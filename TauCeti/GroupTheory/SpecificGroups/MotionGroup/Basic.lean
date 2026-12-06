@@ -14,9 +14,10 @@ public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Group
 
 `TauCeti.MotionGroup` is the group of translations and special orthogonal matrices, built using
 `SemidirectProduct`, `Matrix.UnitaryGroup.toLinearIsometryEquiv` and
-`LinearIsometryEquiv.multiplicativeAutHom`. The action is named `MotionGroup.rotationAction`.
-The translation and rotation coordinates are
-`SemidirectProduct.left` (with the `Multiplicative` type tag) and `SemidirectProduct.right`.
+`LinearIsometryEquiv.multiplicativeAutHom`. The action is named `MotionGroup.rotationAction`;
+rotations preserve the length of a translation (`MotionGroup.norm_toEuclideanLin`).
+The translation and rotation coordinates are `SemidirectProduct.left` (with the `Multiplicative`
+type tag) and `SemidirectProduct.right`.
 
 The multiplication convention is `(a, k) * (b, l) = (a + k b, k l)`; see Vilenkin–Klimyk,
 *Representation of Lie Groups and Special Functions*, vol. 1, §4.1.1 for the planar case.
@@ -45,6 +46,14 @@ theorem rotationAction_apply (n : ℕ) (k : Matrix.specialOrthogonalGroup (Fin n
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     LinearIsometryEquiv.multiplicativeAutHom_apply, Matrix.UnitaryGroup.toLinearIsometryEquiv_apply,
     Submonoid.coe_inclusion, Matrix.toLpLin_apply]
+
+/-- A rotation preserves the length of a translation. -/
+@[simp]
+theorem norm_toEuclideanLin {n : ℕ} (k : Matrix.specialOrthogonalGroup (Fin n) ℝ)
+    (v : EuclideanSpace ℝ (Fin n)) : ‖(k : Matrix (Fin n) (Fin n) ℝ).toEuclideanLin v‖ = ‖v‖ := by
+  simpa only [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply, Submonoid.coe_inclusion,
+    Matrix.toLpLin_apply] using (Matrix.UnitaryGroup.toLinearIsometryEquiv
+      (Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup k)).norm_map v
 
 end MotionGroup
 

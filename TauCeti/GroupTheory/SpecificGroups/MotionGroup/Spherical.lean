@@ -24,7 +24,12 @@ sign: `φ_λ = φ_μ` exactly when `λ² = μ²`, since `Ω_n(λ, ·)` has secon
 
 ## Main results
 
+* `TauCeti.motionSphericalFunction_mk`, `TauCeti.motionSphericalFunction_inl`:
+  `φ_λ(a, k) = Ω_n(λ, |a|)`.
 * `TauCeti.motionSphericalFunction_one`: `φ_λ(1) = 1` for `n ≥ 1`.
+* `TauCeti.motionSphericalFunction_inv`, `TauCeti.motionSphericalFunction_inr_mul`,
+  `TauCeti.motionSphericalFunction_mul_inr`: `φ_λ` is invariant under inversion and under
+  multiplication by rotations on either side.
 * `TauCeti.motionSphericalFunction_inj`: for `n ≥ 1`, `φ_λ = φ_μ` exactly when `λ² = μ²`.
 
 ## References
@@ -52,6 +57,46 @@ noncomputable def motionSphericalFunction (n : ℕ) (lam : ℂ) (g : MotionGroup
 theorem motionSphericalFunction_def (n : ℕ) (lam : ℂ) (g : MotionGroup n) :
     motionSphericalFunction n lam g = besselZonal n lam ‖g.left.toAdd‖ := (rfl)
 
+/-- `φ_λ(a, k) = Ω_n(λ, |a|)` at an explicit motion. This is not a simp lemma: simp rewrites
+`⟨a, k⟩` to `inl a * inr k` (`SemidirectProduct.mk_eq_inl_mul_inr`), which
+`TauCeti.motionSphericalFunction_mul_inr` and `TauCeti.motionSphericalFunction_inl` evaluate. -/
+theorem motionSphericalFunction_mk (n : ℕ) (lam : ℂ) (a : EuclideanSpace ℝ (Fin n))
+    (k : Matrix.specialOrthogonalGroup (Fin n) ℝ) :
+    motionSphericalFunction n lam ⟨Multiplicative.ofAdd a, k⟩ = besselZonal n lam ‖a‖ := (rfl)
+
+/-- `φ_λ(a, 1) = Ω_n(λ, |a|)` at a pure translation. -/
+@[simp]
+theorem motionSphericalFunction_inl (n : ℕ) (lam : ℂ) (a : EuclideanSpace ℝ (Fin n)) :
+    motionSphericalFunction n lam (SemidirectProduct.inl (Multiplicative.ofAdd a)) =
+      besselZonal n lam ‖a‖ := by
+  rw [motionSphericalFunction_def, SemidirectProduct.left_inl, toAdd_ofAdd]
+
+/-- `φ_λ(g⁻¹) = φ_λ(g)`. -/
+@[simp]
+theorem motionSphericalFunction_inv (n : ℕ) (lam : ℂ) (g : MotionGroup n) :
+    motionSphericalFunction n lam g⁻¹ = motionSphericalFunction n lam g := by
+  rw [motionSphericalFunction_def, motionSphericalFunction_def, MotionGroup.inv_left_toAdd,
+    norm_neg, MotionGroup.norm_toEuclideanLin]
+
+/-- `φ_λ(k g) = φ_λ(g)` for a rotation `k`. -/
+@[simp]
+theorem motionSphericalFunction_inr_mul (n : ℕ) (lam : ℂ)
+    (k : Matrix.specialOrthogonalGroup (Fin n) ℝ) (g : MotionGroup n) :
+    motionSphericalFunction n lam (SemidirectProduct.inr k * g) =
+      motionSphericalFunction n lam g := by
+  rw [motionSphericalFunction_def, motionSphericalFunction_def, MotionGroup.mul_left_toAdd,
+    SemidirectProduct.left_inr, SemidirectProduct.right_inr, toAdd_one, zero_add,
+    MotionGroup.norm_toEuclideanLin]
+
+/-- `φ_λ(g k) = φ_λ(g)` for a rotation `k`. -/
+@[simp]
+theorem motionSphericalFunction_mul_inr (n : ℕ) (lam : ℂ) (g : MotionGroup n)
+    (k : Matrix.specialOrthogonalGroup (Fin n) ℝ) :
+    motionSphericalFunction n lam (g * SemidirectProduct.inr k) =
+      motionSphericalFunction n lam g := by
+  rw [motionSphericalFunction_def, motionSphericalFunction_def, MotionGroup.mul_left_toAdd,
+    SemidirectProduct.left_inr, toAdd_one, map_zero, add_zero]
+
 /-- `φ_λ(1) = 1` for `n ≥ 1`. -/
 @[simp]
 theorem motionSphericalFunction_one {n : ℕ} (hn : 1 ≤ n) (lam : ℂ) :
@@ -69,12 +114,8 @@ theorem motionSphericalFunction_inj {n : ℕ} (hn : 1 ≤ n) (lam μ : ℂ) :
   have hΩ : besselZonal n lam = besselZonal n μ := funext fun r => by
     have hr := congrFun h
       (⟨Multiplicative.ofAdd (EuclideanSpace.single ⟨0, hn⟩ r), 1⟩ : MotionGroup n)
-    simpa only [motionSphericalFunction_def, toAdd_ofAdd, PiLp.norm_single, Real.norm_eq_abs,
+    simpa only [motionSphericalFunction_mk, PiLp.norm_single, Real.norm_eq_abs,
       besselZonal_abs] using hr
-  have h2 := congrArg (fun f : ℝ → ℂ => deriv (deriv f) 0) hΩ
-  simp only [deriv_deriv_besselZonal_zero] at h2
-  have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  rw [div_left_inj₀ hn0, neg_inj] at h2
-  exact h2
+  exact (besselZonal_eq_besselZonal_iff hn).1 hΩ
 
 end TauCeti

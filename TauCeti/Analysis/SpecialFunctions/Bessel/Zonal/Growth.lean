@@ -110,16 +110,14 @@ private theorem not_bounded_besselZonal_of_im_pos {n : ℕ} (hn : 1 ≤ n) {lam 
     rw [hΛ.apply_eq_apply_of_bounded (isBounded_iff_forall_norm_le.2
       ⟨D, Set.forall_mem_range.2 hall⟩) s 0]
     exact besselZonal_zero_left hn 1
-  have hone : besselZonal n lam = fun _ => 1 := funext fun r => by rw [hscale, hconst]
-  have h2 := deriv_deriv_besselZonal_zero n lam
-  rw [hone] at h2
-  have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have h3 : -lam ^ 2 / n = 0 := by rw [← h2]; simp
-  rw [div_eq_zero_iff, neg_eq_zero, or_iff_left hn0] at h3
-  exact him.ne' (by simp [(pow_eq_zero_iff two_ne_zero).1 h3])
+  have hone : besselZonal n lam = besselZonal n 0 := funext fun r => by
+    rw [hscale, hconst, besselZonal_zero_left hn]
+  have h0 := (besselZonal_eq_besselZonal_iff hn).1 hone
+  rw [zero_pow two_ne_zero, pow_eq_zero_iff two_ne_zero] at h0
+  exact him.ne' (by rw [h0, zero_im])
 
 /-- **Bounded zonal functions**: for `n ≥ 1`, `Ω_n(λ, ·)` is bounded on `[0, ∞)` exactly for real
-`λ`, and then by `1`. -/
+`λ` (the bound is then `1`, by `TauCeti.norm_besselZonal_le_one`). -/
 theorem bounded_besselZonal_iff {n : ℕ} (hn : 1 ≤ n) (lam : ℂ) :
     (∃ C, ∀ r : ℝ, 0 ≤ r → ‖besselZonal n lam r‖ ≤ C) ↔ lam.im = 0 := by
   refine ⟨fun ⟨C, hC⟩ => ?_, fun h => ⟨1, fun r _ => norm_besselZonal_le_one n h r⟩⟩

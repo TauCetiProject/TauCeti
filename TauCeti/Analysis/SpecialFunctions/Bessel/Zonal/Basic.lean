@@ -45,7 +45,8 @@ sphere-mean representation is in `TauCeti.Analysis.SpecialFunctions.Bessel.Zonal
 * `TauCeti.hasDerivAt_besselZonal`: the first derivative
   `Ω'(r) = -(λ²r/2) Γ(n/2) F(n/2 + 1; -(λr)²/4)`, so `Ω'(0) = 0`
   (`TauCeti.deriv_besselZonal_zero`) and `Ω''(0) = -λ²/n` (`TauCeti.deriv_deriv_besselZonal_zero`;
-  both sides are `0` for `n = 0`).
+  both sides are `0` for `n = 0`); hence, for `n ≥ 1`, `Ω_n(λ, ·) = Ω_n(μ, ·)` exactly when
+  `λ² = μ²` (`TauCeti.besselZonal_eq_besselZonal_iff`).
 * `TauCeti.besselZonal_ode_mul`: the radial equation `r Ω'' + (n - 1) Ω' = -λ² r Ω`, for every
   `r`; `TauCeti.besselZonal_ode`: the same divided by `r ≠ 0`.
 * `TauCeti.besselZonal_zero_right`, `TauCeti.besselZonal_zero_left`, `TauCeti.besselZonal_zero`,
@@ -277,6 +278,16 @@ theorem deriv_deriv_besselZonal_zero (n : ℕ) (lam : ℂ) :
     Nat.cast_one, Nat.cast_zero, one_mul, Gamma_add_one _ hn']
   field_simp
   ring
+
+/-- For `n ≥ 1` the zonal Bessel function determines its parameter up to sign:
+`Ω_n(λ, ·) = Ω_n(μ, ·)` exactly when `λ² = μ²`. -/
+theorem besselZonal_eq_besselZonal_iff {n : ℕ} (hn : 1 ≤ n) {lam mu : ℂ} :
+    besselZonal n lam = besselZonal n mu ↔ lam ^ 2 = mu ^ 2 := by
+  refine ⟨fun h => ?_, besselZonal_congr_sq n⟩
+  -- the second derivatives at `0` are `-λ²/n` and `-μ²/n`
+  have h2 := congrArg (fun f : ℝ → ℂ => deriv (deriv f) 0) h
+  simp only [deriv_deriv_besselZonal_zero] at h2
+  rwa [div_left_inj₀ (Nat.cast_ne_zero.2 (by omega)), neg_inj] at h2
 
 /-- **Radial equation**, without denominators: `r Ω'' + (n - 1) Ω' = -λ² r Ω` for every real
 `r`. -/

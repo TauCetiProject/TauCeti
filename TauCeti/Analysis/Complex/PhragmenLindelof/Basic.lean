@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.PhragmenLindelof
 
 /-!
-# The Phragmén–Lindelöf principle on the upper half-plane
+# Phragmén–Lindelöf principles on the upper half-plane and in sectors
 
 A function that is bounded on the open upper half-plane, holomorphic there and continuous up to
 the real axis is bounded on the closed upper half-plane by any bound it satisfies on the real
@@ -18,11 +18,11 @@ axis. This is the rotation by `I` of Mathlib's right half-plane principle
 It is the form of the maximum principle used for correlation functions that continue
 analytically into the upper half-plane, such as those of ground states of C⋆-dynamics.
 
-`TauCeti.PhragmenLindelof.sector` is the principle for an entire function of exponential type in a
-sector of opening less than `π`, from Mathlib's strip version
-`PhragmenLindelof.horizontal_strip` through the exponential map; by
-`TauCeti.PhragmenLindelof.norm_le_of_even_of_forall_norm_le`, an even entire function of
-exponential type bounded on the real axis and on one further ray is bounded.
+`TauCeti.PhragmenLindelof.sector` is the principle in a sector of opening less than `π`, for a
+function holomorphic in the open sector, continuous on its closure and of exponential type there.
+It follows from Mathlib's strip version `PhragmenLindelof.horizontal_strip` through the
+exponential map. By `TauCeti.PhragmenLindelof.norm_le_of_even_of_forall_norm_le`, an even entire
+function of exponential type bounded on the real axis and on one further ray is bounded.
 -/
 
 public section
@@ -146,11 +146,15 @@ theorem norm_le_mul_exp_abs_im_of_forall_pos_norm_le_exp {a : ℝ} (hf : Differe
   obtain ⟨B, hB⟩ := h ε hε
   exact norm_le_mul_exp_abs_im_of_norm_le_exp hf hB hre z
 
-/-- **Phragmén–Lindelöf principle in a sector.** An entire function of exponential type that is
-bounded by `C` on the two rays `ρ e^{ia}` and `ρ e^{ib}` (`ρ ≥ 0`) bounding a sector of opening
-`b - a < π` is bounded by `C` on the closed sector. -/
-theorem sector {a b A B : ℝ} (hf : Differentiable ℂ f)
-    (hgrowth : ∀ w : ℂ, ‖f w‖ ≤ B * Real.exp (A * ‖w‖)) (hba : b - a < Real.pi)
+/-- **Phragmén–Lindelöf principle in a sector.** Let `f` be holomorphic in the open sector
+`{ρ e^{it} | ρ > 0, a < t < b}` of opening `b - a < π`, continuous on its closure, and of
+exponential type there: `‖f (ρ e^{it})‖ ≤ B e^{Aρ}`. If `f` is bounded by `C` on the two rays
+`ρ e^{ia}` and `ρ e^{ib}` (`ρ ≥ 0`), then it is bounded by `C` on the closed sector. -/
+theorem sector {a b A B : ℝ}
+    (hd : DiffContOnCl ℂ f
+      {z | ∃ ρ t : ℝ, 0 < ρ ∧ a < t ∧ t < b ∧ (ρ : ℂ) * Complex.exp (t * I) = z})
+    (hgrowth : ∀ ρ t : ℝ, 0 < ρ → a < t → t < b →
+      ‖f (ρ * Complex.exp (t * I))‖ ≤ B * Real.exp (A * ρ)) (hba : b - a < Real.pi)
     (ha : ∀ ρ : ℝ, 0 ≤ ρ → ‖f (ρ * Complex.exp (a * I))‖ ≤ C)
     (hb : ∀ ρ : ℝ, 0 ≤ ρ → ‖f (ρ * Complex.exp (b * I))‖ ≤ C) {ρ t : ℝ} (hρ : 0 ≤ ρ)
     (hat : a ≤ t) (htb : t ≤ b) : ‖f (ρ * Complex.exp (t * I))‖ ≤ C := by
@@ -160,18 +164,20 @@ theorem sector {a b A B : ℝ} (hf : Differentiable ℂ f)
   -- on the line `im z = c`, `exp z = e^{re z} e^{ic}` lies on the ray of angle `c`
   have hexp (z : ℂ) : Complex.exp z = (Real.exp z.re : ℂ) * Complex.exp (z.im * I) := by
     rw [ofReal_exp, ← Complex.exp_add, re_add_im]
+  -- `exp` maps the open strip `a < im z < b` into the open sector
+  have hmaps : MapsTo Complex.exp (im ⁻¹' Ioo a b)
+      {z | ∃ ρ t : ℝ, 0 < ρ ∧ a < t ∧ t < b ∧ (ρ : ℂ) * Complex.exp (t * I) = z} :=
+    fun z hz => ⟨Real.exp z.re, z.im, Real.exp_pos _, hz.1, hz.2, (hexp z).symm⟩
   have hstrip (z : ℂ) (hza : a ≤ z.im) (hzb : z.im ≤ b) : ‖f (Complex.exp z)‖ ≤ C := by
     refine PhragmenLindelof.horizontal_strip (f := fun z => f (Complex.exp z))
-      (hf.comp differentiable_exp).diffContOnCl ⟨1, (lt_div_iff₀ (sub_pos.2 hab)).2 (by linarith),
-        |A|, Asymptotics.IsBigO.of_bound |B| (Eventually.of_forall fun w => ?_)⟩
+      (hd.comp differentiable_exp.diffContOnCl hmaps)
+      ⟨1, (lt_div_iff₀ (sub_pos.2 hab)).2 (by linarith), |A|, Asymptotics.IsBigO.of_bound |B|
+        (eventually_inf_principal.2 (Eventually.of_forall fun w hw => ?_))⟩
       (fun w hw => by simpa only [hexp w, hw] using ha _ (Real.exp_pos _).le)
       (fun w hw => by simpa only [hexp w, hw] using hb _ (Real.exp_pos _).le) hza hzb
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le, one_mul]
-    refine (hgrowth _).trans ((mul_le_mul_of_nonneg_right (le_abs_self B) (Real.exp_pos _).le).trans
-      (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (abs_nonneg B)))
-    rw [Complex.norm_exp]
-    exact mul_le_mul (le_abs_self A) (Real.exp_le_exp.2 (le_abs_self _)) (Real.exp_pos _).le
-      (abs_nonneg A)
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le, one_mul, hexp w]
+    refine (hgrowth _ _ (Real.exp_pos _) hw.1 hw.2).trans ?_
+    gcongr <;> exact le_abs_self _
   rcases hρ.eq_or_lt with rfl | hρ
   · simpa using ha 0 le_rfl
   have hre : (Real.log ρ + t * I).re = Real.log ρ := by simp
@@ -186,6 +192,10 @@ theorem norm_le_of_even_of_forall_norm_le {θ A B : ℝ} (hf : Differentiable �
     (hgrowth : ∀ w : ℂ, ‖f w‖ ≤ B * Real.exp (A * ‖w‖)) (heven : ∀ w, f (-w) = f w)
     (hθ : 0 < θ) (hθπ : θ < Real.pi) (hre : ∀ x : ℝ, ‖f x‖ ≤ C)
     (hray : ∀ ρ : ℝ, 0 ≤ ρ → ‖f (ρ * Complex.exp (θ * I))‖ ≤ C) (z : ℂ) : ‖f z‖ ≤ C := by
+  have hpolar (ρ t : ℝ) (hρ : 0 < ρ) :
+      ‖f (ρ * Complex.exp (t * I))‖ ≤ B * Real.exp (A * ρ) := by
+    simpa only [norm_mul, norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hρ.le] using
+      hgrowth (ρ * Complex.exp (t * I))
   have h0 (ρ : ℝ) (_ : 0 ≤ ρ) : ‖f (ρ * Complex.exp ((0 : ℝ) * I))‖ ≤ C := by
     simpa using hre ρ
   have hπ (ρ : ℝ) (_ : 0 ≤ ρ) : ‖f (ρ * Complex.exp (Real.pi * I))‖ ≤ C := by
@@ -194,8 +204,10 @@ theorem norm_le_of_even_of_forall_norm_le {θ A B : ℝ} (hf : Differentiable �
   have hupper (w : ℂ) (hw : 0 ≤ arg w) : ‖f w‖ ≤ C := by
     rw [← norm_mul_exp_arg_mul_I w]
     rcases le_total (arg w) θ with hwθ | hwθ
-    · exact sector hf hgrowth (by linarith) h0 hray (norm_nonneg w) (by simpa using hw) hwθ
-    · exact sector hf hgrowth (by linarith) hray hπ (norm_nonneg w) hwθ (arg_le_pi w)
+    · exact sector hf.diffContOnCl (fun ρ t hρ _ _ => hpolar ρ t hρ) (by linarith) h0 hray
+        (norm_nonneg w) (by simpa using hw) hwθ
+    · exact sector hf.diffContOnCl (fun ρ t hρ _ _ => hpolar ρ t hρ) (by linarith) hray hπ
+        (norm_nonneg w) hwθ (arg_le_pi w)
   rcases le_or_gt 0 (arg z) with hz | hz
   · exact hupper z hz
   · rw [← heven]
