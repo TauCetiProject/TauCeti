@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 public import TauCeti.Analysis.PDE.FundamentalSolution.InnerProductSpace.Basic
-public import TauCeti.MeasureTheory.Integral.ComapSubtype
 
 /-!
 # The layer potentials of the Laplace equation
@@ -65,11 +64,12 @@ variable [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
 
 /-- **The double-layer kernel** `∂Φ(x - y)/∂ν(y) = ⟪ν y, G (x - y)⟫`, with
 `G = TauCeti.divergenceKernel volume`; explicitly `⟪ν y, x - y⟫ / (ω ‖x - y‖^m)`
-(`TauCeti.doubleLayerKernel_eq_inner_div`). It is the derivative of the fundamental solution
-`Φ(x - ·)` at the source point `y` in the direction `ν y` (`TauCeti.doubleLayerKernel_eq_fderiv`).
-For `ν` the outer normal of a surface it is the kernel of the double-layer potential; exchanging
-`x` and `y` gives the kernel of its adjoint, with the normal taken at the target point. It
-vanishes at coincident points. -/
+(`TauCeti.doubleLayerKernel_eq_inner_div`), the dipole in the direction `ν y` evaluated at
+`x - y`. In the plane and in space it is the derivative of the fundamental solution `Φ(x - ·)` at
+the source point `y` in the direction `ν y` (`TauCeti.doubleLayerKernel_eq_fderiv`). For `ν` the
+outer normal of a surface it is the kernel of the double-layer potential; exchanging `x` and `y`
+gives the kernel of its adjoint, with the normal taken at the target point. It vanishes at
+coincident points. -/
 def doubleLayerKernel (ν : F → F) (x y : F) : ℝ :=
   ⟪ν y, divergenceKernel volume (x - y)⟫
 
@@ -162,37 +162,6 @@ section Harmonic
 
 variable [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {σ : Measure F} {K : Set F}
 
-/-- A point off `K` differs from every point of `K`. -/
-private theorem ne_of_mem_compl_of_mem {α : Type*} {K : Set α} {x y : α} (hx : x ∈ Kᶜ)
-    (hy : y ∈ K) : x ≠ y :=
-  (ne_of_mem_of_not_mem hy (notMem_of_mem_compl hx)).symm
-
-/-- A kernel `k (x - y)` with `k` harmonic off the origin, against an integrable weight `g` and a
-measure `σ` carried by a compact set `K`, is integrable at every point `x` off `K`: there
-`k (x - ·)` is continuous on `K`. -/
-private theorem integrable_comp_sub_mul {k : F → ℝ} (hk : ∀ z ≠ 0, HarmonicAt k z)
-    (hK : IsCompact K) (hσ : σ Kᶜ = 0) {g : F → ℝ} (hg : Integrable g σ) {x : F} (hx : x ∈ Kᶜ) :
-    Integrable (fun y ↦ k (x - y) * g y) σ := by
-  have hcont : ContinuousOn (fun y ↦ k (x - y)) K := fun y hy ↦
-    ((hk _ (sub_ne_zero.2 (ne_of_mem_compl_of_mem hx hy))).1.continuousAt.comp
-      (continuous_const.sub continuous_id).continuousAt).continuousWithinAt
-  have h := IntegrableOn.continuousOn_mul hcont hg.integrableOn hK
-  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (ae_iff.2 hσ)] at h
-
-/-- **Potentials of kernels harmonic off the origin are harmonic off the carrier.** For `k`
-harmonic off the origin, an integrable weight `g` and a measure `σ` carried by a compact set `K`,
-the potential `x ↦ ∫ k (x - y) g y dσ(y)` is harmonic on the complement of `K`. -/
-private theorem harmonicOnNhd_integral_comp_sub_mul {k : F → ℝ} (hk : ∀ z ≠ 0, HarmonicAt k z)
-    (hK : IsCompact K) (hσ : σ Kᶜ = 0) {g : F → ℝ} (hg : Integrable g σ) :
-    HarmonicOnNhd (fun x ↦ ∫ y, k (x - y) * g y ∂σ) Kᶜ :=
-  harmonicOnNhd_integral_mul_of_measure_compl_eq_zero (F := fun p : F × F ↦ k (p.1 - p.2)) hK hσ
-    hg (isOpen_ne_fun continuous_fst continuous_snd)
-    (fun p hp ↦ ((hk _ (sub_ne_zero.2 hp)).1.comp p
-      (contDiff_fst.sub contDiff_snd).contDiffAt).contDiffWithinAt)
-    hK.isClosed.isOpen_compl (fun _ hx _ hy ↦ mem_ofPred.2 (ne_of_mem_compl_of_mem hx hy))
-    fun _ hy _ hx ↦ harmonicAt_comp_sub_right_iff.2
-      (hk _ (sub_ne_zero.2 (ne_of_mem_compl_of_mem hx hy)))
-
 /-- **The single-layer potential is harmonic off the boundary** in the plane and in space: for a
 measure `σ` carried by a compact set `K` and an integrable density `φ`, the potential `S φ` is
 harmonic on the complement of `K` (Kress, the remark after Definition 6.14). -/
@@ -234,7 +203,9 @@ theorem harmonicOnNhd_doubleLayerPotential (hK : IsCompact K) (hσ : σ Kᶜ = 0
     fun x hx ↦ by
       rw [doubleLayerPotential]
       simp only [doubleLayerKernel_mul_eq_sum b]
-      exact integral_finsetSum _ fun i _ ↦ integrable_comp_sub_mul (hk i) hK hσ (hg i) hx
+      exact integral_finsetSum _ fun i _ ↦
+        integrable_comp_sub_mul_of_continuousAt (fun z hz ↦ (hk i z hz).1.continuousAt) hK hσ
+          (hg i) hx
   have hsum : HarmonicOnNhd
       (fun x ↦ ∑ i, ∫ y, doubleLayerKernel (fun _ ↦ b i) (x - y) 0 * ⟪b i, φ y • ν y⟫ ∂σ) Kᶜ :=
     HarmonicOnNhd.sum fun i _ ↦ harmonicOnNhd_integral_comp_sub_mul (hk i) hK hσ (hg i)
