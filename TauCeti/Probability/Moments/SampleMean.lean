@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Convex.FiniteMean
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.Probability.Moments.Pi
 
 /-!
 # Second moments of sample means
@@ -53,6 +54,8 @@ real `f` and `r ≥ 1` the sum of the squared deviations from the sample mean ha
 * `MeasureTheory.MemLp.finiteMean_pi`, `TauCeti.integral_finiteMean_pi` and
   `TauCeti.variance_finiteMean_pi`: integrability, mean and variance of the sample mean of an
   independent sample from one law.
+* `TauCeti.eventually_half_le_pi_finiteMean_ball`: an eventual probability lower bound of one
+  half for every positive-radius ball around the expectation.
 * `TauCeti.integral_sum_sub_finiteMean_sq_pi`: the expected sum of squared deviations of a
   nonempty sample, `(r - 1) Var_ν(f)`; for `r ≥ 2` the sample variance is unbiased.
 
@@ -250,6 +253,41 @@ theorem variance_finiteMean_pi {f : M → ℝ} (hf : MemLp f 2 ν) :
   rcases eq_or_ne (Fintype.card ι : ℝ) 0 with hr | hr
   · simp [hr]
   · field_simp
+
+open Filter Topology in
+omit [Nonempty ι] [InnerProductSpace ℝ E] [CompleteSpace E] [MeasurableSpace E]
+  [BorelSpace E] in
+/-- The empirical mean of a square-integrable real function lies in any positive-radius ball
+around its expectation with probability at least one half for all sufficiently large samples. -/
+theorem eventually_half_le_pi_finiteMean_ball {f : M → ℝ} (hf : MemLp f 2 ν)
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ n : ℕ in atTop, ENNReal.ofReal (1 / 2) ≤
+      (Measure.pi fun _ : Fin (n + 1) ↦ ν)
+        {z | finiteMean ℝ (fun i ↦ f (z i)) ∈ Metric.ball (∫ x, f x ∂ν) δ} := by
+  have hV : Tendsto (fun n : ℕ ↦ variance f ν / ((n + 1 : ℝ) * δ ^ 2))
+      atTop (𝓝 0) := by
+    have h : Tendsto (fun n : ℕ ↦ (n + 1 : ℝ) * δ ^ 2) atTop atTop :=
+      (tendsto_atTop_add_const_right _ (1 : ℝ) tendsto_natCast_atTop_atTop).atTop_mul_const
+        (by positivity)
+    exact h.const_div_atTop _
+  filter_upwards [hV.eventually_le_const (by norm_num : (0 : ℝ) < 1 / 2)] with n hn
+  let μ := Measure.pi fun _ : Fin (n + 1) ↦ ν
+  let X := fun z : Fin (n + 1) → M ↦ finiteMean ℝ (fun i ↦ f (z i))
+  have hcompl : μ {z | X z ∈ Metric.ball (∫ x, f x ∂ν) δ}ᶜ ≤ ENNReal.ofReal (1 / 2) := by
+    have h := meas_ge_le_variance_div_card_mul_sq_pi (ι := Fin (n + 1)) hf hδ
+    simp only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] at h
+    simpa only [Metric.mem_ball, Real.dist_eq, Set.compl_ofPred, not_lt, X, μ,
+      finiteMean_eq_inv_smul_sum, smul_eq_mul, div_eq_mul_inv, mul_comm, Fintype.card_fin,
+      Nat.cast_add, Nat.cast_one] using
+      h.trans (ENNReal.ofReal_le_ofReal hn)
+  have hreal : μ.real {z | X z ∈ Metric.ball (∫ x, f x ∂ν) δ}ᶜ ≤ 1 / 2 :=
+    ENNReal.toReal_le_of_le_ofReal (by norm_num) hcompl
+  have hs : NullMeasurableSet {z | X z ∈ Metric.ball (∫ x, f x ∂ν) δ} μ :=
+    (hf.finiteMean_pi (ι := Fin (n + 1))).aemeasurable.nullMeasurableSet_preimage
+      measurableSet_ball
+  rw [probReal_compl_eq_one_sub₀ hs] at hreal
+  rw [ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _), ← measureReal_def]
+  linarith
 
 /-- **Unbiasedness of the sample variance.** For a square-integrable real `f` and a sample of
 size `r ≥ 1` drawn independently from `ν`, the sum of the squared deviations of the `f (z i)` from

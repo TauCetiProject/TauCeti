@@ -19,6 +19,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Probability.Moments.SampleMean
 
 /-!
 # The Cramér rate: logarithmic moment generating functions and their Legendre transforms
@@ -41,6 +42,8 @@ vanishes at the mean, by Jensen's inequality.
 * `MeasureTheory.Measure.logMGF ν t`: the extended-real logarithmic moment generating function.
 * `TauCeti.Probability.legendreRate Λ x`: the Legendre transform, truncated at `0`.
 * `MeasureTheory.Measure.sampleMeanLaw ν n`: the law of the mean of `n + 1` observations.
+* `MeasureTheory.Measure.eventually_half_le_sampleMeanLaw_ball`: eventual concentration around
+  the expectation for square-integrable real laws.
 
 ## Main results
 
@@ -551,5 +554,17 @@ theorem logMGF_sampleMeanLaw_smul (ν : Measure E) [IsProbabilityMeasure ν] (n 
     logMGF_def]
 
 end SampleMean
+
+open Filter Topology in
+/-- A square-integrable real law assigns probability at least one half to every positive-radius
+ball around its expectation under the sample-mean law, for all sufficiently large samples. -/
+theorem eventually_half_le_sampleMeanLaw_ball (ν : Measure ℝ) [IsProbabilityMeasure ν]
+    (hν : MemLp id 2 ν) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ n : ℕ in atTop, ENNReal.ofReal (1 / 2) ≤
+      ν.sampleMeanLaw n (Metric.ball (∫ y, y ∂ν) δ) := by
+  filter_upwards [TauCeti.eventually_half_le_pi_finiteMean_ball hν hδ] with n hn
+  rw [sampleMeanLaw_def, Measure.map_apply (by fun_prop) measurableSet_ball]
+  simpa only [TauCeti.finiteMean_eq_inv_smul_sum, Fintype.card_fin, Nat.cast_add, Nat.cast_one,
+    smul_eq_mul, id_eq, Set.preimage] using hn
 
 end MeasureTheory.Measure

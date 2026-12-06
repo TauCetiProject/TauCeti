@@ -116,58 +116,15 @@ private lemma ballRate_mono (ρ : Measure ℝ) {δ δ' : ℝ} (h : δ' ≤ δ) (
   mul_le_mul_of_nonneg_left
     (ENNReal.log_monotone (measure_mono fun _ hy ↦ lt_of_lt_of_le hy h)) (inv_succ_nonneg n)
 
-/-! ### Truncation and tilting -/
+/-- The law of the sample mean is the image of the product law under the empirical mean. -/
+private lemma sampleMeanLaw_eq_map_meanFin (ν : Measure ℝ) (n : ℕ) :
+    ν.sampleMeanLaw n = (piLaw ν n).map (meanFin n) := by
+  rw [sampleMeanLaw_def, piLaw]
+  congr 1
+  ext y
+  simp [meanFin, smul_eq_mul]
 
-/-- Chebyshev's inequality: the empirical mean of a centred square-integrable law eventually
-lies in `(-δ, δ)` with probability at least one half. -/
-private lemma half_le_piLaw_meanFin_lt (ν : Measure ℝ) [IsProbabilityMeasure ν]
-    (hmem : MemLp id 2 ν) (hmean : ∫ y, y ∂ν = 0) {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ n : ℕ in atTop, ENNReal.ofReal (1 / 2) ≤ piLaw ν n {y | |meanFin n y| < δ} := by
-  set V := Var[id; ν]
-  have hV : Tendsto (fun n : ℕ ↦ V / ((n + 1 : ℝ) * δ ^ 2)) atTop (𝓝 0) := by
-    have h : Tendsto (fun n : ℕ ↦ (n + 1 : ℝ) * δ ^ 2) atTop atTop :=
-      (tendsto_atTop_add_const_right _ (1 : ℝ) tendsto_natCast_atTop_atTop).atTop_mul_const
-        (by positivity)
-    exact h.const_div_atTop V
-  filter_upwards [hV.eventually_le_const (by norm_num : (0 : ℝ) < 1 / 2)] with n hn
-  set B := {y : Fin (n + 1) → ℝ | |meanFin n y| < δ}
-  let S : (Fin (n + 1) → ℝ) → ℝ := ∑ i, fun y ↦ id (y i)
-  have hSapp : ∀ y, S y = ∑ i, y i := fun y ↦ by simp [S, Finset.sum_apply]
-  have hcoord : ∀ i : Fin (n + 1), MemLp (fun y : Fin (n + 1) → ℝ ↦ id (y i)) 2 (piLaw ν n) :=
-    fun i ↦ hmem.comp_measurePreserving (measurePreserving_eval _ i)
-  have hmemS : MemLp S 2 (piLaw ν n) := memLp_finsetSum' _ fun i _ ↦ hcoord i
-  have hint : (piLaw ν n)[S] = 0 := by
-    simp only [funext hSapp]
-    rw [integral_finsetSum (f := fun i (y : Fin (n + 1) → ℝ) ↦ y i) _
-      fun i _ ↦ (hcoord i).integrable one_le_two]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    simpa only [piLaw, integral_eval] using hmean
-  have hvar : Var[S; piLaw ν n] = (n + 1 : ℝ) * V := by
-    rw [piLaw, variance_sum_pi (fun _ ↦ hmem)]
-    simp [V]
-  have hsub : Bᶜ ⊆ {y | (n + 1 : ℝ) * δ ≤ |S y - (piLaw ν n)[S]|} := by
-    intro y hy
-    simp only [B, mem_compl_iff, mem_ofPred_eq, not_lt] at hy
-    simp only [mem_ofPred_eq]
-    rw [hint, sub_zero, hSapp]
-    have hsum : ∑ i, y i = (n + 1 : ℝ) * meanFin n y := by
-      simp only [meanFin]
-      field_simp
-    rw [hsum, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < n + 1)]
-    exact mul_le_mul_of_nonneg_left hy (by positivity)
-  have hcompl : piLaw ν n Bᶜ ≤ ENNReal.ofReal (1 / 2) := by
-    refine (measure_mono hsub).trans ((meas_ge_le_variance_div_sq hmemS (by positivity)).trans
-      (ENNReal.ofReal_le_ofReal ?_))
-    rw [hvar]
-    calc (n + 1 : ℝ) * V / ((n + 1 : ℝ) * δ) ^ 2 = V / ((n + 1 : ℝ) * δ ^ 2) := by
-          field_simp
-      _ ≤ 1 / 2 := hn
-  have hreal : (piLaw ν n).real Bᶜ ≤ 1 / 2 :=
-    ENNReal.toReal_le_of_le_ofReal (by norm_num) hcompl
-  rw [probReal_compl_eq_one_sub (measurableSet_meanFin_lt n δ)] at hreal
-  rw [ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)]
-  rw [← measureReal_def]
-  linarith
+/-! ### Truncation and tilting -/
 
 /-- On the ball, the product density of the tilted truncated law is at most
 `exp ((n + 1) (|η| δ - L))`, where `L` is the logarithmic normalizer. -/
@@ -252,7 +209,11 @@ private lemma tilt_lower_bound (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M η δ 
   have hfin : ∀ᶠ n : ℕ in atTop,
       ENNReal.ofReal (1 / 2 * Real.exp ((n + 1 : ℝ) * (L - |η| * δ))) ≤
         piLaw ρ n {y | |meanFin n y| < δ} := by
-    filter_upwards [half_le_piLaw_meanFin_lt ν' hmem hmean hδ] with n hn
+    have hhalf := eventually_half_le_sampleMeanLaw_ball ν' hmem hδ
+    simp only [hmean, sampleMeanLaw_eq_map_meanFin,
+      Measure.map_apply (measurable_meanFin _) measurableSet_ball, Set.preimage,
+      Metric.mem_ball, Real.dist_eq, sub_zero] at hhalf
+    filter_upwards [hhalf] with n hn
     set E := Real.exp ((n + 1 : ℝ) * (L - |η| * δ))
     have hE : Real.exp ((n + 1 : ℝ) * (|η| * δ - L)) = E⁻¹ := by
       rw [← Real.exp_neg]
@@ -379,16 +340,6 @@ private lemma iInf_logMGF_le_liminf_ballRate (ρ : Measure ℝ) [IsFiniteMeasure
   obtain ⟨a, b, ha, hP, hN⟩ := exists_measure_Icc_ne_zero_and_measure_Icc_neg_ne_zero ρ hpos hneg
   exact iInf_logMGF_le_of_cgf_restrict_le ρ ha hP hN fun M _ hM η hη ↦
     cgf_le_liminf_ballRate ρ hδ hM hη
-
-/-! ### Centring -/
-
-/-- The law of the sample mean is the image of the product law under the empirical mean. -/
-private lemma sampleMeanLaw_eq_map_meanFin (ν : Measure ℝ) (n : ℕ) :
-    ν.sampleMeanLaw n = (piLaw ν n).map (meanFin n) := by
-  rw [sampleMeanLaw_def, piLaw]
-  congr 1
-  ext y
-  simp [meanFin, smul_eq_mul]
 
 /-! ### Cramér's lower bound -/
 
