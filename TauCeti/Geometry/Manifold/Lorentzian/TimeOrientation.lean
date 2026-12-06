@@ -340,11 +340,9 @@ theorem isFutureTimelike_neg_iff : (-τ).IsFutureTimelike v ↔ τ.IsFutureTimel
 theorem isFutureCausal_neg_iff_not (hv : (g x).toBilinForm.IsCausal v) :
     (-τ).IsFutureCausal v ↔ ¬τ.IsFutureCausal v := by
   induction τ using TimeOrientation.ind with | h T => ?_
-  rw [neg_mk, isFutureCausal_mk_iff, isFutureCausal_mk_iff, TimelikeVectorField.neg_apply,
-    map_neg, neg_lt_zero, not_and, not_lt]
   have h := (g.isLorentzian x).apply_ne_zero (T.isTimelike x) hv
   rw [g.toBilinForm_apply_comm] at h
-  exact ⟨fun h' _ ↦ h'.2.le, fun h' ↦ ⟨hv, (h' hv).lt_of_ne' h⟩⟩
+  simp [hv, h.symm.le_iff_lt]
 
 /-- **A timelike vector is future-directed for exactly one of `τ` and `-τ`.** -/
 theorem isFutureTimelike_neg_iff_not (hv : (g x).toBilinForm.IsTimelike v) :
