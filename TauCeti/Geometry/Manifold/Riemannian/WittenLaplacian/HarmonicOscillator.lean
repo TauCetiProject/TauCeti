@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Calculus.WittenLaplacian.Coordinates
 public import TauCeti.Analysis.Calculus.WittenLaplacian.Gap
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Euclidean
-import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Basis
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
@@ -61,8 +60,6 @@ the bounds above estimate it.
 
 ## Main results
 
-* `TauCeti.alternatingFormInner_tangentSpace_model`: the pointwise inner product of forms on the
-  tangent spaces of `V` is that of forms on `V`.
 * `OrthonormalBasis.euclideanWittenLaplacian_alternatingFormCoeffs_model`: the Witten Laplacian
   of `V` in coordinates, in every degree.
 * `OrthonormalBasis.integralTopForm_alternatingFormInner_model_eq_integral`,
@@ -89,27 +86,6 @@ open scoped Manifold ContDiff Topology
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {n : ℕ} [Fact (finrank ℝ V = n)] {k l : ℕ}
-
-namespace TauCeti
-
-/-- The pointwise inner product of alternating forms on a tangent space of `V`, for its standard
-Riemannian metric, is the inner product `TauCeti.alternatingFormInner` of forms on `V`. -/
-@[simp]
-theorem alternatingFormInner_tangentSpace_model (x : V)
-    (a c : TangentSpace 𝓘(ℝ, V) x [⋀^Fin k]→L[ℝ] ℝ) :
-    alternatingFormInner (TangentSpace 𝓘(ℝ, V) x) k a c =
-      alternatingFormInner V k (a : V [⋀^Fin k]→L[ℝ] ℝ) (c : V [⋀^Fin k]→L[ℝ] ℝ) := by
-  -- The standard metric makes the identity of `V` an isometry from the tangent space at `x`, and
-  -- the inner product of forms is natural under isometries.
-  let D : TangentSpace 𝓘(ℝ, V) x ≃ₗᵢ[ℝ] V :=
-    { toLinearEquiv := LinearEquiv.refl ℝ V
-      norm_map' := fun _ ↦ norm_tangentSpace_vectorSpace.symm }
-  -- Pulling `a` and `c` back along `D`, which is the identity of `V`, gives `a` and `c` themselves
-  -- by definition.
-  exact D.alternatingFormInner_compContinuousLinearMap (a : V [⋀^Fin k]→L[ℝ] ℝ)
-    (c : V [⋀^Fin k]→L[ℝ] ℝ)
-
-end TauCeti
 
 namespace OrthonormalBasis
 
@@ -151,7 +127,7 @@ theorem euclideanWittenLaplacian_alternatingFormCoeffs_model
 compactly supported smooth form `α` on `V`, the integral `∫_V ⟨β, α⟩ vol`, for the constant
 orientation `o` and the standard Riemannian metric, is the integral over `ℝ^ι` of the standard
 pairing of the coordinate forms of `β` and `α`. -/
-theorem integralTopForm_alternatingFormInner_model_eq_integral [MeasurableSpace V] [BorelSpace V]
+theorem integralTopForm_alternatingFormInner_model_eq_integral
     {α β : SmoothForm 𝓘(ℝ, V) V ℝ k} (hα : α ∈ compactlySupportedForms 𝓘(ℝ, V) V k) :
     integralTopForm (Manifold.Orientation.model (I := 𝓘(ℝ, V)) o
         ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm))
@@ -160,6 +136,7 @@ theorem integralTopForm_alternatingFormInner_model_eq_integral [MeasurableSpace 
             ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)) x) =
       ∫ y, ∑ s, b.alternatingFormCoeffs k (β.val (b.toBasis.equivFunL.symm y)) s *
         b.alternatingFormCoeffs k (α.val (b.toBasis.equivFunL.symm y)) s := by
+  borelize V
   set g : V → ℝ := fun x ↦ alternatingFormInner (TangentSpace 𝓘(ℝ, V) x) k (β.val x) (α.val x)
   -- The integrand is continuous and vanishes wherever `α` does.
   have hg : Continuous g :=
@@ -184,7 +161,7 @@ theorem integralTopForm_alternatingFormInner_model_eq_integral [MeasurableSpace 
 compactly supported smooth form `α` on `V`, the integral `∫_V ⟨Δ_t α, α⟩ vol`, for the constant
 orientation `o` and the standard Riemannian metric, is the integral over `ℝ^ι` of the standard
 pairing of the coordinate Witten Laplacian of the coordinate form `φ` of `α` with `φ`. -/
-theorem integralTopForm_inner_wittenLaplacian_model_eq_integral [MeasurableSpace V] [BorelSpace V]
+theorem integralTopForm_inner_wittenLaplacian_model_eq_integral
     (f : C^∞⟮𝓘(ℝ, V), V; ℝ⟯) (t : ℝ) (hkl : k + l = n)
     {α : SmoothForm 𝓘(ℝ, V) V ℝ k} (hα : α ∈ compactlySupportedForms 𝓘(ℝ, V) V k) :
     integralTopForm (Manifold.Orientation.model (I := 𝓘(ℝ, V)) o
@@ -241,7 +218,7 @@ compactly supported smooth `k`-form on `V` such that, near every point where `α
 then `2 t c ∫_V |α|² vol ≤ ∫_V ⟨Δ_t α, α⟩ vol`, for the Witten Laplacian `Δ_t` of `V` with the
 constant orientation `o` and the standard Riemannian metric. -/
 theorem two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_model
-    [MeasurableSpace V] [BorelSpace V] {f : C^∞⟮𝓘(ℝ, V), V; ℝ⟯} {a : ι → ℝ} {p : V}
+    {f : C^∞⟮𝓘(ℝ, V), V; ℝ⟯} {a : ι → ℝ} {p : V}
     {f₀ t c : ℝ} (ht : 0 ≤ t) (hc : ∀ i, c ≤ |a i|) (hkl : k + l = n)
     (hk : (Finset.univ.filter fun i ↦ a i < 0).card ≠ k) {α : SmoothForm 𝓘(ℝ, V) V ℝ k}
     (hα : α ∈ compactlySupportedForms 𝓘(ℝ, V) V k)
