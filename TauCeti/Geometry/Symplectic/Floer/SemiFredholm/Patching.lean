@@ -81,7 +81,7 @@ that is positive on `S`.
 
 These are shared by the pair of pants
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm`), the spheres with moving input ends
-(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.SemiFredholm`) and the pair of pants
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Patching`) and the pair of pants
 capped at `0` (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Patching`); the
 bounds of the cut pieces and of the error of a neck cutoff, and the absorption of the neck term,
 are shared by the patching of the adjoint estimate along a pair of pants and a PSS plane
