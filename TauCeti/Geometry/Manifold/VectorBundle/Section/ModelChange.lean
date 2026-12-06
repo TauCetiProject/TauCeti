@@ -27,8 +27,9 @@ along this change of model:
 
 * a `C^n` section for the new model is a `C^n` section for `I`
   (`ContMDiffSection.ofTransContinuousLinearEquiv`), and conversely
-  (`ContMDiffSection.toTransContinuousLinearEquiv`). Over `ℝ` this is continuous for the frame
-  topologies (`ContMDiffSection.continuous_ofTransContinuousLinearEquiv_frameTopology`): its frame
+  (`ContMDiffSection.toTransContinuousLinearEquiv`). Over `ℝ`, `ofTransContinuousLinearEquiv` is
+  continuous for the frame topologies
+  (`ContMDiffSection.continuous_ofTransContinuousLinearEquiv_frameTopology`): its frame
   coefficients for `I` are those for the new model composed with the identity of the frame domain,
   a smooth map between the two models;
 * consequently, over `ℝ`, a bundle test for the new model is a bundle test for `I`, as a continuous

@@ -447,8 +447,8 @@ theorem smulLeftDualCLM_tensorProduct (f : C^∞⟮I, M; ℝ⟯) (g : C^∞⟮J,
   -- Where `φ` does not vanish, `c⁻¹` is the product of `c₁⁻¹` and `c₂⁻¹`.
   by_cases hz : (prodContinuousLinearEquiv 2 ℝ E E').symm z ∈
     (scalarDensityChart (I.prodWithLp J) α).target
-  · rw [scalarDensityChart_prodWithLp_symm_apply α hz, hfg]
-    rfl
+  · rw [scalarDensityChart_prodWithLp_symm_apply α hz, hfg, prodContinuousLinearEquiv_symm_apply,
+      toLp_fst, toLp_snd]
   · rw [show φ ((prodContinuousLinearEquiv 2 ℝ E E').symm z) = 0 from φ.zero_on_compl hz,
       mul_zero, mul_zero]
 

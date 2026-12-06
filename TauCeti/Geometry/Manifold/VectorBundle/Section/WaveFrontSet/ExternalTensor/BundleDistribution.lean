@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Covector
 public import TauCeti.Geometry.Manifold.VectorBundle.ModelChange
-public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ModelChange
@@ -24,7 +23,7 @@ Let `M` and `N` be manifolds without boundary modelled on finite-dimensional rea
 spaces `E` and `E'`, with `M × N` given the Euclidean product model `I.prodWithLp J`, and let `V`
 over `M` and `W` over `N` be smooth real vector bundles of finite rank. For distributional sections
 `S` of `V` and `T` of `W` (`TauCeti.BundleDistribution`), this file constructs their **external
-tensor product** `S ⊠ T` (`TauCeti.BundleDistribution.bundleTensorProduct`), a distributional
+tensor product** `S ⊠ T` (`TauCeti.BundleDistribution.externalTensorProduct`), a distributional
 section of the external tensor product bundle `V ⊠ W` (`TauCeti.ExternalTensor`), whose fibre at
 `(x, y)` is `V x ⊗ W y`. This is the tensor product of distributions (Hörmander I, Theorem 5.1.1
 and §6.3) for distributional sections of vector bundles; the scalar case is
@@ -33,25 +32,31 @@ and §6.3) for distributional sections of vector bundles; the scalar case is
 The external tensor product is characterized by contraction with external tensor products of
 covector fields. Smooth sections `α` of `V* = Hom(V, ℝ)` and `β` of `W*` give the covector field
 `α ⊠ β` of `V ⊠ W`, `v ⊗ w ↦ α v * β w` (`TauCeti.externalTensorCovector`, smooth by
-`TauCeti.contMDiff_externalTensorCovector`). Then
+`TauCeti.contMDiff_externalTensorCovector`, in
+`TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Covector`). Then
 
 `⟨S ⊠ T, α ⊠ β⟩ = ⟨S, α⟩ ⊗ ⟨T, β⟩`
 
 for all such `α` and `β`
-(`TauCeti.BundleDistribution.mapCLM_externalTensorCovector_bundleTensorProduct`), and this
-determines `S ⊠ T` (`TauCeti.BundleDistribution.eq_bundleTensorProduct_iff`). The external tensor
+(`TauCeti.BundleDistribution.mapCLM_externalTensorCovector_externalTensorProduct`), and this
+determines `S ⊠ T` (`TauCeti.BundleDistribution.eq_externalTensorProduct_iff`). The external tensor
 product is bilinear. Its wave front set obeys Hörmander's bound (Hörmander I, Theorem 8.2.9)
 
 `WF(S ⊠ T) ⊆ WF(S) ⊠ WF(T)`,
 
 for the tensor cone `Γ₁ ⊠ Γ₂` (`TauCeti.BundleDistribution.tensorCone`) of the nonzero covectors
 `ζ` at `(x, y)` whose restrictions to `T_x M` and `T_y N` are each `0` or a covector of `Γ₁` or
-`Γ₂` (`TauCeti.BundleDistribution.waveFrontSet_bundleTensorProduct_subset`). The cone depends only
+`Γ₂` (`TauCeti.BundleDistribution.waveFrontSet_externalTensorProduct_subset`). The cone depends only
 on `Γ₁` and `Γ₂`, so `WF(S) ⊆ Γ₁` and `WF(T) ⊆ Γ₂` give `WF(S ⊠ T) ⊆ Γ₁ ⊠ Γ₂`
-(`TauCeti.BundleDistribution.waveFrontSet_bundleTensorProduct_subset_tensorCone`), the fixed target
-cone of the external tensor product on Hörmander's spaces `𝓓'_Γ`.
+(`TauCeti.BundleDistribution.waveFrontSet_externalTensorProduct_subset_tensorCone`), the fixed
+target cone of the external tensor product on Hörmander's spaces `𝓓'_Γ`.
 
 ## The construction
+
+The construction follows that of the bundle product `TauCeti.BundleDistribution.bundleProduct`
+(`TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundleProduct`), with its frame
+expansion, gluing and wave front argument adapted from frames over `M` to pairs of frames over
+`M × N`.
 
 Take cut-off frames `eᵢ = ψ t⁻¹ bᵢ` of `V` near a point `x` and `fⱼ = ψ' t'⁻¹ cⱼ` of `W` near `y`,
 with cut-off dual frames `εⁱ` and `φʲ` (`TauCeti.FrameCutoff`). The external tensor products
@@ -76,15 +81,13 @@ contractions do not enlarge wave front sets.
 
 ## Main declarations
 
-* `TauCeti.externalTensorCovector`, `TauCeti.contMDiff_externalTensorCovector`: the covector field
-  `α ⊠ β` of `V ⊠ W`.
-* `TauCeti.BundleDistribution.bundleTensorProduct`: the external tensor product `S ⊠ T`, a
+* `TauCeti.BundleDistribution.externalTensorProduct`: the external tensor product `S ⊠ T`, a
   distributional section of `V ⊠ W`.
-* `TauCeti.BundleDistribution.mapCLM_externalTensorCovector_bundleTensorProduct`,
-  `TauCeti.BundleDistribution.eq_bundleTensorProduct_iff`: `⟨S ⊠ T, α ⊠ β⟩ = ⟨S, α⟩ ⊗ ⟨T, β⟩`, and
-  this characterizes `S ⊠ T`.
-* `TauCeti.BundleDistribution.waveFrontSet_bundleTensorProduct_subset`,
-  `TauCeti.BundleDistribution.waveFrontSet_bundleTensorProduct_subset_tensorCone`: Hörmander's
+* `TauCeti.BundleDistribution.mapCLM_externalTensorCovector_externalTensorProduct`,
+  `TauCeti.BundleDistribution.eq_externalTensorProduct_iff`:
+  `⟨S ⊠ T, α ⊠ β⟩ = ⟨S, α⟩ ⊗ ⟨T, β⟩`, and this characterizes `S ⊠ T`.
+* `TauCeti.BundleDistribution.waveFrontSet_externalTensorProduct_subset`,
+  `TauCeti.BundleDistribution.waveFrontSet_externalTensorProduct_subset_tensorCone`: Hörmander's
   bound for the wave front set of `S ⊠ T`.
 
 ## References
@@ -122,74 +125,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
   [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
   [FiberBundle F' W] [VectorBundle ℝ F' W] [ContMDiffVectorBundle ∞ F' W J]
-
-/-! ### External tensor products of covector fields -/
-
-section Covector
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
-  [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E'] [T2Space N] [IsManifold J ∞ N]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [ContMDiffVectorBundle ∞ F V I]
-  [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
-  [ContMDiffVectorBundle ∞ F' W J] in
-/-- The **external tensor product of covector fields** `α` of `V` and `β` of `W`: the covector
-field of `V ⊠ W` sending `v ⊗ w ∈ V x ⊗ W y` to `α x v * β y w`. -/
-def externalTensorCovector (α : ∀ x, V x →L[ℝ] Trivial M ℝ x)
-    (β : ∀ y, W y →L[ℝ] Trivial N ℝ y) (p : M × N) :
-    ExternalTensor ℝ V W p →L[ℝ] Trivial (M × N) ℝ p :=
-  bundleTensorCovector (V := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
-    (W := (ContinuousMap.snd : C(M × N, N)) *ᵖ W) (fun p ↦ α p.1) (fun p ↦ β p.2) p
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
-  [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E'] [T2Space N] [IsManifold J ∞ N]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [ContMDiffVectorBundle ∞ F V I]
-  [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
-  [ContMDiffVectorBundle ∞ F' W J] in
-/-- `α ⊠ β` sends the pure tensor `v ⊗ w ∈ V x ⊗ W y` to `α x v * β y w`. -/
-@[simp]
-theorem externalTensorCovector_tmul (α : ∀ x, V x →L[ℝ] Trivial M ℝ x)
-    (β : ∀ y, W y →L[ℝ] Trivial N ℝ y) (p : M × N) (v : V p.1) (w : W p.2) :
-    externalTensorCovector α β p (v ⊗ₜ w : ExternalTensor ℝ V W p) = α p.1 v * β p.2 w :=
-  bundleTensorCovector_tmul (V := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
-    (W := (ContinuousMap.snd : C(M × N, N)) *ᵖ W) _ _ p v w
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
-  [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E'] [T2Space N] [IsManifold J ∞ N]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [ContMDiffVectorBundle ∞ F V I]
-  [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
-  [ContMDiffVectorBundle ∞ F' W J] in
-/-- At each point, the external tensor product of covector fields is the map
-`v ⊗ w ↦ α x v * β y w` of `TauCeti.ExternalTensor.liftMul`. -/
-theorem externalTensorCovector_eq_liftMul (α : ∀ x, V x →L[ℝ] Trivial M ℝ x)
-    (β : ∀ y, W y →L[ℝ] Trivial N ℝ y) (p : M × N) :
-    externalTensorCovector α β p = ExternalTensor.liftMul (A := ℝ) (α p.1) (β p.2) := by
-  -- Both sides take the value `α v * β w` on pure tensors `v ⊗ w` of `V p.1 ⊗ W p.2`.
-  have key (v : V p.1) (w : W p.2) :
-      externalTensorCovector α β p (v ⊗ₜ[ℝ] w : ExternalTensor ℝ V W p) =
-        ExternalTensor.liftMul (A := ℝ) (α p.1) (β p.2) (v ⊗ₜ[ℝ] w) := by
-    rw [externalTensorCovector_tmul, ExternalTensor.liftMul_tmul]
-  exact ContinuousLinearMap.coe_injective <| TensorProduct.ext' key
-
-omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
-/-- The external tensor product of smooth covector fields is a smooth covector field of `V ⊠ W`,
-for the Euclidean product model of `M × N`. -/
-theorem contMDiff_externalTensorCovector {α : ∀ x, V x →L[ℝ] Trivial M ℝ x}
-    {β : ∀ y, W y →L[ℝ] Trivial N ℝ y}
-    (hα : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (α x)))
-    (hβ : ContMDiff J (J.prod 𝓘(ℝ, F' →L[ℝ] ℝ)) ∞
-      (fun y ↦ TotalSpace.mk' (F' →L[ℝ] ℝ) (E := fun y ↦ W y →L[ℝ] Trivial N ℝ y) y (β y))) :
-    ContMDiff (I.prodWithLp J) ((I.prodWithLp J).prod 𝓘(ℝ, ProjectiveTensor ℝ F F' →L[ℝ] ℝ)) ∞
-      (fun p ↦ TotalSpace.mk' (ProjectiveTensor ℝ F F' →L[ℝ] ℝ)
-        (E := fun p ↦ ExternalTensor ℝ V W p →L[ℝ] Trivial (M × N) ℝ p) p
-        (externalTensorCovector α β p)) :=
-  contMDiff_bundleTensorCovector (V := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
-    (W := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
-    (Bundle.Pullback.contMDiff_dual_comp (fstWithLp I M J N) hα)
-    (Bundle.Pullback.contMDiff_dual_comp (sndWithLp I M J N) hβ)
-
-end Covector
 
 /-! ### External tensor products of cut-off frames -/
 
@@ -425,11 +360,11 @@ private theorem localTensor_compatible (d d' : FrameCutoff I F V × FrameCutoff 
 `M` and `T` of `W` over `N`, `S ⊠ T` is the distributional section of `V ⊠ W` over `M × N`, with
 the Euclidean product model, whose contraction with the external tensor product `α ⊠ β` of smooth
 covector fields of `V` and `W` is the tensor product `⟨S, α⟩ ⊗ ⟨T, β⟩` of the scalar contractions
-(`TauCeti.BundleDistribution.mapCLM_externalTensorCovector_bundleTensorProduct`,
-`TauCeti.BundleDistribution.eq_bundleTensorProduct_iff`). Near each point it is
+(`TauCeti.BundleDistribution.mapCLM_externalTensorCovector_externalTensorProduct`,
+`TauCeti.BundleDistribution.eq_externalTensorProduct_iff`). Near each point it is
 `∑ᵢⱼ (⟨S, εⁱ⟩ ⊗ ⟨T, φʲ⟩) eᵢ ⊠ fⱼ` for local frames `eᵢ` of `V` and `fⱼ` of `W` with dual frames
 `εⁱ` and `φʲ`. -/
-def bundleTensorProduct :
+def externalTensorProduct :
     BundleDistribution (I.prodWithLp J) (M × N) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) :=
   BundleTest.glue (iSup_frameSet I J F V F' W) (localTensor_compatible S T)
 
@@ -439,16 +374,16 @@ variable {S T}
 fields.** For smooth covector fields `α` of `V` and `β` of `W`, the contraction of `S ⊠ T` with
 `α ⊠ β` is the tensor product of the contractions `⟨S, α⟩` and `⟨T, β⟩`. -/
 @[simp]
-theorem mapCLM_externalTensorCovector_bundleTensorProduct {α : ∀ x, V x →L[ℝ] Trivial M ℝ x}
+theorem mapCLM_externalTensorCovector_externalTensorProduct {α : ∀ x, V x →L[ℝ] Trivial M ℝ x}
     {β : ∀ y, W y →L[ℝ] Trivial N ℝ y}
     (hα : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (α x)))
     (hβ : ContMDiff J (J.prod 𝓘(ℝ, F' →L[ℝ] ℝ)) ∞
       (fun y ↦ TotalSpace.mk' (F' →L[ℝ] ℝ) (E := fun y ↦ W y →L[ℝ] Trivial N ℝ y) y (β y))) :
-    mapCLM (contMDiff_externalTensorCovector hα hβ) (S.bundleTensorProduct T) =
+    mapCLM (contMDiff_externalTensorCovector hα hβ) (S.externalTensorProduct T) =
       (mapCLM hα S).tensorProduct (mapCLM hβ T) := by
   refine BundleTest.eq_of_forall_tsupport_subset (iSup_frameSet I J F V F' W) fun d φ hφ ↦ ?_
-  rw [mapCLM_apply, bundleTensorProduct, BundleTest.glue_apply_of_tsupport_subset _ _ d,
+  rw [mapCLM_apply, externalTensorProduct, BundleTest.glue_apply_of_tsupport_subset _ _ d,
     localTensor_precompCLM S T d hα hβ φ fun p hp ↦ eq_one_of_tsupport_subset hφ hp]
   refine (closure_mono fun p hp ↦ ?_).trans hφ
   -- A contraction of `φ` vanishes where `φ` does.
@@ -457,9 +392,9 @@ theorem mapCLM_externalTensorCovector_bundleTensorProduct {α : ∀ x, V x →L[
 /-- **Characterization of the external tensor product.** A distributional section `R` of `V ⊠ W`
 is `S ⊠ T` exactly when, for all smooth covector fields `α` of `V` and `β` of `W`, its contraction
 with `α ⊠ β` is the tensor product of the contractions `⟨S, α⟩` and `⟨T, β⟩`. -/
-theorem eq_bundleTensorProduct_iff {R : BundleDistribution (I.prodWithLp J) (M × N)
+theorem eq_externalTensorProduct_iff {R : BundleDistribution (I.prodWithLp J) (M × N)
       (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W)} :
-    R = S.bundleTensorProduct T ↔ ∀ (α : ∀ x, V x →L[ℝ] Trivial M ℝ x)
+    R = S.externalTensorProduct T ↔ ∀ (α : ∀ x, V x →L[ℝ] Trivial M ℝ x)
       (β : ∀ y, W y →L[ℝ] Trivial N ℝ y)
       (hα : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
         (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (α x)))
@@ -467,10 +402,10 @@ theorem eq_bundleTensorProduct_iff {R : BundleDistribution (I.prodWithLp J) (M �
         (fun y ↦ TotalSpace.mk' (F' →L[ℝ] ℝ) (E := fun y ↦ W y →L[ℝ] Trivial N ℝ y) y (β y))),
       mapCLM (contMDiff_externalTensorCovector hα hβ) R =
         (mapCLM hα S).tensorProduct (mapCLM hβ T) := by
-  refine ⟨fun hR α β hα hβ ↦ hR ▸ mapCLM_externalTensorCovector_bundleTensorProduct hα hβ,
+  refine ⟨fun hR α β hα hβ ↦ hR ▸ mapCLM_externalTensorCovector_externalTensorProduct hα hβ,
     fun hR ↦ ?_⟩
   refine BundleTest.eq_of_forall_tsupport_subset (iSup_frameSet I J F V F' W) fun d τ hτ ↦ ?_
-  rw [bundleTensorProduct, BundleTest.glue_apply_of_tsupport_subset _ _ d hτ]
+  rw [externalTensorProduct, BundleTest.glue_apply_of_tsupport_subset _ _ d hτ]
   conv_lhs => rw [← sum_sum_precompCLM_externalTensorCovector d τ fun p hp ↦
     eq_one_of_tsupport_subset hτ hp]
   simp only [map_sum]
@@ -484,47 +419,47 @@ theorem eq_bundleTensorProduct_iff {R : BundleDistribution (I.prodWithLp J) (M �
 
 /-- The external tensor product is additive in the first factor. -/
 @[simp]
-theorem add_bundleTensorProduct (S' : BundleDistribution I M F V) :
-    (S + S').bundleTensorProduct T = S.bundleTensorProduct T + S'.bundleTensorProduct T := by
-  refine (eq_bundleTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
-  rw [map_add, mapCLM_externalTensorCovector_bundleTensorProduct,
-    mapCLM_externalTensorCovector_bundleTensorProduct, map_add, add_tensorProduct]
+theorem add_externalTensorProduct (S' : BundleDistribution I M F V) :
+    (S + S').externalTensorProduct T = S.externalTensorProduct T + S'.externalTensorProduct T := by
+  refine (eq_externalTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
+  rw [map_add, mapCLM_externalTensorCovector_externalTensorProduct,
+    mapCLM_externalTensorCovector_externalTensorProduct, map_add, add_tensorProduct]
 
 /-- The external tensor product is additive in the second factor. -/
 @[simp]
-theorem bundleTensorProduct_add (T' : BundleDistribution J N F' W) :
-    S.bundleTensorProduct (T + T') = S.bundleTensorProduct T + S.bundleTensorProduct T' := by
-  refine (eq_bundleTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
-  rw [map_add, mapCLM_externalTensorCovector_bundleTensorProduct,
-    mapCLM_externalTensorCovector_bundleTensorProduct, map_add, tensorProduct_add]
+theorem externalTensorProduct_add (T' : BundleDistribution J N F' W) :
+    S.externalTensorProduct (T + T') = S.externalTensorProduct T + S.externalTensorProduct T' := by
+  refine (eq_externalTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
+  rw [map_add, mapCLM_externalTensorCovector_externalTensorProduct,
+    mapCLM_externalTensorCovector_externalTensorProduct, map_add, tensorProduct_add]
 
 /-- The external tensor product is homogeneous in the first factor. -/
 @[simp]
-theorem smul_bundleTensorProduct (a : ℝ) :
-    (a • S).bundleTensorProduct T = a • S.bundleTensorProduct T := by
-  refine (eq_bundleTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
-  rw [map_smul, mapCLM_externalTensorCovector_bundleTensorProduct, map_smul, smul_tensorProduct]
+theorem smul_externalTensorProduct (a : ℝ) :
+    (a • S).externalTensorProduct T = a • S.externalTensorProduct T := by
+  refine (eq_externalTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
+  rw [map_smul, mapCLM_externalTensorCovector_externalTensorProduct, map_smul, smul_tensorProduct]
 
 /-- The external tensor product is homogeneous in the second factor. -/
 @[simp]
-theorem bundleTensorProduct_smul (a : ℝ) :
-    S.bundleTensorProduct (a • T) = a • S.bundleTensorProduct T := by
-  refine (eq_bundleTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
-  rw [map_smul, mapCLM_externalTensorCovector_bundleTensorProduct, map_smul, tensorProduct_smul]
+theorem externalTensorProduct_smul (a : ℝ) :
+    S.externalTensorProduct (a • T) = a • S.externalTensorProduct T := by
+  refine (eq_externalTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
+  rw [map_smul, mapCLM_externalTensorCovector_externalTensorProduct, map_smul, tensorProduct_smul]
 
 variable (S T)
 
 /-- The external tensor product with zero on the left vanishes. -/
 @[simp]
-theorem zero_bundleTensorProduct :
-    (0 : BundleDistribution I M F V).bundleTensorProduct T = 0 := by
-  simpa using smul_bundleTensorProduct (S := (0 : BundleDistribution I M F V)) (T := T) 0
+theorem zero_externalTensorProduct :
+    (0 : BundleDistribution I M F V).externalTensorProduct T = 0 := by
+  simpa using smul_externalTensorProduct (S := (0 : BundleDistribution I M F V)) (T := T) 0
 
 /-- The external tensor product with zero on the right vanishes. -/
 @[simp]
-theorem bundleTensorProduct_zero :
-    S.bundleTensorProduct (0 : BundleDistribution J N F' W) = 0 := by
-  simpa using bundleTensorProduct_smul (S := S) (T := (0 : BundleDistribution J N F' W)) 0
+theorem externalTensorProduct_zero :
+    S.externalTensorProduct (0 : BundleDistribution J N F' W) = 0 := by
+  simpa using externalTensorProduct_smul (S := S) (T := (0 : BundleDistribution J N F' W)) 0
 
 /-! ### The wave front set of the external tensor product -/
 
@@ -532,8 +467,8 @@ theorem bundleTensorProduct_zero :
 distributional sections of vector bundles). Every covector `ζ` at `(x, y)` of the wave front set of
 `S ⊠ T` lies in the tensor cone `WF(S) ⊠ WF(T)`: its restriction to `T_x M` is `0` or a covector
 of `WF(S)` at `x`, and its restriction to `T_y N` is `0` or a covector of `WF(T)` at `y`. -/
-theorem waveFrontSet_bundleTensorProduct_subset :
-    BundleTest.waveFrontSet (I.prodWithLp J) (S.bundleTensorProduct T) ⊆
+theorem waveFrontSet_externalTensorProduct_subset :
+    BundleTest.waveFrontSet (I.prodWithLp J) (S.externalTensorProduct T) ⊆
       tensorCone (BundleTest.waveFrontSet I S) (BundleTest.waveFrontSet J T) := by
   rintro ⟨p, ζ⟩ hp
   obtain ⟨hζ, hns⟩ := BundleTest.mem_waveFrontSet_iff.1 hp
@@ -542,7 +477,7 @@ theorem waveFrontSet_bundleTensorProduct_subset :
   obtain ⟨d, hd⟩ := Opens.mem_iSup.1
     ((iSup_frameSet I J F V F' W).symm ▸ Opens.mem_top p : p ∈ ⨆ d, frameSet d)
   -- Near `p`, the external tensor product is the local one of the pair of cut-off frames `d`.
-  rw [bundleTensorProduct, BundleTest.isMicrolocallySmoothAt_glue_iff _ _ hd]
+  rw [externalTensorProduct, BundleTest.isMicrolocallySmoothAt_glue_iff _ _ hd]
   refine BundleTest.IsMicrolocallySmoothAt.sum _ fun i _ ↦
     BundleTest.IsMicrolocallySmoothAt.sum _ fun j _ ↦ ?_
   rw [mapCLM_eq_localOperatorDualCLM]
@@ -559,11 +494,11 @@ variable {S T}
 /-- **The wave front set of an external tensor product in a fixed cone.** If `WF(S) ⊆ Γ₁` and
 `WF(T) ⊆ Γ₂`, then the wave front set of `S ⊠ T` lies in the cone `Γ₁ ⊠ Γ₂`, which does not depend
 on `S` and `T`. -/
-theorem waveFrontSet_bundleTensorProduct_subset_tensorCone {Γ₁ : Set (CotangentBundle I M)}
+theorem waveFrontSet_externalTensorProduct_subset_tensorCone {Γ₁ : Set (CotangentBundle I M)}
     {Γ₂ : Set (CotangentBundle J N)} (hS : BundleTest.waveFrontSet I S ⊆ Γ₁)
     (hT : BundleTest.waveFrontSet J T ⊆ Γ₂) :
-    BundleTest.waveFrontSet (I.prodWithLp J) (S.bundleTensorProduct T) ⊆ tensorCone Γ₁ Γ₂ :=
-  (waveFrontSet_bundleTensorProduct_subset S T).trans (tensorCone_mono hS hT)
+    BundleTest.waveFrontSet (I.prodWithLp J) (S.externalTensorProduct T) ⊆ tensorCone Γ₁ Γ₂ :=
+  (waveFrontSet_externalTensorProduct_subset S T).trans (tensorCone_mono hS hT)
 
 end BundleDistribution
 
