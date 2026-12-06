@@ -368,7 +368,7 @@ variable [FiniteDimensional ℝ V]
 omit hf in
 /-- A nontrivial finite-dimensional space has dimension `n + 1` for some `n`, recorded as the
 instance that the polar coordinates on `(0, ∞) × Sⁿ` take. -/
-private theorem exists_fact_finrank_eq_succ [Nontrivial V] :
+theorem exists_fact_finrank_eq_succ [Nontrivial V] :
     ∃ n : ℕ, Fact (finrank ℝ V = n + 1) :=
   (Nat.exists_eq_succ_of_ne_zero (finrank_pos (R := ℝ) (M := V)).ne').imp fun _ hn ↦ ⟨hn⟩
 
