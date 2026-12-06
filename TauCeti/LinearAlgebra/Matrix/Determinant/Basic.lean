@@ -68,6 +68,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   `det (1 - A)` divides `det (1 - Aᵏ)` (`Matrix.det_one_sub_dvd_det_one_sub_pow`). Hence
   `det (1 - Aⁿᵏ) ≠ 0` gives `det (1 - Aⁿ) ≠ 0` (`Matrix.det_one_sub_pow_ne_zero_of_mul`) and
   `det (1 - Aⁿ) ≠ 0` gives `det (1 - A) ≠ 0` (`Matrix.det_one_sub_ne_zero_of_pow`).
+* `Matrix.det_one_sub_sub_one_mem`: if the entries of `A` lie in an ideal `I`, then
+  `det (1 - A) - 1 ∈ I`.
 * `Matrix.det_of_comp_eq_zero_of_not_injective`: a matrix whose row `i` is `f (x i)` for a
   non-injective `x` has two equal rows, hence determinant zero.
 * `RingHom.det_map_ne_zero_of_isUnit_det`: the image of a matrix with unit determinant under a ring
@@ -233,6 +235,18 @@ theorem det_one_sub_pow_ne_zero_of_mul {n R : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n R} {m k : ℕ} (h : (1 - A ^ (m * k)).det ≠ 0) : (1 - A ^ m).det ≠ 0 := by
   rw [pow_mul] at h
   exact det_one_sub_ne_zero_of_pow h
+
+/-- A matrix congruent to `1` modulo an ideal has determinant congruent to `1`: if every entry of
+`A` lies in the ideal `I`, then `det (1 - A) - 1 ∈ I`. -/
+theorem det_one_sub_sub_one_mem {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {I : Ideal R} {A : Matrix n n R} (hA : ∀ i j, A i j ∈ I) : (1 - A).det - 1 ∈ I := by
+  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, RingHom.map_det,
+    RingHom.mapMatrix_apply, Matrix.map_sub, Matrix.map_one _ (map_zero _) (map_one _)]
+  · have : A.map (Ideal.Quotient.mk I) = 0 := by
+      ext i j
+      exact Ideal.Quotient.eq_zero_iff_mem.2 (hA i j)
+    simp [this]
+  · exact map_sub _
 
 /-- **Multilinearity of the determinant in all rows at once.** The determinant of a matrix whose
 `i`-th row is a sum over a finite set `A i` is the sum, over the choices of one summand in each

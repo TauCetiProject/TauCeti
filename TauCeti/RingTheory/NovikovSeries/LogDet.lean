@@ -7,45 +7,48 @@ module
 
 public import TauCeti.RingTheory.NovikovSeries.ExpLog
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.LogDet
-import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
 /-!
-# Traces of powers and `det (1 - a A)` in Novikov series
+# Traces of powers and `det (1 - A)` in Novikov series
 
-Let `K` be a commutative `ℚ`-algebra without zero divisors, for instance `ℚ`, `H` an additive
-commutative monoid with a period homomorphism `N : H →+ ℝ`, and `a` a Novikov series of the
-positive ideal, for instance a monomial `e^h` with `N h > 0`. For a square matrix `A` over `K`,
-`det (1 - a A)` (the reversed characteristic polynomial `Matrix.charpolyRev A` evaluated at `a`)
-is a principal unit of the nonnegative subring, and
+Let `K` be a commutative `ℚ`-algebra, for instance `ℚ`, and `H` an additive commutative monoid
+with a period homomorphism `N : H →+ ℝ`. For a square matrix `A` of Novikov series whose entries
+lie in the positive ideal, for instance monomials `e^h` with `N h > 0` and their combinations,
+`det (1 - A)` is a principal unit of the nonnegative subring (`Matrix.det_one_sub_sub_one_mem`),
+and
 
-`log det (1 - a A) = -∑ₖ tr (Aᵏ) aᵏ / k`,  that is,  `exp (∑ₖ tr (Aᵏ) aᵏ / k) = det (1 - a A)⁻¹`.
+`log det (1 - A) = -∑ₖ tr (Aᵏ) / k`,  that is,  `exp (∑ₖ tr (Aᵏ) / k) = det (1 - A)⁻¹`.
 
-This is the trace/determinant identity for zeta functions of linear maps. Applied to the action
-`φ_*` of a map `φ` on each rational homology group `Hᵢ(S; ℚ)`, it identifies the exponential of
-the series `∑ₖ L(φᵏ) tᵏ / k` of alternating traces `L(φᵏ) = ∑ᵢ (-1) ^ i tr (φ_*ᵏ | Hᵢ(S; ℚ))`
-with the alternating product `∏ᵢ det (1 - t φ_* | Hᵢ(S; ℚ)) ^ (-(-1) ^ i)`. The Lefschetz fixed
-point theorem, which makes `L(φᵏ)` a count of fixed points, is not part of this file.
+This is the trace/determinant identity for zeta functions of linear maps, in the Novikov ring.
+Applied to the action `φ_*` of a map `φ` on each rational homology group `Hᵢ(S; ℚ)`, with
+`A = t φ_*` for a monomial `t` of positive period, it identifies the exponential of the series
+`∑ₖ L(φᵏ) tᵏ / k` of alternating traces `L(φᵏ) = ∑ᵢ (-1) ^ i tr (φ_*ᵏ | Hᵢ(S; ℚ))` with the
+alternating product `∏ᵢ det (1 - t φ_* | Hᵢ(S; ℚ)) ^ (-(-1) ^ i)`. Matrices whose entries are
+general Novikov series, such as the action of a lift of `φ` to a covering space with its deck
+transformations recorded by monomials, give the identities refined by the homology of the cover.
+The Lefschetz fixed point theorem, which makes `L(φᵏ)` a count of fixed points, is not part of
+this file.
 
-The identity is proved after extending the coefficients to an algebraic closure `L` of the field
-of fractions of `K`. Over `L` the characteristic polynomial of `A` splits, and the identity is
-`IsTopologicallyNilpotent.hasSum_log_aeval_charpolyRev_of_splits`. The coefficient extension
-`Nov(K, H, N) → Nov(L, H, N)` is injective and continuous, so it commutes with the logarithm and
-with the summation of the trace series, which brings the identity back to `K`.
+The identities are the trace–determinant identity `Matrix.hasSum_log_det_one_sub` for matrices
+with topologically nilpotent entries, applied in the nonnegative subring, whose positive ideal
+consists of topologically nilpotent elements.
 
 ## Main results
 
-* `TauCeti.NovikovSeries.aeval_charpolyRev_sub_one_mem_posIdeal`: for `a` in the positive ideal,
-  `det (1 - a A)` is a principal unit, that is `det (1 - a A) - 1` lies in the positive ideal.
-* `TauCeti.NovikovSeries.hasSum_log_aeval_charpolyRev`: for `a` in the positive ideal,
-  `log det (1 - a A) = -∑ₖ tr (Aᵏ⁺¹) aᵏ⁺¹ / (k + 1)`.
-* `TauCeti.NovikovSeries.exp_tsum_trace_mul_aeval_charpolyRev`: the same identity in the
-  Novikov series, as `exp (∑ₖ tr (Aᵏ⁺¹) aᵏ⁺¹ / (k + 1)) * det (1 - a A) = 1`.
+* `TauCeti.NovikovSeries.exp_tsum_trace_mul_det_one_sub`: for `A` with entries in the positive
+  ideal, `exp (∑ₖ tr (Aᵏ⁺¹) / (k + 1)) * det (1 - A) = 1` in the Novikov series.
+* `TauCeti.NovikovSeries.aeval_charpolyRev_sub_one_mem_posIdeal`: for `a` in the positive ideal
+  and a matrix `A` over `K`, `det (1 - a A) - 1` lies in the positive ideal.
+* `TauCeti.NovikovSeries.exp_tsum_trace_mul_aeval_charpolyRev`: for `a` in the positive ideal and
+  a matrix `A` over `K`, `exp (∑ₖ tr (Aᵏ⁺¹) aᵏ⁺¹ / (k + 1)) * det (1 - a A) = 1` in the Novikov
+  series.
 
 ## References
 
 * M. Hutchings and Y.-J. Lee, *Circle-valued Morse theory and Reidemeister torsion*,
   Geom. Topol. 3 (1999), 369–396.
+* M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002),
+  209–244.
 -/
 
 public section
@@ -56,10 +59,10 @@ open Polynomial Filter
 
 namespace TauCeti.NovikovSeries
 
-variable {H K : Type*} [AddCommMonoid H] {N : H →+ ℝ} [CommRing K] [IsDomain K] [Algebra ℚ K]
+variable {H K : Type*} [AddCommMonoid H] {N : H →+ ℝ} [CommRing K] [Algebra ℚ K]
   {n : Type*} [Fintype n] [DecidableEq n]
 
-omit [IsDomain K] [Algebra ℚ K] in
+omit [Algebra ℚ K] in
 /-- For `a` in the positive ideal, `det (1 - a A) - 1` lies in the positive ideal. -/
 theorem aeval_charpolyRev_sub_one_mem_posIdeal {a : nonnegSubring K N}
     (ha : a ∈ posIdeal K N) (A : Matrix n n K) :
@@ -71,44 +74,8 @@ theorem aeval_charpolyRev_sub_one_mem_posIdeal {a : nonnegSubring K N}
   rw [h, _root_.map_add, _root_.map_one, _root_.map_mul, aeval_X, add_sub_cancel_left]
   exact (posIdeal K N).mul_mem_right _ ha
 
-/-- **The logarithm of `det (1 - a A)`.** For a square matrix `A` over a `ℚ`-algebra `K` without
-zero divisors and a series `a` of the positive ideal, the logarithm of `det (1 - a A)` is
-`-∑ₖ tr (Aᵏ⁺¹) aᵏ⁺¹ / (k + 1)`. -/
-theorem hasSum_log_aeval_charpolyRev {a : nonnegSubring K N} (ha : a ∈ posIdeal K N)
-    (A : Matrix n n K) :
-    HasSum (fun k : ℕ ↦ -(((k + 1 : ℕ) : ℚ)⁻¹ • ((A ^ (k + 1)).trace • a ^ (k + 1))))
-      (NormedSpace.log (aeval a A.charpolyRev)) := by
-  have ha' := isTopologicallyNilpotent_of_mem_posIdeal' ha
-  set f : ℕ → nonnegSubring K N := fun k ↦ -(((k + 1 : ℕ) : ℚ)⁻¹ •
-    ((A ^ (k + 1)).trace • a ^ (k + 1)))
-  -- Each term is a multiple of `a ^ (k + 1)`, so the series converges.
-  have hsum : Summable f := by
-    simpa [f, Algebra.smul_def, mul_assoc] using ((summable_nat_add_iff 1).2
-      (ha'.summable_mul_pow fun k ↦ algebraMap ℚ (nonnegSubring K N) (k : ℚ)⁻¹ *
-        algebraMap K (nonnegSubring K N) (A ^ k).trace)).neg
-  -- Extend the coefficients to an algebraic closure `L` of the field of fractions of `K`.
-  let L := AlgebraicClosure (FractionRing K)
-  let ι : K →+* L := algebraMap K L
-  let ψ := mapNonnegSubring (N := N) (N' := N) ι (AddMonoidHom.id H) exists_period_rescale_id
-  have hψc : Continuous ψ := continuous_mapNonnegSubring ..
-  have hu := isTopologicallyNilpotent_of_mem_posIdeal' (aeval_charpolyRev_sub_one_mem_posIdeal ha A)
-  have hmap : ψ (aeval a A.charpolyRev) = aeval (ψ a) (A.map ι).charpolyRev := by
-    rw [map_aeval_eq_aeval_map (mapNonnegSubring_comp_algebraMap ..).symm,
-      Matrix.charpolyRev_map]
-  -- Over `L` the identity holds, and `ψ` maps both sides of the identity over `K` to it.
-  have hL := IsTopologicallyNilpotent.hasSum_log_aeval_charpolyRev_of_splits (A := A.map ι)
-    (IsTopologicallyNilpotent.map hψc ha') (IsAlgClosed.splits _)
-  have key : ψ (∑' k, f k) = ψ (NormedSpace.log (aeval a A.charpolyRev)) := by
-    rw [hu.map_log ψ hψc, hmap]
-    refine (hsum.hasSum.map ψ hψc).unique (hL.congr_fun fun k ↦ ?_)
-    simp only [f, ψ, Function.comp_apply, _root_.map_neg, map_rat_smul, mapNonnegSubring_smul,
-      _root_.map_pow, AddMonoidHom.map_trace, Matrix.map_pow]
-  rw [← mapNonnegSubring_injective _ _ _ (FaithfulSMul.algebraMap_injective K L)
-    Function.injective_id key]
-  exact hsum.hasSum
-
-/-- **The trace/determinant identity.** For a square matrix `A` over a `ℚ`-algebra `K` without
-zero divisors and a series `a` of the positive ideal, `exp (∑ₖ tr (Aᵏ⁺¹) aᵏ⁺¹ / (k + 1))` is the
+/-- **The trace/determinant identity.** For a square matrix `A` over a commutative `ℚ`-algebra
+`K` and a series `a` of the positive ideal, `exp (∑ₖ tr (Aᵏ⁺¹) aᵏ⁺¹ / (k + 1))` is the
 inverse of `det (1 - a A)` in the Novikov series. -/
 theorem exp_tsum_trace_mul_aeval_charpolyRev {a : nonnegSubring K N} (ha : a ∈ posIdeal K N)
     (A : Matrix n n K) :
@@ -124,8 +91,8 @@ theorem exp_tsum_trace_mul_aeval_charpolyRev {a : nonnegSubring K N} (ha : a ∈
   have hsum : HasSum (fun k : ℕ ↦ ((k + 1 : ℕ) : ℚ)⁻¹ •
       ((A ^ (k + 1)).trace • (a : NovikovSeries K H N) ^ (k + 1)))
       (-NormedSpace.log u : nonnegSubring K N) := by
-    convert (hasSum_log_aeval_charpolyRev ha A).neg.map (nonnegSubring K N).subtype
-      continuous_subtypeVal using 1
+    convert ((isTopologicallyNilpotent_of_mem_posIdeal' ha).hasSum_log_aeval_charpolyRev A).neg.map
+      (nonnegSubring K N).subtype continuous_subtypeVal using 1
     · funext k
       simp
     · simp [u]
@@ -137,5 +104,29 @@ theorem exp_tsum_trace_mul_aeval_charpolyRev {a : nonnegSubring K N} (ha : a ∈
       _ = 1 := by rw [← hlog'.exp_add hu.log, neg_add_cancel, NormedSpace.exp_zero]
   rw [hsum.tsum_eq, ← coe_exp_nonnegSubring _, ← coe_aeval_nonnegSubring, ← Subring.coe_mul,
     hinv, Subring.coe_one]
+
+/-- **The trace/determinant identity for matrices of Novikov series.** For a square matrix `A`
+of Novikov series whose entries lie in the positive ideal, `exp (∑ₖ tr (Aᵏ⁺¹) / (k + 1))` is the
+inverse of `det (1 - A)` in the Novikov series. -/
+theorem exp_tsum_trace_mul_det_one_sub {A : Matrix n n (nonnegSubring K N)}
+    (hA : ∀ i j, A i j ∈ posIdeal K N) :
+    NormedSpace.exp (∑' k : ℕ, ((k + 1 : ℕ) : ℚ)⁻¹ •
+        ((A.map ((↑) : nonnegSubring K N → NovikovSeries K H N)) ^ (k + 1)).trace) *
+      (1 - A.map ((↑) : nonnegSubring K N → NovikovSeries K H N)).det = 1 := by
+  have hA' (i j : n) := isTopologicallyNilpotent_of_mem_posIdeal' (hA i j)
+  let ψ := (nonnegSubring K N).subtype
+  have hsum : Summable fun k : ℕ ↦ ((k + 1 : ℕ) : ℚ)⁻¹ • (A ^ (k + 1)).trace := by
+    simpa using (Matrix.hasSum_log_det_one_sub hA').neg.summable
+  -- Push the identity in the nonnegative subring forward to the Novikov series.
+  have h := congrArg ψ (Matrix.exp_tsum_trace_mul_det_one_sub hA')
+  rw [_root_.map_mul, _root_.map_one, Subring.coe_subtype, coe_exp_nonnegSubring,
+    ← Subring.coe_subtype, hsum.map_tsum ψ continuous_subtypeVal, RingHom.map_det] at h
+  convert h using 4
+  · funext k
+    rw [map_rat_smul, ← AddMonoidHom.coe_ofClass, AddMonoidHom.map_trace,
+      AddMonoidHom.coe_ofClass, Matrix.map_pow]
+    rfl
+  · rw [_root_.map_sub, _root_.map_one]
+    rfl
 
 end TauCeti.NovikovSeries
