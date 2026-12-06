@@ -30,7 +30,7 @@ square root of absolute value one, `Complex.exists_sq_eq_and_star_mul_self_eq_on
 The real square root of a positive real, cast to `ℂ`, is nonzero, and that of a nonnegative
 real `x` squares to `x` (`Complex.sq_ofReal_sqrt`, and `Complex.sq_ofReal_sqrt_two`,
 `Complex.sq_ofReal_sqrt_three` at `x = 2, 3`; for a natural number `n`,
-`Complex.ofReal_sqrt_natCast_mul_self`), so its inverse squares to `x⁻¹`
+`Complex.mul_self_ofReal_sqrt_natCast`), so its inverse squares to `x⁻¹`
 (`Complex.inv_ofReal_sqrt_mul_self`). Together with `1 + i ≠ 0` (`Complex.one_add_I_ne_zero`),
 these at `x = 2` are the arithmetic facts behind `e^{π i / 4} = (1 + i) / √2`. It also follows
 that `i√x` squares to `-x` (`Complex.I_mul_ofReal_sqrt_sq`).
@@ -237,7 +237,7 @@ theorem sq_ofReal_sqrt_three : (√3 : ℂ) ^ 2 = 3 := by
   rw [sq_ofReal_sqrt (by norm_num), ofReal_ofNat]
 
 /-- The real square root of a natural number `n`, cast to `ℂ`, times itself is `n`. -/
-theorem ofReal_sqrt_natCast_mul_self (n : ℕ) : (√(n : ℝ) : ℂ) * √(n : ℝ) = n := by
+theorem mul_self_ofReal_sqrt_natCast (n : ℕ) : (√(n : ℝ) : ℂ) * √(n : ℝ) = n := by
   rw [mul_self_ofReal_sqrt n.cast_nonneg, ofReal_natCast]
 
 /-- The inverse of the real square root of a nonnegative real `x`, cast to `ℂ`, times itself is

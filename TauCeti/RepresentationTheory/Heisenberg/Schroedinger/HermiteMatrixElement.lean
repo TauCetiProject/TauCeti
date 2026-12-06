@@ -137,7 +137,7 @@ theorem hermiteMatrixElement_eq_sum (m n : ℕ) (x y z : ℝ) :
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     have hjn : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
     rw [Nat.cast_choose ℂ hjn, Nat.cast_choose ℂ (hjn.trans h),
-      ← Complex.ofReal_sqrt_natCast_mul_self m !, ← Complex.ofReal_sqrt_natCast_mul_self n !,
+      ← Complex.mul_self_ofReal_sqrt_natCast m !, ← Complex.mul_self_ofReal_sqrt_natCast n !,
       show m - j = (m - n) + (n - j) by omega, pow_add, ← hαβ, mul_pow]
     field_simp
     simp only [α]
@@ -270,7 +270,7 @@ private theorem integral_cexp_mul_hermiteFunction_mul_hermiteFunction (m n : ℕ
     have hsq : (Real.sqrt (n ! : ℝ) : ℂ) / (Real.sqrt (n ! : ℝ) * Real.sqrt (n ! : ℝ)) =
         1 / Real.sqrt (n ! : ℝ) := by
       field_simp
-    rw [h, ← Complex.ofReal_sqrt_natCast_mul_self n !, hsq, hc]
+    rw [h, ← Complex.mul_self_ofReal_sqrt_natCast n !, hsq, hc]
     ring
   · convert hasSum_integral_mul_hermiteFunction_mul_pow hf s using 1
     -- `hasSum_integral_mul_hermiteFunction_mul_pow` applies the function of `hf` to `u`; the

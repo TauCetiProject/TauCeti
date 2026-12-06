@@ -104,7 +104,7 @@ theorem hasSum_hermiteFunction_mul_pow (u : ℝ) (t : ℂ) :
         ((aeval (u * Real.sqrt 2) (hermite n) : ℝ) : ℂ) := by
       rw [← ofReal_mul]
       exact aeval_algebraMap_apply ℂ (u * Real.sqrt 2) (hermite n)
-    rw [hermiteFunction_def, hs, heval, ← Complex.ofReal_sqrt_natCast_mul_self n !]
+    rw [hermiteFunction_def, hs, heval, ← Complex.mul_self_ofReal_sqrt_natCast n !]
     push_cast
     rw [neg_div]
     field_simp
