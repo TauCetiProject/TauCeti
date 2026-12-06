@@ -110,14 +110,6 @@ theorem IsChordal.isClique_of_isMinimalSeparator (hG : G.IsChordal)
   · rintro u ⟨hu, ha⟩ w ⟨hw, hb⟩
     exact hsep.not_adj_of_reachable hu hw ha hb
 
-/-- Adjacency between the vertices of an induced cycle on `m + 4` vertices, by position. -/
-private theorem adj_cycleGraph_embedding_iff {m : ℕ} (f : cycleGraph (m + 4) ↪g G) {i j : ℕ}
-    (hi : i < m + 4) (hj : j < m + 4) :
-    G.Adj (f ⟨i, hi⟩) (f ⟨j, hj⟩) ↔
-      j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j = m + 3) ∨ (j = 0 ∧ i = m + 3) := by
-  rw [f.map_adj_iff, TauCeti.cycleGraph_adj_iff_val (by lia)]
-  lia
-
 /-- On an induced cycle on `m + 4` vertices, a separator of the vertices at positions `0` and `2`
 consisting of neighbours of the first contains the vertex at position `m + 3`: otherwise the long
 arc of the cycle, through the positions `m + 3, m + 2, …, 2`, would avoid it. -/
@@ -129,7 +121,7 @@ private theorem mem_of_isSeparator_of_subset_neighborSet {m : ℕ} (f : cycleGra
   have hout {j : ℕ} (hj : 2 ≤ j) (hj' : j ≤ m + 3) : f ⟨j, by lia⟩ ∉ S := fun hjS ↦ by
     rcases (by lia : j = m + 3 ∨ j < m + 3) with rfl | hj''
     · exact h3 hjS
-    · have := (adj_cycleGraph_embedding_iff f (i := 0) (by lia) _).1 (hSN hjS)
+    · have := (f.adj_cycleGraph_iff (by lia) (i := 0) (by lia) _).1 (hSN hjS)
       lia
   -- so the long arc joins the vertex at position `2` to the one at position `m + 3` outside `S`
   have harc (k : ℕ) (hk : k ≤ m + 1) : (G.induce Sᶜ).Reachable ⟨f ⟨2, by lia⟩, hsep.right_notMem⟩
@@ -138,9 +130,9 @@ private theorem mem_of_isSeparator_of_subset_neighborSet {m : ℕ} (f : cycleGra
     | zero => exact .rfl
     | succ k ih =>
       exact (ih (by lia)).trans
-        (induce_adj.2 ((adj_cycleGraph_embedding_iff f _ _).2 (by lia))).reachable
+        (induce_adj.2 ((f.adj_cycleGraph_iff (by lia) _ _).2 (by lia))).reachable
   exact hsep.not_reachable ((induce_adj.2
-    ((adj_cycleGraph_embedding_iff f (i := 0) (j := 2 + (m + 1)) _ _).2 (by lia))).reachable.trans
+    ((f.adj_cycleGraph_iff (by lia) (i := 0) (j := 2 + (m + 1)) _ _).2 (by lia))).reachable.trans
       (harc (m + 1) le_rfl).symm)
 
 /-- A graph all of whose minimal separators are cliques is chordal. -/
@@ -149,7 +141,7 @@ theorem isChordal_of_forall_isMinimalSeparator_isClique
   rw [isChordal_def]
   rintro n hn ⟨f⟩
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by lia⟩
-  have hadj {i j : ℕ} (hi : i < m + 4) (hj : j < m + 4) := adj_cycleGraph_embedding_iff f hi hj
+  have hadj {i j : ℕ} (hi : i < m + 4) (hj : j < m + 4) := f.adj_cycleGraph_iff (by lia) hi hj
   have hne {i j : ℕ} (hi : i < m + 4) (hj : j < m + 4) (hij : i ≠ j) : f ⟨i, hi⟩ ≠ f ⟨j, hj⟩ :=
     f.injective.ne (Fin.ne_of_val_ne hij)
   -- take a minimal separator of the vertices at positions `0` and `2` among neighbours of the first

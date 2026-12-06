@@ -13,6 +13,9 @@ public import Mathlib.Analysis.Normed.Group.Submodule
 A function on the ambient unit sphere restricts to the unit sphere of a submodule by
 evaluating it at the corresponding ambient unit vectors.
 
+`Submodule.eNorm_coe` is the extended-norm form of Mathlib's `Submodule.norm_coe`: an element of
+a submodule has the same extended norm as its value in the ambient space.
+
 Mathlib's group structure on a closed submodule of a seminormed group comes from
 `ClosedSubmodule.seminormedAddCommGroup`, since `ClosedSubmodule` is only an
 `AddSubmonoidClass`; `ClosedSubmodule.coe_neg` and `ClosedSubmodule.coe_sub` compute the ambient
@@ -34,6 +37,12 @@ def restrictUnitSphere (K : Submodule 𝕜 E) (f : {x : E // ‖x‖ = 1} → α
 @[simp] theorem restrictUnitSphere_apply (K : Submodule 𝕜 E) (f : {x : E // ‖x‖ = 1} → α)
     (v : {x : K // ‖x‖ = 1}) :
     K.restrictUnitSphere f v = f ⟨(v.val : E), (Submodule.norm_coe v.val).trans v.property⟩ :=
+  (rfl)
+
+/-- The extended norm of an element of a submodule is that of its value in the ambient space;
+the extended-norm form of `Submodule.norm_coe`. -/
+@[simp ←, norm_cast]
+theorem eNorm_coe {s : Submodule 𝕜 E} (x : s) : ‖(x : E)‖ₑ = ‖x‖ₑ :=
   (rfl)
 
 end Submodule

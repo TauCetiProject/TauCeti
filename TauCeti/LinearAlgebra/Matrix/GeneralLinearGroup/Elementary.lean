@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 -- `Ideal.Quotient.mk` occurs in the statements about principal congruence subgroups below.
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Elementary matrices over a ring and Whitehead's lemma
@@ -99,6 +100,8 @@ pairs of coordinates, carries every vector to a multiple of a standard basis vec
 * `RingHom.map_fromBlocksGL`: change of scalars commutes with the block diagonal homomorphism.
 * `TauCeti.fromBlocksGL_mem_ker_iff`: a block diagonal matrix lies in the kernel of a scalar
   change exactly when both blocks do.
+* `Subring.fromBlocksGL_mem_range_map_subtype_iff`: a block diagonal matrix comes from a subring
+  exactly when both blocks do.
 * `Matrix.GeneralLinearGroup.eq_fromBlocksGL_mul_upperBlockGL`: block upper-triangular
   factorization of a matrix in `GL (m ⊕ k) A` with bottom row `(0, 1)`.
 * `Matrix.GeneralLinearGroup.isUnit_sub_mul_mul_of_coe_eq_fromBlocks`,
@@ -540,7 +543,7 @@ theorem det_extendGL {R : Type*} [CommRing R] (u : GL n R) :
     GeneralLinearGroup.det (e.extendGL R u) = GeneralLinearGroup.det u := by
   rw [extendGL, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Equiv.det_reindexGL]
   ext
-  simp [GeneralLinearGroup.val_det_apply, det_fromBlocks_zero₂₁]
+  simp [GeneralLinearGroup.val_det_apply]
 
 /-- Extension by the identity along the left inclusion `m ↪ m ⊕ p` is the block diagonal matrix
 `u ⊕ 1`. -/
@@ -715,6 +718,23 @@ theorem fromBlocksGL_mem_ker_iff {f : A →+* B} {x : GL m A} {y : GL k A} :
   rw [MonoidHom.mem_ker, MonoidHom.mem_ker, MonoidHom.mem_ker, RingHom.map_fromBlocksGL,
     ← map_one fromBlocksGL,
     fromBlocksGL_injective.eq_iff, ← Prod.mk_one_one, Prod.mk.injEq]
+
+/-- A block diagonal invertible matrix comes from a subring exactly when both of its
+invertible blocks come from that subring. -/
+theorem _root_.Subring.fromBlocksGL_mem_range_map_subtype_iff
+    (s : Subring A) {x : GL m A} {y : GL k A} :
+    fromBlocksGL (x, y) ∈ (GeneralLinearGroup.map s.subtype).range ↔
+      x ∈ (GeneralLinearGroup.map s.subtype).range ∧
+        y ∈ (GeneralLinearGroup.map s.subtype).range := by
+  constructor
+  · intro h
+    rw [GeneralLinearGroup.mem_range_map_subtype_iff] at h ⊢
+    rw [GeneralLinearGroup.mem_range_map_subtype_iff]
+    simp only [← map_inv fromBlocksGL, Prod.inv_mk, coe_fromBlocksGL] at h
+    exact ⟨⟨fun i j ↦ h.1 (.inl i) (.inl j), fun i j ↦ h.2 (.inl i) (.inl j)⟩,
+      ⟨fun i j ↦ h.1 (.inr i) (.inr j), fun i j ↦ h.2 (.inr i) (.inr j)⟩⟩
+  · rintro ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
+    exact ⟨fromBlocksGL (u, v), by rw [RingHom.map_fromBlocksGL, hu, hv]⟩
 
 end CommRing
 

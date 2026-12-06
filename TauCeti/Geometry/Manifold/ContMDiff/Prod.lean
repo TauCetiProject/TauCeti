@@ -49,8 +49,11 @@ slice.
   has differentiable slices uniformly on that compact set for all nearby parameters.
 * `TauCeti.eventually_mdifferentiableAt_family`: a family `Φ : P → M → N` which is jointly `C^n`,
   `n ≠ 0`, at `(p₀, x)` has `Φ p` differentiable at `x` for all `p` near `p₀`.
+* `TauCeti.eventually_mdifferentiableAt_mem_extChartAt_source`: a family `F : E₁ → E₂ → M` which
+  is jointly `C^n`, `n ≠ 0`, at `z₀`, with `F z₀.1 z₀.2` in an extended chart source, has
+  differentiable slices `F z.1` at `z.2` with values in that source for all `z` near `z₀`.
 * `TauCeti.contMDiff_prodMap_id_prodMap_equivRealProdCLM_symm`: reading the complex factor of
-  `ℝ × ℂ × V` in real coordinates is `C^n` from the self-model of `ℝ × (ℝ × ℝ) × V`.
+  `P × ℂ × V` in real coordinates is `C^n` from the self-model of `P × (ℝ × ℝ) × V`.
 * `TauCeti.contMDiff_prodMk_equivRealProdCLM_symm`: the same on `(P × (ℝ × ℝ)) × M` for a
   manifold `M`, with the factors regrouped as `P × (ℂ × M)`.
 * `TauCeti.contMDiff_uncurry_const_mul_comp_const_mul`: `(t, x) ↦ ε * H (ε * t) x` is `C^n`
@@ -215,6 +218,21 @@ theorem eventually_mdifferentiableAt_family {EP HP P : Type*} [NormedAddCommGrou
     (hΦ.of_le (ENat.one_le_iff_ne_zero_withTop.mpr hn)))] with p hp
   exact hp.curry_right.mdifferentiableAt one_ne_zero
 
+/-- If a family `F : E₁ → E₂ → M` is jointly `C^n` at `z₀` with `n ≠ 0`, and `F z₀.1 z₀.2` lies in
+the source of an extended chart, then for every `z` near `z₀` the slice `F z.1` is differentiable
+at `z.2` and `F z.1 z.2` lies in that source. -/
+theorem eventually_mdifferentiableAt_mem_extChartAt_source [IsManifold I' 1 M]
+    {F : E₁ → E₂ → M} {z₀ : E₁ × E₂} {x₀ : M}
+    (hF : ContMDiffAt 𝓘(𝕜, E₁ × E₂) I' n (fun z : E₁ × E₂ ↦ F z.1 z.2) z₀) (hn : n ≠ 0)
+    (hsrc : F z₀.1 z₀.2 ∈ (extChartAt I' x₀).source) :
+    ∀ᶠ z in 𝓝 z₀,
+      MDifferentiableAt 𝓘(𝕜, E₂) I' (F z.1) z.2 ∧ F z.1 z.2 ∈ (extChartAt I' x₀).source := by
+  filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (by simp)).1
+      (hF.of_le (ENat.one_le_iff_ne_zero_withTop.mpr hn)),
+    hF.continuousAt.eventually (extChartAt_source_mem_nhds' hsrc)] with z hz hz'
+  exact ⟨(hz.comp z.2 (contDiff_prodMk_right z.1).contMDiff.contMDiffAt).mdifferentiableAt
+    one_ne_zero, hz'⟩
+
 /-- A jointly `C^n` family in the model space, fixing the base point of an extended chart at time
 zero, gives a family on the manifold, jointly `C^n` at the base point and time zero, by
 conjugating with the extended chart. The base point is an interior point, as every point of a
@@ -264,14 +282,14 @@ section RealCoords
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- Reading the domain point in real coordinates is smooth: the map `(c, z, x) ↦ (c, z, x)` from
-`ℝ × (ℝ × ℝ) × V` to `ℝ × ℂ × V` is `C^n` from the self-model of the product to the product of the
-self-models. Composing with it turns the smoothness of data on `ℝ × ℂ × V` into smoothness in real
-coordinates. -/
-theorem contMDiff_prodMap_id_prodMap_equivRealProdCLM_symm :
-    ContMDiff 𝓘(ℝ, ℝ × ((ℝ × ℝ) × V)) (𝓘(ℝ, ℝ).prod (𝓘(ℝ, ℂ).prod 𝓘(ℝ, V))) n
+/-- For real normed spaces `P` and `V`, the change of coordinates
+`(p, (a, b), x) ↦ (p, a + b i, x)` is smooth from the self-model of `P × (ℝ × ℝ) × V` to the
+product of the self-models of `P`, `ℂ` and `V`. -/
+theorem contMDiff_prodMap_id_prodMap_equivRealProdCLM_symm {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] :
+    ContMDiff 𝓘(ℝ, P × ((ℝ × ℝ) × V)) (𝓘(ℝ, P).prod (𝓘(ℝ, ℂ).prod 𝓘(ℝ, V))) n
       (Prod.map id (Prod.map Complex.equivRealProdCLM.symm id) :
-        ℝ × ((ℝ × ℝ) × V) → ℝ × (ℂ × V)) :=
+        P × ((ℝ × ℝ) × V) → P × (ℂ × V)) :=
   contDiff_fst.contMDiff.prodMk
     ((Complex.equivRealProdCLM.symm.contDiff.comp (contDiff_fst.comp contDiff_snd)).contMDiff.prodMk
       (contDiff_snd.comp contDiff_snd).contMDiff)

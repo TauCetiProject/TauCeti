@@ -94,6 +94,8 @@ compact.
 * `Subgroup.relIndex_mul_measure_inf`, `Subgroup.measure_inf_eq_inv_relIndex`: for `K` compact and
   `H` open in a topological group, `[K : H ∩ K] · μ(H ∩ K) = μ(K)` for a left-invariant `μ`, so
   `μ(H ∩ K) = [K : H ∩ K]⁻¹` when `μ(K) = 1`.
+* `Subgroup.isOpen_of_haar_pos_ne_top`, `AddSubgroup.isOpen_of_addHaar_pos_ne_top`: a measurable
+  subgroup of positive finite Haar measure in a locally compact group is open (Steinhaus).
 * `Measure.isMulLeftInvariant_volume_prod`, `Measure.isAddLeftInvariant_volume_prod`,
   `Measure.isMulRightInvariant_volume_prod`, `Measure.isAddRightInvariant_volume_prod`: the
   instances for the `volume` of a product of invariant measure spaces.
@@ -123,6 +125,11 @@ compact.
 * `Measure.compactSpace_of_isMulLeftInvariant_of_isFiniteMeasure`,
   `Measure.compactSpace_of_isAddLeftInvariant_of_isFiniteMeasure`: a weakly locally compact
   group with a left-invariant measure of finite mass, positive on open sets, is compact.
+* `Measure.measure_compl_eq_top_of_isCompact_closure_of_isMulLeftInvariant`,
+  `Measure.measure_compl_eq_top_of_isCompact_closure_of_isAddLeftInvariant`: in a noncompact
+  weakly locally compact group, the complement of a relatively compact set, such as a bounded set
+  in a proper metric group, has infinite mass for a left-invariant measure that is positive on
+  open sets.
 -/
 
 public section
@@ -538,6 +545,20 @@ theorem Subgroup.measure_inf_eq_inv_relIndex (hK : IsCompact (K : Set G))
 
 end RelIndex
 
+/-- **Steinhaus theorem for subgroups.** In a locally compact group, a measurable subgroup of
+positive finite Haar measure is open: it contains `H / H`, a neighbourhood of `1`. -/
+@[to_additive /-- **Steinhaus theorem for additive subgroups.** In a locally compact additive
+group, a measurable additive subgroup of positive finite Haar measure is open: it contains `H - H`,
+a neighbourhood of `0`. -/]
+theorem Subgroup.isOpen_of_haar_pos_ne_top {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+    (μ : Measure G) [μ.IsHaarMeasure] [μ.InnerRegularCompactLTTop] {H : Subgroup G}
+    (hH : MeasurableSet (H : Set G)) (hpos : 0 < μ H) (hfin : μ H ≠ ∞) : IsOpen (H : Set G) := by
+  refine H.isOpen_of_mem_nhds (g := 1) (Filter.mem_of_superset
+    (Measure.div_mem_nhds_one_of_haar_pos_ne_top μ H hH hpos hfin) ?_)
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  exact H.div_mem hx hy
+
 namespace MeasureTheory
 
 /-- **Measure of a preimage under a homomorphism onto a finite group.** If `φ : G →* F` is
@@ -728,3 +749,26 @@ theorem MeasureTheory.Measure.compactSpace_of_isMulLeftInvariant_of_isFiniteMeas
   exact measure_ne_top μ univ (measure_univ_of_isMulLeftInvariant μ)
 
 end CompactSpace
+
+section ComplCompact
+
+/-- In a noncompact weakly locally compact group, the complement of a set with compact closure,
+such as a bounded set in a proper metric group, has infinite mass for a left-invariant measure
+that is positive on open sets. -/
+@[to_additive
+/-- In a noncompact weakly locally compact additive group, the complement of a set with compact
+closure, such as a bounded set in a proper metric additive group, has infinite mass for an
+additively left-invariant measure that is positive on open sets. -/]
+theorem MeasureTheory.Measure.measure_compl_eq_top_of_isCompact_closure_of_isMulLeftInvariant
+    {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G]
+    [NoncompactSpace G] [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsOpenPosMeasure]
+    [μ.IsMulLeftInvariant] {s : Set G} (hs : IsCompact (closure s)) : μ sᶜ = ∞ := by
+  -- The complements of `closure s` and of a disjoint translate of it cover the group, which has
+  -- infinite mass, and the two complements have the same measure.
+  obtain ⟨g, hg⟩ := exists_disjoint_smul_of_isCompact hs hs
+  have h := measure_union_le (μ := μ) (closure s)ᶜ (g • closure s)ᶜ
+  rw [← Set.compl_inter, hg.inter_eq, ← Set.smul_set_compl, measure_smul] at h
+  have h' : μ (closure s)ᶜ = ∞ := by simpa [measure_univ_of_isMulLeftInvariant μ] using h
+  exact top_unique (h'.ge.trans (measure_mono (Set.compl_subset_compl.2 subset_closure)))
+
+end ComplCompact

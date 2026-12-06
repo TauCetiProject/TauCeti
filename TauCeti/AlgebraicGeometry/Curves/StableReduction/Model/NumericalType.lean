@@ -72,21 +72,17 @@ def numericalType : NumericalType.{u} :=
   M.toBase.specialFiberNumericalType hX
     (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R)) hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint
 
 /-- For any uniformizer `π` of `R`, `M.numericalType` equals `specialFiberNumericalType`. -/
 theorem numericalType_eq_specialFiberNumericalType {π : R} (hπ : maximalIdeal R = Ideal.span {π}) :
     M.numericalType hX hC = M.toBase.specialFiberNumericalType hX
       (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R)) hC hπ
-      (.of_ne_zero (M.toBase.ne_zero_of_base_ne_closedPoint
-        (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R)) hπ))
       M.isPreconnected_preimage_closedPoint :=
   M.toBase.specialFiberNumericalType_congr hX
     (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R)) hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
-    M.isPreconnected_preimage_closedPoint hπ _
+    M.isPreconnected_preimage_closedPoint hπ
 
 /-- The component type of `M.numericalType` is the finite subtype of codimension-one points of
 `M.total` lying in the special fibre. -/
@@ -161,14 +157,13 @@ theorem isReduced_specialFiber_iff_multiplicity_eq_one :
   M.toBase.isReduced_specialFiber_iff_multiplicity_eq_one hX
     (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R)) hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint
 
 /-- A codimension-one point of `M.total` arises as a component of `M.numericalType` if and only
 if it maps to `closedPoint R`. -/
 theorem exists_numericalType_component_iff (x : CodimensionOnePoint M.total) :
     (∃ i : (M.numericalType hX hC).Component, i.val = x) ↔ M.toBase x = closedPoint R :=
-  M.toBase.exists_specialFiberNumericalType_component_iff hX _ hC _ _
+  M.toBase.exists_specialFiberNumericalType_component_iff hX _ hC _
     M.isPreconnected_preimage_closedPoint x
 
 /-- Two components of `M.numericalType` are adjacent iff they are distinct and their closures in
@@ -176,7 +171,7 @@ theorem exists_numericalType_component_iff (x : CodimensionOnePoint M.total) :
 theorem numericalType_adj_iff (i j : (M.numericalType hX hC).Component) :
     (M.numericalType hX hC).Adj i j ↔
       i ≠ j ∧ (closure {(i.val : M.total)} ∩ closure {(j.val : M.total)}).Nonempty :=
-  M.toBase.specialFiberNumericalType_adj_iff hX _ hC _ _
+  M.toBase.specialFiberNumericalType_adj_iff hX _ hC _
     M.isPreconnected_preimage_closedPoint i j
 
 /-- For each component `Cᵢ` of `M.numericalType`, `wᵢ (gᵢ - 1) = -χ_k(𝒪_{Cᵢ})`. -/
@@ -190,7 +185,7 @@ theorem numericalType_weight_mul_genus_sub_one (i : (M.numericalType hX hC).Comp
         (vanishingIdeal ⟨closure {(i.val : M.total)}, isClosed_closure⟩).subscheme
         (InvertibleSheaf.trivial
           (vanishingIdeal ⟨closure {(i.val : M.total)}, isClosed_closure⟩).subscheme).obj 2 :=
-  M.toBase.specialFiberNumericalType_weight_mul_genus_sub_one hX _ hC _ _
+  M.toBase.specialFiberNumericalType_weight_mul_genus_sub_one hX _ hC _
     M.isPreconnected_preimage_closedPoint i
 
 /-- Weighted sum of `mᵢ wᵢ (gᵢ - 1)` across `M.numericalType`, equal to `-∑ᵢ mᵢ χ_k(𝒪_{Cᵢ})`. -/
@@ -208,7 +203,7 @@ theorem sum_numericalType_multiplicity_mul_weight_mul_genus_sub_one :
             (vanishingIdeal ⟨closure {(i.val : M.total)}, isClosed_closure⟩).subscheme
             (InvertibleSheaf.trivial
               (vanishingIdeal ⟨closure {(i.val : M.total)}, isClosed_closure⟩).subscheme).obj 2) :=
-  M.toBase.sum_specialFiberNumericalType_multiplicity_mul_weight_mul_genus_sub_one hX _ hC _ _
+  M.toBase.sum_specialFiberNumericalType_multiplicity_mul_weight_mul_genus_sub_one hX _ hC _
     M.isPreconnected_preimage_closedPoint
 
 /-- The signed genus of `M.numericalType` in terms of `χ_k(𝒪_{Cᵢ})` and self-intersections. -/
@@ -226,7 +221,7 @@ theorem numericalType_arithmeticGenus_eulerCharBelow_selfIntersection :
         (∑ i : (M.numericalType hX hC).Component,
           ((M.numericalType hX hC).multiplicity i : ℤ) *
             (M.numericalType hX hC).intersection i i) / 2 :=
-  M.toBase.specialFiberNumericalType_arithmeticGenus_eulerCharBelow_selfIntersection hX _ hC _ _
+  M.toBase.specialFiberNumericalType_arithmeticGenus_eulerCharBelow_selfIntersection hX _ hC _
     M.isPreconnected_preimage_closedPoint
 
 /-- Division-free form of `Model.numericalType_arithmeticGenus_eulerCharBelow_selfIntersection`:
@@ -246,7 +241,7 @@ theorem two_mul_numericalType_arithmeticGenus_eulerCharBelow_selfIntersection :
           ((M.numericalType hX hC).multiplicity i : ℤ) *
             (M.numericalType hX hC).intersection i i :=
   M.toBase.two_mul_specialFiberNumericalType_arithmeticGenus_eulerCharBelow_selfIntersection hX _ hC
-    _ _ M.isPreconnected_preimage_closedPoint
+    _ M.isPreconnected_preimage_closedPoint
 
 end TauCeti.Model
 

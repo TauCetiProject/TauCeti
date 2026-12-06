@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Proetale
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
+public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 
@@ -60,7 +61,6 @@ member of any fppf covering sieve. -/
 theorem exists_mem_range_of_mem_fppfTopology {T : Scheme.{u}} {S : Sieve T}
     (hS : S ∈ fppfTopology T) (t : T) :
     ∃ (Y : Scheme.{u}) (g : Y ⟶ T), S g ∧ t ∈ Set.range g := by
-  have : fppfPrecoverage.HasIsos := ⟨fun f _ ↦ f.singleton_mem_fppfPrecoverage⟩
   rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
   obtain ⟨R, ⟨hsurj, -⟩, hRS⟩ := hS
   obtain ⟨_, _, hg, ht⟩ := hsurj t

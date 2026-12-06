@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Ext.Basic
+public import TauCeti.Algebra.Homology.Ext.Total
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
 /-!
@@ -55,6 +56,26 @@ def IsExtEquivFor {X X' : 𝒜} (α : X' ⟶ X) : Prop :=
   ∀ n : ℕ, Function.Bijective ((Ext.mk₀ α).precomp F (zero_add n))
 
 variable {F} {X X' X'' : 𝒜}
+
+/-- An equivalence `α` for `F` induces a bijection on `Extⁿ(-, F)` in every degree `n`. -/
+lemma IsExtEquivFor.bijective {α : X' ⟶ X} (h : IsExtEquivFor F α) (n : ℕ) :
+    Function.Bijective ((Ext.mk₀ α).precomp F (zero_add n)) :=
+  h n
+
+/-- A morphism `α` is an `Ext`-equivalence for `F` if and only if precomposition with `Ext.mk₀ α`
+is bijective in every degree. -/
+lemma isExtEquivFor_iff (α : X' ⟶ X) :
+    IsExtEquivFor.{t} F α ↔ ∀ n : ℕ, Function.Bijective ((Ext.mk₀ α).precomp F (zero_add n)) :=
+  Iff.rfl
+
+/-- A morphism `α` is an `Ext`-equivalence for `F` if and only if left multiplication by
+`TotalExt.mk₀ α` is bijective on `TotalExt (-, F)`. -/
+lemma isExtEquivFor_iff_bijective_totalExt_mk₀_comp (α : X' ⟶ X) :
+    IsExtEquivFor.{t} F α ↔
+      Function.Bijective (TotalExt.comp (Z := F) (TotalExt.mk₀.{t} α)) := by
+  rw [TotalExt.coe_mk₀_comp, Function.Bijective, DirectSum.map_injective,
+    DirectSum.map_surjective, ← forall_and, isExtEquivFor_iff]
+  rfl
 
 /-- An isomorphism is an equivalence for every coefficient object. -/
 lemma isExtEquivFor_of_isIso (α : X' ⟶ X) [IsIso α] : IsExtEquivFor F α := fun n ↦ by

@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.EssentialFiniteness
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.LinearDisjoint
+import Mathlib.Algebra.AlgebraicCard
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
@@ -68,6 +69,8 @@ closure of `K`, and Mathlib's `IntermediateField.LinearDisjoint.isDomain`.
   `k`-algebra `A` (and `algebraicClosure k K = ⊥` when `K` is a field).
 * `TauCeti.isDomain_tensorProduct_of_isIntegrallyClosedIn`: exact constants give a domain after
   a separable algebraic extension of scalars.
+* `TauCeti.countable_algebraicClosure`: the relative algebraic closure of a countable field is
+  countable.
 * `TauCeti.isAlgebraic_rat_algebraicClosure`: the algebraic closure of `ℚ` in a field `K` is
   algebraic over `ℚ` for the `ℚ`-algebra structure `DivisionRing.toRatAlgebra` that instance
   search finds on it, which differs from the intermediate field's own structure.
@@ -198,6 +201,12 @@ theorem algebraicClosure_eq_bot_of_isDomain_tensorProduct (L : Type*) [Field L] 
     [IsAlgClosed L] [IsDomain (K ⊗[k] L)] : algebraicClosure k K = ⊥ :=
   algebraicClosure_eq_bot_iff_isIntegrallyClosedIn.mpr
     (isIntegrallyClosedIn_of_isDomain_tensorProduct (k := k) (A := K) L)
+
+/-- The relative algebraic closure of a countable field `k` in `K` is countable: there are only
+countably many polynomials over `k`, each with finitely many roots. -/
+instance countable_algebraicClosure [Countable k] : Countable (algebraicClosure k K) :=
+  Set.Countable.to_subtype <|
+    (Algebraic.countable k K).mono (s₁ := algebraicClosure k K) fun _ ↦ mem_algebraicClosure_iff.mp
 
 end TauCeti
 
