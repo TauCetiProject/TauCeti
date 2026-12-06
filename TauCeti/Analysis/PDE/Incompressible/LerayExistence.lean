@@ -653,8 +653,8 @@ private theorem energy_le_congr (huv : u =ᵐ[volume.restrict (Ioo a b)] v)
         ‖u₀‖ ^ 2 + 2 * ∫ s in a..t, ⟪f s, (toLpL E 2 μ (v s) : Lp E 2 μ)⟫_ℝ := by
   filter_upwards [h, huv, ae_restrict_mem measurableSet_Ioo] with t ht htv htI
   rwa [htv, intervalIntegral_congr_of_ae_eq huv (fun _ x ↦ gradientForm μ x x) le_rfl htI.1.le
-    htI.2, intervalIntegral_congr_of_ae_eq huv
-    (fun r x ↦ ⟪f r, (toLpL E 2 μ x : Lp E 2 μ)⟫_ℝ) le_rfl htI.1.le htI.2] at ht
+    htI.2.le, intervalIntegral_congr_of_ae_eq huv
+    (fun r x ↦ ⟪f r, (toLpL E 2 μ x : Lp E 2 μ)⟫_ℝ) le_rfl htI.1.le htI.2.le] at ht
 
 /-- **Changing a weak solution on a null set of times.** If `a < b`, a function of time equal almost
 everywhere on `(a, b)` to a weak solution of the Navier–Stokes equations is a weak solution. -/
@@ -690,8 +690,8 @@ theorem SatisfiesStrongEnergyInequality.congr_ae (hS : SatisfiesStrongEnergyIneq
     filter_upwards [hs, ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_left hsI.1.le) huv,
       ae_restrict_mem measurableSet_Ioo] with t ht htv htI
     rwa [htv, hsv, intervalIntegral_congr_of_ae_eq huv (fun _ x ↦ gradientForm μ x x) hsI.1.le
-      htI.1.le htI.2, intervalIntegral_congr_of_ae_eq huv
-      (fun r x ↦ ⟪f r, (toLpL E 2 μ x : Lp E 2 μ)⟫_ℝ) hsI.1.le htI.1.le htI.2] at ht
+      htI.1.le htI.2.le, intervalIntegral_congr_of_ae_eq huv
+      (fun r x ↦ ⟪f r, (toLpL E 2 μ x : Lp E 2 μ)⟫_ℝ) hsI.1.le htI.1.le htI.2.le] at ht
 
 end Congr
 

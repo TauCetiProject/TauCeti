@@ -21,7 +21,7 @@ measure restricted to `(a, b)`. This file relates such data to interval integral
 * `TauCeti.tendsto_intervalIntegral_of_tendsto_eLpNorm`: convergence in `L¹(a, b)` gives
   convergence of the primitives `∫ₐᵗ` at every `t ∈ [a, b]`;
 * `TauCeti.intervalIntegral_congr_of_ae_eq`: interval integrals over `[s, t]`, with
-  `a ≤ s ≤ t < b`, of an expression in a function of time only see that function almost
+  `a ≤ s ≤ t ≤ b`, of an expression in a function of time only see that function almost
   everywhere on `(a, b)`.
 -/
 
@@ -53,15 +53,17 @@ theorem tendsto_intervalIntegral_of_tendsto_eLpNorm {F : Type*} [NormedAddCommGr
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
     fun n ↦ eLpNorm_mono_measure _ Measure.restrict_le_self
 
-/-- Interval integrals over `[s, t]` with `a ≤ s ≤ t < b` of an expression in a function of time
+/-- Interval integrals over `[s, t]` with `a ≤ s ≤ t ≤ b` of an expression in a function of time
 only see that function almost everywhere on `(a, b)`. -/
 theorem intervalIntegral_congr_of_ae_eq {X F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {u v : ℝ → X} (huv : u =ᵐ[volume.restrict (Ioo a b)] v) (G : ℝ → X → F) {s t : ℝ}
-    (hs : a ≤ s) (hst : s ≤ t) (ht : t < b) :
+    (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
     ∫ r in s..t, G r (u r) = ∫ r in s..t, G r (v r) := by
+  -- The endpoint `b` is a null set, so `u = v` almost everywhere on `(a, b]`.
+  rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc] at huv
   refine intervalIntegral.integral_congr_ae ?_
-  filter_upwards [(ae_restrict_iff' measurableSet_Ioo).1 huv] with r hr hr'
+  filter_upwards [(ae_restrict_iff' measurableSet_Ioc).1 huv] with r hr hr'
   rw [uIoc_of_le hst] at hr'
-  rw [hr ⟨hs.trans_lt hr'.1, hr'.2.trans_lt ht⟩]
+  rw [hr ⟨hs.trans_lt hr'.1, hr'.2.trans ht⟩]
 
 end TauCeti

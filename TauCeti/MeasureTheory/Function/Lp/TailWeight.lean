@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
-public import Mathlib.Analysis.InnerProductSpace.Dual
-public import Mathlib.MeasureTheory.Function.Holder
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
@@ -23,7 +23,8 @@ measure the part of a field far from the origin, and localized energy estimates 
 control them.
 
 This file provides multiplication by `ψ` as a bounded symmetric operator on `L²`
-(`TauCeti.IsTailWeight.smulL`), the weighted energy `⟪g, ψ g⟫ = ∫ ψ ‖g‖²` and its Cauchy–Schwarz
+(`TauCeti.IsTailWeight.smulL`, the multiplication operator `MeasureTheory.Lp.multiplicationOperator`
+of the `L^∞` class of `ψ`), the weighted energy `⟪g, ψ g⟫ = ∫ ψ ‖g‖²` and its Cauchy–Schwarz
 inequality, `L^∞` bounds for `ψ` and its gradient, tail weights `1 - χ(x / R)` at every scale `R`
 with gradient bound a multiple of `1 / R` (`TauCeti.exists_forall_isTailWeight`), and the
 vanishing of weighted tails of a fixed integrable function
@@ -44,7 +45,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Measurabl
 
 /-- A **tail weight** with gradient bound `L`: a smooth function `ψ : E → [0, 1]` whose derivative
 has operator norm at most `L` everywhere. Localized energy estimates measure the part of a field
-far from the origin through `∫ ψ ‖v‖²`, with `ψ = 0` on a large ball and `ψ = 1` far out. -/
+far from the origin through `∫ ψ ‖v‖²`. The predicate itself does not require `ψ` to vanish near
+the origin (`ψ ≡ 1` is a tail weight); the tail weights of `TauCeti.exists_forall_isTailWeight`
+vanish on a large ball and equal `1` far out. -/
 structure IsTailWeight (ψ : E → ℝ) (L : ℝ) : Prop where
   /-- A tail weight is smooth. -/
   contDiff : ContDiff ℝ ∞ ψ
@@ -72,17 +75,18 @@ theorem memLp_top : MemLp ψ ∞ μ :=
 
 variable (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- Multiplication by a tail weight `ψ`, as a bounded operator on `L²(μ; F)`. -/
+/-- Multiplication by a tail weight `ψ`, as a bounded operator on `L²(μ; F)`: the multiplication
+operator of the `L^∞` class of `ψ`. -/
 def smulL : Lp F 2 μ →L[ℝ] Lp F 2 μ :=
-  (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).holderL μ ∞ 2 2 ((hψ.memLp_top μ).toLp ψ)
+  Lp.multiplicationOperator ((hψ.memLp_top μ).toLp ψ)
 
 variable {F}
 
 /-- `TauCeti.IsTailWeight.smulL` multiplies pointwise by `ψ`. -/
 theorem coeFn_smulL (g : Lp F 2 μ) : hψ.smulL μ F g =ᵐ[μ] fun x ↦ ψ x • g x := by
-  filter_upwards [(lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).coeFn_holder (r := 2)
-    ((hψ.memLp_top μ).toLp ψ) g, (hψ.memLp_top μ).coeFn_toLp] with x h₁ h₂
-  rw [smulL, holderL_apply_apply, h₁, h₂, lsmul_apply]
+  filter_upwards [Lp.multiplicationOperator_ae ((hψ.memLp_top μ).toLp ψ) g,
+    (hψ.memLp_top μ).coeFn_toLp] with x h₁ h₂
+  rw [smulL, h₁, h₂]
 
 section Inner
 
@@ -91,10 +95,7 @@ variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
 /-- Multiplication by a tail weight is symmetric on `L²`. -/
 theorem inner_smulL_left (f g : Lp G 2 μ) :
     ⟪hψ.smulL μ G f, g⟫_ℝ = ⟪f, hψ.smulL μ G g⟫_ℝ := by
-  rw [L2.inner_def, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [hψ.coeFn_smulL μ f, hψ.coeFn_smulL μ g] with x h₁ h₂
-  rw [h₁, h₂, real_inner_smul_left, real_inner_smul_right]
+  rw [smulL, Lp.inner_multiplicationOperator_left, star_trivial]
 
 /-- The weighted energy `⟪f, ψ f⟫` is `∫ ψ ‖f‖²`. -/
 theorem inner_smulL_self (f : Lp G 2 μ) :
@@ -143,21 +144,19 @@ theorem memLp_top_fderiv : MemLp (fderiv ℝ ψ) ∞ μ :=
   memLp_top_of_bound (hψ.contDiff.continuous_fderiv (by simp)).aestronglyMeasurable L
     (.of_forall hψ.norm_fderiv_le)
 
-/-- The gradient `∇ψ` of a tail weight is bounded by `L`. -/
-theorem memLp_top_gradient :
-    MemLp (fun x ↦ (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ ψ x)) ∞ μ :=
+/-- The gradient `∇ψ` of a tail weight is essentially bounded. -/
+theorem memLp_top_gradient : MemLp (gradient ψ) ∞ μ :=
   memLp_top_of_bound (((InnerProductSpace.toDual ℝ E).symm.continuous.comp
     (hψ.contDiff.continuous_fderiv (by simp))).aestronglyMeasurable) L
-    (.of_forall fun x ↦ by rw [LinearIsometryEquiv.norm_map]; exact hψ.norm_fderiv_le x)
+    (.of_forall fun x ↦ by rw [gradient, LinearIsometryEquiv.norm_map]; exact hψ.norm_fderiv_le x)
 
 /-- The `L^∞` norm of `∇ψ` is at most `L`. -/
-theorem toReal_eLpNorm_gradient_le :
-    (eLpNorm (fun x ↦ (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ ψ x)) ∞ μ).toReal ≤ L := by
+theorem toReal_eLpNorm_gradient_le : (eLpNorm (gradient ψ) ∞ μ).toReal ≤ L := by
   have hL : 0 ≤ L := hψ.bound_nonneg
   refine ENNReal.toReal_le_of_le_ofReal hL ?_
   rw [eLpNorm_exponent_top (hψ.memLp_top_gradient μ).aestronglyMeasurable]
   exact eLpNormEssSup_le_of_ae_bound (.of_forall fun x ↦ by
-    rw [LinearIsometryEquiv.norm_map]; exact hψ.norm_fderiv_le x)
+    rw [gradient, LinearIsometryEquiv.norm_map]; exact hψ.norm_fderiv_le x)
 
 end FiniteDimensional
 

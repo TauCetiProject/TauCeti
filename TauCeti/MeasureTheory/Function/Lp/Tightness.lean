@@ -51,7 +51,8 @@ theorem norm_LpToLpRestrictCLM_sq (s : Set α) (g : Lp F 2 μ) :
 
 /-- The norm of `g ∈ L²` is at most the sum of the norms of its restrictions to `s` and to
 `sᶜ`. -/
-theorem norm_le_LpToLpRestrictCLM_add {s : Set α} (hs : MeasurableSet s) (g : Lp F 2 μ) :
+theorem norm_le_norm_LpToLpRestrictCLM_add_norm_LpToLpRestrictCLM_compl {s : Set α}
+    (hs : MeasurableSet s) (g : Lp F 2 μ) :
     ‖g‖ ≤ ‖LpToLpRestrictCLM α F 𝕜 μ 2 s g‖ + ‖LpToLpRestrictCLM α F 𝕜 μ 2 sᶜ g‖ := by
   have h := integral_add_compl hs ((Lp.memLp g).integrable_norm_pow two_ne_zero)
   rw [← norm_LpToLpRestrictCLM_sq (𝕜 := 𝕜), ← norm_LpToLpRestrictCLM_sq (𝕜 := 𝕜),
@@ -150,7 +151,8 @@ theorem tendsto_eLpNorm_sub_of_forall_tendsto_restrict [PseudoMetricSpace α]
           fun t ↦ ‖LpToLpRestrictCLM α F 𝕜 μ 2 Bᶜ (g₀ t)‖) 2 τ := by
         refine eLpNorm_mono_real ((hg n).sub hg₀.aestronglyMeasurable) fun t ↦ ?_
         simp only [Pi.add_apply]
-        refine (Lp.norm_le_LpToLpRestrictCLM_add (𝕜 := 𝕜) hB _).trans ?_
+        refine (Lp.norm_le_norm_LpToLpRestrictCLM_add_norm_LpToLpRestrictCLM_compl (𝕜 := 𝕜) hB
+          _).trans ?_
         rw [add_assoc]
         refine add_le_add le_rfl ?_
         rw [map_sub (LpToLpRestrictCLM α F 𝕜 μ 2 Bᶜ)]

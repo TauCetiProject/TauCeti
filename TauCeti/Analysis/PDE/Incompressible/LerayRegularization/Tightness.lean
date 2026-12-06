@@ -297,7 +297,7 @@ theorem gradientForm_cutoffL (v w : SolenoidalW1p E 2 μ) :
 theorem neg_gradientForm_cutoffL_le (v : SolenoidalW1p E 2 μ) :
     -gradientForm μ v (hψ.cutoffL μ v) ≤
       L * ‖(toLpL E 2 μ v : Lp E 2 μ)‖ * ‖weakFDerivL E 2 μ v‖ := by
-  set g := fun x ↦ (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ ψ x)
+  set g := gradient ψ
   have hg : MemLp g ∞ μ := hψ.memLp_top_gradient μ
   have hDg : MemLp (fun x ↦ weakFDerivL E 2 μ v x (g x)) 2 μ := by
     exact (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).memLp_of_bilin (p := 2) (q := ∞) 2
@@ -320,7 +320,8 @@ theorem neg_gradientForm_cutoffL_le (v : SolenoidalW1p E 2 μ) :
     have hr : (fderiv ℝ ψ x).smulRight ((toLpL E 2 μ v : Lp E 2 μ) x) =
         InnerProductSpace.rankOne ℝ ((toLpL E 2 μ v : Lp E 2 μ) x) (g x) := by
       ext z
-      rw [smulRight_apply, InnerProductSpace.rankOne_apply, InnerProductSpace.toDual_symm_apply]
+      rw [smulRight_apply, InnerProductSpace.rankOne_apply]
+      simp only [g, gradient, InnerProductSpace.toDual_symm_apply]
     rw [hx, hilbertSchmidtInner_add_right, hilbertSchmidtInner_smul_right, hr,
       hilbertSchmidtInner_rankOne_right, hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm]
     exact le_add_of_nonneg_left (mul_nonneg (hψ.nonneg x) (sq_nonneg _))
