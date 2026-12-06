@@ -11,7 +11,7 @@ public import Mathlib.Order.SupClosed
 public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Preorder.CommSq
 
-import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.Algebra.Homology.Ext.Preorder
 
 /-!
 # Mayer–Vietoris gluing for `Ext` classes over a distributive lattice
@@ -34,9 +34,6 @@ classes `x i : Ext^d(Q(W i), F)` glue uniquely to a class on `s.sup W`, and ther
   `CategoryTheory.ShortComplex.ShortExact.exists_gluing_of_mayerVietoris_shortExact`: single
   Mayer–Vietoris uniqueness (in degrees `≤ d`) and gluing (in degree `d`) for a short exact
   `CommSq.shortComplex`.
-* `CategoryTheory.Functor.mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp` and
-  `CategoryTheory.Functor.eq_of_mk₀_map_homOfLE_comp_eq`: composition and equality reflection
-  for `Ext` restrictions along `Q.map (homOfLE _)` on any preorder.
 * `CategoryTheory.Functor.eq_and_exists_gluing_finset_sup`: simultaneous uniqueness in
   degrees `n ≤ d` and gluing in degree `d` over `s.sup W`.
 * `CategoryTheory.Functor.existsUnique_gluing_finset_sup` and
@@ -115,28 +112,6 @@ end Step
 end CategoryTheory.ShortComplex.ShortExact
 
 namespace CategoryTheory.Functor
-
-section Preorder
-
-variable {P : Type uP} [Preorder P] {𝒜 : Type u} [Category.{v} 𝒜] [Abelian 𝒜]
-  [HasExt.{t} 𝒜] (Q : P ⥤ 𝒜)
-
-/-- Composition of `Ext` restrictions along `Q.map (homOfLE _)` for a functor from a preorder. -/
-theorem mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp {X Y Z : P} (h₁ : X ≤ Y) (h₂ : Y ≤ Z)
-    {F : 𝒜} {n : ℕ} (z : Ext.{t} (Q.obj Z) F n) :
-    (Ext.mk₀ (Q.map (homOfLE h₁))).comp ((Ext.mk₀ (Q.map (homOfLE h₂))).comp z (zero_add n))
-      (zero_add n) = (Ext.mk₀ (Q.map (homOfLE (h₁.trans h₂)))).comp z (zero_add n) := by
-  rw [Ext.mk₀_comp_mk₀_assoc, ← Q.map_comp, homOfLE_comp]
-
-/-- If `X = Y` in a preorder, restriction along `Q.map (homOfLE h.ge)` is injective on `Ext`. -/
-theorem eq_of_mk₀_map_homOfLE_comp_eq {X Y : P} (h : X = Y) {F : 𝒜} {n : ℕ}
-    {z z' : Ext.{t} (Q.obj X) F n}
-    (hz : (Ext.mk₀ (Q.map (homOfLE h.ge))).comp z (zero_add n) =
-      (Ext.mk₀ (Q.map (homOfLE h.ge))).comp z' (zero_add n)) : z = z' := by
-  subst h
-  simpa [homOfLE_refl] using hz
-
-end Preorder
 
 section Lattice
 
