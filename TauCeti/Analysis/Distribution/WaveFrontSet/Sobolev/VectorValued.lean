@@ -58,6 +58,9 @@ finite Sobolev order near every compact set
   `Distribution.notMem_vectorSobolevSingularSupport_iff`: one cutoff serves all components.
 * `Distribution.exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet`: a conic
   neighbourhood of a covector outside the `H^s` wave front set lies outside it.
+* `Distribution.exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet_span`: if `(x, ±ξ)` are
+  outside the `H^s` wave front set, so is `U × Γ` for an open cone `Γ` containing the nonzero
+  multiples of `ξ`.
 * `Distribution.vectorSobolevWaveFrontSet_eq_empty_iff`: the `H^s` wave front set is empty exactly
   when that of every component is.
 * `Distribution.vectorSobolevWaveFrontSet_sum_mapCLM_smulLeftCLM_subset`,
@@ -586,6 +589,31 @@ theorem exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet {s : ℝ} {T 
     ⟨hx, hφ⟩, inter_subset_left, hΓ, hξΓ, hcone, fun y hy η hη hp ↦ ?_⟩
   exact (notMem_vectorSobolevWaveFrontSet_iff hy.1 (vectorSobolevWaveFrontSet_subset s T hp).2).2
     ⟨φ, hy.2, Γ, hΓ, hη, hcone, hL⟩ hp
+
+/-- **A conic neighbourhood of a line without `H^s` singularities.** If `(x, ξ)` and `(x, -ξ)`,
+with `x ∈ Ω` and `ξ ≠ 0`, lie outside the `H^s` wave front set of `T`, then so does every point of
+`U × Γ`, for an open neighbourhood `U ⊆ Ω` of `x` and an open cone `Γ` containing every nonzero
+multiple of `ξ`. -/
+theorem exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet_span {s : ℝ} {T : 𝓓'(Ω, F)}
+    {x ξ : E} (hx : x ∈ Ω) (hξ : ξ ≠ 0) (hp : (x, ξ) ∉ T.vectorSobolevWaveFrontSet s)
+    (hm : (x, -ξ) ∉ T.vectorSobolevWaveFrontSet s) :
+    ∃ U Γ : Set E, IsOpen U ∧ x ∈ U ∧ U ⊆ Ω ∧ IsOpen Γ ∧
+      (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) ∧
+      (∀ η ∈ ((ℝ ∙ ξ : Submodule ℝ E) : Set E), η ≠ 0 → η ∈ Γ) ∧
+        ∀ y ∈ U, ∀ η ∈ Γ, (y, η) ∉ T.vectorSobolevWaveFrontSet s := by
+  obtain ⟨Up, Γp, hUp, hxUp, hUpΩ, hΓp, hξΓp, hΓpc, hUΓp⟩ :=
+    exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet hx hξ hp
+  obtain ⟨Um, Γm, hUm, hxUm, -, hΓm, hξΓm, hΓmc, hUΓm⟩ :=
+    exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet hx (neg_ne_zero.2 hξ) hm
+  refine ⟨Up ∩ Um, Γp ∪ Γm, hUp.inter hUm, ⟨hxUp, hxUm⟩, inter_subset_left.trans hUpΩ,
+    hΓp.union hΓm, fun t ht η hη ↦ hη.imp (hΓpc t ht η) (hΓmc t ht η), fun η hη hη0 ↦ ?_,
+    fun y hy η hη ↦ hη.elim (hUΓp y hy.1 η) (hUΓm y hy.2 η)⟩
+  -- A positive multiple of `ξ` lies in `Γp`, a negative one in `Γm`.
+  obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hη
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · exact Or.inr (by simpa using hΓmc (-t) (neg_pos.2 ht) _ hξΓm)
+  · simp at hη0
+  · exact Or.inl (hΓpc t ht _ hξΓp)
 
 /-- The `H^s` wave front set is closed in `Ω × (E \ {0})`. -/
 theorem isOpen_diff_vectorSobolevWaveFrontSet (s : ℝ) (T : 𝓓'(Ω, F)) :
