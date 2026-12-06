@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
+import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Span
 
@@ -102,13 +103,9 @@ theorem eq_zero_of_dotProduct_evalVector_eq_zero {K : Type*} [Field K] [Infinite
   classical
   have hspan := span_range_evalVector_eq_top (K := K) (N := N) μ hμ
     (s := fun _ ↦ Set.univ) (fun _ ↦ Set.infinite_univ) (g := 1) one_ne_zero
-  let f : (BoundedSSYT N μ → K) →ₗ[K] K :=
-    { toFun := (r ⬝ᵥ ·)
-      map_add' := dotProduct_add r
-      map_smul' := fun c x ↦ by simp [dotProduct_smul] }
-  have h0 : f = 0 := LinearMap.ext_on_range hspan fun x ↦ hr _
-  ext T
-  simpa [f] using LinearMap.congr_fun h0 (Pi.single T 1)
+  have h0 : dotProductEquiv K (BoundedSSYT N μ) r = 0 :=
+    LinearMap.ext_on_range hspan fun x ↦ hr _
+  exact (dotProductEquiv K (BoundedSSYT N μ)).injective (by simpa using h0)
 
 section BlockTriangular
 
