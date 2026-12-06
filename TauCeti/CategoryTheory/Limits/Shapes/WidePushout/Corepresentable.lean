@@ -31,9 +31,10 @@ index reindexing. Specializing to `coyoneda` and `uliftCoyoneda` yields
 
 ## Main results
 
-* `multiequalizer_ι_fiberPowerCorepresentableByOfCorepresentableBy_homEquiv`,
+* `fiberPowerCorepresentableByOfCorepresentableBy_homEquiv_apply`,
+  `multiequalizer_ι_fiberPowerCorepresentableByOfCorepresentableBy_homEquiv`,
   `ι_fiberPowerCorepresentableByOfCorepresentableBy_homEquiv_symm`:
-  evaluation of the general corepresentation equivalence and its inverse on legs.
+  characterization and leg evaluation of the general corepresentation equivalence and its inverse.
 * `fiberPowerCorepresentableByOfCorepresentableBy_homEquiv_widePushoutReindex_comp`:
   compatibility of the general corepresentation with wide-pushout reindexing.
 * `multiequalizer_ι_fiberPowerCorepresentableBy_homEquiv`,
@@ -81,10 +82,24 @@ noncomputable def fiberPowerCorepresentableByOfCorepresentableBy (J : Type w) [N
         exact hY.homEquiv.injective.eq_iff.symm).trans
     (fiberPowerObjEquiv p J A).symm
   homEquiv_comp f g := (fiberPowerObjEquiv p J _).injective <| Subtype.ext <| funext fun j ↦ by
-    simp [hE.homEquiv_comp]
-    -- `(fiberPowerIndex p J).left j` is definitionally `E ⋙ uliftFunctor`, so its action on
-    -- `ULift.up` is `ULift.up (E.map f _)`.
-    rfl
+    simp only [Equiv.trans_apply, Equiv.apply_symm_apply, fiberPowerObjEquiv_map_val,
+      Equiv.subtypeEquiv_apply, Equiv.piCongrRight_apply, Pi.map_apply,
+      widePushoutHomEquiv_apply_coe, hE.homEquiv_comp, Functor.map_comp,
+      ConcreteCategory.comp_apply]
+
+/-- The corepresentation equivalence sends `g` to the fibre-power element whose `j`-th component
+is `hE.homEquiv (WidePushout.ι _ j ≫ g)`. -/
+@[simp] theorem fiberPowerCorepresentableByOfCorepresentableBy_homEquiv_apply
+    (J : Type w) [Nonempty J] [HasWidePushout B (fun _ : J ↦ X) (fun _ ↦ φ)] {A : C}
+    (g : widePushout B (fun _ : J ↦ X) (fun _ ↦ φ) ⟶ A) :
+    (fiberPowerCorepresentableByOfCorepresentableBy hE hY hp J).homEquiv g =
+      (fiberPowerObjEquiv p J A).symm
+        ⟨fun j ↦ hE.homEquiv (WidePushout.ι (fun _ : J ↦ φ) j ≫ g),
+          fun j₁ j₂ ↦ by simp only [hp, WidePushout.arrow_ι_assoc (arrows := fun _ : J ↦ φ)]⟩ := by
+  refine (fiberPowerObjEquiv p J A).injective <| Subtype.ext <| funext fun j ↦ ?_
+  simp only [fiberPowerCorepresentableByOfCorepresentableBy, Equiv.trans_apply,
+    Equiv.apply_symm_apply, Equiv.subtypeEquiv_apply, Equiv.piCongrRight_apply, Pi.map_apply,
+    widePushoutHomEquiv_apply_coe]
 
 /-- The `j`-th component of the corepresenting section of `g` is
 `ULift.up (hE.homEquiv (WidePushout.ι _ j ≫ g))`. -/
@@ -94,9 +109,8 @@ noncomputable def fiberPowerCorepresentableByOfCorepresentableBy (J : Type w) [N
     (Multiequalizer.ι (fiberPowerIndex p J) j).app A
         ((fiberPowerCorepresentableByOfCorepresentableBy hE hY hp J).homEquiv g) =
       ULift.up (hE.homEquiv (WidePushout.ι (fun _ : J ↦ φ) j ≫ g)) := by
-  simp [fiberPowerCorepresentableByOfCorepresentableBy]
-  -- `((fiberPowerIndex p J).left j).obj A` is definitionally `ULift (E.obj A)`.
-  rfl
+  rw [fiberPowerCorepresentableByOfCorepresentableBy_homEquiv_apply,
+    multiequalizer_ι_fiberPowerObjEquiv_symm]
 
 /-- Composing `WidePushout.ι _ j` with the inverse of the corepresentation equivalence recovers
 `hE.homEquiv.symm` of the `j`-th projection of `e`. -/
@@ -107,7 +121,10 @@ theorem ι_fiberPowerCorepresentableByOfCorepresentableBy_homEquiv_symm
     WidePushout.ι (fun _ : J ↦ φ) j ≫
         (fiberPowerCorepresentableByOfCorepresentableBy hE hY hp J).homEquiv.symm e =
       hE.homEquiv.symm ((Multiequalizer.ι (fiberPowerIndex p J) j).app A e).down := by
-  simp [fiberPowerCorepresentableByOfCorepresentableBy]
+  have h := multiequalizer_ι_fiberPowerCorepresentableByOfCorepresentableBy_homEquiv hE hY hp J
+    ((fiberPowerCorepresentableByOfCorepresentableBy hE hY hp J).homEquiv.symm e) j
+  rw [Equiv.apply_symm_apply] at h
+  exact hE.homEquiv.injective (by simpa using (congrArg ULift.down h).symm)
 
 /-- Under `fiberPowerCorepresentableByOfCorepresentableBy`, precomposition with
 `widePushoutReindex φ σ` corresponds to reindexing along `σ`. -/
