@@ -82,6 +82,8 @@ Borel measurable structure on the scalar field.
   for `i ≠ j` (`EuclideanSpace.abs_sub_eq_sqrt_two_mul_norm_single_sub_single`).
 * `EuclideanSpace.norm_single_one_sub_single_one`: the difference `e_j - e_i` of two distinct
   standard basis vectors has norm `√2`.
+* `EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff`: a vector is orthogonal to the constant
+  vector `1` exactly when its coordinates sum to zero.
 * `EuclideanSpace.consEquivL`: splitting off the first coordinate identifies `𝕜ⁿ⁺¹` with
   `𝕜 × 𝕜ⁿ`.
 * `EuclideanSpace.inner_consEquivL_zero`: the inner product with a vector `(0, ν)` of

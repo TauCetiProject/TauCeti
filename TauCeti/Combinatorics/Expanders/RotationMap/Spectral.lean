@@ -139,9 +139,10 @@ theorem abs_dotProduct_normAdj_mulVec_le_secondEigenvalue_mul (R : V × P → V 
     (by
       have hsq : ∑ v, x v ^ 2 = c ^ 2 := by simp only [hcs, dotProduct, sq]
       simp [mul_pow, ← Finset.mul_sum, hsq, hc.ne'])
-  rw [Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul,
-    ← mul_assoc, abs_mul, abs_of_pos (by positivity), ← sq, inv_pow, hcs] at key
-  rwa [inv_mul_le_iff₀ hs0, mul_comm] at key
+  have hq : (c⁻¹ • x) ⬝ᵥ (normAdj R *ᵥ c⁻¹ • x) = x ⬝ᵥ (normAdj R *ᵥ x) / (x ⬝ᵥ x) := by
+    rw [← hcs]
+    simp [Matrix.mulVec_smul, div_eq_inv_mul, sq, mul_assoc]
+  rwa [hq, abs_div, abs_of_pos hs0, div_le_iff₀ hs0] at key
 
 /-- The spectral parameter of an involution is at most one: its normalized adjacency matrix is
 doubly stochastic, or zero when there are no ports. -/
@@ -160,9 +161,7 @@ theorem secondEigenvalue_le_one {R : V × P → V × P} (hR : Function.Involutiv
 theorem abs_le_secondEigenvalue_of_mulVec_eq_smul (R : V × P → V × P) {x : V → ℝ} {μ : ℝ}
     (hx0 : x ≠ 0) (hx : ∑ v, x v = 0) (hμ : normAdj R *ᵥ x = μ • x) :
     |μ| ≤ secondEigenvalue R := by
-  have hpos : 0 < x ⬝ᵥ x :=
-    (by simpa using dotProduct_self_star_nonneg x : 0 ≤ x ⬝ᵥ x).lt_of_ne
-      (Ne.symm (mt dotProduct_self_eq_zero.1 hx0))
+  have hpos : 0 < x ⬝ᵥ x := by simpa using Matrix.dotProduct_self_star_pos_iff.2 hx0
   have key := abs_dotProduct_normAdj_mulVec_le_secondEigenvalue_mul R hx
   rw [hμ, dotProduct_smul, smul_eq_mul, abs_mul, abs_of_pos hpos] at key
   exact le_of_mul_le_mul_right key hpos
@@ -173,11 +172,15 @@ private noncomputable def zeroSumSubspace (V : Type*) [Fintype V] :
   (ℝ ∙ WithLp.toLp 2 (1 : V → ℝ))ᗮ
 
 /-- For an involution, `normAdj R` restricts to a symmetric operator on the zero-sum subspace,
-whose Rayleigh quotient is bounded in absolute value by `secondEigenvalue R`. -/
+whose Rayleigh quotient at `y` is the quotient `x ⬝ᵥ (normAdj R *ᵥ x) / (x ⬝ᵥ x)` of the
+coordinates `x` of `y`, and so is bounded in absolute value by `secondEigenvalue R`. -/
 private theorem exists_isSymmetric_restrict_normAdj {R : V × P → V × P}
     (hR : Function.Involutive R) :
     ∃ T : zeroSumSubspace V →ₗ[ℝ] zeroSumSubspace V, T.IsSymmetric ∧
       (∀ y, (T y : EuclideanSpace ℝ V).ofLp = normAdj R *ᵥ (y : EuclideanSpace ℝ V).ofLp) ∧
+      (∀ y, RCLike.re (inner ℝ (T y) y) / ‖y‖ ^ 2 =
+        (y : EuclideanSpace ℝ V).ofLp ⬝ᵥ (normAdj R *ᵥ (y : EuclideanSpace ℝ V).ofLp) /
+          ((y : EuclideanSpace ℝ V).ofLp ⬝ᵥ (y : EuclideanSpace ℝ V).ofLp)) ∧
       ∀ y, |RCLike.re (inner ℝ (T y) y) / ‖y‖ ^ 2| ≤ secondEigenvalue R := by
   have hinv (x : EuclideanSpace ℝ V) (hx : x ∈ zeroSumSubspace V) :
       Matrix.toEuclideanLin (normAdj R) x ∈ zeroSumSubspace V := by
@@ -186,14 +189,14 @@ private theorem exists_isSymmetric_restrict_normAdj {R : V × P → V × P}
   set T := (Matrix.toEuclideanLin (normAdj R)).restrict hinv
   have hT : T.IsSymmetric := (Matrix.isSymmetric_toEuclideanLin_iff.mpr
     (Matrix.isHermitian_iff_isSymm.mpr (isSymm_normAdj hR))).restrict_invariant hinv
-  refine ⟨T, hT, fun y ↦ by simp [T], fun y ↦ ?_⟩
-  have hs : 0 ≤ (y : EuclideanSpace ℝ V).ofLp ⬝ᵥ (y : EuclideanSpace ℝ V).ofLp := by
-    simpa using dotProduct_self_star_nonneg (y : EuclideanSpace ℝ V).ofLp
-  have hq : RCLike.re (inner ℝ (T y) y) / ‖y‖ ^ 2 =
+  have hq (y : zeroSumSubspace V) : RCLike.re (inner ℝ (T y) y) / ‖y‖ ^ 2 =
       (y : EuclideanSpace ℝ V).ofLp ⬝ᵥ (normAdj R *ᵥ (y : EuclideanSpace ℝ V).ofLp) /
         ((y : EuclideanSpace ℝ V).ofLp ⬝ᵥ (y : EuclideanSpace ℝ V).ofLp) := by
     rw [← Submodule.norm_coe, EuclideanSpace.real_norm_sq_eq]
     simp [T, Submodule.coe_inner, EuclideanSpace.inner_eq_star_dotProduct, dotProduct, sq]
+  refine ⟨T, hT, fun y ↦ by simp [T], hq, fun y ↦ ?_⟩
+  have hs : 0 ≤ (y : EuclideanSpace ℝ V).ofLp ⬝ᵥ (y : EuclideanSpace ℝ V).ofLp := by
+    simpa using dotProduct_self_star_nonneg (y : EuclideanSpace ℝ V).ofLp
   rw [hq, abs_div, abs_of_nonneg hs]
   exact div_le_of_le_mul₀ hs (secondEigenvalue_nonneg R)
     (abs_dotProduct_normAdj_mulVec_le_secondEigenvalue_mul R
@@ -204,7 +207,7 @@ has Euclidean operator norm at most `secondEigenvalue R`. -/
 theorem norm_toLp_normAdj_mulVec_le {R : V × P → V × P} (hR : Function.Involutive R)
     {x : V → ℝ} (hx : ∑ v, x v = 0) :
     ‖WithLp.toLp 2 (normAdj R *ᵥ x)‖ ≤ secondEigenvalue R * ‖WithLp.toLp 2 x‖ := by
-  obtain ⟨T, hT, hTapp, hbd⟩ := exists_isSymmetric_restrict_normAdj hR
+  obtain ⟨T, hT, hTapp, -, hbd⟩ := exists_isSymmetric_restrict_normAdj hR
   -- The operator norm of a symmetric operator is the supremum of its absolute Rayleigh quotient.
   have hnorm : ‖LinearMap.toContinuousLinearMap T‖ ≤ secondEigenvalue R :=
     (ContinuousLinearMap.norm_eq_iSup_rayleighQuotient _ hT).trans_le (ciSup_le hbd)
@@ -242,35 +245,30 @@ private theorem exists_eigenvalues_le_dotProduct_normAdj_mulVec_le [Nontrivial V
       (∃ x : V → ℝ, x ≠ 0 ∧ ∑ v, x v = 0 ∧ normAdj R *ᵥ x = μ₂ • x) ∧
       ∀ x : V → ℝ, ∑ v, x v = 0 →
         μ₁ * (x ⬝ᵥ x) ≤ x ⬝ᵥ (normAdj R *ᵥ x) ∧ x ⬝ᵥ (normAdj R *ᵥ x) ≤ μ₂ * (x ⬝ᵥ x) := by
-  obtain ⟨T, hT, hTapp, hbd⟩ := exists_isSymmetric_restrict_normAdj hR
+  obtain ⟨T, hT, hTapp, hq, hbd⟩ := exists_isSymmetric_restrict_normAdj hR
   obtain ⟨a, b, hab⟩ := exists_pair_ne V
   have : Nontrivial (zeroSumSubspace V) := by
     refine nontrivial_of_ne ⟨WithLp.toLp 2 (Pi.single a 1 - Pi.single b 1),
       EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff.2 (by simp [Finset.sum_sub_distrib])⟩
       0 fun h ↦ ?_
-    simpa [hab] using congrArg (fun y : zeroSumSubspace V ↦ (y : EuclideanSpace ℝ V).ofLp a) h
+    rw [← Submodule.coe_eq_zero, WithLp.toLp_eq_zero, sub_eq_zero] at h
+    simpa [hab] using congr_fun h a
   have heig {μ : ℝ} (h : Module.End.HasEigenvalue T μ) :
       ∃ x : V → ℝ, x ≠ 0 ∧ ∑ v, x v = 0 ∧ normAdj R *ᵥ x = μ • x := by
     obtain ⟨y, hy, hy0⟩ := h.exists_hasEigenvector
     rw [Module.End.mem_eigenspace_iff] at hy
     refine ⟨(y : EuclideanSpace ℝ V).ofLp, by simpa using hy0,
       EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff.1 y.prop, ?_⟩
-    simpa [hTapp] using congrArg (fun z : zeroSumSubspace V ↦ (z : EuclideanSpace ℝ V).ofLp) hy
+    rw [← hTapp, hy]
+    simp
   refine ⟨_, _, heig hT.hasEigenvalue_iInf_of_finiteDimensional,
     heig hT.hasEigenvalue_iSup_of_finiteDimensional, fun x hx ↦ ?_⟩
   rcases eq_or_ne x 0 with rfl | hx0
   · simp
   set y : zeroSumSubspace V :=
     ⟨WithLp.toLp 2 x, EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff.2 hx⟩
-  have hy0 : y ≠ 0 := fun h ↦ hx0 <| by
-    simpa [y] using congrArg (fun z : zeroSumSubspace V ↦ (z : EuclideanSpace ℝ V).ofLp) h
-  -- The Rayleigh quotient of `T` at `y` is that of `normAdj R` at `x`.
-  have hq : RCLike.re (inner ℝ (T y) y) / ‖y‖ ^ 2 = x ⬝ᵥ (normAdj R *ᵥ x) / (x ⬝ᵥ x) := by
-    rw [← Submodule.norm_coe, EuclideanSpace.real_norm_sq_eq, Submodule.coe_inner,
-      EuclideanSpace.inner_eq_star_dotProduct, hTapp]
-    simp [y, dotProduct, sq]
-  have hpos : 0 < x ⬝ᵥ x := (by simpa using dotProduct_self_star_nonneg x : 0 ≤ x ⬝ᵥ x).lt_of_ne
-    (Ne.symm (mt dotProduct_self_eq_zero.1 hx0))
+  have hy0 : y ≠ 0 := by simpa [y, ← Submodule.coe_eq_zero] using hx0
+  have hpos : 0 < x ⬝ᵥ x := by simpa using Matrix.dotProduct_self_star_pos_iff.2 hx0
   have h₁ := ciInf_le ⟨-secondEigenvalue R, by rintro _ ⟨z, rfl⟩; exact neg_le_of_abs_le (hbd z)⟩
     (⟨y, hy0⟩ : {y : zeroSumSubspace V // y ≠ 0})
   have h₂ := le_ciSup
