@@ -39,8 +39,7 @@ homomorphisms `AMax.theta : A_max →+* A` and `BMaxPlus.theta : B⁺_max →+* 
 * `TauCeti.Perfectoid.AMaxPre.adjoinRootEquiv`, `TauCeti.Perfectoid.AMaxPre.adjoinRootEquiv_root`,
   `TauCeti.Perfectoid.AMaxPre.adjoinRootEquiv_symm_xiDivP`: `W(S)`-algebra presentation
   `W(S)[X] ⧸ (p X - ξ) ≃ₐ[W(S)] W(S)[ξ/p]` when `ξ` is regular modulo `p` in `W(S)`.
-* `TauCeti.Perfectoid.AMaxPre.awayNatCastMap_frobenius_xiDivP_of_eq`,
-  `TauCeti.Perfectoid.AMaxPre.frobenius`, `TauCeti.Perfectoid.AMaxPre.coe_frobenius`,
+* `TauCeti.Perfectoid.AMaxPre.frobenius`, `TauCeti.Perfectoid.AMaxPre.coe_frobenius`,
   `TauCeti.Perfectoid.AMaxPre.frobenius_algebraMap`,
   `TauCeti.Perfectoid.AMaxPre.natCast_mul_frobenius_xiDivP`,
   `TauCeti.Perfectoid.AMaxPre.frobenius_xiDivP_of_eq`: canonical Frobenius endomorphism on
@@ -139,36 +138,6 @@ theorem adjoinRootEquiv_symm_xiDivP (ε : S)
     (adjoinRootEquiv p ε hξ).symm (xiDivP p ε) = AdjoinRoot.root _ :=
   (AlgEquiv.symm_apply_eq _).mpr (adjoinRootEquiv_root p ε hξ).symm
 
-/-- Explicit image of `ξ / p` under `Localization.awayNatCastMap p WittVector.frobenius`, given
-`c ∈ W(S)` with `φ(ξ) - ξ^p = p * c`. -/
-theorem awayNatCastMap_frobenius_xiDivP_of_eq (ε : S) (c : WittVector p S)
-    (hc : xiTilde p ε - (xi p ε) ^ p = (p : WittVector p S) * c) :
-    Localization.awayNatCastMap p (WittVector.frobenius (p := p) (R := S))
-        (xiDivP p ε : Localization.Away (p : WittVector p S)) =
-      algebraMap (WittVector p S) (Localization.Away (p : WittVector p S)) c +
-        algebraMap (WittVector p S) (Localization.Away (p : WittVector p S))
-          ((xi p ε) ^ (p - 1)) * (xiDivP p ε : Localization.Away (p : WittVector p S)) := by
-  apply (IsLocalization.Away.algebraMap_isUnit
-    (S := Localization.Away (p : WittVector p S)) (p : WittVector p S)).mul_left_cancel
-  set f := algebraMap (WittVector p S) (Localization.Away (p : WittVector p S))
-  calc f (p : WittVector p S) *
-        Localization.awayNatCastMap p (WittVector.frobenius (p := p) (R := S))
-          (xiDivP p ε : Localization.Away (p : WittVector p S))
-      = Localization.awayNatCastMap p (WittVector.frobenius (p := p) (R := S))
-          (f (p : WittVector p S) * (xiDivP p ε).val) := by
-        simp [f]
-    _ = f (xiTilde p ε) := by
-        rw [coe_xiDivP, TauCeti.Localization.algebraMap_mul_divBy,
-          Localization.awayNatCastMap_algebraMap, ← WittVector.frobeniusEquiv_apply, xiTilde_eq]
-    _ = f (p : WittVector p S) *
-          (f c + f ((xi p ε) ^ (p - 1)) *
-            (xiDivP p ε : Localization.Away (p : WittVector p S))) := by
-        rw [eq_add_of_sub_eq hc, ← pow_sub_one_mul (Fact.out : p.Prime).ne_zero (xi p ε),
-          map_add, map_mul, map_mul, mul_add, coe_xiDivP,
-          ← TauCeti.Localization.algebraMap_mul_divBy (S := Localization.Away (p : WittVector p S))
-            (xi p ε) (p : WittVector p S)]
-        ring
-
 /-- The canonical Frobenius endomorphism on `AMaxPre p ε = W(S)[ξ/p]`, obtained by restricting
 `Localization.awayNatCastMap p WittVector.frobenius`. -/
 noncomputable def frobenius (ε : S) : AMaxPre p ε →+* AMaxPre p ε :=
@@ -181,8 +150,32 @@ noncomputable def frobenius (ε : S) : AMaxPre p ε →+* AMaxPre p ε :=
     induction hx using Algebra.adjoin_induction with
     | mem y hy =>
       rcases Set.mem_singleton_iff.mp hy with rfl
-      simpa only [Subalgebra.mem_toSubring, ← coe_xiDivP,
-        awayNatCastMap_frobenius_xiDivP_of_eq p ε c hc] using
+      have hxi : Localization.awayNatCastMap p (WittVector.frobenius (p := p) (R := S))
+          (xiDivP p ε : Localization.Away (p : WittVector p S)) =
+          algebraMap (WittVector p S) (Localization.Away (p : WittVector p S)) c +
+            algebraMap (WittVector p S) (Localization.Away (p : WittVector p S))
+              ((xi p ε) ^ (p - 1)) * (xiDivP p ε : Localization.Away (p : WittVector p S)) := by
+        apply (IsLocalization.Away.algebraMap_isUnit
+          (S := Localization.Away (p : WittVector p S)) (p : WittVector p S)).mul_left_cancel
+        set f := algebraMap (WittVector p S) (Localization.Away (p : WittVector p S))
+        calc f (p : WittVector p S) *
+              Localization.awayNatCastMap p (WittVector.frobenius (p := p) (R := S))
+                (xiDivP p ε : Localization.Away (p : WittVector p S))
+            = Localization.awayNatCastMap p (WittVector.frobenius (p := p) (R := S))
+                (f (p : WittVector p S) * (xiDivP p ε).val) := by simp [f]
+          _ = f (xiTilde p ε) := by
+              rw [coe_xiDivP, TauCeti.Localization.algebraMap_mul_divBy,
+                Localization.awayNatCastMap_algebraMap, ← WittVector.frobeniusEquiv_apply,
+                xiTilde_eq]
+          _ = f (p : WittVector p S) *
+                (f c + f ((xi p ε) ^ (p - 1)) *
+                  (xiDivP p ε : Localization.Away (p : WittVector p S))) := by
+              rw [eq_add_of_sub_eq hc, ← pow_sub_one_mul (Fact.out : p.Prime).ne_zero (xi p ε),
+                map_add, map_mul, map_mul, mul_add, coe_xiDivP,
+                ← TauCeti.Localization.algebraMap_mul_divBy
+                  (S := Localization.Away (p : WittVector p S)) (xi p ε) (p : WittVector p S)]
+              ring
+      simpa only [Subalgebra.mem_toSubring, ← coe_xiDivP, hxi] using
         add_mem (algebraMap_mem (AMaxPre p ε) c)
           (mul_mem (algebraMap_mem (AMaxPre p ε) ((xi p ε) ^ (p - 1))) (xiDivP p ε).property)
     | algebraMap r =>
@@ -218,10 +211,13 @@ theorem frobenius_xiDivP_of_eq (ε : S) (c : WittVector p S)
     (hc : xiTilde p ε - (xi p ε) ^ p = (p : WittVector p S) * c) :
     frobenius p ε (xiDivP p ε) =
       algebraMap (WittVector p S) (AMaxPre p ε) c +
-        algebraMap (WittVector p S) (AMaxPre p ε) ((xi p ε) ^ (p - 1)) * xiDivP p ε :=
-  Subtype.ext (by
-    simpa only [Subalgebra.coe_add, Subalgebra.coe_mul, Subalgebra.coe_algebraMap, coe_frobenius]
-      using awayNatCastMap_frobenius_xiDivP_of_eq p ε c hc)
+        algebraMap (WittVector p S) (AMaxPre p ε) ((xi p ε) ^ (p - 1)) * xiDivP p ε := by
+  apply isSMulRegular_natCast p ε
+  dsimp only
+  rw [smul_eq_mul, smul_eq_mul, natCast_mul_frobenius_xiDivP, eq_add_of_sub_eq hc,
+    ← pow_sub_one_mul (Fact.out : p.Prime).ne_zero (xi p ε), map_add, map_mul, map_mul,
+    map_natCast, mul_add, ← natCast_mul_xiDivP]
+  ring
 
 end AMaxPre
 
