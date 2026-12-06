@@ -55,8 +55,9 @@ theorem apply_conj_eq_conj_apply_of_mem_adjoin (σ : ℂ →+* ℂ) {S : Set ℂ
   let s := σ.toRatAlgHom
   let c := (starRingEnd ℂ).toRatAlgHom
   have h : (s.comp c).comp (adjoin ℚ S).val = (c.comp s).comp (adjoin ℚ S).val :=
-    adjoin_algHom_ext ℚ hS
-  exact DFunLike.congr_fun h ⟨x, hx⟩
+    adjoin_algHom_ext ℚ fun z hz ↦ by
+      simpa [s, c] using hS z hz
+  simpa [s, c] using DFunLike.congr_fun h ⟨x, hx⟩
 
 /-- An automorphism acting as conjugation in the given embedding of an algebraic subfield acts
 as conjugation at every embedding if all automorphisms of ℂ commute with conjugation there. -/

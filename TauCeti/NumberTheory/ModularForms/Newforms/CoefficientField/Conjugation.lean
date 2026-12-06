@@ -142,9 +142,9 @@ theorem coefficientFieldConj_eq_one_iff : f.coefficientFieldConj = 1 ↔ f.IsSel
     have hc : c.comp (CoefficientField f).val = (CoefficientField f).val :=
       IntermediateField.algHom_ext_of_eq_adjoin ℚ (CoefficientField_def f) <| by
         rintro _ ⟨n, rfl⟩
-        exact h n
+        simpa [c] using h n
     apply AlgEquiv.ext fun x ↦ Subtype.ext ?_
     rw [coe_coefficientFieldConj_apply, AlgEquiv.one_apply]
-    exact DFunLike.congr_fun hc x
+    simpa [c] using DFunLike.congr_fun hc x
 
 end HeckeRing.GL2.Newform
