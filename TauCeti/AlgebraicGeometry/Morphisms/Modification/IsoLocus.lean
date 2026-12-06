@@ -39,10 +39,10 @@ open immersion on its quasi-finite locus.
 
 If `Y` is normal and locally Noetherian, its local rings at codimension-one points are discrete
 valuation rings, so the centre of `f`, the closed set of points over which `f` is not an
-isomorphism, has codimension at least two. On a surface it therefore consists of finitely many
-closed points. This is the first step in factoring a proper birational morphism of regular
-surfaces into blowups of closed points: the morphism is an isomorphism away from finitely many
-closed points, at each of which one shows it factors through the blowup.
+isomorphism, has codimension at least two. On a surface it consists of closed points, finitely
+many when `Y` is Noetherian. This is the first step in factoring a proper birational morphism
+of Noetherian regular surfaces into blowups of closed points: the morphism is an isomorphism
+away from finitely many closed points, at each of which one shows it factors through the blowup.
 
 ## Main results
 
@@ -60,8 +60,9 @@ closed points, at each of which one shows it factors through the blowup.
 * `AlgebraicGeometry.Scheme.Hom.two_le_coheight_of_mem_centre`: under the same hypotheses, each
   point of the centre has codimension at least two.
 * `AlgebraicGeometry.Scheme.Hom.centre_subset_closedPoints` and
-  `AlgebraicGeometry.Scheme.Hom.finite_centre`: over a normal Noetherian integral scheme of
-  dimension at most two, its centre is a finite set of closed points.
+  `AlgebraicGeometry.Scheme.Hom.finite_centre`: over a normal, locally Noetherian, integral scheme
+  of dimension at most two, its centre consists of closed points; when the target is Noetherian,
+  it is finite.
 
 ## References
 
