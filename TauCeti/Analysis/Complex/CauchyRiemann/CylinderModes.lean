@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Analysis.Fourier.FourierCoeffOn
 public import TauCeti.Analysis.ODE.TrajectoryOperator.FourierMode
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Analysis.ODE.ScalarLinear.Vanishing
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -30,10 +31,13 @@ scalar linear equation `bₖ' = (ν(s) + 2πk) bₖ`, with the coefficient
 coefficient by `2πik`. Such a solution vanishes identically as soon as it is square integrable on
 a half-line where it cannot decay (`TauCeti.eq_zero_of_hasDerivAt_of_integrableOn_Ioi`) or
 bounded on a half-line where it must grow exponentially
-(`TauCeti.eq_zero_of_hasDerivAt_of_bounded_Iic`). Since a continuous function on the circle is
-determined by its Fourier coefficients, this gives a vanishing theorem for `f`: if `ν ≤ c < 2π`
-near `-∞` and `ν ≥ 0` near `+∞`, and `f` is bounded near `-∞` and square integrable near `+∞`, then
-`f = 0` (`TauCeti.eq_zero_of_cauchyRiemann_of_bounded_of_integrableOn`). The modes `k ≤ -1` grow
+(`TauCeti.eq_zero_of_hasDerivAt_of_bounded_Iic`); by Parseval's identity, square integrability of
+`f` on `S × [0, 1]` passes to each `bₖ` on `S`
+(`TauCeti.integrableOn_norm_fourierCoeffOn_slice_sq`). Since a continuous function on the circle is
+determined by its Fourier coefficients (`TauCeti.eq_zero_of_fourierCoeffOn_slice_eq_zero`), this
+gives a vanishing theorem for `f`: if `ν ≤ c < 2π` near `-∞` and `ν ≥ 0` near `+∞`, and `f` is
+bounded near `-∞` and square integrable near `+∞`, then `f = 0`
+(`TauCeti.eq_zero_of_cauchyRiemann_of_bounded_of_integrableOn`). The modes `k ≤ -1` grow
 exponentially at `-∞`, and the modes `k ≥ 0` cannot decay at `+∞`.
 
 This is the vanishing statement for the kernel of the linearized operator of a Floer plane for a
@@ -67,33 +71,16 @@ theorem hasDerivAt_fourierCoeffOn_slice (hf : ContDiff ℝ 1 f) (k : ℤ) (s : �
       (AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ fderiv ℝ f (s, t) (1, 0)) k) s := by
   simp only [AddCircle.fourierCoeffOn_eq_integral]
   set e : ℝ → ℂ := fun t ↦ AddCircle.fourier (-k) (t : AddCircle ((1 : ℝ) - 0))
-  have he : Continuous e := (AddCircle.fourier (-k)).continuous.comp (AddCircle.continuous_mk' _)
-  have hne (t : ℝ) : ‖e t‖ = 1 := by simp only [e, AddCircle.fourier_apply, Circle.norm_coe]
-  have hd : Continuous fun z ↦ fderiv ℝ f z (1, 0) :=
-    (hf.continuous_fderiv one_ne_zero).clm_apply continuous_const
-  -- A bound for `∂s f` on the compact set `closedBall s 1 × [0, 1]`.
-  obtain ⟨M, hM⟩ := ((isCompact_closedBall s 1).prod isCompact_Icc).exists_bound_of_continuousOn
-    hd.continuousOn
-  have hslice (t x : ℝ) : HasDerivAt (fun x ↦ f (x, t)) (fderiv ℝ f (x, t) (1, 0)) x := by
-    have h := ((hf.differentiable one_ne_zero) (x, t)).hasFDerivAt.comp_hasDerivAt x
-      (HasDerivAt.prodMk (hasDerivAt_id x) (hasDerivAt_const x t))
-    exact h
-  have h := intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume)
-    (a := 0) (b := 1) (F := fun x t ↦ e t • f (x, t))
-    (F' := fun x t ↦ e t • fderiv ℝ f (x, t) (1, 0)) (bound := fun _ ↦ M) (x₀ := s)
-    (Metric.ball_mem_nhds s one_pos)
-    (Eventually.of_forall fun x ↦ (he.smul (hf.continuous.comp
-      (continuous_const.prodMk continuous_id))).aestronglyMeasurable)
-    ((he.smul (hf.continuous.comp (continuous_const.prodMk continuous_id))).intervalIntegrable _ _)
-    ((he.smul (hd.comp (continuous_const.prodMk continuous_id))).aestronglyMeasurable)
-    (Eventually.of_forall fun t ht x hx ↦ by
-      rw [norm_smul, hne, one_mul]
-      refine hM (x, t) ⟨Metric.ball_subset_closedBall hx, ?_⟩
-      rw [uIoc_of_le zero_le_one] at ht
-      exact Ioc_subset_Icc_self ht)
-    intervalIntegrable_const
-    (Eventually.of_forall fun t _ x _ ↦ (hslice t x).const_smul (e t))
-  exact h.2.const_smul _
+  have he : ContDiff ℝ 1 e := by
+    simp only [e, AddCircle.fourier_coe_apply]
+    exact ((contDiff_const.mul ofRealCLM.contDiff).div_const _).cexp
+  refine (hasDerivAt_intervalIntegral_of_contDiffAt (G := fun z ↦ e z.2 • f z)
+    (r := fun t ↦ e t • fderiv ℝ f (s, t) (1, 0))
+    (fun t _ ↦ ((he.comp contDiff_snd).smul hf).contDiffAt) fun t _ ↦ ?_).const_smul _
+  refine HasDerivAt.const_smul (e t) ?_
+  simpa only [Function.comp_def] using
+    ((hf.differentiable one_ne_zero) (s, t)).hasFDerivAt.comp_hasDerivAt s
+      ((hasDerivAt_id' s).prodMk (hasDerivAt_const s t))
 
 /-- **The `∂t` derivative multiplies the Fourier coefficients by `2πik`.** For a `C¹` function of
 period one in the second variable, the `k`-th Fourier coefficient of the slices of `∂t f` is
@@ -103,9 +90,9 @@ theorem fourierCoeffOn_slice_fderiv_snd (hf : ContDiff ℝ 1 f)
     AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ fderiv ℝ f (s, t) (0, 1)) k =
       2 * π * I * k * AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ f (s, t)) k := by
   have hslice (t : ℝ) : HasDerivAt (fun t ↦ f (s, t)) (fderiv ℝ f (s, t) (0, 1)) t := by
-    have h := ((hf.differentiable one_ne_zero) (s, t)).hasFDerivAt.comp_hasDerivAt t
-      (HasDerivAt.prodMk (hasDerivAt_const t s) (hasDerivAt_id t))
-    exact h
+    simpa only [Function.comp_def] using
+      ((hf.differentiable one_ne_zero) (s, t)).hasFDerivAt.comp_hasDerivAt t
+        ((hasDerivAt_const t s).prodMk (hasDerivAt_id' t))
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
   have h := fourierCoeffOn_iteratedDeriv (T := 1) (k := 1) (j := 1) (f := fun t ↦ f (s, t))
     (hf.comp (contDiff_const.prodMk contDiff_id)) (fun t ↦ hper s t) 0 k le_rfl
@@ -151,16 +138,23 @@ section Vanishing
 
 variable {f : ℝ × ℝ → ℂ}
 
-/-- Square integrability on `S × [0, 1]` gives square integrability on `S` of each Fourier
-coefficient of the slices. -/
-private theorem integrableOn_norm_fourierCoeffOn_sq (hf : Continuous f) {S : Set ℝ}
-    (hS : MeasurableSet S) (hi : IntegrableOn (fun z ↦ ‖f z‖ ^ 2) (S ×ˢ Icc 0 1)) (k : ℤ)
-    (hb : Continuous fun s ↦ AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ f (s, t)) k) :
+/-- **Square integrability of the Fourier coefficients of the slices.** For a continuous `f`,
+square integrability on `S × [0, 1]` gives square integrability on `S` of each Fourier coefficient
+of the slices `t ↦ f(s, t)`, since by Parseval's identity one coefficient is at most the mean
+square of the slice. -/
+theorem integrableOn_norm_fourierCoeffOn_slice_sq (hf : Continuous f) {S : Set ℝ}
+    (hS : MeasurableSet S) (hi : IntegrableOn (fun z ↦ ‖f z‖ ^ 2) (S ×ˢ Icc 0 1)) (k : ℤ) :
     IntegrableOn (fun s ↦ ‖AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ f (s, t)) k‖ ^ 2) S := by
   have hprod : Integrable (fun z ↦ ‖f z‖ ^ 2)
       ((volume.restrict S).prod (volume.restrict (Icc (0 : ℝ) 1))) := by
     rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
     exact hi
+  have hb : Continuous fun s ↦ AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ f (s, t)) k := by
+    simp only [AddCircle.fourierCoeffOn_eq_integral]
+    have hc : Continuous fun z : ℝ × ℝ ↦ AddCircle.fourier (-k) (z.2 : AddCircle ((1 : ℝ) - 0)) :=
+      (AddCircle.fourier (-k)).continuous.comp ((AddCircle.continuous_mk' _).comp continuous_snd)
+    exact continuous_const.smul
+      (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (hc.smul hf) 0 1)
   have hint := hprod.integral_prod_left
   refine hint.mono' (hb.norm.pow 2).aestronglyMeasurable
     (ae_restrict_of_forall_mem hS fun s _ ↦ ?_)
@@ -173,9 +167,9 @@ private theorem integrableOn_norm_fourierCoeffOn_sq (hf : Continuous f) {S : Set
   rw [sub_zero, inv_one, one_smul, intervalIntegral.integral_of_le zero_le_one,
     integral_Icc_eq_integral_Ioc]
 
-/-- A continuous function of period one in the second variable whose slices have vanishing
-Fourier coefficients on `[0, 1]` vanishes. -/
-private theorem eq_zero_of_fourierCoeffOn_eq_zero (hf : Continuous f)
+/-- **Fourier uniqueness on the cylinder.** A continuous function of period one in the second
+variable whose slices have vanishing Fourier coefficients on `[0, 1]` vanishes. -/
+theorem eq_zero_of_fourierCoeffOn_slice_eq_zero (hf : Continuous f)
     (hper : ∀ s t, f (s, t + 1) = f (s, t))
     (h : ∀ k s, AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ f (s, t)) k = 0) : f = 0 := by
   funext ⟨s, t⟩
@@ -201,19 +195,18 @@ theorem eq_zero_of_cauchyRiemann_of_bounded_of_integrableOn (hf : ContDiff ℝ 1
     (hc : c < 2 * π) (h₁ : ∀ s ≤ s₁, ν s ≤ c) (h₂ : ∀ s, s₂ ≤ s → 0 ≤ ν s) {C : ℝ}
     (hC : ∀ s ≤ s₁, ∀ t, ‖f (s, t)‖ ≤ C)
     (hi : IntegrableOn (fun z ↦ ‖f z‖ ^ 2) (Ioi s₂ ×ˢ Icc 0 1)) : f = 0 := by
-  refine eq_zero_of_fourierCoeffOn_eq_zero hf.continuous hper fun k s ↦ ?_
-  have hb := hasDerivAt_fourierCoeffOn_of_cauchyRiemann hf hper hν k
+  refine eq_zero_of_fourierCoeffOn_slice_eq_zero hf.continuous hper fun k s ↦ ?_
+  have hb (s : ℝ) := (hasDerivAt_fourierCoeffOn_of_cauchyRiemann hf hper hν k s).congr_deriv
+    Complex.real_smul.symm
   have hμ : Continuous (fourierModeCoeff ν k) := by
     rw [show fourierModeCoeff ν k = fun s ↦ ν s + 2 * π * k from funext (fourierModeCoeff_def ν k)]
     exact hνc.add continuous_const
-  have hbc : Continuous fun s ↦ AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ f (s, t)) k :=
-    continuous_iff_continuousAt.2 fun s ↦ (hb s).continuousAt
   suffices hz : (fun s ↦ AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ f (s, t)) k) = 0 by
     simpa using congrFun hz s
   rcases le_or_gt 0 k with hk | hk
   · -- `k ≥ 0`: the mode cannot decay at `+∞`.
     refine eq_zero_of_hasDerivAt_of_integrableOn_Ioi hμ hb (s₀ := s₂) (fun s hs ↦ ?_)
-      (integrableOn_norm_fourierCoeffOn_sq hf.continuous measurableSet_Ioi hi k hbc)
+      (integrableOn_norm_fourierCoeffOn_slice_sq hf.continuous measurableSet_Ioi hi k)
     have : (0 : ℝ) ≤ k := by exact_mod_cast hk
     rw [fourierModeCoeff_def]
     nlinarith [h₂ s hs, Real.pi_pos]

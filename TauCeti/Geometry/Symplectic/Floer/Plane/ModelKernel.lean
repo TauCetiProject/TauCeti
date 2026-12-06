@@ -79,6 +79,23 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 section Data
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
+/-- The `ds` component, in real coordinates, of the perturbation of the positive PSS plane given by
+`a ‖y‖²`. -/
+private noncomputable abbrev modelKs (a : ℝ) : ℝ × ℝ → F → ℝ := fun z x ↦
+  positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2) (Complex.equivRealProdCLM.symm z) x 1
+
+omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
+/-- The `dt` component, in real coordinates, of the perturbation of the positive PSS plane given by
+`a ‖y‖²`. -/
+private noncomputable abbrev modelKt (a : ℝ) : ℝ × ℝ → F → ℝ := fun z x ↦
+  positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2) (Complex.equivRealProdCLM.symm z) x I
+
+omit [FiniteDimensional ℂ F] in
+/-- The complex structure `i` of `F`, as a real linear map. -/
+private noncomputable abbrev modelJ : F →L[ℝ] F :=
+  (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
+
+omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- The perturbation of the positive PSS plane given by `a ‖y‖²`, evaluated on a tangent vector
 `v` of the domain at `w`, is a multiple of `‖x‖²`. -/
 private theorem exists_perturbation_mul_norm_sq (a : ℝ) (w v : ℂ) :
@@ -103,11 +120,7 @@ coordinates, the perturbation of `a ‖y‖²` pulls back to `β(s - 1) a ‖y�
 transition `β`: its value on a tangent vector `v` of the cylinder at `ζ` is
 `v₂ β(ζ₁ - 1) a ‖x‖²`. -/
 private theorem perturbationPullback_mul_norm_sq (a : ℝ) (v ζ : ℝ × ℝ) :
-    perturbationPullback (realChart positive.cylindricalEndLift)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x I) v ζ =
+    perturbationPullback (realChart positive.cylindricalEndLift) (modelKs a) (modelKt a) v ζ =
       fun x : F ↦ (v.2 * Real.smoothTransition (ζ.1 - 1) * a) * ‖x‖ ^ 2 := by
   funext x
   rw [perturbationPullback_realChart (P := positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2))
@@ -121,11 +134,7 @@ private theorem perturbationPullback_mul_norm_sq (a : ℝ) (v ζ : ℝ × ℝ) :
 `-2 v₂ β(ζ₁ - 1) a i`. -/
 private theorem hamiltonianVectorField_perturbationPullback_mul_norm_sq (a : ℝ) (v ζ : ℝ × ℝ) :
     (imInnerSymplecticForm F).hamiltonianVectorField
-      (perturbationPullback (realChart positive.cylindricalEndLift)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-          (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-          (Complex.equivRealProdCLM.symm z) x I) v ζ) =
+      (perturbationPullback (realChart positive.cylindricalEndLift) (modelKs a) (modelKt a) v ζ) =
       fun y ↦ ((-2 * (v.2 * Real.smoothTransition (ζ.1 - 1) * a) : ℝ) * I : ℂ) • y := by
   rw [perturbationPullback_mul_norm_sq, hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
 
@@ -134,18 +143,11 @@ private theorem hamiltonianVectorField_perturbationPullback_mul_norm_sq (a : ℝ
 model datum `β(s - 1) a ‖y‖² dt` is multiplication by `-2 a β(s - 1)`. -/
 private theorem floerLinearizationCoeff_perturbationPullback_mul_norm_sq (a : ℝ) (ζ : ℝ × ℝ)
     (v : F) :
-    (imInnerSymplecticForm F).floerLinearizationCoeff
-        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+    (imInnerSymplecticForm F).floerLinearizationCoeff (fun _ _ ↦ modelJ)
         (perturbationPullback (realChart positive.cylindricalEndLift)
-          (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-            (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-            (Complex.equivRealProdCLM.symm z) x I) stdComplexLineReal)
+          (modelKs a) (modelKt a) stdComplexLineReal)
         (perturbationPullback (realChart positive.cylindricalEndLift)
-          (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-            (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-            (Complex.equivRealProdCLM.symm z) x I) stdComplexLineImag) 0 ζ v =
+          (modelKs a) (modelKt a) stdComplexLineImag) 0 ζ v =
       -(2 * a * Real.smoothTransition (ζ.1 - 1)) • v := by
   have hX (c : ℂ) : fderiv ℝ (fun y : F ↦ c • y) 0 v = c • v := by
     have h : HasFDerivAt (fun y : F ↦ c • y) (c • ContinuousLinearMap.id ℝ F) (0 : F) :=
@@ -187,11 +189,7 @@ private theorem differentiable_hamiltonianVectorField_perturbation_mul_norm_sq (
 plane everywhere. -/
 private theorem floerOperator_zero_mul_norm_sq (a : ℝ) (J : ℝ × ℝ → F → F →L[ℝ] F) (z : ℝ × ℝ) :
     (imInnerSymplecticForm F).floerOperator J
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x I)
-      0 z = 0 := by
+      (modelKs a) (modelKt a) 0 z = 0 := by
   rw [floerOperator_def, Pi.zero_apply,
     (differentiable_hamiltonianVectorField_perturbation_mul_norm_sq a _ 1).2,
     (differentiable_hamiltonianVectorField_perturbation_mul_norm_sq a _ I).2]
@@ -208,12 +206,7 @@ linearized operator of the model plane solves `∂s (ξ ∘ ψ) + i ∂t (ξ ∘
 private theorem fderiv_comp_realChart_add_I_smul_eq {a : ℝ} {ξ : ℝ × ℝ → F}
     (hξ : ContDiff ℝ 1 ξ)
     (hD : ∀ z, (imInnerSymplecticForm F).floerLinearization
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x I)
-      0 ξ z = 0) (ζ : ℝ × ℝ) :
+      (fun _ _ ↦ modelJ) (modelKs a) (modelKt a) 0 ξ z = 0) (ζ : ℝ × ℝ) :
     fderiv ℝ (ξ ∘ realChart positive.cylindricalEndLift) ζ (1, 0) +
         I • fderiv ℝ (ξ ∘ realChart positive.cylindricalEndLift) ζ (0, 1) =
       (2 * a * Real.smoothTransition (ζ.1 - 1) : ℝ) •
@@ -304,12 +297,7 @@ with `∫ ρ ‖ξ‖² < ∞` for the cylindrical weight `ρ`. Then `ξ = 0`. R
 private theorem eq_zero_of_floerLinearization_mul_norm_sq_eq_zero {a : ℝ} (ha : 0 ≤ a)
     {ξ : ℝ × ℝ → F} (hξ : ContDiff ℝ 1 ξ)
     (hD : ∀ z, (imInnerSymplecticForm F).floerLinearization
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x I)
-      0 ξ z = 0)
+      (fun _ _ ↦ modelJ) (modelKs a) (modelKt a) 0 ξ z = 0)
     (hi : Integrable fun z ↦ cylindricalWeight z * ‖ξ z‖ ^ 2) : ξ = 0 := by
   have hf := inner_comp_realChart_eq_zero ha hξ (fderiv_comp_realChart_add_I_smul_eq hξ hD) hi
   refine positive.eq_zero_of_forall_apply_realChart_cylindricalEndLift_eq_zero hξ.continuous
@@ -331,11 +319,7 @@ private theorem contDiff_uncurry_mul_norm_sq (a : ℝ) {n : WithTop ℕ∞} :
 /-- The perturbed derivative of the constant map `0` vanishes for the model data. -/
 private theorem perturbedFDeriv_zero_mul_norm_sq (a : ℝ) (z : ℝ × ℝ) :
     (imInnerSymplecticForm F).perturbedFDeriv
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x I)
-      0 z = 0 := by
+      (modelKs a) (modelKt a) 0 z = 0 := by
   refine ContinuousLinearMap.ext fun v ↦ ?_
   rw [perturbedFDeriv_apply, Pi.zero_apply,
     (differentiable_hamiltonianVectorField_perturbation_mul_norm_sq a _ 1).2,
@@ -346,12 +330,7 @@ private theorem perturbedFDeriv_zero_mul_norm_sq (a : ℝ) (z : ℝ × ℝ) :
 essentially bounded. -/
 private theorem memLp_floerConformalJetCoeff_mul_norm_sq (a : ℝ) :
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff PSSPlane.cylindricalWeight
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x I)
-      0) ∞ (volume.restrict univ) :=
+      (fun _ _ ↦ modelJ) (modelKs a) (modelKt a) 0) ∞ (volume.restrict univ) :=
   (imInnerSymplecticForm F).memLp_floerConformalJetCoeff_pssPlane (p := positive) (fun _ ↦ rfl)
     (contDiff_uncurry_mul_norm_sq a) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
     (fun _ ↦ contDiffAt_const) contDiff_const
@@ -371,30 +350,15 @@ linearized operator at every point
 private theorem exists_contDiff_ae_eq_of_floerConformalSobolevOperator_eq_zero (a : ℝ)
     {x : ConformalSobolev.H1 F univ PSSPlane.cylindricalWeight}
     (hx : (imInnerSymplecticForm F).floerConformalSobolevOperator univ PSSPlane.cylindricalWeight
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-        (Complex.equivRealProdCLM.symm z) x I)
-      0 x = 0) :
+      (fun _ _ ↦ modelJ) (modelKs a) (modelKt a) 0 x = 0) :
     ∃ ξ : ℝ × ℝ → F, ContDiff ℝ 1 ξ ∧
       (fun z ↦ (√(PSSPlane.cylindricalWeight z))⁻¹ •
         ((x : Lp (F × F × F) 2 (volume.restrict univ)) z).1) =ᵐ[volume.restrict univ] ξ ∧
       ∀ z, (imInnerSymplecticForm F).floerLinearization
-        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-          (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
-          (Complex.equivRealProdCLM.symm z) x I)
-        0 ξ z = 0 := by
+        (fun _ _ ↦ modelJ) (modelKs a) (modelKt a) 0 ξ z = 0 := by
   set ω := imInnerSymplecticForm F
-  set J₀ := (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
-  set Ks : ℝ × ℝ → F → ℝ := fun z x ↦
-    positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2) (Complex.equivRealProdCLM.symm z) x 1
-  set Kt : ℝ × ℝ → F → ℝ := fun z x ↦
-    positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2) (Complex.equivRealProdCLM.symm z) x I
   -- The zeroth-order part `C` of the operator is smooth.
-  have hC : ContDiff ℝ 1 (ω.floerLinearizationCoeff (fun _ _ ↦ J₀) Ks Kt 0) :=
+  have hC : ContDiff ℝ 1 (ω.floerLinearizationCoeff (fun _ _ ↦ modelJ) (modelKs a) (modelKt a) 0) :=
     contDiff_iff_contDiffAt.2 fun z ↦
       ω.contDiffAt_floerLinearizationCoeff (n := 1) contDiffAt_const
         ((contDiff_uncurry_perturbation (p := positive) (fun _ ↦ rfl)
@@ -405,8 +369,8 @@ private theorem exists_contDiff_ae_eq_of_floerConformalSobolevOperator_eq_zero (
   -- `D x = 0` is the weak equation `ξ_s + i ξ_t + C ξ = 0`.
   have hCR : ∀ᵐ z ∂(volume.restrict univ),
       ((x : Lp (F × F × F) 2 (volume.restrict univ)) z).2.1 +
-        J₀ ((x : Lp (F × F × F) 2 (volume.restrict univ)) z).2.2 +
-        ω.floerLinearizationCoeff (fun _ _ ↦ J₀) Ks Kt 0 z
+        modelJ ((x : Lp (F × F × F) 2 (volume.restrict univ)) z).2.2 +
+        ω.floerLinearizationCoeff (fun _ _ ↦ modelJ) (modelKs a) (modelKt a) 0 z
           ((√(PSSPlane.cylindricalWeight z))⁻¹ •
             ((x : Lp (F × F × F) 2 (volume.restrict univ)) z).1) = 0 := by
     have h := ω.coeFn_floerConformalSobolevOperator (memLp_floerConformalJetCoeff_mul_norm_sq a) x
@@ -416,7 +380,8 @@ private theorem exists_contDiff_ae_eq_of_floerConformalSobolevOperator_eq_zero (
     rw [map_smul]
     exact hz
   obtain ⟨ξ, hξ, hξae, hD⟩ := ConformalSobolev.exists_contDiffOn_ae_eq_of_ae_cauchyRiemann
-    isWeight_cylindricalWeight x.property le_rfl (J := fun _ ↦ J₀) contDiffOn_const hC.contDiffOn
+    isWeight_cylindricalWeight x.property le_rfl (J := fun _ ↦ modelJ) contDiffOn_const
+    hC.contDiffOn
     (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toContinuousLinearMap_mul_self) hCR
   refine ⟨ξ, contDiffOn_univ.1 hξ, hξae, fun z ↦ ?_⟩
   rw [floerLinearization_eq_add]

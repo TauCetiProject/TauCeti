@@ -7,15 +7,15 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
-public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
 # Solutions of `b' = μ b` that do not decay vanish
 
-A solution of the scalar linear equation `b' = μ(s) b` on `ℝ`, with a continuous real coefficient
-`μ`, is `b(s) = exp (∫_{s₀}^s μ) b(s₀)`
+A solution of the scalar linear equation `b' = μ(s) b` on `ℝ`, with values in a real normed space
+and a continuous real coefficient `μ`, is `b(s) = exp (∫_{s₀}^s μ) b(s₀)`
 (`TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul`). So its size is
 `‖b(s)‖ = ‖b(s₀)‖ exp ∫_{s₀}^s μ` (`TauCeti.norm_eq_mul_exp_integral_of_hasDerivAt`), it vanishes
 everywhere as soon as it vanishes at one point (`TauCeti.eq_zero_of_hasDerivAt_of_eq_zero`), and its
@@ -34,60 +34,51 @@ These are the one-dimensional statements behind the vanishing of the Fourier mod
 
 public section
 
-open Complex MeasureTheory Set Filter Topology
+open MeasureTheory Set Filter Topology
 
 namespace TauCeti
 
-variable {b : ℝ → ℂ} {μ : ℝ → ℝ}
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {b : ℝ → V} {μ : ℝ → ℝ}
 
 /-- The size of a solution of `b' = μ b` is `‖b(s)‖ = ‖b(s₀)‖ exp ∫_{s₀}^s μ`, by the
 integrating factor (`TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul`). -/
 theorem norm_eq_mul_exp_integral_of_hasDerivAt (hμ : Continuous μ)
-    (hb : ∀ s, HasDerivAt b (μ s * b s) s) (s₀ s : ℝ) :
+    (hb : ∀ s, HasDerivAt b (μ s • b s) s) (s₀ s : ℝ) :
     ‖b s‖ = ‖b s₀‖ * Real.exp (∫ r in s₀..s, μ r) := by
-  have h := eq_exp_integral_smul_of_hasDerivWithinAt_smul ordConnected_univ hμ.continuousOn
-    (P := b) (fun u _ ↦ by simpa [← Complex.real_smul] using (hb u).hasDerivWithinAt (s := univ))
-    (mem_univ s₀) (mem_univ s)
-  rw [h, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _), mul_comm]
+  rw [eq_exp_integral_smul_of_hasDerivWithinAt_smul ordConnected_univ hμ.continuousOn
+    (fun u _ ↦ (hb u).hasDerivWithinAt) (mem_univ s₀) (mem_univ s), norm_smul,
+    Real.norm_of_nonneg (Real.exp_nonneg _), mul_comm]
 
 /-- A solution of `b' = μ b` vanishing at one point vanishes everywhere. -/
 theorem eq_zero_of_hasDerivAt_of_eq_zero (hμ : Continuous μ)
-    (hb : ∀ s, HasDerivAt b (μ s * b s) s) {s₀ : ℝ} (h₀ : ‖b s₀‖ = 0) : b = 0 := by
+    (hb : ∀ s, HasDerivAt b (μ s • b s) s) {s₀ : ℝ} (h₀ : b s₀ = 0) : b = 0 := by
   funext s
   rw [Pi.zero_apply, ← norm_eq_zero, norm_eq_mul_exp_integral_of_hasDerivAt hμ hb s₀ s, h₀,
-    zero_mul]
-
-/-- A square integrable function bounded below by a constant on a half-line of infinite measure
-vanishes at the constant. -/
-private theorem eq_zero_of_le_norm_of_integrableOn {s : Set ℝ} (hsm : MeasurableSet s)
-    (hs : volume s = ⊤) {m : ℝ} (hm : 0 ≤ m) (hle : ∀ r ∈ s, m ≤ ‖b r‖)
-    (hi : IntegrableOn (fun r ↦ ‖b r‖ ^ 2) s) : m = 0 := by
-  have hc : IntegrableOn (fun _ : ℝ ↦ m ^ 2) s :=
-    hi.mono' continuous_const.aestronglyMeasurable
-      (ae_restrict_of_forall_mem hsm fun r hr ↦ by
-        rw [Real.norm_of_nonneg (sq_nonneg m)]
-        exact pow_le_pow_left₀ hm (hle r hr) 2)
-  rw [integrableOn_const_iff, hs] at hc
-  simpa [hm] using hc
+    norm_zero, zero_mul]
 
 /-- **A square integrable solution that cannot decay at `+∞` vanishes.** If `b' = μ b` on `ℝ` with
 `μ` continuous and `μ ≥ 0` on `[s₀, ∞)`, and `‖b‖²` is integrable on `(s₀, ∞)`, then `b = 0`. -/
 theorem eq_zero_of_hasDerivAt_of_integrableOn_Ioi (hμ : Continuous μ)
-    (hb : ∀ s, HasDerivAt b (μ s * b s) s) {s₀ : ℝ} (hμ₀ : ∀ s, s₀ ≤ s → 0 ≤ μ s)
+    (hb : ∀ s, HasDerivAt b (μ s • b s) s) {s₀ : ℝ} (hμ₀ : ∀ s, s₀ ≤ s → 0 ≤ μ s)
     (hi : IntegrableOn (fun s ↦ ‖b s‖ ^ 2) (Ioi s₀)) : b = 0 := by
-  have hb₀ : ‖b s₀‖ = 0 := by
-    refine eq_zero_of_le_norm_of_integrableOn measurableSet_Ioi (by simp) (norm_nonneg _)
-      (fun r hr ↦ ?_) hi
-    rw [norm_eq_mul_exp_integral_of_hasDerivAt hμ hb s₀ r]
-    refine le_mul_of_one_le_right (norm_nonneg _) (Real.one_le_exp ?_)
+  refine eq_zero_of_hasDerivAt_of_eq_zero hμ hb (s₀ := s₀) (by_contra fun hne ↦ ?_)
+  -- `‖b‖² ≥ ‖b s₀‖² > 0` on `(s₀, ∞)`, which has infinite measure.
+  have hsub : Ioi s₀ ⊆ {r | ‖b s₀‖ ^ 2 ≤ ‖‖b r‖ ^ 2‖} := fun r hr ↦ by
+    rw [mem_ofPred_eq, Real.norm_of_nonneg (sq_nonneg _),
+      norm_eq_mul_exp_integral_of_hasDerivAt hμ hb s₀ r]
+    refine pow_le_pow_left₀ (norm_nonneg _)
+      (le_mul_of_one_le_right (norm_nonneg _) (Real.one_le_exp ?_)) 2
     exact intervalIntegral.integral_nonneg (le_of_lt hr) fun x hx ↦ hμ₀ x hx.1
-  exact eq_zero_of_hasDerivAt_of_eq_zero hμ hb hb₀
+  have hlt := (Measure.le_restrict_apply _ _).trans_lt
+    (Integrable.measure_norm_ge_lt_top hi (pow_pos (norm_pos_iff.2 hne) 2))
+  rw [inter_eq_right.2 hsub, Real.volume_Ioi] at hlt
+  exact hlt.ne rfl
 
 /-- **A bounded solution that must grow at `-∞` vanishes.** If `b' = μ b` on `ℝ` with `μ`
 continuous and `μ ≤ -δ < 0` on `(-∞, s₀]`, and `b` is bounded on `(-∞, s₀]`, then `b = 0`: going
 left from `s₀`, the size of `b` grows like `e^{δ (s₀ - s)}`. -/
 theorem eq_zero_of_hasDerivAt_of_bounded_Iic (hμ : Continuous μ)
-    (hb : ∀ s, HasDerivAt b (μ s * b s) s) {s₀ δ : ℝ} (hδ : 0 < δ) (hμ₀ : ∀ s ≤ s₀, μ s ≤ -δ)
+    (hb : ∀ s, HasDerivAt b (μ s • b s) s) {s₀ δ : ℝ} (hδ : 0 < δ) (hμ₀ : ∀ s ≤ s₀, μ s ≤ -δ)
     {C : ℝ} (hC : ∀ s ≤ s₀, ‖b s‖ ≤ C) : b = 0 := by
   -- For `s ≤ s₀`, `‖b s₀‖ ≤ C e^{-δ (s₀ - s)}`.
   have hle (s : ℝ) (hs : s ≤ s₀) : ‖b s₀‖ ≤ C * Real.exp (-δ * (s₀ - s)) := by
@@ -106,7 +97,7 @@ theorem eq_zero_of_hasDerivAt_of_bounded_Iic (hμ : Continuous μ)
   have hb₀ : ‖b s₀‖ ≤ 0 := by
     rw [← mul_zero C]
     exact ge_of_tendsto hlim (eventually_atBot.2 ⟨s₀, hle⟩)
-  exact eq_zero_of_hasDerivAt_of_eq_zero hμ hb (le_antisymm hb₀ (norm_nonneg _))
+  exact eq_zero_of_hasDerivAt_of_eq_zero hμ hb (norm_le_zero_iff.1 hb₀)
 
 
 end TauCeti
