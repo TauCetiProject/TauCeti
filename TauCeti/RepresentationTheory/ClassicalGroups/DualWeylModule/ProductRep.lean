@@ -45,9 +45,8 @@ on `Matrix.trace (prodSchurRep μ e g)`.
   `TauCeti.DualWeylModule.trace_prodSchurMatrix_diagonal_mul_prod_det`: diagonal action by
   products of tableau content monomials, trace factorization, and the untwisted Weyl character
   alternant identity for arbitrary (possibly singular) diagonal families.
-* `TauCeti.DualWeylModule.coe_prodSchurRep_apply` and
-  `TauCeti.DualWeylModule.coe_prodSchurRep_eq_smul_prodSchurMatrix`: matrix formulas for
-  `prodSchurRep`.
+* `TauCeti.DualWeylModule.coe_prodSchurRep_eq_kroneckerPi` and
+  `TauCeti.DualWeylModule.coe_prodSchurRep_apply`: matrix formulas for `prodSchurRep`.
 * `TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar` and
   `TauCeti.DualWeylModule.trace_prodSchurRep_mul_prod_det_of_isRoot_charpoly`: the trace of
   `prodSchurRep μ e g` equals `prodSchurChar N μ e g` and satisfies Weyl's character formula.
@@ -112,6 +111,7 @@ theorem prodSchurMatrix_one (μ : Φ → YoungDiagram)
 
 /-- Rectangular multiplicativity of `prodSchurMatrix`:
 `prodSchurMatrix μ (fun τ ↦ g τ * z τ) = prodSchurMatrix μ g * prodSchurMatrix μ z`. -/
+@[simp]
 theorem prodSchurMatrix_mul [DecidableEq Φ] (μ : Φ → YoungDiagram)
     (g : ∀ τ : Φ, Matrix (Fin (N'' τ)) (Fin (N' τ)) R)
     (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
@@ -148,6 +148,7 @@ theorem submatrix_prodSchurMatrix_mul_eq_det_pow_smul [DecidableEq Φ] {d : Φ �
 
 /-- Factorwise homogeneity of `prodSchurMatrix`: scaling the `τ`-th matrix by `t τ` scales
 `prodSchurMatrix` by `∏ τ, t τ ^ (μ τ).card`. -/
+@[simp]
 theorem prodSchurMatrix_smul (μ : Φ → YoungDiagram) (t : Φ → R)
     (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
     prodSchurMatrix μ (fun τ ↦ t τ • z τ) =
@@ -155,26 +156,20 @@ theorem prodSchurMatrix_smul (μ : Φ → YoungDiagram) (t : Φ → R)
   simp only [prodSchurMatrix, schurMatrix_smul, kroneckerPi_smul]
 
 /-- Diagonal families act diagonally through `prodSchurMatrix`, by the product over `τ` of the
-content monomials of the factor tableaux. -/
+weight monomials of the factor tableaux. -/
 theorem prodSchurMatrix_diagonal (μ : Φ → YoungDiagram)
     [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (x : ∀ τ : Φ, Fin (N τ) → R) :
     prodSchurMatrix μ (fun τ ↦ diagonal (x τ)) =
       diagonal fun T : ∀ τ : Φ, BoundedSSYT (N τ) (μ τ) ↦
-        ∏ τ : Φ, ∏ a : Fin (N τ), x τ a ^ (T τ).val.content a := by
-  ext T U
-  by_cases hTU : T = U
-  · subst hTU
-    simp [prodSchurMatrix_apply, schurMatrix_diagonal]
-  · obtain ⟨τ₀, hτ₀⟩ := Function.ne_iff.mp hTU
-    rw [diagonal_apply_ne _ hTU, prodSchurMatrix_apply]
-    exact Finset.prod_eq_zero (Finset.mem_univ τ₀) (by simp [schurMatrix_diagonal, hτ₀])
+        ∏ τ : Φ, ∏ a : Fin (N τ), x τ a ^ BoundedSSYT.weight (T τ) a := by
+  simp only [prodSchurMatrix, schurMatrix_diagonal, kroneckerPi_diagonal]
 
 /-- The trace of `prodSchurMatrix μ z` is the product over `τ` of the factor traces
 `trace (schurMatrix (μ τ) (z τ))`. -/
 theorem trace_prodSchurMatrix [DecidableEq Φ] (μ : Φ → YoungDiagram)
     (z : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (N τ)) R) :
     trace (prodSchurMatrix μ z) = ∏ τ : Φ, trace (schurMatrix (μ τ) (z τ)) := by
-  simp only [prodSchurMatrix, trace, diag, kroneckerPi_apply, Fintype.prod_sum]
+  rw [prodSchurMatrix, trace_kroneckerPi]
 
 /-- **Untwisted Weyl character formula for `prodSchurMatrix` on arbitrary diagonal families.**
 For any `x : ∀ τ, Fin (N τ) → R` (including singular diagonal matrices), the trace of
@@ -205,8 +200,7 @@ noncomputable def prodSchurRep [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : 
 
 /-- Underlying matrix of `prodSchurRep μ e g` as a Kronecker product of one-place `schurRep`
 matrices. -/
-@[simp]
-theorem coe_prodSchurRep_apply [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
+theorem coe_prodSchurRep_eq_kroneckerPi [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
     [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (g : ∀ τ : Φ, GL (Fin (N τ)) R) :
     (prodSchurRep μ e g : Matrix (∀ τ : Φ, BoundedSSYT (N τ) (μ τ))
       (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R) =
@@ -217,13 +211,14 @@ theorem coe_prodSchurRep_apply [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : 
   rfl
 
 /-- `prodSchurRep μ e g` equals `(∏ τ, det (g τ) ^ e τ) • prodSchurMatrix μ g`. -/
-theorem coe_prodSchurRep_eq_smul_prodSchurMatrix [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
+@[simp]
+theorem coe_prodSchurRep_apply [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
     [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (g : ∀ τ : Φ, GL (Fin (N τ)) R) :
     (prodSchurRep μ e g : Matrix (∀ τ : Φ, BoundedSSYT (N τ) (μ τ))
       (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R) =
       (∏ τ : Φ, ((GeneralLinearGroup.det (g τ) ^ e τ : Rˣ) : R)) •
         prodSchurMatrix μ (fun τ ↦ (g τ : Matrix (Fin (N τ)) (Fin (N τ)) R)) := by
-  simp only [coe_prodSchurRep_apply, coe_schurRep_apply, kroneckerPi_smul, prodSchurMatrix]
+  simp only [coe_prodSchurRep_eq_kroneckerPi, coe_schurRep_apply, kroneckerPi_smul, prodSchurMatrix]
 
 /-- The trace of the product-group representation `prodSchurRep μ e g` equals
 `prodSchurChar N μ e g`. -/
@@ -231,8 +226,7 @@ theorem trace_prodSchurRep_eq_prodSchurChar [DecidableEq Φ] (μ : Φ → YoungD
     [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (g : ∀ τ : Φ, GL (Fin (N τ)) R) :
     trace (prodSchurRep μ e g : Matrix (∀ τ : Φ, BoundedSSYT (N τ) (μ τ))
       (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R) = prodSchurChar N μ e g := by
-  simp only [coe_prodSchurRep_apply, prodSchurChar_def, trace, diag, kroneckerPi_apply,
-    Fintype.prod_sum]
+  rw [coe_prodSchurRep_eq_kroneckerPi, trace_kroneckerPi, prodSchurChar_def]
 
 end CommRing
 

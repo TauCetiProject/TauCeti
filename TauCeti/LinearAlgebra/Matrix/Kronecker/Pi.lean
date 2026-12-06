@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.Matrix.Trace
 
 /-!
 # Kronecker product of a finite family of matrices
@@ -28,6 +29,8 @@ Kronecker product `⊗ₖ`.
 * `Matrix.kroneckerPi_mulVec_prod`: `kroneckerPi` acts factorwise on pure coordinate tensors.
 * `Matrix.prod_dotProduct_kroneckerPi_mulVec_prod`: the corresponding pairing factors.
 * `Matrix.kroneckerPi_one`: `kroneckerPi` of identity matrices is the identity matrix.
+* `Matrix.kroneckerPi_diagonal`: `kroneckerPi` of diagonal matrices is diagonal.
+* `Matrix.trace_kroneckerPi`: the trace of `kroneckerPi` is the product of the factor traces.
 * `Matrix.kroneckerPi_smul`: scalar multiples pull out of `kroneckerPi` as the product of the
   scalars.
 * `Matrix.map_kroneckerPi`: entrywise monoid homomorphisms push inside `kroneckerPi`.
@@ -108,6 +111,28 @@ theorem kroneckerPi_one {R : Type*} [CommMonoidWithZero R] [∀ s : S, Decidable
   ext β α
   simp only [kroneckerPi_apply, Matrix.one_apply, Finset.prod_boole, Finset.mem_univ,
     forall_const, ← funext_iff]
+
+/-- The Kronecker product of diagonal matrices is diagonal, with diagonal entries given by the
+product of the factor diagonal entries. -/
+@[simp]
+theorem kroneckerPi_diagonal {R : Type*} [CommMonoidWithZero R] [∀ s : S, DecidableEq (a s)]
+    (d : ∀ s : S, a s → R) :
+    kroneckerPi (fun s : S ↦ Matrix.diagonal (d s)) =
+      Matrix.diagonal fun v : ∀ s : S, a s ↦ ∏ s : S, d s (v s) := by
+  ext β α
+  by_cases h : β = α
+  · subst h
+    simp [kroneckerPi_apply]
+  · obtain ⟨s₀, hs₀⟩ := Function.ne_iff.mp h
+    rw [Matrix.diagonal_apply_ne _ h, kroneckerPi_apply]
+    exact Finset.prod_eq_zero (Finset.mem_univ s₀) (by simp [Matrix.diagonal_apply_ne _ hs₀])
+
+/-- The trace of a Kronecker product of square matrices is the product of the factor traces. -/
+@[simp]
+theorem trace_kroneckerPi {R : Type*} [CommSemiring R] [DecidableEq S] [∀ s : S, Fintype (a s)]
+    (A : ∀ s : S, Matrix (a s) (a s) R) :
+    Matrix.trace (kroneckerPi A) = ∏ s : S, Matrix.trace (A s) := by
+  simp only [Matrix.trace, Matrix.diag, kroneckerPi_apply, Fintype.prod_sum]
 
 /-- Scalar multiples pull out of `kroneckerPi` as the product of the scalars. -/
 @[simp]
