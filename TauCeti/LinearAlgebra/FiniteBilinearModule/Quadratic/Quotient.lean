@@ -224,7 +224,8 @@ theorem orthogonalQuotient_toFiniteBilinearModule (H : AddSubgroup A) (hH : A.Is
       A.toFiniteBilinearModule.orthogonalQuotient H := (rfl)
 
 /-- The additive equivalence from a quadratic orthogonal quotient to its underlying bilinear
-orthogonal quotient. -/
+orthogonal quotient. The carriers coincide definitionally by
+`orthogonalQuotient_toFiniteBilinearModule`, so both directions act by the identity. -/
 noncomputable def orthogonalQuotientUnderlyingEquiv (A : FiniteQuadraticModule.{u})
     (H : AddSubgroup A) (hH : A.IsIsotropic H) :
     A.orthogonalQuotient H hH ≃+ A.toFiniteBilinearModule.orthogonalQuotient H :=
@@ -257,7 +258,7 @@ theorem orthogonalQuotientUnderlyingEquiv_orthogonalQuotientMk (H : AddSubgroup 
     A.orthogonalQuotientUnderlyingEquiv H hH (A.orthogonalQuotientMk H hH x) =
       A.toFiniteBilinearModule.orthogonalQuotientMk H x := by
   rw [orthogonalQuotientMk_apply, FiniteBilinearModule.orthogonalQuotientMk_apply]
-  rfl
+  exact AddEquiv.refl_apply _
 
 /-- The inverse equivalence from the underlying bilinear orthogonal quotient commutes with the
 quotient maps. -/
@@ -268,7 +269,7 @@ theorem orthogonalQuotientUnderlyingEquiv_symm_orthogonalQuotientMk (H : AddSubg
         (A.toFiniteBilinearModule.orthogonalQuotientMk H x) =
       A.orthogonalQuotientMk H hH x := by
   rw [orthogonalQuotientMk_apply, FiniteBilinearModule.orthogonalQuotientMk_apply]
-  rfl
+  exact AddEquiv.refl_apply _
 
 /-- The quadratic form on `H^⊥ / H` is represented by the original quadratic form. -/
 @[simp]
@@ -394,13 +395,9 @@ private theorem orthogonalQuotientAddEquiv_mk (f : Isometry A B)
     f.orthogonalQuotientAddEquiv hH h (A.orthogonalQuotientMk H hH x) =
       B.orthogonalQuotientMk K (f.isIsotropic_of_map_eq hH h)
         ⟨f x, h ▸ f.mem_orthogonalComplement_map_iff.mpr (by simp)⟩ := by
-  rw [orthogonalQuotientAddEquiv, AddEquiv.trans_apply, AddEquiv.trans_apply,
-    orthogonalQuotientUnderlyingEquiv_orthogonalQuotientMk,
-    FiniteBilinearModule.Isometry.coe_toAddEquiv,
-    FiniteBilinearModule.Isometry.orthogonalQuotientEquiv_orthogonalQuotientMk,
-    orthogonalQuotientUnderlyingEquiv_symm_orthogonalQuotientMk]
-  apply congrArg (B.orthogonalQuotientMk K _)
-  exact Subtype.ext (congrArg (fun e : A ≃+ B => e x.val) f.toFiniteBilinearModule_toAddEquiv)
+  have hx : f.toFiniteBilinearModule (x : A) = f x :=
+    AddEquiv.congr_fun f.toFiniteBilinearModule_toAddEquiv x.val
+  simp [orthogonalQuotientAddEquiv, hx]
 
 /-- **Transport of an orthogonal quotient along an isometry.** An isometry `f : A ≅ B` of finite
 quadratic modules carrying a quadratic-isotropic subgroup `H` of `A` onto `K` induces an isometry
