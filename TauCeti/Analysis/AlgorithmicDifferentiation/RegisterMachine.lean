@@ -24,7 +24,8 @@ and later steps read the overwritten state.
   (the elementary Jacobian (3.7), p. 39, on the register file) and the adjoint step
   `ElementalStep.adjoint` (its transpose (3.11), p. 40).
 * `run`, `runDom`, `runTangent`, `runAdjoint`: execution of a program, its domain, the forward
-  sweep and the reverse sweep.
+  sweep and the reverse sweep, with their behaviour under concatenation of programs
+  (`run_append`, `mem_runDom_append`, `runTangent_append`, `runAdjoint_append`).
 
 ## Main results
 
@@ -119,40 +120,50 @@ omit [DecidableEq ι] in
 private theorem argsCLM_apply (I : ElementalStep ι) (v : ι → ℝ) : I.argsCLM v = v ∘ I.args :=
   rfl
 
+/-- One step, register by register, with the arguments read through `argsCLM`. -/
+private theorem exec_eq_ite (I : ElementalStep ι) :
+    I.exec = fun w j => if j = I.out then I.φ (I.argsCLM w) else w j := by
+  funext w j
+  rw [exec_def, Function.update_apply, argsCLM_apply]
+
 /-- At a state whose arguments lie in the domain, one step is differentiable and its derivative is
 the tangent step. -/
 theorem exists_hasFDerivAt_exec [Finite ι] (I : ElementalStep ι) {v : ι → ℝ}
     (hv : v ∘ I.args ∈ I.dom) :
     ∃ L : (ι → ℝ) →L[ℝ] (ι → ℝ), HasFDerivAt I.exec L v ∧ ∀ vDot, L vDot = I.tangent v vDot := by
   have := Fintype.ofFinite ι
-  have he : I.exec = fun w j => if j = I.out then I.φ (I.argsCLM w) else w j := by
-    funext w j
-    rw [exec_def, Function.update_apply, argsCLM_apply]
   refine ⟨ContinuousLinearMap.pi fun j => if j = I.out then (I.dφ (v ∘ I.args)).comp I.argsCLM
-    else ContinuousLinearMap.proj j, he ▸ hasFDerivAt_pi.2 fun j => ?_, fun vDot => ?_⟩
+    else ContinuousLinearMap.proj j, I.exec_eq_ite ▸ hasFDerivAt_pi.2 fun j => ?_,
+    fun vDot => ?_⟩
   · split_ifs
     · exact (I.hasFDerivAt _ hv).comp v I.argsCLM.hasFDerivAt
     · exact hasFDerivAt_apply j v
   · funext j
     rw [tangent_def, Function.update_apply, ContinuousLinearMap.pi_apply]
-    split_ifs <;> rfl
+    split_ifs <;>
+      simp only [ContinuousLinearMap.comp_apply, argsCLM_apply, ContinuousLinearMap.proj_apply]
 
 /-- One step is `C^d` where its arguments lie in the domain, if its elemental function is. -/
 theorem contDiffOn_exec [Fintype ι] (I : ElementalStep ι) {d : WithTop ℕ∞}
     (hI : ContDiffOn ℝ d I.φ I.dom) : ContDiffOn ℝ d I.exec {v | v ∘ I.args ∈ I.dom} := by
-  have he : I.exec = fun w j => if j = I.out then I.φ (I.argsCLM w) else w j := by
-    funext w j
-    rw [exec_def, Function.update_apply, argsCLM_apply]
-  rw [he]
+  rw [exec_eq_ite]
   refine contDiffOn_pi.2 fun j => ?_
   split_ifs
   · exact hI.comp I.argsCLM.contDiff.contDiffOn fun w hw => hw
   · exact (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) j).contDiff.contDiffOn
 
 /-- One step is continuous where its arguments lie in the domain. -/
-theorem continuousOn_exec [Finite ι] (I : ElementalStep ι) :
-    ContinuousOn I.exec {v | v ∘ I.args ∈ I.dom} :=
-  fun _ hv => (I.exists_hasFDerivAt_exec hv).choose_spec.1.continuousAt.continuousWithinAt
+theorem continuousOn_exec (I : ElementalStep ι) :
+    ContinuousOn I.exec {v | v ∘ I.args ∈ I.dom} := by
+  rw [exec_eq_ite]
+  refine continuousOn_pi.2 fun j => ?_
+  split_ifs
+  · intro w hw
+    have hφ : ContinuousAt I.φ (I.argsCLM w) := by
+      rw [argsCLM_apply]
+      exact (I.hasFDerivAt _ hw).continuousAt
+    exact (hφ.comp I.argsCLM.continuous.continuousAt).continuousWithinAt
+  · exact (continuous_apply j).continuousOn
 
 omit [DecidableEq ι] in
 /-- The states whose arguments lie in the domain of a step form an open set. -/
@@ -163,28 +174,18 @@ theorem isOpen_setOf_comp_args_mem_dom (I : ElementalStep ι) :
 /-- The adjoint step is the transpose of the tangent step at the same state. -/
 theorem adjoint_pairing [Fintype ι] (I : ElementalStep ι) (v vBar vDot : ι → ℝ) :
     ∑ i, I.adjoint v vBar i * vDot i = ∑ i, vBar i * I.tangent v vDot i := by
-  have hupd (f : ι → ℝ) (y : ℝ) :
-      Function.update f I.out y = f + Pi.single I.out (y - f I.out) := by
-    ext i
-    by_cases h : i = I.out
-    · subst h
-      simp
-    · simp [h]
-  have hlin : I.dφ (v ∘ I.args) (vDot ∘ I.args) =
-      ∑ j, vDot (I.args j) * I.dφ (v ∘ I.args) (Pi.single j 1) := by
-    conv_lhs => rw [← Finset.univ_sum_single (vDot ∘ I.args)]
-    refine (map_sum _ _ _).trans (Finset.sum_congr rfl fun j _ => ?_)
-    rw [← smul_eq_mul, ← map_smul, ← Pi.single_smul', smul_eq_mul, mul_one, Function.comp_apply]
+  -- `dφ` applied to the argument tangent, expanded in the unit vectors of `Fin I.arity → ℝ`
+  have hlin : vBar I.out * I.dφ (v ∘ I.args) (vDot ∘ I.args) =
+      ∑ j, vBar I.out * I.dφ (v ∘ I.args) (Pi.single j 1) * vDot (I.args j) := by
+    conv_lhs => rw [pi_eq_sum_univ' (vDot ∘ I.args)]
+    simp only [map_sum, map_smul, smul_eq_mul, Finset.mul_sum, Function.comp_apply]
+    exact Finset.sum_congr rfl fun j _ => by ring
   have key : I.adjoint v vBar ⬝ᵥ vDot = vBar ⬝ᵥ I.tangent v vDot := by
-    rw [adjoint_def, tangent_def, hupd, hupd, add_dotProduct, add_dotProduct, dotProduct_add,
-      sum_dotProduct, single_dotProduct, dotProduct_single, hlin]
-    simp only [single_dotProduct]
-    rw [mul_sub, Finset.mul_sum]
-    have : ∀ j, vBar I.out * I.dφ (v ∘ I.args) (Pi.single j 1) * vDot (I.args j) =
-        vBar I.out * (vDot (I.args j) * I.dφ (v ∘ I.args) (Pi.single j 1)) := fun j => by ring
-    simp only [this]
-    ring
-  exact key
+    simp only [adjoint_def, tangent_def, Pi.update_eq_sub_add_single, add_dotProduct,
+      sub_dotProduct, dotProduct_add, dotProduct_sub, sum_dotProduct, single_dotProduct,
+      dotProduct_single, zero_mul, add_zero, hlin]
+  -- both sides of the goal are the dot products of `key`, unfolded
+  simpa only [dotProduct] using key
 
 end ElementalStep
 
@@ -216,6 +217,18 @@ def runAdjoint : List (ElementalStep ι) → (ι → ℝ) → (ι → ℝ) → (
 @[simp] theorem run_cons (I : ElementalStep ι) (P : List (ElementalStep ι)) (v : ι → ℝ) :
     run (I :: P) v = run P (I.exec v) := by rw [run]
 
+/-- Running `I :: P` is running `P` after `I`, as a composition. -/
+theorem run_cons_eq_comp (I : ElementalStep ι) (P : List (ElementalStep ι)) :
+    run (I :: P) = run P ∘ I.exec :=
+  funext fun v => run_cons I P v
+
+/-- Running `P ++ Q` runs `P`, then `Q`. -/
+@[simp] theorem run_append (P Q : List (ElementalStep ι)) (v : ι → ℝ) :
+    run (P ++ Q) v = run Q (run P v) := by
+  induction P generalizing v with
+  | nil => rw [List.nil_append, run_nil]
+  | cons I P ih => rw [List.cons_append, run_cons, run_cons, ih]
+
 /-- The domain of the empty program is everything. -/
 @[simp] theorem runDom_nil : runDom ([] : List (ElementalStep ι)) = univ := by rw [runDom]
 
@@ -226,8 +239,14 @@ theorem runDom_cons (I : ElementalStep ι) (P : List (ElementalStep ι)) :
 /-- Membership in the domain of `I :: P`. -/
 @[simp] theorem mem_runDom_cons {I : ElementalStep ι} {P : List (ElementalStep ι)}
     {v : ι → ℝ} : v ∈ runDom (I :: P) ↔ v ∘ I.args ∈ I.dom ∧ I.exec v ∈ runDom P := by
-  rw [runDom_cons]
-  rfl
+  rw [runDom_cons, Set.mem_ofPred_eq]
+
+/-- Membership in the domain of `P ++ Q`. -/
+@[simp] theorem mem_runDom_append {P Q : List (ElementalStep ι)} {v : ι → ℝ} :
+    v ∈ runDom (P ++ Q) ↔ v ∈ runDom P ∧ run P v ∈ runDom Q := by
+  induction P generalizing v with
+  | nil => simp only [List.nil_append, runDom_nil, run_nil, Set.mem_univ, true_and]
+  | cons I P ih => rw [List.cons_append, mem_runDom_cons, ih, mem_runDom_cons, run_cons, and_assoc]
 
 /-- The forward sweep of the empty program. -/
 @[simp] theorem runTangent_nil (v vDot : ι → ℝ) : runTangent [] v vDot = vDot := by
@@ -238,6 +257,13 @@ theorem runDom_cons (I : ElementalStep ι) (P : List (ElementalStep ι)) :
     (v vDot : ι → ℝ) : runTangent (I :: P) v vDot = runTangent P (I.exec v) (I.tangent v vDot) := by
   rw [runTangent]
 
+/-- The forward sweep of `P ++ Q`: the sweep of `P`, then that of `Q` at the state `run P v`. -/
+@[simp] theorem runTangent_append (P Q : List (ElementalStep ι)) (v vDot : ι → ℝ) :
+    runTangent (P ++ Q) v vDot = runTangent Q (run P v) (runTangent P v vDot) := by
+  induction P generalizing v vDot with
+  | nil => rw [List.nil_append, run_nil, runTangent_nil]
+  | cons I P ih => rw [List.cons_append, runTangent_cons, runTangent_cons, ih, run_cons]
+
 /-- The reverse sweep of the empty program. -/
 @[simp] theorem runAdjoint_nil (v vBar : ι → ℝ) : runAdjoint [] v vBar = vBar := by
   rw [runAdjoint]
@@ -246,6 +272,13 @@ theorem runDom_cons (I : ElementalStep ι) (P : List (ElementalStep ι)) :
 @[simp] theorem runAdjoint_cons (I : ElementalStep ι) (P : List (ElementalStep ι))
     (v vBar : ι → ℝ) : runAdjoint (I :: P) v vBar = I.adjoint v (runAdjoint P (I.exec v) vBar) := by
   rw [runAdjoint]
+
+/-- The reverse sweep of `P ++ Q`: the sweep of `Q` at the state `run P v`, then that of `P`. -/
+@[simp] theorem runAdjoint_append (P Q : List (ElementalStep ι)) (v vBar : ι → ℝ) :
+    runAdjoint (P ++ Q) v vBar = runAdjoint P v (runAdjoint Q (run P v) vBar) := by
+  induction P generalizing v with
+  | nil => rw [List.nil_append, run_nil, runAdjoint_nil]
+  | cons I P ih => rw [List.cons_append, runAdjoint_cons, runAdjoint_cons, ih, run_cons]
 
 /-- On its domain a program is differentiable, with the forward sweep as derivative. -/
 theorem exists_hasFDerivAt_run [Finite ι] (P : List (ElementalStep ι)) {v : ι → ℝ}
@@ -261,8 +294,7 @@ theorem exists_hasFDerivAt_run [Finite ι] (P : List (ElementalStep ι)) {v : ι
     rw [mem_runDom_cons] at hv
     obtain ⟨L₁, h₁, e₁⟩ := I.exists_hasFDerivAt_exec hv.1
     obtain ⟨L₂, h₂, e₂⟩ := ih hv.2
-    have hrun : run (I :: P) = run P ∘ I.exec := funext fun w => run_cons I P w
-    refine ⟨L₂.comp L₁, hrun ▸ h₂.comp v h₁, fun vDot => ?_⟩
+    refine ⟨L₂.comp L₁, run_cons_eq_comp I P ▸ h₂.comp v h₁, fun vDot => ?_⟩
     rw [ContinuousLinearMap.comp_apply, e₁, e₂, runTangent_cons]
 
 /-- The forward sweep computes the derivative (Griewank–Walther, (3.8)–(3.9) and Table 3.4). -/
@@ -285,10 +317,10 @@ theorem isOpen_runDom_and_contDiffOn (P : List (ElementalStep ι)) {d : WithTop 
   | cons I P ih =>
     obtain ⟨ho, hc⟩ := ih fun J hJ => hP J (List.mem_cons_of_mem I hJ)
     have hD : runDom (I :: P) = {v | v ∘ I.args ∈ I.dom} ∩ I.exec ⁻¹' runDom P := by
-      rw [runDom_cons]; rfl
+      ext v
+      simp only [mem_runDom_cons, Set.mem_inter_iff, Set.mem_preimage, Set.mem_ofPred_eq]
     refine ⟨hD ▸ I.continuousOn_exec.isOpen_inter_preimage I.isOpen_setOf_comp_args_mem_dom ho, ?_⟩
-    have hrun : run (I :: P) = run P ∘ I.exec := funext fun v => run_cons I P v
-    rw [hrun]
+    rw [run_cons_eq_comp]
     exact hc.comp ((I.contDiffOn_exec (hP I List.mem_cons_self)).mono fun v hv => hv.1)
       fun v hv => hv.2
 
