@@ -2,12 +2,6 @@
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
-
-## References
-
-* P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.MSp.isGrothendieck_of_standard`
-  (Apache-2.0).
-  <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/tree/d21e468561467f1c8944006c718fea52ce016e4b>
 -/
 module
 
@@ -57,6 +51,12 @@ pushforward. A natural-number coordinate records the finite-measure exhaustion.
 * `TauCeti.measure_inter_eq_zero_of_forall_measure_eq_zero_or_top`: a purely infinite measurable
   set, all of whose measurable subsets have measure zero or infinity, meets every set with
   σ-finite restriction in a null set.
+
+## References
+
+* P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.MSp.isGrothendieck_of_standard`
+  (Apache-2.0).
+  <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/tree/d21e468561467f1c8944006c718fea52ce016e4b>
 -/
 
 public section
@@ -94,7 +94,6 @@ theorem MeasureTheory.Measure.exists_sigmaFinite_map_coordinate_factorization {�
   · ext y
     simp only [mem_iUnion, mem_ofPred_eq, mem_univ, iff_true, U]
     exact ⟨y.1, le_rfl⟩
-
 
 /-- Restriction to a countable union of finite-measure sets is sigma-finite. -/
 theorem MeasureTheory.Measure.sigmaFinite_restrict_iUnion {α ι : Type*} [MeasurableSpace α]
