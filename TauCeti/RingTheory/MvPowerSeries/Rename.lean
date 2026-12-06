@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPowerSeries.PiTopology
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Group.Defs
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.Data.Finsupp.Fin
 import TauCeti.Data.Finsupp.Sigma
 
 /-!
@@ -181,9 +182,7 @@ theorem ext_killCompl_finValEmbedding {p q : MvPowerSeries ℕ R}
     (h : ∀ d, killCompl (Fin.valEmbedding (n := d)) p = killCompl Fin.valEmbedding q) :
     p = q := by
   ext s
-  obtain ⟨d, hd⟩ := Finset.exists_nat_subset_range s.support
-  obtain ⟨t, rfl⟩ : s ∈ Set.range (embDomain (Fin.valEmbedding (n := d))) :=
-    (mem_range_embDomain_iff _ _).mpr fun i hi => ⟨⟨i, Finset.mem_range.mp (hd hi)⟩, rfl⟩
+  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
   rw [← coeff_killCompl, ← coeff_killCompl, h]
 
 section Disjoint

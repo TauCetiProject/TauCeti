@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
 public import TauCeti.RingTheory.MvPowerSeries.Rename
 public import TauCeti.RingTheory.MvPowerSeries.Symmetric
+import TauCeti.Data.Finsupp.Fin
 
 /-!
 # The symmetric functions as symmetric power series
@@ -175,59 +176,19 @@ theorem toMvPowerSeries_injective : Function.Injective (toMvPowerSeries R) := fu
   ext_specialization fun d => MvPolynomial.coe_injective _ _ <| by
     rw [← killCompl_toMvPowerSeries, h, killCompl_toMvPowerSeries]
 
-/-- Every exponent vector supported in `{0, …, d - 1}` is read off an exponent vector on
-`Fin d`. -/
-private theorem exists_embDomain_eq (s : ℕ →₀ ℕ) {d : ℕ} (hd : s.support ⊆ Finset.range d) :
-    ∃ t : Fin d →₀ ℕ, t.embDomain Fin.valEmbedding = s :=
-  ⟨_, Finsupp.embDomain_comapDomain fun i hi => ⟨⟨i, Finset.mem_range.mp (hd hi)⟩, rfl⟩⟩
-
-/-! ### The partition of the exponents as an index of the monomial basis
-
-The monomial basis of `Λ_R` is indexed by `Σ n, n.Partition`, and the monomial `s` contributes to
-the basis vector `⟨s.degree, weightPartition s rfl⟩`. The following lemmas move this index along
-the dependent equality of degrees. -/
-
-private theorem sigma_mk_weightPartition_eq {α : Type*} [DecidableEq α] (s : α →₀ ℕ) {n : ℕ}
-    (h : s.degree = n) :
-    (⟨s.degree, weightPartition s rfl⟩ : Σ n : ℕ, n.Partition) = ⟨n, weightPartition s h⟩ := by
-  subst h
-  rfl
-
-private theorem sigma_mk_weightPartition_mapDomain {α β : Type*} [DecidableEq α] [DecidableEq β]
-    {f : α → β} (hf : Function.Injective f) (s : α →₀ ℕ) :
-    (⟨(s.mapDomain f).degree, weightPartition (s.mapDomain f) rfl⟩ : Σ n : ℕ, n.Partition) =
-      ⟨s.degree, weightPartition s rfl⟩ := by
-  rw [sigma_mk_weightPartition_eq _ (Finsupp.degree_mapDomain f s), weightPartition_mapDomain hf]
-
-private theorem sigma_mk_weightPartition_embDomain {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (f : α ↪ β) (s : α →₀ ℕ) :
-    (⟨(s.embDomain f).degree, weightPartition (s.embDomain f) rfl⟩ : Σ n : ℕ, n.Partition) =
-      ⟨s.degree, weightPartition s rfl⟩ := by
-  have h := sigma_mk_weightPartition_mapDomain f.injective s
-  rw [← Finsupp.embDomain_eq_mapDomain] at h
-  exact h
-
-private theorem exists_perm_mapDomain_eq_of_sigma_eq {α : Type*} [DecidableEq α]
-    {s₁ s₂ : α →₀ ℕ}
-    (h : (⟨s₁.degree, weightPartition s₁ rfl⟩ : Σ n : ℕ, n.Partition) =
-      ⟨s₂.degree, weightPartition s₂ rfl⟩) :
-    ∃ e : Equiv.Perm α, s₁.mapDomain e = s₂ := by
-  have hdeg : s₁.degree = s₂.degree := congrArg Sigma.fst h
-  rw [sigma_mk_weightPartition_eq s₁ hdeg] at h
-  exact exists_perm_mapDomain_eq_of_weightPartition_eq hdeg rfl (sigma_mk_injective h)
-
 /-! ### The image -/
 
-/-- **The power series of a symmetric function is symmetric**: its coefficients at two monomials
-that differ by a permutation of the variables are the coefficients, in one finite alphabet, of two
-monomials that differ by a permutation of that alphabet. -/
+/-- **The power series of a symmetric function is symmetric**: it is invariant under every
+permutation of the variables `x₀, x₁, …`. -/
 theorem isSymmetric_toMvPowerSeries (x : SymmetricFunction R) :
     (toMvPowerSeries R x).IsSymmetric := by
   rw [MvPowerSeries.isSymmetric_iff_coeff_mapDomain]
   intro e s
   obtain ⟨d, hd⟩ := Finset.exists_nat_subset_range (s.support ∪ (s.mapDomain e).support)
-  obtain ⟨t₁, ht₁⟩ := exists_embDomain_eq s (Finset.union_subset_left hd)
-  obtain ⟨t₂, ht₂⟩ := exists_embDomain_eq (s.mapDomain e) (Finset.union_subset_right hd)
+  obtain ⟨t₁, ht₁⟩ := Finsupp.exists_embDomain_finValEmbedding_eq_of_support_subset_range
+    (Finset.union_subset_left hd)
+  obtain ⟨t₂, ht₂⟩ := Finsupp.exists_embDomain_finValEmbedding_eq_of_support_subset_range
+    (Finset.union_subset_right hd)
   have h := sigma_mk_weightPartition_mapDomain e.injective s
   rw [← ht₂, sigma_mk_weightPartition_embDomain, ← ht₁, sigma_mk_weightPartition_embDomain] at h
   obtain ⟨τ, hτ⟩ := exists_perm_mapDomain_eq_of_sigma_eq h
@@ -241,8 +202,7 @@ theorem homogeneousComponent_toMvPowerSeries (n : ℕ) (x : SymmetricFunction R)
     MvPowerSeries.homogeneousComponent n (toMvPowerSeries R x) =
       toMvPowerSeries R (DirectSum.of _ n (x n)) := by
   ext s
-  obtain ⟨d, hd⟩ := Finset.exists_nat_subset_range s.support
-  obtain ⟨t, rfl⟩ := exists_embDomain_eq s hd
+  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
   rw [MvPowerSeries.coeff_homogeneousComponent, coeff_embDomain_toMvPowerSeries,
     coeff_embDomain_toMvPowerSeries, specialization_of, ← homogeneousComponent_specialization,
     coeff_homogeneousComponent, Finsupp.embDomain_eq_mapDomain, Finsupp.degree_mapDomain]
@@ -265,15 +225,14 @@ private theorem exists_degree_bound_toMvPowerSeries (x : SymmetricFunction R) :
     rw [map_add, map_add, h₁ s (lt_of_le_of_lt (le_max_left _ _) hs),
       h₂ s (lt_of_le_of_lt (le_max_right _ _) hs), add_zero]
 
-/-- **The power series of a monomial symmetric function** `m_μ` is the sum of the monomials whose
-nonzero exponents are the parts of `μ`: its coefficient at `s` is `1` when the partition of the
-exponents of `s` is `μ`, and `0` otherwise. -/
+/-- **The power series of a monomial symmetric function** `m_ν` is the sum of the monomials whose
+nonzero exponents are the parts of `ν`: its coefficient at `s` is `1` when the partition of the
+exponents of `s` is `ν`, and `0` otherwise. -/
 @[simp]
 theorem coeff_toMvPowerSeries_of_stableMsymm {n : ℕ} (ν : n.Partition) (s : ℕ →₀ ℕ) :
     MvPowerSeries.coeff s (toMvPowerSeries R (DirectSum.of _ n (stableMsymm R ν))) =
       if (⟨s.degree, weightPartition s rfl⟩ : Σ n : ℕ, n.Partition) = ⟨n, ν⟩ then 1 else 0 := by
-  obtain ⟨d, hd⟩ := Finset.exists_nat_subset_range s.support
-  obtain ⟨t, rfl⟩ := exists_embDomain_eq s hd
+  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
   rw [sigma_mk_weightPartition_embDomain, coeff_embDomain_toMvPowerSeries, specialization_of,
     coe_stableSymmetricProj_stableMsymm]
   by_cases h : t.degree = n
@@ -334,8 +293,7 @@ the coefficient at `s` is the coordinate at the partition of the nonzero exponen
 theorem coeff_toMvPowerSeries (x : SymmetricFunction R) (s : ℕ →₀ ℕ) :
     MvPowerSeries.coeff s (toMvPowerSeries R x) =
       (monomialBasis R).repr x ⟨s.degree, weightPartition s rfl⟩ := by
-  obtain ⟨d, hd⟩ := Finset.exists_nat_subset_range s.support
-  obtain ⟨t, rfl⟩ := exists_embDomain_eq s hd
+  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
   rw [sigma_mk_weightPartition_embDomain, coeff_embDomain_toMvPowerSeries, coeff_specialization]
 
 end CommRing
@@ -347,8 +305,7 @@ theorem toMvPowerSeries_map {R S : Type*} [CommSemiring R] [CommSemiring S] (f :
     (x : SymmetricFunction R) :
     toMvPowerSeries S (map f x) = MvPowerSeries.map f (toMvPowerSeries R x) := by
   ext s
-  obtain ⟨d, hd⟩ := Finset.exists_nat_subset_range s.support
-  obtain ⟨t, rfl⟩ := exists_embDomain_eq s hd
+  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
   rw [MvPowerSeries.coeff_map, coeff_embDomain_toMvPowerSeries, coeff_embDomain_toMvPowerSeries,
     specialization_map, coeff_map]
 
