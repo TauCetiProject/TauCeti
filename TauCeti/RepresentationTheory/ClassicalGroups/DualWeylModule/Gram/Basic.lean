@@ -250,11 +250,11 @@ theorem conjTranspose_schurMatrix_mul_gramMatrix_mul_schurMatrix [StarRing R] {N
       gramMatrix R N₁ μ * schurMatrix μ (wᴴ * z) := by
   have hwT : wᴴᵀ = w.map (starRingEnd R) := by
     ext i j
-    rfl
+    simp [Matrix.transpose_apply, Matrix.conjTranspose_apply, Matrix.map_apply, starRingEnd_apply]
   have hw : (schurMatrix μ w)ᴴ = (schurMatrix μ wᴴᵀ)ᵀ := by
     rw [hwT, schurMatrix_map]
     ext i j
-    rfl
+    simp [Matrix.transpose_apply, Matrix.conjTranspose_apply, Matrix.map_apply, starRingEnd_apply]
   rw [hw, ← gramMatrix_mul_schurMatrix (R := R) (μ := μ) wᴴ, Matrix.mul_assoc, schurMatrix_mul]
 
 /-- If `ιᴴ * ι = 1`, then `schurMatrix μ ι` preserves the star-Gram pairing:
