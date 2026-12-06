@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.PointProcess.Finite.PoissonConfigLaw
 public import TauCeti.Probability.PointProcess.Finite.Stability
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNRealSeries
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Pi
 
@@ -97,8 +98,7 @@ theorem lintegral_poissonConfigLaw_lt_top_of_isRuelleStable {S : Type*} [Measura
             (le_add_of_nonneg_left zero_le)
           simpa only [ENNReal.coe_add, ENNReal.coe_one] using ENNReal.coe_le_coe.2 hx
       _ = _ := by rw [lintegral_add_left measurable_const]; simp
-  have hbfin : b ≠ ∞ :=
-    (hb.trans_lt (ENNReal.add_lt_top.mpr ⟨lt_top_iff_ne_top.mpr hμ, hφ⟩)).ne
+  have hbfin : b < ∞ := hb.trans_lt (ENNReal.add_lt_top.mpr ⟨lt_top_iff_ne_top.mpr hμ, hφ⟩)
   rw [Measure.lintegral_poissonConfigLaw_eq_tsum]
   let c : ℝ≥0∞ := (a * ENNReal.expNeg (μ W) : ℝ≥0)
   calc
@@ -110,7 +110,8 @@ theorem lintegral_poissonConfigLaw_lt_top_of_isRuelleStable {S : Type*} [Measura
           mul_le_mul_right (lintegral_map_toConfig_le_of_product_bound hW ha n) _
         _ = _ := by
           simp only [c, ENNReal.coe_mul, div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm]
-    _ < ∞ := ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.tsum_pow_div_factorial_lt_top hbfin)
+    _ < ∞ :=
+      ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.tsum_pow_div_factorial_lt_top_iff.mpr hbfin)
 
 
 end TauCeti

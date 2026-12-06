@@ -120,17 +120,6 @@ theorem tsum_coe_expNeg_mul_pow_div_factorial (r c : ℝ≥0) :
   push_cast
   simp only [div_eq_mul_inv, mul_assoc]
 
-/-- The exponential series `∑ₙ b ^ n / n!` in `ℝ≥0∞` is finite for finite `b`. -/
-theorem tsum_pow_div_factorial_lt_top {b : ℝ≥0∞} (hb : b ≠ ∞) :
-    (∑' n : ℕ, b ^ n / n.factorial) < ∞ := by
-  have h : (expNeg b : ℝ≥0∞) * ∑' n : ℕ, b ^ n / n.factorial = 1 := by
-    simpa [mul_div_assoc, ENNReal.tsum_mul_left, ENNReal.coe_toNNReal hb] using
-      tsum_coe_expNeg_mul_pow_div_factorial b.toNNReal 1
-  refine lt_top_iff_ne_top.mpr fun ht => ?_
-  have hne : (expNeg b : ℝ≥0∞) ≠ 0 := by simpa using hb
-  rw [ht, ENNReal.mul_top hne] at h
-  exact top_ne_one h
-
 end ENNReal
 
 namespace TauCeti.Probability
