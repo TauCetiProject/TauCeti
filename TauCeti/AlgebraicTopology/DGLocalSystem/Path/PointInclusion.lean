@@ -126,6 +126,19 @@ theorem fibrationLocalSystemSubtypeValSelfIso_hom_apply (b : B)
     cubicalChainModuleRegularIso_hom_apply, cubicalChainModuleIso_hom_apply,
     fibrationLocalSystemSubtypeValIso_hom_apply, cubicalChainModuleLinearMap_linearMap]
 
+/-- The inverse identification of the regular DG local system with the DG local system of the
+inclusion of the base point reads a chain of Moore loops as a chain of the fibre. -/
+theorem fibrationLocalSystemSubtypeValSelfIso_inv_apply (b : B) (x : loopChainAlgebra B b R) :
+    (fibrationLocalSystemSubtypeValSelfIso R b).inv x =
+      cubicalChainModuleLinearMap R
+        ((Fiber.homeomorphPathsBetween b b).symm.toContinuousMap.comp
+          (MoorePathBetween.loopHomeomorph b).toContinuousMap)
+        ((cubicalChainModuleEquiv (MooreLoopSpace B b) (MooreLoopSpace B b) R).symm x) := by
+  rw [fibrationLocalSystemSubtypeValSelfIso, Iso.trans_inv, Iso.trans_inv,
+    DGRightModuleCat.comp_apply, DGRightModuleCat.comp_apply,
+    cubicalChainModuleRegularIso_inv_apply, cubicalChainModuleIso_inv_apply, Homeomorph.symm_symm,
+    fibrationLocalSystemSubtypeValIso_inv_apply, cubicalChainModuleLinearMap_linearMap]
+
 variable {R} in
 /-- For a Moore path `γ` from `a` to `b`, the morphism from the regular DG local system at `b` to
 the DG local system at `b` of the inclusion of `a` that appends loops at `b` to `γ`. -/
@@ -170,5 +183,16 @@ def fibrationLocalSystemSubtypeValCohomologyRepresentationEquiv (R : Type u) [Co
         b).isDGRightModule.cohomologyRepresentation :=
   (regularCohomologyRepresentationEquiv R hB).trans
     (isQuasiIso_loopChainToFibrationLocalSystemSubtypeVal R γ).cohomologyRepresentationEquiv
+
+/-- The identification of the left regular representation with the homology of the DG local system
+of the inclusion of a point is the identification with the homology of the regular DG local
+system, followed by the map induced on homology by appending loops to `γ`. -/
+theorem fibrationLocalSystemSubtypeValCohomologyRepresentationEquiv_apply (R : Type u)
+    [CommRing R] {a b : B} (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b))
+    (γ : MoorePathBetween B a b) (x : MonoidAlgebra R (FundamentalGroup B b)) :
+    fibrationLocalSystemSubtypeValCohomologyRepresentationEquiv R hB γ x =
+      DGRightModuleHom.cohomologyMap (loopChainToFibrationLocalSystemSubtypeVal (R := R) γ)
+        (regularCohomologyRepresentationEquiv R hB x) :=
+  (isQuasiIso_loopChainToFibrationLocalSystemSubtypeVal R γ).cohomologyRepresentationEquiv_apply _
 
 end TauCeti

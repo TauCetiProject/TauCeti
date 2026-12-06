@@ -966,6 +966,7 @@ def cubicalChainModuleIso (e : Y ≃ₜ Y') (he : ∀ (g : G) (y : Y), e (op g �
     exact cubicalChainModuleLinearMap_linearMap_of_comp_eq_id e.toContinuousMap_comp_symm x
 
 /-- The isomorphism induced by an equivariant homeomorphism is the push-forward of chains. -/
+@[simp]
 theorem cubicalChainModuleIso_hom_apply (e : Y ≃ₜ Y')
     (he : ∀ (g : G) (y : Y), e (op g • y) = op g • e y) (x : cubicalChainModule Y G R) :
     (cubicalChainModuleIso R e he).hom x = cubicalChainModuleLinearMap R e.toContinuousMap x :=
@@ -973,6 +974,7 @@ theorem cubicalChainModuleIso_hom_apply (e : Y ≃ₜ Y')
 
 /-- The inverse of the isomorphism induced by an equivariant homeomorphism is the push-forward of
 chains along the inverse homeomorphism. -/
+@[simp]
 theorem cubicalChainModuleIso_inv_apply (e : Y ≃ₜ Y')
     (he : ∀ (g : G) (y : Y), e (op g • y) = op g • e y) (x : cubicalChainModule Y' G R) :
     (cubicalChainModuleIso R e he).inv x =

@@ -202,9 +202,8 @@ def DGRightModuleCat.IsQuasiIso.cohomologyRepresentationEquiv {f : M ⟶ N}
 @[simp]
 theorem DGRightModuleCat.IsQuasiIso.cohomologyRepresentationEquiv_apply {f : M ⟶ N}
     (hf : DGRightModuleCat.IsQuasiIso f) (x : M.isDGRightModule.Cohomology) :
-    hf.cohomologyRepresentationEquiv x = DGRightModuleHom.cohomologyMap f x := by
-  rw [DGRightModuleCat.IsQuasiIso.cohomologyRepresentationEquiv, Representation.Equiv.mk_apply,
-    LinearEquiv.ofBijective_apply, LinearMap.coe_mk, AddHom.coe_mk]
+    hf.cohomologyRepresentationEquiv x = DGRightModuleHom.cohomologyMap f x :=
+  (rfl)
 
 end Morphism
 

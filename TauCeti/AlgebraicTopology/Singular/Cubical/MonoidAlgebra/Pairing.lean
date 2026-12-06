@@ -690,8 +690,8 @@ equivalence with the direct sum. -/
 theorem cubicalChainModuleRegularIso_hom_apply {G : Type*} [Monoid G] [TopologicalSpace G]
     [ContinuousMul G] (x : cubicalChainModule G G R) :
     (cubicalChainModuleRegularIso R G).hom x = cubicalChainModuleEquiv G G R x := by
-  rw [cubicalChainModuleRegularIso, DGRightModuleCat.isoMk_hom_apply, AddEquiv.coe_toLinearEquiv,
-    LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply]
+  rw [cubicalChainModuleRegularIso, DGRightModuleCat.isoMk_hom_apply]
+  rfl
 
 /-- The inverse identification of the regular DG right module with the chain module of `G` is the
 inverse of the equivalence with the direct sum. -/
@@ -699,9 +699,8 @@ inverse of the equivalence with the direct sum. -/
 theorem cubicalChainModuleRegularIso_inv_apply {G : Type*} [Monoid G] [TopologicalSpace G]
     [ContinuousMul G] (a : normalizedCubicalChainAlgebra G R) :
     (cubicalChainModuleRegularIso R G).inv a = (cubicalChainModuleEquiv G G R).symm a := by
-  rw [cubicalChainModuleRegularIso, DGRightModuleCat.isoMk_inv_apply,
-    AddEquiv.coe_toLinearEquiv_symm, LinearEquiv.coe_toAddEquiv,
-    ← LinearEquiv.coe_toAddEquiv_symm, LinearEquiv.coe_addEquiv_apply]
+  rw [cubicalChainModuleRegularIso, DGRightModuleCat.isoMk_inv_apply]
+  rfl
 
 end SumPairing
 
