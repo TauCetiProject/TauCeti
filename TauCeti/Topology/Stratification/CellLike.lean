@@ -217,7 +217,7 @@ theorem IsManifoldBoundaryPair.preimage_isEmbedding {X' : Type*} [TopologicalSpa
   -- Read the charts of the subspace `Y` on the subspace `f⁻¹(Y)` through `f`.
   let ψ := hf.homeomorphOfSubsetRange hY
   have hψ (z : f ⁻¹' Y) : ψ z = ⟨f z, z.property⟩ :=
-    Subtype.ext (by simp [ψ, IsEmbedding.homeomorphOfSubsetRange, IsEmbedding.homeomorphImage])
+    Subtype.ext (hf.homeomorphOfSubsetRange_apply_coe hY z)
   refine ⟨preimage_mono h.1, fun y hy ↦ ?_⟩
   rcases h.2 (f y) hy with ⟨m, hm, c, hyc, hcB⟩ | ⟨m, hm, c, hyc, hcB⟩ <;> [left; right] <;>
     exact ⟨m, hm, ψ.toOpenPartialHomeomorph.trans c, by simpa [hψ] using hyc,
