@@ -104,15 +104,16 @@ theorem connected_bounds (hT : T.IsHermitian) (i0 : Fin n) {l1 : ℝ}
     0 ≤ x ⬝ᵥ ((T ^ k) *ᵥ x) - hT.eigenvalues i0 ^ k * coeff hT i0 x ^ 2 ∧
       x ⬝ᵥ ((T ^ k) *ᵥ x) - hT.eigenvalues i0 ^ k * coeff hT i0 x ^ 2 ≤
         l1 ^ k * (x ⬝ᵥ x - coeff hT i0 x ^ 2) := by
-  rw [quad_pow, ← Finset.add_sum_erase _ _ (Finset.mem_univ i0), add_sub_cancel_left]
-  have hpar : x ⬝ᵥ x - coeff hT i0 x ^ 2 = ∑ j ∈ univ.erase i0, coeff hT j x ^ 2 := by
-    rw [← sum_coeff_sq hT x, ← Finset.add_sum_erase _ _ (Finset.mem_univ i0)]
-    ring
-  rw [hpar, Finset.mul_sum]
   constructor
-  · exact sum_nonneg fun j hj =>
+  · rw [quad_pow, ← Finset.add_sum_erase _ _ (Finset.mem_univ i0), add_sub_cancel_left]
+    exact sum_nonneg fun j hj =>
       mul_nonneg (pow_nonneg (hlow j (Finset.ne_of_mem_erase hj)).1 _) (sq_nonneg _)
-  · refine sum_le_sum fun j hj => ?_
+  · rw [quad_pow, ← Finset.add_sum_erase _ _ (Finset.mem_univ i0), add_sub_cancel_left]
+    have hpar : x ⬝ᵥ x - coeff hT i0 x ^ 2 = ∑ j ∈ univ.erase i0, coeff hT j x ^ 2 := by
+      rw [← sum_coeff_sq hT x, ← Finset.add_sum_erase _ _ (Finset.mem_univ i0)]
+      ring
+    rw [hpar, Finset.mul_sum]
+    refine sum_le_sum fun j hj => ?_
     have h := hlow j (Finset.ne_of_mem_erase hj)
     exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ h.1 h.2 k) (sq_nonneg _)
 
@@ -135,7 +136,7 @@ theorem connected_le_exp (hT : T.IsHermitian) (i0 : Fin n) {l1 : ℝ} (hl1 : 0 <
     have h' : -(Real.log (hT.eigenvalues i0 / l1) * k) = (k : ℝ) * Real.log (l1 / hT.eigenvalues i0) := by
       rw [Real.log_div hl1.ne' hμ.ne', Real.log_div hμ.ne' hl1.ne']
       ring
-    rw [h', Real.exp_nat_mul, Real.exp_log (div_pos hl1 hμ)]
+    rw [h', Real.exp_natCast_mul, Real.exp_log (div_pos hl1 hμ)]
   rw [hexp]
   calc _ ≤ l1 ^ k * (x ⬝ᵥ x - coeff hT i0 x ^ 2) := h
     _ ≤ l1 ^ k * (x ⬝ᵥ x) := mul_le_mul_of_nonneg_left hxx (pow_nonneg hl1.le _)
