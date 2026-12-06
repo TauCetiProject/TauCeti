@@ -29,10 +29,9 @@ This map realizes the Weyl lattice inside the dual Weyl lattice:
   `TauCeti.DualWeylModule.gramPoly_submatrix_schurMatrix_mulVec`: `P` intertwines the Schur
   action `S(z)` with left multiplication by `zᵀ` on the polynomial variables (including with
   full columns split off).
-* `TauCeti.DualWeylModule.gramPoly_injective` and `TauCeti.DualWeylModule.range_gramPoly`: in
-  characteristic zero, `P` is injective over every integral domain of characteristic zero and
-  maps onto `dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)` over every field of characteristic
-  zero.
+* `TauCeti.DualWeylModule.gramPoly_injective` and `TauCeti.DualWeylModule.range_gramPoly`:
+  `P` is injective over every torsion-free commutative ring (`[IsAddTorsionFree R]`) and maps onto
+  `dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)` over every field of characteristic zero.
 
 ## Provenance
 
@@ -131,22 +130,31 @@ theorem gramPoly_submatrix_schurMatrix_mulVec {ν : YoungDiagram} {d : ℕ}
   refine Finset.sum_congr rfl fun T _ ↦ ?_
   rw [hG, Function.comp_apply, bideterminant_ssytFilling_eq_pow_mul hμ hν h hN, mul_smul_comm]
 
-/-- Over any integral domain of characteristic zero, `gramPoly` is injective. -/
-theorem gramPoly_injective [IsDomain R] [CharZero R] (hμ : μ.colLen 0 ≤ n) :
+/-- Over any torsion-free commutative ring, `gramPoly` is injective. -/
+theorem gramPoly_injective [IsAddTorsionFree R] (hμ : μ.colLen 0 ≤ n) :
     Function.Injective (gramPoly R N μ hμ) := by
   classical
   intro ξ η hξ
-  have hmul : gramMatrix R N μ *ᵥ ξ = gramMatrix R N μ *ᵥ η := by
+  have hmul : gramMatrix R N μ *ᵥ (ξ - η) = 0 := by
     have hsub : ∑ T : BoundedSSYT N μ,
         (gramMatrix R N μ *ᵥ (ξ - η)) T • bideterminant R μ hμ (ssytFilling T) = 0 := by
       rw [← gramPoly_apply, map_sub, hξ, sub_self]
     have hzero := Fintype.linearIndependent_iff.mp
       (linearIndependent_bideterminant_ssytFilling R N μ hμ) _ hsub
-    exact sub_eq_zero.mp (by ext T; simpa [mulVec_sub] using hzero T)
-  by_contra hne
-  exact det_gramMatrix_ne_zero N μ
-    (Matrix.exists_mulVec_eq_zero_iff.mp ⟨ξ - η, sub_ne_zero.mpr hne,
-      by rw [mulVec_sub, hmul, sub_self]⟩)
+    exact funext fun T ↦ hzero T
+  have hadj : (gramMatrix R N μ).det • (ξ - η) = 0 := by
+    calc (gramMatrix R N μ).det • (ξ - η)
+        = ((gramMatrix R N μ).adjugate * gramMatrix R N μ) *ᵥ (ξ - η) := by
+          rw [adjugate_mul, smul_mulVec, one_mulVec]
+      _ = 0 := by rw [← mulVec_mulVec, hmul, mulVec_zero]
+  have hdet : (gramMatrix R N μ).det = ((gramMatrix ℤ N μ).det : R) := by
+    rw [← gramMatrix_map (Int.castRingHom R), ← RingHom.mapMatrix_apply, ← RingHom.map_det,
+      Int.coe_castRingHom]
+  ext T
+  have hsmul : (gramMatrix ℤ N μ).det • (ξ T - η T) = 0 := by
+    simpa [hdet, zsmul_eq_mul] using congrFun hadj T
+  exact sub_eq_zero.mp
+    ((IsAddTorsionFree.zsmul_eq_zero_iff_right (det_gramMatrix_ne_zero N μ)).mp hsmul)
 
 /-- Over any field of characteristic zero, the range of `gramPoly` is the entire dual Weyl
 module `dualWeylModule K N (fun s : Fin n ↦ μ.rowLen s)`. -/
