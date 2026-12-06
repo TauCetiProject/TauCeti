@@ -122,8 +122,6 @@ This density argument holds for any such estimate on square integrable data and 
   `2`, for weak solutions in `W^{1,p}_0(Ω)`.
 * `TauCeti.PDE.eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose`: the duality argument,
   an `Lᵖ` gradient estimate from an `L^q` gradient estimate for the adjoint problem.
-* `TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_two_le_of_forall_energyFormH1_transpose_eq`:
-  the energy estimate for the adjoint problem, the hypothesis of the duality argument for `q = 2`.
 * `TauCeti.PDE.exists_eLpNorm_gradient_le_of_le_two_of_forall_memLp_gradient_transpose`: the
   estimate below `2` on any domain of finite measure from `W^{1,q}` regularity of the adjoint
   problem above `2`, for coefficients such as continuous or VMO ones.
@@ -438,27 +436,6 @@ theorem eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose [Nonempty ι
         eLpNorm (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega)
       ≤ eLpNorm F p (mu.restrict Omega) * (D * eLpNorm g q (mu.restrict Omega)) := by gcongr
     _ = D * eLpNorm F p (mu.restrict Omega) * eLpNorm g q (mu.restrict Omega) := by ring
-
-/-- **The energy estimate for the adjoint problem.** Let `a` be measurable and uniformly elliptic
-on `Ω` with lower constant `λ`. Every `v ∈ H¹₀(Ω)` solving the adjoint problem
-`-∂ⱼ(aⁱʲ ∂ᵢv) = ∂ᵢgⁱ` with `g ∈ L²(Ω)` satisfies `‖∇v‖_{L²(Ω)} ≤ λ⁻¹ ‖g‖_{L²(Ω)}`. This is the
-hypothesis of the duality argument
-(`TauCeti.PDE.eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose`) for `q = 2`, with the
-constant `D = λ⁻¹`. -/
-theorem UniformlyEllipticOn.eLpNorm_gradient_two_le_of_forall_energyFormH1_transpose_eq
-    {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega)) {v : W1p0 mu Omega 2}
-    {g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hg : MemLp g 2 (mu.restrict Omega))
-    (hv : ∀ w : W1p0 mu Omega 2, energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p mu Omega 2)
-      (w : W1p mu Omega 2) = -∫ x in Omega, ⟪g x, W1p.gradient (w : W1p mu Omega 2) x⟫_ℝ ∂mu) :
-    eLpNorm (W1p.gradient (v : W1p mu Omega 2)) 2 (mu.restrict Omega) ≤
-      (ENNReal.ofReal lam)⁻¹ * eLpNorm g 2 (mu.restrict Omega) := by
-  -- The adjoint equation against test functions is `-div (-g)`.
-  have hE := h.transpose.eLpNorm_gradient_two_le_of_mem_w1p0Submodule
-    (continuous_id.matrix_transpose.comp_aestronglyMeasurable ha) v.property
-    (energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_of_source_eq_zero hv) hg.neg
-  rwa [eLpNorm_neg, div_eq_mul_inv, mul_comm] at hE
 
 /-- **The `W^{1,p}` estimate below `2` from regularity of the adjoint problem above `2`.** Let
 `1 < p ≤ 2` with conjugate exponent `q`, let `Ω` have finite measure, and let `a` be measurable and
