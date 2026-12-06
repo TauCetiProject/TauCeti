@@ -23,6 +23,11 @@ The Lagrange–Bürmann formula expresses the coefficients of a composite `G(T)`
 
 * `PowerSeries.eq_X_mul_subst_of_subst_X_mul_inv_eq_X` derives the implicit equation
   from a compositional inverse of `X / Φ` over a field.
+* `PowerSeries.constantCoeff_eq_zero_of_eq_X_mul_subst` and
+  `PowerSeries.hasSubst_of_eq_X_mul_subst` show that a solution `T` has zero constant coefficient
+  and admits substitution.
+* `PowerSeries.mk_coeff_mul_pow_mul_one_sub_eq_subst_of_eq_X_mul_subst` gives the
+  generating-function identity for `G(T)`.
 * `PowerSeries.coeff_succ_subst_eq_coeff_mul_pow_sub_of_eq_X_mul_subst` gives the coefficient
   of `Xⁿ⁺¹` in `G(T)` as `[Xⁿ⁺¹] G Φⁿ⁺¹ - [Xⁿ] G Φ' Φⁿ`.
 * `PowerSeries.natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow_of_eq_X_mul_subst` gives
@@ -100,9 +105,15 @@ end CommSemiring
 
 variable [CommRing R]
 
-private theorem hasSubst_of_eq_X_mul_subst {Φ T : R⟦X⟧}
+/-- A solution of `T = X Φ(T)` has zero constant coefficient. -/
+theorem constantCoeff_eq_zero_of_eq_X_mul_subst {Φ T : R⟦X⟧}
+    (hT : T = X * Φ.subst T) : constantCoeff T = 0 := by
+  simpa using congrArg constantCoeff hT
+
+/-- A solution of `T = X Φ(T)` can be substituted into other power series. -/
+theorem hasSubst_of_eq_X_mul_subst {Φ T : R⟦X⟧}
     (hT : T = X * Φ.subst T) : HasSubst T :=
-  .of_constantCoeff_zero' (by simpa using congrArg constantCoeff hT)
+  .of_constantCoeff_zero' (constantCoeff_eq_zero_of_eq_X_mul_subst hT)
 
 private theorem coefficientSeries_eq {Φ T : R⟦X⟧} (hT : T = X * Φ.subst T) (G : R⟦X⟧) :
     coefficientSeries Φ G = coefficientSeries Φ 1 * G.subst T := by
@@ -141,18 +152,28 @@ private theorem coefficientSeries_one_mul {Φ T : R⟦X⟧} (hT : T = X * Φ.sub
   rw [coefficientSeries_eq hT (d⁄dX Φ)] at h
   linear_combination h
 
+/-- If `T = X Φ(T)`, the series with coefficients `[Xⁿ] G Φⁿ`, multiplied by
+`1 - X Φ'(T)`, equals `G(T)`. -/
+theorem mk_coeff_mul_pow_mul_one_sub_eq_subst_of_eq_X_mul_subst
+    {Φ T : R⟦X⟧} (hT : T = X * Φ.subst T) (G : R⟦X⟧) :
+    mk (fun n => coeff n (G * Φ ^ n)) * (1 - X * (d⁄dX Φ).subst T) = G.subst T := by
+  rw [← coefficientSeries, coefficientSeries_eq hT G, mul_right_comm,
+    coefficientSeries_one_mul hT, one_mul]
+
 /-- If `T = X Φ(T)`, the coefficient of `Xⁿ⁺¹` in `G(T)` is the coefficient there of
 `G Φⁿ⁺¹` minus the coefficient of `Xⁿ` in `G Φ' Φⁿ`. -/
 theorem coeff_succ_subst_eq_coeff_mul_pow_sub_of_eq_X_mul_subst
     {Φ T : R⟦X⟧} (hT : T = X * Φ.subst T) (G : R⟦X⟧) (n : ℕ) :
     coeff (n + 1) (G.subst T) =
       coeff (n + 1) (G * Φ ^ (n + 1)) - coeff n (G * d⁄dX Φ * Φ ^ n) := by
-  have h : G.subst T = coefficientSeries Φ G - X * coefficientSeries Φ (G * d⁄dX Φ) := by
+  have hmul :
+      coefficientSeries Φ G * (d⁄dX Φ).subst T = coefficientSeries Φ (G * d⁄dX Φ) := by
     rw [coefficientSeries_eq hT G, coefficientSeries_eq hT (G * d⁄dX Φ),
-      subst_mul (hasSubst_of_eq_X_mul_subst hT)]
-    linear_combination -(G.subst T) * coefficientSeries_one_mul hT
+      subst_mul (hasSubst_of_eq_X_mul_subst hT), mul_assoc]
+  have h := mk_coeff_mul_pow_mul_one_sub_eq_subst_of_eq_X_mul_subst hT G
+  rw [← coefficientSeries, mul_sub, mul_one, mul_left_comm, hmul] at h
   simpa only [map_sub, coeff_succ_X_mul, coefficientSeries, coeff_mk] using
-    congrArg (coeff (n + 1)) h
+    congrArg (coeff (n + 1)) h.symm
 
 /-- If `T = X Φ(T)`, then `n [Xⁿ] G(T) = [Xⁿ⁻¹] G' Φⁿ` for positive `n`. -/
 theorem natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow_of_eq_X_mul_subst

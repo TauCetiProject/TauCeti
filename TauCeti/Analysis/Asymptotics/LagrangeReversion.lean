@@ -113,7 +113,7 @@ theorem coeff_subst_eq_reversionCoeff [CharZero 𝕜] {fc : ℕ → 𝕜} {T : �
     coeff s (PowerSeries.subst T (PowerSeries.mk fc)) = reversionCoeff fc s := by
   have hT' := PowerSeries.eq_X_mul_subst_of_subst_X_mul_inv_eq_X hT
   rcases eq_or_ne s 0 with rfl | hs
-  · have hT0 : constantCoeff T = 0 := by simpa using congrArg constantCoeff hT'
+  · have hT0 := PowerSeries.constantCoeff_eq_zero_of_eq_X_mul_subst hT'
     simp [coeff_zero_eq_constantCoeff_apply, constantCoeff_subst_of_constantCoeff_zero' hT0]
   · have hs' : (s : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr hs
     rw [reversionCoeff_of_ne_zero fc hs,
