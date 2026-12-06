@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
 public import TauCeti.Analysis.Sobolev.BesselPotential.SupercriticalMultiplication
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.FractionalLeibniz
 import TauCeti.Analysis.Sobolev.BesselPotential.Holder
 import TauCeti.MeasureTheory.Function.Lp.BilinOfAeEq
