@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.Intertwining.Translate
 public import TauCeti.LinearAlgebra.Spreading
+import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Normalized translates in a projected representation
@@ -20,6 +21,14 @@ nonzero scalar preserves spreading and the images of every subspace of the sourc
 The construction is the linear-algebra part of `New.Data.normalizedPoincare` in
 `New/Reduction/ShortAndEnough.lean` of lsernau/grh-lean (`72fead1`). For a central group-algebra
 idempotent, use Mathlib's `Representation.IntertwiningMap.centralAlgebraMul` as the projection.
+
+An equivariant lift transports compatible projections and translates. In the seesaw
+application, normalization cancels the unit seesaw constant while retaining the rational
+gain factor and group-order multiplier. The transport and cancellation follow
+`New.Data.lowerChain_goodProjTranslate_apply` in `New/UpperBound/Size/ArchimedeanSize.lean`
+and `New.Data.exists_lowerChain_poincare_eq` in `New/Reduction/ShortAndEnough.lean`
+of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1), as used in
+`New.Data.span_short_integralRamified_eq_top`.
 -/
 
 public section
@@ -66,6 +75,45 @@ theorem normalizedProjectedTranslate_mul (e : ρ.IntertwiningMap ρ) (P : V →�
     isIntertwining]
 
 end Semiring
+
+/-- A lift `Θ` intertwining the endomorphisms `e` and `d` transports the normalized projected
+translate into the corresponding scaled translated composite in the terminal representation. -/
+theorem comp_normalizedProjectedTranslate_of_comp_eq
+    {A G U V W : Type*} [CommSemiring A] [Monoid G]
+    [AddCommMonoid U] [Module A U] [AddCommMonoid V] [Module A V]
+    [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
+    (Θ : ρ.IntertwiningMap σ) (e : ρ.IntertwiningMap ρ) (d : σ.IntertwiningMap σ)
+    (h : Θ.comp e = d.comp Θ) (P : U →ₗ[A] V) (s : A) (g : G) :
+    (Θ.toLinearMap.comp e.range.toSubmodule.subtype).comp
+      (e.normalizedProjectedTranslate P s g) = s • d.translateComp (Θ.toLinearMap.comp P) g := by
+  ext u
+  have he (v : V) : Θ (e v) = d (Θ v) := by
+    simpa only [comp_apply] using DFunLike.congr_fun h v
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, coe_normalizedProjectedTranslate_apply,
+    toLinearMap_apply, LinearMap.smul_apply, translateComp_apply, map_smul, he, Θ.isIntertwining]
+
+/-- If `Θ ∘ P = c • B` with `c` a unit and `z` is a central monoid-algebra element, lifting the
+translate of `P` projected by `z` and scaled by `a / c` gives the translate of `B` projected by
+`z` and scaled by `a`. The lift is restricted to the range of the action of `z` on `ρ`.
+The domain of `P` and `B` need not carry a monoid action. -/
+theorem comp_normalizedProjectedTranslate_of_comp_eq_smul
+    {A G U V W : Type*} [CommSemiring A] [Monoid G]
+    [AddCommMonoid U] [Module A U] [AddCommMonoid V] [Module A V]
+    [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
+    (Θ : ρ.IntertwiningMap σ) (P : U →ₗ[A] V) (B : U →ₗ[A] W) (c : Aˣ)
+    (h : Θ.toLinearMap.comp P = (c : A) • B) {z : MonoidAlgebra A G}
+    (hz : z ∈ Submonoid.center (MonoidAlgebra A G)) (a : A) (g : G) :
+    let e := centralAlgebraMul ρ hz
+    (Θ.toLinearMap.comp e.range.toSubmodule.subtype).comp
+      (e.normalizedProjectedTranslate P (a * (↑(c⁻¹) : A)) g) =
+        a • (centralAlgebraMul σ hz).translateComp B g := by
+  have he : Θ.comp (centralAlgebraMul ρ hz) = (centralAlgebraMul σ hz).comp Θ := by
+    apply DFunLike.ext
+    intro v
+    simpa only [comp_apply, centralAlgebraMul_apply] using Θ.apply_asAlgebraHom z v
+  dsimp only
+  rw [Θ.comp_normalizedProjectedTranslate_of_comp_eq _ _ he, h, translateComp_smul,
+    smul_smul, Units.inv_mul_cancel_right]
 
 /-- Normalization does not change the image of any source subspace. This also applies to the
 whole source, and to the sum of images for any fixed selection of translates. -/
