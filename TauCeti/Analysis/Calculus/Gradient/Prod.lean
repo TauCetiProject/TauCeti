@@ -21,8 +21,8 @@ import TauCeti.Analysis.InnerProductSpace.Dual
 For a scalar function `f` on `D × E`, with `E` a Hilbert space, the gradient of the
 second-variable slice `y ↦ f (a, y)` is the Riesz representative of the derivative of `f`
 restricted to the second factor. Over `ℝ`, the field of these slice gradients is continuous when
-`f` is `C¹`, and differentiable wherever the derivative of `f` is, with derivative read off the
-second derivative of `f`.
+`f` is `C¹`, and differentiable at every point near which `f` is differentiable and at which the
+derivative of `f` is differentiable, with derivative read off the second derivative of `f`.
 
 ## Main statements
 

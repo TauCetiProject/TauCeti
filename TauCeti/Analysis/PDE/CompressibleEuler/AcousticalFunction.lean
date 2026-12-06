@@ -86,7 +86,7 @@ private theorem IsAcousticalFunction.toDual_symm_ne_zero [CompleteSpace E]
   rw [← norm_ne_zero_iff, LinearIsometryEquiv.norm_map, norm_ne_zero_iff]
   exact hu.fderivWithin_comp_inr_ne_zero p hp
 
-/-- The generator `L = B − c T̂ = (1, v − c κ ∇u)` of the level sets of an acoustical function
+/-- The generator `L = B − c T̂ = (1, v − c |∇u|⁻¹ ∇u)` of the level sets of an acoustical function
 is tangent to them: `L u = 0`. Here `∇u` is the gradient of the spatial differential `du ∘ ι`
 of `u`, written as `(toDual ℝ E).symm (du ∘ ι)`. At an interior point where `u` is
 differentiable, `fderivWithin_of_mem_nhds` and `TauCeti.gradient_slice_right` identify it with the
