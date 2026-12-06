@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Multiplication of dual Weyl vectors
@@ -161,6 +162,14 @@ theorem mulMatrix_map {S : Type*} [CommRing S] (φ : R →+* S) :
     le_rfl p)
   simpa only [map_mul, map_bideterminant, map_sum, smul_eq_C_mul, map_C, Matrix.map_apply]
     using hmap
+
+/-- The multiplication matrix has integer entries, so its conjugate transpose equals its transpose
+over every commutative star ring. -/
+@[simp]
+theorem conjTranspose_mulMatrix [StarRing R] :
+    (mulMatrix R N h)ᴴ = (mulMatrix R N h)ᵀ := by
+  rw [← mulMatrix_map h (Int.castRingHom R)]
+  exact Matrix.conjTranspose_map_intCast _
 
 /-- **The multiplication matrix on evaluation vectors.** For a matrix `y` with `n ≥ ν.colLen 0`
 columns, the multiplication matrix sends the evaluation vector of `y` for `ν` to the tensor
