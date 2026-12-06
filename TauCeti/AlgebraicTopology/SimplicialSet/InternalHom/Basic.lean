@@ -45,6 +45,8 @@ it is a Kan complex. For `p = 𝟙 B` there is exactly one functor over `f`, and
 
 ## Main results
 
+* `SSet.ihomObjPiEquiv`: the simplices of `Fun(K, ∏ᵢ G i)` are the families of simplices of the
+  `Fun(K, G i)`.
 * `SSet.ihomOver.homEquiv`: maps `Z ⟶ Fun_B(K, E)` are the maps `K ⊗ Z ⟶ E` over `f`, and
   restriction `SSet.ihomOver.pre` along a map `L ⟶ K` restricts them (`homEquiv_comp_pre_coe`).
 * `SSet.ihomOver.objEquiv`: the `n`-simplices of `Fun_B(K, E)` are the maps `K ⊗ Δ[n] ⟶ E`
@@ -112,6 +114,40 @@ postcomposition. -/
 lemma ihomObjEquiv_ihom_map_app {n : ℕ} (g : X ⟶ Y) (x : ((ihom K).obj X) _⦋n⦌) :
     ihomObjEquiv K Y (((ihom K).map g).app _ x) = ihomObjEquiv K X x ≫ g := by
   rw [ihomObjEquiv_apply, ihomObjEquiv_apply, ← yonedaEquiv_symm_comp, uncurry_natural_right]
+
+section Pi
+
+variable {ι : Type*} {G : ι → SSet.{u}} [HasProduct G] {n : ℕ}
+
+variable (G) in
+/-- The simplices of the functor simplicial set `Fun(K, ∏ᵢ G i)` are the families of simplices of
+the `Fun(K, G i)`. -/
+noncomputable def ihomObjPiEquiv :
+    ((ihom K).obj (∏ᶜ G)) _⦋n⦌ ≃ ∀ i, ((ihom K).obj (G i)) _⦋n⦌ where
+  toFun s i := ((ihom K).map (Pi.π G i)).app _ s
+  invFun s := (ihomObjEquiv K _).symm (Pi.lift fun i ↦ ihomObjEquiv K _ (s i))
+  left_inv s := (ihomObjEquiv K _).injective (Pi.hom_ext _ _ fun i ↦ by simp)
+  right_inv s := funext fun i ↦ (ihomObjEquiv K _).injective (by simp)
+
+/-- The components of a simplex of `Fun(K, ∏ᵢ G i)` are its images under the projections. -/
+@[simp]
+lemma ihomObjPiEquiv_apply (s : ((ihom K).obj (∏ᶜ G)) _⦋n⦌) (i : ι) :
+    ihomObjPiEquiv K G s i = ((ihom K).map (Pi.π G i)).app _ s :=
+  (rfl)
+
+/-- The simplex of `Fun(K, ∏ᵢ G i)` given by a family of simplices has that family as images under
+the projections. -/
+@[simp]
+lemma ihom_map_π_app_ihomObjPiEquiv_symm (s : ∀ i, ((ihom K).obj (G i)) _⦋n⦌) (i : ι) :
+    ((ihom K).map (Pi.π G i)).app _ ((ihomObjPiEquiv K G).symm s) = s i := by
+  rw [← ihomObjPiEquiv_apply, Equiv.apply_symm_apply]
+
+/-- Simplices of `Fun(K, ∏ᵢ G i)` agree when their images under the projections do. -/
+lemma ihom_pi_ext {s t : ((ihom K).obj (∏ᶜ G)) _⦋n⦌}
+    (h : ∀ i, ((ihom K).map (Pi.π G i)).app _ s = ((ihom K).map (Pi.π G i)).app _ t) : s = t :=
+  (ihomObjPiEquiv K G).injective (funext h)
+
+end Pi
 
 /-- The vertices of the internal hom `K ⟶[SSet] X` are the maps `K ⟶ X`. -/
 def ihomObj₀Equiv (X : SSet.{u}) : ((ihom K).obj X) _⦋0⦌ ≃ (K ⟶ X) :=
@@ -218,6 +254,14 @@ lemma curry_braiding_comp_app {Y : SSet.{u}} (v : ((ihom X).obj Y) _⦋0⦌) :
       (ihomObj₀Equiv _ _).symm ((pre (ihomObj₀Equiv X Y v)).app Z) := by
   rw [← (ihomObj₀Equiv X Y).symm_apply_apply v,
     curry_braiding_comp_app_ihomObj₀Equiv_symm, Equiv.apply_symm_apply]
+
+/-- Internal postcomposition `Fun(Y, Z) ⟶ Fun(Fun(X, Y), Fun(X, Z))` sends the vertex corresponding
+to `f : Y ⟶ Z` to the vertex corresponding to the postcomposition map `(ihom X).map f`. -/
+lemma curry_comp_app_ihomObj₀Equiv_symm {Y : SSet.{u}} (f : Y ⟶ Z) :
+    (curry (MonoidalClosed.comp X Y Z)).app _ ((ihomObj₀Equiv Y Z).symm f) =
+      (ihomObj₀Equiv _ _).symm ((ihom X).map f) := by
+  rw [ihomObj₀Equiv_symm_eq_unitHomEquiv, ihomObj₀Equiv_symm_eq_unitHomEquiv, ← unitHomEquiv_comp,
+    curry'_comp_curry_comp]
 
 /-- Restricting the homotopy defined by a `1`-simplex `s` of `Fun(X, Z)` to an end of the cylinder
 gives the map corresponding to the matching face of `s`. -/

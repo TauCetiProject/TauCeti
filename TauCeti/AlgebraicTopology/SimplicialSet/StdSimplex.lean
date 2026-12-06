@@ -47,9 +47,12 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
   to the vertex `yonedaEquiv g j`.
 * `SSet.stdSimplex.yonedaEquiv_comp_apply`, `SSet.stdSimplex.yonedaEquiv_map_apply`: the vertices
   of a composite of maps of standard simplices, and of `stdSimplex.map g`.
+* `SSet.stdSimplex.yonedaEquiv_δ_apply`: the vertices of the face `δ i`.
 * `SSet.stdSimplex.δ_comp_δ_zero`: the faces of the `0`th face, `δ j ≫ δ 0 = δ 0 ≫ δ j.succ`.
 * `SSet.stdSimplex.hom_ext`: maps from a simplicial set to `Δ[k]` are determined by their values
   on vertices.
+* `SSet.stdSimplex.hom_ext_cylinder`: maps from a cylinder `Δ[1] ⊗ K` to `Δ[m]` are determined by
+  their restrictions to the two ends.
 * `SSet.stdSimplex.σ_app_apply`, `SSet.stdSimplex.const_comp_σ`: the degeneracy
   `σ i : Δ[n + 1] ⟶ Δ[n]` on the vertices of a simplex and on constant maps.
 * `SSet.stdSimplex.const_comp_δ`: the face `δ k : Δ[n] ⟶ Δ[n + 1]` on constant maps.
@@ -257,6 +260,12 @@ lemma yonedaEquiv_map_apply {d a : ℕ} (g : ⦋d⦌ ⟶ ⦋a⦌) (j : Fin (d + 
     yonedaEquiv.{u} (stdSimplex.map g) j = g.toOrderHom j := by
   rw [yonedaEquiv_map, objEquiv_symm_apply]
 
+/-- The vertex `j` of the face `δ i : Δ[d] ⟶ Δ[d + 1]` is the vertex `i.succAbove j`. -/
+lemma yonedaEquiv_δ_apply {d : ℕ} (i : Fin (d + 2)) (j : Fin (d + 1)) :
+    yonedaEquiv.{u} (stdSimplex.δ i) j = i.succAbove j :=
+  -- The coface `stdSimplex.δ i` is `stdSimplex.map (SimplexCategory.δ i)`, by definition.
+  yonedaEquiv_map_apply.{u} (SimplexCategory.δ i) j
+
 /-- The faces of a face: `δ j ≫ δ 0 = δ 0 ≫ δ j.succ`. -/
 @[reassoc]
 lemma δ_comp_δ_zero {n : ℕ} (j : Fin (n + 2)) :
@@ -274,6 +283,22 @@ lemma hom_ext {X : SSet.{u}} {k : ℕ} {σ σ' : X ⟶ Δ[k]}
   have hσ' := congrArg (· 0) (σ'.naturality_apply (SimplexCategory.const ⦋0⦌ ⦋n⦌ i).op x)
   rw [obj_map_apply, Quiver.Hom.unop_op, SimplexCategory.const_apply] at hσ hσ'
   exact hσ.symm.trans ((congrArg (· 0) (h _)).trans hσ')
+
+/-- Two maps from a cylinder to a standard simplex agree when they agree on both ends. -/
+lemma hom_ext_cylinder {K : SSet.{u}} {m : ℕ} {f g : Δ[1] ⊗ K ⟶ Δ[m]}
+    (h₁ : stdSimplex.δ 1 ▷ K ≫ f = stdSimplex.δ 1 ▷ K ≫ g)
+    (h₀ : stdSimplex.δ 0 ▷ K ≫ f = stdSimplex.δ 0 ▷ K ≫ g) : f = g := by
+  have key (i : Fin 2) (k : K _⦋0⦌) (h : stdSimplex.δ i ▷ K ≫ f = stdSimplex.δ i ▷ K ≫ g) :
+      f.app _ (obj₀Equiv.symm (i.succAbove 0), k) =
+        g.app _ (obj₀Equiv.symm (i.succAbove 0), k) := by
+    rw [← yonedaEquiv_δ_apply, ← hom_app_obj₀Equiv_symm]
+    exact (ConcreteCategory.congr_hom (NatTrans.congr_app h (op ⦋0⦌))
+      ((obj₀Equiv.symm 0, k) : (Δ[0] ⊗ K) _⦋0⦌) :)
+  refine hom_ext fun ⟨a, k⟩ ↦ ?_
+  obtain ⟨a, rfl⟩ := obj₀Equiv.symm.surjective a
+  fin_cases a
+  · exact key 1 k h₁
+  · exact key 0 k h₀
 
 /-- The degeneracy `σ i : Δ[n + 1] ⟶ Δ[n]` acts on the vertices of a simplex by
 `Fin.predAbove i`. -/
@@ -501,6 +526,12 @@ instance boundary.isConnected (n : ℕ) : (∂Δ[n + 2] : SSet.{u}).IsConnected 
       ⟨stdSimplex.edge.{u} _ 0 k (Fin.zero_le k), by simp [boundary_obj_eq_univ]⟩
       (Subtype.ext (stdSimplex.ext _ _ fun i ↦ by fin_cases i; rfl))
       (Subtype.ext (stdSimplex.ext _ _ fun i ↦ by fin_cases i; rfl)))).symm
+
+/-- The nondegenerate edge `0 ⟶ 1` of `Δ[1]` is its fundamental simplex. -/
+lemma stdSimplex.edge_one_zero_one :
+    stdSimplex.edge.{u} 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
+  ext i
+  fin_cases i <;> rfl
 
 /-- The degenerate edge at vertex `0` of the boundary of a positive-dimensional simplex. -/
 noncomputable def boundary.edgeZero (n : ℕ) : (∂Δ[n + 1] : SSet.{u}) _⦋1⦌ :=

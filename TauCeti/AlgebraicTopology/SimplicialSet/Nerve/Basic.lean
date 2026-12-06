@@ -62,6 +62,8 @@ simplicial set.
   of a face and the faces of a string with an appended arrow.
 * `CategoryTheory.nerve.δ₀_mk₃_eq`, …, `CategoryTheory.nerve.δ₃_mk₃_eq`: the faces of the
   `3`-simplex of the nerve given by three composable morphisms.
+* `CategoryTheory.nerve.nonempty_compStruct_iff_homEquiv`: composites of edges of a nerve are
+  composites of morphisms.
 * `CategoryTheory.nerve.exists_mk₂_of_horn₃₀`: a common arrow presentation of three compatible
   faces of an outer `3`-horn.
 * `CategoryTheory.nerve.objEquiv`, `CategoryTheory.nerve.isDiscreteIso`: simplex equivalence for
@@ -488,6 +490,23 @@ lemma nerve.homEquiv_map_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} 
   obtain ⟨f, rfl⟩ := nerve.edgeMk_surjective e
   rw [nerve.homEquiv_edgeMk]
   exact nerve.homEquiv_edgeMk_map_nerveMap f F
+
+/-- An edge of a nerve is a composite of two others exactly when the corresponding morphisms
+compose. This is Mathlib's `CategoryTheory.nerve.nonempty_compStruct_iff` for arbitrary edges. -/
+lemma nerve.nonempty_compStruct_iff_homEquiv {C : Type u} [Category.{v} C]
+    {x₀ x₁ x₂ : (nerve C) _⦋0⦌} {e₀₁ : (nerve C).Edge x₀ x₁} {e₁₂ : (nerve C).Edge x₁ x₂}
+    {e₀₂ : (nerve C).Edge x₀ x₂} :
+    Nonempty (SSet.Edge.CompStruct e₀₁ e₁₂ e₀₂) ↔
+      nerve.homEquiv e₀₁ ≫ nerve.homEquiv e₁₂ = nerve.homEquiv e₀₂ := by
+  refine ⟨fun ⟨h⟩ ↦ nerve.homEquiv_comp h, fun h ↦ ?_⟩
+  obtain ⟨x₀, rfl⟩ := nerveEquiv.symm.surjective x₀
+  obtain ⟨x₁, rfl⟩ := nerveEquiv.symm.surjective x₁
+  obtain ⟨x₂, rfl⟩ := nerveEquiv.symm.surjective x₂
+  obtain ⟨f₀₁, rfl⟩ := nerve.edgeMk_surjective e₀₁
+  obtain ⟨f₁₂, rfl⟩ := nerve.edgeMk_surjective e₁₂
+  obtain ⟨f₀₂, rfl⟩ := nerve.edgeMk_surjective e₀₂
+  rw [nerve.homEquiv_edgeMk, nerve.homEquiv_edgeMk, nerve.homEquiv_edgeMk] at h
+  exact (nerve.nonempty_compStruct_iff _ _ _).2 h
 
 /-- The `1`-simplex of the image of an edge `e` under the map of nerves induced by `F` is the
 `1`-simplex of the morphism `F.map (nerve.homEquiv e)`. -/

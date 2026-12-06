@@ -49,9 +49,10 @@ Kan–Quillen model structure and is not proved here.
 ## Main declarations
 
 * `SSet.constMaps K Z`: the constant maps `Z ⟶ Fun(K, Z)`, and `SSet.evalAt x Z`, evaluation at a
-  vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`); `SSet.curry_evalAt`
-  evaluates curried maps, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
-  a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
+  vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`); both are natural in the target
+  (`SSet.constMaps_ihom_map`, `SSet.ihom_map_evalAt`); `SSet.curry_evalAt` evaluates curried maps,
+  `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by a homotopy, and
+  `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
 * `SSet.IsWeaklyContractible`: weakly contractible simplicial sets.
 * `SSet.IsWeaklyContractible.of_homotopy`: contractible simplicial sets are weakly contractible;
   in particular every standard simplex `Δ[n]` is.
@@ -127,6 +128,25 @@ lemma yonedaEquiv_symm_whiskerRight_uncurry {Y Z : SSet.{u}} (v : K _⦋0⦌)
   ext : 1
   · simp [yonedaEquiv_symm_zero]
   · simp
+
+/-- The inclusion of the constant maps is natural in the target. -/
+@[reassoc (attr := simp)]
+lemma constMaps_ihom_map {Y Z : SSet.{u}} (f : Y ⟶ Z) :
+    constMaps K Y ≫ (ihom K).map f = f ≫ constMaps K Z := by
+  rw [constMaps, constMaps, ← curry_natural_right, ← curry_natural_left, whiskerLeft_snd]
+
+variable {K} in
+/-- Evaluation at a vertex is natural in the target. -/
+@[reassoc (attr := simp)]
+lemma ihom_map_evalAt {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : Y ⟶ Z) :
+    (ihom K).map f ≫ evalAt x Z = evalAt x Y ≫ f := by
+  rw [evalAt, evalAt, comp_lift_assoc, comp_const, Category.comp_id, Category.assoc,
+    ← ihom.ev_naturality, lift_whiskerLeft_assoc, Category.id_comp]
+
+/-- The inclusion of the constant maps is adjoint to the projection. -/
+@[simp]
+lemma uncurry_constMaps (Z : SSet.{u}) : uncurry (constMaps K Z) = snd K Z := by
+  rw [constMaps, uncurry_curry]
 
 variable {K} in
 /-- Exchanging the exponent and the source of a map `g : Y ⟶ Fun(K, Z)` gives the map
