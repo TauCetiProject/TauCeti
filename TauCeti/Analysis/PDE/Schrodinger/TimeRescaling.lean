@@ -175,7 +175,8 @@ of `i ∂ₜu + c Δu = G`, `u(0) = f`, satisfies
 
 `‖u‖_{L^q(J; L^r)} ≤ C (‖f‖₂ + ‖G‖_{L^{p₁}(J; L^{r₁'})})`.
 
-The constant does not depend on `J`. For `c = 1/2` this is Tao's Theorem 2.3. -/
+The constant does not depend on `J`. For `c = 1/2` this is the forward-in-time case
+(`J ⊆ [0, ∞)`, initial time `0`) of Tao's Theorem 2.3. -/
 theorem exists_eLpNorm_eLpNorm_phasePropagator_smul_laplacianSymbol_sub_integral_le {c : ℝ}
     (hc : 0 < c) [p₁.HolderConjugate q₁] [r₁'.HolderConjugate r₁] (hE : 0 < Module.finrank ℝ E)
     (hq : 2 ≤ q) (hn : q = 2 → 2 < Module.finrank ℝ E)
