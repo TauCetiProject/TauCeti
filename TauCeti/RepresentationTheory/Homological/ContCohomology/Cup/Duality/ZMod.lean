@@ -9,7 +9,6 @@ public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Algebra.GroupAction.Trivial
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Duality.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H2ZMod
-public import TauCeti.Topology.Algebra.ConstMulAction
 import Mathlib.LinearAlgebra.Dimension.Free
 
 /-!
@@ -96,14 +95,13 @@ end ContinuousMul
 
 variable (htriv : ∀ (g : G) (m : ZMod n), g • m = m)
 
-variable (hcont : ContinuousSMul G (ZMod n) := continuousSMul_of_forall_smul_eq_self htriv)
+variable [ContinuousSMul G (ZMod n)]
 
 include htriv
 
 section Evaluation
 
-variable (hcontHom : ContinuousSMul G (InternalHom G (ZMod n) (ZMod n)) :=
-  continuousSMul_of_forall_smul_eq_self (InternalHom.smul_eq_self_of_smul_eq_self htriv htriv))
+variable [ContinuousSMul G (InternalHom G (ZMod n) (ZMod n))]
 
 /-- For a trivial action on `ZMod n`, the first cohomology of `InternalHom G (ZMod n) (ZMod n)` is
 that of `ZMod n`, along evaluation at `1`. -/
@@ -124,7 +122,7 @@ noncomputable def H2InternalHomZModEquiv [ContinuousMul G] :
 cocycle pushforward along `TauCeti.InternalHom.zmodEquiv`, whose values are given by
 `cocyclesMap1_apply`. -/
 theorem H1InternalHomZModEquiv_mk (c : Z1 G (InternalHom G (ZMod n) (ZMod n))) :
-    (H1InternalHomZModEquiv htriv) (c : H1 G (InternalHom G (ZMod n) (ZMod n))) =
+    H1InternalHomZModEquiv htriv (c : H1 G (InternalHom G (ZMod n) (ZMod n))) =
       (cocyclesMap1 G (InternalHom G (ZMod n) (ZMod n)) G (ZMod n) (ContinuousMonoidHom.id G)
         (InternalHom.zmodEquiv G (n := n) (A := ZMod n)).toAddMonoidHom
         continuous_of_discreteTopology (fun g φ => InternalHom.zmodEquiv_smul htriv g φ) c :
@@ -137,7 +135,7 @@ cocycle pushforward along `TauCeti.InternalHom.zmodEquiv`, whose values are give
 `cocyclesMap2_apply`. -/
 theorem H2InternalHomZModEquiv_mk [ContinuousMul G]
     (c : Z2 G (InternalHom G (ZMod n) (ZMod n))) :
-    H2InternalHomZModEquiv htriv hcont hcontHom (c : H2 G (InternalHom G (ZMod n) (ZMod n))) =
+    H2InternalHomZModEquiv htriv (c : H2 G (InternalHom G (ZMod n) (ZMod n))) =
       (cocyclesMap2 G (InternalHom G (ZMod n) (ZMod n)) G (ZMod n) (ContinuousMonoidHom.id G)
         (InternalHom.zmodEquiv G (n := n) (A := ZMod n)).toAddMonoidHom
         continuous_of_discreteTopology (fun g φ => InternalHom.zmodEquiv_smul htriv g φ) c :
@@ -156,7 +154,7 @@ variable [NeZero n]
 /-- **`α₀` at trivial `ZMod n` coefficients is scalar multiplication**: `α₀ m b = m • b`, reading
 `b` in `H²(G, ZMod n)` through evaluation at `1`. -/
 theorem dualityMap0_zmod (m : H0 G (ZMod n)) (b : H2 G (InternalHom G (ZMod n) (ZMod n))) :
-    dualityMap0 G (ZMod n) (ZMod n) m b = (m : ZMod n) • (H2InternalHomZModEquiv htriv) b := by
+    dualityMap0 G (ZMod n) (ZMod n) m b = (m : ZMod n) • H2InternalHomZModEquiv htriv b := by
   induction b using QuotientAddGroup.induction_on with
   | _ c =>
     rw [dualityMap0_mk, H2InternalHomZModEquiv_mk, zmod_smul_mk_cast]
@@ -173,7 +171,7 @@ theorem dualityMap0_zmod (m : H0 G (ZMod n)) (b : H2 G (InternalHom G (ZMod n) (
 theorem dualityMap1_zmod (a : H1 G (ZMod n)) (b : H1 G (InternalHom G (ZMod n) (ZMod n))) :
     dualityMap1 G (ZMod n) (ZMod n) a b =
       explicitCup11 G (ZMod n) (ZMod n) (ZMod n) AddMonoidHom.mul continuous_mul
-        (smul_mul_smul_of_smul_eq_self htriv) a ((H1InternalHomZModEquiv htriv) b) := by
+        (smul_mul_smul_of_smul_eq_self htriv) a (H1InternalHomZModEquiv htriv b) := by
   induction a using QuotientAddGroup.induction_on with
   | _ x =>
     induction b using QuotientAddGroup.induction_on with
@@ -212,7 +210,7 @@ theorem dualityMap0_zmod_bijective_of_addEquiv (e : H2 G (ZMod n) ≃+ ZMod n) :
     Function.Bijective (dualityMap0 G (ZMod n) (ZMod n)) := by
   -- the class `w` of `H²(G, Hom(ZMod n, ZMod n))` whose invariant is `1`
   let w := (H2InternalHomZModEquiv htriv).symm (e.symm 1)
-  have hw : e ((H2InternalHomZModEquiv htriv) w) = 1 := by
+  have hw : e (H2InternalHomZModEquiv htriv w) = 1 := by
     rw [AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
   constructor
   · intro m m' h
@@ -223,14 +221,14 @@ theorem dualityMap0_zmod_bijective_of_addEquiv (e : H2 G (ZMod n) ≃+ ZMod n) :
     refine ⟨⟨e (f w), (FixedPoints.mem_addSubgroup _ _ _).2 fun g => htriv g _⟩,
       AddMonoidHom.ext fun b => e.injective ?_⟩
     -- `b` is `k • w` for the invariant `k` of `b`, so both sides are `k • e (f w)`
-    obtain ⟨k, hk⟩ : ∃ k : ℕ, b = k • w := ⟨(e ((H2InternalHomZModEquiv htriv) b)).val,
+    obtain ⟨k, hk⟩ : ∃ k : ℕ, b = k • w := ⟨(e (H2InternalHomZModEquiv htriv b)).val,
       (H2InternalHomZModEquiv htriv).injective (e.injective (by
         rw [map_nsmul, map_nsmul, hw, nsmul_one, ZMod.natCast_zmod_val]))⟩
     rw [dualityMap0_zmod htriv, ZMod.map_smul e, hk, map_nsmul, map_nsmul, map_nsmul, map_nsmul,
       hw, smul_eq_mul, nsmul_one, nsmul_eq_mul, mul_comm]
 
-/-- **Degree-zero duality for finite cyclic coefficients** when second cohomology is free of
-rank one, hence additively isomorphic to `ZMod n` (`dualityMap0_zmod_bijective_of_addEquiv`). -/
+/-- **`α₀` at trivial `ZMod n` coefficients is bijective when `H²(G, ZMod n)` is free of rank one**:
+apply `dualityMap0_zmod_bijective_of_addEquiv` to the resulting additive equivalence. -/
 theorem dualityMap0_zmod_bijective_of_finrank_eq_one [Module.Free (ZMod n) (H2 G (ZMod n))]
     (hrank : Module.finrank (ZMod n) (H2 G (ZMod n)) = 1) :
     Function.Bijective (dualityMap0 G (ZMod n) (ZMod n)) := by
@@ -238,7 +236,7 @@ theorem dualityMap0_zmod_bijective_of_finrank_eq_one [Module.Free (ZMod n) (H2 G
   | inl h => exact Function.bijective_of_subsingleton' _
   | inr h =>
     have : Module.Finite (ZMod n) (H2 G (ZMod n)) := Module.finite_of_finrank_eq_succ hrank
-    exact (dualityMap0_zmod_bijective_of_addEquiv htriv)
+    exact dualityMap0_zmod_bijective_of_addEquiv htriv
       (LinearEquiv.ofFinrankEq _ _ (by rw [hrank, Module.finrank_self])).toAddEquiv
 
 end Finite

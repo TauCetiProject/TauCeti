@@ -100,7 +100,7 @@ action of `G` on `ZMod p` (it is trivial, since `G` is pro-`p`),
 since `H²(G, 𝔽_p)` is one-dimensional. -/
 theorem dualityMap0_zmod_bijective : Function.Bijective (dualityMap0 G (ZMod p) (ZMod p)) :=
   have htriv : ∀ (g : G) (m : ZMod p), g • m = m := hG.isProP.smul_zmod_eq_self
-  (dualityMap0_zmod_bijective_of_finrank_eq_one htriv)
+  dualityMap0_zmod_bijective_of_finrank_eq_one htriv
     ((cohomFpLinearEquivH2 p G htriv).finrank_eq.symm.trans hG.finrank_cohomFp_two)
 
 /-! ### Dévissage: the duality maps on every finite `𝔽_p[G]`-module -/

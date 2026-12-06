@@ -176,7 +176,7 @@ multiplication on `H²(H, ℤ/n)`, which is `ℤ/n` by the local invariant (`h2F
 theorem dualityMap0_zmod_bijective_of_isPrimitiveRoot
     (_ : ContinuousSMul H (ZMod n) := continuousSMul_of_forall_smul_eq_self htriv) :
     Function.Bijective (dualityMap0 H (ZMod n) (ZMod n)) :=
-  (dualityMap0_zmod_bijective_of_addEquiv htriv) (h2ZModEquiv hζ φ htriv)
+  dualityMap0_zmod_bijective_of_addEquiv htriv (h2ZModEquiv hζ φ htriv)
 
 /-- `H¹(H, ℤ/n)` is finite for a topological group `H` isomorphic to `G_K`, when the local field
 `K` contains a primitive `n`th root of unity. -/
