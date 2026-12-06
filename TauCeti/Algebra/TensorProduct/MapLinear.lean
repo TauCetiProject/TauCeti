@@ -39,8 +39,8 @@ theorem map_apply_eq_map (f : A →ₐ[R] C) (g : B →ₐ[R] D) (z : A ⊗[R] B
 
 section MapId
 
-variable {k A B : Type*} [CommRing k] [Ring A] [Ring B] [Algebra k A] [Algebra k B]
-  (L : Type*) [CommRing L] [Algebra k L]
+variable {k A B : Type*} [CommSemiring k] [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
+  (L : Type*) [CommSemiring L] [Algebra k L]
 
 /-- Tensoring a `k`-algebra map `f : A →ₐ[k] B` on the right factor with the identity on a
 `k`-algebra `L` agrees, pointwise, whether the identity is viewed as the `L`-algebra identity
