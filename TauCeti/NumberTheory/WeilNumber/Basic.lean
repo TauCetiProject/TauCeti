@@ -62,6 +62,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
 * `TauCeti.IsWeilNumber.conj_apply`: the complex conjugate of `σ α` is `q ^ n / σ α`.
 * `TauCeti.isWeilNumber_pow_iff`: `α` is a Weil `q`-number of weight `n` if and only if `α ^ r`
   is a Weil `q ^ r`-number of weight `n`, for `r ≠ 0` and `0 ≤ q`.
+* `TauCeti.norm_eq_sqrt_of_sq_sub_mul_add_eq_zero`: a complex root of `X² - t X + q` with `t`
+  real and `t² ≤ 4 q` has absolute value `√q`.
 
 The file closes with the basic examples: the roots of `X² - X + 2` are Weil `2`-numbers of
 weight `1`, roots of unity have weight `0`, `1 + √2` is a Weil number for no `q` and no weight
@@ -308,6 +310,26 @@ theorem isWeilNumber_pow_iff {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
   · exact iff_of_false (fun h ↦ hα (IsIntegral.of_pow (Nat.pos_of_ne_zero hr) h.isIntegral))
       fun h ↦ hα h.isIntegral
 
+/-- A complex root of `X² - t X + q` with `t` real and `t² ≤ 4 q` has absolute value `√q`. -/
+theorem norm_eq_sqrt_of_sq_sub_mul_add_eq_zero {z : ℂ} {t : ℝ} (ht : t ^ 2 ≤ 4 * q)
+    (hz : z ^ 2 - t * z + q = 0) : ‖z‖ = √q := by
+  have hre := congrArg Complex.re hz
+  have him := congrArg Complex.im hz
+  simp only [sq, Complex.sub_re, Complex.add_re, Complex.mul_re, Complex.ofReal_re,
+    Complex.ofReal_im, Complex.sub_im, Complex.add_im, Complex.mul_im, Complex.zero_re,
+    Complex.zero_im] at hre him
+  have hnorm : Complex.normSq z = q := by
+    rw [Complex.normSq_apply]
+    rcases eq_or_ne z.im 0 with hy | hy
+    · rw [hy] at hre ⊢
+      nlinarith [sq_nonneg (2 * z.re - t)]
+    · have hx : 2 * z.re = t := by
+        apply mul_left_cancel₀ hy
+        linarith
+      subst hx
+      linear_combination -hre
+  rw [Complex.norm_def, hnorm]
+
 /-! ### Examples -/
 
 /-- The roots `(1 ± i√7) / 2` of `X² - X + 2` are Weil `2`-numbers of weight `1`. -/
@@ -316,26 +338,8 @@ theorem isWeilNumber_of_sq_sub_add_two (hα : α ^ 2 - α + 2 = 0) : IsWeilNumbe
   refine IsWeilNumber.of_aeval_eq_zero (P := X ^ 2 - X + 2) one_lt_two hmonic.ne_zero
     (by simpa [map_ofNat] using hα) fun z hz ↦ ?_
   rw [mem_aroots] at hz
-  have hz' : z ^ 2 - z + 2 = 0 := by simpa [map_ofNat] using hz.2
-  have hre := congrArg Complex.re hz'
-  have him := congrArg Complex.im hz'
-  simp only [Complex.sub_re, Complex.add_re, Complex.sub_im, Complex.add_im, sq,
-    Complex.mul_re, Complex.mul_im, Complex.re_ofNat, Complex.im_ofNat, Complex.zero_re,
-    Complex.zero_im] at hre him
-  have hnorm : Complex.normSq z = 2 := by
-    rw [Complex.normSq_apply]
-    have hx : z.re = 1 / 2 := by
-      by_contra hx
-      have hy : z.im = 0 := by
-        have : z.im * (2 * z.re - 1) = 0 := by linarith
-        rcases mul_eq_zero.mp this with h | h
-        · exact h
-        · exact absurd (by linarith) hx
-      rw [hy] at hre
-      nlinarith [sq_nonneg (z.re - 1 / 2)]
-    rw [hx] at hre ⊢
-    linarith
-  rw [Complex.norm_def, hnorm, Real.sqrt_eq_rpow]
+  have hz' : z ^ 2 - ((1 : ℝ) : ℂ) * z + ((2 : ℝ) : ℂ) = 0 := by simpa [map_ofNat] using hz.2
+  rw [norm_eq_sqrt_of_sq_sub_mul_add_eq_zero (by norm_num) hz', Real.sqrt_eq_rpow]
   norm_num
 
 /-- `1 + √2` is a Weil `q`-number for no `q` and no weight `n`: its conjugate `1 - √2` has a
