@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.NumberTheory.PrimeCounting
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Data.Nat.Squarefree
+import TauCeti.NumberTheory.ArithmeticFunction.EulerProduct
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.NumberTheory.Chebyshev.Mertens.Basic
 import TauCeti.NumberTheory.Mertens.Basic
@@ -39,6 +42,14 @@ local densities of the twin-prime and Goldbach sieves) this is their denominator
 
 * `TauCeti.sum_powerset_filter_lt_prod_le_exp_mul_prod`: Rankin's bound for the subsets of a
   finite set of naturals whose product exceeds `z`.
+* `ArithmeticFunction.IsMultiplicative.sum_divisors_filter_le_mul_rpow_le_rpow_mul_prod`,
+  `ArithmeticFunction.IsMultiplicative.sum_divisors_filter_lt_le_rpow_neg_mul_prod`: Rankin's
+  bounds over the divisors of a squarefree `P`, for a multiplicative `f` that is nonnegative at
+  the prime factors of `P`:
+  `∑_{d ∣ P, d ≤ x} f(d) d ^ b ≤ x ^ σ ∏_{p ∣ P} (1 + f(p) p ^ (b - σ))` and
+  `∑_{d ∣ P, x < d} f(d) ≤ x ^ (-a) ∏_{p ∣ P} (1 + f(p) p ^ a)`;
+  `ArithmeticFunction.IsMultiplicative.sum_divisors_filter_le_mul_le_rpow_mul_prod` is the case
+  `b = 1` of the first.
 * `TauCeti.exists_pos_mul_prod_one_add_div_le_sum_moebius_sq_mul_div`: for every `k` there is
   `c > 0` with `c ∏_{p ≤ z} (1 + f(p) / p) ≤ ∑_{n ≤ z} μ(n)² f(n) / n` for every multiplicative `f`
   with prime values in `[0, k]` and every `z ≥ 1`.
@@ -374,3 +385,74 @@ theorem exists_pos_mul_prod_one_sub_div_inv_le_sum_moebius_sq_mul_div (d : ℝ) 
     _ ≤ ∑ n ∈ Ioc 0 ⌊z⌋₊, (μ n : ℝ) ^ 2 * g n / n := hA g hg hg0 hgd z hz
 
 end TauCeti
+
+namespace ArithmeticFunction.IsMultiplicative
+
+variable {f : ArithmeticFunction ℝ} {P : ℕ} {x σ a : ℝ}
+
+/-- A multiplicative function that is nonnegative at the prime factors of a squarefree `P` is
+nonnegative at every divisor of `P`. -/
+theorem nonneg_of_mem_divisors (hf : f.IsMultiplicative) (hP : Squarefree P)
+    (hf0 : ∀ p ∈ P.primeFactors, 0 ≤ f p) {d : ℕ} (hd : d ∈ P.divisors) : 0 ≤ f d := by
+  have hdP := Nat.dvd_of_mem_divisors hd
+  have hsub : d.primeFactors ⊆ P.primeFactors := Nat.primeFactors_mono hdP hP.ne_zero
+  rw [← Nat.prod_primeFactors_of_squarefree (hP.squarefree_of_dvd hdP),
+    hf.map_prod_of_subset_primeFactors P d.primeFactors hsub]
+  exact prod_nonneg fun p hp ↦ hf0 p (hsub hp)
+
+/-- **Rankin's bound for a moment up to a cutoff.** For a multiplicative function `f` that is
+nonnegative at the prime factors of a squarefree `P`, and for `0 ≤ x`, `0 ≤ σ` and a real exponent
+`b`, `∑_{d ∣ P, d ≤ x} f(d) d ^ b ≤ x ^ σ ∏_{p ∣ P} (1 + f(p) p ^ (b - σ))`. The cutoff is
+inclusive. -/
+theorem sum_divisors_filter_le_mul_rpow_le_rpow_mul_prod (hf : f.IsMultiplicative)
+    (hP : Squarefree P) (hf0 : ∀ p ∈ P.primeFactors, 0 ≤ f p) (hx : 0 ≤ x) (hσ : 0 ≤ σ) (b : ℝ) :
+    ∑ d ∈ P.divisors.filter fun d : ℕ ↦ (d : ℝ) ≤ x, f d * (d : ℝ) ^ b ≤
+      x ^ σ * ∏ p ∈ P.primeFactors, (1 + f p * (p : ℝ) ^ (b - σ)) := by
+  rw [← hf.sum_divisors_mul_rpow_eq_prod hP, mul_sum]
+  have hterm (d : ℕ) (hd : d ∈ P.divisors) : 0 ≤ f d * (d : ℝ) ^ (b - σ) :=
+    mul_nonneg (hf.nonneg_of_mem_divisors hP hf0 hd) (Real.rpow_nonneg d.cast_nonneg _)
+  refine (sum_le_sum fun d hd ↦ ?_).trans (sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
+    fun d hd _ ↦ mul_nonneg (Real.rpow_nonneg hx σ) (hterm d hd))
+  obtain ⟨hd, hdx⟩ := mem_filter.1 hd
+  have hd0 : (0 : ℝ) < d := mod_cast Nat.pos_of_mem_divisors hd
+  calc f d * (d : ℝ) ^ b = (d : ℝ) ^ σ * (f d * (d : ℝ) ^ (b - σ)) := by
+        rw [mul_left_comm, ← Real.rpow_add hd0, add_sub_cancel]
+    _ ≤ x ^ σ * (f d * (d : ℝ) ^ (b - σ)) :=
+        mul_le_mul_of_nonneg_right (Real.rpow_le_rpow hd0.le hdx hσ) (hterm d hd)
+
+/-- **Rankin's bound for a weighted sum up to a cutoff**, the case `b = 1` of
+`sum_divisors_filter_le_mul_rpow_le_rpow_mul_prod`: for a multiplicative function `f` that is
+nonnegative at the prime factors of a squarefree `P`, and for `0 ≤ x` and `0 ≤ σ`,
+`∑_{d ∣ P, d ≤ x} d f(d) ≤ x ^ σ ∏_{p ∣ P} (1 + f(p) p ^ (1 - σ))`. -/
+theorem sum_divisors_filter_le_mul_le_rpow_mul_prod (hf : f.IsMultiplicative) (hP : Squarefree P)
+    (hf0 : ∀ p ∈ P.primeFactors, 0 ≤ f p) (hx : 0 ≤ x) (hσ : 0 ≤ σ) :
+    ∑ d ∈ P.divisors.filter fun d : ℕ ↦ (d : ℝ) ≤ x, (d : ℝ) * f d ≤
+      x ^ σ * ∏ p ∈ P.primeFactors, (1 + f p * (p : ℝ) ^ (1 - σ)) := by
+  refine (sum_congr rfl fun d _ ↦ ?_).trans_le
+    (hf.sum_divisors_filter_le_mul_rpow_le_rpow_mul_prod hP hf0 hx hσ 1)
+  rw [Real.rpow_one, mul_comm]
+
+/-- **Rankin's bound for the tail of a sum over divisors.** For a multiplicative function `f`
+that is nonnegative at the prime factors of a squarefree `P`, and for `0 < x` and `0 ≤ a`,
+`∑_{d ∣ P, x < d} f(d) ≤ x ^ (-a) ∏_{p ∣ P} (1 + f(p) p ^ a)`. The tail is strict. -/
+theorem sum_divisors_filter_lt_le_rpow_neg_mul_prod (hf : f.IsMultiplicative) (hP : Squarefree P)
+    (hf0 : ∀ p ∈ P.primeFactors, 0 ≤ f p) (hx : 0 < x) (ha : 0 ≤ a) :
+    ∑ d ∈ P.divisors.filter fun d : ℕ ↦ x < (d : ℝ), f d ≤
+      x ^ (-a) * ∏ p ∈ P.primeFactors, (1 + f p * (p : ℝ) ^ a) := by
+  -- Reindex the divisors of `P` by the subsets of its prime factors and apply Rankin's
+  -- inequality for subsets, `TauCeti.sum_powerset_filter_lt_prod_le_exp_mul_prod`.
+  have h := TauCeti.sum_powerset_filter_lt_prod_le_exp_mul_prod P.primeFactors (a := f)
+    hf0 hx.le ha
+  calc ∑ d ∈ P.divisors.filter fun d : ℕ ↦ x < (d : ℝ), f d
+      = ∑ T ∈ P.primeFactors.powerset with x < ((∏ p ∈ T, p : ℕ) : ℝ), ∏ p ∈ T, f p := by
+        rw [sum_filter, Nat.sum_divisors_eq_sum_powerset_primeFactors hP, sum_filter]
+        exact sum_congr rfl fun T hT ↦ by
+          rw [hf.map_prod_of_subset_primeFactors P T (mem_powerset.1 hT)]
+    _ ≤ Real.exp (-(a * Real.log x)) *
+          ∏ p ∈ P.primeFactors, (1 + f p * Real.exp (a * Real.log p)) := h
+    _ = x ^ (-a) * ∏ p ∈ P.primeFactors, (1 + f p * (p : ℝ) ^ a) := by
+        rw [Real.rpow_def_of_pos hx, mul_neg, mul_comm (Real.log x)]
+        refine congrArg _ (prod_congr rfl fun p hp ↦ ?_)
+        rw [Real.rpow_def_of_pos (mod_cast (Nat.prime_of_mem_primeFactors hp).pos), mul_comm a]
+
+end ArithmeticFunction.IsMultiplicative
