@@ -46,7 +46,8 @@ this quotient map kills `y` whenever `N ≤ p ^ k`.
   of `μ` under `frobeniusTwistHom p ε k`.
 * `TauCeti.Perfectoid.AMax.toQuotFactorialDvdPowIdealOfFrobeniusTwist`: the induced ring
   homomorphism `A →+* A_max ⧸ factorialDvdPowIdeal (A_max)` factoring through Fontaine's map `θ`,
-  with `toQuotFactorialDvdPowIdealOfFrobeniusTwist_fontaineTheta` and
+  with `toQuotFactorialDvdPowIdealOfFrobeniusTwist_fontaineTheta`,
+  `toQuotFactorialDvdPowIdealOfFrobeniusTwist_unique`, and
   `toQuotFactorialDvdPowIdealOfFrobeniusTwist_untilt`.
 * `TauCeti.Perfectoid.AMax.toQuotFactorialDvdPowIdealOfFrobeniusTwist_eq_zero_of_dvd_pow`: for
   integral perfectoid `A` with surjective `p`-th power map, if `p ∣ y ^ N` and `N ≤ p ^ k`, then
@@ -121,6 +122,8 @@ theorem frobeniusTwistHom_zero :
   ext a
   simp
 
+-- Not `@[simp]`: `simp` already derives this from `frobeniusTwistHom_apply`,
+-- `WittVector.frobeniusEquiv_apply`, `WittVector.iterate_frobenius_teichmuller`, and `map_pow`.
 /-- On a Teichmüller lift `[t]`, `frobeniusTwistHom p ε k` evaluates to
 `algebraMap [t] ^ p ^ k`. -/
 theorem frobeniusTwistHom_teichmuller (k : ℕ) (t : S) :
@@ -199,8 +202,24 @@ theorem toQuotFactorialDvdPowIdealOfFrobeniusTwist_fontaineTheta (k : ℕ)
         (frobeniusTwistHom p ε k a) :=
   RingHom.liftOfSurjective_comp_apply (WittVector.fontaineTheta A p) hθ_surj _ a
 
+/-- Uniqueness of `toQuotFactorialDvdPowIdealOfFrobeniusTwist`: any ring homomorphism out of `A`
+whose precomposition with `fontaineTheta A p` agrees with `frobeniusTwistHom p ε k` modulo
+`factorialDvdPowIdeal` equals `toQuotFactorialDvdPowIdealOfFrobeniusTwist`. -/
+theorem toQuotFactorialDvdPowIdealOfFrobeniusTwist_unique (k : ℕ)
+    (hθ_surj : Function.Surjective (WittVector.fontaineTheta A p))
+    (hker : RingHom.ker (WittVector.fontaineTheta A p) ≤ Ideal.span {xi p ε})
+    (g : A →+* AMax p ε ⧸ TauCeti.factorialDvdPowIdeal (AMax p ε))
+    (hg : ∀ a, g (WittVector.fontaineTheta A p a) =
+      Ideal.Quotient.mk (TauCeti.factorialDvdPowIdeal (AMax p ε))
+        (frobeniusTwistHom p ε k a)) :
+    g = toQuotFactorialDvdPowIdealOfFrobeniusTwist p ε k hθ_surj hker := by
+  ext x
+  obtain ⟨a, rfl⟩ := hθ_surj x
+  rw [hg, toQuotFactorialDvdPowIdealOfFrobeniusTwist_fontaineTheta]
+
 /-- On an untilt `t♯`, `toQuotFactorialDvdPowIdealOfFrobeniusTwist` evaluates to the class of
 `algebraMap [t] ^ p ^ k`. -/
+@[simp]
 theorem toQuotFactorialDvdPowIdealOfFrobeniusTwist_untilt (k : ℕ)
     (hθ_surj : Function.Surjective (WittVector.fontaineTheta A p))
     (hker : RingHom.ker (WittVector.fontaineTheta A p) ≤ Ideal.span {xi p ε})
@@ -232,7 +251,8 @@ theorem toQuotFactorialDvdPowIdealOfFrobeniusTwist_eq_zero_of_dvd_pow [IsIntegra
     (IsIntegralPerfectoid.dvd_iff_untilt_dvd hξ₀).mpr hdvd_untilt
   exact TauCeti.mk_factorialDvdPowIdeal_eq_zero_of_natCast_dvd
     (natCast_dvd_algebraMap_of_mem_span p ε
-      (WittVector.teichmuller_mem_span_natCast_of_coeff_zero_dvd hdvd))
+      (WittVector.teichmuller_mem_span_natCast_of_coeff_zero_dvd
+        (_root_.frobeniusEquiv (PreTilt A p) p).surjective hdvd))
 
 end FactorialDvdPowQuotient
 
