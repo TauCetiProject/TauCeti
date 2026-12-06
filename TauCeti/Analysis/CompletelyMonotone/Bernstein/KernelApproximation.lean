@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 
 /-!
 # Bernstein approximation of the Laplace kernel
@@ -96,7 +97,6 @@ noncomputable def bernsteinKernelBoundedContinuous (n : ℕ) {x : ℝ} (hx : 0 �
     ℝ≥0 →ᵇ ℝ :=
   .ofNormedAddCommGroup (fun p => bernsteinKernel n x (p : ℝ))
     ((continuous_bernsteinKernel n x).comp continuous_subtypeVal) 1 fun p => by
-      change ‖bernsteinKernel n x (p : ℝ)‖ ≤ (1 : ℝ)
       rw [Real.norm_eq_abs, abs_of_nonneg (bernsteinKernel_nonneg n x p)]
       exact bernsteinKernel_le_one (mul_nonneg hx p.property)
 
@@ -104,17 +104,7 @@ noncomputable def bernsteinKernelBoundedContinuous (n : ℕ) {x : ℝ} (hx : 0 �
 @[simp]
 lemma bernsteinKernelBoundedContinuous_apply (n : ℕ) {x : ℝ} (hx : 0 ≤ x) (p : ℝ≥0) :
     bernsteinKernelBoundedContinuous n hx p = bernsteinKernel n x (p : ℝ) := by
-  rw [bernsteinKernelBoundedContinuous]; rfl
-
-/-- The Bernstein kernel is nonnegative almost everywhere for any measure. -/
-@[simp] lemma ae_nonneg_bernsteinKernel (μ : Measure ℝ≥0) (n : ℕ) (x : ℝ) :
-    0 ≤ᵐ[μ] fun p : ℝ≥0 => bernsteinKernel n x (p : ℝ) :=
-  ae_of_all _ fun p => bernsteinKernel_nonneg n x p
-
-/-- The bundled Bernstein kernel is nonnegative almost everywhere for any measure. -/
-lemma ae_nonneg_bernsteinKernelBoundedContinuous (μ : Measure ℝ≥0) (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    0 ≤ᵐ[μ] fun p : ℝ≥0 => bernsteinKernelBoundedContinuous n hx p :=
-  ae_nonneg_bernsteinKernel μ n x
+  rw [bernsteinKernelBoundedContinuous, BoundedContinuousFunction.coe_ofNormedAddCommGroup]
 
 /-- **The Bernstein kernel at a nonnegative point is integrable against a finite measure.** For
 `0 ≤ x`, the map `p ↦ bernsteinKernel n x p` is integrable against any finite measure on `ℝ≥0`.
@@ -123,10 +113,6 @@ lemma integrable_bernsteinKernel (μ : Measure ℝ≥0) [IsFiniteMeasure μ] (n 
     (hx : 0 ≤ x) : Integrable (fun p : ℝ≥0 => bernsteinKernel n x (p : ℝ)) μ := by
   have h := (bernsteinKernelBoundedContinuous n hx).integrable μ
   rwa [funext (bernsteinKernelBoundedContinuous_apply n hx)] at h
-
-/-- The Bernstein kernel is measurable in `p` for fixed `n` and `x`. -/
-lemma measurable_bernsteinKernel (n : ℕ) (x : ℝ) : Measurable (bernsteinKernel n x) :=
-  (continuous_bernsteinKernel n x).measurable
 
 /-- **Pointwise convergence of the Bernstein kernel** to the Laplace kernel:
 `φ_n(x,p) → e^{-xp}` as `n → ∞`. -/
@@ -153,40 +139,6 @@ lemma bernsteinKernel_tendsto (x p : ℝ) :
   rw [max_eq_left]
   · ring
   · rw [sub_nonneg]; exact div_le_one_of_le₀ hn1_ge hn1_pos.le
-
-/-- **Local error bound for the Bernstein truncation.** For `0 ≤ u < 1` and `m : ℕ`, the
-difference `exp (-(m·u)) - (1 - u) ^ m` is bounded above by the second-order term
-`m·u² / (1 - u)`. This is the pointwise estimate driving the uniform convergence of the
-Bernstein kernel to the Laplace kernel. -/
-private lemma exp_neg_mul_sub_one_sub_pow_le (u : ℝ) (hu_nn : 0 ≤ u) (hu_lt_1 : u < 1) (m : ℕ) :
-    Real.exp (-(↑m * u)) - (1 - u) ^ m ≤ ↑m * u ^ 2 / (1 - u) := by
-  have h1u : 0 < 1 - u := by linarith
-  -- The logarithmic lower bound converts the power into an exponential with a Taylor-tail term.
-  have hpow_ge : (1 - u) ^ m ≥ Real.exp (-(↑m * u) - ↑m * u ^ 2 / (1 - u)) := by
-    have heq : (1 - u) ^ m = Real.exp (↑m * Real.log (1 - u)) := by
-      rw [← Real.rpow_natCast (1 - u) m, Real.rpow_def_of_pos h1u, mul_comm]
-    rw [heq]
-    gcongr
-    have hfactor : -(↑m * u) - ↑m * u ^ 2 / (1 - u) = ↑m * (-u - u ^ 2 / (1 - u)) := by ring
-    rw [hfactor]
-    apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg m)
-    have habs : |u| < 1 := by rwa [abs_of_nonneg hu_nn]
-    have hlog := Real.abs_log_sub_add_sum_range_le habs 1
-    simp only [Finset.sum_range_one, Nat.cast_zero, zero_add, div_one, pow_one] at hlog
-    have hu_sq : u ^ (1 + 1) = u ^ 2 := by ring
-    rw [abs_of_nonneg hu_nn, hu_sq] at hlog
-    linarith [(abs_le.mp hlog).1]
-  set b := ↑m * u ^ 2 / (1 - u) with _hb_def
-  have hb_nn : 0 ≤ b := div_nonneg (mul_nonneg (Nat.cast_nonneg m) (sq_nonneg u)) h1u.le
-  have hmu_nn : 0 ≤ ↑m * u := mul_nonneg (Nat.cast_nonneg m) hu_nn
-  -- `exp` sits above its tangent line at `0`, so the exponential gap is at most `b`.
-  suffices h : Real.exp (-(↑m * u)) - Real.exp (-(↑m * u) - b) ≤ b by linarith
-  have hsplit : Real.exp (-(↑m * u) - b) = Real.exp (-(↑m * u)) * Real.exp (-b) := by
-    rw [← Real.exp_add]
-    ring_nf
-  rw [hsplit]
-  nlinarith [Real.exp_pos (-(↑m * u)), Real.exp_pos (-b),
-    Real.exp_le_one_iff.mpr (neg_nonpos.mpr hmu_nn), Real.add_one_le_exp (-b)]
 
 /-- **Compact-support tail estimate.** Once `M` exceeds `C + 2C²/ε`, the error parameter
 `xp² / (M - xp)` stays below `ε / 2` for every `0 ≤ xp ≤ C`. Positivity of `M - C` follows
@@ -236,7 +188,7 @@ private lemma kernel_error_lt_of_mul_le (C ε : ℝ) (hε : 0 < ε) :
   -- Assemble the two phase estimates: the local error is `≤ b`, and `b < ε/2` on `p ≤ R`.
   have hstep : Real.exp (-(x * p)) - (1 - u) ^ m ≤ b := by
     rw [hb_def, ← hmu]
-    exact exp_neg_mul_sub_one_sub_pow_le u hu_nn hu_lt_1 m
+    exact Real.exp_neg_mul_sub_one_sub_pow_le hu_nn hu_lt_1 m
   have hb_eq : b = (x * p) ^ 2 / (↑m - x * p) := by
     simp only [hb_def, hu_def]
     field_simp [hm_pos.ne']

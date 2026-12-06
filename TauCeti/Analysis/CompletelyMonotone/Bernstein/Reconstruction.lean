@@ -63,16 +63,6 @@ lemma chafaiRescaled_integral_bernsteinKernel (f : ℝ → ℝ) (n : ℕ) (x : �
   exact chafaiRescaled_integral f n
     (((continuous_bernsteinKernel n x).comp continuous_subtypeVal).measurable.aestronglyMeasurable)
 
-/-- Bounded-continuous characteristic pairing of the rescaled Chafaï measure with the Bernstein
-kernel. This lets weak-convergence consumers use the bundled test function while the right-hand
-side is the concrete pullback along the Chafaï rescaling. -/
-lemma chafaiRescaled_integral_bernsteinKernelBoundedContinuous
-    (f : ℝ → ℝ) (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    ∫ p, bernsteinKernelBoundedContinuous n hx p ∂(chafaiRescaled f n) =
-      ∫ t, bernsteinKernel n x (chafaiRescaling n t : ℝ) ∂(chafaiMeasure f n) := by
-  simpa only [bernsteinKernelBoundedContinuous_apply] using
-    chafaiRescaled_integral_bernsteinKernel f n x
-
 private lemma chafai_kernel_density_eq (f : ℝ → ℝ) (n : ℕ) (hn : 2 ≤ n) (x : ℝ) (hx : 0 ≤ x) :
     ∫ t in Ioi 0, bernsteinKernel n x (((n : ℝ) - 1) / t) *
       chafaiDensity f n t =

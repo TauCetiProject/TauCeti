@@ -38,14 +38,15 @@ monotone on `(0, ∞)` with representing measure Lebesgue.
 
 ## Implementation
 
-`Bernstein/Measures.lean` supplies the Chafaï approximating measures `chafaiRescaled f n` on `ℝ≥0`
-and the reconstruction identity `f x - L = ∫ bernsteinKernel n x ∂(chafaiRescaled f n)`, where
-`L = lim_{t→∞} f t`. Those measures are uniformly mass-bounded and, by `Bernstein/Tightness.lean`,
-tight. The three remaining steps are:
+`Bernstein/Measures.lean` constructs the Chafaï measures `chafaiRescaled f n` on `ℝ≥0` and bounds
+their masses uniformly. `Bernstein/Tightness.lean` proves tightness. For `L = lim_{t→∞} f t`,
+`Bernstein/Reconstruction.lean` proves the identity
+`f x - L = ∫ bernsteinKernel n x ∂(chafaiRescaled f n)`.
+The proof then proceeds in three steps:
 
 1. extract a weak limit `μ₀` from tightness;
 2. pass the reconstruction identity to that limit, replacing the Bernstein kernel by `e^{-xp}`,
-   which represents the non-constant part `f - L`;
+   using the integral error estimate from `Bernstein/KernelApproximation.lean` to represent `f - L`;
 3. add the atom `L • δ₀`, whose Laplace transform is the constant `L`, to represent `f` itself.
 
 Step 1 uses `exists_ultrafilter_tendsto_integral_of_isTightMeasureSet` rather than its subsequence
