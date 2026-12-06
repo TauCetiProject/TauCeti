@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basic
 
@@ -454,6 +455,24 @@ theorem mul_transpose_mul_mul_eq_smul_one [DecidableEq m] [DecidableEq n]
     rw [← hG, ← transpose_mul, hF, transpose_smul, transpose_one]
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc Fᵀ, hFt, Matrix.smul_mul, Matrix.one_mul,
     Matrix.mul_smul, hKJ]
+
+/-- A star-invariant congruence `Jᵀ * G * J = H` with `H` symmetric preserves the star-bilinear
+pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) = star v ⬝ᵥ H *ᵥ v`. -/
+theorem dotProduct_mulVec_star_mulVec [Fintype n] [StarRing R]
+    {G : Matrix m m R} {H : Matrix n n R} {J : Matrix m n R}
+    (hJstar : J.map star = J) (hG : Jᵀ * G * J = H) (hH : H.IsSymm) (v : n → R) :
+    (J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) = star v ⬝ᵥ H *ᵥ v := by
+  have hstar : star (J *ᵥ v) = J *ᵥ star v := by
+    rw [Matrix.star_mulVec, Matrix.conjTranspose, Matrix.transpose_map, hJstar,
+      Matrix.vecMul_transpose]
+  calc (J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v)
+    _ = (J *ᵥ v) ⬝ᵥ G *ᵥ (J *ᵥ star v) := by rw [hstar]
+    _ = v ⬝ᵥ (Jᵀ * G * J) *ᵥ star v := by
+      rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, ← Matrix.vecMul_transpose,
+        Matrix.vecMul_vecMul, ← Matrix.dotProduct_mulVec]
+    _ = star v ⬝ᵥ H *ᵥ v := by
+      rw [hG]
+      exact hH.dotProduct_mulVec_comm ..
 
 end CommSemiring
 

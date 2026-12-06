@@ -10,18 +10,12 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram
 import TauCeti.Data.Matrix.Mul
 
 /-!
-# Dual Gram denominators and invariant pairings for dual Weyl modules
+# Invariant pairings for dual Weyl modules
 
-Supporting single-colour algebraic lemmas for cleared Gram-inverse transport and invariant
-bilinear pairings `v' ⬝ᵥ (gramMatrix R N μ' * J) *ᵥ v` on Weyl modules, motivated by the
-complementary-minor duality of `GL_N`:
+Supporting single-colour algebraic lemmas for invariant bilinear pairings
+`v' ⬝ᵥ (gramMatrix R N μ' * J) *ᵥ v` on Weyl modules, motivated by the complementary-minor duality
+of `GL_N`:
 
-* `TauCeti.DualWeylModule.gramMatrix_mul_mul_mul_transpose_eq_smul_one`: for a matrix `J` from
-  `μ'` to `μ` (reversed orientation from the rest of the file) with right inverse `K` (`J * K = 1`)
-  and `Jᵀ * G_μ * J = G_{μ'}`, transports a cleared inverse `G_{μ'} * F = c • 1` to
-  `G_μ * (J * F * Jᵀ) = c • 1`.
-* `TauCeti.DualWeylModule.mul_transpose_mul_gramMatrix_mul_eq_smul_one`: for `K * J = 1` and
-  `G_{μ'} * F = c • 1`, gives `K * Fᵀ * (G_{μ'} * J) = c • 1`.
 * `TauCeti.DualWeylModule.dotProduct_gramMatrix_mul_mulVec_schurMatrix` and
   `TauCeti.DualWeylModule.dotProduct_gramMatrix_mul_mulVec_det_zpow_smul_schurMatrix`: invariance
   of `v' ⬝ᵥ (G_{μ'} * J) *ᵥ v` from the intertwining relation
@@ -50,31 +44,6 @@ open Matrix
 namespace TauCeti.DualWeylModule
 
 variable {R : Type*} [CommRing R] {N : ℕ} {μ μ' : YoungDiagram}
-
-/-- Transport of a cleared Gram inverse across a right-invertible Gram isometry: if `J * K = 1`,
-`Jᵀ * gramMatrix R N μ * J = gramMatrix R N μ'`, and `gramMatrix R N μ' * F = c • 1`, then
-`gramMatrix R N μ * (J * F * Jᵀ) = c • 1`. -/
-theorem gramMatrix_mul_mul_mul_transpose_eq_smul_one [DecidableEq (BoundedSSYT N μ)]
-    [DecidableEq (BoundedSSYT N μ')]
-    {J : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ') R}
-    {K : Matrix (BoundedSSYT N μ') (BoundedSSYT N μ) R}
-    {F : Matrix (BoundedSSYT N μ') (BoundedSSYT N μ') R} {c : R}
-    (hJK : J * K = 1) (hG : Jᵀ * gramMatrix R N μ * J = gramMatrix R N μ')
-    (hF : gramMatrix R N μ' * F = c • 1) :
-    gramMatrix R N μ * (J * F * Jᵀ) = c • 1 :=
-  Matrix.mul_mul_mul_transpose_eq_smul_one hJK hG hF
-
-/-- If `K * J = 1` and `gramMatrix R N μ' * F = c • 1`, then
-`K * Fᵀ * (gramMatrix R N μ' * J) = c • 1`. -/
-theorem mul_transpose_mul_gramMatrix_mul_eq_smul_one [DecidableEq (BoundedSSYT N μ)]
-    [DecidableEq (BoundedSSYT N μ')]
-    {J : Matrix (BoundedSSYT N μ') (BoundedSSYT N μ) R}
-    {K : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ') R}
-    {F : Matrix (BoundedSSYT N μ') (BoundedSSYT N μ') R} {c : R}
-    (hKJ : K * J = 1) (hF : gramMatrix R N μ' * F = c • 1) :
-    K * Fᵀ * (gramMatrix R N μ' * J) = c • 1 :=
-  Matrix.mul_transpose_mul_mul_eq_smul_one (isSymm_gramMatrix (R := R) (N := N) (μ := μ')).eq
-    hKJ hF
 
 /-- Invariance of `v' ⬝ᵥ (gramMatrix R N μ' * J) *ᵥ v`: if `g' * g = 1` and
 `schurMatrix μ' g'ᵀ * J = J * ((a * b) • schurMatrix μ g)`, then the pairing is invariant under
@@ -129,27 +98,16 @@ theorem dotProduct_gramMatrix_mul_mulVec_eq
     (J : Matrix (BoundedSSYT N μ') (BoundedSSYT N μ) R)
     (v : BoundedSSYT N μ → R) (u : BoundedSSYT N μ' → R) :
     u ⬝ᵥ (gramMatrix R N μ' * J) *ᵥ v = (J *ᵥ v) ⬝ᵥ gramMatrix R N μ' *ᵥ u := by
-  have hsymm := (isSymm_gramMatrix (R := R) (N := N) (μ := μ')).eq
-  rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, ← hsymm,
-    Matrix.vecMul_transpose, dotProduct_comm, hsymm]
+  rw [← Matrix.mulVec_mulVec]
+  exact (isSymm_gramMatrix (R := R) (N := N) (μ := μ')).dotProduct_mulVec_comm ..
 
 /-- If `J.map star = J` and `Jᵀ * gramMatrix R N μ' * J = gramMatrix R N μ`, then
 `(J *ᵥ v) ⬝ᵥ gramMatrix R N μ' *ᵥ star (J *ᵥ v) = star v ⬝ᵥ gramMatrix R N μ *ᵥ v`. -/
 theorem dotProduct_gramMatrix_mulVec_star_mulVec [StarRing R]
     {J : Matrix (BoundedSSYT N μ') (BoundedSSYT N μ) R} (hJstar : J.map star = J)
     (hG : Jᵀ * gramMatrix R N μ' * J = gramMatrix R N μ) (v : BoundedSSYT N μ → R) :
-    (J *ᵥ v) ⬝ᵥ gramMatrix R N μ' *ᵥ star (J *ᵥ v) = star v ⬝ᵥ gramMatrix R N μ *ᵥ v := by
-  have hsymm := (isSymm_gramMatrix (R := R) (N := N) (μ := μ)).eq
-  have hstar : star (J *ᵥ v) = J *ᵥ star v := by
-    rw [Matrix.star_mulVec, Matrix.conjTranspose, Matrix.transpose_map, hJstar,
-      Matrix.vecMul_transpose]
-  calc (J *ᵥ v) ⬝ᵥ gramMatrix R N μ' *ᵥ star (J *ᵥ v)
-    _ = (J *ᵥ v) ⬝ᵥ gramMatrix R N μ' *ᵥ (J *ᵥ star v) := by rw [hstar]
-    _ = v ⬝ᵥ (Jᵀ * gramMatrix R N μ' * J) *ᵥ star v := by
-      rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, ← Matrix.vecMul_transpose,
-        Matrix.vecMul_vecMul, ← Matrix.dotProduct_mulVec]
-    _ = star v ⬝ᵥ gramMatrix R N μ *ᵥ v := by
-      rw [hG, Matrix.dotProduct_mulVec, ← hsymm, Matrix.vecMul_transpose, dotProduct_comm, hsymm]
+    (J *ᵥ v) ⬝ᵥ gramMatrix R N μ' *ᵥ star (J *ᵥ v) = star v ⬝ᵥ gramMatrix R N μ *ᵥ v :=
+  Matrix.dotProduct_mulVec_star_mulVec hJstar hG isSymm_gramMatrix v
 
 /-- For a Gram isometry `Jᵀ * gramMatrix R N μ' * J = gramMatrix R N μ` and a ring homomorphism
 `φ : R →+* S` into a commutative star ring with `star (φ x) = φ x`, every `v` admits `v'` with
