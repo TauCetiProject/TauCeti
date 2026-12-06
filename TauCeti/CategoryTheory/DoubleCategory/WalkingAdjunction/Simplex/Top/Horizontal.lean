@@ -205,30 +205,21 @@ theorem topInterval_const_right_comp_topSimplex (I : EndpointPreserving) :
 
 /-- Realization carries the dualized opposite bottom-preserving ordinal action to the full
 horizontal composition functor `hom(-,-) × hom(-,+) → hom(-,+)`, reversing its factors. -/
-theorem botOrdinalSum_op_comp_topSimplex :
+theorem botPreservingOrdinalSum_op_comp_topSimplex :
     (topPreservingOpToBotPreserving.rightOp.prod (𝟭 AugmentedSimplexCategoryᵒᵖ) ⋙
       (prodOpEquiv BotPreserving AugmentedSimplexCategory).inverse ⋙
         BotPreserving.ordinalSum.op ⋙ botPreservingToTopPreservingOp.leftOp) ⋙ topSimplex =
       (topSimplex.prod minusSimplex) ⋙
         CategoryTheory.Prod.swap (minus ⟶ plus) (minus ⟶ minus) ⋙
           Functor.uncurry.obj (precomposing minus minus plus) := by
-  have hbridge :
-      topPreservingOpToBotPreserving.rightOp.prod (𝟭 AugmentedSimplexCategoryᵒᵖ) ⋙
-          (prodOpEquiv BotPreserving AugmentedSimplexCategory).inverse ⋙
-            BotPreserving.ordinalSum.op ⋙ botPreservingToTopPreservingOp.leftOp =
-        (𝟭 TopPreserving).prod cut ⋙ EndpointGluing.topInterval := by
-    rw [EndpointGluing.ordinalSum_op_comp_botPreservingToTopPreservingOp_leftOp_eq_topInterval]
-    -- The product-op equivalence cancels definitionally, and products compose componentwise.
-    -- Applying `unop` to the duality identity gives its `rightOp`/`leftOp` form.
-    exact congrArg (fun H ↦ H.prod cut ⋙ EndpointGluing.topInterval)
-      (congrArg Functor.unop
-        topPreservingOpToBotPreserving_comp_botPreservingToTopPreservingOp)
-  rw [hbridge, Functor.assoc, topInterval_comp_topSimplex]
-  have hcut : cut ⋙ (uncut ⋙ minusSimplex) = minusSimplex := by
-    rw [← Functor.assoc, cut_comp_uncut, Functor.id_comp]
-  -- Composing the product functors is componentwise, with an identity on the top factor.
-  exact congrArg (fun H ↦ topSimplex.prod H ⋙
-    CategoryTheory.Prod.swap (minus ⟶ plus) (minus ⟶ minus) ⋙
-      Functor.uncurry.obj (precomposing minus minus plus)) hcut
+  apply comp_topSimplex_eq_of_eq_comp_topOrdinal
+  rw [Functor.assoc, Functor.assoc, uncurry_precomposing_comp_topOrdinal]
+  -- The two swaps cancel, product composition is componentwise, and the product of
+  -- identity functors followed by the dualized ordinal action is definitionally that action.
+  exact (congrArg₂ (fun H J ↦ H.prod J ⋙
+    topPreservingOpToBotPreserving.rightOp.prod (𝟭 AugmentedSimplexCategoryᵒᵖ) ⋙
+      (prodOpEquiv BotPreserving AugmentedSimplexCategory).inverse ⋙
+        BotPreserving.ordinalSum.op ⋙ botPreservingToTopPreservingOp.leftOp)
+    topSimplex_comp_topOrdinal minusSimplex_comp_minusOrdinal).symm
 
 end TauCeti.WalkingAdjunction
