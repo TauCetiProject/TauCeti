@@ -683,8 +683,8 @@ theorem mul_rpow_mul_sqrt_add_div_le_mul {Omega : Opens (EuclideanSpace ℝ ι)}
     {u : W1p mu Omega 2} {f : EuclideanSpace ℝ ι → ℝ}
     {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {r q : ℝ≥0} {T S : Set (EuclideanSpace ℝ ι)}
     {R κ D : ℝ} (hR : 0 < R) (hκ : 1 ≤ κ) (hlam : 0 < lam) (hD : 0 ≤ D)
-    (hrn : (Fintype.card ι : ℝ) < 2 * r) (hqn : (Fintype.card ι : ℝ) < q) (hT : T ⊆ S)
-    (hS : S ⊆ (Omega : Set (EuclideanSpace ℝ ι))) (hf : MemLp f r (mu.restrict S))
+    (he₁ : 0 ≤ 2 - (Fintype.card ι : ℝ) / r) (he₂ : 0 ≤ 1 - (Fintype.card ι : ℝ) / q)
+    (hT : T ⊆ S) (hS : S ⊆ (Omega : Set (EuclideanSpace ℝ ι))) (hf : MemLp f r (mu.restrict S))
     (hF : MemLp F q (mu.restrict S)) :
     D * ((R / κ) ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in T, W1p.value u x ^ 2 ∂mu) +
       ((R / κ) ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict T)).toReal +
@@ -696,7 +696,6 @@ theorem mul_rpow_mul_sqrt_add_div_le_mul {Omega : Opens (EuclideanSpace ℝ ι)}
             R ^ (1 - (Fintype.card ι : ℝ) / q) *
               (eLpNorm F q (mu.restrict S)).toReal) / lam) := by
   set n : ℝ := (Fintype.card ι : ℝ)
-  obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
   have hκ0 : 0 < κ := zero_lt_one.trans_le hκ
   have hRκ : R / κ ≤ R := div_le_self hR.le hκ
   have hRκ0 : 0 < R / κ := div_pos hR hκ0
@@ -711,9 +710,9 @@ theorem mul_rpow_mul_sqrt_add_div_le_mul {Omega : Opens (EuclideanSpace ℝ ι)}
       (R ^ (2 - n / r) * (eLpNorm f r (mu.restrict S)).toReal +
         R ^ (1 - n / q) * (eLpNorm F q (mu.restrict S)).toReal) / lam :=
     div_le_div_of_nonneg_right (add_le_add
-      (mul_le_mul (Real.rpow_le_rpow hRκ0.le hRκ he₁.le) (lpNorm_mono_measure hf hres)
+      (mul_le_mul (Real.rpow_le_rpow hRκ0.le hRκ he₁) (lpNorm_mono_measure hf hres)
         ENNReal.toReal_nonneg (Real.rpow_nonneg hR.le _))
-      (mul_le_mul (Real.rpow_le_rpow hRκ0.le hRκ he₂.le) (lpNorm_mono_measure hF hres)
+      (mul_le_mul (Real.rpow_le_rpow hRκ0.le hRκ he₂) (lpNorm_mono_measure hF hres)
         ENNReal.toReal_nonneg (Real.rpow_nonneg hR.le _))) hlam.le
   rw [div_rpow_neg_div_two hR.le hκ0]
   calc D * (κ ^ (n / 2) * R ^ (-n / 2) * √(∫ x in T, W1p.value u x ^ 2 ∂mu) +
@@ -774,7 +773,8 @@ private theorem exists_ae_abs_value_le_mul_rpow_mul_add_lowerOrder_add_divergenc
     (hF.mono_measure hres) hu (div_pos hR hN0) (hB.trans hS) hsmall
   rw [div_div, mul_comm N] at hloc
   filter_upwards [hloc] with y hy
-  exact hy.trans (mul_rpow_mul_sqrt_add_div_le_mul hR hN hlam hD.le hrn hqn hB hS hf hF)
+  obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
+  exact hy.trans (mul_rpow_mul_sqrt_add_div_le_mul hR hN hlam hD.le he₁.le he₂.le hB hS hf hF)
 
 /-- **Local boundedness of weak solutions with lower-order terms and a right-hand side
 `f + ∂ᵢFⁱ`** (Gilbarg–Trudinger, Theorem 8.17). Let `n ≥ 1` be the dimension, let `r > 1` with
@@ -843,8 +843,9 @@ theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence [Nonem
   -- On `B(x, R/2) ⊆ B(x₀, R)` the bound holds at the scale `R / 2`, with the norms on `B(x₀, R)`.
   filter_upwards [hloc h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu (half_pos hR) hN
     (ball_subset_ball' (by linarith [mem_ball.1 x.property])) hball hsmall] with y hy
-  exact hy.trans (mul_rpow_mul_sqrt_add_div_le_mul hR one_le_two hlam (by positivity) hrn hqn
-    subset_rfl hball hf hF)
+  obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
+  exact hy.trans (mul_rpow_mul_sqrt_add_div_le_mul hR one_le_two hlam (by positivity) he₁.le
+    he₂.le subset_rfl hball hf hF)
 
 /-- **De Giorgi's theorem with lower-order terms and a right-hand side `f + ∂ᵢFⁱ`**
 (Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension, let `r > 1` with `r > n/2`, let

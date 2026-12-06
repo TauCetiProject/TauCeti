@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.SignChangi
 public import TauCeti.Analysis.PDE.Regularity.LowerOrder
 import TauCeti.Algebra.Order.Ring.MaxOneMul
 import TauCeti.MeasureTheory.Function.Gluing
-import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
 # De Giorgi's theorems with a right-hand side and a mass coefficient of either sign
@@ -255,8 +254,9 @@ theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence_of_mul
   have hres := Measure.restrict_mono hsub (le_refl mu)
   filter_upwards [hsmall h ha hb hc hb_bound hc_bound (hf.mono_measure hres) (hF.mono_measure hres)
     hu hρ (hsub.trans hball) hβρ hγρ] with y hy
-  exact hy.trans (mul_rpow_mul_sqrt_add_div_le_mul hR (by linarith) hlam hD.le hrn hqn hsub hball
-    hf hF)
+  obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
+  exact hy.trans (mul_rpow_mul_sqrt_add_div_le_mul hR (by linarith) hlam hD.le he₁.le he₂.le hsub
+    hball hf hF)
 
 /-- **De Giorgi's theorem with a right-hand side `f + ∂ᵢFⁱ` and a mass coefficient of either
 sign** (Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension, let `r > 1` with `r > n/2`,
@@ -334,7 +334,7 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_diverg
     -- sub-ball rescaling.
     exact hy.trans (by
       simpa only [div_one, Real.one_rpow, mul_one] using
-        mul_rpow_mul_sqrt_add_div_le_mul (κ := 1) hR le_rfl hlam hD.le hrn hqn (hball x hx)
+        mul_rpow_mul_sqrt_add_div_le_mul (κ := 1) hR le_rfl hlam hD.le he₁.le he₂.le (hball x hx)
           subset_rfl hf hF)
   -- The constant at the radius `R / 2` is the case `N = 1` of the one for `c ≥ 0`, and
   -- `γR²/λ ≤ max σ 0`.
