@@ -110,8 +110,9 @@ orbit at that end.
 * `TauCeti.comp_add_right_mem_periodicSolutions_iff`,
   `TauCeti.comp_add_right_mem_contractiblePeriodicSolutions_iff`: shifting time identifies the
   (contractible) periodic solutions of `X` and of the shifted field `t ↦ X (t + θ)`.
-* `TauCeti.comp_const_sub_mem_contractiblePeriodicSolutions`: reflecting time, `t ↦ γ (θ - t)`,
-  turns a contractible periodic solution of `X` into one of the reflected field
+* `TauCeti.comp_const_sub_mem_periodicSolutions`,
+  `TauCeti.comp_const_sub_mem_contractiblePeriodicSolutions`: reflecting time, `t ↦ γ (θ - t)`,
+  turns a (contractible) periodic solution of `X` into one of the reflected field
   `(t, x) ↦ -X (θ - t) x`.
 * `TauCeti.mem_contractiblePeriodicSolutions_of_tendstoUniformly`,
   `TauCeti.mem_contractiblePeriodicSolutions_of_tendstoUniformly_Ioi`: a `T`-periodic solution that
@@ -203,19 +204,21 @@ theorem curveVelocity_eq_of_mem_periodicSolutions {γ : ℝ → M} (hγ : γ ∈
   exact Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt (hγ.1 t).hasMFDerivWithinAt
     uniqueDiffWithinAt_univ
 
+/-- **Reflecting time.** If `γ` is a `T`-periodic solution of `X`, then `t ↦ γ (θ - t)` is a
+`T`-periodic solution of the reflected field `(t, x) ↦ -X (θ - t) x`. -/
+theorem comp_const_sub_mem_periodicSolutions {γ : ℝ → M} (hγ : γ ∈ periodicSolutions X T)
+    (θ : ℝ) : (fun t ↦ γ (θ - t)) ∈ periodicSolutions (fun t x ↦ -X (θ - t) x) T := by
+  refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩
+  · -- Both derivatives send `1` to `-X (θ - t)` at the current point.
+    exact (hγ.1 (θ - t)).comp_const_sub.congr_mfderiv (by ext; exact (smul_neg (1 : ℝ) _).symm)
+  · simp only [← sub_sub]
+    exact Periodic.sub_eq hγ.2 _
+
 /-- **Reversing time.** If `γ` is a `T`-periodic solution of `X`, then `t ↦ γ (-t)` is a
 `T`-periodic solution of the reversed field `(t, x) ↦ -X (-t) x`. -/
 theorem comp_neg_mem_periodicSolutions {γ : ℝ → M} (hγ : γ ∈ periodicSolutions X T) :
     (fun t ↦ γ (-t)) ∈ periodicSolutions (fun t x ↦ -X (-t) x) T := by
-  refine ⟨fun t ↦ ?_, Periodic.comp_neg hγ.2⟩
-  have hneg : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun t : ℝ ↦ -t) t
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (-1 : ℝ)) :=
-    (hasDerivAt_neg t).hasFDerivAt.hasMFDerivAt
-  have h : (1 : ℝ →L[ℝ] ℝ).smulRight (-X (-t) (γ (-t))) =
-      (1 : ℝ →L[ℝ] ℝ).smulRight (X (-t) (γ (-t))) ∘SL (1 : ℝ →L[ℝ] ℝ).smulRight (-1 : ℝ) := by
-    simp [ContinuousLinearMap.smulRight_comp_smulRight]
-  rw [h]
-  exact (hγ.1 (-t)).comp t hneg
+  simpa only [zero_sub] using comp_const_sub_mem_periodicSolutions hγ 0
 
 /-- **Reversing time**, as a characterization: `t ↦ γ (-t)` is a `T`-periodic solution of `X`
 exactly when `γ` is a `T`-periodic solution of the reversed field `(t, x) ↦ -X (-t) x`. -/
@@ -371,13 +374,9 @@ theorem comp_const_sub_mem_contractiblePeriodicSolutions {γ : ℝ → M}
     (hγ : γ ∈ contractiblePeriodicSolutions X T) (θ : ℝ) :
     (fun t ↦ γ (θ - t)) ∈ contractiblePeriodicSolutions (fun t x ↦ -X (θ - t) x) T := by
   obtain ⟨hγ, g, hg, hgγ⟩ := hγ
-  refine ⟨⟨fun t ↦ ?_, fun t ↦ ?_⟩,
+  exact ⟨comp_const_sub_mem_periodicSolutions hγ θ,
     g.comp ⟨fun z ↦ (θ : AddCircle T) - z, by fun_prop⟩, hg.comp_left _,
     fun t ↦ (congrArg g (AddCircle.coe_sub T θ t).symm).trans (hgγ (θ - t))⟩
-  · -- Both derivatives send `1` to `-X (θ - t)` at the current point.
-    exact (hγ.1 (θ - t)).comp_const_sub.congr_mfderiv (by ext; exact (smul_neg (1 : ℝ) _).symm)
-  · simp only [← sub_sub]
-    exact Periodic.sub_eq hγ.2 _
 
 section Reflect
 
