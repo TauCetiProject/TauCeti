@@ -675,6 +675,26 @@ theorem coeFn_inclusionLp_fieldMulCLM_ae_eq (hk : 1 ≤ k) {u : Fin 4 → H^{(k 
   rw [fieldMulCLM, comp_apply, inclusionLp_inclusion]
   exact coeFn_inclusionLp_fieldMulOrderPreservingCLM_ae_eq hk hu a hv
 
+/-- **Multiplication by a real coordinate of the field is self-adjoint.** If the coordinates of `u`
+are almost everywhere those of the real field `y`, then multiplication by the coordinate `a` of
+`x_m + y` is symmetric for the `L²` inner product:
+`⟪v, (x_m + y)_a w⟫_{L²} = ⟪(x_m + y)_a v, w⟫_{L²}` for `v, w ∈ H^(k+1)(ℂ)`. -/
+theorem inner_inclusionLp_fieldMulCLM_right_eq_left (hk : 1 ≤ k)
+    {u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)} {y : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hu : ∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦ (y z a : ℂ)) (a : Fin 4)
+    (v w : H^{(k : ℝ) + 1}(ℂ)) :
+    inner ℂ (inclusionLp (by positivity) v)
+        (inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (fieldMulCLM f m hk u a w)) =
+      inner ℂ (inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (fieldMulCLM f m hk u a v))
+        (inclusionLp (by positivity) w) := by
+  rw [L2.inner_def, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_inclusionLp_fieldMulCLM_ae_eq_mul (f := f) (m := m) hk hu a v,
+    coeFn_inclusionLp_fieldMulCLM_ae_eq_mul (f := f) (m := m) hk hu a w] with z hv hw
+  rw [hv, hw]
+  simp only [RCLike.inner_apply, map_mul, Complex.conj_ofReal]
+  ring
+
 /-- **The Sobolev linearized equation computes the pointwise one.** If the coordinates of
 `u` and `w` are almost everywhere those of the real fields `y` and `h`, with `h` of class `C¹`,
 then `sobolevLinearizedEquation f m hk u w` is almost everywhere the linearized equation
