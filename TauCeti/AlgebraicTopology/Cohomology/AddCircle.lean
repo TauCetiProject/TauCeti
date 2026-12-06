@@ -196,7 +196,7 @@ theorem singularCup_angularClass_self :
 
 /-- The unit circle `S¹ ⊆ ℝ²` and `ℝ / pℤ` are identified by a homeomorphism carrying the standard
 generator of `H₁(S¹; ℤ)` to the circuit class. -/
-private theorem exists_iso_sphere :
+theorem exists_iso_sphere :
     ∃ e : TopCat.sphere.{0} 1 ≅ TopCat.of (AddCircle p),
       ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ (ModuleCat.{0} ℤ))).map e.hom
         (singularHomologyTopCatSphereGenerator ℤ 0) = fundamentalClass p := by

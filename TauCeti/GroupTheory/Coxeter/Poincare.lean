@@ -241,22 +241,8 @@ theorem poincarePolynomial_of_unique_index [Finite W] [Unique B] :
     poincarePolynomial cs = 1 + Polynomial.X := by
   classical
   have : Fintype W := Fintype.ofFinite W
-  have hmem : ∀ w : W, w = 1 ∨ w = cs.simple (default : B) := fun w =>
-    cs.simple_induction_left (p := fun v => v = 1 ∨ v = cs.simple (default : B)) w (Or.inl rfl)
-      fun v i hv => by
-        rw [Subsingleton.elim i (default : B)]
-        rcases hv with h | h
-        · exact Or.inr (by rw [h, mul_one])
-        · exact Or.inl (by rw [h, cs.simple_mul_simple_self])
-  have hne : (1 : W) ≠ cs.simple (default : B) := by
-    intro h
-    have hlen := cs.length_simple (default : B)
-    rw [← h, cs.length_one] at hlen
-    exact absurd hlen (by norm_num)
-  have huniv : (Finset.univ : Finset W) = {1, cs.simple (default : B)} := by
-    ext w
-    simpa using hmem w
-  rw [poincarePolynomial_eq_sum, huniv, Finset.sum_insert (by simpa using hne),
+  rw [poincarePolynomial_eq_sum, cs.univ_eq_pair_of_unique_index,
+    Finset.sum_insert (by simpa using (cs.simple_ne_one (default : B)).symm),
     Finset.sum_singleton, cs.length_one, cs.length_simple, pow_zero, pow_one]
 
 end TauCeti

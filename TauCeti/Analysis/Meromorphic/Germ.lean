@@ -124,6 +124,10 @@ theorem mk_mul {f g : 𝕜 → 𝕜} (hf : MeromorphicAt f a) (hg : MeromorphicA
 def coordinate (a : 𝕜) : meromorphicGerms 𝕜 a :=
   mk (fun z ↦ z - a) ((MeromorphicAt.id a).sub (.const a a))
 
+/-- The local coordinate is represented by subtraction of the centre. -/
+theorem coordinate_eq_mk (a : 𝕜) :
+    coordinate a = mk (fun z ↦ z - a) ((MeromorphicAt.id a).sub (.const a a)) := (rfl)
+
 @[simp]
 theorem coe_coordinate :
     ((coordinate a : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) =

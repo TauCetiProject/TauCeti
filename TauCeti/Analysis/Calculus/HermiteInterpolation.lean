@@ -91,7 +91,7 @@ private theorem exists_iteratedDerivWithin_eq_eval_iterate_derivative {ι : Type
     (by rintro (_ | i) hi; exacts [hx, hvab i (hmem hi).1]) (fun o : Option ι ↦ o.elim 1 m)
     (by
       rw [sum_insertNone, Option.elim_none, add_comm]
-      exact congrArg (· + 1) (sum_filter_ne_zero s)) hzero
+      exact Nat.lt_succ_of_le (sum_filter_ne_zero s).ge) hzero
   exact ⟨ξ, hξ, sub_eq_zero.mp ((hg _ le_rfl ξ hξ).symm.trans hξ0)⟩
 
 /-- **The error of Hermite interpolation.** Let `N = ∑ i ∈ s, m i`, let the nodes `v i`, `i ∈ s`,

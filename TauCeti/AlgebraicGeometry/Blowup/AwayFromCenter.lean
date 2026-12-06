@@ -45,6 +45,8 @@ All results are in the namespace `TauCeti.AlgebraicGeometry`.
   disjoint from `V(I)`.
 * `isProper_toSpecZero_reesAlgebra`: for finitely generated `I`, the blowup `Proj R[It] ⟶ Spec R`
   is proper.
+* `quasiCompact_toSpecCoeff_reesAlgebra` and `compactSpace_proj_reesAlgebra`: the blowup morphism
+  is quasi-compact and its source is quasi-compact.
 
 ## References
 
@@ -178,5 +180,19 @@ theorem isProper_toSpecZero_reesAlgebra (hI : I.FG) :
   have : MorphismProperty.ContainsIdentities @IsProper :=
     MorphismProperty.IsMultiplicative.toContainsIdentities
   exact MorphismProperty.comp_mem (W := @IsProper) _ _ inferInstance (MorphismProperty.of_isIso _ _)
+
+/-- The blowup of an affine scheme along a finitely generated ideal is quasi-compact over
+its base. -/
+theorem quasiCompact_toSpecCoeff_reesAlgebra (hI : I.FG) :
+    QuasiCompact (Proj.toSpecCoeff (grade I)) := by
+  have h : IsProper (Proj.toSpecCoeff (grade I)) := by
+    rw [toSpecCoeff_reesAlgebra]
+    exact isProper_toSpecZero_reesAlgebra hI
+  exact @instQuasiCompactOfUniversallyClosed _ _ _ h.toUniversallyClosed
+
+/-- The blowup of an affine scheme along a finitely generated ideal is quasi-compact. -/
+theorem compactSpace_proj_reesAlgebra (hI : I.FG) : CompactSpace (Proj (grade I)) :=
+  @QuasiCompact.compactSpace_of_compactSpace _ _ _
+    (quasiCompact_toSpecCoeff_reesAlgebra hI) inferInstance
 
 end TauCeti.AlgebraicGeometry

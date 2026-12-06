@@ -71,6 +71,8 @@ the complex orientations of its source and target are those the symbol of `δ₀
 
 * `TauCeti.SeibergWitten.deformationSymbol o hkl ξ`: the principal symbol `σ_ξ` of
   `δ₀ = (-d*, √2 d⁺)`, a linear map `V → ℝ × ⋀² V`.
+* `Orientation.abelianDeformationSymbol`: the principal symbol of `(-2 d*, d⁺)`, with the
+  two-form component viewed in the ambient exterior square.
 * `TauCeti.SeibergWitten.deformationSymbolSelfDual o hkl ξ` and
   `TauCeti.SeibergWitten.deformationSymbolEquiv o hkl hξ`: `σ_ξ` valued in `ℝ × Λ⁺`, and as a
   linear isomorphism `V ≃ₗ[ℝ] ℝ × Λ⁺` for `ξ ≠ 0`.
@@ -88,6 +90,8 @@ the complex orientations of its source and target are those the symbol of `δ₀
   `TauCeti.SeibergWitten.deformationSymbol_injective`, and
   `TauCeti.SeibergWitten.deformationSymbolSelfDual_bijective`: ellipticity and bijectivity onto
   `ℝ × Λ⁺` for `ξ ≠ 0`.
+* `Orientation.abelianDeformationSymbol_injective`: the abelian symbol into `ℝ × ⋀² V`
+  is injective at nonzero covectors.
 * `TauCeti.SeibergWitten.deformationSymbol_map` and
   `TauCeti.SeibergWitten.deformationComplexStructure_map`: covariance under orientation-preserving
   (and complex-linear) isometries.
@@ -202,6 +206,32 @@ theorem deformationSymbol_injective {ξ : V} (hξ : ξ ≠ 0) :
     have hξ' : ‖ξ‖ ^ 2 ≠ 0 := by positivity
     exact (mul_eq_zero.1 (by linarith)).resolve_left hξ'
   simpa using this
+
+/-- The principal symbol of `(-2 d*, d⁺)` in an oriented four-dimensional inner product space.
+It rescales the function and bivector components of `deformationSymbol` by `2` and `√2 / 2`,
+respectively, with covectors identified with vectors by the inner product. The two-form
+component is viewed in the ambient exterior square. -/
+def _root_.Orientation.abelianDeformationSymbol (ξ : V) : V →ₗ[ℝ] ℝ × ⋀[ℝ]^2 V :=
+  (LinearEquiv.toLinearMap <|
+    (LinearEquiv.smulOfUnit (M := ℝ) (Units.mk0 (2 : ℝ) two_ne_zero)).prodCongr
+      (LinearEquiv.smulOfUnit (M := ⋀[ℝ]^2 V)
+        (Units.mk0 (√2 / 2 : ℝ)
+          (div_ne_zero (ne_of_gt (Real.sqrt_pos.2 zero_lt_two)) two_ne_zero)))) ∘ₗ
+    deformationSymbol o (Fact.out : finrank ℝ V = 4).symm ξ
+
+/-- `abelianDeformationSymbol` multiplies the normalized symbol's components by `2` and `√2 / 2`. -/
+@[simp]
+theorem _root_.Orientation.abelianDeformationSymbol_apply (ξ v : V) :
+    o.abelianDeformationSymbol ξ v =
+      ((2 : ℝ) • (deformationSymbol o (Fact.out : finrank ℝ V = 4).symm ξ v).1,
+        (√2 / 2 : ℝ) • (deformationSymbol o (Fact.out : finrank ℝ V = 4).symm ξ v).2) := (rfl)
+
+/-- The principal symbol `Orientation.abelianDeformationSymbol` of the abelian deformation operator
+is injective at every nonzero covector `ξ`. -/
+theorem _root_.Orientation.abelianDeformationSymbol_injective {ξ : V} (hξ : ξ ≠ 0) :
+    Function.Injective (o.abelianDeformationSymbol ξ) := by
+  rw [Orientation.abelianDeformationSymbol, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+  exact (LinearEquiv.injective _).comp (deformationSymbol_injective o _ hξ)
 
 /-- At `ξ` itself the symbol is `σ_ξ(ξ) = (‖ξ‖², 0)`. -/
 @[simp]
@@ -521,7 +551,7 @@ theorem deformationSymbol_comp_toLinearMap (ξ : V) :
     simp only [deformationSymbol_apply_fst, deformationComplexStructure_apply_fst,
       deformationSymbol_apply_snd, real_inner_smul_right, inner_add_right]
     have hs := o.isSymmetric_hodgeStar_of_even even_two hkl J.kahlerForm (ιMulti ℝ 2 ![ξ, a])
-    simp only [LinearEquiv.coe_coe] at hs
+    simp only [LinearEquiv.coe_toLinearMap] at hs
     rw [← hs, hω, AlmostComplexStructure.inner_kahlerForm_ιMulti hJ,
       AlmostComplexStructure.inner_apply_left hJ]
     linear_combination (-⟪ξ, J a⟫ / 2) * Real.mul_self_sqrt zero_le_two

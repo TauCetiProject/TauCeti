@@ -81,7 +81,7 @@ theorem cotangentLiouvilleForm_cotangentFiberTranslate_real_apply
     simp
   have hpv : x.2 (v 0).1 = (v 0).1 * x.2 1 := by
     rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
-  simp only [ContinuousAlternatingMap.sub_apply, cotangentLiouvilleForm_apply,
+  simp only [_root_.sub_apply, cotangentLiouvilleForm_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply, ContinuousLinearMap.coe_fst']
   rw [hσv, hpv]
   ring

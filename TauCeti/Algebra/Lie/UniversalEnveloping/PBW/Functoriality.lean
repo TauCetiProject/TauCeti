@@ -315,6 +315,16 @@ theorem mapGradedPiece_mk (f : LieHom R L M) (k : ℕ)
   rw [mapGradedPiece]
   exact TauCeti.Algebra.wordFiltration.mapGradedPiece_mk _ _ _ _ x
 
+/-- On PBW filtration representatives, the induced map on a PBW graded piece is the PBW
+filtration map followed by the canonical projection. -/
+@[simp]
+theorem mapGradedPiece_pbwGradedPieceMk (f : LieHom R L M) (k : ℕ)
+    (x : pbwFiltration R L k) :
+    mapGradedPiece R f k (pbwGradedPieceMk R L k x) =
+      pbwGradedPieceMk R M k (mapFiltration R f k x) := by
+  rw [pbwGradedPieceMk_apply, pbwGradedPieceMk_apply, mapGradedPiece_mk]
+  simp only [mapFiltration_apply]
+
 /-- The identity Lie homomorphism induces the identity on every PBW graded piece. -/
 @[simp]
 theorem mapGradedPiece_id (k : ℕ) :

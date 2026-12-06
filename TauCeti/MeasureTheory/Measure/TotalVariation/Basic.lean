@@ -53,7 +53,10 @@ estimates into total-variation estimates.
   of them;
 * `MeasureTheory.etvDist_eq_two_mul_measure_univ_sub_inf`: for a finite measure and a measure of
   the same total mass, `etvDist μ ν` is twice the mass of `μ` not shared with `ν`, the shared part
-  being the infimum `μ ⊓ ν`;
+  being the infimum `μ ⊓ ν`; `MeasureTheory.tvDist_eq_two_mul_measureReal_univ_sub_inf` is its
+  real-valued form;
+* `MeasureTheory.tvDist_div_two_le_of_smul_le`: if the probability measure `μ` dominates
+  `(1 - s) • ν` for the probability measure `ν`, then half their distance is at most `s`;
 * `MeasureTheory.etvDist_le_of_forall_le_add`: eventwise bounds in both directions bound the
   total variation distance;
 * `MeasureTheory.etvDist_le_two_mul_iff`: for finite measures of equal total mass,
@@ -179,6 +182,36 @@ theorem etvDist_eq_two_mul_measure_univ_sub_inf (h : μ univ = ν univ) :
     rw [inter_univ, inter_univ, ← iSup_measure_sub_eq_iSup_measurableSet, ← tsub_tsub]
     exact le_iSup_of_le tᶜ
       (tsub_le_tsub_right (tsub_le_iff_left.2 (measure_univ_le_add_compl t)) _)
+
+omit [IsFiniteMeasure ν] in
+/-- The real-valued form of `etvDist_eq_two_mul_measure_univ_sub_inf`: for a finite measure `μ`
+and a measure `ν` of the same total mass, `tvDist μ ν` is twice the real mass of `μ` not shared
+with `ν`. -/
+theorem tvDist_eq_two_mul_measureReal_univ_sub_inf (h : μ univ = ν univ) :
+    tvDist μ ν = 2 * (μ.real univ - (μ ⊓ ν).real univ) := by
+  have : IsFiniteMeasure (μ ⊓ ν) := isFiniteMeasure_of_le μ inf_le_left
+  rw [tvDist, etvDist_eq_two_mul_measure_univ_sub_inf h, ENNReal.toReal_mul,
+    ENNReal.toReal_sub_of_le ((inf_le_left : μ ⊓ ν ≤ μ) univ) (measure_ne_top μ univ)]
+  simp [measureReal_def]
+
+omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
+/-- **Total variation from a minorization.** If the probability measure `μ` dominates
+`(1 - s) • ν` for the probability measure `ν`, then half the total variation distance between `μ`
+and `ν` is at most `s`: the common part `μ ⊓ ν` has mass at least `1 - s`. The hypothesis forces
+`0 ≤ s`. -/
+theorem tvDist_div_two_le_of_smul_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {s : ℝ}
+    (h : ENNReal.ofReal (1 - s) • ν ≤ μ) : tvDist μ ν / 2 ≤ s := by
+  set c := ENNReal.ofReal (1 - s)
+  -- Evaluating at `univ` gives `c ≤ 1`, so `c • ν` also lies below `ν`.
+  have hc : c ≤ 1 := by simpa using h univ
+  have hν : c • ν ≤ ν := Measure.le_iff'.2 fun A ↦ mul_le_of_le_one_left' hc
+  -- The common part `μ ⊓ ν` dominates `c • ν`, so its mass is at least `1 - s`.
+  have : IsFiniteMeasure (μ ⊓ ν) := isFiniteMeasure_of_le μ inf_le_left
+  have hinf := ENNReal.toReal_mono (measure_ne_top _ univ) (le_inf h hν univ)
+  rw [smul_apply, measure_univ, smul_eq_mul, mul_one, ENNReal.toReal_ofReal', ← measureReal_def]
+    at hinf
+  linarith [le_max_left (1 - s) 0, probReal_univ (μ := μ),
+    tvDist_eq_two_mul_measureReal_univ_sub_inf (μ := μ) (ν := ν) (by simp)]
 
 /-- **Total variation from eventwise bounds.** If every measurable event has `μ`-mass at most its
 `ν`-mass plus `c`, and `ν`-mass at most its `μ`-mass plus `d`, then `etvDist μ ν ≤ c + d`. -/

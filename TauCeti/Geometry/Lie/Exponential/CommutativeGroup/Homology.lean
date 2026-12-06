@@ -142,7 +142,7 @@ theorem lieExpFirstHomologyEquiv_apply (c : ((singularChains ℤ).obj (TopCat.of
     lieExpFirstHomologyEquiv (I := I) (G := G) c =
       (lieExpAddMonoidHom (I := I) (G := G)).ker.orbitRelQuotientFirstHomologyEquiv
         (ContinuousMap.singularHomologyMap ℤ 1
-          ((lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)).symm : C(_, _)) c) := by
+          (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)).symm.toContinuousMap c) := by
   rw [lieExpFirstHomologyEquiv]
   -- The composite is typed at `((singularChains ℤ).obj X).homology 1` while `singularHomologyIso`
   -- is typed at `singularHomologyFunctor`, so `rw` cannot match the lemmas about the composite and
@@ -160,7 +160,7 @@ by `TauCeti.lieExpOrbitRelQuotientHomeomorph`. -/
 theorem lieExpFirstHomologyEquiv_symm_apply (l : (lieExpAddMonoidHom (I := I) (G := G)).ker) :
     (lieExpFirstHomologyEquiv (I := I) (G := G)).symm l =
       ContinuousMap.singularHomologyMap ℤ 1
-        (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G) : C(_, _))
+        (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)).toContinuousMap
         ((lieExpAddMonoidHom (I := I) (G := G)).ker.orbitRelQuotientFirstHomologyEquiv.symm l) := by
   rw [lieExpFirstHomologyEquiv]
   -- As in `TauCeti.lieExpFirstHomologyEquiv_apply`, the lemmas are chained by `Eq.trans`; the
@@ -181,7 +181,7 @@ theorem lieExpFirstHomologyEquiv_singularHomologyMap_lieExpOrbitRelQuotientHomeo
       (lieExpAddMonoidHom (I := I) (G := G)).ker (LeftInvariantDerivation I G)))).homology 1) :
     lieExpFirstHomologyEquiv (I := I) (G := G)
         (ContinuousMap.singularHomologyMap ℤ 1
-          (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G) : C(_, _)) c) =
+          (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)).toContinuousMap c) =
       (lieExpAddMonoidHom (I := I) (G := G)).ker.orbitRelQuotientFirstHomologyEquiv c := by
   rw [lieExpFirstHomologyEquiv_apply, ← ContinuousMap.singularHomologyMap_comp,
     Homeomorph.symm_comp_toContinuousMap, ContinuousMap.singularHomologyMap_id]
@@ -195,6 +195,7 @@ theorem lieExpFirstHomologyEquiv_loopClass {g : G} (γ : Path g g)
           LeftInvariantDerivation I G) = Γ 1 - Γ 0 := by
   rw [lieExpFirstHomologyEquiv_apply, ContinuousMap.singularHomologyMap_loopClass]
   refine AddSubgroup.orbitRelQuotientFirstHomologyEquiv_loopClass _ _ Γ (funext fun t ↦ ?_)
+  change _ = (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)).symm (γ t)
   simp [← hΓ t]
 
 /-- **Naturality.** Let `ψ : G → G'` be a continuous map and `f : 𝔤 → 𝔤'` a continuous additive
@@ -215,14 +216,14 @@ theorem lieExpFirstHomologyEquiv_singularHomologyMap_of_lieExp
   -- The homeomorphisms with the orbit spaces, as continuous maps. Their types are written out
   -- because the coercion from a homeomorphism does not elaborate against an unknown domain.
   let e : C(AddAction.orbitRel.Quotient (lieExpAddMonoidHom (I := I) (G := G)).ker
-      (LeftInvariantDerivation I G), G) := lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)
+      (LeftInvariantDerivation I G), G) :=
+    (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)).toContinuousMap
   let e' : C(AddAction.orbitRel.Quotient (lieExpAddMonoidHom (I := I') (G := G')).ker
-      (LeftInvariantDerivation I' G'), G') := lieExpOrbitRelQuotientHomeomorph (I := I') (G := G')
+      (LeftInvariantDerivation I' G'), G') :=
+    (lieExpOrbitRelQuotientHomeomorph (I := I') (G := G')).toContinuousMap
   -- Read `ψ` on the orbit spaces, where it is induced by `f`.
   let φ : C(_, _) :=
-    ((lieExpOrbitRelQuotientHomeomorph (I := I') (G := G')).symm :
-      C(G', AddAction.orbitRel.Quotient (lieExpAddMonoidHom (I := I') (G := G')).ker
-        (LeftInvariantDerivation I' G'))).comp (ψ.comp e)
+    (lieExpOrbitRelQuotientHomeomorph (I := I') (G := G')).symm.toContinuousMap.comp (ψ.comp e)
   have hφ : ∀ v, φ (_root_.Quotient.mk _ v) =
       _root_.Quotient.mk (AddAction.orbitRel (lieExpAddMonoidHom (I := I') (G := G')).ker _)
         (f v) := fun v ↦ by

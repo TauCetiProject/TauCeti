@@ -96,6 +96,10 @@ instance : AddCommGroup (MatlisDual R E N) := inferInstanceAs (AddCommGroup (N �
 
 instance : Module R (MatlisDual R E N) := inferInstanceAs (Module R (N →ₗ[R] E))
 
+/-- The Matlis dual of a subsingleton module vanishes. -/
+instance [Subsingleton N] : Subsingleton (MatlisDual R E N) :=
+  inferInstanceAs (Subsingleton (N →ₗ[R] E))
+
 /-- The underlying `R`-module of `D_R N` is the module of linear maps `N → E`. -/
 def equivLinearMap : MatlisDual R E N ≃ₗ[R] (N →ₗ[R] E) := LinearEquiv.refl R _
 
@@ -666,7 +670,7 @@ theorem MatlisDual.bijective_map [Module A N] [IsScalarTower R A N]
     simpa using congr(equivLinearMap R E N ($hgh φ) x)
   · ext φ x
     rw [map_apply, ← evalEquiv_apply (A := A) hE hN', LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
     simp [ev]
 
 /-- **Matlis duality is fully faithful on right modules.** Dualizing is a bijection from morphisms
@@ -690,7 +694,7 @@ theorem MatlisDual.bijective_mapOp [Module Aᵐᵒᵖ N] [IsScalarTower R Aᵐ�
     simpa using congr(equivLinearMap R E N ($hgh φ) x)
   · ext φ x
     rw [mapOp_apply, ← evalEquivOp_apply (A := A) hE hN', LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
     simp [ev]
 
 /-- **A retract of a Matlis dual dualizes to a retract**: if a left `A`-module `I` is a retract of
@@ -705,7 +709,7 @@ theorem MatlisDual.exists_retract_of_retract [Module Aᵐᵒᵖ N] [IsScalarTowe
       r' ∘ₗ s' = LinearMap.id := by
   refine ⟨map s ∘ₗ (evalEquivOp hE hN).toLinearMap,
     (evalEquivOp hE hN).symm.toLinearMap ∘ₗ map r, LinearMap.ext fun φ ↦ ?_⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   rw [← LinearMap.comp_apply (map s), ← map_comp, hrs, map_id, LinearMap.id_apply]
 
 /-- **A module with projective dual is injective.** If `E` is injective and `R` is small in its

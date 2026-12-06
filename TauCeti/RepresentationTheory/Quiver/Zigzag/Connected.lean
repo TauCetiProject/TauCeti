@@ -279,7 +279,7 @@ def connectedComponentEquiv :
     intro i
     exact congr_arg G.connectedComponentMk (vertexEquiv_symm_vertex G i)
   right_inv := by
-    apply Quotient.ind'
+    apply Quotient.ind
     intro i
     refine (weaklyConnectedComponent_eq_iff G _ i).2 ?_
     simpa only [vertexEquiv_symm_vertex] using SimpleGraph.Reachable.refl _

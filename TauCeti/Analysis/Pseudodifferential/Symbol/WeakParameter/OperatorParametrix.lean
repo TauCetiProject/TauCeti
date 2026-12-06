@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Parametrix
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 
 /-!
 # The right and left parametrices of `1 - r A` as operators, in the weakly parametric calculus
@@ -40,7 +41,8 @@ an error of size `O(‖λ‖⁻¹)` from `H^s` to `H^{s + N - d}`.
 ## The remainder
 
 Unlike for the strongly parametric right parametrix of a differential operator
-(`TauCeti.ParameterSymbol.smul_quantizeSchwartzValue_rightParametrix_eq_add`), `p` is a general
+(`TauCeti.ParameterSymbol.smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq` applied to
+`TauCeti.ParameterSymbol.sum_coefficient_sharpTerm_rightParametrix`), `p` is a general
 symbol, so the composition expansion of `p # (ψ₁ Bₙ(r))` does not stop: it is the sum of its first
 `N` terms plus the remainder `R_N(p, ψ₁ Bₙ(r))` of order `d - N`
 (`TauCeti.Symbol.sharp_eq_sum_sharpTerm_add_sharpRemainder`). The seminorms of that remainder are

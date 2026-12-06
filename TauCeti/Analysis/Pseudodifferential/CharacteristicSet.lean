@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.VectorValued
 public import TauCeti.Analysis.Pseudodifferential.Microlocality
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Elliptic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Distribution.WaveFrontSet.SingularSupport
@@ -17,7 +17,6 @@ import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Analysis.Pseudodifferential.Composition.Parametrix
 import TauCeti.Analysis.Pseudodifferential.Microlocal
 import TauCeti.Analysis.Pseudodifferential.MicrolocalCutoff
-import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 
 /-!
@@ -122,6 +121,7 @@ microlocally `H^{s + m}` at `(x₀, ξ₀)`. The order shift for systems is entr
 ## Main results
 
 * `TauCeti.Symbol.characteristicSet`: the characteristic set of a symbol.
+* `TauCeti.Symbol.mem_characteristicSet_congr`: it only depends on the symbol near each position.
 * `TauCeti.Symbol.characteristicSet_add_inclusion`,
   `TauCeti.Symbol.characteristicSet_eq_of_isSmoothing_sub`: adding a symbol of lower order, or a
   smoothing symbol, does not change the characteristic set.
@@ -219,11 +219,43 @@ theorem smul_mem_characteristicSet_iff {a : Symbol n V W m} {x ξ : CoordinateSp
   exact ⟨fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, (key h₃).1 h₂, h₃, h₄⟩,
     fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, (key h₃).2 h₂, h₃, h₄⟩⟩
 
+/-- **The characteristic set is local.** If the coefficients of two symbols of order `m` agree at
+all positions near `x`, then `(x, ξ)` is a characteristic point of one exactly when it is one of the
+other. -/
+theorem mem_characteristicSet_congr {a b : Symbol n V W m} {x ξ : CoordinateSpace n}
+    (h : ∀ᶠ y in 𝓝 x, ∀ η, a.coefficient (y, η) = b.coefficient (y, η)) :
+    (x, ξ) ∈ a.characteristicSet ↔ (x, ξ) ∈ b.characteristicSet := by
+  -- Ellipticity on a conic neighbourhood passes between `a` and `b` over the positions where
+  -- they agree.
+  have key {a b : Symbol n V W m} (h : ∀ᶠ y in 𝓝 x, ∀ η, a.coefficient (y, η) =
+      b.coefficient (y, η)) (hb : (x, ξ) ∉ b.characteristicSet) :
+      (x, ξ) ∉ a.characteristicSet := fun ha ↦ by
+    obtain ⟨U, hU, Γ, hΓ, hξΓ, hcone, R, hell⟩ :=
+      not_not.1 (not_and.1 (mem_characteristicSet_iff.not.1 hb) ha.1)
+    set U' := U ∩ {y | ∀ η, a.coefficient (y, η) = b.coefficient (y, η)}
+    exact ha.2 ⟨U', inter_mem hU h, Γ, hΓ, hξΓ, hcone, R,
+      (hell.mono (S' := {q | q.1 ∈ U' ∧ q.2 ∈ Γ ∧ R ≤ ‖q.2‖}) fun p hp ↦ ⟨hp.1.1, hp.2⟩).congr rfl
+        fun p hp ↦ hp.1.2 p.2⟩
+  exact ⟨not_imp_not.1 (key h), not_imp_not.1 (key (h.mono fun _ hy η ↦ (hy η).symm))⟩
+
 /-- A symbol elliptic above some radius has no characteristic points. -/
 theorem IsEllipticAbove.characteristicSet_eq_empty {a : Symbol n V W m} {R : ℝ}
     (ha : a.IsEllipticAbove R) : a.characteristicSet = ∅ :=
   eq_empty_iff_forall_notMem.2 fun _ hp ↦ hp.2 ⟨univ, univ_mem, univ, isOpen_univ, mem_univ _,
     fun _ _ _ _ ↦ mem_univ _, R, (isEllipticAbove_iff_isEllipticOn.1 ha).mono fun _ hq ↦ hq.2.2⟩
+
+/-- A symbol of order `m` that agrees with a symbol `a` elliptic above some radius at large
+frequencies over a neighbourhood of `x₀` and an open cone containing `ξ₀` is not characteristic
+at `(x₀, ξ₀)`. -/
+theorem notMem_characteristicSet_of_coefficient_eq {a c : Symbol n V W m} {R₀ : ℝ}
+    (ha : a.IsEllipticAbove R₀) {x₀ ξ₀ : CoordinateSpace n} {U Γ : Set (CoordinateSpace n)}
+    (hU : U ∈ 𝓝 x₀) (hΓ : IsOpen Γ) (hξ₀ : ξ₀ ∈ Γ) (hcone : ∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ)
+    {R : ℝ} (hcΓ : ∀ x ∈ U, ∀ ξ ∈ Γ, R ≤ ‖ξ‖ → c.coefficient (x, ξ) = a.coefficient (x, ξ)) :
+    (x₀, ξ₀) ∉ c.characteristicSet := fun h ↦
+  h.2 ⟨U, hU, Γ, hΓ, hξ₀, hcone, max R R₀,
+    ((isEllipticAbove_iff_isEllipticOn.1 ha).mono
+      (S' := {q | q.1 ∈ U ∧ q.2 ∈ Γ ∧ max R R₀ ≤ ‖q.2‖}) fun _ hp ↦ le_of_max_le_right hp.2.2).congr
+      rfl fun p hp ↦ hcΓ p.1 hp.1 p.2 hp.2.1 (le_of_max_le_left hp.2.2)⟩
 
 /-- A symbol of order `0` that is the identity at large frequencies over a neighbourhood of `x₀`
 and an open cone containing `ξ₀` is not characteristic at `(x₀, ξ₀)`. -/
@@ -231,9 +263,11 @@ theorem notMem_characteristicSet_of_eq_id {c : Symbol n V V 0} {x₀ ξ₀ : Coo
     {U Γ : Set (CoordinateSpace n)} (hU : U ∈ 𝓝 x₀) (hΓ : IsOpen Γ) (hξ₀ : ξ₀ ∈ Γ)
     (hcone : ∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) {R : ℝ}
     (hcΓ : ∀ x ∈ U, ∀ ξ ∈ Γ, R ≤ ‖ξ‖ → c.coefficient (x, ξ) = ContinuousLinearMap.id ℂ V) :
-    (x₀, ξ₀) ∉ c.characteristicSet := fun h ↦
-  h.2 ⟨U, hU, Γ, hΓ, hξ₀, hcone, R,
-    isEllipticOn_of_coefficient_eq_id fun p hp ↦ hcΓ p.1 hp.1 p.2 hp.2.1 hp.2.2⟩
+    (x₀, ξ₀) ∉ c.characteristicSet :=
+  notMem_characteristicSet_of_coefficient_eq
+    (isUniformlyEllipticAbove_const (T := ContinuousLinearMap.id ℂ V)
+      ⟨ContinuousLinearEquiv.refl ℂ V, rfl⟩ 0).isEllipticAbove hU hΓ hξ₀ hcone
+    fun x hx ξ hξ hR ↦ by rw [hcΓ x hx ξ hξ hR, coefficient_const]
 
 /-- A symbol elliptic in a conic neighbourhood of `(x₀, ξ₀)` stays elliptic there, at larger
 frequencies, after adding a symbol of lower order: over a compact ball of positions the

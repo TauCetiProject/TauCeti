@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.CMField
+public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.RamificationInertia.Galois
-import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.RingTheory.Ideal.Pointwise
 
 /-!
 # Inertness in a CM field through complex conjugation
@@ -34,8 +32,9 @@ of friendly places (Lawrence–Venkatesh, §2.4, Definition 2.7).
 * `NumberField.IsCMField.inertiaDeg_eq_two_mul_iff_complexConj_smul_eq`: a prime `P` of a CM field
   unramified over `ℚ` satisfies `f(P | ℤ) = 2 f(w | ℤ)`, for `w` the prime of `K⁺` below it,
   exactly when complex conjugation fixes `P`.
-* `NumberField.IsCMField.under_complexConj_smul`: for CM fields `K ⊆ E`, contracting a prime of
-  `E` to `K` intertwines the two complex conjugations.
+* `NumberField.IsCMField.complexConj_smul_under_eq_of_isScalarTower`: an equation between
+  contractions of ideals that holds for the complex conjugation of a CM field `E` also holds for
+  that of a CM subfield `K ⊆ E`.
 
 ## References
 
@@ -87,12 +86,14 @@ theorem inertiaDeg_eq_two_mul_iff_complexConj_smul_eq (P : Ideal (𝓞 K)) [P.Is
   rw [← inertiaDeg_eq_two_iff_complexConj_smul_eq P he.2, Ideal.inertiaDeg_tower w P, mul_comm,
     Nat.mul_left_inj (Ideal.inertiaDeg_pos w ℤ).ne']
 
-/-- **Contraction to a CM subfield intertwines complex conjugations.** For CM fields `K ⊆ E`
-and an ideal `Q` of `𝓞 E`, the contraction of `complexConj E • Q` to `𝓞 K` is `complexConj K`
-applied to the contraction of `Q`. -/
-theorem under_complexConj_smul {E : Type*} [Field E] [NumberField E] [IsCMField E] [Algebra K E]
-    (Q : Ideal (𝓞 E)) :
-    (complexConj E • Q).under (𝓞 K) = complexConj K • Q.under (𝓞 K) :=
-  Ideal.under_smul_eq_smul_under (fun x ↦ (complexConj_smul_algebraMap_ringOfIntegers E x).symm) Q
+/-- **Contraction along a tower of CM fields.** For CM fields `K ⊆ E` inside a field `L` and
+ideals `P, P'` of `𝓞 L`, if the complex conjugation of `E` carries the contraction of `P` to `𝓞 E`
+to that of `P'`, then the complex conjugation of `K` carries the contraction of `P` to `𝓞 K` to
+that of `P'`. -/
+theorem complexConj_smul_under_eq_of_isScalarTower {E L : Type*} [Field E] [NumberField E]
+    [IsCMField E] [Field L] [Algebra K E] [Algebra K L] [Algebra E L] [IsScalarTower K E L]
+    {P P' : Ideal (𝓞 L)} (h : complexConj E • P.under (𝓞 E) = P'.under (𝓞 E)) :
+    complexConj K • P.under (𝓞 K) = P'.under (𝓞 K) := by
+  rw [← Ideal.under_under (B := 𝓞 E) P, ← under_complexConj_smul, h, Ideal.under_under]
 
 end NumberField.IsCMField

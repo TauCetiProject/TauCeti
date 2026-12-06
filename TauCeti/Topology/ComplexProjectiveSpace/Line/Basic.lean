@@ -162,7 +162,7 @@ the frame `f`. -/
 def lineSphereFamily :
     C(finiteOrthonormalFrame ℂ 2 (n + 1), C(Sphere2, ComplexProjectiveSpace n)) :=
   ((lineMap n).comp ((ContinuousMap.id _).prodMap
-    (homeomorphSphere2.symm : C(Sphere2, ComplexProjectiveSpace 1)))).curry
+    homeomorphSphere2.symm.toContinuousMap)).curry
 
 /-- The two-sphere of a frame is its projective line, read through `CP¹ ≃ₜ S²`. -/
 theorem lineSphereFamily_apply (f : finiteOrthonormalFrame ℂ 2 (n + 1)) (x : Sphere2) :

@@ -26,8 +26,8 @@ tests these statements on `ℝ`.
   (`TauCeti.exists_contMDiffMap_isProperMap_natCeil_abs_le`).
 * **A bounded function is no exhaustion.** The sublevel `{arctan ≤ 2}` is all of `ℝ`
   (`TauCeti.setOf_arctan_le_two`), so `arctan` is not proper (`TauCeti.not_isProperMap_arctan`).
-  In general a proper map into a proper metric space with bounded range has a compact source
-  (`IsProperMap.compactSpace_of_isBounded_range`).
+  In general a proper map into a proper metric space has bounded range exactly when its source is
+  compact (`IsProperMap.isBounded_range_iff_compactSpace`).
 
 The remaining tests need no new statement. The function `x ↦ x²` is Morse
 (`TauCeti.isMorse_sq_real`), proper (`TauCeti.isProperMap_pow`) and bounded below by `0`; every
@@ -81,6 +81,6 @@ theorem setOf_arctan_le_two : {x : ℝ | arctan x ≤ 2} = univ :=
 /-- The bounded function `arctan` is not proper on `ℝ`. -/
 theorem not_isProperMap_arctan : ¬ IsProperMap arctan := fun h ↦
   not_compactSpace_iff.2 inferInstance
-    (h.compactSpace_of_isBounded_range (range_arctan ▸ Metric.isBounded_Ioo _ _))
+    (h.isBounded_range_iff_compactSpace.1 (range_arctan ▸ Metric.isBounded_Ioo _ _))
 
 end TauCeti

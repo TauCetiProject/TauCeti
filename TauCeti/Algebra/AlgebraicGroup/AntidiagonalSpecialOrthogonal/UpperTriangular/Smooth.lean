@@ -145,11 +145,8 @@ theorem map_quotient_mk_surjective_of_sq_eq_bot [Invertible (2 : S)] (I : Ideal 
   obtain ⟨g₁, hg₁_upper, hg₁J, hg₁_map⟩ := exists_correction hI hg₀ hE
   rw [hg₀_map] at hg₁_map
   -- Its determinant squares to one and is one modulo `I`, hence one.
-  have hdet_sq : g₁.det ^ 2 = 1 := by
-    have h := congrArg Matrix.det hg₁J
-    rw [det_mul, det_mul, det_transpose] at h
-    apply isUnit_det_formMatrix.mul_left_cancel
-    linear_combination h
+  have hdet_sq : g₁.det ^ 2 = 1 :=
+    (sq _).trans (det_mul_self_eq_one_of_mul_formMatrix_mul_transpose_eq hg₁J)
   have hdet₁ : g₁.det = 1 := by
     refine Ideal.eq_one_of_sq_eq_one_of_sub_one_mem hI (isUnit_of_invertible 2) ?_ hdet_sq
     rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, RingHom.map_det, RingHom.mapMatrix_apply,

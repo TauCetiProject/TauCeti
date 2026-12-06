@@ -72,6 +72,8 @@ equivalence.
   functor, with evaluation and coevaluation computed by
   `CategoryTheory.Functor.mapExactPairing_evaluation` and
   `CategoryTheory.Functor.mapExactPairing_coevaluation`;
+* `CategoryTheory.Functor.map_tensorLeftAdjunction_counit_app`: `F` carries the counit of the
+  adjunction attached to an exact pairing to the counit for the image pairing;
 * `CategoryTheory.Functor.mapHasLeftDual` and `CategoryTheory.Functor.mapHasRightDual`: the image
   of an object with a left or right dual has the image of that dual as a dual;
 * `CategoryTheory.Functor.mapRightDualIso`: the comparison `F.obj Xᘁ ≅ (F.obj X)ᘁ`, characterized
@@ -172,6 +174,23 @@ theorem mapExactPairing_coevaluation (X Y : C) [ExactPairing X Y] :
     @ExactPairing.coevaluation D _ _ (F.obj X) (F.obj Y) (F.mapExactPairing X Y) =
       ε F ≫ F.map (η_ X Y) ≫ δ F X Y :=
   (rfl)
+
+/-- A strong monoidal functor carries the counit of the adjunction `tensorLeft Y ⊣ tensorLeft X`
+attached to an exact pairing `ExactPairing X Y` to the counit for the image pairing
+`F.mapExactPairing X Y`, preceded by the tensor comparisons of `F`. -/
+theorem map_tensorLeftAdjunction_counit_app (X Y : C) [ExactPairing X Y] (T : C) :
+    letI := F.mapExactPairing X Y
+    F.map ((tensorLeftAdjunction X Y).counit.app T) =
+      δ F Y (X ⊗ T) ≫ F.obj Y ◁ δ F X T ≫
+        (tensorLeftAdjunction (F.obj X) (F.obj Y)).counit.app (F.obj T) := by
+  simp only [TauCeti.tensorLeftAdjunction_counit_app]
+  -- Reassociate the two tensor comparisons to cancel the image of the associator.
+  rw [δ_comp_whiskerLeft_δ_assoc, Iso.hom_inv_id_assoc]
+  -- Expand the image evaluation and cancel the tensor comparison on the pairing.
+  rw [← comp_whiskerRight_assoc, mapExactPairing_evaluation, δ_μ_assoc]
+  -- Move the image of evaluation through the remaining comparison and apply unit coherence.
+  rw [comp_whiskerRight_assoc, δ_natural_left_assoc, left_unitality_hom]
+  simp only [Functor.map_comp]
 
 variable (F)
 

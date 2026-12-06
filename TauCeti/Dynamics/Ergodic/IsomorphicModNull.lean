@@ -60,6 +60,11 @@ isomorphic mod 0 in the sense of `IsIsomorphicModNull`.
   `MeasureTheory.exists_measurableSet_mapsTo_of_ae`: an invariant conull `X₁` where `g ∘ f = id`
   and `f ∘ T = S ∘ f`, an invariant conull `Y₀` where `f ∘ g = id` and `g` lands in `X₁`, and
   `X₁ ∩ f ⁻¹' Y₀` (`MeasureTheory.QuasiMeasurePreserving.exists_measurableSet_invOn`).
+* `TauCeti.isIsomorphicModNull_restrict_of_ae_mem`: a measure-preserving system is isomorphic mod 0
+  to its restriction to an invariant measurable set of full measure, with the pulled-back measure.
+  The left inverse of the inclusion is the factor map
+  (`TauCeti.isFactorMap_invFun_restrict_of_ae_mem`), and the restriction preserves the pulled-back
+  measure (`TauCeti.measurePreserving_restrict_of_ae_mem`).
 * `TauCeti.not_isIsomorphicModNull_id_not`: on two points of equal mass the identity and the
   swap are not isomorphic mod 0 (the swap is ergodic, the identity is not), although both preserve
   the measure.
@@ -500,6 +505,58 @@ theorem ergodic_iff (h : IsIsomorphicModNull T μ S ν) (hT : Measurable T) (hS 
     ⟨fun h ↦ e.isFactorMap.ergodic h hS, fun h ↦ e.isFactorMap_invFun.ergodic h hT⟩
 
 end IsIsomorphicModNull
+
+section Restrict
+
+variable {s : Set X}
+
+/-- On a measurable set of full measure, the left inverse of the inclusion is the forward map of a
+mod-0 isomorphism onto the set with the pulled-back measure. -/
+private theorem exists_mod0MeasureIso_toFun_eq_invFun_subtypeVal [Nonempty s]
+    (hs : MeasurableSet s) (hae : ∀ᵐ x ∂μ, x ∈ s) :
+    ∃ e : Mod0MeasureIso X s μ (μ.comap Subtype.val),
+      e.toFun = (MeasurableEmbedding.subtypeVal hs).invFun :=
+  ⟨((MeasurableEmbedding.subtypeVal hs).mod0MeasureIso
+      (Measure.map_comap_subtype_coe_eq_self μ hs (ae_iff.mp hae))).symm,
+    by rw [Mod0MeasureIso.symm_toFun, MeasurableEmbedding.mod0MeasureIso_invFun]⟩
+
+/-- On an invariant measurable set of full measure, the left inverse of the inclusion is a factor
+map from the system onto its restriction, with the pulled-back measure. -/
+theorem isFactorMap_invFun_restrict_of_ae_mem [Nonempty s] (hs : MeasurableSet s)
+    (hae : ∀ᵐ x ∂μ, x ∈ s) (hMaps : MapsTo T s s) :
+    IsFactorMap (MeasurableEmbedding.subtypeVal hs).invFun T (hMaps.restrict T s s) μ
+      (μ.comap Subtype.val) := by
+  let hf := MeasurableEmbedding.subtypeVal hs
+  obtain ⟨e, he⟩ := exists_mod0MeasureIso_toFun_eq_invFun_subtypeVal hs hae
+  refine ⟨he ▸ e.measurePreserving, ?_⟩
+  have key (y : X) (hy : y ∈ s) : hf.invFun y = ⟨y, hy⟩ := hf.leftInverse_invFun ⟨y, hy⟩
+  filter_upwards [hae] with x hx
+  rw [comp_apply, comp_apply, key x hx, key (T x) (hMaps hx)]
+  exact Subtype.ext (hMaps.val_restrict_apply ⟨x, hx⟩).symm
+
+/-- Restriction to an invariant measurable set of full measure preserves the pulled-back
+measure. -/
+theorem measurePreserving_restrict_of_ae_mem [NeZero μ] (hT : MeasurePreserving T μ μ)
+    (hs : MeasurableSet s) (hae : ∀ᵐ x ∂μ, x ∈ s) (hMaps : MapsTo T s s) :
+    MeasurePreserving (hMaps.restrict T s s) (μ.comap Subtype.val) (μ.comap Subtype.val) :=
+  have : Nonempty s := Set.Nonempty.to_subtype hae.exists
+  (isFactorMap_invFun_restrict_of_ae_mem hs hae hMaps).measurePreserving_target hT
+    (hT.measurable.comp measurable_subtypeVal).subtype_mk
+
+/-- A measure-preserving system is isomorphic mod 0 to its restriction to an invariant measurable
+set of full measure, with the pulled-back measure. -/
+theorem isIsomorphicModNull_restrict_of_ae_mem [NeZero μ] (hT : MeasurePreserving T μ μ)
+    (hs : MeasurableSet s) (hae : ∀ᵐ x ∂μ, x ∈ s) (hMaps : MapsTo T s s) :
+    IsIsomorphicModNull T μ (hMaps.restrict T s s) (μ.comap Subtype.val) := by
+  have : Nonempty s := Set.Nonempty.to_subtype hae.exists
+  have hpres := measurePreserving_restrict_of_ae_mem hT hs hae hMaps
+  obtain ⟨e, he⟩ := exists_mod0MeasureIso_toFun_eq_invFun_subtypeVal hs hae
+  refine (isIsomorphicModNull_iff_exists_ae hT.measurable hT.quasiMeasurePreserving
+    hpres.measurable hpres.quasiMeasurePreserving).2 ⟨e, ?_⟩
+  rw [he]
+  exact (isFactorMap_invFun_restrict_of_ae_mem hs hae hMaps).comp_ae_eq
+
+end Restrict
 
 section Check
 

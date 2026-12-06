@@ -156,7 +156,7 @@ variable {H : Type w} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [Com
 @[simp]
 theorem map_zpowHat {F : Type*} [FunLike F G H] [MonoidHomClass F G H] [ContinuousMapClass F G H]
     (f : F) (x : G) (a : Additive zHat.{u}) : f (x ^ᶻ a) = f x ^ᶻ a :=
-  zHat.map_lift (f : G →ₜ* H) x a.toMul
+  zHat.map_lift (ContinuousMonoidHom.ofClass f) x a.toMul
 
 end Map
 

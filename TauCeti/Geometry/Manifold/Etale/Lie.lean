@@ -63,7 +63,7 @@ theorem isLieGroupoid_of_isLocalDiffeomorph [T2Space C]
     (f := (Quiver.Total.right : Quiver.Total C → C))
     (g := (Quiver.Total.left : Quiver.Total C → C)) (n := ∞) (by simp)
     (hsub.contMDiff.comp hinv) hsub.contMDiff htrans).contMDiff
-  refine ContMDiff.of_comp_isLocalDiffeomorph hs continuous_comp ?_
+  refine (hs.comp_contMDiff_iff continuous_comp).1 ?_
   simpa only [Function.comp_def, Quiver.Total.comp_left] using hs.contMDiff.comp hcoe.fst
 
 end TauCeti.IsTopologicalGroupoid

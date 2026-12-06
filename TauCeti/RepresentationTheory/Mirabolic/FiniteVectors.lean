@@ -10,13 +10,14 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Padic
 public import TauCeti.RepresentationTheory.GFinite
 import Mathlib.Algebra.Polynomial.Div
+import Mathlib.Algebra.Ring.Semiconj
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.Topology.MetricSpace.Ultra.Basic
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Algebra.Polynomial.Semiconj
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
-import TauCeti.LinearAlgebra.End.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # `P`-finite vectors and vectors of infinite slope
@@ -170,7 +171,7 @@ private lemma sub_one_pow_apply_padicPhi_zpow_eq_zero {n k : ℕ} {v : V}
   have h := ((semiconjBy_map_padicPhi_zpow ρ j (((p ^ c : ℕ) : ℚ_[p]) * (p : ℚ_[p]) ^ n)).sub_right
     (SemiconjBy.one_right _)).pow_right k
   rw [hx] at h
-  exact Module.End.apply_eq_zero_of_semiconjBy h
+  exact h.apply_eq_zero
     (sub_one_pow_map_inl_natCast_mul_apply_eq_zero ρ hv _ le_rfl)
 
 /-! ### `P`-finite vectors -/
@@ -273,7 +274,7 @@ private lemma aeval_geom_sum_pow_apply_padicPhi_zpow_add_one_eq_zero {n k : ℕ}
       (aeval (ρ (inl (ofAdd (1 : ℚ_[p])))) ((∑ i ∈ range (p ^ (n + 1)), (X : L[X]) ^ i) ^ k)) := by
     simpa only [aeval_eq_smeval] using hφ.smeval_right _
   rw [add_comm m, zpow_add, map_mul, mul_apply_eq_comp]
-  refine Module.End.apply_eq_zero_of_semiconjBy hφ' ?_
+  refine hφ'.apply_eq_zero ?_
   have hw : aeval B ((∑ i ∈ range (p ^ n), ((X : L[X]) ^ p) ^ i) ^ k) w = 0 := by
     have h : aeval B ((∑ i ∈ range (p ^ n), ((X : L[X]) ^ p) ^ i) ^ k) =
         aeval (B ^ p) ((∑ i ∈ range (p ^ n), (X : L[X]) ^ i) ^ k) := by
@@ -385,8 +386,8 @@ private lemma map_inl_apply_mem_infiniteSlope (b : ℚ_[p]) {v : V} (hv : v ∈ 
   have hc : Commute (ρ (inl (ofAdd ((p : ℚ_[p]) ^ m * b))))
       ((∑ i ∈ range (p ^ n), ρ (inl (ofAdd (i : ℚ_[p])))) ^ k) :=
     (Commute.sum_right _ _ _ fun i _ ↦ commute_map_inl ρ _ _).pow_right k
-  rw [← mul_apply_eq_comp (ρ _), (semiconjBy_map_padicPhi_zpow ρ m b).eq, mul_apply_eq_comp]
-  exact Module.End.apply_eq_zero_of_semiconjBy hc hv
+  rw [(semiconjBy_map_padicPhi_zpow ρ m b).apply_apply]
+  exact SemiconjBy.apply_eq_zero hc hv
 
 /-- The infinite-slope condition is stable under the powers of `φ`. -/
 private lemma map_padicPhi_zpow_apply_mem_infiniteSlope (j : ℤ) {v : V}
@@ -536,7 +537,7 @@ private lemma sub_one_pow_map_inr_apply_eq_zero {v : V}
   have hy := sub_one_pow_map_inl_mul_apply_eq_zero ρ hv hn
     (Padic.lift (a : ℚ_[p])⁻¹ (by simp [ha]))
   rw [PadicInt.coe_lift] at hy
-  exact Module.End.apply_eq_zero_of_semiconjBy h hy
+  exact h.apply_eq_zero hy
 
 /-- `P`-finiteness is stable under `diag(a, 1)` with `‖a‖ = 1`. -/
 private lemma map_inr_apply_mem_mirabolicFinite
@@ -566,9 +567,8 @@ private lemma map_inr_apply_mem_infiniteSlope
     simpa [mul_inv_cancel₀ a.ne_zero] using semiconjBy_map_inr_map_inl ρ a (a : ℚ_[p])⁻¹
   have hs' : SemiconjBy (ρ (inr a)) (aeval (ρ (inl (ofAdd (a : ℚ_[p])⁻¹))) P) (aeval A P) := by
     simpa only [aeval_eq_smeval] using hs.smeval_right P
-  rw [← mul_apply_eq_comp (ρ _), (commute_map_padicPhi_zpow_map_inr ρ m a).eq,
-    mul_apply_eq_comp]
-  refine Module.End.apply_eq_zero_of_semiconjBy hs' ?_
+  rw [(commute_map_padicPhi_zpow_map_inr ρ m a).apply_apply]
+  refine hs'.apply_eq_zero ?_
   have hc := aeval_map_inl_mul_apply_eq_zero ρ (hρ w) 1 P
     (IsUltrametricDist.isOpen_sphere (0 : ℤ_[p]) one_ne_zero) (fun c hc ↦ ?_)
     (y := Padic.lift (a : ℚ_[p])⁻¹ (by simp [ha])) (by simp [PadicInt.norm_def, ha])
@@ -610,8 +610,7 @@ theorem sum_pow_apply_padicPhi_zpow_one_sub_pow_eq_zero
   have h₂ : Commute (S ^ k) ((1 - ρ (inl (ofAdd c))) ^ k) :=
     (((Commute.one_right _).sub_right (Commute.sum_left _ _ _ fun i _ ↦
       commute_map_inl ρ _ _)).pow_pow k k)
-  rw [← mul_apply_eq_comp (ρ _), h₁.eq, mul_apply_eq_comp, ← mul_apply_eq_comp,
-    h₂.eq, mul_apply_eq_comp]
+  rw [h₁.apply_apply, h₂.apply_apply]
   -- The vector `(1 - u(y))^k S^k w` vanishes for natural `y`, hence for all `y ∈ ℤ_p`.
   have h := aeval_map_inl_mul_apply_eq_zero ρ (hρ ((S ^ k) w)) 1 ((1 - X) ^ k) isOpen_univ
     (fun y _ ↦ ?_) (Set.mem_univ (Padic.lift c hm))
@@ -691,7 +690,7 @@ private lemma map_inl_apply_mem_mirabolicFinite
   obtain ⟨⟨n, k, hn⟩, hfin⟩ := hv
   set A := ρ (inl (ofAdd ((p : ℚ_[p]) ^ n)))
   refine ⟨⟨n, k, ?_⟩, ?_⟩
-  · exact Module.End.apply_eq_zero_of_semiconjBy
+  · exact SemiconjBy.apply_eq_zero
       (((commute_map_inl ρ _ b).sub_left (Commute.one_left _)).pow_left k).symm hn
   rw [isGFinite_comp_map_comp_inr_iff] at hfin ⊢
   set W := span L ((fun a : ℚ_[p]ˣ ↦ ρ (inr a) v) '' {a | ‖(a : ℚ_[p])‖ = 1})
@@ -723,8 +722,7 @@ private lemma map_inl_apply_mem_mirabolicFinite
     rw [hy, h]
     ring
   simp only [SetLike.mem_coe]
-  rw [← mul_apply_eq_comp, (semiconjBy_map_inr_map_inl ρ a b).eq, mul_apply_eq_comp, hab,
-    map_inl_add, mul_apply_eq_comp]
+  rw [(semiconjBy_map_inr_map_inl ρ a b).apply_apply, hab, map_inl_add, mul_apply_eq_comp]
   exact mem_iSup_of_mem ⟨α.appr e, PadicInt.appr_lt α e⟩
     (mem_map_of_mem (hF (subset_span ⟨a, ha, rfl⟩) y))
 

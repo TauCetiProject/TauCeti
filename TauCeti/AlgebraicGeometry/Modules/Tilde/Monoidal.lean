@@ -247,6 +247,17 @@ theorem tilde_μ_app_top_toOpen (M N : ModuleCat.{u} R) (m : M) (n : N) :
 
 end
 
+/-- The associated sheaf of an arbitrarily generated free module is flat. -/
+instance preservesFiniteLimits_tensorLeft_tilde_free (R : CommRingCat.{u}) (I : Type u) :
+    PreservesFiniteLimits
+      (tensorLeft ((tilde.functor R).obj ((ModuleCat.free R).obj I))) := by
+  have : PreservesFiniteLimits
+      (tensorLeft (C := (Spec R).Modules) (_root_.SheafOfModules.free I)) := inferInstance
+  -- Expose Mathlib's Finsupp comparison at the free-functor interface once.
+  let e : (tilde.functor R).obj ((ModuleCat.free R).obj I) ≅
+      (show (Spec R).Modules from _root_.SheafOfModules.free I) := tildeFinsupp I
+  exact preservesFiniteLimits_of_natIso ((curriedTensor (Spec R).Modules).mapIso e.symm)
+
 end AlgebraicGeometry
 
 end TauCeti

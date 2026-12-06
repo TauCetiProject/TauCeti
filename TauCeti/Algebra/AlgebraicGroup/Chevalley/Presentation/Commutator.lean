@@ -124,7 +124,7 @@ private theorem g2_commutatorElement_mem_of_short_sum {ht : G2.Valid} {α β γ 
       have h := g2_exists_root_eq_add_of_short_add_short_eq_short α β γ hαs hβs hγs hγn
       rwa [← simplyConnectedRootDatum_G2 ht] at h
     rw [commutatorElement_eq_of_isSteinbergRelator
-      (IsSteinbergRelator.g2_short_pair hαs hβs hγs hγ hl hm u v), map_mul, map_mul]
+      (IsSteinbergRelator.g2_short_pair hγ hl hm u v), map_mul, map_mul]
     exact H.mul_mem (H.mul_mem (hγH _) (hmem l 2 1 two_pos one_pos (by
       rw [hl, hγ]; module) _)) (hmem m 1 2 one_pos two_pos (by rw [hm, hγ]; module) _)
   · -- Short root first: factors at `2α + β`, `3α + β` and `3α + 2β`.

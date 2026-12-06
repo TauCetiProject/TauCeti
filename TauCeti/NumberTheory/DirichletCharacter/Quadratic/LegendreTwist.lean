@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Complex.Basic
-public import Mathlib.NumberTheory.DirichletCharacter.Basic
 public import Mathlib.Data.Nat.Factorization.Basic
-public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
+public import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Char
 import Mathlib.Data.Nat.ChineseRemainder
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.OddPart
 
 /-!
@@ -34,6 +34,8 @@ principal, whatever `χ` is.
   twisting by a prime congruent to `3` modulo `4` reverses parity.
 * `DirichletCharacter.legendreTwist_ne_one`: for an odd prime `d` not dividing `N`, the Legendre
   twist is not principal.
+* `DirichletCharacter.legendreTwist_eq_changeLevel_mul_jacobiChar`: comparison with the
+  common-level Jacobi twist, without coprimality.
 
 ## Provenance
 
@@ -129,5 +131,13 @@ theorem legendreTwist_ne_one (hd : d ≠ 2) (hN : N.Coprime d) : χ.legendreTwis
   have h_sq : χ.legendreTwist d n * χ.legendreTwist d n = χ.legendreTwist d n := by
     rw [← MulChar.mul_apply, h_one, one_mul]
   norm_num [h_val] at h_sq
+
+/-- A Legendre twist at the product level is the common-level Jacobi twist lifted along
+`lcm N d ∣ N * d`. This works even when the two moduli are not coprime. -/
+theorem legendreTwist_eq_changeLevel_mul_jacobiChar :
+    χ.legendreTwist d = (χ.mul (TauCeti.jacobiChar ℂ d)).changeLevel (Nat.lcm_dvd_mul N d) := by
+  rw [changeLevel_mul_eq_mul_changeLevel χ (TauCeti.jacobiChar ℂ d)
+    (dvd_mul_right N d) (dvd_mul_left d N), TauCeti.jacobiChar_eq_ringHomComp_quadraticChar,
+    legendreTwist_def]
 
 end DirichletCharacter

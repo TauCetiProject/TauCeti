@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Analysis.Normed.Module.Alternating.Curry
+public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
@@ -47,6 +48,8 @@ distributions whose derivatives all vanish.
   `d (g • ι_y α) + ι_y d (g • α) = ∂_y g • α` for a constant form `α`.
 * `TestFunction.extDerivCLM_postcompCLM_toSpanSingleton_curryLeft`: the top-degree formula
   `d (g • ι_y α) = ∂_y g • α`.
+* `TestFunction.extDerivCLM_postcompCLM_curryLeft_eq_divergence`: the identity
+  `d (ι_φ α) = div φ • α` for a test vector field `φ` and a constant top-degree form `α`.
 * `TestFunction.map_postcompCLM_toSpanSingleton_lineDerivOp_eq_zero`: a functional on top-degree
   test forms annihilating exact forms induces scalar distributions with vanishing derivatives.
 
@@ -179,6 +182,28 @@ theorem extDerivCLM_postcompCLM_toSpanSingleton_curryLeft [FiniteDimensional ℝ
   have h0 : extDerivCLM (postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ α) g) x = 0 :=
     eq_zero_of_finrank_lt _ (by simpa using Nat.lt_succ_of_le hk)
   simp [h0]
+
+/-- Exterior differentiation after contraction by a test vector field of a constant top-degree
+form gives the divergence of that field times the top form. -/
+theorem extDerivCLM_postcompCLM_curryLeft_eq_divergence [FiniteDimensional ℝ E]
+    (hk : Module.finrank ℝ E ≤ k + 1)
+    (α : E [⋀^Fin (k + 1)]→L[ℝ] F) (φ : 𝓓(Ω, E)) :
+    extDerivCLM (postcompCLM α.curryLeft φ) =
+      postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ α) (divergenceCLM φ) := by
+  classical
+  let b := Module.finBasis ℝ E
+  let g (i : Fin (Module.finrank ℝ E)) : 𝓓(Ω, ℝ) := postcompCLM (b.coord i).toContinuousLinearMap φ
+  have hφ : φ = ∑ i, postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (b i)) (g i) := by
+    exact (sum_postcompCLM_toSpanSingleton_coord b φ).symm
+  have hι (i : Fin (Module.finrank ℝ E)) :
+      postcompCLM α.curryLeft
+          (postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (b i)) (g i)) =
+        postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (α.curryLeft (b i))) (g i) := by
+    ext x
+    simp
+  rw [hφ]
+  simp only [_root_.map_sum, hι, extDerivCLM_postcompCLM_toSpanSingleton_curryLeft hk,
+    divergenceCLM_postcompCLM_toSpanSingleton]
 
 /-- A continuous linear functional `T` on test `(k + 1)`-forms, `dim E ≤ k + 1`, that annihilates
 every exact test form (that is, a top-degree current with zero boundary `T ∘ d = 0`) annihilates

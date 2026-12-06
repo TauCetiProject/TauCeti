@@ -49,13 +49,15 @@ self-homeomorphism `e`. The relative homology is the local homology along the in
 noncomputable def boundaryRelHomologyMap (e : M ≃ₜ M) :
     localHomology R (range (Subtype.val : I.interior M → M)) n ⟶
       localHomology R (range (Subtype.val : I.interior M → M)) n :=
-  localHomologyMap R (e : C(M, M)) (e.preimage_range_interior_subset I) n
+  localHomologyMap R e.toContinuousMap
+    (show e.toContinuousMap ⁻¹' _ ⊆ _ from e.preimage_range_interior_subset I) n
 
 /-- The action on homology relative to the boundary is the map of local homology along the
 interior induced by the homeomorphism. -/
 theorem boundaryRelHomologyMap_def (e : M ≃ₜ M) :
     e.boundaryRelHomologyMap R I n =
-      localHomologyMap R (e : C(M, M)) (e.preimage_range_interior_subset I) n :=
+      localHomologyMap R e.toContinuousMap
+        (show e.toContinuousMap ⁻¹' _ ⊆ _ from e.preimage_range_interior_subset I) n :=
   (rfl)
 
 /-- The identity homeomorphism acts as the identity on homology relative to the boundary. -/

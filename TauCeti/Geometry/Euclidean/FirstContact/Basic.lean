@@ -140,11 +140,11 @@ theorem _root_.IsClosed.exists_firstContact_tangent_of_disjoint_boundary
   have hxI : I.IsInteriorPoint x := by
     rw [I.isInteriorPoint_iff_not_isBoundaryPoint]
     exact fun hb ↦ (hbdryM t₀ ht₀').ne_of_mem hx (mem_image_of_mem f hb) rfl
-  obtain ⟨hint, hev⟩ := hside (rangeFactorization f x) (by rwa [rangeFactorization_coe])
+  obtain ⟨hint, hev⟩ := hside (rangeFactorization f x) (by rwa [subtypeVal_rangeFactorization])
   have hfx := hfd t₀ ht₀' x hx hxI
   have hcont : ContinuousAt (rangeFactorization f) x := hfx.continuousAt.codRestrict _
   have hev' : ∀ᶠ y in 𝓝 x, heightAboveGraph e g (f y) ≤ t₀ := by
-    simpa only [rangeFactorization_coe] using hcont.eventually (hev.mono fun _ hy ↦ hy.2)
+    simpa only [subtypeVal_rangeFactorization] using hcont.eventually (hev.mono fun _ hy ↦ hy.2)
   have hxt : heightAboveGraph e g (f x) = t₀ := ((mem_translatedGraph_iff he).1 hx).2
   have hlocal : IsLocalMax (fun y ↦ heightAboveGraph e g (f y)) x := by
     simpa only [IsLocalMax, IsMaxFilter, hxt] using hev'

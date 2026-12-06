@@ -261,8 +261,8 @@ theorem IsNuclear.of_retract [IsNuclear B] (σ : A →CP B) (ρ : B →CP A)
 
 /-- Nuclearity is invariant under star isomorphism. -/
 theorem IsNuclear.of_starAlgEquiv (e : A ≃⋆ₐ[ℂ] B) [IsNuclear B] : IsNuclear A :=
-  .of_retract (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap e)
-    (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap e.symm)
+  .of_retract (CompletelyPositiveMap.ofClass e)
+    (CompletelyPositiveMap.ofClass e.symm)
     (NonUnitalStarAlgHom.norm_apply_le e) (NonUnitalStarAlgHom.norm_apply_le e.symm)
     (by simp)
 
@@ -294,7 +294,7 @@ instance isNuclear_pi_cstarMatrix {ι : Type*} [Fintype ι] (n : ι → Type*) [
     IsNuclear (∀ i, CStarMatrix (n i) (n i) ℂ) := by
   classical
   let σ : (∀ i, CStarMatrix (n i) (n i) ℂ) →CP CStarMatrix (Σ i, n i) (Σ i, n i) ℂ :=
-    blockDiagonal fun i ↦ CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+    blockDiagonal fun i ↦ CompletelyPositiveMap.ofClass
       (Pi.evalStarAlgHom ℂ (fun i ↦ CStarMatrix (n i) (n i) ℂ) i)
   let ρ : CStarMatrix (Σ i, n i) (Σ i, n i) ℂ →CP ∀ i, CStarMatrix (n i) (n i) ℂ :=
     pi fun i ↦ submatrix (Sigma.mk i)

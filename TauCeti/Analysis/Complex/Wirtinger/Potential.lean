@@ -227,8 +227,8 @@ theorem exists_analyticOnNhd_norm_sub_le_of_norm_conjWirtingerDeriv_apply_one_le
   -- On the disc `ψ F = F` is the Cauchy transform of `D₁ + D₂`.
   have hT := huc.cauchyTransform_conjWirtingerDeriv hu z
   rw [show (fun z ↦ conjWirtingerDeriv (fun z ↦ ψ z • F z) z 1) = D₁ + D₂ from
-      funext fun z ↦ conjWirtingerDeriv_smul_apply_of_tsupport_subset isOpen_ball ψ.contDiff hψR
-        hF z 1,
+      funext fun z ↦ conjWirtingerDeriv_smul_apply_of_tsupport_subset ψ.contDiff hψR
+        (fun x hx ↦ (hF.contDiffAt (isOpen_ball.mem_nhds hx)).differentiableAt one_ne_zero) z 1,
     cauchyTransform_add hD₁c hD₁s hD₂c hD₂s, Pi.add_apply,
     ψ.one_of_mem_closedBall (closedBall_subset_closedBall hρψ.le hz), one_smul] at hT
   rw [← hT, add_sub_cancel_right]

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Chart
-import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
+import TauCeti.Analysis.Pseudodifferential.OutputSupport.Classical
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -708,10 +708,8 @@ theorem classicalPrincipalSymbol_eq_zero_iff (hP : P ∈ classicalPseudodifferen
     · rw [← e.right_inv hy,
         coefficient_principal_eq_classicalPrincipalSymbol hP he φ ψ ha (e.map_target hy), h]
       simp
-    · obtain ⟨C, hC⟩ := a.toSymbol.exists_norm_coefficient_le {y} isCompact_singleton
-      refine a.coefficient_principal_eq_zero_of_forall (fun ζ ↦
-        eq_zero_of_forall_quantizeSchwartzValue_eq_zero
-          (a.toSymbol.continuous_coefficient_slice y) (hC y rfl) (fun u _ ↦ ?_) ζ) η
+    · refine a.coefficient_principal_eq_zero_of_forall_quantizeSchwartzValue_eq_zero
+        (fun u _ ↦ ?_) η
       rw [ha, OpenPartialHomeomorph.complexChartCompression_apply,
         image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h), zero_smul]
   obtain ⟨b, rfl⟩ := (ClassicalSymbol.principal_eq_zero_iff_exists_inclusion a).1 h0

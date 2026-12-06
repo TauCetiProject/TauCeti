@@ -204,9 +204,9 @@ theorem eval₂_symplecticForm_mfderiv_coordinateCover (hκ : ContMDiff J 𝓘(�
     (mfderiv (𝓘(ℝ, ι → ℝ).prod J) 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) (anglesActions κ) q v)
     (mfderiv (𝓘(ℝ, ι → ℝ).prod J) 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) (anglesActions κ) q v')
   rw [← hG, ← hG, SmoothBundleForm.eval₂_apply, symplecticForm_eq_neg_mextDeriv,
-    Pi.neg_apply, ContinuousAlternatingMap.neg_apply] at hω
+    Pi.neg_apply, _root_.neg_apply] at hω
   rw [SmoothBundleForm.eval₂_apply, symplecticForm_eq_neg_mextDeriv, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, ← hB]
+    _root_.neg_apply, ← hB]
   -- `hω` is the value of `-dλ` after the second map; read it with `(w, u) ↦ (dκ u, w)`.
   refine (congrArg Neg.neg ?_).trans (hω.trans ?_)
   · -- The base points `(f ∘ g) q` and `f (g q)` agree by definition.

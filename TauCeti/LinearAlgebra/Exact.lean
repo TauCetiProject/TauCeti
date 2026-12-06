@@ -15,7 +15,8 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 # Exact sequences of linear maps
 
 An injective exact pair identifies the source with the kernel of the second map via
-`Function.Exact.linearEquivOfInjective`, with simp formulas for both directions.
+`Function.Exact.linearEquivOfInjective`, with simp formulas for both directions. A scalar killing
+the target of an exact pair kills the cokernel of its first map (`Function.Exact.smul_mem_range`).
 
 This file records elementary constructions and consequences for exact pairs of linear maps,
 including the exactness of `U' → V → B × A` built from two exact stages `U' → U → B` and
@@ -156,6 +157,12 @@ theorem rangeRestrict (h : Exact f g) : Exact f g.rangeRestrict := fun x ↦ by
 inclusion of the range of `f`. -/
 theorem range_subtype (h : Exact f g) : Exact (LinearMap.range f).subtype g :=
   LinearMap.exact_iff.2 (by rw [Submodule.range_subtype, h.linearMap_ker_eq])
+
+/-- If `M --f--> N --g--> P` is exact at `N` and the scalar `r` kills `P`, then `r` multiplies
+`N` into the range of `f`: it kills the cokernel of `f`. -/
+theorem smul_mem_range (h : Exact f g) {r : R} (hr : ∀ p : P, r • p = 0) (y : N) :
+    r • y ∈ LinearMap.range f :=
+  (h _).1 (by rw [map_smul, hr])
 
 /-- An injective first map in an exact pair identifies its source with the kernel of the
 second map. -/

@@ -228,7 +228,7 @@ theorem faceCount_def : W.faceCount = orbitCount W.facePerm := (rfl)
 
 /-- The three ends at a vertex are reached from any one of them by at most two effective
 rotations. -/
-private theorem ends_eq_or (v : W.Vertex) (i j : Fin 3) :
+theorem ends_eq_or (v : W.Vertex) (i j : Fin 3) :
     W.ends (v, j) = W.ends (v, i) ∨ W.ends (v, j) = W.rotation (W.ends (v, i)) ∨
       W.ends (v, j) = W.rotation (W.rotation (W.ends (v, i))) := by
   rcases W.isMerge_or_isSplit v with hv | hv

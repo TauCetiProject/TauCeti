@@ -98,7 +98,8 @@ theorem heckeTCuspLevelOne_cuspFormGamma1OneEquiv (g : Newform 1 k) (n : ℕ+) :
 theorem span_range_cuspFormGamma1OneEquiv_toCuspForm :
     Submodule.span ℂ (Set.range fun g : Newform 1 k ↦
       cuspFormGamma1OneEquiv k g.toCuspForm) = ⊤ := by
-  rw [Set.range_comp' (cuspFormGamma1OneEquiv k), ← LinearEquiv.coe_coe, Submodule.span_image,
+  rw [Set.range_comp' (cuspFormGamma1OneEquiv k), ← LinearEquiv.coe_toLinearMap,
+      Submodule.span_image,
     span_range_toCuspForm_eq_cuspFormsNew, cuspFormsNew_one, Submodule.map_top,
     LinearEquiv.range]
 

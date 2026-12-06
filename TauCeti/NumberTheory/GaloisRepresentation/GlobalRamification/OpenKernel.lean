@@ -87,7 +87,7 @@ theorem isUnramifiedAt_iff_notMem_ramifiedPrimes (E : IntermediateField F (Algeb
     (v : HeightOneSpectrum (𝓞 F)) :
     ρ.IsUnramifiedAt v ↔ v ∉ Chebotarev.ramifiedPrimes F E := by
   rw [← GaloisRep.forall_inertiaGroup_le_fixingSubgroup_iff E v, isUnramifiedAt_iff, ← hE]
-  simp only [IsConcreteLE.le_iff, MonoidHom.mem_ker, coe_toRepresentation]
+  simp only [IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker, coe_toRepresentation]
 
 /-- **The ramification set is that of the kernel field.** If the kernel of `ρ` is the fixing
 subgroup of a finite normal subextension `E` of `F^alg / F`, then the ramification set of `ρ` is

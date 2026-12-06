@@ -231,11 +231,11 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 (`TauCeti.ContinuousAut.conjNormal g⁻¹`) and the action of `g` on `M`, which induces
 `conjNormalMap`. -/
 noncomputable def conjNormalPair (g : G) :
-    TopRep.res (ContinuousMonoidHom.toContinuousMonoidHom
+    TopRep.res (ContinuousMonoidHom.ofClass
         (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V) : V →* V) (ofDiscreteModule ℤ V M) ⟶
       ofDiscreteModule ℤ V M :=
   ofDiscreteModulePair _ (DistribSMul.toAddMonoidHom M g).toIntLinearMap fun v m => by
-    have hv : ((ContinuousMonoidHom.toContinuousMonoidHom
+    have hv : ((ContinuousMonoidHom.ofClass
         (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V) : V →* V) v : G) = g⁻¹ * v * g := by
       simp
     simp only [AddMonoidHom.coe_toIntLinearMap, DistribSMul.toAddMonoidHom_apply,
@@ -254,7 +254,7 @@ noncomputable def conjNormalMap (g : G) (n : ℕ) :
     continuousCohomology n (ofDiscreteModule ℤ V M) ⟶
       continuousCohomology n (ofDiscreteModule ℤ V M) :=
   _root_.ContinuousCohomology.map
-    (ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conjNormal g⁻¹))
+    (ContinuousMonoidHom.ofClass (ContinuousAut.conjNormal g⁻¹))
     (conjNormalPair V M g) n
 
 -- Not `@[simp]`: `conjNormalMap` is the intended normal form, and this lemma unfolds it.
@@ -262,7 +262,7 @@ noncomputable def conjNormalMap (g : G) (n : ℕ) :
 theorem conjNormalMap_def (g : G) (n : ℕ) :
     conjNormalMap V M g n =
       _root_.ContinuousCohomology.map
-        (ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conjNormal g⁻¹))
+        (ContinuousMonoidHom.ofClass (ContinuousAut.conjNormal g⁻¹))
         (conjNormalPair V M g) n :=
   (rfl)
 
@@ -270,7 +270,7 @@ theorem conjNormalMap_def (g : G) (n : ℕ) :
 @[simp]
 theorem conjNormalMap_one (n : ℕ) : conjNormalMap V M 1 n = 𝟙 _ := by
   rw [conjNormalMap_def, ← _root_.ContinuousCohomology.map_id (ofDiscreteModule ℤ V M) n]
-  have hφ : ContinuousMonoidHom.toContinuousMonoidHom
+  have hφ : ContinuousMonoidHom.ofClass
       (ContinuousAut.conjNormal (1 : G)⁻¹ : ContinuousAut V) = ContinuousMonoidHom.id V :=
     ContinuousMonoidHom.ext fun v => Subtype.ext (by simp)
   refine map_congr hφ ?_ n
@@ -286,11 +286,11 @@ theorem conjNormalMap_comp (g h : G) (n : ℕ) :
     conjNormalMap V M g n ≫ conjNormalMap V M h n = conjNormalMap V M (h * g) n := by
   rw [conjNormalMap_def, conjNormalMap_def, conjNormalMap_def,
     ← _root_.ContinuousCohomology.map_comp]
-  have hφ : (ContinuousMonoidHom.toContinuousMonoidHom
+  have hφ : (ContinuousMonoidHom.ofClass
         (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V)).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom
+        (ContinuousMonoidHom.ofClass
           (ContinuousAut.conjNormal h⁻¹ : ContinuousAut V)) =
-      ContinuousMonoidHom.toContinuousMonoidHom
+      ContinuousMonoidHom.ofClass
         (ContinuousAut.conjNormal (h * g)⁻¹ : ContinuousAut V) :=
     ContinuousMonoidHom.ext fun v => Subtype.ext (by simp [mul_assoc])
   refine map_congr hφ ?_ n
@@ -342,7 +342,7 @@ identity of `M`. -/
 theorem conjNormalMap_eq_map_of_smul_eq_self (htriv : ∀ (g : G) (m : M), g • m = m) (g : G)
     (n : ℕ) :
     conjNormalMap V M g n = _root_.ContinuousCohomology.map
-      (ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V))
+      (ContinuousMonoidHom.ofClass (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V))
       (ofDiscreteModulePair _ (AddMonoidHom.id M).toIntLinearMap fun v m ↦ by
         simp only [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.id_apply, Subgroup.smul_def,
           htriv]) n := by
@@ -360,7 +360,7 @@ section TrivialF2
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [TotallyDisconnectedSpace G] {U V : Subgroup G}
 
-attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass continuousSMul_trivialF2
+attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
 /-- **Corestriction with trivial `𝔽₂` coefficients is invariant under conjugation**, in every
 degree: for `g : G`, an open subgroup `U` of finite index and `V = gUg⁻¹`, pullback along any
@@ -398,7 +398,7 @@ theorem eqToHom_conjNormalMap_eqToHom (U : Subgroup G) [U.Normal] (g : G) (n : �
     eqToHom (congrArg (continuousCohomology n) (ofDiscreteModule_subgroup_trivialF2 G U).symm) ≫
         ContinuousCohomology.conjNormalMap U (trivialF2 G).V g n ≫
           eqToHom (congrArg (continuousCohomology n) (ofDiscreteModule_subgroup_trivialF2 G U)) =
-      trivialF2Map (ContinuousMonoidHom.toContinuousMonoidHom
+      trivialF2Map (ContinuousMonoidHom.ofClass
         (ContinuousAut.conjNormal g⁻¹ : ContinuousAut U)) n := by
   have hM := ofDiscreteModule_subgroup_trivialF2 G U
   rw [ContinuousCohomology.conjNormalMap_eq_map_of_smul_eq_self _ _

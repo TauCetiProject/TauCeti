@@ -224,7 +224,7 @@ every unit vector. -/
 protected theorem inductionOn {motive : LensSpace m ℓ → Prop} (x : LensSpace m ℓ)
     (h : ∀ y : sphere (0 : EuclideanSpace ℂ (Fin (k + 1))) 1, motive (mk m ℓ y)) :
     motive x :=
-  Quotient.inductionOn' x h
+  Quotient.inductionOn x h
 
 /-- Two unit vectors have the same image in the lens space exactly when a rotation by a residue
 modulo `m` carries one to the other. -/

@@ -98,7 +98,7 @@ protected theorem inductionOn {motive : RealProjectiveSpace n → Prop}
     (x : RealProjectiveSpace n)
     (h : ∀ y : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, motive (mk n y)) :
     motive x :=
-  Quotient.inductionOn' x h
+  Quotient.inductionOn x h
 
 /-- An antipodal-invariant function on the unit sphere descends to real projective space. -/
 protected def lift {α : Sort*}
@@ -140,15 +140,7 @@ or antipodal. -/
 theorem mk_eq_mk_iff (x y : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
     mk n x = mk n y ↔ x = y ∨ x = -y := by
   unfold mk RealProjectiveSpace
-  rw [Quotient.eq'', MulAction.orbitRel_apply]
-  constructor
-  · rintro ⟨u, rfl⟩
-    obtain rfl | rfl := Int.units_eq_one_or u
-    · exact Or.inl (one_smul ℤˣ y)
-    · exact Or.inr (Sphere.neg_one_smul y)
-  · rintro (rfl | h)
-    · exact ⟨1, by simp⟩
-    · exact ⟨-1, by simpa using h.symm⟩
+  rw [Quotient.eq'', MulAction.orbitRel_apply, Sphere.mem_orbit_intUnits_iff]
 
 /-- Antipodal unit vectors have the same image in real projective space. -/
 @[simp]

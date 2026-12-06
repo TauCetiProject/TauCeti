@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZMod.Injective
 public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
-public import TauCeti.FieldTheory.GaloisCohomology.Kummer
+public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
 
@@ -464,8 +464,7 @@ theorem muNRepCohomologyEquivTrivialFp_one_apply {ζ : F} (hζ : IsPrimitiveRoot
       (trivialFp n (Field.absoluteGaloisGroup F)).explicitH1AddEquivContinuousCohomologyOfDiscrete
         (explicitMap1 (Field.absoluteGaloisGroup F) (muNRep n F).V
           (Field.absoluteGaloisGroup F) (trivialFp n (Field.absoluteGaloisGroup F)).V
-          (ContinuousMulEquiv.refl (Field.absoluteGaloisGroup F) :
-            Field.absoluteGaloisGroup F →ₜ* Field.absoluteGaloisGroup F)
+          (ContinuousMulEquiv.refl (Field.absoluteGaloisGroup F)).toContinuousMonoidHom
           (muNRepEquivTrivialFp n F hζ).toAddMonoidHom continuous_of_discreteTopology
           (muNRepEquivTrivialFp_smul n F hζ)
           ((muNRep n F).explicitH1AddEquivContinuousCohomologyOfDiscrete.symm x)) := by
@@ -482,8 +481,7 @@ theorem muNRepCohomologyEquivTrivialFp_two_apply {ζ : F} (hζ : IsPrimitiveRoot
       (trivialFp n (Field.absoluteGaloisGroup F)).explicitH2AddEquivContinuousCohomologyOfDiscrete
         (explicitMap2 (Field.absoluteGaloisGroup F) (muNRep n F).V
           (Field.absoluteGaloisGroup F) (trivialFp n (Field.absoluteGaloisGroup F)).V
-          (ContinuousMulEquiv.refl (Field.absoluteGaloisGroup F) :
-            Field.absoluteGaloisGroup F →ₜ* Field.absoluteGaloisGroup F)
+          (ContinuousMulEquiv.refl (Field.absoluteGaloisGroup F)).toContinuousMonoidHom
           (muNRepEquivTrivialFp n F hζ).toAddMonoidHom continuous_of_discreteTopology
           (muNRepEquivTrivialFp_smul n F hζ)
           ((muNRep n F).explicitH2AddEquivContinuousCohomologyOfDiscrete.symm x)) := by

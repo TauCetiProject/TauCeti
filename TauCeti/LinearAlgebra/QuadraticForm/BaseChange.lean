@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct
 public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
+public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
@@ -33,7 +35,8 @@ quadratic space's rational symmetries act on each scalar extension, and shows th
 carries the reflection in a vector `v` to the reflection in `1 ⊗ₜ v`, so that a reflection
 factorization `τ_{v₀} ⋯ τ_{vₙ₋₁}` extends to the factorization `τ_{1 ⊗ v₀} ⋯ τ_{1 ⊗ vₙ₋₁}`. Base
 change also distributes over orthogonal sums, so an isometric equivalence with an orthogonal sum
-extends to one between the base changes.
+extends to one between the base changes. Finally, extending scalars carries a totally isotropic
+submodule to a totally isotropic submodule (`QuadraticMap.IsTotallyIsotropic.baseChange`).
 
 These results complement Mathlib's construction `QuadraticForm.baseChange` and its pure-tensor
 evaluation theorem.  They allow localizations of a quadratic space to inherit maps, injective
@@ -287,7 +290,7 @@ def baseChangeWeightedSumSquares (w : ι → R) :
         QuadraticForm.baseChange A (QuadraticMap.weightedSumSquares R w) := by
     apply baseChange_ext
     intro x
-    simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
       TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul,
       baseChange_tmul, mul_one]
     simp [QuadraticMap.weightedSumSquares_apply, Algebra.smul_def]
@@ -412,6 +415,18 @@ theorem not_anisotropic_baseChange [FaithfulSMul R A] [Module.Flat R M]
   apply Module.Flat.tensorProduct_mk_injective R M A
   simpa using hzero
 
+/-- Extending scalars carries a totally isotropic submodule `W` to the totally isotropic submodule
+`W.baseChange A`, the `A`-span of the pure tensors `1 ⊗ₜ w` for `w ∈ W`. -/
+theorem _root_.QuadraticMap.IsTotallyIsotropic.baseChange {Q : QuadraticForm R M}
+    {W : Submodule R M} (hW : Q.IsTotallyIsotropic W) :
+    (Q.baseChange A).IsTotallyIsotropic (W.baseChange A) := by
+  let f : Q.restrict W →qᵢ Q := ⟨W.subtype, fun _ ↦ rfl⟩
+  have h := (QuadraticMap.Isometry.baseChange f A).isTotallyIsotropic_map_iff (T := ⊤) |>.mpr
+    (by simp [QuadraticMap.isTotallyIsotropic_iff_restrict_eq_zero.mp hW,
+      QuadraticMap.isTotallyIsotropic_iff])
+  rw [← LinearMap.range_eq_map, QuadraticMap.Isometry.baseChange_toLinearMap] at h
+  rwa [Submodule.baseChange]
+
 /-- A quadratic form taking a unit value still takes a unit value after base change. -/
 theorem exists_isUnit_baseChange {Q : QuadraticForm R M} (hQ : ∃ v, IsUnit (Q v)) :
     ∃ v, IsUnit (Q.baseChange A v) :=
@@ -532,7 +547,7 @@ theorem QuadraticMap.IsometryEquiv.orthogonalGroupBaseChange_congr
   apply LinearEquiv.toLinearMap_injective
   apply TensorProduct.AlgebraTensorModule.ext
   intro a m
-  simp only [LinearEquiv.coe_coe, orthogonalGroupBaseChange_apply_tmul,
+  simp only [LinearEquiv.coe_toLinearMap, orthogonalGroupBaseChange_apply_tmul,
     QuadraticMap.IsometryEquiv.coe_orthogonalGroupCongr_apply]
   rw [← e.baseChange_symm (A := A)]
   simp only [QuadraticMap.IsometryEquiv.baseChange_tmul,
@@ -627,7 +642,7 @@ theorem QuadraticMap.IsometryEquiv.specialOrthogonalGroupBaseChange_congr
   apply LinearEquiv.toLinearMap_injective
   apply TensorProduct.AlgebraTensorModule.ext
   intro a m
-  simp only [LinearEquiv.coe_coe, specialOrthogonalGroupBaseChange_apply_tmul,
+  simp only [LinearEquiv.coe_toLinearMap, specialOrthogonalGroupBaseChange_apply_tmul,
     QuadraticMap.IsometryEquiv.coe_specialOrthogonalGroupCongr_apply]
   rw [← e.baseChange_symm (A := A)]
   simp only [QuadraticMap.IsometryEquiv.baseChange_tmul,
@@ -737,7 +752,7 @@ def baseChangeBaseChange (Q : QuadraticForm R M) :
           Q.baseChange B := by
         apply baseChange_ext
         intro m
-        simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
           TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
           baseChange_tmul, mul_one, smul_assoc, one_smul]
       exact DFunLike.congr_fun h x }
@@ -806,7 +821,7 @@ theorem TauCeti.QuadraticMap.orthogonalGroupBaseChange_baseChange (Q : Quadratic
           (g : M ≃ₗ[R] M).toLinearMap.baseChange B y :=
       DFunLike.congr_fun (LinearEquiv.coe_baseChange R B M M (g : M ≃ₗ[R] M)) y
     rw [hB]
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap]
   · exact congrArg (fun f => f x)
       (LinearEquiv.coe_baseChange A B (A ⊗[R] M) (A ⊗[R] M)
         (LinearEquiv.baseChange R A M M (g : M ≃ₗ[R] M)))
