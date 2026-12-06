@@ -60,7 +60,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- A self-adjoint partial operator is affiliated with a von Neumann algebra exactly when
 all of its canonical spectral projections belong to that algebra. -/
-theorem isAffiliated_iff_spectralPVM_proj_mem (hA : IsSelfAdjoint A)
+theorem isAffiliated_iff_forall_spectralPVM_proj_mem (hA : IsSelfAdjoint A)
     (M : VonNeumannAlgebra H) :
     IsAffiliated A M ↔ ∀ B hB, (A.spectralPVM hA).proj B hB ∈ M := by
   rw [isAffiliated_iff_forall_mem_commutant]
