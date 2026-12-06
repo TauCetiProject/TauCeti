@@ -144,6 +144,9 @@ theorem singularCohomologyMap_eq_zero_of_singularCapLinearMap_mem_range {p q : �
   rw [← TopCat.integralCohomologyEquiv_naturality,
     o.singularCohomologyMap_eq_zero_of_singularCapAddHom_mem_range hn _ h V α' hα f hf, map_zero]
 
+/- The intersection pairing is stated with the `ℤ`-linear structure `ModuleCat.instLinear` of a
+category of modules on cohomology; instance search would otherwise find the `ℤ`-linear structure
+`Linear.preadditiveIntLinear` of a preadditive category instead. -/
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- **Disjoint cycles have intersection number zero.** On a closed oriented manifold `M`, let
 `[M]_ℤ ⌢ α` be carried by a subset `A` and `[M]_ℤ ⌢ β` by an open set `V` disjoint from `A`. Then
@@ -168,6 +171,9 @@ theorem singularCupPairing_intFundamentalClass_eq_zero_of_disjoint {p q : ℕ} (
     (by simpa using hAV), map_zero] at hk
   exact (ConcreteCategory.congr_hom hk.symm y).trans (by simp)
 
+/- The intersection pairing is stated with the `ℤ`-linear structure `ModuleCat.instLinear` of a
+category of modules on cohomology; instance search would otherwise find the `ℤ`-linear structure
+`Linear.preadditiveIntLinear` of a preadditive category instead. -/
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- **Disjoint cycles have intersection number zero**, for a closed carrier. On a closed oriented
 manifold `M`, let `[M]_ℤ ⌢ α` be carried by a closed subset `A` and `[M]_ℤ ⌢ β` by a subset `B`
@@ -196,6 +202,9 @@ theorem singularCupPairing_intFundamentalClass_eq_zero_of_isClosed {p q : ℕ} (
   refine ⟨((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map i y, ?_⟩
   rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, hi]
 
+/- The intersection pairing is stated with the `ℤ`-linear structure `ModuleCat.instLinear` of a
+category of modules on cohomology; instance search would otherwise find the `ℤ`-linear structure
+`Linear.preadditiveIntLinear` of a preadditive category instead. -/
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- **Disjoint cycles have intersection number zero**, in the intersection pairing. On a closed
 oriented manifold `M` of dimension `p + p`, let `x ∈ H_p(M; ℤ)` be carried by a closed subset `A`

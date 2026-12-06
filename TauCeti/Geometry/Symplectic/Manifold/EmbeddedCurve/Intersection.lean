@@ -17,10 +17,10 @@ pairwise disjoint images, and Taubes's count over these configurations uses that
 components do not meet in homology either: their intersection number vanishes. The abstract counts
 and cycles take this as a hypothesis on the relation of compatibility `r` (for instance
 `TauCeti.configurationCount_eq_zero_of_apply_self_sub_apply_canonical_neg`,
-`TauCeti.two_mul_card_le_of_mem_pointConfigurations` and
+`TauCeti.pointConfigurationCount_eq_zero_of_lt` and
 `TauCeti.isGoodCycle_of_mem_pointConfigurations_of_isGoodClass`). This file proves it for the
 actual intersection form `TauCeti.HomologicalOrientation.intersectionForm` and disjointness, and
-removes the hypothesis from those statements.
+restates those statements without that hypothesis.
 
 * **The class of an image is carried by it.** By the basic API of embedded curves, the class
   `u_*[Σ]` of an embedded pseudoholomorphic curve `u : Σ → X` is the image of a class of
@@ -90,9 +90,8 @@ theorem intersectionForm_embeddedCurveClass_eq_zero_of_disjoint {S T : Set X}
   by_cases hS : IsEmbeddedPseudoholomorphicImage J S
   · exact o.intersectionForm_eq_zero_of_isClosed hn h hS.isClosed hST
       (embeddedCurveClass_mem_range S) (embeddedCurveClass_mem_range T)
-  · let := AddCommGroup.toIntModule (secondHomology X)
-    rw [embeddedCurveClass_of_not hS]
-    exact LinearMap.map_zero₂ _ _
+  · rw [embeddedCurveClass_of_not hS]
+    exact o.intersectionForm_eq_zero_of_isOfFinAddOrder_left hn h IsOfFinAddOrder.zero
 
 variable {A κ : secondHomology X} {l : Set X →₀ ℕ}
 
