@@ -34,7 +34,8 @@ gluing map `TauCeti.Floer.endGluingKerMap : E₁ × E₂ → E'` corrects the pr
 * **Change of stabilizers.** If the stabilizers factor as `ιᵢ = ιᵢ' ∘ κᵢ`, a right inverse `Q` of
   `A'` gives the right inverse `(id × (κ₁ × κ₂)) ∘ Q` of the operator stabilized by the glued
   stabilizer of `ι₁'` and `ι₂'`
-  (`TauCeti.Floer.rightInverse_prodMap_comp_coprod_endGluedStabilizer`), whose gluing map
+  (`TauCeti.Floer.rightInverse_prodMap_comp_coprod_endGluedStabilizer`, an instance of
+  `ContinuousLinearMap.rightInverse_prodMap_comp_coprod`), whose gluing map
   extends that of `Q` (`TauCeti.Floer.endGluingKerMap_kerCoprodMap`) and moves stabilizer
   components only along the images of the `κᵢ`
   (`TauCeti.Floer.endGluingKerMap_snd_sub_mem_range`).
@@ -55,6 +56,10 @@ gluing map `TauCeti.Floer.endGluingKerMap : E₁ × E₂ → E'` corrects the pr
   The kernel and the cokernel of `D'` split as `E₁ × E₂` and `S₁ × S₂` exactly when `b_R`
   vanishes (`TauCeti.Floer.endGluingKerInclusion_surjective_iff`,
   `TauCeti.Floer.parameterToCoker_injective_iff_endGluingObstruction_eq_zero`).
+  Nothing here uses the geometry of the end beyond the bijectivity of the gluing map: these are
+  instances of the exact sequence of a stabilization read through an isomorphism of its kernel
+  (`ContinuousLinearMap.exact_symm_comp_kerCoprodHom_parameterProj_comp`,
+  `ContinuousLinearMap.exact_parameterProj_comp_parameterToCoker`).
 
 These are the analogues, for a cylinder glued into an end of the pair of pants, of the gluing map
 and exact sequence of two operators glued over the strip
@@ -156,24 +161,18 @@ theorem endPreglue_prodMap_prodMap (q : Puncture) (R : ℝ) (κ₁ : S₁ →L[�
     endPreglue_apply q (contDiff_slowCutoff R) hβB hβ'B]
   simp
 
-/-- **Enlarging the glued stabilizer.** If the stabilizers factor as `ιᵢ = ιᵢ' ∘ κᵢ`, then for
-every operator `D` on the pair of pants, the operator `(ξ, σ') ↦ D ξ + j_R' σ'` stabilized by the
-glued stabilizer of `ι₁'` and `ι₂'` takes at `(ξ, (κ₁ σ₁, κ₂ σ₂))` the value that
-`(ξ, σ) ↦ D ξ + j_R σ` takes at `(ξ, (σ₁, σ₂))`. -/
-theorem coprod_endGluedStabilizer_prodMap_apply (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l)
-    (hκ₂ : ∀ l, ι₂' (κ₂ l) = ι₂ l)
-    (D : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight →L[ℝ]
-      Lp W 2 (volume.restrict thricePuncturedSphereReal))
-    (x : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × (S₁ × S₂)) :
-    D.coprod (endGluedStabilizer q ι₁' ι₂' R)
-        ((ContinuousLinearMap.id ℝ _).prodMap (κ₁.prodMap κ₂) x) =
-      D.coprod (endGluedStabilizer q ι₁ ι₂ R) x := by
+/-- **Enlarging the glued stabilizer.** If the stabilizers factor as `ιᵢ = ιᵢ' ∘ κᵢ`, the glued
+stabilizer of `ι₁'` and `ι₂'` factors as the glued stabilizer of `ι₁` and `ι₂` followed by
+`κ₁ × κ₂`. -/
+theorem endGluedStabilizer_prodMap_apply (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l)
+    (hκ₂ : ∀ l, ι₂' (κ₂ l) = ι₂ l) (σ : S₁ × S₂) :
+    endGluedStabilizer q ι₁' ι₂' R (κ₁.prodMap κ₂ σ) = endGluedStabilizer q ι₁ ι₂ R σ := by
   simp [hκ₁, hκ₂]
 
 /-- **Enlarging the stabilizers of a right inverse.** If the stabilizers factor as
 `ιᵢ = ιᵢ' ∘ κᵢ`, a right inverse `Q` of the stabilized glued operator `A'` gives the right
 inverse `(id × (κ₁ × κ₂)) ∘ Q` of the operator stabilized by the glued stabilizer of `ι₁'` and
-`ι₂'`. -/
+`ι₂'` (`ContinuousLinearMap.rightInverse_prodMap_comp_coprod`). -/
 theorem rightInverse_prodMap_comp_coprod_endGluedStabilizer (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l)
     (hκ₂ : ∀ l, ι₂' (κ₂ l) = ι₂ l)
     {Q : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
@@ -184,8 +183,9 @@ theorem rightInverse_prodMap_comp_coprod_endGluedStabilizer (hκ₁ : ∀ l, ι�
     Function.RightInverse (((ContinuousLinearMap.id ℝ _).prodMap (κ₁.prodMap κ₂)).comp Q)
       (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-          (endGluedStabilizer q ι₁' ι₂' R)) := fun y ↦ by
-  rw [ContinuousLinearMap.comp_apply, coprod_endGluedStabilizer_prodMap_apply hκ₁ hκ₂, hQ y]
+          (endGluedStabilizer q ι₁' ι₂' R)) :=
+  ContinuousLinearMap.rightInverse_prodMap_comp_coprod (endGluedStabilizer_prodMap_apply hκ₁ hκ₂)
+    hQ
 
 /-- **The gluing map at an end commutes with enlarging the stabilizers.** If the stabilizers
 factor as `ιᵢ = ιᵢ' ∘ κᵢ`, the gluing map along the enlarged right inverse
@@ -211,7 +211,8 @@ theorem endGluingKerMap_kerCoprodMap (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l
   refine Subtype.ext ?_
   simp only [coe_endGluingKerMap_apply, ContinuousLinearMap.coe_kerCoprodMap,
     ContinuousLinearMap.coe_coe]
-  simp only [endPreglue_prodMap_prodMap, coprod_endGluedStabilizer_prodMap_apply hκ₁ hκ₂,
+  simp only [endPreglue_prodMap_prodMap,
+    ContinuousLinearMap.coprod_apply_prodMap (endGluedStabilizer_prodMap_apply hκ₁ hκ₂),
     ContinuousLinearMap.comp_apply, ← map_sub]
   simp only [ContinuousLinearMap.coe_prodMap', LinearMap.prodMap_apply, Prod.map_apply',
     ContinuousLinearMap.coe_coe, ContinuousLinearMap.id_apply, Prod.mk.eta]
@@ -322,17 +323,15 @@ theorem endGluingKerMap_endGluingKerInclusion (h : Function.Bijective (endGluing
 /-- **Exactness at `ker D'`.** The map `ker D' → E₁ × E₂` is injective. -/
 theorem endGluingKerInclusion_injective (h : Function.Bijective (endGluingKerMap M N hQ)) :
     Function.Injective (endGluingKerInclusion hQ h) :=
-  (LinearEquiv.ofBijective (endGluingKerMap M N hQ).toLinearMap h).symm.injective.comp
-    (kerCoprodHom_injective _ _)
+  injective_symm_comp_kerCoprodHom _ _ _
 
 /-- **Exactness at `E₁ × E₂`.** When the gluing map at an end is bijective, the elements of
 `E₁ × E₂` with vanishing obstruction are exactly the images of `ker D'`. -/
 theorem exact_endGluingKerInclusion_endGluingObstruction
     (h : Function.Bijective (endGluingKerMap M N hQ)) :
     Function.Exact (endGluingKerInclusion hQ h) (endGluingObstruction M N hQ) :=
-  (LinearEquiv.conj_exact_iff_exact _ _
-    (LinearEquiv.ofBijective (endGluingKerMap M N hQ).toLinearMap h).symm).2
-      (exact_kerCoprodHom_parameterProj _ _)
+  exact_symm_comp_kerCoprodHom_parameterProj_comp _ _
+    (LinearEquiv.ofBijective (endGluingKerMap M N hQ).toLinearMap h)
 
 /-- **Exactness at `S₁ × S₂`.** When the gluing map at an end is onto, the obstructions are exactly
 the stabilizer directions whose images vanish in the cokernel `L² / range D'`. Together with the
@@ -345,17 +344,16 @@ theorem exact_endGluingObstruction_parameterToCoker
       (parameterToCoker ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL)
           (endGluedStabilizer q ι₁ ι₂ R)) :=
-  (Function.Surjective.comp_exact_iff_exact (p := (endGluingKerMap M N hQ).toLinearMap) h).2
-    (exact_parameterProj_parameterToCoker _ _)
+  exact_parameterProj_comp_parameterToCoker _ _ (g := (endGluingKerMap M N hQ).toLinearMap) h
 
 /-- **Splitting of the kernel.** When the gluing map at an end is bijective, `ker D' → E₁ × E₂` is
 onto, so that `ker D' ≃ E₁ × E₂`, exactly when the obstruction map vanishes. -/
 theorem endGluingKerInclusion_surjective_iff (h : Function.Bijective (endGluingKerMap M N hQ)) :
-    Function.Surjective (endGluingKerInclusion hQ h) ↔ endGluingObstruction M N hQ = 0 := by
-  have hex := exact_endGluingKerInclusion_endGluingObstruction hQ h
-  refine ⟨fun hs ↦ ContinuousLinearMap.ext fun k ↦ ?_, fun h0 k ↦ (hex k).1 (by simp [h0])⟩
-  obtain ⟨ξ, rfl⟩ := hs k
-  exact hex.apply_apply_eq_zero ξ
+    Function.Surjective (endGluingKerInclusion hQ h) ↔ endGluingObstruction M N hQ = 0 :=
+  (surjective_symm_comp_kerCoprodHom_iff _ _
+    (LinearEquiv.ofBijective (endGluingKerMap M N hQ).toLinearMap h)).trans <| by
+      rw [← toLinearMap_zero]
+      exact coe_inj (f := endGluingObstruction M N hQ)
 
 /-- **Splitting of the cokernel.** When the gluing map at an end is onto, `S₁ × S₂ → coker D'` is
 injective, so that `S₁ × S₂ ≃ coker D'`, exactly when the obstruction map vanishes. -/
@@ -364,13 +362,10 @@ theorem parameterToCoker_injective_iff_endGluingObstruction_eq_zero
     Function.Injective
       (parameterToCoker ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL)
-          (endGluedStabilizer q ι₁ ι₂ R)) ↔ endGluingObstruction M N hQ = 0 := by
-  have hex := exact_endGluingObstruction_parameterToCoker hQ h
-  refine ⟨fun hi ↦ ContinuousLinearMap.ext fun k ↦ hi ?_,
-    fun h0 ↦ (injective_iff_map_eq_zero _).2 fun σ hσ ↦ ?_⟩
-  · rw [hex.apply_apply_eq_zero, zero_apply, map_zero]
-  · obtain ⟨k, rfl⟩ := (hex σ).1 hσ
-    simp [h0]
+          (endGluedStabilizer q ι₁ ι₂ R)) ↔ endGluingObstruction M N hQ = 0 :=
+  (parameterToCoker_injective_iff _ _ (g := (endGluingKerMap M N hQ).toLinearMap) h).trans <| by
+    rw [← toLinearMap_zero]
+    exact coe_inj (f := endGluingObstruction M N hQ)
 
 end ExactSequence
 

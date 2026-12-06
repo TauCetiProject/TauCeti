@@ -38,6 +38,8 @@ the continuous function `a ↦ T a (f a)` (`AddMonoidHomClass.continuousOn_apply
 `AddMonoidHomClass.continuous_apply_of_bound`). Continuous semilinear maps over an isometric scalar
 homomorphism whose operator norms tend to zero eventually map any bounded set into any
 neighbourhood of `0` (`Filter.Tendsto.eventually_clm_mapsTo_of_opNorm_tendsto_zero`).
+Balls of real operators are convex: a segment between operators of norm at most `C` stays in the
+ball (`ContinuousLinearMap.opNorm_one_sub_smul_add_smul_le`).
 
 A left inverse `S` of `T` modulo an error term gives the estimate
 `‖x‖ ≤ ‖S‖ ‖T x‖ + ‖(S ∘ T - 1) x‖`
@@ -290,6 +292,20 @@ theorem norm_apply_inv_norm_smul_le {E F : Type*} [SeminormedAddCommGroup E] [No
     ‖L (‖x‖⁻¹ • x)‖ ≤ ‖L‖ :=
   (L.le_opNorm _).trans
     (mul_le_of_le_one_right (norm_nonneg _) (TauCeti.norm_inv_norm_smul_le_one x))
+
+/-- **Balls of real operators are convex.** If `‖Q‖ ≤ C` and `‖Q'‖ ≤ C`, then every point
+`(1 - s) • Q + s • Q'`, `s ∈ [0, 1]`, of the segment between them has operator norm at most `C`.
+This is the convexity of the closed ball (`convex_closedBall`) in the operator norm, stated for
+operators so that it applies directly to operators between concrete function spaces. -/
+theorem opNorm_one_sub_smul_add_smul_le {E F : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] [SeminormedAddCommGroup F] [NormedSpace ℝ F] {Q Q' : E →L[ℝ] F} {C : ℝ}
+    (hQ : ‖Q‖ ≤ C) (hQ' : ‖Q'‖ ≤ C) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    ‖(1 - s) • Q + s • Q'‖ ≤ C :=
+  calc ‖(1 - s) • Q + s • Q'‖ ≤ (1 - s) * C + s * C :=
+        norm_add_le_of_le ((norm_smul_of_nonneg (sub_nonneg.2 hs.2) Q).trans_le
+          (mul_le_mul_of_nonneg_left hQ (sub_nonneg.2 hs.2)))
+          ((norm_smul_of_nonneg hs.1 Q').trans_le (mul_le_mul_of_nonneg_left hQ' hs.1))
+    _ = C := by ring
 
 section SemilinearFamily
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.ExactSequence
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Index
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # The determinant line of a cylinder operator glued into an end of a pair-of-pants operator
@@ -45,8 +46,9 @@ induces the ordered isomorphism
 * **Independence of the right inverse.** If every right inverse of norm at most `C` gives a
   bijective gluing map, the gluing isomorphisms along two such right inverses differ by a positive
   factor (`TauCeti.Floer.exists_pos_endGluingDetLineEquiv_apply_eq_smul`): the gluing maps along
-  the right inverses `(1 - s) Q + s Q'` are affine in `s` and all invertible. For long necks this
-  holds for every bound `C`
+  the right inverses `(1 - s) Q + s Q'` are affine in `s` and all invertible
+  (`ContinuousLinearMap.exists_pos_detLineGluingEquiv_apply_eq_smul_of_rightInverse`). For long
+  necks this holds for every bound `C`
   (`TauCeti.Floer.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul`).
 * **Independence of the stabilizers.** Enlarging the stabilizers along injective maps, together
   with the right inverse, does not change the gluing isomorphism
@@ -246,23 +248,11 @@ theorem exists_pos_endGluingDetLineEquiv_apply_eq_smul {q : Puncture} {R : ℝ}
     (hQC : ‖Q‖ ≤ C) (hQ'C : ‖Q'‖ ≤ C) :
     ∃ c : ℝ, 0 < c ∧ ∀ t, endGluingDetLineEquiv hQ' h₁ h₂ (hC Q' hQ' hQ'C) t =
       c • endGluingDetLineEquiv hQ h₁ h₂ (hC Q hQ hQC) t := by
-  refine exists_pos_detLineGluingEquiv_apply_eq_smul h₁ h₂ hQ.surjective _ _ fun s hs ↦ ?_
-  -- The right inverse `(1 - s) Q + s Q'` has norm at most `C`, and its gluing map is `(1 - s)`
-  -- times the gluing map along `Q` plus `s` times that along `Q'`.
-  have hQsC : ‖(1 - s) • Q + s • Q'‖ ≤ C := by
-    calc ‖(1 - s) • Q + s • Q'‖ ≤ ‖(1 - s) • Q‖ + ‖s • Q'‖ :=
-          norm_add_le ((1 - s) • Q) (s • Q')
-      _ ≤ ‖1 - s‖ * ‖Q‖ + ‖s‖ * ‖Q'‖ := add_le_add (opNorm_smul_le _ _) (opNorm_smul_le _ _)
-      _ = (1 - s) * ‖Q‖ + s * ‖Q'‖ := by
-          rw [Real.norm_of_nonneg (sub_nonneg.2 hs.2), Real.norm_of_nonneg hs.1]
-      _ ≤ (1 - s) * C + s * C := by
-          gcongr
-          · exact sub_nonneg.2 hs.2
-          · exact hs.1
-      _ = C := by ring
-  convert hC _ (rightInverse_smul_add_smul hQ hQ' (sub_add_cancel 1 s)) hQsC using 1
-  funext k
-  simp [endGluingKerMap_smul_add_smul M N hQ hQ' (sub_add_cancel 1 s) k]
+  exact exists_pos_detLineGluingEquiv_apply_eq_smul_of_rightInverse h₁ h₂
+    (fun Q hQ ↦ endGluingKerMap M N hQ)
+    (fun Q Q' hQ hQ' a b hab ↦ LinearMap.ext (endGluingKerMap_smul_add_smul M N hQ hQ' hab))
+    hQ hQ' (hC Q hQ hQC) (hC Q' hQ' hQ'C) fun s hs ↦
+      hC _ _ (opNorm_one_sub_smul_add_smul_le hQC hQ'C hs)
 
 variable [CompleteSpace W] in
 /-- **For long necks the glued orientation at an end does not depend on the right inverse.** Let
@@ -664,10 +654,8 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabi
   -- Both choices factor through their common enlargement, stabilized by `ι₁ + ι₁'` on `S₁ × S₁'`
   -- and by `ι₂ + ι₂'` on `S₂ × S₂'`, which is supported away from the glued ends.
   have hι₁'' : ∀ σ, ∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal),
-      max T T' < (positiveEndCoord q z).1 → ι₁.coprod ι₁' σ z = 0 := fun σ ↦ by
-    filter_upwards [hι₁ σ.1, hι₁' σ.2, Lp.coeFn_add (ι₁ σ.1) (ι₁' σ.2)] with z h h' hadd hz
-    rw [ContinuousLinearMap.coprod_apply, hadd, Pi.add_apply, h ((le_max_left T T').trans_lt hz),
-      h' ((le_max_right T T').trans_lt hz), add_zero]
+      max T T' < (positiveEndCoord q z).1 → ι₁.coprod ι₁' σ z = 0 :=
+    ae_coprod_apply_eq_zero_of_max_lt hι₁ hι₁'
   have hι₂'' : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -max T T' → ι₂.coprod ι₂' σ ζ = 0 :=
     ae_coprod_apply_eq_zero_of_lt_neg_max hι₂ hι₂'
   exact exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_enlargement
