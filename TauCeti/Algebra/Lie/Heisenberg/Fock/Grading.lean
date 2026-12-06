@@ -264,7 +264,7 @@ theorem _root_.Module.Basis.heisenberg_weightPiece_one_eq_range (b : Module.Basi
   · intro p hp
     have hp' := (mem_weightPiece b).mp hp
     have hm : E.symm (E p) ∈ LinearMap.range f := by
-      generalize hEp : E p = x at hp' ⊢
+      generalize E p = x at hp' ⊢
       induction hp' using MvPolynomial.IsWeightedHomogeneous.induction_on with
       | zero => simp
       | add x y _ _ hx hy =>
