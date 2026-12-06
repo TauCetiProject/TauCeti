@@ -216,26 +216,28 @@ theorem ibpAffine_fst_sub_ibpAffine_snd_le (hlu : l ≤ u) (i j : m) :
   simp only [Pi.add_apply, Pi.sub_apply]
   linarith
 
+/-- The lower interval bound of the single row `v` on the box `Set.Icc (x₀ - ε) (x₀ + ε)` is
+`v ⬝ᵥ x₀ - ε * ∑ q, |v q|`. -/
+private theorem ibpAffine_replicateRow_fst (v x₀ : n → 𝕜) (ε : 𝕜) :
+    (ibpAffine (replicateRow Unit v) 0 (x₀ - Function.const n ε)
+      (x₀ + Function.const n ε)).1 () = v ⬝ᵥ x₀ - ε * ∑ q, |v q| := by
+  simp only [ibpAffine_fst, replicateRow_mulVec_eq_const, Pi.sub_apply, Pi.add_apply,
+    Function.const_apply, add_zero, mulVec, dotProduct, map_apply, replicateRow_apply,
+    Pi.smul_apply, smul_eq_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  ring
+
 /-- On the box `Set.Icc (x₀ - ε) (x₀ + ε)`, the linear functional `x ↦ v ⬝ᵥ x` is at least
 `v ⬝ᵥ x₀ - ε * ∑ q, |v q|`, for every `ε`. For `0 ≤ ε` this is its least value
 (`TauCeti.isLeast_dotProduct_image_Icc`); for `ε < 0` the box is empty unless `n` is. -/
 theorem mem_lowerBounds_dotProduct_image_Icc (v x₀ : n → 𝕜) (ε : 𝕜) :
     v ⬝ᵥ x₀ - ε * ∑ q, |v q| ∈
       lowerBounds ((v ⬝ᵥ ·) '' Icc (x₀ - Function.const n ε) (x₀ + Function.const n ε)) := by
+  -- This is the soundness of the lower interval bound for the single row `v`.
   rintro _ ⟨x, hx, rfl⟩
-  -- Each coordinate moves by at most `ε`, so each term moves by at most `ε * |v q|`.
-  have h (q : n) : -(ε * |v q|) ≤ v q * (x q - x₀ q) := by
-    have h₁ := hx.1 q
-    have h₂ := hx.2 q
-    simp only [Pi.sub_apply, Pi.add_apply, Function.const_apply] at h₁ h₂
-    have hq : |x q - x₀ q| ≤ ε := abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
-    calc -(ε * |v q|) ≤ -(|v q| * |x q - x₀ q|) := by
-          nlinarith [abs_nonneg (v q)]
-      _ ≤ v q * (x q - x₀ q) := by rw [← abs_mul]; exact neg_abs_le _
-  have hsum := Finset.sum_le_sum fun q (_ : q ∈ Finset.univ) => h q
-  simp only [Finset.sum_neg_distrib, mul_sub, Finset.sum_sub_distrib, ← Finset.mul_sum] at hsum
-  simp only [dotProduct]
-  linarith
+  have h := (mulVec_add_mem_ibpAffine (W := replicateRow Unit v) (b := 0) hx).1 ()
+  simpa only [ibpAffine_replicateRow_fst, replicateRow_mulVec_eq_const, add_zero,
+    Function.const_apply] using h
 
 /-- **The least value of a linear functional on an `ℓ∞` ball.** On the box
 `Set.Icc (x₀ - ε) (x₀ + ε)` with `0 ≤ ε`, the least value of `x ↦ v ⬝ᵥ x` is
@@ -247,13 +249,8 @@ theorem isLeast_dotProduct_image_Icc (v x₀ : n → 𝕜) {ε : 𝕜} (hε : 0 
   have h := isLeast_ibpAffine_fst (W := replicateRow Unit v) (b := 0)
     (l := x₀ - Function.const n ε) (u := x₀ + Function.const n ε)
     (fun q => by simp only [Pi.sub_apply, Pi.add_apply, Function.const_apply]; linarith) ()
-  simp only [replicateRow_mulVec_eq_const, add_zero, Function.const_apply] at h
-  convert h using 1
-  simp only [ibpAffine_fst, replicateRow_mulVec_eq_const, Pi.sub_apply, Pi.add_apply,
-    Function.const_apply, add_zero, mulVec, dotProduct, map_apply, replicateRow_apply,
-    Pi.smul_apply, smul_eq_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun q _ => ?_
-  ring
+  simpa only [ibpAffine_replicateRow_fst, replicateRow_mulVec_eq_const, add_zero,
+    Function.const_apply] using h
 
 end Ordered
 
