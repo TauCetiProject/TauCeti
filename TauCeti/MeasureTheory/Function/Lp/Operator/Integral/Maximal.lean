@@ -44,9 +44,15 @@ namespace MeasureTheory.Lp
 variable {α β 𝕜 : Type*} [MeasurableSpace α] [MeasurableSpace β] [RCLike 𝕜]
 
 /-- The row integral of a kernel against the canonical representative of an L² class. -/
-@[expose]
 def kernelIntegral (ν : Measure β) (K : α × β → 𝕜) (f : Lp 𝕜 2 ν) : α → 𝕜 :=
   fun x ↦ ∫ y, K (x, y) * f y ∂ν
+
+omit [MeasurableSpace α] in
+/-- Evaluation of the row integral against the original L² representative. -/
+@[simp]
+theorem kernelIntegral_apply (ν : Measure β) (K : α × β → 𝕜)
+    (f : Lp 𝕜 2 ν) (x : α) : kernelIntegral ν K f x = ∫ y, K (x, y) * f y ∂ν :=
+  rfl
 
 omit [MeasurableSpace α] in
 /-- The row integral of the zero L² class is zero at every row. -/
