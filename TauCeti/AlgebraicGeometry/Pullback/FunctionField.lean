@@ -33,8 +33,6 @@ map with the degree of its base change.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.germToFunctionField_baseRingToStructurePresheaf_app`: a scalar `r`,
-  seen as a section over a nonempty open, has germ `r` in the function field.
 * `TauCeti.AlgebraicGeometry.functionFieldMap_algebraMap_of_isPullback`: the pullback
   `π^* : K(X) → K(X')` is compatible with `K → K'`.
 * `TauCeti.AlgebraicGeometry.functionFieldTensorProductMap`: the ring map
@@ -53,20 +51,6 @@ open CategoryTheory Limits Opposite AlgebraicGeometry
 open scoped TensorProduct
 
 universe u
-
-namespace AlgebraicGeometry.Scheme
-
-/-- A scalar `r` of the base ring, seen as a section of the structure sheaf of an integral scheme
-over a nonempty open, has germ `r` in the function field. -/
-theorem germToFunctionField_baseRingToStructurePresheaf_app {R : Type u} [CommRing R]
-    {X : Scheme.{u}} [X.Over (Spec (.of R))] [IsIntegral X] (U : X.Opens) [Nonempty U] (r : R) :
-    X.germToFunctionField U ((X.baseRingToStructurePresheaf R).app (op U) r) =
-      algebraMap R X.functionField r := by
-  rw [algebraMap_functionField_eq_baseRingToFunctionField,
-    baseRingToFunctionField_eq_comp_appLE R X U, baseRingToStructurePresheaf_app_eq_appLE]
-  simp
-
-end AlgebraicGeometry.Scheme
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -149,14 +133,14 @@ theorem isFractionRing_functionField_tensorProduct_of_isPullback [IsDominant π]
   have := functionField_isFractionRing_of_isAffineOpen X U hU
   have := functionField_isFractionRing_of_isAffineOpen X' _ hV
   let : Algebra (Γ(X, U) ⊗[K] K') X'.functionField :=
-    ((algebraMap Γ(X', π ⁻¹ᵁ U) X'.functionField).comp e.toRingHom).toAlgebra
+    ((algebraMap Γ(X', π ⁻¹ᵁ U) X'.functionField).comp (e : _ →+* _)).toAlgebra
   have : IsFractionRing (Γ(X, U) ⊗[K] K') X'.functionField :=
     (IsFractionRing.isFractionRing_iff_of_base_ringEquiv (S := X'.functionField)
       (h := e.symm.toRingEquiv)).mp ‹_›
   refine isFractionRing_tensorProduct_of_isFractionRing_base_tensorProduct (A := Γ(X, U))
     fun a c ↦ ?_
-  rw [h, RingHom.algebraMap_toAlgebra, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, Algebra.IsPushout.equiv_tmul, map_mul]
+  simp only [h, e, RingHom.algebraMap_toAlgebra, RingHom.comp_apply, RingHom.coe_coe,
+    Algebra.IsPushout.equiv_tmul, map_mul]
   congr 1
   · exact congr($(π.appLE_germToFunctionField U (π ⁻¹ᵁ U) le_rfl).hom a)
   · exact Scheme.germToFunctionField_baseRingToStructurePresheaf_app _ c

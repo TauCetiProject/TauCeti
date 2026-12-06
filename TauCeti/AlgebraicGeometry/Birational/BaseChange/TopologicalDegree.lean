@@ -141,11 +141,7 @@ theorem RationalMap.topologicalDegree_eq_of_isPullback [IsDominant πX]
   have : NoZeroDivisors (Y.functionField ⊗[K] K') :=
     (IsFractionRing.injective (Y.functionField ⊗[K] K') Y'.functionField).noZeroDivisors _
       (map_zero _) (map_mul _)
-  rw [topologicalDegree_def, topologicalDegree_def,
-    ← Algebra.finrank_eq_of_equiv_equiv f'.functionFieldMap.hom.rangeRestrictFieldEquiv (.refl _)
-      (by ext; simp [Subfield.algebraMap_ofSubfield, RingHom.algebraMap_toAlgebra]),
-    ← Algebra.finrank_eq_of_equiv_equiv f.functionFieldMap.hom.rangeRestrictFieldEquiv (.refl _)
-      (by ext; simp [Subfield.algebraMap_ofSubfield, RingHom.algebraMap_toAlgebra]),
+  rw [topologicalDegree_eq_finrank f' rfl, topologicalDegree_eq_finrank f rfl,
     IsFractionRing.finrank_eq (Y.functionField ⊗[K] K') Y'.functionField
       (X.functionField ⊗[K] K') X'.functionField]
   -- `K(X) ⊗[K] K'` is the base change of `K(X)` from `K(Y)` to `K(Y) ⊗[K] K'`
