@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
-import Mathlib.MeasureTheory.Function.LpSpace.Complete
 
 /-!
 # Closed sets of `Lᵖ` classes defined by pointwise relations
@@ -15,11 +14,9 @@ import Mathlib.MeasureTheory.Function.LpSpace.Complete
 For a predicate `P` on the underlying space, the `Lᵖ` classes vanishing almost everywhere on the
 set where `P` holds form a closed subset of `Lᵖ` (`TauCeti.isClosed_setOf_ae_imp_eq_zero`). For a
 jointly continuous map `B`, the triples of classes `(f, g, h)` with `h = B (f, g)` almost
-everywhere form a closed subset of `Lᵖ × L^q × L^r`
-(`TauCeti.isClosed_setOf_ae_eq_apply_apply`). For every exponent `q` and every `C`, the `Lᵖ`
-classes with `‖f‖_q ≤ C` form a closed subset of `Lᵖ` (`TauCeti.isClosed_setOf_eLpNorm_le`): the
-`L^q` norm is lower semicontinuous for convergence in `Lᵖ`, by Fatou's lemma. All three rest on
-the fact that convergence in `Lᵖ` implies almost everywhere convergence along a subsequence.
+everywhere form a closed subset of `Lᵖ × L^q × L^r` (`TauCeti.isClosed_setOf_ae_eq_apply_apply`).
+Both rest on the fact that convergence in `Lᵖ` implies almost everywhere convergence along a
+subsequence.
 -/
 
 public section
@@ -63,16 +60,5 @@ theorem isClosed_setOf_ae_eq_apply_apply {X F₁ F₂ F₃ : Type*} [MeasurableS
   refine tendsto_nhds_unique ((hy₃.comp (hms.comp hls).tendsto_atTop)) ?_
   exact ((hB.tendsto _).comp (hy₁.prodMk_nhds (hy₂.comp hls.tendsto_atTop))).congr
     fun m ↦ (hy (ns (ms (ls m)))).symm
-
-/-- For every exponent `q` and every `C`, the `Lᵖ` classes `f` with `‖f‖_q ≤ C` form a closed set.
-The `L^q` norm is not continuous on `Lᵖ` when `q ≠ p`, but it is lower semicontinuous: convergence
-in `Lᵖ` gives almost everywhere convergence along a subsequence, and Fatou's lemma applies. -/
-theorem isClosed_setOf_eLpNorm_le {X G : Type*} [MeasurableSpace X] [NormedAddCommGroup G]
-    {ν : Measure X} (p q : ℝ≥0∞) [Fact (1 ≤ p)] (C : ℝ≥0∞) :
-    IsClosed {f : Lp G p ν | eLpNorm f q ν ≤ C} := by
-  refine IsSeqClosed.isClosed fun {f f₀} hf hlim ↦ ?_
-  obtain ⟨ns, -, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hlim).exists_seq_tendsto_ae
-  exact Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun m ↦ hf (ns m))
-    (fun _ ↦ Lp.aestronglyMeasurable _) (Lp.aestronglyMeasurable _) hae
 
 end TauCeti

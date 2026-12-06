@@ -743,11 +743,7 @@ conjugate with `p < ∞`, let `Ω` have finite measure, and let `a` be measurabl
 elliptic on `Ω`, not necessarily symmetric. Suppose that every `u ∈ W^{1,p}_0(Ω)` with
 `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` satisfies
 `‖∇u‖_{Lᵖ(Ω)} ≤ D ‖F‖_{Lᵖ(Ω)}`, with `D < ∞`. Then for every `F ∈ Lᵖ(Ω; ℝⁿ)`, which need not be
-square integrable, the problem has exactly one such solution `u ∈ W^{1,p}_0(Ω)`.
-
-The estimate and the Poincaré inequality on `W^{1,p}_0(Ω)` bound every solution in `W^{1,p}(Ω)` by
-its datum. Uniqueness follows, and the solution is the limit of the `H¹₀(Ω)` solutions for simple
-data approximating `F`. -/
+square integrable, the problem has exactly one such solution `u ∈ W^{1,p}_0(Ω)`. -/
 theorem existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_eLpNorm_gradient_le
     [Nonempty ι] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate q] (hp : p ≠ ∞) (hp2 : p ≤ 2)
     {Omega : Opens (EuclideanSpace ℝ ι)} (hfin : mu Omega ≠ ∞)
@@ -768,6 +764,9 @@ theorem existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_eLpN
       ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Omega 2) x)
         (W1p.gradient (u : W1p mu Omega p) x) ∂mu =
           -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
+  -- The estimate and the Poincaré inequality on `W^{1,p}_0(Ω)` bound every solution in
+  -- `W^{1,p}(Ω)` by its datum. Uniqueness follows, and the solution is the limit of the `H¹₀(Ω)`
+  -- solutions for simple data approximating `F`.
   obtain ⟨P, hPw⟩ :=
     W1p.exists_forall_enorm_le_mul_enorm_gradient_of_measure_ne_top (mu := mu) hp hfin
   have hstab (F' : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (w : W1p0 mu Omega p)
