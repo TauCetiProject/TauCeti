@@ -50,6 +50,7 @@ standardizations used throughout: the monic one, `monic μ`, and the orthonormal
   support; `eq_sum_pairing` for an orthogonality measure.
 * `IsOrthogonal.nextCoeff_zero`, `IsOrthogonal.nextCoeff_succ`: `k'₀ = 0`, and `k'_{n+1}` is the
   coefficient of `xⁿ` in `p (n + 1)`.
+* `IsOrthogonal.coeff_self`: the coefficient of `xⁿ` in `p n` is its leading coefficient `k_n`.
 
 ## References
 
@@ -214,6 +215,10 @@ theorem nextCoeff_zero : (p 0).nextCoeff = 0 :=
 theorem nextCoeff_succ (n : ℕ) : (p (n + 1)).nextCoeff = (p (n + 1)).coeff n := by
   rw [nextCoeff_of_natDegree_pos (by rw [hp.natDegree_eq]; exact n.succ_pos), hp.natDegree_eq,
     Nat.add_sub_cancel]
+
+/-- The coefficient of `xⁿ` in `p n` is its leading coefficient `k_n`. -/
+theorem coeff_self (n : ℕ) : (p n).coeff n = (p n).leadingCoeff :=
+  (congrArg (p n).coeff (hp.natDegree_eq n)).symm.trans coeff_natDegree
 
 end IsOrthogonal
 
