@@ -119,6 +119,17 @@ theorem natCast_mem_nonZeroDivisors_prodRing : (p : c.ProdRing) ∈ c.ProdRing�
   exact IsRegular.of_ne_zero (IsCell.p_ne_zero (p := p) (V := c.Cell i))
 
 omit [Fact ¬IsUnit (p : R)] in
+/-- The localization map `S → S[1/p]` of a `p`-adic test is injective, since `p` is a
+non-zero-divisor in `S`. Adapted from `grh-lean` (commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+`src/Lib/PadicComparison/HodgeTate/GenericFibre.lean`
+(`New.Variety.PadicTest.eq_zero_of_algebraMap_genericRing`). -/
+theorem algebraMap_genericRing_injective :
+    Function.Injective (algebraMap c.ProdRing c.GenericRing) :=
+  IsLocalization.injective c.GenericRing
+    (Submonoid.powers_le.mpr c.natCast_mem_nonZeroDivisors_prodRing)
+
+omit [Fact ¬IsUnit (p : R)] in
 /-- An element of the tilt of a `p`-adic test whose untilt is a unit multiple of
 `p` is a non-zero-divisor on the tilt: its untilt is a non-zero-divisor on the
 ring of the test, and non-zero-divisors lift along the untilt map. -/

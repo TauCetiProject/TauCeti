@@ -410,6 +410,20 @@ theorem genericFunctor_map {d : PadicTest p R} (f : c ⟶ d) :
     genericFunctor.map f = CommAlgCat.ofHom (genericRingMap (c := c) f) :=
   (rfl)
 
+omit [Fact ¬IsUnit (p : R)] in
+/-- The canonical natural transformation `algFunctor ⟶ genericFunctor` sending each `p`-adic test
+`c` to the localization map `c.ProdRing →ₐ[R] c.GenericRing`. -/
+noncomputable def algToGeneric : algFunctor (p := p) (R := R) ⟶ genericFunctor where
+  app c := CommAlgCat.ofHom (IsScalarTower.toAlgHom R c.ProdRing c.GenericRing)
+  naturality c _ f := CommAlgCat.hom_ext <| AlgHom.ext fun x ↦
+    (c.genericRingMap_algebraMap f x).symm
+
+omit [Fact ¬IsUnit (p : R)] in
+/-- On each `p`-adic test `c`, `algToGeneric.app c` is `algebraMap c.ProdRing c.GenericRing`. -/
+@[simp]
+theorem algToGeneric_app (c : PadicTest p R) (x : c.ProdRing) :
+    (algToGeneric (p := p) (R := R)).app c x = algebraMap c.ProdRing c.GenericRing x := by rfl
+
 end PadicTest
 
 end TauCeti
