@@ -48,10 +48,12 @@ stratum `t` is a boundary point of `X^≤t`, so `dim t ≥ 1`
 (`TauCeti.IsCellLikeOn.one_le_of_lt`).
 
 A manifold with boundary contained in a subspace is one in the subspace
-(`TauCeti.IsManifoldBoundaryPair.preimage_subtypeVal`). Stratifications and cell-like
-stratifications restrict to the preimage `σ⁻¹(L)` of a lower set `L`, stratified by `L`
-(`TauCeti.IsStratification.restrictPreimage`, `TauCeti.IsCellLike.restrictPreimage`), since the
-closed strata of the elements of `L` lie in `σ⁻¹(L)`. A chart with values in a product `F × G`
+(`TauCeti.IsManifoldBoundaryPair.preimage_subtypeVal`), and the preimage of a manifold with
+boundary under a homeomorphism is one (`TauCeti.IsManifoldBoundaryPair.preimage_homeomorph`).
+Stratifications and cell-like stratifications restrict to the preimage `σ⁻¹(L)` of a lower set
+`L`, stratified by `L` (`TauCeti.IsStratification.restrictPreimage`,
+`TauCeti.IsCellLike.restrictPreimage`), since the closed strata of the elements of `L` lie in
+`σ⁻¹(L)`. A chart with values in a product `F × G`
 that reads a subset `P` as `Y × G`, for a manifold with boundary `(Y, B)` in `F`, gives charts of
 `P` as a manifold with boundary times `G`
 (`TauCeti.IsManifoldBoundaryPair.exists_openPartialHomeomorph_prod`); this is how the local product
@@ -215,6 +217,21 @@ theorem IsManifoldBoundaryPair.preimage_subtypeVal {Y B Z : Set X} {n : ℤ}
   rcases h.2 y.val hy with ⟨m, hm, c, hyc, hcB⟩ | ⟨m, hm, c, hyc, hcB⟩ <;> [left; right] <;>
     exact ⟨m, hm, φ.toOpenPartialHomeomorph.trans c, by simpa [φ] using hyc,
       fun z hz ↦ by simpa [φ] using hcB (φ z) (by simpa using hz)⟩
+
+/-- **Manifolds with boundary are invariant under homeomorphisms.** The preimage of a manifold
+with boundary `(Y, B)` of dimension `n` under a homeomorphism `φ` is a manifold with boundary
+`(φ⁻¹(Y), φ⁻¹(B))` of the same dimension. -/
+theorem IsManifoldBoundaryPair.preimage_homeomorph {X' : Type*} [TopologicalSpace X']
+    {Y B : Set X'} {n : ℤ} (h : IsManifoldBoundaryPair Y B n) (φ : X ≃ₜ X') :
+    IsManifoldBoundaryPair (φ ⁻¹' Y) (φ ⁻¹' B) n := by
+  -- Read the charts of the subspace `Y` on the subspace `φ⁻¹(Y)` through `φ`.
+  let ψ : (φ ⁻¹' Y : Set X) ≃ₜ Y := φ.subtype fun _ ↦ Iff.rfl
+  refine ⟨preimage_mono h.1, fun y hy ↦ ?_⟩
+  -- The value of `ψ` at a point, by the definition of `Homeomorph.subtype`.
+  have hψy : ψ ⟨y, hy⟩ = ⟨φ y, hy⟩ := rfl
+  rcases h.2 (φ y) hy with ⟨m, hm, c, hyc, hcB⟩ | ⟨m, hm, c, hyc, hcB⟩ <;> [left; right] <;>
+    exact ⟨m, hm, ψ.toOpenPartialHomeomorph.trans c, by simpa [hψy] using hyc,
+      fun z hz ↦ by simpa [ψ] using hcB (ψ z) (by simpa using hz)⟩
 
 /-- The empty set is a manifold with empty boundary in every dimension. -/
 theorem isManifoldBoundaryPair_empty (n : ℤ) : IsManifoldBoundaryPair (∅ : Set X) ∅ n :=
