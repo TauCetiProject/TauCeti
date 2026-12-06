@@ -20,10 +20,11 @@ metric of a fluid with sound speed `c` and velocity `v`, whose sound cones are i
 and `B = (1, v)` is the material derivative direction `∂ₜ + v`.
 
 The form is symmetric exactly when `h` is, and restricts to `h` on the spatial factor `0 × V`.
-`B` is `g`-orthogonal to `0 × V`, and `g (X, B) = -c² dt(X)` for every `X`. When `c = 0` the
-radical of `g` is the line spanned by `B`; when `c ≠ 0` the form is nondegenerate exactly when `h`
-is, and its inverse is `g⁻¹ = -c⁻² B ⊗ B + h⁻¹`, where `h⁻¹` acts on the restrictions of covectors
-to `0 × V`. In particular `g⁻¹(dt, dt) = -c⁻²`.
+`B` is `g`-orthogonal to `0 × V`, and `g (X, B) = -c² dt(X)` for every `X`. When `c = 0` and `h`
+is left-separating, the radical of `g` is the line spanned by `B`. Over a domain, when `c ≠ 0` the
+form is nondegenerate exactly when `h` is; over a field, for finite-dimensional `V`, its inverse is
+then `g⁻¹ = -c⁻² B ⊗ B + h⁻¹`, where `h⁻¹` acts on the restrictions of covectors to `0 × V`. In
+particular `g⁻¹(dt, dt) = -c⁻²`.
 
 Over `ℝ`, for finite-dimensional `V`, the acoustical form is Lorentzian exactly when `c ≠ 0` and
 `h` is symmetric and positive definite. For positive definite `h`, the spatial factor `ker dt` is
