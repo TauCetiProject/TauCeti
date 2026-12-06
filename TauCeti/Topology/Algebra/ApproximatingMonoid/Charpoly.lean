@@ -117,7 +117,7 @@ theorem tendstoUniformly_coeff_charpoly_of_isUnit (hN : N.IsApproximating l c)
   · simpa only [Matrix.coeff_charpolyRev_card_sub _ hle] using
       hN.tendstoUniformly_coeff_charpolyRev_of_isUnit hmem hj
   · exact fun u hu ↦ Eventually.of_forall fun η g ↦ by
-      simpa only [Matrix.coeff_charpoly_eq_zero _ (not_le.mp hle), mul_zero,
+      simpa only [Matrix.coeff_charpoly_eq_zero_of_card_lt _ (not_le.mp hle), mul_zero,
         Finset.sum_const_zero] using refl_mem_uniformity hu
 
 /-- Coefficientwise approximation of `(R (f y)).charpoly` by `P y` along a filter `ℱ`, given
@@ -155,7 +155,7 @@ theorem eventually_coeff_charpoly_sub_mem_of_tendstoUniformlyOn [l.NeBot]
         0 := Finset.sum_eq_zero fun i _ ↦ by simp [hychar i]
     simpa only [hzero, sub_zero] using hη j hj y hyS
   · have hlt : Fintype.card n < j := not_le.mp hj
-    rw [Matrix.coeff_charpoly_eq_zero _ hlt,
+    rw [Matrix.coeff_charpoly_eq_zero_of_card_lt _ hlt,
       Polynomial.coeff_eq_zero_of_natDegree_lt (hydeg.trans_lt hlt), sub_self]
     exact mem_of_mem_nhds hU
 
