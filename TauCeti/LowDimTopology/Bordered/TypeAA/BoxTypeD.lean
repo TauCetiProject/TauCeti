@@ -55,7 +55,9 @@ are cycles, every operation of `M ⊠ N` preserves it
 operation `m₁` is the box tensor differential `TauCeti.TypeDStructure.typeABoxTensorDifferential` of
 the underlying right module of `M` with `N`, and it is strictly unital for the units of `B`
 (`TauCeti.TypeDStructure.isStrictlyUnital_typeAABoxTensorModule`), as the type `A` module of the
-glued bordered three-manifold must be.
+glued bordered three-manifold must be. So is the module `M ⊠ N` on all row vectors
+(`TauCeti.TypeDStructure.isStrictlyUnital_typeAABoxModule`), with no condition on the ring or on
+the idempotents of `A`.
 
 ## Main definitions
 
@@ -79,7 +81,9 @@ glued bordered three-manifold must be.
   operations of `M ⊠ N` preserve `M ⊗_I N`.
 * `TauCeti.TypeDStructure.typeAABoxTensorModule_act_zero`: the operation `m₁` of `M ⊗_I N` is the
   box tensor differential `TauCeti.TypeDStructure.typeABoxTensorDifferential`.
-* `TauCeti.TypeDStructure.isStrictlyUnital_typeAABoxTensorModule`: `M ⊗_I N` is strictly unital.
+* `TauCeti.TypeDStructure.isStrictlyUnital_typeAABoxModule` and
+  `TauCeti.TypeDStructure.isStrictlyUnital_typeAABoxTensorModule`: `M ⊠ N` and `M ⊗_I N` are
+  strictly unital for the units of `B`.
 
 ## References
 
@@ -295,19 +299,26 @@ theorem typeAABoxTensorModule_act_zero [CharP R 2] (N : TypeDStructure dA ι X)
     rw [coe_typeAABoxTensorModule_act_apply, typeAABoxAct_zero,
       coe_typeABoxTensorDifferential_apply]
 
+/-- **`M ⊠ N` is strictly unital** for the units `op (ιB s)` of `Bᵐᵒᵖ` when the bimodule is
+strictly unital: its operations with at least two algebra inputs vanish whenever an input is some
+`op (ιB s)`. -/
+theorem isStrictlyUnital_typeAABoxModule (N : TypeDStructure dA ι X)
+    (Mm : UngradedAInfinityBimodule dB dA M)
+    (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (hMm : Mm.IsStrictlyUnital ιB ι) :
+    (N.typeAABoxModule Mm h).IsStrictlyUnital fun s => op (ιB s) := by
+  -- The operations of `M` with at least two left inputs vanish on a unit.
+  refine (UngradedAInfinityRightModule.isStrictlyUnital_iff _).2 fun n hn c l s hl => ?_
+  rw [typeAABoxModule_act, typeAABoxAct_def,
+    (hMm.matrix X).twistedLeftAct_eq_zero _ hn (l := Fin.rev l) (s := s) (by simp [hl])]
+
 /-- **`M ⊗_I N` is strictly unital** for the units `op (ιB s)` of `Bᵐᵒᵖ`: its operations with at
 least two algebra inputs vanish whenever an input is some `op (ιB s)`. -/
 theorem isStrictlyUnital_typeAABoxTensorModule [CharP R 2] (N : TypeDStructure dA ι X)
     (Mm : UngradedAInfinityBimodule dB dA M)
     (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (hMm : Mm.IsStrictlyUnital ιB ι)
     (hι : ∀ s, dA (ι s) = 0) :
-    (N.typeAABoxTensorModule Mm h hMm hι).IsStrictlyUnital fun s => op (ιB s) := by
-  -- The operations of `M` with at least two left inputs vanish on a unit.
-  refine (UngradedAInfinityRightModule.isStrictlyUnital_iff _).2 fun n hn c l s hl =>
-    LinearMap.ext fun φ => Subtype.ext ?_
-  rw [coe_typeAABoxTensorModule_act_apply, typeAABoxAct_def,
-    (hMm.matrix X).twistedLeftAct_eq_zero _ hn (l := Fin.rev l) (s := s) (by simp [hl]),
-    LinearMap.zero_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero]
+    (N.typeAABoxTensorModule Mm h hMm hι).IsStrictlyUnital fun s => op (ιB s) :=
+  (N.isStrictlyUnital_typeAABoxModule Mm h hMm).restrict _ _
 
 end StrictUnit
 
