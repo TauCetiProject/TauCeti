@@ -119,23 +119,17 @@ theorem poissonBracket_eq_zero_of_smul_invariant_of_eqOn_zero
   by_cases hgx : MDifferentiableAt I' 𝓘(ℝ) g x
   swap
   · simp [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hgx]
-  -- A local integral curve `γ` of the `C¹` field `X_f` through `x`, on an open interval.
+  -- By Noether's theorem `μ` is constant along the integral curves of the `C¹` field `X_f`, so
+  -- those through `x` stay in the level, where `g = 0`.
   have hX : ContMDiff I' I'.tangent 1 (T% (σ.hamiltonianVectorField f)) :=
     hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (hf.of_le (by norm_num))
-  obtain ⟨γ, hγ0, hγ⟩ := exists_isMIntegralCurveAt_of_contMDiffAt_boundaryless (0 : ℝ) (hX x)
-  obtain ⟨ε, hε, hγε⟩ := isMIntegralCurveAt_iff'.1 hγ
-  rw [Real.ball_eq_Ioo, zero_sub, zero_add] at hγε
-  have hmem : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
-  -- By Noether's theorem `μ` is constant along `γ`, so `γ` stays in the level, where `g = 0`.
-  have hconst : g ∘ γ =ᶠ[nhds 0] fun _ ↦ (0 : ℝ) :=
-    Filter.eventually_of_mem (isOpen_Ioo.mem_nhds hmem) fun t ht ↦ by
-      refine hg ?_
-      rw [mem_preimage, h.apply_eq_of_isMIntegralCurveOn_of_smul_invariant hfG
-        (hσ.isHamiltonianVectorField_hamiltonianVectorField f) isPreconnected_Ioo hγε
-        (fun u _ ↦ hf.mdifferentiableAt (by simp)) hmem ht, hγ0]
-      exact hx
-  rw [← hγ0] at hgx ⊢
-  exact hγ.mfderiv_apply_eq_zero_of_eventuallyEq_const hgx hconst
+  refine mvfderiv_apply_eq_zero_of_forall_isMIntegralCurveOn (hX x) hgx
+    fun γ a b hγ t₀ ht₀ hγt₀ t ht ↦ ?_
+  refine (hg ?_).trans (hg hx).symm
+  rw [mem_preimage, h.apply_eq_of_isMIntegralCurveOn_of_smul_invariant hfG
+    (hσ.isHamiltonianVectorField_hamiltonianVectorField f) isPreconnected_Ioo hγ
+    (fun u _ ↦ hf.mdifferentiableAt (by simp)) ht₀ ht, hγt₀]
+  exact hx
 
 end IsMomentMap
 
