@@ -407,8 +407,15 @@ theorem shortExact_indexAbutmentGradedShortComplex (q n : ℤ) :
   exact := (ShortComplex.exact_iff_evaluation _).2 fun i ↦
     ShortComplex.exact_cokernel ((CochainComplex.spectralObject
       ((S.m i).twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationMap q n)
-  mono_f := @NatTrans.mono_of_mono_app _ _ _ _ _ _ _ fun _ ↦ instMonoAbutmentFiltrationMap _ q n
-  epi_g := @NatTrans.epi_of_epi_app _ _ _ _ _ _ _ fun _ ↦ coequalizer.π_epi
+  -- Instance search does not see through the components of the natural maps, nor does it find
+  -- that the projection onto this cokernel is an epimorphism, so these are given as local facts.
+  mono_f :=
+    have (i : ι) : Mono ((S.indexAbutmentFiltrationMap hM h𝒜 q n).app i) :=
+      inferInstanceAs (Mono (abutmentFiltrationMap _ q n))
+    NatTrans.mono_of_mono_app (S.indexAbutmentFiltrationMap hM h𝒜 q n)
+  epi_g :=
+    have (i : ι) : Epi ((S.indexAbutmentGradedπ hM h𝒜 q n).app i) := coequalizer.π_epi
+    NatTrans.epi_of_epi_app (S.indexAbutmentGradedπ hM h𝒜 q n)
 
 variable (hℳ : ∀ k, 0 < k → ℳ k = ⊥) {a : ℤ} (ha : ∀ i x, a < S.ind i x)
 
@@ -679,10 +686,17 @@ theorem ι_colimitPageXIsoCokernel_hom (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ
       (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded hM h𝒜 hℳ ha i r hr pq hra hrb).hom ≫
         colimit.ι (S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)) i := by
     rw [← Iso.inv_comp_eq]
+    -- The middle object of the composite is the vertex of the cocone only up to the unfolding
+    -- `colimitPageXAbutmentGradedCocone_pt`, so `rw` and `simp` find no composite to reassociate
+    -- here, and `Category.assoc` is applied as a term.
     exact (Category.assoc _ _ _).symm.trans (IsColimit.comp_coconePointUniqueUpToIso_hom
       (S.isColimitColimitPageXAbutmentGradedCocone hM h𝒜 hℳ ha r hr pq hra hrb)
       (colimit.isColimit _) i)
-  exact (Category.assoc _ _ _).symm.trans ((key =≫ _).trans (Category.assoc _ _ _))
+  -- `colimitPageXIsoCokernel` is by definition the composite of the isomorphism in `key` with
+  -- `colimitIndexAbutmentGradedIso`. Its source is the vertex of the cocone only up to
+  -- `colimitPageXAbutmentGradedCocone_pt`, so unfolding it with `rw` or `simp` produces an
+  -- ill-typed term, and `key` is applied up to this unfolding.
+  exact (reassoc_of% key) _
 
 end Colimit
 
