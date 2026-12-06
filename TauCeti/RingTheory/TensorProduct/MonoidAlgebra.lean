@@ -108,6 +108,22 @@ theorem tensorCommAlgEquiv_tmul (s : S) (x : MonoidAlgebra R G) :
   rw [tensorCommAlgEquiv, AlgEquiv.trans_apply, Algebra.TensorProduct.comm_symm_tmul,
     tensorAlgEquiv_tmul]
 
+/-- The inverse of `tensorCommAlgEquiv` sends a monomial `single m s` to the pure tensor
+`s ⊗ₜ single m 1`. -/
+@[simp]
+theorem tensorCommAlgEquiv_symm_single (m : G) (s : S) :
+    (tensorCommAlgEquiv R S G).symm (single m s) = s ⊗ₜ single m 1 :=
+  (AlgEquiv.symm_apply_eq _).mpr (by simp)
+
+/-- `tensorCommAlgEquiv` sends a pure tensor `1 ⊗ₜ x` to the coefficient extension of
+`x` along `R → S`. -/
+@[simp]
+theorem tensorCommAlgEquiv_one_tmul (x : MonoidAlgebra R G) :
+    tensorCommAlgEquiv R S G (1 ⊗ₜ x) = MonoidAlgebra.map (algebraMap R S) x := by
+  rw [tensorCommAlgEquiv_tmul, one_smul]
+  ext m
+  simp [MonoidAlgebra.coeff_map, MonoidAlgebra.coeff_mapAlgHom]
+
 end Equiv
 
 /-- **Maschke's theorem after base change.** If `k` is a field in which the order of the finite
