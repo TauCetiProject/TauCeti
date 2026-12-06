@@ -11,8 +11,6 @@ public import TauCeti.Topology.VectorBundle.ZeroSection
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
-import TauCeti.Topology.FiberBundle.Countable
-import TauCeti.Topology.FiberBundle.LocallyCompact
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -71,8 +69,9 @@ and has no transverse section, so it is never nondegenerate.
   density is the perturbation half of the Kupka–Smale theorem for closed orbits, and it is not
   proved here.
 
-These are the openness statements of the Kupka–Smale argument for closed orbits, stated on the
-space of all `C^k` vector fields rather than for a finite-dimensional family of perturbations.
+These are the openness and Baire-category steps of the Kupka–Smale argument for closed orbits,
+stated on the space of all `C^k` vector fields rather than for a finite-dimensional family of
+perturbations.
 
 ## Main results
 

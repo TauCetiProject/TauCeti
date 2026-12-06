@@ -242,10 +242,7 @@ theorem eventually_flowOf_ne_self_of_ne_zero {x : M} (hx : v a₀ x ≠ 0) :
   -- `v a₀` vanishes nowhere on a compact neighbourhood `K` of `x`.
   have hsec : Continuous fun x' : M ↦ (⟨x', v a₀ x'⟩ : TangentBundle I M) :=
     hv.continuous.comp (continuous_const.prodMk continuous_id)
-  have hopen : IsOpen {x' : M | v a₀ x' ≠ 0} := by
-    convert (isOpen_zeroSectionCompl E (TangentSpace I)).preimage hsec using 1
-    ext x'
-    exact (mem_zeroSectionCompl (F := E) (E := TangentSpace I) (v := ⟨x', v a₀ x'⟩)).symm
+  have hopen : IsOpen {x' : M | v a₀ x' ≠ 0} := isOpen_setOf_ne_zero_of_continuous hsec
   obtain ⟨K, hKx, hKsub, hK⟩ := local_compact_nhds (hopen.mem_nhds hx)
   obtain ⟨ε, hε, hbound⟩ := exists_pos_eventually_period_le_of_isCompact_param hv hK hKsub
   filter_upwards [(continuous_fst.tendsto _).eventually
