@@ -149,6 +149,28 @@ section Boundaryless
 variable [I.Boundaryless] [IsManifold I ∞ M] {L : ℝ → TangentBundle I M → ℝ} {F : ℝ → ℝ → M}
 
 omit [I.Boundaryless] in
+/-- Near a point `z₀` at which the uncurried family `(s, t) ↦ F s t` is `C^n`, `n ≠ 0`, with
+`F z₀.1 z₀.2` in the source of the extended chart at `x₀`: for `s` near `z₀.1` and then `t` near
+`z₀.2`, the curve `F s` is differentiable at `t` and `F s t` lies in that source. -/
+private theorem eventually_eventually_mdifferentiableAt_mem_extChartAt_source
+    {n : WithTop ℕ∞} {z₀ : ℝ × ℝ} {x₀ : M}
+    (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n (fun z : ℝ × ℝ ↦ F z.1 z.2) z₀) (hn : n ≠ 0)
+    (hsrc : F z₀.1 z₀.2 ∈ (extChartAt I x₀).source) :
+    ∀ᶠ s in 𝓝 z₀.1, ∀ᶠ t in 𝓝 z₀.2,
+      MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t ∧ F s t ∈ (extChartAt I x₀).source := by
+  have h := eventually_mdifferentiableAt_mem_extChartAt_source hF hn hsrc
+  rw [nhds_prod_eq] at h
+  exact h.curry
+
+omit [I.Boundaryless] in
+/-- The velocity lift of a curve `c` at `r`, with `c r` in the source of the extended chart at
+`w₀.proj`, lies in the source of the chart of `TM` at `w₀`. -/
+private theorem curveVelocityLift_mem_extChartAt_tangent_source {c : ℝ → M} {r : ℝ}
+    (w₀ : TangentBundle I M) (hc : c r ∈ (extChartAt I w₀.proj).source) :
+    curveVelocityLift I c r ∈ (extChartAt I.tangent w₀).source := by
+  simpa [extChartAt_source, curveVelocityLift_proj] using hc
+
+omit [I.Boundaryless] in
 /-- Along a `C¹` family `F` of curves, the pairing `FL_t((F 0)'(t))(V(t))` of the Legendre
 transform of the velocity with the variation field, read in the charts of `M` and `TM` at
 `F 0 t₀`, is `p(t)(η(t))` near `t₀`, for the momentum `p(t) = ∂_u ℓ(t, q, q')` of the chart
@@ -165,22 +187,19 @@ private theorem legendreMap_snd_variationField_eventuallyEq {t₀ : ℝ}
   have hsrc₀ : F 0 t₀ ∈ (extChartAt I w₀.proj).source := mem_extChartAt_source (F 0 t₀)
   -- Near `t₀`, the curve `F 0` is differentiable and in the chart source.
   have h₁ : ∀ᶠ t in 𝓝 t₀, MDifferentiableAt 𝓘(ℝ, ℝ) I (F 0) t ∧
-      F 0 t ∈ (extChartAt I w₀.proj).source := by
-    have h := eventually_mdifferentiableAt_mem_extChartAt_source hF one_ne_zero hsrc₀
-    rw [nhds_prod_eq] at h
-    exact h.curry.self_of_nhds
+      F 0 t ∈ (extChartAt I w₀.proj).source :=
+    (eventually_eventually_mdifferentiableAt_mem_extChartAt_source hF one_ne_zero
+      hsrc₀).self_of_nhds
   -- Near `t₀`, the transverse curves `s ↦ F s t` are differentiable at `s = 0`.
   have hG : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ F z.2 z.1) (t₀, 0) :=
     hF.comp (t₀, 0) (contDiff_snd.prodMk contDiff_fst).contMDiff.contMDiffAt
-  have h₂ : ∀ᶠ t in 𝓝 t₀, MDifferentiableAt 𝓘(ℝ, ℝ) I (fun s ↦ F s t) 0 := by
-    have h := eventually_mdifferentiableAt_mem_extChartAt_source (F := fun t s ↦ F s t)
-      (z₀ := (t₀, 0)) hG one_ne_zero hsrc₀
-    rw [nhds_prod_eq] at h
-    exact h.curry.mono fun t ht ↦ ht.self_of_nhds.1
+  have h₂ : ∀ᶠ t in 𝓝 t₀, MDifferentiableAt 𝓘(ℝ, ℝ) I (fun s ↦ F s t) 0 :=
+    (eventually_eventually_mdifferentiableAt_mem_extChartAt_source (F := fun t s ↦ F s t)
+      (z₀ := (t₀, 0)) hG one_ne_zero hsrc₀).mono fun t ht ↦ ht.self_of_nhds.1
   filter_upwards [h₁, h₂] with t ht₁ ht₂
   have hΦsrc : ∀ {c : ℝ → M} {r : ℝ}, c r ∈ (extChartAt I w₀.proj).source →
-      curveVelocityLift I c r ∈ Φ.source := fun hc ↦ by
-    simpa [Φ, extChartAt_source, curveVelocityLift_proj] using hc
+      curveVelocityLift I c r ∈ Φ.source :=
+    curveVelocityLift_mem_extChartAt_tangent_source w₀
   -- The velocity and the variation field, as points of `TM`, in the chart `Φ`.
   have hv := extChartAt_tangent_curveVelocityLift ht₁.1 w₀ ht₁.2
   have hV := extChartAt_tangent_curveVelocityLift (c := fun s ↦ F s t) ht₂ w₀ ht₁.2
@@ -237,16 +256,15 @@ private theorem hasDerivAt_lagrangian_curveVelocityLift {t₀ : ℝ}
   have hsrc₀ : F 0 t₀ ∈ (extChartAt I w₀.proj).source := mem_extChartAt_source (F 0 t₀)
   -- Near `s = 0`, the curves `F s` are differentiable at `t₀` and pass through the chart there.
   have hP : ∀ᶠ s in 𝓝 (0 : ℝ), MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t₀ ∧
-      F s t₀ ∈ (extChartAt I w₀.proj).source := by
-    have h := eventually_mdifferentiableAt_mem_extChartAt_source hF two_ne_zero hsrc₀
-    rw [nhds_prod_eq] at h
-    exact h.curry.mono fun s hs ↦ hs.self_of_nhds
+      F s t₀ ∈ (extChartAt I w₀.proj).source :=
+    (eventually_eventually_mdifferentiableAt_mem_extChartAt_source hF two_ne_zero hsrc₀).mono
+      fun s hs ↦ hs.self_of_nhds
   refine (_root_.TauCeti.hasDerivAt_lagrangian_variation
     (Q := fun s t ↦ extChartAt I (F 0 t₀) (F s t)) (L := fun t y ↦ L t (Φ.symm y))
     (contMDiffAt_iff_contDiffAt.mp ((contMDiffAt_extChartAt' (mem_chart_source H _)).comp _ hF))
     hℓ).congr_of_eventuallyEq (hP.mono fun s hs ↦ ?_)
-  have hsrc : curveVelocityLift I (F s) t₀ ∈ Φ.source := by
-    simpa [Φ, extChartAt_source] using hs.2
+  have hsrc : curveVelocityLift I (F s) t₀ ∈ Φ.source :=
+    curveVelocityLift_mem_extChartAt_tangent_source w₀ hs.2
   -- Both sides are now `L t₀ (Φ.symm (ψ (F s t₀), (ψ ∘ F s)'(t₀)))`, with `ψ` the chart at
   -- `w₀.proj = F 0 t₀`.
   beta_reduce
