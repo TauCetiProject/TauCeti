@@ -115,10 +115,11 @@ theorem mk₀_comp_extClass_eq_zero_of_coboundary {F' F G : C ⥤ 𝒜}
   let s : F' ⟶ D.extensionFunctor :=
     { app c := -u c ≫ D.extensionInl.app c + α.app c ≫ D.extensionInr c
       naturality c d f := by
-        rw [Preadditive.add_comp, Preadditive.neg_comp, Category.assoc, Category.assoc,
-          ← D.extensionInl.naturality, D.extensionInr_comp_map, Preadditive.comp_add,
-          Preadditive.comp_add, Preadditive.comp_neg, ← α.naturality_assoc,
-          ← Category.assoc (u c), hu f, Preadditive.add_comp, Category.assoc, Category.assoc]
+        simp only [Preadditive.add_comp, Preadditive.comp_add, Preadditive.neg_comp,
+          Preadditive.comp_neg, Category.assoc, D.extensionInr_comp_map,
+          ← D.extensionInl.naturality, ← α.naturality_assoc]
+        rw [reassoc_of% hu f]
+        simp only [Preadditive.add_comp, Category.assoc]
         abel }
   have hs : s ≫ D.extension.g = α := by
     refine NatTrans.ext <| funext fun c ↦ ?_
