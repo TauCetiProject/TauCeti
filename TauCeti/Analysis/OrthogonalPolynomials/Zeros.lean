@@ -41,8 +41,8 @@ have degree less than `n`, and `monic μ n` has at least `n` such zeros.
 
 The argument for the reality and simplicity of the zeros follows B. Braams, `lean-DLMF`
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/OrthogonalPolynomials/General.lean`
-(`orthogonal_polynomials_roots`); here it is run on the zeros separating the support, which also
-gives their location.
+(`orthogonal_polynomials_roots` and `eval_nonneg_or_nonpos`); here it is run on the zeros
+separating the support, which also gives their location.
 
 ## References
 
@@ -101,7 +101,7 @@ private theorem le_card_roots_separating {S : Set ℝ} (hS : ∀ᵐ x ∂μ, x �
     (by rwa [natDegree_finsetProd_X_sub_C_eq_card])
   -- `P * q` has constant sign on `S`: its roots of odd multiplicity do not separate `S`
   have hsign : (∀ t ∈ S, 0 ≤ (P * q).eval t) ∨ ∀ t ∈ S, (P * q).eval t ≤ 0 := by
-    refine nonneg_or_nonpos_on_of_odd_rootMultiplicity fun x hx => ?_
+    refine forall_eval_nonneg_or_forall_eval_nonpos_of_forall_odd_rootMultiplicity fun x hx => ?_
     by_contra hsep
     simp only [not_or, not_forall, not_le, exists_prop] at hsep
     have hqx : q.rootMultiplicity x = if x ∈ s then 1 else 0 := by
@@ -182,7 +182,16 @@ theorem zeros_spec (n : ℕ) :
   · conv_lhs => rw [← prod_multiset_X_sub_C_of_monic_of_roots_card_eq (monic_monic μ n)
       (by rw [hμ.card_roots_monic, natDegree_monic]), ← Multiset.sort_eq (monic μ n).roots (· ≤ ·)]
     rw [Multiset.map_coe, Multiset.prod_coe, ← Fin.prod_univ_fun_getElem]
-    exact Fintype.prod_equiv (finCongr hlen) _ _ fun i => by rw [hget]; rfl
+    exact Fintype.prod_equiv (finCongr hlen) _ _ fun i => by
+      simp only [hget, finCongr_apply_coe, l]
+
+/-- The roots of `monic μ n` are exactly the indexed zeros `zeros μ n i`. -/
+theorem mem_roots_monic_iff {n : ℕ} {x : ℝ} :
+    x ∈ (monic μ n).roots ↔ ∃ i, zeros μ n i = x := by
+  rw [mem_roots (monic_ne_zero μ n), IsRoot.def, (hμ.zeros_spec n).2.2]
+  simp only [eval_prod, eval_sub, eval_X, eval_C, Finset.prod_eq_zero_iff,
+    Finset.mem_univ, true_and, sub_eq_zero]
+  exact exists_congr fun _ => eq_comm
 
 /-- **The zeros lie inside the interval of orthogonality.** If an orthogonality measure `μ` is
 concentrated on `[a, b]`, every zero of `monic μ n` lies in `(a, b)` (DLMF §18.2(vi)). -/

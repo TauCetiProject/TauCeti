@@ -19,7 +19,7 @@ multiplicity, and at a simple root the signs on either side are determined by th
 derivative. Between two nonroots, the change of sign is the sum of the jumps
 `derivSignRight - derivSignLeft` of the one-sided signs at the roots in between. A polynomial has
 constant sign on any set that none of its roots of odd multiplicity separates
-(`Polynomial.nonneg_or_nonpos_on_of_odd_rootMultiplicity`).
+(`Polynomial.forall_eval_nonneg_or_forall_eval_nonpos_of_forall_odd_rootMultiplicity`).
 
 ## References
 
@@ -148,8 +148,12 @@ theorem sign_eval_sub_sign_eval_eq_sum (p : R[X]) {a b : R} (hab : a < b) (ha : 
 /-- A polynomial has constant sign on a set `S` if each of its roots of odd multiplicity lies on
 one side of `S`: below every point of `S` or above every point of `S`. For `S = Set.univ` this
 says that a polynomial whose roots all have even multiplicity does not change sign, and for
-`S = Set.Icc a b` that the roots of odd multiplicity lie outside `Set.Ioo a b`. -/
-theorem nonneg_or_nonpos_on_of_odd_rootMultiplicity {p : R[X]} {S : Set R}
+`S = Set.Icc a b` that the roots of odd multiplicity lie outside `Set.Ioo a b`.
+
+Generalizes `eval_nonneg_or_nonpos` from B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/OrthogonalPolynomials/General.lean`. -/
+theorem forall_eval_nonneg_or_forall_eval_nonpos_of_forall_odd_rootMultiplicity
+    {p : R[X]} {S : Set R}
     (hodd : ∀ r, Odd (p.rootMultiplicity r) → (∀ t ∈ S, r ≤ t) ∨ ∀ t ∈ S, t ≤ r) :
     (∀ t ∈ S, 0 ≤ p.eval t) ∨ ∀ t ∈ S, p.eval t ≤ 0 := by
   induction h : p.natDegree using Nat.strong_induction_on generalizing p with
