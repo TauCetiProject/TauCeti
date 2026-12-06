@@ -352,10 +352,8 @@ theorem mpullback_add_mpullback_proj_realDetLiftForm_smul_circleLogDeriv
         (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P')
         (ManifoldTotalSpace.contMDiff_proj ∞ _ P' IB' _)
         (realDetLiftForm n hQ (c • (u.comp f).circleLogDeriv)) := by
-  rw [map_add, SmoothForm.mpullback_mpullback_of_comp_eq hF
-      (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _)
-      (ManifoldTotalSpace.contMDiff_proj ∞ _ P' IB' _) f.contMDiff hFf,
-    mpullback_realDetLiftForm, map_smul, ContMDiffMap.circleLogDeriv_comp]
+  rw [mpullback_add_mpullback_proj_realDetLiftForm A _ f.contMDiff hF hFf, map_smul,
+    ContMDiffMap.circleLogDeriv_comp]
 
 end CliffordAlgebra.spinCGroup
 
