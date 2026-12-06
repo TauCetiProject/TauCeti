@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.CircleTimesSphere.Torus
+public import TauCeti.LowDimTopology.Heegaard.CircleTimesSphere.Torus.Basic
 public import TauCeti.Topology.ConnectedComponents
 public import TauCeti.Topology.Order.RegionBetween
 import TauCeti.Topology.Circle.AddCircle
+import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -17,9 +18,9 @@ import Mathlib.Tactic.FinCases
 On the torus `T² = ℝ² / ℤ²` let `α` be the straight circle `y = 0` and, for `0 < ε < 1`, let `β`
 be the graph of the height `h(x) = ε sin (2π x)` (`TauCeti.circleTimesSphereHeight`), both oriented
 by increasing `x`. This is the genus-one Heegaard diagram of `S¹ × S²` drawn in
-`TauCeti.LowDimTopology.Heegaard.CircleTimesSphere.Torus`, whose generators and successor maps were
-compared there with those of the incidence data `TauCeti.HeegaardRegionSystem.circleTimesSphere`.
-This file compares their regions.
+`TauCeti.LowDimTopology.Heegaard.CircleTimesSphere.Torus.Basic`, whose generators and successor
+maps were compared there with those of the incidence data
+`TauCeti.HeegaardRegionSystem.circleTimesSphere`. This file compares their regions.
 
 **The equations of the curves.** A point `([x], [y])` of the torus lies on `α` exactly when
 `y ∈ ℤ`, and on `β` exactly when `y - h(x) ∈ ℤ`. Since `β` lies above `α` over `0 < x < 1/2` and
@@ -174,14 +175,12 @@ private theorem exists_int_of_torusMk_eq {p q : ℝ × ℝ} (h : torusMk p = tor
 
 /-- The map `(u, y) ↦ ([u], [y])` from `ℝ²` to the torus is open. -/
 private theorem isOpenMap_torusMk : IsOpenMap torusMk := by
-  have h : torusMk = (Homeomorph.finTwoArrow (X := UnitAddCircle)).symm ∘
-      Prod.map ((↑) : ℝ → UnitAddCircle) ((↑) : ℝ → UnitAddCircle) := by
+  have h : torusMk = (fun v : Fin 2 → ℝ ↦ fun i ↦ (v i : UnitAddCircle)) ∘
+      (Homeomorph.finTwoArrow (X := ℝ)).symm := by
     ext p i
-    fin_cases i <;> rfl
+    fin_cases i <;> simp [torusMk, Homeomorph.finTwoArrow_symm_apply]
   rw [h]
-  exact (Homeomorph.isOpenMap _).comp
-    (QuotientAddGroup.isOpenQuotientMap_mk.isOpenMap.prodMap
-      QuotientAddGroup.isOpenQuotientMap_mk.isOpenMap)
+  exact UnitAddTorus.isOpenQuotientMap_coe.isOpenMap.comp (Homeomorph.isOpenMap _)
 
 /-- The map `(u, y) ↦ ([u], [y])` from `ℝ²` to the torus is continuous. -/
 private theorem continuous_torusMk : Continuous torusMk := by
@@ -234,9 +233,10 @@ private theorem torusMk_mem_range_graphCircleMap_iff {p : ℝ × ℝ} :
 
 /-! ### The regions partition the complement of `α ∪ β` -/
 
-/-- The regions are open: each is the image of an open band under the open map `ℝ² → T²`. -/
+/-- For every `ε`, each region `R₀`, `R₁`, `R₂` is open in the torus. -/
 theorem isOpen_circleTimesSphereTorusRegion (ε : ℝ) (k : Fin 3) :
     IsOpen (circleTimesSphereTorusRegion ε k) := by
+  -- Each region is the image of an open band under the open map `ℝ² → T²`.
   have hh := continuous_circleTimesSphereHeight_coe ε
   refine isOpenMap_torusMk _ ?_
   fin_cases k
@@ -245,10 +245,11 @@ theorem isOpen_circleTimesSphereTorusRegion (ε : ℝ) (k : Fin 3) :
   · exact isOpen_regionBetween isOpen_Ioo continuousOn_const hh.continuousOn
   · exact isOpen_regionBetween isOpen_Ioo hh.continuousOn continuousOn_const
 
-/-- **The regions are connected.** For `0 < ε < 1` each region is the image of a band between two
-strictly ordered continuous graphs over an interval. -/
+/-- **The regions are connected.** For `0 < ε < 1`, each region `R₀`, `R₁`, `R₂` is connected. -/
 theorem isConnected_circleTimesSphereTorusRegion (hε : 0 < ε) (hε₁ : ε < 1) (k : Fin 3) :
     IsConnected (circleTimesSphereTorusRegion ε k) := by
+  -- Each region is the image of a band between two strictly ordered continuous graphs over an
+  -- interval.
   have hh := continuous_circleTimesSphereHeight_coe ε
   refine IsConnected.image ?_ _ continuous_torusMk.continuousOn
   fin_cases k
@@ -309,11 +310,13 @@ private theorem disjoint_circleTimesSphereTorusRegion_one_two :
   obtain ⟨-, hq₀, hq₁⟩ := mk_mem_circleTimesSphereBand_two.1 hq
   linarith
 
-/-- **The regions are pairwise disjoint.** Two lifts of a common point have the same height `c` of
-`β` and differ vertically by an integer. In the annulus the lift lies in `(max c 0, 1 + min c 0)`,
-while a lift in `B₁` lies in `(0, c)` with `c > 0` and a lift in `B₂` in `(c, 0)` with `c < 0`. -/
+/-- **The regions are pairwise disjoint.** For every `ε`, the regions `R₀`, `R₁`, `R₂` are
+pairwise disjoint. -/
 theorem pairwise_disjoint_circleTimesSphereTorusRegion (ε : ℝ) :
     Pairwise (Disjoint on (circleTimesSphereTorusRegion ε)) := by
+  -- Two lifts of a common point have the same height `c` of `β` and differ vertically by an
+  -- integer. In the annulus the lift lies in `(max c 0, 1 + min c 0)`, while a lift in `B₁` lies
+  -- in `(0, c)` with `c > 0` and a lift in `B₂` in `(c, 0)` with `c < 0`.
   intro j k hjk
   fin_cases j <;> fin_cases k
   all_goals first
@@ -322,6 +325,11 @@ theorem pairwise_disjoint_circleTimesSphereTorusRegion (ε : ℝ) :
     | exact (disjoint_circleTimesSphereTorusRegion_zero _ (by decide)).symm
     | exact disjoint_circleTimesSphereTorusRegion_one_two
     | exact disjoint_circleTimesSphereTorusRegion_one_two.symm
+
+/-- Two points of `ℝ` at distance less than one have different images on the circle. -/
+private theorem coe_ne_coe_of_lt_of_lt_add_one {a b : ℝ} (h₀ : a < b) (h₁ : b < a + 1) :
+    (a : UnitAddCircle) ≠ b := fun h ↦
+  h₀.ne ((AddCircle.coe_eq_coe_iff_of_mem_Ico (p := 1) ⟨le_rfl, by linarith⟩ ⟨h₀.le, h₁⟩).1 h)
 
 /-- **The regions avoid `α` and `β`.** A lift `(u, y)` of a point of a region has `y ∉ ℤ` and
 `y - h u ∉ ℤ`. -/
@@ -334,10 +342,6 @@ private theorem circleTimesSphereTorusRegion_subset_compl (hε : 0 < ε) (hε₁
     torusMk_mem_range_graphCircleMap_iff, not_or]
   have hc := abs_circleTimesSphereHeight_lt_one hε hε₁ u
   have hcoe : ((0 : ℝ) : UnitAddCircle) = 0 := QuotientAddGroup.mk_zero _
-  -- Two points of `ℝ` at distance less than one have different images on the circle.
-  have coe_ne_coe_of_lt_of_lt_add_one {a b : ℝ} (h₀ : a < b) (h₁ : b < a + 1) :
-      (a : UnitAddCircle) ≠ b := fun h ↦
-    h₀.ne (AddCircle.injOn_coe_Ico (1 : ℝ) a ⟨le_rfl, by linarith⟩ ⟨h₀.le, h₁⟩ h)
   fin_cases k
   · obtain ⟨hp₀, hp₁⟩ := mk_mem_circleTimesSphereBand_zero.1 hp
     have h₁ := (le_max_left _ _).trans_lt hp₀

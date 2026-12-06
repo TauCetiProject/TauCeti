@@ -54,7 +54,7 @@ along `β`, reaches `p_{1-a}`, the successor `alphaNext a` or `betaNext a`
 `TauCeti.graphCircleMap_circleTimesSphereHeight_betaNext`), and the arcs in between contain no
 other intersection point (`TauCeti.circleTimesSphereTorusPoint_add_notMem`,
 `TauCeti.graphCircleMap_circleTimesSphereHeight_add_notMem`). The regions are compared in
-`TauCeti.LowDimTopology.Heegaard.CircleTimesSphere.TorusRegion`; the domain comparison is not
+`TauCeti.LowDimTopology.Heegaard.CircleTimesSphere.Torus.Region`; the domain comparison is not
 treated here.
 
 ## References
