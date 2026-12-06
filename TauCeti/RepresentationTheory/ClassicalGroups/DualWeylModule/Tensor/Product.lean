@@ -31,19 +31,21 @@ change), and intertwining `ι * S(g) = Λ(g) * ι` with multi-place Schur matric
 
 ## Main results
 
-* `TauCeti.DualWeylModule.prodTensorEmbedding_apply`,
+* `TauCeti.DualWeylModule.prodTensorEmbedding_def`,
+  `TauCeti.DualWeylModule.prodTensorEmbedding_apply`,
   `TauCeti.DualWeylModule.prodTensorEmbedding_map`,
-  `TauCeti.DualWeylModule.conjTranspose_prodTensorEmbedding`: entry formula, base change, and
-  integrality (`ιᴴ = ιᵀ`).
+  `TauCeti.DualWeylModule.conjTranspose_prodTensorEmbedding`: defining formula, entry formula,
+  base change, and integrality (`ιᴴ = ιᵀ`).
 * `TauCeti.DualWeylModule.submatrix_prodTensorEmbedding_ofBoundedSSYT` and
   `TauCeti.DualWeylModule.prodTensorEmbedding_mulVec_injective`: the semistandard rows of
   `prodTensorEmbedding` form the identity matrix, so `prodTensorEmbedding` is injective on vectors.
-* `TauCeti.DualWeylModule.prodTensorCompound_apply`,
+* `TauCeti.DualWeylModule.prodTensorCompound_def`,
+  `TauCeti.DualWeylModule.prodTensorCompound_apply`,
   `TauCeti.DualWeylModule.prodTensorCompound_map`,
   `TauCeti.DualWeylModule.prodTensorCompound_one`,
   `TauCeti.DualWeylModule.prodTensorCompound_mul`,
-  `TauCeti.DualWeylModule.transpose_prodTensorCompound`: entry formula, base change, identity,
-  multiplicativity, and transpose compatibility for `prodTensorCompound`.
+  `TauCeti.DualWeylModule.transpose_prodTensorCompound`: defining formula, entry formula, base
+  change, identity, multiplicativity, and transpose compatibility for `prodTensorCompound`.
 * `TauCeti.DualWeylModule.prodTensorEmbedding_mul_kroneckerPi_schurMatrix`: intertwining
   `ι * S(g) = Λ(g) * ι` for rectangular families `g`.
 
@@ -75,6 +77,11 @@ noncomputable def prodTensorEmbedding (μ : Φ → YoungDiagram) :
     Matrix (∀ τ : Φ, ColumnStrictFilling (N τ) (μ τ))
       (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R :=
   kroneckerPi fun τ ↦ tensorEmbedding R (N τ) (μ τ)
+
+/-- Defining formula for `prodTensorEmbedding`. -/
+theorem prodTensorEmbedding_def (μ : Φ → YoungDiagram) :
+    prodTensorEmbedding R N μ = kroneckerPi fun τ ↦ tensorEmbedding R (N τ) (μ τ) :=
+  (rfl)
 
 /-- Entry formula for `prodTensorEmbedding`. -/
 @[simp]
@@ -137,6 +144,12 @@ noncomputable def prodTensorCompound (μ : Φ → YoungDiagram)
     Matrix (∀ τ : Φ, ColumnStrictFilling (N' τ) (μ τ))
       (∀ τ : Φ, ColumnStrictFilling (N τ) (μ τ)) R :=
   kroneckerPi fun τ ↦ tensorCompound (μ τ) (g τ)
+
+/-- Defining formula for `prodTensorCompound`. -/
+theorem prodTensorCompound_def (μ : Φ → YoungDiagram)
+    (g : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    prodTensorCompound μ g = kroneckerPi fun τ ↦ tensorCompound (μ τ) (g τ) :=
+  (rfl)
 
 /-- Entry formula for `prodTensorCompound`. -/
 @[simp]
