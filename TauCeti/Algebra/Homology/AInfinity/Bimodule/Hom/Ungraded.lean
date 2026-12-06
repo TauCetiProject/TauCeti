@@ -124,8 +124,7 @@ private theorem strictMap_eq_zero (L : M →ₗ[R] M') {i j : ℕ} (h : i + j �
 
 private theorem strictMap_apply_eq_zero (L : M →ₗ[R] M') {i j : ℕ} (h : i + j ≠ 0)
     (b : Fin i → B) (a : Fin j → A) (m : M) : strictMap L i j b a m = 0 := by
-  rw [strictMap_eq_zero L h]
-  rfl
+  rw [strictMap_eq_zero L h, zero_apply, zero_apply, LinearMap.zero_apply]
 
 /-- Composing a family of maps after a strict morphism leaves only the map with all the inputs,
 applied after `L`. -/
@@ -302,7 +301,7 @@ theorem toRightModuleHom_ofLinearMap [CharP R 2] (L : M →ₗ[R] M')
   | succ n =>
     rw [toRightModuleHom_map, ofLinearMap_map_zero_add_one,
       UngradedAInfinityRightModuleHom.ofLinearMap_map_add_one]
-    rfl
+    simp only [zero_apply, LinearMap.zero_apply]
 
 /-- The morphism of right modules of the identity is the identity. -/
 @[simp]

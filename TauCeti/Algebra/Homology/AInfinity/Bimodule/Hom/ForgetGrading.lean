@@ -215,7 +215,7 @@ theorem toUngradedAInfinityBimoduleHom_id [CharP R 2] :
       UngradedAInfinityBimoduleHom.id_map_zero_zero, LinearMap.id_apply]
   · rw [toUngradedAInfinityBimoduleHom_map, component_id_of_pos MM (by omega),
       UngradedAInfinityBimoduleHom.id_map_eq_zero h]
-    rfl
+    simp only [zero_apply, LinearMap.zero_apply]
 
 end AInfinityBimoduleHom
 
