@@ -56,11 +56,40 @@ noncomputable def dualSingleObjAddEquiv (M : ModuleCat.{v} A) (X : (SingleObj A�
 
 /-- The character attached to an element `g` of the dual sends `m` to the value at `m` of the
 linear map corresponding to `g`. -/
+@[simp]
 theorem dualSingleObjAddEquiv_apply (M : ModuleCat.{v} A) (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
     (g : ((ModCat.dual ℤ (ModuleCat.of ℤ (ULift.{v} (AddCircle (1 : ℚ))))).obj
       (op ((moduleCatEquivModCat A).functor.obj M))).obj.obj X) (m : M) :
     dualSingleObjAddEquiv M X g m = ((ModCat.dualValueIso ℤ _ _ X).hom g m).down :=
   homULiftAddCircleAddEquiv_apply _ ((ModCat.dualValueIso ℤ _ _ X).hom g) m
+
+/-- The element of the dual attached to a character `χ` corresponds to the linear map whose value
+at `m` is `χ m`. -/
+@[simp]
+theorem dualSingleObjAddEquiv_symm_apply (M : ModuleCat.{v} A) (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
+    (χ : CharacterModule M) (m : M) :
+    ((ModCat.dualValueIso ℤ _ _ X).hom ((dualSingleObjAddEquiv M X).symm χ) m).down = χ m :=
+  (dualSingleObjAddEquiv_apply M X _ m).symm.trans
+    (DFunLike.congr_fun ((dualSingleObjAddEquiv M X).apply_symm_apply χ) m)
+
+/-- A morphism `f` of `(SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ`, that is a scalar `a : Aᵐᵒᵖ`, acts on the dual by
+precomposing the corresponding characters with `a.unop • -`. -/
+theorem dualSingleObjAddEquiv_map (M : ModuleCat.{v} A) {X Y : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ} (f : X ⟶ Y)
+    (g : ((ModCat.dual ℤ (ModuleCat.of ℤ (ULift.{v} (AddCircle (1 : ℚ))))).obj
+      (op ((moduleCatEquivModCat A).functor.obj M))).obj.obj X) (m : M) :
+    dualSingleObjAddEquiv M Y (((ModCat.dual ℤ _).obj (op _)).obj.map f g) m =
+      dualSingleObjAddEquiv M X g (MulOpposite.unop f.unop.unop • m) := by
+  rw [dualSingleObjAddEquiv_apply, dualSingleObjAddEquiv_apply]
+  -- The values of `liftToModuleCat` are `M` only up to unfolding it, so `rw` cannot match the
+  -- composite; the named steps are chained in term mode instead.
+  refine congrArg ULift.down <|
+    (ConcreteCategory.congr_hom (ModCat.dual_obj_map_apply ℤ _ _ f g) m).trans <|
+      (ConcreteCategory.comp_apply _ _ _).trans <| congrArg _ <|
+        (AdditiveFunctor.liftToModuleCat_map_apply ℤ _ f.unop _).trans <|
+          (ConcreteCategory.congr_hom (moduleCatEquivModCat_functor_obj_obj_map A M f.unop)
+            _).trans ?_
+  exact (DFunLike.congr_fun (AddCommGrpCat.hom_ofHom _) m).trans
+    (DistribSMul.toAddMonoidHom_apply _ _ m)
 
 /-- Over the one-object category `SingleObj Aᵐᵒᵖ`, the dual of the module corresponding to a left
 `A`-module `M` with respect to the rational circle `ℚ ⧸ ℤ` is the right module corresponding to the
@@ -73,16 +102,28 @@ noncomputable def dualSingleObjIso (M : ModuleCat.{v} A) :
     fun f ↦ by
       ext g
       refine CharacterModule.ext (A := M) fun m ↦ ?_
-      -- The morphism `f` is a scalar `a : Aᵐᵒᵖ`, acting on `M⁺` by `(χ · a) m = χ (a m)`.
       rw [moduleCatMulOppositeEquivModCatOp_functor_obj_obj_map]
-      change dualSingleObjAddEquiv M _ (((ModCat.dual ℤ _).obj (op _)).obj.map f g) m =
-        ((show Aᵐᵒᵖ from f.unop.unop) • dualSingleObjAddEquiv M _ g) m
-      rw [mulOpposite_smul_apply, dualSingleObjAddEquiv_apply, dualSingleObjAddEquiv_apply,
-        ModCat.dual_obj_map_apply]
-      -- The lifted value at `X` is `M` itself only up to unfolding `liftToModuleCat`, hence `erw`.
-      erw [ConcreteCategory.comp_apply, AdditiveFunctor.liftToModuleCat_map_apply,
-        moduleCatEquivModCat_functor_obj_obj_map]
-      rfl)
+      refine (dualSingleObjAddEquiv_map M f g m).trans ?_
+      -- The right side is `(f.unop.unop • χ) m` for `χ = dualSingleObjAddEquiv M _ g`, read in the
+      -- module corresponding to `M⁺`, whose values are `M⁺` only up to unfolding the equivalence;
+      -- so the action lemma is applied by unification rather than rewriting.
+      exact (mulOpposite_smul_apply _ _ m).symm)
+
+/-- The component of `dualSingleObjIso M` at `X` is `dualSingleObjAddEquiv M X`. -/
+@[simp]
+theorem dualSingleObjIso_hom_hom_app_apply (M : ModuleCat.{v} A) (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
+    (g : ((ModCat.dual ℤ (ModuleCat.of ℤ (ULift.{v} (AddCircle (1 : ℚ))))).obj
+      (op ((moduleCatEquivModCat A).functor.obj M))).obj.obj X) :
+    (dualSingleObjIso M).hom.hom.app X g = dualSingleObjAddEquiv M X g :=
+  (rfl)
+
+/-- The component of the inverse of `dualSingleObjIso M` at `X` is the inverse of
+`dualSingleObjAddEquiv M X`. -/
+@[simp]
+theorem dualSingleObjIso_inv_hom_app_apply (M : ModuleCat.{v} A) (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
+    (χ : CharacterModule M) :
+    (dualSingleObjIso M).inv.hom.app X χ = (dualSingleObjAddEquiv M X).symm χ :=
+  (rfl)
 
 end ModuleCat
 
