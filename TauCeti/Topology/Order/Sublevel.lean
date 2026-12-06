@@ -291,7 +291,7 @@ theorem sublevelInclusion_sublevelInclusion {X β : Type*} [TopologicalSpace X] 
 /-- A retraction `r` of `{f ≤ b}` onto `{f ≤ a}`, one with
 `r ∘ TauCeti.sublevelInclusion f a b = id`, fixes the points of `{f ≤ b}` at which `f ≤ a`. -/
 theorem coe_apply_of_leftInverse_sublevelInclusion {X β : Type*} [TopologicalSpace X] [Preorder β]
-    {f : X → β} {a b : β} {hab : a ≤ b} {r : C({x | f x ≤ b}, {x | f x ≤ a})}
+    {f : X → β} {a b : β} {hab : a ≤ b} {r : {x | f x ≤ b} → {x | f x ≤ a}}
     (hr : ∀ x, r (sublevelInclusion f a b hab x) = x) (x : {x | f x ≤ b}) (hx : f x ≤ a) :
     (r x : X) = x :=
   congrArg Subtype.val (hr ⟨x, hx⟩)
