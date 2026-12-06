@@ -6,6 +6,7 @@ Authors: Jon Crall
 module
 
 public import Mathlib.Topology.Algebra.Module.LinearPMap
+public import Mathlib.Topology.Defs.Sequences
 import Mathlib.Topology.Sequences
 
 /-!
