@@ -65,8 +65,6 @@ All in the namespace `CovariantDerivative.SobolevH1`:
   realization is `H²(M; E)`.
 * `roughLaplacian_complexToReal`: on its domain, the form realization takes the values of the `H²`
   realization.
-* `toLp_ofSmooth_eq_complexToReal`: the value in the real `L²(E)` of a smooth section, read in
-  `H¹(E)`, is its class in the complex `L²(E)`.
 
 ## References
 
@@ -124,23 +122,6 @@ local instance instIsContMDiffRiemannianBundleOneTangentSpaceRoughLaplacianH2 :
   IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
 
 /-! ### Smooth sections -/
-
-omit [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-include hE in
-/-- The value in the real space `L²(E)` of a smooth section, read in `H¹(E)`, is its class in the
-complex space `L²(E)`. -/
-theorem toLp_ofSmooth_eq_complexToReal (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-    haveI := hE
-    haveI := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-      (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
-    toLp cov (ofSmooth cov u) = LpSection.complexToReal
-      (ContMDiffSection.toLp 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) u) := by
-  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  have := hE
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
-  rw [toLp_ofSmooth, ContMDiffSection.toLp_apply, LpSection.complexToReal_ofCompactlySupported]
 
 include hE hcov in
 /-- The value in the real `L²` space of the class of the complex rough Laplacian of a smooth

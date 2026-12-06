@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ConnectionLaplacian
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.H2
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1
 public import TauCeti.MeasureTheory.Function.LpSection.RestrictScalars
 
 /-!
@@ -278,6 +278,7 @@ theorem toSectionChartSobolevSpaceEquiv_symm_toSectionChartSobolevSpace
 /-- **The isomorphism `H¹(E) ≃ H¹(M; E)` commutes with the values in `L²(E)`**: the value in the
 real space `L²(E)` of `w ∈ H¹(E)` is the image in the complex space `L²(E)` of the corresponding
 element of `H¹(M; E)`. -/
+@[simp]
 theorem complexToReal_sectionChartSobolevToLpSection_toSectionChartSobolevSpaceEquiv :
     letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
     haveI := hE
