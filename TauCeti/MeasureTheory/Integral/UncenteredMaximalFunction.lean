@@ -41,6 +41,7 @@ the value `1 / x`.
   Borel measurable.
 * `TauCeti.maximalFunction_le_uncenteredMaximalFunction`: `M f ≤ M_u f`.
 * `TauCeti.uncenteredMaximalFunction_le_eLpNormEssSup`: the `L^∞` bound `M_u f ≤ ‖f‖_∞`.
+* `TauCeti.uncenteredMaximalFunction_add_le`: subadditivity, `M_u (g + h) ≤ M_u g + M_u h`.
 * `TauCeti.lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero`: if `M_u f` vanishes at
   one point, then `‖f‖ₑ` has integral zero, for a measure on a proper space that is finite on
   compact sets.
@@ -149,6 +150,23 @@ theorem lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero [ProperSpac
       (mem_ball_self (by positivity))) zero_le
   rw [setLAverage_eq, ENNReal.div_eq_zero_iff] at hav
   exact hav.resolve_right measure_ball_lt_top.ne
+
+/-- The uncentred maximal function is subadditive. Only the norm of the first summand need be
+measurable. -/
+theorem uncenteredMaximalFunction_add_le {G : Type*} [TopologicalSpace G] [ESeminormedAddMonoid G]
+    {g h : X → G} (hg : AEMeasurable (fun z => ‖g z‖ₑ) μ) (x : X) :
+    uncenteredMaximalFunction μ (g + h) x ≤
+      uncenteredMaximalFunction μ g x + uncenteredMaximalFunction μ h x := by
+  refine uncenteredMaximalFunction_le fun y r hx => ?_
+  calc ⨍⁻ z in ball y r, ‖(g + h) z‖ₑ ∂μ
+      ≤ ⨍⁻ z in ball y r, (‖g z‖ₑ + ‖h z‖ₑ) ∂μ :=
+        setLAverage_mono_ae _ (.of_forall fun z => eNorm_add_le (g z) (h z))
+    _ = ⨍⁻ z in ball y r, ‖g z‖ₑ ∂μ + ⨍⁻ z in ball y r, ‖h z‖ₑ ∂μ := by
+        rw [setLAverage_eq, setLAverage_eq, setLAverage_eq, lintegral_add_left' hg.restrict,
+          ENNReal.add_div]
+    _ ≤ uncenteredMaximalFunction μ g x + uncenteredMaximalFunction μ h x :=
+        add_le_add (setLAverage_le_uncenteredMaximalFunction μ g hx)
+          (setLAverage_le_uncenteredMaximalFunction μ h hx)
 
 end PseudoMetricSpace
 
