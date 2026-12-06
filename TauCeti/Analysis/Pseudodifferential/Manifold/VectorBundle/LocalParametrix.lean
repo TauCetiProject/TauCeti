@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
-import TauCeti.Algebra.GroupWithZero.Indicator
+import TauCeti.Geometry.Manifold.ContMDiffMap.Support
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -49,11 +49,10 @@ where both `(1 - ψ) (P Q) φ` and `(1 - ψ) Q φ` have order `-∞` by pseudolo
 (`TauCeti.sum_smul_comp_smul_comp_sub_id_eq`), whose commutator terms again have order `-∞`
 (`TauCeti.smul_comp_comp_smulCommutator_mem_sectionSmoothingPseudodifferentialOperators`). If every
 `Qⱼ` is a two-sided parametrix of `P` near the support of `ψⱼ`, then `Q'` is a left and `Q` a right
-parametrix, so by the uniqueness of parametrices both are two-sided parametrices of `P`
-(`comp_sum_smul_comp_smul_sub_id_mem_and_sum_smul_comp_smul_comp_sub_id_mem`), and they differ by
-an operator of order `-∞`. In particular `P` is then elliptic
-(`TauCeti.isSectionClassicalElliptic_of_forall_smul_comp_smul_mem`): ellipticity can be read off
-from local parametrices.
+parametrix, so by the uniqueness of parametrices `Q` is a two-sided parametrix of `P`
+(`comp_sum_smul_comp_smul_sub_id_mem_and_sum_smul_comp_smul_comp_sub_id_mem`). In particular `P`
+is then elliptic (`TauCeti.isSectionClassicalElliptic_of_forall_smul_comp_smul_mem`): ellipticity
+can be read off from local parametrices.
 
 ## Main results
 
@@ -172,14 +171,6 @@ theorem smul_comp_comp_smulCommutator_mem_sectionSmoothingPseudodifferentialOper
 
 end Commutator
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- If the cutoff `ψ` equals `1` near the support of `φ`, then `ψ φ = φ`. -/
-private theorem mul_eq_of_eventually_eq_one {φ ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hψ : ∀ᶠ x in 𝓝ˢ (tsupport φ), ψ x = 1) : ψ * φ = φ :=
-  ContMDiffMap.ext fun x ↦ by
-    rw [ContMDiffMap.coe_mul, Pi.mul_apply]
-    exact mul_eq_right_of_ne_zero_imp_eq_one fun hx ↦ hψ.self_of_nhdsSet x (subset_tsupport _ hx)
-
 /-! ### Patching local parametrices -/
 
 section Patching
@@ -249,7 +240,8 @@ theorem comp_sum_smul_comp_smul_sub_id_mem_sectionSmoothingPseudodifferentialOpe
     P ∘ₗ (∑ j ∈ s, ψ j • (Q j ∘ₗ (φ j • LinearMap.id))) - LinearMap.id ∈
       sectionSmoothingPseudodifferentialOperators := by
   rw [comp_sum_smul_comp_smul_sub_id_eq hφ fun j hj ↦
-    mul_eq_of_eventually_eq_one (hψ j hj)]
+    ContMDiffMap.mul_eq_right_of_eqOn_one fun x hx ↦
+      (hψ j hj).self_of_nhdsSet x (subset_tsupport _ hx)]
   exact add_mem (Submodule.sum_mem _ hPQ) (Submodule.sum_mem _ fun j hj ↦
     smulCommutator_comp_comp_smul_mem_sectionSmoothingPseudodifferentialOperators hP (hQ j hj)
       (hψ j hj))
@@ -270,7 +262,8 @@ theorem sum_smul_comp_smul_comp_sub_id_mem_sectionSmoothingPseudodifferentialOpe
     (∑ j ∈ s, φ j • (Q j ∘ₗ (ψ j • LinearMap.id))) ∘ₗ P - LinearMap.id ∈
       sectionSmoothingPseudodifferentialOperators := by
   rw [sum_smul_comp_smul_comp_sub_id_eq hφ fun j hj ↦
-    mul_eq_of_eventually_eq_one (hψ j hj)]
+    ContMDiffMap.mul_eq_right_of_eqOn_one fun x hx ↦
+      (hψ j hj).self_of_nhdsSet x (subset_tsupport _ hx)]
   exact sub_mem (Submodule.sum_mem _ hQP) (Submodule.sum_mem _ fun j hj ↦
     smul_comp_comp_smulCommutator_mem_sectionSmoothingPseudodifferentialOperators hP (hQ j hj)
       (hψ j hj))
