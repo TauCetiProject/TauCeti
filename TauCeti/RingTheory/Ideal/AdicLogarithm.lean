@@ -134,6 +134,8 @@ theorem adicLogOneAdd_pow {u : R} (hu : u - 1 ∈ I) (n : ℕ) :
     simpa using (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson
       (IsAdicComplete.le_jacobson I hu)).mpr isUnit_one
   obtain ⟨v, rfl⟩ := hunit
+  -- Coercion of unit powers is definitionally compatible with ring powers
+  -- (`Units.val_pow_eq_pow_val`); `Multiplicative.toAdd` turns powers into multiples.
   exact congrArg Multiplicative.toAdd
     ((I.adicLogHom).map_pow (⟨v, mem_principalUnitGroup.mpr hu⟩ : I.principalUnitGroup) n)
 

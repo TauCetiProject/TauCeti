@@ -430,6 +430,17 @@ noncomputable instance bDeRhamPlusIsDiscreteValuationRing [CharZero C] [IsAlgClo
   (bDeRhamPlus_isDiscreteValuationRing p C
     (NormedField.valuation (K := C)).valuationSubring).choose_spec
 
+omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
+/-- Over an algebraically closed characteristic-zero normed field, the maximal ideal of
+the native de Rham plus ring is Fontaine's kernel. -/
+theorem maximalIdeal_bDeRhamPlus_integer [CharZero C] [IsAlgClosed C] :
+    IsLocalRing.maximalIdeal B = J := by
+  -- The norm valuation subring extends the integer subring defining `𝒪[C]`, so the
+  -- carriers agree by definition; supply its local-ring instance in that presentation.
+  let : IsLocalRing (BDeRhamPlus (NormedField.valuation (K := C)).valuationSubring p) :=
+    inferInstanceAs (IsLocalRing B)
+  exact maximalIdeal_bDeRhamPlus p C (NormedField.valuation (K := C)).valuationSubring
+
 /-- The native plus carrier over a complete perfectoid field is complete for its
 Fontaine kernel. -/
 noncomputable instance bDeRhamPlusIsAdicComplete : IsAdicComplete J B := by

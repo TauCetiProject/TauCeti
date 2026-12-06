@@ -152,12 +152,7 @@ include hε in
 theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu :
     IsUnit (toBDeRhamPlus (𝒪[C]) p
       ((_root_.WittVector.frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm μ)) := by
-  have hm : IsLocalRing.maximalIdeal B = J := by
-    -- `valuationSubring` extends the norm's integer subring, the definition of `𝒪[C]`.
-    let : IsLocalRing (BDeRhamPlus (NormedField.valuation (K := C)).valuationSubring p) :=
-      inferInstanceAs (IsLocalRing B)
-    exact maximalIdeal_bDeRhamPlus p C (NormedField.valuation (K := C)).valuationSubring
-  rw [← IsLocalRing.notMem_maximalIdeal, hm,
+  rw [← IsLocalRing.notMem_maximalIdeal, maximalIdeal_bDeRhamPlus_integer,
     RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus]
   have hp0 : (p : 𝒪[C]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
   have hinj := IsLocalization.injective (Localization.Away (p : 𝒪[C]))
@@ -184,14 +179,9 @@ theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm :
 /-- The logarithmic period is a uniformizer of the native de Rham plus ring. -/
 theorem irreducible_bDeRhamLogarithm :
     Irreducible (bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε)) := by
-  have hm : IsLocalRing.maximalIdeal B = J := by
-    -- `valuationSubring` extends the norm's integer subring, the definition of `𝒪[C]`.
-    let : IsLocalRing (BDeRhamPlus (NormedField.valuation (K := C)).valuationSubring p) :=
-      inferInstanceAs (IsLocalRing B)
-    exact maximalIdeal_bDeRhamPlus p C (NormedField.valuation (K := C)).valuationSubring
   have heq : IsLocalRing.maximalIdeal B =
       span {bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε)} := by
-    rw [hm,
+    rw [maximalIdeal_bDeRhamPlus_integer,
       ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm ε hε]
   exact (IsDiscreteValuationRing.irreducible_iff_uniformizer _).mpr heq
 
