@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.Algebra.DirectSum.DecompositionPi
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.Cone
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Pi
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Deligne complexes of finite direct sums
@@ -108,9 +109,7 @@ noncomputable def deligneComplexBiconeIsBilimit (p : ℤ) :
   have total : ∑ i, deligneMap (Hom.proj X i) p ≫ deligneMap (Hom.single X i) p =
       𝟙 ((pi X).deligneComplex p) := by
     ext n x
-    rw [← HomologicalComplex.Hom.fAddMonoidHom_apply, map_sum]
-    simp only [HomologicalComplex.Hom.fAddMonoidHom_apply, ModuleCat.hom_sum,
-      LinearMap.sum_apply]
+    simp only [HomologicalComplex.sum_f, ModuleCat.hom_sum, LinearMap.sum_apply]
     refine Subtype.ext ((Submodule.coe_sum (p := (pi X).delignePiece p n) _ _).trans ?_)
     simp [Finset.univ_sum_single]
   isBilimitOfTotal _ total
@@ -168,9 +167,7 @@ noncomputable def deligneConeBiconeIsBilimit (p : ℤ) : (deligneConeBicone X p)
   have total : ∑ i, deligneConeMap (Hom.proj X i) p ≫ deligneConeMap (Hom.single X i) p =
       𝟙 ((pi X).deligneCone p) := by
     ext n x
-    rw [← HomologicalComplex.Hom.fAddMonoidHom_apply, map_sum]
-    simp only [HomologicalComplex.Hom.fAddMonoidHom_apply, ModuleCat.hom_sum,
-      LinearMap.sum_apply]
+    simp only [HomologicalComplex.sum_f, ModuleCat.hom_sum, LinearMap.sum_apply]
     refine Subtype.ext ((Submodule.coe_sum (p := (pi X).deligneConePiece p n) _ _).trans ?_)
     simp [Prod.ext_iff, Prod.fst_sum, Prod.snd_sum, Finset.univ_sum_single]
   isBilimitOfTotal _ total
