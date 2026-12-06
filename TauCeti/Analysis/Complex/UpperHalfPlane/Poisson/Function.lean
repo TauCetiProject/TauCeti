@@ -112,13 +112,11 @@ continuous linear functional on `L^p`. -/
 theorem _root_.Complex.lpPairing_upperHalfPlanePoissonKernel {p q : ℝ≥0∞} [Fact (1 ≤ p)]
     [Fact (1 ≤ q)] [q.HolderConjugate p] (z : ℂ) (h : Lp ℂ p (volume : Measure ℝ)) :
     (ContinuousLinearMap.mul ℂ ℂ).lpPairing volume q p
-        ((z.memLp_upperHalfPlanePoissonKernel_ofReal
-          ((ENNReal.half_lt_self one_ne_zero ENNReal.one_ne_top).trans_le Fact.out)).toLp _) h =
+        (z.memLp_upperHalfPlanePoissonKernel_ofReal_of_one_le.toLp _) h =
       upperHalfPlanePoissonIntegralFun h z := by
   rw [ContinuousLinearMap.lpPairing_eq_integral, upperHalfPlanePoissonIntegralFun_def]
   refine integral_congr_ae ?_
-  filter_upwards [(z.memLp_upperHalfPlanePoissonKernel_ofReal (q := q)
-    ((ENNReal.half_lt_self one_ne_zero ENNReal.one_ne_top).trans_le Fact.out)).coeFn_toLp]
+  filter_upwards [(z.memLp_upperHalfPlanePoissonKernel_ofReal_of_one_le (q := q)).coeFn_toLp]
     with x hx
   rw [ContinuousLinearMap.mul_apply', hx, Complex.real_smul]
 

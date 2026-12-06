@@ -532,36 +532,36 @@ theorem upperHalfPlanePoissonKernel_conj (z : ℂ) (x : ℝ) :
   rw [upperHalfPlanePoissonKernel_eq, upperHalfPlanePoissonKernel_eq, conj_im, neg_div,
     ← normSq_conj, map_sub, conj_ofReal, conj_conj]
 
+/-- A property of kernel functions that is stable under negation and holds for every pole in the
+closed upper half-plane holds for every pole, since reflecting the pole negates the kernel. -/
+theorem upperHalfPlanePoissonKernel_induction {P : (ℝ → ℝ) → Prop} (hneg : ∀ f, P f → P (-f))
+    (h : ∀ w : ℂ, 0 ≤ w.im → P (upperHalfPlanePoissonKernel w)) (z : ℂ) :
+    P (upperHalfPlanePoissonKernel z) := by
+  rcases le_total 0 z.im with hz | hz
+  · exact h z hz
+  · have : upperHalfPlanePoissonKernel z = -upperHalfPlanePoissonKernel (conj z) :=
+      funext fun x ↦ by simp
+    rw [this]
+    exact hneg _ (h (conj z) (by simpa using hz))
+
 /-- For a Poisson-finite measure, the Poisson kernel is integrable in the boundary point. -/
 theorem IsPoissonFinite.integrable_upperHalfPlanePoissonKernel {ν : Measure ℝ}
     (hν : IsPoissonFinite ν) (z : ℂ) : Integrable (upperHalfPlanePoissonKernel z) ν := by
-  have key : ∀ w : ℂ, 0 ≤ w.im → Integrable (upperHalfPlanePoissonKernel w) ν := fun w hw ↦ by
-    refine (((isPoissonFinite_iff ν).1 hν).const_mul
-      (2 * (1 + w.re ^ 2) * max w.im w.im⁻¹ / π)).mono' (by fun_prop) (.of_forall fun x ↦ ?_)
-    rw [Real.norm_of_nonneg (upperHalfPlanePoissonKernel_nonneg hw x), ← div_eq_mul_inv]
-    exact upperHalfPlanePoissonKernel_le hw x
-  rcases le_total 0 z.im with hz | hz
-  · exact key z hz
-  · have h : upperHalfPlanePoissonKernel z = fun x ↦ -upperHalfPlanePoissonKernel (conj z) x :=
-      funext fun x ↦ by simp
-    rw [h]
-    exact (key (conj z) (by simpa using hz)).neg
+  refine upperHalfPlanePoissonKernel_induction (P := fun f ↦ Integrable f ν)
+    (fun _ ↦ Integrable.neg) (fun w hw ↦ ?_) z
+  refine (((isPoissonFinite_iff ν).1 hν).const_mul
+    (2 * (1 + w.re ^ 2) * max w.im w.im⁻¹ / π)).mono' (by fun_prop) (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (upperHalfPlanePoissonKernel_nonneg hw x), ← div_eq_mul_inv]
+  exact upperHalfPlanePoissonKernel_le hw x
 
 /-- The complex-valued Poisson kernel of a point `z` lies in `L^q` for Lebesgue measure for every
 exponent `q > 1 / 2`, since it is bounded and decays like `1 / x ^ 2`. -/
 theorem _root_.Complex.memLp_upperHalfPlanePoissonKernel_ofReal (z : ℂ) {q : ℝ≥0∞}
     (hq : (1 / 2 : ℝ≥0∞) < q) :
     MemLp (fun x : ℝ ↦ (upperHalfPlanePoissonKernel z x : ℂ)) q volume := by
-  suffices key : ∀ w : ℂ, 0 ≤ w.im →
-      MemLp (fun x : ℝ ↦ (upperHalfPlanePoissonKernel w x : ℂ)) q volume by
-    rcases le_total 0 z.im with hz | hz
-    · exact key z hz
-    · have h : (fun x : ℝ ↦ (upperHalfPlanePoissonKernel z x : ℂ)) =
-          fun x ↦ -(upperHalfPlanePoissonKernel (conj z) x : ℂ) :=
-        funext fun x ↦ by simp
-      rw [h]
-      exact (key (conj z) (by simpa using hz)).neg
-  intro z hz
+  refine upperHalfPlanePoissonKernel_induction
+    (P := fun f ↦ MemLp (fun x : ℝ ↦ (f x : ℂ)) q volume)
+    (fun f hf ↦ by simpa [Pi.neg_def] using hf.neg) (fun z hz ↦ ?_) z
   let k := upperHalfPlanePoissonKernel z
   let C := 2 * (1 + z.re ^ 2) * max z.im z.im⁻¹ / Real.pi
   have hC : 0 ≤ C := by dsimp only [C]; positivity
@@ -588,6 +588,13 @@ theorem _root_.Complex.memLp_upperHalfPlanePoissonKernel_ofReal (z : ℂ) {q : �
         rw [Real.div_rpow hC (by positivity), Real.norm_eq_abs, sq_abs,
           show -(2 * q.toReal) / 2 = -q.toReal by ring, Real.rpow_neg (by positivity),
           div_eq_mul_inv]
+
+/-- The complex-valued Poisson kernel of a point `z` lies in `L^q` for Lebesgue measure for every
+exponent `q ≥ 1`. -/
+theorem _root_.Complex.memLp_upperHalfPlanePoissonKernel_ofReal_of_one_le (z : ℂ) {q : ℝ≥0∞}
+    [Fact (1 ≤ q)] : MemLp (fun x : ℝ ↦ (upperHalfPlanePoissonKernel z x : ℂ)) q volume :=
+  z.memLp_upperHalfPlanePoissonKernel_ofReal
+    ((ENNReal.half_lt_self one_ne_zero ENNReal.one_ne_top).trans_le Fact.out)
 
 /-- At every height, `x ↦ P(x + iy, t)` is Lebesgue integrable. -/
 theorem integrable_upperHalfPlanePoissonKernel_add_mul_I (y t : ℝ) :

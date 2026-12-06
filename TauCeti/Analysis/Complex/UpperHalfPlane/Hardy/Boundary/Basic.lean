@@ -112,8 +112,7 @@ theorem MemUpperHalfPlaneHardy.exists_eqOn_upperHalfPlanePoissonIntegralFun
   refine ⟨f, fun z hz ↦ ?_⟩
   -- Pairing with the Poisson kernel is a weakly continuous functional.
   let L := (ContinuousLinearMap.mul ℂ ℂ).lpPairing (volume : Measure ℝ) p.conjExponent p
-    ((z.memLp_upperHalfPlanePoissonKernel_ofReal
-      ((ENNReal.half_lt_self one_ne_zero ENNReal.one_ne_top).trans_le Fact.out)).toLp _)
+    (z.memLp_upperHalfPlanePoissonKernel_ofReal_of_one_le.toLp _)
   have hcont :=
     LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℂ (Lp ℂ p (volume : Measure ℝ))) L
   have hpoisson : Tendsto (fun n ↦ upperHalfPlanePoissonIntegralFun (g (ψ n)) z)
