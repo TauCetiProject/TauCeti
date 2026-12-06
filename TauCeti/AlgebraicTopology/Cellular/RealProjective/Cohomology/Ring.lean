@@ -67,6 +67,8 @@ For `N = 0` the only power is `a⁰ = 1`, which is nonzero because pulling back 
   exactly when `a ≠ 0`.
 * `TauCeti.RealProjectiveSpace.of_one_pow_ne_zero`: `aᵈ ≠ 0` for `d ≤ N`.
 * `TauCeti.RealProjectiveSpace.of_one_pow_eq_zero_iff`: `aᵈ = 0` exactly when `N < d`.
+* `TauCeti.RealProjectiveSpace.span_singularCohomologyOnePow_eq_top`: the cup power `aᵈ`
+  (`TopCat.singularCohomologyOnePow`) spans `Hᵈ(RPᴺ; 𝔽₂)` for `d ≤ N`.
 * `TauCeti.RealProjectiveSpace.singularCohomologyAlgEquiv`:
   `𝔽₂[X] / (X ^ (N + 1)) ≃ₐ[𝔽₂] H*(RPᴺ; 𝔽₂)`, sending `X` to `a`.
 
@@ -387,5 +389,21 @@ theorem singularCohomologyAlgEquiv_mk
       aeval (DirectSum.of (ModTwoCohomology N) 1 a) p := by
   rw [singularCohomologyAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
     Ideal.quotientKerAlgEquivOfSurjective_mk]
+
+/-! ### Cup powers -/
+
+/-- On `RPᴺ`, the cup powers `aᵈ` of a class `a` spanning `H¹(RPᴺ; 𝔽₂)` are nonzero for `d ≤ N`. -/
+theorem singularCohomologyOnePow_ne_zero {a : ModTwoCohomology N 1}
+    (ha : Submodule.span (ZMod 2) {a} = ⊤) {d : ℕ} (hd : d ≤ N) :
+    TopCat.singularCohomologyOnePow a d ≠ 0 := fun h ↦
+  of_one_pow_ne_zero ha hd (by rw [← TopCat.of_singularCohomologyOnePow, h, map_zero])
+
+/-- On `RPᴺ`, the cup power `aᵈ` of a class `a` spanning `H¹(RPᴺ; 𝔽₂)` spans `Hᵈ(RPᴺ; 𝔽₂)` for
+`d ≤ N`. -/
+theorem span_singularCohomologyOnePow_eq_top {a : ModTwoCohomology N 1}
+    (ha : Submodule.span (ZMod 2) {a} = ⊤) {d : ℕ} (hd : d ≤ N) :
+    Submodule.span (ZMod 2) {TopCat.singularCohomologyOnePow a d} = ⊤ :=
+  (span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one (finrank_singularCohomology hd) _).2
+    (singularCohomologyOnePow_ne_zero ha hd)
 
 end TauCeti.RealProjectiveSpace
