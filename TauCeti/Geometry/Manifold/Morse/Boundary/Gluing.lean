@@ -232,7 +232,7 @@ include h hf in
 neighbourhood in the closure of the unbroken pairs homeomorphic to a half-open interval, with the
 broken pair corresponding to its endpoint. -/
 theorem exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs {p r : M} {c₁ c₂ : ℝ}
-    {w : closure (hX.morseTrajectoryPairs p r c₁ c₂)}
+    (w : closure (hX.morseTrajectoryPairs p r c₁ c₂))
     (hwB : (w : M × M) ∈ hX.morseBrokenTrajectoryPairs p r c₁ c₂) :
     ∃ N ∈ 𝓝 w, ∃ (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
       (e ⟨0, left_mem_Ico.2 hδ⟩ : closure (hX.morseTrajectoryPairs p r c₁ c₂)) = w := by
@@ -286,7 +286,7 @@ theorem isCollared_closure_diff_morseTrajectoryPairs {p r : M}
   obtain ⟨C, hC⟩ := exists_chartedSpace_euclideanHalfSpace_one_boundary_eq (F := ℝ)
     (Module.finrank_self ℝ) (B := {x : closure (hX.morseTrajectoryPairs p r c₁ c₂) |
       (x : M × M) ∉ hX.morseTrajectoryPairs p r c₁ c₂})
-    (fun x hx ↦ h.exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs hf (w := x) (by
+    (fun x hx ↦ h.exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs hf x (by
         rw [← h.closure_diff_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap]
         exact ⟨x.property, hx⟩))
     fun x hx ↦ h.exists_nhds_homeomorph_of_mem_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap
