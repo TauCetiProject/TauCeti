@@ -31,8 +31,9 @@ orders as the remainders do.
 
 for a bounded `S : L²(E, μ) → H^{s m}(M; E)`
 (`TauCeti.IsSectionClassicalElliptic.exists_negPow_sectionChartSobolevRealization_eq_integral_sub`).
-This is `LinearPMap.exists_negPow_eq_integral_sub_negPow_mul`, Balakrishnan's formula for
-approximate resolvents, read through the isomorphism `A^{-s} : L²(E, μ) ≃ H^{s m}(M; E)`
+This is `LinearPMap.exists_negPow_eq_integral_sub_comp_of_negPow_eq`, Balakrishnan's formula for
+approximate resolvents with remainders in a space carried by `A^{-s}`, applied to the isomorphism
+`A^{-s} : L²(E, μ) ≃ H^{s m}(M; E)`
 (`exists_continuousLinearEquiv_sectionChartSobolevToLpSection_eq_negPow` in the namespace
 `TauCeti.IsSectionClassicalElliptic`).
 
@@ -152,22 +153,11 @@ theorem IsSectionClassicalElliptic.exists_negPow_sectionChartSobolevRealization_
         (Real.sin (Real.pi * σ) / Real.pi) • (∫ τ in Ioi (0 : ℝ), τ ^ (-(σ : ℝ)) • B τ) -
           (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ
             (mul_nonneg s.coe_nonneg hm)).comp S := by
-  -- `A^{-s} = ι L` for the inclusion `ι : H^{s m}(M; E) → L²(E, μ)` and an isomorphism `L`, so
-  -- the remainders are `ι R t = A^{-s} L⁻¹ R t`, of the form of `LinearPMap`'s abstract statement.
+  -- `A^{-s} = ι L` for the inclusion `ι : H^{s m}(M; E) → L²(E, μ)` and an isomorphism `L`.
   obtain ⟨L, hL⟩ :=
     hPe.exists_continuousLinearEquiv_sectionChartSobolevToLpSection_eq_negPow hA h hpos hP hker s
-  set L' : sectionChartSobolevSpace he ψ t ρ hρ b (s * m) →L[ℂ] LpSection ℂ V E 2 μ :=
-    L.symm.toContinuousLinearMap
-  obtain ⟨S, hS⟩ := LinearPMap.exists_negPow_eq_integral_sub_negPow_mul hpos hker s hσ hσ1
-    (R := fun τ ↦ L'.comp (R τ)) (fun τ hτ f ↦ by simpa [L', ← hL] using hBR τ hτ f)
-    ((ContinuousLinearMap.compL ℂ _ _ _ L').continuous.comp_aestronglyMeasurable hRm)
-    (C := ‖L'‖ * C) (hRC.mono fun τ hτ ↦ (L'.opNorm_comp_le _).trans (by gcongr))
-  refine ⟨(L : LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b (s * m)).comp S,
-    ?_⟩
-  rw [hS]
-  congr 1
-  ext f : 1
-  simp [hL]
+  exact LinearPMap.exists_negPow_eq_integral_sub_comp_of_negPow_eq hpos hker s hσ hσ1 _ L hL hBR
+    hRm hRC
 
 variable (hμ hψ hρψ hm) in
 /-- **Right parametrices on the Sobolev scale are right parametrices in `L²`.** Let `G` be a right
@@ -298,29 +288,24 @@ theorem IsSectionClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_
   set R : ℝ → LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b (s * m) :=
     fun τ ↦ sectionChartSobolevInclusion he ψ t ρ hρ b hsr ∘L T (-τ) ∘L
       (e₀.symm : LpSection ℂ V E 2 μ →L[ℂ] _)
-  refine hPe.exists_negPow_sectionChartSobolevRealization_eq_integral_sub hA h hpos hP hker s hσ
-    hσ1 (fun τ hτ f ↦ ?_) (R := R) ?_ (C := ‖sectionChartSobolevInclusion he ψ t ρ hρ b hsr‖ *
-      (C * ‖(e₀.symm : LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b 0)‖)) ?_
+  obtain ⟨L, hL⟩ :=
+    hPe.exists_continuousLinearEquiv_sectionChartSobolevToLpSection_eq_negPow hA h hpos hP hker s
+  refine LinearPMap.exists_negPow_eq_integral_sub_comp_of_continuousOn hpos hker s hσ hσ1 _ L hL
+    (R := R) (fun τ hτ f ↦ ?_) ?_ (C := ‖sectionChartSobolevInclusion he ψ t ρ hρ b hsr‖ *
+      (C * ‖(e₀.symm : LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b 0)‖))
+    fun τ hτ ↦ ?_
   · obtain ⟨hf, hBf⟩ := exists_mem_domain_sectionChartSobolevRealization_sub_smul_eq_add hμ hψ hρψ
       hm hP hms' hr' (hGV (-τ) (hΛ τ hτ)) f
     refine ⟨hf, ?_⟩
     rw [neg_smul, sub_neg_eq_add, ← sectionChartSobolevToLpSection_sectionChartSobolevInclusion he ψ
       t ρ hρ b hμ hψ hρψ (mul_nonneg s.coe_nonneg hm) hsr] at hBf
     exact hBf
-  · -- Instance search does not find that this space of operators into a closed subspace is
-    -- metrizable, so its metric uniformity is supplied by hand.
-    have : TopologicalSpace.PseudoMetrizableSpace
-        (LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b (s * m)) :=
-      ⟨⟨PseudoMetricSpace.toUniformSpace, rfl, EMetric.instIsCountablyGeneratedUniformity
-        (α := LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b (s * m))⟩⟩
-    refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
-    have hV' := continuousOn_sectionChartSobolevInclusion_comp_of_sub_smul_eq_add hψ hρψ hm hP hms'
+  · have hV' := continuousOn_sectionChartSobolevInclusion_comp_of_sub_smul_eq_add hψ hρψ hm hP hms'
       hr' hρs' hρm (by nlinarith [s.coe_nonneg]) hsr' hGV hT hG
     exact ((hV'.comp (by fun_prop : Continuous fun τ : ℝ ↦ -(τ : ℂ)).continuousOn
       fun τ hτ ↦ hΛ τ hτ).clm_comp continuousOn_const).congr fun τ _ ↦
         (ContinuousLinearMap.comp_assoc _ _ _).symm
-  · refine ae_restrict_of_forall_mem measurableSet_Ioi fun τ hτ ↦ ?_
-    calc _ ≤ ‖sectionChartSobolevInclusion he ψ t ρ hρ b hsr‖ *
+  · calc _ ≤ ‖sectionChartSobolevInclusion he ψ t ρ hρ b hsr‖ *
           (‖T (-τ)‖ * ‖(e₀.symm : LpSection ℂ V E 2 μ →L[ℂ]
             sectionChartSobolevSpace he ψ t ρ hρ b 0)‖) :=
           (ContinuousLinearMap.opNorm_comp_le _ _).trans
