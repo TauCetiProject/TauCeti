@@ -34,6 +34,10 @@ orthogonal projection onto `(ker u)ᗮ`, or merely some star projection.
 * `ContinuousLinearMap.isPartialIsometry_iff_norm_map`,
   `LinearMap.isPartialIsometry_iff_norm_map`: a map is a partial isometry iff it preserves norms on
   the orthogonal complement of its kernel.
+* `ContinuousLinearMap.IsPartialIsometry.norm_apply_eq_norm_adjoint_comp_self_apply`: a bounded
+  partial isometry has the pointwise norms of its initial projection, so it is a contraction
+  (`ContinuousLinearMap.IsPartialIsometry.norm_apply_le`,
+  `ContinuousLinearMap.IsPartialIsometry.opNorm_le_one`).
 * `ContinuousLinearMap.IsPartialIsometry.adjoint_comp_self_eq_starProjection`: the initial
   projection `u† u` of a bounded partial isometry is the orthogonal projection onto `(ker u)ᗮ`.
 * `ContinuousLinearMap.IsPartialIsometry.comp_adjoint_eq_starProjection`: the final projection
@@ -215,6 +219,23 @@ theorem isPartialIsometry_iff_norm_map :
 theorem IsPartialIsometry.norm_map (hu : u.IsPartialIsometry) {x : E} (hx : x ∈ u.kerᗮ) :
     ‖u x‖ = ‖x‖ :=
   isPartialIsometry_iff_norm_map.mp hu x hx
+
+/-- A bounded partial isometry has the pointwise norms of its initial projection:
+`‖u x‖ = ‖u† u x‖`. -/
+theorem IsPartialIsometry.norm_apply_eq_norm_adjoint_comp_self_apply (hu : u.IsPartialIsometry)
+    (x : E) : ‖u x‖ = ‖(u† ∘L u) x‖ := by
+  rw [hu.adjoint_comp_self_eq_starProjection,
+    ← hu.norm_map (Submodule.starProjection_apply_mem _ x), ← comp_apply,
+    u.comp_starProjection_orthogonal_ker]
+
+/-- A bounded partial isometry is a contraction: `‖u x‖ ≤ ‖x‖`. -/
+theorem IsPartialIsometry.norm_apply_le (hu : u.IsPartialIsometry) (x : E) : ‖u x‖ ≤ ‖x‖ := by
+  rw [hu.norm_apply_eq_norm_adjoint_comp_self_apply, hu.adjoint_comp_self_eq_starProjection]
+  exact Submodule.norm_starProjection_apply_le _ x
+
+/-- A bounded partial isometry has operator norm at most `1`. -/
+theorem IsPartialIsometry.opNorm_le_one (hu : u.IsPartialIsometry) : ‖u‖ ≤ 1 :=
+  opNorm_le_bound _ zero_le_one fun x => by simpa only [one_mul] using hu.norm_apply_le x
 
 /-- The final projection `u u†` of a bounded partial isometry is the orthogonal projection onto
 its final space, the closure of its range. -/

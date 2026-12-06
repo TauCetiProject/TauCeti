@@ -322,10 +322,14 @@ theorem mul_left {z : H →L[ℂ] H} (hz : M.IsCentralProjection z)
   obtain ⟨hq, hqM, e, heq, hpe⟩ := h
   have he := hpe.isStarProjection_right
   have hzq := hz.isStarProjection.mul hq (hz.commute hqM)
+  have hqe : q * e = e := (he.le_iff_mul_eq_right hq).1 heq
   refine ⟨hzq, mul_mem hz.mem hqM, z * e, ?_, hpe.mul_left hz⟩
-  rw [(hz.isStarProjection.mul he (hz.commute hpe.mem_right)).le_iff_mul_eq_right hzq,
-    mul_assoc, ← mul_assoc q, ← (hz.commute hqM).eq, mul_assoc, (he.le_iff_mul_eq_right hq).1 heq,
-    ← mul_assoc, hz.isStarProjection.isIdempotentElem.eq]
+  rw [(hz.isStarProjection.mul he (hz.commute hpe.mem_right)).le_iff_mul_eq_right hzq]
+  -- `z` commutes with `q`, so `z * q * (z * e) = z * z * (q * e) = z * e`.
+  calc z * q * (z * e)
+    _ = z * (q * z) * e := by simp only [mul_assoc]
+    _ = z * (z * q) * e := by rw [← (hz.commute hqM).eq]
+    _ = z * e := by rw [← mul_assoc, hz.isStarProjection.isIdempotentElem.eq, mul_assoc, hqe]
 
 end ProjectionSubequivalent
 

@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Equivalence
 import Mathlib.Analysis.Normed.Operator.Completeness
 import TauCeti.Analysis.InnerProductSpace.Gram.Factor
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 import TauCeti.Analysis.VonNeumannAlgebra.Projection.StrongConvergence
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
 
 /-!
 # The comparison theorem for projections
@@ -42,8 +42,6 @@ as the theorem requires.
 
 ## Main declarations
 
-* `VonNeumannAlgebra.centralSupport_mul_centralSupport_eq_zero_iff`: the central supports of
-  `p, q ∈ M` are orthogonal if and only if `q * M * p = 0`.
 * `VonNeumannAlgebra.exists_projectionEquivalent_of_centralSupport_mul_ne_zero`: projections
   whose central supports are not orthogonal have nonzero equivalent subprojections.
 * `VonNeumannAlgebra.exists_isCentralProjection_projectionSubequivalent`: the comparison theorem.
@@ -67,38 +65,6 @@ namespace VonNeumannAlgebra
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {M : VonNeumannAlgebra H}
 
-/-- The central supports of `p, q ∈ M` are orthogonal if and only if `q * x * p = 0` for every
-`x ∈ M`. -/
-theorem centralSupport_mul_centralSupport_eq_zero_iff {p q : H →L[ℂ] H} (hpM : p ∈ M)
-    (hqM : q ∈ M) :
-    M.centralSupport p * M.centralSupport q = 0 ↔ ∀ x ∈ M, q * x * p = 0 := by
-  have hcp := M.isCentralProjection_centralSupport p
-  refine ⟨fun h x hx => ?_, fun h => ?_⟩
-  · calc q * x * p
-      _ = q * x * M.centralSupport p * p := by rw [mul_assoc (q * x), M.centralSupport_mul_self]
-      _ = M.centralSupport p * (M.centralSupport q * q) * x * p := by
-        rw [← (hcp.commute (mul_mem hqM hx)).eq, M.centralSupport_mul_self]
-        simp only [mul_assoc]
-      _ = 0 := by rw [← mul_assoc, h, zero_mul, zero_mul, zero_mul]
-  · -- `q` vanishes on the closed span of the vectors `x (p ξ)`, which is the range of `c(p)`.
-    have hK : (Submodule.span ℂ {η : H | ∃ x ∈ M, ∃ ξ : H, x (p ξ) = η}).topologicalClosure ≤
-        q.ker := by
-      refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) q.isClosed_ker
-      rintro _ ⟨x, hx, ξ, rfl⟩
-      have hxξ := congr($(h x hx) ξ)
-      simp only [mul_apply_eq_comp, zero_apply] at hxξ
-      exact hxξ
-    have hqc : q * M.centralSupport p = 0 := by
-      rw [centralSupport_eq_starProjection_closure_span hpM]
-      ext ξ
-      exact hK (Submodule.starProjection_apply_mem _ ξ)
-    have hz := hcp.one_sub
-    have h1 : (1 - M.centralSupport p) * q = q := by
-      rw [sub_mul, one_mul, (hcp.commute hqM).eq, hqc, sub_zero]
-    have h2 := ((M.isStarProjection_centralSupport q).le_iff_mul_eq_right hz.isStarProjection).1
-      ((centralSupport_le_iff hz).2 h1)
-    rwa [sub_mul, one_mul, sub_eq_self] at h2
-
 /-- Projections `p, q` of `M` whose central supports are not orthogonal have nonzero
 Murray–von Neumann equivalent subprojections `e ≤ p` and `f ≤ q`. -/
 theorem exists_projectionEquivalent_of_centralSupport_mul_ne_zero {p q : H →L[ℂ] H}
@@ -108,65 +74,20 @@ theorem exists_projectionEquivalent_of_centralSupport_mul_ne_zero {p q : H →L[
   obtain ⟨x, hx, hxpq⟩ : ∃ x ∈ M, q * x * p ≠ 0 := by
     by_contra! H
     exact h ((centralSupport_mul_centralSupport_eq_zero_iff hpM hqM).2 H)
-  -- The projection onto the closure of the range of `a` lies under any projection fixing `a`.
-  have key : ∀ {a r : H →L[ℂ] H}, IsStarProjection r → r * a = a →
-      a.range.topologicalClosure.starProjection ≤ r := fun {a r} hr hra => by
-    rw [isStarProjection_starProjection.le_iff_mul_eq_right hr,
-      ContinuousLinearMap.IsIdempotentElem.mul_eq_right_iff hr.isIdempotentElem,
-      Submodule.range_starProjection]
-    exact a.range.topologicalClosure_minimal
-      ((ContinuousLinearMap.IsIdempotentElem.mul_eq_right_iff hr.isIdempotentElem a).1 hra)
-      (ContinuousLinearMap.IsIdempotentElem.isClosed_range hr.isIdempotentElem)
   set a := q * x * p
   have haM : a ∈ M := mul_mem (mul_mem hqM hx) hpM
   have hequiv := projectionEquivalent_orthogonal_ker_topologicalClosure_range haM
-  refine ⟨_, _, fun he => hxpq ?_, ?_, key hq ?_, hequiv⟩
-  · have hfa : a.range.topologicalClosure.starProjection * a = a := by
-      rw [ContinuousLinearMap.IsIdempotentElem.mul_eq_right_iff
-        a.range.topologicalClosure.isIdempotentElem_starProjection, Submodule.range_starProjection]
-      exact a.range.le_topologicalClosure
-    rw [← hfa, hequiv.eq_zero_iff.1 he, zero_mul]
-  · rw [Submodule.starProjection_inj.2 (ContinuousLinearMap.orthogonal_ker a)]
-    refine key hp ?_
+  refine ⟨_, _, fun he => hxpq ?_, ?_,
+    (ContinuousLinearMap.starProjection_topologicalClosure_range_le_iff hq a).2 ?_, hequiv⟩
+  · rw [← (ContinuousLinearMap.starProjection_topologicalClosure_range_le_iff
+      isStarProjection_starProjection a).1 le_rfl, hequiv.eq_zero_iff.1 he, zero_mul]
+  · rw [Submodule.starProjection_inj.2 (ContinuousLinearMap.orthogonal_ker a),
+      ContinuousLinearMap.starProjection_topologicalClosure_range_le_iff hp]
     simp only [a, ← ContinuousLinearMap.star_eq_adjoint, star_mul, hp.isSelfAdjoint.star_eq,
       ← mul_assoc, hp.isIdempotentElem.eq]
   · simp only [a, ← mul_assoc, hq.isIdempotentElem.eq]
 
 /-! ### Maximal partial isometries between two projections -/
-
-/-- If `w` extends `v`, that is `w * (star v * v) = v`, and both initial projections are star
-projections, then the initial projection of `v` lies under that of `w`. -/
-private theorem star_mul_self_mul_of_extends {v w : H →L[ℂ] H}
-    (hv : IsStarProjection (star v * v)) (hw : IsStarProjection (star w * w))
-    (h : w * (star v * v) = v) : star w * w * (star v * v) = star v * v := by
-  set P := star v * v
-  set Q := star w * w with hQ
-  have h1 : P * Q * P = P := by
-    calc P * Q * P = star (w * P) * (w * P) := by
-          rw [star_mul, hv.isSelfAdjoint.star_eq]; simp only [hQ, mul_assoc]
-      _ = P := by rw [h]
-  -- With `y = (1 - Q) * P`, `star y * y = P - P * Q * P = 0`.
-  have hy : star ((1 - Q) * P) * ((1 - Q) * P) = 0 := by
-    rw [star_mul, hv.isSelfAdjoint.star_eq, hw.one_sub.isSelfAdjoint.star_eq]
-    calc P * (1 - Q) * ((1 - Q) * P) = P * ((1 - Q) * (1 - Q)) * P := by simp only [mul_assoc]
-      _ = P * P - P * Q * P := by rw [hw.one_sub.isIdempotentElem.eq]; noncomm_ring
-      _ = 0 := by rw [h1, hv.isIdempotentElem.eq, sub_self]
-  rw [star_mul_self_eq_zero, sub_mul, one_mul, sub_eq_zero] at hy
-  exact hy.symm
-
-/-- A partial isometry has the pointwise norms of its initial projection:
-`‖v η‖ = ‖(star v * v) η‖`. -/
-private theorem norm_apply_eq_norm_star_mul_self_apply {v : H →L[ℂ] H}
-    (hv : IsStarProjection (star v * v)) (η : H) : ‖v η‖ = ‖(star v * v) η‖ := by
-  refine ContinuousLinearMap.adjoint_comp_self_eq_adjoint_comp_self_iff.1 ?_ η
-  simp only [← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def]
-  rw [hv.isSelfAdjoint.star_eq, hv.isIdempotentElem.eq]
-
-/-- A partial isometry is a contraction. -/
-private theorem norm_apply_le_of_isStarProjection {v : H →L[ℂ] H}
-    (hv : IsStarProjection (star v * v)) (η : H) : ‖v η‖ ≤ ‖η‖ := by
-  rw [norm_apply_eq_norm_star_mul_self_apply hv]
-  simpa only [one_mul] using ContinuousLinearMap.le_of_opNorm_le _ (IsStarProjection.norm_le _ hv) η
 
 /-- In a family of partial isometries in `M`, each extending the earlier ones, the initial
 projections increase strongly to a projection `P∞` of `M` that every member fixes on the right. -/
@@ -177,22 +98,23 @@ private theorem exists_tendsto_star_mul_self_of_extends {ι : Type*} [Preorder �
       (∀ ξ, Tendsto (fun i => (star (v i) * v i) ξ) atTop (𝓝 ((Pinf : H →L[ℂ] H) ξ))) ∧
         ∀ i, v i * Pinf = v i := by
   let P : ι → M.Projection := fun i => ⟨star (v i) * v i, hv i, mul_mem (star_mem (hvM i)) (hvM i)⟩
+  have hPI := fun i => TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 (hv i)
   have hmono : Monotone P := fun i j hij => Projection.le_iff_mul_eq_right.2 <| by
-    simpa only [P, Projection.coe_mk] using star_mul_self_mul_of_extends (hv i) (hv j) (hext hij)
+    simpa only [P, Projection.coe_mk] using
+      (hPI i).star_mul_self_mul_star_mul_self_of_mul_eq (hPI j) (hext hij)
   refine ⟨⨆ i, P i, by simpa only [P, Projection.coe_mk] using
     Projection.tendsto_iSup_of_monotone hmono, fun i => ?_⟩
-  have hPI := TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 (hv i)
   have hle := Projection.le_iff_mul_eq_left.1 (le_iSup P i)
   simp only [P] at hle
   calc v i * ((⨆ i, P i : M.Projection) : H →L[ℂ] H)
     _ = v i * (star (v i) * v i * (⨆ i, P i : M.Projection)) := by
-      rw [← mul_assoc, hPI.mul_star_mul_self_assoc]
-    _ = v i := by rw [hle, hPI.mul_star_mul_self_assoc]
+      rw [← mul_assoc, (hPI i).mul_star_mul_self_assoc]
+    _ = v i := by rw [hle, (hPI i).mul_star_mul_self_assoc]
 
 /-- In a directed family of partial isometries, each extending the earlier ones, whose initial
 projections converge strongly to some `P∞` with `v i * P∞ = v i`, every net `v i ξ` converges. -/
 private theorem exists_tendsto_apply_of_extends {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
-    [Nonempty ι] {v : ι → H →L[ℂ] H} (hv : ∀ i, IsStarProjection (star (v i) * v i))
+    [Nonempty ι] {v : ι → H →L[ℂ] H} (hv : ∀ i, (v i).IsPartialIsometry)
     (hext : ∀ ⦃i j⦄, i ≤ j → v j * (star (v i) * v i) = v i) {Pinf : H →L[ℂ] H}
     (hlim : ∀ ξ, Tendsto (fun i => (star (v i) * v i) ξ) atTop (𝓝 (Pinf ξ)))
     (hvP : ∀ i, v i * Pinf = v i) (ξ : H) : ∃ y, Tendsto (fun i => v i ξ) atTop (𝓝 y) := by
@@ -203,7 +125,7 @@ private theorem exists_tendsto_apply_of_extends {ι : Type*} [Preorder ι] [IsDi
     have hsub : v n ξ - v N ξ = v n (Pinf ξ - (star (v N) * v N) ξ) := by
       rw [map_sub, ← mul_apply_eq_comp, hvP, ← mul_apply_eq_comp, hext hn]
     rw [dist_eq_norm, hsub]
-    refine (norm_apply_le_of_isStarProjection (hv n) _).trans_lt ?_
+    refine ((hv n).norm_apply_le _).trans_lt ?_
     rw [← dist_eq_norm, dist_comm]
     exact hN
   refine ⟨(fun i => v i ξ) '' Ici N, image_mem_map (Ici_mem_atTop N), ?_⟩
@@ -221,13 +143,15 @@ private theorem exists_extends_of_directed {ι : Type*} [Preorder ι] [IsDirecte
     (hext : ∀ ⦃i j⦄, i ≤ j → v j * (star (v i) * v i) = v i) :
     ∃ w ∈ M, IsStarProjection (star w * w) ∧ (∀ i, w * (star (v i) * v i) = v i) ∧
       ∀ ξ, Tendsto (fun i => v i ξ) atTop (𝓝 (w ξ)) := by
+  have hvPI : ∀ i, (v i).IsPartialIsometry := fun i =>
+    ContinuousLinearMap.isPartialIsometry_iff_starMul.2
+      (TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 (hv i))
   obtain ⟨Pinf, hlim, hvP⟩ := exists_tendsto_star_mul_self_of_extends hvM hv hext
-  choose y hy using exists_tendsto_apply_of_extends hv hext hlim hvP
+  choose y hy using exists_tendsto_apply_of_extends hvPI hext hlim hvP
   -- The pointwise limit is a bounded operator, since every `v i` is a contraction.
   have hbdd : Bornology.IsBounded (range v) := isBounded_iff_forall_norm_le.2 ⟨1, by
     rintro _ ⟨i, rfl⟩
-    exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun η => by
-      simpa only [one_mul] using norm_apply_le_of_isStarProjection (hv i) η⟩
+    exact (hvPI i).opNorm_le_one⟩
   set w := ContinuousLinearMap.ofTendstoOfBoundedRange y v (tendsto_pi_nhds.2 hy) hbdd
   have hw : ∀ ξ, Tendsto (fun i => v i ξ) atTop (𝓝 (w ξ)) := fun ξ => by
     simpa only [w, ContinuousLinearMap.ofTendstoOfBoundedRange_apply] using hy ξ
@@ -250,10 +174,20 @@ private theorem exists_extends_of_directed {ι : Type*} [Preorder ι] [IsDirecte
   have hstar : star w * w = Pinf := by
     have := ContinuousLinearMap.adjoint_comp_self_eq_adjoint_comp_self_iff.2 fun ξ =>
       tendsto_nhds_unique (hw ξ).norm <| by
-        simpa only [norm_apply_eq_norm_star_mul_self_apply (hv _)] using (hlim ξ).norm
+        simpa only [(hvPI _).norm_apply_eq_norm_adjoint_comp_self_apply,
+          ← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def] using (hlim ξ).norm
     simp only [← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def] at this
     rw [this, Pinf.star_coe, Pinf.mul_self]
   exact ⟨w, hwM, hstar ▸ Pinf.isStarProjection, hwP, hw⟩
+
+omit [CompleteSpace H] in
+/-- An identity `a * v i = v i * b` along a net passes to its strong limit `w`. -/
+private theorem mul_eq_mul_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
+    {v : ι → H →L[ℂ] H} {w a b : H →L[ℂ] H} (hw : ∀ ξ, Tendsto (fun i => v i ξ) l (𝓝 (w ξ)))
+    (h : ∀ i, a * v i = v i * b) : a * w = w * b := by
+  ext ξ
+  refine tendsto_nhds_unique ((a.continuous.tendsto _).comp (hw ξ)) ?_
+  simpa only [Function.comp_def, ← mul_apply_eq_comp, h] using hw (b ξ)
 
 /-- Partial isometries `v ∈ M` with initial projection under `p` and final projection under `q`,
 in multiplicative form: the carrier of the exhaustion in the comparison theorem. -/
@@ -269,61 +203,50 @@ private structure PartialIsometryBetween (M : VonNeumannAlgebra H) (p q : H →L
   /-- Its final projection lies under `q`. -/
   mul_left : q * val = val
 
+private theorem PartialIsometryBetween.isPartialIsometry {p q : H →L[ℂ] H}
+    (a : PartialIsometryBetween M p q) : TauCeti.IsPartialIsometry a.val :=
+  TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 a.isStarProjection
+
+/-- Partial isometries between `p` and `q` are preordered by extension: `a ≤ b` when
+`b * (star a * a) = a`. -/
+private instance {p q : H →L[ℂ] H} : Preorder (PartialIsometryBetween M p q) where
+  le a b := b.val * (star a.val * a.val) = a.val
+  le_refl a := a.isPartialIsometry.mul_star_mul_self_assoc
+  le_trans a b c hab hbc := by
+    -- The initial projection of `b` fixes that of `a`, and `c` extends `b`.
+    have h := a.isPartialIsometry.star_mul_self_mul_star_mul_self_of_mul_eq b.isPartialIsometry hab
+    exact (congrArg (c.val * ·) h.symm).trans (by rw [← mul_assoc, hbc, hab])
+
+/-- Every chain of partial isometries between `p` and `q`, preordered by extension, is bounded
+above: by `0` if it is empty, and otherwise by its strong limit. -/
+private theorem PartialIsometryBetween.bddAbove_of_isChain {p q : H →L[ℂ] H}
+    {c : Set (PartialIsometryBetween M p q)} (hc : IsChain (· ≤ ·) c) : BddAbove c := by
+  rcases c.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨⟨0, zero_mem M, by simp [IsStarProjection.zero], zero_mul p, mul_zero q⟩,
+      fun a ha => ha.elim⟩
+  have : IsDirectedOrder c := hc.directedOn.isDirectedOrder
+  have : Nonempty c := hne.to_subtype
+  obtain ⟨w, hwM, hw, hwP, hlim⟩ := exists_extends_of_directed (ι := c)
+    (fun i => i.val.mem) (fun i => i.val.isStarProjection) (fun _ _ hij => hij)
+  -- The limit inherits `w * p = w` and `q * w = w` from the chain.
+  have hwp : 1 * w = w * p := mul_eq_mul_of_tendsto hlim fun i : c => by
+    rw [one_mul, i.val.mul_right]
+  have hqw : q * w = w * 1 := mul_eq_mul_of_tendsto hlim fun i : c => by
+    rw [mul_one, i.val.mul_left]
+  rw [one_mul] at hwp
+  rw [mul_one] at hqw
+  exact ⟨⟨w, hwM, hw, hwp.symm, hqw⟩, fun a ha => hwP ⟨a, ha⟩⟩
+
 /-- There is a partial isometry `v ∈ M` with initial projection under `p` and final projection
 under `q` that no other such partial isometry properly extends. -/
 private theorem exists_maximal_partialIsometry (p q : H →L[ℂ] H) :
     ∃ v ∈ M, IsStarProjection (star v * v) ∧ v * p = v ∧ q * v = v ∧
       ∀ u ∈ M, IsStarProjection (star u * u) → u * p = u → q * u = u →
         u * (star v * v) = v → v * (star u * u) = u := by
-  let α := PartialIsometryBetween M p q
-  let r : α → α → Prop := fun a b => b.val * (star a.val * a.val) = a.val
-  have hrefl : ∀ a : α, r a a := fun a =>
-    (TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2
-      a.isStarProjection).mul_star_mul_self_assoc
-  have htrans : ∀ {a b c : α}, r a b → r b c → r a c := fun {a b c} hab hbc => by
-    simp only [r] at hab hbc ⊢
-    rw [← star_mul_self_mul_of_extends a.isStarProjection b.isStarProjection hab, ← mul_assoc,
-      hbc, hab]
-  obtain ⟨m, hm⟩ := exists_maximal_of_chains_bounded (r := r) (fun c hc => by
-    rcases c.eq_empty_or_nonempty with rfl | hne
-    · exact ⟨⟨0, zero_mem M, by simp [IsStarProjection.zero], zero_mul p, mul_zero q⟩,
-        fun a ha => ha.elim⟩
-    -- The chain, preordered by extension, is directed.
-    let _ : Preorder c :=
-      { le := fun a b => r a.val b.val
-        lt := fun a b => r a.val b.val ∧ ¬r b.val a.val
-        le_refl := fun a => hrefl a.val
-        le_trans := fun _ _ _ => htrans
-        lt_iff_le_not_ge := fun _ _ => Iff.rfl }
-    have : IsDirectedOrder c := ⟨fun a b => by
-      by_cases hab : a = b
-      · exact ⟨a, le_rfl, hab ▸ le_rfl⟩
-      rcases hc a.property b.property (fun h => hab (Subtype.ext h)) with h | h
-      · exact ⟨b, h, le_rfl⟩
-      · exact ⟨a, le_rfl, h⟩⟩
-    have : Nonempty c := hne.to_subtype
-    obtain ⟨w, hwM, hw, hwP, hlim⟩ := exists_extends_of_directed (ι := c)
-      (fun i => i.val.mem) (fun i => i.val.isStarProjection) (fun _ _ hij => hij)
-    -- The limit inherits `w * p = w` and `q * w = w` from the chain.
-    have hwp : w * p = w := by
-      ext ξ
-      rw [mul_apply_eq_comp]
-      refine tendsto_nhds_unique (hlim (p ξ)) ?_
-      have h : (fun i : c => i.val.val (p ξ)) = fun i => i.val.val ξ := funext fun i => by
-        rw [← mul_apply_eq_comp, i.val.mul_right]
-      rw [h]
-      exact hlim ξ
-    have hqw : q * w = w := by
-      ext ξ
-      rw [mul_apply_eq_comp]
-      refine tendsto_nhds_unique ((q.continuous.tendsto _).comp (hlim ξ)) ?_
-      have h : (q ∘ fun i : c => i.val.val ξ) = fun i => i.val.val ξ := funext fun i => by
-        rw [Function.comp_apply, ← mul_apply_eq_comp, i.val.mul_left]
-      rw [h]
-      exact hlim ξ
-    exact ⟨⟨w, hwM, hw, hwp, hqw⟩, fun a ha => hwP ⟨a, ha⟩⟩) htrans
+  obtain ⟨m, hm⟩ := zorn_le (α := PartialIsometryBetween M p q) fun c hc =>
+    PartialIsometryBetween.bddAbove_of_isChain hc
   exact ⟨m.val, m.mem, m.isStarProjection, m.mul_right, m.mul_left, fun u huM hu hup hqu hmu =>
-    hm ⟨u, huM, hu, hup, hqu⟩ hmu⟩
+    hm (b := ⟨u, huM, hu, hup, hqu⟩) hmu⟩
 
 /-- A maximal partial isometry `v ∈ M` with `v * p = v` and `q * v = v` leaves no room for a
 nonzero partial isometry `u ∈ M` from the remainder `p - star v * v` into the remainder
@@ -336,9 +259,10 @@ private theorem eq_zero_of_maximal {p q v u : H →L[ℂ] H} (hp : IsStarProject
     (hu : IsStarProjection (star u * u)) (huM : u ∈ M) (hup₁ : u * (p - star v * v) = u)
     (hq₁u : (q - v * star v) * u = u) : u = 0 := by
   have hPI := TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 hv
-  set e := star v * v with he_def
-  have hep : e * p = e := by rw [he_def, mul_assoc, hvp]
-  have hpe : p * e = e := by rw [he_def, ← mul_assoc, ← hp.isSelfAdjoint.star_eq, ← star_mul, hvp]
+  set e := star v * v
+  have hle : e ≤ p := hPI.star_mul_self_le_of_mul_eq_self hp hvp
+  have hep : e * p = e := (hv.le_iff_mul_eq_left hp).1 hle
+  have hpe : p * e = e := (hv.le_iff_mul_eq_right hp).1 hle
   have hq₁s : star (q - v * star v) = q - v * star v := by
     rw [star_sub, hq.isSelfAdjoint.star_eq, star_mul, star_star]
   have hsv : star v * (q - v * star v) = 0 := by
@@ -375,23 +299,18 @@ theorem exists_isCentralProjection_projectionSubequivalent (p q : M.Projection) 
   have hq := q.isStarProjection
   obtain ⟨v, hvM, hv, hvp, hqv, hmax⟩ := exists_maximal_partialIsometry (M := M) (p : H →L[ℂ] H) q
   have hPI := TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 hv
-  set e := star v * v with he_def
-  set f := v * star v with hf_def
+  set e := star v * v
+  set f := v * star v
   have hf : IsStarProjection f := hPI.isStarProjection_mul_star_self
   have heM : e ∈ M := mul_mem (star_mem hvM) hvM
   have hfM : f ∈ M := mul_mem hvM (star_mem hvM)
   have hequiv : ProjectionEquivalent M e f := .of_isStarProjection_star_mul_self hvM hv
-  -- `e ≤ p` and `f ≤ q`, in multiplicative form.
-  have hpe : (p : H →L[ℂ] H) * e = e := by
-    rw [he_def, ← mul_assoc, ← p.star_coe, ← star_mul, hvp]
-  have hep : e * p = e := by rw [he_def, mul_assoc, hvp]
-  have hqf : (q : H →L[ℂ] H) * f = f := by rw [hf_def, ← mul_assoc, hqv]
-  have hfq : f * q = f := by
-    rw [hf_def, mul_assoc, ← q.star_coe, ← star_mul, hqv]
+  have hep : e ≤ p := hPI.star_mul_self_le_of_mul_eq_self hp hvp
+  have hfq : f ≤ q := hPI.mul_star_self_le_of_mul_eq_self hq hqv
   set p₁ := (p : H →L[ℂ] H) - e with hp₁_def
   set q₁ := (q : H →L[ℂ] H) - f with hq₁_def
-  have hp₁ : IsStarProjection p₁ := hv.sub_of_mul_eq_left hp hep
-  have hq₁ : IsStarProjection q₁ := hf.sub_of_mul_eq_left hq hfq
+  have hp₁ : IsStarProjection p₁ := (hv.le_iff_isStarProjection_sub hp).1 hep
+  have hq₁ : IsStarProjection q₁ := (hf.le_iff_isStarProjection_sub hq).1 hfq
   have hp₁M : p₁ ∈ M := sub_mem p.coe_mem heM
   have hq₁M : q₁ ∈ M := sub_mem q.coe_mem hfM
   -- By maximality of `v`, the remainders `p₁` and `q₁` have orthogonal central supports.
@@ -412,15 +331,15 @@ theorem exists_isCentralProjection_projectionSubequivalent (p q : M.Projection) 
       rw [← sub_eq_zero, ← mul_sub, ← hp₁_def, sub_mul, one_mul, M.centralSupport_mul_self,
         sub_self]
     rw [hzp]
-    exact (hequiv.projectionSubequivalent.trans (projectionSubequivalent_of_le hf hfM hq q.coe_mem
-      ((hf.le_iff_mul_eq_right hq).2 hqf))).mul_left hc.one_sub
+    exact (hequiv.projectionSubequivalent.trans
+      (projectionSubequivalent_of_le hf hfM hq q.coe_mem hfq)).mul_left hc.one_sub
   · have hzq : (1 - (1 - M.centralSupport p₁)) * q = (1 - (1 - M.centralSupport p₁)) * f := by
       have : M.centralSupport p₁ * q₁ = 0 := by
         rw [← M.centralSupport_mul_self q₁, ← mul_assoc, horth, zero_mul]
       rw [sub_sub_cancel, ← sub_eq_zero, ← mul_sub, ← hq₁_def, this]
     rw [hzq]
-    exact (hequiv.symm.projectionSubequivalent.trans (projectionSubequivalent_of_le hv heM hp
-      p.coe_mem ((hv.le_iff_mul_eq_right hp).2 hpe))).mul_left hc.one_sub.one_sub
+    exact (hequiv.symm.projectionSubequivalent.trans
+      (projectionSubequivalent_of_le hv heM hp p.coe_mem hep)).mul_left hc.one_sub.one_sub
 
 /-- **Comparability of projections in a factor.** Any two projections `p, q` of a factor satisfy
 `p ≼ q` or `q ≼ p`. -/
