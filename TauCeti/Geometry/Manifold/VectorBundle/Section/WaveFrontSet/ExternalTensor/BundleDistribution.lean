@@ -171,12 +171,9 @@ private theorem sum_sum_externalTensorCovector_smul_externalTensorFrame
             rw [externalTensorCovector_tmul, externalTensorFrame_apply,
               ExternalTensor.smul_tmul_smul]
       _ = ((∑ i, d.1.dualFrame i p.1 v • d.1.frame i p.1) ⊗ₜ[ℝ]
-            (∑ j, d.2.dualFrame j p.2 w • d.2.frame j p.2) : ExternalTensor ℝ V W p) := by
-          -- The sums are taken in `V p.1` and `W p.2`, the factors of the fibre only up to
-          -- unfolding the pullbacks, hence `erw`.
-          erw [TensorProduct.sum_tmul]
-          refine Finset.sum_congr rfl fun i _ ↦ ?_
-          erw [TensorProduct.tmul_sum]
+            (∑ j, d.2.dualFrame j p.2 w • d.2.frame j p.2) : ExternalTensor ℝ V W p) :=
+          ((ExternalTensor.sum_tmul _ _ _).trans
+            (Finset.sum_congr rfl fun i _ ↦ ExternalTensor.tmul_sum _ _ _)).symm
       _ = ((d.1.cutoff p.1 ^ 2 • v) ⊗ₜ[ℝ] (d.2.cutoff p.2 ^ 2 • w) : ExternalTensor ℝ V W p) :=
           congrArg₂ (fun a b ↦ (a ⊗ₜ[ℝ] b : ExternalTensor ℝ V W p)) hv hw
       _ = _ := ExternalTensor.smul_tmul_smul _ _ v w
@@ -284,6 +281,32 @@ private theorem sum_sum_precompCLM_externalTensorCovector
         · rw [hp, _root_.zero_apply, _root_.zero_apply]
         · rw [(hτ p hp).1, (hτ p hp).2, one_pow, one_mul, one_smul]
 
+/-- **Agreement with the local external tensor product.** Let `τ` be a test supported where the
+cutoffs of a pair `d` of cut-off frames are both `1`. A distributional section `R` of `V ⊠ W` whose
+contractions with `εⁱ ⊠ φʲ`, on the tests vanishing where `τ` does, are the tensor products
+`⟨S, εⁱ⟩ ⊗ ⟨T, φʲ⟩`, agrees with the local external tensor product of `d` on `τ`. -/
+private theorem apply_eq_localTensor (d : FrameCutoff I F V × FrameCutoff J F' W)
+    {R : BundleDistribution (I.prodWithLp J) (M × N) (ProjectiveTensor ℝ F F')
+      (ExternalTensor ℝ V W)}
+    {τ : DualDensityTest (I.prodWithLp J) (M × N) (ProjectiveTensor ℝ F F')
+      (ExternalTensor ℝ V W)}
+    (hτ : ∀ p, τ p ≠ 0 → d.1.cutoff p.1 = 1 ∧ d.2.cutoff p.2 = 1)
+    (hR : ∀ i j (φ : DualDensityTest (I.prodWithLp J) (M × N) ℝ (Trivial (M × N) ℝ)),
+      (∀ p, φ p ≠ 0 → τ p ≠ 0) →
+        R (precompCLM (contMDiff_externalTensorCovector (d.1.contMDiff_dualFrame i)
+          (d.2.contMDiff_dualFrame j)) φ) =
+          (mapCLM (d.1.contMDiff_dualFrame i) S).tensorProduct
+            (mapCLM (d.2.contMDiff_dualFrame j) T) φ) :
+    R τ = localTensor S T d τ := by
+  conv_lhs => rw [← sum_sum_precompCLM_externalTensorCovector d τ hτ]
+  simp only [map_sum]
+  rw [localTensor, _root_.sum_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [_root_.sum_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  -- A contraction of `τ` vanishes where `τ` does.
+  rw [hR i j _ fun p hp h0 ↦ hp (precompCLM_apply_eq_zero _ h0), mapCLM_apply]
+
 /-- **Compatibility of local external tensor products.** On the tests supported where the cutoffs
 of two pairs of cut-off frames are all `1`, their local external tensor products agree. -/
 private theorem localTensor_eq_localTensor (d d' : FrameCutoff I F V × FrameCutoff J F' W)
@@ -291,15 +314,9 @@ private theorem localTensor_eq_localTensor (d d' : FrameCutoff I F V × FrameCut
       (ExternalTensor ℝ V W))
     (hτ : ∀ p, τ p ≠ 0 →
       (d.1.cutoff p.1 = 1 ∧ d.2.cutoff p.2 = 1) ∧ d'.1.cutoff p.1 = 1 ∧ d'.2.cutoff p.2 = 1) :
-    localTensor S T d τ = localTensor S T d' τ := by
-  conv_lhs => rw [← sum_sum_precompCLM_externalTensorCovector d' τ fun p hp ↦ (hτ p hp).2]
-  simp only [map_sum]
-  conv_rhs => rw [localTensor, _root_.sum_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [_root_.sum_apply]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [localTensor_precompCLM S T d _ _ _ fun p hp ↦
-    (hτ p fun h0 ↦ hp (precompCLM_apply_eq_zero _ h0)).1, mapCLM_apply]
+    localTensor S T d τ = localTensor S T d' τ :=
+  apply_eq_localTensor S T d' (fun p hp ↦ (hτ p hp).2) fun _ _ φ hφ ↦
+    localTensor_precompCLM S T d _ _ φ fun p hp ↦ (hτ p (hφ p hp)).1
 
 omit [MeasurableSpace E] [BorelSpace E]
   [MeasurableSpace E'] [BorelSpace E'] [I.Boundaryless] [J.Boundaryless] in
@@ -406,14 +423,8 @@ theorem eq_externalTensorProduct_iff {R : BundleDistribution (I.prodWithLp J) (M
     fun hR ↦ ?_⟩
   refine BundleTest.eq_of_forall_tsupport_subset (iSup_frameSet I J F V F' W) fun d τ hτ ↦ ?_
   rw [externalTensorProduct, BundleTest.glue_apply_of_tsupport_subset _ _ d hτ]
-  conv_lhs => rw [← sum_sum_precompCLM_externalTensorCovector d τ fun p hp ↦
-    eq_one_of_tsupport_subset hτ hp]
-  simp only [map_sum]
-  rw [localTensor, _root_.sum_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [_root_.sum_apply]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← mapCLM_apply, hR, mapCLM_apply]
+  exact apply_eq_localTensor S T d (fun p hp ↦ eq_one_of_tsupport_subset hτ hp)
+    fun _ _ φ _ ↦ by rw [← mapCLM_apply, hR]
 
 /-! ### Bilinearity -/
 
