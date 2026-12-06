@@ -75,6 +75,8 @@ instance with the Riemannian volume of an auxiliary metric.
 * `TauCeti.hasSmoothPositiveDensity_iff`: unfolding the definition.
 * `TauCeti.HasSmoothPositiveDensity.exists_integral_real_eq`: the same chart formula for
   real-valued functions.
+* `TauCeti.HasSmoothPositiveDensity.exists_contDiffOn_integral_eq`: the chart formula without
+  the positivity of the density.
 * `TauCeti.hasSmoothPositiveDensity_volume`: the measure `volume` on a finite-dimensional real
   normed space, when it is an additive Haar measure, has a smooth positive density for the maximal
   atlas.
@@ -149,6 +151,19 @@ theorem HasSmoothPositiveDensity.exists_integral_real_eq {μ : Measure M}
   have h := hint (fun x ↦ (f x : ℂ)) (by fun_prop) (hfc.comp_left Complex.ofReal_zero)
     ((tsupport_comp_subset Complex.ofReal_zero f).trans hfs)
   exact_mod_cast h
+
+/-- The chart formula of `TauCeti.HasSmoothPositiveDensity` without the positivity of the density:
+in every chart `e` of the maximal atlas there is a smooth `ρ` with
+`∫ f dμ = ∫_{e.target} ρ(y) f(e⁻¹ y) dy` for every continuous complex function `f` with compact
+support in the chart source. This is the form of the hypothesis taken by operators with smooth
+kernels. -/
+theorem HasSmoothPositiveDensity.exists_contDiffOn_integral_eq {μ : Measure M}
+    (hμ : HasSmoothPositiveDensity E μ) {e : OpenPartialHomeomorph M E}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M) :
+    ∃ ρ : E → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧
+      ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
+        ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y) :=
+  (hμ e he).imp fun _ h ↦ ⟨h.1, h.2.2⟩
 
 /-- **Lebesgue measure has a smooth positive density.** In a chart `e` of the maximal atlas of a
 finite-dimensional real normed space `E`, the density of `volume` (assumed to be an additive Haar
