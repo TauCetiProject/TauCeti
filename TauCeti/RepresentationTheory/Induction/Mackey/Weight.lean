@@ -23,10 +23,10 @@ representations.
 ## Main results
 
 * `MonoidHom.exists_sum_eq_of_natCard_comap_map_stabilizer_dvd`: existence of an equivariant
-  `ℕ`-valued weight `u : G ⧸ Γ → Δ → ℕ` summing to `c` over `Δ` under the sharp divisibility
-  hypothesis `Nat.card (((stabilizer K q).map π).comap ψ) ∣ c`.
-* `MonoidHom.exists_sum_eq_of_natCard_mackeySubgroup_dvd`: specialization when `ψ` is injective
-  and `c` is divisible by the order of every Mackey stabilizer `Γ ∩ g K g⁻¹`.
+  `ℕ`-valued weight `u : X → Δ → ℕ` for any `K`-action on `X`, summing to `c` over `Δ` under
+  the sharp divisibility hypothesis `Nat.card (((stabilizer K q).map π).comap ψ) ∣ c`.
+* `MonoidHom.exists_sum_eq_of_natCard_mackeySubgroup_dvd`: specialization to `X = G ⧸ Γ` when
+  `ψ` is injective and `c` is divisible by the order of every Mackey stabilizer `Γ ∩ g K g⁻¹`.
 
 ## References
 
@@ -50,23 +50,23 @@ open MulAction Subgroup TauCeti
 
 namespace MonoidHom
 
-/-- If `π : K →* Q` and `ψ : Δ →* Q` are homomorphisms with `Δ` finite, and `c` is divisible by
-`Nat.card (((stabilizer K q).map π).comap ψ)` for every `q : G ⧸ Γ`, then there is an `ℕ`-valued
-weight `u : G ⧸ Γ → Δ → ℕ` satisfying `u (y⁻¹ • q) 1 = u q d` whenever `π y = ψ d⁻¹` and
-`∑ d : Δ, u q d = c` for every `q : G ⧸ Γ`. -/
-theorem exists_sum_eq_of_natCard_comap_map_stabilizer_dvd {G Q Δ : Type*} [Group G] [Group Q]
-    [Group Δ] [Fintype Δ] {Γ K : Subgroup G} (π : K →* Q) {ψ : Δ →* Q} {c : ℕ}
-    (h_dvd : ∀ q : G ⧸ Γ, Nat.card (((stabilizer K q).map π).comap ψ) ∣ c) :
-    ∃ u : G ⧸ Γ → Δ → ℕ,
-      (∀ (q : G ⧸ Γ) (y : K) (d : Δ), π y = ψ d⁻¹ → u (y⁻¹ • q) 1 = u q d) ∧
-      ∀ q : G ⧸ Γ, ∑ d : Δ, u q d = c := by
+/-- If `K` acts on `X`, `π : K →* Q` and `ψ : Δ →* Q` are homomorphisms with `Δ` finite, and `c`
+is divisible by `Nat.card (((stabilizer K q).map π).comap ψ)` for every `q : X`, then there is an
+`ℕ`-valued weight `u : X → Δ → ℕ` satisfying `u (y⁻¹ • q) 1 = u q d` whenever `π y = ψ d⁻¹` and
+`∑ d : Δ, u q d = c` for every `q : X`. -/
+theorem exists_sum_eq_of_natCard_comap_map_stabilizer_dvd {K Q Δ X : Type*} [Group K] [Group Q]
+    [Group Δ] [Fintype Δ] [MulAction K X] (π : K →* Q) {ψ : Δ →* Q} {c : ℕ}
+    (h_dvd : ∀ q : X, Nat.card (((stabilizer K q).map π).comap ψ) ∣ c) :
+    ∃ u : X → Δ → ℕ,
+      (∀ (q : X) (y : K) (d : Δ), π y = ψ d⁻¹ → u (y⁻¹ • q) 1 = u q d) ∧
+      ∀ q : X, ∑ d : Δ, u q d = c := by
   classical
-  have h_out : ∀ a : G ⧸ Γ, ∃ x : ψ.range.comap π,
-      x • a = Quotient.out (Quotient.mk (orbitRel (ψ.range.comap π) (G ⧸ Γ)) a) := fun a ↦
+  have h_out : ∀ a : X, ∃ x : ψ.range.comap π,
+      x • a = Quotient.out (Quotient.mk (orbitRel (ψ.range.comap π) X) a) := fun a ↦
     MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp
-      (Quotient.mk_out (s := orbitRel (ψ.range.comap π) (G ⧸ Γ)) a))
+      (Quotient.mk_out (s := orbitRel (ψ.range.comap π) X) a))
   choose x hx using h_out
-  let A (q : G ⧸ Γ) : Subgroup Q := (stabilizer K ((x q).val • q)).map π
+  let A (q : X) : Subgroup Q := (stabilizer K ((x q).val • q)).map π
   refine ⟨fun q d ↦ if π (x q).val / ψ d ∈ A q then c / Nat.card ((A q).comap ψ) else 0,
     fun q y d hy ↦ ?_, fun q ↦ ?_⟩
   · have h_point : (x (y⁻¹ • q)).val • y⁻¹ • q = (x q).val • q := by
