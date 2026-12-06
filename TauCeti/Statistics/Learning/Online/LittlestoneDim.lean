@@ -53,6 +53,9 @@ the class shatters the deeper trees.
 * `Set.min_littlestoneDim_add_one_le`: if both parts of the split of `H` at `x` are nonempty,
   the smaller of their dimensions plus one is at most the dimension of `H`; in particular, when
   that minimum is finite, it is strictly less than the dimension of `H`.
+* `Set.littlestoneDim_sep_add_one_le`: if the members with label `b` at `x` are nonempty and the
+  members with the other label shatter trees of every depth they do, the dimension of the members
+  with label `b`, plus one, is at most the dimension of `H`.
 * `Set.littlestoneDim_le_log_ncard`: a finite class has dimension at most `⌊log₂ |H|⌋`.
 * `Set.littlestoneDim_pair_not`: on a nonempty type, a classifier and its negation form a class
   of dimension `1`.
@@ -192,6 +195,26 @@ theorem min_littlestoneDim_add_one_le (x : X) (hH : ∀ b : Bool, {h ∈ H | h x
     obtain ⟨t, ht⟩ := exists_isShatteredTree_succ_iff.2
       ⟨x, fun b ↦ exists_isShatteredTree_of_le_littlestoneDim (hH b) (hle b)⟩
     exact_mod_cast ht.le_littlestoneDim
+
+/-- If the members of `H` with label `b` at the instance `x` form a nonempty class, and the
+members with the other label shatter a tree of every depth at which they shatter one, then the
+Littlestone dimension of the members with label `b`, plus one, is at most that of `H`. -/
+theorem littlestoneDim_sep_add_one_le {x : X} {b : Bool} (hne : {h ∈ H | h x = b}.Nonempty)
+    (hle : ∀ d, (∃ t, {h ∈ H | h x = b}.IsShatteredTree d t) →
+      ∃ t, {h ∈ H | h x = !b}.IsShatteredTree d t) :
+    {h ∈ H | h x = b}.littlestoneDim + 1 ≤ H.littlestoneDim := by
+  have hne' : {h ∈ H | h x = !b}.Nonempty := by
+    obtain ⟨_, ht⟩ := hle 0 ⟨fun _ ↦ x, isShatteredTree_zero_iff.2 hne⟩
+    exact isShatteredTree_zero_iff.1 ht
+  have hdim : {h ∈ H | h x = b}.littlestoneDim ≤ {h ∈ H | h x = !b}.littlestoneDim :=
+    littlestoneDim_le_iff.2 fun d t ht ↦
+      let ⟨_, ht'⟩ := hle d ⟨t, ht⟩
+      ht'.le_littlestoneDim
+  cases b <;> simp only [Bool.not_false, Bool.not_true] at hne' hdim
+  · simpa only [min_eq_left hdim] using
+      min_littlestoneDim_add_one_le x (Bool.forall_bool.2 ⟨hne, hne'⟩)
+  · simpa only [min_eq_right hdim] using
+      min_littlestoneDim_add_one_le x (Bool.forall_bool.2 ⟨hne', hne⟩)
 
 /-- A finite class that shatters a tree of depth `d` has at least `2 ^ d` members. -/
 theorem IsShatteredTree.two_pow_le_ncard (hH : H.Finite) (ht : H.IsShatteredTree d t) :
