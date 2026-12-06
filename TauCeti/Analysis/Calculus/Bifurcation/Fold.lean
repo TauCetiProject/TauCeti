@@ -368,6 +368,18 @@ private theorem fderiv_apply_eq_zero_of_ker_eq {v : E}
     hker ▸ Submodule.mem_span_singleton_self v
   simpa using this
 
+/-- A functional whose kernel is the range of `D(f t)_x` kills every `D(f t)_x y`. -/
+private theorem apply_fderiv_apply_eq_zero_of_range_eq_ker {φ : StrongDual ℝ F}
+    (hrange : LinearMap.range (fderiv ℝ (f t) x : E →ₗ[ℝ] F) = LinearMap.ker (φ : F →ₗ[ℝ] ℝ))
+    (y : E) : φ (fderiv ℝ (f t) x y) = 0 :=
+  LinearMap.mem_ker.1 (hrange ▸ LinearMap.mem_range_self _ y)
+
+/-- The kernel vector `v` of a fold point is nonzero: the fold coefficient vanishes at `v = 0`. -/
+private theorem ne_zero_of_fold_coeff_ne_zero {v : E} {φ : StrongDual ℝ F} {a : ℝ}
+    (hb : φ (fderiv ℝ (fderiv ℝ (f t)) x v v) * a ≠ 0) : v ≠ 0 := by
+  rintro rfl
+  simp at hb
+
 /-- **The derivative of `(s, y) ↦ (f s y, ℓ y)` at a fold point is invertible**, for a family of
 maps between Banach spaces whose derivative `D(f t)_x` has kernel the line through `v` and range
 the kernel of `φ`, with `φ (∂ₜ f) ≠ 0` and `ℓ v = 1`: the range of `D` and the line through
@@ -379,21 +391,17 @@ private theorem isInvertible_fderiv_prod [CompleteSpace E] [CompleteSpace F]
     (ha : φ (deriv (fun r ↦ f r x) t) ≠ 0) {ℓ : StrongDual ℝ E} (hℓ : ℓ v = 1) :
     ((fderiv ℝ (uncurry f) (t, x)).prod
       (ℓ.comp (ContinuousLinearMap.snd ℝ ℝ E))).IsInvertible := by
-  have hφ (y : E) : φ (fderiv ℝ (f t) x y) = 0 :=
-    LinearMap.mem_ker.1 (hrange ▸ LinearMap.mem_range_self _ y)
   refine ContinuousLinearMap.isInvertible_iff_bijective.2
-    ⟨injective_fderiv_prod hf hker hφ ha hℓ, fun ⟨y, r⟩ ↦ ?_⟩
-  -- Write `y = a • ∂ₜ f + D ξ₀`, then correct `ξ₀` along `v` so that `ℓ` takes the value `r`.
+    ⟨injective_fderiv_prod hf hker (apply_fderiv_apply_eq_zero_of_range_eq_ker hrange) ha hℓ,
+      fun ⟨y, r⟩ ↦ ?_⟩
+  -- Up to rescaling the parameter, this is the block bordering of `D(f t)_x` by the multiple
+  -- `(φ (∂ₜ f))⁻¹ • ∂ₜ f` of `∂ₜ f` and by `ℓ`, which is onto.
   set g := deriv (fun r ↦ f r x) t
-  set a := φ y / φ g
-  obtain ⟨ξ₀, hξ₀⟩ := LinearMap.mem_range.1
-    (show y - a • g ∈ LinearMap.range (fderiv ℝ (f t) x : E →ₗ[ℝ] F) by
-      rw [hrange, LinearMap.mem_ker]
-      simp [a, ha])
-  have hξ₀' : fderiv ℝ (f t) x ξ₀ = y - a • g := hξ₀
-  refine ⟨(a, ξ₀ + (r - ℓ ξ₀) • v), ?_⟩
+  obtain ⟨⟨ξ, a⟩, h⟩ := (LinearMap.bijective_coprod_smulRight_prod (φ := (φ : F →ₗ[ℝ] ℝ))
+    (ℓ := (ℓ : E →ₗ[ℝ] ℝ)) (c := (φ g)⁻¹ • g) hker hrange hℓ (by simp [ha])).2 (y, r)
+  refine ⟨(a * (φ g)⁻¹, ξ), ?_⟩
   rw [ContinuousLinearMap.prod_apply, fderiv_uncurry_apply hf]
-  simp [hξ₀', fderiv_apply_eq_zero_of_ker_eq hker, hℓ, g]
+  simpa [g, mul_smul, add_comm] using h
 
 /-- **The curve of zeros through a fold point, in Banach spaces.** Let `f s : E → F` be a family
 of maps between real Banach spaces, jointly `C²` at `(t, x)`, with `f t x = 0`, let the kernel of
@@ -501,7 +509,7 @@ theorem exists_curve_apply_eq_zero (hdim : finrank ℝ F = finrank ℝ E)
     injective_fderiv_prod (hf.differentiableAt two_ne_zero) hker hφ ha hℓ
   exact exists_curve_of_isInvertible hf h0 (fderiv_apply_eq_zero_of_ker_eq hker) hℓ
     ⟨(LinearMap.linearEquivOfInjective D.toLinearMap hinj hdim').toContinuousLinearEquiv,
-      ContinuousLinearMap.ext fun _ ↦ rfl⟩
+      ContinuousLinearMap.ext fun _ ↦ by simp [D]⟩
 
 end Family
 
@@ -510,12 +518,6 @@ end Family
 section Square
 
 variable {f : ℝ → E → E}
-
-/-- The kernel vector `v` of a fold point is nonzero: the fold coefficient vanishes at `v = 0`. -/
-private theorem ne_zero_of_fold_coeff_ne_zero {v : E} {φ : StrongDual ℝ E} {a : ℝ}
-    (hb : φ (fderiv ℝ (fderiv ℝ (f t)) x v v) * a ≠ 0) : v ≠ 0 := by
-  rintro rfl
-  simp at hb
 
 variable [FiniteDimensional ℝ E]
 
@@ -690,17 +692,9 @@ private theorem bijective_and_reduction_of_isInvertible {T : E →L[ℝ] F} {u g
   have hℓu : ℓ (ξ + τ • ζ) = 1 := by simp [hℓξ, hℓζ]
   refine ⟨fun hτβ ↦ LinearMap.bijective_of_bijective_coprod_smulRight_prod
     (ℓ := (ℓ : E →ₗ[ℝ] ℝ)) hC.bijective hTu hℓu (neg_ne_zero.2 hτβ).isUnit, fun e w hew ↦ ?_⟩
-  -- The chart sends both `(e, w)` and `ℓ e • (ξ + τ ζ, τ β)` to `(0, ℓ e)`.
-  have h := hC.injective (a₁ := (e, w)) (a₂ := ℓ e • (ξ + τ • ζ, τ * β)) (by
-    refine Prod.ext ?_ ?_
-    · simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.coprod_apply,
-        Prod.smul_fst, map_smul]
-      rw [hew, hTu]
-      simp
-    · simp [hℓξ, hℓζ])
-  have hw : w = ℓ e * (τ * β) := by simpa using congrArg Prod.snd h
-  simp [hw]
-  ring
+  have hw := LinearMap.eq_neg_mul_of_injective_coprod_smulRight_prod (ℓ := (ℓ : E →ₗ[ℝ] ℝ))
+    hC.injective hTu hℓu (h := e) (r := w) (by simpa using hew)
+  simp [hw, mul_comm]
 
 variable [CompleteSpace E] [CompleteSpace F] {f : ℝ → E → F}
 
@@ -719,8 +713,6 @@ private theorem exists_eventually_isInvertible_bordered (hf : ContDiffAt ℝ 2 (
         (ℓ ∘L ContinuousLinearMap.fst ℝ E ℝ)).IsInvertible ∧
       SignType.sign (β p) = SignType.sign (β (t, x)) ∧
       ∃ ζ, fderiv ℝ (f p.1) p.2 ζ + β p • u = fderiv ℝ (uncurry f) p (1, 0) ∧ ℓ ζ = 0 := by
-  have hφ (y : E) : φ (fderiv ℝ (f t) x y) = 0 :=
-    LinearMap.mem_ker.1 (hrange ▸ LinearMap.mem_range_self _ y)
   set C : ℝ × E → E × ℝ →L[ℝ] F × ℝ := fun p ↦ ((fderiv ℝ (f p.1) p.2).coprod
     ((ContinuousLinearMap.id ℝ ℝ).smulRight u)).prod (ℓ ∘L ContinuousLinearMap.fst ℝ E ℝ)
   have hCc : ContinuousAt C (t, x) :=
@@ -728,8 +720,10 @@ private theorem exists_eventually_isInvertible_bordered (hf : ContDiffAt ℝ 2 (
       (((hf.fderiv_slice (m := 1) le_rfl).continuousAt.continuousLinearMapCoprod
         (continuousAt_const (y := (ContinuousLinearMap.id ℝ ℝ).smulRight u))).prodMk
         (continuousAt_const (y := ℓ ∘L ContinuousLinearMap.fst ℝ E ℝ)))
-  have hC₀ : (C (t, x)).IsInvertible := ContinuousLinearMap.isInvertible_iff_bijective.2
-    (LinearMap.bijective_coprod_smulRight_prod (φ := (φ : F →ₗ[ℝ] ℝ)) hker hrange hℓ hu)
+  have hC : ∀ᶠ p in 𝓝 (t, x), (C p).IsInvertible :=
+    (hf.fderiv_slice (m := 1) le_rfl).continuousAt.eventually_isInvertible_coprod_smulRight_prod
+      hker hrange hℓ hu
+  have hC₀ : (C (t, x)).IsInvertible := hC.self_of_nhds
   -- `β p` is the `ℝ`-component of the preimage of `(∂ₜ f (p), 0)` under the chart.
   set g : ℝ × E → F := fun p ↦ fderiv ℝ (uncurry f) p (1, 0)
   set β : ℝ × E → ℝ := fun p ↦ (ContinuousLinearMap.inverse (C p) (g p, 0)).2
@@ -748,7 +742,8 @@ private theorem exists_eventually_isInvertible_bordered (hf : ContDiffAt ℝ 2 (
   -- Applying `φ` at `(t, x)`, where `φ` kills the range of `D(f t)_x`, gives `β = φ (∂ₜ f)`.
   have hβ0 : β (t, x) ≠ 0 := by
     have h := congrArg φ (hdecomp hC₀).1
-    rw [map_add, hφ, map_smul, hu, smul_eq_mul, mul_one, zero_add] at h
+    rw [map_add, apply_fderiv_apply_eq_zero_of_range_eq_ker hrange, map_smul, hu, smul_eq_mul,
+      mul_one, zero_add] at h
     rw [h]
     simpa [g, fderiv_uncurry_apply (hf.differentiableAt two_ne_zero)] using ha
   refine ⟨β, hβ0, ?_⟩
@@ -758,8 +753,7 @@ private theorem exists_eventually_isInvertible_bordered (hf : ContDiffAt ℝ 2 (
       rw [sign_neg hp, sign_neg hneg]
     · filter_upwards [hβc.eventually (lt_mem_nhds hpos)] with p hp
       rw [sign_pos hp, sign_pos hpos]
-  filter_upwards [hCc.eventually_mem (ContinuousLinearEquiv.isOpen.mem_nhds hC₀), hβs]
-    with p hp hpβ
+  filter_upwards [hC, hβs] with p hp hpβ
   exact ⟨hp, hpβ, _, hdecomp hp⟩
 
 /-- **The orientation signs along the curve of zeros.** Let `c = (τ, ξ)` be a `C²` curve of zeros
@@ -819,10 +813,11 @@ private theorem exists_eventually_sign_detLineEquivOfBijective_eq_mul_sign_deriv
     rw [← sign_ne_zero, hσβ, sign_ne_zero]
     exact hβ0
   refine ⟨fun hτ0 ↦ hbij (mul_ne_zero (hτ ▸ hτ0) hβq), fun hb ↦ (hσs hb _ hK).trans ?_⟩
-  rw [hτ]
-  simp only [ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.coe_id, LinearMap.det_smul,
-    LinearMap.det_id, Module.finrank_self, pow_one, mul_one, Left.sign_neg, sign_mul, hσβ]
-  rw [mul_neg, mul_comm (SignType.sign (deriv c σ).1), ← mul_assoc, mul_neg, neg_mul]
+  -- `sign (det (-(τ' β))) = -(sign τ' · sign β)`; the rest is commutativity.
+  simp only [hτ, ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.coe_id,
+    LinearMap.det_smul, LinearMap.det_id, Module.finrank_self, pow_one, mul_one, Left.sign_neg,
+    sign_mul, hσβ, mul_neg, neg_mul]
+  ac_rfl
 
 /-- **A pair of zeros of opposite orientations is born or dies at a fold point.** Let
 `f s : E → F` be a one-parameter family of maps between real Banach spaces, jointly `C²` at
@@ -856,13 +851,9 @@ theorem exists_mem_nhds_setOf_apply_eq_zero_eq_pair_of_isDetLineCoherentOn
           ∃ (hb₁ : Bijective (fderiv ℝ (f s) y₁)) (hb₂ : Bijective (fderiv ℝ (f s) y₂)),
             (fderiv ℝ (f s) y₁ : E →ₗ[ℝ] F).detLineEquivOfBijective hb₁ (o (s, y₁)) *
               (fderiv ℝ (f s) y₂ : E →ₗ[ℝ] F).detLineEquivOfBijective hb₂ (o (s, y₂)) < 0) := by
-  have hφ (y : E) : φ (fderiv ℝ (f t) x y) = 0 :=
-    LinearMap.mem_ker.1 (hrange ▸ LinearMap.mem_range_self _ y)
+  have hφ := apply_fderiv_apply_eq_zero_of_range_eq_ker hrange
   have ha : φ (deriv (fun r ↦ f r x) t) ≠ 0 := right_ne_zero_of_mul hb
-  have hv0 : v ≠ 0 := by
-    rintro rfl
-    simp at hb
-  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hv0
+  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) (ne_zero_of_fold_coeff_ne_zero hb)
   obtain ⟨c, N, hN, hc0, hcd, hc', hcurve, hcN⟩ :=
     exists_curve_apply_eq_zero_of_range_eq_ker hf h0 hker hrange ha hℓ
   obtain ⟨ε, hε, hsign⟩ := exists_eventually_sign_detLineEquivOfBijective_eq_mul_sign_deriv hf

@@ -38,6 +38,8 @@ chart of the Fredholm determinant line. Conversely, if the block map of some `T`
   bijective under the same hypotheses.
 * `LinearMap.bijective_of_bijective_coprod_smulRight_prod`: a map whose block map is bijective
   and which sends a vector `u` with `ℓ u = 1` to a unit multiple of `c` is bijective.
+* `LinearMap.eq_neg_mul_of_injective_coprod_smulRight_prod`: if the block map of `T` is injective
+  and `T u = a • c` with `ℓ u = 1`, then every solution of `T h + r • c = 0` has `r = -(ℓ h * a)`.
 -/
 
 public section
@@ -126,5 +128,19 @@ theorem bijective_of_bijective_coprod_smulRight_prod {T : M →ₗ[R] N}
     have hz : T h + r • c = z := by simpa using congrArg Prod.fst hhr
     refine ⟨h + (r * ↑ha.unit⁻¹) • u, ?_⟩
     rw [map_add, map_smul, hu, smul_smul, mul_assoc, IsUnit.val_inv_mul, mul_one, hz]
+
+/-- **Solutions read through the block bordering.** If `(h, r) ↦ (T h + r • c, ℓ h)` is injective
+and `T u = a • c` for some `u` with `ℓ u = 1`, then every solution of `T h + r • c = 0` has
+`r = -(ℓ h * a)`: right multiplication by `a` reduces `T`. -/
+theorem eq_neg_mul_of_injective_coprod_smulRight_prod {T : M →ₗ[R] N}
+    (hT : Injective ((T.coprod ((LinearMap.id : R →ₗ[R] R).smulRight c)).prod (ℓ ∘ₗ fst R M R)))
+    {u : M} {a : R} (hu : T u = a • c) (hℓu : ℓ u = 1) {h : M} {r : R} (hhr : T h + r • c = 0) :
+    r = -(ℓ h * a) := by
+  -- The block map sends both `(h, r)` and `(ℓ h • u, -(ℓ h a))` to `(0, ℓ h)`.
+  have h₁ := hT (a₁ := (h, r)) (a₂ := (ℓ h • u, -(ℓ h * a))) (by
+    simp only [coe_prod, Function.prod_apply, coprod_apply, smulRight_apply, id_apply,
+      comp_apply, fst_apply, map_smul, hu, hhr, hℓu, smul_smul, neg_smul, add_neg_cancel,
+      smul_eq_mul, mul_one])
+  exact congrArg Prod.snd h₁
 
 end LinearMap

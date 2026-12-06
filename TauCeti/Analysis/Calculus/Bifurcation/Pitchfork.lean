@@ -870,15 +870,10 @@ private theorem exists_eventually_sign_detLineEquivOfBijective_fderiv_eq
     exact (h.fderiv (contDiffAt_snd (n := 2)) (by norm_num)).continuousAt
   -- The block bordering by `c` and `ℓ` is a kernel chart at `(t, 0)`, hence near it, and it
   -- reads the orientation signs.
-  have h₀ : (((T (t, 0)).coprod D₂).prod (ℓ ∘L ContinuousLinearMap.fst ℝ E ℝ)).IsInvertible :=
-    ContinuousLinearMap.isInvertible_iff_bijective.2
-      (LinearMap.bijective_coprod_smulRight_prod (φ := (φ : F →ₗ[ℝ] ℝ)) hker hrange hℓ hc)
   have hchart : ∀ᶠ q in 𝓝 (t, (0 : E)),
       (((T q).coprod D₂).prod (ℓ ∘L ContinuousLinearMap.fst ℝ E ℝ)).IsInvertible :=
-    ((ContinuousLinearMap.prodL ℝ).continuous.continuousAt.comp
-      ((hTc.continuousLinearMapCoprod (continuousAt_const (y := D₂))).prodMk
-        (continuousAt_const (y := ℓ ∘L ContinuousLinearMap.fst ℝ E ℝ)))).eventually_mem
-      (ContinuousLinearEquiv.isOpen.mem_nhds h₀)
+    hTc.eventually_isInvertible_coprod_smulRight_prod hker hrange hℓ hc
+  have h₀ := hchart.self_of_nhds
   obtain ⟨ε, hε, hsgn⟩ :=
     ho.exists_eventually_sign_detLineEquivOfBijective_eq (mem_of_mem_nhds hW)
       hTc.continuousWithinAt h₀
