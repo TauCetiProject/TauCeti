@@ -69,7 +69,7 @@ public section
 noncomputable section
 
 open Bundle FiberBundle
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
 
@@ -395,6 +395,12 @@ theorem isSymm_chartMetric {z : E} (hz : z ∈ (extChartAt I x₀).target) :
     LinearMap.IsSymm (g.chartMetric x₀ z).toBilinForm :=
   LinearMap.BilinForm.isSymm_iff.1 <|
     g.isSymm_inCoordinates x₀ (by simpa using (extChartAt I x₀).map_target hz)
+
+/-- Near the chart image of its centre, within `range I`, the chart metric is symmetric. -/
+theorem eventually_isSymm_chartMetric (x₀ : M) :
+    ∀ᶠ z in 𝓝[Set.range I] extChartAt I x₀ x₀, (g.chartMetric x₀ z).toBilinForm.IsSymm :=
+  Filter.eventually_of_mem (extChartAt_target_mem_nhdsWithin x₀) fun _ hz ↦
+    LinearMap.BilinForm.isSymm_iff.mpr (g.isSymm_chartMetric hz)
 
 /-- The chart metric is nondegenerate at every point of the chart target. -/
 theorem nondegenerate_chartMetric {z : E} (hz : z ∈ (extChartAt I x₀).target) :

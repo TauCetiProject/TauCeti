@@ -104,12 +104,6 @@ theorem chartChristoffel_def (x : M) :
       (extChartAt I x x) :=
   (rfl)
 
-/-- Near the chart image of its centre, within `range I`, the chart metric is symmetric. -/
-theorem eventually_isSymm_chartMetric (x : M) :
-    ∀ᶠ z in 𝓝[range I] extChartAt I x x, (g.chartMetric x z).toBilinForm.IsSymm :=
-  eventually_of_mem (extChartAt_target_mem_nhdsWithin x) fun _ hz ↦
-    LinearMap.BilinForm.isSymm_iff.mpr (g.isSymm_chartMetric hz)
-
 /-- The Christoffel map of a metric in the chart at a point is symmetric. -/
 theorem chartChristoffel_comm (x : M) (u v : E) :
     g.chartChristoffel x u v = g.chartChristoffel x v u :=
