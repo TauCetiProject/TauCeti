@@ -16,7 +16,8 @@ Given any matrix `L : Matrix (BoundedSSYT N ν) (BoundedSSYT N μ₁ × BoundedS
 rectangular matrices `g₁ : Matrix (Fin N) (Fin N₁) R`, `g₂ : Matrix (Fin N) (Fin N₂) R`,
 `cartanProduct L g₁ g₂ y η` applies `L` to the pure coordinate tensor of
 `schurMatrix μ₁ g₁ *ᵥ y` and `schurMatrix μ₂ g₂ *ᵥ η`. When `L` is a left inverse of a Cartan
-embedding `M`, this is the Cartan product of `y` and `η`.
+embedding `M` and the pure tensor lies in the range of `M`, this is the unique preimage under `M`,
+i.e. the Cartan product of `y` and `η`.
 
 ## Main definitions
 
@@ -52,8 +53,10 @@ variable {R : Type*} [CommRing R] {N N₁ N₂ : ℕ} {μ₁ μ₂ ν : YoungDia
 
 /-- Applies an arbitrary matrix `L` to the pure coordinate tensor of `schurMatrix μ₁ g₁ *ᵥ y` and
 `schurMatrix μ₂ g₂ *ᵥ η`, where `g₁` and `g₂` act on `y` and `η` via their Schur matrices. When `L`
-is a left inverse of a Cartan embedding `M` (as in `smul_schurMatrix_mulVec_cartanProduct` and
-`star_dotProduct_gramMatrix_mulVec_cartanProduct`), this is the Cartan product of `y` and `η`. -/
+is a left inverse of a Cartan embedding `M` and the pure tensor lies in the range of `M`
+(hypothesis `hM_img` in `smul_schurMatrix_mulVec_cartanProduct` and
+`star_dotProduct_gramMatrix_mulVec_cartanProduct`), this is the unique preimage under `M`, i.e. the
+Cartan product of `y` and `η`. -/
 noncomputable def cartanProduct
     (L : Matrix (BoundedSSYT N ν) (BoundedSSYT N μ₁ × BoundedSSYT N μ₂) R)
     (g₁ : Matrix (Fin N) (Fin N₁) R) (g₂ : Matrix (Fin N) (Fin N₂) R)
