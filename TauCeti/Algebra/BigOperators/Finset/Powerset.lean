@@ -45,7 +45,7 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
   `TauCeti.sum_powerset_eq_add_sum_singleton_add_sum_filter_add`: the four-part splitting.
 * `Finset.prod_powersetCard_succ_insert`, `Finset.sum_powersetCard_succ_insert`: splitting over
   the `n + 1`-element subsets of `insert a s`.
-* `Finset.sum_powerset_insert_neg_one_pow_mul`: a signed sum over the subsets of `insert a s` as a
+* `Finset.sum_powerset_insert_neg_one_pow_smul`: a signed sum over the subsets of `insert a s` as a
   signed sum of the differences `f (insert a t) - f t` over the subsets of `s`.
 * `Finset.prod_powersetCard_prod`, `Finset.sum_powersetCard_sum`: double counting, each element
   lying in `(#s - 1).choose (n - 1)` of the `n`-element subsets.
@@ -88,18 +88,23 @@ theorem prod_powersetCard_succ_insert [DecidableEq α] {s : Finset α} {a : α} 
 /-- **A signed sum over the subsets of `insert a s` is a signed sum of differences.** For `a ∉ s`,
 the sets `t ∌ a` and `insert a t` pair up: `∑_{t ⊆ insert a s} (-1)^{|insert a s| - |t|} f t`
 is `∑_{t ⊆ s} (-1)^{|s| - |t|} (f (insert a t) - f t)`.
-This is one step of the Möbius transform on the Boolean lattice. -/
-theorem sum_powerset_insert_neg_one_pow_mul {R : Type*} [Ring R] [DecidableEq α] {s : Finset α}
-    {a : α} (ha : a ∉ s) (f : Finset α → R) :
-    ∑ t ∈ (insert a s).powerset, (-1 : R) ^ (#(insert a s) - #t) * f t =
-      ∑ t ∈ s.powerset, (-1 : R) ^ (#s - #t) * (f (insert a t) - f t) := by
+The signs act by integer scalar multiplication on an additive commutative group. This is one
+step of the Möbius transform on the Boolean lattice.
+
+Adapted from the local `hsplit` proof in `canonicalPotential_eq_zero_of_not_isClique` in
+`MSSS/Lattice/MarkovField.lean` of B. Braams's `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), generalized to additive commutative groups. -/
+theorem sum_powerset_insert_neg_one_pow_smul {M : Type*} [AddCommGroup M] [DecidableEq α]
+    {s : Finset α} {a : α} (ha : a ∉ s) (f : Finset α → M) :
+    ∑ t ∈ (insert a s).powerset, (-1 : ℤ) ^ (#(insert a s) - #t) • f t =
+      ∑ t ∈ s.powerset, (-1 : ℤ) ^ (#s - #t) • (f (insert a t) - f t) := by
   rw [sum_powerset_insert ha, ← sum_add_distrib]
   refine sum_congr rfl fun t ht ↦ ?_
   have hat : a ∉ t := fun h ↦ ha (mem_powerset.1 ht h)
   have hts := card_le_card (mem_powerset.1 ht)
-  rw [card_insert_of_notMem ha, card_insert_of_notMem hat, Nat.add_sub_add_right,
-    show #s + 1 - #t = #s - #t + 1 by omega, pow_succ]
-  rw [mul_neg_one, neg_mul, neg_add_eq_sub, mul_sub]
+  have hexp : #s + 1 - #t = #s - #t + 1 := by omega
+  rw [card_insert_of_notMem ha, card_insert_of_notMem hat, Nat.add_sub_add_right, hexp,
+    pow_succ, mul_neg_one, neg_zsmul, zsmul_sub, neg_add_eq_sub]
 
 /-- **Double counting over the `n`-element subsets**: for `0 < n`, each element of `s` lies in
 `(#s - 1).choose (n - 1)` of the `n`-element subsets of `s`, so the product over these subsets of

@@ -9,7 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Basic.NNReal.Defs
 public import Mathlib.Logic.Function.DependsOn
 
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import Mathlib.Data.Finset.Piecewise
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Finset.Basic
 
 /-!
@@ -26,6 +27,8 @@ and to `a` off `B`. The **canonical potential** of `π` relative to `a` is the M
 * `TauCeti.canonicalPotential_spec`: **Möbius inversion**: for every density `π` (with
   `Real.log 0 = 0` where `π` vanishes), `log π x = ∑_A V_A(x)`; each `V_A` depends only on the
   coordinates in `A`; and `V_A(x) = 0` when `x` agrees with `a` at some site of `A`.
+* `TauCeti.canonicalPotential_eq_sum_log_sub_log`: a signed sum of differences of logarithms
+  on single-site fibres, for arbitrary densities.
 * `TauCeti.eq_canonicalPotential`: **uniqueness**: a family of functions `V_A` with these three
   properties is the canonical potential.
 
@@ -69,6 +72,26 @@ theorem canonicalPotential_def (π : (∀ i, E i) → ℝ≥0) (a : ∀ i, E i) 
       Real.log (π fun j ↦ if j ∈ B then x j else a j) :=
   (rfl)
 
+/-- The canonical potential of a set `A ∋ i` as a signed sum of differences of logarithms
+at site `i`:
+`V_A(x) = ∑_{B ⊆ A ∖ {i}} (-1)^{|A ∖ {i}| - |B|} (log π(x^B with x_i) - log π(x^B with a_i))`,
+where `x^B` agrees with `x` on `B` and with `a` off `B`. -/
+theorem canonicalPotential_eq_sum_log_sub_log (π : (∀ i, E i) → ℝ≥0) (a : ∀ i, E i)
+    {A : Finset S} {i : S} (hi : i ∈ A) (x : ∀ i, E i) :
+    canonicalPotential π a A x = ∑ B ∈ (A.erase i).powerset, (-1) ^ ((A.erase i).card - B.card) *
+      (Real.log (π (Function.update (B.piecewise x a) i (x i))) -
+        Real.log (π (Function.update (B.piecewise x a) i (a i)))) := by
+  conv_lhs => rw [canonicalPotential_def, ← insert_erase hi]
+  have hsplit := sum_powerset_insert_neg_one_pow_smul (notMem_erase i A)
+    (fun B ↦ Real.log (π (B.piecewise x a)))
+  simp only [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one] at hsplit
+  refine hsplit.trans ?_
+  refine sum_congr rfl fun B hB ↦ ?_
+  have hiB : i ∉ B := fun h ↦ notMem_erase i A (mem_powerset.1 hB h)
+  have h₂ : Function.update (B.piecewise x a) i (a i) = B.piecewise x a :=
+    Function.update_eq_self_iff.2 (B.piecewise_eq_of_notMem x a hiB).symm
+  rw [← B.piecewise_insert x a i, h₂]
+
 /-- The canonical potential of the empty set is `log π(a)`. -/
 @[simp]
 theorem canonicalPotential_empty (π : (∀ i, E i) → ℝ≥0) (a x : ∀ i, E i) :
@@ -91,24 +114,8 @@ at some site of `A`: the terms of `B` and of `B ∪ {i}` cancel, since `x^B = x^
 theorem canonicalPotential_eq_zero (π : (∀ i, E i) → ℝ≥0) {a : ∀ i, E i} {A : Finset S}
     {x : ∀ i, E i} (h : ∃ i ∈ A, x i = a i) : canonicalPotential π a A x = 0 := by
   obtain ⟨i, hi, hxi⟩ := h
-  have hA := notMem_erase i A
-  rw [canonicalPotential_def, ← insert_erase hi, sum_powerset_insert hA, ← sum_add_distrib]
-  refine sum_eq_zero fun B hB ↦ ?_
-  have hiB : i ∉ B := fun h ↦ hA (mem_powerset.1 hB h)
-  have hconf : (fun j ↦ if j ∈ insert i B then x j else a j) =
-      fun j ↦ if j ∈ B then x j else a j := by
-    funext j
-    by_cases hj : j = i
-    · subst hj
-      simp [hiB, hxi]
-    · simp [hj]
-  have hb := card_le_card (mem_powerset.1 hB)
-  have h₁ : (insert i (A.erase i)).card - B.card = (A.erase i).card - B.card + 1 := by
-    rw [card_insert_of_notMem hA]; omega
-  have h₂ : (insert i (A.erase i)).card - (insert i B).card = (A.erase i).card - B.card := by
-    rw [card_insert_of_notMem hA, card_insert_of_notMem hiB]; omega
-  rw [hconf, h₁, h₂, pow_succ]
-  ring
+  rw [canonicalPotential_eq_sum_log_sub_log π a hi]
+  simp only [hxi, sub_self, mul_zero, sum_const_zero]
 
 /-- **Möbius inversion**: the canonical potentials relative to any reference configuration add
 up to `log π`. -/
