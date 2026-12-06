@@ -446,8 +446,9 @@ theorem realize_complFormula (hM : M.IsTransitive) (X : M) (p : P.Cond) :
     Cond.forall_mem_carrier_iff, mem_decode, Cond.le_def]
 
 /-- The relabelling of `regularFormula` used by `memSUnionRegularFormula` and
-`memSInterRegularFormula` evaluates it at the first two parameters and the bound member of `F`. -/
-private theorem elim_comp_regularFormulaRelabel (v : Fin 4 → M) (X : M) :
+`memSInterRegularFormula`, and by the Separation that collects the regular cuts of the ground,
+evaluates it at the first two parameters and the bound variable. -/
+theorem elim_comp_regularFormulaRelabel {n : ℕ} (v : Fin (n + 2) → M) (X : M) :
     Sum.elim v ![X] ∘ ![Sum.inl 0, Sum.inl 1, Sum.inr 0] = ![v 0, v 1, X] := by
   funext i
   match i with

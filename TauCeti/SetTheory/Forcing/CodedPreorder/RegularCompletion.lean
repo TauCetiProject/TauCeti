@@ -43,9 +43,9 @@ preorder `P.Cond`, by decoding each regular cut of `M` to the set of conditions 
   `TauCeti.Forcing.CodedPreorder.isGLB_decodeFamily`);
 * the canonical map of a condition to its regular cut lands in the ground-internal completion, and
   is a completion map into it (`TauCeti.Forcing.CodedPreorder.internalCompletionMap`), that is,
-  a dense embedding into a Boolean algebra that reflects compatibility in the sense of
-  `TauCeti.Forcing.CompletionMap`; the ground-internal completion need not be externally
-  complete.
+  a monotone map into the nonzero elements with dense range, such that conditions whose images
+  meet are compatible, in the sense of `TauCeti.Forcing.CompletionMap`; the ground-internal
+  completion need not be externally complete.
 
 Only Power Set and the instances of the Separation schema are used from the theory of `M`.
 
@@ -356,14 +356,11 @@ ground, which Power Set provides. -/
 theorem exists_forall_mem_iff_regularFormula : ∃ R : M, ∀ X : M,
     (X : ZFSet.{u}) ∈ (R : ZFSet.{u}) ↔
       (X : ZFSet.{u}) ⊆ P.carrier ∧ regularFormula.Realize ![P.carrier, P.rel, X] := by
-  obtain ⟨Y, hY⟩ := set.realize_powerSet.1 (Theory.zf_model_iff.1 ‹_›).2.2.2.2.1 P.carrier
+  obtain ⟨Y, hY⟩ := set.realize_powerSet.1 set.realize_powerSet_of_model_zf P.carrier
   -- Separate the members of `Y` that are subsets of the set of conditions and regular cuts.
   let ψ : Language.set.Formula (Fin 2 ⊕ Fin 1) :=
     ∀' (mem.boundedFormula₂ &0 (var (Sum.inl (Sum.inr 0))) ⟹
       mem.boundedFormula₂ &0 (var (Sum.inl (Sum.inl 0))))
-  have hv (X : M) : Sum.elim ![P.carrier, P.rel] ![X] ∘ ![Sum.inl 0, Sum.inl 1, Sum.inr 0] =
-      ![P.carrier, P.rel, X] := by
-    simp [funext_iff, Fin.forall_fin_succ]
   refine ⟨⟨_, hM.sep_mem_of_realize_separation (set.realize_separation_of_model_zf
     (ψ ⊓ regularFormula.relabel ![Sum.inl 0, Sum.inl 1, Sum.inr 0])) ![P.carrier, P.rel] Y.prop⟩,
     fun X ↦ ?_⟩
@@ -372,7 +369,8 @@ theorem exists_forall_mem_iff_regularFormula : ∃ R : M, ∀ X : M,
       realize_rel₂, Term.realize_var, Sum.elim_inl, Sum.elim_inr, relMap_mem_coe]
     exact ⟨fun h Z hZ ↦ h ⟨Z, hM.mem_trans hZ X.prop⟩ hZ, fun h Z hZ ↦ h hZ⟩
   simp only [mem_sep, X.prop, exists_true_left, Subtype.coe_eta, Formula.realize_inf,
-    Formula.realize_relabel, hv, hsub]
+    Formula.realize_relabel, elim_comp_regularFormulaRelabel,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, hsub]
   exact ⟨fun h ↦ h.2, fun h ↦ ⟨hY X fun _ hZ ↦ h.1 hZ, h⟩⟩
 
 variable (P) in
@@ -439,8 +437,9 @@ theorem coe_regularCodeEquiv_mem_decodeFamily_iff {F : ZFSet.{u}}
 
 variable (P) in
 /-- The canonical map of the decoded preorder into its ground-internal completion, sending a
-condition to its regular cut. It is a completion map, a dense embedding into a Boolean algebra
-that reflects compatibility; the ground-internal completion need not be externally complete. -/
+condition to its regular cut. It is a completion map: a monotone map into the nonzero elements
+with dense range, such that conditions whose images meet are compatible. The ground-internal
+completion need not be externally complete. -/
 def internalCompletionMap : CompletionMap P.Cond (P.internalCompletion hM) where
   toFun p := ⟨regularCondition p, regularCondition_mem_internalCompletion hM p⟩
   monotone' _ _ h := regularCondition_mono h
