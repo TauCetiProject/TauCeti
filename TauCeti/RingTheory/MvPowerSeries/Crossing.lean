@@ -7,10 +7,9 @@ module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.MvPowerSeries.Inverse
--- The instances making `MvPowerSeries σ O` factorial over a regular local ring `O` and finite `σ`,
--- so that `prime_X_mul_X_add_C_pow_mul` applies there.
-public import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
-public import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
+public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.MvPowerSeries.Dvd
 import TauCeti.RingTheory.MvPowerSeries.NonZeroDivisors
 import TauCeti.RingTheory.MvPowerSeries.Rescale
