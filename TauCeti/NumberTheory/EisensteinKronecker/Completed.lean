@@ -136,12 +136,8 @@ private theorem norm_kroneckerTerm_eq_div_rpow (hh : ∀ i, 0 < h i) {s : ℂ} (
     ‖kroneckerTerm h ν z w s l‖ =
       ‖(∏ i, conj (z i + l i) ^ ν i) * exp (2 * Real.pi * I * (hermitianPairing h l w).im)‖ /
         (hermitianPairing h (z + l) (z + l)).re ^ s.re := by
-  rw [norm_kroneckerTerm]
-  split_ifs with hl
-  · subst hl
-    simp [Real.zero_rpow hs]
-  · have hpos := re_hermitianPairing_self_pos hh (add_eq_zero_iff_eq_neg'.not.2 hl)
-    rw [norm_prod_conj_pow_mul_exp_im, Real.rpow_def_of_pos hpos, mul_comm (Real.log _)]
+  rw [kroneckerTerm_eq_div_cpow_re ν z w hh (fun h0 ↦ hs (by simp [h0])) l, norm_div,
+    norm_cpow_eq_rpow_re_of_nonneg (re_hermitianPairing_self_nonneg (fun i ↦ (hh i).le) _) hs]
 
 /-- A theta summand at `t > 0` is at most `k! (π t)⁻ᵏ` times the norm of the summand of the
 series at `s = k`. -/

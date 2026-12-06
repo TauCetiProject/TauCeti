@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 
+import TauCeti.Algebra.Module.ZLattice.Basic
+
 /-!
 # The unit cube of `ℂ^ι`
 
@@ -29,14 +31,15 @@ namespace Complex
 measure one. -/
 theorem volume_fundamentalDomain_pi_basisOneI {ι : Type*} [Fintype ι] :
     volume (ZSpan.fundamentalDomain (Pi.basis fun _ : ι ↦ basisOneI)) = 1 := by
-  have : ZSpan.fundamentalDomain (Pi.basis fun _ : ι ↦ basisOneI) =
-      Set.univ.pi fun _ ↦ measurableEquivPi ⁻¹' Set.univ.pi fun _ ↦ Set.Ico 0 1 := by
+  rw [ZSpan.fundamentalDomain_pi_basis, volume_pi_pi, Finset.prod_eq_one fun i _ ↦ ?_]
+  -- The single-coordinate cell is the preimage of the unit square under `measurableEquivPi`.
+  have : ZSpan.fundamentalDomain basisOneI =
+      measurableEquivPi ⁻¹' Set.univ.pi fun _ ↦ Set.Ico 0 1 := by
     ext
-    simp [ZSpan.mem_fundamentalDomain, measurableEquivPi, Sigma.forall]
-  rw [this, volume_pi, Measure.pi_pi, Finset.prod_eq_one fun i _ ↦ ?_]
-  rw [volume_preserving_equiv_pi.measure_preimage
+    simp [ZSpan.mem_fundamentalDomain, measurableEquivPi, Fin.forall_fin_two]
+  rw [this, volume_preserving_equiv_pi.measure_preimage
       (MeasurableSet.pi Set.countable_univ fun _ _ ↦ measurableSet_Ico).nullMeasurableSet,
-    volume_pi, Measure.pi_pi]
+    volume_pi_pi]
   simp
 
 end Complex
