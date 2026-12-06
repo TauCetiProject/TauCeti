@@ -10,7 +10,9 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
 /-!
@@ -117,9 +119,7 @@ private theorem abs_phase_sub_le {e ζ x : E} (he : ‖e‖ = 1) {ρ η δ t : �
       real_inner_self_eq_norm_sq, he, real_inner_comm ζ e]
     ring
   have hnorm : ‖ζ‖ ^ 2 = ⟪e, ζ⟫ ^ 2 + ‖ζ - ⟪e, ζ⟫ • e‖ ^ 2 := by
-    rw [(ℝ ∙ e).norm_sq_eq_add_norm_sq_starProjection ζ, Submodule.starProjection_orthogonal_val,
-      Submodule.starProjection_unit_singleton ℝ he, norm_smul, he, mul_one, Real.norm_eq_abs,
-      sq_abs]
+    rw [real_inner_comm ζ e, inner_sq_add_norm_sub_sq_eq_norm_sq ζ he]
   set s := ⟪e, ζ⟫
   set a := ⟪e, x⟫
   set p := ‖ζ - s • e‖
@@ -185,32 +185,18 @@ private theorem isOpen_knappCap (e ξ₀ : E) (η δ : ℝ) : IsOpen (knappCap e
 private theorem isOpen_knappSlab (e : E) (c δ t : ℝ) : IsOpen (knappSlab e c δ t) :=
   isOpen_ball.preimage ((ℝ ∙ e)ᗮ.normalDilation δ).continuous
 
-/-- A point of the preimage of the ball `B(-b e, c)` under the normal dilation by `t` across a unit
-vector `e` has `|⟪e, x⟫ + b| ≤ c` and orthogonal component of norm at most `c / |t|`. -/
-private theorem abs_inner_add_le_of_mem_preimage_ball {e x : E} (he : ‖e‖ = 1) {t b c : ℝ}
-    (hx : x ∈ (ℝ ∙ e)ᗮ.normalDilation t ⁻¹' ball (-(b • e)) c) :
-    |⟪e, x⟫ + b| ≤ c ∧ |t| * ‖x - ⟪e, x⟫ • e‖ ≤ c := by
-  have hX : ‖(ℝ ∙ e)ᗮ.normalDilation t x + b • e‖ < c := by
-    rw [← sub_neg_eq_add]
-    exact mem_ball_iff_norm.1 hx
-  have hc : 0 < c := (norm_nonneg _).trans_lt hX
-  -- Squaring, `(⟪e, x⟫ + b)² + t² ‖x - ⟪e, x⟫ e‖² < c²`.
-  have h := pow_lt_pow_left₀ hX (norm_nonneg _) two_ne_zero
-  rw [Submodule.norm_normalDilation_orthogonal_span_singleton_apply_add_smul_sq he] at h
-  refine ⟨abs_le_of_sq_le_sq (by nlinarith) hc.le, le_of_pow_le_pow_left₀ two_ne_zero hc.le ?_⟩
-  rw [mul_pow, sq_abs]
-  nlinarith [sq_nonneg (⟪e, x⟫ + b)]
-
 /-- A frequency in the cap has component along `e` within `η` of `ρ` and orthogonal component of
 norm at most `δ η`; for `δ ≤ 1` it lies in the ball `B(ρ e, η)`. -/
 private theorem mem_knappCap {e ζ : E} (he : ‖e‖ = 1) {ρ η δ : ℝ} (hδ : 0 < δ)
     (hζ : ζ ∈ knappCap e (ρ • e) η δ) :
     |⟪e, ζ⟫ - ρ| ≤ η ∧ ‖ζ - ⟪e, ζ⟫ • e‖ ≤ δ * η ∧ (δ ≤ 1 → ζ ∈ ball (ρ • e) η) := by
   have hρe : ρ • e = -((-ρ) • e) := by rw [neg_smul, neg_neg]
-  obtain ⟨hs, hp⟩ := abs_inner_add_le_of_mem_preimage_ball (b := -ρ) he (hρe ▸ hζ)
+  obtain ⟨hs, hp⟩ :=
+    Submodule.abs_inner_add_lt_of_normalDilation_orthogonal_span_singleton_apply_mem_ball (b := -ρ)
+      he (hρe ▸ hζ)
   rw [← sub_eq_add_neg] at hs
-  rw [abs_of_pos (inv_pos.2 hδ), inv_mul_le_iff₀ hδ] at hp
-  refine ⟨hs, hp, fun hδ1 ↦ ?_⟩
+  rw [abs_of_pos (inv_pos.2 hδ), inv_mul_lt_iff₀ hδ] at hp
+  refine ⟨hs.le, hp.le, fun hδ1 ↦ ?_⟩
   -- The dilation by `δ ≤ 1` undoes the one by `δ⁻¹`, fixes `ρ e` and does not increase norms.
   have hmax : max 1 |δ| = 1 := max_eq_left (by rwa [abs_of_pos hδ])
   have hsub : ζ - ρ • e =
@@ -227,8 +213,9 @@ private theorem mem_knappCap {e ζ : E} (he : ‖e‖ = 1) {ρ η δ : ℝ} (hδ
 private theorem mem_knappSlab {e x : E} (he : ‖e‖ = 1) {c δ t : ℝ}
     (hx : x ∈ knappSlab e c δ t) :
     |⟪e, x⟫ + t| ≤ c ∧ δ * ‖x - ⟪e, x⟫ • e‖ ≤ c := by
-  obtain ⟨ha, hq⟩ := abs_inner_add_le_of_mem_preimage_ball he hx
-  exact ⟨ha, (mul_le_mul_of_nonneg_right (le_abs_self δ) (norm_nonneg _)).trans hq⟩
+  obtain ⟨ha, hq⟩ :=
+    Submodule.abs_inner_add_lt_of_normalDilation_orthogonal_span_singleton_apply_mem_ball he hx
+  exact ⟨ha.le, (mul_le_mul_of_nonneg_right (le_abs_self δ) (norm_nonneg _)).trans hq.le⟩
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
@@ -251,20 +238,6 @@ private theorem volume_knappSlab {e : E} (he : ‖e‖ = 1) (c : ℝ) {δ : ℝ}
     Measure.addHaar_ball_center, abs_of_pos (by positivity)]
 
 /-! ### The wave packet -/
-
-/-- A phase within `1 / 8` of a whole number of turns has cosine at least `1 / 2`. -/
-private theorem half_le_cos_two_pi_mul {D : ℝ} (hD : |D| ≤ 1 / 8) :
-    (1 / 2 : ℝ) ≤ Real.cos (2 * π * D) := by
-  have hD2 : D ^ 2 ≤ (1 / 8) ^ 2 := by
-    rw [← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) hD 2
-  have hπ := Real.pi_le_four
-  have hπ0 := Real.pi_pos
-  have h64 : (2 * π) ^ 2 ≤ 64 := by nlinarith
-  have hsq : (2 * π * D) ^ 2 ≤ 1 := by
-    rw [mul_pow]
-    nlinarith [sq_nonneg D, sq_nonneg (2 * π)]
-  linarith [Real.one_sub_sq_div_two_le_cos (x := 2 * π * D)]
 
 /-- **The Knapp wave packet is large on the slab.** At a time `|t| ≤ ρ / (24 η² δ²)`, the inverse
 Fourier transform of `exp(2πi t ‖ξ‖)` times the indicator of the cap is at least half the volume
@@ -309,8 +282,10 @@ private theorem volume_knappCap_div_two_le {e x : E} (he : ‖e‖ = 1) {ρ η �
     intro ξ hξ
     obtain ⟨hs, hp, -⟩ := mem_knappCap he hδ hξ
     obtain ⟨ha, hq⟩ := mem_knappSlab he hx
-    have hD := abs_phase_sub_le he hη hηρ hδ hs hp ha hq ht
-    exact half_le_cos_two_pi_mul hD
+    have hD : |φ ξ - φ₀| ≤ 1 / 8 := abs_phase_sub_le he hη hηρ hδ hs hp ha hq ht
+    rw [one_div 2]
+    refine two_inv_le_cos_of_abs_le ((abs_mul _ _).trans_le ?_)
+    nlinarith [Real.pi_pos, abs_of_pos Real.two_pi_pos]
   calc (volume S).toReal / 2 = volume.real S • (1 / 2 : ℝ) := by
         rw [measureReal_def, smul_eq_mul]
         ring
