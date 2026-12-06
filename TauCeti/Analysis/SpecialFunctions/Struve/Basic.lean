@@ -516,9 +516,7 @@ private theorem im_struveAux_ofReal (σ ν : ℝ) {x : ℝ} (hx : 0 ≤ x) :
   have hF := regularizedHGFun_ofReal_im (a := {1}) (b := {3 / 2, (ν : ℂ) + 3 / 2}) (by simp)
     (by simp) (σ * (x / 2) ^ 2)
   have hp : ((x : ℂ) / 2) ^ ((ν : ℂ) + 1) = (((x / 2) ^ (ν + 1) : ℝ) : ℂ) := by
-    rw [ofReal_cpow (by positivity)]
-    push_cast
-    rfl
+    simp [ofReal_cpow (by positivity : 0 ≤ x / 2)]
   push_cast at hF
   rw [struveAux, hp, im_ofReal_mul, hF, mul_zero]
 
