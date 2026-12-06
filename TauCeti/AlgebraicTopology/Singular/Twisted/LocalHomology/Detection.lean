@@ -44,12 +44,12 @@ system at its fibre `L_x` (`TauCeti.LocalCoefficientSystem.pullbackIsoConstantOf
 compact `B ⊆ U` this identifies `Hₙ(M, M ∖ B; L)` with local homology with coefficients in `L_x`
 (`TauCeti.LocalCoefficientSystem.twistedLocalHomologyIsoOfSubsetChartBall`),
 compatibly with the restrictions to the points of `B`
-(`twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom`,
-`twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom`), so detection at points
-along `B` is the constant-coefficient statement. A compact set is a finite union of compact
-pieces, each in a chart ball (`TauCeti.mayerVietoris_induction_isCompact`). Detection passes from
-compact `S` and `T` to `S ∪ T` by the Mayer–Vietoris sequence of the pairs `(M, M ∖ S)` and
-`(M, M ∖ T)` (`TauCeti.LocalCoefficientSystem.twistedLocalHomology_hom_ext_of_union`), because
+(`twistedHomologyComplRestriction_comp_twistedLocalHomologyIsoOfSubsetChartBall_hom`),
+so detection at points along `B` is the constant-coefficient statement. A compact set is a finite
+union of compact pieces, each in a chart ball (`TauCeti.mayerVietoris_induction_isCompact`).
+Detection passes from compact `S` and `T` to `S ∪ T` by the Mayer–Vietoris sequence of the pairs
+`(M, M ∖ S)` and `(M, M ∖ T)`
+(`TauCeti.LocalCoefficientSystem.twistedLocalHomology_hom_ext_of_union`), because
 `Hₙ₊₁(M, M ∖ (S ∩ T); L)` vanishes. Existence runs along the same sequence: classes along compact
 `S` and `T` restricting to the given family agree on `S ∩ T` by detection, so they glue
 (`TauCeti.LocalCoefficientSystem.exists_twistedHomologyComplRestriction_union_eq`).
@@ -112,22 +112,12 @@ private lemma eq_zero_of_subset_chartBall (hn : finrank ℝ E = n) (φ : OpenPar
   -- On the chart ball, `L` is the constant system at its fibre over `x`.
   let Φ := L.twistedLocalHomologyIsoOfSubsetChartBall φ hx hε hBc n
   -- The image of `α` in local homology with coefficients in `N` restricts to zero at every point.
+  -- `Φ` commutes with the restrictions to the points of `B`.
   have key : Φ.hom α = 0 := eq_zero_of_forall_localHomologyRestriction_eq_zero N hn hB _
     fun y hy ↦ by
-      have hy' := singleton_subset_iff.2 hy
-      have hcon := twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom
-        (X := TopCat.of M) N hy' n
-      -- `Φ` commutes with the restrictions to `y`.
-      let Φy :=
-        L.twistedLocalHomologyIsoOfSubsetChartBall φ hx hε ((closure_mono hy').trans hBc) n
-      have hcomm : Φ.hom ≫ TopPair.singularHomologyMap
-          (TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (compl_subset_compl.2 hy')) N n =
-          L.twistedHomologyComplRestriction hy' n ≫ Φy.hom :=
-        (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) hcon).symm.trans
-          ((reassoc_of%
-            twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom
-              (φ.isOpen_chartBall x ε) hBc hy' _ n) _).symm
-      rw [localHomologyRestriction_def, ← ConcreteCategory.comp_apply, hcomm,
+      rw [← ConcreteCategory.comp_apply,
+        ← twistedHomologyComplRestriction_comp_twistedLocalHomologyIsoOfSubsetChartBall_hom L φ hx
+          hε hBc (singleton_subset_iff.2 hy) n,
         ConcreteCategory.comp_apply, hα y hy, map_zero]
   simpa using congrArg Φ.inv key
 

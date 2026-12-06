@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Triple
 public import TauCeti.AlgebraicTopology.Singular.Twisted.CompactSupport.Basic
 public import TauCeti.Topology.OpenPartialHomeomorph.Ball
+import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Restriction
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 
 /-!
@@ -86,7 +87,7 @@ omit [T2Space M] in
 fibre `L_x` of `L` over `x`: straight lines to the centre identify `L` on `U` with the constant
 system at `L_x`, and relative homology modulo the complement of `B` only sees the coefficients
 near `B`. -/
-@[expose] def twistedLocalHomologyIsoOfSubsetChartBall {E : Type*} [NormedAddCommGroup E]
+def twistedLocalHomologyIsoOfSubsetChartBall {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (φ : OpenPartialHomeomorph M E) {x : M} (hx : x ∈ φ.source) {ε : ℝ}
     (hε : ball (φ x) ε ⊆ φ.target) {B : Set M} (hBc : closure B ⊆ φ.chartBall x ε) (k : ℕ) :
     (TopPair.ofSubset (Bᶜ : Set (TopCat.of M))).twistedHomology L k ≅
@@ -95,6 +96,31 @@ near `B`. -/
     (pullbackIsoConstantOfHomotopy (φ.chartBallHomotopy hx hε (g := ⟨Subtype.val,
       continuous_subtypeVal⟩) fun z ↦ z.property) L ≪≫ (pullbackConstantIso _ _).symm) k ≪≫
     (TopPair.ofSubset (Bᶜ : Set (TopCat.of M))).twistedHomologyConstantIso _ k
+
+omit [T2Space M] in
+/-- **The chart-ball identification commutes with restriction.** For `S ⊆ T` with the closure of
+`T` in the chart ball `chartBall φ x ε`, the identifications of `Hₖ(M, M ∖ T; L)` and
+`Hₖ(M, M ∖ S; L)` with local homology with coefficients in the fibre `L_x`
+(`TauCeti.LocalCoefficientSystem.twistedLocalHomologyIsoOfSubsetChartBall`) carry the restriction
+from `T` to `S` with coefficients in `L` to the restriction with constant coefficients
+(`TauCeti.localHomologyRestriction`). -/
+@[reassoc]
+lemma twistedHomologyComplRestriction_comp_twistedLocalHomologyIsoOfSubsetChartBall_hom
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (φ : OpenPartialHomeomorph M E) {x : M}
+    (hx : x ∈ φ.source) {ε : ℝ} (hε : ball (φ x) ε ⊆ φ.target) {S T : Set M}
+    (hT : closure T ⊆ φ.chartBall x ε) (h : S ⊆ T) (k : ℕ) :
+    L.twistedHomologyComplRestriction h k ≫
+        (L.twistedLocalHomologyIsoOfSubsetChartBall φ hx hε ((closure_mono h).trans hT) k).hom =
+      (L.twistedLocalHomologyIsoOfSubsetChartBall φ hx hε hT k).hom ≫
+        localHomologyRestriction (L.obj (FundamentalGroupoid.mk (X := TopCat.of M) x)) h k := by
+  rw [localHomologyRestriction_def]
+  -- Both isomorphisms change the coefficients near the sets and then pass to singular homology;
+  -- each step commutes with restriction.
+  exact (((Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·)
+    (twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom (X := TopCat.of M)
+      _ h k)).symm.trans
+    ((reassoc_of% twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom
+      (φ.isOpen_chartBall x ε) hT h _ k) _).symm)).symm
 
 section SameUniverse
 
