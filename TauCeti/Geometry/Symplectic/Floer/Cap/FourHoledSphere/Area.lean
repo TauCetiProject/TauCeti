@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Action
-public import TauCeti.Geometry.Symplectic.Floer.Cap.FourHoledSphere
+public import TauCeti.Geometry.Symplectic.Floer.Cap.FourHoledSphere.Basic
 
 /-!
 # The area of caps glued along a smooth four-holed sphere
