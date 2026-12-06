@@ -155,6 +155,17 @@ the newform. -/
 theorem dirichletLift_toUnitHom (f : Newform N k) : f.dirichletLift.toUnitHom = f.χ := by
   rw [MulChar.toUnitHom_eq, dirichletLift_equivToUnitHom]
 
+/-- A factorization of the nebentypus on units lifts to a product of Dirichlet characters. -/
+theorem dirichletLift_eq_changeLevel_mul_of_χ_eq_mul (f : Newform N k) {A B : ℕ}
+    (hA : A ∣ N) (hB : B ∣ N) (ψ : (ZMod A)ˣ →* ℂˣ) (φ : (ZMod B)ˣ →* ℂˣ)
+    (hχ : f.χ = ψ.comp (ZMod.unitsMap hA) * φ.comp (ZMod.unitsMap hB)) :
+    f.dirichletLift = DirichletCharacter.changeLevel hA (MulChar.ofUnitHom ψ) *
+      DirichletCharacter.changeLevel hB (MulChar.ofUnitHom φ) := by
+  apply MulChar.mulEquivToUnitHom.injective
+  simp only [map_mul, MulChar.mulEquivToUnitHom_apply, ← MulChar.toUnitHom_eq,
+    dirichletLift_toUnitHom, DirichletCharacter.changeLevel_toUnitHom]
+  simpa only [MulChar.toUnitHom_eq, MulChar.ofUnitHom_eq, Equiv.apply_symm_apply] using hχ
+
 /-- Raising the level of the zero-extended nebentypus along `N ∣ L` gives, on units, the character
 of the newform composed with reduction modulo `N`. -/
 theorem changeLevel_dirichletLift_toUnitHom {L : ℕ} (f : Newform N k) (h : N ∣ L) :
