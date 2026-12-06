@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.Algebra.Regular.SMul
+
+import Mathlib.RingTheory.Regular.Category
 
 /-!
 # Quotient-by-`π` endofunctor on `ModuleCat`
@@ -15,13 +18,20 @@ For a commutative ring `W` and an element `π : W`, this file packages Mathlib's
 and `QuotSMulTop.map π` as an endofunctor
 `TauCeti.ModuleCat.quotSMulTopFunctor W π : ModuleCat W ⥤ ModuleCat W`, together with the
 canonical projection
-`TauCeti.ModuleCat.quotSMulTopNatTrans W π : 𝟭 (ModuleCat W) ⟶ quotSMulTopFunctor W π`.
+`TauCeti.ModuleCat.quotSMulTopNatTrans W π : 𝟭 (ModuleCat W) ⟶ quotSMulTopFunctor W π`
+and its defining `IsSMulReductionMod π` property
+(`TauCeti.ModuleCat.isSMulReductionMod_quotSMulTopNatTrans_app`).
 
 ## Main definitions
 
 * `TauCeti.ModuleCat.quotSMulTopFunctor`: the endofunctor `M ↦ QuotSMulTop π M` on `ModuleCat W`.
 * `TauCeti.ModuleCat.quotSMulTopNatTrans`: the canonical quotient projection
   `𝟭 (ModuleCat W) ⟶ quotSMulTopFunctor W π`.
+
+## Main results
+
+* `TauCeti.ModuleCat.isSMulReductionMod_quotSMulTopNatTrans_app`: each component of
+  `quotSMulTopNatTrans W π` is a reduction modulo `π`.
 -/
 
 public section
@@ -60,5 +70,16 @@ theorem quotSMulTopFunctor_map_hom {M N : _root_.ModuleCat.{w} W} (f : M ⟶ N) 
 @[simp]
 theorem quotSMulTopNatTrans_app_hom (M : _root_.ModuleCat.{w} W) :
     ((quotSMulTopNatTrans W π).app M).hom = (π • (⊤ : Submodule W M)).mkQ := (rfl)
+
+/-- Pointwise evaluation of `quotSMulTopNatTrans W π` is the canonical quotient projection. -/
+theorem quotSMulTopNatTrans_app_apply (M : _root_.ModuleCat.{w} W) (x : M) :
+    (quotSMulTopNatTrans W π).app M x = (π • (⊤ : Submodule W M)).mkQ x := (rfl)
+
+/-- Each component of `quotSMulTopNatTrans W π` is a reduction modulo `π` (surjective with kernel
+`π • M`). -/
+theorem isSMulReductionMod_quotSMulTopNatTrans_app (M : _root_.ModuleCat.{w} W) :
+    TauCeti.IsSMulReductionMod π ((quotSMulTopNatTrans W π).app M) :=
+  (TauCeti.isSMulReductionMod_iff π _).mpr
+    ⟨Submodule.mkQ_surjective _, LinearMap.exact_lsmul_mkQ_smul_top M π⟩
 
 end TauCeti.ModuleCat

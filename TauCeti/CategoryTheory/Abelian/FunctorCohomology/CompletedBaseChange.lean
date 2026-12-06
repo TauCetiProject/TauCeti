@@ -81,33 +81,21 @@ theorem HasFlatBaseChange.isExtComparisonBijective_of_isSMulReductionMod
     IsExtComparisonBijective.{t, t} (𝟭 C) (moduleCoeffMap j) (𝟙 N) := by
   let q : 𝟭 C ⋙ Ψ ⟶ Ψ ⋙ TauCeti.ModuleCat.quotSMulTopFunctor W π :=
     Ψ.whiskerLeft (TauCeti.ModuleCat.quotSMulTopNatTrans W π)
-  have hq_fun (A : C) : (fun x : Ψ.obj A ↦ (moduleCoeffMap q).app A x) =
-      (π • (⊤ : Submodule W (Ψ.obj A))).mkQ :=
-    funext fun x ↦ by simp [q, moduleCoeffMap]; rfl
-  have hred_q (A : C) : IsSMulReductionMod π (fun x : Ψ.obj A ↦ (moduleCoeffMap q).app A x) := by
-    rw [isSMulReductionMod_iff]
-    refine ⟨?_, fun y ↦ ?_⟩
-    · intro z
-      obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective (π • (⊤ : Submodule W (Ψ.obj A))) z
-      exact ⟨x, hq_fun A ▸ rfl⟩
-    · dsimp only
-      rw [congrFun (hq_fun A) y]
-      exact (Submodule.Quotient.mk_eq_zero _).trans
-        (by simp [Submodule.mem_smul_pointwise_iff_exists])
   have h_src : ModShortExact π (moduleCoeffMap (j ≫ q)) :=
     modShortExact_of_isSMulRegular_of_isSMulReductionMod
       (fun A ↦ IsSMulRegular.lTensor S (hregΦ A)) fun A ↦ by
-        rw [isSMulReductionMod_iff]
         have h : (fun x ↦ (moduleCoeffMap (j ≫ q)).app A x) =
             fun x ↦ (π • (⊤ : Submodule W (Ψ.obj A))).mkQ (j.app A x) :=
-          funext fun x ↦ by simp [q, moduleCoeffMap]; rfl
-        obtain ⟨hsurj, hker⟩ := (isSMulReductionMod_iff π _).mp (hj A)
-        exact ⟨fun z ↦ by obtain ⟨x, hx⟩ := hsurj z; exact ⟨x, (congrFun h x).trans hx⟩,
-          fun y ↦ by dsimp only; rw [congrFun h y]; exact hker y⟩
+          funext fun x ↦ by
+            simp [q, moduleCoeffMap, Submodule.mkQ_apply]
+            -- `(j.app A).hom` and `ConcreteCategory.hom (j.app A)` agree definitionally.
+            rfl
+        exact h.symm ▸ hj A
   have h_tgt : ModShortExact π (moduleCoeffMap q) :=
-    modShortExact_of_isSMulRegular_of_isSMulReductionMod hregΨ hred_q
+    modShortExact_of_isSMulRegular_of_isSMulReductionMod hregΨ fun A ↦
+      TauCeti.ModuleCat.isSMulReductionMod_quotSMulTopNatTrans_app W π (Ψ.obj A)
   refine IsExtComparisonBijective.of_mod (q := moduleCoeffMap (j ≫ q)) (q' := moduleCoeffMap q)
-    (γ := 𝟙 _) h_src h_tgt (by ext A x; rfl) (fun n hdiv ↦ ?_)
+    (γ := 𝟙 _) h_src h_tgt (by ext A x; simp [moduleCoeffMap]) (fun n hdiv ↦ ?_)
     (fun n ↦ isDerivedComplete_extWithAction hΨ N n)
     (isExtComparisonBijective_id_of_isIso (𝟙 _) (𝟙 N))
   have hmap : (Ideal.span {π}).map (algebraMap W S) = Ideal.span {algebraMap W S π} := by

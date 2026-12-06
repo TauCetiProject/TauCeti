@@ -270,6 +270,21 @@ theorem of_le (h : IsDerivedComplete I M) (hJ : J ≤ I) : IsDerivedComplete J M
 theorem of_linearEquiv (h : IsDerivedComplete I M) (e : M ≃ₗ[R] N) : IsDerivedComplete I N :=
   fun f hf ↦ (bijective_telescope_iff_of_linearEquiv e f).1 (h.bijective hf)
 
+/-- Derived completeness of an `S`-module `M` for `I.map (algebraMap W S)` implies derived
+completeness for `I` as a `W`-module. -/
+theorem of_map {W S M' : Type*} [CommRing W] [CommRing S] [Algebra W S]
+    [AddCommGroup M'] [Module W M'] [Module S M'] [IsScalarTower W S M'] {I : Ideal W}
+    (h : IsDerivedComplete (I.map (algebraMap W S)) M') :
+    IsDerivedComplete I M' := by
+  rw [isDerivedComplete_iff]
+  intro f hf
+  have hmem : algebraMap W S f ∈ I.map (algebraMap W S) := Ideal.mem_map_of_mem _ hf
+  have htel : (telescope M' f : (ℕ → M') → (ℕ → M')) =
+      (telescope M' (algebraMap W S f) : (ℕ → M') → (ℕ → M')) := by
+    ext x n
+    simp only [telescope_apply, algebraMap_smul]
+  exact htel.symm ▸ h.bijective hmem
+
 /-- Kernels of maps between derived complete modules are derived complete. -/
 theorem ker (hM : IsDerivedComplete I M) (hN : IsDerivedComplete I N) (g : M →ₗ[R] N) :
     IsDerivedComplete I (LinearMap.ker g) := fun f hf ↦
