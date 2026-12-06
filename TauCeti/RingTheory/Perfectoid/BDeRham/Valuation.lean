@@ -13,6 +13,11 @@ public import Mathlib.RingTheory.Valuation.LocalSubring
 public import TauCeti.RingTheory.Valuation.AdicSeparated
 public import Mathlib.RingTheory.Localization.Algebra
 public import Mathlib.Algebra.Field.Equiv
+public import TauCeti.NumberTheory.Padics.FractionField
+public import TauCeti.RingTheory.Perfectoid.Pair
+public import TauCeti.RingTheory.Huber.Normed
+public import TauCeti.RingTheory.Huber.ValuedField
+public import TauCeti.RingTheory.WittVector.PadicInt
 
 /-!
 # The native de Rham valuation ring
@@ -33,6 +38,10 @@ The residue
 map is obtained by extending the localized Fontaine map through its kernel-adic completion.
 The argument uses a regular generator of the integral Fontaine kernel; no choice of
 cyclotomic roots is needed.
+
+The plus carrier also has a rational-algebra structure and is complete for its extended
+Fontaine kernel when the localized kernel is finitely generated, in particular over a
+complete perfectoid field.
 
 These are algebraic statements. The canonical period topologies, Galois actions and the
 logarithmic uniformizer are separate constructions.
@@ -56,8 +65,8 @@ The field statement uses Mathlib's native localization at all kernel generators.
 
 public section
 
-open Ideal WittVector
-open scoped nonZeroDivisors
+open Ideal WittVector TauCeti.Perfectoid
+open scoped nonZeroDivisors NormedField Valued
 
 namespace TauCeti
 
@@ -239,6 +248,32 @@ theorem isUnit_algebraMap_toBDeRhamPlus {ξ : WittVector p (PreTilt R p)}
   exact IsLocalization.map_units (M := bDeRhamSubmonoid R p) (BDeRham R p)
     ⟨toBDeRhamPlus R p ξ, toBDeRhamPlus_eq_of R p ξ ▸ mem_bDeRhamSubmonoid_of_ker_eq_span R p hI⟩
 
+/-- The native de Rham plus ring is a rational algebra: all nonzero `p`-adic integers
+become units after inverting `p`. -/
+noncomputable instance bDeRhamPlusRatAlgebra : Algebra ℚ (BDeRhamPlus R p) := by
+  let f := (toBDeRhamPlus R p).comp (TauCeti.WittVector.padicIntHom p (PreTilt R p))
+  have hp : IsUnit (p : BDeRhamPlus R p) := by
+    have h := (IsLocalization.Away.algebraMap_isUnit
+      (S := Localization.Away (p : WittVector p (PreTilt R p)))
+        (p : WittVector p (PreTilt R p))).map
+          (algebraMap (Localization.Away (p : WittVector p (PreTilt R p))) (BDeRhamPlus R p))
+    simpa only [map_natCast] using h
+  let g : ℚ_[p] →+* BDeRhamPlus R p := IsLocalization.lift
+    (M := nonZeroDivisors ℤ_[p]) (g := f)
+      (fun y ↦ PadicInt.isUnit_map_of_ne_zero f hp (nonZeroDivisors.coe_ne_zero y))
+  exact (g.comp (algebraMap ℚ ℚ_[p])).toAlgebra
+
+/-- The native plus carrier is complete and separated for its extended Fontaine kernel
+when the localized Fontaine kernel is finitely generated. -/
+theorem bDeRhamPlus_isAdicComplete_of_fg
+    (hfg : (RingHom.ker (fontaineThetaInvertP R p)).FG) :
+    IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p) := by
+  have h := AdicCompletion.isAdicComplete_self (RingHom.ker (fontaineThetaInvertP R p)) hfg
+  rw [← AdicCompletion.ker_evalOneₐ_eq_map _ hfg, ← ker_fontaineThetaBDeRhamPlus R p] at h
+  -- `BDeRhamPlus` is by definition this adic completion, with its induced ring structure.
+  exact (h : IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p))
+
+
 end General
 
 section AlgebraicallyClosed
@@ -389,6 +424,63 @@ theorem surjective_bDeRhamPlusResidue : Function.Surjective (bDeRhamPlusResidue 
   exact (IsLocalization.algEquiv (Submonoid.powers (p : R))
     (Localization.Away (p : R)) C).surjective.comp hs'
 
+/-- In the native de Rham plus ring, the maximal ideal is the Fontaine kernel. -/
+theorem maximalIdeal_bDeRhamPlus [IsLocalRing (BDeRhamPlus R p)] :
+    IsLocalRing.maximalIdeal (BDeRhamPlus R p) =
+      RingHom.ker (fontaineThetaBDeRhamPlus R p) :=
+  (IsLocalRing.eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective _
+    (surjective_bDeRhamPlusResidue p C R))).symm.trans (ker_bDeRhamPlusResidue p C R)
+
 end AlgebraicallyClosed
+
+section PerfectoidField
+
+variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C]
+  [IsUltrametricDist C] [CompleteSpace C] [IsPerfectoidTateRing p C]
+  [Fact ¬IsUnit (p : 𝒪[C])] [IsAdicComplete (span {(p : 𝒪[C])}) (𝒪[C])]
+
+local notation "B" => BDeRhamPlus (𝒪[C]) p
+local notation "J" => RingHom.ker (fontaineThetaBDeRhamPlus (𝒪[C]) p)
+
+omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
+/-- The native de Rham plus ring over an algebraically closed characteristic-zero field
+is a domain. -/
+-- `Valued.integer` is the norm valuation's `integer` subring, and
+-- `Valuation.valuationSubring` extends that same subring, so their ring carriers are defeq.
+noncomputable instance bDeRhamPlusIsDomain [CharZero C] [IsAlgClosed C] : IsDomain B :=
+  (bDeRhamPlus_isDiscreteValuationRing p C
+    (NormedField.valuation (K := C)).valuationSubring).choose
+
+omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
+/-- The native de Rham plus ring over an algebraically closed characteristic-zero field
+is a discrete valuation ring. -/
+-- As above, the norm valuation subring and `𝒪[C]` have the same ring carrier by definition.
+noncomputable instance bDeRhamPlusIsDiscreteValuationRing [CharZero C] [IsAlgClosed C] :
+    IsDiscreteValuationRing B :=
+  (bDeRhamPlus_isDiscreteValuationRing p C
+    (NormedField.valuation (K := C)).valuationSubring).choose_spec
+
+omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
+/-- Over an algebraically closed characteristic-zero normed field, the maximal ideal of
+the native de Rham plus ring is Fontaine's kernel. -/
+theorem maximalIdeal_bDeRhamPlus_integer [CharZero C] [IsAlgClosed C] :
+    IsLocalRing.maximalIdeal B = J := by
+  -- The norm valuation subring extends the integer subring defining `𝒪[C]`, so the
+  -- carriers agree by definition; supply its local-ring instance in that presentation.
+  let : IsLocalRing (BDeRhamPlus (NormedField.valuation (K := C)).valuationSubring p) :=
+    inferInstanceAs (IsLocalRing B)
+  exact maximalIdeal_bDeRhamPlus p C (NormedField.valuation (K := C)).valuationSubring
+
+/-- The native plus carrier over a complete perfectoid field is complete for its
+Fontaine kernel. -/
+noncomputable instance bDeRhamPlusIsAdicComplete : IsAdicComplete J B := by
+  obtain ⟨a, -, -, ha⟩ :=
+    Huber.IsRingOfIntegralElements.exists_isDistinguished_mem_nonZeroDivisors_ker_fontaineTheta
+      (p := p) (Huber.isRingOfIntegralElements_integer C)
+  apply bDeRhamPlus_isAdicComplete_of_fg
+  rw [ker_fontaineThetaInvertP_eq_span _ _ ha]
+  exact Submodule.fg_span_singleton _
+
+end PerfectoidField
 
 end TauCeti
