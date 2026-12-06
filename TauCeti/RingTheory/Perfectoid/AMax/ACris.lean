@@ -47,7 +47,10 @@ Frobenius-image inclusions `φ(A_max) ⊆ ι(A_cris)` and `φ(B⁺_max) ⊆ ι(B
   factorization of `AMax.frobenius` through `toAMax`, Frobenius compatibility, and
   `φ(A_max) ⊆ ι(A_cris)`.
 * `TauCeti.Perfectoid.toBMaxPlus`, `TauCeti.Perfectoid.toBMaxPlus_algebraMap`,
-  `TauCeti.Perfectoid.frobeniusToBCrisPlus`, `TauCeti.Perfectoid.toBMaxPlus_frobeniusToBCrisPlus`,
+  `TauCeti.Perfectoid.toBMaxPlus_invSelf`, `TauCeti.Perfectoid.frobeniusToBCrisPlus`,
+  `TauCeti.Perfectoid.frobeniusToBCrisPlus_algebraMap`,
+  `TauCeti.Perfectoid.frobeniusToBCrisPlus_invSelf`,
+  `TauCeti.Perfectoid.toBMaxPlus_frobeniusToBCrisPlus`,
   `TauCeti.Perfectoid.range_frobenius_le_range_toBMaxPlus`: rationalized comparison
   `B_cris⁺ →+* B⁺_max` and `φ(B⁺_max) ⊆ ι(B_cris⁺)`.
 
@@ -306,10 +309,31 @@ theorem toBMaxPlus_algebraMap (x : Dhat) :
       algebraMap (AMax p ε) (BMaxPlus p ε) (toAMax p ε x) :=
   Localization.awayNatCastMap_algebraMap p (toAMax p ε) x
 
+/-- `toBMaxPlus` sends `1 / p` to `1 / p`. -/
+@[simp]
+theorem toBMaxPlus_invSelf :
+    toBMaxPlus p ε (IsLocalization.Away.invSelf (S := Localization.Away (p : Dhat)) (p : Dhat)) =
+      IsLocalization.Away.invSelf (p : AMax p ε) :=
+  Localization.awayNatCastMap_invSelf p (toAMax p ε)
+
 /-- Rationalized factorization `B⁺_max →+* B_cris⁺` of `BMaxPlus.frobenius`. -/
 noncomputable def frobeniusToBCrisPlus :
     BMaxPlus p ε →+* Localization.Away (p : Dhat) :=
   Localization.awayNatCastMap p (frobeniusToACris p ε)
+
+/-- `frobeniusToBCrisPlus` extends `frobeniusToACris` along `algebraMap`. -/
+@[simp]
+theorem frobeniusToBCrisPlus_algebraMap (x : AMax p ε) :
+    frobeniusToBCrisPlus p ε (algebraMap (AMax p ε) (BMaxPlus p ε) x) =
+      algebraMap Dhat (Localization.Away (p : Dhat)) (frobeniusToACris p ε x) :=
+  Localization.awayNatCastMap_algebraMap p (frobeniusToACris p ε) x
+
+/-- `frobeniusToBCrisPlus` sends `1 / p` to `1 / p`. -/
+@[simp]
+theorem frobeniusToBCrisPlus_invSelf :
+    frobeniusToBCrisPlus p ε (IsLocalization.Away.invSelf (S := BMaxPlus p ε) (p : AMax p ε)) =
+      IsLocalization.Away.invSelf (p : Dhat) :=
+  Localization.awayNatCastMap_invSelf p (frobeniusToACris p ε)
 
 /-- `toBMaxPlus ∘ frobeniusToBCrisPlus = BMaxPlus.frobenius`. -/
 @[simp]
@@ -318,7 +342,7 @@ theorem toBMaxPlus_frobeniusToBCrisPlus (y : BMaxPlus p ε) :
   have h : (toBMaxPlus p ε).comp (frobeniusToBCrisPlus p ε) = BMaxPlus.frobenius p ε := by
     apply IsLocalization.ringHom_ext (Submonoid.powers (p : AMax p ε))
     ext x
-    simp [frobeniusToBCrisPlus, Localization.awayNatCastMap_algebraMap]
+    simp
   exact RingHom.congr_fun h y
 
 /-- The rationalized Frobenius-image inclusion `φ(B⁺_max) ⊆ ι(B_cris⁺)`. -/
