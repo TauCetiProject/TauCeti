@@ -327,10 +327,12 @@ theorem toClassFunction_extendByZero {n : Type*} [Fintype n] [DecidableEq n]
   exact ClassFunction.eq_of_isConj Y (isConj_of_ofEnd_toLin'_eq h.choose_spec)
 
 /-- Evaluating `extendByZero n Y` on the similarity class of `g : GL n k` gives `Y g`. -/
-theorem extendByZero_ofEnd_toLin' {n : Type*} [Fintype n] [DecidableEq n]
+@[simp]
+theorem extendByZero_ofEnd_mulVecLin {n : Type*} [Fintype n] [DecidableEq n]
     (Y : ClassFunction ℂ (GL n k)) (g : GL n k) :
-    extendByZero n Y (ofEnd (Matrix.toLin' (g : Matrix n n k))) = Y.val g := by
-  rw [← toClassFunction_apply (extendByZero n Y) g, toClassFunction_extendByZero]
+    extendByZero n Y (ofEnd (g : Matrix n n k).mulVecLin) = Y.val g := by
+  rw [← Matrix.toLin'_apply', ← toClassFunction_apply (extendByZero n Y) g,
+    toClassFunction_extendByZero]
 
 /-- `extendByZero n Y` is supported in rank `Fintype.card n`. -/
 @[simp]
@@ -387,14 +389,16 @@ theorem toClassFunction_ofClassFunction (f : ∀ n : ℕ, ClassFunction ℂ (GL 
       c = ofEnd (Matrix.toLin' (g : Matrix (Fin n) (Fin n) k)) →
       extendByZero (Fin m) (f m) c = (f n).val g := by
     rintro m rfl _ rfl
-    exact extendByZero_ofEnd_toLin' (f m) g
+    rw [Matrix.toLin'_apply', extendByZero_ofEnd_mulVecLin]
   exact h _ hdim _ rfl
 
 /-- Evaluating `ofClassFunction f` on the similarity class of `g : GL (Fin n) k` gives `f n g`. -/
-theorem ofClassFunction_ofEnd_toLin' (f : ∀ n : ℕ, ClassFunction ℂ (GL (Fin n) k)) {n : ℕ}
+@[simp]
+theorem ofClassFunction_mk (f : ∀ n : ℕ, ClassFunction ℂ (GL (Fin n) k)) {n : ℕ}
     (g : GL (Fin n) k) :
-    ofClassFunction f (ofEnd (Matrix.toLin' (g : Matrix (Fin n) (Fin n) k))) = (f n).val g := by
-  rw [← toClassFunction_apply (ofClassFunction f) g, toClassFunction_ofClassFunction]
+    ofClassFunction f ⟨n, ConjClasses.mk (g : Matrix (Fin n) (Fin n) k)⟩ = (f n).val g := by
+  rw [← ofEnd_mulVecLin, ← Matrix.toLin'_apply', ← toClassFunction_apply (ofClassFunction f) g,
+    toClassFunction_ofClassFunction]
 
 /-- A function `F : HallAlgebra k` vanishes on `GL (Fin n) k` for every `n` if and only if it
 vanishes on every invertible similarity class. -/

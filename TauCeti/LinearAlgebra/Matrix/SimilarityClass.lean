@@ -17,7 +17,6 @@ import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.BilinearForm.PolynomialQuotient
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 
@@ -755,7 +754,7 @@ theorem isUnit_rep_ofEnd_iff {k V : Type*} [Field k] [AddCommGroup V] [Module k 
 /-- The similarity class of an invertible matrix `g : GL n k` has an invertible representative. -/
 theorem isUnit_rep_ofEnd_toLin' {k n : Type*} [Field k] [Fintype n] [DecidableEq n] (g : GL n k) :
     IsUnit (ofEnd (Matrix.toLin' (g : Matrix n n k))).rep := by
-  rw [isUnit_rep_ofEnd_iff, Matrix.GeneralLinearGroup.toLin'_coe_eq_coe_toLin]
+  rw [isUnit_rep_ofEnd_iff, Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin]
   exact (Matrix.GeneralLinearGroup.toLin g).isUnit
 
 /-- A similarity class `c` has an invertible representative if and only if it is the class of some
@@ -765,7 +764,7 @@ theorem isUnit_rep_iff {k : Type*} [Field k] (c : SimilarityClass k) :
       ∃ g : GL (Fin c.dim) k, ofEnd (Matrix.toLin' (g : Matrix (Fin c.dim) (Fin c.dim) k)) = c := by
   refine ⟨fun hc ↦ ?_, ?_⟩
   · refine ⟨(Matrix.GeneralLinearGroup.toLin (R := k) (n := Fin c.dim)).symm hc.unit, ?_⟩
-    rw [Matrix.GeneralLinearGroup.toLin'_coe_eq_coe_toLin, MulEquiv.apply_symm_apply,
+    rw [Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin, MulEquiv.apply_symm_apply,
       IsUnit.unit_spec, ofEnd_rep]
   · rintro ⟨g, hg⟩
     rw [← hg]

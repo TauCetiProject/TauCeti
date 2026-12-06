@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Reindex
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Two-sided invertible equivalence of matrices
@@ -42,13 +41,6 @@ theorem inv_mul_mul_inv_eq_iff_mul_mul_eq {S : Type*} [Semiring S]
   -- the rectangular products are not monoid products, so the unit cancellations are reached by
   -- reassociating: first to cancel the left factors, then to cancel the right ones
   constructor <;> rintro rfl <;> simp [← Matrix.mul_assoc] <;> simp [Matrix.mul_assoc]
-
-/-- The linear endomorphism `Matrix.toLin'` of an element `g : GL ι R` agrees with
-`Matrix.GeneralLinearGroup.toLin g`. -/
-theorem toLin'_coe_eq_coe_toLin {R : Type*} [CommRing R] (g : GeneralLinearGroup ι R) :
-    Matrix.toLin' (g : Matrix ι ι R) =
-      ((Matrix.GeneralLinearGroup.toLin g : (Module.End R (ι → R))ˣ) : Module.End R (ι → R)) := by
-  rw [Matrix.toLin'_apply', Matrix.GeneralLinearGroup.coe_toLin]
 
 end
 

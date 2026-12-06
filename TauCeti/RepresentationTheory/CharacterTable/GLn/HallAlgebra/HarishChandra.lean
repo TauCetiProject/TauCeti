@@ -338,11 +338,6 @@ noncomputable instance : CommRing (GLClassFunctionSeq k) :=
     (by exact mk_toClassFunction_add) hmul
     hneg hsub hnsmul hzsmul hpow (fun _ ↦ rfl) (fun _ ↦ rfl)
 
-/-- Componentwise value of `f ^ 0` in `GLClassFunctionSeq k`. -/
-theorem toFun_pow_zero (f : GLClassFunctionSeq k) (n : ℕ) :
-    (f ^ 0).toFun n = (1 : HallAlgebra k).toClassFunction (Fin n) := by
-  rw [pow_zero, toFun_one]
-
 /-- Componentwise value of `f ^ (m + 1)` in `GLClassFunctionSeq k`. -/
 @[simp] theorem toFun_pow_succ (f : GLClassFunctionSeq k) (m n : ℕ) :
     (f ^ (m + 1)).toFun n = ∑ a : Fin (n + 1),
@@ -439,7 +434,8 @@ theorem isCuspidal_extendByZero_iff {n : ℕ} (Y : ClassFunction ℂ (GL (Fin n)
             Matrix (Fin n) (Fin n) k)) := by
           rw [Equiv.coe_reindexGL, ofEnd_toLin'_submatrix e.symm, coe_blockUpperGL,
             IsUnit.unit_spec, IsUnit.unit_spec]
-        rw [hg, extendByZero_ofEnd_toLin', ClassFunction.comap_apply, MulEquiv.coe_toMonoidHom]
+        rw [hg, Matrix.toLin'_apply', extendByZero_ofEnd_mulVecLin, ClassFunction.comap_apply,
+          MulEquiv.coe_toMonoidHom]
       · -- Case 3: at least one diagonal block is singular, so no upper-triangular extension is a
         -- unit and `extendByZero` vanishes on every summand.
         exact Finset.expect_eq_zero fun M _ ↦ extendByZero_eq_zero_of_not_isUnit Y fun hu ↦
