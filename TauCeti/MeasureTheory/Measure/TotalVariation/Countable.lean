@@ -7,9 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
+public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Total variation distance and event excess on countable spaces
@@ -55,7 +57,9 @@ probability measures is at most two, not one.
   differences;
 * `MeasureTheory.tvDist_div_two_le_of_forall_one_sub_mul_le`: on a countable type, if
   `(1 - s) ν {x} ≤ μ {x}` at every point, then half the distance between the probability measures
-  `μ` and `ν` is at most `s`.
+  `μ` and `ν` is at most `s`;
+* `MeasureTheory.tvDist_uniformOn_coe_finset`: half the distance between the uniform laws on two
+  nonempty finite sets `s` and `t` is `1 - #(s ∩ t) / max #s #t`.
 
 ## References
 
@@ -273,6 +277,45 @@ theorem tvDist_div_two_le_of_forall_one_sub_mul_le [IsProbabilityMeasure μ]
   rw [smul_apply, smul_eq_mul, ← ofReal_measureReal, ← ofReal_measureReal,
     ← ENNReal.ofReal_mul' measureReal_nonneg]
   exact ENNReal.ofReal_le_ofReal (h x)
+
+open ProbabilityTheory Finset in
+/-- **Total variation between uniform laws.** On a countable type, half the total variation
+distance between the uniform laws on two nonempty finite sets `s` and `t` is
+`1 - #(s ∩ t) / max #s #t`: the two laws overlap exactly on `s ∩ t`, where the smaller of their
+masses is `1 / max #s #t`. -/
+theorem tvDist_uniformOn_coe_finset [DecidableEq α] {s t : Finset α} (hs : s.Nonempty)
+    (ht : t.Nonempty) :
+    tvDist (uniformOn (s : Set α)) (uniformOn (t : Set α)) = 2 * (1 - #(s ∩ t) / max #s #t) := by
+  have hreal (u : Finset α) (a : α) : (uniformOn (u : Set α)).real {a} =
+      if a ∈ u then (#u : ℝ)⁻¹ else 0 := by
+    rw [measureReal_def, uniformOn_coe_finset_apply_singleton]
+    split_ifs <;> simp
+  have := isProbabilityMeasure_uniformOn s.finite_toSet (coe_nonempty.2 hs)
+  have := isProbabilityMeasure_uniformOn t.finite_toSet (coe_nonempty.2 ht)
+  rw [tvDist_eq_tsum_abs_singleton, tsum_eq_sum (s := s ∪ t) fun a ha ↦ by
+    simp only [mem_union, not_or] at ha
+    simp [hreal, ha.1, ha.2]]
+  -- Write `|a - b| = a + b - 2 min a b`; the minimum of the two masses is `1 / max #s #t` on
+  -- `s ∩ t` and `0` elsewhere.
+  have hterm (a : α) : |(uniformOn (s : Set α)).real {a} - (uniformOn (t : Set α)).real {a}| =
+      (if a ∈ s then (#s : ℝ)⁻¹ else 0) + (if a ∈ t then (#t : ℝ)⁻¹ else 0) -
+        2 * (if a ∈ s ∩ t then (max (#s : ℝ) #t)⁻¹ else 0) := by
+    rw [hreal, hreal]
+    by_cases has : a ∈ s <;> by_cases hat : a ∈ t
+    · simp only [has, hat, mem_inter, and_self, ↓reduceIte]
+      rcases le_total (#s : ℝ) #t with h | h
+      · rw [max_eq_right h, abs_of_nonneg (sub_nonneg.2 (inv_anti₀ (by simp [hs.card_pos]) h))]
+        ring
+      · rw [max_eq_left h, abs_of_nonpos (sub_nonpos.2 (inv_anti₀ (by simp [ht.card_pos]) h))]
+        ring
+    all_goals simp [has, hat]
+  simp_rw [hterm, sum_sub_distrib, sum_add_distrib, ← mul_sum, sum_ite_mem, sum_const,
+    nsmul_eq_mul, union_inter_cancel_left, union_inter_cancel_right,
+    inter_eq_right.2 inter_subset_union, Nat.cast_max]
+  have hs' : (#s : ℝ) ≠ 0 := by simp [hs.card_pos.ne']
+  have ht' : (#t : ℝ) ≠ 0 := by simp [ht.card_pos.ne']
+  field_simp
+  ring
 
 end Overlap
 

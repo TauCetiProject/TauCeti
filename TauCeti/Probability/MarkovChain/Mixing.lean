@@ -13,6 +13,7 @@ import Mathlib.Analysis.Subadditive
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 
 /-!
 # Worst-case total variation distances and mixing times for Markov chains
@@ -35,6 +36,8 @@ of `ℕ∞`, with value `⊤` if there is no such time.
 
 * `Kernel.tvToStationary` and `Kernel.tvBetweenStarts`: the worst-case distances `d(t)` to a
   reference measure and `D(t)` between two starts.
+* `Kernel.tvToStationary_eq_of_map_apply`: conjugating a kernel by a measurable equivalence
+  does not change the distance to the transported reference measure.
 * `Kernel.tvBetweenStarts_one_eq_zero_iff`: for a finite kernel, `D(1) = 0` exactly when
   all row measures are equal.
 * `Kernel.isGreatest_tvToStationary` and `Kernel.isGreatest_tvBetweenStarts`: on a nonempty
@@ -113,6 +116,17 @@ is zero. -/
   have h (z : α × α) : tvDist ((κ ^ t) z.1) ((κ ^ t) z.2) = 0 := by
     rw [Subsingleton.elim z.2 z.1, tvDist_self]
   simp [tvBetweenStarts_def, h]
+
+/-- **Distance to stationarity under a change of state space.** If a measurable equivalence `e`
+sends every row `κ x` to the row `η (e x)`, then the worst-case distance of `κ` to `π` equals that
+of `η` to the pushforward of `π` along `e`. -/
+theorem tvToStationary_eq_of_map_apply {β : Type*} [MeasurableSpace β] {κ : Kernel α α}
+    {η : Kernel β β} (e : α ≃ᵐ β) (h : ∀ x, (κ x).map e = η (e x)) (π : Measure α) (t : ℕ) :
+    κ.tvToStationary π t = η.tvToStationary (π.map e) t := by
+  rw [tvToStationary_def, tvToStationary_def, ← e.toEquiv.iSup_comp]
+  refine iSup_congr fun x ↦ ?_
+  rw [MeasurableEquiv.coe_toEquiv, ← map_pow_apply_of_map_apply e.measurable h,
+    MeasurableEquiv.tvDist_map]
 
 /-- The real conditional supremum of half the pairwise `tvDist` distances between
 one-step row laws. See Mitra, Romeo, and Sangiovanni-Vincentelli,
