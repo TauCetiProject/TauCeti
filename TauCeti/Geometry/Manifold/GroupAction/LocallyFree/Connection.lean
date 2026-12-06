@@ -21,7 +21,7 @@ Let a finite-dimensional real Lie group `G` act smoothly on a finite-dimensional
 suppose the action is **locally free**: every isotropy algebra `𝔤_x = {ξ | ξ_M(x) = 0}` is
 trivial, so that each orbit map `ξ ↦ ξ_M(x)` is injective. For a free and proper action the
 connection forms of the bundle of orbits, read on `M`, are `𝔤`-valued one-forms `A` with
-`A(ξ_M) = -ξ` and `(g • ·)^* A = Ad(g) ∘ A`
+`A(ξ_M) = -ξ` and `(a • ·)^* A = Ad(a) ∘ A`
 (`ProperSMul.orbitConnectionForm_apply_fundamentalVectorField`,
 `ProperSMul.mpullback_smul_orbitConnectionForm`). A locally free action has no bundle of orbits,
 but this file constructs one-forms with the same two properties directly from a Riemannian metric.
@@ -37,8 +37,8 @@ exactly when `v + ξ_M(x)` is orthogonal to `𝔤 · x`
 * `A(ξ_M) = -ξ` (`TauCeti.locallyFreeConnectionForm_apply_fundamentalVectorField`), and its
   kernel at `x` is the orthogonal complement of `𝔤 · x`, the horizontal space
   (`TauCeti.locallyFreeConnectionForm_apply_eq_zero_iff`);
-* if `G` acts by isometries, then `(g • ·)^* A = Ad(g) ∘ A`
-  (`TauCeti.mpullback_smul_locallyFreeConnectionForm`), since `g` carries `ξ_M` to `(Ad_g ξ)_M`
+* if `G` acts by isometries, then `(a • ·)^* A = Ad(a) ∘ A`
+  (`TauCeti.mpullback_smul_locallyFreeConnectionForm`), since `a` carries `ξ_M` to `(Ad_a ξ)_M`
   (`TauCeti.mfderiv_smul_fundamentalVectorField`) and preserves orthogonality. For a central
   element, for instance any element of a torus, `A` is then invariant
   (`TauCeti.mpullback_smul_locallyFreeConnectionForm_of_mem_center`).
@@ -50,9 +50,9 @@ inversion of continuous linear equivalences is smooth (`contDiffAt_map_inverse`)
 
 A compact Lie group acting smoothly on a σ-compact Hausdorff manifold preserves some smooth
 metric (`TauCeti.exists_contMDiffRiemannianMetric_inner_mfderiv`). So a locally free smooth
-action of a compact Lie group has a one-form `A` with `A(ξ_M) = -ξ` and `(g • ·)^* A = Ad(g) ∘ A`
+action of a compact Lie group has a one-form `A` with `A(ξ_M) = -ξ` and `(a • ·)^* A = Ad(a) ∘ A`
 (`TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg`). For the
-right action `x · g = g⁻¹ • x`, whose fundamental vector fields are `-ξ_M`, this is a connection
+right action `z · k = k⁻¹ • z`, whose fundamental vector fields are `-ξ_M`, this is a connection
 form in the convention `A(ξ_right) = ξ`. This applies in particular to a torus acting locally
 freely on a regular level of a moment map, where such an invariant connection enters the
 Duistermaat–Heckman variation formula.
@@ -69,8 +69,8 @@ Duistermaat–Heckman variation formula.
 * `TauCeti.locallyFreeConnectionForm_apply_fundamentalVectorField`: `A(ξ_M) = -ξ`.
 * `TauCeti.locallyFreeConnectionForm_apply_eq_zero_iff`: the kernel of `A_x` is the orthogonal
   complement of the orbit tangent space.
-* `TauCeti.mpullback_smul_locallyFreeConnectionForm`: if `g` acts by an isometry,
-  `(g • ·)^* A = Ad(g) ∘ A`.
+* `TauCeti.mpullback_smul_locallyFreeConnectionForm`: if `a ∈ G` acts by an isometry,
+  `(a • ·)^* A = Ad(a) ∘ A`.
 * `TauCeti.mpullback_smul_locallyFreeConnectionForm_of_mem_center`: if a central element acts by
   an isometry, `A` is invariant under it.
 * `TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg`: a locally
@@ -110,11 +110,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 variable (I G I') in
 /-- The orbit map `ξ ↦ ξ_M(x)` at `x`, as a continuous linear map from the Lie algebra. -/
 private def orbitEval (x : M) : E →L[ℝ] E' :=
-  -- Tangent vectors at `x` are vectors of the model fibre `E'`, whose norm is used below.
+  -- `GroupLieAlgebra I G` and `TangentSpace I' x` are definitionally the model spaces `E` and
+  -- `E'`; the ascription reads `InfinitesimalAction.eval` as a linear map between them.
   LinearMap.toContinuousLinearMap
-    { toFun := fun ξ ↦ (fundamentalVectorField (G := G) (I := I) I' ξ x : E')
-      map_add' := fun ξ η ↦ congrFun (fundamentalVectorField_add ξ η) x
-      map_smul' := fun c ξ ↦ congrFun (fundamentalVectorField_smul c ξ) x }
+    (show E →ₗ[ℝ] E' from (InfinitesimalAction.fundamental I G I' M).eval x)
+
+private theorem orbitEval_apply (x : M) (ξ : E) :
+    orbitEval I G I' x ξ = fundamentalVectorField (G := G) (I := I) I' ξ x :=
+  ((InfinitesimalAction.fundamental I G I' M).eval_apply x ξ).trans
+    (congrFun (InfinitesimalAction.fundamental_apply ξ) x)
 
 variable (I G) in
 /-- The pairing `v ↦ (η ↦ ⟨v, η_M(x)⟩)` of tangent vectors at `x` with the fundamental vector
@@ -130,37 +134,35 @@ variable (I G) in
 private def orbitGram (x : M) : E →L[ℝ] E →L[ℝ] ℝ :=
   (orbitPairing I G g x).comp (orbitEval I G I' x)
 
-omit [LieGroup I ∞ G] [FiniteDimensional ℝ E'] [ContMDiffSMul I I' ∞ G M] in
 private theorem orbitPairing_apply (x : M) (v : TangentSpace I' x) (η : E) :
-    orbitPairing I G g x v η = g.inner x v (fundamentalVectorField (G := G) (I := I) I' η x) :=
-  (rfl)
+    orbitPairing I G g x v η = g.inner x v (fundamentalVectorField (G := G) (I := I) I' η x) := by
+  rw [← orbitEval_apply]
+  -- Both sides are now `g.inner x v (orbitEval I G I' x η)`, by unfolding `orbitPairing`.
+  rfl
 
-omit [LieGroup I ∞ G] [FiniteDimensional ℝ E'] [ContMDiffSMul I I' ∞ G M] in
 private theorem orbitGram_apply (x : M) (ξ η : E) :
     orbitGram I G g x ξ η = g.inner x (fundamentalVectorField (G := G) (I := I) I' ξ x)
-      (fundamentalVectorField (G := G) (I := I) I' η x) :=
-  (rfl)
+      (fundamentalVectorField (G := G) (I := I) I' η x) := by
+  rw [← orbitPairing_apply, ← orbitEval_apply]
+  -- Both sides are now `orbitPairing I G g x (orbitEval I G I' x ξ) η`, by unfolding `orbitGram`.
+  rfl
 
 /-- At a point where the orbit map is injective, the Gram form is injective. -/
 private theorem orbitGram_injective {x : M}
     (hx : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) :
     Injective (orbitGram I G g x) := by
-  refine (injective_iff_map_eq_zero (orbitGram I G g x)).2 fun ξ hξ ↦ ?_
+  refine (injective_iff_map_eq_zero (orbitGram I G g x)).2 fun ξ hξ ↦
+    (injective_iff_map_eq_zero ((InfinitesimalAction.fundamental I G I' M).eval x)).1
+      ((InfinitesimalAction.isotropy_eq_bot_iff _ x).1 hx) ξ ?_
   have hξξ : g.inner x (fundamentalVectorField (G := G) (I := I) I' ξ x)
       (fundamentalVectorField (G := G) (I := I) I' ξ x) = 0 := by
     rw [← orbitGram_apply]
     exact congrArg (· ξ) hξ
-  have h0 : fundamentalVectorField (G := G) (I := I) I' ξ x = 0 := by
-    by_contra hne
-    exact (g.pos x _ hne).ne' hξξ
-  have hmem := (InfinitesimalAction.mem_isotropy_iff (InfinitesimalAction.fundamental I G I' M) x
-    -- `GroupLieAlgebra I G` is definitionally the model space `E`; the ascription views `ξ` as
-    -- an element of the Lie algebra.
-    (Z := show GroupLieAlgebra I G from ξ)).2 (by
-      rw [InfinitesimalAction.fundamental_apply]
-      exact h0)
-  rw [hx, LieSubalgebra.mem_bot] at hmem
-  exact hmem
+  -- `orbitEval` is `InfinitesimalAction.eval` read on the model spaces.
+  change orbitEval I G I' x ξ = 0
+  rw [orbitEval_apply]
+  by_contra hne
+  exact (g.pos x _ hne).ne' hξξ
 
 /-- At a point where the action is locally free, the Gram form as a continuous linear
 equivalence between `E` and its continuous dual. -/
@@ -172,14 +174,15 @@ private def orbitGramEquiv {x : M}
 private theorem coe_orbitGramEquiv {x : M}
     (hx : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) :
     (orbitGramEquiv g hx : E →L[ℝ] E →L[ℝ] ℝ) = orbitGram I G g x :=
-  ContinuousLinearMap.ext fun _ ↦ rfl
+  ContinuousLinearMap.ext fun ξ ↦ by
+    simp [orbitGramEquiv, LinearEquiv.coe_toContinuousLinearEquiv',
+      LinearMap.linearEquivOfInjective_apply]
 
 variable (I G) in
 /-- The value at `x` of the connection form: `v ↦ -Γ_x⁻¹ ⟨v, (·)_M(x)⟩`. -/
 private def connectionFormAt (x : M) : E' →L[ℝ] E :=
   -((orbitGram I G g x).inverse.comp (orbitPairing I G g x))
 
-omit [LieGroup I ∞ G] [FiniteDimensional ℝ E'] [ContMDiffSMul I I' ∞ G M] in
 private theorem connectionFormAt_apply_eq_neg_inverse (x : M) (v : TangentSpace I' x) :
     connectionFormAt I G g x v = -(orbitGram I G g x).inverse (orbitPairing I G g x v) :=
   (rfl)
@@ -204,45 +207,43 @@ private theorem connectionFormAt_eq_iff {x : M}
 
 /-! ### Smoothness -/
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
 /-- The fundamental vector fields are smooth. -/
-private theorem contMDiffAt_fundamentalVectorField (ξ : E) (x₀ : M) :
-    ContMDiffAt I' I'.tangent ∞ (fun y ↦ (⟨y, fundamentalVectorField (G := G) (I := I) I' ξ y⟩ :
-      TangentBundle I' M)) x₀ :=
-  contMDiff_fundamentalVectorField (m := ∞) (n := ∞) (by simp) ξ x₀
+private theorem contMDiffAt_orbitEval (ξ : E) (x₀ : M) :
+    ContMDiffAt I' I'.tangent ∞ (fun y ↦ (⟨y, orbitEval I G I' y ξ⟩ : TangentBundle I' M)) x₀ := by
+  simp_rw [orbitEval_apply]
+  exact contMDiff_fundamentalVectorField (m := ∞) (n := ∞) (by simp) ξ x₀
 
-omit [FiniteDimensional ℝ E'] in
 /-- The Gram form is a smooth function of the point. -/
 private theorem contMDiffAt_orbitGram (x₀ : M) :
     ContMDiffAt I' 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) ∞ (orbitGram I G g) x₀ :=
   contMDiffAt_clm_apply.2 fun ξ ↦ contMDiffAt_clm_apply.2 fun η ↦
-    g.contMDiffAt_inner (contMDiffAt_fundamentalVectorField ξ x₀)
-      (contMDiffAt_fundamentalVectorField η x₀)
+    g.contMDiffAt_inner (contMDiffAt_orbitEval ξ x₀)
+      (contMDiffAt_orbitEval η x₀)
 
-omit [FiniteDimensional ℝ E'] in
 /-- The pairing of a smooth vector field with the fundamental vector fields is smooth. -/
 private theorem contMDiffAt_orbitPairing {x₀ : M} {V : ∀ y : M, TangentSpace I' y}
     (hV : ContMDiffAt I' I'.tangent ∞ (fun y ↦ (⟨y, V y⟩ : TangentBundle I' M)) x₀) :
     ContMDiffAt I' 𝓘(ℝ, E →L[ℝ] ℝ) ∞ (fun y ↦ orbitPairing I G g y (V y)) x₀ :=
   contMDiffAt_clm_apply.2 fun η ↦
-    g.contMDiffAt_inner hV (contMDiffAt_fundamentalVectorField η x₀)
+    g.contMDiffAt_inner hV (contMDiffAt_orbitEval η x₀)
 
-omit [LieGroup I ∞ G] [FiniteDimensional ℝ E'] [ContMDiffSMul I I' ∞ G M] in
-/-- The one-form at `x` built from `connectionFormAt` evaluates through its single vector. -/
-private theorem ofSubsingleton_connectionFormAt_apply (x : M) (v : Fin 1 → TangentSpace I' x) :
-    ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I' x) E (0 : Fin 1)
-        (show TangentSpace I' x →L[ℝ] E from (connectionFormAt I G g x : E' →L[ℝ] E)) v =
-      connectionFormAt I G g x (v 0) :=
+variable (I G) in
+/-- The value at `x` of the connection form, as an alternating one-form on tangent vectors. -/
+private def connectionFormValue (x : M) : TangentSpace I' x [⋀^Fin 1]→L[ℝ] E :=
+  ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I' x) E (0 : Fin 1)
+    -- `TangentSpace I' x` is definitionally the model fibre `E'`; the ascription reads the
+    -- linear map on `E'` as one on tangent vectors at `x`.
+    (show TangentSpace I' x →L[ℝ] E from (connectionFormAt I G g x : E' →L[ℝ] E))
+
+/-- The value of the connection form at `x` evaluates through its single vector. -/
+private theorem connectionFormValue_apply (x : M) (v : Fin 1 → TangentSpace I' x) :
+    connectionFormValue I G g x v = connectionFormAt I G g x (v 0) :=
   (rfl)
 
 /-- For a locally free action, the pointwise connection forms make up a smooth one-form. -/
-private theorem isSmoothForm_connectionFormAt
+private theorem isSmoothForm_connectionFormValue
     (h : ∀ x, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) :
-    IsSmoothForm I' ∞ (fun x : M ↦
-      ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I' x) E (0 : Fin 1)
-        -- `TangentSpace I' x` is definitionally the model fibre `E'`; the ascription reads the
-        -- linear map on `E'` as one on tangent vectors at `x`.
-        (show TangentSpace I' x →L[ℝ] E from (connectionFormAt I G g x : E' →L[ℝ] E))) := by
+    IsSmoothForm I' ∞ (connectionFormValue I G g) := by
   rw [isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply]
   intro x₀ v
   set e := trivializationAt E' (TangentSpace I' : M → Type _) x₀
@@ -262,7 +263,7 @@ private theorem isSmoothForm_connectionFormAt
     exact hc.comp_contMDiffAt hΓ
   have hP := contMDiffAt_orbitPairing g (I := I) (G := G) hV
   exact ((hinv.clm_apply hP).neg).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦
-    (ofSubsingleton_connectionFormAt_apply g y _).trans
+    (connectionFormValue_apply g y _).trans
       (connectionFormAt_apply_eq_neg_inverse g y _))
 
 /-! ### The connection form -/
@@ -276,17 +277,13 @@ isometries it transforms by `Ad` (`TauCeti.mpullback_smul_locallyFreeConnectionF
 def locallyFreeConnectionForm
     (h : ∀ x, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) :
     SmoothForm I' M E 1 :=
-  ⟨fun x ↦ ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I' x) E (0 : Fin 1)
-      -- `TangentSpace I' x` is definitionally the model fibre `E'`; the ascription reads the
-      -- linear map on `E'` as one on tangent vectors at `x`.
-      (show TangentSpace I' x →L[ℝ] E from (connectionFormAt I G g x : E' →L[ℝ] E)),
-    (isSmoothForm_connectionFormAt g h).mem_smoothBundleForms⟩
+  ⟨connectionFormValue I G g, (isSmoothForm_connectionFormValue g h).mem_smoothBundleForms⟩
 
 variable {g} {h : ∀ x, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥}
 
 private theorem locallyFreeConnectionForm_val_apply (x : M) (v : TangentSpace I' x) :
     (locallyFreeConnectionForm g h).val x ![v] = connectionFormAt I G g x v :=
-  ofSubsingleton_connectionFormAt_apply g x ![v]
+  connectionFormValue_apply g x ![v]
 
 /-- **The connection form is orthogonal projection onto the orbits.** `A_x(v) = ξ` exactly when
 `v + ξ_M(x)` is orthogonal to every fundamental vector field at `x`, that is, when `-ξ_M(x)` is
