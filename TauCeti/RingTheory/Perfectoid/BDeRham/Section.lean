@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.BDeRham.Filtration
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Thickening
 
 /-!
@@ -20,9 +19,6 @@ for formally étale and formally unramified `A`-algebras `K`:
 * `TauCeti.bDeRhamPlusLift`, `TauCeti.fontaineThetaBDeRhamPlus_bDeRhamPlusLift`,
   `TauCeti.eq_bDeRhamPlusLift`, `TauCeti.existsUnique_lift_bDeRhamPlus`: the unique section of
   `fontaineThetaBDeRhamPlus R p` from a formally étale `A`-algebra `K` into `BDeRhamPlus R p`.
-* `TauCeti.algebraMap_mem_bDeRhamFil_zero_and_notMem_one`: elements of `BDeRhamPlus R p` with
-  nonzero `fontaineThetaBDeRhamPlus`-image lie in `Fil⁰ \ Fil¹` (so `bDeRhamPlusLift … s z` does
-  whenever `s z ≠ 0`).
 
 ## Provenance
 
@@ -169,17 +165,5 @@ theorem eq_bDeRhamPlusLift [Algebra.FormallyEtale A K] [Algebra A (Localization.
     (hρ : ∀ z : K, fontaineThetaBDeRhamPlus R p (ρ z) = s z) :
     ρ = bDeRhamPlusLift p hsurj hcomp s :=
   (existsUnique_lift_bDeRhamPlus p hsurj hcomp s).choose_spec.right ρ hρ
-
-/-- An element of `BDeRhamPlus R p` whose image under `fontaineThetaBDeRhamPlus R p` is nonzero
-maps into `Fil⁰ \ Fil¹` in `BDeRham R p`. -/
-theorem algebraMap_mem_bDeRhamFil_zero_and_notMem_one {t : BDeRhamPlus R p}
-    (ht : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t))
-    (htker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t})
-    (hinj : Function.Injective (algebraMap (BDeRhamPlus R p) (BDeRham R p)))
-    {y : BDeRhamPlus R p} (hy : fontaineThetaBDeRhamPlus R p y ≠ 0) :
-    algebraMap (BDeRhamPlus R p) (BDeRham R p) y ∈ bDeRhamFil ht 0 ∧
-      algebraMap (BDeRhamPlus R p) (BDeRham R p) y ∉ bDeRhamFil ht 1 :=
-  ⟨(bDeRhamFil_zero ht).symm ▸ ⟨y, rfl⟩,
-    mt (algebraMap_mem_bDeRhamFil_one_iff_fontaineThetaBDeRhamPlus_eq_zero ht htker hinj y).mp hy⟩
 
 end TauCeti

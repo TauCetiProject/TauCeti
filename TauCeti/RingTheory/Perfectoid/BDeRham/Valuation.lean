@@ -87,6 +87,13 @@ noncomputable def bDeRhamSubmonoid : Submonoid (BDeRhamPlus R p) :=
   Submonoid.closure (AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ''
     {a | RingHom.ker (fontaineThetaInvertP R p) = span {a}})
 
+/-- Definitional equation for `bDeRhamSubmonoid R p`. -/
+theorem bDeRhamSubmonoid_def :
+    bDeRhamSubmonoid R p =
+      Submonoid.closure (AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ''
+        {a | RingHom.ker (fontaineThetaInvertP R p) = span {a}}) := by
+  unfold bDeRhamSubmonoid; rfl
+
 /-- The native de Rham localization is the localization of `BDeRhamPlus R p` at
 `bDeRhamSubmonoid R p`. -/
 noncomputable instance isLocalization_bDeRham :
