@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
-public import TauCeti.Geometry.Symplectic.Hamiltonian.LieAlgebra
+public import TauCeti.Geometry.Symplectic.Hamiltonian.LieAlgebra.Invariant
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Dynamics
 
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
@@ -28,10 +28,9 @@ quotient
 of the smooth `G`-invariant functions by those vanishing on `Z`. This file shows that this
 quotient carries the Poisson bracket of `M`:
 
-* when `G` acts by symplectomorphisms, the Poisson bracket of two `G`-invariant functions is
-  `G`-invariant (`TauCeti.SmoothTwoForm.poissonBracket_smul_invariant`), so the invariant smooth
-  functions form a Lie subalgebra of the Poisson Lie algebra of `(M, σ)`
-  (`TauCeti.SmoothTwoForm.invariantPoissonLieSubalgebra`);
+* when `G` acts by symplectomorphisms, the invariant smooth functions form a Lie subalgebra of the
+  Poisson Lie algebra of `(M, σ)` (`TauCeti.SmoothTwoForm.invariantPoissonLieSubalgebra`, from
+  `TauCeti.Geometry.Symplectic.Hamiltonian.LieAlgebra.Invariant`);
 * the invariant smooth functions vanishing on `Z` form a Lie ideal of it
   (`TauCeti.SmoothTwoForm.IsMomentMap.levelVanishingLieIdeal`), so the quotient
   `C^∞(M)^G / I_Z` is a Lie algebra, with bracket `[f], [g] ↦ [{f, g}]`.
@@ -59,18 +58,14 @@ Whether every smooth function on `Z / G_c` is such a reduced function is not tre
 
 ## Main definitions
 
-* `TauCeti.SmoothTwoForm.invariantPoissonLieSubalgebra`: the Lie subalgebra of the Poisson Lie
-  algebra formed by the `G`-invariant smooth functions.
-* `TauCeti.SmoothTwoForm.IsMomentMap.levelVanishingLieIdeal`: its Lie ideal of functions vanishing
-  on `μ⁻¹(S)`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.levelVanishingLieIdeal`: the Lie ideal of the invariant
+  Poisson Lie subalgebra formed by the functions vanishing on `μ⁻¹(S)`.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_zero_of_smul_invariant_of_eqOn_zero`: the
   Poisson bracket of an invariant function with a function vanishing on `μ⁻¹(S)` vanishes on
   `μ⁻¹(S)`.
-* `TauCeti.SmoothTwoForm.poissonBracket_smul_invariant`: for an action by symplectomorphisms, the
-  Poisson bracket of invariant functions is invariant.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_lieHom_ker_eq_levelVanishingLieIdeal`: at a
   regular value with a free proper stabilizer action, the vanishing ideal of the level is the
   kernel of the reduction homomorphism to the Poisson Lie algebra of the reduced space.
@@ -103,35 +98,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
   [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-
-/-! ### Invariance of the bracket -/
-
-omit [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G] in
-/-- **The bracket of invariant functions is invariant.** If `G` acts by symplectomorphisms of a
-nondegenerate two-form `σ`, the Poisson bracket of two differentiable `G`-invariant functions is
-`G`-invariant. -/
-theorem poissonBracket_smul_invariant (hσ : σ.IsNondegenerate)
-    (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ)
-    {f g : M → ℝ} (hf : MDifferentiable I' 𝓘(ℝ) f) (hg : MDifferentiable I' 𝓘(ℝ) g)
-    (hfG : ∀ (a : G) x, f (a • x) = f x) (hgG : ∀ (a : G) x, g (a • x) = g x) (a : G) (x : M) :
-    σ.poissonBracket f g (a • x) = σ.poissonBracket f g x := by
-  -- The diffeomorphism `x ↦ a • x` is a symplectomorphism through which `f` and `g` factor, so
-  -- the reduction of brackets along `(id, a • ·)` applies, with surjective differential.
-  let φ : M ≃ₘ⟮I', I'⟯ M := Diffeomorph.smul I I' ∞ a
-  have hφ : ⇑φ = fun y ↦ a • y := funext fun y ↦ Diffeomorph.smul_apply a y
-  have hsurj : ∀ y, Function.Surjective (mfderiv I' I' (fun y : M ↦ a • y) y) := fun y ↦ by
-    rw [← hφ]
-    exact (φ.isInvertible_mfderiv (x := y) (by simp)).surjective
-  have hpi : SmoothForm.mpullback (fun y : M ↦ a • y)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ =
-        SmoothForm.mpullback id contMDiff_id σ := by
-    rw [hσG, SmoothForm.mpullback_id, LinearMap.id_apply]
-  refine hσ.poissonBracket_eq_of_mpullback_eq contMDiff_id
-    (ContMDiffSMul.contMDiff_const_smul (I := I) a) hpi hσ (funext fun y ↦ (hfG a y).symm)
-    (funext fun y ↦ (hgG a y).symm) (hf x) (hf _) (hg x) (hg _) (hsurj x) ?_
-  rw [mfderiv_id]
-  exact ⟨_, rfl⟩
 
 /-! ### The Poisson ideal of a level -/
 
@@ -175,42 +141,15 @@ end IsMomentMap
 
 /-! ### The Lie algebra of the singular reduced space -/
 
-variable (I G) in
-/-- The **invariant Poisson Lie subalgebra**: the `G`-invariant smooth functions, a Lie subalgebra
-of the Poisson Lie algebra of `(M, σ)` when `G` acts by symplectomorphisms. -/
-def invariantPoissonLieSubalgebra (hσ : σ.IsSymplectic)
-    (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ) :
-    LieSubalgebra ℝ (σ.PoissonLieAlgebra hσ) where
-  carrier :=
-    {f | ∀ (a : G) x, σ.poissonLieAlgebraEquiv hσ f (a • x) = σ.poissonLieAlgebraEquiv hσ f x}
-  add_mem' hf hg a x := by simp [hf a x, hg a x]
-  zero_mem' a x := by simp
-  smul_mem' c f hf a x := by simp [hf a x]
-  lie_mem' {f g} hf hg a x := by
-    rw [poissonLieAlgebraEquiv_lie_apply, poissonLieAlgebraEquiv_lie_apply]
-    exact poissonBracket_smul_invariant (I := I) hσ.isNondegenerate hσG
-      ((σ.poissonLieAlgebraEquiv hσ f).contMDiff.mdifferentiable (by simp))
-      ((σ.poissonLieAlgebraEquiv hσ g).contMDiff.mdifferentiable (by simp)) hf hg a x
-
-omit [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G] in
-/-- Membership in the invariant Poisson Lie subalgebra is `G`-invariance. -/
-@[simp]
-theorem mem_invariantPoissonLieSubalgebra_iff {hσ : σ.IsSymplectic}
-    {hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ} {f : σ.PoissonLieAlgebra hσ} :
-    f ∈ invariantPoissonLieSubalgebra I G hσ hσG ↔
-      ∀ (a : G) x, σ.poissonLieAlgebraEquiv hσ f (a • x) = σ.poissonLieAlgebraEquiv hσ f x :=
-  Iff.rfl
-
 namespace IsMomentMap
 
 variable [BoundarylessManifold I' M]
 
 /-- The **vanishing ideal of a level**: the `G`-invariant smooth functions vanishing on the level
-`Z = μ⁻¹(S)` of a moment map, a Lie ideal of the invariant Poisson Lie subalgebra. Following Arms,
-Cushman and Gotay, the quotient `C^∞(M)^G / I_Z` serves as the Lie algebra of smooth functions on
-the possibly singular reduced space `Z / G`. -/
+`Z = μ⁻¹(S)` of a moment map, a Lie ideal of the invariant Poisson Lie subalgebra. When `G`
+preserves `Z`, for instance for an equivariant `μ` and a coadjoint-invariant `S`, the quotient
+`C^∞(M)^G / I_Z` serves, following Arms, Cushman and Gotay, as the Lie algebra of smooth functions
+on the possibly singular reduced space `Z / G`. -/
 def levelVanishingLieIdeal (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (hσ : σ.IsSymplectic)
     (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
@@ -224,7 +163,8 @@ def levelVanishingLieIdeal (h : σ.IsMomentMap (InfinitesimalAction.fundamental 
   lie_mem {f g} hg x hx := by
     simp only [LieSubalgebra.coe_bracket, poissonLieAlgebraEquiv_lie_apply, Pi.zero_apply]
     exact h.poissonBracket_eq_zero_of_smul_invariant_of_eqOn_zero hσ.isNondegenerate
-      ((σ.poissonLieAlgebraEquiv hσ f).contMDiff.of_le (by simp)) f.property hg hx
+      ((σ.poissonLieAlgebraEquiv hσ f).contMDiff.of_le (by simp))
+      (mem_invariantPoissonLieSubalgebra_iff.1 f.property) hg hx
 
 /-- Membership in the vanishing ideal of a level is vanishing on the level. -/
 @[simp]
@@ -301,7 +241,8 @@ theorem exists_lieHom_ker_eq_levelVanishingLieIdeal (hσ : σ.IsSymplectic)
   have hred : ∀ f : invariantPoissonLieSubalgebra I G hσ hσG, ∃ f' : η.PoissonLieAlgebra hη,
       ∀ z, η.poissonLieAlgebraEquiv hη f' (π z) = σ.poissonLieAlgebraEquiv hσ f z := fun f ↦ by
     obtain ⟨f', ⟨hf', hcomp⟩, -⟩ := h.existsUnique_contMDiff_comp_coe_eq_comp_quotientMk hreg hn d
-      le_rfl (σ.poissonLieAlgebraEquiv hσ f).contMDiff fun k z ↦ f.property k z
+      le_rfl (σ.poissonLieAlgebraEquiv hσ f).contMDiff
+      fun k z ↦ mem_invariantPoissonLieSubalgebra_iff.1 f.property k z
     let F : C^∞⟮𝓘(ℝ, ProperSMul.QuotientModelSpace E₀ (Fin n → ℝ)),
       MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
         (h.levelSubMulAction c); ℝ⟯ := ⟨f', hf'⟩
@@ -323,7 +264,8 @@ theorem exists_lieHom_ker_eq_levelVanishingLieIdeal (hσ : σ.IsSymplectic)
         -- The bracket of reduced functions is the reduced function of the bracket.
         have hb := h.poissonBracket_comp_coe_eq_comp_quotientMk hreg hn d hσ.isNondegenerate
           ((σ.poissonLieAlgebraEquiv hσ f).contMDiff.of_le (by simp))
-          ((σ.poissonLieAlgebraEquiv hσ g).contMDiff.of_le (by simp)) g.property
+          ((σ.poissonLieAlgebraEquiv hσ g).contMDiff.of_le (by simp))
+          (mem_invariantPoissonLieSubalgebra_iff.1 g.property)
           (funext fun z ↦ (hred f z).symm) (funext fun z ↦ (hred g z).symm) η hη.isNondegenerate
           hpi
         rw [hred, LieSubalgebra.coe_bracket, poissonLieAlgebraEquiv_lie_apply,
