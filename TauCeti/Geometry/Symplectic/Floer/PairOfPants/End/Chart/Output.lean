@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
@@ -37,6 +38,9 @@ file records its norm and direction, and how it moves under a translation of the
   (`exists_lt_fst_positiveEndCoord_or_eq_positiveEndChart_inf_add_of_notMem_truncation`).
 * `TauCeti.Floer.eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add`: a map vanishing on
   the output end recentred at `c` beyond some height vanishes there with its derivative.
+* `TauCeti.Floer.smul_realChart_inv_endChart_inf`: the end chart `φ_∞` of the output end followed
+  by the chart `y ↦ λ_R y⁻¹` at the pole, with `λ_R = 4 exp (2π (R + 3))`, is `φ'_∞` translated by
+  `R + 3`.
 -/
 
 public section
@@ -238,5 +242,27 @@ theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add {V : Type*
     (d := fun w ↦ d (w + (c, 0))) (q := inf) (fun w _ hw ↦ hd₀ w hw)
     (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord hz) hR
   exact ⟨h₀, by rwa [fderiv_comp_add_right] at h₁⟩
+
+/-- **The pole chart of the output plane at the long-neck end.** The end chart
+`φ_∞(z) = 2 exp (-2π z)` of the output end, followed by the chart `y ↦ λ_R y⁻¹` with
+`λ_R = 4 exp (2π (R + 3))`, is the positive end chart of the output end translated by `R + 3`. -/
+theorem smul_realChart_inv_endChart_inf (R : ℝ) (z : ℝ × ℝ) :
+    (4 * Real.exp (2 * Real.pi * (R + 3))) •
+        TauCeti.Complex.realChart (fun ζ ↦ ζ⁻¹) (endChart .inf z) =
+      positiveEndChart .inf (z + (R + 3, 0)) := by
+  rw [positiveEndChart_apply, endChart_apply, endChart_apply, TauCeti.Complex.realChart_apply,
+    ContinuousLinearEquiv.symm_apply_apply, ← map_smul]
+  congr 1
+  obtain ⟨s, t⟩ := z
+  simp only [Puncture.endSign_inf, Puncture.cylindricalEndLift_inf, Complex.real_smul,
+    Complex.ofReal_mul, Complex.ofReal_exp, Complex.equivRealProdCLM_symm_apply, Prod.smul_mk,
+    Prod.mk_add_mk, smul_eq_mul, add_zero, Complex.ofReal_ofNat, Complex.ofReal_add,
+    Complex.ofReal_neg, Complex.ofReal_one]
+  -- Collect the two exponentials into one, leaving the constant `4 * 2⁻¹ = 2` in front.
+  rw [mul_inv, ← Complex.exp_neg, mul_mul_mul_comm, ← Complex.exp_add]
+  congr 1
+  · norm_num
+  · congr 1
+    ring
 
 end TauCeti.Floer
