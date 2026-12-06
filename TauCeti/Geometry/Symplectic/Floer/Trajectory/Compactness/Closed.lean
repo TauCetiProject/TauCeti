@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
@@ -90,7 +91,8 @@ The five results, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, are:
 The data `J_t` and `H_t dt` of a Floer cylinder are `C^n` in the charts of `M` when `J_t` is `C^n`
 and `H` is `C^{n+1}`
 (`contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical`,
-in the same namespace).
+in the same namespace), and by elliptic regularity a `C¹` Floer cylinder is then `C^n`
+(`contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical`, in the same namespace).
 
 The convergence is locally uniform. Energy may escape along the cylinder as `s → ±∞`, which is how
 broken trajectories arise; that is not treated here. For smooth Floer cylinders, the regularity of
@@ -598,6 +600,25 @@ theorem contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cy
   rw [funext (Floer.almostComplexInChartAt_comp (I := I) (α := α) (J := J) Prod.snd)]
   exact (hJ α).comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd).contDiffOn
     fun _ hp ↦ ⟨mem_univ _, hp.2⟩
+
+omit [CompactSpace M] in
+/-- **Elliptic regularity of Floer cylinders.** For a nondegenerate two-form `ω`, a `C^(n+1)`
+Hamiltonian `H` and almost complex structures `J_t` that are `C^n` in the charts of `M`, a `C¹`
+solution `g` of the Floer equation `∂ₛg + J_t(g) (∂ₜg - X_{H_t}(g)) = 0` is `C^n`. -/
+theorem contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical (hω : ω.IsNondegenerate)
+    {H : ℝ → M → ℝ} {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {g : ℝ × ℝ → M} {n : ℕ∞} (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry H))
+    (hJ : ∀ α, ContDiffOn ℝ n (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target)) (hg : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 g)
+    (hgfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (g z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) g z).toLinearMap) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n g := by
+  have hreg (α : M) :=
+    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical hH hJ α
+  rw [← contMDiffOn_univ]
+  exact ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_univ (fun α ↦ (hreg α).1)
+    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (fun α ↦ (hreg α).2)
+    hg.contMDiffOn fun y _ ↦ hgfl y
 
 /-- The integer point of the real axis about which the data of a cylinder, independent of `s` for
 `s ≤ a` and for `s ≥ b`, are read on the unit disc about `(m, n)`: `m` itself, moved to the end
