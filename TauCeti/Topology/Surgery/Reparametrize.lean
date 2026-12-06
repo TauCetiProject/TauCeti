@@ -220,7 +220,7 @@ theorem reparametrize_refl (S : SphereSurgery hφ Y) :
         reparametrize_exteriorEmbedding S (Equiv.refl _) (Homeomorph.refl _) id
           (fun q ↦ ⟨q, rfl⟩) (fun _ ↦ rfl) (fun _ ↦ rfl) x
       _ = _ := congrArg S.exteriorEmbedding (Subtype.ext rfl)
-  · simpa only [Homeomorph.refl_apply] using
+  · simpa only [Homeomorph.refl_apply, id] using
       reparametrize_ballSphereEmbedding S (Equiv.refl _) (Homeomorph.refl _) id
         (fun q ↦ ⟨q, rfl⟩) (fun _ ↦ rfl) (fun _ ↦ rfl) x
 
