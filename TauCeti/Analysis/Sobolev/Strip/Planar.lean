@@ -238,8 +238,7 @@ private theorem norm_jetSMulRight_le (e : V) : ‖jetSMulRight e‖ ≤ ‖e‖ 
     have h₂ : ‖j.snd‖ ≤ ‖j‖ := WithLp.norm_snd_le (x := j)
     have hre : ‖j.snd.re‖ ≤ ‖j‖ := (abs_re_le_norm _).trans h₂
     have him : ‖j.snd.im‖ ≤ ‖j‖ := (abs_im_le_norm _).trans h₂
-    rw [jetSMulRight_apply, Prod.norm_def, Prod.norm_def, norm_smul, norm_smul, norm_smul,
-      mul_comm ‖e‖]
+    simp only [jetSMulRight_apply, Prod.norm_def, norm_smul, mul_comm ‖e‖]
     exact max_le (by gcongr) (max_le (by gcongr) (by gcongr))
 
 variable (p) in
@@ -289,8 +288,7 @@ private theorem smul_mem_testSection (φ : 𝓓(complexOpenStrip, ℝ)) (e : V) 
       have h' := mem_closedBall_zero_iff.1 (hR h)
       rw [equivRealProdCLM_symm_apply] at h'
       have hre := abs_re_le_norm (equivRealProdCLM.symm (s, t))
-      simp only [equivRealProdCLM_symm_apply, add_re, ofReal_re, mul_re, ofReal_im, I_re, I_im,
-        mul_zero, mul_one, sub_zero, add_zero] at hre
+      simp [equivRealProdCLM_symm_apply] at hre
       linarith
     rw [hφ, zero_smul]
 
@@ -544,6 +542,14 @@ private noncomputable def halfDiscReadingL (ℓ : V →L[ℝ] ℝ) (g : WithLp 2
   (TauCeti.W1p.compAffineIsometryEquivL g hU).comp
     ((TauCeti.W1p.restrictL hY).comp (planarW1pL F₀ F₁ p ℓ))
 
+private theorem halfDiscReadingL_apply (ℓ : V →L[ℝ] ℝ) (g : WithLp 2 (ℝ × ℝ) ≃ᵃⁱ[ℝ] ℂ)
+    {Y : Opens ℂ} (hY : Y ≤ complexOpenStrip)
+    (hU : (halfDisc r : Set (WithLp 2 (ℝ × ℝ))) = g ⁻¹' Y) (x : W1p F₀ F₁ p) :
+    halfDiscReadingL ℓ g hY hU x =
+      TauCeti.W1p.compAffineIsometryEquivL g hU
+        (TauCeti.W1p.restrictL hY (planarW1pL F₀ F₁ p ℓ x)) :=
+  rfl
+
 private theorem value_halfDiscReadingL_ae (ℓ : V →L[ℝ] ℝ) (g : WithLp 2 (ℝ × ℝ) ≃ᵃⁱ[ℝ] ℂ)
     {Y : Opens ℂ} (hY : Y ≤ complexOpenStrip)
     (hU : (halfDisc r : Set (WithLp 2 (ℝ × ℝ))) = g ⁻¹' Y) (x : W1p F₀ F₁ p)
@@ -756,6 +762,7 @@ theorem hasRealAxisTraceIn_one_sub_of_mem_W1p (hp : p ≠ ∞) {L : ClosedSubmod
 /-- **The planar reading of `TauCeti.StripSobolev.ofPlanarW1p0L`.** The planar reading by `ℓ` of
 the strip section `(s, t) ↦ u (s + i t) e` of `u ∈ W^{1,p}_0` of the open strip of `ℂ` is
 `ℓ e • u`. -/
+@[simp]
 theorem planarW1pL_ofPlanarW1p0L (ℓ : V →L[ℝ] ℝ) (e : V) (u : W1p0 volume complexOpenStrip p) :
     planarW1pL F₀ F₁ p ℓ (ofPlanarW1p0L F₀ F₁ p e u) =
       ℓ e • (u : TauCeti.W1p volume complexOpenStrip p) := by
@@ -765,7 +772,8 @@ theorem planarW1pL_ofPlanarW1p0L (ℓ : V →L[ℝ] ℝ) (e : V) (u : W1p0 volum
       (coe_ofPlanarW1p0L_ae (F₀ := F₀) (F₁ := F₁) e u),
     TauCeti.W1p.value_smul_ae (ℓ e) (u : TauCeti.W1p volume complexOpenStrip p)] with w hw hu hs
   rw [ContinuousLinearEquiv.symm_apply_apply, equivRealProdCLM_apply] at hu
-  rw [hw, hs, hu, Pi.smul_apply, smul_eq_mul, map_smul, smul_eq_mul, mul_comm]
+  rw [hw, hs, hu]
+  simp [mul_comm]
 
 /-- A function of `W^{1,p}_0(halfDisc r)`, read through an affine isometry `g` onto an open subset
 of the open strip of `ℂ`, is the reading of a strip section `(s, t) ↦ u (g⁻¹ (s + i t)) e`. -/
@@ -786,8 +794,7 @@ private theorem exists_halfDiscReadingL_eq_smul (g : WithLp 2 (ℝ × ℝ) ≃�
   · have hvu : TauCeti.W1p.compAffineIsometryEquivL g hU v = u := by
       simpa using TauCeti.W1p.compAffineIsometryEquivL_symm_compAffineIsometryEquivL g.symm hYU
         (by simpa using hU) u
-    rw [halfDiscReadingL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      planarW1pL_ofPlanarW1p0L, map_smul, W1p0.restrictL_extendByZeroL, map_smul, hvu]
+    simp [halfDiscReadingL_apply, W1p0.restrictL_extendByZeroL, hvu]
   · refine (norm_ofPlanarW1p0L_apply_le e _).trans ?_
     rw [W1p0.norm_extendByZeroL]
     gcongr
