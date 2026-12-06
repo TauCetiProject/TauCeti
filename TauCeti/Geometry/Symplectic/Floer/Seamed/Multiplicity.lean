@@ -34,30 +34,27 @@ period `T` is its `m`-fold cover.
 
 * **Torus classes of covers.** The loop of seamed paths traced over the period `T` runs `m` times
   around the loop traced over `T₀`, so its torus class is `m` times the class `A₀` of the simple
-  flow line: `A = m A₀` (`TauCeti.Floer.torusClassHom_eq_multiplicity_smul`). Only continuity and
-  the seam relation are used. This is the class relation behind the weights `1 / m` of the covers
-  in the zeta function of closed formal flow lines: an `m`-fold cover of a simple flow line of
-  class `A₀` contributes to the coefficient of `e^(m A₀)`.
+  flow line: `A = m A₀` (`TauCeti.SeamedPath.torusClassHom_eq_multiplicity_smul`). Only continuity
+  and the seam relation are used. This is the class relation behind the weights `1 / m` of the
+  covers in the zeta function of closed formal flow lines: an `m`-fold cover of a simple flow line
+  of class `A₀` contributes to the coefficient of `e^(m A₀)`.
 * **Energy of covers.** For a nonstationary periodic Floer cylinder with positive energy density,
   the simple flow line has negative period character, `N_X(A₀) > 0`
   (`TauCeti.Floer.periodCharacter_torusClassHom_minimalPeriod_neg`), and the energy over the
   period `T` is `m N_X(A₀)` (`TauCeti.Floer.setIntegral_apply_apply_self_eq_multiplicity_smul`).
-* **The period as a parameter.** Rescaling `v (r, t) = u (T r, t)` puts every closed formal flow
-  line on the fixed torus `ℝ / ℤ × ℝ / ℤ`, where the period becomes a coefficient of the equation:
-  `v` solves `∂_r v + T J (∂_t v - X_t(v)) = 0`
-  (`TauCeti.Floer.mfderiv_rescale_add_smul_eq_zero`). The section is affine in `T`, with
-  derivative `J (∂_t v - X_t(v))`; at a solution with `T ≠ 0` this is `-T⁻¹ ∂_r v`, the
-  infinitesimal translation.
+* **The period as a parameter.** Rescaling `v (r, t) = u (T r, t)` moves a solution of the Floer
+  equation on `[0, T] × [0, 1]` to the fixed square `[0, 1] × [0, 1]`, where the period becomes a
+  coefficient of the equation: `v` solves `∂_r v + T J (∂_t v - X_t(v)) = 0`, with the almost
+  complex structure `J (T r, t)` (`TauCeti.Floer.mfderiv_rescale_add_smul_eq_zero`).
 
 ## Main results
 
-* `TauCeti.Floer.torusClassHom_eq_multiplicity_smul`: the torus class of a closed seamed loop is
-  its multiplicity times the class of the underlying simple loop.
 * `TauCeti.Floer.periodCharacter_torusClassHom_minimalPeriod_neg`: the simple closed formal flow
   line underlying a nonstationary periodic Floer cylinder has positive energy.
 * `TauCeti.Floer.setIntegral_apply_apply_self_eq_multiplicity_smul`: the energy of an `m`-fold
   cover is `m` times the energy of the simple flow line.
-* `TauCeti.Floer.mfderiv_rescale_add_smul_eq_zero`: the rescaled Floer equation on the fixed torus.
+* `TauCeti.Floer.mfderiv_rescale_add_smul_eq_zero`: the rescaled Floer equation on
+  `[0, 1] × [0, 1]`.
 
 ## References
 
@@ -76,38 +73,6 @@ open Set Function MeasureTheory
 open scoped Manifold ContDiff Topology.Homotopy
 
 namespace TauCeti.Floer
-
-/-! ### Torus classes of covers -/
-
-section TorusClass
-
-variable {F : Type} [TopologicalSpace F] [T1Space F] {φ : F ≃ₜ F} {γ : SeamedPath φ}
-  {u : C(ℝ × ℝ, F)} {T : ℝ}
-
-/-- **The torus class of a multiply covered closed seamed loop.** Let `u : ℝ × ℝ → F` be continuous
-with the seam relation `u (s, t + 1) = φ (u (s, t))`, periodic in `s` with period `T > 0`, and
-depending on `s`, with minimal period `T₀` in `s` and multiplicity `m = T / T₀`. Let `p` be the loop
-of seamed paths `u (T s, ·)` and `p₀` the loop `u (T₀ s, ·)` of the underlying simple loop, both at
-`γ`. Then the torus class of `p` is `m` times that of `p₀`. -/
-theorem torusClassHom_eq_multiplicity_smul (hseam : ∀ s t, u (s, t + 1) = φ (u (s, t)))
-    (hT : 0 < T) (hper : ∀ s t, u (s + T, t) = u (s, t)) (hne : ∃ s t, u (s, t) ≠ u (0, t))
-    {p p₀ : Ω^ (Fin 1) (SeamedPath φ) γ}
-    (hp : ∀ s t : unitInterval, (p fun _ ↦ s).val t = u (T * s, t))
-    (hp₀ : ∀ s t : unitInterval, (p₀ fun _ ↦ s).val t =
-      u ((translationFlow ((1, 0) : ℝ × ℝ)).minimalPeriod u * s, t)) :
-    SeamedPath.torusClassHom φ γ (Additive.ofMul ⟦p⟧) =
-      ((Flow.ClosedOrbit.mk (u.translationTrajectory hT hper hne)).multiplicity : ℤ) •
-        SeamedPath.torusClassHom φ γ (Additive.ofMul ⟦p₀⟧) := by
-  refine SeamedPath.torusClassHom_ofMul_mk_eq_zsmul_of_apply_add φ u.continuous hseam
-    apply_add_minimalPeriod_translationFlow_fst _ hp₀ fun s t ↦ ?_
-  rw [hp]
-  congr 2
-  have hm := (u.translationTrajectory hT hper hne).multiplicity_mul_minimalPeriod
-  rw [ContinuousMap.point_translationTrajectory, ContinuousMap.period_translationTrajectory] at hm
-  push_cast at hm ⊢
-  linear_combination (-(s : ℝ)) * hm
-
-end TorusClass
 
 /-! ### Energy of covers -/
 
@@ -192,7 +157,8 @@ theorem setIntegral_apply_apply_self_eq_multiplicity_smul
             fun t ↦ RoughForm.interior (X t) σ.val)
           (SeamedPath.torusClassHom _ γ (Additive.ofMul ⟦p₀⟧)) := by
   rw [setIntegral_apply_apply_self_eq_neg_periodCharacter hσ hσc hX hXc hu hseam hT.le hper hp J
-    hJ, torusClassHom_eq_multiplicity_smul hseam hT hper hne hp hp₀, map_zsmul, smul_neg]
+    hJ, SeamedPath.torusClassHom_eq_multiplicity_smul _ hseam hT hper hne hp hp₀, map_zsmul,
+    smul_neg]
 
 end Energy
 
@@ -204,11 +170,11 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {X : ℝ → (x : M) → TangentSpace I x} {u : ℝ × ℝ → M} {T : ℝ}
 
-/-- **The Floer equation on the fixed torus.** If `u` solves the Floer equation
+/-- **The rescaled Floer equation on the unit square.** If `u` solves the Floer equation
 `∂_s u + J (∂_t u - X_t(u)) = 0` on `[0, T] × [0, 1]` for some `T ≥ 0`, then its rescaling
 `v (r, t) = u (T r, t)` solves `∂_r v + T J (∂_t v - X_t(v)) = 0` on `[0, 1] × [0, 1]`, with the
-almost complex structure `J (T r, t)`. In this form the period `T` of a closed formal flow line is
-a parameter of the equation on the fixed torus `ℝ / ℤ × ℝ / ℤ`. -/
+almost complex structure `J (T r, t)`. In this form `T` is a coefficient of an equation on a fixed
+domain. -/
 theorem mfderiv_rescale_add_smul_eq_zero (hu : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I u) (hT : 0 ≤ T)
     (J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z)))
     (hJ : ∀ z ∈ Icc (0, 0) (T, 1), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) +
@@ -221,28 +187,26 @@ theorem mfderiv_rescale_add_smul_eq_zero (hu : MDifferentiable 𝓘(ℝ, ℝ × 
   -- The rescaling is the linear map `L (r, t) = (T r, t)`, its own derivative.
   let L : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
     (T • ContinuousLinearMap.id ℝ ℝ).prodMap (ContinuousLinearMap.id ℝ ℝ)
-  have hv : (fun w : ℝ × ℝ ↦ u (T * w.1, w.2)) = u ∘ L := (rfl)
+  have hL (w : ℝ × ℝ) : L w = (T * w.1, w.2) := by ext <;> simp [L]
+  have hv : (fun w : ℝ × ℝ ↦ u (T * w.1, w.2)) = u ∘ L := funext fun w ↦ by rw [comp_apply, hL]
   -- By the chain rule, `∂_r v = T ∂_s u` and `∂_t v = ∂_t u` at `(T r, t)`.
   have hd (a : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun w : ℝ × ℝ ↦ u (T * w.1, w.2)) z a =
       mfderiv 𝓘(ℝ, ℝ × ℝ) I u (L z) (L a) := by
     rw [hv, mfderiv_comp z (hu (L z)) L.mdifferentiableAt, L.mfderiv_eq]
-    rfl
-  have hL₁ : L (1, 0) = T • ((1, 0) : ℝ × ℝ) := by ext <;> simp [L]
-  have hL₂ : L (0, 1) = ((0, 1) : ℝ × ℝ) := by ext <;> simp [L]
+    exact ContinuousLinearMap.comp_apply (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (L z)) L a
   -- The tangent spaces of the plane are `ℝ × ℝ` itself, so the derivatives at `L z` apply to
-  -- `L (1, 0)` and `L (0, 1)` as vectors of `ℝ × ℝ`.
+  -- `L (1, 0) = T • (1, 0)` and `L (0, 1) = (0, 1)` as vectors of `ℝ × ℝ`.
   have h₁ : mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun w : ℝ × ℝ ↦ u (T * w.1, w.2)) z (1, 0) =
-      T • mfderiv 𝓘(ℝ, ℝ × ℝ) I u (L z) (1, 0) :=
-    (hd _).trans ((congrArg (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (L z)) hL₁).trans (map_smul _ _ _))
+      T • mfderiv 𝓘(ℝ, ℝ × ℝ) I u (L z) (1, 0) := by
+    rw [hd, show L (1, 0) = T • ((1, 0) : ℝ × ℝ) by ext <;> simp [L]]
+    exact map_smul _ _ _
   have h₂ : mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun w : ℝ × ℝ ↦ u (T * w.1, w.2)) z (0, 1) =
-      mfderiv 𝓘(ℝ, ℝ × ℝ) I u (L z) (0, 1) :=
-    (hd _).trans (congrArg (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (L z)) hL₂)
-  have hmem : L z ∈ Icc ((0 : ℝ), (0 : ℝ)) (T, 1) :=
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u (L z) (0, 1) := by
+    rw [hd, show L (0, 1) = ((0, 1) : ℝ × ℝ) by ext <;> simp [L]]
+  have hmem : (T * z.1, z.2) ∈ Icc ((0 : ℝ), (0 : ℝ)) (T, 1) :=
     ⟨⟨mul_nonneg hT hz.1.1, hz.1.2⟩, ⟨mul_le_of_le_one_right hT hz.2.1, hz.2.2⟩⟩
-  rw [h₁, h₂]
-  -- `L z = (T r, t)`, so this is `T` times the Floer equation of `u` at `L z`.
-  exact (smul_add T _ _).symm.trans
-    ((congrArg (T • ·) (hJ (L z) hmem)).trans (smul_zero (A := E) T))
+  -- Since `L z = (T r, t)`, this is `T` times the Floer equation of `u` at `(T r, t)`.
+  rw [h₁, h₂, hL, ← smul_add, hJ _ hmem, smul_zero]
 
 end Rescaling
 

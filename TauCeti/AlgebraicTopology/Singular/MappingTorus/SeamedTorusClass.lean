@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ParameterTorus
 public import TauCeti.AlgebraicTopology.Singular.MappingTorus.SweptTorus
+public import TauCeti.Dynamics.Flow.Translation
 public import TauCeti.Topology.MappingTorus.Symm
 
 /-!
@@ -78,6 +79,8 @@ torus class, since `(t, s) ↦ (t, -s)` reverses the orientation:
   of a torus swept out by a circle of seamed paths.
 * `TauCeti.SeamedPath.torusClassHom_ofMul_mk_eq_zsmul_of_apply_add`: traversing a periodic seamed
   map `n` times multiplies its torus class by `n`.
+* `TauCeti.SeamedPath.torusClassHom_eq_multiplicity_smul`: the torus class of a closed seamed loop
+  is its multiplicity times the class of the underlying simple loop.
 * `TauCeti.SeamedPath.torusWangSign_smul_wangδ_torusClassHom_ofMul_mk`: the mapping-torus boundary
   of the torus class of a loop of seamed paths is the class of its loop of start points.
 * `TauCeti.SeamedPath.torusClassHom_symm_ofMul_map_symmHomeomorph`: reversing time in a loop of
@@ -183,10 +186,11 @@ theorem torusClassHom_ofMul_mk_eq_zsmul_of_apply_add {γ : SeamedPath φ} {u : �
   let μ : C(UnitAddCircle, UnitAddCircle) := ⟨fun θ ↦ n • θ, continuous_zsmul n⟩
   have hp' : ∀ t : unitInterval, ℓ (t : ℝ) = p (fun _ ↦ t) := fun t ↦
     ext fun s ↦ (hℓ t s).trans (hp t s).symm
+  have hμ (x : ℝ) : μ x = ((n * x : ℝ) : UnitAddCircle) := by
+    rw [ContinuousMap.coe_mk, ← AddCircle.coe_zsmul, zsmul_eq_mul]
   -- The circle `ℓ ∘ μ` traces `q`, since `n • [t] = [n t]` in `ℝ / ℤ`.
   have hq' : ∀ t : unitInterval, (ℓ.comp μ) (t : ℝ) = q (fun _ ↦ t) := fun t ↦ ext fun s ↦ by
-    rw [ContinuousMap.comp_apply, hq, show μ (t : ℝ) = ((n * t : ℝ) : UnitAddCircle) by
-      rw [← zsmul_eq_mul, AddCircle.coe_zsmul]; rfl, hℓ, mul_left_comm, mul_assoc]
+    rw [ContinuousMap.comp_apply, hq, hμ, hℓ, mul_left_comm, mul_assoc]
   -- Its swept torus is the swept torus of `ℓ` after winding the loop coordinate `n` times.
   have hswept : (sectionFamily φ (ℓ.comp μ)).comp ContinuousMap.prodSwap =
       ((sectionFamily φ ℓ).comp ContinuousMap.prodSwap).comp
@@ -197,6 +201,30 @@ theorem torusClassHom_ofMul_mk_eq_zsmul_of_apply_add {γ : SeamedPath φ} {u : �
     ContinuousMap.singularHomologyMap_comp,
     singularHomologyMap_prodMap_id_zsmul_addCircleProdFundamentalClass, map_zsmul]
   exact congrArg (n • ·) (torusClassHom_ofMul_mk_eq_singularHomologyMap φ p ℓ hp').symm
+
+/-- **The torus class of a multiply covered closed seamed loop.** Let `u : ℝ × ℝ → F` be continuous
+with the seam relation `u (s, t + 1) = φ (u (s, t))`, periodic in `s` with period `T > 0`, and
+depending on `s`, with minimal period `T₀` in `s` and multiplicity `m = T / T₀`. Let `p` be the loop
+of seamed paths `u (T s, ·)` and `p₀` the loop `u (T₀ s, ·)` of the underlying simple loop, both at
+`γ`. Then the torus class of `p` is `m` times that of `p₀`. -/
+theorem torusClassHom_eq_multiplicity_smul [T1Space F] {γ : SeamedPath φ} {u : C(ℝ × ℝ, F)}
+    (hseam : ∀ s t, u (s, t + 1) = φ (u (s, t))) {T : ℝ} (hT : 0 < T)
+    (hper : ∀ s t, u (s + T, t) = u (s, t)) (hne : ∃ s t, u (s, t) ≠ u (0, t))
+    {p p₀ : Ω^ (Fin 1) (SeamedPath φ) γ}
+    (hp : ∀ s t : unitInterval, (p fun _ ↦ s).val t = u (T * s, t))
+    (hp₀ : ∀ s t : unitInterval, (p₀ fun _ ↦ s).val t =
+      u ((translationFlow ((1, 0) : ℝ × ℝ)).minimalPeriod u * s, t)) :
+    torusClassHom φ γ (Additive.ofMul ⟦p⟧) =
+      ((Flow.ClosedOrbit.mk (u.translationTrajectory hT hper hne)).multiplicity : ℤ) •
+        torusClassHom φ γ (Additive.ofMul ⟦p₀⟧) := by
+  refine torusClassHom_ofMul_mk_eq_zsmul_of_apply_add φ u.continuous hseam
+    apply_add_minimalPeriod_translationFlow_fst _ hp₀ fun s t ↦ ?_
+  rw [hp]
+  congr 2
+  have hm := (u.translationTrajectory hT hper hne).multiplicity_mul_minimalPeriod
+  rw [ContinuousMap.point_translationTrajectory, ContinuousMap.period_translationTrajectory] at hm
+  push_cast at hm ⊢
+  linear_combination (-(s : ℝ)) * hm
 
 /-- **The mapping-torus boundary of the torus class of a loop of seamed paths** is the class of its
 loop of start points. For a loop `p` of `φ`-seamed paths at `γ`, parametrized by the circle as
