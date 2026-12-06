@@ -185,7 +185,8 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_ae_eq_realOperator_expShift_formSe
     · rw [hzero, hzero']
       exact hasWeakLineDerivOn_zero
     · simp [EventuallyEq, Ioo_eq_empty_of_le hba.le]
-  obtain ⟨α, hα, hgarding⟩ := hB.exists_garding hBB'
+  obtain ⟨α, hα, hgarding⟩ :=
+    hB.exists_garding (B := B) (ι := J) fun v ↦ by rw [hBB', real_inner_self_eq_norm_sq]
   obtain ⟨u, w, hu, hu', hd, hw, hae, hw₀⟩ :=
     exists_hasWeakLineDerivOn_gelfandDual (A := fun _ ↦ B) (f := 0) (Λ := ‖B‖) (β := β) hJ hab
       (fun _ _ ↦ aestronglyMeasurable_const) (Eventually.of_forall fun _ ↦ le_rfl) hα

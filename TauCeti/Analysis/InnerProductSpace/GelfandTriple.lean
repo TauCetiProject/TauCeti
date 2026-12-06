@@ -162,12 +162,12 @@ variable {V H : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
 inequality** `α ‖v‖² - β ‖ι v‖² ≤ B v v` for some `α > 0`. This is the converse of
 `ContinuousLinearMap.isCoercive_add_smul_gelfandDual_comp`. -/
 theorem exists_garding {B B' : V →L[ℝ] V →L[ℝ] ℝ} {ι : V →L[ℝ] H} {β : ℝ} (hB : IsCoercive B')
-    (hBB' : ∀ v v', B' v v' = B v v' + β * ⟪ι v, ι v'⟫_ℝ) :
+    (hBB' : ∀ v, B' v v = B v v + β * ‖ι v‖ ^ 2) :
     ∃ α, 0 < α ∧ ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ B v v := by
   obtain ⟨α, hα, hcoer⟩ := hB
   refine ⟨α, hα, fun v ↦ ?_⟩
   have h := hcoer v
-  rw [hBB', real_inner_self_eq_norm_sq] at h
+  rw [hBB'] at h
   rw [sq, ← mul_assoc]
   linarith
 
