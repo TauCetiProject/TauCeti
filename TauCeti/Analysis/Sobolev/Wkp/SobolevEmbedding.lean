@@ -153,7 +153,7 @@ theorem Wkp0.exists_sobolevEmbeddingL (hpstar : pstar ≠ ∞)
 
 end Embedding
 
-/-! ### The homogeneous inequality at the critical exponent -/
+/-! ### The homogeneous inequality at the Sobolev exponent -/
 
 section Homogeneous
 
@@ -166,7 +166,9 @@ variable {p q : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
 
 `‖u‖_{L^q(Ω)} ≤ C ‖D^{m+1} u‖_{L^p(Ω)}`.
 
-Only the highest derivative appears on the right, and `Ω` need not be bounded. -/
+Only the highest derivative appears on the right, and `Ω` need not be bounded. The statement has
+content only when `(m + 1) p < n`: when `(m + 1) p = n` the relation gives `q = 0` in `ℝ≥0`, and
+the inequality is trivial. -/
 theorem Wkp.exists_eLpNorm_value_le_mul_enorm_iteratedGradient_of_mem_wkp0Submodule
     (hn : 0 < finrank ℝ E) (m : ℕ)
     (hq : (q : ℝ)⁻¹ = (p : ℝ)⁻¹ - (m + 1 : ℕ) / finrank ℝ E) :
@@ -198,9 +200,10 @@ theorem Wkp.exists_eLpNorm_value_le_mul_enorm_iteratedGradient_of_mem_wkp0Submod
     Wkp.enorm_iteratedGradient_ofTestFunctionₗ]
   exact (eLpNorm_restrict_le _ _ _ _).trans hφ
 
-/-- **Integrability at the critical exponent with zero boundary values.** If `E` has dimension
+/-- **Integrability at the Sobolev exponent with zero boundary values.** If `E` has dimension
 `n > 0`, `1 ≤ p < ∞` and `1/q = 1/p - (m + 1)/n`, then every `u ∈ W^{m+1,p}_0(Ω)` lies in
-`L^q(Ω)`, on every open set `Ω`. -/
+`L^q(Ω)`, on every open set `Ω`. The statement has content only when `(m + 1) p < n`: when
+`(m + 1) p = n` the relation gives `q = 0` in `ℝ≥0`, and the conclusion is trivial. -/
 theorem Wkp.memLp_value_of_mem_wkp0Submodule (hn : 0 < finrank ℝ E) {Ω : Opens E} {m : ℕ}
     (hq : (q : ℝ)⁻¹ = (p : ℝ)⁻¹ - (m + 1 : ℕ) / finrank ℝ E) {u : Wkp μ Ω p (m + 1)}
     (hu : u ∈ wkp0Submodule μ Ω p (m + 1)) :
@@ -214,7 +217,8 @@ dimension `n > 0`, `1 ≤ p < ∞` and `1/q = 1/p - (m + 1)/n`, there is a const
 
 `‖u‖_{L^q(E)} ≤ C ‖D^{m+1} u‖_{L^p(E)}`
 
-for every `u ∈ W^{m+1,p}(E)`. -/
+for every `u ∈ W^{m+1,p}(E)`. The statement has content only when `(m + 1) p < n`: when
+`(m + 1) p = n` the relation gives `q = 0` in `ℝ≥0`, and the inequality is trivial. -/
 theorem Wkp.exists_eLpNorm_value_le_mul_enorm_iteratedGradient_top (hn : 0 < finrank ℝ E)
     (m : ℕ) (hq : (q : ℝ)⁻¹ = (p : ℝ)⁻¹ - (m + 1 : ℕ) / finrank ℝ E) :
     ∃ C : ℝ≥0, ∀ u : Wkp μ ⊤ p (m + 1),

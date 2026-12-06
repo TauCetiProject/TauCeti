@@ -373,10 +373,8 @@ a finite-dimensional space satisfies
 
 Only the highest derivative appears on the right: the exponents are related exactly as scaling
 `x ↦ u (λ x)` requires, so no lower-order term is needed. This is the embedding
-`W^{m,p}_0 ⊆ L^q` for test functions, with the exponent `q` reached by `m` applications of the
-Gagliardo–Nirenberg–Sobolev inequality `MeasureTheory.eLpNorm_le_eLpNorm_fderiv_of_eq` through the
-exponents `r` with `1 / r = 1 / p - l / n`, `l < m`. When `m p = n` the relation gives `q = 0` in
-`ℝ≥0`, and the inequality is trivial. -/
+`W^{m,p}_0 ⊆ L^q` for test functions. When `m p = n` the relation gives `q = 0` in `ℝ≥0`, and the
+inequality is trivial. -/
 theorem exists_eLpNorm_iteratedFDeriv_le_mul_of_inv_eq {p : ℝ≥0} (hp : 1 ≤ p)
     (hn : 0 < finrank ℝ E) (j m : ℕ) {q : ℝ≥0}
     (hq : (q : ℝ)⁻¹ = (p : ℝ)⁻¹ - m / finrank ℝ E) :
