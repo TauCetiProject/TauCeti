@@ -17,7 +17,8 @@ Given a 1-cocycle `D : TauCeti.FunctorCocycle F G` between functors `F, G : C �
 abelian category `𝒜` with `[HasExt (C ⥤ 𝒜)]`, its twisted short exact sequence `D.extension`
 defines classes `D.extClass ∈ Ext¹(F, G)` and `D.totalExtClass ∈ TotalExt F G`. This file
 establishes comparison with arbitrary short exact sequences via objectwise sections, naturality
-under intertwining natural transformations, and compatibility with restriction along `φ : C' ⥤ C`.
+under intertwining natural transformations, coboundary vanishing, and compatibility with
+restriction along `φ : C' ⥤ C`.
 
 ## Main definitions and results
 
@@ -29,6 +30,8 @@ under intertwining natural transformations, and compatibility with restriction a
   transformations intertwining two 1-cocycles.
 * `TauCeti.FunctorCocycle.mapExactFunctor_extClass_whiskeringLeft`: compatibility of
   `D.extClass` with restriction along a functor `φ : C' ⥤ C`.
+* `TauCeti.FunctorCocycle.mk₀_comp_extClass_eq_zero_of_coboundary`: pullback of `D.extClass`
+  along a coboundary trivialization vanishes.
 
 ## Provenance
 

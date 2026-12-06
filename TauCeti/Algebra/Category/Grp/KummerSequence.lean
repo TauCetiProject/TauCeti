@@ -33,7 +33,9 @@ For any functor `G : C ⥤ AddCommGrpCat`, evaluation at `1 : ℚ` gives a natur
 (`c ↦ (ℚ →+ G.obj c)`) to `G`. Its objectwise kernel is the integral Tate module functor
 `CategoryTheory.Functor.tateFunctor G` (`c ↦ {χ : ℚ →+ G.obj c // χ 1 = 0}`, canonically
 identifying `Hom(ℚ/ℤ, G)`), forming the short complex
-`CategoryTheory.Functor.tateShortComplex G`.
+`CategoryTheory.Functor.tateShortComplex G`. When every `G.obj c` is `ℕ`-divisible, this short
+exact sequence defines the Kummer/Tate extension class
+`CategoryTheory.Functor.kummerClass G ∈ Ext¹(G, G.tateFunctor)`.
 
 ## Main results
 
@@ -51,6 +53,10 @@ identifying `Hom(ℚ/ℤ, G)`), forming the short complex
 * `CategoryTheory.Functor.kummerShortComplex_shortExact`: for `g : C ⥤ CommRingCat.{w}` taking
   values in absolutely integrally closed rings, `(g ⋙ CommRingCat.additiveUnits).tateShortComplex`
   is short exact.
+* `CategoryTheory.Functor.kummerClass`: the Kummer/Tate extension class in
+  `Ext¹(G, G.tateFunctor)` of `G.tateShortComplex` for an `ℕ`-divisible functor `G`.
+* `CategoryTheory.Functor.mapExactFunctor_kummerClass_whiskeringLeft`: compatibility of
+  `kummerClass` with restriction along a functor `φ : C' ⥤ C`.
 
 ## References
 
