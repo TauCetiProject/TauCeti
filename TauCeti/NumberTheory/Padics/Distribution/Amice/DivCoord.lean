@@ -242,6 +242,7 @@ theorem coe_mulCoordUnitsEquiv_symm_apply
 
 /-- On the distribution of a measure, `divCoord` is the division of measures by the coordinate on
 `ℤ_pˣ`, `AbstractMeasure.inverseWeight`. -/
+@[simp]
 theorem divCoord_ofMeasure (μ : AbstractMeasure ℤ_[p] K K) :
     divCoord (ofMeasure μ) = ofMeasure (AbstractMeasure.inverseWeight μ) := by
   rw [← sub_eq_zero]

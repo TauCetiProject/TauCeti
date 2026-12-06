@@ -25,8 +25,9 @@ identity. Restriction bounds the stage seminorm of level `h` by the stage semino
 `max h n`, so it does not increase the stage seminorms of level at least `n`. Restriction extends
 the restriction of measures `AbstractMeasure.restrictResidue` (`restrictResidue_ofMeasure`) and
 keeps exactly the point masses in the class (`restrictResidue_dirac`). Multiplication by the
-coordinate acts disc by disc, so it commutes with restriction, on stages, functions and
-distributions (`mulCoord_restrictResidue`).
+coordinate acts disc by disc, so it commutes with restriction (`mulCoord_restrictResidue`); the
+corresponding statements on stages and functions are in
+`TauCeti.NumberTheory.Padics.Distribution.MulCoord`.
 
 ## Main definitions
 
@@ -46,9 +47,7 @@ distributions (`mulCoord_restrictResidue`).
 * `TauCeti.LocallyAnalyticDistribution.restrictResidue_dirac`,
   `TauCeti.LocallyAnalyticDistribution.restrictResidue_ofMeasure`: compatibility with point masses
   and with the restriction of measures.
-* `TauCeti.AnalyticStage.mulCoord_indicatorCLM`,
-  `TauCeti.LocallyAnalytic.mulCoord_restrictResidue`,
-  `TauCeti.LocallyAnalyticDistribution.mulCoord_restrictResidue`: multiplication by `x` commutes
+* `TauCeti.LocallyAnalyticDistribution.mulCoord_restrictResidue`: multiplication by `x` commutes
   with restriction to residue classes.
 
 ## References
@@ -63,36 +62,6 @@ open ZeroAtInftyContinuousMap
 namespace TauCeti
 
 variable {p : ℕ} [Fact p.Prime]
-
-namespace AnalyticStage
-
-variable {h : ℕ} {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E]
-  [IsUltrametricDist E]
-  (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
-
-/-- Multiplication by the coordinate acts disc by disc, so it commutes with the projection onto
-the discs of any set of classes modulo `pʰ`. -/
-theorem mulCoord_indicatorCLM (s : Set (ZMod (p ^ h))) (c : AnalyticStage p h E) :
-    mulCoord S (indicatorCLM S (Prod.fst ⁻¹' s) c) =
-      indicatorCLM S (Prod.fst ⁻¹' s) (mulCoord S c) := by
-  ext ⟨a, _ | n⟩ <;> by_cases ha : a ∈ s <;> simp [ha]
-
-end AnalyticStage
-
-namespace LocallyAnalytic
-
-variable {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E]
-  [IsUltrametricDist E] [CompleteSpace E]
-  (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
-
-/-- Multiplication by the coordinate commutes with restriction to a residue class. -/
-theorem mulCoord_restrictResidue (n : ℕ) (a : ZMod (p ^ n)) (f : LocallyAnalytic p S E) :
-    mulCoord S (restrictResidue S n a f) = restrictResidue S n a (mulCoord S f) := by
-  obtain ⟨h, hnh, c, rfl⟩ := exists_ofStage_ge S n f
-  rw [restrictResidue_ofStage_of_le S n a hnh, mulCoord_ofStage, mulCoord_ofStage,
-    restrictResidue_ofStage_of_le S n a hnh, AnalyticStage.mulCoord_indicatorCLM]
-
-end LocallyAnalytic
 
 namespace LocallyAnalyticDistribution
 
