@@ -224,22 +224,7 @@ theorem sum_finrank_homology_le_card_of_ker_le (hker : c.ker ≤ ω.ker)
     ∑ j ∈ Finset.Icc a b, Module.finrank 𝕜 ((gradedMatrixComplex e M hM hMM).homology j) ≤
       Fintype.card ι₁ := by
   classical
-  -- The count identities, carried to the Floer images.
   let Mf := M.map (algebraMap 𝕜 (NovikovRing 𝕜 ω c))
-  have hDD' : D.map (coefficientComparison q hq) * D.map (coefficientComparison q hq) = 0 := by
-    rw [← Matrix.map_mul, hDD, Matrix.map_zero _ (map_zero _)]
-  have hΨΦ' : Ψ.map (coefficientComparison q hq) * Φ.map (coefficientComparison q hq) - 1 =
-      D.map (coefficientComparison q hq) * K'.map (coefficientComparison q hq) +
-        K'.map (coefficientComparison q hq) * D.map (coefficientComparison q hq) := by
-    have h := congrArg (coefficientComparison q hq).mapMatrix hΨΦ
-    simpa only [_root_.map_sub, _root_.map_one, _root_.map_add, RingHom.mapMatrix_apply,
-      Matrix.map_mul] using h
-  have hΦΨ' : Φ.map (coefficientComparison q hq) * Ψ.map (coefficientComparison q hq) - 1 =
-      Mf * K.map (coefficientComparison q hq) + K.map (coefficientComparison q hq) * Mf := by
-    have h := congrArg (coefficientComparison q hq).mapMatrix hΦΨ
-    simp only [_root_.map_sub, _root_.map_one, _root_.map_add, RingHom.mapMatrix_apply,
-      Matrix.map_mul] at h
-    rwa [map_algebraMap_coefficientComparison q hq] at h
   -- The Laurent extension of the Morse matrix is the kernel of its matrix of constant series.
   have hMκ : laurentKernelOfMatrix M =
       mapKernelOfMatrix (fun _ : ι ↦ (0 : PeriodGroup ω c)) (fun _ ↦ 0) Mf := by
@@ -250,7 +235,7 @@ theorem sum_finrank_homology_le_card_of_ker_le (hker : c.ker ≤ ω.ker)
     (fun i γ p ↦ by rw [capDegreeModTwo_eq, capDegreeModTwo_eq])
     (isLaurentKernel_capDegreeModTwo q hq hker Int.cast_one hD)
     (fun p p' ↦ by
-      rw [kernelComp_mapKernelOfMatrix, hDD']
+      rw [kernelComp_mapKernelOfMatrix, gradedMatrix_map_mul_map_eq_zero hDD _]
       simp)
     (isLaurentKernel_capDegreeModTwo q hq hker Int.cast_zero fun i k A hA ↦ by
       rw [add_zero]; exact hΨ i k A hA)
@@ -266,9 +251,10 @@ theorem sum_finrank_homology_le_card_of_ker_le (hker : c.ker ≤ ω.ker)
     (fun p p' ↦ by
       rw [hMκ, kernelComp_mapKernelOfMatrix, kernelComp_mapKernelOfMatrix,
         algebraMap_mul_map_coefficientComparison_eq q hq hΦD])
-    (kernelComp_sub_ite_eq_of_mul_sub_one hΨΦ') ?_
+    (kernelComp_sub_ite_eq_of_mul_sub_one (map_coefficientComparison_mul_sub_one q hq hΨΦ)) ?_
   rw [hMκ]
-  exact kernelComp_sub_ite_eq_of_mul_sub_one hΦΨ'
+  exact kernelComp_sub_ite_eq_of_mul_sub_one
+    (map_coefficientComparison_mul_sub_one_algebraMap q hq hΦΨ)
 
 end Field
 
