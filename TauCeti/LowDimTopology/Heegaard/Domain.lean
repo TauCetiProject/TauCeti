@@ -546,13 +546,6 @@ theorem add (hD : H.IsDomainBetween x y D) (hE : H.IsDomainBetween y w E) :
 theorem neg (hD : H.IsDomainBetween x y D) : H.IsDomainBetween y x (-D) := by
   refine ⟨?_, ?_⟩ <;> simp only [map_neg, hD.1, hD.2, neg_sub]
 
-/-- Removing copies of the whole surface from a domain from `x` to `y` gives a domain from `x` to
-`y`, since the whole surface has no boundary. -/
-theorem sub_smul_one (hD : H.IsDomainBetween x y D) (m : ℤ) :
-    H.IsDomainBetween x y (D - m • 1) := by
-  refine ⟨?_, ?_⟩ <;> simp only [map_sub, map_zsmul, alphaBoundary_one, betaBoundary_one,
-    smul_zero, sub_zero, hD.1, hD.2]
-
 /-- On an `α`-curve where `x` and `y` differ, the point of `x` is a corner of every domain from
 `x` to `y`, at which the boundary of its `α`-part has coefficient `-1`. -/
 theorem alphaArcBoundary_alphaBoundary_point_left
