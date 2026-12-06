@@ -7,12 +7,13 @@ module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.MvPowerSeries.Inverse
-public import TauCeti.RingTheory.RegularLocalRing.Basic
+-- The instances making `MvPowerSeries σ O` factorial over a regular local ring `O` and finite `σ`,
+-- so that `prime_X_mul_X_add_C_pow_mul` applies there.
+public import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
+public import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 import TauCeti.RingTheory.MvPowerSeries.Dvd
 import TauCeti.RingTheory.MvPowerSeries.NonZeroDivisors
 import TauCeti.RingTheory.MvPowerSeries.Rescale
-import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
-import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
 /-!
 # Crossing elements of multivariate power series
@@ -39,8 +40,8 @@ are divisible by `X i`, while their product is `X i * X j`, which is not divisib
 ## Main results
 
 * `MvPowerSeries.irreducible_X_mul_X_add_C_pow_mul`: the crossing element is irreducible.
-* `MvPowerSeries.prime_X_mul_X_add_C_pow_mul`: over a regular local ring in finitely many
-  variables, the crossing element is prime.
+* `MvPowerSeries.prime_X_mul_X_add_C_pow_mul`: when `MvPowerSeries σ O` is factorial, for
+  instance over a regular local ring in finitely many variables, the crossing element is prime.
 * `MvPowerSeries.span_X_mul_X_add_C_pow_mul_ne_span_X`: its ideal is not `(X i)`.
 * `MvPowerSeries.span_X_mul_X_add_C_pow_mul_eq_span_iff`: two crossing ideals coincide exactly
   when the second crossing element divides the difference of the two coefficients `u₁ - u₂`.
@@ -129,13 +130,13 @@ theorem irreducible_X_mul_X_add_C_pow_mul [IsDomain O] {ϖ : O} (hϖ : Prime ϖ)
   have := X_dvd_iff.1 hdvd (Finsupp.single j 1) (by simp [hij])
   simp [coeff_X] at this
 
-/-- **Prime crossing** (BHHMS23, Lemma 3.3.1, with primality). Over a regular local ring `O`, for
-instance a discrete valuation ring with uniformiser `ϖ`, in finitely many variables, the crossing
-element `X i * X j + C (ϖ ^ d) * u` is prime whenever `ϖ` is prime, `i ≠ j`, `d > 0` and `u` is a
-unit. -/
-theorem prime_X_mul_X_add_C_pow_mul [Finite σ] [IsRegularLocalRing O] {ϖ : O} (hϖ : Prime ϖ)
-    {i j : σ} (hij : i ≠ j) {d : ℕ} (hd : 0 < d) {u : MvPowerSeries σ O} (hu : IsUnit u) :
-    Prime (X i * X j + C (ϖ ^ d) * u) :=
+/-- **Prime crossing** (BHHMS23, Lemma 3.3.1, with primality). Over a domain `O` whose power
+series ring `MvPowerSeries σ O` is factorial, for instance a regular local ring such as a discrete
+valuation ring with uniformiser `ϖ` in finitely many variables, the crossing element
+`X i * X j + C (ϖ ^ d) * u` is prime whenever `ϖ` is prime, `i ≠ j`, `d > 0` and `u` is a unit. -/
+theorem prime_X_mul_X_add_C_pow_mul [IsDomain O] [UniqueFactorizationMonoid (MvPowerSeries σ O)]
+    {ϖ : O} (hϖ : Prime ϖ) {i j : σ} (hij : i ≠ j) {d : ℕ} (hd : 0 < d) {u : MvPowerSeries σ O}
+    (hu : IsUnit u) : Prime (X i * X j + C (ϖ ^ d) * u) :=
   UniqueFactorizationMonoid.irreducible_iff_prime.1
     (irreducible_X_mul_X_add_C_pow_mul hϖ hij hd hu)
 
