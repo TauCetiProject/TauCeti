@@ -10,12 +10,13 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.
 public import TauCeti.RepresentationTheory.OfGL
 public import TauCeti.Topology.Instances.Matrix
 -- Non-public: used only inside proofs.
-import TauCeti.GroupTheory.QuotientGroup.Extension
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charpoly
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Density
 import TauCeti.RepresentationTheory.BrauerNesbitt
 import TauCeti.RepresentationTheory.Semisimple.Restriction
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Gluing Galois representations from open normal subgroups along most Frobenii
@@ -36,16 +37,16 @@ satisfies characteristic-polynomial approximation by `P` along `mostFrobenii F`
 (`TauCeti.GaloisRep.exists_glued_of_open_subgroups`).
 
 The proof proceeds in three modular steps:
-1. `MonoidHom.existsUnique_extend_of_sup_eq_top` (in `TauCeti.GroupTheory.QuotientGroup.Extension`):
+1. `MonoidHom.existsUnique_extend_of_sup_eq_top` (in `TauCeti.GroupTheory.QuotientGroup.KerEquiv`):
    a homomorphism `ρ₀ : N₀ →* M` that vanishes on `N₀ ⊓ K` for a normal subgroup `K` with
    `N₀ ⊔ K = ⊤` extends uniquely to `R : G →* M` killing `K`.
 2. `TauCeti.GaloisRep.exists_conj_on_inf_of_mostFrobenii_approx`: two continuous semisimple
    representations on open normal subgroups of `G_F` sharing characteristic-polynomial approximation
    along `mostFrobenii F` have equal characteristic polynomials on the intersection (by
    `TauCeti.GaloisRep.charpoly_eq_of_mostFrobeniiAt_approx`) and are therefore conjugate there by
-   Clifford's theorem (`Representation.isSemisimpleRepresentation_comp_subtype`), Brauer–Nesbitt
+   Clifford's theorem (`Representation.isSemisimpleRepresentation_comp_inclusion`), Brauer–Nesbitt
    (`Representation.nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation`), and
-   `Representation.exists_conj_of_ofGL_equiv`.
+   `Representation.Equiv.exists_conj_ofGL`.
 3. `TauCeti.GaloisRep.eventually_mostFrobenii_approx_of_locally_conj`: local conjugacy on a
    covering family of open subgroups transfers fiberwise characteristic-polynomial approximation
    along `mostFrobenii F` via Chebotarev existence (`IsOpen.exists_frobeniusDatum_mem`).
@@ -106,25 +107,24 @@ theorem exists_conj_on_inf_of_mostFrobenii_approx {K n : Type*} [Field K]
       ρ₀ (Subgroup.inclusion inf_le_left g) = Q * ρ₁ (Subgroup.inclusion inf_le_right g) * Q⁻¹ := by
   let ι₀ : ↥(N₀ ⊓ N₁) →* N₀ := Subgroup.inclusion inf_le_left
   let ι₁ : ↥(N₀ ⊓ N₁) →* N₁ := Subgroup.inclusion inf_le_right
-  have h_ss {M : Subgroup (Field.absoluteGaloisGroup F)} (hM : N₀ ⊓ N₁ ≤ M)
-      (ρ : M →* GL n K) [hρ : (Representation.ofGL ρ).IsSemisimpleRepresentation] :
-      (Representation.ofGL (ρ.comp (Subgroup.inclusion hM))).IsSemisimpleRepresentation := by
-    let S : Subgroup M := (N₀ ⊓ N₁).subgroupOf M
-    have : S.Normal := Subgroup.normal_subgroupOf
-    have e : Representation.ofGL (ρ.comp (Subgroup.inclusion hM)) =
-        ((Representation.ofGL ρ).comp S.subtype).comp
-          (Subgroup.subgroupOfEquivOfLe hM).symm.toMonoidHom :=
-      MonoidHom.ext fun g ↦ by simp [Representation.ofGL_apply]; rfl
-    exact e ▸ (MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
-      (Subgroup.subgroupOfEquivOfLe hM).symm.surjective _).mpr
-      (Representation.isSemisimpleRepresentation_comp_subtype (Representation.ofGL ρ) S)
-  have h_ss₀ := h_ss inf_le_left ρ₀; have h_ss₁ := h_ss inf_le_right ρ₁
+  have h_ss₀ : (Representation.ofGL (ρ₀.comp ι₀)).IsSemisimpleRepresentation := by
+    have heq : Representation.ofGL (ρ₀.comp ι₀) = (Representation.ofGL ρ₀).comp ι₀ := by
+      ext g; simp [Representation.ofGL_apply]
+    rw [heq]
+    exact Representation.isSemisimpleRepresentation_comp_inclusion inf_le_left
+      (Representation.ofGL ρ₀)
+  have h_ss₁ : (Representation.ofGL (ρ₁.comp ι₁)).IsSemisimpleRepresentation := by
+    have heq : Representation.ofGL (ρ₁.comp ι₁) = (Representation.ofGL ρ₁).comp ι₁ := by
+      ext g; simp [Representation.ofGL_apply]
+    rw [heq]
+    exact Representation.isSemisimpleRepresentation_comp_inclusion inf_le_right
+      (Representation.ofGL ρ₁)
   have h_cp (g : ↥(N₀ ⊓ N₁)) :
       (Representation.ofGL (ρ₀.comp ι₀) g).charpoly =
         (Representation.ofGL (ρ₁.comp ι₁) g).charpoly := by
-    have hlin (M : Matrix n n K) : Matrix.toLin' M = M.mulVecLin := rfl
     rw [Representation.ofGL_apply, Representation.ofGL_apply, MonoidHom.comp_apply,
-      MonoidHom.comp_apply, hlin, hlin, Matrix.charpoly_mulVecLin, Matrix.charpoly_mulVecLin]
+      MonoidHom.comp_apply, Matrix.toLin'_apply', Matrix.toLin'_apply',
+      Matrix.charpoly_mulVecLin, Matrix.charpoly_mulVecLin]
     exact charpoly_eq_of_mostFrobeniiAt_approx
       (fun s hs ↦ hN₀.isOpenMap_subtypeVal.image_mem_nhds hs)
       (fun s hs ↦ hN₁.isOpenMap_subtypeVal.image_mem_nhds hs)
@@ -134,7 +134,7 @@ theorem exists_conj_on_inf_of_mostFrobenii_approx {K n : Type*} [Field K]
       (fun i U hU ↦ (hρ₁_approx i U hU).filter_mono (mostFrobeniiAt_le_mostFrobenii _)) rfl
   obtain ⟨e⟩ := Representation.nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation
     (Representation.ofGL (ρ₀.comp ι₀)) (Representation.ofGL (ρ₁.comp ι₁)) h_cp
-  exact Representation.exists_conj_of_ofGL_equiv e
+  exact e.exists_conj_ofGL
 
 /-- If `R : G_F →* GL n K` is conjugate on each open subgroup `N t` to a representation `ρ t`
 satisfying fiberwise approximation by `P` at coefficient index `i` along `mostFrobenii F`, and
@@ -226,22 +226,30 @@ theorem exists_glued_of_open_subgroups {K n ι : Type*} [Field K]
     exact h_mul ▸ hQ t ⟨(g : Field.absoluteGaloisGroup F) * y', hgy, (g * y').prop⟩
   have h_sup : N₀ ⊔ L = ⊤ := h_gen L fun s hs c ↦
     Subgroup.mem_iInf.mpr fun t ↦ let ⟨hm, h1⟩ := h_kill s hs c t; ⟨⟨c * s * c⁻¹, hm⟩, h1, rfl⟩
-  have h_decomp (g : Field.absoluteGaloisGroup F) : ∃ x ∈ N₀, ∃ k ∈ L, x * k = g :=
-    Set.mem_mul.mp ((Subgroup.mul_normal N₀ L).symm ▸ h_sup.symm ▸ Subgroup.mem_top g)
   have h_ker (y : N₀) (hy : (y : Field.absoluteGaloisGroup F) ∈ L) : ρ₀ y = 1 := by
     obtain ⟨y₀, -, -⟩ := isOpen_univ.exists_frobeniusDatum_mem (F := F) Set.univ_nonempty
       (Eventually.of_forall fun _ ↦ trivial)
     obtain ⟨t₀, -⟩ := h_frob y₀
-    simpa [Subtype.ext (one_mul (y : Field.absoluteGaloisGroup F))] using
-      h_conj t₀ 1 y hy (by simp [y.prop])
+    have h1y : (⟨(1 : N t₀) * (y : Field.absoluteGaloisGroup F), by simp [y.prop]⟩ : N₀) = y :=
+      Subtype.ext (one_mul _)
+    have h := h_conj t₀ 1 y hy (by simp [y.prop])
+    rw [h1y] at h
+    simpa using h
   obtain ⟨R, ⟨hR_comp, hR_ker⟩, -⟩ := ρ₀.existsUnique_extend_of_sup_eq_top h_sup h_ker
   have hR_cont : Continuous R :=
-    continuous_of_continuousAt_one R fun W hW ↦ hN₀_open.isOpenMap_subtypeVal.nhds_le 1
-      ((hρ₀_cont.congr (DFunLike.congr_fun hR_comp.symm)).tendsto 1 hW)
-  have hR_ss : (Representation.ofGL R).IsSemisimpleRepresentation :=
-    (R.isSemisimpleRepresentation_ofGL_iff_comp_subtype h_sup hR_ker).mpr (hR_comp.symm ▸ hρ₀_ss)
+    (R.continuous_iff_continuous_domRestrict_of_isOpen hN₀_open).mpr
+      (hρ₀_cont.congr fun g ↦ DFunLike.congr_fun hR_comp.symm g)
+  have hR_ss : (Representation.ofGL R).IsSemisimpleRepresentation := by
+    refine ((Representation.ofGL R).isSemisimpleRepresentation_iff_comp_subtype_of_sup_eq_top
+      h_sup fun k hk ↦ by
+        simp [Representation.ofGL_apply, MonoidHom.mem_ker.mp (hR_ker hk),
+          Module.End.one_eq_id]).mpr ?_
+    have heq : (Representation.ofGL R).comp N₀.subtype = Representation.ofGL ρ₀ := by
+      ext g; simp [Representation.ofGL_apply, ← DFunLike.congr_fun hR_comp g]
+    rw [heq]
+    exact hρ₀_ss
   have hR_conj (t : ι) (g : N t) : R g = Q t * ρ t g * (Q t)⁻¹ := by
-    obtain ⟨x, hx, k, hk, hxk⟩ := h_decomp g
+    obtain ⟨x, hx, k, hk, hxk⟩ := Subgroup.exists_mul_eq_of_sup_eq_top h_sup g
     have hg_inv : (g : Field.absoluteGaloisGroup F) * k⁻¹ ∈ N₀ := by
       rw [← hxk, mul_inv_cancel_right]; exact hx
     have hR_eq : R g = ρ₀ ⟨(g : Field.absoluteGaloisGroup F) * k⁻¹, hg_inv⟩ := by

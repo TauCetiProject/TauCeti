@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.Basic
-public import TauCeti.RepresentationTheory.OfGL
 public import TauCeti.RepresentationTheory.Subrepresentation.RelativeMaschke
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 import Mathlib.GroupTheory.QuotientGroup.Basic
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # Semisimplicity under restriction to normal and finite-index subgroups
@@ -33,8 +33,11 @@ indices that occur are finite.
   apply the relative Maschke theorem (`Representation.isSemisimpleRepresentation_of_comp_subtype`)
   to `N ≤ H`.
 * **Restriction across a complementary normal kernel.** If `N₀ ⊔ K = ⊤` with `K` normal and
-  `R : G →* GL n k` kills `K`, then `Representation.ofGL R` is semisimple if and only if its
-  restriction to `N₀` is semisimple (`MonoidHom.isSemisimpleRepresentation_ofGL_iff_comp_subtype`).
+  `ρ : Representation k G V` kills `K`, then `ρ` is semisimple if and only if its restriction to
+  `N₀` is semisimple (`Representation.isSemisimpleRepresentation_iff_comp_subtype_of_sup_eq_top`).
+* **Restriction along a subgroup inclusion.** If `H ≤ M` with `H` normal in `G`, restriction of a
+  finite-dimensional semisimple representation of `M` along `Subgroup.inclusion` to `H` is
+  semisimple (`Representation.isSemisimpleRepresentation_comp_inclusion`).
 
 ## References
 
@@ -89,29 +92,37 @@ theorem isSemisimpleRepresentation_comp_subtype_of_normal_le (ρ : Representatio
     infer_instance
   exact isSemisimpleRepresentation_of_comp_subtype _ (N.subgroupOf H)
 
-end Representation
+/-- **Restriction along an inclusion of a normal subgroup preserves semisimplicity.** If `H ≤ M`
+with `H` normal in `G`, then restricting a finite-dimensional semisimple representation of `M`
+along `Subgroup.inclusion hHM : H →* M` yields a semisimple representation of `H`. -/
+theorem isSemisimpleRepresentation_comp_inclusion {H M : Subgroup G} [H.Normal] (hHM : H ≤ M)
+    (ρ : Representation k M V) [FiniteDimensional k V] [ρ.IsSemisimpleRepresentation] :
+    IsSemisimpleRepresentation (ρ.comp (Subgroup.inclusion hHM)) := by
+  let S : Subgroup M := H.subgroupOf M
+  have : S.Normal := Subgroup.normal_subgroupOf
+  -- `S.subtype ((Subgroup.subgroupOfEquivOfLe hHM).symm g)` and `Subgroup.inclusion hHM g` are
+  -- both `⟨(g : G), hHM g.2⟩` in `M`.
+  have e : ρ.comp (Subgroup.inclusion hHM) =
+      (ρ.comp S.subtype).comp (Subgroup.subgroupOfEquivOfLe hHM).symm.toMonoidHom :=
+    MonoidHom.ext fun _ ↦ rfl
+  rw [e]
+  exact (MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
+    (Subgroup.subgroupOfEquivOfLe hHM).symm.surjective _).mpr
+    (isSemisimpleRepresentation_comp_subtype ρ S)
 
-/-- If `N₀ ⊔ K = ⊤` with `K` normal and `R : G →* GL n A` kills `K`, then `Representation.ofGL R`
-is semisimple if and only if its restriction to `N₀` is semisimple. -/
-theorem MonoidHom.isSemisimpleRepresentation_ofGL_iff_comp_subtype {G A n : Type*} [Group G]
-    [Field A] [Fintype n] [DecidableEq n] {N₀ K : Subgroup G} [K.Normal] (R : G →* GL n A)
-    (h_sup : N₀ ⊔ K = ⊤) (h_ker : K ≤ R.ker) :
-    (Representation.ofGL R).IsSemisimpleRepresentation ↔
-      (Representation.ofGL (R.comp N₀.subtype)).IsSemisimpleRepresentation := by
-  let Rbar : (G ⧸ K) →* GL n A := QuotientGroup.lift K R h_ker
-  have h_surj : Function.Surjective ((QuotientGroup.mk' K).comp N₀.subtype) := by
-    intro q
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    have hg : g ∈ ((N₀ ⊔ K : Subgroup G) : Set G) := h_sup ▸ Subgroup.mem_top g
-    rw [Subgroup.mul_normal] at hg
-    obtain ⟨x, hx, k, hk, rfl⟩ := Set.mem_mul.mp hg
-    refine ⟨⟨x, hx⟩, ?_⟩
-    simp [(QuotientGroup.eq_one_iff k).mpr hk]
-  have h_eq : (Representation.ofGL Rbar).comp (QuotientGroup.mk' K) = Representation.ofGL R := by
-    ext g v i; simp [Rbar]
-  have h_eq₀ : (Representation.ofGL Rbar).comp ((QuotientGroup.mk' K).comp N₀.subtype) =
-      Representation.ofGL (R.comp N₀.subtype) := by
-    ext x v i; simp [Rbar]
-  rw [← h_eq, ← h_eq₀,
+/-- If `N₀ ⊔ K = ⊤` with `K` normal and `ρ : Representation k G V` kills `K`, then `ρ` is
+semisimple if and only if its restriction to `N₀` is semisimple. -/
+theorem isSemisimpleRepresentation_iff_comp_subtype_of_sup_eq_top (ρ : Representation k G V)
+    {N₀ K : Subgroup G} [K.Normal] (h_sup : N₀ ⊔ K = ⊤) (h_ker : K ≤ ρ.ker) :
+    ρ.IsSemisimpleRepresentation ↔ IsSemisimpleRepresentation (ρ.comp N₀.subtype) := by
+  let ρbar : Representation k (G ⧸ K) V := QuotientGroup.lift K ρ h_ker
+  have h_eq : ρbar.comp (QuotientGroup.mk' K) = ρ := by
+    ext g v; simp [ρbar]
+  have h_eq₀ : ρbar.comp ((QuotientGroup.mk' K).comp N₀.subtype) = ρ.comp N₀.subtype := by
+    ext x v; simp [ρbar]
+  rw [← h_eq₀, ← h_eq,
     MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _ (QuotientGroup.mk'_surjective K),
-    MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _ h_surj]
+    MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
+      (QuotientGroup.mk'_comp_subtype_surjective_of_sup_eq_top h_sup)]
+
+end Representation
