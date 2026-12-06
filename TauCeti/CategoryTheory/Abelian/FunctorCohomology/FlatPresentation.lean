@@ -9,17 +9,22 @@ public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.Algebra.Category.Grp.FunctorTensor
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 /-!
 # Flat-valued projective presentations of functors to abelian groups
 
-Every functor `M : C ⥤ AddCommGrpCat` admits a short exact sequence `0 → K → P → M → 0` with `P`
-projective and both `P` and `K` having flat values
-(`CategoryTheory.Abelian.exists_flat_projective_shortExact`).
-The projective functor `P` is constructed as a coproduct of free abelian functors on corepresentable
-functors, so its projectivity follows from `CategoryTheory.projective_free` and its flatness from
-the fact that free abelian group functors preserve coproducts and take free values.
+Every functor `M : C ⥤ AddCommGrpCat` admits an epimorphism `∐_i ℤ[h_{c_i}] ⟶ M` from a
+coproduct of free abelian functors on corepresentable functors `uliftCoyoneda`
+(`CategoryTheory.Abelian.exists_epi_coproduct_free_uliftCoyoneda`). Together with the comparison
+isomorphism `∐_i ℤ[h_{c_i}] ≅ ℤ[∐_i h_{c_i}]`
+(`CategoryTheory.Abelian.sigmaFreeUliftCoyonedaIso`), this yields both:
+
+* `CategoryTheory.Abelian.exists_free_coproduct_uliftCoyoneda_shortExact`: a short exact sequence
+  `0 → K → ℤ[∐_i h_{c_i}] → M → 0`;
+* `CategoryTheory.Abelian.exists_flat_projective_shortExact`: a short exact sequence
+  `0 → K → P → M → 0` with `P` projective and both `P` and `K` having flat values.
 
 ## References
 
@@ -36,6 +41,18 @@ open CategoryTheory Limits
 universe w v u
 
 namespace CategoryTheory.Abelian
+
+/-- The canonical isomorphism `∐_i ℤ[h_{c_i}] ≅ ℤ[∐_i h_{c_i}]` witnessing that whiskering on the
+right by `AddCommGrpCat.free` preserves coproducts of corepresentable functors. -/
+noncomputable def sigmaFreeUliftCoyonedaIso {C : Type u} [Category.{v} C]
+    {ι : Type (max u v w)} (c : ι → C) :
+    (∐ fun i : ι ↦ uliftCoyoneda.{max u w}.obj (Opposite.op (c i)) ⋙ AddCommGrpCat.free) ≅
+      (∐ fun i : ι ↦ uliftCoyoneda.{max u w}.obj (Opposite.op (c i))) ⋙ AddCommGrpCat.free := by
+  let R (i : ι) : C ⥤ Type (max u v w) := uliftCoyoneda.{max u w}.obj (Opposite.op (c i))
+  let F := (Functor.whiskeringRight C (Type (max u v w)) AddCommGrpCat.{max u v w}).obj
+    AddCommGrpCat.free
+  have := (Adjunction.whiskerRight C AddCommGrpCat.adj).leftAdjoint_preservesColimits
+  simpa only [F, R, Functor.whiskeringRight_obj_obj] using asIso (sigmaComparison F R)
 
 /-- Every functor `M : C ⥤ AddCommGrpCat.{max u v w}` admits an epimorphism from a coproduct of
 free abelian functors on corepresentable functors `uliftCoyoneda`. -/
@@ -63,6 +80,20 @@ lemma exists_epi_coproduct_free_uliftCoyoneda {C : Type u} [Category.{v} C]
     exact happ
   exact ⟨ι, Sigma.fst, p, NatTrans.epi_of_epi_app p⟩
 
+/-- Every functor `M : C ⥤ AddCommGrpCat.{max u v w}` fits into a short exact sequence
+`0 ⟶ K ⟶ ℤ[∐_i h_{c_i}] ⟶ M ⟶ 0` from the free abelian functor on a coproduct of corepresentable
+functors `uliftCoyoneda`. -/
+theorem exists_free_coproduct_uliftCoyoneda_shortExact {C : Type u} [Category.{v} C]
+    (M : C ⥤ AddCommGrpCat.{max u v w}) :
+    ∃ (ι : Type (max u v w)) (c : ι → C) (S : ShortComplex (C ⥤ AddCommGrpCat.{max u v w})),
+      S.ShortExact ∧ S.X₃ = M ∧
+        S.X₂ = (∐ fun i : ι ↦ uliftCoyoneda.{max u w}.obj (Opposite.op (c i))) ⋙
+          AddCommGrpCat.free := by
+  obtain ⟨ι, c, pCoprod, hpCoprod⟩ := exists_epi_coproduct_free_uliftCoyoneda M
+  let p := (sigmaFreeUliftCoyonedaIso c).inv ≫ pCoprod
+  have : Epi p := epi_comp _ _
+  exact ⟨ι, c, ShortComplex.kernelSequence p, TauCeti.kernelSequence_shortExact p, rfl, rfl⟩
+
 /-- Every functor `M : C ⥤ AddCommGrpCat` fits into a short exact sequence `0 → K → P → M → 0`
 with `P` projective and both `P` and `K` flat-valued. -/
 lemma exists_flat_projective_shortExact {C : Type u} [Category.{v} C]
@@ -72,20 +103,12 @@ lemma exists_flat_projective_shortExact {C : Type u} [Category.{v} C]
   obtain ⟨ι, c, p, hp⟩ := exists_epi_coproduct_free_uliftCoyoneda M
   let R (i : ι) : C ⥤ Type (max u v w) := uliftCoyoneda.{max u w}.obj (Opposite.op (c i))
   let P : C ⥤ AddCommGrpCat.{max u v w} := ∐ fun i : ι ↦ R i ⋙ AddCommGrpCat.free
-  -- The whiskered free functor preserves colimits, so `sigmaComparison F R` is an isomorphism,
-  -- transporting flatness from the free abelian functor `F.obj (∐ R)` to `P`.
-  let F := (Functor.whiskeringRight C (Type (max u v w)) AddCommGrpCat.{max u v w}).obj
-    AddCommGrpCat.free
-  have := (Adjunction.whiskerRight C AddCommGrpCat.adj).leftAdjoint_preservesColimits
-  have hfree_flat : (F.obj (∐ R)).HasFlatValues := ⟨fun c ↦
+  have hfree_flat : ((∐ R) ⋙ AddCommGrpCat.free).HasFlatValues := ⟨fun c ↦
     Module.Flat.of_linearEquiv (FreeAddCommGroup.equivFinsupp ((∐ R).obj c)).toIntLinearEquiv⟩
-  have hP_flat : P.HasFlatValues := by
-    have hcomp_flat : (∐ fun i ↦ F.obj (R i)).HasFlatValues :=
-      Functor.HasFlatValues.of_mono (asIso (sigmaComparison F R)).hom
-    simpa only [F, Functor.whiskeringRight_obj_obj] using hcomp_flat
+  have hP_flat : P.HasFlatValues :=
+    Functor.HasFlatValues.of_mono (sigmaFreeUliftCoyonedaIso c).hom
   exact ⟨kernel p, P, kernel.ι p, p, kernel.condition p,
-    ShortComplex.ShortExact.mk' (ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel p))
-      inferInstance hp,
+    TauCeti.kernelSequence_shortExact p,
     inferInstance, hP_flat, Functor.HasFlatValues.of_mono (kernel.ι p)⟩
 
 end CategoryTheory.Abelian
