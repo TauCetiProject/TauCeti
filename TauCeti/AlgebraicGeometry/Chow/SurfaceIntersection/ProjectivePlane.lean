@@ -122,7 +122,7 @@ line-bundle classes with the same intersection number with every class are equal
 intersection with the class of a line is the degree. -/
 theorem numericallyEquivalent_iff_eq_projectivePlane (hV : Module.finrank k V = 3)
     {a b : LineBundleClass (Proj 𝒮)} : NumericallyEquivalent k (Proj 𝒮) a b ↔ a = b := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ NumericallyEquivalent.refl a⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ numericallyEquivalent_iff.2 fun _ ↦ rfl⟩
   have hl := h.classIntersectionNumber_right
     (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩)
   rw [classIntersectionNumber_projectivePlane hV, classIntersectionNumber_projectivePlane hV,

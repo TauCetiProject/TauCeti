@@ -33,8 +33,8 @@ this is numerical equivalence of divisors in the sense of Fulton, *Intersection 
   zero).
 * `Chow.classIntersectionNumber k S a b`: the descended pairing on `LineBundleClass S`, given by
   `LineBundleClass.eulerCharBelow` in `Chow.classIntersectionNumber_eq`.
-* `Chow.NumericallyEquivalent k S a b`: `a · c = b · c` for every class `c`, an equivalence
-  relation.
+* `Chow.NumericallyEquivalent k S a b`: `a · c = b · c` for every class `c`, the kernel
+  `Setoid.ker` of the pairing.
 * `Chow.Num k S`: line-bundle classes modulo numerical equivalence, with the descents
   `Chow.Num.lift` and `Chow.Num.lift₂` of functions invariant under numerical equivalence and
   `Chow.Num.intersectionNumber`, the descended pairing, which separates points
@@ -49,7 +49,7 @@ the degree of `L`, so the pairing vanishes identically and `Num` is a single poi
 `NumericallyEquivalent` and `Num` are only meaningful on surfaces. The
 bilinearity of the pairing, and with it the group structure on `Num`, rest on the numerical
 polynomial of Stacks, Lemma 33.45.1 (0BEM), and are not part of this file; so `Num` is the
-quotient type of the setoid of numerical equivalence.
+quotient type of the kernel setoid `Setoid.ker (Chow.classIntersectionNumber k S)`.
 -/
 
 public section
@@ -211,40 +211,23 @@ variable (k S)
 /-- Two line-bundle classes are numerically equivalent when they have the same surface
 intersection number `Chow.classIntersectionNumber` with every line-bundle class (Hartshorne,
 *Algebraic Geometry*, §V.1). On a smooth proper surface of pure dimension two this agrees with
-numerical equivalence in the sense of Fulton, *Intersection Theory*, §19.1. -/
+numerical equivalence in the sense of Fulton, *Intersection Theory*, §19.1. This is the kernel
+`Setoid.ker` of the curried pairing `a ↦ (c ↦ a · c)`. -/
 def NumericallyEquivalent (a b : LineBundleClass S) : Prop :=
-  ∀ c, classIntersectionNumber k S a c = classIntersectionNumber k S b c
+  Setoid.ker (classIntersectionNumber k S) a b
 
 variable {k S}
 
 lemma numericallyEquivalent_iff {a b : LineBundleClass S} :
     NumericallyEquivalent k S a b ↔
       ∀ c, classIntersectionNumber k S a c = classIntersectionNumber k S b c :=
-  Iff.rfl
+  Setoid.ker_def.trans funext_iff
 
 /-- Numerically equivalent classes have the same intersection number with every class. -/
 lemma NumericallyEquivalent.classIntersectionNumber_right {a b : LineBundleClass S}
     (h : NumericallyEquivalent k S a b) (c : LineBundleClass S) :
     classIntersectionNumber k S a c = classIntersectionNumber k S b c :=
-  h c
-
-@[refl, simp]
-lemma NumericallyEquivalent.refl (a : LineBundleClass S) : NumericallyEquivalent k S a a :=
-  fun _ ↦ rfl
-
-@[symm]
-lemma NumericallyEquivalent.symm {a b : LineBundleClass S} (h : NumericallyEquivalent k S a b) :
-    NumericallyEquivalent k S b a :=
-  fun c ↦ (h c).symm
-
-@[trans]
-lemma NumericallyEquivalent.trans {a b c : LineBundleClass S} (h₁ : NumericallyEquivalent k S a b)
-    (h₂ : NumericallyEquivalent k S b c) : NumericallyEquivalent k S a c :=
-  fun d ↦ (h₁ d).trans (h₂ d)
-
-/-- Numerical equivalence is an equivalence relation. -/
-lemma numericallyEquivalent_equivalence : Equivalence (NumericallyEquivalent k S) :=
-  ⟨NumericallyEquivalent.refl, NumericallyEquivalent.symm, NumericallyEquivalent.trans⟩
+  numericallyEquivalent_iff.1 h c
 
 /-- A class is numerically trivial when it has intersection number zero with every class. -/
 lemma numericallyEquivalent_one_right {a : LineBundleClass S} :
@@ -253,35 +236,29 @@ lemma numericallyEquivalent_one_right {a : LineBundleClass S} :
 
 /-- A class is numerically trivial when it has intersection number zero with every class. -/
 lemma numericallyEquivalent_one_left {a : LineBundleClass S} :
-    NumericallyEquivalent k S 1 a ↔ ∀ c, classIntersectionNumber k S a c = 0 :=
-  ⟨fun h ↦ numericallyEquivalent_one_right.1 h.symm,
-    fun h ↦ (numericallyEquivalent_one_right.2 h).symm⟩
+    NumericallyEquivalent k S 1 a ↔ ∀ c, classIntersectionNumber k S a c = 0 := by
+  simp only [numericallyEquivalent_iff, classIntersectionNumber_one_left, @eq_comm ℤ 0]
 
 /-- Numerically equivalent classes have the same intersection number with every class, also
 when the class is put on the left. -/
 lemma NumericallyEquivalent.classIntersectionNumber_left {a b : LineBundleClass S}
     (h : NumericallyEquivalent k S a b) (c : LineBundleClass S) :
     classIntersectionNumber k S c a = classIntersectionNumber k S c b := by
-  rw [classIntersectionNumber_comm, h c, classIntersectionNumber_comm]
+  rw [classIntersectionNumber_comm, h.classIntersectionNumber_right, classIntersectionNumber_comm]
 
 /-- Numerically equivalent classes on both sides have the same intersection number. -/
 lemma NumericallyEquivalent.classIntersectionNumber {a a' b b' : LineBundleClass S}
     (ha : NumericallyEquivalent k S a a') (hb : NumericallyEquivalent k S b b') :
     Chow.classIntersectionNumber k S a b = Chow.classIntersectionNumber k S a' b' :=
-  (ha b).trans (hb.classIntersectionNumber_left a')
+  (ha.classIntersectionNumber_right b).trans (hb.classIntersectionNumber_left a')
 
 variable (k S)
-
-/-- The setoid of numerical equivalence on line-bundle classes. -/
-private def numericalSetoid : Setoid (LineBundleClass S) where
-  r := NumericallyEquivalent k S
-  iseqv := numericallyEquivalent_equivalence
 
 /-- Line-bundle classes modulo numerical equivalence for the surface pairing
 `Chow.classIntersectionNumber` (Hartshorne, *Algebraic Geometry*, §V.1); on a smooth proper
 surface of pure dimension two this is the group of Fulton, *Intersection Theory*, §19.1. -/
 def Num : Type _ :=
-  Quotient (numericalSetoid k S)
+  Quotient (Setoid.ker (classIntersectionNumber k S))
 
 namespace Num
 
@@ -289,7 +266,7 @@ variable {S}
 
 /-- The numerical class of a line-bundle class. -/
 def mk (a : LineBundleClass S) : Num k S :=
-  Quotient.mk (numericalSetoid k S) a
+  Quotient.mk (Setoid.ker (classIntersectionNumber k S)) a
 
 variable {k}
 
@@ -299,13 +276,13 @@ lemma mk_surjective : Function.Surjective (mk k : LineBundleClass S → Num k S)
 @[simp]
 lemma mk_eq_mk_iff {a b : LineBundleClass S} :
     mk k a = mk k b ↔ NumericallyEquivalent k S a b :=
-  Quotient.eq (r := numericalSetoid k S)
+  Quotient.eq (r := Setoid.ker (classIntersectionNumber k S))
 
 /-- Descend a function on line-bundle classes that is invariant under numerical equivalence to
 numerical classes. -/
 def lift {α : Sort*} (f : LineBundleClass S → α)
     (hf : ∀ a b, NumericallyEquivalent k S a b → f a = f b) : Num k S → α :=
-  Quotient.lift (s := numericalSetoid k S) f hf
+  Quotient.lift (s := Setoid.ker (classIntersectionNumber k S)) f hf
 
 @[simp]
 lemma lift_mk {α : Sort*} {f : LineBundleClass S → α}
@@ -326,7 +303,8 @@ equivalence in each argument to numerical classes. -/
 def lift₂ {α : Sort*} (f : LineBundleClass S → LineBundleClass S → α)
     (hf : ∀ a₁ b₁ a₂ b₂, NumericallyEquivalent k S a₁ a₂ → NumericallyEquivalent k S b₁ b₂ →
       f a₁ b₁ = f a₂ b₂) : Num k S → Num k S → α :=
-  Quotient.lift₂ (s₁ := numericalSetoid k S) (s₂ := numericalSetoid k S) f hf
+  Quotient.lift₂ (s₁ := Setoid.ker (classIntersectionNumber k S))
+    (s₂ := Setoid.ker (classIntersectionNumber k S)) f hf
 
 @[simp]
 lemma lift₂_mk_mk {α : Sort*} {f : LineBundleClass S → LineBundleClass S → α}
@@ -373,7 +351,7 @@ lemma ext_intersectionNumber {x y : Num k S}
     (h : ∀ z, intersectionNumber k S x z = intersectionNumber k S y z) : x = y := by
   obtain ⟨a, rfl⟩ := mk_surjective x
   obtain ⟨b, rfl⟩ := mk_surjective y
-  exact mk_eq_mk_iff.2 fun c ↦ h (mk k c)
+  exact mk_eq_mk_iff.2 (numericallyEquivalent_iff.2 fun c ↦ h (mk k c))
 
 end Num
 
