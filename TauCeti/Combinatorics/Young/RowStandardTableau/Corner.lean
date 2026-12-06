@@ -241,4 +241,33 @@ theorem extend_transposition_smul (hc : μ.IsCorner c) (t : RowStandardTableau (
       BraidGroup.symm_transposition, htrans,
       rowIndex_extend]
 
+/-- **The row-reading tableau ends in the last row.** Restoring a corner `c` of the last row of
+`μ` with the largest label extends the row-reading tableau of `μ.erase c` to the row-reading
+tableau of `μ`. -/
+theorem extend_rowSuperstandard (hc : μ.IsCorner c) (hlast : μ.colLen 0 = c.1 + 1) :
+    extend hc (rowSuperstandard (μ.erase c)) = rowSuperstandard μ := by
+  -- Away from `c`, the rows above a cell have the same lengths in `μ` and in `μ.erase c`.
+  have hoff (d : ↥μ.cells) (hd : d.val ≠ c) :
+      extend hc (rowSuperstandard (μ.erase c)) d = rowSuperstandard μ d := by
+    have hrow : d.val.1 < c.1 + 1 := by
+      rw [← hlast, ← YoungDiagram.mem_iff_lt_colLen]
+      exact μ.up_left_mem le_rfl (Nat.zero_le _) d.property
+    apply Fin.ext
+    rw [extend_apply_val_of_ne hc _ d hd, rowSuperstandard_apply_val, rowSuperstandard_apply_val,
+      YoungDiagram.readingIndex_def, YoungDiagram.readingIndex_def]
+    congr 1
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    have := Finset.mem_range.mp hi
+    rw [hc.rowLen_erase, ite_eq_right_iff]
+    omega
+  -- At `c` both tableaux carry the one label missing from the other cells.
+  refine ext fun d ↦ ?_
+  by_cases hd : d.val = c
+  · obtain ⟨e, he⟩ := (rowSuperstandard μ).surjective (extend hc (rowSuperstandard (μ.erase c)) d)
+    by_cases hed : e = d
+    · rw [← he, hed]
+    · refine absurd ((extend hc (rowSuperstandard (μ.erase c))).injective ?_) hed
+      rw [hoff e fun h ↦ hed (Subtype.ext (h.trans hd.symm)), he]
+  · exact hoff d hd
+
 end TauCeti.RowStandardTableau

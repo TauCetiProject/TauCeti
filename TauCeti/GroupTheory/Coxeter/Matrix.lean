@@ -74,6 +74,13 @@ theorem coxeterMatrixA_eq_two (h : (i : ℕ) + 2 ≤ j ∨ (j : ℕ) + 2 ≤ i) 
     CoxeterMatrix.A m i j = 2 := by
   rw [coxeterMatrixA_eq_coxeterMatrixAInfty, coxeterMatrixAInfty_eq_two h]
 
+/-- The type-`A` Coxeter matrix on `Fin m` is the restriction of the type-`A` Coxeter matrix on
+`Fin m'` along `Fin.castLE`, for `m ≤ m'`. -/
+theorem coxeterMatrixA_castLE {m' : ℕ} (h : m ≤ m') (i j : Fin m) :
+    CoxeterMatrix.A m i j = CoxeterMatrix.A m' (Fin.castLE h i) (Fin.castLE h j) := by
+  rw [coxeterMatrixA_eq_coxeterMatrixAInfty, coxeterMatrixA_eq_coxeterMatrixAInfty, Fin.val_castLE,
+    Fin.val_castLE]
+
 end TauCeti
 
 namespace CoxeterMatrix

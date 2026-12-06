@@ -97,6 +97,18 @@ theorem range_parabolicHom :
     obtain ⟨τ, rfl⟩ : ω ∈ Set.range (List.map f) := by rwa [Set.range_list_map]
     exact ⟨cs.wordProd τ, parabolicHom_wordProd cs hf τ⟩
 
+/-- `CoxeterSystem.parabolicHom` carries the standard parabolic subgroup of `J` onto the standard
+parabolic subgroup of `f '' J`. -/
+theorem map_parabolic_parabolicHom (J : Set B) :
+    (cs.parabolic J).map (cs.parabolicHom cs' hf) = cs'.parabolic (f '' J) := by
+  refine le_antisymm ((Subgroup.map_le_iff_le_comap).2 <| cs.parabolic_le_iff.2 fun i hi ↦ ?_)
+    (cs'.parabolic_le_iff.2 ?_)
+  · rw [Subgroup.mem_comap, parabolicHom_simple]
+    exact cs'.simple_mem_parabolic (Set.mem_image_of_mem f hi)
+  · rintro _ ⟨i, hi, rfl⟩
+    rw [← parabolicHom_simple cs hf]
+    exact Subgroup.mem_map_of_mem _ (cs.simple_mem_parabolic hi)
+
 /-- The length in `W'` of the image of `w` is the least length of a word in `B` spelling it: a
 reduced word for it in `W'` has all of its letters in `Set.range f`. -/
 private theorem isLeast_length_parabolicHom (w : W) :
