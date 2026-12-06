@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Component
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
+import TauCeti.Geometry.Manifold.FiberBundle.LocallyConnected
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy

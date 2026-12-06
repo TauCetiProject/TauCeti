@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import TauCeti.Topology.Algebra.ConstMulAction.ComponentStabilizer
-import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # Connected components of the total space of a principal bundle
@@ -39,12 +38,11 @@ defines a locally constant function `y ↦ F(b)` on the total space, for any `b`
 the component of `x₀`
 (`TauCeti.PrincipalBundle.exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent`).
 The charted total space of a fibre bundle of manifolds is locally connected
-(`TauCeti.ManifoldTotalSpace.locallyConnectedSpace`), so these results apply to it.
+(`TauCeti.ManifoldTotalSpace.locallyConnectedSpace` in
+`TauCeti.Geometry.Manifold.FiberBundle.LocallyConnected`), so these results apply to it.
 
 ## Main results
 
-* `TauCeti.ManifoldTotalSpace.locallyConnectedSpace`: the charted total space of a fibre bundle of
-  manifolds is locally connected.
 * `TauCeti.PrincipalBundle.exists_op_smul_mem_connectedComponent`: over a preconnected base, every
   point of the total space has a right translate in the component of `x₀`.
 * `TauCeti.PrincipalBundle.exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent`:
@@ -64,19 +62,6 @@ open Bundle MulOpposite
 open scoped Manifold Topology
 
 namespace TauCeti
-
-/-- **The charted total space of a fibre bundle of manifolds is locally connected**, like every
-space charted on a model with corners
-(`ModelWithCorners.locallyPathConnectedSpace_of_chartedSpace`). -/
-theorem ManifoldTotalSpace.locallyConnectedSpace {B : Type*} (F : Type*) (E : B → Type*)
-    {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] {HB : Type*} [TopologicalSpace HB]
-    (IB : ModelWithCorners ℝ EB HB) [TopologicalSpace B] [ChartedSpace HB B]
-    {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF] {HF : Type*} [TopologicalSpace HF]
-    (IF : ModelWithCorners ℝ EF HF) [TopologicalSpace F] [ChartedSpace HF F]
-    [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] :
-    LocallyConnectedSpace (ManifoldTotalSpace F E) :=
-  have := (IB.prod IF).locallyPathConnectedSpace_of_chartedSpace (ManifoldTotalSpace F E)
-  inferInstance
 
 namespace PrincipalBundle
 
