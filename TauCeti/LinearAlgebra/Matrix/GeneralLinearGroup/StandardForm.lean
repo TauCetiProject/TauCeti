@@ -63,6 +63,13 @@ Choosing a standard form gives the value function `Ideal.standardFormValue`, def
   postcomposition and, under the hypotheses of `Ideal.StandardForm.value_eq_value` at the larger
   level, under enlarging the ideal.
 
+## Implementation notes
+
+The lemmas on `Ideal.standardFormValue` that assume the hypotheses of
+`Ideal.StandardForm.value_eq_value` are not simp lemmas: these hypotheses quantify over
+`GL_n(A, I)` and are not in simp normal form, so the default discharger of `simp` cannot prove
+them, even when they are passed to `simp` as facts. Rewrite with these lemmas instead.
+
 ## References
 
 * H. Bass, J. Milnor, J.-P. Serre, *Solution of the congruence subgroup problem for `SLₙ`
@@ -349,6 +356,171 @@ def ofLE {J : Ideal A} (hIJ : I ≤ J) (s : I.StandardForm g) : J.StandardForm g
   p_mem j := hIJ (s.p_mem j)
   mul_eq := s.mul_eq
 
+/-! ### Fields of the standard forms constructed above -/
+
+/-- The `a`-field of the standard form `one I` of the identity is `1`. -/
+@[simp]
+theorem one_a : (one (n := n) I).a = 1 := (rfl)
+
+/-- The `y`-field of the standard form `one I` of the identity is `0`. -/
+@[simp]
+theorem one_y : (one (n := n) I).y = 0 := (rfl)
+
+/-- The `t`-field of the standard form `one I` of the identity is `0`. -/
+@[simp]
+theorem one_t : (one (n := n) I).t = 0 := (rfl)
+
+/-- The `b`-field of the standard form `one I` of the identity is `1`. -/
+@[simp]
+theorem one_b : (one (n := n) I).b = 1 := (rfl)
+
+/-- The `p`-field of the standard form `one I` of the identity is `0`. -/
+@[simp]
+theorem one_p : (one (n := n) I).p = 0 := (rfl)
+
+section LeftCorner
+
+variable (a : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker)
+  {y : Fin n → A} (hy : ∀ i, y i ∈ I)
+
+/-- The `a`-field of the standard form `leftCorner a hy` of `L(a, y)` is `a`. -/
+@[simp]
+theorem leftCorner_a : (leftCorner a hy).a = a := (rfl)
+
+/-- The `y`-field of the standard form `leftCorner a hy` of `L(a, y)` is `y`. -/
+@[simp]
+theorem leftCorner_y : (leftCorner a hy).y = y := (rfl)
+
+/-- The `t`-field of the standard form `leftCorner a hy` of `L(a, y)` is `0`. -/
+@[simp]
+theorem leftCorner_t : (leftCorner a hy).t = 0 := (rfl)
+
+/-- The `b`-field of the standard form `leftCorner a hy` of `L(a, y)` is `1`. -/
+@[simp]
+theorem leftCorner_b : (leftCorner a hy).b = 1 := (rfl)
+
+/-- The `p`-field of the standard form `leftCorner a hy` of `L(a, y)` is `0`. -/
+@[simp]
+theorem leftCorner_p : (leftCorner a hy).p = 0 := (rfl)
+
+end LeftCorner
+
+section RightCorner
+
+variable (b : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker)
+  {p : Fin n → A} (hp : ∀ j, p j ∈ I)
+
+/-- The `a`-field of the standard form `rightCorner b hp` of `R(b, p)` is `1`. -/
+@[simp]
+theorem rightCorner_a : (rightCorner b hp).a = 1 := (rfl)
+
+/-- The `y`-field of the standard form `rightCorner b hp` of `R(b, p)` is `0`. -/
+@[simp]
+theorem rightCorner_y : (rightCorner b hp).y = 0 := (rfl)
+
+/-- The `t`-field of the standard form `rightCorner b hp` of `R(b, p)` is `0`. -/
+@[simp]
+theorem rightCorner_t : (rightCorner b hp).t = 0 := (rfl)
+
+/-- The `b`-field of the standard form `rightCorner b hp` of `R(b, p)` is `b`. -/
+@[simp]
+theorem rightCorner_b : (rightCorner b hp).b = b := (rfl)
+
+/-- The `p`-field of the standard form `rightCorner b hp` of `R(b, p)` is `p`. -/
+@[simp]
+theorem rightCorner_p : (rightCorner b hp).p = p := (rfl)
+
+end RightCorner
+
+section LeftCornerGLMul
+
+variable (a' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker)
+  {y' : Fin n → A} (hy' : ∀ i, y' i ∈ I) (s : I.StandardForm g)
+
+/-- The `a`-field of `s.leftCornerGLMul a' hy'` is `a' s.a`. -/
+@[simp]
+theorem leftCornerGLMul_a : (s.leftCornerGLMul a' hy').a = a' * s.a := (rfl)
+
+/-- The `y`-field of `s.leftCornerGLMul a' hy'` is `a' s.y + y'`. -/
+@[simp]
+theorem leftCornerGLMul_y :
+    (s.leftCornerGLMul a' hy').y = ((a' : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) *ᵥ s.y + y' :=
+  (rfl)
+
+/-- The `t`-field of `s.leftCornerGLMul a' hy'` is `s.t`. -/
+@[simp]
+theorem leftCornerGLMul_t : (s.leftCornerGLMul a' hy').t = s.t := (rfl)
+
+/-- The `b`-field of `s.leftCornerGLMul a' hy'` is `s.b`. -/
+@[simp]
+theorem leftCornerGLMul_b : (s.leftCornerGLMul a' hy').b = s.b := (rfl)
+
+/-- The `p`-field of `s.leftCornerGLMul a' hy'` is `s.p`. -/
+@[simp]
+theorem leftCornerGLMul_p : (s.leftCornerGLMul a' hy').p = s.p := (rfl)
+
+end LeftCornerGLMul
+
+section MulRightCornerGL
+
+variable (s : I.StandardForm g)
+  (b' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker)
+  {p' : Fin n → A} (hp' : ∀ j, p' j ∈ I)
+
+/-- The `a`-field of `s.mulRightCornerGL b' hp'` is `s.a`. -/
+@[simp]
+theorem mulRightCornerGL_a : (s.mulRightCornerGL b' hp').a = s.a := (rfl)
+
+/-- The `y`-field of `s.mulRightCornerGL b' hp'` is `s.y`. -/
+@[simp]
+theorem mulRightCornerGL_y : (s.mulRightCornerGL b' hp').y = s.y := (rfl)
+
+/-- The `t`-field of `s.mulRightCornerGL b' hp'` is `s.t`. -/
+@[simp]
+theorem mulRightCornerGL_t : (s.mulRightCornerGL b' hp').t = s.t := (rfl)
+
+/-- The `b`-field of `s.mulRightCornerGL b' hp'` is `s.b b'`. -/
+@[simp]
+theorem mulRightCornerGL_b : (s.mulRightCornerGL b' hp').b = s.b * b' := (rfl)
+
+/-- The `p`-field of `s.mulRightCornerGL b' hp'` is `p' + s.p b'`. -/
+@[simp]
+theorem mulRightCornerGL_p :
+    (s.mulRightCornerGL b' hp').p = p' + s.p ᵥ* ((b' : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) :=
+  (rfl)
+
+end MulRightCornerGL
+
+section OfLE
+
+variable {J : Ideal A} (hIJ : I ≤ J) (s : I.StandardForm g)
+
+/-- The `a`-field of `s.ofLE hIJ` is the image of `s.a` in `GL_n(A, J)`. -/
+@[simp]
+theorem ofLE_a :
+    (s.ofLE hIJ).a = Subgroup.inclusion (GeneralLinearGroup.ker_map_quotientMk_mono hIJ) s.a :=
+  (rfl)
+
+/-- The `y`-field of `s.ofLE hIJ` is `s.y`. -/
+@[simp]
+theorem ofLE_y : (s.ofLE hIJ).y = s.y := (rfl)
+
+/-- The `t`-field of `s.ofLE hIJ` is `s.t`. -/
+@[simp]
+theorem ofLE_t : (s.ofLE hIJ).t = s.t := (rfl)
+
+/-- The `b`-field of `s.ofLE hIJ` is the image of `s.b` in `GL_n(A, J)`. -/
+@[simp]
+theorem ofLE_b :
+    (s.ofLE hIJ).b = Subgroup.inclusion (GeneralLinearGroup.ker_map_quotientMk_mono hIJ) s.b :=
+  (rfl)
+
+/-- The `p`-field of `s.ofLE hIJ` is `s.p`. -/
+@[simp]
+theorem ofLE_p : (s.ofLE hIJ).p = s.p := (rfl)
+
+end OfLE
+
 /-! ### Values -/
 
 variable {C : Type*} [MulOneClass C]
@@ -361,22 +533,25 @@ def value (κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker 
 
 variable (κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C)
 
+/-- The value of a standard form `g = L(a, y) e_{n,0}(t) R(b, p)` is `κ(a) κ(b)`. -/
+theorem value_def (s : I.StandardForm g) : s.value κ = κ s.a * κ s.b := (rfl)
+
 /-- The value of the standard form `L(1, 0) e_{n,0}(0) R(1, 0)` of the identity is `1`. -/
 @[simp]
 theorem value_one : (one I).value κ = 1 := by
-  simp [value, one]
+  simp [value_def]
 
 /-- The value of the standard form `L(a, y) e_{n,0}(0) R(1, 0)` of `L(a, y)` is `κ(a)`. -/
 @[simp]
 theorem value_leftCorner (a : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker)
     {y : Fin n → A} (hy : ∀ i, y i ∈ I) : (leftCorner a hy).value κ = κ a := by
-  simp [value, leftCorner]
+  simp [value_def]
 
 /-- The value of the standard form `L(1, 0) e_{n,0}(0) R(b, p)` of `R(b, p)` is `κ(b)`. -/
 @[simp]
 theorem value_rightCorner (b : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker)
     {p : Fin n → A} (hp : ∀ j, p j ∈ I) : (rightCorner b hp).value κ = κ b := by
-  simp [value, rightCorner]
+  simp [value_def]
 
 /-- Multiplying a standard form on the left by `L(a', y')` multiplies its value on the left by
 `κ(a')`. -/
@@ -385,7 +560,7 @@ theorem value_leftCornerGLMul
     (a' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) {y' : Fin n → A}
     (hy' : ∀ i, y' i ∈ I) (s : I.StandardForm g) :
     (s.leftCornerGLMul a' hy').value κ = κ a' * s.value κ := by
-  simp only [value, leftCornerGLMul, ← map_mul, mul_assoc]
+  simp only [value_def, leftCornerGLMul_a, leftCornerGLMul_b, ← map_mul, mul_assoc]
 
 /-- Multiplying a standard form on the right by `R(b', p')` multiplies its value on the right by
 `κ(b')`. -/
@@ -393,13 +568,13 @@ theorem value_leftCornerGLMul
 theorem value_mulRightCornerGL (s : I.StandardForm g)
     (b' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) {p' : Fin n → A}
     (hp' : ∀ j, p' j ∈ I) : (s.mulRightCornerGL b' hp').value κ = s.value κ * κ b' := by
-  simp only [value, mulRightCornerGL, ← map_mul, mul_assoc]
+  simp only [value_def, mulRightCornerGL_a, mulRightCornerGL_b, ← map_mul, mul_assoc]
 
 /-- Values are natural under postcomposition with a monoid homomorphism. -/
 @[simp]
 theorem value_comp {D : Type*} [MulOneClass D] (φ : C →* D) (s : I.StandardForm g) :
     s.value (φ.comp κ) = φ (s.value κ) := by
-  simp [value]
+  simp [value_def]
 
 /-- The value of a standard form does not change when the level is enlarged. -/
 @[simp]
@@ -408,7 +583,7 @@ theorem value_ofLE {J : Ideal A} (hIJ : I ≤ J)
     (s : I.StandardForm g) :
     (s.ofLE hIJ).value κ =
       s.value (κ.comp (Subgroup.inclusion (GeneralLinearGroup.ker_map_quotientMk_mono hIJ))) := by
-  simp only [value, ofLE, MonoidHom.coe_comp, Function.comp_apply]
+  simp only [value_def, ofLE_a, ofLE_b, MonoidHom.coe_comp, Function.comp_apply]
 
 /-- **Independence of the standard form** (Bass–Milnor–Serre, §8): if `κ` takes equal values at
 matrices in oriented relation `Rel I t` at the first index with `t ∈ I`, and is invariant under
@@ -442,6 +617,7 @@ theorem value_eq_value
   have hκ : κ (s'.a⁻¹ * s.a) = κ (s'.b * s.b⁻¹) :=
     (hrel s.t s.t_mem _ ⟨_, hβ⟩ hor).trans
       (hconj _ (inv_mem (signedCycleGL_mem_elementarySubgroup m)) _ _ (by rw [inv_inv]))
+  rw [value_def, value_def]
   calc κ s.a * κ s.b = κ s'.a * (κ (s'.a⁻¹ * s.a) * κ s.b) := by
         rw [← map_mul, ← map_mul, ← map_mul, ← mul_assoc, mul_inv_cancel_left]
     _ = κ s'.a * κ s'.b := by rw [hκ, ← map_mul, inv_mul_cancel_right]
@@ -464,6 +640,7 @@ noncomputable def standardFormValue (g : GL (Fin (n + 1)) A) : C :=
 variable {I} {g : GL (Fin (n + 1)) A}
 
 /-- The value function is `1` at the matrices without a standard form. -/
+@[simp]
 theorem standardFormValue_of_isEmpty (h : IsEmpty (I.StandardForm g)) :
     I.standardFormValue κ g = 1 :=
   dite_eq_right (not_nonempty_iff.2 h)
