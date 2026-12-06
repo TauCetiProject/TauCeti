@@ -23,12 +23,16 @@ conjugate to a proper subgroup of itself.
 Suppose that `H` acts by isometries of a Riemannian metric on `M` and preserves `σ`; for a compact
 `H`, such as a stabilizer of the proper action, averaging any metric gives such a metric
 (`TauCeti.exists_contMDiffRiemannianMetric_inner_mfderiv`). The fixed set `M^H` is then a union of
-symplectic submanifolds, one for each dimension `d` of the space of fixed tangent vectors
+embedded submanifolds, one for each dimension `d` of the space of fixed tangent vectors, on each of
+which `σ` restricts to a nondegenerate form
 (`IsNondegenerate.exists_isSymplecticSubmanifoldEmbedding_of_subset_fixedPointsOfFinrank`), and
 `M_H`, being open in `M^H`, inherits this structure: its points at which the fixed tangent
-subspace has dimension `d` form an embedded symplectic submanifold of `M` whose tangent spaces are
-the fixed tangent subspaces
-(`IsNondegenerate.exists_isSymplecticSubmanifoldEmbedding_setOf_stabilizer_eq`). These are the
+subspace has dimension `d` form an embedded submanifold of `M` whose tangent spaces are the fixed
+tangent subspaces and whose inclusion is a symplectic submanifold embedding, so that `σ` restricts
+to a nondegenerate form on it
+(`IsNondegenerate.exists_isSymplecticSubmanifoldEmbedding_setOf_stabilizer_eq`). When `σ` is
+symplectic, so is the restricted form
+(`IsNondegenerate.IsSymplecticSubmanifoldEmbedding.isSymplectic_mpullback`), and these are the
 symplectic pieces from which, for a Hamiltonian action, the strata of the singular reduced spaces
 are obtained by reduction.
 
@@ -36,7 +40,8 @@ are obtained by reduction.
 
 * `IsNondegenerate.exists_isSymplecticSubmanifoldEmbedding_setOf_stabilizer_eq`, in the namespace
   `TauCeti.SmoothTwoForm`: the points of a proper action with stabilizer `H` and fixed tangent
-  subspace of dimension `d` form an embedded symplectic submanifold.
+  subspace of dimension `d` form an embedded submanifold on which `σ` restricts to a nondegenerate
+  form, symplectic when `σ` is.
 
 ## References
 
@@ -71,7 +76,8 @@ act by isometries preserving a nondegenerate two-form `σ`. For a subspace `L` o
 dimension `d`, the points whose stabilizer is exactly `K` and at which the fixed tangent subspace
 of `K` has dimension `d` form a smooth manifold modelled on `L` whose inclusion into `M` is a
 symplectic submanifold embedding, with tangent image the fixed tangent subspace at every
-point. -/
+point. So `σ` restricts to a nondegenerate form on these points, which is symplectic when `σ` is
+(`IsNondegenerate.IsSymplecticSubmanifoldEmbedding.isSymplectic_mpullback`). -/
 theorem IsNondegenerate.exists_isSymplecticSubmanifoldEmbedding_setOf_stabilizer_eq
     (hσ : σ.IsNondegenerate) (K : Subgroup G)
     (hK : ∀ k ∈ K, ∀ (x : M) (u w : TangentSpace I' x),

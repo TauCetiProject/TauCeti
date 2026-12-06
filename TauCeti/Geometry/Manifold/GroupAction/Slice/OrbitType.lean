@@ -11,7 +11,6 @@ import TauCeti.Geometry.Lie.Representation
 import TauCeti.Geometry.Lie.Subgroup.Conjugate
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
-import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 
 /-!
 # Orbit types of proper actions
@@ -36,14 +35,16 @@ built from their intersections with the levels of the moment map.
 
 **Proof.** Let `K = G_x`, compact by properness and a Lie group by the closed-subgroup theorem.
 Take a complement `V` of the orbit tangent space `𝔤 · x` in `T_x M` invariant under the tangent
-representation `k ↦ dk_x` of `K` (`TauCeti.exists_isCompl_orbitTangent_of_isCompact_stabilizer`).
+representation `k ↦ dk_x` of `K`
+(`TauCeti.exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer`).
 This continuous representation of the Lie group `K` is smooth
 (`ContRepresentation.contMDiff_apply`), so the slice theorem with prescribed linear slice
 (`TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq`) gives a
 smooth `K`-equivariant `ι : V → M` with `ι 0 = x` and a `K`-invariant open neighbourhood `W` of `0`
 such that `[g, v] ↦ g • ι v` is a diffeomorphism from `G ×_K W` onto the open `G`-invariant set
 `U = G • ι(W)`. If `h • ι v = ι v` with `v ∈ W`, then `[h, v]` and `[1, v]` have the same image, so
-they are equal in `G ×_K W`, which forces `h ∈ K`. Hence `G_(ι v) ≤ K`, and every `y ∈ U` is a
+they are equal in `G ×_K W`, which forces `h ∈ K`. Hence `G_(ι v) ≤ K`
+(`TauCeti.BalancedProduct.stabilizer_eq_map_subtype_stabilizer`), and every `y ∈ U` is a
 translate `g • ι v`.
 
 For the second statement, let `y` be near `x` with `H ≤ G_y`, where `H = G_x`. By the first, some
@@ -53,8 +54,6 @@ a conjugate of itself equals that conjugate (`TauCeti.Lie.map_conj_eq_of_map_con
 
 ## Main results
 
-* `TauCeti.BalancedProduct.stabilizer_eq_map_subtype_stabilizer`: on a tube `G ×_K W` embedded by
-  `[g, z] ↦ g • ι z`, the stabilizer of `ι z` in `G` is the stabilizer of `z` in `K`.
 * `ProperSMul.exists_isOpen_forall_exists_stabilizer_smul_le`: an open invariant neighbourhood of
   `x` on which every stabilizer is conjugate to a subgroup of `G_x`.
 * `ProperSMul.eventually_exists_stabilizer_smul_le`: the same as an eventual statement at `x`.
@@ -82,35 +81,6 @@ namespace TauCeti
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-section Tube
-
-variable {G : Type*} [Group G] {M : Type*} [MulAction G M]
-
-/-- **Stabilizers of points of a tube.** Let `ι : Z → M` be `K`-equivariant for a subgroup `K` of
-`G`, and let the action map `[g, z] ↦ g • ι z` be injective on the classes `[g, z]` with `z ∈ W`,
-as on the tube of the slice theorem. Then for `z ∈ W` the stabilizer of `ι z` in `G` is the
-stabilizer of `z` in `K`. -/
-theorem BalancedProduct.stabilizer_eq_map_subtype_stabilizer {K : Subgroup G} {Z : Type*}
-    [MulAction K Z] (ι : Z →ₑ[((↑) : K → G)] M) {W : Set Z}
-    (hinj : InjOn (BalancedProduct.liftRightTranslation ι)
-      {y | ∃ g, ∃ z ∈ W, y = BalancedProduct.mk K (K.toRightTranslation g) z})
-    {z : Z} (hz : z ∈ W) :
-    stabilizer G (ι z) = (stabilizer K z).map K.subtype := by
-  ext h
-  refine ⟨fun hh ↦ ?_, ?_⟩
-  · -- `[h, z]` and `[1, z]` have the same image `ι z`, so they are equal: `h ∈ K` fixes `z`.
-    have heq := hinj ⟨h, z, hz, rfl⟩ ⟨1, z, hz, rfl⟩ (by
-      rw [BalancedProduct.liftRightTranslation_mk, BalancedProduct.liftRightTranslation_mk,
-        mem_stabilizer_iff.mp hh, one_smul])
-    obtain ⟨k, hk, hkz⟩ := BalancedProduct.mk_eq_mk_iff.mp heq
-    rw [Subgroup.RightTranslation.smul_toRightTranslation, one_mul] at hk
-    refine ⟨k⁻¹, ?_, by rw [← K.toRightTranslation.injective hk]; rfl⟩
-    rw [SetLike.mem_coe, mem_stabilizer_iff, inv_smul_eq_iff, hkz]
-  · rintro ⟨k, hk, rfl⟩
-    rw [mem_stabilizer_iff, Subgroup.coe_subtype, ← map_smulₛₗ ι k z, mem_stabilizer_iff.mp hk]
-
-end Tube
-
 section Proper
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -122,30 +92,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [ContMDiffSMul I I' ∞ G M] [ProperSMul G M]
 
 variable (I I')
-
-omit [I.Boundaryless] [I'.Boundaryless] in
-include I I' in
-/-- An invariant complement `V` of the orbit tangent space at a point of a proper action, with the
-restriction to `V` of the tangent representation of the stabilizer, which is continuous. -/
-private theorem exists_isCompl_orbitTangent_contRepresentation (x : M) :
-    ∃ (V : Submodule ℝ E') (ρV : ContRepresentation ℝ (stabilizer G x) V), Continuous ρV ∧
-      IsCompl ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) V ∧
-      ∀ (k : stabilizer G x) (v : V),
-        (ρV k v : E') = mfderiv I' I' (fun y : M ↦ (k : G) • y) x (v : E') := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have hKc : IsCompact (stabilizer G x : Set G) := ProperSMul.isCompact_stabilizer x
-  obtain ⟨V, hVc, hVinv⟩ := exists_isCompl_orbitTangent_of_isCompact_stabilizer (I' := I') I hKc
-  have hd : ∀ g ∈ stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x :=
-    fun g _ ↦ ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) g) x).mdifferentiableAt
-      (by simp)
-  let ρ : ContRepresentation ℝ (stabilizer G x) E' := tangentRepresentation hd
-  have hρk (k : stabilizer G x) : ρ k = mfderiv I' I' (fun y : M ↦ (k : G) • y) x :=
-    tangentRepresentation_apply hd k
-  refine ⟨V, ρ.subrepresentation V fun k v hv ↦ by rw [hρk]; exact hVinv k k.property v hv,
-    ContRepresentation.continuous_subrepresentation (continuous_tangentRepresentation I hd), hVc,
-    fun k v ↦ ?_⟩
-  rw [ContRepresentation.coe_subrepresentation_apply, hρk]
-  rfl
 
 include I I' in
 /-- **Stabilizers of a proper action near a point are subconjugate to its stabilizer.** Every
@@ -169,7 +115,8 @@ theorem _root_.ProperSMul.exists_isOpen_forall_exists_stabilizer_smul_le (x : M)
   have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I ∞ K G :=
     d.contMDiffSMul
   -- A complement `V` of the orbit tangent space, with the restricted tangent representation.
-  obtain ⟨V, ρV, hρV, hVc, hρVk⟩ := exists_isCompl_orbitTangent_contRepresentation I I' (G := G) x
+  obtain ⟨V, ρV, hρV, hVc, hρVk⟩ :=
+    exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer (I' := I') I hKc
   -- `K` acts smoothly and linearly on `V` by `ρV`.
   let _ : DistribMulAction K V := DistribMulAction.compHom V ρV.toMonoidHom
   have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) 𝓘(ℝ, V) ∞
@@ -183,9 +130,7 @@ theorem _root_.ProperSMul.exists_isOpen_forall_exists_stabilizer_smul_le (x : M)
   obtain ⟨ι, W, Φ, -, hι0, -, -, h0W, -, hΦ, hsource, htarget, -, -⟩ :=
     BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (I := I)
       (K := K) (p := x) rfl hF V.subtypeL Subtype.val_injective
-      ((Submodule.range_subtype V).symm ▸ hVc) fun k z ↦ by
-        change ((ρV k z : V) : E') = _
-        exact hρVk k z
+      ((Submodule.range_subtype V).symm ▸ hVc) fun k z ↦ hρVk k z
   refine ⟨Φ.target, Φ.open_target, ?_, ?_, ?_⟩
   · rw [htarget]
     exact ⟨1, 0, h0W, by rw [one_smul, hι0]⟩
@@ -243,8 +188,7 @@ theorem _root_.ProperSMul.isOpen_preimage_setOf_stabilizer_eq (K : Subgroup G) :
   have h := (continuous_subtypeVal.tendsto (⟨y, hy⟩ : fixedPoints K M)).eventually
     (ProperSMul.eventually_stabilizer_eq_of_le I I' (G := G) y)
   filter_upwards [h] with z hz
-  change stabilizer G (z : M) = K
-  rw [hz (hyK ▸ hfix z), hyK]
+  rw [mem_preimage, mem_ofPred_eq, hz (hyK ▸ hfix z), hyK]
 
 end Proper
 

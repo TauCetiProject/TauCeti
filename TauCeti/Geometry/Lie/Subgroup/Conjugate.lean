@@ -74,7 +74,8 @@ theorem isOpen_subgroupOf_map_conj_of_map_conj_le {K : Subgroup G} (hK : IsClose
   set K' := K.map (MulAut.conj g).toMonoidHom with hK'_def
   have hK'c : IsClosed (K' : Set G) := by
     rw [hK'_def, Subgroup.map_equiv_eq_comap_symm', Subgroup.coe_comap]
-    refine hK.preimage ((show Continuous fun x : G ↦ g⁻¹ * x * g by fun_prop).congr fun x ↦ ?_)
+    have hcont : Continuous fun x : G ↦ g⁻¹ * x * g := by fun_prop
+    refine hK.preimage (hcont.congr fun x ↦ ?_)
     simp [MulAut.conj_symm_apply]
   -- The Lie algebra of `K'` is the image of that of `K` under `Ad g`, so it is that of `K`.
   have hfin : Module.finrank ℝ (lieSubalgebraOfSubgroup (I := I) K') =
@@ -95,8 +96,6 @@ theorem map_conj_eq_of_map_conj_le {K : Subgroup G} (hK : IsCompact (K : Set G))
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : T2Space G := I.t2Space_of_lieGroup ∞
   set K' := K.map (MulAut.conj g).toMonoidHom with hK'_def
-  have hconj : ⇑(MulAut.conj g).toMonoidHom = fun x : G ↦ g * x * g⁻¹ :=
-    funext fun x ↦ by simp
   have hopen : IsOpen (K'.subgroupOf K : Set K) :=
     isOpen_subgroupOf_map_conj_of_map_conj_le (I := I) hK.isClosed g hle
   -- Conjugation by `g` as an injective continuous endomorphism of `K`, with range `K'`.
@@ -104,26 +103,16 @@ theorem map_conj_eq_of_map_conj_le {K : Subgroup G} (hK : IsCompact (K : Set G))
   have : LocallyConnectedSpace K := by
     have := Subgroup.locallyPathConnectedSpace_of_isClosed I hK.isClosed
     infer_instance
-  have hmem (k : K) : g * (k : G) * g⁻¹ ∈ K := by
-    simpa using hle ⟨k, k.property, rfl⟩
-  let φ : K →* K :=
-    { toFun k := ⟨g * k * g⁻¹, hmem k⟩
-      map_one' := by ext; simp
-      map_mul' a b := by ext; simp [mul_assoc] }
-  have hφinj : Function.Injective φ := fun a b hab ↦ by
-    have h : g * (a : G) * g⁻¹ = g * b * g⁻¹ := congrArg Subtype.val hab
-    exact Subtype.ext (by simpa using h)
+  set f := (MulAut.conj g).toMonoidHom.domRestrict K
+  have hfK : f.range ≤ K := by rwa [MonoidHom.domRestrict_range]
+  let φ : K →* K := f.codRestrict K fun k ↦ hfK ⟨k, rfl⟩
+  have hφinj : Function.Injective φ := (MonoidHom.injective_codRestrict _ _ _).mpr
+    ((MulAut.conj g).injective.comp Subtype.val_injective)
   have hφcont : Continuous φ := by
-    refine Continuous.subtype_mk ?_ _
-    fun_prop
+    -- `f k` unfolds to `g * k * g⁻¹`.
+    exact ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk _
   have hrange : φ.range = K'.subgroupOf K := by
-    ext k
-    simp only [MonoidHom.mem_range, Subgroup.mem_subgroupOf, hK'_def, Subgroup.mem_map, hconj]
-    constructor
-    · rintro ⟨a, rfl⟩
-      exact ⟨a, a.property, rfl⟩
-    · rintro ⟨a, ha, hak⟩
-      exact ⟨⟨a, ha⟩, Subtype.ext hak⟩
+    rw [hK'_def, ← MonoidHom.domRestrict_range, MonoidHom.subgroupOf_range_eq_of_le _ hfK]
   -- An injective continuous endomorphism with open range of a compact Lie group is onto.
   have hsurj := φ.surjective_of_injective_of_isOpen_range hφcont hφinj (hrange ▸ hopen)
   refine le_antisymm hle fun k hk ↦ ?_

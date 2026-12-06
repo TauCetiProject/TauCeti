@@ -75,6 +75,9 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
   `TauCeti.BalancedProduct.mem_range_liftProjRightTranslation_iff`: for injective `ι`, the map
   `[g, z] ↦ (g • ι z, g K)` is a bijection onto the pairs `(m, g K)` with `g⁻¹ • m` in the image of
   `ι`.
+* `TauCeti.BalancedProduct.stabilizer_eq_map_subtype_stabilizer`: if `[g, z] ↦ g • ι z` is
+  injective on the classes `[g, z]` with `z ∈ W`, the stabilizer of `ι z` in `G` is that of `z` in
+  `K` for `z ∈ W`.
 * `TauCeti.BalancedProduct.isOpenQuotientMap_mk_toRightTranslation`: `(g, z) ↦ [g, z]` is an open
   quotient map, so `G ×_K V` is open for every open `V ⊆ Z`
   (`TauCeti.BalancedProduct.isOpen_setOf_exists_mk_toRightTranslation`).
@@ -460,6 +463,28 @@ theorem liftProjRightTranslation_injective (hι : Function.Injective ι) :
     have hz : z = h • z' := hι <| by
       rw [map_smulₛₗ, ← smul_left_cancel_iff g, hm, hg', mul_smul]
     rw [hg', mk_toRightTranslation_mul, hz]
+
+open MulAction in
+/-- **Stabilizers of points of a tube.** Let `ι : Z → M` be `K`-equivariant for a subgroup `K` of
+`G`, and let the action map `[g, z] ↦ g • ι z` be injective on the classes `[g, z]` with `z ∈ W`,
+as on the tube of the slice theorem. Then for `z ∈ W` the stabilizer of `ι z` in `G` is the
+stabilizer of `z` in `K`. -/
+theorem stabilizer_eq_map_subtype_stabilizer {W : Set Z}
+    (hinj : Set.InjOn (liftRightTranslation ι)
+      {y | ∃ g, ∃ z ∈ W, y = mk K (K.toRightTranslation g) z})
+    {z : Z} (hz : z ∈ W) :
+    stabilizer G (ι z) = (stabilizer K z).map K.subtype := by
+  ext h
+  refine ⟨fun hh ↦ ?_, ?_⟩
+  · -- `[h, z]` and `[1, z]` have the same image `ι z`, so they are equal: `h ∈ K` fixes `z`.
+    have heq := hinj ⟨h, z, hz, rfl⟩ ⟨1, z, hz, rfl⟩ (by
+      rw [liftRightTranslation_mk, liftRightTranslation_mk, mem_stabilizer_iff.mp hh, one_smul])
+    obtain ⟨k, hk, hkz⟩ := mk_eq_mk_iff.mp heq
+    rw [Subgroup.RightTranslation.smul_toRightTranslation, one_mul] at hk
+    refine ⟨k⁻¹, ?_, by rw [← K.toRightTranslation.injective hk]; rfl⟩
+    rw [SetLike.mem_coe, mem_stabilizer_iff, inv_smul_eq_iff, hkz]
+  · rintro ⟨k, hk, rfl⟩
+    rw [mem_stabilizer_iff, Subgroup.coe_subtype, ← map_smulₛₗ ι k z, mem_stabilizer_iff.mp hk]
 
 end Lift
 
