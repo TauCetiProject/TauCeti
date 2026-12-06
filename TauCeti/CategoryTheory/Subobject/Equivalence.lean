@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subobject.Basic
+public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 
 /-!
 # Subobject lattices along an equivalence of categories
@@ -26,6 +27,8 @@ transported along equivalences.
 
 * `CategoryTheory.Equivalence.subobjectOrderIso_mk`: it sends the subobject represented by a
   monomorphism `f` to the one represented by `e.functor.map f`.
+* `CategoryTheory.Equivalence.isNoetherianObject_functor_obj_iff`: an equivalence preserves and
+  reflects Noetherian objects.
 -/
 
 public section
@@ -54,5 +57,16 @@ theorem subobjectOrderIso_mk {Y : C} (f : Y ⟶ X) [Mono f] :
   -- of that arrow depends on the functor. Both sides reduce to `Subobject.mk` of the same
   -- `Over.post` image, which is why `rfl` closes the goal.
   (rfl)
+
+/-- An equivalence of categories preserves and reflects Noetherian objects, since it identifies
+their subobject lattices. -/
+theorem isNoetherianObject_functor_obj_iff :
+    IsNoetherianObject (e.functor.obj X) ↔ IsNoetherianObject X := by
+  refine (isNoetherianObject.is_iff _).trans (Iff.trans ?_ (isNoetherianObject.is_iff X).symm)
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have : WellFoundedGT (Subobject (e.functor.obj X)) := h
+    exact (e.subobjectOrderIso X).strictMono.wellFoundedGT
+  · have : WellFoundedGT (Subobject X) := h
+    exact (e.subobjectOrderIso X).symm.strictMono.wellFoundedGT
 
 end CategoryTheory.Equivalence
