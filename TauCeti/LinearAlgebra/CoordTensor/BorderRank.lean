@@ -25,12 +25,12 @@ Approximate decompositions behave like decompositions. One of degree `0` is the 
 decomposition, by the constant coefficients. Restriction keeps the degree and the number of terms.
 For the direct sum the numbers of terms add, and for the Kronecker product the degrees add and the
 numbers of terms multiply. With at least one party, the degree and the number of terms may be
-raised. Consequently, with at least one party, the border rank is at most the tensor rank, is
-monotone under restriction, and is subadditive and submultiplicative.
+raised. Consequently the border rank is at most the tensor rank and is monotone under restriction,
+and, with at least one party, it is subadditive and submultiplicative.
 
-With no party a tensor is a scalar, and the border rank statements need a party: over `ℚ` the
-scalar `1/2` has no approximate decomposition, so its border rank is the junk value `0`, while
-`1/2 + 1/2 = 1` has border rank `1`.
+With no party a tensor is a scalar, and subadditivity and submultiplicativity need a party: over
+`ℚ` the scalar `1/2` has no approximate decomposition, so its border rank is the junk value `0`,
+while `1/2 + 1/2 = 1` has border rank `1`.
 
 ## Main definitions
 
@@ -58,7 +58,7 @@ scalar `1/2` has no approximate decomposition, so its border rank is the junk va
 * `TauCeti.CoordTensor.borderRank_le_tensorRank`,
   `TauCeti.CoordTensor.borderRank_le_of_restrictLE`, `TauCeti.CoordTensor.borderRank_add_le`,
   `TauCeti.CoordTensor.borderRank_mul_le`: the border rank is at most the tensor rank, monotone
-  under restriction, subadditive and submultiplicative.
+  under restriction, and, with at least one party, subadditive and submultiplicative.
 
 ## References
 
@@ -241,12 +241,12 @@ theorem HasBorderDecomposition.mul {s t : CoordTensor F ι} {h h' r r' : ℕ}
   obtain ⟨q', hq'⟩ := X_pow_dvd_iff.2 (hA' fun p => (x p).modNat).2
   have h₁ := (hA fun p => (x p).divNat).1
   have h₂ := (hA' fun p => (x p).modNat).1
-  rw [hq, coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self] at h₁
-  rw [hq', coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self] at h₂
-  rw [hpoly, hq, hq', mul_mul_mul_comm, ← pow_add, coeff_X_pow_mul', CoordTensor.coeff_mul,
-    ite_eq_left le_rfl, Nat.sub_self, mul_coeff_zero, h₁, h₂]
-  refine ⟨rfl, fun j hj => ?_⟩
-  rw [coeff_X_pow_mul', ite_eq_right (by omega)]
+  rw [hq] at h₁
+  rw [hq'] at h₂
+  rw [hpoly, hq, hq', mul_mul_mul_comm, ← pow_add]
+  -- Read off the coefficients of the products with powers of `X`.
+  simp only [coeff_X_pow_mul', le_refl, ite_true, Nat.sub_self] at h₁ h₂ ⊢
+  exact ⟨by rw [mul_coeff_zero, h₁, h₂, CoordTensor.coeff_mul], fun j hj => ite_eq_right (by omega)⟩
 
 /-- With at least one party, approximate decompositions of `s` (degree `h`, `r` terms) and of `t`
 (degree `h'`, `r'` terms) give one of the direct sum `s + t` of degree `max h h'` with `r + r'`
@@ -290,16 +290,46 @@ theorem borderRank_le_iff [Nonempty ι] {t : CoordTensor F ι} {r : ℕ} :
       ⟨_, 0, hasBorderDecomposition_zero_tensorRank t⟩
   exact ⟨h, ht.mono_terms hr⟩
 
-/-- With at least one party, the border rank is at most the tensor rank. -/
-theorem borderRank_le_tensorRank [Nonempty ι] (t : CoordTensor F ι) :
-    t.borderRank ≤ t.tensorRank :=
-  (hasBorderDecomposition_zero_tensorRank t).borderRank_le
+/-- A tensor with an approximate decomposition has a decomposition. With no party, an approximate
+decomposition with `r` terms says that the scalar is `r` (degree `0`) or `0` (positive degree). -/
+private theorem exists_hasDecomposition_of_hasBorderDecomposition {t : CoordTensor F ι} {h r : ℕ}
+    (ht : t.HasBorderDecomposition h r) : ∃ r', t.HasDecomposition r' := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · obtain ⟨A, hA⟩ := ht
+    obtain _ | h := h
+    · exact ⟨r, hasDecomposition_iff.2
+        ⟨fun p => isEmptyElim p, funext fun x => by simpa using ((hA x).1).symm⟩⟩
+    · exact ⟨0, hasDecomposition_iff.2
+        ⟨fun p => isEmptyElim p, funext fun x => by simpa using ((hA x).1).symm⟩⟩
+  · exact ⟨_, tensorRank_le_iff.1 le_rfl⟩
 
-/-- With at least one party, the border rank is monotone under restriction. -/
-theorem borderRank_le_of_restrictLE [Nonempty ι] [DecidableEq ι] {s t : CoordTensor F ι}
+/-- The border rank is at most the tensor rank. -/
+theorem borderRank_le_tensorRank (t : CoordTensor F ι) : t.borderRank ≤ t.tensorRank := by
+  rcases Set.eq_empty_or_nonempty {r | ∃ h, t.HasBorderDecomposition h r} with hB | ⟨_, _, ht⟩
+  · rw [borderRank_def, hB, Nat.sInf_empty]
+    exact Nat.zero_le _
+  · obtain ⟨r, hr⟩ := exists_hasDecomposition_of_hasBorderDecomposition ht
+    have : t.HasDecomposition t.tensorRank := by
+      rw [tensorRank_def]
+      exact Nat.sInf_mem (s := {r | t.HasDecomposition r}) ⟨r, hr⟩
+    exact (hasBorderDecomposition_zero_iff.2 this).borderRank_le
+
+/-- The border rank is monotone under restriction. -/
+theorem borderRank_le_of_restrictLE [DecidableEq ι] {s t : CoordTensor F ι}
     (hst : s.restrictLE t) : s.borderRank ≤ t.borderRank := by
-  obtain ⟨h, ht⟩ := (borderRank_le_iff (t := t)).1 le_rfl
-  exact (ht.of_restrictLE hst).borderRank_le
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · -- With no party, `t` is also a restriction of `s`, so both have the same approximate
+    -- decompositions.
+    have hts : t.restrictLE s := by
+      obtain ⟨B, hB⟩ := restrictLE_iff.1 hst
+      refine restrictLE_iff.2 ⟨fun p => isEmptyElim p, funext fun y => ?_⟩
+      simp [hB, mulVec, dotProduct, Subsingleton.elim _ y]
+    have hst' : {r | ∃ h, s.HasBorderDecomposition h r} = {r | ∃ h, t.HasBorderDecomposition h r} :=
+      Set.ext fun r =>
+        ⟨fun ⟨h, hs⟩ => ⟨h, hs.of_restrictLE hts⟩, fun ⟨h, ht⟩ => ⟨h, ht.of_restrictLE hst⟩⟩
+    rw [borderRank_def, borderRank_def, hst']
+  · obtain ⟨h, ht⟩ := (borderRank_le_iff (t := t)).1 le_rfl
+    exact (ht.of_restrictLE hst).borderRank_le
 
 /-- With at least one party, the border rank is subadditive. -/
 theorem borderRank_add_le [Nonempty ι] (s t : CoordTensor F ι) :
