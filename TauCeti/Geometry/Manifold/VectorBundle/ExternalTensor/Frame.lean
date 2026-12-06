@@ -21,8 +21,9 @@ Parseval frame of the fibre of `V ⊠ W` over `(x, y)` (`TensorProduct.sum_inner
 Over compact bases, finite Parseval frames of smooth sections exist
 (`IsCompact.exists_sum_inner_smul_apply_eq`), so there are finitely many smooth sections `sₖ` of
 `V` and `tₗ` of `W` such that every smooth section of `V ⊠ W` is a finite sum
-`ζ = ∑ₖₗ ⟪sₖ ⊗ tₗ, ζ⟫ • (sₖ ⊗ tₗ)` with smooth coefficients on `M × N`
-(`TauCeti.exists_forall_eq_sum_smul_externalTensor`). Together with
+`ζ = ∑ₖₗ fₖₗ • (sₖ ⊗ tₗ)` for some smooth coefficients `fₖₗ` on `M × N`
+(`TauCeti.exists_forall_eq_sum_smul_externalTensor`; the proof takes
+`fₖₗ = ⟪sₖ ⊗ tₗ, ζ⟫`). Together with
 `ContMDiffSection.smul_externalTensor_smul`, `(f s) ⊗ (g t) = (f(x) g(y)) (s ⊗ t)`, this reduces
 approximation questions for sections of `V ⊠ W` to functions on `M × N`.
 

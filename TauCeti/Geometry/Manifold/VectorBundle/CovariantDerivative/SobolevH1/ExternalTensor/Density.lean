@@ -56,7 +56,7 @@ domain of the external product `D_P ⊗ 1 + Γ ⊗ D_Q`.
 ## Density
 
 Pure tensors `sₖ ⊗ tₗ` of finite Parseval frames of `V` and `W` form a Parseval frame of `V ⊠ W`,
-so every smooth section is `ζ = ∑ₖₗ ⟪sₖ ⊗ tₗ, ζ⟫ (sₖ ⊗ tₗ)` with smooth coefficients on `M × N`
+so every smooth section is `ζ = ∑ₖₗ fₖₗ (sₖ ⊗ tₗ)` for some smooth coefficients `fₖₗ` on `M × N`
 (`TauCeti.exists_forall_eq_sum_smul_externalTensor`). Products `f(x) g(y)` of smooth functions are
 dense in `H¹(M × N)` (`TauCeti.Manifold.SobolevH1.dense_span_ofSmooth_comp_fst_mul_comp_snd`),
 multiplication by `sₖ ⊗ tₗ` is continuous from `H¹(M × N)` to `H¹(V ⊠ W)`

@@ -80,72 +80,45 @@ local instance instIsContinuousRiemannianBundleTangentSpaceMultiplication :
 /-- Multiplication `f ↦ f • σ` of smooth functions with a fixed smooth section, followed by the
 inclusion into `H¹(V)`. -/
 private def smulRightₗ (σ : Cₛ^∞⟮I; F, V⟯) : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] cov.SobolevH1 :=
-  ofSmooth cov ∘ₗ
-    { toFun f := f • σ
-      map_add' f g := add_smul f g σ
-      map_smul' c f := smul_assoc c f σ }
+  ofSmooth cov ∘ₗ (LinearMap.toSpanSingleton C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ σ).restrictScalars ℝ
 
-/-- **The `H¹` bound for multiplication with a smooth section.** If `|σ|² ≤ A` and `|∇σ|² ≤ B`
-everywhere, then `‖f σ‖²_{H¹(V)} ≤ (3 A + 2 B) ‖f‖²_{H¹(M)}` for every smooth function `f`. -/
-private theorem norm_ofSmooth_smul_sq_le {σ : Cₛ^∞⟮I; F, V⟯} {A B : ℝ} (hA0 : 0 ≤ A)
-    (hB0 : 0 ≤ B) (hA : ∀ x, ‖σ x‖ ^ 2 ≤ A) (hB : ∀ x, cov.innerCovariantDerivative σ σ x ≤ B)
+/-- **The `H¹` bound for multiplication with a smooth section.** If `|σ|² ≤ C` and `|∇σ|² ≤ C`
+everywhere, then `‖f σ‖²_{H¹(V)} ≤ 5 C ‖f‖²_{H¹(M)}` for every smooth function `f`. -/
+private theorem norm_ofSmooth_smul_sq_le {σ : Cₛ^∞⟮I; F, V⟯} {C : ℝ} (hC0 : 0 ≤ C)
+    (hC : ∀ x, ‖σ x‖ ^ 2 ≤ C ∧ cov.innerCovariantDerivative σ σ x ≤ C)
     (f : C^∞⟮I, M; ℝ⟯) :
-    ‖ofSmooth cov (f • σ)‖ ^ 2 ≤ (3 * A + 2 * B) * ‖Manifold.SobolevH1.ofSmooth f‖ ^ 2 := by
-  set dV := riemannianVolume I M
+    ‖ofSmooth cov (f • σ)‖ ^ 2 ≤ 5 * C * ‖Manifold.SobolevH1.ofSmooth f‖ ^ 2 := by
   have hf1 : ContMDiff I 𝓘(ℝ) 1 f := f.contMDiff.of_le (by simp)
-  have hf2 : Continuous fun x ↦ f x ^ 2 := (map_continuous f).pow 2
-  have hg : Continuous fun x ↦ ‖Manifold.mgradient I f x‖ ^ 2 :=
-    Manifold.continuous_norm_sq_mgradient hf1
-  -- The pointwise bounds on `f σ` and on its covariant derivative.
-  have hval (x : M) : ‖(f • σ) x‖ ^ 2 ≤ A * f x ^ 2 := by
-    rw [ContMDiffSection.smul_apply, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, mul_comm]
-    exact mul_le_mul_of_nonneg_right (hA x) (sq_nonneg _)
-  have hder (x : M) : cov.innerCovariantDerivative ⇑(f • σ) ⇑(f • σ) x ≤
-      2 * B * f x ^ 2 + 2 * A * ‖Manifold.mgradient I f x‖ ^ 2 := by
-    rw [ContMDiffSection.coe_smul_contMDiffMap]
-    refine (innerCovariantDerivative_smul_self_le ((f.contMDiff x).mdifferentiableAt (by simp))
-      (σ.contMDiff.mdifferentiableAt (by simp))).trans ?_
-    nlinarith [mul_le_mul_of_nonneg_left (hB x) (sq_nonneg (f x)),
-      mul_le_mul_of_nonneg_left (hA x) (sq_nonneg ‖Manifold.mgradient I f x‖)]
-  -- Integrate them.
-  have hint₁ : ∫ x, ‖(f • σ) x‖ ^ 2 ∂dV ≤ ∫ x, A * f x ^ 2 ∂dV :=
-    integral_mono_of_nonneg (.of_forall fun x ↦ sq_nonneg _)
-      (continuous_const.mul hf2).integrable_of_compactSpace (.of_forall hval)
-  have hint₂ : ∫ x, cov.innerCovariantDerivative ⇑(f • σ) ⇑(f • σ) x ∂dV ≤
-      ∫ x, (2 * B * f x ^ 2 + 2 * A * ‖Manifold.mgradient I f x‖ ^ 2) ∂dV :=
-    integral_mono_of_nonneg (.of_forall fun x ↦ cov.innerCovariantDerivative_self_nonneg _ x)
-      ((continuous_const.mul hf2).add (continuous_const.mul hg)).integrable_of_compactSpace
-      (.of_forall hder)
-  rw [integral_const_mul] at hint₁
-  rw [integral_add (f := fun x ↦ 2 * B * f x ^ 2)
-    (g := fun x ↦ 2 * A * ‖Manifold.mgradient I f x‖ ^ 2)
-    (continuous_const.mul hf2).integrable_of_compactSpace
-    (continuous_const.mul hg).integrable_of_compactSpace, integral_const_mul,
-    integral_const_mul] at hint₂
-  have hI₁ : 0 ≤ ∫ x, f x ^ 2 ∂dV := integral_nonneg fun x ↦ sq_nonneg _
-  have hI₂ : 0 ≤ ∫ x, ‖Manifold.mgradient I f x‖ ^ 2 ∂dV := integral_nonneg fun x ↦ sq_nonneg _
+  -- The pointwise bound on `f σ` and on its covariant derivative.
+  have hpt (x : M) : ‖(f • σ) x‖ ^ 2 + cov.innerCovariantDerivative ⇑(f • σ) ⇑(f • σ) x ≤
+      5 * C * (f x ^ 2 + ‖Manifold.mgradient I f x‖ ^ 2) := by
+    have hval : ‖(f • σ) x‖ ^ 2 = f x ^ 2 * ‖σ x‖ ^ 2 := by
+      rw [ContMDiffSection.smul_apply, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+    have hder := innerCovariantDerivative_smul_self_le (cov := cov)
+      ((f.contMDiff x).mdifferentiableAt (by simp)) (σ.contMDiff.mdifferentiableAt (by simp))
+    rw [← ContMDiffSection.coe_smul_contMDiffMap] at hder
+    nlinarith [mul_le_mul_of_nonneg_left (hC x).1 (sq_nonneg (f x)),
+      mul_le_mul_of_nonneg_left (hC x).2 (sq_nonneg (f x)),
+      mul_le_mul_of_nonneg_left (hC x).1 (sq_nonneg ‖Manifold.mgradient I f x‖),
+      mul_nonneg hC0 (sq_nonneg (f x)), mul_nonneg hC0 (sq_nonneg ‖Manifold.mgradient I f x‖)]
+  -- Integrate it.
   rw [norm_ofSmooth_sq, Manifold.SobolevH1.norm_ofSmooth_sq]
-  nlinarith
+  exact integral_add_integral_le_mul_of_forall_le
+    (((f • σ).contMDiff.continuous.inner_bundle (f • σ).contMDiff.continuous).congr
+      fun x ↦ real_inner_self_eq_norm_sq _)
+    (cov.contMDiff_innerCovariantDerivative (f • σ).contMDiff (f • σ).contMDiff).continuous
+    ((map_continuous f).pow 2) (Manifold.continuous_norm_sq_mgradient hf1) hpt
 
 /-- **Multiplication with a smooth section is bounded in `H¹`.** For a fixed smooth section `σ`,
 the `H¹(V)` norm of `f • σ` is bounded by a multiple of the `H¹(M)` norm of `f`. -/
 private theorem exists_norm_smulRightₗ_le (σ : Cₛ^∞⟮I; F, V⟯) :
     ∃ C, ∀ f : C^∞⟮I, M; ℝ⟯,
       ‖smulRightₗ (cov := cov) σ f‖ ≤ C * ‖Manifold.SobolevH1.ofSmooth f‖ := by
-  have hσn : Continuous fun x ↦ ‖σ x‖ ^ 2 := by
-    simpa only [real_inner_self_eq_norm_sq] using
-      σ.contMDiff.continuous.inner_bundle σ.contMDiff.continuous
-  -- Bounds on the compact manifold for `|σ|²` and `|∇σ|²`.
-  obtain ⟨A₀, hA₀⟩ := (isCompact_range hσn).bddAbove
-  obtain ⟨B₀, hB₀⟩ := (isCompact_range
-    (cov.contMDiff_innerCovariantDerivative σ.contMDiff σ.contMDiff).continuous).bddAbove
-  have hK : 0 ≤ 3 * max A₀ 0 + 2 * max B₀ 0 := by positivity
-  refine ⟨Real.sqrt (3 * max A₀ 0 + 2 * max B₀ 0), fun f ↦ ?_⟩
+  obtain ⟨C, hC0, hC⟩ := cov.exists_norm_sq_le_and_innerCovariantDerivative_self_le σ.contMDiff
+  refine ⟨Real.sqrt (5 * C), fun f ↦ ?_⟩
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-  rw [mul_pow, Real.sq_sqrt hK]
-  exact norm_ofSmooth_smul_sq_le (le_max_right _ _) (le_max_right _ _)
-    (fun x ↦ (hA₀ (Set.mem_range_self x)).trans (le_max_left _ _))
-    (fun x ↦ (hB₀ (Set.mem_range_self x)).trans (le_max_left _ _)) f
+  rw [mul_pow, Real.sq_sqrt (by positivity)]
+  exact norm_ofSmooth_smul_sq_le hC0 hC f
 
 /-- **Multiplication of `H¹` functions with a smooth section.** For a smooth section `σ` of `V`,
 the map `f ↦ f • σ` extends from smooth functions to a continuous linear map `H¹(M) → H¹(V)`
