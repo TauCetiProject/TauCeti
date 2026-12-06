@@ -65,7 +65,9 @@ replaced by `Op(b(-t))`:
 on Schwartz functions at each point
 (`TauCeti.ParameterSymbol.quantizeSchwartzValue_balakrishnanIntegral`) and, for `b` vanishing at
 the positions outside a compact set, as a Bochner integral of operators `H^s → H^{s - m'}` for
-`m - 2 σ + 2 < m' ≤ 0` (`TauCeti.ParameterSymbol.quantizeSobolev_balakrishnanIntegral`). These are
+`m - 2 σ + 2 < m' ≤ 0` (`TauCeti.ParameterSymbol.quantizeSobolev_balakrishnanIntegral`), whose
+integrand is integrable in operator norm
+(`TauCeti.ParameterSymbol.integrableOn_rpow_smul_quantizeSobolev_toSymbol`). These are
 cases of `TauCeti.ParameterSymbol.quantizeSchwartzValue_contourIntegral` and
 `TauCeti.ParameterSymbol.quantizeSobolev_contourIntegral`. The comparison of these operators with
 the spectral power of an operator, which needs the resolvent `(A + t)⁻¹` to be the quantization
@@ -199,19 +201,25 @@ private theorem exists_norm_indicator_rpow_le (σ : ℝ) :
   · rw [indicator_of_notMem (notMem_Ioi.2 ht), norm_zero, one_mul]
     positivity
 
+/-- The weight `t ^ (-σ)` on `t > 0` along the path `t ↦ -|t|` is the function
+`t ↦ t ^ (-σ) • f(-t)` on `t > 0`, extended by `0`. -/
+private theorem indicator_rpow_smul_neg_abs {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (σ : ℝ) (f : ℂ → E) :
+    (fun t : ℝ ↦ (Ioi 0).indicator (fun t : ℝ ↦ ((t ^ (-σ) : ℝ) : ℂ)) t • f (-((|t| : ℝ) : ℂ))) =
+      (Ioi 0).indicator fun t : ℝ ↦ t ^ (-σ) • f (-(t : ℂ)) := by
+  funext t
+  rcases lt_or_ge 0 t with ht | ht
+  · rw [indicator_of_mem (mem_Ioi.2 ht), indicator_of_mem (mem_Ioi.2 ht), abs_of_pos ht,
+      Complex.coe_smul]
+  · rw [indicator_of_notMem (notMem_Ioi.2 ht), indicator_of_notMem (notMem_Ioi.2 ht), zero_smul]
+
 /-- The integral against the weight `t ^ (-σ)` on `t > 0` along the path `t ↦ -|t|` is the
 integral over `t > 0` along `t ↦ -t`. -/
 private theorem integral_indicator_rpow_smul_neg_abs {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] (σ : ℝ) (f : ℂ → E) :
     ∫ t : ℝ, (Ioi 0).indicator (fun t : ℝ ↦ ((t ^ (-σ) : ℝ) : ℂ)) t • f (-((|t| : ℝ) : ℂ)) =
       ∫ t in Ioi (0 : ℝ), t ^ (-σ) • f (-(t : ℂ)) := by
-  rw [← integral_indicator measurableSet_Ioi]
-  refine integral_congr_ae (.of_forall fun t ↦ ?_)
-  dsimp only
-  rcases lt_or_ge 0 t with ht | ht
-  · rw [indicator_of_mem (mem_Ioi.2 ht), indicator_of_mem (mem_Ioi.2 ht), abs_of_pos ht,
-      Complex.coe_smul]
-  · rw [indicator_of_notMem (notMem_Ioi.2 ht), indicator_of_notMem (notMem_Ioi.2 ht), zero_smul]
+  rw [indicator_rpow_smul_neg_abs, integral_indicator measurableSet_Ioi]
 
 variable (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) (hσ : σ < 1)
 
@@ -427,14 +435,13 @@ theorem integrableOn_rpow_smul_quantizeSobolev_toSymbol (b : ParameterSymbol n �
       (Symbol.inclusion (m' := m') (by linarith) (b.toSymbol (-(t : ℂ)))).quantizeSobolev
         ((b.hasCompactSpatialSupport_toSymbol _ K.isCompact fun x hx ξ ↦ hb x hx ξ _).inclusion
           (by linarith)) s) (Ioi 0) := by
-  have hσ' : -1 < -σ := by linarith
-  have hm₂ : m + 2 * -σ + 2 < m' := by linarith
-  have h := b.integrable_smul_quantizeSobolev_toSymbol continuous_neg_abs (neg_abs_mem hΛ)
+  rw [← integrable_indicator_iff measurableSet_Ioi, ← indicator_rpow_smul_neg_abs σ fun z ↦
+    (Symbol.inclusion (m' := m') (by linarith) (b.toSymbol z)).quantizeSobolev
+      ((b.hasCompactSpatialSupport_toSymbol _ K.isCompact fun x hx ξ ↦ hb x hx ξ _).inclusion
+        (by linarith)) s]
+  exact b.integrable_smul_quantizeSobolev_toSymbol (σ := -σ) continuous_neg_abs (neg_abs_mem hΛ)
     (aestronglyMeasurable_indicator_rpow σ) exists_one_add_abs_le_neg_abs
-    (exists_norm_indicator_rpow_le σ) hσ' hm₂ hm'0 K hb s
-  refine h.integrableOn.congr_fun (fun t ht ↦ ?_) measurableSet_Ioi
-  have ht' : -((|t| : ℝ) : ℂ) = -(t : ℂ) := by rw [abs_of_pos (mem_Ioi.1 ht)]
-  simp only [indicator_of_mem ht, ht', Complex.coe_smul]
+    (exists_norm_indicator_rpow_le σ) (by linarith) (by linarith) hm'0 K hb s
 
 end Quantization
 

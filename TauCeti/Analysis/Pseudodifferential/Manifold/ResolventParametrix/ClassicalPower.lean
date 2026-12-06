@@ -23,8 +23,9 @@ file identifies that integral with a chart quantization of classical symbols:
 
 `A^{-σ} = ∑ᵢ θᵢ Op(cᵢ) φᵢ - S`
 
-where each `cᵢ` is a classical symbol of order `-2 σ` with principal symbol
-`ψᵢ(x) q(x, ξ) ^ (-σ)`, `q` being the principal symbol of `D` read in the chart, and `S` is a
+where each `cᵢ = ψᵢ c₀ᵢ` is a classical symbol of order `-2 σ` with principal symbol
+`ψᵢ(x) q(x, ξ) ^ (-σ)`, `q` being the principal symbol of `D` read in the chart, `c₀ᵢ` is Seeley's
+classical symbol with principal symbol `q(x, ξ) ^ (-σ)`, and `S` is a
 bounded operator `L²(M, μ) → H^{2 s}(M)`, for any prescribed `s ≥ 0`
 (`TauCeti.exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub`).
 So, modulo operators gaining any prescribed number of orders, `A^{-σ}` is patched from classical
@@ -145,8 +146,9 @@ end Balakrishnan
 
 open ParameterSymbol in
 /-- In one chart: the Balakrishnan integral of `ψ` times the sum of the first `N` terms of Seeley's
-resolvent parametrix of an operator of Laplace type is `ψ` times a classical symbol of order `-2 σ`
-with principal symbol `q(x, ξ) ^ (-σ)`, minus `ψ` times a symbol of order `-N - 2 σ`. -/
+resolvent parametrix of an operator of Laplace type is `c = ψ c₀` for a classical symbol `c₀` of
+order `-2 σ` with principal symbol `q(x, ξ) ^ (-σ)`, minus `ψ` times a symbol of order
+`-N - 2 σ`. -/
 private theorem exists_coefficient_balakrishnanIntegral_ofSpatial_comp_expansionRightParametrix
     {Λ : Opens ℂ} {κ : Type*} {k : κ → ℕ} (s : Finset κ) (v : ∀ i, Fin (k i) → CoordinateSpace n)
     (b : κ → CoordinateSpace n → ℂ →L[ℂ] ℂ) (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i))
@@ -156,7 +158,10 @@ private theorem exists_coefficient_balakrishnanIntegral_ofSpatial_comp_expansion
     (hprin : ∀ x ξ, differentialSymbol {i ∈ s | k i = 2} v b (x, ξ) =
       (q (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ ℂ)
     {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (N : ℕ) (hm : (0 + -2) - 2 * σ + 2 < 0) :
-    ∃ (c : ClassicalSymbol n ℂ ℂ (-2 - 2 * σ + 2)) (R : Symbol n ℂ ℂ ((-2 - N) - 2 * σ + 2)),
+    ∃ (c₀ c : ClassicalSymbol n ℂ ℂ (-2 - 2 * σ + 2)) (R : Symbol n ℂ ℂ ((-2 - N) - 2 * σ + 2)),
+      (∀ x ξ, 2 < ‖ξ‖ → c₀.principal.coefficient (x, ξ) =
+        (q (x, ξ) ^ (-σ) : ℝ) • ContinuousLinearMap.id ℂ ℂ) ∧
+      (∀ p, c.toSymbol.coefficient p = ψ p.1 • c₀.toSymbol.coefficient p) ∧
       (∀ x ξ, 2 < ‖ξ‖ → c.principal.coefficient (x, ξ) =
         (ψ x * q (x, ξ) ^ (-σ)) • ContinuousLinearMap.id ℂ ℂ) ∧
       (∀ x, ψ x = 0 → ∀ ξ, c.toSymbol.coefficient (x, ξ) = 0 ∧ R.coefficient (x, ξ) = 0) ∧
@@ -177,7 +182,8 @@ private theorem exists_coefficient_balakrishnanIntegral_ofSpatial_comp_expansion
     abel
   have hψc : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ ψ) := Complex.ofRealCLM.contDiff.comp hψ
   have hmr : (-2 - N : ℝ) - 2 * σ + 2 < 0 := by linarith
-  refine ⟨c.smulLeft hψc, Symbol.smulLeft hψc (r.balakrishnanIntegral hΛ hσ hmr),
+  refine ⟨c, c.smulLeft hψc, Symbol.smulLeft hψc (r.balakrishnanIntegral hΛ hσ hmr), hprin',
+    fun p ↦ by rw [ClassicalSymbol.toSymbol_smulLeft, Symbol.coefficient_smulLeft_ofReal],
     fun x ξ hξ ↦ ?_, fun x hx ξ ↦ by simp [hx], fun p ↦ ?_⟩
   · rw [ClassicalSymbol.coefficient_principal_smulLeft, hprin' x ξ hξ, Function.comp_apply,
       Complex.ofRealCLM_apply, Complex.coe_smul, smul_smul]
@@ -271,13 +277,16 @@ symbols.** Let `D`, `P`, the charts `eᵢ` and the cutoffs `φᵢ`, `ψᵢ`, `θ
 `TauCeti.exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantization_sub`, and
 suppose that the realization `A` of `P` in `L²(M, μ)` with domain `H²(M)` is self-adjoint, strictly
 positive and has compact resolvent. Let `0 < σ < 1` and `s ≥ 0`. Then, with `q i` the principal
-symbol of `D` read in the chart `eᵢ`, there are classical symbols `cᵢ` of order `-2 σ` with
-compact spatial support and principal symbol `ψᵢ(x) q i (x, ξ) ^ (-σ)` at frequencies `‖ξ‖ > 2`,
-and a bounded operator `S : L²(M, μ) → H^{2 s}(M)` such that
+symbol of `D` read in the chart `eᵢ`, there are classical symbols `c₀ᵢ` of order `-2 σ` with
+principal symbol `q i (x, ξ) ^ (-σ)` at frequencies `‖ξ‖ > 2`, whose products `cᵢ = ψᵢ c₀ᵢ` are
+classical symbols with compact spatial support and principal symbol `ψᵢ(x) q i (x, ξ) ^ (-σ)`, and
+a bounded operator `S : L²(M, μ) → H^{2 s}(M)` such that
 
 `A^{-σ} = ∑ᵢ θᵢ Op(cᵢ) φᵢ - S`,
 
-the chart quantization `H⁰(M) → H^{2 σ}(M)` of the `cᵢ` read in `L²(M, μ)`. -/
+the chart quantization `H⁰(M) → H^{2 σ}(M)` of the `cᵢ` read in `L²(M, μ)`. The `c₀ᵢ` are the
+Balakrishnan integrals of asymptotic sums of Seeley's resolvent symbols in the charts; this data
+may depend on `s`. -/
 theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub
     (hD : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0)
@@ -305,8 +314,12 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classi
       (∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (ψ i)), ∀ ξ, differentialSymbol (s' i) (v' i) (b' i) (x, ξ) =
         (ClassicalSymbol.ofDifferentialOperator ℂ ((e i).chartCompressionDifferentialOperators
           (he i) (θ i) (θ i) 2 D)).toSymbol.coefficient (x, ξ)) ∧
-      ∃ (c : ι → ClassicalSymbol n ℂ ℂ (-2 - 2 * σ + 2))
+      ∃ (c₀ c : ι → ClassicalSymbol n ℂ ℂ (-2 - 2 * σ + 2))
         (hc : ∀ i, (c i).toSymbol.HasCompactSpatialSupport),
+        (∀ i x ξ, 2 < ‖ξ‖ → (c₀ i).principal.coefficient (x, ξ) =
+          (q i (x, ξ) ^ (-(σ : ℝ)) : ℝ) • ContinuousLinearMap.id ℂ ℂ) ∧
+        (∀ i x ξ, (c i).toSymbol.coefficient (x, ξ) =
+          ψ i x • (c₀ i).toSymbol.coefficient (x, ξ)) ∧
         (∀ i x ξ, 2 < ‖ξ‖ → (c i).principal.coefficient (x, ξ) =
           (ψ i x * q i (x, ξ) ^ (-(σ : ℝ))) • ContinuousLinearMap.id ℂ ℂ) ∧
         ∃ S : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ (s * 2),
@@ -324,7 +337,7 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classi
   have hΛ' (t : ℝ) (ht : t ≤ 0) : (t : ℂ) ∈ Λ := by simpa using hΛ (-t) (by linarith)
   have hm : (0 + -2 : ℝ) - 2 * σ + 2 < 0 := by linarith
   -- In each chart, Seeley's classical symbol `cᵢ` of the power and the remainder `Rᵢ`.
-  choose c R hprin hcR0 hcR using fun i ↦
+  choose c₀ c R hprin₀ hcc₀ hprin hcR0 hcR using fun i ↦
     exists_coefficient_balakrishnanIntegral_ofSpatial_comp_expansionRightParametrix (s' i) (v' i)
       (b' i) (hb' i) (hk' i) hΛ' hσ0 hσ1 (he' i)
       (fun x ξ hξ ↦ (mul_pos hμ' (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hq i x ξ)) (hpq i)
@@ -355,7 +368,8 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classi
   rw [exists_integral_chartSobolevToLp_comp_chartSobolevQuantization_comp_eq_sub hμ he hφ hΛ'
     hσ0 hσ1 hm _ Kψ hBK hQ (by linarith) (by linarith) (fun i ↦ (c i).toSymbol) R hc hR hcR
     (by positivity) hNs] at hS
-  refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, c, hc, hprin,
+  refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, c₀, c, hc, hprin₀,
+    fun i x ξ ↦ hcc₀ i (x, ξ), hprin,
     chartSobolevInclusion he φ hNs ∘L chartSobolevQuantization he φ θ φ R hR 0 ∘L
       ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _) + S,
     hS.trans (ContinuousLinearMap.ext fun x ↦ ?_)⟩
