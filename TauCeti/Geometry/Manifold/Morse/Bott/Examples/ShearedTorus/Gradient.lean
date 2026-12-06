@@ -256,12 +256,6 @@ theorem mvfderiv_angleTorusHeight_mk (x v : ℝ × ℝ) :
   rw [Submodule.mfderiv_orbitRelQuotient_mk, angleTorusHeight_comp_mk] at hd
   exact hd.symm.trans (mvfderiv_eq_fderiv_apply (fun y : ℝ × ℝ ↦ cos y.1) x v)
 
-/-- The height `cos θ` takes its values in `[-1, 1]`. -/
-theorem angleTorusHeight_mem_Icc (y : 𝕋) : angleTorusHeight y ∈ Icc (-1) 1 := by
-  obtain ⟨x, rfl⟩ := _root_.Quotient.mk_surjective y
-  rw [angleTorusHeight_mk]
-  exact ⟨neg_one_le_cos x.1, cos_le_one x.1⟩
-
 /-- The image of `(θ, φ)` is a critical point of the height `cos θ` exactly when `sin θ = 0`. -/
 theorem mfderiv_angleTorusHeight_mk_eq_zero_iff (x : ℝ × ℝ) :
     mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) angleTorusHeight (q x) = 0 ↔ sin x.1 = 0 := by

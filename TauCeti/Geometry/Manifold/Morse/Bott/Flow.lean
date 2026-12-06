@@ -93,9 +93,8 @@ critical point `p` is the centre of the chart.
   points.
 * `TauCeti.IsBottAdaptedPseudoGradient.biUnion_unstableSet_preimage_singleton_eq_setOf_lt`,
   `TauCeti.IsBottAdaptedPseudoGradient.biUnion_stableSet_preimage_singleton_eq_setOf_lt`: for a
-  function with values in `[a, b]` whose critical points are the levels `a` and `b`, the unstable
-  set of the level `b` is `{a < f}` and the stable set of the level `a` is `{f < b}` (each needs
-  only the bound on `f` at the level that it excludes).
+  function whose critical points lie at the levels `a < b`, the unstable set of the level `b` is
+  `{a < f}` and the stable set of the level `a` is `{f < b}`.
 * `TauCeti.IsBottAdaptedPseudoGradient.flow_zero`,
   `TauCeti.IsBottAdaptedPseudoGradient.flow_zero_apply`,
   `TauCeti.IsBottAdaptedPseudoGradient.stableSet_zero` and
@@ -667,12 +666,16 @@ theorem le_apply_unstableEndpoint (y : M) : f y ≤ f (hX.unstableEndpoint y) :=
     (hX.tendsto_flow_unstableEndpoint y)) <| (eventually_le_atBot 0).mono fun t ht ↦ by
       simpa using hX.antitone_flow y ht
 
-/-- **The unstable manifold of the top level** of a function with two critical values. If
-`a ≤ f` with `a < b` and every critical point of `f` lies at the level `a` or `b`, then the unstable
-set of the level `f = b` is the complement `{a < f}` of the level `f = a`. -/
+/-- **The unstable manifold of the top level** of a function with two critical values. If `a < b`
+and every critical point of `f` lies at the level `a` or `b`, then the unstable set of the level
+`f = b` is the complement `{a < f}` of the level `f = a`. -/
 theorem biUnion_unstableSet_preimage_singleton_eq_setOf_lt {a b : ℝ} (hab : a < b)
-    (hf : ∀ y, a ≤ f y) (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y = b ∨ f y = a) :
+    (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y = b ∨ f y = a) :
     ⋃ p ∈ f ⁻¹' {b}, hX.flow.unstableSet p = {y | a < f y} := by
+  -- `f` is bounded below by its value at the forward endpoint, a critical value `a` or `b`.
+  have hf (y : M) : a ≤ f y :=
+    ((hcrit _ (hX.mfderiv_stableEndpoint_eq_zero y)).elim (hab.le.trans_eq ·.symm) (·.ge)).trans
+      (hX.apply_stableEndpoint_le y)
   ext y
   rw [hX.mem_biUnion_unstableSet_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq]
   have hp := hcrit _ (hX.mfderiv_unstableEndpoint_eq_zero y)
@@ -684,12 +687,16 @@ theorem biUnion_unstableSet_preimage_singleton_eq_setOf_lt {a b : ℝ} (hab : a 
     (hmin.mem_criticalPoints BoundarylessManifold.isInteriorPoint)), ← hy] at h
   exact hab.ne h
 
-/-- **The stable manifold of the bottom level** of a function with two critical values. If
-`f ≤ b` with `a < b` and every critical point of `f` lies at the level `a` or `b`, then the stable
-set of the level `f = a` is the complement `{f < b}` of the level `f = b`. -/
+/-- **The stable manifold of the bottom level** of a function with two critical values. If `a < b`
+and every critical point of `f` lies at the level `a` or `b`, then the stable set of the level
+`f = a` is the complement `{f < b}` of the level `f = b`. -/
 theorem biUnion_stableSet_preimage_singleton_eq_setOf_lt {a b : ℝ} (hab : a < b)
-    (hf : ∀ y, f y ≤ b) (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y = b ∨ f y = a) :
+    (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y = b ∨ f y = a) :
     ⋃ r ∈ f ⁻¹' {a}, hX.flow.stableSet r = {y | f y < b} := by
+  -- `f` is bounded above by its value at the backward endpoint, a critical value `a` or `b`.
+  have hf (y : M) : f y ≤ b :=
+    (hX.le_apply_unstableEndpoint y).trans
+      ((hcrit _ (hX.mfderiv_unstableEndpoint_eq_zero y)).elim (·.le) (·.trans_le hab.le))
   ext y
   rw [hX.mem_biUnion_stableSet_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq]
   have hp := hcrit _ (hX.mfderiv_stableEndpoint_eq_zero y)
