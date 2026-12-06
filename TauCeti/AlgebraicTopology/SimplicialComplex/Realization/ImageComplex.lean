@@ -46,6 +46,8 @@ other polyhedra there needs exactly this, as in Munkres' construction of smooth 
   linear extension.
 * `AbstractSimplicialComplex.vertices_imageComplex`: its vertices are the points `p v`.
 * `AbstractSimplicialComplex.finite_faces_imageComplex_iff`: it is finite exactly when `K` is.
+* `AbstractSimplicialComplex.exists_finite_space_eq_range_realization_coe`: on a finite vertex
+  type, the barycentric coordinate range is the space of a finite geometric complex.
 
 ## References
 
@@ -132,5 +134,22 @@ theorem finite_faces_imageComplex_iff : (K.imageComplex p hp).faces.Finite ↔ K
   rw [faces_imageComplex, ← PreAbstractSimplicialComplex.faces_map]
   exact PreAbstractSimplicialComplex.finite_faces_map_iff_of_injOn p
     (injective_of_injective_linearExtension hp).injOn
+
+/-- On a finite vertex type, the barycentric coordinate range of a realization is the space of a
+geometric simplicial complex with finitely many faces. -/
+theorem exists_finite_space_eq_range_realization_coe [Finite ι] (K : AbstractSimplicialComplex ι) :
+    ∃ L : Geometry.SimplicialComplex ℝ (ι → ℝ),
+      L.faces.Finite ∧ L.space = range fun x : Realization K => (x.val : ι → ℝ) := by
+  let := Fintype.ofFinite ι
+  have hcoords : K.linearExtension (Pi.basisFun ℝ ι) =
+      (fun x : Realization K => (x.val : ι → ℝ)) := by
+    funext x i
+    simpa only [linearExtension_apply, Pi.basisFun_repr] using
+      congrArg (fun v : ι →₀ ℝ => v i) ((Pi.basisFun ℝ ι).repr_linearCombination x.val)
+  refine ⟨K.imageComplex (Pi.basisFun ℝ ι) ?_,
+    finite_faces_imageComplex_iff.mpr (Set.toFinite _), ?_⟩
+  · rw [hcoords]
+    exact injective_realization_coe K
+  · rw [space_imageComplex, hcoords]
 
 end AbstractSimplicialComplex
