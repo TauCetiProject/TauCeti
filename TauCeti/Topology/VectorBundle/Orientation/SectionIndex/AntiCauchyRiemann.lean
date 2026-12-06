@@ -132,6 +132,44 @@ theorem finite_setOf_section_eq_zero_of_norm_wirtingerDeriv_le
 
 end Finite
 
+/-- If the centred chart `x ↦ φ x - φ z` carries the local orientation `o` of `M` at `z` to the
+local orientation of `ℂ` selected by `ω`, then the centred chart of `conj ∘ φ` carries `-o` to the
+same local orientation: `φ` carries `-o` to the one selected by `-ω`, and conjugation carries
+`-ω` to `ω`. -/
+private theorem localHomologyMap_transHomeomorph_conjCLE_neg {M : Type} [TopologicalSpace M]
+    [T1Space M] (φ : OpenPartialHomeomorph M ℂ) {z : M} (hz : z ∈ φ.source)
+    (o : LocalOrientation M z (1 + 1)) (ω : Orientation ℝ ℂ (Fin (1 + 1)))
+    (hF : finrank ℝ ℂ = 1 + 1)
+    (hφ : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
+          C(φ.source, ℂ)) (S := {⟨z, hz⟩}) (T := {0})
+        (by
+          rintro x hx
+          exact Subtype.ext (φ.injOn x.property hz (sub_eq_zero.1 hx))) (1 + 1)
+        ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩
+          (1 + 1)).symm o).val =
+      (ω.localOrientation hF).val) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (⟨fun x : (φ.transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph).source ↦
+            φ.transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph x -
+              φ.transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph z,
+          (φ.transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph).continuousOn.domRestrict.sub
+            continuous_const⟩ :
+          C((φ.transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph).source, ℂ))
+        (S := {⟨z, hz⟩}) (T := {0})
+        (by
+          rintro x hx
+          exact Subtype.ext ((φ.transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph).injOn
+            x.property hz (sub_eq_zero.1 hx))) (1 + 1)
+        (((φ.transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph).open_source
+          |>.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩ (1 + 1)).symm (-o)).val =
+      (ω.localOrientation hF).val := by
+  have h := φ.localHomologyMap_transHomeomorph_continuousLinearEquiv hz conjCLE _ _ hF hF
+    (φ.localHomologyMap_localOrientationEquiv_symm_neg hz _ _ hF hφ) hz
+  exact h.trans (by
+    rw [Orientation.map_conjCLE_eq_neg _ (by simp), Orientation.localOrientation_neg,
+      Orientation.localOrientation_neg, neg_neg])
+
 variable {M : Type} [TopologicalSpace M] [T2Space M] [ChartedSpace ℂ M]
 
 namespace VectorBundleOrientation
@@ -184,14 +222,7 @@ theorem ncard_le_neg_evalFundamentalClass_eulerClass_of_norm_wirtingerDeriv_le
   have h := o.ncard_le_evalFundamentalClass_eulerClass_of_norm_conjWirtingerDeriv_le hF (-oM) hs
     (fun z ↦ (φ z).transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph) e ω hzφ
     (fun z ↦ conj ⁻¹' Ω z) (fun z y ↦ K z (conj y)) hZ hze ho
-    -- `φ z` is compatible with `-oM` and `-ω z`, and conjugation carries `-ω z` to `ω z`.
-    (fun z hz ↦ by
-      have h := (φ z).localHomologyMap_transHomeomorph_continuousLinearEquiv (hzφ z hz) conjCLE
-        _ _ hF hF ((φ z).localHomologyMap_localOrientationEquiv_symm_neg (hzφ z hz) _ _ hF
-          (hφ z hz)) (hzφ z hz)
-      exact h.trans (by
-        rw [Orientation.map_conjCLE_eq_neg _ (by simp), Orientation.localOrientation_neg,
-          Orientation.localOrientation_neg, neg_neg]))
+    (fun z hz ↦ localHomologyMap_transHomeomorph_conjCLE_neg (φ z) (hzφ z hz) _ _ hF (hφ z hz))
     (fun z hz ↦ (hΩ z hz).preimage continuous_conj)
     (fun z hz ↦ by simpa using hzΩ z hz)
     (fun z hz ↦ contDiffOn_comp_conj (hf z hz))
@@ -279,13 +310,7 @@ theorem eq_zero_of_neg_evalFundamentalClass_eulerClass_lt_ncard_of_norm_wirtinge
   refine o.eq_zero_of_evalFundamentalClass_eulerClass_lt_ncard hF (-oM) hs
     (fun z ↦ (φ z).transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph) e ω hzφ
     (fun z ↦ conj ⁻¹' Ω z) (fun z y ↦ K z (conj y)) hze ho
-    -- `φ z` is compatible with `-oM` and `-ω z`, and conjugation carries `-ω z` to `ω z`.
-    (fun z ↦ by
-      have h := (φ z).localHomologyMap_transHomeomorph_continuousLinearEquiv (hzφ z) conjCLE _ _ hF
-        hF ((φ z).localHomologyMap_localOrientationEquiv_symm_neg (hzφ z) _ _ hF (hφ z)) (hzφ z)
-      exact h.trans (by
-        rw [Orientation.map_conjCLE_eq_neg _ (by simp), Orientation.localOrientation_neg,
-          Orientation.localOrientation_neg, neg_neg]))
+    (fun z ↦ localHomologyMap_transHomeomorph_conjCLE_neg (φ z) (hzφ z) _ _ hF (hφ z))
     (fun z ↦ (hΩ z).preimage continuous_conj)
     (fun z ↦ by simpa using hzΩ z)
     (fun z ↦ contDiffOn_comp_conj (hf z))
