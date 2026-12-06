@@ -182,13 +182,15 @@ theorem a_mem : a ∈ Co3 := Co3_def ▸ Subgroup.subset_closure (by simp)
 
 theorem b_mem : b ∈ Co3 := Co3_def ▸ Subgroup.subset_closure (by simp)
 
+/- The cube of the first generator, shared by `sign_a` and `orderOf_a`. -/
+private theorem a_pow_three : a ^ 3 = 1 := by decide +kernel
+
 /- The first generator has odd order `3`, so its sign is `sign a ^ 3 = sign (a ^ 3) = 1`; this
 replaces a long kernel evaluation of the sign of a permutation of `276` points. -/
 private theorem sign_a : Equiv.Perm.sign a = 1 := by
-  have h : a ^ 3 = 1 := by decide +kernel
   calc Equiv.Perm.sign a = Equiv.Perm.sign a ^ 3 := by
         rw [Int.units_pow_eq_pow_mod_two]; norm_num
-    _ = 1 := by rw [← map_pow, h, map_one]
+    _ = 1 := by rw [← map_pow, a_pow_three, map_one]
 
 private theorem sign_b : Equiv.Perm.sign b = 1 := by decide +kernel
 
@@ -206,7 +208,7 @@ private theorem direction_checks : b 0 = 203 ∧ b⁻¹ 0 = 81 ∧
 
 /-- The first file generator has order three. -/
 theorem orderOf_a : orderOf a = 3 :=
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime a_pow_three (by decide +kernel)
 
 /-- The second file generator has order four. -/
 theorem orderOf_b : orderOf b = 4 :=
