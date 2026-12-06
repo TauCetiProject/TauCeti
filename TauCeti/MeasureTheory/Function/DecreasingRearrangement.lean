@@ -103,6 +103,8 @@ from it.
 
 ## References
 
+* P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.rearr_iSup` (Apache-2.0).
+  <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/tree/d21e468561467f1c8944006c718fea52ce016e4b>
 * T. Fack and H. Kosaki, *Generalized s-numbers of τ-measurable operators*, Pacific J. Math.
   **123** (1986), 269–300, §2 (Definition 2.1, Lemma 2.5).
 * J. Bergh and J. Löfström, *Interpolation Spaces. An Introduction*, Grundlehren 223,
@@ -245,14 +247,15 @@ theorem decreasingRearrangement_congr_ae (h : f =ᵐ[μ] g) :
   (μ.decreasingRearrangement_mono_ae h.le).antisymm (μ.decreasingRearrangement_mono_ae h.symm.le)
 
 /-- The decreasing rearrangement preserves the pointwise supremum of a countable directed
-family. In particular, it commutes with the limit of an increasing sequence. -/
+family. In particular, it commutes with the limit of an increasing sequence.
+
+Adapted from `GM.rearr_iSup` in P. van den Bosch's *GrothendieckMarcinkiewicz* (Apache-2.0). -/
 theorem decreasingRearrangement_iSup {ι : Type*} [Countable ι] {F : ι → α → ℝ≥0∞}
     (hF : Directed (· ≤ ·) F) (s : ℝ) :
     μ.decreasingRearrangement (fun x ↦ ⨆ i, F i x) s = ⨆ i, μ.decreasingRearrangement (F i) s := by
   apply le_antisymm
-  · rw [μ.decreasingRearrangement_le_iff]
-    let c := ⨆ i, μ.decreasingRearrangement (F i) s
-    change μ {x | c < ⨆ i, F i x} ≤ ENNReal.ofReal s
+  · set c := ⨆ i, μ.decreasingRearrangement (F i) s
+    simp only [μ.decreasingRearrangement_le_iff]
     have hUnion : {x | c < ⨆ i, F i x} = ⋃ i, {x | c < F i x} := by
       ext x
       simp [lt_iSup_iff]
