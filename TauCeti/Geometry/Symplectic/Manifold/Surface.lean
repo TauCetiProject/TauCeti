@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
+import TauCeti.Analysis.Complex.Determinant
 import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.Geometry.Symplectic.Plane
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
@@ -55,6 +56,9 @@ form by a constant `c ≠ 0` keeps or reverses its symplectic orientation accord
 * `TauCeti.SmoothTwoForm.Tames.exists_nonneg_eval₂_map_eq_mul`: on a surface, a linear map between
   tangent spaces intertwining a tamed structure pulls the taming form back to a nonnegative
   multiple of itself.
+* `TauCeti.SmoothTwoForm.Tames.eval₂_map_nonneg_of_det_nonneg`: on a Riemann surface, a real-linear
+  map of nonnegative determinant between tangent planes keeps a two-form taming the complex
+  structure nonnegative on the images of positively oriented pairs.
 * `TauCeti.exists_isSymplectic_orientation_eq_of_finrank_eq_two`: every orientation of a
   Hausdorff σ-compact surface is the symplectic orientation of an area form.
 * `TauCeti.orientable_iff_exists_isSymplectic_of_finrank_eq_two`: a Hausdorff σ-compact surface
@@ -156,6 +160,28 @@ theorem Tames.exists_nonneg_eval₂_map_eq_mul {J : SmoothAlmostComplexStructure
   have hy := h.eval₂_nonneg y
   simp only [SmoothBundleForm.eval₂_apply] at hx hy ⊢
   exact (σ.val x).exists_nonneg_apply_map_eq_mul hE (σ.val y) hx hy T hT
+
+open scoped TauCeti.ComplexManifold in
+/-- **Maps of nonnegative Jacobian and taming forms.** Let `σ` be a two-form taming the complex
+structure of a Riemann surface. A real-linear map `T` between tangent planes `T_x N` and `T_y N`,
+both the plane `ℂ`, of nonnegative determinant sends every pair `(v, v')` with
+`σ_x(v, v') > 0` to a pair with `σ_y(T v, T v') ≥ 0`. -/
+theorem Tames.eval₂_map_nonneg_of_det_nonneg {N : Type*} [TopologicalSpace N] [ChartedSpace ℂ N]
+    [IsManifold 𝓘(ℂ) ∞ N] {σ : SmoothTwoForm 𝓘(ℝ, ℂ) N}
+    (hσ : σ.Tames (SmoothAlmostComplexStructure.ofComplexManifold ℂ N)) {x y : N}
+    {T : ℂ →L[ℝ] ℂ} (hT : 0 ≤ T.det)
+    {v v' : TangentSpace 𝓘(ℝ, ℂ) x} (h : 0 < σ.eval₂ x v v') :
+    0 ≤ σ.eval₂ y (T v) (T v') := by
+  -- Taming, read on the tangent planes `ℂ`, where the complex structure is multiplication by `i`.
+  have hJ' (z : N) (u : ℂ) (hu : u ≠ 0) : 0 < σ.val z ![u, Complex.I • u] := by
+    have h := SmoothTwoForm.tames_iff.1 hσ z u hu
+    simp only [SmoothAlmostComplexStructure.toEndomorphism_ofComplexManifold_apply] at h
+    exact h.trans_eq (SmoothBundleForm.eval₂_apply σ z u _)
+  have hJ (z : N) : 0 < σ.val z ![(1 : ℂ), Complex.I] := by
+    simpa only [smul_eq_mul, mul_one] using hJ' z 1 one_ne_zero
+  exact (ContinuousAlternatingMap.apply_map_nonneg_of_det_nonneg _ _ (hJ x) (hJ y).le hT
+    (h.trans_eq (SmoothBundleForm.eval₂_apply σ x v v'))).trans_eq
+      (SmoothBundleForm.eval₂_apply σ y _ _).symm
 
 end SmoothTwoForm
 
