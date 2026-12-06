@@ -164,9 +164,8 @@ private abbrev capDegreeModTwo {ι : Type*} (e : ι → ℤ) (p : Σ _ : ι, Per
 
 private theorem capDegreeModTwo_eq {ι : Type*} (e : ι → ℤ) (p : Σ _ : ι, PeriodGroup ω c) :
     capDegreeModTwo e p = e p.1 := by
-  obtain ⟨k, hk⟩ := even_degree ω c p.2
-  rw [capDegreeModTwo, Int.cast_sub, hk, Int.cast_add, ← two_mul,
-    show (2 : ZMod 2) = 0 from rfl, zero_mul, sub_zero]
+  rw [capDegreeModTwo, sub_eq_add_neg, ← AddMonoidHom.neg_apply]
+  exact intCast_add_eq_of_dvd (n := 2) (fun g ↦ (even_degree ω c g).neg.two_dvd) p
 
 /-- The kernel of the Floer image of homogeneous counts between trivially capped generators, with
 the reference caps `0`, is a Laurent kernel for the cochain degrees modulo `2`. -/
