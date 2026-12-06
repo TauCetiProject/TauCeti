@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
-import Mathlib.Algebra.Polynomial.Eval.Coeff
+import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -17,10 +17,10 @@ When Fontaine's comparison map `ρ.periodComparison B E : B ⊗[E] D_B(V) →ₗ
 bijective, every `E`-linear endomorphism `T` of `D_B(V) = ρ.periodInvariants B E` extends uniquely
 to a `B`-linear endomorphism `ρ.periodLinearExt B E hbij T` of `B ⊗[F] V`. This defines an
 injective `E`-algebra homomorphism `Module.End E (D_B(V)) →ₐ[E] Module.End B (B ⊗[F] V)`, which is
-multiplicative, intertwines `B`-linear maps preserving `D_B`, and preserves annihilating
-polynomials. For a semilinear operator `φ ⊗ f` normalizing the `G`-action with `φ` fixing `E`
-pointwise (such as Fontaine's Weil–Deligne operators `sbar ∘ φ^m`), `φ ⊗ f` preserves `D_B(V)` and
-restricts to `ρ.periodInvariantsEnd`.
+multiplicative, intertwines `B`-linear maps preserving `D_B` (and their polynomial evaluations),
+and preserves annihilating polynomials. For a semilinear operator `φ ⊗ f` normalizing the
+`G`-action with `φ` fixing `E` pointwise (such as Fontaine's Weil–Deligne operators
+`sbar ∘ φ^m`), `φ ⊗ f` preserves `D_B(V)` and restricts to `ρ.periodInvariantsEnd`.
 
 ## References
 
@@ -30,7 +30,7 @@ restricts to `ρ.periodInvariantsEnd`.
   `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC),
   `src/Lib/PadicHodge/Crystalline/Regularity.lean` (`New.Period.linearFrob_apply`,
   `New.Period.linearFrob_mul`, `New.Period.linearFrob_pow`, `New.Period.baseChange_linearFrob`,
-  `New.Period.tensorAction_mem_Dpcris`).
+  `New.Period.tensorAction_mem_Dpcris`, `New.Period.IsCrystalline.linearFrob_eq_one`).
 -/
 
 public section
@@ -81,6 +81,12 @@ theorem periodLinearExt_injective (hbij : Function.Bijective (ρ.periodCompariso
     Function.Injective (ρ.periodLinearExt B E hbij) := fun _ _ h ↦
   LinearMap.ext fun x ↦ Subtype.ext <| by simpa using LinearMap.congr_fun h (x : B ⊗[F] V)
 
+/-- The `B`-linear extension of `T` on `B ⊗[F] V` is the identity iff `T = 1`. -/
+@[simp] theorem periodLinearExt_eq_one_iff (hbij : Function.Bijective (ρ.periodComparison B E))
+    (T : Module.End E (ρ.periodInvariants B E)) :
+    ρ.periodLinearExt B E hbij T = 1 ↔ T = 1 :=
+  map_eq_one_iff _ (ρ.periodLinearExt_injective hbij)
+
 /-- If a `B`-linear map `ψ : B ⊗[F] V →ₗ[B] B ⊗[F] V'` preserves period invariants and intertwines
 `T` with `T'` on `D_B(V)`, then `ψ` intertwines their `B`-linear extensions on `B ⊗[F] V`. -/
 theorem comp_periodLinearExt_eq {V' : Type*} [AddCommGroup V'] [Module F V']
@@ -94,6 +100,23 @@ theorem comp_periodLinearExt_eq {V' : Type*} [AddCommGroup V'] [Module F V']
   ρ.ext_of_periodComparison_surjective hbij.surjective fun x ↦ by
     rw [LinearMap.comp_apply, LinearMap.comp_apply, periodLinearExt_apply_coe, hT x,
       ← periodLinearExt_apply_coe ρ' hbij' T' ⟨ψ x, hψ x⟩]
+
+/-- If `ψ : B ⊗[F] V →ₗ[B] B ⊗[F] V'` preserves `D_B`, intertwines `T` with `T'`, and intertwines
+coefficient actions `c` and `c'` along `φ : R →+* R'`, then `ψ` intertwines `Polynomial.eval₂` of
+`Q` and `Q.map φ` on the `B`-linear extensions of `T` and `T'`. -/
+theorem comp_eval₂_periodLinearExt {V' R R' : Type*} [AddCommGroup V'] [Module F V']
+    [Semiring R] [Semiring R'] {ρ' : Representation F G V'}
+    (hbij : Function.Bijective (ρ.periodComparison B E))
+    (hbij' : Function.Bijective (ρ'.periodComparison B E))
+    {T : Module.End E (ρ.periodInvariants B E)} {T' : Module.End E (ρ'.periodInvariants B E)}
+    {ψ : B ⊗[F] V →ₗ[B] B ⊗[F] V'}
+    (hψ : ∀ x : ρ.periodInvariants B E, ψ x ∈ ρ'.periodInvariants B E)
+    (hT : ∀ x : ρ.periodInvariants B E, ψ (T x) = T' ⟨ψ x, hψ x⟩)
+    {φ : R →+* R'} {c : R →+* Module.End B (B ⊗[F] V)} {c' : R' →+* Module.End B (B ⊗[F] V')}
+    (hc : ∀ r : R, ψ ∘ₗ c r = c' (φ r) ∘ₗ ψ) (Q : Polynomial R) :
+    ψ ∘ₗ Polynomial.eval₂ c (ρ.periodLinearExt B E hbij T) Q =
+      Polynomial.eval₂ c' (ρ'.periodLinearExt B E hbij' T') (Q.map φ) ∘ₗ ψ :=
+  ψ.comp_eval₂_eq_eval₂_map_comp (ρ.comp_periodLinearExt_eq hbij hbij' hψ hT) hc Q
 
 /-- A polynomial `P` over a semiring `R` annihilates the `B`-linear extension of `T` on `B ⊗[F] V`
 if and only if it annihilates `T` on `D_B(V)`. -/
@@ -180,5 +203,17 @@ theorem periodLinearExt_periodInvariantsEnd_id
   induction (x : B ⊗[F] V) using TensorProduct.inductionOn with
   | tmul b v => simp
   | add _ _ hx₁ hx₂ => simp [hx₁, hx₂]
+
+/-- If `φ ⊗ f` fixes every element of `D_B(V)`, its `B`-linear extension is the identity. -/
+theorem periodLinearExt_periodInvariantsEnd_eq_one
+    (hbij : Function.Bijective (ρ.periodComparison B E))
+    (φ : B →ₐ[F] B) (f : Module.End F V)
+    (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B e)
+    (hmem : ∀ x ∈ ρ.periodInvariants B E,
+      TensorProduct.map φ.toLinearMap f x ∈ ρ.periodInvariants B E)
+    (hfix : ∀ x : ρ.periodInvariants B E, TensorProduct.map φ.toLinearMap f x = x) :
+    ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem) = 1 :=
+  (ρ.periodLinearExt_eq_one_iff hbij _).mpr <| LinearMap.ext fun x ↦
+    Subtype.ext ((ρ.periodInvariantsEnd_apply_coe φ f hφE hmem x).trans (hfix x))
 
 end Representation
