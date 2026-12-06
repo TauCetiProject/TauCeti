@@ -10,8 +10,8 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Eigenspace
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Composition
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Symmetrizer
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
+public import TauCeti.Data.List.PartialSums
 public import TauCeti.Data.List.Sort
-public import Batteries.Data.List.Scan
 
 /-!
 # Jucys–Murphy elements on Young symmetrizers
@@ -30,7 +30,8 @@ commutative ring and at every unit parameter, including roots of unity.
 Along a row the statement follows from `J_(k+1) = T_k J_k T_k` and `T_k x_μ = q x_μ`. For the
 first cell of a row, split it off as a singleton block of a composition and move the singleton
 block past the preceding blocks one at a time. If the preceding block occupies the strands
-`b, …, b + m - 1`, then `J_(b+m) = T_(b+m-1) ⋯ T_b J_b T_b ⋯ T_(b+m-1)`; the vector
+`b, …, b + m - 1`, then `J_(b+m) = T_(b+m-1) ⋯ T_b J_b T_b ⋯ T_(b+m-1)`
+(`jucysMurphy_add_eq_descendingWord_mul_mul_ascendingWord`); the vector
 `T_b ⋯ T_(b+m-1) x` is a right multiple of the symmetrizer of the composition with the singleton
 moved in front of that block; and the block identity
 `T_(b+m-1) ⋯ T_b T_b ⋯ T_(b+m-1) x = q⁻² x + (1 - q⁻²) y` holds, where
@@ -58,95 +59,6 @@ namespace TauCeti.TypeAHeckeAlgebra
 
 variable {R : Type*} [CommRing R] {q : Rˣ} {n : ℕ}
 
-/-! ### Generators indexed by natural numbers -/
-
-variable (q n) in
-/-- The generator `T_i` for `i < n - 1`, and `1` otherwise. -/
-private noncomputable def gen (i : ℕ) : TypeAHeckeAlgebra R q n :=
-  if h : i < n - 1 then T q ⟨i, h⟩ else 1
-
-private theorem gen_of_lt {i : ℕ} (h : i < n - 1) : gen q n i = T q ⟨i, h⟩ := by
-  simp [gen, h]
-
-private theorem gen_val (i : Fin (n - 1)) : gen q n i = T q i :=
-  gen_of_lt i.isLt
-
-private theorem gen_mul_gen {i : ℕ} (h : i < n - 1) :
-    gen (R := R) q n i * gen q n i = ((q : R) - ↑q⁻¹) • gen q n i + 1 := by
-  simp only [gen_of_lt h, T_mul_self]
-
-private theorem gen_braid {i : ℕ} (h : i + 1 < n - 1) :
-    gen (R := R) q n i * gen q n (i + 1) * gen q n i =
-      gen q n (i + 1) * gen q n i * gen q n (i + 1) := by
-  rw [gen_of_lt (by omega : i < n - 1), gen_of_lt h]
-  exact T_braid (Or.inl rfl)
-
-private theorem commute_gen {i j : ℕ} (h : i + 2 ≤ j ∨ j + 2 ≤ i) :
-    Commute (gen (R := R) q n i) (gen q n j) := by
-  unfold gen
-  split_ifs with hi hj
-  · exact commute_T h
-  · exact Commute.one_right _
-  · exact Commute.one_left _
-  · exact Commute.one_left _
-
-variable (q n) in
-/-- The ascending product `T_b T_(b+1) ⋯ T_(b+m-1)`. -/
-private noncomputable def asc (b : ℕ) : ℕ → TypeAHeckeAlgebra R q n
-  | 0 => 1
-  | m + 1 => gen q n b * asc (b + 1) m
-
-variable (q n) in
-/-- The descending product `T_(b+m-1) ⋯ T_(b+1) T_b`. -/
-private noncomputable def desc (b : ℕ) : ℕ → TypeAHeckeAlgebra R q n
-  | 0 => 1
-  | m + 1 => gen q n (b + m) * desc b m
-
-private theorem asc_succ' (b m : ℕ) :
-    asc (R := R) q n b (m + 1) = asc q n b m * gen q n (b + m) := by
-  induction m generalizing b with
-  | zero => simp [asc]
-  | succ m ih =>
-    rw [asc, ih (b + 1), asc, mul_assoc, show b + 1 + m = b + (m + 1) by omega]
-
-private theorem commute_gen_asc {l b : ℕ} (m : ℕ) (h : l + 2 ≤ b ∨ b + m + 1 ≤ l) :
-    Commute (gen (R := R) q n l) (asc q n b m) := by
-  induction m generalizing b with
-  | zero => exact Commute.one_right _
-  | succ m ih =>
-    exact (commute_gen (by omega)).mul_right (ih (by omega))
-
-/-- Moving a generator through an ascending product lowers its index by one. -/
-private theorem gen_mul_asc {l b : ℕ} (m : ℕ) (hl₁ : b + 1 ≤ l) (hl₂ : l + 1 ≤ b + m)
-    (hn : l < n - 1) :
-    gen (R := R) q n l * asc q n b m = asc q n b m * gen q n (l - 1) := by
-  induction m generalizing b with
-  | zero => omega
-  | succ m ih =>
-    rw [asc]
-    rcases Nat.lt_or_ge l (b + 2) with hlb | hlb
-    · obtain rfl : l = b + 1 := by omega
-      obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-      rw [asc, Nat.add_sub_cancel, ← mul_assoc, ← mul_assoc, ← gen_braid hn, mul_assoc,
-        (commute_gen_asc (b := b + 1 + 1) m (Or.inl (by omega))).eq]
-      simp only [mul_assoc]
-    · rw [← mul_assoc, (commute_gen (by omega)).eq, mul_assoc, ih (by omega) (by omega),
-        mul_assoc]
-
-/-- The Jucys–Murphy element `J_(b+m)` is the conjugate of `J_b` by the descending and
-ascending products of the generators between the strands `b` and `b + m`. -/
-private theorem jucysMurphy_eq_desc_mul_mul_asc {b m : ℕ} (hbm : b + m < n) :
-    jucysMurphy q ⟨b + m, hbm⟩ =
-      desc q n b m * jucysMurphy q ⟨b, by omega⟩ * asc (R := R) q n b m := by
-  induction m with
-  | zero => simp [desc, asc]
-  | succ m ih =>
-    have h := jucysMurphy_succ (q := q) (b + m) hbm
-    rw [ih (by omega)] at h
-    rw [show (⟨b + (m + 1), hbm⟩ : Fin n) = ⟨b + m + 1, hbm⟩ from rfl, h, desc, asc_succ',
-      ← gen_of_lt (by omega : b + m < n - 1)]
-    simp only [mul_assoc]
-
 /-! ### The block identity
 
 Let `x` be fixed, up to the factor `q`, by the generators inside the block of strands
@@ -160,43 +72,43 @@ variable {b m : ℕ} {x : TypeAHeckeAlgebra R q n}
 variable (q n b m x) in
 /-- The vector `T_(b+i) ⋯ T_(b+m-1) x`. -/
 private noncomputable def blockVec (i : ℕ) : TypeAHeckeAlgebra R q n :=
-  asc q n (b + i) (m - i) * x
+  ascendingWord q n (b + i) (m - i) * x
 
-private theorem blockVec_zero : blockVec q n b m x 0 = asc q n b m * x := by
+private theorem blockVec_zero : blockVec q n b m x 0 = ascendingWord q n b m * x := by
   simp [blockVec]
 
 private theorem blockVec_self : blockVec q n b m x m = x := by
-  simp [blockVec, asc]
+  simp [blockVec]
 
-private theorem gen_mul_blockVec_succ {i : ℕ} (hi : i < m) :
-    gen q n (b + i) * blockVec q n b m x (i + 1) = blockVec q n b m x i := by
+private theorem natT_mul_blockVec_succ {i : ℕ} (hi : i < m) :
+    natT q n (b + i) * blockVec q n b m x (i + 1) = blockVec q n b m x i := by
   obtain ⟨k, hk⟩ : ∃ k, m - i = k + 1 := ⟨m - i - 1, by omega⟩
-  rw [blockVec, blockVec, hk, asc, ← mul_assoc, show m - (i + 1) = k by omega,
+  rw [blockVec, blockVec, hk, ascendingWord_succ', ← mul_assoc, show m - (i + 1) = k by omega,
     show b + (i + 1) = b + i + 1 by omega]
 
-private theorem gen_mul_blockVec_self {i : ℕ} (hi : i < m) (hbm : b + m < n) :
-    gen q n (b + i) * blockVec q n b m x i =
+private theorem natT_mul_blockVec_self {i : ℕ} (hi : i < m) (hbm : b + m < n) :
+    natT q n (b + i) * blockVec q n b m x i =
       ((q : R) - ↑q⁻¹) • blockVec q n b m x i + blockVec q n b m x (i + 1) := by
-  conv_lhs => rw [← gen_mul_blockVec_succ hi]
-  rw [← mul_assoc, gen_mul_gen (by omega), add_mul, one_mul, smul_mul_assoc,
-    gen_mul_blockVec_succ hi]
+  conv_lhs => rw [← natT_mul_blockVec_succ hi]
+  rw [← mul_assoc, natT_mul_self (by omega), add_mul, one_mul, smul_mul_assoc,
+    natT_mul_blockVec_succ hi]
 
-private theorem gen_mul_blockVec_of_lt {i l : ℕ} (hil : b + i < l) (hlm : l < b + m)
-    (hbm : b + m < n) (hx : ∀ l, b ≤ l → l + 1 < b + m → gen q n l * x = (q : R) • x) :
-    gen q n l * blockVec q n b m x i = (q : R) • blockVec q n b m x i := by
-  rw [blockVec, ← mul_assoc, gen_mul_asc _ (by omega) (by omega) (by omega), mul_assoc,
+private theorem natT_mul_blockVec_of_lt {i l : ℕ} (hil : b + i < l) (hlm : l < b + m)
+    (hbm : b + m < n) (hx : ∀ l, b ≤ l → l + 1 < b + m → natT q n l * x = (q : R) • x) :
+    natT q n l * blockVec q n b m x i = (q : R) • blockVec q n b m x i := by
+  rw [blockVec, ← mul_assoc, natT_mul_ascendingWord _ (by omega) (by omega) (by omega), mul_assoc,
     hx _ (by omega) (by omega), mul_smul_comm]
 
-private theorem gen_mul_blockVec_of_gt {i l : ℕ} (hi : i ≤ m) (hbl : b ≤ l) (hli : l + 2 ≤ b + i)
-    (hx : ∀ l, b ≤ l → l + 1 < b + m → gen q n l * x = (q : R) • x) :
-    gen q n l * blockVec q n b m x i = (q : R) • blockVec q n b m x i := by
-  rw [blockVec, ← mul_assoc, (commute_gen_asc _ (Or.inl hli)).eq, mul_assoc,
+private theorem natT_mul_blockVec_of_gt {i l : ℕ} (hi : i ≤ m) (hbl : b ≤ l) (hli : l + 2 ≤ b + i)
+    (hx : ∀ l, b ≤ l → l + 1 < b + m → natT q n l * x = (q : R) • x) :
+    natT q n l * blockVec q n b m x i = (q : R) • blockVec q n b m x i := by
+  rw [blockVec, ← mul_assoc, (commute_natT_ascendingWord _ (Or.inl hli)).eq, mul_assoc,
     hx _ hbl (by omega), mul_smul_comm]
 
-private theorem gen_mul_blockVec_of_far {i l : ℕ} (hi : i ≤ m) (hl : l + 2 ≤ b ∨ b + m + 1 ≤ l)
-    (hxl : gen q n l * x = (q : R) • x) :
-    gen q n l * blockVec q n b m x i = (q : R) • blockVec q n b m x i := by
-  rw [blockVec, ← mul_assoc, (commute_gen_asc _ (by omega)).eq, mul_assoc, hxl,
+private theorem natT_mul_blockVec_of_far {i l : ℕ} (hi : i ≤ m) (hl : l + 2 ≤ b ∨ b + m + 1 ≤ l)
+    (hxl : natT q n l * x = (q : R) • x) :
+    natT q n l * blockVec q n b m x i = (q : R) • blockVec q n b m x i := by
+  rw [blockVec, ← mul_assoc, (commute_natT_ascendingWord _ (by omega)).eq, mul_assoc, hxl,
     mul_smul_comm]
 
 variable (q n b m x) in
@@ -206,30 +118,30 @@ obtained by merging that strand into the block. -/
 private noncomputable def blockSum : TypeAHeckeAlgebra R q n :=
   ∑ i ∈ Finset.range (m + 1), (q : R) ^ (m - i) • blockVec q n b m x i
 
-private theorem desc_mul_blockVec_zero (hbm : b + m < n)
-    (hx : ∀ l, b ≤ l → l + 1 < b + m → gen q n l * x = (q : R) • x) {i : ℕ} (hi : i ≤ m) :
-    desc q n b i * blockVec q n b m x 0 =
+private theorem descendingWord_mul_blockVec_zero (hbm : b + m < n)
+    (hx : ∀ l, b ≤ l → l + 1 < b + m → natT q n l * x = (q : R) • x) {i : ℕ} (hi : i ≤ m) :
+    descendingWord q n b i * blockVec q n b m x 0 =
       ((q : R) - ↑q⁻¹) • ∑ j ∈ Finset.range i, (q : R) ^ (i - 1 - j) • blockVec q n b m x j +
         blockVec q n b m x i := by
   induction i with
-  | zero => simp [desc]
+  | zero => simp
   | succ i ih =>
-    rw [desc, mul_assoc, ih (by omega), mul_add, mul_smul_comm, Finset.mul_sum,
-      gen_mul_blockVec_self (by omega) hbm, Finset.sum_range_succ, smul_add, add_assoc]
+    rw [descendingWord_succ, mul_assoc, ih (by omega), mul_add, mul_smul_comm, Finset.mul_sum,
+      natT_mul_blockVec_self (by omega) hbm, Finset.sum_range_succ, smul_add, add_assoc]
     congr 1
     · congr 1
       refine Finset.sum_congr rfl fun j hj => ?_
       rw [Finset.mem_range] at hj
-      rw [mul_smul_comm, gen_mul_blockVec_of_lt (by omega) (by omega) hbm hx, smul_smul,
+      rw [mul_smul_comm, natT_mul_blockVec_of_lt (by omega) (by omega) hbm hx, smul_smul,
         ← pow_succ, show i - 1 - j + 1 = i + 1 - 1 - j by omega]
     · simp
 
 /-- The block identity: `T_(b+m-1) ⋯ T_b T_b ⋯ T_(b+m-1) x = (1 - q⁻²) • ∑ q^(m-i) Y_i + q⁻² x`. -/
-private theorem desc_mul_asc_mul (hbm : b + m < n)
-    (hx : ∀ l, b ≤ l → l + 1 < b + m → gen q n l * x = (q : R) • x) :
-    desc q n b m * (asc q n b m * x) =
+private theorem descendingWord_mul_ascendingWord_mul (hbm : b + m < n)
+    (hx : ∀ l, b ≤ l → l + 1 < b + m → natT q n l * x = (q : R) • x) :
+    descendingWord q n b m * (ascendingWord q n b m * x) =
       (1 - (↑q⁻¹ : R) ^ 2) • blockSum q n b m x + (↑q⁻¹ : R) ^ 2 • x := by
-  rw [← blockVec_zero, desc_mul_blockVec_zero hbm hx le_rfl, blockVec_self, blockSum,
+  rw [← blockVec_zero, descendingWord_mul_blockVec_zero hbm hx le_rfl, blockVec_self, blockSum,
     Finset.sum_range_succ, blockVec_self, Nat.sub_self, pow_zero, one_smul]
   have hq : (q : R) * ↑q⁻¹ = 1 := q.mul_inv
   have key : ∀ j ∈ Finset.range m,
@@ -247,14 +159,14 @@ private theorem desc_mul_asc_mul (hbm : b + m < n)
 
 /-- The generators of the block, and the generator joining the strand `b + m` to it, fix the
 block sum up to the factor `q`. -/
-private theorem gen_mul_blockSum_of_mem {l : ℕ} (hbl : b ≤ l) (hlm : l < b + m) (hbm : b + m < n)
-    (hx : ∀ l, b ≤ l → l + 1 < b + m → gen q n l * x = (q : R) • x) :
-    gen q n l * blockSum q n b m x = (q : R) • blockSum q n b m x := by
+private theorem natT_mul_blockSum_of_mem {l : ℕ} (hbl : b ≤ l) (hlm : l < b + m) (hbm : b + m < n)
+    (hx : ∀ l, b ≤ l → l + 1 < b + m → natT q n l * x = (q : R) • x) :
+    natT q n l * blockSum q n b m x = (q : R) • blockSum q n b m x := by
   obtain ⟨i, rfl⟩ : ∃ i, l = b + i := ⟨l - b, by omega⟩
   rw [← sub_eq_zero, blockSum, Finset.mul_sum, Finset.smul_sum, ← Finset.sum_sub_distrib]
   rw [Finset.sum_eq_add_of_mem i (i + 1) (by simp; omega) (by simp; omega) (by omega)]
-  · rw [mul_smul_comm, mul_smul_comm, gen_mul_blockVec_self (by omega) hbm,
-      gen_mul_blockVec_succ (by omega), show m - i = m - (i + 1) + 1 by omega, pow_succ]
+  · rw [mul_smul_comm, mul_smul_comm, natT_mul_blockVec_self (by omega) hbm,
+      natT_mul_blockVec_succ (by omega), show m - i = m - (i + 1) + 1 by omega, pow_succ]
     linear_combination (norm := module)
       (-((q : R) ^ (m - (i + 1)))) • q.mul_inv • blockVec q n b m x i
   · intro j hj hji
@@ -262,74 +174,20 @@ private theorem gen_mul_blockSum_of_mem {l : ℕ} (hbl : b ≤ l) (hlm : l < b +
     rw [mul_smul_comm, sub_eq_zero, smul_comm]
     congr 1
     rcases Nat.lt_or_ge j i with hj' | hj'
-    · exact gen_mul_blockVec_of_lt (by omega) hlm hbm hx
-    · exact gen_mul_blockVec_of_gt (by omega) hbl (by omega) hx
+    · exact natT_mul_blockVec_of_lt (by omega) hlm hbm hx
+    · exact natT_mul_blockVec_of_gt (by omega) hbl (by omega) hx
 
-private theorem gen_mul_blockSum_of_far {l : ℕ} (hl : l + 2 ≤ b ∨ b + m + 1 ≤ l)
-    (hxl : gen q n l * x = (q : R) • x) :
-    gen q n l * blockSum q n b m x = (q : R) • blockSum q n b m x := by
+private theorem natT_mul_blockSum_of_far {l : ℕ} (hl : l + 2 ≤ b ∨ b + m + 1 ≤ l)
+    (hxl : natT q n l * x = (q : R) • x) :
+    natT q n l * blockSum q n b m x = (q : R) • blockSum q n b m x := by
   rw [blockSum, Finset.mul_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i hi => ?_
   rw [Finset.mem_range] at hi
-  rw [mul_smul_comm, gen_mul_blockVec_of_far (by omega) hl hxl, smul_comm]
+  rw [mul_smul_comm, natT_mul_blockVec_of_far (by omega) hl hxl, smul_comm]
 
 end Block
 
 /-! ### Compositions given by lists of block lengths -/
-
-private theorem mem_partialSums_iff {L : List ℕ} {s : ℕ} :
-    s ∈ L.partialSums ↔ ∃ k, (L.take k).sum = s := by
-  rw [List.mem_iff_getElem]
-  constructor
-  · rintro ⟨k, hk, rfl⟩
-    exact ⟨k, (List.getElem_partialSums hk).symm⟩
-  · rintro ⟨k, rfl⟩
-    refine ⟨min k L.length, by simp, ?_⟩
-    rw [List.getElem_partialSums]
-    rcases Nat.le_total k L.length with hk | hk
-    · rw [min_eq_left hk]
-    · rw [min_eq_right hk, List.take_length, List.take_of_length_le hk]
-
-private theorem mem_partialSums_append {L₁ L₂ : List ℕ} {s : ℕ} :
-    s ∈ (L₁ ++ L₂).partialSums ↔ s ∈ L₁.partialSums ∨ ∃ t ∈ L₂.partialSums, s = L₁.sum + t := by
-  simp only [mem_partialSums_iff]
-  constructor
-  · rintro ⟨k, rfl⟩
-    rcases Nat.lt_or_ge L₁.length k with hk | hk
-    · refine Or.inr ⟨_, ⟨k - L₁.length, rfl⟩, ?_⟩
-      rw [List.take_append, List.take_of_length_le hk.le, List.sum_append]
-    · exact Or.inl ⟨k, by rw [List.take_append_of_le_length hk]⟩
-  · rintro (⟨k, rfl⟩ | ⟨t, ⟨k, rfl⟩, rfl⟩)
-    · refine ⟨min k L₁.length, ?_⟩
-      rw [List.take_append_of_le_length (min_le_right _ _)]
-      rcases Nat.le_total k L₁.length with hk | hk
-      · rw [min_eq_left hk]
-      · rw [min_eq_right hk, List.take_length, List.take_of_length_le hk]
-    · refine ⟨L₁.length + k, ?_⟩
-      rw [List.take_append, List.take_of_length_le (by omega), List.sum_append,
-        Nat.add_sub_cancel_left]
-
-private theorem mem_partialSums_cons {a : ℕ} {L : List ℕ} {s : ℕ} :
-    s ∈ (a :: L).partialSums ↔ s = 0 ∨ ∃ t ∈ L.partialSums, s = a + t := by
-  simp only [List.partialSums_cons, List.mem_cons, List.mem_map]
-  constructor
-  · rintro (rfl | ⟨t, ht, rfl⟩)
-    · exact Or.inl rfl
-    · exact Or.inr ⟨t, ht, rfl⟩
-  · rintro (rfl | ⟨t, ht, rfl⟩)
-    · exact Or.inl rfl
-    · exact Or.inr ⟨t, ht, rfl⟩
-
-private theorem le_sum_of_mem_partialSums {L : List ℕ} {s : ℕ} (h : s ∈ L.partialSums) :
-    s ≤ L.sum := by
-  obtain ⟨k, rfl⟩ := mem_partialSums_iff.mp h
-  exact (List.take_sublist k L).sum_le_sum fun _ _ => Nat.zero_le _
-
-private theorem zero_mem_partialSums (L : List ℕ) : 0 ∈ L.partialSums :=
-  mem_partialSums_iff.mpr ⟨0, rfl⟩
-
-private theorem sum_mem_partialSums (L : List ℕ) : L.sum ∈ L.partialSums :=
-  mem_partialSums_iff.mpr ⟨L.length, by rw [List.take_length]⟩
 
 variable (n) in
 /-- The simple reflections joining two strands in the same block of the composition with block
@@ -360,35 +218,6 @@ variable (q n) in
 private noncomputable def mergeIdeal (A B : List ℕ) : TwoSidedIdeal (TypeAHeckeAlgebra R q n) :=
   TwoSidedIdeal.span {z | ∃ C a D, C ++ a :: D = A ∧ z = blockSym q n (C ++ (a + 1) :: (D ++ B))}
 
-private theorem mem_partialSums_append_cons {A B : List ℕ} {x s : ℕ} :
-    s ∈ (A ++ x :: B).partialSums ↔
-      s ∈ A.partialSums ∨ ∃ t ∈ B.partialSums, s = A.sum + x + t := by
-  rw [mem_partialSums_append]
-  constructor
-  · rintro (h | ⟨t, ht, rfl⟩)
-    · exact Or.inl h
-    · rcases mem_partialSums_cons.mp ht with rfl | ⟨t', ht', rfl⟩
-      · exact Or.inl (by simpa using sum_mem_partialSums A)
-      · exact Or.inr ⟨t', ht', by omega⟩
-  · rintro (h | ⟨t, ht, rfl⟩)
-    · exact Or.inl h
-    · exact Or.inr ⟨x + t, mem_partialSums_cons.mpr (Or.inr ⟨t, ht, rfl⟩), by omega⟩
-
-private theorem mem_partialSums_append_cons_cons {A B : List ℕ} {x y s : ℕ} :
-    s ∈ (A ++ x :: y :: B).partialSums ↔
-      s ∈ A.partialSums ∨ s = A.sum + x ∨ ∃ t ∈ B.partialSums, s = A.sum + x + y + t := by
-  rw [mem_partialSums_append_cons]
-  constructor
-  · rintro (h | ⟨t, ht, rfl⟩)
-    · exact Or.inl h
-    · rcases mem_partialSums_cons.mp ht with rfl | ⟨t', ht', rfl⟩
-      · exact Or.inr (Or.inl rfl)
-      · exact Or.inr (Or.inr ⟨t', ht', by omega⟩)
-  · rintro (h | rfl | ⟨t, ht, rfl⟩)
-    · exact Or.inl h
-    · exact Or.inr ⟨0, zero_mem_partialSums _, rfl⟩
-    · exact Or.inr ⟨y + t, mem_partialSums_cons.mpr (Or.inr ⟨t, ht, rfl⟩), by omega⟩
-
 section SingletonStep
 
 /-! In the composition `A ++ m :: 1 :: B`, the block of length `m` occupies the strands
@@ -396,50 +225,57 @@ section SingletonStep
 
 variable {A B : List ℕ} {m : ℕ}
 
-private theorem gen_mul_blockSym_of_le_of_lt (hbm : A.sum + m < n) {l : ℕ} (hl₁ : A.sum ≤ l)
+private theorem natT_mul_blockSym_of_le_of_lt (hbm : A.sum + m < n) {l : ℕ} (hl₁ : A.sum ≤ l)
     (hl₂ : l + 1 < A.sum + m) :
-    gen q n l * blockSym q n (A ++ m :: 1 :: B) = (q : R) • blockSym q n (A ++ m :: 1 :: B) := by
-  rw [gen_of_lt (by omega)]
+    natT q n l * blockSym q n (A ++ m :: 1 :: B) = (q : R) • blockSym q n (A ++ m :: 1 :: B) := by
+  rw [natT_of_lt (by omega)]
   refine T_mul_blockSym fun h => ?_
-  simp only [mem_partialSums_append_cons_cons] at h
+  simp only [List.mem_partialSums_append_cons_cons] at h
   rcases h with h | h | ⟨t, -, h⟩
-  · have := le_sum_of_mem_partialSums h
+  · have := List.le_sum_of_mem_partialSums h
     omega
   all_goals omega
 
+/-- A generator joining two strands of the same block of `A` or of `B` fixes the symmetrizer of
+`A ++ m :: 1 :: B` up to the factor `q`. -/
+private theorem natT_mul_blockSym_of_far {l : ℕ} (hl : l < n - 1)
+    (hl' : (l + 2 ≤ A.sum ∧ l + 1 ∉ A.partialSums) ∨
+      (A.sum + m + 1 ≤ l ∧ ∀ t ∈ B.partialSums, l + 1 ≠ A.sum + m + 1 + t)) :
+    natT q n l * blockSym q n (A ++ m :: 1 :: B) = (q : R) • blockSym q n (A ++ m :: 1 :: B) := by
+  rw [natT_of_lt hl]
+  refine T_mul_blockSym ?_
+  simp only [blockSet, Set.mem_ofPred_eq, List.mem_partialSums_append_cons_cons]
+  rintro (h | h | ⟨t, ht, h⟩)
+  · rcases hl' with ⟨-, hA⟩ | ⟨hl', -⟩
+    · exact hA h
+    · have := List.le_sum_of_mem_partialSums h
+      omega
+  · omega
+  · rcases hl' with ⟨hl', -⟩ | ⟨-, hB⟩
+    · omega
+    · exact hB t ht (by omega)
+
 /-- The vector `T_b ⋯ T_(b+m-1) x`, where `x` is the symmetrizer of `A ++ m :: 1 :: B`, is fixed
 up to the factor `q` by the generators of the composition `A ++ 1 :: m :: B`. -/
-private theorem T_mul_asc_mul_blockSym (hbm : A.sum + m < n) :
+private theorem T_mul_ascendingWord_mul_blockSym (hbm : A.sum + m < n) :
     ∀ i ∈ blockSet n (A ++ 1 :: m :: B),
-      T q i * (asc q n A.sum m * blockSym q n (A ++ m :: 1 :: B)) =
-        (q : R) • (asc q n A.sum m * blockSym q n (A ++ m :: 1 :: B)) := by
+      T q i * (ascendingWord q n A.sum m * blockSym q n (A ++ m :: 1 :: B)) =
+        (q : R) • (ascendingWord q n A.sum m * blockSym q n (A ++ m :: 1 :: B)) := by
   intro i hi
-  simp only [blockSet, Set.mem_ofPred_eq, mem_partialSums_append_cons_cons, not_or, not_exists,
-    not_and] at hi
+  simp only [blockSet, Set.mem_ofPred_eq, List.mem_partialSums_append_cons_cons, not_or,
+    not_exists, not_and] at hi
   obtain ⟨hi₁, hi₂, hi₃⟩ := hi
-  have hb : (i : ℕ) + 1 ≠ A.sum := fun h => hi₁ (h ▸ sum_mem_partialSums A)
-  have hbm' := hi₃ 0 (zero_mem_partialSums B)
-  rw [← gen_val, ← blockVec_zero]
+  have hb : (i : ℕ) + 1 ≠ A.sum := fun h => hi₁ (h ▸ List.sum_mem_partialSums A)
+  have hbm' := hi₃ 0 (List.zero_mem_partialSums B)
+  rw [← natT_val, ← blockVec_zero]
   rcases Nat.lt_or_ge (i : ℕ) (A.sum + m + 1) with h | h
   · rcases Nat.lt_or_ge (i : ℕ) A.sum with h' | h'
-    · refine gen_mul_blockVec_of_far (Nat.zero_le _) (Or.inl (by omega)) ?_
-      rw [gen_val]
-      refine T_mul_blockSym ?_
-      simp only [blockSet, Set.mem_ofPred_eq, mem_partialSums_append_cons_cons]
-      rintro (h₁ | h₁ | ⟨t, -, h₁⟩)
-      · exact hi₁ h₁
-      all_goals omega
-    · exact gen_mul_blockVec_of_lt (by omega) (by omega) hbm
-        fun l hl₁ hl₂ => gen_mul_blockSym_of_le_of_lt hbm hl₁ hl₂
-  · refine gen_mul_blockVec_of_far (Nat.zero_le _) (Or.inr h) ?_
-    rw [gen_val]
-    refine T_mul_blockSym ?_
-    simp only [blockSet, Set.mem_ofPred_eq, mem_partialSums_append_cons_cons]
-    rintro (h₁ | h₁ | ⟨t, ht, h₁⟩)
-    · have := le_sum_of_mem_partialSums h₁
-      omega
-    · omega
-    · exact hi₃ t ht (by omega)
+    · exact natT_mul_blockVec_of_far (Nat.zero_le _) (Or.inl (by omega))
+        (natT_mul_blockSym_of_far i.isLt (Or.inl ⟨by omega, hi₁⟩))
+    · exact natT_mul_blockVec_of_lt (by omega) (by omega) hbm
+        fun l hl₁ hl₂ => natT_mul_blockSym_of_le_of_lt hbm hl₁ hl₂
+  · exact natT_mul_blockVec_of_far (Nat.zero_le _) (Or.inr h)
+      (natT_mul_blockSym_of_far i.isLt (Or.inr ⟨h, fun t ht _ => hi₃ t ht (by omega)⟩))
 
 /-- The block sum of the symmetrizer of `A ++ m :: 1 :: B` is fixed up to the factor `q` by the
 generators of the merged composition `A ++ (m + 1) :: B`. -/
@@ -448,32 +284,20 @@ private theorem T_mul_blockSum_blockSym (hbm : A.sum + m < n) :
       T q i * blockSum q n A.sum m (blockSym q n (A ++ m :: 1 :: B)) =
         (q : R) • blockSum q n A.sum m (blockSym q n (A ++ m :: 1 :: B)) := by
   intro i hi
-  simp only [blockSet, Set.mem_ofPred_eq, mem_partialSums_append_cons, not_or, not_exists,
+  simp only [blockSet, Set.mem_ofPred_eq, List.mem_partialSums_append_cons, not_or, not_exists,
     not_and] at hi
   obtain ⟨hi₁, hi₂⟩ := hi
-  have hb : (i : ℕ) + 1 ≠ A.sum := fun h => hi₁ (h ▸ sum_mem_partialSums A)
-  have hbm' := hi₂ 0 (zero_mem_partialSums B)
-  rw [← gen_val]
+  have hb : (i : ℕ) + 1 ≠ A.sum := fun h => hi₁ (h ▸ List.sum_mem_partialSums A)
+  have hbm' := hi₂ 0 (List.zero_mem_partialSums B)
+  rw [← natT_val]
   rcases Nat.lt_or_ge (i : ℕ) (A.sum + m) with h | h
   · rcases Nat.lt_or_ge (i : ℕ) A.sum with h' | h'
-    · refine gen_mul_blockSum_of_far (Or.inl (by omega)) ?_
-      rw [gen_val]
-      refine T_mul_blockSym ?_
-      simp only [blockSet, Set.mem_ofPred_eq, mem_partialSums_append_cons_cons]
-      rintro (h₁ | h₁ | ⟨t, -, h₁⟩)
-      · exact hi₁ h₁
-      all_goals omega
-    · exact gen_mul_blockSum_of_mem h' h hbm
-        fun l hl₁ hl₂ => gen_mul_blockSym_of_le_of_lt hbm hl₁ hl₂
-  · refine gen_mul_blockSum_of_far (Or.inr (by omega)) ?_
-    rw [gen_val]
-    refine T_mul_blockSym ?_
-    simp only [blockSet, Set.mem_ofPred_eq, mem_partialSums_append_cons_cons]
-    rintro (h₁ | h₁ | ⟨t, ht, h₁⟩)
-    · have := le_sum_of_mem_partialSums h₁
-      omega
-    · omega
-    · exact hi₂ t ht (by omega)
+    · exact natT_mul_blockSum_of_far (Or.inl (by omega))
+        (natT_mul_blockSym_of_far i.isLt (Or.inl ⟨by omega, hi₁⟩))
+    · exact natT_mul_blockSum_of_mem h' h hbm
+        fun l hl₁ hl₂ => natT_mul_blockSym_of_le_of_lt hbm hl₁ hl₂
+  · exact natT_mul_blockSum_of_far (Or.inr (by omega))
+      (natT_mul_blockSym_of_far i.isLt (Or.inr ⟨by omega, fun t ht _ => hi₂ t ht (by omega)⟩))
 
 end SingletonStep
 
@@ -499,7 +323,7 @@ private theorem jucysMurphy_mul_blockSym_sub_smul_mem (A : List ℕ) :
     set x := blockSym q n (A ++ m :: 1 :: B)
     -- `T_b ⋯ T_(b+m-1) x` is a right multiple of the symmetrizer of the swapped composition,
     -- and the block sum is a right multiple of the symmetrizer of the merged composition.
-    obtain ⟨u, hu⟩ := exists_blockSym_mul (T_mul_asc_mul_blockSym (q := q) (B := B) hbm)
+    obtain ⟨u, hu⟩ := exists_blockSym_mul (T_mul_ascendingWord_mul_blockSym (q := q) (B := B) hbm)
     obtain ⟨v, hv⟩ := exists_blockSym_mul (T_mul_blockSum_blockSym (q := q) (B := B) hbm)
     have hIH := ih (m :: B) (fun a ha => hA a (by simp [ha])) ⟨A.sum, by omega⟩ rfl
     have hle : mergeIdeal q n A (m :: B) ≤ mergeIdeal q n (A ++ [m]) B := by
@@ -510,21 +334,22 @@ private theorem jucysMurphy_mul_blockSym_sub_smul_mem (A : List ℕ) :
       rw [← hv]
       exact TwoSidedIdeal.mul_mem_right _ _ _
         (TwoSidedIdeal.subset_span ⟨A, m, [], by simp, by simp⟩)
-    have hJp : jucysMurphy q p =
-        desc q n A.sum m * jucysMurphy q ⟨A.sum, by omega⟩ * asc q n A.sum m := by
-      rw [← jucysMurphy_eq_desc_mul_mul_asc hbm]
+    have hJp : jucysMurphy q p = descendingWord q n A.sum m *
+        jucysMurphy q ⟨A.sum, by omega⟩ * ascendingWord q n A.sum m := by
+      rw [← jucysMurphy_add_eq_descendingWord_mul_mul_ascendingWord hbm]
       exact congrArg _ (Fin.ext hpb)
     set z := jucysMurphy q ⟨A.sum, by omega⟩ * blockSym q n (A ++ 1 :: m :: B) -
       (↑q⁻¹ : R) ^ (2 * A.length) • blockSym q n (A ++ 1 :: m :: B) with hz
     -- `J_p x = T_(b+m-1) ⋯ T_b J_b T_b ⋯ T_(b+m-1) x`, and the block identity.
-    have e₁ : jucysMurphy q p * x = desc q n A.sum m * z * u +
-        (↑q⁻¹ : R) ^ (2 * A.length) • (desc q n A.sum m * (asc q n A.sum m * x)) := by
+    have e₁ : jucysMurphy q p * x = descendingWord q n A.sum m * z * u +
+        (↑q⁻¹ : R) ^ (2 * A.length) •
+          (descendingWord q n A.sum m * (ascendingWord q n A.sum m * x)) := by
       rw [hJp, hz]
       simp only [sub_mul, mul_sub, mul_assoc, smul_mul_assoc, mul_smul_comm, hu]
       abel
-    rw [desc_mul_asc_mul hbm fun l hl₁ hl₂ => gen_mul_blockSym_of_le_of_lt hbm hl₁ hl₂] at e₁
+    rw [descendingWord_mul_ascendingWord_mul hbm fun _ => natT_mul_blockSym_of_le_of_lt hbm] at e₁
     have e₂ : jucysMurphy q p * x - (↑q⁻¹ : R) ^ (2 * (A ++ [m]).length) • x =
-        desc q n A.sum m * z * u +
+        descendingWord q n A.sum m * z * u +
           ((↑q⁻¹ : R) ^ (2 * A.length) * (1 - (↑q⁻¹ : R) ^ 2)) • blockSum q n A.sum m x := by
       rw [e₁, List.length_append, List.length_singleton]
       module
@@ -536,27 +361,11 @@ private theorem jucysMurphy_mul_blockSym_sub_smul_mem (A : List ℕ) :
 
 /-! ### Young symmetrizers -/
 
-private theorem mem_partialSums_filter_bne_zero (L : List ℕ) (s : ℕ) :
-    s ∈ (L.filter (· != 0)).partialSums ↔ s ∈ L.partialSums := by
-  induction L generalizing s with
-  | nil => simp
-  | cons a L ih =>
-    by_cases ha : a = 0
-    · subst ha
-      rw [List.filter_cons_of_neg (by simp), ih, mem_partialSums_cons]
-      constructor
-      · exact fun h => Or.inr ⟨s, h, (zero_add s).symm⟩
-      · rintro (rfl | ⟨t, h, rfl⟩)
-        · exact zero_mem_partialSums L
-        · rwa [zero_add]
-    · rw [List.filter_cons_of_pos (by simpa using ha), mem_partialSums_cons, mem_partialSums_cons]
-      simp only [ih]
-
 private theorem blockSet_rowLens (μ : YoungDiagram) :
     blockSet μ.card μ.rowLens = youngParabolicSet (shapePartition μ) := by
   ext i
   rw [mem_youngParabolicSet_iff_forall_ne, shapePartition_parts_sort]
-  simp [blockSet, mem_partialSums_iff]
+  simp [blockSet, List.mem_partialSums_iff]
 
 private theorem youngRowSymmetrizer_eq_blockSym (μ : YoungDiagram) :
     youngRowSymmetrizer q (shapePartition μ) = blockSym (R := R) q μ.card μ.rowLens := by
@@ -577,8 +386,8 @@ private theorem exists_blockSym_mem_span_singleton {L : List ℕ} (hL : L.sum = 
     ext i
     rw [Composition.mem_levelParabolicSet_index_iff]
     simp only [blockSet, Set.mem_ofPred_eq, Composition.sizeUpTo]
-    rw [← mem_partialSums_filter_bne_zero L]
-    simp [mem_partialSums_iff, c]
+    rw [← List.mem_partialSums_filter_bne_zero L]
+    simp [List.mem_partialSums_iff, c]
   refine ⟨Nat.Partition.ofComposition n c, rfl, ?_⟩
   have hspan := Composition.span_singleton_parabolicEigenSum_index_eq (q := q) c
     (Nat.Partition.ofComposition n c) rfl (q : R)
@@ -621,36 +430,23 @@ private theorem blockSym_mem_span_Ioi (μ : YoungDiagram) {C D B : List ℕ} {a 
   rw [← hν]
   exact (Multiset.sort_eq _ _).symm
 
-private theorem rowLens_eq_take_append_cons {μ : YoungDiagram} {r : ℕ} (hr : (r, 0) ∈ μ) :
-    μ.rowLens = μ.rowLens.take r ++ μ.rowLen r :: μ.rowLens.drop (r + 1) := by
-  have hrlen : r < μ.rowLens.length := by
-    rw [YoungDiagram.length_rowLens]
-    exact YoungDiagram.mem_iff_lt_colLen.mp hr
-  conv_lhs => rw [← List.take_append_drop r μ.rowLens, List.drop_eq_getElem_cons hrlen]
-  rw [YoungDiagram.get_rowLens]
-
-private theorem readingIndex_eq_sum_take_rowLens_add (μ : YoungDiagram) (r j : ℕ) :
-    YoungDiagram.readingIndex μ (r, j) = (μ.rowLens.take r).sum + j := by
-  rw [YoungDiagram.readingIndex_def, YoungDiagram.sum_range_rowLen_eq_card_filter_fst,
-    YoungDiagram.sum_take_rowLens_eq_card_filter_fst]
-
 /-- Two horizontally adjacent cells of `μ` are joined by a generator of the Young subgroup. -/
 private theorem mem_youngParabolicSet_readingIndex {μ : YoungDiagram} {r j : ℕ}
     (h : (r, j + 1) ∈ μ) :
     (⟨YoungDiagram.readingIndex μ (r, j), by
         have := YoungDiagram.readingIndex_lt_card h
-        rw [readingIndex_eq_sum_take_rowLens_add] at this ⊢
+        rw [YoungDiagram.readingIndex_eq_sum_take_rowLens_add] at this ⊢
         omega⟩ : Fin (μ.card - 1)) ∈ youngParabolicSet (shapePartition μ) := by
   have hr : (r, 0) ∈ μ := μ.up_left_mem le_rfl (Nat.zero_le _) h
   have hj : j + 1 < μ.rowLen r := YoungDiagram.mem_iff_lt_rowLen.mp h
-  have hrow := rowLens_eq_take_append_cons hr
+  have hrow := YoungDiagram.rowLens_eq_take_append_cons hr
   rw [← blockSet_rowLens]
-  simp only [blockSet, Set.mem_ofPred_eq, readingIndex_eq_sum_take_rowLens_add]
+  simp only [blockSet, Set.mem_ofPred_eq, YoungDiagram.readingIndex_eq_sum_take_rowLens_add]
   set A := μ.rowLens.take r
   rw [hrow]
-  simp only [mem_partialSums_append, mem_partialSums_cons]
+  simp only [List.mem_partialSums_append, List.mem_partialSums_cons]
   rintro (h | ⟨t, rfl | ⟨t, -, rfl⟩, he⟩)
-  · have := le_sum_of_mem_partialSums h
+  · have := List.le_sum_of_mem_partialSums h
     omega
   · omega
   · omega
@@ -664,7 +460,7 @@ private theorem jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_zero (μ : Y
   have hrlen : r < μ.rowLens.length := by
     rw [YoungDiagram.length_rowLens]
     exact YoungDiagram.mem_iff_lt_colLen.mp hr
-  have hrow := rowLens_eq_take_append_cons hr
+  have hrow := YoungDiagram.rowLens_eq_take_append_cons hr
   set A := μ.rowLens.take r with hA
   set ℓ := μ.rowLen r
   set B := μ.rowLens.drop (r + 1)
@@ -680,7 +476,7 @@ private theorem jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_zero (μ : Y
     rw [youngRowSymmetrizer_eq_blockSym]
     refine T_mul_blockSym fun h => hi ?_
     rw [hrow] at h
-    simp only [mem_partialSums_append, mem_partialSums_cons] at h ⊢
+    simp only [List.mem_partialSums_append, List.mem_partialSums_cons] at h ⊢
     rcases h with h | ⟨t, rfl | ⟨t, ht, rfl⟩, he⟩
     · exact Or.inl h
     · exact Or.inr ⟨0, Or.inl rfl, he⟩
@@ -711,15 +507,15 @@ private theorem jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_mem (μ : Yo
         Units.val_pow_eq_pow_val]
     rw [hcoeff]
     exact jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_zero μ h _
-      (readingIndex_eq_sum_take_rowLens_add μ r 0)
+      (YoungDiagram.readingIndex_eq_sum_take_rowLens_add μ r 0)
   | succ j ih =>
     set I := TwoSidedIdeal.span (youngRowSymmetrizer (R := R) q '' Set.Ioi (shapePartition μ))
     set x := youngRowSymmetrizer (R := R) q (shapePartition μ)
     have h' : (r, j) ∈ μ := μ.up_left_mem le_rfl (Nat.le_succ j) h
     set k := YoungDiagram.readingIndex μ (r, j) with hk
     have hk₁ : YoungDiagram.readingIndex μ (r, j + 1) = k + 1 := by
-      rw [hk, readingIndex_eq_sum_take_rowLens_add, readingIndex_eq_sum_take_rowLens_add,
-        add_assoc]
+      rw [hk, YoungDiagram.readingIndex_eq_sum_take_rowLens_add,
+        YoungDiagram.readingIndex_eq_sum_take_rowLens_add, add_assoc]
     have hkn : k + 1 < μ.card := hk₁ ▸ YoungDiagram.readingIndex_lt_card h
     have hT : T q ⟨k, by omega⟩ * x = (q : R) • x :=
       T_mul_youngRowSymmetrizer q _ (mem_youngParabolicSet_readingIndex h)

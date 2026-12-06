@@ -51,12 +51,10 @@ theorem levelParabolicSet_rowGarnirComposition_index_subset {μ : YoungDiagram} 
   obtain ⟨ha, ⟨mb, hb⟩, ⟨mc, hc'⟩, hd⟩ := exists_sizeUpTo_rowGarnirComposition_eq hc
   have hbi := hb ▸ hne mb
   have hci := hc' ▸ hne mc
-  -- The reading index of `(r, j)` is the start of row `r` plus `j`.
-  have hread (r : ℕ) : μ.readingIndex (r, j) = (μ.rowLens.take r).sum + j := by
-    rw [readingIndex_def, sum_take_rowLens_eq_card_filter_fst, sum_range_rowLen_eq_card_filter_fst]
   have h₁ := μ.sum_take_succ_rowLens i
   rw [mem_rowGarnirMergedParabolicSet, TauCeti.mem_rowGarnirParabolicSet,
-    TauCeti.mem_youngParabolicSet_iff_forall_ne, TauCeti.shapePartition_parts_sort, hread, hread]
+    TauCeti.mem_youngParabolicSet_iff_forall_ne, TauCeti.shapePartition_parts_sort,
+    readingIndex_eq_sum_take_rowLens_add, readingIndex_eq_sum_take_rowLens_add]
   by_cases hbelt : (μ.rowLens.take i).sum + j ≤ k ∧ k + 1 ≤ (μ.rowLens.take (i + 1)).sum + j
   · exact Or.inl hbelt
   -- Outside the belt, `k + 1` is not a row start: the start of row `i + 1` lies inside the belt.
