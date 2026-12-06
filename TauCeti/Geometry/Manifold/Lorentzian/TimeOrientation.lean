@@ -8,6 +8,7 @@ module
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Geometry.Manifold.Lorentzian.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
+public import TauCeti.Topology.VectorBundle.Section
 
 /-!
 # Time orientations of a Lorentzian metric
@@ -143,11 +144,7 @@ theorem isClopen_setOf_apply_neg (T T' : g.TimelikeVectorField) :
 instance : Neg g.TimelikeVectorField where
   neg T :=
     { toFun := -⇑T
-      continuous_toFun := by
-        have h : ContMDiff I (I.prod 𝓘(ℝ, E)) 0
-            fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (T x) :=
-          contMDiff_zero_iff.mpr T.continuous
-        exact contMDiff_zero_iff.mp (ContMDiff.neg_section (F := E) (V := TangentSpace I) h)
+      continuous_toFun := T.continuous.neg_section ℝ
       isTimelike_toFun := fun x ↦ by
         simpa [LinearMap.BilinForm.isTimelike_iff] using T.isTimelike x }
 
