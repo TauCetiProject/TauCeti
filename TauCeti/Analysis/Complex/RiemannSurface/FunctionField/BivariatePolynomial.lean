@@ -45,9 +45,11 @@ theorem aevalAeval_apply_of_eq_coe {f g : MeromorphicFunction S} {t : S}
   let e := evalFiniteOn (Set.mem_singleton t)
   let v := aevalAeval F G p
   have hv : (v : MeromorphicFunction S) t = (e v : ℂ) := by
-    rw [evalFiniteOn_apply, coe_finitePart ((mem_holomorphicSubalgebra.mp v.property) t rfl)]
-  rw [show aevalAeval f g p = (v : MeromorphicFunction S) from
-    aevalAeval_algHom_apply A.val F G p, hv, ← aevalAeval_algHom_apply e F G p]
+    rw [evalFiniteOn_apply, coe_finitePart
+      ((mem_holomorphicSubalgebra.mp v.property) t (Set.mem_singleton t))]
+  have h : aevalAeval f g p = (v : MeromorphicFunction S) := by
+    simpa only [Subalgebra.val_apply, F, G, v] using aevalAeval_algHom_apply A.val F G p
+  rw [h, hv, ← aevalAeval_algHom_apply e F G p]
   simp only [e, evalFiniteOn_apply, F, G, finitePart_of_eq_coe hf, finitePart_of_eq_coe hg]
 
 end TauCeti.RiemannSurface.MeromorphicFunction
