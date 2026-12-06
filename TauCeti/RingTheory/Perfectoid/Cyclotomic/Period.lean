@@ -7,13 +7,16 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
 public import TauCeti.RingTheory.Perfectoid.Pair
+public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.Huber.Normed
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import Mathlib.Topology.Algebra.Valued.ValuedField
 
 import TauCeti.RingTheory.Huber.ValuedField
+import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -174,23 +177,31 @@ theorem not_natCast_dvd_frobeniusEquiv_symm_mu {ε : S} (hε : ε ≠ 1) :
   rw [← map_dvd_iff (frobeniusEquiv p S), map_natCast, RingEquiv.apply_symm_apply]
   exact not_natCast_dvd_mu p hε
 
-/-- Decomposing `xiTilde = p * c + ξ ^ (p - 1) * ξ` from `xiTilde - ξ ^ p = p * c`. -/
-theorem xiTilde_eq_natCast_mul_add (ε : S) (c : WittVector p S)
-    (hc : xiTilde p ε - (xi p ε) ^ p = (p : WittVector p S) * c) :
-    xiTilde p ε = (p : WittVector p S) * c + (xi p ε) ^ (p - 1) * xi p ε := by
-  rw [← pow_succ, Nat.sub_add_cancel (Fact.out : p.Prime).one_le]
-  exact eq_add_of_sub_eq hc
+/-- `p` divides `xiTilde - ξ ^ p` in `W(S)` because `WittVector.frobenius` is a Frobenius lift. -/
+theorem natCast_dvd_xiTilde_sub_xi_pow (ε : S) :
+    (p : WittVector p S) ∣ xiTilde p ε - (xi p ε) ^ p := by
+  simpa [xiTilde_eq] using (WittVector.isFrobeniusLift_frobenius p S).dvd_sub_pow (xi p ε)
 
-/-- The Frobenius translate `xiTilde = φ(ξ)` lies in the ideal `(p, ξ)` in `W(S)`. -/
-theorem xiTilde_mem_span_natCast_xi (ε : S) :
-    xiTilde p ε ∈ Ideal.span {(p : WittVector p S), xi p ε} := by
-  have hdvd : (p : WittVector p S) ∣ xiTilde p ε - (xi p ε) ^ p := by
-    simpa [xiTilde_eq] using (WittVector.isFrobeniusLift_frobenius p S).dvd_sub_pow (xi p ε)
-  obtain ⟨c, hc⟩ := hdvd
-  rw [xiTilde_eq_natCast_mul_add p ε c hc]
+/-- The Frobenius translate `xiTilde = φ(ξ)` lies in the ideal `(p, ξ ^ p)` in `W(S)`. -/
+theorem xiTilde_mem_span_natCast_xi_pow (ε : S) :
+    xiTilde p ε ∈ Ideal.span {(p : WittVector p S), (xi p ε) ^ p} := by
+  obtain ⟨c, hc⟩ := natCast_dvd_xiTilde_sub_xi_pow p ε
+  rw [eq_add_of_sub_eq hc]
   exact Ideal.add_mem _
     (Ideal.mul_mem_right c _ (Ideal.subset_span (by simp)))
-    (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
+    (Ideal.subset_span (by simp))
+
+/-- If `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`. -/
+theorem isWeaklyRegular_natCast_xi (ε : S)
+    (hξ : IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)}) (xi p ε)) :
+    RingTheory.Sequence.IsWeaklyRegular (WittVector p S) [(p : WittVector p S), xi p ε] :=
+  RingTheory.Sequence.isWeaklyRegular_pair_of_dvd_mul_left
+    WittVector.isRegular_natCast.left.isSMulRegular fun x h ↦
+      Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp (hξ (by
+        dsimp only
+        rw [smul_zero, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul,
+          Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+        exact h)))
 
 end Periods
 
