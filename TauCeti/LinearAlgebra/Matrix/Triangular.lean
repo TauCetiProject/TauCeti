@@ -48,6 +48,8 @@ Lie-algebra theory.
   ranking of its indices has the product of its diagonal entries as determinant.
 * `Matrix.det_eq_prod_diag_of_apply_eq_zero_of_not_le` — a matrix that is triangular for a partial
   order on its indices has the product of its diagonal entries as determinant.
+* `Matrix.det_eq_one_of_apply_eq_ite_of_le` — a matrix whose entry `(i, j)` is `δ_{ij}` whenever
+  `b i ≤ b j`, for a ranking `b` into a linear order, has determinant one.
 * `Matrix.BlockTriangular.principalMinor_eq_prod_diag` — a principal minor of a matrix triangular
   for an injective ranking is the product of the chosen diagonal entries.
 * `Matrix.BlockTriangular.mul_apply_self` — the diagonal of a product of block triangular
@@ -160,6 +162,24 @@ theorem det_eq_prod_diag_of_apply_eq_zero_of_not_le {m S : Type*} [Fintype m] [D
     (b := fun i ↦ OrderDual.toDual (toLinearExtension i)) (fun i j hij ↦ hN i j fun hji ↦ ?_)
     fun _ _ h ↦ h
   exact (toLinearExtension.monotone hji).not_gt (OrderDual.toDual_lt_toDual.mp hij)
+
+/-- A square matrix whose entry `(i, j)` is `δ_{ij}` whenever `b i ≤ b j`, for a ranking `b` of
+its indices in a linear order, has determinant one: it is block lower triangular for `b`, with
+identity diagonal blocks. -/
+theorem det_eq_one_of_apply_eq_ite_of_le {ι α S : Type*} [Fintype ι] [DecidableEq ι]
+    [LinearOrder α] [CommRing S] {N : Matrix ι ι S} (b : ι → α)
+    (hN : ∀ i j, b i ≤ b j → N i j = if i = j then 1 else 0) : N.det = 1 := by
+  have hb : N.BlockTriangular (OrderDual.toDual ∘ b) := fun i j hij ↦ by
+    rw [hN i j hij.le, ite_eq_right]
+    exact fun h ↦ hij.ne (congrArg _ h).symm
+  rw [hb.det]
+  refine Finset.prod_eq_one fun k _ ↦ ?_
+  have h1 : N.toSquareBlock (OrderDual.toDual ∘ b) k = 1 := by
+    ext i j
+    rw [toSquareBlock_def, toBlock_apply, Matrix.one_apply,
+      hN _ _ (j.property.trans i.property.symm).le]
+    simp only [Subtype.ext_iff]
+  rw [h1, det_one]
 
 /-- A principal minor of a matrix that is block triangular for an injective ranking of its
 indices is the product of the chosen diagonal entries. -/
