@@ -416,6 +416,15 @@ theorem stalkOrder_sup (I J : X.IdealSheafData) (x : X) :
     (I ⊔ J).stalkOrder x = min (I.stalkOrder x) (J.stalkOrder x) := by
   simp [stalkOrder]
 
+/-- The order of a supremum of ideal sheaves is the infimum of their stalk orders.
+
+Adapted from `QPainleve/AlgebraicGeometry/IdealSheaf/Stalk` in
+[QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0). -/
+@[simp]
+theorem stalkOrder_iSup {ι : Sort*} (I : ι → X.IdealSheafData) (x : X) :
+    (⨆ i, I i).stalkOrder x = ⨅ i, (I i).stalkOrder x := by
+  simp [stalkOrder]
+
 /-- **Stalkwise principal ideal sheaves on affine schemes with semilocal coordinate rings are
 globally principal.** -/
 theorem exists_eq_ofIdealTop_span_singleton_of_stalkIdeal {Z : Scheme.{u}} [IsAffine Z]

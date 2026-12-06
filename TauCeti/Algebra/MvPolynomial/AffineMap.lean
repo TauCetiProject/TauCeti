@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Comap
+public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 import Mathlib.Algebra.Module.LinearMap.Polynomial
@@ -20,9 +21,10 @@ import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 For a finite type `σ` and a commutative ring `R`, an affine functional `ℓ : (σ → R) →ᵃ[R] R` is a
 polynomial function of degree at most one; `AffineMap.toMvPolynomial ℓ` is that polynomial,
 `∑ j, ℓ.linear (Pi.single j 1) X j + ℓ 0`, built from Mathlib's `Matrix.toMvPolynomial` of the
-linear part. In particular every affine map out of `σ → R` is given coordinatewise by polynomials
-(`AffineMap.exists_mvPolynomial_eval_eq`). Precomposition with an affine map
-`g : (σ → R) →ᵃ[R] (τ → R)` is then the algebra map `AffineMap.compMvPolynomial g` from
+linear part. Its polynomials are exactly the polynomials of total degree at most one
+(`AffineMap.range_toMvPolynomial`). In particular every affine map out of `σ → R` is given
+coordinatewise by polynomials (`AffineMap.exists_mvPolynomial_eval_eq`). Precomposition with an
+affine map `g : (σ → R) →ᵃ[R] (τ → R)` is then the algebra map `AffineMap.compMvPolynomial g` from
 `MvPolynomial τ R` to `MvPolynomial σ R` substituting for `X i` the polynomial of the `i`-th
 coordinate of `g`, so that `eval x (g.compMvPolynomial p) = eval (g x) p`. It is contravariantly
 functorial and Mathlib's `MvPolynomial.comap` recovers `g` from it.
@@ -48,6 +50,8 @@ divided-difference operators `(1 - s) / ℓ` preserve polynomials.
 
 * `AffineMap.eval_toMvPolynomial`, `AffineMap.eval_compMvPolynomial`: the evaluation
   characterizations.
+* `AffineMap.range_toMvPolynomial`: the polynomials of affine functionals are exactly the
+  polynomials of total degree at most one.
 * `AffineMap.exists_mvPolynomial_eval_eq`: every affine map out of a finite-dimensional
   coordinate space `σ → R` is given coordinatewise by evaluation of polynomials.
 * `AffineMap.compMvPolynomial_comp`: contravariant functoriality.
@@ -137,6 +141,39 @@ theorem toMvPolynomial_sum {ι : Type*} (s : Finset ι) (ℓ : ι → (σ → R)
 theorem toMvPolynomial_injective :
     Function.Injective (toMvPolynomial : ((σ → R) →ᵃ[R] R) → MvPolynomial σ R) :=
   fun _ _ h ↦ AffineMap.ext fun x ↦ by rw [← eval_toMvPolynomial, h, eval_toMvPolynomial]
+
+/-- The polynomial of an affine functional has total degree at most one. -/
+theorem totalDegree_toMvPolynomial_le (ℓ : (σ → R) →ᵃ[R] R) :
+    ℓ.toMvPolynomial.totalDegree ≤ 1 :=
+  (totalDegree_add _ _).trans (max_le (Matrix.toMvPolynomial_totalDegree_le _ _) (by simp))
+
+/-- Every polynomial of total degree at most one is the polynomial of an affine functional. -/
+theorem exists_toMvPolynomial_eq_of_totalDegree_le_one {p : MvPolynomial σ R}
+    (hp : p.totalDegree ≤ 1) : ∃ ℓ : (σ → R) →ᵃ[R] R, ℓ.toMvPolynomial = p := by
+  refine ⟨∑ j, p.coeff (Finsupp.single j 1) • AffineMap.proj j +
+    AffineMap.const R (σ → R) (p.coeff 0), ?_⟩
+  ext m
+  simp only [toMvPolynomial_add, toMvPolynomial_sum, toMvPolynomial_smul, toMvPolynomial_proj,
+    toMvPolynomial_const, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_sum, coeff_C_mul,
+    coeff_X, coeff_C, mul_ite, mul_one, mul_zero]
+  by_cases hdeg : m.degree ≤ 1
+  · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hdeg with h0 | h1
+    · rw [(Finsupp.degree_eq_zero_iff m).mp h0]
+      simp
+    · obtain ⟨k, rfl⟩ := (Finsupp.sum_eq_one_iff m).mp h1
+      simp [eq_comm (a := (0 : σ →₀ ℕ)), Finsupp.single_left_inj one_ne_zero]
+  · have hm0 : m ≠ 0 := by rintro rfl; simp at hdeg
+    have hmj (j : σ) : Finsupp.single j 1 ≠ m := by rintro rfl; simp at hdeg
+    rw [coeff_eq_zero_of_totalDegree_lt (hp.trans_lt (not_le.mp hdeg))]
+    simp [hmj, Ne.symm hm0]
+
+/-- The polynomials of affine functionals are exactly the polynomials of total degree at most
+one. -/
+theorem range_toMvPolynomial :
+    Set.range (toMvPolynomial : ((σ → R) →ᵃ[R] R) → MvPolynomial σ R) =
+      {p | p.totalDegree ≤ 1} :=
+  Set.ext fun _ ↦ ⟨by rintro ⟨ℓ, rfl⟩; exact totalDegree_toMvPolynomial_le ℓ,
+    exists_toMvPolynomial_eq_of_totalDegree_le_one⟩
 
 /-- **Precomposition of polynomials with an affine map** `g : (σ → R) →ᵃ[R] (τ → R)`: the
 algebra map `MvPolynomial τ R → MvPolynomial σ R` sending `X i` to the polynomial of the `i`-th

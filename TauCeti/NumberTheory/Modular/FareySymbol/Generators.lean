@@ -21,7 +21,7 @@ import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.OrderOf
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
 # Modular generators attached to a Farey symbol

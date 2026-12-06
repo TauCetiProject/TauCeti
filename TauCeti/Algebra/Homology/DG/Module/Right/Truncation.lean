@@ -32,10 +32,14 @@ degree reasons, so by the Leibniz rule it sends a cycle of degree `m` to a cycle
   and every class of `M` of degree `p ≤ m` is the image of a class of `τ^{≤ m} M` of degree `p`
   (`TauCeti.DGRightModuleCat.exists_cohomologyMap_ιTruncLE_eq`), so it induces
   `H^p(τ^{≤ m} M) ≅ H^p(M)` for `p ≤ m`;
-* the cohomology of `τ^{≤ m} M` vanishes in degrees `p > m`
+* `τ^{≤ m} M` itself vanishes in degrees `p > m`
+  (`TauCeti.DGRightModuleCat.truncLE_grading_eq_bot`), so its cohomology vanishes there
   (`TauCeti.DGRightModuleCat.cohomologyGrading_truncLE_eq_bot`);
 * when the cohomology of `M` vanishes above `m` the inclusion is a quasi-isomorphism
-  (`TauCeti.DGRightModuleCat.isQuasiIso_ιTruncLE`).
+  (`TauCeti.DGRightModuleCat.isQuasiIso_ιTruncLE`);
+* when `M` has zero differential, so does `τ^{≤ m} M`
+  (`TauCeti.DGRightModuleCat.truncLE_differential_eq_zero`), and the inclusion is bijective in
+  degrees `p ≤ m` (`TauCeti.DGRightModuleCat.bijective_toCochainMap_ιTruncLE_f`).
 
 The truncations increase with `m` (`TauCeti.DGRightModuleCat.truncLESubmodule_mono`, with the
 morphisms `TauCeti.DGRightModuleCat.truncLEInclusion` between them) and exhaust `M`
@@ -402,6 +406,21 @@ theorem truncLEInclusion_comp_truncLEInclusion {m m' m'' : ℤ} (hmm' : m ≤ m'
       M.truncLEInclusion h𝒜 (hmm'.trans hm'm'') :=
   hom_ext fun _ ↦ by rw [comp_apply]; rfl
 
+/-- **The truncation `τ^{≤ m} M` vanishes above the truncation degree.** -/
+theorem truncLE_grading_eq_bot {m p : ℤ} (hp : m < p) : (M.truncLE h𝒜 m).grading p = ⊥ := by
+  refine eq_bot_iff.2 fun x hx ↦ (Submodule.mem_bot R).2 ?_
+  rw [mem_truncLE_grading] at hx
+  have hx0 := ((mem_truncLESubmodule_iff_of_mem hx).1 (M.truncLEEquiv h𝒜 m x).property).1 hp
+  exact (M.truncLEEquiv h𝒜 m).injective (Subtype.ext (by simpa using hx0))
+
+/-- The terms of the underlying complex of `τ^{≤ m} M` above the truncation degree are zero. -/
+theorem subsingleton_truncLE_toCochainComplex_X {m p : ℤ} (hp : m < p) :
+    Subsingleton ((M.truncLE h𝒜 m).toCochainComplex.X p) :=
+  subsingleton_of_forall_eq 0 fun x ↦ (gradedCochainComplexXEquiv p).injective <| by
+    rw [map_zero, Subtype.ext_iff, ZeroMemClass.coe_zero]
+    exact (Submodule.mem_bot R).1
+      ((truncLE_grading_eq_bot hp).le (gradedCochainComplexXEquiv p x).property)
+
 /-! ### Cohomology of the truncation -/
 
 /-- **The truncation is injective on cohomology.** A cycle of `τ^{≤ m} M` that bounds in `M`
@@ -467,11 +486,9 @@ theorem cohomologyGrading_truncLE_eq_bot {m p : ℤ} (hp : m < p) :
     (M.truncLE h𝒜 m).isDGRightModule.cohomologyGrading p = ⊥ := by
   refine eq_bot_iff.2 fun x hx ↦ ?_
   obtain ⟨z, hz, rfl⟩ := (M.truncLE h𝒜 m).isDGRightModule.mem_cohomologyGrading.1 hx
-  rw [mem_truncLE_grading] at hz
-  have hz0 := ((mem_truncLESubmodule_iff_of_mem hz).1
-    (M.truncLEEquiv h𝒜 m (z : M.truncLE h𝒜 m)).property).1 hp
-  have : z = 0 := Subtype.ext <| (M.truncLEEquiv h𝒜 m).injective (Subtype.ext (by simpa using hz0))
-  rw [this, Submodule.Quotient.mk_zero, Submodule.mem_bot]
+  rw [truncLE_grading_eq_bot hp, Submodule.mem_bot] at hz
+  have hz0 : z = 0 := Subtype.ext hz
+  rw [hz0, Submodule.Quotient.mk_zero, Submodule.mem_bot]
 
 /-- **The truncation is a quasi-isomorphism when the cohomology of `M` vanishes above the
 truncation degree.** -/
@@ -493,6 +510,32 @@ theorem isQuasiIso_ιTruncLE {m : ℤ}
       rw [h0]
       exact zero_mem _
   exact LinearMap.mem_range.1 hx
+
+/-! ### Truncations of modules with zero differential -/
+
+/-- The truncation `τ^{≤ m} M` of a module `M` with zero differential has zero differential. -/
+theorem truncLE_differential_eq_zero (hM : M.differential = 0) (m : ℤ) :
+    (M.truncLE h𝒜 m).differential = 0 :=
+  LinearMap.ext fun x ↦ (M.truncLEEquiv h𝒜 m).injective <| Subtype.ext <| by
+    rw [coe_truncLEEquiv_differential, LinearMap.zero_apply, map_zero, ZeroMemClass.coe_zero]
+    exact LinearMap.congr_fun hM _
+
+/-- **For a module `M` with zero differential, the inclusion of `τ^{≤ m} M` is bijective in degrees
+`p ≤ m`**: every element of degree `p ≤ m` is a cycle, so it lies in the truncation. -/
+theorem bijective_toCochainMap_ιTruncLE_f (hM : M.differential = 0) {m p : ℤ} (hp : p ≤ m) :
+    Function.Bijective ((toCochainMap (M.ιTruncLE h𝒜 m)).f p).hom := by
+  refine ⟨fun x y hxy ↦ ?_, fun y ↦ ?_⟩
+  · refine (gradedCochainComplexXEquiv p).injective (Subtype.ext (M.ιTruncLE_injective m ?_))
+    rw [← toCochainMap_f_apply, ← toCochainMap_f_apply, hxy]
+  · have hy := (gradedCochainComplexXEquiv p y).property
+    have hτ := (mem_truncLESubmodule_iff_of_mem (h𝒜 := h𝒜) (m := m) hy).2
+      ⟨fun h ↦ absurd hp (not_le.2 h), fun _ ↦ LinearMap.congr_fun hM _⟩
+    refine ⟨(gradedCochainComplexXEquiv p).symm ⟨(M.truncLEEquiv h𝒜 m).symm ⟨_, hτ⟩, ?_⟩, ?_⟩
+    · rw [mem_truncLE_grading, LinearEquiv.apply_symm_apply]
+      exact hy
+    · refine (gradedCochainComplexXEquiv p).injective (Subtype.ext ?_)
+      rw [toCochainMap_f_apply, LinearEquiv.apply_symm_apply, ιTruncLE_apply,
+        LinearEquiv.apply_symm_apply]
 
 /-! ### Functors determined by the truncations -/
 
