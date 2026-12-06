@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.NoetherianAlteration
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 public import TauCeti.NumberTheory.PNumber
 
+import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Birational
 import TauCeti.AlgebraicGeometry.ResidueDegree
 
@@ -219,7 +220,8 @@ theorem isModification_of_isPAlteration_empty [IsIntegral X] [IsReduced Y] {f : 
     (isDominant_morphismRestrict_iff f (U.isOpen.dense ⟨_, hηU⟩)).mpr inferInstance
   -- Over `U`, degree one at the generic point makes `f` birational.
   have : IsIso (f ∣_ U).functionFieldMap := by
-    rw [isIso_functionFieldMap_iff_residueDegree_eq_one,
+    rw [← Hom.functionFieldMap_toRationalMap, ← RationalMap.topologicalDegree_eq_one_iff_isIso,
+      Hom.topologicalDegree_toRationalMap, finrank_fieldRange_functionFieldMap_eq_residueDegree,
       residueDegree_eq_of_comp_eq (morphismRestrict_ι f U), genericPoint_eq_of_isOpenImmersion]
     exact ((isPAlteration_empty_iff f).mp hf).2 _ (by simp [genericPoints_eq_singleton])
   obtain ⟨W, hW, _⟩ := (f ∣_ U).exists_isIso_morphismRestrict_of_isFinite
