@@ -51,9 +51,7 @@ theorem isClosedEmbedding_add_extendByZero [Finite ι] (he : Injective e) (p : �
     IsClosedEmbedding fun y : κ → ℝ ↦ p + ExtendByZero.linearMap ℝ ℝ e y :=
   have := Finite.of_injective e he
   (Homeomorph.addLeft p).isClosedEmbedding.comp <| LinearMap.isClosedEmbedding_of_injective <|
-    LinearMap.ker_eq_bot.2 fun y z h ↦ funext fun i ↦ by
-      rw [← ExtendByZero.linearMap_apply_of_injective ℝ he y i, h,
-        ExtendByZero.linearMap_apply_of_injective ℝ he z i]
+    LinearMap.ker_eq_bot.2 (extend_injective he _)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
@@ -67,7 +65,8 @@ theorem fderiv_comp_add_extendByZero_apply_single [Finite ι] [Finite κ] [Decid
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite κ
   set E := LinearMap.toContinuousLinearMap (ExtendByZero.linearMap ℝ ℝ e)
-  have hg' : DifferentiableAt ℝ g (p + E y) := hg
+  have hg' : DifferentiableAt ℝ g (p + E y) := by
+    rwa [LinearMap.coe_toContinuousLinearMap']
   have h : HasFDerivAt (fun y : κ → ℝ ↦ g (p + ExtendByZero.linearMap ℝ ℝ e y))
       ((fderiv ℝ g (p + E y)).comp E) y :=
     hg'.hasFDerivAt.comp y (E.hasFDerivAt.const_add p)
@@ -83,7 +82,8 @@ private theorem contDiff_and_hasCompactSupport_comp_add_extendByZero (hg : ContD
     ContDiff ℝ 1 (fun y : κ → ℝ ↦ g (p + ExtendByZero.linearMap ℝ ℝ e y)) ∧
       HasCompactSupport fun y : κ → ℝ ↦ g (p + ExtendByZero.linearMap ℝ ℝ e y) :=
   ⟨hg.comp (contDiff_const.add
-    (LinearMap.toContinuousLinearMap (ExtendByZero.linearMap ℝ ℝ e)).contDiff),
+    (LinearMap.coe_toContinuousLinearMap' (ExtendByZero.linearMap ℝ ℝ e) ▸
+      (LinearMap.toContinuousLinearMap (ExtendByZero.linearMap ℝ ℝ e)).contDiff)),
     hgc.comp_isClosedEmbedding (isClosedEmbedding_add_extendByZero he p)⟩
 
 /-- A partial derivative `∂_{e i}` of a compactly supported `C¹` function, in a direction of the

@@ -152,9 +152,8 @@ theorem euclideanWittenIntegral_empty (f : (ι → ℝ) → ℝ) (t : ℝ) (p : 
   have h : ∀ y, ExtendByZero.linearMap ℝ ℝ ((↑) : (∅ : Finset ι) → ι) y = 0 := fun y ↦ by
     ext i
     exact ExtendByZero.linearMap_apply_of_notMem_range ℝ y (by simp)
-  rw [euclideanWittenIntegral_def, integral_unique, h, add_zero, Measure.real, volume_pi,
-    Measure.pi_univ]
-  simp
+  rw [euclideanWittenIntegral_def, integral_unique, h, add_zero]
+  simp [Measure.real, volume_pi]
 
 variable [Fintype ι] [LinearOrder ι]
 
@@ -216,9 +215,9 @@ private theorem exp_mul_diagonalQuadraticWittenEigenform_zero_add_extendByZero (
         (Finset.univ.filter fun i ↦ a i < 0) =
       Real.exp (t * b) / √(√π) ^ Fintype.card ι *
         Real.exp (-∑ i : (Finset.univ.filter fun i ↦ a i < 0), t * |a i| * y i ^ 2) := by
-  rw [diagonalQuadraticWittenEigenform_zero_apply a ht, add_sub_cancel_left, Pi.smul_apply,
-    Pi.single_eq_same, smul_eq_mul, mul_one, diagonalQuadratic_apply,
-    ExtendByZero.sum_linearMap_val_apply ℝ (F := fun i x ↦ a i * x ^ 2 / 2) (fun i ↦ by simp),
+  simp only [diagonalQuadraticWittenEigenform_zero_apply a ht, add_sub_cancel_left, Pi.smul_apply,
+    Pi.single_eq_same, smul_eq_mul, mul_one, diagonalQuadratic_apply]
+  rw [ExtendByZero.sum_linearMap_val_apply ℝ (F := fun i x ↦ a i * x ^ 2 / 2) (fun i ↦ by simp),
     ExtendByZero.sum_linearMap_val_apply ℝ (F := fun i x ↦ |a i| * x ^ 2) (fun i ↦ by simp)]
   set S := ∑ i : (Finset.univ.filter fun i ↦ a i < 0), |a i| * y i ^ 2 with hSdef
   -- Along the descending directions `aᵢ = -|aᵢ|`.
@@ -240,6 +239,17 @@ private theorem exp_mul_diagonalQuadraticWittenEigenform_zero_add_extendByZero (
         rw [hexp, Real.exp_add]
         ring
 
+omit [LinearOrder ι] in
+/-- The integral over the descending plane `ℝ^{s₀}`, `s₀ = {i | aᵢ < 0}`, of `C` times the
+Gaussian `e^{-t ∑_{i ∈ s₀} |aᵢ| yᵢ²}` is `C ∏_{i ∈ s₀} √(π / (t |aᵢ|))`. -/
+private theorem integral_const_mul_exp_neg_sum_abs_mul_sq (C : ℝ) :
+    ∫ y : (Finset.univ.filter fun i ↦ a i < 0) → ℝ,
+        C * Real.exp (-∑ i : (Finset.univ.filter fun i ↦ a i < 0), t * |a i| * y i ^ 2) =
+      C * ∏ i ∈ Finset.univ.filter (fun i ↦ a i < 0), √(π / (t * |a i|)) := by
+  rw [integral_const_mul,
+    integral_exp_neg_sum_mul_sq fun i : (Finset.univ.filter fun i ↦ a i < 0) ↦ t * |a i|,
+    Finset.prod_coe_sort _ fun i ↦ √(π / (t * |a i|))]
+
 /-- **The integral of the ground state over its descending plane.** For `t > 0`, the integration
 map of the model `b + ∑ᵢ aᵢ (yᵢ - pᵢ)² / 2` over the plane `p + ℝ^{s₀}`, `s₀ = {i | aᵢ < 0}`, sends
 the translated ground state `Ψ_{0,s₀}(· - p) = π^{-n/4} e^{-t ∑ᵢ |aᵢ| (xᵢ - pᵢ)² / 2} dx^{s₀}` to
@@ -254,9 +264,7 @@ theorem euclideanWittenIntegral_diagonalQuadraticWittenEigenform_zero (a p : ι 
         ∏ i ∈ Finset.univ.filter (fun i ↦ a i < 0), √(π / (t * |a i|)) := by
   simp_rw [euclideanWittenIntegral_def,
     exp_mul_diagonalQuadraticWittenEigenform_zero_add_extendByZero ht.le]
-  rw [integral_const_mul,
-    integral_exp_neg_sum_mul_sq fun i : (Finset.univ.filter fun i ↦ a i < 0) ↦ t * |a i|,
-    Finset.prod_coe_sort _ fun i ↦ √(π / (t * |a i|))]
+  exact integral_const_mul_exp_neg_sum_abs_mul_sq _
 
 /-- **The factor of two.** If the descending eigenvalues all have the same modulus, `|aᵢ| = κ` for
 `i ∈ s₀ = {i | aᵢ < 0}`, the integral of the ground state over its descending plane is
@@ -388,10 +396,8 @@ theorem abs_euclideanWittenIntegral_smul_diagonalQuadraticWittenEigenform_zero_s
   -- Both sides are integrals over the plane: of `θ C g` and `C g`, and of `e^{-t c ρ² / 2} C g₂`
   -- with `g₂` the Gaussian of half the rate.
   have hG : C * ∏ i ∈ s₀, √(π / (t * |a i|)) =
-      ∫ y : s₀ → ℝ, C * Real.exp (-∑ i : s₀, t * |a i| * y i ^ 2) := by
-    rw [integral_const_mul,
-    integral_exp_neg_sum_mul_sq fun i : (Finset.univ.filter fun i ↦ a i < 0) ↦ t * |a i|,
-    Finset.prod_coe_sort _ fun i ↦ √(π / (t * |a i|))]
+      ∫ y : s₀ → ℝ, C * Real.exp (-∑ i : s₀, t * |a i| * y i ^ 2) :=
+    (integral_const_mul_exp_neg_sum_abs_mul_sq C).symm
   have hG₂ : √2 ^ s₀.card * Real.exp (-(t * c * ρ ^ 2) / 2) * (C * ∏ i ∈ s₀, √(π / (t * |a i|))) =
       ∫ y : s₀ → ℝ, Real.exp (-(t * c * ρ ^ 2) / 2) *
         (C * Real.exp (-∑ i : s₀, t * |a i| / 2 * y i ^ 2)) := by
