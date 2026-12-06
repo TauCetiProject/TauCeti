@@ -25,7 +25,7 @@ import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 Let `H = {x | c₀ < ⟪x, ν⟫}` be an open half-space of `ℝⁿ`, `ν ≠ 0`, let `z` lie on its boundary
 hyperplane, and write `B_t⁺ = B(z, t) ∩ H`. Let `A` be a constant matrix, uniformly elliptic with
-constants `0 < λ ≤ Λ` and not necessarily symmetric, and let `u ∈ W^{2,p}(H)`, `1 ≤ p < ∞`, have
+constants `0 < λ ≤ Λ` and not necessarily symmetric, and let `u ∈ W^{2,p}(H)`, `1 ≤ p ≤ ∞`, have
 zero boundary values, in the sense that its first-order part lies in `W^{1,p}_0(H)`, and solve
 
 `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu = 0` almost everywhere on `B_r⁺`.
@@ -979,7 +979,7 @@ private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 
 coefficients.** Let `0 < λ`. There is `C > 0`, depending only on the dimension `n`, `λ` and `Λ`,
 with the following property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `z` lie on its boundary
 hyperplane, let `τ` be tangential, `⟪τ, ν⟫ = 0`, and let `A` be a constant matrix, uniformly
-elliptic with constants `λ, Λ` and not necessarily symmetric. Let `u ∈ W^{2,p}(H)`, `1 ≤ p < ∞`,
+elliptic with constants `λ, Λ` and not necessarily symmetric. Let `u ∈ W^{2,p}(H)`, `1 ≤ p ≤ ∞`,
 have first-order part in `W^{1,p}_0(H)` and solve `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu = 0` almost everywhere on
 `B_r⁺ = B(z, r) ∩ H`, and let `γ ≥ 1` with `‖D²u‖^γ` integrable on `B_r⁺`. Then for `0 < ρ ≤ r`
 there is a real `t` with
@@ -992,7 +992,7 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
     (hlam : 0 < lam) :
     ∃ C : ℝ, 0 < C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {H : Opens (EuclideanSpace ℝ ι)}
       {A : Matrix ι ι ℝ} {ν z τ : EuclideanSpace ℝ ι} {c₀ r ρ γ : ℝ} {u : Wkp volume H p 2},
-      p ≠ ⊤ → UniformlyEllipticOn (ball z r) (fun _ => A) lam Lam → ν ≠ 0 →
+      UniformlyEllipticOn (ball z r) (fun _ => A) lam Lam → ν ≠ 0 →
       (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ⟪z, ν⟫_ℝ = c₀ → ⟪τ, ν⟫_ℝ = 0 →
       Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
       (∀ᵐ x ∂volume.restrict (ball z r ∩ H), ∑ i, ∑ j, A i j *
@@ -1006,7 +1006,7 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
     (2 ^ (3 * Fintype.card ι + 4) * (Fintype.card ι + 1) *
       √((1 + |Lam / lam|) ^ Fintype.card ι * (1 + |Lam / lam|) ^ 2 * Lam /
         (1 * lam / (1 + |Lam / lam|) ^ 2)) ^ (Fintype.card ι + 1) + 1), by positivity, ?_⟩
-  intro p _ H A ν z τ c₀ r ρ γ u _ hA hν hH hz hτ hu0 heq hγ hint hρ hρr
+  intro p _ H A ν z τ c₀ r ρ γ u hA hν hH hz hτ hu0 heq hγ hint hρ hρr
   rw [abs_of_nonneg (div_nonneg hA.upper_nonneg hlam.le)]
   have hLam : 0 ≤ Lam := hA.upper_nonneg
   have hr : 0 < r := hρ.trans_le hρr
@@ -1238,7 +1238,7 @@ side.** Let `1 < γ`. There is `C > 0`, depending only on the dimension `n + 1`,
 `Λ` and `γ`, with the following property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `z` lie on
 its boundary hyperplane, let `τ` be tangential, `⟪τ, ν⟫ = 0`, and let `A` be a constant matrix,
 uniformly elliptic with constants `λ, Λ` and not necessarily symmetric. Let `u ∈ W^{2,p}(H)`,
-`γ ≤ p < ∞`, have first-order part in `W^{1,p}_0(H)` and solve `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu = F` almost everywhere
+`γ ≤ p ≤ ∞`, have first-order part in `W^{1,p}_0(H)` and solve `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu = F` almost everywhere
 on `B_r⁺ = B(z, r) ∩ H`. Then for `0 < ρ ≤ r` there is a real `t` with
 
 `⨍_{B_ρ⁺} ‖D²u τ - t ν‖^γ ≤`
@@ -1257,7 +1257,7 @@ theorem
     ∃ C : ℝ, 0 < C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
       {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {ν z τ : EuclideanSpace ℝ (Fin (n + 1))}
       {c₀ r ρ : ℝ} {u : Wkp volume H p 2} {F : EuclideanSpace ℝ (Fin (n + 1)) → ℝ},
-      p ≠ ⊤ → ENNReal.ofReal γ ≤ p → UniformlyEllipticOn (ball z r) (fun _ => A) lam Lam →
+      ENNReal.ofReal γ ≤ p → UniformlyEllipticOn (ball z r) (fun _ => A) lam Lam →
       ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ⟪z, ν⟫_ℝ = c₀ → ⟪τ, ν⟫_ℝ = 0 →
       Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
       (∀ᵐ x ∂volume.restrict (ball z r ∩ H), ∑ i, ∑ j, A i j *
@@ -1269,7 +1269,7 @@ theorem
           C * (r / ρ) ^ (n + 1) * ‖τ‖ ^ γ * ⨍ x in ball z r ∩ H, ‖F x‖ ^ γ := by
   -- For `λ ≤ 0` no matrix is uniformly elliptic with constants `λ, Λ`.
   rcases le_or_gt lam 0 with hlam | hlam
-  · exact ⟨1, one_pos, fun _ _ hA => absurd hA.pos hlam.not_gt⟩
+  · exact ⟨1, one_pos, fun _ hA => absurd hA.pos hlam.not_gt⟩
   have hγ0 : 0 < γ := zero_lt_one.trans hγ
   -- `κ = 1 + Λ / λ` bounds the shear; `C₁` is the constant of the one-ball estimate for the
   -- pulled-back matrices.
@@ -1283,7 +1283,7 @@ theorem
   refine ⟨(κ ^ (2 * Fintype.card (Fin (n + 1)) + 5) * (C₁ ^ γ⁻¹ + 1)) ^ γ +
     κ ^ γ * κ ^ Fintype.card (Fin (n + 1)) * C₁ * κ ^ Fintype.card (Fin (n + 1)), by positivity,
     ?_⟩
-  intro p _ H A ν z τ c₀ r ρ u F _ hγp hA hν hH hz hτ hu0 heq hρ hρr
+  intro p _ H A ν z τ c₀ r ρ u F hγp hA hν hH hz hτ hu0 heq hρ hρr
   obtain rfl : κ = 1 + Lam / lam := by rw [hκ, abs_of_nonneg (div_nonneg hA.upper_nonneg hlam.le)]
   have hr : 0 < r := hρ.trans_le hρr
   -- Only the symmetric part of `A` enters, since the weak Hessian is symmetric.
