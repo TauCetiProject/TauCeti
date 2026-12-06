@@ -136,7 +136,7 @@ theorem projected_apply (σ : Π x : M, V x) (x : M) (v : TangentSpace I x) :
   abel
 
 /-- The projected connections of `P` and of the complementary field `1 - P` agree. -/
-theorem projected_one_sub : cov.projected (1 - P) = cov.projected P := by
+@[simp] theorem projected_one_sub : cov.projected (1 - P) = cov.projected P := by
   rw [projected, projected]
   congr 1
   ext x a v
