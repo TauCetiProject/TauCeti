@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.Localization
 public import TauCeti.RingTheory.Extension.SquareZero.QuotientSq
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Thickening
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
@@ -81,16 +80,8 @@ def fontaineThickeningSquareZero
     (τ := algebraMap (WittVector p (PreTilt R p))
       (Localization.Away (p : WittVector p (PreTilt R p))) τ)
     (ker_fontaineThetaInvertP_eq_span R p hker)
-    (by
-      have h : IsSMulRegular (Localization.Away (p : WittVector p (PreTilt R p)))
-          (algebraMap (WittVector p (PreTilt R p))
-            (Localization.Away (p : WittVector p (PreTilt R p))) ξ) :=
-        IsSMulRegular.of_isLocalization (Localization.Away (p : WittVector p (PreTilt R p)))
-          (Submonoid.powers (p : WittVector p (PreTilt R p)))
-          (fun a b hab ↦ hξ.left (by simpa only [smul_eq_mul] using hab))
-      exact ⟨fun a b hab ↦ h (by dsimp only; rw [smul_eq_mul, smul_eq_mul]; exact hab),
-        fun a b hab ↦ h (by
-          dsimp only; rw [smul_eq_mul, smul_eq_mul, mul_comm _ a, mul_comm _ b]; exact hab)⟩)
+    ((IsLocalization.toLocalizationMap (Submonoid.powers (p : WittVector p (PreTilt R p)))
+      (Localization.Away (p : WittVector p (PreTilt R p)))).map_isRegular hξ)
     (by simpa only [AlgHom.coe_mk, fontaineThetaInvertP_algebraMap] using hτ)
 
 variable {R p}
