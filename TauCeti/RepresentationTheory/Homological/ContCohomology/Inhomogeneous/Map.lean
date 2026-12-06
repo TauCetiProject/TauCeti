@@ -68,13 +68,10 @@ variable {k : Type u} {G H K : Type v} [Ring k] [TopologicalSpace k]
 /-- The `k`-linear map `C(Gⁿ, X) → C(Hⁿ, Y)`, `c ↦ f ∘ c ∘ φⁿ`, induced by a continuous group
 homomorphism `φ : H →ₜ* G` and a morphism `f : res φ X ⟶ Y`. -/
 private noncomputable def cochainsMapLinear (φ : H →ₜ* G) (f : res φ X ⟶ Y) (n : ℕ) :
-    C(Fin n → G, X.V) →ₗ[k] C(Fin n → H, Y.V) where
-  toFun c :=
-    { toFun g := f.hom (c fun i ↦ φ (g i))
-      continuous_toFun := f.hom.continuous.comp <| c.continuous.comp <|
-        continuous_pi fun i ↦ φ.continuous.comp (continuous_apply i) }
-  map_add' c c' := by ext g; simp
-  map_smul' a c := by ext g; simp
+    C(Fin n → G, X.V) →ₗ[k] C(Fin n → H, Y.V) :=
+  (f.hom.toContinuousLinearMap.compLeftContinuous k (Fin n → H) ∘L
+    ContinuousMap.compCLM k X.V
+      (ContinuousMap.piMap fun _ : Fin n ↦ φ.toContinuousMap)).toLinearMap
 
 omit [IsTopologicalGroup G] [IsTopologicalGroup H] in
 private theorem cochainsMapLinear_apply (φ : H →ₜ* G) (f : res φ X ⟶ Y) (n : ℕ)
