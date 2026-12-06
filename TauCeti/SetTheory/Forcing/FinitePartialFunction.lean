@@ -293,6 +293,7 @@ theorem toFinmap_union : (p.union q).toFinmap = p.toFinmap ∪ q.toFinmap :=
   (rfl)
 
 /-- The domain of the union is the union of the domains. -/
+@[simp]
 theorem keys_union : (p.union q).keys = p.keys ∪ q.keys := by
   rw [keys, toFinmap_union, Finmap.keys_union, ← keys, ← keys]
 
