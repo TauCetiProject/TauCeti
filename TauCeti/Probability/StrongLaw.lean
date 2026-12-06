@@ -103,6 +103,25 @@ namespace Probability
 variable {α : Type*} [MeasurableSpace α] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
 
+open scoped Function in
+/-- A common integrable observable of pairwise independent samples obeys the real strong law. -/
+theorem strong_law_ae_real_comp_of_hasLaw
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {q : Measure α} {X : ℕ → Ω → α}
+    (hX : ∀ i, HasLaw (X i) q P)
+    (hind : Pairwise ((· ⟂ᵢ[P] ·) on X)) {g : α → ℝ} (hg : Integrable g q) :
+    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ (∑ i ∈ Finset.range n, g (X i ω)) / n)
+      atTop (𝓝 (∫ x, g x ∂q)) := by
+  have hgX (i : ℕ) : AEMeasurable g (P.map (X i)) := by
+    rw [(hX i).map_eq]
+    exact hg.aemeasurable
+  rw [← (hX 0).integral_comp hg.aestronglyMeasurable]
+  apply strong_law_ae_real (fun i ↦ g ∘ X i) ((hX 0).integrable_comp hg)
+  · intro i j hij
+    exact (hind hij).comp₀ (hX i).aemeasurable (hX j).aemeasurable
+      (hgX i) (hgX j)
+  · intro i
+    exact ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hgX i)
+
 /-- **The strong law of large numbers on the canonical i.i.d. model.** For an `f` integrable
 against `Q`, the averages of `f` along the coordinates of `Q^{⊗ℕ}` converge almost
 everywhere to `∫ f dQ`.
