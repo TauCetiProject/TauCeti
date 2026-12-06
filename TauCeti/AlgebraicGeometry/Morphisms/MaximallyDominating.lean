@@ -147,6 +147,7 @@ theorem isMaximallyDominating_of_isOpenImmersion (f : X ⟶ Y) [IsOpenImmersion 
 
 /-- Every universal homeomorphism is maximally dominating, since it is a homeomorphism. This
 covers thickenings, such as the inclusion `X_red ⟶ X` of the reduction. -/
+@[simp]
 theorem isMaximallyDominating_of_isUniversalHomeomorphism (f : X ⟶ Y)
     [TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism f] : IsMaximallyDominating f :=
   have hf := TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isHomeomorph f
