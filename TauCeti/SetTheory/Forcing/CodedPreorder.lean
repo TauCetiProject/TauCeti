@@ -39,6 +39,9 @@ are dense can be decided either inside `M` or in the condition type.
 * `TauCeti.Forcing.CodedPreorder M`: a preorder coded in the set `M`.
 * `TauCeti.Forcing.CodedPreorder.Cond`: its external condition type, a preorder
   characterized by `TauCeti.Forcing.CodedPreorder.Cond.le_def`.
+* `TauCeti.Forcing.CodedPreorder.Cond.forall_mem_carrier_iff`,
+  `TauCeti.Forcing.CodedPreorder.Cond.exists_mem_carrier_iff`: quantifiers over the elements of
+  the set of conditions are quantifiers over the condition type.
 * `TauCeti.Forcing.CodedPreorder.decode`: the set of conditions belonging to a set.
 * `TauCeti.Forcing.CodedPreorder.realize_preorderFormula`: two elements of a transitive set `M`
   satisfy in `M` the formula saying they code a preorder exactly when they are the codes of a
@@ -122,6 +125,18 @@ theorem Cond.le_def {p q : P.Cond} : p ≤ q ↔ pair p.val q.val ∈ (P.rel : Z
 theorem Cond.val_mem (hM : M.IsTransitive) (p : P.Cond) : p.val ∈ M :=
   hM.mem_trans p.mem_carrier P.carrier.prop
 
+/-- A universal quantifier over the elements of the set of conditions is a universal quantifier
+over conditions. -/
+theorem Cond.forall_mem_carrier_iff {φ : ZFSet.{u} → Prop} :
+    (∀ a ∈ (P.carrier : ZFSet.{u}), φ a) ↔ ∀ p : P.Cond, φ p.val :=
+  ⟨fun h p ↦ h _ p.mem_carrier, fun h a ha ↦ h ⟨a, ha⟩⟩
+
+/-- An existential quantifier over the elements of the set of conditions is an existential
+quantifier over conditions. -/
+theorem Cond.exists_mem_carrier_iff {φ : ZFSet.{u} → Prop} :
+    (∃ a ∈ (P.carrier : ZFSet.{u}), φ a) ↔ ∃ p : P.Cond, φ p.val :=
+  ⟨fun ⟨a, ha, h⟩ ↦ ⟨⟨a, ha⟩, h⟩, fun ⟨p, h⟩ ↦ ⟨_, p.mem_carrier, h⟩⟩
+
 variable (P) in
 /-- The set of conditions of a coded preorder that belong to a set `X`. When `X` is an element of
 the ground, this is a set of conditions coded in the ground. -/
@@ -161,8 +176,11 @@ theorem exists_subset_decode_eq (S : Set P.Cond) :
 
 The formulas below have their free variables indexed by `Fin 2`, `Fin 3` or `Fin 4`: variable `0`
 is the set of conditions, variable `1` the order, and the remaining variables the sets or the
-conditions the assertion is about. Every quantifier is bounded by an element of `M` (the set of
-conditions, the order, or a pair), which keeps the formulas absolute for transitive sets. -/
+conditions the assertion is about. Most quantifiers are bounded by the set of conditions, the
+order or a pair. The others, in the transitivity clause of `preorderFormula` and in the singleton
+and unordered-pair equalities inside the ordered-pair formulas, range over all of `M`; they are
+absolute because `M` is transitive (and, for transitivity of the order, because the order is a
+relation on the set of conditions). -/
 
 section Formulas
 
@@ -178,15 +196,6 @@ local macro "simp_realize" " [" args:Lean.Parser.Tactic.simpLemma,* "]" : tactic
     relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
     Matrix.cons_val, Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons, Subtype.exists,
     Subtype.forall, exists_prop, and_assoc, $args,*])
-
-/-- A quantifier over the elements of the set of conditions is a quantifier over conditions. -/
-private theorem forall_mem_carrier_iff {φ : ZFSet.{u} → Prop} :
-    (∀ a ∈ (P.carrier : ZFSet.{u}), φ a) ↔ ∀ p : P.Cond, φ p.val :=
-  ⟨fun h p ↦ h _ p.mem_carrier, fun h a ha ↦ h ⟨a, ha⟩⟩
-
-private theorem exists_mem_carrier_iff {φ : ZFSet.{u} → Prop} :
-    (∃ a ∈ (P.carrier : ZFSet.{u}), φ a) ↔ ∃ p : P.Cond, φ p.val :=
-  ⟨fun ⟨a, ha, h⟩ ↦ ⟨⟨a, ha⟩, h⟩, fun ⟨p, h⟩ ↦ ⟨_, p.mem_carrier, h⟩⟩
 
 /-- The formula saying that `R` (variable `1`) codes a preorder on `C` (variable `0`): every
 element of `R` is an ordered pair of elements of `C`, `R` is reflexive on `C`, and `R` is
@@ -233,8 +242,8 @@ theorem realize_denseFormula (hM : M.IsTransitive) (X : M) :
     denseFormula.Realize ![P.carrier, P.rel, X] ↔ IsCoinitial (P.decode X) := by
   rw [denseFormula, Formula.Realize]
   simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
-    hM.exists_mem_and_iff_exists_mem P.carrier.prop, forall_mem_carrier_iff, exists_mem_carrier_iff,
-    IsCoinitial, mem_decode, Cond.le_def]
+    hM.exists_mem_and_iff_exists_mem P.carrier.prop, Cond.forall_mem_carrier_iff,
+    Cond.exists_mem_carrier_iff, IsCoinitial, mem_decode, Cond.le_def]
 
 /-- The formula saying that the conditions in `X` (variable `2`) form a lower set: a condition
 stronger than a condition in `X` is in `X`. -/
@@ -249,7 +258,7 @@ theorem realize_lowerFormula (hM : M.IsTransitive) (X : M) :
     lowerFormula.Realize ![P.carrier, P.rel, X] ↔ IsLowerSet (P.decode X) := by
   rw [lowerFormula, Formula.Realize]
   simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
-    forall_mem_carrier_iff, IsLowerSet, mem_decode, Cond.le_def]
+    Cond.forall_mem_carrier_iff, IsLowerSet, mem_decode, Cond.le_def]
 
 /-- The formula saying that the conditions in `X` (variable `2`) form an upper set: a condition
 weaker than a condition in `X` is in `X`. -/
@@ -264,7 +273,7 @@ theorem realize_upperFormula (hM : M.IsTransitive) (X : M) :
     upperFormula.Realize ![P.carrier, P.rel, X] ↔ IsUpperSet (P.decode X) := by
   rw [upperFormula, Formula.Realize]
   simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
-    forall_mem_carrier_iff, IsUpperSet, mem_decode, Cond.le_def]
+    Cond.forall_mem_carrier_iff, IsUpperSet, mem_decode, Cond.le_def]
 
 /-- The formula saying that the conditions in `X` (variable `2`) are downward directed: any two
 conditions in `X` have a common strengthening in `X`. -/
@@ -281,8 +290,8 @@ theorem realize_directedFormula (hM : M.IsTransitive) (X : M) :
     directedFormula.Realize ![P.carrier, P.rel, X] ↔ DirectedOn (· ≥ ·) (P.decode X) := by
   rw [directedFormula, Formula.Realize]
   simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
-    hM.exists_mem_and_iff_exists_mem P.carrier.prop, forall_mem_carrier_iff, exists_mem_carrier_iff,
-    DirectedOn, mem_decode, Cond.le_def, ge_iff_le]
+    hM.exists_mem_and_iff_exists_mem P.carrier.prop, Cond.forall_mem_carrier_iff,
+    Cond.exists_mem_carrier_iff, DirectedOn, mem_decode, Cond.le_def, ge_iff_le]
 
 /-- The formula saying that some condition is in `X` (variable `2`). -/
 def nonemptyFormula : Language.set.Formula (Fin 3) :=
@@ -293,7 +302,7 @@ conditions coded by `X` is nonempty. -/
 theorem realize_nonemptyFormula (hM : M.IsTransitive) (X : M) :
     nonemptyFormula.Realize ![P.carrier, P.rel, X] ↔ (P.decode X).Nonempty := by
   rw [nonemptyFormula, Formula.Realize]
-  simp_realize [hM.exists_mem_and_iff_exists_mem P.carrier.prop, exists_mem_carrier_iff,
+  simp_realize [hM.exists_mem_and_iff_exists_mem P.carrier.prop, Cond.exists_mem_carrier_iff,
     Set.Nonempty, mem_decode]
 
 /-- The formula saying that the conditions in `X` (variable `2`) form a filter: they are
@@ -331,7 +340,8 @@ theorem realize_compatibleFormula_cond (hM : M.IsTransitive) (p q : P.Cond) :
     compatibleFormula.Realize ![P.carrier, P.rel, ⟨p.val, p.val_mem hM⟩, ⟨q.val, q.val_mem hM⟩] ↔
       ∃ r : P.Cond, r ≤ p ∧ r ≤ q := by
   rw [realize_compatibleFormula hM]
-  exact exists_mem_carrier_iff
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, Cond.le_def]
+  exact Cond.exists_mem_carrier_iff
 
 /-- The formula saying that the conditions in `A` (variable `2`) form an antichain: two distinct
 conditions in `A` are incompatible. -/
@@ -349,7 +359,7 @@ theorem realize_antichainFormula (hM : M.IsTransitive) (A : M) :
       IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) (P.decode A) := by
   rw [antichainFormula, Formula.Realize]
   simp_realize [realize_compatibleFormula hM, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
-    forall_mem_carrier_iff, exists_mem_carrier_iff, IsAntichain, Set.Pairwise, mem_decode,
+    Cond.forall_mem_carrier_iff, Cond.exists_mem_carrier_iff, IsAntichain, Set.Pairwise, mem_decode,
     Cond.le_def, Subtype.mk.injEq, Cond.ext_iff, ne_eq, Pi.compl_apply, compl_iff_not]
 
 /-- The formula saying that the conditions in `A` (variable `2`) are predense: every condition is
@@ -367,8 +377,8 @@ theorem realize_predenseFormula (hM : M.IsTransitive) (A : M) :
       ∀ p : P.Cond, ∃ q ∈ P.decode A, ∃ r, r ≤ p ∧ r ≤ q := by
   rw [predenseFormula, Formula.Realize]
   simp_realize [realize_compatibleFormula hM, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
-    hM.exists_mem_and_iff_exists_mem P.carrier.prop, forall_mem_carrier_iff, exists_mem_carrier_iff,
-    mem_decode, Cond.le_def]
+    hM.exists_mem_and_iff_exists_mem P.carrier.prop, Cond.forall_mem_carrier_iff,
+    Cond.exists_mem_carrier_iff, mem_decode, Cond.le_def]
 
 end Formulas
 

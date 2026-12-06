@@ -153,7 +153,9 @@ theorem IsTransitive.realize_pairMemFormula (hM : M.IsTransitive) (v : Fin 3 →
     set.pairMemFormula.Realize v ↔
       pair (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) ∈ (v 2 : ZFSet.{u}) := by
   rw [set.pairMemFormula, Formula.Realize]
-  simpa [Formula.boundedFormula_realize_relabel, hM.realize_pairFormula,
-    Matrix.empty_eq (default : Fin 0 → M)] using fun h ↦ hM.mem_trans h (v 2).prop
+  calc _ ↔ ∃ a ∈ M, a ∈ (v 2 : ZFSet.{u}) ∧ a = pair (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) := by
+        simp [Formula.boundedFormula_realize_relabel, hM.realize_pairFormula,
+          Matrix.empty_eq (default : Fin 0 → M), and_comm]
+    _ ↔ _ := by rw [hM.exists_mem_and_iff_exists_mem (v 2).prop, exists_eq_right]
 
 end ZFSet
