@@ -67,57 +67,45 @@ abbrev free (ι : Type) [Finite ι] : FiniteProjectiveRight R :=
 
 variable (R) in
 /-- The free module on `ι ⊕ κ` is the biproduct of the free modules on `ι` and on `κ`. -/
-def freeSumIso (ι κ : Type) [Finite ι] [Finite κ] : free R ι ⊞ free R κ ≅ free R (ι ⊕ κ) where
-  hom := biprod.desc
-    (ObjectProperty.homMk (ModuleCat.ofHom ((LinearEquiv.sumArrowLequivProdArrow ι κ Rᵐᵒᵖ R).symm
-      ∘ₗ LinearMap.inl Rᵐᵒᵖ (ι → R) (κ → R))))
-    (ObjectProperty.homMk (ModuleCat.ofHom ((LinearEquiv.sumArrowLequivProdArrow ι κ Rᵐᵒᵖ R).symm
-      ∘ₗ LinearMap.inr Rᵐᵒᵖ (ι → R) (κ → R))))
-  inv := biprod.lift (ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.funLeft Rᵐᵒᵖ R Sum.inl)))
-    (ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.funLeft Rᵐᵒᵖ R Sum.inr)))
-  hom_inv_id := by
-    -- The goals left by the last `simp` say that the zero vectors of `R^ι` and `R^κ` have zero
-    -- coordinates.
-    apply biprod.hom_ext' <;> apply biprod.hom_ext <;>
-      simp only [ModuleCat.ofHom_comp, biprod.inl_desc_assoc, biprod.inr_desc_assoc,
-        Category.assoc, biprod.lift_fst, biprod.lift_snd, Category.comp_id, BinaryBicone.inl_fst,
-        BinaryBicone.inl_snd, BinaryBicone.inr_fst, BinaryBicone.inr_snd] <;>
-      refine ObjectProperty.hom_ext _ (ModuleCat.hom_ext
-        (LinearMap.ext fun v ↦ funext fun i ↦ ?_)) <;>
-      simp <;> rfl
-  inv_hom_id := by
-    rw [biprod.lift_desc]
-    apply (finiteProjectiveModules Rᵐᵒᵖ).ι.map_injective
-    rw [Functor.map_add]
-    refine ModuleCat.hom_ext (LinearMap.ext fun (v : ι ⊕ κ → R) ↦ funext fun i ↦ ?_)
-    rw [ModuleCat.hom_add, LinearMap.add_apply]
-    rcases i with i | i <;> simp
+def freeSumIso (ι κ : Type) [Finite ι] [Finite κ] : free R ι ⊞ free R κ ≅ free R (ι ⊕ κ) :=
+  ObjectProperty.isoMk _ ((FiniteProjectiveModules.biprodLinearEquiv (free R ι) (free R κ)).trans
+    (LinearEquiv.sumArrowLequivProdArrow ι κ Rᵐᵒᵖ R).symm).toModuleIso
 
+-- The `biprodLinearEquiv` lemmas below are instantiated at `free R ι` and `free R κ`: `simp` reads
+-- the carrier of `free R ι` as `ι → R`, which their general statements do not match.
 @[reassoc (attr := simp)]
 theorem inl_freeSumIso_hom (ι κ : Type) [Finite ι] [Finite κ] :
     biprod.inl ≫ (freeSumIso R ι κ).hom =
       ObjectProperty.homMk (ModuleCat.ofHom ((LinearEquiv.sumArrowLequivProdArrow ι κ Rᵐᵒᵖ R).symm
-        ∘ₗ LinearMap.inl Rᵐᵒᵖ (ι → R) (κ → R))) :=
-  biprod.inl_desc _ _
+        ∘ₗ LinearMap.inl Rᵐᵒᵖ (ι → R) (κ → R))) := by
+  ext v
+  simp [freeSumIso,
+    FiniteProjectiveModules.biprodLinearEquiv_apply_inl (X := free R ι) (Y := free R κ)]
 
 @[reassoc (attr := simp)]
 theorem inr_freeSumIso_hom (ι κ : Type) [Finite ι] [Finite κ] :
     biprod.inr ≫ (freeSumIso R ι κ).hom =
       ObjectProperty.homMk (ModuleCat.ofHom ((LinearEquiv.sumArrowLequivProdArrow ι κ Rᵐᵒᵖ R).symm
-        ∘ₗ LinearMap.inr Rᵐᵒᵖ (ι → R) (κ → R))) :=
-  biprod.inr_desc _ _
+        ∘ₗ LinearMap.inr Rᵐᵒᵖ (ι → R) (κ → R))) := by
+  ext v
+  simp [freeSumIso,
+    FiniteProjectiveModules.biprodLinearEquiv_apply_inr (X := free R ι) (Y := free R κ)]
 
 @[reassoc (attr := simp)]
 theorem freeSumIso_inv_fst (ι κ : Type) [Finite ι] [Finite κ] :
     (freeSumIso R ι κ).inv ≫ biprod.fst =
-      ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.funLeft Rᵐᵒᵖ R Sum.inl)) :=
-  biprod.lift_fst _ _
+      ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.funLeft Rᵐᵒᵖ R Sum.inl)) := by
+  ext v
+  simp [freeSumIso,
+    FiniteProjectiveModules.fst_biprodLinearEquiv_symm_apply (X := free R ι) (Y := free R κ)]
 
 @[reassoc (attr := simp)]
 theorem freeSumIso_inv_snd (ι κ : Type) [Finite ι] [Finite κ] :
     (freeSumIso R ι κ).inv ≫ biprod.snd =
-      ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.funLeft Rᵐᵒᵖ R Sum.inr)) :=
-  biprod.lift_snd _ _
+      ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.funLeft Rᵐᵒᵖ R Sum.inr)) := by
+  ext v
+  simp [freeSumIso,
+    FiniteProjectiveModules.snd_biprodLinearEquiv_symm_apply (X := free R ι) (Y := free R κ)]
 
 variable (R) in
 /-- Relabelling the coordinates along `e : ι ≃ κ` identifies the free modules `R^ι` and `R^κ`. -/
