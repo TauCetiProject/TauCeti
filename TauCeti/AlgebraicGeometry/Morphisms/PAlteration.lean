@@ -228,9 +228,7 @@ theorem isModification_of_isPAlteration_empty [IsIntegral X] [IsReduced Y] {f : 
   have hWne : ((U.ι ''ᵁ W : Y.Opens) : Set Y).Nonempty := hW.image _
   refine { exists_isIso_morphismRestrict := ⟨U.ι ''ᵁ W, (U.ι ''ᵁ W).isOpen.dense hWne,
     (f ⁻¹ᵁ (U.ι ''ᵁ W)).isOpen.dense ?_, ?_⟩ }
-  · obtain ⟨y, hy⟩ := hWne
-    obtain ⟨x, rfl⟩ := f.surjective y
-    exact ⟨x, hy⟩
+  · exact hWne.preimage f.surjective
   · exact (MorphismProperty.isomorphisms _).arrow_mk_iso_iff (morphismRestrictRestrict f U W)
       |>.mp ‹_›
 
