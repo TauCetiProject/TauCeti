@@ -374,15 +374,16 @@ section Representing
 
 variable {R : Type} [CommRing R]
 
-/-- **The fibration theorem for the double cover of the circle, for the representing chain
-systems.** Let `θ` be the collapse of the upper half-circle onto `ℝ ⧸ ℤ`, and let `S` be a twisting
-chain system on the trajectory spaces of the cosine, graded by the Morse index, giving each
-trajectory between critical points of consecutive index its sign for orientations `𝔬` of the
-unstable manifolds; such systems exist
+/-- **The DG Morse homology of the circle with coefficients in the fibre chains of its double
+cover, for the representing chain systems.** Let `θ` be the collapse of the upper half-circle onto
+`ℝ ⧸ ℤ`, and let `S` be a twisting chain system on the trajectory spaces of the cosine, graded by
+the Morse index, giving each trajectory between critical points of consecutive index its sign for
+orientations `𝔬` of the unstable manifolds; such systems exist
 (`TauCeti.IsAdaptedPseudoGradient.exists_twistingChainSystem_circleCos`).
 With coefficients in the chains `C_*(F')` on the fibre of the Moore-path replacement of the double
 cover `x ↦ 2 • x` of `ℝ ⧸ ℤ`, the DG Morse complex of the cosine has homology `R` in degrees `0` and
-`-1`, the homology of the total space `S¹` of the cover. -/
+`-1`: through the grading bridge `C^{-q} = C_q`, the homology of the total space `S¹` of the
+cover, as the fibration theorem `H_*(B; C_*(F')) ≅ H_*(E)` predicts. -/
 theorem nonempty_circleCos_homology_fibrationLocalSystem_addCircleDoubleCover_of_trajectorySign
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ) circleCos), c i ≠ circleCos x)
     (𝔬 : MorseOrientation circleCos X)
