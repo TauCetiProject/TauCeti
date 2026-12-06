@@ -68,6 +68,7 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   exponents `4 / d` and `8 / d` are `d / 4` and `(d / 4) / 2`.
 * `ENNReal.inv_two_add_four_div_natCast`: the reciprocal of the exponent `2 + 4 / d` is
   `(d / (d + 2)) / 2`.
+* `ENNReal.two_add_four_div_natCast_eq`: the exponent `2 + 4 / n` equals `m` when `2 n + 4 = m n`.
 * `ENNReal.one_lt_one_add_two_div_natCast`, `ENNReal.one_add_two_div_natCast_ne_top`: the exponent
   `1 + 2 / d` lies in `(1, ∞)` for `d ≠ 0`.
 * `TauCeti.fact_one_le_four_ennreal`: `1 ≤ 4`, recorded as a `Fact` for use with `Lp` spaces.
@@ -387,6 +388,17 @@ theorem inv_two_add_four_div_natCast {n : ℕ} (hn : n ≠ 0) :
   congr 1
   field_simp
   ring
+
+/-- The exponent `2 + 4 / n` equals the natural number `m` when `2 n + 4 = m n`, as for the
+diagonal Strichartz exponents `6`, `4` and `3` in dimensions `1`, `2` and `4`. -/
+theorem two_add_four_div_natCast_eq {n m : ℕ} (hn : n ≠ 0) (h : 2 * n + 4 = m * n) :
+    (2 + 4 / n : ℝ≥0∞) = m := by
+  rw [← ENNReal.toReal_eq_toReal_iff' (by simp [hn]) (by simp),
+    ENNReal.toReal_add (by simp) (by simp [hn])]
+  simp
+  field_simp
+  norm_cast
+  linarith
 
 /-- The exponent `1 + 2 / d` is greater than `1`. -/
 theorem one_lt_one_add_two_div_natCast (n : ℕ) : 1 < 1 + 2 / (n : ℝ≥0∞) :=

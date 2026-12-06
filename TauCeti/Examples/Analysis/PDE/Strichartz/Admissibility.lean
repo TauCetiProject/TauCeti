@@ -147,17 +147,6 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_two_four_le_of_finrank_eq_f
   exists_eLpNorm_eLpNorm_schrodingerPropagator_le (by omega) le_rfl (fun _ ↦ by omega)
     (by rw [hE]; exact_mod_cast schrodinger_two_iff_of_dim_four.2 rfl)
 
-/-- The diagonal Strichartz exponent `2 + 4 / n` equals the natural number `m` when
-`2 n + 4 = m n`. -/
-private lemma two_add_four_div_natCast_eq {n m : ℕ} (hn : n ≠ 0) (h : 2 * n + 4 = m * n) :
-    (2 + 4 / n : ℝ≥0∞) = m := by
-  rw [← ENNReal.toReal_eq_toReal_iff' (by simp [hn]) (by simp),
-    ENNReal.toReal_add (by simp) (by simp [hn])]
-  simp
-  field_simp
-  norm_cast
-  linarith
-
 /-- **Strichartz's estimate on the line.** On a space of dimension `1`, the diagonal exponent
 `2 + 4 / 1` is `6`, and there is `C` such that for every `f ∈ L²(E)`,
 
@@ -167,7 +156,7 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_six_le_of_finrank_eq_one
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) 6 volume) 6 volume ≤ C * ‖f‖ₑ := by
   have hp : (2 + 4 / Module.finrank ℝ E : ℝ≥0∞) = 6 := by
-    simpa [hE] using two_add_four_div_natCast_eq (n := 1) (m := 6) (by norm_num) rfl
+    simpa [hE] using ENNReal.two_add_four_div_natCast_eq (n := 1) (m := 6) (by norm_num) rfl
   simpa only [hp] using exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le
     (E := E) (by omega)
 
@@ -180,7 +169,7 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_four_le_of_finrank_eq_two
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) 4 volume) 4 volume ≤ C * ‖f‖ₑ := by
   have hp : (2 + 4 / Module.finrank ℝ E : ℝ≥0∞) = 4 := by
-    simpa [hE] using two_add_four_div_natCast_eq (n := 2) (m := 4) (by norm_num) rfl
+    simpa [hE] using ENNReal.two_add_four_div_natCast_eq (n := 2) (m := 4) (by norm_num) rfl
   simpa only [hp] using exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le
     (E := E) (by omega)
 
@@ -193,7 +182,7 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_three_le_of_finrank_eq_four
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) 3 volume) 3 volume ≤ C * ‖f‖ₑ := by
   have hp : (2 + 4 / Module.finrank ℝ E : ℝ≥0∞) = 3 := by
-    simpa [hE] using two_add_four_div_natCast_eq (n := 4) (m := 3) (by norm_num) rfl
+    simpa [hE] using ENNReal.two_add_four_div_natCast_eq (n := 4) (m := 3) (by norm_num) rfl
   simpa only [hp] using exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le
     (E := E) (by omega)
 
