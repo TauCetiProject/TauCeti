@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Approximation.KolmogorovWidth
 
 import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Volume
 
 /-!
@@ -69,14 +70,7 @@ private theorem infDist_greedySpace_le_norm_gramSchmidt (g : ℕ → V) (n₀ : 
   have hU : U ≤ greedySpace g (n₀ + i) := monotone_greedySpace g (Nat.le_add_right _ _)
   -- The Gram–Schmidt step subtracts from `h i` a vector `y` in the span of the earlier `h j`.
   set y := h i - gramSchmidt ℝ h i
-  have hy : y ∈ span ℝ (h '' Iio i) := by
-    rw [← span_gramSchmidt_Iio ℝ h i]
-    have hsum := gramSchmidt_def ℝ h i
-    rw [eq_sub_iff_add_eq, ← eq_sub_iff_add_eq'] at hsum
-    rw [show y = _ from hsum.symm]
-    refine Submodule.sum_mem _ fun j hj ↦ ?_
-    exact span_mono (singleton_subset_iff.2 (mem_image_of_mem _ (Finset.mem_Iio.1 hj)))
-      (starProjection_apply_mem (𝕜 := ℝ) (ℝ ∙ gramSchmidt ℝ h j) (h i))
+  have hy : y ∈ span ℝ (h '' Iio i) := sub_gramSchmidt_mem_span_Iio h i
   have hspan : span ℝ (h '' Iio i) ≤ greedySpace g (n₀ + i) := by
     rw [span_le]
     rintro _ ⟨j, hj, rfl⟩
@@ -146,19 +140,17 @@ theorem prod_greedyError_sq_le {K : Set V} (hK : Bornology.IsBounded K) {γ : �
   have hLHS : ∏ i ∈ Finset.Icc 1 k, greedyError K g (N + i) ^ 2 =
       ∏ i : Fin k, greedyError K g (N + 1 + i) ^ 2 := by
     rw [Fin.prod_univ_eq_prod_range (fun i ↦ greedyError K g (N + 1 + i) ^ 2),
-      ← Finset.Ico_add_one_right_eq_Icc, Finset.prod_Ico_eq_prod_range, Nat.add_sub_cancel]
-    simp only [add_comm 1, add_assoc]
+      ← Finset.Ico_add_one_right_eq_Icc, Finset.prod_Ico_eq_prod_range]
+    simp [add_assoc]
   -- The inequality holds with any `c > d_m` in place of `d_m`; let `c` decrease to `d_m`.
-  have hc (c : ℝ) (hc : kolmogorovWidth K m < c) :
-      ∏ i : Fin k, greedyError K g (N + 1 + i) ^ 2 ≤
-        γ⁻¹ ^ (2 * k) * (((k : ℝ) / m) ^ m * ((k : ℝ) / (k - m)) ^ (k - m)) *
-          greedyError K g (N + 1) ^ (2 * m) * c ^ (2 * (k - m)) := by
-    obtain ⟨H, hH, hHK⟩ := exists_forall_infDist_lt_of_kolmogorovWidth_lt hK hc
-    exact prod_greedyError_sq_le_of_forall_infDist_lt hK hγ hg N hmk hH hHK
+  let f : ℝ → ℝ := fun c ↦ γ⁻¹ ^ (2 * k) * (((k : ℝ) / m) ^ m * ((k : ℝ) / (k - m)) ^ (k - m)) *
+    greedyError K g (N + 1) ^ (2 * m) * c ^ (2 * (k - m))
+  have hf : Continuous f := by fun_prop
+  change _ ≤ f (kolmogorovWidth K m)
   rw [hLHS]
-  exact ge_of_tendsto (((by fun_prop : Continuous fun c : ℝ ↦ γ⁻¹ ^ (2 * k) *
-      (((k : ℝ) / m) ^ m * ((k : ℝ) / (k - m)) ^ (k - m)) * greedyError K g (N + 1) ^ (2 * m) *
-        c ^ (2 * (k - m))).tendsto _).mono_left (nhdsWithin_le_nhds (s := Ioi _)))
-    (eventually_nhdsWithin_of_forall fun c hc' ↦ hc c (mem_Ioi.1 hc'))
+  refine ge_of_tendsto ((hf.tendsto _).mono_left (nhdsWithin_le_nhds (s := Ioi _)))
+    (eventually_nhdsWithin_of_forall fun c (hc : kolmogorovWidth K m < c) ↦ ?_)
+  obtain ⟨H, hH, hHK⟩ := exists_forall_infDist_lt_of_kolmogorovWidth_lt hK hc
+  exact prod_greedyError_sq_le_of_forall_infDist_lt hK hγ hg N hmk hH hHK
 
 end TauCeti

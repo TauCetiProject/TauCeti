@@ -38,6 +38,12 @@ greedy algorithm.
 
 ## Main results
 
+* `InnerProductSpace.sum_inner_sq_le_infDist_sq`: Bessel's inequality relative to a subspace `W`,
+  the squared coordinates of `x` along an orthonormal family in `Wᗮ` sum to at most
+  `infDist x W ^ 2`.
+* `InnerProductSpace.exists_orthonormalBasis_inl_mem_orthogonal`: a subspace of dimension `l + m`
+  has an orthonormal basis whose first `l` vectors are orthogonal to a given subspace of dimension
+  at most `m`.
 * `InnerProductSpace.prod_norm_gramSchmidt_sq_le_prod_sum_norm_inner_sq`: Hadamard's inequality
   for the columns of the coordinate matrix, `∏ ‖gramSchmidt 𝕜 h i‖ ^ 2 ≤ ∏ x, ∑ i, ‖⟪B x, h i⟫‖ ^ 2`
   for an orthonormal basis `B` of an `n`-dimensional space over `ℝ` or `ℂ`.
@@ -62,7 +68,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The sum of the squared coordinates of `x` along an orthonormal family whose vectors are
 orthogonal to `W` is at most the squared distance from `x` to `W`. -/
-private theorem sum_inner_sq_le_infDist_sq {ι : Type*} (s : Finset ι) {u : ι → E}
+theorem sum_inner_sq_le_infDist_sq {ι : Type*} (s : Finset ι) {u : ι → E}
     (hu : Orthonormal ℝ u) {W : Submodule ℝ E} (huW : ∀ j, u j ∈ Wᗮ) (x : E) :
     ∑ j ∈ s, ⟪u j, x⟫ ^ 2 ≤ infDist x W ^ 2 := by
   have hS : 0 ≤ ∑ j ∈ s, ⟪u j, x⟫ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
@@ -77,7 +83,7 @@ private theorem sum_inner_sq_le_infDist_sq {ι : Type*} (s : Finset ι) {u : ι 
 first `l` vectors are orthogonal to a given subspace `W` of dimension at most `m`: the vectors of
 `Y` orthogonal to `W` form the kernel of the orthogonal projection of `Y` to `W`, of dimension at
 least `l`. -/
-private theorem exists_orthonormalBasis_inl_mem_orthogonal {Y W : Submodule ℝ E}
+theorem exists_orthonormalBasis_inl_mem_orthogonal {Y W : Submodule ℝ E}
     [FiniteDimensional ℝ Y] [FiniteDimensional ℝ W] {l m : ℕ} (hY : finrank ℝ Y = l + m)
     (hW : finrank ℝ W ≤ m) :
     ∃ B : OrthonormalBasis (Fin l ⊕ Fin m) ℝ Y, ∀ j, ((B (Sum.inl j) : Y) : E) ∈ Wᗮ := by
@@ -159,13 +165,26 @@ private theorem exists_orthonormalBasis_prod_norm_gramSchmidt_sq_le {l m : ℕ}
   -- The family read in `Y` has the same Gram–Schmidt norms.
   let h' : Fin (l + m) → Y := fun i ↦ ⟨h i, subset_span (mem_range_self i)⟩
   have hgs (i : Fin (l + m)) : ‖gramSchmidt ℝ h' i‖ = ‖gramSchmidt ℝ h i‖ := by
-    rw [← LinearIsometry.norm_map Y.subtypeₗᵢ, LinearIsometry.map_gramSchmidt]
-    rfl
+    have hcomp : Y.subtypeₗᵢ ∘ h' = h := rfl
+    rw [← LinearIsometry.norm_map Y.subtypeₗᵢ, LinearIsometry.map_gramSchmidt, hcomp]
   have hh' (i : Fin (l + m)) : (h' i : E) = h i := rfl
   obtain ⟨B, hBW⟩ := exists_orthonormalBasis_inl_mem_orthogonal hY hW
   refine ⟨B, hBW, ?_⟩
   have hvol := prod_norm_gramSchmidt_sq_le_prod_sum_norm_inner_sq hY B h'
   simpa only [hgs, Submodule.coe_inner, hh', Real.norm_eq_abs, sq_abs] using hvol
+
+/-- If the squared coordinates of each of `k` vectors `h i` along `p` vectors `u j` sum to at
+most `c`, then by the arithmetic–geometric mean inequality the product over `j` of the coordinate
+sums `∑ i, ⟪u j, h i⟫ ^ 2` is at most `(k c / p) ^ p`. -/
+private theorem prod_sum_inner_sq_le {p k : ℕ} (u : Fin p → E) (h : Fin k → E) {c : ℝ}
+    (hc : ∀ i, ∑ j, ⟪u j, h i⟫ ^ 2 ≤ c) :
+    ∏ j, ∑ i, ⟪u j, h i⟫ ^ 2 ≤ (k * c / p) ^ p := by
+  refine (Real.prod_le_sum_div_card_pow _ _ fun _ _ ↦
+    Finset.sum_nonneg fun _ _ ↦ sq_nonneg _).trans ?_
+  rw [Finset.card_fin]
+  gcongr
+  rw [Finset.sum_comm]
+  exact (Finset.sum_le_card_nsmul _ _ c fun i _ ↦ hc i).trans_eq (by simp)
 
 /-- **The volume of a family close to a low-dimensional subspace.** If each of the `k` vectors
 `h i` has norm at most `a` and lies within distance `b` of a subspace `W` of rank at most `m ≤ k`,
@@ -194,28 +213,21 @@ theorem prod_norm_gramSchmidt_sq_le {k m : ℕ} (hmk : m ≤ k) (h : Fin k → E
   -- `(l + m) b ^ 2`, and the last `m` to at most `(l + m) a ^ 2`; the arithmetic–geometric mean
   -- inequality bounds their products.
   have hl : ∏ j : Fin l, ∑ i, ⟪(B (Sum.inl j) : E), h i⟫ ^ 2 ≤ ((l + m) * b ^ 2 / l) ^ l := by
-    refine (Real.prod_le_sum_div_card_pow _ _ fun _ _ ↦ hS _).trans ?_
-    rw [Finset.card_fin]
-    gcongr
-    rw [Finset.sum_comm]
-    refine (Finset.sum_le_card_nsmul _ _ (b ^ 2) fun i _ ↦ ?_).trans_eq (by simp)
-    exact (sum_inner_sq_le_infDist_sq _ ((B.orthonormal.comp _ Sum.inl_injective
-      ).comp_linearIsometry (span ℝ (range h)).subtypeₗᵢ) hBW (h i)).trans
-      (pow_le_pow_left₀ infDist_nonneg (hb i) 2)
+    simpa using prod_sum_inner_sq_le (fun j ↦ (B (Sum.inl j) : E)) h fun i ↦
+      (sum_inner_sq_le_infDist_sq _ ((B.orthonormal.comp _ Sum.inl_injective
+        ).comp_linearIsometry (span ℝ (range h)).subtypeₗᵢ) hBW (h i)).trans
+        (pow_le_pow_left₀ infDist_nonneg (hb i) 2)
   have hm : ∏ j : Fin m, ∑ i, ⟪(B (Sum.inr j) : E), h i⟫ ^ 2 ≤ ((l + m) * a ^ 2 / m) ^ m := by
-    refine (Real.prod_le_sum_div_card_pow _ _ fun _ _ ↦ hS _).trans ?_
-    rw [Finset.card_fin]
-    gcongr
-    rw [Finset.sum_comm]
-    refine (Finset.sum_le_card_nsmul _ _ (a ^ 2) fun i _ ↦ ?_).trans_eq (by simp)
-    have := ((B.orthonormal.comp _ Sum.inr_injective).comp_linearIsometry
-      (span ℝ (range h)).subtypeₗᵢ).sum_inner_products_le (s := Finset.univ) (h i)
-    simp only [Real.norm_eq_abs, sq_abs] at this
-    exact this.trans (pow_le_pow_left₀ (norm_nonneg _) (ha i) 2)
+    have hc (i) : ∑ j, ⟪(B (Sum.inr j) : E), h i⟫ ^ 2 ≤ a ^ 2 := by
+      have := ((B.orthonormal.comp _ Sum.inr_injective).comp_linearIsometry
+        (span ℝ (range h)).subtypeₗᵢ).sum_inner_products_le (s := Finset.univ) (h i)
+      simp only [Real.norm_eq_abs, sq_abs] at this
+      exact this.trans (pow_le_pow_left₀ (norm_nonneg _) (ha i) 2)
+    simpa using prod_sum_inner_sq_le (fun j ↦ (B (Sum.inr j) : E)) h hc
   refine (hvol.trans (mul_le_mul hl hm (Finset.prod_nonneg fun _ _ ↦ hS _)
     (by positivity))).trans_eq ?_
   push_cast
-  rw [mul_div_right_comm, mul_div_right_comm, mul_pow, mul_pow, ← pow_mul, ← pow_mul]
+  simp only [mul_div_right_comm _ (_ ^ 2), mul_pow, ← pow_mul]
   ring
 
 end InnerProductSpace
