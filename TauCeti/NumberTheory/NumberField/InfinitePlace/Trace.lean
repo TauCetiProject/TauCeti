@@ -105,7 +105,8 @@ theorem prod_embedding_of_isReal_eq_norm [IsTotallyReal K] (x : K) :
   classical
   have key : ((Algebra.norm ℚ x : ℚ) : ℂ) = ∏ φ : K →+* ℂ, φ x := by
     rw [← eq_ratCast (algebraMap ℚ ℂ), Algebra.norm_eq_prod_embeddings ℚ ℂ x]
-    exact (Fintype.prod_equiv (RingHom.equivRatAlgHom K ℂ) _ _ fun _ ↦ rfl).symm
+    exact (Fintype.prod_equiv (RingHom.equivRatAlgHom K ℂ) _ _ fun _ ↦ by
+      simp [RingHom.equivRatAlgHom_apply]).symm
   apply Complex.ofReal_injective
   rw [Complex.ofReal_ratCast, key, Complex.ofReal_prod,
     ← Finset.prod_fiberwise univ InfinitePlace.mk]

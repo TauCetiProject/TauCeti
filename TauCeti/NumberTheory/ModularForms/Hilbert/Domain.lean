@@ -213,7 +213,7 @@ theorem denom_toGLReal_mul (g h : gl2Pos F) (z : UpperHalfSpace F) (w : Infinite
       UpperHalfPlane.denom (w.toGLReal g.val) ((h • z) w) *
         UpperHalfPlane.denom (w.toGLReal h.val) (z w) := by
   rw [Subgroup.coe_mul, map_mul, UpperHalfPlane.denom_cocycle _ _ (z w).im_ne_zero,
-    coe_smul_apply, UpperHalfPlane.num, UpperHalfPlane.denom]
+    coe_smul_apply]
 
 instance : ContinuousConstSMul (gl2Pos F) (UpperHalfSpace F) where
   continuous_const_smul g := continuous_pi fun w ↦ by
