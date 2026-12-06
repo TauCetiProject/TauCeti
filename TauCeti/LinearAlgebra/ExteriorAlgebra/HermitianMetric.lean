@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.Bilinear
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.DegreeScaling
-public import TauCeti.LinearAlgebra.ExteriorPower.Projection
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.LinearAlgebra.ExteriorPower.SesquilinearForm
 public import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
@@ -84,7 +84,7 @@ noncomputable def sesqExteriorAlgebra (B : M →ₛₗ[σ] M →ₗ[R] R) :
     _root_.ExteriorAlgebra R M →ₛₗ[σ] _root_.ExteriorAlgebra R M →ₗ[R] R :=
   let Φ : (⨁ n, ⋀[R]^n M) →ₗ[R] (_root_.ExteriorAlgebra R M →ₛₗ[σ] R) :=
     DirectSum.toModule R ℕ (_root_.ExteriorAlgebra R M →ₛₗ[σ] R) fun n ↦
-      (B.sesqExteriorPower n).flip.compl₂ (TauCeti.exteriorPower.proj R M n)
+      (B.sesqExteriorPower n).flip.compl₂ (TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) n)
   (Φ.comp (DirectSum.decomposeLinearEquiv (fun n ↦ ⋀[R]^n M)).toLinearMap).flip
 
 /-- Pairing an arbitrary element with a homogeneous element of degree `n` projects the first
@@ -92,7 +92,7 @@ argument onto `⋀[R]^n M` and evaluates `B.sesqExteriorPower n`. -/
 theorem sesqExteriorAlgebra_coe_right (B : M →ₛₗ[σ] M →ₗ[R] R) {n : ℕ}
     (x : _root_.ExteriorAlgebra R M) (y : ⋀[R]^n M) :
     B.sesqExteriorAlgebra x (y : _root_.ExteriorAlgebra R M) =
-      B.sesqExteriorPower n (TauCeti.exteriorPower.proj R M n x) y := by
+      B.sesqExteriorPower n (TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) n x) y := by
   simp [sesqExteriorAlgebra]
 
 /-- Pairing a homogeneous element of degree `n` with an arbitrary element projects the second
@@ -100,17 +100,18 @@ argument onto `⋀[R]^n M` and evaluates `B.sesqExteriorPower n`. -/
 theorem sesqExteriorAlgebra_coe_left (B : M →ₛₗ[σ] M →ₗ[R] R) {n : ℕ}
     (x : ⋀[R]^n M) (y : _root_.ExteriorAlgebra R M) :
     B.sesqExteriorAlgebra (x : _root_.ExteriorAlgebra R M) y =
-      B.sesqExteriorPower n x (TauCeti.exteriorPower.proj R M n y) := by
+      B.sesqExteriorPower n x (TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) n y) := by
   induction y using DirectSum.Decomposition.inductionOn fun m ↦ ⋀[R]^m M with
   | zero => simp
   | add y₁ y₂ hy₁ hy₂ => simp [hy₁, hy₂]
   | @homogeneous m y =>
     rcases eq_or_ne n m with rfl | hnm
-    · rw [sesqExteriorAlgebra_coe_right, TauCeti.exteriorPower.proj_coe,
-        TauCeti.exteriorPower.proj_coe]
     · rw [sesqExteriorAlgebra_coe_right,
-        TauCeti.exteriorPower.proj_eq_zero_of_mem_of_ne hnm x.property,
-        TauCeti.exteriorPower.proj_eq_zero_of_mem_of_ne hnm.symm y.property,
+        TauCeti.homogeneousProj_apply_of_mem (fun k ↦ ⋀[R]^k M) x.property,
+        TauCeti.homogeneousProj_apply_of_mem (fun k ↦ ⋀[R]^k M) y.property]
+    · rw [sesqExteriorAlgebra_coe_right,
+        TauCeti.homogeneousProj_apply_of_mem_ne (fun k ↦ ⋀[R]^k M) x.property hnm,
+        TauCeti.homogeneousProj_apply_of_mem_ne (fun k ↦ ⋀[R]^k M) y.property hnm.symm,
         map_zero, LinearMap.zero_apply, map_zero]
 
 /-- On homogeneous elements of the same degree `n`, `B.sesqExteriorAlgebra` agrees with
@@ -119,7 +120,8 @@ theorem sesqExteriorAlgebra_coe_left (B : M →ₛₗ[σ] M →ₗ[R] R) {n : �
 theorem sesqExteriorAlgebra_coe_coe (B : M →ₛₗ[σ] M →ₗ[R] R) {n : ℕ} (x y : ⋀[R]^n M) :
     B.sesqExteriorAlgebra (x : _root_.ExteriorAlgebra R M) (y : _root_.ExteriorAlgebra R M) =
       B.sesqExteriorPower n x y := by
-  rw [sesqExteriorAlgebra_coe_right, TauCeti.exteriorPower.proj_coe]
+  rw [sesqExteriorAlgebra_coe_right,
+    TauCeti.homogeneousProj_apply_of_mem (fun k ↦ ⋀[R]^k M) x.property]
 
 /-- **Distinct exterior powers are orthogonal** for `B.sesqExteriorAlgebra`. -/
 theorem sesqExteriorAlgebra_eq_zero_of_mem_exteriorPower_of_ne (B : M →ₛₗ[σ] M →ₗ[R] R)
@@ -127,7 +129,8 @@ theorem sesqExteriorAlgebra_eq_zero_of_mem_exteriorPower_of_ne (B : M →ₛₗ[
     (hs : s ∈ ⋀[R]^p M) (ht : t ∈ ⋀[R]^q M) :
     B.sesqExteriorAlgebra s t = 0 := by
   rw [sesqExteriorAlgebra_coe_right B s ⟨t, ht⟩,
-    TauCeti.exteriorPower.proj_eq_zero_of_mem_of_ne hpq hs, map_zero, LinearMap.zero_apply]
+    TauCeti.homogeneousProj_apply_of_mem_ne (fun k ↦ ⋀[R]^k M) hs hpq, map_zero,
+    LinearMap.zero_apply]
 
 /-- A `σ`-sesquilinear form on `ExteriorAlgebra R M` equals `B.sesqExteriorAlgebra` if and only if
 it restricts to `B.sesqExteriorPower n` on each homogeneous exterior power `⋀[R]^n M` and makes

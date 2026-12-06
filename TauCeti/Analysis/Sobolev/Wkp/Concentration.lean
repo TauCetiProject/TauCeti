@@ -63,7 +63,7 @@ compact (`TauCeti.W1p.not_isCompactOperator_of_apply_ofTestFunctionₗ_eq`), and
 embedding of `W^{1,p}_0(Ω)` is not compact (`TauCeti.W1p0.not_isCompactOperator_sobolevEmbeddingL`),
 on every nonempty open `Ω`, bounded or not. On a bounded Lipschitz domain the inclusion
 `W^{1,p}(Ω) → L^q(Ω)` is compact for every `q < p⋆`
-(`TauCeti.W1p.exists_isCompactOperator_of_isLipschitzDomainWith`), so compactness is lost exactly
+(`TauCeti.W1p.exists_isCompactOperator_of_isLipschitzDomain`), so compactness is lost exactly
 at the critical exponent.
 
 ## Main results
@@ -488,7 +488,7 @@ be the Sobolev exponent, `1/p⋆ + 1/n = 1/p`, where `n` is the dimension. In a 
 `Ω`, no continuous linear map from `W^{1,p}(Ω)` to `L^{p⋆}(Ω)` that is the identity on test
 functions is a compact operator. On a bounded Lipschitz domain with `p⋆ < ∞` such a map exists
 (`TauCeti.W1p.exists_sobolevEmbeddingL_of_isLipschitzDomain`), and it is compact into `L^q(Ω)` for
-every `q < p⋆` (`TauCeti.W1p.exists_isCompactOperator_of_isLipschitzDomainWith`), so this shows
+every `q < p⋆` (`TauCeti.W1p.exists_isCompactOperator_of_isLipschitzDomain`), so this shows
 that the range of Rellich–Kondrachov compactness cannot be extended to `q = p⋆`. -/
 theorem W1p.not_isCompactOperator_of_apply_ofTestFunctionₗ_eq {Omega : Opens E}
     (hΩ : (Omega : Set E).Nonempty) (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) :
