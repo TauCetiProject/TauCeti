@@ -55,6 +55,13 @@ for the bimodules themselves. Over DG algebras in characteristic two, morphisms 
   Over DG algebras in characteristic two, homotopies of Tau Ceti's `ℤ`-graded `A∞` bimodule
   morphisms forget to homotopies of this kind
   (`TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy`).
+* **Matrices.** For a finite type `X`, the path sums `TauCeti.ungradedMatrixAct` of the components
+  of `f` form a morphism of the matrix bimodules of row vectors `X → M` and `X → M'` over `B` and
+  `Matrix X X A` (`TauCeti.UngradedAInfinityBimoduleHom.matrix`), its relations being those of `f`
+  along each path; the identity goes to the identity, and homotopies go to homotopies
+  (`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.matrix`). Twisted by the coefficient matrix of a
+  type `D` structure, these give the morphisms of box tensor products of type `AA` bimodules with
+  type `D` structures.
 
 ## Main definitions
 
@@ -68,6 +75,9 @@ for the bimodules themselves. Over DG algebras in characteristic two, morphisms 
   `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.refl`, `symm` and `trans`.
 * `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.toRightModuleHomotopy`: the homotopy of the
   underlying right modules.
+* `TauCeti.UngradedAInfinityBimoduleHom.matrix` and
+  `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.matrix`: the morphism and the homotopy of matrix
+  bimodules.
 
 ## References
 
@@ -478,6 +488,102 @@ theorem toRightModuleHomotopy_trans [CharP R 2] (H : Homotopy f g) (H' : Homotop
   simp
 
 end Homotopy
+
+/-! ### Morphisms of matrix bimodules -/
+
+section Matrix
+
+variable (X : Type*) [Fintype X] [DecidableEq X]
+
+/-- The left-hand side of the relations of the path sums of a family of components is the sum,
+over the paths `x₀ → ⋯ → xⱼ = z`, of the left-hand sides of the relations of the family. -/
+private theorem relationLHS_ungradedMatrixAct
+    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+    (i j : ℕ) (b : Fin i → B) (G : Fin j → Matrix X X A) (χ : X → M) (z : X) :
+    relationLHS (Mm.matrix X) (Mm'.matrix X)
+        (fun i j => (ungradedMatrixAct X j).compMultilinearMap (F i j)) i j b G χ z =
+      ∑ x : Fin (j + 1) → X, if x (Fin.last j) = z then
+        relationLHS Mm Mm' F i j b (fun l => G l (x l.castSucc) (x l.succ)) (χ (x 0))
+      else 0 := by
+  have hR : (fun n => (ungradedMatrixAct X n).compMultilinearMap (F i n) b) =
+      fun n => ungradedMatrixAct X n (F i n b) :=
+    funext fun n => LinearMap.compMultilinearMap_apply _ _ b
+  simp only [relationLHS, Pi.add_apply, UngradedAInfinityBimodule.matrix_act,
+    UngradedAInfinityBimodule.matrixAct_def]
+  rw [ungradedBimoduleComp_ungradedMatrixAct, ungradedBimoduleComp_ungradedMatrixAct,
+    ungradedStasheffDiff_left_ungradedMatrixAct, ungradedStasheffMul_left_ungradedMatrixAct, hR,
+    ungradedStasheffDiff_ungradedMatrixAct, ungradedStasheffMul_ungradedMatrixAct]
+  simp only [← sum_add_distrib]
+  refine sum_congr rfl fun x _ => ?_
+  split_ifs <;> simp
+
+/-- The **morphism of matrix bimodules** of a morphism `f` of `A∞` bimodules from `M` to `M'`: on
+the row vectors `X → M`, the component `f_{i,1,j}(b, φ, G₁, …, Gⱼ)` has `z`-component the sum,
+over the paths `x₀ → ⋯ → xⱼ = z` in `X`, of `f_{i,1,j}(b, φ x₀, G₁ x₀ x₁, …, Gⱼ xⱼ₋₁ xⱼ)`
+(`TauCeti.UngradedAInfinityBimoduleHom.matrix_map_apply`). It is a morphism between the matrix
+bimodules over `B` and `Matrix X X A` (`TauCeti.UngradedAInfinityBimodule.matrix`), its relations
+being those of `f` along each path. -/
+noncomputable def matrix (f : UngradedAInfinityBimoduleHom Mm Mm') :
+    UngradedAInfinityBimoduleHom (Mm.matrix X) (Mm'.matrix X) where
+  map i j := (ungradedMatrixAct X j).compMultilinearMap (f.map i j)
+  -- The field `stasheff` is by definition `relationLHS` of the components.
+  stasheff i j b G χ := funext fun z => (relationLHS_ungradedMatrixAct X f.map i j b G χ z).trans
+    (sum_eq_zero fun x _ => by split_ifs; exacts [f.stasheff i j b _ _, rfl])
+
+theorem matrix_map (f : UngradedAInfinityBimoduleHom Mm Mm') (i j : ℕ) :
+    (f.matrix X).map i j = (ungradedMatrixAct X j).compMultilinearMap (f.map i j) :=
+  (rfl)
+
+/-- The `z`-component of `f_{i,1,j}(b, φ, G₁, …, Gⱼ)` in the morphism of matrix bimodules is the
+sum over the paths `x₀ → ⋯ → xⱼ = z` of `f_{i,1,j}(b, φ x₀, G₁ x₀ x₁, …, Gⱼ xⱼ₋₁ xⱼ)`. -/
+theorem matrix_map_apply (f : UngradedAInfinityBimoduleHom Mm Mm') (i j : ℕ) (b : Fin i → B)
+    (G : Fin j → Matrix X X A) (φ : X → M) (z : X) :
+    (f.matrix X).map i j b G φ z = ∑ x : Fin (j + 1) → X,
+      if x (Fin.last j) = z then f.map i j b (fun l => G l (x l.castSucc) (x l.succ)) (φ (x 0))
+      else 0 := by
+  rw [matrix_map, LinearMap.compMultilinearMap_apply, ungradedMatrixAct_apply]
+
+/-- If the component `f_{i,1,j}` of `f` vanishes, so does that of the morphism of matrix
+bimodules. -/
+theorem matrix_map_eq_zero_of_map_eq_zero (f : UngradedAInfinityBimoduleHom Mm Mm') {i j : ℕ}
+    (h : f.map i j = 0) : (f.matrix X).map i j = 0 := by
+  rw [matrix_map, h, LinearMap.compMultilinearMap_zero]
+
+/-- The morphism of matrix bimodules of the identity is the identity. -/
+@[simp]
+theorem matrix_id [CharP R 2] : (id Mm).matrix X = id (Mm.matrix X) := by
+  refine UngradedAInfinityBimoduleHom.ext (funext fun i => funext fun j => MultilinearMap.ext
+    fun b => MultilinearMap.ext fun G => LinearMap.ext fun φ => funext fun z => ?_)
+  rw [matrix_map_apply]
+  rcases i with _ | i
+  · rcases j with _ | j
+    · rw [Fintype.sum_eq_single (fun _ => z) fun x hx => ite_eq_right fun h =>
+        hx (funext fun t => by rw [Fin.fin_one_eq_zero t]; exact h), ite_eq_left rfl,
+        id_map_zero_zero, id_map_zero_zero]
+    · simp
+  · simp
+
+/-- The **homotopy of matrix bimodules** of a homotopy `H` between morphisms `f` and `g`: its
+components are the path sums of those of `H`, and it is a homotopy between the morphisms of
+matrix bimodules of `f` and `g`. -/
+noncomputable def Homotopy.matrix {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : Homotopy f g) :
+    Homotopy (f.matrix X) (g.matrix X) where
+  map i j := (ungradedMatrixAct X j).compMultilinearMap (H.map i j)
+  -- The field `stasheff` is by definition `relationLHS` of the components.
+  stasheff i j b G χ := funext fun z =>
+    (relationLHS_ungradedMatrixAct X H.map i j b G χ z).trans <| by
+    rw [Pi.add_apply, matrix_map_apply, matrix_map_apply, ← sum_add_distrib]
+    refine sum_congr rfl fun x _ => ?_
+    split_ifs
+    · exact H.stasheff i j b _ _
+    · rw [add_zero]
+
+theorem Homotopy.matrix_map {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : Homotopy f g)
+    (i j : ℕ) : (H.matrix X).map i j = (ungradedMatrixAct X j).compMultilinearMap (H.map i j) :=
+  (rfl)
+
+end Matrix
 
 end UngradedAInfinityBimoduleHom
 
