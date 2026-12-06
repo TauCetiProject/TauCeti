@@ -24,9 +24,8 @@ for `Extⁿ(-, F)`:
   is an Ext-equivalence for `F`, then `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]` is an Ext-equivalence for
   `F`.
 
-Both theorems take the sharp `IsExtEquivFor` hypothesis directly; once §2.4(b) (`IsDenseFor`
-implies `IsExtEquivFor` for arbitrary functors, which depends on §2.3 Čech descent) is formalized,
-density hypotheses compose directly with both results.
+Both theorems take the sharp `IsExtEquivFor` hypothesis directly, so any implication from density
+to Ext-equivalence allows density hypotheses to supply these comparisons.
 
 ## Provenance
 
