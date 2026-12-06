@@ -423,6 +423,7 @@ theorem IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq
       contractibleLoopAction ω.val H (fun t ↦ u (0, t))) :
     ∀ s t, u (s, t) = u (0, t) := by
   have hper₂ (z : ℝ × ℝ) : u (z.1, z.2 + 1) = u z := hper z.1 z.2
+  have hperₛ (s : ℝ) : Periodic (fun t ↦ u (s, t)) 1 := fun t ↦ hper s t
   -- The energy over each rectangle `[-n, n] × [0, 1]` is the drop of the action, which vanishes.
   have hE : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0 := by
@@ -437,8 +438,7 @@ theorem IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq
     hfloer).1 hE
   -- Every loop of `u` is periodic and agrees with `u(0, ·)` on `[0, 1)`, so everywhere.
   intro s t
-  refine congrFun ((show Periodic (fun t ↦ u (s, t)) 1 from hper s).eq_of_eqOn_Ico
-    (show Periodic (fun t ↦ u (0, t)) 1 from hper 0) one_pos 0 fun t ht ↦ ?_) t
+  refine congrFun ((hperₛ s).eq_of_eqOn_Ico (hperₛ 0) one_pos 0 fun t ht ↦ ?_) t
   rw [zero_add] at ht
   exact hst₀ s t (Ico_subset_Icc_self ht)
 
