@@ -466,4 +466,4 @@ theorem NumberField.IsCMField.map_mem_unitaryGroup {E : Type*} [Field E] [CharZe
     {γ : Matrix n n E} (hγ : γᴴ * γ = 1) (φ : E →+* ℂ) :
     γ.map φ ∈ Matrix.unitaryGroup n ℂ :=
   Matrix.map_mem_unitary φ (fun x ↦ complexEmbedding_complexConj E φ x)
-    (Matrix.mem_unitaryGroup_iff'.mpr hγ)
+    (Matrix.mem_unitaryGroup_iff'.mpr (by simpa only [Matrix.star_eq_conjTranspose] using hγ))

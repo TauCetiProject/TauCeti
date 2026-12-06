@@ -27,8 +27,8 @@ to the coordinates.
   embeddings of rational unitary matrices over a CM field into `ℂ` preserve the Hermitian Gram
   pairing.
 * `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_comp_schurRep_of_isCMField`:
-  arbitrary ring endomorphisms `σ : ℂ →+* ℂ` applied to coordinates preserve the Hermitian
-  Gram pairing under the conjugated CM-field action.
+  applying an arbitrary ring endomorphism `σ : ℂ →+* ℂ` to coordinates after a CM-field unitary
+  action preserves the Hermitian Gram pairing.
 
 ## Provenance
 
@@ -65,44 +65,39 @@ theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep_of_isCMField {N :
     ⟨γ.val.map (σ τ), IsCMField.map_mem_unitaryGroup hγ (σ τ)⟩
   have hunit (τ : Φ) : Unitary.toUnits (uCm τ) = GeneralLinearGroup.map (σ τ) γ := by
     ext i j
-    simp [uCm, Unitary.val_toUnits_apply]
+    simp only [uCm, Unitary.val_toUnits_apply, GeneralLinearGroup.map_apply, Matrix.map_apply]
   simpa only [hunit] using
     star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep (R := ℂ) e uCm u v
 
 /-- **Coordinate-endomorphism invariance:** for a CM field `E`, embeddings `ι : Φ → (E →+* ℂ)`,
-`γ : GL (Fin N) E` with `γᴴ * γ = 1` acting via `ι τ ∘ complexConj E`, and any ring endomorphism
-`σ : ℂ →+* ℂ` applied to coordinates,
-`⟨σ ∘ (γ · u), σ ∘ (γ · v)⟩_G = ⟨σ ∘ u, σ ∘ v⟩_G`. -/
+`γ : GL (Fin N) E` with `γᴴ * γ = 1`, and any ring endomorphism `σ : ℂ →+* ℂ` applied to
+coordinates, `⟨σ ∘ (γ · u), σ ∘ (γ · v)⟩_G = ⟨σ ∘ u, σ ∘ v⟩_G`. -/
 theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_comp_schurRep_of_isCMField {N : ℕ}
     {μ : Φ → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT N (μ τ))] (e : Φ → ℤ)
     (ι : Φ → (E →+* ℂ)) {γ : GL (Fin N) E} (hγ : γ.valᴴ * γ.val = 1)
     (σ : ℂ →+* ℂ) (u v : (∀ τ, BoundedSSYT N (μ τ)) → ℂ) :
     star (σ ∘ (kroneckerPi (fun τ ↦ (schurRep (μ τ) (e τ)
-          (GeneralLinearGroup.map ((ι τ).comp (IsCMField.complexConj E : E →+* E)) γ) :
-          Matrix _ _ ℂ)) *ᵥ u)) ⬝ᵥ
+          (GeneralLinearGroup.map (ι τ) γ) : Matrix _ _ ℂ)) *ᵥ u)) ⬝ᵥ
         (kroneckerPi (fun τ ↦ gramMatrix ℂ N (μ τ)) *ᵥ
           (σ ∘ (kroneckerPi (fun τ ↦ (schurRep (μ τ) (e τ)
-            (GeneralLinearGroup.map ((ι τ).comp (IsCMField.complexConj E : E →+* E)) γ) :
-            Matrix _ _ ℂ)) *ᵥ v))) =
+            (GeneralLinearGroup.map (ι τ) γ) : Matrix _ _ ℂ)) *ᵥ v))) =
       star (σ ∘ u) ⬝ᵥ (kroneckerPi (fun τ ↦ gramMatrix ℂ N (μ τ)) *ᵥ (σ ∘ v)) := by
   let ρ := kroneckerPi fun τ ↦
-    (schurRep (μ τ) (e τ)
-      (GeneralLinearGroup.map ((ι τ).comp (IsCMField.complexConj E : E →+* E)) γ) :
+    (schurRep (μ τ) (e τ) (GeneralLinearGroup.map (ι τ) γ) :
       Matrix (BoundedSSYT N (μ τ)) (BoundedSSYT N (μ τ)) ℂ)
   have hmap (w : (∀ τ, BoundedSSYT N (μ τ)) → ℂ) :
       σ ∘ (ρ *ᵥ w) = ρ.map σ *ᵥ (σ ∘ w) :=
     funext (RingHom.map_mulVec σ ρ w)
   have hρ : ρ.map σ = kroneckerPi (fun τ ↦
-      (schurRep (μ τ) (e τ)
-        (GeneralLinearGroup.map (σ.comp ((ι τ).comp (IsCMField.complexConj E : E →+* E))) γ) :
-        Matrix _ _ ℂ)) := by
+      (schurRep (μ τ) (e τ) (GeneralLinearGroup.map (σ.comp (ι τ)) γ) : Matrix _ _ ℂ)) := by
     rw [map_kroneckerPi]
     congr 1; funext τ
-    simp only [← schurRep_map, GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
+    ext i j
+    simp only [Matrix.map_apply, ← GeneralLinearGroup.map_apply, ← schurRep_map,
+      GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
   dsimp only [ρ] at hmap hρ
   rw [hmap u, hmap v, hρ]
   exact star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep_of_isCMField e
-    (fun τ ↦ σ.comp ((ι τ).comp (IsCMField.complexConj E : E →+* E))) hγ
-    (σ ∘ u) (σ ∘ v)
+    (fun τ ↦ σ.comp (ι τ)) hγ (σ ∘ u) (σ ∘ v)
 
 end TauCeti.DualWeylModule

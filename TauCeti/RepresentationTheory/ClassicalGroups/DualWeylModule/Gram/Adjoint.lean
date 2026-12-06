@@ -65,11 +65,13 @@ section SinglePlace
 
 variable {R : Type*} [CommRing R] [StarRing R] {N N' : ℕ} {μ : YoungDiagram}
 
-/-- **Hermitian adjoint formula for Schur matrices:** for rectangular matrices `w, z` over any
-commutative star ring `R`, `S_μ(w)ᴴ * G' * S_μ(z) = G * S_μ(wᴴ * z)`. -/
-theorem conjTranspose_schurMatrix_mul_gramMatrix_mul (w z : Matrix (Fin N') (Fin N) R) :
+/-- **Hermitian adjoint formula for Schur matrices:** for rectangular matrices
+`w : Matrix (Fin N') (Fin N₁) R` and `z : Matrix (Fin N') (Fin N₂) R` over any commutative star
+ring `R`, `S_μ(w)ᴴ * G' * S_μ(z) = G₁ * S_μ(wᴴ * z)`. -/
+theorem conjTranspose_schurMatrix_mul_gramMatrix_mul {N₁ N₂ : ℕ}
+    (w : Matrix (Fin N') (Fin N₁) R) (z : Matrix (Fin N') (Fin N₂) R) :
     (schurMatrix μ w)ᴴ * gramMatrix R N' μ * schurMatrix μ z =
-      gramMatrix R N μ * schurMatrix μ (wᴴ * z) := by
+      gramMatrix R N₁ μ * schurMatrix μ (wᴴ * z) := by
   rw [conjTranspose_schurMatrix, ← Matrix.conjTranspose_transpose w,
     ← gramMatrix_mul_schurMatrix (g := wᴴ), Matrix.mul_assoc, ← schurMatrix_mul]
 
@@ -95,8 +97,8 @@ theorem conjTranspose_submatrix_schurMatrix_mul_gramMatrix_mul
   rw [hsub, conjTranspose_schurMatrix_mul_gramMatrix_mul, gramMatrix_eq_submatrix hμ hν h,
     schurMatrix_eq_det_pow_smul_submatrix hμ hν h, Matrix.mul_smul,
     Matrix.submatrix_mul_equiv _ _ _ e]
-  ext i j
-  simp [e]
+  simp only [Matrix.submatrix_smul, Pi.smul_apply, Matrix.submatrix_submatrix, e,
+    Equiv.self_comp_symm, Matrix.submatrix_id_id]
 
 /-- **Unitary invariance of `gramMatrix` under `schurMatrix`:** every unitary matrix `u` over a
 commutative star ring `R` satisfies `S_μ(u)ᴴ * G * S_μ(u) = G`. -/
@@ -126,8 +128,10 @@ section MultiPlace
 variable {R : Type*} [CommRing R] [StarRing R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
 
 /-- **Multi-place Hermitian adjoint formula:** for families of rectangular matrices `w τ, z τ` and
-diagrams `ν τ` obtained by prepending `d τ` full columns of height `N τ` to `μ τ`,
-`S(w)ᴴ * G' * S(z) = (∏ τ, det (w τᴴ * z τ) ^ d τ) • (G * S(wᴴ * z))`. -/
+diagrams `ν τ` obtained by prepending `d τ` full columns of height `N τ` to `μ τ`, with `S_ν`
+reindexed on columns by `BoundedSSYT.fullColumnsEquiv`, `G'` on `BoundedSSYT (N' τ) (ν τ)`, and
+`G` on `BoundedSSYT (N τ) (μ τ)`,
+`S_ν(w)ᴴ * G' * S_ν(z) = (∏ τ, det (w τᴴ * z τ) ^ d τ) • (G * S_μ(wᴴ * z))`. -/
 theorem conjTranspose_kroneckerPi_submatrix_schurMatrix_mul_gramMatrix_mul
     {N N' : Φ → ℕ} {μ ν : Φ → YoungDiagram} {d : Φ → ℕ}
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
@@ -141,8 +145,7 @@ theorem conjTranspose_kroneckerPi_submatrix_schurMatrix_mul_gramMatrix_mul
       (∏ τ, ((w τ)ᴴ * z τ).det ^ d τ) •
         (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *
           kroneckerPi (fun τ ↦ schurMatrix (μ τ) ((w τ)ᴴ * z τ))) := by
-  rw [conjTranspose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul, ← kroneckerPi_mul,
-    ← kroneckerPi_smul]
+  simp only [conjTranspose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_smul]
   congr 1; funext τ
   exact conjTranspose_submatrix_schurMatrix_mul_gramMatrix_mul
     (hμ τ) (hν τ) (h τ) (w τ) (z τ)

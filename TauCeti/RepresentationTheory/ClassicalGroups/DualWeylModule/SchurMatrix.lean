@@ -289,18 +289,17 @@ theorem coe_schurRep_apply [DecidableEq (BoundedSSYT N μ)] (e : ℤ) (g : GL (F
 /-- Base change of `schurRep` along any ring homomorphism `φ : R →+* S`. -/
 theorem schurRep_map {S : Type*} [CommRing S] [DecidableEq (BoundedSSYT N μ)]
     (φ : R →+* S) (e : ℤ) (g : GL (Fin N) R) :
-    (schurRep μ e (GeneralLinearGroup.map φ g) : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) S) =
-      (schurRep μ e g : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R).map φ := by
-  rw [coe_schurRep_apply, coe_schurRep_apply, Matrix.map_smul' _ _ _ (map_mul φ),
-    ← schurMatrix_map]
-  have hdet : ((GeneralLinearGroup.det (GeneralLinearGroup.map φ g) ^ e : Sˣ) : S) =
-      φ ((GeneralLinearGroup.det g ^ e : Rˣ) : R) := by
-    rw [GeneralLinearGroup.map_det, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+    schurRep μ e (GeneralLinearGroup.map φ g) = GeneralLinearGroup.map φ (schurRep μ e g) := by
   have hg : (GeneralLinearGroup.map φ g : Matrix (Fin N) (Fin N) S) =
       (g : Matrix (Fin N) (Fin N) R).map φ := by
     ext i j
     simp only [GeneralLinearGroup.map_apply, Matrix.map_apply]
-  rw [hdet, hg]
+  have hdet : ((GeneralLinearGroup.det (GeneralLinearGroup.map φ g) ^ e : Sˣ) : S) =
+      φ ((GeneralLinearGroup.det g ^ e : Rˣ) : R) := by
+    rw [GeneralLinearGroup.map_det, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+  ext i j
+  simp only [coe_schurRep_apply, GeneralLinearGroup.map_apply, hg, hdet, schurMatrix_map,
+    Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, map_mul]
 
 /-! ### Evaluation vectors -/
 
