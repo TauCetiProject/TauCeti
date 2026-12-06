@@ -78,6 +78,24 @@ namespace TauCeti.LocalCoefficientSystem
 variable {M : Type u} [TopologicalSpace M] [T2Space M] {R : Type u} [Ring R]
   (L : LocalCoefficientSystem.{u, u, u} R (TopCat.of M)) {n : ℕ}
 
+omit [T2Space M] in
+/-- **Local homology with local coefficients along a subset of a chart ball.** Let
+`U = chartBall φ x ε` be a chart ball about `x`, for an open partial homeomorphism `φ` of `M` into
+`E` whose source contains `x` and whose target contains the ball of radius `ε` about `φ x`. For
+`B ⊆ M` with closure in `U`, `Hₖ(M, M ∖ B; L)` is local homology with constant coefficients in the
+fibre `L_x` of `L` over `x`: straight lines to the centre identify `L` on `U` with the constant
+system at `L_x`, and relative homology modulo the complement of `B` only sees the coefficients
+near `B`. -/
+@[expose] def twistedLocalHomologyIsoOfSubsetChartBall {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (φ : OpenPartialHomeomorph M E) {x : M} (hx : x ∈ φ.source) {ε : ℝ}
+    (hε : ball (φ x) ε ⊆ φ.target) {B : Set M} (hBc : closure B ⊆ φ.chartBall x ε) (k : ℕ) :
+    (TopPair.ofSubset (Bᶜ : Set (TopCat.of M))).twistedHomology L k ≅
+      localHomology (L.obj (FundamentalGroupoid.mk (X := TopCat.of M) x)) B k :=
+  TopPair.twistedHomologyComplIsoOfRestrictIso (φ.isOpen_chartBall x ε) hBc
+    (pullbackIsoConstantOfHomotopy (φ.chartBallHomotopy hx hε (g := ⟨Subtype.val,
+      continuous_subtypeVal⟩) fun z ↦ z.property) L ≪≫ (pullbackConstantIso _ _).symm) k ≪≫
+    (TopPair.ofSubset (Bᶜ : Set (TopCat.of M))).twistedHomologyConstantIso _ k
+
 section SameUniverse
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -92,20 +110,10 @@ private lemma isZero_twistedHomology_ofSubset_compl_of_subset_chartBall
     (hn : finrank ℝ E = n) (φ : OpenPartialHomeomorph M E) {x : M} (hx : x ∈ φ.source) {ε : ℝ}
     (hε : ball (φ x) ε ⊆ φ.target) {B : Set M} (hB : IsCompact B) (hBU : B ⊆ φ.chartBall x ε)
     {k : ℕ} (hk : n < k) :
-    IsZero ((TopPair.ofSubset (Bᶜ : Set (TopCat.of M))).twistedHomology L k) := by
-  let N := L.obj (FundamentalGroupoid.mk (X := TopCat.of M) x)
-  -- On the chart ball, `L` is the constant system at its fibre over `x`.
-  let e : (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C(TopCat.of (φ.chartBall x ε), TopCat.of M))).obj L ≅
-      (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C(TopCat.of (φ.chartBall x ε), TopCat.of M))).obj
-          ((constantFunctor (TopCat.of M)).obj N) :=
-    pullbackIsoConstantOfHomotopy (φ.chartBallHomotopy hx hε (g := ⟨Subtype.val,
-      continuous_subtypeVal⟩) fun z ↦ z.property) L ≪≫ (pullbackConstantIso _ N).symm
-  have hBc : closure B ⊆ φ.chartBall x ε := hB.isClosed.closure_eq.symm ▸ hBU
-  exact (isZero_localHomology_of_isCompact N hn hB hk).of_iso
-    (TopPair.twistedHomologyComplIsoOfRestrictIso (φ.isOpen_chartBall x ε) hBc e k ≪≫
-      (TopPair.ofSubset (Bᶜ : Set (TopCat.of M))).twistedHomologyConstantIso N k)
+    IsZero ((TopPair.ofSubset (Bᶜ : Set (TopCat.of M))).twistedHomology L k) :=
+  (isZero_localHomology_of_isCompact (L.obj (FundamentalGroupoid.mk (X := TopCat.of M) x)) hn hB
+    hk).of_iso (L.twistedLocalHomologyIsoOfSubsetChartBall φ hx hε
+      (hB.isClosed.closure_eq.symm ▸ hBU) k)
 
 end SameUniverse
 

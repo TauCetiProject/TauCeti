@@ -42,7 +42,7 @@ coefficient modules lie in the universe of `M`.
 On a chart ball `U` about a point `x`, straight lines to the centre identify `L` with the constant
 system at its fibre `L_x` (`TauCeti.LocalCoefficientSystem.pullbackIsoConstantOfHomotopy`). For a
 compact `B ⊆ U` this identifies `Hₙ(M, M ∖ B; L)` with local homology with coefficients in `L_x`
-(`TopPair.twistedHomologyComplIsoOfRestrictIso`, `TopPair.twistedHomologyConstantIso`),
+(`TauCeti.LocalCoefficientSystem.twistedLocalHomologyIsoOfSubsetChartBall`),
 compatibly with the restrictions to the points of `B`
 (`twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom`,
 `twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom`), so detection at points
@@ -108,33 +108,25 @@ private lemma eq_zero_of_subset_chartBall (hn : finrank ℝ E = n) (φ : OpenPar
     (hα : ∀ y (hy : y ∈ B), L.twistedHomologyComplRestriction (singleton_subset_iff.2 hy) n α = 0) :
     α = 0 := by
   let N := L.obj (FundamentalGroupoid.mk (X := TopCat.of M) x)
-  -- On the chart ball, `L` is the constant system at its fibre over `x`.
-  let e : (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C(TopCat.of (φ.chartBall x ε), TopCat.of M))).obj L ≅
-      (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C(TopCat.of (φ.chartBall x ε), TopCat.of M))).obj
-          ((constantFunctor (TopCat.of M)).obj N) :=
-    pullbackIsoConstantOfHomotopy (φ.chartBallHomotopy hx hε (g := ⟨Subtype.val,
-      continuous_subtypeVal⟩) fun z ↦ z.property) L ≪≫ (pullbackConstantIso _ N).symm
   have hBc : closure B ⊆ φ.chartBall x ε := hB.isClosed.closure_eq.symm ▸ hBU
-  let Φ := TopPair.twistedHomologyComplIsoOfRestrictIso (φ.isOpen_chartBall x ε) hBc e n ≪≫
-    (TopPair.ofSubset (Bᶜ : Set (TopCat.of M))).twistedHomologyConstantIso N n
+  -- On the chart ball, `L` is the constant system at its fibre over `x`.
+  let Φ := L.twistedLocalHomologyIsoOfSubsetChartBall φ hx hε hBc n
   -- The image of `α` in local homology with coefficients in `N` restricts to zero at every point.
   have key : Φ.hom α = 0 := eq_zero_of_forall_localHomologyRestriction_eq_zero N hn hB _
     fun y hy ↦ by
       have hy' := singleton_subset_iff.2 hy
-      have hc := twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom
-        (φ.isOpen_chartBall x ε) hBc hy' e n
       have hcon := twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom
         (X := TopCat.of M) N hy' n
       -- `Φ` commutes with the restrictions to `y`.
-      let Φy := TopPair.twistedHomologyComplIsoOfRestrictIso (φ.isOpen_chartBall x ε)
-          ((closure_mono hy').trans hBc) e n ≪≫
-        (TopPair.ofSubset ({y}ᶜ : Set (TopCat.of M))).twistedHomologyConstantIso N n
+      let Φy :=
+        L.twistedLocalHomologyIsoOfSubsetChartBall φ hx hε ((closure_mono hy').trans hBc) n
       have hcomm : Φ.hom ≫ TopPair.singularHomologyMap
           (TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (compl_subset_compl.2 hy')) N n =
           L.twistedHomologyComplRestriction hy' n ≫ Φy.hom :=
-        (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) hcon).symm.trans ((reassoc_of% hc) _).symm
+        (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) hcon).symm.trans
+          ((reassoc_of%
+            twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom
+              (φ.isOpen_chartBall x ε) hBc hy' _ n) _).symm
       rw [localHomologyRestriction_def, ← ConcreteCategory.comp_apply, hcomm,
         ConcreteCategory.comp_apply, hα y hy, map_zero]
   simpa using congrArg Φ.inv key
