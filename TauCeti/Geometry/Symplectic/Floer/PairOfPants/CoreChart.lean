@@ -721,26 +721,12 @@ theorem fst_positiveEndCoord_pairOfPantsCoreChart_nonpos (p : Puncture) (z : ℝ
     (positiveEndCoord p (pairOfPantsCoreChart z)).1 ≤ 0 :=
   (mem_preimage_truncation_iff.1 (pairOfPantsCoreChart_mem_preimage_truncation z)).2 p
 
-open Puncture in
 /-- The circles at height `0` of the three ends lie at height at most `0` on every end. -/
 theorem fst_positiveEndCoord_endChart_zero_nonpos (q p : Puncture) (t : ℝ) :
     (positiveEndCoord q (endChart p (0, t))).1 ≤ 0 := by
-  rcases eq_or_ne q inf with rfl | hq
-  · exact fst_positiveEndCoord_inf_endChart_zero_nonpos p t
-  rcases eq_or_ne p q with rfl | hpq
-  · simp [fst_positiveEndCoord_endChart]
-  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
-  refine re_endCoord_nonpos_of_le_norm_sub_endCenter hq ?_
-  have hw := norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter p t
-  rcases eq_or_ne p inf with rfl | hp
-  · -- The circle at height `0` of the output end is the circle `‖w‖ = 2`.
-    rw [endCenter_inf, sub_zero, endScale_inf, show ‖(2 : ℂ)‖ = 2 by norm_num] at hw
-    have := norm_sub_norm_le (Complex.equivRealProdCLM.symm (endChart inf (0, t))) q.endCenter
-    linarith [q.norm_endCenter_le_one]
-  · have := one_sub_norm_sub_endCenter_le hp hq hpq.symm
-      (Complex.equivRealProdCLM.symm (endChart p (0, t)))
-    rw [hw, norm_endScale hp] at this
-    linarith
+  rcases eq_or_ne q p with rfl | h
+  · simp
+  · exact fst_positiveEndCoord_endChart_nonpos_of_ne h (by simp)
 
 /-- **The input loop of the core chart.** For `s = 0` the core chart runs through the collared
 concatenation of the end charts of the input ends `0` and `1` at height `0`, the circles of
