@@ -34,7 +34,9 @@ recovers `I` (`Ideal.span_insert_eq_of_quotient`).
 
 In the principal quotient `R ⧸ (1 - e)`, the image of `e` is `1`
 (`TauCeti.Ideal.Quotient.mk_span_singleton_one_sub_self`); when `e` is idempotent this quotient is
-the component of `R` cut out by `e`.
+the component of `R` cut out by `e`. For any `R`-algebra `A` and ideal `I` of `A`, `R`-algebra
+homomorphisms `A ⧸ I →ₐ[R] B` correspond bijectively to `R`-algebra homomorphisms `A →ₐ[R] B`
+whose kernel contains `I` (`TauCeti.Ideal.Quotient.liftₐEquiv`).
 
 If `R / I → B / IB` is surjective, algebra maps from `B` to an algebra annihilated by `I`
 are unique. This quotient extensionality lemma is used to construct compatible residue maps.
@@ -382,5 +384,30 @@ theorem mk_span_singleton_one_sub_self {R : Type*} [CommRing R] (e : R) :
     Ideal.Quotient.mk (Ideal.span {1 - e}) e = 1 := by
   rw [← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq]
   exact Ideal.mem_span_singleton'.mpr ⟨-1, by ring⟩
+
+/-- For a commutative ring `R`, an `R`-algebra `A`, an ideal `I` of `A`, and an `R`-algebra `B`,
+`R`-algebra homomorphisms `A ⧸ I →ₐ[R] B` correspond bijectively to `R`-algebra homomorphisms
+`A →ₐ[R] B` whose kernel contains `I`. -/
+def liftₐEquiv (R : Type*) {A B : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [Semiring B] [Algebra R B] (I : Ideal A) :
+    (A ⧸ I →ₐ[R] B) ≃ { ψ : A →ₐ[R] B // I ≤ RingHom.ker (ψ : A →+* B) } where
+  toFun φ := ⟨φ.comp (Ideal.Quotient.mkₐ R I), fun y hy ↦ by
+    simp [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hy]⟩
+  invFun ψ := Ideal.Quotient.liftₐ I ψ.val fun y hy ↦ ψ.property hy
+  left_inv φ := Ideal.Quotient.algHom_ext R (Ideal.Quotient.liftₐ_comp _ _ _)
+  right_inv ψ := Subtype.ext (Ideal.Quotient.liftₐ_comp _ _ _)
+
+@[simp]
+theorem liftₐEquiv_apply (R : Type*) {A B : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [Semiring B] [Algebra R B] (I : Ideal A) (φ : A ⧸ I →ₐ[R] B) :
+    (liftₐEquiv R I φ).val = φ.comp (Ideal.Quotient.mkₐ R I) := by
+  rfl
+
+@[simp]
+theorem liftₐEquiv_symm_apply_mk (R : Type*) {A B : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [Semiring B] [Algebra R B] (I : Ideal A)
+    (ψ : { ψ : A →ₐ[R] B // I ≤ RingHom.ker (ψ : A →+* B) }) (x : A) :
+    (liftₐEquiv R I).symm ψ (Ideal.Quotient.mk I x) = ψ.val x := by
+  rfl
 
 end TauCeti.Ideal.Quotient
