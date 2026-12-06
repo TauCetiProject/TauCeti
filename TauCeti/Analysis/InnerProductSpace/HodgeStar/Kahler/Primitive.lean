@@ -28,10 +28,12 @@ This file draws the linear-algebraic consequences of the `sl₂` representation 
   (`TauCeti.AlmostComplexStructure.lefschetzPow`) is injective when `k + j ≤ n`, and bijective
   when `k + j = n`. In particular `L^(n-k) : ⋀ᵏ V → ⋀²ⁿ⁻ᵏ V` is an isomorphism for `k ≤ n`.
 * **Primitive `k`-vectors.** The primitive subspace `Pᵏ ⊆ ⋀ᵏ V`
-  (`TauCeti.AlmostComplexStructure.primitive`) is the kernel of `L^(n-k+1)`. In degrees `k ≥ 2` it
-  is the kernel of `Λ`; it is all of `⋀ᵏ V` for `k < 2`, and it vanishes for `k > n`.
-* **Lefschetz decomposition.** Since `Λ` is the adjoint of `L`, the primitive subspace is the
-  orthogonal complement of the image of `L`, so `⋀ᵏ⁺² V = L(⋀ᵏ V) ⊕ Pᵏ⁺²`, orthogonally.
+  (`TauCeti.AlmostComplexStructure.primitive`) is the kernel of `L^(n+1-k)` (truncated
+  subtraction). In degrees `k ≥ 2` it is the kernel of `Λ`; it is all of `⋀ᵏ V` for `k < 2`, and it
+  vanishes for `k > n`.
+* **One step of the Lefschetz decomposition.** Since `Λ` is the adjoint of `L`, the primitive
+  subspace is the orthogonal complement of the image of `L`, so `⋀ᵏ⁺² V = L(⋀ᵏ V) ⊕ Pᵏ⁺²`,
+  orthogonally. Iterating it gives the full Lefschetz decomposition `⋀ᵏ V = ⊕ᵢ Lⁱ Pᵏ⁻²ⁱ`.
 
 At a point of a Hermitian manifold, `V` is the tangent space with its metric and complex
 structure. The pointwise hard Lefschetz isomorphism on forms is what, on a compact Kähler manifold,
@@ -85,6 +87,17 @@ theorem coe_lefschetzPow_apply (j k : ℕ) (x : ⋀[ℝ]^k V) :
     (J.lefschetzPow j k x : ExteriorAlgebra ℝ V) = (J.kahlerForm : ExteriorAlgebra ℝ V) ^ j * x :=
   (rfl)
 
+/-- `L^0` is the identity. -/
+theorem coe_lefschetzPow_zero_apply (k : ℕ) (x : ⋀[ℝ]^k V) :
+    (J.lefschetzPow 0 k x : ExteriorAlgebra ℝ V) = x := by
+  rw [coe_lefschetzPow_apply, pow_zero, one_mul]
+
+/-- `L^(j+1) = L ∘ L^j`. -/
+theorem coe_lefschetzPow_succ_apply (j k : ℕ) (x : ⋀[ℝ]^k V) :
+    (J.lefschetzPow (j + 1) k x : ExteriorAlgebra ℝ V) =
+      J.lefschetz (k + 2 * j) (J.lefschetzPow j k x) := by
+  simp [pow_succ', mul_assoc]
+
 /-! ### The `sl₂`-triple on the exterior algebra -/
 
 /-- The Lefschetz operator on the whole exterior algebra. -/
@@ -105,10 +118,6 @@ private def weightAlg (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ 
       contractLeft (Q := (0 : QuadraticForm ℝ V)) (innerₗ V (stdOrthonormalBasis ℝ V i)) -
     ((finrank ℝ V : ℝ) / 2) • 1
 
-private theorem lefAlg_apply (x : ExteriorAlgebra ℝ V) :
-    J.lefAlg x = (J.kahlerForm : ExteriorAlgebra ℝ V) * x :=
-  (rfl)
-
 private theorem weightAlg_apply {k : ℕ} {x : ExteriorAlgebra ℝ V} (hx : x ∈ ⋀[ℝ]^k V) :
     weightAlg V x = ((k : ℝ) - (finrank ℝ V : ℝ) / 2) • x := by
   have hN := (stdOrthonormalBasis ℝ V).toBasis.sum_ι_mul_contractLeft_coord hx
@@ -121,15 +130,8 @@ private theorem dualLefAlg_apply_coe {k : ℕ} (x : ⋀[ℝ]^(k + 2) V) :
 
 private theorem dualLefAlg_apply_of_lt_two {k : ℕ} (hk : k < 2) {x : ExteriorAlgebra ℝ V}
     (hx : x ∈ ⋀[ℝ]^k V) : J.dualLefAlg x = 0 := by
-  -- The double contraction of an element of degree below two vanishes.
-  have h (u w : V) : contractLeft (Q := (0 : QuadraticForm ℝ V)) (innerₗ V u)
-      (contractLeft (innerₗ V w) x) = 0 := by
-    obtain _ | _ | k := k
-    · rw [ExteriorAlgebra.contractLeft_eq_zero_of_mem_exteriorPower_zero _ hx, map_zero]
-    · exact ExteriorAlgebra.contractLeft_eq_zero_of_mem_exteriorPower_zero _
-        (ExteriorAlgebra.contractLeft_mem_exteriorPower _ hx)
-    · omega
-  simp [dualLefAlg, LinearMap.sum_apply, h]
+  simp [dualLefAlg, LinearMap.sum_apply,
+    ExteriorAlgebra.contractLeft_contractLeft_eq_zero_of_lt_two _ _ hk hx]
 
 /-- The dual Lefschetz operator lowers the degree by two, and kills degrees below two. -/
 private theorem dualLefAlg_apply_mem {k : ℕ} {x : ExteriorAlgebra ℝ V} (hx : x ∈ ⋀[ℝ]^(k + 2) V) :
@@ -164,21 +166,9 @@ include hJ
 private theorem commutator_apply {k : ℕ} {x : ExteriorAlgebra ℝ V} (hx : x ∈ ⋀[ℝ]^k V) :
     J.lefAlg (J.dualLefAlg x) - J.dualLefAlg (J.lefAlg x) =
       ((k : ℝ) - (finrank ℝ V : ℝ) / 2) • x := by
-  lift x to ⋀[ℝ]^k V using hx
-  have hL : J.lefAlg x = (J.lefschetz k x : ExteriorAlgebra ℝ V) := by
-    rw [lefAlg_apply, coe_lefschetz_apply]
-  rw [hL, J.dualLefAlg_apply_coe]
-  obtain hk | hk := lt_or_ge k 2
-  · have h := congrArg Subtype.val (dualLefschetz_lefschetz_of_lt_two hJ hk x)
-    simp only [SetLike.val_smul] at h
-    rw [J.dualLefAlg_apply_of_lt_two hk x.property, map_zero, zero_sub, h]
-    module
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-    have h := congrArg Subtype.val (dualLefschetz_lefschetz_sub_lefschetz_dualLefschetz hJ m x)
-    simp only [Submodule.coe_sub, coe_lefschetz_apply, SetLike.val_smul] at h
-    rw [J.dualLefAlg_apply_coe, lefAlg_apply, ← neg_sub, h]
-    push_cast
-    module
+  rw [← neg_sub, ← neg_sub (finrank ℝ V / 2 : ℝ), neg_smul]
+  congr 1
+  simpa [lefAlg, dualLefAlg, LinearMap.sum_apply, Finset.mul_sum] using commutator_of_mem hJ hx
 
 omit hJ in
 private theorem hhe : weightAlg V * J.lefAlg - J.lefAlg * weightAlg V = 2 • J.lefAlg := by
@@ -231,7 +221,7 @@ private theorem dualLefAlg_lefAlg_pow {i : ℕ} {x : ExteriorAlgebra ℝ V}
 
 /-- **`L^j` is injective on `⋀ᵏ V` for `k + j ≤ n`**, where `n` is the complex dimension: the
 powers of the Lefschetz operator up to the middle degree are injective. -/
-theorem injective_lefschetzPow {j k : ℕ} (h : k + j ≤ J.complexFinrank) :
+theorem lefschetzPow_injective {j k : ℕ} (h : k + j ≤ J.complexFinrank) :
     Function.Injective (J.lefschetzPow j k) := by
   intro x y hxy
   refine Subtype.ext (Sl2.injOn_e_pow_eigenspace_neg hhe hhf (hef hJ)
@@ -241,9 +231,9 @@ theorem injective_lefschetzPow {j k : ℕ} (h : k + j ≤ J.complexFinrank) :
 
 /-- **Pointwise hard Lefschetz.** For `k + j = n`, the complex dimension, the power
 `L^j : ⋀ᵏ V → ⋀ᵏ⁺²ʲ V = ⋀²ⁿ⁻ᵏ V` of the Lefschetz operator is a linear isomorphism. -/
-theorem bijective_lefschetzPow {j k : ℕ} (h : k + j = J.complexFinrank) :
+theorem lefschetzPow_bijective {j k : ℕ} (h : k + j = J.complexFinrank) :
     Function.Bijective (J.lefschetzPow j k) := by
-  have hinj := injective_lefschetzPow hJ h.le
+  have hinj := lefschetzPow_injective hJ h.le
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).mp hinj⟩
   rw [exteriorPower.finrank_eq, exteriorPower.finrank_eq, J.finrank_real_eq_two_mul_complexFinrank,
     ← Nat.choose_symm (by omega : k ≤ 2 * J.complexFinrank)]
@@ -255,16 +245,16 @@ theorem bijective_lefschetzPow {j k : ℕ} (h : k + j = J.complexFinrank) :
 omit hJ in
 variable (J) in
 /-- The **primitive `k`-vectors** of an almost complex structure `J` of complex dimension `n`:
-the kernel of `L^(n-k+1) : ⋀ᵏ V → ⋀²ⁿ⁻ᵏ⁺² V`, where `n - k + 1` is truncated at zero, so that the
-kernel is zero for `k > n + 1`. With `J` orthogonal, these are the `k`-vectors killed by the dual
-Lefschetz operator `Λ`
-(`TauCeti.AlmostComplexStructure.primitive_add_two_eq_ker_dualLefschetz`), and there are none in
-degrees `k > n` (`TauCeti.AlmostComplexStructure.primitive_eq_bot`). -/
+the kernel of `L^(n+1-k) : ⋀ᵏ V → ⋀^(k + 2(n+1-k)) V`, with truncated subtraction `n + 1 - k`.
+For `k > n` the exponent is zero and `L^0` is the identity, so the kernel is zero
+(`TauCeti.AlmostComplexStructure.primitive_eq_bot`). With `J` orthogonal, in degrees `k ≥ 2` these
+are the `k`-vectors killed by the dual Lefschetz operator `Λ`
+(`TauCeti.AlmostComplexStructure.primitive_add_two_eq_ker_dualLefschetz`). -/
 def primitive (k : ℕ) : Submodule ℝ (⋀[ℝ]^k V) :=
   LinearMap.ker (J.lefschetzPow (J.complexFinrank + 1 - k) k)
 
 omit hJ in
-/-- A `k`-vector is primitive exactly when `L^(n-k+1)` kills it. -/
+/-- A `k`-vector is primitive exactly when `L^(n+1-k)` kills it. -/
 theorem mem_primitive_iff {k : ℕ} {x : ⋀[ℝ]^k V} :
     x ∈ J.primitive k ↔ J.lefschetzPow (J.complexFinrank + 1 - k) k x = 0 :=
   LinearMap.mem_ker
@@ -289,7 +279,7 @@ theorem primitive_eq_top_of_lt_two {k : ℕ} (hk : k < 2) : J.primitive k = ⊤ 
   exact Subsingleton.elim _ _
 
 /-- **Primitive `k`-vectors are those killed by `Λ`.** For `k ≥ 2`, a `k`-vector `x` satisfies
-`L^(n-k+1) x = 0` exactly when `Λ x = 0`. -/
+`L^(n+1-k) x = 0` exactly when `Λ x = 0`. -/
 theorem primitive_add_two_eq_ker_dualLefschetz (k : ℕ) :
     J.primitive (k + 2) = LinearMap.ker (J.dualLefschetz k) := by
   ext x
@@ -320,7 +310,7 @@ theorem primitive_add_two_eq_ker_dualLefschetz (k : ℕ) :
         rw [← ZeroMemClass.coe_eq_zero, coe_lefschetzPow_apply, ← lefAlg_pow_apply,
           ← J.dualLefAlg_apply_coe, ← dualLefAlg_lefAlg_pow hJ hx, h0, map_zero]
       rw [J.dualLefAlg_apply_coe,
-        (injective_lefschetzPow hJ (by omega)).eq_iff' (map_zero _) |>.mp h1, ZeroMemClass.coe_zero]
+        (lefschetzPow_injective hJ (by omega)).eq_iff' (map_zero _) |>.mp h1, ZeroMemClass.coe_zero]
     · -- `L^(i+1) x` has positive weight `i + 2` and is killed by `Λ`, so it vanishes.
       intro h0
       refine eq_zero_of_dualLefAlg_eq_zero hJ (p := i + 2) (by omega) ?_ ?_
@@ -334,7 +324,7 @@ theorem mem_primitive_add_two_iff {k : ℕ} {x : ⋀[ℝ]^(k + 2) V} :
     x ∈ J.primitive (k + 2) ↔ J.dualLefschetz k x = 0 := by
   rw [primitive_add_two_eq_ker_dualLefschetz hJ, LinearMap.mem_ker]
 
-/-! ### The Lefschetz decomposition -/
+/-! ### One step of the Lefschetz decomposition -/
 
 /-- **Primitive `k`-vectors are orthogonal to the image of `L`**: in degree `k + 2`, the primitive
 subspace is the orthogonal complement of `L(⋀ᵏ V)`. -/
@@ -342,10 +332,11 @@ theorem primitive_add_two_eq_orthogonal_range_lefschetz (k : ℕ) :
     J.primitive (k + 2) = (LinearMap.range (J.lefschetz k))ᗮ := by
   rw [primitive_add_two_eq_ker_dualLefschetz hJ, LinearMap.orthogonal_range, adjoint_lefschetz]
 
-/-- **The Lefschetz decomposition** `⋀ᵏ⁺² V = L(⋀ᵏ V) ⊕ Pᵏ⁺²`: every `(k + 2)`-vector is uniquely
-the sum of a vector `ω ∧ y` in the image of `L` and a primitive `(k + 2)`-vector, and the two
-summands are orthogonal
-(`TauCeti.AlmostComplexStructure.primitive_add_two_eq_orthogonal_range_lefschetz`). -/
+/-- **One step of the Lefschetz decomposition**, `⋀ᵏ⁺² V = L(⋀ᵏ V) ⊕ Pᵏ⁺²`: every `(k + 2)`-vector
+is uniquely the sum of a vector `ω ∧ y` in the image of `L` and a primitive `(k + 2)`-vector, and
+the two summands are orthogonal
+(`TauCeti.AlmostComplexStructure.primitive_add_two_eq_orthogonal_range_lefschetz`). Iterating it
+gives the full Lefschetz decomposition `⋀ᵏ V = ⊕ᵢ Lⁱ Pᵏ⁻²ⁱ`. -/
 theorem isCompl_range_lefschetz_primitive (k : ℕ) :
     IsCompl (LinearMap.range (J.lefschetz k)) (J.primitive (k + 2)) := by
   rw [primitive_add_two_eq_orthogonal_range_lefschetz hJ]
