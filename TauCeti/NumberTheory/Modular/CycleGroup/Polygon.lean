@@ -43,6 +43,8 @@ centres `(n.take k).sum` and `(n.take (k + 1)).sum` is `n[k]`.
 * `TauCeti.ModularGroup.disjoint_setOf_normSq_sub_take_sum_le_one`: for digits at least `2`,
   distinct centres are at least `2` apart (`List.sum_take_add_le_sum_take`), so their closed unit
   discs are disjoint in `ℍ`.
+* `TauCeti.ModularGroup.mem_cyclePolygon_of_normSq_sub_eq_one`: for digits at least `2`, a point
+  of the strip on the unit circle about a prefix centre lies in the polygon.
 * `TauCeti.ModularGroup.cyclePolygon_inter_setOf_lt_im` and
   `volume_cyclePolygon_inter_setOf_lt_im`: above height `Y ≥ 1` the polygon is the full strip,
   of area `m / Y`; `take_sum_vadd_I_mem_cyclePolygon`: the points `N_k + i` lie in it.
@@ -155,6 +157,25 @@ theorem disjoint_setOf_normSq_sub_take_sum_le_one (hn : ∀ a ∈ n, 2 ≤ a) {j
   rcases hjk.lt_or_gt with h | h
   · exact key (List.sum_take_add_le_sum_take hn h (h.trans_le hk)) z hzj hzk
   · exact key (List.sum_take_add_le_sum_take hn h (h.trans_le hj)) z hzk hzj
+
+/-- If every digit is at least `2`, a point of the strip `0 ≤ Re z ≤ m` on the unit circle about
+a prefix sum `N_i` lies in the Ford polygon: the other centres are at least `2` away from `N_i`. -/
+theorem mem_cyclePolygon_of_normSq_sub_eq_one (hn : ∀ a ∈ n, 2 ≤ a) {i : ℕ}
+    (hi : i ≤ n.length) (h0 : 0 ≤ z.re) (hm : z.re ≤ n.sum)
+    (hz : Complex.normSq ((z : ℂ) - ((n.take i).sum : ℂ)) = 1) : z ∈ cyclePolygon n := by
+  refine mem_cyclePolygon.2 ⟨h0, hm, fun j hj ↦ ?_⟩
+  rw [normSq_coe_sub_natCast] at hz ⊢
+  -- `Re z` is within `1` of `N_i`, and the other centres are at least `2` away from `N_i`
+  have hlo : -1 ≤ z.re - (n.take i).sum := by nlinarith [sq_nonneg z.im]
+  have hhi : z.re - (n.take i).sum ≤ 1 := by nlinarith [sq_nonneg z.im]
+  rcases lt_trichotomy j i with hji | rfl | hij
+  · have h : ((n.take j).sum : ℝ) + 2 ≤ (n.take i).sum := by
+      exact_mod_cast List.sum_take_add_le_sum_take hn hji (hji.trans_le hi)
+    nlinarith [sq_nonneg z.im]
+  · exact hz.ge
+  · have h : ((n.take i).sum : ℝ) + 2 ≤ (n.take j).sum := by
+      exact_mod_cast List.sum_take_add_le_sum_take hn hij (hij.trans_le hj)
+    nlinarith [sq_nonneg z.im]
 
 /-! ### The cusp strip -/
 

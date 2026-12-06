@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.RealPart
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Segment
 public import TauCeti.NumberTheory.Modular.CycleGroup.BoundaryWord
 public import TauCeti.NumberTheory.Modular.CycleGroup.Polygon
 import TauCeti.Algebra.Order.BigOperators.Group.List
@@ -35,7 +35,7 @@ circles about `N_k` and `N_(k+1)`. For `0 ≤ k < ℓ`:
   that point (`TauCeti.ModularGroup.normSq_sub_eq_one_iff_eq_boundaryArcStart`,
   `TauCeti.ModularGroup.normSq_sub_eq_one_iff_eq_boundaryArcEnd`).
 * The part of `A_k` inside the polygon is exactly the retained arc `[a_k, b_k]`
-  (`TauCeti.ModularGroup.range_geodesicLine_inter_cyclePolygon`).
+  (`TauCeti.ModularGroup.range_geodesicLine_inter_cyclePolygon_eq_geodesicSegment_boundaryArc`).
 * The side pairings glue the retained arcs end to end: `S_(k+1) b_k = a_(k+1)`
   (`TauCeti.ModularGroup.halfTurn_smul_boundaryArcEnd`), and the last end point is glued to the
   translate `a_ℓ = Tᵐ a_0` of the first start point
@@ -218,6 +218,7 @@ theorem re_boundaryArcStart_mem_Ioo (hn : AdmissibleCycle n) (k : ℕ) :
   rw [boundaryArcStart_def, vadd_re]
   exact ⟨by linarith [h.1], by linarith [h.2]⟩
 
+-- Not `@[simp]`: `Nat.cast_list_sum` and `List.map_take` rewrite the cast prefix sum on the left.
 /-- The start `a_k` lies on the unit circle about `N_k`. -/
 theorem normSq_boundaryArcStart_sub (hn : AdmissibleCycle n) (k : ℕ) :
     Complex.normSq ((boundaryArcStart hn k : ℂ) - ((n.take k).sum : ℂ)) = 1 := by
@@ -286,6 +287,7 @@ theorem boundaryArcEnd_def (hn : AdmissibleCycle n) (k : ℕ) :
     boundaryArcEnd hn k = halfTurn (n.take (k + 1)).sum • boundaryArcStart hn (k + 1) :=
   (rfl)
 
+-- Not `@[simp]`: `Nat.cast_list_sum` and `List.map_take` rewrite the cast prefix sum on the left.
 /-- **The side pairing `S_(k+1)` glues the end of the `k`-th retained arc to the start of the
 next.** -/
 theorem halfTurn_smul_boundaryArcEnd (hn : AdmissibleCycle n) (k : ℕ) :
@@ -301,6 +303,7 @@ private theorem coe_boundaryArcEnd_sub (hn : AdmissibleCycle n) (k : ℕ) :
   rw [boundaryArcEnd_def, coe_halfTurn_smul, Int.cast_natCast, one_div, Complex.inv_def, ha]
   simp
 
+-- Not `@[simp]`: `Nat.cast_list_sum` and `List.map_take` rewrite the cast prefix sum on the left.
 /-- The end `b_k` lies on the unit circle about `N_(k+1)`. -/
 theorem normSq_boundaryArcEnd_sub (hn : AdmissibleCycle n) (k : ℕ) :
     Complex.normSq ((boundaryArcEnd hn k : ℂ) - ((n.take (k + 1)).sum : ℂ)) = 1 := by
@@ -370,17 +373,21 @@ private theorem normSq_sub_sub_one_eq_boundaryArcEnd (hn : AdmissibleCycle n) {k
   rw [normSq_sub_eq_of_mem_range_geodesicLine h₀ h₁ hζ]
   linear_combination hb'
 
+/-- For `k < ℓ`, the prefix sums satisfy `0 ≤ N_k`, `N_k + 2 ≤ N_(k+1)` and `N_(k+1) ≤ m`. -/
+private theorem sum_take_bounds (hn : AdmissibleCycle n) {k : ℕ} (hk : k < n.length) :
+    ((n.take k).sum : ℝ) + 2 ≤ (n.take (k + 1)).sum ∧ ((n.take (k + 1)).sum : ℝ) ≤ n.sum := by
+  have h₁ := List.sum_take_add_le_sum_take (fun a ha ↦ hn.two_le ha) (Nat.lt_succ_self k) hk
+  have h₂ := (List.take_sublist (k + 1) n).sum_le_sum fun _ _ ↦ Nat.zero_le _
+  exact ⟨by exact_mod_cast h₁, by exact_mod_cast h₂⟩
+
 /-- The slope `2 N_(k+1) - (N_k + w'_k) - (N_k + w_k)` in
 `normSq_sub_sub_one_eq_boundaryArcEnd` is positive, by the endpoint inequalities. -/
 private theorem boundaryArcEnd_slope_pos (hn : AdmissibleCycle n) {k : ℕ} (hk : k < n.length) :
     0 < 2 * ((n.take (k + 1)).sum : ℝ) - ((n.take k).sum + hjPeriodicEvalConj (n.rotate k)) -
       ((n.take k).sum + hjPeriodicEval (n.rotate k)) := by
-  have hb : ∀ a ∈ n, 2 ≤ a := fun a ha ↦ hn.two_le ha
   have h1 := sum_take_add_hjPeriodicEval_rotate_mem_Ioo hn hk
   have h2 := sum_take_add_hjPeriodicEvalConj_rotate_mem_Ioo hn k
-  have h3 : ((n.take k).sum : ℝ) + 2 ≤ (n.take (k + 1)).sum := by
-    exact_mod_cast List.sum_take_add_le_sum_take hb (Nat.lt_succ_self k) hk
-  linarith [h1.2, h2.2]
+  linarith [h1.2, h2.2, (sum_take_bounds hn hk).1]
 
 /-- **`A_k` meets the unit circle about `N_(k+1)` only at `b_k`**, for `k < ℓ`. -/
 theorem normSq_sub_eq_one_iff_eq_boundaryArcEnd (hn : AdmissibleCycle n) {k : ℕ}
@@ -400,35 +407,9 @@ theorem normSq_sub_eq_one_iff_eq_boundaryArcEnd (hn : AdmissibleCycle n) {k : �
 
 /-! ### The retained arcs lie in the Ford polygon -/
 
-/-- A point of the strip `0 ≤ Re z ≤ m` on the unit circle about a prefix sum `N_i` lies in the
-Ford polygon: the other centres are at least `2` away from `N_i`. -/
-private theorem mem_cyclePolygon_of_normSq_sub_eq_one (hb : ∀ a ∈ n, 2 ≤ a) {i : ℕ}
-    (hi : i ≤ n.length) {z : ℍ} (h0 : 0 ≤ z.re) (hm : z.re ≤ n.sum)
-    (hz : Complex.normSq ((z : ℂ) - ((n.take i).sum : ℂ)) = 1) : z ∈ cyclePolygon n := by
-  refine mem_cyclePolygon.2 ⟨h0, hm, fun j hj ↦ ?_⟩
-  rw [← Complex.ofReal_natCast, Complex.normSq_sub_ofReal, coe_re, coe_im] at hz ⊢
-  -- `Re z` is within `1` of `N_i`, and the other centres are at least `2` away from `N_i`
-  have hlo : -1 ≤ z.re - (n.take i).sum := by nlinarith [sq_nonneg z.im]
-  have hhi : z.re - (n.take i).sum ≤ 1 := by nlinarith [sq_nonneg z.im]
-  rcases lt_trichotomy j i with hji | rfl | hij
-  · have h : ((n.take j).sum : ℝ) + 2 ≤ (n.take i).sum := by
-      exact_mod_cast List.sum_take_add_le_sum_take hb hji (hji.trans_le hi)
-    nlinarith [sq_nonneg z.im]
-  · exact hz.ge
-  · have h : ((n.take i).sum : ℝ) + 2 ≤ (n.take j).sum := by
-      exact_mod_cast List.sum_take_add_le_sum_take hb hij (hij.trans_le hj)
-    nlinarith [sq_nonneg z.im]
-
-/-- For `k < ℓ`, the prefix sums satisfy `0 ≤ N_k`, `N_k + 2 ≤ N_(k+1)` and `N_(k+1) ≤ m`. -/
-private theorem sum_take_bounds (hn : AdmissibleCycle n) {k : ℕ} (hk : k < n.length) :
-    ((n.take k).sum : ℝ) + 2 ≤ (n.take (k + 1)).sum ∧ ((n.take (k + 1)).sum : ℝ) ≤ n.sum := by
-  have h₁ := List.sum_take_add_le_sum_take (fun a ha ↦ hn.two_le ha) (Nat.lt_succ_self k) hk
-  have h₂ := (List.take_sublist (k + 1) n).sum_le_sum fun _ _ ↦ Nat.zero_le _
-  exact ⟨by exact_mod_cast h₁, by exact_mod_cast h₂⟩
-
 /-- **The retained arc `[a_k, b_k]` lies in the Ford polygon**, for `k < ℓ`. -/
-theorem geodesicSegment_boundaryArcStart_subset_cyclePolygon (hn : AdmissibleCycle n) {k : ℕ}
-    (hk : k < n.length) :
+theorem geodesicSegment_boundaryArcStart_boundaryArcEnd_subset_cyclePolygon
+    (hn : AdmissibleCycle n) {k : ℕ} (hk : k < n.length) :
     geodesicSegment (boundaryArcStart hn k) (boundaryArcEnd hn k) ⊆ cyclePolygon n := by
   have hb : ∀ a ∈ n, 2 ≤ a := fun a ha ↦ hn.two_le ha
   obtain ⟨h1, h2⟩ := sum_take_bounds hn hk
@@ -444,8 +425,8 @@ theorem geodesicSegment_boundaryArcStart_subset_cyclePolygon (hn : AdmissibleCyc
 /-- **The semicircle `A_k` meets the Ford polygon exactly in the retained arc `[a_k, b_k]`**, for
 `k < ℓ`: the part of `A_k` before `a_k` lies inside the unit disc about `N_k`, and the part after
 `b_k` inside the unit disc about `N_(k+1)`. -/
-theorem range_geodesicLine_inter_cyclePolygon (hn : AdmissibleCycle n) {k : ℕ}
-    (hk : k < n.length)
+theorem range_geodesicLine_inter_cyclePolygon_eq_geodesicSegment_boundaryArc
+    (hn : AdmissibleCycle n) {k : ℕ} (hk : k < n.length)
     (h₀ : g • ((0 : ℝ) : OnePoint ℝ) =
       (((n.take k).sum + hjPeriodicEvalConj (n.rotate k) : ℝ) : OnePoint ℝ))
     (h₁ : g • (∞ : OnePoint ℝ) =
@@ -460,7 +441,7 @@ theorem range_geodesicLine_inter_cyclePolygon (hn : AdmissibleCycle n) {k : ℕ}
     linarith [(re_boundaryArcStart_mem_Ioo hn k).2, (re_boundaryArcEnd_mem_Ioo hn k).1,
       (sum_take_bounds hn hk).1]
   refine subset_antisymm (fun ζ ⟨hζ, hP⟩ ↦ ?_) fun ζ h ↦
-    ⟨(hseg ▸ h).1, geodesicSegment_boundaryArcStart_subset_cyclePolygon hn hk h⟩
+    ⟨(hseg ▸ h).1, geodesicSegment_boundaryArcStart_boundaryArcEnd_subset_cyclePolygon hn hk h⟩
   rw [hseg, uIcc_of_le hab]
   refine ⟨hζ, ?_, ?_⟩
   · have h := normSq_sub_sub_one_eq_boundaryArcStart hn k h₀ h₁ hζ
