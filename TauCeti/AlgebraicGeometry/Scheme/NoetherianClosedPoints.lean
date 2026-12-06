@@ -169,24 +169,6 @@ private theorem exists_closedPoint_of_isOpen_singleton (Y : Scheme.{u}) [IsLocal
     exact WithBot.coe_le_coe.mpr hcw
   exact (not_lt_of_ge hdimlow) hdimZ
 
-/-- The reduced induced subscheme on an irreducible closed subset is integral. -/
-private theorem isIntegral_subscheme_vanishingIdeal {X : Scheme.{u}} (Z : Closeds X)
-    (hZ : IsIrreducible (Z : Set X)) :
-    IsIntegral (Scheme.IdealSheafData.vanishingIdeal Z).subscheme := by
-  let I := Scheme.IdealSheafData.vanishingIdeal Z
-  let Y := I.subscheme
-  let i := I.subschemeι
-  have hrange : Set.range i = Z := range_subschemeι_vanishingIdeal Z
-  have hpre : i ⁻¹' (Z : Set X) = (Set.univ : Set Y) := by
-    rw [← hrange, Set.preimage_range]
-  let e : Y ≃ₜ (Z : Set X) :=
-    (Homeomorph.Set.univ Y).symm.trans <| (Homeomorph.setCongr hpre.symm).trans <|
-      i.isEmbedding.homeomorphOfSubsetRange (by rw [hrange])
-  have hY : IrreducibleSpace Y := (e.irreducibleSpace_iff).mpr
-    ((isIrreducible_iff_irreducibleSpace).mp hZ)
-  exact (isIntegral_iff_irreducibleSpace_and_isReduced Y).mpr
-    ⟨hY, Scheme.IdealSheafData.isReduced_subscheme_vanishingIdeal Z⟩
-
 /-- Every nonempty locally Noetherian scheme has a closed point. -/
 theorem closedPoints_nonempty (X : Scheme.{u}) [IsLocallyNoetherian X] [Nonempty X] :
     (closedPoints X).Nonempty := by
@@ -208,8 +190,6 @@ theorem closedPoints_nonempty (X : Scheme.{u}) [IsLocallyNoetherian X] [Nonempty
   let : IsClosedImmersion i := inferInstance
   let : IsLocallyNoetherian Y :=
     LocallyOfFiniteType.isLocallyNoetherian i
-  let : IsIntegral Y := isIntegral_subscheme_vanishingIdeal C
-    (isIrreducible_iff_closure.mpr isIrreducible_singleton)
   let UY : Set Y := i ⁻¹' U.carrier
   have hUYopen : IsOpen UY := U.is_open'.preimage i.continuous
   have hUY : UY = {xY} := by
