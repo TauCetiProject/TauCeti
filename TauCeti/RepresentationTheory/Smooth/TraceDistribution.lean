@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Trace.Projective
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 public import TauCeti.RepresentationTheory.Stabilizer
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # The trace distribution of a smooth representation with finite projective invariants
@@ -113,24 +114,6 @@ class HasFiniteProjectiveInvariants : Prop where
     (hKA : HasUnitProOrder A K) :
     Module.Projective A (invariants (ρ.comp (K : Subgroup G).subtype))
 
-/-- The invariants of a trivial representation, restricted to any subgroup, are the whole
-module. -/
-private def invariantsTrivialEquiv (K : Subgroup G) :
-    invariants ((trivial A G V).comp K.subtype) ≃ₗ[A] V :=
-  LinearEquiv.ofTop _ (eq_top_iff.2 fun v _ _ ↦ by simp)
-
-omit [TopologicalSpace G] in
-@[simp]
-private theorem invariantsTrivialEquiv_apply (K : Subgroup G)
-    (v : invariants ((trivial A G V).comp K.subtype)) : invariantsTrivialEquiv K v = v :=
-  (rfl)
-
-omit [TopologicalSpace G] in
-@[simp]
-private theorem coe_invariantsTrivialEquiv_symm_apply (K : Subgroup G) (v : V) :
-    ((invariantsTrivialEquiv (A := A) K).symm v : V) = v := by
-  rw [← invariantsTrivialEquiv_apply, LinearEquiv.apply_symm_apply]
-
 /-- The trivial representation on a finitely generated projective module has finite projective
 invariants: the invariants of every subgroup are the whole module. -/
 instance hasFiniteProjectiveInvariants_trivial [Module.Finite A V] [Module.Projective A V] :
@@ -174,9 +157,9 @@ theorem projectiveTrace_integratedActionInvariants_of_le {K K' : Subgroup G} (hK
     [Module.Finite A (invariants (ρ.comp K'.subtype))]
     [Module.Projective A (invariants (ρ.comp K'.subtype))] {f : compactlySupported A G A}
     (hf : f ∈ invariants ((compactlySupportedRep A G G A).comp K.subtype))
-    (hf' : f ∈ invariants ((compactlySupportedRep A G G A).comp K'.subtype))
     (μ : HaarMeasureWithValues A G) :
-    LinearMap.projectiveTrace A _ (ρ.integratedActionInvariants K' ⟨f, hf'⟩ μ) =
+    LinearMap.projectiveTrace A _
+        (ρ.integratedActionInvariants K' ⟨f, invariants_comp_subtype_antitone hK hf⟩ μ) =
       LinearMap.projectiveTrace A _ (ρ.integratedActionInvariants K ⟨f, hf⟩ μ) := by
   -- `I_{f,μ}` on `V^{K'}` is `ι ∘ S` and on `V^K` is `S ∘ ι`, for the inclusion
   -- `ι : V^K → V^{K'}` and the corestriction `S : V^{K'} → V^K`.
@@ -185,7 +168,9 @@ theorem projectiveTrace_integratedActionInvariants_of_le {K K' : Subgroup G} (hK
   let S : invariants (ρ.comp K'.subtype) →ₗ[A] invariants (ρ.comp K.subtype) :=
     (integratedAction μ ρ f).codRestrict _ (integratedAction_mem_invariants μ ρ hf) ∘ₗ
       Submodule.subtype _
-  have h₁ : ρ.integratedActionInvariants K' ⟨f, hf'⟩ μ = ι ∘ₗ S := by ext; rfl
+  have h₁ : ρ.integratedActionInvariants K' ⟨f, invariants_comp_subtype_antitone hK hf⟩ μ =
+      ι ∘ₗ S := by
+    ext; rfl
   have h₂ : ρ.integratedActionInvariants K ⟨f, hf⟩ μ = S ∘ₗ ι := by ext; rfl
   rw [h₁, h₂, LinearMap.projectiveTrace_cyclic]
 
@@ -278,11 +263,8 @@ private theorem traceDistributionAux_eq (K : OpenSubgroup G)
   have := projective_invariants_level ρ hG f
   have := finite_invariants_inf_level ρ hG f K
   have := projective_invariants_inf_level ρ hG f K
-  have hL : f ∈ invariants ((compactlySupportedRep A G G A).comp
-      ((level hG f ⊓ K : OpenSubgroup G) : Subgroup G).subtype) :=
-    fun k ↦ hf ⟨k, (inf_le_right : level hG f ⊓ K ≤ K) k.property⟩
   rw [traceDistributionAux, ← projectiveTrace_integratedActionInvariants_of_le ρ
-      (OpenSubgroup.toSubgroup_le.2 inf_le_left) _ hL,
+      (OpenSubgroup.toSubgroup_le.2 (inf_le_left : level hG f ⊓ K ≤ _)) (mem_invariants_level hG f),
     projectiveTrace_integratedActionInvariants_of_le ρ (OpenSubgroup.toSubgroup_le.2 inf_le_right)]
 
 /-- **The trace distribution** of a smooth representation with finite projective invariants: the
@@ -301,14 +283,13 @@ def traceDistribution : compactlySupported A G A →ₗ[A] HaarMeasureWithValues
     have h₂ : f₂ ∈ invariants ((compactlySupportedRep A G G A).comp (K : Subgroup G).subtype) :=
       fun k ↦ mem_invariants_level hG f₂ ⟨k, (inf_le_right : K ≤ _) k.property⟩
     rw [traceDistributionAux_eq ρ hG K h₁, traceDistributionAux_eq ρ hG K h₂,
-      traceDistributionAux_eq ρ hG K (add_mem h₁ h₂), ← map_add, ← LinearMap.add_apply, ← map_add]
-    rfl
+      traceDistributionAux_eq ρ hG K (add_mem h₁ h₂), ← AddMemClass.mk_add_mk _ _ _ h₁ h₂, map_add,
+      LinearMap.add_apply, map_add]
   · have := finite_invariants_level ρ hG f
     have := projective_invariants_level ρ hG f
     have h := mem_invariants_level hG f
     rw [traceDistributionAux_eq ρ hG _ h, traceDistributionAux_eq ρ hG _ (Submodule.smul_mem _ c h),
-      ← map_smul, ← LinearMap.smul_apply, ← map_smul]
-    rfl
+      ← SetLike.mk_smul_mk _ c f h, map_smul, LinearMap.smul_apply, map_smul]
   · simp only [traceDistributionAux, map_add]
   · simp only [traceDistributionAux, map_smul, smul_eq_mul]
 
@@ -325,21 +306,6 @@ theorem traceDistribution_eq_projectiveTrace (K : OpenSubgroup G)
       LinearMap.projectiveTrace A _ (ρ.integratedActionInvariants K ⟨f, hf⟩ μ) :=
   traceDistributionAux_eq ρ hG K hf μ
 
-/-- The conjugate `g K g⁻¹` of an open subgroup, as an open subgroup. -/
-private def conjOpenSubgroup (K : OpenSubgroup G) (g : G) : OpenSubgroup G where
-  toSubgroup := (K : Subgroup G).map (MulAut.conj g)
-  isOpen' := by
-    have h : (((K : Subgroup G).map (MulAut.conj g) : Subgroup G) : Set G) =
-        (fun x ↦ g⁻¹ * x * g) ⁻¹' (K : Set G) := by
-      ext x
-      constructor
-      · rintro ⟨y, hy, rfl⟩
-        simpa [mul_assoc] using hy
-      · intro hx
-        exact ⟨g⁻¹ * x * g, hx, by simp [mul_assoc]⟩
-    exact (h ▸ K.isOpen.preimage ((continuous_mul_const g).comp (continuous_const_mul g⁻¹)) :
-      IsOpen (((K : Subgroup G).map (MulAut.conj g) : Subgroup G) : Set G))
-
 /-- **Conjugation invariance of the trace distribution.** For the conjugate test function
 `(g • f)(x) = f(g⁻¹ x g)` and the right translate `(g • μ)(E) = μ(E g)`,
 `tr.dist(ρ)(g • f, g • μ) = tr.dist(ρ)(f, μ)`. -/
@@ -350,7 +316,9 @@ theorem traceDistribution_conj (g : G) (f : compactlySupported A G A)
   set K := level hG f
   have := finite_invariants_level ρ hG f
   have := projective_invariants_level ρ hG f
-  let K' := conjOpenSubgroup K g
+  -- The conjugate `g K g⁻¹`, as an open subgroup.
+  let K' : OpenSubgroup G :=
+    ⟨(K : Subgroup G).map (MulAut.conj g), (Subgroup.isOpen_map_conj_iff g).2 K.isOpen⟩
   let e : invariants (ρ.comp (K : Subgroup G).subtype) ≃ₗ[A]
       invariants (ρ.comp (K' : Subgroup G).subtype) :=
     ρ.invariantsConjLinearEquiv (K : Subgroup G) g
@@ -372,10 +340,7 @@ theorem traceDistribution_conj (g : G) (f : compactlySupported A G A)
   congr 1
   ext v
   rw [LinearEquiv.conj_apply_apply]
-  -- The two sides agree as vectors of `V`: both are `ρ g (f · ρ(g⁻¹) v)`.
-  exact ((integratedAction_rightTranslation_conjAct μ ρ g f v).trans (congrArg (ρ g)
-    (congrArg (integratedAction μ ρ f) (ρ.invariantsConjLinearEquiv_symm_apply g v).symm))).trans
-    (ρ.invariantsConjLinearEquiv_apply g (ρ.integratedActionInvariants K ⟨f, hf⟩ μ (e.symm v))).symm
+  simp [e, K', integratedAction_rightTranslation_conjAct]
 
 /-- **Conjugating the test function alone.** If `U₀` is a compact open subgroup of invertible
 pro-order, then `tr.dist(ρ)(g • f, μ) = χ_G(g)⁻¹ tr.dist(ρ)(f, μ)` for the conjugate test function
