@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.LpSpace.Modulation
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
 # Operators gaining every Sobolev order have smooth kernels
@@ -79,6 +81,12 @@ private theorem continuous_weight (s : ℝ) : Continuous (weight s : E → ℂ) 
   Complex.continuous_ofReal.comp ((by fun_prop : Continuous fun ζ : E ↦ 1 + ‖ζ‖ ^ 2).rpow_const
     fun ζ ↦ Or.inl (by positivity))
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The complex-valued function `ζ ↦ (1 + ‖ζ‖²) ^ r` has temperate growth. -/
+private theorem hasTemperateGrowth_ofReal_one_add_norm_sq_rpow (r : ℝ) :
+    (fun ζ : E ↦ (((1 + ‖ζ‖ ^ 2) ^ r : ℝ) : ℂ)).HasTemperateGrowth :=
+  Complex.hasTemperateGrowth_ofReal.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow E _)
+
 /-- The moments `‖ζ‖ ^ k ⟨ζ⟩ ^ (-s)` of the weight are square integrable for `2 (s - k) > dim E`. -/
 private theorem memLp_weight_moment {s : ℝ} {k : ℕ}
     (hk : (Module.finrank ℝ E : ℝ) < 2 * (s - k)) :
@@ -102,7 +110,7 @@ private theorem memLp_weight {s : ℝ} (hs : (Module.finrank ℝ E : ℝ) < 2 * 
 transform of the point mass at `x`. -/
 private noncomputable def planeWave {s : ℝ} (hs : (Module.finrank ℝ E : ℝ) < 2 * s) (y : E) :
     Lp ℂ 2 (volume : Measure E) :=
-  (Lp.memLp_fourierChar_inner_smul (memLp_weight hs) y).toLp _
+  ((memLp_weight hs).fourierChar_inner_smul y).toLp _
 
 private theorem planeWave_ae {s : ℝ} (hs : (Module.finrank ℝ E : ℝ) < 2 * s) (y : E) :
     planeWave hs y =ᵐ[volume] fun ζ ↦ (𝐞 ⟪ζ, y⟫ : ℂ) • weight s ζ :=
@@ -135,14 +143,12 @@ private theorem apply_eq_inner {s : ℝ} (hs : (Module.finrank ℝ E : ℝ) < 2 
   refine integral_congr_ae ?_
   filter_upwards [planeWave_ae hs (-x), SchwartzMap.coeFn_toLp (SchwartzMap.smulLeftCLM ℂ
     (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) (𝓕 φ)) 2 volume] with ζ h1 h2
-  have htg : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.hasTemperateGrowth_ofReal.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow E _)
-  rw [h1, h2, SchwartzMap.smulLeftCLM_apply_apply htg]
+  rw [h1, h2,
+    SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _)]
   have hc : (starRingEnd ℂ) (𝐞 ⟪ζ, -x⟫ : ℂ) = 𝐞 ⟪ζ, x⟫ := by
     rw [inner_neg_right, AddChar.map_neg_eq_inv, Circle.coe_inv_eq_conj, Complex.conj_conj]
-  have h1 : 0 < 1 + ‖ζ‖ ^ 2 := by positivity
   have hw : (((1 + ‖ζ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) * (((1 + ‖ζ‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ) = 1 := by
-    rw [← Complex.ofReal_mul, ← Real.rpow_add h1, neg_div, add_neg_cancel, Real.rpow_zero,
+    rw [← Complex.ofReal_mul, mul_comm, TauCeti.one_add_norm_sq_rpow_neg_mul_rpow,
       Complex.ofReal_one]
   simp only [RCLike.inner_apply, smul_eq_mul, map_mul, hc, weight, Complex.conj_ofReal,
     Circle.smul_def, SchwartzMap.fourier_coe]
@@ -164,8 +170,6 @@ private theorem fourier_toLp_eq_integral {s : ℝ} (hs : (Module.finrank ℝ E :
     (u : 𝓢(E, ℂ)) :
     𝓕 (SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 u).toLp = ∫ y, u y • planeWave hs (-y) := by
   refine ext_inner_left ℂ fun g ↦ ?_
-  have htg : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.hasTemperateGrowth_ofReal.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow E _)
   rw [← integral_inner (integrable_smul_planeWave hs u) g,
     SchwartzMap.fourier_toLp_toBesselPotentialSpaceCLM, L2.inner_def]
   -- Both sides are integrals of `conj (g ζ) * w(ζ) * 𝐞(-⟪y, ζ⟫) * u(y)`, in two orders.
@@ -195,7 +199,8 @@ private theorem fourier_toLp_eq_integral {s : ℝ} (hs : (Module.finrank ℝ E :
   refine integral_congr_ae ?_
   filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.smulLeftCLM ℂ
     (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ)) (𝓕 u)) 2 volume] with ζ h
-  rw [h, SchwartzMap.smulLeftCLM_apply_apply htg, RCLike.inner_apply, SchwartzMap.fourier_coe,
+  rw [h, SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _),
+    RCLike.inner_apply, SchwartzMap.fourier_coe,
     Real.fourier_eq, smul_eq_mul, ← integral_const_mul, ← integral_mul_const]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   simp only [hG, weight, Circle.smul_def, smul_eq_mul, inner_neg_right, real_inner_comm y ζ]
@@ -211,8 +216,7 @@ private theorem fourierBessel_apply (s : ℝ) (u : 𝓢(E, ℂ)) :
     fourierBessel s u = 𝓕 (SchwartzMap.toBesselPotentialSpaceCLM s 2 u).toLp := by
   simp only [fourierBessel, LinearMap.coe_comp, Function.comp_apply,
     LinearIsometry.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
-    ContinuousLinearMap.coe_coe, BesselPotentialSpace.toLpₗᵢ_apply]
-  rfl
+    ContinuousLinearMap.coe_coe, BesselPotentialSpace.toLpₗᵢ_apply, Lp.fourierTransformₗᵢ_apply]
 
 private theorem norm_fourierBessel (s : ℝ) (u : 𝓢(E, ℂ)) :
     ‖fourierBessel s u‖ = ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 u‖ := by

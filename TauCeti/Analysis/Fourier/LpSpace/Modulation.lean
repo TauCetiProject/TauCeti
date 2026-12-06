@@ -31,7 +31,7 @@ masses `δ_y` in the Sobolev space `H^{-s}`, whose smoothness in `y` this expres
 
 * `MeasureTheory.Lp.fourier_eq_translateLp_of_ae_eq_fourierChar_smul`: if `g` is almost
   everywhere `x ↦ exp(2πi ⟪v, x⟫) • f x`, then `𝓕 g = 𝓕 f (· - v)` in `L²`.
-* `MeasureTheory.Lp.memLp_fourierChar_inner_smul`: a modulation of a square-integrable function is
+* `MeasureTheory.MemLp.fourierChar_inner_smul`: a modulation of a square-integrable function is
   square integrable.
 * `MeasureTheory.Lp.continuous_of_ae_eq_fourierChar_inner_smul`,
   `MeasureTheory.Lp.hasFDerivAt_of_ae_eq_fourierChar_inner_smul`: the modulations of `g` are
@@ -81,7 +81,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Measura
 
 /-- A modulation `ζ ↦ 𝐞 ⟪ζ, y⟫ • g ζ` of a square-integrable function `g` by a plane wave is square
 integrable. -/
-theorem memLp_fourierChar_inner_smul {g : E → F} (hg : MemLp g 2 μ) (y : E) :
+theorem _root_.MeasureTheory.MemLp.fourierChar_inner_smul {g : E → F} (hg : MemLp g 2 μ)
+    (y : E) :
     MemLp (fun ζ ↦ (𝐞 ⟪ζ, y⟫ : ℂ) • g ζ) 2 μ :=
   hg.of_le (((continuous_fourierChar_inner.comp
     (continuous_id.prodMk continuous_const)).aestronglyMeasurable).smul hg.aestronglyMeasurable)
@@ -95,7 +96,7 @@ theorem continuous_of_ae_eq_fourierChar_inner_smul {g : E → F} (hg : MemLp g 2
   rw [ContinuousAt, Lp.tendsto_Lp_iff_tendsto_eLpNorm']
   refine (TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (l := 𝓝 y) (C := 2) (by simp)
     (f := fun y' ζ ↦ (𝐞 ⟪ζ, y'⟫ : ℂ) • g ζ) (g := fun ζ ↦ (𝐞 ⟪ζ, y⟫ : ℂ) • g ζ)
-    (.of_forall fun y' ↦ (memLp_fourierChar_inner_smul hg y').aestronglyMeasurable) hg
+    (.of_forall fun y' ↦ (hg.fourierChar_inner_smul y').aestronglyMeasurable) hg
     (.of_forall fun y' ↦ .of_forall fun ζ ↦ ?_) (.of_forall fun ζ ↦ ?_)).congr fun y' ↦
       eLpNorm_congr_ae ?_
   · calc ‖(𝐞 ⟪ζ, y'⟫ : ℂ) • g ζ - (𝐞 ⟪ζ, y⟫ : ℂ) • g ζ‖ₑ
@@ -189,8 +190,8 @@ theorem hasFDerivAt_of_ae_eq_fourierChar_inner_smul {g : E → F} (hg : MemLp g 
 /-- **Plane-wave modulations are smooth in `L²`.** Let `g` be a function whose moments
 `ζ ↦ ‖ζ‖ ^ k • g ζ`, `k ≤ j`, are square integrable. Then a family `u` of elements of `L²` that is
 almost everywhere the modulation `ζ ↦ 𝐞 ⟪ζ, y⟫ • g ζ` of `g` by the plane wave of frequency `y`
-is `C^j` in `y`. Its derivative in the direction `h` is the modulation of
-`ζ ↦ 2πi ⟪ζ, h⟫ g ζ`. -/
+is `C^j` in `y`. The derivative is given by
+`MeasureTheory.Lp.hasFDerivAt_of_ae_eq_fourierChar_inner_smul`. -/
 theorem contDiff_of_ae_eq_fourierChar_inner_smul [FiniteDimensional ℝ E] {j : ℕ} {g : E → F}
     (hg : ∀ k ≤ j, MemLp (fun ζ ↦ ‖ζ‖ ^ k • g ζ) 2 μ) {u : E → Lp F 2 μ}
     (hu : ∀ y, u y =ᵐ[μ] fun ζ ↦ (𝐞 ⟪ζ, y⟫ : ℂ) • g ζ) : ContDiff ℝ j u := by
@@ -212,7 +213,7 @@ theorem contDiff_of_ae_eq_fourierChar_inner_smul [FiniteDimensional ℝ E] {j : 
           Complex.norm_I, Complex.norm_ofNat, abs_of_pos pi_pos, pow_succ, abs_norm]
         nlinarith [mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 2 * π * ‖ζ‖ ^ k *
           ‖g ζ‖), pi_pos]
-    have hgh0 (h : E) := (memLp_fourierChar_inner_smul (by simpa using hgh h 0 (Nat.zero_le _)))
+    have hgh0 (h : E) := MemLp.fourierChar_inner_smul (by simpa using hgh h 0 (Nat.zero_le _))
     let L (y : E) : E →L[ℝ] Lp F 2 μ := LinearMap.toContinuousLinearMap
       { toFun h := (hgh0 h y).toLp _
         map_add' h₁ h₂ := by

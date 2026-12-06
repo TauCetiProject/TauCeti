@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Analysis.Normed.Operator.RangeClosure
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
+import TauCeti.Analysis.Distribution.SchwartzSpace.ContMDiffMap
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
@@ -420,15 +421,7 @@ extended by `0` outside the chart source (`OpenPartialHomeomorph.complexCutoffPu
 cutoff `χ` in a chart `c` (`TauCeti.chartSobolevPullback_toBesselPotentialSpaceCLM`). -/
 def chartSobolevPullback (s : ℝ) : H^{s}(CoordinateSpace n) →L[ℂ] chartSobolevSpace he ψ s :=
   (toChartSobolevSpace he ψ s ∘ₗ c.complexCutoffPullback hc χ ∘ₗ
-    ({ toFun u := ContMDiffMap.ofContDiff u (u.smooth ⊤)
-       map_add' u v := by
-         ext
-         simp
-       map_smul' a u := by
-         ext
-         simp } :
-      𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ]
-        C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ℂ), ℂ⟯)).extendOfNorm
+    SchwartzMap.toContMDiffMapₗ).extendOfNorm
     (SchwartzMap.toBesselPotentialSpaceCLM s 2).toLinearMap
 
 /-- The pullback `H^s(ℝⁿ) → H^s(M)` through the cutoff `χ` in the chart `c` sends a Schwartz

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
+import TauCeti.Analysis.Distribution.SchwartzSpace.ContMDiffMap
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 import TauCeti.Analysis.Pseudodifferential.SmoothKernel
@@ -36,8 +37,9 @@ asymptotic expansion of its symbol, which gains arbitrarily many orders, has ord
 
 ## The argument
 
-On a compact manifold every operator is properly supported, so it suffices to show that every
-chart compression `φ · P (χ · (u ∘ e))` is the quantization of a smoothing symbol
+On a compact manifold every operator is properly supported, so it suffices to show that for every
+chart `c` and cutoffs `φ`, `χ` in it the chart compression `u ↦ φ · P ((χ u) ∘ c) ∘ c⁻¹` is the
+quantization of a smoothing symbol
 (`TauCeti.mem_smoothingPseudodifferentialOperators_iff_isSmoothing`). Read as an operator on the
 Schwartz functions on `ℝⁿ`, the compression gains every order on the Bessel-potential scale: the
 reading in a chart is bounded by the chart readings of `M`
@@ -73,18 +75,6 @@ namespace TauCeti
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M]
 
-/-- Schwartz functions on `ℝⁿ` as smooth functions, a complex-linear map. -/
-private noncomputable def ofSchwartz :
-    𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ℂ), ℂ⟯ where
-  toFun u := ContMDiffMap.ofContDiff u (u.smooth ⊤)
-  map_add' u v := by
-    ext
-    simp
-  map_smul' a u := by
-    ext
-    simp
-
 variable {c : OpenPartialHomeomorph M (CoordinateSpace n)}
   (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (φ χ : 𝓓(⟨c.target, c.open_target⟩, ℝ))
@@ -95,12 +85,13 @@ variable {c : OpenPartialHomeomorph M (CoordinateSpace n)}
 functions on `ℝⁿ`. -/
 private noncomputable def schwartzCompression :
     𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] 𝓢(CoordinateSpace n, ℂ) :=
-  c.cutoffPushforwardSchwartz hc φ ∘ₗ P ∘ₗ c.complexCutoffPullback hc χ ∘ₗ ofSchwartz
+  c.cutoffPushforwardSchwartz hc φ ∘ₗ P ∘ₗ c.complexCutoffPullback hc χ ∘ₗ
+    SchwartzMap.toContMDiffMapₗ
 
 private theorem schwartzCompression_apply (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n) :
     schwartzCompression hc φ χ P u x =
       c.complexChartCompression hc φ χ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x := by
-  simp [schwartzCompression, ofSchwartz]
+  simp [schwartzCompression]
 
 /-- If `P` gains every Sobolev order on `M`, its chart compressions gain every order on the
 Bessel-potential scale of `ℝⁿ`. -/
@@ -117,7 +108,7 @@ private theorem exists_norm_schwartzCompression_le {ι : Type*} [Fintype ι]
   obtain ⟨C₂, hC₂⟩ := hP s
   obtain ⟨C₃, hC₃⟩ := exists_norm_chartReading_complexCutoffPullback_le he ψ hc χ (-s)
   refine ⟨|C₁| * |C₂| * |C₃|, fun u ↦ ?_⟩
-  set v := c.complexCutoffPullback hc χ (ofSchwartz u)
+  set v := c.complexCutoffPullback hc χ (SchwartzMap.toContMDiffMapₗ u)
   calc ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 (schwartzCompression hc φ χ P u)‖
       ≤ ‖chartReading (fun _ : Unit ↦ hc) (fun _ ↦ φ) s (P v)‖ := by
         rw [schwartzCompression, LinearMap.comp_apply, LinearMap.comp_apply,
@@ -162,12 +153,13 @@ private theorem exists_isSmoothing_of_schwartzCompression_eq_integral
   -- The input cutoff does not change the compression, nor the output cutoff its values.
   have hθt : (⇑(θ₂ ()) : CoordinateSpace n → ℝ).HasTemperateGrowth :=
     (θ₂ ()).hasCompactSupport.hasTemperateGrowth (θ₂ ()).contDiff
-  have hpull : c.complexCutoffPullback hc χ (ofSchwartz (SchwartzMap.smulLeftCLM ℂ ⇑(θ₂ ()) u)) =
-      c.complexCutoffPullback hc χ (ofSchwartz u) := by
+  have hpull : c.complexCutoffPullback hc χ
+        (SchwartzMap.toContMDiffMapₗ (SchwartzMap.smulLeftCLM ℂ ⇑(θ₂ ()) u)) =
+      c.complexCutoffPullback hc χ (SchwartzMap.toContMDiffMapₗ u) := by
     ext q
     by_cases hq : q ∈ c.source
-    · simp only [complexCutoffPullback_apply_of_mem hc _ _ hq, ofSchwartz, LinearMap.coe_mk,
-        AddHom.coe_mk, ContMDiffMap.coe_ofContDiff, SchwartzMap.smulLeftCLM_apply_apply hθt]
+    · simp only [complexCutoffPullback_apply_of_mem hc _ _ hq, SchwartzMap.toContMDiffMapₗ_apply,
+        ContMDiffMap.coe_ofContDiff, SchwartzMap.smulLeftCLM_apply_apply hθt]
       by_cases hχq : χ (c q) = 0
       · simp [hχq]
       · rw [hθ₂ () _ (subset_tsupport _ hχq), one_smul]
