@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import TauCeti.Algebra.Module.Primitive.Basic
+import TauCeti.Algebra.Module.Primitive.Matrix
 
 /-!
 # Upper-triangular representatives of integral matrices of fixed determinant
@@ -86,13 +87,6 @@ def FixedDetMatrix.diagonal {R : Type*} [CommRing R] {n : R} (a b : R) (h : a * 
 theorem FixedDetMatrix.val_diagonal {R : Type*} [CommRing R] {n : R} (a b : R) (h : a * b = n) :
     (FixedDetMatrix.diagonal a b h).val = !![a, 0; 0, b] := (rfl)
 
-/-- A natural number dividing every entry of a primitive integer matrix is one. -/
-theorem TauCeti.IsPrimitive.eq_one_of_natCast_dvd_entries {ι κ : Type*} {A : Matrix ι κ ℤ}
-    (hA : IsPrimitive A) {d : ℕ} (hd : ∀ i j, (d : ℤ) ∣ A i j) : d = 1 := by
-  apply hA.eq_one_of_eq_nsmul (w := Matrix.of fun i j ↦ A i j / d)
-  ext i j
-  exact (Int.mul_ediv_cancel' (hd i j)).symm
-
 namespace FixedDetMatrices
 
 variable {n : ℤ}
@@ -156,6 +150,17 @@ theorem apply_one_one_dvd_of_apply_one_zero_eq_zero {R : Type*} [CommRing R] {m 
 theorem pos_val_one_one_of_mem_reps (hn : 0 < n) {A : FixedDetMatrix (Fin 2) ℤ n}
     (hA : A ∈ reps n) : 0 < A.val 1 1 :=
   pos_of_mul_pos_right ((apply_zero_zero_mul_apply_one_one hA.1).symm ▸ hn) hA.2.1.le
+
+/-- For an upper-triangular representative of positive determinant, the ratio of the
+upper-right entry to the lower-right entry lies in the half-open unit interval. -/
+theorem div_mem_Ico_of_mem_reps {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (hn : 0 < n) {A : FixedDetMatrix (Fin 2) ℤ n} (hA : A ∈ reps n) :
+    (A.val 0 1 / A.val 1 1 : K) ∈ Set.Ico 0 1 := by
+  have hd := pos_val_one_one_of_mem_reps hn hA
+  have hb : A.val 0 1 < A.val 1 1 := by
+    simpa only [abs_of_nonneg hA.2.2.1, abs_of_pos hd] using hA.2.2.2
+  exact ⟨div_nonneg (by exact_mod_cast hA.2.2.1) (by exact_mod_cast hd.le),
+    (div_lt_one (by exact_mod_cast hd)).2 (by exact_mod_cast hb)⟩
 
 /-- A representative `(a b; 0 d) ∈ reps n` has nonzero lower-right entry `d ≠ 0`. -/
 theorem apply_one_one_ne_zero_of_mem_reps {A : FixedDetMatrix (Fin 2) ℤ n} (hA : A ∈ reps n) :

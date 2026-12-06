@@ -150,16 +150,10 @@ theorem injOn_j_toGLReal_smul_reps (n : ℕ) [NeZero n] :
       leadingCoeff_laurentQExpansion_j_toGLReal_smul hB, inv_inj] using
       congrArg HahnSeries.leadingCoeff H
   have hN := Int.natCast_pos.2 (NeZero.pos n)
-  have step {M : FixedDetMatrix (Fin 2) ℤ n} (hM : M ∈ reps (n : ℤ)) :
-      (M.val 0 1 / M.val 1 1 : ℝ) ∈ Set.Ico 0 1 := by
-    have hd := pos_val_one_one_of_mem_reps hN hM
-    exact ⟨div_nonneg (by exact_mod_cast hM.2.2.1) (by exact_mod_cast hd.le),
-      (div_lt_one (by exact_mod_cast hd)).2 (by
-        have hbnd : M.val 0 1 < M.val 1 1 := by
-          simpa only [abs_of_nonneg hM.2.2.1, abs_of_pos hd] using hM.2.2.2
-        exact_mod_cast hbnd)⟩
   have hf : (A.val 0 1 / A.val 1 1 : ℝ) = B.val 0 1 / B.val 1 1 := by
-    apply AddCircle.injOn_coe_Ico 1 0 (by simpa using step hA) (by simpa using step hB)
+    apply AddCircle.injOn_coe_Ico 1 0
+      (by simpa using div_mem_Ico_of_mem_reps (K := ℝ) hN hA)
+      (by simpa using div_mem_Ico_of_mem_reps (K := ℝ) hN hB)
     exact AddCircle.injective_toCircle one_ne_zero phase_eq
   rw [hdd] at hf
   have hb : A.val 0 1 = B.val 0 1 := by

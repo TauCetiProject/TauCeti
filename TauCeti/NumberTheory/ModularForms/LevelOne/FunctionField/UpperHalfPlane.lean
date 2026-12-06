@@ -96,7 +96,10 @@ private theorem comapSL_comp_val (γ : SL(2, ℤ)) :
 /-- Precomposition by an integral special linear matrix as an algebra map over ℂ(j). -/
 def precompSL (γ : SL(2, ℤ)) :
     MeromorphicFunction ℍ →ₐ[ℂ⟮meromorphicJ⟯] MeromorphicFunction ℍ :=
-  { (comapSL γ).toRingHom with commutes' := DFunLike.congr_fun (comapSL_comp_val γ) }
+  { (comapSL γ).toRingHom with
+    -- The scalar map is the intermediate field inclusion. Evaluating the equality of
+    -- composites at a scalar therefore gives the commutation law.
+    commutes' := DFunLike.congr_fun (comapSL_comp_val γ) }
 
 /-- Precomposition evaluates the original function at the translated point. -/
 @[simp]
