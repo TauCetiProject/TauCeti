@@ -71,7 +71,8 @@ theorem algebraicConnectivity_mul_dotProduct_self_le {x : V → ℝ} (hx : ∑ v
   have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
   rw [G.algebraicConnectivity_of_two_le hn, lapEigenvalues_def]
   exact (posSemidef_lapMatrix ℝ G).eigenvalues₀_mul_dotProduct_self_le_of_mulVec_eq_zero hn
-    one_ne_zero (G.lapMatrix_mulVec_one_eq_zero (R := ℝ)) (by rw [dotProduct_one, hx])
+    one_ne_zero (G.lapMatrix_mulVec_one_eq_zero (R := ℝ))
+    (by simpa only [star_trivial, dotProduct_one] using hx)
 
 /-- **The variational upper bound for the algebraic connectivity.** On at least two vertices,
 some nonzero vector `x` orthogonal to the all-ones vector has `xᵀLx ≤ a(G) · xᵀx`. Together with
@@ -82,7 +83,7 @@ theorem exists_dotProduct_mulVec_le_algebraicConnectivity_mul (h : 2 ≤ Fintype
       x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) ≤ G.algebraicConnectivity * (x ⬝ᵥ x) := by
   obtain ⟨x, hx0, hx1, hle⟩ :=
     (G.isHermitian_lapMatrix ℝ).exists_dotProduct_mulVec_le_eigenvalues₀_mul h 1
-  rw [dotProduct_one] at hx1
+  simp only [star_trivial, dotProduct_one, RCLike.re_to_real] at hx1 hle
   exact ⟨x, hx0, hx1, by rwa [G.algebraicConnectivity_of_two_le h, lapEigenvalues_def]⟩
 
 /-- **Fiedler's superadditivity of the algebraic connectivity.** For edge-disjoint graphs `G` and

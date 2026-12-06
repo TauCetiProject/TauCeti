@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Kernel
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # The spectral gap of a weighted graph and the normalized cut
@@ -93,7 +92,23 @@ theorem graphVolume_def (W : Matrix V V ℝ) (S : Finset V) :
 @[simp] theorem graphVolume_empty (W : Matrix V V ℝ) : graphVolume W ∅ = 0 := by
   simp [graphVolume_def]
 
+/-- The volume of all vertices is the sum of their degrees. -/
+@[simp] theorem graphVolume_univ (W : Matrix V V ℝ) :
+    graphVolume W univ = ∑ i, degree W i := by
+  simp [graphVolume_def]
+
 variable [DecidableEq V]
+
+/-- The volumes of a set and its complement sum to the total degree. -/
+theorem graphVolume_add_graphVolume_compl (W : Matrix V V ℝ) (S : Finset V) :
+    graphVolume W S + graphVolume W Sᶜ = ∑ i, degree W i := by
+  rw [graphVolume_def, graphVolume_def, sum_add_sum_compl]
+
+omit [DecidableEq V] in
+/-- Nonnegative weights give nonnegative volume. -/
+theorem graphVolume_nonneg {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j) (S : Finset V) :
+    0 ≤ graphVolume W S :=
+  sum_nonneg fun i _ ↦ degree_nonneg (hW i)
 
 /-- The weight `cut(S) = ∑_{i ∈ S} ∑_{j ∉ S} Wᵢⱼ` of the cut between `S` and its complement. -/
 def cutWeight (W : Matrix V V ℝ) (S : Finset V) : ℝ := ∑ i ∈ S, ∑ j ∈ Sᶜ, W i j
@@ -160,6 +175,13 @@ theorem normalizedCut_compl {W : Matrix V V ℝ} (hW : W.IsSymm) (S : Finset V) 
     normalizedCut W Sᶜ = normalizedCut W S := by
   rw [normalizedCut_def, normalizedCut_def, cutWeight_compl hW, compl_compl, add_comm]
 
+/-- The normalized cut is nonnegative for nonnegative weights. -/
+theorem normalizedCut_nonneg {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j) (S : Finset V) :
+    0 ≤ normalizedCut W S :=
+  mul_nonneg (cutWeight_nonneg hW S)
+    (add_nonneg (inv_nonneg.2 (graphVolume_nonneg hW S))
+      (inv_nonneg.2 (graphVolume_nonneg hW Sᶜ)))
+
 /-! ### The spectral gap -/
 
 /-- The spectral gap of a weighted graph: the infimum of the Rayleigh quotient
@@ -199,6 +221,17 @@ theorem fiedlerValue_le {W : Matrix V V ℝ} (hW : IsWeightedGraph W) {g : V →
     fun g : {g : V → ℝ // g ≠ 0 ∧ ∑ i, degree W i * g i = 0} ↦ rayleigh_nonneg hW g.val⟩
     ⟨g, hg, hgd⟩
 
+/-- A common lower bound for all admissible Rayleigh quotients bounds the spectral gap below,
+provided at least one admissible function exists. -/
+theorem le_fiedlerValue {W : Matrix V V ℝ} {c : ℝ} {g : V → ℝ} (hg : g ≠ 0)
+    (hgd : ∑ i, degree W i * g i = 0)
+    (h : ∀ g : V → ℝ, g ≠ 0 → ∑ i, degree W i * g i = 0 →
+      c ≤ (g ⬝ᵥ (laplacian W *ᵥ g)) / ∑ i, degree W i * g i ^ 2) :
+    c ≤ fiedlerValue W := by
+  have : Nonempty {g : V → ℝ // g ≠ 0 ∧ ∑ i, degree W i * g i = 0} := ⟨⟨g, hg, hgd⟩⟩
+  rw [fiedlerValue_def]
+  exact le_ciInf fun g ↦ h g.val g.property.1 g.property.2
+
 /-- The spectral relaxation of the normalized cut for a set `S` such that `S` and its complement
 have positive volume. The test function is `1 / vol S` on `S` and `-1 / vol Sᶜ` off `S`. -/
 private theorem fiedlerValue_le_normalizedCut_of_pos {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
@@ -215,8 +248,7 @@ private theorem fiedlerValue_le_normalizedCut_of_pos {W : Matrix V V ℝ} (hW : 
   -- The degree-weighted sums of `f` and of the constant `1`.
   have hfS : ∑ i, degree W i * f i = graphVolume W S := by
     simp only [f, mul_ite, mul_one, mul_zero, sum_ite_mem, univ_inter, graphVolume_def]
-  have h1 : ∑ i, degree W i = graphVolume W S + graphVolume W Sᶜ := by
-    rw [graphVolume_def, graphVolume_def, sum_add_sum_compl]
+  have h1 := (graphVolume_add_graphVolume_compl W S).symm
   have hlin (c e : ℝ) : ∑ i, degree W i * (c * f i + e) =
       c * graphVolume W S + e * (graphVolume W S + graphVolume W Sᶜ) := by
     rw [← h1, ← hfS, mul_sum, mul_sum, ← sum_add_distrib]
@@ -268,12 +300,10 @@ Rayleigh quotient `0`. -/
 theorem fiedlerValue_le_normalizedCut {W : Matrix V V ℝ} (hW : IsWeightedGraph W) {S : Finset V}
     (hS : S.Nonempty) (hSu : S ≠ univ) : fiedlerValue W ≤ normalizedCut W S := by
   have hSc : Sᶜ.Nonempty := (compl_ne_univ_iff_nonempty Sᶜ).1 (by rwa [compl_compl])
-  have hvol (T : Finset V) : 0 ≤ graphVolume W T :=
-    sum_nonneg fun i _ ↦ degree_nonneg (hW.nonneg i)
-  rcases (hvol S).eq_or_lt with h0 | hpos
+  rcases (graphVolume_nonneg hW.nonneg S).eq_or_lt with h0 | hpos
   · obtain ⟨hcut, hle⟩ := fiedlerValue_le_zero_of_graphVolume_eq_zero hW hS h0.symm
     rwa [normalizedCut_def, hcut, zero_mul]
-  rcases (hvol Sᶜ).eq_or_lt with h0 | hpos'
+  rcases (graphVolume_nonneg hW.nonneg Sᶜ).eq_or_lt with h0 | hpos'
   · obtain ⟨hcut, hle⟩ := fiedlerValue_le_zero_of_graphVolume_eq_zero hW hSc h0.symm
     rwa [← normalizedCut_compl hW.symm, normalizedCut_def, hcut, zero_mul]
   exact fiedlerValue_le_normalizedCut_of_pos hW hpos hpos'
@@ -314,6 +344,8 @@ theorem fiedlerValue_eq_eigenvalues₀ {W : Matrix V V ℝ} (hW : IsWeightedGrap
   have hs0 : (fun i ↦ √(degree W i)) ≠ 0 := fun h ↦ by
     obtain ⟨i⟩ : Nonempty V := Fintype.card_pos_iff.mp (by omega)
     exact (hs i).ne' (congrFun h i)
+  have hscale (g : V → ℝ) : (fun i ↦ √(degree W i) * g i) = 0 ↔ g = 0 := by
+    simp only [funext_iff, Pi.zero_apply, mul_eq_zero, (hs _).ne', false_or]
   -- The substitution `u = D^{1/2} g` in the denominator and in the constraint.
   have hden (g : V → ℝ) : (fun i ↦ √(degree W i) * g i) ⬝ᵥ (fun i ↦ √(degree W i) * g i) =
       ∑ i, degree W i * g i ^ 2 :=
@@ -323,50 +355,27 @@ theorem fiedlerValue_eq_eigenvalues₀ {W : Matrix V V ℝ} (hW : IsWeightedGrap
     sum_congr rfl fun i _ ↦ by rw [← hss]; ring
   obtain ⟨u, hu0, hus, hle⟩ :=
     hP.isHermitian.exists_dotProduct_mulVec_le_eigenvalues₀_mul hV fun i ↦ √(degree W i)
+  simp only [star_trivial, RCLike.re_to_real] at hus hle
   have hu : (fun i ↦ √(degree W i) * (u i / √(degree W i))) = u :=
     funext fun i ↦ mul_div_cancel₀ _ (hs i).ne'
-  have hg0 : (fun i ↦ u i / √(degree W i)) ≠ 0 := fun h ↦ hu0 (funext fun i ↦ by
-    simpa [(hs i).ne'] using congrFun h i)
+  have hg0 : (fun i ↦ u i / √(degree W i)) ≠ 0 := by
+    exact (hscale _).not.mp (by rwa [hu])
   have hgd : ∑ i, degree W i * (u i / √(degree W i)) = 0 := by rw [← horth, hu, hus]
   apply le_antisymm
   · refine (fiedlerValue_le hW hg0 hgd).trans ?_
     rw [← dotProduct_normalizedLaplacian_mulVec_sqrt_mul hdeg, ← hden, hu]
     exact div_le_of_le_mul₀ (by simpa using dotProduct_self_star_nonneg u)
       (hP.eigenvalues₀_nonneg _) hle
-  · have : Nonempty {g : V → ℝ // g ≠ 0 ∧ ∑ i, degree W i * g i = 0} := ⟨⟨_, hg0, hgd⟩⟩
-    rw [fiedlerValue_def]
-    refine le_ciInf fun ⟨g, hg, hgd⟩ ↦ ?_
-    have hgu : (fun i ↦ √(degree W i) * g i) ≠ 0 := fun h ↦ hg (funext fun i ↦ by
-      simpa [(hs i).ne'] using congrFun h i)
+  · refine le_fiedlerValue hg0 hgd fun g hg hgd ↦ ?_
+    have hgu := mt (hscale g).mp hg
     have hpos : 0 < ∑ i, degree W i * g i ^ 2 := by
       rw [← hden]
       simpa using dotProduct_self_star_pos_iff.2 hgu
     rw [le_div_iff₀ hpos, ← dotProduct_normalizedLaplacian_mulVec_sqrt_mul hdeg, ← hden]
-    exact hP.eigenvalues₀_mul_dotProduct_self_le_of_mulVec_eq_zero hV hs0 hker
-      (by rw [horth, hgd])
-
-/-- The rank of the normalized Laplacian of a weighted graph and the number of connected
-components of its graph of positive weights add up to the number of vertices. -/
-theorem rank_normalizedLaplacian_add_card_connectedComponent {W : Matrix V V ℝ}
-    [Fintype (positiveGraph W).ConnectedComponent] (hW : IsWeightedGraph W) :
-    (normalizedLaplacian W).rank + Fintype.card (positiveGraph W).ConnectedComponent =
-      Fintype.card V := by
-  have hk := (finrank_ker_normalizedLaplacian hW).2.1
-  rw [toLin'_apply'] at hk
-  have h := LinearMap.finrank_range_add_finrank_ker (normalizedLaplacian W).mulVecLin
-  rwa [Module.finrank_fintype_fun_eq_card, hk, finrank_range_mulVecLin] at h
-
-/-- The sorted eigenvalues of the normalized Laplacian vanish from the index `n - 1` on: the
-smallest eigenvalue is `0`. -/
-private theorem eigenvalues₀_normalizedLaplacian_eq_zero {W : Matrix V V ℝ}
-    (hW : IsWeightedGraph W) (i : Fin (Fintype.card V)) (hi : Fintype.card V - 2 < i) :
-    (posSemidef_normalizedLaplacian hW).isHermitian.eigenvalues₀ i = 0 := by
-  classical
-  have hrk := rank_normalizedLaplacian_add_card_connectedComponent hW
-  obtain ⟨v⟩ : Nonempty V := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt i.isLt)
-  have hcc : 0 < Fintype.card (positiveGraph W).ConnectedComponent :=
-    Fintype.card_pos_iff.2 ⟨(positiveGraph W).connectedComponentMk v⟩
-  exact ((posSemidef_normalizedLaplacian hW).eigenvalues₀_eq_zero_iff i).2 (by omega)
+    simpa only [star_trivial, RCLike.re_to_real] using
+      hP.eigenvalues₀_mul_dotProduct_self_le_of_mulVec_eq_zero hV hs0 hker
+        (x := fun i ↦ √(degree W i) * g i)
+        (by simpa only [star_trivial] using (horth g).trans hgd)
 
 /-- With positive degrees and at least two vertices, the spectral gap is an eigenvalue of the
 normalized Laplacian. -/
@@ -378,7 +387,7 @@ theorem hasEigenvalue_fiedlerValue {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
   exact ⟨_, rfl⟩
 
 /-- On at most one vertex the Laplacian vanishes, so the spectral gap is `0`. -/
-private theorem fiedlerValue_eq_zero_of_card_lt_two {W : Matrix V V ℝ}
+theorem fiedlerValue_eq_zero_of_card_lt_two {W : Matrix V V ℝ}
     (hV : Fintype.card V < 2) : fiedlerValue W = 0 := by
   have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.1 (by omega)
   have hL : laplacian W = 0 := by
@@ -410,9 +419,8 @@ theorem fiedlerValue_pos_iff {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
     0 < fiedlerValue W ↔ (positiveGraph W).Connected := by
   classical
   have hrk := rank_normalizedLaplacian_add_card_connectedComponent hW
-  have hcc : 0 < Fintype.card (positiveGraph W).ConnectedComponent := by
-    obtain ⟨v⟩ : Nonempty V := Fintype.card_pos_iff.mp (by omega)
-    exact Fintype.card_pos_iff.2 ⟨(positiveGraph W).connectedComponentMk v⟩
+  have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+  have hcc : 0 < Fintype.card (positiveGraph W).ConnectedComponent := Fintype.card_pos
   rw [fiedlerValue_eq_eigenvalues₀ hW hdeg hV,
     (posSemidef_normalizedLaplacian hW).eigenvalues₀_pos_iff,
     ← SimpleGraph.card_connectedComponent_eq_one_iff, Nat.card_eq_fintype_card, Fin.val_mk]
