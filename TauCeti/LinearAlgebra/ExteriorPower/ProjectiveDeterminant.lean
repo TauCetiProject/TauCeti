@@ -17,8 +17,8 @@ public import TauCeti.RingTheory.Spectrum.Prime.Rank.Idempotent
 Let `P` be a finite projective module over a commutative ring `R`. Its rank is a locally constant
 function on `Spec R` with finitely many values, but it need not be constant: over `k × k` the
 module `k × k²` has rank `1` at one point and `2` at the other, and no single exterior power of it
-is invertible. The clopen fibre of the rank at `n` is the basic open set of an idempotent
-`eₙ = TauCeti.rankIdempotent R P n`, and the **determinant** of `P` is the submodule
+of positive degree is invertible. The clopen fibre of the rank at `n` is the basic open set of an
+idempotent `eₙ = TauCeti.rankIdempotent R P n`, and the **determinant** of `P` is the submodule
 
   `det P = ⨆ n, eₙ • ⋀ⁿ P`
 
