@@ -219,6 +219,19 @@ theorem characterFirstChernClass_zpow (χ : G →ₜ* Circle) (k : ℤ) :
     characterFirstChernClass P (χ ^ k) = k • characterFirstChernClass P χ :=
   map_zsmul (characterFirstChernClassHom P) k (Additive.ofMul χ)
 
+/-- The `n`-th power of a character has a line of `n` times its first Chern class. -/
+@[simp]
+theorem characterFirstChernClass_pow (χ : G →ₜ* Circle) (n : ℕ) :
+    characterFirstChernClass P (χ ^ n) = n • characterFirstChernClass P χ :=
+  map_nsmul (characterFirstChernClassHom P) n (Additive.ofMul χ)
+
+/-- The quotient of two characters has a line of the difference of their first Chern classes. -/
+@[simp]
+theorem characterFirstChernClass_div (χ ψ : G →ₜ* Circle) :
+    characterFirstChernClass P (χ / ψ) =
+      characterFirstChernClass P χ - characterFirstChernClass P ψ :=
+  map_sub (characterFirstChernClassHom P) (Additive.ofMul χ) (Additive.ofMul ψ)
+
 section Circle
 
 variable (Q : B → Type) [TopologicalSpace (TotalSpace Circle Q)] [∀ b, TopologicalSpace (Q b)]
@@ -226,6 +239,7 @@ variable (Q : B → Type) [TopologicalSpace (TotalSpace Circle Q)] [∀ b, Topol
 
 /-- **The identity character of a principal `U(1)`-bundle gives back its line**: the line of the
 identity character of `U(1)` has the first Chern class of `Q ×_{U(1)} ℂ`. -/
+@[simp]
 theorem characterFirstChernClass_id :
     characterFirstChernClass Q (ContinuousMonoidHom.id Circle) =
       lineFirstChernClass ℂ (AssociatedBundle Circle Q ℂ) (finrank_self ℂ) := by
