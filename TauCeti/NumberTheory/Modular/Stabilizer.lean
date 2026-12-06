@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.Modular.Orbits
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 public import TauCeti.NumberTheory.ModularForms.ProperlyDiscontinuous
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
+import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 
 /-!
 # Orders of the point stabilisers of the modular group
@@ -76,7 +77,11 @@ positive-determinant matrix fixing a point as elliptic.
   `TauCeti.ModularGroup.eq_one_of_mem_zpowers_T_of_smul_eq_self` and
   `TauCeti.ModularGroup.coe_mem_zpowers_T_of_apply_one_zero_eq_zero`: the translations `Tⁿ` of
   `PSL(2, ℤ)` act by `z ↦ z + n` and fix no point unless trivial, and they are the classes of the
-  integral matrices with vanishing lower-left entry.
+  integral matrices with vanishing lower-left entry, by
+  `TauCeti.ModularGroup.apply_one_zero_eq_zero_of_coe_mem_zpowers_T`.
+* `TauCeti.ModularGroup.isFundamentalDomain_unitVerticalStrip` in
+  `TauCeti.NumberTheory.Modular.TranslationDomain` gives a fundamental domain for these
+  translations.
 
 ## References
 
@@ -430,6 +435,14 @@ theorem coe_mem_zpowers_T_of_apply_one_zero_eq_zero {γ : SL(2, ℤ)} (hγ : γ 
   obtain ⟨n, hn⟩ := exists_eq_T_zpow_of_c_eq_zero hγ
   refine Subgroup.mem_zpowers_iff.mpr ⟨n, eq_of_smul_eq_smul fun z : ℍ ↦ ?_⟩
   rw [coe_T_zpow_smul, UpperHalfPlane.pslMk_smul, hn, modular_T_zpow_smul]
+
+/-- Every lift of a projective translation has vanishing lower-left entry. -/
+theorem apply_one_zero_eq_zero_of_coe_mem_zpowers_T {γ : SL(2, ℤ)}
+    (hγ : (γ : PSL(2, ℤ)) ∈ Subgroup.zpowers (T : PSL(2, ℤ))) : γ 1 0 = 0 := by
+  obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp hγ
+  rw [← QuotientGroup.mk_zpow] at hn
+  rcases Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff.mp hn with rfl | rfl <;>
+    simp [coe_T_zpow]
 
 end ModularGroup
 

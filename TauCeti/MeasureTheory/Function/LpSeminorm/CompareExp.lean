@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Analysis.RCLike.Basic
+import TauCeti.Analysis.Normed.Module.RCLike.Rpow
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -19,8 +21,10 @@ both for the `L¹` seminorm and for the Bochner integral `∫ ‖f i‖ ∂μ`, 
 convergence of a difference `f i = W i - a` is usually consumed.
 
 It also contains the comparison of seminorms of exponents related by `1 / s = r / p` for pointwise
-bounds `‖u‖ ≤ ‖f‖ ^ r`, and Hölder's inequality `MeasureTheory.MemLp.fun_prod` for a product of
-functions over a nonempty finset `s` with the common exponent `p * s.card`.
+bounds `‖u‖ ≤ ‖f‖ ^ r`, with its consequence that the extremal function `|u| ^ (p - 2) u` of
+`u ∈ Lᵖ` lies in the Hölder conjugate space, and Hölder's inequality
+`MeasureTheory.MemLp.fun_prod` for a product of functions over a nonempty finset `s` with the
+common exponent `p * s.card`.
 
 On an arbitrary measure space, a common bound for the `Lᵖ` seminorm and the essential supremum
 also bounds every intermediate `Lᵠ` seminorm (`MeasureTheory.eLpNorm_le_of_exponent_le`).
@@ -55,6 +59,10 @@ function to a set of finite measure on which it is bounded
   set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_{L^∞(s)}`.
 * `MeasureTheory.eLpNorm_restrict_le_mul_measure_rpow_of_subset`: Hölder's inequality on a
   subset `V` of `T`, `‖f‖_{L^q(V)} ≤ ‖f‖_{Lᵖ(V)} μ(T) ^ (1 / q - 1 / p)` for `q ≤ p`.
+* `MeasureTheory.MemLp.ofReal_rpow_sub_two_smul` and
+  `MeasureTheory.MemLp.eLpNorm_ofReal_rpow_sub_two_smul_le`: for Hölder conjugates `p < ∞` and
+  `q`, the extremal function `|u| ^ (p - 2) u` of `u ∈ Lᵖ` lies in `L^q`, with seminorm at most
+  `‖u‖_p ^ (p - 1)`.
 * `MeasureTheory.MemLp.norm_sq` and `MeasureTheory.eLpNorm_norm_sq`: the square of the norm of a
   function in `L^q` lies in `L^{q/2}`, with seminorm the square of its `L^q` seminorm.
 -/
@@ -388,5 +396,34 @@ theorem eLpNorm_norm_sq {F : Type*} [NormedAddCommGroup F] {q : NNReal} {u : α 
     eLpNorm (fun x ↦ ‖u x‖ ^ 2) (q / 2 : NNReal) μ = eLpNorm u q μ ^ (2 : ℝ) := by
   simpa [Real.rpow_two, ENNReal.coe_div, ENNReal.div_mul_cancel] using
     eLpNorm_norm_rpow (p := ((q / 2 : NNReal) : ℝ≥0∞)) (μ := μ) u hu two_pos
+
+section Extremal
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+variable (𝕜) in
+/-- **The extremal function of an `Lᵖ` function.** For Hölder conjugates `p < ∞` and `q` and
+`u ∈ Lᵖ(μ)`, the function `|u| ^ (p - 2) u` has `L^q` seminorm at most `‖u‖_p ^ (p - 1)`. -/
+theorem MemLp.eLpNorm_ofReal_rpow_sub_two_smul_le {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] [p.HolderConjugate q] (hp : p ≠ ∞) {u : α → G} (hu : MemLp u p μ) :
+    eLpNorm (fun x ↦ ((‖u x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) • u x) q μ ≤
+      eLpNorm u p μ ^ (p.toReal - 1) :=
+  TauCeti.eLpNorm_le_eLpNorm_rpow_toReal_sub_one hp
+    ((RCLike.continuous_ofReal.comp_aestronglyMeasurable
+      (hu.aestronglyMeasurable.norm.aemeasurable.pow_const _).aestronglyMeasurable).smul
+      hu.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ TauCeti.norm_ofReal_rpow_sub_two_smul_le p.toReal (u x))
+
+variable (𝕜) in
+/-- For Hölder conjugates `p < ∞` and `q` and `u ∈ Lᵖ(μ)`, the extremal function
+`|u| ^ (p - 2) u` lies in `L^q(μ)`. -/
+theorem MemLp.ofReal_rpow_sub_two_smul {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [hpq : p.HolderConjugate q] (hp : p ≠ ∞) {u : α → G} (hu : MemLp u p μ) :
+    MemLp (fun x ↦ ((‖u x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) • u x) q μ := by
+  have hr1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hpq.one_le
+  exact memLp_iff.2 ((hu.eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 hp).trans_lt
+    (ENNReal.rpow_lt_top_of_nonneg (by linarith) hu.eLpNorm_ne_top))
+
+end Extremal
 
 end MeasureTheory
