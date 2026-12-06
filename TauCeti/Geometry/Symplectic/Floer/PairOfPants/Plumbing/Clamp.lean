@@ -19,7 +19,8 @@ four-punctured sphere `Σ_L = ℂ ∖ {0, 1, ψ(1)}` is not defined on the whole
 `S`, which also contains `ψ(1)`, nor, through `ψ`, on the whole inserted one, whose end at `∞` runs
 out to the other input of the receiving pair of pants. Results stated for maps defined on the whole
 of `S`, such as the core and annulus computations of
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart` and
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart`,
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.GluedDisc` and
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus` or compactness on exhausting
 truncations, apply instead to `u` composed with a radial clamp about the center `c_q` of the end
 `q` (`TauCeti.radialClamp`), which agrees with `u` near the points where those results look.
