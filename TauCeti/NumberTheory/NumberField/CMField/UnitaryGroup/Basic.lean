@@ -115,6 +115,11 @@ components of `g ∈ G_f` at a place and at its conjugate, and the statement on 
 `src/Lib/Adelic/Unitary/ComponentsAndBlockSums.lean` and `src/Lib/Adelic/Unitary/GramMatrix.lean`
 of grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
 formalization here is independent of that code.
+
+`TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff` is adapted from
+`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
+of grh-lean (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -257,6 +262,7 @@ theorem finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff (g : finiteAdelicU
   exact (GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff _).trans h
 
 /-- An element of `G_f` has component `1` at `w.conjPlace` iff it has component `1` at `w`. -/
+@[simp]
 theorem finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff (g : finiteAdelicUnitaryGroup E ι)
     (w : HeightOneSpectrum (𝓞 E)) :
     finiteAdelicUnitaryGroup.proj E ι w.conjPlace g = 1 ↔
