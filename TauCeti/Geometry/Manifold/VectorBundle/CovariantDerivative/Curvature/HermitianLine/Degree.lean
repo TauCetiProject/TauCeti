@@ -24,7 +24,8 @@ of a section.
 * **Change of unit section.** If `e` and `u` are sections of unit length and
   `u = z₀ e + z₁ J e`, the phase forms `θ = ⟪J e, ∇e⟫` and `η = ⟪J u, ∇u⟫` differ by the angle form
   of `(z₀, z₁)`: `η = θ + z₀ dz₁ - z₁ dz₀`
-  (`CovariantDerivative.IsHermitianLine.phaseForm_apply_eq_add`).
+  (`CovariantDerivative.IsHermitianLine.phaseForm_apply_eq_add`, in the base file on Hermitian
+  lines).
 * **Stokes' theorem in a unit frame.** Where `e` has unit length, `f = dθ`, so
   `∫ dφ ∧ θ = -∫ φ f` for a cutoff `φ` supported there
   (`CovariantDerivative.IsHermitianLine.`
@@ -77,77 +78,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
   [IsContMDiffRiemannianBundle I ∞ F V]
   {cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
-
-omit [FiniteDimensional ℝ E] in
-/-- In a fibre of a Hermitian line, the coordinates of `w` in the orthonormal frame `(a, J a)` of
-a unit vector `a` satisfy `⟪a, w⟫² + ⟪J a, w⟫² = ‖w‖²`. -/
-theorem inner_sq_add_inner_apply_sq_eq_norm_sq (hL : cov.IsHermitianLine J) {x : M} {a : V x}
-    (ha : ‖a‖ = 1) (w : V x) : inner ℝ a w ^ 2 + inner ℝ (J x a) w ^ 2 = ‖w‖ ^ 2 := by
-  have h := (orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x)
-    (hL.apply_apply x) ha).eq_inner_smul_add_inner_smul (hL.finrank_fiber x) w
-  rw [← real_inner_self_eq_norm_sq]
-  conv_rhs => arg 3; rw [h]
-  simp only [inner_add_right, inner_smul_right]
-  rw [real_inner_comm a w, real_inner_comm (J x a) w]
-  ring
-
-omit [FiniteDimensional ℝ E] in
-/-- **The phase form under a change of unit section.** Let `e` and `u` be sections of a
-Hermitian line, differentiable at `x`, with `e` of length one near `x` and `u` of length one at
-`x`. Write `u = z₀ e + z₁ J e` with `z₀ = ⟪e, u⟫` and `z₁ = ⟪J e, u⟫`. Then the phase forms differ
-by the angle form of `(z₀, z₁)`: `θ_u = θ_e + z₀ dz₁ - z₁ dz₀` at `x`. -/
-theorem phaseForm_apply_eq_add (hL : cov.IsHermitianLine J) {e u : Π x : M, V x} {x : M}
-    (he : MDiffAt (T% e) x) (hu : MDiffAt (T% u) x) (he₁ : ∀ᶠ y in 𝓝 x, ‖e y‖ = 1)
-    (hu₁ : ‖u x‖ = 1) (v : TangentSpace I x) :
-    cov.phaseForm J u x v = cov.phaseForm J e x v +
-      (inner ℝ (e x) (u x) *
-          mextDeriv (RoughForm.ofFunction I fun y ↦ inner ℝ (J y (e y)) (u y)) x ![v] -
-        inner ℝ (J x (e x)) (u x) *
-          mextDeriv (RoughForm.ofFunction I fun y ↦ inner ℝ (e y) (u y)) x ![v]) := by
-  set z₀ : M → ℝ := fun y ↦ inner ℝ (e y) (u y)
-  set z₁ : M → ℝ := fun y ↦ inner ℝ (J y (e y)) (u y)
-  have hJe : MDiffAt (T% (fun y ↦ J y (e y))) x :=
-    ((hL.contMDiff x).mdifferentiableAt (by simp)).clm_bundle_apply he
-  have hz₀ : MDiffAt z₀ x := he.inner_bundle hu
-  have hz₁ : MDiffAt z₁ x := hJe.inner_bundle hu
-  -- Near `x`, `(e, J e)` is an orthonormal frame, so `u = z₀ e + z₁ J e`.
-  have hframe : ∀ᶠ y in 𝓝 x, u y = (z₀ • e + z₁ • fun y ↦ J y (e y)) y := by
-    filter_upwards [he₁] with y hy
-    exact (orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left y)
-      (hL.apply_apply y) hy).eq_inner_smul_add_inner_smul (hL.finrank_fiber y) (u y)
-  have hcov := cov.isCovariantDerivativeOnUniv
-  have hcu : cov u x v = (z₀ x • cov e x v + d% z₀ x v • e x) +
-      (z₁ x • J x (cov e x v) + d% z₁ x v • J x (e x)) := by
-    rw [hcov.congr_of_eventuallyEq_of_mem hu hframe, hcov.add (hz₀.smul_section he)
-      (hz₁.smul_section hJe), add_apply, hcov.leibniz_apply he hz₀,
-      hcov.leibniz_apply hJe hz₁, hL.apply_comm he]
-  have he1 : ‖e x‖ = 1 := he₁.self_of_nhds
-  have hee : inner ℝ (e x) (e x) = (1 : ℝ) := by rw [real_inner_self_eq_norm_sq, he1]; norm_num
-  have hJeJe : inner ℝ (J x (e x)) (J x (e x)) = (1 : ℝ) := by
-    rw [real_inner_self_eq_norm_sq, hL.norm_apply, he1]; norm_num
-  have hJee : inner ℝ (J x (e x)) (e x) = (0 : ℝ) :=
-    TauCeti.inner_apply_self_eq_zero_of_skew (hL.inner_apply_left x) (e x)
-  have heJe : inner ℝ (e x) (J x (e x)) = (0 : ℝ) := by rw [real_inner_comm, hJee]
-  have hde : inner ℝ (e x) (cov e x v) = (0 : ℝ) := by
-    have h := hL.isMetricCompatible.inner_apply_self_eq_zero_of_eventuallyEq_const he (c := 1)
-      (he₁.mono fun y hy ↦ by simp [hy]) v
-    rwa [real_inner_comm]
-  have hJeJde : inner ℝ (J x (e x)) (J x (cov e x v)) = (0 : ℝ) := by
-    rw [hL.inner_apply_left, hL.apply_apply, inner_neg_right, hde]
-    norm_num
-  have heJde : inner ℝ (e x) (J x (cov e x v)) = -cov.phaseForm J e x v := by
-    rw [phaseForm_apply, hL.inner_apply_left, neg_neg]
-  have hJu : J x (u x) = z₀ x • J x (e x) - z₁ x • e x := by
-    rw [hframe.self_of_nhds]
-    simp [map_add, map_smul, hL.apply_apply, sub_eq_add_neg]
-  have hz : z₀ x ^ 2 + z₁ x ^ 2 = 1 := by
-    rw [hL.inner_sq_add_inner_apply_sq_eq_norm_sq he1, hu₁, one_pow]
-  have hd (z : M → ℝ) : d% z x v = mextDeriv (RoughForm.ofFunction I z) x ![v] :=
-    (mextDeriv_ofFunction_apply z x v).symm
-  rw [phaseForm_apply, hJu, hcu, hd z₀, hd z₁]
-  simp only [inner_add_right, inner_sub_left, inner_smul_left, inner_smul_right, hee, hJeJe,
-    hJee, heJe, hde, hJeJde, heJde, RCLike.conj_to_real, phaseForm_apply]
-  linear_combination (inner ℝ (J x (e x)) (cov e x v)) * hz
 
 variable [T2Space M] [SigmaCompactSpace M] [BoundarylessManifold I M]
   [ContMDiffCovariantDerivative cov ∞]
@@ -339,8 +269,8 @@ on a finite set `Z`, and let `η` be a one-form equal to the phase form of `σ /
 each zero `p`, choose the data of `CovariantDerivative.IsHermitianLine.`
 `integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree`: an oriented
 parametrization `g p` of a neighbourhood of `p = g p 0` meeting `Z` only in `p`, a smooth
-section `e p` of unit length there with phase form `θ p`, a cutoff `ψ p` equal to `1` near `p`
-and vanishing near the other zeros, and the loop `d p` of coordinates of `σ / ‖σ‖` in the frame
+section `e p` of unit length there with phase form `θ p`, a cutoff `ψ p` equal to `1` near `p`,
+and the loop `d p` of coordinates of `σ / ‖σ‖` in the frame
 `(e p, J e p)` along a small circle. Then the integral of the curvature form `f` is
 `-2π ∑_{p ∈ Z} deg (d p)`: the integral of `i F / 2π = -f / 2π` is the sum of the local degrees
 of `σ` at its zeros. -/
@@ -362,7 +292,6 @@ theorem integralTopForm_lineCurvatureForm_eq_neg_two_pi_mul_sum_degree [CompactS
     (ψ : M → M → ℝ) (hψ : ∀ p ∈ Z, ContMDiff I 𝓘(ℝ) 1 (ψ p))
     (hψr : ∀ p ∈ Z, ∀ x ∈ closedBall 0 (r p), ψ p (g p x) = 1)
     (hψb : ∀ p ∈ Z, tsupport (ψ p) ⊆ g p '' ball 0 (b p))
-    (hψZ : ∀ p ∈ Z, ∀ q ∈ Z, q ≠ p → q ∉ tsupport (ψ p))
     (e : M → Π x : M, V x) (he : ∀ p ∈ Z, CMDiff ∞ (T% (e p))) (W : M → Set M)
     (hW : ∀ p ∈ Z, IsOpen (W p)) (hbW : ∀ p ∈ Z, g p '' closedBall 0 (b p) ⊆ W p)
     (he₁ : ∀ p ∈ Z, ∀ y ∈ W p, ‖e p y‖ = 1) (θ : M → SmoothForm I M ℝ 1)
@@ -377,31 +306,29 @@ theorem integralTopForm_lineCurvatureForm_eq_neg_two_pi_mul_sum_degree [CompactS
   classical
   set f := cov.lineCurvatureForm J
   have hf : IsSmoothForm I 1 f := hL.isSmoothForm_lineCurvatureForm.of_le (by simp)
-  have hσZ (y) (hy : y ∉ Z) : σ y ≠ 0 := mt (hZ y).1 hy
   have hloc (x) (hx : x ∉ Z) := contMDiffAt_and_mextDeriv_eq_of_ne_zero hL hσ
-    (fun y hy ↦ hη y (mt (hZ y).2 hy)) (hσZ x hx)
+    (fun y hy ↦ hη y (mt (hZ y).2 hy)) (mt (hZ x).1 hx)
   -- Each cutoff is locally constant at every zero: `1` at its own, `0` at the others.
   have hψloc (p) (hp : p ∈ Z) (q) (hq : q ∈ Z) : ∀ᶠ y in 𝓝 q, ψ p y = if q = p then 1 else 0 := by
     split_ifs with hqp
     · simpa [hqp, hg0 p hp] using
         eventually_eq_one_of_cutoff (hg p hp) (hr p hp) (hbU p hp) (hψr p hp) (hψb p hp)
-    · exact notMem_tsupport_iff_eventuallyEq.mp (hψZ p hp q hq hqp)
+    · refine notMem_tsupport_iff_eventuallyEq.mp fun hqψ ↦ hqp ?_
+      obtain ⟨x, hx, rfl⟩ := hψb p hp hqψ
+      rw [hgZ p hp x (ball_subset_closedBall hx) hq, hg0 p hp]
   have hsψ (p) (hp : p ∈ Z) :
       IsSmoothForm I 0 ((mextDeriv (RoughForm.ofFunction I (ψ p))).wedge η) :=
-    isSmoothForm_mextDeriv_ofFunction_wedge (hψ p hp) fun y ↦ by
-      by_cases hy : y ∈ Z
-      · exact .inl ((hψloc p hp y hy).mono fun y' hy' ↦
-          hy'.trans (hψloc p hp y hy).self_of_nhds.symm)
-      · exact .inr ((hloc y hy).1.of_le zero_le_one)
+    isSmoothForm_mextDeriv_ofFunction_wedge (hψ p hp) fun y ↦ (em (y ∈ Z)).imp
+      (fun hy ↦ (hψloc p hp y hy).mono fun _ h ↦ h.trans (hψloc p hp y hy).self_of_nhds.symm)
+      fun hy ↦ (hloc y hy).1.of_le zero_le_one
   have hψs (p) (hp : p ∈ Z) : ∀ᶠ y in 𝓝 p, ∑ q ∈ Z, ψ q y = 1 := by
     filter_upwards [(Z.eventually_all).2 fun q hq ↦ hψloc q hq p hp] with y hy
     simpa [hp] using Finset.sum_congr rfl hy
-  -- The contribution of each zero.
   have hzero (p) (hp : p ∈ Z) :
       integralTopForm o ((mextDeriv (RoughForm.ofFunction I (ψ p))).wedge η) =
         -integralTopForm o (fun x ↦ ψ p x • f x) - 2 * π * Circle.degree (d p).toBasedLoop := by
     have hgZ' (x) (hx : x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) (b p)) (hx0 : x ≠ 0) :
-        σ (g p x) ≠ 0 := hσZ _ fun h ↦ hx0 (hgZ p hp x hx h)
+        σ (g p x) ≠ 0 := mt (hZ _).1 fun h ↦ hx0 (hgZ p hp x hx h)
     exact integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree o hL (hg p hp)
       (ho p hp) (hr p hp) (hbU p hp) (hg₂ p hp) (hψ p hp) (hψr p hp) (hψb p hp) (he p hp)
       (hW p hp) (hbW p hp) (he₁ p hp) (θ p) (hθ p hp)
@@ -421,8 +348,10 @@ theorem integralTopForm_lineCurvatureForm_eq_neg_two_pi_mul_sum_degree [CompactS
       (IntegrableTopForm.sum b₂ _ Z fun p hp ↦ hi (hψ p hp)),
     integralTopForm_sum o _ Z fun p hp ↦ hi (hψ p hp),
     integralTopForm_one_sub_sum_smul_eq_sum o hf (fun x hx ↦ (hloc x hx).1)
-      (fun x hx ↦ (hloc x hx).2) hψ hψs hsψ,
-    Finset.sum_congr rfl hzero, Finset.sum_sub_distrib, Finset.sum_neg_distrib, Finset.mul_sum]
+      (fun x hx ↦ (hloc x hx).2) hψ hψs hsψ]
+  -- In degree `1 + 1 = 2` the cast is the identity.
+  simp only [LinearEquiv.cast_apply, cast_eq, Finset.sum_congr rfl hzero, Finset.sum_sub_distrib,
+    Finset.sum_neg_distrib, Finset.mul_sum]
   ring
 
 end CovariantDerivative.IsHermitianLine
