@@ -14,10 +14,10 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
 import TauCeti.Analysis.Normed.Ring.Units
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 
 /-!
 # The exponential and local logarithm of the unitary Lie algebra of a Hermitian form
@@ -207,15 +207,9 @@ theorem norm_logU_le_neg_log_one_sub (g : Matrix.unitaryGroupOf J)
 theorem norm_logU_le (g : Matrix.unitaryGroupOf J)
     (hg : ‖(g.val.val : Matrix n n ℂ) - 1‖ < 2⁻¹) :
     ‖((logU g hg : Matrix.unitaryLieAlgebraOf J) : Matrix n n ℂ)‖ ≤
-      2 * ‖(g.val.val : Matrix n n ℂ) - 1‖ := by
-  set r : ℝ := ‖(g.val.val : Matrix n n ℂ) - 1‖
-  have hr_pos : 0 < 1 - r := by linarith
-  have hlog := Real.one_sub_inv_le_log_of_pos hr_pos
-  refine (norm_logU_le_neg_log_one_sub g hg).trans ?_
-  have hdiv : (1 - r)⁻¹ - 1 ≤ 2 * r := by
-    rw [sub_le_iff_le_add, inv_le_iff_one_le_mul₀' hr_pos]
-    nlinarith [norm_nonneg ((g.val.val : Matrix n n ℂ) - 1)]
-  linarith
+      2 * ‖(g.val.val : Matrix n n ℂ) - 1‖ :=
+  (norm_logU_le_neg_log_one_sub g hg).trans
+    (Real.neg_log_one_sub_le_two_mul (norm_nonneg _) (by simpa [one_div] using hg.le))
 
 /-- On the radius-`1 / 2` Frobenius ball, `logU` sends inverses to negatives. -/
 theorem logU_inv (g : Matrix.unitaryGroupOf J)

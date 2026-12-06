@@ -11,8 +11,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Analytic.Constructions
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Normed.Field.NatCast
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 
 /-!
 # Convergence of the logarithm series in a Banach algebra
@@ -156,10 +156,7 @@ end Normed
 theorem norm_log_le_neg_log_one_sub {A : Type*} [NormedRing A] [NormedAlgebra ℚ A]
     [CompleteSpace A] {y : A} (hy : ‖y - 1‖ < 1) :
     ‖log y‖ ≤ -Real.log (1 - ‖y - 1‖) := by
-  have hreal : HasSum (fun k : ℕ ↦ ‖y - 1‖ ^ k / (k : ℝ)) (-Real.log (1 - ‖y - 1‖)) := by
-    have h := Real.hasSum_pow_div_log_of_abs_lt_one (x := ‖y - 1‖)
-      (by rwa [abs_of_nonneg (norm_nonneg _)])
-    exact (hasSum_nat_add_iff' 1).mp (by simpa [Nat.cast_add_one] using h)
+  have hreal := Real.hasSum_pow_div_natCast (x := ‖y - 1‖) (by rwa [abs_of_nonneg (norm_nonneg _)])
   refine (hasSum_log_of_norm_sub_one_lt_one ℚ hy).norm_le_of_bounded hreal fun k ↦ ?_
   rcases k with _ | k
   · simp
