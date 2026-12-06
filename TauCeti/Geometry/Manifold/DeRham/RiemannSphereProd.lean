@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Category.TopCat.Sphere
 public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.RiemannSphere
@@ -76,8 +77,9 @@ open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti
 
-/-- The stereographic homeomorphism of the Riemann sphere with the standard `2`-sphere. -/
-private def onePointHomeomorphTopCatSphere : OnePoint ℂ ≃ₜ TopCat.sphere.{0} 2 :=
+/-- The stereographic homeomorphism of the Riemann sphere with the standard `2`-sphere
+`TopCat.sphere 2`, the unit sphere of `ℝ³`. -/
+def onePointHomeomorphTopCatSphere : OnePoint ℂ ≃ₜ TopCat.sphere.{0} 2 :=
   (onePointEquivSphereOfFinrankEq (by simp)).trans Homeomorph.ulift.symm
 
 /-- **The second de Rham cohomology of `S² × S²` is two-dimensional.** The de Rham isomorphism
