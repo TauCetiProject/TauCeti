@@ -107,9 +107,7 @@ multiplicative norm. -/
 @[simp]
 theorem supNorm_mul (p q : K[X]) : (p * q).supNorm = p.supNorm * q.supNorm := by
   let v : AbsoluteValue K ℝ := NormMulClass.isAbsoluteValue_norm.toAbsoluteValue
-  have hv (f : K[X]) : f.supNorm = f.gaussNorm v 1 := by
-    simp [supNorm, gaussNorm, v]
-  rw [hv, hv, hv]
+  simp only [supNorm_eq_gaussNorm v fun _ ↦ rfl]
   exact Polynomial.gaussNorm_mul (v := v) IsUltrametricDist.isNonarchimedean_norm one_pos p q
 
 /-- Over an ultrametric normed ring with multiplicative norm and `‖1‖ = 1`,
