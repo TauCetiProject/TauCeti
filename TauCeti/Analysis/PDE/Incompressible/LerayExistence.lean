@@ -189,22 +189,6 @@ variable {μ : Measure E} [μ.IsAddHaarMeasure] {ν a b : ℝ} {f : ℝ → Lp E
   {u₀ : (solenoidalLp E 2 μ).toSubmodule} {ρ : ℕ → Lp ℝ 2 μ} {u : ℕ → ℝ → SolenoidalW1p E 2 μ}
   {w : ℕ → ℝ → (solenoidalLp E 2 μ).toSubmodule} {v : ℝ → SolenoidalW1p E 2 μ}
 
-/-- The continuous representative of a regularized solution is bounded on `[a, b]` by
-`‖u₀‖ + ∫ₐᵇ ‖f‖`. -/
-private theorem norm_le_of_isLerayRegularizedSolution (hν : 0 ≤ ν)
-    (hf : MemLp f 2 (volume.restrict (Ioo a b))) {ρ' : Lp ℝ 2 μ}
-    {u' : ℝ → SolenoidalW1p E 2 μ} {w' : ℝ → (solenoidalLp E 2 μ).toSubmodule}
-    (h : IsLerayRegularizedSolution ν ρ' f a b u') (hw : ContinuousOn w' (Icc a b))
-    (hae : (fun t ↦ toLpL E 2 μ (u' t)) =ᵐ[volume.restrict (Ioo a b)] w') (hw₀ : w' a = u₀)
-    {t : ℝ} (ht : t ∈ Icc a b) : ‖w' t‖ ≤ ‖u₀‖ + ∫ s in a..b, ‖f s‖ := by
-  have hfi : IntervalIntegrable (fun s ↦ ‖f s‖) volume a b :=
-    (intervalIntegrable_iff_integrableOn_Ioo_of_le (ht.1.trans ht.2)).2
-      (hf.integrable one_le_two).norm
-  have h' := h.norm_le_add_integral hν hf hw hae ht
-  rw [hw₀] at h'
-  exact h'.trans (add_le_add le_rfl (intervalIntegral.integral_mono_interval le_rfl ht.1 ht.2
-    (.of_forall fun _ ↦ norm_nonneg _) hfi))
-
 /-- An almost everywhere limit in time of regularized solutions is essentially bounded by
 `‖u₀‖ + ∫ₐᵇ ‖f‖`. -/
 private theorem ae_norm_le_of_tendsto (hν : 0 ≤ ν) (hf : MemLp f 2 (volume.restrict (Ioo a b)))
@@ -218,8 +202,8 @@ private theorem ae_norm_le_of_tendsto (hν : 0 ≤ ν) (hf : MemLp f 2 (volume.r
   filter_upwards [hconv, ae_all_iff.2 hae, ae_restrict_mem measurableSet_Ioo] with t ht ht' htI
   have hn := ht.norm
   simp only [Submodule.norm_coe, ht'] at hn
-  exact le_of_tendsto' hn fun n ↦ norm_le_of_isLerayRegularizedSolution hν hf (hu n) (hw n)
-    (hae n) (hw₀ n) (Ioo_subset_Icc_self htI)
+  exact le_of_tendsto' hn fun n ↦ hw₀ n ▸
+    (hu n).norm_le_add_integral_Icc hν hf (hw n) (hae n) (Ioo_subset_Icc_self htI)
 
 /-- The right side of the weak formulation of a regularized solution, tested with `z`, is
 integrable in time. -/
@@ -701,8 +685,8 @@ theorem exists_subseq_isLerayHopfSolution (hd : finrank ℝ E ∈ Icc 2 3) (hν 
     rw [Real.norm_eq_abs, ht]
     refine (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
     rw [Submodule.norm_coe]
-    exact norm_le_of_isLerayRegularizedSolution hν.le hf (hu (φ n)) (hw (φ n)) (hae (φ n))
-      (hw₀ (φ n)) (Ioo_subset_Icc_self htI)
+    exact hw₀ (φ n) ▸ (hu (φ n)).norm_le_add_integral_Icc hν.le hf (hw (φ n)) (hae (φ n))
+      (Ioo_subset_Icc_self htI)
   · filter_upwards [hconv] with t ht
     exact ht.inner tendsto_const_nhds
 

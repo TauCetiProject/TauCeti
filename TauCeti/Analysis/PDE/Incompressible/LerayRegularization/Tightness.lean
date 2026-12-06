@@ -60,10 +60,10 @@ inequality of Ou-Iang type then gives (`TauCeti.IsLerayRegularizedSolution.inner
 
 `(∫ ψ ‖u(t)‖²)^{1/2} ≤ (∫ ψ ‖u₀‖² + 2LK)^{1/2} + ∫ₐᵇ (∫ ψ ‖ℙf‖²)^{1/2}`,
 
-where `K` depends only on `ν`, `‖u₀‖₂`, `∫ₐᵇ ‖f‖₂`, `b - a`, `d` and `‖ρ‖₁`. For the rescaled
-weights `x ↦ 1 - χ(x / R)` (`TauCeti.exists_forall_isTailWeight`), with `χ` a bump equal to `1` on
-the unit ball,
-`L` is a multiple of `1 / R`, and the right side tends to zero as `R → ∞` by dominated convergence.
+where `K` depends only on `ν`, `‖u₀‖₂`, `∫ₐᵇ ‖f‖₂`, `b - a`, `d` and `‖ρ‖₁`. For the tail weights
+`ψ_R` of `TauCeti.exists_forall_isTailWeight`, which vanish on `B(0, R)` and equal `1` outside
+`closedBall 0 (2R)`, `L` is a multiple of `1 / R`, and the right side tends to zero as `R → ∞`
+by dominated convergence.
 The bound keeps the spatial tails of both `u₀` and `ℙf`: a bound through the total size of `f`
 could not control the tail of `f`.
 
@@ -527,14 +527,12 @@ end IsLerayRegularizedSolution
 
 /-! ### The localized energy bound -/
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The constants of the energy bound are nonnegative: `0 ≤ ‖x‖ + ∫ₐᵇ ‖f‖` and
-`0 ≤ b - a + (2ν)⁻¹`. -/
-private theorem energyConstants_nonneg {X Y : Type*} [SeminormedAddCommGroup X]
-    [SeminormedAddCommGroup Y] (x : X) (f : ℝ → Y) {a b ν : ℝ} (hab : a ≤ b) (hν : 0 ≤ ν) :
-    0 ≤ ‖x‖ + ∫ s in a..b, ‖f s‖ ∧ 0 ≤ b - a + (2 * ν)⁻¹ :=
-  ⟨add_nonneg (norm_nonneg x) (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _),
-    add_nonneg (sub_nonneg.2 hab) (inv_nonneg.2 (mul_nonneg zero_le_two hν))⟩
+/-- The time constant of the energy bound is nonnegative: `0 ≤ b - a + (2ν)⁻¹`. The other
+constant, `‖w a‖ + ∫ₐᵇ ‖f‖`, is nonnegative by
+`TauCeti.IsLerayRegularizedSolution.norm_add_integral_nonneg`. -/
+private theorem energyTimeConstant_nonneg {a b ν : ℝ} (hab : a ≤ b) (hν : 0 ≤ ν) :
+    0 ≤ b - a + (2 * ν)⁻¹ :=
+  add_nonneg (sub_nonneg.2 hab) (inv_nonneg.2 (mul_nonneg zero_le_two hν))
 
 section Volume
 
@@ -637,17 +635,11 @@ private theorem ae_rest_le (h : IsLerayRegularizedSolution ν ρ f a b u) (hψ :
       L * (ν + 2 * (eLpNorm ρ 1 volume).toReal * ‖WeakDerivStep.toLpFourL (F := E) hd‖ ^ 2 *
         (‖w a‖ + ∫ s in a..b, ‖f s‖)) * ‖u r‖ ^ 2 := by
   have hL : 0 ≤ L := hψ.bound_nonneg
-  have hfi : IntegrableOn (fun s ↦ ‖f s‖) (Ioo a b) := (hf.integrable one_le_two).norm
   filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with r hr hrI
-  have hrI' := Ioo_subset_Icc_self hrI
-  have hab : a ≤ b := hrI'.1.trans hrI'.2
   have hnorm : ‖(toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))‖ ≤
       ‖w a‖ + ∫ s in a..b, ‖f s‖ := by
     rw [Submodule.norm_coe, hr]
-    exact (h.norm_le_add_integral hν.le hf hw hae hrI').trans (add_le_add le_rfl
-      (intervalIntegral.integral_mono_interval le_rfl hrI'.1 hrI'.2
-        (.of_forall fun _ ↦ norm_nonneg _) (hfi.intervalIntegrable_of_mem_Icc
-          (left_mem_Icc.2 hab) (right_mem_Icc.2 hab))))
+    exact h.norm_le_add_integral_Icc hν.le hf hw hae (Ioo_subset_Icc_self hrI)
   refine (hψ.neg_mul_gradientForm_sub_lerayConvectiveL_cutoffL_le hd hν.le hρ (u r)).trans
     (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ hL) (sq_nonneg _))
   gcongr
@@ -659,7 +651,8 @@ private theorem integral_norm_sq_le (h : IsLerayRegularizedSolution ν ρ f a b 
     (hf : MemLp f 2 (volume.restrict (Ioo a b))) (hw : ContinuousOn w (Icc a b))
     (hae : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w) (hab : a ≤ b) :
     ∫ r in Ioo a b, ‖u r‖ ^ 2 ≤ (‖w a‖ + ∫ s in a..b, ‖f s‖) ^ 2 * (b - a + (2 * ν)⁻¹) := by
-  obtain ⟨hM0, hc'⟩ := energyConstants_nonneg (w a) f hab hν.le
+  have hM0 : 0 ≤ ‖w a‖ + ∫ s in a..b, ‖f s‖ := norm_add_integral_nonneg hab
+  have hc' := energyTimeConstant_nonneg hab hν.le
   have h2 := h.eLpNorm_two_le hν hf hw hae
   rw [h.memLp.eLpNorm_two_eq_ofReal_sqrt_integral,
     ENNReal.ofReal_le_ofReal_iff (mul_nonneg hM0 (Real.sqrt_nonneg _))] at h2
@@ -687,7 +680,7 @@ private theorem intervalIntegral_rest_le (h : IsLerayRegularizedSolution ν ρ f
   have hL : 0 ≤ L := hψ.bound_nonneg
   have hκ : 0 ≤ (ν + 2 * (eLpNorm ρ 1 volume).toReal *
       ‖WeakDerivStep.toLpFourL (F := E) hd‖ ^ 2 * (‖w a‖ + ∫ s in a..b, ‖f s‖)) :=
-    add_nonneg hν.le (mul_nonneg (by positivity) (energyConstants_nonneg (w a) f hab hν.le).1)
+    add_nonneg hν.le (mul_nonneg (by positivity) (norm_add_integral_nonneg hab))
   have hK : IntegrableOn (fun r ↦ L * (ν + 2 * (eLpNorm ρ 1 volume).toReal *
       ‖WeakDerivStep.toLpFourL (F := E) hd‖ ^ 2 * (‖w a‖ + ∫ s in a..b, ‖f s‖)) * ‖u r‖ ^ 2)
       (Ioo a b) :=
@@ -796,7 +789,8 @@ theorem inner_smulL_le (h : IsLerayRegularizedSolution ν ρ f a b u) (hψ : IsT
   set M := ‖w a‖ + ∫ s in a..b, ‖f s‖
   set κ := ν + 2 * (eLpNorm ρ 1 volume).toReal * ‖WeakDerivStep.toLpFourL (F := E) hd‖ ^ 2 * M
   set c' := b - a + (2 * ν)⁻¹
-  obtain ⟨hM0, hc'⟩ := energyConstants_nonneg (w a) f hab hν.le
+  have hM0 : 0 ≤ M := norm_add_integral_nonneg hab
+  have hc' : 0 ≤ c' := energyTimeConstant_nonneg hab hν.le
   have hK : 0 ≤ κ * (M ^ 2 * c') :=
     mul_nonneg (add_nonneg hν.le (mul_nonneg (by positivity) hM0)) (mul_nonneg (sq_nonneg M) hc')
   -- The Ou-Iang inequality, with the force term as the only remaining forcing.
@@ -907,7 +901,8 @@ theorem eventually_forall_integral_compl_ball_le (hν : 0 < ν)
   set M := ‖u₀‖ + ∫ s in a..b, ‖f s‖
   set c' := b - a + (2 * ν)⁻¹
   set K := (ν + 2 * ‖WeakDerivStep.toLpFourL (F := E) hd‖ ^ 2 * M) * (M ^ 2 * c') with hK
-  obtain ⟨hM0, hc'⟩ := energyConstants_nonneg u₀ f hab hν.le
+  have hM0 : 0 ≤ M := IsLerayRegularizedSolution.norm_add_integral_nonneg (w := fun _ ↦ u₀) hab
+  have hc' : 0 ≤ c' := energyTimeConstant_nonneg hab hν.le
   -- The tail of `u₀`, the error term and the tail of `ℙ f` all vanish at large scales.
   have hA := tendsto_integral_mul_of_isTailWeight hψt hψ0 (μ := volume)
     ((Lp.memLp (u₀ : Lp E 2 (volume : Measure E))).integrable_norm_pow two_ne_zero)

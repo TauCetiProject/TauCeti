@@ -25,8 +25,9 @@ control them.
 This file provides multiplication by `ψ` as a bounded symmetric operator on `L²`
 (`TauCeti.IsTailWeight.smulL`, the multiplication operator `MeasureTheory.Lp.multiplicationOperator`
 of the `L^∞` class of `ψ`), the weighted energy `⟪g, ψ g⟫ = ∫ ψ ‖g‖²` and its Cauchy–Schwarz
-inequality, `L^∞` bounds for `ψ` and its gradient, tail weights `1 - χ(x / R)` at every scale `R`
-with gradient bound a multiple of `1 / R` (`TauCeti.exists_forall_isTailWeight`), and the
+inequality, `L^∞` bounds for `ψ` and its gradient, tail weights at every scale `R`, vanishing on
+`B(0, R)` and equal to `1` outside `closedBall 0 (2R)`, with gradient bound a multiple of `1 / R`
+(`TauCeti.exists_forall_isTailWeight`), and the
 vanishing of weighted tails of a fixed integrable function
 (`TauCeti.tendsto_integral_mul_of_isTailWeight`).
 -/
@@ -169,11 +170,12 @@ section Scale
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- **Tail weights at every scale.** There are a constant `C` and, for every `R > 0`, a tail weight
 `ψ R` with gradient bound `C / R` that vanishes on the ball of radius `R` and equals `1` outside
-the closed ball of radius `2R`. These are `1 - χ_R` for the dilated cutoffs `χ_R` of
-`TauCeti.exists_forall_contDiff_cutoff_ball_norm_laplacian_le`. -/
+the closed ball of radius `2R`. -/
 theorem exists_forall_isTailWeight [FiniteDimensional ℝ E] :
     ∃ C : ℝ, ∃ ψ : ℝ → E → ℝ, ∀ R, 0 < R → IsTailWeight (ψ R) (C / R) ∧
       (∀ x, ‖x‖ < R → ψ R x = 0) ∧ ∀ x, 2 * R < ‖x‖ → ψ R x = 1 := by
+  -- Take `ψ R = 1 - χ R` for the cutoffs `χ R` of
+  -- `exists_forall_contDiff_cutoff_ball_norm_laplacian_le`.
   obtain ⟨C, hC⟩ := exists_forall_contDiff_cutoff_ball_norm_laplacian_le (E := E)
   choose! χ hχ using hC
   refine ⟨C, fun R x ↦ 1 - χ R x, fun R hR ↦ ?_⟩
