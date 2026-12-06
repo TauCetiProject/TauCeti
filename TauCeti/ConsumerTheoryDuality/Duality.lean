@@ -27,7 +27,7 @@ problems are dual to each other.
 * `indirectUtility_expenditure`: for `u` continuous on the orthant and a level `ū ≥ u 0` reached by
   some nonnegative bundle, `v(p, e(p, ū)) = ū`. No nonsatiation is assumed. The two inequalities
   are `le_indirectUtility_expenditure`, which needs only upper semicontinuity, and
-  `indirectUtility_expenditure_le`, which needs no reachable level.
+  `indirectUtility_expenditure_le`, which needs only lower semicontinuity and no reachable level.
 * `hicksianDemand_eq_marshallianDemand`: for `u` continuous on the orthant and a reachable level
   `ū`, the Hicksian demand at `(p, ū)` is the Marshallian demand at `(p, e(p, ū))`, again with no
   nonsatiation. The inclusion `marshallianDemand_expenditure_subset_hicksianDemand` needs only upper
@@ -35,8 +35,9 @@ problems are dual to each other.
 
 Upper semicontinuity of `u` gives existence of both demands. In the first pair of statements,
 local nonsatiation rules out a bundle of utility at least `v(p, m)` costing less than `m`. In the
-second pair, continuity of `u` rules out a bundle of utility above `ū` costing at most `e(p, ū)`:
-shrinking it slightly towards `0` would reach `ū` more cheaply (`expenditure_lt_dotProduct`).
+second pair, lower semicontinuity of `u` rules out a bundle of utility above `ū` costing at most
+`e(p, ū)`: shrinking it slightly towards `0` would reach `ū` more cheaply
+(`expenditure_lt_dotProduct`).
 
 ## References
 
@@ -112,10 +113,10 @@ theorem le_indirectUtility_expenditure (hu : UpperSemicontinuousOn u (Ici 0)) (h
   exact (mem_hicksianDemand_iff.1 hx).2.1.trans <| le_indirectUtility_of_upperSemicontinuousOn hu hp
     (mem_budgetSet_expenditure_of_mem_hicksianDemand hx)
 
-/-- For `u` continuous on the orthant, prices with positive coordinates and a level `ū ≥ u 0`, the
-indirect utility at the income `e(p, ū)` is at most `ū`. If no bundle reaches `ū`, then
-`e(p, ū) = 0` and the indirect utility there is `u 0`. -/
-theorem indirectUtility_expenditure_le (hu : ContinuousOn u (Ici 0)) (hp : ∀ i, 0 < p i)
+/-- For `u` lower semicontinuous on the orthant, prices with positive coordinates and a level
+`ū ≥ u 0`, the indirect utility at the income `e(p, ū)` is at most `ū`. If no bundle reaches `ū`,
+then `e(p, ū) = 0` and the indirect utility there is `u 0`. -/
+theorem indirectUtility_expenditure_le (hu : LowerSemicontinuousOn u (Ici 0)) (hp : ∀ i, 0 < p i)
     (h0 : u 0 ≤ ū) : indirectUtility u p (expenditure u p ū) ≤ ū := by
   refine indirectUtility_le (nonempty_budgetSet p (expenditure_nonneg fun i => (hp i).le))
     fun y hy => le_of_not_gt fun hyu => ?_
@@ -123,7 +124,8 @@ theorem indirectUtility_expenditure_le (hu : ContinuousOn u (Ici 0)) (hp : ∀ i
   have hy0 : y ≠ 0 := by
     rintro rfl
     exact h0.not_gt hyu
-  exact (expenditure_lt_dotProduct hp hy₀ hy0 (hu y hy₀) hyu).not_ge hycost
+  exact (expenditure_lt_dotProduct hp hy₀ hy0 (hu.lowerSemicontinuousWithinAt hy₀) hyu).not_ge
+    hycost
 
 /-- **Duality, from levels to incomes.** For `u` continuous on the orthant, prices with positive
 coordinates and a level `ū ≥ u 0` reached by some nonnegative bundle, the indirect utility at the
@@ -131,7 +133,7 @@ income `e(p, ū)` is `ū`: `v(p, e(p, ū)) = ū`. No nonsatiation is assumed. -/
 theorem indirectUtility_expenditure (hu : ContinuousOn u (Ici 0)) (hp : ∀ i, 0 < p i)
     (h0 : u 0 ≤ ū) (hū : ∃ y, 0 ≤ y ∧ ū ≤ u y) :
     indirectUtility u p (expenditure u p ū) = ū :=
-  (indirectUtility_expenditure_le hu hp h0).antisymm
+  (indirectUtility_expenditure_le hu.lowerSemicontinuousOn hp h0).antisymm
     (le_indirectUtility_expenditure hu.upperSemicontinuousOn hp hū)
 
 /-- For `u` upper semicontinuous on the orthant, prices with positive coordinates and a level `ū`
@@ -165,7 +167,7 @@ theorem hicksianDemand_eq_marshallianDemand (hu : ContinuousOn u (Ici 0)) (hp : 
   rcases le_or_gt (u 0) ū with h0 | h0
   · -- Nothing affordable at the income `e(p, ū)` exceeds `ū`.
     exact (le_indirectUtility_of_upperSemicontinuousOn hu.upperSemicontinuousOn hp hy).trans
-      ((indirectUtility_expenditure_le hu hp h0).trans hxu)
+      ((indirectUtility_expenditure_le hu.lowerSemicontinuousOn hp h0).trans hxu)
   · -- The zero bundle reaches `ū`, so `e(p, ū) = 0` and only the zero bundle is affordable.
     rw [expenditure_of_le_apply_zero (fun i => (hp i).le) h0.le, budgetSet_zero_income hp]
       at hxb hy

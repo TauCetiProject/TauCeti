@@ -11,7 +11,7 @@ public import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Instances.Matrix
-import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Hicksian demand and the expenditure function
@@ -39,8 +39,8 @@ so form the upper contour set `{x | 0 ≤ x ∧ ū ≤ u x}`.
   Hicksian demand at nonnegative prices as the bundles of the upper contour set costing exactly
   the expenditure.
 * `expenditure_lt_dotProduct`: for prices with positive coordinates, a nonzero nonnegative bundle
-  whose utility exceeds `ū`, and at which `u` is continuous, costs strictly more than the
-  expenditure, since shrinking it slightly towards `0` keeps its utility above `ū`.
+  whose utility exceeds `ū`, and at which `u` is lower semicontinuous, costs strictly more than
+  the expenditure, since shrinking it slightly towards `0` keeps its utility above `ū`.
 * `concaveOn_expenditure`, `expenditure_smul`, `expenditure_mono`: for every `u` and `ū`, the
   expenditure function is concave on the closed orthant of prices, positively homogeneous of
   degree one, and monotone in the prices.
@@ -126,18 +126,20 @@ theorem expenditure_of_le_apply_zero (hp : 0 ≤ p) (h : ū ≤ u 0) : expenditu
     (expenditure_nonneg hp)
 
 /-- For prices with positive coordinates, a nonzero nonnegative bundle whose utility exceeds the
-level `ū`, and at which `u` is continuous within the orthant, costs strictly more than the
-expenditure. -/
+level `ū`, and at which `u` is lower semicontinuous within the orthant, costs strictly more than
+the expenditure. -/
 theorem expenditure_lt_dotProduct (hp : ∀ i, 0 < p i) {y : ι → ℝ} (hy : 0 ≤ y) (hy₀ : y ≠ 0)
-    (hcont : ContinuousWithinAt u (Ici 0) y) (hyu : ū < u y) : expenditure u p ū < p ⬝ᵥ y := by
+    (hcont : LowerSemicontinuousWithinAt u (Ici 0) y) (hyu : ū < u y) :
+    expenditure u p ū < p ⬝ᵥ y := by
   have hpy : 0 < p ⬝ᵥ y := dotProduct_pos hp hy hy₀
   -- For `t < 1` close to `1`, the bundle `t • y` still exceeds `ū` and costs `t (p ⬝ᵥ y)`.
-  have hc : ContinuousWithinAt (fun t : ℝ => u (t • y)) (Ioo 0 1) 1 :=
-    hcont.comp_of_eq (continuous_id.smul continuous_const).continuousWithinAt
-      (fun t ht => smul_nonneg ht.1.le hy) (one_smul ℝ y)
+  rw [← one_smul ℝ y] at hcont
+  have hc : LowerSemicontinuousWithinAt (fun t : ℝ => u (t • y)) (Ioo 0 1) 1 :=
+    hcont.comp (g := fun t : ℝ => t • y)
+      (continuous_id.smul continuous_const).continuousWithinAt fun t ht => smul_nonneg ht.1.le hy
   have hev : ∀ᶠ t in 𝓝[<] (1 : ℝ), t ∈ Ioo 0 1 ∧ ū < u (t • y) := by
-    rw [ContinuousWithinAt, nhdsWithin_Ioo_eq_nhdsLT one_pos, one_smul] at hc
-    exact Filter.Eventually.and (Ioo_mem_nhdsLT one_pos) (hc.eventually_const_lt hyu)
+    rw [← nhdsWithin_Ioo_eq_nhdsLT one_pos]
+    exact Filter.Eventually.and self_mem_nhdsWithin (hc ū (by simpa using hyu))
   obtain ⟨t, ht, htu⟩ := hev.exists
   calc expenditure u p ū ≤ p ⬝ᵥ (t • y) :=
         expenditure_le_dotProduct (fun i => (hp i).le) (smul_nonneg ht.1.le hy) htu.le

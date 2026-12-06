@@ -16,7 +16,7 @@ import TauCeti.Algebra.BigOperators.Ring.Finset
 # Dot product lemmas
 
 A nonnegative vector paired with strictly positive weights has dot product zero precisely when
-the vector is zero.
+the vector is zero, and strictly positive dot product when the vector is nonzero.
 
 Over an infinite integral domain, finitely many nonzero vectors are simultaneously paired
 nontrivially with a single vector: no finite union of the hyperplanes `v ⬝ᵥ w = 0` covers the whole
@@ -47,6 +47,8 @@ The dot product of a vector with the characteristic vector of a finset is its su
   characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
 * `Matrix.indicator_one_dotProduct_indicator_one`: the dot product of two characteristic vectors
   is the cardinality of the intersection of their finsets.
+* `dotProduct_pos`: the dot product of a strictly positive vector with a nonzero nonnegative
+  vector is strictly positive.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
   with strictly positive weights vanishes.
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
@@ -147,6 +149,15 @@ theorem indicator_one_dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] 
   simp [Set.indicator_apply]
 
 end Matrix
+
+/-- The dot product of a vector with strictly positive entries and a nonzero nonnegative vector
+is strictly positive. -/
+theorem dotProduct_pos {n R : Type*} [Fintype n] [Semiring R] [PartialOrder R]
+    [IsStrictOrderedRing R] {v y : n → R} (hv : ∀ j, 0 < v j) (hy : 0 ≤ y) (hy0 : y ≠ 0) :
+    0 < v ⬝ᵥ y := by
+  obtain ⟨j, hj⟩ := Function.ne_iff.1 hy0
+  exact Finset.sum_pos' (fun k _ => mul_nonneg (hv k).le (hy k))
+    ⟨j, Finset.mem_univ j, mul_pos (hv j) ((hy j).lt_of_ne' hj)⟩
 
 namespace TauCeti
 

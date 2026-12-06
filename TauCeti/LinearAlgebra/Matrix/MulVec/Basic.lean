@@ -18,6 +18,7 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -30,9 +31,8 @@ of a root operator reaches the vector it acts on.
 
 Over an ordered semiring, multiplication by an entrywise nonnegative matrix is monotone and
 preserves nonnegativity, a dot product with a vector of entries at least `1` bounds each
-coordinate of a nonnegative vector, and a dot product of a strictly positive vector with a nonzero
-nonnegative vector is strictly positive. Hence a matrix whose row `i` is strictly positive sends a
-nonzero nonnegative vector to one whose coordinate `i` is strictly positive.
+coordinate of a nonnegative vector, and a matrix whose row `i` is strictly positive sends a nonzero
+nonnegative vector to one whose coordinate `i` is strictly positive.
 
 When row `i` of a matrix vanishes off the diagonal, coordinate `i` of a product with a vector only
 sees coordinate `i` of that vector. In particular such a matrix maps the coordinate hyperplane
@@ -103,8 +103,6 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   matrix is monotone and preserves nonnegativity.
 * `Matrix.le_dotProduct_of_one_le`: a coordinate of a nonnegative vector is at most its dot
   product with a vector whose entries are at least `1`.
-* `dotProduct_pos`: the dot product of a strictly positive vector with a nonzero nonnegative
-  vector is strictly positive.
 * `Matrix.mulVec_pos`: if row `i` of `A` is strictly positive, then `A` sends a nonzero
   nonnegative vector to one whose coordinate `i` is strictly positive.
 * `Matrix.submatrix_id_castSucc_mulVec_eq_of_mulVec_eq_zero`: a right null vector with unit last
@@ -358,14 +356,6 @@ section StrictOrderedSemiring
 
 variable {R : Type*} [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] {A : Matrix m n R}
   {y : n → R}
-
-/-- The dot product of a vector with strictly positive entries and a nonzero nonnegative vector
-is strictly positive. -/
-theorem _root_.dotProduct_pos {v : n → R} (hv : ∀ j, 0 < v j) (hy : 0 ≤ y) (hy0 : y ≠ 0) :
-    0 < v ⬝ᵥ y := by
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 hy0
-  exact Finset.sum_pos' (fun k _ => mul_nonneg (hv k).le (hy k))
-    ⟨j, Finset.mem_univ j, mul_pos (hv j) ((hy j).lt_of_ne' hj)⟩
 
 /-- If row `i` of `A` is strictly positive, then for a nonzero nonnegative vector `y` the
 coordinate `i` of `A *ᵥ y` is strictly positive. -/
