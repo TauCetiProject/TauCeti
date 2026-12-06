@@ -45,6 +45,12 @@ lemma quotientMk_apply (I : Ideal A) (a : A) : (quotientMk I).hom a = Ideal.Quot
 instance (I : Ideal A) : Epi (quotientMk I) :=
   ⟨fun _ _ h ↦ hom_ext (Ideal.Quotient.algHom_ext R (by simpa using congrArg Hom.hom h))⟩
 
+/-- Any morphism factoring through `quotientMk I` vanishes on `I`. -/
+lemma le_ker_quotientMk_comp (I : Ideal A) {B : CommAlgCat.{v} R} (ψ : of R (A ⧸ I) ⟶ B) :
+    I ≤ RingHom.ker (quotientMk I ≫ ψ).hom := fun a ha ↦ by
+  simp only [RingHom.mem_ker, hom_comp, AlgHom.comp_apply, hom_quotientMk,
+    Ideal.Quotient.mkₐ_eq_mk, (Ideal.Quotient.eq_zero_iff_mem (I := I)).mpr ha, map_zero]
+
 /-- The map `A ⧸ I ⟶ B` induced by an algebra map `φ : A ⟶ B` killing `I`. -/
 noncomputable def quotientLift {I : Ideal A} {B : CommAlgCat.{v} R} (φ : A ⟶ B)
     (hφ : ∀ a ∈ I, φ.hom a = 0) : of R (A ⧸ I) ⟶ B :=

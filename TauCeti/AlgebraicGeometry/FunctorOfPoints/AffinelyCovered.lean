@@ -146,11 +146,8 @@ noncomputable def pointFiberProductEquiv [Finite α] (B : CommAlgCat.{u} R) :
       (pointFiberProduct y).obj B where
   toFun ψ :=
     ⟨fun i ↦ (tensorCofan T).inj i ≫ quotientMk (pointFiberProductIdeal y) ≫ ψ, fun i j ↦ by
-      let I := pointFiberProductIdeal y
-      have hker : I ≤ RingHom.ker (quotientMk I ≫ ψ).hom := fun a ha ↦ by
-        simp only [RingHom.mem_ker, CommAlgCat.hom_comp, AlgHom.comp_apply, hom_quotientMk,
-          Ideal.Quotient.mkₐ_eq_mk, (Ideal.Quotient.eq_zero_iff_mem (I := I)).mpr ha, map_zero]
-      simpa only [Category.assoc] using (pointFiberProductIdeal_le_ker_iff y _).mp hker i j⟩
+      simpa only [Category.assoc] using
+        (pointFiberProductIdeal_le_ker_iff y _).mp (le_ker_quotientMk_comp _ ψ) i j⟩
   invFun s :=
     let σ := (isColimitTensorCofan T).desc (Cofan.mk B s.val)
     have hfac (k : α) : (tensorCofan T).inj k ≫ σ = s.val k :=
@@ -158,39 +155,14 @@ noncomputable def pointFiberProductEquiv [Finite α] (B : CommAlgCat.{u} R) :
     have hker : pointFiberProductIdeal y ≤ RingHom.ker σ.hom :=
       (pointFiberProductIdeal_le_ker_iff y σ).mpr fun i j ↦ by
         rw [hfac i, hfac j, s.property i j]
-    ofHom (Ideal.Quotient.liftₐ (pointFiberProductIdeal y) σ.hom hker)
+    quotientLift σ hker
   left_inv ψ := by
-    let I := pointFiberProductIdeal y
-    let σ := (isColimitTensorCofan T).desc (Cofan.mk B fun i ↦
-      (tensorCofan T).inj i ≫ quotientMk I ≫ ψ)
-    have hfac (k : α) : (tensorCofan T).inj k ≫ σ =
-        (tensorCofan T).inj k ≫ quotientMk I ≫ ψ :=
+    apply (cancel_epi (quotientMk (pointFiberProductIdeal y))).mp
+    refine (quotientMk_comp_quotientLift _ _).trans ?_
+    exact (isColimitTensorCofan T).hom_ext fun ⟨k⟩ ↦
       (isColimitTensorCofan T).fac (Cofan.mk B _) ⟨k⟩
-    apply (cancel_epi (quotientMk I)).mp
-    have hcomp : quotientMk I ≫ ofHom (Ideal.Quotient.liftₐ I σ.hom
-        ((pointFiberProductIdeal_le_ker_iff y σ).mpr fun i j ↦ by
-          rw [hfac i, hfac j]
-          have hker : I ≤ RingHom.ker (quotientMk I ≫ ψ).hom := fun a ha ↦ by
-            simp only [RingHom.mem_ker, CommAlgCat.hom_comp, AlgHom.comp_apply, hom_quotientMk,
-              Ideal.Quotient.mkₐ_eq_mk, (Ideal.Quotient.eq_zero_iff_mem (I := I)).mpr ha, map_zero]
-          simpa only [Category.assoc] using (pointFiberProductIdeal_le_ker_iff y _).mp hker i j)) =
-        σ :=
-      hom_ext (AlgHom.ext fun a ↦ by
-        simp only [CommAlgCat.hom_comp, AlgHom.comp_apply, hom_quotientMk, hom_ofHom,
-          Ideal.Quotient.mkₐ_eq_mk]
-        exact Ideal.Quotient.lift_mk I σ.hom.toRingHom _)
-    rw [hcomp]
-    exact (isColimitTensorCofan T).hom_ext fun ⟨k⟩ ↦ hfac k
-  right_inv s := pointFiberProduct_ext_iff.mpr fun i ↦ by
-    let I := pointFiberProductIdeal y
-    let σ := (isColimitTensorCofan T).desc (Cofan.mk B s.val)
-    have hcomp (hker : I ≤ RingHom.ker σ.hom) :
-        quotientMk I ≫ ofHom (Ideal.Quotient.liftₐ I σ.hom hker) = σ :=
-      hom_ext (AlgHom.ext fun a ↦ by
-        simp only [CommAlgCat.hom_comp, AlgHom.comp_apply, hom_quotientMk, hom_ofHom,
-          Ideal.Quotient.mkₐ_eq_mk]
-        exact Ideal.Quotient.lift_mk I σ.hom.toRingHom hker)
-    exact (congrArg ((tensorCofan T).inj i ≫ ·) (hcomp _)).trans
+  right_inv s := pointFiberProduct_ext_iff.mpr fun i ↦
+    (congrArg ((tensorCofan T).inj i ≫ ·) (quotientMk_comp_quotientLift _ _)).trans
       ((isColimitTensorCofan T).fac (Cofan.mk B s.val) ⟨i⟩)
 
 /-- Evaluating `pointFiberProductEquiv` on a morphism `ψ` composes `ψ` with the quotient map and
@@ -209,16 +181,13 @@ noncomputable def coyonedaQuotientTensorIsoPointFiberProduct [Finite α] :
     coyoneda.obj (op (CommAlgCat.of R
         ((CommAlgCat.of R (⨂[R] i, T i)) ⧸ pointFiberProductIdeal y))) ≅
       pointFiberProduct y :=
-  NatIso.ofComponents (fun B ↦ (pointFiberProductEquiv y B).toIso)
-    (fun φ ↦ by
-      ext ψ
-      exact pointFiberProduct_ext_iff.mpr fun i ↦ by
-        refine (pointFiberProductEquiv_apply_val y _ (ψ ≫ φ) i).trans ?_
-        have hr : ((pointFiberProduct y).map φ (pointFiberProductEquiv y _ ψ)).val i =
-            ((tensorCofan T).inj i ≫ quotientMk (pointFiberProductIdeal y) ≫ ψ) ≫ φ := by
-          rw [pointFiberProduct_map_val, pointFiberProductEquiv_apply_val]
-        exact (by simp only [Category.assoc] : _ = ((tensorCofan T).inj i ≫
-          quotientMk (pointFiberProductIdeal y) ≫ ψ) ≫ φ).trans hr.symm)
+  NatIso.ofComponents (fun B ↦ (pointFiberProductEquiv y B).toIso) fun φ ↦ by
+    ext ψ
+    refine pointFiberProduct_ext_iff.mpr fun i ↦ ?_
+    exact (pointFiberProductEquiv_apply_val y _ (ψ ≫ φ) i).trans <|
+      (Category.assoc _ _ _).symm.trans <|
+        (congrArg (· ≫ φ) (pointFiberProductEquiv_apply_val y _ ψ i).symm).trans
+          (pointFiberProduct_map_val y φ (pointFiberProductEquiv y _ ψ) i).symm
 
 end Corepresentable
 
