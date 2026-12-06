@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.TensorProduct.Transport
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 
 /-!
@@ -46,9 +47,7 @@ theorem congrLeft_baseChange_periodAction {k K G V₁ V₂ H : Type*}
   have h := Representation.periodAction_baseChange e.symm.toIntertwiningMap g t
   have hcoe : e.toLinearEquiv.symm.toLinearMap = e.symm.toIntertwiningMap.toLinearMap :=
     (Representation.Equiv.toLinearMap_symm e).symm
-  simp only [LinearEquiv.congrLeft_apply, AddEquiv.toFun_eq_coe,
-    LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.refl_apply, ← LinearEquiv.baseChange_symm, LinearEquiv.coe_baseChange]
-  rw [hcoe, ← h, hJ]
+  rw [LinearEquiv.congrLeft_baseChange_apply, LinearEquiv.congrLeft_baseChange_apply,
+    ← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_baseChange, hcoe, ← h, hJ]
 
 end Representation.Equiv
