@@ -215,24 +215,14 @@ private theorem unitsHurwitzOrderHom_zmod_three_injective :
     simp only [h2, QuaternionAlgebra.imK_one] at this
     linear_combination -this
   -- the only such point of the sphere `A² + B² + C² + D² = 4` is `(2, 0, 0, 0)`
-  have hB₀ : B = 0 := by
-    have : B ≤ 2 := by nlinarith [sq_nonneg A, sq_nonneg C, sq_nonneg D]
-    have : -2 ≤ B := by nlinarith [sq_nonneg A, sq_nonneg C, sq_nonneg D]
-    omega
-  have hC₀ : C = 0 := by
-    have : C ≤ 2 := by nlinarith [sq_nonneg A, sq_nonneg B, sq_nonneg D]
-    have : -2 ≤ C := by nlinarith [sq_nonneg A, sq_nonneg B, sq_nonneg D]
-    omega
-  have hD₀ : D = 0 := by
-    have : D ≤ 2 := by nlinarith [sq_nonneg A, sq_nonneg B, sq_nonneg C]
-    have : -2 ≤ D := by nlinarith [sq_nonneg A, sq_nonneg B, sq_nonneg C]
-    omega
-  subst hB₀ hC₀ hD₀
-  have : A ≤ 2 := by nlinarith
-  have : -2 ≤ A := by nlinarith
-  obtain rfl | rfl : A = -1 ∨ A = 2 := by omega
-  · norm_num at hsum
-  · exact Subtype.ext (Units.ext (hγA.trans (by ext <;> norm_num)))
+  have hv : ![A, B, C, D] ∈ SU2.binaryTetrahedralCoords :=
+    SU2.mem_binaryTetrahedralCoords_iff.2 (by simpa [Fin.sum_univ_four] using hsum)
+  have hv₁ : ![A, B, C, D] = ![2, 0, 0, 0] :=
+    (by rw [SU2.binaryTetrahedralCoords_def]; decide : ∀ v ∈ SU2.binaryTetrahedralCoords,
+      (3 : ℤ) ∣ v 0 - 2 → 3 ∣ v 1 → 3 ∣ v 2 → 3 ∣ v 3 → v = ![2, 0, 0, 0]) _ hv hA hB hC hD
+  obtain ⟨rfl, rfl, rfl, rfl⟩ : A = 2 ∧ B = 0 ∧ C = 0 ∧ D = 0 :=
+    ⟨congrFun hv₁ 0, congrFun hv₁ 1, congrFun hv₁ 2, congrFun hv₁ 3⟩
+  exact Subtype.ext (Units.ext (hγA.trans (by ext <;> norm_num)))
 
 /-- **Reduction modulo `3` identifies `O_Hˣ` with the norm-one group of `ℍ[𝔽₃,-1,-1]`.** It is
 injective, and both groups have `24` elements. -/
