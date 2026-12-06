@@ -7,15 +7,14 @@ module
 
 public import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Length
 public import TauCeti.RingTheory.Norm.FiniteAlgebra
-
-import TauCeti.RingTheory.NormTrace.BaseChange
+public import TauCeti.RingTheory.Norm.Projective
 
 /-!
 # Specialization of norms in affine fibres
 
 The norm in a finite affine fibre is a product of the norms in the residue fields of the
 primes over the base point, weighted by the lengths of the local rings of the fibre. For a
-finite free algebra, this is the specialization of the norm in the base ring.
+finite projective algebra, this is the specialization of the norm in the base ring.
 
 The specialization formula adapts AxiomMath/Mordell at revision
 `5678849972bbad0fb58362c61b553f413a33c86a`,
@@ -52,14 +51,15 @@ theorem norm_fiber_tmul_eq_finprod_norm_pow_length
   rw [p.primesOverResidueFieldFiberEquiv_apply_algebraMap q s] at h
   exact congrArg (· ^ _) h
 
-/-- For a finite free algebra, the specialization of the base-ring norm at a prime
+/-- For a finite projective algebra, the specialization of the base-ring norm at a prime
 is the product of the residue-field norms in its fibre with their local lengths. -/
-theorem algebraMap_norm_eq_finprod_norm_pow_length [Module.Free R S]
-    [Module.Finite R S] (s : S) :
-    algebraMap R p.ResidueField (Algebra.norm R s) =
+theorem algebraMap_projectiveNorm_eq_finprod_norm_pow_length [Module.Finite R S]
+    [Module.Projective R S] (s : S) :
+    algebraMap R p.ResidueField (Algebra.projectiveNorm R s) =
       ∏ᶠ q : p.primesOver S,
         @Algebra.norm p.ResidueField q.val.ResidueField _ _ (p.primesOverResidueAlgebra q)
           (algebraMap S q.val.ResidueField s) ^ (p.primesOverFiberLength q).toNat := by
-  rw [← TauCeti.Algebra.norm_baseChange_tmul, norm_fiber_tmul_eq_finprod_norm_pow_length]
+  rw [← Algebra.projectiveNorm_baseChange_tmul, Algebra.projectiveNorm_eq_norm,
+    norm_fiber_tmul_eq_finprod_norm_pow_length]
 
 end Ideal

@@ -39,6 +39,11 @@ of `R \ p` is the localization of `B` at `q`
   `1 ⊗ b` to the class of `b` (`Ideal.Fiber.algEquivQuotientLocalizationAtPrime_one_tmul`).
 * `Ideal.Fiber.algEquivQuotientMap`: for a maximal ideal `p`, the fibre ring `κ(p) ⊗[R] B` is
   `B ⧸ p B`, sending `1 ⊗ b` to the class of `b` (`Ideal.Fiber.algEquivQuotientMap_one_tmul`).
+* `Ideal.primesOverResidueFieldFiberEquiv`: corresponding primes of the source and fibre have
+  isomorphic residue fields over `κ(p)`. The equivalence sends the value of `b` to the value of
+  `1 ⊗ b` (`Ideal.primesOverResidueFieldFiberEquiv_apply_algebraMap`).
+* `Ideal.isUnit_one_tmul_iff_forall_notMem`: `1 ⊗ b` is a unit in the fibre exactly when `b` lies
+  in none of the primes over `p`.
 
 The identification `Ideal.Fiber.algEquivQuotientMap` follows the one in Mathlib's private
 `Algebra.QuasiFinite.finite_of_isArtinianRing_of_isLocalRing`.
