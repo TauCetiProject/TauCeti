@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
+public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
@@ -36,7 +37,10 @@ some `y ∈ s` the two agree on a neighbourhood of `y`
 (`TauCeti.SmoothTwoForm.IsMomentMap.eventually_apply_comp_eq`). Equivariance makes the set
 where they agree invariant, so an equivariant partial diffeomorphism restricts to an invariant
 open neighbourhood of an orbit on which they agree
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_restrOpen_apply_eq`).
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_restrOpen_apply_eq`). Without equivariance
+of the moment maps, the points of the source of an equivariant symplectic partial diffeomorphism
+at which they agree still form an open set
+(`TauCeti.SmoothTwoForm.IsMomentMap.isOpen_setOf_mem_source_and_apply_eq`).
 
 ## Main results
 
@@ -54,6 +58,8 @@ open neighbourhood of an orbit on which they agree
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_restrOpen_apply_eq`: an equivariant
   symplectic partial diffeomorphism restricts to an invariant neighbourhood of an orbit on which
   two equivariant moment maps agree.
+* `TauCeti.SmoothTwoForm.IsMomentMap.isOpen_setOf_mem_source_and_apply_eq`: along an equivariant
+  symplectic partial diffeomorphism, two moment maps agree on an open subset of the source.
 
 ## References
 
@@ -226,6 +232,22 @@ theorem eventually_apply_comp_eq [FiniteDimensional ℝ E]
   filter_upwards [Filter.eventually_all.2 hb] with z hz
   exact b.ext fun i ↦ sub_eq_zero.1 (hz i)
 
+/-- **Moment maps along an equivariant symplectic partial diffeomorphism.** Let `Φ` be a partial
+diffeomorphism from `Y` to `M` which is `G`-equivariant at the points of its source and pulls `σ`
+back to `θ` there, and let `μ` and `μ'` be moment maps of the actions of `G` on `(M, σ)` and on
+`(Y, θ)`. Then the points of the source of `Φ` at which `μ ∘ Φ` and `μ'` agree form an open set:
+the components of `μ ∘ Φ - μ'` have zero differential on the source. -/
+theorem isOpen_setOf_mem_source_and_apply_eq [FiniteDimensional ℝ E]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (h' : θ.IsMomentMap (InfinitesimalAction.fundamental I G J Y) μ')
+    (Φ : PartialDiffeomorph J I' Y M ∞) (hΦG : ∀ y ∈ Φ.source, ∀ g : G, Φ (g • y) = g • Φ y)
+    (hΦσ : θ.IsSymplecticMapOn σ Φ Φ.source) :
+    IsOpen {y | y ∈ Φ.source ∧ μ (Φ y) = μ' y} :=
+  isOpen_iff_mem_nhds.2 fun _ hy ↦
+    (h.eventually_apply_comp_eq h' Φ.open_source (Φ.contMDiffOn.mdifferentiableOn (by simp)) hΦG
+      (fun _ hz ↦ hΦσ.apply hz) hy.1 hy.2).and (Φ.open_source.mem_nhds hy.1) |>.mono
+      fun _ h ↦ ⟨h.2, h.1⟩
+
 end IsMomentMap
 
 namespace IsEquivariantMomentMap
@@ -250,10 +272,9 @@ theorem exists_restrOpen_apply_eq [FiniteDimensional ℝ E] (hμ : σ.IsEquivari
     obtain ⟨hgy, hΨg⟩ := hΨG g y hy.1
     exact ⟨hgy, by rw [hΨg, hμ.apply_smul, hμ'.apply_smul, hy.2]⟩
   -- It is open: the moment maps agree near each point where they agree.
-  have hS : IsOpen {y | y ∈ Ψ.source ∧ μ (Ψ y) = μ' y} := isOpen_iff_mem_nhds.2 fun y hy ↦
-    (hμ.toIsMomentMap.eventually_apply_comp_eq hμ'.toIsMomentMap Ψ.open_source
-      (Ψ.contMDiffOn.mdifferentiableOn (by simp)) (fun z hz g ↦ (hΨG g z hz).2) hΨσ hy.1 hy.2).and
-      (Ψ.open_source.mem_nhds hy.1) |>.mono fun _ h ↦ ⟨h.2, h.1⟩
+  have hS : IsOpen {y | y ∈ Ψ.source ∧ μ (Ψ y) = μ' y} :=
+    hμ.toIsMomentMap.isOpen_setOf_mem_source_and_apply_eq hμ'.toIsMomentMap Ψ
+      (fun z hz g ↦ (hΨG g z hz).2) (isSymplecticMapOn_iff.2 hΨσ)
   have hsource : (Ψ.restrOpen _ hS).source = {y | y ∈ Ψ.source ∧ μ (Ψ y) = μ' y} := by
     rw [PartialDiffeomorph.restrOpen_source]
     exact Set.inter_eq_right.2 fun y hy ↦ hy.1

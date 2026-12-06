@@ -48,7 +48,10 @@ there is a `G`-equivariant partial diffeomorphism `Φ` from a `G`-invariant open
 the zero orbit `{[g, 0, 0]}` of `Y` into `M`, with `Φ [g, 0, 0] = g • p`, such that `Φ^* σ = Ω` and
 `μ ∘ Φ = μ_Y` on its whole source. Its proof applies Moser's argument along the compact zero orbit
 directly to the tube, a partial diffeomorphism matching the forms along that orbit
-(`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq`), and then
+(`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq`), which
+gives the symplectic part on its own
+(`exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm_of_compactSpace`, in the
+namespace `TauCeti.CotangentBundle`), and then
 restricts to where the moment maps agree
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_restrOpen_apply_eq`).
 
@@ -81,6 +84,9 @@ averaging of primitives; the stabilizer `K` may be disconnected, and so may `G`.
 * `TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`: the local
   normal form of a Hamiltonian action of a compact Lie group near an orbit, intertwining the moment
   maps.
+* `exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm_of_compactSpace`, in the
+  namespace `TauCeti.CotangentBundle`: a neighbourhood of the zero orbit of the local model is
+  equivariantly symplectomorphic to a neighbourhood of the orbit, by a map out of the model.
 * `TauCeti.CotangentBundle.exists_partialDiffeomorph_apply_eq_balancedProductInducedMomentMap`:
   the same normal form, as a map from a neighbourhood of the zero orbit of the model into `M`.
 
@@ -214,8 +220,8 @@ theorem exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq
     (Diffeomorph.coe_toPartialDiffeomorph _).trans (Diffeomorph.coe_refl _ _ _)
   obtain ⟨Φ, hp₀, hΦp, hΦG, hΦσ, -⟩ := SmoothTwoForm.exists_partialDiffeomorph_of_eval₂_eq
     (I := I) hσc (isClosed_balancedProductInducedForm (isClosed_localModelForm ωV)) hσ
-    (fun g ↦ mpullback_smul_balancedProductInducedForm g) Ψ id₀ hΨ
-    (by rw [hid]; exact contMDiff_id) hΨG (fun _ _ ↦ by rw [hid]; rfl) hs (fun _ ↦ by simp [id₀])
+    (fun g ↦ mpullback_smul_balancedProductInducedForm g) Ψ id₀ hΨ hΨG
+    (fun _ _ ↦ by rw [hid]; rfl) hs (fun _ ↦ by simp [id₀])
     (hΨ0 ▸ hnd) fun a b ↦ by
       rw [hid, mfderiv_id]
       exact (hΨσ 1 a b).symm
@@ -296,11 +302,13 @@ theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq
 
 /-! ### The normal form as a map out of the local model -/
 
-/-- The symplectic part of the local normal form: Moser's argument along the compact zero orbit
-corrects the tube of the linear normal form `e` to an equivariant partial diffeomorphism from the
-local model into `M`, with invariant source containing the zero orbit, sending `[g, 0, 0]` to
-`g • p` and pulling `σ` back to the induced form `Ω` on its whole source. -/
-private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_of_compactSpace
+/-- **The symplectic local normal form, as a map out of the local model.** Under the hypotheses
+of `exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq`, Moser's argument along the
+compact zero orbit corrects the tube of the linear normal form `e` to a `G`-equivariant partial
+diffeomorphism `Φ` from the local model `Y = G ×_K (𝔪* × V)` into `M`, whose source is a
+`G`-invariant open set containing the zero orbit, which sends `[g, 0, 0]` to `g • p` and pulls `σ`
+back to the induced form `Ω` on its whole source: `σ_{Φ y}(dΦ X, dΦ Y) = Ω_y(X, Y)`. -/
+theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm_of_compactSpace
     {σ : SmoothTwoForm IM M} (hσc : σ.IsClosed)
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -429,9 +437,10 @@ theorem exists_partialDiffeomorph_apply_eq_balancedProductInducedMomentMap {σ :
   have := BalancedProduct.contMDiffSMul_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
   -- An equivariant partial diffeomorphism `Ψ` pulling `σ` back to `Ω`, by Moser's argument.
-  obtain ⟨Ψ, hΨ0, hΨG, hΨσ⟩ := exists_partialDiffeomorph_eval₂_mfderiv_eq_of_compactSpace
-    (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hF hj hP𝔮 hC hjν e he he𝔪 he𝔮
-    heK
+  obtain ⟨Ψ, hΨ0, hΨG, hΨσ⟩ :=
+    exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm_of_compactSpace
+      (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hF hj hP𝔮 hC hjν e he he𝔪
+      he𝔮 heK
   -- Restrict `Ψ` to where the moment maps agree, a neighbourhood of the zero orbit: they agree at
   -- `[1, 0, 0]`, where both are `ν`.
   obtain ⟨Φ, hΦ0, hΦ, hΦs, hΦG, hΦμ⟩ := hμM.exists_restrOpen_apply_eq
