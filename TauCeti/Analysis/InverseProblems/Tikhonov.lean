@@ -18,8 +18,10 @@ which is `0` on a noninvertible operator. For `α > 0` the operator `α I + K* K
 hence invertible (`ContinuousLinearMap.IsPositive.isUnit_smul_one_add`), `x_α = R_α y`
 is the unique solution of the regularized normal equation `α x + K* K x = K* y`, and it is the
 unique minimizer of the Tikhonov functional `‖K x - y‖² + α ‖x‖²`. The operator norm of `R_α`
-is at most `‖K‖ / α` and at most `1 / (2 √α)`. In a singular system `(σ, e, g)` of `K` the
-Tikhonov operator filters the coefficients: `R_α y = ∑ σᵢ / (α + σᵢ²) ⟪gᵢ, y⟫ eᵢ`.
+is at most `‖K‖ / α` and at most `1 / (2 √α)`. For `α > 0` the solution `R_α y` is continuous
+in `α`, and its residual `‖K R_α y - y‖` is at least `‖y‖ - ‖K‖² ‖y‖ / α`. In a singular system
+`(σ, e, g)` of `K` the Tikhonov operator filters the coefficients:
+`R_α y = ∑ σᵢ / (α + σᵢ²) ⟪gᵢ, y⟫ eᵢ`.
 
 ## Main definitions
 
@@ -29,6 +31,8 @@ Tikhonov operator filters the coefficients: `R_α y = ∑ σᵢ / (α + σᵢ²)
 
 * `TauCeti.tikhonov_spec`: the normal equation and the variational characterization of `R_α y`.
 * `TauCeti.norm_tikhonov_le`: `‖R_α‖ ≤ ‖K‖ / α` and `‖R_α‖ ≤ 1 / (2 √α)`.
+* `TauCeti.continuousOn_tikhonov_apply`: `R_α y` is continuous in `α > 0`.
+* `TauCeti.norm_sub_div_le_norm_tikhonov_sub`: `‖y‖ - ‖K‖² ‖y‖ / α ≤ ‖K R_α y - y‖`.
 * `TauCeti.IsSingularSystem.hasSum_tikhonov`: the Tikhonov filter in a singular system.
 * `ContinuousLinearMap.norm_sub_sq_add_mul_norm_sq_eq`: the Tikhonov functional around a
   solution of the normal equation `α x + K* K x = K* y`.
@@ -204,6 +208,32 @@ theorem norm_tikhonov_le {α : ℝ} (hα : 0 < α) :
     refine (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg y) two_ne_zero).1 ?_
     rw [mul_pow, mul_pow, Real.sq_sqrt hα.le]
     linarith
+
+/-- The Tikhonov solution `R_α y` depends continuously on the parameter `α > 0`: `Ring.inverse`
+is continuous at the invertible operator `α I + K* K`. -/
+theorem continuousOn_tikhonov_apply (y : Y) :
+    ContinuousOn (fun α : ℝ ↦ tikhonov K α y) (Set.Ioi 0) := by
+  intro α hα
+  have hA := K.isPositive_adjoint_comp_self.isUnit_smul_one_add (Set.mem_Ioi.1 hα)
+  have hcont : Continuous fun β : ℝ ↦ (β : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K := by fun_prop
+  have hinv := (NormedRing.inverse_continuousAt hA.unit).comp (f := fun β : ℝ ↦
+    (β : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K) (x := α) (by simpa using hcont.continuousAt)
+  simp only [tikhonov_def]
+  exact ((hinv.clm_comp continuousAt_const).clm_apply continuousAt_const).continuousWithinAt
+
+/-- For `α > 0`, the residual of the Tikhonov solution satisfies
+`‖y‖ - ‖K‖² ‖y‖ / α ≤ ‖K R_α y - y‖`: by `‖R_α‖ ≤ ‖K‖ / α`, the residual tends to `‖y‖` as
+`α → ∞`. -/
+theorem norm_sub_div_le_norm_tikhonov_sub {α : ℝ} (hα : 0 < α) (y : Y) :
+    ‖y‖ - ‖K‖ ^ 2 * ‖y‖ / α ≤ ‖K (tikhonov K α y) - y‖ := by
+  have hR := (norm_tikhonov_le K hα).1
+  have h1 : ‖K (tikhonov K α y)‖ ≤ ‖K‖ * (‖K‖ / α * ‖y‖) :=
+    (K.le_opNorm _).trans (mul_le_mul_of_nonneg_left
+      ((le_opNorm _ _).trans (mul_le_mul_of_nonneg_right hR (norm_nonneg _))) (norm_nonneg _))
+  have h2 := norm_sub_norm_le y (K (tikhonov K α y))
+  rw [norm_sub_rev] at h2
+  calc ‖y‖ - ‖K‖ ^ 2 * ‖y‖ / α = ‖y‖ - ‖K‖ * (‖K‖ / α * ‖y‖) := by ring
+    _ ≤ _ := by linarith
 
 /-- **The Tikhonov filter.** In a singular system `(σ, e, g)` of `K` and for `α > 0`,
 `R_α y = ∑ σᵢ / (α + σᵢ²) ⟪gᵢ, y⟫ eᵢ`. -/
