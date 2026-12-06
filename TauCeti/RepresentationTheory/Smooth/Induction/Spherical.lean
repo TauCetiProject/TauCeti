@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Coinduced.Spherical
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
-public import TauCeti.RepresentationTheory.Smooth.Induction
 
 /-!
 # Smooth spherical vectors and Hecke eigenvalues on smooth induced representations
@@ -18,10 +17,10 @@ this file treats smooth vectors and the integrated Hecke action when `H * K = G`
 * if `K` is an open subgroup, the unique `K`-fixed extension of any `(H ∩ K)`-fixed vector `w : W`
   to `σ.coind H.subtype` lies in `(σ.coind H.subtype).smoothVectors`;
 * for a one-dimensional representation `σ : Representation A H A` and a Haar measure `μ` on `G`,
-  if a `K`-fixed smooth vector `v₀` with `v₀ 1 = 1` exists (equivalently, `σ` is trivial on
-  `H ∩ K`), then every left-`K`-invariant test function `φ ∈ C_c^∞(G, A)` acts on `v₀` by the
-  scalar `(φ · v₀) 1`, and for every `G`-equivariant map `Υ` from a smooth representation `ρ`
-  and every `K`-fixed vector `x`, `(Υ (φ · x)) 1 = ((φ · v₀) 1) * (Υ x 1)`.
+  if a `K`-fixed smooth vector `v₀` with `v₀ 1 = 1` exists (for instance when `K` is open and `σ`
+  is trivial on `H ∩ K`), then every left-`K`-invariant test function `φ ∈ C_c^∞(G, A)` acts on
+  `v₀` by the scalar `(φ · v₀) 1`, and for every `G`-equivariant map `Υ` from a smooth
+  representation `ρ` and every `K`-fixed vector `x`, `(Υ (φ · x)) 1 = ((φ · v₀) 1) * (Υ x 1)`.
 
 ## Main results
 
