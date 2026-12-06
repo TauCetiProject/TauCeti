@@ -9,20 +9,14 @@ public import TauCeti.RingTheory.AdicCompletion.Bijective
 public import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
 
 /-!
-# Witt reductions modulo `factorialDvdPowIdeal` and representability
-
-For a commutative ring `S`, `TauCeti.factorialDvdPowIdeal S` is the ideal `𝔡(S)` of elements `x`
-with `n! ∣ x ^ n` for all `n`. When `S` is `p`-adically complete and `k` is a perfect ring of
-characteristic `p`, every ring homomorphism `g : 𝕎 k →+* S` reduces modulo `𝔡(S)` through
-`WittVector.constantCoeff` to a ring homomorphism `k →+* S ⧸ 𝔡(S)`
-(`TauCeti.WittVector.factorialDvdPowReduction`), giving a bijection
-`(𝕎 k →+* S) ≃ (k →+* S ⧸ 𝔡(S))` (`TauCeti.WittVector.factorialDvdPowReductionEquiv`).
+# Algebra-homomorphism Witt reductions modulo `factorialDvdPowIdeal` and representability
 
 Over a perfect `𝔽_p`-algebra `B`, let `b` be a perfect `B`-algebra of characteristic `p` with the
 `𝕎 B`-algebra structure on `𝕎 b` induced by `WittVector.map (algebraMap B b)`, and let `S` be a
-`p`-adically complete `𝕎 B`-algebra whose `B`-algebra structure on `S ⧸ 𝔡(S)` is the reduction of
-`algebraMap (𝕎 B) S`. Then `factorialDvdPowReductionEquiv` refines to a bijection of algebra
-homomorphisms `(𝕎 b →ₐ[𝕎 B] S) ≃ (b →ₐ[B] S ⧸ 𝔡(S))`
+`p`-adically complete `𝕎 B`-algebra whose `B`-algebra structure on `S ⧸ 𝔡(S)` is the reduction
+`TauCeti.WittVector.factorialDvdPowReduction p (algebraMap (𝕎 B) S)`. Then
+`TauCeti.WittVector.factorialDvdPowReductionEquiv` refines to a bijection of algebra homomorphisms
+`(𝕎 b →ₐ[𝕎 B] S) ≃ (b →ₐ[B] S ⧸ 𝔡(S))`
 (`TauCeti.WittVector.factorialDvdPowReductionAlgHomEquiv`) and, along any `𝕎 B`-algebra map
 `κ : T₀ →ₐ[𝕎 B] 𝕎 b` bijective on `p`-adic completions, to a bijection
 `(T₀ →ₐ[𝕎 B] S) ≃ (b →ₐ[B] S ⧸ 𝔡(S))`
@@ -30,16 +24,13 @@ homomorphisms `(𝕎 b →ₐ[𝕎 B] S) ≃ (b →ₐ[B] S ⧸ 𝔡(S))`
 
 ## Main definitions and results
 
-* `TauCeti.WittVector.factorialDvdPowReduction`,
-  `factorialDvdPowReduction_comp_constantCoeff`, `factorialDvdPowReduction_apply`,
-  `quotientMap_comp_factorialDvdPowReduction`, `factorialDvdPowReduction_comp_map`: reduction of
-  `g : 𝕎 k →+* S` modulo `𝔡(S)` and its naturality in target and source.
-* `TauCeti.WittVector.factorialDvdPowReductionEquiv`, `factorialDvdPowReductionEquiv_apply`,
-  `mk_comp_factorialDvdPowReductionEquiv_symm`,
-  `mk_factorialDvdPowReductionEquiv_symm_teichmuller`: `(𝕎 k →+* S) ≃ (k →+* S ⧸ 𝔡(S))`.
+* `TauCeti.WittVector.factorialDvdPowReductionEquiv_symm_comp_algebraMap`: compatibility of the
+  lifted ring homomorphism `(factorialDvdPowReductionEquiv p).symm f.toRingHom` with
+  `algebraMap (𝕎 B) (𝕎 b)`.
 * `TauCeti.WittVector.factorialDvdPowReductionAlgHomEquiv`,
   `factorialDvdPowReductionAlgHomEquiv_apply`,
-  `factorialDvdPowReductionAlgHomEquiv_symm_toRingHom`:
+  `factorialDvdPowReductionAlgHomEquiv_symm_toRingHom`,
+  `mk_factorialDvdPowReductionAlgHomEquiv_symm_teichmuller`:
   `(𝕎 b →ₐ[𝕎 B] S) ≃ (b →ₐ[B] S ⧸ 𝔡(S))`.
 * `TauCeti.WittVector.factorialDvdPowReductionAlgHomEquivOfCompletion`,
   `factorialDvdPowReductionAlgHomEquivOfCompletion_symm_apply`,
@@ -64,96 +55,6 @@ open Ideal
 
 namespace TauCeti.WittVector
 
-section RingHom
-
-variable (p : ℕ) [Fact p.Prime] {k S : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
-  [CommRing S] [IsAdicComplete (Ideal.span {(p : S)}) S]
-
-/-- The reduction modulo `𝔡(S)` of a ring homomorphism `g : 𝕎 k →+* S` into a `p`-adically
-complete ring `S`, factoring through `WittVector.constantCoeff : 𝕎 k →+* k`. -/
-def factorialDvdPowReduction (g : _root_.WittVector p k →+* S) :
-    k →+* S ⧸ factorialDvdPowIdeal S :=
-  residueHom (span_natCast_le_factorialDvdPowIdeal S p (Ideal.mem_span_singleton_self _)) g
-
-/-- Precomposing `factorialDvdPowReduction p g` with `WittVector.constantCoeff` recovers `g`
-reduced modulo `𝔡(S)`. -/
-theorem factorialDvdPowReduction_comp_constantCoeff (g : _root_.WittVector p k →+* S) :
-    (factorialDvdPowReduction p g).comp _root_.WittVector.constantCoeff =
-      (Ideal.Quotient.mk (factorialDvdPowIdeal S)).comp g :=
-  residueHom_comp_constantCoeff _ g
-
-/-- Evaluating `factorialDvdPowReduction p g` at `x : k` agrees with applying `g` to the
-Teichmüller representative `[x]` and reducing modulo `𝔡(S)`. -/
-@[simp]
-theorem factorialDvdPowReduction_apply (g : _root_.WittVector p k →+* S) (x : k) :
-    factorialDvdPowReduction p g x =
-      Ideal.Quotient.mk (factorialDvdPowIdeal S) (g (_root_.WittVector.teichmuller p x)) :=
-  residueHom_apply _ g x
-
-/-- Naturality of `factorialDvdPowReduction` in the target ring along `h : S →+* T`. -/
-theorem quotientMap_comp_factorialDvdPowReduction {T : Type*} [CommRing T]
-    [IsAdicComplete (Ideal.span {(p : T)}) T]
-    (h : S →+* T) (g : _root_.WittVector p k →+* S) :
-    (Ideal.quotientMap (factorialDvdPowIdeal T) h (factorialDvdPowIdeal_le_comap h)).comp
-        (factorialDvdPowReduction p g) =
-      factorialDvdPowReduction p (h.comp g) := by
-  ext x
-  simp only [RingHom.comp_apply, factorialDvdPowReduction_apply, Ideal.quotientMap_mk]
-
-/-- Naturality of `factorialDvdPowReduction` in the source ring along `φ : k →+* k'`. -/
-theorem factorialDvdPowReduction_comp_map {k' : Type*} [CommRing k'] [CharP k' p]
-    [PerfectRing k' p] (φ : k →+* k') (g : _root_.WittVector p k' →+* S) :
-    factorialDvdPowReduction p (g.comp (_root_.WittVector.map φ)) =
-      (factorialDvdPowReduction p g).comp φ := by
-  ext x
-  simp only [RingHom.comp_apply, factorialDvdPowReduction_apply, _root_.WittVector.map_teichmuller]
-
-/-- For a perfect ring `k` of characteristic `p` and a `p`-adically complete ring `S`, ring
-homomorphisms `𝕎 k →+* S` correspond bijectively to ring homomorphisms `k →+* S ⧸ 𝔡(S)`. -/
-def factorialDvdPowReductionEquiv :
-    (_root_.WittVector p k →+* S) ≃ (k →+* S ⧸ factorialDvdPowIdeal S) where
-  toFun := factorialDvdPowReduction p
-  invFun f := (existsUnique_mk_factorialDvdPowIdeal_comp_eq_comp_constantCoeff f).choose
-  left_inv g := (existsUnique_mk_factorialDvdPowIdeal_comp_eq_comp_constantCoeff
-    (factorialDvdPowReduction p g)).unique
-      (existsUnique_mk_factorialDvdPowIdeal_comp_eq_comp_constantCoeff
-        (factorialDvdPowReduction p g)).choose_spec.left
-      (factorialDvdPowReduction_comp_constantCoeff p g).symm
-  right_inv f := by
-    ext x
-    have hspec :=
-      (existsUnique_mk_factorialDvdPowIdeal_comp_eq_comp_constantCoeff f).choose_spec.left
-    have h := RingHom.congr_fun hspec (_root_.WittVector.teichmuller p x)
-    simpa only [RingHom.comp_apply, factorialDvdPowReduction_apply,
-      _root_.WittVector.constantCoeff_apply, _root_.WittVector.teichmuller_coeff_zero] using h
-
-/-- Evaluating `factorialDvdPowReductionEquiv p` gives `factorialDvdPowReduction p`. -/
-@[simp]
-theorem factorialDvdPowReductionEquiv_apply (g : _root_.WittVector p k →+* S) :
-    factorialDvdPowReductionEquiv p g = factorialDvdPowReduction p g := by rfl
-
-/-- Reducing the unique lift `(factorialDvdPowReductionEquiv p).symm f` modulo `𝔡(S)` recovers
-`f.comp WittVector.constantCoeff`. -/
-theorem mk_comp_factorialDvdPowReductionEquiv_symm (f : k →+* S ⧸ factorialDvdPowIdeal S) :
-    (Ideal.Quotient.mk (factorialDvdPowIdeal S)).comp ((factorialDvdPowReductionEquiv p).symm f) =
-      f.comp _root_.WittVector.constantCoeff :=
-  (existsUnique_mk_factorialDvdPowIdeal_comp_eq_comp_constantCoeff f).choose_spec.left
-
-/-- On a Teichmüller representative `[x]`, the unique lift
-`(factorialDvdPowReductionEquiv p).symm f` reduces modulo `𝔡(S)` to `f x`. -/
-@[simp]
-theorem mk_factorialDvdPowReductionEquiv_symm_teichmuller (f : k →+* S ⧸ factorialDvdPowIdeal S)
-    (x : k) :
-    Ideal.Quotient.mk (factorialDvdPowIdeal S)
-        ((factorialDvdPowReductionEquiv p).symm f (_root_.WittVector.teichmuller p x)) =
-      f x := by
-  have h := RingHom.congr_fun (mk_comp_factorialDvdPowReductionEquiv_symm p f)
-    (_root_.WittVector.teichmuller p x)
-  simpa only [RingHom.comp_apply, _root_.WittVector.constantCoeff_apply,
-    _root_.WittVector.teichmuller_coeff_zero] using h
-
-end RingHom
-
 section AlgHom
 
 variable (p : ℕ) [Fact p.Prime] {B b S : Type*} [CommRing B] [CharP B p] [PerfectRing B p]
@@ -161,6 +62,23 @@ variable (p : ℕ) [Fact p.Prime] {B b S : Type*} [CommRing B] [CharP B p] [Perf
   [Algebra (_root_.WittVector p B) (_root_.WittVector p b)]
   [CommRing S] [IsAdicComplete (Ideal.span {(p : S)}) S]
   [Algebra (_root_.WittVector p B) S] [Algebra B (S ⧸ factorialDvdPowIdeal S)]
+
+/-- The lifted ring homomorphism `(factorialDvdPowReductionEquiv p).symm f.toRingHom` of a
+`B`-algebra map `f : b →ₐ[B] S ⧸ 𝔡(S)` intertwines `algebraMap (𝕎 B) (𝕎 b)` and
+`algebraMap (𝕎 B) S`. -/
+theorem factorialDvdPowReductionEquiv_symm_comp_algebraMap
+    (hmap : algebraMap (_root_.WittVector p B) (_root_.WittVector p b) =
+      _root_.WittVector.map (algebraMap B b))
+    (hB : algebraMap B (S ⧸ factorialDvdPowIdeal S) =
+      factorialDvdPowReduction p (algebraMap (_root_.WittVector p B) S))
+    (f : b →ₐ[B] S ⧸ factorialDvdPowIdeal S) :
+    ((factorialDvdPowReductionEquiv p).symm f.toRingHom).comp
+        (algebraMap (_root_.WittVector p B) (_root_.WittVector p b)) =
+      algebraMap (_root_.WittVector p B) S := by
+  refine (factorialDvdPowReductionEquiv p).injective ?_
+  have hlift := (factorialDvdPowReductionEquiv p).apply_symm_apply f.toRingHom
+  rw [factorialDvdPowReductionEquiv_apply, AlgHom.toRingHom_eq_coe] at hlift
+  simp [hmap, factorialDvdPowReduction_comp_map, hlift, f.comp_algebraMap, hB]
 
 /-- Over a perfect `𝔽_p`-algebra `B`, let `b` be a perfect `B`-algebra of characteristic `p` whose
 `𝕎 B`-algebra structure on `𝕎 b` is induced by `WittVector.map (algebraMap B b)`, and let `S` be a
@@ -177,25 +95,18 @@ def factorialDvdPowReductionAlgHomEquiv
   toFun g :=
     { factorialDvdPowReduction p g.toRingHom with
       commutes' x := by
-        rw [RingHom.toFun_eq_coe, factorialDvdPowReduction_apply, AlgHom.toRingHom_eq_coe,
-          RingHom.coe_coe, ← _root_.WittVector.map_teichmuller, ← hmap, g.commutes, hB,
-          factorialDvdPowReduction_apply] }
+        simp only [RingHom.toFun_eq_coe, factorialDvdPowReduction_apply, AlgHom.toRingHom_eq_coe,
+          RingHom.coe_coe, hB]
+        rw [← _root_.WittVector.map_teichmuller, ← hmap, g.commutes] }
   invFun f :=
     { (factorialDvdPowReductionEquiv p).symm f.toRingHom with
-      commutes' w := by
-        have hcomp : ((factorialDvdPowReductionEquiv p).symm f.toRingHom).comp
-            (algebraMap (_root_.WittVector p B) (_root_.WittVector p b)) =
-            algebraMap (_root_.WittVector p B) S := by
-          refine (factorialDvdPowReductionEquiv p).injective ?_
-          rw [factorialDvdPowReductionEquiv_apply, factorialDvdPowReductionEquiv_apply, hmap,
-            factorialDvdPowReduction_comp_map, ← factorialDvdPowReductionEquiv_apply,
-            (factorialDvdPowReductionEquiv p).apply_symm_apply, AlgHom.toRingHom_eq_coe,
-            f.comp_algebraMap, hB]
-        exact RingHom.congr_fun hcomp w }
-  left_inv g :=
-    AlgHom.toRingHom_injective ((factorialDvdPowReductionEquiv p).left_inv g.toRingHom)
-  right_inv f :=
-    AlgHom.toRingHom_injective ((factorialDvdPowReductionEquiv p).right_inv f.toRingHom)
+      commutes' w :=
+        RingHom.congr_fun (factorialDvdPowReductionEquiv_symm_comp_algebraMap p hmap hB f) w }
+  left_inv g := AlgHom.toRingHom_injective <| by
+    simpa using (factorialDvdPowReductionEquiv p).symm_apply_apply g.toRingHom
+  right_inv f := by
+    ext x
+    simp
 
 /-- Evaluating `factorialDvdPowReductionAlgHomEquiv p hmap hB g` at `x : b` sends `x` to the class
 of `g [x]` modulo `𝔡(S)`. -/
@@ -223,6 +134,21 @@ theorem factorialDvdPowReductionAlgHomEquiv_symm_toRingHom
         _root_.WittVector p b →+* S)) =
       (factorialDvdPowReductionEquiv p).symm f.toRingHom := by
   rfl
+
+/-- On a Teichmüller representative `[x]`, the unique `𝕎 B`-algebra lift
+`(factorialDvdPowReductionAlgHomEquiv p hmap hB).symm f` reduces modulo `𝔡(S)` to `f x`. -/
+@[simp]
+theorem mk_factorialDvdPowReductionAlgHomEquiv_symm_teichmuller
+    (hmap : algebraMap (_root_.WittVector p B) (_root_.WittVector p b) =
+      _root_.WittVector.map (algebraMap B b))
+    (hB : algebraMap B (S ⧸ factorialDvdPowIdeal S) =
+      factorialDvdPowReduction p (algebraMap (_root_.WittVector p B) S))
+    (f : b →ₐ[B] S ⧸ factorialDvdPowIdeal S) (x : b) :
+    Ideal.Quotient.mk (factorialDvdPowIdeal S)
+        ((factorialDvdPowReductionAlgHomEquiv p hmap hB).symm f
+          (_root_.WittVector.teichmuller p x)) =
+      f x :=
+  mk_factorialDvdPowReductionEquiv_symm_teichmuller p f.toRingHom x
 
 /-- Over a perfect `𝔽_p`-algebra `B`, let `b` be a perfect `B`-algebra of characteristic `p` whose
 `𝕎 B`-algebra structure on `𝕎 b` is induced by `WittVector.map (algebraMap B b)`, and let `S` be a

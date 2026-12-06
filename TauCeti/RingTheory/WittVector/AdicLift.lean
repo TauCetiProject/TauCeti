@@ -48,7 +48,9 @@ The ideal `I` may be enlarged to an ideal `J ⊇ I` with `x ^ p ∈ I` for every
 `k →+* A ⧸ I` correspond to ring maps `k →+* A ⧸ J`, since Frobenius factors through
 `A ⧸ I → A ⧸ J` (`Ideal.bijective_factor_comp_ringHom`). So every ring homomorphism
 `k →+* A ⧸ J` still has exactly one lift `𝕎 k →+* A`
-(`TauCeti.WittVector.existsUnique_mk_comp_eq_comp_constantCoeff`). Here `p ∈ I` is not needed:
+(`TauCeti.WittVector.existsUnique_mk_comp_eq_comp_constantCoeff`), giving a bijection
+`(𝕎 k →+* A) ≃ (k →+* A ⧸ J)` (`TauCeti.WittVector.residueHomEquiv`) with forward map
+`TauCeti.WittVector.residueHom`. Here `p ∈ I` is not needed:
 `p ∈ J`, so `p ^ p ∈ I`, and `A` is also complete along `I ⊔ (p)`
 (`IsAdicComplete.sup_span_singleton_of_pow_mem`).
 For `I = (p)`, an example of such a `J` is the ideal of elements with divided powers.
@@ -356,6 +358,44 @@ theorem existsUnique_mk_comp_eq_comp_constantCoeff {J : Ideal A} (hIJ : I ≤ J)
     (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))
     (sup_le hIJ ((Ideal.span_singleton_le_iff_mem _).mpr hpJ))
     (fun x hx ↦ Ideal.mem_sup_left (hJ x hx)) φ
+
+/-- **Universal property of `𝕎 k` modulo an ideal killed by Frobenius.** Let `A` be `I`-adically
+complete, and let `J ⊇ I` be an ideal with `p ∈ J` and `x ^ p ∈ I` for every `x ∈ J`. For a
+perfect ring `k` of characteristic `p`, reduction modulo `J` (`residueHom`) gives a bijection
+`(𝕎 k →+* A) ≃ (k →+* A ⧸ J)`. -/
+def residueHomEquiv {J : Ideal A} (hpJ : (p : A) ∈ J) (hIJ : I ≤ J) (hJ : ∀ x ∈ J, x ^ p ∈ I) :
+    (𝕎 k →+* A) ≃ (k →+* A ⧸ J) where
+  toFun := residueHom hpJ
+  invFun φ := (existsUnique_mk_comp_eq_comp_constantCoeff hIJ hJ φ).choose
+  left_inv g := (existsUnique_mk_comp_eq_comp_constantCoeff hIJ hJ (residueHom hpJ g)).unique
+    (existsUnique_mk_comp_eq_comp_constantCoeff hIJ hJ (residueHom hpJ g)).choose_spec.left
+    (residueHom_comp_constantCoeff hpJ g).symm
+  right_inv φ := RingHom.ext fun x ↦ by
+    have h := RingHom.congr_fun
+      (existsUnique_mk_comp_eq_comp_constantCoeff hIJ hJ φ).choose_spec.left (teichmuller p x)
+    simpa only [RingHom.comp_apply, residueHom_apply, constantCoeff_apply,
+      teichmuller_coeff_zero] using h
+
+@[simp]
+theorem residueHomEquiv_apply {J : Ideal A} (hpJ : (p : A) ∈ J) (hIJ : I ≤ J)
+    (hJ : ∀ x ∈ J, x ^ p ∈ I) (g : 𝕎 k →+* A) :
+    residueHomEquiv hpJ hIJ hJ g = residueHom hpJ g := by
+  rfl
+
+/-- Reducing the unique lift `(residueHomEquiv hpJ hIJ hJ).symm φ` modulo `J` recovers
+`φ.comp WittVector.constantCoeff`. -/
+theorem mk_comp_residueHomEquiv_symm {J : Ideal A} (hpJ : (p : A) ∈ J) (hIJ : I ≤ J)
+    (hJ : ∀ x ∈ J, x ^ p ∈ I) (φ : k →+* A ⧸ J) :
+    (Ideal.Quotient.mk J).comp ((residueHomEquiv hpJ hIJ hJ).symm φ) = φ.comp constantCoeff :=
+  (existsUnique_mk_comp_eq_comp_constantCoeff hIJ hJ φ).choose_spec.left
+
+/-- On a Teichmüller representative `[x]`, the unique lift `(residueHomEquiv hpJ hIJ hJ).symm φ`
+reduces modulo `J` to `φ x`. -/
+@[simp]
+theorem mk_residueHomEquiv_symm_teichmuller {J : Ideal A} (hpJ : (p : A) ∈ J) (hIJ : I ≤ J)
+    (hJ : ∀ x ∈ J, x ^ p ∈ I) (φ : k →+* A ⧸ J) (x : k) :
+    Ideal.Quotient.mk J ((residueHomEquiv hpJ hIJ hJ).symm φ (teichmuller p x)) = φ x := by
+  rw [← residueHom_apply hpJ, ← residueHomEquiv_apply hpJ hIJ hJ, Equiv.apply_symm_apply]
 
 /-- **The `𝕎 k`-algebra structure over `k`**: if `π : A →+* k` is surjective and `A` is complete
 for the ideal `ker π` (for instance, a complete local ring with residue field `k` and residue map
