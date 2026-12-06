@@ -531,44 +531,33 @@ theorem SectorCompatible.sub_analyticAt {f h : ℂ → ℂ} {z₀ : ℂ} {θ : �
   exact ⟨hθ, N, coeff, fun z ↦ g z - h z, hg.sub hh,
     hfg.mono fun z hz ↦ by rw [hz]; ring, hres⟩
 
-/-- Subtracting a function analytic at `x` leaves a pole of order `n ≥ 1` of the integrand at `x`
-in place. -/
-private theorem meromorphicOrderAt_eq_neg_of_sub {f h : ℂ → ℂ} {x : ℂ} (hh : AnalyticAt ℂ h x)
-    {n : ℕ} (hn : 1 ≤ n)
-    (hord : meromorphicOrderAt (fun z ↦ f z - h z) x = (-(n : ℤ) : WithTop ℤ)) :
-    meromorphicOrderAt f x = (-(n : ℤ) : WithTop ℤ) := by
-  have hneg : ((-(n : ℤ) : ℤ) : WithTop ℤ) < 0 := by exact_mod_cast (by omega : -(n : ℤ) < 0)
-  rw [hh.meromorphicAt.meromorphicOrderAt_eq_of_sub
-    (hord ▸ hneg.trans_le hh.meromorphicOrderAt_nonneg), hord]
-
-/-- Subtracting a function analytic at `x` leaves a pole of order greater than `1` of the
-integrand at `x` in place. -/
-private theorem meromorphicOrderAt_lt_neg_one_of_sub {f h : ℂ → ℂ} {x : ℂ}
-    (hh : AnalyticAt ℂ h x) (hord : meromorphicOrderAt (fun z ↦ f z - h z) x < (-1 : ℤ)) :
-    meromorphicOrderAt f x < (-1 : ℤ) := by
-  rwa [hh.meromorphicAt.meromorphicOrderAt_eq_of_sub
-    ((hord.trans (by decide)).trans_le hh.meromorphicOrderAt_nonneg)]
-
 /-- Condition (A′) survives subtracting a function analytic at the points of `S` on the curve. -/
 theorem ConditionAprime.sub_analyticAt {γ : ℝ → ℂ} {a b : ℝ} {f h : ℂ → ℂ} {S : Finset ℂ}
     (hA : ConditionAprime γ a b f S) (hh : ∀ t ∈ Set.uIcc a b, γ t ∈ S → AnalyticAt ℂ h (γ t)) :
-    ConditionAprime γ a b (fun z ↦ f z - h z) S where
-  -- Condition (A′) only sees the negative orders of the integrand on the curve, which stay put.
-  finite_crossings := hA.finite_crossings
-  interior t₀ ht₀ hS n hn hord := hA.interior t₀ ht₀ hS n hn
-    (meromorphicOrderAt_eq_neg_of_sub (hh t₀ (Set.Ioo_subset_Icc_self ht₀) hS) hn hord)
-  basepoint hS n hn hord := hA.basepoint hS n hn
-    (meromorphicOrderAt_eq_neg_of_sub (hh _ ⟨le_rfl, min_le_max⟩ hS) hn hord)
+    ConditionAprime γ a b (fun z ↦ f z - h z) S := by
+  -- Condition (A′) only sees the poles of the integrand on the curve, which stay in place.
+  have hord (t : ℝ) (ht : t ∈ Set.uIcc a b) (hS : γ t ∈ S) (n : ℕ) (hn : 1 ≤ n)
+      (hn' : meromorphicOrderAt (fun z ↦ f z - h z) (γ t) = (-(n : ℤ) : WithTop ℤ)) :
+      meromorphicOrderAt f (γ t) = (-(n : ℤ) : WithTop ℤ) := by
+    rw [(hh t ht hS).meromorphicOrderAt_eq_sub_of_neg
+      (by rw [hn']; exact_mod_cast (by omega : -(n : ℤ) < 0)), hn']
+  exact ⟨hA.finite_crossings, fun t₀ ht₀ hS n hn hn' ↦
+    hA.interior t₀ ht₀ hS n hn (hord t₀ (Set.Ioo_subset_Icc_self ht₀) hS n hn hn'),
+    fun hS n hn hn' ↦ hA.basepoint hS n hn (hord _ ⟨le_rfl, min_le_max⟩ hS n hn hn')⟩
 
 /-- Condition (B) survives subtracting a function analytic at every point of the curve. -/
 theorem ConditionB.sub_analyticAt {γ : ℝ → ℂ} {a b : ℝ} {f h : ℂ → ℂ}
     (hB : ConditionB γ a b f) (hh : ∀ t ∈ Set.uIcc a b, AnalyticAt ℂ h (γ t)) :
-    ConditionB γ a b (fun z ↦ f z - h z) where
-  interior t₀ ht₀ hord :=
-    have h₀ := hh t₀ (Set.Ioo_subset_Icc_self ht₀)
-    (hB.interior t₀ ht₀ (meromorphicOrderAt_lt_neg_one_of_sub h₀ hord)).sub_analyticAt h₀
-  basepoint hord :=
-    have h₀ := hh _ ⟨le_rfl, min_le_max⟩
-    (hB.basepoint (meromorphicOrderAt_lt_neg_one_of_sub h₀ hord)).sub_analyticAt h₀
+    ConditionB γ a b (fun z ↦ f z - h z) := by
+  -- A pole of order greater than `1` of the integrand on the curve stays in place.
+  have hord (t : ℝ) (ht : t ∈ Set.uIcc a b)
+      (hlt : meromorphicOrderAt (fun z ↦ f z - h z) (γ t) < (-1 : ℤ)) :
+      meromorphicOrderAt f (γ t) < (-1 : ℤ) := by
+    rwa [(hh t ht).meromorphicOrderAt_eq_sub_of_neg (hlt.trans (by decide))]
+  refine ⟨fun t₀ ht₀ hlt ↦ ?_, fun hlt ↦ ?_⟩
+  · have ht := Set.Ioo_subset_Icc_self ht₀
+    exact (hB.interior t₀ ht₀ (hord t₀ ht hlt)).sub_analyticAt (hh t₀ ht)
+  · have ht : min a b ∈ Set.uIcc a b := ⟨le_rfl, min_le_max⟩
+    exact (hB.basepoint (hord _ ht hlt)).sub_analyticAt (hh _ ht)
 
 end TauCeti.Contour
