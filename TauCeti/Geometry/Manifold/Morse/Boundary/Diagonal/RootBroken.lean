@@ -155,14 +155,11 @@ theorem tendsto_morseYComparison_of_rootBroken (hf₀ : IsMorse 𝓘(ℝ, E) f�
     (hwl'.mono fun _ hn ↦ ⟨hn.1, hn.2.1⟩) hT hy
   have h₂ := tendsto_pairComparison_of_sourceBroken hφp hφa hφr hf₀ hy₀ ⟨hza, hzr⟩ hw
     (hwl'.mono fun _ hn ↦ ⟨hn.1, hn.2.2⟩) hT hy
-  -- Pairing continuous linear maps is continuous.
-  have hprod : Tendsto (fun n ↦ (hX₀.pairComparison hX₁ φp φq (w n)).prod
-      (hX₀.pairComparison hX₂ φp φr (w n))) l
-      (𝓝 (((hX₀.pairComparison hX₁ φa φq z₀).comp ((ContinuousLinearMap.snd ℝ ℝ _).comp
-        (hX₀.trajectoryComparison φp φa y₀))).prod ((hX₀.pairComparison hX₂ φa φr z₀).comp
-          ((ContinuousLinearMap.snd ℝ ℝ _).comp (hX₀.trajectoryComparison φp φa y₀))))) :=
-    ((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp (h₁.prodMk_nhds h₂)
-  convert hprod using 2 <;> ext v : 1 <;> simp
+  -- The limit `C_{a,qr}(z₀) ∘ snd ∘ C_{pa}(y₀)` is the pair of the two composites.
+  -- Evaluated at `v`, both are the normal coordinates of `F_a (snd (C_{pa}(y₀) v))` at `z₀`.
+  convert tendsto_morseYComparison_of_tendsto_pairComparison h₁ h₂ using 2
+  ext v : 1
+  simp [pairComparison_apply]
 
 /-! ### The orientation of the limiting kernel -/
 

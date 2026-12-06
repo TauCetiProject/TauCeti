@@ -159,14 +159,7 @@ theorem tendsto_morseYComparison_of_firstLeafBroken (hf₀ : IsMorse 𝓘(ℝ, E
     (hwl'.mono fun _ hn ↦ ⟨hn.1, hn.2.1⟩) hT hz
   have h₂ := (continuousWithinAt_pairComparison hφp hφr hf₀ ⟨hyp, hyr⟩).tendsto.comp
     (tendsto_nhdsWithin_iff.2 ⟨hw, hwl'.mono fun _ hn ↦ ⟨hn.1, hn.2.2⟩⟩)
-  have hprod : Tendsto (fun n ↦ (hX₀.pairComparison hX₁ φp φq (w n)).prod
-      (hX₀.pairComparison hX₂ φp φr (w n))) l
-      (𝓝 (((ContinuousLinearMap.snd ℝ ℝ _).comp ((hX₁.trajectoryComparison φb φq z₀).comp
-        (hX₀.pairComparison hX₁ φp φb y₀))).prod (hX₀.pairComparison hX₂ φp φr y₀))) :=
-    ((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp (h₁.prodMk_nhds h₂)
-  refine hprod.congr fun n ↦ ?_
-  ext v : 1
-  simp
+  exact tendsto_morseYComparison_of_tendsto_pairComparison h₁ h₂
 
 section Orientation
 
@@ -175,26 +168,23 @@ variable {y₀ z₀ : M}
 namespace IsMorseSmaleTriple
 
 /-- **The limit at a Y-flow line broken at the first leaf is onto.** For a Morse–Smale `X₁`,
-forming a Morse–Smale triple with `X₀` and `X₂`, with `ind p = ind b + ind r` and
-`ind b = ind q + 1`, at points `y₀` of the Y-slice `W^u_{X₀}(p) ∩ W^s_{X₁}(b) ∩ W^s_{X₂}(r)` and
-`z₀` of a trajectory of `X₁` from `b` to `q`, the pair of `snd ∘ C_{bq}(z₀) ∘ C_{pb}(y₀)` and
-`C_{pr}(y₀)` is onto. -/
+forming a Morse–Smale triple with `X₀` and `X₂`, with `ind b = ind q + 1`, at points `y₀` of the
+Y-slice `W^u_{X₀}(p) ∩ W^s_{X₁}(b) ∩ W^s_{X₂}(r)` and `z₀` of a trajectory of `X₁` from `b` to
+`q`, the pair of `snd ∘ C_{bq}(z₀) ∘ C_{pb}(y₀)` and `C_{pr}(y₀)` is onto. -/
 theorem surjective_snd_comp_trajectoryComparison_comp_pairComparison_prod_pairComparison
     (h₁ : hX₁.IsMorseSmale) (h : IsMorseSmaleTriple hX₀ hX₁ hX₂) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
     (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
-    (hpbr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ b + manifoldMorseIndex 𝓘(ℝ, E) f₂ r)
     (hbq : manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₁ q + 1)
     (hy₀ : y₀ ∈ hX₀.morseYSlice hX₁ hX₂ p b r)
     (hz₀ : z₀ ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet q) :
     Surjective (((ContinuousLinearMap.snd ℝ ℝ _).comp ((hX₁.trajectoryComparison φb φq z₀).comp
       (hX₀.pairComparison hX₁ φp φb y₀))).prod (hX₀.pairComparison hX₂ φp φr y₀)) := by
-  -- The comparison map of the rigid Y-flow line is onto, and so is that of the trajectory.
-  have hA := h.bijective_morseYComparison hφp hφb hφr hf₀ hpbr hy₀
+  -- The comparison map of the Y-flow line is onto, and so is that of the trajectory.
+  have hA := h.surjective_morseYComparison hφp hφb hφr hf₀ hy₀
   have hB := bijective_trajectoryComparison hφb hφq h₁ hf₁ hbq hz₀
   rintro ⟨w₁, w₂⟩
   obtain ⟨u, hu⟩ := hB.2 (0, w₁)
-  obtain ⟨v, hv⟩ := hA.2 (u, w₂)
+  obtain ⟨v, hv⟩ := hA (u, w₂)
   rw [morseYComparison_apply, Prod.mk.injEq] at hv
   refine ⟨v, Prod.ext ?_ ?_⟩
   · simp [pairComparison_apply, hv.1, hu]
@@ -230,12 +220,10 @@ theorem basis_orientation_eq_shortExactLeft_ker_iff_of_firstLeafBroken (h₁ : h
     e.orientation = Orientation.shortExactLeft (Submodule.injective_subtype _)
         (LinearMap.exact_subtype_ker_map _)
         (h.surjective_snd_comp_trajectoryComparison_comp_pairComparison_prod_pairComparison
-            hφp hφb hφq hφr h₁ hf₀ hf₁ hpbr hbq hy₀
-          hz₀)
+            hφp hφb hφq hφr h₁ hf₀ hf₁ hbq hy₀ hz₀)
         (finrank_ker_of_surjective_prod
           (h.surjective_snd_comp_trajectoryComparison_comp_pairComparison_prod_pairComparison
-              hφp hφb hφq hφr h₁ hf₀ hf₁ hpbr hbq
-            hy₀ hz₀) (by omega))
+              hφp hφb hφq hφr h₁ hf₀ hf₁ hbq hy₀ hz₀) (by omega))
         (φq.finrank_negativeWeight_fun_prod φr) (Orientation.reindex ℝ _ (finCongr (by omega)) o₀)
         (o₁.prod o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun) ↔
       0 < (hX₀.morseYSign hX₁ hX₂ φp φb φr o₀ ob o₂ hpbr y₀ *
@@ -314,8 +302,7 @@ theorem eventually_morseYSliceOrientation_eq_iff_of_firstLeafBroken (h₁ : hX�
   filter_upwards [Orientation.eventually_orientation_eq_shortExactLeft_iff_of_tendsto
     (tendsto_morseYComparison_of_firstLeafBroken hφp hφb hφq hφr hf₀ hf₁ hy₀ hz₀ hw hwl hT hz)
     (h.surjective_snd_comp_trajectoryComparison_comp_pairComparison_prod_pairComparison
-        hφp hφb hφq hφr h₁ hf₀ hf₁ hpbr hbq hy₀
-      hz₀) e₀ hv (φq.finrank_negativeWeight_fun_prod φr)
+        hφp hφb hφq hφr h₁ hf₀ hf₁ hbq hy₀ hz₀) e₀ hv (φq.finrank_negativeWeight_fun_prod φr)
     (Orientation.reindex ℝ _ (finCongr (by omega)) o₀)
     (o₁.prod o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun)]
     with n hn hC e he
@@ -370,14 +357,7 @@ theorem tendsto_morseYComparison_of_secondLeafBroken (hf₀ : IsMorse 𝓘(ℝ, 
     (tendsto_nhdsWithin_iff.2 ⟨hw, hwl'.mono fun _ hn ↦ ⟨hn.1, hn.2.1⟩⟩)
   have h₂ := tendsto_pairComparison_of_targetBroken hφp hφc hφr hf₀ hf₂ ⟨hyp, hyc⟩ hz₀ hw
     (hwl'.mono fun _ hn ↦ ⟨hn.1, hn.2.2⟩) hT hz
-  have hprod : Tendsto (fun n ↦ (hX₀.pairComparison hX₁ φp φq (w n)).prod
-      (hX₀.pairComparison hX₂ φp φr (w n))) l
-      (𝓝 ((hX₀.pairComparison hX₁ φp φq y₀).prod ((ContinuousLinearMap.snd ℝ ℝ _).comp
-        ((hX₂.trajectoryComparison φc φr z₀).comp (hX₀.pairComparison hX₂ φp φc y₀))))) :=
-    ((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp (h₁.prodMk_nhds h₂)
-  refine hprod.congr fun n ↦ ?_
-  ext v : 1
-  simp
+  exact tendsto_morseYComparison_of_tendsto_pairComparison h₁ h₂
 
 section Orientation
 
@@ -386,26 +366,23 @@ variable {y₀ z₀ : M}
 namespace IsMorseSmaleTriple
 
 /-- **The limit at a Y-flow line broken at the second leaf is onto.** For a Morse–Smale `X₂`,
-forming a Morse–Smale triple with `X₀` and `X₁`, with `ind p = ind q + ind c` and
-`ind c = ind r + 1`, at points `y₀` of the Y-slice `W^u_{X₀}(p) ∩ W^s_{X₁}(q) ∩ W^s_{X₂}(c)` and
-`z₀` of a trajectory of `X₂` from `c` to `r`, the pair of `C_{pq}(y₀)` and
-`snd ∘ C_{cr}(z₀) ∘ C_{pc}(y₀)` is onto. -/
+forming a Morse–Smale triple with `X₀` and `X₁`, with `ind c = ind r + 1`, at points `y₀` of the
+Y-slice `W^u_{X₀}(p) ∩ W^s_{X₁}(q) ∩ W^s_{X₂}(c)` and `z₀` of a trajectory of `X₂` from `c` to
+`r`, the pair of `C_{pq}(y₀)` and `snd ∘ C_{cr}(z₀) ∘ C_{pc}(y₀)` is onto. -/
 theorem surjective_pairComparison_prod_snd_comp_trajectoryComparison_comp_pairComparison
     (h₂ : hX₂.IsMorseSmale) (h : IsMorseSmaleTriple hX₀ hX₁ hX₂) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
     (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
-    (hpqc : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ c)
     (hcr : manifoldMorseIndex 𝓘(ℝ, E) f₂ c = manifoldMorseIndex 𝓘(ℝ, E) f₂ r + 1)
     (hy₀ : y₀ ∈ hX₀.morseYSlice hX₁ hX₂ p q c)
     (hz₀ : z₀ ∈ hX₂.flow.unstableSet c ∩ hX₂.flow.stableSet r) :
     Surjective ((hX₀.pairComparison hX₁ φp φq y₀).prod ((ContinuousLinearMap.snd ℝ ℝ _).comp
       ((hX₂.trajectoryComparison φc φr z₀).comp (hX₀.pairComparison hX₂ φp φc y₀)))) := by
-  -- The comparison map of the rigid Y-flow line is onto, and so is that of the trajectory.
-  have hA := h.bijective_morseYComparison hφp hφq hφc hf₀ hpqc hy₀
+  -- The comparison map of the Y-flow line is onto, and so is that of the trajectory.
+  have hA := h.surjective_morseYComparison hφp hφq hφc hf₀ hy₀
   have hB := bijective_trajectoryComparison hφc hφr h₂ hf₂ hcr hz₀
   rintro ⟨w₁, w₂⟩
   obtain ⟨u, hu⟩ := hB.2 (0, w₂)
-  obtain ⟨v, hv⟩ := hA.2 (w₁, u)
+  obtain ⟨v, hv⟩ := hA (w₁, u)
   rw [morseYComparison_apply, Prod.mk.injEq] at hv
   refine ⟨v, Prod.ext ?_ ?_⟩
   · simp [pairComparison_apply, hv.1]
@@ -442,12 +419,10 @@ theorem basis_orientation_eq_shortExactLeft_ker_iff_of_secondLeafBroken (h₂ : 
     e.orientation = Orientation.shortExactLeft (Submodule.injective_subtype _)
         (LinearMap.exact_subtype_ker_map _)
         (h.surjective_pairComparison_prod_snd_comp_trajectoryComparison_comp_pairComparison
-            hφp hφq hφc hφr h₂ hf₀ hf₂ hpqc hcr hy₀
-          hz₀)
+            hφp hφq hφc hφr h₂ hf₀ hf₂ hcr hy₀ hz₀)
         (finrank_ker_of_surjective_prod
           (h.surjective_pairComparison_prod_snd_comp_trajectoryComparison_comp_pairComparison
-              hφp hφq hφc hφr h₂ hf₀ hf₂ hpqc hcr
-            hy₀ hz₀) (by omega))
+              hφp hφq hφc hφr h₂ hf₀ hf₂ hcr hy₀ hz₀) (by omega))
         (φq.finrank_negativeWeight_fun_prod φr) (Orientation.reindex ℝ _ (finCongr (by omega)) o₀)
         (o₁.prod o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun) ↔
       0 < ((-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₁ q *
@@ -541,8 +516,7 @@ theorem eventually_morseYSliceOrientation_eq_iff_of_secondLeafBroken (h₂ : hX�
   filter_upwards [Orientation.eventually_orientation_eq_shortExactLeft_iff_of_tendsto
     (tendsto_morseYComparison_of_secondLeafBroken hφp hφq hφc hφr hf₀ hf₂ hy₀ hz₀ hw hwl hT hz)
     (h.surjective_pairComparison_prod_snd_comp_trajectoryComparison_comp_pairComparison
-        hφp hφq hφc hφr h₂ hf₀ hf₂ hpqc hcr hy₀
-      hz₀) e₀ hv (φq.finrank_negativeWeight_fun_prod φr)
+        hφp hφq hφc hφr h₂ hf₀ hf₂ hcr hy₀ hz₀) e₀ hv (φq.finrank_negativeWeight_fun_prod φr)
     (Orientation.reindex ℝ _ (finCongr (by omega)) o₀)
     (o₁.prod o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun)]
     with n hn hC e he
