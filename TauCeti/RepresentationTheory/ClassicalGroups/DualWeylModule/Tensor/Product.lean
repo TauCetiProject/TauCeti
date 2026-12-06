@@ -42,7 +42,7 @@ change), and intertwining `ι * S(g) = Λ(g) * ι` with multi-place Schur matric
   `TauCeti.DualWeylModule.prodTensorCompound_map`,
   `TauCeti.DualWeylModule.prodTensorCompound_one`,
   `TauCeti.DualWeylModule.prodTensorCompound_mul`,
-  `TauCeti.DualWeylModule.prodTensorCompound_transpose`: entry formula, base change, identity,
+  `TauCeti.DualWeylModule.transpose_prodTensorCompound`: entry formula, base change, identity,
   multiplicativity, and transpose compatibility for `prodTensorCompound`.
 * `TauCeti.DualWeylModule.prodTensorEmbedding_mul_kroneckerPi_schurMatrix`: intertwining
   `ι * S(g) = Λ(g) * ι` for rectangular families `g`.
@@ -172,10 +172,10 @@ theorem prodTensorCompound_mul [DecidableEq Φ] (μ : Φ → YoungDiagram)
 
 /-- Transpose compatibility for `prodTensorCompound`. -/
 @[simp]
-theorem prodTensorCompound_transpose (μ : Φ → YoungDiagram)
+theorem transpose_prodTensorCompound (μ : Φ → YoungDiagram)
     (g : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
-    prodTensorCompound μ (fun τ ↦ (g τ)ᵀ) = (prodTensorCompound μ g)ᵀ := by
-  simp only [prodTensorCompound, tensorCompound_transpose, transpose_kroneckerPi]
+    (prodTensorCompound μ g)ᵀ = prodTensorCompound μ (fun τ ↦ (g τ)ᵀ) := by
+  simp only [prodTensorCompound, transpose_kroneckerPi, tensorCompound_transpose]
 
 /-- **Intertwining of `prodTensorEmbedding` with multi-place Schur matrices**:
 `ι * S(g) = Λ(g) * ι` for every family of rectangular matrices `g`. -/

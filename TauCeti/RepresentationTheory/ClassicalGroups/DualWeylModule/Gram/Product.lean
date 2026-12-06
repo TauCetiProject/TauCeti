@@ -31,7 +31,8 @@ symmetry, positive definiteness over ordered star rings, transpose adjointness
 
 ## Main results
 
-* `TauCeti.DualWeylModule.prodGramMatrix_apply`,
+* `TauCeti.DualWeylModule.prodGramMatrix_def`,
+  `TauCeti.DualWeylModule.prodGramMatrix_apply`,
   `TauCeti.DualWeylModule.prodGramMatrix_map`,
   `TauCeti.DualWeylModule.prodGramMatrix_eq_transpose_mul_self`,
   `TauCeti.DualWeylModule.isSymm_prodGramMatrix`,
@@ -78,6 +79,11 @@ matrices `gramMatrix R (N τ) (μ τ)`. -/
 noncomputable def prodGramMatrix (μ : Φ → YoungDiagram) :
     Matrix (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R :=
   kroneckerPi fun τ ↦ gramMatrix R (N τ) (μ τ)
+
+/-- Defining formula for `prodGramMatrix`. -/
+theorem prodGramMatrix_def (μ : Φ → YoungDiagram) :
+    prodGramMatrix R N μ = kroneckerPi fun τ ↦ gramMatrix R (N τ) (μ τ) :=
+  (rfl)
 
 /-- Entry formula for `prodGramMatrix`. -/
 @[simp]
