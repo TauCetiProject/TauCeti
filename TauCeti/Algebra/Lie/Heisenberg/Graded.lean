@@ -81,17 +81,19 @@ omit [HasUniqueDiv (TauCeti.HeisenbergFockSpace R R)] in
 private theorem G_natCast (q : ℕ) :
     (G (R := R)) q =
       TauCeti.HeisenbergFockSpace.weightPiece (Module.Basis.singleton PUnit.{1} R) q := by
+  have hw (d : ℕ →₀ ℕ) :
+      Finsupp.weight (fun i : ℕ ↦ (i : ℤ) + 1) d = (Finsupp.weight Nat.succ d : ℤ) := by
+    simpa [Function.comp_def, Nat.succ_eq_add_one] using
+      Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) Nat.succ d
   ext p
   rw [mem_G, TauCeti.HeisenbergFockSpace.mem_weightPiece_singleton]
   constructor
   · intro hp d hd
     have h := hp hd
-    simp only [← Nat.cast_succ] at h
-    rw [Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) Nat.succ] at h
+    rw [hw] at h
     exact_mod_cast h
   · intro hp d hd
-    simp only [← Nat.cast_succ]
-    rw [Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) Nat.succ, hp hd]
+    rw [hw, hp hd]
 
 omit [HasUniqueDiv (TauCeti.HeisenbergFockSpace R R)] in
 private theorem G_neg {q : ℤ} (hq : q < 0) : (G (R := R)) q = ⊥ := by
@@ -208,9 +210,11 @@ private theorem hasWeight_field_of_mem (k : R) {w : ℕ} {p : (Fock (R := R))}
   · exact hasWeight_zero (G (R := R)) w
   · intro d hd
     have h := hasWeight_field_monomial k (((E (R := R)) p).coeff d) d
-    simp only [← Nat.cast_succ] at h
-    rw [Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) Nat.succ,
-      hp' (MvPolynomial.mem_support_iff.mp hd)] at h
+    have hw : Finsupp.weight (fun i : ℕ ↦ (i : ℤ) + 1) d =
+        (Finsupp.weight Nat.succ d : ℤ) := by
+      simpa [Function.comp_def, Nat.succ_eq_add_one] using
+        Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) Nat.succ d
+    rw [hw, hp' (MvPolynomial.mem_support_iff.mp hd)] at h
     exact h
 
 /-- The rank-one Heisenberg vertex algebra with its total creation-weight grading: variable n
