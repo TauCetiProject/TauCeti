@@ -431,6 +431,7 @@ theorem ribbonEval_twist_inverse (I : S.couponSignature.Interpretation C) (p : R
   dsimp only [fo, X, D, DualitySignature.FreeRigid.lift,
     ← DualitySignature.FreeRigid.mk_unit, ← DualitySignature.FreeRigid.mk_tensor,
     ← DualitySignature.FreeRigid.mk_rightDual, RigidObject.eval]
+  rfl
 
 /-- The forward cap is the evaluation of the actual pivotal pairing. -/
 @[simp] theorem ribbonEval_cap_forward (I : S.couponSignature.Interpretation C) (c : S.Color) :
@@ -464,6 +465,7 @@ theorem ribbonEval_twist_inverse (I : S.couponSignature.Interpretation C) (p : R
   dsimp only [fo, X, D, DualitySignature.FreeRigid.lift,
     ← DualitySignature.FreeRigid.mk_unit, ← DualitySignature.FreeRigid.mk_tensor,
     ← DualitySignature.FreeRigid.mk_rightDual, RigidObject.eval]
+  rfl
 
 /-- The backward cap is the chosen right evaluation. -/
 @[simp] theorem ribbonEval_cap_backward (I : S.couponSignature.Interpretation C) (c : S.Color) :
@@ -525,9 +527,10 @@ theorem ribbonEval_snakeForward (I : S.couponSignature.Interpretation C) (c : S.
   dsimp only [fo, X, D, DualitySignature.FreeRigid.lift,
     ← DualitySignature.FreeRigid.mk_unit, ← DualitySignature.FreeRigid.mk_tensor,
     ← DualitySignature.FreeRigid.mk_rightDual, RigidObject.eval]
-  simpa only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id] using
-    congrArg (fun k => (λ_ (I.obj c)).inv ≫ k ≫ (ρ_ (I.obj c)).hom)
-      (ExactPairing.evaluation_coevaluation (I.obj c) (I.obj c)ᘁ)
+  simp only [@ExactPairing.evaluation_coevaluation_assoc C _ _
+    (I.obj c) (I.obj c)ᘁ
+    (inferInstance : ExactPairing (I.obj c) (I.obj c)ᘁ),
+    Iso.inv_hom_id_assoc, Iso.inv_hom_id]
 
 /-- The backward snake evaluates to the identity by the actual pivotal exact pairing. -/
 -- The target boundary is the chosen right dual; no double dual is identified by definition.
@@ -571,10 +574,9 @@ theorem ribbonEval_snakeBackward (I : S.couponSignature.Interpretation C) (c : S
   dsimp only [fo, X, D, DualitySignature.FreeRigid.lift,
     ← DualitySignature.FreeRigid.mk_unit, ← DualitySignature.FreeRigid.mk_tensor,
     ← DualitySignature.FreeRigid.mk_rightDual, RigidObject.eval]
-  simpa only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id] using
-    congrArg (fun k => (λ_ (I.obj c)ᘁ).inv ≫ k ≫ (ρ_ (I.obj c)ᘁ).hom)
-      (@ExactPairing.evaluation_coevaluation C _ _ (I.obj c)ᘁ (I.obj c)
-        (pivotalExactPairing (I.obj c)))
+  simp only [@ExactPairing.evaluation_coevaluation_assoc C _ _
+    (I.obj c)ᘁ (I.obj c) (pivotalExactPairing (I.obj c)),
+    Iso.inv_hom_id_assoc, Iso.inv_hom_id]
 
 /-- Inserting the backward snake in any whole source context preserves its evaluated morphism. -/
 theorem ribbonEval_snakeBackward_context (I : S.couponSignature.Interpretation C) (c : S.Color)
@@ -655,9 +657,11 @@ theorem ribbonEval_closeRight (I : S.couponSignature.Interpretation C) (c : S.Co
   dsimp only [F, X, D, DualitySignature.FreeRigid.lift,
     ← DualitySignature.FreeRigid.mk_unit, ← DualitySignature.FreeRigid.mk_tensor,
     ← DualitySignature.FreeRigid.mk_rightDual, RigidObject.eval] at htensor hm ⊢
-  simp only [DualitySignature.FreeRigid.liftMap_id, Category.id_comp, Category.comp_id,
-    MonoidalCategory.tensorHom_def, MonoidalCategory.whiskerLeft_id] at htensor
+  simp only [DualitySignature.FreeRigid.liftMap_id] at htensor
   rw [htensor] at hm
+  dsimp only [RigidObject.eval] at hm
+  simp only [Category.id_comp, Category.comp_id,
+    MonoidalCategory.tensorHom_def, MonoidalCategory.whiskerLeft_id] at hm
   exact hm.trans (rightTrace_def _).symm
 
 omit [PivotalCategory C] in
