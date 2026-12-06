@@ -43,7 +43,7 @@ The main results are
   model Hessians of bounded norm, which is how it enters global convergence proofs.
 
 No symmetry of `B` is needed, and the norm need not separate points. See Nocedal and Wright,
-*Numerical Optimization*, 2nd ed., §4.1, (4.11)–(4.12) and Lemma 4.3.
+*Numerical Optimization*, 2nd ed., §4.1, (4.11)–(4.12), and §4.2, (4.20) and Lemma 4.3.
 -/
 
 public section
