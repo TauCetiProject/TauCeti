@@ -89,9 +89,13 @@ namespace ModeQuotient
 variable (A : FormalVertexAxioms R V)
 
 /-- The quotient generator `a(m)`. -/
-@[expose]
 def generator (a : V) (m : ℤ) : ModeQuotient A :=
   (LinearMap.range A.modeDerivation).mkQ (Finsupp.single m a)
+
+/-- The canonical quotient of one mode is its state-mode generator. -/
+@[simp]
+theorem mk_single (a : V) (m : ℤ) :
+    Submodule.Quotient.mk (Finsupp.single m a) = generator A a m := (rfl)
 
 /-- A quotient generator is additive in its state. -/
 @[simp]
@@ -117,8 +121,8 @@ theorem generator_translation (a : V) (m : ℤ) :
       (A.modeDerivation (Finsupp.single m a)) = 0 := by
     rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
     exact ⟨Finsupp.single m a, rfl⟩
-  rw [A.modeDerivation_single, map_add, map_smul] at h
-  change generator A (A.translation a) m + (m : R) • generator A a (m - 1) = 0 at h
+  rw [A.modeDerivation_single, map_add, map_smul, Submodule.mkQ_apply,
+    Submodule.mkQ_apply, mk_single, mk_single] at h
   rw [neg_smul, eq_neg_iff_add_eq_zero]
   exact h
 
@@ -132,14 +136,9 @@ theorem ext {f g : ModeQuotient A →ₗ[R] X}
     (h : ∀ (a : V) (m : ℤ), f (generator A a m) = g (generator A a m)) : f = g := by
   let _ : AddCommGroup X := Module.addCommMonoidToAddCommGroup R
   apply (LinearMap.range A.modeDerivation).linearMap_qext
-  apply LinearMap.ext
-  intro x
-  induction x using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    simp only [LinearMap.comp_apply, map_add] at hx hy ⊢
-    rw [hx, hy]
-  | single m a => exact h a m
+  apply Finsupp.lhom_ext
+  intro m a
+  simpa only [LinearMap.comp_apply, Submodule.mkQ_apply, mk_single] using h a m
 
 /-- All quotient classes are spanned by the state-mode generators. -/
 theorem span_range_generator :
@@ -163,9 +162,7 @@ private theorem range_le_ker_lsum :
   rw [A.range_modeDerivation]
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨a, m, rfl⟩
-  change Finsupp.lsum R f
-    (Finsupp.single m (A.translation a) + (m : R) • Finsupp.single (m - 1) a) = 0
-  rw [map_add, map_smul, Finsupp.lsum_single, Finsupp.lsum_single]
+  rw [LinearMap.mem_ker, map_add, map_smul, Finsupp.lsum_single, Finsupp.lsum_single]
   exact hf a m
 
 include f hf in
@@ -177,14 +174,14 @@ def lift : ModeQuotient A →ₗ[R] X := by
 
 /-- The extension on a projected vector is the canonical finite linear sum of its modes. -/
 @[simp]
-theorem lift_projection (x : ℤ →₀ V) :
+theorem lift_mk (x : ℤ →₀ V) :
     lift A f hf (Submodule.Quotient.mk x) = Finsupp.lsum R f x := by
   simp [lift]
 
 /-- The extension has exactly the prescribed values on generators. -/
 @[simp]
 theorem lift_generator (a : V) (m : ℤ) : lift A f hf (generator A a m) = f m a := by
-  rw [generator, Submodule.mkQ_apply, lift_projection, Finsupp.lsum_single]
+  rw [← mk_single, lift_mk, Finsupp.lsum_single]
 
 include hf in
 /-- A relation-compatible linear mode family has a unique extension to the quotient. -/
@@ -217,34 +214,33 @@ theorem action_generator (B : A.WeakModule M) (a : V) (m : ℤ) :
 
 /-- On a projected mode vector, the action is the finite linear sum of its state modes. -/
 @[simp]
-theorem action_projection (B : A.WeakModule M) (y : ℤ →₀ V) :
+theorem action_mk (B : A.WeakModule M) (y : ℤ →₀ V) :
     action A B (Submodule.Quotient.mk y) =
       Finsupp.lsum R (fun m ↦ (LinearMap.proj m).comp
         (VertexOperator.ncoeff.comp B.field)) y := by
   unfold action
-  exact lift_projection A _ _ y
+  exact lift_mk A _ _ y
 
 variable {N : Type*} [AddCommGroup N] [Module R N]
   {B : A.WeakModule M} {C : A.WeakModule N}
 
-/-- A weak-module morphism intertwines the complete derivative-quotient action. -/
-theorem map_action_apply (f : WeakModule.Hom B C) (q : ModeQuotient A) (x : M) :
-    f (action A B q x) = action A C q (f x) := by
-  obtain ⟨y, rfl⟩ := (LinearMap.range A.modeDerivation).mkQ_surjective q
-  induction y using Finsupp.induction_linear with
-  | zero => simp
-  | add y z hy hz =>
-    simp only [map_add, LinearMap.add_apply] at hy hz ⊢
-    rw [hy, hz]
-  | single m a =>
-    change f (action A B (generator A a m) x) = action A C (generator A a m) (f x)
-    rw [action_generator, action_generator]
-    exact f.map_ncoeff_field_apply a m x
-
 /-- The intertwining identity holds as an equality of linear maps on the module. -/
 theorem comp_action (f : WeakModule.Hom B C) (q : ModeQuotient A) :
-    f.toLinearMap.comp (action A B q) = (action A C q).comp f.toLinearMap :=
-  LinearMap.ext (map_action_apply A f q)
+    f.toLinearMap.comp (action A B q) = (action A C q).comp f.toLinearMap := by
+  have h :
+      (LinearMap.llcomp R M M N f.toLinearMap).comp (action A B) =
+        ((LinearMap.llcomp R M N N).flip f.toLinearMap).comp (action A C) := by
+    apply ext A
+    intro a m
+    simp only [LinearMap.comp_apply, action_generator, LinearMap.flip_apply,
+      LinearMap.llcomp_apply']
+    exact f.comp_ncoeff_field a m
+  exact LinearMap.congr_fun h q
+
+/-- A weak-module morphism intertwines the complete derivative-quotient action. -/
+theorem map_action_apply (f : WeakModule.Hom B C) (q : ModeQuotient A) (x : M) :
+    f (action A B q x) = action A C q (f x) :=
+  LinearMap.congr_fun (comp_action A f q) x
 
 end WeakModuleAction
 
