@@ -18,7 +18,7 @@ with period `2π / a`, and no smaller period exists.
 
 ## i. Overview
 
-In units `ħ = c = k_B = 1`, the worldline of proper acceleration `a ≠ 0` is
+In units `hbar = c = k_B = 1`, the worldline of proper acceleration `a ≠ 0` is
 `τ ↦ (sinh (a τ) / a, cosh (a τ) / a)` in the coordinates `(t, x)`. It lies on the hyperbola
 `x² - t² = 1 / a²`, it is parametrized by proper time, and its acceleration has norm `a`.
 
@@ -210,7 +210,7 @@ lemma period_ge (ha : 0 < a) {β : ℝ} (hβ : 0 < β) (hper : PeriodicInImagina
 
 -/
 
-/-- The temperature of an observer of proper acceleration `a`, in units `ħ = c = k_B = 1`:
+/-- The temperature of an observer of proper acceleration `a`, in units `hbar = c = k_B = 1`:
 the inverse of the imaginary period `2π / a`. -/
 noncomputable def unruhTemperature (a : ℝ) : ℝ := a / (2 * π)
 
