@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
@@ -141,9 +142,7 @@ theorem dotProduct_mulVec_inv_mulVec_of_mulVec_eq {g : GL n R} (hg : g ∈ unita
     star v ⬝ᵥ A *ᵥ (((g⁻¹ : GL n R) : Matrix n n R) *ᵥ w) = star v ⬝ᵥ A *ᵥ w := by
   -- Apply the isometry `g` to the pair `(v, g⁻¹ w)`.
   have key := mem_unitaryGroupOf_iff_forall_dotProduct.1 hg v (((g⁻¹ : GL n R) : Matrix n n R) *ᵥ w)
-  have hgw : (g : Matrix n n R) *ᵥ (((g⁻¹ : GL n R) : Matrix n n R) *ᵥ w) = w := by
-    rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
-  rw [hv, hgw] at key
+  rw [hv, GeneralLinearGroup.mulVec_inv_mulVec] at key
   exact key.symm
 
 /-- The determinant-one elements of `unitaryGroupOf A` form Tau Ceti's special isometry group

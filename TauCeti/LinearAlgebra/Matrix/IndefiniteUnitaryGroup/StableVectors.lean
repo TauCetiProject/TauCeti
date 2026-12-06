@@ -116,13 +116,6 @@ theorem zero_mem_stableProducts (hC : ((0 : ι → A), (0 : ι → A)) ∈ C) (a
     (0 : A) ∈ stableProducts J e C a x y :=
   ⟨0, ⟨fun _ _ ↦ by simp, 0, by simp, by simpa using hC⟩, by simp⟩
 
-omit [StarRing A] in
-/-- If `h` fixes `v`, so does `h⁻¹`. -/
-private theorem inv_mulVec_eq_of_mulVec_eq {h : GL ι A} {v : ι → A}
-    (hv : (h : Matrix ι ι A) *ᵥ v = v) : ((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ v = v := by
-  conv_lhs => rw [← hv]
-  exact Matrix.GeneralLinearGroup.inv_mulVec_mulVec h v
-
 /-- An isometry `h` of the form that fixes the `e_b`, `b < l`, moves the vectors stable in
 `Y^(l)` at `h g` and `h g'` to vectors stable at `g` and `g'`. -/
 theorem IsStableBelow.inv_mulVec {l : ℕ} {h g g' : GL ι A} (hh : h ∈ unitaryGroupOf J)
@@ -135,7 +128,7 @@ theorem IsStableBelow.inv_mulVec {l : ℕ} {h g g' : GL ι A} (hh : h ∈ unitar
     rw [Submodule.span_le]
     rintro _ ⟨b, hb, rfl⟩
     rw [SetLike.mem_coe, Submodule.mem_comap, mulVecLin_apply,
-      inv_mulVec_eq_of_mulVec_eq (hfix b hb)]
+      Matrix.GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq (hfix b hb)]
     exact Submodule.subset_span ⟨b, hb, rfl⟩
   obtain ⟨hort, ω', hω', hC⟩ := hs
   refine ⟨fun b hb ↦ ?_, ((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ω', ?_, ?_⟩
@@ -149,7 +142,7 @@ theorem stableProducts_mul_left {a : ℕ} {h : GL ι A} (hh : h ∈ unitaryGroup
     (hfix : ∀ b ≤ a, (h : Matrix ι ι A) *ᵥ e b = e b) (x y : GL ι A) :
     stableProducts J e C a (h * x) y = stableProducts J e C a x y := by
   have hfix' : ∀ b ≤ a, ((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ e b = e b := fun b hb ↦
-    inv_mulVec_eq_of_mulVec_eq (hfix b hb)
+    Matrix.GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq (hfix b hb)
   ext c
   refine ⟨fun ⟨ω, hs, hc⟩ ↦ ⟨((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ω, ?_, ?_⟩,
     fun ⟨ω, hs, hc⟩ ↦ ⟨(h : Matrix ι ι A) *ᵥ ω, ?_, ?_⟩⟩
