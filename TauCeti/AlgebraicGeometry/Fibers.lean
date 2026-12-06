@@ -170,8 +170,9 @@ instance locallyOfFinitePresentation_specialFiber_hom {R : Type u} [CommRing R] 
 /-- The special fibre of a proper scheme over a local ring is proper over its residue field. -/
 instance isProper_specialFiber_over {R : Type u} [CommRing R] [IsLocalRing R]
     {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsProper toBase] :
-    IsProper ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R))) :=
-  inferInstanceAs (IsProper (pullback.snd toBase _))
+    IsProper ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R))) := by
+  rw [OverClass.fromOver_over, specialFiber_hom]
+  infer_instance
 
 section GenericPoint
 

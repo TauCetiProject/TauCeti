@@ -476,7 +476,8 @@ theorem verticalCycleIntersectionNumber_single [DecidableEq (specialFiber R toBa
   let := subschemeOverResidueField hI
   have := isClosedImmersion_subschemeToSpecialFiber hI
   have := isClosedImmersion_specialFiberι R toBase
-  have : (subschemeToSpecialFiber hI).IsOver (Spec (.of (ResidueField R))) := ⟨rfl⟩
+  have : (subschemeToSpecialFiber hI).IsOver (Spec (.of (ResidueField R))) :=
+    ⟨by rw [OverClass.fromOver_over, subschemeOverResidueField_over]⟩
   -- The generic point of the reduced closure in the total space lies above the given prime.
   have hgen : subschemeToSpecialFiber hI (genericPoint
       (vanishingIdeal ⟨closure {specialFiberι R toBase x}, isClosed_closure⟩).subscheme) = x := by
