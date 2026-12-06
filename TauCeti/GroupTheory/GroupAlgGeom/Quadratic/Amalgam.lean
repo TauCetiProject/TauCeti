@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.GroupAlgGeom.CoordGroup
 public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Surface
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Sum

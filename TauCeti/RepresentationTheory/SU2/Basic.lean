@@ -391,13 +391,9 @@ points of the circle at which `diag (z, z⁻¹)` has a given trace, being the tw
 theorem eq_or_eq_inv_of_trace_torusMatrix_eq {z w : Circle}
     (h : (torusMatrix w).trace = (torusMatrix z).trace) : w = z ∨ w = z⁻¹ := by
   rw [trace_torusMatrix, trace_torusMatrix] at h
-  have hfac : ((w : ℂ) - (z : ℂ)) * ((w : ℂ) - ((z : ℂ))⁻¹) = 0 := by
-    have hw : (w : ℂ) * ((w : ℂ))⁻¹ = 1 := mul_inv_cancel₀ w.coe_ne_zero
-    have hzz : (z : ℂ) * ((z : ℂ))⁻¹ = 1 := mul_inv_cancel₀ z.coe_ne_zero
-    linear_combination (w : ℂ) * h - hw + hzz
-  rcases mul_eq_zero.mp hfac with hc | hc
-  · exact Or.inl (Circle.ext (sub_eq_zero.mp hc))
-  · exact Or.inr (Circle.ext (by rw [Circle.coe_inv]; exact sub_eq_zero.mp hc))
+  rcases (add_inv_eq_add_inv_iff z.coe_ne_zero w.coe_ne_zero).1 h with hc | hc
+  · exact Or.inl (Circle.ext hc)
+  · exact Or.inr (Circle.ext (by rw [Circle.coe_inv]; exact hc))
 
 /-- **Conjugating a torus element back into the maximal torus returns it or its inverse.**
 Conjugation preserves the trace (`TauCeti.SU2.trace_eq_of_isConj`), and the trace separates torus
