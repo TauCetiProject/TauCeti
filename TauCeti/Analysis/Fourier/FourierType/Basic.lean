@@ -100,6 +100,14 @@ theorem FourierBound.intro (U : Lp X p (volume : Measure V) →L[ℂ] Lp X q (vo
     FourierBound X V p q A :=
   ⟨U, hUA, hU⟩
 
+/-- Unfolding `FourierBound`: `A` is a Fourier bound exactly when some bounded operator of norm at
+most `A` agrees with the Fourier integral on `L¹ ∩ Lᵖ`. -/
+theorem fourierBound_iff : FourierBound X V p q A ↔
+    ∃ U : Lp X p (volume : Measure V) →L[ℂ] Lp X q (volume : Measure V), ‖U‖ ≤ A ∧
+      ∀ f : Lp X p (volume : Measure V), Integrable (f : V → X) →
+        (U f : V → X) =ᵐ[volume] 𝓕 (f : V → X) :=
+  Iff.rfl
+
 /-- A larger constant is again a Fourier bound. -/
 theorem FourierBound.mono (h : FourierBound X V p q A) (hAB : A ≤ B) : FourierBound X V p q B :=
   let ⟨U, hUA, hU⟩ := h
@@ -194,13 +202,12 @@ theorem FourierBound.eLpNorm_fourier_complex_le [CompleteSpace X] [Nontrivial X]
     (h : FourierBound X V p q A) {φ : V → ℂ} (hφ : Integrable φ) (hφp : MemLp φ p) :
     eLpNorm (𝓕 φ) q volume ≤ A * eLpNorm φ p volume := by
   obtain ⟨x, hx⟩ := exists_norm_eq X zero_le_one
-  have hnorm {r : ℝ≥0∞} {ψ : V → ℂ} (hψ : AEStronglyMeasurable ψ volume) :
-      eLpNorm (fun y => ψ y • x) r volume = eLpNorm ψ r volume :=
-    eLpNorm_congr_norm_ae (hψ.smul_const x) hψ (.of_forall fun y => by rw [norm_smul, hx, mul_one])
+  have hnorm {r : ℝ≥0∞} {ψ : V → ℂ} :
+      eLpNorm (fun y => ψ y • x) r volume = eLpNorm ψ r volume := by
+    rw [eLpNorm_smul_const, ← ofReal_norm, hx, ENNReal.ofReal_one, mul_one]
   have h' := h.eLpNorm_fourier_le (hφ.smul_const x)
-    (memLp_iff.2 ((hnorm hφ.aestronglyMeasurable).trans_lt hφp.eLpNorm_lt_top))
-  rwa [hnorm hφ.aestronglyMeasurable, funext (fourier_smul_const φ x),
-    hnorm hφ.continuous_fourier.aestronglyMeasurable] at h'
+    (memLp_iff.2 (hnorm.trans_lt hφp.eLpNorm_lt_top))
+  rwa [hnorm, funext (fourier_smul_const φ x), hnorm] at h'
 
 /-- For `p < ∞`, a Fourier bound for a nonzero space is a Fourier bound for the scalar field. -/
 theorem FourierBound.complex [CompleteSpace X] [Nontrivial X] (hp : p ≠ ∞)
@@ -241,21 +248,17 @@ private theorem apply_ae_eq_fourier_simpleFunc (hp : p ≠ ∞)
   | indicatorConst c hs hμs =>
     -- The indicator of `s` with value `c` is the elementary tensor `𝟙_s ⊗ c`.
     set φ : Lp ℂ p (volume : Measure V) := indicatorConstLp p hs hμs.ne (1 : ℂ)
-    have hφ : Integrable (φ : V → ℂ) :=
-      ((integrable_indicator_iff hs).2 (integrableOn_const hμs.ne)).congr
-        indicatorConstLp_coeFn.symm
+    have hφ : Integrable (φ : V → ℂ) := integrable_indicatorConstLp hs hμs.ne (1 : ℂ)
     have hc : (toSpanSingleton ℂ c).compLp φ = indicatorConstLp p hs hμs.ne c := by
       rw [compLp_indicatorConstLp, toSpanSingleton_apply, one_smul]
     rw [Lp.simpleFunc.coe_indicatorConst, ← hc, hU]
     filter_upwards [(toSpanSingleton ℂ c).coeFn_compLp (T φ), hT φ hφ] with ξ h₁ h₂
     rw [h₁, toSpanSingleton_apply, h₂, Real.fourier_congr_ae ((toSpanSingleton ℂ c).coeFn_compLp φ),
       ← fourier_smul_const]
-    rfl
+    simp only [toSpanSingleton_apply]
   | add hf hg _ hF hG =>
-    have hi₁ : Integrable (hf.toLp _ : V → X) :=
-      memLp_one_iff_integrable.1 (Lp.simpleFunc.memLp_of_ne_top hp0 hp 1 (SimpleFunc.toLp _ hf))
-    have hi₂ : Integrable (hg.toLp _ : V → X) :=
-      memLp_one_iff_integrable.1 (Lp.simpleFunc.memLp_of_ne_top hp0 hp 1 (SimpleFunc.toLp _ hg))
+    have hi₁ : Integrable (hf.toLp _ : V → X) := SimpleFunc.integrable_toLp hp0 hp hf
+    have hi₂ : Integrable (hg.toLp _ : V → X) := SimpleFunc.integrable_toLp hp0 hp hg
     rw [AddSubgroup.coe_add, map_add]
     filter_upwards [Lp.coeFn_add (U (SimpleFunc.toLp _ hf)) (U (SimpleFunc.toLp _ hg)), hF,
       hG] with ξ h₁ h₂ h₃
@@ -323,6 +326,7 @@ theorem fourierBound_iff_hasTensorExtension (hp : p ≠ ∞)
     filter_upwards [hU _ hi, (toSpanSingleton ℂ x).coeFn_compLp (T φ), hT φ hφ₁] with ξ h₁ h₂ h₃
     rw [h₁, h₂, Real.fourier_congr_ae ((toSpanSingleton ℂ x).coeFn_compLp φ),
       toSpanSingleton_apply, h₃]
+    simp only [toSpanSingleton_apply]
     exact fourier_smul_const _ _ _
   have hUT (φ : Lp ℂ p (volume : Measure V)) (x : X) :
       U ((toSpanSingleton ℂ x).compLp φ) = (toSpanSingleton ℂ x).compLp (T φ) :=
