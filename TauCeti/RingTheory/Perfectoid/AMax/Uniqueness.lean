@@ -104,20 +104,8 @@ theorem natCast_mul_eq_of_eq_on_wittVector (ε : S) {T : Type*} [CommRing T]
       simp only [map_mul]
       linear_combination g₁ (algebraMap (AMaxPre p ε) (AMax p ε) b) * ha +
         g₂ (algebraMap (AMaxPre p ε) (AMax p ε) a) * hb
-  refine congrFun (IsHausdorff.funext' (f := fun z ↦ (p : T) * g₁ z) (g := fun z ↦ (p : T) * g₂ z)
-    (Ideal.span {(p : T)}) fun n z ↦ ?_) x
-  obtain ⟨y, hy⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow
-    (Submodule.fg_span_singleton (p : AMaxPre p ε)) n z
-  rw [Ideal.map_pow] at hy
-  have hdiff : (p : T) * g₁ z - (p : T) * g₂ z =
-      (p : T) * (g₁ (z - algebraMap (AMaxPre p ε) (AMax p ε) y) -
-        g₂ (z - algebraMap (AMaxPre p ε) (AMax p ε) y)) := by
-    rw [map_sub, map_sub]
-    linear_combination hpre y
-  rw [Ideal.Quotient.eq, hdiff]
-  exact Ideal.mul_mem_left _ _ <|
-    sub_mem (Ideal.map_mem_pow_of_le_comap g₁ (map_span_natCast_le_comap p ε g₁) hy)
-      (Ideal.map_mem_pow_of_le_comap g₂ (map_span_natCast_le_comap p ε g₂) hy)
+  exact AdicCompletion.mul_eq_of_comp_mul_eq (Submodule.fg_span_singleton (p : AMaxPre p ε))
+    (map_span_natCast_le_comap p ε g₁) (map_span_natCast_le_comap p ε g₂) (p : T) hpre x
 
 /-- Two ring homomorphisms out of `AMax p ε` into a `p`-adically separated, `p`-torsion-free target
 that agree on `W(S)` are equal: `p * (ξ / p) = ξ` determines the image of `ξ / p`. -/
