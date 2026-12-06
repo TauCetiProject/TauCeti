@@ -12,7 +12,6 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ModelSpace
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartialDiffeomorph
 
 /-!
@@ -579,11 +578,7 @@ private theorem norm_rectangleIntegral_blend_le (hu : ContMDiff 𝓘(ℝ, ℝ ×
     (fun z hz ↦ Φ.symm.mdifferentiableAt (by simp) (hδ (hmem z (hIoo z hz))))
     (fun z hz ↦ (contDiffAt_blendCoord hgood hu hξ 1 (hIoo z hz)).contMDiffAt.mdifferentiableAt
       (by simp)), rectangleIntegral_eq]
-  -- For maps into the model space `V` the manifold derivative is the Fréchet derivative, and
-  -- `NormedSpace.fromTangentSpace` is the identity of `V`, by definition.
-  simp only [mfderiv_eq_fderiv]
-  change ‖∫ s in T..T + 1, ∫ t in (0 : ℝ)..1,
-    chartForm Φ φ (g (s, t)) ![fderiv ℝ g (s, t) (1, 0), fderiv ℝ g (s, t) (0, 1)]‖ ≤ _
+  simp only [mfderiv_eq_fderiv, ← chartForm.eq_1]
   have hK : ∀ s ∈ Ι T (T + 1), ∀ t ∈ Ι (0 : ℝ) 1,
       ‖chartForm Φ φ (g (s, t)) ![fderiv ℝ g (s, t) (1, 0), fderiv ℝ g (s, t) (0, 1)]‖ ≤
         B * ((1 + L) * ε * (2 * C + ε)) := fun s hs t _ ↦
@@ -646,10 +641,8 @@ private theorem apply_sigmoid
     (hF : ∀ r t : unitInterval, (r : ℝ) ∈ Ioo 0 1 →
       F (r, t) = u (max (Real.log (r / (1 - r))) 0, t)) (s : ℝ) (t : unitInterval) :
     F (unitInterval.sigmoid s, t) = u (max s 0, t) := by
-  rw [hF _ t ⟨Real.sigmoid_pos s, Real.sigmoid_lt_one s⟩]
-  -- The sigmoid into `[0, 1]` is the real sigmoid, by definition.
-  have : (unitInterval.sigmoid s : ℝ) = Real.sigmoid s := rfl
-  rw [this, Real.log_sigmoid_div_one_sub]
+  rw [hF _ t ⟨Real.sigmoid_pos s, Real.sigmoid_lt_one s⟩, unitInterval.coe_sigmoid,
+    Real.log_sigmoid_div_one_sub]
 
 /-- The loop `γ₀` at which the free homotopy starts is the loop of `u` at height `0`. -/
 private theorem apply_zero_eq [T2Space M]
