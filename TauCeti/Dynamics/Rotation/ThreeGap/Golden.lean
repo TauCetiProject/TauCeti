@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Fib.Zeckendorf
 public import TauCeti.Dynamics.Rotation.ThreeGap.ContFract
 public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.GoldenRatio
 
@@ -20,8 +21,8 @@ gaps differ by a factor of at most `φ ^ 2`.
 
 ## Main statements
 
-* `TauCeti.Rotation.gaps_goldenRatio_le_sq_mul`: for `0 < N`, every gap of the first `N` points
-  of the golden rotation is at most `φ ^ 2` times every other gap.
+* `TauCeti.Rotation.gaps_goldenRatio_le_sq_mul`: every gap of the first `N` points of the
+  golden rotation is at most `φ ^ 2` times every other gap.
 -/
 
 public section
@@ -33,39 +34,32 @@ namespace TauCeti
 
 namespace Rotation
 
-/-- The signed errors of the golden ratio satisfy `|eₖ| = φ |eₖ₊₁|`. -/
-private theorem abs_convErr_goldenRatio_eq (k : ℕ) :
-    |Real.convErr φ k| = φ * |Real.convErr φ (k + 1)| := by
-  have h (n : ℕ) : |Real.convErr φ n| = (-ψ) ^ (n + 1) := by
-    have := den_convergent_goldenRatio_mul_sub_num n
-    rw [Real.convErr_def, Real.convNum_def, Real.convDen_def, this, abs_neg,
-      abs_pow, abs_of_neg goldenConj_neg]
-  have h1 : φ * -ψ = 1 := by linarith [goldenRatio_mul_goldenConj]
-  rw [h, h, pow_succ' _ (k + 1), ← mul_assoc, h1, one_mul]
-
-/-- **The gaps of the golden rotation.** For `0 < N`, every gap between the points
-`Int.fract (n * φ)`, `n < N`, is at most `φ ^ 2` times every other gap. -/
-theorem gaps_goldenRatio_le_sq_mul {N : ℕ} (hN : 0 < N) :
+/-- **The gaps of the golden rotation.** Every gap between the points `Int.fract (n * φ)`,
+`n < N`, is at most `φ ^ 2` times every other gap. -/
+theorem gaps_goldenRatio_le_sq_mul (N : ℕ) :
     ∀ s ∈ gaps φ N, ∀ t ∈ gaps φ N, s ≤ φ ^ 2 * t := by
   intro s hs t ht
   rcases Nat.lt_or_ge N 2 with hN2 | hN2
-  · obtain rfl : N = 1 := by omega
-    rw [gaps_one, Multiset.mem_singleton] at hs ht
-    subst hs ht
-    nlinarith [one_lt_goldenRatio]
-  -- Locate `N` between two consecutive Fibonacci numbers.
-  have hex : ∃ j, N ≤ Nat.fib (j + 1) := ⟨N + 1, Nat.fib_add_two_strictMono.id_le N⟩
-  obtain ⟨k, hk⟩ : ∃ k, Nat.find hex = k + 2 := by
-    have h0 : Nat.find hex ≠ 0 := fun h => by
-      have := Nat.find_spec hex; rw [h] at this; simp at this; omega
-    have h1 : Nat.find hex ≠ 1 := fun h => by
-      have := Nat.find_spec hex; rw [h] at this; simp at this; omega
-    exact ⟨Nat.find hex - 2, by omega⟩
-  have hup : N ≤ Real.convDen φ (k + 2) := by
-    rw [Real.convDen_goldenRatio, ← hk]; exact Nat.find_spec hex
+  · obtain rfl | rfl : N = 0 ∨ N = 1 := by omega
+    · simp [gaps_zero] at hs
+    · rw [gaps_one, Multiset.mem_singleton] at hs ht
+      subst hs ht
+      nlinarith [one_lt_goldenRatio]
+  -- Locate `N` between two consecutive convergent denominators (Fibonacci numbers):
+  -- `Nat.greatestFib (N - 1) = k + 2` gives `fib (k + 2) < N ≤ fib (k + 3)`.
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le'
+    (Nat.le_greatestFib.2 (by rw [Nat.fib_two]; omega) : 2 ≤ Nat.greatestFib (N - 1))
   have hlo : Real.convDen φ (k + 1) < N := by
+    have h : Nat.fib (k + 1 + 1) ≤ N - 1 := by
+      rw [← hk]
+      exact Nat.fib_greatestFib_le (N - 1)
     rw [Real.convDen_goldenRatio]
-    exact not_le.1 (Nat.find_min hex (by omega : k + 1 < Nat.find hex))
+    omega
+  have hup : N ≤ Real.convDen φ (k + 2) := by
+    have h := Nat.lt_fib_greatestFib_add_one (N - 1)
+    rw [hk] at h
+    rw [Real.convDen_goldenRatio]
+    omega
   -- The integer `m` vanishes, since `qₖ₊₂ = qₖ₊₁ + qₖ`.
   have hm : (N - 1 - Real.convDen φ k) / Real.convDen φ (k + 1) = 0 := by
     apply Nat.div_eq_of_lt
@@ -74,7 +68,7 @@ theorem gaps_goldenRatio_le_sq_mul {N : ℕ} (hN : 0 < N) :
     simp only [Real.convDen_goldenRatio] at hup ⊢
     omega
   have hsub := gaps_toFinset_subset_of_convDen_lt hlo hup
-  rw [hm, Nat.cast_zero, zero_mul, sub_zero, abs_convErr_goldenRatio_eq k] at hsub
+  rw [hm, Nat.cast_zero, zero_mul, sub_zero, Real.abs_convErr_goldenRatio_succ k] at hsub
   have hs' := hsub (Multiset.mem_toFinset.2 hs)
   have ht' := hsub (Multiset.mem_toFinset.2 ht)
   set e := |Real.convErr φ (k + 1)|
