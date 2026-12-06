@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane
-public import TauCeti.Geometry.Symplectic.Floer.Cap.PlumbedSphere
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere
 
 /-!
 # The seamed cylinder of a map of a pair of pants capped by a plane
@@ -18,7 +18,7 @@ map `ψ = TauCeti.ThricePuncturedSphere.Puncture.plumbingMap q L`. The result is
 `ℂ ∖ {c_r}`, whose ends are the remaining input `r` and the output at `∞`. The pole of the plane is
 the point `ψ(0) = c_q` of the cylinder, an ordinary point. This file constructs the seamed cylinder
 of an actual map `u` of `ℂ ∖ {c_r}` whose loops converge along its two ends, and the class of `u`
-relative to cap classes of those loops, as `TauCeti.Geometry.Symplectic.Floer.Cap.PlumbedSphere`
+relative to cap classes of those loops, as `TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere`
 does for a pair of pants plumbed into a pair of pants.
 
 **The two halves.** The receiving half `TauCeti.Floer.plumbedReceivingMap` is `u` with the disc
@@ -98,25 +98,6 @@ namespace TauCeti.Floer
 
 namespace PSSPlane
 
-/-- **The end of the negative plane is the output end of the pair of pants, shifted.** The end
-lift `z ↦ exp (-2πz)` of the negative plane is the end lift `z ↦ 2 exp (-2πz)` of the output end
-at `∞` of the pair of pants shifted by `log 2 / (2π)`. -/
-theorem cylindricalEndLift_negative_eq_inf_add (z : ℂ) :
-    negative.cylindricalEndLift z = inf.cylindricalEndLift (z + (Real.log 2 / (2 * π) : ℝ)) := by
-  have h2 : Complex.exp (-((Real.log 2 : ℝ) : ℂ)) = 1 / 2 := by
-    rw [← Complex.ofReal_neg, ← Complex.ofReal_exp, Real.exp_neg, Real.exp_log two_pos]
-    push_cast
-    ring
-  have he : -(2 * (π : ℂ)) * (z + ((Real.log 2 / (2 * π) : ℝ) : ℂ)) =
-      ((2 * π * negative.endSign : ℝ) : ℂ) * z + -((Real.log 2 : ℝ) : ℂ) := by
-    have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
-    push_cast [endSign_negative]
-    field_simp
-    ring
-  simp only [cylindricalEndLift_def, cylindricalEndLift_inf]
-  rw [he, Complex.exp_add, h2]
-  ring
-
 /-- **The end loops of a map of the negative plane** are its loops along the output end of the
 pair of pants: the loop at the height `s` of the plane is the loop at the height
 `-s + log 2 / (2π)` of the end chart `φ_∞`. -/
@@ -148,7 +129,7 @@ theorem setOf_plumbedSphere_subset_setOf_ne_endCenter (hr : r ≠ inf) :
 
 /-- A map continuous on the cylinder `ℂ ∖ {c_r}` obtained by capping the end `q` is continuous on
 the plumbed four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`, whose maps have the two halves of
-`TauCeti.Geometry.Symplectic.Floer.Cap.PlumbedSphere`. -/
+`TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere`. -/
 theorem continuousOn_plumbedSphere (q : Puncture) (L : ℝ) (hr : r ≠ inf)
     (hu : ContinuousOn u {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) :
     ContinuousOn u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
