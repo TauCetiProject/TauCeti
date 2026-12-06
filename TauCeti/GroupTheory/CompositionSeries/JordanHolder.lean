@@ -135,7 +135,7 @@ theorem jordan_holder (s t : GroupCompositionSeries G) :
     (s.last_eq_top.trans t.last_eq_top.symm)
   refine ⟨e, fun i ↦ ?_⟩
   rcases Subgroup.quotientRel_of_iso (he i) with h | ⟨_, _, h⟩
-  · exact ⟨Subgroup.subquotientEquivOfEq (Prod.ext_iff.1 h).1 (Prod.ext_iff.1 h).2⟩
+  · exact ⟨QuotientGroup.equivQuotientSubgroupOfOfEq (Prod.ext_iff.1 h).1 (Prod.ext_iff.1 h).2⟩
   · exact h
 
 /-- Two composition series of a group have the same length. -/
@@ -190,7 +190,7 @@ arguments, so that they are found by unification where instance search does not 
 private theorem mk_quotient_congr {H K H' K' : Subgroup G} {_ : (H.subgroupOf K).Normal}
     {_ : (H'.subgroupOf K').Normal} (hH : H = H') (hK : K = K') :
     IsoClass.mk (K ⧸ H.subgroupOf K) = IsoClass.mk (K' ⧸ H'.subgroupOf K') :=
-  IsoClass.mk_eq_mk_of_mulEquiv (Subgroup.subquotientEquivOfEq hH hK)
+  IsoClass.mk_eq_mk_of_mulEquiv (QuotientGroup.equivQuotientSubgroupOfOfEq hH hK)
 
 end GroupCompositionSeries
 
