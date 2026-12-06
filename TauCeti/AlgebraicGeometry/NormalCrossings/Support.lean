@@ -107,11 +107,7 @@ theorem coheight_eq_one_of_maximal (hZ : X.IsSNCSupport Z) {x : X} (hx : Maximal
   obtain ⟨D, hD, rfl⟩ := hZ
   obtain ⟨C, rfl, -, hC⟩ := IdealSheafData.isStrictNormalCrossings_iff.mp hD
   -- `x` lies on some component `D_i`, at a point `y` of its subscheme.
-  obtain ⟨i, hi⟩ : ∃ i, x ∈ (C.comp i).support := by
-    have hxD := hx.prop
-    rw [SNCData.support_divisor, ← Finset.sup_univ_eq_iSup,
-      TopologicalSpace.Closeds.coe_finset_sup] at hxD
-    simpa using hxD
+  obtain ⟨i, hi⟩ := C.mem_support_divisor.mp hx.prop
   have hrange : Set.range (C.stratum {i}).subschemeι = (C.comp i).support := by
     rw [IdealSheafData.range_subschemeι, SNCData.stratum_singleton]
   obtain ⟨y, rfl⟩ : x ∈ Set.range (C.stratum {i}).subschemeι := hrange ▸ hi
@@ -123,8 +119,7 @@ theorem coheight_eq_one_of_maximal (hZ : X.IsSNCSupport Z) {x : X} (hx : Maximal
     have hb' : (C.stratum {i}).subschemeι b ∈ (C.comp i).support := by
       rw [← SetLike.mem_coe, ← hrange]
       exact ⟨b, rfl⟩
-    rw [SNCData.support_divisor]
-    exact (le_iSup (fun i ↦ (C.comp i).support) i) hb'
+    exact C.mem_support_divisor.mpr ⟨i, hb'⟩
   have h := ((SNCData.isTransverse_iff C).mp hC {i} (Finset.singleton_nonempty i)).2 y
   rw [ringKrullDim_stalk_eq_coheight, ringKrullDim_stalk_eq_coheight, coheight_eq_zero.mpr hy,
     Finset.card_singleton] at h
