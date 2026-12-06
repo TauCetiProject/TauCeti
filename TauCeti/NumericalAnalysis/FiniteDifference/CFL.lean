@@ -20,8 +20,9 @@ points `j` with `|j - i| ≤ r`; no linearity is assumed. The composition of sch
 `r` has radius `s + r`, so `k` steps of a scheme of radius `r` have radius `k r`: this is the
 numerical domain of dependence.
 
-For the advection equation `u_t + a u_x = 0`, whose solution at `(0, T)` is `f (-aT)`, run `k + 1`
-steps of size `Δt = T/(k + 1)` on the grid `Δx = Δt/μ`. The computed value at `x = 0` depends on
+For the advection equation `u_t + a u_x = 0`, whose solution at `(0, T)` is `f (-aT)`, take
+`T > 0` and `μ > 0` and run `k + 1` steps of size `Δt = T/(k + 1)` on the grid `Δx = Δt/μ`.
+The computed value at `x = 0` depends on
 the initial function `f` only on `[-rT/μ, rT/μ]`. If it converges to `f (-aT)` for every smooth
 `f`, then the exact domain of dependence `{-aT}` lies in this interval: `|a| μ ≤ r`, the
 **Courant–Friedrichs–Lewy condition**. Otherwise a smooth bump at `-aT` vanishing on the interval
@@ -47,6 +48,9 @@ unstable for every `ν = μa ≠ 0`.
   2002, §4.4, pp. 68–69.
 * B. Gustafsson, H.-O. Kreiss and J. Oliger, *Time-Dependent Problems and Difference Methods*,
   2nd ed., Wiley, 2013, §1.3, pp. 23–24.
+* Prior radius-one formalization: [lean-NASC](https://github.com/bjbraams/lean-NASC),
+  commit `609a366`, `NASC/FiniteDifferences.lean`, `NASC.cfl_of_threePoint_convergence`.
+  The present proof uses the same smooth-bump argument for arbitrary radius.
 -/
 
 public section
