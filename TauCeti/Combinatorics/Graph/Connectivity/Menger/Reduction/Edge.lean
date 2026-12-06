@@ -46,10 +46,10 @@ instead: each edge crossing that set gives exactly one arrow leaving it
 * `TauCeti.Flow.exists_edgeDisjoint_paths_card_eq_val_edgeMenger`: integral auxiliary flows give
   equally many edge-disjoint paths.
 * `Graph.arrowSum_edgeMengerCapacity_eq_ncard_edgeCut` and
-  `Graph.not_reachable_deleteEdges_edgeCut_of_arrowSum_edgeMengerCapacity_lt`: a small auxiliary cut
-  gives an edge separator of exactly its capacity.
-* `Graph.exists_arrowSum_edgeMengerCapacity_le_card_of_not_reachable`: an edge separator gives an
-  auxiliary cut of no greater capacity.
+  `Graph.isEdgeSetSeparator_edgeCut_of_arrowSum_edgeMengerCapacity_lt`: a small auxiliary cut gives
+  an edge separator of exactly its capacity.
+* `Graph.exists_arrowSum_edgeMengerCapacity_le_card_of_isEdgeSetSeparator`: an edge separator gives
+  an auxiliary cut of no greater capacity.
 
 ## References
 
@@ -134,44 +134,33 @@ theorem arrowSum_edgeMengerCapacity_eq_ncard_edgeCut {S : Finset (V(G) ⊕ Bool)
   ext e
   simp
 
-/-- For an auxiliary cut smaller than the large terminal capacity, deleting the edges of `G`
-crossing its set of original vertices leaves no vertex of `B` reachable from a vertex of `A`. -/
-theorem not_reachable_deleteEdges_edgeCut_of_arrowSum_edgeMengerCapacity_lt
+/-- For an auxiliary cut smaller than the large terminal capacity, the edges of `G` crossing its
+set of original vertices separate `B` from `A`. -/
+theorem isEdgeSetSeparator_edgeCut_of_arrowSum_edgeMengerCapacity_lt
     {S : Finset (V(G) ⊕ Bool)} (hsource : inr false ∈ S) (hsink : inr true ∉ S)
     (hsmall : arrowSum (edgeMengerCapacity (Q := G.BidirectedHom) A B) S Sᶜ <
-      edgeMengerTerminalCapacity (Q := G.BidirectedHom)) (a : V(G)) (ha : a ∈ A) (b : V(G))
-    (hb : b ∈ B) :
-    ¬(G.deleteEdges (G.edgeCut (Subtype.val '' (S.toLeft : Set V(G))))).Reachable a b := by
+      edgeMengerTerminalCapacity (Q := G.BidirectedHom)) :
+    G.IsEdgeSetSeparator (G.edgeCut (Subtype.val '' (S.toLeft : Set V(G))))
+      (Subtype.val '' (A : Set V(G))) (Subtype.val '' (B : Set V(G))) := by
   have hS := isAdmissible_toLeft_of_arrowSum_edgeMengerCapacity_lt hsource hsink hsmall
-  refine G.not_reachable_deleteEdges_edgeCut ⟨a, hS.subset ha, rfl⟩ ?_
-  rintro ⟨b', hb', hbb'⟩
+  refine (G.isEdgeSetSeparator_edgeCut _).anti (Set.image_mono hS.subset) ?_
+  rintro _ ⟨b, hb, rfl⟩ ⟨b', hb', hbb'⟩
   exact disjoint_left.1 hS.disjoint hb' (Subtype.ext hbb' ▸ hb)
 
-/-- Every finite set of edges whose deletion leaves no vertex of `B` reachable from a vertex of `A`
-gives an auxiliary source-to-sink cut whose capacity is at most the number of edges. -/
-theorem exists_arrowSum_edgeMengerCapacity_le_card_of_not_reachable (F : Finset β)
-    (hF : ∀ a ∈ A, ∀ b ∈ B, ¬(G.deleteEdges F).Reachable a b) :
+/-- Every finite set of edges separating `B` from `A` gives an auxiliary source-to-sink cut whose
+capacity is at most the number of edges. -/
+theorem exists_arrowSum_edgeMengerCapacity_le_card_of_isEdgeSetSeparator (F : Finset β)
+    (hF : G.IsEdgeSetSeparator (F : Set β) (Subtype.val '' (A : Set V(G)))
+      (Subtype.val '' (B : Set V(G)))) :
     ∃ S : Finset (V(G) ⊕ Bool), inr false ∈ S ∧ inr true ∉ S ∧
       arrowSum (edgeMengerCapacity (Q := G.BidirectedHom) A B) S Sᶜ ≤ (#F : ℤ) := by
-  classical
-  -- The source side is the set of vertices still reachable from `A` after the deletion.
-  let R : Finset V(G) := {v | ∃ a ∈ A, (G.deleteEdges F).Reachable a v}
-  have hR : TerminalCut.IsAdmissible A B R := TerminalCut.isAdmissible_iff.2 ⟨
-    fun a ha ↦ by
-      simp only [R, mem_filter, mem_univ, true_and]
-      exact ⟨a, ha, Reachable.refl (by simp)⟩,
-    disjoint_left.2 fun b hb hbB ↦ by
-      obtain ⟨a, ha, hab⟩ := (mem_filter.1 hb).2
-      exact hF a ha b hbB hab⟩
+  -- The source side is a set of vertices containing `A`, avoiding `B`, whose edge cut is deleted.
+  obtain ⟨R, hAR, hRB, hRF⟩ := hF.exists_finset_edgeCut_subset
+  have hR : TerminalCut.IsAdmissible A B R :=
+    TerminalCut.isAdmissible_iff.2 ⟨coe_subset.1 hAR, disjoint_coe.1 hRB⟩
   refine ⟨R.disjSum {false}, by simp, by simp, ?_⟩
   rw [edgeMengerCapacity_def, hR.arrowSum_auxTerminalCapacity, arrowSum_one_bidirectedHom,
     ← Set.ncard_coe_finset F, Nat.cast_le]
-  -- Every edge leaving `R` is deleted, since `R` is closed under reachability after deletion.
-  refine Set.ncard_le_ncard (Set.sdiff_eq_empty.mp ?_) F.finite_toSet
-  rw [← edgeCut_deleteEdges]
-  refine edgeCut_eq_empty_iff_forall_reachable.mpr fun x y hxy ⟨x', hx', hxx'⟩ ↦ ?_
-  obtain ⟨a, ha, hax⟩ := (mem_filter.1 (mem_coe.1 hx')).2
-  exact ⟨⟨y, hxy.right_mem⟩,
-    mem_coe.2 (mem_filter.2 ⟨mem_univ _, a, ha, hax.trans (hxx' ▸ hxy)⟩), rfl⟩
+  exact Set.ncard_le_ncard hRF F.finite_toSet
 
 end Graph
