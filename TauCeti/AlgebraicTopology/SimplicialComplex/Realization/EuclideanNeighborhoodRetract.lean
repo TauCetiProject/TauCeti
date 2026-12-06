@@ -93,15 +93,13 @@ private theorem posPart_weights (t : StdSimplex ℝ ι) :
     (fun v ↦ max (t.weights v) 0) = ⇑t.weights :=
   funext fun v ↦ max_eq_left (t.weights_nonneg v)
 
-private theorem sum_weights (t : StdSimplex ℝ ι) : ∑ v, t.weights v = 1 :=
-  (StdSimplex.mem_range_toFun_comp_weights_iff.mp (Set.mem_range_self t)).2
-
 /-- The standard simplex on `ι` is a retract of the open set of points of `ℝ^ι` with a positive
 coordinate, by `r(y) v = (y v)⁺ / ∑_w (y w)⁺`. -/
 private def simplexNeighborhoodRetraction : NeighborhoodRetraction (StdSimplex ℝ ι) (ι → ℝ) where
   nhd := ⟨{y | 0 < ∑ v, max (y v) 0}, isOpen_lt continuous_const
     (continuous_finsetSum _ fun v _ ↦ (continuous_apply v).max continuous_const)⟩
-  incl := ⟨fun t ↦ ⟨t.weights, lt_of_lt_of_eq one_pos (by rw [posPart_weights, sum_weights])⟩,
+  incl := ⟨fun t ↦ ⟨t.weights,
+      lt_of_lt_of_eq one_pos (by rw [posPart_weights, t.total_of_fintype])⟩,
     (StdSimplex.isEmbedding_toFun_comp_weights ℝ ι).continuous.subtype_mk _⟩
   retract :=
     { toFun y := posPartSimplex y.val y.property
@@ -115,7 +113,7 @@ private def simplexNeighborhoodRetraction : NeighborhoodRetraction (StdSimplex �
   retract_incl t := by
     refine StdSimplex.ext (Finsupp.ext fun v ↦ ?_)
     simp only [ContinuousMap.coe_mk, posPartSimplex_weights, posPart_weights,
-      normalizeWeights_apply, sum_weights, div_one]
+      normalizeWeights_apply, StdSimplex.total_of_fintype, div_one]
 
 end Simplex
 
