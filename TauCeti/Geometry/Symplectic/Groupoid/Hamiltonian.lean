@@ -223,13 +223,12 @@ cotangent groupoid `T*G ⇉ 𝔤*` along `μ`: `act^* σ = pr_Γ^* Ω + pr_P^* �
 where `Ω` is the canonical symplectic form of `T*G`. -/
 theorem isMultiplicativeAction (h : σ.IsEquivariantMomentMap μ)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : P ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    [IsLieGroupoidAction 𝓘(ℝ, CoadjointModule I G) (I.prod 𝓘(ℝ, CoadjointModule I G)) IP
-      (fun x ↦ ActionCategory.objEquiv G (CoadjointModule I G)
-        (CotangentGroupoid.momentHom μ h.apply_smul x))] :
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
+    haveI := h.isLieGroupoidAction
     σ.IsMultiplicativeAction (CotangentGroupoid.symplecticForm I G) 𝓘(ℝ, CoadjointModule I G)
       (fun x ↦ ActionCategory.objEquiv G (CoadjointModule I G)
         (CotangentGroupoid.momentHom μ h.apply_smul x)) := by
+  have := h.isLieGroupoidAction
   set f := CotangentGroupoid.momentHom μ h.apply_smul
   have hf := CotangentGroupoid.contMDiff_momentHom h.toIsMomentMap h.apply_smul
   have hμ := ActionGroupoid.contMDiff_objEquiv_comp (G := G) hf
@@ -279,17 +278,16 @@ the action of `G` and an equivariant moment map `μ`, the cotangent groupoid `T*
 symplectically on `(P, σ)` along `μ`, the arrow `(g, μ(x))` sending `x` to `g • x`. -/
 theorem isSymplecticGroupoidAction (hσ : σ.IsSymplectic) (h : σ.IsEquivariantMomentMap μ)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : P ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    [IsLieGroupoidAction 𝓘(ℝ, CoadjointModule I G) (I.prod 𝓘(ℝ, CoadjointModule I G)) IP
-      (fun x ↦ ActionCategory.objEquiv G (CoadjointModule I G)
-        (CotangentGroupoid.momentHom μ h.apply_smul x))] :
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
+    haveI := h.isLieGroupoidAction
     (CotangentGroupoid.symplecticForm I G).IsSymplecticGroupoidAction σ
       𝓘(ℝ, CoadjointModule I G)
       (fun x ↦ ActionCategory.objEquiv G (CoadjointModule I G)
-        (CotangentGroupoid.momentHom μ h.apply_smul x)) where
-  isSymplecticGroupoid := CotangentGroupoid.isSymplecticGroupoid_symplecticForm
-  isSymplectic := hσ
-  isMultiplicativeAction := h.isMultiplicativeAction hG
+        (CotangentGroupoid.momentHom μ h.apply_smul x)) :=
+  haveI := h.isLieGroupoidAction
+  { isSymplecticGroupoid := CotangentGroupoid.isSymplecticGroupoid_symplecticForm
+    isSymplectic := hσ
+    isMultiplicativeAction := h.isMultiplicativeAction hG }
 
 end SmoothTwoForm.IsEquivariantMomentMap
 
