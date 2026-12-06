@@ -37,8 +37,9 @@ sums over two- or three-element sets. For instance, a finite linear order with `
 For `k + p = N`, the indices `k, …, N - 1` of `Fin N` form the `p`-subset `TauCeti.topBlock h`,
 built through `Set.powersetCard.ofFinEmbEquiv` from the order embedding `a ↦ k + a`. Its increasing
 enumeration is `a ↦ k + a`, an index lies in it exactly when it is at least `k`, and every other
-`p`-subset meets the first `k` indices. Transported along a bijection `σ : Fin N ≃ ι`, it is the
-only `p`-subset of `ι` whose elements `t` all satisfy `k ≤ σ⁻¹ t`.
+`p`-subset meets the first `k` indices; its complement is the initial `k`-subset
+`0, …, k - 1` (`TauCeti.ofFinEmbEquiv_castLE_eq_compl_topBlock`). Transported along a bijection
+`σ : Fin N ≃ ι`, it is the only `p`-subset of `ι` whose elements `t` all satisfy `k ≤ σ⁻¹ t`.
 
 The shuffle of two disjoint fixed-cardinality subsets lists the increasing enumeration of the first
 followed by that of the second. Mapping along an order embedding (or order isomorphism) commutes
@@ -517,5 +518,24 @@ theorem forall_le_symm_iff_eq_map_topBlock {ι : Type*} (σ : Fin N ≃ ι) {k :
     rw [Set.powersetCard.val_map] at ht
     obtain ⟨j, hj, rfl⟩ := Finset.mem_map.1 ht
     simpa using (mem_topBlock h).1 hj
+
+/-- The bottom `k`-block `{0, …, k - 1}` is the complement of the top `p`-block `{k, …, N - 1}`. -/
+theorem ofFinEmbEquiv_castLE_eq_compl_topBlock {k : ℕ} (h : k + p = N) :
+    Set.powersetCard.ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ N)) =
+      Set.powersetCard.compl (by rw [Fintype.card_fin]; exact h) (topBlock h) := by
+  ext x
+  simp only [Set.powersetCard.compl, Equiv.coe_fn_mk, Finset.mem_compl]
+  have hL : x ∈ (ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ N)) : Finset (Fin N)) ↔
+      x ∈ Set.range (Fin.castLEOrderEmb (by omega : k ≤ N)) := by
+    have hmem := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem
+      (s := ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ N))) (i := x)).symm
+    rw [Equiv.symm_apply_apply] at hmem
+    exact hmem
+  have hR : x ∈ (topBlock h : Finset (Fin N)) ↔ k ≤ (x : ℕ) := mem_topBlock h
+  rw [hL, hR]
+  simp only [Set.mem_range, Fin.castLEOrderEmb_apply, Fin.ext_iff, Fin.val_castLE]
+  constructor
+  · rintro ⟨c, hc⟩; omega
+  · intro hx; exact ⟨⟨x.val, by omega⟩, rfl⟩
 
 end TauCeti
