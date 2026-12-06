@@ -391,6 +391,14 @@ private lemma deficitMultiset_mem_primes {n : ℕ} {A : Multiset ℕ} {q : ℕ}
   rcases hqp with ⟨h0, rfl⟩
   exact ⟨hp, by omega⟩
 
+private lemma factorialFactorizationBalance_cons_prod_of_forall_prime {n p : ℕ}
+    {A S : Multiset ℕ} (hA0 : A.prod ≠ 0) (hS : ∀ q ∈ S, q.Prime) :
+    factorialFactorizationBalance n (S.prod ::ₘ A) p =
+      factorialFactorizationBalance n A p + S.count p := by
+  have hS0 : S.prod ≠ 0 := Multiset.prod_ne_zero fun h ↦ (hS 0 h).ne_zero rfl
+  rw [factorialFactorizationBalance_cons n p hS0 hA0, ← Nat.primeFactorsList_count_eq,
+    ← Multiset.coe_count, ← Nat.factors_eq, Nat.factors_multiset_prod_of_irreducible hS]
+
 private lemma exists_reduction_of_deficitMultiset_prod_le {n L : ℕ} {A D : Multiset ℕ}
     (hA : ∀ a ∈ A, 1 ≤ a ∧ a ≤ n) (himb : factorialFactorizationImbalance n A ≠ 0)
     (hD_primes : ∀ q ∈ D, q.Prime) (hD_prod : D.prod ≤ n)
@@ -407,9 +415,7 @@ private lemma exists_reduction_of_deficitMultiset_prod_le {n L : ℕ} {A D : Mul
     · exact ⟨Nat.pos_of_ne_zero hD0, hD_prod⟩
     · exact hA a haA
   have hbal' (p : ℕ) (hp : p ∈ Nat.primesLE n) : factorialFactorizationBalance n A' p = 0 := by
-    rw [factorialFactorizationBalance_cons n p hD0 hA0, ← Nat.primeFactorsList_count_eq,
-      ← Multiset.coe_count, ← Nat.factors_eq,
-      Nat.factors_multiset_prod_of_irreducible hD_primes, hD_count p hp]; ring
+    rw [factorialFactorizationBalance_cons_prod_of_forall_prime hA0 hD_primes, hD_count p hp]; ring
   have himb' : factorialFactorizationImbalance n A' = 0 :=
     (factorialFactorizationImbalance_eq_zero_iff n A').2 fun p hp hpn ↦
       hbal' p (Nat.mem_primesLE.2 ⟨hpn, hp⟩)
@@ -499,11 +505,9 @@ private lemma exists_reduction_of_submultiset_prod_le {n L : ℕ} {A D S : Multi
     (by exact_mod_cast Multiset.count_le_of_le p hS_le : (S.count p : ℤ) ≤ D.count p).trans_eq
       (hD_le p hp)
   have hbal' (p : ℕ) (_ : p ∈ Nat.primesLE n) :
-      factorialFactorizationBalance n A' p = factorialFactorizationBalance n A p + S.count p := by
-    rw [factorialFactorizationBalance_cons n p hS0 hA0, ← Nat.primeFactorsList_count_eq,
-      ← Multiset.coe_count, ← Nat.factors_eq,
-      Nat.factors_multiset_prod_of_irreducible fun q hq ↦
-        Nat.prime_of_mem_primesLE (hD_mem q (Multiset.mem_of_le hS_le hq)).1]
+      factorialFactorizationBalance n A' p = factorialFactorizationBalance n A p + S.count p :=
+    factorialFactorizationBalance_cons_prod_of_forall_prime hA0 fun q hq ↦
+      Nat.prime_of_mem_primesLE (hD_mem q (Multiset.mem_of_le hS_le hq)).1
   have himb_diff := imbalance_eq_add_sum_count hS_count_le hbal'
   obtain ⟨q₀, hq₀⟩ := Multiset.exists_mem_of_ne_zero hS_ne
   have hq₀_mem := hD_mem q₀ (Multiset.mem_of_le hS_le hq₀)
