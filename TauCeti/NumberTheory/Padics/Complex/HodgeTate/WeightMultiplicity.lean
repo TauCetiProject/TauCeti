@@ -63,10 +63,11 @@ multiset of Hodge–Tate jumps is `Finset.univ.val.map k`
   `e.repr (act g w) i = χ(g) ^ (-k i) * g • e.repr w i`.
 * `PadicComplex.addEquiv_map_smul_coe`: scalar-tower conversion for `L`-scalar multiplication on
   `RestrictScalars L (PadicAlgCl p) W`.
-* `PadicComplex.mem_hodgeTateTwistInvariants`: membership characterization for
-  `hodgeTateTwistInvariants`.
-* `PadicComplex.hodgeTateTwistInvariantsMap_apply`: evaluation formula for
-  `hodgeTateTwistInvariantsMap`.
+* `PadicComplex.mem_hodgeTateTwistInvariants`, `PadicComplex.hodgeTateTwistInvariants.ext`:
+  membership characterization and extensionality for `hodgeTateTwistInvariants`.
+* `PadicComplex.hodgeTateTwistInvariantsMap_apply`, `PadicComplex.hodgeTateTwistInvariantsMap_id`,
+  `PadicComplex.hodgeTateTwistInvariantsMap_comp`: evaluation, identity, and composition formulas
+  for `hodgeTateTwistInvariantsMap`.
 * `PadicComplex.twist_sub_mul_smul_repr_eq`: the coordinate equivariance identity for a vector in
   `hodgeTateTwistInvariants` with respect to a Hodge–Tate basis.
 * `PadicComplex.repr_eq_zero_of_mem_hodgeTateTwistInvariants`: coordinates with `k i ≠ u` vanish.
@@ -174,6 +175,15 @@ theorem mem_hodgeTateTwistInvariants {u : ℤ} {w : RestrictScalars L (PadicAlgC
           RestrictScalars.addEquiv L (PadicAlgCl p) W w :=
   Iff.rfl
 
+variable {L act hsmul} in
+/-- Two elements of `hodgeTateTwistInvariants L act hsmul u` are equal iff their underlying vectors
+in `W` agree. -/
+@[ext]
+theorem hodgeTateTwistInvariants.ext {u : ℤ} {w w' : hodgeTateTwistInvariants L act hsmul u}
+    (h : RestrictScalars.addEquiv L (PadicAlgCl p) W w.val =
+      RestrictScalars.addEquiv L (PadicAlgCl p) W w'.val) : w = w' :=
+  Subtype.ext ((RestrictScalars.addEquiv L (PadicAlgCl p) W).injective h)
+
 /-- An equivariant `ℂ_p`-linear map `f : W →ₗ[ℂ_p] W'` induces an `L`-linear map
 `W{u} →ₗ[L] W'{u}` on twisted invariants. -/
 noncomputable def hodgeTateTwistInvariantsMap {W' : Type*} [AddCommGroup W'] [Module ℂ_[p] W']
@@ -190,10 +200,10 @@ noncomputable def hodgeTateTwistInvariantsMap {W' : Type*} [AddCommGroup W'] [Mo
         rw [AddEquiv.apply_symm_apply, hf, ← f.map_smul,
           mem_hodgeTateTwistInvariants.mp w.property g]⟩
   map_add' w₁ w₂ := by
-    apply Subtype.ext; apply (RestrictScalars.addEquiv L (PadicAlgCl p) W').injective
+    apply hodgeTateTwistInvariants.ext
     simp
   map_smul' c w := by
-    apply Subtype.ext; apply (RestrictScalars.addEquiv L (PadicAlgCl p) W').injective
+    apply hodgeTateTwistInvariants.ext
     simp
 
 /-- Evaluation formula for `hodgeTateTwistInvariantsMap`. -/
@@ -209,6 +219,36 @@ theorem hodgeTateTwistInvariantsMap_apply {W' : Type*} [AddCommGroup W'] [Module
         (hodgeTateTwistInvariantsMap L act hsmul act' hsmul' f hf u w).val =
       f (RestrictScalars.addEquiv L (PadicAlgCl p) W w.val) :=
   AddEquiv.apply_symm_apply _ _
+
+/-- `hodgeTateTwistInvariantsMap` preserves the identity map. -/
+@[simp]
+theorem hodgeTateTwistInvariantsMap_id (u : ℤ) :
+    hodgeTateTwistInvariantsMap L act hsmul act hsmul LinearMap.id (fun _ _ ↦ rfl) u =
+      LinearMap.id := by
+  ext w
+  simp
+
+/-- `hodgeTateTwistInvariantsMap` preserves composition of equivariant `ℂ_p`-linear maps. -/
+@[simp]
+theorem hodgeTateTwistInvariantsMap_comp
+    {W' W'' : Type*} [AddCommGroup W'] [Module ℂ_[p] W'] [Module (PadicAlgCl p) W']
+    [IsScalarTower (PadicAlgCl p) ℂ_[p] W']
+    [AddCommGroup W''] [Module ℂ_[p] W''] [Module (PadicAlgCl p) W'']
+    [IsScalarTower (PadicAlgCl p) ℂ_[p] W'']
+    (act' : (PadicAlgCl p ≃ₐ[L] PadicAlgCl p) → W' →+ W')
+    (hsmul' : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (c : ℂ_[p]) (w : W'),
+      act' g (c • w) = (g • c) • act' g w)
+    (act'' : (PadicAlgCl p ≃ₐ[L] PadicAlgCl p) → W'' →+ W'')
+    (hsmul'' : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (c : ℂ_[p]) (w : W''),
+      act'' g (c • w) = (g • c) • act'' g w)
+    (g : W' →ₗ[ℂ_[p]] W'') (hg : ∀ σ w, act'' σ (g w) = g (act' σ w))
+    (f : W →ₗ[ℂ_[p]] W') (hf : ∀ σ w, act' σ (f w) = f (act σ w)) (u : ℤ) :
+    (hodgeTateTwistInvariantsMap L act' hsmul' act'' hsmul'' g hg u).comp
+        (hodgeTateTwistInvariantsMap L act hsmul act' hsmul' f hf u) =
+      hodgeTateTwistInvariantsMap L act hsmul act'' hsmul'' (g.comp f)
+        (fun σ w ↦ by rw [LinearMap.comp_apply, LinearMap.comp_apply, hg, hf]) u := by
+  ext w
+  simp
 
 /-- Coordinate equivariance for a twisted invariant vector in a Hodge–Tate basis: if
 `w ∈ W{u}` and `act g (e j) = χ(g) ^ (-k j) · e j`, then each coordinate satisfies
@@ -296,10 +336,10 @@ private noncomputable def hodgeTateTwistInvariantsFromPi {ι : Type*} [Fintype �
     ({i : ι // k i = u} → L) →ₗ[L] hodgeTateTwistInvariants L act hsmul u where
   toFun c := ⟨_, sum_smul_mem_hodgeTateTwistInvariants L act hsmul e he c⟩
   map_add' c₁ c₂ := by
-    apply Subtype.ext; apply (RestrictScalars.addEquiv L (PadicAlgCl p) W).injective
+    apply hodgeTateTwistInvariants.ext
     simp [UniformSpace.Completion.coe_add, ← Finset.sum_add_distrib, add_smul]
   map_smul' a c := by
-    apply Subtype.ext; apply (RestrictScalars.addEquiv L (PadicAlgCl p) W).injective
+    apply hodgeTateTwistInvariants.ext
     rw [SetLike.val_smul, addEquiv_map_smul_coe]
     simp [UniformSpace.Completion.coe_mul, Finset.smul_sum, smul_smul]
 
@@ -347,7 +387,7 @@ private theorem hodgeTateTwistInvariantsFromPi_bijective [FiniteDimensional ℚ_
   · choose a ha using fun i : {i : ι // k i = u} ↦
       exists_coe_eq_repr_of_mem_hodgeTateTwistInvariants L act hsmul e he w.property i.property
     refine ⟨a, ?_⟩
-    apply Subtype.ext; apply (RestrictScalars.addEquiv L (PadicAlgCl p) W).injective
+    apply hodgeTateTwistInvariants.ext
     rw [hodgeTateTwistInvariantsFromPi_apply]
     simpa only [ha] using
       sum_repr_smul_eq_of_mem_hodgeTateTwistInvariants L act hsmul e he w.property
