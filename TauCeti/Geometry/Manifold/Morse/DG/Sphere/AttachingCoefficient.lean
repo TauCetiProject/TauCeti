@@ -268,6 +268,7 @@ theorem isUnit_of_barraudCorneaCocycle_m_eq_smul_add
     (hdense ⟨p, hp'⟩ ⟨-p, hq'⟩) θ k _ (fun w ↦ by
       rw [ContinuousMap.comp_apply, MooreLoopSpace.toMoorePath_toMoorePathFrom,
         ContinuousMap.comp_apply, toMoorePath_morseLoopEvaluation]
+      -- `ContinuousMap.inclusion _ w` is `⟨w, _⟩` by definition (it applies `Set.inclusion`).
       rfl), ← NormalizedCubicalChain.map_cast] at hsusp
   -- `θ` collapses the poles to `b`.
   have hθAB : MapsTo (TopCat.ofHom θ)
@@ -293,11 +294,8 @@ theorem isUnit_of_barraudCorneaCocycle_m_eq_smul_add
     (hX.mapsTo_sphereHeightCubeSweep_prodSubspace_poles _) hθAB hΦ rfl] at hgen
   -- The cross product of the identity path with `s` represents the Künneth class of `μ`, so the
   -- sweep of `s` followed by `θ` represents the generator above.
-  have hsμ' : (TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c p (-p)))
-      (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c p (-p))ᶜ →
-        hX.morseBrokenTrajectorySpace c p (-p)))ᶜ).IsCubicalRepresentative k s μ := hsμ
   have hrep := ((isCubicalRepresentative_ofCube_upCube_cubeOneInteriorClass k).crossProduct
-    (by omega : 1 + (m + 1) = m + 2) hsμ').map (TopPair.ofSubsetMap _ hΦ)
+    (by omega : 1 + (m + 1) = m + 2) hsμ).map (TopPair.ofSubsetMap _ hΦ)
   rw [TopPair.ofSubsetMap_fst _ hΦ] at hrep
   -- So `a [χ]` is minus this generator, and `[χ]` is a multiple `t • (-(a • [χ]))`.
   have hcl := hrep.neg.unique hsusp

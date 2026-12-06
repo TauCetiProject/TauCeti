@@ -33,16 +33,19 @@ relative to such a subspace `A`.
   respect the subspaces: on `H_d(X)` the map `θ` induces the identity, and every class of
   `H_d(X, B)` comes from `H_d(X)`.
 
-For the unit sphere `Sⁿ`, `n ≥ 2`, relative to its two poles or to one of them, these say that the
-relative top homology is a copy of the local homology at every other point, and that a map
-collapsing the poles to one of them and homotopic to the identity identifies the two relative
-groups. This is how a fundamental class of the trajectories of the height function on the sphere,
-swept out between the poles, is compared with the class of the top cell.
+For the unit sphere `Sⁿ`, `n ≥ 2`, relative to its two poles or to one of them, these say that
+the relative top homology injects into the local homology at every other point, and that a map
+collapsing the poles to one of them and homotopic to the identity carries a generator relative
+to the poles to a generator relative to that pole. This is how a fundamental class of the
+trajectories of the height function on the sphere, swept out between the poles, is compared with
+the class of the top cell.
 
 ## Main results
 
 * `TopPair.isIso_homologyMap_cokernel_π_of_totallyDisconnectedSpace`: `Hₙ(X) ≅ Hₙ(X, A)` for
   `n ≥ 2`.
+* `TopPair.surjective_homologyMap_cokernel_π_ofSubset`: for a totally disconnected subset `A`,
+  every class of `Hₙ(X, A)`, `n ≥ 2`, comes from `Hₙ(X)`.
 * `TauCeti.injective_homologyMap_ofSubsetMap_compl_singleton`: `H_d(Y, A) ⟶ H_d(Y, Y ∖ {x})` is
   injective on a compact connected `d`-manifold, `d ≥ 2`.
 * `TauCeti.span_homologyMap_ofSubsetMap_eq_top_of_homotopic`: a map homotopic to the identity
@@ -86,6 +89,18 @@ theorem isIso_homologyMap_cokernel_π_of_totallyDisconnectedSpace (P : TopPair.{
       ((isZero_homology_succ_of_totallyDisconnectedSpace k P.snd n).eq_of_tgt _ _)
   exact isIso_of_mono_of_epi _
 
+/-- **Relative classes over a totally disconnected subset are absolute.** If the subset `A ⊆ X` is
+totally disconnected, then every class of `Hₙ(X, A)`, `n ≥ 2`, is the image of a class of
+`Hₙ(X)`. -/
+theorem surjective_homologyMap_cokernel_π_ofSubset {X : TopCat.{u}} (A : Set X)
+    [TotallyDisconnectedSpace A] (n : ℕ) :
+    Function.Surjective (homologyMap (cokernel.π
+      ((normalizedCubicalChainComplex k).map (TopPair.ofSubset A).map)) (n + 2)).hom := by
+  -- The second space of `TopPair.ofSubset A` is `A` itself, by definition.
+  have : TotallyDisconnectedSpace (TopPair.ofSubset A).snd := ‹TotallyDisconnectedSpace A›
+  have := isIso_homologyMap_cokernel_π_of_totallyDisconnectedSpace k (TopPair.ofSubset A) n
+  exact (ConcreteCategory.bijective_of_isIso _).2
+
 end TopPair
 
 namespace TauCeti
@@ -106,15 +121,10 @@ theorem injective_homologyMap_ofSubsetMap_compl_singleton (hd : Module.finrank �
     Function.Injective (homologyMap (TopPair.cubicalChainComplexMap k
       (TopPair.ofSubsetMap (𝟙 (TopCat.of Y)) hx)) d).hom := by
   obtain ⟨m, rfl⟩ : ∃ m, d = m + 2 := ⟨d - 2, by omega⟩
-  have : TotallyDisconnectedSpace (TopPair.ofSubset A).snd := ‹TotallyDisconnectedSpace A›
-  have := TopPair.isIso_homologyMap_cokernel_π_of_totallyDisconnectedSpace k
-    (TopPair.ofSubset A) m
   -- Every relative class comes from an absolute class, whose local images detect it.
   intro α β hαβ
-  obtain ⟨α', rfl⟩ := (ConcreteCategory.bijective_of_isIso (homologyMap (cokernel.π
-    ((normalizedCubicalChainComplex k).map (TopPair.ofSubset A).map)) (m + 2))).2 α
-  obtain ⟨β', rfl⟩ := (ConcreteCategory.bijective_of_isIso (homologyMap (cokernel.π
-    ((normalizedCubicalChainComplex k).map (TopPair.ofSubset A).map)) (m + 2))).2 β
+  obtain ⟨α', rfl⟩ := TopPair.surjective_homologyMap_cokernel_π_ofSubset k A m α
+  obtain ⟨β', rfl⟩ := TopPair.surjective_homologyMap_cokernel_π_ofSubset k A m β
   have hcomp := congrArg (fun f ↦ homologyMap f (m + 2))
     (TopPair.π_cubicalChainComplexMap_ofSubsetMap_id k hx)
   simp only [homologyMap_comp] at hcomp
@@ -143,14 +153,10 @@ theorem span_homologyMap_ofSubsetMap_eq_top_of_homotopic {A B : Set X}
     Submodule.span k {(homologyMap (TopPair.cubicalChainComplexMap k
       (TopPair.ofSubsetMap θ hAB)) d).hom ζ} = ⊤ := by
   obtain ⟨m, rfl⟩ : ∃ m, d = m + 2 := ⟨d - 2, by omega⟩
-  have : TotallyDisconnectedSpace (TopPair.ofSubset B).snd := ‹TotallyDisconnectedSpace B›
-  have := TopPair.isIso_homologyMap_cokernel_π_of_totallyDisconnectedSpace k
-    (TopPair.ofSubset B) m
   -- A class `τ` of `H_d(X, B)` is the image of an absolute class `α`. The image of `α` in
   -- `H_d(X, A)` is a multiple `c • ζ`, and `θ` carries it to `τ`.
   refine Submodule.eq_top_iff'.2 fun τ ↦ ?_
-  obtain ⟨α, rfl⟩ := (ConcreteCategory.bijective_of_isIso (homologyMap (cokernel.π
-    ((normalizedCubicalChainComplex k).map (TopPair.ofSubset B).map)) (m + 2))).2 τ
+  obtain ⟨α, rfl⟩ := TopPair.surjective_homologyMap_cokernel_π_ofSubset k B m τ
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hζ ▸ Submodule.mem_top :
     (homologyMap (cokernel.π ((normalizedCubicalChainComplex k).map (TopPair.ofSubset A).map))
       (m + 2)).hom α ∈ _)
@@ -161,6 +167,8 @@ theorem span_homologyMap_ofSubsetMap_eq_top_of_homotopic {A B : Set X}
     rw [TopPair.ofSubsetMap_fst]
     exact (TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex (k := k) (f := θ)
       (g := 𝟙 X) hθ.some (m + 2)).trans
+        -- The first space of `TopPair.ofSubset A` is `X` itself, by definition, so the two
+        -- identities agree by `rfl` (neither `rw` nor `simp` unfolds that definition).
         (by rw [CategoryTheory.Functor.map_id, homologyMap_id]; rfl)
   have hnat := congrArg (fun f ↦ homologyMap f (m + 2))
     (TopPair.π_cubicalChainComplexMap k (TopPair.ofSubsetMap θ hAB))
