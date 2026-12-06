@@ -17,9 +17,7 @@ import TauCeti.NumberTheory.Padics.RingHoms
 
 For positive even weight `k` divisible by `p - 1`, the von Staudt–Clausen theorem gives
 valuation `-1` for `B_k`. The Eisenstein multiplier `-2k/B_k` therefore has valuation
-`v_p(2k) + 1`. Its integral `q`-expansion reduces to `1`. Multiplication by the
-restricted level-one Eisenstein series gives a weight shift preserving reduced expansions
-whenever the starting form admits compatible rational and integral expansions.
+`v_p(2k) + 1`. The integral `q`-expansion of the Eisenstein series reduces to `1`.
 
 ## Main results
 
@@ -31,8 +29,12 @@ whenever the starting form admits compatible rational and integral expansions.
   agree over `ℚ_[p]`.
 * `TauCeti.ModularForm.map_toZMod_eisensteinQExpansionPadic`: the integral series
   reduces to `1` when the multiplier has norm less than one.
-* `ModularForm.eisenstein_weight_shift_qExpansion`: the weight shift
-  lifts to the native analytic modular form and preserves the reduced expansion.
+* `ModularForm.eisenstein_weight_shift_qExpansion`: let `f` be a modular form on a subgroup `Γ`
+  of the image of `SL(2, ℝ)`, with `Γ.HasDetPlusMinusOne`, `cuspFunction 1 f` analytic at zero,
+  and compatible rational and integral expansions `S` and `T`. For even `k ≥ 3` with multiplier
+  of `p`-adic norm less than one, multiplying `f` by the restricted level-one Eisenstein series
+  gives expansions `S * eisensteinQExpansionRat k` and `T * eisensteinQExpansionPadic k _`.
+  The new integral expansion has the same reduction modulo `p` as `T`.
 
 ## References
 
@@ -50,8 +52,8 @@ namespace TauCeti.ModularForm
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- The extra contribution to the valuation of the normalized Eisenstein multiplier comes
-from its numerator `2 * k`. -/
+/-- For positive even weight `k` divisible by `p - 1`, the Eisenstein multiplier
+`-2k/B_k` has `p`-adic valuation `v_p(2k) + 1`. -/
 theorem padicValRat_eisensteinMultiplier_of_dvd {k : ℕ}
     (hk : 0 < k) (he : Even k) (hd : p - 1 ∣ k) :
     padicValRat p (eisensteinMultiplier k) = padicValRat p ((2 * k : ℕ) : ℚ) + 1 := by
@@ -79,8 +81,8 @@ theorem padicValRat_eisensteinMultiplier_eq_one (hp₂ : p ≠ 2) :
   rw [padicValRat_eisensteinMultiplier_of_dvd hweight (hp.even_sub_one hp₂) dvd_rfl]
   simp only [padicValRat.of_nat, multiplicity_eq_zero_of_not_dvd hnum, Nat.cast_zero, zero_add]
 
-/-- At positive even weight divisible by `p - 1`, the Eisenstein multiplier reduces to zero
-in the residue field. This bound includes the prime two. -/
+/-- At positive even weight divisible by `p - 1`, the Eisenstein multiplier has `p`-adic
+norm strictly less than one. This includes `p = 2`. -/
 theorem norm_eisensteinMultiplier_lt_one_of_dvd {k : ℕ}
     (hk : 0 < k) (he : Even k) (hd : p - 1 ∣ k) :
     ‖(eisensteinMultiplier k : ℚ_[p])‖ < 1 := by
@@ -107,6 +109,15 @@ theorem toZMod_eisensteinMultiplierPadic_eq_zero_iff {k : ℕ}
       ‖(eisensteinMultiplier k : ℚ_[p])‖ < 1 := by
   rw [PadicInt.toZMod_eq_zero_iff_dvd, ← PadicInt.norm_lt_one_iff_dvd,
     PadicInt.norm_def, coe_eisensteinMultiplierPadic]
+
+/-- An Eisenstein multiplier of norm strictly less than one reduces to zero modulo `p`. -/
+@[simp]
+theorem toZMod_eisensteinMultiplierPadic {k : ℕ}
+    {hle : ‖(eisensteinMultiplier k : ℚ_[p])‖ ≤ 1}
+    (h : (padicNorm p (eisensteinMultiplier k) : ℝ) < 1) :
+    PadicInt.toZMod (eisensteinMultiplierPadic k hle) = 0 := by
+  apply (toZMod_eisensteinMultiplierPadic_eq_zero_iff hle).mpr
+  rwa [Padic.eq_padicNorm]
 
 /-- The integral lift of the rational Eisenstein series with an integral multiplier. -/
 def eisensteinQExpansionPadic (k : ℕ) (h : ‖(eisensteinMultiplier k : ℚ_[p])‖ ≤ 1) :
@@ -170,8 +181,7 @@ theorem norm_coeff_eisensteinQExpansionRat_le_one {k : ℕ}
   rw [← coe_coeff_eisensteinQExpansionPadic h]
   exact PadicInt.norm_le_one _
 
-/-- Reduction of the Eisenstein series is `1` exactly when the multiplier has norm less than
-one. The coefficient of `q` detects the converse. -/
+/-- Reduction of the Eisenstein series is `1` exactly when the multiplier has norm less than one. -/
 theorem map_toZMod_eisensteinQExpansionPadic_eq_one_iff {k : ℕ}
     (h : ‖(eisensteinMultiplier k : ℚ_[p])‖ ≤ 1) :
     (eisensteinQExpansionPadic k h).map PadicInt.toZMod = 1 ↔
@@ -183,10 +193,13 @@ theorem map_toZMod_eisensteinQExpansionPadic_eq_one_iff {k : ℕ}
     ArithmeticFunction.sigma_one, Nat.cast_one, mul_one, coeff_one] using hc
 
 /-- A multiplier of norm strictly less than one gives reduction `1` for the whole series. -/
+@[simp]
 theorem map_toZMod_eisensteinQExpansionPadic {k : ℕ}
-    (h : ‖(eisensteinMultiplier k : ℚ_[p])‖ < 1) :
-    (eisensteinQExpansionPadic k h.le).map PadicInt.toZMod = 1 :=
-  (map_toZMod_eisensteinQExpansionPadic_eq_one_iff h.le).mpr h
+    {hle : ‖(eisensteinMultiplier k : ℚ_[p])‖ ≤ 1}
+    (h : (padicNorm p (eisensteinMultiplier k) : ℝ) < 1) :
+    (eisensteinQExpansionPadic k hle).map PadicInt.toZMod = 1 := by
+  apply (map_toZMod_eisensteinQExpansionPadic_eq_one_iff hle).mpr
+  rwa [Padic.eq_padicNorm]
 
 end TauCeti.ModularForm
 
@@ -218,6 +231,8 @@ theorem eisenstein_weight_shift_qExpansion
     rw [ModularForm.coe_mul, ModularForm.coe_restrict, UpperHalfPlane.qExpansion_mul hf₀ hE,
       map_mul, hS, map_eisensteinQExpansionRat_eq_qExpansion_E hk he]
   · rw [map_mul, map_mul, hT, map_eisensteinQExpansionPadic h.le]
-  · rw [map_mul, map_toZMod_eisensteinQExpansionPadic h, mul_one]
+  · have hnorm : (padicNorm p (eisensteinMultiplier k) : ℝ) < 1 := by
+      simpa only [Padic.eq_padicNorm] using h
+    simp [map_mul, hnorm]
 
 end ModularForm
