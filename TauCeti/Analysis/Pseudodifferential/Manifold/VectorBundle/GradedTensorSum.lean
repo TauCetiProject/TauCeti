@@ -62,7 +62,7 @@ with the operator of `P` and `Q` on smooth sections.
   Singer whose index is the index of the external product of `P` and `Q`. It is Fredholm
   (`TauCeti.IsSectionClassicalElliptic.isFredholm_evenToOddPart_gradedTensorSum`), since `D` is
   self-adjoint with compact resolvent, and its kernel and cokernel are the even and odd parts of
-  `ker D` (`LinearPMap.index_evenToOddPart`), so
+  `ker D` (`HilbertBasis.index_evenToOddPart_gradedTensorSum_eq_finrank_sub`), so
 
   `index D⁺ = ind P · ind Q`
 
@@ -446,19 +446,18 @@ theorem IsSectionClassicalElliptic.isFredholm_evenToOddPart_gradedTensorSum
       (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
         (dense_domain_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂'
           χ₂ hχ₂ b₂' hφ₂ hχφ₂ Q hm₂) hw)).IsFredholm :=
-  LinearPMap.isFredholm_evenToOddPart _
-    (ContinuousLinearMap.involutive_of_mul_self_eq_one
-      (TensorProduct.mapLCompletion_mul_self_eq_one
-        ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-        ContinuousLinearMap.withLpProdMap_id_neg_mul_self))
-    ((HilbertBasis.isSelfAdjoint_gradedTensorSum
-      ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
-      ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-      (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
-        (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
-          hχφ P hm) hv)).isFredholm_graphSnd_of_hasCompactResolvent
-      (hasCompactResolvent_gradedTensorSum_hermitianDilation hv hw hE hP hPe hP' hP'e hPP' hm₀ hE₂
-        hQ hQe hQ' hQ'e hQQ' hm₂₀))
+  HilbertBasis.isFredholm_evenToOddPart_gradedTensorSum
+    ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
+    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
+      (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+        hm) hv)
+    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
+      (dense_domain_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂
+        hχ₂ b₂' hφ₂ hχφ₂ Q hm₂) hw)
+    (hasCompactResolvent_gradedTensorSum_hermitianDilation hv hw hE hP hPe hP' hP'e hPP' hm₀ hE₂
+      hQ hQe hQ' hQ'e hQQ' hm₂₀)
 
 /-- **The index of the even-to-odd part of `D_P ⊗ 1 + Γ ⊗ D_Q` is `ind P · ind Q`.** Let `E`, `F`,
 `E₂` and `F₂` carry smooth Hermitian metrics, and let `P : Γ(E) → Γ(F)` and `Q : Γ(E₂) → Γ(F₂)` be
@@ -500,23 +499,18 @@ theorem IsSectionClassicalElliptic.index_evenToOddPart_gradedTensorSum
       (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).index *
         (sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' Q s₂
           (s₂ - m₂)).index := by
-  have hΓv := LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
-    (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
-      hm) hv
-  have hΓw := LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
-    (dense_domain_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂
-      b₂' hφ₂ hχφ₂ Q hm₂) hw
-  have hD := HilbertBasis.isSelfAdjoint_gradedTensorSum (c := w) (mu := mu)
+  rw [HilbertBasis.index_evenToOddPart_gradedTensorSum_eq_finrank_sub
     ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
-    ContinuousLinearMap.withLpProdMap_id_neg_mul_self hΓv
-  rw [LinearPMap.index_evenToOddPart
-    (fun _ _ ↦ HilbertBasis.mapLCompletion_mem_graph_gradedTensorSum hΓv hΓw)
-    (ContinuousLinearMap.involutive_of_mul_self_eq_one
-      (TensorProduct.mapLCompletion_mul_self_eq_one
-        ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-        ContinuousLinearMap.withLpProdMap_id_neg_mul_self)) hD
-    (hD.isClosed_range (hasCompactResolvent_gradedTensorSum_hermitianDilation hv hw hE hP hPe hP'
-      hP'e hPP' hm₀ hE₂ hQ hQe hQ' hQ'e hQQ' hm₂₀))]
+    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
+      (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+        hm) hv)
+    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
+      (dense_domain_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂
+        hχ₂ b₂' hφ₂ hχφ₂ Q hm₂) hw)
+    (hasCompactResolvent_gradedTensorSum_hermitianDilation hv hw hE hP hPe hP' hP'e hPP' hm₀ hE₂
+      hQ hQe hQ' hQ'e hQQ' hm₂₀)]
   exact finrank_ker_gradedTensorSum_inf_eigenspace_sub hv hw hE hF hP hPe hP' hP'e hPP' hm₀ hE₂ hF₂
     hQ hQe hQ' hQ'e hQQ' hm₂₀ s s₂
 
