@@ -78,21 +78,37 @@ open scoped Manifold
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 open Floer
-open TauCeti.Complex (realChart_ofReal_add_one_mul)
-
-/-- Beyond the height `max T₀ 2` of the output end, the output end recentred at `c ∈ [0, 1]` lies
-in the pair of pants `S`. -/
-private theorem positiveEndChart_inf_add_mem_of_lt {T₀ c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {ζ : ℝ × ℝ} (hζ : max T₀ 2 < ζ.1) :
-    positiveEndChart inf ζ + (c, 0) ∈ thricePuncturedSphereReal :=
-  positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
-    ((one_le_two.trans (le_max_right T₀ 2)).trans hζ.le)
+open TauCeti.Complex (realChart realChart_ofReal_add_one_mul)
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
+/-- The output end of the member `c ∈ [0, 1]` of the input-exchange family, read through the
+translation `w ↦ c + 1 w` in the positive end chart of the output end, as an end read through an
+affine map: beyond the height `max T₀ 2`, the datum is `H_∞(t) dt`, the structures are the end
+structures `J_∞(-t)`, with the time reversed by the positive end chart, and the end lies in `S`. -/
+private theorem outputEnd_exchangePerturbation {T₀ c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (endChart inf (-s, t) + (c, 0)) x = Jq t x) :
+    (∀ w x, max T₀ 2 ≤ inf.endSign * (inf.endCoord w).re →
+      (exchangePerturbation H c (c + 1 * w) x).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
+        H inf (inf.endCoord w).im x • inf.endAngularForm w) ∧
+      (∀ s t x, max T₀ 2 ≤ s →
+        J (realChart (fun w ↦ (c : ℂ) + 1 * w) (positiveEndChart inf (s, t))) x = Jq (-t) x) ∧
+      ∀ ζ : ℝ × ℝ, max T₀ 2 < ζ.1 →
+        realChart (fun w ↦ (c : ℂ) + 1 * w) (positiveEndChart inf ζ) ∈
+          thricePuncturedSphereReal := by
+  refine ⟨fun w x hw ↦ exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hc₀ hc₁ w x
+    ((le_max_right T₀ 2).trans hw), fun s t x hs ↦ ?_, fun ζ hζ ↦ ?_⟩
+  · simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf, neg_one_smul,
+      Prod.neg_mk] using hJe s (-t) x ((le_max_left T₀ 2).trans hs)
+  · rw [realChart_ofReal_add_one_mul]
+    exact positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
+      ((one_le_two.trans (le_max_right T₀ 2)).trans hζ.le)
 
 /-- **The translated recentred output ends of solutions of the input-exchange family in a closed
 manifold converge in `C¹` to a Floer cylinder of finite energy.** Let `ω` be a nondegenerate
@@ -177,18 +193,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_endCha
   refine ⟨δ, hδ, fun T₀ c u J R E₀ hc₀ hc₁ hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- Beyond `max T₀ 2` the data are `H_∞(t) dt` on the recentred output end, the structures are
   -- those of the end, and the recentred output end lies in `S`.
+  have hk (k : ℕ) := outputEnd_exchangePerturbation (H := H) (hc₀ k) (hc₁ k) (hJe k)
   have h' := h (T := max T₀ 2) (c := fun k ↦ (c k : ℂ)) (a := fun _ ↦ 1)
-    (K := fun k ↦ exchangePerturbation H (c k)) (fun _ ↦ one_ne_zero)
-    (fun k w x hw ↦ exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm (hc₀ k) (hc₁ k)
-      w x ((le_max_right T₀ 2).trans hw))
-    (fun k s t x hs ↦ by
-      simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-        neg_one_smul, Prod.neg_mk] using hJe k s (-t) x ((le_max_left T₀ 2).trans hs))
-    isOpen_thricePuncturedSphereReal
-    (fun k ζ hζ ↦ by
-      rw [realChart_ofReal_add_one_mul]
-      exact positiveEndChart_inf_add_mem_of_lt (hc₀ k) (hc₁ k) hζ)
-    hR hu hfl hE0 hE
+    (K := fun k ↦ exchangePerturbation H (c k)) (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1)
+    (fun k ↦ (hk k).2.1) isOpen_thricePuncturedSphereReal (fun k ↦ (hk k).2.2) hR hu hfl hE0 hE
   simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf, neg_one_smul,
     positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using h'
 
@@ -269,18 +277,10 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_endChart_i
   refine ⟨δ, hδ, fun T₀ c u J R E₀ hc₀ hc₁ hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- Beyond `max T₀ 2` the data are `H_∞(t) dt` on the recentred output end, the structures are
   -- those of the end, and the recentred output end lies in `S`.
+  have hk (k : ℕ) := outputEnd_exchangePerturbation (H := H) (hc₀ k) (hc₁ k) (hJe k)
   have h' := h (T := max T₀ 2) (c := fun k ↦ (c k : ℂ)) (a := fun _ ↦ 1)
-    (K := fun k ↦ exchangePerturbation H (c k)) (fun _ ↦ one_ne_zero)
-    (fun k w x hw ↦ exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm (hc₀ k) (hc₁ k)
-      w x ((le_max_right T₀ 2).trans hw))
-    (fun k s t x hs ↦ by
-      simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-        neg_one_smul, Prod.neg_mk] using hJe k s (-t) x ((le_max_left T₀ 2).trans hs))
-    isOpen_thricePuncturedSphereReal
-    (fun k ζ hζ ↦ by
-      rw [realChart_ofReal_add_one_mul]
-      exact positiveEndChart_inf_add_mem_of_lt (hc₀ k) (hc₁ k) hζ)
-    hR hu hfl hE0 hE
+    (K := fun k ↦ exchangePerturbation H (c k)) (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1)
+    (fun k ↦ (hk k).2.1) isOpen_thricePuncturedSphereReal (fun k ↦ (hk k).2.2) hR hu hfl hE0 hE
   simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf, neg_one_smul,
     positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using h'
 
