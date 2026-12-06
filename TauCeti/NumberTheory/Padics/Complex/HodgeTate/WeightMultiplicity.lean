@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dual.Basis
 import TauCeti.FieldTheory.KrullTopology
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 
 /-!
@@ -97,11 +98,6 @@ variable {W : Type*} [AddCommGroup W] [Module ℂ_[p] W]
   (hsmul : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (c : ℂ_[p]) (w : W),
     act g (c • w) = (g • c) • act g w)
 
-private theorem repr_sum_smul {ι : Type*} [DecidableEq ι] (e : Basis ι ℂ_[p] W)
-    (s : Finset ι) (c : ι → ℂ_[p]) (i : ι) :
-    e.repr (∑ j ∈ s, c j • e j) i = if i ∈ s then c i else 0 := by
-  simp [Finsupp.single_apply, Finset.sum_ite_eq']
-
 include hsmul in
 private theorem act_smul_intermediateField (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (a : L) (w : W) :
     act g (((a : PadicAlgCl p) : ℂ_[p]) • w) = ((a : PadicAlgCl p) : ℂ_[p]) • act g w := by
@@ -115,20 +111,25 @@ theorem repr_act {ι : Type*} (e : Basis ι ℂ_[p] W) {k : ι → ℤ}
       act g (e i) = twist (-k i) g.toRingEquiv • e i)
     (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (w : W) (i : ι) :
     e.repr (act g w) i = twist (-k i) g.toRingEquiv * g • e.repr w i := by
-  classical
   have hact : act g w =
       ∑ j ∈ (e.repr w).support, (twist (-k j) g.toRingEquiv * g • e.repr w j) • e j := by
     conv_lhs => rw [← e.linearCombination_repr w, Finsupp.linearCombination_apply, Finsupp.sum]
     simp only [map_sum, hsmul, he, smul_smul]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_comm]
-  rw [hact, repr_sum_smul]
-  split_ifs with hi
-  · rfl
-  · simp [Finsupp.notMem_support_iff.mp hi]
+  rw [hact]
+  exact e.repr_finsetSum_smul_self_apply (e.repr w).support
+    (fun j ↦ twist (-k j) g.toRingEquiv * g • e.repr w j)
+    fun hi ↦ by simp [Finsupp.notMem_support_iff.mp hi]
 
 section TwistInvariants
 
 variable [Module (PadicAlgCl p) W] [IsScalarTower (PadicAlgCl p) ℂ_[p] W]
+
+private theorem addEquiv_map_smul_coe (c : L) (w : RestrictScalars L (PadicAlgCl p) W) :
+    RestrictScalars.addEquiv L (PadicAlgCl p) W (c • w) =
+      ((c : PadicAlgCl p) : ℂ_[p]) • RestrictScalars.addEquiv L (PadicAlgCl p) W w := by
+  rw [RestrictScalars.addEquiv_map_smul, IntermediateField.algebraMap_apply,
+    ← algebraMap_smul (R := PadicAlgCl p) ℂ_[p] (c : PadicAlgCl p), ← coe_eq]
 
 /-- The `L`-vector space `W{u} = W(u)^{G_L}` of twisted `Gal(PadicAlgCl p / L)`-invariants of `W`:
 vectors `w : W` (viewed in `RestrictScalars L (PadicAlgCl p) W`) satisfying
@@ -142,9 +143,8 @@ noncomputable def hodgeTateTwistInvariants (u : ℤ) :
   add_mem' hw hw' g := by
     simp only [map_add, smul_add, hw g, hw' g]
   smul_mem' c w hw g := by
-    rw [RestrictScalars.addEquiv_map_smul, IntermediateField.algebraMap_apply,
-      ← algebraMap_smul (R := PadicAlgCl p) ℂ_[p] (c : PadicAlgCl p), ← coe_eq,
-      act_smul_intermediateField L act hsmul, smul_comm (twist u g.toRingEquiv), hw g]
+    rw [addEquiv_map_smul_coe, act_smul_intermediateField L act hsmul,
+      smul_comm (twist u g.toRingEquiv), hw g]
 
 variable {L act hsmul} in
 /-- Characterization of membership in `hodgeTateTwistInvariants`. -/
@@ -215,9 +215,8 @@ theorem sum_smul_mem_hodgeTateTwistInvariants {ι : Type*} [Fintype ι] (e : Bas
   intro g
   rw [AddEquiv.apply_symm_apply, map_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [act_smul_intermediateField L act hsmul, he, smul_comm (twist u g.toRingEquiv),
-    smul_smul (twist u g.toRingEquiv), ← twist_add, i.property, add_neg_cancel, twist_zero,
-    one_smul]
+  rw [act_smul_intermediateField L act hsmul, he, smul_comm (twist u g.toRingEquiv)]
+  simp [smul_smul, ← twist_add, i.property]
 
 private noncomputable def hodgeTateTwistInvariantsFromPi {ι : Type*} [Fintype ι]
     (e : Basis ι ℂ_[p] W) {k : ι → ℤ}
@@ -230,9 +229,8 @@ private noncomputable def hodgeTateTwistInvariantsFromPi {ι : Type*} [Fintype �
     simp [UniformSpace.Completion.coe_add, ← Finset.sum_add_distrib, add_smul]
   map_smul' a c := by
     apply Subtype.ext; apply (RestrictScalars.addEquiv L (PadicAlgCl p) W).injective
-    simp [RestrictScalars.addEquiv_map_smul, IntermediateField.algebraMap_apply,
-      ← algebraMap_smul (R := PadicAlgCl p) ℂ_[p] (a : PadicAlgCl p), ← coe_eq,
-      UniformSpace.Completion.coe_mul, Finset.smul_sum, smul_smul]
+    rw [SetLike.val_smul, addEquiv_map_smul_coe]
+    simp [UniformSpace.Completion.coe_mul, Finset.smul_sum, smul_smul]
 
 private theorem hodgeTateTwistInvariantsFromPi_apply {ι : Type*} [Fintype ι]
     (e : Basis ι ℂ_[p] W) {k : ι → ℤ}
@@ -252,7 +250,6 @@ private theorem repr_hodgeTateTwistInvariantsFromPi {ι : Type*} [Fintype ι]
     e.repr (RestrictScalars.addEquiv L (PadicAlgCl p) W
         (hodgeTateTwistInvariantsFromPi L act hsmul e he u c).val) i.val =
       (((c i : L) : PadicAlgCl p) : ℂ_[p]) := by
-  classical
   let f : ι → ℂ_[p] := fun j ↦ if hj : k j = u then ((c ⟨j, hj⟩ : PadicAlgCl p) : ℂ_[p]) else 0
   have hsum : ∑ x : {j : ι // k j = u}, (((c x : L) : PadicAlgCl p) : ℂ_[p]) • e x.val =
       ∑ j ∈ Finset.univ.filter (fun j ↦ k j = u), f j • e j := by
@@ -260,7 +257,9 @@ private theorem repr_hodgeTateTwistInvariantsFromPi {ι : Type*} [Fintype ι]
       (fun _ ↦ by simp) (fun j ↦ f j • e j)]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp [f, j.property]
-  rw [hodgeTateTwistInvariantsFromPi_apply, hsum, repr_sum_smul]
+  rw [hodgeTateTwistInvariantsFromPi_apply, hsum,
+    e.repr_finsetSum_smul_self_apply _ f
+      fun hi ↦ absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ i.val, i.property⟩) hi]
   simp [f, i.property]
 
 private theorem hodgeTateTwistInvariantsFromPi_bijective [FiniteDimensional ℚ_[p] L]
