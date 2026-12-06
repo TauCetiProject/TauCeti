@@ -283,25 +283,9 @@ private theorem resolveCrossing_insertClasp_self_of_slot {i j : Fin (n + 1)} {k 
     (by rw [insertClasp_crossing_succAbove_last_insertCrossing, hw]) h₁ h₂
 
 include hqe in
-private theorem edgePair_val_right_ne_self : D.edgePair.val q ≠ p :=
-  fun h => hqe (by rw [← h, D.edgePair.apply_apply])
-
-include hqe in
-private theorem reconnect_edgePair_val_right_self :
-    (D.reconnect p (D.edgePair.val q)).edgePair.val p = D.edgePair.val q := by
-  rw [reconnect_edgePair, PerfectMatching.reconnect_val_self (edgePair_val_right_ne_self D p q hqe)]
-
-include hqe in
-private theorem reconnect_edgePair_val_right_right :
-    (D.reconnect p (D.edgePair.val q)).edgePair.val q = D.edgePair.val p := by
-  simpa only [reconnect_edgePair, D.edgePair.apply_apply] using
-    PerfectMatching.reconnect_val_val_right (D := D.edgePair)
-      (edgePair_val_right_ne_self D p q hqe)
-
-include hqe in
 private theorem ne_reconnect_edgePair_val_right_self :
     q ≠ (D.reconnect p (D.edgePair.val q)).edgePair.val p := by
-  rw [reconnect_edgePair_val_right_self D p q hqe]
+  rw [D.reconnect_edgePair_val_self (D.edgePair_val_ne_of_ne_edgePair_val hqe)]
   exact (D.edgePair.apply_ne q).symm
 
 /-- The arcs of the inserted crossing at its four slots are arcs of the resolution by `b`. -/
@@ -320,12 +304,12 @@ private theorem resolveCrossing_insertClasp_self_edgePair_inr {i j : Fin (n + 1)
     exact D.resolveCrossing_insertClasp_self_of_direct p q b hqp hqe
       hz.symm hij.symm (insertClasp_edgePair_inl_inr_one ..)
   · rw [insertCrossing_edgePair_inr_two b hqp hqE,
-      reconnect_edgePair_val_right_self D p q hqe] at hij
+      D.reconnect_edgePair_val_self (D.edgePair_val_ne_of_ne_edgePair_val hqe)] at hij
     exact D.resolveCrossing_insertClasp_self_of_slot p q b hqp hqe
       1 2 slotSmoothing_false_one hz.symm hij.symm (insertClasp_edgePair_inl_inr_two ..)
       (insertClasp_edgePair_inr_two ..)
   · rw [insertCrossing_edgePair_inr_three b hqp hqE,
-      reconnect_edgePair_val_right_right D p q hqe] at hij
+      D.reconnect_edgePair_val_edgePair_val hqe] at hij
     exact D.resolveCrossing_insertClasp_self_of_slot p q b hqp hqe
       0 3 slotSmoothing_false_zero hz.symm hij.symm (insertClasp_edgePair_inl_inr_three ..)
       (insertClasp_edgePair_inr_three ..)
@@ -338,8 +322,8 @@ private theorem resolveCrossing_insertClasp_self_edgePair_inl {i j : Fin (n + 1)
       (claspCrossing D p q b).crossing j l) :
     ((D.insertClasp p q b hqp hqe).resolveCrossing (Fin.last (n + 1)) b).edgePair.val
       (crossingSlotEquiv (n + 1) (i, k)) = crossingSlotEquiv (n + 1) (j, l) := by
-  have hEp := reconnect_edgePair_val_right_self D p q hqe
-  have hEq := reconnect_edgePair_val_right_right D p q hqe
+  have hEp := D.reconnect_edgePair_val_self (D.edgePair_val_ne_of_ne_edgePair_val hqe)
+  have hEq := D.reconnect_edgePair_val_edgePair_val hqe
   have hqE := ne_reconnect_edgePair_val_right_self D p q hqe
   by_cases h₁ : x = p
   · subst x
