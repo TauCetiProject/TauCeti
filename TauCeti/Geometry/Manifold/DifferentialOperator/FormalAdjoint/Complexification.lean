@@ -38,8 +38,8 @@ parts and for the imaginary parts. This is the bundle version of the identity fo
 complexifications of formal transposes of operators on functions,
 `LinearMap.IsFormalTranspose.integral_inner_complexifyLinearMap`, and its proof follows the same
 route. The Hermitian metric is `⟪v, w⟫_ℂ = g_ℂ(v, w) + i g_ℂ(i v, w)`
-(`Bundle.ContMDiffRiemannianMetric.complexInnerProductSpace_inner`) and `i P_ℂ σ = P_ℂ (i σ)`, so
-the second identity is the first one applied to `σ` and to `i σ`.
+(`Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace_inner_eq_complexification`)
+and `i P_ℂ σ = P_ℂ (i σ)`, so the second identity is the first one applied to `σ` and to `i σ`.
 
 ## Main results
 
@@ -158,21 +158,8 @@ theorem IsFormalAdjoint.integral_complexificationInnerProductSpace_inner_complex
   have hIP (x : M) : Complex.I • complexifyLinearMap P σ x =
       complexifyLinearMap P (Complex.I • σ) x := by
     rw [map_smul, coe_smul_of_normedAlgebra, Pi.smul_apply]
-  have hV (x : M) (v w : ℂ ⊗[ℝ] V x) :
-      (letI := gV.complexificationNormedAddCommGroup x
-       letI := gV.complexificationInnerProductSpace x
-       Inner.inner ℂ v w) =
-        (gV.complexification.inner x v w : ℂ) +
-          Complex.I * (gV.complexification.inner x (Complex.I • v) w : ℂ) :=
-    gV.complexification.complexInnerProductSpace_inner gV.complexification_inner_smul_I x v w
-  have hW (x : M) (v w : ℂ ⊗[ℝ] W x) :
-      (letI := gW.complexificationNormedAddCommGroup x
-       letI := gW.complexificationInnerProductSpace x
-       Inner.inner ℂ v w) =
-        (gW.complexification.inner x v w : ℂ) +
-          Complex.I * (gW.complexification.inner x (Complex.I • v) w : ℂ) :=
-    gW.complexification.complexInnerProductSpace_inner gW.complexification_inner_smul_I x v w
-  simp only [hV, hW, hIσ, hIP]
+  simp only [ContMDiffRiemannianMetric.complexificationInnerProductSpace_inner_eq_complexification,
+    hIσ, hIP]
   -- So both sides split into the identities for the complexified metrics at `σ` and at `i σ`.
   rw [integral_add i₁.1.ofReal (i₂.1.ofReal.const_mul _),
     integral_add i₁.2.1.ofReal (i₂.2.1.ofReal.const_mul _), integral_const_mul, integral_const_mul]
