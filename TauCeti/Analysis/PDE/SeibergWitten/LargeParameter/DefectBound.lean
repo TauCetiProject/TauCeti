@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
+import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Geometry.Manifold.DeRham.Harmonic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
@@ -119,6 +120,13 @@ local instance isContinuousRiemannianBundle_tangentSpace :
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := 1) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
+omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [MeasurableSpace M] [BorelSpace M] in
+/-- `C^(⊤ + 1)` charts, needed by `TauCeti.IsSmoothForm.contMDiff_alternatingFormInner` for the
+continuity of the pointwise inner product of two smooth forms. -/
+local instance isManifold_top_add_one : IsManifold I (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) M := by
+  simpa using (inferInstance : IsManifold I (⊤ : ℕ∞) M)
+
 /-! ### The `Ω`-component of the curvature integrates to zero -/
 
 section Chern
@@ -144,14 +152,20 @@ private theorem inner_eq_alternatingFormInner
     have hv : v = ![v 0, v 1] := by
       ext i
       fin_cases i <;> rfl
-    have hτv : (τ x).toContinuousLinearMap ∘ v = ![τ x (v 0), τ x (v 1)] := by
-      ext i
-      fin_cases i <;> rfl
-    rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, alternatingFormEquiv_apply, hτv,
-      ha, ← hv]
+    rw [hv, ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two,
+      alternatingFormEquiv_apply]
+    exact (ha _ _).symm
   rw [mextDerivₗ_apply, hpair _ _ (hG x), hpair _ _ (hΩω x),
     LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap,
     alternatingFormInner_alternatingFormEquiv, real_inner_comm]
+
+omit [T2Space M] [MeasurableSpace M] [BorelSpace M] in
+/-- The pointwise inner product `⟨dθ, ω₀⟩` of the two-forms is continuous. -/
+private theorem continuous_alternatingFormInner_mextDerivₗ (ω₀ : SmoothForm I M ℝ 2) :
+    Continuous fun x ↦ alternatingFormInner (TangentSpace I x) 2
+      ((mextDerivₗ I (F := ℝ) 1 θ).val x) (ω₀.val x) :=
+  ((mextDerivₗ I (F := ℝ) 1 θ).isSmoothForm.contMDiff_alternatingFormInner
+    ω₀.isSmoothForm).continuous
 
 /-- **The `Ω`-component of the curvature of a twist integrates to zero.** On a closed oriented
 Riemannian four-manifold, let `θ` be a real one-form and `ω₀` a coclosed two-form, and let the
@@ -165,15 +179,10 @@ theorem integral_inner_eq_zero_of_codifferential_eq_zero [CompactSpace M]
     (hG : ∀ x u v, ⟪G x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x v]⟫ = mextDeriv θ.val x ![u, v])
     (hΩω : ∀ x u v, ⟪Ω x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x v]⟫ = ω₀.val x ![u, v]) :
     ∫ x, ⟪Ω x, G x⟫ ∂riemannianVolume I M = 0 := by
-  -- `contMDiff_alternatingFormInner` needs `C^(⊤ + 1)` charts.
-  have : IsManifold I (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) M := by
-    simpa using (inferInstance : IsManifold I (⊤ : ℕ∞) M)
-  have hcont := ((mextDerivₗ I (F := ℝ) 1 θ).isSmoothForm.contMDiff_alternatingFormInner
-    ω₀.isSmoothForm).continuous
   have h := SmoothForm.integralTopForm_inner_mextDeriv_eq_zero_of_codifferential_eq_zero oM _ θ
     hδ (.inl (by simp [compactlySupportedForms_eq_top]))
-  rw [integralTopForm_smul_riemannianVolumeForm oM hcont (HasCompactSupport.of_compactSpace _)]
-    at h
+  rw [integralTopForm_smul_riemannianVolumeForm oM (continuous_alternatingFormInner_mextDerivₗ θ ω₀)
+    (HasCompactSupport.of_compactSpace _)] at h
   simpa only [inner_eq_alternatingFormInner τ θ hG hΩω] using h
 
 end Chern
@@ -260,18 +269,14 @@ theorem mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero [CompactSpa
     (hr : 0 < r) :
     r * ∫ x, |1 - ‖σ x‖ ^ 2| ∂riemannianVolume I M ≤
       (2 * (C ^ 2 + 8 * C) + 2 * √2 * Kη) * riemannianTotalVolume I M := by
-  -- `contMDiff_alternatingFormInner` needs `C^(⊤ + 1)` charts.
-  have : IsManifold I (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) M := by
-    simpa using (inferInstance : IsManifold I (⊤ : ℕ∞) M)
   have hpt := div_mul_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs
     hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ hC
     hr
   have hσc : Continuous fun x ↦ ‖σ x‖ ^ 2 := by
     simpa only [real_inner_self_eq_norm_sq] using (hσ.inner_bundle hσ).continuous
   have hGc : Continuous fun x ↦ ⟪Ω x, G x⟫ := by
-    simp only [inner_eq_alternatingFormInner τ θ hG hΩω]
-    exact ((mextDerivₗ I (F := ℝ) 1 θ).isSmoothForm.contMDiff_alternatingFormInner
-      ω₀.isSmoothForm).continuous
+    simpa only [inner_eq_alternatingFormInner τ θ hG hΩω] using
+      continuous_alternatingFormInner_mextDerivₗ θ ω₀
   have hint {f : M → ℝ} (hf : Continuous f) : Integrable f (riemannianVolume I M) :=
     hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
   have hf : Continuous fun x ↦ r / 4 * |1 - ‖σ x‖ ^ 2| :=
