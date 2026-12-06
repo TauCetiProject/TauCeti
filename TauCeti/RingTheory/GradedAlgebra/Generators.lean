@@ -44,6 +44,8 @@ algebra is graded as soon as it sends each generator into the piece of the gener
   `algHom_apply_of_mem_wordSpan`.
 * `TauCeti.GradedAlgebra.isInternal_wordSpan_of_algHom`: the word spans form an internal direct sum
   as soon as an algebra map to their direct sum places each generator in its summand.
+* `TauCeti.GradedAlgebra.wordSpan_zero_eq_span_one`: for natural degrees, when every
+  degree-zero generator vanishes, the degree-zero word span is `R ∙ 1`.
 * `TauCeti.GradedAlgebra.finite_wordSpan_single`, `wordSpan_single_zero`: for the multidegree
   grading `deg i = Finsupp.single i 1`, each word span is finitely generated, and degree `0` gives
   `R ∙ 1`.
@@ -200,6 +202,30 @@ theorem isInternal_wordSpan_of_algHom [DecidableEq Γ] (e : S → A) (deg : S �
   exact DirectSum.Decomposition.isInternal (wordSpan R e deg)
 
 end WordSpan
+
+section NaturalDegree
+
+variable (R : Type*) {A S : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- If generators of natural degree zero vanish, the degree-zero word span is the scalar line. -/
+theorem wordSpan_zero_eq_span_one (e : S → A) (deg : S → ℕ)
+    (hzero : ∀ s, deg s = 0 → e s = 0) : wordSpan R e deg 0 = R ∙ (1 : A) := by
+  apply le_antisymm
+  · rw [wordSpan_le_iff]
+    intro l hl
+    cases l with
+    | nil =>
+      simpa only [List.map_nil, List.prod_nil] using Submodule.mem_span_singleton_self (1 : A)
+    | cons a l =>
+      have ha : deg a = 0 := by
+        simp only [List.map_cons, List.sum_cons] at hl
+        omega
+      simpa only [List.map_cons, List.prod_cons, hzero a ha, zero_mul] using
+        (Submodule.zero_mem (R ∙ (1 : A)))
+  · exact (Submodule.span_singleton_le_iff_mem _ _).mpr
+      (SetLike.one_mem_graded (wordSpan R e deg))
+
+end NaturalDegree
 
 section Multidegree
 

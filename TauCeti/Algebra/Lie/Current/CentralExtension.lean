@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.ResidueCocycle
 public import TauCeti.Algebra.Lie.Extension.Basic
 
-import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+public import Mathlib.LinearAlgebra.DirectSum.Basis
 
 /-!
 # Maps between residue central extensions
@@ -66,7 +66,7 @@ public section
 
 noncomputable section
 
-open scoped LaurentSeries TensorProduct
+open scoped LaurentSeries TensorProduct DirectSum
 open LieAlgebra LieModule.Cohomology
 open LieAlgebra.ofTwoCocycle (centralElement)
 
@@ -272,6 +272,131 @@ theorem negativeSingle_injective {m : ℤ} (hm : m < 0) :
   simpa only [coe_negativeSingle_apply, ofTwoCocycle.proj_apply, Equiv.symm_apply_apply,
     coeff_tmul, HahnSeries.coeff_single_same, one_smul] using hc
 
+variable (Φ hΦ hΦs) in
+/-- The negative-mode embeddings span the whole negative-current Lie algebra, without a
+coefficient basis or freeness hypothesis. -/
+theorem span_negativeSingle_eq_top :
+    Submodule.span R {z : negativeLieSubalgebra Φ hΦ hΦs |
+      ∃ (m : ℤ) (hm : m < 0) (x : L), z = negativeSingle Φ hΦ hΦs hm x} = ⊤ := by
+  let S := Submodule.span R {z : negativeLieSubalgebra Φ hΦ hΦs |
+    ∃ (m : ℤ) (hm : m < 0) (x : L), z = negativeSingle Φ hΦ hΦs hm x}
+  let f : C →ₗ[R] ofTwoCocycle c :=
+    (ofProdLinearEquiv c).toLinearMap ∘ₗ LinearMap.inl R C Z
+  let q := (negativeLieSubalgebra Φ hΦ hΦs).incl.toLinearMap
+  have hle : truncSubmodule R L 0 ≤ (S.map q).comap f := by
+    rw [truncSubmodule_def]
+    apply Submodule.span_le.mpr
+    rintro _ ⟨m, hm, x, rfl⟩
+    refine ⟨negativeSingle Φ hΦ hΦs hm x,
+      Submodule.subset_span ⟨m, hm, x, rfl⟩, ?_⟩
+    -- The negative-subalgebra inclusion is its subtype coercion.
+    change (negativeSingle Φ hΦ hΦs hm x : ofTwoCocycle c) = _
+    rw [coe_negativeSingle_apply]
+    simp only [f, LinearMap.comp_apply, LinearMap.inl_apply,
+      LinearEquiv.coe_toLinearMap, coe_ofProdLinearEquiv]
+  apply eq_top_iff.mpr
+  intro z _
+  obtain ⟨u, hu, hfu⟩ := (LieSubalgebra.mem_toSubmodule _).2 z.property
+  obtain ⟨v, hv, hvu⟩ := hle hu
+  exact (Subtype.ext (hvu.trans hfu) : v = z) ▸ hv
+
+variable (Φ hΦ hΦs)
+
+local notation "N" => negativeLieSubalgebra Φ hΦ hΦs
+
+/-- The creation-mode embedding with natural index `n` and degree `n+1`. -/
+@[expose]
+def negativeMode (n : ℕ) : L →ₗ[R] N :=
+  negativeSingle Φ hΦ hΦs (m := -(n : ℤ) - 1) (by omega)
+
+/-- The natural-indexed embedding is the corresponding signed negative single. -/
+theorem negativeMode_apply (n : ℕ) (x : L) :
+    negativeMode Φ hΦ hΦs n x =
+      negativeSingle Φ hΦ hΦs (m := -(n : ℤ) - 1) (by omega) x := rfl
+
+/-- The coefficient at the negative index corresponding to a natural creation mode. -/
+@[expose]
+def negativeModeCoeff (n : ℕ) : N →ₗ[R] L :=
+  coeff R L (-(n : ℤ) - 1) ∘ₗ
+    (ofTwoCocycle.proj c).toLinearMap ∘ₗ (negativeLieSubalgebra Φ hΦ hΦs).incl.toLinearMap
+
+/-- Extract a negative mode from the polynomial-current projection. -/
+theorem negativeModeCoeff_apply (n : ℕ) (z : N) :
+    negativeModeCoeff Φ hΦ hΦs n z =
+      coeff R L (-(n : ℤ) - 1) ((ofTwoCocycle.proj c) (z : ofTwoCocycle c)) := rfl
+
+/-- Coefficients distinguish different negative modes without freeness assumptions. -/
+@[simp]
+theorem negativeModeCoeff_negativeMode (i j : ℕ) (x : L) :
+    negativeModeCoeff Φ hΦ hΦs i (negativeMode Φ hΦ hΦs j x) = if j = i then x else 0 := by
+  simp only [negativeModeCoeff, negativeMode, LinearMap.comp_apply]
+  by_cases h : j = i
+  · subst j
+    simp
+  · simp [h, Ne.symm h]
+
+/-- Recompose a finite family of negative-current modes. -/
+@[expose]
+def negativeRecomposition : (⨁ _ : ℕ, L) →ₗ[R] N :=
+  DirectSum.toModule R ℕ N (negativeMode Φ hΦ hΦs)
+
+/-- The coefficient of a recomposed finite family is its corresponding component. -/
+@[simp]
+theorem negativeModeCoeff_negativeRecomposition (x : ⨁ _ : ℕ, L) (i : ℕ) :
+    negativeModeCoeff Φ hΦ hΦs i (negativeRecomposition Φ hΦ hΦs x) = x i := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | of j x =>
+    rw [negativeRecomposition, ← DirectSum.lof_eq_of R ℕ (fun _ ↦ L), DirectSum.toModule_lof]
+    rw [negativeModeCoeff_negativeMode]
+    by_cases h : j = i
+    · subst j
+      simp only [ite_true, DirectSum.lof_apply]
+    · simp [h, DirectSum.lof_eq_of, DirectSum.of_apply]
+  | add x y hx hy => simp only [map_add, hx, hy, DirectSum.add_apply]
+
+/-- Negative-current recomposition is injective over every commutative ring. -/
+theorem negativeRecomposition_injective : Function.Injective (negativeRecomposition Φ hΦ hΦs) := by
+  intro x y h
+  apply DirectSum.ext
+  intro i
+  simpa only [negativeModeCoeff_negativeRecomposition] using
+    congrArg (negativeModeCoeff Φ hΦ hΦs i) h
+
+/-- Every negative polynomial current is a finite sum of its modes. -/
+theorem negativeRecomposition_surjective :
+    Function.Surjective (negativeRecomposition Φ hΦ hΦs) := by
+  rw [← LinearMap.range_eq_top, eq_top_iff, ← span_negativeSingle_eq_top Φ hΦ hΦs,
+    Submodule.span_le]
+  rintro z ⟨m, hm, x, rfl⟩
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = -(n : ℤ) - 1 := ⟨(-m - 1).toNat, by omega⟩
+  exact ⟨DirectSum.lof R ℕ (fun _ ↦ L) n x, by simp [negativeRecomposition, negativeMode]⟩
+
+/-- The coefficient decomposition of negative polynomial currents. -/
+@[expose]
+def negativeModeEquiv : (⨁ _ : ℕ, L) ≃ₗ[R] N :=
+  LinearEquiv.ofBijective (negativeRecomposition Φ hΦ hΦs)
+    ⟨negativeRecomposition_injective Φ hΦ hΦs, negativeRecomposition_surjective Φ hΦ hΦs⟩
+
+/-- The coefficient equivalence applies by finite recomposition. -/
+theorem negativeModeEquiv_apply (x : ⨁ _ : ℕ, L) :
+    negativeModeEquiv Φ hΦ hΦs x = negativeRecomposition Φ hΦ hΦs x := rfl
+
+/-- The coefficient equivalence sends a summand to its negative mode. -/
+@[simp]
+theorem negativeModeEquiv_lof (n : ℕ) (x : L) :
+    negativeModeEquiv Φ hΦ hΦs (DirectSum.lof R ℕ (fun _ ↦ L) n x) =
+      negativeMode Φ hΦ hΦs n x := by
+  simp only [negativeModeEquiv_apply, negativeRecomposition, DirectSum.toModule_lof]
+
+/-- Inverse coefficient decomposition recovers the corresponding current coefficient. -/
+@[simp]
+theorem negativeModeEquiv_symm_apply (z : N) (n : ℕ) :
+    (negativeModeEquiv Φ hΦ hΦs).symm z n = negativeModeCoeff Φ hΦ hΦs n z := by
+  have h := negativeModeCoeff_negativeRecomposition Φ hΦ hΦs
+    ((negativeModeEquiv Φ hΦ hΦs).symm z) n
+  simpa only [← negativeModeEquiv_apply, LinearEquiv.apply_symm_apply] using h.symm
+
 end Negative
 
 section NegativeBasis
@@ -279,8 +404,9 @@ section NegativeBasis
 /-!
 ## A basis of negative currents indexed by label and mode
 
-The coefficient-extraction proof adapts Popov’s `yMode_linearIndependent` and negative
-complement basis at faedf8eb9e3fe275d3ac09e645aac694e496e965,
+The canonical direct-sum basis is transported through the coefficient equivalence.
+Its label-first indexing adapts Popov’s negative complement basis at
+faedf8eb9e3fe275d3ac09e645aac694e496e965,
 `VOA/Foundations/PBWTheorem/VacuumBasis.lean`. Fedor K. Popov is the formal source;
 Leonardo Rastelli is acknowledged for informal VOA background.
 -/
@@ -289,102 +415,37 @@ variable {ι : Type*}
 variable (Φ : LinearMap.BilinForm R L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm)
 variable (b : Module.Basis ι R L)
 
-/-- The basis vector `b i` in the negative current mode `-(n+1)`. -/
-private def negativeMode (p : ι ×ₗ ℕ) : negativeLieSubalgebra Φ hΦ hΦs :=
-  negativeSingle Φ hΦ hΦs (m := -((ofLex p).2 : ℤ) - 1) (by omega) (b (ofLex p).1)
-
-private def negativeCoefficients : negativeLieSubalgebra Φ hΦ hΦs →ₗ[R] (ℤ →₀ L) :=
-  (TensorProduct.equivFinsuppOfBasisLeft (AddMonoidAlgebra.basis ℤ R)).toLinearMap ∘ₗ
-    trunc R L 0 ∘ₗ (LieAlgebra.ofTwoCocycle.proj (twoCocycleOfBilinear R L Φ hΦ hΦs)).toLinearMap ∘ₗ
-      (negativeLieSubalgebra Φ hΦ hΦs).incl.toLinearMap
-
-private theorem negativeCoefficients_negativeMode (p : ι ×ₗ ℕ) :
-    negativeCoefficients Φ hΦ hΦs (negativeMode Φ hΦ hΦs b p) =
-      Finsupp.single (-((ofLex p).2 : ℤ) - 1) (b (ofLex p).1) := by
-  ext m
-  -- Unfold the coefficient-extraction composite and the negative-subalgebra inclusion.
-  change TensorProduct.equivFinsuppOfBasisLeft (AddMonoidAlgebra.basis ℤ R)
-    (trunc R L 0 (LieAlgebra.ofTwoCocycle.proj (twoCocycleOfBilinear R L Φ hΦ hΦs)
-      (negativeMode Φ hΦ hΦs b p))) m = _
-  rw [equivFinsuppOfBasisLeft_trunc, negativeMode, coe_negativeSingle_apply,
-    LieAlgebra.ofTwoCocycle.proj_apply, Equiv.symm_apply_apply, coeff_tmul]
-  by_cases hm : m = -((ofLex p).2 : ℤ) - 1
-  · subst m
-    have hn : -((ofLex p).2 : ℤ) - 1 < 0 := by omega
-    simp [hn]
-  · simp [hm]
-
-/-- The negative modes of a coefficient basis are linearly independent. -/
-private theorem linearIndependent_negativeMode : LinearIndependent R (negativeMode Φ hΦ hΦs b) := by
-  have h := Finsupp.linearIndependent_single (R := R) (φ := fun _ : ℤ => ι)
-    (fun _ i => b i) (fun _ => b.linearIndependent)
-  have hinj : Function.Injective
-      (fun p : ι ×ₗ ℕ => (⟨-((ofLex p).2 : ℤ) - 1, (ofLex p).1⟩ : Σ _ : ℤ, ι)) := by
-    intro p q hpq
-    simp only [Sigma.mk.injEq] at hpq
-    obtain ⟨hn, hi⟩ := hpq
-    have hi' := eq_of_heq hi
-    apply ofLex.injective
-    apply Prod.ext hi'
-    exact_mod_cast (show ((ofLex p).2 : ℤ) = (ofLex q).2 by omega)
-  apply LinearIndependent.of_comp (negativeCoefficients Φ hΦ hΦs)
-  simpa only [Function.comp_def, negativeCoefficients_negativeMode] using h.comp _ hinj
-
-private theorem negativeSingle_mem_span_negativeMode {m : ℤ} (hm : m < 0) (x : L) :
-    negativeSingle Φ hΦ hΦs hm x ∈
-      Submodule.span R (Set.range (negativeMode Φ hΦ hΦs b)) := by
-  obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = -(n : ℤ) - 1 := ⟨(-m - 1).toNat, by omega⟩
-  exact Submodule.span_mono (by
-    rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-    exact ⟨toLex (i, n), rfl⟩)
-    (Submodule.apply_mem_span_image_of_mem_span
-      (negativeSingle Φ hΦ hΦs hm) (b.mem_span x))
-
-/-- All negative polynomial currents are spanned by the negative modes of a coefficient basis. -/
-private theorem span_negativeMode_eq_top :
-    Submodule.span R (Set.range (negativeMode Φ hΦ hΦs b)) = ⊤ := by
-  let S := Submodule.span R (Set.range (negativeMode Φ hΦ hΦs b))
-  let c := twoCocycleOfBilinear R L Φ hΦ hΦs
-  let f : currentAlgebra R L →ₗ[R] LieAlgebra.ofTwoCocycle c :=
-    (LieAlgebra.ofProdLinearEquiv c).toLinearMap ∘ₗ
-      LinearMap.inl R (currentAlgebra R L) (TrivialLieModule R (currentAlgebra R L) R)
-  let q := (negativeLieSubalgebra Φ hΦ hΦs).incl.toLinearMap
-  have hle : truncSubmodule R L 0 ≤ (S.map q).comap f := by
-    rw [truncSubmodule_def]
-    apply Submodule.span_le.mpr
-    rintro _ ⟨m, hm, x, rfl⟩
-    refine ⟨negativeSingle Φ hΦ hΦs hm x,
-      negativeSingle_mem_span_negativeMode Φ hΦ hΦs b hm x, ?_⟩
-    -- The inclusion `q` of the negative subalgebra is the subtype coercion.
-    change (negativeSingle Φ hΦ hΦs hm x : LieAlgebra.ofTwoCocycle c) = _
-    rw [coe_negativeSingle_apply]
-    simp only [f, c, LinearMap.comp_apply, LinearMap.inl_apply,
-      LinearEquiv.coe_toLinearMap, coe_ofProdLinearEquiv]
-  apply eq_top_iff.mpr
-  intro z _
-  obtain ⟨u, hu, hfu⟩ := (LieSubalgebra.mem_toSubmodule _).2 z.property
-  obtain ⟨v, hv, hvu⟩ := hle hu
-  have hvz : v = z := Subtype.ext (hvu.trans hfu)
-  exact hvz ▸ hv
-
 /-- The negative-current basis with vector `(i, n)` equal to `negativeSingle` at mode
 `-(n+1)` applied to `b i`. The lexicographic index orders the coefficient label first,
 then the natural mode number, for ordered PBW monomials. -/
 def negativeModeBasis :
     Module.Basis (ι ×ₗ ℕ) R (negativeLieSubalgebra Φ hΦ hΦs) :=
-  Module.Basis.mk (linearIndependent_negativeMode Φ hΦ hΦs b)
-    (span_negativeMode_eq_top Φ hΦ hΦs b).ge
+  ((DFinsupp.basis fun _ : ℕ ↦ b).reindex
+    { toFun := fun p ↦ toLex (p.2, p.1)
+      invFun := fun p ↦ ⟨(ofLex p).2, (ofLex p).1⟩
+      left_inv := fun p ↦ by cases p; rfl
+      right_inv := fun _ ↦ rfl }).map (negativeModeEquiv Φ hΦ hΦs)
 
 /-- The basis vector at label `i` and mode number `n` is the negative mode `-(n+1)` of `b i`. -/
 @[simp]
 theorem negativeModeBasis_apply (p : ι ×ₗ ℕ) :
     negativeModeBasis Φ hΦ hΦs b p =
       negativeSingle Φ hΦ hΦs (m := -((ofLex p).2 : ℤ) - 1) (by omega) (b (ofLex p).1) := by
-  calc
-    negativeModeBasis Φ hΦ hΦs b p = negativeMode Φ hΦ hΦs b p :=
-      Module.Basis.mk_apply _ _ p
-    _ = negativeSingle Φ hΦ hΦs (m := -((ofLex p).2 : ℤ) - 1) (by omega)
-        (b (ofLex p).1) := rfl
+  classical
+  have hb (n : ℕ) (i : ι) : (DFinsupp.basis fun _ : ℕ ↦ b) ⟨n, i⟩ =
+      DirectSum.lof R ℕ (fun _ ↦ L) n (b i) := by
+    apply Module.Basis.apply_eq_iff.mpr
+    ext ⟨j, k⟩
+    -- The direct-sum basis representation takes the basis coordinates of each component.
+    change b.repr (((DFinsupp.single n (b i)) : ⨁ _ : ℕ, L) j) k =
+      (Finsupp.single (⟨n, i⟩ : Σ _ : ℕ, ι) 1) ⟨j, k⟩
+    by_cases h : n = j
+    · subst j
+      simp [DFinsupp.single_apply, Finsupp.single_apply]
+    · simp [DFinsupp.single_apply, h, Ne.symm h]
+  simp only [negativeModeBasis, Module.Basis.map_apply, Module.Basis.reindex_apply]
+  rw [hb, negativeModeEquiv_lof, negativeMode_apply]
+  rfl
 
 end NegativeBasis
 
