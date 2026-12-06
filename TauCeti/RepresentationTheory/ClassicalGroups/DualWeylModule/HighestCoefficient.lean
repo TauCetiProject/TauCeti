@@ -40,9 +40,9 @@ over every commutative star ring `R`. Over a field `K`, for `g ∈ GL (Fin N) K`
 * `TauCeti.DualWeylModule.evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurRep`: over any
   field `K`, for `g : GL (Fin N) K` and twist `e : ℤ`, the `schurRep` diagonal coefficient equals
   `g.principalMinorProd (fun a ↦ e + μ.rowLen (p a))`.
-* `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_evalVector_permMatrix` and
-  `TauCeti.DualWeylModule.dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep_evalVector_permMatrix`:
-  multi-place versions via `Matrix.kroneckerPi`.
+* `star_prod_evalVector_permMatrix_dotProduct_kroneckerPi_gramMatrix_mulVec_self` and
+  `prod_evalVector_permMatrix_dotProduct_kroneckerPi_gramMatrix_mulVec_kroneckerPi_schurRep`
+  (in `TauCeti.DualWeylModule`): multi-place versions via `Matrix.kroneckerPi`.
 
 ## References
 
@@ -168,7 +168,7 @@ variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ} {μ : Φ �
 
 /-- **Multi-place norm-1 identity:** the pure tensor of permutation-matrix evaluation vectors has
 Hermitian Gram norm `1` over every commutative star ring `R`. -/
-theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_evalVector_permMatrix
+theorem star_prod_evalVector_permMatrix_dotProduct_kroneckerPi_gramMatrix_mulVec_self
     {R : Type*} [CommRing R] [StarRing R] (p : ∀ τ, Equiv.Perm (Fin (N τ))) :
     star (fun j : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
           ∏ τ, evalVector (μ τ) (hμ τ) ((p τ).permMatrix R) (j τ)) ⬝ᵥ
@@ -190,7 +190,7 @@ theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_evalVector_permMatrix
 matrix coefficient of `kroneckerPi (fun τ ↦ schurRep (μ τ) (e τ) (g τ))` at the pure tensor of
 permutation-matrix evaluation vectors is
 `∏ τ, (g τ).principalMinorProd (fun a ↦ e τ + (μ τ).rowLen (p τ a))`. -/
-theorem dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep_evalVector_permMatrix
+theorem prod_evalVector_permMatrix_dotProduct_kroneckerPi_gramMatrix_mulVec_kroneckerPi_schurRep
     {K : Type*} [Field K] [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
     (p : ∀ τ, Equiv.Perm (Fin (N τ))) (e : Φ → ℤ) (g : ∀ τ, GL (Fin (N τ)) K) :
     (fun j : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
