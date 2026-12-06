@@ -70,6 +70,12 @@ theorem twistedTensorRep_tmul (χ : G →* Fˣ) (a : ℤ) {W : Type*} [AddCommMo
     twistedTensorRep χ a g (c ⊗ₜ[F] v) = ((χ g ^ (-a) : Fˣ) • g • c) ⊗ₜ[F] v := by
   simp [twistedTensorRep, TensorProduct.tmul_smul, TensorProduct.smul_tmul', Units.smul_def]
 
+/-- `twistedTensorRep χ a` is `K`-semilinear along the action of `G` on `K`. -/
+theorem twistedTensorRep_smul (χ : G →* Fˣ) (a : ℤ) {W : Type*} [AddCommMonoid W] [Module F W]
+    (g : G) (b : K) (x : K ⊗[F] W) :
+    twistedTensorRep χ a g (b • x) = (g • b) • twistedTensorRep χ a g x :=
+  Representation.periodRepresentation_smul _ g b x
+
 /-- Coordinates of `twistedTensorRep χ a g t` in a base-changed `F`-basis of `W`. -/
 theorem baseChange_repr_twistedTensorRep (χ : G →* Fˣ) (a : ℤ) {W ι : Type*} [AddCommMonoid W]
     [Module F W] (b : Module.Basis ι F W) (g : G) (t : K ⊗[F] W) (s : ι) :
@@ -98,6 +104,12 @@ theorem twistedDirectSumRep_lof (g : G) (a : ℤ) (t : K ⊗[F] V a) :
 theorem twistedDirectSumRep_apply (g : G) (w : ⨁ a : ℤ, K ⊗[F] V a) (a : ℤ) :
     (twistedDirectSumRep χ V g w) a = twistedTensorRep χ a g (w a) := by
   simp [twistedDirectSumRep]
+
+/-- `twistedDirectSumRep χ V` is `K`-semilinear along the action of `G` on `K`. -/
+theorem twistedDirectSumRep_smul (g : G) (b : K) (w : ⨁ a : ℤ, K ⊗[F] V a) :
+    twistedDirectSumRep χ V g (b • w) = (g • b) • twistedDirectSumRep χ V g w := by
+  ext a
+  simp [DirectSum.smul_apply, twistedTensorRep_smul]
 
 /-- Coordinates of a weight-`h` vector (`twistedDirectSumRep χ V g w = (χ g ^ (-h) : Fˣ) • w`) in a
 base-changed `F`-basis of `V a` are invariant under the `(h - a)`-twisted `G`-action. -/
