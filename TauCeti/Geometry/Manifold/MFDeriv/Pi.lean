@@ -20,8 +20,9 @@ derivatives of the two families of coordinate maps with the structure maps of th
 * the coordinate projection `x ↦ x i` has derivative the projection `ContinuousLinearMap.proj i`
   (`TauCeti.mfderiv_apply`);
 * the coordinate insertion `Function.update x i : M i → ∀ j, M j`, the inclusion of the
-  coordinate fiber through `x`, has derivative the inclusion of the `i`-th factor
-  (`TauCeti.mfderiv_update`).
+  coordinate fiber through `x`, has derivative the inclusion `ContinuousLinearMap.single i` of the
+  `i`-th factor (`TauCeti.mfderiv_update`), so the slice `y ↦ f (update x i y)` of a map `f` on the
+  product has derivative that of `f` composed with this inclusion (`TauCeti.mfderiv_comp_update`).
 
 These are the finite-product analogues of Mathlib's `mfderiv_fst` and `mfderiv_prodMk_left`. They
 read forms and vector fields on a product, such as the coordinate time forms of a torus, through
@@ -43,6 +44,7 @@ its coordinate slices does (`TauCeti.mfderiv_eq_zero_iff_forall_mfderiv_update_e
   projection.
 * `TauCeti.hasMFDerivAt_update`, `TauCeti.mfderiv_update`: the derivative of a coordinate
   insertion.
+* `TauCeti.mfderiv_comp_update`: the derivative of a coordinate slice.
 * `TauCeti.hasMFDerivAt_pi`, `TauCeti.mfderiv_pi`: the derivative of a map into a product.
 * `TauCeti.hasMFDerivAt_piMap`, `TauCeti.mfderiv_piMap`: the derivative of a product map.
 * `TauCeti.injective_mfderiv_piMap`: a product map whose factors have injective derivatives at a
@@ -210,7 +212,7 @@ variable [DecidableEq ι]
 factor of the product of the model spaces. -/
 theorem hasMFDerivAt_update (x : ∀ i, M i) (i : ι) (y : M i) :
     HasMFDerivAt (I i) (ModelWithCorners.pi I) (update x i) y
-      (ContinuousLinearMap.pi (Pi.single i (ContinuousLinearMap.id 𝕜 (E i)))) := by
+      (ContinuousLinearMap.single 𝕜 E i) := by
   refine ⟨(contMDiff_update (I := I) (n := 0) x i).continuous.continuousAt, ?_⟩
   -- Read in the charts at `y` and at `update x i y`, the insertion is the insertion
   -- `update c i` of the model spaces, where `c` is the image of `update x i y`.
@@ -226,9 +228,13 @@ theorem hasMFDerivAt_update (x : ∀ i, M i) (i : ι) (y : M i) :
     · simp [writtenInExtChartAt, c, hj]
   convert (hasFDerivAt_update c _).hasFDerivWithinAt.congr_of_eventuallyEq h ?_ using 1
   · -- The tangent spaces are the model spaces, identified by `tangentSpaceCastModel`, which is
-    -- the identity by definition.
-    ext
-    rfl
+    -- the identity by definition, and the derivative of the insertion in Mathlib's
+    -- `hasFDerivAt_update` is the inclusion `ContinuousLinearMap.single` written as a `pi` map.
+    ext w j
+    change Pi.single i w j = ContinuousLinearMap.pi (Pi.single i (.id 𝕜 (E i))) w j
+    rcases eq_or_ne j i with rfl | hj
+    · simp
+    · simp [hj]
   · funext j
     rcases eq_or_ne j i with rfl | hj
     · simp [writtenInExtChartAt, c]
@@ -238,9 +244,23 @@ theorem hasMFDerivAt_update (x : ∀ i, M i) (i : ι) (y : M i) :
 factor of the product of the model spaces. -/
 @[simp]
 theorem mfderiv_update (x : ∀ i, M i) (i : ι) (y : M i) :
-    mfderiv (I i) (ModelWithCorners.pi I) (update x i) y =
-      ContinuousLinearMap.pi (Pi.single i (ContinuousLinearMap.id 𝕜 (E i))) :=
+    mfderiv (I i) (ModelWithCorners.pi I) (update x i) y = ContinuousLinearMap.single 𝕜 E i :=
   (hasMFDerivAt_update x i y).mfderiv
+
+/-- The slice `y ↦ f (update x i y)` through `x` in the direction of the `i`-th factor of a map on a
+finite product of manifolds, differentiable at `x`, has derivative at `x i` the derivative of `f`
+at `x` restricted to that factor by `ContinuousLinearMap.single`. -/
+theorem mfderiv_comp_update {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {H' : Type*}
+    [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} {N : Type*} [TopologicalSpace N]
+    [ChartedSpace H' N] {f : (∀ i, M i) → N} {x : ∀ i, M i}
+    (hf : MDifferentiableAt (ModelWithCorners.pi I) J f x) (i : ι) :
+    mfderiv (I i) J (fun y ↦ f (update x i y)) (x i) =
+      mfderiv (ModelWithCorners.pi I) J f x ∘L ContinuousLinearMap.single 𝕜 E i := by
+  have h := mfderiv_comp_of_eq hf (hasMFDerivAt_update x i (x i)).mdifferentiableAt
+    (update_eq_self i x)
+  -- The base point `update x i (x i)` of the derivative of `f` occurs in the type of its tangent
+  -- space, so `simp` cannot replace it by `x`; `rw` can.
+  rwa [update_eq_self, mfderiv_update] at h
 
 /-- A map on a finite product of manifolds, differentiable at `x`, has vanishing derivative there
 exactly when each of its coordinate slices `y ↦ f (update x i y)` has vanishing derivative at
@@ -252,22 +272,7 @@ theorem mfderiv_eq_zero_iff_forall_mfderiv_update_eq_zero {E' : Type*} [NormedAd
     (hf : MDifferentiableAt (ModelWithCorners.pi I) J f x) :
     mfderiv (ModelWithCorners.pi I) J f x = 0 ↔
       ∀ i, mfderiv (I i) J (fun y ↦ f (update x i y)) (x i) = 0 := by
-  -- The slice through `x` in the direction `i` is `f` composed with the coordinate insertion,
-  -- whose derivative is the inclusion `ContinuousLinearMap.single` of the `i`-th factor.
-  have hslice (i : ι) : mfderiv (I i) J (fun y ↦ f (update x i y)) (x i) =
-      mfderiv (ModelWithCorners.pi I) J f x ∘L ContinuousLinearMap.single 𝕜 E i := by
-    have hsingle : ContinuousLinearMap.pi (Pi.single i (ContinuousLinearMap.id 𝕜 (E i))) =
-        ContinuousLinearMap.single 𝕜 E i := by
-      ext w j
-      rcases eq_or_ne j i with rfl | hj
-      · simp
-      · simp [hj]
-    rw [← hsingle, ← mfderiv_update (I := I) x i (x i)]
-    have h := mfderiv_comp_of_eq hf (hasMFDerivAt_update x i (x i)).mdifferentiableAt
-      (update_eq_self i x)
-    rw [update_eq_self] at h
-    exact h
-  simp only [hslice]
+  simp only [mfderiv_comp_update hf]
   refine ⟨fun h i ↦ by rw [h]; exact ContinuousLinearMap.zero_comp _, fun h ↦ ?_⟩
   -- A tangent vector of the product is the sum of its components, each inserted in its factor.
   refine ContinuousLinearMap.ext fun v ↦ ?_
