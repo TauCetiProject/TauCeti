@@ -74,8 +74,8 @@ the theta functions, are the same in both conventions.
   is `‖(T_u f)(0)‖ = exp (-π ‖u‖² / (2 A)) ‖f u‖`.
 * `ZLattice.form_nsmul_sigmaSignData_mul_of_covolume_eq`,
   `ZLattice.twistedTranslate_nsmul_sigmaSignData_comp_mul_of_covolume_eq`: if
-  `‖a‖² A = N A'`, then pulling back along `z ↦ a z` carries the degree-`n` data of `Λ'` to the
-  degree-`n N` data of `Λ`.
+  `‖a‖² A = N A'`, then pulling back the degree-`n` form of `Λ'` along `z ↦ a z` gives the
+  degree-`n N` form of `Λ`, and twisted translations commute with pullback `z ↦ g (a z)`.
 
 ## Provenance
 
