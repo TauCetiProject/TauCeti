@@ -61,18 +61,22 @@ of the loop is the regular value, this gives a nonstationary level of the sequen
   a one-periodic orbit with a cap, and the actions of the loops at `s = 0` would tend to its action,
   which is not regular.
 
-**Selecting the level.** Let `u_k` be smooth Floer cylinders of bounded energy, one loop of each
-having a cap, and let `a` be a regular action value lying between the actions of two loops of each
-`u_k`. A cylinder joins any two loops of `u_k`, so every loop has a cap, and the action of the loop
-`u_k(s, ·)` is continuous in `s` by the first variation formula
-(`TauCeti.SmoothTwoForm.IsNondegenerate.continuous_contractibleLoopAction`). By the intermediate
-value theorem there is a shift `σ_k` at which the loop has action exactly `a`. The translates
-`(s, t) ↦ u_k(s + σ_k, t)` are Floer cylinders
+**Selecting the level.** Let `u_k` be smooth Floer cylinders of bounded energy and `σ_k` shifts
+at which the loops `u_k(σ_k, ·)` have caps and actions tending to a regular action value `a`. The
+translates `(s, t) ↦ u_k(s + σ_k, t)` are Floer cylinders
 (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_add_right`) with the same energy
 (`TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_cylindrical_comp_add_right`), so a
 subsequence converges,
 and the limit, `C²` by elliptic regularity, is a nonstationary Floer cylinder whose loop at `s = 0`
-has action `a` (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+has a cap and action `a` (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_subseq_tendstoLocallyUniformly_comp_add_of_contractibleLoopAction`). Such shifts exist
+whenever `a` lies between the actions of two loops of each `u_k`, one loop of each having a cap. A
+cylinder joins any two loops of `u_k`, so every loop has a cap, and the action of the loop
+`u_k(s, ·)` is continuous in `s` by the first variation formula
+(`TauCeti.SmoothTwoForm.IsNondegenerate.continuous_contractibleLoopAction`). By the intermediate
+value theorem (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_mem_uIcc_contractibleLoopAction_eq`)
+there is a shift `σ_k` at which the loop has action exactly `a` (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`,
 `exists_tendstoLocallyUniformly_comp_subseq_translates_of_isWeaklyExact`).
 This is one level of the broken limit of the sequence. Consecutive levels meet at the neck orbits
 when no energy is lost along the neck and the orbits are isolated
@@ -89,6 +93,10 @@ treated here.
 
 * `TauCeti.SmoothTwoForm.exists_apply_ne_apply_zero_of_tendsto_contractibleLoopAction`: a limit of
   Floer cylinders at a regular action value is not stationary.
+* `exists_subseq_tendstoLocallyUniformly_comp_add_of_contractibleLoopAction`, in the namespace
+  `TauCeti.SmoothTwoForm.IsNondegenerate`: Floer cylinders of bounded energy, normalized at shifts
+  whose loops have caps and actions tending to a regular action value, have translates converging
+  along a subsequence to a level.
 * `exists_tendstoLocallyUniformly_comp_subseq_translates_of_isWeaklyExact`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`: Floer cylinders of bounded energy, translated to loops
   of a regular action value, converge along a subsequence to a nonstationary Floer cylinder whose
@@ -193,6 +201,101 @@ section Shift
 
 variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
 
+omit [T2Space M] in
+/-- **Floer cylinders normalized at a regular action value converge to a level.** Let `ω` be a
+nondegenerate weakly exact two-form on a closed manifold `M` (`TauCeti.IsWeaklyExact`), as for the
+symplectic form of a closed symplectically aspherical manifold, `H` a `C³` Hamiltonian and `J_t`
+almost complex structures tamed by `ω` and `C²` in the charts of `M`, both of period one in time,
+with every frozen structure `J_t` a smooth almost complex structure, and `e : M → F'` an injective
+`C¹` map into a normed space, such as a Whitney embedding. Let `u_k` be smooth Floer cylinders
+`∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0` of period one in `t` and energy at most `E₀`, and `σ_k`
+shifts at which the loops `u_k(σ_k, ·)` have caps and actions tending to a value `a` that is not
+the action of any one-periodic orbit of `X_H` with a cap.
+
+Then along a subsequence the translates `(s, t) ↦ u_k(s + σ_k, t)` converge in `C¹` on compact
+sets and pointwise, as in the compactness theorem
+(`exists_tendstoLocallyUniformly_comp_subseq_cylindrical_of_isWeaklyExact`, in this namespace), to
+a `C²` Floer cylinder `v` of energy at most `E₀`, a *level* of the sequence: its loop at `s = 0` has
+a cap and action `a`, and `v` is not stationary
+(`TauCeti.SmoothTwoForm.exists_apply_ne_apply_zero_of_tendsto_contractibleLoopAction`). The limit
+of the compactness theorem is `C¹`; it is `C²` by elliptic regularity
+(`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`). -/
+theorem exists_subseq_tendstoLocallyUniformly_comp_add_of_contractibleLoopAction [CompactSpace M]
+    (hω : ω.IsNondegenerate) (hW : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
+    (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
+    {e : M → F'} (he : ContMDiff I 𝓘(ℝ, F') 1 e) (he_inj : Injective e)
+    {u : ℕ → ℝ × ℝ → M} {E₀ : ℝ} (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k))
+    (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
+    (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) z).toLinearMap)
+    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k))
+      (univ ×ˢ Ico 0 1))
+    (hE : ∀ k, ∫ z in univ ×ˢ Ico 0 1,
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) z ≤ E₀)
+    {σ : ℕ → ℝ} (hcap : ∀ k, ∃ w, IsCap I w fun t ↦ u k (σ k, t)) {a : ℝ}
+    (ha : a ∉ contractibleLoopAction ω.val H ''
+      {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x})
+    (hσa : Tendsto (fun k ↦ contractibleLoopAction ω.val H fun t ↦ u k (σ k, t)) atTop (𝓝 a)) :
+    ∃ (φ : ℕ → ℕ) (v : ℝ × ℝ → M), StrictMono φ ∧
+      ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 v ∧ (∀ s t, v (s, t + 1) = v (s, t)) ∧
+      TendstoLocallyUniformly (fun n ↦ e ∘ fun z ↦ u (φ n) (z + (σ (φ n), 0))) (e ∘ v) atTop ∧
+      (∀ z, Tendsto (fun n ↦ u (φ n) (z + (σ (φ n), 0))) atTop (𝓝 (v z))) ∧
+      (∀ α, TendstoLocallyUniformlyOn
+        (fun n ↦ fderiv ℝ (extChartAt I α ∘ fun z ↦ u (φ n) (z + (σ (φ n), 0))))
+        (fderiv ℝ (extChartAt I α ∘ v)) atTop (v ⁻¹' (extChartAt I α).source)) ∧
+      (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v y))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) v y).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v) (univ ×ˢ Ico 0 1) ∧
+      (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y ≤ E₀) ∧
+      (∃ w, IsCap I w fun t ↦ v (0, t)) ∧
+      contractibleLoopAction ω.val H (fun t ↦ v (0, t)) = a ∧ ∃ s t, v (s, t) ≠ v (0, t) := by
+  have : T2Space M := .of_injective_continuous he_inj he.continuous
+  -- The translates are smooth Floer cylinders of period one in `t` and energy at most `E₀`.
+  have hu' (k : ℕ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) fun z ↦ u k (z + (σ k, 0)) :=
+    (hu k).comp (contDiff_id.add contDiff_const).contMDiff
+  have hper' (k : ℕ) (s t : ℝ) : u k ((s, t + 1) + (σ k, 0)) = u k ((s, t) + (σ k, 0)) := by
+    simpa using hper k (s + σ k) t
+  have hS (k : ℕ) : (· + ((σ k, 0) : ℝ × ℝ)) ⁻¹' (univ ×ˢ Ico 0 1) = univ ×ˢ Ico 0 1 := by
+    ext z; simp
+  obtain ⟨φ, v, hφ, -, hv, hvper, hconv, hpt, hd, hvfl, hvint, hvE⟩ :=
+    hω.exists_tendstoLocallyUniformly_comp_subseq_cylindrical_of_isWeaklyExact hW hH hHper hJ
+      hJper hJt hJ₀ he he_inj hu' hper'
+      (fun k z ↦ ω.isComplexLinearMap_perturbedMFDeriv_comp_add_right rfl (by simp)
+        ((show (z + (σ k, 0)).2 = z.2 by simp) ▸ hfl k (z + (σ k, 0))))
+      (fun k ↦ hS k ▸
+        (ω.integrableOn_floerEnergyDensity_cylindrical_comp_add_right_iff H _ _ _).2 (hint k))
+      fun k ↦ hS k ▸
+        (ω.setIntegral_floerEnergyDensity_cylindrical_comp_add_right H _ _ _).trans_le (hE k)
+  -- The `C¹` limit is `C²` by elliptic regularity.
+  have hv2 : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 v := by
+    have hreg (α : M) :=
+      hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
+        (n := 2) hH hJ α
+    exact contMDiffOn_univ.1 (ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_univ
+      (fun α ↦ (hreg α).1) (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α)
+      (fun α ↦ (hreg α).2) hv.contMDiffOn fun z _ ↦ hvfl z)
+  -- The loops of the translates at `s = 0` are the loops of the `u_k` at `σ_k`.
+  have hloop (k : ℕ) : (fun t ↦ u k ((0, t) + (σ k, 0))) = fun t ↦ u k (σ k, t) :=
+    funext fun t ↦ by simp
+  have hcap' (n : ℕ) : ∃ w, IsCap I w fun t ↦ u (φ n) ((0, t) + (σ (φ n), 0)) := by
+    rw [hloop]; exact hcap (φ n)
+  have hσa' : Tendsto (fun n ↦ contractibleLoopAction ω.val H
+      fun t ↦ u (φ n) ((0, t) + (σ (φ n), 0))) atTop (𝓝 a) :=
+    (hσa.comp hφ.tendsto_atTop).congr fun n ↦ congr_arg _ (hloop (φ n)).symm
+  have hu2 (n : ℕ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 fun z ↦ u (φ n) (z + (σ (φ n), 0)) :=
+    (hu' (φ n)).of_le (WithTop.coe_le_coe.2 le_top)
+  -- The loop of `v` at `s = 0` has a cap and the limit action `a`, and `v` is not stationary.
+  obtain ⟨hw, hA⟩ := exists_isCap_and_tendsto_contractibleLoopAction_of_tendstoLocallyUniformly hW
+    hH.continuous he.continuous he_inj hu2 (fun n ↦ hper' (φ n)) hcap' hv2 hvper hconv hd
+  exact ⟨φ, v, hφ, hv2, hvper, hconv, hpt, hd, hvfl, hvint, hvE, hw, tendsto_nhds_unique hA hσa',
+    exists_apply_ne_apply_zero_of_tendsto_contractibleLoopAction hW hH.continuous he.continuous
+      he_inj hu2 (fun n ↦ hper' (φ n)) hcap' ha hσa' hv2 hvper hvfl hconv hd⟩
+
+omit [T2Space M] in
 /-- **A level of a breaking sequence of Floer cylinders at a regular action value.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M` that is weakly exact, `H` a `C³` Hamiltonian of
 period one in time, and `J_t` almost complex structures as in the compactness theorem
@@ -249,53 +352,16 @@ theorem exists_tendstoLocallyUniformly_comp_subseq_translates_of_isWeaklyExact [
   have hσ (k : ℕ) : ∃ σ, contractibleLoopAction ω.val H (fun t ↦ u k (σ, t)) = a := by
     obtain ⟨s₁, h₁⟩ := hlo k
     obtain ⟨s₂, h₂⟩ := hhi k
-    obtain ⟨σ, -, hσ⟩ := intermediate_value_uIcc (hω.continuous_contractibleLoopAction hωe
-      (hH.of_le (by norm_num)) (hu₂ k) (hper₂ k) (hcap k)).continuousOn
-      (mem_uIcc.2 (.inl ⟨h₁, h₂⟩))
+    obtain ⟨σ, -, hσ⟩ := hω.exists_mem_uIcc_contractibleLoopAction_eq hωe
+      (hH.of_le (by norm_num)) (hu₂ k) (hper₂ k) (hcap k) h₂ h₁
     exact ⟨σ, hσ⟩
   choose σ hσ using hσ
-  -- The translates are Floer cylinders of energy at most `E₀`, so a subsequence converges.
-  have hv (k : ℕ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) fun z ↦ u k (z + (σ k, 0)) :=
-    (hu k).comp (contDiff_id.add contDiff_const).contMDiff
-  have hper' (k : ℕ) (s t : ℝ) : u k ((s, t + 1) + (σ k, 0)) = u k ((s, t) + (σ k, 0)) := by
-    simpa using hper k (s + σ k) t
-  have hS (k : ℕ) : (· + ((σ k, 0) : ℝ × ℝ)) ⁻¹' (univ ×ˢ Ico 0 1) = univ ×ˢ Ico 0 1 := by
-    ext z; simp
-  obtain ⟨φ, g, hφ, -, hg, hgper, hconv, hpt, hd, hgfl, hgint, hgE⟩ :=
-    hω.exists_tendstoLocallyUniformly_comp_subseq_cylindrical_of_isWeaklyExact hωe hH hHper hJ
-      hJper hJt hJ₀ he he_inj hv hper'
-      (fun k z ↦ ω.isComplexLinearMap_perturbedMFDeriv_comp_add_right rfl (by simp)
-        ((show (z + (σ k, 0)).2 = z.2 by simp) ▸ hfl k (z + (σ k, 0))))
-      (fun k ↦ hS k ▸
-        (ω.integrableOn_floerEnergyDensity_cylindrical_comp_add_right_iff H _ _ _).2 (hint k))
-      fun k ↦ hS k ▸
-        (ω.setIntegral_floerEnergyDensity_cylindrical_comp_add_right H _ _ _).trans_le (hE k)
-  -- By elliptic regularity the `C¹` limit is `C²`.
-  have hreg (α : M) :=
-    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
-      (n := 2) hH hJ α
-  have hg₂ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 g := by
-    rw [← contMDiffOn_univ]
-    exact ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_univ (fun α ↦ (hreg α).1)
-      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (fun α ↦ (hreg α).2)
-      hg.contMDiffOn fun y _ ↦ hgfl y
-  -- The loops of the translates at `s = 0` are the loops of action `a`.
-  have hloop (n : ℕ) : (fun t ↦ u (φ n) ((0, t) + (σ (φ n), 0))) = fun t ↦ u (φ n) (σ (φ n), t) :=
-    funext fun t ↦ by simp
-  have hcapσ (n : ℕ) : ∃ w, IsCap I w fun t ↦ u (φ n) ((0, t) + (σ (φ n), 0)) :=
-    hloop n ▸ exists_isCap_of_exists_isCap (hu₂ (φ n)) (hper₂ (φ n)) (hcap (φ n)) _
-  have hua : Tendsto (fun n ↦ contractibleLoopAction ω.val H
-      fun t ↦ u (φ n) ((0, t) + (σ (φ n), 0))) atTop (𝓝 a) := by
-    simpa only [hloop, hσ] using tendsto_const_nhds
-  have hv₂ (n : ℕ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 fun z ↦ u (φ n) (z + (σ (φ n), 0)) :=
-    (hv (φ n)).of_le (by simp)
-  have hH₀ : Continuous (uncurry H) := hH.continuous
-  obtain ⟨-, hA⟩ := exists_isCap_and_tendsto_contractibleLoopAction_of_tendstoLocallyUniformly
-    hωe hH₀ he.continuous he_inj hv₂ (fun n ↦ hper' (φ n)) hcapσ hg₂ hgper hconv hd
-  exact ⟨σ, hσ, φ, g, hφ, hg₂, hgper, hconv, hpt, hd, hgfl, hgint, hgE,
-    tendsto_nhds_unique hA hua,
-    exists_apply_ne_apply_zero_of_tendsto_contractibleLoopAction hωe hH₀ he.continuous he_inj hv₂
-      (fun n ↦ hper' (φ n)) hcapσ ha hua hg₂ hgper hgfl hconv hd⟩
+  obtain ⟨φ, g, hφ, hg, hgper, hconv, hpt, hd, hgfl, hgint, hgE, -, hga, hst⟩ :=
+    hω.exists_subseq_tendstoLocallyUniformly_comp_add_of_contractibleLoopAction hωe hH hHper hJ
+      hJper hJt hJ₀ he he_inj hu hper hfl hint hE
+      (fun k ↦ exists_isCap_of_exists_isCap (hu₂ k) (hper₂ k) (hcap k) (σ k)) ha
+      (by simp only [hσ, tendsto_const_nhds])
+  exact ⟨σ, hσ, φ, g, hφ, hg, hgper, hconv, hpt, hd, hgfl, hgint, hgE, hga, hst⟩
 
 end Shift
 
