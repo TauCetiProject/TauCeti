@@ -422,8 +422,8 @@ private theorem exists_mul_exp_le_half_and_one_sub_mul_exp_le_sq_norm_le_one (m�
 /-- **Uniform `L²` comparison of the fields in the unitary gauge.** For all degrees `m₁` and `m₂`
 and every rate `0 < c < 1 / 2` there are constants `K` and `δ₀` with the following property. Let
 `y₁` and `y₂` be smooth plane vortices with the degree-`m₁` and degree-`m₂` end framings and zero
-divisors `D₁` and `D₂`, let `x` be a `C²` vortex with `|α| → 1` at infinity and zero divisor
-`D₁ + D₂`, let `α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C²` factor `h`, and let `u h = |h|`.
+divisors `D₁` and `D₂`, let `x` be a `C²` vortex with `|α| → 1` at infinity, let
+`α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C²` factor `h`, and let `u h = |h|`.
 If every zero of `D₁` is at distance at least `δ ≥ δ₀` from every zero of `D₂`, then
 `|u · x - mulField y₁ y₂|²` is integrable and
 
@@ -521,9 +521,9 @@ private theorem abs_laplacian_log_norm_sq_le {h : ℂ → ℂ}
 /-- **Uniform pointwise bound on the derivative of the ratio.** For all degrees `m₁` and `m₂` and
 every rate `0 < c < 1 / 2` there are constants `K` and `δ₀` with the following property. Let `y₁`
 and `y₂` be smooth plane vortices with the degree-`m₁` and degree-`m₂` end framings and zero
-divisors `D₁` and `D₂`, let `x` be a `C²` vortex with `|α| → 1` at infinity and zero divisor
-`D₁ + D₂`, and let `α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C⁴` factor `h`. If every zero of
-`D₁` is at distance at least `δ ≥ δ₀` from every zero of `D₂`, then at every point
+divisors `D₁` and `D₂`, let `x` be a `C²` vortex with `|α| → 1` at infinity, and let
+`α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C⁴` factor `h`. If every zero of `D₁` is at
+distance at least `δ ≥ δ₀` from every zero of `D₂`, then at every point
 
 `‖D (log |h|²)‖ ≤ K exp (-(c δ))`.
 
@@ -582,8 +582,8 @@ theorem exists_norm_fderiv_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ) {c : ℝ} (h
 /-- **Uniform pointwise comparison of the fields in the unitary gauge.** For all degrees `m₁` and
 `m₂` and every rate `0 < c < 1 / 2` there are constants `K` and `δ₀` with the following property.
 Let `y₁` and `y₂` be smooth plane vortices with the degree-`m₁` and degree-`m₂` end framings and
-zero divisors `D₁` and `D₂`, let `x` be a `C²` vortex with `|α| → 1` at infinity and zero divisor
-`D₁ + D₂`, let `α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C⁴` factor `h`, and let `u h = |h|`.
+zero divisors `D₁` and `D₂`, let `x` be a `C²` vortex with `|α| → 1` at infinity, let
+`α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C⁴` factor `h`, and let `u h = |h|`.
 If every zero of `D₁` is at distance at least `δ ≥ δ₀` from every zero of `D₂`, then at every point
 
 `|u · x - mulField y₁ y₂| ≤ K exp (-(c δ))`,
