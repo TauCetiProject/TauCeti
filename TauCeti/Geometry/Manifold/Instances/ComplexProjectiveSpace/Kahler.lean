@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
-public import TauCeti.Geometry.Symplectic.Manifold.Kahler.Pullback
+public import TauCeti.Geometry.Symplectic.Manifold.Kahler
 
 /-!
 # The Fubini–Study form is Kähler, on both models of complex projective space
