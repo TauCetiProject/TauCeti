@@ -41,8 +41,8 @@ beyond it.
   (`TauCeti.Floer.exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing`) with the upper
   bound from cutting
   (`TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`). Hence the
-  gluing map `E₁ × E₂ → E'` (`TauCeti.Floer.endGluingKerMap`) along any uniformly bounded right
-  inverse is a linear isomorphism
+  gluing map `E₁ × E₂ → E'` (`TauCeti.ConformalBandChart.endGluingKerMap`) along any uniformly
+  bounded right inverse is a linear isomorphism
   (`TauCeti.Floer.exists_forall_ge_forall_endGluingKerMap_bijective`).
 * **The index.** If `D` and `D_N` are Fredholm, stabilizers as above exist (in the namespace
   `TauCeti.Floer`,
@@ -177,9 +177,10 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq (q : Pun
 `TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq`, for every bound `B`
 and every bound `C` there are `δ > 0` and `R₀` such that for every `R ≥ R₀` and every operator `D'`
 glued along the neck `R` as there, with coefficient field bounded by `B`, the gluing map
-`E₁ × E₂ → E'` (`TauCeti.Floer.endGluingKerMap`), which preglues and corrects along the range of a
-right inverse `Q` of `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)`, is a linear isomorphism whenever
-`‖Q‖ ≤ C`. Right inverses bounded independently of `R` exist
+`E₁ × E₂ → E'` (`TauCeti.ConformalBandChart.endGluingKerMap`) along the far-end transfer
+`TauCeti.Floer.farEndTransfer`, which preglues and corrects along the range of a right inverse
+`Q` of `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)`, is a linear isomorphism whenever `‖Q‖ ≤ C`. Right
+inverses bounded independently of `R` exist
 (`TauCeti.Floer.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing`). -/
 theorem exists_forall_ge_forall_endGluingKerMap_bijective (q : Puncture)
     {M : ℝ × ℝ → V × V × V →L[ℝ] W}
@@ -223,7 +224,8 @@ theorem exists_forall_ge_forall_endGluingKerMap_bijective (q : Puncture)
           (volume.restrict thricePuncturedSphereReal) M').comp
             (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
               ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R))),
-        ‖Q‖ ≤ C → Function.Bijective (endGluingKerMap M N hQ) := by
+        ‖Q‖ ≤ C → Function.Bijective
+          ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ) := by
   obtain ⟨δ₁, hδ₁, R₁, hR₁⟩ := exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq q
     hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂ B
   obtain ⟨δ₂, hδ₂, R₂, hR₂⟩ := exists_forall_ge_forall_endGluingKerMap_injective q hM hN hMG hNG
@@ -241,7 +243,8 @@ theorem exists_forall_ge_forall_endGluingKerMap_bijective (q : Puncture)
   have := Module.Free.of_divisionRing ℝ (((jetOperator 2 stripMeasure N).comp
     (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker
   -- An injective linear map between spaces of the same finite dimension is onto.
-  have hr := LinearMap.finrank_range_of_inj (f := (endGluingKerMap M N hQ).toLinearMap) hinj
+  have hr := LinearMap.finrank_range_of_inj
+    (f := ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ).toLinearMap) hinj
   -- `hfin` is passed explicitly: instance search for it times out.
   exact ⟨hinj, LinearMap.range_eq_top.1 (@Submodule.eq_top_of_finrank_eq _ _ _ _ _ hfin _
     (hr.trans (finrank_prod.trans hrank.symm)))⟩
