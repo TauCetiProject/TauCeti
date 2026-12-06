@@ -27,12 +27,12 @@ bundles carry the Hermitian metrics of the complexifications of `g` and `h`
 
 `⟪s + i t, s' + i t'⟫ = g(s, s') + g(t, t') + i (g(s, t') - g(t, s'))`.
 
-This file shows that `P_ℂ` and `Q_ℂ` are formally adjoint for these Hermitian metrics exactly when
-`P` and `Q` are formally adjoint for `g` and `h`:
+This file shows that if `P` and `Q` are formally adjoint for `g` and `h`, then `P_ℂ` and `Q_ℂ`
+satisfy the Hermitian adjoint identity
 
 `∫ ⟪P_ℂ u, v⟫ dμ = ∫ ⟪u, Q_ℂ v⟫ dμ`
 
-for compactly supported sections `u` of `ℂ ⊗ V` and `v` of `ℂ ⊗ W`
+for compactly supported sections `u` of `ℂ ⊗ V` and `v` of `ℂ ⊗ W` (both supports compact)
 (`LinearMap.IsFormalAdjoint.integral_inner_complexifyLinearMap`). Expanding `u` and `v` into real
 and imaginary parts, the real part of `⟪P_ℂ u, v⟫` is a sum of two real pairings `h(P a, c)` and
 its imaginary part a difference of two, so the identity follows from four real ones. Conversely,
@@ -49,7 +49,8 @@ are computed from their real formal adjoints.
 ## Main results
 
 * `LinearMap.IsFormalAdjoint.integral_inner_complexifyLinearMap`: complexifications of formally
-  adjoint real operators are formally adjoint for the Hermitian metrics of the complexifications.
+  adjoint real operators satisfy the Hermitian adjoint identity, for the Hermitian metrics of the
+  complexifications, on pairs of compactly supported sections.
 * `LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq`: on a compact
   manifold, real operators are formally adjoint exactly when their complexifications satisfy the
   Hermitian adjoint identity for all sections.
@@ -149,12 +150,12 @@ private theorem integral_inner_complexification [MeasurableSpace M] [OpensMeasur
 
 namespace LinearMap
 
-/-- **Complexified formal adjoints are formal adjoints for the Hermitian metrics.** Let `Q` be a
-formal adjoint of `P` for the Riemannian metrics `gV` on `V` and `gW` on `W` and the measure `μ`,
-that is, on the copies of `V` and `W` carrying these metrics. Then their complexifications are
-formally adjoint for the Hermitian metrics of the complexifications of `gV` and `gW`:
-`∫ ⟪P_ℂ u, v⟫ dμ = ∫ ⟪u, Q_ℂ v⟫ dμ` for compactly supported sections `u` of `ℂ ⊗ V` and `v` of
-`ℂ ⊗ W`. -/
+/-- **Complexified formal adjoints satisfy the Hermitian adjoint identity.** Let `Q` be a formal
+adjoint of `P` for the Riemannian metrics `gV` on `V` and `gW` on `W` and the measure `μ`, that
+is, on the copies of `V` and `W` carrying these metrics. Then their complexifications satisfy the
+Hermitian adjoint identity for the Hermitian metrics of the complexifications of `gV` and `gW`:
+`∫ ⟪P_ℂ u, v⟫ dμ = ∫ ⟪u, Q_ℂ v⟫ dμ` for sections `u` of `ℂ ⊗ V` and `v` of `ℂ ⊗ W` that are both
+compactly supported. -/
 theorem IsFormalAdjoint.integral_inner_complexifyLinearMap [MeasurableSpace M]
     [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
     {gV : ContMDiffRiemannianMetric I n F V} {gW : ContMDiffRiemannianMetric I n G W}
