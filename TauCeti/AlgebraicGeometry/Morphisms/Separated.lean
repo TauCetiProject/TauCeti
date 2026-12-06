@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 
-import Mathlib.AlgebraicGeometry.Limits
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import TauCeti.CategoryTheory.MorphismProperty.Limits

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.Sets.Opens
 
@@ -164,9 +163,12 @@ theorem exists_ideal_le_ker_iff_factors {S : Type*} [CommRing S] {X Z : Scheme} 
       (Ideal.Quotient.mkₐ S I) Ideal.Quotient.mk_surjective
   · refine ⟨Spec.map (CommRingCat.ofHom (Ideal.Quotient.lift I γ fun _ h ↦
       RingHom.mem_ker.mp (hI h))) ≫ e.inv ≫ Limits.pullback.fst i a, ?_⟩
-    rw [Category.assoc, Category.assoc, Limits.pullback.condition, he, Category.assoc,
-      e.inv_hom_id_assoc, ← Spec.map_comp_assoc]
-    rfl
+    have hcomp : CommRingCat.ofHom (Ideal.Quotient.mk I) ≫
+        CommRingCat.ofHom (Ideal.Quotient.lift I γ fun _ h ↦ RingHom.mem_ker.mp (hI h)) =
+        CommRingCat.ofHom γ := by
+      rw [← CommRingCat.ofHom_comp, Ideal.Quotient.lift_comp_mk]
+    simp only [Category.assoc, Limits.pullback.condition, he, Iso.inv_hom_id_assoc,
+      ← Spec.map_comp_assoc, hcomp]
   · let u : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of (S ⧸ I)) :=
       Limits.pullback.lift l (Spec.map (CommRingCat.ofHom γ)) hl ≫ e.hom
     have hu : u ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) =

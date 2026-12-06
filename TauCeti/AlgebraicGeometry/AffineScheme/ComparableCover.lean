@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.RingTheory.Idempotents
 import Mathlib.Order.Disjointed
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.RingTheory.Idempotents.Comparable
 
 /-!
