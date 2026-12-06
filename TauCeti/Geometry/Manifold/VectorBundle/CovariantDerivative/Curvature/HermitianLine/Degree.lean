@@ -39,8 +39,8 @@ of a section.
   `integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree`).
 * **The curvature integral.** On a closed surface, let `σ` be a smooth section with finitely many
   zeros, and `u = σ / ‖σ‖` off them. Away from the zeros `f = dη`, and Stokes' theorem against
-  `1 - ∑ ψ_p` for cutoffs `ψ_p` at the zeros reduces `∫ f` to the contributions of the zeros, in
-  which the terms `∫ ψ_p f` cancel. So
+  `1 - ∑ ψ_p` for cutoffs `ψ_p` at the zeros (`TauCeti.integralTopForm_one_sub_sum_smul_eq_sum`)
+  reduces `∫ f` to the contributions of the zeros, in which the terms `∫ ψ_p f` cancel. So
   `∫ f = -2π ∑_p deg d_p`, that is, `∫_M i F_∇ / 2π` is the sum of the local degrees of `σ`
   (`CovariantDerivative.IsHermitianLine.`
   `integralTopForm_lineCurvatureForm_eq_neg_two_pi_mul_sum_degree`).
@@ -183,62 +183,6 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_smul_lineCurvatureForm
   exact TauCeti.integralTopForm_mextDeriv_ofFunction_wedge_eq_neg o
     (fun x _ ↦ (θ.isSmoothForm.contMDiff x).of_le (by simp)) hφ hφc (heq ▸ hi)
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℝ F] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V I] [IsContMDiffRiemannianBundle I ∞ F V]
-  [ContMDiffCovariantDerivative cov ∞] [SigmaCompactSpace M] [BoundarylessManifold I M]
-  [T2Space M] in
-/-- A cutoff `ψ` equal to `1` on `g (closedBall 0 r)` and supported in `g (ball 0 b)` is locally
-constant at every point of `g (ball 0 r)`. -/
-private theorem eventually_eq_of_mem_ball_of_cutoff {U : Opens (EuclideanSpace ℝ (Fin 2))}
-    {g : EuclideanSpace ℝ (Fin 2) → M}
-    (hg : IsOpenEmbedding (g ∘ ((↑) : U → EuclideanSpace ℝ (Fin 2)))) {r b : ℝ} (hr : 0 < r)
-    (hbU : closedBall (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U) {ψ : M → ℝ}
-    (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1) (hψb : tsupport ψ ⊆ g '' ball 0 b)
-    {x : EuclideanSpace ℝ (Fin 2)} (hx : x ∈ ball 0 r) : ∀ᶠ y in 𝓝 (g x), ψ y = ψ (g x) := by
-  have hginj : InjOn g U := fun x hx y hy h ↦
-    congrArg Subtype.val (hg.injective (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) h)
-  have hrU : ball (0 : EuclideanSpace ℝ (Fin 2)) r ⊆ U := ball_subset_closedBall.trans
-    ((closedBall_subset_closedBall (lt_of_forall_mem_closedBall_eq_one hginj hr hbU hψr
-      hψb).le).trans hbU)
-  exact eventually_eq_of_mem_image_ball hg hrU (fun x hx ↦ hψr x (ball_subset_closedBall hx))
-    ⟨x, hx, rfl⟩
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℝ F] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V I] [IsContMDiffRiemannianBundle I ∞ F V]
-  [ContMDiffCovariantDerivative cov ∞] [SigmaCompactSpace M] [BoundarylessManifold I M]
-  [T2Space M] in
-/-- Such a cutoff is `1` near `g 0`. -/
-private theorem eventually_eq_one_of_cutoff {U : Opens (EuclideanSpace ℝ (Fin 2))}
-    {g : EuclideanSpace ℝ (Fin 2) → M}
-    (hg : IsOpenEmbedding (g ∘ ((↑) : U → EuclideanSpace ℝ (Fin 2)))) {r b : ℝ} (hr : 0 < r)
-    (hbU : closedBall (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U) {ψ : M → ℝ}
-    (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1) (hψb : tsupport ψ ⊆ g '' ball 0 b) :
-    ∀ᶠ y in 𝓝 (g 0), ψ y = 1 :=
-  (eventually_eq_of_mem_ball_of_cutoff hg hr hbU hψr hψb (mem_ball_self hr)).mono fun _ hy ↦
-    hy.trans (hψr 0 (mem_closedBall_self hr.le))
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℝ F] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V I] [IsContMDiffRiemannianBundle I ∞ F V]
-  [ContMDiffCovariantDerivative cov ∞] [SigmaCompactSpace M] [BoundarylessManifold I M]
-  [T2Space M] in
-/-- For such a cutoff, every point is one where `ψ` is locally constant, or a point
-`g x` with `x ∈ closedBall 0 b \ {0}`. -/
-private theorem eventually_eq_or_exists_of_cutoff {U : Opens (EuclideanSpace ℝ (Fin 2))}
-    {g : EuclideanSpace ℝ (Fin 2) → M}
-    (hg : IsOpenEmbedding (g ∘ ((↑) : U → EuclideanSpace ℝ (Fin 2)))) {r b : ℝ} (hr : 0 < r)
-    (hbU : closedBall (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U) {ψ : M → ℝ}
-    (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1) (hψb : tsupport ψ ⊆ g '' ball 0 b) (y : M) :
-    (∀ᶠ y' in 𝓝 y, ψ y' = ψ y) ∨
-      ∃ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b, x ≠ 0 ∧ g x = y := by
-  by_cases hy : y ∈ tsupport ψ
-  · obtain ⟨x, hx, rfl⟩ := hψb hy
-    by_cases hxr : x ∈ ball (0 : EuclideanSpace ℝ (Fin 2)) r
-    · exact .inl (eventually_eq_of_mem_ball_of_cutoff hg hr hbU hψr hψb hxr)
-    · exact .inr ⟨x, ball_subset_closedBall hx, fun hx0 ↦ hxr (hx0 ▸ mem_ball_self hr), rfl⟩
-  · refine .inl ?_
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.mp hy] with y' hy'
-    simp [hy', image_eq_zero_of_notMem_tsupport hy]
-
 omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] [BoundarylessManifold I M]
   [ContMDiffCovariantDerivative cov ∞] in
 /-- Pointwise form of `CovariantDerivative.IsHermitianLine.phaseForm_apply_eq_add` against `dψ`:
@@ -346,7 +290,8 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree
       (θ.isSmoothForm.of_le (by simp))
   have hsα : IsSmoothForm I 0 ((mextDeriv (RoughForm.ofFunction I ψ)).wedge α) :=
     isSmoothForm_mextDeriv_ofFunction_wedge hψ fun y ↦ (hcases y).imp id
-      fun ⟨x, hx, hx0, hxy⟩ ↦ hxy ▸ contMDiffAt_angleForm (hz₀ x hx hx0) (hz₁ x hx hx0)
+      fun ⟨x, hx, hx0, hxy⟩ ↦
+        hxy ▸ contMDiffAt_smul_mextDeriv_sub_smul_mextDeriv (hz₀ x hx hx0) (hz₁ x hx hx0)
   have hz (x) (hx : x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b) (hx0 : x ≠ 0) :
       z₀ (g x) ^ 2 + z₁ (g x) ^ 2 = 1 := by
     rw [hL.inner_sq_add_inner_apply_sq_eq_norm_sq (he₁ _ (hgW hx)), hu₁ x hx hx0, one_pow]
@@ -387,63 +332,6 @@ private theorem contMDiffAt_and_mextDeriv_eq_of_ne_zero (hL : cov.IsHermitianLin
   refine ⟨((θ.isSmoothForm.contMDiff x).of_le (by simp)).congr_of_eventuallyEq
     (hηθ.mono fun y hy ↦ by simp only [hy]), ?_⟩
   rw [hL.lineCurvatureForm_eq_mextDeriv hu hN hN1 θ hθ hxN, mextDeriv_congr_of_eventuallyEq hηθ]
-
-omit [IsManifold I ∞ M] [FiniteDimensional ℝ F] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V I] [IsContMDiffRiemannianBundle I ∞ F V]
-  [ContMDiffCovariantDerivative cov ∞] [SigmaCompactSpace M] [BoundarylessManifold I M]
-  [T2Space M] in
-/-- On a compact surface, `c f` is integrable for a `C¹` function `c` and a `C¹` two-form `f`. -/
-private theorem integrableTopForm_smul [IsManifold I 1 M] [CompactSpace M]
-    (o : Manifold.Orientation I M (Fin 2)) {f : RoughForm I M ℝ 2} (hf : IsSmoothForm I 1 f)
-    {c : M → ℝ} (hc : ContMDiff I 𝓘(ℝ) 1 c) : IntegrableTopForm (fun x ↦ c x • f x) := by
-  refine IsSmoothForm.integrableTopForm (n := 0) ?_ (isClosed_tsupport _).isCompact
-    (Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm))
-  rw [isSmoothForm_def]
-  exact fun x ↦ (hc.contMDiffAt.smul_section (hf.contMDiff x)).of_le zero_le_one
-
-omit [ContMDiffVectorBundle ∞ F V I] [IsContMDiffRiemannianBundle I ∞ F V] in
-/-- **Stokes' theorem away from the zeros.** On a closed oriented surface, let `η` be a one-form
-which is `C¹` off a finite set `Z`, with `dη = f` there, and let `ψ p`, `p ∈ Z`, be `C¹`
-functions with `∑ ψ p = 1` near `Z` and `dψ p ∧ η` continuous. Then
-`∫ (1 - ∑ ψ p) f = ∑ ∫ dψ p ∧ η`. -/
-private theorem integralTopForm_one_sub_sum_smul_eq_sum [CompactSpace M]
-    (o : Manifold.Orientation I M (Fin 2)) {f : RoughForm I M ℝ 2} (hf : IsSmoothForm I 1 f)
-    {Z : Finset M} {η : RoughForm I M ℝ 1}
-    (hηs : ∀ x ∉ Z, ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (η y)) x)
-    (hdη : ∀ x ∉ Z, mextDeriv η x = f x) {ψ : M → M → ℝ} (hψ : ∀ p ∈ Z, ContMDiff I 𝓘(ℝ) 1 (ψ p))
-    (hψZ : ∀ p ∈ Z, ∀ᶠ y in 𝓝 p, ∑ q ∈ Z, ψ q y = 1)
-    (hsψ : ∀ p ∈ Z, IsSmoothForm I 0 ((mextDeriv (RoughForm.ofFunction I (ψ p))).wedge η)) :
-    integralTopForm o (fun x ↦ (1 - ∑ p ∈ Z, ψ p : M → ℝ) x • f x) =
-      ∑ p ∈ Z, integralTopForm o ((mextDeriv (RoughForm.ofFunction I (ψ p))).wedge η) := by
-  set φ : M → ℝ := 1 - ∑ p ∈ Z, ψ p
-  let b₂ : Module.Basis (Fin 2) ℝ E :=
-    Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
-  have hφ : ContMDiff I 𝓘(ℝ) 1 φ := by
-    refine contMDiff_const.sub ?_
-    simpa only [Finset.sum_fn] using ContMDiff.sum fun p hp ↦ hψ p hp
-  -- `φ` vanishes near `Z`, so its support avoids `Z`.
-  have hφZ (x) (hx : x ∈ tsupport φ) : x ∉ Z := fun hxZ ↦ by
-    refine (notMem_tsupport_iff_eventuallyEq.2 ?_) hx
-    filter_upwards [hψZ x hxZ] with y hy
-    simp [φ, Finset.sum_apply, hy]
-  have hφf : (fun x ↦ φ x • mextDeriv η x) = fun x ↦ φ x • f x := by
-    funext x
-    by_cases hx : x ∈ tsupport φ
-    · rw [hdη x (hφZ x hx)]
-    · simp [image_eq_zero_of_notMem_tsupport hx]
-  have hi : IntegrableTopForm (fun x ↦ φ x • mextDeriv η x) :=
-    hφf ▸ integrableTopForm_smul o hf hφ
-  have hstokes : integralTopForm o ((mextDeriv (RoughForm.ofFunction I φ)).wedge η) =
-      -integralTopForm o (fun x ↦ φ x • mextDeriv η x) :=
-    TauCeti.integralTopForm_mextDeriv_ofFunction_wedge_eq_neg o
-      (fun x hx ↦ hηs x (hφZ x hx)) hφ (isClosed_tsupport φ).isCompact hi
-  rw [← hφf, ← neg_neg (integralTopForm o fun x ↦ φ x • mextDeriv η x), ← hstokes,
-    mextDeriv_ofFunction_one_sub_sum_wedge Z (fun p hp ↦ (hψ p hp).mdifferentiable one_ne_zero),
-    ← neg_one_smul ℝ (∑ p ∈ Z, (mextDeriv (RoughForm.ofFunction I (ψ p))).wedge η),
-    integralTopForm_smul, integralTopForm_sum o _ Z fun p hp ↦
-      (hsψ p hp).integrableTopForm (isClosed_tsupport _).isCompact b₂]
-  ring
 
 /-- **Chern's computation of the curvature integral of a Hermitian line over a closed surface.**
 Let `σ` be a smooth section of a Hermitian line over a closed oriented surface, vanishing exactly
@@ -507,8 +395,7 @@ theorem integralTopForm_lineCurvatureForm_eq_neg_two_pi_mul_sum_degree [CompactS
       · exact .inr ((hloc y hy).1.of_le zero_le_one)
   have hψs (p) (hp : p ∈ Z) : ∀ᶠ y in 𝓝 p, ∑ q ∈ Z, ψ q y = 1 := by
     filter_upwards [(Z.eventually_all).2 fun q hq ↦ hψloc q hq p hp] with y hy
-    rw [Finset.sum_congr rfl hy, Finset.sum_ite_eq Z p]
-    simp [hp]
+    simpa [hp] using Finset.sum_congr rfl hy
   -- The contribution of each zero.
   have hzero (p) (hp : p ∈ Z) :
       integralTopForm o ((mextDeriv (RoughForm.ofFunction I (ψ p))).wedge η) =
@@ -527,10 +414,12 @@ theorem integralTopForm_lineCurvatureForm_eq_neg_two_pi_mul_sum_degree [CompactS
       ∑ p ∈ Z, fun x ↦ ψ p x • f x := funext fun x ↦ by simp [← Finset.sum_smul, ← add_smul]
   have hφ : ContMDiff I 𝓘(ℝ) 1 (1 - ∑ p ∈ Z, ψ p : M → ℝ) :=
     contMDiff_const.sub (by simpa only [Finset.sum_fn] using ContMDiff.sum hψ)
-  rw [hfsplit, integralTopForm_add_of_integrable o (integrableTopForm_smul o hf hφ)
-      (IntegrableTopForm.sum (Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)) _ Z
-        fun p hp ↦ integrableTopForm_smul o hf (hψ p hp)),
-    integralTopForm_sum o _ Z fun p hp ↦ integrableTopForm_smul o hf (hψ p hp),
+  let b₂ := Module.finBasisOfFinrankEq ℝ E (n := 2) (by simpa using o.card_eq.symm)
+  have hi {c : M → ℝ} (hc : ContMDiff I 𝓘(ℝ) 1 c) : IntegrableTopForm (fun x ↦ c x • f x) :=
+    (hf.fun_smul_of_continuous hc.continuous).integrableTopForm (isClosed_tsupport _).isCompact b₂
+  rw [hfsplit, integralTopForm_add_of_integrable o (hi hφ)
+      (IntegrableTopForm.sum b₂ _ Z fun p hp ↦ hi (hψ p hp)),
+    integralTopForm_sum o _ Z fun p hp ↦ hi (hψ p hp),
     integralTopForm_one_sub_sum_smul_eq_sum o hf (fun x hx ↦ (hloc x hx).1)
       (fun x hx ↦ (hloc x hx).2) hψ hψs hsψ,
     Finset.sum_congr rfl hzero, Finset.sum_sub_distrib, Finset.sum_neg_distrib, Finset.mul_sum]

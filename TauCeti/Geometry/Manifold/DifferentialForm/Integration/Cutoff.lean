@@ -15,6 +15,12 @@ On an oriented boundaryless manifold, a form `α` and a compactly supported C¹ 
 satisfy `∫ dφ ∧ α = -∫ φ dα` if `α` is locally C¹ at every point of `tsupport φ` and `φ dα`
 is integrable. Stokes applies to the globally C¹, compactly supported form `φ α`.
 This permits forms whose regularity is only known near the support of the cutoff.
+
+The file also records the elementary facts about `dψ ∧ β` used with such cutoffs: it vanishes
+where `ψ` is locally constant, hence off `tsupport ψ`, and it is continuous where `β` is. On a
+closed surface, cutoffs `ψ p` around a finite set `Z` give
+`∫ (1 - ∑ ψ p) f = ∑ ∫ dψ p ∧ η` for a one-form `η` that is `C¹` with `dη = f` off `Z`
+(`TauCeti.integralTopForm_one_sub_sum_smul_eq_sum`).
 -/
 
 public section
@@ -84,6 +90,51 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
   [BoundarylessManifold I M] in
+/-- Where `ψ` is locally constant, `dψ ∧ β` vanishes, for every form `β`. -/
+theorem mextDeriv_ofFunction_wedge_apply_eq_zero {ψ : M → ℝ} {y : M}
+    (h : ∀ᶠ y' in 𝓝 y, ψ y' = ψ y) {l : ℕ} (β : RoughForm I M ℝ l) :
+    (mextDeriv (RoughForm.ofFunction I ψ)).wedge β y = 0 := by
+  have hdψ : mextDeriv (RoughForm.ofFunction I ψ) y = 0 :=
+    mextDeriv_ofFunction_apply_eq_zero_iff.2
+      ((hasMFDerivAt_const (ψ y) y).congr_of_eventuallyEq h).mfderiv
+  rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', hdψ,
+    ContinuousAlternatingMap.pairedWedge_zero_left]
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
+  [BoundarylessManifold I M] in
+/-- `dψ ∧ β` vanishes off the support of `ψ`. -/
+theorem tsupport_mextDeriv_ofFunction_wedge_subset (ψ : M → ℝ) {l : ℕ} (β : RoughForm I M ℝ l) :
+    _root_.tsupport (α := E [⋀^Fin (1 + l)]→L[ℝ] ℝ)
+      ((mextDeriv (RoughForm.ofFunction I ψ)).wedge β) ⊆ tsupport ψ := by
+  refine closure_minimal (fun y hy ↦ by_contra fun h ↦ hy ?_) (isClosed_tsupport ψ)
+  refine mextDeriv_ofFunction_wedge_apply_eq_zero ?_ β
+  filter_upwards [notMem_tsupport_iff_eventuallyEq.mp h] with y' hy'
+  rw [hy', image_eq_zero_of_notMem_tsupport h, Pi.zero_apply]
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
+  [BoundarylessManifold I M] in
+/-- `dψ ∧ β` is continuous when `ψ` is `C¹`, provided that at every point either `ψ` is locally
+constant or `β` is continuous. -/
+theorem isSmoothForm_mextDeriv_ofFunction_wedge [IsManifold I 2 M] {ψ : M → ℝ}
+    (hψ : ContMDiff I 𝓘(ℝ) 1 ψ) {l : ℕ} {β : RoughForm I M ℝ l}
+    (h : ∀ y, (∀ᶠ y' in 𝓝 y, ψ y' = ψ y) ∨
+      ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin l]→L[ℝ] ℝ)) 0
+        (fun x ↦ Bundle.TotalSpace.mk' (E [⋀^Fin l]→L[ℝ] ℝ) x (β x)) y) :
+    IsSmoothForm I 0 ((mextDeriv (RoughForm.ofFunction I ψ)).wedge β) := by
+  rw [isSmoothForm_def]
+  intro y
+  rcases h y with hy | hβ
+  · refine (Bundle.contMDiffAt_zeroSection ..).congr_of_eventuallyEq ?_
+    filter_upwards [hy.eventually_nhds, hy] with y' hy' hy'y
+    rw [mextDeriv_ofFunction_wedge_apply_eq_zero (hy'.mono fun _ h ↦ h.trans hy'y.symm)]
+    -- The zero section is `y ↦ (y, 0)`.
+    rfl
+  · rw [RoughForm.wedge_def]
+    exact ((IsSmoothForm.continuous_mextDeriv (isSmoothForm_ofFunction_iff.2 hψ)).contMDiff
+      y).wedgeWith_form _ hβ
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
+  [BoundarylessManifold I M] in
 /-- For differentiable functions `ψ i`, the differential of `1 - ∑ ψ i` wedged with a one-form `β`
 is `-∑ dψ i ∧ β`. -/
 theorem mextDeriv_ofFunction_one_sub_sum_wedge {ι : Type*} (s : Finset ι) {ψ : ι → M → ℝ}
@@ -106,7 +157,52 @@ theorem mextDeriv_ofFunction_one_sub_sum_wedge {ι : Type*} (s : Finset ι) {ψ 
   have hv : ![v 0, v 1] = v := FinVec.etaExpand_eq v
   rw [← hv]
   simp only [RoughForm.wedge_apply_one_one, Pi.neg_apply, Finset.sum_apply, neg_apply, sum_apply]
-  rw [hdw, hdw, neg_mul, neg_mul, Finset.sum_mul, Finset.sum_mul, Finset.sum_sub_distrib]
+  rw [hdw, hdw]
+  simp only [neg_mul, Finset.sum_mul, Finset.sum_sub_distrib]
+  ring
+
+/-- **Stokes' theorem away from finitely many points.** On a closed oriented surface, let `η` be
+a one-form which is `C¹` off a finite set `Z`, with `dη = f` there, for a `C¹` two-form `f`, and
+let `ψ p`, `p ∈ Z`, be `C¹` functions with `∑ ψ p = 1` near `Z` and `dψ p ∧ η` continuous. Then
+`∫ (1 - ∑ ψ p) f = ∑ ∫ dψ p ∧ η`. -/
+theorem integralTopForm_one_sub_sum_smul_eq_sum [CompactSpace M]
+    (o : Manifold.Orientation I M (Fin 2)) {f : RoughForm I M ℝ 2} (hf : IsSmoothForm I 1 f)
+    {Z : Finset M} {η : RoughForm I M ℝ 1}
+    (hηs : ∀ x ∉ Z, ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+      (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (η y)) x)
+    (hdη : ∀ x ∉ Z, mextDeriv η x = f x) {ψ : M → M → ℝ} (hψ : ∀ p ∈ Z, ContMDiff I 𝓘(ℝ) 1 (ψ p))
+    (hψZ : ∀ p ∈ Z, ∀ᶠ y in 𝓝 p, ∑ q ∈ Z, ψ q y = 1)
+    (hsψ : ∀ p ∈ Z, IsSmoothForm I 0 ((mextDeriv (RoughForm.ofFunction I (ψ p))).wedge η)) :
+    integralTopForm o (fun x ↦ (1 - ∑ p ∈ Z, ψ p : M → ℝ) x • f x) =
+      ∑ p ∈ Z, integralTopForm o ((mextDeriv (RoughForm.ofFunction I (ψ p))).wedge η) := by
+  set φ : M → ℝ := 1 - ∑ p ∈ Z, ψ p
+  let b₂ : Module.Basis (Fin 2) ℝ E :=
+    Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
+  have hφ : ContMDiff I 𝓘(ℝ) 1 φ := by
+    refine contMDiff_const.sub ?_
+    simpa only [Finset.sum_fn] using ContMDiff.sum fun p hp ↦ hψ p hp
+  -- `φ` vanishes near `Z`, so its support avoids `Z`.
+  have hφZ (x) (hx : x ∈ tsupport φ) : x ∉ Z := fun hxZ ↦ by
+    refine (notMem_tsupport_iff_eventuallyEq.2 ?_) hx
+    filter_upwards [hψZ x hxZ] with y hy
+    simp [φ, Finset.sum_apply, hy]
+  have hφf : (fun x ↦ φ x • mextDeriv η x) = fun x ↦ φ x • f x := by
+    funext x
+    by_cases hx : x ∈ tsupport φ
+    · rw [hdη x (hφZ x hx)]
+    · simp [image_eq_zero_of_notMem_tsupport hx]
+  have hi : IntegrableTopForm (fun x ↦ φ x • mextDeriv η x) :=
+    hφf ▸ (hf.fun_smul_of_continuous hφ.continuous).integrableTopForm
+      (isClosed_tsupport _).isCompact b₂
+  have hstokes : integralTopForm o ((mextDeriv (RoughForm.ofFunction I φ)).wedge η) =
+      -integralTopForm o (fun x ↦ φ x • mextDeriv η x) :=
+    integralTopForm_mextDeriv_ofFunction_wedge_eq_neg o
+      (fun x hx ↦ hηs x (hφZ x hx)) hφ (isClosed_tsupport φ).isCompact hi
+  rw [← hφf, ← neg_neg (integralTopForm o fun x ↦ φ x • mextDeriv η x), ← hstokes,
+    mextDeriv_ofFunction_one_sub_sum_wedge Z (fun p hp ↦ (hψ p hp).mdifferentiable one_ne_zero),
+    ← neg_one_smul ℝ (∑ p ∈ Z, (mextDeriv (RoughForm.ofFunction I (ψ p))).wedge η),
+    integralTopForm_smul, integralTopForm_sum o _ Z fun p hp ↦
+      (hsψ p hp).integrableTopForm (isClosed_tsupport _).isCompact b₂]
   ring
 
 end TauCeti
