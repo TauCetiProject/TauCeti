@@ -488,11 +488,14 @@ noncomputable def basisMulC [Finite κ] (c : Module.Basis κ T A)
     (hK : ∀ p, p ∈ K ↔ p ∈ permInvariants A G ∧ ∀ e, p.coeff e ∈ T) :
     Module.Basis (κ × ι) K (MvPolynomial σ A) :=
   have hle : K ≤ (permInvariants A G).restrictScalars k := fun p hp => ((hK p).1 hp).1
-  letI : Algebra K (permInvariants A G) := (Subalgebra.inclusion hle).toRingHom.toAlgebra
-  haveI : IsScalarTower K (permInvariants A G) (MvPolynomial σ A) :=
-    .of_algebraMap_eq fun _ => rfl
+  letI instK : Algebra K (permInvariants A G) := (Subalgebra.inclusion hle).toRingHom.toAlgebra
   have hK' (x : K) : ((algebraMap K (permInvariants A G) x : permInvariants A G) :
-      MvPolynomial σ A) = x := rfl
+      MvPolynomial σ A) = x := by
+    rw [show algebraMap K (permInvariants A G) = (Subalgebra.inclusion hle).toRingHom from
+      RingHom.algebraMap_toAlgebra _]
+    exact Subalgebra.coe_inclusion hle x
+  haveI : IsScalarTower K (permInvariants A G) (MvPolynomial σ A) :=
+    .of_algebraMap_eq fun x => by rw [Subalgebra.algebraMap_def, Subalgebra.algebraMap_def, hK']
   haveI := Fintype.ofFinite κ
   let v (j : κ) : permInvariants A G := ⟨C (c j), (permInvariants A G).algebraMap_mem (c j)⟩
   (Module.Basis.mk (v := v)

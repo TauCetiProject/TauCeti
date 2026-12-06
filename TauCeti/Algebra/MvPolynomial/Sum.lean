@@ -113,6 +113,19 @@ theorem sumComplAlgEquiv_X_of_neg {x : σ} (h : ¬p x) :
   rw [sumComplAlgEquiv, AlgEquiv.trans_apply, renameEquiv_apply, rename_X,
     Equiv.sumCompl_symm_apply_of_neg h, sumAlgEquiv_X_inr]
 
+/-- The inverse of `sumComplAlgEquiv` sends a variable satisfying `p` back to itself. -/
+@[simp]
+theorem sumComplAlgEquiv_symm_X (x : {x // p x}) :
+    (sumComplAlgEquiv R p).symm (X x) = X x.val := by
+  rw [AlgEquiv.symm_apply_eq, sumComplAlgEquiv_X_of_pos x.property]
+
+/-- The inverse of `sumComplAlgEquiv` sends a constant coefficient `X x`, for a variable `x` not
+satisfying `p`, back to that variable. -/
+@[simp]
+theorem sumComplAlgEquiv_symm_C_X (x : {x // ¬p x}) :
+    (sumComplAlgEquiv R p).symm (C (X x)) = X x.val := by
+  rw [AlgEquiv.symm_apply_eq, sumComplAlgEquiv_X_of_neg x.property]
+
 /-- Renaming by a permutation that preserves `p` renames the variables satisfying `p` and,
 in the coefficients, the variables not satisfying `p`. -/
 theorem sumComplAlgEquiv_rename_subtypeCongr (gA : Equiv.Perm {x // p x})

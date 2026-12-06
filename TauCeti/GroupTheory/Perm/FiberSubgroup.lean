@@ -612,8 +612,40 @@ components of `g`. -/
 theorem coe_subtypeCongrEquivFiberSubgroup_apply
     (g : Equiv.Perm {a // f a = y} × (fiberSubgroup fun a : {a // ¬f a = y} => f a)) :
     (subtypeCongrEquivFiberSubgroup f y g : Equiv.Perm α) = g.fst.subtypeCongr g.snd := by
-  rw [subtypeCongrEquivFiberSubgroup]
-  rfl
+  unfold subtypeCongrEquivFiberSubgroup
+  exact congrArg Subtype.val (Equiv.ofBijective_apply _ _ g)
+
+/-- The two components of `(subtypeCongrEquivFiberSubgroup f y).symm g` recombine to `g`. -/
+theorem subtypeCongr_subtypeCongrEquivFiberSubgroup_symm (g : fiberSubgroup f) :
+    ((subtypeCongrEquivFiberSubgroup f y).symm g).fst.subtypeCongr
+      ((subtypeCongrEquivFiberSubgroup f y).symm g).snd = (g : Equiv.Perm α) := by
+  rw [← coe_subtypeCongrEquivFiberSubgroup_apply, Equiv.apply_symm_apply]
+
+/-- The first component of `(subtypeCongrEquivFiberSubgroup f y).symm g` is the restriction of
+`g` to the fiber over `y`. -/
+@[simp]
+theorem subtypeCongrEquivFiberSubgroup_symm_apply_fst (g : fiberSubgroup f) :
+    ((subtypeCongrEquivFiberSubgroup f y).symm g).fst =
+      (g : Equiv.Perm α).subtypePerm fun a => by rw [g.property a] := by
+  ext a
+  set g' := (subtypeCongrEquivFiberSubgroup f y).symm g
+  have h := congrArg (· (a : α)) (subtypeCongr_subtypeCongrEquivFiberSubgroup_symm (y := y) g)
+  rw [Equiv.Perm.subtypeCongr.left_apply g'.fst (g'.snd : Equiv.Perm {a // ¬f a = y})
+    a.property] at h
+  simpa using h
+
+/-- The second component of `(subtypeCongrEquivFiberSubgroup f y).symm g` is the restriction of
+`g` to the complement of the fiber over `y`. -/
+@[simp]
+theorem subtypeCongrEquivFiberSubgroup_symm_apply_snd_coe (g : fiberSubgroup f) :
+    (((subtypeCongrEquivFiberSubgroup f y).symm g).snd : Equiv.Perm {a // ¬f a = y}) =
+      (g : Equiv.Perm α).subtypePerm fun a => not_congr (by rw [g.property a]) := by
+  ext a
+  set g' := (subtypeCongrEquivFiberSubgroup f y).symm g
+  have h := congrArg (· (a : α)) (subtypeCongr_subtypeCongrEquivFiberSubgroup_symm (y := y) g)
+  rw [Equiv.Perm.subtypeCongr.right_apply g'.fst (g'.snd : Equiv.Perm {a // ¬f a = y})
+    a.property] at h
+  simpa using h
 
 omit [DecidableEq ι] in
 /-- The order of the fiber subgroup is the factorial of the size of the fiber over `y` times the
