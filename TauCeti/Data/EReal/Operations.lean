@@ -43,6 +43,8 @@ from `x ≤ y + δ` for every positive real `δ`.
   `sub_eq_iff_eq_add` for groups;
 * `EReal.add_eq_coe_iff_neg_add_neg_eq` — an equation between a sum and a real number can be
   negated term by term;
+* `EReal.add_coe_eq_iff_neg_eq_neg_add_coe` — an equation `x + r = y` with a real summand
+  holds exactly when `-x = -y + r`;
 * `EReal.coe_le_coe_add_coe_ennreal_iff` — an inequality `x ≤ y + I` with `x`, `y` real and `I` a
   finite extended nonnegative real is the corresponding inequality between reals;
 * `EReal.coe_add_coe_ennreal_le_coe_add_coe_ennreal_iff` — likewise for an inequality
@@ -220,6 +222,13 @@ theorem add_eq_coe_iff_neg_add_neg_eq {x y : EReal} {r : ℝ} :
     x + y = (r : EReal) ↔ -x + -y = ((-r : ℝ) : EReal) := by
   induction x <;> induction y <;>
     simp [← coe_add, ← coe_neg, ← _root_.neg_add, -neg_add_rev]
+
+/-- Adding a real number to `x` gives `y` exactly when `-x = -y + r`, for all extended-real `x`
+and `y`: an equation with a real summand can be negated, with no finiteness hypothesis. -/
+theorem add_coe_eq_iff_neg_eq_neg_add_coe {x y : EReal} {r : ℝ} :
+    x + (r : EReal) = y ↔ -x = -y + (r : EReal) := by
+  rw [eq_comm, ← sub_coe_eq_iff_eq_add_coe, ← neg_inj, neg_sub_coe, eq_comm, sub_eq_add_neg,
+    add_comm]
 
 /-- Adding a finite `I : ℝ≥0∞` to a real number in `EReal` is real addition: the inequality
 `x ≤ y + I` between extended reals is `x ≤ y + I.toReal` between reals. -/
