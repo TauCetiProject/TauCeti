@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Fredholm
 public import TauCeti.Analysis.Calculus.Morse.WeightedTail
 import TauCeti.Analysis.Fredholm.Stabilization
+import TauCeti.Analysis.InnerProductSpace.Spectral.NullityGap
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.LinearAlgebra.Eigenspace.Isolated
 
@@ -50,7 +51,11 @@ both conditions. The extended operator is then Fredholm of index
 `morseIndex f p - morseIndex f q + dim ker Hess f(p)`, which is `λ_C - λ_D + dim C`: the expected
 dimension of the space of trajectories from `C` to `D` near `γ` (its dimension when the operator
 is surjective), before dividing by the translations of time. The spectral gaps come from the
-finiteness of the spectrum (`Module.End.eventually_nhdsNE_not_hasEigenvalue`).
+finiteness of the spectrum (`Module.End.eventually_nhdsNE_not_hasEigenvalue`). On a compact set of
+ends on which the nullity of the Hessian is locally constant, as on a compact subset of the critical
+manifolds of a Morse–Bott function, the nonzero spectrum of the Hessian is bounded away from zero
+uniformly (`IsCompact.exists_pos_forall_le_norm_of_hasEigenvalue`), so one threshold serves every
+path with ends in that set.
 
 For the weight `δ log (cosh s)`, of slope `δ tanh s`, this holds for every `0 < δ < δ₀`. The
 threshold is assembled from a statement for explicitly given one-sided spectral gaps, which
@@ -74,6 +79,9 @@ unweighted linearized operator, `IsIntegralCurve.index_trajectoryOperator_hessia
 * `ContDiff.exists_isFredholm_and_index_coprod_endTailL_hessianOperator`: a threshold
   `δ₀ > 0`, below both spectral gaps, for which the same holds for every slope with limits in
   `(-δ₀, 0)` and `(0, δ₀)`, assuming the weighted-tail condition.
+* `ContDiff.exists_forall_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isCompact`: one
+  threshold `δ₀ > 0` for all paths with ends in a compact set on which the nullity of the Hessian
+  is locally constant, assuming the weighted-tail condition.
 * `IsIntegralCurve.exists_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOperator`:
   a threshold `δ₀ > 0` below which every weight gives the weighted-tail condition and the
   extended operator is Fredholm of index `morseIndex f p - morseIndex f q + dim ker Hess f(p)`.
@@ -189,6 +197,52 @@ theorem exists_isFredholm_and_index_coprod_endTailL_hessianOperator
       (fun μ hμ ↦ hgapq μ hμ.1.ne' (by
         rw [Real.dist_0_eq_abs, abs_of_pos hμ.1]; linarith [hμ.2, min_le_right εp εq]))
       hmem AL hAL⟩
+
+/-- **A spectral-gap threshold uniform over a compact set of ends.** Let `f` be a `C²` function on
+a finite-dimensional real inner product space and `K` a compact set, for instance a compact subset
+of the critical manifolds of a Morse–Bott function, on which the nullity of the Hessian is locally
+constant (it suffices that near each `x ∈ K` within `K` it is eventually at least its value at
+`x`). There is one threshold `δ₀ > 0`, below the nonzero spectrum of `Hess f(x)` in absolute value
+for every `x ∈ K`, such that for every continuous path `γ` from a point `p ∈ K` at `-∞` to a point
+`q ∈ K` at `+∞`, every continuous slope with limits in `(-δ₀, 0)` at `-∞` and `(0, δ₀)` at `+∞`,
+and every weight and cutoffs meeting the weighted-tail condition `hmem` (which is assumed here),
+the extended operator is Fredholm of index `morseIndex f p - morseIndex f q + dim ker Hess f(p)`.
+The uniform gap is `IsCompact.exists_pos_forall_le_norm_of_hasEigenvalue`. -/
+theorem exists_forall_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isCompact
+    (hf : ContDiff ℝ 2 f) {K : Set E} (hK : IsCompact K)
+    (hker : ∀ x ∈ K, ∀ᶠ y in 𝓝[K] x,
+      Module.finrank ℝ (LinearMap.ker (hessianOperator f x : E →ₗ[ℝ] E)) ≤
+        Module.finrank ℝ (LinearMap.ker (hessianOperator f y : E →ₗ[ℝ] E))) :
+    ∃ δ₀ > 0, ∀ {γ : ℝ → E} {p q : E}, p ∈ K → q ∈ K → Continuous γ →
+      Tendsto γ atBot (𝓝 p) → Tendsto γ atTop (𝓝 q) →
+      ∀ {w c : ℝ → ℝ} {χ : Fin 2 → ℝ → ℝ} {δminus δplus : ℝ},
+      Continuous c → Tendsto c atBot (𝓝 δminus) → Tendsto c atTop (𝓝 δplus) →
+      -δ₀ < δminus → δminus < 0 → 0 < δplus → δplus < δ₀ →
+      ∀ hmem (AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))),
+        AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
+          (fun s ↦ hessianOperator f (γ s) - c s • ContinuousLinearMap.id ℝ E) →
+        ((trajectoryOperator (p := 2) AL).coprod (endTailL
+            (K := ![LinearMap.ker (hessianOperator f p : E →ₗ[ℝ] E),
+              LinearMap.ker (hessianOperator f q : E →ₗ[ℝ] E)])
+            w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) hmem)).IsFredholm ∧
+          ((trajectoryOperator (p := 2) AL).coprod (endTailL
+            (K := ![LinearMap.ker (hessianOperator f p : E →ₗ[ℝ] E),
+              LinearMap.ker (hessianOperator f q : E →ₗ[ℝ] E)])
+            w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) hmem)).index =
+            (morseIndex f p : ℤ) - morseIndex f q +
+              Module.finrank ℝ (LinearMap.ker (hessianOperator f p : E →ₗ[ℝ] E)) := by
+  obtain ⟨δ₀, hδ₀, hgap⟩ := hK.exists_pos_forall_le_norm_of_hasEigenvalue
+    (hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.continuousOn
+    (fun x _ ↦ (hf.contDiffAt (x := x)).isSelfAdjoint_hessianOperator.isSymmetric) hker
+  refine ⟨δ₀, hδ₀, fun hp hq hγ hbot htop _ _ _ _ _ hc hcbot hctop hδminus' hδminus hδplus
+    hδplus' hmem AL hAL ↦ hf.isFredholm_and_index_coprod_endTailL_hessianOperator hγ hbot htop
+      hc hcbot hctop hδminus hδplus (fun μ hμ hμe ↦ ?_) (fun μ hμ hμe ↦ ?_) hmem AL hAL⟩
+  · have := hgap _ hp μ hμe hμ.2.ne
+    rw [Real.norm_eq_abs, abs_of_neg hμ.2] at this
+    linarith [hμ.1]
+  · have := hgap _ hq μ hμe hμ.1.ne'
+    rw [Real.norm_eq_abs, abs_of_pos hμ.1] at this
+    linarith [hμ.2]
 
 /-- **A nondegenerate starting point.** Let `γ` be a continuous path, for instance a negative
 gradient trajectory, of a `C²` function from a nondegenerate critical point `p` to a critical

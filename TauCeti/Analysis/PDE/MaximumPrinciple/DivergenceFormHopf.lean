@@ -13,6 +13,7 @@ import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 import TauCeti.Analysis.PDE.MaximumPrinciple.HopfLemma
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.Classical
 import TauCeti.Analysis.PDE.EnergyForm.Poincare
 import TauCeti.Analysis.Normed.Operator.Holder

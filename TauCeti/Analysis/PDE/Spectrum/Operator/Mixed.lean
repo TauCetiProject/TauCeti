@@ -602,7 +602,7 @@ map `H¹(Ω) → L²(Ω)` is compact. -/
 theorem isCompactOperator_mixedSolutionOperator
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hB : IsCoercive (mixedForm hcoeff Γ omega))
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) :
     IsCompactOperator (mixedSolutionOperator hcoeff Γ hB) :=
   hB.isCompactOperator_formSolutionOperator (W1pVanishingOn.isCompactOperator_valueL hK)
 
@@ -748,7 +748,7 @@ theorem hasCompactResolvent_mixedOperator
       theta * ‖(v : W1p mu Omega 2)‖ ^ 2 ≤
         energyFormH1 a b c (v : W1p mu Omega 2) (v : W1p mu Omega 2) +
           omega * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) :
     (mixedOperator hcoeff Γ).HasCompactResolvent := by
   have hB := isCoercive_mixedForm hcoeff htheta hgarding
   rw [mixedOperator_eq_formOperator hcoeff hΓ hB]
@@ -766,7 +766,7 @@ theorem mem_spectrum_mixedOperator_iff
       theta * ‖(v : W1p mu Omega 2)‖ ^ 2 ≤
         energyFormH1 a b c (v : W1p mu Omega 2) (v : W1p mu Omega 2) +
           omega * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) {kappa : ℝ} :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) {kappa : ℝ} :
     kappa ∈ (mixedOperator hcoeff Γ).spectrum ↔ IsMixedEigenvalue mu Omega Γ a b c kappa := by
   have hB := isCoercive_mixedForm hcoeff htheta hgarding
   rw [mixedOperator_eq_formOperator hcoeff hΓ hB,
@@ -785,7 +785,7 @@ theorem spectrum_mixedOperator
       theta * ‖(v : W1p mu Omega 2)‖ ^ 2 ≤
         energyFormH1 a b c (v : W1p mu Omega 2) (v : W1p mu Omega 2) +
           omega * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) :
     (mixedOperator hcoeff Γ).spectrum = {kappa | IsMixedEigenvalue mu Omega Γ a b c kappa} :=
   Set.ext fun _ ↦ mem_spectrum_mixedOperator_iff hcoeff hΓ htheta hgarding hK
 
@@ -942,7 +942,7 @@ theorem mem_resolventSet_mixedOperator_laplacian_of_neg (hΓ : Disjoint Γ Omega
 /-- **The mixed Laplacian `-Δ_Γ` has compact resolvent** on a domain with the Rellich property
 that the value map `H¹(Ω) → L²(Ω)` is compact. -/
 theorem hasCompactResolvent_mixedOperator_laplacian (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) :
     (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ).HasCompactResolvent :=
   hasCompactResolvent_mixedOperator _ hΓ (lt_min one_pos one_pos)
@@ -953,7 +953,7 @@ lies in the spectrum of `-Δ_Γ` exactly when `∫_Ω ∇u · ∇v = κ ∫_Ω u
 `u ∈ H¹_Γ(Ω)` and every `v ∈ H¹_Γ(Ω)`; such a `κ` is nonnegative
 (`TauCeti.PDE.mem_resolventSet_mixedOperator_laplacian_of_neg`). -/
 theorem mem_spectrum_mixedOperator_laplacian_iff (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) {kappa : ℝ} :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) {kappa : ℝ} :
     kappa ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ).spectrum ↔
       ∃ u : W1pVanishingOn mu Omega 2 Γ, u ≠ 0 ∧
@@ -970,7 +970,7 @@ theorem mem_spectrum_mixedOperator_laplacian_iff (hΓ : Disjoint Γ Omega)
 /-- The spectrum of the mixed Laplacian `-Δ_Γ`, as a set: on a domain with the Rellich property, the
 `κ` for which `∫_Ω ∇u · ∇v = κ ∫_Ω u v` has a nonzero solution `u ∈ H¹_Γ(Ω)`. -/
 theorem spectrum_mixedOperator_laplacian (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) :
     (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ).spectrum =
       {kappa | ∃ u : W1pVanishingOn mu Omega 2 Γ, u ≠ 0 ∧
@@ -1027,7 +1027,7 @@ theorem isSelfAdjoint_resolvent_mixedOperator_laplacian (hΓ : Disjoint Γ Omega
 eigenfunction `u ∈ H¹_Γ(Ω)` with nonzero value and `‖∇u‖² = κ ‖u‖²`. -/
 private theorem exists_value_ne_zero_of_mem_spectrum_mixedOperator_laplacian
     (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) {kappa : ℝ}
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) {kappa : ℝ}
     (hkappa : kappa ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).spectrum) :
     ∃ u : W1pVanishingOn mu Omega 2 Γ, W1p.value (u : W1p mu Omega 2) ≠ 0 ∧
@@ -1041,7 +1041,7 @@ private theorem exists_value_ne_zero_of_mem_spectrum_mixedOperator_laplacian
 /-- Every `C` with `C ‖u‖² ≤ ‖∇u‖²` on `H¹_Γ(Ω)` lies below every point of the spectrum of
 `-Δ_Γ`, on a domain with the Rellich property. -/
 private theorem le_of_mem_spectrum_mixedOperator_laplacian (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) {C kappa : ℝ}
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) {C kappa : ℝ}
     (hC : ∀ u : W1pVanishingOn mu Omega 2 Γ,
       C * ‖W1p.value (u : W1p mu Omega 2)‖ ^ 2 ≤ ‖W1p.gradient (u : W1p mu Omega 2)‖ ^ 2)
     (hkappa : kappa ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
@@ -1057,7 +1057,7 @@ the solution operator `S` of the coercive form `∫_Ω ∇u · ∇v + ∫_Ω u v
 for that form. -/
 private theorem exists_mem_spectrum_mixedOperator_laplacian_forall_mul_le
     (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hJ : (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2) (Γ := Γ)) ≠ 0) :
     ∃ μ ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ).spectrum, ∀ u : W1pVanishingOn mu Omega 2 Γ,
@@ -1089,7 +1089,7 @@ private theorem exists_mem_spectrum_mixedOperator_laplacian_forall_mul_le
 property, for every `Γ` disjoint from `Ω`. It is the first mixed eigenvalue, characterized by the
 Rayleigh principle `TauCeti.PDE.isGreatest_of_isLeast_spectrum_mixedOperator_laplacian`. -/
 theorem exists_isLeast_spectrum_mixedOperator_laplacian (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     ∃ lam : ℝ, IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).spectrum lam := by
@@ -1103,7 +1103,7 @@ with
 
 `C ‖u‖²_{L²(Ω)} ≤ ‖∇u‖²_{L²(Ω)}` for every `u ∈ H¹_Γ(Ω)`. -/
 theorem isGreatest_of_isLeast_spectrum_mixedOperator_laplacian (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) {lam : ℝ}
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) {lam : ℝ}
     (hlam : IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).spectrum lam) :
     IsGreatest {C : ℝ | ∀ u : W1pVanishingOn mu Omega 2 Γ,
@@ -1160,13 +1160,13 @@ theorem mem_ker_mixedOperator_laplacian_iff (hΓ : Disjoint Γ Omega)
 theorem ker_mixedOperator_laplacian_eq_map (hΓ : Disjoint Γ Omega) :
     (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
         (1 : Matrix ι ι ℝ)) Γ).ker =
-      ((LinearMap.ker (W1p.gradientL : W1p mu Omega 2 →L[ℝ] _).toLinearMap).comap
+      ((LinearMap.ker (W1p.gradient : W1p mu Omega 2 →L[ℝ] _).toLinearMap).comap
         (W1pVanishingOn mu Omega 2 Γ).subtype).map
         (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2) (Γ := Γ)).toLinearMap := by
   ext f
   simp only [mem_ker_mixedOperator_laplacian_iff hΓ, Submodule.mem_map, Submodule.mem_comap,
     LinearMap.mem_ker, ContinuousLinearMap.coe_coe, W1pVanishingOn.valueL_apply,
-    W1p.gradientL_apply, Submodule.subtype_apply]
+    Submodule.subtype_apply]
   exact ⟨fun ⟨u, hf, hu⟩ ↦ ⟨u, hu, hf⟩, fun ⟨u, hu, hf⟩ ↦ ⟨u, hf, hu⟩⟩
 
 /-- **The fixed points of `(-Δ_Γ + 1)⁻¹`**: the mixed solution operator `S` of `-Δu + u = f`, the
@@ -1334,7 +1334,7 @@ theorem isCompactOperator_resolvent_mixedOperator_laplacian_zero_of_isLipschitzD
     IsCompactOperator ((mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).resolvent 0) :=
   (hasCompactResolvent_mixedOperator_laplacian hΓ
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e
+    (W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e
       hVΩ)).isCompactOperator_resolvent
     (zero_mem_resolventSet_mixedOperator_laplacian_of_isLipschitzDomainWith hΓ hV hVb e hVΩ hconn
       hΓμ)

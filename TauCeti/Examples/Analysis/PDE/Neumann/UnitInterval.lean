@@ -127,7 +127,7 @@ private theorem exists_value_ae_eq_sub_half_and_gradient_ae_eq :
   · filter_upwards [W1p.value_sub_ae v (W1p.const (1 / 2)), W1p.value_const_ae (mu := volume)
       (Omega := intervalDomain 0 1) (p := 2) (1 / 2), hv] with x h1 h2 h3
     rw [h1, Pi.sub_apply, h2, h3]
-  · rwa [W1p.gradient_sub, W1p.gradient_const, sub_zero]
+  · rwa [map_sub, W1p.gradient_const, sub_zero]
 
 /-- **`x - 1/2` lies in `H¹(0, 1)`.** -/
 theorem exists_value_ae_eq_sub_half :

@@ -651,7 +651,7 @@ private theorem mul_norm_gradient_posPartAbove_sq_le_of_driftTransform
         ∫ x in Omega, ⟪driftWeight (M + 2 * κ) κ
             (W1p.value (W1p.posPartAbove (by norm_num) hk u) x) • F x,
           W1p.gradient (W1p.posPartAbove (by norm_num) hl z) x⟫ ∂mu := by
-  set ν := mu.restrict Omega
+  let ν := mu.restrict Omega
   have : IsFiniteMeasure ν := isFiniteMeasure_restrict.2 hOmega
   set A := M + 2 * κ
   set w := W1p.posPartAbove (by norm_num) hk u
@@ -1353,7 +1353,7 @@ theorem exists_forall_energyFormH1_eq_ae_abs_le_divergence_lowerOrder [Nonempty 
     simp only [e, n]
     field_simp
   have hzero : ∀ᵐ x ∂mu.restrict B, |W1p.value (0 : W1p mu B 2) x| ≤ 0 := by
-    rw [W1p.value_zero]
+    rw [map_zero]
     filter_upwards [Lp.coeFn_zero ℝ 2 (mu.restrict (B : Set (EuclideanSpace ℝ ι)))] with x hx
     rw [hx, Pi.zero_apply, abs_zero]
   have hwbound := hbound (u := (w : W1p mu B 2)) (g := 0) (k := 0) (f := 0) hBfin h ha hb hc

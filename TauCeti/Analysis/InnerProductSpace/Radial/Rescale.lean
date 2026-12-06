@@ -19,7 +19,8 @@ For a *radial profile* `b : ℝ → ℝ`, the radial rescaling `TauCeti.radialRe
 normed space `E` is `ρ x = b ‖x‖ • x`: it moves each point along its ray from the origin,
 to `b r` times its position at radius `r = ‖x‖`. Only the values of `b` on `[0, ∞)` matter.
 The support conditions, the derivative at the origin and non-injectivity hold in any real normed
-space; the derivative away from the origin, smoothness and the Jacobian use an inner product.
+space; the derivative away from the origin, smoothness, the Jacobian and the Lipschitz bound use an
+inner product.
 
 Away from the origin, at a radius where `b` is differentiable, the derivative of `ρ` is
 `b r • id + (b' r / r) • ⟪x, ·⟫ x`: multiplication by `b r` on the orthogonal complement of `x` and
@@ -51,6 +52,8 @@ planes positive for the pulled-back symplectic form.
   away from and at the origin.
 * `TauCeti.contDiff_radialRescale`: smoothness for a profile smooth on `(0, ∞)` and vanishing near
   `0`.
+* `TauCeti.lipschitzWith_radialRescale`: if `r ↦ r * b r` is `K`-Lipschitz on `[0, ∞)`, then so
+  is the rescaling.
 * `TauCeti.det_fderiv_radialRescale`: the Jacobian `b r ^ (n - 1) * (b r + r * b' r)`.
 * `TauCeti.det_fderiv_radialRescale_nonneg`: the Jacobian is nonnegative for a nondecreasing
   profile vanishing near `0`.
@@ -180,6 +183,44 @@ theorem contDiff_radialRescale {n : WithTop ℕ∞} (hb : ContDiffOn ℝ n b (Io
   rcases eq_or_ne x 0 with rfl | hx
   · exact contDiffAt_const.congr_of_eventuallyEq (radialRescale_eventuallyEq_zero h0)
   · exact contDiffAt_radialRescale hx (hb.contDiffAt (Ioi_mem_nhds (norm_pos_iff.2 hx)))
+
+open scoped InnerProductSpace in
+/-- **A radial rescaling is as Lipschitz as its radial part.** If `r ↦ r * b r` is `K`-Lipschitz
+on `[0, ∞)`, then the radial rescaling `x ↦ b ‖x‖ • x` is `K`-Lipschitz. -/
+theorem lipschitzWith_radialRescale {K : NNReal}
+    (hb : LipschitzOnWith K (fun r => r * b r) (Ici 0)) :
+    LipschitzWith K (radialRescale (E := E) b) := by
+  -- For `r = ‖x‖` and `s = ‖y‖`, both `‖b r • x - b s • y‖ ^ 2` and `‖x - y‖ ^ 2` split into a
+  -- radial part, `(r * b r - s * b s) ^ 2` and `(r - s) ^ 2`, and the angular part
+  -- `2 (r * s - ⟪x, y⟫) ≥ 0`, weighted by `b r * b s` and by `1`. The hypothesis bounds the radial
+  -- parts, and gives `|b r| ≤ K` for `r > 0`, which bounds the angular ones.
+  have hρ : ∀ r s : ℝ, 0 ≤ r → 0 ≤ s → |r * b r - s * b s| ≤ K * |r - s| := fun r s hr hs => by
+    simpa [Real.dist_eq] using hb.dist_le_mul r (mem_Ici.2 hr) s (mem_Ici.2 hs)
+  have hbK : ∀ r : ℝ, 0 < r → |b r| ≤ K := fun r hr => by
+    have h := hρ r 0 hr.le le_rfl
+    simp only [zero_mul, sub_zero, abs_mul, abs_of_pos hr] at h
+    nlinarith
+  refine LipschitzWith.of_dist_le_mul fun x y => ?_
+  have hcross : b ‖x‖ * b ‖y‖ * (‖x‖ * ‖y‖ - ⟪x, y⟫_ℝ) ≤ K ^ 2 * (‖x‖ * ‖y‖ - ⟪x, y⟫_ℝ) := by
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    refine mul_le_mul_of_nonneg_right ?_ (sub_nonneg.2 (real_inner_le_norm x y))
+    calc b ‖x‖ * b ‖y‖ ≤ |b ‖x‖| * |b ‖y‖| := by rw [← abs_mul]; exact le_abs_self _
+      _ ≤ K * K := mul_le_mul (hbK _ (norm_pos_iff.2 hx)) (hbK _ (norm_pos_iff.2 hy))
+          (abs_nonneg _) K.coe_nonneg
+      _ = K ^ 2 := (sq _).symm
+  have hsq : (‖x‖ * b ‖x‖ - ‖y‖ * b ‖y‖) ^ 2 ≤ K ^ 2 * (‖x‖ - ‖y‖) ^ 2 := by
+    calc _ = |‖x‖ * b ‖x‖ - ‖y‖ * b ‖y‖| ^ 2 := (sq_abs _).symm
+      _ ≤ (K * |‖x‖ - ‖y‖|) ^ 2 :=
+          pow_le_pow_left₀ (abs_nonneg _) (hρ _ _ (norm_nonneg x) (norm_nonneg y)) 2
+      _ = _ := by rw [mul_pow, sq_abs]
+  rw [dist_eq_norm, dist_eq_norm, radialRescale_apply, radialRescale_apply]
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+  simp only [norm_sub_sq_real, norm_smul, real_inner_smul_left, real_inner_smul_right,
+    Real.norm_eq_abs, mul_pow, sq_abs]
+  nlinarith [hcross, hsq]
 
 /-- The Jacobian determinant of `x ↦ b ‖x‖ • x` away from the origin is
 `b r ^ (n - 1) * (b r + r * b')`, for `r = ‖x‖`, `n = dim E` and `b'` the derivative of `b` at `r`.
