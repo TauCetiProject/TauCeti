@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Simple
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
-public import TauCeti.RingTheory.LaurentSeries.CoefficientFrobenius
 import TauCeti.Algebra.Module.LinearMap.Iterate
-import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.LinearAlgebra.Pi.Descent
 
 /-!
@@ -42,7 +40,9 @@ nonarchimedean local field with uniformizer `π`, or `k((π))` in equal characte
 the arithmetic Frobenius. The coprime blocks are then the simple objects of the Dieudonné–Manin
 classification, and by Schur's lemma (`CategoryTheory.isIso_of_hom_simple` and the
 `DivisionRing (End X)` instance of `Mathlib.CategoryTheory.Preadditive.Schur`) their
-endomorphism algebras are division algebras.
+endomorphism algebras are division algebras. The specialization to `k((X))` with the coefficient
+Frobenius is `TauCeti.FiniteIsocrystal.simple_standardBlock_iff_of_coefficientFrobenius` in
+`TauCeti.Algebra.Category.FiniteIsocrystal.EqualCharacteristic`.
 
 ## Main results
 
@@ -59,9 +59,6 @@ endomorphism algebras are division algebras.
   are not coprime.
 * `TauCeti.FiniteIsocrystal.simple_standardBlock_iff`: for `r > 0`, `D(s, r)` is simple iff `s`
   and `r` are coprime.
-* `TauCeti.FiniteIsocrystal.simple_standardBlock_iff_of_coefficientFrobenius`: the same over
-  `k((X))` with the coefficient `p ^ f`-Frobenius and `π = X`, where the `X`-adic valuation
-  supplies the hypotheses.
 
 ## References
 
@@ -72,7 +69,6 @@ endomorphism algebras are division algebras.
 public section
 
 open CategoryTheory Function Module
-open scoped LaurentSeries
 
 universe u
 
@@ -271,26 +267,3 @@ theorem simple_standardBlock_iff [NeZero r] {Γ₀ : Type*} [LinearOrderedCommGr
 end FiniteIsocrystal
 
 end TauCeti
-
-/-! ### Equal characteristic -/
-
-namespace TauCeti.FiniteIsocrystal
-
-variable {k : Type u} [Field k] {p : ℕ} [ExpChar k p] [PerfectRing k p] {f : ℕ}
-  {E : Type*} [CommRing E] [Algebra E k⸨X⸩] {σ : k⸨X⸩ ≃ₐ[E] k⸨X⸩}
-
-/-- **Simplicity of the equal-characteristic standard blocks.** Over `k((X))`, with `σ` the
-coefficient `p ^ f`-Frobenius and `π = X`, the standard block `D(s, r)` with `r > 0` is simple
-exactly when `s` and `r` are coprime. -/
-theorem simple_standardBlock_iff_of_coefficientFrobenius
-    (hσ : σ.toRingEquiv = LaurentSeries.coefficientFrobenius p f)
-    {hX : (HahnSeries.single 1 1 : k⸨X⸩) ≠ 0} {s : ℤ} {r : ℕ} [NeZero r] :
-    Simple (standardBlock σ hX s r) ↔ s.natAbs.Coprime r := by
-  have hσx (x : k⸨X⸩) : σ x = LaurentSeries.coefficientFrobenius p f x := by
-    rw [← hσ, AlgEquiv.coe_toRingEquiv]
-  refine simple_standardBlock_iff (v := Valued.v) (fun x => ?_)
-    LaurentSeries.isUniformizer_single_one ?_
-  · rw [hσx, LaurentSeries.valuation_coefficientFrobenius]
-  · rw [hσx, LaurentSeries.coefficientFrobenius_single, one_pow]
-
-end TauCeti.FiniteIsocrystal
