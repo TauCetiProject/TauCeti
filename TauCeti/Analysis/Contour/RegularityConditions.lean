@@ -531,6 +531,21 @@ theorem SectorCompatible.sub_analyticAt {f h : ℂ → ℂ} {z₀ : ℂ} {θ : �
   exact ⟨hθ, N, coeff, fun z ↦ g z - h z, hg.sub hh,
     hfg.mono fun z hz ↦ by rw [hz]; ring, hres⟩
 
+/-- Subtracting a function analytic at `x` leaves a pole of order `n ≥ 1` of the integrand at `x`
+in place. -/
+private theorem meromorphicOrderAt_eq_neg_of_sub {f h : ℂ → ℂ} {x : ℂ} (hh : AnalyticAt ℂ h x)
+    {n : ℕ} (hn : 1 ≤ n)
+    (hord : meromorphicOrderAt (fun z ↦ f z - h z) x = (-(n : ℤ) : WithTop ℤ)) :
+    meromorphicOrderAt f x = (-(n : ℤ) : WithTop ℤ) :=
+  hh.meromorphicOrderAt_eq_of_sub (by exact_mod_cast (by omega : -(n : ℤ) < 0)) hord
+
+/-- Subtracting a function analytic at `x` leaves a pole of order greater than `1` of the
+integrand at `x` in place. -/
+private theorem meromorphicOrderAt_lt_neg_one_of_sub {f h : ℂ → ℂ} {x : ℂ}
+    (hh : AnalyticAt ℂ h x) (hord : meromorphicOrderAt (fun z ↦ f z - h z) x < (-1 : ℤ)) :
+    meromorphicOrderAt f x < (-1 : ℤ) := by
+  rwa [hh.meromorphicOrderAt_eq_of_sub (hord.trans (by decide)) rfl]
+
 /-- Condition (A′) survives subtracting a function analytic at every point of the curve. -/
 theorem ConditionAprime.sub_analyticAt {γ : ℝ → ℂ} {a b : ℝ} {f h : ℂ → ℂ} {S : Finset ℂ}
     (hA : ConditionAprime γ a b f S) (hh : ∀ t ∈ Set.uIcc a b, AnalyticAt ℂ h (γ t)) :
@@ -538,21 +553,19 @@ theorem ConditionAprime.sub_analyticAt {γ : ℝ → ℂ} {a b : ℝ} {f h : ℂ
   -- Condition (A′) only sees the negative orders of the integrand on the curve, which stay put.
   finite_crossings := hA.finite_crossings
   interior t₀ ht₀ hS n hn hord := hA.interior t₀ ht₀ hS n hn
-    ((hh t₀ (Set.Ioo_subset_Icc_self ht₀)).meromorphicOrderAt_eq_of_sub
-      (by exact_mod_cast (by omega : -(n : ℤ) < 0)) hord)
+    (meromorphicOrderAt_eq_neg_of_sub (hh t₀ (Set.Ioo_subset_Icc_self ht₀)) hn hord)
   basepoint hS n hn hord := hA.basepoint hS n hn
-    ((hh _ ⟨le_rfl, min_le_max⟩).meromorphicOrderAt_eq_of_sub
-      (by exact_mod_cast (by omega : -(n : ℤ) < 0)) hord)
+    (meromorphicOrderAt_eq_neg_of_sub (hh _ ⟨le_rfl, min_le_max⟩) hn hord)
 
 /-- Condition (B) survives subtracting a function analytic at every point of the curve. -/
 theorem ConditionB.sub_analyticAt {γ : ℝ → ℂ} {a b : ℝ} {f h : ℂ → ℂ}
     (hB : ConditionB γ a b f) (hh : ∀ t ∈ Set.uIcc a b, AnalyticAt ℂ h (γ t)) :
     ConditionB γ a b (fun z ↦ f z - h z) where
-  interior t₀ ht₀ hord := (hB.interior t₀ ht₀ (by
-    rwa [(hh t₀ (Set.Ioo_subset_Icc_self ht₀)).meromorphicOrderAt_eq_of_sub
-      (hord.trans (by decide)) rfl])).sub_analyticAt (hh t₀ (Set.Ioo_subset_Icc_self ht₀))
-  basepoint hord := (hB.basepoint (by
-    rwa [(hh _ ⟨le_rfl, min_le_max⟩).meromorphicOrderAt_eq_of_sub
-      (hord.trans (by decide)) rfl])).sub_analyticAt (hh _ ⟨le_rfl, min_le_max⟩)
+  interior t₀ ht₀ hord :=
+    have h₀ := hh t₀ (Set.Ioo_subset_Icc_self ht₀)
+    (hB.interior t₀ ht₀ (meromorphicOrderAt_lt_neg_one_of_sub h₀ hord)).sub_analyticAt h₀
+  basepoint hord :=
+    have h₀ := hh _ ⟨le_rfl, min_le_max⟩
+    (hB.basepoint (meromorphicOrderAt_lt_neg_one_of_sub h₀ hord)).sub_analyticAt h₀
 
 end TauCeti.Contour

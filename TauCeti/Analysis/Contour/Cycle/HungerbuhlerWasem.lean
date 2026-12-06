@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Contour.Cycle.PrincipalValue
 public import TauCeti.Analysis.Contour.HungerbuhlerWasem
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Analysis.Contour.Residue.Cycle
+import TauCeti.Analysis.Contour.Residue.SingularPart
 import TauCeti.Data.Finset.Basic
 
 /-!
@@ -33,7 +34,7 @@ theorem applied generator by generator. Null homology is asked of `C` alone: its
 each wind around the holes of `U`, and the point of allowing formal integer combinations is
 precisely that a cycle can bound while its pieces do not. So the proof runs one rung lower down.
 The singular parts of `f` at the points of `S` in `U` off the trace are split off first
-(`DifferentiableOn.exists_sum_singularParts`); holomorphic on the trace, they integrate by the
+(`DifferentiableOn.exists_sum_singularParts_off`); holomorphic on the trace, they integrate by the
 classical residue theorem for cycles. What remains is meromorphic at every point of `S` in `U`,
 so a polar-part decomposition `f = g + ∑_{s ∈ S} P_s` of it on `U` is fixed once, and the
 null-homology-free splitting
@@ -197,46 +198,30 @@ theorem hungerbuhlerWasem_residueTheorem (hU : IsOpen U) (S : Finset ℂ)
   classical
   -- Split off the singular parts of `f` at the points of `S` in `U` off the trace.
   set T := S.filter fun s ↦ s ∈ U ∧ s ∉ trace C
-  have hTS : ∀ s ∈ T, s ∈ S ∧ s ∈ U ∧ s ∉ trace C := fun s hs ↦ by
-    simpa [T] using hs
-  obtain ⟨q, hq, hFd, hFm, hres⟩ := hf.exists_sum_singularParts hU fun s hs ↦ (hTS s hs).2.1
-  rw [union_eq_left.2 fun s hs ↦ Finset.mem_coe.2 (hTS s hs).1] at hFd
-  have hqC : ∀ s ∈ T, ∀ z ∈ trace C, AnalyticAt ℂ (q s) z := fun s hs z hz ↦
-    (hq s hs).1 z fun h ↦ (hTS s hs).2.2 (mem_singleton_iff.1 h ▸ hz)
-  have hQ : ∀ z ∈ trace C, AnalyticAt ℂ (fun z ↦ ∑ s ∈ T, q s z) z := fun z hz ↦
-    Finset.analyticAt_fun_sum _ fun s hs ↦ hqC s hs z hz
+  obtain ⟨q, hq, hFd, hFm, hQ, hres⟩ :=
+    hf.exists_sum_singularParts_off hU (T := T) (fun s ↦ by simp [T]) hmero
   have hQγ : ∀ γ ∈ FreeAddCommGroup.support C, ∀ t ∈ uIcc γ.a γ.b,
       AnalyticAt ℂ (fun z ↦ ∑ s ∈ T, q s z) (γ t) :=
     fun γ hγ t ht ↦ hQ _ (mem_trace_iff.mpr ⟨γ, hγ, t, ht, rfl⟩)
   -- The theorem for meromorphic integrands applies to `f` minus those singular parts.
-  have hF := hungerbuhlerWasem_residueTheorem_of_meromorphicAt hU S hFd
-    (fun s hs hsU ↦ by
-      by_cases hsT : s ∈ T
-      · obtain ⟨g, hg, hfg⟩ := hFm s hsT
-        exact hg.meromorphicAt.congr hfg.symm
-      · have hst : s ∈ trace C := by
-          by_contra hcon
-          exact hsT (Finset.mem_filter.2 ⟨hs, hsU, hcon⟩)
-        exact (hmero s hs hst).sub (hQ s hst).meromorphicAt)
-    hCU h_imm hbase hnull (fun γ hγ ↦ (hA γ hγ).sub_analyticAt (hQγ γ hγ))
+  have hF := hungerbuhlerWasem_residueTheorem_of_meromorphicAt hU S hFd hFm hCU h_imm hbase hnull
+    (fun γ hγ ↦ (hA γ hγ).sub_analyticAt (hQγ γ hγ))
     (fun γ hγ ↦ (hB γ hγ).sub_analyticAt (hQγ γ hγ))
   -- The singular parts have no singularity on `C`, so their principal value is their integral.
   have hQint := hasCauchyPV_integral (C := C) (f := fun z ↦ ∑ s ∈ T, q s z) fun γ hγ ↦
     γ.intervalIntegrable_deriv.continuousOn_mul fun t ht ↦
       (hQγ γ hγ t ht).continuousAt.comp_continuousWithinAt (γ.continuousOn t ht)
+  have hqC (s : ℂ) (hs : s ∈ T) (z : ℂ) (hz : z ∈ trace C) : AnalyticAt ℂ (q s) z :=
+    hq s hs z fun h ↦ (Finset.mem_filter.1 hs).2.2 (mem_singleton_iff.1 h ▸ hz)
   convert hF.add_integrand hQint using 1
   · funext z
     ring
-  · rw [integral_finsetSum fun s hs ↦ fun z hz ↦ (hqC s hs z hz).continuousAt.continuousWithinAt,
-      Finset.sum_congr rfl fun s hs ↦ integral_eq_of_analyticOnNhd_compl_singleton (hTS s hs).2.2
-        (hq s hs).1, ← Finset.mul_sum, ← mul_add, Finset.sum_filter, ← Finset.sum_add_distrib]
-    refine congrArg _ (Finset.sum_congr rfl fun s hs ↦ ?_)
-    by_cases hsU : s ∈ U
-    · rw [hres s hsU, mul_add, apply_ite (windingNumber s C * ·), mul_zero]
-      congr 1
-      exact if_congr (by simp [T, hs]) rfl rfl
-    · rw [isNullHomologous_iff.mp hnull s hsU]
-      simp
+  · simp only [smul_eq_mul] at hres
+    rw [integral_finsetSum fun s hs ↦ fun z hz ↦ (hqC s hs z hz).continuousAt.continuousWithinAt,
+      Finset.sum_congr rfl fun s hs ↦ integral_eq_of_analyticOnNhd_compl_singleton
+        (Finset.mem_filter.1 hs).2.2 (hq s hs),
+      hres (fun s ↦ windingNumber s C) fun s hs ↦ isNullHomologous_iff.mp hnull s hs, mul_add,
+      Finset.mul_sum, Finset.mul_sum]
 
 /-- **The generalized residue theorem for a contour cycle with simple poles** — HW Thm 3.3's
 unconditional regime for cycles. When every prescribed singularity on the trace of `C` is at worst

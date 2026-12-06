@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Contour.PolarPart.Decomposition
 public import TauCeti.Analysis.Contour.PwC1ImmersionOn
 public import TauCeti.Analysis.Contour.RegularityConditions
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
-import TauCeti.Analysis.Calculus.FDeriv.FiniteExceptions
 import TauCeti.Analysis.Contour.ConditionDischarge
 import TauCeti.Analysis.Contour.InvSubCPVExistence
 import TauCeti.Analysis.Contour.Residue.Assembly
@@ -20,8 +19,8 @@ import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Finset.Basic
 import TauCeti.Analysis.Contour.Crossing.Finiteness
 import TauCeti.Analysis.Contour.FlatnessOne
-import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Analysis.Contour.Residue.Cycle
+import TauCeti.Analysis.Contour.Residue.SingularPart
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
@@ -41,7 +40,7 @@ summand. The single-singularity case `S = {s}` with `n_s(γ) = ½` is `hasCauchy
 there `s` is the only singularity of `f` in `U`, and the principal value is `πi · Res_s f`.
 
 The proof first splits off the singular parts of `f` at the points of `S` in `U` off the curve
-(`DifferentiableOn.exists_sum_singularParts`): holomorphic on the curve, they integrate to their
+(`DifferentiableOn.exists_sum_singularParts_off`): holomorphic on the curve, they integrate to their
 winding-weighted residues by the classical residue theorem, and what remains is meromorphic at
 every point of `S` in `U`. For that remainder the proof instantiates the canonical polar
 decomposition, discharges the conditions into the per-pole hypotheses, and assembles the residue
@@ -56,9 +55,6 @@ any of them bounds.
 * `Contour.PolarPartDecomposition.hasCauchyPV_analyticRemainder_add_residue_sum_of_conditions` —
   the null-homology-free splitting of the principal value into the analytic remainder's contour
   integral and the winding-weighted residue sum, in either parametrization orientation.
-* `DifferentiableOn.exists_sum_singularParts` — the singular parts of a function at finitely many
-  isolated singularities split off, leaving a removable singularity at each and the other residues
-  intact.
 * `Contour.hungerbuhlerWasem_residueTheorem` — HW Thm 3.3.
 * `Contour.hasCauchyPV_half_residue` — the single-singularity (`S = {s}`), winding-`½` on-cycle
   case.
@@ -180,61 +176,6 @@ private theorem hungerbuhlerWasem_residueTheorem_of_meromorphicAt {f : ℂ → �
     (PolarPartDecomposition.ofMeromorphic hf' hmero') hU
     hγ_imm.isPiecewiseC1On.absolutelyContinuousOnInterval hγU hclosed hnull, zero_add, hsum] at h
 
-/-- **Splitting off the singular parts at finitely many isolated singularities.** Let `f` be
-differentiable on `U ∖ S`, for `U` open and `S` finite, and let `T` be a finite subset of `U`.
-Then there are functions `q s`, for `s ∈ T`, each analytic off `s` and tending to `0` at infinity
-(the singular part of the Laurent expansion of `f` at `s`), such that `f - ∑_{s ∈ T} q s` is
-differentiable on `U ∖ (S ∪ T)` and has a removable singularity at each point of `T`, and the
-residue of `f` at each point of `U` is that of `f - ∑_{s ∈ T} q s` plus, at a point `s ∈ T`, that
-of `q s`. -/
-theorem _root_.DifferentiableOn.exists_sum_singularParts {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [CompleteSpace E] {f : ℂ → E} {U : Set ℂ} {S T : Finset ℂ}
-    (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ))) (hU : IsOpen U) (hT : ∀ s ∈ T, s ∈ U) :
-    ∃ q : ℂ → ℂ → E,
-      (∀ s ∈ T, AnalyticOnNhd ℂ (q s) {s}ᶜ ∧ Tendsto (q s) (cocompact ℂ) (𝓝 0)) ∧
-      DifferentiableOn ℂ (fun z ↦ f z - ∑ s ∈ T, q s z) (U \ ((S : Set ℂ) ∪ T)) ∧
-      (∀ s ∈ T, ∃ g : ℂ → E, AnalyticAt ℂ g s ∧
-        (fun z ↦ f z - ∑ s' ∈ T, q s' z) =ᶠ[𝓝[≠] s] g) ∧
-      ∀ s ∈ U, residue f s =
-        residue (fun z ↦ f z - ∑ s' ∈ T, q s' z) s + if s ∈ T then residue (q s) s else 0 := by
-  classical
-  choose! q hq hq_lim g hg hfq using fun s (hs : s ∈ T) ↦
-    exists_analyticOnNhd_compl_singleton_tendsto_cocompact_sub_analyticAt
-      (hf.eventually_differentiableAt_nhdsNE_of_finite hU S.finite_toSet (hT s hs))
-  -- Near a point `s ∈ T`, `f` minus the singular parts is analytic.
-  have hrem : ∀ s ∈ T, (fun z ↦ f z - ∑ s' ∈ T, q s' z) =ᶠ[𝓝[≠] s]
-      fun z ↦ g s z - ∑ s' ∈ T.erase s, q s' z := fun s hs ↦ by
-    filter_upwards [hfq s hs] with z hz
-    rw [← Finset.add_sum_erase T _ hs, ← hz]
-    abel
-  have hremA : ∀ s ∈ T, AnalyticAt ℂ (fun z ↦ g s z - ∑ s' ∈ T.erase s, q s' z) s :=
-    fun s hs ↦ (hg s hs).sub (Finset.analyticAt_fun_sum _ fun s' hs' ↦
-      hq s' (Finset.mem_of_mem_erase hs') s (Finset.ne_of_mem_erase hs').symm)
-  have hQ : ∀ z ∉ (T : Set ℂ), AnalyticAt ℂ (fun z ↦ ∑ s ∈ T, q s z) z := fun z hz ↦
-    Finset.analyticAt_fun_sum _ fun s hs ↦ hq s hs z fun h ↦ hz (by
-      rw [mem_singleton_iff.1 h]
-      exact hs)
-  refine ⟨q, fun s hs ↦ ⟨hq s hs, hq_lim s hs⟩, (hf.mono (sdiff_subset_sdiff_right
-    subset_union_left)).sub fun z hz ↦ (hQ z fun h ↦ hz.2 (Or.inr h)).differentiableAt
-      |>.differentiableWithinAt,
-    fun s hs ↦ ⟨_, hremA s hs, hrem s hs⟩, fun s hsU ↦ ?_⟩
-  have hfs := hf.eventually_differentiableAt_nhdsNE_of_finite hU S.finite_toSet hsU
-  by_cases hsT : s ∈ T
-  · have hqs : ∀ᶠ z in 𝓝[≠] s, DifferentiableAt ℂ (q s) z :=
-      eventually_mem_nhdsWithin.mono fun z hz ↦ (hq s hsT z hz).differentiableAt
-    have h2 : residue (f - q s) s = 0 := by
-      rw [residue_congr_nhdsNE (f := f - q s) (hfq s hsT),
-        residue_eq_zero_of_analyticAt (hg s hsT)]
-    rw [residue_sub hfs hqs, sub_eq_zero] at h2
-    rw [residue_congr_nhdsNE (hrem s hsT), residue_eq_zero_of_analyticAt (hremA s hsT),
-      ite_eq_left hsT, h2, zero_add]
-  · have h3 := residue_sub (g := fun z ↦ ∑ s' ∈ T, q s' z) hfs
-      (((hQ s hsT).eventually_analyticAt.filter_mono nhdsWithin_le_nhds).mono
-        fun _ h ↦ h.differentiableAt)
-    rw [residue_eq_zero_of_analyticAt (hQ s hsT), sub_zero] at h3
-    rw [ite_eq_right hsT, add_zero]
-    exact h3.symm
-
 /-- A function holomorphic off a point `s` that the closed curve avoids, such as the singular part
 of a Laurent expansion at `s`, has principal value `2πi · n_s(γ) · Res_s q` along the curve. -/
 private theorem hasCauchyPV_of_analyticOnNhd_compl_singleton {γ : ℝ → ℂ} {a b : ℝ} {q : ℂ → ℂ}
@@ -251,7 +192,7 @@ private theorem hasCauchyPV_of_analyticOnNhd_compl_singleton {γ : ℝ → ℂ} 
   have hres := classicalResidueTheorem_nullHomologous (S := {s}) (f := q) isOpen_univ
     (fun z hz ↦ (hq z (by simpa using hz.2)).differentiableAt.differentiableWithinAt) hγ
     (fun _ _ ↦ mem_univ _) hclosed (fun t ht h ↦ hne t ht (by simpa using h))
-    (isNullHomologous_iff.mpr fun z hz ↦ absurd (mem_univ z) hz)
+    (isNullHomologous_univ γ a b)
   rw [Finset.sum_singleton, smul_eq_mul, smul_eq_mul] at hres
   convert HasCauchyPV.of_integrable hint using 1
   rw [← hres]
@@ -277,37 +218,22 @@ theorem hungerbuhlerWasem_residueTheorem {f : ℂ → ℂ} {U : Set ℂ} (hU : I
   have hγ := hγ_imm.isPiecewiseC1On.absolutelyContinuousOnInterval
   -- Split off the singular parts of `f` at the points of `S` in `U` off the curve.
   set T := S.filter fun s ↦ s ∈ U ∧ s ∉ γ '' uIcc a b
-  have hTS : ∀ s ∈ T, s ∈ S ∧ s ∈ U ∧ s ∉ γ '' uIcc a b := fun s hs ↦ by
-    simpa [T] using hs
-  obtain ⟨q, hq, hFd, hFm, hres⟩ := hf.exists_sum_singularParts hU fun s hs ↦ (hTS s hs).2.1
-  rw [union_eq_left.2 fun s hs ↦ Finset.mem_coe.2 (hTS s hs).1] at hFd
-  have hQ : ∀ t ∈ uIcc a b, AnalyticAt ℂ (fun z ↦ ∑ s ∈ T, q s z) (γ t) := fun t ht ↦
-    Finset.analyticAt_fun_sum _ fun s hs ↦ (hq s hs).1 _ fun h ↦ (hTS s hs).2.2 ⟨t, ht, h⟩
+  obtain ⟨q, hq, hFd, hFm, hQ, hres⟩ :=
+    hf.exists_sum_singularParts_off hU (T := T) (fun s ↦ by simp [T]) hmero
+  have hQγ (t : ℝ) (ht : t ∈ uIcc a b) : AnalyticAt ℂ (fun z ↦ ∑ s ∈ T, q s z) (γ t) :=
+    hQ _ ⟨t, ht, rfl⟩
   -- The theorem for meromorphic integrands applies to `f` minus those singular parts.
   have hF := hungerbuhlerWasem_residueTheorem_of_meromorphicAt hU S γ a b hγ_imm hclosed hγa hγU
-    hFd (fun s hs hsU ↦ by
-      by_cases hsT : s ∈ T
-      · obtain ⟨g, hg, hfg⟩ := hFm s hsT
-        exact hg.meromorphicAt.congr hfg.symm
-      · obtain ⟨t, ht, rfl⟩ : s ∈ γ '' uIcc a b := by
-          by_contra hcon
-          exact hsT (Finset.mem_filter.2 ⟨hs, hsU, hcon⟩)
-        exact (hmero _ hs ⟨t, ht, rfl⟩).sub (hQ t ht).meromorphicAt)
-    hnull (hA.sub_analyticAt hQ) (hB.sub_analyticAt hQ)
+    hFd hFm hnull (hA.sub_analyticAt hQγ) (hB.sub_analyticAt hQγ)
   -- Each singular part integrates along `γ` to its winding-weighted residue.
   have hsing := HasCauchyPV.sum fun s (hs : s ∈ T) ↦
-    hasCauchyPV_of_analyticOnNhd_compl_singleton hγ hclosed (hTS s hs).2.2 (hq s hs).1
+    hasCauchyPV_of_analyticOnNhd_compl_singleton hγ hclosed (Finset.mem_filter.1 hs).2.2 (hq s hs)
   convert hF.add hsing using 1
   · funext z
     ring
-  · rw [← Finset.mul_sum, ← mul_add, Finset.sum_filter, ← Finset.sum_add_distrib]
-    refine congrArg _ (Finset.sum_congr rfl fun s hs ↦ ?_)
-    by_cases hsU : s ∈ U
-    · rw [hres s hsU, mul_add, apply_ite (windingNumber γ a b s * ·), mul_zero]
-      congr 1
-      exact if_congr (by simp [T, hs]) rfl rfl
-    · rw [isNullHomologous_iff.mp hnull s hsU]
-      simp
+  · simp only [smul_eq_mul] at hres
+    rw [hres (windingNumber γ a b) fun s hs ↦ isNullHomologous_iff.mp hnull s hs, mul_add,
+      Finset.mul_sum, Finset.mul_sum]
 
 /-- **Half-residue: the winding-`½` on-cycle case of HW Thm 3.3** — the `S = {s}`
 specialisation: when the generalized winding number of the closed, null-homologous immersion
