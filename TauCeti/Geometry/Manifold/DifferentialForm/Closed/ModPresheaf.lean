@@ -144,9 +144,8 @@ def primitiveCochain (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val 
     (closedFormModPresheaf J Λ).obj (op (U i ⊓ U j)) :=
   formModPresheaf.mk _ <|
     mk_mem_formModSections J (closedAtForms J 1) Λ (U i ⊓ U j).isOpen (α j - α i)
-      fun y hy ↦ mem_closedAtForms.2 <| by
-        rw [← mextDerivₗ_apply]
-        exact SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα j y hy.2).trans (hα i y hy.1).symm)
+      fun y hy ↦ mem_closedAtForms_iff_mextDerivₗ.2 <|
+        SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα j y hy.2).trans (hα i y hy.1).symm)
 
 variable {U α η} (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = η.val y)
 
@@ -204,9 +203,8 @@ theorem exists_d₀₁_eq_primitiveCochain_sub {α' : ι → SmoothForm J B ℝ 
   -- The classes of the closed one-forms `α' i - α i` on the `U i`.
   let b : ∀ i, (closedFormModPresheaf J Λ).obj (op (U i)) := fun i ↦
     formModPresheaf.mk _ <| mk_mem_formModSections J (closedAtForms J 1) Λ (U i).isOpen (α' i - α i)
-      fun y hy ↦ mem_closedAtForms.2 <| by
-        rw [← mextDerivₗ_apply]
-        exact SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα' i y hy).trans (hα i y hy).symm)
+      fun y hy ↦ mem_closedAtForms_iff_mextDerivₗ.2 <|
+        SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα' i y hy).trans (hα i y hy).symm)
   refine ⟨b, ?_⟩
   funext i j
   refine formModPresheaf.ext fun y ↦ ?_
@@ -427,8 +425,8 @@ theorem exists_mextDerivₗ_eq_of_d₀₁_eq_primitiveCochain (hU : ∀ b, ∃ i
     refine ⟨α (idx b) - γ, (hcγ.and ((U (idx b)).isOpen.mem_nhds (hidx b))).mono
       fun y hy ↦ ?_, ?_⟩
     · rw [hgi hy.2, hy.1, SmoothForm.degreeOneEquiv_sub_apply]
-    · rw [SmoothForm.mextDerivₗ_sub_apply, hα _ b (hidx b), mextDerivₗ_apply,
-        mem_closedAtForms.1 hγ.self_of_nhds, sub_zero]
+    · rw [SmoothForm.mextDerivₗ_sub_apply, hα _ b (hidx b),
+        mem_closedAtForms_iff_mextDerivₗ.1 hγ.self_of_nhds, sub_zero]
   choose φ hgφ hdφ using hloc
   -- `g` is smooth, being near every point the section of a smooth one-form.
   let s : ContMDiffSection J (F →L[ℝ] ℝ) ∞ (fun y : B ↦ TangentSpace J y →L[ℝ] ℝ) :=
