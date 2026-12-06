@@ -22,7 +22,8 @@ that they are continuous and invariant under pullback along linear isometric equ
 particular under the orthogonal group of `V`.
 
 Continuity is Weyl's perturbation bound for symmetric operators
-(`LinearMap.IsSymmetric.continuous_eigenvalues`): both operators depend linearly on `r`.
+(`LinearMap.IsSymmetric.continuous_eigenvalues_comp_linearMap`): both operators depend linearly
+on `r`.
 Invariance holds because the pulled-back operators are conjugate to the original ones
 (`LinearMap.IsSymmetric.eigenvalues_eq_of_comp_eq`).
 
@@ -105,26 +106,16 @@ theorem ricciEigenvalues_antitone (hn : finrank ℝ V = n) (r : algebraicCurvatu
 /-- The ordered eigenvalues of the curvature operator depend continuously on the algebraic
 curvature tensor. -/
 theorem continuous_curvatureOperatorEigenvalues (hm : finrank ℝ (⋀[ℝ]^2 V) = m) :
-    Continuous (curvatureOperatorEigenvalues (V := V) hm) := by
-  let L : FourTensor V →ₗ[ℝ] (⋀[ℝ]^2 V) →L[ℝ] ⋀[ℝ]^2 V :=
-    (LinearMap.toContinuousLinearMap : ((⋀[ℝ]^2 V) →ₗ[ℝ] ⋀[ℝ]^2 V) ≃ₗ[ℝ] _).toLinearMap ∘ₗ
-      curvatureEndomorphism
-  have hL : Continuous L := LinearMap.continuous_of_finiteDimensional (𝕜 := ℝ) L
-  have hc : Continuous fun r : algebraicCurvatureSubmodule V =>
-      LinearMap.toContinuousLinearMap (curvatureEndomorphism r.val) := hL.comp continuous_subtypeVal
-  exact LinearMap.IsSymmetric.continuous_eigenvalues isSymmetric_curvatureEndomorphism_coe hc hm
+    Continuous (curvatureOperatorEigenvalues (V := V) hm) :=
+  LinearMap.IsSymmetric.continuous_eigenvalues_comp_linearMap curvatureEndomorphism
+    continuous_subtypeVal isSymmetric_curvatureEndomorphism_coe hm
 
 /-- The ordered eigenvalues of the Ricci endomorphism depend continuously on the algebraic
 curvature tensor. -/
 theorem continuous_ricciEigenvalues (hn : finrank ℝ V = n) :
-    Continuous (ricciEigenvalues (V := V) hn) := by
-  let L : FourTensor V →ₗ[ℝ] (V) →L[ℝ] V :=
-    (LinearMap.toContinuousLinearMap : ((V) →ₗ[ℝ] V) ≃ₗ[ℝ] _).toLinearMap ∘ₗ
-      ricciEndomorphism
-  have hL : Continuous L := LinearMap.continuous_of_finiteDimensional (𝕜 := ℝ) L
-  have hc : Continuous fun r : algebraicCurvatureSubmodule V =>
-      LinearMap.toContinuousLinearMap (ricciEndomorphism r.val) := hL.comp continuous_subtypeVal
-  exact LinearMap.IsSymmetric.continuous_eigenvalues isSymmetric_ricciEndomorphism_coe hc hn
+    Continuous (ricciEigenvalues (V := V) hn) :=
+  LinearMap.IsSymmetric.continuous_eigenvalues_comp_linearMap ricciEndomorphism
+    continuous_subtypeVal isSymmetric_ricciEndomorphism_coe hn
 
 /-- The ordered eigenvalues of the curvature operator are invariant under pullback along a linear
 isometric equivalence, in particular under the orthogonal group. -/

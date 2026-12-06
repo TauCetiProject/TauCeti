@@ -531,6 +531,20 @@ theorem continuous_eigenvalues {X : Type*} [TopologicalSpace X] {T : X → E →
   refine (abs_eigenvalues_sub_le_opNorm (hT x) (hT x₀) hn k).trans_lt ?_
   rwa [map_sub, ← dist_eq_norm]
 
+/-- The ordered eigenvalues of a linear family of symmetric operators, parametrized continuously
+through a finite-dimensional space, are continuous: a linear map out of a finite-dimensional
+space is continuous for the operator norm. The family need only be symmetric along the
+parametrization `f`, for instance on a subspace of the parameter space. -/
+theorem continuous_eigenvalues_comp_linearMap {X M : Type*} [TopologicalSpace X]
+    [AddCommGroup M] [Module 𝕜 M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+    [ContinuousSMul 𝕜 M] [T2Space M] [FiniteDimensional 𝕜 M] (L : M →ₗ[𝕜] E →ₗ[𝕜] E)
+    {f : X → M} (hf : Continuous f) (hT : ∀ x, (L (f x)).IsSymmetric)
+    (hn : finrank 𝕜 E = n) : Continuous fun x => (hT x).eigenvalues hn := by
+  have hL := LinearMap.continuous_of_finiteDimensional
+    ((LinearMap.toContinuousLinearMap : (E →ₗ[𝕜] E) ≃ₗ[𝕜] E →L[𝕜] E).toLinearMap ∘ₗ L)
+  refine continuous_eigenvalues hT ?_ hn
+  simpa only [Function.comp_def, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] using hL.comp hf
+
 /-- The eigenvalue enumeration does not depend on which witness of the dimension indexes
 it: two witnesses `finrank 𝕜 E = m` and `finrank 𝕜 E = n` enumerate the same eigenvalues,
 read across the induced `Fin m ≃ Fin n`.
