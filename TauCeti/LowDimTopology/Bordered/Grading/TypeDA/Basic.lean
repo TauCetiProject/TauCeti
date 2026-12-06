@@ -38,6 +38,13 @@ bimodule.
   shift (`TauCeti.TypeDAStructure.IsGraded.coeff_one_mem`). The identity bimodule `[I]` is graded
   by the regular `G`-biset `G`, every generator in degree `1`
   (`TauCeti.TypeDAStructure.isGraded_identity`).
+* **Homogeneous families.** More generally, a family of coefficient matrices `φₙ(a₁, …, aₙ)` from
+  `Y` to `Y'`, standing for maps `φ¹_{n+1} : Y ⊗ A^{⊗ n} → B ⊗ Y'`, is homogeneous of degree `c`
+  (`TauCeti.IsHomogeneousFamily`) when `φ¹_{n+1}` has degree `c λ^n = c l^{-n}`. A bimodule is
+  graded exactly when its operations form such a family of degree `l`
+  (`TauCeti.TypeDAStructure.isGraded_iff_isHomogeneousFamily`); the coefficients of homogeneous
+  morphisms and homotopies of bimodules are the others
+  (`TauCeti.LowDimTopology.Bordered.Grading.TypeDA.Hom`).
 * **Box tensor products.** Let `N` be a type `D` structure over `A` with generators graded by a
   left `G_A`-set `T` and structure map of central degree `l_A`. The generators `y ⊗ x` of `P ⊠ N`
   are graded by `π (gr y) (gr x)` for any map `π : U → T → V` into a left `G_B`-set `V` that is
@@ -48,11 +55,14 @@ bimodule.
   map, through which the others factor. Then the structure map of
   `P ⊠ N` has degree `l` (`TauCeti.TypeDAStructure.IsGraded.boxCoeff_mem_homogeneousMatrices`):
   along a path of `k` coefficients of `N`, the degrees multiply to `l_A^k`, and `δ¹_{k+1}` has
-  degree `l^{1-k}`. No boundedness is needed: an infinite sum is `0` by the convention of
-  `TauCeti.TypeDAStructure.boxCoeff`.
+  degree `l^{1-k}`. The same count shows that the box of any homogeneous family of degree `c` with
+  `N` has degree `c` (`TauCeti.IsHomogeneousFamily.boxMatrix_mem_homogeneousMatrices`). No
+  boundedness is needed: an infinite sum is `0` by the convention of `TauCeti.boxMatrix`.
 
 ## Main definitions
 
+* `TauCeti.IsHomogeneousFamily`: a family of coefficient matrices with `φ¹_{n+1}` of degree
+  `c λ^n`.
 * `TauCeti.TypeDAStructure.IsGraded`: a type `DA` bimodule graded by a set with a left `G_B` action
   and a right `G_A` action, with `δ¹_{n+1}` of degree `λ^{n-1}`.
 
@@ -61,6 +71,10 @@ bimodule.
 * `TauCeti.TypeDAStructure.IsGraded.coeff_zero_mem` and
   `TauCeti.TypeDAStructure.IsGraded.coeff_one_mem`: the degrees of `δ¹₁` and `δ¹₂`.
 * `TauCeti.TypeDAStructure.isGraded_identity`: the grading of the identity bimodule.
+* `TauCeti.TypeDAStructure.isGraded_iff_isHomogeneousFamily`: a bimodule is graded exactly when its
+  operations form a homogeneous family of degree `l`.
+* `TauCeti.IsHomogeneousFamily.boxMatrix_mem_homogeneousMatrices`: the box of a homogeneous family
+  with a graded type `D` structure is homogeneous of the same degree.
 * `TauCeti.TypeDAStructure.IsGraded.boxCoeff_mem_homogeneousMatrices`: the structure map of the box
   tensor product of a graded type `DA` bimodule with a graded type `D` structure is homogeneous.
 * `TauCeti.TypeDAStructure.boxCoeff_identity_mem_homogeneousMatrices`: `[I] ⊠ N` is graded as `N`.
@@ -88,6 +102,67 @@ variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R
   {U : Type*} [MulAction GB U] [MulAction GAᵐᵒᵖ U]
   {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {S : Type*} {ιB : S → B} {Y : Type*} [Fintype Y]
 
+/-! ### Homogeneous families of coefficient matrices -/
+
+/-- A family `φ` of coefficient matrices from `Z` to `Z'`, standing for maps
+`φ¹_{n+1} : Z ⊗ A^{⊗ n} → B ⊗ Z'`, is **homogeneous of degree `c`** for gradings `gr : Z → U` and
+`gr' : Z' → U`, with differentials of degree `l` (`λ⁻¹` in the bordered algebras), when `φ¹_{n+1}`
+has degree `c λ^n = c l^{-n}`: for inputs `aᵢ` of degrees `gᵢ`, the matrix `φₙ(a₁, …, aₙ)` from
+`y` to `y'` is a sum of elements of the degrees `h` with
+`h • gr' y' = c l^{-n} • gr y · (g₁ ⋯ gₙ)`, where `u · g = op g • u`. The operations of a graded
+type `DA` bimodule form such a family of degree `l`
+(`TauCeti.TypeDAStructure.isGraded_iff_isHomogeneousFamily`); the coefficients of homogeneous
+morphisms and homotopies are the others. -/
+def IsHomogeneousFamily {Z Z' : Type*}
+    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) (Matrix Z Z' B))
+    (Ag : GA → Submodule R A) (Bg : GB → Submodule R B) (gr : Z → U) (gr' : Z' → U)
+    (l c : GB) : Prop :=
+  ∀ (n : ℕ) (g : Fin n → GA) (a : Fin n → A), (∀ i, a i ∈ Ag (g i)) →
+    φ n a ∈ homogeneousMatrices Bg (fun y ↦ op (List.ofFn g).prod • gr y) gr'
+      (c * l ^ (-(n : ℤ)))
+
+section IsHomogeneousFamily
+
+variable {Z Z' : Type*}
+  {φ ψ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) (Matrix Z Z' B)}
+  {gr : Z → U} {gr' : Z' → U} {l c : GB}
+
+/-- The definition of a homogeneous family, unfolded. -/
+theorem isHomogeneousFamily_iff : IsHomogeneousFamily φ Ag Bg gr gr' l c ↔
+    ∀ (n : ℕ) (g : Fin n → GA) (a : Fin n → A), (∀ i, a i ∈ Ag (g i)) →
+      φ n a ∈ homogeneousMatrices Bg (fun y ↦ op (List.ofFn g).prod • gr y) gr'
+        (c * l ^ (-(n : ℤ))) :=
+  Iff.rfl
+
+namespace IsHomogeneousFamily
+
+/-- The matrix `φₙ(a₁, …, aₙ)` of a homogeneous family of degree `c` has degree `c l^{-n}`. -/
+theorem coeff_mem (hφ : IsHomogeneousFamily φ Ag Bg gr gr' l c) {n : ℕ} {g : Fin n → GA}
+    {a : Fin n → A} (ha : ∀ i, a i ∈ Ag (g i)) :
+    φ n a ∈ homogeneousMatrices Bg (fun y ↦ op (List.ofFn g).prod • gr y) gr'
+      (c * l ^ (-(n : ℤ))) :=
+  hφ n g a ha
+
+/-- The matrix `φ₀` of a homogeneous family of degree `c` is homogeneous of degree `c`, as a
+morphism of type `D` structures. -/
+theorem coeff_zero_mem (hφ : IsHomogeneousFamily φ Ag Bg gr gr' l c) (a : Fin 0 → A) :
+    φ 0 a ∈ homogeneousMatrices Bg gr gr' c := by
+  simpa using hφ.coeff_mem (g := Fin.elim0) (a := a) fun i ↦ i.elim0
+
+/-- The sum of two families homogeneous of degree `c` is homogeneous of degree `c`. -/
+theorem add (hφ : IsHomogeneousFamily φ Ag Bg gr gr' l c)
+    (hψ : IsHomogeneousFamily ψ Ag Bg gr gr' l c) :
+    IsHomogeneousFamily (fun n ↦ φ n + ψ n) Ag Bg gr gr' l c := fun _ _ _ ha ↦
+  add_mem (hφ.coeff_mem ha) (hψ.coeff_mem ha)
+
+/-- The zero family is homogeneous of every degree. -/
+theorem zero : IsHomogeneousFamily (fun n ↦ (0 : MultilinearMap (RingHom.id R)
+    (fun _ : Fin n ↦ A) (Matrix Z Z' B))) Ag Bg gr gr' l c := fun _ _ _ _ ↦ zero_mem _
+
+end IsHomogeneousFamily
+
+end IsHomogeneousFamily
+
 namespace TypeDAStructure
 
 /-! ### Graded type `DA` bimodules -/
@@ -112,6 +187,14 @@ theorem isGraded_iff : P.IsGraded Ag Bg gr l ↔
       P.coeff n a ∈ homogeneousMatrices Bg (fun y ↦ op (List.ofFn g).prod • gr y) gr
         (l ^ (1 - (n : ℤ))) :=
   Iff.rfl
+
+/-- A type `DA` bimodule is graded exactly when its operations form a homogeneous family of
+degree `l`: the degree `l^{1-n}` of `δ¹_{n+1}` is `l l^{-n}`. -/
+theorem isGraded_iff_isHomogeneousFamily :
+    P.IsGraded Ag Bg gr l ↔ IsHomogeneousFamily P.coeff Ag Bg gr gr l l := by
+  have h (n : ℕ) : l ^ (1 - (n : ℤ)) = l * l ^ (-(n : ℤ)) := by
+    rw [sub_eq_add_neg, zpow_add, zpow_one]
+  simp only [isGraded_iff, isHomogeneousFamily_iff, h]
 
 namespace IsGraded
 
@@ -173,6 +256,53 @@ section BoxTypeD
 variable {K : Type*} {ιA : K → A} {X : Type*} [Fintype X] [DecidableEq X] {T : Type*}
   [MulAction GA T] {V : Type*} [MulAction GB V]
 
+/-- **The box tensor product of a homogeneous family with a graded type `D` structure.** Let `φ` be
+a family of coefficient matrices from `Z` to `Z'`, homogeneous of degree `c` for gradings
+`gr : Z → U` and `gr' : Z' → U` with differentials of degree `l`, and `N` a type `D` structure
+over `A` whose structure map has central degree `l_A` for the grading `grN : X → T` by a left
+`G_A`-set. Let `π : U → T → V` into a left `G_B`-set be balanced, `π (u · g) t = π u (g • t)`,
+`G_B`-equivariant, and identify `l_A` with `l`, `π u (l_A • t) = l • π u t`; for instance the
+quotient map to the balanced product `U ×_{G_A} T` when the actions on `U` commute and
+`u · l_A = l • u`. Then the box `TauCeti.boxMatrix` of `φ` with `N` is homogeneous of degree `c`
+for the gradings `(y, x) ↦ π (gr y) (grN x)` and `(y', x) ↦ π (gr' y') (grN x)`. No boundedness is
+needed: an infinite sum is `0` by the convention of `TauCeti.boxMatrix`. -/
+theorem _root_.TauCeti.IsHomogeneousFamily.boxMatrix_mem_homogeneousMatrices {Z Z' : Type*}
+    {φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) (Matrix Z Z' B)}
+    {gr : Z → U} {gr' : Z' → U} {c : GB} (hφ : IsHomogeneousFamily φ Ag Bg gr gr' l c)
+    {N : TypeDStructure dA ιA X} {lA : Subgroup.center GA} {grN : X → T}
+    (hN : N.coeff ∈ homogeneousMatrices Ag grN grN lA) {π : U → T → V}
+    (hπA : ∀ (g : GA) u t, π (op g • u) t = π u (g • t))
+    (hπB : ∀ (h : GB) u t, π (h • u) t = h • π u t)
+    (hπl : ∀ u t, π u ((lA : GA) • t) = l • π u t) :
+    boxMatrix φ N ∈ homogeneousMatrices Bg (fun p ↦ π (gr p.1) (grN p.2))
+      (fun p ↦ π (gr' p.1) (grN p.2)) c := by
+  refine mem_homogeneousMatrices_iff.mpr fun p q ↦ ?_
+  rw [boxMatrix_apply]
+  refine finsum_induction (· ∈ _) (zero_mem _) (fun _ _ ↦ add_mem) fun k ↦ ?_
+  rw [N.lift_iteratedCoeff, Matrix.sum_apply]
+  refine Submodule.sum_mem _ fun r hr ↦ ?_
+  obtain ⟨-, hr0, hrk⟩ := Finset.mem_filter.mp hr
+  -- The coefficients along the path `r` are sums of homogeneous elements; by multilinearity it
+  -- suffices to treat homogeneous coefficients.
+  rw [← Matrix.entryLinearMap_apply R B p.1 q.1 (φ k _), ← LinearMap.compMultilinearMap_apply]
+  refine MultilinearMap.map_mem_of_mem_homogeneousMatrices
+    ((Matrix.entryLinearMap R B p.1 q.1).compMultilinearMap (φ k)) (F := fun _ ↦ N.coeff)
+    (fun _ ↦ hN) r fun g a hg ha ↦ ?_
+  refine Submodule.iSup_induction _ (motive := (· ∈ _))
+    (mem_homogeneousMatrices_iff.mp (hφ.coeff_mem ha) p.1 q.1) ?_ (zero_mem _) fun _ _ ↦ add_mem
+  rintro ⟨h, hh⟩ b hb
+  refine Submodule.mem_iSup_of_mem ⟨h, ?_⟩ hb
+  -- The degrees along the path multiply to `l_A ^ k`, which `π` turns into `l ^ k`, and
+  -- `φₖ` contributes `c l ^ (-k)`.
+  have hpath : (List.ofFn g).prod • grN (r (Fin.last k)) =
+      (lA : GA) ^ k • grN (r 0) :=
+    prod_ofFn_smul_eq_pow_smul (fun i ↦ Subgroup.mem_center_iff.mp lA.property (g i))
+      (a := fun j ↦ grN (r j)) hg
+  rw [← hπB, hh, hπB, hπA, ← hrk, hpath, ← zpow_natCast (lA : GA) k, apply_zpow_smul (hπl _),
+    zpow_natCast l k, smul_smul, ← hr0]
+  congr 1
+  group
+
 /-- **The box tensor product `P ⊠ N` of graded structures is graded.** Let `P` be a type `DA`
 bimodule graded by `gr : Y → U` with differentials of degree `l`, and `N` a type `D` structure over
 `A` whose structure map has central degree `l_A` for the grading `grN : X → T` by a left `G_A`-set.
@@ -189,32 +319,8 @@ theorem IsGraded.boxCoeff_mem_homogeneousMatrices (hP : P.IsGraded Ag Bg gr l)
     (hπl : ∀ u t, π u ((lA : GA) • t) = l • π u t) :
     P.boxCoeff N ∈ homogeneousMatrices Bg (fun p ↦ π (gr p.1) (grN p.2))
       (fun p ↦ π (gr p.1) (grN p.2)) l := by
-  refine mem_homogeneousMatrices_iff.mpr fun p q ↦ ?_
-  rw [boxCoeff_apply]
-  refine finsum_induction (· ∈ _) (zero_mem _) (fun _ _ ↦ add_mem) fun k ↦ ?_
-  rw [N.lift_iteratedCoeff, Matrix.sum_apply]
-  refine Submodule.sum_mem _ fun r hr ↦ ?_
-  obtain ⟨-, hr0, hrk⟩ := Finset.mem_filter.mp hr
-  -- The coefficients along the path `r` are sums of homogeneous elements; by multilinearity it
-  -- suffices to treat homogeneous coefficients.
-  rw [← Matrix.entryLinearMap_apply R B p.1 q.1 (P.coeff k _), ← LinearMap.compMultilinearMap_apply]
-  refine MultilinearMap.map_mem_of_mem_homogeneousMatrices
-    ((Matrix.entryLinearMap R B p.1 q.1).compMultilinearMap (P.coeff k)) (F := fun _ ↦ N.coeff)
-    (fun _ ↦ hN) r fun g a hg ha ↦ ?_
-  refine Submodule.iSup_induction _ (motive := (· ∈ _))
-    (mem_homogeneousMatrices_iff.mp (hP.coeff_mem ha) p.1 q.1) ?_ (zero_mem _) fun _ _ ↦ add_mem
-  rintro ⟨h, hh⟩ b hb
-  refine Submodule.mem_iSup_of_mem ⟨h, ?_⟩ hb
-  -- The degrees along the path multiply to `l_A ^ k`, which `π` turns into `l ^ k`, and
-  -- `δ¹_{k+1}` contributes `l ^ (1 - k)`.
-  have hpath : (List.ofFn g).prod • grN (r (Fin.last k)) =
-      (lA : GA) ^ k • grN (r 0) :=
-    prod_ofFn_smul_eq_pow_smul (fun i ↦ Subgroup.mem_center_iff.mp lA.property (g i))
-      (a := fun j ↦ grN (r j)) hg
-  rw [← hπB, hh, hπB, hπA, ← hrk, hpath, ← zpow_natCast (lA : GA) k, apply_zpow_smul (hπl _),
-    zpow_natCast l k, smul_smul, ← hr0]
-  congr 1
-  group
+  rw [boxCoeff_eq_boxMatrix]
+  exact (isGraded_iff_isHomogeneousFamily.mp hP).boxMatrix_mem_homogeneousMatrices hN hπA hπB hπl
 
 end BoxTypeD
 
