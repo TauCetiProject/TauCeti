@@ -660,7 +660,11 @@ theorem ribbonEval_closeRight (I : S.couponSignature.Interpretation C) (c : S.Co
   simp only [DualitySignature.FreeRigid.liftMap_id] at htensor
   rw [htensor] at hm
   dsimp (config := { instances := true }) only [RigidObject.eval] at hm
-  simp only [Category.id_comp, Category.comp_id, MonoidalCategory.tensorHom_id] at hm
+  simp only [Category.id_comp, Category.comp_id] at hm
+  have hmiddle (g : I.obj c ⟶ I.obj c) :
+      g ⊗ₘ 𝟙 (I.obj c)ᘁ = g ▷ (I.obj c)ᘁ := by
+    rw [MonoidalCategory.tensorHom_def, MonoidalCategory.whiskerLeft_id, Category.comp_id]
+  rw [hmiddle] at hm
   exact hm.trans (rightTrace_def _).symm
 
 omit [PivotalCategory C] in
