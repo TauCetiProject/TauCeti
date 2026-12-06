@@ -23,7 +23,9 @@ constant map at `b` (`OpenPartialHomeomorph.chartBallHomotopy`, an instance of
 `OpenPartialHomeomorph.starConvexHomotopy` for any star-convex subset of the target), and
 scaling `e x - e b` down to `0` contracts the chart ball itself onto `b`
 (`OpenPartialHomeomorph.chartBallContraction`), so that, for instance, a local coefficient system
-on the chart ball is constant.
+on the chart ball is constant. The images under `e.symm` of closed balls about `e b` inside the
+target form a basis of neighbourhoods of `b`
+(`OpenPartialHomeomorph.exists_symm_image_closedBall_subset`).
 -/
 
 public section
@@ -63,6 +65,26 @@ lemma image_chartBall {b : M} {ε : ℝ} (hε : ball (e b) ε ⊆ e.target) :
     e '' chartBall e b ε = ball (e b) ε := by
   rw [chartBall, ← e.symm_image_eq_source_inter_preimage hε]
   exact e.image_symm_image_of_subset_target hε
+
+open Topology in
+/-- **Closed chart balls form a neighbourhood basis.** Every neighbourhood `B` of a point `b` of
+the source of `e` contains the image under `e.symm` of a closed ball about `e b` of positive radius
+lying in the target of `e`, and that image is a neighbourhood of `b`. -/
+lemma exists_symm_image_closedBall_subset {b : M} (hb : b ∈ e.source) {B : Set M}
+    (hB : B ∈ 𝓝 b) :
+    ∃ r > 0, closedBall (e b) r ⊆ e.target ∧ e.symm '' closedBall (e b) r ⊆ B ∧
+      e.symm '' closedBall (e b) r ∈ 𝓝 b := by
+  have hB' : e.symm ⁻¹' B ∈ 𝓝 (e b) :=
+    (e.continuousAt_symm (e.map_source hb)).preimage_mem_nhds (by rwa [e.left_inv hb])
+  obtain ⟨ε, hε, hεB⟩ := Metric.mem_nhds_iff.1
+    (Filter.inter_mem (e.open_target.mem_nhds (e.map_source hb)) hB')
+  have hball : closedBall (e b) (ε / 2) ⊆ ball (e b) ε := closedBall_subset_ball (by linarith)
+  refine ⟨ε / 2, by positivity, fun z hz ↦ (hεB (hball hz)).1, ?_, ?_⟩
+  · rintro _ ⟨z, hz, rfl⟩
+    exact (hεB (hball hz)).2
+  · have h := e.symm.image_mem_nhds (e.map_source hb) (closedBall_mem_nhds (e b)
+      (by positivity : 0 < ε / 2))
+    rwa [e.left_inv hb] at h
 
 end PseudoMetricSpace
 
