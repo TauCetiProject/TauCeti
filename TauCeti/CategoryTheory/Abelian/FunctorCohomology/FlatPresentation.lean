@@ -47,12 +47,14 @@ right by `AddCommGrpCat.free` preserves coproducts of corepresentable functors. 
 noncomputable def sigmaFreeUliftCoyonedaIso {C : Type u} [Category.{v} C]
     {ι : Type (max u v w)} (c : ι → C) :
     (∐ fun i : ι ↦ uliftCoyoneda.{max u w}.obj (Opposite.op (c i)) ⋙ AddCommGrpCat.free) ≅
-      (∐ fun i : ι ↦ uliftCoyoneda.{max u w}.obj (Opposite.op (c i))) ⋙ AddCommGrpCat.free := by
-  let R (i : ι) : C ⥤ Type (max u v w) := uliftCoyoneda.{max u w}.obj (Opposite.op (c i))
-  let F := (Functor.whiskeringRight C (Type (max u v w)) AddCommGrpCat.{max u v w}).obj
-    AddCommGrpCat.free
+      (∐ fun i : ι ↦ uliftCoyoneda.{max u w}.obj (Opposite.op (c i))) ⋙ AddCommGrpCat.free :=
   have := (Adjunction.whiskerRight C AddCommGrpCat.adj).leftAdjoint_preservesColimits
-  simpa only [F, R, Functor.whiskeringRight_obj_obj] using asIso (sigmaComparison F R)
+  -- `((Functor.whiskeringRight C _ AddCommGrpCat).obj AddCommGrpCat.free).obj X` is
+  -- definitionally `X ⋙ AddCommGrpCat.free`.
+  asIso (sigmaComparison
+    ((Functor.whiskeringRight C (Type (max u v w)) AddCommGrpCat.{max u v w}).obj
+      AddCommGrpCat.free)
+    (fun i : ι ↦ uliftCoyoneda.{max u w}.obj (Opposite.op (c i))))
 
 /-- Every functor `M : C ⥤ AddCommGrpCat.{max u v w}` admits an epimorphism from a coproduct of
 free abelian functors on corepresentable functors `uliftCoyoneda`. -/
