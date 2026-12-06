@@ -5,16 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.System
+public import TauCeti.Analysis.PDE.Regularity.System.Basic
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.MeasureTheory.Function.LocalRepresentative
 
 /-!
 # Interior smoothness for elliptic systems with smooth forcing
 
-On a ball of finite measure, adjoining the constant Sobolev function `1` puts each forcing
-term into the smooth zeroth-order couplings. Interior smoothness for homogeneous systems then
-gives a smooth representative on that ball. The local representatives agree on overlaps.
+A finite weakly coupled elliptic system on an arbitrary open Euclidean domain has smooth
+representatives for all of its `W¹,²` solution components when the shared scalar principal
+part is uniformly elliptic with smooth coefficients, the lower-order couplings are smooth,
+and the forcing is smooth. The weak formulation uses every `W¹,²₀` test function. Each
+representative agrees almost everywhere with its solution component and is smooth throughout
+the domain, which may be unbounded and need not have a regular boundary. This supplies
+interior regularity in local trivializations of elliptic equations on vector bundles.
+
+For the proof, on a ball of finite measure, adjoining the constant Sobolev function `1` puts
+each forcing term into the smooth zeroth-order couplings. Interior smoothness for homogeneous
+systems then gives a smooth representative on that ball. The local representatives agree on
+overlaps.
 -/
 
 public section
@@ -62,7 +71,7 @@ theorem UniformlyEllipticOn.exists_contDiffOn_ae_eq_of_system_of_forcing
   obtain ⟨g, hg, heg⟩ := hsol fun i v ↦ by
     cases i with
     | none =>
-      change energyFormH1 a 0 0 (W1p.const 1) (v : W1p volume U 2) = _
+      simp only [u', Option.elim_none]
       rw [energyFormH1_eq_zero_of_gradient_eq_zero a 0 (W1p.gradient_const 1)]
       simp [b', c']
     | some j =>
