@@ -47,10 +47,8 @@ theorem _root_.TauCeti.IsPiecewiseC1On.isPwC1ImmersionOn_naturalParameterization
     · rw [eVariationOn.subsingleton γ (by simp [Icc_eq_empty hba.not_ge]), ENNReal.toReal_zero,
         uIcc_self]
       exact continuousOn_singleton _ _
-    · have hBV : BoundedVariationOn γ (Icc a b) := by
-        simpa only [uIcc_of_le hab] using hγ.absolutelyContinuousOnInterval.boundedVariationOn
-      exact (hBV.absolutelyContinuousOnInterval_naturalParameterization
-        (by simpa only [uIcc_of_le hab] using hγ.continuousOn) hab).continuousOn
+    · exact (hγ.boundedVariationOn_Icc.absolutelyContinuousOnInterval_naturalParameterization
+        hγ.continuousOn_Icc hab).continuousOn
   · obtain ⟨hC, h1⟩ := hpieces c d hcd (uIcc_of_le hL ▸ hsub) hdisj
     exact ⟨hC, fun t ht ↦ norm_ne_zero_iff.1 (by rw [h1 t ht]; exact one_ne_zero)⟩
 

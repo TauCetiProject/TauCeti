@@ -11,8 +11,10 @@ import Mathlib.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Calculus.MetricVariation
+import TauCeti.Order.Interval.Finite
+import TauCeti.Order.Monotone.InvFunOn
 import TauCeti.Topology.MetricSpace.Arclength.Basic
-import TauCeti.Topology.Separation.InvFunOn
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # The arclength parametrization of a piecewise `C¹` curve
@@ -20,15 +22,15 @@ import TauCeti.Topology.Separation.InvFunOn
 Let `γ` be piecewise `C¹` on `[a, b]`, with values in a real normed space, with speed vanishing
 at only finitely many times, at each of which its unit tangent `‖γ'‖⁻¹ • γ'` has one-sided limits.
 Then its natural parameterization `naturalParameterization γ (Icc a b) a` is piecewise `C¹` on the
-length interval, with speed one on every piece
-(`IsPiecewiseC1On.exists_breakpoints_naturalParameterization`); its breakpoints can be taken to be
-the lengths at which `γ` has a breakpoint or stops. Since `γ` is its natural parameterization
-composed with its cumulative variation on `[a, b]`
+length interval: off a finite set of breakpoints it is `C¹` with speed one on every closed piece
+(`IsPiecewiseC1On.exists_breakpoints_naturalParameterization`). Since `γ` is its natural
+parameterization composed with its cumulative variation on `[a, b]`
 (`LocallyBoundedVariationOn.naturalParameterization_variationOnFromTo`), a curve that stops, such
 as `t ↦ t³` at `0`, is thus a piecewise `C¹` curve with speed one composed with a monotone change of
 parameter.
 
-On a piece of `[a, b]` between consecutive such times, the cumulative variation `θ` of `γ` is
+The proof works on the pieces of `[a, b]` between consecutive breakpoints and stops of `γ`. On such
+a piece the cumulative variation `θ` of `γ` is
 strictly increasing with derivative `‖γ'‖` inside
 (`LocallyBoundedVariationOn.hasDerivAt_variationOnFromTo`). The natural parameterization is
 `γ ∘ θ⁻¹` there, with derivative the unit tangent of `γ` read through `θ⁻¹`, and the one-sided
@@ -43,28 +45,6 @@ open Set Filter Topology
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {γ : ℝ → E} {a b q q' : ℝ}
-
-/-- The inverse `Function.invFunOn θ (Icc q q')` of a continuous strictly increasing `θ` on
-`[q, q']`, `q < q'`, maps `[θ q, θ q']` to `[q, q']` and its interior to the interior, is a right
-inverse of `θ` there, and is continuous on `[θ q, θ q']`. -/
-private theorem invFunOn_Icc_of_strictMonoOn {θ : ℝ → ℝ} (hqq' : q < q')
-    (hθ : StrictMonoOn θ (Icc q q')) (hcont : ContinuousOn θ (Icc q q')) :
-    MapsTo (Function.invFunOn θ (Icc q q')) (Icc (θ q) (θ q')) (Icc q q') ∧
-      (∀ σ ∈ Icc (θ q) (θ q'), θ (Function.invFunOn θ (Icc q q') σ) = σ) ∧
-      MapsTo (Function.invFunOn θ (Icc q q')) (Ioo (θ q) (θ q')) (Ioo q q') ∧
-      ContinuousOn (Function.invFunOn θ (Icc q q')) (Icc (θ q) (θ q')) := by
-  have himage := hcont.image_Icc_of_monotoneOn hqq'.le hθ.monotoneOn
-  have hsurj : SurjOn θ (Icc q q') (Icc (θ q) (θ q')) := himage.ge
-  have hcontψ := hcont.continuousOn_invFunOn_image_of_isCompact isCompact_Icc subset_rfl hθ.injOn
-    (by simp)
-  rw [himage] at hcontψ
-  refine ⟨hsurj.mapsTo_invFunOn, fun σ hσ ↦ hsurj.rightInvOn_invFunOn hσ, fun σ hσ ↦ ?_, hcontψ⟩
-  -- A point of the interior is not the image of an end of the piece.
-  have hm := hsurj.mapsTo_invFunOn (Ioo_subset_Icc_self hσ)
-  have hθσ := hsurj.rightInvOn_invFunOn (Ioo_subset_Icc_self hσ)
-  refine ⟨lt_of_le_of_ne hm.1 fun h ↦ hσ.1.ne ?_, lt_of_le_of_ne hm.2 fun h ↦ hσ.2.ne' ?_⟩
-  · rwa [← h] at hθσ
-  · rwa [h] at hθσ
 
 /-- On a `C¹` piece `[q, q']` with derivative vanishing nowhere inside, the unit tangent
 `‖γ'‖⁻¹ • γ'` extends from `(q, q')` to a continuous function of norm one on `[q, q']`, when it has
@@ -188,15 +168,20 @@ private theorem contDiffOn_naturalParameterization_of_piece
   have ha : a ∈ Icc a b := left_mem_Icc.2 hab
   have hθcont : ContinuousOn θ (Icc q q') := fun t ht ↦
     ((hBV.continuousWithinAt_variationOnFromTo_iff ha (hsub ht)).2 (hcont t (hsub ht))).mono hsub
-  obtain ⟨hψmem, hθψ, hψIoo, hψcont⟩ := invFunOn_Icc_of_strictMonoOn hqq'
-    (hlbv.strictMonoOn_variationOnFromTo_of_deriv_ne_zero ha hsub hne) hθcont
+  -- The inverse `ψ` of `θ` on the piece.
+  have hθmono := hlbv.strictMonoOn_variationOnFromTo_of_deriv_ne_zero ha hsub hne
+  have hsurj : SurjOn θ (Icc q q') (Icc (θ q) (θ q')) := intermediate_value_Icc hqq'.le hθcont
+  have hψmem := hsurj.mapsTo_invFunOn
+  have hθψ := hsurj.rightInvOn_invFunOn
+  have hψIoo := hsurj.mapsTo_invFunOn_Ioo
+  have hψcont := hθmono.continuousOn_invFunOn_Icc hθcont
   set ψ := Function.invFunOn θ (Icc q q')
   obtain ⟨v, hv⟩ := exists_tendsto_unitTangent_nhdsGT hqq' hC hright
   obtain ⟨w, hw⟩ := exists_tendsto_unitTangent_nhdsLT hqq' hC hleft
   obtain ⟨U, hUcont, hUnorm, hUIoo⟩ := exists_continuousOn_unitTangent hqq' hC hne hv hw
   have hΓcont : ContinuousOn Γ (Icc (θ q) (θ q')) :=
     ((hcont.mono hsub).comp hψcont hψmem).congr fun σ hσ ↦ by
-      conv_lhs => rw [← hθψ σ hσ]
+      conv_lhs => rw [← hθψ hσ]
       exact hlbv.naturalParameterization_variationOnFromTo ha (hsub (hψmem hσ))
   have hDcont : ContinuousOn (U ∘ ψ) (Icc (θ q) (θ q')) := hUcont.comp hψcont hψmem
   have hderiv (σ : ℝ) (hσ : σ ∈ Ioo (θ q) (θ q')) : HasDerivAt Γ ((U ∘ ψ) σ) σ := by
@@ -215,29 +200,6 @@ private theorem contDiffOn_naturalParameterization_of_piece
   rw [((hasDerivWithinAt_Icc_of_continuousOn hΓcont hDcont hderiv (hcdsub ht)).mono
     hcdsub).derivWithin (uniqueDiffOn_Icc hcd t ht)]
   exact hUnorm _ (hψmem (hcdsub ht))
-
-/-- Given finitely many times `Q` in `[a, b]`, including `a` and `b`, and `θ` monotone on `[a, b]`
-with `θ a ≤ c < d ≤ θ b` and no value of `θ` on `Q` in `(c, d)`, there are two times `q < q'` of
-`Q` with no time of `Q` between them and `[c, d] ⊆ [θ q, θ q']`. -/
-private theorem exists_consecutive_of_monotoneOn {Q : Finset ℝ} {θ : ℝ → ℝ} {c d : ℝ}
-    (haQ : a ∈ Q) (hbQ : b ∈ Q) (hQ : ∀ x ∈ Q, x ∈ Icc a b) (hθ : MonotoneOn θ (Icc a b))
-    (hcd : c < d) (hc : θ a ≤ c) (hd : d ≤ θ b) (hgap : ∀ x ∈ Q, θ x ∉ Ioo c d) :
-    ∃ q ∈ Q, ∃ q' ∈ Q, q < q' ∧ θ q ≤ c ∧ d ≤ θ q' ∧ ∀ x ∈ Q, x ∉ Ioo q q' := by
-  classical
-  set Q₁ := Q.filter (fun x ↦ θ x ≤ c)
-  set Q₂ := Q.filter (fun x ↦ d ≤ θ x)
-  have hQ₁ : Q₁.Nonempty := ⟨a, Finset.mem_filter.2 ⟨haQ, hc⟩⟩
-  have hQ₂ : Q₂.Nonempty := ⟨b, Finset.mem_filter.2 ⟨hbQ, hd⟩⟩
-  obtain ⟨hqQ, hθq⟩ := Finset.mem_filter.1 (Q₁.max'_mem hQ₁)
-  obtain ⟨hq'Q, hθq'⟩ := Finset.mem_filter.1 (Q₂.min'_mem hQ₂)
-  refine ⟨_, hqQ, _, hq'Q, ?_, hθq, hθq', fun x hx ⟨hqx, hxq'⟩ ↦ hgap x hx ⟨?_, ?_⟩⟩
-  · by_contra hle
-    have := hθ (hQ _ hq'Q) (hQ _ hqQ) (not_lt.1 hle)
-    linarith
-  · by_contra hle
-    exact absurd (Q₁.le_max' x (Finset.mem_filter.2 ⟨hx, not_lt.1 hle⟩)) (not_le.2 hqx)
-  · by_contra hle
-    exact absurd (Q₂.min'_le x (Finset.mem_filter.2 ⟨hx, not_lt.1 hle⟩)) (not_le.2 hxq')
 
 /-- **The arclength parametrization of a curve with limiting directions.** Let `γ` be piecewise
 `C¹` on `[a, b]`, with speed vanishing at only finitely many times, at each of which its unit
@@ -267,8 +229,7 @@ theorem IsPiecewiseC1On.exists_breakpoints_naturalParameterization (hγ : IsPiec
         ENNReal.toReal_zero]
     exact ((hsub (right_mem_Icc.2 hcd.le)).2.trans_eq hL0).trans
       (hsub (left_mem_Icc.2 hcd.le)).1
-  have hBV : BoundedVariationOn γ (Icc a b) := by
-    simpa only [uIcc_of_le hab] using hγ.absolutelyContinuousOnInterval.boundedVariationOn
+  have hBV := hγ.boundedVariationOn_Icc
   have hθb : θ b = L := by
     simp only [hθdef, hLdef, variationOnFromTo.eq_of_le _ _ hab, inter_self]
   obtain ⟨p, hp, hpieces⟩ := hγ.exists_breakpoints
@@ -284,15 +245,15 @@ theorem IsPiecewiseC1On.exists_breakpoints_naturalParameterization (hγ : IsPiec
     fun c d hcd hsub hdisj ↦ ?_⟩
   have hc : c ∈ Icc 0 L := hsub (left_mem_Icc.2 hcd.le)
   have hd : d ∈ Icc 0 L := hsub (right_mem_Icc.2 hcd.le)
-  obtain ⟨q, hqQ, q', hq'Q, hqq', hθq, hθq', hgap⟩ := exists_consecutive_of_monotoneOn
-    (Finset.mem_insert_self _ _) (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)) hQ
-    (variationOnFromTo.monotoneOn hBV.locallyBoundedVariationOn (left_mem_Icc.2 hab)) hcd
+  obtain ⟨q, hqQ, q', hq'Q, hqq', hθq, hθq', hgap⟩ := Finset.exists_consecutive_of_notMem_Ioo
+    (Finset.mem_insert_self _ _) (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
+    (fun x hx ↦ (hQ x hx).1) hcd
     ((variationOnFromTo.self _ _ _).trans_le hc.1) (hd.2.trans_eq hθb.symm) fun x hx hx' ↦
       Set.disjoint_left.1 hdisj (Finset.mem_coe.2 (Finset.mem_filter.2
         ⟨Finset.mem_image_of_mem θ hx, hc.1.trans_lt hx'.1, hx'.2.trans_le hd.2⟩)) hx'
   have hsub' : Icc q q' ⊆ Icc a b := Icc_subset_Icc (hQ q hqQ).1 (hQ q' hq'Q).2
   refine contDiffOn_naturalParameterization_of_piece hBV
-    (by simpa only [uIcc_of_le hab] using hγ.continuousOn) hab hqq' hsub'
+    hγ.continuousOn_Icc hab hqq' hsub'
     (hpieces q q' (uIcc_of_le hab ▸ hsub') (Set.disjoint_left.2 fun x hx ↦ hgap x
       (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_union_left _ hx)))))
     (fun t ht h0 ↦ hgap t (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem

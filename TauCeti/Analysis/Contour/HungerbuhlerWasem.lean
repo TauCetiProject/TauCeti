@@ -271,9 +271,7 @@ curve on `[a, b]`, `a ≤ b`, whose speed vanishes at only finitely many times, 
 unit tangent `‖γ'‖⁻¹ • γ'` has one-sided limits, and let its arclength parametrization
 `naturalParameterization γ (Icc a b) a` satisfy conditions (A′) and (B) on the length interval.
 Under the other hypotheses of `hungerbuhlerWasem_residueTheorem`, the set-level Cauchy principal
-value of `f` along `γ` is `2πi · Σ_{s ∈ S} n_s(γ) · Res_s f`. The arclength parametrization is a
-piecewise `C¹` immersion (`IsPiecewiseC1On.isPwC1ImmersionOn_naturalParameterization`), and `γ` is
-it composed with the cumulative variation, so `hungerbuhlerWasem_residueTheorem_comp` applies. -/
+value of `f` along `γ` is `2πi · Σ_{s ∈ S} n_s(γ) · Res_s f`. -/
 theorem hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On {f : ℂ → ℂ} {U : Set ℂ}
     (hU : IsOpen U) (S : Finset ℂ) (γ : ℝ → ℂ) {a b : ℝ} (hab : a ≤ b)
     (hγ : IsPiecewiseC1On γ a b) (hZ : {t ∈ Icc a b | deriv γ t = 0}.Finite)
@@ -291,11 +289,13 @@ theorem hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On {f : ℂ → ℂ} {U
       (eVariationOn γ (Icc a b)).toReal f) :
     HasCauchyPV γ a b f
       (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, windingNumber γ a b s * residue f s)) := by
+  -- The arclength parametrization `Γ` is a piecewise `C¹` immersion
+  -- (`IsPiecewiseC1On.isPwC1ImmersionOn_naturalParameterization`), and `γ` is `Γ` composed with
+  -- the cumulative variation `θ`, so `hungerbuhlerWasem_residueTheorem_comp` applies.
   set Γ := naturalParameterization γ (Icc a b) a
   set θ := variationOnFromTo γ (Icc a b) a
   have hAC := hγ.absolutelyContinuousOnInterval
-  have hBV : BoundedVariationOn γ (Icc a b) := by
-    simpa only [uIcc_of_le hab] using hAC.boundedVariationOn
+  have hBV := hγ.boundedVariationOn_Icc
   have hlbv := hBV.locallyBoundedVariationOn
   have ha : a ∈ Icc a b := left_mem_Icc.2 hab
   have hθa : θ a = 0 := variationOnFromTo.self _ _ _
@@ -303,8 +303,7 @@ theorem hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On {f : ℂ → ℂ} {U
     simp only [θ, variationOnFromTo.eq_of_le _ _ hab, inter_self]
   have himage : Γ '' uIcc (θ a) (θ b) = γ '' uIcc a b := by
     rw [hθa, hθb, uIcc_of_le ENNReal.toReal_nonneg, uIcc_of_le hab]
-    exact hBV.image_naturalParameterization_Icc (by simpa only [uIcc_of_le hab] using
-      hγ.continuousOn) hab
+    exact hBV.image_naturalParameterization_Icc hγ.continuousOn_Icc hab
   have hfactor : EqOn (Γ ∘ θ) γ (uIoo a b) := fun t ht ↦
     hlbv.naturalParameterization_variationOnFromTo ha (Ioo_subset_Icc_self (uIoo_of_le hab ▸ ht))
   have h := hungerbuhlerWasem_residueTheorem_comp hU S Γ (θ := θ)
