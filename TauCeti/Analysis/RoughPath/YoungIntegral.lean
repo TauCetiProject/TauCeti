@@ -35,8 +35,9 @@ differentiable and `Y` is continuous, the Young integral is the Riemann integral
 * `TauCeti.youngIntegral`: the Young integral `∫_s^t Y dX`; `TauCeti.youngIntegral_self`: it
   vanishes on degenerate intervals.
 * `TauCeti.youngIntegral_add` and `TauCeti.youngIntegral_smul`: linearity in the integrand
-  when the dyadic sums converge. Under Young’s Hölder hypotheses this follows from
-  `TauCeti.tendsto_dyadicSum_sewing` and `TauCeti.norm_youngIncrement_defect_le`.
+  when the dyadic sums converge.
+* `TauCeti.tendsto_dyadicSum_youngIntegral`: the convergence needed for these linearity laws
+  holds under Young’s Hölder hypotheses.
 * `TauCeti.norm_youngIncrement_defect_le`: the defect bound for Hölder paths.
 * `TauCeti.youngIntegral_holder`: Young's theorem in Hölder form, additivity and the error bound.
 * `TauCeti.norm_apply_sub_sub_intervalIntegral_le` and
@@ -132,6 +133,17 @@ theorem norm_youngIncrement_defect_le {a b : ℝ} {Cx Cy α β : ℝ≥0} {X : �
       have hY' : ‖Y s - Y u‖ ≤ Cy * (t - s) ^ (β : ℝ) := hYn.trans (by gcongr)
       exact mul_le_mul hY' (hXn.trans (by gcongr)) (norm_nonneg _) ((norm_nonneg _).trans hY')
     _ = Cx * Cy * ((t - s) ^ (α : ℝ) * (t - s) ^ (β : ℝ)) := by ring
+
+/-- The dyadic Riemann–Stieltjes sums converge to `youngIntegral X Y s t` for Hölder paths
+`X`, `Y` on `[a, b]` with exponents summing to more than one and `a ≤ s ≤ t ≤ b`. -/
+theorem tendsto_dyadicSum_youngIntegral [CompleteSpace F] {a b : ℝ} {Cx Cy α β : ℝ≥0}
+    {X : ℝ → E} {Y : ℝ → E →L[𝕜] F} (hαβ : 1 < (α : ℝ) + β)
+    (hX : HolderOnWith Cx α X (Icc a b)) (hY : HolderOnWith Cy β Y (Icc a b))
+    {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
+    Tendsto (dyadicSum (fun u v ↦ Y u (X v - X u)) s t) atTop (𝓝 (youngIntegral X Y s t)) := by
+  rw [youngIntegral_def]
+  exact tendsto_dyadicSum_sewing hαβ
+    (fun _ _ _ hu huv hvw hw ↦ norm_youngIncrement_defect_le hX hY hu huv hvw hw) hs hst ht
 
 /-- **Young's theorem**, Hölder form: if `X` is `α`-Hölder with constant `Cx` and `Y` is `β`-Hölder
 with constant `Cy` on `[a, b]`, with `α + β > 1`, then the Young integral is additive on `[a, b]`
