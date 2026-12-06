@@ -58,7 +58,8 @@ and pullbacks of the charts commutes with the Bochner integral. Hence
 
 where the `B_σ(Bᵢ)` are the symbols of order `-2 σ` that Seeley's construction assigns to `A^{-σ}`
 in the charts (`TauCeti.exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_sub`).
-That these symbols are classical, with principal symbol `σ(P) ^ (-σ)`, is not shown here.
+That these symbols are classical up to lower order, with principal symbol `σ(P) ^ (-σ)`, is
+`TauCeti.exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub`.
 
 ## Main results
 
