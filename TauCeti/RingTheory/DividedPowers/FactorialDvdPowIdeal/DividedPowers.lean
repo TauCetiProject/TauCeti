@@ -35,8 +35,6 @@ and terminal for divided power morphisms into `A`.
 
 * `TauCeti.dividedPowersFactorialDvdPowIdeal_dpow_eq_iff`: characterization
   `γₙ(x) = y ↔ n! * y = x ^ n`.
-* `DividedPowers.dpow_eq_dividedPowersFactorialDvdPowIdeal_dpow`: every divided power structure on
-  an ideal `I` of `A` agrees with `dividedPowersFactorialDvdPowIdeal` on `I`.
 * `DividedPowers.isDPMorphism_dividedPowersFactorialDvdPowIdeal`: every ring homomorphism into `A`
   is a divided power morphism from any divided power ideal into `𝔡(A)`.
 
@@ -75,15 +73,6 @@ theorem dividedPowersFactorialDvdPowIdeal_dpow_eq_iff
     (hx : x ∈ factorialDvdPowIdeal A) :
     (dividedPowersFactorialDvdPowIdeal h).dpow n x = y ↔ (n ! : A) * y = x ^ n :=
   DividedPowers.ofIsSMulRegularFactorial_dpow_eq_iff h _ hx
-
-/-- Every divided power structure `δ` on any ideal `I` of `A` agrees on `I` with
-`dividedPowersFactorialDvdPowIdeal h`. -/
-theorem _root_.DividedPowers.dpow_eq_dividedPowersFactorialDvdPowIdeal_dpow
-    {I : Ideal A} (δ : DividedPowers I) (h : ∀ n : ℕ, IsSMulRegular A (n ! : A))
-    {n : ℕ} {x : A} (hx : x ∈ I) :
-    δ.dpow n x = (dividedPowersFactorialDvdPowIdeal h).dpow n x :=
-  ((dividedPowersFactorialDvdPowIdeal_dpow_eq_iff h (δ.le_factorialDvdPowIdeal hx)).mpr
-    (δ.factorial_mul_dpow_eq_pow hx)).symm
 
 /-- Every ring homomorphism `f : R →+* A` into a commutative semiring with regular factorials is a
 divided power morphism from any divided power ideal `(I, δ)` of `R` into
