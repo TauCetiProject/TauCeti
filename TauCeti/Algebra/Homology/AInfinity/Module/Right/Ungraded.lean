@@ -100,6 +100,10 @@ Two constructions are developed, together with strict units.
   `z`-component of the twisted differential is fixed by `m₂(·, ι s)` as soon as `ι s` is a right
   unit for the column `z` of `β` and fixes the `z`-component of the input; see
   `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_matrix_twistedDifferential_apply`.
+* **Submodules.** A submodule preserved by every operation is again an `A∞` right module with the
+  restricted operations (`TauCeti.UngradedAInfinityRightModule.restrict`), strictly unital when the
+  module is. This is how the box tensor product over the idempotents arises from the box tensor
+  product on all row vectors.
 
 Twisting the matrix module by the coefficient matrix of a type `D` structure gives the box tensor
 product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordered.TypeA.Basic`.
@@ -110,6 +114,8 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
 * `TauCeti.ungradedStasheffCompMultilinear`, `TauCeti.ungradedStasheffDiffMultilinear`,
   `TauCeti.ungradedStasheffMulMultilinear`: the terms of the `A∞` relations as multilinear maps
   in the algebra inputs.
+* `TauCeti.UngradedAInfinityRightModule.restrict`: the restriction to a submodule preserved by the
+  operations.
 * `TauCeti.UngradedAInfinityRightModule.twistedDifferential`: the differential twisted by an
   element of the algebra.
 * `TauCeti.ungradedMatrixAct`: the sums of a multilinear map along the paths of matrices.
@@ -543,6 +549,34 @@ theorem act_zero_act_zero (a b : Fin 0 → A) (m : M) : Mm.act 0 a (Mm.act 0 b m
 theorem act_zero_comp_act_zero (a b : Fin 0 → A) : Mm.act 0 a ∘ₗ Mm.act 0 b = 0 :=
   LinearMap.ext (Mm.act_zero_act_zero a b)
 
+/-! ### Submodules preserved by the operations -/
+
+section Restrict
+
+variable (P : Submodule R M) (hP : ∀ n (a : Fin n → A), ∀ m ∈ P, Mm.act n a m ∈ P)
+
+/-- **The restriction of an `A∞` module to a submodule** `P` preserved by every operation: the
+operations of `M`, restricted to `P`, satisfy the relations of `M` on the elements of `P`. -/
+noncomputable def restrict : UngradedAInfinityRightModule d P where
+  act n :=
+    { toFun a := (Mm.act n a).restrict (hP n a)
+      map_update_add' a l x y := LinearMap.ext fun m => Subtype.ext (by simp)
+      map_update_smul' a l c x := LinearMap.ext fun m => Subtype.ext (by simp) }
+  stasheff n a m := Subtype.ext <| by
+    cases n with
+    | zero => simp [ungradedStasheffComp_def, ungradedStasheffDiff_apply]
+    | succ n =>
+      simpa [ungradedStasheffComp_def, ungradedStasheffDiff_apply,
+        ungradedStasheffMul_succ_apply] using Mm.stasheff (n + 1) a m
+
+/-- The operations of the restriction of `M` to `P` are those of `M`. -/
+@[simp]
+theorem coe_restrict_act_apply (n : ℕ) (a : Fin n → A) (m : P) :
+    ((Mm.restrict P hP).act n a m : M) = Mm.act n a m :=
+  (rfl)
+
+end Restrict
+
 /-! ### Twisting by a Maurer–Cartan element -/
 
 /-- The **twisted differential** `∂^β = ∑ₙ m_{n+1}(·, β, …, β)` of an element `β` of the algebra.
@@ -804,6 +838,12 @@ theorem IsStrictlyUnital.act_one_twistedDifferential [CharP R 2] (hMm : Mm.IsStr
     | zero => rw [Mm.act_one_act_zero hs, hm]
     | succ n => rw [hMm.act_one_act hs, hβ, Function.update_eq_self]
   · rw [finsum_of_infinite_support hfin, LinearMap.zero_apply, map_zero]
+
+/-- The restriction of a strictly unital module to a submodule is strictly unital. -/
+theorem IsStrictlyUnital.restrict (hMm : Mm.IsStrictlyUnital ι) (P : Submodule R M)
+    (hP : ∀ n (a : Fin n → A), ∀ m ∈ P, Mm.act n a m ∈ P) :
+    (Mm.restrict P hP).IsStrictlyUnital ι := fun _ hn _ _ _ hi =>
+  LinearMap.ext fun _ => Subtype.ext (by simp [hMm.act_eq_zero hn hi])
 
 end StrictUnit
 

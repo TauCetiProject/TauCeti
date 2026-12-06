@@ -29,6 +29,7 @@ The latter estimate is adapted from the lean-DLMF project
 ## Main results
 
 * `Complex.inv_Gamma_mul_inv_Gamma_one_sub`: `Γ(x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π` (DLMF 5.5.3).
+* `Int.inv_Gamma_one_half_sub`: `Γ(1/2 - k)⁻¹ = (-1)ᵏ Γ(1/2 + k) / π` for `k ∈ ℤ`.
 * `Complex.mul_inv_Gamma_one_add_mul_inv_Gamma_one_sub`:
   `x Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π`.
 * `Complex.Gamma_mul_sin_pi_mul`: Euler's reflection formula in reciprocal form,
@@ -110,3 +111,27 @@ theorem norm_inv_Gamma_le_of_re_lt_one {z : ℂ} (hz : z.re < 1) :
     simp [abs_mul, abs_of_pos Real.pi_pos]
 
 end Complex
+
+open Complex in
+/-- The reflection formula at all half-integers:
+`Γ(1/2 - k)⁻¹ = (-1)ᵏ Γ(1/2 + k) / π` for every integer `k`.
+The product form is B. Braams's `Gamma_half_add_mul_Gamma_half_sub` in
+`DLMF/Struve/AngerWeber/LommelSpecialValues.lean` of lean-DLMF (Apache-2.0). -/
+theorem Int.inv_Gamma_one_half_sub (k : ℤ) :
+    (Gamma (1 / 2 - k))⁻¹ = (-1 : ℂ) ^ k * Gamma (1 / 2 + k) / π := by
+  have h := inv_Gamma_mul_inv_Gamma_one_sub (1 / 2 + k)
+  -- These forms are the arguments of reflection and sine antiperiodicity, respectively.
+  have hsub : (1 : ℂ) - (1 / 2 + k) = 1 / 2 - k := by ring
+  have harg : (π : ℂ) * (1 / 2 + k) = π / 2 + k * π := by ring
+  rw [hsub, harg, sin_antiperiodic.add_int_mul_eq, sin_pi_div_two,
+    Int.cast_negOnePow, mul_one] at h
+  have hΓ : Gamma (1 / 2 + k) ≠ 0 := by
+    have hn : (-1 : ℂ) ^ k / π ≠ 0 := div_ne_zero (zpow_ne_zero _ (by norm_num))
+      (by exact_mod_cast Real.pi_ne_zero)
+    have hi : (Gamma (1 / 2 + k))⁻¹ ≠ 0 := left_ne_zero_of_mul (h ▸ hn)
+    simpa only [ne_eq, inv_eq_zero] using hi
+  calc
+    (Gamma (1 / 2 - k))⁻¹ = Gamma (1 / 2 + k) *
+        ((Gamma (1 / 2 + k))⁻¹ * (Gamma (1 / 2 - k))⁻¹) :=
+      (mul_inv_cancel_left₀ hΓ _).symm
+    _ = (-1 : ℂ) ^ k * Gamma (1 / 2 + k) / π := by rw [h]; ring

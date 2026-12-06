@@ -20,6 +20,10 @@ its refinement `P'_m` where row `m` also lies in `I` off the diagonal.
 * `TauCeti.permutationGL_swap_mem_parahoricSubgroup_min`: for `m ≤ j`, the transposition matrix
   `permutationGL (Equiv.swap m j)` lies in `P_m`.
 * `TauCeti.parahoricSubgroup_update_bot_le_min`: `P'_m ≤ P_m`.
+* `TauCeti.parahoricSubgroupMinCol`: the subgroup of `P_m` whose column `m` lies in `I` off
+  the diagonal.
+* `TauCeti.mem_parahoricSubgroup_min_of_pred`: if `m₀` bounds every index strictly below `m` and
+  `p ∈ P_{m₀}` has column `m₀` in `I` strictly below the diagonal, then `p ∈ P_m`.
 * `TauCeti.exists_mem_iwahori_mul_swap_residue_col_eq`: lifting a residue-field column with last
   nonzero entry at `j` to column `m` of `u * permutationGL (Equiv.swap m j)` with `u ∈ Iw`.
 * `TauCeti.not_exists_mem_parahoricSubgroup_min_residue_col_eq_of_vanish`: a residue-field column
@@ -71,6 +75,44 @@ theorem parahoricSubgroup_update_bot_le_min {R n : Type*} [CommRing R] [Fintype 
     simp only [Function.update_self, Function.update_of_ne hbm, WithBot.bot_lt_coe]
   · simp only [Function.update_of_ne ham, Function.update_of_ne hbm, WithBot.coe_lt_coe]
     exact hab
+
+/-- The subgroup of `parahoricSubgroup (fun i ↦ OrderDual.toDual (min i m)) I` consisting of
+matrices whose column `m` lies in `I` off the diagonal. -/
+def parahoricSubgroupMinCol {R n : Type*} [CommRing R] [Fintype n] [LinearOrder n]
+    (I : Ideal R) (m : n) : Subgroup (GL n R) :=
+  parahoricSubgroup (fun i : n ↦ OrderDual.toDual (min i m)) I ⊓
+    parahoricSubgroup (fun i : n ↦ decide (i = m)) I
+
+/-- Membership in `parahoricSubgroupMinCol I m`. -/
+@[simp]
+theorem mem_parahoricSubgroupMinCol {R n : Type*} [CommRing R] [Fintype n] [LinearOrder n]
+    (I : Ideal R) (m : n) (p : GL n R) :
+    p ∈ parahoricSubgroupMinCol I m ↔
+      p ∈ parahoricSubgroup (fun i : n ↦ OrderDual.toDual (min i m)) I ∧
+        ∀ r ≠ m, (p : Matrix n n R) r m ∈ I := by
+  rw [parahoricSubgroupMinCol, Subgroup.mem_inf]
+  refine and_congr_right fun _ ↦ ?_
+  rw [mem_parahoricSubgroup]
+  refine ⟨fun h r hr ↦ h r m (by simp [hr]), fun h a b hab ↦ ?_⟩
+  simp only [Bool.lt_iff, decide_eq_false_iff_not, decide_eq_true_eq] at hab
+  rcases hab with ⟨ha, rfl⟩
+  exact h a ha
+
+/-- If `m₀` is an upper bound for all indices strictly below `m`, then an element of `P_{m₀}` whose
+column `m₀` lies in `I` strictly below the diagonal belongs to `P_m`. -/
+theorem mem_parahoricSubgroup_min_of_pred {R n : Type*} [CommRing R] [Fintype n] [LinearOrder n]
+    (I : Ideal R) {m₀ m : n} (hpred : ∀ b : n, b < m → b ≤ m₀) {p : GL n R}
+    (hp : p ∈ parahoricSubgroup (fun i : n ↦ OrderDual.toDual (min i m₀)) I)
+    (hp_col : ∀ r : n, m₀ < r → (p : Matrix n n R) r m₀ ∈ I) :
+    p ∈ parahoricSubgroup (fun i : n ↦ OrderDual.toDual (min i m)) I := by
+  refine (mem_parahoricSubgroup _ _).mpr fun a b hab ↦ ?_
+  have hba : min b m < min a m := OrderDual.ofDual_lt_ofDual.mp hab
+  have hbm : b < m := by simp only [lt_min_iff, min_lt_iff] at hba; grind
+  have hba' : b < a := by simp only [lt_min_iff, min_lt_iff] at hba; grind
+  rcases (hpred b hbm).eq_or_lt with rfl | hlt
+  · exact hp_col a hba'
+  · exact (mem_parahoricSubgroup _ _).mp hp a b
+      (OrderDual.toDual_lt_toDual.mpr (by simp only [lt_min_iff, min_lt_iff]; grind))
 
 /-- A residue-field column `c : n → ResidueField A` with last nonzero entry at `j` lifts to
 column `m` of `u * permutationGL (Equiv.swap m j)` for some `u ∈ iwahori n A`. -/
