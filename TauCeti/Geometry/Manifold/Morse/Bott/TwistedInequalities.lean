@@ -340,7 +340,13 @@ theorem twistedBettiNumber_eq_zero_of_finrank_lt (j : ι) {k : ℕ}
   have := (hV j).vectorBundle
   have : T2Space (S j) := (i j).isEmbedding.t2Space
   rw [twistedBettiNumber_def]
-  -- The piece is modelled on `E' j` itself through its extended charts.
+  -- The piece is modelled on `E' j` itself through its extended charts, which is the charted
+  -- space `BoundarylessModel (J j) (S j)`. The orientation local system on `S j` is used as a
+  -- local system on that copy unchanged: `BoundarylessModel (J j) (S j)` is by definition `S j`
+  -- (an exposed `def`), and its topology is that of `S j` (`inferInstanceAs`), so
+  -- `TopCat.of (BoundarylessModel (J j) (S j))` and `TopCat.of (S j)` agree definitionally.
+  -- If the copy ever stops being definitionally `S j`, transport along
+  -- `BoundarylessModel.homeomorph (J j) (S j)` instead.
   exact ModuleCat.finrank_eq_zero_of_isZero
     (isZero_twistedHomology_of_lt (M := BoundarylessModel (J j) (S j)) _ rfl hk)
 

@@ -67,8 +67,9 @@ critical points the relative homology vanishes, by the deformation retraction of
 A band is cut at the critical values it contains into finitely many such pieces
 (`TauCeti.IsMorse.band_induction`), and the long exact sequence of the triple
 `M_a ⊆ M_m ⊆ M_b` shows that the alternating sums `Sₙ` are subadditive
-(`TauCeti.TopTriple.sum_range_neg_one_pow_mul_finrank_singularHomology_totalPair_le`), while the
-critical counts are additive. The weak inequalities follow from
+(`TauCeti.TopTriple.sum_range_neg_one_pow_mul_finrank_singularHomology_totalPair_le`, in the form
+`TauCeti.finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add`),
+while the critical counts are additive. The weak inequalities follow from
 `TauCeti.le_of_forall_sum_range_neg_one_pow_mul_le`, and Euler’s equality follows from
 `TauCeti.sum_range_neg_one_pow_mul_eq_of_le_succ`. The polynomial identity follows from
 `TauCeti.exists_sum_range_monomial_eq_add_mul`, and the lacunary principle follows from
@@ -134,10 +135,6 @@ maps `Hₙ₊₁(M_{s (j + 2)}, M_{s (j + 1)}) ⟶ Hₙ(M_{s (j + 1)}, M_{s 0})`
   coefficients of `Q` as sums of ranks of connecting maps along a cut of the values of `f` into
   pieces with at most one critical value each, which exists by
   `TauCeti.exists_monotone_isCriticalBand_of_finite_image_criticalPoints`.
-* `TauCeti.finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add`:
-  finiteness and the strong inequalities against any counts pass from `({f ≤ m}, {f ≤ a})` and
-  `({f ≤ b}, {f ≤ m})` to `({f ≤ b}, {f ≤ a})`, with the counts added; this is the step along
-  triples of levels of the induction over critical values, for Morse and Morse–Bott functions alike.
 
 ## References
 
@@ -354,37 +351,6 @@ private theorem MorseInequalities.finrank_eq_of_eq_zero_or {a b : ℝ} {hab : a 
     fun i ↦ (hc i).imp (fun h ↦ by rw [h, zero_mul]) fun h ↦ by rw [h, zero_mul]) n
 
 end MorseInequalities
-
-variable {k : Type u} [DivisionRing k] (V : ModuleCat.{u} k) in
-/-- **The strong inequalities along a triple of sublevels.** If the relative homology of
-`({f ≤ m}, {f ≤ a})` and of `({f ≤ b}, {f ≤ m})` with coefficients `V` is finite-dimensional in
-every degree and satisfies the strong inequalities against counts `c₁` and `c₂`, then that of
-`({f ≤ b}, {f ≤ a})` is finite-dimensional and satisfies them against `c₁ + c₂`: by the long exact
-sequence of the triple, the alternating sums of homology are subadditive. -/
-theorem finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add
-    {a m b : ℝ} (ham : a ≤ m) (hmb : m ≤ b) {c₁ c₂ : ℕ → ℤ}
-    (h₁ : ∀ n, Module.Finite k ((sublevelPair f ham).singularHomology V n : ModuleCat k) ∧
-      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) *
-          finrank k ((sublevelPair f ham).singularHomology V i : ModuleCat k) ≤
-        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * c₁ i)
-    (h₂ : ∀ n, Module.Finite k ((sublevelPair f hmb).singularHomology V n : ModuleCat k) ∧
-      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) *
-          finrank k ((sublevelPair f hmb).singularHomology V i : ModuleCat k) ≤
-        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * c₂ i) (n : ℕ) :
-    Module.Finite k ((sublevelPair f (ham.trans hmb)).singularHomology V n : ModuleCat k) ∧
-      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) *
-          finrank k ((sublevelPair f (ham.trans hmb)).singularHomology V i : ModuleCat k) ≤
-        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * (c₁ i + c₂ i) := by
-  let T := TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f ham) (sublevel_mono f hmb)
-  have : ∀ n, Module.Finite k ((TopTriple.innerPair.obj T).singularHomology V n : ModuleCat k) :=
-    fun n ↦ (h₁ n).1
-  have : ∀ n, Module.Finite k ((TopTriple.outerPair.obj T).singularHomology V n : ModuleCat k) :=
-    fun n ↦ (h₂ n).1
-  refine ⟨T.finite_singularHomology_totalPair V n, ?_⟩
-  refine (T.sum_range_neg_one_pow_mul_finrank_singularHomology_totalPair_le V n
-    (fun i _ ↦ (h₁ i).1) (fun i _ ↦ (h₂ i).1)).trans ?_
-  simp only [mul_add, Finset.sum_add_distrib]
-  exact add_le_add (h₁ n).2 (h₂ n).2
 
 variable {k : Type u} [DivisionRing k] (V : ModuleCat.{u} k) in
 /-- **The Morse inequalities along a triple of sublevels.** If they hold for
