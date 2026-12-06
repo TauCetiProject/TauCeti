@@ -48,6 +48,7 @@ under the integral sign under the usual domination hypothesis.
   are self-dual for a bounded bilinear pairing of two integrable functions.
 * `MeasureTheory.Integrable.tendstoUniformly_fourier`: if integrable `gᵢ` tend to an integrable
   `f` in `L¹`, then `𝓕 gᵢ` tends to `𝓕 f` uniformly.
+* `Real.continuous_fourierChar_inner_right`: the phase `ξ ↦ 𝐞 ⟪ξ, x⟫` is continuous.
 * `Real.hasDerivAt_fourierInv_of_dominated_loc_of_deriv_le`: differentiation in a real parameter
   under the inverse Fourier integral, for integrands whose parameter derivatives are dominated by
   an integrable function near the base point.
@@ -217,6 +218,11 @@ namespace Real
 variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E]
 
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+/-- The phase `ξ ↦ 𝐞 ⟪ξ, x⟫` of the inverse Fourier integral at `x` is continuous. -/
+theorem continuous_fourierChar_inner_right (x : V) : Continuous fun ξ : V ↦ 𝐞 (inner ℝ ξ x) :=
+  continuous_fourierChar.comp (continuous_id.inner continuous_const)
+
 /-- **Differentiation under the inverse Fourier integral.** If `G s` is integrable at `s = t`,
 a.e. strongly measurable for `s` near `t`, and differentiable in `s` with derivatives `G' s`
 dominated near `t` by an integrable function, then `s ↦ 𝓕⁻ (G s) x` has derivative
@@ -228,8 +234,7 @@ theorem hasDerivAt_fourierInv_of_dominated_loc_of_deriv_le {G G' : ℝ → V →
     (hbd : ∀ᵐ ξ, ∀ s ∈ S, ‖G' s ξ‖ ≤ b ξ) (hb : Integrable b)
     (hd : ∀ᵐ ξ, ∀ s ∈ S, HasDerivAt (G · ξ) (G' s ξ) s) (x : V) :
     HasDerivAt (fun s ↦ 𝓕⁻ (G s) x) (𝓕⁻ (G' t) x) t := by
-  have hc : Continuous fun ξ : V ↦ 𝐞 (inner ℝ ξ x) :=
-    continuous_fourierChar.comp (continuous_id.inner continuous_const)
+  have hc := continuous_fourierChar_inner_right x
   simp only [fourierInv_eq]
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F' := fun s ξ ↦ 𝐞 (inner ℝ ξ x) • G' s ξ) hS
