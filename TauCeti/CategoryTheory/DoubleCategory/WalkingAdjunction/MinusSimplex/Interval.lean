@@ -87,10 +87,6 @@ simplex object and map. -/
 instance : intervalSimplex.IsIso :=
   intervalSimplexIso.isIso_functor
 
-/-- Interval realization is bijective on objects. -/
-theorem intervalSimplex_obj_bijective : Function.Bijective intervalSimplex.obj :=
-  intervalSimplexIso.isIso_functor.bijective_obj
-
 /-- Concrete interpretation of negative walking-adjunction cells in the interval
 category `EndpointPreserving`, obtained by composing `minusOrdinal` with `cut`. -/
 def intervalOrdinal : (minus ⟶ minus) ⥤ EndpointPreserving :=
@@ -185,8 +181,8 @@ theorem intervalSimplex_obj_mk (n : ℕ) :
 @[simp high]
 theorem intervalSimplex_obj_zero :
     intervalSimplex.obj (EndpointPreserving.mk 0) = 𝟙 minus := by
-  rw [intervalSimplex_obj_mk, Quiver.Path.loopPow_zero]
-  rfl
+  rw [intervalSimplex_obj, uncut_obj, _root_.SimplexCategory.len_mk,
+    ofCard_zero, minusSimplex_obj_star]
 
 /-- The path length of a realized interval `⦋n⦌` is `2 * n`. -/
 @[simp]
@@ -240,18 +236,6 @@ theorem intervalSimplex_map_counit :
   refine (heq_of_eq minusSimplex_map_counit).trans ?_
   exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
 
-/-- At `⦋1⦌`, the codegeneracy `EndpointPreserving.σ 0 : ⦋1⦌ ⟶ ⦋0⦌` realizes to the
-generating counit, with its path boundary transports. -/
-theorem intervalSimplex_map_σ_zero :
-    intervalSimplex.map (EndpointPreserving.σ (0 : Fin 1)) =
-      eqToHom (by
-        rw [intervalSimplex_obj_mk, Quiver.Path.loopPow_succ,
-          Quiver.Path.loopPow_zero, Quiver.Path.nil_comp]) ≫ counit ≫
-        eqToHom intervalSimplex_obj_zero.symm := by
-  rw [Subsingleton.elim (EndpointPreserving.σ (0 : Fin 1))
-    (EndpointPreserving.toZero (EndpointPreserving.mk 1))]
-  exact intervalSimplex_map_counit
-
 /-- Endpoint-preserving inner cofaces realize to the duals of positive resolution
 degeneracies, with explicit boundary transports. -/
 @[simp]
@@ -283,8 +267,7 @@ with reversed factors. -/
 @[simp]
 theorem intervalOrdinal_obj_comp (p q : minus ⟶ minus) :
     intervalOrdinal.obj (p ≫ q) = intervalOrdinal.obj q ⊗ intervalOrdinal.obj p := by
-  rw [intervalOrdinal_obj, minusOrdinal_obj_comp, ← EndpointPreserving.tensorObj_cut]
-  rfl
+  simp only [intervalOrdinal_obj, minusOrdinal_obj_comp, EndpointPreserving.tensorObj_cut]
 
 /-- Interval realization turns interval concatenation into negative path composition
 with reversed factors. -/
@@ -321,6 +304,7 @@ theorem intervalOrdinal_map_whiskerRight_comp_whiskerLeft {p q r s : minus ⟶ m
 
 /-- Right whiskering a negative cell fixes the first interval block and acts on the
 second in `EndpointPreserving`. -/
+@[simp]
 theorem intervalOrdinal_map_whiskerRight {p q : minus ⟶ minus}
     (α : p ⟶ q) (r : minus ⟶ minus) :
     intervalOrdinal.map (α ▷ r) =
@@ -333,6 +317,7 @@ theorem intervalOrdinal_map_whiskerRight {p q : minus ⟶ minus}
 
 /-- Left whiskering a negative cell acts on the first interval block and fixes the
 second in `EndpointPreserving`. -/
+@[simp]
 theorem intervalOrdinal_map_whiskerLeft (r : minus ⟶ minus) {p q : minus ⟶ minus}
     (α : p ⟶ q) :
     intervalOrdinal.map (r ◁ α) =
@@ -393,6 +378,7 @@ theorem intervalSimplex_map_tensorHom {X Y R S : EndpointPreserving}
 
 /-- Right whiskering an interval map realizes to left whiskering its negative cell,
 with explicit path boundary transports. -/
+@[simp]
 theorem intervalSimplex_map_whiskerRight {X Y : EndpointPreserving}
     (α : X ⟶ Y) (R : EndpointPreserving) :
     intervalSimplex.map (α ▷ R) =
@@ -405,6 +391,7 @@ theorem intervalSimplex_map_whiskerRight {X Y : EndpointPreserving}
 
 /-- Left whiskering an interval map realizes to right whiskering its negative cell,
 with explicit path boundary transports. -/
+@[simp]
 theorem intervalSimplex_map_whiskerLeft (R : EndpointPreserving)
     {X Y : EndpointPreserving} (α : X ⟶ Y) :
     intervalSimplex.map (R ◁ α) =

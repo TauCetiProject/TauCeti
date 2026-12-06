@@ -89,8 +89,8 @@ theorem tensorObj_cut {X Y : AugmentedSimplexCategoryᵒᵖ} :
 
 /-- Uncut takes interval concatenation to opposite ordinal sum without swapping its factors. -/
 theorem tensorObj_uncut (X Y : EndpointPreserving) :
-    uncut.obj (X ⊗ Y) = uncut.obj X ⊗ uncut.obj Y :=
-  Functor.congr_obj cut_comp_uncut (uncut.obj X ⊗ uncut.obj Y)
+    uncut.obj X ⊗ uncut.obj Y = uncut.obj (X ⊗ Y) :=
+  (Functor.congr_obj cut_comp_uncut (uncut.obj X ⊗ uncut.obj Y)).symm
 
 /-- Cut intertwines opposite ordinal sum with interval concatenation, as an equality of
 two-variable functors. -/
@@ -145,9 +145,9 @@ with explicit boundary transports. -/
 @[simp]
 theorem uncut_map_tensorHom {X₁ Y₁ X₂ Y₂ : EndpointPreserving} (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) :
     uncut.map (f ⊗ₘ g) =
-      eqToHom (tensorObj_uncut X₁ X₂) ≫
+      eqToHom (tensorObj_uncut X₁ X₂).symm ≫
         (uncut.map f ⊗ₘ uncut.map g) ≫
-          eqToHom (tensorObj_uncut Y₁ Y₂).symm :=
+          eqToHom (tensorObj_uncut Y₁ Y₂) :=
   Functor.congr_hom tensor_comp_uncut (X := (X₁, X₂)) (Y := (Y₁, Y₂)) (f, g)
 
 /-- Uncut is monoidal for interval concatenation and opposite ordinal sum. -/
