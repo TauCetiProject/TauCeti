@@ -189,14 +189,14 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_cappedComparison_longNeck_o
   -- A bubbling point `z` would carry a bubble of area at least a positive quantum and at most the
   -- mass lost at `z`, holomorphic for a smooth structure tamed by `ω`, but a bubble of finite area
   -- has area zero in a weakly exact manifold.
-  have hZe : Z = ∅ := hω.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact hωW
+  have hZe : Z = ∅ := hω.eq_empty_of_forall_exists_ofReal_le_lintegral_eval₂_of_isWeaklyExact hωW
     (fun z _ ↦ hκ z) fun z hz ↦ by
       obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub z hz
       exact ⟨_, w, hω.tames_iff.1 (h₀.tames_cappedAlmostComplex J hJ 1 T _),
         ⟨_, (h₀.cappedAlmostComplex J hJ 1 T _).almostComplexStructureAt_apply⟩,
         hw.of_le (by simp), hwhol, hκw, (hwm.trans_lt ENNReal.ofReal_lt_top).ne⟩
   have hZ'e (q : Puncture) : Z' q = ∅ :=
-    hω.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact hωW (fun z _ ↦ hκ' q z)
+    hω.eq_empty_of_forall_exists_ofReal_le_lintegral_eval₂_of_isWeaklyExact hωW (fun z _ ↦ hκ' q z)
       fun z hz ↦ by
         obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub' q z hz
         exact ⟨_, w, hω.tames_iff.1 (h₀.tames_cappedAlmostComplex J hJ 1 0 _),

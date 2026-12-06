@@ -220,7 +220,7 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_pantsContinuation_longNeck_
   -- mass lost at `z`, holomorphic for a smooth structure tamed by `σ`, but a bubble of finite area
   -- has area zero in a weakly exact manifold.
   have hZe : Z = ∅ :=
-    h₀.isNondegenerate.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact hσW
+    h₀.isNondegenerate.eq_empty_of_forall_exists_ofReal_le_lintegral_eval₂_of_isWeaklyExact hσW
       (fun z _ ↦ hν z) fun z hz ↦ by
         have hzS := preimage_truncation_subset_thricePuncturedSphereReal T (hD₀T (hΩD (hZ hz)))
         obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hνw, hwm⟩ := hbub z hzS hz
@@ -228,7 +228,7 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_pantsContinuation_longNeck_
           ⟨_, (h₀.pairOfPantsAlmostComplex J₁ hJ₁ _).almostComplexStructureAt_apply⟩,
           hw.of_le (by simp), hwhol, hνw, (hwm.trans_lt ENNReal.ofReal_lt_top).ne⟩
   have hZ'e (q : Puncture) : Z' q = ∅ :=
-    h₀.isNondegenerate.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact hσW
+    h₀.isNondegenerate.eq_empty_of_forall_exists_ofReal_le_lintegral_eval₂_of_isWeaklyExact hσW
       (fun z _ ↦ hν' q z) fun z hz ↦ by
         have hzS : z ∈ thricePuncturedSphereReal :=
           q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos

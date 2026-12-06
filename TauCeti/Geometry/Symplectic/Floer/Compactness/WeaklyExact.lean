@@ -33,9 +33,9 @@ not bounded below by a positive quantum
 (`TauCeti.SmoothTwoForm.IsNondegenerate.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact`). So
 in a closed weakly exact manifold no bubbling occurs: a finite set of points each carrying such a
 bubble is empty (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-`eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact`). This is the input of compactness
-up to breaking there, for Floer cylinders, pairs of pants, PSS planes and the families of Floer data
-behind the identities of the pair-of-pants product.
+`eq_empty_of_forall_exists_ofReal_le_lintegral_eval₂_of_isWeaklyExact`). This is the input of
+compactness up to breaking there, for Floer cylinders, pairs of pants, PSS planes and the families
+of Floer data behind the identities of the pair-of-pants product.
 
 The plane extends across the point at infinity
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`),
@@ -247,7 +247,7 @@ equation `∂ₜw = J(w) ∂ₛw` for structures `J` on the tangent spaces of `M
 those of a smooth almost complex structure, and whose area `∫⁻ ω(∂ₛw, ∂ₜw)` is finite and at least
 `κ z`, then `Z` is empty. This is the form in which the Gromov–Floer compactness theorems with
 bubbles produce their bubbling points, so in `M` they produce none. -/
-theorem IsNondegenerate.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact
+theorem IsNondegenerate.eq_empty_of_forall_exists_ofReal_le_lintegral_eval₂_of_isWeaklyExact
     (hω : ω.IsNondegenerate) (hW : IsWeaklyExact ω.val) {Y : Type*} {Z : Finset Y} {κ : Y → ℝ}
     (hκ : ∀ z ∈ Z, 0 < κ z)
     (hbub : ∀ z ∈ Z, ∃ (J : (x : M) → AlmostComplexStructure (TangentSpace I x)) (w : ℝ × ℝ → M),
