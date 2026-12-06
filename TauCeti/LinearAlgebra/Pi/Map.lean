@@ -337,45 +337,38 @@ theorem finrank_ker_symm_comp_piMap_comp_quotient_range [Fintype ι] {K : Type*}
     simp only [G, coe_comp, Function.comp_apply, coe_toLinearMap, map_eq_zero_iff,
       coe_piMap] at hu
     simpa using congr_fun hu k
-  -- The map sending `u ∈ ker G` to the classes of its components.
-  let φ : ker G →ₗ[K] ∀ k, ker (g k) ⧸ (range (f k)).comap (ker (g k)).subtype :=
-    LinearMap.pi fun k ↦ Submodule.mkQ _ ∘ₗ
-      (LinearMap.proj k ∘ₗ e₂.toLinearMap ∘ₗ (ker G).subtype).codRestrict (ker (g k)) (hmem k)
-  have hφ (u : ker G) (k : ι) : φ u k = Submodule.Quotient.mk ⟨e₂ u k, hmem k u⟩ := (rfl)
-  have hsurj : Function.Surjective φ := fun q ↦ by
-    -- Lift each class to an element `y k` of `ker (g k)`, and assemble them.
-    choose y hy using fun k ↦ Submodule.Quotient.mk_surjective _ (q k)
-    refine ⟨⟨e₂.symm fun k ↦ y k, ?_⟩, funext fun k ↦ ?_⟩
+  -- The map sending `u ∈ ker G` to its components.
+  let ψ : ker G →ₗ[K] ∀ k, ker (g k) := LinearMap.pi fun k ↦
+    (LinearMap.proj k ∘ₗ e₂.toLinearMap ∘ₗ (ker G).subtype).codRestrict (ker (g k)) (hmem k)
+  have hψ (u : ker G) (k : ι) : (ψ u k : A₂ k) = e₂ u k := (rfl)
+  have hsurj : Function.Surjective ψ := fun y ↦ by
+    -- Assemble the components `y k` into an element of `ker G`.
+    refine ⟨⟨e₂.symm fun k ↦ y k, ?_⟩, funext fun k ↦ Subtype.ext ?_⟩
     · simp only [G, mem_ker, coe_comp, Function.comp_apply, coe_toLinearMap, apply_symm_apply,
         map_eq_zero_iff]
       funext k
       simp
-    · rw [hφ, ← hy k]
-      exact congrArg Submodule.Quotient.mk (Subtype.ext (by simp))
-  -- `u` maps to `0` exactly when each component lies in the range of `f k`, that is when
-  -- `e₂ u` lies in the range of `piMap f`.
-  have hker : ker φ = (range F).comap (ker G).subtype := by
-    ext u
-    rw [mem_ker, funext_iff]
-    simp only [hφ, Pi.zero_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-      Submodule.coe_subtype, mem_range, F, coe_comp, Function.comp_apply, coe_toLinearMap,
-      coe_piMap]
+    · simp [hψ]
+  -- `u` lies in the range of `F` exactly when each component lies in the range of `f k`.
+  have hS (u : ker G) : u ∈ (range F).comap (ker G).subtype ↔
+      ∀ k, ψ u k ∈ (range (f k)).comap (ker (g k)).subtype := by
+    simp only [Submodule.mem_comap, Submodule.coe_subtype, mem_range, hψ, F, coe_comp,
+      Function.comp_apply, coe_toLinearMap, coe_piMap]
     constructor
+    · rintro ⟨x, hx⟩ k
+      exact ⟨e₁ x k, by simp [← hx]⟩
     · intro h
       choose x hx using h
       refine ⟨e₁.symm x, ?_⟩
       rw [apply_symm_apply, show Pi.map (fun k ↦ ⇑(f k)) x = e₂ u from funext hx,
         symm_apply_apply]
-    · rintro ⟨x, hx⟩ k
-      exact ⟨e₁ x k, by simp [← hx]⟩
   -- Each component quotient is finite dimensional, as an image of `ker G ⧸ range F`.
-  have (k : ι) : Module.Finite K (ker (g k) ⧸ (range (f k)).comap (ker (g k)).subtype) := by
-    refine .of_surjective (((range F).comap (ker G).subtype).liftQ (LinearMap.proj k ∘ₗ φ) ?_) ?_
-    · exact hker ▸ fun u hu ↦ by simp [mem_ker.1 hu]
-    · exact .of_comp (g := Submodule.mkQ _) ((Function.surjective_eval k).comp hsurj)
-  rw [TauCeti.finrank_quotient_eq_sum_of_surjective_pi K φ hsurj _ (fun _ ↦ ⊥)
-    (fun u ↦ by simp [← hker, funext_iff])]
-  exact Finset.sum_congr rfl fun k _ ↦ (Submodule.quotEquivOfEqBot ⊥ rfl).finrank_eq
+  have (k : ι) : Module.Finite K (ker (g k) ⧸ (range (f k)).comap (ker (g k)).subtype) :=
+    .of_surjective (((range F).comap (ker G).subtype).mapQ _ (LinearMap.proj k ∘ₗ ψ)
+        fun u hu ↦ Submodule.mem_comap.2 ((hS u).1 hu k))
+      (.of_comp (g := Submodule.mkQ _)
+        ((Submodule.mkQ_surjective _).comp ((Function.surjective_eval k).comp hsurj)))
+  exact TauCeti.finrank_quotient_eq_sum_of_surjective_pi K ψ hsurj _ _ hS
 
 end Homology
 
