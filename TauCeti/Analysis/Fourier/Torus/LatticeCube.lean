@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Fourier.Interval
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Normed.Lp.MeasurableSpace
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -40,9 +41,10 @@ norm of `P` on the torus:
 `C_q^(d/q) ‖P‖_{L^q(𝕋ᵈ)} ≤ ‖𝓕 f‖_{L^q(ℝᵈ)} ≤ ‖P‖_{L^q(𝕋ᵈ)}`
 
 (`TauCeti.sincLower_rpow_mul_eLpNorm_le_eLpNorm_fourier_sum_indicator_cube` and
-`TauCeti.eLpNorm_fourier_sum_indicator_cube_le`). These inequalities pass bounds for the Fourier
-transform between `ℝᵈ` and the lattice `ℤᵈ`, the step in comparing Fourier type on Euclidean space
-with Fourier type on the torus.
+`TauCeti.eLpNorm_fourier_sum_indicator_cube_le`). The upper bound also holds at the endpoint
+`q = ∞`, `p = 1`, where it follows pointwise from `|sinc| ≤ 1`. These inequalities pass bounds
+for the Fourier transform between `ℝᵈ` and the lattice `ℤᵈ`, the step in comparing Fourier type on
+Euclidean space with Fourier type on the torus.
 
 ## Main results
 
@@ -397,15 +399,28 @@ theorem sincLower_rpow_mul_eLpNorm_le_eLpNorm_fourier_sum_indicator_cube {a : �
     exact Finset.prod_le_prod₀ (fun _ _ ↦ hC.le) fun j _ ↦ sincLower_le_sincPeriodicSum _ _
 
 /-- **Upper bound in the transference between `ℝᵈ` and the torus.** Let `1 / p + 1 / q = 1` with
-`2 ≤ q < ∞`, `a > 0`, and let `f` equal `a^(-d/p) c k` on the cube `a ([0, 1]ᵈ - k)`. Then
+`2 ≤ q ≤ ∞`, `a > 0`, and let `f` equal `a^(-d/p) c k` on the cube `a ([0, 1]ᵈ - k)`. Then
 `‖𝓕 f‖_{L^q(ℝᵈ)} ≤ ‖P‖_{L^q(𝕋ᵈ)}`, where `P = ∑ₖ eₖ • c k` is the trigonometric polynomial on the
 torus with coefficients `c`. -/
 theorem eLpNorm_fourier_sum_indicator_cube_le {a : ℝ} (ha : 0 < a) (hpq : p⁻¹ + q⁻¹ = 1)
-    (hq : 2 ≤ q) (hq_top : q ≠ ∞) (c : (d → ℤ) →₀ X) :
+    (hq : 2 ≤ q) (c : (d → ℤ) →₀ X) :
     eLpNorm (𝓕 fun u : EuclideanSpace ℝ d ↦ c.sum fun k y ↦
         {u : EuclideanSpace ℝ d | ∀ j, u j / a + k j ∈ Icc (0 : ℝ) 1}.indicator
           (fun _ ↦ (a ^ (-(Fintype.card d : ℝ) / p.toReal) : ℝ) • y) u) q volume ≤
       eLpNorm (fun t : UnitAddTorus d ↦ c.sum fun k y ↦ mFourier k t • y) q volume := by
+  rcases eq_or_ne q ∞ with rfl | hq_top
+  · -- The endpoint `p = 1`, `q = ∞`: pointwise, `‖𝓕 f (ξ)‖ = ∏ⱼ |sinc (π a ξⱼ)| ‖P (a ξ)‖`.
+    obtain rfl : p = 1 := by simpa using hpq
+    rw [eLpNorm_exponent_top (continuous_fourier_sum_indicator_cube ha _ c).aestronglyMeasurable]
+    refine eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ fun ξ ↦ ?_)
+    refine le_trans ?_ ((continuous_finsupp_sum_mFourier_smul c).continuousAt
+      (x := proj (a • ξ))).eNorm_le_eLpNorm_top
+    rw [eNorm_le_iff_norm_le, fourier_sum_indicator_cube_smul, Pi.smul_apply, norm_smul,
+      norm_fourier_sum_indicator_cube ha, ENNReal.toReal_one, div_one, Real.rpow_neg ha.le,
+      Real.rpow_natCast, Real.norm_of_nonneg (by positivity), mul_assoc,
+      inv_mul_cancel_left₀ (by positivity)]
+    exact mul_le_of_le_one_left (norm_nonneg _)
+      (Finset.prod_le_one₀ (fun _ _ ↦ abs_nonneg _) fun _ _ ↦ Real.abs_sinc_le_one _)
   have hq1 : 1 < q := lt_of_lt_of_le (by norm_num) hq
   have hq' : 2 ≤ q.toReal := by
     simpa using ENNReal.toReal_mono hq_top hq
