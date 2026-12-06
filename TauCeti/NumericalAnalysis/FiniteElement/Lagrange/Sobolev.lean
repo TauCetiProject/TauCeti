@@ -205,15 +205,15 @@ instance finiteDimensional_lagrangeSubmoduleW1p (k : ℕ) :
     FiniteDimensional ℝ (M.lagrangeSubmoduleW1p mu Ω p k) := by
   let T := lagrangeToLp M mu Ω p k
   have hmaps : ∀ u ∈ M.lagrangeSubmoduleW1p mu Ω p k,
-      W1p.valueL.toLinearMap u ∈ LinearMap.range T := by
+      W1p.value.toLinearMap u ∈ LinearMap.range T := by
     rintro u ⟨f, hf, huf⟩
     refine ⟨⟨f, hf⟩, Lp.ext ?_⟩
     dsimp only [T, lagrangeToLp, LinearMap.coe_mk, AddHom.coe_mk]
-    rw [ContinuousLinearMap.coe_coe, W1p.valueL_apply]
+    rw [ContinuousLinearMap.coe_coe]
     exact (MemLp.coeFn_toLp ((M.memLp_of_mem_lagrangeSpace hf).restrict Ω)).trans huf.symm
-  let φ := W1p.valueL.toLinearMap.restrict hmaps
+  let φ := W1p.value.toLinearMap.restrict hmaps
   refine FiniteDimensional.of_injective φ fun u v huv => Subtype.ext (W1p.ext_value ?_)
-  simpa only [φ, LinearMap.coe_restrict_apply, ContinuousLinearMap.coe_coe, W1p.valueL_apply] using
+  simpa only [φ, LinearMap.coe_restrict_apply, ContinuousLinearMap.coe_coe] using
     congrArg Subtype.val huv
 
 instance finiteDimensional_lagrangeSubmoduleW1p0 (k : ℕ) :

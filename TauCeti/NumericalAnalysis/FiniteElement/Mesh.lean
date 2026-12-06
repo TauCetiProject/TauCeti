@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Topology
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Analysis.Normed.Affine.Simplex
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Geometry.Euclidean.Incenter.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -157,6 +158,18 @@ theorem interior_closedInterior_subset_domainOpens (i : Fin M.numCells) :
     interior (M.cell i).closedInterior ⊆ M.domainOpens := by
   rw [coe_domainOpens]
   exact interior_mono (M.closedInterior_subset_domain i)
+
+/-- The open simplex of any cell is contained in `M.domainOpens`. -/
+theorem interior_cell_subset_domainOpens (i : Fin M.numCells) :
+    (M.cell i).interior ⊆ (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · rintro x ⟨w, hw, hwI, -⟩
+    have h1 : w 0 = 1 := by simpa using hw
+    exact ((hwI 0).2.ne h1).elim
+  · have : NeZero d := ⟨hd.ne'⟩
+    rw [← (M.cell i).interior_closedInterior
+      ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)]
+    exact M.interior_closedInterior_subset_domainOpens i
 
 /-- The closed mesh region is the closure of its open domain. -/
 theorem closure_domainOpens :

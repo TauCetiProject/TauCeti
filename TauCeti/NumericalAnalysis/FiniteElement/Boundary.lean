@@ -33,9 +33,6 @@ open cells:
   and `frontier M.domain` is the union of the closed boundary facets
   (`TauCeti.SimplicialMesh.frontier_domain_eq_biUnion_isBoundaryFacet`).
 
-We also provide `TauCeti.SimplicialMesh.interior_cell_subset_domainOpens`, showing that the open
-simplex of every cell lies in `M.domainOpens`.
-
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
@@ -65,17 +62,6 @@ private theorem cellSpan (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) :
 private abbrev cellBasis (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) :
     AffineBasis (Fin (d + 1)) ℝ (EuclideanSpace ℝ (Fin d)) :=
   K.affineBasis (cellSpan K)
-
-/-- The open simplex of any cell is contained in `M.domainOpens`. -/
-theorem interior_cell_subset_domainOpens (M : SimplicialMesh d) (i : Fin M.numCells) :
-    (M.cell i).interior ⊆ (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) := by
-  rcases Nat.eq_zero_or_pos d with rfl | hd
-  · rintro x ⟨w, hw, hwI, -⟩
-    have h1 : w 0 = 1 := by simpa using hw
-    exact ((hwI 0).2.ne h1).elim
-  · have : NeZero d := ⟨hd.ne'⟩
-    rw [← (M.cell i).interior_closedInterior (cellSpan (M.cell i))]
-    exact M.interior_closedInterior_subset_domainOpens i
 
 end Barycentric
 
