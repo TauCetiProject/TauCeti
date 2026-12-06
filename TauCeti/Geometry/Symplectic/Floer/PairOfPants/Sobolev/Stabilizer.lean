@@ -127,8 +127,8 @@ first-order operator `D'` on `S` whose coefficient field `M'` is bounded by `B`,
 `M` where the height `s` on the end `q` is below `R`, and, read along `φ'_q`, is within `δ` of the
 translate `N(s - 2R, t)` where `s ≥ R`, almost everywhere, the stabilized operator
 `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)` with the glued stabilizer
-`j_R (σ₁, σ₂) = σ₁ + σ₂(· - 2R, ·)` (`TauCeti.Floer.endGluedStabilizer`) has a bounded linear
-right inverse of norm at most `C`. -/
+`j_R (σ₁, σ₂) = σ₁ + σ₂(· - 2R, ·)` (`TauCeti.ConformalBandChart.endGluedStabilizer`) has a
+bounded linear right inverse of norm at most `C`. -/
 theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm
     (q : Puncture) {M : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
@@ -171,7 +171,7 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isF
               ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × (S₁ × S₂),
             (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
               (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-                (endGluedStabilizer q S₁.subtypeL S₂.subtypeL R)).comp Q =
+                ((positiveEndBandChart q).endGluedStabilizer S₁.subtypeL S₂.subtypeL R)).comp Q =
               ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
   obtain ⟨S₁, hc₁, hS₁, ⟨T₁, hT₁⟩, Q₁, hQ₁⟩ :=
     hD.exists_isTopCompl_forall_ae_eq_zero_pairOfPants ENNReal.ofNat_ne_top

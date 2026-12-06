@@ -38,6 +38,9 @@ A morphism out of a pullback is determined by its values on pulled-back sections
 (`Scheme.Modules.pullback_hom_ext_of_isAffineOpen`), with its adjunction transpose evaluated by
 `Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply` and composite morphisms out of
 iterated pullbacks evaluated by `Scheme.Modules.pullbackComp_inv_comp_app_pullbackSections`.
+An isomorphism `g^* M ≅ N` matching pulled-back sections of `M` with sections of `N` induces one
+`(f ≫ g)^* M ≅ f^* N` matching their further pullbacks along `f`
+(`Scheme.Hom.exists_pullbackIso_comp_of_pullback`).
 Along equal morphisms, the identifications of pullbacks carry pulled-back sections to pulled-back
 sections (`Scheme.Modules.eqToHom_comp_app_pullbackSections`,
 `Scheme.Modules.pullbackCongr_comp_app_pullbackSections`).
@@ -276,6 +279,33 @@ lemma pullbackSectionsLE_comp_hom {W : Z.Opens} (hW : W ≤ f ⁻¹ᵁ V)
     ConcreteCategory.comp_apply, ConcreteCategory.id_apply] using congrArg
     (fun a : (pullback (f ≫ g)).obj M ⟶ (pullback (f ≫ g)).obj M ↦ a.app W
       (pullbackSectionsLE (f ≫ g) M U W _ s)) ((pullbackComp f g).app M).inv_hom_id
+
+/-- Pulling a morphism `φ` out of `g^* M` back along `f` and precomposing with the composition
+comparison sends a section pulled back along `f ≫ g` to the pullback along `f` of the value of
+`φ` on its pullback along `g`. -/
+lemma pullbackComp_inv_app_comp_map_app_pullbackSectionsLE {N : Y.Modules}
+    (φ : (pullback g).obj M ⟶ N) {W : Z.Opens} (hW : W ≤ f ⁻¹ᵁ V) (s : Γ(M, U)) :
+    ((pullbackComp f g).inv.app M ≫ (pullback f).map φ).app W
+      (pullbackSectionsLE (f ≫ g) M U W
+        (hW.trans (Set.preimage_mono (show (V : Set Y) ⊆ (g ⁻¹ᵁ U : Set Y) from hV))) s) =
+    pullbackSectionsLE f N V W hW (φ.app V (pullbackSectionsLE g M U V hV s)) := by
+  rw [Modules.Hom.comp_app, ConcreteCategory.comp_apply, pullbackSectionsLE_comp g M U f V hV hW,
+    pullbackSectionsLE_naturality]
+
+/-- An isomorphism `g^* M ≅ N` carrying the pullbacks along `g` of sections `t i` of `M` to
+sections `s i` of `N` induces an isomorphism `(f ≫ g)^* M ≅ f^* N` carrying the pullbacks along
+`f ≫ g` of the `t i` to the pullbacks along `f` of the `s i`. -/
+theorem exists_pullbackIso_comp_of_pullback {N : Y.Modules} (d : (pullback g).obj M ≅ N)
+    {ι : Type*} (t : ι → Γ(M, U)) (s : ι → Γ(N, V))
+    (hd : ∀ i, d.hom.app V (pullbackSectionsLE g M U V hV (t i)) = s i)
+    {W : Z.Opens} (hW : W ≤ f ⁻¹ᵁ V) :
+    ∃ e : (pullback (f ≫ g)).obj M ≅ (pullback f).obj N, ∀ i,
+      e.hom.app W (pullbackSectionsLE (f ≫ g) M U W
+        (hW.trans (Set.preimage_mono (show (V : Set Y) ⊆ (g ⁻¹ᵁ U : Set Y) from hV))) (t i)) =
+      pullbackSectionsLE f N V W hW (s i) := by
+  refine ⟨((pullbackComp f g).app M).symm ≪≫ (pullback f).mapIso d, fun i ↦ ?_⟩
+  rw [Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Functor.mapIso_hom,
+    pullbackComp_inv_app_comp_map_app_pullbackSectionsLE g M U f V hV d.hom hW, hd]
 
 /-- Along an open immersion `j`, the comparison `N|_Z ≅ j^* N` sends the restriction of a section
 `s` of `N` over `j(U)` to the pullback of `s` restricted to `U`. -/

@@ -128,7 +128,10 @@ characterization `TauCeti.AppellHumbertData.riemannChar_eq_one_iff` are new here
 `src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`), and
 `TauCeti.AppellHumbertData.twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace` from the proof
 of `New.ThetaTori.bddAbove_of_mem_sizes` (file `src/Lib/Shimura/GoodReduction/TorsionSizes.lean`),
-at the same commit.
+and `TauCeti.AppellHumbertData.deriv_twistedTranslate_comp_mul_ne_zero` from
+`New.CMLattice.deriv_twistedTranslate_theta_comp_mul_ne_zero` (file
+`grh/src/Lib/CM/Sigma/ThetaSections.lean`, generalized to `TauCeti.AppellHumbertData`), at the
+same commit.
 
 ## References
 
@@ -669,5 +672,30 @@ theorem twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace
       ((D - D') + ofAddChar ((D - D').riemannChar u₀)) = D := by
     rw [add_add_add_comm, add_sub_cancel, ← ofAddChar_mul, h_char, ofAddChar_one, add_zero]
   rwa [h_eq] at h1
+
+end TauCeti.AppellHumbertData
+
+namespace TauCeti.AppellHumbertData
+
+/-- Scaling by `a ≠ 0` and twisted translation by `u` preserve simplicity of zeros: if
+`D.twistedTranslate u g (a * z) = 0` and `deriv g (a * z + u) ≠ 0`, then
+`w ↦ D.twistedTranslate u g (a * w)` has a nonzero derivative at `z`. -/
+theorem deriv_twistedTranslate_comp_mul_ne_zero {L : Submodule ℤ ℂ} (D : AppellHumbertData L)
+    (u : ℂ) {g : ℂ → ℂ} {a z : ℂ} (ha : a ≠ 0) (hz : D.twistedTranslate u g (a * z) = 0)
+    (hg' : deriv g (a * z + u) ≠ 0) :
+    deriv (fun w : ℂ ↦ D.twistedTranslate u g (a * w)) z ≠ 0 := by
+  let e : ℂ → ℂ := fun w : ℂ ↦ exp (-(D.form u w + D.form u u / 2))
+  have hT : D.twistedTranslate u g = fun w : ℂ ↦ e w * g (w + u) :=
+    funext fun w ↦ by simp [e, twistedTranslate_apply]
+  have hg0 : g (a * z + u) = 0 := by
+    simpa [hT, e, exp_ne_zero] using hz
+  have he_diff : DifferentiableAt ℂ e (a * z) := by
+    dsimp only [e]
+    fun_prop
+  have hg_diff : DifferentiableAt ℂ (fun w : ℂ ↦ g (w + u)) (a * z) :=
+    (differentiableAt_of_deriv_ne_zero hg').comp (a * z) (differentiableAt_id.add_const u)
+  rw [deriv_comp_mul_left, hT, deriv_fun_mul he_diff hg_diff, hg0, mul_zero, zero_add,
+    deriv_comp_add_const]
+  exact smul_ne_zero ha (mul_ne_zero (exp_ne_zero _) hg')
 
 end TauCeti.AppellHumbertData

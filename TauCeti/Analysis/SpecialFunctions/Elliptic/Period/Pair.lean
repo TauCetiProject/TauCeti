@@ -25,8 +25,8 @@ a period pair `L`:
 
 * `PeriodPair.countable_lattice`, `PeriodPair.eventually_notMem_lattice`: the lattice is countable
   and avoided by a punctured neighbourhood of every point;
-* `PeriodPair.eq_of_eqOn_compl_lattice`: continuous functions that agree off the lattice are
-  equal;
+* `PeriodPair.eq_of_eqOn_compl_lattice`, `PeriodPair.eq_of_eqOn_add_notMem_lattice`: continuous
+  functions that agree off the lattice, or off a translate of it, are equal;
 * `PeriodPair.differentiable_of_periodic`: a lattice-periodic function that is differentiable at
   `0` and off the lattice is entire.
 
@@ -126,6 +126,11 @@ lemma eventually_notMem_lattice (l₀ : ℂ) : ∀ᶠ u in 𝓝[≠] l₀, u ∉
 lemma eq_of_eqOn_compl_lattice {f g : ℂ → ℂ} (hf : Continuous f) (hg : Continuous g)
     (h : Set.EqOn f g (L.lattice : Set ℂ)ᶜ) : f = g :=
   hf.ext_on (L.countable_lattice.dense_compl ℝ) hg h
+
+/-- Two continuous functions that agree off the translate `Λ - t` of the lattice are equal. -/
+lemma eq_of_eqOn_add_notMem_lattice (t : ℂ) {f g : ℂ → ℂ} (hf : Continuous f)
+    (hg : Continuous g) (h : Set.EqOn f g {w | w + t ∉ L.lattice}) : f = g :=
+  hf.ext_on ((L.countable_lattice.preimage (add_left_injective t)).dense_compl ℝ) hg h
 
 /-- A function that is periodic under every lattice vector, differentiable at `0` and
 differentiable off the lattice is differentiable everywhere. -/
