@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 public import TauCeti.AlgebraicGeometry.Modules.Dual
+public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
-import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 
 /-!
@@ -324,6 +324,24 @@ def homEquivSectionsTensorProductDual (A B : InvertibleSheaf X) :
   (A.homEquivUnitHom B.obj).trans <|
     ((Iso.refl _).homCongr (tensorProductObjIso B A.dual).symm).trans
       (tensorProduct B A.dual).obj.unitHomEquivTop
+
+/-- The section corresponding to a morphism is obtained by transporting its unit morphism
+to the underlying sheaf of the tensor product line bundle. -/
+lemma homEquivSectionsTensorProductDual_apply (A B : InvertibleSheaf X) (f : A.obj ⟶ B.obj) :
+    A.homEquivSectionsTensorProductDual B f =
+      (tensorProduct B A.dual).obj.unitHomEquivTop
+        (A.homEquivUnitHom B.obj f ≫ (tensorProductObjIso B A.dual).inv) :=
+  (rfl)
+
+/-- The morphism corresponding to a section is obtained by transporting its unit morphism
+along the underlying tensor product isomorphism and applying the inverse Hom comparison. -/
+lemma homEquivSectionsTensorProductDual_symm_apply (A B : InvertibleSheaf X)
+    (s : Γ((tensorProduct B A.dual).obj, ⊤)) :
+    (A.homEquivSectionsTensorProductDual B).symm s =
+      (A.homEquivUnitHom B.obj).symm
+        ((tensorProduct B A.dual).obj.unitHomEquivTop.symm s ≫
+          (tensorProductObjIso B A.dual).hom) :=
+  (rfl)
 
 /-- Twist a morphism `φ : L₁.obj ⟶ L₂.obj` of line bundles by `L₂.dual`, producing an
 `𝒪_X`-linear functional `(L₁ ⊗ L₂.dual).obj ⟶ 𝟙_ X.Modules`. -/
