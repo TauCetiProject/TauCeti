@@ -15,9 +15,11 @@ import TauCeti.Analysis.Analytic.Order
 For a period pair `L` (`PeriodPair`) and `t ∉ L.lattice`, the translated theta function
 `L.translatedTheta t` has simple zeros on `-t + L.lattice`
 (`PeriodPair.analyticOrderAt_translatedTheta`). Consequently, for any `a ≠ 0` and `u : ℂ`, every
-zero of the scaled twisted translate `z ↦ (T_u (L.translatedTheta t)) (a * z)` is simple, so the
-division theorems `TauCeti.AppellHumbertData.exists_mul_eq_of_mem_thetaSpace` and
-`TauCeti.AppellHumbertData.exists_eq_smul_of_mem_thetaSpace` apply to it.
+zero of the scaled twisted translate `z ↦ (T_u (L.translatedTheta t)) (a * z)` is simple,
+supplying the simple-zero hypothesis `h_simple` of
+`TauCeti.AppellHumbertData.exists_mul_eq_of_mem_thetaSpace` and
+`TauCeti.AppellHumbertData.exists_eq_smul_of_mem_thetaSpace` (when the scaled twisted translate
+lies in a theta space).
 
 Write `D_θ = ZLattice.sigmaSignData L.lattice +
 AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)` for the
@@ -68,22 +70,10 @@ theorem deriv_twistedTranslate_translatedTheta_comp_mul_ne_zero (L : PeriodPair)
     deriv (fun w : ℂ ↦
       (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) (a * w)) z ≠
       0 := by
-  set D := ZLattice.sigmaSignData L.lattice
-  let e : ℂ → ℂ := fun w : ℂ ↦ exp (-(D.form u w + D.form u u / 2))
-  have hT : D.twistedTranslate u (L.translatedTheta t) = fun w : ℂ ↦
-      e w * L.translatedTheta t (w + u) :=
-    funext fun w ↦ by simp [e, AppellHumbertData.twistedTranslate_apply]
   have hθ : L.translatedTheta t (a * z + u) = 0 := by
-    simpa [hT, e, exp_ne_zero] using hz
-  have he_diff : DifferentiableAt ℂ e (a * z) := by
-    dsimp only [e]
-    fun_prop
-  have hθ_diff : DifferentiableAt ℂ (fun w : ℂ ↦ L.translatedTheta t (w + u)) (a * z) := by
-    fun_prop
-  rw [deriv_comp_mul_left, hT, deriv_fun_mul he_diff hθ_diff, hθ, mul_zero, zero_add,
-    deriv_comp_add_const]
-  exact smul_ne_zero ha (mul_ne_zero (exp_ne_zero _)
-    (L.deriv_translatedTheta_ne_zero ht ((L.translatedTheta_eq_zero_iff ht).mp hθ)))
+    simpa [AppellHumbertData.twistedTranslate_apply, exp_ne_zero] using hz
+  exact (ZLattice.sigmaSignData L.lattice).deriv_twistedTranslate_comp_mul_ne_zero u ha hz
+    (L.deriv_translatedTheta_ne_zero ht ((L.translatedTheta_eq_zero_iff ht).mp hθ))
 
 /-- Any section `f ∈ ((m + 1) • D_θ).thetaSpace` vanishing at `-t` (`t ∉ L.lattice`) factors as
 `c * L.translatedTheta t` with `c ∈ (m • D_θ).thetaSpace`, where

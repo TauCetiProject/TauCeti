@@ -43,16 +43,23 @@ that differ by an entire factor.
   are simple and a theta function `f` of `D'` vanishes at every zero of `g`, then `f = c * g` for a
   theta function `c` of `D' - D` (`TauCeti.AppellHumbertData.exists_mul_eq_of_mem_thetaSpace`).
   When `D' = D` and `L` is a full lattice, the quotient `c` is constant
-  (`TauCeti.AppellHumbertData.exists_eq_smul_of_mem_thetaSpace`).
+  (`TauCeti.AppellHumbertData.exists_eq_smul_of_mem_thetaSpace`). Scaling and twisted translation
+  preserve simplicity of zeros
+  (`TauCeti.AppellHumbertData.deriv_twistedTranslate_comp_mul_ne_zero`).
 
-The statements for full lattices follow from the quotient statements and the classification of the
-theta functions without zeros, `TauCeti.AppellHumbertData.eq_exp_of_ne_zero`, which is the
-uniqueness in the Appell–Humbert theorem: a datum whose factor of automorphy is trivialised by a
-function without zeros has zero Riemann form and trivial semicharacter. They are its consequences
-for two data that share a nonzero theta function up to a factor without zeros. In the converse
-direction, `TauCeti.AppellHumbertData.exp_mul_mem_thetaSpace` says that for two data with the same
-Riemann form and semicharacter the factor `exp ((B' (z, z) - B (z, z)) / 2)` carries the theta
-functions of `D` to those of `D'`.
+The full-lattice statements with nowhere-vanishing factors
+(`TauCeti.AppellHumbertData.eq_exp_mul_of_mul_mem_thetaSpace` and
+`TauCeti.AppellHumbertData.exists_ne_zero_forall_eq_mul_exp_mul`) follow from the quotient
+statements and the classification of the theta functions without zeros,
+`TauCeti.AppellHumbertData.eq_exp_of_ne_zero`, which is the uniqueness in the Appell–Humbert
+theorem: a datum whose factor of automorphy is trivialised by a function without zeros has zero
+Riemann form and trivial semicharacter. In the converse direction,
+`TauCeti.AppellHumbertData.exp_mul_mem_thetaSpace` says that for two data with the same Riemann
+form and semicharacter the factor `exp ((B' (z, z) - B (z, z)) / 2)` carries the theta functions of
+`D` to those of `D'`. On `V = ℂ`, `TauCeti.AppellHumbertData.exists_eq_smul_of_mem_thetaSpace`
+instead follows from `TauCeti.AppellHumbertData.exists_mul_eq_of_mem_thetaSpace` and
+`TauCeti.AppellHumbertData.apply_smul_of_riemannForm_nonpos` (since the quotient `q` lies in the
+theta space of `D - D = 0` and may vanish).
 
 ## References
 
@@ -208,5 +215,26 @@ theorem exists_eq_smul_of_mem_thetaSpace [DiscreteTopology L] [IsZLattice ℝ L]
     simpa using apply_smul_of_riemannForm_nonpos hq 1 (by simp) z
   refine ⟨q 0, funext fun z ↦ ?_⟩
   rw [← hqg, Pi.mul_apply, Pi.smul_apply, smul_eq_mul, hconst z]
+
+/-- Scaling by `a ≠ 0` and twisted translation by `u` preserve simplicity of zeros: if
+`D.twistedTranslate u g (a * z) = 0` and `deriv g (a * z + u) ≠ 0`, then
+`w ↦ D.twistedTranslate u g (a * w)` has a nonzero derivative at `z`. -/
+theorem deriv_twistedTranslate_comp_mul_ne_zero (D : AppellHumbertData L) (u : ℂ) {g : ℂ → ℂ}
+    {a z : ℂ} (ha : a ≠ 0) (hz : D.twistedTranslate u g (a * z) = 0)
+    (hg' : deriv g (a * z + u) ≠ 0) :
+    deriv (fun w : ℂ ↦ D.twistedTranslate u g (a * w)) z ≠ 0 := by
+  let e : ℂ → ℂ := fun w : ℂ ↦ exp (-(D.form u w + D.form u u / 2))
+  have hT : D.twistedTranslate u g = fun w : ℂ ↦ e w * g (w + u) :=
+    funext fun w ↦ by simp [e, twistedTranslate_apply]
+  have hg0 : g (a * z + u) = 0 := by
+    simpa [hT, e, exp_ne_zero] using hz
+  have he_diff : DifferentiableAt ℂ e (a * z) := by
+    dsimp only [e]
+    fun_prop
+  have hg_diff : DifferentiableAt ℂ (fun w : ℂ ↦ g (w + u)) (a * z) :=
+    (differentiableAt_of_deriv_ne_zero hg').comp (a * z) (differentiableAt_id.add_const u)
+  rw [deriv_comp_mul_left, hT, deriv_fun_mul he_diff hg_diff, hg0, mul_zero, zero_add,
+    deriv_comp_add_const]
+  exact smul_ne_zero ha (mul_ne_zero (exp_ne_zero _) hg')
 
 end TauCeti.AppellHumbertData
