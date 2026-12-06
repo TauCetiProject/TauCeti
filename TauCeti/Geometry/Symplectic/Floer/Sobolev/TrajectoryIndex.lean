@@ -11,6 +11,7 @@ import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.ModelData
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Instances.AddCircle.Coe
@@ -49,7 +50,9 @@ The proof passes through three operators with the same index.
   So `D_u` has the index of the operator `D₀` of the model data `(i, 0, H_{(s, t)})`, with the
   complex structure `i` and the continuation homotopy `H` from `H₋` to `H₊`
   (`TauCeti.Floer.continuationHomotopy`), along the model map
-  `u₀(s, t) = x₋(t) + β(s) (x₊(t) - x₋(t))`, where `β` is `Real.smoothTransition`.
+  `u₀(s, t) = x₋(t) + β(s) (x₊(t) - x₋(t))` (`TauCeti.loopInterpolation`), where `β` is
+  `Real.smoothTransition`
+  (`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_loopInterpolation`).
 * **Paths of loops.** Since `u₀` and `H` have period one in `t`, the linearized vector fields
   `S₀(s, t) = dX_{H_{(s, t)}}(u₀(s, t))` form a continuous path of loops, equal to `S₋` for `s ≤ 0`
   and to `S₊` for `s ≥ 1`, and `D₀` is the realization of `∂s + i (∂t - S₀(s, t))`
@@ -144,95 +147,6 @@ private theorem symm_and_isInvertible_I_smul_loopOperator (ω : SymplecticForm F
     CircleSobolev.real_inner_I_smul_loopOperator_comm 1 S' hsymp a b
 
 /-! ### The model data -/
-
-/-- **Passing to the model data.** Under the hypotheses of
-`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible`, the index of
-`D_u` is the index of the operator of the model data `(i, 0, H_{(s, t)})` along any `C¹` map `u₀`
-with the same asymptotic orbits and slice defects tending to zero. -/
-private theorem index_floerSobolevOperator_eq_continuationHomotopy (ω : SymplecticForm F)
-    (hω : ∀ v w, ω v w = (inner ℂ v w).im) {J : ℝ × ℝ → F → AlmostComplexStructure F}
-    {Ks Kt : ℝ × ℝ → F → ℝ} {Hm Hp : ℝ → F → ℝ} {Jm Jp : ℝ → F → AlmostComplexStructure F}
-    {R : ℝ} {u u₀ : ℝ × ℝ → F} (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
-    (hJ : ContDiff ℝ 1 fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt))
-    (hJc : ∀ z y, ω.Compatible (J z y)) (hu : ContDiff ℝ 1 u) (hu₀ : ContDiff ℝ 1 u₀)
-    {Km : ℝ≥0} (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension Hm))
-    (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHmper : Periodic Hm 1) {xm : ℝ → F}
-    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t) (hxmper : Periodic xm 1)
-    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hXm 0 1) (xm 0))
-    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
-    (hδm : TendstoUniformlyOn
-      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u (s, t)) 0 atBot
-        (Icc 0 1))
-    (hu₀xm : TendstoUniformlyOn (fun s t ↦ u₀ (s, t)) xm atBot (Icc 0 1))
-    (hδ₀m : TendstoUniformlyOn
-      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u₀ (s, t)) 0 atBot
-        (Icc 0 1))
-    {Kp : ℝ≥0} (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension Hp))
-    (hHp : ContDiff ℝ 3 (uncurry Hp)) (hHpper : Periodic Hp 1) {xp : ℝ → F}
-    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) (hxpper : Periodic xp 1)
-    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hXp 0 1) (xp 0))
-    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
-    (hδp : TendstoUniformlyOn
-      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u (s, t)) 0 atTop
-        (Icc 0 1))
-    (hu₀xp : TendstoUniformlyOn (fun s t ↦ u₀ (s, t)) xp atTop (Icc 0 1))
-    (hδ₀p : TendstoUniformlyOn
-      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u₀ (s, t)) 0 atTop
-        (Icc 0 1)) :
-    (ω.floerSobolevOperator 2 (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
-        u).index =
-      (ω.floerSobolevOperator 2
-        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (Floer.continuationHomotopy Hm Hp) u₀).index := by
-  let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
-  have hJ₀c : ∀ (_ : ℝ × ℝ) (_ : F), ω.Compatible (AlmostComplexStructure.ofComplexModule F) :=
-    fun _ _ ↦ ω.compatible_ofComplexModule_of_forall_eq_im_inner hω
-  have hKtD : ContDiff ℝ 2 (uncurry (Floer.continuationHomotopy Hm Hp)) :=
-    Floer.contDiff_uncurry_continuationHomotopy (hHm.of_le (by norm_num))
-      (hHp.of_le (by norm_num))
-  -- The model data are cylindrical near the ends with radius `1`: they are the continuation data
-  -- of the constant families `i`.
-  have hcylD : Floer.IsCylindricalNearEnds (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-      (fun _ _ ↦ 0) (Floer.continuationHomotopy Hm Hp)
-      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) Hm Hp 1 u := by
-    have h := Floer.isCylindricalNearEnds_continuationHomotopy (hJ₀c 0 0)
-      (hJmt := fun _ _ ↦ (hJ₀c 0 0).tames) (hJpt := fun _ _ ↦ (hJ₀c 0 0).tames) contDiff_const
-      contDiff_const (hHm.of_le (by norm_num)) (hHp.of_le (by norm_num)) u
-    rwa [funext₂ (Floer.continuationAlmostComplex_self (hJ₀c 0 0) (J₁ := fun _ _ ↦
-      AlmostComplexStructure.ofComplexModule F))] at h
-  -- The given operator is Fredholm, hence so is the model operator along `u`.
-  have hF := ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible hω hcyl hJ hKs hKt hJc
-    hu hXm hHm hHmper hxm hxmper hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp
-  have hFD := (ω.isFredholm_floerSobolevOperator_iff_of_cylindrical_data hcyl hcylD hJ hKs hKt
-    contDiff_const contDiff_const hKtD hJc hJ₀c hu hXm hxm hndm huxm hδm hXp hxp hndp huxp
-    hδp).1 hF
-  -- Change the map from `u₀` to `u`, then the data from the model data to the given data.
-  rw [ω.index_floerSobolevOperator_eq_of_cylindrical hcylD contDiff_const contDiff_const hKtD hJ₀c
-      hu hu₀ hXm hxm hndm huxm hδm hu₀xm hδ₀m hXp hxp hndp huxp hδp hu₀xp hδ₀p hFD,
-    ω.index_floerSobolevOperator_eq_of_cylindrical_data hcyl hcylD hJ hKs hKt contDiff_const
-      contDiff_const hKtD hJc hJ₀c hu hXm hxm hndm huxm hδm hXp hxp hndp huxp hδp hF]
-
-omit [FiniteDimensional ℂ F] in
-/-- **The model map.** For `C¹` loops `x₋` and `x₊` of period one, the map
-`u₀(s, t) = x₋(t) + β(s) (x₊(t) - x₋(t))`, with `β = Real.smoothTransition`, is `C¹`, has period one
-in `t`, and agrees with `(s, t) ↦ x₋(t)` near every point with `s < 0` and with `(s, t) ↦ x₊(t)`
-near every point with `s > 1`. -/
-private theorem exists_contDiff_eventuallyEq_of_lt_zero_of_one_lt {xm xp : ℝ → F}
-    (hxm : ContDiff ℝ 1 xm) (hxp : ContDiff ℝ 1 xp) (hxmper : Periodic xm 1)
-    (hxpper : Periodic xp 1) :
-    ∃ u₀ : ℝ × ℝ → F, ContDiff ℝ 1 u₀ ∧ (∀ s t, u₀ (s, t + 1) = u₀ (s, t)) ∧
-      (∀ z : ℝ × ℝ, z.1 < 0 → u₀ =ᶠ[𝓝 z] fun w ↦ xm w.2) ∧
-      (∀ z : ℝ × ℝ, 1 < z.1 → u₀ =ᶠ[𝓝 z] fun w ↦ xp w.2) := by
-  refine ⟨fun w ↦ xm w.2 + Real.smoothTransition w.1 • (xp w.2 - xm w.2),
-    (hxm.comp contDiff_snd).add ((Real.smoothTransition.contDiff.comp contDiff_fst).smul
-      ((hxp.comp contDiff_snd).sub (hxm.comp contDiff_snd))),
-    fun s t ↦ by simp only [hxmper t, hxpper t], fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds hz] with w hw
-    simp [Real.smoothTransition.zero_of_nonpos (le_of_lt hw)]
-  · filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hz] with w hw
-    simp [Real.smoothTransition.one_of_one_le (le_of_lt hw)]
 
 /-- **The linearized vector fields along the model data.** Let `u₀` be a continuous map of period
 one in `t` which agrees with `(s, t) ↦ x₋(t)` near every point with `s < 0` and with
@@ -384,19 +298,17 @@ theorem index_floerSobolevOperator_eq_familyDomainTrajectoryOperator (ω : Sympl
     (ω.floerSobolevOperator 2 (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
         u).index =
       (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL).index := by
-  -- The model map `u₀` from `x₋` to `x₊`.
-  obtain ⟨u₀, hu₀, hu₀per, hu₀m, hu₀p⟩ := exists_contDiff_eventuallyEq_of_lt_zero_of_one_lt
-    (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHm.of_le (by norm_num)) hxm)
-    (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHp.of_le (by norm_num)) hxp)
-    hxmper hxpper
-  obtain ⟨hu₀xm, hδ₀m⟩ := tendstoUniformly_and_sliceDefect_of_eventuallyEq hxm
-    ((eventually_lt_atBot 0).mono fun s hs t ↦ hu₀m (s, t) hs)
-  obtain ⟨hu₀xp, hδ₀p⟩ := tendstoUniformly_and_sliceDefect_of_eventuallyEq hxp
-    ((eventually_gt_atTop 1).mono fun s hs t ↦ hu₀p (s, t) hs)
-  rw [index_floerSobolevOperator_eq_continuationHomotopy ω hω hcyl hJ hKs hKt hJc hu hu₀ hXm hHm
-    hHmper hxm hxmper hndm huxm hδm hu₀xm.tendstoUniformlyOn hδ₀m.tendstoUniformlyOn hXp hHp
-    hHpper hxp hxpper hndp huxp hδp hu₀xp.tendstoUniformlyOn hδ₀p.tendstoUniformlyOn]
-  exact index_continuationHomotopy_eq_familyDomainTrajectoryOperator ω hω hu₀ hu₀per hXm hHm
-    hHmper hxm hxmper hndm hu₀m hXp hHp hHpper hxp hxpper hndp hu₀p hS hSm hSp hbot htop hAL
+  -- Pass to the model data `(i, 0, H_{(s, t)})` along the model map
+  -- `u₀ = x₋ + β(s) (x₊ - x₋)`, whose index is that of the trajectory operator.
+  rw [index_floerSobolevOperator_eq_loopInterpolation ω hω hXm hHm hHmper hXp hHp hHpper hxm
+    hxmper hndm hxp hxpper hndp hcyl hJ hKs hKt hJc hu huxm hδm huxp hδp]
+  exact index_continuationHomotopy_eq_familyDomainTrajectoryOperator ω hω
+    (contDiff_loopInterpolation
+      (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHm.of_le (by norm_num)) hxm)
+      (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHp.of_le (by norm_num)) hxp))
+    (fun s t ↦ by simp only [loopInterpolation, hxmper t, hxpper t]) hXm hHm hHmper hxm
+    hxmper hndm (fun _ ↦ eventuallyEq_loopInterpolation_of_fst_neg xm xp) hXp hHp hHpper hxp
+    hxpper hndp (fun _ ↦ eventuallyEq_loopInterpolation_of_one_lt_fst xm xp) hS hSm hSp hbot htop
+    hAL
 
 end TauCeti.SymplecticForm
