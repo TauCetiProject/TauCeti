@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.HaarAve
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Existence
+import TauCeti.RepresentationTheory.Compact.Haar
 
 /-!
 # Invariant Hermitian connections by Haar averaging
@@ -326,10 +327,7 @@ theorem exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_an
   -- Its Haar average for the normalized Haar measure.
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
   borelize G
-  let μ : Measure G := Measure.haarMeasure ⊤
-  have hμ := Measure.haarMeasure_self (G := G) (K₀ := ⊤)
-  rw [TopologicalSpace.PositiveCompacts.coe_top] at hμ
-  have : IsProbabilityMeasure μ := ⟨hμ⟩
+  let μ : Measure G := haarProb G
   exact ⟨Φ.averageCovariantDerivative hΦ cov μ,
     Φ.contMDiffCovariantDerivative_averageCovariantDerivative hΦ cov μ,
     Φ.isMetricCompatible_averageCovariantDerivative hΦ cov μ hiso hmet,

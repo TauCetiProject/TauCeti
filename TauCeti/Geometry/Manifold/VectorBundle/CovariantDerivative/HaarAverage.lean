@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.RepresentationTheory.Compact.Haar
 
 /-!
 # Invariant connections by Haar averaging
@@ -488,10 +489,7 @@ theorem LinearBundleAction.exists_contMDiffCovariantDerivative_smul_section
     (I := IB) (F := F) (V := E) (n := ⊤) (k := ∞) (by simp)
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
   borelize G
-  let μ : Measure G := Measure.haarMeasure ⊤
-  have hμ := Measure.haarMeasure_self (G := G) (K₀ := ⊤)
-  rw [TopologicalSpace.PositiveCompacts.coe_top] at hμ
-  have : IsProbabilityMeasure μ := ⟨hμ⟩
+  let μ : Measure G := haarProb G
   exact ⟨Φ.averageCovariantDerivative hΦ cov μ,
     Φ.contMDiffCovariantDerivative_averageCovariantDerivative hΦ cov μ,
     fun g _ _ hσ ↦ Φ.averageCovariantDerivative_smul_section hΦ cov μ g hσ⟩
