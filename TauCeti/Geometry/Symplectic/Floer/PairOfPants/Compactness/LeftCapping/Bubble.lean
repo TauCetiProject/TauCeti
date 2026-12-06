@@ -87,8 +87,8 @@ smooth almost complex structure. There are a threshold `δ > 0` and quanta `κ(c
 `c ∈ C`, `z ∈ S₁` with the following property. Let `uₖ` be smooth maps from `S₁` to `M` solving
 the Floer equation `(du - X_{K_{cₖ}})^{0,1} = 0` there for `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose
 loops along the input end at `1` and along the output end recentred at `cₖ` converge pointwise to
-loops `x₁ₖ` and `x_∞ₖ`, with integrable energy and area densities over `S = ℂ ∖ {0, 1}` and
-topological energy at most `A`. Then there are a subsequence `φ`, a limit `c₀ ∈ C` of the
+loops `x₁ₖ` and `x_∞ₖ`, with integrable area densities over `S = ℂ ∖ {0, 1}` and topological
+energy at most `A`. Then there are a subsequence `φ`, a limit `c₀ ∈ C` of the
 parameters `c_{φ n}`, a finite set `Z ⊆ S₁`, a map `v` and masses `m` such that, along `φ`, the
 conclusions of the energy theorem
 `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_cappedExchange_ne_one`
@@ -143,10 +143,6 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedE
         (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ k t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -231,11 +227,20 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedE
       (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left) fun q hq ↦ (hDW hq).2.2)
       (fun D hD hDW ↦ exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le hω hH hHs
         hL hD (fun q hq ↦ (hDW hq).2.2) he) he he_inj hJ₀
-  refine ⟨δ, hδ, κ, hκ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, κ, hκ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE⟩ := hacc hcC hu hfl hx₁ hxinf hint harea htop
-  -- The capped domain `S₁` is the pair of pants `S` up to the null set `{0}`, so the energy
-  -- densities are integrable over `S₁`.
+    hmE⟩ := hacc hcC hu hfl hx₁ hxinf harea htop
+  -- The energy densities are integrable over `S`, since the end loops converge, hence over the
+  -- capped domain `S₁`, which is `S` up to the null set `{0}`.
+  have hSS₁ : thricePuncturedSphereReal ⊆ S₁ := fun z hz ↦
+    (mem_thricePuncturedSphereReal_iff.1 hz).2
+  have hint (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
+      (((hu k).mono hSS₁).of_le (by norm_cast)) (hx₁ k) (hxinf k) (harea k)
+      (J := fun z ↦ J (c k) z (u k z))
+      (fun z hz ↦ hJt (c k, z) (hCW ⟨hcC k, hSS₁ hz⟩) (hSS₁ hz) _)
+      (fun z hz ↦ hfl k z (hSS₁ hz))
   have hint₁ (n : ℕ) := (hint n).mono_set_ae (show S₁ ≤ᵐ[volume] thricePuncturedSphereReal by
     filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz _ using hz)
   exact ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,

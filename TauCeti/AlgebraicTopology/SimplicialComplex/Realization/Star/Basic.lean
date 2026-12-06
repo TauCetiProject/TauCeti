@@ -77,6 +77,39 @@ theorem isOpen_biInter_openStarRealization (σ : Finset ι) :
     IsOpen (⋂ v ∈ σ, K.openStarRealization v) :=
   isOpen_biInter_finset fun v _ => K.isOpen_openStarRealization v
 
+/-- The points all of whose coordinates outside a finite set `s` are smaller than `ε` form an
+open subset of the realization. -/
+theorem isOpen_setOf_forall_notMem_lt (s : Finset ι) (ε : ℝ) :
+    IsOpen {y : Realization K | ∀ v ∉ s, y.val v < ε} := by
+  classical
+  rcases le_or_gt ε 0 with hε | hε
+  · -- Coordinates are nonnegative, so the condition does not depend on the point.
+    convert isOpen_const (p := ∀ v, v ∈ s) using 1
+    ext y
+    refine ⟨fun h v ↦ by_contra fun hv ↦ ?_, fun h v hv ↦ absurd (h v) hv⟩
+    linarith [h v hv, Realization.nonneg K y v]
+  rw [← isClosed_compl_iff, isClosed_iff_faceInclusion]
+  intro σ
+  -- Over the closed simplex of `σ`, only the finitely many vertices of `σ` outside `s` matter.
+  have heq : faceInclusion K σ ⁻¹' {y : Realization K | ∀ v ∉ s, y.val v < ε}ᶜ =
+      ⋃ w ∈ σ.val \ s, {z | ε ≤ (faceInclusion K σ z).val w} := by
+    ext z
+    simp only [mem_preimage, mem_compl_iff, mem_ofPred_eq, not_forall, not_lt, mem_iUnion,
+      exists_prop, Finset.mem_sdiff]
+    constructor
+    · rintro ⟨w, hw, hle⟩
+      refine ⟨w, ⟨?_, hw⟩, hle⟩
+      by_contra hwσ
+      have hz : (faceInclusion K σ z).val w = 0 := by
+        rw [faceInclusion_val]
+        exact Finsupp.notMem_support_iff.mp fun h ↦ hwσ (StandardSimplex.support_subset z h)
+      linarith
+    · rintro ⟨w, ⟨-, hw⟩, hle⟩
+      exact ⟨w, hw, hle⟩
+  rw [heq]
+  exact isClosed_biUnion_finset fun w _ ↦ isClosed_le continuous_const
+    ((continuous_apply w).comp ((continuous_realization_coe K).comp (continuous_faceInclusion K σ)))
+
 /-- The open simplex of a maximal face, the points whose carrier is that face, is open: by
 maximality it is the intersection of the open stars of the vertices of the face. -/
 theorem isOpen_setOf_support_eq_of_maximal {σ : Finset ι} (hσ : Maximal (· ∈ K) σ) :

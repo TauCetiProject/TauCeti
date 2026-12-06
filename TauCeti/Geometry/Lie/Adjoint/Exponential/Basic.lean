@@ -22,6 +22,8 @@ follow from the Lie-group structure.
   integral curves and their basepoints through `tangentAd`.
 * `TauCeti.Lie.conj_mulInvariantExp`: conjugating `mulInvariantExp X` by `g` gives the
   exponential of `tangentAd g X`.
+* `TauCeti.Lie.conj_mulInvariantExp_eq_adjointContinuousLinearEquiv`: the same formula with
+  `adjointContinuousLinearEquiv g X` in place of `tangentAd g X`.
 * `TauCeti.Lie.conj_lieExp`: conjugating `lieExp X` by `g` gives the exponential of `Ad g X`.
 -/
 
@@ -86,6 +88,18 @@ theorem conj_mulInvariantExp (g : G) (X : GroupLieAlgebra I G) :
   rw [mulInvariantExp_eq_mulInvariantIntegralCurve,
     mulInvariantExp_eq_mulInvariantIntegralCurve]
   simp
+
+/-- Conjugating `mulInvariantExp X` by `g` gives the exponential of
+`adjointContinuousLinearEquiv g X`, the form of `conj_mulInvariantExp` with the adjoint action as a
+continuous linear automorphism. -/
+theorem conj_mulInvariantExp_eq_adjointContinuousLinearEquiv (g : G) (X : GroupLieAlgebra I G) :
+    let _ : T2Space G := I.t2Space_of_lieGroup 3
+    g * mulInvariantExp (I := I) (G := G) X * g⁻¹ =
+      mulInvariantExp (adjointContinuousLinearEquiv (I := I) g X) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup 3
+  dsimp only
+  rw [conj_mulInvariantExp, tangentAd_apply, adjointContinuousLinearMap_eq_coe,
+    ContinuousLinearEquiv.coe_coe]
 
 end Tangent
 

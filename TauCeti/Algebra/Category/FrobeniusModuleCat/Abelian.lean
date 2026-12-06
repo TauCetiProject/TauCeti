@@ -60,6 +60,10 @@ instance : (forget σ).Additive :=
 instance : HasFiniteBiproducts (FrobeniusModuleCat σ) :=
   HasFiniteBiproducts.of_hasFiniteCoproducts
 
+/-- Binary direct sums `M ⊞ N` of linearized modules exist for every ring endomorphism. -/
+instance : HasBinaryBiproducts (FrobeniusModuleCat σ) :=
+  hasBinaryBiproducts_of_finite_biproducts _
+
 /-- Linearized Frobenius modules form an abelian category whenever extension of scalars along
 the endomorphism preserves finite limits, in particular for every ring automorphism. -/
 noncomputable instance [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)] :

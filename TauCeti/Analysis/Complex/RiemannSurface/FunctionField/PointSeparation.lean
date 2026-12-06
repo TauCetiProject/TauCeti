@@ -156,7 +156,7 @@ finite holomorphic map from a compact connected Riemann surface, and let `ℂ(t)
 pullback along `β`. Then some meromorphic function generates `M(X)` over `ℂ(t)`. -/
 theorem exists_adjoin_simple_eq_top
     (h : algebraMap (RatFunc ℂ) (MeromorphicFunction X) =
-      ((comapₐ β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom) :
+      ((comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom) :
     ∃ f : MeromorphicFunction X, IntermediateField.adjoin (RatFunc ℂ) {f} = ⊤ := by
   obtain ⟨y₀, hy₀⟩ := β.finite_branchValues.infinite_compl.nonempty
   obtain ⟨f, hf, hinj⟩ := exists_forall_ne_infty_and_injOn (β.finite_fiber y₀)
@@ -168,7 +168,7 @@ Riemann surface, and let `ℂ(t)` act on `M(X)` by pullback along
 `β`. Then `M(X)` has degree exactly `deg β` over `ℂ(t)`. -/
 theorem finrank_ratFunc_eq_degree
     (h : algebraMap (RatFunc ℂ) (MeromorphicFunction X) =
-      ((comapₐ β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom) :
+      ((comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom) :
     Module.finrank (RatFunc ℂ) (MeromorphicFunction X) = degree β := by
   obtain ⟨y₀, hy₀⟩ := β.finite_branchValues.infinite_compl.nonempty
   exact finrank_ratFunc_eq_degree_of_pairwise_separated_fiber β h hy₀
@@ -178,7 +178,7 @@ theorem finrank_ratFunc_eq_degree
 finite-dimensional over `ℂ(t)`. -/
 theorem finiteDimensional_ratFunc
     (h : algebraMap (RatFunc ℂ) (MeromorphicFunction X) =
-      ((comapₐ β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom) :
+      ((comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom) :
     FiniteDimensional (RatFunc ℂ) (MeromorphicFunction X) :=
   Module.finite_of_finrank_pos (by rw [finrank_ratFunc_eq_degree β h]; exact degree_pos β)
 
@@ -189,7 +189,7 @@ connected Riemann surface carries a finite holomorphic map `β` to the sphere, a
 over the rational functions pulled back along `β`. -/
 theorem isFunctionField : IsFunctionField ℂ (MeromorphicFunction X) := by
   obtain ⟨β, -⟩ := exists_finiteHolomorphicMap_degree_le_analyticGenus_add_one (X := X)
-  let := ((comapₐ β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom.toAlgebra
+  let := ((comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom.toAlgebra
   have := isScalarTower_ratFunc β rfl
   have := finiteDimensional_ratFunc β rfl
   exact (IsFunctionField.ratFunc ℂ).finite_extension

@@ -9,8 +9,15 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Finite
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Data.Set.Card
 
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+
 /-!
-# Counting images of a finite set under two homomorphisms
+# Counting a finite subset of a group through the fibres of a map
+
+Let `s` be a finite subset of a group and `g` any map out of the group. If any two elements of
+`s` with the same image under `g` have quotient in a finite set `t`, then dividing each fibre of
+`g` on `s` by one of its elements maps that fibre injectively into `t`, so
+`#s ≤ #t · #(g '' s)`.
 
 Let `S` be a finite subset of a group `A`, and let `f` and `g` be homomorphisms out of `A`. Two
 elements of `S` with the same image under `g` have quotient in `(S / S) ∩ ker g`. So `f '' S` is
@@ -25,6 +32,9 @@ number of classes of the differences of `S` lying in `V` from below by `#π_{V'}
 
 ## Main results
 
+* `Finset.card_le_card_mul_card_image_of_div_mem`: the fibre bound `#s ≤ #t · #(s.image g)`.
+* `Finset.card_le_card_mul_card_image_of_sub_mem`: its additive form, with differences in place
+  of quotients.
 * `MonoidHom.ncard_image_le_mul_ncard_image_div_inter_ker`: the inequality above.
 * `AddMonoidHom.ncard_image_le_mul_ncard_image_sub_inter_ker`: its additive form.
 -/
@@ -33,6 +43,28 @@ public section
 
 open Set
 open scoped Pointwise
+
+namespace Finset
+
+/-- If any two elements of `s` with the same image under `g` have quotient in `t`, then `s` has at
+most `#t * #(s.image g)` elements: dividing a fibre of `g` on `s` by one of its elements maps it
+injectively into `t`. -/
+@[to_additive card_le_card_mul_card_image_of_sub_mem
+/-- If any two elements of `s` with the same image under `g` have difference in `t`, then `s` has
+at most `#t * #(s.image g)` elements: subtracting one of its elements from a fibre of `g` on `s`
+maps it injectively into `t`. -/]
+theorem card_le_card_mul_card_image_of_div_mem {G σ : Type*} [Group G] [DecidableEq σ]
+    {s t : Finset G} {g : G → σ} (h : ∀ x ∈ s, ∀ y ∈ s, g x = g y → x / y ∈ t) :
+    #s ≤ #t * #(s.image g) := by
+  refine card_le_mul_card_image s #t fun b _ ↦ ?_
+  obtain h₀ | ⟨y, hy⟩ := ({x ∈ s | g x = b} : Finset G).eq_empty_or_nonempty
+  · simp [h₀]
+  rw [mem_filter] at hy
+  refine card_le_card_of_injOn (· / y) (fun x hx ↦ ?_) fun x _ z _ hxz ↦ div_left_injective hxz
+  rw [mem_coe, mem_filter] at hx
+  exact h x hx.1 y hy.1 (hx.2.trans hy.2.symm)
+
+end Finset
 
 namespace MonoidHom
 

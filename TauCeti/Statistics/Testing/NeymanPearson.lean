@@ -47,6 +47,7 @@ errors `TauCeti.NeymanPearson.npSumError P Q t T = ∫ T dP + t ∫ (1 - T) dQ` 
 
 * `TauCeti.isStatisticalTest_ratioThresholdTest`, `TauCeti.ratioThresholdTest_threshold`:
   `ratioThresholdTest` is a statistical test satisfying the Neyman–Pearson threshold conditions.
+* `TauCeti.sub_mul_sub_nonneg_of_lt_imp`: the pointwise Neyman–Pearson sign inequality.
 * `TauCeti.integral_le_of_generalized_neyman_pearson`: the generalized Neyman–Pearson lemma for
   `μ`-integrable objective and constraint functions with signed multipliers.
 * `TauCeti.integral_le_of_neyman_pearson`: power comparison for a supplied test satisfying the
@@ -103,7 +104,7 @@ variable {X : Type*} [MeasurableSpace X]
 
 /-- Pointwise Neyman–Pearson sign inequality: if `u` is `1` when `b < a` and `0` when `a < b`,
 then `0 ≤ (u - v) * (a - b)` for any `v ∈ [0, 1]`. -/
-private lemma np_pointwise_nonneg {u v a b : ℝ} (hv₀ : 0 ≤ v) (hv₁ : v ≤ 1)
+theorem sub_mul_sub_nonneg_of_lt_imp {u v a b : ℝ} (hv₀ : 0 ≤ v) (hv₁ : v ≤ 1)
     (hab : (b < a → u = 1) ∧ (a < b → u = 0)) : 0 ≤ (u - v) * (a - b) := by
   rcases lt_trichotomy b a with h | h | h
   · exact mul_nonneg (sub_nonneg.2 (hv₁.trans_eq (hab.1 h).symm)) (sub_pos.2 h).le
@@ -242,7 +243,7 @@ theorem integral_le_of_generalized_neyman_pearson {ι : Type*} [Fintype ι] (μ 
     ∫ x, ψ x * f₀ x ∂μ ≤ ∫ x, φ x * f₀ x ∂μ := by
   have hint_pos : 0 ≤ ∫ x, (φ x - ψ x) * (f₀ x - ∑ i, k i * f i x) ∂μ :=
     integral_nonneg_of_ae (hthreshold.mono fun x hx ↦
-      np_pointwise_nonneg (hψ.nonneg x) (hψ.le_one x) hx)
+      sub_mul_sub_nonneg_of_lt_imp (hψ.nonneg x) (hψ.le_one x) hx)
   have hid := integral_sub_mul_sub_sum μ k hf₀ hf hφ hψ
   have hsum : ∑ i, k i * (∫ x, φ x * f i x ∂μ - ∫ x, ψ x * f i x ∂μ) =
       ∑ i, k i * ∫ x, φ x * f i x ∂μ - ∑ i, k i * ∫ x, ψ x * f i x ∂μ := by
@@ -329,7 +330,7 @@ theorem ae_eq_of_most_powerful (P₀ P₁ μ : Measure X) [IsFiniteMeasure P₀]
     (∀ᵐ x ∂μ, f₁ x ≠ k * f₀ x → ψ x = φ x) ∧
       (∫ x, ψ x ∂P₁ < P₁.real univ → ∫ x, ψ x ∂P₀ = α) := by
   have hgnn : ∀ᵐ x ∂μ, 0 ≤ (φ x - ψ x) * (f₁ x - k * f₀ x) :=
-    hnp.mono fun x hx ↦ np_pointwise_nonneg (hψ.nonneg x) (hψ.le_one x) hx
+    hnp.mono fun x hx ↦ sub_mul_sub_nonneg_of_lt_imp (hψ.nonneg x) (hψ.le_one x) hx
   have hint_g : Integrable (fun x ↦ (φ x - ψ x) * (f₁ x - k * f₀ x)) μ :=
     hφ.integrable_sub_mul hψ (h₁.integrable.sub (h₀.integrable.const_mul k))
   have hid : ∫ x, (φ x - ψ x) * (f₁ x - k * f₀ x) ∂μ =

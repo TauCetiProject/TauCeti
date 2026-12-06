@@ -10,8 +10,8 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 
 import Mathlib.Algebra.Module.NatInt
-import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.RingTheory.Flat.TorsionFree
 
 /-!
 # Finite torsion-free modules over valuation rings
@@ -32,8 +32,6 @@ variable {R M : Type*} [CommRing R] [IsDomain R] [ValuationRing R]
 instance (priority := 100) Module.free_of_finite_of_isTorsionFree_of_valuationRing
     [Module.Finite R M] [Module.IsTorsionFree R M] : Module.Free R M := by
   let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
-  have : Module.Flat R M := Module.Flat.flat_iff_torsion_eq_bot_of_isBezout.mpr
-    (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
   exact Module.free_of_flat_of_isLocalRing
 
 /-- A finitely generated submodule of a torsion-free module over a valuation ring is free.

@@ -433,6 +433,28 @@ theorem freeLoopTorusCube_comp {Q' : Type*} [TopologicalSpace Q'] (g : C(Q, Q'))
   ext z
   simp
 
+/-- The torus swept out by a loop of free loops agrees on its vertical edges, where the circle
+coordinate is `0` and `1`. -/
+theorem freeLoopTorusCube_right_eq_left {γ : C(Circle, Q)} (Λ : Ω^ (Fin 1) C(Circle, Q) γ)
+    (t : I) :
+    freeLoopTorusCube (Λ : SingularCube C(Circle, Q) 1) ![1, t] =
+      freeLoopTorusCube (Λ : SingularCube C(Circle, Q) 1) ![0, t] := by
+  simp [freeLoopTorusCube_apply]
+
+/-- The torus swept out by a loop of free loops at `γ` is `γ` on its bottom edge. -/
+theorem freeLoopTorusCube_bottom {γ : C(Circle, Q)} (Λ : Ω^ (Fin 1) C(Circle, Q) γ) (s : I) :
+    freeLoopTorusCube (Λ : SingularCube C(Circle, Q) 1) ![s, 0] = γ (unitToCircle s) := by
+  simp only [freeLoopTorusCube_apply, GenLoop.coe_coe, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one, Matrix.cons_val_zero]
+  rw [GenLoop.boundary Λ _ ⟨0, Or.inl rfl⟩]
+
+/-- The torus swept out by a loop of free loops at `γ` is `γ` on its top edge. -/
+theorem freeLoopTorusCube_top {γ : C(Circle, Q)} (Λ : Ω^ (Fin 1) C(Circle, Q) γ) (s : I) :
+    freeLoopTorusCube (Λ : SingularCube C(Circle, Q) 1) ![s, 1] = γ (unitToCircle s) := by
+  simp only [freeLoopTorusCube_apply, GenLoop.coe_coe, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one, Matrix.cons_val_zero]
+  rw [GenLoop.boundary Λ _ ⟨0, Or.inr rfl⟩]
+
 /-- The torus swept out by a loop of free loops at the constant loop at `x`, all of whose loops
 start at `x`, is a generalized loop of `Q` at `x`: its boundary is sent to `x`. -/
 def _root_.GenLoop.freeLoopTorus {x : Q}

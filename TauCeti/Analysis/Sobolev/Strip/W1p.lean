@@ -183,6 +183,19 @@ theorem exists_norm_testSectionToBCF_le (hp : 2 < p) (hpt : p ≠ ∞) :
   rw [ENNReal.toReal_mul, toReal_eNorm, ENNReal.coe_toReal] at h
   rwa [testSectionToBCF_apply, norm_toJetClosure]
 
+/-- **Morrey's estimate on the strip**, for `2 < p < ∞`: the test sections are bounded almost
+everywhere on the strip by a constant times the `W^{1,p}` norms of their jets. This is the
+boundedness hypothesis on the values used to bound products and compositions in `W1p F₀ F₁ p`. -/
+theorem exists_ae_norm_le_mul_norm_toW1p (hp : 2 < p) (hpt : p ≠ ∞) :
+    ∃ C : ℝ≥0, ∀ ξ : testSection F₀ F₁, ∀ᵐ z ∂stripMeasure,
+      ‖(ξ : ℝ × ℝ → V) z‖ ≤ C * ‖toW1p F₀ F₁ p ξ‖ := by
+  obtain ⟨C, hC⟩ := exists_norm_testSectionToBCF_le (F₀ := F₀) (F₁ := F₁) hp hpt
+  refine ⟨C.toNNReal, fun ξ ↦ ?_⟩
+  filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
+  have h := (testSectionToBCF ξ).norm_coe_le_norm (z.1, ⟨z.2, hz.2⟩)
+  rw [testSectionToBCF_apply] at h
+  exact h.trans ((hC ξ).trans (by gcongr; exact Real.le_coe_toNNReal C))
+
 variable (F₀ F₁ p) in
 /-- **The Sobolev embedding `W^{1,p} ⊂ C⁰_b` of the strip**, for `2 < p < ∞`: the continuous
 linear map from `W^{1,p}_F(ℝ × [0, 1], V)` to the bounded continuous functions on the closed strip
@@ -301,6 +314,24 @@ theorem continuousValue_apply_one_mem (hp : 2 < p) (hpt : p ≠ ∞) (hF₁ : Is
     (fun ξ ↦ ?_) x
   simpa [continuousValue_toW1p_apply hp hpt] using (mem_testSection_iff.1 ξ.property).2.2.1 s
 
+/-- **The boundary condition on `ℝ × {0}` for the extended representative.** For a closed
+subspace `F₀`, the Sobolev embedding `TauCeti.StripSobolev.continuousValueIccExtend` of every
+element of `W^{1,p}_F(ℝ × [0, 1], V)` takes values in `F₀` on the boundary line `ℝ × {0}`. -/
+theorem continuousValueIccExtend_apply_zero_mem (hp : 2 < p) (hpt : p ≠ ∞)
+    (hF₀ : IsClosed (F₀ : Set V)) (x : W1p F₀ F₁ p) (s : ℝ) :
+    continuousValueIccExtend F₀ F₁ p x (s, 0) ∈ F₀ := by
+  simpa using continuousValueIccExtend_apply_coe x (s, 0) ▸
+    continuousValue_apply_zero_mem hp hpt hF₀ x s
+
+/-- **The boundary condition on `ℝ × {1}` for the extended representative.** For a closed
+subspace `F₁`, the Sobolev embedding `TauCeti.StripSobolev.continuousValueIccExtend` of every
+element of `W^{1,p}_F(ℝ × [0, 1], V)` takes values in `F₁` on the boundary line `ℝ × {1}`. -/
+theorem continuousValueIccExtend_apply_one_mem (hp : 2 < p) (hpt : p ≠ ∞)
+    (hF₁ : IsClosed (F₁ : Set V)) (x : W1p F₀ F₁ p) (s : ℝ) :
+    continuousValueIccExtend F₀ F₁ p x (s, 1) ∈ F₁ := by
+  simpa using continuousValueIccExtend_apply_coe x (s, 1) ▸
+    continuousValue_apply_one_mem hp hpt hF₁ x s
+
 /-- **Faithfulness of the boundary conditions.** For closed subspaces `F₀` and `F₁` and
 `2 < p < ∞`, the jet of a `C²` section vanishing for `|s|` large lies in `W1p F₀ F₁ p` exactly when
 the boundary values of the section lie in `F₀` and `F₁`, that is, when it is a test section for
@@ -311,7 +342,7 @@ theorem jetLp_mem_W1p_iff (hp : 2 < p) (hpt : p ≠ ∞) (hF₀ : IsClosed (F₀
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   swap
   · have := jetLp_mem_jetClosure (p := p) (S := testSection F₀ F₁) ⟨ξ, h⟩
-    rwa [← jetLp_inclusion le_top le_top] at this
+    rwa [← jetLp_inclusion (testSection_mono le_top le_top)] at this
   obtain ⟨hξ, -, -, hR⟩ := mem_testSection_iff.1 ξ.property
   -- The continuous representative of the jet is the section itself.
   have hval (z : ℝ × I) : continuousValue F₀ F₁ p ⟨_, h⟩ z = (ξ : ℝ × ℝ → V) (z.1, z.2) :=

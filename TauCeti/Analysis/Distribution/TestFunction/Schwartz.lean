@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.Distribution.TestFunction
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
+import TauCeti.Analysis.LocallyConvex.Bounded
 
 /-!
 # Test functions are Schwartz functions
@@ -56,6 +57,9 @@ compared with distributions on open sets.
   (`TestFunction.continuous_fourier_apply`), and the Fourier transforms of the test functions of a
   compact set decay rapidly, uniformly
   (`TestFunction.exists_forall_one_add_norm_pow_mul_norm_fourier_le`).
+* `TestFunction.exists_forall_norm_iteratedFDeriv_le_of_isVonNBounded`: the derivatives of each
+  order of the members of a von Neumann bounded set of test functions are bounded uniformly, since
+  their supremum norms are Schwartz seminorms.
 
 ## References
 
@@ -359,5 +363,29 @@ theorem exists_forall_one_add_norm_pow_mul_norm_fourier_le {Q : Set 𝓓(Ω, F)}
     _ ≤ C := (Real.le_norm_self _).trans (hC ψ hψ)
 
 end Fourier
+
+variable {Ω : Opens E}
+
+/-- **The derivatives of a bounded set of test functions are uniformly bounded.** For a von
+Neumann bounded set `Q` of test functions on `Ω` (for instance a compact one) and an order `k`,
+there is `M ≥ 0` with `‖D^j φ x‖ ≤ M` for every `φ ∈ Q`, every `j ≤ k` and every point `x`: the
+supremum norms of the derivatives are continuous seminorms of the test functions, through the
+inclusion into the Schwartz space. -/
+theorem exists_forall_norm_iteratedFDeriv_le_of_isVonNBounded {Q : Set 𝓓(Ω, F)}
+    (hQ : Bornology.IsVonNBounded ℝ Q) (k : ℕ) :
+    ∃ M, 0 ≤ M ∧ ∀ φ ∈ Q, ∀ j ≤ k, ∀ x, ‖iteratedFDeriv ℝ j φ x‖ ≤ M := by
+  let σ : 𝓓(Ω, F) →L[ℝ] SchwartzMap E F := toSchwartzMapCLM ℝ
+  let r : Seminorm ℝ (SchwartzMap E F) := ∑ j ∈ Finset.range (k + 1), SchwartzMap.seminorm ℝ 0 j
+  have hr : Continuous r := Seminorm.continuous_finsetSum fun j _ ↦
+    (schwartz_withSeminorms ℝ E F).continuous_seminorm (0, j)
+  obtain ⟨M, hM⟩ := hQ.bddAbove_image_seminorm (p := r.comp σ.toLinearMap) (hr.comp σ.continuous)
+  refine ⟨max M 0, le_max_right _ _, fun φ hφ j hj x ↦ ?_⟩
+  calc ‖iteratedFDeriv ℝ j φ x‖ = ‖iteratedFDeriv ℝ j (σ φ) x‖ := by
+        rw [show (σ φ : E → F) = φ from coe_toSchwartzMapCLM φ]
+    _ ≤ SchwartzMap.seminorm ℝ 0 j (σ φ) := SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ _ _ _
+    _ ≤ r (σ φ) := by
+        simp only [r, FunLike.coe_sum, Finset.sum_apply]
+        exact Finset.single_le_sum (fun i _ ↦ apply_nonneg _ _) (Finset.mem_range.2 (by omega))
+    _ ≤ max M 0 := (hM ⟨φ, hφ, rfl⟩).trans (le_max_left _ _)
 
 end TestFunction

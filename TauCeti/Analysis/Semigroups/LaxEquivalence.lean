@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Semigroups.GrowthBound
 
 /-!
@@ -15,11 +16,14 @@ The exact evolution in `IsConsistentScheme` and `IsConvergentScheme` is given by
 `Semigroups.StronglyContinuousSemigroup`; `IsStableScheme` only uses `C`.
 The exact step scheme satisfies all three predicates on a Banach space, using the
 semigroup's finite-horizon operator norm bound and continuity of its orbits.
+The estimate `norm_pow_apply_sub_le` combines the semigroup law with a scheme power bound
+and a local error bound along the exact orbit.
 
 ## References
 
 Trefethen, *Finite Difference and Spectral Methods for Ordinary and Partial Differential
-Equations*, §4.2, equations (4.2.7) and (4.2.8) for convergence and stability.
+Equations*, §4.2, equations (4.2.7) and (4.2.8) for convergence and stability, and
+Theorem 4.2, p. 157, for the global error bound.
 -/
 
 public section
@@ -67,6 +71,51 @@ theorem isStableScheme_zero (C : ℝ≥0 → X →L[ℝ] X) : IsStableScheme C 0
 end Stability
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+
+/-- At a fixed positive step size `τ`, a power bound `K` and an order-`p + 1` local error
+bound along the exact orbit give a global error at most `K * c * T * τ ^ p` for iterates
+with `n * τ ≤ T`.
+This is a quantitative form of Trefethen, Theorem 4.2, which states the global error
+`O(τ ^ p)`; the constant is derived here. -/
+theorem norm_pow_apply_sub_le (S : StronglyContinuousSemigroup X) {C : X →L[ℝ] X}
+    {τ T : ℝ≥0} {K c p : ℝ} {n : ℕ} {x : X} (hτ : 0 < τ)
+    (hn : (n : ℝ≥0) * τ ≤ T)
+    (hK : ∀ m : ℕ, m < max n 1 → ‖C ^ m‖ ≤ K)
+    (hlocal : ∀ m : ℕ, m < max n 1 →
+      ‖C (S ((m : ℝ≥0) * τ) x) - S τ (S ((m : ℝ≥0) * τ) x)‖ ≤
+        c * (τ : ℝ) ^ (p + 1)) :
+    ‖(C ^ n) x - S ((n : ℝ≥0) * τ) x‖ ≤ K * c * (T : ℝ) * (τ : ℝ) ^ p := by
+  have hτ' : 0 < (τ : ℝ) := NNReal.coe_pos.mpr hτ
+  have hK₀ : 0 ≤ K := (norm_nonneg (C ^ (0 : ℕ))).trans (hK 0 (by simp))
+  have hc₀ : 0 ≤ c := by
+    have h := (norm_nonneg _).trans (hlocal 0 (by simp))
+    exact nonneg_of_mul_nonneg_left h (Real.rpow_pos_of_pos hτ' _)
+  let mixed (m : ℕ) : X := (C ^ (n - m)) (S ((m : ℝ≥0) * τ) x)
+  have hstep (m : ℕ) (hm : m < n) :
+      dist (mixed m) (mixed (m + 1)) ≤ K * (c * (τ : ℝ) ^ (p + 1)) := by
+    have hpow : n - m = n - (m + 1) + 1 := by omega
+    have hnext : S (((m + 1 : ℕ) : ℝ≥0) * τ) x = S τ (S ((m : ℝ≥0) * τ) x) := by
+      simp only [S.map_natCast_mul, pow_succ', mul_apply_eq_comp]
+    -- Factor the remaining scheme steps out of the one-step error.
+    dsimp only [mixed]
+    simp only [dist_eq_norm, hpow, pow_succ, mul_apply_eq_comp, hnext, ← map_sub]
+    refine ((C ^ (n - (m + 1))).le_opNorm _).trans ?_
+    gcongr
+    · apply hK
+      omega
+    · exact hlocal _ (by omega)
+  have hend : dist (mixed 0) (mixed n) = ‖(C ^ n) x - S ((n : ℝ≥0) * τ) x‖ := by
+    simp only [mixed, dist_eq_norm, Nat.sub_zero, Nat.cast_zero, zero_mul,
+      S.map_zero_apply, Nat.sub_self, pow_zero, one_apply_eq_self]
+  have htime : (n : ℝ) * (τ : ℝ) ≤ (T : ℝ) := by exact_mod_cast hn
+  calc
+    _ = dist (mixed 0) (mixed n) := hend.symm
+    _ ≤ ∑ _m ∈ Finset.range n, K * (c * (τ : ℝ) ^ (p + 1)) :=
+      dist_le_range_sum_of_dist_le n (fun {m} hm ↦ hstep m hm)
+    _ = K * c * ((n : ℝ) * (τ : ℝ)) * (τ : ℝ) ^ p := by
+      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Real.rpow_add hτ', Real.rpow_one]
+      ring
+    _ ≤ _ := by gcongr
 
 /-- A scheme `C` is consistent with `S` up to time `T` if on a dense set of initial values `x`,
 the one-step error along the exact orbit `S t x` is little-o of the positive step size `τ`,

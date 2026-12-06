@@ -13,6 +13,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.Algebra.DirectSum.Component
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.Topology.KrullDimension.ClosedCover
+import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 
 /-!
 # Common affine neighborhoods in projective spectra
@@ -21,6 +23,9 @@ A homogeneous ideal not contained in any prime of a finite set contains a positi
 homogeneous element avoiding the entire set. Its affine basic open can be chosen inside any
 prescribed open. Affine morphisms and locally closed immersions into projective spectra
 therefore admit common affine neighbourhoods of finite subsets inside prescribed opens.
+Iterating the avoidance on the generic points of irreducible components covers a Noetherian
+scheme of dimension below `n` mapping to a projective spectrum by the preimages of `n` such
+basic opens.
 
 No field, finite generation, degree-one generation or nonempty-set hypothesis is required.
 The homogeneous prime-avoidance argument raises two sections to a common degree before adding
@@ -42,12 +47,18 @@ group orbits in projective and quasi-projective quotients.
 * `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isAffineHom_proj` and
   `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isImmersion_proj`: common affine
   neighbourhoods inside prescribed source opens for affine morphisms and immersions into `Proj`.
+* `AlgebraicGeometry.Scheme.Hom.exists_iSup_preimage_basicOpen_eq_top_of_topologicalKrullDim_lt`:
+  a Noetherian scheme of dimension below `n` mapping to `Proj` is covered by the preimages of `n`
+  positive-degree homogeneous basic opens.
 
 ## References
 
 * [The Stacks Project, Tag 01ZY](https://stacks.math.columbia.edu/tag/01ZY): finite subsets of
   locally closed subschemes of `Proj` have affine neighborhoods. The homogeneous prime-avoidance
   construction here also places the neighborhood inside a prescribed open.
+* Adapted from QPainleve (Apache-2.0),
+  [`ProjectiveSpectrum/AffineCover/Basic.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/ProjectiveSpectrum/AffineCover/Basic.lean),
+  the induction on dimension in `exists_basicOpen_ι_cover_of_dim_lt`.
 -/
 
 public section
@@ -216,3 +227,54 @@ theorem AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isImmersion
       exact subset_coborder (Set.mem_range_self x))
   exact f.exists_isAffineOpen_superset_of_isImmersion hs hsW
     ⟨Proj.basicOpen 𝒜 a, Proj.isAffineOpen_basicOpen 𝒜 a ha hn, hsa, haV⟩
+
+/-- A Noetherian scheme of dimension below `n` mapping to a projective spectrum is covered by the
+preimages of the basic opens of `n` homogeneous elements of positive degree. When the morphism is
+affine, these preimages are affine, so for instance a projective scheme of dimension `d` over any
+field, finite or not, is covered by `d + 1` affine opens. -/
+theorem AlgebraicGeometry.Scheme.Hom.exists_iSup_preimage_basicOpen_eq_top_of_topologicalKrullDim_lt
+    {X : Scheme} [TopologicalSpace.NoetherianSpace X] (f : X ⟶ Proj 𝒜) {n : ℕ}
+    (hdim : topologicalKrullDim X < n) :
+    ∃ a : Fin n → A, (∀ j, ∃ m > 0, a j ∈ 𝒜 m) ∧ ⨆ j, f ⁻¹ᵁ Proj.basicOpen 𝒜 (a j) = ⊤ := by
+  induction n generalizing X with
+  | zero =>
+    -- A space of negative dimension is empty.
+    have : IsEmpty X := ⟨fun x ↦ by
+      have : Nonempty (TopologicalSpace.IrreducibleCloseds X) :=
+        ⟨⟨closure {x}, isIrreducible_singleton.closure, isClosed_closure⟩⟩
+      have h0 : (0 : WithBot ℕ∞) ≤ topologicalKrullDim X := Order.krullDim_nonneg
+      have := h0.trans_lt hdim
+      simp at this⟩
+    exact ⟨Fin.elim0, fun j ↦ j.elim0, top_unique fun x _ ↦ isEmptyElim x⟩
+  | succ n ih =>
+    rcases isEmpty_or_nonempty X with _ | _
+    · exact ⟨fun _ ↦ 0, fun _ ↦ ⟨1, one_pos, zero_mem _⟩, top_unique fun x _ ↦ isEmptyElim x⟩
+    -- One basic open contains the finitely many generic points, so its preimage `U` is dense.
+    obtain ⟨m, hm, a, ha, hsa, -⟩ := Proj.exists_homogeneous_basicOpen_superset_le
+      ((genericPoints.finite TopologicalSpace.NoetherianSpace.finite_irreducibleComponents).image
+        f) (W := ⊤) (fun _ _ ↦ TopologicalSpace.Opens.mem_top _)
+    let U := f ⁻¹ᵁ Proj.basicOpen 𝒜 a
+    have hdense : Dense (U : Set X) :=
+      (dense_iff_closure_eq.mpr genericPoints.closure).mono fun x hx ↦ hsa ⟨x, hx, rfl⟩
+    -- The reduced complement of `U` has smaller dimension, so the induction hypothesis covers it.
+    let I := IdealSheafData.vanishingIdeal (X := X) ⟨(U : Set X)ᶜ, U.isOpen.isClosed_compl⟩
+    let i := I.subschemeι
+    have : TopologicalSpace.NoetherianSpace I.subscheme :=
+      i.isClosedEmbedding.isInducing.noetherianSpace
+    have hrange : Set.range i = (U : Set X)ᶜ := by
+      rw [I.range_subschemeι, IdealSheafData.coe_support_vanishingIdeal,
+        TopologicalSpace.Closeds.coe_mk]
+    have hn : topologicalKrullDim I.subscheme < n := by
+      rw [(i.isClosedEmbedding.isEmbedding.toHomeomorph.trans
+        (Homeomorph.setCongr hrange)).isHomeomorph.topologicalKrullDim_eq]
+      exact (U.isOpen.topologicalKrullDim_compl_lt hdense (ne_top_of_lt hdim)).trans_le
+        (ENat.WithBot.lt_add_one_iff.mp (by simpa using hdim))
+    obtain ⟨b, hb, hcover⟩ := ih (i ≫ f) hn
+    refine ⟨Fin.cons a b, Fin.forall_fin_succ.mpr ⟨by simpa using ⟨m, hm, ha⟩, by simpa using hb⟩,
+      top_unique fun x _ ↦ ?_⟩
+    by_cases hx : x ∈ U
+    · exact TopologicalSpace.Opens.mem_iSup.mpr ⟨0, by simpa only [Fin.cons_zero] using hx⟩
+    · obtain ⟨z, rfl⟩ : x ∈ Set.range i := hrange.symm ▸ hx
+      obtain ⟨j, hj⟩ := TopologicalSpace.Opens.mem_iSup.mp (hcover.ge (Set.mem_univ z))
+      exact TopologicalSpace.Opens.mem_iSup.mpr ⟨j.succ, by
+        simpa only [Fin.cons_succ, Scheme.Hom.mem_preimage, Scheme.Hom.comp_apply] using hj⟩

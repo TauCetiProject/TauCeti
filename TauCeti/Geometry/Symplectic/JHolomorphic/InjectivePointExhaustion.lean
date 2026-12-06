@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.InjectivePoint
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
+import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 
 /-!
 # Quantitative injective points of closed curves away from a fixed region
@@ -30,13 +31,18 @@ metrics, and let `s` be a closed subset of `N` not containing the whole image of
   (`Continuous.isInjectivePoint_and_notMem_iff_exists_nat_antilipschitzWithFrom_inv_le_infEDist`).
 
 Hence `u` lies in the piece of some constant `n`
-(`TauCeti.IsSomewhereInjective.exists_nat_antilipschitzWithFrom_inv_le_infEDist`). The hypothesis
-that `u` leaves `s` is where Stokes' theorem enters: a closed pseudoholomorphic curve lying in an
-open set on which a taming form is exact is constant
+(`TauCeti.IsSomewhereInjective.exists_nat_antilipschitzWithFrom_inv_le_infEDist`). Since `u` is
+`C¹` on a compact connected surface, it is moreover Lipschitz for the Riemannian distances
+(`ContMDiff.exists_lipschitzWith`), and so, for one constant `n`, it lies in the piece of
+`n`-Lipschitz curves antilipschitz with constant `n` from a point at distance at least `1 / n`
+from `s`
+(`TauCeti.IsSomewhereInjective.exists_nat_lipschitzWith_antilipschitzWithFrom_inv_le_infEDist`).
+The hypothesis that `u` leaves `s` is where Stokes' theorem enters: a closed pseudoholomorphic
+curve lying in an open set on which a taming form is exact is constant
 (`TauCeti.apply_eq_of_isPseudoholomorphicAt_of_range_subset`), so a nonconstant one leaves every
 closed region inside such a set. For fixed
 constants the pieces are closed (`TauCeti.isClosed_setOfPred_antilipschitzWithFrom_and_le_infEDist`)
-and, with a Lipschitz bound, compact
+and, with a Lipschitz bound and when `N` is compact, compact
 (`TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist`).
 
 ## References
@@ -82,5 +88,28 @@ theorem IsSomewhereInjective.exists_nat_antilipschitzWithFrom_inv_le_infEDist [C
     (hu.continuous.isInjectivePoint_and_notMem_iff_exists_nat_antilipschitzWithFrom_inv_le_infEDist
       hz.mdifferentiableAt hs).1 ⟨hz, hzs⟩
   exact ⟨n, z, hn⟩
+
+/-- **Somewhere injective closed curves leaving a closed region lie in a Lipschitz piece of the
+exhaustion.** Let `u : S → N` be a somewhere injective `C²` pseudoholomorphic map from a compact
+connected Riemann surface into an almost complex manifold, both with Riemannian metrics, and let
+`s` be a closed subset of `N` that does not contain the whole image of `u`. Then, for some natural
+number `n`, `u` is `n`-Lipschitz and antilipschitz with constant `n` from some point `z` whose
+image lies at extended distance at least `1 / n` from `s`. When `N` is compact, for fixed `n`
+these curves, with the point `z`, form a compact subset of `C(S, N) × S`
+(`TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist`). -/
+theorem IsSomewhereInjective.exists_nat_lipschitzWith_antilipschitzWithFrom_inv_le_infEDist
+    [CompactSpace S] [ConnectedSpace S] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (h : IsSomewhereInjective 𝓘(ℝ, ℂ) I u) {s : Set N} (hs : IsClosed s) {z₀ : S}
+    (hz₀ : u z₀ ∉ s) :
+    ∃ n : ℕ, LipschitzWith n u ∧
+      ∃ z, AntilipschitzWithFrom n u z ∧ (n : ℝ≥0∞)⁻¹ ≤ Metric.infEDist (u z) s := by
+  obtain ⟨m, z, hm, hms⟩ := h.exists_nat_antilipschitzWithFrom_inv_le_infEDist hu hJu hs hz₀
+  obtain ⟨C, hC⟩ := (hu.of_le one_le_two).exists_lipschitzWith
+  obtain ⟨k, hk⟩ := exists_nat_ge C
+  refine ⟨max m k, hC.weaken (hk.trans (by exact_mod_cast le_max_right m k)), z,
+    hm.mono (by exact_mod_cast le_max_left m k), le_trans ?_ hms⟩
+  gcongr
+  exact_mod_cast le_max_left m k
 
 end TauCeti

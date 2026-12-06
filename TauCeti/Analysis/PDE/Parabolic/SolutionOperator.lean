@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.EvolutionSpace.Basic
 import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic
 import TauCeti.Analysis.PDE.Parabolic.Existence
-import TauCeti.MeasureTheory.Function.EssSup
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!

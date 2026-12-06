@@ -30,7 +30,9 @@ Quantitatively, the `Lᵖ` norms are logarithmically convex in `1 / p`: if
 (`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow`). This is the case `g = g₀ = g₁` of
 Hölder's inequality for a pointwise geometric mean: if `‖g‖ ≤ ‖g₀‖ ^ (1 - θ) ‖g₁‖ ^ θ` almost
 everywhere, then `‖g‖_p ≤ ‖g₀‖_{p₀} ^ (1 - θ) ‖g₁‖_{p₁} ^ θ`
-(`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le`), for all exponents. The same
+(`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le`, and
+`MeasureTheory.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le` with a constant factor), for
+all exponents. The same
 bounds for elements of `Lᵖ` spaces are `MeasureTheory.Lp.norm_le_norm_rpow_mul_norm_rpow_of_ae_eq`
 (for elements representing one function) and
 `MeasureTheory.Lp.norm_le_norm_rpow_mul_norm_rpow_of_ae_le` (for a pointwise geometric mean). Both
@@ -64,7 +66,7 @@ lies in `Lˢ` when that integral is finite
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
@@ -297,6 +299,34 @@ theorem eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le {ε₀ ε₁ : Type*} 
           (hg₁.eNorm.pow_const _).aestronglyMeasurable
     _ = eLpNorm g₀ p₀ μ ^ (1 - θ) * eLpNorm g₁ p₁ μ ^ θ := by
         rw [eLpNorm_eNorm_rpow g₀ hg₀ ha, eLpNorm_eNorm_rpow g₁ hg₁ hθ₀, hr₀, hr₁]
+
+/-- **Hölder's inequality for a pointwise geometric mean, with a constant.** If `0 ≤ θ ≤ 1`,
+`1 / p = (1 - θ) / p₀ + θ / p₁` and `‖g‖ ≤ C ‖g₀‖ ^ (1 - θ) ‖g₁‖ ^ θ` almost everywhere, then
+`‖g‖_p ≤ C ‖g₀‖_{p₀} ^ (1 - θ) ‖g₁‖_{p₁} ^ θ`. With `p₀ = ∞` and `p₁ = 2` this is the step from an
+interpolation inequality in space to a parabolic interpolation inequality. -/
+theorem eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le {ε₀ ε₁ : Type*}
+    [TopologicalSpace ε₀] [ContinuousENorm ε₀] [TopologicalSpace ε₁] [ContinuousENorm ε₁]
+    {g : α → ε} {g₀ : α → ε₀} {g₁ : α → ε₁} {p₀ p₁ p : ℝ≥0∞} {θ : ℝ}
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {C : ℝ≥0}
+    (hg : AEStronglyMeasurable g μ) (hg₀ : AEStronglyMeasurable g₀ μ)
+    (hg₁ : AEStronglyMeasurable g₁ μ)
+    (h : ∀ᵐ x ∂μ, ‖g x‖ₑ ≤ C * ‖g₀ x‖ₑ ^ (1 - θ) * ‖g₁ x‖ₑ ^ θ) :
+    eLpNorm g p μ ≤ C * eLpNorm g₀ p₀ μ ^ (1 - θ) * eLpNorm g₁ p₁ μ ^ θ := by
+  have hmul (a b : ℝ≥0∞) : (C * a) ^ (1 - θ) * (C * b) ^ θ = C * a ^ (1 - θ) * b ^ θ := by
+    rw [mul_comm (C : ℝ≥0∞) a, mul_comm (C : ℝ≥0∞) b,
+      ENNReal.mul_rpow_one_sub_mul_mul_rpow hθ.1 hθ.2, mul_comm, mul_assoc]
+  -- Apply Hölder's inequality to the scaled norms `C ‖g₀‖` and `C ‖g₁‖`.
+  have hC₀ := (hg₀.eNorm.const_mul (C : ℝ≥0∞)).aestronglyMeasurable
+  have hC₁ := (hg₁.eNorm.const_mul (C : ℝ≥0∞)).aestronglyMeasurable
+  refine (eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le hθ hp hg hC₀ hC₁
+    (h.mono fun x hx ↦ by rwa [eNorm_eq_self, eNorm_eq_self, hmul])).trans ?_
+  rw [← hmul]
+  gcongr
+  · exact sub_nonneg.2 hθ.2
+  · exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul' hC₀ (.of_forall fun x ↦ (eNorm_eq_self _).le) _
+  · exact hθ.1
+  · exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul' hC₁ (.of_forall fun x ↦ (eNorm_eq_self _).le) _
 
 /-- **Logarithmic convexity of the `Lᵖ` norms.** If `0 ≤ θ ≤ 1` and
 `1 / p = (1 - θ) / p₀ + θ / p₁`, then `‖f‖_p ≤ ‖f‖_{p₀} ^ (1 - θ) ‖f‖_{p₁} ^ θ`. -/

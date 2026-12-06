@@ -130,7 +130,7 @@ namespace Divisor
 field, in its additivized form (Stichtenoth, Definition 1.4.2). -/
 noncomputable def principalHom (hF : IsFunctionField k F) :
     Additive Fˣ →+ Divisor k F :=
-  (Place.orderSystem hF).principalHom
+  (Place.orderSystem hF).principalDivisor
 
 /-- **The principal divisor** `div z = ∑_P ord_P z · P` of a nonzero function (Stichtenoth,
 Definition 1.4.2). -/
@@ -150,8 +150,8 @@ theorem principalHom_apply (hF : IsFunctionField k F) (z : Additive Fˣ) :
 @[simp]
 theorem coeff_principal (hF : IsFunctionField k F) (z : Fˣ) (P : Place k F) :
     (principal hF z).coeff P = P.ord (z : F) := by
-  rw [principal, principalHom, WeilDivisor.OrderSystem.principalHom_apply,
-    WeilDivisor.OrderSystem.coeff_principalDivisor, Place.orderSystem_ord]
+  rw [principal, principalHom, WeilDivisor.OrderSystem.coeff_principalDivisor,
+    Place.orderSystem_ord]
 
 theorem mem_support_principal_iff (hF : IsFunctionField k F) {z : Fˣ} {P : Place k F} :
     P ∈ (principal hF z).support ↔ P.ord (z : F) ≠ 0 := by
@@ -182,7 +182,7 @@ theorem principal_zpow (hF : IsFunctionField k F) (z : Fˣ) (n : ℤ) :
 places of `F / k`. -/
 theorem principalDivisor_eq (hF : IsFunctionField k F) (z : Additive Fˣ) :
     (Place.orderSystem hF).principalDivisor z = principal hF (Additive.toMul z) := by
-  rw [principal, principalHom, WeilDivisor.OrderSystem.principalHom_apply, ofMul_toMul]
+  rw [principal, principalHom, ofMul_toMul]
 
 /-- A divisor belongs to the principal subgroup exactly when it is the divisor of a nonzero
 function. -/

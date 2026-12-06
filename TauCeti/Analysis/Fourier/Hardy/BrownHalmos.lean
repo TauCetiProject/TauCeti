@@ -213,8 +213,7 @@ private theorem exists_toeplitz_eq_of_inner_hardyBasis_succ {T : HardySpace →L
   obtain ⟨b, hb⟩ := exists_fourierCoeff_eq_inner h
   -- The multiplier criterion makes `b` essentially bounded by `‖T‖`.
   have hbT : eLpNorm (⇑b) ∞ AddCircle.haarAddCircle ≤ ‖T‖ₑ := by
-    refine eLpNorm_top_le_of_forall_mem_span_fourier (p := 2) ENNReal.ofNat_ne_top
-      (Lp.aestronglyMeasurable b) fun q hq ↦ ?_
+    refine eLpNorm_top_le_of_forall_mem_span_fourier (p := 2) fun q hq ↦ ?_
     have hae : ⇑(Lp.multiplicationOperator
         (ContinuousMap.toLp (E := ℂ) ∞ AddCircle.haarAddCircle ℂ q) b) =ᵐ[AddCircle.haarAddCircle]
           ⇑b * ⇑q := by
