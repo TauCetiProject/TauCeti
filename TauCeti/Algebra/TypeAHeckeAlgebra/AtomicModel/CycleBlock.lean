@@ -86,26 +86,16 @@ theorem atomicTrace_cycleWord_eq_aeval_ramPsum (q : Rˣ) (p : ι → R) {m : ℕ
       MvPolynomial.aeval p (ramPsum ι R ((q : R) ^ 2) m) := by
   let u := LaurentPolynomial.genericUnit R
   let f := LaurentPolynomial.eval₂ (RingHom.id R) q
-  have hu : Units.map f.toMonoidHom u = q := by
-    apply Units.ext
-    simp [f, u, LaurentPolynomial.eval₂_T]
-  have hreg : IsLeftRegular ((u : LaurentPolynomial R) ^ 2 - 1) := by
-    have h := (LaurentPolynomial.isRegular_toLaurent_of_isUnit_leadingCoeff
-      (p := Polynomial.X ^ 2 - (1 : Polynomial R)) (by
-        rw [Polynomial.monic_X_pow_sub_one (by decide)]
-        exact isUnit_one)).left
-    simpa [u, map_sub, Polynomial.toLaurent_X_pow] using h
+  have hu : Units.map f.toMonoidHom u = q :=
+    LaurentPolynomial.units_map_eval₂_genericUnit _ q
+  have hreg := (LaurentPolynomial.isRegular_genericUnit_pow_sub_one (R := R) two_ne_zero).left
   -- Evaluating at the constant weights and then specializing `u` to `q` is evaluating at `p` after
   -- specializing the coefficients.
   have hf (x : MvPolynomial ι (LaurentPolynomial R)) :
       f (MvPolynomial.aeval (fun a ↦ LaurentPolynomial.C (p a)) x) =
         MvPolynomial.aeval p (MvPolynomial.map f x) := by
-    induction x using MvPolynomial.induction_on with
-    | C r => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | mul_X x i hx =>
-      simp only [map_mul, MvPolynomial.aeval_X, MvPolynomial.map_X, hx]
-      simp [f, LaurentPolynomial.eval₂_C]
+    simp only [MvPolynomial.aeval_def, MvPolynomial.hom_eval₂, MvPolynomial.eval₂_map]
+    simp [f, LaurentPolynomial.eval₂_C]
   have h := congrArg f (atomicTrace_cycleWord_eq_aeval_ramPsum_of_regular u hreg
     (fun a ↦ LaurentPolynomial.C (p a)) hm)
   rw [map_atomicTrace_cycleWord, hu, hf, map_ramPsum] at h

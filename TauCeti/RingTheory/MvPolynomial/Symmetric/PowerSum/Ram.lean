@@ -7,14 +7,14 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.PowerSum
+import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Elementary
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # Ram's deformed power sums
 
 Fix a commutative ring `R` and a parameter `Q ∈ R`, and write `[b]_Q = 1 + Q + ⋯ + Q ^ (b - 1)`.
-Ram's symmetric polynomials `q_m`, the values of the characters of the type-A Hecke algebras on
-the cycle words in Ram's Frobenius formula, are defined by the generating function
+Ram's symmetric polynomials `q_m` are defined by the generating function
 
 `1 + (Q - 1) ∑_{m ≥ 1} q_m tᵐ = ∏ᵢ (1 - xᵢ t) / (1 - Q xᵢ t)`.
 
@@ -27,14 +27,16 @@ which involves no division by `Q - 1`. This file takes it as the definition
 (`TauCeti.ramPsum`), so that `q_m` makes sense over every commutative ring and at every parameter,
 `Q = 1` included, and proves the generating function
 (`TauCeti.ramPsum_generating_function`). At `Q = 1` the polynomial `q_m` is the power sum `p_m`
-(`TauCeti.ramPsum_one_left`), and in general the logarithmic derivative of the generating function
-gives the Newton-type recursion
+for `m ≥ 1` (`TauCeti.ramPsum_one_left`), and in general the logarithmic derivative of the
+generating function gives the Newton-type recursion
 
 `m q_m = [m]_Q p_m + (Q - 1) ∑_{j + k = m, 0 < j} [j]_Q p_j q_k`
 
 (`TauCeti.natCast_mul_ramPsum`), so that over a `ℚ`-algebra `q_m` is a polynomial in the power
 sums `p₁, …, p_m` (`TauCeti.ramPsum_mem_adjoin_psum`). For a partition `μ`, `q_μ` is the product
-of the `q_(μᵢ)` (`TauCeti.ramPsumPart`). The small cases are `q₁ = p₁` and
+of the `q_(μᵢ)` (`TauCeti.ramPsumPart`). In Ram's Frobenius formula the Hall pairings
+`⟨q_μ, s_λ⟩` with the Schur functions are the values of the irreducible characters of the type-A
+Hecke algebras on the cycle-block elements. The small cases are `q₁ = p₁` and
 `q₂ = Q h₂ - e₂ = ((Q + 1) p₂ + (Q - 1) p₁²) / 2`, and in one variable `q_m = Q ^ (m - 1) x ^ m`.
 
 ## Main definitions
@@ -73,7 +75,7 @@ variable (σ : Type*) [Fintype σ] [DecidableEq σ] (R : Type*) [CommRing R]
 /-- **Ram's deformed power sum** `q_m = ∑_{a + b = m} (-1)ᵃ [b]_Q eₐ h_b`, where
 `[b]_Q = 1 + Q + ⋯ + Q ^ (b - 1)`. Its generating function is
 `1 + (Q - 1) ∑_{m ≥ 1} q_m tᵐ = ∏ᵢ (1 - xᵢ t) / (1 - Q xᵢ t)`
-(`TauCeti.ramPsum_generating_function`), and at `Q = 1` it is the power sum `p_m`
+(`TauCeti.ramPsum_generating_function`), and at `Q = 1` it is the power sum `p_m` for `m ≥ 1`
 (`TauCeti.ramPsum_one_left`). -/
 noncomputable def ramPsum (Q : R) (m : ℕ) : MvPolynomial σ R :=
   ∑ x ∈ antidiagonal m, MvPolynomial.C ((-1) ^ x.1 * ∑ i ∈ range x.2, Q ^ i) *
@@ -116,6 +118,13 @@ theorem rename_ramPsum {τ : Type*} [Fintype τ] [DecidableEq τ] (e : σ ≃ τ
     MvPolynomial.rename e (ramPsum σ R Q m) = ramPsum τ R Q m := by
   simp [ramPsum, MvPolynomial.rename_esymm, MvPolynomial.rename_hsymm]
 
+/-- Renaming the variables along a bijection carries `q_μ` to `q_μ`. -/
+@[simp]
+theorem rename_ramPsumPart {τ : Type*} [Fintype τ] [DecidableEq τ] (e : σ ≃ τ) (Q : R) {n : ℕ}
+    (μ : n.Partition) :
+    MvPolynomial.rename e (ramPsumPart σ R Q μ) = ramPsumPart τ R Q μ := by
+  simp [ramPsumPart, map_multiset_prod, Multiset.map_map]
+
 /-- Ram's deformed power sums are symmetric. -/
 theorem ramPsum_isSymmetric (Q : R) (m : ℕ) : (ramPsum σ R Q m).IsSymmetric :=
   fun e ↦ rename_ramPsum σ R e Q m
@@ -123,10 +132,7 @@ theorem ramPsum_isSymmetric (Q : R) (m : ℕ) : (ramPsum σ R Q m).IsSymmetric :
 /-- The products `q_μ` are symmetric. -/
 theorem ramPsumPart_isSymmetric (Q : R) {n : ℕ} (μ : n.Partition) :
     (ramPsumPart σ R Q μ).IsSymmetric :=
-  (MvPolynomial.mem_symmetricSubalgebra _).mp <|
-    Subalgebra.multiset_prod_mem _ fun _ hx ↦ by
-      obtain ⟨m, -, rfl⟩ := Multiset.mem_map.mp hx
-      exact (MvPolynomial.mem_symmetricSubalgebra _).mpr (ramPsum_isSymmetric σ R Q m)
+  fun e ↦ rename_ramPsumPart σ R e Q μ
 
 end Defs
 
@@ -196,23 +202,6 @@ private theorem mk_ramPsum_eq (Q : R) :
   simp only [coeff_mk, map_mul, map_pow, map_neg, map_one]
   ring
 
-omit [DecidableEq σ] in
-/-- The logarithmic derivative of the generating series of the signed `eₐ` is minus the generating
-series of the power sums: `t E'(t) = -E(t) P(t)`. -/
-private theorem X_mul_derivative_mk_esymm :
-    X * d⁄dX (mk fun n ↦ (-1 : MvPolynomial σ R) ^ n * MvPolynomial.esymm σ R n) =
-      -((mk fun n ↦ (-1 : MvPolynomial σ R) ^ n * MvPolynomial.esymm σ R n) *
-        mk fun n ↦ if n = 0 then 0 else MvPolynomial.psum σ R n) := by
-  classical
-  set E := mk fun n ↦ (-1 : MvPolynomial σ R) ^ n * MvPolynomial.esymm σ R n
-  set H := mk fun n ↦ MvPolynomial.hsymm σ R n
-  have hHE : H * E = 1 := mk_hsymm_mul_mk_neg_one_pow_mul_esymm_eq_one R
-  have hd : X * (H * d⁄dX E + E * d⁄dX H) = 0 := by
-    rw [← smul_eq_mul H, ← smul_eq_mul E, ← Derivation.leibniz, hHE, derivative_one, mul_zero]
-  have hH := X_mul_derivative_mk_hsymm σ R
-  linear_combination E * hd - E * E * hH - (X * d⁄dX E + E * (mk fun n ↦
-    if n = 0 then 0 else MvPolynomial.psum σ R n)) * hHE
-
 /-- The logarithmic derivative of the generating series `K(t)` of the `[b]_Q h_b`:
 `t K'(t) = P(t) K(t) + H(Q t) W(t)`, where `P` and `W` are the generating series of the `p_n` and
 of the `[n]_Q p_n`. Coefficientwise this is Newton's identity for the `h_n` combined with
@@ -224,12 +213,17 @@ private theorem X_mul_derivative_mk_geom_sum_mul_hsymm (Q : R) :
         rescale (MvPolynomial.C Q) (mk fun n ↦ MvPolynomial.hsymm σ R n) *
           mk fun n ↦ MvPolynomial.C (∑ i ∈ range n, Q ^ i) * MvPolynomial.psum σ R n := by
   refine PowerSeries.ext fun n ↦ ?_
-  rw [coeff_X_mul_derivative, coeff_mk, map_add, coeff_mul, coeff_mul, rescale_mk,
-    ← Finset.Nat.sum_antidiagonal_swap, ← sum_add_distrib, mul_left_comm,
-    mul_hsymm_eq_sum, sum_filter, Finset.mul_sum]
+  rw [coeff_X_mul_derivative]
+  simp only [coeff_mk, map_add, coeff_mul, rescale_mk]
+  -- Newton's identity `n hₙ = ∑_{a + b = n, a < n} hₐ p_b` turns the left side into a sum.
+  rw [mul_left_comm, mul_hsymm_eq_sum, sum_filter, mul_sum]
+  -- Swapping the antidiagonal in the coefficient of `P(t) K(t)` makes both sums on the right run
+  -- over the products `hₐ p_b`, like the sum on the left.
+  conv_rhs => arg 1; rw [← Finset.Nat.sum_antidiagonal_swap]
+  rw [← sum_add_distrib]
   refine Finset.sum_congr rfl fun x hx ↦ ?_
   rw [mem_antidiagonal] at hx
-  simp only [coeff_mk, Prod.fst_swap, Prod.snd_swap]
+  simp only [Prod.fst_swap, Prod.snd_swap]
   rcases eq_or_ne x.2 0 with h0 | h0
   · have h1 : x.1 = n := by omega
     simp [h0, h1]
@@ -249,7 +243,7 @@ theorem X_mul_derivative_mk_ramPsum (Q : R) :
         mk fun n ↦ MvPolynomial.C (∑ i ∈ range n, Q ^ i) * MvPolynomial.psum σ R n := by
   have hG := one_add_mk_ramPsum_eq (σ := σ) Q
   have hK := X_mul_derivative_mk_geom_sum_mul_hsymm (σ := σ) Q
-  have hE := X_mul_derivative_mk_esymm (σ := σ) (R := R)
+  have hE := X_mul_derivative_mk_neg_one_pow_mul_esymm σ R
   rw [hG, mk_ramPsum_eq, Derivation.leibniz, smul_eq_mul, smul_eq_mul]
   linear_combination (mk fun n ↦ (-1 : MvPolynomial σ R) ^ n * MvPolynomial.esymm σ R n) * hK +
     (mk fun n ↦ MvPolynomial.C (∑ i ∈ range n, Q ^ i) * MvPolynomial.hsymm σ R n) * hE
@@ -280,6 +274,7 @@ theorem ramPsum_one_left {m : ℕ} (hm : m ≠ 0) : ramPsum σ R 1 m = MvPolynom
   simpa [hm] using h
 
 /-- At `Q = 1` the products `q_μ` are the power-sum products `p_μ`. -/
+@[simp]
 theorem ramPsumPart_one_left {n : ℕ} (μ : n.Partition) :
     ramPsumPart σ R 1 μ = MvPolynomial.psumPart σ R μ := by
   rw [ramPsumPart, MvPolynomial.psumPart]
@@ -354,14 +349,12 @@ theorem ramPsum_of_unique [Unique σ] (Q : R) {m : ℕ} (hm : m ≠ 0) :
     simpa [Fintype.prod_unique] using congrArg (coeff b) (mk_hsymm_eq_prod_mk_pow (σ := σ) R)
   have he (a : ℕ) (ha : 2 ≤ a) : MvPolynomial.esymm σ R a = 0 :=
     MvPolynomial.esymm_eq_zero_of_card_lt (by simp; omega)
-  rw [ramPsum_def, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_range_succ']
-  rcases k with _ | k
-  · simp [hh]
-  rw [sum_range_succ', sum_eq_zero fun a _ ↦ by rw [he (a + 1 + 1) (by omega)]; simp]
-  simp only [hh, MvPolynomial.esymm_zero, MvPolynomial.esymm_one, Fintype.sum_unique,
-    Nat.sub_zero, zero_add, pow_zero, pow_one, one_mul, neg_mul, map_neg]
-  rw [show k + 1 + 1 - (0 + 1) = k + 1 by omega, sum_range_succ (fun x ↦ Q ^ x) (k + 1)]
-  simp only [map_add, map_pow, Nat.succ_eq_add_one]
+  -- Only the terms with `a = 0` and `a = 1` survive, since `eₐ = 0` for `a ≥ 2`.
+  rw [ramPsum_def, Finset.Nat.sum_antidiagonal_succ, sum_eq_single (0, k)
+    (fun x hx hne ↦ by
+      rw [he (x.1 + 1) (by grind [mem_antidiagonal]), zero_mul, mul_zero])
+    (fun h ↦ absurd (mem_antidiagonal.mpr (zero_add k)) h)]
+  simp [hh, sum_range_succ]
   ring
 
 end Small

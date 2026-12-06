@@ -38,6 +38,8 @@ polynomial exists: `p₁² - p₂ = 2 e₂`.
   `(n + 1) e_(n + 1) = ∑_{i + j = n} (-1)ʲ eᵢ p_(j + 1)`.
 * `TauCeti.X_mul_derivative_mk_esymm`: the same identities as the logarithmic derivative
   `t E'(t) = E(t) ∑_{k ≥ 1} (-1)^(k-1) pₖ tᵏ` of the generating function `E(t) = ∑ₙ eₙ tⁿ`.
+* `TauCeti.X_mul_derivative_mk_neg_one_pow_mul_esymm`: the signed version
+  `t E'(t) = -E(t) ∑_{k ≥ 1} pₖ tᵏ` for `E(t) = ∑ₙ (-1)ⁿ eₙ tⁿ`.
 * `TauCeti.esymmPsumPoly_succ`,
   `TauCeti.mul_esymmPsumPoly_succ`: Newton's recursion for `E_n`.
 * `TauCeti.aeval_psum_esymmPsumPoly`: in a finite alphabet, `E_n` evaluated at
@@ -99,6 +101,29 @@ theorem X_mul_derivative_mk_esymm (σ : Type*) [Fintype σ] (R : Type*) [CommRin
     zero_add]
   refine sum_congr rfl fun x _ => ?_
   ring
+
+open PowerSeries in
+/-- **The logarithmic derivative of the signed generating function of the elementary symmetric
+polynomials**: `t E'(t) = -E(t) P(t)`, where `E(t) = ∑ₙ (-1)ⁿ eₙ tⁿ = ∏ᵢ (1 - xᵢ t)` and
+`P(t) = ∑_{k ≥ 1} pₖ tᵏ` is the generating function of the power sums. This is
+`TauCeti.X_mul_derivative_mk_esymm` at `-t`. -/
+theorem X_mul_derivative_mk_neg_one_pow_mul_esymm (σ : Type*) [Fintype σ] (R : Type*)
+    [CommRing R] :
+    PowerSeries.X * d⁄dX (mk fun n => (-1) ^ n * esymm σ R n) =
+      -((mk fun n => (-1) ^ n * esymm σ R n) * mk fun n => if n = 0 then 0 else psum σ R n) := by
+  refine PowerSeries.ext fun k => ?_
+  rcases k with _ | k
+  · simp [coeff_X_mul_derivative]
+  rw [coeff_X_mul_derivative, coeff_mk, map_neg, PowerSeries.coeff_mul,
+    Nat.sum_antidiagonal_succ', Nat.cast_succ, mul_left_comm, mul_esymm_succ_eq_sum, mul_sum]
+  simp only [coeff_mk, ↓reduceIte, Nat.add_eq_zero_iff, one_ne_zero, and_false, mul_zero,
+    zero_add, ← sum_neg_distrib]
+  refine sum_congr rfl fun x hx => ?_
+  rw [← mem_antidiagonal.mp hx]
+  -- The signs combine as `(-1) ^ (i + j + 1) (-1) ^ j = -(-1) ^ i`.
+  have hsq : ((-1 : MvPolynomial σ R) ^ x.2) ^ 2 = 1 := by
+    rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+  linear_combination (-(-1 : MvPolynomial σ R) ^ x.1 * esymm σ R x.1 * psum σ R (x.2 + 1)) * hsq
 
 section
 
