@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
-import Mathlib.GroupTheory.Perm.Fin
 
 /-!
 # Branching vector and branching kernel for `GL_{N+1} ↓ GL_N × GL_1`
@@ -89,6 +88,7 @@ theorem branchVector_def (hγ : γ.colLen 0 ≤ N + 1) (hκ : κ.colLen 0 ≤ N)
   (rfl)
 
 /-- `branchVector` commutes with base change along any ring homomorphism `φ : R →+* S`. -/
+@[simp]
 theorem map_branchVector {S : Type*} [CommRing S] (φ : R →+* S)
     (hγ : γ.colLen 0 ≤ N + 1) (hκ : κ.colLen 0 ≤ N)
     (hγn : γ.colLen 0 ≤ n) (hκn : κ.colLen 0 ≤ n) :
@@ -157,10 +157,7 @@ theorem mvPolynomialMulLeft_diagonal_snoc_branchVector (hγ : γ.colLen 0 ≤ N 
       s ^ γ.rowLen 0 • branchVector R hγ hκ hγn hκn := by
   rw [mvPolynomialMulLeft_diagonal_branchVector]
   congr 1
-  have hκN : κ.rowLen N = 0 := by
-    by_contra hne
-    have hmem : (N, 0) ∈ κ := YoungDiagram.mem_iff_lt_rowLen.mpr (Nat.pos_of_ne_zero hne)
-    exact not_lt_of_ge hκ (YoungDiagram.mem_iff_lt_colLen.mp hmem)
+  have hκN : κ.rowLen N = 0 := YoungDiagram.rowLen_eq_zero_iff.mpr hκ
   rw [Fin.prod_univ_castSucc]
   simp [hκN]
 
@@ -182,6 +179,7 @@ theorem branchKernel_def (hγ : γ.colLen 0 ≤ N + 1) (hκ : κ.colLen 0 ≤ N)
   (rfl)
 
 /-- `branchKernel` commutes with base change along any ring homomorphism `φ : R →+* S`. -/
+@[simp]
 theorem map_branchKernel {S : Type*} [CommRing S] (φ : R →+* S)
     (hγ : γ.colLen 0 ≤ N + 1) (hκ : κ.colLen 0 ≤ N)
     (hγn : γ.colLen 0 ≤ n) (hκn : κ.colLen 0 ≤ n)
@@ -203,11 +201,19 @@ theorem branchKernel_mul_blockSucc (hγ : γ.colLen 0 ≤ N + 1) (hκ : κ.colLe
     (g x : Matrix (Fin N) (Fin N) R) (s : R) (y : Matrix (Fin (N + 1)) (Fin n) R) :
     branchKernel hγ hκ hγn hκn x (diagonal (Fin.snoc 1 s) * blockSucc g * y) =
       s ^ γ.rowLen 0 * branchKernel hγ hκ hγn hκn (gᵀ * x) y := by
-  rw [branchKernel_def, branchKernel_def, eval_mvPolynomialMulLeft, ← Matrix.mul_assoc,
-    ← Matrix.mul_assoc, blockSucc_mul_diagonal_snoc, Matrix.mul_assoc (diagonal _),
-    ← blockSucc_mul, ← eval_mvPolynomialMulLeft, mvPolynomialMulLeft_mul, AlgHom.comp_apply,
-    mvPolynomialMulLeft_diagonal_snoc_branchVector, map_smul, smul_eval,
-    transpose_mul, transpose_transpose]
+  have hM : blockSucc xᵀ * (diagonal (Fin.snoc 1 s) * blockSucc g) =
+      diagonal (Fin.snoc 1 s) * blockSucc (gᵀ * x)ᵀ := calc
+    blockSucc xᵀ * (diagonal (Fin.snoc 1 s) * blockSucc g)
+      = (blockSucc xᵀ * diagonal (Fin.snoc 1 s)) * blockSucc g := (Matrix.mul_assoc _ _ _).symm
+    _ = (diagonal (Fin.snoc 1 s) * blockSucc xᵀ) * blockSucc g := by
+      rw [blockSucc_mul_diagonal_snoc]
+    _ = diagonal (Fin.snoc 1 s) * blockSucc (xᵀ * g) := by
+      rw [Matrix.mul_assoc, ← blockSucc_mul]
+    _ = diagonal (Fin.snoc 1 s) * blockSucc (gᵀ * x)ᵀ := by simp
+  rw [branchKernel_def, branchKernel_def, eval_mvPolynomialMulLeft, ← Matrix.mul_assoc, hM,
+    ← eval_mvPolynomialMulLeft, mvPolynomialMulLeft_mul, AlgHom.comp_apply,
+    mvPolynomialMulLeft_diagonal_snoc_branchVector]
+  simp
 
 end DualWeylModule
 
