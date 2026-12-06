@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
@@ -42,6 +43,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   valuation subring and in its nonunits is detected by any nonzero power.
 * `ValuationSubring.valuation_map_eq_one`: units of `O` map to units of every valuation subring
   whose pullback contains `O`.
+* `Valuation.monotone_iff_valuationSubring`: monotonicity of a family of field elements under a
+  valuation `v` agrees with monotonicity under the valuation of `v.valuationSubring`.
 * `ValuationSubring.exists_ne_zero_and_div_mem`: among finitely many elements, not all zero, one
   is nonzero and divides all the others in `O`.
 * `ValuationSubring.eq_of_le_of_nonunits_le`: a valuation subring equals any valuation subring
@@ -520,4 +523,38 @@ theorem relIndex_leAddSubgroup_eq_card_residueField {K : Type*} [Field K] (A : V
     (QuotientAddGroup.quotientKerEquivOfSurjective (IsLocalRing.residue A).toAddMonoidHom
       IsLocalRing.residue_surjective).toEquiv
 
+/-- The inclusion between two valuation subrings `R ≤ S` commutes with coercion to the ambient
+field `K`. -/
+@[simp]
+theorem coe_inclusion {K : Type*} [Field K] {R S : ValuationSubring K} (h : R ≤ S) (a : R) :
+    ((R.inclusion S h a : S) : K) = (a : K) := by
+  rw [ValuationSubring.inclusion]
+  exact Subring.coe_inclusion h a
+
 end ValuationSubring
+
+namespace Valuation
+
+/-- Monotonicity of a family of field elements under a valuation `v` agrees with monotonicity under
+the valuation of `v.valuationSubring`. -/
+theorem monotone_iff_valuationSubring {K Γ₀ m : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] [Preorder m] (v : Valuation K Γ₀) (f : m → K) :
+    (Monotone fun i ↦ v (f i)) ↔ Monotone fun i ↦ v.valuationSubring.valuation (f i) :=
+  (Valuation.isEquiv_valuation_valuationSubring v).monotone_valuation_comp_map_iff
+    (ι := RingHom.id K) (t := f)
+
+end Valuation
+
+namespace RingHom
+
+/-- Restricting a field homomorphism `l : K →+* L` to a smaller valuation subring `O ≤ U.comap l`
+factors through `O.inclusion (U.comap l) h_le`. -/
+theorem restrict_eq_comp_inclusion {K L : Type*} [Field K] [Field L]
+    (l : K →+* L) (U : ValuationSubring L) (O : ValuationSubring K) (h_le : O ≤ U.comap l) :
+    l.restrict O U h_le =
+      (l.restrict (U.comap l) U (fun _ h ↦ h)).comp (O.inclusion (U.comap l) h_le) := by
+  ext a
+  rw [RingHom.comp_apply, RingHom.coe_restrict_apply l O U h_le,
+    RingHom.coe_restrict_apply l (U.comap l) U (fun _ h ↦ h), ValuationSubring.coe_inclusion]
+
+end RingHom

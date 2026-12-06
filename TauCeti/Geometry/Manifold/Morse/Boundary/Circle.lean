@@ -117,6 +117,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the minima are signs.
 * `fundamentalSign_mul_signedMorseBoundaryCoeff_add_circleCosTwo`: the coefficient
   `σ₀ c₀ + σ₁ c₁` of `q₀` in the boundary of the fundamental chain vanishes.
+* `signedMorseBoundary_single_circleCosTwoMaxCrit`: the integral Morse boundary of a maximum is
+  the combination of the two minima with its boundary coefficients.
 * `signedMorseBoundaryAt_zero_circleCosTwo_eq_zero_iff`: the cycles of degree one.
 * `mem_range_signedMorseBoundaryAt_zero_circleCosTwo_iff`: the boundaries of degree zero.
 * `nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo`,
@@ -804,6 +806,28 @@ theorem fundamentalSign_mul_signedMorseBoundaryCoeff_add_circleCosTwo (hδ : 0 <
       (hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)))
   simpa [signedMorseFundamentalChain_circleCosTwo hδ hX 𝔬 oS hf R,
     signedMorseBoundary_single_apply] using h
+
+/-- **The boundary of a maximum of the circle.** For `δ > 0`, every adapted pseudo-gradient and
+all orientation data, the integral Morse boundary of the maximum `p_j` is the combination of the two
+minima `q_0` and `q_1` with the boundary coefficients from `p_j`. -/
+theorem signedMorseBoundary_single_circleCosTwoMaxCrit (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X) (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
+    (R : Type*) [Ring R] (j : Fin 2) :
+    hX.signedMorseBoundary 𝔬 hf R (Finsupp.single (circleCosTwoMaxCrit δ r j) 1) =
+      Finsupp.single (circleCosTwoMinCrit δ r 0)
+          (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j)
+            (circleCosTwoMinCrit δ r 0) : R) +
+        Finsupp.single (circleCosTwoMinCrit δ r 1)
+          (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j)
+            (circleCosTwoMinCrit δ r 1) : R) := by
+  ext x
+  obtain ⟨i, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r x
+  · rw [signedMorseBoundary_single_apply, signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one
+      (by rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ, manifoldMorseIndex_circleCosTwoMaxCrit hδ];
+          omega)]
+    simp
+  · fin_cases i <;> simp
 
 /-! ### The integral Morse homology of the circle -/
 
