@@ -123,8 +123,9 @@ private theorem exists_eLpNormWkp_one_le_halfPlane {p : ℝ≥0∞} {Ω : Opens 
   obtain ⟨K', hK', hK'u⟩ := hK (closure (W : Set ℂ) ∩ {z | 0 ≤ z.im})
     (inter_subset_inter_left _ hWΩ) (hWc.inter_right (Complex.isClosed_setOfPred_le_im 0))
   obtain ⟨r, hr⟩ := hK'.isBounded.exists_norm_le
+  obtain ⟨c₀, hc₀⟩ := exists_eLpNorm_le_of_ae_norm_le (E := V) (p := p) hSfin r
   obtain ⟨c, hc⟩ := hd W hWc hWΩ
-  refine ⟨(volume S ^ p.toReal⁻¹ * ENNReal.ofReal r).toNNReal + c, fun n => ?_⟩
+  refine ⟨c₀ + c, fun n => ?_⟩
   obtain ⟨D, hD, hDc⟩ := hc n
   have hD' : HasWeakFDerivOn volume (Opens.interior S) (u n) D := by
     rwa [Opens.interior_inter_setOf_im_nonneg_eq_upperHalf]
@@ -134,14 +135,10 @@ private theorem exists_eLpNormWkp_one_le_halfPlane {p : ℝ≥0∞} {Ω : Opens 
       Opens.interior_inter_setOf_im_nonneg_eq_upperHalf]
   refine (eLpNormWkp_succ_le (k := 0) hD').trans ?_
   rw [eLpNormWkp_zero, hDS, ENNReal.coe_add]
-  refine add_le_add ?_ hDc
-  have hb := eLpNorm_le_of_ae_bound (p := p) (μ := volume.restrict S) (C := r)
+  exact add_le_add (hc₀ _
     (((hu n).mono hSU).aestronglyMeasurable W.isOpen.measurableSet_inter_setOf_im_nonneg)
     ((ae_restrict_mem W.isOpen.measurableSet_inter_setOf_im_nonneg).mono
-      fun z hz => hr _ (hK'u n ⟨subset_closure hz.1, hz.2⟩))
-  rw [Measure.restrict_apply_univ] at hb
-  exact hb.trans (by rw [ENNReal.coe_toNNReal (ENNReal.mul_ne_top
-    (ENNReal.rpow_ne_top_of_nonneg (by positivity) hSfin) ENNReal.ofReal_ne_top)])
+      fun z hz => hr _ (hK'u n ⟨subset_closure hz.1, hz.2⟩))) hDc
 
 /-- The uniform estimates up to the real axis on a conjugation-invariant domain, from bounds in
 `W^{1,q}` on the closed upper parts of relatively compact open subsets of `Ω`. -/

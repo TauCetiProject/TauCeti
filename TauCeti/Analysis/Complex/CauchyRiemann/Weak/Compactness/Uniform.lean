@@ -250,7 +250,7 @@ private theorem exists_eLpNormWkp_add_two_le {p : ℝ≥0} (hp : 2 < p) {m : ℕ
 
 /-- On a set `W` of finite measure, one constant bounds the `Lᵖ(W)` norms of all maps whose norm
 is at most `r` almost everywhere on `W`: `volume W ^ (1 / p) * r` will do. -/
-private theorem exists_eLpNorm_le_of_ae_norm_le {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
+theorem exists_eLpNorm_le_of_ae_norm_le {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
     {W : Set ℂ} (hW : volume W ≠ ∞) (r : ℝ) :
     ∃ c : ℝ≥0, ∀ f : ℂ → E, AEStronglyMeasurable f (volume.restrict W) →
       (∀ᵐ z ∂volume.restrict W, ‖f z‖ ≤ r) → eLpNorm f p (volume.restrict W) ≤ c := by
