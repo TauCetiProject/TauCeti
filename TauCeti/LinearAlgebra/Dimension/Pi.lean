@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Free
+public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Defs
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
 # The dimension of a finite product
@@ -29,6 +32,10 @@ a nonzero ideal has rank one (`Ideal.finrank_eq_one_of_ne_bot`).
 
 Over a semiring with the strong rank condition, `ι → R` has `finrank` equal to `Nat.card ι` for
 every index type `ι` (`Module.finrank_fun_eq_nat_card`), both sides being `0` for infinite `ι`.
+
+A surjection `φ : K → Π i, Q i` of vector spaces onto a finite product, with kernel `S`, identifies
+`K ⧸ S` with the product, so `dim (K ⧸ S) = ∑ i, dim (Q i)` when `K ⧸ S` is finite dimensional
+(`LinearMap.finrank_quotient_eq_sum_finrank_of_surjective`).
 -/
 
 public section
@@ -120,3 +127,18 @@ theorem Ideal.finrank_eq_one_of_ne_bot {I : Ideal R} (hI : I ≠ ⊥) : Module.f
     (LinearEquiv.piUnique R fun _ : Unit ↦ I).symm
 
 end Rank
+
+/-- If `φ : K → Π i, Q i` onto a finite product is surjective with kernel `S`, and `K ⧸ S` is
+finite dimensional, then `dim (K ⧸ S) = ∑ i, dim (Q i)`. This is the finite-product form of
+`LinearMap.finrank_quotient_eq_finrank_add_finrank_of_surjective`. -/
+theorem LinearMap.finrank_quotient_eq_sum_finrank_of_surjective {k K ι : Type*} [DivisionRing k]
+    [Fintype ι] [AddCommGroup K] [Module k K] {Q : ι → Type*} [∀ i, AddCommGroup (Q i)]
+    [∀ i, Module k (Q i)] {S : Submodule k K} [Module.Finite k (K ⧸ S)] (φ : K →ₗ[k] ∀ i, Q i)
+    (hφ : Function.Surjective φ) (hker : LinearMap.ker φ = S) :
+    Module.finrank k (K ⧸ S) = ∑ i, Module.finrank k (Q i) := by
+  classical
+  have e := (Submodule.quotEquivOfEq _ _ hker.symm).trans (φ.quotKerEquivOfSurjective hφ)
+  have : Module.Finite k (∀ i, Q i) := Module.Finite.equiv e
+  have (i : ι) : Module.Finite k (Q i) :=
+    Module.Finite.of_surjective (LinearMap.proj i) fun y ↦ ⟨Pi.single i y, by simp⟩
+  rw [e.finrank_eq, Module.finrank_pi_fintype]
