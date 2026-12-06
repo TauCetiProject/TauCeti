@@ -28,12 +28,14 @@ reads `a` off a chain of the sphere itself.
 
 Each trajectory `w`, evaluated by `θ`, is a Moore loop at `b`. Its **sweep**
 (`TauCeti.MoorePathFrom.sweep`) runs along it: the sweep of the evaluation is the map
-`I × L(p, q) → Sⁿ`, `(t, w) ↦ θ (w (t · length w))`, which sends the ends of the interval to `b`
-(`TauCeti.IsAdaptedPseudoGradient.sweep_toMoorePathFrom_comp_morseLoopEvaluation_apply`, read with
-the Moore path of a trajectory parametrized by the height). The homology suspension of the based
-path fibration computes the coefficient on the attaching cycle as minus the coordinate of the sweep
-(`TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative`), and the
-sweep of the entry is the push-forward along this map of the cross product `[I] × s` of the
+`I × L(p, q) → Sⁿ`, `(t, w) ↦ θ (w (t · length w))`, read with the Moore path of a trajectory
+parametrized by the height
+(`TauCeti.IsAdaptedPseudoGradient.sweep_toMoorePathFrom_comp_morseLoopEvaluation_apply`), which
+sends the ends of the interval to `b` (`TauCeti.MoorePathFrom.sweep_apply_zero`,
+`TauCeti.MoorePathFrom.sweep_toMoorePathFrom_comp_apply_one`). The homology suspension of the
+based path fibration computes the coefficient on the attaching cycle as minus the coordinate of the
+sweep (`TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative`), and
+the sweep of the entry is the push-forward along this map of the cross product `[I] × s` of the
 identity cube of the interval with `s`
 (`TauCeti.MoorePathFrom.map_endpoint_cone_map_eq_sweepChain`). So:
 
@@ -56,8 +58,6 @@ of the swept class with local homology is not made here.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `sweep_toMoorePathFrom_comp_morseLoopEvaluation_apply`: the sweep of the evaluated trajectories,
-  on any manifold.
 * `isCubicalRepresentative_sweepChain_sphereHeight`: the swept cross product of the chain of the
   trajectory space represents minus the coefficient times the class of the characteristic cube.
 * `isUnit_iff_span_eq_top_of_isCubicalRepresentative_sweepChain`: the coefficient is a unit
@@ -86,37 +86,6 @@ universe u
 namespace TauCeti
 
 namespace IsAdaptedPseudoGradient
-
-/-! ### The sweep of the evaluated trajectories -/
-
-section General
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  (hX : IsAdaptedPseudoGradient f X)
-  (hf : IsMorse 𝓘(ℝ, E) f) {κ : Type u} {c : κ → ℝ}
-  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-  {Y : Type u} [TopologicalSpace Y] {y₀ : Y} {θ : C(M, Y)}
-  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
-
-/-- **The sweep of the evaluated trajectories.** At `(t, w)`, the sweep of the Moore loops of the
-trajectories from `x` to `y` is `θ` of the point of the Moore path of `w`, parametrized by the
-values of `f`, at the fraction `t` of its duration. -/
-theorem sweep_toMoorePathFrom_comp_morseLoopEvaluation_apply (x y : criticalPoints 𝓘(ℝ, E) f)
-    (t : ULift.{u} (I^(Fin 1)))
-    (w : hX.morseBrokenTrajectorySpace c x y) :
-    MoorePathFrom.sweep (MooreLoopSpace.toMoorePathFrom.comp
-        ((hX.morseLoopEvaluation hf hdense hθ x y).comp
-          (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _)))) (t, w) =
-      θ (hX.morseLevelPath hf (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x y))
-        ⟨w, morseBrokenTrajectorySpace_subset _ _ w.property⟩
-        (unitInterval.toNNReal (t.down 0) * (hX.morseLevelPath hf
-          (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x y))
-          ⟨w, morseBrokenTrajectorySpace_subset _ _ w.property⟩).length)) := by
-  simp [MoorePathFrom.sweep_apply, MooreLoopSpace.toMoorePath_toMoorePathFrom]
-
-end General
 
 /-! ### The coefficient on the attaching cycle -/
 

@@ -39,7 +39,9 @@ fundamental class of the space the trajectories sweep out.
 
 ## Main definitions
 
-* `TauCeti.MoorePathFrom.sweep f`: the sweep `I × A → X` of a family `f` of Moore paths.
+* `TauCeti.MoorePathFrom.sweep f`: the sweep `I × A → X` of a family `f` of Moore paths. It
+  starts at `b` and ends at the end points of the paths (`TauCeti.MoorePathFrom.sweep_apply_zero`,
+  `TauCeti.MoorePathFrom.sweep_apply_one`), so a family of loops is swept from `b` to `b`.
 * `TauCeti.MoorePathFrom.sweepChain k f q`: the swept cross product `z ↦ (sweep f)_*([I] × z)` on
   chains of `A`.
 
@@ -93,6 +95,22 @@ theorem sweep_apply (f : C(A, MoorePathFrom X b)) (y : ULift.{u} (I^(Fin 1))) (a
     sweep f (y, a) =
       (f a).toMoorePath (unitInterval.toNNReal (y.down 0) * (f a).toMoorePath.length) :=
   (rfl)
+
+/-- At the start of the interval, the sweep is at the base point `b` of the paths. -/
+theorem sweep_apply_zero (f : C(A, MoorePathFrom X b)) (a : A) : sweep f (⟨0⟩, a) = b := by
+  simp only [sweep_apply, Pi.zero_apply, unitInterval.toNNReal_zero, zero_mul]
+  exact ((f a).toMoorePath.source_def.symm).trans (f a).source
+
+/-- At the end of the interval, the sweep is at the end point of the path. -/
+theorem sweep_apply_one (f : C(A, MoorePathFrom X b)) (a : A) :
+    sweep f (⟨1⟩, a) = endpoint X b (f a) := by
+  simp only [sweep_apply, Pi.one_apply, unitInterval.toNNReal_one, one_mul]
+  exact ((f a).toMoorePath.target_def.symm).trans (endpoint_apply (f a)).symm
+
+/-- The sweep of a family of loops ends at the base point `b`, as it starts. -/
+theorem sweep_toMoorePathFrom_comp_apply_one (g : C(A, MooreLoopSpace X b)) (a : A) :
+    sweep (MooreLoopSpace.toMoorePathFrom.comp g) (⟨1⟩, a) = b := by
+  rw [sweep_apply_one, ContinuousMap.comp_apply, MooreLoopSpace.endpoint_toMoorePathFrom]
 
 /-- On a cube, the end points of the cone along the truncation contraction are the sweep of the
 cross product with the identity cube of the interval, reindexed along `1 + q = q + 1`. -/
