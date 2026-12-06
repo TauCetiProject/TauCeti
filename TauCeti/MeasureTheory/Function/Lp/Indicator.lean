@@ -719,6 +719,14 @@ theorem linftyIndicator_nonneg [PartialOrder R] [ZeroLEOneClass R] (hs : Measura
   rw [hx]
   exact Set.indicator_nonneg (fun _ _ => zero_le_one) x
 
+/-- The indicator of a measurable set has `L∞` norm at most `‖1‖`. -/
+theorem norm_linftyIndicator_le (hs : MeasurableSet s) :
+    ‖linftyIndicator μ R s hs‖ ≤ ‖(1 : R)‖ := by
+  refine Lp.norm_le_of_ae_bound_top (norm_nonneg _) ?_
+  filter_upwards [coeFn_linftyIndicator (μ := μ) (R := R) hs] with x hx
+  rw [hx]
+  exact norm_indicator_le_norm_self (f := 1) x
+
 /-- The indicator of a null set vanishes in `L∞`. -/
 theorem linftyIndicator_of_measure_eq_zero (hs : MeasurableSet s) (h : μ s = 0) :
     linftyIndicator μ R s hs = 0 := by
@@ -744,6 +752,21 @@ theorem linftyIndicator_eq_zero_iff [NeZero (1 : R)] (hs : MeasurableSet s) :
     ae_eq_empty]
 
 end LinftyIndicator
+
+section LinftyIndicatorIntegral
+
+variable {R : Type*} [NormedRing R] [NormedSpace ℝ R]
+
+/-- The integral of a function against the indicator class of a measurable set is its integral
+over that set. -/
+theorem integral_linftyIndicator_mul (hs : MeasurableSet s) (w : α → R) :
+    ∫ x, linftyIndicator μ R s hs x * w x ∂μ = ∫ x in s, w x ∂μ := by
+  rw [← integral_indicator hs]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_linftyIndicator (μ := μ) (R := R) hs] with x hx
+  simp [hx, ← Set.indicator_mul_left]
+
+end LinftyIndicatorIntegral
 
 end TauCeti
 
