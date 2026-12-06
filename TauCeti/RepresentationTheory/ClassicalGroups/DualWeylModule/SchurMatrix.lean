@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
@@ -84,7 +85,9 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 * `TauCeti.DualWeylModule.schurMatrix_one`, `TauCeti.DualWeylModule.schurMatrix_mul` and
   `TauCeti.DualWeylModule.schurMatrix_smul`: `S(1) = 1`, `S(g * z) = S(g) * S(z)` for rectangular
   matrices, and `S(t • z) = t ^ |μ| • S(z)`.
-* `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector`: `S(z) *ᵥ ev_y = ev_{z * y}`.
+* `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector` and
+  `TauCeti.DualWeylModule.kroneckerPi_schurMatrix_mulVec_prod_evalVector`:
+  `S(z) *ᵥ ev_y = ev_{z * y}` and its multi-place Kronecker-product lift.
 * `TauCeti.DualWeylModule.schurMatrix_diagonal`: a diagonal matrix acts diagonally, by the monomial
   of the content of each tableau.
 * `TauCeti.DualWeylModule.trace_schurMatrix_diagonal` and
@@ -99,9 +102,11 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 * `TauCeti.DualWeylModule.schurMatrix_eq_det_pow_smul_submatrix`,
   `TauCeti.DualWeylModule.submatrix_schurMatrix_eq_iff`,
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_bideterminant_eq_pow_mul`,
-  `TauCeti.DualWeylModule.det_pow_smul_submatrix_schurMatrix_mulVec_evalVector` and
-  `TauCeti.DualWeylModule.submatrix_schurMatrix_mul_eq_det_pow_smul`: full columns split off as
-  powers of the determinant.
+  `TauCeti.DualWeylModule.det_pow_smul_submatrix_schurMatrix_mulVec_evalVector`,
+  `TauCeti.DualWeylModule.submatrix_schurMatrix_mul_eq_det_pow_smul` and
+  `prod_det_pow_smul_kroneckerPi_submatrix_schurMatrix_mulVec_prod_evalVector` (in
+  `TauCeti.DualWeylModule`): full columns split off as powers of the determinant (single-place and
+  multi-place).
 
 ## References
 
@@ -114,8 +119,9 @@ The definition of the Schur matrix as the unique coefficients of the expansion, 
 its properties from that uniqueness, follow the method of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
 `src/Lib/GLn/SchurModule/SchurMatrix.lean` (`New.schur`, `New.schur_map`, `New.schur_mul_left`,
-`New.schur_diagonal`, `New.weyl_character`), where it is set up for the semi-invariants of a Borel
-subgroup and a basis that is not identified with the semistandard tableaux.
+`New.schur_diagonal`, `New.weyl_character`, `New.schur_mulVec_weylEval`), where it is set up for
+the semi-invariants of a Borel subgroup and a basis that is not identified with the semistandard
+tableaux.
 -/
 
 public section
@@ -316,6 +322,21 @@ theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin
     map_sum]
   simp [mulVec, dotProduct, smul_eval]
 
+/-- **Multi-place evaluation identity (without full columns):** `kroneckerPi` of rectangular Schur
+matrices acts on a pure tensor of evaluation vectors by left-multiplying each array `y τ` by `z τ`.
+-/
+theorem kroneckerPi_schurMatrix_mulVec_prod_evalVector
+    {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {N N' n : Φ → ℕ} {μ : Φ → YoungDiagram} (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    (z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R) (y : ∀ τ, Matrix (Fin (N τ)) (Fin (n τ)) R) :
+    kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ)) *ᵥ
+        (fun j ↦ ∏ τ, evalVector (μ τ) (hμ τ) (y τ) (j τ)) =
+      fun j ↦ ∏ τ, evalVector (μ τ) (hμ τ) (z τ * y τ) (j τ) := by
+  rw [Matrix.kroneckerPi_mulVec_prod]
+  funext j
+  exact Finset.prod_congr rfl fun τ _ ↦
+    congrFun (schurMatrix_mulVec_evalVector (μ τ) (hμ τ) (z τ) (y τ)) (j τ)
+
 /-! ### Diagonal matrices and the character -/
 
 /-- **Diagonal matrices act diagonally.** The Schur matrix of `diagonal x` is diagonal, with entry
@@ -498,6 +519,33 @@ theorem submatrix_schurMatrix_mul_eq_det_pow_smul (z : Matrix (Fin N') (Fin N) R
   ring
 
 end FullColumns
+
+/-- **Multi-place evaluation vectors with the full columns split off.** At each place `τ`, let
+`ν τ` be `μ τ` with `d τ` columns of the full height `N τ` prepended, both with at most `N τ` rows,
+`e τ = BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)` deleting the full columns, and
+`S(z τ) = (schurMatrix (ν τ) (z τ)).submatrix id (e τ).symm`. For `N τ ≤ n τ`, `N' τ × N τ`
+matrices `z τ` and `N τ × n τ` matrices `y τ` with leading `N τ × N τ` blocks `y_τ₀`,
+`(∏ τ, det y_τ₀ ^ d τ) • (kroneckerPi (fun τ ↦ S(z τ)) *ᵥ ev_μ(y)) = ev_ν(z * y)`,
+where `ev_μ(y)` and `ev_ν(z * y)` are the pure tensors of evaluation vectors of shapes `μ τ` and
+`ν τ`. -/
+theorem prod_det_pow_smul_kroneckerPi_submatrix_schurMatrix_mulVec_prod_evalVector
+    {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {N N' n : Φ → ℕ} {μ ν : Φ → YoungDiagram} {d : Φ → ℕ}
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (h : ∀ τ i, i < N τ → (ν τ).rowLen i = (μ τ).rowLen i + d τ) (hN : ∀ τ, N τ ≤ n τ)
+    (z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R) (y : ∀ τ, Matrix (Fin (N τ)) (Fin (n τ)) R) :
+    (∏ τ, ((y τ).submatrix id (Fin.castLE (hN τ))).det ^ d τ) •
+        (kroneckerPi (fun τ ↦ (schurMatrix (ν τ) (z τ)).submatrix id
+            (BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm) *ᵥ
+          fun j ↦ ∏ τ, evalVector (μ τ) ((hμ τ).trans (hN τ)) (y τ) (j τ)) =
+      fun j ↦ ∏ τ, evalVector (ν τ) ((hν τ).trans (hN τ)) (z τ * y τ) (j τ) := by
+  rw [Matrix.kroneckerPi_mulVec_prod]
+  funext j
+  rw [Pi.smul_apply, smul_eq_mul, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  simpa only [Pi.smul_apply, smul_eq_mul] using
+    congrFun (det_pow_smul_submatrix_schurMatrix_mulVec_evalVector
+      (hμ := hμ τ) (hν := hν τ) (h := h τ) (hN τ) (z τ) (y τ)) (j τ)
 
 end DualWeylModule
 
