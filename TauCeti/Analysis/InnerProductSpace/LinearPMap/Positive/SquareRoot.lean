@@ -43,7 +43,7 @@ theorem re_inner_spectralIntegral_ofReal_nonneg (P : ProjValMeasure X H)
     0 ≤ (inner ℂ (x : H) (P.spectralIntegral (fun t ↦ (f t : ℂ))
       (Complex.continuous_ofReal.measurable.comp hf) x)).re := by
   have hs : Integrable (fun t ↦ f t ^ 2) (P.diag x) := by
-    simpa only [Complex.norm_real, Real.norm_eq_abs, sq_abs] using
+    simpa only [Function.comp_apply, Complex.norm_real, Real.norm_eq_abs, sq_abs] using
       (P.mem_spectralIntegral_domain_iff_integrable_norm_sq
         (Complex.continuous_ofReal.measurable.comp hf) (x : H)).1 x.property
   have hi : Integrable f (P.diag x) :=
@@ -75,7 +75,9 @@ private theorem norm_squareRootSymbol_sq (t : ℝ) : ‖squareRootSymbol t‖ ^ 
 
 /-- The full spectral square-root operator, with zero extension on the negative half-line. -/
 def positiveSqrt (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) : H →ₗ.[ℂ] H :=
-  (A.spectralPVM hA).spectralIntegral squareRootSymbol squareRootSymbol_measurable
+  (A.spectralPVM hA).spectralIntegral (fun t : ℝ ↦ (Real.sqrt (max t 0) : ℂ))
+    (Complex.continuous_ofReal.measurable.comp
+      (Real.continuous_sqrt.comp (continuous_id.max continuous_const)).measurable)
 
 private theorem spectralPVM_nonnegative_ae {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     (hpos : ∀ x : A.domain, 0 ≤ (inner ℂ (A x) (x : H)).re) :
@@ -162,7 +164,7 @@ theorem _root_.IsSelfAdjoint.positiveSqrt_eq_of_square {A Q : H →ₗ.[ℂ] H}
           (Complex.continuous_ofReal.measurable.mul Complex.continuous_ofReal.measurable) := by
         congr 1
         funext t
-        simp only [Function.comp_apply, Pi.mul_apply, Complex.ofReal_pow, pow_two]
+        simp only [Function.comp_apply, Pi.mul_apply, pow_two, Complex.ofReal_mul]
       _ = (P.spectralIntegral (fun t : ℝ ↦ (t : ℂ))
           Complex.continuous_ofReal.measurable).adjointComp :=
         (P.adjointComp_spectralIntegral_ofReal measurable_id).symm
@@ -193,7 +195,7 @@ theorem _root_.IsSelfAdjoint.existsUnique_positive_squareRoot {A : H →ₗ.[ℂ
   obtain ⟨hQ, hposQ, hsq⟩ := hA.positiveSqrt_spec hpos
   refine ⟨A.positiveSqrt hA, ⟨hQ, ?_, hsq⟩, fun Q hQ ↦ ?_⟩
   · intro x
-    rw [inner_re_symm]
+    rw [hQ.isFormalAdjoint x x]
     exact hposQ x
   · exact (hA.positiveSqrt_eq_of_square hQ.1 hQ.2.1 hQ.2.2).symm
 
