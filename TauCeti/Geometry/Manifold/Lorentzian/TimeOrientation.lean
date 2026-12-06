@@ -36,8 +36,9 @@ orientations, `τ` and `-τ`.
 * `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField`: continuous timelike vector fields,
   with their negation and the equivalence relation `TimelikeVectorField.setoid`.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation`: the time orientations, the quotient of the
-  timelike fields, with the class `TimeOrientation.mk T` of a field and the opposite orientation
-  `-τ`.
+  timelike fields, with the class `TimeOrientation.mk T` of a field, the descent
+  `TimeOrientation.lift` of functions of fields constant on equivalent fields, and the opposite
+  orientation `-τ`.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausal` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelike`: future-directed causal
   and timelike tangent vectors.
@@ -53,8 +54,9 @@ orientations, `τ` and `-τ`.
   manifold has exactly the two time orientations `τ` and `-τ`.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureTimelike_mk_iff_mem_timeCone`: the
   future-directed timelike vectors of `[T]` at `x` are the time cone of `T x`.
-* `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausal_neg_iff_not`: a causal vector
-  is future-directed for exactly one of `τ` and `-τ`.
+* `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausal_neg_iff_not` and
+  `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureTimelike_neg_iff_not`: a causal
+  (resp. timelike) vector is future-directed for exactly one of `τ` and `-τ`.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausal.apply_neg`: a future causal
   and a future timelike vector pair negatively, and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausal.add`: the sum of two future
@@ -177,7 +179,7 @@ end TimelikeVectorField
 
 /-- A *time orientation* of a Lorentzian metric: an equivalence class of timelike vector fields,
 two fields being equivalent when they pair negatively at every point. -/
-@[expose] def TimeOrientation : Type _ :=
+def TimeOrientation : Type _ :=
   Quotient (TimelikeVectorField.setoid (g := g))
 
 namespace TimeOrientation
@@ -205,14 +207,25 @@ protected theorem ind {motive : g.TimeOrientation → Prop} (h : ∀ T, motive (
     (τ : g.TimeOrientation) : motive τ :=
   Quotient.ind h τ
 
+/-- Define a function on time orientations from a function on timelike vector fields that takes
+the same value on equivalent fields. -/
+def lift {α : Sort*} (f : g.TimelikeVectorField → α) (hf : ∀ T T', T ≈ T' → f T = f T') :
+    g.TimeOrientation → α :=
+  Quotient.lift f hf
+
+@[simp]
+theorem lift_mk {α : Sort*} (f : g.TimelikeVectorField → α) (hf : ∀ T T', T ≈ T' → f T = f T')
+    (T : g.TimelikeVectorField) : lift f hf (mk T) = f T :=
+  (rfl)
+
 /-- The opposite of a time orientation `[T]` is `[-T]`. -/
 instance : Neg g.TimeOrientation where
-  neg := Quotient.map (fun T ↦ -T) fun T T' h x ↦ by
+  neg := lift (fun T ↦ mk (-T)) fun _ _ h ↦ mk_eq_mk_iff.mpr fun x ↦ by
     simpa using TimelikeVectorField.equiv_iff.mp h x
 
 @[simp]
 theorem neg_mk (T : g.TimelikeVectorField) : -mk T = mk (-T) :=
-  (rfl)
+  lift_mk _ _ T
 
 instance : InvolutiveNeg g.TimeOrientation where
   neg_neg τ := by
@@ -289,8 +302,7 @@ theorem isFutureTimelike_mk_iff {T : g.TimelikeVectorField} :
 /-- The future-directed timelike vectors of `[T]` at `x` are the time cone of `T x`. -/
 theorem isFutureTimelike_mk_iff_mem_timeCone {T : g.TimelikeVectorField} :
     (mk T).IsFutureTimelike v ↔ v ∈ (g x).toBilinForm.timeCone (T x) := by
-  rw [isFutureTimelike_mk_iff, LinearMap.BilinForm.mem_timeCone,
-    ContinuousLinearMap.toBilinForm_apply, g.apply_comm]
+  rw [isFutureTimelike_mk_iff, LinearMap.BilinForm.mem_timeCone, g.toBilinForm_apply_comm]
 
 /-- A timelike vector field is future-directed timelike for its own time orientation. -/
 theorem isFutureTimelike_mk_apply (T : g.TimelikeVectorField) (x : M) :
@@ -327,8 +339,13 @@ theorem isFutureCausal_neg_iff_not (hv : (g x).toBilinForm.IsCausal v) :
   rw [neg_mk, isFutureCausal_mk_iff, isFutureCausal_mk_iff, TimelikeVectorField.neg_apply,
     map_neg, neg_lt_zero, not_and, not_lt]
   have h := (g.isLorentzian x).apply_ne_zero (T.isTimelike x) hv
-  rw [ContinuousLinearMap.toBilinForm_apply, g.apply_comm] at h
+  rw [g.toBilinForm_apply_comm] at h
   exact ⟨fun h' _ ↦ h'.2.le, fun h' ↦ ⟨hv, (h' hv).lt_of_ne' h⟩⟩
+
+/-- **A timelike vector is future-directed for exactly one of `τ` and `-τ`.** -/
+theorem isFutureTimelike_neg_iff_not (hv : (g x).toBilinForm.IsTimelike v) :
+    (-τ).IsFutureTimelike v ↔ ¬τ.IsFutureTimelike v := by
+  simp only [IsFutureTimelike, hv, true_and, isFutureCausal_neg_iff_not hv.isCausal]
 
 /-- **A future-directed causal vector and a future-directed timelike vector pair
 negatively.** -/
@@ -337,22 +354,17 @@ theorem IsFutureCausal.apply_neg (hv : τ.IsFutureCausal v) (hw : τ.IsFutureTim
   induction τ using TimeOrientation.ind with | h T => ?_
   rw [isFutureCausal_mk_iff] at hv
   rw [isFutureTimelike_mk_iff] at hw
-  refine (g.isLorentzian x).neg_of_neg_of_neg hv.1 (T.isTimelike x) hw.1 hv.2 ?_
-  rw [ContinuousLinearMap.toBilinForm_apply, g.apply_comm]
-  exact hw.2
+  exact (g.isLorentzian x).neg_of_neg_of_neg hv.1 (T.isTimelike x) hw.1 hv.2
+    ((g.toBilinForm_apply_comm x _ _).trans_lt hw.2)
 
 /-- Two future-directed causal vectors pair nonpositively. -/
 theorem IsFutureCausal.apply_nonpos (hv : τ.IsFutureCausal v) (hw : τ.IsFutureCausal w) :
     g x v w ≤ 0 := by
   induction τ using TimeOrientation.ind with | h T => ?_
   rw [isFutureCausal_mk_iff, LinearMap.BilinForm.isCausal_iff] at hv hw
-  have hb := g.isLorentzian x
-  rw [ContinuousLinearMap.toBilinForm_apply] at hv hw
-  refine hb.apply_nonpos_of_apply_neg_of_apply_neg (T.isTimelike x) hv.1.1 hw.1.1 ?_ ?_
-  · rw [ContinuousLinearMap.toBilinForm_apply, g.apply_comm]
-    exact hv.2
-  · rw [ContinuousLinearMap.toBilinForm_apply, g.apply_comm]
-    exact hw.2
+  exact (g.isLorentzian x).apply_nonpos_of_apply_neg_of_apply_neg (T.isTimelike x) hv.1.1 hw.1.1
+    ((g.toBilinForm_apply_comm x _ _).trans_lt hv.2)
+    ((g.toBilinForm_apply_comm x _ _).trans_lt hw.2)
 
 /-- **The sum of two future-directed causal vectors is future-directed causal.** -/
 theorem IsFutureCausal.add (hv : τ.IsFutureCausal v) (hw : τ.IsFutureCausal w) :
