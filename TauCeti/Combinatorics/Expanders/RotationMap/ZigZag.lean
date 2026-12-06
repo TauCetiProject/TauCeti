@@ -21,9 +21,9 @@ along `j`; the two arrival ports inside the clouds are returned in reverse order
 involutive when `R` and `S` are (`TauCeti.zigZag_involutive`).
 
 Its normalized adjacency matrix factors as `B A B`, where `B = 1 ⊗ₖ normAdj S` acts by
-`normAdj S` inside each cloud and `A` is the permutation matrix of `R` on `V × P`
-(`Equiv.Perm.normAdj_zigZag`). This factorization is the starting point of the
-Reingold–Vadhan–Wigderson analysis of the spectral parameter of the product.
+`normAdj S` inside each cloud (`TauCeti.one_kronecker_normAdj_mulVec`) and `A` is the permutation
+matrix of `R` on `V × P` (`Equiv.Perm.normAdj_zigZag`). This factorization is the starting point
+of the Reingold–Vadhan–Wigderson analysis of the spectral parameter of the product.
 
 The function `TauCeti.zigZagBound`,
 `f(a, b) = (1 - b²) a / 2 + √((1 - b²)² a² + 4 b²) / 2`, is the bound of the zig-zag theorem
@@ -165,7 +165,7 @@ theorem zigZagBound_le_add {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) : zigZagBou
   linarith
 
 /-- For `b = 0` and `a ≥ 0`, the bound is `a`. -/
-theorem zigZagBound_zero_right {a : ℝ} (ha : 0 ≤ a) : zigZagBound a 0 = a := by
+@[simp] theorem zigZagBound_zero_right {a : ℝ} (ha : 0 ≤ a) : zigZagBound a 0 = a := by
   rw [zigZagBound_def]
   simp [Real.sqrt_sq ha]
 
@@ -193,6 +193,20 @@ theorem zigZagBound_zero_right {a : ℝ} (ha : 0 ≤ a) : zigZagBound a 0 = a :=
   rw [zigZagBound_def, h]
   ring
 
+/-- The matrix `1 ⊗ₖ normAdj S` acts by `normAdj S` inside each cloud `{v} × P`: it averages
+a function over the `S`-neighbours of the position in the cloud. -/
+theorem one_kronecker_normAdj_mulVec [Fintype V] [DecidableEq V] [Fintype P] [DecidableEq P]
+    [Fintype Q] (S : P × Q → P × Q) (h : V × P → ℝ) :
+    ((1 : Matrix V V ℝ) ⊗ₖ normAdj S) *ᵥ h =
+      fun x ↦ (Fintype.card Q : ℝ)⁻¹ * ∑ i : Q, h (x.1, (S (x.2, i)).1) := by
+  funext ⟨v, k⟩
+  have hS := congrFun (adjCount_mulVec (S := ℝ) S fun k ↦ h (v, k)) k
+  simp only [Matrix.mulVec_apply_eq_sum, Matrix.map_apply] at hS
+  rw [Matrix.mulVec_apply_eq_sum, Fintype.sum_prod_type,
+    Fintype.sum_eq_single v fun w hw ↦ by simp [Matrix.one_apply_ne' hw]]
+  simp only [Matrix.kroneckerMap_apply, Matrix.one_apply_eq, one_mul, normAdj_apply,
+    div_eq_inv_mul, mul_assoc, ← Finset.mul_sum, hS]
+
 end TauCeti
 
 namespace Equiv.Perm
@@ -207,20 +221,10 @@ theorem normAdj_zigZag (R : Equiv.Perm (V × P)) (S : P × Q → P × Q) :
     TauCeti.normAdj (TauCeti.zigZag R S) =
       ((1 : Matrix V V ℝ) ⊗ₖ TauCeti.normAdj S) * R.permMatrix ℝ *
         ((1 : Matrix V V ℝ) ⊗ₖ TauCeti.normAdj S) := by
-  -- `B` averages a function over the `S`-neighbours inside each cloud.
-  have hB (h : V × P → ℝ) :
-      ((1 : Matrix V V ℝ) ⊗ₖ TauCeti.normAdj S) *ᵥ h =
-        fun x ↦ (Fintype.card Q : ℝ)⁻¹ * ∑ i : Q, h (x.1, (S (x.2, i)).1) := by
-    funext ⟨v, k⟩
-    have hS := congrFun (TauCeti.adjCount_mulVec (S := ℝ) S fun k ↦ h (v, k)) k
-    simp only [Matrix.mulVec, dotProduct, Matrix.map_apply] at hS
-    rw [Matrix.mulVec, dotProduct, Fintype.sum_prod_type,
-      Fintype.sum_eq_single v fun w hw ↦ by simp [Matrix.one_apply_ne' hw]]
-    simp only [Matrix.kroneckerMap_apply, Matrix.one_apply_eq, one_mul, TauCeti.normAdj_apply,
-      div_eq_inv_mul, mul_assoc, ← Finset.mul_sum, hS]
   rw [Matrix.ext_iff_mulVec]
   intro h
-  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.permMatrix_mulVec, hB, hB,
+  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.permMatrix_mulVec,
+    TauCeti.one_kronecker_normAdj_mulVec, TauCeti.one_kronecker_normAdj_mulVec,
     TauCeti.normAdj_eq_inv_card_smul_map_adjCount, Matrix.smul_mulVec,
     TauCeti.adjCount_mulVec]
   funext ⟨v, k⟩
