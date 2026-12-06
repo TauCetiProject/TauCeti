@@ -112,4 +112,43 @@ theorem sq_sub_inner_sq_smul_add_smul (a b c d : ℝ) (q p : V) :
 
 end Seminormed
 
+section RCLike
+
+variable {𝕜 V : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+
+/-- The Gram defect `‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` of two vectors in a real or complex
+inner-product space. -/
+noncomputable def gramDefect (𝕜 : Type*) {V : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V]
+    [InnerProductSpace 𝕜 V] (u v : V) : ℝ :=
+  ‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_𝕜‖ ^ 2
+
+@[simp]
+theorem gramDefect_def (u v : V) :
+    gramDefect 𝕜 u v = ‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_𝕜‖ ^ 2 := by
+  unfold gramDefect
+  rfl
+
+/-- **Cauchy–Schwarz as a Gram defect.** The Gram defect of any pair is nonnegative. -/
+theorem gramDefect_nonneg (u v : V) : 0 ≤ gramDefect 𝕜 u v := by
+  rw [gramDefect_def]
+  apply sub_nonneg.mpr
+  have h := norm_inner_le_norm (𝕜 := 𝕜) u v
+  have hsq : ‖⟪u, v⟫_𝕜‖ ^ 2 ≤ (‖u‖ * ‖v‖) ^ 2 :=
+    pow_le_pow_left₀ (norm_nonneg _) h 2
+  simpa [mul_pow] using hsq
+
+/-- Cauchy–Schwarz is saturated iff the Gram defect vanishes. -/
+theorem gramDefect_eq_zero_iff (u v : V) :
+    gramDefect 𝕜 u v = 0 ↔ ‖⟪u, v⟫_𝕜‖ = ‖u‖ * ‖v‖ := by
+  rw [gramDefect_def, sub_eq_zero]
+  have hi : 0 ≤ ‖⟪u, v⟫_𝕜‖ := norm_nonneg _
+  have hp : 0 ≤ ‖u‖ * ‖v‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
+  constructor
+  · intro h
+    nlinarith [hi, hp, norm_inner_le_norm (𝕜 := 𝕜) u v]
+  · intro heq
+    rw [heq, mul_pow]
+
+end RCLike
+
 end TauCeti
