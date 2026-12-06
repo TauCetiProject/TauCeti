@@ -224,16 +224,8 @@ variable (θ : R →ₐ[A] B) (hθ : Function.Surjective θ) (μ : R) (hμ : θ 
 /-- For surjective `θ : R →ₐ[A] B` and `μ ∈ ker θ`, the map `B →+ R ⧸ (ker θ)²`, `θ x ↦ ⟦μ * x⟧`. -/
 noncomputable def kerSquareMul : B →+ R ⧸ RingHom.ker (θ : R →+* B) ^ 2 :=
   θ.kerSquareLift.toRingHom.squareZeroMul
-    (fun b ↦ let ⟨x, hx⟩ := hθ b; ⟨Ideal.Quotient.mk _ x, (AlgHom.kerSquareLift_mk θ x).trans hx⟩)
-    (by
-      rw [eq_bot_iff, pow_two (RingHom.ker θ.kerSquareLift.toRingHom), Ideal.mul_le]
-      intro a ha b hb
-      obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
-      obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective b
-      have ha' : θ x = 0 := (AlgHom.kerSquareLift_mk θ x).symm.trans (RingHom.mem_ker.mp ha)
-      have hb' : θ y = 0 := (AlgHom.kerSquareLift_mk θ y).symm.trans (RingHom.mem_ker.mp hb)
-      rw [Ideal.mem_bot, ← map_mul, Ideal.Quotient.eq_zero_iff_mem, pow_two]
-      exact Ideal.mul_mem_mul (RingHom.mem_ker.mpr ha') (RingHom.mem_ker.mpr hb'))
+    (Ideal.Quotient.lift_surjective_of_surjective _ _ hθ)
+    (by rw [AlgHom.ker_kerSquareLift, Ideal.cotangentIdeal_square])
     (Ideal.Quotient.mk _ μ)
     ((AlgHom.kerSquareLift_mk θ μ).trans hμ)
 

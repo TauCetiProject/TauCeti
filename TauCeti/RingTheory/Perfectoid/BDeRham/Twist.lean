@@ -24,7 +24,7 @@ scaled by the image `algebraMap S _ (f (g (fontaineTheta R p χ)))` of `χ` alon
 
 ## Main results
 
-* `TauCeti.fontaineThickeningMap_algebraMap_eq_mul_twist`: if `g⁻¹(μ) - χ * μ ∈ (μ²)` in `W(R♭)`
+* `TauCeti.algebraMap_fontaineThickening_eq_mul_twist`: if `g⁻¹(μ) - χ * μ ∈ (μ²)` in `W(R♭)`
   with `θ_R(μ) = 0`, then the image of `μ` in `fontaineThickening S p 2` along `f : R →+* S` equals
   the image of `χ` times the image of `μ` along the twisted map `f.comp g`.
 * `TauCeti.squareZeroMul_fontaineThickeningProj_twist`: `RingHom.squareZeroMul` on
@@ -55,16 +55,16 @@ variable {R S : Type*} [CommRing R] [CommRing S] (p : ℕ) [Fact p.Prime]
 /-- If `g⁻¹(μ) - χ * μ ∈ (μ²)` in `W(R♭)` with `θ_R(μ) = 0`, then in `fontaineThickening S p 2` the
 image of `μ` along `f : R →+* S` equals the image of `χ` times the image of `μ` along the twisted
 homomorphism `f.comp g`. -/
-theorem fontaineThickeningMap_algebraMap_eq_mul_twist (g : R ≃+* R) (f : R →+* S)
+theorem algebraMap_fontaineThickening_eq_mul_twist (g : R ≃+* R) (f : R →+* S)
     (μ χ : WittVector p (PreTilt R p)) (hμ : fontaineTheta R p μ = 0)
     (h_twist : ∃ a : WittVector p (PreTilt R p),
       WittVector.map (PreTilt.map p (g.symm : R →+* R)) μ - χ * μ = μ ^ 2 * a) :
-    fontaineThickeningMap p 2 f
-        (algebraMap (WittVector p (PreTilt R p)) (fontaineThickening R p 2) μ) =
-      fontaineThickeningMap p 2 (f.comp (g : R →+* R))
-          (algebraMap (WittVector p (PreTilt R p)) (fontaineThickening R p 2) χ) *
-        fontaineThickeningMap p 2 (f.comp (g : R →+* R))
-          (algebraMap (WittVector p (PreTilt R p)) (fontaineThickening R p 2) μ) := by
+    algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
+        (WittVector.map (PreTilt.map p f) μ) =
+      algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
+          (WittVector.map (PreTilt.map p (f.comp (g : R →+* R))) χ) *
+        algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
+          (WittVector.map (PreTilt.map p (f.comp (g : R →+* R))) μ) := by
   obtain ⟨a, ha⟩ := h_twist
   have hμ_eq : μ = WittVector.map (PreTilt.map p (g : R →+* R)) (χ * μ + μ ^ 2 * a) := by
     have h1 : WittVector.map (PreTilt.map p (g : R →+* R))
@@ -73,17 +73,17 @@ theorem fontaineThickeningMap_algebraMap_eq_mul_twist (g : R ≃+* R) (f : R →
         (WittVector.mapEquiv (PreTilt.mapEquiv p g)).apply_symm_apply μ
     exact h1.symm.trans (congrArg _ (eq_add_of_sub_eq' ha))
   have hker : fontaineThickeningProj S p 2 two_ne_zero
-      (fontaineThickeningMap p 2 (f.comp (g : R →+* R))
-        (algebraMap (WittVector p (PreTilt R p)) (fontaineThickening R p 2) μ)) = 0 := by
-    simp [hμ]
-  have hsq : fontaineThickeningMap p 2 (f.comp (g : R →+* R))
-      (algebraMap (WittVector p (PreTilt R p)) (fontaineThickening R p 2) μ) ^ 2 = 0 := by
+      (algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
+        (WittVector.map (PreTilt.map p (f.comp (g : R →+* R))) μ)) = 0 := by
+    simp [WittVector.theta_natural, hμ]
+  have hsq : algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
+      (WittVector.map (PreTilt.map p (f.comp (g : R →+* R))) μ) ^ 2 = 0 := by
     rw [pow_two]
     exact mul_eq_zero_of_mem_ker_fontaineThickeningProj S p hker hker
-  conv_lhs => rw [hμ_eq]
-  simp only [fontaineThickeningMap_comp, RingHom.comp_apply, fontaineThickeningMap_algebraMap,
-    map_add, map_mul, map_pow] at hsq ⊢
-  simp only [hsq, zero_mul, add_zero]
+  conv_lhs =>
+    rw [hμ_eq, ← RingHom.comp_apply (WittVector.map (PreTilt.map p f)), ← WittVector.map_comp,
+      ← PreTilt.map_comp]
+  simp only [map_add, map_mul, map_pow, hsq, zero_mul, add_zero]
 
 /-- **Twist formula for multiplication by `μ` on the second Fontaine thickening.**
 If `g : R ≃+* R` and `μ, χ : W(R♭)` satisfy `θ_R(μ) = 0` and `g⁻¹(μ) - χ * μ ∈ (μ²)`, then for any
@@ -100,24 +100,24 @@ theorem squareZeroMul_fontaineThickeningProj_twist
     (fontaineThickeningProj S p 2 two_ne_zero).squareZeroMul
         (fontaineThickeningProj_surjective S p 2 two_ne_zero hsurj)
         (ker_fontaineThickeningProj_pow_eq_bot S p 2 two_ne_zero)
-        (fontaineThickeningMap p 2 f
-          (algebraMap (WittVector p (PreTilt R p)) (fontaineThickening R p 2) μ))
-        (by simp [hμ]) t =
+        (algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
+          (WittVector.map (PreTilt.map p f) μ))
+        (by simp [WittVector.theta_natural, hμ]) t =
       (fontaineThickeningProj S p 2 two_ne_zero).squareZeroMul
         (fontaineThickeningProj_surjective S p 2 two_ne_zero hsurj)
         (ker_fontaineThickeningProj_pow_eq_bot S p 2 two_ne_zero)
-        (fontaineThickeningMap p 2 (f.comp (g : R →+* R))
-          (algebraMap (WittVector p (PreTilt R p)) (fontaineThickening R p 2) μ))
-        (by simp [hμ])
+        (algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
+          (WittVector.map (PreTilt.map p (f.comp (g : R →+* R))) μ))
+        (by simp [WittVector.theta_natural, hμ])
         (algebraMap S (Localization.Away (p : S)) (f (g (fontaineTheta R p χ))) * t) := by
   have hproj : fontaineThickeningProj S p 2 two_ne_zero
-      (fontaineThickeningMap p 2 (f.comp (g : R →+* R))
-        (algebraMap (WittVector p (PreTilt R p)) (fontaineThickening R p 2) χ)) =
+      (algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
+        (WittVector.map (PreTilt.map p (f.comp (g : R →+* R))) χ)) =
       algebraMap S (Localization.Away (p : S)) (f (g (fontaineTheta R p χ))) := by
-    simp
+    simp [WittVector.theta_natural]
   rw [← hproj]
   exact RingHom.squareZeroMul_eq_of_eq_mul _ _ _ _ _
-    (fontaineThickeningMap_algebraMap_eq_mul_twist p g f μ χ hμ h_twist) t
+    (algebraMap_fontaineThickening_eq_mul_twist p g f μ χ hμ h_twist) t
 
 end Twist
 
