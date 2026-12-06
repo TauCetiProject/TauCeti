@@ -150,6 +150,7 @@ theorem norm_compOfLeftInvOnL_le (hΦ : ContDiffOn ℝ k Φ U) (hΨ : Differenti
       conv_rhs =>
         rw [← ENNReal.toReal_ofReal (show 0 ≤ max 1 L' ^ Module.finrank ℝ E by positivity),
           ENNReal.toReal_rpow]
+      change ‖(_ : Lp ℝ p (mu.restrict U))‖ ≤ _ * ‖(u : Lp ℝ p (mu.restrict V))‖
       apply Lp.norm_compOfMapLeSmul_le
   | succ m =>
       rw [compOfLeftInvOnL_eq_compL m.succ_pos]
