@@ -243,6 +243,14 @@ theorem lowersFlag_formAdjoint_sub_one (hJu : IsUnit J.det) (g : positionGroup J
   rw [Matrix.formAdjoint_val_sub_one hJu g.val.property]
   exact lowersFlag_positionSum g⁻¹
 
+omit [DecidableEq n] in
+/-- If `X` is `J`-orthogonal to all columns of `v`, it is `J`-orthogonal to `v₁, …, v_d`. -/
+private theorem conjTranspose_submatrix_mul_mul_eq_zero {o : Type*} {X : Matrix n o K}
+    (h : vᴴ * J * X = 0) : (v.submatrix id Fin.castSucc)ᴴ * J * X = 0 := by
+  rw [conjTranspose_submatrix, Matrix.mul_assoc, ← submatrix_id_id (J * X),
+    ← submatrix_mul _ _ _ _ _ Function.bijective_id, ← Matrix.mul_assoc, h]
+  simp
+
 variable {m : Type*} [Fintype m] {J' : Matrix m m K} {i₀ : Matrix n m K}
 
 namespace IsUnitaryPosition
@@ -254,12 +262,8 @@ theorem conjTranspose_mul_mul_sub_one_mul_eq_zero (hP : IsUnitaryPosition J J' d
     vᴴ * J * ((((g.val : GL n K) : Matrix n n K) - 1) * i₀) = 0 := by
   set Y : Matrix n n K := ((g.val : GL n K) : Matrix n n K) - 1
   obtain ⟨N, -, hN, -⟩ := lowersFlag_iff.mp (lowersFlag_formAdjoint_sub_one hJu g)
-  have h0 : (v.submatrix id Fin.castSucc)ᴴ * J * i₀ = 0 := by
-    rw [conjTranspose_submatrix, Matrix.mul_assoc]
-    -- `Equiv.refl` coerces to `id` by `rfl`, so this is `submatrix_mul_equiv` at `id`.
-    refine (submatrix_mul_equiv vᴴ (J * i₀) Fin.castSucc (Equiv.refl n) id).trans ?_
-    rw [← Matrix.mul_assoc, hP.conjTranspose_mul_mul_eq_zero hJ]
-    simp
+  have h0 : (v.submatrix id Fin.castSucc)ᴴ * J * i₀ = 0 :=
+    conjTranspose_submatrix_mul_mul_eq_zero (hP.conjTranspose_mul_mul_eq_zero hJ)
   have hJadj : (formAdjoint J J Y)ᴴ * J = J * Y := by
     have h := congrArg conjTranspose (mul_formAdjoint (J := J) (J' := J) (T := Y) hJu)
     simpa [conjTranspose_mul, hJ.eq] using h
@@ -286,13 +290,8 @@ theorem inducesModFlag (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitia
       (formAdjoint J' J i₀ * ((g.val : GL n K) : Matrix n n K) * i₀ - 1) := by
   set Y : Matrix n n K := ((g.val : GL n K) : Matrix n n K) - 1
   have horth : vᴴ * J * (Y * i₀) = 0 := hP.conjTranspose_mul_mul_sub_one_mul_eq_zero hJ hJu g
-  have horth' : (v.submatrix id Fin.castSucc)ᴴ * J * (Y * i₀) = 0 := by
-    rw [conjTranspose_submatrix, Matrix.mul_assoc]
-    -- `Equiv.refl` coerces to `id` by `rfl`, so this is `submatrix_mul_equiv` at `id`.
-    refine (submatrix_mul_equiv vᴴ (J * (Y * i₀)) Fin.castSucc (Equiv.refl n) id).trans ?_
-    rw [← Matrix.mul_assoc, horth]
-    simp
-  obtain ⟨T, hT_cols⟩ := hP.exists_eq_mul_of_orthogonal hJ hJu hJ' horth'
+  obtain ⟨T, hT_cols⟩ :=
+    hP.exists_eq_mul_of_orthogonal hJ hJu hJ' (conjTranspose_submatrix_mul_mul_eq_zero horth)
   have hT : Y * i₀ = i₀ * toRows₁ T + v * toRows₂ T := by
     conv_lhs => rw [hT_cols, ← fromRows_toRows T, fromCols_mul_fromRows]
   have htop : formAdjoint J' J i₀ * ((g.val : GL n K) : Matrix n n K) * i₀ - 1 = toRows₁ T :=
@@ -330,14 +329,9 @@ private theorem formAdjoint_conj_mul (hP : IsUnitaryPosition J J' d v i₀) (hJ 
       v.submatrix id Fin.castSucc * (1 + N.submatrix id Fin.castSucc) := by
     have hsub : (((g₁.val : GL n K) : Matrix n n K) - 1) * v.submatrix id Fin.castSucc =
         v.submatrix id Fin.castSucc * N.submatrix id Fin.castSucc := by
-      -- `Equiv.refl` coerces to `id` by `rfl`, so this is `submatrix_mul_equiv` at `id`.
-      calc _ = ((((g₁.val : GL n K) : Matrix n n K) - 1) * v).submatrix id Fin.castSucc :=
-            submatrix_mul_equiv (((g₁.val : GL n K) : Matrix n n K) - 1) v id (Equiv.refl n)
-              Fin.castSucc
-        _ = _ := by
-          rw [hN]
-          exact (submatrix_mul_equiv (v.submatrix id Fin.castSucc) N id (Equiv.refl _)
-            Fin.castSucc).symm
+      rw [← submatrix_id_id (((g₁.val : GL n K) : Matrix n n K) - 1),
+        ← submatrix_mul _ _ _ _ _ Function.bijective_id, hN,
+        submatrix_mul _ _ _ _ _ Function.bijective_id, submatrix_id_id]
     rw [Matrix.mul_add, ← hsub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one, add_sub_cancel]
   have hzero : formAdjoint J' J i₀ * ((g₁.val : GL n K) : Matrix n n K) *
       v.submatrix id Fin.castSucc = 0 := by
