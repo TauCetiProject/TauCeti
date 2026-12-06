@@ -61,20 +61,20 @@ theorem inv_log_re (z : ℂ) :
   rw [inv_re, normSq_apply, log_re, log_im]
   ring
 
+/-- `|Re (1 / w)| ≤ 1 / |Re w|` for every complex number `w`: the real part of a reciprocal is
+small where the real part is large. -/
+theorem abs_inv_re_le (w : ℂ) : |(w⁻¹).re| ≤ |w.re|⁻¹ := by
+  rcases eq_or_ne w.re 0 with h | h
+  · simp [inv_re, h]
+  rw [inv_re, abs_div, abs_of_nonneg (normSq_nonneg w)]
+  have hpos : 0 < |w.re| := abs_pos.2 h
+  rw [div_le_iff₀ (normSq_pos.2 fun hw ↦ h (by simp [hw])), inv_mul_eq_div, le_div_iff₀ hpos,
+    normSq_apply]
+  nlinarith [sq_abs w.re, mul_self_nonneg w.im]
+
 /-- `|Re (1 / log z)| ≤ 1 / |log ‖z‖|`: the reciprocal of the logarithm is small near `0`. -/
 theorem abs_inv_log_re_le (z : ℂ) : |(log z)⁻¹.re| ≤ |Real.log ‖z‖|⁻¹ := by
-  rw [inv_log_re]
-  rcases eq_or_ne (Real.log ‖z‖) 0 with h | h
-  · simp [h]
-  have hL : 0 < Real.log ‖z‖ ^ 2 := by positivity
-  calc |Real.log ‖z‖ / (Real.log ‖z‖ ^ 2 + arg z ^ 2)|
-      = |Real.log ‖z‖| / (Real.log ‖z‖ ^ 2 + arg z ^ 2) := by
-        rw [abs_div, abs_of_pos (add_pos_of_pos_of_nonneg hL (sq_nonneg _))]
-    _ ≤ |Real.log ‖z‖| / Real.log ‖z‖ ^ 2 :=
-        div_le_div_of_nonneg_left (abs_nonneg _) hL (le_add_of_nonneg_right (sq_nonneg _))
-    _ = |Real.log ‖z‖|⁻¹ := by
-        rw [← sq_abs]
-        field_simp
+  simpa only [log_re] using abs_inv_re_le (log z)
 
 /-- **`Re (1 / log z)` is negative on the punctured unit disc.** -/
 theorem inv_log_re_neg {z : ℂ} (hz : z ≠ 0) (hz1 : ‖z‖ < 1) : (log z)⁻¹.re < 0 := by

@@ -84,6 +84,8 @@ tend to `r₁` gives the same bound with `r₁ ^ (n - 1)` in place of `a ^ (n - 
 * `InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq`,
   `InnerProductSpace.HarmonicOnNhd.average_toSphere_eq`: **the mean-value property on spheres**,
   in integral and in average form.
+* `InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq_of_continuousOn`: the mean-value property
+  on the boundary sphere of a ball, for a function harmonic inside and continuous up to the sphere.
 * `InnerProductSpace.HarmonicOnNhd.setIntegral_ball_eq`,
   `InnerProductSpace.HarmonicOnNhd.setAverage_ball_eq`: **the mean-value property on balls**, in
   integral and in average form.
@@ -232,6 +234,40 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq {x₀ : E}
   have h := integral_toSphere_eq_of_harmonicOnNhd_zero (μ := μ)
     ((harmonicOnNhd_comp_add_right_closedBall_zero_iff x₀ R).mpr hu) hR
   simpa [add_comm] using h
+
+/-- **The mean-value property on the boundary sphere.** If `u` is harmonic on the open ball
+`ball x₀ R`, `0 < R`, and continuous on the closed ball, then the integral of `u` over the sphere
+of radius `R` about `x₀`, parametrized by the unit sphere with the surface measure `μ.toSphere`,
+is the total surface measure times `u x₀`. It is the limit of the mean-value property on the
+spheres of radius `ρ < R`, by dominated convergence. -/
+theorem _root_.InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq_of_continuousOn {x₀ : E}
+    (hu : HarmonicOnNhd u (ball x₀ R)) (huc : ContinuousOn u (closedBall x₀ R)) (hR : 0 < R) :
+    ∫ θ : sphere (0 : E) 1, u (x₀ + R • (θ : E)) ∂μ.toSphere = μ.toSphere.real univ • u x₀ := by
+  obtain ⟨C, hC⟩ := (isCompact_closedBall x₀ R).exists_bound_of_continuousOn huc
+  have hmem (ρ : ℝ) (hρ : ρ ∈ Icc 0 R) (θ : sphere (0 : E) 1) :
+      x₀ + ρ • (θ : E) ∈ closedBall x₀ R := by
+    simp [norm_smul, abs_of_nonneg hρ.1, hρ.2]
+  have hev : ∀ᶠ ρ in 𝓝[<] R, ρ ∈ Icc 0 R :=
+    Filter.mem_of_superset (Ioo_mem_nhdsLT hR) Ioo_subset_Icc_self
+  have hlim : Tendsto (fun ρ : ℝ ↦ ∫ θ, u (x₀ + ρ • (θ : E)) ∂μ.toSphere) (𝓝[<] R)
+      (𝓝 (∫ θ, u (x₀ + R • (θ : E)) ∂μ.toSphere)) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ C) ?_ ?_
+      (integrable_const C) (ae_of_all _ fun θ ↦ ?_)
+    · filter_upwards [hev] with ρ hρ
+      exact (huc.comp_continuous (by fun_prop) (hmem ρ hρ)).aestronglyMeasurable
+    · filter_upwards [hev] with ρ hρ
+      exact ae_of_all _ fun θ ↦ hC _ (hmem ρ hρ θ)
+    · have ht : Tendsto (fun ρ : ℝ ↦ x₀ + ρ • (θ : E)) (𝓝[<] R)
+          (𝓝[closedBall x₀ R] (x₀ + R • (θ : E))) :=
+        tendsto_nhdsWithin_iff.2 ⟨((continuous_const.add (continuous_id.smul
+          continuous_const)).tendsto' R _ rfl).mono_left nhdsWithin_le_nhds,
+          hev.mono fun ρ hρ ↦ hmem ρ hρ θ⟩
+      exact (huc _ (hmem R ⟨hR.le, le_rfl⟩ θ)).tendsto.comp ht
+  have heq : ∀ᶠ ρ in 𝓝[<] R,
+      ∫ θ, u (x₀ + ρ • (θ : E)) ∂μ.toSphere = μ.toSphere.real univ • u x₀ := by
+    filter_upwards [Ioo_mem_nhdsLT hR] with ρ hρ
+    exact (hu.mono (closedBall_subset_ball hρ.2)).integral_toSphere_eq hρ.1.le
+  exact tendsto_nhds_unique hlim (tendsto_const_nhds.congr' (heq.mono fun _ h ↦ h.symm))
 
 /-- **The mean-value property on spheres, average form.** A function harmonic on a neighbourhood
 of the closed ball `closedBall x₀ R`, `0 ≤ R`, in a nontrivial space has value `u x₀` at the
