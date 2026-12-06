@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.Wave.HalfWave
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
 /-!
@@ -50,11 +52,14 @@ the open set where `|ψ|` is bounded below `T_m` has a bounded inverse.
 ## The Knapp wave packet
 
 Fix a nonzero interior point `ξ₀` of `U`, the unit vector `e = ξ₀ / ‖ξ₀‖`, and a ball
-`B(ξ₀, η) ⊆ U` with `η ≤ ‖ξ₀‖ / 2`. For `0 < δ ≤ 1` the cap
+`B(ξ₀, η) ⊆ U` with `η ≤ ‖ξ₀‖ / 2`. For `0 < δ ≤ 1` the cap `Sδ` is the preimage of `B(ξ₀, η)`
+under the normal dilation by `δ⁻¹` across `e`, which fixes the component along `e` and multiplies
+the orthogonal component by `δ⁻¹`:
 
-`Sδ = {ξ | |⟪e, ξ⟫ - ‖ξ₀‖| < η, ‖ξ - ⟪e, ξ⟫ e‖ < δ η}`,
+`Sδ = {ξ | (⟪e, ξ⟫ - ‖ξ₀‖)² + δ⁻² ‖ξ - ⟪e, ξ⟫ e‖² < η²}`.
 
-of length about `1` along `e` and width `δ` across it, lies in that ball. The datum `f` with
+This ellipsoid, of length about `1` along `e` and width `δ` across it, lies in the box
+`{ξ | |⟪e, ξ⟫ - ‖ξ₀‖| ≤ η, ‖ξ - ⟪e, ξ⟫ e‖ ≤ δ η}` and in the ball `B(ξ₀, η)`. The datum `f` with
 `𝓕 f = 1_{Sδ}` has `‖f‖₂ = |Sδ|^{1/2}` and `|Sδ| = δ^{n-1} |B(ξ₀, η)|`. Its evolution is
 `W₊(t) f (x) = ∫_{Sδ} exp(2πi (⟪ξ, x⟫ + t ‖ξ‖)) dξ`, and on the cap the phase differs from its value
 at `ξ₀` by
@@ -63,7 +68,8 @@ at `ξ₀` by
 
 where `0 ≤ ‖ξ‖ - ⟪e, ξ⟫ ≤ ‖ξ - ⟪e, ξ⟫ e‖² / ‖ξ₀‖ ≲ δ²`. So for `|t| ≲ δ⁻²` and `x` in a slab
 of length about `1` along `e`, centred at `-t e`, and width about `1 / δ` across `e`, the phase
-varies by at most `1 / 8`, and `|W₊(t) f (x)| ≥ |Sδ| / 2`. The slab has volume about
+varies by at most `1 / 8`, and `|W₊(t) f (x)| ≥ |Sδ| / 2`. The slab is likewise the preimage of a
+ball `B(-t e, c)` under the normal dilation by `δ` across `e`, and has volume about
 `δ^{-(n-1)}`, so the estimate gives
 
 `δ^{n-1} δ^{-(n-1)/r} δ^{-2/q} ≲ C δ^{(n-1)/2}`
@@ -93,25 +99,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-! ### Dilating across a direction -/
-
-/-- The squared norm of `A x + b e`, for the normal dilation `A` by `t` across a unit vector `e`:
-its component along `e` is `⟪e, x⟫ + b` and its orthogonal component is `t (x - ⟪e, x⟫ e)`. -/
-private theorem norm_normalDilation_add_smul_sq {e : E} (he : ‖e‖ = 1) (t b : ℝ) (x : E) :
-    ‖(ℝ ∙ e)ᗮ.normalDilation t x + b • e‖ ^ 2 =
-      (⟪e, x⟫ + b) ^ 2 + t ^ 2 * ‖x - ⟪e, x⟫ • e‖ ^ 2 := by
-  have hee : ⟪e, e⟫ = 1 := by rw [real_inner_self_eq_norm_sq, he, one_pow]
-  -- The dilation fixes `e`, so `A x + b e = A (x + b e)`.
-  have hfix : (ℝ ∙ e)ᗮ.normalDilation t e = e := by
-    rw [Submodule.normalDilation_orthogonal_span_singleton_apply he, hee, one_smul, sub_self,
-      smul_zero, add_zero]
-  have hx : ⟪e, x + b • e⟫ = ⟪e, x⟫ + b := by
-    rw [inner_add_right, real_inner_smul_right, hee, mul_one]
-  have hadd : (ℝ ∙ e)ᗮ.normalDilation t x + b • e = (ℝ ∙ e)ᗮ.normalDilation t (x + b • e) := by
-    rw [map_add, map_smul, hfix]
-  rw [hadd, Submodule.norm_normalDilation_orthogonal_span_singleton_apply_sq he, hx,
-    show x + b • e - (⟪e, x⟫ + b) • e = x - ⟪e, x⟫ • e by module]
-
 /-! ### The phase of a Knapp wave packet -/
 
 /-- **The phase is almost constant.** Let `ζ` have component `s` along a unit vector `e` within
@@ -130,7 +117,9 @@ private theorem abs_phase_sub_le {e ζ x : E} (he : ‖e‖ = 1) {ρ η δ t : �
       real_inner_self_eq_norm_sq, he, real_inner_comm ζ e]
     ring
   have hnorm : ‖ζ‖ ^ 2 = ⟪e, ζ⟫ ^ 2 + ‖ζ - ⟪e, ζ⟫ • e‖ ^ 2 := by
-    simpa using norm_normalDilation_add_smul_sq he 1 0 ζ
+    rw [(ℝ ∙ e).norm_sq_eq_add_norm_sq_starProjection ζ, Submodule.starProjection_orthogonal_val,
+      Submodule.starProjection_unit_singleton ℝ he, norm_smul, he, mul_one, Real.norm_eq_abs,
+      sq_abs]
   set s := ⟪e, ζ⟫
   set a := ⟪e, x⟫
   set p := ‖ζ - s • e‖
@@ -176,15 +165,17 @@ private theorem abs_phase_sub_le {e ζ x : E} (he : ‖e‖ = 1) {ρ η δ t : �
 
 /-! ### The cap and the slab -/
 
-/-- The frequency cap of a Knapp wave packet: the frequencies whose component along `e` is within
-`η` of that of `ξ₀` and whose component orthogonal to `e` is at most `δ η`, as the preimage of
-the ball `B(ξ₀, η)` under the dilation by `δ⁻¹` across `e`. -/
+/-- The frequency cap of a Knapp wave packet: the preimage of the ball `B(ξ₀, η)` under the normal
+dilation by `δ⁻¹` across `e`. For `ξ₀` on the line through `e` it is the ellipsoid
+`(⟪e, ξ⟫ - ⟪e, ξ₀⟫)² + δ⁻² ‖ξ - ⟪e, ξ⟫ e‖² < η²`, which lies in the box of length `2 η` along `e`
+and radius `δ η` across it. -/
 private def knappCap (e ξ₀ : E) (η δ : ℝ) : Set E :=
   (ℝ ∙ e)ᗮ.normalDilation δ⁻¹ ⁻¹' ball ξ₀ η
 
-/-- The slab where a Knapp wave packet is large at time `t`: the points whose component along
-`e` is within `c` of `-t` and whose component orthogonal to `e` is at most `c / δ`, as the
-preimage of the ball `B(-t e, c)` under the dilation by `δ` across `e`. -/
+/-- The slab where a Knapp wave packet is large at time `t`: the preimage of the ball `B(-t e, c)`
+under the normal dilation by `δ` across `e`, that is the ellipsoid
+`(⟪e, x⟫ + t)² + δ² ‖x - ⟪e, x⟫ e‖² < c²`, which lies in the box of length `2 c` along `e` and
+radius `c / δ` across it. -/
 private def knappSlab (e : E) (c δ t : ℝ) : Set E :=
   (ℝ ∙ e)ᗮ.normalDilation δ ⁻¹' ball (-(t • e)) c
 
@@ -194,45 +185,50 @@ private theorem isOpen_knappCap (e ξ₀ : E) (η δ : ℝ) : IsOpen (knappCap e
 private theorem isOpen_knappSlab (e : E) (c δ t : ℝ) : IsOpen (knappSlab e c δ t) :=
   isOpen_ball.preimage ((ℝ ∙ e)ᗮ.normalDilation δ).continuous
 
+/-- A point of the preimage of the ball `B(-b e, c)` under the normal dilation by `t` across a unit
+vector `e` has `|⟪e, x⟫ + b| ≤ c` and orthogonal component of norm at most `c / |t|`. -/
+private theorem abs_inner_add_le_of_mem_preimage_ball {e x : E} (he : ‖e‖ = 1) {t b c : ℝ}
+    (hx : x ∈ (ℝ ∙ e)ᗮ.normalDilation t ⁻¹' ball (-(b • e)) c) :
+    |⟪e, x⟫ + b| ≤ c ∧ |t| * ‖x - ⟪e, x⟫ • e‖ ≤ c := by
+  have hX : ‖(ℝ ∙ e)ᗮ.normalDilation t x + b • e‖ < c := by
+    rw [← sub_neg_eq_add]
+    exact mem_ball_iff_norm.1 hx
+  have hc : 0 < c := (norm_nonneg _).trans_lt hX
+  -- Squaring, `(⟪e, x⟫ + b)² + t² ‖x - ⟪e, x⟫ e‖² < c²`.
+  have h := pow_lt_pow_left₀ hX (norm_nonneg _) two_ne_zero
+  rw [Submodule.norm_normalDilation_orthogonal_span_singleton_apply_add_smul_sq he] at h
+  refine ⟨abs_le_of_sq_le_sq (by nlinarith) hc.le, le_of_pow_le_pow_left₀ two_ne_zero hc.le ?_⟩
+  rw [mul_pow, sq_abs]
+  nlinarith [sq_nonneg (⟪e, x⟫ + b)]
+
 /-- A frequency in the cap has component along `e` within `η` of `ρ` and orthogonal component of
 norm at most `δ η`; for `δ ≤ 1` it lies in the ball `B(ρ e, η)`. -/
 private theorem mem_knappCap {e ζ : E} (he : ‖e‖ = 1) {ρ η δ : ℝ} (hδ : 0 < δ)
     (hζ : ζ ∈ knappCap e (ρ • e) η δ) :
     |⟪e, ζ⟫ - ρ| ≤ η ∧ ‖ζ - ⟪e, ζ⟫ • e‖ ≤ δ * η ∧ (δ ≤ 1 → ζ ∈ ball (ρ • e) η) := by
-  have hX : ‖(ℝ ∙ e)ᗮ.normalDilation δ⁻¹ ζ + (-ρ) • e‖ < η := by
-    rw [neg_smul, ← sub_eq_add_neg]
-    exact mem_ball_iff_norm.1 hζ
-  have hη : 0 < η := (norm_nonneg _).trans_lt hX
-  -- Squaring, `(⟪e, ζ⟫ - ρ)² + δ⁻² ‖ζ - ⟪e, ζ⟫ e‖² < η²`.
-  have h := pow_lt_pow_left₀ hX (norm_nonneg _) two_ne_zero
-  rw [norm_normalDilation_add_smul_sq he] at h
-  have hp : δ⁻¹ * ‖ζ - ⟪e, ζ⟫ • e‖ ≤ η :=
-    (le_abs_self _).trans (abs_le_of_sq_le_sq (by nlinarith) hη.le)
-  refine ⟨abs_le_of_sq_le_sq (by nlinarith) hη.le, (inv_mul_le_iff₀ hδ).1 hp, fun hδ1 ↦ ?_⟩
-  -- For `δ ≤ 1`, the dilation by `δ⁻¹` does not shrink the orthogonal component.
-  have h1 := norm_normalDilation_add_smul_sq he 1 (-ρ) ζ
-  rw [Submodule.normalDilation_one, ContinuousLinearMap.id_apply, neg_smul, ← sub_eq_add_neg,
-    one_pow, one_mul] at h1
-  have h2 : ‖ζ - ⟪e, ζ⟫ • e‖ ≤ δ⁻¹ * ‖ζ - ⟪e, ζ⟫ • e‖ :=
-    le_mul_of_one_le_left (norm_nonneg _) ((one_le_inv₀ hδ).2 hδ1)
-  have h3 := pow_le_pow_left₀ (norm_nonneg _) h2 2
-  rw [mem_ball_iff_norm, ← pow_lt_pow_iff_left₀ (norm_nonneg _) hη.le two_ne_zero, h1]
-  nlinarith
+  have hρe : ρ • e = -((-ρ) • e) := by rw [neg_smul, neg_neg]
+  obtain ⟨hs, hp⟩ := abs_inner_add_le_of_mem_preimage_ball (b := -ρ) he (hρe ▸ hζ)
+  rw [← sub_eq_add_neg] at hs
+  rw [abs_of_pos (inv_pos.2 hδ), inv_mul_le_iff₀ hδ] at hp
+  refine ⟨hs, hp, fun hδ1 ↦ ?_⟩
+  -- The dilation by `δ ≤ 1` undoes the one by `δ⁻¹`, fixes `ρ e` and does not increase norms.
+  have hmax : max 1 |δ| = 1 := max_eq_left (by rwa [abs_of_pos hδ])
+  have hsub : ζ - ρ • e =
+      (ℝ ∙ e)ᗮ.normalDilation δ ((ℝ ∙ e)ᗮ.normalDilation δ⁻¹ ζ - ρ • e) := by
+    rw [map_sub, map_smul, Submodule.normalDilation_orthogonal_span_singleton_apply_self he,
+      Submodule.normalDilation_normalDilation_inv _ hδ.ne']
+  rw [mem_ball_iff_norm, hsub]
+  calc _ ≤ max 1 |δ| * ‖(ℝ ∙ e)ᗮ.normalDilation δ⁻¹ ζ - ρ • e‖ :=
+        (ℝ ∙ e)ᗮ.norm_normalDilation_apply_le δ _
+    _ < η := by rw [hmax, one_mul]; exact mem_ball_iff_norm.1 hζ
 
 /-- A point of the slab at time `t` has `|⟪e, x⟫ + t| ≤ c` and orthogonal component of norm at most
 `c / δ`. -/
 private theorem mem_knappSlab {e x : E} (he : ‖e‖ = 1) {c δ t : ℝ}
     (hx : x ∈ knappSlab e c δ t) :
     |⟪e, x⟫ + t| ≤ c ∧ δ * ‖x - ⟪e, x⟫ • e‖ ≤ c := by
-  have hX : ‖(ℝ ∙ e)ᗮ.normalDilation δ x + t • e‖ < c := by
-    rw [← sub_neg_eq_add]
-    exact mem_ball_iff_norm.1 hx
-  have hc : 0 < c := (norm_nonneg _).trans_lt hX
-  -- Squaring, `(⟪e, x⟫ + t)² + δ² ‖x - ⟪e, x⟫ e‖² < c²`.
-  have h := pow_lt_pow_left₀ hX (norm_nonneg _) two_ne_zero
-  rw [norm_normalDilation_add_smul_sq he] at h
-  exact ⟨abs_le_of_sq_le_sq (by nlinarith) hc.le,
-    (le_abs_self _).trans (abs_le_of_sq_le_sq (by nlinarith) hc.le)⟩
+  obtain ⟨ha, hq⟩ := abs_inner_add_le_of_mem_preimage_ball he hx
+  exact ⟨ha, (mul_le_mul_of_nonneg_right (le_abs_self δ) (norm_nonneg _)).trans hq⟩
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
@@ -274,13 +270,16 @@ private theorem half_le_cos_two_pi_mul {D : ℝ} (hD : |D| ≤ 1 / 8) :
 Fourier transform of `exp(2πi t ‖ξ‖)` times the indicator of the cap is at least half the volume
 of the cap at every point of the slab, since its phase varies by at most `1 / 8` over the cap. -/
 private theorem volume_knappCap_div_two_le {e x : E} (he : ‖e‖ = 1) {ρ η δ t : ℝ} (hη : 0 < η)
-    (hηρ : η ≤ ρ / 2) (hδ : 0 < δ) (hfin : volume (knappCap e (ρ • e) η δ) ≠ ∞)
-    (hx : x ∈ knappSlab e (1 / (24 * η)) δ t) (ht : |t| ≤ ρ / (24 * η ^ 2 * δ ^ 2)) :
+    (hηρ : η ≤ ρ / 2) (hδ : 0 < δ) (hx : x ∈ knappSlab e (1 / (24 * η)) δ t)
+    (ht : |t| ≤ ρ / (24 * η ^ 2 * δ ^ 2)) :
     (volume (knappCap e (ρ • e) η δ)).toReal / 2 ≤
       ‖𝓕⁻ (fun ξ ↦ cexp (((2 * π * t * ‖ξ‖ : ℝ) : ℂ) * I) •
         (knappCap e (ρ • e) η δ).indicator (fun _ ↦ (1 : ℂ)) ξ) x‖ := by
   set S := knappCap e (ρ • e) η δ
   have hS : MeasurableSet S := (isOpen_knappCap _ _ _ _).measurableSet
+  have hfin : volume S ≠ ∞ := by
+    rw [volume_knappCap he _ _ hδ]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
   set φ : E → ℝ := fun ξ ↦ ⟪ξ, x⟫ + t * ‖ξ‖
   set φ₀ := ρ * ⟪e, x⟫ + t * ρ
   have hint : (fun ξ ↦ cexp (((2 * π * ⟪ξ, x⟫ : ℝ) : ℂ) * I) •
@@ -365,21 +364,12 @@ private theorem exists_fourier_ae_eq_indicator {S : Set E} (hS : MeasurableSet S
 
 /-! ### The necessary condition -/
 
-/-- An exponent `β` with `δ ^ β` bounded for `0 < δ ≤ 1` is nonnegative. -/
-private theorem nonneg_of_forall_rpow_le {β M : ℝ} (h : ∀ δ : ℝ, 0 < δ → δ ≤ 1 → δ ^ β ≤ M) :
-    0 ≤ β := by
-  by_contra hβ
-  obtain ⟨δ, h1, h2⟩ := (((tendsto_rpow_neg_nhdsGT_zero (not_le.1 hβ)).eventually_gt_atTop M).and
-    (Ioo_mem_nhdsGT one_pos)).exists
-  exact (h δ h2.1 h2.2.le).not_gt h1
-
 /-- **The Strichartz norm of a Knapp wave packet.** If `W₊(t) f` is the inverse Fourier transform
 of `exp(2πi t ‖·‖)` times the indicator of the cap of width `δ`, then its `L^q_t L^r_x` norm is at
 least half the volume of the cap, times the `1 / r`-th power of the volume of the slab, times the
 `1 / q`-th power of the length `2 T / δ²` of the time window, `T = ρ / (24 η²)`. -/
 private theorem le_eLpNorm_eLpNorm_halfWavePropagator_of_knappCap {e : E} (he : ‖e‖ = 1)
-    {ρ η δ : ℝ} (hη : 0 < η) (hηρ : η ≤ ρ / 2) (hδ : 0 < δ)
-    (hfin : volume (knappCap e (ρ • e) η δ) ≠ ∞) {f : Lp ℂ 2 (volume : Measure E)}
+    {ρ η δ : ℝ} (hη : 0 < η) (hηρ : η ≤ ρ / 2) (hδ : 0 < δ) {f : Lp ℂ 2 (volume : Measure E)}
     (hfW : ∀ t : ℝ, halfWavePropagator ℂ t f =ᵐ[volume] 𝓕⁻ (fun ξ ↦
       cexp (((2 * π * t * ‖ξ‖ : ℝ) : ℂ) * I) •
         (knappCap e (ρ • e) η δ).indicator (fun _ ↦ (1 : ℂ)) ξ))
@@ -415,12 +405,12 @@ private theorem le_eLpNorm_eLpNorm_halfWavePropagator_of_knappCap {e : E} (he : 
   refine mul_rpow_le_eLpNorm_of_ae_le hr (isOpen_knappSlab e c δ t).measurableSet (hR t ▸ hR0) ?_
   filter_upwards [hfW t] with x hx hxS
   rw [hx, ← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal (volume_knappCap_div_two_le he hη hηρ hδ hfin hxS ht')
+  exact ENNReal.ofReal_le_ofReal (volume_knappCap_div_two_le he hη hηρ hδ hxS ht')
 
 /-- The estimate tested on the Knapp wave packet with cap width `δ`: the left side bounds the
 `L^q_t L^r_x` norm of `W₊(t) f` from below on the time window `|t| ≤ T / δ²`, and the right side
 is `C ‖f‖₂`. -/
-private theorem knapp_le {U : Set E} {ξ₀ : E} (hξ₀ : ξ₀ ≠ 0) {η : ℝ} (hη : 0 < η)
+private theorem knapp_le {U : Set E} {ξ₀ : E} {η : ℝ} (hη : 0 < η)
     (hηρ : η ≤ ‖ξ₀‖ / 2) (hηU : ball ξ₀ η ⊆ U) {q r : ℝ≥0∞} (hq : q ≠ 0) (hr : r ≠ 0)
     {C : ℝ≥0∞} (hC : C ≠ ∞)
     (h : ∀ f : Lp ℂ 2 (volume : Measure E),
@@ -433,7 +423,7 @@ private theorem knapp_le {U : Set E} {ξ₀ : E} (hξ₀ : ξ₀ ≠ 0) {η : �
         (2 * (‖ξ₀‖ / (24 * η ^ 2)) / δ ^ 2) ^ (q⁻¹).toReal ≤
       C.toReal * (δ ^ (Module.finrank ℝ E - 1) * (volume (ball ξ₀ η)).toReal) ^ (1 / 2 : ℝ) := by
   set ρ := ‖ξ₀‖
-  have hρ : 0 < ρ := norm_pos_iff.2 hξ₀
+  have hρ : 0 < ρ := by linarith
   set e := ρ⁻¹ • ξ₀
   have he : ‖e‖ = 1 := by simp [e, norm_smul, hρ.ne', ρ]
   have hξe : ρ • e = ξ₀ := by simp [e, smul_smul, hρ.ne']
@@ -471,7 +461,7 @@ private theorem knapp_le {U : Set E} {ξ₀ : E} (hξ₀ : ξ₀ ≠ 0) {η : �
           ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
           ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
     _ ≤ eLpNorm (fun t ↦ eLpNorm (halfWavePropagator ℂ t f) r volume) q volume :=
-        le_eLpNorm_eLpNorm_halfWavePropagator_of_knappCap he hη hηρ hδ hfin hfW hq hr
+        le_eLpNorm_eLpNorm_halfWavePropagator_of_knappCap he hη hηρ hδ hfW hq hr
     _ ≤ C * ‖f‖ₑ := h f hsupp
     _ = _ := by
         rw [hfn, hvolS, ENNReal.ofReal_rpow_of_nonneg (mul_nonneg hD.le hV) (by norm_num),
@@ -518,8 +508,8 @@ theorem waveAdmissible_of_eLpNorm_eLpNorm_halfWavePropagator_le [Nontrivial E] {
   set K₀ := V / 2 * W ^ b * (2 * T) ^ a
   have hK₀ : 0 < K₀ := by positivity
   suffices h0 : 0 ≤ N / 2 - N * b - 2 * a by linarith
-  refine nonneg_of_forall_rpow_le (M := C.toReal * V ^ (1 / 2 : ℝ) / K₀) fun δ hδ hδ1 ↦ ?_
-  have hk := knapp_le hξ₀ hη (min_le_right _ _) hηU hq hr hC h hδ hδ1
+  refine Real.nonneg_of_forall_rpow_le (M := C.toReal * V ^ (1 / 2 : ℝ) / K₀) fun δ hδ hδ1 ↦ ?_
+  have hk := knapp_le hη (min_le_right _ _) hηU hq hr hC h hδ hδ1
   have hD : δ ^ (Module.finrank ℝ E - 1) = δ ^ N := by
     rw [← Real.rpow_natCast, Nat.cast_sub hn, Nat.cast_one]
   have e₁ : ((δ ^ N)⁻¹ * W) ^ b = δ ^ (-(N * b)) * W ^ b := by
@@ -544,51 +534,6 @@ theorem waveAdmissible_of_eLpNorm_eLpNorm_halfWavePropagator_le [Nontrivial E] {
         ring
     _ ≤ C.toReal * (δ ^ (N / 2) * V ^ (1 / 2 : ℝ)) := hk
     _ = C.toReal * V ^ (1 / 2 : ℝ) * δ ^ (N / 2) := by ring
-
-/-- **Inverting a Fourier multiplier where its symbol is large.** Let the symbol `m` agree almost
-everywhere with a continuous `ψ`, and let `κ > 0`. Every `f ∈ L²` whose Fourier transform vanishes
-outside the open set `{ξ | κ < ‖ψ ξ‖}` is `T_m g` for some `g ∈ L²` with `‖g‖₂ ≤ κ⁻¹ ‖f‖₂`, namely
-`g = T_{1_U / ψ} f`. -/
-private theorem exists_fourierMultiplierCLM_eq {m : Lp ℂ ∞ (volume : Measure E)} {ψ : E → ℂ}
-    (hψ : Continuous ψ) (hm : m =ᵐ[volume] ψ) {κ : ℝ} (hκ : 0 < κ)
-    {f : Lp ℂ 2 (volume : Measure E)}
-    (hf : ∀ᵐ ξ ∂volume, ξ ∉ {ξ | κ < ‖ψ ξ‖} → (𝓕 f : Lp ℂ 2 (volume : Measure E)) ξ = 0) :
-    ∃ g : Lp ℂ 2 (volume : Measure E),
-      Lp.fourierMultiplierCLM ℂ m g = f ∧ ‖g‖ₑ ≤ ENNReal.ofReal κ⁻¹ * ‖f‖ₑ := by
-  set U := {ξ | κ < ‖ψ ξ‖}
-  have hU : IsOpen U := isOpen_lt continuous_const hψ.norm
-  -- On `U` the symbol `ψ` has the bounded inverse `1_U / ψ`.
-  set m' : E → ℂ := U.indicator fun ξ ↦ (ψ ξ)⁻¹
-  have hm'b : ∀ ξ, ‖m' ξ‖ ≤ κ⁻¹ := fun ξ ↦ by
-    by_cases hξ : ξ ∈ U
-    · simp only [m', indicator_of_mem hξ, norm_inv]
-      exact inv_anti₀ hκ (le_of_lt hξ)
-    · simp only [m', indicator_of_notMem hξ, norm_zero]
-      positivity
-  have hm' : MemLp m' ∞ volume :=
-    memLp_top_of_bound ((hψ.measurable.inv).aestronglyMeasurable.indicator hU.measurableSet) κ⁻¹
-      (ae_of_all _ hm'b)
-  set g := Lp.fourierMultiplierCLM ℂ (hm'.toLp m') f
-  refine ⟨g, ?_, ?_⟩
-  · have hF : (𝓕 (Lp.fourierMultiplierCLM ℂ m g) : Lp ℂ 2 (volume : Measure E)) = 𝓕 f := by
-      refine Lp.ext ?_
-      rw [Lp.fourier_fourierMultiplierCLM]
-      filter_upwards [Lp.coeFn_lpSMul (r := 2) m (𝓕 g), hm,
-        Lp.coeFn_fourier_fourierMultiplierCLM_toLp (F := ℂ) f hm', hf] with ξ h₁ h₂ h₃ h₄
-      rw [h₁, Pi.smul_apply', h₂, h₃, smul_eq_mul, smul_eq_mul, ← mul_assoc]
-      by_cases hξ : ξ ∈ U
-      · have hψξ : ψ ξ ≠ 0 := fun h0 ↦ by
-          have hκψ : κ < ‖ψ ξ‖ := by simpa only [U, Set.mem_ofPred_eq] using hξ
-          rw [h0, norm_zero] at hκψ
-          linarith
-        rw [show m' ξ = (ψ ξ)⁻¹ from indicator_of_mem hξ _, mul_inv_cancel₀ hψξ, one_mul]
-      · rw [h₄ hξ, mul_zero]
-    rw [← FourierTransform.fourierInv_fourier_eq (F := Lp ℂ 2 (volume : Measure E))
-      (Lp.fourierMultiplierCLM ℂ m g), hF, FourierTransform.fourierInv_fourier_eq]
-  · rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (by positivity)]
-    exact ENNReal.ofReal_le_ofReal ((ContinuousLinearMap.le_opNorm _ f).trans
-      (mul_le_mul_of_nonneg_right (Lp.norm_fourierMultiplierCLM_toLp_le hm'
-        (ae_of_all _ hm'b)) (norm_nonneg f)))
 
 /-- **The Knapp example for frequency-localized propagators.** Let `E` be nontrivial and let `T_m`
 be the `L²` Fourier multiplier whose symbol `m` agrees almost everywhere with a continuous function
@@ -617,12 +562,14 @@ theorem waveAdmissible_of_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCL
   refine waveAdmissible_of_eLpNorm_eLpNorm_halfWavePropagator_le
     ⟨ξ₁, hU.interior_eq ▸ hξ₁U⟩ hq hr
     (C := C * ENNReal.ofReal κ⁻¹) (ENNReal.mul_ne_top hC ENNReal.ofReal_ne_top) fun f hf ↦ ?_
-  obtain ⟨g, hg, hgf⟩ := exists_fourierMultiplierCLM_eq hψ hm hκ hf
+  obtain ⟨g, hg, hgf⟩ := Lp.exists_fourierMultiplierCLM_eq hψ.measurable hm hκ hf
   calc eLpNorm (fun t ↦ eLpNorm (halfWavePropagator ℂ t f) r volume) q volume
       = eLpNorm (fun t ↦ eLpNorm (halfWavePropagator ℂ t (Lp.fourierMultiplierCLM ℂ m g)) r
           volume) q volume := by rw [hg]
     _ ≤ C * ‖g‖ₑ := h g
-    _ ≤ C * (ENNReal.ofReal κ⁻¹ * ‖f‖ₑ) := by gcongr
+    _ ≤ C * (ENNReal.ofReal κ⁻¹ * ‖f‖ₑ) := by
+        rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (by positivity)]
+        gcongr
     _ = C * ENNReal.ofReal κ⁻¹ * ‖f‖ₑ := (mul_assoc _ _ _).symm
 
 end TauCeti

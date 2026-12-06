@@ -59,6 +59,9 @@ the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL2_toLp
   `Submodule.norm_normalDilation_orthogonal_span_singleton_apply_sq`,
   `Submodule.det_normalDilation_orthogonal_span_singleton`: across a unit vector `e`, the normal
   dilation along `(ℝ ∙ e)ᗮ` is `x ↦ ⟪e, x⟫ e + t (x - ⟪e, x⟫ e)`, with determinant `t ^ (n - 1)`.
+  It fixes `e` (`Submodule.normalDilation_orthogonal_span_singleton_apply_self`), so translating
+  along `e` after it only shifts the component along `e`
+  (`Submodule.norm_normalDilation_orthogonal_span_singleton_apply_add_smul_sq`).
 * `Submodule.normalDilation_comap_prod`: along a product subspace `p × q` of
   `WithLp 2 (E₁ × E₂)`, the normal dilation dilates each component along its factor.
 * `Submodule.normalDilation_map_inrL2_toLp`, `Submodule.normalDilation_comap_sndₗ_toLp`: the
@@ -334,6 +337,25 @@ theorem norm_normalDilation_orthogonal_span_singleton_apply_sq (he : ‖e‖ = 1
   rw [norm_normalDilation_apply_sq, starProjection_orthogonal_val (K := (ℝ ∙ e)ᗮ),
     starProjection_orthogonal_val (K := ℝ ∙ e), starProjection_unit_singleton ℝ he, sub_sub_cancel,
     norm_smul, he, mul_one, Real.norm_eq_abs, sq_abs]
+
+/-- The normal dilation across a unit vector `e` fixes `e`. -/
+theorem normalDilation_orthogonal_span_singleton_apply_self (he : ‖e‖ = 1) (t : ℝ) :
+    (ℝ ∙ e)ᗮ.normalDilation t e = e := by
+  rw [normalDilation_orthogonal_span_singleton_apply he, real_inner_self_eq_norm_sq, he, one_pow,
+    one_smul, sub_self, smul_zero, add_zero]
+
+/-- The norm of a vector dilated across a unit vector `e` and then translated along `e`, by
+Pythagoras: `‖normalDilation (ℝ ∙ e)ᗮ t x + b e‖² = (⟪e, x⟫ + b)² + t² ‖x - ⟪e, x⟫ e‖²`. -/
+theorem norm_normalDilation_orthogonal_span_singleton_apply_add_smul_sq (he : ‖e‖ = 1)
+    (t b : ℝ) (x : E) :
+    ‖(ℝ ∙ e)ᗮ.normalDilation t x + b • e‖ ^ 2 =
+      (⟪e, x⟫ + b) ^ 2 + t ^ 2 * ‖x - ⟪e, x⟫ • e‖ ^ 2 := by
+  -- The dilation fixes `e`, so `A x + b e = A (x + b e)`.
+  have hadd : (ℝ ∙ e)ᗮ.normalDilation t x + b • e = (ℝ ∙ e)ᗮ.normalDilation t (x + b • e) := by
+    rw [map_add, map_smul, normalDilation_orthogonal_span_singleton_apply_self he]
+  rw [hadd, norm_normalDilation_orthogonal_span_singleton_apply_sq he, inner_add_right,
+    real_inner_smul_right, real_inner_self_eq_norm_sq, he, one_pow, mul_one,
+    show x + b • e - (⟪e, x⟫ + b) • e = x - ⟪e, x⟫ • e by module]
 
 /-- The normal dilation by `t` across a nonzero vector `e` of an `n`-dimensional space has
 determinant `t ^ (n - 1)`. -/
