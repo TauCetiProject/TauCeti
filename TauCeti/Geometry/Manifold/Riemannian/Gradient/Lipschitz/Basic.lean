@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Riccardo Brasca, The Tau Ceti contributors
 -/
 module
 
@@ -30,6 +30,10 @@ Only a `C¹` manifold and a continuous metric are used.
 
 On a boundaryless manifold `LipschitzWith.norm_mvfderiv_le` and `LipschitzWith.norm_mgradient_le`
 give the estimates at every point.
+
+The interior-point bounds are adapted from Riccardo Brasca's
+[ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory), commit
+`6477ec20`, module `ForTauCeti/Geometry/Manifold/Riemannian/Gradient/Lipschitz.lean`.
 
 ## References
 
