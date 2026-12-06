@@ -23,10 +23,8 @@ acting faithfully, the transcendence degree of an uncountable domain equals its 
 
 ## Main results
 
-* `RingHom.botSubfieldEquiv`: a field homomorphism identifies the prime subfields.
 * `RingHom.lift_trdeg_bot_le` and `RingHom.trdeg_bot_le`: a field homomorphism cannot decrease
   transcendence degree over the prime subfields.
-
 * `TauCeti.trdeg_eq_of_isAlgebraic_base`: an injective algebraic extension of the base ring
   preserves transcendence degree in any commutative algebra over the larger base.
 * `TauCeti.isAlgebraic_of_trdeg_le`: if the top ring has finite transcendence degree over the
@@ -47,26 +45,6 @@ acting faithfully, the transcendence degree of an uncountable domain equals its 
 -/
 
 public section
-
-/-- A field homomorphism `f` induces an isomorphism between the prime subfields. -/
-noncomputable def RingHom.botSubfieldEquiv {K L : Type*} [Field K] [Field L] (f : K →+* L) :
-    (⊥ : Subfield K) ≃+* (⊥ : Subfield L) :=
-  let g := f.comp (⊥ : Subfield K).subtype
-  have hrange : g.fieldRange = (⊥ : Subfield L) :=
-    calc
-      g.fieldRange = ((⊥ : Subfield K).subtype.fieldRange).map f :=
-        (RingHom.map_fieldRange f (⊥ : Subfield K).subtype).symm
-      _ = (⊥ : Subfield K).map f :=
-        congrArg (Subfield.map f) (Subfield.fieldRange_subtype _)
-      _ = ⊥ := Subfield.map_bot f
-  g.rangeRestrictFieldEquiv.trans (RingEquiv.subfieldCongr hrange)
-
-/-- The prime-subfield equivalence induced by `f` acts by `f` on underlying elements. -/
-@[simp] theorem RingHom.botSubfieldEquiv_apply_coe {K L : Type*} [Field K] [Field L]
-    (f : K →+* L) (x : (⊥ : Subfield K)) : (f.botSubfieldEquiv x : L) = f x := by
-  rw [botSubfieldEquiv]
-  simp only [RingEquiv.trans_apply, RingEquiv.coe_subfieldCongr_apply,
-    RingHom.rangeRestrictFieldEquiv_apply_coe, RingHom.comp_apply, Subfield.coe_subtype]
 
 /-- A field homomorphism cannot decrease transcendence degree over the prime subfields,
 with cardinal lifts allowing the fields to lie in different universes. -/
