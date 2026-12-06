@@ -303,7 +303,7 @@ theorem dirichletForm_fundamentalMatrix_mulVec_le (hπ : κ.Invariant π) (f : S
   · -- A zero gap forces every variance to vanish, so `a ^ 2 ≤ 0`.
     have hVu0 : Var[u; π] = 0 := by
       by_contra hne
-      exact (spectralGap_pos hπ hA ⟨u, hne⟩).ne hγ
+      exact (hπ.spectralGap_pos hA ⟨u, hne⟩).ne hγ
     rw [hVu0, mul_zero] at hCS
     rw [← hγ, div_zero]
     nlinarith

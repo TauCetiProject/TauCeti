@@ -59,10 +59,10 @@ reversible chain and Cheeger's inequality.
 * `ProbabilityTheory.Kernel.Invariant.spectralGap_le_two`: `γ ≤ 2` for an invariant `π`.
 * `ProbabilityTheory.Kernel.spectralGap_lazyKernel`: the lazy chain has spectral gap `γ / 2`.
 * `ProbabilityTheory.Kernel.spectralGap_le_of_dirichletForm_le`: the comparison theorem.
-* `ProbabilityTheory.Kernel.variance_eq_zero_of_dirichletForm_eq_zero` and
-  `ProbabilityTheory.Kernel.spectralGap_pos`: for a stationary probability `π` with `1 - P + Π`
-  invertible, a function of Dirichlet form `0` has variance `0`, and the spectral gap is positive
-  as soon as some function has nonzero variance.
+* `ProbabilityTheory.Kernel.Invariant.variance_eq_zero_of_dirichletForm_eq_zero` and
+  `ProbabilityTheory.Kernel.Invariant.spectralGap_pos`: for a stationary probability `π` with
+  `1 - P + Π` invertible, a function of Dirichlet form `0` has variance `0`, and the spectral gap
+  is positive as soon as some function has nonzero variance.
 
 ## References
 
@@ -100,6 +100,16 @@ theorem dirichletForm_nonneg : 0 ≤ κ.dirichletForm π f := by
   rw [dirichletForm_def]
   exact div_nonneg (Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ => by positivity)
     zero_le_two
+
+/-- The Dirichlet form vanishes exactly when each of its terms `(f x - f y)² π {x} κ x {y}`
+does. -/
+theorem dirichletForm_eq_zero_iff :
+    κ.dirichletForm π f = 0 ↔ ∀ x y, (f x - f y) ^ 2 * π.real {x} * (κ x).real {y} = 0 := by
+  rw [dirichletForm_def, div_eq_zero_iff, or_iff_left two_ne_zero,
+    Finset.sum_eq_zero_iff_of_nonneg fun x _ => Finset.sum_nonneg fun y _ => by positivity]
+  refine forall_congr' fun x => ?_
+  rw [Finset.sum_eq_zero_iff_of_nonneg fun y _ => by positivity]
+  simp
 
 /-- The Dirichlet form is quadratic: scaling `f` by `c` scales `E(f)` by `c ^ 2`. -/
 @[simp]
@@ -469,17 +479,13 @@ variable [MeasurableSingletonClass S] [DecidableEq S] {κ : Kernel S S} {π : Me
 /-- Let `π` be a stationary probability of a kernel such that `1 - P + Π` is invertible (for
 instance an irreducible Markov kernel). Then a function of Dirichlet form `0` has `π`-variance
 `0`. -/
-theorem variance_eq_zero_of_dirichletForm_eq_zero (hπ : κ.Invariant π)
+theorem Invariant.variance_eq_zero_of_dirichletForm_eq_zero (hπ : κ.Invariant π)
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) {g : S → ℝ}
     (hg : κ.dirichletForm π g = 0) : Var[g; π] = 0 := by
   -- The row vector `μ = π (g - E_π g)` is killed by `1 - P + Π` from the left, so it vanishes.
   set c := ∫ y, g y ∂π
   set μ : S → ℝ := fun x => π.real {x} * (g x - c)
-  have hterm (x y : S) : (g x - g y) ^ 2 * π.real {x} * (κ x).real {y} = 0 := by
-    rw [dirichletForm_def, div_eq_zero_iff, or_iff_left two_ne_zero,
-      Finset.sum_eq_zero_iff_of_nonneg fun x _ => Finset.sum_nonneg fun y _ => by positivity] at hg
-    exact (Finset.sum_eq_zero_iff_of_nonneg fun y _ => by positivity).1 (hg x (Finset.mem_univ _))
-      y (Finset.mem_univ _)
+  have hterm := (dirichletForm_eq_zero_iff κ π g).1 hg
   have hμP : μ ᵥ* κ.transitionMatrix = μ := by
     funext y
     have hy := congrFun hπ.vecMul_transitionMatrix y
@@ -496,9 +502,8 @@ theorem variance_eq_zero_of_dirichletForm_eq_zero (hπ : κ.Invariant π)
     simp only [μ, hxy, ← Finset.sum_mul, hy]
   have hμ : μ ᵥ* (1 - κ.transitionMatrix + π.stationaryMatrix) = 0 ᵥ*
       (1 - κ.transitionMatrix + π.stationaryMatrix) := by
-    rw [Matrix.vecMul_add, Matrix.vecMul_sub, Matrix.vecMul_one, hμP, sub_self, zero_add,
-      Measure.vecMul_stationaryMatrix, TauCeti.sum_measureReal_mul_sub_integral, zero_smul,
-      Matrix.zero_vecMul]
+    simp [Matrix.vecMul_add, Matrix.vecMul_sub, hμP, Measure.vecMul_stationaryMatrix, μ, c,
+      TauCeti.sum_measureReal_mul_sub_integral]
   have hμ0 := Matrix.vecMul_injective_iff_isUnit.2 hA hμ
   rw [TauCeti.variance_fintype]
   refine Finset.sum_eq_zero fun x _ => ?_
@@ -509,13 +514,13 @@ theorem variance_eq_zero_of_dirichletForm_eq_zero (hπ : κ.Invariant π)
 /-- Let `π` be a stationary probability of a kernel such that `1 - P + Π` is invertible (for
 instance an irreducible Markov kernel). If some function has nonzero `π`-variance, the spectral
 gap is positive. -/
-theorem spectralGap_pos (hπ : κ.Invariant π)
+theorem Invariant.spectralGap_pos (hπ : κ.Invariant π)
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix))
     (h : ∃ f : S → ℝ, Var[f; π] ≠ 0) : 0 < κ.spectralGap π := by
   obtain ⟨g, hg, hγ⟩ := exists_dirichletForm_div_variance_eq_spectralGap (κ := κ) h
   refine spectralGap_nonneg.lt_of_ne fun h0 => hg ?_
   rw [← h0, div_eq_zero_iff, or_iff_left hg] at hγ
-  exact variance_eq_zero_of_dirichletForm_eq_zero hπ hA hγ
+  exact hπ.variance_eq_zero_of_dirichletForm_eq_zero hA hγ
 
 end Positivity
 
