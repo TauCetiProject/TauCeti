@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.CharacteristicCube
+public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Edge.Incidence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.TwistedBaseChain
 public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Relative.Representative
+import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Zero.Comparison
 import TauCeti.CategoryTheory.ConcreteCategory.Basic
 
 /-!
@@ -27,9 +29,16 @@ differential from the entries `m_{x,y}` of Brown's twisting cocycle (`TauCeti.br
 the `(m + 1)`-cells `y` in the row of `x`. Here `[j, c]` is the coefficient `c` in the summand of
 the cell `j`, `T_j` is the transport of the coefficient from `b` to the centre of `j`
 (`TauCeti.cellCenterTransport`), and `m_{x,y}` acts on `L_b` through its degree-zero part, by
-monodromy. So the entries of Brown's twisting cocycle, truncated to the group ring of
-`π₁(X, b)`, are the incidence coefficients of the cellular chains with local coefficients. With
-coefficients in the ground ring, where the entries act through their augmentations, this is
+monodromy. For a `1`-cell `x` the same formula holds with the sign `+1`, where `[y, c]` is now the
+class in `H₀(X⁰, X⁻¹; L)` of the coefficient `c` over the centre of the `0`-cell `y`
+(`TauCeti.twistedZeroCellChain`):
+
+`d [x, T_x a] = ∑_y [y, T_y (a · m_{x,y})]`
+
+(`TauCeti.twistedCellularDifferential_zero_twistedCellularChainGroupIso_inv_ι`). So the entries of
+Brown's twisting cocycle, truncated to the group ring of `π₁(X, b)`, are the incidence
+coefficients of the cellular chains with local coefficients, in every degree. With coefficients in
+the ground ring, where the entries act through their augmentations, this is
 `TauCeti.cellCubeBasis_repr_homologyMap_cubicalHomologyδ`.
 
 The proof reads the congruences of the twisted base chains `e_x^a` of Brown's model modulo the
@@ -46,8 +55,14 @@ summands of the cellular chain groups by
 `TauCeti.twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube`, whose signs
 `(-1) ^ (n choose 2)` in consecutive degrees combine to `(-1) ^ (m + 1)`.
 
-Only the differentials out of the cells of dimension at least `2` are computed, since the
-characteristic cubes are compared with the cellular chains in positive degrees only.
+The characteristic cubes are compared with the cellular chains in positive degrees only, so the
+differentials out of the `1`-cells are computed differently. There the `(n - 1)`-skeleton is empty,
+so the boundary of `e_x^a` is exactly the combination of the `0`-cubes of the cells `y` with the
+coefficients `a · m_{x,y}` (`TauCeti.brownModel_boundary_twistedBaseChain_one`), and the class in
+zeroth cubical homology of a coefficient on a `0`-cube is read in singular homology as the class of
+the same coefficient at the same point
+(`ιNormalizedTwistedCubicalHomology₀_comp_homologyMap_twistedCubicalToSingularMap`, in the
+namespace `TauCeti.LocalCoefficientSystem`).
 
 ## Main definitions
 
@@ -58,6 +73,8 @@ characteristic cubes are compared with the cellular chains in positive degrees o
 * `TauCeti.twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι`: the cellular
   differential with local coefficients, in the summands of the cells, is given by the entries of
   Brown's twisting cocycle.
+* `TauCeti.twistedCellularDifferential_zero_twistedCellularChainGroupIso_inv_ι`: the same on the
+  `1`-cells, with values in the classes of coefficients over the centres of the `0`-cells.
 
 ## References
 
@@ -190,84 +207,86 @@ private theorem skeletonChainMap_ofCube_characteristicCube (k : ℕ) (j : cell C
   rw [cubeCoefficient, Functor.map_comp, eqToHom_map, ConcreteCategory.comp_apply]
   exact eqToHom_apply_heq _ (L.map (cellTransport τ k j) a)
 
-private theorem brownModel_boundary_twistedBaseChain_mem_supportedIn (m : ℕ)
-    (x : cell C (m + 1 + 1)) (a : L.obj (FundamentalGroupoid.mk b)) :
-    boundary L (m + 1) ((brownModel H R τ hC).twistedBaseChain L (m + 1 + 1) ⟨m + 1 + 1, x⟩ a) ∈
-      supportedIn L (skeletonLT C ((m + 1 + 1 : ℕ) : ℕ∞) : Set X) (m + 1) := by
-  have h := brownModel_boundary_twistedBaseChain_sub_mem_supportedIn (H := H) τ hC (m + 1) x a
-  rw [← sub_add_cancel (boundary L (m + 1) _)]
-  refine add_mem (supportedIn_mono (skeletonLT_subset_skeletonLT_succ C (m + 1)) _ h)
+private theorem brownModel_boundary_twistedBaseChain_mem_supportedIn (n : ℕ)
+    (x : cell C (n + 1)) (a : L.obj (FundamentalGroupoid.mk b)) :
+    boundary L n ((brownModel H R τ hC).twistedBaseChain L (n + 1) ⟨n + 1, x⟩ a) ∈
+      supportedIn L (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) n := by
+  have h := brownModel_boundary_twistedBaseChain_sub_mem_supportedIn (H := H) τ hC n x a
+  rw [← sub_add_cancel (boundary L n _)]
+  refine add_mem (supportedIn_mono (skeletonLT_subset_skeletonLT_succ C n) _ h)
     (Submodule.sum_mem _ fun y _ ↦ ofCube_mem_supportedIn ?_ _)
   rintro _ ⟨d, rfl⟩
-  exact cellCube_mem_skeletonLT_succ C (m + 1) y d
+  exact cellCube_mem_skeletonLT_succ C n y d
 
-/-- The twisted base chain `e_x^a` of an `(m + 2)`-cell `x` is the push-forward of a chain `c₁` of
-the `(m + 2)`-skeleton, whose boundary is the image of a chain `w₀` of the `(m + 1)`-skeleton. -/
-private theorem exists_skeletonChainMap_eq_twistedBaseChain (m : ℕ) (x : cell C (m + 1 + 1))
+/-- The twisted base chain `e_x^a` of an `(n + 1)`-cell `x` is the push-forward of a chain `c₁` of
+the `(n + 1)`-skeleton, whose boundary is the image of a chain `w₀` of the `n`-skeleton. -/
+private theorem exists_skeletonChainMap_eq_twistedBaseChain (n : ℕ) (x : cell C (n + 1))
     (a : L.obj (FundamentalGroupoid.mk b)) :
-    ∃ (c₁ : (skeletonSystem C (restrictSystem L) (m + 1 + 1 + 1)).NormalizedTwistedCubicalChain
-        (m + 1 + 1)) (w₀ : ((skeletonPair C (m + 1 + 1)).subspaceSystem
-          (skeletonSystem C (restrictSystem L) (m + 1 + 1 + 1))).NormalizedTwistedCubicalChain
-            (m + 1)),
-      skeletonChainMap L (m + 1 + 1 + 1) (m + 1 + 1) c₁ =
-          (brownModel H R τ hC).twistedBaseChain L (m + 1 + 1) ⟨m + 1 + 1, x⟩ a ∧
-        NormalizedTwistedCubicalChain.map (skeletonPair C (m + 1 + 1)).map.hom _ (m + 1) w₀ =
-          boundary _ (m + 1) c₁ := by
-  obtain ⟨c₁, hc₁⟩ := supportedIn_le_range_skeletonChainMap (C := C) (L := L) (m + 1 + 1 + 1)
-    (m + 1 + 1) (brownModel_twistedBaseChain_mem_supportedIn (H := H) τ hC ⟨m + 1 + 1, x⟩ a)
-  obtain ⟨w₀, hw₀⟩ := mem_range_map_of_skeletonChainMap_mem_supportedIn (k := m + 1 + 1)
-    (u := boundary _ (m + 1) c₁) (by
+    ∃ (c₁ : (skeletonSystem C (restrictSystem L) (n + 1 + 1)).NormalizedTwistedCubicalChain
+        (n + 1)) (w₀ : ((skeletonPair C (n + 1)).subspaceSystem
+          (skeletonSystem C (restrictSystem L) (n + 1 + 1))).NormalizedTwistedCubicalChain n),
+      skeletonChainMap L (n + 1 + 1) (n + 1) c₁ =
+          (brownModel H R τ hC).twistedBaseChain L (n + 1) ⟨n + 1, x⟩ a ∧
+        NormalizedTwistedCubicalChain.map (skeletonPair C (n + 1)).map.hom _ n w₀ =
+          boundary _ n c₁ := by
+  obtain ⟨c₁, hc₁⟩ := supportedIn_le_range_skeletonChainMap (C := C) (L := L) (n + 1 + 1)
+    (n + 1) (brownModel_twistedBaseChain_mem_supportedIn (H := H) τ hC ⟨n + 1, x⟩ a)
+  obtain ⟨w₀, hw₀⟩ := mem_range_map_of_skeletonChainMap_mem_supportedIn (k := n + 1)
+    (u := boundary _ n c₁) (by
       rw [skeletonChainMap_boundary, hc₁]
-      exact brownModel_boundary_twistedBaseChain_mem_supportedIn τ hC m x a)
+      exact brownModel_boundary_twistedBaseChain_mem_supportedIn τ hC n x a)
   exact ⟨c₁, w₀, hc₁, hw₀⟩
 
 /-- In the situation of `exists_skeletonChainMap_eq_twistedBaseChain`, `w₀` is a cycle `z` of the
-`(m + 1)`-skeleton, and the cubical connecting morphism of the pair `(Xᵐ⁺², Xᵐ⁺¹)` sends the class
+`n`-skeleton, and the cubical connecting morphism of the pair `(Xⁿ⁺¹, Xⁿ)` sends the class
 of the characteristic cube of `x`, with the coefficient `a` transported to its origin, to the class
 of `z`. -/
-private theorem exists_twistedCubicalHomologyδ_eq (m : ℕ) (x : cell C (m + 1 + 1))
+private theorem exists_twistedCubicalHomologyδ_eq (n : ℕ) (x : cell C (n + 1))
     (a : L.obj (FundamentalGroupoid.mk b))
-    (c₁ : (skeletonSystem C (restrictSystem L) (m + 1 + 1 + 1)).NormalizedTwistedCubicalChain
-      (m + 1 + 1))
-    (w₀ : ((skeletonPair C (m + 1 + 1)).subspaceSystem
-      (skeletonSystem C (restrictSystem L) (m + 1 + 1 + 1))).NormalizedTwistedCubicalChain (m + 1))
-    (hc₁ : skeletonChainMap L (m + 1 + 1 + 1) (m + 1 + 1) c₁ =
-      (brownModel H R τ hC).twistedBaseChain L (m + 1 + 1) ⟨m + 1 + 1, x⟩ a)
-    (hw₀ : NormalizedTwistedCubicalChain.map (skeletonPair C (m + 1 + 1)).map.hom _ (m + 1) w₀ =
-      boundary _ (m + 1) c₁) :
-    ∃ z, ((skeletonPair C (m + 1 + 1)).subspaceSystem (skeletonSystem C (restrictSystem L)
-        (m + 1 + 1 + 1))).normalizedTwistedCubicalChainComplex.iCycles (m + 1) z = w₀ ∧
-      (skeletonPair C (m + 1 + 1)).twistedCubicalHomologyδ _ (m + 1 + 1) (m + 1) rfl
-          (((skeletonPair C (m + 1 + 1)).twistedCubicalChainComplex _).homologyπ (m + 1 + 1)
-            (twistedCubicalCycleOfCube (characteristicCube C (m + 1 + 1) x)
-              (mapsTo_characteristicCube_boundary _ x) (cubeCoefficient τ (m + 1 + 1) x a))) =
-        ((skeletonPair C (m + 1 + 1)).subspaceSystem (skeletonSystem C (restrictSystem L)
-          (m + 1 + 1 + 1))).normalizedTwistedCubicalChainComplex.homologyπ (m + 1) z := by
-  -- The chain `w₀` is a cycle, since its image in `Xᵐ⁺²` is a boundary.
-  have hdw₀ : boundary _ m w₀ = 0 := by
-    refine map_injective (L := skeletonSystem C (restrictSystem L) (m + 1 + 1 + 1))
-      (skeletonPair C (m + 1 + 1)).isEmbedding_map.injective m ?_
-    have h₁ := LinearMap.congr_fun (map_boundary (skeletonPair C (m + 1 + 1)).map.hom
-      (skeletonSystem C (restrictSystem L) (m + 1 + 1 + 1)) m) w₀
-    have h₂ := LinearMap.congr_fun
-      (boundary_boundary (skeletonSystem C (restrictSystem L) (m + 1 + 1 + 1)) m) c₁
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply] at h₁ h₂
-    exact h₁.trans ((congrArg (boundary (skeletonSystem C (restrictSystem L) (m + 1 + 1 + 1)) m)
-      hw₀).trans (h₂.trans (map_zero _).symm))
-  refine ⟨_, (((skeletonPair C (m + 1 + 1)).subspaceSystem (skeletonSystem C (restrictSystem L)
-    (m + 1 + 1 + 1))).normalizedTwistedCubicalChainComplex).iCycles_moduleCatCyclesMk (n := m + 1)
-      w₀ m
-      (by simp) (by rw [normalizedTwistedCubicalChainComplex_d_apply]; exact hdw₀), ?_⟩
+    (c₁ : (skeletonSystem C (restrictSystem L) (n + 1 + 1)).NormalizedTwistedCubicalChain (n + 1))
+    (w₀ : ((skeletonPair C (n + 1)).subspaceSystem
+      (skeletonSystem C (restrictSystem L) (n + 1 + 1))).NormalizedTwistedCubicalChain n)
+    (hc₁ : skeletonChainMap L (n + 1 + 1) (n + 1) c₁ =
+      (brownModel H R τ hC).twistedBaseChain L (n + 1) ⟨n + 1, x⟩ a)
+    (hw₀ : NormalizedTwistedCubicalChain.map (skeletonPair C (n + 1)).map.hom _ n w₀ =
+      boundary _ n c₁) :
+    ∃ z, ((skeletonPair C (n + 1)).subspaceSystem (skeletonSystem C (restrictSystem L)
+        (n + 1 + 1))).normalizedTwistedCubicalChainComplex.iCycles n z = w₀ ∧
+      (skeletonPair C (n + 1)).twistedCubicalHomologyδ _ (n + 1) n rfl
+          (((skeletonPair C (n + 1)).twistedCubicalChainComplex _).homologyπ (n + 1)
+            (twistedCubicalCycleOfCube (characteristicCube C (n + 1) x)
+              (mapsTo_characteristicCube_boundary _ x) (cubeCoefficient τ (n + 1) x a))) =
+        ((skeletonPair C (n + 1)).subspaceSystem (skeletonSystem C (restrictSystem L)
+          (n + 1 + 1))).normalizedTwistedCubicalChainComplex.homologyπ n z := by
+  set K := ((skeletonPair C (n + 1)).subspaceSystem (skeletonSystem C (restrictSystem L)
+    (n + 1 + 1))).normalizedTwistedCubicalChainComplex
+  -- The chain `w₀` is a cycle: in degree `0` every chain is, and in positive degree its image in
+  -- `Xⁿ⁺¹` is a boundary.
+  have hdw₀ : K.d n ((ComplexShape.down ℕ).next n) w₀ = 0 := by
+    cases n with
+    | zero => rw [K.shape _ _ (by simp)]; rfl
+    | succ m =>
+      rw [ChainComplex.next_nat_succ, normalizedTwistedCubicalChainComplex_d_apply]
+      refine map_injective (L := skeletonSystem C (restrictSystem L) (m + 1 + 1 + 1))
+        (skeletonPair C (m + 1 + 1)).isEmbedding_map.injective m ?_
+      have h₁ := LinearMap.congr_fun (map_boundary (skeletonPair C (m + 1 + 1)).map.hom
+        (skeletonSystem C (restrictSystem L) (m + 1 + 1 + 1)) m) w₀
+      have h₂ := LinearMap.congr_fun
+        (boundary_boundary (skeletonSystem C (restrictSystem L) (m + 1 + 1 + 1)) m) c₁
+      simp only [LinearMap.comp_apply, LinearMap.zero_apply] at h₁ h₂
+      exact h₁.trans ((congrArg (boundary (skeletonSystem C (restrictSystem L) (m + 1 + 1 + 1)) m)
+        hw₀).trans (h₂.trans (map_zero _).symm))
+  refine ⟨K.moduleCatCyclesMk w₀ _ rfl hdw₀, HomologicalComplex.iCycles_moduleCatCyclesMk .., ?_⟩
   refine twistedCubicalHomologyδ_homologyπ _ c₁ ?_ _ ((congrArg _
     (HomologicalComplex.iCycles_moduleCatCyclesMk ..)).trans hw₀)
-  -- Modulo `Xᵐ⁺¹`, the chain `c₁` is the characteristic cube of `x`.
+  -- Modulo `Xⁿ`, the chain `c₁` is the characteristic cube of `x`.
   refine Eq.trans ?_ ((iCycles_twistedCubicalCycleOfCube _ _ _).trans
     (twistedCubicalChainOfCube_def _ _ _)).symm
   refine twistedCubicalChainComplexπ_f_eq_of_sub_mem_range
-    (mem_range_map_of_skeletonChainMap_mem_supportedIn (k := m + 1 + 1) ?_)
+    (mem_range_map_of_skeletonChainMap_mem_supportedIn (k := n + 1) ?_)
   -- The subtraction in the goal lives in the chains of the ambient space of `skeletonPair`, which
   -- `rw [map_sub]` does not match up to reducible unfolding, so `map_sub` is applied by `refine`.
-  convert brownModel_twistedBaseChain_sub_ofCube_mem_supportedIn (H := H) τ hC ⟨m + 1 + 1, x⟩ a
+  convert brownModel_twistedBaseChain_sub_ofCube_mem_supportedIn (H := H) τ hC ⟨n + 1, x⟩ a
     using 1
   refine (map_sub _ _ _).trans ?_
   rw [hc₁, skeletonChainMap_ofCube_characteristicCube]
@@ -330,8 +349,8 @@ private theorem twistedCellularDifferential_twistedCubicalCycleOfCube (m : ℕ)
             (twistedCubicalCycleOfCube (characteristicCube C (m + 1) y)
               (mapsTo_characteristicCube_boundary _ y) (cubeCoefficient τ (m + 1) y
                 (op ((brownModel H R τ hC).cocycle.m ⟨m + 1 + 1, x⟩ ⟨m + 1, y⟩) • a)))) := by
-  obtain ⟨c₁, w₀, hc₁, hw₀⟩ := exists_skeletonChainMap_eq_twistedBaseChain (H := H) τ hC m x a
-  obtain ⟨z, hz, hδ⟩ := exists_twistedCubicalHomologyδ_eq τ hC m x a c₁ w₀ hc₁ hw₀
+  obtain ⟨c₁, w₀, hc₁, hw₀⟩ := exists_skeletonChainMap_eq_twistedBaseChain (H := H) τ hC (m + 1) x a
+  obtain ⟨z, hz, hδ⟩ := exists_twistedCubicalHomologyδ_eq τ hC (m + 1) x a c₁ w₀ hc₁ hw₀
   -- Read the cellular differential as the cubical connecting morphism, the map to the pair of lower
   -- skeleta and the change of coefficients, through the comparison with singular homology.
   have h₁ := elementwise_of% ((skeletonPair C (m + 1 + 1))
@@ -445,6 +464,177 @@ theorem twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι (m : ℕ
   rw [restrictSystem_map_characteristicCubeCenterPath_cubeCoefficient]
   -- The two sides differ only in how the fibres of the restriction of `L` are written.
   rfl
+
+/-! ### The `1`-cells -/
+
+/-- In the situation of `exists_skeletonChainMap_eq_twistedBaseChain` for a `1`-cell `x`, the chain
+`w₀` of the `0`-skeleton is the combination of the `0`-cubes of the `0`-cells `y` in the row of `x`,
+with the coefficients `a · m_{x,y}` transported to their points. -/
+private theorem eq_sum_of_one (x : cell C (0 + 1)) (a : L.obj (FundamentalGroupoid.mk b))
+    (c₁ : (skeletonSystem C (restrictSystem L) (0 + 1 + 1)).NormalizedTwistedCubicalChain (0 + 1))
+    (w₀ : ((skeletonPair C (0 + 1)).subspaceSystem
+      (skeletonSystem C (restrictSystem L) (0 + 1 + 1))).NormalizedTwistedCubicalChain 0)
+    (hc₁ : skeletonChainMap L (0 + 1 + 1) (0 + 1) c₁ =
+      (brownModel H R τ hC).twistedBaseChain L (0 + 1) ⟨0 + 1, x⟩ a)
+    (hw₀ : NormalizedTwistedCubicalChain.map (skeletonPair C (0 + 1)).map.hom _ 0 w₀ =
+      boundary _ 0 c₁) :
+    w₀ = ∑ y ∈ ((brownModel H R τ hC).cocycle.m ⟨1, x⟩).support.preimage (Sigma.mk 0)
+        sigma_mk_injective.injOn, ofCube ((skeletonPair C (0 + 1)).subspaceSystem
+          (skeletonSystem C (restrictSystem L) (0 + 1 + 1))) (characteristicCube C 0 y)
+          (cubeCoefficient τ 0 y (op ((brownModel H R τ hC).cocycle.m ⟨1, x⟩ ⟨0, y⟩) • a)) := by
+  -- Read with coefficients restricted from `C`, `w₀` is the combination of the `0`-cubes, since its
+  -- image in `X` is the boundary of `e_x^a`.
+  have h : coefficientMap (skeletonPairSubspaceSystemIso C (restrictSystem L) (0 + 1)).hom 0 w₀ =
+      ∑ y ∈ ((brownModel H R τ hC).cocycle.m ⟨1, x⟩).support.preimage (Sigma.mk 0)
+          sigma_mk_injective.injOn,
+        ofCube _ (characteristicCube C 0 y) (cubeCoefficient τ 0 y
+          (op ((brownModel H R τ hC).cocycle.m ⟨1, x⟩ ⟨0, y⟩) • a)) := by
+    refine skeletonChainMap_injective (L := L) (0 + 1) 0 ?_
+    rw [← skeletonChainMap_map_skeletonPair, hw₀, skeletonChainMap_boundary, hc₁]
+    -- The sum lives in the chains of the ambient space of `skeletonPair C 0`, which `rw [map_sum]`
+    -- does not match up to reducible unfolding, so `map_sum` is applied by `refine`.
+    refine (brownModel_boundary_twistedBaseChain_one τ hC x a).trans (Eq.trans
+      (Finset.sum_congr rfl fun y _ ↦ ?_) (map_sum _ _ _).symm)
+    exact (skeletonChainMap_ofCube_characteristicCube τ 0 y _).symm
+  refine (coefficientMap_inv_hom_apply
+    (skeletonPairSubspaceSystemIso C (restrictSystem L) (0 + 1)).symm w₀).symm.trans ?_
+  -- The chains of `skeletonPair C 0` and of the subspace of `skeletonPair (0 + 1)` agree only up
+  -- to unfolding, so `h` and `map_sum` are rewritten at default transparency.
+  erw [h, map_sum]
+  refine Finset.sum_congr rfl fun y _ ↦ (coefficientMap_ofCube _ _ _).trans ?_
+  -- The coefficient identification is the identity on every fibre.
+  exact congrArg _ ((ConcreteCategory.congr_hom
+    (skeletonPairSubspaceSystemIso_inv_app C (restrictSystem L) (0 + 1) _) _).trans rfl)
+
+/-- In the situation of `exists_twistedCubicalHomologyδ_eq` for a `1`-cell `x`, the class of the
+cycle `z` in zeroth cubical homology is the sum of the classes of the coefficients `a · m_{x,y}`,
+transported to the points of the `0`-cells `y` in the row of `x`. -/
+private theorem homologyπ_eq_sum_of_one (x : cell C (0 + 1)) (a : L.obj (FundamentalGroupoid.mk b))
+    (c₁ : (skeletonSystem C (restrictSystem L) (0 + 1 + 1)).NormalizedTwistedCubicalChain (0 + 1))
+    (w₀ : ((skeletonPair C (0 + 1)).subspaceSystem
+      (skeletonSystem C (restrictSystem L) (0 + 1 + 1))).NormalizedTwistedCubicalChain 0)
+    (hc₁ : skeletonChainMap L (0 + 1 + 1) (0 + 1) c₁ =
+      (brownModel H R τ hC).twistedBaseChain L (0 + 1) ⟨0 + 1, x⟩ a)
+    (hw₀ : NormalizedTwistedCubicalChain.map (skeletonPair C (0 + 1)).map.hom _ 0 w₀ =
+      boundary _ 0 c₁)
+    (z : ((skeletonPair C (0 + 1)).subspaceSystem (skeletonSystem C (restrictSystem L)
+      (0 + 1 + 1))).normalizedTwistedCubicalChainComplex.cycles 0)
+    (hz : ((skeletonPair C (0 + 1)).subspaceSystem (skeletonSystem C (restrictSystem L)
+      (0 + 1 + 1))).normalizedTwistedCubicalChainComplex.iCycles 0 z = w₀) :
+    ((skeletonPair C (0 + 1)).subspaceSystem (skeletonSystem C (restrictSystem L)
+        (0 + 1 + 1))).normalizedTwistedCubicalChainComplex.homologyπ 0 z =
+      ∑ y ∈ ((brownModel H R τ hC).cocycle.m ⟨1, x⟩).support.preimage (Sigma.mk 0)
+        sigma_mk_injective.injOn, ιNormalizedTwistedCubicalHomology₀
+          ((skeletonPair C (0 + 1)).subspaceSystem
+            (skeletonSystem C (restrictSystem L) (0 + 1 + 1))) (characteristicCube C 0 y 0)
+          (cubeCoefficient τ 0 y (op ((brownModel H R τ hC).cocycle.m ⟨1, x⟩ ⟨0, y⟩) • a)) := by
+  -- The class of a degree-zero cycle is the class of its underlying chain in the opcycles.
+  have h₀ : ∀ {Y : TopCat.{0}} (K : LocalCoefficientSystem.{0, 0, 0} R Y),
+      K.normalizedTwistedCubicalChainComplex.homologyπ 0 =
+        K.normalizedTwistedCubicalChainComplex.iCycles 0 ≫
+          K.normalizedTwistedCubicalChainComplex.pOpcycles 0 ≫
+          K.normalizedTwistedCubicalChainComplex.isoHomologyι₀.inv := fun K ↦ by
+    rw [← Category.assoc, Iso.eq_comp_inv]
+    exact K.normalizedTwistedCubicalChainComplex.homology_π_ι 0
+  rw [h₀, ConcreteCategory.comp_apply, hz, eq_sum_of_one τ hC x a c₁ w₀ hc₁ hw₀]
+  -- As in `eq_sum_of_one`, `map_sum` is applied by `refine`.
+  exact (map_sum _ _ _).trans
+    (Finset.sum_congr rfl fun y _ ↦ pOpcycles_comp_isoHomologyι₀_inv_ofCube _ _ _)
+
+/-- The path class inside the characteristic cube of a `0`-cell, a point, is an identification of
+points. -/
+private theorem exists_characteristicCubeCenterPath_zero_eq_eqToHom (y : cell C 0) :
+    ∃ h, characteristicCubeCenterPath C 0 y = eqToHom h := by
+  have h : ∀ {p q : Fin 0 → unitInterval} (hpq : p = q), (characteristicCube C 0 y).pathClass p q =
+      eqToHom (congrArg (fun r ↦ FundamentalGroupoid.mk (characteristicCube C 0 y r)) hpq) := by
+    rintro p _ rfl
+    exact ContinuousMap.pathClass_self _ _
+  rw [characteristicCubeCenterPath_def, h (Subsingleton.elim _ _)]
+  exact ⟨_, (congrArg (· ≫ _) (eqToHom_map _ _)).trans (eqToHom_trans _ _)⟩
+
+/-- For a `0`-cell `y`, the class in `H₀(X⁰, X⁻¹; L)` of a coefficient at `b` transported to the
+point of the characteristic cube of `y` is the class at the centre of `y` of the coefficient
+transported by `TauCeti.cellCenterTransport`. -/
+private theorem twistedZeroCellChain_cubeCoefficient (y : cell C 0)
+    (a : L.obj (FundamentalGroupoid.mk b)) :
+    twistedZeroCellChain C (restrictSystem L) (characteristicCube C 0 y 0)
+        (cubeCoefficient τ 0 y a) =
+      twistedZeroCellChain C (restrictSystem L) (zeroCellCenter C y)
+        (L.map (cellCenterTransport τ 0 y) a) := by
+  have h : characteristicCube C 0 y 0 = zeroCellCenter C y :=
+    Subtype.ext ((coe_characteristicCube_apply 0 y _).trans
+      (congrArg (map 0 y) (Subsingleton.elim _ _)))
+  rw [← eqToHom_comp_twistedZeroCellChain C _ h]
+  refine (ConcreteCategory.comp_apply _ _ _).trans (congrArg _ ?_)
+  obtain ⟨_, hp⟩ := exists_characteristicCubeCenterPath_zero_eq_eqToHom (C := C) y
+  rw [cellCenterTransport_def, hp, eqToHom_map, cubeCoefficient]
+  simp only [Functor.map_comp, eqToHom_map, ConcreteCategory.comp_apply]
+  -- Both sides are the transport along `cellTransport τ 0 y` followed by identifications of fibres.
+  have key : ∀ {z w : FundamentalGroupoid X} (q : FundamentalGroupoid.mk (cellCube C 0 y 0) = z)
+      (q' : z = w), L.map (cellTransport τ 0 y ≫ eqToHom q ≫ eqToHom q') a ≍
+        L.map (cellTransport τ 0 y) a := by
+    rintro _ _ rfl rfl
+    simp
+  exact eq_of_heq ((eqToHom_apply_heq _ _).trans ((eqToHom_apply_heq _ _).trans (key _ _).symm))
+
+/-- **The twisted cellular boundary of Brown's model on the `1`-cells.** Let `L` be a local system
+on `X` and `C` a CW complex containing the path component of `b`. The cellular differential with
+coefficients in the restriction of `L` sends the coefficient `a ∈ L_b`, transported to the centre
+of a `1`-cell `x` by `TauCeti.cellCenterTransport` and read in the summand of `x`
+(`TauCeti.twistedCellularChainGroupIso`), to the sum, over the `0`-cells `y` in the row of `x` of
+Brown's twisting cocycle, of the classes in `H₀(X⁰, X⁻¹; L)` (`TauCeti.twistedZeroCellChain`) of the
+coefficients `a · m_{x,y}` transported to the centres of the cells `y`. The entry `m_{x,y}` acts on
+`L_b` through its degree-zero part, by monodromy. -/
+theorem twistedCellularDifferential_zero_twistedCellularChainGroupIso_inv_ι (x : cell C 1)
+    (a : L.obj (FundamentalGroupoid.mk b)) :
+    twistedCellularDifferential C
+        ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).obj L) 0
+        ((twistedCellularChainGroupIso C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
+          (ContinuousMap.subtypeVal C)).obj L) 1).inv
+          (Sigma.ι (fun j : cell C 1 ↦ L.obj (FundamentalGroupoid.mk (map 1 j 0 : X))) x
+            (L.map (cellCenterTransport τ 1 x) a))) =
+      ∑ y ∈ ((brownModel H R τ hC).cocycle.m ⟨1, x⟩).support.preimage (Sigma.mk 0)
+          sigma_mk_injective.injOn,
+        twistedZeroCellChain C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
+          (ContinuousMap.subtypeVal C)).obj L) (zeroCellCenter C y)
+          (L.map (cellCenterTransport τ 0 y)
+            (op ((brownModel H R τ hC).cocycle.m ⟨1, x⟩ ⟨0, y⟩) • a)) := by
+  obtain ⟨c₁, w₀, hc₁, hw₀⟩ := exists_skeletonChainMap_eq_twistedBaseChain (H := H) τ hC 0 x a
+  obtain ⟨z, hz, hδ⟩ := exists_twistedCubicalHomologyδ_eq τ hC 0 x a c₁ w₀ hc₁ hw₀
+  -- The source is the class of the characteristic cube of `x`, read in singular homology.
+  have hsrc : (twistedCellularChainGroupIso C (restrictSystem L) 1).inv
+      (Sigma.ι (fun j : cell C 1 ↦ L.obj (FundamentalGroupoid.mk (map 1 j 0 : X))) x
+        (L.map (cellCenterTransport τ 1 x) a)) =
+      ((skeletonPair C (0 + 1)).twistedCubicalSingularHomologyIso
+        (skeletonSystem C (restrictSystem L) (0 + 1 + 1)) (0 + 1)).hom
+        (((skeletonPair C (0 + 1)).twistedCubicalChainComplex _).homologyπ (0 + 1)
+          (twistedCubicalCycleOfCube (characteristicCube C (0 + 1) x)
+            (mapsTo_characteristicCube_boundary _ x) (cubeCoefficient τ (0 + 1) x a))) := by
+    rw [twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube,
+      restrictSystem_map_characteristicCubeCenterPath_cubeCoefficient,
+      Nat.choose_eq_zero_of_lt (by norm_num), pow_zero, one_smul]
+    rfl
+  have h₁ := elementwise_of% ((skeletonPair C (0 + 1))
+    |>.twistedCubicalHomologyδ_comp_homologyMap_twistedCubicalToSingularMap
+      (skeletonSystem C (restrictSystem L) (0 + 1 + 1)) (0 + 1) 0 rfl)
+  rw [hsrc, twistedCellularDifferential_eq_twistedHomologyδ_comp_twistedHomologyπ]
+  -- As in `twistedCellularDifferential_twistedCubicalCycleOfCube`, the ambient spaces of the
+  -- skeletal pairs are the skeleta only up to unfolding, so the composites are matched by `erw`.
+  erw [ConcreteCategory.comp_apply, ← h₁, hδ,
+    homologyπ_eq_sum_of_one τ hC x a c₁ w₀ hc₁ hw₀ z hz, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  -- Each `0`-cube is read in singular homology as the class of its coefficient at its point, then
+  -- in the cellular chains of degree `0`.
+  have e₁ := (ConcreteCategory.comp_apply _ _ _).symm.trans (ConcreteCategory.congr_hom
+    (ιNormalizedTwistedCubicalHomology₀_comp_homologyMap_twistedCubicalToSingularMap
+      ((skeletonPair C (0 + 1)).subspaceSystem (skeletonSystem C (restrictSystem L) (0 + 1 + 1)))
+      (characteristicCube C 0 y 0))
+    (cubeCoefficient τ 0 y (op ((brownModel H R τ hC).cocycle.m ⟨1, x⟩ ⟨0, y⟩) • a)))
+  have e₂ := (ConcreteCategory.comp_apply _ _ _).symm.trans (ConcreteCategory.congr_hom
+    (ιTwistedHomology₀_skeletonPair_subspaceSystem_comp_twistedHomologyπ C (restrictSystem L)
+      (characteristicCube C 0 y 0))
+    (cubeCoefficient τ 0 y (op ((brownModel H R τ hC).cocycle.m ⟨1, x⟩ ⟨0, y⟩) • a)))
+  exact (congrArg _ e₁).trans (e₂.trans (twistedZeroCellChain_cubeCoefficient τ y _))
 
 end Brown
 

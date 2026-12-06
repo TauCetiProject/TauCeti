@@ -107,6 +107,11 @@ theorem supportedIn_mono {S S' : Set X} (hS : S ⊆ S') (n : ℕ) :
     supportedIn L S n ≤ supportedIn L S' n :=
   supportedIn_le fun _ hc a ↦ ofCube_mem_supportedIn (hc.trans hS) a
 
+/-- No chain is supported in the empty set, since a cube has a nonempty image. -/
+@[simp]
+theorem supportedIn_empty (n : ℕ) : supportedIn L (∅ : Set X) n = ⊥ :=
+  eq_bot_iff.2 (supportedIn_le fun _ hc _ ↦ absurd (hc ⟨0, rfl⟩) (Set.notMem_empty _))
+
 /-- The boundary of a chain supported in `S` is supported in `S`. -/
 theorem boundary_mem_supportedIn {S : Set X} {n : ℕ} {x : L.NormalizedTwistedCubicalChain (n + 1)}
     (hx : x ∈ supportedIn L S (n + 1)) : boundary L n x ∈ supportedIn L S n := by

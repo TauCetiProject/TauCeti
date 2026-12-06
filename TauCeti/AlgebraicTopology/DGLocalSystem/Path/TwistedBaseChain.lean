@@ -348,6 +348,24 @@ theorem brownModel_boundary_twistedBaseChain_sub_mem_supportedIn (n : ℕ)
   have h' := add_mem h hv
   rwa [sub_add_cancel] at h'
 
+/-- **The boundary of the twisted base chain of a `1`-cell.** In Brown's model of a CW complex, the
+boundary of the twisted base chain `e_x^a` of a `1`-cell `x` is the combination
+`∑_y [χ_y, a · m_{x,y}]` of the `0`-cubes of the `0`-cells `y` in the row of `x`, each with the
+coefficient `a · m_{x,y}` transported to its point by `TauCeti.cellTransport`. This is
+`TauCeti.brownModel_boundary_twistedBaseChain_sub_mem_supportedIn` for `n = 0`, where the
+`(n - 1)`-skeleton is empty. -/
+theorem brownModel_boundary_twistedBaseChain_one (x : cell C 1)
+    (a : L.obj (FundamentalGroupoid.mk b)) :
+    boundary L 0 ((brownModel H R τ hC).twistedBaseChain L 1 ⟨1, x⟩ a) =
+      ∑ y ∈ ((brownModel H R τ hC).cocycle.m ⟨1, x⟩).support.preimage (Sigma.mk 0)
+          sigma_mk_injective.injOn,
+        ofCube L (cellCube C 0 y) (L.map (cellTransport τ 0 y)
+          (op ((brownModel H R τ hC).cocycle.m ⟨1, x⟩ ⟨0, y⟩) • a)) := by
+  have h := brownModel_boundary_twistedBaseChain_sub_mem_supportedIn (H := H) τ hC 0 x a
+  rw [Nat.cast_zero, CWComplex.skeletonLT_zero_eq_empty, supportedIn_empty,
+    Submodule.mem_bot, sub_eq_zero] at h
+  exact h
+
 end Brown
 
 end TauCeti

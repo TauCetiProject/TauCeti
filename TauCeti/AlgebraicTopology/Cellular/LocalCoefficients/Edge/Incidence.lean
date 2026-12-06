@@ -112,7 +112,7 @@ lemma twistedZeroCellChain_eq_zero (y : skeletonObj C 1)
 
 /-- The class of a coefficient at a point of the `0`-skeleton, read with coefficients restricted
 from the `1`-skeleton, is its class with coefficients restricted from the complex. -/
-private lemma ιTwistedHomology₀_skeletonPair_subspaceSystem_comp_twistedHomologyπ
+lemma ιTwistedHomology₀_skeletonPair_subspaceSystem_comp_twistedHomologyπ
     (y : skeletonObj C 1) :
     ιTwistedHomology₀ ((skeletonPair C 1).subspaceSystem (skeletonSystem C L (1 + 1))) y ≫
         (skeletonPair C 0).twistedHomologyπ _ 0 ≫
