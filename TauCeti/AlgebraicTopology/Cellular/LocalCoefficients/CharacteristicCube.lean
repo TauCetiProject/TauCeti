@@ -243,6 +243,18 @@ theorem characteristicCubeCenterPath_def (n : ℕ) (j : cell C n) :
           ⟨map n j 0, openCell_subset_complex n j (map_zero_mem_openCell n j)⟩) :=
   (rfl)
 
+variable (C) in
+/-- The path class inside the characteristic cube of a `0`-cell, a point, is an identification of
+points. -/
+theorem exists_characteristicCubeCenterPath_zero_eq_eqToHom (y : cell C 0) :
+    ∃ h, characteristicCubeCenterPath C 0 y = eqToHom h := by
+  have h : ∀ {p q : Fin 0 → unitInterval} (hpq : p = q), (characteristicCube C 0 y).pathClass p q =
+      eqToHom (congrArg (fun r ↦ FundamentalGroupoid.mk (characteristicCube C 0 y r)) hpq) := by
+    rintro p _ rfl
+    exact ContinuousMap.pathClass_self _ _
+  rw [characteristicCubeCenterPath_def, h (Subsingleton.elim _ _)]
+  exact ⟨_, (congrArg (· ≫ _) (eqToHom_map _ _)).trans (eqToHom_trans _ _)⟩
+
 /-- **The characteristic cube with a coefficient is a signed cellular chain.** Let `L` be a local
 coefficient system on a relative CW complex `C` and `a` a coefficient at the image of the origin
 of the characteristic cube of an `(m + 1)`-cell `j`. Read in relative singular homology with local

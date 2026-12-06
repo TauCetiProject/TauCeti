@@ -541,17 +541,6 @@ private theorem homologyπ_eq_sum_of_one (x : cell C (0 + 1)) (a : L.obj (Fundam
   exact (map_sum _ _ _).trans
     (Finset.sum_congr rfl fun y _ ↦ pOpcycles_comp_isoHomologyι₀_inv_ofCube _ _ _)
 
-/-- The path class inside the characteristic cube of a `0`-cell, a point, is an identification of
-points. -/
-private theorem exists_characteristicCubeCenterPath_zero_eq_eqToHom (y : cell C 0) :
-    ∃ h, characteristicCubeCenterPath C 0 y = eqToHom h := by
-  have h : ∀ {p q : Fin 0 → unitInterval} (hpq : p = q), (characteristicCube C 0 y).pathClass p q =
-      eqToHom (congrArg (fun r ↦ FundamentalGroupoid.mk (characteristicCube C 0 y r)) hpq) := by
-    rintro p _ rfl
-    exact ContinuousMap.pathClass_self _ _
-  rw [characteristicCubeCenterPath_def, h (Subsingleton.elim _ _)]
-  exact ⟨_, (congrArg (· ≫ _) (eqToHom_map _ _)).trans (eqToHom_trans _ _)⟩
-
 /-- For a `0`-cell `y`, the class in `H₀(X⁰, X⁻¹; L)` of a coefficient at `b` transported to the
 point of the characteristic cube of `y` is the class at the centre of `y` of the coefficient
 transported by `TauCeti.cellCenterTransport`. -/
@@ -566,7 +555,7 @@ private theorem twistedZeroCellChain_cubeCoefficient (y : cell C 0)
       (congrArg (map 0 y) (Subsingleton.elim _ _)))
   rw [← eqToHom_comp_twistedZeroCellChain C _ h]
   refine (ConcreteCategory.comp_apply _ _ _).trans (congrArg _ ?_)
-  obtain ⟨_, hp⟩ := exists_characteristicCubeCenterPath_zero_eq_eqToHom (C := C) y
+  obtain ⟨_, hp⟩ := exists_characteristicCubeCenterPath_zero_eq_eqToHom C y
   rw [cellCenterTransport_def, hp, eqToHom_map, cubeCoefficient]
   simp only [Functor.map_comp, eqToHom_map, ConcreteCategory.comp_apply]
   -- Both sides are the transport along `cellTransport τ 0 y` followed by identifications of fibres.
