@@ -34,7 +34,7 @@ space has norm `(∑ i ∈ s, ‖a i‖ ^ q) ^ (1 / q)`, then `TauCeti.lpSummati
 isometry `ℓ^q(ι, 𝕜) →ₗᵢ[𝕜] E` sending `α` to `∑' i, α i • v i`, and over a complete scalar field
 its range is the closed linear span of `v` (`TauCeti.range_lpSummation`). After normalization,
 independent standard Gaussians in an `Lᵖ` space form such a family for `q = 2`, and, for
-`1 ≤ q < 2`, independent symmetric `q`-stable variables form one in `Lᵖ` for `p < q`.
+`1 ≤ p < q < 2`, independent symmetric `q`-stable variables form one in `Lᵖ`.
 
 ## Main definitions and results
 
@@ -199,9 +199,9 @@ theorem summable_smul_of_norm_sum_smul_eq [Fact (1 ≤ q)] (v : ι → E)
 /-- **Isometric summation on scalar `ℓ^q`.** If every finite combination `∑ i ∈ s, a i • v i`
 of a family `v` in a complete normed space has norm `(∑ i ∈ s, ‖a i‖ ^ q) ^ (1 / q)`, then
 `α ↦ ∑' i, α i • v i` is a linear isometry from `ℓ^q(ι, 𝕜)` into `E`. The hypothesis forces
-`q < ∞`. The family `v` need not be the unit vector basis of a sequence space: in the main
-applications it consists of independent Gaussian (`q = 2`) or symmetric `q`-stable variables in
-an `Lᵖ` space. -/
+`q < ∞`. The family `v` need not be the unit vector basis of a sequence space: for `q = 2` it
+can consist of normalized independent standard Gaussians in an `Lᵖ` space, and, for
+`1 ≤ p < q < 2`, of normalized independent symmetric `q`-stable variables in `Lᵖ`. -/
 noncomputable def lpSummation (𝕜 : Type*) {ι E : Type*} [NormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] (q : ℝ≥0∞) [Fact (1 ≤ q)]
     (v : ι → E)
