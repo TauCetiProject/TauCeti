@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
@@ -72,12 +71,8 @@ theorem ContDiffOn.exists_contDiff_eventuallyEq_on_isClosed [FiniteDimensional �
   have hψsupp : tsupport ψ ⊆ U := (closure_mono fun x hx ↦ by
     by_contra h
     exact hx ((hψ0 x).1 h)).trans hO₂U
-  have hg : ContDiff ℝ n (fun x ↦ ψ x • f x) := by
-    apply ContMDiff.contDiff
-    refine contMDiff_of_tsupport fun x hx ↦ ?_
-    have hxU : x ∈ U := hψsupp (tsupport_smul_subset_left ψ f hx)
-    exact (hψ.contDiffAt.smul ((hf x hxU).contDiffAt (hU.mem_nhds hxU))).contMDiffAt
-  refine ⟨fun x ↦ ψ x • f x, hg, (tsupport_smul_subset_left ψ f).trans hψsupp,
+  refine ⟨fun x ↦ ψ x • f x, hf.contDiff_smul_of_tsupport_subset hU hψ.contDiffOn hψsupp,
+    (tsupport_smul_subset_left ψ f).trans hψsupp,
     Function.support_smul_subset_right ψ f, fun x hx ↦ ?_⟩
   filter_upwards [hO₁.mem_nhds (hKO₁ hx)] with y hy
   simp only [(hψ1 y).1 (subset_closure hy), one_smul]
