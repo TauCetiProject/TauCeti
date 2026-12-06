@@ -102,6 +102,12 @@ theorem IsSmoothing.inclusion {a : Symbol n V W m} (ha : a.IsSmoothing) (h : m â
     (inclusion h a).IsSmoothing :=
   fun m'' => (ha m'').imp fun _ hb => by rw [hb, coefficient_inclusion]
 
+/-- Being smoothing only depends on the coefficient: a symbol, of any order, with the coefficient of
+a smoothing symbol is smoothing. -/
+theorem IsSmoothing.of_coefficient_eq {a : Symbol n V W m} {b : Symbol n V W m'}
+    (ha : a.IsSmoothing) (h : b.coefficient = a.coefficient) : b.IsSmoothing :=
+  fun m'' => (ha m'').imp fun _ hc => hc.trans h.symm
+
 /-- A symbol is smoothing exactly when its negative is. -/
 @[simp]
 theorem isSmoothing_neg_iff {a : Symbol n V W m} : (-a).IsSmoothing â†” a.IsSmoothing :=
