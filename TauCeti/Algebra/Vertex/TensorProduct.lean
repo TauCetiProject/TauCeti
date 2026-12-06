@@ -159,20 +159,16 @@ theorem lTensor_idField : (idField : VertexOperator R W).lTensor V = idField := 
       LinearMap.lTensor_id]
   · simp only [ncoeff_lTensor, ncoeff_idField, hn, ite_false, LinearMap.lTensor_zero]
 
-private theorem lie_add_of_commute {E : Type*} [Ring E] (a b c : E)
-    (h : Commute b c) : ⁅a + b, c⁆ = ⁅a, c⁆ := by
-  rw [Ring.lie_def, Ring.lie_def, add_mul, mul_add, h.eq]
-  abel
-
 private theorem rTensor_translation {T : Module.End R V} {S : Module.End R W}
     {F : VertexOperator R V}
     (h : ∀ n : ℤ, ⁅T, F[[n]]⁆ = (derivative F)[[n]]) (n : ℤ) :
     ⁅LinearMap.rTensor W T + LinearMap.lTensor V S, (F.rTensor W)[[n]]⁆ =
       (derivative (F.rTensor W))[[n]] := by
+  let : LieRing (Module.End R (V ⊗[R] W)) := LieRing.ofAssociativeRing
   have hc : Commute (LinearMap.lTensor V S) (LinearMap.rTensor W (F[[n]])) := by
     simp only [commute_iff_eq, Module.End.mul_eq_comp, LinearMap.lTensor_comp_rTensor,
       LinearMap.rTensor_comp_lTensor]
-  rw [ncoeff_rTensor, lie_add_of_commute _ _ _ hc, derivative_rTensor,
+  rw [ncoeff_rTensor, add_lie, hc.lie_eq, add_zero, derivative_rTensor,
     ncoeff_rTensor, ← h n]
   simp only [Ring.lie_def, LinearMap.rTensor_sub, Module.End.mul_eq_comp,
     LinearMap.rTensor_comp]
@@ -182,10 +178,11 @@ private theorem lTensor_translation {T : Module.End R V} {S : Module.End R W}
     (h : ∀ n : ℤ, ⁅S, G[[n]]⁆ = (derivative G)[[n]]) (n : ℤ) :
     ⁅LinearMap.rTensor W T + LinearMap.lTensor V S, (G.lTensor V)[[n]]⁆ =
       (derivative (G.lTensor V))[[n]] := by
+  let : LieRing (Module.End R (V ⊗[R] W)) := LieRing.ofAssociativeRing
   have hc : Commute (LinearMap.rTensor W T) (LinearMap.lTensor V (G[[n]])) := by
     simp only [commute_iff_eq, Module.End.mul_eq_comp, LinearMap.lTensor_comp_rTensor,
       LinearMap.rTensor_comp_lTensor]
-  rw [ncoeff_lTensor, add_comm (LinearMap.rTensor W T), lie_add_of_commute _ _ _ hc,
+  rw [ncoeff_lTensor, add_comm (LinearMap.rTensor W T), add_lie, hc.lie_eq, add_zero,
     derivative_lTensor, ncoeff_lTensor, ← h n]
   simp only [Ring.lie_def, LinearMap.lTensor_sub, Module.End.mul_eq_comp,
     LinearMap.lTensor_comp]
