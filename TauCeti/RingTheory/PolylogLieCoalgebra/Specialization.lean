@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.RingTheory.LaurentSeries.RatFunc
 public import TauCeti.RingTheory.PolylogLieCoalgebra.RawSymbol
 
@@ -31,11 +32,11 @@ with `ε = −1, m = 2` in weight three (double symbols `{x, y}₂,₁`) and `ε
 The table only uses the order `a` and the leading unit `u₀` of each argument, so it is defined here
 for an arbitrary pair of functions `ord : Kˣ → ℤ` and `res : Kˣ → kˣ`
 (`TauCeti.RawPolylogSymbols.specializeAlong`); the `t`-adic specialization
-`TauCeti.RawPolylogSymbols.specialization` takes for them the order and the leading coefficient of
-the Laurent expansion at `t = 0` (`TauCeti.RatFunc.orderAtZero`,
-`TauCeti.RatFunc.leadingCoeffAtZero`). Reading the same table along the order and reduced unit part
-of any other discrete valuation (`Valuation.unitPartResidue`) is the specialization at that
-valuation.
+`TauCeti.RawPolylogSymbols.specialization` takes for them the order at the place `t = 0`
+(`TauCeti.Place.ord` of `TauCeti.Place.adicOfIrreducible Polynomial.irreducible_X`) and the leading
+coefficient of the Laurent expansion at `t = 0` (`RatFunc.leadingCoeffAtZero`). Reading the same
+table along the order and reduced unit part of any other discrete valuation
+(`Valuation.unitPartResidue`) is the specialization at that valuation.
 
 ## Main definitions
 
@@ -196,7 +197,7 @@ end SpecializeAlong
 
 section RatFunc
 
-open _root_.RatFunc TauCeti.RatFunc
+open _root_.RatFunc
 
 variable {F : Type*} [Field F]
 
@@ -204,19 +205,27 @@ variable {F : Type*} [Field F]
 weight `w`: the specialization table read along the order at `t = 0` and the leading coefficient
 of the Laurent expansion at `t = 0`. -/
 def specialization (w : Weight) : RawPolylogSymbols (RatFunc F) →ₗ[ℚ] RawPolylogSymbols F :=
-  specializeAlong w (fun x ↦ orderAtZero (x : RatFunc F))
+  specializeAlong w (fun x ↦ (Place.adicOfIrreducible (Polynomial.irreducible_X (R := F))).ord x)
     (Units.map leadingCoeffAtZero.toMonoidHom)
 
 theorem specialization_def (w : Weight) :
-    specialization (F := F) w = specializeAlong w (fun x ↦ orderAtZero (x : RatFunc F))
+    specialization (F := F) w = specializeAlong w
+      (fun x ↦ (Place.adicOfIrreducible (Polynomial.irreducible_X (R := F))).ord x)
       (Units.map leadingCoeffAtZero.toMonoidHom) :=
   (rfl)
+
+/-- The monomial `c tⁿ` has order `n` at `t = 0`. -/
+private theorem ord_C_mul_X_zpow {c : F} (hc : c ≠ 0) (n : ℤ) :
+    (Place.adicOfIrreducible (Polynomial.irreducible_X (R := F))).ord (C c * X ^ n) = n := by
+  simpa [algebraMap_eq_C] using
+    Place.ord_adicOfIrreducible_X_algebraMap_mul_X_zpow_mul_X_sub_one_zpow hc n 0
 
 /-- The `t`-adic specialization fixes the symbols of constant arguments: it is a retraction of the
 map induced by the inclusion of constants `F → F(t)`. -/
 theorem specialization_comp_map_C (w : Weight) :
     (specialization w).comp (map ((C : F →+* RatFunc F) : F →* RatFunc F)) = LinearMap.id :=
-  specializeAlong_comp_map (by simp) fun x ↦ Units.ext (by simp)
+  specializeAlong_comp_map (fun x ↦ by simpa using ord_C_mul_X_zpow x.ne_zero 0)
+    fun x ↦ Units.ext (by simp)
 
 @[simp]
 theorem specialization_map_C (w : Weight) (s : RawPolylogSymbols F) :
@@ -228,9 +237,8 @@ theorem specialization_map_C (w : Weight) (s : RawPolylogSymbols F) :
 theorem specialization_single_C_mul_X_zpow (w : Weight) {x : (RatFunc F)ˣ} {c : Fˣ} {n : ℤ}
     (hx : (x : RatFunc F) = C (c : F) * X ^ n) :
     specialization w (single x) = if n = 0 then single c else 0 := by
-  have hc : Units.map leadingCoeffAtZero.toMonoidHom x = c :=
-    Units.ext (by simp [hx, leadingCoeffAtZero_C_mul_X_zpow])
-  simp [specialization_def, specializeAlong_single, hx, orderAtZero_C_mul_X_zpow c.ne_zero, hc]
+  simp [specialization_def, specializeAlong_single, hx, ord_C_mul_X_zpow c.ne_zero,
+    units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow hx]
 
 /-- The specialization table on double symbols of monomial arguments `x = u tᵃ` and `y = v tᵇ`. -/
 theorem specialization_double_C_mul_X_zpow (w : Weight) {x y : (RatFunc F)ˣ} {u v : Fˣ}
@@ -242,12 +250,9 @@ theorem specialization_double_C_mul_X_zpow (w : Weight) {x y : (RatFunc F)ˣ} {u
       else if a = 0 ∧ 0 < b then -single u
       else if a = b ∧ a < 0 then w.equalPoleCoeff • single (u / v)
       else 0 := by
-  have hu : Units.map leadingCoeffAtZero.toMonoidHom x = u :=
-    Units.ext (by simp [hx, leadingCoeffAtZero_C_mul_X_zpow])
-  have hv : Units.map leadingCoeffAtZero.toMonoidHom y = v :=
-    Units.ext (by simp [hy, leadingCoeffAtZero_C_mul_X_zpow])
-  simp only [specialization_def, specializeAlong_double, hx, hy,
-    orderAtZero_C_mul_X_zpow u.ne_zero, orderAtZero_C_mul_X_zpow v.ne_zero, hu, hv]
+  simp only [specialization_def, specializeAlong_double, hx, hy, ord_C_mul_X_zpow u.ne_zero,
+    ord_C_mul_X_zpow v.ne_zero, units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow hx,
+    units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow hy]
 
 end RatFunc
 
