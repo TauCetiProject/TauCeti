@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 public import TauCeti.RepresentationTheory.BrauerCharacter.Multiplicity
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
-import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.RepresentationTheory.OfModule
-import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Projective characters
@@ -31,22 +28,23 @@ values at the `p`-regular elements are sums of roots of unity of `L` with no tru
 function, but eigenvalues outside the `m`-th roots of unity are truncated by the lift along
 `τ`, and the identification with ordinary characters of lifts can fail.
 
-The main result is the expansion of a Brauer character in the irreducible Brauer characters by
-Jordan–Hölder multiplicities: for every finite-dimensional representation `ρ` and every finite
-family `σ` of pairwise inequivalent representations that represents every irreducible
-representation in the universe of `ρ` — no irreducibility hypothesis on the members of `σ`
-is assumed, since pairwise inequivalence and completeness suffice —
+The main result is the expansion of a projective character in the irreducible Brauer
+characters by the entries of the Cartan matrix: for a projective cover `P j` of a simple
+module `S j`,
 
-`ρ.brauerCharacter p τ = ∑ i, [ρ : S i] • (σ i).brauerCharacter p τ`,
+`Φ j = ∑ i, C i j • φ i`,
 
-the character-theoretic form of the equality of classes `[ρ] = ∑ i, [ρ : S i] [S i]` in
-`G₀(k[G])`. Applied to a projective cover it gives `Φ_φ = ∑_ψ C_{ψφ} φ_ψ`, the expansion of the
-projective characters in the irreducible Brauer characters by the entries of the Cartan matrix.
-This is the `p`-regular shadow of the identity `Φ_φ = ∑_χ d_{χφ} χ` over a `p`-modular system:
-restricting it to the `p`-regular elements and expanding each ordinary character there gives the
-Cartan entries `∑_χ d_{χφ} d_{χψ} = (Dᵀ D)_{ψφ}` — this reading of the entries as a product
-`Dᵀ D` is for families indexed so that `P j` is the projective cover of `S j` for each `j`;
-for independently ordered families it holds after the corresponding reindexing of the columns.
+where `φ i` is the irreducible Brauer character of `S i`. The proof applies the general
+expansion of a Brauer character in the irreducible Brauer characters by Jordan–Hölder
+multiplicities — `Representation.brauerCharacter_eq_sum_jordanHolderMultiplicity`, proved
+in `TauCeti/RepresentationTheory/BrauerCharacter/Multiplicity.lean` and imported here only
+as an ingredient — to the representation on `(P j).obj`, and identifies the multiplicity
+of `S i` in `(P j).obj` with the Cartan entry `C i j`. This is the `p`-regular shadow of
+the identity `Φ_φ = ∑_χ d_{χφ} χ` over a `p`-modular system: restricting it to the
+`p`-regular elements and expanding each ordinary character there gives the Cartan entries
+`∑_χ d_{χφ} d_{χψ} = (Dᵀ D)_{ψφ}` — this reading of the entries as a product `Dᵀ D` is
+for families indexed so that `P j` is the projective cover of `S j` for each `j`; for
+independently ordered families it holds after the corresponding reindexing of the columns.
 
 ## Main definitions
 
@@ -55,8 +53,6 @@ for independently ordered families it holds after the corresponding reindexing o
 
 ## Main results
 
-* `Representation.brauerCharacter_eq_sum_jordanHolderMultiplicity`: the expansion of a Brauer
-  character in the irreducible Brauer characters by Jordan–Hölder multiplicities.
 * `TauCeti.projectiveCharacter_eq_sum_cartanMatrix_mul`: the expansion `Φ j = ∑ i, C i j • φ i`
   of a projective character in the irreducible Brauer characters.
 * `TauCeti.projectiveCharacter_of_not_coprime`: a projective character vanishes at the

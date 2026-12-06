@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 public import TauCeti.RepresentationTheory.AsModule
@@ -25,9 +24,6 @@ and its quotient, stated at the level of representations.
 
 * `Subrepresentation.jordanHolderMultiplicity_eq_add_toRepresentation_quotient`:
   additivity of Jordan–Hölder multiplicities over a subrepresentation/quotient pair.
-* `Subrepresentation.toRepresentation_eq_subrepresentation`: the representation carried
-  by a subrepresentation agrees definitionally with the subrepresentation of `ρ` on the
-  underlying submodule.
 -/
 
 public section
@@ -38,8 +34,6 @@ namespace Subrepresentation
 
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
   [FiniteDimensional k V] {ρ : Representation k G V} (σ : Subrepresentation ρ)
-  [IsNoetherian (MonoidAlgebra k G) ρ.asModule]
-  [IsArtinian (MonoidAlgebra k G) ρ.asModule]
   {S : Type*} [AddCommGroup S] [Module (MonoidAlgebra k G) S]
 
 /-- The Jordan–Hölder multiplicity of `ρ.asModule` is the sum of the multiplicities of the
@@ -54,14 +48,5 @@ theorem jordanHolderMultiplicity_eq_add_toRepresentation_quotient :
     (Representation.IntertwiningMap.equivLinearMapAsModule ρ σ.quotient σ.mkQ)
     σ.subtype_injective σ.mkQ_surjective σ.exact_subtype_mkQ (S := S)
 
-omit [FiniteDimensional k V] [IsNoetherian (MonoidAlgebra k G) ρ.asModule]
-  [IsArtinian (MonoidAlgebra k G) ρ.asModule] in
-/-- The representation carried by a subrepresentation `U` of `ρ` is the subrepresentation
-of `ρ` on the underlying submodule of `U`: the two constructions are separately defined
-(Mathlib's `Subrepresentation.toRepresentation` and `Representation.subrepresentation`),
-and they agree definitionally, which is what this identification records. -/
-theorem toRepresentation_eq_subrepresentation (U : Subrepresentation ρ) :
-    U.toRepresentation = ρ.subrepresentation U.toSubmodule
-      (fun x _ hv ↦ U.apply_mem_toSubmodule x hv) := rfl
 
 end Subrepresentation

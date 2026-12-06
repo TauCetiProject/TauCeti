@@ -8,8 +8,6 @@ module
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation.Multiplicity
 import TauCeti.LinearAlgebra.Charpoly.Degree
-import TauCeti.RepresentationTheory.OfModule
-import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Expansion of Brauer characters by Jordan–Hölder multiplicities
