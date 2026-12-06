@@ -831,12 +831,8 @@ noncomputable def indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded (r : ℤ
           HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq ≅
       S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2) :=
   S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero hM h𝒜 r hr pq
-    (fun i ↦ Subobject.isZero_homology_of_eq_bot _ (le_bot_iff.mp
-      (((S.m i).twistedIndexSubobject_mono hM hra).trans
-        ((S.m i).twistedIndexSubobject_eq_bot hM (ha i)).le)) _)
-    fun i j hj ↦ ShortComplex.isZero_homology_of_isZero_X₂ _
-      ((S.m i).isZero_cokernel_twistedIndexSubobject_X hM hℳ (i := j) (k := pq.1 + pq.2 - 1)
-        (by omega))
+    (fun i ↦ (S.m i).isZero_homology_twistedIndexSubobject_of_lt_ind hM (ha i) hra _)
+    fun i _ _ ↦ (S.m i).isZero_homology_cokernel_twistedIndexSubobject hM hℳ (by omega)
 
 /-- The components of `indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded` are the
 identifications of the pages of the index spectral sequences from `E₂` on, followed by the strong
@@ -883,11 +879,9 @@ noncomputable def indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIndBoun
           HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq ≅
       S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2) :=
   S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero hM h𝒜 r hr pq
-    (fun i ↦ ShortComplex.isZero_homology_of_isZero_X₂ _
-      ((S.m i).isZero_twistedIndexSubobject_X hM hℳk (by omega)))
-    fun i j hj ↦ Subobject.isZero_homology_cokernel_ofLE_of_eq
-      (((S.m i).twistedIndexSubobject_eq_top hM fun x ↦ (hb i x).trans (by omega)).trans
-        ((S.m i).twistedIndexSubobject_eq_top hM fun x ↦ (hb i x).trans (by omega)).symm) _
+    (fun i ↦ (S.m i).isZero_homology_twistedIndexSubobject_of_add_lt hM hℳk (by omega))
+    fun i _ _ ↦ (S.m i).isZero_homology_cokernel_twistedIndexSubobject_of_ind_le hM (hb i)
+      (by omega) _
 
 /-- The components of `indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIndBoundedAbove` are
 the identifications of the pages of the index spectral sequences from `E₂` on, followed by the

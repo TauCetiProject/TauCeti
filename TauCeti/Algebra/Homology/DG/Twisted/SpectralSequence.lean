@@ -112,6 +112,45 @@ theorem isZero_cokernel_twistedIndexSubobject_X (hℳ : ∀ k, 0 < k → ℳ k =
           (CochainComplex.filtrationEInt_coe _ (i + 1)) _ _).symm ≪≫
       m.twistedIndexCokernelIso dM hM i))
 
+/-- For coefficients concentrated in cohomological degrees `≤ 0`, the graded piece
+`F_{i+1} / F_i` of the index filtration has no cohomology in each degree `k` with
+`0 < k + i + 1`. -/
+theorem isZero_homology_cokernel_twistedIndexSubobject (hℳ : ∀ k, 0 < k → ℳ k = ⊥) {i k : ℤ}
+    (hik : 0 < k + (i + 1)) :
+    IsZero ((cokernel (Subobject.ofLE (m.twistedIndexSubobject hM i)
+      (m.twistedIndexSubobject hM (i + 1))
+      (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology k) :=
+  ShortComplex.isZero_homology_of_isZero_X₂ _ (m.isZero_cokernel_twistedIndexSubobject_X hM hℳ hik)
+
+/-- If every generator has index greater than `a`, then each stage `F_j` of the index filtration
+with `j ≤ a` is zero, so it has no cohomology. -/
+theorem isZero_homology_twistedIndexSubobject_of_lt_ind {a : ℤ} (ha : ∀ x, a < ind x) {j : ℤ}
+    (hj : j ≤ a) (n : ℤ) :
+    IsZero ((m.twistedIndexSubobject hM j :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology n) :=
+  Subobject.isZero_homology_of_eq_bot _ (le_bot_iff.mp ((m.twistedIndexSubobject_mono hM
+    hj).trans (m.twistedIndexSubobject_eq_bot hM ha).le)) _
+
+/-- For coefficients concentrated in cohomological degrees `≥ k₀`, the stage `F_p` of the index
+filtration has no cohomology in each degree `k` with `k + p < k₀`. -/
+theorem isZero_homology_twistedIndexSubobject_of_add_lt {k₀ : ℤ} (hℳ : ∀ k, k < k₀ → ℳ k = ⊥)
+    {p k : ℤ} (hpk : k + p < k₀) :
+    IsZero ((m.twistedIndexSubobject hM p :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology k) :=
+  ShortComplex.isZero_homology_of_isZero_X₂ _ (m.isZero_twistedIndexSubobject_X hM hℳ hpk)
+
+/-- If every generator has index at most `b`, then each graded piece `F_{i+1} / F_i` of the index
+filtration with `b ≤ i` is zero, so it has no cohomology. -/
+theorem isZero_homology_cokernel_twistedIndexSubobject_of_ind_le {b : ℤ} (hb : ∀ x, ind x ≤ b)
+    {i : ℤ} (hi : b ≤ i) (n : ℤ) :
+    IsZero ((cokernel (Subobject.ofLE (m.twistedIndexSubobject hM i)
+      (m.twistedIndexSubobject hM (i + 1))
+      (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology n) :=
+  Subobject.isZero_homology_cokernel_ofLE_of_eq
+    ((m.twistedIndexSubobject_eq_top hM fun x ↦ (hb x).trans hi).trans
+      (m.twistedIndexSubobject_eq_top hM fun x ↦
+        (hb x).trans (hi.trans (Int.le_add_one le_rfl))).symm) _
+
 /-- **Strong convergence of the index spectral sequence, from vanishing at both ends.** Suppose
 that, on page `r ≥ 2`, the stage `F_{q-r+2}` of the index filtration has no cohomology in degree
 `p + q + 1` and the graded pieces `F_{i+1} / F_i` with `q + r - 1 ≤ i` have no cohomology in degree
@@ -159,10 +198,8 @@ noncomputable def indexSpectralSequencePageXIsoGraded (hℳ : ∀ k, 0 < k → �
       cokernel ((CochainComplex.spectralObject
         (m.twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationMap pq.2 (pq.1 + pq.2)) :=
   m.indexSpectralSequencePageXIsoGradedOfIsZero hM r hr pq
-    (Subobject.isZero_homology_of_eq_bot _ (le_bot_iff.mp ((m.twistedIndexSubobject_mono hM
-      hra).trans (m.twistedIndexSubobject_eq_bot hM ha).le)) _)
-    fun i hi ↦ ShortComplex.isZero_homology_of_isZero_X₂ _
-      (m.isZero_cokernel_twistedIndexSubobject_X hM hℳ (i := i) (k := pq.1 + pq.2 - 1) (by omega))
+    (m.isZero_homology_twistedIndexSubobject_of_lt_ind hM ha hra _)
+    fun _ _ ↦ m.isZero_homology_cokernel_twistedIndexSubobject hM hℳ (by omega)
 
 /-- The strong convergence isomorphism `TwistingCocycle.indexSpectralSequencePageXIsoGraded` is
 an instance of `TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIsZero`. -/
@@ -171,11 +208,8 @@ theorem indexSpectralSequencePageXIsoGraded_eq (hℳ : ∀ k, 0 < k → ℳ k = 
     (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
     m.indexSpectralSequencePageXIsoGraded hM hℳ ha r hr pq hra hrb =
       m.indexSpectralSequencePageXIsoGradedOfIsZero hM r hr pq
-        (Subobject.isZero_homology_of_eq_bot _ (le_bot_iff.mp ((m.twistedIndexSubobject_mono hM
-          hra).trans (m.twistedIndexSubobject_eq_bot hM ha).le)) _)
-        fun i hi ↦ ShortComplex.isZero_homology_of_isZero_X₂ _
-          (m.isZero_cokernel_twistedIndexSubobject_X hM hℳ (i := i) (k := pq.1 + pq.2 - 1)
-            (by omega)) :=
+        (m.isZero_homology_twistedIndexSubobject_of_lt_ind hM ha hra _)
+        fun _ _ ↦ m.isZero_homology_cokernel_twistedIndexSubobject hM hℳ (by omega) :=
   -- The isomorphism is defined as this generic isomorphism.
   (rfl)
 
@@ -192,11 +226,8 @@ noncomputable def indexSpectralSequencePageXIsoGradedOfIndBoundedAbove {k₀ : �
       cokernel ((CochainComplex.spectralObject
         (m.twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationMap pq.2 (pq.1 + pq.2)) :=
   m.indexSpectralSequencePageXIsoGradedOfIsZero hM r hr pq
-    (ShortComplex.isZero_homology_of_isZero_X₂ _
-      (m.isZero_twistedIndexSubobject_X hM hℳ (by omega)))
-    fun i hi ↦ Subobject.isZero_homology_cokernel_ofLE_of_eq
-      ((m.twistedIndexSubobject_eq_top hM fun x ↦ (hb x).trans (by omega)).trans
-        (m.twistedIndexSubobject_eq_top hM fun x ↦ (hb x).trans (by omega)).symm) _
+    (m.isZero_homology_twistedIndexSubobject_of_add_lt hM hℳ (by omega))
+    fun _ _ ↦ m.isZero_homology_cokernel_twistedIndexSubobject_of_ind_le hM hb (by omega) _
 
 /-- The strong convergence isomorphism
 `TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIndBoundedAbove` is an instance of
@@ -206,11 +237,8 @@ theorem indexSpectralSequencePageXIsoGradedOfIndBoundedAbove_eq {k₀ : ℤ}
     (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
     m.indexSpectralSequencePageXIsoGradedOfIndBoundedAbove hM hℳ hb r hr pq hrb hrk =
       m.indexSpectralSequencePageXIsoGradedOfIsZero hM r hr pq
-        (ShortComplex.isZero_homology_of_isZero_X₂ _
-          (m.isZero_twistedIndexSubobject_X hM hℳ (by omega)))
-        fun i hi ↦ Subobject.isZero_homology_cokernel_ofLE_of_eq
-          ((m.twistedIndexSubobject_eq_top hM fun x ↦ (hb x).trans (by omega)).trans
-            (m.twistedIndexSubobject_eq_top hM fun x ↦ (hb x).trans (by omega)).symm) _ :=
+        (m.isZero_homology_twistedIndexSubobject_of_add_lt hM hℳ (by omega))
+        fun _ _ ↦ m.isZero_homology_cokernel_twistedIndexSubobject_of_ind_le hM hb (by omega) _ :=
   -- The isomorphism is defined as this generic isomorphism.
   (rfl)
 
