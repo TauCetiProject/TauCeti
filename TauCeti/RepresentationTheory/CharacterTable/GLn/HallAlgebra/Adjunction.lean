@@ -538,12 +538,6 @@ theorem mulAdjoint_mul (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0) (F H : HallA
   rw [rankInner_mul_of_isCuspidal hc hd _ _ ho, mulAdjoint_apply, mulAdjoint_apply,
     blockAverage_of_dim_eq_zero_right _ ho, blockAverage_of_dim_eq_zero_right _ ho]
 
-/-- For every `f : HallAlgebra k`, the rank-`1` multiplication adjoint `mulAdjoint 1 f` satisfies
-the Leibniz rule unconditionally. -/
-theorem mulAdjoint_rank_one_mul (f F H : HallAlgebra k) :
-    mulAdjoint 1 f (F * H) = mulAdjoint 1 f F * H + F * mulAdjoint 1 f H := by
-  simpa using mulAdjoint_mul (isCuspidal_rankPart_one f) one_ne_zero F H
-
 /-- The multiplication adjoint `∂_{d, f}` scales the unit `1` by `⟨f, 1⟩_d`.
 Adapted from grh-lean (`src/Lib/LocalGL/Green/TauFunctions.lean`, Apache 2.0, Copyright 2026
 Anthropic PBC). -/
@@ -562,18 +556,6 @@ theorem mulAdjoint_one_of_ne_zero {d : ℕ} (hd : d ≠ 0) (f : HallAlgebra k) :
     mulAdjoint d f 1 = 0 := by
   rw [mulAdjoint_one, one_eq_rankPart]
   simp [hd]
-
-/-- If `mulAdjoint 1 f` annihilates every factor in a multiset `s`, then it annihilates their
-Hall-algebra product. -/
-theorem mulAdjoint_rank_one_multiset_prod_eq_zero {ι : Type*} (f : HallAlgebra k)
-    {s : Multiset ι} {g : ι → HallAlgebra k} (hg : ∀ i ∈ s, mulAdjoint 1 f (g i) = 0) :
-    mulAdjoint 1 f (s.map g).prod = 0 := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, mulAdjoint_rank_one_mul,
-      hg a (Multiset.mem_cons_self a s), ih fun i hi ↦ hg i (Multiset.mem_cons_of_mem hi),
-      zero_mul, mul_zero, add_zero]
 
 /-- The multiplication adjoint `∂_{d, f}` scales the constant function `𝟙` by `⟨f, 𝟙⟩_d`.
 Adapted from grh-lean (`src/Lib/LocalGL/Green/LabelCharacters.lean`, Apache 2.0, Copyright 2026
@@ -617,6 +599,20 @@ theorem mulAdjointDerivation_apply {c : HallAlgebra k} {d : ℕ}
     mulAdjointDerivation hc hd F = mulAdjoint d c F := by
   rw [mulAdjointDerivation]
   simp only [Derivation.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
+
+/-- If `mulAdjoint 1 f` annihilates every factor in a multiset `s`, then it annihilates their
+Hall-algebra product. -/
+theorem mulAdjoint_rank_one_multiset_prod_eq_zero {ι : Type*} (f : HallAlgebra k)
+    {s : Multiset ι} {g : ι → HallAlgebra k} (hg : ∀ i ∈ s, mulAdjoint 1 f (g i) = 0) :
+    mulAdjoint 1 f (s.map g).prod = 0 := by
+  let D := mulAdjointDerivation (isCuspidal_rankPart_one f) one_ne_zero
+  rw [← mulAdjointDerivation_apply (isCuspidal_rankPart_one f) one_ne_zero]
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a s ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons, D.leibniz,
+      ih fun i hi ↦ hg i (Multiset.mem_cons_of_mem hi), smul_zero, zero_add,
+      mulAdjointDerivation_apply, hg a (Multiset.mem_cons_self a s), smul_zero]
 
 /-- If every factor `f i` (`i ∈ s`) is cuspidal, supported in rank `d i`, and satisfies
 `∂_{d i, f i} B = 0`, then right multiplication by `B` scales the rank-`r` inner product with

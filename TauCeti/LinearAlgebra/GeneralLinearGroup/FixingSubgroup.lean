@@ -75,19 +75,9 @@ private theorem conj_snd_comp_inr_mul (e : V ≃ₗ[k] H × W) (he : ∀ h : H, 
 def fixingSubgroupEquivProd (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 0)) :
     ((Module.End k W)ˣ × (W →ₗ[k] H)) ≃ fixingSubgroup (Module.End k V)ˣ (H : Set V) where
   toFun p :=
-    ⟨{ val := e.symm.conj (Module.End.blockTriangular (1 : Module.End k H) p.fst.val p.snd)
-       inv := e.symm.conj (Module.End.blockTriangular (1 : Module.End k H) p.fst⁻¹.val
-         (-p.snd.comp p.fst⁻¹.val))
-       val_inv := LinearMap.ext fun v ↦ by
-         have h1 : p.fst.val (p.fst⁻¹.val (e v).snd) = (e v).snd :=
-           LinearMap.congr_fun p.fst.mul_inv (e v).snd
-         simp [LinearEquiv.conj_apply, h1, -Units.val_inv_eq_inv_val]
-       inv_val := LinearMap.ext fun v ↦ by
-         have h1 : p.fst⁻¹.val (p.fst.val (e v).snd) = (e v).snd :=
-           LinearMap.congr_fun p.fst.inv_mul (e v).snd
-         simp [LinearEquiv.conj_apply, h1, -Units.val_inv_eq_inv_val] },
+    ⟨Units.map (e.symm.conjAlgEquiv k).toMonoidHom (Module.End.blockTriangularUnit 1 p.fst p.snd),
      (mem_fixingSubgroup_iff _).mpr fun v hv ↦ by
-       simp [LinearEquiv.conj_apply, he ⟨v, hv⟩, e.symm_apply_eq.mpr (he ⟨v, hv⟩).symm]⟩
+       simp [Units.smul_def, he ⟨v, hv⟩, e.symm_apply_eq.mpr (he ⟨v, hv⟩).symm]⟩
   invFun u :=
     ({ val := (LinearMap.snd k H W).comp ((e.conj u.val.val).comp (LinearMap.inr k H W))
        inv := (LinearMap.snd k H W).comp ((e.conj u.val⁻¹.val).comp (LinearMap.inr k H W))
@@ -110,8 +100,9 @@ def fixingSubgroupEquivProd (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 
 theorem coe_fixingSubgroupEquivProd_apply (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 0))
     (p : (Module.End k W)ˣ × (W →ₗ[k] H)) :
     ((e.fixingSubgroupEquivProd he p).val : Module.End k V) =
-      e.symm.conj (Module.End.blockTriangular (1 : Module.End k H) p.fst.val p.snd) :=
-  (rfl)
+      e.symm.conj (Module.End.blockTriangular (1 : Module.End k H) p.fst.val p.snd) := by
+  simp [fixingSubgroupEquivProd]
+  rfl
 
 /-- The `W`-block of `(e.fixingSubgroupEquivProd he).symm u`. -/
 @[simp]
