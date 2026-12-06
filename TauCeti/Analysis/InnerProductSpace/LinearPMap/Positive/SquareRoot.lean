@@ -101,8 +101,8 @@ theorem _root_.IsSelfAdjoint.adjointComp_positiveSqrt {A : H →ₗ.[ℂ] H}
   have hae : star squareRootSymbol * squareRootSymbol =ᶠ[P.ae]
       (fun t : ℝ ↦ (t : ℂ)) := by
     filter_upwards [hA.spectralPVM_ae_nonneg hpos] with t ht
-    simp only [Pi.mul_apply, Pi.star_apply, Function.comp_apply, squareRootSymbol_apply,
-      Complex.conj_ofReal]
+    simp only [Pi.mul_apply, Pi.star_apply, squareRootSymbol_apply,
+      Complex.star_def, Complex.conj_ofReal]
     rw [← Complex.ofReal_mul, ← pow_two, Real.sq_sqrt (le_max_right t 0), max_eq_left ht]
   rw [hA.positiveSqrt_eq_spectralIntegral, P.adjointComp_spectralIntegral]
   exact (P.spectralIntegral_congr_ae _ _ hae).trans hA.spectralIntegral_ofReal_spectralPVM
@@ -161,8 +161,12 @@ theorem _root_.IsSelfAdjoint.positiveSqrt_eq_of_adjointComp_eq {A Q : H →ₗ.[
         simp only [Function.comp_apply, Pi.mul_apply, pow_two, Complex.ofReal_mul]
       _ = (P.spectralIntegral (fun t : ℝ ↦ (t : ℂ))
           Complex.continuous_ofReal.measurable).adjointComp :=
-        (by simpa only [Pi.star_apply, Function.comp_apply, Complex.conj_ofReal] using
-          (P.adjointComp_spectralIntegral Complex.continuous_ofReal.measurable).symm)
+        (by
+          have hstar : star (fun t : ℝ ↦ (t : ℂ)) = (fun t : ℝ ↦ (t : ℂ)) := by
+            funext t
+            simp only [Pi.star_apply, Complex.star_def, Complex.conj_ofReal]
+          simpa only [hstar] using
+            (P.adjointComp_spectralIntegral Complex.continuous_ofReal.measurable).symm)
       _ = Q.adjointComp := congrArg LinearPMap.adjointComp hQ.spectralIntegral_ofReal_spectralPVM
       _ = A := hsq
   have hF := hA.eq_spectralPVM_of_coordinate F hcoord
