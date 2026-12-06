@@ -185,13 +185,17 @@ theorem exists_isMinSpanningForest [Finite V] [AddCommMonoid R] [LinearOrder R]
 
 section Exchange
 
-variable [Finite V] [AddCommMonoid R] [LinearOrder R]
+variable [Finite V] [AddCommMonoid R]
+
+section Constrained
+
+variable [Preorder R] [AddLeftMono R]
 
 /-- **The constrained cut property.** A lightest edge leaving a cut among the edges outside
 `D` can be added to a minimum spanning forest while retaining every edge in `B` and avoiding
 `D`, provided no edge of `B` leaves the cut. -/
 theorem IsMinSpanningForest.exists_of_cut_of_subset_of_disjoint
-    [IsOrderedAddMonoid R] {w : Sym2 V → R} {B D : Set (Sym2 V)} (hF : IsMinSpanningForest w F G)
+    {w : Sym2 V → R} {B D : Set (Sym2 V)} (hF : IsMinSpanningForest w F G)
     (hB : B ⊆ F.edgeSet) (hD : Disjoint F.edgeSet D) {S : Set V} {u v : V}
     (huv : G.Adj u v) (hu : u ∈ S) (hv : v ∉ S) (hnD : s(u, v) ∉ D)
     (hclosed : ∀ ⦃x y : V⦄, s(x, y) ∈ B → x ∈ S → y ∈ S)
@@ -221,7 +225,7 @@ theorem IsMinSpanningForest.exists_of_cut_of_subset_of_disjoint
 can be excluded from a minimum spanning forest while retaining every edge in `B` and avoiding
 `D`. -/
 theorem IsMinSpanningForest.exists_of_cycle_of_subset_of_disjoint
-    [IsOrderedAddMonoid R] {w : Sym2 V → R} {B D : Set (Sym2 V)} (hF : IsMinSpanningForest w F G)
+    {w : Sym2 V → R} {B D : Set (Sym2 V)} (hF : IsMinSpanningForest w F G)
     (hB : B ⊆ F.edgeSet) (hD : Disjoint F.edgeSet D) {a : V} {c : G.Walk a a}
     (hc : c.IsCycle) {e : Sym2 V} (he : e ∈ c.edges) (hnB : e ∉ B)
     (hnoRed : ∀ e' ∈ c.edges, e' ∉ D)
@@ -249,6 +253,10 @@ theorem IsMinSpanningForest.exists_of_cycle_of_subset_of_disjoint
         · exact hne heq
         · exact hnoRed _ hxyc hred
   · exact ⟨F, hF, hB, Set.disjoint_insert_right.mpr ⟨heF, hD⟩⟩
+
+end Constrained
+
+variable [LinearOrder R]
 
 /-- **The cut property.** If `uv` is an edge of `G` of least weight among the edges of `G` leaving
 a set `S` of vertices, some minimum spanning forest of `G` contains `uv`. -/
