@@ -122,18 +122,6 @@ theorem exists_norm_continuedL_le_analyticConductorAt_rpow_of_le_abs_im {δ : �
         ring
     _ ≤ _ := by gcongr; exact le_max_left _ _
 
-/-- A height above every recorded pole: every root of the polar polynomial has imaginary part
-of absolute value less than `T₀`. -/
-private theorem exists_abs_im_lt_of_mem_roots_polarPolynomial (d : AnalyticLFunctionData) :
-    ∃ T₀ ≥ 0, ∀ r ∈ d.polarPolynomial.roots, |r.im| < T₀ := by
-  have hnonneg : ∀ x ∈ d.polarPolynomial.roots.map fun r ↦ |r.im|, 0 ≤ x := fun x hx ↦ by
-    obtain ⟨r, -, rfl⟩ := Multiset.mem_map.1 hx
-    exact abs_nonneg _
-  refine ⟨(d.polarPolynomial.roots.map fun r ↦ |r.im|).sum + 1,
-    by linarith [Multiset.sum_nonneg hnonneg], fun r hr ↦ ?_⟩
-  have := Multiset.single_le_sum hnonneg _ (Multiset.mem_map_of_mem (fun r : ℂ ↦ |r.im|) hr)
-  linarith
-
 /-- **Vertical-strip growth of the continued function.** For a record with Dirichlet agreement,
 meromorphic continuation with exact poles, a functional equation and finite order, the continued
 function `L = d.continuedL` is bounded at large height on every closed vertical strip by a power
@@ -143,7 +131,7 @@ theorem hasVerticalStripGrowth_continuedL (hD : d.HasDirichletAgreement)
     HasVerticalStripGrowth d.continuedL := by
   refine hasVerticalStripGrowth_iff.2 fun a b _ ↦ ?_
   obtain ⟨M, hM, hR, hC⟩ := d.exists_shift_norm_le
-  obtain ⟨T₀, hT₀, hroots⟩ := exists_abs_im_lt_of_mem_roots_polarPolynomial d
+  obtain ⟨T₀, hT₀, hroots⟩ := d.polarPolynomial.exists_abs_im_lt_of_mem_roots
   -- Widen the half-plane `Re s ≥ -δ` to contain `[a, b]` and keep the reflected shifts to the
   -- right.
   set δ : ℝ := max (-a) M + 1
@@ -191,7 +179,7 @@ theorem hasVerticalStripGrowth_completed (hD : d.HasDirichletAgreement)
     (hm : d.HasMeromorphicContinuation) (hfe : d.HasFunctionalEquation) (hfin : d.IsFiniteOrder) :
     HasVerticalStripGrowth d.completed := by
   have hN : HasVerticalStripGrowth fun s : ℂ ↦ ((d.conductor : ℕ) : ℂ) ^ (s / 2) :=
-    (hasVerticalStripGrowth_congr fun s ↦ by push_cast; ring_nf).mp
+    (hasVerticalStripGrowth_congr fun s ↦ by congr 1; push_cast; ring).mp
       (hasVerticalStripGrowth_natCast_cpow_ofReal_mul d.conductor.ne_zero (1 / 2))
   refine ((hN.mul d.hasVerticalStripGrowth_gammaFactor).mul
     (hasVerticalStripGrowth_continuedL hD hm hfe hfin)).congr_of_le_abs_im fun a b _ ↦ ?_
@@ -207,7 +195,7 @@ Being entire, it is then bounded by such a power on the whole strip
 theorem hasVerticalStripGrowth_entireCompletion (hD : d.HasDirichletAgreement)
     (hm : d.HasMeromorphicContinuation) (hfe : d.HasFunctionalEquation) (hfin : d.IsFiniteOrder) :
     HasVerticalStripGrowth d.entireCompletion := by
-  obtain ⟨T₀, -, hroots⟩ := exists_abs_im_lt_of_mem_roots_polarPolynomial d
+  obtain ⟨T₀, -, hroots⟩ := d.polarPolynomial.exists_abs_im_lt_of_mem_roots
   refine (d.polarPolynomial.hasVerticalStripGrowth_eval.mul
     (hasVerticalStripGrowth_completed hD hm hfe hfin)).congr_of_le_abs_im fun _ _ _ ↦
       ⟨T₀, fun s _ ht ↦ (hm.entireCompletion_eq ?_).symm⟩

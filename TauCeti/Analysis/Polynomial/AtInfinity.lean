@@ -63,7 +63,8 @@ assumes characteristic zero as well.
 For complex polynomials, `Polynomial.exists_norm_eval_le_mul_three_add_abs_im_rpow` bounds `P` on
 a vertical strip `|Re s| ≤ B` by `K (3 + |Im s|) ^ (deg P)`, and
 `Polynomial.exists_pos_le_norm_eval_of_le_abs_im` bounds a nonzero `P` below by a positive
-constant at every height `|Im s| ≥ T₀` above all its roots.
+constant at every height `|Im s| ≥ T₀` above all its roots; such heights exist by
+`Polynomial.exists_abs_im_lt_of_mem_roots`.
 -/
 
 public section
@@ -435,6 +436,18 @@ theorem exists_norm_eval_le_mul_three_add_abs_im_rpow (P : Polynomial ℂ) (B : 
         · exact one_le_pow₀ ht
     _ = (K + 1) * (1 + (|B| + 1) ^ P.natDegree) * (3 + |s.im|) ^ P.natDegree := by
         rw [mul_pow]; ring
+
+/-- The roots of a complex polynomial have bounded imaginary parts: some height `T₀ ≥ 0` lies
+strictly above all of them. -/
+theorem exists_abs_im_lt_of_mem_roots (P : Polynomial ℂ) :
+    ∃ T₀ ≥ 0, ∀ r ∈ P.roots, |r.im| < T₀ := by
+  have hnonneg : ∀ x ∈ P.roots.map fun r ↦ |r.im|, 0 ≤ x := fun x hx ↦ by
+    obtain ⟨r, -, rfl⟩ := Multiset.mem_map.1 hx
+    exact abs_nonneg _
+  refine ⟨(P.roots.map fun r ↦ |r.im|).sum + 1, by linarith [Multiset.sum_nonneg hnonneg],
+    fun r hr ↦ ?_⟩
+  have := Multiset.single_le_sum hnonneg _ (Multiset.mem_map_of_mem (fun r : ℂ ↦ |r.im|) hr)
+  linarith
 
 /-- A nonzero complex polynomial is bounded below by a positive constant at every height
 `|Im s| ≥ T₀` above all its roots: `‖P(s)‖ = ‖lc P‖ ∏ ‖s - r‖` over the roots `r`, and each factor

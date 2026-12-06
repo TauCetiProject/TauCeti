@@ -33,8 +33,9 @@ continuous on its closure (`diffContOnCl_poleClearedContinuedL`).
 Taking `P = 1` bounds the order of the continued function itself (`orderLE_continuedL`).
 
 Under meromorphic continuation with exact poles, the polar polynomial `d.polarPolynomial`, whose
-root multiplicities are the recorded polar orders (`rootMultiplicity_polarPolynomial`), clears
-every pole of the continued function
+root multiplicities are the recorded polar orders
+(`AnalyticLFunctionData.rootMultiplicity_polarPolynomial`), clears every pole of the continued
+function
 (`HasMeromorphicContinuation.meromorphicOrderAt_continuedL_add_polarOrder_nonneg`): dividing by
 the gamma factor, which has no zeros, creates no new pole.
 
@@ -135,15 +136,6 @@ theorem poleClearedContinuedL_zero : d.poleClearedContinuedL 0 = 0 :=
 @[simp]
 theorem poleClearedContinuedL_one : d.poleClearedContinuedL 1 = d.continuedL :=
   funext fun s ↦ by rw [poleClearedContinuedL_eq_of_eval_ne_zero (by simp), eval_one, one_mul]
-
-/-- The root multiplicity of the polar polynomial at a point is the recorded polar order there. -/
-@[simp]
-theorem rootMultiplicity_polarPolynomial (d : AnalyticLFunctionData) (s : ℂ) :
-    d.polarPolynomial.rootMultiplicity s = d.polarOrder s := by
-  have h := d.meromorphicOrderAt_polarPolynomial s
-  rw [(analyticAt_eval d.polarPolynomial s).meromorphicOrderAt_eq,
-    Polynomial.analyticOrderAt_eval d.monic_polarPolynomial.ne_zero, ENat.map_natCast] at h
-  exact_mod_cast h
 
 /-- **The polar polynomial clears the poles of the continued function.** Under meromorphic
 continuation with exact poles, the continued function has order at least `-polarOrder s` at
