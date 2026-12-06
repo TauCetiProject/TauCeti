@@ -199,9 +199,11 @@ theorem sectionEvalAlgHom_bijective_of_opens_complex (U : Opens ℂ) :
       simpa only [sub_apply, algebraMap_apply, mul_apply, hz, qSec,
         ofAnalyticOnNhd_apply] using hd.symm
     rw [sectionEvalAlgHom_apply]
-    have hφ : φ s - s ⟨a, ha⟩ = 0 := by
-      simpa [a] using congrArg φ hdiv
-    exact (sub_eq_zero.mp hφ).symm
+    simpa only [Algebra.algebraMap_self_apply] using
+      (φ.apply_eq_of_sub_eq_sum_mul (t := {()}) (x := fun _ : Unit ↦ zSec)
+        (g := fun _ ↦ qSec) (d := fun _ ↦ a)
+        (fun _ _ ↦ (Algebra.algebraMap_self_apply a).symm)
+        (by simpa only [Finset.sum_singleton] using hdiv)).symm
 
 /-- Every unital `ℂ`-algebra homomorphism `φ : 𝒪_ℂ(U) →ₐ[ℂ] ℂ` on an open subset `U : Opens ℂ` is
 point evaluation at a unique point of `U`. -/
