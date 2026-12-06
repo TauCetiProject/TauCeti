@@ -237,7 +237,7 @@ theorem mem_taylorWilesProjector_smul_top_iff {m : M} :
         LocalizedModule.mk m (1 : 𝔫.primeCompl) = 0 := by
   rw [isIdempotentElem_taylorWilesProjector.mem_smul_top_iff_forall_isMaximal]
   exact forall_congr' fun 𝔫 ↦ forall_congr' fun _ ↦ by
-    rw [taylorWilesProjector_mem_iff 𝔫 (I.map_le_of_isMaximal 𝔫)]
+    rw [taylorWilesProjector_mem_iff 𝔫 (IsAdicComplete.map_le_of_isMaximal I 𝔫)]
 
 /-- **The Taylor–Wiles projector cuts out a localization.** Let `𝔪` be a maximal ideal of `S` at
 which no `V x` is a root of `q x`, such that `M_𝔫 = 0` at every other maximal ideal `𝔫` with this
@@ -252,9 +252,9 @@ theorem isLocalizedModule_smulTopRetraction_taylorWilesProjector (𝔪 : Ideal S
         M →ₗ[S] ↥(I.taylorWilesProjector Q q V • (⊤ : Submodule S M))) := by
   refine isIdempotentElem_taylorWilesProjector.isLocalizedModule_smulTopRetraction 𝔪 ?_
     fun 𝔫 _ he h𝔫 ↦ h 𝔫 (fun x hx hmem ↦ he ?_) h𝔫
-  · exact (taylorWilesProjector_mem_iff 𝔪 (I.map_le_of_isMaximal 𝔪)).not.2
+  · exact (taylorWilesProjector_mem_iff 𝔪 (IsAdicComplete.map_le_of_isMaximal I 𝔪)).not.2
       fun ⟨x, hx, hmem⟩ ↦ h𝔪 x hx hmem
-  · exact (taylorWilesProjector_mem_iff 𝔫 (I.map_le_of_isMaximal 𝔫)).2
+  · exact (taylorWilesProjector_mem_iff 𝔫 (IsAdicComplete.map_le_of_isMaximal I 𝔫)).2
       ⟨x, hx, hmem⟩
 
 /-- **The Taylor–Wiles projector cuts out the localization at `m_Q`.** Suppose that `q x (a x)`
@@ -280,7 +280,7 @@ theorem isLocalizedModule_smulTopRetraction_taylorWilesProjector_of_mem (𝔪 : 
   -- when every `V x` is congruent to `a x`.
   have key (𝔫 : Ideal S) [𝔫.IsMaximal] (hr : ∀ x ∈ Q, aeval (V x) ((X - C (a x)) * q x) ∈ 𝔫) :
       (∀ x ∈ Q, aeval (V x) (q x) ∉ 𝔫) ↔ ∀ x ∈ Q, V x - algebraMap R S (a x) ∈ 𝔫 := by
-    have hI := I.map_le_of_isMaximal 𝔫
+    have hI := IsAdicComplete.map_le_of_isMaximal I 𝔫
     rw [← Quotient.mk_taylorWilesProjector_eq_one_iff 𝔫 hI,
       Quotient.mk_taylorWilesProjector_eq_one_iff_of_mem 𝔫 hI a hr (hsimple' 𝔫)]
   refine isLocalizedModule_smulTopRetraction_taylorWilesProjector 𝔪
