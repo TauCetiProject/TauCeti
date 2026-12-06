@@ -17,8 +17,8 @@ This file proves the basic finiteness and compactness properties of a càdlàg f
 facts that make the Skorokhod space of càdlàg paths workable.
 
 * `IsCadlag.exists_partition_dist_lt`: for every `ε > 0` and horizon `T`, there is a partition
-  `⊥ = t₀ < t₁ < ⋯ < tᵥ = T` on each of whose half-open intervals `[tᵢ, tᵢ₊₁)` the oscillation
-  of `f` is less than `ε` (Billingsley's Lemma 1 of §12).
+  `⊥ = t₀ < t₁ < ⋯ < tᵥ = T` such that any two values of `f` on each half-open interval
+  `[tᵢ, tᵢ₊₁)` lie at distance less than `ε` (Billingsley's Lemma 1 of §12).
 * `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
   carry a jump `dist (f.leftLim t) (f t)` larger than a given `ε > 0`;
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.

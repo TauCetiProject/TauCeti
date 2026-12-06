@@ -17,12 +17,11 @@ jump size using `Function.leftLim`. The rules `TauCeti.Cadlag.const_apply` and
 `TauCeti.Cadlag.jumpSize_const` compute the values and jump sizes of constant paths.
 
 `TauCeti.Cadlag.ofFun` turns an arbitrary function into a path, returning the function itself when
-it is càdlàg and the constant path at its initial value otherwise; maps between path spaces are
-defined on all inputs through it.
+it is càdlàg and the constant path at its initial value otherwise.
 
-A càdlàg path has only finitely many jumps larger than any `ε > 0` before a fixed time
-(`TauCeti.Cadlag.finite_setOf_jumpSize_gt`), hence countably many jump times
-(`TauCeti.Cadlag.countable_setOf_jumpSize_pos`). The underlying partition and compactness
+Before a fixed time, a càdlàg path has only finitely many jumps larger than any `ε > 0`, and its
+values have compact closure (`TauCeti.Cadlag.finite_setOf_jumpSize_gt`); it has countably many
+jump times (`TauCeti.Cadlag.countable_setOf_jumpSize_pos`). The underlying partition and compactness
 statements hold for every càdlàg function and are in `TauCeti.Topology.Order.Cadlag.Jumps`.
 
 ## References
@@ -157,11 +156,14 @@ theorem jumpSize_eq_zero_of_continuousWithinAt [PseudoMetricSpace E] {x : Cadlag
 @[simp] theorem jumpSize_const [PseudoMetricSpace E] (e : E) (t : ℝ≥0) : (const e).jumpSize t = 0 :=
   jumpSize_eq_zero_of_continuousWithinAt continuousWithinAt_const
 
-/-- Before any time `T`, a càdlàg path has only finitely many jumps larger than `ε > 0`. -/
+/-- Before any time `T`, a càdlàg path has only finitely many jumps larger than `ε > 0`, and its
+values on `[0, T]` have compact closure. -/
 theorem finite_setOf_jumpSize_gt [PseudoMetricSpace E] (x : Cadlag E) (T : ℝ≥0) {ε : ℝ}
-    (hε : 0 < ε) : {t | t ≤ T ∧ ε < x.jumpSize t}.Finite := by
+    (hε : 0 < ε) :
+    {t | t ≤ T ∧ ε < x.jumpSize t}.Finite ∧ IsCompact (closure (x '' Set.Iic T)) := by
   simp only [jumpSize_eq_dist]
-  exact x.isCadlag.finite_setOf_dist_leftLim_gt hε T
+  exact ⟨x.isCadlag.finite_setOf_dist_leftLim_gt hε T,
+    x.isCadlag.isCompact_closure_image (Set.Icc_bot (a := T) ▸ isCompact_Icc)⟩
 
 /-- A càdlàg path has at most countably many jump times. -/
 theorem countable_setOf_jumpSize_pos [PseudoMetricSpace E] (x : Cadlag E) :
