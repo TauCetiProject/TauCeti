@@ -26,7 +26,7 @@ public section
 open CategoryTheory MonoidalCategory Simplicial AugmentedSimplexCategory
 open scoped CategoryTheory.Prod
 
-namespace AugmentedSimplexCategory
+namespace SimplexCategory.Hom
 
 /-- Whiskering an included simplex map by the empty left ordinal leaves it unchanged. -/
 @[simp]
@@ -37,6 +37,10 @@ theorem star_whiskerLeft_inclusion_map {X Y : SimplexCategory} (f : X ⟶ Y) :
 @[simp]
 theorem inclusion_map_whiskerRight_star {X Y : SimplexCategory} (f : X ⟶ Y) :
     inclusion.map f ▷ (.star : AugmentedSimplexCategory) = inclusion.map f := rfl
+
+end SimplexCategory.Hom
+
+namespace SimplexCategory
 
 /-- Left whiskering an included simplex map is ordinal sum with an identity map. -/
 @[simp]
@@ -50,18 +54,9 @@ theorem inclusion_map_whiskerRight_of (A : SimplexCategory) {X Y : SimplexCatego
     (f : X ⟶ Y) :
     inclusion.map f ▷ WithInitial.of A = inclusion.map (tensorHomOf f (𝟙 A)) := rfl
 
-/-- Transport an included simplex map across specified equalities of its boundaries. -/
-theorem inclusion_map_eq_of_eqToHom_comp {X Y U V : SimplexCategory}
-    {A B : AugmentedSimplexCategory}
-    {k : A ⟶ B} {f : X ⟶ Y} {g : U ⟶ V}
-    (hX : X = U) (hY : Y = V) (hA : A = inclusion.obj U) (hB : B = inclusion.obj V)
-    (hk : k ≍ inclusion.map f)
-    (hg : eqToHom hX ≫ g = f ≫ eqToHom hY) :
-    k = eqToHom hA ≫ inclusion.map g ≫ eqToHom hB.symm := by
-  subst hX hY hA hB
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hg ⊢
-  rw [hg]
-  exact eq_of_heq hk
+end SimplexCategory
+
+namespace AugmentedSimplexCategory
 
 /-- On the first vertex block, ordinal sum applies the first map. -/
 @[simp]

@@ -115,10 +115,11 @@ theorem forgetBot_comp_tensorLeft_eq_gluing (A : AugmentedSimplexCategory) :
     have hg := EndpointGluing.gluingInr_map (𝟙 (TopPreserving.mk 0)) f
     simp only [gluingInr_mk_zero_left] at hg
     have hk' : (tensorLeft .star).map (forgetBot.map f) ≍ inclusion.map f.hom :=
-      heq_of_eq (star_whiskerLeft_inclusion_map f.hom)
+      heq_of_eq f.hom.star_whiskerLeft_inclusion_map
     simp only [Functor.comp_map, Functor.prod'_map, Functor.const_obj_map, Functor.id_map,
       EndpointGluing.functor_map, card_star]
-    exact inclusion_map_eq_of_eqToHom_comp (by simp) (by simp) (tensor_gluing_obj .star X)
+    exact eq_eqToHom_comp_inclusion_map_comp_eqToHom_of_heq
+      (by simp) (by simp) (tensor_gluing_obj .star X)
       (tensor_gluing_obj .star Y) hk' hg
   | of A => exact tensor_gluing_map_of A f
 
@@ -197,8 +198,8 @@ private theorem tensorRight_gluing_map_of (A : SimplexCategory)
           eqToHom (tensorRight_gluing_obj (WithInitial.of A) Y).symm := by
   have hk' : ((wideSubcategoryInclusion preservesTop ⋙ inclusion) ⋙
       tensorRight (WithInitial.of A)).map f ≍ inclusion.map (tensorHomOf f.hom (𝟙 A)) :=
-    heq_of_eq (inclusion_map_whiskerRight_of A f.hom)
-  exact inclusion_map_eq_of_eqToHom_comp
+    heq_of_eq (A.inclusion_map_whiskerRight_of f.hom)
+  exact eq_eqToHom_comp_inclusion_map_comp_eqToHom_of_heq
     (tensorObjOf_eq_mk_len_add A X) (tensorObjOf_eq_mk_len_add A Y)
     (tensorRight_gluing_obj (WithInitial.of A) X)
     (tensorRight_gluing_obj (WithInitial.of A) Y)
@@ -220,10 +221,11 @@ theorem wideSubcategoryInclusion_preservesTop_comp_tensorRight_eq_gluing
     have hk' : (tensorRight .star).map
         ((wideSubcategoryInclusion preservesTop ⋙ inclusion).map f) ≍
         inclusion.map f.hom :=
-      heq_of_eq (inclusion_map_whiskerRight_star f.hom)
+      heq_of_eq f.hom.inclusion_map_whiskerRight_star
     simp only [Functor.comp_map, Functor.prod'_map, Functor.id_map, Functor.const_obj_map,
       EndpointGluing.functor_map]
-    exact inclusion_map_eq_of_eqToHom_comp rfl rfl (tensorRight_gluing_obj .star X)
+    exact eq_eqToHom_comp_inclusion_map_comp_eqToHom_of_heq
+      rfl rfl (tensorRight_gluing_obj .star X)
       (tensorRight_gluing_obj .star Y) hk' hg
   | of A =>
     simp only [Functor.comp_map, Functor.prod'_map, Functor.id_map, Functor.const_obj_map,
