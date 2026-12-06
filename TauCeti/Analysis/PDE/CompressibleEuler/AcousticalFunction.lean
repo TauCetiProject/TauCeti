@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Algebra.GroupWithZero.Action.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -130,7 +131,7 @@ private theorem fderiv_eikonal {c : ℝ × E → ℝ} {v : ℝ × E → E}
   have hF := ((hu₂.hasFDerivAt_fderiv le_rfl).clm_apply
     ((hasFDerivAt_const 1 p).prodMk hv.hasFDerivAt)).sub (hc.hasFDerivAt.mul hN)
   have key := congrArg (fun φ : ℝ × E →L[ℝ] ℝ ↦ φ X)
-    (hF.unique ((hasFDerivAt_const (0 : ℝ) p).congr_of_eventuallyEq heik))
+    (HasFDerivAt.eq_zero_of_eventually_const hF heik)
   simp only [sub_apply, add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
     zero_apply, ContinuousLinearMap.flip_apply, smul_apply, smul_eq_mul] at key
   linear_combination key
