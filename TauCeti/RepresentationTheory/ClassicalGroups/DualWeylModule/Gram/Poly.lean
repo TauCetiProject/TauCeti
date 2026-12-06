@@ -134,27 +134,14 @@ theorem gramPoly_submatrix_schurMatrix_mulVec {ν : YoungDiagram} {d : ℕ}
 theorem gramPoly_injective [IsAddTorsionFree R] (hμ : μ.colLen 0 ≤ n) :
     Function.Injective (gramPoly R N μ hμ) := by
   classical
-  intro ξ η hξ
-  have hmul : gramMatrix R N μ *ᵥ (ξ - η) = 0 := by
-    have hsub : ∑ T : BoundedSSYT N μ,
-        (gramMatrix R N μ *ᵥ (ξ - η)) T • bideterminant R μ hμ (ssytFilling T) = 0 := by
-      rw [← gramPoly_apply, map_sub, hξ, sub_self]
-    have hzero := Fintype.linearIndependent_iff.mp
-      (linearIndependent_bideterminant_ssytFilling R N μ hμ) _ hsub
-    exact funext fun T ↦ hzero T
-  have hadj : (gramMatrix R N μ).det • (ξ - η) = 0 := by
-    calc (gramMatrix R N μ).det • (ξ - η)
-        = ((gramMatrix R N μ).adjugate * gramMatrix R N μ) *ᵥ (ξ - η) := by
-          rw [adjugate_mul, smul_mulVec, one_mulVec]
-      _ = 0 := by rw [← mulVec_mulVec, hmul, mulVec_zero]
-  have hdet : (gramMatrix R N μ).det = ((gramMatrix ℤ N μ).det : R) := by
-    rw [← gramMatrix_map (Int.castRingHom R), ← RingHom.mapMatrix_apply, ← RingHom.map_det,
-      Int.coe_castRingHom]
-  ext T
-  have hsmul : (gramMatrix ℤ N μ).det • (ξ T - η T) = 0 := by
-    simpa [hdet, zsmul_eq_mul] using congrFun hadj T
-  exact sub_eq_zero.mp
-    ((IsAddTorsionFree.zsmul_eq_zero_iff_right (det_gramMatrix_ne_zero N μ)).mp hsmul)
+  have hR : (gramMatrix R N μ).det ∈ nonZeroDivisors R := by
+    rw [mem_nonZeroDivisors_iff_left]
+    intro x hx
+    rw [det_gramMatrix_eq_intCast, ← zsmul_eq_mul] at hx
+    exact (IsAddTorsionFree.zsmul_eq_zero_iff_right (det_gramMatrix_ne_zero N μ)).mp hx
+  have hli := linearIndependent_bideterminant_ssytFilling R N μ hμ
+  exact hli.fintypeLinearCombination_injective.comp
+    (Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hR)
 
 /-- Over any field of characteristic zero, the range of `gramPoly` is the entire dual Weyl
 module `dualWeylModule K N (fun s : Fin n ↦ μ.rowLen s)`. -/

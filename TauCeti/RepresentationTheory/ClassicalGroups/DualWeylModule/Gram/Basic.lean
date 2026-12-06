@@ -59,7 +59,9 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.weylKernel_eq_det_pow_mul` and
   `TauCeti.DualWeylModule.gramMatrix_eq_submatrix`: full columns of height `N` split off from
   the Weyl kernel as `det (yᵀ * x) ^ d` and reindex the Gram matrix via `fullColumnsEquiv`.
-* `TauCeti.DualWeylModule.det_gramMatrix_ne_zero`: in characteristic zero, `det G ≠ 0`.
+* `TauCeti.DualWeylModule.det_gramMatrix_eq_intCast` and
+  `TauCeti.DualWeylModule.det_gramMatrix_ne_zero`: `det G` is the cast of the integer Gram
+  determinant, and is nonzero in characteristic zero.
 
 ## References
 
@@ -251,6 +253,13 @@ theorem weylKernel_eq_det_pow_mul {ν : YoungDiagram} {d : ℕ}
       ((yᵀ * x).submatrix
         (Fin.castLE ((τ.colLen_anti 0 j (Nat.zero_le _)).trans hτ))
         (Fin.castLE ((τ.colLen_anti 0 j (Nat.zero_le _)).trans hτ))).det
+    have hf (j c : ℕ) (hc : ν.colLen j = c) (hcN : c ≤ N) :
+        f ν hν j = ((yᵀ * x).submatrix (Fin.castLE hcN) (Fin.castLE hcN)).det := by
+      dsimp only [f]
+      rw [← det_reindex_self (finCongr hc)]
+      refine congrArg Matrix.det ?_
+      ext a b
+      simp [Fin.castLE, finCongr]
     rw [Fin.prod_univ_eq_prod_range (f ν hν) (ν.rowLen 0),
       Fin.prod_univ_eq_prod_range (f μ hμ) (μ.rowLen 0), hrow, Finset.prod_range_add]
     congr 1
@@ -259,21 +268,16 @@ theorem weylKernel_eq_det_pow_mul {ν : YoungDiagram} {d : ℕ}
             refine Finset.prod_congr rfl fun j hj ↦ ?_
             have hc : ν.colLen j = N :=
               YoungDiagram.colLen_eq_of_rowLen_eq_add hν h (Finset.mem_range.mp hj)
-            dsimp only [f]
-            rw [← det_reindex_self (finCongr hc)]
+            rw [hf j N hc le_rfl]
             refine congrArg Matrix.det ?_
             ext a b
-            simp [Fin.castLE, finCongr]
+            simp
         _ = (yᵀ * x).det ^ d := by rw [Finset.prod_const, Finset.card_range]
     · refine Finset.prod_congr rfl fun j _ ↦ ?_
       have hc : ν.colLen (d + j) = μ.colLen j := by
         rw [add_comm]
         exact YoungDiagram.colLen_add_of_rowLen_eq_add hμ hν h j
-      dsimp only [f]
-      rw [← det_reindex_self (finCongr hc)]
-      refine congrArg Matrix.det ?_
-      ext a b
-      simp [Fin.castLE, finCongr]
+      exact hf (d + j) (μ.colLen j) hc ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ)
 
 /-- **Full columns of the Gram matrix.** If `ν` is `μ` with `d` columns of full height `N`
 prepended, then `gramMatrix R N ν` is `gramMatrix R N μ` reindexed by deleting the full columns
@@ -310,6 +314,13 @@ theorem gramMatrix_eq_submatrix {ν : YoungDiagram} {d : ℕ}
         refine Finset.sum_congr rfl fun U _ ↦ ?_
         ring
 
+/-- The determinant of `gramMatrix R N μ` is the integer cast of the determinant of
+`gramMatrix ℤ N μ`. -/
+theorem det_gramMatrix_eq_intCast (N : ℕ) (μ : YoungDiagram) [DecidableEq (BoundedSSYT N μ)] :
+    (gramMatrix R N μ).det = ((gramMatrix ℤ N μ).det : R) := by
+  rw [← gramMatrix_map (Int.castRingHom R), ← RingHom.mapMatrix_apply, ← RingHom.map_det,
+    Int.coe_castRingHom]
+
 /-- In characteristic zero, the Gram matrix has nonzero determinant. -/
 theorem det_gramMatrix_ne_zero [CharZero R] (N : ℕ) (μ : YoungDiagram)
     [DecidableEq (BoundedSSYT N μ)] : (gramMatrix R N μ).det ≠ 0 := by
@@ -318,10 +329,8 @@ theorem det_gramMatrix_ne_zero [CharZero R] (N : ℕ) (μ : YoungDiagram)
   have hZ : (gramMatrix ℤ N μ).det ≠ 0 := by
     intro hdet
     apply hQ
-    rw [← gramMatrix_map (Int.castRingHom ℚ), ← RingHom.mapMatrix_apply, ← RingHom.map_det, hdet,
-      map_zero]
-  rw [← gramMatrix_map (Int.castRingHom R), ← RingHom.mapMatrix_apply, ← RingHom.map_det,
-    Int.coe_castRingHom]
+    rw [det_gramMatrix_eq_intCast, hdet, Int.cast_zero]
+  rw [det_gramMatrix_eq_intCast]
   exact Int.cast_ne_zero.mpr hZ
 
 end DualWeylModule
