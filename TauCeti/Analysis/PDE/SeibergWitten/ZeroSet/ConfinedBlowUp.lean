@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.UniformLocalization
 import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.Equicontinuity
+import TauCeti.Topology.Order.Squeeze
 
 /-!
 # Confined blow-ups of large-parameter solutions are pulled-back plane vortices
@@ -131,23 +132,6 @@ private theorem eventually_lt_norm_sq_of_add_lt_norm_normalCoord {h : ℕ → �
       _ = h n * (K₀ + L) := by ring
   linarith [le_of_mul_le_mul_left key hhn]
 
-/-- A function with values of modulus at most one whose squared modulus, for every `σ < 1`, is at
-least `σ` wherever the normal coordinate is large enough, tends to modulus one as the normal
-coordinate tends to infinity. -/
-private theorem tendsto_norm_comap_norm_normalCoord {f : V → ℂ} (hf : ∀ y, ‖f y‖ ≤ 1)
-    (hσ : ∀ σ < 1, ∃ R, ∀ y, R < ‖normalCoord e y‖ → σ ≤ ‖f y‖ ^ 2) :
-    Tendsto (fun y ↦ ‖f y‖) (comap (fun y ↦ ‖normalCoord e y‖) atTop) (𝓝 1) := by
-  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ .of_forall fun y ↦ (hf y).trans_lt ha⟩
-  have ha' : max a 0 < 1 := max_lt ha one_pos
-  obtain ⟨R, hR⟩ := hσ ((max a 0 + 1) / 2) (by linarith)
-  refine (atTop_basis.comap _).eventually_iff.2 ⟨R + 1, trivial, fun y hy ↦ ?_⟩
-  have hy' : R < ‖normalCoord e y‖ := by
-    simp only [mem_preimage, mem_Ici] at hy
-    linarith
-  have h₁ := hR y hy'
-  have h₂ : ‖f y‖ ^ 2 ≤ ‖f y‖ := by nlinarith [hf y, norm_nonneg (f y)]
-  linarith [le_max_left a 0]
-
 /-- **The limit coefficients of localized and confined blow-ups.** Let unit gauges `u n` times the
 coefficients `(α (φ n), β (φ n))`, blown up by `h (φ n)` about `x (φ n)`, converge locally
 uniformly to `α'` along a sequence `φ n → ∞`. If, at the blown-up points, `|α n|² ≤ 1 + K / r n`
@@ -172,11 +156,13 @@ private theorem forall_apply_one_eq_zero_and_tendsto_norm_apply_zero {h r : ℕ 
     tendsto_norm_and_apply_one_eq_zero_and_norm_apply_zero_le_one_of_tendstoLocallyUniformly hr hφ
       hu hconv hα₁ hβ₁
   -- Localization and confinement give the transverse vacuum condition of the limit.
-  refine ⟨hα'1, tendsto_norm_comap_norm_normalCoord hα'0 fun σ hσ ↦ ?_⟩
+  refine ⟨hα'1, tendsto_nhds_one_of_forall_lt_eventually_le_pow two_ne_zero
+    (.of_forall fun _ ↦ norm_nonneg _) (.of_forall hα'0) fun σ hσ ↦ ?_⟩
   obtain ⟨L, hL⟩ := hloc σ hσ
-  refine ⟨K₀ + L, fun y hy ↦ ge_of_tendsto ((hnorm 0 y).pow 2) ?_⟩
-  exact (hφ.eventually (eventually_lt_norm_sq_of_add_lt_norm_normalCoord hh hL hconf hy)).mono
-    fun n hn ↦ by simpa using hn.le
+  filter_upwards [(eventually_gt_atTop (K₀ + L)).comap _] with y hy
+  exact ge_of_tendsto ((hnorm 0 y).pow 2) <|
+    (hφ.eventually (eventually_lt_norm_sq_of_add_lt_norm_normalCoord hh hL hconf hy)).mono
+      fun n hn ↦ by simpa using hn.le
 
 /-- **The rescaled curvature bound passes to radial-gauge limits.** If the curvatures of the
 connection forms `b n` satisfy Taubes's bound `|F| ≤ C r n` at the blown-up points for all large
