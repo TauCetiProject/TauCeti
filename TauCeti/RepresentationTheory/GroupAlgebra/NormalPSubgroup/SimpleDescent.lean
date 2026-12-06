@@ -86,14 +86,16 @@ end Descent
 section InflationFinite
 
 variable {k : Type u} [Field k] {E : Type u} [Group E] [Finite E] {Q : Subgroup E} [Q.Normal]
-  {S : Type u} [AddCommGroup S] [Module k S]
+  {S : Type u} [AddCommGroup S] [Module k S] [Module k[E] S] [IsScalarTower k k[E] S]
 
 /-- The inflation along the quotient map of a representation of `E ⧸ Q` on a carrier that is
-finite as a `k`-module is finitely generated as a `k[E]`-module: a finite set of `k`-generators
-of the carrier generates it over `k[E]` as well, since `k[E]` is finite over `k`. -/
-instance (σ : Representation k (E ⧸ Q) S) [Module.Finite k S] :
-    Module.Finite k[E] (Representation.asModule (σ.comp (QuotientGroup.mk' Q))) :=
-  Module.Finite.of_restrictScalars_finite k k[E] _
+finitely generated as a `k[E]`-module is finitely generated for its inflated `k[E]`-module
+structure: the carrier is finite over `k` because `k[E]` is finite over `k`, and a finite set
+of `k`-generators of the carrier generates it over `k[E]` as well. -/
+instance (σ : Representation k (E ⧸ Q) S) [Module.Finite k[E] S] :
+    Module.Finite k[E] (Representation.asModule (σ.comp (QuotientGroup.mk' Q))) := by
+  let : Module.Finite k S := Module.Finite.trans k[E] S
+  exact Module.Finite.of_restrictScalars_finite k k[E] _
 
 end InflationFinite
 
@@ -113,7 +115,7 @@ equivalent over `k[E]`, by
 `IsPGroup.exists_ofQuotient_isSimpleModule_and_nonempty_linearEquiv`. -/
 theorem eq_exactK0_of_inflation_of_isPGroup (hQ : IsPGroup p Q) [Q.Normal] [Finite Q] [Finite E]
     (S : Type u) [AddCommGroup S] [Module k S] [Module k[E] S] [IsScalarTower k k[E] S]
-    [IsSimpleModule k[E] S] [Module.Finite k[E] S] [Module.Finite k S] :
+    [IsSimpleModule k[E] S] [Module.Finite k[E] S] :
     ∃ σ : Representation k (E ⧸ Q) S, IsSimpleModule k[E ⧸ Q] σ.asModule ∧
       (ExactK0.of (FGModuleCat.of k[E] S) : ExactK0 (finiteModulesExactStructure k[E])) =
         ExactK0.of (FGModuleCat.of k[E]
