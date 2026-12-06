@@ -87,7 +87,7 @@ whatever the size of `α` and of `r`
 (`TauCeti.SeibergWitten.min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub`).
 Through the least eigenvalue `⟪ω, F⟫ / 2 - |F⁻| / √2` of `B` and the `ω`-component of the curvature
 equation, this is Taubes's refined bound
-`|F⁻| ≤ (r / (4 √2)) w₊ + ‖η‖ / 2 + √2 (k R² / 8 - min m 0)` on `K` for `r ≥ 1`, with
+`|F⁻| ≤ (r / (4 √2)) w₊ + ‖η‖ / 2 + √2 (k R² / 8 - min m 0)` on `K`, with
 `w₊ = max (1 - |α|²) 0`
 (`TauCeti.SeibergWitten.norm_smul_sub_hodgeStar_le_of_add_hodgeStar_eq_sub`).
 
@@ -541,13 +541,13 @@ include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
 /-- **The refined anti-self-dual curvature bound for a forced flat limit, zeros of the section
 included.** Under the hypotheses of
 `TauCeti.SeibergWitten.min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub`,
-with `r ≥ 1`, the anti-self-dual part `F⁻ = (F - ⋆F) / 2` of the real curvature `F = -db` satisfies
+the anti-self-dual part `F⁻ = (F - ⋆F) / 2` of the real curvature `F = -db` satisfies
 
 `‖F⁻‖ ≤ (r / (4 √2)) w₊ + ‖η‖ / 2 + √2 (k R² / 8 - min m 0)`,  `w₊ = max (1 - |α|²) 0`,
 
 at every point of `K`, the zeros of `α` included. -/
 theorem norm_smul_sub_hodgeStar_le_of_add_hodgeStar_eq_sub
-    (hkl' : 1 + 1 + 2 = finrank ℝ V) (hr : 1 ≤ r) {U : Set V} (hU : IsOpen U)
+    (hkl' : 1 + 1 + 2 = finrank ℝ V) (hr : 0 ≤ r) {U : Set V} (hU : IsOpen U)
     (hb : ContDiffOn ℝ 3 b U) (hα : ContDiffOn ℝ 2 α U) {η : V → ⋀[ℝ]^2 V}
     (hD : ∀ y ∈ U, ∑ k, covariantDeriv b α y (e k) • ρ (ι Q (e k)) u₀ = 0)
     (hF : ∀ y ∈ U, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
@@ -565,13 +565,29 @@ theorem norm_smul_sub_hodgeStar_le_of_add_hodgeStar_eq_sub
       r / (4 * √2) * max (1 - ‖α y‖ ^ 2) 0 + ‖η y‖ / 2 + √2 * (k * R ^ 2 / 8 - min m 0) := by
   intro y hy
   have hB := min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub hQ hkl he h₀
-    h₂₃ h₂ hρ hu₀ hu₀₁ hkl' (by linarith) hU hb hα hD hF hK hKU hKR hk hηK hbdry hy
-  -- The lower bound `B ≥ -C g` with `C = k R² / 8 - min m 0` feeds the refined bound, with `β = 0`.
-  have h := norm_smul_sub_hodgeStar_le h₀ h₂₃ hQ hkl he (φ := α y • u₀) (β := 0)
-    (F := (alternatingFormEquiv V 2).symm (-extDeriv b y)) (η := η y) (by rw [map_smul, hu₀])
-    (map_zero _) hr (K := 0) (by simp) (by rw [add_zero]; exact hF y (hKU hy))
+    h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr hU hb hα hD hF hK hKU hKR hk hηK hbdry hy
+  -- The lower bound `B ≥ -C g` with `C = k R² / 8 - min m 0` feeds the exact bound, with `β = 0`.
+  have h := norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm h₀ h₂₃ hQ hkl he
+    (φ := α y • u₀) (β := 0) (F := (alternatingFormEquiv V 2).symm (-extDeriv b y)) (η := η y)
+    (by rw [map_smul, hu₀]) (map_zero _) hr (by rw [add_zero]; exact hF y (hKU hy))
     (C := k * R ^ 2 / 8 - min m 0) fun v ↦ by convert hB v using 1; ring
-  simpa [norm_smul, hu₀₁] using h
+  -- `1 - ‖α u₀‖² ≤ w₊`, and `-⟪ω, η⟫ ≤ ‖ω‖ ‖η‖ = √2 ‖η‖`.
+  have hw : r / (4 * √2) * (1 - ‖α y • u₀‖ ^ 2 + ‖(0 : positiveHalfSpinors o ρ)‖ ^ 2) ≤
+      r / (4 * √2) * max (1 - ‖α y‖ ^ 2) 0 := by
+    rw [norm_smul, hu₀₁, mul_one, norm_zero, zero_pow two_ne_zero, add_zero]
+    gcongr
+    exact le_max_left _ _
+  have hω : ‖J.kahlerForm‖ = √2 := by
+    rw [← AlmostComplexStructure.norm_kahlerForm_sq_eq_two
+      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃),
+      Real.sqrt_sq (norm_nonneg _)]
+  have hωη : -⟪J.kahlerForm, η y⟫ ≤ √2 * ‖η y‖ := by
+    rw [← hω]
+    exact (neg_le_abs _).trans (abs_real_inner_le_norm _ _)
+  have hη : -⟪J.kahlerForm, η y⟫ / (2 * √2) ≤ ‖η y‖ / 2 := by
+    rw [div_le_div_iff₀ (by positivity) two_pos]
+    nlinarith [Real.sq_sqrt (zero_le_two : (0 : ℝ) ≤ 2)]
+  linarith [neg_div (2 * √2) ⟪J.kahlerForm, η y⟫]
 
 /-! ### Actual solutions -/
 
