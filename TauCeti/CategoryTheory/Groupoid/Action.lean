@@ -65,6 +65,8 @@ place.
 ## Main definitions
 
 * `TauCeti.GroupoidAction C p`: a left action of the category `C` on the map `p : X → C`.
+* `TauCeti.GroupoidAction.graph`: the graph `(a, x) ↦ (a, x, a · x)` of an action.
+* `TauCeti.GroupoidAction.instId`: the action of a category on its objects along the identity.
 * `TauCeti.GroupoidAction.fiberMap`, `TauCeti.GroupoidAction.fiberEquiv`: the transport between
   fibres along an arrow.
 * `TauCeti.GroupoidAction.toFunctor`: the functor `C ⥤ Type` of fibres of an action.
@@ -141,6 +143,16 @@ theorem act_congr {a a' : Quiver.Total C} {x x' : X} (ha : a = a') (hx : x = x')
     act a x h = act a' x' h' := by
   subst ha hx
   rfl
+
+/-- The **graph** `(a, x) ↦ (a, x, a · x)` of the action, defined on the fibre product
+`{(a, x) | a.left = p x}` of the source map and `p`. -/
+def graph (q : {q : Quiver.Total C × X // q.1.left = p q.2}) : Quiver.Total C × X × X :=
+  (q.val.1, q.val.2, act q.val.1 q.val.2 q.property)
+
+@[simp]
+theorem graph_apply (q : {q : Quiver.Total C × X // q.1.left = p q.2}) :
+    graph q = (q.val.1, q.val.2, act q.val.1 q.val.2 q.property) :=
+  (rfl)
 
 /-! ### Transport between fibres -/
 
@@ -761,6 +773,28 @@ theorem smul_totalRight_eq_self_iff [IsGroupoid C] {ξ : C} (g : Isotropy C ξ)
   exact Isotropy.arrow_one.symm
 
 end TotalRight
+
+section Id
+
+variable (C)
+
+/-- Every category acts on its objects along the identity map: an arrow sends its source to its
+target. -/
+instance instId : GroupoidAction C (id : C → C) where
+  act a _ _ := a.right
+  p_act _ _ _ := rfl
+  act_unit _ := rfl
+  act_comp a b _ _ hab := Quiver.Total.comp_right a b hab
+
+variable {C}
+
+/-- In the action on the objects, an arrow sends its source to its target. -/
+@[simp]
+theorem act_id (a : Quiver.Total C) (x : C) (h : a.left = id x) :
+    act (p := (id : C → C)) a x h = a.right :=
+  (rfl)
+
+end Id
 
 end GroupoidAction
 

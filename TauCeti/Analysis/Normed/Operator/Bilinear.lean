@@ -90,6 +90,8 @@ explicitly (`ContinuousLinearMap.pairingFlip_eq_flip`). Forgetting continuity vi
 (`ContinuousLinearMap.toLinearMap₁₂_flip`, `ContinuousLinearMap.toLinearMap₁₂_bilinearComp`).
 For a form `B : V →L[𝕜] V →L[𝕜] 𝕜`, the latter reads `ContinuousLinearMap.toBilinForm_bilinearComp`:
 the continuous pull-back of `B`, read as a bilinear form, is the pull-back of the bilinear form.
+Forgetting continuity also commutes with negation and scalar multiplication of forms
+(`ContinuousLinearMap.toBilinForm_neg`, `ContinuousLinearMap.toBilinForm_smul`).
 
 Koszul's formula bounds a symmetric bilinear map `S` through a coercive symmetric pairing `B`: if
 `D a b c = B (S a b) (L c) + B (L b) (S a c)` is bounded by `κ ‖a‖ ‖b‖ ‖c‖` and `L` has right
@@ -531,6 +533,17 @@ variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGro
 theorem toBilinForm_bilinearComp (B : V →L[𝕜] V →L[𝕜] 𝕜) (f g : W →L[𝕜] V) :
     (B.bilinearComp f g).toBilinForm = B.toBilinForm.compl₁₂ (f : W →ₗ[𝕜] V) (g : W →ₗ[𝕜] V) :=
   LinearMap.ext₂ fun _ _ ↦ by simp
+
+/-- Forgetting continuity commutes with negation of a continuous bilinear form. -/
+@[simp]
+theorem toBilinForm_neg (B : V →L[𝕜] V →L[𝕜] 𝕜) : (-B).toBilinForm = -B.toBilinForm :=
+  map_neg toLinearMap₁₂ B
+
+/-- Forgetting continuity commutes with scalar multiplication of a continuous bilinear form. -/
+@[simp]
+theorem toBilinForm_smul (c : 𝕜) (B : V →L[𝕜] V →L[𝕜] 𝕜) :
+    (c • B).toBilinForm = c • B.toBilinForm :=
+  map_smul toLinearMap₁₂ c B
 
 end ToBilinFormBilinearComp
 

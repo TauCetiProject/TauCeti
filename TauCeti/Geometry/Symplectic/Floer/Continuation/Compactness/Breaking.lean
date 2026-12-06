@@ -104,7 +104,8 @@ private theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_I
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) u z).toLinearMap) ∧
       IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) u) (Ici 1 ×ˢ Ico 0 1) ∧
       ∫ z in Ici 1 ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) u z ≤ E₀ := by
-  obtain ⟨hint', hE'⟩ := integrableOn_and_setIntegral_Ici_prod_le hω hJt hfl hint hE 1
+  obtain ⟨hint', hE'⟩ := integrableOn_and_setIntegral_prod_le_of_subset hω hJt MeasurableSet.univ
+    (subset_univ (Ici 1)) (fun z _ ↦ hfl z) hint hE
   -- On the half-cylinder `s ≥ 1` the continuation homotopy is `H₁`.
   have hK (z : ℝ × ℝ) (hz : 1 ≤ z.1) : continuationHomotopy H₀ H₁ z = H₁ z.2 :=
     funext (continuationHomotopy_of_one_le hz)
@@ -155,11 +156,12 @@ private theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_c
         (fun w ↦ u (-w)) z).toLinearMap :=
     (ω.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff u z _ hs ht).2 (by simpa using hfl (-z))
   have hKper := continuationHomotopy_add_one hH₀per hH₁per
-  obtain ⟨hint', hE'⟩ := integrableOn_and_setIntegral_Ici_prod_le hω (fun z ↦ hJt (-z)) hfl'
+  obtain ⟨hint', hE'⟩ := integrableOn_and_setIntegral_prod_le_of_subset hω (fun z ↦ hJt (-z))
+    MeasurableSet.univ (subset_univ (Ici 0)) (fun z _ ↦ hfl' z)
     ((ω.integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff u hs ht hper
       (fun _ _ ↦ rfl) hKper).2 hint)
     ((ω.setIntegral_floerEnergyDensity_comp_neg_univ_prod_Ico u hs ht hper
-      (fun _ _ ↦ rfl) hKper).trans_le hE) 0
+      (fun _ _ ↦ rfl) hKper).trans_le hE)
   -- On the half-cylinder `s ≥ 0` the reflected continuation homotopy is the reflection of `H₀`.
   have hK (z : ℝ × ℝ) (hz : 0 ≤ z.1) :
       (fun x ↦ -continuationHomotopy H₀ H₁ (-z) x) = fun x ↦ -H₀ (-z.2) x :=
