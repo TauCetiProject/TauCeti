@@ -61,6 +61,10 @@ them.
 ## Main definitions
 
 * `Matrix.blockDiagonal'AlgHom`: `Matrix.blockDiagonal'` bundled as an `R`-algebra homomorphism.
+* `Matrix.blockDiagOne`: the `(q + M) × (q + n)` block-diagonal matrix `diag(1_q, y)` (adapted from
+  `New.blockArray` in `src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean`,
+  https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC,
+  revision `72fead1`).
 
 ## Main results
 

@@ -41,6 +41,10 @@ basis tensors of the tensor product over the columns `j` of the exterior powers
 * `TauCeti.ColumnStrictFilling.leadingWedge_injective` and
   `TauCeti.ColumnStrictFilling.mem_range_leadingWedge_iff`: injectivity and image characterization
   of `leadingWedge`.
+
+The leading-row lift `leadingWedge` and its properties are adapted from `New.leadingWedge` in
+`src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean` (https://github.com/lsernau/grh-lean,
+Apache 2.0, Copyright 2026 Anthropic PBC, revision `72fead1`).
 -/
 
 public section

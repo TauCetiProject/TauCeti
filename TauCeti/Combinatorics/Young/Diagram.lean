@@ -70,7 +70,9 @@ minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`),
 the same swap of coordinates.  Deleting the first `q` rows gives `YoungDiagram.dropRows μ q`,
 whose membership, row lengths, and column lengths are described by `YoungDiagram.mem_dropRows`,
 `YoungDiagram.mem_dropRows_sub`, `YoungDiagram.rowLen_dropRows`, and
-`YoungDiagram.colLen_dropRows`.
+`YoungDiagram.colLen_dropRows` (adapted from `New.flatColumns` in
+`src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean`,
+https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC, revision `72fead1`).
 -/
 
 public section

@@ -120,6 +120,10 @@ section Evaluation
 
 variable {R : Type*} [CommRing R] {q M n : ℕ} {μ : YoungDiagram}
 
+private theorem castLE_eq_castAdd {m : ℕ} (h : m ≤ q + n) (b : Fin q) (hb : b.val < m) :
+    Fin.castLE h ⟨b.val, hb⟩ = Fin.castAdd n b :=
+  Fin.ext (by simp)
+
 /-- For a column `j` of height `μ.colLen j ≥ q`, evaluating the `j`-th column minor of
 `leadingWedge q T₀` at `Matrix.blockDiagOne q y` equals the `j`-th column minor of `T₀` at `y`. -/
 theorem eval_columnMinor_blockDiagOne_leadingWedge (hμ : μ.colLen 0 ≤ q + n)
@@ -131,8 +135,7 @@ theorem eval_columnMinor_blockDiagOne_leadingWedge (hμ : μ.colLen 0 ≤ q + n)
         (columnMinor R (μ.dropRows q) (by rw [YoungDiagram.colLen_dropRows]; omega)
           T₀.filling j) := by
   have hμq : (μ.dropRows q).colLen 0 ≤ n := by rw [YoungDiagram.colLen_dropRows]; omega
-  rw [columnMinor_def, columnMinor_def, ← aeval_eq_eval, ← aeval_eq_eval,
-    aeval_mvPolynomialMinor, aeval_mvPolynomialMinor]
+  rw [eval_columnMinor, eval_columnMinor]
   let e : Fin (μ.colLen j) ≃ Fin q ⊕ Fin ((μ.dropRows q).colLen j) :=
     (finCongr (by rw [YoungDiagram.colLen_dropRows]; omega)).trans finSumFinEquiv.symm
   rw [← Matrix.det_reindex_self e]
@@ -191,7 +194,7 @@ theorem eval_bideterminant_blockDiagOne_leadingWedge (hμ : μ.colLen 0 ≤ q + 
       have hnot : (0, j) ∉ μ.dropRows q := by
         rw [YoungDiagram.mem_iff_lt_rowLen]; exact not_lt.mpr (Finset.mem_Ico.mp hj).left
       rw [YoungDiagram.mem_dropRows, YoungDiagram.mem_iff_lt_colLen] at hnot; omega
-    rw [columnMinor_def, ← aeval_eq_eval, aeval_mvPolynomialMinor]
+    rw [eval_columnMinor]
     have hsub : (blockDiagOne q y).submatrix
         (fun i : Fin (μ.colLen j) ↦ (leadingWedge q T₀).filling i j
           (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt))
@@ -199,8 +202,7 @@ theorem eval_bideterminant_blockDiagOne_leadingWedge (hμ : μ.colLen 0 ≤ q + 
       ext a b
       have ha : (a : ℕ) < q := lt_of_lt_of_le a.isLt hjq
       have hb : (b : ℕ) < q := lt_of_lt_of_le b.isLt hjq
-      have hcol : Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) b =
-          Fin.castAdd n ⟨b, hb⟩ := Fin.ext rfl
+      have hcol := castLE_eq_castAdd ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) ⟨b, hb⟩ b.isLt
       rw [submatrix_apply, filling_leadingWedge_of_lt _ _ ha, hcol, blockDiagOne_castAdd_castAdd,
         Matrix.one_apply, Matrix.one_apply]
       simp [Fin.ext_iff]
@@ -224,16 +226,15 @@ theorem eval_bideterminant_blockDiagOne_eq_zero (hμ : μ.colLen 0 ≤ q + n)
   rw [bideterminant_eq_prod_range R (hK := le_rfl), map_prod]
   refine Finset.prod_eq_zero (Finset.mem_range.mpr
     (YoungDiagram.snd_lt_of_rowLen_zero_le_of_mem le_rfl hi₀)) ?_
-  rw [columnMinor_def, ← aeval_eq_eval, aeval_mvPolynomialMinor]
+  rw [eval_columnMinor]
   have hex : ∃ a : ℕ, ∃ ha : a < μ.colLen j, a < q ∧
       (S.filling a j (YoungDiagram.mem_iff_lt_colLen.mpr ha)).val ≠ a :=
     ⟨i₀, YoungDiagram.mem_iff_lt_colLen.mp hi₀, hi₀q, hne⟩
   let a₀ := Nat.find hex
   rcases Nat.find_spec hex with ⟨ha₀, ha₀q, ha₀ne⟩
   refine Matrix.det_eq_zero_of_column_eq_zero ⟨a₀, ha₀⟩ fun r ↦ ?_
-  rw [submatrix_apply, (Fin.ext rfl :
-      Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) ⟨a₀, ha₀⟩ =
-        Fin.castAdd n ⟨a₀, ha₀q⟩)]
+  rw [submatrix_apply,
+    castLE_eq_castAdd ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) ⟨a₀, ha₀q⟩ ha₀]
   have hmono : StrictMono fun a : Fin (μ.colLen j) ↦
       (S.filling a j (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt)).val :=
     fun a b hab ↦ S.filling_col_strict _ _ hab
