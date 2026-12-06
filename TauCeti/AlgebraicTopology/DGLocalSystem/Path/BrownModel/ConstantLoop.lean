@@ -310,10 +310,11 @@ def constContractibleLoopFibrationSingularHomologyIso (n : ℕ) :
       ((singularChains R).obj
         (TopCat.of (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)))).homology n :=
   -- The map from the contractible space `P_{⋆→𝓛₀Q} 𝓛₀Q` to a point induces an isomorphism on
-  -- singular homology, stated for the singular homology functor.
+  -- singular homology.
   haveI : IsIso (homologyMap ((singularChains R).map (TopCat.ofHom (ContinuousMap.const
-      (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) ()))) n) :=
-    isIso_singularHomologyFunctor_map_of_contractibleSpace (ModuleCat.of R R) _ n
+      (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) ()))) n) := by
+    rw [← singularHomologyFunctor_obj_map_eq_homologyMap]
+    exact isIso_singularHomologyFunctor_map_of_contractibleSpace (ModuleCat.of R R) _ n
   N.fibrationHomologyIso (ContinuousMap.const Unit (constContractibleLoop x)) n ≪≫
     (singularCubicalHomologyIso R (TopCat.of Unit) n).symm ≪≫
       (asIso (homologyMap ((singularChains R).map (TopCat.ofHom (ContinuousMap.const
@@ -382,24 +383,20 @@ theorem homologyMap_directMap_constContractibleLoopFibrationSingularHomologyIso_
   -- `P_{⋆→𝓛₀Q} 𝓛₀Q` to a point. Both sides then end with a map from `P_{⋆→Q} 𝓛₀Q` to a point,
   -- through cubical homology on the left and singular homology on the right.
   have : IsIso (homologyMap ((singularChains R).map (TopCat.ofHom (ContinuousMap.const
-      (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) ()))) n) :=
-    isIso_singularHomologyFunctor_map_of_contractibleSpace (ModuleCat.of R R) _ n
+      (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) ()))) n) := by
+    rw [← singularHomologyFunctor_obj_map_eq_homologyMap]
+    exact isIso_singularHomologyFunctor_map_of_contractibleSpace (ModuleCat.of R R) _ n
   rw [← cancel_mono (homologyMap ((singularChains R).map (TopCat.ofHom (ContinuousMap.const
       (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) ()))) n),
     Category.assoc, constContractibleLoopFibrationSingularHomologyIso_hom_comp,
-    reassoc_of% homologyMap_directMap_constContractibleLoop Q x M N ν hk_mem hk n,
-    constContractibleLoopPullbackDoubleLoopHomologyIso_hom,
-    constContractibleLoopPullbackSingularHomologyIso_hom, Category.assoc, Category.assoc,
-    Category.assoc, ← homologyMap_comp_assoc, ← CategoryTheory.Functor.map_comp,
-    ← homologyMap_comp, ← CategoryTheory.Functor.map_comp,
-    TopCat.isTerminalPUnit.hom_ext (_ ≫ _)
-      (TopCat.ofHom (ContinuousMap.const (BasedConstContractibleMoorePaths Q x) ())),
-    TopCat.isTerminalPUnit.hom_ext (_ ≫ _)
-      (TopCat.ofHom (ContinuousMap.const (BasedConstContractibleMoorePaths Q x) ()))]
-  -- What remains is the naturality of the comparison of cubical and singular homology.
-  congr 1
-  rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq]
-  exact (singularCubicalHomologyIso_hom_naturality _ n).symm
+    reassoc_of% homologyMap_directMap_constContractibleLoop Q x M N ν hk_mem hk n]
+  -- Both composites `P_{⋆→Q} 𝓛₀Q → pt` are the constant map, and what remains is the
+  -- naturality of the comparison of cubical and singular homology.
+  simp only [constContractibleLoopPullbackDoubleLoopHomologyIso_hom,
+    constContractibleLoopPullbackSingularHomologyIso_hom, Category.assoc, ← homologyMap_comp,
+    ← homologyMap_comp_assoc, ← CategoryTheory.Functor.map_comp, ← TopCat.ofHom_comp,
+    ContinuousMap.const_comp, cancel_epi, Iso.eq_inv_comp,
+    ← singularCubicalHomologyIso_hom_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
 
 /-- **The kernel of `i_{Q*}` is the reduced homology of the double loop space.** Let `Q` be a
 path-connected space, `x` a point of `Q`, `𝓕 = C_*(Ω𝓛₀Q)` the DG local system of the inclusion
@@ -416,7 +413,10 @@ def kernelHomologyMapDirectMapConstContractibleLoopIso (n : ℕ) :
       (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x)))
       (M.constContractibleLoopPullbackSingularHomologyIso Q x n)
       (N.constContractibleLoopFibrationSingularHomologyIso Q x n)
-      (homologyMap_directMap_constContractibleLoopFibrationSingularHomologyIso_hom ν hk_mem hk n) ≪≫
+      (by
+        rw [singularHomologyFunctor_obj_map_eq_homologyMap]
+        exact homologyMap_directMap_constContractibleLoopFibrationSingularHomologyIso_hom
+          ν hk_mem hk n) ≪≫
     kernelBasedConstContractibleMoorePathsInclusionIso (ModuleCat.of R R) Q x n
 
 /-- The inverse of `TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopIso`,
@@ -455,6 +455,24 @@ theorem homologyMap_directMap_constContractibleLoop_eq_zero_iff (n : ℕ)
   exact (map_eq_zero_iff _ ((ModuleCat.mono_iff_injective
     (N.constContractibleLoopFibrationSingularHomologyIso Q x n).hom).1 inferInstance)).symm
 
+/-- The inverse of `TauCeti.BrownModel.constContractibleLoopPullbackSingularHomologyIso` sends a
+class of `H_n(P_{⋆→Q} 𝓛₀Q)` in the kernel of the map induced by the inclusion
+`P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q` to a class in the kernel of `i_{Q*}`. The class is given in the
+singular homology functor, whose value is the homology of the singular chains by definition
+(`TauCeti.singularHomologyFunctor_obj_obj`). -/
+theorem homologyMap_directMap_constContractibleLoopPullbackSingularHomologyIso_inv_apply_eq_zero
+    (n : ℕ) (w : ((singularHomologyFunctor (ModuleCat.{0} R) n).obj (ModuleCat.of R R)).obj
+      (TopCat.of (BasedConstContractibleMoorePaths Q x)))
+    (hw : (((singularHomologyFunctor (ModuleCat.{0} R) n).obj (ModuleCat.of R R)).map
+      (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom w = 0) :
+    homologyMap (ν.directMap (fibrationLocalSystem R
+        (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) (-n)
+      ((M.constContractibleLoopPullbackSingularHomologyIso Q x n).inv w) = 0 := by
+  rw [homologyMap_directMap_constContractibleLoop_eq_zero_iff ν hk_mem hk,
+    (M.constContractibleLoopPullbackSingularHomologyIso Q x n).inv_hom_id_apply w,
+    ← singularHomologyFunctor_obj_map_eq_homologyMap]
+  exact hw
+
 /-- The direct map `i_{Q*}` is injective in degree `-n` exactly when the map induced on `Hₙ` by the
 inclusion `P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q` is. -/
 theorem injective_homologyMap_directMap_constContractibleLoop_iff (n : ℕ) :
@@ -484,17 +502,10 @@ theorem exists_injective_homologyMap_directMap_constContractibleLoop_zero
           0 (f r) = 0 := by
   obtain ⟨g, hg, hg0⟩ := exists_injective_singularHomology_basedConstContractibleMoorePaths_zero
     (R := R) x
-  -- Read `g` as a map into the homology of the singular chains.
-  let g' : R →ₗ[R] ((singularChains R).obj
-      (TopCat.of (BasedConstContractibleMoorePaths Q x))).homology 0 := g
-  let e := (M.constContractibleLoopPullbackSingularHomologyIso Q x 0).toLinearEquiv.symm
-  refine ⟨e.toLinearMap ∘ₗ g', e.injective.comp hg, fun r ↦
-    (homologyMap_directMap_constContractibleLoop_eq_zero_iff ν hk_mem hk 0 _).2 ?_⟩
-  have he : (M.constContractibleLoopPullbackSingularHomologyIso Q x 0).hom
-      (e.toLinearMap (g' r)) = g' r :=
-    (M.constContractibleLoopPullbackSingularHomologyIso Q x 0).inv_hom_id_apply (g' r)
-  rw [LinearMap.comp_apply, he]
-  exact hg0 r
+  let e := (M.constContractibleLoopPullbackSingularHomologyIso Q x 0).symm.toLinearEquiv
+  exact ⟨e.toLinearMap ∘ₗ g, e.injective.comp hg, fun r ↦
+    homologyMap_directMap_constContractibleLoopPullbackSingularHomologyIso_inv_apply_eq_zero
+      ν hk_mem hk 0 (g r) (hg0 r)⟩
 
 /-- **The direct map of the constant loops vanishes in negative cohomological degrees.** For the
 DG local system `𝓕 = C_*(Ω𝓛₀Q)`, the homology of `𝓛₀Q` with coefficients in `𝓕` is that of a
@@ -600,15 +611,12 @@ theorem exists_smul_ne_zero_homologyMap_directMap_constContractibleLoop {d : ℤ
         (-n) z = 0 ∧ d • z ≠ 0 := by
   obtain ⟨n, w, hw, hdw⟩ :=
     h.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths x
-  -- Read `w` as a class of the homology of the singular chains.
-  let w' : ((singularChains ℤ).obj
-      (TopCat.of (BasedConstContractibleMoorePaths Q x))).homology n := w
   let e := M.constContractibleLoopPullbackSingularHomologyIso Q x n
-  refine ⟨n, e.inv w', ?_, fun h0 ↦ hdw ?_⟩
-  · rw [homologyMap_directMap_constContractibleLoop_eq_zero_iff ν hk_mem hk, e.inv_hom_id_apply]
-    exact hw
-  · have := congrArg e.hom h0
-    rwa [map_zsmul, e.inv_hom_id_apply, map_zero] at this
+  refine ⟨n, e.inv w,
+    homologyMap_directMap_constContractibleLoopPullbackSingularHomologyIso_inv_apply_eq_zero
+      ν hk_mem hk n w hw, fun h0 ↦ hdw ?_⟩
+  have := congrArg e.hom h0
+  rwa [map_zsmul, e.inv_hom_id_apply w, map_zero] at this
 
 /-- **Asphericity is the injectivity of `i_{Q*}`** (Lemma 3.41 of Barraud–Damian–Humilière–Oancea,
 read through the direct map of the constant loops). Let `Q` be a path-connected space, `x` a point
@@ -667,15 +675,12 @@ theorem exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two
         (-n) z = 0 ∧ z ≠ 0 := by
   obtain ⟨n, w, hw, hw0⟩ :=
     exists_ne_zero_singularHomology_zmod_two_basedConstContractibleMoorePaths x h
-  -- Read `w` as a class of the homology of the singular chains.
-  let w' : ((singularChains (ZMod 2)).obj
-      (TopCat.of (BasedConstContractibleMoorePaths Q x))).homology n := w
   let e := M.constContractibleLoopPullbackSingularHomologyIso Q x n
-  refine ⟨n, e.inv w', ?_, fun h0 ↦ hw0 ?_⟩
-  · rw [homologyMap_directMap_constContractibleLoop_eq_zero_iff ν hk_mem hk, e.inv_hom_id_apply]
-    exact hw
-  · have := congrArg e.hom h0
-    rwa [e.inv_hom_id_apply, map_zero] at this
+  refine ⟨n, e.inv w,
+    homologyMap_directMap_constContractibleLoopPullbackSingularHomologyIso_inv_apply_eq_zero
+      ν hk_mem hk n w hw, fun h0 ↦ hw0 ?_⟩
+  have := congrArg e.hom h0
+  rwa [e.inv_hom_id_apply w, map_zero] at this
 
 end ZModTwo
 
