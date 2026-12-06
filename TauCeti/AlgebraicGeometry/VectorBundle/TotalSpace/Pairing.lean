@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.FunctorOfPoints
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.Group
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.InternalHom
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.Module
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
 
 /-!
 # The evaluation pairing between a vector bundle and its dual
@@ -44,13 +46,26 @@ projections `𝕍(f^* E) ⟶ 𝕍(E)` and `𝕍((f^* E)^∨) ≅ 𝕍(f^* E^∨)
 (`lift_totalSpacePullbackFst_comp_totalSpacePairing`) and as an identity of morphisms
 (`map_totalSpacePairing_comp_totalSpacePullbackFst`).
 
+The pairing is nondegenerate on fibres. Over the spectrum of a local ring `R`, through any
+`q : Spec R ⟶ X`, a point of `𝕍(E)` that pairs to zero with every point of `𝕍(E^∨)` is zero, and
+symmetrically (`forall_lift_comp_totalSpacePairing_eq_zero_iff_left`,
+`forall_lift_comp_totalSpacePairing_eq_zero_iff_right`): the pullback `q^* E` is free, and a
+nonzero section of a free sheaf has a nonzero coordinate. Over the spectrum of a field `K`, the
+pairing with a nonzero point is moreover surjective onto the `K`-points of `𝕍(𝒪_X)`
+(`surjective_lift_comp_totalSpacePairing_left`, `surjective_lift_comp_totalSpacePairing_right`),
+since a nonzero coordinate of a section is then invertible. This applies on the fibre of `𝕍(E)`
+over each point of `X` and on its geometric points: there `⟨e, -⟩` is a nonzero linear form for
+every nonzero `e`.
+
 The pairing defines the kernel `⟨ , ⟩^*ℒ_ψ` of the Fourier–Deligne transform on the vector
 bundle `𝕍(E)`: the transform pulls a complex back along the projections of `𝕍(E) ×_X 𝕍(E^∨)`
 and twists it by the pullback `⟨ , ⟩^*ℒ_ψ` along the pairing of an Artin–Schreier sheaf `ℒ_ψ`
 on `𝔾_a`. The bilinearity and transpose laws are what make that kernel multiplicative and
 compatible with linear maps, the symmetry under biduality makes the kernel of the dual
-bundle `𝕍(E^∨)` the transpose of the kernel of `𝕍(E)`, and the base change of the pairing makes
-the kernel compatible with base change of the bundle.
+bundle `𝕍(E^∨)` the transpose of the kernel of `𝕍(E)`, the base change of the pairing makes
+the kernel compatible with base change of the bundle, and nondegeneracy on fibres makes the
+restriction of the kernel to the fibre over a nonzero point the pullback of `ℒ_ψ` along a
+nonzero linear form.
 
 ## Main declarations
 
@@ -66,6 +81,12 @@ the kernel compatible with base change of the bundle.
   symmetry under biduality;
 * `TauCeti.AlgebraicGeometry.lift_totalSpacePullbackFst_comp_totalSpacePairing` and
   `TauCeti.AlgebraicGeometry.map_totalSpacePairing_comp_totalSpacePullbackFst`: base change.
+* `TauCeti.AlgebraicGeometry.forall_lift_comp_totalSpacePairing_eq_zero_iff_left` and
+  `TauCeti.AlgebraicGeometry.forall_lift_comp_totalSpacePairing_eq_zero_iff_right`:
+  nondegeneracy over a local ring;
+* `TauCeti.AlgebraicGeometry.surjective_lift_comp_totalSpacePairing_left` and
+  `TauCeti.AlgebraicGeometry.surjective_lift_comp_totalSpacePairing_right`: over a field, pairing
+  with a nonzero point is surjective.
 
 ## References
 
@@ -405,6 +426,114 @@ theorem map_totalSpacePairing_comp_totalSpacePullbackFst :
   exact h.symm
 
 end BaseChange
+
+section Nondegenerate
+
+/-- Over the spectrum of a local ring, a nonzero section `s` of the pullback of `E` is detected by
+a linear functional, since the pullback is free. -/
+private theorem exists_comp_ne_zero_of_isLocalRing {R : CommRingCat.{u}} [IsLocalRing R]
+    (q : Spec R ⟶ X) {s : 𝟙_ (Spec R).Modules ⟶ (Scheme.Modules.pullback q).obj E.obj}
+    (hs : s ≠ 0) :
+    ∃ φ : (Scheme.Modules.pullback q).obj E.obj ⟶ 𝟙_ (Spec R).Modules, s ≫ φ ≠ 0 := by
+  let i := eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj q E).symm ≪≫ (ObjectProperty.ι _).mapIso
+    (isoFreeOfIsLocalRing ((FiniteLocallyFreeSheaf.pullback q).obj E) rfl)
+  obtain ⟨j, hj⟩ := exists_comp_freeBicone_π_ne_zero (f := s ≫ i.hom)
+    fun h ↦ hs ((Preadditive.IsIso.comp_right_eq_zero _ _).1 h)
+  exact ⟨i.hom ≫ (freeBicone _ _).π j, fun h ↦ hj ((Category.assoc _ _ _).trans h)⟩
+
+/-- Over the spectrum of a field, a nonzero section of the pullback of `E` is a split
+monomorphism, since the pullback is free. -/
+private theorem isSplitMono_of_ne_zero_of_field {K : Type u} [Field K] (q : Spec (.of K) ⟶ X)
+    {s : 𝟙_ (Spec (.of K)).Modules ⟶ (Scheme.Modules.pullback q).obj E.obj} (hs : s ≠ 0) :
+    IsSplitMono s := by
+  let i := eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj q E).symm ≪≫ (ObjectProperty.ι _).mapIso
+    (isoFreeOfIsLocalRing ((FiniteLocallyFreeSheaf.pullback q).obj E) rfl)
+  have := isSplitMono_of_ne_zero_of_isField
+    ((Scheme.ΓSpecIso _).commRingCatIsoToRingEquiv.toMulEquiv.isField (Field.toIsField K))
+    (s := s ≫ i.hom) fun h ↦ hs ((Preadditive.IsIso.comp_right_eq_zero _ _).1 h)
+  exact IsSplitMono.mk' ⟨i.hom ≫ retraction (s ≫ i.hom),
+    (Category.assoc _ _ _).symm.trans (IsSplitMono.id _)⟩
+
+/-- Pairing `e'` with a point `x` of `𝕍(E^∨∨)` is pairing the corresponding point of `𝕍(E)`,
+under the biduality `E ≅ E^∨∨`, with `e'`. -/
+private theorem lift_comp_map_evalIso_inv_comp_totalSpacePairing {T : Over X}
+    (x : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual (dual E))))
+    (e' : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))) :
+    lift (x ≫ (MorphismProperty.Over.forget _ _ X).map
+        ((totalSpaceScheme X).map (evalIso E).inv)) e' ≫ totalSpacePairing E =
+      lift e' x ≫ totalSpacePairing (dual E) := by
+  rw [← lift_comp_map_evalIso_hom_comp_totalSpacePairing, Category.assoc, ← Functor.map_comp,
+    ← Functor.map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id,
+    CategoryTheory.Functor.map_id, Category.comp_id]
+
+variable {R : CommRingCat.{u}} [IsLocalRing R] {q : Spec R ⟶ X}
+
+/-- **Nondegeneracy of the pairing in the first variable**, over a local ring. For a local ring
+`R` and a morphism `q : Spec R ⟶ X`, a point `e` of `𝕍(E)` over `Spec R` pairs to zero with every
+point of `𝕍(E^∨)` over `Spec R` only if it is zero. In particular this holds on the fibre of
+`𝕍(E)` over each point of `X`, and on its geometric points. -/
+theorem forall_lift_comp_totalSpacePairing_eq_zero_iff_left
+    (e : Over.mk q ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)) :
+    (∀ e', lift e e' ≫ totalSpacePairing E = 0) ↔ e = 0 := by
+  refine ⟨fun h ↦ ?_, fun h e' ↦ h ▸ lift_zero_left_comp_totalSpacePairing E e'⟩
+  by_contra he
+  have hs : totalSpaceHomEquiv E _ e ≠ 0 := by
+    rwa [← totalSpaceHomAddEquiv_apply, ne_eq, AddEquivClass.map_eq_zero_iff]
+  obtain ⟨φ, hφ⟩ := exists_comp_ne_zero_of_isLocalRing E q hs
+  -- the section of `⟨e, e'⟩` for the point `e'` of the functional `φ` is `φ ∘ s`, up to `𝒪 ≅ q^* 𝒪`
+  have h₀ := congrArg (totalSpaceHomAddEquiv (𝟙_ _) _) (h ((totalSpaceDualHomEquiv E _).symm φ))
+  rw [map_zero, totalSpaceHomAddEquiv_apply, totalSpaceHomEquiv_lift_comp_totalSpacePairing,
+    Equiv.apply_symm_apply, ← Category.assoc, Preadditive.IsIso.comp_right_eq_zero] at h₀
+  exact hφ h₀
+
+/-- **Nondegeneracy of the pairing in the second variable**, over a local ring. For a local ring
+`R` and a morphism `q : Spec R ⟶ X`, a point `e'` of `𝕍(E^∨)` over `Spec R` pairs to zero with
+every point of `𝕍(E)` over `Spec R` only if it is zero. -/
+theorem forall_lift_comp_totalSpacePairing_eq_zero_iff_right
+    (e' : Over.mk q ⟶
+      (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))) :
+    (∀ e, lift e e' ≫ totalSpacePairing E = 0) ↔ e' = 0 := by
+  -- by symmetry under biduality, this is nondegeneracy in the first variable for `E^∨`
+  rw [← forall_lift_comp_totalSpacePairing_eq_zero_iff_left (dual E) e']
+  refine ⟨fun h x ↦ ?_, fun h e ↦ ?_⟩
+  · rw [← lift_comp_map_evalIso_inv_comp_totalSpacePairing]
+    exact h _
+  · rw [← lift_comp_map_evalIso_hom_comp_totalSpacePairing]
+    exact h _
+
+variable {K : Type u} [Field K] {q : Spec (.of K) ⟶ X}
+
+/-- **The pairing with a nonzero point is surjective**, over a field. For a field `K`, a morphism
+`q : Spec K ⟶ X` and a nonzero point `e` of `𝕍(E)` over `Spec K`, every point of `𝕍(𝒪_X)` over
+`Spec K` is `⟨e, e'⟩` for some point `e'` of `𝕍(E^∨)` over `Spec K`: on the fibre of `𝕍(E)` over
+a point of `X`, and on its geometric points, the linear form `⟨e, -⟩` is nonzero. -/
+theorem surjective_lift_comp_totalSpacePairing_left
+    {e : Over.mk q ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)}
+    (he : e ≠ 0) : Function.Surjective fun e' ↦ lift e e' ≫ totalSpacePairing E := by
+  have hs : totalSpaceHomEquiv E _ e ≠ 0 := by
+    rwa [← totalSpaceHomAddEquiv_apply, ne_eq, AddEquivClass.map_eq_zero_iff]
+  have := isSplitMono_of_ne_zero_of_field E q hs
+  -- for a retraction `φ` of the section `s` of `e`, the functional `c ∘ φ` pairs with `e` to `c`
+  intro c
+  refine ⟨(totalSpaceDualHomEquiv E _).symm (retraction (totalSpaceHomEquiv E _ e) ≫
+    totalSpaceHomEquiv (𝟙_ _) _ c ≫ (Scheme.Modules.pullbackObjUnitIso (Over.mk q).hom).hom), ?_⟩
+  apply (totalSpaceHomEquiv (𝟙_ _) _).injective
+  dsimp only
+  rw [totalSpaceHomEquiv_lift_comp_totalSpacePairing, Equiv.apply_symm_apply]
+  simp only [Category.assoc, IsSplitMono.id_assoc, Iso.hom_inv_id, Category.comp_id]
+
+/-- **The pairing with a nonzero point of the dual is surjective**, over a field. For a field `K`,
+a morphism `q : Spec K ⟶ X` and a nonzero point `e'` of `𝕍(E^∨)` over `Spec K`, every point of
+`𝕍(𝒪_X)` over `Spec K` is `⟨e, e'⟩` for some point `e` of `𝕍(E)` over `Spec K`. -/
+theorem surjective_lift_comp_totalSpacePairing_right
+    {e' : Over.mk q ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))}
+    (he' : e' ≠ 0) : Function.Surjective fun e ↦ lift e e' ≫ totalSpacePairing E := by
+  -- by symmetry under biduality, this is surjectivity in the first variable for `E^∨`
+  intro c
+  obtain ⟨x, hx⟩ := surjective_lift_comp_totalSpacePairing_left (dual E) he' c
+  exact ⟨_, (lift_comp_map_evalIso_inv_comp_totalSpacePairing E x e').trans hx⟩
+
+end Nondegenerate
 
 end
 
