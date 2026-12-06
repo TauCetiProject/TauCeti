@@ -35,7 +35,8 @@ This file defines `contractionPow` and proves that `contractionPow p R h`:
 
 * `TauCeti.PadicTest.HodgeTatePair.exists_contractionPow_eq_of`: `contractionPow p R h` lies in
   homogeneous degree `h`.
-* `TauCeti.PadicTest.HodgeTatePair.commute_totalExtClass_exteriorScalarEnd`: scalar multiplication
+* `TauCeti.PadicTest.HodgeTatePair.totalExtClass_comp_exteriorScalarEnd`,
+  `TauCeti.PadicTest.HodgeTatePair.commute_totalExtClass_exteriorScalarEnd`: scalar multiplication
   commutes with the contraction cocycle class.
 * `TauCeti.PadicTest.HodgeTatePair.exteriorScalarEnd_comp_contractionPow`: natural scalar linearity
   of `contractionPow p R h`.
@@ -89,6 +90,20 @@ theorem exists_contractionPow_eq_of (h : ℕ) :
     TotalExt.comp_of_of]
 
 /-- Scalar multiplication `exteriorScalarEnd a ha` commutes with the contraction cocycle class
+`(contractionCocycle p R).totalExtClass` in composition form. -/
+theorem totalExtClass_comp_exteriorScalarEnd
+    (a : ∀ P : HodgeTatePair p R, P.GenericRing)
+    (ha : ∀ {P Q : HodgeTatePair p R} (f : P ⟶ Q),
+      genericRingMap (c := P.test) f.testHom (a P) = a Q) :
+    TotalExt.comp ((contractionCocycle p R).totalExtClass : TotalExt.{w} _ _)
+        (TotalExt.mk₀ (exteriorScalarEnd a ha)) =
+      TotalExt.comp (TotalExt.mk₀ (exteriorScalarEnd a ha))
+        ((contractionCocycle p R).totalExtClass : TotalExt.{w} _ _) :=
+  (contractionCocycle p R).totalExtClass_naturality (contractionCocycle p R)
+    (exteriorScalarEnd a ha) (exteriorScalarEnd a ha)
+    (fun f ↦ contractionCocycle_component_exteriorScalarEnd a ha f)
+
+/-- Scalar multiplication `exteriorScalarEnd a ha` commutes with the contraction cocycle class
 `(contractionCocycle p R).totalExtClass`. -/
 theorem commute_totalExtClass_exteriorScalarEnd
     (a : ∀ P : HodgeTatePair p R, P.GenericRing)
@@ -97,9 +112,7 @@ theorem commute_totalExtClass_exteriorScalarEnd
     Commute ((contractionCocycle p R).totalExtClass : TotalExt.{w} _ _)
       (TotalExt.mk₀ (exteriorScalarEnd a ha)) := by
   rw [Commute, SemiconjBy, TotalExt.mul_eq_comp, TotalExt.mul_eq_comp]
-  exact (contractionCocycle p R).totalExtClass_naturality (contractionCocycle p R)
-    (exteriorScalarEnd a ha) (exteriorScalarEnd a ha)
-    (fun f ↦ contractionCocycle_component_exteriorScalarEnd a ha f)
+  exact totalExtClass_comp_exteriorScalarEnd a ha
 
 /-- **Natural scalar linearity of `contractionPow`.** Precomposing `contractionPow p R h` with
 scalar multiplication `exteriorScalarEnd a ha` equals postcomposing with `genericScalarEnd a ha`. -/
@@ -110,14 +123,10 @@ theorem exteriorScalarEnd_comp_contractionPow
     (h : ℕ) :
     TotalExt.comp (TotalExt.mk₀ (exteriorScalarEnd a ha)) (contractionPow.{w} p R h) =
       TotalExt.comp (contractionPow.{w} p R h) (TotalExt.mk₀ (genericScalarEnd a ha)) := by
-  have hcomm : TotalExt.comp ((contractionCocycle p R).totalExtClass : TotalExt.{w} _ _)
-        (TotalExt.mk₀ (exteriorScalarEnd a ha)) =
-      TotalExt.comp (TotalExt.mk₀ (exteriorScalarEnd a ha))
-        ((contractionCocycle p R).totalExtClass : TotalExt.{w} _ _) := by
-    simpa only [TotalExt.mul_eq_comp] using (commute_totalExtClass_exteriorScalarEnd a ha).eq
   rw [contractionPow_def, ← TotalExt.comp_assoc,
-    ← TotalExt.pow_comp_eq_comp_pow hcomm h, TotalExt.comp_assoc, TotalExt.comp_assoc,
-    TotalExt.mk₀_comp_mk₀, TotalExt.mk₀_comp_mk₀, exteriorScalarEnd_comp_exteriorProj]
+    ← TotalExt.pow_comp_eq_comp_pow (totalExtClass_comp_exteriorScalarEnd a ha) h,
+    TotalExt.comp_assoc, TotalExt.comp_assoc, TotalExt.mk₀_comp_mk₀, TotalExt.mk₀_comp_mk₀,
+    exteriorScalarEnd_comp_exteriorProj]
 
 /-- **Weight-`h` scaling of `contractionPow`.** Precomposing `contractionPow p R h` with the
 module-scaling endomorphism `scaleModule a ha` (`m ↦ a P • m`) equals postcomposing with
