@@ -137,11 +137,6 @@ def isoTensorProductDualOfImageIdealSheaf (hI : I.IsEffectiveCartier)
 
 end TwistedToUnit
 
--- Typeclass search does not unfold `Scheme.Modules` to identify this internal Hom with the
--- dual of a sheaf of modules.
-local instance : SheafOfModules.isInvertible X ((ihom L.obj).obj (𝟙_ X.Modules)) :=
-  SheafOfModules.IsInvertible.dual L.obj
-
 /-- Every effective Cartier ideal `I` whose ideal sheaf, the line bundle `𝒪_X(-D)` of the divisor
 `D` it cuts out, has class `L⁻¹` is the zero ideal sheaf of a section of `L`. No integrality is
 needed. -/

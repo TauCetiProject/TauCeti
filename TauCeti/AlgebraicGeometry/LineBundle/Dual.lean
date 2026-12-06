@@ -51,6 +51,13 @@ universe u
 
 noncomputable section
 
+/-- The internal Hom from an invertible `𝒪_X`-module to `𝒪_X` is invertible. This specializes
+`SheafOfModules.IsInvertible.dual` to `X.Modules` for typeclass search. -/
+instance (priority := 100) _root_.AlgebraicGeometry.Scheme.Modules.isInvertible_ihom_unit
+    {X : Scheme.{u}} (M : X.Modules) [SheafOfModules.isInvertible X M] :
+    SheafOfModules.isInvertible X ((ihom M).obj (𝟙_ X.Modules)) :=
+  SheafOfModules.IsInvertible.dual M
+
 namespace InvertibleSheaf
 
 variable {X : Scheme.{u}}
