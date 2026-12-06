@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 public import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 public import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.Extension

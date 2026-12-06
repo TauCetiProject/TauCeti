@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Boundary.VariableCoefficientDecay
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic

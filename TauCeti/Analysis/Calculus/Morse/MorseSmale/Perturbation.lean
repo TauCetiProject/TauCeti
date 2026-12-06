@@ -53,7 +53,8 @@ for parameters in the closed unit ball.
   admissible for `perturb f h s` for small `s`.
 * `TauCeti.exists_pos_forall_isNondegenerateCriticalPoint_perturb_iff`: small perturbations keep
   the nondegenerate critical points; `TauCeti.exists_forall_abs_perturb_sub_le` bounds
-  `perturb f h s - f` by a multiple of `‖s‖`, and `TauCeti.isCompact_sublevel_perturb`: for a
+  `perturb f h s - f` by a multiple of `‖s‖` (so it is uniformly small for small `s`,
+  `TauCeti.exists_pos_forall_abs_perturb_sub_le`), and `TauCeti.isCompact_sublevel_perturb`: for a
   lower semicontinuous `f`, a compact sublevel of `f` stays compact under perturbation.
 * `TauCeti.perturbedFlow f h hf hh hc`: the flow of the field
   `(x, s) ↦ (-∇ f x - ∑ᵢ a(s)ᵢ ∇ hᵢ x, 0)` on `E × EuclideanSpace ℝ ι`, where `a` is the cutoff of
@@ -72,6 +73,10 @@ for parameters in the closed unit ball.
   of the perturbed flow in a parameter direction at the parameter `0`, and
   `TauCeti.fst_fderiv_perturbedFlow_apply_eq_neg_integral_of_norm_lt` at any parameter of norm
   less than `1`, with the flow of the perturbation in place of the flow of `f`.
+  `TauCeti.fst_fderiv_perturbedFlow_add_apply`: once the orbit has left the supports of the
+  members that a direction moves, the derivative in that direction is carried along by the flow;
+  so is spanning with the flow direction
+  (`TauCeti.range_fderiv_perturbedFlow_add_comp_sup_span_eq_top`).
 * `TauCeti.mem_unstableSet_perturb_iff_of_forall_negativeGradientFlow_perturb_notMem` and
   `TauCeti.mem_stableSet_perturb_iff_of_forall_negativeGradientFlow_perturb_notMem`: membership in
   unstable (resp. stable) sets is that for `f` when the backward (resp. forward) orbit of the
@@ -83,14 +88,12 @@ for parameters in the closed unit ball.
   compact set of pairs of a time and a point into an open set, so do small perturbations; in
   particular (`TauCeti.exists_pos_forall_mapsTo_negativeGradientFlow_perturb`) for a compact set
   of points at one time `T` (for instance into a strict sublevel `{y | f y < c}` of `f`).
-* `TauCeti.eventually_perturbedFlow_perturb_apply_eq`,
-  `TauCeti.fderiv_perturbedFlow_perturb_comp_inr`,
-  `TauCeti.range_fst_fderiv_perturbedFlow_perturb_sup_span`: if an orbit segment of `f` avoids the
-  supports of a family `k`, then perturbing `f` by `k` changes neither the time-`T` perturbed flow
-  by a second family at the start point of that orbit, for small parameters, nor its parameter
-  derivative at `0`, nor the span of that derivative with the flow direction.
+* `TauCeti.exists_pos_forall_value_negativeGradientFlow_perturb_lt`: if the flow of `f` carries a
+  compact set below the level `c₁` at the time `T`, the flows of small perturbations keep it below
+  `c₁` at every later time.
 * `TauCeti.range_fst_fderiv_perturbedFlow_inr_le`: at the parameter `0`, a family whose members
-  all belong to a second family moves the perturbed flow in no more directions than the second.
+  all belong to a second family moves the perturbed flow in no more directions than the second;
+  `TauCeti.fst_fderiv_perturbedFlow_inr_eq` gives the corresponding direction of the second family.
 * `TauCeti.negativeGradientFlow_perturb_apply_eq`, `TauCeti.mem_stableSet_perturb_iff`,
   `TauCeti.mem_unstableSet_perturb_iff`: away from the supports of the family, the perturbed flow,
   and membership in stable and unstable sets, are those of `f`.
@@ -99,6 +102,11 @@ for parameters in the closed unit ball.
   unstable sets where `c ≤ f`) are those of `f`; so are their tangent cones at points where
   `f < c` (resp. `c < f`) (`TauCeti.tangentConeAt_stableSet_perturb`,
   `TauCeti.tangentConeAt_unstableSet_perturb`).
+* `TauCeti.stableSet_perturb_inter_preimage_Iio_of_abs_sub_le`,
+  `TauCeti.unstableSet_perturb_inter_preimage_Ioi_of_abs_sub_le`: for a family whose supports avoid
+  a band `a < f < b` and a perturbation within `η` of `f`, the stable set of a point `q` with
+  `a + η < f q < b` is that of `f` where `f < b - 2 η`, and the unstable set of a point `p` with
+  `a < f p < b - η` is that of `f` where `a + 2 η < f`.
 * `TauCeti.mem_unstableSet_inter_stableSet_of_perturb`,
   `TauCeti.span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_perturb`: for a family
   supported where `f > c₁` and a source `p` with `f p < c₁`, the connecting trajectories from `p`
@@ -203,6 +211,17 @@ theorem exists_forall_abs_perturb_sub_le (hcont : ∀ i, Continuous (h i))
   exact mul_le_mul (((Real.norm_eq_abs _).symm.trans_le (hB i x)).trans (le_max_left _ _))
     ((Real.norm_eq_abs _).symm.trans_le (PiLp.norm_apply_le s i)) (abs_nonneg _)
     (le_max_right _ _)
+
+/-- **Small parameters give uniformly small perturbations.** For a family of continuous compactly
+supported functions and `η > 0`, all sufficiently small parameters `s` give `|f_s - f| ≤ η`
+everywhere. -/
+theorem exists_pos_forall_abs_perturb_sub_le (hcont : ∀ i, Continuous (h i))
+    (hc : ∀ i, HasCompactSupport (h i)) {η : ℝ} (hη : 0 < η) :
+    ∃ δ > 0, ∀ s : EuclideanSpace ℝ ι, ‖s‖ < δ → ∀ x, |perturb f h s x - f x| ≤ η := by
+  obtain ⟨M, hM0, hM⟩ := exists_forall_abs_perturb_sub_le (f := f) hcont hc
+  refine ⟨η / (M + 1), by positivity, fun s hs x ↦ (hM s x).trans ?_⟩
+  rw [lt_div_iff₀ (by positivity)] at hs
+  nlinarith [norm_nonneg s]
 
 /-- **Compact sublevels persist under perturbation.** If `f` is lower semicontinuous and its
 sublevel at `c` is compact, then so is the sublevel at `c` of its perturbation by continuous
@@ -563,6 +582,96 @@ theorem unstableSet_perturb_inter_preimage_Ici
     simpa using negativeGradientFlow_orbit_antitone f hf y hτ
   exact (hc i hmem).not_ge (hy.trans hle)
 
+/-- **Stable sets on a band free of the perturbation.** Let the closed supports of the family
+avoid the band `a < f < b`, let `perturb f h s` differ from `f` by at most `η`, and let `q` be a
+point of the band with `a + η < f q`. Then on `{f < b - 2 η}` the stable set of `q` for the
+perturbed flow is that for the flow of `f`: forward orbits of these points that tend to `q`, for
+either flow, stay in the band. -/
+theorem stableSet_perturb_inter_preimage_Iio_of_abs_sub_le (hd : Differentiable ℝ f)
+    (hf : LipschitzWith K (∇ f)) {s : EuclideanSpace ℝ ι} (hds : Differentiable ℝ (perturb f h s))
+    {K' : ℝ≥0} (hf' : LipschitzWith K' (∇ (perturb f h s))) {a b η : ℝ}
+    (hsupp : ∀ i, Disjoint (tsupport (h i)) (f ⁻¹' Ioo a b))
+    (hη : ∀ x, |perturb f h s x - f x| ≤ η) {q : E} (hqa : a + η < f q) (hqb : f q < b) :
+    Flow.stableSet (negativeGradientFlow (perturb f h s) hf') q ∩ f ⁻¹' Iio (b - 2 * η) =
+      Flow.stableSet (negativeGradientFlow f hf) q ∩ f ⁻¹' Iio (b - 2 * η) := by
+  have hη0 : 0 ≤ η := (abs_nonneg _).trans (hη q)
+  have hnot : ∀ z, a < f z → f z < b → ∀ i, z ∉ tsupport (h i) := fun z h1 h2 i hz ↦
+    disjoint_left.1 (hsupp i) hz ⟨h1, h2⟩
+  have hfq : perturb f h s q = f q :=
+    perturb_apply_of_forall_notMem_tsupport s (hnot q (by linarith) hqb)
+  ext y
+  refine and_congr_left fun hyb ↦ ⟨fun hy ↦ ?_, fun hy ↦ ?_⟩
+  · -- Along the perturbed orbit, the value of `f` stays between `f q - η` and `f y + 2 η`.
+    refine (mem_stableSet_perturb_iff_of_forall_negativeGradientFlow_perturb_notMem hf hf'
+      fun τ hτ ↦ hnot _ ?_ ?_).1 hy
+    · have h1 := (isNegativeGradient_negativeGradientFlow _ hf').value_le_of_mem_stableSet
+        (Flow.isInvariant_stableSet _ q τ hy) (fun _ ↦ hds _) hds.continuous.continuousAt
+      have h2 := hη (negativeGradientFlow (perturb f h s) hf' τ y)
+      rw [abs_le] at h2
+      linarith
+    · have h1 : perturb f h s (negativeGradientFlow (perturb f h s) hf' τ y) ≤
+          perturb f h s y := by
+        simpa using negativeGradientFlow_orbit_antitone _ hf' y hτ
+      have h2 := hη (negativeGradientFlow (perturb f h s) hf' τ y)
+      have h3 := hη y
+      rw [abs_le] at h2 h3
+      have : f y < b - 2 * η := hyb
+      linarith
+  · -- Along the orbit of `f`, the value of `f` stays between `f q` and `f y`.
+    refine (mem_stableSet_perturb_iff hf hf' fun τ hτ ↦ hnot _ ?_ ?_).2 hy
+    · have h1 := (isNegativeGradient_negativeGradientFlow _ hf).value_le_of_mem_stableSet
+        (Flow.isInvariant_stableSet _ q τ hy) (fun _ ↦ hd _) hd.continuous.continuousAt
+      linarith
+    · have h1 : f (negativeGradientFlow f hf τ y) ≤ f y := by
+        simpa using negativeGradientFlow_orbit_antitone f hf y hτ
+      have : f y < b - 2 * η := hyb
+      linarith
+
+/-- **Unstable sets on a band free of the perturbation.** Let the closed supports of the family
+avoid the band `a < f < b`, let `perturb f h s` differ from `f` by at most `η`, and let `p` be a
+point of the band with `f p < b - η`. Then on `{a + 2 η < f}` the unstable set of `p` for the
+perturbed flow is that for the flow of `f`: backward orbits of these points that tend to `p`, for
+either flow, stay in the band. -/
+theorem unstableSet_perturb_inter_preimage_Ioi_of_abs_sub_le (hd : Differentiable ℝ f)
+    (hf : LipschitzWith K (∇ f)) {s : EuclideanSpace ℝ ι} (hds : Differentiable ℝ (perturb f h s))
+    {K' : ℝ≥0} (hf' : LipschitzWith K' (∇ (perturb f h s))) {a b η : ℝ}
+    (hsupp : ∀ i, Disjoint (tsupport (h i)) (f ⁻¹' Ioo a b))
+    (hη : ∀ x, |perturb f h s x - f x| ≤ η) {p : E} (hpa : a < f p) (hpb : f p < b - η) :
+    Flow.unstableSet (negativeGradientFlow (perturb f h s) hf') p ∩ f ⁻¹' Ioi (a + 2 * η) =
+      Flow.unstableSet (negativeGradientFlow f hf) p ∩ f ⁻¹' Ioi (a + 2 * η) := by
+  have hη0 : 0 ≤ η := (abs_nonneg _).trans (hη p)
+  have hnot : ∀ z, a < f z → f z < b → ∀ i, z ∉ tsupport (h i) := fun z h1 h2 i hz ↦
+    disjoint_left.1 (hsupp i) hz ⟨h1, h2⟩
+  have hfp : perturb f h s p = f p :=
+    perturb_apply_of_forall_notMem_tsupport s (hnot p hpa (by linarith))
+  ext y
+  refine and_congr_left fun hya ↦ ⟨fun hy ↦ ?_, fun hy ↦ ?_⟩
+  · -- Along the perturbed orbit, the value of `f` stays between `f y - 2 η` and `f p + η`.
+    refine (mem_unstableSet_perturb_iff_of_forall_negativeGradientFlow_perturb_notMem hf hf'
+      fun τ hτ ↦ hnot _ ?_ ?_).1 hy
+    · have h1 : perturb f h s y ≤
+          perturb f h s (negativeGradientFlow (perturb f h s) hf' τ y) := by
+        simpa using negativeGradientFlow_orbit_antitone _ hf' y hτ
+      have h2 := hη (negativeGradientFlow (perturb f h s) hf' τ y)
+      have h3 := hη y
+      rw [abs_le] at h2 h3
+      have : a + 2 * η < f y := hya
+      linarith
+    · have h1 := (isNegativeGradient_negativeGradientFlow _ hf').value_ge_of_mem_unstableSet
+        (Flow.isInvariant_unstableSet _ p τ hy) (fun _ ↦ hds _) hds.continuous.continuousAt
+      have h2 := hη (negativeGradientFlow (perturb f h s) hf' τ y)
+      rw [abs_le] at h2
+      linarith
+  · -- Along the orbit of `f`, the value of `f` stays between `f y` and `f p`.
+    refine (mem_unstableSet_perturb_iff hf hf' fun τ hτ ↦ hnot _ ?_ ?_).2 hy
+    · have h1 : f y ≤ f (negativeGradientFlow f hf τ y) := by
+        simpa using negativeGradientFlow_orbit_antitone f hf y hτ
+      have : a + 2 * η < f y := hya
+      linarith
+    · have h1 := (isNegativeGradient_negativeGradientFlow _ hf).value_ge_of_mem_unstableSet
+        (Flow.isInvariant_unstableSet _ p τ hy) (fun _ ↦ hd _) hd.continuous.continuousAt
+      linarith
+
 /-- **Tangent cones of stable sets below a level are unchanged.** If the family is supported where
 `f > c`, then at a point `y` with `f y < c` where `f` is continuous, the tangent cone of the stable
 set of `q` for the perturbed flow is that for the flow of `f`. -/
@@ -571,10 +680,9 @@ theorem tangentConeAt_stableSet_perturb (hf : LipschitzWith K (∇ f)) {s : Eucl
     (hc : ∀ i, tsupport (h i) ⊆ f ⁻¹' Ioi c) (q : E) {y : E} (hy : f y < c)
     (hfy : ContinuousAt f y) :
     tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow (perturb f h s) hf') q) y =
-      tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow f hf) q) y := by
-  have hN : f ⁻¹' Iic c ∈ 𝓝 y := hfy.preimage_mem_nhds (Iic_mem_nhds hy)
-  rw [← tangentConeAt_inter_nhds hN, stableSet_perturb_inter_preimage_Iic hf hf' hc q,
-    tangentConeAt_inter_nhds hN]
+      tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow f hf) q) y :=
+  tangentConeAt_congr (nhdsWithin_eq_nhdsWithin' (hfy.preimage_mem_nhds (Iic_mem_nhds hy))
+    (stableSet_perturb_inter_preimage_Iic hf hf' hc q))
 
 /-- **Tangent cones of unstable sets above a level are unchanged.** If the family is supported
 where `f < c`, then at a point `y` with `c < f y` where `f` is continuous, the tangent cone of the
@@ -584,10 +692,9 @@ theorem tangentConeAt_unstableSet_perturb (hf : LipschitzWith K (∇ f)) {s : Eu
     (hc : ∀ i, tsupport (h i) ⊆ f ⁻¹' Iio c) (p : E) {y : E} (hy : c < f y)
     (hfy : ContinuousAt f y) :
     tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow (perturb f h s) hf') p) y =
-      tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow f hf) p) y := by
-  have hN : f ⁻¹' Ici c ∈ 𝓝 y := hfy.preimage_mem_nhds (Ici_mem_nhds hy)
-  rw [← tangentConeAt_inter_nhds hN, unstableSet_perturb_inter_preimage_Ici hf hf' hc p,
-    tangentConeAt_inter_nhds hN]
+      tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow f hf) p) y :=
+  tangentConeAt_congr (nhdsWithin_eq_nhdsWithin' (hfy.preimage_mem_nhds (Ici_mem_nhds hy))
+    (unstableSet_perturb_inter_preimage_Ici hf hf' hc p))
 
 /-- **A perturbation above a source keeps its connecting trajectories.** If the supports of the
 family lie above the level `c₁` of `f` and `f p < c₁`, then a point of the unstable set of `p` and
@@ -1009,6 +1116,27 @@ theorem fst_fderiv_perturbedFlow_apply_eq_neg_integral (hfs : ContDiff ℝ 2 f)
     _ = -M T (∫ σ in (0 : ℝ)..T, N σ (b σ)) := by rw [← hFTC, map_neg]
 
 /-- **The parameter derivative only sees the functions of the family.** If `h' k = h (e k)` for
+every `k`, then at the parameter `0` the derivative of the perturbed flow for `h'` in a parameter
+direction `d` is that for `h` in the direction `c` that collects the coefficients of `d` on the
+members equal to `h i`: `c i = ∑_{e k = i} d k`. -/
+theorem fst_fderiv_perturbedFlow_inr_eq {κ : Type*} [Fintype κ] [DecidableEq ι] {h' : κ → E → ℝ}
+    (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f)) (hh : ∀ i, ContDiff ℝ 2 (h i))
+    (hc : ∀ i, HasCompactSupport (h i)) (hh' : ∀ k, ContDiff ℝ 2 (h' k))
+    (hc' : ∀ k, HasCompactSupport (h' k)) (e : κ → ι) (he : ∀ k, h' k = h (e k)) (x : E)
+    (T : ℝ) {c : EuclideanSpace ℝ ι} {d : EuclideanSpace ℝ κ}
+    (hcd : ∀ i, c i = ∑ k with e k = i, d k) :
+    (fderiv ℝ (perturbedFlow f h hf hh hc T) (x, 0) (0, c)).1 =
+      (fderiv ℝ (perturbedFlow f h' hf hh' hc' T) (x, 0) (0, d)).1 := by
+  have hsum : ∀ y, ∑ i, c i • ∇ (h i) y = ∑ k, d k • ∇ (h' k) y := fun y ↦ by
+    simp_rw [hcd, Finset.sum_smul, he]
+    rw [← Finset.sum_fiberwise Finset.univ e]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k hk ↦ by
+      rw [(Finset.mem_filter.1 hk).2]
+  rw [fst_fderiv_perturbedFlow_apply_eq_neg_integral hfs hf hh hc,
+    fst_fderiv_perturbedFlow_apply_eq_neg_integral hfs hf hh' hc']
+  simp only [hsum]
+
+/-- **The parameter derivative only sees the functions of the family.** If `h' k = h (e k)` for
 every `k`, then at the parameter `0` the range of the parameter derivative of the perturbed flow
 for `h'` is contained in that for `h`. -/
 theorem range_fst_fderiv_perturbedFlow_inr_le {κ : Type*} [Fintype κ] {h' : κ → E → ℝ}
@@ -1024,20 +1152,9 @@ theorem range_fst_fderiv_perturbedFlow_inr_le {κ : Type*} [Fintype κ] {h' : κ
           (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))) : EuclideanSpace ℝ ι →ₗ[ℝ] E) := by
   classical
   rintro _ ⟨d, rfl⟩
-  set c : EuclideanSpace ℝ ι := WithLp.toLp 2 fun i ↦ ∑ k with e k = i, d k
-  have hci : ∀ i, c i = ∑ k with e k = i, d k := fun i ↦ by simp [c]
-  -- The direction `c` collects the coefficients of `d` on the members of `h'` equal to `h i`.
-  have hsum : ∀ y, ∑ i, c i • ∇ (h i) y = ∑ k, d k • ∇ (h' k) y := fun y ↦ by
-    simp_rw [hci, Finset.sum_smul, he]
-    rw [← Finset.sum_fiberwise Finset.univ e]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k hk ↦ by
-      rw [(Finset.mem_filter.1 hk).2]
-  refine ⟨c, ?_⟩
-  simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    ContinuousLinearMap.inr_apply, ContinuousLinearMap.coe_fst']
-  rw [fst_fderiv_perturbedFlow_apply_eq_neg_integral hfs hf hh hc,
-    fst_fderiv_perturbedFlow_apply_eq_neg_integral hfs hf hh' hc']
-  simp only [hsum]
+  refine ⟨WithLp.toLp 2 fun i ↦ ∑ k with e k = i, d k, ?_⟩
+  simpa using fst_fderiv_perturbedFlow_inr_eq hfs hf hh hc hh' hc' e he x T (d := d)
+    (c := WithLp.toLp 2 fun i ↦ ∑ k with e k = i, d k) fun i ↦ rfl
 
 /-- **The re-centred perturbed flow.** For a parameter `s₀` of norm less than `1`, the first
 component of the perturbed flow of `f` near `(x, s₀)` is the first component of the perturbed flow
@@ -1096,6 +1213,99 @@ theorem fst_fderiv_perturbedFlow_apply_eq_neg_integral_of_norm_lt (hfs : ContDif
     fderiv.fst hΨ] at hshift
   exact (congrArg (· (0, e)) hshift).symm
 
+/-- **The parameter derivative once the orbit has left the supports.** For a parameter `s₀` of
+norm less than `1`, if after the time `T` and up to the time `T + t` the orbit of `x` under the
+flow of `f_{s₀}` avoids the supports of the members `hᵢ` with `eᵢ ≠ 0`, then the derivative of the
+time-`(T + t)` perturbed flow in the parameter direction `e` is the image under `Dφ_t(φ_T x)` of
+the derivative of the time-`T` perturbed flow in that direction. -/
+theorem fst_fderiv_perturbedFlow_add_apply (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
+    (hh : ∀ i, ContDiff ℝ 2 (h i)) (hc : ∀ i, HasCompactSupport (h i))
+    {s₀ : EuclideanSpace ℝ ι} (hs₀ : ‖s₀‖ < 1) {K' : ℝ≥0}
+    (hf' : LipschitzWith K' (∇ (perturb f h s₀))) (x : E) (e : EuclideanSpace ℝ ι) {T t : ℝ}
+    (ht : 0 ≤ t) (he : ∀ σ ∈ Icc T (T + t), ∀ i, e i ≠ 0 →
+      negativeGradientFlow (perturb f h s₀) hf' σ x ∉ tsupport (h i)) :
+    (fderiv ℝ (perturbedFlow f h hf hh hc (T + t)) (x, s₀) (0, e)).1 =
+      fderiv ℝ (negativeGradientFlow (perturb f h s₀) hf' t)
+        (negativeGradientFlow (perturb f h s₀) hf' T x)
+        (fderiv ℝ (perturbedFlow f h hf hh hc T) (x, s₀) (0, e)).1 := by
+  have hgs : ContDiff ℝ 2 (perturb f h s₀) := contDiff_perturb hfs hh s₀
+  rw [fst_fderiv_perturbedFlow_apply_eq_neg_integral_of_norm_lt hfs hf hh hc hs₀ hf',
+    fst_fderiv_perturbedFlow_apply_eq_neg_integral_of_norm_lt hfs hf hh hc hs₀ hf']
+  set φ := negativeGradientFlow (perturb f h s₀) hf'
+  set g : ℝ → E := fun σ ↦ fderiv ℝ (φ (-σ)) (φ σ x) (∑ i, e i • ∇ (h i) (φ σ x))
+  have hg : Continuous g :=
+    (continuous_fderiv_negativeGradientFlow_neg _ hf' hgs x).clm_apply
+      (continuous_finsetSum _ fun i _ ↦ continuous_const.smul
+        (((hh i).gradient_right (m := 1) (by norm_num)).continuous.comp
+          (φ.continuous continuous_id continuous_const)))
+  -- After the time `T` the integrand vanishes.
+  have hzero : ∀ σ ∈ uIcc T (T + t), g σ = 0 := fun σ hσ ↦ by
+    rw [uIcc_of_le (by linarith)] at hσ
+    have hsum : ∑ i, e i • ∇ (h i) (φ σ x) = 0 := Finset.sum_eq_zero fun i _ ↦ by
+      by_cases hei : e i = 0
+      · simp [hei]
+      · simp [gradient, fderiv_of_notMem_tsupport ℝ (he σ hσ i hei)]
+    simp only [g, hsum, map_zero]
+  have hsplit : ∫ σ in (0 : ℝ)..T + t, g σ = ∫ σ in (0 : ℝ)..T, g σ := by
+    rw [← intervalIntegral.integral_add_adjacent_intervals (hg.intervalIntegrable 0 T)
+      (hg.intervalIntegrable T (T + t)), intervalIntegral.integral_congr hzero,
+      intervalIntegral.integral_zero, add_zero]
+  have hcomp : fderiv ℝ (φ (T + t)) x = (fderiv ℝ (φ t) (φ T x)).comp (fderiv ℝ (φ T) x) := by
+    simpa only [add_comm T t] using Flow.fderiv_add
+      (differentiable_negativeGradientFlow_apply _ hf' hgs t _)
+      (differentiable_negativeGradientFlow_apply _ hf' hgs T x)
+  rw [hsplit, hcomp, ContinuousLinearMap.comp_apply, map_neg]
+
+/-- **Spanning persists once the orbit has left the supports.** For a parameter `s₀` of norm less
+than `1` and a continuous linear map `L` of directions into the parameter space, if the parameter
+derivative of the time-`T` perturbed flow at `(x, s₀)` in the directions `L v` spans `E` together
+with the flow direction, and from the time `T` to the time `T + t` the orbit of `x` under the flow
+of `f_{s₀}` avoids the supports of the members `hᵢ` that these directions move, then the same holds
+at the time `T + t`: the derivative of the flow carries the one span onto the other. -/
+theorem range_fderiv_perturbedFlow_add_comp_sup_span_eq_top {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
+    (hh : ∀ i, ContDiff ℝ 2 (h i)) (hc : ∀ i, HasCompactSupport (h i))
+    (L : V →L[ℝ] EuclideanSpace ℝ ι) {s₀ : EuclideanSpace ℝ ι} (hs₀ : ‖s₀‖ < 1) {K' : ℝ≥0}
+    (hf' : LipschitzWith K' (∇ (perturb f h s₀))) (x : E) {T t : ℝ} (ht : 0 ≤ t)
+    (he : ∀ σ ∈ Icc T (T + t), ∀ v i, L v i ≠ 0 →
+      negativeGradientFlow (perturb f h s₀) hf' σ x ∉ tsupport (h i))
+    (hspan : LinearMap.range ((((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+          ((fderiv ℝ (perturbedFlow f h hf hh hc T) (x, s₀)).comp
+            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))).comp L) : V →ₗ[ℝ] E) ⊔
+        (ℝ ∙ ∇ (perturb f h s₀) (perturbedFlow f h hf hh hc T (x, s₀)).1) = ⊤) :
+    LinearMap.range ((((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+          ((fderiv ℝ (perturbedFlow f h hf hh hc (T + t)) (x, s₀)).comp
+            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))).comp L) : V →ₗ[ℝ] E) ⊔
+        (ℝ ∙ ∇ (perturb f h s₀) (perturbedFlow f h hf hh hc (T + t) (x, s₀)).1) = ⊤ := by
+  have hgs : ContDiff ℝ 2 (perturb f h s₀) := contDiff_perturb hfs hh s₀
+  have hd : Differentiable ℝ f := hfs.differentiable (by norm_num)
+  have hΦ : ∀ τ, (perturbedFlow f h hf hh hc τ (x, s₀)).1 =
+      negativeGradientFlow (perturb f h s₀) hf' τ x := fun τ ↦ by
+    rw [perturbedFlow_apply_of_norm_le hd hf hh hc hs₀.le hf']
+  rw [hΦ] at hspan ⊢
+  set φ := negativeGradientFlow (perturb f h s₀) hf'
+  obtain ⟨A, hA⟩ := φ.isInvertible_fderiv (t := t) (x := φ T x)
+    (differentiable_negativeGradientFlow_apply _ hf' hgs _ _)
+    (differentiable_negativeGradientFlow_apply _ hf' hgs _ _)
+  -- The parameter derivative at `T + t` is that at `T` followed by `Dφ_t(φ_T x)`.
+  have hX : (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+        ((fderiv ℝ (perturbedFlow f h hf hh hc (T + t)) (x, s₀)).comp
+          (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))).comp L) =
+      (fderiv ℝ (φ t) (φ T x)).comp (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+        ((fderiv ℝ (perturbedFlow f h hf hh hc T) (x, s₀)).comp
+          (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))).comp L) := by
+    ext v
+    simpa using fst_fderiv_perturbedFlow_add_apply hfs hf hh hc hs₀ hf' x (L v) ht
+      fun σ hσ i hi ↦ he σ hσ v i hi
+  have hgrad : φ (T + t) x = φ t (φ T x) := by rw [add_comm, Flow.map_add]
+  have hv : (ℝ ∙ ∇ (perturb f h s₀) (φ (T + t) x)) =
+      (ℝ ∙ ∇ (perturb f h s₀) (φ T x)).map (fderiv ℝ (φ t) (φ T x) : E →ₗ[ℝ] E) := by
+    rw [Submodule.map_span, Set.image_singleton, ContinuousLinearMap.coe_coe, hgrad,
+      fderiv_negativeGradientFlow_apply_gradient _ hf' hgs]
+  rw [hX, ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp, hv, ← Submodule.map_sup,
+    hspan, Submodule.map_top, LinearMap.range_eq_top, ContinuousLinearMap.coe_coe, ← hA]
+  exact A.surjective
+
 /-- **Orbits stay in an open set under small perturbations, uniformly on compact sets.** If the
 negative-gradient flow of `f` carries every pair `(t, x)` of a compact set `S` of times and points
 into an open set `U`, then for all sufficiently small `s` so does the negative-gradient flow of
@@ -1141,96 +1351,47 @@ theorem exists_pos_forall_mapsTo_negativeGradientFlow_perturb (hd : Differentiab
   exact ⟨δ, hδ, fun s hs K' hf' x hx ↦
     hmem s hs hf' (T, x) (mk_mem_prod (mem_singleton T) hx)⟩
 
-section SecondFamily
-
-variable {κ : Type*} [Fintype κ] {k : κ → E → ℝ}
-
-/-- **A perturbation that an orbit segment avoids does not change the perturbed flow along it.**
-If the orbit of `x` under the negative-gradient flow of `f` avoids the supports of a family `k`
-between the times `0` and `T`, then for all sufficiently small parameters `s` the time-`T` maps of
-the perturbed flows of `f` and of `perturb f k s₀` by a second family `h` agree at `(x, s)`. -/
-theorem eventually_perturbedFlow_perturb_apply_eq (hfs : ContDiff ℝ 2 f)
+/-- **Orbits stay below a level after the time `T`, for small parameters.** If the flow of `f`
+carries a compact set `C` at the time `T` below the level `c₁`, then for small parameters the flow
+of the perturbation keeps the points of `C` below `c₁` (for `f`) at every time after `T`. -/
+theorem exists_pos_forall_value_negativeGradientFlow_perturb_lt (hd : Differentiable ℝ f)
     (hf : LipschitzWith K (∇ f)) (hh : ∀ i, ContDiff ℝ 2 (h i))
-    (hc : ∀ i, HasCompactSupport (h i)) (hk : ∀ j, ContDiff ℝ 2 (k j))
-    (s₀ : EuclideanSpace ℝ κ) {K₀ : ℝ≥0} (hg : LipschitzWith K₀ (∇ (perturb f k s₀))) {x : E}
-    {T : ℝ} (hx : ∀ τ ∈ uIcc 0 T, ∀ j, negativeGradientFlow f hf τ x ∉ tsupport (k j)) :
-    ∀ᶠ s in 𝓝 (0 : EuclideanSpace ℝ ι),
-      perturbedFlow (perturb f k s₀) h hg hh hc T (x, s) =
-        perturbedFlow f h hf hh hc T (x, s) := by
-  have hd : Differentiable ℝ f := hfs.differentiable (by norm_num)
-  have hdg : Differentiable ℝ (perturb f k s₀) :=
-    (contDiff_perturb hfs hk s₀).differentiable (by norm_num)
-  have hU : IsOpen (⋂ j, (tsupport (k j))ᶜ) :=
-    isOpen_iInter_of_finite fun j ↦ (isClosed_tsupport _).isOpen_compl
-  obtain ⟨δ, hδ, hmem⟩ := exists_pos_forall_negativeGradientFlow_perturb_mem hd hf hh hc
-    (isCompact_uIcc.prod isCompact_singleton) hU (S := uIcc 0 T ×ˢ {x}) fun z hz ↦ by
-      rw [mem_singleton_iff.1 (mem_prod.1 hz).2]
-      exact mem_iInter.2 fun j ↦ hx z.1 (mem_prod.1 hz).1 j
-  filter_upwards [Metric.ball_mem_nhds (0 : EuclideanSpace ℝ ι) hδ,
-    Metric.closedBall_mem_nhds (0 : EuclideanSpace ℝ ι) one_pos] with s hsδ hs1
-  have hs1' : ‖s‖ ≤ 1 := by simpa using hs1
-  obtain ⟨K₁, hf₁⟩ := exists_lipschitzWith_gradient_perturb hd hf hh hc s
-  obtain ⟨K₂, hf₂⟩ := exists_lipschitzWith_gradient_perturb hdg hg hh hc s
-  rw [perturbedFlow_apply_of_norm_le hdg hg hh hc hs1' hf₂,
-    perturbedFlow_apply_of_norm_le hd hf hh hc hs1' hf₁]
-  -- The two functions differ by the family `k`, whose supports the orbit avoids.
-  have key : ∀ (F : E → ℝ) {K' : ℝ≥0} (hF : LipschitzWith K' (∇ F)),
-      F = perturb (perturb f h s) k s₀ →
-        negativeGradientFlow F hF T x = negativeGradientFlow (perturb f h s) hf₁ T x := by
-    rintro F K' hF rfl
-    exact negativeGradientFlow_perturb_apply_eq hf₁ hF fun τ hτ j ↦
-      mem_iInter.1 (hmem s (mem_ball_zero_iff.1 hsδ) hf₁ (τ, x)
-        (mk_mem_prod hτ (mem_singleton x))) j
-  rw [key _ hf₂ (perturb_perturb_comm f k h s₀ s)]
+    (hc : ∀ i, HasCompactSupport (h i)) {C : Set E} (hC : IsCompact C) {T c₁ : ℝ}
+    (hT : ∀ x ∈ C, f (negativeGradientFlow f hf T x) < c₁) :
+    ∃ δ > 0, ∀ s : EuclideanSpace ℝ ι, ‖s‖ < δ → ∀ ⦃K' : ℝ≥0⦄
+      (hf' : LipschitzWith K' (∇ (perturb f h s))), ∀ x ∈ C, ∀ σ, T ≤ σ →
+        f (negativeGradientFlow (perturb f h s) hf' σ x) < c₁ := by
+  obtain rfl | hne := C.eq_empty_or_nonempty
+  · exact ⟨1, one_pos, fun s _ K' hf' x hx ↦ absurd hx (notMem_empty x)⟩
+  -- The largest value `m < c₁` of `f` on the time-`T` image of `C`, and a margin `η`.
+  have hK : IsCompact (negativeGradientFlow f hf T '' C) :=
+    hC.image ((negativeGradientFlow f hf).continuous_toFun T)
+  obtain ⟨_, ⟨y, hyC, rfl⟩, hmax⟩ := hK.exists_isMaxOn (hne.image _) hd.continuous.continuousOn
+  set m := f (negativeGradientFlow f hf T y)
+  set η := (c₁ - m) / 4
+  have hmc : m < c₁ := hT y hyC
+  have hηd : c₁ - m = 4 * η := by simp only [η]; ring
+  have hη : 0 < η := by linarith
+  obtain ⟨δ', hδ', hM⟩ := exists_pos_forall_abs_perturb_sub_le (f := f)
+    (fun i ↦ (hh i).continuous) hc hη
+  obtain ⟨δ, hδ, hmaps⟩ := exists_pos_forall_mapsTo_negativeGradientFlow_perturb hd hf hh hc hC
+    (hd.continuous.isOpen_preimage _ isOpen_Iio) (U := f ⁻¹' Iio (m + η)) (T := T)
+    fun x hx ↦ by
+      have h1 : f (negativeGradientFlow f hf T x) ≤ m := hmax (mem_image_of_mem _ hx)
+      simp only [mem_preimage, mem_Iio]
+      linarith
+  refine ⟨min δ δ', lt_min hδ hδ', fun s hs K' hf' x hx σ hσ ↦ ?_⟩
+  have h1 := hmaps s (hs.trans_le (min_le_left _ _)) hf' hx
+  have h2 : perturb f h s (negativeGradientFlow (perturb f h s) hf' σ x) ≤
+      perturb f h s (negativeGradientFlow (perturb f h s) hf' T x) :=
+    negativeGradientFlow_orbit_antitone _ hf' x hσ
+  have hs' : ‖s‖ < δ' := hs.trans_le (min_le_right _ _)
+  have h3 := hM s hs' (negativeGradientFlow (perturb f h s) hf' σ x)
+  have h4 := hM s hs' (negativeGradientFlow (perturb f h s) hf' T x)
+  rw [abs_le] at h3 h4
+  simp only [mem_preimage, mem_Iio] at h1
+  linarith
 
-/-- **A perturbation that an orbit segment avoids does not change the parameter derivative.** If
-the orbit of `x` under the negative-gradient flow of `f` avoids the supports of a family `k`
-between the times `0` and `T`, the derivative at the parameter `0` of the time-`T` perturbed flow
-by a second family `h` is the same for `f` and for `perturb f k s₀`. -/
-theorem fderiv_perturbedFlow_perturb_comp_inr (hfs : ContDiff ℝ 2 f)
-    (hf : LipschitzWith K (∇ f)) (hh : ∀ i, ContDiff ℝ 2 (h i))
-    (hc : ∀ i, HasCompactSupport (h i)) (hk : ∀ j, ContDiff ℝ 2 (k j))
-    (s₀ : EuclideanSpace ℝ κ) {K₀ : ℝ≥0} (hg : LipschitzWith K₀ (∇ (perturb f k s₀))) {x : E}
-    {T : ℝ} (hx : ∀ τ ∈ uIcc 0 T, ∀ j, negativeGradientFlow f hf τ x ∉ tsupport (k j)) :
-    (fderiv ℝ (perturbedFlow (perturb f k s₀) h hg hh hc T) (x, 0)).comp
-        (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)) =
-      (fderiv ℝ (perturbedFlow f h hf hh hc T) (x, 0)).comp
-        (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)) := by
-  have hslice : ∀ {F : E → ℝ} {K' : ℝ≥0} (hF : LipschitzWith K' (∇ F)), ContDiff ℝ 2 F →
-      HasFDerivAt (fun s : EuclideanSpace ℝ ι ↦ perturbedFlow F h hF hh hc T (x, s))
-        ((fderiv ℝ (perturbedFlow F h hF hh hc T) (x, 0)).comp
-          (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι))) 0 := fun hF hFs ↦
-    (((contDiff_perturbedFlow hFs hF hh hc).differentiable one_ne_zero).comp
-      ((differentiable_const T).prodMk differentiable_id) (x, 0)).hasFDerivAt.comp 0
-      (hasFDerivAt_prodMk_right x 0)
-  rw [← (hslice hg (contDiff_perturb hfs hk s₀)).fderiv, ← (hslice hf hfs).fderiv]
-  exact Filter.EventuallyEq.fderiv_eq
-    (eventually_perturbedFlow_perturb_apply_eq hfs hf hh hc hk s₀ hg hx)
-
-/-- **A perturbation that an orbit segment avoids does not change universal transversality.** If
-the orbit of `x` under the negative-gradient flow of `f` avoids the supports of a family `k`
-between the times `0` and `T`, the span of the parameter derivative of the time-`T` perturbed flow
-by a second family `h` and of the flow direction is the same for `perturb f k s₀` as for `f`. -/
-theorem range_fst_fderiv_perturbedFlow_perturb_sup_span (hfs : ContDiff ℝ 2 f)
-    (hf : LipschitzWith K (∇ f)) (hh : ∀ i, ContDiff ℝ 2 (h i))
-    (hc : ∀ i, HasCompactSupport (h i)) (hk : ∀ j, ContDiff ℝ 2 (k j))
-    (s₀ : EuclideanSpace ℝ κ) {K₀ : ℝ≥0} (hg : LipschitzWith K₀ (∇ (perturb f k s₀))) {x : E}
-    {T : ℝ} (hx : ∀ τ ∈ uIcc 0 T, ∀ j, negativeGradientFlow f hf τ x ∉ tsupport (k j)) :
-    LinearMap.range (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
-          ((fderiv ℝ (perturbedFlow (perturb f k s₀) h hg hh hc T) (x, 0)).comp
-            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))) :
-            EuclideanSpace ℝ ι →ₗ[ℝ] E) ⊔
-        (ℝ ∙ ∇ (perturb f k s₀) (negativeGradientFlow (perturb f k s₀) hg T x)) =
-      LinearMap.range (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
-          ((fderiv ℝ (perturbedFlow f h hf hh hc T) (x, 0)).comp
-            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))) :
-            EuclideanSpace ℝ ι →ₗ[ℝ] E) ⊔
-        (ℝ ∙ ∇ f (negativeGradientFlow f hf T x)) := by
-  rw [fderiv_perturbedFlow_perturb_comp_inr hfs hf hh hc hk s₀ hg hx,
-    negativeGradientFlow_perturb_apply_eq hf hg hx,
-    gradient_perturb_of_forall_notMem_tsupport s₀ (hx T right_mem_uIcc)]
-
-end SecondFamily
 
 end ParameterDerivative
 

@@ -17,7 +17,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.
 Metric compatibility expresses the differential of the squared norm of a section through its
 covariant derivative. Cauchy--Schwarz then gives
 `|grad |σ|²|² ≤ 4 |σ|² |∇σ|²`, with the Hilbert--Schmidt norm on `∇σ`. Away from the zero locus,
-the same calculation gives Kato's inequality `|grad |σ||² ≤ |∇σ|²`.
+the same calculation gives Kato's inequality `|grad |σ||² ≤ |∇σ|²`. For the inner product of two
+sections it gives `|grad ⟪σ, τ⟫|² ≤ 2 |τ|² |∇σ|² + 2 |σ|² |∇τ|²`.
 
 These estimates control gradient cross terms in localized tensor-energy arguments.
 
@@ -108,6 +109,28 @@ theorem norm_sq_mgradient_norm_sq_le (hcov : cov.IsMetricCompatible)
   have h := real_inner_mul_inner_self_le (cov σ x (b i)) (σ x)
   simp only [real_inner_self_eq_norm_sq] at h
   nlinarith only [h]
+
+/-- **The gradient of the inner product of two sections.** For a metric connection and sections
+`σ` and `τ` differentiable at `x`, `|grad ⟪σ, τ⟫|² ≤ 2 |τ|² |∇σ|² + 2 |σ|² |∇τ|²` at `x`, with the
+squared Hilbert--Schmidt norms of the covariant derivatives. -/
+theorem norm_sq_mgradient_inner_le (hcov : cov.IsMetricCompatible) {τ : Π x : M, V x}
+    (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
+    ‖TauCeti.Manifold.mgradient I (fun y ↦ ⟪σ y, τ y⟫) x‖ ^ 2 ≤
+      2 * ‖τ x‖ ^ 2 * cov.innerCovariantDerivative σ σ x +
+        2 * ‖σ x‖ ^ 2 * cov.innerCovariantDerivative τ τ x := by
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  rw [← b.sum_sq_inner_left, cov.innerCovariantDerivative_eq_sum σ σ x b,
+    cov.innerCovariantDerivative_eq_sum τ τ x b, Finset.mul_sum, Finset.mul_sum,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  have hd : mvfderiv I (fun y ↦ ⟪σ y, τ y⟫) x (b i) =
+      ⟪cov σ x (b i), τ x⟫ + ⟪σ x, cov τ x (b i)⟫ :=
+    hcov.mvfderiv_inner_eq (fun _ ↦ b i) hσ hτ
+  simp only [TauCeti.Manifold.inner_mgradient, hd]
+  have h₁ := real_inner_mul_inner_self_le (cov σ x (b i)) (τ x)
+  have h₂ := real_inner_mul_inner_self_le (σ x) (cov τ x (b i))
+  simp only [real_inner_self_eq_norm_sq] at h₁ h₂ ⊢
+  nlinarith [sq_nonneg (⟪cov σ x (b i), τ x⟫ - ⟪σ x, cov τ x (b i)⟫)]
 
 /-- Kato's inequality for the norm of a differentiable section away from its zero locus. -/
 theorem norm_sq_mgradient_norm_le (hcov : cov.IsMetricCompatible)

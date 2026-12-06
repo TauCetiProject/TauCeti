@@ -43,6 +43,8 @@ on a choice of charts or frames.
   fibre norm.
 * `TauCeti.LpSection 𝕜 F E p μ`: its quotient by the sections vanishing almost everywhere, with
   `TauCeti.LpSection.mk` building classes of sections and a coercion choosing representatives.
+* `TauCeti.LpSection.castₗᵢ`: the linear isometry `Lᵖ(E, μ) ≃ₗᵢ[𝕜] Lᵖ(E, ν)` along an equality
+  of measures `μ = ν`.
 * `TauCeti.IsMeasurableIsometricFrame.lpSectionEquiv`: the linear isometry
   `LpSection 𝕜 F E p μ ≃ₗᵢ[𝕜] Lp V p μ` given by a measurable isometric frame.
 
@@ -373,6 +375,35 @@ instance : NormedSpace 𝕜 (LpSection 𝕜 F E p μ) where
       ((coeFn_smul f c).mono fun x hx ↦ by simp [hx, norm_smul]), eLpNorm_const_smul,
       ENNReal.toReal_mul]
     simp
+
+variable {ν : Measure B}
+
+/-- **Equal measures give isometrically identical `Lᵖ` spaces of sections**: the transport of
+`Lᵖ(E, μ)` to `Lᵖ(E, ν)` along `μ = ν`, as a linear isometric equivalence, as
+`TauCeti.castLpₗᵢ` does for `MeasureTheory.Lp`. It does not move representatives
+(`TauCeti.LpSection.coeFn_castₗᵢ`). -/
+def castₗᵢ (h : μ = ν) : LpSection 𝕜 F E p μ ≃ₗᵢ[𝕜] LpSection 𝕜 F E p ν :=
+  h.rec (motive := fun m _ ↦ LpSection 𝕜 F E p μ ≃ₗᵢ[𝕜] LpSection 𝕜 F E p m)
+    (LinearIsometryEquiv.refl 𝕜 _)
+
+/-- Transporting along `rfl` is the identity. -/
+@[simp]
+theorem castₗᵢ_refl : castₗᵢ (rfl : μ = μ) = LinearIsometryEquiv.refl 𝕜
+    (LpSection 𝕜 F E p μ) :=
+  (rfl)
+
+/-- The inverse of the isometric transport is the transport along the reversed equality. -/
+@[simp]
+theorem castₗᵢ_symm (h : μ = ν) :
+    (castₗᵢ h).symm = castₗᵢ (𝕜 := 𝕜) (F := F) (E := E) (p := p) h.symm := by
+  subst h
+  rfl
+
+/-- **The isometric transport does not move representatives.** -/
+@[simp]
+theorem coeFn_castₗᵢ (h : μ = ν) (x : B) : castₗᵢ h f x = f x := by
+  subst h
+  rfl
 
 end LpSection
 

@@ -79,7 +79,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   rational.
 * `Circle.denseRange_zpow_of_not_isOfFinOrder`: the integer powers of a point of infinite order are
   dense in the circle.
-* `Circle.exp_neg_arg_mul_self`: rotating `x : ℂ` by `exp (-i arg x)` gives `‖x‖`.
+* `Circle.exp_neg_arg_mul_self`: rotating `x : ℂ` by `exp (-i arg x)` gives `‖x‖`, and
+  `Circle.continuousAt_exp_neg_arg`: the phase `x ↦ exp (-i arg x)` is continuous away from `0`.
 * `Circle.inv_eq_self_iff`: the points of the circle equal to their inverses are `1` and `-1`,
   and `Circle.sq_eq_one_iff`: so are its square roots of unity.
 * `Circle.instInfinite`: the circle is infinite.
@@ -306,6 +307,22 @@ theorem exp_neg_arg_mul_self (x : ℂ) : (exp (-Complex.arg x) : ℂ) * x = ‖x
   rw [mul_left_comm, ← Complex.exp_add]
   push_cast
   rw [neg_mul, neg_add_cancel, Complex.exp_zero, mul_one]
+
+/-- Away from `0`, the phase `exp (-i arg x)` is `‖x‖ / x`. -/
+theorem coe_exp_neg_arg {x : ℂ} (hx : x ≠ 0) : (exp (-Complex.arg x) : ℂ) = ‖x‖ / x :=
+  (eq_div_iff hx).2 (exp_neg_arg_mul_self x)
+
+/-- The phase `x ↦ exp (-i arg x)` is continuous away from `0`. -/
+theorem continuousAt_exp_neg_arg {x : ℂ} (hx : x ≠ 0) :
+    ContinuousAt (fun c : ℂ => exp (-Complex.arg c)) x := by
+  refine Topology.IsInducing.subtypeVal.continuousAt_iff.2 <|
+    ((Complex.continuous_ofReal.comp continuous_norm).continuousAt.div continuousAt_id hx).congr ?_
+  filter_upwards [isOpen_ne.mem_nhds hx] with c hc
+  exact (coe_exp_neg_arg hc).symm
+
+/-- The phase `x ↦ exp (-i arg x)` is continuous on the punctured plane. -/
+theorem continuousOn_exp_neg_arg : ContinuousOn (fun c : ℂ => exp (-Complex.arg c)) {0}ᶜ :=
+  fun _ hx => (continuousAt_exp_neg_arg hx).continuousWithinAt
 
 /-- Every point of the circle is a square on the circle. -/
 theorem isSquare (z : Circle) : IsSquare z :=

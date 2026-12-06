@@ -200,7 +200,7 @@ theorem isHomogeneous_mapRange_aeval_X_fullGradedPiece :
     LinearMap.IsHomogeneous
       (Finsupp.mapRange.linearMap
         (aeval fun _ : Basepoint => (Polynomial.X : Polynomial (ZMod 2))).toLinearMap)
-      (H.fullGradedPiece gr) (H.minusGradedPiece gr) 0 := by
+      (H.fullGradedPiece gr) (H.minusGradedPiece (ZMod 2) gr) 0 := by
   refine LinearMap.isHomogeneous_span_iff.2 ?_
   rintro q _ ⟨⟨x, m⟩, hm, rfl⟩
   have haeval : aeval (fun _ : Basepoint => (Polynomial.X : Polynomial (ZMod 2)))
@@ -215,7 +215,7 @@ theorem isHomogeneous_mapRange_aeval_X_fullGradedPiece :
 degree-`q` piece of the full complex to the degree-`q` piece of `CF̂`. -/
 theorem isHomogeneous_mapRange_constantCoeff_fullGradedPiece :
     LinearMap.IsHomogeneous (Finsupp.mapRange.linearMap (lcoeff (ZMod 2) 0))
-      (H.fullGradedPiece gr) (H.hatGrading gr).piece 0 := by
+      (H.fullGradedPiece gr) (H.hatGrading (ZMod 2) gr).piece 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
   rw [mem_fullGradedPiece_iff] at hc
   rw [add_zero, InternalGrading.mem_finsupp_piece_iff]
@@ -227,14 +227,14 @@ full complex to the degree-`q` piece of `CF⁻`. -/
 theorem mapRange_aeval_X_mem_minusGradedPiece {q : ℚ}
     {c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)} (hc : c ∈ H.fullGradedPiece gr q) :
     Finsupp.mapRange (aeval fun _ => (Polynomial.X : Polynomial (ZMod 2))) (map_zero _) c ∈
-      H.minusGradedPiece gr q := by
+      H.minusGradedPiece (ZMod 2) gr q := by
   simpa using isHomogeneous_mapRange_aeval_X_fullGradedPiece.map_mem hc
 
 /-- **Setting every variable to `0` preserves the degree**: taking constant coefficients maps the
 degree-`q` piece of the full complex to the degree-`q` piece of `CF̂`. -/
 theorem mapRange_constantCoeff_mem_hatGrading_piece_of_mem_fullGradedPiece {q : ℚ}
     {c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)} (hc : c ∈ H.fullGradedPiece gr q) :
-    Finsupp.mapRange constantCoeff (map_zero _) c ∈ (H.hatGrading gr).piece q := by
+    Finsupp.mapRange constantCoeff (map_zero _) c ∈ (H.hatGrading (ZMod 2) gr).piece q := by
   simpa [constantCoeff_eq] using
     isHomogeneous_mapRange_constantCoeff_fullGradedPiece.map_mem hc
 

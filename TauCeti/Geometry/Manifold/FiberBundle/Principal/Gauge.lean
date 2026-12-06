@@ -10,6 +10,10 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm
 public import TauCeti.Topology.FiberBundle.Principal.Equiv
+public import TauCeti.Geometry.Lie.Exponential.Basic
+public import TauCeti.Topology.Algebra.ConstMulAction.ComponentStabilizer
+import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
+import TauCeti.Geometry.Lie.Exponential.Smoothness
 import TauCeti.Geometry.Lie.Subgroup.Center
 
 /-!
@@ -37,7 +41,9 @@ bundles `p ↦ p · u(p)` (`TauCeti.PrincipalBundle.gaugeEquiv`), and `u ↦ Φ_
 composites and inverses into inverse equivalences; through this equivalence the gauge group acts on
 every associated bundle. A smooth map from the base to the centre of `G`, composed
 with the projection, is a gauge function (`TauCeti.PrincipalBundle.comp_proj_mem_gaugeGroup`); for
-the circle these are the gauge transformations `u : B → U(1)` of a Hermitian line bundle.
+the circle these are the gauge transformations `u : B → U(1)` of a Hermitian line bundle. The
+exponential `x ↦ exp(ξ(x))` of a tensorial zero-form `ξ`, a section of the adjoint bundle, is a
+gauge function (`TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`).
 
 **Action on connections.** Since `Φ_u` is equivariant, the pullback `Φ_u^* A` of a connection form
 is a connection form (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap`). The
@@ -71,7 +77,9 @@ action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matri
 `Φ_c^* A = A`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_const_eq_self_of_mem_center`):
 `Ad(c⁻¹)` is the identity and `c^* θ = 0`. More generally, a locally constant gauge function `u`
-takes its values in the centralizer `C_G(G⁰)` of the identity component
+takes at each point `x` its values in the centralizer of the component stabilizer of `x`
+(`TauCeti.PrincipalBundle.apply_mem_centralizer_componentStabilizer_of_isLocallyConstant`), hence
+in the centralizer `C_G(G⁰)` of the identity component
 (`TauCeti.PrincipalBundle.apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant`), on
 which the adjoint action is trivial, so it fixes every connection form
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_of_isLocallyConstant`).
@@ -108,6 +116,8 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
 ## Main results
 
 * `TauCeti.PrincipalBundle.gaugeMap_comp_gaugeMap`: `Φ_u ∘ Φ_v = Φ_{u v}`.
+* `TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`: exponentials of tensorial zero-forms
+  are gauge functions.
 * `TauCeti.PrincipalBundle.gaugeMap_gaugeOfEquivariant`, `gaugeMap_injective`: gauge functions
   correspond to the equivariant automorphisms covering the identity.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap`: the gauge group acts on
@@ -125,6 +135,8 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
   pullback of tensorial forms is a right action of the gauge group.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_const_eq_self_of_mem_center`:
   constant central gauge functions fix every connection form.
+* `TauCeti.PrincipalBundle.apply_mem_centralizer_componentStabilizer_of_isLocallyConstant`: a
+  locally constant gauge function takes values in the centralizer of the component stabilizer.
 * `TauCeti.PrincipalBundle.apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant` and
   `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_of_isLocallyConstant`:
   locally constant gauge functions take values in `C_G(G⁰)` and fix every connection form.
@@ -303,6 +315,30 @@ theorem comp_proj_mem_gaugeGroup {f : B → G} (hf : ContMDiff IB IG ∞ f)
   refine ⟨hf.comp (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG), fun g x ↦ ?_⟩
   simp only [comp_apply, ManifoldTotalSpace.proj_smul]
   rw [mul_assoc, ← (Subgroup.mem_center_iff.mp (hc _) g), inv_mul_cancel_left]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField in
+variable [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] [FiniteDimensional ℝ EG]
+  [IG.Boundaryless] [T2Space G] in
+/-- **Exponentials of sections of the adjoint bundle are gauge functions**: for a tensorial
+zero-form `ξ`, an equivariant map `ξ : P → 𝔤`, `ξ(x · g) = Ad(g⁻¹) ξ(x)`, the map
+`x ↦ exp(ξ(x))` is a gauge function, since `exp(Ad(g⁻¹) X) = g⁻¹ exp(X) g`. Applied to the
+tensorial forms `t • ξ` (`TauCeti.PrincipalBundle.IsAdTensorialForm.smul`), the maps
+`x ↦ exp(t ξ(x))` are gauge functions. -/
+theorem mulInvariantExp_mem_gaugeGroup
+    {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0} (hξ : IsAdTensorialForm ξ) :
+    (fun x ↦ mulInvariantExp (I := IG) (G := G) (ξ.val x 0 : GroupLieAlgebra IG G)) ∈
+      gaugeGroup G P IB IG := by
+  refine mem_gaugeGroup_iff.2 ⟨ξ.contMDiff_apply_zero.mulInvariantExp, fun g x ↦ ?_⟩
+  have h := hξ.apply_mfderiv_op_smul g x 0
+  rw [show (fun i : Fin 0 ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x
+      ((0 : Fin 0 → _) i)) = 0 from Subsingleton.elim _ _] at h
+  -- `exp(Ad(g⁻¹) X) = g⁻¹ exp(X) g`, stated in the Lie algebra rather than in the fibres of the
+  -- trivial bundle where the values of `ξ` live.
+  have key : ∀ X Y : GroupLieAlgebra IG G, Y = Lie.adjointContinuousLinearMap (I := IG) g⁻¹ X →
+      mulInvariantExp (I := IG) (G := G) Y = g⁻¹ * mulInvariantExp X * g := by
+    rintro X _ rfl
+    rw [← Lie.tangentAd_apply, ← Lie.conj_mulInvariantExp, inv_inv]
+  exact key _ _ h
 
 end GaugeGroup
 
@@ -752,23 +788,33 @@ theorem eq_of_isLocallyConstant_of_apply_eq [PreconnectedSpace B] {u v : gaugeGr
     mul_left_inj, mul_right_inj]
 
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- **A locally constant gauge function takes values in the centralizer of the component
+stabilizer**: if `x · g` lies in the connected component of `x`, then
+`g⁻¹ u(x) g = u(x · g) = u(x)`. The component stabilizer is `TauCeti.componentStabilizer`, for the
+right action, which is continuous since multiplication of `G` is. -/
+theorem apply_mem_centralizer_componentStabilizer_of_isLocallyConstant [ContinuousMul G]
+    {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG) (hlc : IsLocallyConstant u)
+    (x : ManifoldTotalSpace G P) : u x ∈ Subgroup.centralizer (componentStabilizer G x) := by
+  refine Subgroup.mem_centralizer_iff.mpr fun g hg ↦ ?_
+  have h := hlc.apply_eq_of_isPreconnected isPreconnected_connectedComponent
+    (mem_componentStabilizer_iff.1 hg) mem_connectedComponent
+  rw [apply_op_smul_of_mem_gaugeGroup hu] at h
+  calc g * u x = g * (g⁻¹ * u x * g) := by rw [h]
+    _ = u x * g := by group
+
+omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- **A locally constant gauge function takes values in the centralizer of the identity
-component.** Along the fibre through `x`, the map `g ↦ u(x · g) = g⁻¹ u(x) g` is locally constant,
-hence constant on the identity component `G⁰`, so `u(x)` commutes with `G⁰`. This centralizer is
-the kernel of the adjoint action
+component.** The component stabilizer of every point contains the identity component `G⁰`
+(`TauCeti.connectedComponent_one_subset_componentStabilizer`), so this follows from
+`TauCeti.PrincipalBundle.apply_mem_centralizer_componentStabilizer_of_isLocallyConstant`. This
+centralizer is the kernel of the adjoint action
 (`TauCeti.Lie.adjointContinuousLinearMap_eq_id_iff_mem_centralizer_connectedComponent_one`). -/
 theorem apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant
     {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG) (hlc : IsLocallyConstant u)
-    (x : ManifoldTotalSpace G P) : u x ∈ Subgroup.centralizer (connectedComponent (1 : G)) := by
-  refine Subgroup.mem_centralizer_iff.mpr fun g hg ↦ ?_
-  have hcont : Continuous fun g : G ↦ op g • x :=
-    ((contMDiff_op_smul (IB := IB) (IG := IG) (n := ∞)).comp
-      (contMDiff_const.prodMk contMDiff_id)).continuous
-  have h := (hlc.comp_continuous hcont).apply_eq_of_isPreconnected
-    isPreconnected_connectedComponent hg mem_connectedComponent
-  simp only [comp_apply, op_one, one_smul, apply_op_smul_of_mem_gaugeGroup hu] at h
-  calc g * u x = g * (g⁻¹ * u x * g) := by rw [h]
-    _ = u x * g := by group
+    (x : ManifoldTotalSpace G P) : u x ∈ Subgroup.centralizer (connectedComponent (1 : G)) :=
+  have := continuousMul_of_contMDiffMul IG ∞ (G := G)
+  Subgroup.centralizer_le (connectedComponent_one_subset_componentStabilizer x)
+    (apply_mem_centralizer_componentStabilizer_of_isLocallyConstant hu hlc x)
 
 namespace IsConnectionForm
 

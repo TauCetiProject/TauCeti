@@ -19,8 +19,9 @@ inverted asymptotically: if `u → ∞` and `u / log u ∼ v`, then taking logar
 `log u - log log u ∼ log v`, and `log log u = o(log u)`, so `log u ∼ log v`; multiplying,
 `u = (u / log u) · log u ∼ v log v`.
 
-The file also records how a scale separation `log Y * (log m + log Y) ≤ log U` controls
-`log m` and `log Y` by `log U` once `Y` is large.
+The file also records that the logarithm `log f` and the iterated logarithm `log (log f)` do not
+see a constant factor in `f`, and how a scale separation `log Y * (log m + log Y) ≤ log U`
+controls `log m` and `log Y` by `log U` once `Y` is large.
 
 ## Main declarations
 
@@ -35,6 +36,15 @@ The file also records how a scale separation `log Y * (log m + log Y) ≤ log U`
 * `TauCeti.Real.eventually_log_bounds_of_log_mul_log_add_log_le_log` — the scale separation
   `log Y * (log m + log Y) ≤ log U` eventually bounds `log m` by `δ * log U` and
   `max 1 D * log Y` by `log U`.
+* `TauCeti.Real.isEquivalent_log_of_tendsto_div`,
+  `TauCeti.Real.isEquivalent_log_log_of_tendsto_div`,
+  `TauCeti.Real.tendsto_log_log_div_log_log_of_tendsto_div` — if `f / g` tends to a positive
+  constant `c` and `g → ∞`, then `log f ∼ log g` and `log (log f) ∼ log (log g)`; consequently
+  `TauCeti.Real.tendsto_mul_log_log_div_mul_log_log_of_tendsto_div` and
+  `TauCeti.Real.tendsto_div_log_log_div_div_log_log_of_tendsto_div` show that the ratios of
+  `f log (log f)` to `g log (log g)` and of `f / log (log f)` to `g / log (log g)` tend to `c`.
+  For a variance `B n ∼ σ² n` these compare the scales of the law of the iterated logarithm
+  at `B n` and at `n`.
 * `Asymptotics.IsEquivalent.log_of_div_log`, `Asymptotics.IsEquivalent.of_div_log` — inversion of
   the scale `x / log x`: if `u → ∞` and `u / log u ∼ v`, then `log u ∼ log v` and
   `u ∼ v log v`.
@@ -129,6 +139,59 @@ theorem eventually_log_bounds_of_log_mul_log_add_log_le_log {δ : ℝ} (hδ : 0 
       _ ≤ Real.log Y * Real.log Y := by gcongr
       _ ≤ Real.log Y * (Real.log m + Real.log Y) := by gcongr; linarith
       _ ≤ Real.log U := hU
+
+/-- If `f / g → c` with `c > 0` and `g → ∞`, then `log f` is asymptotically equivalent to
+`log g`: the logarithm does not see a constant factor. -/
+theorem isEquivalent_log_of_tendsto_div {α : Type*} {l : Filter α} {f g : α → ℝ} {c : ℝ}
+    (hc : 0 < c) (hfg : Tendsto (fun x ↦ f x / g x) l (𝓝 c)) (hg : Tendsto g l atTop) :
+    (fun x ↦ Real.log (f x)) ~[l] fun x ↦ Real.log (g x) := by
+  have hcg : Tendsto (fun x ↦ c * g x) l atTop := hg.const_mul_atTop hc
+  have hf : f ~[l] fun x ↦ c * g x := by
+    rw [isEquivalent_iff_tendsto_one (hcg.eventually_ne_atTop 0)]
+    have h := hfg.div_const c
+    rw [div_self hc.ne'] at h
+    refine h.congr fun x ↦ ?_
+    simp only [Pi.div_apply, div_div, mul_comm (g x) c]
+  refine (hf.log hcg).trans ?_
+  have hc' : (fun _ ↦ Real.log c) =o[l] fun x ↦ Real.log (g x) :=
+    Real.isLittleO_const_log_atTop.comp_tendsto hg
+  refine (IsEquivalent.refl.add_isLittleO hc').congr_left ?_
+  filter_upwards [hg.eventually_gt_atTop 0] with x hx
+  simp only [Pi.add_apply, Real.log_mul hc.ne' hx.ne', add_comm]
+
+/-- If `f / g → c` with `c > 0` and `g → ∞`, then `log (log f)` is asymptotically equivalent to
+`log (log g)`: the iterated logarithm does not see a constant factor. -/
+theorem isEquivalent_log_log_of_tendsto_div {α : Type*} {l : Filter α} {f g : α → ℝ} {c : ℝ}
+    (hc : 0 < c) (hfg : Tendsto (fun x ↦ f x / g x) l (𝓝 c)) (hg : Tendsto g l atTop) :
+    (fun x ↦ Real.log (Real.log (f x))) ~[l] fun x ↦ Real.log (Real.log (g x)) :=
+  (isEquivalent_log_of_tendsto_div hc hfg hg).log (Real.tendsto_log_atTop.comp hg)
+
+/-- If `f / g → c` with `c > 0` and `g → ∞`, then `log (log f) / log (log g) → 1`. -/
+theorem tendsto_log_log_div_log_log_of_tendsto_div {α : Type*} {l : Filter α} {f g : α → ℝ}
+    {c : ℝ} (hc : 0 < c) (hfg : Tendsto (fun x ↦ f x / g x) l (𝓝 c)) (hg : Tendsto g l atTop) :
+    Tendsto (fun x ↦ Real.log (Real.log (f x)) / Real.log (Real.log (g x))) l (𝓝 1) :=
+  (isEquivalent_iff_tendsto_one ((Real.tendsto_log_atTop.comp (Real.tendsto_log_atTop.comp
+    hg)).eventually_ne_atTop 0)).1 (isEquivalent_log_log_of_tendsto_div hc hfg hg)
+
+/-- If `f / g → c` with `c > 0` and `g → ∞`, then `f log (log f) / (g log (log g)) → c`. -/
+theorem tendsto_mul_log_log_div_mul_log_log_of_tendsto_div {α : Type*} {l : Filter α}
+    {f g : α → ℝ} {c : ℝ} (hc : 0 < c) (hfg : Tendsto (fun x ↦ f x / g x) l (𝓝 c))
+    (hg : Tendsto g l atTop) :
+    Tendsto (fun x ↦ f x * Real.log (Real.log (f x)) / (g x * Real.log (Real.log (g x)))) l
+      (𝓝 c) := by
+  simpa only [mul_one, mul_div_mul_comm] using
+    hfg.mul (tendsto_log_log_div_log_log_of_tendsto_div hc hfg hg)
+
+/-- If `f / g → c` with `c > 0` and `g → ∞`, then
+`(f / log (log f)) / (g / log (log g)) → c`. -/
+theorem tendsto_div_log_log_div_div_log_log_of_tendsto_div {α : Type*} {l : Filter α}
+    {f g : α → ℝ} {c : ℝ} (hc : 0 < c) (hfg : Tendsto (fun x ↦ f x / g x) l (𝓝 c))
+    (hg : Tendsto g l atTop) :
+    Tendsto (fun x ↦ f x / Real.log (Real.log (f x)) / (g x / Real.log (Real.log (g x)))) l
+      (𝓝 c) := by
+  have h := hfg.div (tendsto_log_log_div_log_log_of_tendsto_div hc hfg hg) one_ne_zero
+  rw [div_one] at h
+  exact h.congr fun x ↦ div_div_div_comm ..
 
 end TauCeti.Real
 

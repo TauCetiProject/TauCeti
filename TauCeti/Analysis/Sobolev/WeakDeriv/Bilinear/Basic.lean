@@ -19,7 +19,7 @@ import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
@@ -342,12 +342,10 @@ private theorem hasWeakLineDerivOn_sqrt_one_add_norm_sq_convolution {H : Type*}
   have hconv : (ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
       fun y ↦ D y + ι.gelfandDual (G y)) x =
       (ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] D) x +
-        ι.gelfandDual ((ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] G) x) := by
-    rw [← ι.gelfandDual.convolution_lsmul_comp_comm
-      (hρ.convolutionExists_left _ ρ.continuous_normed hG x)]
-    exact (hρ.convolutionExists_left _ ρ.continuous_normed hD x).distrib_add
-      (hρ.convolutionExists_left _ ρ.continuous_normed
-        (fun y ↦ ι.gelfandDual.integrableAtFilter_comp (hG y)) x)
+        ι.gelfandDual ((ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] G) x) :=
+    ι.gelfandDual.convolution_lsmul_add_comp_comm
+      (hρ.convolutionExists_left _ ρ.continuous_normed hD x)
+      (hρ.convolutionExists_left _ ρ.continuous_normed hG x)
   have h := hasLineDerivAt_bilin_self_convolution (B := ι.gelfandDual.comp ι)
     ι.flip_gelfandDual_comp hind hU ρ.contDiff_normed ρ.hasCompactSupport_normed (hsupp x hx)
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.gelfandDual_apply,

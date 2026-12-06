@@ -139,6 +139,13 @@ theorem rightValue_toRight (K : AutomorphyFactor G X H)
     (hX : ∀ (g : G) (x : X), op g • x = g⁻¹ • x) (g : G) (x : X) :
     (K.toRight hX).rightValue g x = (K g⁻¹ x)⁻¹ := (rfl)
 
+/-- The trivial left factor converts to the trivial right cocycle. -/
+@[simp]
+theorem toRight_one (hX : ∀ (g : G) (x : X), op g • x = g⁻¹ • x) :
+    (1 : AutomorphyFactor G X H).toRight hX = 1 := by
+  apply rightValue_ext
+  simp
+
 /-- Recover a left factor from a right cocycle on the inverse base action. -/
 def toLeft (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ)
     (hX : ∀ (g : G) (x : X), op g • x = g⁻¹ • x) : AutomorphyFactor G X H where

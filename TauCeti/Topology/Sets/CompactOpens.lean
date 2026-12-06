@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.ContinuousMap.CocompactMap
 public import Mathlib.Topology.Sets.Compacts
 public import Mathlib.Topology.Spectral.Prespectral
 public import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.LocallyConstant.Fiber
 
 /-!
-# Slices of compact open subsets of a product, and compact opens in prespectral spaces
+# Slices of compact open subsets of a product, preimages, and compact opens in prespectral spaces
 
 A compact open set `K ⊆ X × Y` has, at each point `x : X`, the slice `K_x = {y | (x, y) ∈ K}`.
 When the points of `X` are closed, `K_x` is again compact open
@@ -22,6 +23,10 @@ union of the rectangles `{x | K_x = T} ×ˢ T` over its finitely many nonempty s
 (`TopologicalSpace.CompactOpens.mem_iff_exists_sliceFiber`), and these have pairwise disjoint
 bases. Conversely, any presentation of `K` as such a union determines its slices
 (`TopologicalSpace.CompactOpens.slice_eq_of_mem`).
+
+The preimage of a compact open subset of a Hausdorff space under a cocompact map, such as a proper
+continuous map or a homeomorphism, is again compact open (`TopologicalSpace.CompactOpens.comap`);
+this is how finitely additive functions on compact open sets are pushed forward.
 
 In a prespectral space, whose compact open sets form a basis of the topology, every compact set
 `K` inside an open set `V` lies in a compact open set between them (Mathlib's
@@ -37,6 +42,8 @@ space contained in `U` (`TopologicalSpace.CompactOpens.exists_subset_preimage_su
 * `TopologicalSpace.CompactOpens.sliceFiber`: the compact open set `{x | K_x = T}`, for `T ≠ ⊥`.
 * `TopologicalSpace.CompactOpens.swap`: the compact open set `{(y, x) | (x, y) ∈ K}` for
   `K ⊆ X × Y`.
+* `TopologicalSpace.CompactOpens.comap`: the preimage `f⁻¹(K)` of a compact open subset `K` of a
+  Hausdorff space under a cocompact map `f`.
 
 ## Main results
 
@@ -238,6 +245,43 @@ theorem swap_prod (U : CompactOpens X) (V : CompactOpens Y) : (U ×ˢ V).swap = 
   CompactOpens.ext <| by rw [coe_swap, coe_prod, coe_prod, preimage_swap_prod]
 
 end Swap
+
+section Comap
+
+variable {Z : Type*} [TopologicalSpace Z] [T2Space Y]
+
+/-- The preimage `f⁻¹(K)` of a compact open subset `K` of a Hausdorff space under a cocompact map
+`f`, a compact open set. -/
+def comap (f : CocompactMap X Y) (K : CompactOpens Y) : CompactOpens X :=
+  ⟨⟨f ⁻¹' K, f.isCompact_preimage K.isCompact⟩, K.isOpen.preimage (map_continuous f)⟩
+
+@[simp]
+theorem coe_comap (f : CocompactMap X Y) (K : CompactOpens Y) : (comap f K : Set X) = f ⁻¹' K :=
+  (rfl)
+
+@[simp]
+theorem mem_comap {f : CocompactMap X Y} {K : CompactOpens Y} {x : X} :
+    x ∈ comap f K ↔ f x ∈ K :=
+  Iff.rfl
+
+@[simp]
+theorem comap_bot (f : CocompactMap X Y) : comap f (⊥ : CompactOpens Y) = ⊥ :=
+  SetLike.coe_injective (by simp)
+
+@[simp]
+theorem comap_sup (f : CocompactMap X Y) (K L : CompactOpens Y) :
+    comap f (K ⊔ L) = comap f K ⊔ comap f L :=
+  SetLike.coe_injective (by simp)
+
+@[simp]
+theorem comap_id (K : CompactOpens Y) : comap (CocompactMap.id Y) K = K :=
+  SetLike.coe_injective (rfl)
+
+theorem comap_comp [T2Space Z] (g : CocompactMap Y Z) (f : CocompactMap X Y) (K : CompactOpens Z) :
+    comap (g.comp f) K = comap f (comap g K) :=
+  SetLike.coe_injective (rfl)
+
+end Comap
 
 section Prespectral
 

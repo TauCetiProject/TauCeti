@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
+import TauCeti.Geometry.Symplectic.Floer.Tameness
 
 /-!
 # Compactness on the PSS plane pieces at the long-neck end in a closed manifold
@@ -95,14 +97,29 @@ namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, from the statement for the fi
 namespace, an application of the theorem on half-cylinders
 `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_of_ends_Ici`).
 So the limit on the whole PSS plane piece is a solution of finite energy off finitely many bubbling
-points up to the period; finite energy is the hypothesis under which its convergence to a periodic
-orbit along the neck and the removal of its punctures are analysed.
+points up to the period.
+
+**The orbit at the end of the limit.** Towards the neck, `s → -∞`, the plane data are the
+cylindrical datum `Hq(t) dt` with the end structures `Jq(t)`, and the bubbling points lie in a
+bounded part of the strip. A finite-energy limit of this kind converges along its whole end to a
+`1`-periodic orbit when the orbits of the end Hamiltonian are nondegenerate
+(`exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_of_ends` in the
+namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). So, for a `C⁴` Hamiltonian `Hq` with
+nondegenerate orbits and structures `C³` on `ℝ × M`, the limit for the fixed plane data converges
+to an orbit of `Hq` as `s → -∞`, uniformly in `t`
+(`exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_negative_endComponent` in the same
+namespace). Along the subsequence of the comparison family, the limit on the PSS plane piece of
+the end `q` therefore converges to an orbit of `H'_q`
+(`exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison_plane` in the same
+namespace): this orbit is the asymptotic orbit of the PSS plane of the broken configuration at the
+end `q`.
 
 The pole of each plane is not a point of its end coordinates. The poles of the planes at the input
 ends `0` and `1` lie in the caps treated in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Closed`. The pole `∞` of the
-output plane, the bubbles at the bubbling points and the Floer cylinders breaking off along the
-necks are not treated here.
+output plane, the bubbles at the bubbling points, and the Floer cylinders breaking off along the
+necks between the end orbits of the pair-of-pants limit and those of the plane limits are not
+treated here.
 
 ## References
 
@@ -488,6 +505,32 @@ theorem
     hint0 hE
 
 omit [I.Boundaryless] [CompactSpace M] in
+/-- The negative PSS plane datum and the negative plane structure, in the end coordinates
+`z = (s, t)` of the end at `∞`, are the cylindrical datum `Hq(t) dt` and the end structure `Jq(t)`
+for `s ≤ -2`. -/
+private theorem negativePlane_data_of_le_neg_two (h₀ : ω.Compatible J₀)
+    {Jq : ℝ → SmoothAlmostComplexStructure I M} (hJq : ∀ t, ω.Tames (Jq t))
+    (hJqp : Periodic Jq 1) {Hq : ℝ → M → ℝ} (hHq : Periodic Hq 1) {z : ℝ × ℝ} (hz : z.1 ≤ -2) :
+    PSSPlane.negative.endComponent Hq 1 z = 0 ∧
+      PSSPlane.negative.endComponent Hq Complex.I z = Hq z.2 ∧
+      (h₀.negativePlaneAlmostComplex Jq hJq
+        (inf.cylindricalEndLift (equivRealProdCLM.symm z))).almostComplexStructureAt =
+        (Jq z.2).almostComplexStructureAt := by
+  obtain ⟨s, t⟩ := z
+  dsimp only at hz
+  have hKt : PSSPlane.negative.endComponent Hq Complex.I (s, t) =
+      fun x ↦ Real.smoothTransition (-s - 1) * Hq t x := by
+    simp [PSSPlane.endComponent_I hHq]
+  have hJend : h₀.negativePlaneAlmostComplex Jq hJq
+      (inf.cylindricalEndLift (equivRealProdCLM.symm (s, t))) = Jq t := by
+    simpa using h₀.negativePlaneAlmostComplex_cylindricalEndLift Jq hJq hJqp
+      (z := equivRealProdCLM.symm (s, t)) (by simpa using hz)
+  refine ⟨funext fun x ↦ by simp, ?_, by rw [hJend]⟩
+  rw [hKt]
+  funext x
+  rw [Real.smoothTransition.one_of_one_le (by linarith), one_mul]
+
+omit [I.Boundaryless] [CompactSpace M] in
 /-- The data of the negative PSS plane in the end coordinates `z = (s, t)` of the end at `∞`, for a
 period-one Hamiltonian `Hq` and period-one `ω`-tame structures `Jq(t)` which are `C²` on `ℝ × M`:
 the negative plane structure is `C²` in the charts of `M` and tamed by `ω`, the datum and the
@@ -541,11 +584,9 @@ private theorem negativePlane_data_of_ends (h₀ : ω.Compatible J₀)
       inf.cylindricalEndLift (equivRealProdCLM.symm (s, t)) := by
     have h := congrArg equivRealProdCLM.symm (endChart_add_one inf s t)
     simpa only [endChart_apply, ContinuousLinearEquiv.symm_apply_apply] using h
-  -- The plane structure is `Jq t` for `s ≤ -2` and `J₀` for `s ≥ -1`.
-  have hJend (s t : ℝ) (hs : s ≤ -2) : h₀.negativePlaneAlmostComplex Jq hJq
-      (inf.cylindricalEndLift (equivRealProdCLM.symm (s, t))) = Jq t := by
-    simpa using h₀.negativePlaneAlmostComplex_cylindricalEndLift Jq hJq hJqp
-      (z := equivRealProdCLM.symm (s, t)) (by simpa using hs)
+  -- The datum and the structure are `Hq t` and `Jq t` for `s ≤ -2`, and `0` and `J₀` for `s ≥ -1`.
+  have hend (s t : ℝ) (hs : s ≤ -2) :=
+    negativePlane_data_of_le_neg_two h₀ hJq hJqp hHq (z := (s, t)) hs
   have hJpole (s t : ℝ) (hs : -1 ≤ s) : h₀.negativePlaneAlmostComplex Jq hJq
       (inf.cylindricalEndLift (equivRealProdCLM.symm (s, t))) = J₀ := by
     refine h₀.negativePlaneAlmostComplex_eq_of_norm_le Jq hJq ?_
@@ -554,7 +595,7 @@ private theorem negativePlane_data_of_ends (h₀ : ω.Compatible J₀)
       simp
     rw [cylindricalEndLift_inf, norm_mul, Complex.norm_exp, hre, Complex.norm_two]
     exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])) zero_le_two
-  -- The `dt` component of the plane datum is `Hq t` for `s ≤ -2` and `0` for `s ≥ -1`.
+  -- The `dt` component of the plane datum is `β(-s - 1) Hq(t)`, which vanishes for `s ≥ -1`.
   have hKt (s t : ℝ) : PSSPlane.negative.endComponent Hq Complex.I (s, t) =
       fun x ↦ Real.smoothTransition (-s - 1) * Hq t x := by
     simp [PSSPlane.endComponent_I hHq]
@@ -563,10 +604,8 @@ private theorem negativePlane_data_of_ends (h₀ : ω.Compatible J₀)
     fun z x ↦ h₀.isNondegenerate.tames_iff.1 (h₀.tames_negativePlaneAlmostComplex Jq hJq _) x,
     fun s t ↦ by simp, fun s t ↦ by simp only [hKt, hHq t], fun s t ↦ by simp only [hlift],
     fun s t _ ↦ by simp,
-    fun s t hs ↦ by
-      simp only [hKt, Real.smoothTransition.one_of_one_le (by linarith : (1 : ℝ) ≤ -s - 1),
-        Real.smoothTransition.one_of_one_le (by norm_num : (1 : ℝ) ≤ -(-2) - 1)],
-    fun s t hs ↦ by simp only [hJend s t hs, hJend (-2) t le_rfl], fun s t _ ↦ by simp,
+    fun s t hs ↦ (hend s t hs).2.1.trans (hend (-2) t le_rfl).2.1.symm,
+    fun s t hs ↦ (hend s t hs).2.2.trans (hend (-2) t le_rfl).2.2.symm, fun s t _ ↦ by simp,
     fun s t hs ↦ by
       simp only [hKt, Real.smoothTransition.zero_of_nonpos (by linarith : -s - 1 ≤ 0),
         Real.smoothTransition.zero_of_nonpos (by norm_num : -(-1 : ℝ) - 1 ≤ 0)],
@@ -992,5 +1031,183 @@ theorem exists_pos_forall_tendsto_setIntegral_ball_off_translates_cappedComparis
     (tendsto_atBot_add_const_left _ _ (tendsto_neg_atTop_atBot.comp hR)) (fun k ↦ (hu k).comp
       ((contDiff_positiveEndChart q (⊤ : ℕ∞)).comp (contDiff_id.add contDiff_const)).contMDiff)
     hper hflw hintw hEw
+
+/-- **The limit on the negative PSS plane converges to an orbit along its end.** Let `ω` be a
+nondegenerate two-form on a closed manifold `M`, let `J₀` be `ω`-compatible, let `Hq` be a
+period-one `C⁴` Hamiltonian all of whose `1`-periodic orbits are nondegenerate, and let `Jq(t)` be
+period-one `ω`-tame structures which are `C³` on `ℝ × M`. Let `e : M → F` be a `C¹` injective map
+with injective differential into a finite-dimensional normed space, such as a Whitney embedding.
+
+Let `Z` be a finite set and let `v` be `C¹` off the translates `Z + (0, n)` of `Z`, of period one
+in `t`, solving there the Floer equation of the negative PSS plane datum of `Hq`, in the end
+coordinates `z = (s, t)` of the end at `∞`, for the negative plane structure of `Jq`, with
+integrable energy density over the strip `ℝ × [0, 1)`. This is the form of the limit given by
+`exists_pos_forall_tendsto_setIntegral_ball_off_translates_negative_endComponent`. Then there is a
+`1`-periodic orbit `x` of `Hq` such that the loops `t ↦ v(s, t)` converge to `x` as `s → -∞`,
+pointwise in `M` and uniformly after applying `e`: the end of the plane, where its datum is
+`Hq(t) dt` and its structure is `Jq(t)`, is asymptotic to `x`. -/
+theorem exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_negative_endComponent
+    [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀)
+    {Jq : ℝ → SmoothAlmostComplexStructure I M} (hJq : ∀ t, ω.Tames (Jq t))
+    (hJqp : Periodic Jq 1)
+    (hJqs : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 3
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((Jq p.1).toEndomorphism p.2)))
+    {Hq : ℝ → M → ℝ} (hHq : Periodic Hq 1)
+    (hHqs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry Hq)) (he : ContMDiff I 𝓘(ℝ, F) 1 e)
+    (he_inj : Injective e) (hde : ∀ p, Injective (mvfderiv I e p))
+    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hq t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (Hq t)) 0 1)
+        (x 0))
+    {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M}
+    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z})
+    (hvper : ∀ s t, v (s, t + 1) = v (s, t))
+    (hvfl : ∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.negativePlaneAlmostComplex Jq hJq
+          (inf.cylindricalEndLift (equivRealProdCLM.symm y))).almostComplexStructureAt (v y))
+        (ω.perturbedMFDeriv (PSSPlane.negative.endComponent Hq 1)
+          (PSSPlane.negative.endComponent Hq Complex.I) v y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity (PSSPlane.negative.endComponent Hq 1)
+      (PSSPlane.negative.endComponent Hq Complex.I) v) (univ ×ˢ Ico 0 1)) :
+    ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hq t)) 1,
+      TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x) atBot ∧
+        ∀ t, Tendsto (fun s ↦ v (s, t)) atBot (𝓝 (x t)) := by
+  -- The end structures read in the charts of `M`, as functions of `t` and of `z = (s, t)`.
+  have hJt (α : M) : ContDiffOn ℝ 3
+      (Floer.almostComplexInChartAt I α fun t ↦ (Jq t).almostComplexStructureAt)
+      (univ ×ˢ (extChartAt I α).target) :=
+    contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
+      (fun _ _ _ ↦ hJqs.contMDiffAt) α
+  have hJz (α : M) : ContDiffOn ℝ 3
+      (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ (Jq z.2).almostComplexStructureAt)
+      (univ ×ˢ (extChartAt I α).target) :=
+    contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
+      (J := fun z : ℝ × ℝ ↦ Jq z.2)
+      (fun _ _ _ ↦ (hJqs.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk
+        contMDiff_snd)).contMDiffAt) α
+  -- Uniform tameness on the period window `[0, 1]`, which periodicity spreads to every `t`.
+  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic
+    (J := fun t ↦ (Jq t).almostComplexStructureAt) one_pos
+    (fun t ↦ congrArg SmoothAlmostComplexStructure.almostComplexStructureAt (hJqp t))
+    isCompact_univ (fun α _ ↦ (hJt α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+    (fun t _ x _ ↦ hω.tames_iff.1 (hJq t) x) he
+  exact hω.exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_of_ends
+    hHqs hHq hJz he he_inj hde hc (fun t x ↦ hJc t x (mem_univ x)) hnd (a := -2)
+    (fun _ hz ↦ (negativePlane_data_of_le_neg_two h₀ hJq hJqp hHq hz).1)
+    (fun _ hz ↦ (negativePlane_data_of_le_neg_two h₀ hJq hJqp hHq hz).2.1)
+    (fun _ hz ↦ (negativePlane_data_of_le_neg_two h₀ hJq hJqp hHq hz).2.2) hv hvper hvfl hint
+
+/-- **The limits on the whole PSS plane pieces at the long-neck end of the comparison family
+converge to orbits along their ends, in a closed manifold.** Under the hypotheses of
+`exists_pos_forall_tendsto_setIntegral_ball_off_translates_cappedComparison_plane`, let moreover
+`H_q` be `C⁴` and the end structures `J_q(t)` be `C³` on `ℝ × M`, let all `1`-periodic orbits of
+`H'_q = positiveEndHamiltonian H q` be nondegenerate, and let `e` be a `C¹` injective map with
+injective differential into a finite-dimensional normed space. There is a threshold `δ > 0` with
+the following property. Let `uₖ` be smooth solutions of the comparison family with `2 ≤ Rₖ → ∞`,
+integrable symplectic area density and area `∫ u^* ω ≤ A`, and read them on the end `q` through the
+positive end chart translated by `Rₖ + 3`, `wₖ(z) = uₖ(φ'_q(z + (Rₖ + 3, 0)))`. Then there are a
+subsequence `φ`, a finite set `Z`, a map `v` and masses `m` with all the conclusions of that
+theorem along `φ`, and a `1`-periodic orbit `x` of `H'_q` such that the loops `t ↦ v(s, t)`
+converge to `x` as `s → -∞`, pointwise in `M` and uniformly after applying `e`.
+
+So the limit on each PSS plane piece is asymptotic, at the end facing the neck, to an orbit of
+the end Hamiltonian `H'_q` of the pair of pants read in its positive end chart. -/
+theorem exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison_plane
+    [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀)
+    (hJ : ∀ q t, ω.Tames (J q t)) (q : Puncture) (hJp : Periodic (J q) 1)
+    (hJs : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 3
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J q p.1).toEndomorphism p.2)))
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
+    (hHqs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
+    {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q) (he : ContMDiff I 𝓘(ℝ, F) 1 e)
+    (he_inj : Injective e) (hde : ∀ p, Injective (mvfderiv I e p))
+    (hnd : ∀ x ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (x 0)) :
+    ∃ δ > 0, ∀ ⦃R : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃A : ℝ⦄, Tendsto R atTop atTop →
+      (∀ k, 2 ≤ R k) → (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)) →
+      (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.cappedComparisonAlmostComplex J hJ (R k)
+          (equivRealProdCLM.symm z)).almostComplexStructureAt (u k z))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
+          (u k) z).toLinearMap) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
+      (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
+      ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), StrictMono φ ∧
+        (Z : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z.card * δ ≤ A + 2 * ∑ q, B q ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε, ω.floerEnergyDensity
+          (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+          (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I)
+          (fun z ↦ u (φ n) (positiveEndChart q (z + (R (φ n) + 3, 0)))) y) ∧
+        (∀ C, IsCompact C → C ⊆ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} →
+          ∃ A', ∀ n, ∀ y ∈ C, ω.floerEnergyDensity
+            (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+            (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I)
+            (fun z ↦ u (φ n) (positiveEndChart q (z + (R (φ n) + 3, 0)))) y ≤ A') ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+        (∀ s t, v (s, t + 1) = v (s, t)) ∧
+        TendstoLocallyUniformlyOn
+          (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (R (φ n) + 3, 0)))) (e ∘ v)
+          atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+        (∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
+          Tendsto (fun n ↦ u (φ n) (positiveEndChart q (z + (R (φ n) + 3, 0)))) atTop
+            (𝓝 (v z))) ∧
+        (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ
+            (extChartAt I α ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (R (φ n) + 3, 0)))))
+          (fderiv ℝ (extChartAt I α ∘ v)) atTop
+          ({y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∩ v ⁻¹' (extChartAt I α).source)) ∧
+        (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+            ((h₀.negativePlaneAlmostComplex (fun t ↦ J q (q.endSign * t)) (fun _ ↦ hJ q _)
+              (inf.cylindricalEndLift (equivRealProdCLM.symm y))).almostComplexStructureAt (v y))
+            (ω.perturbedMFDeriv (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+              (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I) v
+              y).toLinearMap) ∧
+        IntegrableOn (ω.floerEnergyDensity
+          (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+          (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I) v)
+          (univ ×ˢ Ico 0 1) ∧
+        (∀ z ∈ Z, δ ≤ m z) ∧
+        (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, ω.floerEnergyDensity
+            (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+            (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I)
+            (fun z ↦ u (φ n) (positiveEndChart q (z + (R (φ n) + 3, 0)))) y) atTop
+          (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity
+            (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+            (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I) v y))) ∧
+        (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity
+          (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+          (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I) v y) +
+          ∑ z ∈ Z, m z ≤ A + 2 * ∑ q, B q ∧
+        ∃ x ∈ periodicSolutions
+            (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
+          TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x) atBot ∧
+            ∀ t, Tendsto (fun s ↦ v (s, t)) atBot (𝓝 (x t)) := by
+  obtain ⟨δ, hδ, hconv⟩ :=
+    exists_pos_forall_tendsto_setIntegral_ball_off_translates_cappedComparison_plane hω h₀ hJ q
+      hJp (hJs.of_le (by norm_num)) hH hHs hB he he_inj
+  refine ⟨δ, hδ, fun R u A hR hR2 hu hfl hA harea ↦ ?_⟩
+  obtain ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, hbdd, hv, hvper, hloc, hpt, hder, hvfl, hint, hm,
+    hmass, hE⟩ := hconv hR hR2 hu hfl hA harea
+  -- The limit solves the plane equation of `H'_q` and `t ↦ J_q(±t)` off the translates of `Z`.
+  refine ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, hbdd, hv, hvper, hloc, hpt, hder, hvfl, hint, hm,
+    hmass, hE, ?_⟩
+  exact exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_negative_endComponent hω h₀
+    (fun _ ↦ hJ q _) (periodic_comp_endSign_mul (q := q) hJp)
+    (hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk
+      contMDiff_snd)) (periodic_positiveEndHamiltonian (hH q))
+    (contMDiff_uncurry_positiveEndHamiltonian hHqs) he he_inj hde hnd hv hvper hvfl hint
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

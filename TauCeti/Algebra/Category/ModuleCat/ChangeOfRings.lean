@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Descent
+public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.LinearAlgebra.Matrix.BaseChange
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
@@ -43,10 +44,10 @@ of a free module `α →₀ R` is the free module `α →₀ S` (`ModuleCat.exte
 `ModuleCat.extendScalarsFinsuppIso_hom_tmul` and `ModuleCat.extendScalarsFinsuppIso_inv_single`),
 naturally for linear maps compatible with the change of coefficients
 (`ModuleCat.extendScalarsFinsuppIso_hom_naturality`). Through `extendScalarsAlgebraMapIso`,
-extension of scalars along any ring homomorphism preserves finitely generated modules and
-projective modules
-(`ModuleCat.finite_extendScalars_obj`, `ModuleCat.projective_extendScalars_obj`). When `S` is
-flat over `R`, this extension of scalars is exact and so preserves finite limits
+extension of scalars along any ring homomorphism preserves finitely generated, finitely presented,
+and projective modules (`ModuleCat.finite_extendScalars_obj`,
+`ModuleCat.finitePresentation_extendScalars_obj`, `ModuleCat.projective_extendScalars_obj`).
+When `S` is flat over `R`, this extension of scalars is exact and so preserves finite limits
 (`ModuleCat.preservesFiniteLimits_extendScalars_algebraMap`). Along any ring map, extension of
 scalars carries flat (faithfully flat) modules to flat (faithfully flat) modules
 (`ModuleCat.flat_extendScalars`, `ModuleCat.faithfullyFlat_extendScalars`). An `R`-linear map
@@ -366,6 +367,15 @@ instance finite_extendScalars_obj (M : ModuleCat.{w} R) [Module.Finite R M] :
     Module.Finite S ((extendScalars f).obj M) := by
   let _ : Algebra R S := f.toAlgebra
   exact Module.Finite.equiv (extendScalarsAlgebraMapIso (R := R) (S := S) M).symm.toLinearEquiv
+
+/-- Extension of scalars `S ⊗_{R,f} M` of a finitely presented module is finitely presented. -/
+instance finitePresentation_extendScalars_obj (M : ModuleCat.{w} R)
+    [Module.FinitePresentation R M] : Module.FinitePresentation S ((extendScalars f).obj M) := by
+  let : Algebra R S := f.toAlgebra
+  have h : Module.FinitePresentation S ((extendScalars (algebraMap R S)).obj M) :=
+    (extendScalarsAlgebraMapIso (R := R) (S := S) M).toLinearEquiv.finitePresentation_iff.mpr
+      inferInstance
+  simpa only [RingHom.algebraMap_toAlgebra] using h
 
 /-- Extension of scalars `S ⊗_{R,f} M` of a projective module is projective. -/
 instance projective_extendScalars_obj (M : ModuleCat.{w} R) [Module.Projective R M] :
