@@ -20,12 +20,12 @@ import TauCeti.RingTheory.Norm.Quadratic
 Let `R` be a ring with an algebra map to a field `K`, let `E` be a commutative `K`-algebra and `Λ`
 an `R`-subalgebra of `E`. The **trace dual** of a `Λ`-submodule `I` of `E` is
 `Iᵛ = {x ∈ E | Tr_{E/K}(x I) ⊆ R}`, again a `Λ`-submodule of `E`. The trace dual `Λᵛ` of `Λ`
-itself is the inverse different (codifferent), and the **different** of `Λ` is its fractional
-ideal inverse `𝔇 = Λ / Λᵛ = {x ∈ E | x Λᵛ ⊆ Λ}`. These are the local invariants entering the
-discriminant and the ramification of an order. For CM points the relevant `Λ` are the toral
-orders of a quadratic étale algebra cut out by a torus embedding
-(`Subalgebra.toralOrder`). When the integral closure `𝒪_E` has an `R`-basis `1, θ`, as it does
-over a discrete valuation ring, such an order is `R + 𝔣 𝒪_E` for its conductor `𝔣`
+itself is the inverse different (codifferent), and the **different** of `Λ` is the colon ideal
+`𝔇 = Λ / Λᵛ = {x ∈ E | x Λᵛ ⊆ Λ}`, which is the inverse of `Λᵛ` whenever `Λᵛ` is invertible.
+These are the local invariants entering the discriminant and the ramification of an order. For CM
+points the relevant `Λ` are the toral orders of a quadratic étale algebra cut out by a torus
+embedding (`Subalgebra.toralOrder`). When the integral closure `𝒪_E` has an `R`-basis `1, θ`, as
+it does over a discrete valuation ring, such an order is `R + 𝔣 𝒪_E` for its conductor `𝔣`
 (`Subalgebra.toSubmodule_toralOrder_eq_one_sup_toralConductor_smul`); if `𝔣 = (f)` is principal
 it has the `R`-basis `1, f θ`, to which the results below apply.
 
@@ -47,8 +47,9 @@ equality of ideals, not of elements.
 
 No hypothesis on `E` beyond rank two is imposed: `E` may be a field, the split algebra `K × K`,
 or any other commutative quadratic `K`-algebra. This is why the results are not instances of
-Mathlib's `traceForm_dualSubmodule_adjoin` (Euler's formula for the trace dual of a monogenic
-order) or `Submodule.traceDual`, which assume that `E` is a field separable over `K`.
+Mathlib's `Submodule.traceDual`, which is defined only for a field `E`, or of
+`traceForm_dualSubmodule_adjoin` (Euler's formula for the trace dual of a monogenic order),
+which further assumes that `E/K` is finite separable.
 
 ## Main definitions
 
@@ -120,13 +121,15 @@ theorem traceDual_anti {I J : Submodule Λ E} (h : I ≤ J) : traceDual K J ≤ 
   fun _ hx => mem_traceDual.2 fun y hy => mem_traceDual.1 hx y (h hy)
 
 variable (K Λ) in
-/-- The **different** of `Λ`: the fractional ideal inverse `Λ / Λᵛ = {x ∈ E | x Λᵛ ⊆ Λ}` of the
-trace dual `Λᵛ` of `Λ`. -/
+/-- The **different** of `Λ`: the colon ideal `Λ / Λᵛ = {x ∈ E | x Λᵛ ⊆ Λ}` of the trace dual
+`Λᵛ` of `Λ`. It is the inverse of `Λᵛ` when `Λᵛ` is invertible, as for a rank-two order with
+nonzero discriminant (`different_mul_traceDual_one`). -/
 noncomputable def different : Submodule Λ E :=
   1 / traceDual K 1
 
 /-- An element `x` lies in the different of `Λ` exactly when `x y ∈ Λ` for every `y` in the trace
 dual of `Λ`. -/
+@[simp]
 theorem mem_different {x : E} :
     x ∈ different K Λ ↔ ∀ y ∈ traceDual K (1 : Submodule Λ E), x * y ∈ Λ := by
   simp [different, Submodule.mem_div_iff_forall_mul_mem]
@@ -138,6 +141,12 @@ section RankTwo
 variable {R K E : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K] [CommRing E]
   [Algebra K E] [Algebra R E] [IsScalarTower R K E] {Λ : Subalgebra R E}
   (bΛ : Basis (Fin 2) R Λ)
+
+variable (K) in
+include K in
+/-- A ring with a fraction field is a domain. -/
+private theorem isDomain : IsDomain R :=
+  (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
 
 /-- The `K`-basis of `E` given by an `R`-basis of `Λ` spanning `E`. -/
 private noncomputable def basisK (hΛ : span K (Λ : Set E) = ⊤) : Basis (Fin 2) K E :=
@@ -198,7 +207,7 @@ private theorem add_mul_mem_iff (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = �
 private theorem trace_eq (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = ⊤) (c₀ c₁ : K) :
     Algebra.trace K E (algebraMap K E c₀ + algebraMap K E c₁ * bΛ 1) =
       c₁ * algebraMap R K (Algebra.trace R Λ (bΛ 1)) + 2 * c₀ := by
-  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
+  have := isDomain (R := R) K
   let b := basisK bΛ hΛ
   have := Algebra.IsQuadraticExtension.of_basis b
   -- `α ∉ K`, since `1, α` is a `K`-basis of `E`; so Cayley–Hamilton determines its trace
@@ -242,10 +251,15 @@ private theorem norm_eq [Nontrivial R] (hb : bΛ 0 = 1) :
     Algebra.norm R (2 * bΛ 1 - algebraMap R Λ (Algebra.trace R Λ (bΛ 1))) =
       -Algebra.discr R bΛ := by
   have := Algebra.IsQuadraticExtension.of_basis bΛ
-  rw [discr_eq bΛ hb, show 2 * bΛ 1 - algebraMap R Λ (Algebra.trace R Λ (bΛ 1)) =
-      algebraMap R Λ (-Algebra.trace R Λ (bΛ 1)) + algebraMap R Λ 2 * bΛ 1 by
-    rw [map_neg, map_ofNat]; ring, Algebra.IsQuadraticExtension.norm_algebraMap_add_algebraMap_mul]
-  ring
+  rw [discr_eq bΛ hb, Algebra.IsQuadraticExtension.norm_two_mul_sub_trace]
+
+omit [Field K] [Algebra R K] [IsFractionRing R K] [Algebra K E] [IsScalarTower R K E] in
+/-- The element `2α - t` of `Λ`, viewed in `E`. -/
+private theorem coe_two_mul_sub_trace :
+    ((2 * bΛ 1 - algebraMap R Λ (Algebra.trace R Λ (bΛ 1)) : Λ) : E) =
+      2 * (bΛ 1 : E) - algebraMap R E (Algebra.trace R Λ (bΛ 1)) := by
+  rw [Subalgebra.coe_sub, Subalgebra.coe_mul, Subalgebra.coe_algebraMap,
+    show ((2 : Λ) : E) = 2 from map_ofNat Λ.val 2]
 
 omit [IsFractionRing R K] in
 /-- **The different generator is a unit.** For a basis `1, α` of `Λ` with nonzero discriminant,
@@ -255,13 +269,13 @@ theorem isUnit_two_mul_sub_trace (hb : bΛ 0 = 1)
     (hd : algebraMap R K (Algebra.discr R bΛ) ≠ 0) :
     IsUnit (2 * (bΛ 1 : E) - algebraMap R E (Algebra.trace R Λ (bΛ 1))) := by
   have : Nontrivial R := (algebraMap R K).domain_nontrivial
-  have hsq := sq_eq bΛ
+  have := Algebra.IsQuadraticExtension.of_basis bΛ
   have hδ : (2 * (bΛ 1 : E) - algebraMap R E (Algebra.trace R Λ (bΛ 1))) *
       (2 * (bΛ 1 : E) - algebraMap R E (Algebra.trace R Λ (bΛ 1))) =
       algebraMap K E (algebraMap R K (Algebra.discr R bΛ)) := by
-    rw [← IsScalarTower.algebraMap_apply, discr_eq bΛ hb]
-    simp only [map_sub, map_mul, map_pow, map_ofNat]
-    linear_combination 4 * hsq
+    rw [← IsScalarTower.algebraMap_apply, discr_eq bΛ hb, ← coe_two_mul_sub_trace, ← pow_two,
+      ← Subalgebra.coe_pow, Algebra.IsQuadraticExtension.sq_two_mul_sub_trace,
+      Subalgebra.coe_algebraMap]
   refine IsUnit.of_mul_eq_one
     (algebraMap K E (algebraMap R K (Algebra.discr R bΛ))⁻¹ *
       (2 * (bΛ 1 : E) - algebraMap R E (Algebra.trace R Λ (bΛ 1)))) ?_
@@ -273,7 +287,7 @@ in the trace dual `Λᵛ` exactly when `δ x ∈ Λ`. -/
 theorem mem_traceDual_one_iff_mul_mem (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = ⊤) {x : E} :
     x ∈ traceDual K (1 : Submodule Λ E) ↔
       (2 * (bΛ 1 : E) - algebraMap R E (Algebra.trace R Λ (bΛ 1))) * x ∈ Λ := by
-  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
+  have := isDomain (R := R) K
   have hsq := sq_eq bΛ
   simp only [IsScalarTower.algebraMap_apply R K E] at hsq ⊢
   obtain ⟨c₀, c₁, rfl⟩ := exists_eq bΛ hb hΛ x
@@ -399,15 +413,11 @@ maximal order of an unramified quadratic extension of a local field has unit dif
 theorem different_eq_one_iff (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = ⊤)
     (hd : Algebra.discr R bΛ ≠ 0) :
     different K Λ = 1 ↔ IsUnit (Algebra.discr R bΛ) := by
-  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
+  have := isDomain (R := R) K
   have : Module.Free R Λ := .of_basis bΛ
   have : Module.Finite R Λ := .of_basis bΛ
-  have hcoe : ((2 * bΛ 1 - algebraMap R Λ (Algebra.trace R Λ (bΛ 1)) : Λ) : E) =
-      2 * (bΛ 1 : E) - algebraMap R E (Algebra.trace R Λ (bΛ 1)) := by
-    push_cast
-    rfl
   rw [different_eq_span_singleton bΛ hb hΛ hd, ← IsUnit.neg_iff, ← norm_eq bΛ hb,
-    Algebra.isUnit_norm_iff, one_eq_span, ← hcoe]
+    Algebra.isUnit_norm_iff, one_eq_span, ← coe_two_mul_sub_trace]
   refine ⟨fun h => ?_, fun ⟨u, hu⟩ => le_antisymm ?_ ?_⟩
   · obtain ⟨a, ha⟩ := mem_span_singleton.1 (h ▸ mem_span_singleton_self (1 : E))
     exact IsUnit.of_mul_eq_one_right a (Subtype.ext (by simpa [Subalgebra.smul_def] using ha))
@@ -425,16 +435,15 @@ theorem map_norm_comap_different (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = �
     (hd : Algebra.discr R bΛ ≠ 0) :
     Ideal.map (Algebra.norm R) ((different K Λ).comap (Algebra.linearMap Λ E)) =
       Ideal.span {Algebra.discr R bΛ} := by
-  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
+  have := isDomain (R := R) K
   set δΛ : Λ := 2 * bΛ 1 - algebraMap R Λ (Algebra.trace R Λ (bΛ 1)) with hδΛ
   have hcomap : (different K Λ).comap (Algebra.linearMap Λ E) = Ideal.span {δΛ} := by
     ext z
     rw [Submodule.mem_comap, different_eq_span_singleton bΛ hb hΛ hd,
       Submodule.mem_span_singleton, Ideal.mem_span_singleton']
     refine exists_congr fun a => ?_
-    rw [Subalgebra.smul_def, smul_eq_mul, Algebra.linearMap_apply, ← Subtype.coe_inj]
-    push_cast [hδΛ]
-    rfl
+    rw [Subalgebra.smul_def, smul_eq_mul, Algebra.linearMap_apply, Subalgebra.algebraMap_apply,
+      ← Subtype.coe_inj, Subalgebra.coe_mul, hδΛ, coe_two_mul_sub_trace]
   rw [hcomap, ← Ideal.span_singleton_neg (Algebra.discr R bΛ), ← norm_eq bΛ hb]
   refine le_antisymm (Ideal.span_le.2 ?_) (Ideal.span_le.2 ?_)
   · rintro _ ⟨y, hy, rfl⟩
