@@ -21,7 +21,8 @@ The readings are supported in the fixed compact supports of the cutoffs, and for
 functions the `H^{σ,p}` norm controls the `H^{τ,q}` norm whenever `τ ≤ σ` and
 `τ + n (1 / p - 1 / q) ≤ σ`
 (`SchwartzMap.exists_norm_toBesselPotentialSpaceCLM_le_of_support_subset`).
-Taking `q = 2` or `p = 2` compares the two scales.
+Taking `q = 2` or `p = 2` compares the two scales, at a loss of `n` orders whenever `1 < p`
+(`TauCeti.natCast_mul_inv_sub_inv_le_natCast`).
 
 ## Main results
 
@@ -65,6 +66,22 @@ theorem exists_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_le
     ψ.hasCompactSupport.isCompact hp hp_top hq hq_top hτσ
     (by rwa [finrank_euclideanSpace_fin])).imp fun _ hC u ↦
       hC _ (support_cutoffPushforwardSchwartz_subset he ψ u)
+
+/-- The exponent conditions under which the comparisons below lose `n` orders:
+`n (1 / 2 - 1 / p) ≤ n` and `n (1 / p - 1 / 2) ≤ n` for `1 ≤ p`. -/
+theorem natCast_mul_inv_sub_inv_le_natCast {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    (n : ℝ) * ((2 : ℝ≥0∞).toReal⁻¹ - p.toReal⁻¹) ≤ n ∧
+      (n : ℝ) * (p.toReal⁻¹ - (2 : ℝ≥0∞).toReal⁻¹) ≤ n := by
+  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hp0 : 0 ≤ p.toReal⁻¹ := inv_nonneg.2 ENNReal.toReal_nonneg
+  have hp1 : p.toReal⁻¹ ≤ 1 := by
+    rcases eq_or_ne p ⊤ with rfl | hp_top
+    · simp
+    exact inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hp_top hp)
+  rw [ENNReal.toReal_ofNat]
+  constructor
+  · nlinarith [mul_nonneg hn hp0]
+  · nlinarith [mul_le_mul_of_nonneg_left hp1 hn]
 
 variable {ι : Type*} [Fintype ι] {e' : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (he' : ∀ i, e' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)

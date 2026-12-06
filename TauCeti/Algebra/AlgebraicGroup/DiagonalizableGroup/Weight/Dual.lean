@@ -47,8 +47,8 @@ algebra, a functional `φ` of weight `x` for the dual coaction on a finite proje
 vanishes on every vector `v` of weight `y` with `x * y ≠ 1`. -/
 theorem apply_eq_zero_of_mem_weightSpace_dual (π : C →ₐc[R] MonoidAlgebra R X) {x y : X}
     {φ : Module.Dual R V} {v : V}
-    (hφ : φ ∈ weightSpace (Module.Dual R V) (π : C →ₗc[R] MonoidAlgebra R X) x)
-    (hv : v ∈ weightSpace V (π : C →ₗc[R] MonoidAlgebra R X) y) (hxy : x * y ≠ 1) :
+    (hφ : φ ∈ weightSpace (Module.Dual R V) π.toCoalgHom x)
+    (hv : v ∈ weightSpace V π.toCoalgHom y) (hxy : x * y ≠ 1) :
     φ v = 0 := by
   have h := TauCeti.Comodule.baseChangeEvaluation_dual_endOfPoint_invariant (R := R) (H := C)
     (M := V) (A := MonoidAlgebra R X) (toConv (π : C →ₐ[R] MonoidAlgebra R X))

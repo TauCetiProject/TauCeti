@@ -522,7 +522,7 @@ theorem latticeQuotientBaseChange_comp_shift (a b : ℤ) :
   intro x q
   apply (latticeQuotientEquiv A (A ⊗[R] V) a b).injective
   ext k
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.baseChange_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
     latticeQuotientEquiv_baseChange_tmul, latticeQuotientEquiv_shift]
   split_ifs <;> simp
 

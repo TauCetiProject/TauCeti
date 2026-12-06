@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Topology.VectorBundle.Determinant.Dual
+public import TauCeti.Topology.VectorBundle.RestrictScalars
+import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 
 /-!
 # Determinant lines of `C^n` vector bundles
@@ -19,6 +21,12 @@ Since the determinant is a polynomial in the matrix entries, the determinant lin
 vector bundle is a `C^n` line bundle (`TauCeti.DetBundle.contMDiffVectorBundle`). Over `ℂ` with
 `n = ∞`, the determinant line of a holomorphic vector bundle is a holomorphic line bundle.
 
+Over a real manifold, a complex vector bundle may only be `C^n` as a real bundle, as are the
+bundles on which real Cauchy–Riemann operators act. Its complex determinant line is then a
+real-`C^n` line bundle (`TauCeti.DetBundle.contMDiffVectorBundle_restrictScalars`): its real
+coordinate changes are multiplication by the complex determinants of the complex coordinate
+changes of `E`, which are the complex-linear parts of the real ones.
+
 The determinant line of the dual bundle `V^* = (x ↦ V x →L[𝕜] 𝕜)` of a vector bundle `V` with
 model fibre `F` of dimension `r` is identified fibrewise with the top-degree forms on `V` by
 `TauCeti.DetBundle.dualAlternatingEquiv`, which in the trivializations of the two bundles induced
@@ -28,12 +36,24 @@ of total spaces over the identity of the base for every `n`, with no smoothness 
 (`TauCeti.DetBundle.dualAlternatingDiffeomorph`). For the tangent bundle of a manifold it
 identifies the determinant line of the cotangent bundle with the canonical bundle.
 
+For a bundle `E` with model fibre `Fin r → 𝕜`, the determinant line `FiniteRankBundleCore.det` of
+its coordinate core `FiniteRankBundleCore.ofBundle 𝕜 r E` is identified with `det E` by a
+homeomorphism (`TauCeti.DetBundle.ofBundleDetHomeomorph`) which in the preferred trivializations
+is the fixed coordinate of the rank-one model fibre. Hence it is a `C^n` diffeomorphism of total
+spaces for every `n` (`TauCeti.DetBundle.ofBundleDetDiffeomorph`): the two constructions of the
+determinant line of a `C^n` (for `𝕜 = ℂ` and `n = ∞`, holomorphic) vector bundle agree as `C^n`
+line bundles.
+
 ## Main declarations
 
 * `TauCeti.DetBundle.contMDiffVectorBundle`: the determinant line of a `C^n` vector bundle is
   `C^n`.
+* `TauCeti.DetBundle.contMDiffVectorBundle_restrictScalars`: the complex determinant line of a
+  real-`C^n` complex bundle over a real manifold is a real-`C^n` line bundle.
 * `TauCeti.DetBundle.dualAlternatingDiffeomorph`: the determinant line of `V^*` is the bundle of
   top-degree forms on `V`.
+* `TauCeti.DetBundle.ofBundleDetDiffeomorph`: the determinant line of the coordinate core of `E`
+  is `det E`.
 
 ## References
 
@@ -146,5 +166,112 @@ theorem dualAlternatingDiffeomorph_symm_apply
   bundleDiffeomorph_symm_apply _ _ p
 
 end Dual
+
+/-! ### Comparison with the determinant of finite-rank cores -/
+
+section FiniteRank
+
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {HB : Type*}
+  [TopologicalSpace HB] {IB : ModelWithCorners 𝕜 EB HB} [ChartedSpace HB B] {m : ℕ∞ω} {n : ℕ}
+  {E : B → Type*} [∀ x, AddCommGroup (E x)] [∀ x, Module 𝕜 (E x)]
+  [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace (Fin n → 𝕜) E)]
+  [FiberBundle (Fin n → 𝕜) E] [VectorBundle 𝕜 (Fin n → 𝕜) E]
+
+/-- The fibrewise comparison `TauCeti.DetBundle.ofBundleDetFiberEquiv` of the determinant line of
+the coordinate core of `E` with the determinant line of `E` is `C^m` on total spaces for every
+`m`: in the preferred trivializations it is the constant linear map
+`FiniteRankBundleCore.detCoord`. -/
+theorem contMDiff_ofBundleDetFiberEquiv :
+    ContMDiff (IB.prod 𝓘(𝕜, Fin (FiniteRankBundleCore.ofBundle 𝕜 n E).det.rank → 𝕜))
+      (IB.prod 𝓘(𝕜, 𝕜)) m
+      (fun p : (FiniteRankBundleCore.ofBundle 𝕜 n E).det.core.TotalSpace ↦
+        TotalSpace.mk' 𝕜 (E := DetBundle 𝕜 (Fin n → 𝕜) E) p.proj
+          (ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E p.proj p.snd)) := by
+  refine contMDiff_bundleMap_of_constant_coordinates
+    (fun x ↦ ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E x)
+    ((FiniteRankBundleCore.ofBundle 𝕜 n E).detCoord : _ →L[𝕜] 𝕜) fun a x hx v ↦ ?_
+  rw [FiniteRankBundleCore.trivializationAt_core]
+  exact trivializationAt_ofBundleDetFiberEquiv (E := E)
+    (by simpa only [trivializationAt_eq, trivialization_baseSet] using hx.2) v
+
+variable (IB m E) in
+/-- **The two determinant lines of a bundle agree as `C^m` line bundles.** For a vector bundle `E`
+with model fibre `Fin n → 𝕜`, the homeomorphism `TauCeti.DetBundle.ofBundleDetHomeomorph` between
+the determinant line `FiniteRankBundleCore.det` of the coordinate core
+`FiniteRankBundleCore.ofBundle 𝕜 n E` and the determinant line `TauCeti.DetBundle` of `E` is a
+`C^m` diffeomorphism of total spaces over the identity of the base, for every `m` and with no
+smoothness assumption on `E`. When `E` is a `C^m` vector bundle both sides are `C^m` line bundles
+(`TauCeti.DetBundle.contMDiffVectorBundle`, and `TauCeti.FiniteRankBundleCore.isContMDiff_ofBundle`
+with `TauCeti.FiniteRankBundleCore.isContMDiff_det`); over `ℂ` with `m = ∞` this identifies the
+two holomorphic determinant lines of a holomorphic vector bundle by a biholomorphism. -/
+def ofBundleDetDiffeomorph :
+    (FiniteRankBundleCore.ofBundle 𝕜 n E).det.core.TotalSpace ≃ₘ^m⟮
+      IB.prod 𝓘(𝕜, Fin (FiniteRankBundleCore.ofBundle 𝕜 n E).det.rank → 𝕜), IB.prod 𝓘(𝕜, 𝕜)⟯
+      TotalSpace 𝕜 (DetBundle 𝕜 (Fin n → 𝕜) E) :=
+  bundleDiffeomorph (ofBundleDetFiberEquiv E) contMDiff_ofBundleDetFiberEquiv
+
+/-- The underlying homeomorphism of `TauCeti.DetBundle.ofBundleDetDiffeomorph` is
+`TauCeti.DetBundle.ofBundleDetHomeomorph`. -/
+@[simp]
+theorem toHomeomorph_ofBundleDetDiffeomorph :
+    (ofBundleDetDiffeomorph IB m E).toHomeomorph = ofBundleDetHomeomorph (𝕜 := 𝕜) (n := n) E :=
+  Homeomorph.ext fun p ↦ (bundleDiffeomorph_apply _ _ p).trans (ofBundleDetHomeomorph_apply p).symm
+
+@[simp]
+theorem ofBundleDetDiffeomorph_apply
+    (p : (FiniteRankBundleCore.ofBundle 𝕜 n E).det.core.TotalSpace) :
+    ofBundleDetDiffeomorph IB m E p =
+      ⟨p.proj, ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E p.proj p.snd⟩ :=
+  bundleDiffeomorph_apply _ _ p
+
+@[simp]
+theorem ofBundleDetDiffeomorph_symm_apply (p : TotalSpace 𝕜 (DetBundle 𝕜 (Fin n → 𝕜) E)) :
+    (ofBundleDetDiffeomorph IB m E).symm p =
+      ⟨p.proj, (ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E p.proj).symm p.snd⟩ :=
+  bundleDiffeomorph_symm_apply _ _ p
+
+end FiniteRank
+
+/-! ### The real `C^n` structure of a complex determinant line -/
+
+section RealBase
+
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] {HB : Type*}
+  [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [ChartedSpace HB B] {n : ℕ∞ω}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F]
+  [FiniteDimensional ℂ F]
+  {E : B → Type*} [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)] [∀ x, Module ℝ (E x)]
+  [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+  [VectorBundle ℝ F E] [VectorBundle ℂ F E]
+  [ContMDiffVectorBundle n F E IB]
+
+/-- **The determinant line of a real-`C^n` complex bundle is a real-`C^n` line bundle.** Let `E`
+be a complex vector bundle over a real manifold whose underlying real bundle is `C^n`. Then the
+real bundle underlying its complex determinant line `det E = ⋀ʳ_ℂ E`, obtained by restricting
+scalars, is `C^n`: its coordinate changes are multiplication by the complex determinants of the
+complex coordinate changes of `E`, and these are the complex-linear parts of the real ones. -/
+theorem contMDiffVectorBundle_restrictScalars :
+    let : VectorBundle ℝ ℂ (DetBundle ℂ F E) := VectorBundle.restrictScalars ℝ ℂ ℂ _
+    ContMDiffVectorBundle n ℂ (DetBundle ℂ F E) IB := by
+  let : VectorBundle ℝ ℂ (DetBundle ℂ F E) := VectorBundle.restrictScalars ℝ ℂ ℂ _
+  refine ⟨fun t t' ht ht' ↦ ?_⟩
+  obtain ⟨e, he, rfl⟩ := exists_eq_trivialization_of_memTrivializationAtlas ht
+  obtain ⟨e', he', rfl⟩ := exists_eq_trivialization_of_memTrivializationAtlas ht'
+  -- The complex coordinate changes of `E` are the complex-linear parts of its real ones.
+  have hdet : ContMDiffOn IB 𝓘(ℝ, ℂ) n
+      (fun x ↦ (e.coordChangeL ℂ e' x : F →L[ℂ] F).det) (e.baseSet ∩ e'.baseSet) :=
+    ((ContinuousLinearMap.contDiff_det (𝕜 := ℂ) (E := F)).restrict_scalars ℝ).contMDiff
+      |>.comp_contMDiffOn (contMDiffOn_coordChangeL_complex (IB := IB) e e')
+  rw [trivialization_baseSet, trivialization_baseSet]
+  refine ((ContinuousLinearMap.lsmul ℝ ℂ : ℂ →L[ℝ] ℂ →L[ℝ] ℂ).contMDiff.comp_contMDiffOn
+    hdet).congr fun x hx ↦ ContinuousLinearMap.ext fun c ↦ ?_
+  -- The real coordinate change of `det E` is its complex one, with scalars restricted.
+  refine (congrArg (fun L : ℂ →L[ℝ] ℂ ↦ L c) (Trivialization.restrictScalars_coordChangeL ℝ ℂ
+    (trivialization e) (trivialization e')).symm).trans ?_
+  rw [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
+    coordChangeL_trivialization e e' hx]
+  simp [smul_eq_mul]
+
+end RealBase
 
 end TauCeti.DetBundle

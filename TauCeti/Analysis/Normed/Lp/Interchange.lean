@@ -79,7 +79,7 @@ private theorem norm_toLp_eval_eq (f : lp (fun a ↦ PiLp p (E a)) p) :
 def piLpEquiv : lp (fun a ↦ PiLp p (E a)) p ≃ₗᵢ[𝕜] PiLp p (fun i ↦ lp (fun a ↦ E a i) p) where
   toFun f := WithLp.toLp p fun i ↦ ⟨fun a ↦ f a i, (lp.memℓp f).eval_piLp i⟩
   invFun g := ⟨fun a ↦ WithLp.toLp p fun i ↦ g i a, Memℓp.of_eval_piLp fun i ↦ lp.memℓp (g i)⟩
-  map_add' _ _ := by ext i a; simp [-AddSubgroup.coe_add]
+  map_add' _ _ := by ext i a; simp [-AddSubgroup.coe_add]; rfl
   map_smul' _ _ := by ext i a; simp
   left_inv _ := by ext a i; simp
   right_inv _ := by ext i a; simp

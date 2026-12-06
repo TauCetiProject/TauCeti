@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
+import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.Algebra.Regular.SMul

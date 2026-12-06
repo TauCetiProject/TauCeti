@@ -61,6 +61,8 @@ point (`TauCeti.CotangentBundle.contMDiffAt_annihilatorPairing`).
 
 * `TauCeti.CotangentBundle.annihilatorSpaceEquivDualQuotient I D x`: the linear equivalence
   `D⁰_x ≃ (T_x M ⧸ D x)*`.
+* `TauCeti.CotangentBundle.annihilatorSpaceLinearEquivDualQuotient I D x`: the same equivalence,
+  with values in the algebraic dual of `T_x M ⧸ D x`.
 * `TauCeti.IsContMDiffDistribution.annihilatorDualQuotientDiffeomorph`: the `C^n` isomorphism of
   vector bundles `D⁰ ≅ (TM ⧸ D)*`.
 
@@ -135,6 +137,26 @@ theorem annihilatorSpaceEquivDualQuotient_symm_apply {x : M}
     ((annihilatorSpaceEquivDualQuotient I D x).symm ℓ : TangentSpace I x →L[𝕜] 𝕜) v =
       ℓ (Submodule.Quotient.mk v) :=
   StrongDual.polarSubmoduleEquivDualQuotient_symm_apply (D x) ℓ v
+
+variable (I D) in
+/-- The **annihilator as the algebraic dual of the quotient**: a covector `α ∈ D⁰_x` descends to
+the linear functional `[v] ↦ α v` on `T_x M ⧸ D x`, and every linear functional on the quotient
+arises this way. This is `TauCeti.CotangentBundle.annihilatorSpaceEquivDualQuotient`, read in the
+algebraic dual, every linear functional on the finite-dimensional quotient being continuous. -/
+def annihilatorSpaceLinearEquivDualQuotient (x : M) :
+    annihilatorSpace I D x ≃ₗ[𝕜] Module.Dual 𝕜 (TangentSpace I x ⧸ D x) :=
+  haveI : IsClosed (D x : Set (TangentSpace I x)) := Submodule.isClosed_of_finiteDimensional _
+  (annihilatorSpaceEquivDualQuotient I D x).toLinearEquiv.trans
+    LinearMap.toContinuousLinearMap.symm
+
+/-- The linear functional on `T_x M ⧸ D x` induced by a covector `α ∈ D⁰_x` is the continuous
+functional `annihilatorSpaceEquivDualQuotient I D x α`. -/
+@[simp]
+theorem annihilatorSpaceLinearEquivDualQuotient_apply {x : M} (α : annihilatorSpace I D x)
+    (a : TangentSpace I x ⧸ D x) :
+    annihilatorSpaceLinearEquivDualQuotient I D x α a =
+      annihilatorSpaceEquivDualQuotient I D x α a :=
+  (rfl)
 
 end Fibre
 

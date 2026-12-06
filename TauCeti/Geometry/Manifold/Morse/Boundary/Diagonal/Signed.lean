@@ -224,8 +224,7 @@ private theorem card_fin_eq_finrank_prod (hpqr : manifoldMorseIndex 𝓘(ℝ, E)
       manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) :
     Fintype.card (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)) =
       Module.finrank ℝ (({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ)) := by
-  rw [Fintype.card_fin, Module.finrank_prod, φq.finrank_negativeWeight_fun,
-    φr.finrank_negativeWeight_fun, hpqr]
+  rw [Fintype.card_fin, φq.finrank_negativeWeight_fun_prod φr, hpqr]
 
 open scoped Classical in
 /-- Where the comparison map is an isomorphism, the sign compares the orientation it carries `o₀`
@@ -468,6 +467,19 @@ theorem signedMorseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne
     hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r = 0 :=
   dite_eq_right hpqr
 
+/-- Along a diagonal coefficient `Δ(p, q, r)`, which vanishes unless `ind p = ind q + ind r`, the
+sign `(-1) ^ (ind q + ind r)` is `(-1) ^ ind p`. -/
+theorem neg_one_pow_add_mul_signedMorseDiagonalCoeff (p : criticalPoints 𝓘(ℝ, E) f₀)
+    (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂) :
+    (-1 : ℤ) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) *
+        hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r =
+      (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₀ p *
+        hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r := by
+  by_cases h : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r
+  · rw [h]
+  · rw [signedMorseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne h, mul_zero, mul_zero]
+
 /-- **Reversing orientations changes the signs of the coefficients.** Reversing the orientations of
 `𝔬₀`, `𝔬₁` and `𝔬₂` at the critical points of `S₀`, `S₁` and `S₂` multiplies the coefficient of
 `q ⊗ r` in the image of `p` by `-1` for `p ∈ S₀`, by `-1` for `q ∈ S₁` and by `-1` for
@@ -531,7 +543,7 @@ theorem finsuppTensorFinsupp'_signedMorseDiagonalMap_apply (c : criticalPoints �
       c.sum fun p a ↦ a * (hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r : R) := by
   have := hf₁.finite_criticalPoints.to_subtype
   have := hf₂.finite_criticalPoints.to_subtype
-  rw [signedMorseDiagonalMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [signedMorseDiagonalMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, Finsupp.intMatrixMap_apply]
 
 /-- The coefficient of `q ⊗ r` in the integral Morse diagonal of `a • p` is `a` times the
@@ -559,7 +571,7 @@ theorem signedMorseDiagonalMap_reverse (S₀ : Set (criticalPoints 𝓘(ℝ, E) 
   refine Finsupp.lhom_ext fun p a ↦
     (finsuppTensorFinsupp' R _ _).injective <| Finsupp.ext fun ⟨q, r⟩ ↦ ?_
   rw [LinearMap.comp_apply, LinearMap.comp_apply, finsuppTensorFinsupp'_map_signReversal_apply,
-    LinearEquiv.coe_coe, Finsupp.signReversal_single,
+    LinearEquiv.coe_toLinearMap, Finsupp.signReversal_single,
     finsuppTensorFinsupp'_signedMorseDiagonalMap_single_apply,
     finsuppTensorFinsupp'_signedMorseDiagonalMap_single_apply, signedMorseDiagonalCoeff_reverse]
   by_cases hp : p ∈ S₀ <;> by_cases hq : q ∈ S₁ <;> by_cases hr : r ∈ S₂ <;> simp [hp, hq, hr]

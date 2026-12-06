@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 import TauCeti.Data.Int.Progression
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Sanov
 import TauCeti.NumberTheory.ModularForms.WithCenter
 
 /-!
@@ -282,43 +283,13 @@ theorem IsCongruenceSubgroup.Gamma_two_mul_strictLevel_withCenter_le {Γ : Subgr
 
 /-! ### The odd lift `{γ ∈ Γ(2) | γ₀₀ ≡ 1 (mod 4)}`
 
-The subgroup `{γ ∈ Γ(2) | γ₀₀ ≡ 1 (mod 4)}` excludes `-I`, has `±Γ = Γ(2)` of strict level `2`,
-contains `T ^ 2` but not `(T * S) * T ^ 2 * (T * S)⁻¹`, and contains `Γ(4)` but not `Γ(2)`: its
-strict level is `4`, showing that `Γ(strictLevel (Γ·{±I})) ≤ Γ` fails for congruence lifts when
-`-I ∉ Γ`. -/
+Sanov's subgroup `TauCeti.ModularGroup.sanovSubgroup`, which is
+`{γ ∈ Γ(2) | γ₀₀ ≡ 1 (mod 4)}` (`TauCeti.ModularGroup.mem_sanovSubgroup_iff`), excludes `-I`, has
+`±Γ = Γ(2)` of strict level `2`, contains `T ^ 2` but not `(T * S) * T ^ 2 * (T * S)⁻¹`, and
+contains `Γ(4)` but not `Γ(2)`: its strict level is `4`, showing that
+`Γ(strictLevel (Γ·{±I})) ≤ Γ` fails for congruence lifts when `-I ∉ Γ`. -/
 
-private def oddGamma2Lift : Subgroup SL(2, ℤ) where
-  carrier := {γ | γ ∈ Gamma 2 ∧ ((γ 0 0 : ℤ) : ZMod 4) = 1}
-  one_mem' := ⟨one_mem _, by simp⟩
-  mul_mem' := by
-    have h4 : (4 : ZMod 4) = 0 := by decide
-    rintro a b ⟨ha, ha00⟩ ⟨hb, hb00⟩
-    refine ⟨mul_mem ha hb, ?_⟩
-    obtain ⟨u, hu⟩ := (mem_Gamma_iff_dvd.mp ha).2.1
-    obtain ⟨v, hv⟩ := (mem_Gamma_iff_dvd.mp hb).2.2.1
-    have h00 : (a * b) 0 0 = a 0 0 * b 0 0 + 4 * (u * v) := by
-      have : (a * b) 0 0 = a 0 0 * b 0 0 + a 0 1 * b 1 0 := by
-        simp [Matrix.mul_apply, Fin.sum_univ_two]
-      rw [this, hu, hv]
-      ring
-    have hcast := congrArg (Int.cast : ℤ → ZMod 4) h00
-    push_cast at hcast
-    simpa [ha00, hb00, h4] using hcast
-  inv_mem' := by
-    have h4 : (4 : ZMod 4) = 0 := by decide
-    rintro a ⟨ha, ha00⟩
-    refine ⟨inv_mem ha, ?_⟩
-    obtain ⟨u, hu⟩ := (mem_Gamma_iff_dvd.mp ha).2.1
-    obtain ⟨v, hv⟩ := (mem_Gamma_iff_dvd.mp ha).2.2.1
-    have huv : a 0 1 * a 1 0 = 4 * (u * v) := by rw [hu, hv]; ring
-    have hdet : a 0 0 * a 1 1 - 4 * (u * v) = 1 := by
-      rw [← huv]
-      exact a.fin_two_mul_sub_mul_eq_one
-    have hcast := congrArg (Int.cast : ℤ → ZMod 4) hdet
-    push_cast at hcast
-    rw [inv_apply_zero_zero]
-    simpa [ha00, h4] using hcast
-
+open TauCeti.ModularGroup in
 example :
     ∃ Γ : Subgroup SL(2, ℤ),
       (-1 : SL(2, ℤ)) ∉ Γ ∧
@@ -330,41 +301,31 @@ example :
       Γ.strictLevel = 4 ∧
       Gamma 4 ≤ Γ ∧
       ¬ Gamma 2 ≤ Γ := by
-  have hneg : (-1 : SL(2, ℤ)) ∉ oddGamma2Lift := fun ⟨_, h00⟩ ↦ absurd h00 (by decide)
   have hneg2 : (-1 : SL(2, ℤ)) ∈ Gamma 2 := neg_one_mem_Gamma_iff.mpr dvd_rfl
-  have hwith : oddGamma2Lift.withCenter = Gamma 2 := by
-    refine le_antisymm
-      (Subgroup.withCenter_le_iff.mpr ⟨fun _ h ↦ h.1, center_le_iff_neg_one_mem.mpr hneg2⟩)
-      fun γ hγ ↦ ?_
-    obtain ⟨k, hk⟩ := (mem_Gamma_iff_dvd.mp hγ).1
-    rcases Int.even_or_odd k with ⟨m, rfl⟩ | ⟨m, rfl⟩
-    · exact oddGamma2Lift.le_withCenter ⟨hγ,
-        (ZMod.intCast_eq_intCast_iff_dvd_sub (γ 0 0) 1 4).mpr ⟨-m, by omega⟩⟩
-    · refine Subgroup.mem_withCenter_iff_exists_eq_or_eq_neg.mpr
-        ⟨-γ, ⟨by simpa using mul_mem hneg2 hγ, ?_⟩, Or.inr (neg_neg γ).symm⟩
-      rw [coe_neg, Matrix.neg_apply]
-      exact (ZMod.intCast_eq_intCast_iff_dvd_sub (-(γ 0 0)) 1 4).mpr ⟨m + 1, by omega⟩
-  have hT2 : ModularGroup.T ^ 2 ∈ oddGamma2Lift :=
-    ⟨by simpa using ModularGroup_T_pow_mem_Gamma 2 2 dvd_rfl,
-      by simp [sq, ModularGroup.coe_T, Matrix.mul_apply, Fin.sum_univ_two]⟩
+  have hwith : sanovSubgroup.withCenter = Gamma 2 := by
+    refine le_antisymm (Subgroup.withCenter_le_iff.mpr
+      ⟨sanovSubgroup_le_Gamma_two, center_le_iff_neg_one_mem.mpr hneg2⟩) fun γ hγ ↦ ?_
+    rw [← adjoinNegOne_sanovSubgroup, Subgroup.mem_adjoinNegOne_iff] at hγ
+    rcases hγ with h | h
+    · exact sanovSubgroup.le_withCenter h
+    · exact Subgroup.mem_withCenter_iff_exists_eq_or_eq_neg.mpr ⟨-γ, h, Or.inr (neg_neg γ).symm⟩
   have hconj : (ModularGroup.T * ModularGroup.S) * ModularGroup.T ^ 2 *
-      (ModularGroup.T * ModularGroup.S)⁻¹ ∉ oddGamma2Lift := by
-    rintro ⟨_, h00⟩
+      (ModularGroup.T * ModularGroup.S)⁻¹ ∉ sanovSubgroup := by
+    intro h
     have hentry : ((ModularGroup.T * ModularGroup.S) * ModularGroup.T ^ 2 *
         (ModularGroup.T * ModularGroup.S)⁻¹) 0 0 = -1 := by
       rw [← zpow_ofNat, (ModularGroup.T * ModularGroup.S).coe_conj_T_zpow 2]
       simp [ModularGroup.coe_T, ModularGroup.coe_S, Matrix.mul_apply, Fin.sum_univ_two]
-    exact absurd (hentry ▸ h00) (by decide)
-  have hG4 : Gamma 4 ≤ oddGamma2Lift := fun γ hγ ↦
-    ⟨Gamma_le_Gamma_of_dvd (by decide : 2 ∣ 4) hγ, (Gamma_mem.mp hγ).1⟩
-  have hlevel : oddGamma2Lift.strictLevel = 4 := by
-    rcases oddGamma2Lift.strictLevel_eq_or_eq_two_mul_strictLevel_withCenter with h | h <;>
+    exact absurd (hentry ▸ (mem_sanovSubgroup_iff.mp h).2) (by decide)
+  have hlevel : sanovSubgroup.strictLevel = 4 := by
+    rcases sanovSubgroup.strictLevel_eq_or_eq_two_mul_strictLevel_withCenter with h | h <;>
       rw [hwith, strictLevel_Gamma] at h
     · exact absurd ((Subgroup.strictLevel_dvd_iff.mp (dvd_of_eq h))
         (ModularGroup.T * ModularGroup.S)) hconj
     · exact h
-  exact ⟨oddGamma2Lift, hneg, hwith, hT2, hconj, ⟨4, by decide, hG4⟩, hlevel, hG4,
-    fun h ↦ hneg (h hneg2)⟩
+  exact ⟨sanovSubgroup, neg_one_notMem_sanovSubgroup, hwith, T_sq_mem_sanovSubgroup, hconj,
+    isCongruenceSubgroup_sanovSubgroup, hlevel, Gamma_four_le_sanovSubgroup,
+    fun h ↦ neg_one_notMem_sanovSubgroup (h hneg2)⟩
 
 end CongruenceSubgroup
 

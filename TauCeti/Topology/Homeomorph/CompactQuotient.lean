@@ -12,12 +12,13 @@ public import Mathlib.Topology.Separation.Hausdorff
 /-!
 # Identifying the image of a compact set by its fibres
 
-Let `π : X → Y` be continuous on a compact set `S ⊆ X`, with `Y` Hausdorff. To identify the image
-`π '' S` with a model space `T`, it suffices to give a continuous surjection `S → T` onto a
-Hausdorff space with the same fibres as `π`. The map `S → π '' S` is a quotient map, since `S` is
-compact, so `f` descends to a continuous bijection `π '' S → T` from a compact space to a Hausdorff
-one. The same compactness argument makes a continuous injection on a compact set a homeomorphism
-onto its Hausdorff image, `IsCompact.imageHomeomorph`.
+Let `π : X → Y` be continuous on a compact set `S ⊆ X` with Hausdorff image `π '' S` (for
+instance when `Y` is Hausdorff). To identify the image `π '' S` with a model space `T`, it
+suffices to give a continuous surjection `S → T` onto a Hausdorff space with the same fibres as
+`π`. The map `S → π '' S` is a quotient map, since `S` is compact, so `f` descends to a
+continuous bijection `π '' S → T` from a compact space to a Hausdorff one. The same compactness
+argument makes a continuous injection on a compact set a homeomorphism onto its Hausdorff image,
+`IsCompact.imageHomeomorph`.
 -/
 
 public section
@@ -26,13 +27,13 @@ open Set Function
 
 namespace TauCeti
 
-/-- **Compact images by fibres.** Let `π : X → Y` be continuous on a compact set `S ⊆ X`, with `Y`
-Hausdorff. If `f : S → T` is a continuous surjection onto a Hausdorff space whose fibres are the
-fibres of `π` on `S`, then the image `π '' S` is homeomorphic to `T`, by a homeomorphism sending
-`π x` to `f x`. -/
+/-- **Compact images by fibres.** Let `π : X → Y` be continuous on a compact set `S ⊆ X`, with
+Hausdorff image `π '' S` (for instance when `Y` is Hausdorff). If `f : S → T` is a continuous
+surjection onto a Hausdorff space whose fibres are the fibres of `π` on `S`, then the image `π '' S`
+is homeomorphic to `T`, by a homeomorphism sending `π x` to `f x`. -/
 theorem exists_homeomorph_image_of_forall_eq_iff {X Y T : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [TopologicalSpace T] [T2Space Y] [T2Space T] {π : X → Y} {S : Set X}
-    (hπ : ContinuousOn π S) (hS : IsCompact S) (f : S → T) (hf : Continuous f)
+    [TopologicalSpace Y] [TopologicalSpace T] {π : X → Y} {S : Set X} [T2Space (π '' S)]
+    [T2Space T] (hπ : ContinuousOn π S) (hS : IsCompact S) (f : S → T) (hf : Continuous f)
     (hsurj : Surjective f) (hfib : ∀ x y : S, f x = f y ↔ π x = π y) :
     ∃ h : π '' S ≃ₜ T, ∀ x : S, h ⟨π x, mem_image_of_mem π x.property⟩ = f x := by
   have : CompactSpace S := isCompact_iff_compactSpace.mp hS

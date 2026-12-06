@@ -7,12 +7,14 @@ module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import Mathlib.NumberTheory.PrimeCounting
 public import TauCeti.Data.Nat.Prime.Basic
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
+import TauCeti.NumberTheory.PrimeCounting
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Primes of good reduction of a rational Weierstrass curve
@@ -37,6 +39,9 @@ does not depend on that choice, nor on the Weierstrass presentation of `E` over 
 * `WeierstrassCurve.goodReductionPrimes_mono`, `WeierstrassCurve.goodReductionPrimes_inter` and
   `WeierstrassCurve.iUnion_goodReductionPrimes`: the sets increase with the bound, meet at the
   minimum of the bounds, and exhaust the good primes.
+* `WeierstrassCurve.goodReductionPrimes_subset` and
+  `WeierstrassCurve.card_goodReductionPrimes_le_primeCounting`: the good primes up to `x` are among
+  the primes up to `x`, so there are at most `π(x)` of them.
 * `WeierstrassCurve.hasGoodReductionAt_smul` and `WeierstrassCurve.goodReductionPrimes_smul`:
   good reduction depends only on the isomorphism class over `ℚ`.
 * `WeierstrassCurve.hasGoodReductionAt_baseChange_iff_not_dvd`: for an integral equation whose
@@ -116,6 +121,22 @@ theorem iUnion_goodReductionPrimes :
   ext p
   simp only [Set.mem_iUnion, Finset.mem_coe, mem_goodReductionPrimes, Set.mem_ofPred_eq]
   exact ⟨fun ⟨_, h⟩ ↦ h.2, fun h ↦ ⟨p, le_rfl, h⟩⟩
+
+/-- The good primes up to `x` are among the primes up to `x`. -/
+theorem goodReductionPrimes_subset (x : ℕ) :
+    E.goodReductionPrimes x ⊆ (Nat.primesLE x).subtype Nat.Prime := fun p hp ↦
+  Finset.mem_subtype.mpr (Nat.mem_primesLE.mpr ⟨(E.mem_goodReductionPrimes.mp hp).1, p.prop⟩)
+
+/-- A prime up to `x` is a good prime up to `x` exactly when `E` has good reduction there. -/
+theorem mem_goodReductionPrimes_iff_of_mem_primesLE {x : ℕ} {p : Nat.Primes}
+    (hp : p ∈ (Nat.primesLE x).subtype Nat.Prime) :
+    p ∈ E.goodReductionPrimes x ↔ E.HasGoodReductionAt p := by
+  rw [mem_goodReductionPrimes, and_iff_right (Nat.le_of_mem_primesLE (Finset.mem_subtype.mp hp))]
+
+/-- There are at most `π(x)` good primes up to `x`. -/
+theorem card_goodReductionPrimes_le_primeCounting (x : ℕ) :
+    (E.goodReductionPrimes x).card ≤ Nat.primeCounting x :=
+  (Finset.card_le_card (E.goodReductionPrimes_subset x)).trans_eq (Nat.card_primesLE_subtype x)
 
 /-- **The sets of good primes depend only on the isomorphism class of `E` over `ℚ`.** -/
 @[simp]

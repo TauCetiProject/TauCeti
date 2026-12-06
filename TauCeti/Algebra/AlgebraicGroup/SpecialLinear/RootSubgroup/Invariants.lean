@@ -312,7 +312,7 @@ private theorem algebraMap_away_eq_zero_of_chartEvalA {h : coordinateHopfAlgebra
   have hu' : pointsMulEquiv (R := R) (A := L) 2 (toConv τ) 0 0 = u := by
     rw [coe_pointsMulEquiv_toConv, hu]
   rw [← coe_pointsMulEquiv_toConv τ 1 0, ← coe_pointsMulEquiv_toConv τ 0 1]
-  exact (Matrix.SpecialLinearGroup.upperLeftSection_mul_transvection_eq _ u hu').symm
+  exact ((Matrix.SpecialLinearGroup.upperLeftSection_mul_transvection_eq_iff _ u).2 hu').symm
 
 /-- A right invariant vanishing at the section over `D(c)` vanishes after inverting `c`. -/
 private theorem algebraMap_away_eq_zero_of_chartEvalC {h : coordinateHopfAlgebra R 2}
@@ -337,7 +337,7 @@ private theorem algebraMap_away_eq_zero_of_chartEvalC {h : coordinateHopfAlgebra
   have hv' : pointsMulEquiv (R := R) (A := L) 2 (toConv τ) 1 0 = v := by
     rw [coe_pointsMulEquiv_toConv, hv]
   rw [← coe_pointsMulEquiv_toConv τ 0 0, ← coe_pointsMulEquiv_toConv τ 1 1]
-  exact (Matrix.SpecialLinearGroup.lowerLeftSection_mul_transvection_eq _ v hv').symm
+  exact ((Matrix.SpecialLinearGroup.lowerLeftSection_mul_transvection_eq_iff _ v).2 hv').symm
 
 /-- A right invariant vanishing at the section over `D(a)` is zero. -/
 private theorem eq_zero_of_chartEvalA_eq_zero {h : coordinateHopfAlgebra R 2}

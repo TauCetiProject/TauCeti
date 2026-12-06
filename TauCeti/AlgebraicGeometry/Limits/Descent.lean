@@ -182,7 +182,7 @@ private lemma hasFiniteStageModel_of_compatible_charts {c : Cone D} {X : Scheme.
       rw [Scheme.Hom.opensRange_comp_of_isIso, Scheme.Opens.opensRange_ι, N.preimage])
   let a := pushout.map (X.homOfLE (inf_le_left : U ⊓ V ≤ U))
     (X.homOfLE (inf_le_right : U ⊓ V ≤ V)) M.openSubset.ι
-    (e.hom ≫ N.openSubset.ι) M.comparison N.comparison M.overlapMap hf.symm hg.symm
+    (e.hom ≫ N.openSubset.ι) M.comparison N.comparison M.overlapMap hf hg
   have hsquare : IsPullback a (pushoutOpensDesc U V ≫ f) p (c.π.app i) := by
     apply Scheme.Hom.isPullback_pushout_map_desc_of_isPullback M.openSubset.ι
       (e.hom ≫ N.openSubset.ι) (X.homOfLE (inf_le_left : U ⊓ V ≤ U))
@@ -450,7 +450,7 @@ theorem exists_isPullback_of_finitePresentation (i₀ : I)
     [CompactSpace (D.obj i₀)] [QuasiSeparatedSpace (D.obj i₀)]
     {X : Scheme.{u}} (f : X ⟶ c.pt)
     [LocallyOfFinitePresentation f] [QuasiCompact f] [QuasiSeparated f] :
-    ∃ (i : I) (Y : Scheme.{u}) (p : Y ⟶ D.obj i)
+    ∃ (i : I) (_ : i ⟶ i₀) (Y : Scheme.{u}) (p : Y ⟶ D.obj i)
       (_ : LocallyOfFinitePresentation p) (_ : QuasiCompact p)
       (_ : QuasiSeparated p) (a : X ⟶ Y),
       IsPullback a f p (c.π.app i) := by
@@ -465,6 +465,6 @@ theorem exists_isPullback_of_finitePresentation (i₀ : I)
     (Functor.Initial.isLimitWhiskerEquiv (Over.forget i₀) c).symm hc
   obtain ⟨i, Y, p, hfp, hqc, hqs, a, hsq⟩ :=
     exists_isPullback_of_finitePresentation_allStages hc' f
-  exact ⟨i.left, Y, p, hfp, hqc, hqs, a, hsq⟩
+  exact ⟨i.left, i.hom, Y, p, hfp, hqc, hqs, a, hsq⟩
 
 end CategoryTheory.Limits.IsLimit

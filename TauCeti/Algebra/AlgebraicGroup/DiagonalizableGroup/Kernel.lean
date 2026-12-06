@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 
 /-!
@@ -44,34 +44,43 @@ universe u v
 variable (R : Type u) [CommRing R]
 variable {M N : Type v} [CommGroup M] [CommGroup N] (p : M →* N)
 
-/-- The ideal defining the kernel of `D(N) → D(M)` is the kernel of the coordinate
-map from `R[N]` to the group algebra of the character cokernel. -/
-theorem kernelHopfIdeal_mapDomainBialgHom_toIdeal :
+/-- If `range p = ker q` for `q : N →* Q`, the ideal defining the kernel of `D(N) → D(M)` is
+the kernel of the coordinate map `R[N] → R[Q]` induced by `q`. -/
+theorem kernelHopfIdeal_mapDomainBialgHom_toIdeal_of_range_eq_ker {Q : Type*} [Monoid Q]
+    (q : N →* Q) (hpq : p.range = q.ker) :
     (CommHopfAlgCat.kernelHopfIdeal
       (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p))).toIdeal =
-        RingHom.ker (MonoidAlgebra.mapDomainRingHom R (QuotientGroup.mk' p.range)) := by
+        RingHom.ker (MonoidAlgebra.mapDomainRingHom R q) := by
   rw [CommHopfAlgCat.kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal]
   -- The categorical carrier and the coercion of `counitAlgHom` hide the underlying ring maps.
   change Ideal.map (MonoidAlgebra.mapDomainRingHom R p)
     (RingHom.ker (Bialgebra.counitAlgHom R (MonoidAlgebra R M)).toRingHom) = _
   simp only [AlgHom.toRingHom_eq_coe, MonoidAlgebra.counitAlgHom_toRingHom]
-  apply MonoidAlgebra.map_ker_augmentation_eq_ker_mapDomainRingHom
-  exact congrArg Subgroup.toSubmonoid (QuotientGroup.ker_mk' p.range).symm
+  exact MonoidAlgebra.map_ker_augmentation_eq_ker_mapDomainRingHom R p q
+    (congrArg Subgroup.toSubmonoid hpq)
 
-/-- The Hopf ideal defining a diagonalizable-group kernel agrees with the Hopf kernel
-of the surjective map onto the character-cokernel group algebra. -/
-private theorem kernelHopfIdeal_mapDomainBialgHom :
+/-- The ideal defining the kernel of `D(N) → D(M)` is the kernel of the coordinate
+map from `R[N]` to the group algebra of the character cokernel. -/
+theorem kernelHopfIdeal_mapDomainBialgHom_toIdeal :
+    (CommHopfAlgCat.kernelHopfIdeal
+      (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p))).toIdeal =
+        RingHom.ker (MonoidAlgebra.mapDomainRingHom R (QuotientGroup.mk' p.range)) :=
+  kernelHopfIdeal_mapDomainBialgHom_toIdeal_of_range_eq_ker R p _
+    (QuotientGroup.ker_mk' p.range).symm
+
+/-- If `q : N →* Q` is surjective with `range p = ker q`, the Hopf ideal defining the kernel of
+`D(N) → D(M)` is the Hopf kernel of the surjective coordinate map `R[N] → R[Q]` induced by `q`. -/
+theorem kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker {Q : Type*} [Group Q]
+    (q : N →* Q) (hq : Function.Surjective q) (hpq : p.range = q.ker) :
     CommHopfAlgCat.kernelHopfIdeal
         (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p)) =
-      HopfIdeal.kerOfSurjective
-        (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range))
-        (by exact MonoidAlgebra.mapDomain_surjective (QuotientGroup.mk'_surjective p.range)) := by
+      HopfIdeal.kerOfSurjective (MonoidAlgebra.mapDomainBialgHom R q)
+        (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R hq) := by
   ext x
   rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal,
-    kernelHopfIdeal_mapDomainBialgHom_toIdeal]
-  exact (HopfIdeal.mem_kerOfSurjective
-    (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range))
-    (by exact MonoidAlgebra.mapDomain_surjective (QuotientGroup.mk'_surjective p.range))).symm
+    kernelHopfIdeal_mapDomainBialgHom_toIdeal_of_range_eq_ker R p q hpq]
+  exact (HopfIdeal.mem_kerOfSurjective (MonoidAlgebra.mapDomainBialgHom R q)
+    (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R hq)).symm
 
 /-- The coordinate Hopf algebra of the kernel of `D(N) → D(M)` is the group algebra
 of the cokernel of `M → N`. -/
@@ -82,8 +91,10 @@ noncomputable def kernelCoordinateIso :
       CommHopfAlgCat.of R (MonoidAlgebra R (N ⧸ p.range)) :=
   CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq
     (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)))
-    (by exact MonoidAlgebra.mapDomain_surjective (QuotientGroup.mk'_surjective p.range))
-    (kernelHopfIdeal_mapDomainBialgHom R p).symm
+    (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R
+      (QuotientGroup.mk'_surjective p.range))
+    (kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker R p _ (QuotientGroup.mk'_surjective p.range)
+      (QuotientGroup.ker_mk' p.range).symm).symm
 
 /-- The kernel identification commutes with the maps from the ambient coordinate algebra. -/
 @[simp]

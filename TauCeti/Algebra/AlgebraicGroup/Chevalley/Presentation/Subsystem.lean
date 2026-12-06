@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Subsystem
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.OrderedProduct
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Commutator
 import TauCeti.Algebra.Group.Subgroup.OrderedProduct
+import TauCeti.GroupTheory.Commutator
 
 /-!
 # Root-set subgroups of Steinberg's presented group
@@ -38,6 +39,10 @@ positive, and the generators commute. Grading the roots by degree, the generic c
 ordered products with their uniqueness in `G_sc(t)`,
 `TauCeti.DynkinType.ChevalleyDatum.list_prod_map_rootSubgroupPoints_inj_of_degree`.
 
+For every set `S` of roots and every root `ε` such that `ε + γ ≠ 0` for every `γ ∈ S` (that is,
+`-ε ∉ S`) and each root `jε + kγ` with `γ ∈ S` linearly independent from `ε` and `j, k > 0` lies
+in `S` again, the same commutator relations show that the generators at `ε` normalize `Û_S`.
+
 ## Main definitions
 
 * `TauCeti.DynkinType.steinbergSubsystemSubgroup`: the subgroup `Û_S` of the presented group.
@@ -52,6 +57,10 @@ ordered products with their uniqueness in `G_sc(t)`,
   positive degree, every element of `Û_S` is an ordered product of generators at the roots of `S`.
 * `TauCeti.DynkinType.injOn_steinbergLift_steinbergSubsystemSubgroup`: for `S` the roots of
   positive degree, Steinberg's homomorphism to `G_sc(t)` is injective on `Û_S`.
+
+* `TauCeti.DynkinType.range_steinbergRootSubgroup_le_normalizer_steinbergSubsystemSubgroup`: the
+  generators at a root `ε` normalize `Û_S` when `-ε ∉ S` and `S` is closed under adding positive
+  multiples of `ε` to roots linearly independent from `ε`.
 
 ## References
 
@@ -127,9 +136,50 @@ theorem map_steinbergLift_steinbergSubsystemSubgroup (S : Set (Fin t.numRoots)) 
 
 end ChevalleyDatum
 
-/-! ## Collection for the roots of positive degree -/
-
 variable {t : DynkinType} {ht : t.Valid} {A : Type u} [CommRing A]
+
+/-! ## Normalization by a root generator -/
+
+/-- **The generators at a root `ε` normalize the root-set subgroup `Û_S`** when `S` is closed under
+adding positive multiples of `ε`: `ε + γ ≠ 0` for every `γ ∈ S`, and every root `jε + kγ` with
+`γ ∈ S` and `j, k > 0` lies in `S` whenever `ε` and `γ` are linearly independent. This holds over
+every commutative ring. -/
+theorem range_steinbergRootSubgroup_le_normalizer_steinbergSubsystemSubgroup {ε : Fin t.numRoots}
+    {S : Set (Fin t.numRoots)}
+    (h₀ : ∀ γ ∈ S,
+      (t.simplyConnectedRootDatum ht).root ε + (t.simplyConnectedRootDatum ht).root γ ≠ 0)
+    (hS : ∀ γ ∈ S,
+      LinearIndependent ℚ ![(t.rationalRootSystem ht).root ε, (t.rationalRootSystem ht).root γ] →
+      ∀ (δ : Fin t.numRoots) (j k : ℕ), 0 < j → 0 < k →
+        (t.rationalRootSystem ht).root δ =
+          j • (t.rationalRootSystem ht).root ε + k • (t.rationalRootSystem ht).root γ → δ ∈ S) :
+    (t.steinbergRootSubgroup ht A ε).range ≤
+      Subgroup.normalizer (t.steinbergSubsystemSubgroup ht A S : Set _) := by
+  let R := t.simplyConnectedRootDatum ht
+  rw [steinbergSubsystemSubgroup_def, ← iSup_subtype'']
+  apply Subgroup.le_normalizer_iSup_of_commutator_le
+  intro γ
+  refine Subgroup.commutator_le.mpr fun _ ⟨x, hx⟩ _ ⟨y, hy⟩ => ?_
+  subst hx hy
+  have h : ⁅t.steinbergRootSubgroup ht A ε (ofAdd x.toAdd),
+      t.steinbergRootSubgroup ht A γ (ofAdd y.toAdd)⁆ ∈ t.steinbergSubsystemSubgroup ht A S := by
+    by_cases hsum : R.root ε + R.root γ ∈ Set.range R.root
+    · obtain ⟨δ, hδ⟩ := hsum
+      have hδQ : (t.rationalRootSystem ht).root δ =
+          (t.rationalRootSystem ht).root ε + (t.rationalRootSystem ht).root γ := by
+        simpa only [one_nsmul] using
+          (t.root_rationalRootSystem_eq_nsmul_add_iff ht ε γ δ 1).mpr (by rwa [one_nsmul])
+      have hlin := (t.rationalRootSystem ht).linearIndependent_of_add_mem_range_root' ⟨δ, hδQ⟩
+      refine commutatorElement_mem_of_root_eq_add hδ (fun δ j k hj hk hδ' w => ?_) _ _
+      rw [← steinbergRootSubgroup_ofAdd]
+      exact steinbergRootSubgroup_mem_steinbergSubsystemSubgroup
+        (hS γ γ.property hlin δ j k hj hk hδ') _
+    · rw [commutatorElement_eq_one_of_root_add_notMem_range hsum (h₀ γ γ.property)]
+      exact Subgroup.one_mem _
+  rw [steinbergSubsystemSubgroup_def] at h
+  simpa only [iSup_subtype, ofAdd_toAdd] using h
+
+/-! ## Collection for the roots of positive degree -/
 
 /-- For roots `α`, `β` of positive degree, a root `δ = jα + kβ` with `j, k > 0` has degree larger
 than those of `α` and `β`. -/

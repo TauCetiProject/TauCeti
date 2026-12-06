@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Isometry
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
+public import TauCeti.Geometry.Sphere.LinearIsometry
 
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sphere.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
 
 /-!
@@ -21,9 +24,13 @@ its induced round metric and records its ambient-coordinate inner product formul
 The construction reuses `TauCeti.sphereRoundMetric`; the circle is definitionally the unit sphere
 of `ℂ`, so no second metric or auxiliary identification is introduced.
 
-Open the scope `TauCeti.RoundCircle` to use this metric with its sphere chart and continuity
-instances.
-`Circle.roundMetricCircle_inner` computes the metric in ambient coordinates, and
+Open the scope `TauCeti.RoundCircle` to use this metric with its sphere chart, continuity and
+smoothness instances.
+`Circle.roundMetricCircle_inner` computes the metric in ambient coordinates;
+`TauCeti.roundMetricCircleSmooth` is the same metric as a smooth Riemannian metric, for
+constructions such as descent to quotients; rotations preserve it
+(`TauCeti.roundMetricCircleSmooth_inner_mfderiv_mul_left`), being restrictions of the linear
+isometries `rotation a` of `ℂ` (`Circle.coe_unitSphereEquiv_rotation`).
 `TauCeti.norm_curveVelocity_circleExp` gives unit speed by specializing
 `TauCeti.norm_curveVelocity_sphereGreatCircle`. The radius-scaled round metric gives the
 angular velocity squared norm `r²`.
@@ -32,7 +39,7 @@ angular velocity squared norm `r²`.
 public section
 
 open Bundle
-open scoped InnerProductSpace Manifold
+open scoped ContDiff InnerProductSpace Manifold
 
 namespace TauCeti
 
@@ -49,8 +56,11 @@ end RoundCircle
 
 open scoped TauCeti.RoundCircle
 
-/-- The Riemannian bundle carrying the induced round metric on the complex unit circle. -/
-@[instance_reducible]
+/-- The Riemannian bundle carrying the induced round metric on the complex unit circle.
+
+Its body is exposed so that, as for the sphere chart above, results about the round unit sphere
+of `ℂ` apply to `Circle` by unfolding. -/
+@[expose, instance_reducible]
 noncomputable def roundMetricCircle :
     RiemannianBundle (fun x : Circle ↦ TangentSpace (𝓡 1) x) :=
   ⟨(sphereRoundMetric (E := ℂ) (n := 1)).toRiemannianMetric⟩
@@ -64,6 +74,13 @@ noncomputable scoped instance instIsContinuousRiemannianBundleCircle :
     IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin 1))
       (fun z : Circle ↦ TangentSpace (𝓡 1) z) :=
   (inferInstance : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin 1))
+    (fun z : Metric.sphere (0 : ℂ) 1 ↦ TangentSpace (𝓡 1) z))
+
+/-- The round metric on the circle is analytic, as is the round metric on the sphere. -/
+noncomputable scoped instance instIsContMDiffRiemannianBundleCircle :
+    IsContMDiffRiemannianBundle (𝓡 1) ω (EuclideanSpace ℝ (Fin 1))
+      (fun z : Circle ↦ TangentSpace (𝓡 1) z) :=
+  (inferInstance : IsContMDiffRiemannianBundle (𝓡 1) ω (EuclideanSpace ℝ (Fin 1))
     (fun z : Metric.sphere (0 : ℂ) 1 ↦ TangentSpace (𝓡 1) z))
 
 end RoundCircle
@@ -114,4 +131,45 @@ theorem roundMetricCircle_inner (x : Circle) (v w : TangentSpace (𝓡 1) x) :
   rw [← mvfderiv_apply_eq_mfderiv_apply, ← mvfderiv_apply_eq_mfderiv_apply]
   exact TauCeti.inner_tangentSpace_sphere (E := ℂ) (n := 1) x v w
 
+/-- Left multiplication by `a` on the unit circle is the restriction of the rotation `rotation a`
+of `ℂ` to the unit sphere. -/
+theorem coe_unitSphereEquiv_rotation (a : Circle) :
+    ⇑(LinearIsometryEquiv.unitSphereEquiv (rotation a)) = (a * ·) :=
+  funext fun z ↦ Subtype.ext ((LinearIsometryEquiv.coe_unitSphereEquiv_apply _ z).trans
+    (rotation_apply a z))
+
 end Circle
+
+namespace TauCeti
+
+/-- The round metric of the unit circle, as a smooth Riemannian metric
+(`TauCeti.roundMetricCircleSmooth_inner`). -/
+noncomputable def roundMetricCircleSmooth :
+    ContMDiffRiemannianMetric (𝓡 1) ∞ (EuclideanSpace ℝ (Fin 1))
+      (fun x : Circle ↦ TangentSpace (𝓡 1) x) :=
+  (sphereRoundMetric (E := ℂ) (n := 1)).ofLE le_top
+
+/-- The smooth round metric has the inner products of `TauCeti.roundMetricCircle`. -/
+@[simp]
+theorem roundMetricCircleSmooth_inner (x : Circle) (v w : TangentSpace (𝓡 1) x) :
+    roundMetricCircleSmooth.inner x v w = ⟪v, w⟫_ℝ := by
+  rw [Circle.roundMetricCircle_inner, ← mvfderiv_apply_eq_mfderiv_apply,
+    ← mvfderiv_apply_eq_mfderiv_apply, roundMetricCircleSmooth,
+    ContMDiffRiemannianMetric.ofLE_inner]
+  exact sphereRoundMetric_inner (E := ℂ) (n := 1) x v w
+
+/-- **Rotations are isometries of the round circle**: left multiplication by `a` preserves the
+smooth round metric, as the restriction of the linear isometry `rotation a` of `ℂ`. -/
+theorem roundMetricCircleSmooth_inner_mfderiv_mul_left (a x : Circle)
+    (v w : TangentSpace (𝓡 1) x) :
+    roundMetricCircleSmooth.inner (a * x) (mfderiv (𝓡 1) (𝓡 1) (a * ·) x v)
+        (mfderiv (𝓡 1) (𝓡 1) (a * ·) x w) =
+      roundMetricCircleSmooth.inner x v w := by
+  have h := (LinearIsometryEquiv.unitSphereRiemannianIsometry (n := 1) (k := 1)
+    (rotation a)).inner_mfderiv x v w
+  rw [LinearIsometryEquiv.coe_unitSphereRiemannianIsometry,
+    Circle.coe_unitSphereEquiv_rotation] at h
+  rw [roundMetricCircleSmooth_inner, roundMetricCircleSmooth_inner]
+  exact h
+
+end TauCeti

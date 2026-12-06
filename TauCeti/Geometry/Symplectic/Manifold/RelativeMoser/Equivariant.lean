@@ -149,7 +149,7 @@ theorem exists_equivariant_diffeomorph_fix_eventually_mpullback_eq {σ₀ σ₁ 
     ext v
     have hpull (a : G) : (mextDeriv β.val) (a • x) (fun i ↦ mfderiv I I (a • ·) x (v i)) =
         (σ₁ - σ₀).val x v := by
-      rw [hβ _ (hx a), ← mpullback_apply, AddSubgroupClass.coe_sub, mpullback_sub, hG₀, hG₁]
+      rw [hβ _ (hx a), ← mpullback_apply, AddSubgroupClass.coe_sub, map_sub, hG₀, hG₁]
     simp [SmoothForm.measureAverage_apply, mextDerivₗ_apply, hpull]
   -- An invariant cut-off supported where `dβ' = σ₁ - σ₀` and the path is nondegenerate.
   obtain ⟨N, hN, hKN, hndN⟩ := exists_isOpen_forall_nondegenerate hK hnd
@@ -290,7 +290,7 @@ theorem exists_equivariant_diffeomorph_fix_embedding_eventually_mpullback_eq_of_
   have hη : (σ₁ - σ₀).val (f (hfG a q).choose) = 0 := by
     rw [(hfG a q).choose_spec]
     refine RoughForm.apply_smul_eq_zero_of_mpullback_inv_smul_eq ?_ ?_
-    · rw [AddSubgroupClass.coe_sub, mpullback_sub, hG₀, hG₁]
+    · rw [AddSubgroupClass.coe_sub, map_sub, hG₀, hG₁]
     · rw [AddSubgroupClass.coe_sub, Pi.sub_apply, hq, sub_self]
   rw [hgG, hβval, ← hasFDerivWithinAt_univ, ← ModelWithCorners.range_eq_univ I]
   exact hasFDerivWithinAt_inChartAt_mpullback_of_apply_eq_zero

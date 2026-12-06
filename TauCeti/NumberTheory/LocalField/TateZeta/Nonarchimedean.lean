@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.QuasiCharacter
 public import TauCeti.NumberTheory.LocalField.TateZeta.Basic
-public import TauCeti.NumberTheory.LocalField.Units.Haar
+public import TauCeti.NumberTheory.LocalField.Units.Haar.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecificLimits.Normed
@@ -380,7 +380,7 @@ theorem localZetaIntegral_eq_zero_of_ramified (ν : Measure Kˣ) [ν.IsMulLeftIn
     {ω : Kˣ →ₜ* ℂˣ} (hω : ¬ unitFiltration K 0 ≤ ω.ker) {f : K → ℂ}
     (hf : ∀ v ∈ unitFiltration K 0, ∀ x, f (v * x) = f x) (s : ℂ) :
     localZetaIntegral ν (fun x ↦ (normalizedAbsoluteValue K x : ℝ)) ω f s = 0 := by
-  obtain ⟨u, hu, hωu⟩ := IsConcreteLE.not_le_iff_exists.1 hω
+  obtain ⟨u, hu, hωu⟩ := not_le_iff_exists_mem_notMem.1 hω
   exact localZetaIntegral_eq_zero_of_apply_ne_one ν hu hωu (hf u hu) s
 
 /-- For `ω` nontrivial on `𝒪[K]ˣ`, `z(s, ω; 1_𝒪) = 0` for every `s`. -/

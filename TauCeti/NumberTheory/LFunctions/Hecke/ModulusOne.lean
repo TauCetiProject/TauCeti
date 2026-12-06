@@ -41,12 +41,7 @@ private theorem analyticAt_and_eq_LSeries_heckeLFunctionC_of_modulus_one
         LSeries (normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction) s := by
   classical
   let _ := Fintype.ofFinite (RayClassGroup (Modulus.one K))
-  choose J hJ using ClassGroup.mk0_surjective (R := 𝓞 K)
-  let I (c : RayClassGroup (Modulus.one K)) :=
-    FractionalIdeal.mk0 K (J (oneEquivClassGroup c)⁻¹)
-  have hI (c : RayClassGroup (Modulus.one K)) :
-      oneEquivClassGroup.symm (ClassGroup.mk K (I c))⁻¹ = c := by
-    simp [I, ClassGroup.mk_mk0, hJ]
+  choose I hI using exists_oneEquivClassGroup_symm_eq (K := K)
   have hsum : ∑ c : RayClassGroup (Modulus.one K), (χ c : ℂ) = 0 :=
     sum_hom_units_eq_zero ((Units.coeHom ℂ).comp χ) (by
       rwa [← MonoidHom.comp_one (Units.coeHom ℂ), ne_eq,

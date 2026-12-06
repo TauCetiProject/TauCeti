@@ -485,12 +485,8 @@ variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [TopologicalS
 theorem constOfIsEmpty_mem_continuousCocycle_iff {m : M} :
     AlternatingMap.constOfIsEmpty R L (Fin 0) m ∈ continuousCocycle R L M 0 ↔
       m ∈ LieModule.maxTrivSubmodule R L M := by
-  rw [mem_continuousCocycle_iff, LieModule.mem_maxTrivSubmodule]
-  simp only [mem_continuousCochain_zero, true_and]
-  refine ⟨fun h x ↦ ?_, fun hm ↦ ?_⟩
-  · simpa [d_zero_apply] using congrFun (congrArg DFunLike.coe h) ![x]
-  · ext v
-    simpa [d_zero_apply] using hm (v 0)
+  rw [mem_continuousCocycle_iff, d_zero_eq_zero_iff]
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨mem_continuousCochain_zero _, h⟩⟩
 
 variable (R L M)
 

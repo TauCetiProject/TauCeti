@@ -66,7 +66,7 @@ degreewise symmetrization. The degree is supplied by the membership hypothesis. 
 theorem pbwSymmetrizationMap_of_mem {n : ℕ} {p : SymmetricAlgebra R L} (hp : p ∈ 𝒮 n) :
     pbwSymmetrizationMap R L p = pbwHomogeneousSymmetrization R L n
       (IsUnit.natCast_factorial_of_algebra ℚ n) ⟨p, hp⟩ := by
-  simp only [pbwSymmetrizationMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [pbwSymmetrizationMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_of_mem 𝒮 hp,
     ← DirectSum.lof_eq_of R, DirectSum.toModule_lof]
 

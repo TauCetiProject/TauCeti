@@ -29,7 +29,10 @@ of radius `1 / (2πn)` through the origin. As `n → ∞` they converge uniforml
 at the origin of duration `1`, which is not parametrized at unit speed: its unit-speed
 representative is the constant loop of duration `0`. So a limit in `𝓛X` of unit-speed loops need
 not be parametrized at unit speed, and constructions that require the subspace of unit-speed loops
-to be closed in `𝓛X` are unavailable.
+to be closed in `𝓛X` are unavailable. In particular, for `L ≥ 1`, the loops of duration at most `L`
+do not retract continuously onto the unit-speed ones
+(`TauCeti.not_exists_retraction_setOf_hasUnitSpeedOn`): a retraction would fix the limit of the
+`γₙ` along with the `γₙ` themselves.
 
 The flat torus is modelled as a quotient `ℂ ⧸ S`, with the quotient metric, by an additive
 subgroup `S` whose nonzero elements all have norm at least some `δ > 0`; this covers the square
@@ -56,6 +59,9 @@ still have unit speed on `[0, 1]`.
   unit speed do not form a closed subset of `𝓛(ℂ ⧸ S)`, and
   `TauCeti.not_isClosed_setOf_hasUnitSpeedOn_gaussianInt` is the case of the square flat torus
   `ℂ ⧸ ℤ[i]`.
+* `TauCeti.not_exists_retraction_setOf_hasUnitSpeedOn`: for `L ≥ 1`, the free Moore loops in
+  `ℂ ⧸ S` of duration at most `L` do not retract continuously onto those parametrized at unit
+  speed.
 
 ## References
 
@@ -280,6 +286,54 @@ theorem not_isClosed_setOf_hasUnitSpeedOn {δ : ℝ} (hδ : 0 < δ)
   have h01 := hmem (x := 0) (by simp) (y := 1) (by simp)
   rw [eVariationOn.constant_on (by simp [MoorePath.constOfLength_apply])] at h01
   simp at h01
+
+/-- **No retraction onto the unit-speed loops.** Let `S` be a subgroup of `ℂ` whose nonzero
+elements have norm at least `δ > 0`, and let `L ≥ 1`. No continuous self-map `r` of the free Moore
+loops in `ℂ ⧸ S` of duration at most `L` takes values in the loops parametrized at unit speed and
+fixes each of them: such an `r` would have to fix the unit-speed loops `γₙ` and hence, up to
+distance `0`, their limit, the constant loop of duration `1`, which is not parametrized at unit
+speed. -/
+theorem not_exists_retraction_setOf_hasUnitSpeedOn {δ : ℝ} (hδ : 0 < δ)
+    (hS : ∀ s ∈ S, s ≠ 0 → δ ≤ ‖s‖) {L : ℝ≥0} (hL : 1 ≤ L) :
+    ¬∃ r : C({γ : MooreFreeLoopSpace (ℂ ⧸ S) // γ.length ≤ L},
+        {γ : MooreFreeLoopSpace (ℂ ⧸ S) // γ.length ≤ L}),
+      (∀ γ, HasUnitSpeedOn (fun t : ℝ ↦ (r γ).val.toMoorePath t.toNNReal)
+        (Icc 0 (r γ).val.length)) ∧
+      ∀ γ, HasUnitSpeedOn (fun t : ℝ ↦ γ.val.toMoorePath t.toNNReal) (Icc 0 γ.val.length) →
+        r γ = γ := by
+  rintro ⟨r, hr, hfix⟩
+  -- The loops `γₙ`, of duration `1 ≤ L`, converge to the constant loop `c` of duration `1`.
+  let c : {γ : MooreFreeLoopSpace (ℂ ⧸ S) // γ.length ≤ L} :=
+    ⟨⟨MoorePath.constOfLength (0 : ℂ ⧸ S) 1, by simp⟩, by
+      rwa [← MooreFreeLoopSpace.length_toMoorePath, MoorePath.length_constOfLength]⟩
+  let γ : ℕ → {γ : MooreFreeLoopSpace (ℂ ⧸ S) // γ.length ≤ L} := fun n ↦
+    ⟨unitSpeedCircleLoop S n, by rwa [length_unitSpeedCircleLoop]⟩
+  have hγ : Tendsto γ atTop (𝓝 c) := tendsto_subtype_rng.2 (tendsto_unitSpeedCircleLoop S)
+  -- Eventually `r` fixes `γₙ`, so `γₙ` also converges to `r c`.
+  have hrγ : Tendsto γ atTop (𝓝 (r c)) :=
+    ((r.continuous.tendsto c).comp hγ).congr' <| (eventually_two_le_pi_mul_mul hδ).mono
+      fun n hn ↦ hfix (γ n) (by
+        rw [length_unitSpeedCircleLoop, NNReal.coe_one]
+        exact hasUnitSpeedOn_unitSpeedCircleLoop hS hn)
+  -- Read through the duration and the values, the two limits agree: `r c` has duration `1`, and
+  -- its values are at distance `0` from those of `c`, which are `0`.
+  have hlen : (r c).val.length = 1 := by
+    have hcont : Continuous fun γ : {γ : MooreFreeLoopSpace (ℂ ⧸ S) // γ.length ≤ L} ↦
+        γ.val.length := by fun_prop
+    rw [tendsto_nhds_unique ((hcont.tendsto _).comp hrγ) ((hcont.tendsto _).comp hγ),
+      ← MooreFreeLoopSpace.length_toMoorePath, MoorePath.length_constOfLength]
+  have hval (t : ℝ) : edist ((r c).val.toMoorePath t.toNNReal) 0 = 0 := by
+    have hcont : Continuous fun γ : {γ : MooreFreeLoopSpace (ℂ ⧸ S) // γ.length ≤ L} ↦
+        γ.val.toMoorePath t.toNNReal := by fun_prop
+    have := tendsto_nhds_unique_dist ((hcont.tendsto _).comp hrγ) ((hcont.tendsto _).comp hγ)
+    rw [MoorePath.constOfLength_apply] at this
+    rw [edist_dist, this, ENNReal.ofReal_zero]
+  -- Hence `r c` has variation `0` on `[0, 1]`, while unit speed asks for `1`.
+  have hvar := hr c (x := 0) (by simp [hlen]) (y := 1) (by simp [hlen])
+  rw [hlen, NNReal.coe_one, inter_self,
+    eVariationOn.eq_of_edist_zero_on (f' := fun _ ↦ (0 : ℂ ⧸ S)) fun t _ ↦ hval t,
+    eVariationOn.constant_on (by simp)] at hvar
+  simp at hvar
 
 /-- The free Moore loops in the square flat torus `ℂ ⧸ ℤ[i] = ℝ² ⧸ ℤ²` that are parametrized at unit
 speed do not form a closed subset of its free Moore loop space. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
@@ -20,7 +21,8 @@ The trace `Tr_{K/ℚ} x` is the sum of the images of `x` under the `[K : ℚ]` c
 a complex place `w` contributes `φ x + conj (φ x) = 2 Re (φ x)` for either embedding `φ` above it.
 With the multiplicity `mult w`, `1` at a real and `2` at a complex place, this reads
 `Tr_{K/ℚ} x = ∑_w mult w * Re (w.embedding x)`, the additive counterpart of Mathlib's
-`NumberField.InfinitePlace.prod_eq_abs_norm`.
+`NumberField.InfinitePlace.prod_eq_abs_norm`. For a totally real field the same grouping gives
+the norm with its sign, `N_{K/ℚ} x = ∏_w τ_w x` over the real embeddings `τ_w`.
 
 ## Main results
 
@@ -33,6 +35,10 @@ With the multiplicity `mult w`, `1` at a real and `2` at a complex place, this r
   norm.
 * `TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace`:
   `∑_w mult w * Re (w.embedding x) = Tr_{K/ℚ} x`.
+* `TauCeti.NumberField.InfinitePlace.sum_embedding_of_isReal_eq_trace`: for a totally real field,
+  `∑_w τ_w x = Tr_{K/ℚ} x` over the real embeddings `τ_w`.
+* `TauCeti.NumberField.InfinitePlace.prod_embedding_of_isReal_eq_norm`: for a totally real field,
+  the multiplicative counterpart `∏_w τ_w x = N_{K/ℚ} x`, with its sign.
 -/
 
 public section
@@ -77,6 +83,42 @@ theorem sum_mult_mul_re_embedding_eq_trace (x : K) :
     rw [← (mem_filter.mp hφ).2]
     rcases embedding_mk_eq φ with h | h <;> simp [h]
   rw [Finset.sum_congr rfl hφ, Finset.sum_const, card_filter_mk_eq, nsmul_eq_mul]
+
+/-- **The trace of a totally real field as a sum over its real embeddings**: `∑_w τ_w x` is the
+trace `Tr_{K/ℚ} x`, where `τ_w` is the real embedding of the place `w`. -/
+theorem sum_embedding_of_isReal_eq_trace [IsTotallyReal K] (x : K) :
+    ∑ w : InfinitePlace K, embedding_of_isReal (IsTotallyReal.isReal w) x =
+      Algebra.trace ℚ K x := by
+  classical
+  rw [← sum_mult_mul_re_embedding_eq_trace]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [(IsTotallyReal.isReal w).mult_eq_one, Nat.cast_one, one_mul,
+    ← embedding_of_isReal_apply (IsTotallyReal.isReal w), Complex.ofReal_re]
+
+/-- **The norm of a totally real field as a product over its real embeddings**: `∏_w τ_w x` is
+the norm `N_{K/ℚ} x`, with its sign, where `τ_w` is the real embedding of the place `w`. This is
+the signed refinement of Mathlib's `NumberField.InfinitePlace.prod_eq_abs_norm` for totally real
+fields. -/
+theorem prod_embedding_of_isReal_eq_norm [IsTotallyReal K] (x : K) :
+    ∏ w : InfinitePlace K, embedding_of_isReal (IsTotallyReal.isReal w) x =
+      Algebra.norm ℚ x := by
+  classical
+  have key : ((Algebra.norm ℚ x : ℚ) : ℂ) = ∏ φ : K →+* ℂ, φ x := by
+    rw [← eq_ratCast (algebraMap ℚ ℂ), Algebra.norm_eq_prod_embeddings ℚ ℂ x]
+    exact (Fintype.prod_equiv (RingHom.equivRatAlgHom K ℂ) _ _ fun _ ↦ by
+      simp [RingHom.equivRatAlgHom_apply]).symm
+  apply Complex.ofReal_injective
+  rw [Complex.ofReal_ratCast, key, Complex.ofReal_prod,
+    ← Finset.prod_fiberwise univ InfinitePlace.mk]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  -- The only embedding above the real place `w` is `w.embedding`.
+  have hφ (φ) (hφ : φ ∈ ({φ | InfinitePlace.mk φ = w} : Finset _)) :
+      φ x = embedding_of_isReal (IsTotallyReal.isReal w) x := by
+    have hmk := (mem_filter.mp hφ).2
+    rw [embedding_of_isReal_apply, ← hmk,
+      embedding_mk_eq_of_isReal (isReal_mk_iff.mp (hmk ▸ IsTotallyReal.isReal w))]
+  rw [Finset.prod_congr rfl hφ, Finset.prod_const, card_filter_mk_eq,
+    (IsTotallyReal.isReal w).mult_eq_one, pow_one]
 
 end InfinitePlace
 

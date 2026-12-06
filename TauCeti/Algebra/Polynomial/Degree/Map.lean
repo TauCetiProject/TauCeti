@@ -18,7 +18,9 @@ cylindrical algebraic decomposition is sign-invariant.
 
 At the other extreme, a ring homomorphism sending every coefficient of a monic polynomial below
 the leading one to zero maps it to `X ^ p.natDegree`
-(`Polynomial.Monic.map_eq_X_pow_of_map_coeff_eq_zero`).
+(`Polynomial.Monic.map_eq_X_pow_of_map_coeff_eq_zero`). Conversely, a ring homomorphism mapping
+a polynomial to `X ^ n` sends every coefficient other than the `n`-th to zero
+(`Polynomial.map_coeff_eq_zero_of_map_eq_X_pow`).
 -/
 
 public section
@@ -60,5 +62,12 @@ theorem Monic.map_eq_X_pow_of_map_coeff_eq_zero (hp : p.Monic)
   · simp [h i hi, hi.ne]
   · simp [hp]
   · simp [coeff_eq_zero_of_natDegree_lt hi, hi.ne']
+
+/-- If `φ` maps `p` to `X ^ n`, then `φ` sends every coefficient of `p` other than the `n`-th to
+zero. For monic `p` and `n = p.natDegree`, this is the converse of
+`Polynomial.Monic.map_eq_X_pow_of_map_coeff_eq_zero`. -/
+theorem map_coeff_eq_zero_of_map_eq_X_pow {n i : ℕ} (hp : p.map φ = X ^ n) (hi : i ≠ n) :
+    φ (p.coeff i) = 0 := by
+  rw [← coeff_map, hp, coeff_X_pow, ite_eq_right hi]
 
 end Polynomial

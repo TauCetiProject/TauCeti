@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 import TauCeti.Geometry.Manifold.DeRham.Harmonic
@@ -162,7 +162,7 @@ theorem existsUnique_codifferential_sub_mextDerivₗ_eq_zero [PreconnectedSpace 
     (contMDiff_apply_zero φ).continuous.integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have h₀ : ∫ x, (g - f).val x 0 ∂riemannianVolume I M = 0 := by
-    simp only [Submodule.coe_sub, Pi.sub_apply, ContinuousAlternatingMap.sub_apply]
+    simp only [Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply]
     rw [integral_sub (hint g) (hint f), hg₀, hf₀, sub_zero]
   rw [← sub_eq_zero]
   refine Subtype.ext (funext fun x ↦ ?_)

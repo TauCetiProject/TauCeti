@@ -21,14 +21,18 @@ comparable: each is at most `2 ^ (|r| / 2)` times the other. For `|t| ≤ R`, th
 power `(1 + t ^ 2) ^ (r / 2)` times `(1 + R ^ 2) ^ (|r| / 2)` is at least `1`. So for fixed `M`,
 `R` and `r`, a single constant `C ≥ 0` gives `M ≤ C (1 + t ^ 2) ^ (r / 2)` for every `t` with
 `|t| ≤ R`. These turn homogeneous estimates at large frequencies, and bounds on compact sets,
-into symbol estimates.
+into symbol estimates. For `|t| ≤ |u|`, the power `(1 + t ^ 2) ^ (r / 2)` is at most
+`(1 + u ^ 2) ^ (max r 0 / 2)`, which bounds a weight in one component of a frequency by a weight in
+the whole frequency.
 
 One power of `|t|` costs one order of the bracket, `⟨t⟩ ^ m |t| ≤ ⟨t⟩ ^ (m + 1)`, and a linear
-weight `(1 + c |t|) ^ p` with `c ≥ 0` and `p ≥ 0` is at most `(1 + c) ^ p ⟨t⟩ ^ p`. For `F ≥ 0`,
+weight `(1 + c |t|) ^ p` with `c ≥ 0` and `p ≥ 0` is at most `(1 + c) ^ p ⟨t⟩ ^ p`. Conversely, for
+`s ≥ 0` and `c ≥ 1`, `⟨t⟩ ^ s` is at most `2 ^ (s / 2) (1 + (c |t|) ^ s)`. For `F ≥ 0`,
 bounds on `F` and on `t ^ (2N) F` combine to a bound on `F` with the weight `(1 + t ^ 2) ^ (-N)`.
 
 ## Main results
 
+* `Real.abs_rpow_le_one_add_sq_rpow`: `|t| ^ r ≤ (1 + t ^ 2) ^ (r / 2)` for `r ≥ 0`.
 * `Real.abs_rpow_le_two_rpow_mul_one_add_sq_rpow` and
   `Real.one_add_sq_rpow_le_two_rpow_mul_abs_rpow`:
   `|t| ^ r ≤ 2 ^ (|r| / 2) (1 + t ^ 2) ^ (r / 2)` and
@@ -37,9 +41,13 @@ bounds on `F` and on `t ^ (2N) F` combine to a bound on `F` with the weight `(1 
   `1 ≤ (1 + R ^ 2) ^ (|r| / 2) * (1 + t ^ 2) ^ (r / 2)` for `|t| ≤ R`.
 * `Real.exists_le_mul_one_add_sq_rpow_of_abs_le`: for fixed `M`, `R` and `r`, a single `C ≥ 0`
   gives `M ≤ C (1 + t ^ 2) ^ (r / 2)` for every `t` with `|t| ≤ R`.
+* `Real.one_add_sq_rpow_le_one_add_sq_rpow_max_of_abs_le`:
+  `(1 + t ^ 2) ^ (r / 2) ≤ (1 + u ^ 2) ^ (max r 0 / 2)` for `|t| ≤ |u|`.
 * `Real.one_add_sq_rpow_mul_abs_le`: `⟨t⟩ ^ m |t| ≤ ⟨t⟩ ^ (m + 1)`.
 * `Real.one_add_mul_abs_rpow_le`: `(1 + c |t|) ^ p ≤ (1 + c) ^ p ⟨t⟩ ^ p` for `c ≥ 0` and
   `p ≥ 0`.
+* `Real.one_add_sq_rpow_le_two_rpow_mul_one_add_mul_abs_rpow`:
+  `(1 + t ^ 2) ^ (s / 2) ≤ 2 ^ (s / 2) (1 + (c |t|) ^ s)` for `c ≥ 1` and `s ≥ 0`.
 * `Real.le_mul_one_add_sq_pow_inv`: for `F ≥ 0`, bounds on `F` and on `t ^ (2N) F` combine to a
   bound on `F` with the weight `((1 + t ^ 2) ^ N)⁻¹`.
 -/
@@ -47,6 +55,13 @@ bounds on `F` and on `t ^ (2N) F` combine to a bound on `F` with the weight `(1 
 public section
 
 namespace Real
+
+/-- For a nonnegative exponent `r`, `|t| ^ r ≤ (1 + t²) ^ (r / 2)`. -/
+theorem abs_rpow_le_one_add_sq_rpow (t : ℝ) {r : ℝ} (hr : 0 ≤ r) :
+    |t| ^ r ≤ (1 + t ^ 2) ^ (r / 2) := by
+  rw [← sq_abs t, ← sq_rpow_div_two (abs_nonneg t), sq_abs]
+  gcongr
+  linarith
 
 /-- For `|t| ≥ 1` and an exponent `r` of either sign,
 `|t| ^ r ≤ 2 ^ (|r| / 2) (1 + t²) ^ (r / 2)`. -/
@@ -109,6 +124,19 @@ theorem exists_le_mul_one_add_sq_rpow_of_abs_le (M R r : ℝ) :
       exact mul_le_mul_of_nonneg_left (one_le_one_add_sq_rpow_abs_mul_one_add_sq_rpow t ht r)
         (le_max_right _ _)
 
+/-- The Japanese bracket power with the exponent raised to `max r 0` is monotone in `|t|`: for
+`|t| ≤ |u|`, `(1 + t ^ 2) ^ (r / 2) ≤ (1 + u ^ 2) ^ (max r 0 / 2)` for every real `r`. Applied to
+`t = ‖ξ‖` and `u = ‖ζ‖`, this bounds a growth weight in a component `ξ` of a frequency `ζ` by a
+weight in `ζ`. -/
+theorem one_add_sq_rpow_le_one_add_sq_rpow_max_of_abs_le {t u : ℝ} (h : |t| ≤ |u|) (r : ℝ) :
+    (1 + t ^ 2) ^ (r / 2) ≤ (1 + u ^ 2) ^ (max r 0 / 2) := by
+  calc (1 + t ^ 2) ^ (r / 2) ≤ (1 + t ^ 2) ^ (max r 0 / 2) :=
+        rpow_le_rpow_of_exponent_le (le_add_of_nonneg_right (sq_nonneg t))
+          (by have := le_max_left r 0; linarith)
+    _ ≤ (1 + u ^ 2) ^ (max r 0 / 2) :=
+        rpow_le_rpow (by positivity) (by linarith [sq_le_sq.mpr h])
+          (div_nonneg (le_max_right r 0) zero_le_two)
+
 /-- One power of `|t|` costs one order of the Japanese bracket `⟨t⟩ = (1 + t ^ 2) ^ (1 / 2)`:
 `⟨t⟩ ^ m |t| ≤ ⟨t⟩ ^ (m + 1)` for every real `m`. -/
 theorem one_add_sq_rpow_mul_abs_le (t m : ℝ) :
@@ -127,6 +155,22 @@ theorem one_add_mul_abs_rpow_le (t : ℝ) {c p : ℝ} (hc : 0 ≤ c) (hp : 0 ≤
     nlinarith
   rw [rpow_div_two_eq_sqrt p (by positivity), ← mul_rpow (by positivity) (sqrt_nonneg _)]
   exact rpow_le_rpow (by positivity) hle hp
+
+/-- An inhomogeneous weight is dominated by `1` plus a homogeneous one: for `s ≥ 0` and `c ≥ 1`,
+`(1 + t ^ 2) ^ (s / 2) ≤ 2 ^ (s / 2) (1 + (c |t|) ^ s)`. -/
+theorem one_add_sq_rpow_le_two_rpow_mul_one_add_mul_abs_rpow (t : ℝ) {c s : ℝ} (hc : 1 ≤ c)
+    (hs : 0 ≤ s) :
+    (1 + t ^ 2) ^ (s / 2) ≤ 2 ^ (s / 2) * (1 + (c * |t|) ^ s) := by
+  have hct : 0 ≤ (c * |t|) ^ s := rpow_nonneg (mul_nonneg (by linarith) (abs_nonneg t)) s
+  rcases le_total 1 |t| with h1 | h1
+  · refine (one_add_sq_rpow_le_two_rpow_mul_abs_rpow h1 s).trans ?_
+    rw [abs_of_nonneg hs]
+    gcongr
+    refine (rpow_le_rpow (abs_nonneg t) ?_ hs).trans (le_add_of_nonneg_left zero_le_one)
+    exact le_mul_of_one_le_left (abs_nonneg t) hc
+  · refine (rpow_le_rpow (by positivity) ?_ (by positivity : 0 ≤ s / 2)).trans
+      (le_mul_of_one_le_right (by positivity) (le_add_of_nonneg_right hct))
+    nlinarith [sq_abs t, abs_nonneg t]
 
 /-- For `0 ≤ F`, bounds `F ≤ C₀ w` and `t ^ (2N) F ≤ C₁ w` combine to the weighted bound
 `F ≤ 2 ^ (N - 1) (C₀ + C₁) w ((1 + t²) ^ N)⁻¹`. -/

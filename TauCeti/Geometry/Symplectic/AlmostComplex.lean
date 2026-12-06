@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.Algebra.Ring.CayleyChart
 public import TauCeti.LinearAlgebra.Complex.LinearPart
@@ -55,8 +56,18 @@ on tangent fibers rather than restating the linear algebra.
 * `TauCeti.AlmostComplexStructure.bilinForm_apply_left_symm`: an alternating form `B` preserved by
   `J` satisfies `B (J v, w) = B (J w, v)`.
 * `TauCeti.AlmostComplexStructure.restrict`: the restriction of `J` to a `J`-invariant subspace.
+* `TauCeti.AlmostComplexStructure.restrictEigenspace`: the restriction of `J` to an eigenspace of an
+  endomorphism commuting with it.
+* `TauCeti.AlmostComplexStructure.involutive_comp_of_commute`: the composite `σ = J K` of commuting
+  almost complex structures is an involution, and on its `-1`- and `1`-eigenspaces `K = J` and
+  `K = -J` (`TauCeti.AlmostComplexStructure.restrictEigenspace_neg_one_eq_of_commute`,
+  `TauCeti.AlmostComplexStructure.restrictEigenspace_one_eq_neg_of_commute`). A map complex linear
+  for two pairs of structures intertwines their composites
+  (`TauCeti.IsComplexLinearMap.comp_eq_comp_of_isComplexLinearMap`).
 * `TauCeti.IsComplexLinearMap.restrict`: a complex-linear map preserving a `J`-invariant subspace
   restricts to a complex-linear map of the restricted structure.
+* `TauCeti.isComplexLinearMap_comp_iff_of_surjective`: along a complex-linear surjection `F`,
+  `G ∘ F` is complex-linear exactly when `G` is.
 * `TauCeti.IsComplexLinearMap.apply_apply_eq_of_apply_eq`: a complex-linear map acting on `v` by
   `a + b i` acts on `J v` by the same number.
 * `TauCeti.SymplecticForm.sq_add_sq_eq_one_of_apply_eq`: complex-linear symplectic maps rotate
@@ -375,6 +386,68 @@ lemma coe_restrict_apply (J : AlmostComplexStructure V) (L : Submodule ℝ V)
     (hL : ∀ x ∈ L, J x ∈ L) (x : L) : (J.restrict L hL x : V) = J x :=
   (rfl)
 
+/-- An almost complex structure `J` commuting with an endomorphism `σ` preserves the eigenspaces of
+`σ`; this is its restriction to the `μ`-eigenspace. -/
+def restrictEigenspace (J : AlmostComplexStructure V) {σ : Module.End ℝ V}
+    (hσ : ∀ x, σ (J x) = J (σ x)) (μ : ℝ) : AlmostComplexStructure (Module.End.eigenspace σ μ) :=
+  J.restrict _ fun x hx ↦ by
+    rw [Module.End.mem_eigenspace_iff] at hx ⊢
+    rw [hσ, hx, J.apply_smul]
+
+/-- The restriction of `J` to an eigenspace acts as `J`. -/
+@[simp]
+theorem coe_restrictEigenspace_apply (J : AlmostComplexStructure V) {σ : Module.End ℝ V}
+    (hσ : ∀ x, σ (J x) = J (σ x)) (μ : ℝ) (x : Module.End.eigenspace σ μ) :
+    (J.restrictEigenspace hσ μ x : V) = J x :=
+  J.coe_restrict_apply _ _ x
+
+section Commute
+
+variable {J K : AlmostComplexStructure V} {σ : Module.End ℝ V}
+
+/-- The composite `σ = J K` of commuting almost complex structures commutes with `J`. -/
+theorem apply_apply_comm_left_of_commute (hJK : ∀ x, J (K x) = K (J x))
+    (hσ : ∀ x, σ x = J (K x)) (x : V) : σ (J x) = J (σ x) := by
+  rw [hσ, hσ, ← hJK]
+
+/-- The composite `σ = J K` of commuting almost complex structures commutes with `K`. -/
+theorem apply_apply_comm_right_of_commute (hJK : ∀ x, J (K x) = K (J x))
+    (hσ : ∀ x, σ x = J (K x)) (x : V) : σ (K x) = K (σ x) := by
+  rw [hσ, hσ, hJK (K x)]
+
+/-- The composite `σ = J K` of commuting almost complex structures is an involution. -/
+theorem involutive_comp_of_commute (hJK : ∀ x, J (K x) = K (J x)) (hσ : ∀ x, σ x = J (K x)) :
+    Function.Involutive σ := fun x ↦ by
+  rw [hσ, hσ, ← hJK (K x), K.apply_apply, map_neg, map_neg, J.apply_apply, neg_neg]
+
+/-- On the `-1`-eigenspace of the composite `σ = J K` of commuting almost complex structures, `K`
+is `J`. -/
+theorem restrictEigenspace_neg_one_eq_of_commute (hJK : ∀ x, J (K x) = K (J x))
+    (hσ : ∀ x, σ x = J (K x)) :
+    K.restrictEigenspace (apply_apply_comm_right_of_commute hJK hσ) (-1) =
+      J.restrictEigenspace (apply_apply_comm_left_of_commute hJK hσ) (-1) := by
+  ext x
+  have hx : J (K x) = -x := by
+    rw [← hσ, Module.End.mem_eigenspace_iff.1 x.property, neg_one_smul]
+  have h := congrArg J hx
+  rw [J.apply_apply, map_neg, neg_inj] at h
+  simpa using h
+
+/-- On the `1`-eigenspace of the composite `σ = J K` of commuting almost complex structures, `K`
+is `-J`. -/
+theorem restrictEigenspace_one_eq_neg_of_commute (hJK : ∀ x, J (K x) = K (J x))
+    (hσ : ∀ x, σ x = J (K x)) :
+    K.restrictEigenspace (apply_apply_comm_right_of_commute hJK hσ) 1 =
+      -J.restrictEigenspace (apply_apply_comm_left_of_commute hJK hσ) 1 := by
+  ext x
+  have hx : J (K x) = x := by
+    rw [← hσ, Module.End.mem_eigenspace_iff.1 x.property, one_smul]
+  have h := congrArg J hx
+  rw [J.apply_apply, neg_eq_iff_eq_neg] at h
+  simpa using h
+
+end Commute
+
 /-- The tangent condition at a complex structure `J`: the endomorphisms `Y` with
 `Y J + J Y = 0`. Velocities of families of complex structures through `J` satisfy it
 (`AlmostComplexStructure.mem_tangentSpace_of_hasFDerivAt`), and for a tame `J` it is exactly the
@@ -579,6 +652,23 @@ lemma IsComplexLinearMap.comp {J : AlmostComplexStructure V} {J' : AlmostComplex
     (((isComplexLinearMap_iff_isComplexLinear J' J'' G).mp hG).comp
       ((isComplexLinearMap_iff_isComplexLinear J J' F).mp hF))
 
+/-- If `G ∘ F` is complex-linear and `F` is complex-linear and onto, then `G` is complex-linear. -/
+lemma IsComplexLinearMap.of_comp_of_surjective {J : AlmostComplexStructure V}
+    {J' : AlmostComplexStructure W} {J'' : AlmostComplexStructure X} {F : V →ₗ[ℝ] W}
+    {G : W →ₗ[ℝ] X} (hG : IsComplexLinearMap J J'' (G.comp F)) (hF : IsComplexLinearMap J J' F)
+    (hs : Function.Surjective F) : IsComplexLinearMap J' J'' G := by
+  refine (isComplexLinearMap_iff_apply _ _ _).2 fun w ↦ ?_
+  obtain ⟨v, rfl⟩ := hs w
+  rw [← (isComplexLinearMap_iff_apply _ _ _).1 hF v]
+  exact (isComplexLinearMap_iff_apply _ _ _).1 hG v
+
+/-- Along a complex-linear surjection `F`, `G ∘ F` is complex-linear exactly when `G` is. -/
+lemma isComplexLinearMap_comp_iff_of_surjective {J : AlmostComplexStructure V}
+    {J' : AlmostComplexStructure W} {J'' : AlmostComplexStructure X} {F : V →ₗ[ℝ] W}
+    {G : W →ₗ[ℝ] X} (hF : IsComplexLinearMap J J' F) (hs : Function.Surjective F) :
+    IsComplexLinearMap J J'' (G.comp F) ↔ IsComplexLinearMap J' J'' G :=
+  ⟨fun hG ↦ hG.of_comp_of_surjective hF hs, fun hG ↦ hG.comp hF⟩
+
 /-- The range of a complex-linear map is invariant under the target structure. -/
 theorem IsComplexLinearMap.apply_mem_range
     {j : AlmostComplexStructure V} {J : AlmostComplexStructure W} {f : V →ₗ[ℝ] W}
@@ -664,6 +754,16 @@ lemma IsComplexLinearMap.apply_apply_eq_of_apply_eq {J : AlmostComplexStructure 
     (h : f v = a • v + b • J v) : f (J v) = (-b) • v + a • J v := by
   rw [(isComplexLinearMap_iff_apply J J f).1 hf v, h, map_add, map_smul, map_smul,
     J.apply_apply, smul_neg, neg_smul, add_comm]
+
+/-- A map `A` complex linear for the almost complex structures `J`, `J'` and for `K`, `K'`
+intertwines the composites `σV = J K` and `σW = J' K'`. -/
+theorem IsComplexLinearMap.comp_eq_comp_of_isComplexLinearMap {J K : AlmostComplexStructure V}
+    {J' K' : AlmostComplexStructure W} {A : V →ₗ[ℝ] W} {σV : Module.End ℝ V}
+    {σW : Module.End ℝ W} (hA : IsComplexLinearMap J J' A) (hAK : IsComplexLinearMap K K' A)
+    (hσV : ∀ x, σV x = J (K x)) (hσW : ∀ y, σW y = J' (K' y)) : A ∘ₗ σV = σW ∘ₗ A := by
+  ext x
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hσV, hσW,
+    (isComplexLinearMap_iff_apply _ _ _).1 hA, (isComplexLinearMap_iff_apply _ _ _).1 hAK]
 
 end ComplexLinearMap
 
@@ -1078,6 +1178,11 @@ theorem mem_compatibleTangentSpace :
 /-- The compatible tangent condition is stronger than the tangent condition. -/
 theorem compatibleTangentSpace_le_tangentSpace : ω.compatibleTangentSpace J ≤ J.tangentSpace :=
   inf_le_left
+
+/-- The compatible tangent condition is stronger than `ω`-skew-adjointness. -/
+theorem compatibleTangentSpace_le_skewAdjointSubmodule :
+    ω.compatibleTangentSpace J ≤ ω.toBilinForm.skewAdjointSubmodule :=
+  inf_le_right
 
 /-- Among endomorphisms anticommuting with `J`, skew-adjointness for `ω` is self-adjointness for
 the associated form `g = ω(·, J ·)`. No compatibility of `J` is needed. -/

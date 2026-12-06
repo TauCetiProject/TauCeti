@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
@@ -42,6 +43,9 @@ and in particular of continuous functions, which is `upperSemicontinuous_iInf`.
   curried function `f : Y → X → β`, as `y ↦ ⨅ x, f y x` and `y ↦ ⨆ x, f y x`.
 * `Continuous.bddAbove_range_of_compactSpace`, `Continuous.le_ciSup_of_compactSpace`: a continuous
   function `g` on a compact space is bounded above, so `g x ≤ ⨆ x', g x'`.
+* `TauCeti.exists_continuous_pos_le_smul_eq`: for a continuous action of a compact group, a
+  positive continuous real function bounds a positive continuous function constant on the orbits;
+  the witness constructed is its infimum `y ↦ ⨅ k, r (k • y)` over each orbit.
 -/
 
 public section
@@ -144,3 +148,28 @@ theorem Continuous.bddAbove_range_of_compactSpace [CompactSpace X] {γ : Type*} 
 theorem Continuous.le_ciSup_of_compactSpace [CompactSpace X] [TopologicalSpace β]
     [ClosedIciTopology β] {g : X → β} (hg : Continuous g) (x : X) : g x ≤ ⨆ x', g x' :=
   le_ciSup hg.bddAbove_range_of_compactSpace x
+
+namespace TauCeti
+
+variable (K : Type*) [Group K] [TopologicalSpace K] [CompactSpace K] [MulAction K Y]
+  [ContinuousSMul K Y]
+
+/-- **Orbit infima.** For a continuous action of a compact group `K` on `Y`, every positive
+continuous function `r` on `Y` bounds from above a positive continuous function constant on the
+orbits of `K`. The witness constructed is the infimum over each orbit, `y ↦ ⨅ k, r (k • y)`. -/
+theorem exists_continuous_pos_le_smul_eq {r : Y → ℝ} (hr : Continuous r) (hpos : ∀ y, 0 < r y) :
+    ∃ r' : Y → ℝ, Continuous r' ∧ (∀ y, 0 < r' y) ∧ (∀ y, r' y ≤ r y) ∧
+      ∀ (k : K) y, r' (k • y) = r' y := by
+  have hc (y : Y) : Continuous fun k : K ↦ r (k • y) :=
+    hr.comp (continuous_id.smul continuous_const)
+  refine ⟨fun y ↦ ⨅ k : K, r (k • y), Continuous.iInf_apply_of_compactSpace
+    (f := fun y (k : K) ↦ r (k • y)) (hr.comp (continuous_snd.smul continuous_fst)),
+    fun y ↦ ?_, fun y ↦ ?_, fun k y ↦ ?_⟩
+  · obtain ⟨k, hk⟩ := (hc y).lowerSemicontinuous.exists_iInf_eq
+    exact (hpos _).trans_eq hk.symm
+  · simpa only [one_smul] using ciInf_le (isCompact_range (hc y)).bddBelow 1
+  · -- Translating by `k` permutes the orbit.
+    simp only [smul_smul]
+    exact (Equiv.mulRight k).iInf_comp (g := fun k' ↦ r (k' • y))
+
+end TauCeti

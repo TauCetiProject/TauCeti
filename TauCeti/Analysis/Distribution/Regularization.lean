@@ -23,6 +23,7 @@ import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Analysis.Distribution.Order
 import TauCeti.Analysis.Distribution.TestFunction.Convergence
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Algebra.Monoid
@@ -219,7 +220,7 @@ private theorem exists_hasFDerivAt_translatePairing (T : 𝓓'(Ω, F)) (ρ : �
   obtain ⟨δ, hδ, hδΩ, hδx⟩ := exists_cthickening_tsupport_translateOfMapsTo_subset ρ hx
   let K : Compacts E := (⟨tsupport φ₀, φ₀.hasCompactSupport.isCompact⟩ : Compacts E).cthickening δ
   have hK : (K : Set E) = cthickening δ (tsupport φ₀) := Compacts.coe_cthickening _ _
-  obtain ⟨N, C, hC, hT⟩ := T.exists_norm_apply_le (K := K) (hK.trans_subset hδΩ)
+  obtain ⟨N, C, -, -, hT⟩ := T.exists_norm_apply_le (K := K) (hK.trans_subset hδΩ)
   -- For `‖h‖ ≤ δ`, the Taylor remainder of the translates of `ρ`, as a test function on `Ω`.
   let R (h : E) : 𝓓(Ω, ℝ) :=
     if hh : ‖h‖ ≤ δ then translateOfMapsTo ρ (hδx h hh) - φ₀ + ∂_{h} φ₀ else 0
@@ -231,7 +232,7 @@ private theorem exists_hasFDerivAt_translatePairing (T : 𝓓'(Ω, F)) (ρ : �
   have hδ' : ∀ᶠ h in 𝓝 (0 : E), ‖h‖ ≤ δ := by
     filter_upwards [closedBall_mem_nhds (0 : E) hδ] with h hh using mem_closedBall_zero_iff.1 hh
   rw [hasFDerivAt_iff_isLittleO_nhds_zero]
-  refine (isLittleO_apply_of_norm_iteratedFDeriv_le (R := R) hC hT ?_ fun i _ ε hε => ?_).congr' ?_
+  refine (isLittleO_apply_of_norm_iteratedFDeriv_le (R := R) hT ?_ fun i _ ε hε => ?_).congr' ?_
     EventuallyEq.rfl
   · filter_upwards [hδ'] with h hh
     rw [hR h hh, hK]
@@ -390,7 +391,7 @@ private theorem exists_norm_apply_le_mul_norm_basisJetCLM (T : 𝓓'(Ω, F)) {K 
     (hKΩ : (K : Set E) ⊆ Ω) :
     ∃ (N : ℕ) (C : ℝ), 0 ≤ C ∧
       ∀ χ : 𝓓_{K}(E, ℝ), ‖T (ofSupportedInCLM ℝ hKΩ χ)‖ ≤ C * ‖basisJetCLM K N χ‖ := by
-  obtain ⟨N, C, hC0, hC⟩ := T.exists_norm_apply_le hKΩ
+  obtain ⟨N, C, -, hC0, hC⟩ := T.exists_norm_apply_le hKΩ
   obtain ⟨C₀, hC₀⟩ := exists_norm_iteratedFDeriv_le_mul_norm_basisJetCLM K N
   refine ⟨N, C * C₀, by positivity, fun χ => ?_⟩
   rw [mul_assoc]
@@ -665,8 +666,7 @@ theorem complexPairing_eq_integral_of_continuous_iteratedFDeriv (T : 𝓓'(Ω, �
       ∫ y, T (postcompCLM (𝕜 := ℝ) L (f y)) ∂μ := by
     refine T.apply_eq_integral_of_continuous_iteratedFDeriv hKΩ
       (f := fun y ↦ postcompCLM (𝕜 := ℝ) L (f y)) (fun y ↦ ?_) (fun k ↦ ?_) (fun x ↦ ?_)
-    · rw [postcompCLM_apply]
-      exact (tsupport_comp_subset (map_zero L) _).trans (hfK y)
+    · exact (tsupport_postcompCLM_subset L _).trans (hfK y)
     · have h (p : Y × E) : iteratedFDeriv ℝ k (postcompCLM (𝕜 := ℝ) L (f p.1)) p.2 =
           L.compContinuousMultilinearMap (iteratedFDeriv ℝ k (f p.1) p.2) := by
         rw [postcompCLM_apply]
@@ -814,8 +814,7 @@ theorem apply_eq_integral_of_continuous_iteratedFDeriv (T : 𝓓(Ω, F) →L[ℝ
     refine Distribution.apply_eq_integral_of_continuous_iteratedFDeriv
       (T ∘L postcompCLM (𝕜 := ℝ) (e j) : 𝓓'(Ω, V)) hKΩ
       (f := fun y ↦ postcompCLM (𝕜 := ℝ) (c j) (f y)) (fun y ↦ ?_) (fun k ↦ ?_) (fun x ↦ ?_)
-    · rw [postcompCLM_apply]
-      exact (tsupport_comp_subset (map_zero _) _).trans (hfK y)
+    · exact (tsupport_postcompCLM_subset _ _).trans (hfK y)
     · have h (p : Y × E) : iteratedFDeriv ℝ k (postcompCLM (𝕜 := ℝ) (c j) (f p.1)) p.2 =
           (c j).compContinuousMultilinearMap (iteratedFDeriv ℝ k (f p.1) p.2) := by
         rw [postcompCLM_apply]

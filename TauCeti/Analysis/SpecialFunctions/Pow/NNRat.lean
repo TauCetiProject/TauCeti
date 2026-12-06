@@ -19,6 +19,8 @@ turns an inequality against `x ^ (1 / q)` into one between natural-number powers
 
 * `NNReal.rpow_inv_nnratCast`: `x ^ (1 / q) = (x ^ q.den) ^ (1 / q.num)`.
 * `NNReal.rpow_inv_nnratCast_pow_num`: for `q ≠ 0`, `(x ^ (1 / q)) ^ q.num = x ^ q.den`.
+* `NNReal.rpow_inv_nnratCast_mem_Ioo`, `NNReal.rpow_inv_nnratCast_le_rpow_inv_nnratCast`: for
+  `0 < x < 1`, `x ^ (1 / q)` lies in `(0, 1)` and is monotone in `q ≠ 0`.
 -/
 
 public section
@@ -36,5 +38,17 @@ theorem rpow_inv_nnratCast (x : ℝ≥0) (q : ℚ≥0) :
 theorem rpow_inv_nnratCast_pow_num (x : ℝ≥0) {q : ℚ≥0} (hq : q ≠ 0) :
     (x ^ ((q : ℝ)⁻¹)) ^ q.num = x ^ q.den := by
   rw [rpow_inv_nnratCast, rpow_inv_natCast_pow _ (NNRat.num_ne_zero.mpr hq)]
+
+/-- For `0 < x < 1` and `q ≠ 0`, the power `x ^ (1 / q)` lies in `(0, 1)`. -/
+theorem rpow_inv_nnratCast_mem_Ioo {x : ℝ≥0} (hx : x ∈ Set.Ioo 0 1) {q : ℚ≥0} (hq : q ≠ 0) :
+    x ^ ((q : ℝ)⁻¹) ∈ Set.Ioo 0 1 :=
+  ⟨rpow_pos hx.1, rpow_lt_one hx.2 (inv_pos.mpr (by positivity))⟩
+
+/-- For `x ≤ 1`, the power `x ^ (1 / q)` is monotone in `q ≠ 0`. -/
+theorem rpow_inv_nnratCast_le_rpow_inv_nnratCast {x : ℝ≥0} (hx : x ≤ 1) {q q' : ℚ≥0}
+    (hq : q ≠ 0) (hqq' : q ≤ q') : x ^ ((q : ℝ)⁻¹) ≤ x ^ ((q' : ℝ)⁻¹) := by
+  rw [← coe_le_coe, coe_rpow, coe_rpow]
+  exact Real.rpow_le_rpow_of_exponent_ge' x.property hx (by positivity)
+    (inv_anti₀ (by positivity) (by exact_mod_cast hqq'))
 
 end NNReal

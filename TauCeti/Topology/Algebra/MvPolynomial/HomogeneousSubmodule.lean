@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The coefficient space of homogeneous polynomials

@@ -107,7 +107,8 @@ theorem IsPrimitive.norm_lt_of_hasEigenvalue [Nonempty n] (hA : A.IsPrimitive) :
         μ ≠ (r : ℂ) → ‖μ‖ < r := by
   obtain ⟨r, hr, v, hv, hAv⟩ := hA.isIrreducible.exists_mulVec_eq_smul
   refine ⟨r, hr, spectralRadius_eq_of_mulVec_eq_smul hA.nonneg hv hAv, fun μ hμ hμr => ?_⟩
-  rw [Module.End.hasEigenvalue_iff_mem_spectrum, spectrum_toLin'] at hμ
+  rw [Module.End.hasEigenvalue_iff_mem_spectrum, Matrix.toLin'_apply', Matrix.spectrum_mulVecLin]
+      at hμ
   exact hA.norm_lt_of_mem_spectrum hv hAv hμ hμr
 
 end Real

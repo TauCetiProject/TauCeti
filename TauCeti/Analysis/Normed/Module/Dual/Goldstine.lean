@@ -222,14 +222,11 @@ theorem exists_neBot_eventually_norm_le_and_forall_tendsto
     (S : ∀ k, E →L[𝕜] Z k) (z : ∀ k, Z k)
     (hz : ∀ k (f : StrongDual 𝕜 (Z k)), Φ (f.comp (S k)) = f (z k))
     {r : ℝ} (hr : ‖Φ‖ ≤ r) :
-    ∃ l : Filter E, l.NeBot ∧ (∀ᶠ x in l, ‖x‖ ≤ r) ∧ ∀ k, Tendsto (S k) l (𝓝 (z k)) := by
-  obtain ⟨l, hl, hle, ht⟩ :=
-    (TauCeti.exists_neBot_tendsto_iff_forall_finset_dist_lt (p := fun x : E ↦ ‖x‖ ≤ r)
-      (F := fun k x ↦ ‖S k x - z k‖) (x := fun _ ↦ (0 : ℝ))).2 fun s ε hε ↦ by
-    obtain ⟨x, hx, happrox⟩ := Φ.exists_norm_le_and_forall_norm_sub_lt
-      (fun k : s ↦ S k.val) (fun k : s ↦ z k.val) (fun k ↦ hz k.val) hr hε
-    exact ⟨x, hx, fun k hk ↦ by
-      simpa only [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)] using happrox ⟨k, hk⟩⟩
-  exact ⟨l, hl, hle, fun k ↦ tendsto_iff_norm_sub_tendsto_zero.2 (ht k)⟩
+    ∃ l : Filter E, l.NeBot ∧ (∀ᶠ x in l, ‖x‖ ≤ r) ∧ ∀ k, Tendsto (S k) l (𝓝 (z k)) :=
+  (TauCeti.exists_neBot_tendsto_iff_forall_finset_dist_lt (p := fun x : E ↦ ‖x‖ ≤ r)
+    (F := fun k ↦ S k) (x := z)).2 fun s ε hε ↦ by
+  obtain ⟨x, hx, happrox⟩ := Φ.exists_norm_le_and_forall_norm_sub_lt
+    (fun k : s ↦ S k.val) (fun k : s ↦ z k.val) (fun k ↦ hz k.val) hr hε
+  exact ⟨x, hx, fun k hk ↦ by simpa only [dist_eq_norm] using happrox ⟨k, hk⟩⟩
 
 end StrongDual

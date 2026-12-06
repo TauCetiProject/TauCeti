@@ -55,21 +55,21 @@ private theorem spinAction_ι_mul_ι_basis (i : Fin n) (s : Finset (Fin n)) :
   rw [map_mul, mul_apply_eq_comp, spinAction_ι_wedge, spinAction_ι_contract,
     ← P.wedge_apply, ← P.contract_apply, P.wedge_contract_dualVector_basis]
 
-/-- A type-`D` simple-coroot bivector acts on an exterior-basis spinor by the corresponding
-integral spin weight in the simply connected root datum. -/
-theorem spinAction_typeDSimpleCorootBivector_basis
+/-- A Bourbaki-numbered type-`D` simple-coroot bivector acts on an exterior-basis spinor by the
+corresponding Bourbaki-numbered integral spin weight. -/
+theorem spinAction_typeDBourbakiCorootBivector_basis
     (hn : 2 ≤ n) (i : Fin n) (s : Finset (Fin n)) :
-    spinAction Q P (P.typeDSimpleCorootBivector b hn i) (b.ExteriorAlgebra s) =
-      algebraMap ℤ K (DynkinType.typeDSpinWeight s i) • b.ExteriorAlgebra s := by
-  rw [P.typeDSimpleCorootBivector_def b]
+    spinAction Q P (P.typeDBourbakiCorootBivector b hn i) (b.ExteriorAlgebra s) =
+      algebraMap ℤ K (DynkinType.typeDBourbakiSpinWeight s i) • b.ExteriorAlgebra s := by
+  rw [P.typeDBourbakiCorootBivector_def b]
   by_cases hnext : (i : ℕ) + 1 < n
   · rw [dite_eq_left hnext, map_sub, LinearMap.sub_apply,
       spinAction_ι_mul_ι_basis P b i s,
       spinAction_ι_mul_ι_basis P b ⟨(i : ℕ) + 1, hnext⟩ s]
-    have hwt : algebraMap ℤ K (DynkinType.typeDSpinWeight s i) =
+    have hwt : algebraMap ℤ K (DynkinType.typeDBourbakiSpinWeight s i) =
         algebraMap ℤ K (if i ∈ s then 1 else 0) -
           algebraMap ℤ K (if (⟨(i : ℕ) + 1, hnext⟩ : Fin n) ∈ s then 1 else 0) := by
-      rw [DynkinType.typeDSpinWeight_apply, dite_eq_left hnext, map_sub]
+      rw [DynkinType.typeDBourbakiSpinWeight_apply, dite_eq_left hnext, map_sub]
     rw [hwt]
     by_cases hi : i ∈ s <;>
       by_cases hj : (⟨(i : ℕ) + 1, hnext⟩ : Fin n) ∈ s <;>
@@ -87,14 +87,23 @@ theorem spinAction_typeDSimpleCorootBivector_basis
       apply Fin.ext
       dsimp only
       omega
-    have hwt : algebraMap ℤ K (DynkinType.typeDSpinWeight s i) =
+    have hwt : algebraMap ℤ K (DynkinType.typeDBourbakiSpinWeight s i) =
         algebraMap ℤ K (if (⟨(i : ℕ) - 1, by have := i.isLt; omega⟩ : Fin n) ∈ s then 1 else 0) +
           algebraMap ℤ K (if i ∈ s then 1 else 0) - 1 := by
-      rw [DynkinType.typeDSpinWeight_apply, dite_eq_right hnext, map_sub, map_add, map_one]
+      rw [DynkinType.typeDBourbakiSpinWeight_apply, dite_eq_right hnext, map_sub, map_add, map_one]
     rw [hwt, hprev]
     by_cases hlast : (⟨n - 1, by omega⟩ : Fin n) ∈ s <;>
       by_cases hpell : (⟨n - 2, by omega⟩ : Fin n) ∈ s <;>
         simp [hlast, hpell, hi]
+
+/-- A type-`D` simple-coroot bivector acts on an exterior-basis spinor by the corresponding
+integral spin weight in the simply connected root datum. -/
+theorem spinAction_typeDSimpleCorootBivector_basis
+    (hn : 2 ≤ n) (i : Fin n) (s : Finset (Fin n)) :
+    spinAction Q P (P.typeDSimpleCorootBivector b hn i) (b.ExteriorAlgebra s) =
+      algebraMap ℤ K (DynkinType.typeDSpinWeight s i) • b.ExteriorAlgebra s := by
+  rw [typeDSimpleCorootBivector_eq, DynkinType.typeDSpinWeight_eq]
+  exact P.spinAction_typeDBourbakiCorootBivector_basis b hn i.rev s
 
 end CommRing
 

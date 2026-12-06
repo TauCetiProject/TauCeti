@@ -76,7 +76,7 @@ local Kummer map serve as the local condition at `L` of the `m`-Selmer group.
 
 The restriction maps follow the pullback of the Kummer classes of the multiplicative group along
 an arbitrary field extension, `TauCeti.kummerCoeffBaseChange` and `TauCeti.explicitMap1_kummerMap`
-in `TauCeti/FieldTheory/GaloisCohomology/Kummer.lean`.
+in `TauCeti/FieldTheory/GaloisCohomology/Kummer/Basic.lean`.
 
 ## References
 

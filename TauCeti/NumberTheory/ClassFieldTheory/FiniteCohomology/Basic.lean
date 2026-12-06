@@ -126,6 +126,8 @@ theorem finite_continuousCohomology_of_prime_ge_two (hn : (n : F) ≠ 0) (A : Ga
   set e := absoluteGaloisGroupRestrictEquiv F
   obtain ⟨W, ⟨ζ, hζ'⟩, hW⟩ := exists_classField_trivializing hn A hA
   set L := classField F W
+  -- Fix the separable-closure algebra before the local topology instances slow down search.
+  let : Algebra L (SeparableClosure L) := (separableClosure L (AlgebraicClosure L)).algebra
   let := algebraicExtensionValuativeRel F L
   let := algebraicExtensionNormedFieldTopology F L
   have := finiteExtension_isNonarchimedeanLocalField F L

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.RestPoint
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
@@ -199,7 +201,7 @@ private def moserField (σ₀ σ₁ : SmoothTwoForm I M) (β : SmoothForm I M �
 private theorem moserField_eq_zero {σ₀ σ₁ : SmoothTwoForm I M} {β : SmoothForm I M ℝ 1}
     (ρ : M → ℝ) {x : M} (hx : β.val x = 0) (t : ℝ) : moserField σ₀ σ₁ β ρ t x = 0 := by
   have h : SmoothForm.degreeOneEquiv β x = 0 := ContinuousLinearMap.ext fun v ↦ by
-    rw [SmoothForm.degreeOneEquiv_apply_apply_vec, hx, ContinuousAlternatingMap.coe_zero,
+    rw [SmoothForm.degreeOneEquiv_apply_apply_vec, hx, FunLike.coe_zero,
       Pi.zero_apply, zero_apply]
   simp [moserField, h]
 
@@ -251,7 +253,7 @@ private theorem mfderiv_moserField {σ₀ σ₁ : SmoothTwoForm I M} {β : Smoot
   -- `g` preserves the slice `σ`, so `σ_(g x) (dg v, dg w) = σ_x (v, w)`.
   have hgσ : mpullback I I g σ.val = σ.val := by
     simp only [σ, AddSubgroupClass.coe_sub, Submodule.coe_add, Submodule.coe_smul,
-      mpullback_add, mpullback_smul, mpullback_sub, hg₀, hg₁]
+      map_add, mpullback_smul, map_sub, hg₀, hg₁]
   have key (v w : TangentSpace I x) :
       σ.flat (g x) (mfderiv I I g x v) (mfderiv I I g x w) = σ.flat x v w := by
     rw [flat_apply, flat_apply, SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply,
@@ -785,7 +787,7 @@ theorem exists_relative_primitive_sub_of_mpullback_eq [SecondCountableTopology M
   have hpull : mpullback J I f (σ₁ - σ₀).val = 0 := by
     have h := congrArg Subtype.val hf
     rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback] at h
-    rw [AddSubgroupClass.coe_sub, mpullback_sub, h, sub_self]
+    rw [AddSubgroupClass.coe_sub, map_sub, h, sub_self]
   -- This is the relative Poincaré lemma on a tubular neighbourhood of `f(Q)`.
   obtain ⟨W, -, hfW, hprim⟩ := f.exists_isSmoothForm_relative_primitive (F := ℝ) isOpen_univ
     (subset_univ _)

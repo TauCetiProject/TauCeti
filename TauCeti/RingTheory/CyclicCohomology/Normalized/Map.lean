@@ -15,7 +15,8 @@ An `R`-algebra homomorphism `f : A →ₐ[R] A'` induces the map
 `a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ ↦ f a₀ ⊗ f a₁ ⊗ ⋯ ⊗ f aₙ` on normalized Hochschild chains: it preserves the
 unit, so it kills degenerate tensors. It commutes with the Hochschild boundary `b`, since `f` is
 multiplicative, and with Connes' boundary `B`. So it is a chain map and induces a map on
-normalized Hochschild homology. These maps are functorial in `f`.
+normalized Hochschild homology. These maps are functorial in `f` and commute with Connes' operator
+on homology.
 
 ## Main definitions
 
@@ -31,6 +32,8 @@ normalized Hochschild homology. These maps are functorial in `f`.
   computed on representing cycles.
 * `TauCeti.normalizedHochschildChains.homologyMap_id`,
   `TauCeti.normalizedHochschildChains.homologyMap_comp`: functoriality.
+* `TauCeti.normalizedHochschildChains.homologyMap_homologyB`: the homology maps commute with
+  Connes' operator `homologyB`.
 -/
 
 public section
@@ -182,6 +185,24 @@ theorem homologyMap_comp_apply (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') (n : 
     (h : (chainComplex R A).homology n) :
     homologyMap (g.comp f) n h = homologyMap g n (homologyMap f n h) := by
   rw [homologyMap_comp, LinearMap.comp_apply]
+
+/-- **Connes' operator is natural**: the map on normalized Hochschild homology induced by `f`
+commutes with `homologyB : HH_n → HH_{n+1}`. -/
+theorem homologyMap_comp_homologyB (f : A →ₐ[R] A') (n : ℕ) :
+    homologyMap f (n + 1) ∘ₗ homologyB R A n = homologyB R A' n ∘ₗ homologyMap f n := by
+  ext h
+  obtain ⟨z, rfl⟩ := (chainComplex R A).moduleCat_homologyπ_surjective n h
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, homologyB_homologyπ,
+    homologyMap_homologyπ, homologyMap_homologyπ]
+  refine (homologyB_homologyπ_of_chain R A' ?_).symm
+  rw [iCycles_cyclesMap_chainMap, iCycles_cyclesMap_chainMap, iCycles_cyclesB]
+  exact (LinearMap.congr_fun (B_comp_map f n) _).symm
+
+/-- Connes' operator is natural, on elements. -/
+@[simp]
+theorem homologyMap_homologyB (f : A →ₐ[R] A') (n : ℕ) (h : (chainComplex R A).homology n) :
+    homologyMap f (n + 1) (homologyB R A n h) = homologyB R A' n (homologyMap f n h) :=
+  LinearMap.congr_fun (homologyMap_comp_homologyB f n) h
 
 end Complex
 

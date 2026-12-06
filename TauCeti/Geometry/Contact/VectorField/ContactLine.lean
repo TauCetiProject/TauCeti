@@ -425,7 +425,7 @@ theorem jacobiBracket_eq_apply_reebVectorField_mul_jacobiBracket (hV : CMDiff �
         α.jacobiBracket (fun y ↦ α.val y ![V y]) (fun y ↦ α.val y ![W y]) x := by
   rw [← hD.apply_mlieBracket_contactVectorField hV hW hαD,
     ← hD.apply_mlieBracket_contactVectorField hV hW hβD]
-  simpa only [ContinuousAlternatingMap.smul_apply, smul_eq_mul] using
+  simpa only [_root_.smul_apply, smul_eq_mul] using
     DFunLike.congr_fun (apply_eq_smul_of_kerDistribution_le
       (hαD.self_of_nhds.trans hβD.self_of_nhds.symm).le (apply_reebVectorField_of_isContactFormAt
         (hD.isContactFormAt_of_eventually_kerDistribution_eq (by simp) hαD))) _

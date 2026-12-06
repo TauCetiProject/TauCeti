@@ -117,7 +117,8 @@ theorem coact_adjointComodule_eq_tmul_one_iff_mem_lieSubalgebra_centerDefiningId
     have hact (A : Type u) [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
         (Derivation.adjointAction (CommAlgCat.of k A) g).val (1 ⊗ₜ[k] x) = 1 ⊗ₜ[k] x := by
       apply (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := A)).injective
-      rw [Derivation.tangentScalarExtensionEquiv_adjointAction (CommAlgCat.of k A) g,
+      rw [Derivation.hom_adjointAction,
+        Derivation.tangentScalarExtensionEquiv_adjointActionHom (CommAlgCat.of k A) g,
         Derivation.tangentScalarExtensionEquiv_tmul, one_smul]
       exact hx A (Algebra.ofId k A) (Derivation.pointInCounitAlgebra A g)
     rw [Derivation.adjointComodule_coact_apply,

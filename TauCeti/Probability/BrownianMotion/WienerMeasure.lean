@@ -230,8 +230,7 @@ private lemma isPreBrownianReal_rawBrownian :
       (fun n ↦ (hZ_meas n).aemeasurable) hZlim_meas.aemeasurable
       (ae_of_all nnratBrownianMeasure hZ_tendsto)).tendsto
     have hlaw_pm (n : ℕ) :
-        (⟨nnratBrownianMeasure.map (Z n), inferInstance⟩ :
-          ProbabilityMeasure (EuclideanSpace ℝ I)) =
+        (nnratBrownianMeasure.map (Z n)).toProbabilityMeasure =
         (multivariateGaussian 0 (S fun i ↦ (v n i : ℝ≥0))).toProbabilityMeasure :=
       Subtype.ext (hZ_law n).map_eq
     simp only [hlaw_pm] at hlim
@@ -364,7 +363,7 @@ theorem hasLaw_eval_wienerMeasure (t : ℝ≥0) :
 
 /-- Under `wienerMeasure`, the increment `ω s - ω t` has law `gaussianReal 0 (nndist s t)`. -/
 theorem hasLaw_eval_sub_wienerMeasure (s t : ℝ≥0) :
-    HasLaw (fun ω : C(ℝ≥0, ℝ) ↦ ω s - ω t) (gaussianReal 0 (nndist s t)) wienerMeasure :=
+    HasLaw (fun ω : C(ℝ≥0, ℝ) ↦ ω s - ω t) (gaussianReal 0 (nnDist s t)) wienerMeasure :=
   isPreBrownianReal_eval_wienerMeasure.hasLaw_sub s t
 
 /-- Under `wienerMeasure`, almost every path starts at `0`. -/
@@ -393,7 +392,7 @@ theorem variance_eval_wienerMeasure (t : ℝ≥0) :
 @[simp]
 theorem variance_eval_sub_wienerMeasure (s t : ℝ≥0) :
     Var[fun ω : C(ℝ≥0, ℝ) ↦ ω s - ω t; wienerMeasure] = dist s t := by
-  rw [(hasLaw_eval_sub_wienerMeasure s t).variance_eq, variance_id_gaussianReal, coe_nndist]
+  rw [(hasLaw_eval_sub_wienerMeasure s t).variance_eq, variance_id_gaussianReal, coe_nnDist]
 
 /-- Wiener measure has no singleton atoms: every single path has measure zero
 (`∀ f, wienerMeasure {f} = 0`). -/

@@ -127,6 +127,14 @@ theorem layerActivation_eq_id_of_activation_eq_id (A : MLPSpec K L)
   · exact (A.layerActivation_of_lt i hi).trans (h ⟨i.val, by omega⟩)
   · exact A.layerActivation_of_val_add_one_eq i (by omega)
 
+/-- When every hidden activation of `A` is monotone, so is the activation of every layer, the
+output layer applying the identity. -/
+theorem monotone_layerActivation [Preorder K] (A : MLPSpec K L)
+    (h : ∀ j, Monotone (A.activation j)) (i : Fin L) : Monotone (A.layerActivation i) := by
+  by_cases hi : i.val + 1 < L
+  · exact (A.layerActivation_of_lt i hi) ▸ h ⟨i.val, by omega⟩
+  · exact (A.layerActivation_of_val_add_one_eq i (by omega)) ▸ monotone_id
+
 section Evaluation
 
 variable [NonUnitalNonAssocSemiring K]

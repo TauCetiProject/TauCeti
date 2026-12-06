@@ -11,7 +11,7 @@ import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
 import TauCeti.Algebra.Star.Submodule
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
-import TauCeti.Topology.ApproximateUnit
+import TauCeti.Topology.Algebra.Star.SelfAdjoint
 
 /-!
 # Approximate identities in algebraic left ideals of C⋆-algebras
@@ -245,8 +245,8 @@ theorem exists_rightApproximateUnit (L : Submodule ℂ A) (hL : ∀ a : A, ∀ x
     eventually_map.mpr hpos,
     eventually_map.mpr <| hδ.mono fun p hp ↦ norm_resolventCutoff_le_one hp.le (hb p.1),
     fun x hx ↦ tendsto_map'_iff.mpr (hright x hx), fun x _ hx' ↦ tendsto_map'_iff.mpr ?_⟩
-  simpa [Function.comp_def] using TauCeti.tendsto_mul_star_of_tendsto_mul (z := star x)
-    (hpos.mono fun _ ↦ IsSelfAdjoint.of_nonneg) (hright _ hx')
+  simpa [Function.comp_def] using (TauCeti.tendsto_mul_star_iff_tendsto_mul (z := star x)
+    (hpos.mono fun _ ↦ IsSelfAdjoint.of_nonneg)).2 (hright _ hx')
 
 /-- A complex right ideal `R` of a C⋆-algebra, not necessarily closed, has a left approximate
 identity of positive contractions lying in `R` itself: a proper filter along which `e * x → x`
@@ -264,7 +264,7 @@ theorem exists_leftApproximateUnit (R : Submodule ℂ A) (hR : ∀ a : A, ∀ x 
   refine ⟨l, hl, ?_, hpos, hnorm, fun x hx ↦ ?_, fun x _ hx' ↦ ?_⟩
   · filter_upwards [hmemL, hsa] with e he hsa
     simpa [hsa.star_eq] using (hmem e).mp he
-  · simpa using TauCeti.tendsto_mul_star_of_tendsto_mul (z := star x) hsa
+  · simpa using (TauCeti.tendsto_mul_star_iff_tendsto_mul (z := star x) hsa).2
       (hright _ ((hmem _).mpr (by simpa)))
   · exact hright x ((hmem x).mpr hx')
 
@@ -304,8 +304,8 @@ theorem exists_seq_rightApproximateUnit (L : Submodule ℂ A) (hL : ∀ a : A, �
   refine ⟨e, fun n ↦
     resolventCutoff_mem hL (hδ n) (hb n) (L.sum_mem fun k _ ↦ hL _ _ (u k).property),
     hpos, hnorm, hright, fun x _ hx' ↦ ?_⟩
-  simpa using TauCeti.tendsto_mul_star_of_tendsto_mul (z := star x)
-    (.of_forall fun n ↦ (hpos n).isSelfAdjoint) (hright _ hx')
+  simpa using (TauCeti.tendsto_mul_star_iff_tendsto_mul (z := star x)
+    (.of_forall fun n ↦ (hpos n).isSelfAdjoint)).2 (hright _ hx')
 
 /-- A norm-separable complex right ideal `R` of a C⋆-algebra, not necessarily closed, has a
 sequential left approximate identity of positive contractions lying in `R`: `e n * x → x` for
@@ -327,7 +327,7 @@ theorem exists_seq_leftApproximateUnit (R : Submodule ℂ A) (hR : ∀ a : A, �
     (star R).exists_seq_rightApproximateUnit fun a _ ↦ R.mul_mem_star hR a
   refine ⟨e, fun n ↦ by simpa [(hpos n).isSelfAdjoint.star_eq] using (hmem _).mp (hmemL n), hpos,
     hnorm, fun x hx ↦ ?_, fun x _ hx' ↦ hright x ((hmem x).mpr hx')⟩
-  simpa using TauCeti.tendsto_mul_star_of_tendsto_mul (z := star x)
-    (.of_forall fun n ↦ (hpos n).isSelfAdjoint) (hright _ ((hmem _).mpr (by simpa)))
+  simpa using (TauCeti.tendsto_mul_star_iff_tendsto_mul (z := star x)
+    (.of_forall fun n ↦ (hpos n).isSelfAdjoint)).2 (hright _ ((hmem _).mpr (by simpa)))
 
 end Submodule

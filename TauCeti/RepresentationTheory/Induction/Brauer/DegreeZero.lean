@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Character
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 import Mathlib.Algebra.Group.Shrink
+import TauCeti.GroupTheory.Coset.Card
 import TauCeti.RepresentationTheory.Induction.Brauer.Induction
 import TauCeti.RepresentationTheory.Induction.Monomial
 
@@ -214,10 +215,8 @@ private theorem degreeZeroPart_mem_of_isNilpotent [IsAlgClosed k] [CharZero k]
     obtain ⟨H, χ, hχ⟩ := W.exists_character_eq_indClassFun_of_isNilpotent
     let Z := Subgroup.center G
     have hZH : Z ≤ H := W.center_le_of_character_eq_indClassFun hχ
-    have hcard : Nat.card (G ⧸ Z) < n := by
-      rw [← hn, Subgroup.card_eq_card_quotient_mul_card_subgroup Z]
-      exact lt_mul_of_one_lt_right Nat.card_pos
-        ((Subgroup.one_lt_card_iff_ne_bot Z).mpr (Group.IsNilpotent.center_ne_bot G))
+    have hcard : Nat.card (G ⧸ Z) < n :=
+      hn ▸ Z.card_quotient_lt_card_of_ne_bot (Group.IsNilpotent.center_ne_bot G)
     -- The induced trivial character descends to the smaller quotient.
     let Q := H.map (QuotientGroup.mk' Z)
     let U := indFDRep (FDRep.of (Representation.trivial k Q k))

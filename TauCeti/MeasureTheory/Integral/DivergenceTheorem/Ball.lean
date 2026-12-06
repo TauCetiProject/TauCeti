@@ -112,7 +112,7 @@ private lemma integrable_comp_norm_mul_trace_fderiv {r R : ℝ} (hr : 0 ≤ r) {
     (hV : ∀ x ∈ ball (0 : E) R \ closedBall 0 r, ContDiffAt ℝ 1 V x) {ψ : ℝ → ℝ}
     (hψ : ContDiff ℝ ∞ ψ) (hψs : tsupport ψ ⊆ Ioo r R) :
     Integrable (fun x ↦ ψ ‖x‖ * LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) μ :=
-  integrable_mul_trace_fderiv (isOpen_ball.sdiff isClosed_closedBall)
+  integrable_mul_trace_fderiv
     (contDiff_comp_norm hr hψ hψs).continuous (hasCompactSupport_comp_norm hψs)
     (tsupport_comp_norm_subset hψs) hV
 

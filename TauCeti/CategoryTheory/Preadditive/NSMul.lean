@@ -36,12 +36,14 @@ namespace End
 /-- The integer `n` in the endomorphism ring of `X` is multiplication by `n`, the morphism
 `n • 𝟙 X`. -/
 theorem intCast_asHom (X : C) (n : ℤ) : (n : End X).asHom = n • 𝟙 X := by
-  rw [← zsmul_one, zsmul_asHom, one_asHom]
+  rw [← zsmul_one]
+  exact map_zsmul (End.addEquiv (X := X)) n 1
 
 /-- The natural number `n` in the endomorphism ring of `X` is multiplication by `n`, the morphism
 `n • 𝟙 X`. -/
 theorem natCast_asHom (X : C) (n : ℕ) : (n : End X).asHom = n • 𝟙 X := by
-  rw [← nsmul_one, nsmul_asHom, one_asHom]
+  rw [← nsmul_one]
+  exact map_nsmul (End.addEquiv (X := X)) n 1
 
 /-- Multiplication by an integer `n` commutes with every morphism. -/
 @[reassoc]

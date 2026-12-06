@@ -347,16 +347,16 @@ protected theorem swap (h : IsOptimalCoupling c π μ ν) :
     exact h.lintegral_eq
 
 /-- A convex combination of optimal plans is optimal for the same marginals and cost.
-The cost need not be measurable, and the optimal value may be infinite. -/
+The cost need not be measurable, and the optimal value may be infinite. The weights may lie in
+any semiring acting on measures through `ℝ≥0∞`, such as `ℝ≥0` or `ℝ≥0∞`. -/
 theorem smul_add_smul (hπ : IsOptimalCoupling c π μ ν) {σ : Measure (X × Y)}
-    (hσ : IsOptimalCoupling c σ μ ν) {a b : NNReal} (hab : a + b = 1) :
+    (hσ : IsOptimalCoupling c σ μ ν) {R : Type*} [Semiring R] [Module R ℝ≥0∞]
+    [IsScalarTower R ℝ≥0∞ ℝ≥0∞] {a b : R} (hab : a + b = 1) :
     IsOptimalCoupling c (a • π + b • σ) μ ν where
   toIsCoupling := hπ.toIsCoupling.smul_add_smul hσ.toIsCoupling hab
   lintegral_eq := by
     rw [lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure,
-      hπ.lintegral_eq, hσ.lintegral_eq]
-    simp only [ENNReal.smul_def, smul_eq_mul]
-    rw [← add_mul, ← ENNReal.coe_add, hab, ENNReal.coe_one, one_mul]
+      hπ.lintegral_eq, hσ.lintegral_eq, ← add_smul, hab, one_smul]
 
 end IsOptimalCoupling
 

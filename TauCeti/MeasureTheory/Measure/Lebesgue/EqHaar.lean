@@ -8,7 +8,9 @@ module
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
@@ -24,7 +26,9 @@ by the absolute value of the determinant of its linear part
 `MeasureTheory.Measure.addHaar_image_affineEquiv` for affine equivalences), the affine form of
 Mathlib's `MeasureTheory.Measure.addHaar_image_linearMap`. The affine dilation
 `y ↦ x + r • y`, `r ≠ 0`, is quasi-measure-preserving for every additive Haar measure
-(`MeasureTheory.Measure.quasiMeasurePreserving_add_smul`), and it scales measures by the
+(`MeasureTheory.Measure.quasiMeasurePreserving_add_smul`, and
+`MeasureTheory.Measure.quasiMeasurePreserving_sub_smul` for `y ↦ x - r • y`), and it scales
+measures by the
 inverse dimension power of `|r|` (`MeasureTheory.Measure.addHaar_preimage_add_smul`,
 `MeasureTheory.Measure.ofReal_abs_pow_mul_addHaar_preimage_add_smul`), in particular the measure
 of the part of a set in a ball or closed ball
@@ -46,7 +50,8 @@ For an invertible real square matrix `A` and nonnegative bounds `a i`, the regio
 `{x | ∀ i, |(A *ᵥ x) i| ≤ a i}` cut out by the linear forms of `A` has volume
 `2 ^ n * (∏ i, a i) / |det A|`, where `n` is the size of `A`
 (`Matrix.volume_setOf_forall_abs_mulVec_le`). It is the preimage of a coordinate box under `A`;
-this is the volume computation behind Minkowski's linear forms theorem.
+this is the volume computation behind Minkowski's linear forms theorem. An orthogonal real matrix
+preserves Lebesgue measure (`Matrix.measurePreserving_mulVecLin_of_mem_orthogonalGroup`).
 
 An invertible complex matrix `u` rescales additive Haar measure on `ι → ℂ` by `‖u.det‖⁻²`
 under pushforward (`TauCeti.map_mulVec_addHaar_eq_smul`). The corresponding change of
@@ -110,10 +115,11 @@ theorem map_mulVec_addHaar_eq_smul [DecidableEq ι] {μ : Measure (ι → ℂ)} 
     μ.map (fun x : ι → ℂ ↦ u *ᵥ x) = (ENNReal.ofReal (‖u.det‖ ^ 2))⁻¹ • μ := by
   let f : (ι → ℂ) →ₗ[ℝ] (ι → ℂ) := u.toLin'.restrictScalars ℝ
   have h_det : LinearMap.det f = ‖u.det‖ ^ 2 := by
-    rw [LinearMap.det_restrictScalars_eq_normSq, LinearMap.det_toLin', Complex.normSq_eq_norm_sq]
+    rw [LinearMap.det_restrictScalars_eq_normSq, Matrix.toLin'_apply', Matrix.det_mulVecLin,
+      Complex.normSq_eq_norm_sq]
   have h_mulVec : (fun x : ι → ℂ ↦ u *ᵥ x) = (f : (ι → ℂ) → (ι → ℂ)) := by
     funext x
-    rw [LinearMap.restrictScalars_apply, Matrix.toLin'_apply]
+    rw [LinearMap.restrictScalars_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   rw [h_mulVec]
   simp [μ.map_linearMap_addHaar_eq_smul_addHaar, h_det, hu]
 
@@ -173,6 +179,13 @@ Haar measure, so preimages under it of null-measurable sets are null-measurable.
 theorem quasiMeasurePreserving_add_smul (x : F) {r : ℝ} (hr : r ≠ 0) :
     QuasiMeasurePreserving (fun y ↦ x + r • y) μ μ :=
   (measurePreserving_add_left μ x).quasiMeasurePreserving.comp (quasiMeasurePreserving_smul μ hr)
+
+/-- The affine dilation `y ↦ x - r • y` with `r ≠ 0` is quasi-measure-preserving for an additive
+Haar measure: it is `y ↦ x + (-r) • y`. -/
+theorem quasiMeasurePreserving_sub_smul (x : F) {r : ℝ} (hr : r ≠ 0) :
+    QuasiMeasurePreserving (fun y ↦ x - r • y) μ μ := by
+  simpa only [neg_smul, ← sub_eq_add_neg] using
+    quasiMeasurePreserving_add_smul μ x (neg_ne_zero.2 hr)
 
 /-- **The volume of a blow-up.** For `r ≠ 0`, the preimage of `s` under the affine dilation
 `y ↦ x + r • y` has measure `|r| ^ (-n) μ s`, where `n = dim F`. -/
@@ -240,10 +253,8 @@ theorem addHaar_preimage_add_smul_inter_closedBall (x : F) {r : ℝ} (hr : r ≠
     (ρ : ℝ) :
     μ ((fun y ↦ x + r • y) ⁻¹' s ∩ Metric.closedBall 0 ρ) =
       ENNReal.ofReal |(r ^ Module.finrank ℝ F)⁻¹| * μ (s ∩ Metric.closedBall x (|r| * ρ)) := by
-  have hball : (fun y ↦ x + r • y) ⁻¹' Metric.closedBall x (|r| * ρ) = Metric.closedBall 0 ρ := by
-    simpa [vadd_eq_add, add_comm, Real.norm_eq_abs] using
-      TauCeti.preimage_smul_vadd_closedBall x (c := r) (norm_pos_iff.2 hr) ρ
-  rw [← hball, ← preimage_inter, addHaar_preimage_add_smul μ x hr]
+  rw [← TauCeti.preimage_add_smul_closedBall x hr ρ, ← preimage_inter,
+    addHaar_preimage_add_smul μ x hr]
 
 end Affine
 
@@ -422,12 +433,26 @@ theorem volume_setOf_forall_abs_mulVec_le (A : Matrix ι ι ℝ) (hA : A.det ≠
   have hS : {x : ι → ℝ | ∀ i, |(A *ᵥ x) i| ≤ a i} = toLin' A ⁻¹' Icc (-a) a := by
     ext x
     simp [abs_le, Pi.le_def, forall_and]
-  rw [hS, Measure.addHaar_preimage_linearMap _ (by rwa [LinearMap.det_toLin']),
-    LinearMap.det_toLin', Real.volume_Icc_pi]
+  rw [hS,
+    Measure.addHaar_preimage_linearMap _ (by rwa [Matrix.toLin'_apply', Matrix.det_mulVecLin]),
+    Matrix.toLin'_apply', Matrix.det_mulVecLin, Real.volume_Icc_pi]
   simp_rw [Pi.neg_apply, sub_neg_eq_add, ← two_mul]
   rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ mul_nonneg zero_le_two (ha i),
     ← ENNReal.ofReal_mul (abs_nonneg _), abs_inv, Finset.prod_mul_distrib, Finset.prod_const,
     Finset.card_univ, inv_mul_eq_div]
+
+/-- An orthogonal matrix preserves Lebesgue measure on `ℝ^ι`. -/
+theorem measurePreserving_mulVecLin_of_mem_orthogonalGroup {U : Matrix ι ι ℝ}
+    (hU : U ∈ orthogonalGroup ι ℝ) : MeasurePreserving U.mulVecLin volume volume := by
+  have hdet : |U.det| = 1 := by
+    rcases TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup hU with h | h <;> simp [h]
+  have hdet' : LinearMap.det U.mulVecLin ≠ 0 := by
+    rw [Matrix.det_mulVecLin]
+    exact abs_ne_zero.mp (hdet ▸ one_ne_zero)
+  refine ⟨U.mulVecLin.continuous_of_finiteDimensional.measurable, ?_⟩
+  rw [Measure.map_linearMap_addHaar_eq_smul_addHaar volume hdet', Matrix.det_mulVecLin, abs_inv,
+    hdet]
+  simp
 
 end Matrix
 

@@ -200,7 +200,7 @@ def kummerContractionEquiv : (muNRep n F).V ⊗[ZMod n] (muNRep n F).V ≃ₗ[ZM
 theorem kummerContractionEquiv_toLinearMap :
     (kummerContractionEquiv ζ hζ).toLinearMap = kummerContraction ζ hζ :=
   eq_kummerContraction_of_apply_generator_tmul ζ hζ (by
-    simp only [kummerContractionEquiv, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+    simp only [kummerContractionEquiv, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
       TensorProduct.congr_tmul, LinearEquiv.refl_apply, AddEquiv.coe_toLinearEquiv,
       muNRepEquivZMod_generator, TensorProduct.rid_tmul, one_smul])
 
