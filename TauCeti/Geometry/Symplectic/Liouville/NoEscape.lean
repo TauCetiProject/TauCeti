@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Liouville.CylindricalEnd
 public import TauCeti.Geometry.Symplectic.Manifold.MaximumPrinciple
 import TauCeti.Analysis.Complex.HorizontalStrip
-import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
 # No escape for `J`-holomorphic strips in a Liouville completion
@@ -57,7 +57,7 @@ For the end chords themselves, suppose that the two Lagrangians have no common p
 `{r > R}`, and that the Hamiltonians are constant on `{r > R}`, so that their Hamiltonian vector
 fields vanish there. A chord entering `{r > R}` would then have zero velocity there, so it would
 stay at a single point of `{r > R}` lying on both Lagrangians. Hence every chord lies in `{r ≤ R}`
-(`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_hasMFDerivAt`). For sets
+(`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_hasMFDerivWithinAt`). For sets
 cylindrical on `{r > R}` this disjointness only has to be checked on one level of `r`, where the
 Lagrangians meet it in their Legendrian ends: the Liouville flow carries a common point in
 `{r > R}` to a common point on any level above `R`
@@ -83,9 +83,9 @@ structures vary, so it holds uniformly for the differential and continuation str
   ends converging to chords in `{r ≤ R}`, lies in `{r ≤ R}`.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_mem_of_mem`: two sets cylindrical
   on `{r > R}` without common point on one level above `R` have no common point in `{r > R}`.
-* `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_hasMFDerivAt`: chords, between two
-  sets without common point in `{r > R}`, of vector fields vanishing on `{r > R}` lie in
-  `{r ≤ R}`.
+* `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_hasMFDerivWithinAt`: chords,
+  between two sets without common point in `{r > R}`, of vector fields vanishing on `{r > R}` lie
+  in `{r ≤ R}`.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_mapsTo_of_tendsto_chord_ends`:
   a strip between two such Lagrangians, whose ends converge to such chords, lies in `{r ≤ R}`.
 
@@ -328,33 +328,22 @@ coordinate of a completion of the Liouville domain `W`, and let `L₀` and `L₁
 point in `{r > R}`. Let `X_t` be time-dependent vector fields vanishing on `{r > R}`, such as the
 Hamiltonian vector fields of Hamiltonians which are constant there
 (`TauCeti.SmoothTwoForm.hamiltonianVectorField_eq_zero_of_eventuallyEq`). Then a chord `γ` from
-`L₀` to `L₁`, with `γ'(t) = X_t(γ(t))` for `t ∈ [0, 1]`, lies in `{r ≤ R}`: on entering
-`{r > R}` it would stop, so it would stay at one point of `{r > R}` common to `L₀` and `L₁`. -/
-theorem liouvilleRadialCoordinate_le_of_hasMFDerivAt (h : IsLiouvilleCompletion ω α W)
+`L₀` to `L₁`, with `γ'(t) = X_t(γ(t))` for `t ∈ [0, 1]`, velocities taken within `[0, 1]`, lies
+in `{r ≤ R}`: on entering `{r > R}` it would stop, so it would stay at one point of `{r > R}`
+common to `L₀` and `L₁` (`TauCeti.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero`). -/
+theorem liouvilleRadialCoordinate_le_of_hasMFDerivWithinAt (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {R : ℝ} {L₀ L₁ : Set M}
     {X : ℝ → (x : M) → TangentSpace I x} {γ : ℝ → M}
     (hL : ∀ x ∈ L₀, x ∈ L₁ → liouvilleRadialCoordinate Z W x ≤ R)
     (hX : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, R < liouvilleRadialCoordinate Z W x → X t x = 0)
     (hγ : ∀ t ∈ Icc (0 : ℝ) 1,
-      HasMFDerivAt 𝓘(ℝ, ℝ) I γ t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (γ t))))
+      HasMFDerivWithinAt 𝓘(ℝ, ℝ) I γ (Icc 0 1) t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (γ t))))
     (h₀ : γ 0 ∈ L₀) (h₁ : γ 1 ∈ L₁) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    liouvilleRadialCoordinate Z W (γ t) ≤ R := by
-  by_contra! hRt
-  have hU : IsOpen {x | R < liouvilleRadialCoordinate Z W x} :=
-    isOpen_lt continuous_const (h.continuous_liouvilleRadialCoordinate hZ)
-  -- In `{r > R}` the chord has velocity `0`, so it stays at `γ t`.
-  have hzero (t' : ℝ) (ht' : t' ∈ Icc (0 : ℝ) 1)
-      (hU' : γ t' ∈ {x | R < liouvilleRadialCoordinate Z W x}) :
-      HasMFDerivWithinAt 𝓘(ℝ, ℝ) I γ (Icc 0 1) t' 0 := by
-    have := (hγ t' ht').hasMFDerivWithinAt (s := Icc 0 1)
-    rwa [hX t' ht' _ hU', ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.toSpanSingleton_zero] at this
-  have hconst (t' : ℝ) (ht' : t' ∈ Icc (0 : ℝ) 1) : γ t' = γ t :=
-    isPreconnected_Icc.apply_eq_of_hasMFDerivWithinAt_zero hU
-      (fun t' ht' ↦ (hγ t' ht').continuousAt.continuousWithinAt) hzero ht hRt ht'
-  have hγt := hL _ (hconst 0 (left_mem_Icc.2 zero_le_one) ▸ h₀)
-    (hconst 1 (right_mem_Icc.2 zero_le_one) ▸ h₁)
-  exact hγt.not_gt hRt
+    liouvilleRadialCoordinate Z W (γ t) ≤ R :=
+  not_lt.1 <| apply_notMem_of_hasMFDerivWithinAt_of_eq_zero
+    (U := {x | R < liouvilleRadialCoordinate Z W x})
+    (isOpen_lt continuous_const (h.continuous_liouvilleRadialCoordinate hZ))
+    (fun x hx₀ hx₁ ↦ (hL x hx₀ hx₁).not_gt) hX hγ h₀ h₁ ht
 
 /-- **No escape for Floer strips between exact Lagrangians disjoint at infinity.** Let `r` be
 the radial coordinate of a completion of the Liouville domain `W`, let `R ≥ 1`, and let `J_w` be a
@@ -403,9 +392,9 @@ theorem liouvilleRadialCoordinate_le_of_mapsTo_of_tendsto_chord_ends
     (hX : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, R < liouvilleRadialCoordinate Z W x → X t x = 0)
     (hY : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, R < liouvilleRadialCoordinate Z W x → Y t x = 0)
     (hp : ∀ t ∈ Icc (0 : ℝ) 1,
-      HasMFDerivAt 𝓘(ℝ, ℝ) I p t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (p t))))
+      HasMFDerivWithinAt 𝓘(ℝ, ℝ) I p (Icc 0 1) t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (p t))))
     (hq : ∀ t ∈ Icc (0 : ℝ) 1,
-      HasMFDerivAt 𝓘(ℝ, ℝ) I q t ((1 : ℝ →L[ℝ] ℝ).smulRight (Y t (q t))))
+      HasMFDerivWithinAt 𝓘(ℝ, ℝ) I q (Icc 0 1) t ((1 : ℝ →L[ℝ] ℝ).smulRight (Y t (q t))))
     (hp₀ : p 0 ∈ L₀) (hp₁ : p 1 ∈ L₁) (hq₀ : q 0 ∈ L₀) (hq₁ : q 1 ∈ L₁)
     (hup : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun s : ℝ × ℝ ↦ u (s.1 + s.2 * Complex.I))
       (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 (p t)))
@@ -414,8 +403,8 @@ theorem liouvilleRadialCoordinate_le_of_mapsTo_of_tendsto_chord_ends
     (hz₀ : 0 ≤ z.im) (hz₁ : z.im ≤ 1) : liouvilleRadialCoordinate Z W (u z) ≤ R :=
   h.liouvilleRadialCoordinate_le_of_mapsTo_of_tendsto_strip_ends hZ hR hJ htame hcyl₀ hcyl₁
     hiso₀ hiso₁ hf hu hCR hDu hCRbdry hL₀ hL₁
-    (fun _ ht ↦ h.liouvilleRadialCoordinate_le_of_hasMFDerivAt hZ hL hX hp hp₀ hp₁ ht)
-    (fun _ ht ↦ h.liouvilleRadialCoordinate_le_of_hasMFDerivAt hZ hL hY hq hq₀ hq₁ ht)
+    (fun _ ht ↦ h.liouvilleRadialCoordinate_le_of_hasMFDerivWithinAt hZ hL hX hp hp₀ hp₁ ht)
+    (fun _ ht ↦ h.liouvilleRadialCoordinate_le_of_hasMFDerivWithinAt hZ hL hY hq hq₀ hq₁ ht)
     hup huq hz₀ hz₁
 
 end IsLiouvilleCompletion
