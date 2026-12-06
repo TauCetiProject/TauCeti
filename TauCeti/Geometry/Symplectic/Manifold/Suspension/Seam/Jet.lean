@@ -9,8 +9,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.AlmostComplex
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.Diffeomorph.IteratedFDeriv
 
 /-!
 # The seam identities to every order
@@ -65,11 +64,7 @@ determined by the jets at `t = 0`, through the seam rule.
 
 ## Main results
 
-* `Diffeomorph.mfderiv_iteratedFDeriv_apply_of_eventually`: if a diffeomorphism `ψ` conjugates a
-  family `A_(q', x)` to its translate `A_(q' + c, ψ x)` for all `q'` near `q`, it conjugates the
-  jets of every order at `q` in the same way.
-
-The remaining declarations are in the namespace `TauCeti.SmoothMappingTorus`.
+The declarations are in the namespace `TauCeti.SmoothMappingTorus`.
 
 * `mfderiv_symm_iteratedFDeriv_apply_of_eventually`: the seam identity near a time `q` gives the
   seam identity for the jets of every order at `q`; `mfderiv_symm_iteratedFDeriv_apply_of_seam`
@@ -92,58 +87,6 @@ public noncomputable section
 
 open Filter
 open scoped Manifold ContDiff Topology
-
-namespace Diffeomorph
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-
-/-! ### Conjugation by differentials -/
-
-section Conj
-
-/-- The differential `dψ_x` of a diffeomorphism, as a continuous linear equivalence of the model
-space. -/
-private abbrev diffEquiv (ψ : M ≃ₘ⟮I, I⟯ M) (x : M) : E ≃L[ℝ] E :=
-  ψ.mfderivToContinuousLinearEquiv (by simp) x
-
-/-- If `dψ_x ∘ B = B' ∘ dψ_x`, then `B'` is `B` conjugated by `dψ_x`. -/
-private theorem eq_arrowCongr_of_mfderiv (ψ : M ≃ₘ⟮I, I⟯ M) {x : M} {B B' : E →L[ℝ] E}
-    (h : ∀ v : TangentSpace I x, mfderiv I I ψ x (B v) = B' (mfderiv I I ψ x v)) :
-    B' = (diffEquiv ψ x).arrowCongr (diffEquiv ψ x) B := by
-  ext w
-  obtain ⟨v, rfl⟩ := (diffEquiv ψ x).surjective w
-  have he (w : E) : diffEquiv ψ x w = mfderiv I I ψ x w :=
-    ψ.mfderivToContinuousLinearEquiv_apply _ x w
-  rw [ContinuousLinearEquiv.arrowCongr_apply, ContinuousLinearEquiv.symm_apply_apply, he, he]
-  exact (h v).symm
-
-/-- Conjugation by `dψ_x`, evaluated on the image of `dψ_x`. -/
-private theorem arrowCongr_diffEquiv_apply (ψ : M ≃ₘ⟮I, I⟯ M) (x : M) (T : E →L[ℝ] E)
-    (v : E) :
-    (diffEquiv ψ x).arrowCongr (diffEquiv ψ x) T (mfderiv I I ψ x v) = mfderiv I I ψ x (T v) := by
-  have he (w : E) : diffEquiv ψ x w = mfderiv I I ψ x w :=
-    ψ.mfderivToContinuousLinearEquiv_apply _ x w
-  rw [← he, ContinuousLinearEquiv.arrowCongr_apply, ContinuousLinearEquiv.symm_apply_apply, he]
-
-/-- **Conjugating jets by a diffeomorphism.** Let `A_(q, x)` be a family of endomorphisms of the
-tangent spaces of `M`, indexed by a normed space. If a diffeomorphism `ψ` of `M` satisfies
-`dψ_x ∘ A_(q', x) = A_(q' + c, ψ x) ∘ dψ_x` for all `q'` near `q`, its jets of every order `k`
-satisfy `dψ_x ∘ D^k A_(·, x)(q)(m) = D^k A_(·, ψ x)(q + c)(m) ∘ dψ_x`. -/
-theorem mfderiv_iteratedFDeriv_apply_of_eventually {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (ψ : M ≃ₘ⟮I, I⟯ M) {A : F → M → E →L[ℝ] E} {q c : F} {x : M}
-    (h : ∀ᶠ q' in 𝓝 q, ∀ v : TangentSpace I x,
-      mfderiv I I ψ x (A q' x v) = A (q' + c) (ψ x) (mfderiv I I ψ x v))
-    (k : ℕ) (m : Fin k → F) (v : TangentSpace I x) :
-    mfderiv I I ψ x (iteratedFDeriv ℝ k (fun q' ↦ A q' x) q m v) =
-      iteratedFDeriv ℝ k (fun q' ↦ A q' (ψ x)) (q + c) m (mfderiv I I ψ x v) := by
-  rw [ContinuousLinearEquiv.iteratedFDeriv_add_eq_of_eventually _ (f := fun q' ↦ A q' x)
-    (g := fun q' ↦ A q' (ψ x)) (h.mono fun q' hq' ↦ eq_arrowCongr_of_mfderiv ψ hq') k]
-  exact (arrowCongr_diffEquiv_apply ψ x _ v).symm
-
-end Conj
-
-end Diffeomorph
 
 namespace TauCeti.SmoothMappingTorus
 
