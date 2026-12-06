@@ -78,12 +78,6 @@ private theorem mem_G {p : (Fock (R := R))} {q : ℤ} : p ∈ (G (R := R)) q ↔
   rfl
 
 omit [HasUniqueDiv (TauCeti.HeisenbergFockSpace R R)] in
-private theorem signed_weight (d : ℕ →₀ ℕ) :
-    Finsupp.weight (fun i : ℕ ↦ (i : ℤ) + 1) d = (Finsupp.weight Nat.succ d : ℤ) := by
-  simpa [Function.comp_def, Nat.succ_eq_add_one] using
-    Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) Nat.succ d
-
-omit [HasUniqueDiv (TauCeti.HeisenbergFockSpace R R)] in
 private theorem G_natCast (q : ℕ) :
     (G (R := R)) q =
       TauCeti.HeisenbergFockSpace.weightPiece (Module.Basis.singleton PUnit.{1} R) q := by
@@ -92,10 +86,12 @@ private theorem G_natCast (q : ℕ) :
   constructor
   · intro hp d hd
     have h := hp hd
-    rw [signed_weight] at h
+    simp only [← Nat.cast_succ] at h
+    rw [Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) Nat.succ] at h
     exact_mod_cast h
   · intro hp d hd
-    rw [signed_weight, hp hd]
+    simp only [← Nat.cast_succ]
+    rw [Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) Nat.succ, hp hd]
 
 omit [HasUniqueDiv (TauCeti.HeisenbergFockSpace R R)] in
 private theorem G_neg {q : ℤ} (hq : q < 0) : (G (R := R)) q = ⊥ := by
@@ -212,30 +208,10 @@ private theorem hasWeight_field_of_mem (k : R) {w : ℕ} {p : (Fock (R := R))}
   · exact hasWeight_zero (G (R := R)) w
   · intro d hd
     have h := hasWeight_field_monomial k (((E (R := R)) p).coeff d) d
-    rw [signed_weight, hp' (MvPolynomial.mem_support_iff.mp hd)] at h
+    simp only [← Nat.cast_succ] at h
+    rw [Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) Nat.succ,
+      hp' (MvPolynomial.mem_support_iff.mp hd)] at h
     exact h
-
-omit [HasUniqueDiv (TauCeti.HeisenbergFockSpace R R)] in
-private theorem zero_piece :
-    TauCeti.HeisenbergFockSpace.weightPiece (Module.Basis.singleton PUnit.{1} R) 0 =
-      R ∙ (1 : (Fock (R := R))) := by
-  ext p
-  constructor
-  · intro hp
-    have hp' := (TauCeti.HeisenbergFockSpace.mem_weightPiece_singleton (R := R)).mp hp
-    have hE : (E (R := R)) p = MvPolynomial.C (((E (R := R)) p).coeff 0) :=
-      hp'.eq_C_coeff_zero (fun i ↦ Nat.succ_pos i)
-    have hstate : p = algebraMap R (Fock (R := R)) (((E (R := R)) p).coeff 0) := by
-      apply (E (R := R)).injective
-      exact hE.trans ((E (R := R)).commutes (((E (R := R)) p).coeff 0)).symm
-    rw [hstate, Algebra.algebraMap_eq_smul_one]
-    exact (R ∙ (1 : (Fock (R := R)))).smul_mem _ (Submodule.mem_span_singleton_self _)
-  · intro hp
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hp
-    rw [TauCeti.HeisenbergFockSpace.mem_weightPiece_singleton]
-    have h := (MvPolynomial.weightedHomogeneousSubmodule R Nat.succ 0).smul_mem c
-      (MvPolynomial.isWeightedHomogeneous_one R Nat.succ)
-    simpa only [map_smul, map_one, MvPolynomial.mem_weightedHomogeneousSubmodule] using h
 
 /-- The rank-one Heisenberg vertex algebra with its total creation-weight grading: variable n
 has weight n + 1, weight zero is the vacuum line, and the n-th mode sends weights p, q to
@@ -248,7 +224,7 @@ def gradedFormalVertexAxioms (k : R) :
     (Module.Basis.singleton PUnit.{1} R)
   grading_zero := by
     rw [TauCeti.HeisenbergFockSpace.formalVertexAxioms_vacuum]
-    exact zero_piece
+    exact weightPiece_zero_eq_span _
   ncoeff_field_apply_mem_grading := by
     intro p q r n a v ha hv hr
     have h := (hasWeight_field_of_mem k ha).map_mem n (((G_natCast (R := R)) q).symm ▸ hv)
@@ -276,37 +252,8 @@ def gradedFormalVertexAxioms (k : R) :
   unfold gradedFormalVertexAxioms A levelForm
   rfl
 
-omit [HasUniqueDiv (TauCeti.HeisenbergFockSpace R R)] in
-/-- Creation weight one consists exactly of scalar multiples of the first generator. -/
-theorem weightPiece_singleton_one_eq_span :
-    weightPiece (Module.Basis.singleton PUnit.{1} R) 1 =
-      R ∙ ι R (ℕ →₀ R) (Finsupp.single 0 1) := by
-  ext p
-  constructor
-  · intro hp
-    have hp' := (mem_weightPiece_singleton (R := R)).mp hp
-    have he := hp'.eq_monomial_of_unique_weight fun d hd ↦
-      Finsupp.eq_single_zero_of_weight_succ_eq_one hd
-    have hstate : p =
-        ((E (R := R)) p).coeff (Finsupp.single 0 1) •
-          ι R (ℕ →₀ R) (Finsupp.single 0 1) := by
-      apply (E (R := R)).injective
-      rw [map_smul]
-      rw [E_ι_single]
-      simpa only [← MvPolynomial.C_mul_X_pow_eq_monomial, pow_one,
-        MvPolynomial.smul_eq_C_mul] using he
-    rw [hstate]
-    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-  · intro hp
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hp
-    rw [mem_weightPiece_singleton, map_smul]
-    rw [E_ι_single]
-    have h := (MvPolynomial.weightedHomogeneousSubmodule R Nat.succ 1).smul_mem c
-      (by simpa using MvPolynomial.isWeightedHomogeneous_X (R := R) Nat.succ 0)
-    simpa only [MvPolynomial.mem_weightedHomogeneousSubmodule] using h
-
-/-- All weight-one brackets vanish, at every level over the native scalar ring. -/
-theorem weightOneZeroProduct_eq_zero (k : R)
+/-- All weight-one zero products vanish, at every level over the native scalar ring. -/
+@[simp] theorem weightOneZeroProduct_eq_zero (k : R)
     (x y : (gradedFormalVertexAxioms k).grading 1) :
     (gradedFormalVertexAxioms k).weightOneZeroProduct x y = 0 := by
   have hx : (x : (Fock (R := R))) ∈
@@ -325,5 +272,11 @@ theorem weightOneZeroProduct_eq_zero (k : R)
     TauCeti.HeisenbergFockSpace.ncoeff_bosonField,
     TauCeti.HeisenbergFockSpace.modeOperator_zero]
 
+
+/-- The native Lie bracket on weight one vanishes at every level. -/
+@[simp] theorem lie_weightOne_eq_zero (k : R)
+    (x y : (gradedFormalVertexAxioms k).grading 1) : ⁅x, y⁆ = 0 := by
+  rw [TauCeti.GradedFormalVertexAxioms.lie_eq_weightOneZeroProduct]
+  exact weightOneZeroProduct_eq_zero k x y
 
 end TauCeti.HeisenbergFockSpace
