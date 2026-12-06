@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
 public import TauCeti.LinearAlgebra.Matrix.IsometryMatrices.FiniteField
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Similitude
 import Mathlib.GroupTheory.Index
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.FieldTheory.Finite.EulerCriterion
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Henselian
-import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
 # Orthogonal similitudes and the stabilizers of quadrics
@@ -22,15 +22,19 @@ For a square matrix `A` over a commutative ring `R`, the similitudes of the bili
 Gram matrix `A` are the pairs `(g, c)` of an invertible matrix and a unit with `gᵀ A g = c A`; they
 form the group `Matrix.similitudeGroupOf R (RingHom.id R) A`, whose multiplier has kernel the
 isometries `Matrix.isometryMatrices A`. Their image `Matrix.projSimilitudeGroup A` in
-`PGL(n, R)` is the stabilizer of `A` up to scalars, that is, of the quadric `xᵀ A x = 0` as a
-point of the projective space of quadrics.
+`PGL(n, R)` is the stabilizer of `A` up to unit scalars. When `A` is symmetric and `2` is
+invertible, so that `A` is determined by the quadratic form `xᵀ A x`, this is the stabilizer of
+the quadric `xᵀ A x = 0` as a point of the projective space of quadrics. Congruence `A ↦ Pᵀ A P`
+conjugates this group by the class of `P⁻¹`.
 
 Over a finite field `𝔽_q` of odd characteristic and for a nondegenerate symmetric `A`, the
 multiplier is onto `𝔽_qˣ` in even rank, since `A` and `c A` have the same determinant modulo
-squares and so are congruent, and its image is the subgroup of squares in odd rank. With the
-orders of the finite orthogonal groups this gives the orders of the similitude groups and of their
-images in `PGL(n, 𝔽_q)`. A degenerate form `fromBlocks A 0 0 0` with nondegenerate part `A` has as
-similitudes the block lower triangular matrices with a similitude of `A` in the upper left corner.
+squares and so are congruent
+(`Matrix.IsSymm.exists_transpose_mul_mul_eq_iff_isSquare_det_mul_det`), and its image is the
+subgroup of squares in odd rank. With the orders of the finite orthogonal groups this gives the
+orders of the similitude groups and of their images in `PGL(n, 𝔽_q)`. A degenerate form
+`fromBlocks A 0 0 0` with nondegenerate part `A` has as similitudes the block lower triangular
+matrices with a similitude of `A` in the upper left corner.
 
 Applied to quadric surfaces in `ℙ³`, which over `𝔽_q` with `q` odd are split smooth, non-split
 smooth or cones over a smooth conic when geometrically irreducible, this computes the orders of
@@ -42,8 +46,9 @@ non-split smooth quadric:      2 (q⁶ - q²),
 cone over a smooth conic:      q⁷ - q⁶ - q⁵ + q⁴.
 ```
 
-These are the automorphism-group orders by which point counts of curves on each type of quadric
-are divided when counting canonical curves of genus four.
+These are the orders of the `PGL₄(𝔽_q)`-stabilizers of the quadric surfaces, the denominators in
+the orbit–stabilizer count of the quadrics in each `PGL₄(𝔽_q)`-orbit. That every automorphism of
+the surface is induced by `PGL₄(𝔽_q)` is not proved here.
 
 ## Main definitions
 
@@ -51,14 +56,15 @@ are divided when counting canonical curves of genus four.
 
 ## Main results
 
-* `Matrix.mk_mem_projSimilitudeGroup_iff`: the class of `g` stabilizes `A` up to scalars exactly
-  when `gᵀ A g = c A` for a unit `c`.
+* `Matrix.mem_projSimilitudeGroup_iff`, `Matrix.mk_mem_projSimilitudeGroup_iff`: the class of `g`
+  stabilizes `A` up to scalars exactly when `gᵀ A g = c A` for a unit `c`.
+* `Matrix.projSimilitudeGroup_transpose_mul_mul`: congruence by `P` conjugates the projective
+  similitude group by the class of `P⁻¹`.
 * `Matrix.natCard_projSimilitudeGroup_mul_natCard_units`: for `A ≠ 0` over a field,
   `#PGO(A) · #Kˣ = #GO(A)`.
+* `Matrix.natCard_projSimilitudeGroup_reindex`: over a finite field, the order does not depend on
+  the indexing.
 * `Matrix.natCard_similitudeGroupOf_fromBlocks_zero`: the similitudes of a degenerate form.
-* `Matrix.IsSymm.exists_transpose_mul_mul_eq_iff_isSquare_det_mul_det`: over a finite field of
-  odd characteristic, nondegenerate symmetric matrices are congruent exactly when their
-  determinants agree modulo squares.
 * `Matrix.natCard_projSimilitudeGroup_of_even`, `Matrix.two_mul_natCard_projSimilitudeGroup_of_odd`:
   `#PGO(A) = #O(A)` in even rank and `2 · #PGO(A) = #O(A)` in odd rank.
 * `Matrix.natCard_projSimilitudeGroup_of_card_eq_four_of_isSquare`,
@@ -76,7 +82,7 @@ are divided when counting canonical curves of genus four.
 
 public section
 
-open scoped MatrixGroups
+open scoped MatrixGroups Pointwise
 
 namespace Matrix
 
@@ -87,19 +93,6 @@ variable {n R : Type*} [Fintype n] [DecidableEq n]
 section CommRing
 
 variable [CommRing R] {A : Matrix n n R}
-
-/-- Rescaling a matrix `M` by a scalar `a` rescales `Mᵀ A M` by `a²`. -/
-private theorem transpose_mul_scalar_mul_mul_scalar (M : Matrix n n R) (a : R) :
-    (M * scalar n a)ᵀ * A * (M * scalar n a) = (a * a) • (Mᵀ * A * M) := by
-  rw [scalar_apply, ← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one, transpose_smul,
-    Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-
-/-- For the identity in place of the conjugation, a pair `(g, c)` is a similitude of `A` exactly
-when `gᵀ A g = c A`. -/
-theorem mem_similitudeGroupOf_id_iff {p : GL n R × Rˣ} :
-    p ∈ similitudeGroupOf R (RingHom.id R) A ↔
-      (p.1 : Matrix n n R)ᵀ * A * p.1 = (p.2 : R) • A := by
-  rw [mem_similitudeGroupOf_iff, RingHom.coe_id, map_id]
 
 /-- The similitudes of multiplier one are the invertible matrices preserving `A`; when the
 determinant of `A` is regular these are all the matrices preserving `A`. -/
@@ -120,59 +113,14 @@ theorem similitudeGroupOf.natCard_ker_multiplier_id (hA : IsRegular A.det) :
     rw [mem_similitudeGroupOf_id_iff, Units.val_one, one_smul]
     exact mem_isometryMatrices.mp X.property
 
-/-- **The number of similitudes is a congruence invariant.** For an invertible `P`, conjugation
-by `P` matches the similitudes of `Pᵀ A P` with those of `A`, keeping the multiplier. -/
-theorem natCard_similitudeGroupOf_transpose_mul_mul {P : Matrix n n R} (hP : IsUnit P.det)
-    (A : Matrix n n R) :
-    Nat.card (similitudeGroupOf R (RingHom.id R) (Pᵀ * A * P)) =
-      Nat.card (similitudeGroupOf R (RingHom.id R) A) := by
-  refine Nat.card_congr
-    ((MulAut.conj ((nonsingInvUnit P hP, 1) : GL n R × Rˣ)).toEquiv.subtypeEquiv fun p ↦ ?_)
-  have hu : ((nonsingInvUnit P hP : GL n R) : Matrix n n R) = P := rfl
-  rw [mem_similitudeGroupOf_id_iff, mem_similitudeGroupOf_id_iff]
-  simp only [MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, MulAut.conj_apply, Prod.fst_mul,
-    Prod.fst_inv, Prod.snd_mul, Prod.snd_inv, one_mul, inv_one, mul_one, Units.val_mul,
-    coe_units_inv, hu]
-  set g : Matrix n n R := ((p.1 : GL n R) : Matrix n n R)
-  have hPP : P⁻¹ * P = 1 := nonsing_inv_mul P hP
-  have hPP' : P * P⁻¹ = 1 := mul_nonsing_inv P hP
-  constructor
-  · intro h
-    calc (P * g * P⁻¹)ᵀ * A * (P * g * P⁻¹) = P⁻¹ᵀ * (gᵀ * (Pᵀ * A * P) * g) * P⁻¹ := by
-          simp only [transpose_mul, Matrix.mul_assoc]
-      _ = (p.2 : R) • ((P * P⁻¹)ᵀ * A * (P * P⁻¹)) := by
-          rw [h]
-          simp only [transpose_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
-      _ = (p.2 : R) • A := by rw [hPP', transpose_one, Matrix.one_mul, Matrix.mul_one]
-  · intro h
-    calc gᵀ * (Pᵀ * A * P) * g = (P⁻¹ * P)ᵀ * (gᵀ * (Pᵀ * A * P) * g) * (P⁻¹ * P) := by
-          rw [hPP, transpose_one, Matrix.one_mul, Matrix.mul_one]
-      _ = Pᵀ * ((P * g * P⁻¹)ᵀ * A * (P * g * P⁻¹)) * P := by
-          simp only [transpose_mul, Matrix.mul_assoc]
-      _ = (p.2 : R) • (Pᵀ * A * P) := by
-          rw [h, Matrix.mul_smul, Matrix.smul_mul]
-
-/-- The number of similitudes does not depend on the indexing: reindexing `A` along `e`
-reindexes its similitudes along `e`. -/
-theorem natCard_similitudeGroupOf_reindex {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
-    (A : Matrix n n R) :
-    Nat.card (similitudeGroupOf R (RingHom.id R) (reindex e e A)) =
-      Nat.card (similitudeGroupOf R (RingHom.id R) A) := by
-  let f : GL n R × Rˣ ≃* GL m R × Rˣ :=
-    (Units.mapEquiv (reindexAlgEquiv R R e).toMulEquiv).prodCongr (MulEquiv.refl Rˣ)
-  have hf₁ (p : GL n R × Rˣ) : ((f p).1 : Matrix m m R) = reindex e e (p.1 : Matrix n n R) := rfl
-  have hf₂ (p : GL n R × Rˣ) : (f p).2 = p.2 := rfl
-  refine (Nat.card_congr (f.toEquiv.subtypeEquiv fun p ↦ ?_)).symm
-  rw [mem_similitudeGroupOf_id_iff, mem_similitudeGroupOf_id_iff, ← (reindex e e).apply_eq_iff_eq,
-    MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, hf₁, hf₂]
-  simp [submatrix_smul]
-
 /-- The **projective similitude group** of a square matrix `A`: the image in `PGL(n, R)` of the
-invertible matrices `g` with `gᵀ A g = c A` for a unit `c`. When `A` is the Gram matrix of a
-quadratic form `xᵀ A x`, this is the stabilizer in `PGL(n, R)` of the form up to scalars, that is
-of the quadric hypersurface `xᵀ A x = 0` as a point of the projective space of quadrics. -/
+invertible matrices `g` with `gᵀ A g = c A` for a unit `c`, that is, the projective image of the
+similitude group of `A`. It is the stabilizer of `A` up to unit scalars. When `A` is symmetric and
+`2` is invertible in `R`, so that `A` is determined by the quadratic form `xᵀ A x`, this is the
+stabilizer in `PGL(n, R)` of the form up to scalars, that is of the quadric hypersurface
+`xᵀ A x = 0` as a point of the projective space of quadrics. -/
 def projSimilitudeGroup (A : Matrix n n R) : Subgroup PGL(n, R) :=
-  (similitudeGroupOf R (RingHom.id R) A).map (ProjGenLinGroup.mk.comp (MonoidHom.fst _ _))
+  (similitudeGroupOf.toGL R (RingHom.id R) A).projectiveImage
 
 /-- The class of `g` in `PGL(n, R)` stabilizes `A` up to scalars exactly when `gᵀ A g = c A` for
 a unit `c`: rescaling `g` by a unit `u` rescales the multiplier by `u²`. -/
@@ -180,19 +128,61 @@ a unit `c`: rescaling `g` by a unit `u` rescales the multiplier by `u²`. -/
 theorem mk_mem_projSimilitudeGroup_iff {g : GL n R} :
     ProjGenLinGroup.mk g ∈ projSimilitudeGroup A ↔
       ∃ c : Rˣ, (g : Matrix n n R)ᵀ * A * g = (c : R) • A := by
-  refine ⟨fun h ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨(g, c), mem_similitudeGroupOf_id_iff.mpr hc, rfl⟩⟩
-  obtain ⟨p, hp, hpg⟩ := Subgroup.mem_map.mp h
-  obtain ⟨u, rfl⟩ := ProjGenLinGroup.mk_eq_mk_iff.mp hpg
-  refine ⟨u * u * p.2, ?_⟩
-  rw [mem_similitudeGroupOf_id_iff] at hp
-  rw [Units.val_mul, Units.val_mul, coe_scalar, transpose_mul_scalar_mul_mul_scalar,
-    MonoidHom.coe_fst, hp, smul_smul, Units.val_mul]
+  rw [projSimilitudeGroup, MonoidHom.mk_mem_projectiveImage_iff]
+  refine ⟨fun ⟨p, u, hp⟩ ↦ ⟨u * u * (p : GL n R × Rˣ).2, ?_⟩, fun ⟨c, hc⟩ ↦
+    ⟨⟨(g, c), mem_similitudeGroupOf_id_iff.mpr hc⟩, 1, by simp⟩⟩
+  rw [← hp, similitudeGroupOf.toGL_apply, Units.val_mul, coe_scalar,
+    transpose_mul_scalar_mul_mul_scalar, mem_similitudeGroupOf_id_iff.mp p.property, smul_smul]
+  simp only [Units.val_mul]
+
+/-- An element of `PGL(n, R)` stabilizes `A` up to scalars exactly when it is the class of an
+invertible matrix `g` with `gᵀ A g = c A` for a unit `c`. -/
+theorem mem_projSimilitudeGroup_iff {x : PGL(n, R)} :
+    x ∈ projSimilitudeGroup A ↔ ∃ g : GL n R, ProjGenLinGroup.mk g = x ∧
+      ∃ c : Rˣ, (g : Matrix n n R)ᵀ * A * g = (c : R) • A := by
+  refine ⟨fun h ↦ ?_, fun ⟨g, hg, hc⟩ ↦ hg ▸ mk_mem_projSimilitudeGroup_iff.mpr hc⟩
+  obtain ⟨g, rfl⟩ := ProjGenLinGroup.mk_surjective x
+  exact ⟨g, rfl, mk_mem_projSimilitudeGroup_iff.mp h⟩
+
+/-- **Congruence conjugates the projective similitude group.** For an invertible `P`, the
+stabilizer of `Pᵀ A P` is the conjugate of the stabilizer of `A` by the class of `P⁻¹`, since `P`
+carries the quadric of `Pᵀ A P` to that of `A`. Stabilizers of quadrics in one orbit of
+`PGL(n, R)` are therefore conjugate. -/
+theorem projSimilitudeGroup_transpose_mul_mul (P : GL n R) (A : Matrix n n R) :
+    projSimilitudeGroup ((P : Matrix n n R)ᵀ * A * (P : Matrix n n R)) =
+      MulAut.conj (ProjGenLinGroup.mk P⁻¹) • projSimilitudeGroup A := by
+  ext x
+  obtain ⟨g, rfl⟩ := ProjGenLinGroup.mk_surjective x
+  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, map_inv ProjGenLinGroup.mk, inv_inv,
+    MulAut.smul_def, MulAut.conj_apply, ← map_inv, ← map_mul, ← map_mul,
+    mk_mem_projSimilitudeGroup_iff, mk_mem_projSimilitudeGroup_iff]
+  refine exists_congr fun c ↦ ?_
+  rw [← mem_similitudeGroupOf_id_iff (p := (g, c)), mem_similitudeGroupOf_transpose_mul_mul_iff,
+    mem_similitudeGroupOf_id_iff]
+
+/-- The order of the projective similitude group is a congruence invariant. -/
+theorem natCard_projSimilitudeGroup_transpose_mul_mul (P : GL n R) (A : Matrix n n R) :
+    Nat.card (projSimilitudeGroup ((P : Matrix n n R)ᵀ * A * (P : Matrix n n R))) =
+      Nat.card (projSimilitudeGroup A) := by
+  rw [projSimilitudeGroup_transpose_mul_mul]
+  exact Nat.card_congr (Subgroup.equivSMul _ _).toEquiv.symm
 
 end CommRing
 
 section Field
 
 variable {K : Type*} [Field K] {A : Matrix n n K}
+
+/-- A square matrix with nonzero determinant over a nonempty index type is nonzero. -/
+private theorem ne_zero_of_det_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {M : Matrix ι ι K} (h : M.det ≠ 0) : M ≠ 0 :=
+  fun h0 ↦ h (by rw [h0, det_zero])
+
+/-- The degenerate block matrix `fromBlocks D 0 0 0` with `det D ≠ 0` over a nonempty index type
+is nonzero. -/
+private theorem fromBlocks_zero_ne_zero_of_det_ne_zero {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+    [Nonempty ι] {D : Matrix ι ι K} (h : D.det ≠ 0) : fromBlocks D 0 0 (0 : Matrix κ κ K) ≠ 0 :=
+  fun h0 ↦ ne_zero_of_det_ne_zero h (fromBlocks_inj.mp (h0.trans fromBlocks_zero.symm)).1
 
 /-- **The projective similitude group is the similitude group modulo scalars.** For a nonzero
 `A` over a field, the scalar matrices `u` are similitudes with multiplier `u²`, and they are
@@ -201,11 +191,10 @@ theorem natCard_projSimilitudeGroup_mul_natCard_units (hA : A ≠ 0) :
     Nat.card (projSimilitudeGroup A) * Nat.card Kˣ =
       Nat.card (similitudeGroupOf K (RingHom.id K) A) := by
   have : Nonempty n := not_isEmpty_iff.mp fun _ ↦ hA (Subsingleton.elim _ _)
-  set f := ((ProjGenLinGroup.mk (n := n) (R := K)).comp (MonoidHom.fst _ _)).comp
-    (similitudeGroupOf K (RingHom.id K) A).subtype with hf
+  set f := (ProjGenLinGroup.mk (n := n) (R := K)).comp
+    (similitudeGroupOf.toGL K (RingHom.id K) A) with hf
   have hrange : f.range = projSimilitudeGroup A := by
-    rw [hf, MonoidHom.range_comp, Subgroup.range_subtype]
-    rfl
+    rw [projSimilitudeGroup, MonoidHom.projectiveImage_def]
   have hscalar (u : Kˣ) :
       (GeneralLinearGroup.scalar n u, u * u) ∈ similitudeGroupOf K (RingHom.id K) A :=
     mk_scalar_mem_similitudeGroupOf (by simp)
@@ -217,26 +206,17 @@ theorem natCard_projSimilitudeGroup_mul_natCard_units (hA : A ≠ 0) :
     · obtain ⟨i⟩ := ‹Nonempty n›
       have h' := congrArg (fun p : f.ker ↦ ((p.val.val.1 : GL n K) : Matrix n n K) i i) h
       exact Units.ext (by simpa [coe_scalar] using h')
-    · have hp : ProjGenLinGroup.mk p.val.val.1 = 1 := p.property
-      rw [ProjGenLinGroup.mk_eq_one, center_eq_range_scalar] at hp
+    · have hp : (ProjGenLinGroup.mk.comp (similitudeGroupOf.toGL K (RingHom.id K) A)) p = 1 :=
+        MonoidHom.mem_ker.mp p.property
+      rw [MonoidHom.comp_apply, MonoidHom.mk_apply_eq_one_iff] at hp
       obtain ⟨u, hu⟩ := hp
+      rw [similitudeGroupOf.toGL_apply] at hu
       refine ⟨u, Subtype.ext (Subtype.ext (Prod.ext hu ?_))⟩
       have h₁ := mem_similitudeGroupOf_id_iff.mp (hscalar u)
       have h₂ := mem_similitudeGroupOf_id_iff.mp p.val.property
       rw [← hu, h₁] at h₂
       exact Units.ext (smul_left_injective K hA h₂)
   rw [← hrange, ← hker, mul_comm, Subgroup.card_ker_mul_card_range]
-
-/-- The Gram matrix of `fromBlocks A 0 0 0` transformed by `g` only involves the first block row
-of `g`. -/
-private theorem transpose_mul_fromBlocks_zero_mul {ι κ : Type*} [Fintype ι] [Fintype κ]
-    (A : Matrix ι ι K) (g : Matrix (ι ⊕ κ) (ι ⊕ κ) K) :
-    gᵀ * fromBlocks A 0 0 (0 : Matrix κ κ K) * g =
-      fromBlocks (g.toBlocks₁₁ᵀ * A * g.toBlocks₁₁) (g.toBlocks₁₁ᵀ * A * g.toBlocks₁₂)
-        (g.toBlocks₁₂ᵀ * A * g.toBlocks₁₁) (g.toBlocks₁₂ᵀ * A * g.toBlocks₁₂) := by
-  conv_lhs => rw [← fromBlocks_toBlocks g]
-  rw [fromBlocks_transpose, fromBlocks_multiply, fromBlocks_multiply]
-  simp [Matrix.mul_assoc]
 
 /-- A block lower triangular matrix `fromBlocks P 0 V D` with `P` a similitude of `A` is a
 similitude of `fromBlocks A 0 0 0` with the same multiplier. -/
@@ -331,36 +311,6 @@ section FiniteField
 
 variable {F : Type*} [Field F] [Finite F] {A : Matrix n n F}
 
-/-- **Congruence of symmetric matrices over a finite field of odd characteristic.** Two
-nondegenerate symmetric matrices of the same size are congruent, `B = gᵀ A g` for an invertible
-`g`, exactly when their determinants agree modulo squares. -/
-theorem IsSymm.exists_transpose_mul_mul_eq_iff_isSquare_det_mul_det (hF : ringChar F ≠ 2)
-    {B : Matrix n n F} (hA : A.IsSymm) (hB : B.IsSymm) (hAdet : A.det ≠ 0) (hBdet : B.det ≠ 0) :
-    (∃ g : GL n F, (g : Matrix n n F)ᵀ * A * g = B) ↔ IsSquare (A.det * B.det) := by
-  classical
-  refine ⟨fun ⟨g, hg⟩ ↦ ⟨(g : Matrix n n F).det * A.det, by
-    rw [← hg, det_mul, det_mul, det_transpose]; ring⟩, fun hsq ↦ ?_⟩
-  have : Finite (IsLocalRing.ResidueField F) :=
-    Finite.of_surjective _ IsLocalRing.residue_surjective
-  let b := (Pi.basisFun F n).reindex (Fintype.equivFin n)
-  have hdet (M : Matrix n n F) : (M.toBilin'.toMatrix b).det = M.det := by
-    rw [LinearMap.BilinForm.det_toMatrix_reindex, LinearMap.BilinForm.toMatrix_basisFun,
-      LinearMap.BilinForm.toMatrix'_toBilin']
-  obtain ⟨e⟩ := ((isSymm_toBilin'_iff_isSymm.mpr hB).equivalent_iff_isSquare_det_mul_det
-    (isSymm_toBilin'_iff_isSymm.mpr hA) (Ring.two_ne_zero hF).isUnit b b
-    (by rw [hdet]; exact hBdet.isUnit) (by rw [hdet]; exact hAdet.isUnit)).mpr
-    (by rw [hdet, hdet, mul_comm]; exact hsq)
-  have hcomp : A.toBilin'.comp e.toLinearEquiv.toLinearMap e.toLinearEquiv.toLinearMap =
-      B.toBilin' :=
-    LinearMap.ext₂ fun x y ↦ e.map_app y x
-  have hg : (LinearMap.toMatrix' e.toLinearEquiv.toLinearMap)ᵀ * A *
-      LinearMap.toMatrix' e.toLinearEquiv.toLinearMap = B := by
-    have h := congrArg LinearMap.BilinForm.toMatrix' hcomp
-    rwa [LinearMap.BilinForm.toMatrix'_comp, LinearMap.BilinForm.toMatrix'_toBilin',
-      LinearMap.BilinForm.toMatrix'_toBilin'] at h
-  refine ⟨mkOfDetNeZero _ fun h0 ↦ hBdet ?_, hg⟩
-  simp [← hg, h0]
-
 /-- **The multipliers in even rank are all units.** Over a finite field of odd characteristic, a
 nondegenerate symmetric matrix `A` indexed by a type with an even number of elements is congruent
 to `c A` for every unit `c`, since `det (c A) = c^{2k} det A`. -/
@@ -369,22 +319,13 @@ theorem similitudeGroupOf.range_multiplier_id_of_even (hF : ringChar F ≠ 2) (h
     (similitudeGroupOf.multiplier F (RingHom.id F) A).range = ⊤ := by
   refine eq_top_iff.mpr fun c _ ↦ ?_
   obtain ⟨k, hk⟩ := hn
-  obtain ⟨g, hg⟩ := (hA.exists_transpose_mul_mul_eq_iff_isSquare_det_mul_det hF
-    (hA.smul (c : F)) hdet (by rw [det_smul]; exact mul_ne_zero (pow_ne_zero _ c.ne_zero) hdet)).mpr
+  have : Finite (IsLocalRing.ResidueField F) :=
+    Finite.of_surjective _ IsLocalRing.residue_surjective
+  obtain ⟨g, hg⟩ := (hA.exists_transpose_mul_mul_eq_iff_isSquare_det_mul_det (hA.smul (c : F))
+    (Ring.two_ne_zero hF).isUnit hdet.isUnit
+    (by rw [det_smul]; exact (mul_ne_zero (pow_ne_zero _ c.ne_zero) hdet).isUnit)).mpr
     ⟨(c : F) ^ k * A.det, by rw [det_smul, hk]; ring⟩
   exact ⟨⟨(g, c), mem_similitudeGroupOf_id_iff.mpr hg⟩, multiplier_apply _⟩
-
-omit [Finite F] in
-/-- In odd characteristic exactly two units square to one, so half of the units are squares. -/
-private theorem two_mul_natCard_range_powMonoidHom_two (hF : ringChar F ≠ 2) :
-    2 * Nat.card (powMonoidHom 2 : Fˣ →* Fˣ).range = Nat.card F - 1 := by
-  classical
-  have hker : (powMonoidHom 2 : Fˣ →* Fˣ).ker = rootsOfUnity 2 F := by
-    ext u
-    rw [MonoidHom.mem_ker, mem_rootsOfUnity, powMonoidHom_apply]
-  have h2 : Nat.card (rootsOfUnity 2 F) = 2 :=
-    (IsPrimitiveRoot.neg_one (R := F) (ringChar F) hF).card_rootsOfUnity
-  rw [← Nat.card_units F, ← Subgroup.card_ker_mul_card_range (powMonoidHom 2 : Fˣ →* Fˣ), hker, h2]
 
 /-- **The order of the orthogonal similitude group in even rank** over a finite field with `q`
 elements and odd characteristic: `#GO(A) = (q - 1) · #O(A)`. -/
@@ -408,12 +349,12 @@ theorem two_mul_natCard_similitudeGroupOf_of_odd (hF : ringChar F ≠ 2) (hdet :
   rw [← Subgroup.card_ker_mul_card_range (similitudeGroupOf.multiplier F (RingHom.id F) A),
     similitudeGroupOf.natCard_ker_multiplier_id (IsRegular.of_ne_zero hdet),
     similitudeGroupOf.range_multiplier_id_of_odd hdet hn,
-    ← two_mul_natCard_range_powMonoidHom_two hF]
+    ← TauCeti.FiniteField.two_mul_natCard_range_powMonoidHom_two hF]
   ring
 
 /-- **The order of the projective orthogonal similitude group in even rank**: over a finite field
-of odd characteristic, the stabilizer in `PGL(n, F)` of a nondegenerate quadric of even rank has as
-many elements as the orthogonal group of its Gram matrix. -/
+of odd characteristic, the stabilizer in `PGL(n, F)` of a nondegenerate quadric of even rank, with
+symmetric Gram matrix `A`, has as many elements as the orthogonal group of `A`. -/
 theorem natCard_projSimilitudeGroup_of_even (hF : ringChar F ≠ 2) (hA : A.IsSymm)
     (hdet : A.det ≠ 0) (hn : Even (Fintype.card n)) :
     Nat.card (projSimilitudeGroup A) = Nat.card (isometryMatrices A) := by
@@ -426,32 +367,33 @@ theorem natCard_projSimilitudeGroup_of_even (hF : ringChar F ≠ 2) (hA : A.IsSy
       rw [Subsingleton.elim g h]⟩
     rw [Subgroup.card_eq_one.mpr (Subsingleton.elim _ ⊥), eq_comm, Nat.card_eq_one_iff_exists]
     exact ⟨1, fun _ ↦ Subtype.ext (Subsingleton.elim _ _)⟩
-  · have h := natCard_projSimilitudeGroup_mul_natCard_units (A := A)
-      (fun h ↦ hdet (by rw [h, det_zero]))
+  · have h := natCard_projSimilitudeGroup_mul_natCard_units (ne_zero_of_det_ne_zero hdet)
     rw [natCard_similitudeGroupOf_of_even hF hA hdet hn, Nat.card_units, mul_comm] at h
     exact Nat.eq_of_mul_eq_mul_left (Nat.sub_pos_of_lt Finite.one_lt_card) h
 
 /-- **The order of the projective orthogonal similitude group in odd rank**: over a finite field
-of odd characteristic, the stabilizer in `PGL(n, F)` of a nondegenerate quadric of odd rank has
-half as many elements as the orthogonal group of its Gram matrix, which contains `-1`. -/
+of odd characteristic, the projective similitude group of a nondegenerate `A` of odd rank has half
+as many elements as the isometry group of `A`, which contains `-1`. For symmetric `A` this is the
+stabilizer in `PGL(n, F)` of the quadric of `A`. -/
 theorem two_mul_natCard_projSimilitudeGroup_of_odd (hF : ringChar F ≠ 2) (hdet : A.det ≠ 0)
     (hn : Odd (Fintype.card n)) :
     2 * Nat.card (projSimilitudeGroup A) = Nat.card (isometryMatrices A) := by
   have : Nonempty n := Fintype.card_pos_iff.mp hn.pos
   have h := two_mul_natCard_similitudeGroupOf_of_odd hF hdet hn
-  rw [← natCard_projSimilitudeGroup_mul_natCard_units (fun h ↦ hdet (by rw [h, det_zero])),
+  rw [← natCard_projSimilitudeGroup_mul_natCard_units (ne_zero_of_det_ne_zero hdet),
     Nat.card_units, ← mul_assoc, mul_comm] at h
   exact Nat.eq_of_mul_eq_mul_left (Nat.sub_pos_of_lt Finite.one_lt_card) h
 
-/-- Over a finite field, nonzero matrices with equally many similitudes have equally many
-projective similitudes. -/
-private theorem natCard_projSimilitudeGroup_eq_of_natCard_similitudeGroupOf_eq {m : Type*}
-    [Fintype m] [DecidableEq m] {B : Matrix m m F} (hA : A ≠ 0) (hB : B ≠ 0)
-    (h : Nat.card (similitudeGroupOf F (RingHom.id F) A) =
-      Nat.card (similitudeGroupOf F (RingHom.id F) B)) :
-    Nat.card (projSimilitudeGroup A) = Nat.card (projSimilitudeGroup B) := by
+/-- Over a finite field, the order of the projective similitude group of a nonzero matrix does
+not depend on the indexing. -/
+theorem natCard_projSimilitudeGroup_reindex {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
+    (hA : A ≠ 0) :
+    Nat.card (projSimilitudeGroup (reindex e e A)) = Nat.card (projSimilitudeGroup A) := by
+  have hA' : reindex e e A ≠ 0 := fun h ↦
+    hA ((reindex e e).injective (by rw [h]; simp))
+  have h := natCard_similitudeGroupOf_reindex e A
   rw [← natCard_projSimilitudeGroup_mul_natCard_units hA,
-    ← natCard_projSimilitudeGroup_mul_natCard_units hB] at h
+    ← natCard_projSimilitudeGroup_mul_natCard_units hA'] at h
   exact Nat.eq_of_mul_eq_mul_right Nat.card_pos h
 
 end FiniteField
@@ -515,33 +457,39 @@ theorem natCard_projSimilitudeGroup_fromBlocks_zero_of_card_eq_three {ι : Type*
       (Fintype.card F : ℤ) ^ 7 - (Fintype.card F : ℤ) ^ 6 - (Fintype.card F : ℤ) ^ 5 +
         (Fintype.card F : ℤ) ^ 4 := by
   have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
-  have hB : fromBlocks A 0 0 (0 : Matrix (Fin 1) (Fin 1) F) ≠ 0 := fun h ↦ by
-    rw [← fromBlocks_zero, fromBlocks_inj] at h
-    exact hdet (by rw [h.1, det_zero])
-  have h₁ := natCard_projSimilitudeGroup_mul_natCard_units hB
+  have hq : 1 < Fintype.card F := Fintype.one_lt_card
+  -- A similitude of `fromBlocks A 0 0 0` is a similitude of `A`, an arbitrary `1 × 3` block and a
+  -- unit, so there are `#GO(A) · q³ · (q - 1)` of them; dividing by `#Fˣ = q - 1` counts the
+  -- projective ones.
+  have h₁ := natCard_projSimilitudeGroup_mul_natCard_units
+    (fromBlocks_zero_ne_zero_of_det_ne_zero (κ := Fin 1) hdet)
   rw [natCard_similitudeGroupOf_fromBlocks_zero hdet, Nat.card_units,
     Nat.card_congr (Matrix.of (m := Fin 1) (n := ι) (α := F)).symm, Nat.card_fun, Nat.card_fun,
     card_GL_field] at h₁
-  have h₂ := two_mul_natCard_similitudeGroupOf_of_odd hF hdet (by rw [hι]; decide)
-  have h₃ := hA.natCard_isometryMatrices_eq_of_card_eq_two_mul_add_one hF hdet (m := 1) hι
-  have hq : 1 ≤ Fintype.card F := Fintype.card_pos
   simp only [Nat.card_eq_fintype_card, Fintype.card_fin, hι, Fin.prod_univ_one, Fin.val_zero,
-    pow_zero, pow_one] at h₁ h₂ h₃
-  have h₁' : (Nat.card (projSimilitudeGroup (fromBlocks A 0 0 (0 : Matrix (Fin 1) (Fin 1) F))) :
-      ℤ) * (Fintype.card F - 1) = (Nat.card (similitudeGroupOf F (RingHom.id F) A) : ℤ) *
-        (Fintype.card F : ℤ) ^ 3 * (Fintype.card F - 1) := by
-    exact_mod_cast h₁
-  have h₂' : 2 * (Nat.card (similitudeGroupOf F (RingHom.id F) A) : ℤ) =
+    pow_zero, pow_one] at h₁
+  have hPGO : Nat.card (projSimilitudeGroup (fromBlocks A 0 0 (0 : Matrix (Fin 1) (Fin 1) F))) =
+      Nat.card (similitudeGroupOf F (RingHom.id F) A) * Fintype.card F ^ 3 :=
+    Nat.eq_of_mul_eq_mul_right (Nat.sub_pos_of_lt hq) h₁
+  -- In rank three `2 · #GO(A) = (q - 1) · #O(A)` and `#O(A) = 2 q (q² - 1)`, so
+  -- `#GO(A) = (q - 1) q (q² - 1)`.
+  have h₂ : 2 * (Nat.card (similitudeGroupOf F (RingHom.id F) A) : ℤ) =
       ((Fintype.card F : ℤ) - 1) * Nat.card (isometryMatrices A) := by
-    rw [← Nat.cast_one, ← Nat.cast_sub hq]
-    exact_mod_cast h₂
-  simp only [one_pow, pow_one, Finset.prod_range_one, zero_add, mul_one] at h₃
-  have hq₁ : (Fintype.card F : ℤ) - 1 ≠ 0 := by
-    have := Fintype.one_lt_card (α := F)
-    omega
-  refine mul_right_cancel₀ (mul_ne_zero two_ne_zero hq₁) ?_
-  linear_combination 2 * h₁' + ((Fintype.card F : ℤ) ^ 3 * (Fintype.card F - 1)) * h₂' +
-    ((Fintype.card F : ℤ) ^ 3 * (Fintype.card F - 1) ^ 2) * h₃
+    have h := two_mul_natCard_similitudeGroupOf_of_odd hF hdet (by rw [hι]; decide)
+    rw [Nat.card_eq_fintype_card (α := F)] at h
+    rw [← Nat.cast_one, ← Nat.cast_sub hq.le]
+    exact_mod_cast h
+  have h₃ : (Nat.card (isometryMatrices A) : ℤ) =
+      2 * (Fintype.card F : ℤ) * ((Fintype.card F : ℤ) ^ 2 - 1) := by
+    simpa using hA.natCard_isometryMatrices_eq_of_card_eq_two_mul_add_one hF hdet (m := 1) hι
+  have hGO : (Nat.card (similitudeGroupOf F (RingHom.id F) A) : ℤ) =
+      ((Fintype.card F : ℤ) - 1) * Fintype.card F * ((Fintype.card F : ℤ) ^ 2 - 1) := by
+    refine mul_left_cancel₀ (two_ne_zero (α := ℤ)) ?_
+    rw [h₂, h₃]
+    ring
+  rw [hPGO, Nat.cast_mul, hGO]
+  push_cast
+  ring
 
 /-- **The stabilizer of a quadric cone**, in arbitrary coordinates: over a finite field with `q`
 elements and odd characteristic, the stabilizer in `PGL₄(F)` of the quadric of a symmetric
@@ -583,15 +531,14 @@ theorem natCard_projSimilitudeGroup_of_card_eq_four_of_rank_eq_three (hF : ringC
     rw [det_diagonal]
     exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ hdi i
   have : Nonempty {i // i ≠ i₀} := Fintype.card_pos_iff.mp (by omega)
-  have hB : fromBlocks (diagonal fun i : {i // i ≠ i₀} ↦ d i) 0 0
-      (0 : Matrix (Fin 1) (Fin 1) F) ≠ 0 := fun h ↦ by
-    rw [← fromBlocks_zero, fromBlocks_inj] at h
-    exact hdet (by rw [h.1, det_zero])
-  rw [natCard_projSimilitudeGroup_eq_of_natCard_similitudeGroupOf_eq
-      (fun h ↦ by simp [h, rank_zero] at hr) hB
-      (by rw [← hreindex, natCard_similitudeGroupOf_reindex, ← hPAP,
-        natCard_similitudeGroupOf_transpose_mul_mul hPdet]),
-    natCard_projSimilitudeGroup_fromBlocks_zero_of_card_eq_three hF (isSymm_diagonal _) hdet hcard]
+  have hd0 : diagonal d ≠ 0 := fun h ↦ fromBlocks_zero_ne_zero_of_det_ne_zero hdet
+    (by rw [← hreindex, h]; simp)
+  -- Congruence by `P` and reindexing along `e` do not change the order of the stabilizer.
+  have h := natCard_projSimilitudeGroup_transpose_mul_mul hP.unit A
+  rw [IsUnit.unit_spec, hPAP, ← natCard_projSimilitudeGroup_reindex e hd0, hreindex] at h
+  rw [← h]
+  exact natCard_projSimilitudeGroup_fromBlocks_zero_of_card_eq_three hF (isSymm_diagonal _) hdet
+    hcard
 
 end QuadricSurface
 
