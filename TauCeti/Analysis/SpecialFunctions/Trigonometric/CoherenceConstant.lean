@@ -24,7 +24,8 @@ limit of finite systems, never an infinite or unbounded system at `d = ∞`.
 Origin. `C_N(d)` is the Robertson ratio of the open tight binding chain of `d` positions,
 whose Hamiltonian is `E0` minus `t` times the adjacency matrix of the path: a discrete
 Sturm-Liouville (Jacobi) operator. In `PhyslibAlpha` (merged in `leanprover-community/physlib`,
-the `CondensedMatter/TightBindingChain` code by Eduardo Nava) this is `TightBindingChain.openHamiltonian`, its energy-position uncertainty relation is
+the `CondensedMatter/TightBindingChain` code by Eduardo Nava) this is
+`TightBindingChain.openHamiltonian`, its energy-position uncertainty relation is
 `robertson_schrodinger_openHamiltonian_position`, and the ratio is `uncertaintyRatio`, with
 `C = √(Var H · Var X) / |a t cos (π / (N + 1))|` (`robertson_schrodinger_uncertaintyRatio`).
 This file states the closed form, strictness and limit of that constant as pure real analysis.
