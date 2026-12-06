@@ -16,11 +16,11 @@ import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 
 A real Banach space `X` has the Radon–Nikodým property as soon as every Lipschitz curve
 `f : ℝ → X` is differentiable almost everywhere
-(`TauCeti.hasRNP_of_forall_lipschitzWith_ae_differentiableAt`), or merely has a weak derivative
-on the line, for instance by belonging to a local Sobolev class `W^{1,p}_loc(ℝ; X)`
-(`TauCeti.hasRNP_of_forall_lipschitzWith_memW1pLoc`). It suffices to test curves with Lipschitz
-constant one, so these are the converses of the a.e. differentiability of locally Lipschitz and of
-locally absolutely continuous curves in spaces with the Radon–Nikodým property.
+(`TauCeti.hasRNP_of_forall_lipschitzWith_ae_differentiableAt`), or belongs to a local Sobolev
+class `W^{1,p}_loc(ℝ; X)` (`TauCeti.hasRNP_of_forall_lipschitzWith_memW1pLoc`). It suffices to
+test curves with Lipschitz constant one, so these are the converses of the a.e. differentiability
+of locally Lipschitz and of locally absolutely continuous curves in spaces with the Radon–Nikodým
+property.
 
 ## Proof
 
@@ -163,16 +163,11 @@ theorem hasRNP_of_forall_lipschitzWith_ae_differentiableAt [CompleteSpace X]
   have hcT : c * ‖T‖ ≤ 1 := by
     rw [hc_def, inv_mul_le_iff₀ (by positivity)]
     linarith
-  have h1 : LipschitzWith 1 (c • primitive T) := by
-    refine LipschitzWith.of_dist_le_mul fun t s ↦ ?_
-    rw [Pi.smul_apply, Pi.smul_apply, dist_smul₀, Real.norm_of_nonneg hc.le, NNReal.coe_one,
-      one_mul]
-    calc c * dist (primitive T t) (primitive T s) ≤ c * (‖T‖ * dist t s) := by
-          gcongr
-          exact (lipschitzWith_primitive T).dist_le_mul t s
-      _ ≤ dist t s := by
-          rw [← mul_assoc]
-          exact mul_le_of_le_one_left dist_nonneg hcT
+  have h1 : LipschitzWith 1 (c • primitive T) :=
+    ((lipschitzWith_smul c).comp (lipschitzWith_primitive T)).weaken <| by
+      rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, coe_nnNorm, Real.norm_of_nonneg hc.le,
+        NNReal.coe_one]
+      exact hcT
   filter_upwards [h _ h1] with t ht
   simpa [smul_smul, hc.ne'] using ht.const_smul c⁻¹
 
