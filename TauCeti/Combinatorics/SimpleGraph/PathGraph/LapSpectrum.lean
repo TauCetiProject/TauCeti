@@ -27,6 +27,7 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 
 ## Main results
 
+- `TauCeti.pathCosVec` : the `j`-th cosine vector of `pathGraph n`.
 - `SimpleGraph.lapMatrix_pathGraph_mulVec_pathCosVec` : the cosine vectors are eigenvectors.
 - `SimpleGraph.lapSpectrum_pathGraph` : `L(Pₙ)` has spectrum `{2 - 2 cos (π j / n) | j < n}`.
 
@@ -39,18 +40,39 @@ public section
 
 open Finset Matrix Real
 
-namespace SimpleGraph
+namespace TauCeti
 
 /-- The `j`-th cosine vector of the path on `n` vertices, `x ↦ cos (π j (2x + 1) / (2n))`. -/
-@[expose]
 noncomputable def pathCosVec (n j : ℕ) (x : Fin n) : ℝ :=
   cos (π * j / (2 * n) * (2 * x + 1))
 
 /-- Evaluation of `pathCosVec n j` at vertex `x`. -/
 @[simp]
 theorem pathCosVec_apply (n j : ℕ) (x : Fin n) :
-    pathCosVec n j x = cos (π * j / (2 * n) * (2 * x + 1)) :=
+    pathCosVec n j x = cos (π * j / (2 * n) * (2 * x + 1)) := by
   rfl
+
+/-- For `j < n`, the cosine vector `pathCosVec n j` is nonzero: its value at vertex `0` is
+`cos (π j / (2n)) > 0`. -/
+theorem pathCosVec_ne_zero {n j : ℕ} (hj : j < n) : pathCosVec n j ≠ 0 := by
+  intro h
+  have h0 := congrFun h ⟨0, Nat.zero_lt_of_lt hj⟩
+  simp only [pathCosVec, Nat.cast_zero, mul_zero, zero_add, mul_one,
+    Pi.zero_apply] at h0
+  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt hj
+  have hlt : π * j / (2 * n) < π / 2 := by
+    rw [div_lt_div_iff₀ (by positivity) (by norm_num)]
+    have : (j : ℝ) < n := by exact_mod_cast hj
+    nlinarith [pi_pos]
+  have hpos : 0 < cos (π * j / (2 * n)) :=
+    cos_pos_of_mem_Ioo ⟨by linarith [show 0 ≤ π * j / (2 * n) by positivity, pi_pos], hlt⟩
+  linarith
+
+end TauCeti
+
+namespace SimpleGraph
+
+open TauCeti
 
 private lemma cos_three_term_recurrence (α t : ℝ) :
     2 * cos (α * (2 * t + 1)) - cos (α * (2 * (t - 1) + 1)) - cos (α * (2 * (t + 1) + 1)) =
@@ -76,7 +98,7 @@ private lemma cos_reflect_right {n : ℕ} (hn : (n : ℝ) ≠ 0) (j : ℕ) :
 
 /-- **The cosine vectors are eigenvectors of the Laplacian of the path**: for every `j`, the
 vector `pathCosVec n j` satisfies `L(Pₙ) v = (2 - 2 cos (π j / n)) v`; it is nonzero for `j < n`
-(`pathCosVec_ne_zero`). -/
+(`TauCeti.pathCosVec_ne_zero`). -/
 theorem lapMatrix_pathGraph_mulVec_pathCosVec (n j : ℕ) :
     (pathGraph n).lapMatrix ℝ *ᵥ pathCosVec n j =
       (2 - 2 * cos (π * j / n)) • pathCosVec n j := by
@@ -117,22 +139,6 @@ theorem lapMatrix_pathGraph_mulVec_pathCosVec (n j : ℕ) :
     rw [hx0, zero_sub, zero_add, hleft, hf1] at this
     rw [hx0]
     linarith
-
-/-- For `j < n`, the cosine vector `pathCosVec n j` is nonzero: its value at vertex `0` is
-`cos (π j / (2n)) > 0`. -/
-theorem pathCosVec_ne_zero {n j : ℕ} (hj : j < n) : pathCosVec n j ≠ 0 := by
-  intro h
-  have h0 := congrFun h ⟨0, Nat.zero_lt_of_lt hj⟩
-  simp only [pathCosVec, Nat.cast_zero, mul_zero, zero_add, mul_one,
-    Pi.zero_apply] at h0
-  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt hj
-  have hlt : π * j / (2 * n) < π / 2 := by
-    rw [div_lt_div_iff₀ (by positivity) (by norm_num)]
-    have : (j : ℝ) < n := by exact_mod_cast hj
-    nlinarith [pi_pos]
-  have hpos : 0 < cos (π * j / (2 * n)) :=
-    cos_pos_of_mem_Ioo ⟨by linarith [show 0 ≤ π * j / (2 * n) by positivity, pi_pos], hlt⟩
-  linarith
 
 /-- **The Laplacian spectrum of the path** (Brouwer–Haemers, §1.4.4): `L(Pₙ)` has the `n`
 simple eigenvalues `2 - 2 cos (π j / n)` for `j = 0, …, n - 1`. -/
