@@ -381,7 +381,7 @@ theorem Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_of_compactFlux_eq
     Φ.final ∈ compactHamiltonianGroup σ.val := by
   have hσc : σ.val.IsClosed := (isClosed_def _).2 ((mem_closedForms _ σ.val).1 σ.property)
   -- Read the motion at all real times as a smooth family `φ_u` of time slices of `Φ`, by a
-  -- reparametrization `Φ'` with the same endpoint, hence the same compactly supported flux.
+  -- reparametrization `Φ.reparam ρ` fixing both ends; `compactFlux_reparam` keeps the flux.
   obtain ⟨Φ', φ, hhom, ⟨ρ, hρ₀, hρ₁, rfl⟩, hΦ'σ, hφΦ', hφΦ, hφ, hφ', hφσ⟩ :=
     exists_homotopicWith_apply_eq hΦ
   have hφK (u : ℝ) (x : ℝ × N) (hx : x ∉ K) : φ u x = x := by
