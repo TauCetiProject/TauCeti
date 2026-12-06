@@ -160,17 +160,15 @@ theorem _root_.ContRepresentation.integratedOperatorL1_apply (f : G →₁[μ] �
 theorem _root_.ContRepresentation.integratedOperatorL1_toL1 {f : G → 𝕜} (hf : Integrable f μ)
     (v : E) :
     π.integratedOperatorL1 hcont hbdd μ (hf.toL1 f) v = ∫ g, f g • π (.ofAdd g) v ∂μ := by
-  rw [ContRepresentation.integratedOperatorL1_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [hf.coeFn_toL1] with g hg
-  rw [hg]
+  rw [ContRepresentation.integratedOperatorL1]
+  exact TauCeti.weightedStrongIntegralL1_toL1 _ _ _ _ hf v
 
 /-- On an incomplete space every Bochner integral is the junk value `0`, so the integrated form
 vanishes. -/
 theorem _root_.ContRepresentation.integratedOperatorL1_of_not_completeSpace
     (hE : ¬CompleteSpace E) (f : G →₁[μ] 𝕜) : π.integratedOperatorL1 hcont hbdd μ f = 0 := by
-  ext v
-  simp [ContRepresentation.integratedOperatorL1_apply, integral_of_not_completeSpace hE]
+  rw [ContRepresentation.integratedOperatorL1]
+  exact TauCeti.weightedStrongIntegralL1_of_not_completeSpace _ _ _ _ hE f
 
 /-- The integrated form is bounded by the uniform bound of the representation times the `L¹`
 norm of the weight. -/
