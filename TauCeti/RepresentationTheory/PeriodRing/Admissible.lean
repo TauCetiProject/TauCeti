@@ -294,6 +294,15 @@ theorem ext_of_periodComparison_surjective {W : Type*} [AddCommMonoid W] [Module
   | tmul b x => simp [heq x]
   | add _ _ hz₁ hz₂ => simp [hz₁, hz₂]
 
+variable {B E} in
+/-- If `ρ` is globally `B`-admissible, then any `B`-linear endomorphism of `B ⊗[F] V` agreeing with
+`ρ.periodAction B s` on `D_B(V)` is the identity. -/
+theorem eq_one_of_periodComparison_surjective (s : G)
+    (hsurj : Function.Surjective (ρ.periodComparison B E)) {β : Module.End B (B ⊗[F] V)}
+    (hβ : ∀ x ∈ ρ.periodInvariants B E, β x = ρ.periodAction B s x) : β = 1 :=
+  ρ.ext_of_periodComparison_surjective hsurj fun x ↦ by
+    rw [hβ x x.property, (mem_periodInvariants_iff ρ).mp x.property s, one_apply_eq_self]
+
 end Invariants
 
 section ComparisonFunctoriality
