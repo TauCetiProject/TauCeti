@@ -28,6 +28,10 @@ caps.
   `d/ds A_H(γ_s) = ∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_contractibleLoopAction`).
 
+If one loop of a variation through loops has a cap, all of them do
+(`TauCeti.exists_isCap_of_exists_isCap`), so the action of the loops is then continuous in `s`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.continuous_contractibleLoopAction`).
+
 A loop `γ` is a **critical point of the action** (`TauCeti.IsContractibleLoopActionCritical`)
 when it is a `C²` loop with a cap and the derivative at `s = 0` of `A_H(γ_s)` vanishes for every
 variation through loops starting at `γ`. The first variation formula shows that the
@@ -50,6 +54,8 @@ orbits.
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_contractibleLoopAction`: the first variation
   formula.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.continuous_contractibleLoopAction`: the action of the
+  loops of a variation through loops, one of which has a cap, is continuous.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isContractibleLoopActionCritical_iff`: the critical
   points of the action are the `1`-periodic orbits.
 
@@ -79,6 +85,15 @@ namespace TauCeti
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- If one loop of a `C²` variation `w` through loops has a cap, then every loop does: the
+variation sweeps out a cylinder from any of its loops to the capped one. -/
+theorem exists_isCap_of_exists_isCap {w : ℝ × ℝ → M} (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 w)
+    (hper : ∀ z : ℝ × ℝ, w (z.1, z.2 + 1) = w z) (hcap : ∃ s₀ u, IsCap I u fun t ↦ w (s₀, t))
+    (s : ℝ) : ∃ u, IsCap I u fun t ↦ w (s, t) := by
+  obtain ⟨s₀, u, hu⟩ := hcap
+  obtain ⟨x, hu⟩ := isCap_iff.1 hu
+  exact ⟨_, ((isLoopCylinder_comp_prodMap hwc hper s s₀).trans hu).isCap⟩
 
 /-! ### The variation of the cap area -/
 
@@ -131,6 +146,17 @@ theorem SmoothTwoForm.IsNondegenerate.hasDerivAt_contractibleLoopAction (h : σ.
   simp only [contractibleLoopAction_def]
   exact h.hasDerivAt_sub_intervalIntegral hH (hwc.of_le one_le_two)
     (hw.hasDerivAt_capArea (σ.isSmoothForm.of_le (by simp)) hwc hper hcap)
+
+/-- **The action is continuous along a variation through loops.** For a nondegenerate weakly exact
+two-form `σ`, a jointly `C¹` Hamiltonian `H` and a `C²` variation `w` through loops one of whose
+loops has a cap, the action of the loops `w (s, ·)` is continuous in `s`. -/
+theorem SmoothTwoForm.IsNondegenerate.continuous_contractibleLoopAction (h : σ.IsNondegenerate)
+    (hw : IsWeaklyExact σ.val) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 w) (hper : ∀ z : ℝ × ℝ, w (z.1, z.2 + 1) = w z)
+    (hcap : ∃ s₀ u, IsCap I u fun t ↦ w (s₀, t)) :
+    Continuous fun s ↦ contractibleLoopAction σ.val H fun t ↦ w (s, t) :=
+  continuous_iff_continuousAt.2 fun s ↦ (h.hasDerivAt_contractibleLoopAction hw hH hwc hper
+    (exists_isCap_of_exists_isCap hwc hper hcap s)).continuousAt
 
 end FirstVariation
 
