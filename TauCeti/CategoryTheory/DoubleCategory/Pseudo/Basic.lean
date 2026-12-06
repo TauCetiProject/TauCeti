@@ -35,8 +35,8 @@ Terminology varies across the literature: tight and loose correspond to Shulman'
 "horizontal", Grandis–Paré's "horizontal" and "vertical" (reversed), and Lambert's "arrow" and
 "proarrow".
 
-Tight composition of cells takes the composite frames as explicit arguments together with
-auto-parameter proofs of the two frame equalities (matching Mathlib's `Pseudofunctor.mapComp'`),
+Tight composition of cells takes implicit composite frames determined by auto-parameter proofs
+of the two frame equalities (as in the proof arguments of Mathlib's `Pseudofunctor.mapComp'`),
 avoiding heterogeneous equality or `eqToHom` casts in the axioms.
 
 ## Main declarations
@@ -47,10 +47,11 @@ avoiding heterogeneous equality or `eqToHom` casts in the axioms.
   unitality and associativity, functoriality of `unitCell` and `hcomp`, the interchange law,
   naturality of the unitors and associator against all cells, and the pentagon and triangle
   identities.
-* `TauCeti.PseudoDoubleCategoryStruct.Cell.congr`: transport of a cell along equalities of its
+* `TauCeti.PseudoDoubleCategoryStruct.Cell.cast`: transport of a cell along equalities of its
   two tight frames, with compatibility lemmas for `vcomp`, `hcomp`, and `unitCell`.
 * `TauCeti.Globular`: globular cells (cells with identity tight frames), with identity, tight
   composition, whiskering, interchange, naturality, pentagon, and triangle.
+* `TauCeti.LooseHom`: the category of loose arrows with fixed endpoints and globular cells.
 
 ## References
 
@@ -230,104 +231,104 @@ attribute [simp] PseudoDoubleCategory.id_vcomp PseudoDoubleCategory.vcomp_id
 
 /-! ### Frame transport for cells -/
 
-section CellCongr
+section CellCast
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
   {a b c d : D} {m : Loose a b} {n : Loose c d}
   {f f' f'' : a ⟶ c} {g g' g'' : b ⟶ d}
 
 /-- Transport a cell along equalities of its two tight frames. -/
-def _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.congr
+def _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.cast
     (α : Cell m n f g) (hf : f = f') (hg : g = g') : Cell m n f' g' := by
   subst hf hg
   exact α
 
 @[simp]
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.congr_rfl (α : Cell m n f g) :
-    α.congr rfl rfl = α := by
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.cast_rfl (α : Cell m n f g) :
+    α.cast rfl rfl = α := by
   rfl
 
 @[simp]
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.congr_congr
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.cast_cast
     (α : Cell m n f g) (hf : f = f') (hg : g = g') (hf' : f' = f'') (hg' : g' = g'') :
-    (α.congr hf hg).congr hf' hg' = α.congr (hf.trans hf') (hg.trans hg') := by
+    (α.cast hf hg).cast hf' hg' = α.cast (hf.trans hf') (hg.trans hg') := by
   subst hf hg hf' hg'
   rfl
 
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.congr_heq
-    (α : Cell m n f g) (hf : f = f') (hg : g = g') : α.congr hf hg ≍ α := by
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.cast_heq
+    (α : Cell m n f g) (hf : f = f') (hg : g = g') : α.cast hf hg ≍ α := by
   subst hf hg
   rfl
 
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.congr_eq_iff_heq
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.cast_eq_iff_heq
     (α : Cell m n f g) (β : Cell m n f' g') (hf : f = f') (hg : g = g') :
-    α.congr hf hg = β ↔ α ≍ β := by
+    α.cast hf hg = β ↔ α ≍ β := by
   subst hf hg
   exact heq_iff_eq.symm
 
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.eq_congr_iff_heq
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.eq_cast_iff_heq
     (α : Cell m n f' g') (β : Cell m n f g) (hf : f = f') (hg : g = g') :
-    α = β.congr hf hg ↔ α ≍ β := by
+    α = β.cast hf hg ↔ α ≍ β := by
   subst hf hg
   exact heq_iff_eq.symm
 
 /-- Move frame transport across an equality using the symmetric frame equalities. -/
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.congr_eq_iff
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.cast_eq_iff
     (α : Cell m n f g) (β : Cell m n f' g') (hf : f = f') (hg : g = g') :
-    α.congr hf hg = β ↔ α = β.congr hf.symm hg.symm := by
+    α.cast hf hg = β ↔ α = β.cast hf.symm hg.symm := by
   subst hf hg
   rfl
 
 @[simp]
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.congr_inj
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.cast_inj
     (hf : f = f') (hg : g = g') {α β : Cell m n f g} :
-    α.congr hf hg = β.congr hf hg ↔ α = β := by
+    α.cast hf hg = β.cast hf hg ↔ α = β := by
   subst hf hg
   rfl
 
-end CellCongr
+end CellCast
 
 namespace PseudoDoubleCategory
 
-section CompCongr
+section CompCast
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
 
 @[simp]
-theorem congr_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
+theorem cast_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
     {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
     {f₁ f₂ : a ⟶ e} {g₁ g₂ : b ⟶ e'}
     (α : Cell m n f g) (β : Cell n p f' g')
     (hf₁ : f ≫ f' = f₁) (hg₁ : g ≫ g' = g₁) (hf₂ : f₁ = f₂) (hg₂ : g₁ = g₂) :
-    (vcomp α β hf₁ hg₁).congr hf₂ hg₂ = vcomp α β (hf₁.trans hf₂) (hg₁.trans hg₂) := by
+    (vcomp α β hf₁ hg₁).cast hf₂ hg₂ = vcomp α β (hf₁.trans hf₂) (hg₁.trans hg₂) := by
   subst hf₂ hg₂
   rfl
 
 @[simp]
-theorem vcomp_congr_left {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
+theorem vcomp_cast_left {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
     {f₁ f₂ : a ⟶ c} {g₁ g₂ : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'} {f'' : a ⟶ e} {g'' : b ⟶ e'}
     (α : Cell m n f₁ g₁) (β : Cell n p f' g')
     (hf₁ : f₁ = f₂) (hg₁ : g₁ = g₂) (hf : f₂ ≫ f' = f'') (hg : g₂ ≫ g' = g'') :
-    vcomp (α.congr hf₁ hg₁) β hf hg = vcomp α β (by rw [hf₁, hf]) (by rw [hg₁, hg]) := by
+    vcomp (α.cast hf₁ hg₁) β hf hg = vcomp α β (by rw [hf₁, hf]) (by rw [hg₁, hg]) := by
   subst hf₁ hg₁
   rfl
 
 @[simp]
-theorem vcomp_congr_right {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
+theorem vcomp_cast_right {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
     {f : a ⟶ c} {g : b ⟶ d} {f₁ f₂ : c ⟶ e} {g₁ g₂ : d ⟶ e'} {f'' : a ⟶ e} {g'' : b ⟶ e'}
     (α : Cell m n f g) (β : Cell n p f₁ g₁)
     (hf₂ : f₁ = f₂) (hg₂ : g₁ = g₂) (hf : f ≫ f₂ = f'') (hg : g ≫ g₂ = g'') :
-    vcomp α (β.congr hf₂ hg₂) hf hg = vcomp α β (by rw [hf₂, hf]) (by rw [hg₂, hg]) := by
+    vcomp α (β.cast hf₂ hg₂) hf hg = vcomp α β (by rw [hf₂, hf]) (by rw [hg₂, hg]) := by
   subst hf₂ hg₂
   rfl
 
-theorem vcomp_congr {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
+theorem vcomp_cast {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
     {f₁ f₂ : a ⟶ c} {g₁ g₂ : b ⟶ d} {f₁' f₂' : c ⟶ e} {g₁' g₂' : d ⟶ e'}
     {f'' : a ⟶ e} {g'' : b ⟶ e'}
     (α : Cell m n f₁ g₁) (β : Cell n p f₁' g₁')
     (hf₁ : f₁ = f₂) (hg₁ : g₁ = g₂) (hf₂ : f₁' = f₂') (hg₂ : g₁' = g₂')
     (hf : f₂ ≫ f₂' = f'') (hg : g₂ ≫ g₂' = g'') :
-    vcomp (α.congr hf₁ hg₁) (β.congr hf₂ hg₂) hf hg =
+    vcomp (α.cast hf₁ hg₁) (β.cast hf₂ hg₂) hf hg =
       vcomp α β (by rw [hf₁, hf₂, hf]) (by rw [hg₁, hg₂, hg]) := by
   subst hf₁ hg₁ hf₂ hg₂
   rfl
@@ -344,40 +345,40 @@ theorem vcomp_heq_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : 
   rfl
 
 @[simp]
-theorem hcomp_congr {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
+theorem hcomp_cast {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
     {n : Loose a' b'} {n' : Loose b' c'}
     {f f' : a ⟶ a'} {g g' : b ⟶ b'} {h h' : c ⟶ c'}
     (α : Cell m n f g) (β : Cell m' n' g h)
     (hf : f = f') (hg : g = g') (hh : h = h') :
-    hcomp (α.congr hf hg) (β.congr hg hh) = (hcomp α β).congr hf hh := by
+    hcomp (α.cast hf hg) (β.cast hg hh) = (hcomp α β).cast hf hh := by
   subst hf hg hh
   rfl
 
 @[simp]
-theorem hcomp_congr_left {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
+theorem hcomp_cast_left {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
     {n : Loose a' b'} {n' : Loose b' c'}
     {f f' : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
     (α : Cell m n f g) (β : Cell m' n' g h) (hf : f = f') :
-    hcomp (α.congr hf rfl) β = (hcomp α β).congr hf rfl := by
+    hcomp (α.cast hf rfl) β = (hcomp α β).cast hf rfl := by
   subst hf
   rfl
 
 @[simp]
-theorem hcomp_congr_right {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
+theorem hcomp_cast_right {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
     {n : Loose a' b'} {n' : Loose b' c'}
     {f : a ⟶ a'} {g : b ⟶ b'} {h h' : c ⟶ c'}
     (α : Cell m n f g) (β : Cell m' n' g h) (hh : h = h') :
-    hcomp α (β.congr rfl hh) = (hcomp α β).congr rfl hh := by
+    hcomp α (β.cast rfl hh) = (hcomp α β).cast rfl hh := by
   subst hh
   rfl
 
 @[simp]
-theorem congr_unitCell {a c : D} {f f' : a ⟶ c} (hf : f = f') :
-    (unitCell f).congr hf hf = unitCell f' := by
+theorem cast_unitCell {a c : D} {f f' : a ⟶ c} (hf : f = f') :
+    (unitCell f).cast hf hf = unitCell f' := by
   subst hf
   rfl
 
-end CompCongr
+end CompCast
 
 end PseudoDoubleCategory
 
@@ -455,10 +456,9 @@ theorem whiskerLeft_comp {a b c : D} (m : Loose a b) {n₁ n₂ n₃ : Loose b c
     (β₁ : Globular n₁ n₂) (β₂ : Globular n₂ n₃) :
     Globular.whiskerLeft m (Globular.comp β₁ β₂) =
       Globular.comp (Globular.whiskerLeft m β₁) (Globular.whiskerLeft m β₂) := by
-  rw [whiskerLeft_def, comp_def]
+  simp only [whiskerLeft_def, comp_def]
   nth_rw 1 [← PseudoDoubleCategory.id_vcomp (cellId m)]
   rw [PseudoDoubleCategory.interchange]
-  rfl
 
 @[simp]
 theorem id_whiskerRight {a b c : D} (m : Loose a b) (n : Loose b c) :
@@ -470,22 +470,24 @@ theorem comp_whiskerRight {a b c : D} {m₁ m₂ m₃ : Loose a b}
     (α₁ : Globular m₁ m₂) (α₂ : Globular m₂ m₃) (n : Loose b c) :
     Globular.whiskerRight (Globular.comp α₁ α₂) n =
       Globular.comp (Globular.whiskerRight α₁ n) (Globular.whiskerRight α₂ n) := by
-  rw [whiskerRight_def, comp_def]
+  simp only [whiskerRight_def, comp_def]
   nth_rw 1 [← PseudoDoubleCategory.id_vcomp (cellId n)]
   rw [PseudoDoubleCategory.interchange]
-  rfl
 
+/-- Left and right whiskering satisfy the exchange law. -/
 theorem whisker_exchange {a b c : D} {m m' : Loose a b} {n n' : Loose b c}
     (α : Globular m m') (β : Globular n n') :
     Globular.comp (Globular.whiskerLeft m β) (Globular.whiskerRight α n') =
       Globular.comp (Globular.whiskerRight α n) (Globular.whiskerLeft m' β) := by
   simp [whiskerLeft_def, whiskerRight_def, comp_def, ← PseudoDoubleCategory.interchange]
 
+/-- Loose composition factors as left whiskering followed by right whiskering. -/
 theorem hcomp_eq_whiskerLeft_comp_whiskerRight {a b c : D} {m m' : Loose a b} {n n' : Loose b c}
     (α : Globular m m') (β : Globular n n') :
     hcomp α β = Globular.comp (Globular.whiskerLeft m β) (Globular.whiskerRight α n') := by
   simp [whiskerLeft_def, whiskerRight_def, comp_def, ← PseudoDoubleCategory.interchange]
 
+/-- Loose composition factors as right whiskering followed by left whiskering. -/
 theorem hcomp_eq_whiskerRight_comp_whiskerLeft {a b c : D} {m m' : Loose a b} {n n' : Loose b c}
     (α : Globular m m') (β : Globular n n') :
     hcomp α β = Globular.comp (Globular.whiskerRight α n) (Globular.whiskerLeft m' β) := by
@@ -517,10 +519,10 @@ theorem associator_naturality_right {a b c d : D} (m : Loose a b) (n : Loose b c
     {p p' : Loose c d} (γ : Globular p p') :
     Globular.comp (Globular.whiskerLeft (m ⊙ n) γ) (associator m n p') =
       Globular.comp (associator m n p) (Globular.whiskerLeft m (Globular.whiskerLeft n γ)) := by
-  rw [comp_def, whiskerLeft_def, whiskerLeft_def, whiskerLeft_def,
-    ← PseudoDoubleCategory.hcomp_cellId, PseudoDoubleCategory.associator_naturality]
-  rfl
+  simp only [comp_def, whiskerLeft_def]
+  rw [← PseudoDoubleCategory.hcomp_cellId, PseudoDoubleCategory.associator_naturality]
 
+/-- The pentagon identity for globular associators. -/
 theorem pentagon {a b c d e : D} (m : Loose a b) (n : Loose b c) (p : Loose c d) (q : Loose d e) :
     Globular.comp
         (Globular.comp (Globular.whiskerRight (associator m n p) q) (associator m (n ⊙ p) q))
@@ -528,6 +530,7 @@ theorem pentagon {a b c d e : D} (m : Loose a b) (n : Loose b c) (p : Loose c d)
       Globular.comp (associator (m ⊙ n) p q) (associator m n (p ⊙ q)) :=
   PseudoDoubleCategory.pentagon m n p q
 
+/-- The triangle identity for globular unitors and associators. -/
 theorem triangle {a b c : D} (m : Loose a b) (n : Loose b c) :
     Globular.comp (associator m (looseId b) n) (Globular.whiskerLeft m (leftUnitor n)) =
       Globular.whiskerRight (rightUnitor m) n :=
@@ -536,5 +539,35 @@ theorem triangle {a b c : D} (m : Loose a b) (n : Loose b c) :
 end Lawful
 
 end Globular
+
+/-! ### The globular hom-category -/
+
+section LooseHom
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- Loose arrows with fixed endpoints, viewed as objects of their globular hom-category.
+The body is exposed so a loose arrow can be used directly as an object of this category. -/
+@[expose, implicit_reducible]
+def LooseHom (a b : D) : Type w := Loose a b
+
+instance LooseHom.category {a b : D} : Category.{x} (LooseHom a b) where
+  Hom m n := Globular m n
+  id m := Globular.id m
+  comp α β := Globular.comp α β
+  id_comp := Globular.id_comp
+  comp_id := Globular.comp_id
+  assoc := Globular.comp_assoc
+
+@[simp]
+theorem LooseHom.id_def {a b : D} (m : LooseHom a b) : 𝟙 m = cellId m :=
+  Globular.id_def m
+
+@[simp]
+theorem LooseHom.comp_def {a b : D} {m n p : LooseHom a b} (α : m ⟶ n) (β : n ⟶ p) :
+    α ≫ β = vcomp α β (Category.id_comp _) (Category.id_comp _) :=
+  Globular.comp_def α β
+
+end LooseHom
 
 end TauCeti

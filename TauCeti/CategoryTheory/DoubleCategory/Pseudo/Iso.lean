@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Basic
+public import Mathlib.CategoryTheory.Bicategory.Basic
 
 /-!
 # Invertible cells and unit coherence in pseudo double categories
@@ -14,16 +15,21 @@ This module develops invertible cells in a pseudo double category, inverse natur
 coherence cells, and coherence properties derived from invertibility:
 
 * `TauCeti.CellIso` and `TauCeti.GlobularIso`: bundled invertible cells over tight isomorphisms
-  (and identity frames, respectively), with `refl`, `symm`, `trans`, `hcomp`, `unitCell`,
+  (and identity frames, respectively), with identity, inverse and composition operations,
   `leftUnitorIso`, `rightUnitorIso`, and `associatorIso`.
 * `TauCeti.IsIsoCell` and `TauCeti.invCell`: unbundled invertibility predicate for cells over
   tight `IsIso` frames, uniqueness of inverses (`TauCeti.eq_of_vcomp_eq_id`), and cancellation
   laws for tight composition.
 * Inverse naturality of `leftUnitorInv`, `rightUnitorInv`, and `associatorInv`, and the
   identification of `hcomp (unitCell f) (unitCell f)` with `unitCell f` under the unitors.
-* Invertible globular coherence (`TauCeti.Globular.pentagon_inv`, `TauCeti.Globular.triangle_inv`,
-  `TauCeti.Globular.whiskerLeft_rightUnitor`, `TauCeti.Globular.leftUnitor_whiskerRight`) and the
-  equality `leftUnitor (looseId a) = rightUnitor (looseId a)`.
+* `TauCeti.LooseHom` and `TauCeti.LooseBicat`: the globular hom-categories and loose bicategory,
+  giving access to Mathlib's bicategorical coherence API. In particular,
+  `leftUnitor (looseId a) = rightUnitor (looseId a)` follows from that API.
+
+The globular algebra follows the names and conventions of `CategoryTheory.Bicategory` in
+`Mathlib.CategoryTheory.Bicategory.Basic`. Unit coherence uses its `unitors_equal` and
+`unitors_inv_equal` directly; its `pentagon_inv`, `whiskerLeft_rightUnitor` and
+`leftUnitor_whiskerRight` are available through `LooseBicat D`.
 
 ## References
 
@@ -120,7 +126,7 @@ theorem invCell_vcomp {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c
 
 instance CellIso.isIsoCell {a b c d : D} {m : Loose a b} {n : Loose c d}
     {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) : IsIsoCell α.hom :=
-  ⟨⟨α.inv.congr (IsIso.inv_eq_of_hom_inv_id e₁.hom_inv_id).symm
+  ⟨⟨α.inv.cast (IsIso.inv_eq_of_hom_inv_id e₁.hom_inv_id).symm
       (IsIso.inv_eq_of_hom_inv_id e₂.hom_inv_id).symm,
     by simp, by simp⟩⟩
 
@@ -147,7 +153,7 @@ theorem IsIsoCell.toCellIso_inv {a b c d : D} {m : Loose a b} {n : Loose c d}
 noncomputable def IsIsoCell.toGlobularIso {a b : D} {m n : Loose a b} (α : Globular m n)
     [IsIsoCell α] : GlobularIso m n where
   hom := α
-  inv := (invCell α).congr IsIso.inv_id IsIso.inv_id
+  inv := (invCell α).cast IsIso.inv_id IsIso.inv_id
   hom_inv_id := by simp
   inv_hom_id := by simp
 
@@ -158,19 +164,19 @@ theorem IsIsoCell.toGlobularIso_hom {a b : D} {m n : Loose a b} (α : Globular m
 @[simp]
 theorem IsIsoCell.toGlobularIso_inv {a b : D} {m n : Loose a b} (α : Globular m n)
     [IsIsoCell α] :
-    (IsIsoCell.toGlobularIso α).inv = (invCell α).congr IsIso.inv_id IsIso.inv_id := (rfl)
+    (IsIsoCell.toGlobularIso α).inv = (invCell α).cast IsIso.inv_id IsIso.inv_id := (rfl)
 
-theorem isIsoCell_congr {a b c d : D} {m : Loose a b} {n : Loose c d}
+theorem isIsoCell_cast {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f f' : a ⟶ c} {g g' : b ⟶ d} (α : Cell m n f g)
     (hf : f = f') (hg : g = g') [IsIso f] [IsIso g] [IsIso f'] [IsIso g']
-    [IsIsoCell α] : IsIsoCell (α.congr hf hg) := by
+    [IsIsoCell α] : IsIsoCell (α.cast hf hg) := by
   subst hf hg
   simpa using (inferInstance : IsIsoCell α)
 
-theorem isIsoCell_congr_iff {a b c d : D} {m : Loose a b} {n : Loose c d}
+theorem isIsoCell_cast_iff {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f f' : a ⟶ c} {g g' : b ⟶ d} (α : Cell m n f g)
     (hf : f = f') (hg : g = g') [IsIso f] [IsIso g] [IsIso f'] [IsIso g'] :
-    IsIsoCell (α.congr hf hg) ↔ IsIsoCell α := by
+    IsIsoCell (α.cast hf hg) ↔ IsIsoCell α := by
   subst hf hg
   simp
 
@@ -233,6 +239,7 @@ theorem ext_inv {a b c d : D} {m : Loose a b} {n : Loose c d} {e₁ : a ≅ c} {
   have hs : α.symm = β.symm := ext_hom h
   simpa using congrArg CellIso.symm hs
 
+/-- The inverse is the unique right inverse for tight composition. -/
 theorem inv_eq_of_vcomp_eq_id {a b c d : D} {m : Loose a b} {n : Loose c d}
     {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) (β : Cell n m e₁.inv e₂.inv)
     (h : vcomp α.hom β e₁.hom_inv_id e₂.hom_inv_id = cellId m) :
@@ -240,6 +247,7 @@ theorem inv_eq_of_vcomp_eq_id {a b c d : D} {m : Loose a b} {n : Loose c d}
   eq_of_vcomp_eq_id e₁.hom_inv_id e₂.hom_inv_id e₁.inv_hom_id e₂.inv_hom_id
     α.hom α.inv β α.inv_hom_id h
 
+/-- The inverse is the unique left inverse for tight composition. -/
 theorem inv_eq_of_vcomp_eq_id_left {a b c d : D} {m : Loose a b} {n : Loose c d}
     {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) (β : Cell n m e₁.inv e₂.inv)
     (h : vcomp β α.hom e₁.inv_hom_id e₂.inv_hom_id = cellId n) :
@@ -305,6 +313,22 @@ theorem inv_vcomp_eq_iff {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p :
       hf hg (Category.id_comp f) (Category.id_comp g) hf' hg']
     simp
 
+/-- Naturality of inverses follows from naturality of the forward globular isomorphisms,
+including when the intervening cells have nonidentity tight frames. -/
+theorem inv_naturality {a b c d : D} {m m' : Loose a b} {n n' : Loose c d}
+    (φ : GlobularIso m m') (ψ : GlobularIso n n') {f : a ⟶ c} {g : b ⟶ d}
+    (X : Cell m n f g) (Y : Cell m' n' f g)
+    (h : vcomp X ψ.hom (Category.comp_id f) (Category.comp_id g) =
+      vcomp φ.hom Y (Category.id_comp f) (Category.id_comp g)) :
+    vcomp Y ψ.inv (Category.comp_id f) (Category.comp_id g) =
+      vcomp φ.inv X (Category.id_comp f) (Category.id_comp g) := by
+  rw [eq_comm, φ.inv_vcomp_eq_iff (hf := Category.id_comp f) (hg := Category.id_comp g)
+    (hf' := Category.id_comp f) (hg' := Category.id_comp g),
+    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := g),
+    ψ.eq_vcomp_inv_iff (hf := Category.comp_id f) (hg := Category.comp_id g)
+      (hf' := Category.comp_id f) (hg' := Category.comp_id g)]
+  exact h
+
 /-- The identity globular isomorphism on a loose arrow. -/
 def refl {a b : D} (m : Loose a b) : GlobularIso m m where
   hom := cellId m
@@ -321,31 +345,46 @@ theorem refl_inv {a b : D} (m : Loose a b) : (refl m).inv = cellId m := (rfl)
 /-- Tight composition of invertible cells. -/
 def trans {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
     {e₁ : a ≅ c} {e₂ : b ≅ d} {e₁' : c ≅ e} {e₂' : d ≅ e'}
-    (α : CellIso m n e₁ e₂) (β : CellIso n p e₁' e₂') : CellIso m p (e₁ ≪≫ e₁') (e₂ ≪≫ e₂') where
-  hom := vcomp α.hom β.hom rfl rfl
-  inv := vcomp β.inv α.inv rfl rfl
-  hom_inv_id := by
-    rw [PseudoDoubleCategory.vcomp_assoc α.hom β.hom (vcomp β.inv α.inv rfl rfl)
-      (f₂₃ := e₁.inv) (g₂₃ := e₂.inv)]
-    rw [← PseudoDoubleCategory.vcomp_assoc β.hom β.inv α.inv (f₁₂ := 𝟙 c) (g₁₂ := 𝟙 d)]
-    simp
-  inv_hom_id := by
-    rw [PseudoDoubleCategory.vcomp_assoc β.inv α.inv (vcomp α.hom β.hom rfl rfl)
-      (f₂₃ := e₁'.hom) (g₂₃ := e₂'.hom)]
-    rw [← PseudoDoubleCategory.vcomp_assoc α.inv α.hom β.hom (f₁₂ := 𝟙 c) (g₁₂ := 𝟙 d)]
-    simp
+    {e₁'' : a ≅ e} {e₂'' : b ≅ e'}
+    (α : CellIso m n e₁ e₂) (β : CellIso n p e₁' e₂')
+    (hf : e₁ ≪≫ e₁' = e₁'' := by cat_disch)
+    (hg : e₂ ≪≫ e₂' = e₂'' := by cat_disch) : CellIso m p e₁'' e₂'' := by
+  subst hf hg
+  exact {
+    hom := vcomp α.hom β.hom rfl rfl
+    inv := vcomp β.inv α.inv rfl rfl
+    hom_inv_id := by
+      rw [PseudoDoubleCategory.vcomp_assoc α.hom β.hom (vcomp β.inv α.inv rfl rfl)
+        (f₂₃ := e₁.inv) (g₂₃ := e₂.inv)]
+      rw [← PseudoDoubleCategory.vcomp_assoc β.hom β.inv α.inv (f₁₂ := 𝟙 c) (g₁₂ := 𝟙 d)]
+      simp
+    inv_hom_id := by
+      rw [PseudoDoubleCategory.vcomp_assoc β.inv α.inv (vcomp α.hom β.hom rfl rfl)
+        (f₂₃ := e₁'.hom) (g₂₃ := e₂'.hom)]
+      rw [← PseudoDoubleCategory.vcomp_assoc α.inv α.hom β.hom (f₁₂ := 𝟙 c) (g₁₂ := 𝟙 d)]
+      simp }
 
 @[simp]
 theorem trans_hom {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
     {e₁ : a ≅ c} {e₂ : b ≅ d} {e₁' : c ≅ e} {e₂' : d ≅ e'}
-    (α : CellIso m n e₁ e₂) (β : CellIso n p e₁' e₂') :
-    (α.trans β).hom = vcomp α.hom β.hom rfl rfl := (rfl)
+    {e₁'' : a ≅ e} {e₂'' : b ≅ e'}
+    (α : CellIso m n e₁ e₂) (β : CellIso n p e₁' e₂')
+    (hf : e₁ ≪≫ e₁' = e₁'') (hg : e₂ ≪≫ e₂' = e₂'') :
+    (α.trans β hf hg).hom = vcomp α.hom β.hom
+      (congrArg Iso.hom hf) (congrArg Iso.hom hg) := by
+  subst hf hg
+  rfl
 
 @[simp]
 theorem trans_inv {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
     {e₁ : a ≅ c} {e₂ : b ≅ d} {e₁' : c ≅ e} {e₂' : d ≅ e'}
-    (α : CellIso m n e₁ e₂) (β : CellIso n p e₁' e₂') :
-    (α.trans β).inv = vcomp β.inv α.inv rfl rfl := (rfl)
+    {e₁'' : a ≅ e} {e₂'' : b ≅ e'}
+    (α : CellIso m n e₁ e₂) (β : CellIso n p e₁' e₂')
+    (hf : e₁ ≪≫ e₁' = e₁'') (hg : e₂ ≪≫ e₂' = e₂'') :
+    (α.trans β hf hg).inv = vcomp β.inv α.inv
+      (congrArg Iso.inv hf) (congrArg Iso.inv hg) := by
+  subst hf hg
+  rfl
 
 /-- Loose composition of invertible cells. -/
 def hcomp {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
@@ -388,34 +427,6 @@ theorem unitCell_inv {a c : D} (e : a ≅ c) :
     (CellIso.unitCell e).inv = PseudoDoubleCategoryStruct.unitCell e.inv := (rfl)
 
 end CellIso
-
-/-- Composition of globular isomorphisms as a `GlobularIso`. -/
-def GlobularIso.trans {a b : D} {m n p : Loose a b}
-    (α : GlobularIso m n) (β : GlobularIso n p) : GlobularIso m p where
-  hom := vcomp α.hom β.hom (Category.id_comp _) (Category.id_comp _)
-  inv := vcomp β.inv α.inv (Category.id_comp _) (Category.id_comp _)
-  hom_inv_id := by
-    rw [PseudoDoubleCategory.vcomp_assoc α.hom β.hom
-      (vcomp β.inv α.inv (Category.id_comp _) (Category.id_comp _)) (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 b)]
-    rw [← PseudoDoubleCategory.vcomp_assoc β.hom β.inv α.inv (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b)]
-    simp
-  inv_hom_id := by
-    rw [PseudoDoubleCategory.vcomp_assoc β.inv α.inv
-      (vcomp α.hom β.hom (Category.id_comp _) (Category.id_comp _)) (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 b)]
-    rw [← PseudoDoubleCategory.vcomp_assoc α.inv α.hom β.hom (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b)]
-    simp
-
-@[simp]
-theorem GlobularIso.trans_hom {a b : D} {m n p : Loose a b}
-    (α : GlobularIso m n) (β : GlobularIso n p) :
-    (GlobularIso.trans α β).hom =
-      vcomp α.hom β.hom (Category.id_comp _) (Category.id_comp _) := (rfl)
-
-@[simp]
-theorem GlobularIso.trans_inv {a b : D} {m n p : Loose a b}
-    (α : GlobularIso m n) (β : GlobularIso n p) :
-    (GlobularIso.trans α β).inv =
-      vcomp β.inv α.inv (Category.id_comp _) (Category.id_comp _) := (rfl)
 
 namespace PseudoDoubleCategory
 
@@ -520,7 +531,7 @@ instance isIsoCell_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p :
     [IsIso f] [IsIso g] [IsIso f'] [IsIso g']
     (α : Cell m n f g) (β : Cell n p f' g') [IsIsoCell α] [IsIsoCell β] :
     IsIsoCell (vcomp α β rfl rfl) :=
-  ((IsIsoCell.toCellIso α).trans (IsIsoCell.toCellIso β)).isIsoCell
+  ((IsIsoCell.toCellIso α).trans (IsIsoCell.toCellIso β) rfl rfl).isIsoCell
 
 theorem isIsoCell_vcomp_of_eq {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
     {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'} {f'' : a ⟶ e} {g'' : b ⟶ e'}
@@ -536,10 +547,28 @@ instance isIsoCell_hcomp {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
     [IsIsoCell α] [IsIsoCell β] : IsIsoCell (hcomp α β) :=
   ((IsIsoCell.toCellIso α).hcomp (IsIsoCell.toCellIso β)).isIsoCell
 
+instance Globular.isIsoCell_comp {a b : D} {m n p : Loose a b}
+    (α : Globular m n) (β : Globular n p) [IsIsoCell α] [IsIsoCell β] :
+    IsIsoCell (Globular.comp α β) := by
+  rw [Globular.comp_def]
+  exact isIsoCell_vcomp_of_eq α β _ _
+
+instance Globular.isIsoCell_whiskerLeft {a b c : D} (m : Loose a b) {n n' : Loose b c}
+    (α : Globular n n') [IsIsoCell α] : IsIsoCell (Globular.whiskerLeft m α) := by
+  rw [Globular.whiskerLeft_def]
+  infer_instance
+
+instance Globular.isIsoCell_whiskerRight {a b c : D} {m m' : Loose a b}
+    (α : Globular m m') [IsIsoCell α] (n : Loose b c) :
+    IsIsoCell (Globular.whiskerRight α n) := by
+  rw [Globular.whiskerRight_def]
+  infer_instance
+
+/-- Taking the inverse twice returns the original cell, transported along inverse frame laws. -/
 @[simp]
 theorem invCell_invCell {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} [IsIso f] [IsIso g] (α : Cell m n f g) [IsIsoCell α] :
-    invCell (invCell α) = α.congr IsIso.inv_inv.symm IsIso.inv_inv.symm := by
+    invCell (invCell α) = α.cast IsIso.inv_inv.symm IsIso.inv_inv.symm := by
   refine invCell_eq_of_vcomp_eq_id (invCell α) _ ?_
   simp
 
@@ -551,30 +580,18 @@ namespace PseudoDoubleCategory
 theorem leftUnitorInv_naturality {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
     vcomp α (leftUnitorInv n) (Category.comp_id f) (Category.comp_id g) =
-      vcomp (leftUnitorInv m) (hcomp (unitCell f) α) (Category.id_comp f) (Category.id_comp g) := by
-  rw [eq_comm, ← leftUnitorIso_inv m,
-    (leftUnitorIso m).inv_vcomp_eq_iff (hf := Category.id_comp f) (hg := Category.id_comp g)
-      (hf' := Category.id_comp f) (hg' := Category.id_comp g),
-    leftUnitorIso_hom, ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := g),
-    ← leftUnitorIso_inv n,
-    (leftUnitorIso n).eq_vcomp_inv_iff (hf := Category.comp_id f) (hg := Category.comp_id g)
-      (hf' := Category.comp_id f) (hg' := Category.comp_id g)]
-  simp [leftUnitorIso_hom]
+      vcomp (leftUnitorInv m) (hcomp (unitCell f) α) (Category.id_comp f) (Category.id_comp g) :=
+  CellIso.inv_naturality (leftUnitorIso m) (leftUnitorIso n) _ _
+    (PseudoDoubleCategory.leftUnitor_naturality α)
 
 /-- Naturality of `rightUnitorInv` against an arbitrary cell. -/
 theorem rightUnitorInv_naturality {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
     vcomp α (rightUnitorInv n) (Category.comp_id f) (Category.comp_id g) =
       vcomp (rightUnitorInv m) (hcomp α (unitCell g))
-        (Category.id_comp f) (Category.id_comp g) := by
-  rw [eq_comm, ← rightUnitorIso_inv m,
-    (rightUnitorIso m).inv_vcomp_eq_iff (hf := Category.id_comp f) (hg := Category.id_comp g)
-      (hf' := Category.id_comp f) (hg' := Category.id_comp g),
-    rightUnitorIso_hom, ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := g),
-    ← rightUnitorIso_inv n,
-    (rightUnitorIso n).eq_vcomp_inv_iff (hf := Category.comp_id f) (hg := Category.comp_id g)
-      (hf' := Category.comp_id f) (hg' := Category.comp_id g)]
-  simp [rightUnitorIso_hom]
+        (Category.id_comp f) (Category.id_comp g) :=
+  CellIso.inv_naturality (rightUnitorIso m) (rightUnitorIso n) _ _
+    (PseudoDoubleCategory.rightUnitor_naturality α)
 
 /-- Naturality of `associatorInv` against arbitrary cells. -/
 @[simp]
@@ -586,17 +603,9 @@ theorem associatorInv_naturality {a b c d a' b' c' d' : D}
     vcomp (hcomp α (hcomp β γ)) (associatorInv n n' n'')
         (Category.comp_id f) (Category.comp_id k) =
       vcomp (associatorInv m m' m'') (hcomp (hcomp α β) γ)
-        (Category.id_comp f) (Category.id_comp k) := by
-  rw [eq_comm, ← associatorIso_inv m m' m'',
-    (associatorIso m m' m'').inv_vcomp_eq_iff
-      (hf := Category.id_comp f) (hg := Category.id_comp k)
-      (hf' := Category.id_comp f) (hg' := Category.id_comp k),
-    associatorIso_hom, ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := k),
-    ← associatorIso_inv n n' n'',
-    (associatorIso n n' n'').eq_vcomp_inv_iff
-      (hf := Category.comp_id f) (hg := Category.comp_id k)
-      (hf' := Category.comp_id f) (hg' := Category.comp_id k)]
-  simp [associatorIso_hom]
+        (Category.id_comp f) (Category.id_comp k) :=
+  CellIso.inv_naturality (associatorIso m m' m'') (associatorIso n n' n'') _ _
+    (PseudoDoubleCategory.associator_naturality α β γ)
 
 @[simp]
 theorem leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor {a b c d : D}
@@ -634,235 +643,183 @@ theorem hcomp_unitCell_self {a c : D} (f : a ⟶ c) :
 
 end PseudoDoubleCategory
 
-/-! ### Globular cancellation and coherence -/
+/-! ### Hom-categories and bicategorical coherence -/
 
-namespace Globular
+/-- A globular isomorphism, regarded as an isomorphism in the globular hom-category. -/
+def GlobularIso.toIso {a b : D} {m n : Loose a b} (α : GlobularIso m n) :
+    Iso (C := LooseHom a b) m n where
+  hom := α.hom
+  inv := α.inv
+  hom_inv_id := (Globular.comp_def _ _).trans (α.hom_inv_id.trans (Globular.id_def m).symm)
+  inv_hom_id := (Globular.comp_def _ _).trans (α.inv_hom_id.trans (Globular.id_def n).symm)
 
-theorem comp_cancel_left {a b : D} {m n p : Loose a b}
-    (α : GlobularIso m n) {β γ : Globular n p}
-    (h : Globular.comp α.hom β = Globular.comp α.hom γ) : β = γ := by
-  simp only [Globular.comp_def] at h
-  exact α.vcomp_cancel_left (Category.id_comp _) (Category.id_comp _) h
+@[simp]
+theorem GlobularIso.toIso_hom {a b : D} {m n : Loose a b} (α : GlobularIso m n) :
+    α.toIso.hom = α.hom := (rfl)
 
-theorem comp_cancel_right {a b : D} {m n p : Loose a b}
-    {α β : Globular m n} (γ : GlobularIso n p)
-    (h : Globular.comp α γ.hom = Globular.comp β γ.hom) : α = β := by
-  simp only [Globular.comp_def] at h
-  exact γ.vcomp_cancel_right (Category.id_comp _) (Category.id_comp _) h
+@[simp]
+theorem GlobularIso.toIso_inv {a b : D} {m n : Loose a b} (α : GlobularIso m n) :
+    α.toIso.inv = α.inv := (rfl)
 
-theorem comp_cancel_left_of_isIso {a b : D} {m n p : Loose a b}
-    (α : Globular m n) [IsIsoCell α] {β γ : Globular n p}
-    (h : Globular.comp α β = Globular.comp α γ) : β = γ := by
-  simp only [Globular.comp_def] at h
-  exact IsIsoCell.vcomp_cancel_left α (Category.id_comp _) (Category.id_comp _) h
+instance Globular.isIso {a b : D} {m n : LooseHom a b} (α : m ⟶ n) [IsIsoCell α] :
+    IsIso α :=
+  (IsIsoCell.toGlobularIso α).toIso.isIso_hom
 
-theorem comp_cancel_right_of_isIso {a b : D} {m n p : Loose a b}
-    {α β : Globular m n} (γ : Globular n p) [IsIsoCell γ]
-    (h : Globular.comp α γ = Globular.comp β γ) : α = β := by
-  simp only [Globular.comp_def] at h
-  exact IsIsoCell.vcomp_cancel_right γ (Category.id_comp _) (Category.id_comp _) h
+/-- The objects of a pseudo double category, with loose arrows as 1-morphisms and globular
+cells as 2-morphisms. The wrapper keeps the tight category structure on `D` separate. -/
+structure LooseBicat (D : Type u) where
+  /-- The underlying object of the double category. -/
+  obj : D
 
-theorem leftUnitorInv_naturality {a b : D} {m n : Loose a b} (α : Globular m n) :
-    Globular.comp α (leftUnitorInv n) =
-      Globular.comp (leftUnitorInv m) (Globular.whiskerLeft (looseId a) α) := by
-  simpa [comp_def, whiskerLeft_def] using
-    PseudoDoubleCategory.leftUnitorInv_naturality α
+namespace LooseBicat
 
-theorem rightUnitorInv_naturality {a b : D} {m n : Loose a b} (α : Globular m n) :
-    Globular.comp α (rightUnitorInv n) =
-      Globular.comp (rightUnitorInv m) (Globular.whiskerRight α (looseId b)) := by
-  simpa [comp_def, whiskerRight_def] using
-    PseudoDoubleCategory.rightUnitorInv_naturality α
+instance categoryStruct : CategoryStruct.{w} (LooseBicat D) where
+  Hom a b := LooseHom a.obj b.obj
+  id a := looseId a.obj
+  comp m n := m ⊙ n
 
-theorem associatorInv_naturality_left {a b c d : D} {m m' : Loose a b}
-    (α : Globular m m') (n : Loose b c) (p : Loose c d) :
-    Globular.comp (Globular.whiskerRight α (n ⊙ p)) (associatorInv m' n p) =
-      Globular.comp (associatorInv m n p)
-        (Globular.whiskerRight (Globular.whiskerRight α n) p) := by
-  rw [comp_def, whiskerRight_def, whiskerRight_def, whiskerRight_def,
-    ← PseudoDoubleCategory.hcomp_cellId, PseudoDoubleCategory.associatorInv_naturality]
-  simp [comp_def]
+instance (a b : LooseBicat D) : Category.{x} (a ⟶ b) :=
+  LooseHom.category (a := a.obj) (b := b.obj)
 
-theorem associatorInv_naturality_middle {a b c d : D} (m : Loose a b) {n n' : Loose b c}
-    (β : Globular n n') (p : Loose c d) :
-    Globular.comp (Globular.whiskerLeft m (Globular.whiskerRight β p)) (associatorInv m n' p) =
-      Globular.comp (associatorInv m n p) (Globular.whiskerRight (Globular.whiskerLeft m β) p) := by
-  simp [comp_def, whiskerLeft_def, whiskerRight_def]
+private theorem id_whiskerLeft_aux {a b : LooseBicat D} {m n : a ⟶ b} (α : m ⟶ n) :
+    Globular.whiskerLeft (looseId a.obj) α =
+      (leftUnitorIso m).toIso.hom ≫ α ≫ (leftUnitorIso n).toIso.inv := by
+  rw [← Category.assoc, (leftUnitorIso n).toIso.eq_comp_inv]
+  simpa only [GlobularIso.toIso_hom, leftUnitorIso_hom, LooseHom.comp_def,
+    Globular.comp_def] using Globular.leftUnitor_naturality α
 
-theorem associatorInv_naturality_right {a b c d : D} (m : Loose a b) (n : Loose b c)
-    {p p' : Loose c d} (γ : Globular p p') :
-    Globular.comp (Globular.whiskerLeft m (Globular.whiskerLeft n γ)) (associatorInv m n p') =
-      Globular.comp (associatorInv m n p) (Globular.whiskerLeft (m ⊙ n) γ) := by
-  simp [comp_def, whiskerLeft_def]
+private theorem comp_whiskerLeft_aux {a b c d : LooseBicat D} (m : a ⟶ b) (n : b ⟶ c)
+    {p p' : c ⟶ d} (α : p ⟶ p') :
+    Globular.whiskerLeft (m ⊙ n) α =
+      (associatorIso m n p).toIso.hom ≫
+        Globular.whiskerLeft m (Globular.whiskerLeft n α) ≫ (associatorIso m n p').toIso.inv := by
+  rw [← Category.assoc, (associatorIso m n p').toIso.eq_comp_inv]
+  simpa only [GlobularIso.toIso_hom, associatorIso_hom, LooseHom.comp_def, Globular.comp_def] using
+    Globular.associator_naturality_right m n α
 
-theorem whiskerLeft_looseId_inj {a b : D} {m n : Loose a b} {α β : Globular m n}
-    (h : Globular.whiskerLeft (looseId a) α = Globular.whiskerLeft (looseId a) β) :
-    α = β := by
-  have h' : Globular.comp (leftUnitor m) α = Globular.comp (leftUnitor m) β := by
-    rw [← leftUnitor_naturality α, ← leftUnitor_naturality β, h]
-  exact comp_cancel_left (leftUnitorIso m) h'
+private theorem whiskerRight_id_aux {a b : LooseBicat D} {m n : a ⟶ b} (α : m ⟶ n) :
+    Globular.whiskerRight α (looseId b.obj) =
+      (rightUnitorIso m).toIso.hom ≫ α ≫ (rightUnitorIso n).toIso.inv := by
+  rw [← Category.assoc, (rightUnitorIso n).toIso.eq_comp_inv]
+  simpa only [GlobularIso.toIso_hom, rightUnitorIso_hom, LooseHom.comp_def,
+    Globular.comp_def] using Globular.rightUnitor_naturality α
 
-theorem whiskerRight_looseId_inj {a b : D} {m n : Loose a b} {α β : Globular m n}
-    (h : Globular.whiskerRight α (looseId b) = Globular.whiskerRight β (looseId b)) :
-    α = β := by
-  have h' : Globular.comp (rightUnitor m) α = Globular.comp (rightUnitor m) β := by
-    rw [← rightUnitor_naturality α, ← rightUnitor_naturality β, h]
-  exact comp_cancel_left (rightUnitorIso m) h'
+private theorem whiskerRight_comp_aux {a b c d : LooseBicat D} {m m' : a ⟶ b}
+    (α : m ⟶ m') (n : b ⟶ c) (p : c ⟶ d) :
+    Globular.whiskerRight α (n ⊙ p) =
+      (associatorIso m n p).toIso.inv ≫
+        Globular.whiskerRight (Globular.whiskerRight α n) p ≫ (associatorIso m' n p).toIso.hom := by
+  rw [(associatorIso m n p).toIso.eq_inv_comp]
+  simpa only [GlobularIso.toIso_hom, associatorIso_hom, LooseHom.comp_def, Globular.comp_def] using
+    (Globular.associator_naturality_left α n p).symm
 
-theorem pentagon_inv {a b c d e : D}
-    (m : Loose a b) (n : Loose b c) (p : Loose c d) (q : Loose d e) :
-    Globular.comp (Globular.whiskerLeft m (associatorInv n p q))
-        (Globular.comp (associatorInv m (n ⊙ p) q)
-          (Globular.whiskerRight (associatorInv m n p) q)) =
-      Globular.comp (associatorInv m n (p ⊙ q)) (associatorInv (m ⊙ n) p q) := by
-  apply comp_cancel_left (associatorIso m n (p ⊙ q))
-  apply comp_cancel_left (associatorIso (m ⊙ n) p q)
-  have hp := congrArg (Globular.comp ·
-    (Globular.comp (Globular.whiskerLeft m (associatorInv n p q))
-      (Globular.comp (associatorInv m (n ⊙ p) q)
-        (Globular.whiskerRight (associatorInv m n p) q)))) (pentagon m n p q)
-  simp only [comp_assoc, associatorIso_hom] at hp ⊢
-  rw [← comp_assoc (Globular.whiskerLeft m (associator n p q)), ← whiskerLeft_comp] at hp
-  have h1 : Globular.comp (associator n p q) (associatorInv n p q) = Globular.id ((n ⊙ p) ⊙ q) := by
-    simp [comp_def, id_def]
-  have h2 : Globular.comp (associator m (n ⊙ p) q) (associatorInv m (n ⊙ p) q) =
-      Globular.id ((m ⊙ (n ⊙ p)) ⊙ q) := by
-    simp [comp_def, id_def]
-  have h3 : Globular.comp (associator m n p) (associatorInv m n p) = Globular.id ((m ⊙ n) ⊙ p) := by
-    simp [comp_def, id_def]
-  have h4 : Globular.comp (associator (m ⊙ n) p q) (associatorInv (m ⊙ n) p q) =
-      Globular.id (((m ⊙ n) ⊙ p) ⊙ q) := by
-    simp [comp_def, id_def]
-  have h5 : Globular.comp (associator m n (p ⊙ q)) (associatorInv m n (p ⊙ q)) =
-      Globular.id ((m ⊙ n) ⊙ (p ⊙ q)) := by
-    simp [comp_def, id_def]
-  rw [h1, whiskerLeft_id, id_comp, ← comp_assoc (associator m (n ⊙ p) q), h2, id_comp,
-    ← comp_whiskerRight, h3, id_whiskerRight] at hp
-  rw [← hp, ← comp_assoc (associator m n (p ⊙ q)), h5, id_comp, h4]
+private theorem whisker_assoc_aux {a b c d : LooseBicat D} (m : a ⟶ b)
+    {n n' : b ⟶ c} (α : n ⟶ n') (p : c ⟶ d) :
+    Globular.whiskerRight (Globular.whiskerLeft m α) p =
+      (associatorIso m n p).toIso.hom ≫
+        Globular.whiskerLeft m (Globular.whiskerRight α p) ≫ (associatorIso m n' p).toIso.inv := by
+  rw [← Category.assoc, (associatorIso m n' p).toIso.eq_comp_inv]
+  simpa only [GlobularIso.toIso_hom, associatorIso_hom, LooseHom.comp_def, Globular.comp_def] using
+    Globular.associator_naturality_middle m α p
 
-theorem triangle_assoc_comp_right {a b c : D} (m : Loose a b) (n : Loose b c) :
-    Globular.comp (associatorInv m (looseId b) n) (Globular.whiskerRight (rightUnitor m) n) =
-      Globular.whiskerLeft m (leftUnitor n) := by
-  rw [← triangle, ← comp_assoc]
-  simp [comp_def]
+private theorem pentagon_aux {a b c d e : LooseBicat D}
+    (m : a ⟶ b) (n : b ⟶ c) (p : c ⟶ d) (q : d ⟶ e) :
+    Globular.whiskerRight (associatorIso m n p).toIso.hom q ≫
+        (associatorIso m (n ⊙ p) q).toIso.hom ≫
+        Globular.whiskerLeft m (associatorIso n p q).toIso.hom =
+      (associatorIso (m ⊙ n) p q).toIso.hom ≫ (associatorIso m n (p ⊙ q)).toIso.hom := by
+  have h := Globular.pentagon m n p q
+  rw [Globular.comp_assoc] at h
+  simpa only [GlobularIso.toIso_hom, associatorIso_hom,
+    LooseHom.comp_def, Globular.comp_def] using h
 
-theorem triangle_inv {a b c : D} (m : Loose a b) (n : Loose b c) :
-    Globular.comp (Globular.whiskerLeft m (leftUnitorInv n)) (associatorInv m (looseId b) n) =
-      Globular.whiskerRight (rightUnitorInv m) n := by
-  apply comp_cancel_right (associatorIso m (looseId b) n)
-  have : IsIsoCell (Globular.whiskerLeft m (leftUnitor n)) := by
-    rw [whiskerLeft_def]
-    infer_instance
-  apply comp_cancel_right_of_isIso (Globular.whiskerLeft m (leftUnitor n))
-  simp only [associatorIso_hom]
-  rw [comp_assoc (Globular.whiskerLeft m (leftUnitorInv n))]
-  have ha : Globular.comp (associatorInv m (looseId b) n) (associator m (looseId b) n) =
-      Globular.id (m ⊙ (looseId b ⊙ n)) := by
-    simp [comp_def, id_def]
-  rw [ha, comp_id, ← whiskerLeft_comp]
-  have hl : Globular.comp (leftUnitorInv n) (leftUnitor n) = Globular.id n := by
-    simp [comp_def, id_def]
-  rw [hl, whiskerLeft_id, comp_assoc, triangle, ← comp_whiskerRight]
-  have hr : Globular.comp (rightUnitorInv m) (rightUnitor m) = Globular.id m := by
-    simp [comp_def, id_def]
-  rw [hr, id_whiskerRight]
+private theorem triangle_aux {a b c : LooseBicat D} (m : a ⟶ b) (n : b ⟶ c) :
+    (associatorIso m (looseId b.obj) n).toIso.hom ≫
+        Globular.whiskerLeft m (leftUnitorIso n).toIso.hom =
+      Globular.whiskerRight (rightUnitorIso m).toIso.hom n := by
+  simpa only [GlobularIso.toIso_hom, associatorIso_hom, leftUnitorIso_hom,
+    rightUnitorIso_hom, LooseHom.comp_def, Globular.comp_def] using Globular.triangle m n
 
-/-- Left whiskering of the right unitor in terms of the associator and right unitor. -/
-theorem whiskerLeft_rightUnitor {a b c : D} (m : Loose a b) (n : Loose b c) :
-    Globular.whiskerLeft m (rightUnitor n) =
-      Globular.comp (associatorInv m n (looseId c)) (rightUnitor (m ⊙ n)) := by
-  refine whiskerRight_looseId_inj ?_
-  refine comp_cancel_left (associatorIso m (n ⊙ looseId c) (looseId c)).symm ?_
-  have : IsIsoCell (Globular.whiskerLeft m (associatorInv n (looseId c) (looseId c))) := by
-    rw [whiskerLeft_def]
-    infer_instance
-  refine comp_cancel_left_of_isIso
-    (Globular.whiskerLeft m (associatorInv n (looseId c) (looseId c))) ?_
-  simp only [CellIso.symm_hom, associatorIso_inv]
-  have lhs_eq :
-      Globular.comp (Globular.whiskerLeft m (associatorInv n (looseId c) (looseId c)))
-        (Globular.comp (associatorInv m (n ⊙ looseId c) (looseId c))
-          (Globular.whiskerRight (Globular.whiskerLeft m (rightUnitor n)) (looseId c))) =
-      Globular.comp (associatorInv m n (looseId c ⊙ looseId c))
-        (Globular.comp (associatorInv (m ⊙ n) (looseId c) (looseId c))
-          (Globular.whiskerRight (rightUnitor (m ⊙ n)) (looseId c))) := by
-    rw [← associatorInv_naturality_middle, ← comp_assoc, ← whiskerLeft_comp,
-      triangle_assoc_comp_right, associatorInv_naturality_right, triangle_assoc_comp_right]
-  have rhs_eq :
-      Globular.comp (Globular.whiskerLeft m (associatorInv n (looseId c) (looseId c)))
-        (Globular.comp (associatorInv m (n ⊙ looseId c) (looseId c))
-          (Globular.whiskerRight
-            (Globular.comp (associatorInv m n (looseId c)) (rightUnitor (m ⊙ n)))
-            (looseId c))) =
-      Globular.comp (associatorInv m n (looseId c ⊙ looseId c))
-        (Globular.comp (associatorInv (m ⊙ n) (looseId c) (looseId c))
-          (Globular.whiskerRight (rightUnitor (m ⊙ n)) (looseId c))) := by
-    rw [comp_whiskerRight, ← comp_assoc (associatorInv m (n ⊙ looseId c) (looseId c)),
-      ← comp_assoc (Globular.whiskerLeft m _), pentagon_inv, comp_assoc]
-  exact lhs_eq.trans rhs_eq.symm
+/-- Globular hom-categories and the specified loose coherence cells form a bicategory. -/
+instance : Bicategory.{x, w} (LooseBicat D) where
+  toCategoryStruct := categoryStruct
+  homCategory a b := LooseHom.category (a := a.obj) (b := b.obj)
+  whiskerLeft {a b c} m {n n'} α :=
+    @Globular.whiskerLeft D _ _ a.obj b.obj c.obj m n n' α
+  whiskerRight {a b c} {m m'} α n :=
+    @Globular.whiskerRight D _ _ a.obj b.obj c.obj m m' α n
+  associator m n p := (associatorIso m n p).toIso
+  leftUnitor m := (leftUnitorIso m).toIso
+  rightUnitor m := (rightUnitorIso m).toIso
+  whiskerLeft_id := Globular.whiskerLeft_id
+  whiskerLeft_comp := Globular.whiskerLeft_comp
+  id_whiskerLeft := by exact id_whiskerLeft_aux
+  comp_whiskerLeft := by exact comp_whiskerLeft_aux
+  id_whiskerRight := Globular.id_whiskerRight
+  comp_whiskerRight := Globular.comp_whiskerRight
+  whiskerRight_id := by exact whiskerRight_id_aux
+  whiskerRight_comp := by exact whiskerRight_comp_aux
+  whisker_assoc := by exact whisker_assoc_aux
+  whisker_exchange := Globular.whisker_exchange
+  pentagon := by exact pentagon_aux
+  triangle := by exact triangle_aux
 
-/-- Right whiskering of the left unitor in terms of the associator and left unitor. -/
-theorem leftUnitor_whiskerRight {a b c : D} (m : Loose a b) (n : Loose b c) :
-    Globular.whiskerRight (leftUnitor m) n =
-      Globular.comp (associator (looseId a) m n) (leftUnitor (m ⊙ n)) := by
-  refine whiskerLeft_looseId_inj ?_
-  refine comp_cancel_left (associatorIso (looseId a) (looseId a ⊙ m) n) ?_
-  have : IsIsoCell (Globular.whiskerRight (associator (looseId a) (looseId a) m) n) := by
-    rw [whiskerRight_def]
-    infer_instance
-  refine comp_cancel_left_of_isIso
-    (Globular.whiskerRight (associator (looseId a) (looseId a) m) n) ?_
-  simp only [associatorIso_hom]
-  have lhs_eq :
-      Globular.comp (Globular.whiskerRight (associator (looseId a) (looseId a) m) n)
-        (Globular.comp (associator (looseId a) (looseId a ⊙ m) n)
-          (Globular.whiskerLeft (looseId a) (Globular.whiskerRight (leftUnitor m) n))) =
-      Globular.comp (associator (looseId a ⊙ looseId a) m n)
-        (Globular.comp (associator (looseId a) (looseId a) (m ⊙ n))
-          (Globular.whiskerLeft (looseId a) (leftUnitor (m ⊙ n)))) := by
-    rw [← associator_naturality_middle, ← comp_assoc, ← comp_whiskerRight,
-      triangle, associator_naturality_left, triangle]
-  have rhs_eq :
-      Globular.comp (Globular.whiskerRight (associator (looseId a) (looseId a) m) n)
-        (Globular.comp (associator (looseId a) (looseId a ⊙ m) n)
-          (Globular.whiskerLeft (looseId a)
-            (Globular.comp (associator (looseId a) m n) (leftUnitor (m ⊙ n))))) =
-      Globular.comp (associator (looseId a ⊙ looseId a) m n)
-        (Globular.comp (associator (looseId a) (looseId a) (m ⊙ n))
-          (Globular.whiskerLeft (looseId a) (leftUnitor (m ⊙ n)))) := by
-    rw [whiskerLeft_comp, ← comp_assoc (associator (looseId a) (looseId a ⊙ m) n),
-      ← comp_assoc (Globular.whiskerRight _ n), ← comp_assoc (Globular.whiskerRight _ n),
-      pentagon, comp_assoc]
-  exact lhs_eq.trans rhs_eq.symm
+@[simp]
+theorem id_def (a : LooseBicat D) : (𝟙 a : a ⟶ a) = looseId a.obj := (rfl)
 
-end Globular
+@[simp]
+theorem comp_def {a b c : LooseBicat D} (m : a ⟶ b) (n : b ⟶ c) :
+    m ≫ n = m ⊙ n := (rfl)
+
+@[simp]
+theorem leftUnitor_hom {a b : LooseBicat D} (m : a ⟶ b) :
+    (Bicategory.leftUnitor m).hom = leftUnitor m := (rfl)
+
+@[simp]
+theorem leftUnitor_inv {a b : LooseBicat D} (m : a ⟶ b) :
+    (Bicategory.leftUnitor m).inv = leftUnitorInv m := (rfl)
+
+@[simp]
+theorem rightUnitor_hom {a b : LooseBicat D} (m : a ⟶ b) :
+    (Bicategory.rightUnitor m).hom = rightUnitor m := (rfl)
+
+@[simp]
+theorem rightUnitor_inv {a b : LooseBicat D} (m : a ⟶ b) :
+    (Bicategory.rightUnitor m).inv = rightUnitorInv m := (rfl)
+
+@[simp]
+theorem associator_hom {a b c d : LooseBicat D} (m : a ⟶ b) (n : b ⟶ c) (p : c ⟶ d) :
+    (Bicategory.associator m n p).hom = associator m n p := (rfl)
+
+@[simp]
+theorem associator_inv {a b c d : LooseBicat D} (m : a ⟶ b) (n : b ⟶ c) (p : c ⟶ d) :
+    (Bicategory.associator m n p).inv = associatorInv m n p := (rfl)
+
+@[simp]
+theorem whiskerLeft_def {a b c : LooseBicat D} (m : a ⟶ b) {n n' : b ⟶ c} (α : n ⟶ n') :
+    Bicategory.whiskerLeft m α = Globular.whiskerLeft m α := (rfl)
+
+@[simp]
+theorem whiskerRight_def {a b c : LooseBicat D} {m m' : a ⟶ b} (α : m ⟶ m') (n : b ⟶ c) :
+    Bicategory.whiskerRight α n = Globular.whiskerRight α n := (rfl)
+
+end LooseBicat
 
 namespace PseudoDoubleCategory
 
-/-- The left and right unitors on a loose identity cell are equal. -/
+/-- The left and right unitors on the loose identity arrow `looseId a` are equal. -/
+@[simp]
 theorem leftUnitor_looseId_eq_rightUnitor_looseId (a : D) :
     leftUnitor (looseId a) = rightUnitor (looseId a) := by
-  refine Globular.whiskerLeft_looseId_inj ?_
-  refine Globular.comp_cancel_left (associatorIso (looseId a) (looseId a) (looseId a)) ?_
-  refine Globular.comp_cancel_right (rightUnitorIso (looseId a)) ?_
-  simp only [associatorIso_hom, rightUnitorIso_hom]
-  have h1 : Globular.comp (Globular.comp (associator (looseId a) (looseId a) (looseId a))
-      (Globular.whiskerLeft (looseId a) (leftUnitor (looseId a)))) (rightUnitor (looseId a)) =
-      Globular.comp (rightUnitor (looseId a ⊙ looseId a)) (rightUnitor (looseId a)) := by
-    rw [Globular.triangle, Globular.rightUnitor_naturality]
-  have h2 : Globular.comp (Globular.comp (associator (looseId a) (looseId a) (looseId a))
-      (Globular.whiskerLeft (looseId a) (rightUnitor (looseId a)))) (rightUnitor (looseId a)) =
-      Globular.comp (rightUnitor (looseId a ⊙ looseId a)) (rightUnitor (looseId a)) := by
-    rw [Globular.whiskerLeft_rightUnitor, ← Globular.comp_assoc]
-    simp [Globular.comp_def]
-  exact h1.trans h2.symm
+  simpa only [LooseBicat.leftUnitor_hom, LooseBicat.rightUnitor_hom, CategoryStruct.id] using
+    Bicategory.unitors_equal (a := (⟨a⟩ : LooseBicat D))
 
-/-- The inverse left and right unitors on a loose identity cell are equal. -/
+/-- The inverse left and right unitors on the loose identity arrow `looseId a` are equal. -/
+@[simp]
 theorem leftUnitorInv_looseId_eq_rightUnitorInv_looseId (a : D) :
     leftUnitorInv (looseId a) = rightUnitorInv (looseId a) := by
-  have h : leftUnitorIso (looseId a) = rightUnitorIso (looseId a) :=
-    CellIso.ext_hom (leftUnitor_looseId_eq_rightUnitor_looseId a)
-  exact congrArg CellIso.inv h
+  simpa only [LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_inv, CategoryStruct.id] using
+    Bicategory.unitors_inv_equal (a := (⟨a⟩ : LooseBicat D))
 
 end PseudoDoubleCategory
 
