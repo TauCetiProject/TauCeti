@@ -22,24 +22,26 @@ public section
 
 namespace Ideal
 
+open PrimeSpectrum (primesOverOrderIsoFiber)
+
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 variable (p : Ideal R) [p.IsPrime]
 
 /-- The length of the local ring of the fibre algebra at the point corresponding to `q`. -/
 noncomputable def primesOverFiberLength (q : p.primesOver S) : ℕ∞ :=
-  Module.length (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)
-    (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)
+  Module.length (Localization.AtPrime (primesOverOrderIsoFiber R S p q).asIdeal)
+    (Localization.AtPrime (primesOverOrderIsoFiber R S p q).asIdeal)
 
 /-- The affine fibre length is the length of the corresponding localization. -/
 theorem primesOverFiberLength_def (q : p.primesOver S) :
     p.primesOverFiberLength q =
-      Module.length (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)
-      (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal) := by
+      Module.length (Localization.AtPrime (primesOverOrderIsoFiber R S p q).asIdeal)
+      (Localization.AtPrime (primesOverOrderIsoFiber R S p q).asIdeal) := by
   rw [primesOverFiberLength]
 
 /-- The length at a point of an affine fibre is finite if its local ring is Artinian. -/
 theorem primesOverFiberLength_ne_top (q : p.primesOver S)
-    [IsArtinianRing (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)] :
+    [IsArtinianRing (Localization.AtPrime (primesOverOrderIsoFiber R S p q).asIdeal)] :
     p.primesOverFiberLength q ≠ ⊤ := by
   rw [primesOverFiberLength_def]
   exact Module.length_ne_top
@@ -47,7 +49,7 @@ theorem primesOverFiberLength_ne_top (q : p.primesOver S)
 /-- All local lengths in an Artinian affine fibre are finite. -/
 theorem primesOverFiberLength_ne_top_of_isArtinianRing [IsArtinianRing (p.Fiber S)]
     (q : p.primesOver S) : p.primesOverFiberLength q ≠ ⊤ := by
-  let P := p.primesOverFiberPrime q
+  let P := primesOverOrderIsoFiber R S p q
   have : IsArtinianRing (Localization.AtPrime P.asIdeal) :=
     IsArtinianRing.localization_artinian P.asIdeal.primeCompl _
   exact primesOverFiberLength_ne_top p q

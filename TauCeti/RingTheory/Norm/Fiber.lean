@@ -29,6 +29,8 @@ open scoped TensorProduct
 
 namespace Ideal
 
+open PrimeSpectrum (primesOverOrderIsoFiber)
+
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 variable (p : Ideal R) [p.IsPrime]
 
@@ -38,16 +40,16 @@ noncomputable abbrev primesOverResidueAlgebra (q : p.primesOver S) :
   (Ideal.ResidueField.map p q.val (algebraMap R S) (q.val.over_def p)).toAlgebra
 
 private noncomputable def primesOverResidueFieldHom (q : p.primesOver S) :
-    @AlgHom p.ResidueField q.val.ResidueField (p.primesOverFiberPrime q).asIdeal.ResidueField
+    @AlgHom p.ResidueField q.val.ResidueField (primesOverOrderIsoFiber R S p q).asIdeal.ResidueField
       _ _ _ (p.primesOverResidueAlgebra q) (IsLocalRing.ResidueField.algebra _) :=
   letI := p.primesOverResidueAlgebra q
-  letI : Algebra p.ResidueField (p.primesOverFiberPrime q).asIdeal.ResidueField :=
+  letI : Algebra p.ResidueField (primesOverOrderIsoFiber R S p q).asIdeal.ResidueField :=
     IsLocalRing.ResidueField.algebra _
   let g : S →ₐ[R] p.Fiber S := Algebra.TensorProduct.includeRight
-  let f := Ideal.ResidueField.map q.val (p.primesOverFiberPrime q).asIdeal g.toRingHom
-    (p.comap_includeRight_primesOverFiberPrime q).symm
+  let f := Ideal.ResidueField.map q.val (primesOverOrderIsoFiber R S p q).asIdeal g.toRingHom
+    (p.comap_includeRight_primesOverOrderIsoFiber_apply q).symm
   have hc : f.comp (algebraMap p.ResidueField q.val.ResidueField) =
-      algebraMap p.ResidueField (p.primesOverFiberPrime q).asIdeal.ResidueField := by
+      algebraMap p.ResidueField (primesOverOrderIsoFiber R S p q).asIdeal.ResidueField := by
     ext r
     simp only [f, RingHom.comp_apply, RingHom.algebraMap_toAlgebra,
       Ideal.ResidueField.map_algebraMap, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
@@ -59,13 +61,14 @@ private theorem primesOverResidueFieldHom_bijective (q : p.primesOver S) :
     Function.Bijective (p.primesOverResidueFieldHom q) :=
   RingHom.SurjectiveOnStalks.residueFieldMap_bijective
     (RingHom.SurjectiveOnStalks.baseChange' (T := S) (Ideal.surjectiveOnStalks_residueField p))
-    _ _ (p.comap_includeRight_primesOverFiberPrime q).symm
+    _ _ (p.comap_includeRight_primesOverOrderIsoFiber_apply q).symm
 
 /-- The residue field of a point in the affine fibre agrees with that of the corresponding
 prime of the source algebra. The equivalence is over the residue field of the base point. -/
 noncomputable def primesOverResidueFieldFiberEquiv (q : p.primesOver S) :
-    @AlgEquiv p.ResidueField q.val.ResidueField (p.primesOverFiberPrime q).asIdeal.ResidueField
-      _ _ _ _ (p.primesOverResidueAlgebra q).toSMul (IsLocalRing.ResidueField.algebra _).toSMul :=
+    @AlgEquiv p.ResidueField q.val.ResidueField
+      (primesOverOrderIsoFiber R S p q).asIdeal.ResidueField _ _ _ _
+      (p.primesOverResidueAlgebra q).toSMul (IsLocalRing.ResidueField.algebra _).toSMul :=
   @AlgEquiv.ofBijective _ _ _ _ _ _ (p.primesOverResidueAlgebra q)
     (IsLocalRing.ResidueField.algebra _) (p.primesOverResidueFieldHom q)
     (p.primesOverResidueFieldHom_bijective q)
@@ -74,9 +77,9 @@ noncomputable def primesOverResidueFieldFiberEquiv (q : p.primesOver S) :
 product. -/
 theorem primesOverResidueFieldFiberEquiv_apply (q : p.primesOver S) (x : q.val.ResidueField) :
     p.primesOverResidueFieldFiberEquiv q x =
-      Ideal.ResidueField.map q.val (p.primesOverFiberPrime q).asIdeal
+      Ideal.ResidueField.map q.val (primesOverOrderIsoFiber R S p q).asIdeal
         (Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S).toRingHom
-        (p.comap_includeRight_primesOverFiberPrime q).symm x := by
+        (p.comap_includeRight_primesOverOrderIsoFiber_apply q).symm x := by
   unfold primesOverResidueFieldFiberEquiv primesOverResidueFieldHom
   rfl
 
@@ -85,7 +88,7 @@ scalar extension. -/
 @[simp]
 theorem primesOverResidueFieldFiberEquiv_apply_algebraMap (q : p.primesOver S) (s : S) :
     p.primesOverResidueFieldFiberEquiv q (algebraMap S q.val.ResidueField s) =
-      algebraMap (p.Fiber S) (p.primesOverFiberPrime q).asIdeal.ResidueField
+      algebraMap (p.Fiber S) (primesOverOrderIsoFiber R S p q).asIdeal.ResidueField
         ((1 : p.ResidueField) ⊗ₜ[R] s) := by
   simp only [primesOverResidueFieldFiberEquiv_apply, Ideal.ResidueField.map_algebraMap,
     AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Algebra.TensorProduct.includeRight_apply]
@@ -94,7 +97,7 @@ theorem primesOverResidueFieldFiberEquiv_apply_algebraMap (q : p.primesOver S) (
 over the base prime. This criterion applies to arbitrary affine fibres. -/
 theorem isUnit_one_tmul_iff_forall_notMem (s : S) :
     IsUnit ((1 : p.ResidueField) ⊗ₜ[R] s) ↔ ∀ q : p.primesOver S, s ∉ q.val := by
-  let e := PrimeSpectrum.primesOverOrderIsoFiber R S p
+  let e := primesOverOrderIsoFiber R S p
   have hmem (P : PrimeSpectrum (p.Fiber S)) :
       (1 : p.ResidueField) ⊗ₜ[R] s ∈ P.asIdeal ↔ s ∈ (e.symm P).val := by
     rw [PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply, Ideal.mem_comap,
@@ -117,18 +120,15 @@ theorem norm_fiber_tmul_eq_finprod_norm_pow_length
         @Algebra.norm p.ResidueField q.val.ResidueField _ _ (p.primesOverResidueAlgebra q)
           (algebraMap S q.val.ResidueField s) ^ (p.primesOverFiberLength q).toNat := by
   rw [TauCeti.Algebra.norm_eq_finprod_norm_residue_pow_length,
-    ← finprod_comp_equiv (PrimeSpectrum.primesOverOrderIsoFiber R S p).toEquiv]
+    ← finprod_comp_equiv (primesOverOrderIsoFiber R S p).toEquiv]
   refine finprod_congr fun q => ?_
-  have hprime : (PrimeSpectrum.primesOverOrderIsoFiber R S p).toEquiv q =
-      p.primesOverFiberPrime q := (p.primesOverFiberPrime_def q).symm
-  rw [hprime, primesOverFiberLength_def]
+  rw [primesOverFiberLength_def]
   have h := @Algebra.norm_eq_of_algEquiv p.ResidueField q.val.ResidueField
-    (p.primesOverFiberPrime q).asIdeal.ResidueField _ _ (p.primesOverResidueAlgebra q) _
+    (primesOverOrderIsoFiber R S p q).asIdeal.ResidueField _ _ (p.primesOverResidueAlgebra q) _
     (IsLocalRing.ResidueField.algebra _) (p.primesOverResidueFieldFiberEquiv q)
     (algebraMap S q.val.ResidueField s)
   rw [p.primesOverResidueFieldFiberEquiv_apply_algebraMap q s] at h
-  exact congrArg (· ^ (Module.length (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)
-    (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)).toNat) h
+  exact congrArg (· ^ _) h
 
 /-- For a finite free algebra, the specialization of the base-ring norm at a prime
 is the product of the residue-field norms in its fibre with their local lengths. -/

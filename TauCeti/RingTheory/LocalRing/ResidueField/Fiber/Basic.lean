@@ -140,21 +140,12 @@ section PrimesOver
 
 variable (p : Ideal R) [p.IsPrime]
 
-/-- The prime of the affine fibre algebra corresponding to a prime over the base point. -/
-noncomputable def primesOverFiberPrime (q : p.primesOver B) : PrimeSpectrum (p.Fiber B) :=
-  PrimeSpectrum.primesOverOrderIsoFiber R B p q
-
-/-- The fibre prime is the image under the order isomorphism for primes over `p`. -/
-theorem primesOverFiberPrime_def (q : p.primesOver B) :
-    p.primesOverFiberPrime q = PrimeSpectrum.primesOverOrderIsoFiber R B p q := (rfl)
-
 /-- The corresponding prime of the fibre contracts to the original prime in the source. -/
-theorem comap_includeRight_primesOverFiberPrime (q : p.primesOver B) :
-    (p.primesOverFiberPrime q).asIdeal.comap
-      (Algebra.TensorProduct.includeRight : B →ₐ[R] p.Fiber B).toRingHom = q.val := by
-  rw [AlgHom.toRingHom_eq_coe, Ideal.comap_coe]
-  simpa only [primesOverFiberPrime, OrderIso.symm_apply_apply] using
-    (PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply p (p.primesOverFiberPrime q)).symm
+@[simp]
+theorem comap_includeRight_primesOverOrderIsoFiber_apply (q : p.primesOver B) :
+    (PrimeSpectrum.primesOverOrderIsoFiber R B p q).asIdeal.comap
+      (Algebra.TensorProduct.includeRight : B →ₐ[R] p.Fiber B) = q.val := by
+  rw [← PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply, OrderIso.symm_apply_apply]
 
 end PrimesOver
 

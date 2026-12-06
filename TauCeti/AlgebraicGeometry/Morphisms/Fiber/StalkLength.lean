@@ -69,18 +69,21 @@ end AlgebraicGeometry.Spec
 
 namespace Ideal
 
+open PrimeSpectrum (primesOverOrderIsoFiber)
+
 variable (p : Ideal R) [p.IsPrime]
 
 /-- The point of the scheme-theoretic fibre corresponding to a prime over `p`. -/
 noncomputable def primesOverFiberPoint (q : p.primesOver S) :
     (Spec.map (CommRingCat.ofHom (algebraMap R S))).fiber ⟨p, inferInstance⟩ :=
-  (Spec.fiberToSpecResidueFieldIso R S ⟨p, inferInstance⟩).inv.left (p.primesOverFiberPrime q)
+  (Spec.fiberToSpecResidueFieldIso R S ⟨p, inferInstance⟩).inv.left
+    (primesOverOrderIsoFiber R S p q)
 
 /-- The affine fibre identification sends the corresponding scheme point to the fibre prime. -/
 @[simp↓]
 theorem fiberToSpecResidueFieldIso_hom_left_primesOverFiberPoint (q : p.primesOver S) :
     (Spec.fiberToSpecResidueFieldIso R S ⟨p, inferInstance⟩).hom.left
-      (p.primesOverFiberPoint q) = p.primesOverFiberPrime q := by
+      (p.primesOverFiberPoint q) = primesOverOrderIsoFiber R S p q := by
   rw [primesOverFiberPoint]
   exact Scheme.inv_hom_apply
     (Arrow.leftFunc.mapIso (Spec.fiberToSpecResidueFieldIso R S ⟨p, inferInstance⟩)) _
@@ -95,10 +98,10 @@ theorem fiberι_apply_primesOverFiberPoint (q : p.primesOver S) :
     Scheme.Hom.comp_apply, fiberToSpecResidueFieldIso_hom_left_primesOverFiberPoint]
   refine (Spec.map_apply
     (CommRingCat.ofHom (Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S).toRingHom)
-    (p.primesOverFiberPrime q)).trans ?_
+    (primesOverOrderIsoFiber R S p q)).trans ?_
   apply PrimeSpectrum.ext
   rw [PrimeSpectrum.comap_asIdeal, CommRingCat.hom_ofHom]
-  exact p.comap_includeRight_primesOverFiberPrime q
+  exact p.comap_includeRight_primesOverOrderIsoFiber_apply q
 
 /-- The length of the local affine fibre algebra agrees with the stalk length at the
 corresponding point of the scheme-theoretic fibre. -/
@@ -107,7 +110,7 @@ theorem primesOverFiberLength_eq_fiberStalkLength (q : p.primesOver S) :
       (Spec.map (CommRingCat.ofHom (algebraMap R S))).fiberStalkLength
         (p.primesOverFiberPoint q) := by
   let E := Arrow.leftFunc.mapIso (Spec.fiberToSpecResidueFieldIso R S ⟨p, inferInstance⟩)
-  let P := p.primesOverFiberPrime q
+  let P := primesOverOrderIsoFiber R S p q
   have : IsIso (E.inv.stalkMap P) :=
     (isIso_iff_isIso_stalkMap _ |>.mp (inferInstance : IsIso E.inv)).2 P
   let e := (asIso (E.inv.stalkMap P) ≪≫
