@@ -210,6 +210,15 @@ theorem kroneckerTerm_eq_cpow {h : ι → ℝ} (hh : ∀ i, 0 < h i) {l : ι →
   rw [kroneckerTerm_of_ne _ _ _ _ _ hl, hreal, cpow_def_of_ne_zero (ofReal_ne_zero.2 hpos.ne'),
     ← ofReal_log hpos.le, mul_comm _ s, ofReal_re]
 
+/-- The numerator `conj(z + l)^ν · exp(2πi Im H(l, w))` of a summand has norm
+`∏ᵢ ‖zᵢ + lᵢ‖^νᵢ`. -/
+theorem norm_prod_conj_pow_mul_exp_im (l : ι → ℂ) :
+    ‖(∏ i, conj (z i + l i) ^ ν i) * exp (2 * Real.pi * I * (hermitianPairing h l w).im)‖ =
+      ∏ i, ‖z i + l i‖ ^ ν i := by
+  rw [norm_mul, norm_exp, norm_prod]
+  simp only [norm_pow, Complex.norm_conj]
+  simp [mul_re]
+
 /-- The norm of a summand depends on `s` only through `Re s`. -/
 theorem norm_kroneckerTerm (l : ι → ℂ) :
     ‖kroneckerTerm h ν z w s l‖ = if l = -z then 0 else
@@ -218,9 +227,31 @@ theorem norm_kroneckerTerm (l : ι → ℂ) :
   unfold kroneckerTerm
   split_ifs
   · simp
-  · rw [norm_div, norm_mul, norm_exp, norm_exp, norm_prod]
-    simp only [norm_pow, Complex.norm_conj]
-    simp [mul_re]
+  · rw [norm_div, norm_prod_conj_pow_mul_exp_im, norm_exp]
+    simp
+
+/-- For a positive definite form, a summand of the series is
+`conj(z + l)^ν · exp(2πi Im H(l, w)) / (Re H(z + l, z + l))^s` for every `l`, including the
+singular point `l = -z`, where both sides vanish, provided `s ≠ 0`. -/
+theorem kroneckerTerm_eq_div_cpow_re {h : ι → ℝ} (hh : ∀ i, 0 < h i) {s : ℂ} (hs : s ≠ 0)
+    (l : ι → ℂ) :
+    kroneckerTerm h ν z w s l =
+      (∏ i, conj (z i + l i) ^ ν i) * exp (2 * Real.pi * I * (hermitianPairing h l w).im) /
+        ((hermitianPairing h (z + l) (z + l)).re : ℂ) ^ s := by
+  by_cases hl : l = -z
+  · subst hl
+    simp [zero_cpow hs]
+  · rw [kroneckerTerm_eq_cpow _ _ _ _ hh hl, hermitianPairing_self, ofReal_re]
+
+/-- The norm of a summand of the series is
+`‖conj(z + l)^ν · exp(2πi Im H(l, w))‖ / (Re H(z + l, z + l))^(Re s)` when `Re s ≠ 0`. -/
+theorem norm_kroneckerTerm_eq_div_rpow {h : ι → ℝ} (hh : ∀ i, 0 < h i) {s : ℂ} (hs : s.re ≠ 0)
+    (l : ι → ℂ) :
+    ‖kroneckerTerm h ν z w s l‖ =
+      ‖(∏ i, conj (z i + l i) ^ ν i) * exp (2 * Real.pi * I * (hermitianPairing h l w).im)‖ /
+        (hermitianPairing h (z + l) (z + l)).re ^ s.re := by
+  rw [kroneckerTerm_eq_div_cpow_re ν z w hh (fun h0 ↦ hs (by simp [h0])) l, norm_div,
+    norm_cpow_eq_rpow_re_of_nonneg (re_hermitianPairing_self_nonneg (fun i ↦ (hh i).le) _) hs]
 
 /-- Each summand is an entire function of `s`. -/
 theorem differentiable_kroneckerTerm (l : ι → ℂ) :
