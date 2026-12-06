@@ -112,8 +112,10 @@ estimate modulo the kernel holds slice by slice. Its case of a fixed field is th
 the kernel above. Controlling the kernel component itself through its base derivatives also needs
 the commutator of those derivatives with the moving projection, which is not treated here. In
 Taubes's coordinates rescaled by `h = (2r)^(-1/2)`, the vortices with a divisor varying smoothly
-along the curve supply such a family, with base derivative of order `h` on a compact window of
-divisors (`TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingKernel`).
+along the curve are expected to supply such a family, with base derivative of order `h` on a
+compact window of divisors. The flat moving-divisor family `X (w, z) = y_{σ w}(z)` of normalized
+vortices is treated in `TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingKernel`, with cost
+`K δ` for `δ` a bound on `‖Dσ‖`.
 
 ## Main results
 
@@ -938,9 +940,14 @@ projection onto the weak kernel of `L_{X (w, ·)}`, which moves with the base po
   ≤ ∫ (|N|² + |P|²) + 2 ‖Z‖ M ∫ (|Ξ|² + |Η|²)`,
 
 where `w = s + i t` and `Z` is the zeroth-order part of the gauge-fixed operator. Removing the
-moving slicewise kernel costs nothing beyond the motion of the field itself. That kernel
-component is not controlled here. Bounding it through its base derivatives also needs the
-commutator of those derivatives with `Π_w`. -/
+moving slicewise kernel costs nothing beyond the motion of the field itself. The kernel term is
+meaningful only when `w ↦ ‖u w - Π_w u w‖²` is integrable: otherwise its integral is zero by
+convention and the estimate says nothing about it. Along the normalized vortices of a continuous
+moving divisor it is integrable
+(`integrable_norm_sub_starProjection_weakGaugeFixedKernel_normalizedVortex_sq` in
+`TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingKernel`). That kernel component is not
+controlled here. Bounding it through its base derivatives also needs the commutator of those
+derivatives with `Π_w`. -/
 theorem mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add
     {X : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {X' : ℂ × ℂ → ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4)}
     (hX : Continuous X) (hXd : ∀ p, HasFDerivAt (fun w ↦ X (w, p.2)) (X' p) p.1)
@@ -986,8 +993,9 @@ of the normal slice `Ξ (w, ·)`. With `Π` the orthogonal projection onto the w
   ≤ ∫ (|N|² + |P|²)`,
 
 where `w = s + i t`. Thus the normal model controls the families along the base, the paired
-family, and the normal family up to its slicewise component in the kernel of `L_x`. This is the
-case of a fixed field in
+family, and the normal family up to its slicewise component in the kernel of `L_x`; the
+function `w ↦ ‖u w - Π u w‖²` is continuous and compactly supported. This is the case of a fixed
+field in
 `TauCeti.SeibergWitten.mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add`. -/
 theorem mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel (hx : Continuous x)
     {c : ℝ} (hc : 0 < c)

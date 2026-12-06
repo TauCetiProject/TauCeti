@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Energy
 public import TauCeti.Analysis.PDE.Vortex.Divisor.JointSmooth
 import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Metric
-import TauCeti.Analysis.PDE.Vortex.Divisor.Normalized
+import TauCeti.Analysis.PDE.Vortex.Divisor.SpectralGap
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.WindowBound
-import TauCeti.Analysis.PDE.Vortex.SpectralGap
 import TauCeti.MeasureTheory.Function.Lp.Slice
 
 /-!
@@ -33,7 +32,7 @@ normal slice `u w` over `w` is `Π_{σ w} (u w)`.
 
 This file proves that the normal model along the moving vortices is coercive modulo the moving
 kernel, with constants uniform over a bounded window `S` of divisors
-(`exists_pos_forall_mul_add_integral_le_integral_familyNormalModel_add_normalizedVortex`).
+(`exists_pos_forall_mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add`).
 There is `c > 0`, depending only on `m`, and for every bounded `S` a constant `K ≥ 0`, such that,
 whenever `σ` is `C¹` and on the support of `Η` takes values in `S` with `‖Dσ‖ ≤ δ`,
 
@@ -46,10 +45,8 @@ has `δ = O(h)`, so the motion of the vortices costs only `O(h)` in this estimat
 * the coercivity modulo the moving kernel along any moving family of fields
   (`TauCeti.SeibergWitten.mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add`),
   whose correction is controlled by the base derivative of the family;
-* the spectral gap of `L_x L_x*`, uniform over all smooth framed vortices of degree `m`
-  (`TauCeti.Vortex.exists_pos_forall_mul_integral_norm_sq_le_integral_norm_sq_gaugeFixedAdjoint`),
-  which applies to every `y_c`, since `y_c` is a smooth framed vortex with zero divisor the point
-  of `Sym ℂ m` with coordinates `c`;
+* the spectral gap of `L_x L_x*`, uniform over the normalized vortices `y_c`
+  (`TauCeti.Analysis.PDE.Vortex.Divisor.SpectralGap`);
 * the bound on the joint derivative of `(c, z) ↦ y_c(z)` over the window
   (`TauCeti.Vortex.exists_norm_iteratedFDeriv_uncurry_normalizedVortex_le_of_isBounded`), so that
   the base derivative of `X` is at most a constant times `‖Dσ‖`.
@@ -66,7 +63,7 @@ from the projections of the base derivatives of `u` by at most a window constant
 
 ## Main results
 
-* `exists_pos_forall_mul_add_integral_le_integral_familyNormalModel_add_normalizedVortex`:
+* `exists_pos_forall_mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add`:
   coercivity of the normal model modulo the moving kernel along a moving divisor, uniformly over a
   bounded window of divisors.
 * `integrable_norm_sub_starProjection_weakGaugeFixedKernel_normalizedVortex_sq`: the squared
@@ -114,23 +111,6 @@ theorem integrable_norm_sub_starProjection_weakGaugeFixedKernel_normalizedVortex
   contrapose hw
   simp [Function.notMem_support.1 hw]
 
-/-- The normalized vortices obey the spectral gap of `L_x L_x*` with one constant: there is
-`c > 0`, depending only on `m`, with `c ∫ |η|² ≤ ∫ |L_{y_a}* η|²` for every divisor coordinate
-`a` and every compactly supported `C²` field `η`. -/
-private theorem exists_pos_forall_mul_integral_norm_sq_le_normalizedVortex (hm : 0 < m) :
-    ∃ c > 0, ∀ (a : Fin m → ℂ) (η : ℂ → EuclideanSpace ℝ (Fin 4)), ContDiff ℝ 2 η →
-      HasCompactSupport η →
-      c * ∫ z, ‖η z‖ ^ 2 ≤ ∫ z, ‖Vortex.gaugeFixedAdjoint (Vortex.normalizedVortex a) η z‖ ^ 2 := by
-  obtain ⟨c, hc, hgap⟩ :=
-    Vortex.exists_pos_forall_mul_integral_norm_sq_le_integral_norm_sq_gaugeFixedAdjoint
-      (μ := volume) m
-  exact ⟨c, hc, fun a ↦ hgap _ _ (Vortex.contDiff_normalizedVortex a)
-    (Vortex.equation_normalizedVortex hm a)
-    (Vortex.tendsto_sectionValue_mul_inv_pow (f := default) one_lt_two
-      (Vortex.normalizedVortex_mem_framedFieldSpace hm default a 2)
-      (Vortex.contDiff_normalizedVortex a).continuous)
-    (Vortex.isZeroMultiplicity_sectionValue_normalizedVortex a)⟩
-
 /-- **Coercivity of the normal model modulo the moving kernel along a moving divisor.** There is
 `c > 0`, depending only on `m ≥ 1`, and for every bounded window `S` of divisor coordinates a
 constant `K ≥ 0`, with the following property. Let `σ : ℂ → ℂᵐ` be a `C¹` moving divisor in
@@ -144,7 +124,7 @@ slice `Ξ (w, ·)` and `Π_{σ w}` the orthogonal projection onto the weak kerne
   ≤ ∫ (|N|² + |P|²) + K δ ∫ (|Ξ|² + |Η|²)`,
 
 where `w = s + i t`. -/
-theorem exists_pos_forall_mul_add_integral_le_integral_familyNormalModel_add_normalizedVortex
+theorem exists_pos_forall_mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add
     {μ : Measure ℂ} [μ.IsAddHaarMeasure] (hm : 0 < m) :
     ∃ c > 0, ∀ S : Set (Fin m → ℂ), Bornology.IsBounded S → ∃ K, 0 ≤ K ∧
       ∀ σ : ℂ → Fin m → ℂ, ContDiff ℝ 1 σ →
@@ -166,7 +146,9 @@ theorem exists_pos_forall_mul_add_integral_le_integral_familyNormalModel_add_nor
             ‖Vortex.gaugeFixedAdjoint (Vortex.normalizedVortex (σ p.1)) (fun z ↦ Η (p.1, z)) p.2 +
               pairedBaseCoupling (fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1)‖ ^ 2) ∂μ.prod volume +
             K * δ * ∫ p, (‖Ξ p‖ ^ 2 + ‖Η p‖ ^ 2) ∂μ.prod volume := by
-  obtain ⟨c, hc, hgap⟩ := exists_pos_forall_mul_integral_norm_sq_le_normalizedVortex hm
+  obtain ⟨c, hc, hgap⟩ := open Vortex in
+    exists_pos_forall_mul_integral_norm_sq_le_integral_norm_sq_gaugeFixedAdjoint_normalizedVortex
+      (μ := volume) hm
   refine ⟨c, hc, fun S hS ↦ ?_⟩
   obtain ⟨B, hB⟩ :=
     Vortex.exists_norm_iteratedFDeriv_uncurry_normalizedVortex_le_of_isBounded hm hS 1
