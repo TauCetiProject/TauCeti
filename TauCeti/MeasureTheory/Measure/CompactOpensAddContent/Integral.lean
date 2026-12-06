@@ -156,14 +156,16 @@ private theorem sum_eq_sum_of_adapted {f : X → M} {ι κ : Type*}
 /-- The integral of a test function through its expansion by nonzero fibres; see
 `TauCeti.CompactOpensAddContent.integralAux_eq_sum` for its value on any adapted family. -/
 private noncomputable def integralAux (f : LocallyConstant X M) (hf : HasCompactSupport f) : M :=
-  ∑ m ∈ (exists_adapted hf).choose, μ ((exists_adapted hf).choose_spec.choose m) • m
+  ∑ m ∈ (exists_pairwiseDisjoint_compactOpens_cover hf).choose,
+    μ ((exists_pairwiseDisjoint_compactOpens_cover hf).choose_spec.choose m) • m
 
 private theorem integralAux_eq_sum {f : LocallyConstant X M}
     (hf : HasCompactSupport f) {ι : Type*} {s : Finset ι} {K : ι → CompactOpens X} {v : ι → M}
     (hK : (s : Set ι).PairwiseDisjoint fun i ↦ (K i : Set X)) (hv : ∀ i ∈ s, ∀ x ∈ K i, f x = v i)
     (hKf : ∀ x, f x ≠ 0 → ∃ i ∈ s, x ∈ K i) :
     integralAux μ f hf = ∑ i ∈ s, μ (K i) • v i := by
-  obtain ⟨hdisj, hv', hcov⟩ := (exists_adapted hf).choose_spec.choose_spec
+  obtain ⟨hdisj, hv', hcov⟩ :=
+    (exists_pairwiseDisjoint_compactOpens_cover hf).choose_spec.choose_spec
   exact sum_eq_sum_of_adapted μ hdisj hv' hcov hK hv hKf
 
 /-- **Naturality of the auxiliary integral.** Let `σ : A →+* B` and let `ν` be the `B`-valued
@@ -174,7 +176,7 @@ private theorem integralAux_comp_left {B N : Type*} [Semiring B] [AddCommMonoid 
     {f : LocallyConstant X M} (hf : HasCompactSupport f) {g : LocallyConstant X N}
     (hg : HasCompactSupport g) (hfg : ∀ x, g x = φ (f x)) :
     integralAux ν g hg = φ (integralAux μ f hf) := by
-  obtain ⟨s, K, hd, hv, hcov⟩ := exists_adapted hf
+  obtain ⟨s, K, hd, hv, hcov⟩ := exists_pairwiseDisjoint_compactOpens_cover hf
   rw [integralAux_eq_sum μ hf hd hv hcov,
     integralAux_eq_sum ν hg hd (v := φ) (fun m hm x hx ↦ by rw [hfg, hv m hm x hx])
       fun x hx ↦ hcov x fun h ↦ hx (by rw [hfg, h, map_zero]), map_sum]
@@ -194,7 +196,7 @@ private theorem integralAux_add {f g : LocallyConstant X M} (hf : HasCompactSupp
     ⟨fun x ↦ (f x, g x), f.isLocallyConstant.prodMk g.isLocallyConstant⟩
   have hF : HasCompactSupport F := hf.comp₂_left hg (m := Prod.mk) rfl
   have hFx (x : X) : F x = (f x, g x) := rfl
-  obtain ⟨s, K, hd, hv, hcov⟩ := exists_adapted hF
+  obtain ⟨s, K, hd, hv, hcov⟩ := exists_pairwiseDisjoint_compactOpens_cover hF
   have hv₁ (p : M × M) (hp : p ∈ s) (x : X) (hx : x ∈ K p) : f x = p.1 := by
     rw [← hv p hp x hx, hFx]
   have hv₂ (p : M × M) (hp : p ∈ s) (x : X) (hx : x ∈ K p) : g x = p.2 := by
@@ -238,7 +240,8 @@ theorem integral_eq_sum (f : compactlySupported A X M) {ι : Type*} {s : Finset 
 @[simp]
 theorem integral_zero_measure (f : compactlySupported A X M) :
     (0 : CompactOpensAddContent A X).integral f = 0 := by
-  obtain ⟨s, K, hd, hv, hcov⟩ := exists_adapted (mem_compactlySupported.1 f.property)
+  obtain ⟨s, K, hd, hv, hcov⟩ :=
+    exists_pairwiseDisjoint_compactOpens_cover (mem_compactlySupported.1 f.property)
   rw [integral_eq_sum _ f hd hv hcov]
   simp
 
@@ -294,7 +297,8 @@ theorem eq_integral_of_apply_compactOpenIndicator [T2Space X]
 @[simp]
 theorem integral_add_measure (ν : CompactOpensAddContent A X) (f : compactlySupported A X M) :
     (μ + ν).integral f = μ.integral f + ν.integral f := by
-  obtain ⟨s, K, hd, hv, hcov⟩ := exists_adapted (mem_compactlySupported.1 f.property)
+  obtain ⟨s, K, hd, hv, hcov⟩ :=
+    exists_pairwiseDisjoint_compactOpens_cover (mem_compactlySupported.1 f.property)
   rw [integral_eq_sum _ f hd hv hcov, integral_eq_sum μ f hd hv hcov,
     integral_eq_sum ν f hd hv hcov, ← Finset.sum_add_distrib]
   simp only [add_apply, add_smul]
@@ -303,7 +307,8 @@ theorem integral_add_measure (ν : CompactOpensAddContent A X) (f : compactlySup
 @[simp]
 theorem integral_smul_measure (c : A) (f : compactlySupported A X M) :
     (c • μ).integral f = c • μ.integral f := by
-  obtain ⟨s, K, hd, hv, hcov⟩ := exists_adapted (mem_compactlySupported.1 f.property)
+  obtain ⟨s, K, hd, hv, hcov⟩ :=
+    exists_pairwiseDisjoint_compactOpens_cover (mem_compactlySupported.1 f.property)
   rw [integral_eq_sum _ f hd hv hcov, integral_eq_sum μ f hd hv hcov, Finset.smul_sum]
   simp only [smul_apply, smul_assoc]
 
@@ -331,7 +336,8 @@ variable (A M) in
 theorem integral_dirac (x : X) :
     (dirac A x).integral = compactlySupported.evalₗ A M x := by
   ext f
-  obtain ⟨s, K, hd, hv, hcov⟩ := exists_adapted (mem_compactlySupported.1 f.property)
+  obtain ⟨s, K, hd, hv, hcov⟩ :=
+    exists_pairwiseDisjoint_compactOpens_cover (mem_compactlySupported.1 f.property)
   rw [integral_eq_sum _ f hd hv hcov, compactlySupported.evalₗ_apply]
   by_cases hf : (f : LocallyConstant X M) x = 0
   · -- Every term vanishes: either `x ∉ K p`, or `x ∈ K p` and `p = f x = 0`.
