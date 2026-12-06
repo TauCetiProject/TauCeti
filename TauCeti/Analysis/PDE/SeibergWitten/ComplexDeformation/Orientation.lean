@@ -35,13 +35,13 @@ family `u` of `c` vectors of `C`, the element of the determinant line correspond
 `(a₀ ∧ J₁ a₀ ∧ ⋯) ⊗ φ` under `LinearMap.detLineEquivOfIsCompl` lies in the complex orientation of
 `δ_ω`, for any functional `φ` positive on `(g, 0) ∧ (0, (√2 / 2) g ω) ∧ u₀ ∧ J′ u₀ ∧ ⋯`
 (`isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul`). With
-`g = 1`, `C = H⁰ ⊕ H⁺` and `uᵢ = (0, ρᵢ)` with each `ρᵢ` self-dual and pointwise orthogonal to
-`ω`, the frame of `C` is the frame `1` of `H⁰` followed by the frame `(ω_u, ρ₀, J′ ρ₀, …)` of `H⁺`:
-this is the complex orientation in the declared target order `H¹`, then `H⁰ ⊕ H⁺`. For
-`S¹ × S¹ × S²` with its product Kähler structure and `J ∂_s = ∂_t`, `H¹` has the frame `(ds, dt)`
-with `J₁ ds = dt` and `H⁰ ⊕ H⁺` the frame `(1, ω_u)`. The identification of the kernel and the
-cokernel with harmonic forms (Hodge theory) is not done here; the statement takes the complement
-`C` as a hypothesis, as
+`g = 1`, when `C = H⁰ ⊕ H⁺` is `J′`-stable (as the hypothesis on `C` requires) and
+`uᵢ = (0, ρᵢ)`, the frame of `C` is the frame `1` of `H⁰` followed by the frame
+`(ω_u, ρ₀, J′ ρ₀, …)` of `H⁺`: this is the complex orientation in the order `H¹`, then
+`H⁰ ⊕ H⁺`. For `S¹ × S¹ × S²` with its product Kähler structure and `J ∂_s = ∂_t`, `H¹` has the
+frame `(ds, dt)` with `J₁ ds = dt` and `H⁰ ⊕ H⁺` the frame `(1, ω_u)`. The identification of the
+kernel and the cokernel with harmonic forms (Hodge theory) is not done here; the statement takes
+the complement `C` as a hypothesis, as
 `TauCeti.SeibergWitten.sameRay_detLineEquivOfIsCompl_asdDeformationDetLineEquiv` does for `δ₀`.
 
 ## Main results
@@ -112,11 +112,10 @@ element of the determinant line corresponding under `LinearMap.detLineEquivOfIsC
 `(a₀ ∧ J₁ a₀ ∧ ⋯) ⊗ φ`, for a functional `φ` positive on `(g, 0) ∧ (0, η) ∧ u₀ ∧ J′ u₀ ∧ ⋯`,
 lies in the complex orientation of `δ_ω`.
 
-For `g = 1` the frame of `C` begins with `(1, ω_u)`. When `C` is `H⁰ ⊕ H⁺` and `uᵢ = (0, ρᵢ)`
-with each `ρᵢ` self-dual and pointwise orthogonal to `ω` (so that `J′ uᵢ` stays in `H⁺`), it is
-the frame `1` of `H⁰` followed by the frame `(ω_u, ρ₀, J′ ρ₀, …)` of `H⁺`, in the declared target
-order. For `S¹ × S¹ × S²` with its product Kähler structure and `J ∂_s = ∂_t`, `n = 1`, `c = 0`,
-and `H¹` has the frame `(ds, dt)` with `J₁ ds = dt`. -/
+For `g = 1` the frame of `C` begins with `(1, ω_u)`. When `C = H⁰ ⊕ H⁺` is `J′`-stable (as
+`hCJ` requires) and `uᵢ = (0, ρᵢ)`, it is the frame `1` of `H⁰` followed by the frame
+`(ω_u, ρ₀, J′ ρ₀, …)` of `H⁺`. For `S¹ × S¹ × S²` with its product Kähler structure and
+`J ∂_s = ∂_t`, `n = 1`, `c = 0`, and `H¹` has the frame `(ds, dt)` with `J₁ ds = dt`. -/
 theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul
     [FiniteDimensional ℝ (LinearMap.ker (complexDeformationOperator o J hJo))]
     {C : Submodule ℝ (SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o)}
