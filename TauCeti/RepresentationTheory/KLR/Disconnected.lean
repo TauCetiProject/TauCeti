@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Matrix.LiftAlgHom
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Two disconnected colours on two strands
@@ -51,6 +52,8 @@ other than `r`.
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
   §2.1, for the quiver Hecke algebras of disconnected colours.
 * R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.2, for the relations.
+* The corner construction follows `TauCeti.RepresentationTheory.KLR.SingleColour`
+  (`TauCeti.KLR.QuiverHeckeAlgebra.cornerNilHeckeEquiv`).
 -/
 
 public section
@@ -63,12 +66,6 @@ namespace TauCeti.KLR.QuiverHeckeAlgebra
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k)
-
-omit [Fintype I] [DecidableEq I] in
-private theorem comp_swap_eq_iff (s : Fin 2 → I) (a b : I) :
-    s ∘ Equiv.swap 0 1 = ![a, b] ↔ s = ![b, a] := by
-  rw [← cons_cons_comp_swap_zero_one b a ![]]
-  exact (Equiv.swap (0 : Fin 2) 1).surjective.injective_comp_right.eq_iff
 
 omit [Fintype I] [DecidableEq I] in
 private theorem vec_ne {i j : I} (hij : i ≠ j) : (![i, j] : Fin 2 → I) ≠ ![j, i] :=
@@ -191,7 +188,7 @@ private theorem matrixCrossing_mul_matrixIdempotent (t : k) (s : Fin 2 → I) :
     refine Matrix.ext fun a b => ?_
     fin_cases a <;> fin_cases b <;> simp [matrixCrossing]
   · rw [matrixIdempotent_of_ne h₁ h₂, matrixIdempotent_of_ne
-      (by rwa [Ne, comp_swap_eq_iff]) (by rwa [Ne, comp_swap_eq_iff])]
+      (by rwa [Ne, comp_swap_zero_one_eq_iff]) (by rwa [Ne, comp_swap_zero_one_eq_iff])]
     simp
 
 include hij in
@@ -391,6 +388,9 @@ private def pairDotEval : MvPolynomial (Fin 2) k →ₐ[k] QuiverHeckeAlgebra P 
 private theorem pairDotEval_X (r : Fin 2) : pairDotEval P hij (X r) = pairDot P i j r := by
   simp [pairDotEval]
 
+private theorem pairDotEval_C (a : k) : pairDotEval P hij (C a) = algebraMap k _ a := by
+  rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes]
+
 private theorem pairDotEval_mem (f : MvPolynomial (Fin 2) k) :
     pairDotEval P hij f ∈ Algebra.adjoin k (Set.range (pairDot P i j)) := by
   simp only [pairDotEval, AlgHom.comp_apply, Subalgebra.coe_val]
@@ -424,12 +424,18 @@ private theorem ofMatrix_single (a b : Fin 2) (f : MvPolynomial (Fin 2) k) :
     ofMatrix P hij hA (single a b f) = compress P hij (pairDotEval P hij f * unitR P hij a b) := by
   simp [ofMatrix]
 
+/-- `ofMatrix` on a sum of two matrices with a single nonzero entry. -/
+private theorem ofMatrix_single_add_single (a b c d : Fin 2) (f g : MvPolynomial (Fin 2) k) :
+    ofMatrix P hij hA (single a b f + single c d g) = compress P hij
+      (pairDotEval P hij f * unitR P hij a b + pairDotEval P hij g * unitR P hij c d) := by
+  rw [map_add, ofMatrix_single, ofMatrix_single, map_add]
+
 private theorem toMatrix_pairDotEval (f : MvPolynomial (Fin 2) k) :
     toMatrix P hij hA (pairDotEval P hij f) = diagonal fun _ => f := by
   induction f using MvPolynomial.induction_on with
   | C a =>
-    rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes, AlgHom.commutes, algebraMap_eq_diagonal]
-    rfl
+    rw [pairDotEval_C, AlgHom.commutes, algebraMap_eq_diagonal, Pi.algebraMap_def,
+      MvPolynomial.algebraMap_eq]
   | add p q hp hq => rw [map_add, map_add, hp, hq, diagonal_add]
   | mul_X p r hp =>
     rw [map_mul, map_mul, hp, pairDotEval_X]
@@ -462,17 +468,14 @@ private theorem ofMatrix_toMatrix_compress (x : QuiverHeckeAlgebra P 2) :
     · simp [ofMatrix_single, unitR, hne.symm]
     · rw [AlgHom.comp_apply, toMatrix_e, ← compress_mul_e_add_e P hij]
       simp [mul_add, h₁, h₂]
-  · rw [AlgHom.comp_apply, toMatrix_y, ← sum_single_eq_diagonal, Fin.sum_univ_two, map_add,
-      ofMatrix_single, ofMatrix_single]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, pairDotEval_X]
-    rw [← map_add, ← compress_mul_e_add_e P hij (y r)]
+  · rw [AlgHom.comp_apply, toMatrix_y, ← sum_single_eq_diagonal, Fin.sum_univ_two,
+      ofMatrix_single_add_single, ← compress_mul_e_add_e P hij (y r)]
     congr 1
-    simp [unitR, pairDot, add_mul, mul_add, mul_assoc, e_mul_e, hne, hne.symm, Fin.rev_rev]
-  · rw [AlgHom.comp_apply, toMatrix_psi, map_add, ofMatrix_single, ofMatrix_single, ← map_add,
-      ← compress_mul_e_add_e P hij (psi r), eq_zero_of_two r, ← MvPolynomial.algebraMap_eq,
-      AlgHom.commutes]
+    simp [unitR, pairDot, pairDotEval_X, add_mul, mul_add, mul_assoc, e_mul_e, hne, hne.symm]
+  · rw [AlgHom.comp_apply, toMatrix_psi, ofMatrix_single_add_single,
+      ← compress_mul_e_add_e P hij (psi r), eq_zero_of_two r]
     congr 1
-    simp [unitR, mul_add, map_one, one_mul, Algebra.smul_def, ← mul_assoc, ← map_mul]
+    simp [unitR, mul_add, Algebra.smul_def, ← mul_assoc, ← map_mul]
 
 /-- On two strands, the corner `(e(ij) + e(ji)) R₂ (e(ij) + e(ji))` of a pair of disconnected
 colours, which is the fixed-content algebra `R(αᵢ + αⱼ)`, is the algebra of `2 × 2` matrices over
@@ -484,10 +487,9 @@ def cornerMatrixEquiv :
       (toMatrix_e_add_e P hij hA))
     (ofMatrix P hij hA)
     (Matrix.algHom_ext fun a b f => by
-      rw [AlgHom.comp_apply, ofMatrix_single, IsIdempotentElem.restrictCorner_compressAlgHom,
-        map_mul, toMatrix_pairDotEval, toMatrix_unitR, AlgHom.id_apply]
-      refine Matrix.ext fun c d => ?_
-      simp [Matrix.single_apply])
+      rw [AlgHom.comp_apply, ofMatrix_single, IsIdempotentElem.restrictCorner_compressAlgHom]
+      ext c d
+      simp [toMatrix_pairDotEval, toMatrix_unitR, single_apply])
     (AlgHom.ext fun x => by
       rw [AlgHom.comp_apply, IsIdempotentElem.restrictCorner_apply, ofMatrix_toMatrix_compress,
         IsIdempotentElem.compressAlgHom_val, AlgHom.id_apply])
@@ -497,6 +499,10 @@ theorem cornerMatrixEquiv_apply (x : (isIdempotentElem_e_add_e P hij).Corner) :
     cornerMatrixEquiv P hij hA x = toMatrix P hij hA x.val := by
   simp [cornerMatrixEquiv]
 
+private theorem cornerMatrixEquiv_symm_apply (M : Matrix (Fin 2) (Fin 2) (MvPolynomial (Fin 2) k)) :
+    (cornerMatrixEquiv P hij hA).symm M = ofMatrix P hij hA M := by
+  rw [cornerMatrixEquiv, AlgEquiv.ofAlgHom_symm_apply]
+
 /-- The matrix units of `Mat₂(k[y₁, y₂])` correspond to `e(ij)`, `t⁻¹ ψ₁ e(ji)`, `ψ₁ e(ij)` and
 `e(ji)` in the corner. -/
 theorem val_cornerMatrixEquiv_symm_single_one (a b : Fin 2) :
@@ -504,7 +510,7 @@ theorem val_cornerMatrixEquiv_symm_single_one (a b : Fin 2) :
       ![![e ![i, j], (↑(P.t i j hij)⁻¹ : k) • (psi 0 * e ![j, i])],
         ![psi 0 * e ![i, j], e ![j, i]]] a b := by
   have hne := vec_ne hij
-  rw [cornerMatrixEquiv, AlgEquiv.ofAlgHom_symm_apply, ofMatrix_single, map_one, one_mul,
+  rw [cornerMatrixEquiv_symm_apply, ofMatrix_single, map_one, one_mul,
     IsIdempotentElem.val_compressAlgHom]
   fin_cases a <;> fin_cases b <;> simp [unitR, add_mul, e_mul_psi_mul, hne, hne.symm]
 
@@ -513,10 +519,9 @@ theorem val_cornerMatrixEquiv_symm_diagonal_X (r : Fin 2) :
     ((cornerMatrixEquiv P hij hA).symm (diagonal fun _ => X r)).val =
       y r * e ![i, j] + y r.rev * e ![j, i] := by
   have hne := vec_ne hij
-  rw [cornerMatrixEquiv, AlgEquiv.ofAlgHom_symm_apply, ← sum_single_eq_diagonal, Fin.sum_univ_two,
-    map_add, ofMatrix_single, ofMatrix_single, pairDotEval_X, ← map_add,
-    IsIdempotentElem.val_compressAlgHom]
-  simp [unitR, pairDot, add_mul, mul_add, mul_assoc, e_mul_y_mul, hne, hne.symm]
+  rw [cornerMatrixEquiv_symm_apply, ← sum_single_eq_diagonal, Fin.sum_univ_two,
+    ofMatrix_single_add_single, IsIdempotentElem.val_compressAlgHom]
+  simp [unitR, pairDot, pairDotEval_X, add_mul, mul_add, mul_assoc, e_mul_y_mul, hne, hne.symm]
 
 /-- The map `toMatrix` is surjective. -/
 theorem toMatrix_surjective : Function.Surjective (toMatrix P hij hA) :=

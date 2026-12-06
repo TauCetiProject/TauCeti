@@ -48,20 +48,17 @@ variable (σ : A →ₐ[R] B) (ε : n → n → B)
 `σ : A →ₐ[R] B` and a system of matrix units `ε` of `B` commuting with the image of `σ`. It sends
 `M` to `∑ a, ∑ b, σ (M a b) * ε a b`. -/
 def liftAlgHom : Matrix n n A →ₐ[R] B :=
+  let L := liftLinear R fun a b => LinearMap.mulRight R (ε a b) ∘ₗ σ.toLinearMap
   have hsingle (a b c d : n) (x y : A) :
-      liftLinear R (fun a b => LinearMap.mulRight R (ε a b) ∘ₗ σ.toLinearMap)
-          (single a b x * single c d y) =
-        liftLinear R (fun a b => LinearMap.mulRight R (ε a b) ∘ₗ σ.toLinearMap) (single a b x) *
-          liftLinear R (fun a b => LinearMap.mulRight R (ε a b) ∘ₗ σ.toLinearMap)
-            (single c d y) := by
-    simp only [liftLinear_single, LinearMap.coe_comp, Function.comp_apply, AlgHom.toLinearMap_apply,
-      LinearMap.mulRight_apply]
+      L (single a b x * single c d y) = L (single a b x) * L (single c d y) := by
+    simp only [L, liftLinear_single, LinearMap.coe_comp, Function.comp_apply,
+      AlgHom.toLinearMap_apply, LinearMap.mulRight_apply]
     rw [mul_assoc, ← mul_assoc (ε a b), ← (hcomm y a b).eq, mul_assoc, ← mul_assoc, hε]
     by_cases hbc : b = c
     · subst hbc
       simp [single_mul_single_same, map_mul]
     · simp [hbc]
-  AlgHom.ofLinearMap (liftLinear R (fun a b => LinearMap.mulRight R (ε a b) ∘ₗ σ.toLinearMap))
+  AlgHom.ofLinearMap L
     (by
       rw [liftLinear_apply]
       simp_rw [Matrix.one_apply]
