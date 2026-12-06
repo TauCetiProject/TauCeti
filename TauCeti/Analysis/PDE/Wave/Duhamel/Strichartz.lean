@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Wave.Duhamel.Basic
 public import TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz
 public import TauCeti.Analysis.PDE.Wave.InhomogeneousStrichartz
-public import TauCeti.Analysis.PDE.Wave.WeakSolution
 import TauCeti.Analysis.PDE.Wave.Sobolev.Strichartz
 import TauCeti.Analysis.PDE.Wave.TimeExponentTwo
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
@@ -184,9 +184,8 @@ private theorem IsWaveSolutionOn.ae_restrict_eLpNorm_eq_waveDuhamelSolution
     ∀ᵐ t ∂volume.restrict (Set.Icc 0 T),
       eLpNorm (u t) r volume = eLpNorm (waveDuhamelSolution F (u 0) (u' 0) G t) r volume :=
   ae_restrict_of_forall_mem measurableSet_Icc fun t ht ↦ by
-    rw [hu.eq_waveDuhamelSolution ⟨le_rfl, ht.1.trans ht.2⟩ ht (hG.mono_set (by
-      rw [Set.uIcc_of_le ht.1]
-      exact Set.Icc_subset_Icc le_rfl ht.2)).intervalIntegrable]
+    have hsub := Set.uIcc_subset_Icc ⟨le_rfl, ht.1.trans ht.2⟩ ht
+    rw [hu.eq_waveDuhamelSolution hsub (hG.mono_set hsub).intervalIntegrable]
 
 end TauCeti
 
