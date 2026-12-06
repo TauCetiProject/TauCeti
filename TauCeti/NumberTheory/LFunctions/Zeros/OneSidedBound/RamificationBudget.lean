@@ -38,7 +38,7 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData 
 
 /-- The logarithm of the large scale is at most the short cutoff. -/
 theorem log_b_le_cutoff : log (D.b : ℝ) ≤ x :=
-  (le_self_pow₀ (by linarith [D.sixty_four_le_log_b]) (by decide : 100 ≠ 0)).trans D.log_b_pow_le
+  by simpa only [pow_one] using D.log_b_pow_le_cutoff (k := 1) (by decide)
 
 /-- The level prime is at least `b ^ m`, where `m = 2 ^ e` is the chain length. -/
 theorem pow_chainLength_le_level : D.b ^ (2 ^ D.e : ℕ) ≤ D.N := by
@@ -80,9 +80,7 @@ theorem pow_chainLength_le_level : D.b ^ (2 ^ D.e : ℕ) ≤ D.N := by
 `m` is the length of the chain. -/
 theorem log_levelPrime_le : log (D.N : ℝ) ≤ 30 * (2 : ℝ) ^ D.e * log (D.b : ℝ) := by
   have hL := D.sixty_four_le_log_b
-  have hLx : log (D.b : ℝ) ≤ x := calc
-    _ ≤ log (D.b : ℝ) ^ 100 := le_self_pow₀ (by linarith) (by decide)
-    _ ≤ _ := D.log_b_pow_le
+  have hLx := D.log_b_le_cutoff
   have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
   have hd : (P.d : ℝ) ≤ D.x₁ := calc
     _ ≤ P.constantBound vacuumBound :=
@@ -112,9 +110,7 @@ theorem log_levelPrime_le : log (D.N : ℝ) ≤ 30 * (2 : ℝ) ^ D.e * log (D.b 
 theorem pow_101_le_level : D.b ^ 101 ≤ D.N := by
   have hx₀ : (10 : ℝ) ^ 8 ≤ x := calc
     _ ≤ log (D.b : ℝ) ^ (8 : ℕ) := by gcongr; linarith [D.sixty_four_le_log_b]
-    _ ≤ log (D.b : ℝ) ^ (100 : ℕ) :=
-      pow_le_pow_right₀ (by linarith [D.sixty_four_le_log_b]) (by decide)
-    _ ≤ x := D.log_b_pow_le
+    _ ≤ x := D.log_b_pow_le_cutoff (by decide)
   have hm := ten_thousand_le_chainLength (by exact_mod_cast hx₀) D.chainLength_sq_mem.1
   exact (pow_le_pow_right₀ D.b_pos (by omega : 101 ≤ (2 : ℕ) ^ D.e)).trans
     D.pow_chainLength_le_level

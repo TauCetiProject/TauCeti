@@ -180,10 +180,8 @@ is rounded. -/
 theorem theta_add_log_levelPrime_le : Chebyshev.theta D.x₁ + log (D.N : ℝ) ≤ D.b := by
   have hL := D.sixty_four_le_log_b
   have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
-  have hLx₁ : log (D.b : ℝ) ≤ D.x₁ := calc
-    _ ≤ log (D.b : ℝ) ^ 100 := le_self_pow₀ (by linarith) (by decide)
-    _ ≤ x := D.log_b_pow_le
-    _ ≤ D.x₁ := Nat.cast_le.mpr hxx₁
+  have hLx₁ : log (D.b : ℝ) ≤ D.x₁ :=
+    D.log_b_le_cutoff.trans (Nat.cast_le.mpr hxx₁)
   have hm : (2 : ℝ) ^ D.e ≤ D.x₁ := by
     exact_mod_cast D.chainLength_le_cutoff.trans hxx₁
   have hlog4 : log (4 : ℝ) ≤ 2 := by

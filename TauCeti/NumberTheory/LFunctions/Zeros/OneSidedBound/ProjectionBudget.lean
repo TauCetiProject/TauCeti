@@ -53,8 +53,7 @@ theorem log_classCount_add_four_mul_log_reductionOrder_le {P : Parameters}
       rw [pow_succ (log (D.b : ℝ)) 2]
       gcongr
       exact (by norm_num : (88 : ℝ) ≤ 64 ^ 2).trans (pow_le_pow_left₀ (by norm_num) hL _)
-    _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith) (by decide)
-    _ ≤ x := D.log_b_pow_le
+    _ ≤ x := D.log_b_pow_le_cutoff (by decide)
   have hx : (2 : ℝ) ≤ x := by linarith
   have hfr : (f : ℝ) * (r : ℝ) ^ 2 ≤ (x : ℝ) ^ 26 := by
     refine D.place_count_mul_rank_sq_le ?_
