@@ -305,8 +305,8 @@ theorem isStrictlyUnital_typeAABoxTensorModule [CharP R 2] (N : TypeDStructure d
   refine (UngradedAInfinityRightModule.isStrictlyUnital_iff _).2 fun n hn c l s hl =>
     LinearMap.ext fun φ => Subtype.ext ?_
   rw [coe_typeAABoxTensorModule_act_apply, typeAABoxAct_def,
-    (hMm.matrix X).twistedLeftAct_eq_zero _ hn (l := Fin.rev l) (s := s) (by simp [hl])]
-  rfl
+    (hMm.matrix X).twistedLeftAct_eq_zero _ hn (l := Fin.rev l) (s := s) (by simp [hl]),
+    LinearMap.zero_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero]
 
 end StrictUnit
 
