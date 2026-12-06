@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Twist
+public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 
 /-!
@@ -121,19 +123,15 @@ theorem exists_hasFDerivAt_eqOn_comp_momentTwist (h₁ : σ₁.HamiltonianTorusD
       (range fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ E)))) {Φ : M₁ → M₂}
     (hΦ : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ W →
       ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ Φ x)
-    (hΦσ : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ W →
-      ∀ v w : TangentSpace 𝓘(ℝ, E₁) x, SmoothBundleForm.eval₂ σ₂ (Φ x)
-        (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Φ x v) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Φ x w) =
-          SmoothBundleForm.eval₂ σ₁ x v w)
+    (hΦσ : σ₁.IsSymplecticMapOn σ₂ Φ
+      ((fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' W))
     (hΦg : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ W →
       ∀ g : G, Φ (g • x) = g • Φ x)
     (hμΦ : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ W → μ₂ (Φ x) = μ₁ x)
     (Ψ : PartialDiffeomorph 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) M₁ M₂ ∞)
     (hΨt : (fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ E)) ⁻¹' W ⊆ Ψ.target)
     (hΨg : ∀ g : G, ∀ x ∈ Ψ.source, g • x ∈ Ψ.source ∧ Ψ (g • x) = g • Ψ x)
-    (hΨσ : ∀ x ∈ Ψ.source, ∀ v w : TangentSpace 𝓘(ℝ, E₁) x,
-      SmoothBundleForm.eval₂ σ₂ (Ψ x) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Ψ x v)
-        (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Ψ x w) = SmoothBundleForm.eval₂ σ₁ x v w)
+    (hΨσ : σ₁.IsSymplecticMapOn σ₂ Ψ Ψ.source)
     (hμΨ : ∀ x ∈ Ψ.source, μ₂ (Ψ x) = μ₁ x) :
     ∃ (k : StrongDual ℝ E → E) (F : StrongDual ℝ E → ℝ), ContDiffOn ℝ ∞ k W ∧
       ContDiffOn ℝ ∞ F W ∧
@@ -152,18 +150,11 @@ theorem exists_hasFDerivAt_eqOn_comp_momentTwist (h₁ : σ₁.HamiltonianTorusD
   have hd {x : M₁} (hx : (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ W) :
       MDifferentiableAt 𝓘(ℝ, E₂) 𝓘(ℝ, E₁) Ψ.symm (Φ x) :=
     Ψ.symm.mdifferentiableAt (by simp) (ht hx)
-  -- `K` is symplectic: `Ψ` pulls `σ₂` back to `σ₁` and its differential undoes that of `Ψ⁻¹`.
-  have hKσ (x : M₁) (hx : (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ W)
-      (v w : TangentSpace 𝓘(ℝ, E₁) x) :
-      SmoothBundleForm.eval₂ σ₁ ((Ψ.symm ∘ Φ) x)
-        (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₁) (Ψ.symm ∘ Φ) x v)
-        (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₁) (Ψ.symm ∘ Φ) x w) =
-      SmoothBundleForm.eval₂ σ₁ x v w := by
-    have hΦd := (hΦ x hx).mdifferentiableAt (by simp)
-    rw [mfderiv_comp x (hd hx) hΦd, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, comp_apply, ← hΨσ _ (hs hx),
-      Ψ.mfderiv_apply_mfderiv_symm_apply (by simp) (ht hx),
-      Ψ.mfderiv_apply_mfderiv_symm_apply (by simp) (ht hx), hri (ht hx), hΦσ x hx]
+  -- `K` is symplectic, as a composite of `Φ` with the inverse of the symplectic `Ψ`.
+  have hKσ : σ₁.IsSymplecticMapOn σ₁ (Ψ.symm ∘ Φ)
+      ((fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' W) :=
+    (Ψ.isSymplecticMapOn_symm hΨσ (by simp)).comp hΦσ (fun _ hx ↦ ht hx) (fun _ hx ↦ hd hx)
+      fun x hx ↦ (hΦ x hx).mdifferentiableAt (by simp)
   -- `K` is equivariant: `Ψ⁻¹` is equivariant on the target, since `Ψ` is on the source.
   have hKg (x : M₁) (hx : (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ W)
       (g : G) : (Ψ.symm ∘ Φ) (g • x) = g • (Ψ.symm ∘ Φ) x := by
@@ -175,7 +166,7 @@ theorem exists_hasFDerivAt_eqOn_comp_momentTwist (h₁ : σ₁.HamiltonianTorusD
     exists_hasFDerivAt_eqOn_momentTwist_of_subset_interior_convexHull_range h₁ hσ₁ hdim₁ hW hWc
       hWΔ (Φ := Ψ.symm ∘ Φ)
       (fun x hx ↦ (Ψ.symm.contMDiffOn.contMDiffAt (Ψ.open_target.mem_nhds (ht hx))).comp x
-        (hΦ x hx)) hKσ hKg
+        (hΦ x hx)) (fun _ hx ↦ hKσ.apply hx) hKg
       (fun x hx ↦ by rw [comp_apply, ← hμΨ _ (hs hx), hri (ht hx), hμΦ x hx])
   refine ⟨k, F, hk, hFs, hF, fun x hx ↦ ?_⟩
   rw [comp_apply, ← hEq hx, comp_apply, hri (ht hx)]
@@ -185,27 +176,23 @@ omit [IsTopologicalGroup G] [CompactSpace G] [PreconnectedSpace G] [T2Space M₁
 /-- A partial diffeomorphism `Ψ` pulling `σ₂` back to `σ₁`, composed with the moment twist of a
 smooth gradient `k` on all of `𝔤*`, is smooth and pulls `σ₂` back to `σ₁` at every `x` whose twist
 lies in the source of `Ψ`. -/
-private theorem contMDiffAt_comp_momentTwist_and_eval₂ (h₁ : σ₁.HamiltonianTorusData μ₁)
-    (Ψ : PartialDiffeomorph 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) M₁ M₂ ∞)
-    (hΨσ : ∀ x ∈ Ψ.source, ∀ v w : TangentSpace 𝓘(ℝ, E₁) x,
-      SmoothBundleForm.eval₂ σ₂ (Ψ x) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Ψ x v)
-        (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Ψ x w) = SmoothBundleForm.eval₂ σ₁ x v w)
+private theorem contMDiffAt_comp_momentTwist_and_isSymplecticMapOn
+    (h₁ : σ₁.HamiltonianTorusData μ₁) (Ψ : PartialDiffeomorph 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) M₁ M₂ ∞)
+    (hΨσ : σ₁.IsSymplecticMapOn σ₂ Ψ Ψ.source)
     {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ} (hk : ContDiff ℝ ∞ k)
-    (hF : ∀ c, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) {x : M₁}
-    (hx : momentTwist I G μ₁ k x ∈ Ψ.source) :
-    ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ (Ψ ∘ momentTwist I G μ₁ k) x ∧
-      ∀ v w : TangentSpace 𝓘(ℝ, E₁) x, SmoothBundleForm.eval₂ σ₂ ((Ψ ∘ momentTwist I G μ₁ k) x)
-        (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) (Ψ ∘ momentTwist I G μ₁ k) x v)
-        (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) (Ψ ∘ momentTwist I G μ₁ k) x w) =
-          SmoothBundleForm.eval₂ σ₁ x v w := by
-  have hT : ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₁) ∞ (momentTwist I G μ₁ k) x :=
+    (hF : ∀ c, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) :
+    (∀ x ∈ momentTwist I G μ₁ k ⁻¹' Ψ.source,
+      ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ (Ψ ∘ momentTwist I G μ₁ k) x) ∧
+      σ₁.IsSymplecticMapOn σ₂ (Ψ ∘ momentTwist I G μ₁ k) (momentTwist I G μ₁ k ⁻¹' Ψ.source) := by
+  have hT (x : M₁) : ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₁) ∞ (momentTwist I G μ₁ k) x :=
     contMDiffAt_momentTwist (n := ⊤)
       h₁.toIsMomentMap.contMDiff_toContinuousLinearMap.contMDiffAt hk.contDiffAt
-  refine ⟨(Ψ.contMDiffOn.contMDiffAt (Ψ.open_source.mem_nhds hx)).comp x hT, fun v w ↦ ?_⟩
-  rw [mfderiv_comp x (Ψ.mdifferentiableAt (by simp) hx) (hT.mdifferentiableAt (by simp)),
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, comp_apply, hΨσ _ hx,
-    h₁.eval₂_mfderiv_momentTwist_of_hasFDerivAt (Eventually.of_forall hF)
-      (hk.differentiable (by simp) _)]
+  refine ⟨fun x hx ↦ (Ψ.contMDiffOn.contMDiffAt (Ψ.open_source.mem_nhds hx)).comp x (hT x),
+    hΨσ.comp (SmoothTwoForm.isSymplecticMapOn_iff.2 fun x _ ↦
+      h₁.eval₂_mfderiv_momentTwist_of_hasFDerivAt (Eventually.of_forall hF)
+        (hk.differentiable (by simp) _)) (fun _ hx ↦ hx)
+      (fun _ hx ↦ Ψ.mdifferentiableAt (by simp) hx)
+      fun x _ ↦ (hT x).mdifferentiableAt (by simp)⟩
 
 omit [I.Boundaryless] [T2Space G] [IsTopologicalGroup G] [CompactSpace G] [PreconnectedSpace G]
   [T2Space M₁] [CompactSpace M₁] [PreconnectedSpace M₁] [FaithfulSMul G M₁] in
@@ -215,23 +202,20 @@ map with these properties over `P ∪ Q`, equal to `Φ₁` over `P` and to `Φ�
 theorem exists_eqOn_eqOn_of_eqOn_inter (h₁ : σ₁.HamiltonianTorusData μ₁)
     {P Q : Set (StrongDual ℝ E)} (hP : IsOpen P) {Φ₁ Φ₂ : M₁ → M₂}
     (hΦ₁ : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ P →
-      ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ Φ₁ x ∧
-      (∀ v w : TangentSpace 𝓘(ℝ, E₁) x, SmoothBundleForm.eval₂ σ₂ (Φ₁ x)
-        (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Φ₁ x v) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Φ₁ x w) =
-          SmoothBundleForm.eval₂ σ₁ x v w) ∧ (∀ g : G, Φ₁ (g • x) = g • Φ₁ x) ∧ μ₂ (Φ₁ x) = μ₁ x)
+      ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ Φ₁ x ∧ (∀ g : G, Φ₁ (g • x) = g • Φ₁ x) ∧ μ₂ (Φ₁ x) = μ₁ x)
+    (hΦ₁σ : σ₁.IsSymplecticMapOn σ₂ Φ₁
+      ((fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' P))
     (hQ : IsOpen Q)
     (hΦ₂ : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ Q →
-      ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ Φ₂ x ∧
-      (∀ v w : TangentSpace 𝓘(ℝ, E₁) x, SmoothBundleForm.eval₂ σ₂ (Φ₂ x)
-        (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Φ₂ x v) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Φ₂ x w) =
-          SmoothBundleForm.eval₂ σ₁ x v w) ∧ (∀ g : G, Φ₂ (g • x) = g • Φ₂ x) ∧ μ₂ (Φ₂ x) = μ₁ x)
+      ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ Φ₂ x ∧ (∀ g : G, Φ₂ (g • x) = g • Φ₂ x) ∧ μ₂ (Φ₂ x) = μ₁ x)
+    (hΦ₂σ : σ₁.IsSymplecticMapOn σ₂ Φ₂
+      ((fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' Q))
     (hagree : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ P →
       (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ Q → Φ₁ x = Φ₂ x) :
     ∃ Θ : M₁ → M₂, (∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ P ∪ Q →
-      ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ Θ x ∧
-      (∀ v w : TangentSpace 𝓘(ℝ, E₁) x, SmoothBundleForm.eval₂ σ₂ (Θ x)
-        (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Θ x v) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Θ x w) =
-          SmoothBundleForm.eval₂ σ₁ x v w) ∧ (∀ g : G, Θ (g • x) = g • Θ x) ∧ μ₂ (Θ x) = μ₁ x) ∧
+      ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ Θ x ∧ (∀ g : G, Θ (g • x) = g • Θ x) ∧ μ₂ (Θ x) = μ₁ x) ∧
+      σ₁.IsSymplecticMapOn σ₂ Θ
+        ((fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' (P ∪ Q)) ∧
       EqOn Θ Φ₁ ((fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' P) ∧
       EqOn Θ Φ₂
         ((fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' (Q \ P)) := by
@@ -252,20 +236,21 @@ theorem exists_eqOn_eqOn_of_eqOn_inter (h₁ : σ₁.HamiltonianTorusData μ₁)
     by_cases hyP : p y ∈ P
     · simp only [hΘ, hyP, ↓reduceIte, hagree y hyP hy]
     · simp only [hΘ, hyP, ↓reduceIte]
-  refine ⟨Θ, fun x hx ↦ ⟨?_, fun v w ↦ ?_, fun g ↦ ?_, ?_⟩,
+  refine ⟨Θ, fun x hx ↦ ⟨?_, fun g ↦ ?_, ?_⟩,
+    SmoothTwoForm.isSymplecticMapOn_iff.2 fun x (hx : p x ∈ P ∪ Q) v w ↦ ?_,
     fun x (hx : p x ∈ P) ↦ by simp only [hΘ, hx, ↓reduceIte],
     fun x (hx : p x ∈ Q \ P) ↦ by simp only [hΘ, hx.2, ↓reduceIte]⟩
   · rcases hloc x hx with ⟨hE, hxP⟩ | ⟨hE, hxQ⟩
     exacts [(hΦ₁ x hxP).1.congr_of_eventuallyEq hE, (hΦ₂ x hxQ).1.congr_of_eventuallyEq hE]
-  · rcases hloc x hx with ⟨hE, hxP⟩ | ⟨hE, hxQ⟩ <;> rw [hE.mfderiv_eq, hE.eq_of_nhds]
-    exacts [(hΦ₁ x hxP).2.1 v w, (hΦ₂ x hxQ).2.1 v w]
   -- Equivariance and the moment map are pointwise, and `g • x` lies over the same point as `x`.
   · by_cases hxP : p x ∈ P
-    · simp only [hΘ, hpg, hxP, ↓reduceIte, (hΦ₁ x hxP).2.2.1]
-    · simp only [hΘ, hpg, hxP, ↓reduceIte, (hΦ₂ x (hx.resolve_left hxP)).2.2.1]
+    · simp only [hΘ, hpg, hxP, ↓reduceIte, (hΦ₁ x hxP).2.1]
+    · simp only [hΘ, hpg, hxP, ↓reduceIte, (hΦ₂ x (hx.resolve_left hxP)).2.1]
   · by_cases hxP : p x ∈ P
-    · simp only [hΘ, hxP, ↓reduceIte, (hΦ₁ x hxP).2.2.2]
-    · simp only [hΘ, hxP, ↓reduceIte, (hΦ₂ x (hx.resolve_left hxP)).2.2.2]
+    · simp only [hΘ, hxP, ↓reduceIte, (hΦ₁ x hxP).2.2]
+    · simp only [hΘ, hxP, ↓reduceIte, (hΦ₂ x (hx.resolve_left hxP)).2.2]
+  · rcases hloc x hx with ⟨hE, hxP⟩ | ⟨hE, hxQ⟩ <;> rw [hE.mfderiv_eq, hE.eq_of_nhds]
+    exacts [hΦ₁σ.apply hxP v w, hΦ₂σ.apply hxQ v w]
 
 /-- **Gluing two local isomorphisms of a symplectic toric manifold across the interior of the
 polytope.** Let a torus `G` act smoothly and effectively on a compact connected symplectic manifold
@@ -286,10 +271,8 @@ theorem exists_gluing_of_inter_subset_interior_convexHull_range
       (range fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ E)))) {Φ : M₁ → M₂}
     (hΦ : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ U →
       ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ Φ x)
-    (hΦσ : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ U →
-      ∀ v w : TangentSpace 𝓘(ℝ, E₁) x, SmoothBundleForm.eval₂ σ₂ (Φ x)
-        (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Φ x v) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Φ x w) =
-          SmoothBundleForm.eval₂ σ₁ x v w)
+    (hΦσ : σ₁.IsSymplecticMapOn σ₂ Φ
+      ((fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' U))
     (hΦg : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ U →
       ∀ g : G, Φ (g • x) = g • Φ x)
     (hμΦ : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ U → μ₂ (Φ x) = μ₁ x)
@@ -298,19 +281,15 @@ theorem exists_gluing_of_inter_subset_interior_convexHull_range
     (hΨt : (fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ E)) ⁻¹' (U ∩ V) ⊆
       Ψ.target)
     (hΨg : ∀ g : G, ∀ x ∈ Ψ.source, g • x ∈ Ψ.source ∧ Ψ (g • x) = g • Ψ x)
-    (hΨσ : ∀ x ∈ Ψ.source, ∀ v w : TangentSpace 𝓘(ℝ, E₁) x,
-      SmoothBundleForm.eval₂ σ₂ (Ψ x) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Ψ x v)
-        (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Ψ x w) = SmoothBundleForm.eval₂ σ₁ x v w)
+    (hΨσ : σ₁.IsSymplecticMapOn σ₂ Ψ Ψ.source)
     (hμΨ : ∀ x ∈ Ψ.source, μ₂ (Ψ x) = μ₁ x) {A B : Set (StrongDual ℝ E)} (hA : IsClosed A)
     (hB : IsClosed B) (hAU : A ⊆ U) (hBV : B ⊆ V) :
     ∃ (Θ : M₁ → M₂) (O O_A O_B : Set (StrongDual ℝ E)), IsOpen O ∧ A ∪ B ⊆ O ∧ IsOpen O_A ∧
       A ⊆ O_A ∧ IsOpen O_B ∧ B \ U ⊆ O_B ∧
       (∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ O →
         ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ Θ x) ∧
-      (∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ O →
-        ∀ v w : TangentSpace 𝓘(ℝ, E₁) x, SmoothBundleForm.eval₂ σ₂ (Θ x)
-          (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Θ x v) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Θ x w) =
-            SmoothBundleForm.eval₂ σ₁ x v w) ∧
+      σ₁.IsSymplecticMapOn σ₂ Θ
+        ((fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' O) ∧
       (∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ O →
         ∀ g : G, Θ (g • x) = g • Θ x) ∧
       (∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ O → μ₂ (Θ x) = μ₁ x) ∧
@@ -319,7 +298,7 @@ theorem exists_gluing_of_inter_subset_interior_convexHull_range
   set p : M₁ → StrongDual ℝ E := fun x ↦ LinearMap.toContinuousLinearMap (μ₁ x)
   -- Over `U ∩ V`, `Φ = Ψ ∘ φ_k` for the gradient `k` of a smooth `F`.
   obtain ⟨k, F, hk, -, hF, hEq⟩ := h₁.exists_hasFDerivAt_eqOn_comp_momentTwist hσ₁ hdim₁
-    (hU.inter hV) hUVc hUVΔ (fun x hx ↦ hΦ x hx.1) (fun x hx ↦ hΦσ x hx.1)
+    (hU.inter hV) hUVc hUVΔ (fun x hx ↦ hΦ x hx.1) (hΦσ.mono fun _ hx ↦ hx.1)
     (fun x hx ↦ hΦg x hx.1) (fun x hx ↦ hμΦ x hx.1) Ψ hΨt hΨg hΨσ hμΨ
   -- Shrink `U` and `V` to neighbourhoods `A'` of `A` and `B'` of `B`, and cut `k` off to a
   -- gradient `k'` on `𝔤*` equal to `k` over `cl A' ∩ cl B'` and to `0` off a closed `D ⊆ U ∩ V`.
@@ -336,24 +315,24 @@ theorem exists_gluing_of_inter_subset_interior_convexHull_range
     congrArg LinearMap.toContinuousLinearMap (apply_momentTwist_eq h₁.apply_smul_eq k' x)
   have hTs {x : M₁} (hx : p x ∈ V) : T x ∈ Ψ.source := hΨs (mem_preimage.2 ((hpT x).symm ▸ hx))
   have hTg (g : G) (x : M₁) : T (g • x) = g • T x := momentTwist_smul h₁.apply_smul_eq k' g x
+  obtain ⟨hΨT, hΨTσ⟩ := contMDiffAt_comp_momentTwist_and_isSymplecticMapOn h₁ Ψ hΨσ hk' hF'
   -- `Φ` over `A'` and `Ψ ∘ T` over `B'` agree over `A' ∩ B'`, so they glue.
-  obtain ⟨Θ, hΘ, hΘA, hΘB⟩ := exists_eqOn_eqOn_of_eqOn_inter h₁ hA' (Φ₁ := Φ) (Φ₂ := Ψ ∘ T)
-    (fun x hx ↦ ⟨hΦ x (hA'U (subset_closure hx)), hΦσ x (hA'U (subset_closure hx)),
-      hΦg x (hA'U (subset_closure hx)), hμΦ x (hA'U (subset_closure hx))⟩) hB'
-    (fun x hx ↦ ⟨(contMDiffAt_comp_momentTwist_and_eval₂ h₁ Ψ hΨσ hk' hF'
-        (hTs (hB'V (subset_closure hx)))).1,
-      (contMDiffAt_comp_momentTwist_and_eval₂ h₁ Ψ hΨσ hk' hF' (hTs (hB'V (subset_closure hx)))).2,
+  obtain ⟨Θ, hΘ, hΘσ, hΘA, hΘB⟩ := exists_eqOn_eqOn_of_eqOn_inter h₁ hA' (Φ₁ := Φ) (Φ₂ := Ψ ∘ T)
+    (fun x hx ↦ ⟨hΦ x (hA'U (subset_closure hx)), hΦg x (hA'U (subset_closure hx)),
+      hμΦ x (hA'U (subset_closure hx))⟩) (hΦσ.mono fun _ hx ↦ hA'U (subset_closure hx)) hB'
+    (fun x hx ↦ ⟨hΨT x (hTs (hB'V (subset_closure hx))),
       fun g ↦ by rw [comp_apply, comp_apply, hTg, (hΨg g _ (hTs (hB'V (subset_closure hx)))).2],
       by rw [comp_apply, hμΨ _ (hTs (hB'V (subset_closure hx))),
         apply_momentTwist_eq h₁.apply_smul_eq]⟩)
+    (hΨTσ.mono fun _ hx ↦ hTs (hB'V (subset_closure hx)))
     (fun x hxA hxB ↦ by
       rw [hEq ⟨hA'U (subset_closure hxA), hB'V (subset_closure hxB)⟩, comp_apply, comp_apply,
         momentTwist_apply, hTapp, hkN (hKN ⟨subset_closure hxA, subset_closure hxB⟩)])
   refine ⟨Θ, A' ∪ B', A', B' ∩ (closure A')ᶜ ∩ Dᶜ, hA'.union hB', union_subset_union hAA' hBB',
     hA', hAA', (hB'.inter isClosed_closure.isOpen_compl).inter hD.isOpen_compl,
     fun c hc ↦ ⟨⟨hBB' hc.1, fun h ↦ hc.2 (hA'U h)⟩, fun h ↦ hc.2 (hDW h).1⟩,
-    fun x hx ↦ (hΘ x hx).1, fun x hx ↦ (hΘ x hx).2.1, fun x hx ↦ (hΘ x hx).2.2.1,
-    fun x hx ↦ (hΘ x hx).2.2.2, hΘA, fun x hx ↦ ?_⟩
+    fun x hx ↦ (hΘ x hx).1, hΘσ, fun x hx ↦ (hΘ x hx).2.1, fun x hx ↦ (hΘ x hx).2.2, hΘA,
+    fun x hx ↦ ?_⟩
   -- Off `cl A'` and off `D`, `Θ = Ψ ∘ T` and `T` is the identity.
   rw [hΘB ⟨hx.1.1, fun h ↦ hx.1.2 (subset_closure h)⟩, comp_apply]
   exact congrArg Ψ (momentTwist_apply_of_eq_zero (hk'D _ hx.2))
