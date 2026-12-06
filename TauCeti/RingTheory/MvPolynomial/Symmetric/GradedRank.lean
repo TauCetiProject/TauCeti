@@ -28,16 +28,14 @@ The Artin exponents have the same degree generating function as the lengths of p
 `∑_a x^|a| = ∑_(w ∈ Sₙ) x^ℓ(w)`. Hence, for `c > 0`, the Laurent-series graded dimension of the
 polynomial ring is `∑_(w ∈ Sₙ) q^(c ℓ(w))` times that of `Λₙ`: this factor is the graded rank of
 polynomials over symmetric polynomials. With variables of degree two it is
-`q^(n(n-1)/2) [n]_q!`, the Laurent quantum factorial shifted to be invariant under `q ↦ q⁻¹`
-(for `n = 2`, `1 + q² = q [2]_q`).
+`q^(n(n-1)/2) [n]_q!`, where the Laurent quantum factorial `[n]_q!` is the version of this
+factor that is invariant under `q ↦ q⁻¹` (for `n = 2`, `1 + q² = q [2]_q`).
 
 This is the graded count behind the graded dimensions of nilHecke and quiver Hecke algebras,
 which are free of rank `n!` over symmetric polynomials in each block of equally coloured strands.
 
 ## Main results
 
-* `TauCeti.symmetricWeightedHomogeneousSubmodule`: the symmetric polynomials of a fixed degree
-  for a common integer degree of the variables.
 * `TauCeti.artinWeightedHomogeneousEquiv`: the degree-`d` polynomials are the product, over the
   Artin exponents `a`, of the symmetric polynomials of degree `d - c |a|`.
 * `TauCeti.sum_pow_sum_artinExponent`: `∑_a x^|a| = ∑_(w ∈ Sₙ) x^ℓ(w)`.
@@ -62,95 +60,42 @@ open MvPolynomial Module Finset LaurentPolynomial
 
 namespace TauCeti
 
-/-! ### Symmetric polynomials of a fixed degree -/
-
-section Symmetric
-
-variable {σ R : Type*} [CommSemiring R]
-
-/-- For a common weight of all the variables, the weighted homogeneous components of a symmetric
-polynomial are symmetric. -/
-theorem _root_.MvPolynomial.IsSymmetric.weightedHomogeneousComponent {M : Type*}
-    [AddCommMonoid M] {p : MvPolynomial σ R} (hp : p.IsSymmetric) (c d : M) :
-    (weightedHomogeneousComponent (fun _ : σ ↦ c) d p).IsSymmetric := by
-  intro e
-  have hr : ∀ q : MvPolynomial σ R, rename e q = aeval (fun i ↦ X (e i)) q := fun q ↦ by
-    rw [rename_eq_aeval]
-    rfl
-  rw [hr, ← weightedHomogeneousComponent_aeval
-    (fun i ↦ isWeightedHomogeneous_X R (fun _ : σ ↦ c) (e i)), ← hr, hp e]
-
-variable (σ R) in
-/-- The symmetric polynomials that are weighted homogeneous of degree `d` when every variable has
-degree `c`. -/
-def symmetricWeightedHomogeneousSubmodule (c d : ℤ) : Submodule R (MvPolynomial σ R) :=
-  (symmetricSubalgebra σ R).toSubmodule ⊓ weightedHomogeneousSubmodule R (fun _ : σ ↦ c) d
-
-/-- Membership in `TauCeti.symmetricWeightedHomogeneousSubmodule` is the conjunction of the two
-conditions defining it. -/
-@[simp]
-theorem mem_symmetricWeightedHomogeneousSubmodule {c d : ℤ} {p : MvPolynomial σ R} :
-    p ∈ symmetricWeightedHomogeneousSubmodule σ R c d ↔
-      p.IsSymmetric ∧ p.IsWeightedHomogeneous (fun _ ↦ c) d :=
-  Iff.rfl
-
-/-- For a nonzero common degree `c` of the variables, the symmetric polynomials of degree `c * m`
-are the symmetric polynomials homogeneous of degree `m`. -/
-theorem symmetricWeightedHomogeneousSubmodule_mul {c : ℤ} (hc : c ≠ 0) (m : ℕ) :
-    symmetricWeightedHomogeneousSubmodule σ R c (c * m) = symmetricHomogeneousSubmodule σ R m := by
-  ext p
-  simp [isWeightedHomogeneous_const_mul_iff hc]
-
-/-- If every variable has degree `c`, there are no nonzero symmetric polynomials of a degree
-outside `c • ℕ`. -/
-theorem symmetricWeightedHomogeneousSubmodule_eq_bot {c d : ℤ} (hd : ∀ m : ℕ, c * m ≠ d) :
-    symmetricWeightedHomogeneousSubmodule σ R c d = ⊥ := by
-  rw [symmetricWeightedHomogeneousSubmodule, weightedHomogeneousSubmodule_const_eq_bot hd,
-    inf_bot_eq]
-
-end Symmetric
-
 /-! ### Finite free pieces -/
 
 section LaurentSeriesSupport
 
 variable {σ : Type*} [Finite σ] (R : Type*) [CommRing R] {c : ℤ}
 
-/-- A family of submodules that is `T m` in degree `c * m` and zero in the degrees outside
-`c • ℕ` is, in each degree, either some `T m` or zero. -/
-private theorem exists_eq_or_eq_bot {M : Type*} [AddCommGroup M] [Module R M]
-    (S : ℤ → Submodule R M) {T : ℕ → Submodule R M} (hmul : ∀ m : ℕ, S (c * m) = T m)
-    (hbot : ∀ d, (∀ m : ℕ, c * m ≠ d) → S d = ⊥) (d : ℤ) : (∃ m, S d = T m) ∨ S d = ⊥ := by
-  by_cases h : ∃ m : ℕ, c * m = d
-  · obtain ⟨m, rfl⟩ := h
-    exact Or.inl ⟨m, hmul m⟩
-  · exact Or.inr (hbot d fun m hm ↦ h ⟨m, hm⟩)
+/-- A family of submodules that is a finite free `T m` in degree `c * m`, for `c > 0`, and zero in
+the degrees outside `c • ℕ` consists of finite free modules vanishing in negative degree. -/
+private theorem hasLaurentSeriesSupport_of_const_mul {M : Type*} [AddCommGroup M] [Module R M]
+    (hc : 0 < c) (S : ℤ → Submodule R M) {T : ℕ → Submodule R M} [∀ m, Module.Finite R (T m)]
+    [∀ m, Module.Free R (T m)] (hmul : ∀ m : ℕ, S (c * m) = T m)
+    (hbot : ∀ d, (∀ m : ℕ, c * m ≠ d) → S d = ⊥) : HasLaurentSeriesSupport R fun d ↦ S d := by
+  have key (d : ℤ) : (∃ m, S d = T m) ∨ S d = ⊥ := by
+    by_cases h : ∃ m : ℕ, c * m = d
+    · obtain ⟨m, rfl⟩ := h
+      exact Or.inl ⟨m, hmul m⟩
+    · exact Or.inr (hbot d fun m hm ↦ h ⟨m, hm⟩)
+  refine ⟨fun d ↦ ?_, fun d ↦ ?_, ⟨0, fun d hd ↦ ?_⟩⟩
+  · rcases key d with ⟨m, h⟩ | h <;> rw [h] <;> infer_instance
+  · rcases key d with ⟨m, h⟩ | h <;> rw [h] <;> infer_instance
+  · rw [hbot d fun m hm ↦ by nlinarith [hm]]
+    infer_instance
 
 /-- For a common positive degree of finitely many variables, the polynomials of each degree form
 a finite free module, and there are none in negative degree. -/
 theorem hasLaurentSeriesSupport_weightedHomogeneousSubmodule (hc : 0 < c) :
-    HasLaurentSeriesSupport R fun d ↦ weightedHomogeneousSubmodule R (fun _ : σ ↦ c) d := by
-  have key := exists_eq_or_eq_bot R (fun d ↦ weightedHomogeneousSubmodule R (fun _ : σ ↦ c) d)
-    (weightedHomogeneousSubmodule_const_mul hc.ne')
+    HasLaurentSeriesSupport R fun d ↦ weightedHomogeneousSubmodule R (fun _ : σ ↦ c) d :=
+  hasLaurentSeriesSupport_of_const_mul R hc _ (weightedHomogeneousSubmodule_const_mul hc.ne')
     fun _ ↦ weightedHomogeneousSubmodule_const_eq_bot
-  refine ⟨fun d ↦ ?_, fun d ↦ ?_, ⟨0, fun d hd ↦ ?_⟩⟩
-  · rcases key d with ⟨m, h⟩ | h <;> rw [h] <;> infer_instance
-  · rcases key d with ⟨m, h⟩ | h <;> rw [h] <;> infer_instance
-  · rw [weightedHomogeneousSubmodule_const_eq_bot fun m hm ↦ by nlinarith [hm]]
-    infer_instance
 
 /-- For a common positive degree of finitely many variables, the symmetric polynomials of each
 degree form a finite free module, and there are none in negative degree. -/
 theorem hasLaurentSeriesSupport_symmetricWeightedHomogeneousSubmodule (hc : 0 < c) :
-    HasLaurentSeriesSupport R fun d ↦ symmetricWeightedHomogeneousSubmodule σ R c d := by
-  have key := exists_eq_or_eq_bot R (fun d ↦ symmetricWeightedHomogeneousSubmodule σ R c d)
-    (symmetricWeightedHomogeneousSubmodule_mul hc.ne')
+    HasLaurentSeriesSupport R fun d ↦ symmetricWeightedHomogeneousSubmodule σ R c d :=
+  hasLaurentSeriesSupport_of_const_mul R hc _ (symmetricWeightedHomogeneousSubmodule_mul hc.ne')
     fun _ ↦ symmetricWeightedHomogeneousSubmodule_eq_bot
-  refine ⟨fun d ↦ ?_, fun d ↦ ?_, ⟨0, fun d hd ↦ ?_⟩⟩
-  · rcases key d with ⟨m, h⟩ | h <;> rw [h] <;> infer_instance
-  · rcases key d with ⟨m, h⟩ | h <;> rw [h] <;> infer_instance
-  · rw [symmetricWeightedHomogeneousSubmodule_eq_bot fun m hm ↦ by nlinarith [hm]]
-    infer_instance
 
 end LaurentSeriesSupport
 
@@ -244,8 +189,8 @@ def artinWeightedHomogeneousEquiv (c d : ℤ) :
       ((a : ArtinExponent n) →
         symmetricWeightedHomogeneousSubmodule (Fin n) R c (d - c * ∑ i, (a i : ℕ))) where
   toFun p a := ⟨(artinMonomialBasis R n).repr p a,
-    ((artinMonomialBasis R n).repr p a).property,
-    isWeightedHomogeneous_iff_forall_artinMonomialBasis_repr.mp p.property a⟩
+    mem_symmetricWeightedHomogeneousSubmodule.mpr ⟨((artinMonomialBasis R n).repr p a).property,
+      isWeightedHomogeneous_iff_forall_artinMonomialBasis_repr.mp p.property a⟩⟩
   map_add' p q := by
     ext a
     simp
@@ -257,7 +202,8 @@ def artinWeightedHomogeneousEquiv (c d : ℤ) :
     simp only [LinearEquiv.coe_toLinearMap] at h
     simp [h]
   invFun g := ⟨∑ a, (g a : MvPolynomial (Fin n) R) * artinMonomialBasis R n a,
-    isWeightedHomogeneous_sum_mul_artinMonomialBasis _ fun a ↦ (g a).property.2⟩
+    isWeightedHomogeneous_sum_mul_artinMonomialBasis _ fun a ↦
+      (mem_symmetricWeightedHomogeneousSubmodule.mp (g a).property).2⟩
   left_inv p := by
     ext1
     simpa only [Subalgebra.smul_def, smul_eq_mul] using
@@ -266,8 +212,8 @@ def artinWeightedHomogeneousEquiv (c d : ℤ) :
     funext a
     ext1
     have h : ∑ a, (g a : MvPolynomial (Fin n) R) * artinMonomialBasis R n a =
-        ∑ a, (⟨g a, (g a).property.1⟩ : symmetricSubalgebra (Fin n) R) •
-          artinMonomialBasis R n a := by
+        ∑ a, (⟨g a, (mem_symmetricWeightedHomogeneousSubmodule.mp (g a).property).1⟩ :
+          symmetricSubalgebra (Fin n) R) • artinMonomialBasis R n a := by
       simp only [Subalgebra.smul_def, smul_eq_mul]
     simp only [h, Basis.repr_sum_self]
 
