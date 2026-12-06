@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.TopologicallyNilpotent.ExpLog
 import Mathlib.RingTheory.MvPowerSeries.Evaluation
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Zeta
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
 import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
@@ -195,20 +196,16 @@ variable [DecidableEq n]
 private theorem scaleHom_det_one_sub_genericMatrix :
     scaleHom (1 - genericMatrix (S := S) (n := n)).det =
       ((genericMatrix (S := S) (n := n)).charpolyRev : PowerSeries (MvPowerSeries (n × n) S)) := by
-  rw [RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_sub,
-    Matrix.map_one _ (map_zero _) (map_one _), map_genericMatrix_scaleHom, Matrix.charpolyRev,
-    ← Polynomial.coeToPowerSeries.ringHom_apply, RingHom.map_det, RingHom.mapMatrix_apply,
-    Matrix.map_sub, Matrix.map_one _ (map_zero _) (map_one _),
+  rw [RingHom.map_det_one_sub, map_genericMatrix_scaleHom, Matrix.charpolyRev,
+    ← Polynomial.coeToPowerSeries.ringHom_apply, RingHom.map_det_one_sub,
     Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_map]
-  · simp [Polynomial.coeToPowerSeries.ringHom_apply, Function.comp_def]
-  all_goals exact map_sub _
+  simp [Polynomial.coeToPowerSeries.ringHom_apply, Function.comp_def]
 
 private theorem scaleHom_trace_genericMatrix_pow (k : ℕ) :
     scaleHom ((genericMatrix (S := S) (n := n)) ^ k).trace =
       PowerSeries.C ((genericMatrix ^ k).trace) * PowerSeries.X ^ k := by
-  rw [← AddMonoidHom.coe_ofClass, AddMonoidHom.map_trace, AddMonoidHom.coe_ofClass,
-    Matrix.map_pow, map_genericMatrix_scaleHom, _root_.smul_pow, Matrix.trace_smul,
-    ← Matrix.map_pow, ← AddMonoidHom.map_trace, smul_eq_mul, mul_comm]
+  rw [RingHom.map_trace_pow, map_genericMatrix_scaleHom, _root_.smul_pow, Matrix.trace_smul,
+    ← RingHom.map_trace_pow, smul_eq_mul, mul_comm]
 
 omit [UniformSpace S] [IsUniformAddGroup S] [IsTopologicalRing S] [IsLinearTopology S S]
   [T2Space S] [CompleteSpace S] in
@@ -277,9 +274,7 @@ variable [DecidableEq n]
 
 private theorem evalHom_det_one_sub_genericMatrix (hA : ∀ i j, IsTopologicallyNilpotent (A i j)) :
     evalHom hA (1 - genericMatrix (S := S) (n := n)).det = (1 - A).det := by
-  rw [RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_sub,
-    Matrix.map_one _ (map_zero _) (map_one _), map_genericMatrix_evalHom]
-  exact map_sub _
+  rw [RingHom.map_det_one_sub, map_genericMatrix_evalHom]
 
 variable [Algebra ℚ S]
 
@@ -294,8 +289,7 @@ theorem hasSum_log_det_one_sub (hA : ∀ i j, IsTopologicallyNilpotent (A i j)) 
   have h := hasSum_log_det_one_sub_genericMatrix.map (evalHom hA) (continuous_evalHom hA)
   rw [h1, evalHom_det_one_sub_genericMatrix hA] at h
   refine h.congr_fun fun k ↦ ?_
-  rw [Function.comp_apply, map_neg, map_rat_smul, ← AddMonoidHom.coe_ofClass,
-    AddMonoidHom.map_trace, AddMonoidHom.coe_ofClass, Matrix.map_pow, map_genericMatrix_evalHom]
+  rw [Function.comp_apply, map_neg, map_rat_smul, RingHom.map_trace_pow, map_genericMatrix_evalHom]
 
 /-- **The trace–determinant identity.** For a square matrix `A` with topologically nilpotent
 entries over a complete, separated, linearly topologized commutative `ℚ`-algebra,
@@ -330,19 +324,12 @@ theorem hasSum_log_aeval_charpolyRev {K : Type*} [CommRing K] [Algebra K S] {n :
   set A := a • B.map (algebraMap K S)
   have hA (i j : n) : IsTopologicallyNilpotent (A i j) := by
     simpa [A] using ha.mul_right (algebraMap K S (B i j))
-  have hdet : aeval a B.charpolyRev = (1 - A).det := by
-    rw [Matrix.charpolyRev, AlgHom.map_det, AlgHom.mapMatrix_apply, Matrix.map_sub,
-      Matrix.map_one _ (map_zero _) (map_one _)]
-    · congr 2
-      ext i j
-      simpa [A, aeval_C] using mul_comm _ _
-    · exact map_sub _
-  rw [hdet]
+  rw [aeval_def, eval₂_eq_eval_map, ← Matrix.charpolyRev_map,
+    Matrix.eval_charpolyRev_eq_det_one_sub_smul]
   refine (Matrix.hasSum_log_det_one_sub hA).congr_fun fun k ↦ ?_
   have htr : (A ^ (k + 1)).trace = (B ^ (k + 1)).trace • a ^ (k + 1) := by
-    rw [_root_.smul_pow, Matrix.trace_smul, ← Matrix.map_pow,
-      ← AddMonoidHom.coe_ofClass (algebraMap K S), ← AddMonoidHom.map_trace,
-      AddMonoidHom.coe_ofClass, smul_eq_mul, Algebra.smul_def, mul_comm]
+    rw [_root_.smul_pow, Matrix.trace_smul, ← RingHom.map_trace_pow, smul_eq_mul,
+      Algebra.smul_def, mul_comm]
   rw [htr]
 
 end IsTopologicallyNilpotent

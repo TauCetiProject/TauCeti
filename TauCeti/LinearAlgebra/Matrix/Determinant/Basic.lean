@@ -76,6 +76,7 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   homomorphism to a nontrivial commutative ring has nonzero determinant.
 * `RingHom.det_map_eq_one`: the image of a matrix of determinant one under a ring homomorphism has
   determinant one.
+* `RingHom.map_det_one_sub`: a ring homomorphism sends `det (1 - A)` to `det (1 - f A)`.
 * `Matrix.isUnit_det_one_add_smul`: a matrix congruent to `1` modulo an element of the Jacobson
   radical has unit determinant.
 
@@ -236,17 +237,22 @@ theorem det_one_sub_pow_ne_zero_of_mul {n R : Type*} [Fintype n] [DecidableEq n]
   rw [pow_mul] at h
   exact det_one_sub_ne_zero_of_pow h
 
+/-- A ring homomorphism sends `det (1 - A)` to `det (1 - f A)`. -/
+theorem _root_.RingHom.map_det_one_sub {ι R S : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    [CommRing S] (f : R →+* S) (A : Matrix ι ι R) : f (1 - A).det = (1 - A.map f).det := by
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_sub,
+    Matrix.map_one _ (map_zero _) (map_one _)]
+  exact map_sub _
+
 /-- A matrix congruent to `1` modulo an ideal has determinant congruent to `1`: if every entry of
 `A` lies in the ideal `I`, then `det (1 - A) - 1 ∈ I`. -/
 theorem det_one_sub_sub_one_mem {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     {I : Ideal R} {A : Matrix n n R} (hA : ∀ i j, A i j ∈ I) : (1 - A).det - 1 ∈ I := by
-  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, RingHom.map_det,
-    RingHom.mapMatrix_apply, Matrix.map_sub, Matrix.map_one _ (map_zero _) (map_one _)]
-  · have : A.map (Ideal.Quotient.mk I) = 0 := by
-      ext i j
-      exact Ideal.Quotient.eq_zero_iff_mem.2 (hA i j)
-    simp [this]
-  · exact map_sub _
+  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, RingHom.map_det_one_sub]
+  have : A.map (Ideal.Quotient.mk I) = 0 := by
+    ext i j
+    exact Ideal.Quotient.eq_zero_iff_mem.2 (hA i j)
+  simp [this]
 
 /-- **Multilinearity of the determinant in all rows at once.** The determinant of a matrix whose
 `i`-th row is a sum over a finite set `A i` is the sum, over the choices of one summand in each
