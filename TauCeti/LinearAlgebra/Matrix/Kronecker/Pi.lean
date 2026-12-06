@@ -28,6 +28,8 @@ Kronecker product `⊗ₖ`.
 * `Matrix.kroneckerPi_mulVec_prod`: `kroneckerPi` acts factorwise on pure coordinate tensors.
 * `Matrix.prod_dotProduct_kroneckerPi_mulVec_prod`: the corresponding pairing factors.
 * `Matrix.kroneckerPi_one`: `kroneckerPi` of identity matrices is the identity matrix.
+* `Matrix.kroneckerPi_smul`: scalar multiples pull out of `kroneckerPi` as the product of the
+  scalars.
 * `Matrix.map_kroneckerPi`: entrywise monoid homomorphisms push inside `kroneckerPi`.
 * `Matrix.transpose_kroneckerPi`: transpose pushes inside `kroneckerPi`.
 * `Matrix.conjTranspose_kroneckerPi`: conjugate transpose pushes inside `kroneckerPi`.
@@ -106,6 +108,14 @@ theorem kroneckerPi_one {R : Type*} [CommMonoidWithZero R] [∀ s : S, Decidable
   ext β α
   simp only [kroneckerPi_apply, Matrix.one_apply, Finset.prod_boole, Finset.mem_univ,
     forall_const, ← funext_iff]
+
+/-- Scalar multiples pull out of `kroneckerPi` as the product of the scalars. -/
+@[simp]
+theorem kroneckerPi_smul {R : Type*} [CommMonoid R] (c : S → R)
+    (A : ∀ s : S, Matrix (a s) (b s) R) :
+    kroneckerPi (fun s : S ↦ c s • A s) = (∏ s : S, c s) • kroneckerPi A := by
+  ext β α
+  simp only [kroneckerPi_apply, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib]
 
 /-- Entrywise monoid homomorphisms push inside `kroneckerPi`. -/
 @[simp]

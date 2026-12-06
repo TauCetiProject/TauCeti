@@ -31,7 +31,7 @@ point, which is used to factor local-ring points through a single residue place.
 ## Main definitions and results
 
 * `TauCeti.ResiduePlace`: prime of `P` with a valuation subring of `κ(q)` containing `α(D)`, with
-  `prodValuationRing`, `projHom`, `denominator`, and `numerator`.
+  `prodValuationRing`, `projHom`, `toFieldProd`, `denominator`, and `numerator`.
 * `TauCeti.ResiduePlace.placeSpaceSetoid`, `placeSpaceSetoid_r`, `placeSpace`,
   `placeSpace_map_mk`, `placeSpaceMap`, `placeSpaceMap_app_mk`: the space-of-places functor and
   its natural map to `Z`.
@@ -51,7 +51,8 @@ P. Scholze, *Étale cohomology of diamonds*, Theorem 19.2 and Lemma 19.4, after 
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/Cohomology/ProperBaseChange/PlaceSpace.lean` (`New.Variety.ResiduePlace`,
-`prodValuationRing`, `projHom`, `placeSpace`, `placeSpaceMap`, `placeGraph`, `placeGraph_map`,
+`prodValuationRing`, `projHom`, `toFieldProd`, `placeSpace`, `placeSpaceMap`, `placeGraph`,
+`placeGraph_map`,
 `placeGraph_unique`, `killingPlaces`, `projHom_mem_killingPlaces`, `finiteValueSubring`,
 `mem_finiteValueSubring_iff`).
 -/
@@ -88,6 +89,26 @@ abbrev prodValuationRing (α : D →+* P) : CommRingCat.{u} :=
 abbrev projHom {α : D →+* P} (j : ResiduePlace α) :
     prodValuationRing α ⟶ CommRingCat.of j.valuationSubring :=
   CommRingCat.ofHom (Pi.evalRingHom (fun k : ResiduePlace α ↦ k.valuationSubring) j)
+
+/-- The componentwise inclusion from `prodValuationRing α` into the product of residue fields
+`∏ j, κ(j.prime)`. -/
+def toFieldProd (α : D →+* P) :
+    prodValuationRing α ⟶ CommRingCat.of (∀ j : ResiduePlace α, j.prime.asIdeal.ResidueField) :=
+  CommRingCat.ofHom (algebraMap (∀ j : ResiduePlace α, j.valuationSubring)
+    (∀ j : ResiduePlace α, j.prime.asIdeal.ResidueField))
+
+/-- The underlying ring homomorphism of `toFieldProd α` is the product `algebraMap`. -/
+theorem hom_toFieldProd (α : D →+* P) :
+    (toFieldProd α).hom =
+      algebraMap (∀ j : ResiduePlace α, j.valuationSubring)
+        (∀ j : ResiduePlace α, j.prime.asIdeal.ResidueField) :=
+  CommRingCat.hom_ofHom _
+
+@[simp]
+theorem toFieldProd_apply (α : D →+* P) (r : prodValuationRing α) (j : ResiduePlace α) :
+    (toFieldProd α).hom r j = (r j : j.prime.asIdeal.ResidueField) := by
+  rw [toFieldProd, CommRingCat.hom_ofHom]
+  exact ValuationSubring.algebraMap_apply j.valuationSubring (r j)
 
 /-- The canonical denominator of `t : P` in `prodValuationRing α`. -/
 abbrev denominator (α : D →+* P) (t : P) : prodValuationRing α :=
