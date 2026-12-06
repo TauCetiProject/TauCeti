@@ -7,18 +7,22 @@ module
 
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.Analysis.Complex.Hadamard
+import Mathlib.Analysis.Normed.Module.DoubleDual
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.PowSign
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
 /-!
 # The Riesz–Thorin interpolation theorem
 
-Let `T` be a complex-linear operator from simple functions on `(α, μ)` to measurable functions on
+Let `X` and `Y` be complex normed spaces, and let `T` be a complex-linear operator from
+`X`-valued simple functions on `(α, μ)` to almost everywhere classes of `Y`-valued functions on
 `(β, ν)`, bounded from `L^{p₀}` to `L^{q₀}` with norm `M₀` and from `L^{p₁}` to `L^{q₁}` with
 norm `M₁`. For `0 < θ < 1` define the intermediate exponents by
 
@@ -42,6 +46,24 @@ Compared with Marcinkiewicz interpolation, the theorem asks for strong-type boun
 endpoints, but it loses nothing in the constant and lets the source and target exponents move
 independently. Its standard consequences, the Hausdorff–Young inequality and Young's convolution
 inequality, both use an endpoint `∞`, which is why the exponents are not restricted to be finite.
+
+## Operators between Bochner spaces
+
+Let `T₀ : L^{p₀}(μ; X) → L^{q₀}(ν; Y)` and `T₁ : L^{p₁}(μ; X) → L^{q₁}(ν; Y)` be bounded operators,
+`1 ≤ p₀, p₁, q₀, q₁ ≤ ∞`, that agree on common elements: `T₀ f₀ = T₁ f₁` almost everywhere
+whenever `f₀ = f₁` almost everywhere. Then `T (f₀ + f₁) = T₀ f₀ + T₁ f₁` is well defined on the sum
+`L^{p₀} + L^{p₁}`, which contains `Lᵖ`, and
+
+`‖T₀ f₀ + T₁ f₁‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f₀ + f₁‖_p`
+
+(`ContinuousLinearMap.eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm`), for all exponents, with `ν`
+σ-finite when `q = ∞`. The restriction of `T` to `Lᵖ` is therefore a bounded operator
+`ContinuousLinearMap.rieszThorin : Lᵖ(μ; X) → L^q(ν; Y)` of norm at most
+`‖T₀‖ ^ (1 - θ) ‖T₁‖ ^ θ` (`ContinuousLinearMap.opNorm_rieszThorin_le`), characterized by
+`ContinuousLinearMap.coeFn_rieszThorin_of_ae_eq_add`. The operators at two parameters agree where
+both are defined (`ContinuousLinearMap.coeFn_rieszThorin_ae_eq_rieszThorin`), and for `p < ∞` the
+operator is the only bounded one that agrees with `T₀` on `Lᵖ ∩ L^{p₀}`
+(`ContinuousLinearMap.eq_rieszThorin_of_fst`), or with `T₁` on `Lᵖ ∩ L^{p₁}`.
 
 ## Operators on `L²`
 
@@ -72,6 +94,24 @@ inequality, and likewise `|Φ| ≤ M₁` on `Re z = 1`. Hadamard's three-lines t
 (`Complex.HadamardThreeLines.norm_le_interp_of_mem_verticalClosedStrip'`) gives
 `|∫ T f · g| = |Φ(θ)| ≤ M₀ ^ (1 - θ) M₁ ^ θ`.
 
+The vector-valued theorem reduces to the scalar one for each fixed simple `f`. Multiplication by
+the direction `f / ‖f‖` is a linear map from scalar simple functions that does not increase
+pointwise norms and sends `‖f‖` to `f`. For `c < 1`, a strongly measurable field of functionals of
+norm at most one that reads `c ‖T f‖` almost everywhere
+(`MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_almost_norming`, applied in the
+bidual) turns `Y`-valued functions into scalar ones without increasing any `Lʳ` norm. Composing `T`
+with these two maps gives a scalar operator with the endpoint bounds of `T`, whose value at `‖f‖`
+has `L^q` norm at least `c ‖T f‖_q`.
+
+For the operators between Bochner spaces with `p < ∞`, take simple `gₙ → f` in `Lᵖ` with
+`‖gₙ‖_p → ‖f‖_p`. Simple functions in `Lᵖ` lie in `L^{p₀} ∩ L^{p₁}`, and the theorem on simple
+functions applies to `T₀` restricted to the finite-measure support of `gₙ`. Splitting each error
+`gₙ - f` at its `Lᵖ` norm into parts in `L^{p₀}` and `L^{p₁}` of norms at most `‖gₙ - f‖_p`
+(`MeasureTheory.MemLp.exists_add_ae_eq_of_le_of_le`) shows that `T₀ gₙ → T₀ f₀ + T₁ f₁` in measure,
+so almost everywhere along a subsequence, and Fatou's lemma gives the bound. For `p = ∞`, where
+`p₀ = p₁ = ∞`, the `L^q` norm of the common output `T₀ (f₀ + f₁) = T₁ (f₀ + f₁)` is at most the
+geometric mean of its `L^{q₀}` and `L^{q₁}` norms.
+
 ## References
 
 * M. Riesz, *Sur les maxima des formes bilinéaires et sur les fonctionnelles linéaires*,
@@ -81,6 +121,8 @@ inequality, and likewise `|Φ| ≤ M₁` on `Re z = 1`. Hadamard's three-lines t
 * L. Grafakos, *Classical Fourier Analysis*, Theorem 1.3.4.
 * E. M. Stein, G. Weiss, *Introduction to Fourier Analysis on Euclidean Spaces*, Chapter V,
   Theorem 1.3.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  §2.2.a, 2.2.1–2.2.2, for operators between Bochner spaces.
 -/
 
 public section
@@ -466,11 +508,116 @@ private theorem eLpNorm_le_of_ne_top_or_sigmaFinite
   · exact hTq.eLpNorm_le_of_forall_enorm_integral_mul_le_of_ne_top hqtop key
   · exact hTq.eLpNorm_le_of_forall_enorm_integral_mul_le key
 
+/-! ### Vector-valued operators
+
+The vector-valued theorem reduces to the scalar one for each fixed simple `f`. On the source side,
+multiplication by the direction `f / ‖f‖` is a linear map from scalar simple functions that does not
+increase pointwise norms and sends `‖f‖` to `f`. On the target side, pairing with a measurable field
+of functionals of norm at most one that almost norms `T f` is a linear contraction to scalar
+functions. Composing `T` with these two maps gives a scalar operator with the same endpoint
+bounds. -/
+
+section Vector
+
+variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup Y]
+  [NormedSpace ℂ Y]
+
+/-- A simple function `f` is the image of the scalar simple function `‖f‖` under multiplication by
+its direction `f / ‖f‖`, a linear map from scalar simple functions that does not increase pointwise
+norms. -/
+private theorem exists_linearMap_norm_apply_le (f : SimpleFunc α X) :
+    ∃ Ψ : SimpleFunc α ℂ →ₗ[ℂ] SimpleFunc α X, (∀ φ x, ‖Ψ φ x‖ ≤ ‖φ x‖) ∧
+      Ψ (f.map fun v ↦ (‖v‖ : ℂ)) = f := by
+  let u : SimpleFunc α X := f.map fun v ↦ (‖v‖ : ℂ)⁻¹ • v
+  refine ⟨{ toFun φ := (φ.pair u).map fun z ↦ z.1 • z.2
+            map_add' φ ψ := by ext x; simp [add_smul]
+            map_smul' a φ := by ext x; simp [smul_smul] }, fun φ x ↦ ?_, ?_⟩
+  · -- The direction `f / ‖f‖` has norm at most one.
+    have hu : ‖u x‖ ≤ 1 := by
+      rcases eq_or_ne (f x) 0 with h | h
+      · simp [u, h]
+      · simp [u, norm_smul, h]
+    simpa [norm_smul] using mul_le_of_le_one_right (norm_nonneg (φ x)) hu
+  · ext x
+    rcases eq_or_ne (f x) 0 with h | h
+    · simp [u, h]
+    · simp [u, smul_inv_smul₀ (ofReal_ne_zero.2 (norm_ne_zero_iff.2 h))]
+
+/-- Up to a factor `c < 1`, the norm of a vector-valued function `k` is read by a strongly
+measurable field of functionals of norm at most one, and pairing with this field is a linear map to
+scalar functions that does not increase any `Lʳ` norm. -/
+private theorem exists_linearMap_eLpNorm_le (k : β →ₘ[ν] Y) {c : ℝ} (hc : c < 1) :
+    ∃ Γ : (β →ₘ[ν] Y) →ₗ[ℂ] (β →ₘ[ν] ℂ), (∀ g r, eLpNorm (Γ g) r ν ≤ eLpNorm g r ν) ∧
+      ∀ᵐ t ∂ν, c * ‖k t‖ ≤ ‖Γ k t‖ := by
+  obtain ⟨y, hy, -, hy1, hyk⟩ := AEStronglyMeasurable.exists_stronglyMeasurable_almost_norming
+    ((NormedSpace.inclusionInDoubleDualLi ℂ).continuous.comp_aestronglyMeasurable
+      k.aestronglyMeasurable) hc
+  have hm (g : β →ₘ[ν] Y) : AEStronglyMeasurable (fun t ↦ y t (g t)) ν :=
+    (ContinuousLinearMap.id ℂ (StrongDual ℂ Y)).aestronglyMeasurable_comp₂ hy.aestronglyMeasurable
+      g.aestronglyMeasurable
+  refine ⟨{ toFun g := AEEqFun.mk _ (hm g)
+            map_add' g₁ g₂ := AEEqFun.ext ?_
+            map_smul' a g := AEEqFun.ext ?_ }, fun g r ↦ ?_, ?_⟩
+  · filter_upwards [AEEqFun.coeFn_mk _ (hm (g₁ + g₂)), AEEqFun.coeFn_add g₁ g₂,
+      AEEqFun.coeFn_add (AEEqFun.mk _ (hm g₁)) (AEEqFun.mk _ (hm g₂)),
+      AEEqFun.coeFn_mk _ (hm g₁), AEEqFun.coeFn_mk _ (hm g₂)] with t h h₁₂ h' h₁ h₂
+    rw [h, h', Pi.add_apply, h₁, h₂, h₁₂, Pi.add_apply, map_add]
+  · filter_upwards [AEEqFun.coeFn_mk _ (hm (a • g)), AEEqFun.coeFn_smul a g,
+      AEEqFun.coeFn_smul a (AEEqFun.mk _ (hm g)), AEEqFun.coeFn_mk _ (hm g)] with t h ha h' hg
+    rw [RingHom.id_apply, h, h', Pi.smul_apply, hg, ha, Pi.smul_apply, map_smul]
+  · rw [LinearMap.coe_mk, AddHom.coe_mk, eLpNorm_congr_ae (AEEqFun.coeFn_mk _ (hm g))]
+    exact eLpNorm_mono (hm g) fun t ↦ ((y t).le_of_opNorm_le (hy1 t) (g t)).trans_eq (one_mul _)
+  · filter_upwards [hyk, AEEqFun.coeFn_mk _ (hm k)] with t ht hk
+    rw [LinearMap.coe_mk, AddHom.coe_mk, hk, ← NormedSpace.dual_def ℂ Y,
+      ← (NormedSpace.inclusionInDoubleDualLi ℂ).norm_map (k t)]
+    exact ht
+
+/-- The Riesz–Thorin bound for vector-valued operators, assuming `ν` σ-finite only when the target
+exponent `q` is infinite. -/
+private theorem eLpNorm_le_of_ne_top_or_sigmaFinite_of_normedSpace
+    {T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y)} {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} (hq₀ : 1 ≤ q₀)
+    (hq₁ : 1 ≤ q₁) {θ : ℝ} (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
+    (hν : q ≠ ∞ ∨ SigmaFinite ν) {M₀ M₁ : ℝ≥0}
+    (h₀ : ∀ f, eLpNorm (T f) q₀ ν ≤ M₀ * eLpNorm f p₀ μ)
+    (h₁ : ∀ f, eLpNorm (T f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) (f : SimpleFunc α X) :
+    eLpNorm (T f) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ := by
+  obtain ⟨Ψ, hΨ, hΨf⟩ := exists_linearMap_norm_apply_le f
+  have hΨr (φ : SimpleFunc α ℂ) (r : ℝ≥0∞) : eLpNorm (Ψ φ) r μ ≤ eLpNorm φ r μ :=
+    eLpNorm_mono (Ψ φ).aestronglyMeasurable (hΨ φ)
+  have hf : eLpNorm (f.map fun v ↦ (‖v‖ : ℂ)) p μ = eLpNorm f p μ :=
+    eLpNorm_congr_norm_ae (SimpleFunc.aestronglyMeasurable _) f.aestronglyMeasurable
+      (.of_forall fun x ↦ by simp)
+  refine ENNReal.le_of_forall_lt_one_mul_le fun a ha ↦ ?_
+  have ha' : a ≠ ∞ := (ha.trans ENNReal.one_lt_top).ne
+  obtain ⟨Γ, hΓ, hΓk⟩ := exists_linearMap_eLpNorm_le (T f) (c := a.toReal)
+    (by simpa using (ENNReal.toReal_lt_toReal ha' ENNReal.one_ne_top).2 ha)
+  -- The scalar operator `Γ ∘ T ∘ Ψ` has the endpoint bounds of `T`.
+  have hS := eLpNorm_le_of_ne_top_or_sigmaFinite (T := Γ ∘ₗ T ∘ₗ Ψ) hq₀ hq₁ hθ hp hq hν
+    (fun φ ↦ (hΓ _ _).trans ((h₀ _).trans (by gcongr; exact hΨr φ p₀)))
+    (fun φ ↦ (hΓ _ _).trans ((h₁ _).trans (by gcongr; exact hΨr φ p₁)))
+    (f.map fun v ↦ (‖v‖ : ℂ))
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hΨf, hf] at hS
+  calc a * eLpNorm (T f) q ν = eLpNorm (a.toReal • ⇑(T f)) q ν := by
+        rw [eLpNorm_const_smul, Real.eNorm_eq_ofReal ENNReal.toReal_nonneg,
+          ENNReal.ofReal_toReal ha']
+    _ ≤ eLpNorm (Γ (T f)) q ν :=
+        eLpNorm_mono_ae ((T f).aestronglyMeasurable.const_smul _) (hΓk.mono fun t ht ↦ by
+          rwa [Pi.smul_apply, norm_smul, Real.norm_of_nonneg ENNReal.toReal_nonneg])
+    _ ≤ _ := hS
+
+end Vector
+
 end RieszThorin
 
+variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup Y]
+  [NormedSpace ℂ Y]
+
 open RieszThorin in
-/-- **The Riesz–Thorin interpolation theorem.** Let `T` be a complex-linear map from simple
-functions on `(α, μ)` to almost-everywhere classes on a σ-finite `(β, ν)` with
+/-- **The Riesz–Thorin interpolation theorem.** Let `T` be a complex-linear map from `X`-valued
+simple functions on `(α, μ)` to almost-everywhere classes of `Y`-valued functions on a σ-finite
+`(β, ν)`, for complex normed spaces `X` and `Y`, with
 `‖T f‖_{q₀} ≤ M₀ ‖f‖_{p₀}` and `‖T f‖_{q₁} ≤ M₁ ‖f‖_{p₁}` for all simple `f`, where
 `p₀, p₁ ∈ [0, ∞]` and `1 ≤ q₀, q₁ ≤ ∞`. For `0 < θ < 1` and the intermediate exponents
 `1 / p = (1 - θ) / p₀ + θ / p₁`, `1 / q = (1 - θ) / q₀ + θ / q₁`,
@@ -480,14 +627,14 @@ functions on `(α, μ)` to almost-everywhere classes on a σ-finite `(β, ν)` w
 for every simple `f`. σ-finiteness of `ν` is only used when `q = ∞`; for `q < ∞` see
 `TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top`. -/
 theorem eLpNorm_le_rpow_mul_rpow_mul_eLpNorm [SigmaFinite ν]
-    {T : SimpleFunc α ℂ →ₗ[ℂ] (β →ₘ[ν] ℂ)} {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} (hq₀ : 1 ≤ q₀)
+    {T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y)} {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} (hq₀ : 1 ≤ q₀)
     (hq₁ : 1 ≤ q₁) {θ : ℝ} (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹) {M₀ M₁ : ℝ≥0}
     (h₀ : ∀ f, eLpNorm (T f) q₀ ν ≤ M₀ * eLpNorm f p₀ μ)
-    (h₁ : ∀ f, eLpNorm (T f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) (f : SimpleFunc α ℂ) :
+    (h₁ : ∀ f, eLpNorm (T f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) (f : SimpleFunc α X) :
     eLpNorm (T f) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ :=
-  eLpNorm_le_of_ne_top_or_sigmaFinite hq₀ hq₁ hθ hp hq (Or.inr ‹_›) h₀ h₁ f
+  eLpNorm_le_of_ne_top_or_sigmaFinite_of_normedSpace hq₀ hq₁ hθ hp hq (Or.inr ‹_›) h₀ h₁ f
 
 open RieszThorin in
 /-- **The Riesz–Thorin interpolation theorem** for a finite target exponent, on an arbitrary
@@ -495,27 +642,28 @@ measure space `(β, ν)`: under the hypotheses of `TauCeti.eLpNorm_le_rpow_mul_r
 if the intermediate exponent `q` is finite then `‖T f‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f‖_p` for every
 simple `f`, without assuming `ν` σ-finite. -/
 theorem eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top
-    {T : SimpleFunc α ℂ →ₗ[ℂ] (β →ₘ[ν] ℂ)} {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} (hq₀ : 1 ≤ q₀)
+    {T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y)} {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} (hq₀ : 1 ≤ q₀)
     (hq₁ : 1 ≤ q₁) {θ : ℝ} (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹) (hqtop : q ≠ ∞)
     {M₀ M₁ : ℝ≥0} (h₀ : ∀ f, eLpNorm (T f) q₀ ν ≤ M₀ * eLpNorm f p₀ μ)
-    (h₁ : ∀ f, eLpNorm (T f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) (f : SimpleFunc α ℂ) :
+    (h₁ : ∀ f, eLpNorm (T f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) (f : SimpleFunc α X) :
     eLpNorm (T f) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ :=
-  eLpNorm_le_of_ne_top_or_sigmaFinite hq₀ hq₁ hθ hp hq (Or.inl hqtop) h₀ h₁ f
+  eLpNorm_le_of_ne_top_or_sigmaFinite_of_normedSpace hq₀ hq₁ hθ hp hq (Or.inl hqtop) h₀ h₁ f
 
 /-- **Interpolation between the `L¹ → L^∞` and `L² → L²` bounds** for a linear map on simple
-functions. Let `T` satisfy `‖T f‖_∞ ≤ M₀ ‖f‖₁` and `‖T f‖₂ ≤ M₁ ‖f‖₂` for every simple `f`. For
-conjugate exponents `p` and `q` with `2 ≤ q ≤ ∞`, and `θ = 2 / q`,
+functions with values in complex normed spaces. Let `T` satisfy `‖T f‖_∞ ≤ M₀ ‖f‖₁` and
+`‖T f‖₂ ≤ M₁ ‖f‖₂` for every simple `f`. For conjugate exponents `p` and `q` with `2 ≤ q ≤ ∞`,
+and `θ = 2 / q`,
 
 `‖T f‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f‖_p`
 
 for every simple `f`. This is the Riesz–Thorin theorem between the endpoints `(p, q) = (1, ∞)`
 and `(2, 2)`, the shape of the Hausdorff–Young inequalities. -/
-theorem eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_two_le {T : SimpleFunc α ℂ →ₗ[ℂ] (β →ₘ[ν] ℂ)}
+theorem eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_two_le {T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y)}
     {M₀ M₁ : ℝ≥0} (h₀ : ∀ f, eLpNorm (T f) ∞ ν ≤ M₀ * eLpNorm f 1 μ)
     (h₁ : ∀ f, eLpNorm (T f) 2 ν ≤ M₁ * eLpNorm f 2 μ) {p q : ℝ≥0∞} [p.HolderConjugate q]
-    (hq : 2 ≤ q) (f : SimpleFunc α ℂ) :
+    (hq : 2 ≤ q) (f : SimpleFunc α X) :
     eLpNorm (T f) q ν ≤
       ↑(M₀ ^ (1 - 2 * (q⁻¹).toReal) * M₁ ^ (2 * (q⁻¹).toReal)) * eLpNorm f p μ := by
   rcases hq.eq_or_lt with rfl | hq2
@@ -647,5 +795,416 @@ theorem eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm (T : Lp ℂ 2 μ →L[ℂ] Lp
   -- The bound on simple functions extends to `L²`.
   T.continuous.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top
     (eLpNorm_apply_toLp_le T h₀ h₁ hq) f
+
+end ContinuousLinearMap
+
+/-! ### The Riesz–Thorin operator between Bochner spaces -/
+
+namespace ContinuousLinearMap
+
+open TauCeti Filter
+open scoped Topology
+
+variable {α β X Y : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
+  {ν : Measure β} [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup Y]
+  [NormedSpace ℂ Y] {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ p)]
+  [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)]
+  (T₀ : Lp X p₀ μ →L[ℂ] Lp Y q₀ ν) (T₁ : Lp X p₁ μ →L[ℂ] Lp Y q₁ ν)
+  (h : ∀ (f₀ : Lp X p₀ μ) (f₁ : Lp X p₁ μ), ⇑f₀ =ᵐ[μ] ⇑f₁ → ⇑(T₀ f₀) =ᵐ[ν] ⇑(T₁ f₁))
+  {θ : ℝ} (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
+  (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+  (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
+  (hν : q ≠ ∞ ∨ SigmaFinite ν)
+
+include h in
+/-- The sum `T₀ f₀ + T₁ f₁` depends only on the sum `f₀ + f₁`. -/
+private theorem coeFn_add_ae_eq_of_ae_eq_add {f₀ g₀ : Lp X p₀ μ} {f₁ g₁ : Lp X p₁ μ}
+    (hfg : ⇑f₀ + ⇑f₁ =ᵐ[μ] ⇑g₀ + ⇑g₁) :
+    ⇑(T₀ f₀) + ⇑(T₁ f₁) =ᵐ[ν] ⇑(T₀ g₀) + ⇑(T₁ g₁) := by
+  -- `f₀ - g₀ = g₁ - f₁` lies in both source spaces.
+  have hd := h (f₀ - g₀) (g₁ - f₁) (by
+    filter_upwards [Lp.coeFn_sub f₀ g₀, Lp.coeFn_sub g₁ f₁, hfg] with x h₀ h₁ hx
+    rw [h₀, h₁, Pi.sub_apply, Pi.sub_apply]
+    exact sub_eq_sub_iff_add_eq_add.2 (hx.trans (add_comm _ _)))
+  rw [map_sub, map_sub] at hd
+  filter_upwards [hd, Lp.coeFn_sub (T₀ f₀) (T₀ g₀), Lp.coeFn_sub (T₁ g₁) (T₁ f₁)] with x hx h₀ h₁
+  rw [h₀, h₁, Pi.sub_apply, Pi.sub_apply] at hx
+  exact (sub_eq_sub_iff_add_eq_add.1 hx).trans (add_comm _ _)
+
+omit [NormedSpace ℂ X] [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ p)] in
+include hθ hp in
+/-- Every `f ∈ Lᵖ` is a sum `f₀ + f₁` with `fⱼ ∈ L^{pⱼ}` and `‖fⱼ‖_{pⱼ} ≤ ‖f‖_p`. -/
+private theorem exists_ae_eq_add (f : Lp X p μ) :
+    ∃ (f₀ : Lp X p₀ μ) (f₁ : Lp X p₁ μ), ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁ ∧
+      eLpNorm f₀ p₀ μ ≤ eLpNorm f p μ ∧ eLpNorm f₁ p₁ μ ≤ eLpNorm f p μ := by
+  rcases Set.mem_uIcc.1 (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp) with
+    ⟨h₀, h₁⟩ | ⟨h₁, h₀⟩
+  · obtain ⟨g, k, hg, hgf, hk, hkf, hgk⟩ := (Lp.memLp f).exists_add_ae_eq_of_le_of_le h₀ h₁
+    refine ⟨hg.toLp g, hk.toLp k, ?_, by rwa [eLpNorm_congr_ae hg.coeFn_toLp],
+      by rwa [eLpNorm_congr_ae hk.coeFn_toLp]⟩
+    filter_upwards [hg.coeFn_toLp, hk.coeFn_toLp, hgk] with x hgx hkx hx
+    rw [Pi.add_apply, hgx, hkx, ← hx, Pi.add_apply]
+  · obtain ⟨g, k, hg, hgf, hk, hkf, hgk⟩ := (Lp.memLp f).exists_add_ae_eq_of_le_of_le h₁ h₀
+    refine ⟨hk.toLp k, hg.toLp g, ?_, by rwa [eLpNorm_congr_ae hk.coeFn_toLp],
+      by rwa [eLpNorm_congr_ae hg.coeFn_toLp]⟩
+    filter_upwards [hg.coeFn_toLp, hk.coeFn_toLp, hgk] with x hgx hkx hx
+    rw [Pi.add_apply, hgx, hkx, ← hx, Pi.add_apply, add_comm]
+
+include h hθ hp hq hν in
+/-- The Riesz–Thorin bound for `T₀` on the simple functions in `Lᵖ`, `p < ∞`: these lie in every
+`Lʳ`. -/
+private theorem eLpNorm_apply_simpleFunc_toLp_le (hp_top : p ≠ ∞) {M₀ M₁ : ℝ≥0}
+    (h₀ : ∀ f, eLpNorm (T₀ f) q₀ ν ≤ M₀ * eLpNorm f p₀ μ)
+    (h₁ : ∀ f, eLpNorm (T₁ f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) (g : SimpleFunc α X)
+    (hg : MemLp g p μ) (hg₀ : MemLp g p₀ μ) :
+    eLpNorm (T₀ (hg₀.toLp g)) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm g p μ := by
+  -- Restricted to the support `s` of `g`, which has finite measure, simple functions lie in both
+  -- source spaces.
+  set s := Function.support g
+  have hs : MeasurableSet s := g.measurableSet_support
+  have hμs : μ s < ∞ := g.measure_support_lt_top_of_memLp hg
+    (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp_top
+  have hr (φ : SimpleFunc α X) (r : ℝ≥0∞) : MemLp (φ.restrict s) r μ := by
+    have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
+    rw [SimpleFunc.coe_restrict _ hs, memLp_indicator_iff_restrict hs.nullMeasurableSet]
+    exact φ.memLp_of_isFiniteMeasure r _
+  have hle (φ : SimpleFunc α X) (r : ℝ≥0∞) : eLpNorm (φ.restrict s) r μ ≤ eLpNorm φ r μ := by
+    rw [SimpleFunc.coe_restrict _ hs]
+    exact eLpNorm_indicator_le _ hs.nullMeasurableSet
+  -- The operator `φ ↦ T₀ (φ|_s)` on all simple functions has the endpoint bounds of `T₀` and `T₁`.
+  let U : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y) :=
+    { toFun φ := (T₀ ((hr φ p₀).toLp _) : β →ₘ[ν] Y)
+      map_add' φ ψ := by
+        have : (hr (φ + ψ) p₀).toLp _ = (hr φ p₀).toLp _ + (hr ψ p₀).toLp _ := by
+          rw [← MemLp.toLp_add]
+          exact MemLp.toLp_congr _ _
+            (.of_forall fun x ↦ by
+              by_cases hx : x ∈ s <;> simp [SimpleFunc.restrict_apply _ hs, hx])
+        rw [this, map_add]
+        exact AddSubgroup.coe_add _ _ _
+      map_smul' a φ := by
+        have : (hr (a • φ) p₀).toLp _ = a • (hr φ p₀).toLp _ := by
+          rw [← MemLp.toLp_const_smul]
+          exact MemLp.toLp_congr _ _
+            (.of_forall fun x ↦ by
+              by_cases hx : x ∈ s <;> simp [SimpleFunc.restrict_apply _ hs, hx])
+        rw [this, map_smul]
+        -- The scalar action on `Lp` is the one of almost everywhere classes on the subgroup.
+        rfl }
+  have hU₀ (φ : SimpleFunc α X) : eLpNorm (U φ) q₀ ν ≤ M₀ * eLpNorm φ p₀ μ :=
+    (h₀ _).trans (by rw [eLpNorm_congr_ae (hr φ p₀).coeFn_toLp]; gcongr; exact hle φ p₀)
+  have hU₁ (φ : SimpleFunc α X) : eLpNorm (U φ) q₁ ν ≤ M₁ * eLpNorm φ p₁ μ := by
+    refine (eLpNorm_congr_ae (h _ ((hr φ p₁).toLp _)
+      ((hr φ p₀).coeFn_toLp.trans (hr φ p₁).coeFn_toLp.symm))).trans_le ((h₁ _).trans ?_)
+    rw [eLpNorm_congr_ae (hr φ p₁).coeFn_toLp]
+    gcongr
+    exact hle φ p₁
+  have hUg : U g = (T₀ (hg₀.toLp g) : β →ₘ[ν] Y) := by
+    have : (hr g p₀).toLp (g.restrict s) = hg₀.toLp g :=
+      MemLp.toLp_congr _ _ (.of_forall fun x ↦ by
+        rw [SimpleFunc.coe_restrict _ hs, Set.indicator_support])
+    simp only [U, LinearMap.coe_mk, AddHom.coe_mk, this]
+  have key := RieszThorin.eLpNorm_le_of_ne_top_or_sigmaFinite_of_normedSpace (T := U) Fact.out
+    Fact.out hθ hp hq hν hU₀ hU₁ g
+  rwa [hUg] at key
+
+include h hθ hp hq in
+/-- The Riesz–Thorin bound on the sum space for `p = ∞`, where `p₀ = p₁ = ∞`: both operators act
+on `L^∞`, and the `L^q` norm of a common output is at most the geometric mean of its endpoint
+norms. -/
+private theorem eLpNorm_add_le_of_eq_top (hp_top : p = ∞) {M₀ M₁ : ℝ≥0}
+    (h₀ : ∀ f, eLpNorm (T₀ f) q₀ ν ≤ M₀ * eLpNorm f p₀ μ)
+    (h₁ : ∀ f, eLpNorm (T₁ f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) {f : Lp X p μ} {f₀ : Lp X p₀ μ}
+    {f₁ : Lp X p₁ μ} (hf : ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁) :
+    eLpNorm (⇑(T₀ f₀) + ⇑(T₁ f₁)) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ := by
+  obtain ⟨rfl, rfl⟩ := (eq_top_iff_of_inv_eq hθ hp).1 hp_top
+  subst hp_top
+  have hθ₀ : 0 ≤ 1 - θ := by linarith [hθ.2]
+  -- Both operators send `F = f₀ + f₁` to `T₀ f₀ + T₁ f₁`.
+  have hT : ⇑(T₀ f₀) + ⇑(T₁ f₁) =ᵐ[ν] ⇑(T₀ (f₀ + f₁)) := by
+    refine (coeFn_add_ae_eq_of_ae_eq_add T₀ T₁ h (g₀ := f₀ + f₁) (g₁ := 0) ?_).trans ?_
+    · filter_upwards [Lp.coeFn_add f₀ f₁, Lp.coeFn_zero X ∞ μ] with x h₀ h₁
+      rw [Pi.add_apply, Pi.add_apply, h₀, h₁, Pi.add_apply, Pi.zero_apply, add_zero]
+    · filter_upwards [Lp.coeFn_zero Y q₁ ν] with x hx
+      rw [Pi.add_apply, map_zero, hx, Pi.zero_apply, add_zero]
+  have hF : eLpNorm (f₀ + f₁ : Lp X ∞ μ) ∞ μ = eLpNorm f ∞ μ :=
+    eLpNorm_congr_ae ((Lp.coeFn_add f₀ f₁).trans hf.symm)
+  rw [eLpNorm_congr_ae hT]
+  calc eLpNorm (T₀ (f₀ + f₁)) q ν
+      ≤ eLpNorm (T₀ (f₀ + f₁)) q₀ ν ^ (1 - θ) * eLpNorm (T₁ (f₀ + f₁)) q₁ ν ^ θ := by
+        rw [← eLpNorm_congr_ae (h _ _ .rfl)]
+        exact eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow (Set.Ioo_subset_Icc_self hθ) hq
+    _ ≤ (M₀ * eLpNorm f ∞ μ) ^ (1 - θ) * (M₁ * eLpNorm f ∞ μ) ^ θ := by
+        rw [← hF]
+        exact mul_le_mul' (ENNReal.rpow_le_rpow (h₀ _) hθ₀) (ENNReal.rpow_le_rpow (h₁ _) hθ.1.le)
+    _ = ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f ∞ μ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hθ₀, ENNReal.mul_rpow_of_nonneg _ _ hθ.1.le,
+          mul_mul_mul_comm, ← ENNReal.rpow_add_of_nonneg _ _ hθ₀ hθ.1.le, sub_add_cancel,
+          ENNReal.rpow_one, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hθ₀,
+          ENNReal.coe_rpow_of_nonneg _ hθ.1.le]
+
+include h in
+/-- If `g = (f₀ + f₁) + (a + b)`, then `T₀ g = (T₀ f₀ + T₁ f₁) + (T₀ a + T₁ b)`. -/
+private theorem coeFn_apply_ae_eq_add_add {g f₀ a : Lp X p₀ μ} {f₁ b : Lp X p₁ μ}
+    (hg : ⇑g =ᵐ[μ] (⇑f₀ + ⇑f₁) + (⇑a + ⇑b)) :
+    ⇑(T₀ g) =ᵐ[ν] (⇑(T₀ f₀) + ⇑(T₁ f₁)) + (⇑(T₀ a) + ⇑(T₁ b)) := by
+  have key := coeFn_add_ae_eq_of_ae_eq_add T₀ T₁ h (f₀ := g) (f₁ := 0) (g₀ := f₀ + a)
+    (g₁ := f₁ + b) (by
+      filter_upwards [hg, Lp.coeFn_zero X p₁ μ, Lp.coeFn_add f₀ a, Lp.coeFn_add f₁ b] with
+        x hx h₀ h₁ h₂
+      rw [Pi.add_apply, Pi.add_apply, hx, h₀, h₁, h₂]
+      simp only [Pi.add_apply, Pi.zero_apply]
+      abel)
+  filter_upwards [key, Lp.coeFn_zero Y q₁ ν, Lp.coeFn_add (T₀ f₀) (T₀ a),
+    Lp.coeFn_add (T₁ f₁) (T₁ b)] with x hx h₀ h₁ h₂
+  rw [map_zero, map_add, map_add] at hx
+  rw [Pi.add_apply, h₀, Pi.zero_apply, add_zero, Pi.add_apply, h₁, h₂] at hx
+  simp only [Pi.add_apply] at hx ⊢
+  rw [hx]
+  abel
+
+include h hθ hp hq hν in
+/-- The Riesz–Thorin bound on the sum space for `p < ∞`. Simple `gₙ → f` in `Lᵖ` satisfy the bound
+for `T₀`. Splitting `gₙ - f` between `L^{p₀}` and `L^{p₁}` shows that `T₀ gₙ → T₀ f₀ + T₁ f₁` in
+measure, so almost everywhere along a subsequence, and Fatou's lemma passes the bound to the
+limit. -/
+private theorem eLpNorm_add_le_of_ne_top (hp_top : p ≠ ∞) {M₀ M₁ : ℝ≥0}
+    (h₀ : ∀ f, eLpNorm (T₀ f) q₀ ν ≤ M₀ * eLpNorm f p₀ μ)
+    (h₁ : ∀ f, eLpNorm (T₁ f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) {f : Lp X p μ} {f₀ : Lp X p₀ μ}
+    {f₁ : Lp X p₁ μ} (hf : ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁) :
+    eLpNorm (⇑(T₀ f₀) + ⇑(T₁ f₁)) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  obtain ⟨g, hgp, hgf, hgn⟩ := (Lp.memLp f).exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm hp_top
+  have hg₀ (n : ℕ) : MemLp (g n) p₀ μ := SimpleFunc.memLp_of_finite_measure_preimage p₀
+    (SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp_top _ (hgp n))
+  -- Split the errors `gₙ - f = aₙ + bₙ` with `‖aₙ‖_{p₀}, ‖bₙ‖_{p₁} ≤ ‖gₙ - f‖_p`.
+  choose a b hab ha hb using fun n ↦ exists_ae_eq_add hθ hp ((hgp n).toLp (g n) - f)
+  have he (n : ℕ) : eLpNorm ((hgp n).toLp (g n) - f) p μ = eLpNorm (⇑(g n) - ⇑f) p μ :=
+    eLpNorm_congr_ae ((Lp.coeFn_sub _ _).trans ((hgp n).coeFn_toLp.sub .rfl))
+  have hT (n : ℕ) : ⇑(T₀ ((hg₀ n).toLp (g n))) =ᵐ[ν]
+      (⇑(T₀ f₀) + ⇑(T₁ f₁)) + (⇑(T₀ (a n)) + ⇑(T₁ (b n))) := by
+    refine coeFn_apply_ae_eq_add_add T₀ T₁ h ?_
+    filter_upwards [(hg₀ n).coeFn_toLp, (hgp n).coeFn_toLp, hab n,
+      Lp.coeFn_sub ((hgp n).toLp (g n)) f, hf] with x h₁ h₂ h₃ h₄ h₅
+    rw [h₄, Pi.sub_apply, h₂, h₅] at h₃
+    simp only [Pi.add_apply] at h₃ ⊢
+    rw [h₁, ← h₃]
+    abel
+  -- The corrections `T₀ aₙ + T₁ bₙ` tend to zero in measure.
+  have hlim (M : ℝ≥0) {r s : ℝ≥0∞} {u : ℕ → α → X} {v : ℕ → β → Y}
+      (huv : ∀ n, eLpNorm (v n) s ν ≤ M * eLpNorm (u n) r μ)
+      (hu : ∀ n, eLpNorm (u n) r μ ≤ eLpNorm (⇑(g n) - ⇑f) p μ) :
+      Tendsto (fun n ↦ eLpNorm (v n - 0) s ν) atTop (𝓝 0) := by
+    simp_rw [sub_zero]
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using ENNReal.Tendsto.const_mul (a := (M : ℝ≥0∞)) hgf (Or.inr ENNReal.coe_ne_top))
+      (fun _ ↦ zero_le) fun n ↦ (huv n).trans ?_
+    gcongr
+    exact hu n
+  have hmeas := (tendstoInMeasure_of_tendsto_eLpNorm (zero_lt_one.trans_le Fact.out).ne'
+    (hlim M₀ (fun n ↦ h₀ (a n)) fun n ↦ (ha n).trans_eq (he n))).add
+    (tendstoInMeasure_of_tendsto_eLpNorm (zero_lt_one.trans_le Fact.out).ne'
+    (hlim M₁ (fun n ↦ h₁ (b n)) fun n ↦ (hb n).trans_eq (he n)))
+  obtain ⟨ns, hns, hae⟩ := hmeas.exists_seq_tendsto_ae
+  -- Along the subsequence, `T₀ gₙ → T₀ f₀ + T₁ f₁` almost everywhere; apply Fatou's lemma.
+  have hae' : ∀ᵐ x ∂ν, Tendsto (fun k ↦ T₀ ((hg₀ (ns k)).toLp (g (ns k))) x) atTop
+      (𝓝 ((⇑(T₀ f₀) + ⇑(T₁ f₁)) x)) := by
+    filter_upwards [hae, ae_all_iff.2 fun k ↦ hT (ns k)] with x hx hTx
+    simpa [hTx] using tendsto_const_nhds.add hx
+  calc eLpNorm (⇑(T₀ f₀) + ⇑(T₁ f₁)) q ν
+      ≤ atTop.liminf fun k ↦ eLpNorm (T₀ ((hg₀ (ns k)).toLp (g (ns k)))) q ν :=
+        Lp.eLpNorm_lim_le_liminf_eLpNorm (fun _ ↦ Lp.aestronglyMeasurable _) _
+          ((Lp.aestronglyMeasurable _).add (Lp.aestronglyMeasurable _)) hae'
+    _ ≤ atTop.liminf fun k ↦ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm (g (ns k)) p μ :=
+        liminf_le_liminf (.of_forall fun k ↦
+          eLpNorm_apply_simpleFunc_toLp_le T₀ T₁ h hθ hp hq hν hp_top h₀ h₁ _ (hgp _) (hg₀ _))
+    _ = ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ :=
+        (ENNReal.Tendsto.const_mul ((hgn p).comp hns.tendsto_atTop)
+          (Or.inr ENNReal.coe_ne_top)).liminf_eq
+
+
+include h hθ hp hq hν in
+/-- **The Riesz–Thorin theorem for Bochner spaces**, on the sum `L^{p₀} + L^{p₁}`. Let
+`T₀ : L^{p₀}(μ; X) → L^{q₀}(ν; Y)` and `T₁ : L^{p₁}(μ; X) → L^{q₁}(ν; Y)` agree on functions that
+agree almost everywhere, with `‖T₀ f‖_{q₀} ≤ M₀ ‖f‖_{p₀}` and `‖T₁ f‖_{q₁} ≤ M₁ ‖f‖_{p₁}`. If
+`f ∈ Lᵖ` is almost everywhere `f₀ + f₁` with `fⱼ ∈ L^{pⱼ}`, then
+
+`‖T₀ f₀ + T₁ f₁‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f‖_p`.
+
+The measure `ν` is assumed σ-finite only when `q = ∞`. -/
+theorem eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm {M₀ M₁ : ℝ≥0}
+    (h₀ : ∀ f, eLpNorm (T₀ f) q₀ ν ≤ M₀ * eLpNorm f p₀ μ)
+    (h₁ : ∀ f, eLpNorm (T₁ f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) {f : Lp X p μ} {f₀ : Lp X p₀ μ}
+    {f₁ : Lp X p₁ μ} (hf : ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁) :
+    eLpNorm (⇑(T₀ f₀) + ⇑(T₁ f₁)) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ := by
+  rcases eq_or_ne p ∞ with hp_top | hp_top
+  · exact eLpNorm_add_le_of_eq_top T₀ T₁ h hθ hp hq hp_top h₀ h₁ hf
+  · exact eLpNorm_add_le_of_ne_top T₀ T₁ h hθ hp hq hν hp_top h₀ h₁ hf
+
+include h hθ hp hq hν in
+private theorem memLp_add {f : Lp X p μ} {f₀ : Lp X p₀ μ} {f₁ : Lp X p₁ μ}
+    (hf : ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁) : MemLp (⇑(T₀ f₀) + ⇑(T₁ f₁)) q ν :=
+  memLp_iff.2 ((eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm T₀ T₁ h hθ hp hq hν
+    (eLpNorm_apply_le_of_norm_le T₀ (coe_nnNorm T₀).ge)
+    (eLpNorm_apply_le_of_norm_le T₁ (coe_nnNorm T₁).ge) hf).trans_lt
+    (ENNReal.mul_lt_top ENNReal.coe_lt_top (Lp.eLpNorm_lt_top f)))
+
+/-- `T₀ f₀ + T₁ f₁` in `L^q` for the decomposition `f = f₀ + f₁` chosen by `exists_ae_eq_add`. -/
+private noncomputable def rieszThorinFun (f : Lp X p μ) : Lp Y q ν :=
+  (memLp_add T₀ T₁ h hθ hp hq hν (exists_ae_eq_add hθ hp f).choose_spec.choose_spec.1).toLp _
+
+private theorem coeFn_rieszThorinFun {f : Lp X p μ} {f₀ : Lp X p₀ μ} {f₁ : Lp X p₁ μ}
+    (hf : ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁) :
+    ⇑(rieszThorinFun T₀ T₁ h hθ hp hq hν f) =ᵐ[ν] ⇑(T₀ f₀) + ⇑(T₁ f₁) :=
+  (MemLp.coeFn_toLp _).trans (coeFn_add_ae_eq_of_ae_eq_add T₀ T₁ h
+    ((exists_ae_eq_add hθ hp f).choose_spec.choose_spec.1.symm.trans hf))
+
+private theorem rieszThorinFun_add (f g : Lp X p μ) :
+    rieszThorinFun T₀ T₁ h hθ hp hq hν (f + g) =
+      rieszThorinFun T₀ T₁ h hθ hp hq hν f + rieszThorinFun T₀ T₁ h hθ hp hq hν g := by
+  obtain ⟨f₀, f₁, hf, -⟩ := exists_ae_eq_add hθ hp f
+  obtain ⟨g₀, g₁, hg, -⟩ := exists_ae_eq_add hθ hp g
+  have hfg : ⇑(f + g) =ᵐ[μ] ⇑(f₀ + g₀) + ⇑(f₁ + g₁) := by
+    filter_upwards [Lp.coeFn_add f g, Lp.coeFn_add f₀ g₀, Lp.coeFn_add f₁ g₁, hf, hg] with
+      x h₁ h₂ h₃ h₄ h₅
+    simp only [h₁, h₂, h₃, Pi.add_apply] at h₄ h₅ ⊢
+    rw [h₄, h₅]
+    abel
+  refine Lp.ext ?_
+  filter_upwards [coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν hfg,
+    Lp.coeFn_add (rieszThorinFun T₀ T₁ h hθ hp hq hν f) (rieszThorinFun T₀ T₁ h hθ hp hq hν g),
+    coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν hf, coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν hg,
+    Lp.coeFn_add (T₀ f₀) (T₀ g₀), Lp.coeFn_add (T₁ f₁) (T₁ g₁)] with x h₁ h₂ h₃ h₄ h₅ h₆
+  rw [map_add, map_add] at h₁
+  simp only [h₁, h₂, h₃, h₄, h₅, h₆, Pi.add_apply]
+  abel
+
+private theorem rieszThorinFun_smul (a : ℂ) (f : Lp X p μ) :
+    rieszThorinFun T₀ T₁ h hθ hp hq hν (a • f) = a • rieszThorinFun T₀ T₁ h hθ hp hq hν f := by
+  obtain ⟨f₀, f₁, hf, -⟩ := exists_ae_eq_add hθ hp f
+  have haf : ⇑(a • f) =ᵐ[μ] ⇑(a • f₀) + ⇑(a • f₁) := by
+    filter_upwards [Lp.coeFn_smul a f, Lp.coeFn_smul a f₀, Lp.coeFn_smul a f₁, hf] with
+      x h₁ h₂ h₃ h₄
+    simp only [h₁, h₂, h₃, Pi.smul_apply, Pi.add_apply] at h₄ ⊢
+    rw [h₄, smul_add]
+  refine Lp.ext ?_
+  filter_upwards [coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν haf,
+    Lp.coeFn_smul a (rieszThorinFun T₀ T₁ h hθ hp hq hν f),
+    coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν hf, Lp.coeFn_smul a (T₀ f₀),
+    Lp.coeFn_smul a (T₁ f₁)] with x h₁ h₂ h₃ h₄ h₅
+  rw [map_smul, map_smul] at h₁
+  simp only [h₁, h₂, h₃, h₄, h₅, Pi.add_apply, Pi.smul_apply, smul_add]
+
+private theorem norm_rieszThorinFun_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
+    (h₀ : ∀ f, ‖T₀ f‖ ≤ M₀ * ‖f‖) (h₁ : ∀ f, ‖T₁ f‖ ≤ M₁ * ‖f‖) (f : Lp X p μ) :
+    ‖rieszThorinFun T₀ T₁ h hθ hp hq hν f‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
+  obtain ⟨f₀, f₁, hf, -⟩ := exists_ae_eq_add hθ hp f
+  lift M₀ to ℝ≥0 using hM₀
+  lift M₁ to ℝ≥0 using hM₁
+  have key := eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm T₀ T₁ h hθ hp hq hν
+    (eLpNorm_apply_le_of_norm_le T₀ (T₀.opNorm_le_bound M₀.property h₀))
+    (eLpNorm_apply_le_of_norm_le T₁ (T₁.opNorm_le_bound M₁.property h₁)) hf
+  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν hf)]
+  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (Lp.eLpNorm_ne_top f))
+    key).trans_eq ?_
+  rw [ENNReal.toReal_mul, ENNReal.coe_toReal, NNReal.coe_mul, NNReal.coe_rpow, NNReal.coe_rpow]
+
+variable [Fact (1 ≤ q)]
+
+/-- **The Riesz–Thorin operator.** Let `T₀ : L^{p₀}(μ; X) → L^{q₀}(ν; Y)` and
+`T₁ : L^{p₁}(μ; X) → L^{q₁}(ν; Y)` be bounded operators between Bochner spaces with complex normed
+fibres that agree almost everywhere on functions agreeing almost everywhere, and let `0 < θ < 1`,
+`1 / p = (1 - θ) / p₀ + θ / p₁` and `1 / q = (1 - θ) / q₀ + θ / q₁`, with `ν` σ-finite if `q = ∞`.
+This is the bounded operator `Lᵖ → L^q` that sends `f = f₀ + f₁`, `fⱼ ∈ L^{pⱼ}`, to
+`T₀ f₀ + T₁ f₁` (`ContinuousLinearMap.coeFn_rieszThorin_of_ae_eq_add`). Its norm is at most
+`‖T₀‖ ^ (1 - θ) ‖T₁‖ ^ θ` (`ContinuousLinearMap.opNorm_rieszThorin_le`). -/
+noncomputable def rieszThorin : Lp X p μ →L[ℂ] Lp Y q ν :=
+  LinearMap.mkContinuous
+    { toFun := rieszThorinFun T₀ T₁ h hθ hp hq hν
+      map_add' := rieszThorinFun_add T₀ T₁ h hθ hp hq hν
+      map_smul' := rieszThorinFun_smul T₀ T₁ h hθ hp hq hν }
+    (‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ)
+    (norm_rieszThorinFun_le T₀ T₁ h hθ hp hq hν (norm_nonneg _) (norm_nonneg _) T₀.le_opNorm
+      T₁.le_opNorm)
+
+private theorem rieszThorin_apply (f : Lp X p μ) :
+    rieszThorin T₀ T₁ h hθ hp hq hν f = rieszThorinFun T₀ T₁ h hθ hp hq hν f :=
+  (rfl)
+
+/-- **The Riesz–Thorin operator is the restriction of `T₀ + T₁`.** If `f ∈ Lᵖ` agrees almost
+everywhere with `f₀ + f₁` for `f₀ ∈ L^{p₀}` and `f₁ ∈ L^{p₁}`, then `T f = T₀ f₀ + T₁ f₁` almost
+everywhere. -/
+theorem coeFn_rieszThorin_of_ae_eq_add {f : Lp X p μ} {f₀ : Lp X p₀ μ} {f₁ : Lp X p₁ μ}
+    (hf : ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁) :
+    ⇑(rieszThorin T₀ T₁ h hθ hp hq hν f) =ᵐ[ν] ⇑(T₀ f₀) + ⇑(T₁ f₁) := by
+  rw [rieszThorin_apply]
+  exact coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν hf
+
+/-- The Riesz–Thorin operator agrees with `T₀` on `Lᵖ ∩ L^{p₀}`. -/
+theorem coeFn_rieszThorin_of_ae_eq_fst {f : Lp X p μ} {f₀ : Lp X p₀ μ} (hf : ⇑f =ᵐ[μ] ⇑f₀) :
+    ⇑(rieszThorin T₀ T₁ h hθ hp hq hν f) =ᵐ[ν] ⇑(T₀ f₀) := by
+  have hf' : ⇑f =ᵐ[μ] ⇑f₀ + ⇑(0 : Lp X p₁ μ) := by
+    filter_upwards [hf, Lp.coeFn_zero X p₁ μ] with x hx h0
+    rw [Pi.add_apply, hx, h0, Pi.zero_apply, add_zero]
+  filter_upwards [coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ hp hq hν hf',
+    Lp.coeFn_zero Y q₁ ν] with x hx h0
+  rw [hx, Pi.add_apply, map_zero, h0, Pi.zero_apply, add_zero]
+
+/-- The Riesz–Thorin operator agrees with `T₁` on `Lᵖ ∩ L^{p₁}`. -/
+theorem coeFn_rieszThorin_of_ae_eq_snd {f : Lp X p μ} {f₁ : Lp X p₁ μ} (hf : ⇑f =ᵐ[μ] ⇑f₁) :
+    ⇑(rieszThorin T₀ T₁ h hθ hp hq hν f) =ᵐ[ν] ⇑(T₁ f₁) := by
+  have hf' : ⇑f =ᵐ[μ] ⇑(0 : Lp X p₀ μ) + ⇑f₁ := by
+    filter_upwards [hf, Lp.coeFn_zero X p₀ μ] with x hx h0
+    rw [Pi.add_apply, hx, h0, Pi.zero_apply, zero_add]
+  filter_upwards [coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ hp hq hν hf',
+    Lp.coeFn_zero Y q₀ ν] with x hx h0
+  rw [hx, Pi.add_apply, map_zero, h0, Pi.zero_apply, zero_add]
+
+/-- **The Riesz–Thorin theorem.** If `‖T₀ f‖_{q₀} ≤ M₀ ‖f‖_{p₀}` and `‖T₁ f‖_{q₁} ≤ M₁ ‖f‖_{p₁}`,
+then `‖T f‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f‖_p` on `Lᵖ`. -/
+theorem norm_rieszThorin_apply_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
+    (h₀ : ∀ f, ‖T₀ f‖ ≤ M₀ * ‖f‖) (h₁ : ∀ f, ‖T₁ f‖ ≤ M₁ * ‖f‖) (f : Lp X p μ) :
+    ‖rieszThorin T₀ T₁ h hθ hp hq hν f‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
+  rw [rieszThorin_apply]
+  exact norm_rieszThorinFun_le T₀ T₁ h hθ hp hq hν hM₀ hM₁ h₀ h₁ f
+
+/-- **The Riesz–Thorin theorem**, in terms of operator norms:
+`‖T‖_{Lᵖ → L^q} ≤ ‖T₀‖ ^ (1 - θ) ‖T₁‖ ^ θ`. -/
+theorem opNorm_rieszThorin_le :
+    ‖rieszThorin T₀ T₁ h hθ hp hq hν‖ ≤ ‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ :=
+  opNorm_le_bound _ (by positivity)
+    (norm_rieszThorin_apply_le T₀ T₁ h hθ hp hq hν (norm_nonneg T₀) (norm_nonneg T₁)
+      T₀.le_opNorm T₁.le_opNorm)
+
+/-- **Consistency of the Riesz–Thorin operators.** The operators obtained at two parameters `θ`
+and `θ'` agree on `L^{p_θ} ∩ L^{p_θ'}`: both send a function to `T₀ f₀ + T₁ f₁` for any
+decomposition `f₀ + f₁` of it. -/
+theorem coeFn_rieszThorin_ae_eq_rieszThorin {p' q' : ℝ≥0∞} [Fact (1 ≤ p')] [Fact (1 ≤ q')]
+    {θ' : ℝ} (hθ' : θ' ∈ Set.Ioo (0 : ℝ) 1)
+    (hp' : p'⁻¹ = ENNReal.ofReal (1 - θ') * p₀⁻¹ + ENNReal.ofReal θ' * p₁⁻¹)
+    (hq' : q'⁻¹ = ENNReal.ofReal (1 - θ') * q₀⁻¹ + ENNReal.ofReal θ' * q₁⁻¹)
+    (hν' : q' ≠ ∞ ∨ SigmaFinite ν) {f : Lp X p μ} {g : Lp X p' μ} (hfg : ⇑f =ᵐ[μ] ⇑g) :
+    ⇑(rieszThorin T₀ T₁ h hθ hp hq hν f) =ᵐ[ν] ⇑(rieszThorin T₀ T₁ h hθ' hp' hq' hν' g) := by
+  obtain ⟨f₀, f₁, hf, -⟩ := exists_ae_eq_add hθ hp f
+  exact (coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ hp hq hν hf).trans
+    (coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ' hp' hq' hν' (hfg.symm.trans hf)).symm
+
+/-- **Uniqueness of the Riesz–Thorin operator.** For `p < ∞`, a bounded operator `S : Lᵖ → L^q`
+that agrees with `T₀` on `Lᵖ ∩ L^{p₀}` is the Riesz–Thorin operator. -/
+theorem eq_rieszThorin_of_fst (hp_top : p ≠ ∞) {S : Lp X p μ →L[ℂ] Lp Y q ν}
+    (hS : ∀ (f : Lp X p μ) (f₀ : Lp X p₀ μ), ⇑f =ᵐ[μ] ⇑f₀ → ⇑(S f) =ᵐ[ν] ⇑(T₀ f₀)) :
+    S = rieszThorin T₀ T₁ h hθ hp hq hν :=
+  Lp.continuousLinearMap_ext_of_memLp hp_top fun _ hf =>
+    Lp.ext ((hS _ _ hf.coeFn_toLp.symm).trans
+      (coeFn_rieszThorin_of_ae_eq_fst T₀ T₁ h hθ hp hq hν hf.coeFn_toLp.symm).symm)
+
+/-- **Uniqueness of the Riesz–Thorin operator.** For `p < ∞`, a bounded operator `S : Lᵖ → L^q`
+that agrees with `T₁` on `Lᵖ ∩ L^{p₁}` is the Riesz–Thorin operator. -/
+theorem eq_rieszThorin_of_snd (hp_top : p ≠ ∞) {S : Lp X p μ →L[ℂ] Lp Y q ν}
+    (hS : ∀ (f : Lp X p μ) (f₁ : Lp X p₁ μ), ⇑f =ᵐ[μ] ⇑f₁ → ⇑(S f) =ᵐ[ν] ⇑(T₁ f₁)) :
+    S = rieszThorin T₀ T₁ h hθ hp hq hν :=
+  Lp.continuousLinearMap_ext_of_memLp hp_top fun _ hf =>
+    Lp.ext ((hS _ _ hf.coeFn_toLp.symm).trans
+      (coeFn_rieszThorin_of_ae_eq_snd T₀ T₁ h hθ hp hq hν hf.coeFn_toLp.symm).symm)
 
 end ContinuousLinearMap
