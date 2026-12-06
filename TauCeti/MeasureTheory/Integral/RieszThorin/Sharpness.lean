@@ -99,7 +99,8 @@ private theorem isLeast_rankOne {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) (hAm :
     calc ‖c‖ₑ * ‖∫ x in A, f x ∂μ‖ₑ * (b : ℝ≥0∞) ^ (1 / q.toReal)
         ≤ ‖c‖ₑ * (μ A ^ (1 - 1 / p.toReal) * eLpNorm f p μ) * (b : ℝ≥0∞) ^ (1 / q.toReal) := by
           gcongr
-          exact enorm_setIntegral_le_rpow_mul_eLpNorm hp f.aestronglyMeasurable
+          exact (eNorm_setIntegral_le_rpow_mul_eLpNorm hp f.aestronglyMeasurable.restrict).trans
+            (by gcongr; exact Measure.restrict_le_self)
       _ = _ := by
           simp only [hμA, ENNReal.coe_mul, ENNReal.coe_rpow_of_ne_zero ha.ne',
             ENNReal.coe_rpow_of_ne_zero hb.ne', eNorm_eq_nnNorm]
