@@ -19,17 +19,20 @@ for each partition `p` of `n` whose head `D^p = S^p / rad S^p` is nonzero, of si
 that form is nonzero (`TauCeti.CellularBasis.cellRadical_eq_top_iff`). This is the
 cellular description of the semisimple quotient (`TauCeti.CellularBasis.quotientJacobsonAlgEquiv`)
 applied to Murphy's basis; it reads the simple factors off the Specht modules and their forms, and
-never extends the generic matrix units through a vanishing quantum integer.
+involves no division by quantum integers.
 
 Every partition `p` whose parts `p_i` have nonzero quantum factorials `[p_i]_Q!`, `Q = q²`,
 indexes a factor (`TauCeti.TypeAHeckeAlgebra.cellForm_murphyCellularBasis_ne_zero`); in particular
 the one-column partition `(1ⁿ)` always does. The one-row partition `(n)` indexes a factor exactly
 when `[1]_Q [2]_Q ⋯ [n]_Q ≠ 0`
-(`TauCeti.TypeAHeckeAlgebra.cellForm_murphyCellularBasis_indiscrete_ne_zero_iff`), which is also
-the condition for every partition to index one, with `dim D^p = f^p`, and for the radical to
-vanish.
+(`TauCeti.TypeAHeckeAlgebra.cellForm_murphyCellularBasis_indiscrete_ne_zero_iff`); then every
+partition indexes a factor, since each `[p_i]_Q!` divides `[n]_Q!`. Separately, the Hecke algebra
+itself is then a product, over all partitions `p`, of matrix algebras of size the number `f^p` of
+standard tableaux of shape `p`
+(`TauCeti.TypeAHeckeAlgebra.nonempty_algEquiv_pi_matrix_of_prod_ne_zero`).
 
-Its dimension is `∑_(p, D^p ≠ 0) (dim D^p)²` (`TauCeti.CellularBasis.finrank_quotient_jacobson`).
+The quotient by the radical has dimension `∑_(p, D^p ≠ 0) (dim D^p)²`
+(`TauCeti.CellularBasis.finrank_quotient_jacobson`).
 
 ## Main results
 
