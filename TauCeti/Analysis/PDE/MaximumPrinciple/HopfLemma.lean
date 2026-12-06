@@ -33,12 +33,13 @@ a positive linear rate: `ε t ≤ u x₀ - u (x₀ - t ν)` for some `ε > 0` an
 particular a left derivative of `t ↦ u (x₀ + t ν)` at `0`, if it exists, is positive.
 
 The rate depends on `u` only through its margin below `u x₀` away from `x₀`. There is a constant
-`κ > 0` depending only on `λ`, `Λ`, `β`, `γ` and `R` such that `ε = κ (u x₀ - M)` works for
-`0 < t < R / 4` whenever `u ≤ M` on the concentric ball of radius `3 R / 4`, and for this bound
-`u ≤ u x₀` in `B` suffices in place of the strict inequality; explicitly
-`κ = α (R / 2) exp (-α (R / 2)²)` with `α = 1 + (2 |Λ| + R |β| + |γ|) / (λ R² / 4)`. The constant
-sees the dimension only through the trace bound `Λ`, and does not depend on the centre of the ball,
-the boundary point, the coefficients beyond these bounds, or `u`.
+`κ > 0` depending only on the dimension and on `λ`, `Λ`, `β`, `γ` and `R` such that
+`ε = κ (u x₀ - M)` works for `0 < t < R / 4` whenever `u ≤ M` on the concentric ball of radius
+`3 R / 4`, and for this bound `u ≤ u x₀` in `B` suffices in place of the strict inequality. The
+constant does not depend on the centre of the ball, the boundary point, the coefficients beyond
+these bounds, or `u`. The statements only assert that such a `κ` exists; the proof takes
+`κ = α (R / 2) exp (-α (R / 2)²)` with `α = 1 + (2 |Λ| + R |β| + |γ|) / (λ R² / 4)`, a value that
+sees the dimension only through the trace bound `Λ`.
 
 The coefficients need no regularity, not even measurability, `a` need not be symmetric, and
 nothing is assumed outside `B`. A coefficient field with
@@ -75,13 +76,14 @@ over a preconnected set, `IsPreconnected.eqOn_const_of_eventually_eq`.
 * `TauCeti.PDE.mul_le_sum_mul_fderiv_fderiv_add_fderiv_exp_neg_mul_norm_sub_sq_sub`: the shifted
   Gaussian barrier is a subsolution on an annulus.
 * `TauCeti.PDE.exists_pos_forall_mul_sub_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv`:
-  **Hopf's boundary-point lemma with explicit constants**, the inward difference quotients are at
-  least `κ` times the margin of `u`, with `κ` depending only on `λ`, `Λ`, `β`, `γ` and `R`.
+  **Hopf's boundary-point lemma with a uniform constant**, the inward difference quotients are at
+  least `κ` times the margin of `u`, with `κ` depending only on the dimension, `λ`, `Λ`, `β`, `γ`
+  and `R`.
 * `TauCeti.PDE.exists_pos_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv`: **Hopf's
   boundary-point lemma**, the inward difference quotients are bounded below by a positive
   constant.
 * `exists_pos_forall_mul_sub_le_of_hasDerivWithinAt_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv`:
-  the derivative form with explicit constants, the outer normal derivative is at least `κ` times
+  the derivative form with a uniform constant, the outer normal derivative is at least `κ` times
   the margin of `u`.
 * `TauCeti.PDE.pos_of_hasDerivWithinAt_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv`: the
   derivative form, the outer normal derivative is positive where it exists.
@@ -334,10 +336,11 @@ private theorem mul_sub_mul_le_sub_of_mul_le_of_nonneg (hR : 0 < R) (hx₀ : x�
   nlinarith [mul_le_mul_of_nonneg_left hvx (le_max_right (u x₀ - M) 0),
     le_max_left (u x₀ - M) 0]
 
-/-- **Hopf's boundary-point lemma with explicit constants.** For the elliptic operator in
+/-- **Hopf's boundary-point lemma with a uniform constant.** For the elliptic operator in
 non-divergence form `L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu` with zeroth-order coefficient `c`, there is a
-constant `κ > 0` depending only on the ellipticity constant `λ`, the bound `Λ` on the trace of `a`,
-the bound `β` on `b`, the upper bound `γ` on `c` and the radius `R`, such that the following holds.
+constant `κ > 0` depending only on the dimension (the index type `ι`, fixed beforehand), the
+ellipticity constant `λ`, the bound `Λ` on the trace of `a`, the bound `β` on `b`, the upper bound
+`γ` on `c` and the radius `R`, such that the following holds.
 Let `B = ball y R`, let `x₀` lie on its bounding sphere, and on `B` let `a` be elliptic,
 `λ ‖ξ‖² ≤ ξᵀ a ξ`, with trace at most `Λ`, let `‖b‖ ≤ β` and `c ≤ γ`. Let `u` be `C²` in `B`,
 continuous at `x₀` relative to `B`, a subsolution `c u ≤ L u` there, and at most `u x₀` in `B`,
@@ -455,9 +458,9 @@ theorem exists_pos_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv (hR : 0
   exact ⟨κ * (u x₀ - M), mul_pos hκ (sub_pos.mpr hMu), R / 4, by positivity,
     h a b c u y x₀ M hx₀ ha htr hb hcγ hcd hcont hsub (fun x hx ↦ (hlt x hx).le) hsign hM⟩
 
-/-- **Hopf's boundary-point lemma with explicit constants, derivative form.** There is a constant
-`κ > 0` depending only on `λ`, `Λ`, `β`, `γ` and `R` such that, under the hypotheses of
-`exists_pos_forall_mul_sub_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv`, if
+/-- **Hopf's boundary-point lemma with a uniform constant, derivative form.** There is a constant
+`κ > 0` depending only on the dimension, `λ`, `Λ`, `β`, `γ` and `R` such that, under the
+hypotheses of `exists_pos_forall_mul_sub_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv`, if
 `t ↦ u (x₀ + t ν)` has a left derivative `d` at `0`, with `ν = (x₀ - y) / R` the outer unit
 normal, then `κ (u x₀ - M) ≤ d`. It follows from the difference-quotient form by letting `t → 0`.
 -/
