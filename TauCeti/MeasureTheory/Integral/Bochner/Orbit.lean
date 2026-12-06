@@ -9,6 +9,8 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.Orbit
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import TauCeti.Topology.Instances.RealVectorSpace
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Ring
 
 /-!
 # Integration of operator fields with integrable orbits
@@ -118,9 +120,11 @@ theorem norm_integral_smul_apply_le_of_opNorm_le (K : X → E →L[𝕜] F)
       refine norm_integral_le_of_norm_le (hf.mul_const _) ?_
       filter_upwards [hC] with x hx
       rw [norm_smul]
-      exact mul_le_mul_of_nonneg_left ((K x).le_of_opNorm_le hx v) (norm_nonneg _)
+      gcongr
+      exact (K x).le_of_opNorm_le hx v
     _ = C * (∫ x, ‖f x‖ ∂μ) * ‖v‖ := by
-      rw [integral_mul_const, ← mul_assoc, mul_comm (∫ x, ‖f x‖ ∂μ) C]
+      rw [integral_mul_const]
+      ring
 
 variable (K : X → E →L[𝕜] F)
 
