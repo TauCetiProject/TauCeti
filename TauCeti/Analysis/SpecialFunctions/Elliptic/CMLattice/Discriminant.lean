@@ -539,15 +539,11 @@ integral number `a₁⁴ - 64 = s_Λ(t)` and the integer `64`. -/
 theorem IsCMLattice.norm_map_le_one {R : Type*} [SeminormedRing R] [NormMulClass R]
     [IsUltrametricDist R] (hd : d % 8 = 7) (hsq : Squarefree d)
     (h : L.IsCMLattice d t a₁) (ι : ℂ →+* R) : ‖ι a₁‖ ≤ 1 := by
-  refine norm_le_one_of_normOneClass fun _ ↦ ?_
-  have h4 : ‖ι a₁‖ ^ 4 ≤ 1 := by
-    rw [← norm_pow, ← map_pow, ← sub_add_cancel (a₁ ^ 4) 64, map_add]
-    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
-    · rw [← h.isNormalizedPointed.scaledDiscr_eq]
-      exact h.isCMPoint.norm_map_scaledDiscr_le_one hd hsq ι
-    · rw [map_ofNat]
-      exact_mod_cast IsUltrametricDist.norm_natCast_le_one R 64
-  exact (pow_le_one_iff_of_nonneg (norm_nonneg _) four_ne_zero).mp h4
+  refine norm_le_one_of_normOneClass fun _ ↦
+    IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one four_ne_zero (y := (64 : R)) ?_
+      (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one R 64)
+  rw [← map_pow, ← map_ofNat ι 64, ← map_sub, ← h.isNormalizedPointed.scaledDiscr_eq]
+  exact h.isCMPoint.norm_map_scaledDiscr_le_one hd hsq ι
 
 variable {R : Type*} [SeminormedRing R] [NormOneClass R] [NormMulClass R] [IsUltrametricDist R]
 
