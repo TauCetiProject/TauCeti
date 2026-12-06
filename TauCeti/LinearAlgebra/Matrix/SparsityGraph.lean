@@ -27,8 +27,8 @@ or `A j i ≠ 0`. Symmetric elimination on `A` is modelled by elimination on thi
 
 ## References
 
-* I. S. Duff, A. M. Erisman and J. K. Reid, *Direct Methods for Sparse Matrices*, 2nd ed.,
-  Oxford University Press, 2017, p. 395.
+* T. A. Davis, S. Rajamanickam and W. M. Sid-Lakhdar, *A survey of direct methods for sparse
+  linear systems*, Acta Numerica 25 (2016), 383–566, Section 4, p. 395.
 -/
 
 public section

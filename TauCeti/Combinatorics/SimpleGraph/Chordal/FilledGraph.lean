@@ -56,8 +56,8 @@ graph is the least supergraph of `G` for which the natural order is a perfect el
 
 * J. Stoer and R. Bulirsch, *Introduction to Numerical Analysis*, 3rd ed., Springer, 2002,
   Section 4.12, pp. 274–277.
-* I. S. Duff, A. M. Erisman and J. K. Reid, *Direct Methods for Sparse Matrices*, 2nd ed.,
-  Oxford University Press, 2017, pp. 395–397.
+* T. A. Davis, S. Rajamanickam and W. M. Sid-Lakhdar, *A survey of direct methods for sparse
+  linear systems*, Acta Numerica 25 (2016), 383–566, Section 4, pp. 395–397.
 * D. J. Rose, R. E. Tarjan and G. S. Lueker, *Algorithmic aspects of vertex elimination on
   graphs*, SIAM J. Comput. 5 (1976).
 
@@ -249,8 +249,7 @@ theorem eliminationGraph_adj_iff (hi : k ≤ i) (hj : k ≤ j) :
     obtain ⟨w, hw⟩ := h.toWalk.exists_walk_of_eliminationGraph
     refine ⟨h.ne, w, fun a ha ↦ ?_⟩
     have := hw a ha
-    simp only [Adj.toWalk, Walk.support_cons, Walk.support_nil, List.mem_cons,
-      List.not_mem_nil, or_false] at this
+    simp at this
     tauto
   · rintro ⟨hij, w, hw⟩
     obtain ⟨u, hu⟩ := w.exists_eliminationGraph_walk hi hj
@@ -300,7 +299,7 @@ theorem filledGraph_adj_iff (G : SimpleGraph (Fin n)) (i j : Fin n) :
     rcases hw v hv with h | h | ⟨h₁, h₂⟩
     · exact Or.inl h
     · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr (lt_min h₁ h₂))
+    · exact Or.inr (Or.inr (lt_min (Fin.lt_def.1 h₁) (Fin.lt_def.1 h₂)))
 
 /-- **Parter's rule**: the natural order is a perfect elimination ordering of the filled graph;
 two larger neighbours of a vertex in the filled graph are adjacent. -/
