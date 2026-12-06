@@ -580,7 +580,8 @@ private def seg (b : ℕ → A) (i j : ℕ) : Fin j → A := fun l => b (i + l)
 
 /-- Every tuple is a segment of a sequence. -/
 private theorem exists_eq_seg {n : ℕ} (a : Fin n → A) : ∃ b : ℕ → A, a = seg b 0 n :=
-  ⟨fun t => if h : t < n then a ⟨t, h⟩ else 0, funext fun l => by simp [seg]⟩
+  let ⟨b, hb⟩ := Fin.val_injective.surjective_comp_right a
+  ⟨b, funext fun l => by simp [seg, ← hb]⟩
 
 /-- The sequence `b` with the consecutive inputs `bₚ` and `bₚ₊₁` replaced by their product. -/
 private def contract (b : ℕ → A) (p : ℕ) : ℕ → A := fun t =>
