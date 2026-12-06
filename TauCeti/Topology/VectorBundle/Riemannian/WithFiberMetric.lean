@@ -146,12 +146,29 @@ theorem _root_.Bundle.Trivialization.baseSet_withFiberMetric (e : Trivialization
   (rfl)
 
 omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
+/-- The trivialization of the copy has the source of the original trivialization: both bundles
+have the same total space. -/
+@[simp]
+theorem _root_.Bundle.Trivialization.source_withFiberMetric (e : Trivialization F (π F E)) :
+    (e.withFiberMetric g).source = e.source :=
+  (rfl)
+
+omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
 /-- The trivialization of the copy reads a transported vector as the original trivialization reads
 the vector. -/
 @[simp]
 theorem _root_.Bundle.Trivialization.withFiberMetric_apply (e : Trivialization F (π F E)) (b : B)
     (v : E b) :
     e.withFiberMetric g ⟨b, toWithFiberMetric g b v⟩ = e ⟨b, v⟩ :=
+  (rfl)
+
+omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
+/-- The inverse of the trivialization of the copy is the inverse of the original trivialization,
+transported to the copy. -/
+@[simp]
+theorem _root_.Bundle.Trivialization.withFiberMetric_symm_apply (e : Trivialization F (π F E))
+    (b : B) (w : F) :
+    (e.withFiberMetric g).symm b w = toWithFiberMetric g b (e.symm b w) :=
   (rfl)
 
 omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
