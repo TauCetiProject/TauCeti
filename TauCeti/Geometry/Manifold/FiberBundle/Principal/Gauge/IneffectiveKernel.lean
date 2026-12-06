@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Component
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # The ineffective kernel of the gauge action on connections
@@ -38,8 +41,28 @@ single point of the total space
 (`TauCeti.PrincipalBundle.eq_of_mem_gaugeIneffectiveKernel_of_apply_eq`), so evaluation at a point
 is injective on the ineffective kernel
 (`TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel_injective`); evaluation at a point is a
-homomorphism to `C_G(G⁰)` (`TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel`). Two extreme
-cases:
+homomorphism to `C_G(G⁰)` (`TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel`).
+
+**The image of evaluation.** Let `S ⊆ G` be the component stabilizer of `x₀`
+(`TauCeti.PrincipalBundle.componentStabilizer`): the `g` whose right translation preserves the
+connected component of `x₀` in the total space. It contains `G⁰`. A locally constant gauge function
+is constant on that component, so `g⁻¹ u(x₀) g = u(x₀ · g) = u(x₀)` for `g ∈ S`: its value at `x₀`
+lies in the centralizer `C_G(S) ⊆ C_G(G⁰)`
+(`TauCeti.PrincipalBundle.apply_mem_centralizer_componentStabilizer_of_isLocallyConstant`).
+Conversely, over a preconnected base every point `y` has a right translate `y · a` in the component
+of `x₀`, and for `c ∈ C_G(S)` the function `u(y) = a c a⁻¹` is a well-defined locally constant
+gauge function with `u(x₀) = c`
+(`TauCeti.PrincipalBundle.exists_mem_gaugeIneffectiveKernel_apply_eq_iff`). So evaluation at `x₀`
+is an isomorphism of the ineffective kernel onto `C_G(S)`
+(`TauCeti.PrincipalBundle.gaugeIneffectiveKernelEquivCentralizer`). For a Hausdorff structure
+group its image is closed (`TauCeti.PrincipalBundle.isClosed_range_apply_gaugeIneffectiveKernel`),
+and compact when `G` is (`TauCeti.PrincipalBundle.isCompact_range_apply_gaugeIneffectiveKernel`).
+The ineffective kernel depends on the topology of the total space and not only on `G`: for the
+trivial bundle `B × G` over a connected base, `S = G⁰` and the image is all of `C_G(G⁰)`, while for
+a connected total space `S = G` (`TauCeti.PrincipalBundle.componentStabilizer_eq_top`) and the
+image is the centre `Z(G)`.
+
+Two extreme cases:
 
 * for a discrete group `G`, every gauge function is locally constant, so the ineffective kernel is
   the whole gauge group (`TauCeti.PrincipalBundle.gaugeIneffectiveKernel_eq_top`), as it is for any
@@ -59,6 +82,8 @@ locally constant.
   connection form.
 * `TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel`: evaluation of the ineffective kernel at a
   point, a homomorphism to `C_G(G⁰)`.
+* `TauCeti.PrincipalBundle.gaugeIneffectiveKernelEquivCentralizer`: evaluation at a point as an
+  isomorphism onto the centralizer of the component stabilizer.
 
 ## Main results
 
@@ -69,6 +94,13 @@ locally constant.
   its elements are determined by their value at one point.
 * `TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel_injective`: so over a preconnected base
   evaluation at a point identifies the ineffective kernel with a subgroup of `C_G(G⁰)`.
+* `TauCeti.PrincipalBundle.exists_mem_gaugeIneffectiveKernel_apply_eq_iff`: over a preconnected
+  base its values at `x₀` are exactly the centralizer of the component stabilizer of `x₀`.
+* `TauCeti.PrincipalBundle.gaugeIneffectiveKernelEquivCentralizer`: evaluation at `x₀` as an
+  isomorphism of the ineffective kernel onto that centralizer.
+* `TauCeti.PrincipalBundle.isClosed_range_apply_gaugeIneffectiveKernel` and
+  `TauCeti.PrincipalBundle.isCompact_range_apply_gaugeIneffectiveKernel`: the image of evaluation
+  is closed in a Hausdorff structure group, and compact in a compact one.
 * `TauCeti.PrincipalBundle.gaugeIneffectiveKernel_eq_top`: for a discrete structure group it is
   the whole gauge group.
 * `TauCeti.PrincipalBundle.gaugeIneffectiveKernel_eq_top_of_subsingleton`: the same for a
@@ -158,6 +190,63 @@ connections**: the connection forms take values in the zero space. Unlike
 theorem gaugeIneffectiveKernel_eq_top_of_subsingleton [Subsingleton EG] :
     gaugeIneffectiveKernel G P IB IG = ⊤ :=
   eq_top_iff.2 fun _ _ _ _ ↦ SmoothBundleForm.ext_eval₁ fun _ _ ↦ Subsingleton.elim _ _
+
+/-! ### Locally constant gauge functions and the component stabilizer -/
+
+/- `ContinuousMul G` follows from `LieGroup IG ∞ G` (`continuousMul_of_contMDiffMul`), which cannot
+supply it as an instance; it is assumed wherever the component stabilizer is stated. -/
+
+omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- **A locally constant gauge function takes values in the centralizer of the component
+stabilizer**: if `x · g` lies in the connected component of `x`, then
+`g⁻¹ u(x) g = u(x · g) = u(x)`. Since the component stabilizer contains the identity component of
+`G`, this refines
+`TauCeti.PrincipalBundle.apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant`. -/
+theorem apply_mem_centralizer_componentStabilizer_of_isLocallyConstant [ContinuousMul G]
+    {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG) (hlc : IsLocallyConstant u)
+    (x : ManifoldTotalSpace G P) : u x ∈ Subgroup.centralizer (componentStabilizer G P x) := by
+  refine Subgroup.mem_centralizer_iff.mpr fun g hg ↦ ?_
+  have h := hlc.apply_eq_of_isPreconnected isPreconnected_connectedComponent
+    (mem_componentStabilizer_iff.1 hg) mem_connectedComponent
+  rw [apply_op_smul_of_mem_gaugeGroup hu] at h
+  calc g * u x = g * (g⁻¹ * u x * g) := by rw [h]
+    _ = u x * g := by group
+
+omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- **Every element of the centralizer of the component stabilizer of `x₀` is the value at `x₀` of
+a locally constant gauge function**, over a preconnected base. Every point `y` of the total space
+has a right translate `y · a` in the connected component of `x₀`
+(`TauCeti.PrincipalBundle.exists_op_smul_mem_connectedComponent`), and `u(y) = a c a⁻¹` does not
+depend on the choice of `a`, because two choices differ by an element of the component
+stabilizer, which commutes with `c`. This `u` is constant on the open set of points carried into
+the component of `x₀` by the same `a`, and it is equivariant for the conjugation action. -/
+theorem exists_mem_gaugeGroup_isLocallyConstant_apply_eq [ContinuousMul G] [PreconnectedSpace B]
+    {x₀ : ManifoldTotalSpace G P} {c : G}
+    (hc : c ∈ Subgroup.centralizer (componentStabilizer G P x₀)) :
+    ∃ u ∈ gaugeGroup G P IB IG, IsLocallyConstant u ∧ u x₀ = c := by
+  have : LocallyConnectedSpace (ManifoldTotalSpace G P) :=
+    have := (IB.prod IG).locallyPathConnectedSpace_of_chartedSpace (ManifoldTotalSpace G P)
+    inferInstance
+  choose a ha using fun y ↦ exists_op_smul_mem_connectedComponent x₀ y
+  -- The value `b c b⁻¹` does not depend on the element `b` carrying `y` into the component of `x₀`.
+  have key {y : ManifoldTotalSpace G P} {b : G} (hb : op b • y ∈ connectedComponent x₀) :
+      a y * c * (a y)⁻¹ = b * c * b⁻¹ := by
+    have hk : (a y)⁻¹ * b ∈ componentStabilizer G P x₀ :=
+      mem_componentStabilizer_of_mem_connectedComponent (ha y)
+        (by rwa [← mul_smul, ← op_mul, mul_inv_cancel_left])
+    have hcomm := Subgroup.mem_centralizer_iff.mp hc _ hk
+    calc a y * c * (a y)⁻¹ = a y * ((a y)⁻¹ * b * c * ((a y)⁻¹ * b)⁻¹) * (a y)⁻¹ := by
+          rw [hcomm]; group
+      _ = b * c * b⁻¹ := by group
+  have hlc : IsLocallyConstant fun y ↦ a y * c * (a y)⁻¹ :=
+    (IsLocallyConstant.iff_eventually_eq _).2 fun y ↦
+      Filter.eventually_of_mem ((isOpen_connectedComponent.preimage (continuous_op_smul.comp
+        (continuous_id.prodMk continuous_const))).mem_nhds (ha y)) fun _ hy ↦ key hy
+  refine ⟨_, mem_gaugeGroup_iff.2 ⟨hlc.contMDiff, fun g y ↦ ?_⟩, hlc, ?_⟩
+  · rw [key (y := op g • y) (b := g⁻¹ * a y)
+      (by rw [← mul_smul, ← op_mul, mul_inv_cancel_left]; exact ha y)]
+    group
+  · simpa using key (y := x₀) (b := 1) (by simpa using mem_connectedComponent)
 
 section PositiveDimension
 
@@ -289,6 +378,109 @@ theorem evalGaugeIneffectiveKernel_injective [Nontrivial EB] [FiniteDimensional 
     Injective (evalGaugeIneffectiveKernel G P IB IG x₀) := fun u v h ↦
   Subtype.ext (eq_of_mem_gaugeIneffectiveKernel_of_apply_eq u.property v.property
     (congrArg Subtype.val h))
+
+/-- **The values of an element of the ineffective kernel centralize the component stabilizer**:
+at `x₀` they commute with every `g ∈ G` whose right translation preserves the connected component
+of `x₀`. This refines
+`apply_mem_centralizer_connectedComponent_one_of_mem_gaugeIneffectiveKernel` (in the namespace
+`TauCeti.PrincipalBundle`), since the component stabilizer contains the identity component of
+`G`. -/
+theorem apply_mem_centralizer_componentStabilizer_of_mem_gaugeIneffectiveKernel [ContinuousMul G]
+    [Nontrivial EB] [FiniteDimensional ℝ EG] {u : gaugeGroup G P IB IG}
+    (hu : u ∈ gaugeIneffectiveKernel G P IB IG) (x : ManifoldTotalSpace G P) :
+    (u : ManifoldTotalSpace G P → G) x ∈ Subgroup.centralizer (componentStabilizer G P x) :=
+  apply_mem_centralizer_componentStabilizer_of_isLocallyConstant u.property
+    (mem_gaugeIneffectiveKernel_iff_isLocallyConstant.mp hu) x
+
+/-- **The values at `x₀` of the ineffective kernel are exactly the centralizer of the component
+stabilizer of `x₀`**, over a preconnected Hausdorff σ-compact finite-dimensional base of positive
+dimension. Such values commute with the component stabilizer
+(`apply_mem_centralizer_componentStabilizer_of_mem_gaugeIneffectiveKernel`, in the namespace
+`TauCeti.PrincipalBundle`), and conversely every element of that centralizer is the value of a
+locally constant gauge function
+(`TauCeti.PrincipalBundle.exists_mem_gaugeGroup_isLocallyConstant_apply_eq`), which lies in the
+ineffective kernel. -/
+theorem exists_mem_gaugeIneffectiveKernel_apply_eq_iff [ContinuousMul G] [Nontrivial EB]
+    [FiniteDimensional ℝ EG] [PreconnectedSpace B] {x₀ : ManifoldTotalSpace G P} {c : G} :
+    (∃ u ∈ gaugeIneffectiveKernel G P IB IG, (u : ManifoldTotalSpace G P → G) x₀ = c) ↔
+      c ∈ Subgroup.centralizer (componentStabilizer G P x₀) := by
+  refine ⟨?_, fun hc ↦ ?_⟩
+  · rintro ⟨u, hu, rfl⟩
+    exact apply_mem_centralizer_componentStabilizer_of_mem_gaugeIneffectiveKernel hu x₀
+  obtain ⟨u, hu, hlc, rfl⟩ :=
+    exists_mem_gaugeGroup_isLocallyConstant_apply_eq (IB := IB) (IG := IG) hc
+  exact ⟨⟨u, hu⟩, mem_gaugeIneffectiveKernel_of_isLocallyConstant hlc, rfl⟩
+
+/-- **The image of the ineffective kernel under evaluation at `x₀`** is the centralizer of the
+component stabilizer of `x₀`, over a preconnected Hausdorff σ-compact finite-dimensional base of
+positive dimension. -/
+theorem range_apply_gaugeIneffectiveKernel [ContinuousMul G] [Nontrivial EB]
+    [FiniteDimensional ℝ EG] [PreconnectedSpace B] (x₀ : ManifoldTotalSpace G P) :
+    Set.range (fun u : gaugeIneffectiveKernel G P IB IG ↦
+      ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀) =
+      ((Subgroup.centralizer (componentStabilizer G P x₀) : Subgroup G) : Set G) := by
+  ext c
+  rw [SetLike.mem_coe, ← exists_mem_gaugeIneffectiveKernel_apply_eq_iff (IB := IB) (IG := IG)]
+  constructor
+  · rintro ⟨u, rfl⟩
+    exact ⟨u, u.property, rfl⟩
+  · rintro ⟨u, hu, rfl⟩
+    exact ⟨⟨u, hu⟩, rfl⟩
+
+/-- **Evaluation at a point identifies the ineffective kernel with a closed subgroup of `G`**:
+over a preconnected Hausdorff σ-compact finite-dimensional base of positive dimension and for a
+Hausdorff structure group, the values at `x₀` of the ineffective kernel form the centralizer of
+the component stabilizer of `x₀`, which is closed. -/
+theorem isClosed_range_apply_gaugeIneffectiveKernel [ContinuousMul G] [T2Space G] [Nontrivial EB]
+    [FiniteDimensional ℝ EG] [PreconnectedSpace B] (x₀ : ManifoldTotalSpace G P) :
+    IsClosed (Set.range fun u : gaugeIneffectiveKernel G P IB IG ↦
+      ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀) := by
+  rw [range_apply_gaugeIneffectiveKernel]
+  exact Set.isClosed_centralizer _
+
+/-- **For a compact structure group the ineffective kernel is compact**: its image under evaluation
+at a point is a closed subset of `G`
+(`TauCeti.PrincipalBundle.isClosed_range_apply_gaugeIneffectiveKernel`). -/
+theorem isCompact_range_apply_gaugeIneffectiveKernel [ContinuousMul G] [T2Space G]
+    [CompactSpace G] [Nontrivial EB] [FiniteDimensional ℝ EG] [PreconnectedSpace B]
+    (x₀ : ManifoldTotalSpace G P) :
+    IsCompact (Set.range fun u : gaugeIneffectiveKernel G P IB IG ↦
+      ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀) :=
+  (isClosed_range_apply_gaugeIneffectiveKernel x₀).isCompact
+
+variable (G P IB IG) in
+/-- **The ineffective kernel is the centralizer of the component stabilizer**: over a
+preconnected Hausdorff σ-compact finite-dimensional base of positive dimension, evaluation at a
+point `x₀` of the total space is a group isomorphism from the ineffective kernel onto the
+centralizer of the component stabilizer of `x₀`. It is injective because elements of the
+ineffective kernel are determined by one value
+(`TauCeti.PrincipalBundle.eq_of_mem_gaugeIneffectiveKernel_of_apply_eq`), and surjective by
+`TauCeti.PrincipalBundle.exists_mem_gaugeIneffectiveKernel_apply_eq_iff`. -/
+def gaugeIneffectiveKernelEquivCentralizer [ContinuousMul G] [Nontrivial EB]
+    [FiniteDimensional ℝ EG] [PreconnectedSpace B] (x₀ : ManifoldTotalSpace G P) :
+    gaugeIneffectiveKernel G P IB IG ≃*
+      Subgroup.centralizer (componentStabilizer G P x₀ : Set G) :=
+  MulEquiv.ofBijective
+    (MonoidHom.mk' (fun u : gaugeIneffectiveKernel G P IB IG ↦
+      (⟨((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀,
+        apply_mem_centralizer_componentStabilizer_of_mem_gaugeIneffectiveKernel u.property x₀⟩ :
+          Subgroup.centralizer (componentStabilizer G P x₀ : Set G))) fun _ _ ↦ rfl)
+    ⟨fun u v h ↦ Subtype.ext (eq_of_mem_gaugeIneffectiveKernel_of_apply_eq u.property v.property
+      (congrArg Subtype.val h)),
+      fun c ↦ by
+        obtain ⟨u, hu, hc⟩ :=
+          (exists_mem_gaugeIneffectiveKernel_apply_eq_iff (IB := IB) (IG := IG)).mpr c.property
+        exact ⟨⟨u, hu⟩, Subtype.ext hc⟩⟩
+
+/-- The isomorphism of the ineffective kernel with the centralizer of the component stabilizer is
+evaluation at `x₀`. -/
+@[simp]
+theorem coe_gaugeIneffectiveKernelEquivCentralizer_apply [ContinuousMul G] [Nontrivial EB]
+    [FiniteDimensional ℝ EG] [PreconnectedSpace B] (x₀ : ManifoldTotalSpace G P)
+    (u : gaugeIneffectiveKernel G P IB IG) :
+    (gaugeIneffectiveKernelEquivCentralizer G P IB IG x₀ u : G) =
+      ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀ := by
+  rfl
 
 end PositiveDimension
 
