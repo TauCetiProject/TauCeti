@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.Probability.Independence.Integration
 
 /-!
@@ -37,7 +38,6 @@ follows from the comparison of set integrals
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal
 
 namespace TauCeti.IsRelativeCondExp
 
@@ -59,19 +59,8 @@ theorem sup_of_indep {hm : m ≤ mΩ} {f g : Ω → E}
   have hAΩ (n : ℕ) : MeasurableSet (A n) := hm _ (hA n)
   have hgm : AEStronglyMeasurable[m₁] g μ := h.aestronglyMeasurable.mono hm₁
   refine ⟨?_, fun s hs hfs hgs ↦ ?_⟩
-  · by_cases hμ : μ Set.univ = ∞
-    · -- Under a measure of infinite total mass, `g` vanishes on every piece `A n`.
-      have hg0 (n : ℕ) : (A n).indicator g =ᵐ[μ] 0 :=
-        hind.ae_eq_zero_of_measure_univ_eq_top hμ ((hfgA n).2.integrable_indicator (hAΩ n))
-          (hgm.indicator' (hm₁ _ (hA n)))
-      refine ⟨0, finStronglyMeasurable_zero, ?_⟩
-      filter_upwards [ae_all_iff.2 hg0] with x hx
-      obtain ⟨n, hn⟩ := Set.mem_iUnion.1 (hAU ▸ Set.mem_univ x)
-      simpa only [Set.indicator_of_mem hn] using hx n
-    · have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.2 hμ⟩
-      obtain ⟨g₀, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
-      exact ⟨g₀, (hg₀.stronglyMeasurable.mono (le_sup_left : m ≤ m ⊔ m₂)).finStronglyMeasurable _,
-        hgg₀⟩
+  · obtain ⟨g₀, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+    exact ⟨g₀, hg₀.trim_mono le_sup_left _, hgg₀⟩
   -- On each piece `A n`, the restrictions of `f` and `g` are integrable, known to `m₁`, and have
   -- the same integrals over the events of `m`; so they have the same integral over `s`.
   have hpiece (n : ℕ) : ∫ x in s ∩ A n, g x ∂μ = ∫ x in s ∩ A n, f x ∂μ := by
