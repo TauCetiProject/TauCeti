@@ -34,7 +34,6 @@ This file provides:
 public section
 
 open Filter Set Topology
-open scoped Pointwise
 
 namespace WeakDual
 
@@ -61,17 +60,11 @@ theorem isClosed_image_coe_polar_of_mem_nhds {s : Set E} (hs : s ∈ 𝓝 (0 : E
     exact (polar_def 𝕜 s ▸ hφ) x hx
   have hcont : Continuous gₗ := by
     refine continuous_of_continuousAt_zero gₗ ?_
-    rw [ContinuousAt, map_zero]
-    intro t ht
-    obtain ⟨ε, hε, hεt⟩ := Metric.mem_nhds_iff.1 ht
-    obtain ⟨c, hc0, hcε⟩ := NormedField.exists_norm_lt 𝕜 hε
-    have hcs : c • s ∈ 𝓝 (0 : E) := (set_smul_mem_nhds_zero_iff (norm_pos_iff.1 hc0)).2 hs
-    refine Filter.mem_map.2 (Filter.mem_of_superset hcs ?_)
-    rintro _ ⟨x, hx, rfl⟩
-    refine hεt ?_
-    have hgₗ (y : E) : gₗ y = g y := rfl
-    rw [Metric.mem_ball, dist_zero_right, map_smul, hgₗ, smul_eq_mul, norm_mul]
-    exact (mul_le_of_le_one_right (norm_nonneg c) (hbound x hx)).trans_lt hcε
+    have hp : ContinuousAt gₗ.toSeminorm 0 :=
+      Seminorm.continuousAt_zero' (Filter.mem_of_superset hs fun x hx ↦
+        (Seminorm.mem_closedBall_zero _).2 (hbound x hx))
+    rw [ContinuousAt, map_zero, tendsto_zero_iff_norm_tendsto_zero]
+    simpa only [ContinuousAt, map_zero, LinearMap.coe_toSeminorm] using hp
   exact ⟨StrongDual.toWeakDual ⟨gₗ, hcont⟩, (polar_def 𝕜 s).symm ▸ hbound, rfl⟩
 
 /-- **The Banach–Alaoglu theorem** for topological vector spaces: the polar `WeakDual.polar 𝕜 s` of

@@ -24,9 +24,9 @@ Each hypothesis pays for one step and no other.
   `TauCeti.HasZeroSequenceOfUnits.closure_image_mem_nhds_zero`: the *closure* of the image of a
   neighbourhood of zero is a neighbourhood of zero. Supplying that closure step is the only use
   the Baire hypothesis is put to here; whether a weaker hypothesis would do is not addressed.
-* Completeness and countable generation of `𝓝 0` remove the closure, in
-  `TauCeti.isOpenMap_of_closure_image_mem_nhds` via an antitone basis of closed symmetric
-  neighbourhoods `V` with `V (n + 1) + V (n + 1) ⊆ V n`.
+* Completeness and countable generation of `𝓝 0` remove the closure in
+  `TauCeti.isOpenMap_of_closure_image_mem_nhds` via an antitone basis of zero-neighbourhoods
+  `V` with `V (n + 1) + V (n + 1) ⊆ V n`.
 
 This file feeds the Baire step into `TauCeti.isOpenMap_of_closure_image_mem_nhds`.
 
