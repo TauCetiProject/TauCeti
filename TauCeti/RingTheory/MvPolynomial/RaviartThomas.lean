@@ -70,6 +70,11 @@ theorem raviartThomas_def (σ R : Type*) [CommSemiring R] (k : ℕ) :
     raviartThomas σ R k = polyFieldsTotalDegreeLE σ R k ⊔ (homogeneousSubmodule σ R k).map xMul :=
   (rfl)
 
+/-- With finitely many variables, the Raviart–Thomas space is a finite module. -/
+instance [Finite σ] (k : ℕ) : Module.Finite R (raviartThomas σ R k) := by
+  rw [raviartThomas_def]
+  exact Module.Finite.of_fg (Submodule.FG.sup .of_finite .of_finite)
+
 /-- A field lies in `RT_k` if and only if it is `p + x q` with `p ∈ P_k^d` and `q` homogeneous of
 degree `k`. -/
 theorem mem_raviartThomas {k : ℕ} {v : σ → MvPolynomial σ R} :
