@@ -82,4 +82,31 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg
     (hη.continuous_mextDeriv.integrableTopForm (η.isCompact_tsupport_mextDeriv hηc) b) hi,
     integralTopForm_mextDeriv_eq_zero o hη hηc, zero_sub]
 
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
+  [BoundarylessManifold I M] in
+/-- For differentiable functions `ψ i`, the differential of `1 - ∑ ψ i` wedged with a one-form `β`
+is `-∑ dψ i ∧ β`. -/
+theorem mextDeriv_ofFunction_one_sub_sum_wedge {ι : Type*} (s : Finset ι) {ψ : ι → M → ℝ}
+    (hψ : ∀ i ∈ s, MDifferentiable I 𝓘(ℝ) (ψ i)) (β : RoughForm I M ℝ 1) :
+    (mextDeriv (RoughForm.ofFunction I (1 - ∑ i ∈ s, ψ i : M → ℝ))).wedge β =
+      -∑ i ∈ s, (mextDeriv (RoughForm.ofFunction I (ψ i))).wedge β := by
+  funext y
+  have hd : mfderiv I 𝓘(ℝ) (1 - ∑ i ∈ s, ψ i : M → ℝ) y = -∑ i ∈ s, mfderiv I 𝓘(ℝ) (ψ i) y :=
+    (((hasMFDerivAt_const (1 : ℝ) y).sub (HasMFDerivAt.sum fun i hi ↦
+      (hψ i hi y).hasMFDerivAt)).mfderiv).trans (zero_sub _)
+  -- The derivatives `mfderiv (ψ i) y` take values in tangent spaces of `ℝ`; read them as forms.
+  have hdw (w : TangentSpace I y) :
+      mextDeriv (RoughForm.ofFunction I (1 - ∑ i ∈ s, ψ i : M → ℝ)) y ![w] =
+        -∑ i ∈ s, mextDeriv (RoughForm.ofFunction I (ψ i)) y ![w] := by
+    simp only [mextDeriv_ofFunction_apply]
+    rw [hd]
+    exact congrArg Neg.neg (sum_apply (F := TangentSpace I y →L[ℝ] ℝ) s
+      (fun i ↦ mfderiv I 𝓘(ℝ) (ψ i) y) w)
+  ext v
+  have hv : ![v 0, v 1] = v := FinVec.etaExpand_eq v
+  rw [← hv]
+  simp only [RoughForm.wedge_apply_one_one, Pi.neg_apply, Finset.sum_apply, neg_apply, sum_apply]
+  rw [hdw, hdw, neg_mul, neg_mul, Finset.sum_mul, Finset.sum_mul, Finset.sum_sub_distrib]
+  ring
+
 end TauCeti

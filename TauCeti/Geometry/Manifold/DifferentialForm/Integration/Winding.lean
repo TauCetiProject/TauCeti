@@ -99,42 +99,60 @@ private theorem mvfderiv_apply_mfderiv_orthonormalBasisOneI_repr {g : EuclideanS
       mfderiv_eq_fderiv)
 
 omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
-/-- Where `ψ` is locally constant, `dψ ∧ (z₀ dz₁ - z₁ dz₀)` vanishes. -/
-private theorem wedge_angleForm_eq_zero {ψ : M → ℝ} (z₀ z₁ : M → ℝ) {y : M}
-    (h : ∀ᶠ y' in 𝓝 y, ψ y' = ψ y) :
-    (mextDeriv (RoughForm.ofFunction I ψ)).wedge (fun x ↦
-        z₀ x • mextDeriv (RoughForm.ofFunction I z₁) x -
-          z₁ x • mextDeriv (RoughForm.ofFunction I z₀) x) y = 0 := by
+/-- Where `ψ` is locally constant, `dψ ∧ β` vanishes, for every form `β`. -/
+theorem mextDeriv_ofFunction_wedge_apply_eq_zero {ψ : M → ℝ} {y : M}
+    (h : ∀ᶠ y' in 𝓝 y, ψ y' = ψ y) {l : ℕ} (β : RoughForm I M ℝ l) :
+    (mextDeriv (RoughForm.ofFunction I ψ)).wedge β y = 0 := by
   have hdψ : mextDeriv (RoughForm.ofFunction I ψ) y = 0 :=
     mextDeriv_ofFunction_apply_eq_zero_iff.2
       ((hasMFDerivAt_const (ψ y) y).congr_of_eventuallyEq h).mfderiv
   rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', hdψ,
     ContinuousAlternatingMap.pairedWedge_zero_left]
 
+omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
+/-- `dψ ∧ β` vanishes off the support of `ψ`. -/
+theorem tsupport_mextDeriv_ofFunction_wedge_subset (ψ : M → ℝ) {l : ℕ} (β : RoughForm I M ℝ l) :
+    _root_.tsupport (α := E [⋀^Fin (1 + l)]→L[ℝ] ℝ)
+      ((mextDeriv (RoughForm.ofFunction I ψ)).wedge β) ⊆ tsupport ψ := by
+  refine closure_minimal (fun y hy ↦ by_contra fun h ↦ hy ?_) (isClosed_tsupport ψ)
+  refine mextDeriv_ofFunction_wedge_apply_eq_zero ?_ β
+  filter_upwards [notMem_tsupport_iff_eventuallyEq.mp h] with y' hy'
+  rw [hy', image_eq_zero_of_notMem_tsupport h, Pi.zero_apply]
+
 omit [FiniteDimensional ℝ E] in
-/-- `dψ ∧ (z₀ dz₁ - z₁ dz₀)` is continuous when `ψ` is `C¹`, provided that at every point either
-`ψ` is locally constant or `z₀` and `z₁` are `C²`. -/
-private theorem isSmoothForm_wedge_angleForm {ψ z₀ z₁ : M → ℝ} (hψ : ContMDiff I 𝓘(ℝ) 1 ψ)
+/-- `dψ ∧ β` is continuous when `ψ` is `C¹`, provided that at every point either `ψ` is locally
+constant or `β` is continuous. -/
+theorem isSmoothForm_mextDeriv_ofFunction_wedge {ψ : M → ℝ} (hψ : ContMDiff I 𝓘(ℝ) 1 ψ)
+    {l : ℕ} {β : RoughForm I M ℝ l}
     (h : ∀ y, (∀ᶠ y' in 𝓝 y, ψ y' = ψ y) ∨
-      (ContMDiffAt I 𝓘(ℝ) 2 z₀ y ∧ ContMDiffAt I 𝓘(ℝ) 2 z₁ y)) :
-    IsSmoothForm I 0 ((mextDeriv (RoughForm.ofFunction I ψ)).wedge (fun x ↦
-        z₀ x • mextDeriv (RoughForm.ofFunction I z₁) x -
-          z₁ x • mextDeriv (RoughForm.ofFunction I z₀) x)) := by
+      ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin l]→L[ℝ] ℝ)) 0
+        (fun x ↦ TotalSpace.mk' (E [⋀^Fin l]→L[ℝ] ℝ) x (β x)) y) :
+    IsSmoothForm I 0 ((mextDeriv (RoughForm.ofFunction I ψ)).wedge β) := by
   rw [isSmoothForm_def]
   intro y
-  rcases h y with hy | ⟨hz₀, hz₁⟩
+  rcases h y with hy | hβ
   · refine (Bundle.contMDiffAt_zeroSection ..).congr_of_eventuallyEq ?_
     filter_upwards [hy.eventually_nhds, hy] with y' hy' hy'y
-    rw [wedge_angleForm_eq_zero z₀ z₁ (hy'.mono fun _ h ↦ h.trans hy'y.symm)]
+    rw [mextDeriv_ofFunction_wedge_apply_eq_zero (hy'.mono fun _ h ↦ h.trans hy'y.symm)]
     -- The zero section is `y ↦ (y, 0)`.
     rfl
-  · have : IsManifold I (1 + 1) M := inferInstanceAs (IsManifold I 2 M)
-    have hdz (j : M → ℝ) (hj : ContMDiffAt I 𝓘(ℝ) 2 j y) :=
-      (hj.contMDiffAt_mextDeriv_ofFunction (n := 1)).of_le zero_le_one
-    rw [RoughForm.wedge_def]
+  · rw [RoughForm.wedge_def]
     exact ((IsSmoothForm.continuous_mextDeriv (isSmoothForm_ofFunction_iff.2 hψ)).contMDiff
-      y).wedgeWith_form _ (((hz₀.of_le (by norm_num)).smul_section (hdz z₁ hz₁)).sub_section
-        ((hz₁.of_le (by norm_num)).smul_section (hdz z₀ hz₀)))
+      y).wedgeWith_form _ hβ
+
+omit [FiniteDimensional ℝ E] in
+/-- The angle form `z₀ dz₁ - z₁ dz₀` is continuous at a point where `z₀` and `z₁` are `C²`. -/
+theorem contMDiffAt_angleForm {z₀ z₁ : M → ℝ} {y : M} (hz₀ : ContMDiffAt I 𝓘(ℝ) 2 z₀ y)
+    (hz₁ : ContMDiffAt I 𝓘(ℝ) 2 z₁ y) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
+      (fun x ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) x
+        (z₀ x • mextDeriv (RoughForm.ofFunction I z₁) x -
+          z₁ x • mextDeriv (RoughForm.ofFunction I z₀) x)) y := by
+  have : IsManifold I (1 + 1) M := inferInstanceAs (IsManifold I 2 M)
+  have hdz (j : M → ℝ) (hj : ContMDiffAt I 𝓘(ℝ) 2 j y) :=
+    (hj.contMDiffAt_mextDeriv_ofFunction (n := 1)).of_le zero_le_one
+  exact ((hz₀.of_le (by norm_num)).smul_section (hdz z₁ hz₁)).sub_section
+    ((hz₁.of_le (by norm_num)).smul_section (hdz z₀ hz₀))
 
 omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
 /-- **The angle-form integrand in the plane.** Read through `g` and `Complex.orthonormalBasisOneI`,
@@ -251,7 +269,7 @@ private theorem setIntegral_annulus_angleForm_eq {g : EuclideanSpace ℝ (Fin 2)
 omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
 /-- A function equal to `1` on `g (ball 0 r)`, for an open embedding `g` of an open set containing
 `ball 0 r`, is locally constant at every point of `g (ball 0 r)`. -/
-private theorem eventually_eq_of_mem_image_ball {U : Opens (EuclideanSpace ℝ (Fin 2))}
+theorem eventually_eq_of_mem_image_ball {U : Opens (EuclideanSpace ℝ (Fin 2))}
     {g : EuclideanSpace ℝ (Fin 2) → M}
     (hg : IsOpenEmbedding (g ∘ ((↑) : U → EuclideanSpace ℝ (Fin 2)))) {r : ℝ}
     (hrU : ball (0 : EuclideanSpace ℝ (Fin 2)) r ⊆ U) {ψ : M → ℝ}
@@ -275,7 +293,7 @@ private theorem eventually_eq_of_mem_image_ball {U : Opens (EuclideanSpace ℝ (
 omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
 /-- A function supported in `g (ball 0 b)` and equal to `1` on `g (closedBall 0 r)`, for `r > 0`
 and `g` injective on a set containing `closedBall 0 b`, forces `r < b`. -/
-private theorem lt_of_forall_mem_closedBall_eq_one {U : Set (EuclideanSpace ℝ (Fin 2))}
+theorem lt_of_forall_mem_closedBall_eq_one {U : Set (EuclideanSpace ℝ (Fin 2))}
     {g : EuclideanSpace ℝ (Fin 2) → M} (hginj : InjOn g U) {r b : ℝ} (hr : 0 < r)
     (hbU : closedBall (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U) {ψ : M → ℝ}
     (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1) (hψb : tsupport ψ ⊆ g '' ball 0 b) : r < b := by
@@ -326,7 +344,7 @@ private theorem integralTopForm_wedge_angleForm_eq_setIntegral
     filter_upwards [notMem_tsupport_iff_eventuallyEq.mp hy] with y' hy'
     rw [hy', image_eq_zero_of_notMem_tsupport hy, Pi.zero_apply]
   -- `β` is continuous with compact support in `g (closedBall 0 b)`, hence integrable.
-  have hβc : IsSmoothForm I 0 β := isSmoothForm_wedge_angleForm hψ fun y ↦ by
+  have hβc : IsSmoothForm I 0 β := isSmoothForm_mextDeriv_ofFunction_wedge hψ fun y ↦ by
     by_cases h₁ : y ∈ g '' ball 0 r
     · exact Or.inl (hψ₁ h₁)
     by_cases h₂ : y ∈ tsupport ψ
@@ -334,11 +352,11 @@ private theorem integralTopForm_wedge_angleForm_eq_setIntegral
       have hx0 : x ≠ 0 := by
         rintro rfl
         exact h₁ ⟨0, mem_ball_self hr, rfl⟩
-      exact Or.inr ⟨hz₀ x (ball_subset_closedBall hxb) hx0, hz₁ x (ball_subset_closedBall hxb) hx0⟩
+      exact Or.inr (contMDiffAt_angleForm (hz₀ x (ball_subset_closedBall hxb) hx0)
+        (hz₁ x (ball_subset_closedBall hxb) hx0))
     · exact Or.inl (hψ₀ h₂)
   have htsβ : _root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) β ⊆ tsupport ψ :=
-    closure_minimal (fun y hy ↦ by_contra fun h ↦ hy (wedge_angleForm_eq_zero z₀ z₁ (hψ₀ h)))
-      (isClosed_tsupport ψ)
+    tsupport_mextDeriv_ofFunction_wedge_subset ψ _
   have hsupp : _root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) β ⊆ g '' closedBall 0 b :=
     htsβ.trans (hψb.trans (image_mono ball_subset_closedBall))
   have hβi : IntegrableTopForm β := hβc.integrableTopForm
@@ -402,7 +420,7 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_two_pi_mul_degree
       by_contra h
       exact hw.2 ⟨by simpa using not_lt.1 h, by simpa using hw.1⟩
     refine (mpullback_apply _ _ _ _).trans ?_
-    rw [wedge_angleForm_eq_zero z₀ z₁ (eventually_eq_of_mem_image_ball hg
+    rw [mextDeriv_ofFunction_wedge_apply_eq_zero (eventually_eq_of_mem_image_ball hg
       ((ball_subset_ball hrb.le).trans hbU') hψr' ⟨e w, by simpa using hwr, rfl⟩)]
     -- The zero alternating map vanishes on the basis vectors read as tangent vectors.
     rfl
