@@ -69,6 +69,10 @@ makes its section an epimorphism as well (`CategoryTheory.IsIso.of_epi_section`)
   soon as it is an epimorphism.
 * `TauCeti.HasProjectiveCover.of_isEssentialEpi`: a projective cover of `N` lifts along an
   essential epimorphism `M ⟶ N` to a projective cover of `M`.
+* `TauCeti.IsEssentialEpi.map`, `TauCeti.HasProjectiveCover.map` and
+  `CategoryTheory.Equivalence.hasProjectiveCover_functor_obj_iff`: an equivalence of categories
+  preserves essential epimorphisms and projective covers, and an object has a projective cover
+  exactly when its image under an equivalence does.
 
 ## Implementation notes
 
@@ -214,6 +218,36 @@ theorem HasProjectiveCover.of_isEssentialEpi {M N : C} {π : M ⟶ N} (hπ : IsE
   refine ⟨P, Projective.factorThru p π, hP, hπ.epi_of_epi_comp _ (by rw [hf]; exact hp.epi),
     fun g hg ↦ ?_⟩
   exact hp.epi_of_epi_comp g (by rw [← hf, ← Category.assoc]; exact epi_comp' hg hπ.epi)
+
+/-- **An equivalence preserves essential epimorphisms.** A morphism into the image of the source
+is, up to isomorphism, the image of a morphism of `C`, to which essentiality of `π` applies. -/
+theorem IsEssentialEpi.map {D : Type*} [Category D] {P M : C} {π : P ⟶ M}
+    (hπ : IsEssentialEpi π) (F : C ⥤ D) [F.IsEquivalence] : IsEssentialEpi (F.map π) where
+  epi := have := hπ.epi; inferInstance
+  epi_of_epi_comp {X} g hg := by
+    -- Replace `X` by an isomorphic object in the image of `F`, where `g` has a preimage.
+    let i := F.objObjPreimageIso X
+    have : Epi (F.map (F.preimage (i.hom ≫ g) ≫ π)) := by
+      rw [F.map_comp, F.map_preimage, Category.assoc]
+      infer_instance
+    have : Epi (F.preimage (i.hom ≫ g)) :=
+      hπ.epi_of_epi_comp _ (F.epi_of_epi_map this)
+    have : Epi (i.hom ≫ g) := by simpa using F.map_epi (F.preimage (i.hom ≫ g))
+    exact epi_of_epi i.hom g
+
+/-- **An equivalence preserves projective covers.** -/
+theorem HasProjectiveCover.map {D : Type*} [Category D] {M : C} (h : HasProjectiveCover M)
+    (F : C ⥤ D) [F.IsEquivalence] : HasProjectiveCover (F.obj M) := by
+  obtain ⟨P, π, hP, hπ⟩ := h
+  exact ⟨F.obj P, F.map π, (F.asEquivalence.map_projective_iff P).mpr hP, hπ.map F⟩
+
+/-- **Projective covers along an equivalence.** An object has a projective cover exactly when its
+image under an equivalence of categories does. -/
+theorem _root_.CategoryTheory.Equivalence.hasProjectiveCover_functor_obj_iff {D : Type*}
+    [Category D] (e : C ≌ D) (M : C) :
+    HasProjectiveCover (e.functor.obj M) ↔ HasProjectiveCover M :=
+  ⟨fun h ↦ (h.map e.inverse).of_isEssentialEpi (isEssentialEpi_of_isIso (e.unitIso.app M).hom),
+    fun h ↦ h.map e.functor⟩
 
 /-- An epimorphism from a projective object is essential precisely when it is right minimal:
 every endomorphism of its source that fixes it is invertible. -/

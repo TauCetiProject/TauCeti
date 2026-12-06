@@ -37,6 +37,9 @@ fix a single universe for the ring and the category.
 * `TauCeti.isProjectiveCover_iff_projective_and_isEssentialEpi`: the two readings agree — a
   morphism of `ModuleCat` is a projective cover of modules exactly when its source is a projective
   object and it is an essential epimorphism.
+* `TauCeti.hasProjectiveCover_iff_exists_isProjectiveCover`: a module has a projective cover in
+  `ModuleCat` exactly when the canonical surjection from the free module on its underlying set
+  restricts to a projective cover of modules on a submodule.
 * `TauCeti.exists_essentialEpi_projective`: **every object of `ModuleCat R` over a semiprimary ring
   receives an essential epimorphism from a projective object.**
 * `TauCeti.exists_projectiveCover`: the same for a module over a ring finite over an Artinian ring,
@@ -101,6 +104,28 @@ theorem isProjectiveCover_iff_projective_and_isEssentialEpi [Small.{v} R] {π : 
     (ModuleCat.epi_iff_surjective _).mp (hπ.epi_of_epi_comp _ hepi)
   rw [← LinearMap.range_eq_top]
   exact (Submodule.range_subtype _).symm.trans (LinearMap.range_eq_top.mpr hsub)
+
+/-- **Existence of projective covers, read on modules.** Over a ring that is small in the module
+universe, a module `M` has a projective cover in `ModuleCat` exactly when the canonical surjection
+`(M →₀ R) → M` restricts to a projective cover of modules on a submodule of `M →₀ R`. -/
+theorem hasProjectiveCover_iff_exists_isProjectiveCover [Small.{v} R] (M : Type v)
+    [AddCommGroup M] [Module R M] :
+    HasProjectiveCover (ModuleCat.of R M) ↔
+      ∃ P : Submodule R (M →₀ R),
+        IsProjectiveCover (Finsupp.linearCombination R id ∘ₗ P.subtype) := by
+  rw [hasProjectiveCover_iff]
+  refine ⟨fun ⟨_, π, hP, hπ⟩ ↦ ?_, fun ⟨P, hP⟩ ↦ ?_⟩
+  · exact (isProjectiveCover_iff_projective_and_isEssentialEpi.mpr ⟨hP, hπ⟩)
+      |>.exists_isProjectiveCover_comp_subtype (Finsupp.linearCombination_id_surjective R M)
+  · -- Move the cover into the module universe, inside a projective presentation of `M` there.
+    let Q : ModuleCat.{v} R := Projective.over (ModuleCat.of R M)
+    have : Module.Projective R Q :=
+      (IsProjective.iff_projective Q).mpr (Projective.projective_over (ModuleCat.of R M))
+    let g : Q →ₗ[R] M := (Projective.π (ModuleCat.of R M)).hom
+    obtain ⟨Q₀, hQ₀⟩ := IsProjectiveCover.exists_isProjectiveCover_comp_subtype (P := P) hP (g := g)
+      ((ModuleCat.epi_iff_surjective (Projective.π _)).mp inferInstance)
+    rw [← ModuleCat.hom_ofHom (g ∘ₗ Q₀.subtype)] at hQ₀
+    exact ⟨_, _, hQ₀.projective_obj, hQ₀.isEssentialEpi⟩
 
 end Bridge
 

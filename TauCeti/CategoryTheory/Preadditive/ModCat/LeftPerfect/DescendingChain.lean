@@ -8,13 +8,14 @@ module
 public import Mathlib.CategoryTheory.Presentable.Basic
 public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Principal
 public import TauCeti.RingTheory.SimpleModule.Socle
 public import TauCeti.SetTheory.Cardinal.AlephOne
 
 import Mathlib.Algebra.Category.ModuleCat.Subobject
 import TauCeti.CategoryTheory.Preadditive.ModCat.Bass
-import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
+import TauCeti.CategoryTheory.Subobject.Equivalence
 
 /-!
 # The descending chain condition and right modules
@@ -22,9 +23,11 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 When principal right ideals satisfy the descending chain condition, each nonzero right module
 contains a simple subobject. One may choose a minimal principal right ideal among those whose
 generators send a fixed element to a nonzero element. The image of that generator then spans
-a simple submodule. Specializing to a one-object category gives the nonzero socle result
-of Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
-Theorem P, (6) implying (7).
+a simple submodule. A right module over a ring has a nonzero socle exactly when the
+corresponding module over the one-object category has a simple subobject
+(`TauCeti.socle_ne_bot_iff_exists_simple_subobject`), so specializing to a one-object category
+gives the nonzero socle result of Bass, *Finitistic dimension and a homological generalization of
+semi-primary rings*, Theorem P, (6) implying (7).
 
 Projectivity of countably (`ℵ₁`-)presentable flat left modules implies the descending chain
 condition by applying it to Bass modules, which are sequential colimits of representables with a
@@ -108,6 +111,19 @@ theorem exists_simple_subobject_of_wellFoundedLT_principalAt
 
 end ModCat
 
+/-- **Socles of right modules over the one-object category.** A right module over a ring has a
+nonzero socle exactly when the corresponding module over `(SingleObj Aᵐᵒᵖ)ᵒᵖ` has a simple
+subobject: both say that the module has a simple submodule. -/
+theorem socle_ne_bot_iff_exists_simple_subobject {A : Type u} [Ring A] (M : Type w)
+    [AddCommGroup M] [Module Aᵐᵒᵖ M] :
+    socle Aᵐᵒᵖ M ≠ ⊥ ↔ ∃ S : Subobject ((moduleCatMulOppositeEquivModCatOp.{w} A).functor.obj
+      (ModuleCat.of Aᵐᵒᵖ M)), Simple (S : ModCat.{w} (SingleObj Aᵐᵒᵖ)ᵒᵖ) := by
+  -- Submodules of `M` are the subobjects of the corresponding module, atoms matching atoms.
+  let φ := (ModuleCat.subobjectModule (ModuleCat.of Aᵐᵒᵖ M)).symm.trans
+    ((moduleCatMulOppositeEquivModCatOp.{w} A).subobjectOrderIso _)
+  simp_rw [socle_ne_bot_iff_exists_isAtom, subobject_simple_iff_isAtom, φ.surjective.exists,
+    φ.isAtom_iff]
+
 /-- DCC on principal right ideals forces the socle of every nonzero right module
 over the ring to be nonzero. -/
 theorem socle_ne_bot_of_wellFoundedLT_principal {A : Type u} [Ring A]
@@ -120,17 +136,8 @@ theorem socle_ne_bot_of_wellFoundedLT_principal {A : Type u} [Ring A]
     intro hz
     have hz' := (E.inverse.map_isZero hz).of_iso (E.unitIso.app N)
     exact not_subsingleton M (ModuleCat.isZero_iff_subsingleton.1 hz')
-  obtain ⟨S, hS⟩ := ModCat.exists_simple_subobject_of_wellFoundedLT_principalAt
-    (C := SingleObj Aᵐᵒᵖ) (fun ⟨⟩ ↦ (RightMorphismIdeal.wellFoundedLT_principal_singleObj_iff A).1
-      inferInstance) _ hN
-  have := simple_obj E.inverse (S : ModCat.{w} (SingleObj Aᵐᵒᵖ)ᵒᵖ)
-  let g := E.inverse.map S.arrow ≫ (E.unitIso.app N).inv
-  have : Mono g := mono_comp _ _
-  let P : Subobject N := Subobject.mk g
-  have hP : IsAtom P := (subobject_simple_iff_isAtom P).1
-    (Simple.of_iso (Subobject.underlyingIso g))
-  let e := ModuleCat.subobjectModule N
-  have hQ := (e.isAtom_iff P).2 hP
-  exact ne_bot_of_le_ne_bot hQ.ne_bot (le_socle (isSimpleModule_iff_isAtom.2 hQ))
+  exact (socle_ne_bot_iff_exists_simple_subobject M).2 <|
+    ModCat.exists_simple_subobject_of_wellFoundedLT_principalAt (C := SingleObj Aᵐᵒᵖ)
+      (fun ⟨⟩ ↦ (RightMorphismIdeal.wellFoundedLT_principal_singleObj_iff A).1 inferInstance) _ hN
 
 end TauCeti
