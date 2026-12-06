@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.Doubling
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Duplication
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.WeierstrassModel
 
 /-!
 # Quartic doubling forms on `θ²` and `σ²` for a normalised pointed lattice
@@ -99,5 +100,27 @@ theorem iterate_orderTwoFormDoubling_twistedTranslate_zero_sq
   | succ k ih =>
     rw [Function.iterate_succ_apply', ih, h.orderTwoFormDoubling_twistedTranslate_zero_sq,
       ← mul_assoc, ← pow_succ']
+
+/-- For `z + t ∉ Λ`, `(T_z σ 0)² = (T_z θ 0)² * x(z)`. -/
+theorem twistedTranslate_reducedSigma_zero_sq_eq_mul_translatedX
+    (h : L.IsNormalizedPointed t a₁) {z : ℂ} (hzt : z + t ∉ L.lattice) :
+    (ZLattice.sigmaSignData L.lattice).twistedTranslate z L.reducedSigma 0 ^ 2 =
+      (ZLattice.sigmaSignData L.lattice).twistedTranslate z (L.translatedTheta t) 0 ^ 2 *
+        L.translatedX t z := by
+  simp only [TauCeti.AppellHumbertData.twistedTranslate_apply, map_zero, zero_add, mul_pow,
+    h.reducedSigma_sq_eq_mul_translatedTheta_sq hzt, PeriodPair.translatedX_apply]
+  ring
+
+/-- For `z + t ∉ Λ`, `(T_{2 * z} σ 0)² = (T_z θ 0)⁸ * x'(z)²`. -/
+theorem twistedTranslate_reducedSigma_two_mul_zero_sq_eq
+    (h : L.IsNormalizedPointed t a₁) {z : ℂ} (hzt : z + t ∉ L.lattice) :
+    (ZLattice.sigmaSignData L.lattice).twistedTranslate (2 * z) L.reducedSigma 0 ^ 2 =
+      (ZLattice.sigmaSignData L.lattice).twistedTranslate z (L.translatedTheta t) 0 ^ 8 *
+        deriv (L.translatedX t) z ^ 2 := by
+  have hsnd := congrArg Prod.snd (h.orderTwoFormDoubling_twistedTranslate_zero_sq z)
+  simp only [orderTwoFormDoubling_snd,
+    h.twistedTranslate_reducedSigma_zero_sq_eq_mul_translatedX hzt] at hsnd
+  rw [← hsnd, h.deriv_translatedX_sq hzt]
+  ring
 
 end PeriodPair.IsNormalizedPointed
