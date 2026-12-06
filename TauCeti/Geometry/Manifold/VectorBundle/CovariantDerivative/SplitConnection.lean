@@ -51,7 +51,7 @@ In Taubes's analysis of the Seiberg–Witten equations on a symplectic four-mani
 projection of the positive spinors onto the canonical line, which is not parallel unless the
 metric is Kähler. Projecting the Weitzenböck formula of a solution with the split connection
 gives the coupled system of Ginzburg–Landau type for its two components
-(`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.ProjectedSystem`).
+(`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.System`).
 
 ## Main definitions
 

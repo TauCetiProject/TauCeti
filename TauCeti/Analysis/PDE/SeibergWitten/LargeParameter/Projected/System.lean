@@ -115,12 +115,6 @@ private theorem norm_sum_stdOrthonormalBasis_le (x : M) {W : Type*} [SeminormedA
     ‖∑ i, f i‖ ≤ finrank ℝ E * A :=
   (norm_sum_le_of_le _ fun i _ ↦ hf i).trans_eq (by simp [TauCeti.finrank_tangentSpace])
 
-/-- A continuous linear map which is idempotent and self-adjoint is a symmetric projection. -/
-private theorem isSymmetricProjection_of_apply {W : Type*} [NormedAddCommGroup W]
-    [InnerProductSpace ℝ W] {T : W →L[ℝ] W} (hTT : ∀ w, T (T w) = T w)
-    (hT : ∀ a b, ⟪T a, b⟫ = ⟪a, T b⟫) : (T : W →ₗ[ℝ] W).IsSymmetricProjection :=
-  ⟨LinearMap.ext hTT, hT⟩
-
 /-- The triangle inequality for the shape of the remainder of the canonical component. -/
 private theorem norm_neg_add_sub_two_smul_sub_le {W : Type*} [SeminormedAddCommGroup W]
     [NormedSpace ℝ W] (a b c d : W) :
@@ -289,7 +283,7 @@ theorem norm_roughLaplacian_splitConnection_sub_le_canonical :
   set G := √((cov.splitConnection P).innerCovariantDerivative β β x)
   have hc₁ : 0 ≤ c₁ := (ContinuousLinearMap.opNorm_nonneg _).trans hP₁
   have hc₂ : 0 ≤ c₂ := (ContinuousLinearMap.opNorm_nonneg _).trans hP₂
-  have hproj := isSymmetricProjection_of_apply (hPP x) hPadj
+  have hproj := ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) hPadj
   rw [roughLaplacian_splitConnection_eq_canonical hP hPP hφ hβ hPφ hPβ x hPadj heq b,
     add_sub_cancel_left]
   refine (norm_neg_add_sub_two_smul_sub_le _ _ _ _).trans <| le_trans ?_ <|
@@ -327,7 +321,7 @@ theorem norm_roughLaplacian_splitConnection_add_le_complement :
   set G := √((cov.splitConnection P).innerCovariantDerivative φ φ x)
   have hc₁ : 0 ≤ c₁ := (ContinuousLinearMap.opNorm_nonneg _).trans hP₁
   have hc₂ : 0 ≤ c₂ := (ContinuousLinearMap.opNorm_nonneg _).trans hP₂
-  have hproj := isSymmetricProjection_of_apply (hPP x) hPadj
+  have hproj := ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) hPadj
   rw [roughLaplacian_splitConnection_add_eq_complement hP hPP hφ hβ hPφ hPβ x hPadj heq b]
   refine (norm_neg_sub_add_two_smul_sub_le _ _ _ _).trans <|
     le_trans ?_ <| remainder_arith_le hK hc₁ hc₂ (Nat.cast_nonneg (finrank ℝ E))
