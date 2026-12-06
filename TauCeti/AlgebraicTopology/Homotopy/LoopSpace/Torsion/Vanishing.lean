@@ -108,8 +108,10 @@ theorem isTorsion'_homotopyGroup_of_subsingleton_singularHomology_loopSpace (k :
   have : Subsingleton (FundamentalGroup (Ω X x) (Path.refl x)) :=
     HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv.toEquiv.subsingleton_congr.2 ‹_›
   (HomotopyGroup.pathLoopSpaceMulEquiv (n + 1)).toAdditive.isTorsion'_iff.1
-    (isTorsion'_homotopyGroup_of_subsingleton_singularHomology_pathComponent S k (Path.refl x) hX
-      n)
+    (isTorsion'_homotopyGroup_of_subsingleton_singularHomology_pathComponent S k (Path.refl x) n
+      fun q hq _ ↦ by
+        obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : q ≠ 0)
+        exact hX i)
 
 /-- **Torsion homotopy groups from the contractible Moore loops.** Let `k` be a localization of
 `ℤ` at a submonoid `S`. If `π₂(X, x)` is trivial and the path component of the constant loop `1` in
@@ -126,7 +128,9 @@ theorem isTorsion'_homotopyGroup_of_subsingleton_singularHomology_mooreLoopSpace
       (MooreLoopSpace.homotopyGroupMulEquiv x 0)).toEquiv.subsingleton_congr.2 ‹_›
   (MooreLoopSpace.homotopyGroupMulEquiv x (n + 1)).toAdditive.isTorsion'_iff.1
     (isTorsion'_homotopyGroup_of_subsingleton_singularHomology_pathComponent S k
-      (1 : MooreLoopSpace X x) hX n)
+      (1 : MooreLoopSpace X x) n fun q hq _ ↦ by
+        obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : q ≠ 0)
+        exact hX i)
 
 /-- **Torsion homotopy groups from the double loop space.** Let `k` be a localization of `ℤ` at a
 submonoid `S`. If `π₂(X, x)` is trivial and the double loop space `Ω²X` has no `k`-homology in
