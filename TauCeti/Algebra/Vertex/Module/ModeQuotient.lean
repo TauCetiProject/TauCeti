@@ -89,6 +89,7 @@ namespace ModeQuotient
 variable (A : FormalVertexAxioms R V)
 
 /-- The quotient generator `a(m)`. -/
+@[expose]
 def generator (a : V) (m : ℤ) : ModeQuotient A :=
   (LinearMap.range A.modeDerivation).mkQ (Finsupp.single m a)
 
