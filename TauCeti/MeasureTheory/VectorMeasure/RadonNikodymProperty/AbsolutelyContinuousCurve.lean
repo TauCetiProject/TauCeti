@@ -42,6 +42,8 @@ and the Lebesgue differentiation theorem gives `f' = g` almost everywhere.
 * `TauCeti.HasRNP.ae_differentiableAt_of_forall_absolutelyContinuousOnInterval` and
   `LocallyLipschitz.ae_differentiableAt_of_hasRNP`: locally absolutely continuous and locally
   Lipschitz curves `ℝ → X` are differentiable almost everywhere.
+* `AbsolutelyContinuousOnInterval.ae_hasDerivAt_of_hasRNP`: an absolutely continuous curve has
+  its derivative as a derivative almost everywhere on its interval.
 * `AbsolutelyContinuousOnInterval.hasWeakLineDerivOn_of_hasRNP`: the derivative of an absolutely
   continuous curve is its weak derivative on the open interval.
 * `TauCeti.HasRNP.memW1pLoc_of_forall_absolutelyContinuousOnInterval`: a locally absolutely
@@ -111,6 +113,13 @@ theorem ae_differentiableAt_of_hasRNP (hf : AbsolutelyContinuousOnInterval f a b
   filter_upwards [hg] with t ht hmem
   exact (ht (by rwa [uIcc_of_le hab] at hmem)).differentiableAt
 
+/-- In a real normed space with the Radon–Nikodým property, an absolutely continuous curve has
+its derivative as a derivative at almost every point of its half-open interval. -/
+theorem ae_hasDerivAt_of_hasRNP (hf : AbsolutelyContinuousOnInterval f a b)
+    (hX : TauCeti.HasRNP X) : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt f (deriv f t) t := by
+  filter_upwards [hf.ae_differentiableAt_of_hasRNP hX] with t ht hmem
+  exact (ht (uIoc_subset_uIcc hmem)).hasDerivAt
+
 /-- In a real normed space with the Radon–Nikodým property, the derivative of an absolutely
 continuous curve is interval integrable. -/
 theorem intervalIntegrable_deriv_of_hasRNP (hf : AbsolutelyContinuousOnInterval f a b)
@@ -129,10 +138,8 @@ with the Radon–Nikodým property: the curve is the integral of its derivative.
 theorem integral_deriv_eq_sub_of_hasRNP (hf : AbsolutelyContinuousOnInterval f a b)
     (hX : TauCeti.HasRNP X) : ∫ t in a..b, deriv f t = f b - f a := by
   have := hX.completeSpace
-  refine hf.integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable ?_
+  exact hf.integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable (hf.ae_hasDerivAt_of_hasRNP hX)
     (hf.intervalIntegrable_deriv_of_hasRNP hX)
-  filter_upwards [hf.ae_differentiableAt_of_hasRNP hX] with t ht hmem
-  exact (ht (uIoc_subset_uIcc hmem)).hasDerivAt
 
 /-- In a real normed space with the Radon–Nikodým property, the derivative of an absolutely
 continuous curve is its weak derivative on the open interval. -/
@@ -140,9 +147,8 @@ theorem hasWeakLineDerivOn_of_hasRNP (hf : AbsolutelyContinuousOnInterval f a b)
     (hX : TauCeti.HasRNP X) :
     TauCeti.HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ f (deriv f) 1 := by
   have := hX.completeSpace
-  refine hf.hasWeakLineDerivOn_of_ae_hasDerivAt ?_ (hf.intervalIntegrable_deriv_of_hasRNP hX)
-  filter_upwards [hf.ae_differentiableAt_of_hasRNP hX] with t ht hmem
-  exact (ht (uIoc_subset_uIcc hmem)).hasDerivAt
+  exact hf.hasWeakLineDerivOn_of_ae_hasDerivAt (hf.ae_hasDerivAt_of_hasRNP hX)
+    (hf.intervalIntegrable_deriv_of_hasRNP hX)
 
 end AbsolutelyContinuousOnInterval
 
@@ -161,9 +167,7 @@ theorem TauCeti.HasRNP.ae_differentiableAt_of_forall_absolutelyContinuousOnInter
 is differentiable almost everywhere. -/
 theorem LocallyLipschitz.ae_differentiableAt_of_hasRNP (hf : LocallyLipschitz f)
     (hX : TauCeti.HasRNP X) : ∀ᵐ t, DifferentiableAt ℝ f t :=
-  hX.ae_differentiableAt_of_forall_absolutelyContinuousOnInterval fun _ _ ↦
-    (hf.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
-      isCompact_uIcc).choose_spec.absolutelyContinuousOnInterval
+  hX.ae_differentiableAt_of_forall_absolutelyContinuousOnInterval hf.absolutelyContinuousOnInterval
 
 /-- In a real normed space with the Radon–Nikodým property, a curve `ℝ → X` which is absolutely
 continuous on every compact interval and whose derivative is locally `Lᵖ` belongs to
@@ -200,9 +204,7 @@ belongs to `W^{1,p}_loc(ℝ; X)` for every exponent `p`. -/
 theorem LocallyLipschitz.memW1pLoc_of_hasRNP {p : ℝ≥0∞} (hf : LocallyLipschitz f)
     (hX : TauCeti.HasRNP X) : TauCeti.MemW1pLoc p ⊤ f := by
   have := hX.completeSpace
-  refine hX.memW1pLoc_of_forall_absolutelyContinuousOnInterval (fun _ _ ↦
-    (hf.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
-      isCompact_uIcc).choose_spec.absolutelyContinuousOnInterval)
+  refine hX.memW1pLoc_of_forall_absolutelyContinuousOnInterval hf.absolutelyContinuousOnInterval
     (TauCeti.memLpLoc_of_forall_eventually_norm_le (aestronglyMeasurable_deriv f _)
       fun z _ ↦ ?_)
   -- The derivative is bounded by the local Lipschitz constant.

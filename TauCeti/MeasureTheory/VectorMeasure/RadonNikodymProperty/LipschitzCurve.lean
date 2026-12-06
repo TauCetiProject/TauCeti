@@ -47,7 +47,7 @@ operator on `L¹(0, 1)` is therefore representable, which is the Radon–Nikodý
   space has the Radon–Nikodým property if and only if every locally Lipschitz curve, equivalently
   every locally absolutely continuous curve, is differentiable almost everywhere.
 * `TauCeti.hasRNP_iff_forall_locallyLipschitz_memW1pLoc` and
-  `TauCeti.hasRNP_iff_forall_absolutelyContinuousOnInterval_memW1pLoc`: equivalently, every
+  `TauCeti.hasRNP_iff_forall_absolutelyContinuousOnInterval_memW1pLoc_one`: equivalently, every
   locally Lipschitz curve belongs to `W^{1,p}_loc(ℝ; X)` (for any fixed `p`, such as `p = ∞`), or
   every locally absolutely continuous curve belongs to `W^{1,1}_loc(ℝ; X)`.
 
@@ -228,7 +228,7 @@ theorem hasRNP_iff_forall_locallyLipschitz_memW1pLoc {p : ℝ≥0∞} :
 normed space has the Radon–Nikodým property if and only if every curve `ℝ → X` which is absolutely
 continuous on every compact interval belongs to `W^{1,1}_loc(ℝ; X)`. Completeness is part of the
 conclusion, since membership in a local Sobolev class carries it. -/
-theorem hasRNP_iff_forall_absolutelyContinuousOnInterval_memW1pLoc :
+theorem hasRNP_iff_forall_absolutelyContinuousOnInterval_memW1pLoc_one :
     HasRNP X ↔ ∀ f : ℝ → X, (∀ a b, AbsolutelyContinuousOnInterval f a b) →
       MemW1pLoc 1 ⊤ f volume := by
   refine ⟨fun hX _ hf ↦ hX.memW1pLoc_one_of_forall_absolutelyContinuousOnInterval hf, fun h ↦ ?_⟩
