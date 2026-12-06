@@ -107,7 +107,7 @@ theorem card_div_indepNum_le_fractionalChromaticNumber :
 /-- **`χ_f = n / α` for vertex-transitive graphs.** The translates `g⁻¹ • T` of a maximum
 coclique `T` under the automorphisms `g`, each weighted by `n / (α |Aut G|)`, form a fractional
 colouring of weight `n / α`: by transitivity every vertex lies in exactly `α |Aut G| / n` of
-them (`TauCeti.card_mul_card_filter_smul_mem`). -/
+them (`Finset.card_mul_card_filter_smul_mem`). -/
 theorem IsVertexTransitive.fractionalChromaticNumber_eq (hG : G.IsVertexTransitive) :
     G.fractionalChromaticNumber = Fintype.card V / G.indepNum := by
   refine le_antisymm ?_ (card_div_indepNum_le_fractionalChromaticNumber G).1
@@ -119,8 +119,8 @@ theorem IsVertexTransitive.fractionalChromaticNumber_eq (hG : G.IsVertexTransiti
   have : Nonempty V := ⟨x₀⟩
   obtain ⟨T, hT⟩ := G.exists_isNIndepSet_indepNum
   have hα : (0 : ℝ) < G.indepNum := by
-    have := (show G.IsIndepSet ((({x₀} : Finset V)) : Set V) by simp).card_le_indepNum
-    exact_mod_cast (by simpa using this : 1 ≤ G.indepNum)
+    have hs : G.IsIndepSet (({x₀} : Finset V) : Set V) := by simp
+    exact_mod_cast (by simpa using hs.card_le_indepNum : 1 ≤ G.indepNum)
   have hn : (0 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.card_pos
   have hN : (0 : ℝ) < Fintype.card (G ≃g G) := by exact_mod_cast Fintype.card_pos
   set c : ℝ := Fintype.card V / (G.indepNum * Fintype.card (G ≃g G)) with hc
@@ -131,7 +131,7 @@ theorem IsVertexTransitive.fractionalChromaticNumber_eq (hG : G.IsVertexTransiti
     ext x
     exact hmem g x
   have hcover (x : V) : 1 ≤ ∑ g : G ≃g G with x ∈ g⁻¹ • T, c := by
-    have hcount := TauCeti.card_mul_card_filter_smul_mem (G := G ≃g G) T x
+    have hcount := Finset.card_mul_card_filter_smul_mem (G := G ≃g G) T x
     rw [hT.card_eq] at hcount
     have hcount' : (Fintype.card V : ℝ) * #{g : G ≃g G | x ∈ g⁻¹ • T} =
         Fintype.card (G ≃g G) * G.indepNum := by
