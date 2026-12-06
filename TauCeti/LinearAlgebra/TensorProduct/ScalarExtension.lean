@@ -10,8 +10,8 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.TensorProduct.Lift
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Scalar extensions of modules
@@ -412,7 +412,7 @@ end IntModule
 
 section SemilinearPullback
 
-variable (R A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A]
+variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
   {T : Type*} [AddCommMonoid T] [Module R T]
 
 /-- The canonical `algebraMap R A`-semilinear map `x ↦ (1 : A) ⊗ₜ[R] x` into the scalar extension
@@ -428,23 +428,21 @@ def mkSemilinear : T →ₛₗ[algebraMap R A] (A ⊗[R] T) where
 theorem mkSemilinear_apply (x : T) : mkSemilinear R A x = (1 : A) ⊗ₜ[R] x := by
   rfl
 
+end SemilinearPullback
+
 /-- Precomposition with `TensorProduct.mkSemilinear R A` is bijective from `(A ⊗[R] T) →ₗ[A] A`
 to `T →ₛₗ[algebraMap R A] A`. -/
-theorem bijective_lcompₛₗ_mkSemilinear :
+theorem bijective_lcompₛₗ_mkSemilinear (R A : Type*) [CommSemiring R] [CommSemiring A]
+    [Algebra R A] {T : Type*} [AddCommMonoid T] [Module R T] :
     Function.Bijective
       (LinearMap.lcompₛₗ A A (RingHom.id A) (mkSemilinear R A (T := T))) := by
-  let toR : (T →ₛₗ[algebraMap R A] A) → (T →ₗ[R] A) := fun ψ ↦
-    { toFun := ψ
-      map_add' := ψ.map_add
-      map_smul' := fun r x ↦ by simp [_root_.Algebra.smul_def] }
   let inv : (T →ₛₗ[algebraMap R A] A) → ((A ⊗[R] T) →ₗ[A] A) := fun ψ ↦
-    LinearMap.liftBaseChangeEquiv A (toR ψ)
+    ψ.liftBaseChangeSemilinear (σ := RingHom.id A)
   refine Function.bijective_iff_has_inverse.mpr ⟨inv, fun φ ↦ ?_, fun ψ ↦ ?_⟩
-  · exact (LinearMap.liftBaseChangeEquiv A).apply_symm_apply φ
+  · exact LinearMap.ext_one_tmul fun x ↦ by
+      simp [inv, LinearMap.lcompₛₗ_apply]
   · ext x
-    simp [inv, toR, LinearMap.lcompₛₗ_apply]
-
-end SemilinearPullback
+    simp [inv, LinearMap.lcompₛₗ_apply]
 
 end TensorProduct
 
