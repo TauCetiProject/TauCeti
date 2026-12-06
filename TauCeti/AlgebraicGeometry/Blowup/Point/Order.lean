@@ -79,20 +79,24 @@ theorem ideal_le_pow_of_comap_blowupToBase_le_pow {I J : X.IdealSheafData} {U : 
     {n : ℕ} (h : J.comap I.blowupToBase ≤ (I.comap I.blowupToBase) ^ n) :
     J.ideal ⟨U, hU⟩ ≤ I.ideal ⟨U, hU⟩ ^ n := by
   let B := (I.ideal ⟨U, hU⟩).affineBlowup a (Localization.Away a)
-  let γ := Scheme.ΓSpecIso (.of B)
-  -- Read the containment on the affine chart `Spec Γ(X, U)[I(U)/a]`.
-  have hh := comap_mono (affineBlowupι (Localization.Away a) ha ≫ I.blowupChart hU) h
-  dsimp only at hh
-  rw [comap_pow, comap_affineBlowupι_blowupChart hU _ ha,
-    comap_affineBlowupι_blowupChart_self I hU _ ha, ← equivOfIsAffine_symm_apply,
-    ← equivOfIsAffine_symm_apply, ← map_pow, map_le_map_iff, Ideal.span_singleton_pow,
-    ← map_pow] at hh
+  let e := (Scheme.ΓSpecIso (.of B)).symm.commRingCatIsoToRingEquiv
+  -- Restrict to the chart and read the containment on its global sections.
+  have hchart := comap_mono (affineBlowupι (Localization.Away a) ha ≫ I.blowupChart hU) h
+  simp only [comap_pow, comap_affineBlowupι_blowupChart hU _ ha,
+    ← equivOfIsAffine_symm_apply, ← map_pow, map_le_map_iff] at hchart
+  -- Transport the two ideals from the global sections to the chart ring `B`.
+  have hle : (J.ideal ⟨U, hU⟩).map (algebraMap Γ(X, U) B) ≤
+      ((I.ideal ⟨U, hU⟩).map (algebraMap Γ(X, U) B)) ^ n := by
+    apply e.idealComapOrderIso.symm.le_iff_le.mp
+    have he : (e : B →+* Γ(Spec (.of B), ⊤)) = (Scheme.ΓSpecIso (.of B)).inv.hom :=
+      Iso.commRingCatIsoToRingEquiv_toRingHom _
+    simpa only [RingEquiv.idealComapOrderIso_symm_apply, ← Ideal.map_coe e, he,
+      Ideal.map_pow] using hchart
+  rw [Ideal.map_algebraMap_affineBlowup (S := Localization.Away a) ha,
+    Ideal.span_singleton_pow] at hle
   intro f hf
-  have hdvd := map_dvd γ.hom.hom (Ideal.mem_span_singleton.mp
-    (hh (Ideal.mem_map_of_mem _ (Ideal.mem_map_of_mem _ hf))))
-  rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, Iso.inv_hom_id,
-    CommRingCat.id_apply, CommRingCat.id_apply] at hdvd
-  exact (Ideal.pow_dvd_algebraMap_affineBlowup_iff ha ha₂ haReg n f).mp hdvd
+  exact (Ideal.pow_dvd_algebraMap_affineBlowup_iff ha ha₂ haReg n f).mp
+    (Ideal.mem_span_singleton.mp (hle (Ideal.mem_map_of_mem _ hf)))
 
 /-- Let `I` be an ideal sheaf whose stalk at `p` is the maximal ideal of a regular local ring of
 positive dimension. If the total transform of `J` in the blowup of `I` is contained in the `n`th
