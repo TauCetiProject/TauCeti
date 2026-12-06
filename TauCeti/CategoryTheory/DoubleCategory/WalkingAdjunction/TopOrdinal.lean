@@ -103,6 +103,17 @@ theorem topOrdinal_obj_eq (p : minus ⟶ plus) :
   -- The TopPreserving wrapper retains the underlying BotPreserving ordinal.
   exact congrArg (fun n ↦ TopPreserving.mk (n / 2)) (length_swapPath p)
 
+/-- Exchanging a positive-to-negative path turns its bottom ordinal into the
+top ordinal with the same vertices, as in finite-order adjoint duality. -/
+@[simp]
+theorem topOrdinal_obj_swapPath (r : plus ⟶ minus) :
+    topOrdinal.obj (swapPath r) =
+      (botPreservingToTopPreservingOp.obj (botOrdinal.obj r)).unop := by
+  -- The swapped endpoint wrappers hide the fixed mixed hom-category from rewriting.
+  erw [topOrdinal_obj_eq, length_swapPath, botOrdinal_obj_eq]
+  -- The adjoint duality leaves the underlying ordinal unchanged.
+  rfl
+
 /-- The path with `n` negative alternating pairs followed by `g` gives `[n]`. -/
 @[simp]
 theorem topOrdinal_obj_loopPow_comp_g (n : ℕ) :
