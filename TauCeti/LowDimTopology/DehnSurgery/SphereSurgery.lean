@@ -26,7 +26,7 @@ of the two circle factors (`TauCeti.SphereSurgery.toDehnFilling`). This is how g
 surgery specializes to integral Dehn surgery on a framed knot in a `3`-manifold.
 
 Reflecting the meridian-disc parameter using the existing `SolidTorus.conjDisc` gives a
-compatible reparameterization consumed by `SphereSurgery.reparametrize_conjDisc_toDehnFilling`.
+compatible reparameterization consumed by `SphereSurgery.reparametrizeConjDiscToDehnFilling`.
 It retains the actual surgery result and all points of both pieces, using the reflected
 neighbourhood's own longitude. This is a topological specialization of compatible gluing
 parameters, not a smooth gluing, collar, or trace theorem.
@@ -339,7 +339,7 @@ private theorem conjDiscSurgery_ballSphereEmbedding (h : IsSolidTorusNeighborhoo
 /-- Reflect the meridian-disc parametrization of a framed knot before reading its surgery as
 an actual Dehn filling. The existing neighbourhood reflection supplies the new neighbourhood;
 the result space is unchanged and its longitude is the reflected neighbourhood's own label. -/
-noncomputable def reparametrize_conjDisc_toDehnFilling
+noncomputable def reparametrizeConjDiscToDehnFilling
     (h : IsSolidTorusNeighborhood f Φ)
     (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y) :
     DehnFilling h.comp_conjDisc h.comp_conjDisc.framedBoundaryTorus.longitude Y :=
@@ -347,11 +347,11 @@ noncomputable def reparametrize_conjDisc_toDehnFilling
 
 /-- Every point of the reflected knot exterior is the same ambient point of the original
 framed-sphere exterior; only proof-valued membership casts occur. -/
-theorem reparametrize_conjDisc_toDehnFilling_exteriorEmbedding
+theorem reparametrizeConjDiscToDehnFilling_exteriorEmbedding
     (h : IsSolidTorusNeighborhood f Φ)
     (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
     (x : knotExterior (Φ := Φ ∘ SolidTorus.conjDisc)) :
-    (S.reparametrize_conjDisc_toDehnFilling h).exteriorEmbedding x =
+    (S.reparametrizeConjDiscToDehnFilling h).exteriorEmbedding x =
       S.exteriorEmbedding ⟨x, by
         have hx : (x : X) ∈ sphereExterior
             (solidTorusFramedSphere (Φ ∘ SolidTorus.conjDisc)) :=
@@ -372,11 +372,11 @@ theorem reparametrize_conjDisc_toDehnFilling_exteriorEmbedding
 
 /-- Every point of the filling solid torus retains its disc coordinate and follows conjugation
 of its circle coordinate in the original surgery result. -/
-theorem reparametrize_conjDisc_toDehnFilling_solidTorusEmbedding
+theorem reparametrizeConjDiscToDehnFilling_solidTorusEmbedding
     (h : IsSolidTorusNeighborhood f Φ)
     (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
     (p : SolidTorus) :
-    (S.reparametrize_conjDisc_toDehnFilling h).solidTorusEmbedding p =
+    (S.reparametrizeConjDiscToDehnFilling h).solidTorusEmbedding p =
       S.ballSphereEmbedding (p.1,
         ⟨conj (Circle.homeomorphSphere p.2 : ℂ), by
           simpa only [mem_sphere_zero_iff_norm, Complex.norm_conj] using
