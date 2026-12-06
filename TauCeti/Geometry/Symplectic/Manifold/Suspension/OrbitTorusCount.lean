@@ -38,10 +38,10 @@ least period `d` has area `d`
 (`TauCeti.SmoothMappingTorus.suspensionAreaHom_embeddedCurveClass_range_orbitTorus`). This area
 is the period along which the counts of all classes are collected into a Novikov series.
 
-**The candidates.** Let `x i` be one point on each periodic orbit of `φ`, of least period `d i`,
-so that no `x i` lies on the orbit of another. The orbit tori of the `x i` are pairwise disjoint,
-and distinct orbits give distinct images. They have positive area, and when `M` is compact only
-finitely many of them have area below each bound
+**The candidates.** Let `x i` be points on distinct periodic orbits of `φ`, of least period `d i`
+(the family need not exhaust the periodic orbits), so that no `x i` lies on the orbit of another.
+The orbit tori of the `x i` are pairwise disjoint, and distinct orbits give distinct images. They
+have positive area, and when `M` is compact only finitely many of them have area below each bound
 (`SmoothMappingTorus.finite_setOf_suspensionAreaHom_embeddedCurveClass_range_orbitTorus_le`),
 which is what the generating series below needs. A configuration of these candidates in a class
 `A` is exactly a configuration of embedded `J`-holomorphic images in class `A`
@@ -199,17 +199,6 @@ private theorem pairwise_disjoint_range_orbitTorus :
   have : Fact (0 < (d i : ℝ)) := ⟨Nat.cast_pos.2 (hd i)⟩
   (disjoint_range_orbitTorus_iff (hxd i) (hxd k)).2 fun ⟨j, hj⟩ ↦ hik (horb i k j hj)
 
-omit [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] [SigmaCompactSpace M] in
-include hφ hd in
-/-- The return maps of all the iterates of the orbits are nondegenerate. -/
-private theorem det_id_sub_fixedPointDerivative_iterate_ne_zero (i : ι) {n : ℕ} (hn : n ≠ 0) :
-    LinearMap.det (LinearMap.id -
-      fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩) ≠ 0 :=
-  (isNondegenerateFixedPt_iff_det_id_sub_ne_zero ⟨x i, ((hxd i).mul_const n).eq⟩
-    ((φ.contMDiff.iterate _).mdifferentiableAt (by simp))).1
-    ((hφ (d i * n)).isNondegenerateFixedPt (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hn)) le_rfl
-      ((hxd i).mul_const n))
-
 include hd hmin hJ in
 /-- **The orbit tori have positive area.** -/
 theorem suspensionAreaHom_embeddedCurveClass_range_orbitTorus_pos [I.Boundaryless] :
@@ -314,11 +303,12 @@ theorem configurationCountSeries_range_orbitTorus_eq_eulerProduct (hE : Module.f
           if LinearMap.det
               (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
             then -1 else 1)) := by
-  choose P hdet hPadd hPsub hPpow using
+  choose P hdet hPadd hPsub _ using
     fun i ↦ exists_matrix_fixedPointDerivative hE hσn hσ (hxd i)
   have hP (i : ι) : (1 - P i).det ≠ 0 := by
-    simpa using (hPpow i 1).trans_ne (det_id_sub_fixedPointDerivative_iterate_ne_zero hxd hφ hd i
-      one_ne_zero)
+    rw [hPsub i]
+    exact (hφ (d i)).det_id_sub_fixedPointDerivative_iterate_ne_zero (hd i) le_rfl (hxd i)
+      ((φ.contMDiff.iterate (d i)).mdifferentiableAt (by simp))
   have hN := tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus hxd hd horb hfin
   have key := TauCeti.hasProd_ofPowerSeries_torusWeightSeries (fun i ↦ hpos _ ⟨i, rfl⟩) hN hdet hP
   simp only [hPadd, hPsub] at key
@@ -354,7 +344,9 @@ theorem orbitZeta_eq_mapRingHom_configurationCountSeries_range_orbitTorus
     fun i ↦ exists_matrix_fixedPointDerivative hE hσn hσ (hxd i)
   have hP (i : ι) (k : ℕ) (hk : k ≠ 0) : (1 - P i ^ k).det ≠ 0 := by
     rw [hPpow]
-    exact det_id_sub_fixedPointDerivative_iterate_ne_zero hxd hφ hd i hk
+    exact (hφ (d i * k)).det_id_sub_fixedPointDerivative_iterate_ne_zero
+      (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hk)) le_rfl ((hxd i).mul_const k)
+      ((φ.contMDiff.iterate _).mdifferentiableAt (by simp))
   have hN := tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus hxd hd horb hfin
   have key := TauCeti.orbitZeta_eq_mapRingHom_tprod_ofPowerSeries_torusWeightSeries
     (fun i ↦ hpos _ ⟨i, rfl⟩) hN hdet hP K
