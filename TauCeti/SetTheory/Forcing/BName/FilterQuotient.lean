@@ -48,14 +48,16 @@ ultrafilter. For a filter that is not prime, only the quotient structure and the
 
 * `TauCeti.Forcing.BName.FilterQuotient D F`: the quotient of `D` by Boolean equality in `F`, with
   its projection `TauCeti.Forcing.BName.FilterQuotient.mk` and
-  `TauCeti.Forcing.BName.FilterQuotient.mk_eq_mk`.
+  `TauCeti.Forcing.BName.FilterQuotient.mk_eq_mk`, and the descent of functions
+  `TauCeti.Forcing.BName.FilterQuotient.lift`.
 * The structure `TauCeti.Forcing.BName.FilterQuotient.instStructure` for the language of set
   theory, characterized by `TauCeti.Forcing.BName.FilterQuotient.relMap_mk`.
 * `TauCeti.Forcing.BName.FilterQuotient.realize_mk_iff_truth_mem_of_isAtomic`: Łoś's theorem for
   atomic formulas and an arbitrary filter.
 * `TauCeti.Forcing.BName.IsFull D`: fullness of a domain of names, with
   `TauCeti.Forcing.BName.IsFull.exists_truth_eq_iSup` and
-  `TauCeti.Forcing.BName.IsFull.exists_truth_eq_iInf` for formulas with arbitrary free variables.
+  `TauCeti.Forcing.BName.IsFull.exists_truth_eq_iInf` for formulas with arbitrary free variables,
+  and `TauCeti.Forcing.BName.isFull_of_nonempty`: over `Prop` every nonempty domain is full.
 * `TauCeti.Forcing.BName.isFull_of_forall_mix_mem`: over a small complete Boolean algebra, a
   domain closed under mixtures along disjoint coefficients is full, by the maximum principle; in
   particular the universe of all names is full (`TauCeti.Forcing.BName.isFull_univ`).
@@ -139,6 +141,17 @@ theorem ind {motive : FilterQuotient D F → Prop} (h : ∀ x, motive (mk F x))
 
 theorem forall_mk {p : FilterQuotient D F → Prop} : (∀ q, p q) ↔ ∀ x, p (mk F x) :=
   ⟨fun h x ↦ h (mk F x), fun h q ↦ ind h q⟩
+
+/-- A function on `D` taking the same value on names whose Boolean equality lies in `F` descends
+to the filter quotient. -/
+def lift {γ : Sort*} (f : D → γ) (hf : ∀ x y : D, eqVal x.val y.val ∈ F → f x = f y) :
+    FilterQuotient D F → γ :=
+  Quotient.lift (s := filterSetoid D F) f hf
+
+@[simp]
+theorem lift_mk {γ : Sort*} (f : D → γ) (hf : ∀ x y : D, eqVal x.val y.val ∈ F → f x = f y)
+    (x : D) : lift f hf (mk F x) = f x :=
+  (rfl)
 
 variable (D F) in
 /-- The structure for the language of set theory on `D` whose membership is Boolean membership
@@ -248,6 +261,16 @@ theorem IsFull.exists_truth_eq_iInf (hD : IsFull D) (φ : Language.set.BoundedFo
   obtain ⟨d, hd⟩ := hD.exists_truth_eq_iSup φ.not v xs
   refine ⟨d, compl_injective ?_⟩
   simpa only [truth_not, compl_iInf] using hd
+
+/-- Over the two-element algebra, every nonempty domain of names is full: a supremum of
+propositions is attained, at a witness if there is one and at any name otherwise. -/
+theorem isFull_of_nonempty {D : Set (BName.{0, w} Prop)} (hD : D.Nonempty) : IsFull D := by
+  intro n φ xs
+  rw [iSup_Prop_eq]
+  by_cases h : ∃ d : D, truth D φ id (Fin.snoc xs d)
+  · obtain ⟨d, hd⟩ := h
+    exact ⟨d, eq_iff_iff.2 (iff_of_true hd ⟨d, hd⟩)⟩
+  · exact ⟨⟨_, hD.some_mem⟩, eq_iff_iff.2 (iff_of_false (fun hd ↦ h ⟨_, hd⟩) h)⟩
 
 open Function in
 /-- **Fullness from the maximum principle.** Over a `w`-small complete Boolean algebra, a set `D`
