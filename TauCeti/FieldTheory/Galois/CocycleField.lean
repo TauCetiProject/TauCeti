@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.Quotient
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
+import TauCeti.FieldTheory.Galois.Basic
 
 /-!
 # The field cut out by a cohomology class trivial over a subextension
@@ -39,9 +39,6 @@ lifting arguments.
 
 ## Main results
 
-* `IntermediateField.coe_fixingSubgroupEquiv_symm`,
-  `IntermediateField.restrictScalars_fixingSubgroupEquiv`: `Gal(Ω/K)` and the fixing subgroup of
-  `K` in `Gal(Ω/F)` are matched by restriction of scalars.
 * `IntermediateField.restrictH1Hom_mk`: on the class of a cocycle `z`, the homomorphism is
   `τ ↦ z τ`.
 * `IntermediateField.restrictH1Hom_eq_one_iff`: it is trivial exactly when the restriction of `x`
@@ -70,26 +67,6 @@ public section
 open TauCeti TauCeti.ContCohomology
 
 namespace IntermediateField
-
-section FixingSubgroupEquiv
-
-variable {F Ω : Type*} [Field F] [Field Ω] [Algebra F Ω] (K : IntermediateField F Ω)
-
-/-- Under `IntermediateField.fixingSubgroupEquiv`, an automorphism of `Ω / K` corresponds to
-itself, viewed as an automorphism of `Ω / F`. -/
-@[simp]
-theorem coe_fixingSubgroupEquiv_symm (τ : Gal(Ω/K)) :
-    (K.fixingSubgroupEquiv.symm τ : Gal(Ω/F)) = τ.restrictScalars F :=
-  AlgEquiv.ext fun y ↦ congrFun (coe_fixingSubgroupEquiv_symm_apply K τ) y
-
-/-- An element of the fixing subgroup of `K` is recovered from the automorphism of `Ω / K` it
-defines by restricting scalars to `F`. -/
-@[simp]
-theorem restrictScalars_fixingSubgroupEquiv (σ : K.fixingSubgroup) :
-    (K.fixingSubgroupEquiv σ).restrictScalars F = σ :=
-  AlgEquiv.ext fun y ↦ congrFun (coe_fixingSubgroupEquiv_apply K σ) y
-
-end FixingSubgroupEquiv
 
 variable {F Ω : Type*} [Field F] [Field Ω] [Algebra F Ω]
   {V : Type*} [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V]
@@ -210,16 +187,14 @@ theorem fixingSubgroup_cocycleField [Normal F Ω] [T1Space V] (x : H1 Gal(Ω/F) 
   rw [← hτ, ← TauCeti.fixingSubgroup_fixedField hH, mem_fixingSubgroup_iff]
   exact ⟨fun h y hy ↦ h y ((hfix y).2 hy), fun h y hy ↦ h y ((hfix y).1 hy)⟩
 
-/-- `K_x / K` is normal when `Ω / F` is normal. -/
-instance normal_cocycleField [Normal F Ω] (x : H1 Gal(Ω/F) V) :
+/-- `K_x / K` is normal when `Ω / K` is normal. -/
+instance normal_cocycleField [Normal K Ω] (x : H1 Gal(Ω/F) V) :
     Normal K (K.cocycleField hV x) :=
-  have : Normal K Ω := Normal.tower_top_of_normal F K Ω
   normal_fixedField (K.restrictH1Hom hV x).ker
 
-/-- `K_x / K` is Galois when `Ω / F` is. -/
-instance isGalois_cocycleField [IsGalois F Ω] (x : H1 Gal(Ω/F) V) :
+/-- `K_x / K` is Galois when `Ω / K` is. -/
+instance isGalois_cocycleField [IsGalois K Ω] (x : H1 Gal(Ω/F) V) :
     IsGalois K (K.cocycleField hV x) :=
-  have : IsGalois K Ω := IsGalois.tower_top_of_isGalois F K Ω
   { }
 
 /-- **The Galois group of the cocycle field is the image of the class**: for a normal extension
@@ -240,11 +215,9 @@ theorem coe_cocycleFieldGalEquiv_restrictNormalHom [Normal F Ω] [T1Space V]
     (K.cocycleFieldGalEquiv hV x (AlgEquiv.restrictNormalHom _ τ) : Multiplicative V) =
       K.restrictH1Hom hV x τ := by
   have : Normal K Ω := Normal.tower_top_of_normal F K Ω
-  have h : (quotientFixingSubgroupEquiv K Ω (K.cocycleField hV x)).symm
-      (AlgEquiv.restrictNormalHom _ τ) = (τ : Gal(Ω/K) ⧸ (K.cocycleField hV x).fixingSubgroup) := by
-    rw [← quotientFixingSubgroupEquiv_mk τ, ContinuousMulEquiv.symm_apply_apply]
   simp only [cocycleFieldGalEquiv, MulEquiv.trans_apply, ContinuousMulEquiv.toMulEquiv_eq_coe,
-    ContinuousMulEquiv.coe_toMulEquiv, h, QuotientGroup.quotientMulEquivOfEq_mk]
+    ContinuousMulEquiv.coe_toMulEquiv, quotientFixingSubgroupEquiv_symm_restrictNormalHom,
+    QuotientGroup.quotientMulEquivOfEq_mk]
   -- Mathlib has no evaluation lemma for `QuotientGroup.quotientKerEquivRange`; on the class of
   -- `τ` it is `QuotientGroup.rangeKerLift`, which evaluates the homomorphism at `τ` by definition.
   rfl
@@ -269,11 +242,11 @@ theorem cocycleField_eq_bot_iff [IsGalois F Ω] [T1Space V] (x : H1 Gal(Ω/F) V)
   rw [← K.restrictH1Hom_eq_one_iff hV, ← le_bot_iff, cocycleField_le_iff, fixingSubgroup_bot]
   exact ⟨fun h ↦ MonoidHom.ext fun τ ↦ h τ trivial, fun h τ _ ↦ by simp [h]⟩
 
-/-- The zero class cuts out `K` itself, for a Galois extension `Ω / F` and a `T1Space` `V`. -/
+/-- The zero class cuts out `K` itself, for a Galois extension `Ω / K`. -/
 @[simp]
-theorem cocycleField_zero [IsGalois F Ω] [T1Space V] :
-    K.cocycleField hV (0 : H1 Gal(Ω/F) V) = ⊥ :=
-  (K.cocycleField_eq_bot_iff hV 0).2 (map_zero _)
+theorem cocycleField_zero [IsGalois K Ω] :
+    K.cocycleField hV (0 : H1 Gal(Ω/F) V) = ⊥ := by
+  rw [cocycleField, restrictH1Hom_zero, MonoidHom.ker_one, InfiniteGalois.fixedField_bot]
 
 /-- For a Galois extension `Ω / F` and a finite `T1Space` `V`, the cocycle field is a finite
 extension of `K`. -/
