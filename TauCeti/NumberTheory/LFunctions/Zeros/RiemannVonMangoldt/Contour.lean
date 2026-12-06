@@ -46,7 +46,8 @@ private theorem zetaEntireCompletion_ne_zero_of_half_strip {T : ℝ}
   rcases le_total (1 / 2) s.re with hs | hs
   · exact hright s him hs
   · intro hz
-    have h := hright (1 - conj s) (by simp [him]) (by simp; linarith)
+    have hre : 1 / 2 ≤ 1 - s.re := by linarith
+    have h := hright (1 - conj s) (by simp [him]) (by simpa using hre)
     exact h (by rw [zetaEntireCompletion_one_sub, zetaEntireCompletion_conj, hz, map_zero])
 
 /-- Nonvanishing of zeta on the right half of the critical strip at a given height implies
@@ -76,8 +77,8 @@ theorem zetaEntireCompletion_ne_zero_on_counting_frontier_iff (T : ℝ) :
     exact ⟨by linarith [hσ.1], by linarith [hσ.2]⟩
   have hbd : (σ + T * I : ℂ) ∈ frontier (Rectangle (-1 : ℂ) (2 + T * I)) :=
     mem_frontier_rectangle_of_im_eq (by simpa using hσ') (Or.inr (by simp))
-  apply h _ hbd
-  exact zetaEntireCompletion_eq_zero_iff.mpr ⟨hz, by simp; linarith [hσ.1]⟩
+  have hσpos : 0 < σ := by linarith [hσ.1]
+  exact h _ hbd (zetaEntireCompletion_eq_zero_iff.mpr ⟨hz, by simpa using hσpos⟩)
 
 /-- The positive divisor count of the entire completion on the closed counting rectangle
 is the native one-sided zero count. No exclusion of zeros on the top edge is needed. -/
@@ -138,8 +139,9 @@ private theorem continuousOn_logDeriv_zetaEntireCompletion_frontier {T : ℝ}
   exact ((differentiable_zetaEntireCompletion.analyticAt z).logDeriv
     (zetaEntireCompletion_ne_zero_on_counting_frontier hT z hz)).continuousAt.continuousWithinAt
 
-private theorem riemannZetaSPath_mem_counting_frontier {T t : ℝ} (ht : t ∈ Icc (0 : ℝ) 3) :
+private theorem riemannZetaSPath_mem_counting_frontier {T t : ℝ} (ht : t ∈ [[(0 : ℝ), 2]]) :
     riemannZetaSPath T t ∈ frontier (Rectangle (-1 : ℂ) (2 + T * I)) := by
+  rw [uIcc_of_le zero_le_two] at ht
   rcases le_total t 1 with h | h
   · rw [riemannZetaSPath_of_le_one h]
     have him : t * T ∈ [[0, T]] := by
@@ -166,9 +168,7 @@ theorem pi_mul_zeroCountingFunction_eq_im_integral_logDeriv_zetaEntireCompletion
   have hp := isPiecewiseC1On_riemannZetaSPath T
   have hc : ContinuousOn (fun t ↦ logDeriv zetaEntireCompletion (riemannZetaSPath T t))
       [[(0 : ℝ), 2]] := (continuousOn_logDeriv_zetaEntireCompletion_frontier havoid).comp
-    hp.continuousOn fun _ ht ↦ riemannZetaSPath_mem_counting_frontier
-      (Icc_subset_Icc le_rfl (by norm_num)
-        ((uIcc_of_le (zero_le_two : (0 : ℝ) ≤ 2)) ▸ ht))
+    hp.continuousOn fun _ ht ↦ riemannZetaSPath_mem_counting_frontier ht
   have hi := hp.intervalIntegrable_deriv.smul_continuousOn hc
   rw [integral_riemannZetaSPath_eq_vertical_sub_horizontal hi]
   have hfold := Complex.integral_rectBoundary_eq_two_mul_I_im_of_reflect
@@ -180,8 +180,8 @@ theorem pi_mul_zeroCountingFunction_eq_im_integral_logDeriv_zetaEntireCompletion
       simp only [← intervalIntegral.intervalIntegral_conj, ← logDeriv_zetaEntireCompletion_conj,
         conj_ofReal]) (by
       intro z _
-      rw [show (((-1 : ℝ) + 2 : ℝ) : ℂ) - conj z = 1 - conj z by norm_num,
-        logDeriv_zetaEntireCompletion_one_sub, logDeriv_zetaEntireCompletion_conj])
+      have hsum : (((-1 : ℝ) + 2 : ℝ) : ℂ) = 1 := by norm_num
+      rw [hsum, logDeriv_zetaEntireCompletion_one_sub, logDeriv_zetaEntireCompletion_conj])
   have hmid : ((-1 : ℝ) + 2) / 2 = 1 / 2 := by norm_num
   rw [ofReal_neg, ofReal_one, ofReal_ofNat, hmid,
     integral_logDeriv_zetaEntireCompletion_counting_rectangle hT havoid] at hfold

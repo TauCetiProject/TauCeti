@@ -142,10 +142,9 @@ private theorem integral_zetaSPath_second_edge (T : ℝ) (f : ℂ → ℂ) :
     push_cast
     ring_nf
   rw [he, intervalIntegral.integral_smul,
-    intervalIntegral.smul_integral_comp_mul_add (fun x : ℝ ↦ f (x + T * I)) (-3 / 2) (7 / 2),
-    show (-3 / 2 : ℝ) * 1 + 7 / 2 = 2 by norm_num,
-    show (-3 / 2 : ℝ) * 2 + 7 / 2 = 1 / 2 by norm_num,
-    intervalIntegral.integral_symm]
+    intervalIntegral.smul_integral_comp_mul_add (fun x : ℝ ↦ f (x + T * I)) (-3 / 2) (7 / 2)]
+  convert intervalIntegral.integral_symm (f := fun x : ℝ ↦ f (x + T * I)) (1 / 2) 2 using 1
+  norm_num
 
 /-- The integral along the path defining `S(T)` splits into its coordinate integrals. -/
 theorem integral_riemannZetaSPath_eq_vertical_sub_horizontal {f : ℂ → ℂ} {T : ℝ}

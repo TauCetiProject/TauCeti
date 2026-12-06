@@ -34,7 +34,7 @@ private theorem integral_bottom_eq_zero {f : ℂ → ℂ} {a b : ℝ}
     (∫ x in a..b, f (x : ℂ)) = 0 := by
   have hchange := intervalIntegral.integral_comp_sub_left (a := a) (b := b)
     (fun x : ℝ ↦ f (x : ℂ)) (a + b)
-  rw [show a + b - b = a by ring, show a + b - a = b by ring] at hchange
+  simp only [add_sub_cancel_right, add_sub_cancel_left] at hchange
   have hanti : (∫ x in a..b, f ((a + b - x : ℝ) : ℂ)) = -conj (∫ x in a..b, f (x : ℂ)) := by
     rw [← intervalIntegral.intervalIntegral_conj, ← intervalIntegral.integral_neg]
     exact intervalIntegral.integral_congr hreflect
@@ -54,7 +54,8 @@ private theorem integral_top_left_eq_neg_conj_right {f : ℂ → ℂ} {a b T : �
       -conj (∫ x in ((a + b) / 2)..b, f (x + T * I)) := by
   have hchange := intervalIntegral.integral_comp_sub_left (a := (a + b) / 2) (b := b)
     (fun x : ℝ ↦ f (x + T * I)) (a + b)
-  rw [show a + b - b = a by ring, show a + b - (a + b) / 2 = (a + b) / 2 by ring] at hchange
+  have hmid : a + b - (a + b) / 2 = (a + b) / 2 := by ring
+  simp only [add_sub_cancel_right, hmid] at hchange
   rw [← hchange, ← intervalIntegral.intervalIntegral_conj, ← intervalIntegral.integral_neg]
   exact intervalIntegral.integral_congr hreflect
 
@@ -82,11 +83,8 @@ theorem integral_rectBoundary_eq_two_mul_I_im_of_reflect {f : ℂ → ℂ} {a b 
   have htop : ContinuousOn (fun x : ℝ ↦ f (x + T * I)) [[a, b]] :=
     hf.comp (by fun_prop) htopEdge
   have hm : (a + b) / 2 ∈ [[a, b]] := by
-    have hmid : midpoint ℝ a b = (a + b) / 2 := by
-      rw [midpoint_eq_smul_add, invOf_eq_inv, smul_eq_mul]
-      ring
-    rw [← segment_eq_uIcc, ← hmid]
-    exact midpoint_mem_segment (𝕜 := ℝ) a b
+    simpa only [midpoint_eq_smul_add, invOf_eq_inv, smul_eq_mul, div_eq_inv_mul] using
+      (convex_uIcc (𝕜 := ℝ) a b).midpoint_mem left_mem_uIcc right_mem_uIcc
   have hleft := (htop.mono (uIcc_subset_uIcc_left hm)).intervalIntegrable (μ := volume)
   have hright := (htop.mono (uIcc_subset_uIcc_right hm)).intervalIntegrable (μ := volume)
   have hsplit := intervalIntegral.integral_add_adjacent_intervals hleft hright
@@ -109,7 +107,8 @@ theorem integral_rectBoundary_eq_two_mul_I_im_of_reflect {f : ℂ → ℂ} {a b 
   rw [hcalc, ← hsplit, hbottom, htopFold, hside]
   apply Complex.ext
   · simp [Complex.mul_re, Complex.mul_im, smul_eq_mul]
-  · simp [Complex.mul_re, Complex.mul_im, smul_eq_mul]
+  · simp only [two_mul I, add_mul, smul_eq_mul, add_im, sub_im, neg_im, conj_im, I_mul_im,
+      neg_re, conj_re, ofReal_re, zero_im]
     ring
 
 end Complex
