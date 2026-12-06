@@ -197,7 +197,7 @@ private theorem oneFormModelEquiv_apply (θ : ℂ →L[ℝ] F) :
   have key (i : Fin 2) :
       Complex.basisOneI.equivFunL.symm (Pi.single i 1) = Complex.basisOneI i := by
     rw [← Complex.basisOneI.equivFunL_symm_apply_repr (Complex.basisOneI i),
-      Module.Basis.repr_self, Finsupp.single_eq_pi_single]
+      Module.Basis.repr_self, Finsupp.coe_single]
   ext i
   fin_cases i <;> simp [oneFormModelEquiv, ContinuousLinearEquiv.piRing, key]
 

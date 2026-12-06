@@ -401,7 +401,7 @@ private theorem exists_simpleFunc_inner_eq_rpow {H : Type*} [NormedAddCommGroup 
   refine ⟨g, SimpleFunc.FinMeasSupp.integrable ?_,
     by rw [hg]; exact hφ.ofReal_rpow_sub_two_smul 𝕜 hq,
     by rw [hg]; exact hφ.eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 hq, fun x => ?_⟩
-  · exact ((SimpleFunc.memLp_iff_finMeasSupp hqq.ne_zero hq).1 hφ).map (by simp)
+  · exact ((SimpleFunc.memLp_iff_finMeasSupp hq).1 hφ).map (by simp)
   · simpa [g] using inner_ofReal_rpow_sub_two_smul (𝕜 := 𝕜) (by linarith : q.toReal ≠ 0) (φ x)
 
 /-- **Norming by simple functions, inner product version, `q < ∞`.** Let `q < ∞` and `q'` be
