@@ -362,6 +362,12 @@ theorem exists_value_ae_eq_mul_and_norm_le_of_ae_bound (hp : 1 < p) (hp' : p ≠
     (((hψ.norm.const_mul R).add (hφ.norm.mul_const S)).const_mul C)
     fun n ↦ hC _ _ (hφR n) (hψS n)⟩
 
+/-- If `Ω` is null, every element of `W^{k,p}(Ω)` has norm zero. -/
+private theorem norm_eq_zero_of_restrict_eq_zero {k : ℕ} {Ω : Opens E}
+    (h0 : mu.restrict (Ω : Set E) = 0) (y : Wkp mu Ω p k) : ‖y‖ = 0 :=
+  norm_eq_zero.2 (ext k (Lp.ext (ae_iff.2
+    (measure_mono_null (Set.subset_univ _) (Measure.measure_univ_eq_zero.2 h0)))))
+
 /-- **Interior Moser estimate in `W^{k,p}(Ω)`.** Let `1 < p < ∞`, let `Ω` be open and let `Q` be
 open with compact closure inside `Ω`. There is a constant `C ≥ 0` such that for all
 `u, v ∈ W^{k,p}(Ω)` with `|u| ≤ R` and `|v| ≤ S` almost everywhere on `Ω`, the pointwise product of
@@ -389,9 +395,8 @@ theorem exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound (hp 
   -- Either `Ω` is null, so that `u = v = 0`, or the bounds `R` and `S` are nonnegative.
   have hRS : max R 0 * ‖v‖ + ‖u‖ * max S 0 = R * ‖v‖ + ‖u‖ * S := by
     rcases eq_or_ne (mu.restrict (Ω : Set E)) 0 with h0 | h0
-    · have hz (y : Wkp mu Ω p k) : ‖y‖ = 0 := norm_eq_zero.2 (ext k (Lp.ext (ae_iff.2
-        (measure_mono_null (Set.subset_univ _) (Measure.measure_univ_eq_zero.2 h0)))))
-      rw [hz u, hz v, mul_zero, mul_zero, zero_mul, zero_mul]
+    · rw [norm_eq_zero_of_restrict_eq_zero h0 u, norm_eq_zero_of_restrict_eq_zero h0 v,
+        mul_zero, mul_zero, zero_mul, zero_mul]
     · have := ae_neBot.2 h0
       rw [max_eq_left ((norm_nonneg _).trans hR.exists.choose_spec),
         max_eq_left ((norm_nonneg _).trans hS.exists.choose_spec)]
@@ -489,13 +494,11 @@ theorem exists_value_ae_eq_prod_and_norm_le_of_isCompact_closure_of_ae_bound (hp
   refine ⟨C₀ * C₁, mul_nonneg hC₀0 hC₁0, fun u R hR ↦ ?_⟩
   rcases eq_or_ne (mu.restrict (Ω : Set E)) 0 with h0 | h0
   · -- If `Ω` is null, so is `Q`, and every element of `W^{k,p}(Ω)` vanishes.
-    have hz (y : Wkp mu Ω p k) : ‖y‖ = 0 := norm_eq_zero.2 (ext k (Lp.ext (ae_iff.2
-      (measure_mono_null (Set.subset_univ _) (Measure.measure_univ_eq_zero.2 h0)))))
     have hQ0 : mu.restrict (Q : Set E) = 0 :=
       Measure.restrict_eq_zero.2 (measure_mono_null (subset_closure.trans hQΩ)
         (Measure.restrict_eq_zero.1 h0))
     refine ⟨0, Filter.EventuallyEq.filter_mono Filter.eventually_bot (by rw [hQ0, ae_zero]), ?_⟩
-    simp [hz]
+    simp [norm_eq_zero_of_restrict_eq_zero h0]
   have := ae_neBot.2 h0
   have hR0 (l : ι) (hl : l ∈ s) : 0 ≤ R l := (norm_nonneg _).trans (hR l hl).exists.choose_spec
   -- Extend each `u l` from `Q` to a bounded element of `W^{k,p}(E)`.
