@@ -357,6 +357,16 @@ theorem contMDiff_negativePlanePerturbation_apply {n : ℕ∞} (hH : Periodic H 
     ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).prodMk
       contMDiff_snd)).clm_apply contMDiff_const
 
+/-- For a period-one `C¹` Hamiltonian, each component `x ↦ K_z(v)` of the negative plane
+perturbation at a point `z` of the plane, in real coordinates, is differentiable in the target
+point. -/
+theorem mdifferentiableAt_negativePlanePerturbation_apply (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (z : ℝ × ℝ) (v : ℂ) (x : M) :
+    MDifferentiableAt I 𝓘(ℝ)
+      (fun y ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) y v) x :=
+  (((contMDiff_negativePlanePerturbation_apply hH hHs v).comp
+    (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero) x
+
 /-- For a period-one Hamiltonian of class `C^n`, the components of the negative plane perturbation
 in real coordinates are `C^n` jointly in the domain point and the target point, on the whole
 plane. -/
