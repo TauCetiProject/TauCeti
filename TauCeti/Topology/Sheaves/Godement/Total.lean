@@ -276,6 +276,12 @@ abbrev godementTotalAtPlus : CochainComplex (X.Sheaf C) ℤ ⥤ CochainComplex.P
   (CochainComplex.plus _).lift (godementTotalAt C X b)
     (fun _ ↦ ⟨b, inferInstance⟩)
 
+/-- The bounded-below Godement total vanishes below its starting degree. Instance search does not
+see through the full subcategory lift, so this restates `isStrictlyGE_godementTotalAt`. -/
+instance isStrictlyGE_godementTotalAtPlus_obj (K : CochainComplex (X.Sheaf C) ℤ) :
+    ((godementTotalAtPlus C X b).obj K).obj.IsStrictlyGE b :=
+  isStrictlyGE_godementTotalAt C X b K
+
 /-- For a complex vanishing below the chosen bound, the augmentation starts at the original
 complex. The stupid truncation inclusion is invertible in this case. -/
 def toGodementTotalAtPlus (K : CochainComplex.Plus (X.Sheaf C)) [K.obj.IsStrictlyGE b] :
