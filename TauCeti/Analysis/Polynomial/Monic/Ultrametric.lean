@@ -62,11 +62,8 @@ variable {R : Type*} [NormedRing R] [NormMulClass R] [IsUltrametricDist R]
 coefficient of `p * q` has norm at most `η`, then every coefficient of `p` has norm at most
 `η`. -/
 theorem norm_coeff_le_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
-    (h : ∀ i, ‖(p * q).coeff i‖ ≤ η) (i : ℕ) : ‖p.coeff i‖ ≤ η := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · simpa [Subsingleton.elim (p.coeff i) ((p * q).coeff 0)] using h 0
-  · have := NormMulClass.toNormOneClass (α := R)
-    exact (p.le_supNorm i).trans ((supNorm_le_supNorm_mul_of_monic hq).trans (supNorm_le_iff.mpr h))
+    (h : ∀ i, ‖(p * q).coeff i‖ ≤ η) (i : ℕ) : ‖p.coeff i‖ ≤ η :=
+  (p.le_supNorm i).trans ((supNorm_le_supNorm_mul_of_monic hq).trans (supNorm_le_iff.mpr h))
 
 /-- Over an ultrametric normed ring with multiplicative norm, if `q` is monic and every
 coefficient of `p * q` has norm strictly less than `η`, then every coefficient of `p` has norm
