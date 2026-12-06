@@ -53,12 +53,16 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
 * `TauCeti.real_inner_smul_smul_of_norm_eq_one`: `⟪ζ • x, ζ • y⟫_ℝ = ⟪x, y⟫_ℝ` when `‖ζ‖ = 1`.
 * `Set.Pairwise.im_inner_eq_zero_of_mem_span`: if `Im ⟪x, y⟫_ℂ` vanishes for distinct elements of
   `s`, then `Im ⟪x, y⟫_ℂ = 0` for all `x, y ∈ Submodule.span ℝ s`.
+* `TauCeti.real_inner_smul_left_eq_real_inner_smul_right`: multiplication by a real complex number
+  is symmetric for a real inner product.
 * `TauCeti.extendRCLike_innerₗ_smul_left`, `TauCeti.conj_extendRCLike_innerₗ`: for an `i`-invariant
   real inner product, `⟪v, w⟫ - i ⟪v, i w⟫` is a Hermitian form.
 * `TauCeti.extendRCLike_innerₗ_eq_inner`: when the real inner product is the real part of a complex
   one, `⟪v, w⟫ - i ⟪v, i w⟫` is that complex inner product.
 * `TauCeti.inner_apply_eq_neg_inner_apply_of_isometry`: an endomorphism that a real isometry onto
   a complex inner product space carries to multiplication by `i` is skew-adjoint.
+* `TauCeti.inner_map_map_eq_zero_of_isometry`: for such an isometry `κ`, a vector real-orthogonal
+  to `p` and to `J p` is carried to a vector Hermitian orthogonal to `κ p`.
 * `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
   inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
 -/
@@ -172,6 +176,14 @@ theorem re_extendRCLike_innerₗ (v w : E) :
     (Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E v) w).re = ⟪v, w⟫_ℝ := by
   rw [← RCLike.re_to_complex, Module.Dual.re_extendRCLike_apply, innerₗ_apply_apply]
 
+/-- Multiplication by a complex number `c` with `conj c = c`, that is by a real number, is
+symmetric for the real inner product: `⟪c v, w⟫ = ⟪v, c w⟫`. -/
+theorem real_inner_smul_left_eq_real_inner_smul_right {c : ℂ} (hc : conj c = c) (v w : E) :
+    ⟪c • v, w⟫_ℝ = ⟪v, c • w⟫_ℝ := by
+  obtain ⟨r, rfl⟩ : ∃ r : ℝ, (r : ℂ) = c := ⟨c.re, Complex.conj_eq_iff_re.1 hc⟩
+  have h (y : E) : (r : ℂ) • y = r • y := (RCLike.real_smul_eq_coe_smul (K := ℂ) r y).symm
+  rw [h, h, real_inner_smul_left, real_inner_smul_right]
+
 omit [IsScalarTower ℝ ℂ E] in
 /-- If multiplication by `i` preserves a real inner product, then `⟪i v, w⟫ = -⟪v, i w⟫`. -/
 theorem real_inner_I_smul_left (hE : ∀ v w : E, ⟪Complex.I • v, Complex.I • w⟫_ℝ = ⟪v, w⟫_ℝ)
@@ -259,5 +271,21 @@ theorem inner_apply_eq_neg_inner_apply_of_isometry {V W : Type*} [NormedAddCommG
   rw [← κ.inner_map_map, ← κ.inner_map_map, hκJ, hκJ, real_inner_eq_re_inner ℂ,
     real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right]
   simp
+
+/-- For a real isometry `κ` onto a complex inner product space carrying an endomorphism `J` to
+multiplication by `i`, `κ (J s) = i • κ s`, a vector `q` real-orthogonal to `p` and to `J p` is
+carried to a vector Hermitian orthogonal to `κ p`: `⟪κ p, κ q⟫_ℂ = 0`. -/
+theorem inner_map_map_eq_zero_of_isometry {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] (κ : V ≃ₗᵢ[ℝ] W)
+    {J : V →L[ℝ] V} (hκJ : ∀ s, κ (J s) = Complex.I • κ s) {p q : V} (h₁ : ⟪q, p⟫_ℝ = 0)
+    (h₂ : ⟪q, J p⟫_ℝ = 0) : ⟪κ p, κ q⟫_ℂ = 0 := by
+  let : InnerProductSpace ℝ W := InnerProductSpace.rclikeToReal ℂ W
+  have hr := κ.inner_map_map p q
+  have hi := κ.inner_map_map (J p) q
+  rw [real_inner_eq_re_inner ℂ, real_inner_comm, h₁] at hr
+  rw [real_inner_eq_re_inner ℂ, real_inner_comm, h₂, hκJ, inner_smul_left] at hi
+  apply Complex.ext
+  · simpa using hr
+  · simpa using hi
 
 end TauCeti

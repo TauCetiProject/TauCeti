@@ -47,6 +47,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   `Polynomial.monicThreeTerm_mul_monicThreeTerm_sub_mul_monicThreeTerm`: the Casoratian identity
   `p_n p_{n+1}^{(0)} - p_{n+1} p_n^{(0)} = β₁ ⋯ β_n`, and its form
   `p_{n+1} p_{n+1}^{(1)} - p_{n+2} p_n^{(1)} = β₁ ⋯ β_{n+1}` for the associated polynomials.
+* `TauCeti.christoffelDarboux_of_recurrence`: the weighted kernel identity for a symmetric
+  three-term recurrence, without division or nonvanishing assumptions.
 * `TauCeti.det_jacobiMatrix_add_two`: the continuant recurrence
   `det J_{n+2} = b_{n+1} det J_{n+1} - a_n c_{n+1} det J_n` of tridiagonal determinants.
 * `TauCeti.charpoly_jacobiMatrix`: the characteristic polynomial of `J_n` is the recurrence
@@ -264,6 +266,36 @@ theorem monicThreeTerm_natCast_eq_map_hermite (n : ℕ) :
     simp [nsmul_eq_mul]
 
 end Polynomial
+
+namespace TauCeti
+
+/-- **The weighted Christoffel–Darboux identity.** A family satisfying the symmetric
+three-term recurrence `a (k+1) p (k+1) z = (w k z + b k) p k z - a k p (k-1) z`, with
+`a 0 = 0`, has a weighted sum given by its adjacent-degree determinant.
+
+The telescoping induction generalizes B. Braams's Legendre argument in `lean-DLMF`,
+`DLMF/Legendre/Sums.lean`, `legendre_christoffel_6` (<https://github.com/bjbraams/lean-DLMF>). -/
+theorem christoffelDarboux_of_recurrence {R : Type*} [CommRing R]
+    (p : ℕ → R → R) (a b w : ℕ → R) (ha : a 0 = 0)
+    (hrec : ∀ k z, a (k + 1) * p (k + 1) z =
+      (w k * z + b k) * p k z - a k * p (k - 1) z)
+    (n : ℕ) (u v : R) :
+    (u - v) * ∑ k ∈ Finset.range (n + 1), w k * p k u * p k v =
+      a (n + 1) * (p (n + 1) u * p n v - p n u * p (n + 1) v) := by
+  induction n with
+  | zero =>
+    have hu := hrec 0 u
+    have hv := hrec 0 v
+    simp [ha] at hu hv ⊢
+    linear_combination p 0 u * hv - p 0 v * hu
+  | succ n ih =>
+    have hu := hrec (n + 1) u
+    have hv := hrec (n + 1) v
+    simp only [Nat.add_sub_cancel] at hu hv
+    rw [Finset.sum_range_succ, mul_add, ih]
+    linear_combination p (n + 1) u * hv - p (n + 1) v * hu
+
+end TauCeti
 
 /-! ## Jacobi matrices -/
 

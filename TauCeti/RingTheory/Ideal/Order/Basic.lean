@@ -269,6 +269,16 @@ theorem natCast_le_orderAt_iff (I : Ideal R) (p : PrimeSpectrum R) (n : ℕ) :
         maximalIdeal (Localization.AtPrime p.asIdeal) ^ n :=
   natCast_le_localOrder_iff _ _
 
+/-- If the associated graded ring of a prime has no zero divisors, order thresholds at that
+prime are given by containment in its ordinary powers. -/
+theorem natCast_le_orderAt_iff_of_noZeroDivisors (I : Ideal R) (p : PrimeSpectrum R)
+    [NoZeroDivisors p.asIdeal.AssociatedGraded] (n : ℕ) :
+    (n : ℕ∞) ≤ I.orderAt p ↔ I ≤ p.asIdeal ^ n := by
+  rw [natCast_le_orderAt_iff, ← Localization.AtPrime.map_eq_maximalIdeal, ← Ideal.map_pow,
+    Ideal.map_le_iff_le_comap,
+    p.asIdeal.comap_map_pow_eq_of_isLocalization (M := p.asIdeal.primeCompl)
+      (fun _ ha ↦ Ideal.mem_primeCompl_iff.mp ha)]
+
 /-- Inclusion reverses orders at every prime. -/
 theorem orderAt_anti {I J : Ideal R} (h : I ≤ J) (p : PrimeSpectrum R) :
     J.orderAt p ≤ I.orderAt p :=
