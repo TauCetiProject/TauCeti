@@ -331,6 +331,14 @@ theorem chartSobolevToLp_chartSobolevInclusion {r s : ℝ} (hr : 0 ≤ r) (h : r
   rw [chartSobolevToLp_apply, chartSobolevToLp_apply,
     chartSobolevInclusion_chartSobolevInclusion_apply]
 
+/-- `TauCeti.chartSobolevToLp` is compatible with the inclusions, as operators: for `0 ≤ r ≤ s`,
+the inclusion `H^s(M) ⊆ H^r(M)` followed by `H^r(M) ⊆ L²(M, μ)` is `H^s(M) ⊆ L²(M, μ)`. -/
+@[simp]
+theorem chartSobolevToLp_comp_chartSobolevInclusion {r s : ℝ} (hr : 0 ≤ r) (h : r ≤ s) :
+    chartSobolevToLp μ he ψ hμ hψ hr ∘L chartSobolevInclusion he ψ h =
+      chartSobolevToLp μ he ψ hμ hψ (hr.trans h) :=
+  ContinuousLinearMap.ext (chartSobolevToLp_chartSobolevInclusion he ψ hμ hψ hr h)
+
 /-- For `s ≥ 0`, an element of `H^s(M)` is determined by its image in `L²(M, μ)`. -/
 theorem chartSobolevToLp_injective {s : ℝ} (hs : 0 ≤ s) :
     Function.Injective (chartSobolevToLp μ he ψ hμ hψ hs) :=

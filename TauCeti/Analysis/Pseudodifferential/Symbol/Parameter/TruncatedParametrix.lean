@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.AsymptoticSum
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Evaluation
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Parametrix
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
@@ -51,6 +52,9 @@ parameter, in place of the single symbol `a`. The truncation `Bₙ = ∑_{j < N}
 
 for a parameter-dependent symbol `r` of order `-min (min I K) N`
 (`TauCeti.ParameterSymbol.exists_sum_sum_coefficient_sharpTerm_expansionRightParametrix_eq_add`).
+An asymptotic sum `B` of all the `qⱼ` differs from `Bₙ` by a symbol of order `-m - N`, also after
+composition on the left with a fixed symbol
+(`TauCeti.ParameterSymbol.exists_comp_eq_comp_expansionRightParametrix_add`).
 For the cut-off expansion of the symbol of `A - z`, whose leading term is modified near
 `(ξ, z) = (0, 0)` to be elliptic with parameter on a neighbourhood of the closed negative real
 axis, `Bₙ` is the truncation of Seeley's resolvent parametrix. The composition terms used here are
@@ -447,6 +451,24 @@ theorem exists_sum_sum_coefficient_sharpTerm_expansionRightParametrix_eq_add (I 
   by_cases h0 : L = 0
   · simp [h0, hz]
   · simp [h0]
+
+/-- Composed on the left with a fixed `Ψ`, an asymptotic sum `B` of the formal right inverse
+(`TauCeti.ParameterSymbol.expansionRightInverseTerms`) of an expansion differs from its truncation
+to the first `N` terms (`TauCeti.ParameterSymbol.expansionRightParametrix`) by a symbol of order
+`μ - m - N`, which vanishes wherever `Ψ` does. -/
+theorem exists_comp_eq_comp_expansionRightParametrix_add {B : ParameterSymbol n Λ W V (-m)}
+    (hB : IsAsymptoticSum (m := fun j : ℕ ↦ -m - j) (inclusion (by simp) B)
+      (expansionRightInverseTerms e he))
+    {μ : ℝ} (Ψ : ParameterSymbol n Λ V U μ) (N : ℕ) :
+    ∃ d : ParameterSymbol n Λ W U (μ + (-m - N)),
+      Ψ.comp B = Ψ.comp (expansionRightParametrix e he N) +
+        inclusion (by linarith [N.cast_nonneg (α := ℝ)]) d ∧
+      ∀ p, Ψ.coefficient p = 0 → d.coefficient p = 0 := by
+  obtain ⟨r, hr⟩ := isAsymptoticSum_iff.1 hB N
+  refine ⟨Ψ.comp r, coefficient_injective (funext fun p ↦ ?_), fun p hp ↦ by simp [hp]⟩
+  have hp := congrFun hr p
+  simp only [coefficient_inclusion, Pi.sub_apply, Finset.sum_apply] at hp
+  simp [← hp, ContinuousLinearMap.comp_sub, Finset.sum_apply]
 
 end Expansion
 

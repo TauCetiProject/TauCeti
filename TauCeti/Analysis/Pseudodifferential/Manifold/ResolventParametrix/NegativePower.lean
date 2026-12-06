@@ -374,12 +374,8 @@ private theorem chartSobolevToLp_comp_chartSobolevQuantization_inclusion {m m' :
         chartSobolevQuantization he φ θ ψ (fun i ↦ Symbol.inclusion h (T i)) hT' r =
       chartSobolevToLp μ he φ hμ hφ (hr.trans (by linarith)) ∘L
         chartSobolevQuantization he φ θ ψ T hT r := by
-  have hι : chartSobolevToLp μ he φ hμ hφ hr ∘L chartSobolevInclusion he φ (sub_le_sub_left h r) =
-      chartSobolevToLp μ he φ hμ hφ (hr.trans (by linarith)) :=
-    ContinuousLinearMap.ext fun x ↦
-      chartSobolevToLp_chartSobolevInclusion he φ hμ hφ hr (sub_le_sub_left h r) x
   rw [← chartSobolevInclusion_comp_chartSobolevQuantization he θ ψ hφ h T hT hT' r,
-    ← ContinuousLinearMap.comp_assoc, hι]
+    ← ContinuousLinearMap.comp_assoc, chartSobolevToLp_comp_chartSobolevInclusion]
 
 /-- The chart quantization followed by `H^{r - m}(M) ⊆ L²` is a sum over the charts of the operators
 `Op(Tᵢ)` between fixed operators. -/
@@ -434,37 +430,6 @@ theorem chartSobolevToLp_comp_chartSobolevQuantization_balakrishnanIntegral_comp
   -- The two sides differ only in the proofs of the order inequalities.
   rfl
 
-open ParameterSymbol in
-/-- Multiplication by a smooth function `g` of the position, as a parameter-dependent symbol,
-vanishes at the positions outside the support of `g`. -/
-private theorem coefficient_ofSpatial_smul_eq_zero {Λ : Opens ℂ} {g : CoordinateSpace n → ℝ}
-    (hg : ContDiff ℝ ∞ g) {x : CoordinateSpace n} (hx : x ∉ tsupport g) (ξ : CoordinateSpace n)
-    (z : ℂ) : (ofSpatial (Λ := Λ) (fun x ↦ g x • ContinuousLinearMap.id ℂ ℂ)
-      (hg.smul contDiff_const)).coefficient ((x, ξ), z) = 0 := by
-  by_cases hz : z ∈ Λ
-  · simp [hz, image_eq_zero_of_notMem_tsupport hx]
-  · exact coefficient_of_notMem _ _ hz
-
-open ParameterSymbol in
-/-- Composed on the left with a fixed `Ψ`, an asymptotic sum `B` of the formal right inverse of an
-expansion of order `2` differs from its truncation to the first `N` terms by a symbol of order
-`-2 - N`, which vanishes wherever `Ψ` does. -/
-private theorem exists_comp_eq_comp_expansionRightParametrix_add {Λ : Opens ℂ}
-    {a : (j : ℕ) → ParameterSymbol n Λ ℂ ℂ (2 - j)} (ha : (a 0).IsElliptic)
-    {B : ParameterSymbol n Λ ℂ ℂ (-2)}
-    (hB : IsAsymptoticSum (m := fun j : ℕ ↦ -2 - j) (inclusion (by simp) B)
-      (expansionRightInverseTerms a ha))
-    (Ψ : ParameterSymbol n Λ ℂ ℂ 0) (N : ℕ) :
-    ∃ d : ParameterSymbol n Λ ℂ ℂ (0 + (-2 - N)),
-      Ψ.comp B = Ψ.comp (expansionRightParametrix a ha N) +
-        inclusion (by linarith [N.cast_nonneg (α := ℝ)]) d ∧
-      ∀ p, Ψ.coefficient p = 0 → d.coefficient p = 0 := by
-  obtain ⟨r, hr⟩ := isAsymptoticSum_iff.1 hB N
-  refine ⟨Ψ.comp r, coefficient_injective (funext fun p ↦ ?_), fun p hp ↦ by simp [hp]⟩
-  have hp := congrFun hr p
-  simp only [coefficient_inclusion, Pi.sub_apply, Finset.sum_apply] at hp
-  simp [← hp, ContinuousLinearMap.comp_sub, Finset.sum_apply]
-
 include hφ in
 /-- If an operator `A` is Balakrishnan's integral of the chart quantizations of the symbols
 `bᵢ(-t)`, up to a remainder `S` into `H^r(M)`, and the symbols `Tᵢ` are `B_σ(bᵢ) + B_σ(dᵢ)`, then
@@ -508,10 +473,7 @@ private theorem eq_chartSobolevQuantization_sub_of_eq_integral_sub {X : Type*}
   simp only [← ContinuousLinearMap.comp_assoc]
   rw [chartSobolevToLp_comp_chartSobolevQuantization_inclusion hμ he hφ _ _ hbc,
     chartSobolevToLp_comp_chartSobolevQuantization_inclusion hμ he hφ _ _ hdc]
-  have hι : chartSobolevToLp μ he φ hμ hφ hr ∘L chartSobolevInclusion he φ hrd =
-      chartSobolevToLp μ he φ hμ hφ (by linarith) :=
-    ContinuousLinearMap.ext fun x ↦ chartSobolevToLp_chartSobolevInclusion he φ hμ hφ hr hrd x
-  rw [← hι]
+  rw [← chartSobolevToLp_comp_chartSobolevInclusion he φ hμ hφ hr hrd]
   simp only [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_add]
   abel
 
@@ -587,12 +549,13 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_sub
   set Ψ : ι → ParameterSymbol n Λ ℂ ℂ 0 := fun i ↦ ofSpatial
     (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ i).contDiff.smul contDiff_const) with hΨ
   choose d hd hd0 using fun i ↦
-    exists_comp_eq_comp_expansionRightParametrix_add (he' i) (hB i) (Ψ i) N
+    exists_comp_eq_comp_expansionRightParametrix_add _ (he' i) (hB i) (Ψ i) N
   -- The symbols `Ψᵢ ∘ ·` vanish at the positions outside the support of `ψᵢ`.
   set K : ι → Compacts (CoordinateSpace n) := fun i ↦
     ⟨tsupport (ψ i), (ψ i).hasCompactSupport.isCompact⟩
   have hΨ0 (i : ι) (x : CoordinateSpace n) (hx : x ∉ K i) (ξ : CoordinateSpace n) (z : ℂ) :
-      (Ψ i).coefficient ((x, ξ), z) = 0 := coefficient_ofSpatial_smul_eq_zero (ψ i).contDiff hx ξ z
+      (Ψ i).coefficient ((x, ξ), z) = 0 :=
+    coefficient_ofSpatial_eq_zero _ (by simp [image_eq_zero_of_notMem_tsupport hx]) ξ z
   set b := fun i ↦ (Ψ i).comp (expansionRightParametrix
     (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N) with hbdef
   have hbK (i : ι) (x : CoordinateSpace n) (hx : x ∉ K i) (ξ : CoordinateSpace n) (z : ℂ) :

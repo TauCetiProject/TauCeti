@@ -720,6 +720,13 @@ theorem coefficient_ofSpatial (f : CoordinateSpace n → V →L[ℂ] W) (hf : Co
     (ofSpatial f hf : ParameterSymbol n Λ V W 0).coefficient ((x, ξ), z) = f x := by
   simp [ofSpatial, hz]
 
+/-- The coefficient of `TauCeti.ParameterSymbol.ofSpatial f` vanishes at every position where `f`
+does, at every frequency and every spectral parameter. -/
+theorem coefficient_ofSpatial_eq_zero {f : CoordinateSpace n → V →L[ℂ] W} (hf : ContDiff ℝ ∞ f)
+    {x : CoordinateSpace n} (hx : f x = 0) (ξ : CoordinateSpace n) (z : ℂ) :
+    (ofSpatial f hf : ParameterSymbol n Λ V W 0).coefficient ((x, ξ), z) = 0 := by
+  simp [ofSpatial, hx]
+
 /-- The coefficient of a parameter-dependent symbol is smooth at every point whose spectral
 parameter lies in `Λ`. -/
 theorem contDiffAt_coefficient (a : ParameterSymbol n Λ V W m)
