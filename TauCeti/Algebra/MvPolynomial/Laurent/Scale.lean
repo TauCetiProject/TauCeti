@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
+import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # Scaling the variables of a Laurent ring
@@ -106,6 +107,7 @@ theorem scale_scale (s t : K → Rˣ) (p : LaurentRing R K) :
   rw [map_mul, AlgEquiv.mul_apply]
 
 /-- The inverse of the scaling by `t` is the scaling by `t⁻¹`. -/
+@[simp]
 theorem scale_symm (t : K → Rˣ) : (scale t).symm = scale (R := R) t⁻¹ := by
   rw [map_inv, AlgEquiv.aut_inv]
 
@@ -116,6 +118,7 @@ theorem eq_scale (f : LaurentRing R K →ₐ[R] LaurentRing R K) (t : K → Rˣ)
   algHom_ext fun i ↦ by rw [h, AlgEquiv.coe_toAlgHom, scale_X]
 
 /-- The scaling by `t` is the identity exactly for the trivial family. -/
+@[simp]
 theorem scale_eq_one_iff {t : K → Rˣ} : scale t = 1 ↔ t = 1 := by
   refine ⟨fun h ↦ funext fun i ↦ Units.ext ?_, fun h ↦ h ▸ map_one _⟩
   have hX := congr((($h) (X i : LaurentRing R K)).coeff (Finsupp.single i 1))
@@ -155,20 +158,15 @@ theorem torusScale_single (q : Rˣ) (a : K → ℤ) (m : K →₀ ℤ) (r : R) :
     torusScale q a (single m r) = single m (((q ^ m.sum fun i n ↦ a i * n : Rˣ) : R) * r) := by
   rw [torusScale_def, scale_single, Finsupp.prod, Finsupp.sum]
   congr 3
-  induction m.support using Finset.cons_induction <;> simp_all [zpow_add, zpow_mul]
+  simpa only [← zpow_mul] using Finset.prod_zpow_eq_zpow_sum m.support q fun i ↦ a i * m i
 
 /-- The coefficients of a Laurent polynomial after the integer coordinate scaling by `a` are the
 original coefficients multiplied by `q ^ ⟨a, m⟩`. -/
 @[simp]
 theorem coeff_torusScale (q : Rˣ) (a : K → ℤ) (p : LaurentRing R K) (m : K →₀ ℤ) :
     (torusScale q a p).coeff m = ((q ^ m.sum fun i n ↦ a i * n : Rˣ) : R) * p.coeff m := by
-  classical
-  induction p using induction_linear with
-  | zero => simp
-  | add p p' hp hp' => simp [hp, hp', mul_add]
-  | single m' r =>
-    rw [torusScale_single, coeff_single, coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-    split_ifs with h <;> simp [h]
+  simp only [torusScale_def, coeff_scale, Finsupp.prod, Finsupp.sum, ← zpow_mul,
+    Finset.prod_zpow_eq_zpow_sum]
 
 /-- The integer coordinate scaling by `a` sends the variable `X i` to `q ^ (a i) • X i`. -/
 @[simp]
@@ -230,6 +228,7 @@ theorem torusScale_exists_unique (q : Rˣ) (a : K → ℤ) :
   simp [X_def, he, smul_single]
 
 /-- The integer vector `a` acts trivially exactly when `q ^ a i = 1` for every coordinate `i`. -/
+@[simp]
 theorem torusScale_eq_one_iff {q : Rˣ} {a : K → ℤ} :
     torusScale q a = 1 ↔ ∀ i, q ^ a i = 1 := by
   simp only [torusScale_def, scale_eq_one_iff, funext_iff, Pi.one_apply]

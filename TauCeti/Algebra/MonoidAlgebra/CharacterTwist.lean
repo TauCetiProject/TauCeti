@@ -259,10 +259,11 @@ theorem coeff_charTwist (χ : Multiplicative M →* Rˣ) (x : AddMonoidAlgebra R
 @[simp]
 theorem charTwist_charTwist (χ ψ : Multiplicative M →* Rˣ) (x : AddMonoidAlgebra R M) :
     charTwist χ (charTwist ψ x) = charTwist (χ * ψ) x := by
-  induction x using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | single m r => simp [mul_assoc]
+  have h : (Units.coeHom R).comp χ * (Units.coeHom R).comp ψ =
+      (Units.coeHom R).comp (χ * ψ) := by
+    ext m; simp
+  simpa only [charTwist, AlgEquiv.ofAlgHom_apply, AlgHom.comp_apply, h] using
+    congr($(charTwistAlgHom_comp ((Units.coeHom R).comp χ) ((Units.coeHom R).comp ψ)) x)
 
 /-- The twist by the trivial character is the identity. -/
 @[simp]
