@@ -36,6 +36,9 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `1 / p.toReal - 1 / q.toReal` is nonnegative.
 * `ENNReal.two_le_of_toReal_inv_le`: an exponent `r ≠ 0` with `1 / r ≤ 1 / 2` satisfies `2 ≤ r`;
   conversely `ENNReal.toReal_inv_le_of_two_le`: an exponent `2 ≤ r` has `1 / r ≤ 1 / 2`.
+* `ENNReal.toReal_inv_eq_zero_iff`, `ENNReal.toReal_inv_eq_inv_natCast_iff`,
+  `ENNReal.toReal_inv_le_inv_natCast_iff`: for `r ≠ 0`, `1 / r = 0` exactly when `r = ∞`, and for
+  `n ≠ 0`, `1 / r = 1 / n` exactly when `r = n` and `1 / r ≤ 1 / n` exactly when `n ≤ r`.
 * `ENNReal.one_sub_one_div_toReal_nonneg`, `ENNReal.toReal_inv_lt_one`: for `1 ≤ p` (resp.
   `1 < p`), the Hölder exponent `1 - 1 / p.toReal` is nonnegative (resp. `p.toReal⁻¹ < 1`).
 * `ENNReal.one_div_toReal_sub_one_div_toReal_nonneg`, `ENNReal.toReal_inv_sub_toReal_inv_le_one`,
@@ -166,6 +169,29 @@ is the converse of `ENNReal.two_le_of_toReal_inv_le`. -/
 theorem toReal_inv_le_of_two_le {r : ℝ≥0∞} (hr : 2 ≤ r) : (r⁻¹).toReal ≤ 2⁻¹ := by
   rw [← ENNReal.toReal_ofNat, ← ENNReal.toReal_inv]
   exact ENNReal.toReal_mono (by simp) (ENNReal.inv_le_inv.2 hr)
+
+/-- An exponent `r ≠ 0` has `1 / r = 0`, read in `ℝ`, exactly when `r = ∞`. -/
+theorem toReal_inv_eq_zero_iff {r : ℝ≥0∞} (hr : r ≠ 0) : (r⁻¹).toReal = 0 ↔ r = ∞ := by
+  rw [toReal_eq_zero_iff, ENNReal.inv_eq_zero, ENNReal.inv_eq_top]
+  exact ⟨fun h ↦ h.resolve_right hr, Or.inl⟩
+
+/-- For `n ≠ 0`, an exponent `r` has `1 / r = 1 / n`, read in `ℝ`, exactly when `r = n`. -/
+theorem toReal_inv_eq_inv_natCast_iff {r : ℝ≥0∞} {n : ℕ} (hn : n ≠ 0) :
+    (r⁻¹).toReal = (n : ℝ)⁻¹ ↔ r = n := by
+  have hn' : (n : ℝ≥0∞)⁻¹ ≠ ∞ := inv_ne_top.2 (Nat.cast_ne_zero.2 hn)
+  have hnr : (n : ℝ)⁻¹ = ((n : ℝ≥0∞)⁻¹).toReal := by simp
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ hnr.symm⟩
+  have hr : r⁻¹ ≠ ∞ := fun h' ↦ by
+    rw [h', toReal_top] at h
+    exact inv_ne_zero (Nat.cast_ne_zero.2 hn) h.symm
+  rw [hnr, toReal_eq_toReal_iff' hr hn'] at h
+  exact inv_inj.1 h
+
+/-- For `n ≠ 0`, an exponent `r ≠ 0` has `1 / r ≤ 1 / n`, read in `ℝ`, exactly when `n ≤ r`. -/
+theorem toReal_inv_le_inv_natCast_iff {r : ℝ≥0∞} {n : ℕ} (hn : n ≠ 0) (hr : r ≠ 0) :
+    (r⁻¹).toReal ≤ (n : ℝ)⁻¹ ↔ (n : ℝ≥0∞) ≤ r := by
+  rw [← ENNReal.inv_le_inv, ← toReal_le_toReal (inv_ne_top.2 hr)
+    (inv_ne_top.2 (Nat.cast_ne_zero.2 hn)), toReal_inv (n : ℝ≥0∞), toReal_natCast]
 
 /-- For `1 < p`, the reciprocal exponent `p.toReal⁻¹` is strictly less than `1` (with `p = ∞`
 giving `0`). -/
