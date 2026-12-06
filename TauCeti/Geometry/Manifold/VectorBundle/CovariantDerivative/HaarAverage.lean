@@ -66,6 +66,8 @@ connection moved by the action in place of the metric.
 
 ## Main results
 
+* `TauCeti.LinearBundleAction.continuous_mapCovariantDerivative_difference_apply`: the differences
+  `g • ∇ - ∇` depend continuously on `g`, so they can be integrated over a compact group.
 * `TauCeti.LinearBundleAction.averageCovariantDerivative_apply_eq_add`: `∇^G` is `∇` plus the
   averaged differences, on every section.
 * `TauCeti.LinearBundleAction.averageCovariantDerivative_apply`: `∇^G` is the average of the moved
@@ -237,8 +239,11 @@ private theorem contMDiffAt_apply_alongMap
 
 variable (cov : CovariantDerivative IB F E) [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
 
-/-- The difference `g • ∇ - ∇` depends continuously on `g`. -/
-private theorem continuous_difference_apply (y : B) (u : E y) (v : TangentSpace IB y) :
+/-- **The moved connections depend continuously on the group element.** For a smooth connection
+`∇`, the difference `g • ∇ - ∇`, evaluated at `y` on a vector `u` and a tangent vector `v`, depends
+continuously on `g`. -/
+theorem continuous_mapCovariantDerivative_difference_apply (y : B) (u : E y)
+    (v : TangentSpace IB y) :
     Continuous fun g : G ↦
       (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g cov).difference
         cov y u v := by
@@ -268,7 +273,7 @@ private theorem averageOneForm_apply [IsFiniteMeasure μ] (y : B) (u : E y)
   have := VectorBundle.finiteDimensional ℝ F E y
   have hc : Continuous fun g : G ↦ Φ.differenceEB hΦ cov g y :=
     continuous_clm_apply.2 fun u ↦ continuous_clm_apply.2 fun v ↦
-      (Φ.continuous_difference_apply hΦ cov y u v).congr fun g ↦
+      (Φ.continuous_mapCovariantDerivative_difference_apply hΦ cov y u v).congr fun g ↦
         (Φ.differenceEB_apply hΦ cov g y u v).symm
   rw [averageOneForm]
   -- `ContinuousLinearMap.integral_apply` cannot rewrite here: `averageOneForm` is applied as a map
@@ -314,7 +319,8 @@ theorem averageCovariantDerivative_apply [IsProbabilityMeasure μ] {σ : ∀ x, 
   have := VectorBundle.finiteDimensional ℝ F E y
   simp_rw [Φ.averageCovariantDerivative_apply_eq_add,
     Φ.mapCovariantDerivative_apply_eq_add hΦ cov _ hσ]
-  rw [integral_add (integrable_const _) ((Φ.continuous_difference_apply hΦ cov y (σ y) v)
+  rw [integral_add (integrable_const _)
+    ((Φ.continuous_mapCovariantDerivative_difference_apply hΦ cov y (σ y) v)
     |>.integrable_of_hasCompactSupport (.of_compactSpace _)), integral_const, probReal_univ,
     one_smul]
 
