@@ -413,28 +413,22 @@ theorem exists_bound_smoothedDensity_Ioc (μ₀ : Measure (EuclideanSpace ℝ ι
           ‖∇ (smoothedDensity μ₀ c s) x‖ ≤ Cgrad ∧
           |Δ (smoothedDensity μ₀ c s) x| ≤ Clap := by
   have ht₀ : 0 < s₀ ^ 2 / 2 := by positivity
+  obtain ⟨B₀, hB₀, h0⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 0
   obtain ⟨B₁, hB₁, h1⟩ :=
     exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 1
   obtain ⟨B₂, hB₂, h2⟩ :=
     exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 2
   set M₀ := μ₀.real Set.univ
-  set B₀ := (4 * π * (s₀ ^ 2 / 4)) ^ (-(Fintype.card ι : ℝ) / 2)
   set d := (Fintype.card ι : ℝ)
   refine ⟨B₀ * M₀, B₁ * M₀, d * B₂ * M₀, by positivity, by positivity, by positivity,
     fun {c s} hs1 hs2 x ↦ ?_⟩
   have hsp : s ≠ 0 := fun h ↦ by rw [h, zero_pow two_ne_zero] at hs1; linarith
-  have htv : 0 < s ^ 2 / 2 := by positivity
   have hp : |smoothedDensity μ₀ c s x| ≤ B₀ * M₀ := by
-    rw [smoothedDensity_eq_integral_heatKernel hsp, abs_of_nonneg (integral_nonneg fun _ ↦
-      (heatKernel_pos htv _).le)]
-    calc ∫ z, heatKernel (s ^ 2 / 2) (x - c • z) ∂μ₀
-        ≤ ∫ _, B₀ ∂μ₀ := integral_mono (integrable_heatKernel_comp htv (by fun_prop))
-            (integrable_const B₀) fun z ↦ (heatKernel_le htv _).trans (by
-              simpa only [finrank_euclideanSpace] using
-                Real.rpow_le_rpow_of_nonpos (by positivity) (by nlinarith [pi_pos, hs1])
-                  (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (Nat.cast_nonneg _))
-                    (by positivity)))
-      _ = B₀ * M₀ := by simp [M₀, mul_comm]
+    rw [smoothedDensity_eq_integral_heatKernel hsp, ← Real.norm_eq_abs]
+    refine (norm_integral_le_of_norm_le_const (μ := μ₀) (.of_forall fun z ↦ by
+      simpa only [norm_iteratedFDeriv_zero] using h0 (s ^ 2 / 2) hs1 hs2 (x - c • z))).trans_eq
+      (by simp [M₀])
   have hg : ‖∇ (smoothedDensity μ₀ c s) x‖ ≤ B₁ * M₀ := by
     rw [gradient, LinearIsometryEquiv.norm_map, fderiv_smoothedDensity hsp]
     simpa [M₀, mul_comm] using norm_integral_le_of_norm_le_const (μ := μ₀) (.of_forall fun z ↦ by

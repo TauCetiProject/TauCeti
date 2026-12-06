@@ -148,6 +148,30 @@ theorem volume_absolutelyContinuous_twoTimeLaw {μ₀ : Measure (EuclideanSpace 
   rw [Kernel.const_apply, gaussianKernel_apply]
   exact multivariateGaussian_absolutelyContinuous' (Matrix.PosDef.one.smul (sub_pos.2 hv)) _
 
+/-- A product `f z.1 * g z.2` of a continuous compactly supported `f` and a Lebesgue
+a.e.-strongly measurable, essentially bounded `g` is integrable against the two-time law when the
+first noise level is nonzero and the transition variance is positive. This discharges the
+integrability hypothesis of `TauCeti.Probability.integral_mul_twoTimeLaw`. -/
+theorem integrable_mul_twoTimeLaw_of_ae_norm_le
+    {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]
+    {c₁ s₁ c₂ s₂ M : ℝ} (hs₁ : s₁ ≠ 0) (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2)
+    {f g : EuclideanSpace ℝ ι → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f)
+    (hg : AEStronglyMeasurable g volume) (hM : ∀ᵐ y, ‖g y‖ ≤ M) :
+    Integrable (fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ f z.1 * g z.2)
+      (twoTimeLaw μ₀ c₁ s₁ c₂ s₂) := by
+  have hac := twoTimeLaw_absolutelyContinuous_volume (μ₀ := μ₀) hs₁ hv
+  have hg' : AEStronglyMeasurable (fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ g z.2)
+      (twoTimeLaw μ₀ c₁ s₁ c₂ s₂) :=
+    (hg.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd).mono_ac hac
+  have hMg : ∀ᵐ z ∂(twoTimeLaw μ₀ c₁ s₁ c₂ s₂), ‖g z.2‖ ≤ M :=
+    hac (Measure.quasiMeasurePreserving_snd.ae hM)
+  obtain ⟨Mf, hMf⟩ := hfc.exists_bound_of_continuous hf
+  refine Integrable.mono' (integrable_const (max Mf 0 * max M 0))
+    ((hf.comp continuous_fst).aestronglyMeasurable.mul hg') (hMg.mono fun z hz ↦ ?_)
+  rw [Real.norm_eq_abs, abs_mul]
+  exact mul_le_mul ((hMf z.1).trans (le_max_left _ _))
+    (hz.trans (le_max_left _ _)) (abs_nonneg _) (le_max_right _ _)
+
 /-- Disintegration of the integral of a product `f z.1 * g z.2` against the two-time law into a
 Lebesgue integral against the smoothed density at the first level. -/
 theorem integral_mul_twoTimeLaw {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]

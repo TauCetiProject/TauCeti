@@ -123,6 +123,10 @@ theorem hasCompactSupport_reverseGenerator (μ₀ : Measure (EuclideanSpace ℝ 
 private def levelTransVar (c₂ s₂ : ℝ) (q : ℝ × ℝ) : ℝ :=
   s₂ ^ 2 - (c₂ / q.1) ^ 2 * q.2 ^ 2
 
+private theorem levelTransVar_apply (c₂ s₂ : ℝ) (q : ℝ × ℝ) :
+    levelTransVar c₂ s₂ q = s₂ ^ 2 - (c₂ / q.1) ^ 2 * q.2 ^ 2 :=
+  rfl
+
 private def backwardExp (c₂ s₂ : ℝ) (g : EuclideanSpace ℝ ι → ℝ) (q : ℝ × ℝ)
     (x : EuclideanSpace ℝ ι) : ℝ :=
   (heatKernel (levelTransVar c₂ s₂ q / 2) ⋆ g) ((c₂ / q.1) • x)
@@ -199,6 +203,9 @@ private theorem hasFDerivAt_levelTransVar (c₂ s₂ : ℝ) {q : ℝ × ℝ} (hc
     apply ContinuousLinearMap.ext
     rintro ⟨dc, ds⟩
     simp [mul_comm]
+  have heq : levelTransVar c₂ s₂ = fun p : ℝ × ℝ ↦ s₂ ^ 2 - (c₂ / p.1) ^ 2 * p.2 ^ 2 :=
+    funext (levelTransVar_apply c₂ s₂)
+  rw [heq]
   refine ((hasFDerivAt_const (s₂ ^ 2) q).sub (hsq1.mul hsq2)).congr_fderiv ?_
   apply ContinuousLinearMap.ext
   rintro ⟨dc, ds⟩
@@ -254,13 +261,12 @@ private theorem hasFDerivAt_backwardExp {c₂ s₂ M : ℝ} {g : EuclideanSpace 
 omit [DecidableEq ι] in
 private theorem exists_bound_backwardExp_Ioc {c₂ s₂ M : ℝ} {g : EuclideanSpace ℝ ι → ℝ}
     (hM : ∀ᵐ y, ‖g y‖ ≤ M) {v₀ : ℝ} (hv₀ : 0 < v₀) (M₁ : ℝ) (hM₁ : 0 ≤ M₁) :
-    ∃ Cg Cl, 0 ≤ Cg ∧ 0 ≤ Cl ∧ ∀ {c s : ℝ}, |c₂ / c| ≤ M₁ →
-      (v₀ / 2) / 2 < (s₂ ^ 2 - (c₂ / c) ^ 2 * s ^ 2) / 2 →
-      (s₂ ^ 2 - (c₂ / c) ^ 2 * s ^ 2) / 2 ≤ 2 * (v₀ / 2) →
+    ∃ Cg Cl, 0 ≤ Cg ∧ 0 ≤ Cl ∧ ∀ {q : ℝ × ℝ}, |c₂ / q.1| ≤ M₁ →
+      (v₀ / 2) / 2 < levelTransVar c₂ s₂ q / 2 → levelTransVar c₂ s₂ q / 2 ≤ 2 * (v₀ / 2) →
       ∀ x : EuclideanSpace ℝ ι,
-        |backwardExp c₂ s₂ g (c, s) x| ≤ M ∧
-        ‖∇ (backwardExp c₂ s₂ g (c, s)) x‖ ≤ Cg ∧
-        |Δ (backwardExp c₂ s₂ g (c, s)) x| ≤ Cl := by
+        |backwardExp c₂ s₂ g q x| ≤ M ∧
+        ‖∇ (backwardExp c₂ s₂ g q) x‖ ≤ Cg ∧
+        |Δ (backwardExp c₂ s₂ g q) x| ≤ Cl := by
   have ht₀ : 0 < v₀ / 2 := half_pos hv₀
   obtain ⟨I₁, hI₁, h1⟩ :=
     exists_integral_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 1
@@ -269,25 +275,24 @@ private theorem exists_bound_backwardExp_Ioc {c₂ s₂ M : ℝ} {g : EuclideanS
   have hM0 : 0 ≤ M := hM.exists.elim fun y hy ↦ (norm_nonneg _).trans hy
   set d := (Fintype.card ι : ℝ)
   refine ⟨M₁ * (I₁ * M), M₁ ^ 2 * (d * (I₂ * M)), by positivity, by positivity,
-    fun {c s} hc hv1 hv2 x ↦ ?_⟩
-  set q := (c, s)
-  have hvp : 0 < levelTransVar c₂ s₂ q := by
-    have : 0 < levelTransVar c₂ s₂ q / 2 := by dsimp [levelTransVar, q]; linarith
-    linarith
+    fun {q} hc hv1 hv2 x ↦ ?_⟩
+  have hvp : 0 < levelTransVar c₂ s₂ q := by linarith
   have hh : |backwardExp c₂ s₂ g q x| ≤ M := by
     rw [← Real.norm_eq_abs, backwardExp]
     exact norm_heatKernel_convolution_le (half_pos hvp) hM _
   have hgrad : ‖∇ (backwardExp c₂ s₂ g q) x‖ ≤ M₁ * (I₁ * M) := by
     rw [gradient, LinearIsometryEquiv.norm_map, (hasFDerivAt_backwardExp_space hM hvp x).fderiv,
       norm_smul, Real.norm_eq_abs]
-    have hD : ‖fderiv ℝ (heatKernel (levelTransVar c₂ s₂ q / 2) ⋆ g) ((c₂ / c) • x)‖ ≤ I₁ * M := by
+    have hD : ‖fderiv ℝ (heatKernel (levelTransVar c₂ s₂ q / 2) ⋆ g) ((c₂ / q.1) • x)‖ ≤
+        I₁ * M := by
       rw [← norm_iteratedFDeriv_one]
       refine (norm_iteratedFDeriv_heatKernel_convolution_le (half_pos hvp) hM 1 _).trans ?_
       exact mul_le_mul_of_nonneg_right (h1 _ hv1 hv2) hM0
     exact mul_le_mul hc hD (norm_nonneg _) hM₁
   have hΔ : |Δ (backwardExp c₂ s₂ g q) x| ≤ M₁ ^ 2 * (d * (I₂ * M)) := by
     rw [← Real.norm_eq_abs, laplacian_backwardExp, Real.norm_eq_abs, abs_mul, abs_sq]
-    have hL : |Δ (heatKernel (levelTransVar c₂ s₂ q / 2) ⋆ g) ((c₂ / c) • x)| ≤ d * (I₂ * M) := by
+    have hL : |Δ (heatKernel (levelTransVar c₂ s₂ q / 2) ⋆ g) ((c₂ / q.1) • x)| ≤
+        d * (I₂ * M) := by
       rw [← Real.norm_eq_abs]
       refine (norm_laplacian_le_norm_iteratedFDeriv_two _ _).trans ?_
       rw [finrank_euclideanSpace]
@@ -295,7 +300,7 @@ private theorem exists_bound_backwardExp_Ioc {c₂ s₂ M : ℝ} {g : EuclideanS
         ((norm_iteratedFDeriv_heatKernel_convolution_le (half_pos hvp) hM 2 _).trans
           (mul_le_mul_of_nonneg_right (h2 _ hv1 hv2) hM0)) (by positivity)
     have hsq : (c₂ / q.1) ^ 2 ≤ M₁ ^ 2 := by
-      calc (c₂ / q.1) ^ 2 = |c₂ / c| ^ 2 := (sq_abs _).symm
+      calc (c₂ / q.1) ^ 2 = |c₂ / q.1| ^ 2 := (sq_abs _).symm
         _ ≤ M₁ ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hc 2
     exact mul_le_mul hsq hL (abs_nonneg _) (sq_nonneg M₁)
   exact ⟨hh, hgrad, hΔ⟩
@@ -351,8 +356,9 @@ private theorem exists_nhds_level_Ioc (c₂ s₂ : ℝ) {q₀ : ℝ × ℝ} (hc�
   have hs1 : ContinuousAt (fun q : ℝ × ℝ ↦ q.1) q₀ := continuousAt_fst
   have hs2 : ContinuousAt (fun q : ℝ × ℝ ↦ q.2 ^ 2 / 2) q₀ :=
     (continuousAt_snd.pow 2).div_const 2
-  have hsv : ContinuousAt (fun q : ℝ × ℝ ↦ levelTransVar c₂ s₂ q / 2) q₀ :=
-    (continuousAt_const.sub (((continuousAt_const.div hs1 hc₀).pow 2).mul
+  have hsv : ContinuousAt (fun q : ℝ × ℝ ↦ levelTransVar c₂ s₂ q / 2) q₀ := by
+    simp only [levelTransVar_apply]
+    exact (continuousAt_const.sub (((continuousAt_const.div hs1 hc₀).pow 2).mul
       (continuousAt_snd.pow 2))).div_const 2
   have h1 : ∀ᶠ q in nhds q₀, |q₀.1| / 2 < |q.1| ∧ |q.1| ≤ 2 * |q₀.1| :=
     (hs1.norm.eventually (Ioo_mem_nhds (half_lt_self (abs_pos.2 hc₀))
@@ -638,26 +644,6 @@ private theorem integral_timeDeriv_eq_neg_reverseGenerator
 
 /-! ### Reverse-time Fokker–Planck equations -/
 
-private theorem integrable_mul_twoTimeLaw_of_ae_norm_le
-    {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]
-    {c₁ s₁ c₂ s₂ M : ℝ} (hs₁ : s₁ ≠ 0) (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2)
-    {f g : EuclideanSpace ℝ ι → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f)
-    (hg : AEStronglyMeasurable g volume) (hM : ∀ᵐ y, ‖g y‖ ≤ M) :
-    Integrable (fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ f z.1 * g z.2)
-      (twoTimeLaw μ₀ c₁ s₁ c₂ s₂) := by
-  have hac := twoTimeLaw_absolutelyContinuous_volume (μ₀ := μ₀) hs₁ hv
-  have hg' : AEStronglyMeasurable (fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ g z.2)
-      (twoTimeLaw μ₀ c₁ s₁ c₂ s₂) :=
-    (hg.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd).mono_ac hac
-  have hMg : ∀ᵐ z ∂(twoTimeLaw μ₀ c₁ s₁ c₂ s₂), ‖g z.2‖ ≤ M :=
-    hac (Measure.quasiMeasurePreserving_snd.ae hM)
-  obtain ⟨Mf, hMf⟩ := hfc.exists_bound_of_continuous hf
-  refine Integrable.mono' (integrable_const (max Mf 0 * max M 0))
-    ((hf.comp continuous_fst).aestronglyMeasurable.mul hg') (hMg.mono fun z hz ↦ ?_)
-  rw [Real.norm_eq_abs, abs_mul]
-  exact mul_le_mul ((hMf z.1).trans (le_max_left _ _))
-    (hz.trans (le_max_left _ _)) (abs_nonneg _) (le_max_right _ _)
-
 private theorem integral_mul_twoTimeLaw_eq_integral_integrandLevel
     {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]
     {c₁ s₁ c₂ s₂ M : ℝ} (hs₁ : s₁ ≠ 0) (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2)
@@ -670,8 +656,9 @@ private theorem integral_mul_twoTimeLaw_eq_integral_integrandLevel
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   dsimp only
   have hb : (∫ y, g y ∂(gaussianKernel (c₂ / c₁) (s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) x)) =
-      backwardExp c₂ s₂ g (c₁, s₁) x :=
-    (backwardExp_eq_integral_gaussianKernel g (q := (c₁, s₁)) (sub_pos.2 hv) x).symm
+      backwardExp c₂ s₂ g (c₁, s₁) x := by
+    rw [backwardExp_eq_integral_gaussianKernel g (q := (c₁, s₁))
+      (by rw [levelTransVar_apply]; exact sub_pos.2 hv), levelTransVar_apply]
   rw [hb, integrandLevel]
   ring
 
@@ -717,7 +704,9 @@ private theorem hasDerivAt_integral_twoTimeLaw_aux
     HasDerivAt (fun u ↦ ∫ z, f z.1 * g z.2 ∂(twoTimeLaw μ₀ (c u) (s u) c₂ s₂))
       (-∫ z, reverseGenerator μ₀ (c r) (s r) (c' / c r) (2 * (s r * s' - s r ^ 2 * c' / c r))
         f z.1 * g z.2 ∂(twoTimeLaw μ₀ (c r) (s r) c₂ s₂)) r := by
-  have hv₀ : 0 < levelTransVar c₂ s₂ (c r, s r) := sub_pos.2 hv
+  have hv₀ : 0 < levelTransVar c₂ s₂ (c r, s r) := by
+    rw [levelTransVar_apply]
+    exact sub_pos.2 hv
   obtain ⟨hF₀, hint⟩ := hasFDerivAt_integral_level (μ₀ := μ₀) (c₂ := c₂) (s₂ := s₂)
     hf.continuous hfc hM hcr hsr hv₀
   have hF := hF₀.comp_hasDerivAt r (hc.prodMk hs)

@@ -111,6 +111,20 @@ theorem integral_inner_gradient_eq_neg_integral_mul_laplacian {u v : E → ℝ}
   simp only [ContinuousLinearMap.mul_apply'] at h
   simp_rw [hinner, mul_comm (v _), h, neg_neg]
 
+/-- Closing step of the coordinatewise integration-by-parts arguments below: if two integrands
+are finite sums of integrable terms whose integrals are pairwise negatives, then so are their
+integrals. -/
+private theorem integral_eq_neg_integral_of_eq_sum {α ι : Type*} [MeasurableSpace α]
+    {ν : Measure α} [Fintype ι] {F G : α → ℝ} {L R : ι → α → ℝ}
+    (hF : F = fun x ↦ ∑ i, L i x) (hG : G = fun x ↦ ∑ i, R i x)
+    (hL : ∀ i, Integrable (L i) ν) (hR : ∀ i, Integrable (R i) ν)
+    (h : ∀ i, ∫ x, L i x ∂ν = -∫ x, R i x ∂ν) :
+    ∫ x, F x ∂ν = -∫ x, G x ∂ν := by
+  subst hF hG
+  rw [integral_finsetSum _ fun i _ ↦ hL i, integral_finsetSum _ fun i _ ↦ hR i,
+    ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦ h i
+
 /-- **Integration by parts for the radial divergence `d u + ⟪x, ∇ u⟫`.** For a compactly supported
 `C¹` function `f` and a function `u` that is `C¹` at every point of `tsupport f`,
 `∫ f (d u + ⟪x, ∇ u⟫) = -∫ ⟪x, ∇ f⟫ u`. -/
@@ -163,10 +177,7 @@ theorem integral_mul_finrank_add_inner_gradient {f u : E → ℝ}
     · rw [← hinner f x, Finset.sum_mul, (hu₁u x hx).eq_of_nhds]
       refine Finset.sum_congr rfl fun i _ ↦ by ring
     · simp [fderiv_of_notMem_tsupport ℝ hx]
-  rw [hsumL, hsumR, integral_finsetSum _ fun i _ ↦ hintL i,
-    integral_finsetSum _ fun i _ ↦ hintR i, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  linarith [hibp i]
+  exact integral_eq_neg_integral_of_eq_sum hsumL hsumR hintL hintR fun i ↦ by linarith [hibp i]
 
 private theorem integral_mul_fderiv_add_eq_neg_coord {f p₁ h : E → ℝ}
     (hp₁ : ContDiff ℝ 1 p₁) (hh : ∀ x ∈ tsupport f, ContDiffAt ℝ 1 h x)
@@ -244,10 +255,8 @@ theorem integral_mul_inner_gradient_eq_neg_integral_mul {f p h : E → ℝ}
     · rw [← hinner h x, (hp₁p x hx).eq_of_nhds, Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ mul_left_comm _ _ _
     · simp [gradient, fderiv_of_notMem_tsupport ℝ hx]
-  rw [hsumL, hsumR, integral_finsetSum _ fun i _ ↦ hintL i,
-    integral_finsetSum _ fun i _ ↦ hintR i, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  linarith [integral_mul_fderiv_add_eq_neg_coord (μ := μ) hp₁ hh hf hfc (b i)]
+  exact integral_eq_neg_integral_of_eq_sum hsumR hsumL hintR hintL fun i ↦ by
+    linarith [integral_mul_fderiv_add_eq_neg_coord (μ := μ) hp₁ hh hf hfc (b i)]
 
 private theorem integral_mul_inner_sub_mul_inner {f p₁ h₁ p h : E → ℝ}
     (hp₁ : ContDiff ℝ 2 p₁) (hh₁ : ContDiff ℝ 2 h₁) (hf : ContDiff ℝ 2 f)
