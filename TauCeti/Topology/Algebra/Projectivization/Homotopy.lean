@@ -22,13 +22,19 @@ For two injective linear maps `A` and `B`, some automorphism `g` of `W` satisfie
 (`TauCeti.exists_linearEquiv_comp_eq_of_injective`). The automorphisms of `W` form a path connected
 group (`ContinuousLinearEquiv.exists_continuous_path_refl`), so a path `γ` from the identity to `g`
 gives the family `γ(t) A` of injective linear maps from `A` to `B`. The map `(t, [x]) ↦ [γ(t) A x]`
-depends jointly continuously on `t` and `[x]` (`Projectivization.continuousAt_linearProjection`),
-and it is the homotopy.
+depends jointly continuously on `t` and `[x]` (`Projectivization.continuous_map_family`), and it
+is the homotopy.
+
+In particular the projective transformation of `ℙ ℂ V` induced by an automorphism of `V` is
+homotopic to the identity (`ContinuousLinearEquiv.homotopic_id_mapProjectivization`). Over `ℝ`
+this fails: the reflection of `ℝ²` induces a map of degree `-1` on the circle `ℙ ℝ ℝ²`.
 
 ## Main results
 
 * `Projectivization.homotopic_of_forall_eq_map`: the maps of complex projective spaces induced by
   two injective linear maps are homotopic.
+* `ContinuousLinearEquiv.homotopic_id_mapProjectivization`: the homeomorphism of `ℙ ℂ V` induced
+  by an automorphism of a finite-dimensional complex normed space `V` is homotopic to the identity.
 -/
 
 public section
@@ -47,39 +53,39 @@ the maps `[x] ↦ [A x]` and `[x] ↦ [B x]` of injective linear maps `A, B : V 
 theorem homotopic_of_forall_eq_map {f g : C(ℙ ℂ V, ℙ ℂ W)} {A B : V →ₗ[ℂ] W}
     (hA : Injective A) (hB : Injective B) (hf : ∀ y, f y = map A hA y)
     (hg : ∀ y, g y = map B hB y) : f.Homotopic g := by
-  cases isEmpty_or_nonempty (ℙ ℂ V) with
-  | inl _ =>
-    obtain rfl : f = g := ContinuousMap.ext isEmptyElim
-    exact .refl f
-  | inr hV =>
-  have : Nonempty (ℙ ℂ W) := hV.map (map A hA)
   -- A path `P` of automorphisms of `W` from the identity to an automorphism `e` with `e A = B`
   -- gives the path `G t = P(t) A` of injective linear maps from `A` to `B`.
   obtain ⟨e, he⟩ := TauCeti.exists_linearEquiv_comp_eq_of_injective hA hB
   obtain ⟨P, hPc, hP0, hP1⟩ :=
     ContinuousLinearEquiv.exists_continuous_path_refl e.toContinuousLinearEquiv
   let G (t : I) : V →ₗ[ℂ] W := ((P t : W →L[ℂ] W) : W →ₗ[ℂ] W) ∘ₗ A
-  have hG : Continuous fun p : I × V ↦ G p.1 p.2 :=
-    (hPc.comp continuous_fst).clm_apply (A.continuous_of_finiteDimensional.comp continuous_snd)
   have hinj (t : I) : Injective (G t) := (P t).injective.comp hA
-  have h0 : G 0 = A := by
-    ext
-    simp [G, hP0]
-  have h1 : G 1 = B := by
-    rw [← he]
-    ext
-    simp [G, hP1]
   -- The family `(t, y) ↦ [G t y]` is jointly continuous, as every `G t` is injective.
-  have hcont : Continuous fun p : I × ℙ ℂ V ↦ linearProjection (G p.1) p.2 :=
-    continuous_iff_continuousAt.2 fun p ↦ continuousAt_linearProjection hG
-      ((mem_linearProjectionDomain_iff _).2 ((map_ne_zero_iff _ (hinj p.1)).2 p.2.rep_ne_zero))
-  have hend {t : I} {D : V →ₗ[ℂ] W} (hD : Injective D) (ht : G t = D) {h : C(ℙ ℂ V, ℙ ℂ W)}
-      (hh : ∀ y, h y = map D hD y) (y : ℙ ℂ V) : linearProjection (G t) y = h y := by
-    rw [ht, linearProjection_eq_map D hD, hh]
-  exact ⟨{
-    toFun p := linearProjection (G p.1) p.2
+  have hcont : Continuous fun p : I × ℙ ℂ V ↦ map (G p.1) (hinj p.1) p.2 :=
+    continuous_map_family hinj
+      ((hPc.comp continuous_fst).clm_apply (A.continuous_of_finiteDimensional.comp continuous_snd))
+  refine ⟨{
+    toFun p := map (G p.1) (hinj p.1) p.2
     continuous_toFun := hcont
-    map_zero_left := hend hA h0 hf
-    map_one_left := hend hB h1 hg }⟩
+    map_zero_left y := ?_
+    map_one_left y := ?_ }⟩ <;>
+  induction y using ind with | h v hv => simp [G, hf, hg, hP0, hP1, map_mk, ← he]
 
 end Projectivization
+
+namespace ContinuousLinearEquiv
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+
+/-- **Projective transformations of a complex projective space are homotopic to the identity.**
+The homeomorphism of `ℙ ℂ V` induced by an automorphism `g` of a finite-dimensional complex
+normed space `V` is homotopic to the identity. Over `ℝ` this fails: the reflection of `ℝ²` induces
+a map of degree `-1` on the circle `ℙ ℝ ℝ²`. -/
+theorem homotopic_id_mapProjectivization (g : V ≃L[ℂ] V) :
+    (ContinuousMap.id (ℙ ℂ V)).Homotopic g.mapProjectivization.toContinuousMap :=
+  -- The case `A = id`, `B = g` of `Projectivization.homotopic_of_forall_eq_map`.
+  Projectivization.homotopic_of_forall_eq_map (A := LinearMap.id)
+    (B := ((g : V →L[ℂ] V) : V →ₗ[ℂ] V)) injective_id g.injective
+    (fun y ↦ by simp) fun y ↦ by simp [coe_mapProjectivization]
+
+end ContinuousLinearEquiv
