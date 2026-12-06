@@ -19,9 +19,12 @@ space `V` consists of the algebraic curvature tensors whose Ricci contraction is
 `Ric(u, u) ≥ (s / n) Scal ‖u‖²` for all `u`.
 
 In dimension three this is Hamilton's family `{Ric ≥ (s / 3) Scal Id}`, `0 ≤ s < 1`, which
-interpolates between the cone of nonnegative Ricci curvature at `s = 0` and the ray of constant
-curvature as `s → 1`, and through which positive Ricci curvature is pinched towards constant
-curvature along the three-dimensional Ricci flow.
+runs from the cone of nonnegative Ricci curvature at `s = 0` towards the tensors of constant
+curvature at `s = 1`, and through which positive Ricci curvature is pinched towards constant
+curvature along the three-dimensional Ricci flow. At the endpoint, `C(1)` consists of the tensors
+with vanishing trace-free Ricci contraction; in dimension at most three these are all multiples of
+the constant-curvature tensor, of either sign, and the round ray is the part with nonnegative
+scalar contraction.
 
 Each `C(s)` is a closed convex cone, an intersection of closed half-spaces. For `s < 1` its
 members have nonnegative scalar contraction, by taking the trace of the defining inequality, so
@@ -46,7 +49,7 @@ and the cones are invariant under linear isometric equivalences.
 * `TauCeti.FourTensor.mem_ricciPinchingCone_one_iff`: `C(1)` consists of the tensors with
   vanishing trace-free Ricci contraction.
 * `TauCeti.FourTensor.eq_scalarPart_of_mem_ricciPinchingCone_one`: in dimension at most three,
-  `C(1)` consists of multiples of the constant-curvature tensor.
+  `C(1)` consists of multiples of the constant-curvature tensor, of either sign.
 * `TauCeti.FourTensor.comap_algebraicCurvaturePullback_ricciPinchingCone`: orthogonal invariance.
 
 ## References
@@ -89,26 +92,24 @@ theorem ricciPinchingCone_zero : ricciPinchingCone V 0 = nonnegRicciCone V := by
   ext r
   simp
 
-/-- Summing the pinching inequality over an orthonormal basis: a member of `C(s)` has
+/-- Taking the metric trace of the pinching inequality: a member of `C(s)` has
 `s Scal ≤ Scal`. -/
 theorem mul_scalar_le_scalar_of_mem_ricciPinchingCone {r : algebraicCurvatureSubmodule V}
     (hr : r ∈ ricciPinchingCone V s) : s * scalar r.val ≤ scalar r.val := by
-  rcases Nat.eq_zero_or_pos (finrank ℝ V) with hn | hn
-  · have h0 : scalar r.val = 0 := by
+  have h := LinearMap.BilinMap.metricTrace_nonneg
+    (B := ricci r.val - (s / finrank ℝ V * scalar r.val) • innerₗ V) fun u => by
+      simpa [real_inner_self_eq_norm_sq] using mem_ricciPinchingCone.mp hr u
+  have hsub := map_sub LinearMap.BilinMap.metricTrace (ricci r.val)
+    ((s / finrank ℝ V * scalar r.val) • innerₗ V)
+  rw [hsub, map_smul, LinearMap.BilinMap.metricTrace_inner, ← scalar_apply, smul_eq_mul,
+    sub_nonneg] at h
+  rcases eq_or_ne (finrank ℝ V : ℝ) 0 with hn | hn
+  · -- In dimension zero the trace inequality reads `0 ≤ Scal`, and `Scal = 0`.
+    have h0 : scalar r.val = 0 := by
       rw [scalar_apply, LinearMap.BilinMap.metricTrace_eq_sum _ (stdOrthonormalBasis ℝ V)]
-      exact Finset.sum_eq_zero fun i _ => (Fin.cast hn i).elim0
+      exact Finset.sum_eq_zero fun i _ => (Fin.cast (by exact_mod_cast hn) i).elim0
     rw [h0, mul_zero]
-  · have hn' : (finrank ℝ V : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-    calc s * scalar r.val
-        = ∑ i : Fin (finrank ℝ V),
-            s / finrank ℝ V * scalar r.val * ‖stdOrthonormalBasis ℝ V i‖ ^ 2 := by
-          simp only [OrthonormalBasis.norm_eq_one, one_pow, mul_one, Finset.sum_const,
-            Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-          field_simp
-      _ ≤ ∑ i, ricci r.val (stdOrthonormalBasis ℝ V i) (stdOrthonormalBasis ℝ V i) :=
-          Finset.sum_le_sum fun i _ => mem_ricciPinchingCone.mp hr _
-      _ = scalar r.val := by
-          rw [scalar_apply, LinearMap.BilinMap.metricTrace_eq_sum _ (stdOrthonormalBasis ℝ V)]
+  · rwa [div_mul_eq_mul_div, div_mul_cancel₀ _ hn] at h
 
 /-- A member of the pinching cone `C(s)` with `s < 1` has nonnegative scalar contraction. -/
 theorem scalar_nonneg_of_mem_ricciPinchingCone (hs : s < 1) {r : algebraicCurvatureSubmodule V}
@@ -172,16 +173,17 @@ theorem mem_ricciPinchingCone_one_iff {r : algebraicCurvatureSubmodule V} :
     rw [h, LinearMap.zero_apply, LinearMap.zero_apply] at h0
     linarith
 
-/-- **The round-ray endpoint.** In dimension at most three, the tensors of `C(1)` are the
-multiples of the constant-curvature tensor: the Weyl part vanishes there, and the trace-free Ricci
-part vanishes on `C(1)`, so only the scalar part is left. -/
+/-- **The constant-curvature endpoint.** In dimension at most three, the tensors of `C(1)` are
+the multiples of the constant-curvature tensor, of either sign: the Weyl part vanishes there, and
+the trace-free Ricci part vanishes on `C(1)`, so only the scalar part is left. The nonnegative
+multiples, the round ray, are the members with nonnegative scalar contraction, which is where the
+cones `C(s)` with `s < 1` lie. -/
 theorem eq_scalarPart_of_mem_ricciPinchingCone_one (hV : finrank ℝ V ≤ 3)
     {r : algebraicCurvatureSubmodule V} (hr : r ∈ ricciPinchingCone V 1) :
     r.val = scalarPart r.val := by
-  have h := weyl_add_tracelessRicciPart_add_scalarPart r.val
-  rwa [(mem_algebraicCurvatureSubmodule.mp r.property).weyl_eq_zero_of_finrank_le_three hV,
-    tracelessRicciPart_apply, mem_ricciPinchingCone_one_iff.mp hr, map_zero,
-    LinearMap.zero_apply, smul_zero, zero_add, zero_add, eq_comm] at h
+  simpa [(mem_algebraicCurvatureSubmodule.mp r.property).weyl_eq_zero_of_finrank_le_three hV,
+    tracelessRicciPart_apply, mem_ricciPinchingCone_one_iff.mp hr, eq_comm] using
+    weyl_add_tracelessRicciPart_add_scalarPart r.val
 
 /-- The pinching cones are invariant under linear isometric equivalences. -/
 theorem comap_algebraicCurvaturePullback_ricciPinchingCone (e : W ≃ₗᵢ[ℝ] V) :
