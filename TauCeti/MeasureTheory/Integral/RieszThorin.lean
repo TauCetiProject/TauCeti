@@ -8,9 +8,11 @@ module
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.Analysis.Complex.Hadamard
 import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.PowSign
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
@@ -52,7 +54,7 @@ inequality, both use an endpoint `∞`, which is why the exponents are not restr
 Let `T₀ : L^{p₀}(μ; X) → L^{q₀}(ν; Y)` and `T₁ : L^{p₁}(μ; X) → L^{q₁}(ν; Y)` be bounded operators,
 `1 ≤ p₀, p₁, q₀, q₁ ≤ ∞`, that agree on common elements: `T₀ f₀ = T₁ f₁` almost everywhere
 whenever `f₀ = f₁` almost everywhere. Then `T (f₀ + f₁) = T₀ f₀ + T₁ f₁` is well defined on the sum
-`L^{p₀} + L^{p₁}`, which contains `Lᵖ`, and
+`L^{p₀} + L^{p₁}`, which contains `Lᵖ` (`MeasureTheory.Lp.exists_add_ae_eq_of_mem_uIcc`), and
 
 `‖T₀ f₀ + T₁ f₁‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f₀ + f₁‖_p`
 
@@ -107,7 +109,7 @@ For the operators between Bochner spaces with `p < ∞`, take simple `gₙ → f
 `‖gₙ‖_p → ‖f‖_p`. Simple functions in `Lᵖ` lie in `L^{p₀} ∩ L^{p₁}`, and the theorem on simple
 functions applies to `T₀` restricted to the finite-measure support of `gₙ`. Splitting each error
 `gₙ - f` at its `Lᵖ` norm into parts in `L^{p₀}` and `L^{p₁}` of norms at most `‖gₙ - f‖_p`
-(`MeasureTheory.MemLp.exists_add_ae_eq_of_le_of_le`) shows that `T₀ gₙ → T₀ f₀ + T₁ f₁` in measure,
+(`MeasureTheory.Lp.exists_add_ae_eq_of_mem_uIcc`) shows that `T₀ gₙ → T₀ f₀ + T₁ f₁` in measure,
 so almost everywhere along a subsequence, and Fatou's lemma gives the bound. For `p = ∞`, where
 `p₀ = p₁ = ∞`, the `L^q` norm of the common output `T₀ (f₀ + f₁) = T₁ (f₀ + f₁)` is at most the
 geometric mean of its `L^{q₀}` and `L^{q₁}` norms.
@@ -831,25 +833,6 @@ private theorem coeFn_add_ae_eq_of_ae_eq_add {f₀ g₀ : Lp X p₀ μ} {f₁ g�
   rw [h₀, h₁, Pi.sub_apply, Pi.sub_apply] at hx
   exact (sub_eq_sub_iff_add_eq_add.1 hx).trans (add_comm _ _)
 
-omit [NormedSpace ℂ X] [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ p)] in
-include hθ hp in
-/-- Every `f ∈ Lᵖ` is a sum `f₀ + f₁` with `fⱼ ∈ L^{pⱼ}` and `‖fⱼ‖_{pⱼ} ≤ ‖f‖_p`. -/
-private theorem exists_ae_eq_add (f : Lp X p μ) :
-    ∃ (f₀ : Lp X p₀ μ) (f₁ : Lp X p₁ μ), ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁ ∧
-      eLpNorm f₀ p₀ μ ≤ eLpNorm f p μ ∧ eLpNorm f₁ p₁ μ ≤ eLpNorm f p μ := by
-  rcases Set.mem_uIcc.1 (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp) with
-    ⟨h₀, h₁⟩ | ⟨h₁, h₀⟩
-  · obtain ⟨g, k, hg, hgf, hk, hkf, hgk⟩ := (Lp.memLp f).exists_add_ae_eq_of_le_of_le h₀ h₁
-    refine ⟨hg.toLp g, hk.toLp k, ?_, by rwa [eLpNorm_congr_ae hg.coeFn_toLp],
-      by rwa [eLpNorm_congr_ae hk.coeFn_toLp]⟩
-    filter_upwards [hg.coeFn_toLp, hk.coeFn_toLp, hgk] with x hgx hkx hx
-    rw [Pi.add_apply, hgx, hkx, ← hx, Pi.add_apply]
-  · obtain ⟨g, k, hg, hgf, hk, hkf, hgk⟩ := (Lp.memLp f).exists_add_ae_eq_of_le_of_le h₁ h₀
-    refine ⟨hk.toLp k, hg.toLp g, ?_, by rwa [eLpNorm_congr_ae hk.coeFn_toLp],
-      by rwa [eLpNorm_congr_ae hg.coeFn_toLp]⟩
-    filter_upwards [hg.coeFn_toLp, hk.coeFn_toLp, hgk] with x hgx hkx hx
-    rw [Pi.add_apply, hgx, hkx, ← hx, Pi.add_apply, add_comm]
-
 include h hθ hp hq hν in
 /-- The Riesz–Thorin bound for `T₀` on the simple functions in `Lᵖ`, `p < ∞`: these lie in every
 `Lʳ`. -/
@@ -865,9 +848,8 @@ private theorem eLpNorm_apply_simpleFunc_toLp_le (hp_top : p ≠ ∞) {M₀ M₁
   have hμs : μ s < ∞ := g.measure_support_lt_top_of_memLp hg
     (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp_top
   have hr (φ : SimpleFunc α X) (r : ℝ≥0∞) : MemLp (φ.restrict s) r μ := by
-    have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
-    rw [SimpleFunc.coe_restrict _ hs, memLp_indicator_iff_restrict hs.nullMeasurableSet]
-    exact φ.memLp_of_isFiniteMeasure r _
+    rw [SimpleFunc.coe_restrict _ hs]
+    exact φ.memLp_indicator hs hμs.ne
   have hle (φ : SimpleFunc α X) (r : ℝ≥0∞) : eLpNorm (φ.restrict s) r μ ≤ eLpNorm φ r μ := by
     rw [SimpleFunc.coe_restrict _ hs]
     exact eLpNorm_indicator_le _ hs.nullMeasurableSet
@@ -938,10 +920,8 @@ private theorem eLpNorm_add_le_of_eq_top (hp_top : p = ∞) {M₀ M₁ : ℝ≥0
         rw [← hF]
         exact mul_le_mul' (ENNReal.rpow_le_rpow (h₀ _) hθ₀) (ENNReal.rpow_le_rpow (h₁ _) hθ.1.le)
     _ = ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f ∞ μ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hθ₀, ENNReal.mul_rpow_of_nonneg _ _ hθ.1.le,
-          mul_mul_mul_comm, ← ENNReal.rpow_add_of_nonneg _ _ hθ₀ hθ.1.le, sub_add_cancel,
-          ENNReal.rpow_one, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hθ₀,
-          ENNReal.coe_rpow_of_nonneg _ hθ.1.le]
+        rw [ENNReal.mul_rpow_one_sub_mul_mul_rpow hθ.1.le hθ.2.le, ENNReal.coe_mul,
+          ENNReal.coe_rpow_of_nonneg _ hθ₀, ENNReal.coe_rpow_of_nonneg _ hθ.1.le]
 
 include h in
 /-- If `g = (f₀ + f₁) + (a + b)`, then `T₀ g = (T₀ f₀ + T₁ f₁) + (T₀ a + T₁ b)`. -/
@@ -978,33 +958,34 @@ private theorem eLpNorm_add_le_of_ne_top (hp_top : p ≠ ∞) {M₀ M₁ : ℝ�
   have hg₀ (n : ℕ) : MemLp (g n) p₀ μ := SimpleFunc.memLp_of_finite_measure_preimage p₀
     (SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp_top _ (hgp n))
   -- Split the errors `gₙ - f = aₙ + bₙ` with `‖aₙ‖_{p₀}, ‖bₙ‖_{p₁} ≤ ‖gₙ - f‖_p`.
-  choose a b hab ha hb using fun n ↦ exists_ae_eq_add hθ hp ((hgp n).toLp (g n) - f)
+  choose a b hab ha hb using fun n ↦
+    Lp.exists_add_ae_eq_of_mem_uIcc ((hgp n).toLp (g n) - f)
+      (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)
   have he (n : ℕ) : eLpNorm ((hgp n).toLp (g n) - f) p μ = eLpNorm (⇑(g n) - ⇑f) p μ :=
     eLpNorm_congr_ae ((Lp.coeFn_sub _ _).trans ((hgp n).coeFn_toLp.sub .rfl))
   have hT (n : ℕ) : ⇑(T₀ ((hg₀ n).toLp (g n))) =ᵐ[ν]
       (⇑(T₀ f₀) + ⇑(T₁ f₁)) + (⇑(T₀ (a n)) + ⇑(T₁ (b n))) := by
     refine coeFn_apply_ae_eq_add_add T₀ T₁ h ?_
-    filter_upwards [(hg₀ n).coeFn_toLp, (hgp n).coeFn_toLp, hab n,
+    filter_upwards [(hg₀ n).coeFn_toLp, (hgp n).coeFn_toLp, (hab n).symm,
       Lp.coeFn_sub ((hgp n).toLp (g n)) f, hf] with x h₁ h₂ h₃ h₄ h₅
     rw [h₄, Pi.sub_apply, h₂, h₅] at h₃
     simp only [Pi.add_apply] at h₃ ⊢
     rw [h₁, ← h₃]
     abel
   -- The corrections `T₀ aₙ + T₁ bₙ` tend to zero in measure.
-  have hlim (M : ℝ≥0) {r s : ℝ≥0∞} {u : ℕ → α → X} {v : ℕ → β → Y}
+  have hlim (M : ℝ≥0) {r s : ℝ≥0∞} {u : ℕ → Lp X r μ} {v : ℕ → β → Y}
       (huv : ∀ n, eLpNorm (v n) s ν ≤ M * eLpNorm (u n) r μ)
-      (hu : ∀ n, eLpNorm (u n) r μ ≤ eLpNorm (⇑(g n) - ⇑f) p μ) :
+      (hu : ∀ n, ‖u n‖ ≤ ‖(hgp n).toLp (g n) - f‖) :
       Tendsto (fun n ↦ eLpNorm (v n - 0) s ν) atTop (𝓝 0) := by
     simp_rw [sub_zero]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using ENNReal.Tendsto.const_mul (a := (M : ℝ≥0∞)) hgf (Or.inr ENNReal.coe_ne_top))
-      (fun _ ↦ zero_le) fun n ↦ (huv n).trans ?_
-    gcongr
-    exact hu n
+      (fun _ ↦ zero_le) fun n ↦ (huv n).trans <| mul_le_mul_right (((ENNReal.toReal_le_toReal
+        (Lp.eLpNorm_ne_top _) (Lp.eLpNorm_ne_top _)).1 (hu n)).trans_eq (he n)) _
   have hmeas := (tendstoInMeasure_of_tendsto_eLpNorm (zero_lt_one.trans_le Fact.out).ne'
-    (hlim M₀ (fun n ↦ h₀ (a n)) fun n ↦ (ha n).trans_eq (he n))).add
+    (hlim M₀ (fun n ↦ h₀ (a n)) ha)).add
     (tendstoInMeasure_of_tendsto_eLpNorm (zero_lt_one.trans_le Fact.out).ne'
-    (hlim M₁ (fun n ↦ h₁ (b n)) fun n ↦ (hb n).trans_eq (he n)))
+    (hlim M₁ (fun n ↦ h₁ (b n)) hb))
   obtain ⟨ns, hns, hae⟩ := hmeas.exists_seq_tendsto_ae
   -- Along the subsequence, `T₀ gₙ → T₀ f₀ + T₁ f₁` almost everywhere; apply Fatou's lemma.
   have hae' : ∀ᵐ x ∂ν, Tendsto (fun k ↦ T₀ ((hg₀ (ns k)).toLp (g (ns k))) x) atTop
@@ -1049,21 +1030,28 @@ private theorem memLp_add {f : Lp X p μ} {f₀ : Lp X p₀ μ} {f₁ : Lp X p�
     (eLpNorm_apply_le_of_norm_le T₁ (coe_nnNorm T₁).ge) hf).trans_lt
     (ENNReal.mul_lt_top ENNReal.coe_lt_top (Lp.eLpNorm_lt_top f)))
 
-/-- `T₀ f₀ + T₁ f₁` in `L^q` for the decomposition `f = f₀ + f₁` chosen by `exists_ae_eq_add`. -/
+/-- `T₀ f₀ + T₁ f₁` in `L^q` for the decomposition `f = f₀ + f₁` chosen by
+`MeasureTheory.Lp.exists_add_ae_eq_of_mem_uIcc`. -/
 private noncomputable def rieszThorinFun (f : Lp X p μ) : Lp Y q ν :=
-  (memLp_add T₀ T₁ h hθ hp hq hν (exists_ae_eq_add hθ hp f).choose_spec.choose_spec.1).toLp _
+  (memLp_add T₀ T₁ h hθ hp hq hν (Lp.exists_add_ae_eq_of_mem_uIcc f
+    (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)).choose_spec.choose_spec.1.symm).toLp _
 
 private theorem coeFn_rieszThorinFun {f : Lp X p μ} {f₀ : Lp X p₀ μ} {f₁ : Lp X p₁ μ}
     (hf : ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁) :
     ⇑(rieszThorinFun T₀ T₁ h hθ hp hq hν f) =ᵐ[ν] ⇑(T₀ f₀) + ⇑(T₁ f₁) :=
   (MemLp.coeFn_toLp _).trans (coeFn_add_ae_eq_of_ae_eq_add T₀ T₁ h
-    ((exists_ae_eq_add hθ hp f).choose_spec.choose_spec.1.symm.trans hf))
+    ((Lp.exists_add_ae_eq_of_mem_uIcc f
+      (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)).choose_spec.choose_spec.1.trans hf))
 
 private theorem rieszThorinFun_add (f g : Lp X p μ) :
     rieszThorinFun T₀ T₁ h hθ hp hq hν (f + g) =
       rieszThorinFun T₀ T₁ h hθ hp hq hν f + rieszThorinFun T₀ T₁ h hθ hp hq hν g := by
-  obtain ⟨f₀, f₁, hf, -⟩ := exists_ae_eq_add hθ hp f
-  obtain ⟨g₀, g₁, hg, -⟩ := exists_ae_eq_add hθ hp g
+  obtain ⟨f₀, f₁, hf, -⟩ :=
+    Lp.exists_add_ae_eq_of_mem_uIcc f (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)
+  replace hf := hf.symm
+  obtain ⟨g₀, g₁, hg, -⟩ :=
+    Lp.exists_add_ae_eq_of_mem_uIcc g (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)
+  replace hg := hg.symm
   have hfg : ⇑(f + g) =ᵐ[μ] ⇑(f₀ + g₀) + ⇑(f₁ + g₁) := by
     filter_upwards [Lp.coeFn_add f g, Lp.coeFn_add f₀ g₀, Lp.coeFn_add f₁ g₁, hf, hg] with
       x h₁ h₂ h₃ h₄ h₅
@@ -1081,7 +1069,9 @@ private theorem rieszThorinFun_add (f g : Lp X p μ) :
 
 private theorem rieszThorinFun_smul (a : ℂ) (f : Lp X p μ) :
     rieszThorinFun T₀ T₁ h hθ hp hq hν (a • f) = a • rieszThorinFun T₀ T₁ h hθ hp hq hν f := by
-  obtain ⟨f₀, f₁, hf, -⟩ := exists_ae_eq_add hθ hp f
+  obtain ⟨f₀, f₁, hf, -⟩ :=
+    Lp.exists_add_ae_eq_of_mem_uIcc f (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)
+  replace hf := hf.symm
   have haf : ⇑(a • f) =ᵐ[μ] ⇑(a • f₀) + ⇑(a • f₁) := by
     filter_upwards [Lp.coeFn_smul a f, Lp.coeFn_smul a f₀, Lp.coeFn_smul a f₁, hf] with
       x h₁ h₂ h₃ h₄
@@ -1098,7 +1088,9 @@ private theorem rieszThorinFun_smul (a : ℂ) (f : Lp X p μ) :
 private theorem norm_rieszThorinFun_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
     (h₀ : ∀ f, ‖T₀ f‖ ≤ M₀ * ‖f‖) (h₁ : ∀ f, ‖T₁ f‖ ≤ M₁ * ‖f‖) (f : Lp X p μ) :
     ‖rieszThorinFun T₀ T₁ h hθ hp hq hν f‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
-  obtain ⟨f₀, f₁, hf, -⟩ := exists_ae_eq_add hθ hp f
+  obtain ⟨f₀, f₁, hf, -⟩ :=
+    Lp.exists_add_ae_eq_of_mem_uIcc f (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)
+  replace hf := hf.symm
   lift M₀ to ℝ≥0 using hM₀
   lift M₁ to ℝ≥0 using hM₁
   have key := eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm T₀ T₁ h hθ hp hq hν
@@ -1185,7 +1177,9 @@ theorem coeFn_rieszThorin_ae_eq_rieszThorin {p' q' : ℝ≥0∞} [Fact (1 ≤ p'
     (hq' : q'⁻¹ = ENNReal.ofReal (1 - θ') * q₀⁻¹ + ENNReal.ofReal θ' * q₁⁻¹)
     (hν' : q' ≠ ∞ ∨ SigmaFinite ν) {f : Lp X p μ} {g : Lp X p' μ} (hfg : ⇑f =ᵐ[μ] ⇑g) :
     ⇑(rieszThorin T₀ T₁ h hθ hp hq hν f) =ᵐ[ν] ⇑(rieszThorin T₀ T₁ h hθ' hp' hq' hν' g) := by
-  obtain ⟨f₀, f₁, hf, -⟩ := exists_ae_eq_add hθ hp f
+  obtain ⟨f₀, f₁, hf, -⟩ :=
+    Lp.exists_add_ae_eq_of_mem_uIcc f (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)
+  replace hf := hf.symm
   exact (coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ hp hq hν hf).trans
     (coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ' hp' hq' hν' (hfg.symm.trans hf)).symm
 
