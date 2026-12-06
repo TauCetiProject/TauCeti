@@ -34,8 +34,8 @@ function that is nonincreasing in the norm has derivatives of equal norm at any 
 level where they do not vanish (`TauCeti.norm_fderiv_eq_of_antitone_norm`). Likewise, the
 `0`-homogeneous radial extension `TauCeti.sphereExtend f` has vanishing radial derivative everywhere
 (`TauCeti.fderiv_sphereExtend_self`). The norm itself, being `1`-Lipschitz, has derivative of norm
-at most `1` everywhere (`TauCeti.norm_fderiv_norm_le`). Where a map `f` does not vanish, the chain
-rule for `log ‖f‖²` gives `d‖f‖ = (‖f‖ / 2) d log ‖f‖²`
+at most `1` everywhere (`TauCeti.norm_fderiv_norm_le`). Where `‖f‖` is differentiable and
+nonzero, the chain rule for `log ‖f‖²` gives `d‖f‖ = (‖f‖ / 2) d log ‖f‖²`
 (`TauCeti.fderiv_norm_eq_half_norm_smul_fderiv_log_norm_sq`). In any real normed space, a curve
 whose derivative is a multiple `c • f a` of its value has norm with derivative
 `c * ‖f a‖` (`HasDerivAt.norm_of_smul_self`).
