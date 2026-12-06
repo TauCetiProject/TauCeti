@@ -133,10 +133,11 @@ disc of radius `T` every solution is `J₀`-holomorphic with area at most `A + 2
 (`exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison`, in the same
 namespace), which is what both statements at the pole use. That theorem applies, over a compact
 window, the statement for any measurable set on which the data are standard
-(`isComplexLinearMap_and_setIntegral_le_cappedComparison_of_eq`, in the same namespace). For every
-`R ≥ 0` the data are standard outside the disc of radius `2 exp (2π (R + 3))` (in the namespace
-`TauCeti.SmoothTwoForm.Compatible`, `cappedComparison_eq_of_lt_norm`), which is what the pole at
-the long-neck end `R → ∞` uses, in
+(`isComplexLinearMap_and_setIntegral_le_cappedComparison_of_eq`, in the same namespace). When the
+neck length at `R` is at most `L`, the data are standard outside the disc of radius
+`2 exp (2π (L + 3))` (in the namespace `TauCeti.SmoothTwoForm.Compatible`,
+`cappedComparison_eq_of_lt_norm`); with `L = R` for `R ≥ 0`, this is what the pole at the long-neck
+end `R → ∞` uses, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Pole`. The bubbles at the
 points of `Z` and the regularity of the limit are not treated.
 
@@ -419,6 +420,23 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsManifold I (⊤ : ℕ∞) M]
   {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M} {H : Puncture → ℝ → M → ℝ}
 
+/-- **The data of the capped comparison family are standard beyond a radius controlled by the
+neck length.** If the neck length at the parameter `R` is at most `L`, then outside the disc of
+radius `2 exp (2π (L + 3))` the perturbation `K_R` vanishes and the structure `J_R` is the base
+structure `J₀`. Unlike `exists_pos_forall_cappedComparison_eq_of_lt_norm`, no compact window of
+parameters is fixed: for `R ≥ 0` one may take `L = R` (`comparisonNeckLength_le_max`), so this
+applies along the long-neck end `R → ∞`. -/
+theorem cappedComparison_eq_of_lt_norm (h₀ : σ.Compatible J₀)
+    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t))
+    {R L : ℝ} (hL : comparisonNeckLength R ≤ L) {w : ℂ}
+    (hw : 2 * Real.exp (2 * Real.pi * (L + 3)) < ‖w‖) :
+    (∀ x, cappedComparisonPerturbation H R w x = 0) ∧
+      h₀.cappedComparisonAlmostComplex J hJ R w = J₀ := by
+  rw [cappedComparisonPerturbation_def, h₀.cappedComparisonAlmostComplex_def J hJ R]
+  exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hw,
+    h₀.cappedAlmostComplex_eq_base_of_notMem_truncation J hJ _
+      (notMem_truncation_of_lt_norm (by linarith) hw)⟩
+
 /-- Over a compact window `C` of parameters, the data of the capped comparison family in a manifold
 are standard outside a disc: beyond some radius `T`, for every `R ∈ C`, the perturbation `K_R`
 vanishes and the structure `J_R` is the base structure `J₀`. -/
@@ -430,29 +448,8 @@ theorem exists_pos_forall_cappedComparison_eq_of_lt_norm (h₀ : σ.Compatible J
         h₀.cappedComparisonAlmostComplex J hJ R w = J₀ := by
   obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
     (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
-  refine ⟨2 * Real.exp (2 * Real.pi * (L₀ + 3)), by positivity, fun R hR w hw ↦ ?_⟩
-  have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
-  rw [cappedComparisonPerturbation_def, h₀.cappedComparisonAlmostComplex_def J hJ R]
-  exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hw,
-    h₀.cappedAlmostComplex_eq_base_of_notMem_truncation J hJ _
-      (notMem_truncation_of_lt_norm (by linarith) hw)⟩
-
-/-- **The data of the capped comparison family are standard beyond a radius growing with the
-parameter.** For every `R ≥ 0`, outside the disc of radius `2 exp (2π (R + 3))` the perturbation
-`K_R` vanishes and the structure `J_R` is the base structure `J₀`. Unlike
-`exists_pos_forall_cappedComparison_eq_of_lt_norm`, the radius is explicit in `R` and no compact
-window of parameters is fixed, so this applies along the long-neck end `R → ∞`. -/
-theorem cappedComparison_eq_of_lt_norm (h₀ : σ.Compatible J₀)
-    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t))
-    {R : ℝ} (hR : 0 ≤ R) {w : ℂ} (hw : 2 * Real.exp (2 * Real.pi * (R + 3)) < ‖w‖) :
-    (∀ x, cappedComparisonPerturbation H R w x = 0) ∧
-      h₀.cappedComparisonAlmostComplex J hJ R w = J₀ := by
-  have hL : comparisonNeckLength R ≤ R :=
-    (comparisonNeckLength_le_max R).trans (max_le (by linarith) hR)
-  rw [cappedComparisonPerturbation_def, h₀.cappedComparisonAlmostComplex_def J hJ R]
-  exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hw,
-    h₀.cappedAlmostComplex_eq_base_of_notMem_truncation J hJ _
-      (notMem_truncation_of_lt_norm (by linarith) hw)⟩
+  exact ⟨2 * Real.exp (2 * Real.pi * (L₀ + 3)), by positivity, fun R hR w hw ↦
+    h₀.cappedComparison_eq_of_lt_norm J hJ ((le_abs_self _).trans (by simpa using hL₀ R hR)) hw⟩
 
 end TauCeti.SmoothTwoForm.Compatible
 

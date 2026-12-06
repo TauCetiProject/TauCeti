@@ -27,7 +27,8 @@ with `R`. This file treats the pole at the long-neck end, and in fact uniformly 
 
 **The data near the pole.** For every `R ≥ 0` the datum `K_R` vanishes and `J_R` is the base
 structure `J₀` outside the disc of radius `2 exp (2π (R + 3))`
-(`TauCeti.SmoothTwoForm.Compatible.cappedComparison_eq_of_lt_norm`). So every solution `u` is
+(`TauCeti.SmoothTwoForm.Compatible.cappedComparison_eq_of_lt_norm`, with the bound
+`TauCeti.Floer.comparisonNeckLength_le_max` on the neck length). So every solution `u` is
 `J₀`-holomorphic there, with area there at most `A + 2 (B₀ + B₁ + B_∞)`.
 
 **The chart at the pole.** Let `λ_R = 4 exp (2π (R + 3))`. The rescaled solution `w ↦ u (λ_R w)`
@@ -142,7 +143,8 @@ private theorem rescale_cappedComparison (h₀ : σ.Compatible J₀)
       (∀ x, cappedComparisonPerturbation H R (equivRealProdCLM.symm w) x = 0) ∧
         h₀.cappedComparisonAlmostComplex J hJ R (equivRealProdCLM.symm w) = J₀ := by
     rintro _ ⟨z, hz, rfl⟩
-    refine h₀.cappedComparison_eq_of_lt_norm J hJ hR ?_
+    refine h₀.cappedComparison_eq_of_lt_norm J hJ
+      ((comparisonNeckLength_le_max R).trans (max_le (by linarith) hR)) ?_
     have hz' : 2⁻¹ < ‖equivRealProdCLM.symm z‖ := by simpa [S] using hz
     rw [map_smul, norm_smul, Real.norm_of_nonneg hc.le]
     calc 2 * Real.exp (2 * Real.pi * (R + 3)) = c * 2⁻¹ := by ring
