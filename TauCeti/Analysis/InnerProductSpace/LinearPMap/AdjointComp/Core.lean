@@ -52,7 +52,7 @@ theorem denseRange_toGraphSpace_adjointComp (T : E →ₗ.[𝕜] F) (hT : T.IsCl
   obtain ⟨x, hx⟩ := T.surjective_add_adjointComp hT hd (u : E)
   have hinner : ⟪J x, g⟫_𝕜 = 0 := hg (J x) (LinearMap.mem_range_self J x)
   change ⟪T.toGraphSpace ⟨x, T.adjointComp_domain_le x.property⟩, g⟫_𝕜 = 0 at hinner
-  rw [hgu, T.inner_toGraphSpace, ← T.inner_adjointComp hd x u.property,
+  rw [hgu, T.inner_toGraphSpace, ← inner_adjointComp (T := T) hd x u.property,
     ← inner_add_left, hx] at hinner
   have hu : u = 0 := Subtype.ext (inner_self_eq_zero.mp hinner)
   rw [hgu, hu, map_zero]
@@ -72,7 +72,7 @@ theorem IsClosed.hasCore_adjointComp {T : E →ₗ.[𝕜] F} (hT : T.IsClosed)
   let u : ℕ → T.domain := fun n ↦ ⟨z n, T.adjointComp_domain_le (z n).property⟩
   have hu : Tendsto (fun n ↦ T.toGraphSpace (u n)) atTop (𝓝 (T.toGraphSpace x)) :=
     hlim.congr fun n ↦ (hz n).symm
-  obtain ⟨hu₁, hu₂⟩ := T.tendsto_toGraphSpace_iff.mp hu
+  obtain ⟨hu₁, hu₂⟩ := (tendsto_toGraphSpace_iff (f := T)).mp hu
   apply isClosed_closure.mem_of_tendsto (hu₁.prodMk_nhds hu₂)
   refine .of_forall fun n ↦ subset_closure ?_
   apply (T.domRestrict T.adjointComp.domain).mem_graph_iff.mpr
