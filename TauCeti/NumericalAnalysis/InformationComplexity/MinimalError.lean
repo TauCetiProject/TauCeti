@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Dual
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Operator.Restrict
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 
@@ -25,12 +26,13 @@ all such algorithms, the initial error is `sup_{f ∈ F} ‖S f‖`, and the inf
 information complexities `ℕ∞`-valued, so that the minimum over an empty set is `⊤`.
 
 For a bounded linear `S` and `F` the closed unit ball, with all continuous linear functionals
-allowed, the minimal error is the approximation number `aₙ(S)`, the distance from `S` to the maps
-of rank at most `n`. The upper bound holds on every normed space: a map `R` of rank at most `n`
-factors through `n` functionals, and the algorithm it gives has error at most `‖S - R‖`. The
-lower bound holds on Hilbert spaces: the given functionals are `⟪vᵢ, ·⟫`, every `f` in the unit
-ball of their common kernel `Vᗮ` carries the same information as `-f`, so the error is at least
-`‖S f‖`, and `aₙ(S) ≤ ‖S|_{Vᗮ}‖` by the orthogonal-tail bound. No compactness is needed.
+allowed, the minimal error is at most the approximation number `aₙ(S)`, the distance from `S` to
+the maps of rank at most `n`, and when the domain of `S` is a Hilbert space it equals `aₙ(S)`.
+The upper bound holds on every normed space: a map `R` of rank at most `n` factors through `n`
+functionals, and the algorithm it gives has error at most `‖S - R‖`. The lower bound is proved on
+Hilbert spaces: the given functionals are `⟪vᵢ, ·⟫`, every `f` in the unit ball of their common
+kernel `Vᗮ` carries the same information as `-f`, so the error is at least `‖S f‖`, and
+`aₙ(S) ≤ ‖S|_{Vᗮ}‖` by the orthogonal-tail bound. No compactness is needed.
 
 ## Main definitions
 
@@ -44,10 +46,14 @@ ball of their common kernel `Vᗮ` carries the same information as `-f`, so the 
 
 * `TauCeti.minimalError_le_algorithmError`, `TauCeti.le_minimalError_iff`,
   `TauCeti.informationComplexity_le`: the basic comparisons.
+* `TauCeti.informationComplexity_le_iff`, `TauCeti.lt_informationComplexity_iff`,
+  `TauCeti.informationComplexity_eq_top_iff`: `n(ε)` in terms of algorithms.
+* `TauCeti.algorithmError_zero`, `TauCeti.minimalError_le_initialError`: the zero algorithm has
+  the initial error, so `e(n) ≤ e(0) ≤ sup_{f ∈ F} ‖S f‖` for a nonempty class `Λ`.
 * `TauCeti.minimalError_antitone`: for a nonempty class `Λ`, the minimal error decreases with the
   number of functionals.
-* `TauCeti.initialError_closedBall`: the initial error of a bounded linear map on the unit ball
-  is its operator norm.
+* `ContinuousLinearMap.initialError_closedBall`: the initial error of a bounded linear map on the
+  unit ball is its operator norm.
 * `ContinuousLinearMap.minimalError_closedBall_le_singularValue`: on a normed space,
   `e(n) ≤ aₙ(S)`.
 * `ContinuousLinearMap.minimalError_closedBall_eq_singularValue`: on a Hilbert space,
@@ -147,6 +153,46 @@ theorem informationComplexity_le {L : Fin n → StrongDual ℝ E} (hL : ∀ i, L
     informationComplexity S F Λ ε ≤ n :=
   iInf₂_le n ⟨L, hL, φ, h⟩
 
+/-- `n(ε) ≤ n` exactly when some algorithm using `m ≤ n` functionals from `Λ` has worst-case
+error at most `ε`. -/
+theorem informationComplexity_le_iff {ε : ℝ≥0∞} :
+    informationComplexity S F Λ ε ≤ n ↔ ∃ m ≤ n, ∃ L : Fin m → StrongDual ℝ E,
+      (∀ i, L i ∈ Λ) ∧ ∃ φ : (Fin m → ℝ) → G, algorithmError S F L φ ≤ ε := by
+  refine ⟨fun h ↦ ?_, fun ⟨m, hm, L, hL, φ, hφ⟩ ↦
+    (informationComplexity_le hL hφ).trans (Nat.cast_le.2 hm)⟩
+  by_contra hne
+  -- Every `m` with an admissible algorithm exceeds `n`, so `n + 1 ≤ n(ε)`.
+  have hn : ((n + 1 : ℕ) : ℕ∞) ≤ informationComplexity S F Λ ε :=
+    le_iInf₂ fun m ⟨L, hL, φ, hφ⟩ ↦ Nat.cast_le.2 <|
+      Nat.succ_le_of_lt <| lt_of_not_ge fun hmn ↦ hne ⟨m, hmn, L, hL, φ, hφ⟩
+  exact (Nat.not_succ_le_self n) (Nat.cast_le.1 (hn.trans h))
+
+/-- `n < n(ε)` exactly when every algorithm using `m ≤ n` functionals from `Λ` has worst-case
+error greater than `ε`. -/
+theorem lt_informationComplexity_iff {ε : ℝ≥0∞} :
+    n < informationComplexity S F Λ ε ↔ ∀ m ≤ n, ∀ L : Fin m → StrongDual ℝ E,
+      (∀ i, L i ∈ Λ) → ∀ φ : (Fin m → ℝ) → G, ε < algorithmError S F L φ := by
+  simp only [← not_le, informationComplexity_le_iff, not_exists, not_and]
+
+/-- `n(ε) = ⊤` exactly when no algorithm using functionals from `Λ` has worst-case error at most
+`ε`. -/
+theorem informationComplexity_eq_top_iff {ε : ℝ≥0∞} :
+    informationComplexity S F Λ ε = ⊤ ↔ ∀ (m : ℕ) (L : Fin m → StrongDual ℝ E),
+      (∀ i, L i ∈ Λ) → ∀ φ : (Fin m → ℝ) → G, ε < algorithmError S F L φ := by
+  simp [informationComplexity_def, iInf_eq_top]
+
+/-- The zero algorithm, which ignores the information, has worst-case error the initial
+error. -/
+@[simp]
+theorem algorithmError_zero (L : Fin n → StrongDual ℝ E) :
+    algorithmError S F L 0 = initialError S F := by
+  simp only [algorithmError_def, initialError_def, Pi.zero_apply, sub_zero]
+
+/-- With no information, the minimal error is at most the initial error. -/
+theorem minimalError_zero_le_initialError : minimalError S F Λ 0 ≤ initialError S F :=
+  (minimalError_le_algorithmError (L := Fin.elim0) (fun i ↦ i.elim0) 0).trans_eq
+    (algorithmError_zero _)
+
 /-- **More information does not hurt.** For a nonempty class `Λ`, an algorithm using `m`
 functionals is also one using `n ≥ m` functionals, the others ignored, so `e(n) ≤ e(m)`. -/
 theorem minimalError_antitone (hΛ : Λ.Nonempty) : Antitone (minimalError S F Λ) := by
@@ -165,9 +211,21 @@ theorem minimalError_antitone (hΛ : Λ.Nonempty) : Antitone (minimalError S F �
   refine (minimalError_le_algorithmError hL' fun y ↦ φ fun j ↦ y (Fin.castLE hmn j)).trans ?_
   simp only [algorithmError_def, hN, le_refl]
 
+/-- For a nonempty class `Λ`, the minimal error `e(n)` is at most the initial error. -/
+theorem minimalError_le_initialError (hΛ : Λ.Nonempty) (n : ℕ) :
+    minimalError S F Λ n ≤ initialError S F :=
+  (minimalError_antitone hΛ n.zero_le).trans minimalError_zero_le_initialError
+
 end Definitions
 
+end TauCeti
+
+namespace ContinuousLinearMap
+
+open TauCeti
+
 /-- **The initial error on the unit ball** of a bounded linear map is its operator norm. -/
+@[simp]
 theorem initialError_closedBall {E G : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     [SeminormedAddCommGroup G] [NormedSpace ℝ G] (S : E →L[ℝ] G) :
     initialError S (closedBall 0 1) = ‖S‖₊ := by
@@ -185,12 +243,6 @@ theorem initialError_closedBall {E G : Type*} [SeminormedAddCommGroup E] [Normed
         (le_iSup₂ (f := fun f _ ↦ ‖S f‖ₑ) x (mem_closedBall_zero_iff.2 hx.le))
     rw [← eNorm_eq_nnNorm, ← ofReal_norm, ← ENNReal.ofReal_toReal he.ne]
     exact ENNReal.ofReal_le_ofReal hS
-
-end TauCeti
-
-namespace ContinuousLinearMap
-
-open TauCeti
 
 /-- A bounded map `R` of rank at most `n` gives an algorithm using `n` functionals whose
 worst-case error on the unit ball is at most `‖S - R‖`: the image of `R` in the separation
@@ -229,10 +281,12 @@ private theorem minimalError_closedBall_le_nnnorm_sub {E G : Type*} [SeminormedA
     simp only [map_smul, q, out, SeparationQuotient.mkCLM_apply, SeparationQuotient.mk_outCLM]
     rw [hRf]
     simp only [R', coe_comp, Function.comp_apply, q, SeparationQuotient.mkCLM_apply]
-  rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm,
-    ← SeparationQuotient.norm_mk, ← SeparationQuotient.mkCLM_apply ℝ, hq,
-    SeparationQuotient.mkCLM_apply, SeparationQuotient.norm_mk]
-  exact (S - R).unit_le_opNorm f (mem_closedBall_zero_iff.1 hf)
+  -- The quotient map preserves norms, so the error at `f` is `‖(S - R) f‖`.
+  have hq' : ‖S f - ∑ j, L j f • out (b j)‖₊ = ‖(S - R) f‖₊ := by
+    simpa only [q, SeparationQuotient.mkCLM_apply, SeparationQuotient.nnNorm_mk] using
+      congrArg (‖·‖₊) hq
+  rw [eNorm_eq_nnNorm, hq']
+  exact_mod_cast (S - R).unit_le_opNorm f (mem_closedBall_zero_iff.1 hf)
 
 /-- **Upper bound for the minimal error.** For a bounded linear map `S` from a normed space to a
 normed space, on the unit ball and with all continuous linear functionals allowed, the minimal
@@ -258,11 +312,8 @@ theorem singularValue_le_minimalError_closedBall {H G : Type*} [NormedAddCommGro
   -- The functionals are `⟪vᵢ, ·⟫`; the common kernel is `Vᗮ` for `V` spanned by the `vᵢ`.
   set v : Fin n → H := fun i ↦ (InnerProductSpace.toDual ℝ H).symm (L i)
   set V := Submodule.span ℝ (Set.range v)
-  have hV : Module.rank ℝ V ≤ n := by
-    classical
-    have h := rank_span_finset_le (R := ℝ) (Finset.univ.image v)
-    rw [Finset.coe_image, Finset.coe_univ, Set.image_univ] at h
-    exact h.trans (by exact_mod_cast Finset.card_image_le.trans (by simp))
+  have hV : Module.rank ℝ V ≤ n :=
+    (rank_span_le _).trans <| by simpa using Cardinal.mk_range_le_lift (f := v)
   have hker {x : H} (hx : x ∈ Vᗮ) (i : Fin n) : L i x = 0 := by
     rw [← InnerProductSpace.toDual_symm_apply]
     exact Submodule.inner_right_of_mem_orthogonal (K := V) (Submodule.subset_span ⟨i, rfl⟩) hx
@@ -276,16 +327,8 @@ theorem singularValue_le_minimalError_closedBall {H G : Type*} [NormedAddCommGro
       ext i
       rw [map_neg, hker hx.1, neg_zero]
     rw [hN, map_neg] at h₂
-    set c := φ fun i ↦ L i x
-    have hle : ‖S x‖ ≤ max ‖S x - c‖ ‖-S x - c‖ := by
-      have := norm_sub_le (S x - c) (-S x - c)
-      rw [show S x - c - (-S x - c) = (2 : ℝ) • S x by module, norm_smul, Real.norm_two] at this
-      linarith [le_max_left ‖S x - c‖ ‖-S x - c‖, le_max_right ‖S x - c‖ ‖-S x - c‖]
-    calc (‖S x‖₊ : ℝ≥0∞) = ENNReal.ofReal ‖S x‖ := by rw [ofReal_norm, eNorm_eq_nnNorm]
-      _ ≤ ENNReal.ofReal (max ‖S x - c‖ ‖-S x - c‖) := ENNReal.ofReal_le_ofReal hle
-      _ = max ‖S x - c‖ₑ ‖-S x - c‖ₑ := by
-        rw [ENNReal.ofReal_max, ofReal_norm, ofReal_norm]
-      _ ≤ e := max_le h₁ h₂
+    rw [← eNorm_eq_nnNorm]
+    exact (enorm_le_max_enorm_sub_enorm_neg_sub _ _).trans (max_le h₁ h₂)
   -- Hence `‖S|_{Vᗮ}‖ ≤ e`, and `aₙ(S) ≤ ‖S|_{Vᗮ}‖` since `V` has rank at most `n`.
   have hnorm : (‖S ∘L Vᗮ.subtypeL‖₊ : ℝ≥0∞) ≤ e := by
     rcases eq_top_or_lt_top e with he | he
@@ -302,6 +345,7 @@ theorem singularValue_le_minimalError_closedBall {H G : Type*} [NormedAddCommGro
 Corollary 4.12, p. 119, there for compact `S` between Hilbert spaces). For a bounded linear map
 `S` from a Hilbert space to a normed space, with all continuous linear functionals allowed,
 `e(n) = aₙ(S)`; no compactness is needed. -/
+@[simp]
 theorem minimalError_closedBall_eq_singularValue {H G : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] [SeminormedAddCommGroup G] [NormedSpace ℝ G]
     (S : H →L[ℝ] G) (n : ℕ) :
