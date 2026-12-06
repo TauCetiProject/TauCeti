@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Geometry.Symplectic.Annulus.Block.AreaPreserving
 public import TauCeti.Geometry.Symplectic.Annulus.TwistFactorization
+import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Topology.Instances.AddCircle.Defs
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Two fixed points of the endpoint of an area-preserving isotopy of the annulus
@@ -68,47 +70,13 @@ therefore twists negatively.
 public section
 
 open Filter Function Set
-open scoped ContDiff Topology
+open scoped AddConstMap ContDiff Topology
 
 namespace TauCeti
 
 variable {φ : ℝ → ℝ × ℝ ≃ₜ ℝ × ℝ} {c : ℝ} {K : ℕ}
 
 /-! ### The twist chain of a path of diffeomorphisms of the plane -/
-
-/-- The factors of the twist chain of a path of `Cⁿ` diffeomorphisms of the plane are `Cⁿ`. -/
-private theorem contDiff_stripTwistChain {n : WithTop ℕ∞}
-    (hφ : ∀ t ∈ Icc (0 : ℝ) 1, ContDiff ℝ n (φ t))
-    (hφs : ∀ t ∈ Icc (0 : ℝ) 1, ContDiff ℝ n (φ t).symm) {k : ℕ} (hk : k < 2 * K) :
-    ContDiff ℝ n (stripTwistChain φ c K k) := by
-  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hk
-    rw [stripTwistChain_two_mul]
-    exact (stripShear c).symm.contDiff.comp ((hφ _ ht).comp (hφs _ hs))
-  · rw [stripTwistChain_two_mul_add_one]
-    exact (stripShear c).contDiff
-
-/-- The factors of the twist chain of a path of homeomorphisms of the plane are injective. -/
-private theorem injective_stripTwistChain (k : ℕ) : Injective (stripTwistChain φ c K k) := by
-  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · rw [stripTwistChain_two_mul]
-    exact (stripShear c).symm.injective.comp ((φ _).injective.comp (φ _).symm.injective)
-  · rw [stripTwistChain_two_mul_add_one]
-    exact (stripShear c).injective
-
-/-- The factors of the twist chain commute with the deck translation on the whole plane when every
-`φ_t`, `t ∈ [0, 1]`, does. -/
-private theorem stripTwistChain_add_fst_of_forall
-    (hadd : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p : ℝ × ℝ, φ t (p + (1, 0)) = φ t p + (1, 0)) {k : ℕ}
-    (hk : k < 2 * K) (p : ℝ × ℝ) :
-    stripTwistChain φ c K k (p + (1, 0)) = stripTwistChain φ c K k p + (1, 0) := by
-  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hk
-    have hsymm : (φ (j / K)).symm (p + (1, 0)) = (φ (j / K)).symm p + (1, 0) := by
-      rw [Homeomorph.symm_apply_eq, hadd _ hs, Homeomorph.apply_symm_apply]
-    simp only [stripTwistChain_two_mul, Function.comp_apply, hsymm, hadd _ ht, stripShear_symm,
-      stripShear_add_fst]
-  · simp only [stripTwistChain_two_mul_add_one, stripShear_add_fst]
 
 /-- The broken orbit of the twist chain with all momenta equal to `0`, or all equal to `1`, is the
 orbit of the boundary point `(x, y)` under `φ_1 ∘ φ_0⁻¹`. -/
@@ -204,45 +172,54 @@ private theorem exists_pos_twist :
   · exact H₂ s hs t ht hst₂ p ⟨hp₀, by linarith⟩
   · exact H₃ s hs t ht hst₃ p ⟨hp₁, by linarith [hp.2]⟩
 
-omit hφ hφs hD hadd in
-/-- **A common collar.** If every `φ_t`, `t ∈ [0, 1]`, maps the strip onto itself, then for
-finitely many times `j / K`, `j < K`, there is a collar `(-δ, 1 + δ)` such that every point over the
-unit interval with height in the collar is the image under `φ (j / K)` of a point of height in
-`[-1, 2]`. -/
+omit hφ hφs hD in
+/-- **A common collar.** If every `φ_t`, `t ∈ [0, 1]`, commutes with the deck translation and maps
+the strip onto itself, then for finitely many times `j / K`, `j < K`, there is a collar
+`(-δ, 1 + δ)` such that every point with height in the collar is the image under `φ (j / K)` of a
+point of height in `[-1, 2]`. -/
 private theorem exists_pos_collar
     (hS : ∀ t ∈ Icc (0 : ℝ) 1, φ t '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1) (K : ℕ) :
-    ∃ δ > 0, ∀ j < K, ∀ q : ℝ × ℝ, q.1 ∈ Icc (0 : ℝ) 1 → q.2 ∈ Ioo (-δ) (1 + δ) →
+    ∃ δ > 0, ∀ j < K, ∀ q : ℝ × ℝ, q.2 ∈ Ioo (-δ) (1 + δ) →
       ∃ p : ℝ × ℝ, p.2 ∈ Icc (-1 : ℝ) 2 ∧ φ (j / K) p = q := by
+  have ht (j : ℕ) (hj : j < K) : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 := by
+    have hK : (0 : ℝ) < K := by exact_mod_cast (show 0 < K by omega)
+    exact ⟨by positivity, (div_le_one hK).2 (by exact_mod_cast hj.le)⟩
   set T := ⋂ j ∈ Finset.range K, φ (j / K) '' (univ ×ˢ Ioo (-1 : ℝ) 2)
   have hT : IsOpen T := isOpen_biInter_finset fun j _ ↦
     (φ _).isOpenMap _ (isOpen_univ.prod isOpen_Ioo)
-  have hsT : Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 ⊆ T := by
+  -- `T` is invariant under the integer translations, since every `φ (j / K)` commutes with them.
+  have hper (x y : ℝ) (k : ℤ) (hxy : (x, y) ∈ T) : (x + k, y) ∈ T := by
+    simp only [T, mem_iInter, Finset.mem_range] at hxy ⊢
+    intro j hj
+    obtain ⟨p, hp, hpq⟩ := hxy j hj
+    let G : (ℝ × ℝ) →+c[((1 : ℝ), (0 : ℝ)), ((1 : ℝ), (0 : ℝ))] (ℝ × ℝ) :=
+      ⟨φ (j / K), hadd _ (ht j hj)⟩
+    refine ⟨p + k • ((1 : ℝ), (0 : ℝ)), ⟨mem_univ _, by simpa using hp.2⟩, ?_⟩
+    refine (AddConstMapClass.map_add_zsmul G p k).trans ?_
+    change φ (j / K) p + _ = _
+    rw [hpq]
+    ext <;> simp
+  have hsT : univ ×ˢ Icc (0 : ℝ) 1 ⊆ T := by
     intro x hx
     simp only [T, mem_iInter, Finset.mem_range]
     intro j hj
-    have hK : (0 : ℝ) < K := by exact_mod_cast (show 0 < K by omega)
-    have ht : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 :=
-      ⟨by positivity, (div_le_one hK).2 (by exact_mod_cast hj.le)⟩
-    have hx' : x ∈ φ (j / K) '' (univ ×ˢ Icc 0 1) := by rw [hS _ ht]; exact ⟨mem_univ _, hx.2⟩
+    have hx' : x ∈ φ (j / K) '' (univ ×ˢ Icc 0 1) := by rwa [hS _ (ht j hj)]
     exact image_mono (prod_mono subset_rfl (Icc_subset_Ioo (by norm_num) (by norm_num))) hx'
-  obtain ⟨δ, hδ, hδT⟩ :=
-    (isCompact_Icc.prod isCompact_Icc).exists_thickening_subset_open hT hsT
-  refine ⟨δ, hδ, fun j hj q hq₁ hq₂ ↦ ?_⟩
-  -- `q` is within `δ` of the point of the unit square obtained by clamping its height.
+  obtain ⟨δ, hδ, hδT⟩ := isCompact_Icc.exists_univ_prod_thickening_subset_open hT hper hsT
+  refine ⟨δ, hδ, fun j hj q hq₂ ↦ ?_⟩
+  -- The height of `q` is within `δ` of its clamp to `[0, 1]`.
   have hq : q ∈ T := by
-    refine hδT (Metric.mem_thickening_iff.2 ⟨(q.1, max 0 (min 1 q.2)),
-      ⟨hq₁, le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩, ?_⟩)
-    have hc : |q.2 - max 0 (min 1 q.2)| < δ := by
-      obtain ⟨h₁, h₂⟩ := hq₂
-      rcases le_total q.2 0 with h | h
-      · rw [min_eq_right (h.trans zero_le_one), max_eq_left h, sub_zero, abs_lt]
-        constructor <;> linarith
-      rcases le_total q.2 1 with h' | h'
-      · rwa [min_eq_right h', max_eq_right h, sub_self, abs_zero]
-      · rw [min_eq_left h', max_eq_right zero_le_one, abs_lt]
-        constructor <;> linarith
-    rw [Prod.dist_eq, dist_self, Real.dist_eq]
-    exact max_lt hδ hc
+    refine hδT ⟨mem_univ _, Metric.mem_thickening_iff.2 ⟨max 0 (min 1 q.2),
+      ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩, ?_⟩⟩
+    obtain ⟨h₁, h₂⟩ := hq₂
+    rw [Real.dist_eq]
+    rcases le_total q.2 0 with h | h
+    · rw [min_eq_right (h.trans zero_le_one), max_eq_left h, sub_zero, abs_lt]
+      constructor <;> linarith
+    rcases le_total q.2 1 with h' | h'
+    · rwa [min_eq_right h', max_eq_right h, sub_self, abs_zero]
+    · rw [min_eq_left h', max_eq_right zero_le_one, abs_lt]
+      constructor <;> linarith
   simp only [T, mem_iInter, Finset.mem_range] at hq
   obtain ⟨p, hp, hpq⟩ := hq j hj
   exact ⟨p, Ioo_subset_Icc_self hp.2, hpq⟩
@@ -259,20 +236,9 @@ private theorem exists_pos_forall_stripTwistChain_two_mul
         (fderiv ℝ (stripTwistChain φ 1 K (2 * j)) q (0, 1)).1 < 0 := by
   obtain ⟨η, hη, htwist⟩ := exists_pos_twist hφ hφs hD hadd
   obtain ⟨N, hN⟩ := exists_nat_one_div_lt hη
-  obtain ⟨δ, hδ, hcollar⟩ := exists_pos_collar hS (N + 1)
+  obtain ⟨δ, hδ, hcollar⟩ := exists_pos_collar hadd hS (N + 1)
   refine ⟨N + 1, N.succ_pos, δ, hδ, fun j hj q hq ↦ ?_⟩
-  -- The derivative of `N_j` is periodic in `x`, so it suffices to treat `q.1 ∈ [0, 1)`.
-  have hP : Periodic (fun x ↦ fderiv ℝ (stripTwistChain φ 1 (N + 1) (2 * j)) (x, q.2)) 1 :=
-    fun x ↦ by
-      have h := stripTwistChain_add_fst_of_forall (c := 1) hadd (show 2 * j < 2 * (N + 1) by omega)
-      dsimp only
-      rw [show ((x + 1, q.2) : ℝ × ℝ) = (x, q.2) + (1, 0) by simp, ← fderiv_comp_add_right,
-        funext h, fderiv_add_const]
-  have hfract := hP.sub_int_mul_eq ⌊q.1⌋ (x := q.1)
-  rw [mul_one, Int.self_sub_floor] at hfract
-  rw [← hfract]
-  obtain ⟨p, hp, hpq⟩ := hcollar j hj (Int.fract q.1, q.2)
-    ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩ hq
+  obtain ⟨p, hp, hpq⟩ := hcollar j hj q hq
   obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt (show 2 * j < 2 * (N + 1) by omega)
   have hst : |((j : ℝ) + 1) / ((N + 1 : ℕ) : ℝ) - j / ((N + 1 : ℕ) : ℝ)| < η := by
     rw [← sub_div, add_sub_cancel_left, abs_of_pos (by positivity)]
@@ -290,19 +256,18 @@ private theorem apply_symm_apply_fract
     (hadd : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p : ℝ × ℝ, φ t (p + (1, 0)) = φ t p + (1, 0)) {p : ℝ × ℝ}
     (hp : φ 1 ((φ 0).symm p) = p) :
     φ 1 ((φ 0).symm (Int.fract p.1, p.2)) = (Int.fract p.1, p.2) := by
-  have hG (x : ℝ × ℝ) : φ 1 ((φ 0).symm (x + (1, 0))) = φ 1 ((φ 0).symm x) + (1, 0) := by
-    have hsymm : (φ 0).symm (x + (1, 0)) = (φ 0).symm x + (1, 0) := by
-      rw [Homeomorph.symm_apply_eq, hadd 0 (left_mem_Icc.2 zero_le_one),
-        Homeomorph.apply_symm_apply]
-    rw [hsymm, hadd 1 (right_mem_Icc.2 zero_le_one)]
-  -- The displacement `x ↦ φ_1 (φ_0⁻¹ (x, y)) - (x, y)` is periodic in `x`.
-  have hP : Periodic (fun x ↦ φ 1 ((φ 0).symm (x, p.2)) - (x, p.2)) 1 := fun x ↦ by
-    simp only
-    rw [show ((x + 1, p.2) : ℝ × ℝ) = (x, p.2) + (1, 0) by simp, hG]
-    abel
-  have hfract := hP.sub_int_mul_eq ⌊p.1⌋ (x := p.1)
-  rw [mul_one, Int.self_sub_floor, Prod.mk.eta, hp, sub_self] at hfract
-  exact sub_eq_zero.1 hfract
+  -- `φ_1 ∘ φ_0⁻¹` commutes with the deck translation, since `φ_0` and `φ_1` do.
+  have h0 : Semiconj (φ 0) (· + ((1 : ℝ), (0 : ℝ))) (· + (1, 0)) :=
+    hadd 0 (left_mem_Icc.2 zero_le_one)
+  have h1 : Semiconj (φ 1) (· + ((1 : ℝ), (0 : ℝ))) (· + (1, 0)) :=
+    hadd 1 (right_mem_Icc.2 zero_le_one)
+  let G : (ℝ × ℝ) →+c[((1 : ℝ), (0 : ℝ)), ((1 : ℝ), (0 : ℝ))] (ℝ × ℝ) :=
+    ⟨φ 1 ∘ (φ 0).symm, h1.comp_left (h0.inverse_left (φ 0).left_inv (φ 0).right_inv)⟩
+  have hfract : ((Int.fract p.1, p.2) : ℝ × ℝ) = p + (-⌊p.1⌋) • ((1 : ℝ), (0 : ℝ)) := by
+    ext <;> simp [Int.fract, sub_eq_add_neg]
+  have := AddConstMapClass.map_add_zsmul G p (-⌊p.1⌋)
+  change φ 1 ((φ 0).symm _) = φ 1 ((φ 0).symm p) + _ at this
+  rw [hfract, this, hp]
 
 /-- **Two periodic chains of a fine twist chain.** Under the hypotheses of
 `TauCeti.exists_ne_fixedPoints_apply_symm_of_det_eq_one`, for the twist `c = 1` and a fine enough

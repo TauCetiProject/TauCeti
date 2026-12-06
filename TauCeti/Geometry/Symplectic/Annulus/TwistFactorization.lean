@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import Mathlib.Topology.Homeomorph.Defs
 public import TauCeti.Geometry.Symplectic.StripShear
+import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -411,6 +414,26 @@ theorem stripTwistChain_apply_snd
     simpa [stripShear_symm_apply] using hq
   · simp [stripTwistChain_two_mul_add_one, stripShear_apply]
 
+/-- The factors of the twist chain of a path of `Cⁿ` diffeomorphisms of the plane are `Cⁿ`. -/
+theorem contDiff_stripTwistChain {n : WithTop ℕ∞}
+    (hφ : ∀ t ∈ Icc (0 : ℝ) 1, ContDiff ℝ n (φ t))
+    (hφs : ∀ t ∈ Icc (0 : ℝ) 1, ContDiff ℝ n (φ t).symm) {k : ℕ} (hk : k < 2 * K) :
+    ContDiff ℝ n (stripTwistChain φ c K k) := by
+  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
+  · obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hk
+    rw [stripTwistChain_two_mul]
+    exact (stripShear c).symm.contDiff.comp ((hφ _ ht).comp (hφs _ hs))
+  · rw [stripTwistChain_two_mul_add_one]
+    exact (stripShear c).contDiff
+
+/-- The factors of the twist chain of a path of homeomorphisms of the plane are injective. -/
+theorem injective_stripTwistChain (k : ℕ) : Function.Injective (stripTwistChain φ c K k) := by
+  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
+  · rw [stripTwistChain_two_mul]
+    exact (stripShear c).symm.injective.comp ((φ _).injective.comp (φ _).symm.injective)
+  · rw [stripTwistChain_two_mul_add_one]
+    exact (stripShear c).injective
+
 section Boundary
 
 variable (hS : ∀ t ∈ Icc (0 : ℝ) 1, φ t '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1)
@@ -449,6 +472,23 @@ theorem stripTwistChain_add_fst
   · simp only [stripTwistChain_two_mul_add_one, stripShear_add_fst]
 
 end Boundary
+
+/-- **The factors of the twist chain commute with the deck translation** on the whole plane, when
+every `φ_t`, `t ∈ [0, 1]`, does. This is the whole-plane counterpart of
+`TauCeti.stripTwistChain_add_fst`. -/
+theorem stripTwistChain_add_fst_of_forall
+    (hadd : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p : ℝ × ℝ, φ t (p + (1, 0)) = φ t p + (1, 0)) {k : ℕ}
+    (hk : k < 2 * K) (p : ℝ × ℝ) :
+    stripTwistChain φ c K k (p + (1, 0)) = stripTwistChain φ c K k p + (1, 0) := by
+  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
+  · obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hk
+    -- `φ_(t_j)⁻¹` commutes with the deck translation since `φ_(t_j)` does.
+    have hsymm : (φ (j / K)).symm (p + (1, 0)) = (φ (j / K)).symm p + (1, 0) :=
+      (show Function.Semiconj (φ (j / K)) (· + (1, 0)) (· + (1, 0)) from hadd _ hs).inverse_left
+        (φ _).left_inv (φ _).right_inv p
+    simp only [stripTwistChain_two_mul, Function.comp_apply, hsymm, hadd _ ht, stripShear_symm,
+      stripShear_add_fst]
+  · simp only [stripTwistChain_two_mul_add_one, stripShear_add_fst]
 
 /-! ### Area and twist signs of the factors -/
 
