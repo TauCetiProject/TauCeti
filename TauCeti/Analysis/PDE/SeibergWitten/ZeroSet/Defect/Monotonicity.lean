@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.DifferentialForm.Monotonicity
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
+public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.Energy
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.Monotone
+public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Monotonicity
+import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Hermitian
+import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 
 /-!
-# Taubes's monotonicity inequality for the defect energy
+# Taubes's monotonicity inequality from the projected curvature equation
 
 In the large-parameter analysis of the Seiberg–Witten equations on a symplectic four-manifold, a
 solution at parameter `r` has normalized spinor `χ = α u₀ + β` and real curvature form `F = i F_a`,
@@ -21,35 +23,31 @@ and its defect energy on a set `B` is `E_r(B) = (r / 4) ∫_B |1 - |α|² - |β|
 
 `E(σ) ≤ (σ / 2) (1 + C₁ r^(-1/2)) E'(σ) + K σ⁴`,
 
-with constants independent of `r`, of the solution and of the centre. This file proves it in a
-flat chart, a Hermitian four-space with Kähler form `ω`, for every closed `C¹` two-form `F` and
-fields `α`, `β` satisfying, on a ball `B_R`, the inputs of Taubes's argument:
+with constants independent of `r`, of the solution and of the centre. In a flat chart, a Hermitian
+four-space with Kähler form `ω`, this file derives it for every closed `C¹` two-form `F` and
+continuous fields `α`, `β` (with values in any normed groups) satisfying, on a ball `B_R`, only the
+following inputs of Taubes's argument:
 
-* the projected curvature equation `⟪ω, F⟫ / 2 = (r / 8) (1 - |α|² + |β|²)` up to an error at
-  most `P`, which is the forcing and background term;
+* the `ω`-component of the curvature equation, `⟪ω, F⟫ / 2 = (r / 8) (1 - |α|² + |β|²)` up to an
+  error at most `P`, which is the forcing and background term;
 * `|α|² + |β|² ≤ 1 + C / r` and `r |β|² ≤ B`;
 * the coarse anti-self-dual bound `|F⁻| ≤ (r / (4 √2)) (1 + C₁ r^(-1/2)) w₊ + K₀`, where
   `w₊ = max (1 - |α|²) 0`.
 
-The conclusion holds at every radius `σ ∈ (0, R)` where `E` is differentiable
-(`TauCeti.SeibergWitten.toReal_defectMeasure_closedBall_le_mul_deriv_add`), hence at almost
-every such radius (`TauCeti.SeibergWitten.ae_toReal_defectMeasure_closedBall_le_mul_deriv_add`),
-with `K = (2 K₁ + C / 2 + 2 P) |B₁|`, `K₁ = (1 + C₁) B / 4 + B / 8 + P + K₀ / √2` and `|B₁|` the
-volume of the unit ball. This is the form of the hypothesis of the quadratic density bounds
-`TauCeti.exists_forall_measure_closedBall_le_of_ae_le` and
-`TauCeti.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_ae_le`, and of the limit theorem
-`TauCeti.SeibergWitten.exists_strictMono_tendsto_integral_defectMeasure_and_le_measure_closedBall`,
-with no curvature correction `1 + C σ` in the flat chart.
+The conclusion holds at every radius `σ ∈ (0, R)`, with
+`K = max (C / 2 + 2 P) K₁ (|S| / 2 + |B₁|)`, `K₁ = (1 + C₁) B / 4 + B / 8 + P + K₀ / √2`
+(`TauCeti.SeibergWitten.toReal_defectMeasure_closedBall_le_mul_deriv_add`). Unlike
+`TauCeti.SeibergWitten.measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq`, which is derived
+from it, the statement involves no spinor module: the rest of the self-dual part of the curvature
+equation is not used.
 
-The proof feeds two pointwise comparisons into the monotonicity inequality on balls
-(`TauCeti.setIntegral_closedBall_le_mul_of_hasDerivWithinAt`). With `d = (r / 4) |1 - |α|² - |β|²|`
-the defect density and `ε = C₁ r^(-1/2) ≤ C₁`, the curvature equation and the bound on `|χ|²` give
-`⟪ω, F⟫ ≥ d - C / 2 - 2 P`, and together with the anti-self-dual bound and `r |β|² ≤ B` they give
-`⟪ω, F⟫ / 2 + |F⁻| / √2 ≤ (1 + ε) d + K₁`. The ball inequality then bounds
-`E(σ) - (C / 2 + 2 P) |B_σ|` by `σ / 2` times the derivative of `(1 + ε) E(ρ) + K₁ |B_ρ|`.
-
-The inputs are hypotheses here: on a closed manifold they are Taubes's coarse a priori estimates
-for solutions, read in a chart.
+The proof feeds two pointwise comparisons into the monotonicity inequality for a density
+(`TauCeti.SeibergWitten.measure_closedBall_le_mul_deriv_add`). With
+`d = (r / 4) |1 - |α|² - |β|²|` the defect density and `ε = C₁ r^(-1/2) ≤ C₁`, the projected
+curvature equation and the bound on `|χ|²` give `⟪ω, F⟫ ≥ d - C / 2 - 2 P`. The largest value
+of the Hermitian part `F(v, J v)` on unit vectors is `⟪ω, F⟫ / 2 + |F⁻| / √2`
+(`TauCeti.AlmostComplexStructure.abs_hermitianForm_apply_self_sub_le`), which the anti-self-dual
+bound and `r |β|² ≤ B` bound by `(1 + ε) d + K₁`.
 
 ## References
 
@@ -61,7 +59,7 @@ public section
 
 noncomputable section
 
-open Metric MeasureTheory Module ContinuousAlternatingMap Filter
+open Metric MeasureTheory Module ContinuousAlternatingMap Set
 open scoped RealInnerProductSpace
 
 namespace TauCeti.SeibergWitten
@@ -71,36 +69,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {e : OrthonormalBasis (Fin 4) ℝ V} {J : AlmostComplexStructure V} {o : Orientation ℝ V (Fin 4)}
   (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3) (hkl : 2 + 2 = finrank ℝ V)
   (he : e.toBasis.orientation = o)
-  [MeasurableSpace V] [BorelSpace V] {G H : Type*} [NormedAddCommGroup G] [NormedAddCommGroup H]
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- The defect energy of a closed ball is the integral of the defect density over it, when `α`
-and `β` are continuous and `r ≥ 0`. -/
-private theorem defectMeasure_closedBall_eq_ofReal {α : V → G} {β : V → H} (hα : Continuous α)
-    (hβ : Continuous β) {r : ℝ} (hr : 0 ≤ r) (x₀ : V) (ρ : ℝ) :
-    defectMeasure volume r α β (closedBall x₀ ρ) =
-      ENNReal.ofReal (∫ x in closedBall x₀ ρ, r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2|) := by
-  have hd : Continuous fun x ↦ r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| := by fun_prop
-  rw [defectMeasure_apply, ofReal_integral_eq_lintegral_ofReal
-    (hd.continuousOn.integrableOn_compact (isCompact_closedBall x₀ ρ))
-    (Eventually.of_forall fun x ↦ by positivity)]
-
-/-- The lower comparison: if `k / 2` is `(r / 8) (1 - a + b)` up to `P` and `a + b ≤ 1 + C / r`,
-then `k` is at least the defect density `(r / 4) |1 - a - b|` minus `C / 2 + 2 P`. -/
-private theorem mul_abs_sub_le_of_abs_sub_le {k a b r C P : ℝ} (hr : 0 < r) (hb : 0 ≤ b)
-    (hC : 0 ≤ C) (hk : |k / 2 - r / 8 * (1 - a + b)| ≤ P) (hab : a + b ≤ 1 + C / r) :
-    r / 4 * |1 - a - b| - (C / 2 + 2 * P) ≤ k := by
-  have h₁ := (abs_le.1 hk).1
-  have h₀ : 0 ≤ r * b := mul_nonneg hr.le hb
-  have h₂ : r * (a + b - 1) ≤ C := by
-    have h := mul_le_mul_of_nonneg_left hab hr.le
-    have hrC : r * (C / r) = C := mul_div_cancel₀ C hr.ne'
-    nlinarith
-  rcases le_total 0 (1 - a - b) with h | h
-  · rw [abs_of_nonneg h]
-    nlinarith
-  · rw [abs_of_nonpos h]
-    nlinarith
+  [MeasurableSpace V] [BorelSpace V] {μ : Measure V} [μ.IsAddHaarMeasure]
+  {G H : Type*} [NormedAddCommGroup G] [NormedAddCommGroup H]
 
 /-- The upper comparison: if `k / 2` is `(r / 8) (1 - a + b)` up to `P`, `r b ≤ B` and
 `n ≤ (r / (4 √2)) (1 + ε) max (1 - a) 0 + K₀` with `0 ≤ ε ≤ C₁`, then `k / 2 + n / √2` is at most
@@ -116,8 +86,9 @@ private theorem div_two_add_div_sqrt_two_le {k n a b r ε C₁ B P K₀ : ℝ} (
   have h₃ : n / √2 ≤ r / 8 * (1 + ε) * max (1 - a) 0 + K₀ / √2 := by
     refine (div_le_div_of_nonneg_right hn (Real.sqrt_nonneg 2)).trans_eq ?_
     have h2 : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
-    field_simp
-    linear_combination (-4 * r * (1 + ε) * max (1 - a) 0) * h2
+    have hs : r / (4 * √2) / √2 = r / 8 := by rw [div_div, mul_assoc, h2]; norm_num
+    rw [add_div, ← hs]
+    ring
   have h₄ : (1 + ε) * (r * b) ≤ (1 + C₁) * B :=
     mul_le_mul (by linarith) hrb (by positivity) (by linarith)
   have h₅ : (1 + ε) * (r / 4 * (1 - a - b)) ≤ (1 + ε) * (r / 4 * |1 - a - b|) :=
@@ -132,139 +103,71 @@ private theorem div_two_add_div_sqrt_two_le {k n a b r ε C₁ B P K₀ : ℝ} (
     have h₇ : r * (1 - a) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hr.le (by linarith)
     nlinarith
 
-/-- In dimension four, if `E(ρ) = ∫_{B_ρ} d` has derivative `E'` at `σ > 0`, then
-`ρ ↦ ∫_{B_ρ} (a d + K₁) = a E(ρ) + K₁ ρ⁴ |B₁|` has derivative `a E' + 4 K₁ σ³ |B₁|` there. -/
-private theorem hasDerivAt_setIntegral_closedBall_mul_add {d : V → ℝ} (hdc : Continuous d)
-    {x₀ : V} {σ a K₁ e : ℝ} (hσ : 0 < σ)
-    (hd : HasDerivAt (fun ρ ↦ ∫ x in closedBall x₀ ρ, d x) e σ) :
-    HasDerivAt (fun ρ ↦ ∫ x in closedBall x₀ ρ, (a * d x + K₁))
-      (a * e + K₁ * (4 * σ ^ 3 * volume.real (ball (0 : V) 1))) σ := by
-  set v := volume.real (ball (0 : V) 1)
-  have hG (ρ : ℝ) (hρ : 0 ≤ ρ) : ∫ x in closedBall x₀ ρ, (a * d x + K₁) =
-      a * (∫ x in closedBall x₀ ρ, d x) + K₁ * (ρ ^ 4 * v) := by
-    rw [integral_add ((hdc.continuousOn.integrableOn_compact (isCompact_closedBall x₀ ρ)).const_mul
-      _) (integrableOn_const measure_closedBall_lt_top.ne), integral_const_mul, setIntegral_const,
-      Measure.addHaar_real_closedBall _ _ hρ, (Fact.out : finrank ℝ V = 4), smul_eq_mul,
-      mul_comm (ρ ^ 4 * v)]
-  have hp : HasDerivAt (fun ρ : ℝ ↦ ρ ^ 4 * v) (4 * σ ^ 3 * v) σ := by
-    simpa using (hasDerivAt_pow 4 σ).mul_const v
-  exact ((hd.const_mul a).add (hp.const_mul K₁)).congr_of_eventuallyEq
-    ((lt_mem_nhds hσ).mono fun ρ hρ ↦ by simp only [Pi.add_apply]; exact hG ρ hρ.le)
-
 include h₀ h₂ hkl he in
 /-- **Taubes's monotonicity inequality for the defect energy.** Let `F` be a closed `C¹` two-form
-on a Hermitian four-space, with Kähler form `ω` and anti-self-dual part `F⁻`, and let `α`, `β` be
-continuous. Suppose that, on the ball `B_R` about `x₀`, for some `r ≥ 1`:
+field on the ball `B_R = ball x₀ R` of a Hermitian four-space, with Kähler form `ω` and
+anti-self-dual part `F⁻ = (F - ⋆F) / 2`, and let `α`, `β` be continuous on `B_R`. Suppose that on
+`B_R`, for some `r ≥ 1`:
 
 * `|⟪ω, F⟫ / 2 - (r / 8) (1 - |α|² + |β|²)| ≤ P`,
 * `|α|² + |β|² ≤ 1 + C / r` and `r |β|² ≤ B`,
 * `|F⁻| ≤ (r / (4 √2)) (1 + C₁ / √r) max (1 - |α|²) 0 + K₀`,
 
-with `C, C₁, K₀ ≥ 0`. Then the defect energy `E(ρ) = E_r(B_ρ)` satisfies
+with `C, C₁ ≥ 0`. Then the defect energy `E(ρ) = E_r(B_ρ)` satisfies, at every `σ ∈ (0, R)`,
 
-`E(σ) ≤ (σ / 2) (1 + C₁ / √r) E'(σ) + K σ⁴`
+`E(σ) ≤ (σ / 2) (1 + C₁ / √r) E'(σ) + K σ⁴`,
 
-at every `σ ∈ (0, R)` where `E` is differentiable, with
-`K = (2 ((1 + C₁) B / 4 + B / 8 + P + K₀ / √2) + C / 2 + 2 P) |B₁|`, which does not depend on `r`,
-on the fields or on `x₀`. -/
+with `K = max (C / 2 + 2 P) ((1 + C₁) B / 4 + B / 8 + P + K₀ / √2) (|S| / 2 + |B₁|)`, which does
+not depend on `r`, on the fields or on `x₀`. -/
 theorem toReal_defectMeasure_closedBall_le_mul_deriv_add {F : V → V [⋀^Fin 2]→L[ℝ] ℝ}
-    (hF : ContDiff ℝ 1 F) (hdF : ∀ x, extDeriv F x = 0) {α : V → G} {β : V → H}
-    (hα : Continuous α) (hβ : Continuous β) {x₀ : V} {r R C B P C₁ K₀ : ℝ} (hr : 1 ≤ r)
-    (hC : 0 ≤ C) (hC₁ : 0 ≤ C₁) (hK₀ : 0 ≤ K₀)
-    (hcurv : ∀ x ∈ closedBall x₀ R, |⟪J.kahlerForm, (alternatingFormEquiv V 2).symm (F x)⟫ / 2 -
+    {α : V → G} {β : V → H} {x₀ : V} {r R C B P C₁ K₀ σ : ℝ} (hr : 1 ≤ r) (hC : 0 ≤ C)
+    (hC₁ : 0 ≤ C₁) (hF : ∀ x ∈ ball x₀ R, ContDiffAt ℝ 1 F x)
+    (hdF : ∀ x ∈ ball x₀ R, extDeriv F x = 0)
+    (hα : ContinuousOn α (ball x₀ R)) (hβ : ContinuousOn β (ball x₀ R))
+    (hcurv : ∀ x ∈ ball x₀ R, |⟪J.kahlerForm, (alternatingFormEquiv V 2).symm (F x)⟫ / 2 -
       r / 8 * (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2)| ≤ P)
-    (hχ : ∀ x ∈ closedBall x₀ R, ‖α x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + C / r)
-    (hβB : ∀ x ∈ closedBall x₀ R, r * ‖β x‖ ^ 2 ≤ B)
-    (hasd : ∀ x ∈ closedBall x₀ R, ‖(2⁻¹ : ℝ) • ((alternatingFormEquiv V 2).symm (F x) -
+    (hχ : ∀ x ∈ ball x₀ R, ‖α x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + C / r)
+    (hβB : ∀ x ∈ ball x₀ R, r * ‖β x‖ ^ 2 ≤ B)
+    (hasd : ∀ x ∈ ball x₀ R, ‖(2⁻¹ : ℝ) • ((alternatingFormEquiv V 2).symm (F x) -
         o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (F x)))‖ ≤
       r / (4 * √2) * (1 + C₁ / √r) * max (1 - ‖α x‖ ^ 2) 0 + K₀)
-    {σ : ℝ} (hσ : 0 < σ) (hσR : σ < R)
-    (hd : DifferentiableAt ℝ (fun ρ ↦ (defectMeasure volume r α β (closedBall x₀ ρ)).toReal) σ) :
-    (defectMeasure volume r α β (closedBall x₀ σ)).toReal ≤
+    (hσ : σ ∈ Ioo 0 R) :
+    (defectMeasure μ r α β (closedBall x₀ σ)).toReal ≤
       σ / 2 * (1 + C₁ / √r) *
-          deriv (fun ρ ↦ (defectMeasure volume r α β (closedBall x₀ ρ)).toReal) σ +
-        (2 * ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2) + C / 2 + 2 * P) *
-          volume.real (ball (0 : V) 1) * σ ^ 4 := by
-  set d : V → ℝ := fun x ↦ r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2|
-  set E := fun ρ ↦ (defectMeasure volume r α β (closedBall x₀ ρ)).toReal with hE_def
-  set ε := C₁ / √r
-  set K₁ := (1 + C₁) * B / 4 + B / 8 + P + K₀ / √2
-  set c := C / 2 + 2 * P with hc_def
-  set v := volume.real (ball (0 : V) 1)
+          deriv (fun ρ ↦ (defectMeasure μ r α β (closedBall x₀ ρ)).toReal) σ +
+        max (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2) *
+          (μ.toSphere.real univ / 2 + μ.real (ball (0 : V) 1)) * σ ^ 4 := by
+  set K := max (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)
   have hr0 : 0 < r := by linarith
-  have hεC : ε ≤ C₁ := div_le_self hC₁ (Real.one_le_sqrt.2 hr)
-  have hx₀ : x₀ ∈ closedBall x₀ R := mem_closedBall_self (hσ.trans hσR).le
-  have hB : 0 ≤ B := (by positivity : 0 ≤ r * ‖β x₀‖ ^ 2).trans (hβB x₀ hx₀)
-  have hP : 0 ≤ P := (abs_nonneg _).trans (hcurv x₀ hx₀)
-  have hdc : Continuous d := by fun_prop
-  have hd0 (x : V) : 0 ≤ d x := by positivity
-  have hE (ρ : ℝ) : E ρ = ∫ x in closedBall x₀ ρ, d x := by
-    simp only [hE_def, defectMeasure_closedBall_eq_ofReal hα hβ hr0.le]
-    exact ENNReal.toReal_ofReal (setIntegral_nonneg measurableSet_closedBall fun x _ ↦ hd0 x)
-  have hvol (ρ : ℝ) (hρ : 0 ≤ ρ) : volume.real (closedBall x₀ ρ) = ρ ^ 4 * v := by
-    rw [Measure.addHaar_real_closedBall _ _ hρ, (Fact.out : finrank ℝ V = 4)]
-  -- The curvature equation and the bound on `|χ|²` bound `⟪ω, F⟫` below by `d - c`, and the
-  -- anti-self-dual bound and `r |β|² ≤ B` bound the largest Hermitian value by `(1 + ε) d + K₁`.
-  have hf (x : V) (hx : x ∈ closedBall x₀ R) :
-      d x - c ≤ ⟪J.kahlerForm, (alternatingFormEquiv V 2).symm (F x)⟫ :=
-    mul_abs_sub_le_of_abs_sub_le hr0 (by positivity) hC (hcurv x hx) (hχ x hx)
-  have hg (x : V) (hx : x ∈ closedBall x₀ R) :
-      ⟪J.kahlerForm, (alternatingFormEquiv V 2).symm (F x)⟫ / 2 +
-        ‖(2⁻¹ : ℝ) • ((alternatingFormEquiv V 2).symm (F x) -
-          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (F x)))‖ / √2 ≤ (1 + ε) * d x + K₁ :=
-    div_two_add_div_sqrt_two_le hr0 (by positivity) (by positivity) hεC (hcurv x hx) (hβB x hx)
+  have hε : 0 ≤ C₁ / √r := by positivity
+  have hεC : C₁ / √r ≤ C₁ := div_le_self hC₁ (Real.one_le_sqrt.2 hr)
+  -- The Kähler component of `F x` is `⟪ω, F x⟫`.
+  have hkahler (x : V) : F x ![e 0, e 1] + F x ![e 2, e 3] =
+      ⟪J.kahlerForm, (alternatingFormEquiv V 2).symm (F x)⟫ := by
+    rw [real_inner_comm, AlmostComplexStructure.kahlerForm_eq_ιMulti_add_ιMulti h₀ h₂,
+      inner_add_right, inner_alternatingFormEquiv_symm_ιMulti,
+      inner_alternatingFormEquiv_symm_ιMulti]
+  -- The curvature equation and the bound on `|χ|²` bound `⟪ω, F⟫` below by the defect density.
+  have hω (x : V) (hx : x ∈ ball x₀ R) :
+      r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ≤ F x ![e 0, e 1] + F x ![e 2, e 3] + K := by
+    rw [hkahler]
+    linarith [mul_abs_one_sub_sub_le hr0 hC (sq_nonneg ‖β x‖) (hχ x hx), (abs_le.1 (hcurv x hx)).1,
+      le_max_left (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)]
+  -- The largest Hermitian value `⟪ω, F⟫ / 2 + ‖F⁻‖ / √2` is bounded by the defect density.
+  have hB (x : V) (hx : x ∈ ball x₀ R) (v : V) : F x ![v, J v] ≤
+      ((1 + C₁ / √r) * (r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2|) + K) * ‖v‖ ^ 2 := by
+    have h := (abs_le.1 (AlmostComplexStructure.abs_hermitianForm_apply_self_sub_le h₀ h₂ hkl he
+      ((alternatingFormEquiv V 2).symm (F x)) v)).2
+    rw [AlmostComplexStructure.hermitianForm_apply_self, inner_alternatingFormEquiv_symm_ιMulti]
+      at h
+    have hg := div_two_add_div_sqrt_two_le hr0 (by positivity) hε hεC (hcurv x hx) (hβB x hx)
       (hasd x hx)
-  have hK₁ : 0 ≤ K₁ := by positivity
-  -- `G(ρ) = ∫_{B_ρ} ((1 + ε) d + K₁) = (1 + ε) E(ρ) + K₁ ρ⁴ |B₁|` near `σ`.
-  have hint (ρ : ℝ) : IntegrableOn d (closedBall x₀ ρ) :=
-    hdc.continuousOn.integrableOn_compact (isCompact_closedBall x₀ ρ)
-  have hconst (ρ a : ℝ) : IntegrableOn (fun _ : V ↦ a) (closedBall x₀ ρ) :=
-    integrableOn_const measure_closedBall_lt_top.ne
-  have hderiv := hasDerivAt_setIntegral_closedBall_mul_add hdc (a := 1 + ε) (K₁ := K₁) hσ
-    (e := deriv E σ) (by rw [← funext hE]; exact hd.hasDerivAt)
-  have key := setIntegral_closedBall_le_mul_of_hasDerivWithinAt h₀ h₂ hkl he hF hdF
-    (f := fun x ↦ d x - c) (g := fun x ↦ (1 + ε) * d x + K₁) hσ hσR (by positivity : 0 ≤ c)
-    ((hint R).sub (hconst R c)) ((hint R).const_mul _ |>.add (hconst R K₁))
-    hf (fun x _ ↦ by linarith [hd0 x]) hg
-    (fun x _ ↦ add_nonneg (mul_nonneg (by positivity) (hd0 x)) hK₁) hderiv.hasDerivWithinAt
-  rw [integral_sub (hint σ) (hconst σ c), setIntegral_const, hvol σ hσ.le, ← hE,
-    smul_eq_mul] at key
-  have hσ4 : σ / 2 * ((1 + ε) * deriv E σ + K₁ * (4 * σ ^ 3 * v)) =
-      σ / 2 * (1 + ε) * deriv E σ + 2 * K₁ * v * σ ^ 4 := by ring
-  rw [hσ4, hc_def] at key
-  linarith
-
-include h₀ h₂ hkl he in
-/-- **Taubes's monotonicity inequality for the defect energy, almost everywhere.** Under the
-hypotheses of `TauCeti.SeibergWitten.toReal_defectMeasure_closedBall_le_mul_deriv_add`, the
-defect energy `E(ρ) = E_r(B_ρ)` is nondecreasing, so differentiable at almost every radius, and
-
-`E(σ) ≤ (σ / 2) (1 + C₁ / √r) E'(σ) + K σ⁴`
-
-for almost every `σ ∈ (0, R)`. -/
-theorem ae_toReal_defectMeasure_closedBall_le_mul_deriv_add {F : V → V [⋀^Fin 2]→L[ℝ] ℝ}
-    (hF : ContDiff ℝ 1 F) (hdF : ∀ x, extDeriv F x = 0) {α : V → G} {β : V → H}
-    (hα : Continuous α) (hβ : Continuous β) {x₀ : V} {r R C B P C₁ K₀ : ℝ} (hr : 1 ≤ r)
-    (hC : 0 ≤ C) (hC₁ : 0 ≤ C₁) (hK₀ : 0 ≤ K₀)
-    (hcurv : ∀ x ∈ closedBall x₀ R, |⟪J.kahlerForm, (alternatingFormEquiv V 2).symm (F x)⟫ / 2 -
-      r / 8 * (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2)| ≤ P)
-    (hχ : ∀ x ∈ closedBall x₀ R, ‖α x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + C / r)
-    (hβB : ∀ x ∈ closedBall x₀ R, r * ‖β x‖ ^ 2 ≤ B)
-    (hasd : ∀ x ∈ closedBall x₀ R, ‖(2⁻¹ : ℝ) • ((alternatingFormEquiv V 2).symm (F x) -
-        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (F x)))‖ ≤
-      r / (4 * √2) * (1 + C₁ / √r) * max (1 - ‖α x‖ ^ 2) 0 + K₀) :
-    ∀ᵐ σ, σ ∈ Set.Ioo 0 R →
-      (defectMeasure volume r α β (closedBall x₀ σ)).toReal ≤
-        σ / 2 * (1 + C₁ / √r) *
-            deriv (fun ρ ↦ (defectMeasure volume r α β (closedBall x₀ ρ)).toReal) σ +
-          (2 * ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2) + C / 2 + 2 * P) *
-            volume.real (ball (0 : V) 1) * σ ^ 4 := by
-  have hmono : Monotone fun ρ ↦ (defectMeasure volume r α β (closedBall x₀ ρ)).toReal :=
-    fun ρ ρ' h ↦ ENNReal.toReal_mono
-      (by rw [defectMeasure_closedBall_eq_ofReal hα hβ (by linarith)]; exact ENNReal.ofReal_ne_top)
-      (measure_mono (closedBall_subset_closedBall h))
-  filter_upwards [hmono.ae_differentiableAt] with σ hσd hσ
-  exact toReal_defectMeasure_closedBall_le_mul_deriv_add h₀ h₂ hkl he hF hdF hα hβ hr hC hC₁ hK₀
-    hcurv hχ hβB hasd hσ.1 hσ.2 hσd
+    have hK := le_max_right (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)
+    nlinarith [sq_nonneg ‖v‖]
+  have hd : ContinuousOn (fun x ↦ r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2|) (ball x₀ R) :=
+    continuousOn_const.mul ((continuousOn_const.sub (hα.norm.pow 2)).sub (hβ.norm.pow 2)).abs
+  rw [defectMeasure_def]
+  exact measure_closedBall_le_mul_deriv_add (μ := μ) h₀ h₂ hF hdF hd (fun x _ ↦ by positivity) hω
+    (fun x hx ↦ hB x (sphere_subset_closedBall.trans (closedBall_subset_ball hσ.2) hx)) hσ
 
 end TauCeti.SeibergWitten
