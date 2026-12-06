@@ -200,17 +200,25 @@ theorem LSeries_eulerProduct_hasProd_satakeParameters (f : Newform N k) {s : ℂ
 
 /-! ### The Satake angle -/
 
+/-- At a good prime, the nebentypus evaluated on the residue class of the prime relates
+the coefficient to its complex conjugate. -/
+theorem qExpansion_coeff_eq_χ_mul_conj (f : Newform N k) {p : ℕ} (hp : p.Prime)
+    (hpN : p.Coprime N) :
+    (qExpansion 1 f.toCuspForm).coeff p =
+      (f.χ (ZMod.unitOfCoprime p hpN) : ℂ) * conj ((qExpansion 1 f.toCuspForm).coeff p) := by
+  have hcoeff := f.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN
+  simp only [PNat.mk_coe] at hcoeff
+  rw [hcoeff]
+  exact f.toEigenformAwayFromLevel.eigenvalue_eq_mul_conj hp hpN
+
 /-- **The coefficients of a newform are real up to the nebentypus**: at a prime `p ∤ N`,
 `a_p = χ(p) · conj a_p`. In particular `a_p` is real when `χ(p) = 1`. -/
 theorem qExpansion_coeff_eq_dirichletLift_mul_conj (f : Newform N k) {p : ℕ} (hp : p.Prime)
     (hpN : p.Coprime N) :
     (qExpansion 1 f.toCuspForm).coeff p =
       f.dirichletLift p * conj ((qExpansion 1 f.toCuspForm).coeff p) := by
-  have hcoeff := f.toEigenformAwayFromLevel.qExpansion_coeff_eq_eigenvalue f.isNorm
-    ⟨p, hp.pos⟩ hpN
-  rw [PNat.mk_coe] at hcoeff
-  rw [hcoeff, f.dirichletLift_apply_of_coprime hpN]
-  exact f.toEigenformAwayFromLevel.eigenvalue_eq_mul_conj hp hpN
+  rw [f.dirichletLift_apply_of_coprime hpN]
+  exact f.qExpansion_coeff_eq_χ_mul_conj hp hpN
 
 /-- At a prime with `χ(p) = 1`, the `p`-th coefficient of a newform is real. -/
 theorem conj_qExpansion_coeff_eq_self_of_dirichletLift_eq_one (f : Newform N k) {p : ℕ}
