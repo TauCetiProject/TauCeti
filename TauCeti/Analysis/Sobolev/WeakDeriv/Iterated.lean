@@ -31,7 +31,9 @@ The definition follows `TauCeti.HasWeakLineDerivOn`, the case `n = 1`: completen
 local integrability are part of the definition, and `μ` is an arbitrary measure. Iterated weak
 derivatives are unique almost everywhere on `Ω` (`TauCeti.HasWeakIteratedLineDerivOn.ae_eq`),
 linear, and compose with first-order weak derivatives on either side
-(`TauCeti.HasWeakIteratedLineDerivOn.cons`, `TauCeti.HasWeakIteratedLineDerivOn.snoc`).
+(`TauCeti.HasWeakIteratedLineDerivOn.cons`, `TauCeti.HasWeakIteratedLineDerivOn.snoc`). For an
+additive Haar measure, a `Cⁿ` function on `Ω` has its classical iterated derivative as iterated weak
+derivative (`ContDiffOn.hasWeakIteratedLineDerivOn_iteratedFDeriv`).
 
 On the whole space, for `u ∈ Lᵖ` and `u' ∈ L^q` with `1 ≤ p, q ≤ ∞` and a measure of temperate
 growth on a finite-dimensional space, testing against compactly supported smooth functions is
@@ -51,6 +53,8 @@ distributions and Fourier multipliers.
 * `TauCeti.HasWeakIteratedLineDerivOn.ae_eq`: uniqueness almost everywhere on `Ω`.
 * `TauCeti.HasWeakIteratedLineDerivOn.cons`, `TauCeti.HasWeakIteratedLineDerivOn.snoc`:
   composition with a first-order weak derivative.
+* `ContDiffOn.hasWeakIteratedLineDerivOn_iteratedFDeriv`: a `Cⁿ` function has its classical
+  iterated derivative as iterated weak derivative.
 * `TauCeti.hasWeakIteratedLineDerivOn_top_iff_schwartzMap`: Schwartz tests on the whole space.
 
 ## References
@@ -312,6 +316,47 @@ theorem hasWeakIteratedLineDerivOn_fin_zero_iff (v : Fin 0 → E) :
 
 end Uniqueness
 
+/-! ### Classical derivatives -/
+
+section Classical
+
+variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] [CompleteSpace F]
+  {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- **A `Cⁿ` function is weakly differentiable to order `n`**, with iterated weak derivative along
+`v` its classical one `x ↦ iteratedFDeriv ℝ n u x v`, for an additive Haar measure `μ`. Only
+smoothness inside the open set `Ω` is used. The proof is an induction with
+`TauCeti.HasWeakIteratedLineDerivOn.cons`, using the symmetry of classical iterated derivatives. -/
+theorem _root_.ContDiffOn.hasWeakIteratedLineDerivOn_iteratedFDeriv {u : E → F}
+    (hu : ContDiffOn ℝ n u Ω) (v : Fin n → E) :
+    HasWeakIteratedLineDerivOn μ Ω u (fun x => iteratedFDeriv ℝ n u x v) v := by
+  induction n generalizing u with
+  | zero =>
+    simpa using hasWeakIteratedLineDerivOn_self (μ := μ)
+      (hu.continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet) v
+  | succ n ih =>
+    have hD : ContDiffOn ℝ n (fderiv ℝ u) Ω := hu.fderiv_of_isOpen Ω.isOpen (by simp)
+    have h := HasWeakIteratedLineDerivOn.cons
+      (hasWeakFDerivOn_iff.1 ((hu.of_le (by simp)).hasWeakFDerivOn_fderiv (μ := μ)) (v 0))
+      (ih (hD.clm_apply contDiffOn_const) (Fin.tail v))
+    rw [Fin.cons_self_tail] at h
+    refine h.congr_ae_deriv (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx => ?_)
+    have hx' := Ω.isOpen.mem_nhds hx
+    -- Rotate the directions so that `v 0` is differentiated last.
+    have hrot : Fin.snoc (Fin.tail v) (v 0) = v ∘ finRotate (n + 1) := by
+      rw [Fin.snoc_eq_cons_rotate, Fin.cons_self_tail]
+      rfl
+    dsimp only
+    rw [← (hu.contDiffAt hx').iteratedFDeriv_comp_perm_of_minSmoothness_le (by simp) v
+        (finRotate (n + 1)), ← hrot, iteratedFDeriv_succ_apply_right, Fin.init_snoc,
+      Fin.snoc_last]
+    -- Evaluating at `v 0` commutes with `iteratedFDeriv`; both sides agree up to unfolding
+    -- `ContinuousLinearMap.apply` and `ContinuousLinearMap.compContinuousMultilinearMap`.
+    exact DFunLike.congr_fun ((ContinuousLinearMap.apply ℝ F (v 0)).iteratedFDeriv_comp_left
+      (hD.contDiffAt hx') le_rfl) (Fin.tail v)
+
+end Classical
+
 /-! ### Schwartz tests on the whole space -/
 
 section Schwartz
@@ -329,20 +374,20 @@ identity holds for every real Schwartz function. No intermediate derivative is a
 Both sides of the identity are continuous for the Schwartz topology, since `u` and `u'` pair
 continuously with Schwartz functions, and compactly supported Schwartz functions are dense. -/
 theorem hasWeakIteratedLineDerivOn_top_iff_schwartzMap [CompleteSpace F] {p q : ℝ≥0∞}
-    [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hu : MemLp u p μ) (hu' : MemLp u' q μ) :
+    (hp : 1 ≤ p) (hq : 1 ≤ q) (hu : MemLp u p μ) (hu' : MemLp u' q μ) :
     HasWeakIteratedLineDerivOn μ ⊤ u u' v ↔
       ∀ φ : 𝓢(E, ℝ), ∫ x, (∂^{v} φ) x • u x ∂μ = (-1 : ℝ) ^ n • ∫ x, φ x • u' x ∂μ := by
   have := Measure.HasTemperateGrowth.isFiniteMeasureOnCompacts μ
-  have hloc := (hu.locallyIntegrable Fact.out).locallyIntegrableOn (⊤ : Opens E)
-  have hloc' := (hu'.locallyIntegrable Fact.out).locallyIntegrableOn (⊤ : Opens E)
+  have hloc := (hu.locallyIntegrable hp).locallyIntegrableOn (⊤ : Opens E)
+  have hloc' := (hu'.locallyIntegrable hq).locallyIntegrableOn (⊤ : Opens E)
   simp_rw [hasWeakIteratedLineDerivOn_iff hloc hloc',
     SchwartzMap.iteratedLineDerivOp_eq_iteratedFDeriv]
   refine ⟨fun h => SchwartzMap.dense_hasCompactSupport.induction
     (fun φ hφ => h φ (φ.smooth ⊤) hφ (by simp)) (isClosed_eq ?_ ?_),
     fun h φ hφ hφc _ => h (hφc.toSchwartzMap hφ)⟩
   · simp_rw [← SchwartzMap.iteratedLineDerivOp_eq_iteratedFDeriv]
-    exact hu.continuous_integral_schwartzMap_smul.comp (continuous_iteratedLineDerivOp v)
-  · exact hu'.continuous_integral_schwartzMap_smul.const_smul _
+    exact (hu.continuous_integral_schwartzMap_smul hp).comp (continuous_iteratedLineDerivOp v)
+  · exact (hu'.continuous_integral_schwartzMap_smul hq).const_smul _
 
 end Schwartz
 

@@ -41,7 +41,9 @@ by a smooth bump and taking a support-preserving smooth approximation produces a
 approximant (`Continuous.exists_schwartzMap_norm_sub_le`).
 
 In `L²`, the pairing `∫ ⟪χ, h⟫` of a Schwartz function `χ` with `h ∈ L²` is the `L²` inner product
-`⟪χ, h⟫` of the class of `χ` with `h` (`SchwartzMap.integral_inner_eq_inner_toLp`).
+`⟪χ, h⟫` of the class of `χ` with `h` (`SchwartzMap.integral_inner_eq_inner_toLp`). More generally,
+for `u ∈ Lᵖ(μ)`, `1 ≤ p ≤ ∞`, the pairing `φ ↦ ∫ φ • u` is continuous on `𝓢(E, 𝕜)` for any
+`RCLike 𝕜` (`MeasureTheory.MemLp.continuous_integral_schwartzMap_smul`).
 
 Every classical derivative of a Schwartz function lies in `Lᵖ(μ)`
 (`SchwartzMap.memLp_iteratedFDeriv`), by the decay bounds of the Schwartz seminorms. Hence a
@@ -63,6 +65,8 @@ functions has derivatives bounded in `Lᵖ(Ω)` by `∑ⱼ ‖Lⱼ‖ ‖Dᵃ G�
   function lies in the `L^∞(μ)` closure of the Schwartz functions iff it vanishes at infinity.
 * `SchwartzMap.integral_inner_eq_inner_toLp`: the pairing `∫ ⟪χ, h⟫` of a Schwartz function with
   `h ∈ L²` is the `L²` inner product.
+* `MeasureTheory.MemLp.continuous_integral_schwartzMap_smul`: for `u ∈ Lᵖ(μ)`, `1 ≤ p ≤ ∞`, the
+  pairing `φ ↦ ∫ φ • u` is continuous on the Schwartz functions.
 * `SchwartzMap.memLp_iteratedFDeriv`: the derivatives of a Schwartz function are in `Lᵖ`.
 * `SchwartzMap.lpNorm_iteratedFDeriv_restrict_le_sum`: on an open set where a function agrees with
   a real-linear combination `∑ⱼ Lⱼ ∘ Gⱼ` of Schwartz functions, its derivatives are bounded in `Lᵖ`
@@ -316,18 +320,20 @@ section Pairing
 variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [RCLike 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] {μ : Measure E} [μ.HasTemperateGrowth] {p : ℝ≥0∞}
-  [Fact (1 ≤ p)]
 
 /-- **Pairing a Schwartz function with an `Lᵖ` function is continuous.** For `u ∈ Lᵖ(μ)`,
 `1 ≤ p ≤ ∞`, the pairing `φ ↦ ∫ φ • u` is continuous on the Schwartz functions: it is Hölder's
 pairing of `u` with the class of `φ` in the conjugate space `L^q(μ)`, into which the Schwartz
-functions embed continuously. -/
+functions embed continuously. This generalises the construction of
+`MeasureTheory.Lp.toTemperedDistribution` from `ℂ` to any `RCLike 𝕜`, and from the class of `u` in
+`Lᵖ(μ)` to a function `u` with `MemLp u p μ`. -/
 theorem _root_.MeasureTheory.MemLp.continuous_integral_schwartzMap_smul {u : E → F}
-    (hu : MemLp u p μ) : Continuous fun φ : 𝓢(E, 𝕜) ↦ ∫ x, φ x • u x ∂μ := by
+    (hu : MemLp u p μ) (hp : 1 ≤ p) : Continuous fun φ : 𝓢(E, 𝕜) ↦ ∫ x, φ x • u x ∂μ := by
   by_cases hF : CompleteSpace F
   swap
   · simpa only [integral_of_not_completeSpace hF] using continuous_const
-  have := ENNReal.HolderConjugate.inv_one_sub_inv' (Fact.out : 1 ≤ p)
+  have : Fact (1 ≤ p) := ⟨hp⟩
+  have := ENNReal.HolderConjugate.inv_one_sub_inv' hp
   have : Fact (1 ≤ (1 - p⁻¹)⁻¹) := by simp [fact_iff]
   refine (((ContinuousLinearMap.lsmul 𝕜 𝕜).flip.lpPairing μ p (1 - p⁻¹)⁻¹ (hu.toLp u)).comp
     (toLpCLM 𝕜 𝕜 (1 - p⁻¹)⁻¹ μ)).continuous.congr fun φ ↦ ?_
