@@ -70,6 +70,8 @@ the centralizer of `E_∞(A)`, and with it the center of `GL_∞(A)`, is trivial
   inclusion `Fin m ↪ Fin n` of the first `m` indices.
 * `TauCeti.stabilizeGL_extendGL_succEmb`: the stabilization `g ↦ diag(g, 1)` commutes with the
   lower inclusion `g ↦ diag(1, g)`.
+* `TauCeti.coe_extendGL_succEmb_mulVec`: the lower inclusion `g ↦ diag(1, g)` acts on column
+  vectors through their last coordinates.
 * `TauCeti.StableGeneralLinearGroup.mem_elementarySubgroup_iff`: an element of `GL_∞(A)` is
   stably elementary exactly when it is represented by an elementary matrix of some size.
 * `TauCeti.StableGeneralLinearGroup.elementarySubgroup_normal`: `E_∞(A)` is normal.
@@ -224,6 +226,23 @@ theorem stabilizeGL_extendGL_succEmb (n : ℕ) (g : GL (Fin n) A) :
   rw [← Function.Embedding.extendGL_castLEEmb, ← Function.Embedding.extendGL_castLEEmb,
     Function.Embedding.extendGL_extendGL, Function.Embedding.extendGL_extendGL]
   congr 1
+
+/-- The lower inclusion `g ↦ diag(1, g)` acts on `Aⁿ⁺¹` through the last `n` coordinates and
+fixes the first one. -/
+theorem coe_extendGL_succEmb_mulVec {n : ℕ} (g : GL (Fin n) A) (w : Fin (n + 1) → A) :
+    ((Fin.succEmb n).extendGL A g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) *ᵥ w =
+      Fin.cons (w 0) ((g : Matrix (Fin n) (Fin n) A) *ᵥ Fin.tail w) := by
+  have h₀ : (0 : Fin (n + 1)) ∉ Set.range (Fin.succEmb n) := by simp
+  funext i
+  cases i using Fin.cases with
+  | zero =>
+    simp [Matrix.mulVec, dotProduct,
+      Function.Embedding.coe_extendGL_apply_of_notMem_left g h₀, Matrix.one_apply]
+  | succ i =>
+    have := Function.Embedding.coe_extendGL_apply_apply (e := Fin.succEmb n) g i
+    simp only [Fin.coe_succEmb] at this
+    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_succ, this, Fin.tail,
+      Function.Embedding.coe_extendGL_apply_of_notMem_right g _ h₀]
 
 /-- Stabilization sends an elementary matrix to the elementary matrix with the same parameter at
 the same pair of indices. -/

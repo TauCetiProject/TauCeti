@@ -57,6 +57,8 @@ permutation matrix.
   conjugates `diag(g, 1)` to `diag(1, g)`.
 * `TauCeti.stabilizeGL_permutationGL_finRotate`: the stabilization of `c_(n+1)` is
   `c_(n+2) s_(n+2)`, where `s_(n+2)` exchanges the last two coordinates.
+* `Function.Embedding.extendGL_permutationGL_swap`: extension by the identity along an embedding
+  sends a transposition matrix to the transposition matrix of the image indices.
 * `TauCeti.blockSumGL_mem_elementarySubgroup`: the block sum of elementary matrices is
   elementary.
 * `TauCeti.StableGeneralLinearGroup.ofEquiv_eq_mul_mul_inv`: two enumerations of the indices of a
@@ -265,6 +267,24 @@ theorem stabilizeGL_permutationGL_finRotate :
     Equiv.Perm.mul_apply, Matrix.one_apply, Fin.ext_iff, coe_finRotate, Equiv.swap_apply_def,
     Fin.val_last, Fin.val_castSucc]
   split_ifs <;> simp_all <;> omega
+
+/-- Extension by the identity along an embedding `e` sends the permutation matrix of the
+transposition of `i` and `j` to that of the transposition of `e i` and `e j`. -/
+@[simp]
+theorem _root_.Function.Embedding.extendGL_permutationGL_swap {ι κ : Type*} [DecidableEq ι]
+    [Fintype ι] [DecidableEq κ] [Fintype κ] (e : ι ↪ κ) (i j : ι) :
+    e.extendGL A (permutationGL (Equiv.swap i j)) = permutationGL (Equiv.swap (e i) (e j)) := by
+  refine Function.Embedding.extendGL_apply_eq_iff.2 ⟨fun p q ↦ ?_, fun p q h ↦ ?_⟩
+  · simp only [permutationGL_coe, Equiv.swap_inv, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
+      Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq, e.swap_apply, e.injective.eq_iff]
+  · -- Outside the range of `e`, the transposition of `e i` and `e j` acts as the identity.
+    have key : Equiv.swap (e i) (e j) p = q ↔ p = q := by
+      rcases h with hp | hq
+      · rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ hp ⟨i, h.symm⟩) (fun h ↦ hp ⟨j, h.symm⟩)]
+      · rw [Equiv.swap_apply_eq_iff, Equiv.swap_apply_of_ne_of_ne (fun h ↦ hq ⟨i, h.symm⟩)
+          (fun h ↦ hq ⟨j, h.symm⟩), eq_comm]
+    simp only [permutationGL_coe, Equiv.swap_inv, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
+      Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq, key, Matrix.one_apply]
 
 /-- The block sum `1 ⊞ h` is the stabilization `h ↦ h ⊕ 1` of `h` with its two blocks
 swapped, along `finAddFlip : Fin (n + m) ≃ Fin (m + n)`. -/
