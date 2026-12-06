@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 public import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
+import Mathlib.Tactic.Linarith
 
 /-!
 # Products of unbounded spectral integrals
@@ -63,5 +65,46 @@ theorem spectralIntegral_apply_spectralIntegral_apply (P : ProjValMeasure X H)
   simpa only [Pi.mul_apply] using
     (P.inner_spectralIntegral_apply (hf.mul hg)
       ⟨x, (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hf hg x).mp hx⟩ y).symm
+
+private theorem spectralIntegral_mul_self_domain_le (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) :
+    (P.spectralIntegral (f * f) (hf.mul hf)).domain ≤ (P.spectralIntegral f hf).domain := by
+  intro x hx
+  apply (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hf x).2
+  have hi := (P.mem_spectralIntegral_domain_iff_integrable_norm_sq (hf.mul hf) x).1 hx
+  refine ((integrable_const (1 : ℝ)).add hi).mono'
+    (hf.norm.pow_const 2).aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)
+  rw [Real.norm_of_nonneg (sq_nonneg _), Pi.mul_apply, norm_mul]
+  nlinarith [sq_nonneg (‖f t‖ ^ 2 - 1 / 2)]
+
+/-- The natural square of a real spectral multiplier is its squared-symbol multiplier
+on the full fourth-moment domain. Finite diagonal measure mass makes the additional
+second-moment condition automatic. -/
+theorem adjointComp_spectralIntegral_ofReal (P : ProjValMeasure X H)
+    {f : X → ℝ} (hf : Measurable f) :
+    (P.spectralIntegral (fun t ↦ (f t : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf)).adjointComp =
+    P.spectralIntegral ((fun t ↦ (f t : ℂ)) * (fun t ↦ (f t : ℂ)))
+      ((Complex.continuous_ofReal.measurable.comp hf).mul
+        (Complex.continuous_ofReal.measurable.comp hf)) := by
+  let g : X → ℂ := fun t ↦ (f t : ℂ)
+  have hg : Measurable g := Complex.continuous_ofReal.measurable.comp hf
+  let S := P.spectralIntegral g hg
+  have hs : S.adjoint = S := LinearPMap.isSelfAdjoint_def.1
+    (P.isSelfAdjoint_spectralIntegral_ofReal hf)
+  have hd := spectralIntegral_mul_self_domain_le P hg
+  refine LinearPMap.ext (Submodule.ext fun x ↦ ?_) fun x hx hy ↦ ?_
+  · rw [LinearPMap.mem_adjointComp_domain, hs]
+    constructor
+    · rintro ⟨hx, hy⟩
+      exact (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hg hg ⟨x, hx⟩).1 hy
+    · intro hx
+      exact ⟨hd hx,
+        (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hg hg ⟨x, hd hx⟩).2 hx⟩
+  · have hm : S ⟨x, S.adjointComp_domain_le hx⟩ ∈ S.domain := by
+      simpa only [hs] using (LinearPMap.mem_adjointComp_domain.1 hx).choose_spec
+    rw [LinearPMap.adjointComp_apply, hs]
+    exact P.spectralIntegral_apply_spectralIntegral_apply hg hg
+      ⟨x, S.adjointComp_domain_le hx⟩ hm
 
 end TauCeti.ProjValMeasure
