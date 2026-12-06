@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Choose.Multinomial
-public import TauCeti.Combinatorics.Young.Kostka
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
 import Mathlib.Algebra.Group.Torsion
-import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Complete
 
 /-!
