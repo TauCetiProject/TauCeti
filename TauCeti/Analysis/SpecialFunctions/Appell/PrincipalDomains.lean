@@ -31,8 +31,9 @@ and proves their basic topology.
   connected.
 * `Complex.appellBidisc_subset_appellDomain1`: the bidisc `max(‖x‖, ‖y‖) < 1` lies in
   `appellDomain1`.
-* `Complex.isOpen_appellDomain2`, `Complex.starConvex_appellDomain2`: `appellDomain2` is open
-  (by compactness of `[0, 1]²`) and star-shaped about `0`.
+* `Complex.isOpen_appellDomain2`, `Complex.starConvex_appellDomain2`,
+  `Complex.isConnected_appellDomain2`: `appellDomain2` is open, star-shaped about `0` and
+  connected.
 
 ## References
 
@@ -99,9 +100,9 @@ def appellDomain2 : Set (ℂ × ℂ) :=
       ∀ u ∈ Icc (0 : ℝ) 1, ∀ v ∈ Icc (0 : ℝ) 1, 1 - u * p.1 - v * p.2 ∈ slitPlane :=
   Iff.rfl
 
-/-- `appellDomain2` is open: the condition on the compact square `[0, 1]²` persists near each of
-its points. -/
+/-- `appellDomain2` is open. -/
 theorem isOpen_appellDomain2 : IsOpen appellDomain2 := by
+  -- The condition on the compact square `[0, 1]²` persists near each point of `appellDomain2`.
   refine isOpen_iff_mem_nhds.mpr fun p₀ hp₀ => ?_
   rw [mem_appellDomain2] at hp₀
   have hK : IsCompact (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
@@ -124,5 +125,13 @@ theorem starConvex_appellDomain2 : StarConvex ℝ 0 appellDomain2 := by
     (b * v) ⟨mul_nonneg hb hv.1, (mul_le_of_le_one_left hv.1 hb1).trans hv.2⟩
   simp only [smul_zero, zero_add, Prod.smul_fst, Prod.smul_snd, real_smul, ofReal_mul] at h ⊢
   convert h using 2 <;> ring
+
+/-- The origin lies in `appellDomain2`. -/
+theorem zero_mem_appellDomain2 : (0 : ℂ × ℂ) ∈ appellDomain2 := by
+  simp
+
+/-- `appellDomain2` is connected. -/
+theorem isConnected_appellDomain2 : IsConnected appellDomain2 :=
+  (starConvex_appellDomain2.isPathConnected zero_mem_appellDomain2).isConnected
 
 end Complex
