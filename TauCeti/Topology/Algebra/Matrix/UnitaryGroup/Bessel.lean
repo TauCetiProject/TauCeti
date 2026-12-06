@@ -7,22 +7,22 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+public import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The Bessel subgroups of the unitary group of the split form are closed
 
 Over a commutative ring with involution `R` equipped with a T₁ topology, the matrices with
 prescribed entries at a given set of positions form a closed set
-(`Matrix.isClosed_setOf_forall_apply_eq`). The unipotent Bessel group `U = TauCeti.besselU ϱ T`, the
-frame fixer `TauCeti.frameFixingSubgroup ϱ T` and their intersection `U⁰ = TauCeti.besselU0 ϱ T`
-are cut out of the unitary group of the split form of `T` in this way, by prescribing the entries
-of the identity matrix: at the positions `(i, j)` with `level j ≤ level i` for `U`, and in the
-columns of the frame for the frame fixer. So all three are closed.
+(`Matrix.isClosed_setOf_forall_apply_eq` in `TauCeti.Topology.Instances.Matrix`). The unipotent
+Bessel group `U = TauCeti.besselU ϱ T`, the frame fixer `TauCeti.frameFixingSubgroup ϱ T` and
+their intersection `U⁰ = TauCeti.besselU0 ϱ T` are cut out of the unitary group of the split form
+of `T` in this way, by prescribing the entries of the identity matrix: at the positions `(i, j)`
+with `level j ≤ level i` for `U`, and in the columns of the frame for the frame fixer. So all
+three are closed.
 
 ## Main results
 
-* `Matrix.isClosed_setOf_forall_apply_eq`: the matrices with prescribed entries at the positions
-  satisfying a predicate form a closed set.
 * `Matrix.isClosed_besselU`, `Matrix.isClosed_frameFixingSubgroup`, `Matrix.isClosed_besselU0`:
   `U`, the frame fixer and `U⁰` are closed in the unitary group of the split form.
 
@@ -39,17 +39,8 @@ open TauCeti
 
 namespace Matrix
 
-variable {m n R : Type*} [TopologicalSpace R] [T1Space R]
-
-/-- **The matrices with prescribed entries at the positions satisfying `p` form a closed set**: the
-matrices `M` with `M i j = A i j` whenever `p i j`, over a T₁ space. -/
-theorem isClosed_setOf_forall_apply_eq (p : m → n → Prop) (A : Matrix m n R) :
-    IsClosed {M : Matrix m n R | ∀ i j, p i j → M i j = A i j} := by
-  simp only [Set.ofPred_forall]
-  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
-    isClosed_singleton.preimage (continuous_id.matrix_elem i j)
-
-variable [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+variable {R : Type*} [TopologicalSpace R] [T1Space R] [CommRing R] [StarRing R] {ϱ : ℕ}
+  {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 /-- **The unipotent Bessel group `U` is closed** in the unitary group of the split form of `T`: it
 is cut out by prescribing the entries at the positions `(i, j)` with `level j ≤ level i`. -/
