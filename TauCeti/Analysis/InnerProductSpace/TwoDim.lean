@@ -180,16 +180,9 @@ local notation "J" => o.rightAngleRotation
 /-- The trace in the positively oriented orthonormal frame `(e, J e)` of an oriented plane:
 `trace T = ⟪e, T e⟫ + ⟪J e, T (J e)⟫`. -/
 theorem trace_eq_inner_add_inner {e : E} (he : ‖e‖ = 1) (T : E →ₗ[ℝ] E) :
-    LinearMap.trace ℝ E T = ⟪e, T e⟫_ℝ + ⟪J e, T (J e)⟫_ℝ := by
-  have hon : Orthonormal ℝ ![e, J e] := by
-    rw [orthonormal_iff_ite]
-    intro i j
-    fin_cases i <;> fin_cases j <;> simp [he]
-  let b : OrthonormalBasis (Fin 2) ℝ E :=
-    (o.basisRightAngleRotation e (by rintro rfl; simp at he)).toOrthonormalBasis
-      (by simpa using hon)
-  rw [LinearMap.trace_eq_sum_inner _ b, Fin.sum_univ_two]
-  simp [b]
+    LinearMap.trace ℝ E T = ⟪e, T e⟫_ℝ + ⟪J e, T (J e)⟫_ℝ :=
+  (TauCeti.orthonormal_self_apply_of_skew_of_sq_neg_id o.inner_rightAngleRotation_swap'
+    o.rightAngleRotation_rightAngleRotation he).trace_eq_inner_add_inner Fact.out T
 
 /-- Two linear maps of an oriented plane agree once their matrix entries in the frame `(e, J e)`
 agree, for any nonzero `e`. -/

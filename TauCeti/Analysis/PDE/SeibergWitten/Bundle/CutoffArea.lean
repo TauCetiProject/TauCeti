@@ -92,19 +92,16 @@ theorem integralTopForm_cutoffCurrent_wedge_eq_neg (hL : cov.IsHermitianLine J)
   let f : SmoothForm I M ℝ 2 := ⟨_, hL.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
   let τ : SmoothForm I M ℝ 1 :=
     ⟨_, (isSmoothForm_cutoffPhaseForm (cov := cov) hL.contMDiff hα hχ hχ₀).mem_smoothBundleForms⟩
-  -- `Θ + f = d(χ(|α|²) τ)` is exact.
-  have hexact : Θ + f ∈ exactForms I M 2 := by
+  -- `Θ - (0 - f) = Θ + f = d(χ(|α|²) τ)` is exact.
+  have hexact : Θ - (0 - f) ∈ exactForms I M 2 := by
     rw [exactForms_succ]
     refine ⟨τ, Subtype.ext ?_⟩
-    simp only [Θ, f, τ, mextDerivₗ_apply, Submodule.coe_add]
+    simp only [Θ, f, τ, mextDerivₗ_apply, zero_sub, sub_neg_eq_add, Submodule.coe_add]
     funext x
     rw [Pi.add_apply, CovariantDerivative.cutoffCurrent_apply, sub_add_cancel]
-  have hz := integralTopForm_wedge_eq_zero_of_mem_exactForms o hexact hζ
-  rw [SmoothForm.coe_wedge] at hz
-  have h := integralTopForm_wedge_sub_left o (Θ + f) f
-    ((mem_compactlySupportedClosedForms I).1 hζ).1
-  rw [add_sub_cancel_right, hz, zero_sub] at h
-  exact h
+  rw [integralTopForm_wedge_eq_of_sub_mem_exactForms o hexact hζ,
+    integralTopForm_wedge_sub_left o 0 f ((mem_compactlySupportedClosedForms I).1 hζ).1]
+  simp [f]
 
 /-- **The pairing of the cutoff current is topological**: on an oriented manifold without
 boundary, the cutoff currents of two smooth sections of a Hermitian line, for two unitary

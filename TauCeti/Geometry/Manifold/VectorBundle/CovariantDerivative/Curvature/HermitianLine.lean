@@ -363,8 +363,9 @@ theorem lineDifferenceForm_apply_eq_trace (x : M) (v : Fin 1 → TangentSpace I 
   subst this
   simp only [lineDifferenceForm, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
     ContinuousLinearMap.comp_apply, smul_apply, LinearMap.coe_toContinuousLinearMap',
-    LinearMap.coe_comp, Function.comp_apply, smul_eq_mul]
-  congr 2
+    LinearMap.coe_comp, Function.comp_apply, smul_eq_mul, ContinuousLinearMap.coeLM_apply,
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.compL_apply,
+    ContinuousLinearMap.toLinearMap_comp]
 
 namespace IsHermitianLine
 
@@ -453,10 +454,8 @@ private theorem exists_eventuallyEq_lineDifferenceForm [ContMDiffCovariantDeriva
       (∀ y ∈ U, cov'.lineDifferenceForm cov J y = (θ' - θ).val y) ∧
       (∀ y ∈ U, cov'.lineCurvatureForm J y = mextDeriv θ'.val y) ∧
       (∀ y ∈ U, cov.lineCurvatureForm J y = mextDeriv θ.val y) := by
-  obtain ⟨u, hu, U, hU, hx, hu₁⟩ := VectorBundle.exists_contMDiff_section_norm_eq_one I F V
-    (by rw [hL.finrank_eq_two]; norm_num) x
+  obtain ⟨u, hu, U, hU, hx, hu₁, θ, hθ⟩ := hL.exists_unitSection_phaseForm x
   obtain ⟨θ', hθ'⟩ := cov'.exists_smoothForm_eq_phaseForm J u hL.contMDiff hu
-  obtain ⟨θ, hθ⟩ := cov.exists_smoothForm_eq_phaseForm J u hL.contMDiff hu
   refine ⟨θ', θ, U, hU, hx, fun y hy ↦ ?_,
     fun y hy ↦ hL'.lineCurvatureForm_eq_mextDeriv hu hU hu₁ θ' hθ' hy,
     fun y hy ↦ hL.lineCurvatureForm_eq_mextDeriv hu hU hu₁ θ hθ hy⟩
@@ -533,10 +532,7 @@ theorem integralTopForm_lineCurvatureForm_wedge_eq (hL : cov.IsHermitianLine J)
     refine ⟨θ, Subtype.ext ?_⟩
     simp only [θ, f', f, mextDerivₗ_apply, Submodule.coe_sub]
     rw [hL'.lineCurvatureForm_eq_add_mextDeriv hL, add_sub_cancel_left]
-  have hz := integralTopForm_wedge_eq_zero_of_mem_exactForms o hexact hζ
-  rw [SmoothForm.coe_wedge,
-    integralTopForm_wedge_sub_left o f' f ((mem_compactlySupportedClosedForms I).1 hζ).1] at hz
-  exact sub_eq_zero.1 hz
+  exact integralTopForm_wedge_eq_of_sub_mem_exactForms o hexact hζ
 
 end IsHermitianLine
 
