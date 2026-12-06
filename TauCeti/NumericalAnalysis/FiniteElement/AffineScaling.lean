@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.BallBound
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -23,7 +24,8 @@ map `F_K x = J_K x + v₀` carries the reference simplex `K̂ = TauCeti.fullSimp
 cell. This file collects the facts with which estimates are transferred between `K̂` and `K`:
 
 * `Affine.Simplex.cellJacobian K`, the Jacobian `J_K`, the linear part of the cell map, as a
-  continuous linear equivalence of `ℝⁿ`;
+  continuous linear equivalence of `ℝⁿ`, so that the cell map is `‖J_K‖`-Lipschitz
+  (`Affine.Simplex.lipschitzWith_cellMap`);
 * the bounds `‖J_K‖ ≤ n h_K` (`Affine.Simplex.norm_cellJacobian_le`) and
   `‖J_K⁻¹‖ ≤ 4 diam K̂ / ρ_K` (`Affine.Simplex.norm_cellJacobian_symm_le`), where `h_K` is the
   diameter of the cell and `ρ_K` that of its inscribed ball, and the resulting two-sided bounds
@@ -36,7 +38,8 @@ cell. This file collects the facts with which estimates are transferred between 
 Under shape regularity `h_K ≤ σ ρ_K` the Jacobian bounds give `‖J_K‖ ≲ h_K`, `‖J_K⁻¹‖ ≲ h_K⁻¹`
 and `|det J_K| ≈ h_Kⁿ`, with constants depending only on `n` and `σ`
 (`Affine.Simplex.norm_cellJacobian_symm_le_of_cellDiam_le`,
-`Affine.Simplex.cellDiam_pow_le_mul_abs_det_cellJacobian`). This is how local estimates
+`Affine.Simplex.cellDiam_pow_le_mul_abs_det_cellJacobian`,
+`Affine.Simplex.inv_abs_det_cellJacobian_le`). This is how local estimates
 on the reference simplex become estimates on a cell with explicit powers of `h_K`.
 
 ## References
@@ -81,6 +84,13 @@ theorem cellMap_cellJacobian_symm_sub (y : EuclideanSpace ℝ (Fin n)) :
 theorem coe_cellMap_eq_comp :
     ⇑K.cellMap = (· + K.points 0) ∘ K.cellJacobian :=
   funext K.cellMap_eq_cellJacobian_add
+
+/-- The cell map is `‖J_K‖`-Lipschitz. -/
+theorem lipschitzWith_cellMap :
+    LipschitzWith ‖(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))‖₊
+      K.cellMap :=
+  LipschitzWith.of_dist_le_mul fun x y ↦ by
+    simpa [cellMap_eq_cellJacobian_add] using K.cellJacobian.lipschitzWith.dist_le_mul x y
 
 /-- A function is `Cᵏ` iff its composition with the cell map is. -/
 theorem contDiff_comp_cellMap_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -148,7 +158,7 @@ theorem norm_cellJacobian_symm_le [NeZero n] :
 theorem abs_det_cellJacobian_le :
     |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| ≤
       (n * K.cellDiam) ^ n := by
-  refine (ContinuousLinearMap.abs_det_le_opNorm_pow _).trans ?_
+  refine ((Real.norm_eq_abs _).ge.trans (ContinuousLinearMap.norm_det_le_opNorm_pow _)).trans ?_
   rw [finrank_euclideanSpace_fin]
   exact pow_le_pow_left₀ (norm_nonneg _) K.norm_cellJacobian_le n
 
@@ -160,6 +170,11 @@ theorem div_pow_le_abs_det_cellJacobian [NeZero n] :
     (f := (K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
     (ContinuousLinearMap.ext fun x ↦ by simp) K.norm_cellJacobian_symm_le
   rwa [finrank_euclideanSpace_fin, ← inv_pow, inv_div] at h
+
+/-- The determinant of the Jacobian of a cell has positive absolute value. -/
+theorem abs_det_cellJacobian_pos :
+    0 < |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| :=
+  abs_pos.2 (LinearEquiv.isUnit_det' K.cellJacobian.toLinearEquiv).ne_zero
 
 /-- **Inverse Jacobian bound under shape regularity.** If `h_K ≤ σ ρ_K`, then
 `‖J_K⁻¹‖ ≤ 4 diam K̂ σ / h_K`. -/
@@ -189,6 +204,17 @@ theorem cellDiam_pow_le_mul_abs_det_cellJacobian [NeZero n] {σ : ℝ}
         field_simp
     _ ≤ _ := mul_le_mul_of_nonneg_left K.div_pow_le_abs_det_cellJacobian
         (pow_nonneg (by positivity) n)
+
+/-- **Inverse determinant bound under shape regularity.** If `h_K ≤ σ ρ_K`, then
+`|det J_K|⁻¹ ≤ (4 diam K̂ σ)ⁿ / h_Kⁿ`. -/
+theorem inv_abs_det_cellJacobian_le [NeZero n] {σ : ℝ} (hK : K.cellDiam ≤ σ * K.cellInball) :
+    |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det|⁻¹ ≤
+      (4 * diam (fullSimplex n) * σ) ^ n / K.cellDiam ^ n := by
+  have hc : 0 < 4 * diam (fullSimplex n) * σ :=
+    mul_pos (mul_pos four_pos (diam_fullSimplex_pos n)) (K.pos_of_cellDiam_le_mul_cellInball hK)
+  rw [inv_le_comm₀ K.abs_det_cellJacobian_pos (div_pos (pow_pos hc n) (pow_pos K.cellDiam_pos n)),
+    inv_div, div_le_iff₀' (pow_pos hc n)]
+  exact K.cellDiam_pow_le_mul_abs_det_cellJacobian hK
 
 /-- **Change of variables on a cell.** For every function `g` on `ℝⁿ`, the `Lᵖ` seminorm of
 `g ∘ F_K` on the reference simplex is `|det J_K|^(-1/p)` times the `Lᵖ` seminorm of `g` on the

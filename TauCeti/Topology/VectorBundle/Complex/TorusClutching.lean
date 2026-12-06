@@ -94,6 +94,8 @@ homotopy classes of loops.
 * `TauCeti.torusClutchingNumber_mul_two_pi_eq_of_frame`: the torus clutching number from a frame
   over the square that differs across the vertical edges by a loop `k` of automorphisms, minus the
   winding of `det k`.
+* `TauCeti.torusClutchingNumber_eq_zero_of_frame`: the value `0` from a frame over the square that
+  takes the same values on opposite edges.
 * `TauCeti.torusClutchingNumber_eq_of_homotopy`: homotopy invariance.
 * `TauCeti.exists_frame_bottom_eq_top_eq`: frames over the square with a prescribed bottom and
   top edge.
@@ -473,6 +475,21 @@ theorem torusClutchingNumber_mul_two_pi_eq_of_frame {w : C(Fin 2 → I, X)}
     simp
   rw [hτ.torusClutchingNumber_eq, relativeClutchingNumber_eq_squareBoundaryDegree w _ hΨ, hΓ]
   exact squareBoundaryDegree_normalizedDet_mul_two_pi_eq hψc hψR hψT hθ hθk
+
+/-- **A frame over the square without monodromy gives torus clutching number `0`.** If `Ψ` is a
+continuous frame of `E` along a map `w` of the square that takes the same values on opposite edges,
+then the torus clutching number of `w` vanishes. -/
+theorem torusClutchingNumber_eq_zero_of_frame {w : C(Fin 2 → I, X)} {Ψ : ∀ y, F ≃L[ℂ] E (w y)}
+    (hΨ : Continuous fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (w q.1) (Ψ q.1 q.2))
+    (hR : ∀ t v, TotalSpace.mk' F (w ![1, t]) (Ψ ![1, t] v) =
+      TotalSpace.mk' F (w ![0, t]) (Ψ ![0, t] v))
+    (hT : ∀ s v, TotalSpace.mk' F (w ![s, 1]) (Ψ ![s, 1] v) =
+      TotalSpace.mk' F (w ![s, 0]) (Ψ ![s, 0] v)) :
+    torusClutchingNumber F E w = 0 := by
+  have h := torusClutchingNumber_mul_two_pi_eq_of_frame hΨ
+    (k := fun _ ↦ ContinuousLinearEquiv.refl ℂ F) hR hT continuous_const (θ := fun _ ↦ 0)
+    fun _ ↦ by rw [ContinuousLinearEquiv.normalizedDet_refl, Circle.exp_zero]
+  simpa [Real.pi_ne_zero] using h
 
 /-- **Homotopy invariance.** If `H : I × I² → X` is a homotopy through maps of the torus, the two
 ends `H (0, ·)` and `H (1, ·)` have the same torus clutching number. -/

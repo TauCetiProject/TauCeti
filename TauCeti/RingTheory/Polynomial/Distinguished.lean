@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.Data.Nat.Multiplicity
+public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 import Mathlib.RingTheory.IntegralClosure.GoingDown
 import TauCeti.Algebra.Polynomial.Degree.Map
@@ -44,11 +45,17 @@ Distinguished polynomials at `I` are closed under finite products, including the
   containing `a`.
 * `Polynomial.IsDistinguishedAt.algebraMap_dvd_pow_of_aeval_eq_zero`: a root `t` of a polynomial
   `F` distinguished at `I`, with `I ^ e ⊆ (a)`, satisfies `a ∣ t ^ (deg F * e)`.
+* `Polynomial.IsDistinguishedAt.isIntegral`: a root of a distinguished polynomial is integral.
 * `Polynomial.IsDistinguishedAt.of_dvd`: a monic divisor of a polynomial distinguished at a radical
   ideal is distinguished at that ideal.
+* `Polynomial.IsDistinguishedAt.isDistinguishedAt_minpoly`: over an integrally closed domain, the
+  minimal polynomial of a root of a polynomial distinguished at a radical ideal is distinguished
+  at that ideal.
 * `Polynomial.isDistinguishedAt_one`, `Polynomial.IsDistinguishedAt.pow`,
   `Polynomial.isDistinguishedAt_prod`: `1`, powers and finite products of distinguished
   polynomials are distinguished.
+* `Polynomial.IsWeaklyEisensteinAt.isDistinguishedAt_C_mul`: a weakly Eisenstein polynomial
+  scaled by an inverse of its leading coefficient is distinguished.
 * `Polynomial.isDistinguishedAt_ker_iff_monic_and_map_eq_X_pow`: a polynomial is distinguished
   at the kernel of a ring homomorphism `φ` if and only if it is monic and `φ` maps it to
   `X ^ natDegree`; for instance, over a local ring, distinguished at the maximal ideal means monic
@@ -135,6 +142,16 @@ theorem isDistinguishedAt_prod {ι : Type*} {s : Finset ι} {f : ι → R[X]}
   Finset.prod_induction f (·.IsDistinguishedAt I) (fun _ _ ↦ IsDistinguishedAt.mul)
     isDistinguishedAt_one hf
 
+/-- Scaling a weakly Eisenstein polynomial at `I` by an inverse `u` of its leading coefficient
+gives a polynomial distinguished at `I`. For instance, over a local ring every Eisenstein
+polynomial at the maximal ideal becomes distinguished after scaling. -/
+theorem IsWeaklyEisensteinAt.isDistinguishedAt_C_mul {f : R[X]} (hf : f.IsWeaklyEisensteinAt I)
+    {u : R} (hu : u * f.leadingCoeff = 1) : (C u * f).IsDistinguishedAt I :=
+  ⟨⟨fun {n} hn ↦ by
+      rw [coeff_C_mul]
+      exact I.mul_mem_left _ (hf.mem (natDegree_C_mul_eq_of_mul_eq_one (mul_comm u _ ▸ hu) ▸ hn))⟩,
+    monic_C_mul_of_mul_leadingCoeff_eq_one hu⟩
+
 /-- A polynomial is distinguished at the kernel of a ring homomorphism `φ` exactly when it is monic
 and `φ` maps it to `X ^ natDegree`. For the quotient map by an ideal `I`, whose kernel is `I`, the
 forward direction is Mathlib's `Polynomial.IsDistinguishedAt.map_eq_X_pow`. -/
@@ -181,5 +198,22 @@ theorem of_dvd {P : Ideal O} (hP : P.IsRadical) {f g : O[X]} (hg : g.IsDistingui
   have hle : (Ideal.span { g.coeff j | j < g.natDegree }).radical ≤ P :=
     hP.radical_le_iff.2 (Ideal.span_le.2 (by rintro _ ⟨_, hj, rfl⟩; exact hg.mem hj))
   exact hle (coeff_mem_radical_span_coeff_of_dvd g f hg.monic hf hfg i hi.ne)
+
+/-- A root of a polynomial distinguished at an ideal is integral, since such a polynomial is
+monic. -/
+theorem isIntegral {S : Type*} [Ring S] [Algebra O S] (H : F.IsDistinguishedAt I) {t : S}
+    (ht : aeval t F = 0) : IsIntegral O t :=
+  ⟨F, H.monic, by rwa [← aeval_def]⟩
+
+/-- Over an integrally closed domain `O`, the minimal polynomial of a root `t` of a polynomial `F`
+distinguished at a radical ideal `I` is distinguished at `I`: it is a monic divisor of `F`. For
+instance, if `ζ` is a primitive `p ^ n`-th root of unity in a field containing `O` and `p` lies in
+`I`, the minimal polynomial of `ζ - 1`, a root of `(1 + X) ^ p ^ n - 1`, is distinguished at
+`I`. -/
+theorem isDistinguishedAt_minpoly [IsDomain O] [IsIntegrallyClosed O] {S : Type*} [CommRing S]
+    [IsDomain S] [Algebra O S] [Module.IsTorsionFree O S] (H : F.IsDistinguishedAt I)
+    (hI : I.IsRadical) {t : S} (ht : aeval t F = 0) : (minpoly O t).IsDistinguishedAt I :=
+  have hint : IsIntegral O t := H.isIntegral ht
+  H.of_dvd hI (minpoly.monic hint) (minpoly.isIntegrallyClosed_dvd hint ht)
 
 end Polynomial.IsDistinguishedAt

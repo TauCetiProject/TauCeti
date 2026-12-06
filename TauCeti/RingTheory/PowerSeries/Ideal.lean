@@ -14,6 +14,8 @@ import Mathlib.RingTheory.PowerSeries.CoeffMulMem
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.QuotSMulTop
+-- Proof-only: `prime_C_iff` is the one-variable case of the multivariate statement.
+import TauCeti.RingTheory.MvPowerSeries.Dvd
 
 /-!
 # Kernels of the coefficient maps of power series
@@ -28,15 +30,19 @@ one-variable form of `MvPowerSeries.ker_map_of_fg`.
 
 Applied to the quotient map `R → R ⧸ (r)`, whose kernel is principal, this identifies
 `R⟦X⟧ ⧸ (r)` with `(R ⧸ (r))⟦X⟧`. Hence a constant series `C r` is a prime element of `R⟦X⟧`
-exactly when `r` is a prime element of `R`, as for polynomials (`Polynomial.prime_C_iff`). Over a
-local domain with a prime `ϖ`, a series with nonzero reduction modulo the maximal ideal is not
-divisible by `C ϖ`, so it acts injectively on `R⟦X⟧ ⧸ (ϖ ^ m)`.
+exactly when `r` is a prime element of `R`, as for polynomials (`Polynomial.prime_C_iff`); this is
+the one-variable case of `MvPowerSeries.prime_C_iff`. Over a local domain with a prime `ϖ`, a
+series with nonzero reduction modulo the maximal ideal is not divisible by `C ϖ`, so it acts
+injectively on `R⟦X⟧ ⧸ (ϖ ^ m)`.
 
 A series whose coefficients lie in an ideal `J` has square zero after mapping along any ring
 homomorphism whose kernel contains `J * J`. For a finitely generated ideal `I`, the same kernel
 computation describes `I.map C` by its coefficients and shows that it is prime when `I` is.
 Reducing to finitely generated subideals, `X` is a nonzerodivisor modulo `I.map C` for every
 ideal `I`.
+
+Finally, the ideals `(X ^ n)` intersect in `0`, so a series is determined by its images in the
+truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 
 ## Main results
 
@@ -55,6 +61,8 @@ ideal `I`.
   maximal ideal has no nonzero torsion on `R⟦X⟧ ⧸ (ϖ ^ m)` for a prime `ϖ` of a local domain.
 * `PowerSeries.sq_map_eq_zero_of_coeff_mem`: a series with coefficients in `J` squares to zero
   after mapping along a ring homomorphism whose kernel contains `J * J`.
+* `PowerSeries.iInf_span_X_pow_eq_bot`, `PowerSeries.eq_of_forall_mk_span_X_pow_eq`: the ideals
+  `(X ^ n)` intersect in `0`, so a series is determined by its images in all `R⟦X⟧ ⧸ (X ^ n)`.
 -/
 
 public section
@@ -164,13 +172,8 @@ theorem isPrime_map_C_of_fg {I : Ideal R} [I.IsPrime] (hI : I.FG) :
 /-- A constant power series `C r` is a prime element of `R⟦X⟧` if and only if `r` is a prime
 element of `R`. -/
 theorem prime_C_iff {r : R} : Prime (C r) ↔ Prime r := by
-  refine ⟨comap_prime C constantCoeff constantCoeff_C, fun hr ↦ ?_⟩
-  have hspan : (Ideal.span {r}).IsPrime := (Ideal.span_singleton_prime hr.ne_zero).2 hr
-  have hker : RingHom.ker (map (Ideal.Quotient.mk (Ideal.span {r}))) = Ideal.span {C r} := by
-    rw [ker_map_of_fg _ (by rw [Ideal.mk_ker]; exact ⟨{r}, by simp⟩), Ideal.mk_ker,
-      Ideal.map_span, Set.image_singleton]
-  refine (Ideal.span_singleton_prime ((map_ne_zero_iff C C_injective).2 hr.ne_zero)).1 ?_
-  exact hker ▸ RingHom.ker_isPrime _
+  rw [C_apply]
+  exact MvPowerSeries.prime_C_iff
 
 /-- Over a local domain `R` with a prime `ϖ`, a power series `g` with nonzero reduction modulo the
 maximal ideal acts injectively on `R⟦X⟧ ⧸ (ϖ ^ m)`. In Iwasawa theory these are the vertical
@@ -191,5 +194,25 @@ theorem sq_map_eq_zero_of_coeff_mem {A B : Type*} [Semiring A] [Semiring B] (φ 
   ext n
   rw [sq, ← map_mul, coeff_map, map_zero, ← RingHom.mem_ker]
   exact hJ (coeff_mul_mem_ideal_mul_ideal_of_coeff_mem_ideal' hf hf n)
+
+section XPow
+
+variable {R : Type*}
+
+/-- The ideals `(X ^ n)` of `R⟦X⟧` intersect in `0`. -/
+theorem iInf_span_X_pow_eq_bot [CommSemiring R] : ⨅ n : ℕ, Ideal.span {(X : R⟦X⟧) ^ n} = ⊥ := by
+  refine eq_bot_iff.2 fun f hf => (Submodule.mem_bot _).2 (ext fun m => ?_)
+  rw [map_zero]
+  exact X_pow_dvd_iff.1 (Ideal.mem_span_singleton.1 (Ideal.mem_iInf.1 hf (m + 1))) m m.lt_succ_self
+
+/-- A power series is determined by its images in all the quotients `R⟦X⟧ ⧸ (X ^ n)`. -/
+theorem eq_of_forall_mk_span_X_pow_eq [CommRing R] {p q : R⟦X⟧}
+    (h : ∀ n, Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧) ^ n}) p =
+      Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧) ^ n}) q) : p = q := by
+  have hmem : p - q ∈ ⨅ n : ℕ, Ideal.span {(X : R⟦X⟧) ^ n} :=
+    Ideal.mem_iInf.2 fun n => Ideal.Quotient.eq.1 (h n)
+  rwa [iInf_span_X_pow_eq_bot, Submodule.mem_bot, sub_eq_zero] at hmem
+
+end XPow
 
 end PowerSeries

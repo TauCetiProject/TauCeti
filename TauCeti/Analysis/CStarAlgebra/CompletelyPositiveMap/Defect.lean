@@ -139,7 +139,7 @@ theorem normDefect_smul (c : ℂ) (a : A) : φ.normDefect (c • a) = ‖c‖ ^ 
 /-- The 2-norm defect is homogeneous of degree two: `d₂(φ, c • a) = |c|² d₂(φ, a)`. -/
 theorem twoNormDefect_smul (c : ℂ) (a : A) :
     φ.twoNormDefect (c • a) = ‖c‖ ^ 2 * φ.twoNormDefect a := by
-  rw [twoNormDefect_def, map_star_smul_mul_smul_sub, normalizedTrace_smul, Complex.re_ofReal_mul,
+  rw [twoNormDefect_def, map_star_smul_mul_smul_sub, map_smul, smul_eq_mul, Complex.re_ofReal_mul,
     twoNormDefect_def]
 
 end Homogeneity
