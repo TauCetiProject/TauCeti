@@ -246,13 +246,11 @@ theorem exists_pos_gluingDetLineEquiv_apply_eq_smul
     (hQC : ‖Q‖ ≤ C) (hQ'C : ‖Q'‖ ≤ C) :
     ∃ c : ℝ, 0 < c ∧ ∀ t, gluingDetLineEquiv hQ' h₁ h₂ (hC Q' hQ' hQ'C) t =
       c • gluingDetLineEquiv hQ h₁ h₂ (hC Q hQ hQC) t := by
-  refine exists_pos_detLineGluingEquiv_apply_eq_smul h₁ h₂ hQ.surjective _ _ fun s hs ↦ ?_
-  -- The right inverse `(1 - s) Q + s Q'` has norm at most `C`, and its gluing map is `(1 - s)`
-  -- times the gluing map along `Q` plus `s` times that along `Q'`.
-  convert hC _ (rightInverse_smul_add_smul hQ hQ' (sub_add_cancel 1 s))
-    (opNorm_one_sub_smul_add_smul_le hQC hQ'C hs) using 1
-  funext k
-  simp [gluingKerMap_smul_add_smul hQ hQ' (sub_add_cancel 1 s) k]
+  exact exists_pos_detLineGluingEquiv_apply_eq_smul_of_rightInverse h₁ h₂
+    (fun Q hQ ↦ gluingKerMap hQ)
+    (fun Q Q' hQ hQ' a b hab ↦ LinearMap.ext (gluingKerMap_smul_add_smul hQ hQ' hab))
+    hQ hQ' (hC Q hQ hQC) (hC Q' hQ' hQ'C) fun s hs ↦
+      hC _ _ (opNorm_one_sub_smul_add_smul_le hQC hQ'C hs)
 
 variable [CompleteSpace W] in
 /-- **For long necks the glued orientation does not depend on the right inverse.** Let `D₁` and
