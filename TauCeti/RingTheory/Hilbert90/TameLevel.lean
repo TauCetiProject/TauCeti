@@ -162,14 +162,19 @@ theorem IsTameAtLevel.of_semiconj {S : Type*} [CommRing S] {σ : R →+* R}
   map_level := by rw [← RingHom.comp_apply, h_semi, RingHom.comp_apply, h_tame.map_level]
   exists_dvd_sum_range_pow_sub_one := by
     obtain ⟨e, he⟩ := h_tame.exists_dvd_sum_range_pow_sub_one
+    have hpow (k : ℕ) (x : R) : (θ ^ k) (f x) = f ((σ ^ k) x) := by
+      simpa only [RingHom.coe_pow] using
+        (Function.Semiconj.iterate_right (fun a ↦ (RingHom.congr_fun h_semi a).symm) k x).symm
     refine ⟨f e, ?_⟩
-    simpa only [RingHom.pow_apply_eq_apply_pow h_semi, ← map_sum, ← map_one f, ← map_sub] using
-      map_dvd f he
+    simpa only [hpow, ← map_sum, ← map_one f, ← map_sub] using map_dvd f he
   pow_eq_one := hθ
   pos := h_tame.pos
-  mem_of_forall_sub_mem i hi P _ hP :=
-    h_tame.mem_of_forall_sub_mem hi (P.comap f) fun x ↦ by
-      simpa only [Ideal.mem_comap, map_sub, ← RingHom.pow_apply_eq_apply_pow h_semi] using hP (f x)
+  mem_of_forall_sub_mem i hi P _ hP := by
+    have hpow (k : ℕ) (x : R) : (θ ^ k) (f x) = f ((σ ^ k) x) := by
+      simpa only [RingHom.coe_pow] using
+        (Function.Semiconj.iterate_right (fun a ↦ (RingHom.congr_fun h_semi a).symm) k x).symm
+    exact h_tame.mem_of_forall_sub_mem hi (P.comap f) fun x ↦ by
+      simpa only [Ideal.mem_comap, map_sub, ← hpow] using hP (f x)
 
 /-- Tameness at level `m` passes to the quotient by a `σ`-stable ideal `I`, with the endomorphism
 induced by `σ` and the level reduced modulo `I`. -/

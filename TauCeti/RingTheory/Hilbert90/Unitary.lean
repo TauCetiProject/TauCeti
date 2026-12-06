@@ -81,12 +81,15 @@ private theorem exists_polynomial_mul_mul_conjTranspose_eq_one [IsProfiniteRing 
   have := (charpoly_monic h).free_adjoinRoot
   have := (charpoly_monic h).finite_adjoinRoot
   have : IsProfiniteRing (AdjoinRoot Q) := IsProfiniteRing.of_free_of_finite O
-  have hQ_dvdτ : Q ∣ Q.map τ := by rw [hQτ]
-  let θ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map τ Q Q hQ_dvdτ
+  let θ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map τ Q Q (by rw [hQτ])
   let ρ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map (starRingEnd O) Q Q (by rw [hQ_star])
-  have hθ_pow : θ ^ p = 1 := AdjoinRoot.map_pow_eq_one hτ hQ_dvdτ
+  have h_semiconj : Function.Semiconj (AdjoinRoot.of Q) τ θ := fun a ↦ by simp [θ]
+  have hθ_of (i : ℕ) (a : O) : (θ ^ i) (AdjoinRoot.of Q a) = AdjoinRoot.of Q ((τ ^ i) a) :=
+    AdjoinRoot.ringHom_pow_apply_of h_semiconj i a
+  have hθ_pow : θ ^ p = 1 :=
+    AdjoinRoot.ringHom_pow_eq_one_of_pow_eq_one h_semiconj (by simp [θ]) hτ
   obtain ⟨g, y₀, hθg, rfl, hg⟩ := exists_fixed_mul_mul_map_eq_one (ρ := ρ) hθ_pow
-    (e := AdjoinRoot.of Q e) (by simp only [θ, AdjoinRoot.map_pow_of, ← map_sum, he, map_one])
+    (e := AdjoinRoot.of Q e) (by simp only [hθ_of, ← map_sum, he, map_one])
     (AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ by simp [ρ]) (by simp [ρ]))
     (AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ by simp [θ, ρ, hτ_star, starRingEnd_apply])
       (by simp [θ, ρ]))

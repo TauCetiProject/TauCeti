@@ -82,7 +82,6 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
 * `RingHom.comp_symm_eq_symm_comp`: if ring homomorphisms `f` and `g` intertwine ring
   isomorphisms `σ` and `τ` (`g ∘ σ = τ ∘ f`), they also intertwine the inverses
   (`f ∘ σ⁻¹ = τ⁻¹ ∘ g`).
-* `RingHom.pow_comp_eq_comp_pow`: if `θ.comp f = f.comp σ`, then `(θ ^ k).comp f = f.comp (σ ^ k)`.
 * `RingHom.isDomain_of_forall_map_pow_mul_map_pow_eq_one`: a nontrivial ring admitting two
   homomorphisms into a nontrivial commutative semiring satisfying `g x ^ d * g' x ^ n = 1`
   (`d ≠ 0 ∨ n ≠ 0`) on nonzero elements is a domain.
@@ -374,22 +373,6 @@ theorem comp_intertwines {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring 
     {f : R →+* S} {g : S →+* T} (hf : f.comp σ = τ.comp f) (hg : g.comp τ = υ.comp g) :
     (g.comp f).comp σ = υ.comp (g.comp f) := by
   rw [comp_assoc, hf, ← comp_assoc f τ g, hg, comp_assoc]
-
-/-- If `θ.comp f = f.comp σ`, then `(θ ^ k).comp f = f.comp (σ ^ k)` for every `k : ℕ`. -/
-theorem pow_comp_eq_comp_pow {R S : Type*} [Semiring R] [Semiring S] {σ : R →+* R} {θ : S →+* S}
-    {f : R →+* S} (h : θ.comp f = f.comp σ) (k : ℕ) :
-    (θ ^ k).comp f = f.comp (σ ^ k) :=
-  RingHom.ext fun x ↦ by
-    have hsemi : Function.Semiconj f σ θ := fun y ↦ (RingHom.congr_fun h y).symm
-    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_pow, RingHom.coe_pow]
-    exact (hsemi.iterate_right k x).symm
-
-/-- Pointwise form of `RingHom.pow_comp_eq_comp_pow`: if `θ.comp f = f.comp σ`, then
-`(θ ^ k) (f x) = f ((σ ^ k) x)`. -/
-theorem pow_apply_eq_apply_pow {R S : Type*} [Semiring R] [Semiring S] {σ : R →+* R} {θ : S →+* S}
-    {f : R →+* S} (h : θ.comp f = f.comp σ) (k : ℕ) (x : R) :
-    (θ ^ k) (f x) = f ((σ ^ k) x) :=
-  RingHom.congr_fun (pow_comp_eq_comp_pow h k) x
 
 /-- If two ring homomorphisms `g, g' : R →+* S` into a nontrivial commutative semiring satisfy
 `g x ^ d * g' x ^ n = 1` (`d ≠ 0 ∨ n ≠ 0`) on every nonzero element `x` of a nontrivial ring `R`,
