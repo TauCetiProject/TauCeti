@@ -17,8 +17,8 @@ import TauCeti.Topology.Instances.AddCircle.Annulus
 Let `t ↦ h_t`, `t ∈ ℝ`, be homeomorphisms of the plane, jointly `C⁴` in `(t, p)` and with `C³`
 inverses for `t ∈ [0, 1]`, commuting with the deck translation `(x, y) ↦ (x + 1, y)`. For
 `t ∈ [0, 1]` let `h_t` map the strip `ℝ × [0, 1]` and each of its boundary lines onto itself, with
-positive Jacobian determinant on the strip, and let `h_0` be the identity. These are the lifts of
-a smooth isotopy of the closed annulus `(ℝ / ℤ) × [0, 1]` from the identity through
+positive Jacobian determinant on the strip, and let `h_0` be the identity on the strip. These are
+the lifts of a smooth isotopy of the closed annulus `(ℝ / ℤ) × [0, 1]` from the identity through
 orientation-preserving diffeomorphisms preserving each boundary circle. Only the endpoint `h_1` is
 assumed to preserve the area form `dx ∧ dy` on the strip. If `h_1` moves the lower boundary line
 strictly to the left and the upper one strictly to the right, then `h_1` has two fixed points in
@@ -30,9 +30,9 @@ The proof makes the isotopy area preserving. The Moser correction of the isotopy
 (`TauCeti.exists_det_fderiv_comp_eq_one_of_bijOn`) gives `C³` diffeomorphisms `ψ_t` of the plane,
 jointly `C³` with their inverses, commuting with the deck translation and preserving the strip and
 both boundary lines, such that every `k_t = h_t ∘ ψ_t` preserves `dx ∧ dy` on the strip. Since
-`h_0 = id` preserves area everywhere, `ψ_0 = id`; since `h_1` preserves area on the strip, `ψ_1` is
-the identity there. So `k_t` is an area-preserving isotopy from the identity with `k_1 = h_1` on
-the strip, and the theorem for area-preserving isotopies
+`h_0` is the identity on the strip, which has unique derivatives, `h_0` preserves area there, as
+`h_1` does; so `ψ_0` and `ψ_1` are the identity on the strip. Hence `k_t` is an area-preserving
+isotopy with `k_0 = id` and `k_1 = h_1` on the strip, and the theorem for area-preserving isotopies
 (`TauCeti.exists_ne_fixedPoints_of_isotopy`) gives the two fixed points. The correction `ψ_t` maps
 each boundary line onto itself, rather than only into itself, because it commutes with the deck
 translation (`TauCeti.image_setOf_snd_eq_of_apply_add`).
@@ -76,12 +76,12 @@ variable {h : ℝ → ℝ × ℝ ≃ₜ ℝ × ℝ}
 homeomorphisms of the plane, jointly `C⁴` in `(t, p)`, with `C³` inverses for `t ∈ [0, 1]`, and
 commuting with the deck translation `(x, y) ↦ (x + 1, y)`. For `t ∈ [0, 1]`, let `h_t` map the
 strip `ℝ × [0, 1]` and each of its boundary lines onto itself with positive Jacobian determinant on
-the strip, and let `h_0` be the identity. These are the lifts of a smooth isotopy of the closed
-annulus from the identity through orientation-preserving diffeomorphisms preserving each boundary
-circle. If `h_1` preserves the area form `dx ∧ dy` on the strip, and moves the lower boundary line
-strictly to the left and the upper one strictly to the right, then `h_1` has two fixed points in
-`[0, 1) × (0, 1)`, distinct points of the annulus. The maps `h_t`, `0 < t < 1`, need not preserve
-area. -/
+the strip, and let `h_0` be the identity on the strip. These are the lifts of a smooth isotopy of
+the closed annulus from the identity through orientation-preserving diffeomorphisms preserving
+each boundary circle. If `h_1` preserves the area form `dx ∧ dy` on the strip, and moves the lower
+boundary line strictly to the left and the upper one strictly to the right, then `h_1` has two
+fixed points in `[0, 1) × (0, 1)`, distinct points of the annulus. The maps `h_t`, `0 < t < 1`,
+need not preserve area. -/
 theorem exists_ne_fixedPoints_of_isotopy_of_det_pos
     (hh : ContDiff ℝ 4 (uncurry fun t ↦ ⇑(h t)))
     (hhs : ∀ t ∈ Icc (0 : ℝ) 1, ContDiff ℝ 3 (h t).symm)
@@ -89,35 +89,38 @@ theorem exists_ne_fixedPoints_of_isotopy_of_det_pos
     (hS : ∀ t ∈ Icc (0 : ℝ) 1, h t '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1)
     (hline : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y ∈ ({0, 1} : Set ℝ), h t '' {p | p.2 = y} = {p | p.2 = y})
     (hpos : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, 0 < (fderiv ℝ (h t) p).det)
-    (h0 : ∀ p, h 0 p = p) (hdet : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (h 1) p).det = 1)
+    (h0 : EqOn (h 0) id (univ ×ˢ Icc 0 1))
+    (hdet : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (h 1) p).det = 1)
     (hlt₀ : ∀ x, (h 1 (x, 0)).1 < x) (hlt₁ : ∀ x, x < (h 1 (x, 1)).1) :
     ∃ p ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1, ∃ q ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1,
       p ≠ q ∧ h 1 p = p ∧ h 1 q = q := by
   -- The Moser correction `ψ` of the isotopy.
-  obtain ⟨ψ, hψ, hψs, hψid, hψdeck, hψt⟩ := exists_det_fderiv_comp_eq_one_of_bijOn
+  obtain ⟨ψ, hψ, hψs, -, hψdeck, hψt⟩ := exists_det_fderiv_comp_eq_one_of_bijOn
     (r := 3) (by norm_num) (h := fun t ↦ ⇑(h t)) hh hdeck
     (fun t ht ↦ ⟨fun p hp ↦ hS t ht ▸ mem_image_of_mem _ hp, (h t).injective.injOn,
       (hS t ht).symm.subset⟩) hpos
-  have h11 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
-  -- `ψ_0` is the identity of the plane and `ψ_1` is the identity on the strip.
-  have hψ0 : ⇑(ψ 0) = id := hψid 0 fun p ↦ by
-    rw [show ⇑(h 0) = id from funext h0, fderiv_id]
+  -- `h_0` is the identity on the strip, which has unique derivatives, so it preserves area there.
+  have hdet0 (p : ℝ × ℝ) (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) : (fderiv ℝ (h 0) p).det = 1 := by
+    have hU := uniqueDiffOn_univ.prod (uniqueDiffOn_Icc (zero_lt_one' ℝ)) p hp
+    rw [← DifferentiableAt.fderivWithin (f := h 0) ((hh.comp ((contDiff_const (c := (0 : ℝ))).prodMk
+      contDiff_id)).differentiable (by norm_num) p) hU, fderivWithin_congr' h0 hp,
+      fderivWithin_id hU]
     exact LinearMap.det_id
-  have hψ1 : EqOn (ψ 1) id (univ ×ˢ Icc 0 1) := (hψt 1 h11).2.2.2.2 hdet
+  -- `ψ_0` and `ψ_1` are the identity on the strip.
+  have hψ0 : EqOn (ψ 0) id (univ ×ˢ Icc 0 1) := (hψt 0 (left_mem_Icc.2 zero_le_one)).2.2.2.2 hdet0
+  have hψ1 : EqOn (ψ 1) id (univ ×ˢ Icc 0 1) := (hψt 1 (right_mem_Icc.2 zero_le_one)).2.2.2.2 hdet
   -- The corrected isotopy `k_t = h_t ∘ ψ_t`.
   set k : ℝ → ℝ × ℝ ≃ₜ ℝ × ℝ := fun t ↦ (ψ t).toHomeomorph.trans (h t)
   have hk (t : ℝ) : ⇑(k t) = h t ∘ ψ t := rfl
-  have hk1 : EqOn (k 1) (h 1) (univ ×ˢ Icc 0 1) := fun p hp ↦ by
-    rw [hk, comp_apply, hψ1 hp, id]
+  have hk1 : EqOn (k 1) (h 1) (univ ×ˢ Icc 0 1) := fun p hp ↦ by rw [hk, comp_apply, hψ1 hp, id]
   have hkj : ContDiff ℝ 3 (uncurry fun t ↦ ⇑(k t)) :=
     (hh.of_le (by norm_num)).comp (contDiff_fst.prodMk hψ)
-  have hψc (t : ℝ) : ContDiff ℝ 3 (ψ t) :=
-    hψ.comp ((contDiff_const (c := t)).prodMk contDiff_id)
+  have hψc (t : ℝ) : ContDiff ℝ 3 (ψ t) := hψ.comp ((contDiff_const (c := t)).prodMk contDiff_id)
   have hψsc (t : ℝ) : ContDiff ℝ 3 (ψ t).symm :=
     hψs.comp ((contDiff_const (c := t)).prodMk contDiff_id)
-  have hψdeck' (t : ℝ) (p : ℝ × ℝ) : ψ t (p.1 + 1, p.2) = ((ψ t p).1 + 1, (ψ t p).2) := by
-    rw [show (p.1 + 1, p.2) = p + (1, 0) by ext <;> simp, hψdeck]
-    ext <;> simp
+  have hψdeck' (t : ℝ) : ∀ p : ℝ × ℝ, ψ t (p.1 + 1, p.2) = ((ψ t p).1 + 1, (ψ t p).2) := by
+    rintro ⟨x, y⟩
+    simpa [Prod.ext_iff] using hψdeck t (x, y)
   obtain ⟨p, hp, q, hq, hpq, hpk, hqk⟩ := exists_ne_fixedPoints_of_isotopy (φ := k) isOpen_univ
     (subset_univ _)
     (fun t _ _ _ ↦ (((hh.of_le (by norm_num)).comp
@@ -134,7 +137,7 @@ theorem exists_ne_fixedPoints_of_isotopy_of_det_pos
       rcases hy with rfl | rfl
       exacts [(hψt t ht).1, (hψt t ht).2.1])
     (fun t ht p hp ↦ (hψt t ht).2.2.2.1 p hp)
-    (fun p _ ↦ by rw [hk, comp_apply, hψ0, id, h0])
+    (fun p hp ↦ by rw [hk, comp_apply, hψ0 hp, id, h0 hp, id])
     (fun x ↦ by rw [hk1 (by simp)]; exact hlt₀ x) (fun x ↦ by rw [hk1 (by simp)]; exact hlt₁ x)
   have hmem {p : ℝ × ℝ} (hp : p ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) :
       p ∈ univ ×ˢ Icc (0 : ℝ) 1 :=
@@ -157,7 +160,7 @@ theorem IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_isotopy
     (hS : ∀ t ∈ Icc (0 : ℝ) 1, h t '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1)
     (hline : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y ∈ ({0, 1} : Set ℝ), h t '' {p | p.2 = y} = {p | p.2 = y})
     (hpos : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, 0 < (fderiv ℝ (h t) p).det)
-    (h0 : ∀ p, h 0 p = p) (h1 : EqOn (h 1) F (univ ×ˢ Icc 0 1)) :
+    (h0 : EqOn (h 0) id (univ ×ˢ Icc 0 1)) (h1 : EqOn (h 1) F (univ ×ˢ Icc 0 1)) :
     ∃ p ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1, ∃ q ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1,
       p ≠ q ∧ F p = p ∧ F q = q := by
   have hstrip (x : ℝ) {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) : (x, y) ∈ univ ×ˢ Icc (0 : ℝ) 1 :=
