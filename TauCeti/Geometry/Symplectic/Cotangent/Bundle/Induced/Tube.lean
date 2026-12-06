@@ -327,17 +327,15 @@ theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm
       mfderiv_localModelTangentEquiv hj hP𝔮 hC e he𝔪 he𝔮 hdΦ,
       eval₂_balancedProductInducedForm_localModelTangentEquiv ωV ν P R hj hP𝔮 hC hjν, ← he, hΦ₀]
   -- Both forms are `G`-invariant and `Φ` is `G`-equivariant, so they agree along the orbit.
-  have hmem (h : G) :
-      BalancedProduct.mk K (K.toRightTranslation h) (0 : StrongDual ℝ 𝔪 × V) ∈ Φ.source := by
+  have hmem : y₀ ∈ Φ.source := by
     rw [hsource]
-    exact ⟨h, 0, h0U, rfl⟩
+    exact ⟨1, 0, h0U, rfl⟩
   refine ⟨U, Φ, hU, h0U, hUK, hsource, hequiv, hΦg, fun g ↦ ?_⟩
   have hg : BalancedProduct.mk K (K.toRightTranslation g) (0 : StrongDual ℝ 𝔪 × V) = g • y₀ := by
     rw [BalancedProduct.smul_mk_toRightTranslation, mul_one]
-  have hdg := Φ.mdifferentiableAt (by simp) (hmem g)
-  rw [hg] at hdg ⊢
+  rw [hg]
   exact SmoothForm.eval₂_mfderiv_smul_eq_of_eval₂_mfderiv_eq (I := I) hσ
     (fun k ↦ mpullback_smul_balancedProductInducedForm k) hequiv g
-    (Φ.mdifferentiableAt (by simp) (hmem 1)) hdg hbase
+    (Φ.mdifferentiableAt (by simp) hmem) hbase
 
 end TauCeti.CotangentBundle

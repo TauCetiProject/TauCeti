@@ -136,8 +136,8 @@ omit [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [Boundar
   [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] in
 /-- **Equivariant maps match invariant two-forms along orbits.** Let `f : M → N` be
 `G`-equivariant, and let `σ` on `N` and `τ` on `M` be `G`-invariant two-forms. If `f` pulls `σ`
-back to `τ` at `x`, as tensors on `T_x M`, then it does so at every point `a • x` of the orbit where
-it is differentiable. -/
+back to `τ` at `x`, as tensors on `T_x M`, and is differentiable at `x`, then it does so at every
+point `a • x` of the orbit. -/
 theorem SmoothForm.eval₂_mfderiv_smul_eq_of_eval₂_mfderiv_eq {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
     [TopologicalSpace H''] {J : ModelWithCorners ℝ E'' H''} {N : Type*} [TopologicalSpace N]
@@ -148,7 +148,7 @@ theorem SmoothForm.eval₂_mfderiv_smul_eq_of_eval₂_mfderiv_eq {F : Type*} [No
     (hτ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) τ = τ)
     {f : M → N} (hf : ∀ (g : G) x, f (g • x) = g • f x) {x : M} (a : G)
-    (hfx : MDifferentiableAt I' J f x) (hfax : MDifferentiableAt I' J f (a • x))
+    (hfx : MDifferentiableAt I' J f x)
     (h : ∀ u v : TangentSpace I' x,
       σ.eval₂ (f x) (mfderiv I' J f x u) (mfderiv I' J f x v) = τ.eval₂ x u v)
     (u v : TangentSpace I' (a • x)) :
@@ -157,12 +157,21 @@ theorem SmoothForm.eval₂_mfderiv_smul_eq_of_eval₂_mfderiv_eq {F : Type*} [No
   -- Translate back to `x` by `a⁻¹`; `f` intertwines the two translations, hence so do their
   -- differentials.
   have hx : a⁻¹ • a • x = x := inv_smul_smul a x
+  have hinv : MDifferentiableAt I' I' (a⁻¹ • ·) (a • x) :=
+    (ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) a⁻¹ (a • x)).mdifferentiableAt
+      (by simp)
+  -- `f = (a • ·) ∘ f ∘ (a⁻¹ • ·)` by equivariance, so `f` is differentiable at `a • x`.
+  have hfax : MDifferentiableAt I' J f (a • x) := by
+    have hcomp := ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) a
+      (f (a⁻¹ • a • x))).mdifferentiableAt (by simp)).comp (a • x)
+      (((by rwa [hx]) : MDifferentiableAt I' J f (a⁻¹ • a • x)).comp (a • x) hinv)
+    convert hcomp using 1
+    funext y
+    simp [hf]
   have hd (w : TangentSpace I' (a • x)) :
       mfderiv I' J f (a⁻¹ • a • x) (mfderiv I' I' (a⁻¹ • ·) (a • x) w) =
         mfderiv J J (a⁻¹ • ·) (f (a • x)) (mfderiv I' J f (a • x) w) := by
-    have h₁ := mfderiv_comp_apply (f := (a⁻¹ • ·)) (x := a • x) (hx ▸ hfx)
-      ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) a⁻¹ (a • x)).mdifferentiableAt
-        (by simp)) w
+    have h₁ := mfderiv_comp_apply (f := (a⁻¹ • ·)) (x := a • x) (hx ▸ hfx) hinv w
     have h₂ := mfderiv_comp_apply (g := (a⁻¹ • ·)) (x := a • x)
       ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) a⁻¹ (f (a • x))).mdifferentiableAt
         (by simp)) hfax w
