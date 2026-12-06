@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Covering
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.Energy
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Monotonicity
+import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Mass
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.Monotonicity
 
 /-!
@@ -136,9 +137,7 @@ theorem div_mul_abs_one_sub_sub_le_apply_add_apply_add {G : E [⋀^Fin 2]→L[�
     (AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he)
     (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
       (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) hφ hβ hr hK hφβ hGeq
-  rwa [real_inner_comm, AlmostComplexStructure.kahlerForm_eq_ιMulti_add_ιMulti h₀ h₂₃,
-    inner_add_right, inner_alternatingFormEquiv_symm_ιMulti,
-    inner_alternatingFormEquiv_symm_ιMulti] at h
+  rwa [AlmostComplexStructure.inner_kahlerForm_alternatingFormEquiv_symm h₀ h₂₃] at h
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- **The Hermitian part of a two-form is bounded by the defect density.** If the two-vector of

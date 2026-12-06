@@ -81,15 +81,18 @@ are:
   (`div_mul_abs_one_sub_sub_le_inner_add`, from the real inequality
   `r |1 - s - t| ≤ r (1 - s + t) + 2 K` of `mul_abs_one_sub_sub_le`), and, under the coarse
   anti-self-dual bound, it bounds the Hermitian part from above,
-  `B(v, v) ≤ ((1 + C / √r) δ + (1 + C) K + √2 |η| / 2 + C) |v|²`
+  `F(v, J v) ≤ ((1 + C / √r) δ + (1 + C) K + √2 |η| / 2 + C) |v|²`
   (`hermitianForm_apply_self_le_of_add_hodgeStar_eq`). These are the two pointwise inputs of
-  Taubes's monotonicity inequality for the defect energy, with its factor `1 + C r^(-1/2)`. Both
-  use only the projected equation `|⟪ω, F⟫ / 2 - (r / 8) (1 - |α|² + |β|²)| ≤ √2 |η| / 4`
-  (`abs_inner_div_two_sub_le_of_add_hodgeStar_eq`) and `r |β|² ≤ 2 K`
-  (`mul_le_two_mul_of_le_div_mul_add_div`), and are the special cases of the same bounds for any
-  two-vector whose `ω`-component satisfies the projected equation up to an error `P`
-  (`div_mul_abs_one_sub_sub_le_add_of_abs_sub_le`,
-  `hermitianForm_apply_self_le_of_abs_inner_div_two_sub_le`).
+  Taubes's monotonicity inequality for the defect energy, with its factor `1 + C r^(-1/2)`. Of
+  the curvature equation, both use only its projected `ω`-component
+  `|⟪ω, F⟫ / 2 - (r / 8) (1 - |α|² + |β|²)| ≤ √2 |η| / 4`
+  (`abs_inner_div_two_sub_le_of_add_hodgeStar_eq`), and they are the special cases of the same
+  bounds for any two-vector whose `ω`-component satisfies the projected equation up to an error
+  `P`. Besides it, the bound on `δ` by the `ω`-component uses only `|α|² + |β|² ≤ 1 + K / r`
+  (`div_mul_abs_one_sub_sub_le_add_of_abs_sub_le`), while the bound on the Hermitian part uses
+  only the coarse anti-self-dual bound and a bound `r |β|² ≤ B`
+  (`hermitianForm_apply_self_le_of_abs_inner_div_two_sub_le`), here with `B = 2 K`
+  (`mul_le_two_mul_of_le_div_mul_add_div`).
 
 The analytic inputs (the bounds on `|α|² + |β|²` and on `|β|²`, and the lower bound on the
 Hermitian part or the coarse anti-self-dual bound) are hypotheses here; they come from the maximum
@@ -461,13 +464,13 @@ omit hQ hφ hβ in
 let `F` be a two-vector whose `ω`-component `c = ⟪ω, F⟫ / 2` is `(r / 8) (1 - a + b)` up to `P`,
 for the Kähler two-vector `ω` of `J`, with `r ≥ 1`, `0 ≤ b` and `r b ≤ B`, and whose
 anti-self-dual part `F⁻ = (F - ⋆F) / 2` satisfies `‖F⁻‖ ≤ (r / (4 √2)) (1 + C / √r) w₊ + K₀` with
-`C ≥ 0`, where `w₊ = max (1 - a) 0`. Then the Hermitian part `B(v, v) = F(v, J v)` of `F`
+`C ≥ 0`, where `w₊ = max (1 - a) 0`. Then the Hermitian part `h_F(v, v) = F(v, J v)` of `F`
 satisfies
 
-`B(v, v) ≤ ((1 + C / √r) δ + (1 + C) B / 4 + B / 8 + P + K₀ / √2) ‖v‖²`,
+`h_F(v, v) ≤ ((1 + C / √r) δ + (1 + C) B / 4 + B / 8 + P + K₀ / √2) ‖v‖²`,
 `δ = (r / 4) |1 - a - b|`.
 
-The largest value of `B` on the unit sphere is `c + ‖F⁻‖ / √2`
+The largest value of `h_F` on the unit sphere is `c + ‖F⁻‖ / √2`
 (`TauCeti.AlmostComplexStructure.abs_hermitianForm_apply_self_sub_le`), the bound on `‖F⁻‖`
 bounds `‖F⁻‖ / √2` by `(1 + C / √r) r w₊ / 8 + K₀ / √2`, and `r w₊ / 4 ≤ δ + r b / 4`. With
 `a = |α|²` and `b = |β|²` this is the bound on the Hermitian part in Taubes's monotonicity
@@ -481,7 +484,7 @@ theorem hermitianForm_apply_self_le_of_abs_inner_div_two_sub_le {a b B P K₀ C 
       ((1 + C / √r) * (r / 4 * |1 - a - b|) + ((1 + C) * B / 4 + B / 8 + P + K₀ / √2)) *
         ‖v‖ ^ 2 := by
   have hr0 : 0 < r := by linarith
-  -- The largest value of `B` on vectors of length `‖v‖` is `(c + ‖F⁻‖ / √2) ‖v‖²`.
+  -- The largest value of `h_F` on vectors of length `‖v‖` is `(c + ‖F⁻‖ / √2) ‖v‖²`.
   have hB : J.hermitianForm F v v ≤
       (⟪J.kahlerForm, F⟫ / 2 + ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ / √2) * ‖v‖ ^ 2 := by
     have h := (abs_le.1 (AlmostComplexStructure.abs_hermitianForm_apply_self_sub_le

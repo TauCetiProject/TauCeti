@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.Energy
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Monotonicity
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Hermitian
+import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Mass
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 
 /-!
@@ -17,7 +18,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 
 In the large-parameter analysis of the Seiberg–Witten equations on a symplectic four-manifold, a
 solution at parameter `r` has normalized spinor `χ = α u₀ + β` and real curvature form `F = i F_a`,
-and its defect energy on a set `B` is `E_r(B) = (r / 4) ∫_B |1 - |α|² - |β|²|`
+and its defect energy on a set `U` is `E_r(U) = (r / 4) ∫_U |1 - |α|² - |β|²|`
 (`TauCeti.SeibergWitten.defectMeasure`). Taubes's monotonicity formula says that the defect energy
 `E(σ) = E_r(B_σ)` of the balls about any centre satisfies the differential inequality
 
@@ -35,7 +36,8 @@ following inputs of Taubes's argument:
   `w₊ = max (1 - |α|²) 0`.
 
 The conclusion holds at every radius `σ ∈ (0, R)`, with
-`K = max (C / 2 + 2 P) K₁ (|S| / 2 + |B₁|)`, `K₁ = (1 + C₁) B / 4 + B / 8 + P + K₀ / √2`
+`K = max (C / 2 + 2 P) K₁ * (|S| / 2 + |B₁|)` and `K₁ = (1 + C₁) B / 4 + B / 8 + P + K₀ / √2`,
+where `B` is the bound on `r |β|²`
 (`TauCeti.SeibergWitten.toReal_defectMeasure_closedBall_le_mul_deriv_add`). Unlike
 `TauCeti.SeibergWitten.measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq`, which is derived
 from it, the statement involves no spinor module: the rest of the self-dual part of the curvature
@@ -109,16 +111,10 @@ theorem toReal_defectMeasure_closedBall_le_mul_deriv_add {F : V → V [⋀^Fin 2
           (μ.toSphere.real univ / 2 + μ.real (ball (0 : V) 1)) * σ ^ 4 := by
   set K := max (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)
   have hr0 : 0 < r := by linarith
-  -- The Kähler component of `F x` is `⟪ω, F x⟫`.
-  have hkahler (x : V) : F x ![e 0, e 1] + F x ![e 2, e 3] =
-      ⟪J.kahlerForm, (alternatingFormEquiv V 2).symm (F x)⟫ := by
-    rw [real_inner_comm, AlmostComplexStructure.kahlerForm_eq_ιMulti_add_ιMulti h₀ h₂,
-      inner_add_right, inner_alternatingFormEquiv_symm_ιMulti,
-      inner_alternatingFormEquiv_symm_ιMulti]
   -- The curvature equation and the bound on `|χ|²` bound `⟪ω, F⟫` below by the defect density.
   have hω (x : V) (hx : x ∈ ball x₀ R) :
       r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ≤ F x ![e 0, e 1] + F x ![e 2, e 3] + K := by
-    rw [hkahler]
+    rw [← AlmostComplexStructure.inner_kahlerForm_alternatingFormEquiv_symm h₀ h₂]
     linarith [div_mul_abs_one_sub_sub_le_add_of_abs_sub_le hr0 hC (sq_nonneg ‖β x‖) (hχ x hx)
       (hcurv x hx), le_max_left (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)]
   -- The largest Hermitian value `⟪ω, F⟫ / 2 + ‖F⁻‖ / √2` is bounded by the defect density.
