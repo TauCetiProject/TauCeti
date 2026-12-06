@@ -54,7 +54,9 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
 * `TauCeti.finiteAdelicUnitaryGroup.proj_cut`: the components of a cut.
 * `TauCeti.finiteAdelicUnitaryGroup.range_cut`, `TauCeti.finiteAdelicUnitaryGroup.ker_cut`: the
   cut along `S` has image the elements supported on `S` and kernel the elements trivial on `S`;
-  `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous.
+  `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair` and
+  `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_setOf_liesOver` give the kernel
+  of `proj E ι w`; `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
   and along the complement of `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
@@ -296,6 +298,28 @@ theorem ker_cut {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S 
   · by_cases hw : w ∈ S
     · rw [proj_cut_of_mem hS g hw, h w (Set.notMem_compl_iff.2 hw), map_one]
     · rw [proj_cut_of_notMem hS g hw, map_one]
+
+/-- The kernel of `proj E ι w` consists of the elements of `G_f` supported off
+`{w, w.conjPlace}`. -/
+theorem ker_proj_eq_supportedOn_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
+    (proj E ι w).ker = supportedOn E ι ({w, w.conjPlace}ᶜ) := by
+  ext g
+  simp only [MonoidHom.mem_ker, mem_supportedOn_iff, Set.mem_compl_iff, Set.mem_insert_iff,
+    Set.mem_singleton_iff, not_not]
+  refine ⟨fun h v hv ↦ ?_, fun h ↦ h w (Or.inl rfl)⟩
+  rcases hv with rfl | rfl
+  · exact h
+  · exact (proj_conjPlace_eq_one_iff g w).mpr h
+
+/-- When `u` is the unique place of `E'` lying over `w`, the kernel of `proj E' ι u` is
+`supportedOn` the complement of the places of `E'` lying over `w` or `w.conjPlace`. -/
+theorem ker_proj_eq_supportedOn_compl_setOf_liesOver {E' : Type*} [Field E'] [NumberField E']
+    [IsCMField E'] [Algebra E E'] {w : HeightOneSpectrum (𝓞 E)} {u : HeightOneSpectrum (𝓞 E')}
+    (h_unique : ∀ v : HeightOneSpectrum (𝓞 E'), v.asIdeal.LiesOver w.asIdeal ↔ v = u) :
+    (proj E' ι u).ker =
+      supportedOn E' ι ({v : HeightOneSpectrum (𝓞 E') |
+        v.asIdeal.LiesOver w.asIdeal ∨ v.asIdeal.LiesOver w.conjPlace.asIdeal}ᶜ) := by
+  rw [setOf_liesOver_pair_eq_pair h_unique, ker_proj_eq_supportedOn_compl_pair]
 
 /-- Cutting along the set of all finite places is the identity. -/
 @[simp]

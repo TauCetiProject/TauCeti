@@ -76,7 +76,9 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace`: the components of `g ∈ G_f` at a finite
-  place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff`:
+  place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff`:
+  triviality at `conj w` is equivalent to triviality at `w`;
+  `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff`:
   one of them is integral exactly when the other is.
 * `TauCeti.finiteAdelicUnitaryGroup.ext_proj`: an element of `G_f` is determined by its
   components at the finite places.
@@ -253,6 +255,16 @@ theorem finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff (g : finiteAdelicU
     (g := finiteAdelicUnitaryGroup.proj E ι w g)
   rw [proj_conjPlace]
   exact (GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff _).trans h
+
+/-- An element of `G_f` has component `1` at `w.conjPlace` iff it has component `1` at `w`. -/
+theorem finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff (g : finiteAdelicUnitaryGroup E ι)
+    (w : HeightOneSpectrum (𝓞 E)) :
+    finiteAdelicUnitaryGroup.proj E ι w.conjPlace g = 1 ↔
+      finiteAdelicUnitaryGroup.proj E ι w g = 1 := by
+  have himp (u : HeightOneSpectrum (𝓞 E)) (h : proj E ι u g = 1) :
+      proj E ι u.conjPlace g = 1 := by
+    rw [proj_conjPlace, h, map_one, map_one]
+  exact ⟨fun h ↦ conjPlace_conjPlace w ▸ himp w.conjPlace h, himp w⟩
 
 /-- An element of `G_f` is determined by its components at the finite places. -/
 theorem finiteAdelicUnitaryGroup.ext_proj {g h : finiteAdelicUnitaryGroup E ι}

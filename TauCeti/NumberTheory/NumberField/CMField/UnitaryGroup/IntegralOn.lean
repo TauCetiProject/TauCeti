@@ -140,6 +140,30 @@ theorem integralOn_union_preimage_conjPlace (A : Set (HeightOneSpectrum (𝓞 E)
     integralOn E ι (A ∪ conjPlace ⁻¹' A) = integralOn E ι A := by
   rw [integralOn_union, integralOn_preimage_conjPlace, inf_idem]
 
+/-- Integrality of `g ∈ G_f` on `{w, w.conjPlace}` is equivalent to integrality of
+`proj E ι w g`. -/
+theorem integralOn_pair_eq_comap_proj (w : HeightOneSpectrum (𝓞 E)) :
+    integralOn E ι {w, w.conjPlace} =
+      (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range.comap
+        (proj E ι w) := by
+  ext g
+  simp only [mem_integralOn_iff, Subgroup.mem_comap, Set.mem_insert_iff, Set.mem_singleton_iff]
+  refine ⟨fun h ↦ h w (Or.inl rfl), fun h v hv ↦ ?_⟩
+  rcases hv with rfl | rfl
+  · exact h
+  · exact (proj_conjPlace_mem_range_iff g w).mpr h
+
+/-- When `u` is the unique place of `E'` lying over `w`, integrality on the places of `E'` lying
+over `w` or `w.conjPlace` is the preimage of `GL_n(𝒪_u)` under `proj E' ι u`. -/
+theorem integralOn_setOf_liesOver_eq_comap_proj {E' : Type*} [Field E'] [NumberField E']
+    [IsCMField E'] [Algebra E E'] {w : HeightOneSpectrum (𝓞 E)} {u : HeightOneSpectrum (𝓞 E')}
+    (h_unique : ∀ v : HeightOneSpectrum (𝓞 E'), v.asIdeal.LiesOver w.asIdeal ↔ v = u) :
+    integralOn E' ι {v : HeightOneSpectrum (𝓞 E') |
+      v.asIdeal.LiesOver w.asIdeal ∨ v.asIdeal.LiesOver w.conjPlace.asIdeal} =
+      (GeneralLinearGroup.map (n := ι) (u.adicCompletionIntegers E').subtype).range.comap
+        (proj E' ι u) := by
+  rw [setOf_liesOver_pair_eq_pair h_unique, integralOn_pair_eq_comap_proj]
+
 /-- The level at any set of places is open, as it contains the open subgroup `K₀`. -/
 theorem isOpen_integralOn (A : Set (HeightOneSpectrum (𝓞 E))) :
     IsOpen (integralOn E ι A : Set (finiteAdelicUnitaryGroup E ι)) :=

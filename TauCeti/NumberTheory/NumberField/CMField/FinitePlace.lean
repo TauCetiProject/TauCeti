@@ -62,8 +62,11 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   every prime of `𝓞 K` above `u ∩ ℤ` is `u` or `conj u`.
 * `IsDedekindDomain.HeightOneSpectrum.liesOver_conjPlace_of_liesOver`: complex conjugation of
   finite places commutes with `LiesOver` in extensions `K ⊆ E` of CM fields.
-* `IsDedekindDomain.HeightOneSpectrum.conjPlace_ne_of_liesOver`: a finite place of `E` lying over
-  a split finite place of a CM subfield `K` is split.
+* `IsDedekindDomain.HeightOneSpectrum.conjPlace_ne_of_liesOver` and
+  `IsDedekindDomain.HeightOneSpectrum.conjPlace_ne_of_forall_liesOver_iff`: a finite place of `E`
+  lying over a split finite place of a CM subfield `K` is split.
+* `IsDedekindDomain.HeightOneSpectrum.setOf_liesOver_pair_eq_pair`: when `u` is the unique finite
+  place of `E` lying over `w`, the places lying over `w` or `w.conjPlace` are `{u, u.conjPlace}`.
 
 ## Provenance
 
@@ -279,6 +282,37 @@ theorem conjPlace_ne_of_liesOver {v : HeightOneSpectrum (𝓞 E)}
   exact hu (HeightOneSpectrum.ext <| by
     rw [Ideal.over_def v.conjPlace.asIdeal u.conjPlace.asIdeal, h,
       ← Ideal.over_def v.asIdeal u.asIdeal])
+
+/-- If `u` is the unique finite place of `E` lying over a split place `w` of `K`, then `u` is
+split. -/
+theorem conjPlace_ne_of_forall_liesOver_iff {w : HeightOneSpectrum (𝓞 K)}
+    {u : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    (h_unique : ∀ v : HeightOneSpectrum (𝓞 E), v.asIdeal.LiesOver w.asIdeal ↔ v = u) :
+    u.conjPlace ≠ u := by
+  have : u.asIdeal.LiesOver w.asIdeal := (h_unique u).mpr rfl
+  exact conjPlace_ne_of_liesOver (K := K) (E := E) (v := u) (u := w) hw
+
+/-- If `u` is the unique finite place of `E` lying over `w`, then the finite places of `E` lying
+over `w` or `w.conjPlace` are precisely `{u, u.conjPlace}`. -/
+theorem setOf_liesOver_pair_eq_pair {w : HeightOneSpectrum (𝓞 K)} {u : HeightOneSpectrum (𝓞 E)}
+    (h_unique : ∀ v : HeightOneSpectrum (𝓞 E), v.asIdeal.LiesOver w.asIdeal ↔ v = u) :
+    {v : HeightOneSpectrum (𝓞 E) |
+      v.asIdeal.LiesOver w.asIdeal ∨ v.asIdeal.LiesOver w.conjPlace.asIdeal} =
+      {u, u.conjPlace} := by
+  have hu_over : u.asIdeal.LiesOver w.asIdeal := (h_unique u).mpr rfl
+  ext v
+  simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+  constructor
+  · rintro (hv | hv)
+    · exact Or.inl ((h_unique v).mp hv)
+    · have hvc : v.conjPlace.asIdeal.LiesOver w.asIdeal := by
+        simpa only [conjPlace_conjPlace] using
+          (liesOver_conjPlace_of_liesOver (K := K) (E := E) (v := v) (u := w.conjPlace))
+      have heq : v.conjPlace = u := (h_unique v.conjPlace).mp hvc
+      exact Or.inr (by rw [← heq, conjPlace_conjPlace])
+  · rintro (rfl | rfl)
+    · exact Or.inl hu_over
+    · exact Or.inr (liesOver_conjPlace_of_liesOver (K := K) (E := E) (v := u) (u := w))
 
 end Extension
 

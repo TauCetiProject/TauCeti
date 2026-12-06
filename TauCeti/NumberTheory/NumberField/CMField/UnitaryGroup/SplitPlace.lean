@@ -49,8 +49,11 @@ Hecke eigenforms on unitary groups are read at split places.
   `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlace_of_ne`: the components of `ι_w(g)`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_injective`,
   `TauCeti.finiteAdelicUnitaryGroup.continuous_ofSplitPlace`: `ι_w` is injective and continuous.
-* `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace`: the image of `ι_w` is the set of
-  elements of `G_f` supported on `{w, conj w}`, that is with component `1` at every other place.
+* `TauCeti.finiteAdelicUnitaryGroup.proj_comp_ofSplitPlace`: `proj E ι w` retracts `ι_w`.
+* `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace`,
+  `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn`, and
+  `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn_setOf_liesOver`: the image of
+  `ι_w` is `supportedOn E ι {w, conj w}` (and similarly for the unique place above `w`).
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_supportedOn`,
   `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_supportedOn_compl_pair`: `ι_w(g)` lies in
   `supportedOn {w, conj w}` and in `supportedOn {u, conj u}ᶜ` whenever `u ∉ {w, conj w}`.
@@ -172,6 +175,12 @@ theorem leftInverse_proj_ofSplitPlace :
     Function.LeftInverse (proj E ι w) (ofSplitPlace E ι w hw) :=
   proj_ofSplitPlace_self hw
 
+/-- At a split place `w`, `proj E ι w` is a left inverse to `ofSplitPlace E ι w hw`. -/
+@[simp]
+theorem proj_comp_ofSplitPlace :
+    (proj E ι w).comp (ofSplitPlace E ι w hw) = MonoidHom.id _ :=
+  MonoidHom.ext (proj_ofSplitPlace_self hw)
+
 /-- `ι_w` is injective. -/
 theorem ofSplitPlace_injective : Function.Injective (ofSplitPlace E ι w hw) :=
   (leftInverse_proj_ofSplitPlace hw).injective
@@ -197,6 +206,23 @@ theorem range_ofSplitPlace :
   rcases eq_or_ne u w.conjPlace with rfl | hu'
   · rw [proj_conjPlace_ofSplitPlace, proj_conjPlace]
   · rw [proj_ofSplitPlace_of_ne hw hu hu', hx u hu hu']
+
+/-- The subgroup range of `ofSplitPlace E ι w hw` is `supportedOn E ι {w, w.conjPlace}`. -/
+theorem range_ofSplitPlace_eq_supportedOn :
+    (ofSplitPlace E ι w hw).range = supportedOn E ι {w, w.conjPlace} := by
+  ext g
+  rw [MonoidHom.mem_range, ← Set.mem_range, range_ofSplitPlace hw, mem_supportedOn_iff]
+  simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff, not_or, and_imp]
+
+/-- When `u` is the unique place of `E'` lying over a split place `w`, the subgroup range of
+`ofSplitPlace E' ι u` is `supportedOn` the places of `E'` lying over `w` or `w.conjPlace`. -/
+theorem range_ofSplitPlace_eq_supportedOn_setOf_liesOver {E' : Type*} [Field E'] [NumberField E']
+    [IsCMField E'] [Algebra E E'] {u : HeightOneSpectrum (𝓞 E')}
+    (h_unique : ∀ v : HeightOneSpectrum (𝓞 E'), v.asIdeal.LiesOver w.asIdeal ↔ v = u) :
+    (ofSplitPlace E' ι u (conjPlace_ne_of_forall_liesOver_iff hw h_unique)).range =
+      supportedOn E' ι {v : HeightOneSpectrum (𝓞 E') |
+        v.asIdeal.LiesOver w.asIdeal ∨ v.asIdeal.LiesOver w.conjPlace.asIdeal} := by
+  rw [setOf_liesOver_pair_eq_pair h_unique, range_ofSplitPlace_eq_supportedOn]
 
 /-- **`ι_w(g)` lies in `K₀` exactly when `g ∈ GL_n(𝒪_w)`.** -/
 theorem ofSplitPlace_mem_integralAdelicUnitaryGroup_iff {g : GL ι (w.adicCompletion E)} :
