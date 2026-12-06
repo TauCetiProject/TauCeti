@@ -424,8 +424,8 @@ include hQ hkl he h₀ h₂ hρ hu₀ in
 /-- **The flat curvature side of a pulled-back plane field.** Let `x` be a plane field,
 differentiable at the normal coordinate `z(y)` of `y`. The curvature side `F + ⋆F + q(ψ) / 2` of
 the flat limiting equations on its base-independent pullback is `(1 / 8 + E₀) ω` at `y`, where `E₀`
-is the curvature defect of `x` at `z(y)`: the curvature `F = -(*iF_a) e₂ ∧ e₃` has self-dual part
-`-(*iF_a) ω`, and `q(α u₀) = (|α|² / 4) ω`. -/
+is the curvature defect of `x` at `z(y)`: the curvature `F = -(*iF_a) e₂ ∧ e₃` satisfies
+`F + ⋆F = -(*iF_a) ω`, and `q(α u₀) = (|α|² / 4) ω`. -/
 theorem flatCurvature_normalModel_eq (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hu₀₁ : ‖u₀‖ = 1) {x : ℂ → EuclideanSpace ℝ (Fin 4)}
     (hx : DifferentiableAt ℝ x (normalCoord e y)) :

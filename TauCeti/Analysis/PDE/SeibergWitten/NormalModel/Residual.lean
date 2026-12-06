@@ -634,9 +634,9 @@ theorem rescaledTargetNormSq_flatPhysicalSection_scaledFamily_zero_zero_le (s : 
     funext fun y ↦ hx (baseCoord e y, normalCoord e y)
   have hEm (j : ℕ) : MemLp (iteratedFDeriv ℝ j
       fun y ↦ Vortex.equation (fun z ↦ Φ (baseCoord e y, z)) (normalCoord e y)) 2 := by
-    rw [hE]
-    exact ((contDiff_zero_fun (n := ⊤)).continuous_iteratedFDeriv le_top).memLp_of_hasCompactSupport
-      (by simp [iteratedFDeriv_zero, HasCompactSupport.zero])
+    rw [hE, iteratedFDeriv_zero]
+    exact MemLp.zero
+      (ε := ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ V) (EuclideanSpace ℝ (Fin 3)))
   have hle := sqrt_rescaledTargetNormSq_flatPhysicalSection_scaledFamily_zero_zero_le hQ hkl he h₀
     h₂ hρ hu₀ s hh hh₁ hW hu₀₁ hΦ (by rw [hE]; exact contDiff_const) (fun j _ ↦ hEm j) hP hPm
   rw [hE, rescaledTargetNormSq_zero, Real.sqrt_zero, zero_add,
