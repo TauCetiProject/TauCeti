@@ -118,6 +118,58 @@ theorem eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFr
     (fun _ ↦ MoorePathBetween.range_toMoorePathFrom.le)
     ((mem_pathFromChainSkeleton_of_neg (by norm_num)).1 hx) hq
 
+/-- A relative cycle `(y, w)` of the map `(α_q)_q ↦ ∑_q α_q · [τ q]` modulo the chains over the
+base splits over the zero-cells: `w` is a chain `w₀` over the base plus chains `W q` over the fibres
+of the zero-cells `q` of a finite set `s` carrying `y`, and `y q · [τ q]` bounds `W q` for each of
+them. -/
+private theorem exists_eq_add_sum_and_smul_pathChainPoint_eq
+    (τ : ∀ q : cell C 0, MoorePathBetween B b (zeroCellPoint C q))
+    (y : cell C 0 →₀ loopChainAlgebra B b R) (w : cubicalChainModule (MoorePathFrom B b) H R)
+    (hw : w ∈ pathFromChainSkeleton b C H R 0)
+    (hyw : linearCombination (loopChainAlgebra B b R)
+        (fun q ↦ cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _)
+          (pathChainPoint R (τ q))) y -
+      cubicalChainModuleDifferential (MoorePathFrom B b) H R w ∈
+        pathFromChainSkeleton b C H R (-1)) :
+    ∃ w₀ ∈ pathFromChainSkeleton b C H R (-1),
+      ∃ (W : ∀ q : cell C 0, cubicalChainModule (MoorePathBetween B b (zeroCellPoint C q))
+        (MooreLoopSpace B (zeroCellPoint C q)) R) (s : Finset (cell C 0)), y.support ⊆ s ∧
+        w = w₀ + ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _) (W q) ∧
+          ∀ q ∈ s, y q • pathChainPoint R (τ q) = cubicalChainModuleDifferential _ _ R (W q) := by
+  classical
+  obtain ⟨w₀, hw₀, W, t, hWt, rfl⟩ :=
+    exists_eq_add_sum_cubicalChainModuleLinearMap_of_mem_preimageSkeleton_zero
+      (G := fun q ↦ MooreLoopSpace B (zeroCellPoint C q))
+      (g := fun q ↦ toMoorePathFrom b (zeroCellPoint C q : B))
+      (fun _ ↦ isEmbedding_toMoorePathFrom) (fun _ ↦ MoorePathBetween.range_toMoorePathFrom)
+      (mem_pathFromChainSkeleton.1 hw)
+  have hw₀' : w₀ ∈ pathFromChainSkeleton b C H R (-1) :=
+    (mem_pathFromChainSkeleton_of_neg (by norm_num)).2 hw₀
+  set s := t ∪ y.support
+  have hws : ∑ q ∈ t, cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _) (W q) =
+      ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _) (W q) :=
+    Finset.sum_subset Finset.subset_union_left fun q _ hq ↦ by rw [hWt q hq, map_zero]
+  have hys : linearCombination (loopChainAlgebra B b R)
+      (fun q ↦ cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _)
+        (pathChainPoint R (τ q))) y =
+        ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _)
+          (y q • pathChainPoint R (τ q)) := by
+    rw [linearCombination_apply]
+    simp_rw [← cubicalChainModuleLinearMap_smul _ toMoorePathFrom_smul]
+    exact sum_of_support_subset _ Finset.subset_union_right _ fun q _ ↦ by rw [zero_smul, map_zero]
+  refine ⟨w₀, hw₀', W, s, Finset.subset_union_right, by rw [hws], fun q hq ↦ ?_⟩
+  -- Over each zero-cell, `y q · [τ q]` bounds `W q`, since chains over distinct fibres are
+  -- independent of each other and of the chains over the base.
+  refine sub_eq_zero.1
+    (eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_mem (H := H)
+      (x := fun q ↦ y q • pathChainPoint R (τ q) - cubicalChainModuleDifferential _ _ R (W q))
+      ?_ hq)
+  have h := Submodule.add_mem _ hyw (cubicalChainModuleDifferential_mem_pathFromChainSkeleton hw₀')
+  convert h using 1
+  simp only [map_sub, Finset.sum_sub_distrib, ← hys, ← cubicalChainModuleDifferential_linearMap,
+    ← map_sum, ← hws, map_add]
+  abel
+
 /-- **The free module on the zero-cells is quasi-isomorphic to the chains over the
 zero-skeleton.** Choose a Moore path `τ q` from `b` to each zero-cell `q`, and send the free
 generator of `q` to the `0`-chain `[τ q]`, read in `C_*(P_b B; R)`. Every relative cycle `(y, w)` of
@@ -147,42 +199,9 @@ theorem exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFr
             cubicalChainModuleDifferential (MoorePathFrom B b) H R w' - w ∈
               pathFromChainSkeleton b C H R (-1) := by
   classical
-  -- Split `w` into a chain over the base and chains over the zero-cells, on a finite set `s` that
-  -- also carries `y`.
-  obtain ⟨w₀, hw₀, W, t, hWt, rfl⟩ :=
-    exists_eq_add_sum_cubicalChainModuleLinearMap_of_mem_preimageSkeleton_zero
-      (G := fun q ↦ MooreLoopSpace B (zeroCellPoint C q))
-      (g := fun q ↦ toMoorePathFrom b (zeroCellPoint C q : B))
-      (fun _ ↦ isEmbedding_toMoorePathFrom) (fun _ ↦ MoorePathBetween.range_toMoorePathFrom)
-      (mem_pathFromChainSkeleton.1 hw)
-  have hw₀' : w₀ ∈ pathFromChainSkeleton b C H R (-1) :=
-    (mem_pathFromChainSkeleton_of_neg (by norm_num)).2 hw₀
-  set s := t ∪ y.support
-  have hws : ∑ q ∈ t, cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _) (W q) =
-      ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _) (W q) :=
-    Finset.sum_subset Finset.subset_union_left fun q _ hq ↦ by rw [hWt q hq, map_zero]
-  have hys : linearCombination (loopChainAlgebra B b R)
-      (fun q ↦ cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _)
-        (pathChainPoint R (τ q))) y =
-        ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _)
-          (y q • pathChainPoint R (τ q)) := by
-    rw [linearCombination_apply]
-    simp_rw [← cubicalChainModuleLinearMap_smul _ toMoorePathFrom_smul]
-    exact sum_of_support_subset _ Finset.subset_union_right _ fun q _ ↦ by rw [zero_smul, map_zero]
-  -- Over each zero-cell, `y q · [τ q]` bounds `W q`, since chains over distinct fibres are
-  -- independent of each other and of the chains over the base.
-  have heq (q : cell C 0) (hq : q ∈ s) : y q • pathChainPoint R (τ q) =
-      cubicalChainModuleDifferential _ _ R (W q) := by
-    refine sub_eq_zero.1
-      (eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_mem (H := H)
-        (x := fun q ↦ y q • pathChainPoint R (τ q) - cubicalChainModuleDifferential _ _ R (W q))
-        ?_ hq)
-    have h :=
-      Submodule.add_mem _ hyw (cubicalChainModuleDifferential_mem_pathFromChainSkeleton hw₀')
-    convert h using 1
-    simp only [map_sub, Finset.sum_sub_distrib, ← hys, ← cubicalChainModuleDifferential_linearMap,
-      ← map_sum, ← hws, map_add]
-    abel
+  -- Split `w` over the base and the zero-cells; over each zero-cell, `y q · [τ q]` bounds `W q`.
+  obtain ⟨w₀, hw₀, W, s, hys, rfl, heq⟩ :=
+    exists_eq_add_sum_and_smul_pathChainPoint_eq τ y w hw hyw
   -- Over each zero-cell, appending `τ q` is a quasi-isomorphism.
   choose! α' W' hα' hW' using fun q hq ↦
     exists_cubicalChainDifferential_eq_and_smul_pathChainPoint_add_eq (τ q)
@@ -198,7 +217,7 @@ theorem exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFr
       single_apply, Finset.sum_ite_eq']
     split_ifs with hq
     · exact hα' q hq
-    · exact (notMem_support_iff.1 fun h ↦ hq (Finset.mem_union_right _ h)).symm
+    · exact (notMem_support_iff.1 fun h ↦ hq (hys h)).symm
   · -- The terms over the zero-cells cancel, and what is left is minus the chain over the base.
     have hcancel : linearCombination (loopChainAlgebra B b R)
           (fun q ↦ cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _)
@@ -210,7 +229,7 @@ theorem exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFr
       refine Finset.sum_congr rfl fun q hq ↦ ?_
       rw [linearCombination_single, ← cubicalChainModuleLinearMap_smul _ toMoorePathFrom_smul,
         cubicalChainModuleDifferential_linearMap, ← map_add, hW' q hq]
-    rw [hcancel, ← hws, add_comm w₀, sub_add_eq_sub_sub, sub_self, zero_sub]
-    exact Submodule.neg_mem _ hw₀'
+    rw [hcancel, add_comm w₀, sub_add_eq_sub_sub, sub_self, zero_sub]
+    exact Submodule.neg_mem _ hw₀
 
 end TauCeti
