@@ -123,10 +123,11 @@ protected theorem continuous_apply (g : ContMDiffNondegenerateMetric (I := I) (M
     {Y Z : Π x : M, TangentSpace I x}
     (hY : Continuous fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Y x))
     (hZ : Continuous fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Z x)) :
-    Continuous fun x ↦ g x (Y x) (Z x) :=
-  continuous_snd.comp <| (Trivial.homeomorphProd M ℝ).continuous.comp <|
+    Continuous fun x ↦ g x (Y x) (Z x) := by
+  have h := (Trivial.homeomorphProd M ℝ).continuous.comp <|
     Continuous.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
       g.contMDiff.continuous hY hZ
+  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using continuous_snd.comp h
 
 /-- Evaluation of a nondegenerate metric is symmetric in its tangent arguments. -/
 theorem apply_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)

@@ -284,8 +284,14 @@ def IsFutureTimelike (τ : g.TimeOrientation) {x : M} (v : TangentSpace I x) : P
 
 variable {τ : g.TimeOrientation} {x : M} {v w : TangentSpace I x}
 
+/-- A vector is future-directed timelike iff it is timelike and future-directed causal. -/
+theorem isFutureTimelike_iff :
+    τ.IsFutureTimelike v ↔ (g x).toBilinForm.IsTimelike v ∧ τ.IsFutureCausal v :=
+  Iff.rfl
+
 /-- A vector is future-directed causal for `[T]` iff it is causal and pairs negatively with
 `T`. -/
+@[simp]
 theorem isFutureCausal_mk_iff {T : g.TimelikeVectorField} :
     (mk T).IsFutureCausal v ↔ (g x).toBilinForm.IsCausal v ∧ g x v (T x) < 0 := by
   refine ⟨fun ⟨T', hT', hv, hvT'⟩ ↦ ⟨hv, ?_⟩, fun h ↦ ⟨T, rfl, h⟩⟩
@@ -294,9 +300,10 @@ theorem isFutureCausal_mk_iff {T : g.TimelikeVectorField} :
 
 /-- A vector is future-directed timelike for `[T]` iff it is timelike and pairs negatively with
 `T`. -/
+@[simp]
 theorem isFutureTimelike_mk_iff {T : g.TimelikeVectorField} :
     (mk T).IsFutureTimelike v ↔ (g x).toBilinForm.IsTimelike v ∧ g x v (T x) < 0 := by
-  rw [IsFutureTimelike, isFutureCausal_mk_iff]
+  rw [isFutureTimelike_iff, isFutureCausal_mk_iff]
   exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, h.1.isCausal, h.2⟩⟩
 
 /-- The future-directed timelike vectors of `[T]` at `x` are the time cone of `T x`. -/
@@ -315,21 +322,21 @@ theorem IsFutureCausal.isCausal (hv : τ.IsFutureCausal v) : (g x).toBilinForm.I
 
 theorem IsFutureTimelike.isTimelike (hv : τ.IsFutureTimelike v) :
     (g x).toBilinForm.IsTimelike v :=
-  hv.1
+  (isFutureTimelike_iff.mp hv).1
 
 theorem IsFutureTimelike.isFutureCausal (hv : τ.IsFutureTimelike v) : τ.IsFutureCausal v :=
-  hv.2
+  (isFutureTimelike_iff.mp hv).2
 
 /-- A vector is future-directed causal for the opposite orientation iff its negative is
 future-directed causal. -/
 theorem isFutureCausal_neg_iff : (-τ).IsFutureCausal v ↔ τ.IsFutureCausal (-v) := by
   induction τ using TimeOrientation.ind with | h T => ?_
-  simp [isFutureCausal_mk_iff, LinearMap.BilinForm.isCausal_iff]
+  simp [LinearMap.BilinForm.isCausal_iff]
 
 /-- A vector is future-directed timelike for the opposite orientation iff its negative is
 future-directed timelike. -/
 theorem isFutureTimelike_neg_iff : (-τ).IsFutureTimelike v ↔ τ.IsFutureTimelike (-v) := by
-  simp only [IsFutureTimelike, isFutureCausal_neg_iff, LinearMap.BilinForm.isTimelike_iff,
+  simp only [isFutureTimelike_iff, isFutureCausal_neg_iff, LinearMap.BilinForm.isTimelike_iff,
     map_neg, LinearMap.neg_apply, neg_neg]
 
 /-- **A causal vector is future-directed for exactly one of `τ` and `-τ`.** -/
@@ -345,7 +352,7 @@ theorem isFutureCausal_neg_iff_not (hv : (g x).toBilinForm.IsCausal v) :
 /-- **A timelike vector is future-directed for exactly one of `τ` and `-τ`.** -/
 theorem isFutureTimelike_neg_iff_not (hv : (g x).toBilinForm.IsTimelike v) :
     (-τ).IsFutureTimelike v ↔ ¬τ.IsFutureTimelike v := by
-  simp only [IsFutureTimelike, hv, true_and, isFutureCausal_neg_iff_not hv.isCausal]
+  simp only [isFutureTimelike_iff, hv, true_and, isFutureCausal_neg_iff_not hv.isCausal]
 
 /-- **A future-directed causal vector and a future-directed timelike vector pair
 negatively.** -/
@@ -384,7 +391,7 @@ theorem IsFutureCausal.add (hv : τ.IsFutureCausal v) (hw : τ.IsFutureCausal w)
 future-directed timelike. -/
 theorem IsFutureTimelike.add (hv : τ.IsFutureTimelike v) (hw : τ.IsFutureCausal w) :
     τ.IsFutureTimelike (v + w) := by
-  refine ⟨?_, hv.isFutureCausal.add hw⟩
+  refine isFutureTimelike_iff.mpr ⟨?_, hv.isFutureCausal.add hw⟩
   have hvw := hv.isFutureCausal.apply_nonpos hw
   have hv' := hv.isTimelike
   have hw' := (LinearMap.BilinForm.isCausal_iff.mp hw.isCausal).1
@@ -405,7 +412,8 @@ theorem IsFutureCausal.smul {c : ℝ} (hc : 0 < c) (hv : τ.IsFutureCausal v) :
 /-- Positive multiples of future-directed timelike vectors are future-directed timelike. -/
 theorem IsFutureTimelike.smul {c : ℝ} (hc : 0 < c) (hv : τ.IsFutureTimelike v) :
     τ.IsFutureTimelike (c • v) :=
-  ⟨(LinearMap.BilinForm.isTimelike_smul_iff hc.ne').mpr hv.1, hv.2.smul hc⟩
+  isFutureTimelike_iff.mpr ⟨(LinearMap.BilinForm.isTimelike_smul_iff hc.ne').mpr hv.isTimelike,
+    hv.isFutureCausal.smul hc⟩
 
 end TimeOrientation
 
