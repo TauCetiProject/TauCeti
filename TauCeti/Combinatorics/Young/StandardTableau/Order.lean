@@ -51,6 +51,12 @@ distinct tabloids, and that is how
   cells.
 * `TauCeti.StandardYoungTableau.isAddable_initialDiagram`: the cutoff cell is addable to its initial
   diagram.
+* `TauCeti.StandardYoungTableau.labelContent_eq_rowLen_initialDiagram`: a label sits at the end
+  of its row of the initial diagram before it.
+* `TauCeti.StandardYoungTableau.addCell_initialDiagram` and
+  `TauCeti.StandardYoungTableau.rowLen_initialDiagram_of_val_eq_succ`: adding the cell of a label
+  to its initial diagram gives the initial diagram of the next label, whose row lengths differ
+  only in the row of the label.
 * `TauCeti.StandardYoungTableau.addCell_initialDiagram_eq_of_last`: adding the largest-label
   cell to its initial diagram recovers the whole shape.
 * `TauCeti.exists_standardYoungTableau_toTableau_eq_iff`: conversely, a tableau whose labels
@@ -242,6 +248,15 @@ theorem isAddable_initialDiagram (T : StandardYoungTableau μ) (i : Fin μ.card)
     exact mem_initialDiagram.mpr
       ⟨_, hlt, Prod.ext (rowIndex_apply _ _) (colIndex_apply _ _)⟩
 
+/-- The content of a label is the length of its row in the initial diagram before it, minus the
+row: the label sits at the end of that row. -/
+theorem labelContent_eq_rowLen_initialDiagram (T : StandardYoungTableau μ) (i : Fin μ.card) :
+    labelContent T.toTableau i =
+      ((T.initialDiagram i).rowLen (rowIndex T.toTableau i) : ℤ) - rowIndex T.toTableau i := by
+  have h : colIndex T.toTableau i = (T.initialDiagram i).rowLen (rowIndex T.toTableau i) :=
+    (T.isAddable_initialDiagram i).snd_eq_rowLen
+  rw [labelContent_eq_colIndex_sub_rowIndex, h]
+
 /-- Adding the cell carrying a label to its initial diagram gives the initial diagram of the
 next label. -/
 theorem addCell_initialDiagram (T : StandardYoungTableau μ) (i : Fin μ.card)
@@ -259,6 +274,18 @@ theorem addCell_initialDiagram (T : StandardYoungTableau μ) (i : Fin μ.card)
     rcases lt_or_eq_of_le (Nat.le_of_lt_succ (Fin.lt_def.mp hj)) with h | h
     · exact Or.inl ⟨j, Fin.lt_def.mpr h, rfl⟩
     · exact Or.inr (by rw [Fin.ext h])
+
+/-- Placing a label lengthens its row of the initial diagram by one: the initial diagram of the
+next label agrees with that of `i` except in the row of `i`, which has one more cell. -/
+theorem rowLen_initialDiagram_of_val_eq_succ (T : StandardYoungTableau μ)
+    {i j : Fin μ.card} (hij : j.val = i.val + 1) (r : ℕ) :
+    (T.initialDiagram j).rowLen r =
+      (T.initialDiagram i).rowLen r + if rowIndex T.toTableau i = r then 1 else 0 := by
+  obtain ⟨j, hj⟩ := j
+  simp only at hij
+  subst hij
+  rw [← T.addCell_initialDiagram i hj, (T.isAddable_initialDiagram i).rowLen_addCell r]
+  split_ifs <;> rfl
 
 /-- Adding the cell carrying the largest label to its initial diagram recovers the whole
 shape. -/

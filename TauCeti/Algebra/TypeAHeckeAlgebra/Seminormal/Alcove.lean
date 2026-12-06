@@ -16,9 +16,9 @@ import TauCeti.LinearAlgebra.ExtendByZero
 Let `K` be a field, `q : Kˣ` and `Q = q ^ 2`, and suppose that `Q` has quantum characteristic `l`:
 the `Q`-integers `[d]_Q` vanish at `d = l` and not for `0 < d < l`. For `Q ≠ 1` this says that `Q`
 is a primitive `l`-th root of unity; at `Q = 1` it says that `K` has characteristic `l`. The
-seminormal representation `TauCeti.TypeAHeckeAlgebra.seminormalRep` of a shape `μ` with `n ≥ l`
+seminormal representation `TauCeti.TypeAHeckeAlgebra.seminormalRep` of a shape `μ` with `n > l`
 cells is then not defined, since its coefficients divide by `Q`-integers of axial distances up to
-`n - 1`.
+`n - 1`, which can reach `l`.
 
 Following Wenzl, this file restricts the seminormal form to the standard tableaux whose path stays
 in the `(k, l)` Young alcove for some `k ≤ l` (`TauCeti.StandardYoungTableau.IsHeckeAdmissible`),
@@ -32,7 +32,7 @@ and shows that it gives a representation `TauCeti.TypeAHeckeAlgebra.alcoveSemino
 * Exchanging the labels `i` and `i + 1` leaves the alcove only at axial distance `l - 1`
   (`TauCeti.StandardYoungTableau.IsHeckeAdmissible.swap`), where the off-diagonal coefficient
   `Q [l]_Q [l - 2]_Q / [l - 1]_Q ^ 2` vanishes
-  (`TauCeti.TypeAHeckeAlgebra.seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible`).
+  (`TypeAHeckeAlgebra.seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible_swap`).
   So the generators never move a basis vector of an admissible tableau out of the alcove.
 
 The general construction `TauCeti.TypeAHeckeAlgebra.seminormalRepOn` then applies. The tableau
@@ -47,9 +47,16 @@ vectors diagonalize the Jucys–Murphy elements, with the same eigenvalues `[con
 ## Main results
 
 * `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep_T_apply`: the action of a generator.
+* `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep_T_single_of_isHeckeAdmissible_swap` and
+  `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep_T_single_of_not_isHeckeAdmissible_swap`: the
+  action of a generator on a basis vector; the exchanged vector appears only when the exchanged
+  path stays in the alcove.
 * `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep_additiveJucysMurphy_apply` and
   `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep_jucysMurphy_apply`: the Jucys–Murphy
   eigenvalues.
+* `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep_additiveJucysMurphy_single` and
+  `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep_jucysMurphy_single`: the basis vectors are
+  Jucys–Murphy eigenvectors.
 
 ## References
 
@@ -89,7 +96,7 @@ theorem additiveContent_labelContent_sub_ne_zero_of_isHeckeAdmissible (hQ₀ : Q
 the `(k, l)` alcove, `k ≤ l`, can leave the alcove only where the off-diagonal coefficient of the
 seminormal form vanishes: the axial distance is then `l - 1`, and the coefficient is
 `Q [l]_Q [l - 2]_Q / [l - 1]_Q ^ 2 = 0`. -/
-theorem seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible
+theorem seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible_swap
     (hQ : ∀ d : ℕ, 0 < d → d < l → additiveContent Q d ≠ 0) (hQl : additiveContent Q l = 0)
     (hkl : k ≤ l) {T : StandardYoungTableau μ} (hT : T.IsHeckeAdmissible k l) (i : ℕ)
     (hi : i + 1 < μ.card) (h : |axialDistance T.toTableau i hi| ≠ 1)
@@ -125,7 +132,7 @@ noncomputable def alcoveSeminormalRep (q : Kˣ) (μ : YoungDiagram) (hkl : k ≤
   seminormalRepOn q (Function.Embedding.subtype _)
     (fun x _ _ hab hba => additiveContent_labelContent_sub_ne_zero_of_isHeckeAdmissible
       (pow_ne_zero 2 q.ne_zero) hQ hkl hl x.property hab hba)
-    (fun x i hi h hs => seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible hQ hQl
+    (fun x i hi h hs => seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible_swap hQ hQl
       hkl x.property i hi h fun hT => hs ⟨⟨_, hT⟩, rfl⟩)
 
 variable {q : Kˣ} {hkl : k ≤ l} {hl : 3 ≤ l}
@@ -180,5 +187,50 @@ theorem alcoveSeminormalRep_jucysMurphy_apply (i : Fin μ.card)
     alcoveSeminormalRep q μ hkl hl hQ hQl (jucysMurphy q i) ψ U =
       ((q : K) ^ 2) ^ labelContent U.val.toTableau i * ψ U :=
   seminormalRepOn_jucysMurphy_apply i ψ U
+
+/-- **A generator on a basis vector of an alcove path**, when exchanging the labels `i` and
+`i + 1` of `U` gives an admissible tableau: `T_i` sends the vector of `U` to a combination of the
+vectors of `U` and of the exchanged tableau. -/
+theorem alcoveSeminormalRep_T_single_of_isHeckeAdmissible_swap (i : Fin (μ.card - 1))
+    (U : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l})
+    (h : |axialDistance U.val.toTableau i (by omega)| ≠ 1)
+    (hs : (U.val.swap i (by omega) h).IsHeckeAdmissible k l) :
+    alcoveSeminormalRep q μ hkl hl hQ hQl (T q i) (Pi.single U 1) =
+      ((↑q⁻¹ : K) *
+          seminormalDiag ((q : K) ^ 2) (axialDistance U.val.toTableau i (by omega))) •
+          Pi.single U 1 +
+        ((↑q⁻¹ : K) *
+            seminormalOffDiag ((q : K) ^ 2) (-axialDistance U.val.toTableau i (by omega))) •
+          Pi.single ⟨U.val.swap i (by omega) h, hs⟩ 1 :=
+  seminormalRepOn_T_single_of_eq_swap i h rfl
+
+/-- **A generator on a basis vector of an alcove path**, when exchanging the labels `i` and
+`i + 1` of `U` does not give an admissible tableau. This includes the case where the exchange is
+not standard (axial distance `1` or `-1`). Then the vector of `U` is an eigenvector of `T_i`. -/
+theorem alcoveSeminormalRep_T_single_of_not_isHeckeAdmissible_swap (i : Fin (μ.card - 1))
+    (U : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l})
+    (hs : ∀ h : |axialDistance U.val.toTableau i (by omega)| ≠ 1,
+      ¬ (U.val.swap i (by omega) h).IsHeckeAdmissible k l) :
+    alcoveSeminormalRep q μ hkl hl hQ hQl (T q i) (Pi.single U 1) =
+      ((↑q⁻¹ : K) *
+          seminormalDiag ((q : K) ^ 2) (axialDistance U.val.toTableau i (by omega))) •
+          Pi.single U 1 :=
+  seminormalRepOn_T_single_of_swap_notMem_range i fun h ⟨V, hV⟩ => hs h (hV ▸ V.property)
+
+/-- The vector of an admissible tableau `U` is an eigenvector of the additive Jucys–Murphy element
+`L_i`, of eigenvalue `[content i]_Q`. -/
+theorem alcoveSeminormalRep_additiveJucysMurphy_single (i : Fin μ.card)
+    (U : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l}) :
+    alcoveSeminormalRep q μ hkl hl hQ hQl (additiveJucysMurphy q i) (Pi.single U 1) =
+      additiveContent ((q : K) ^ 2) (labelContent U.val.toTableau i) • Pi.single U 1 :=
+  seminormalRepOn_additiveJucysMurphy_single i U
+
+/-- The vector of an admissible tableau `U` is an eigenvector of the Jucys–Murphy element `J_i`,
+of eigenvalue `Q ^ content i`. -/
+theorem alcoveSeminormalRep_jucysMurphy_single (i : Fin μ.card)
+    (U : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l}) :
+    alcoveSeminormalRep q μ hkl hl hQ hQl (jucysMurphy q i) (Pi.single U 1) =
+      (((q : K) ^ 2) ^ labelContent U.val.toTableau i) • Pi.single U 1 :=
+  seminormalRepOn_jucysMurphy_single i U
 
 end TauCeti.TypeAHeckeAlgebra
