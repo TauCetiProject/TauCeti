@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Basic
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.Algebra.CrossedProduct.Cyclic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.AlgHom
 import TauCeti.FieldTheory.Galois.Basic
@@ -25,8 +26,9 @@ Let `L/K` be a normal extension of degree `d ∣ n`, and let `s ∈ L` and an au
 satisfy `sⁿ = b` and `g s = ζ ^ (n / d) • s`; then `g` generates `Aut(L/K)`. Along a `K`-embedding
 `ι : L → Kˢ`, the image of `(a) ∪ (b)` is minus the class of any continuous `2`-cocycle of `G_K`
 with the carry values of `a` at `g` (`kummerBrauerClass_eq_neg_unitsRepH2Equiv`), for `K` in any
-universe. For `K : Type` and `L/K` finite, the inflation along `ι` of the carry cocycle that
-represents the cyclic class `TauCeti.cyclicClass` of `a` at `g` is such a cocycle. So the image of
+universe. For `K : Type` and `L/K` finite, the inflation along `ι` of the cyclic cocycle
+`TauCeti.TwoCocycle.cyclic` of `a` at `g` is such a cocycle, and it represents the cyclic class
+`TauCeti.cyclicClass` of `a` at `g` (`TauCeti.TwoCocycle.cohomologyClass_cyclic`). So the image of
 `(a) ∪ (b)` is minus the inflation to `Br K` of the cyclic class of `a` at `g`
 (`kummerBrauerClass_eq_neg_relBrInfl_cyclicClass`), which is classically the class of the cyclic
 algebra `(L/K, g, a)`. The cyclic class and its inflation `relBrInfl` are built on Mathlib's group
@@ -304,15 +306,18 @@ theorem kummerBrauerClass_eq_neg_relBrInfl_cyclicClass (a b : Kˣ) {s : L}
   have : IsGalois K L := ⟨⟩
   have hord : orderOf g = finrank K L := by
     rw [orderOf_eq_card_of_forall_mem_zpowers hg, IsGalois.card_aut_eq_finrank]
-  -- the cyclic class is represented by the carry cocycle `z`, whose inflation has carry values
-  obtain ⟨z, hz, hzv⟩ := exists_H2π_eq_cyclicClass hg a
-  rw [← hz, relBrInfl_H2π]
+  -- the cyclic class is the class of the cyclic cocycle, whose inflation has carry values
+  rw [← TwoCocycle.cohomologyClass_cyclic hg a, TwoCocycle.cohomologyClass_def, relBrInfl_H2π]
   refine kummerBrauerClass_eq_neg_unitsRepH2Equiv hζ a b hs hd hgs ι _
     fun σ τ p q hp hq hpσ hqτ ↦ ?_
-  have hzpq := hzv p q (hord ▸ hp) (hord ▸ hq)
+  have hzpq := TwoCocycle.cyclic_toFun_pow hg a (hord ▸ hp) (hord ▸ hq)
   rw [hord] at hzpq
   rw [relBrCocycle_apply, hpσ, hqτ]
-  exact ι.toMul_embeddedUnitsEquivInvariants_eq z hzpq
+  refine ι.toMul_embeddedUnitsEquivInvariants_eq (TwoCocycle.cyclic hg a).toCocycles₂ ?_
+  rw [TwoCocycle.coe_toCocycles₂]
+  -- the carrier of the representation is `Additive Lˣ` only up to unfolding
+  -- `Rep.ofMulDistribMulAction`, so `toMul_ofMul` does not fire; the value is that of the cocycle
+  exact hzpq
 
 end Cyclic
 

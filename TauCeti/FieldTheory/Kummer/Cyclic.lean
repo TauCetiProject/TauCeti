@@ -39,9 +39,10 @@ sense of Stichtenoth, Proposition 3.7.3.
 * `TauCeti.isSplittingField_X_pow_sub_C_of_adjoin_eq_top`: `L = K(s)` is a splitting field of
   `Xⁿ - b`.
 * `TauCeti.isGalois_of_pow_eq_of_adjoin_eq_top`: `L/K` is Galois.
-* `TauCeti.isGalois_of_apply_eq_mul`, `TauCeti.forall_mem_zpowers_of_apply_eq_mul`: conversely, a
-  finite extension `L/K` with an automorphism `g` sending some `s ≠ 0` to `ζ • s`, for a primitive
-  `[L : K]`-th root of unity `ζ ∈ K`, is Galois, and `g` generates `Gal(L/K)`.
+* `TauCeti.finrank_le_orderOf_of_apply_eq_mul`: an automorphism `g` of `L/K` sending some `s ≠ 0`
+  to `ζ • s`, for a primitive `[L : K]`-th root of unity `ζ ∈ K`, has order at least `[L : K]`.
+* `TauCeti.isGalois_of_apply_eq_mul`, `TauCeti.forall_mem_zpowers_of_apply_eq_mul`: so a finite
+  extension `L/K` with such an automorphism `g` is Galois, and `g` generates `Gal(L/K)`.
 * `TauCeti.exists_forall_mem_zpowers_apply_eq`: `[L : K]` divides `n`, and some `g` generating
   `Gal(L/K)` satisfies `g s = ζ ^ (n / [L : K]) • s`.
 * `TauCeti.isCyclic_of_pow_eq_of_adjoin_eq_top`: `Gal(L/K)` is cyclic.
@@ -88,10 +89,10 @@ private theorem eq_zero_and_bijective_algebraMap_of_pow_eq_zero [NeZero n]
   rw [hs0, adjoin_zero] at hx
   exact IntermediateField.mem_bot.1 hx
 
-/-- If `g s = ζ • s` with `s ≠ 0` and `ζ ∈ K` a primitive `[L : K]`-th root of unity, then `g` has
-order at least `[L : K]`: `g ^ k` sends `s` to `ζ ^ k • s`, which is `s` only when `[L : K]` divides
-`k`. -/
-private theorem finrank_le_orderOf {g : L ≃ₐ[K] L} (hζ : IsPrimitiveRoot ζ (finrank K L))
+/-- **An automorphism scaling a nonzero element by a primitive `[L : K]`-th root of unity has order
+at least `[L : K]`.** If `g s = ζ • s` with `s ≠ 0` and `ζ ∈ K` a primitive `[L : K]`-th root of
+unity, then `g ^ k` sends `s` to `ζ ^ k • s`, which is `s` only when `[L : K]` divides `k`. -/
+theorem finrank_le_orderOf_of_apply_eq_mul {g : L ≃ₐ[K] L} (hζ : IsPrimitiveRoot ζ (finrank K L))
     (hs : s ≠ 0) (hgs : g s = algebraMap K L ζ * s) : finrank K L ≤ orderOf g := by
   rcases (finrank K L).eq_zero_or_pos with h0 | h0
   · exact h0 ▸ Nat.zero_le _
@@ -112,7 +113,7 @@ theorem forall_mem_zpowers_of_apply_eq_mul [FiniteDimensional K L] {g : L ≃ₐ
     ∀ σ, σ ∈ Subgroup.zpowers g := by
   have hle : Nat.card (L ≃ₐ[K] L) ≤ Nat.card (Subgroup.zpowers g) := by
     rw [Nat.card_zpowers, Nat.card_eq_fintype_card]
-    exact AlgEquiv.card_le.trans (finrank_le_orderOf hζ hs hgs)
+    exact AlgEquiv.card_le.trans (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs)
   rw [Subgroup.eq_top_of_card_eq _ (le_antisymm (Subgroup.card_le_card_group _) hle)]
   exact Subgroup.mem_top
 
@@ -126,7 +127,7 @@ theorem isGalois_of_apply_eq_mul [FiniteDimensional K L] {g : L ≃ₐ[K] L}
   refine IsGalois.of_card_aut_eq_finrank K L (le_antisymm ?_ ?_)
   · rw [Nat.card_eq_fintype_card]
     exact AlgEquiv.card_le
-  · exact (finrank_le_orderOf hζ hs hgs).trans (orderOf_le_card (x := g))
+  · exact (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs).trans (orderOf_le_card (x := g))
 
 include hζ
 
@@ -240,21 +241,20 @@ theorem exists_forall_mem_zpowers_apply_eq
   have hrange : ψ.range = rootsOfUnity d L :=
     Subgroup.eq_of_le_of_card_ge (hle d dvd_rfl) (hcard ▸ card_rootsOfUnity L d)
   -- `ζ ^ (n / d)` is a primitive `d`-th root of unity
-  have hω : IsPrimitiveRoot (algebraMap K L (ζ ^ (n / d))) d := by
-    have h := hζL.pow_of_dvd (Nat.div_ne_zero_iff_of_dvd hdn |>.2 ⟨NeZero.ne n, hd0⟩)
+  have hζm : IsPrimitiveRoot (ζ ^ (n / d)) d := by
+    have h := hζ.pow_of_dvd (Nat.div_ne_zero_iff_of_dvd hdn |>.2 ⟨NeZero.ne n, hd0⟩)
       (Nat.div_dvd_of_dvd hdn)
-    rwa [Nat.div_div_self hdn (NeZero.ne n), ← map_pow] at h
+    rwa [Nat.div_div_self hdn (NeZero.ne n)] at h
+  have hω := hζm.map_of_injective (algebraMap K L).injective
   obtain ⟨u, hu⟩ := hω.isUnit (NeZero.ne d)
   have hu' : u ∈ ψ.range := by
     rw [hrange, mem_rootsOfUnity, Units.ext_iff, Units.val_pow_eq_pow_val, hu, Units.val_one]
     exact hω.pow_eq_one
   obtain ⟨g, hg⟩ := hu'
-  have hgs : g s / s = algebraMap K L (ζ ^ (n / d)) := by rw [← hψ, hg, hu]
-  have hord : orderOf g = d := by
-    rw [← orderOf_injective ψ hinj, hg, ← orderOf_units, hu, ← hω.eq_orderOf]
-  refine ⟨g, fun σ ↦ ?_, hdn, (div_eq_iff hs0).1 hgs⟩
-  rw [Subgroup.eq_top_of_card_eq (Subgroup.zpowers g) (by rw [Nat.card_zpowers, hord, hG])]
-  exact Subgroup.mem_top σ
+  -- `g` scales `s` by `ζ ^ (n / d)`, so it generates `Gal(L/K)`
+  have hgs : g s = algebraMap K L (ζ ^ (n / d)) * s :=
+    (div_eq_iff hs0).1 (by rw [← hψ, hg, hu])
+  exact ⟨g, forall_mem_zpowers_of_apply_eq_mul hζm hs0 hgs, hdn, hgs⟩
 
 /-- **A radical extension `K(ⁿ√b)` is cyclic** when `K` contains a primitive `n`-th root of unity,
 whether or not `Xⁿ - b` is irreducible. -/

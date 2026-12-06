@@ -108,17 +108,10 @@ theorem bijective_toCrossedProduct [NeZero d] (hζ : IsPrimitiveRoot ζ d) (hc :
   have hs0 : s ≠ 0 := ne_zero_pow (NeZero.ne d) (hs ▸ (map_ne_zero _).2 hc)
   have : FiniteDimensional K L := Module.finite_of_finrank_pos (hL ▸ NeZero.pos d)
   have := isGalois_of_apply_eq_mul (hL ▸ hζ) hs0 hgs
-  -- `u_g u_{g⁻¹} = c(g, g⁻¹) c(1, 1)` is a unit of `L`, so `u_g` has a right inverse and
-  -- `b = u_g ^ d` is not `0`
+  -- `u_g` is a unit, so `b = u_g ^ d` is not `0`
   have hb0 : b ≠ 0 := by
     rintro rfl
-    have hv : CrossedProduct.basis z g * CrossedProduct.basis z g⁻¹ =
-        inc z ((z.toFun g g⁻¹ * z.toFun 1 1 : Lˣ) : L) := by
-      rw [basis_mul_basis, mul_inv_cancel, basis_one, Units.val_mul, map_mul]
-    have hu : CrossedProduct.basis z g * (CrossedProduct.basis z g⁻¹ *
-        inc z (((z.toFun g g⁻¹ * z.toFun 1 1)⁻¹ : Lˣ) : L)) = 1 := by
-      rw [← mul_assoc, hv, ← map_mul, Units.mul_inv, map_one]
-    simpa [hb] using pow_mul_pow_eq_one d hu
+    simpa [hb] using (isUnit_basis z g).pow d
   have := isSimpleRing hζ hc hb0
   have := finite (a := c) (b := b) hζ.pow_eq_one
   exact AlgHom.bijective_of_finrank_eq _ (by

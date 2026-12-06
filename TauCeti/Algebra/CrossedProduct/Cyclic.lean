@@ -33,14 +33,13 @@ extension, its class in `H²(Gal(L/K), Lˣ)` is the class `TauCeti.cyclicClass` 
 
 ## Main definitions
 
-* `TauCeti.TwoCocycle.cyclic hg b`: the cyclic cocycle of `b ∈ Kˣ` at a generator `g` of
-  `Aut_K(L)`.
+* `TauCeti.TwoCocycle.cyclic hg`: the cyclic cocycle of `b ∈ Kˣ` at a generator `g` of
+  `Aut_K(L)`, as a homomorphism `Kˣ →* TwoCocycle K L`.
 
 ## Main results
 
 * `TauCeti.TwoCocycle.cyclic_toFun_pow`: the cyclic cocycle of `b` has the carry values of `b` at
   `g` below `orderOf g`.
-* `TauCeti.TwoCocycle.cyclic_one`, `TauCeti.TwoCocycle.cyclic_mul`: it is multiplicative in `b`.
 * `TauCeti.TwoCocycle.cohomologyClass_cyclic`: its class is the cyclic class of `b` at `g`.
 * `TauCeti.CrossedProduct.basis_one_eq_one_of_carry`, `TauCeti.CrossedProduct.basis_pow_of_lt`,
   `TauCeti.CrossedProduct.basis_pow_eq_algebraMap`: for a cocycle with the carry values of `b` at
@@ -70,21 +69,25 @@ variable {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zpowers g)
 
 /-- **The cyclic cocycle** of `b ∈ Kˣ` at a generator `g` of `Aut_K(L)`: `b` raised to the carry of
 the character of `Aut_K(L)` sending `g` to `1 / orderOf g`. At `(gⁱ, gʲ)` with
-`0 ≤ i, j < orderOf g`, it is `b` if `i + j ≥ orderOf g` and `1` otherwise (`cyclic_toFun_pow`). -/
-def cyclic (b : Kˣ) : TwoCocycle K L where
-  toFun σ τ := Units.map (algebraMap K L : K →* L) b ^ characterCarry (MonoidHom.toAdditiveLeft
-    (monoidHomOfForallMemZpowers hg (g' := .ofAdd ((1 / orderOf g : ℚ) : AddCircle (1 : ℚ)))
-      (by
-        -- the class of `1 / orderOf g` has order `orderOf g`, or is `0` when `orderOf g = 0`
-        rcases (orderOf g).eq_zero_or_pos with h | h
-        · simp [h]
-        · rw [orderOf_ofAdd_eq_addOrderOf, AddCircle.addOrderOf_period_div h]))) σ τ
-  isMulCocycle₂ σ τ ρ := by
-    -- `b` is fixed by `Aut_K(L)`, and the carry is an integer `2`-cocycle
-    have hb (σ : L ≃ₐ[K] L) : σ • Units.map (algebraMap K L : K →* L) b =
-        Units.map (algebraMap K L : K →* L) b :=
-      Units.ext (AlgEquiv.commutes σ b)
-    simp only [smul_zpow', hb, ← zpow_add, characterCarry_mul_add]
+`0 ≤ i, j < orderOf g`, it is `b` if `i + j ≥ orderOf g` and `1` otherwise (`cyclic_toFun_pow`).
+It is multiplicative in `b`, a homomorphism `Kˣ →* TwoCocycle K L`. -/
+def cyclic : Kˣ →* TwoCocycle K L where
+  toFun b :=
+    { toFun σ τ := Units.map (algebraMap K L : K →* L) b ^ characterCarry
+        (MonoidHom.toAdditiveLeft (monoidHomOfForallMemZpowers hg
+          (g' := .ofAdd ((1 / orderOf g : ℚ) : AddCircle (1 : ℚ))) (by
+            -- the class of `1 / orderOf g` has order `orderOf g`, or is `0` if `orderOf g = 0`
+            rcases (orderOf g).eq_zero_or_pos with h | h
+            · simp [h]
+            · rw [orderOf_ofAdd_eq_addOrderOf, AddCircle.addOrderOf_period_div h]))) σ τ
+      isMulCocycle₂ σ τ ρ := by
+        -- `b` is fixed by `Aut_K(L)`, and the carry is an integer `2`-cocycle
+        have hb (σ : L ≃ₐ[K] L) : σ • Units.map (algebraMap K L : K →* L) b =
+            Units.map (algebraMap K L : K →* L) b :=
+          Units.ext (AlgEquiv.commutes σ b)
+        simp only [smul_zpow', hb, ← zpow_add, characterCarry_mul_add] }
+  map_one' := TwoCocycle.ext <| funext₂ fun σ τ ↦ by simp
+  map_mul' a b := TwoCocycle.ext <| funext₂ fun σ τ ↦ by simp [mul_zpow]
 
 /-- **The values of the cyclic cocycle**: for `0 ≤ i, j < orderOf g`, the cyclic cocycle of `b` at
 `(gⁱ, gʲ)` is `b` if `i + j ≥ orderOf g` and `1` otherwise. -/
@@ -92,21 +95,11 @@ def cyclic (b : Kˣ) : TwoCocycle K L where
 theorem cyclic_toFun_pow (b : Kˣ) {i j : ℕ} (hi : i < orderOf g) (hj : j < orderOf g) :
     (cyclic hg b).toFun (g ^ i) (g ^ j) =
       if orderOf g ≤ i + j then Units.map (algebraMap K L : K →* L) b else 1 := by
-  simp only [cyclic]
+  simp only [cyclic, MonoidHom.coe_mk, OneHom.coe_mk]
   -- the character sends `gᵏ` to `k / orderOf g`
   rw [characterCarry_eq_ite _ hi hj ?_ ?_]
   · split_ifs <;> simp
   all_goals simp [div_eq_mul_inv]
-
-/-- The cyclic cocycle of `1` is trivial. -/
-@[simp]
-theorem cyclic_one : cyclic hg (1 : Kˣ) = 1 :=
-  TwoCocycle.ext <| funext₂ fun σ τ ↦ by simp [cyclic]
-
-/-- The cyclic cocycle is multiplicative in `b`. -/
-@[simp]
-theorem cyclic_mul (a b : Kˣ) : cyclic hg (a * b) = cyclic hg a * cyclic hg b :=
-  TwoCocycle.ext <| funext₂ fun σ τ ↦ by simp [cyclic, toFun_mul, mul_zpow]
 
 end TwoCocycle
 
