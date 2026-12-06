@@ -9,8 +9,11 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.KernelProjection.SobolevSection
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Wkp
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Cutoff
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # The elliptic estimate between bundles on `W^{k,p}` without lower-order term
@@ -31,7 +34,9 @@ elements orthogonal to the smooth kernel `ker P`: there is `C` with
 `‖u‖_{W^{k,p}} ≤ C ‖P_k u‖_{W^{l,p}}` if `∫ ⟪v, s⟫ dμ = 0` for every `v ∈ ker P`,
 
 `s` a section representing `u`. The kernel of `P_k` is the image of the smooth kernel: every
-solution `u ∈ W^{k,p}(E)` of `P_k u = 0` is a smooth section.
+solution `u ∈ W^{k,p}(E)` of `P_k u = 0` is a smooth section. This statement involves neither `μ`
+nor the metric, and holds without them: its proof chooses both, as they always exist on a compact
+manifold.
 
 The estimate is first proved for smooth sections, in the stronger form
 `‖u‖_{W^{k,p}} ≤ C ‖P u‖_{W^{l,p}}` whenever `k ≤ l + m`. It is the estimate
@@ -56,7 +61,7 @@ smooth sections are dense in `W^{k,p}(E)`.
   `TauCeti.IsSectionClassicalElliptic`: `‖u‖_{W^{k,p}} ≤ C ‖P_k u‖_{W^{l,p}}` for every
   `u ∈ W^{k,p}(E)` orthogonal to the kernel, when `l + m = k`.
 * `TauCeti.IsSectionClassicalElliptic.ker_sectionWkpExtension`: the kernel of `P_k` is the image of
-  the smooth kernel `ker P`.
+  the smooth kernel `ker P`, with no measure or metric assumed.
 
 ## References
 
@@ -75,6 +80,8 @@ open ContMDiffSection (complexInnerSection)
 open scoped ContDiff Manifold SchwartzMap ENNReal RealInnerProductSpace
 
 namespace TauCeti.IsSectionClassicalElliptic
+
+section Metric
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -216,12 +223,32 @@ theorem exists_norm_le_mul_norm_sectionWkpExtension_of_integralInnerL_eq_zero
     (Submodule.mem_iInf _ |>.2 fun v ↦ hu v v.property)
   simpa [hπ] using hC u
 
-/-- **Elliptic regularity on `W^{k,p}`.** On a compact manifold with a finite measure `μ` having a
-smooth positive density, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator
-of order `m`, with `E` carrying a Hermitian metric whose real part is smooth, and let `1 < p < ∞`.
-For natural numbers `k`, `l` with `l + m = k`, the kernel of the extension
-`P_k : W^{k,p}(E) → W^{l,p}(F)` of `P` (`TauCeti.sectionWkpExtension`) is the image of the smooth
-kernel `ker P`: every solution `u ∈ W^{k,p}(E)` of `P_k u = 0` is a smooth section. -/
+end Metric
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
+  [∀ x, TopologicalSpace (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+  (B : FiniteBundleAtlas (CoordinateSpace n) M W F)
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **Elliptic regularity on `W^{k,p}`.** On a compact manifold, let `P : Γ(E) → Γ(F)` be an
+elliptic classical pseudodifferential operator of order `m`, and let `1 < p < ∞`. For natural
+numbers `k`, `l` with `l + m = k`, the kernel of the extension `P_k : W^{k,p}(E) → W^{l,p}(F)` of
+`P` (`TauCeti.sectionWkpExtension`) is the image of the smooth kernel `ker P`: every solution
+`u ∈ W^{k,p}(E)` of `P_k u = 0` is a smooth section. No measure on `M` or metric on `E` is
+assumed: the proof chooses a finite measure with a smooth positive density and a smooth Hermitian
+metric on `E`. -/
 theorem ker_sectionWkpExtension
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) :
@@ -229,7 +256,23 @@ theorem ker_sectionWkpExtension
       ((LinearMap.ker P).restrictScalars ℝ).map
         ((SobolevSection.ofContMDiffSection A volume p k).comp
           (ContMDiffSection.ofLE ENat.LEInfty.out)) := by
-  obtain ⟨C, hC⟩ := exists_norm_sub_projectionL_le A B hμ hE hP hPe hp hp_top hkl
+  have := A.compactSpace
+  -- A finite measure with a smooth positive density.
+  let : MeasurableSpace M := borel M
+  have : BorelSpace M := ⟨rfl⟩
+  obtain ⟨μ, hμ, _⟩ := exists_hasSmoothPositiveDensity (E := CoordinateSpace n) (M := M)
+  -- A smooth real fibre metric on `E` invariant under multiplication by `i`, the real part of a
+  -- smooth Hermitian metric.
+  let : ∀ x, IsTopologicalAddGroup (E x) := VectorBundle.isTopologicalAddGroup ℝ V E
+  let : ∀ x, ContinuousSMul ℝ (E x) := VectorBundle.continuousSMul ℝ V E
+  let : ∀ x, ContinuousSMul ℂ (E x) := VectorBundle.continuousSMul ℂ V E
+  obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
+  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
+  let : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E :=
+    Bundle.instIsContMDiffRiemannianBundle g
+  let : IsContinuousRiemannianBundle V E := ⟨⟨g.inner, g.contMDiff.continuous, g.inner_eq⟩⟩
+  obtain ⟨C, hC⟩ := exists_norm_sub_projectionL_le A B hμ hg hP hPe hp hp_top hkl
   ext u
   refine ⟨fun hu ↦ ?_, ?_⟩
   · -- `‖u - π u‖ ≤ C ‖P_k u‖ = 0`, so `u` is its projection onto the smooth kernel.
