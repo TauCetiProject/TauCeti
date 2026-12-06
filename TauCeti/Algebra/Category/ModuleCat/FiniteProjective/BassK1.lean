@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Free
 public import TauCeti.CategoryTheory.GrothendieckGroup.BassK1
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.AlgebraicK1
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
 
 /-!
 # Bass's `K₁` of finitely generated projective modules is algebraic `K₁`

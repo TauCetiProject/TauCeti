@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.StableEquivalent
-import TauCeti.Algebra.Module.Projective.FreeComplement
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Free right modules of columns
