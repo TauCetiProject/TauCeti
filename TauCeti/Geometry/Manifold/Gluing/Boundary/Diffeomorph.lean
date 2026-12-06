@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Basic
-import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
 /-!
 # Diffeomorphisms between manifolds glued along their boundaries
@@ -188,9 +188,9 @@ theorem isSmoothEmbedding_inr (hk : 1 ≤ k) :
     ext y
     rw [Function.comp_apply, ← swap_inr e.toHomeomorph e.symm_toHomeomorph, ← coe_swapDiffeomorph,
       Diffeomorph.symm_apply_apply]
-  refine ⟨?_, (isClosedEmbedding_inr e.toHomeomorph).isEmbedding⟩
-  rw [h, isImmersion_diffeomorph_comp_iff]
-  exact (isSmoothEmbedding_inl d c e.symm hk).isImmersion
+  rw [h]
+  exact isSmoothEmbedding_diffeomorph_comp (isSmoothEmbedding_inl d c e.symm hk)
+    (swapDiffeomorph c d e).symm
 
 /-! ### Diffeomorphisms of the pieces -/
 
