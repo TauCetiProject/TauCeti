@@ -14,9 +14,9 @@ import TauCeti.LinearAlgebra.Matrix.Block
 
 A **one-vector (`d = 0`) unitary position** `(v, i₀)` of `U(J)` in `U(J₁)` consists of a single
 column vector `v₀ = v.col 0` with `⟨v₀, v₀⟩ = ±1` (from `IsUnitaryPosition.gram_last`) and an
-isometry `i₀ : (n, J) → (N, J₁)` into its orthogonal complement. Under the extra hypothesis
-`⟨v₀, v₀⟩ = 1` (and `J₁.IsHermitian`), the framing matrix `w = fromCols i₀ v` satisfies
-`wᴴ * J₁ * w = fromBlocks J 0 0 1` (`TauCeti.IsUnitaryPosition.gram_fromCols`).
+isometry `i₀ : (n, J) → (N, J₁)` into its orthogonal complement. When `J₁` is Hermitian, the
+framing matrix `w = fromCols i₀ v` satisfies `wᴴ * J₁ * w = fromBlocks J 0 0 (vᴴ * J₁ * v)`
+(`TauCeti.IsUnitaryPosition.gram_fromCols`).
 
 Applying the general `Matrix.unitaryGroupOf.fromBlocksInl` conjugation identities in
 `TauCeti/LinearAlgebra/Matrix/UnitaryGroup/OrthogonalSum.lean` with the vector block indexed by
@@ -34,7 +34,7 @@ characterization itself is
   `TauCeti.inducesModFlag_conj_fromBlocksInl_sub_one`: `w * fromBlocksInl J D g * w⁻¹ - 1` lowers
   the one-vector flag with sum `0` and induces `g - 1` on `i₀`.
 * `TauCeti.IsUnitaryPosition.gram_fromCols`: `fromCols i₀ v` sends a Hermitian ambient form `J₁`
-  to `fromBlocks J 0 0 1` when `⟨v₀, v₀⟩ = 1`.
+  to `fromBlocks J 0 0 (vᴴ * J₁ * v)`.
 * `TauCeti.IsUnitaryPosition.mul_eq_mul_formAdjoint_of_sub_one_mul_eq_zero`: any `g ∈ U(J₁)`
   fixing `v` satisfies `g * i₀ = i₀ * (i₀† * g * i₀)`.
 
@@ -89,17 +89,13 @@ theorem inducesModFlag_conj_fromBlocksInl_sub_one {J : Matrix n n K}
     exact unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₁ w g⟩
 
 omit [DecidableEq n] in
-/-- For a one-vector (`d = 0`) unitary position `(v, i₀)` of `J` in a Hermitian form `J₁` with
-`⟨v₀, v₀⟩ = 1`, the framing matrix `fromCols i₀ v` pulls `J₁` back to `fromBlocks J 0 0 1`. -/
+/-- For a one-vector (`d = 0`) unitary position `(v, i₀)` of `J` in a Hermitian form `J₁`, the
+framing matrix `fromCols i₀ v` pulls `J₁` back to `fromBlocks J 0 0 (vᴴ * J₁ * v)`. -/
 theorem IsUnitaryPosition.gram_fromCols {N : Type*} [Fintype N] {J₁ : Matrix N N K}
     {J : Matrix n n K} {v : Matrix N (Fin 1) K} {i₀ : Matrix N n K}
-    (hP : IsUnitaryPosition J₁ J 0 v i₀) (hJ₁ : J₁.IsHermitian)
-    (hnorm : (vᴴ * J₁ * v) 0 0 = 1) :
-    (fromCols i₀ v)ᴴ * J₁ * fromCols i₀ v = fromBlocks J 0 0 (1 : Matrix (Fin 1) (Fin 1) K) := by
-  have h22 : vᴴ * J₁ * v = 1 := by
-    ext a b; rw [Fin.fin_one_eq_zero a, Fin.fin_one_eq_zero b]; exact hnorm
-  rw [hJ₁.conjTranspose_fromCols_mul_mul_fromCols, hP.isometry, hP.orthogonal, conjTranspose_zero,
-    h22]
+    (hP : IsUnitaryPosition J₁ J 0 v i₀) (hJ₁ : J₁.IsHermitian) :
+    (fromCols i₀ v)ᴴ * J₁ * fromCols i₀ v = fromBlocks J 0 0 (vᴴ * J₁ * v) := by
+  rw [hJ₁.conjTranspose_fromCols_mul_mul_fromCols, hP.isometry, hP.orthogonal, conjTranspose_zero]
 
 /-- For a one-vector (`d = 0`) unitary position `(v, i₀)` of an invertible form `J` in `J₁`,
 any `g ∈ U(J₁)` fixing `v` satisfies `g * i₀ = i₀ * (i₀† * g * i₀)`. -/

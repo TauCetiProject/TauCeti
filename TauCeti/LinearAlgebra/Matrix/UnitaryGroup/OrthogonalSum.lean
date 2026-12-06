@@ -301,11 +301,10 @@ theorem conj_fromBlocksInl_sub_one_mul_toCols₁ (w : unitaryGroupOf (fromBlocks
         ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ =
       ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ *
         (((g : GL m R) : Matrix m m R) - 1) := by
-  have heq := conj_fromBlocksInl_sub_one_mul w g
-  conv_lhs at heq => rw [← fromCols_toCols ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)]
-  conv_rhs at heq => rw [← fromCols_toCols ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)]
-  rw [mul_fromCols, fromCols_mul_fromBlocks, fromCols_ext_iff] at heq
-  simpa using heq.1
+  rw [← toCols₁_mul, conj_fromBlocksInl_sub_one_mul, toCols₁_mul,
+    ← fromCols_fromRows_eq_fromBlocks (((g : GL m R) : Matrix m m R) - 1), toCols₁_fromCols]
+  conv_lhs => rw [← fromCols_toCols ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)]
+  rw [fromCols_mul_fromRows, Matrix.mul_zero, add_zero]
 
 /-- For `w ∈ U(fromBlocks A 0 0 D)` and `g ∈ U(A)`, the conjugate `w * fromBlocksInl A D g * w⁻¹`
 fixes the second column block `w.toCols₂`. -/
@@ -315,11 +314,9 @@ theorem conj_fromBlocksInl_sub_one_mul_toCols₂ (w : unitaryGroupOf (fromBlocks
         unitaryGroupOf (fromBlocks A 0 0 D)) :
           GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) - 1) *
         ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₂ = 0 := by
-  have heq := conj_fromBlocksInl_sub_one_mul w g
-  conv_lhs at heq => rw [← fromCols_toCols ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)]
-  conv_rhs at heq => rw [← fromCols_toCols ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)]
-  rw [mul_fromCols, fromCols_mul_fromBlocks, fromCols_ext_iff] at heq
-  simpa using heq.2
+  rw [← toCols₂_mul, conj_fromBlocksInl_sub_one_mul, toCols₂_mul,
+    ← fromCols_fromRows_eq_fromBlocks (((g : GL m R) : Matrix m m R) - 1), toCols₂_fromCols,
+    fromRows_zero, Matrix.mul_zero]
 
 /-- When `D` is left-regular, an element `g ∈ U(fromBlocks A 0 0 D)` fixes `w.toCols₂`
 (`(g - 1) * w.toCols₂ = 0`) if and only if `g = w * fromBlocksInl A D y * w⁻¹` for some
@@ -344,13 +341,10 @@ theorem sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl (hD : IsLeft
         Matrix (m ⊕ n) (m ⊕ n) R).toCols₂ =
         (((w⁻¹ : unitaryGroupOf (fromBlocks A 0 0 D)) : GL (m ⊕ n) R) :
           Matrix (m ⊕ n) (m ⊕ n) R) * (G * W.toCols₂) := by
-      rw [hmul]; ext i j; simp [toCols₂, Matrix.mul_apply]
-    rw [h1, hGu]
-    ext (i | i) j
-    · simpa [W, toCols₂, Matrix.mul_apply, Matrix.one_apply] using
-        congrFun₂ (Units.inv_mul (w : GL (m ⊕ n) R)) (Sum.inl i) (Sum.inr j)
-    · simpa [W, toCols₂, Matrix.mul_apply, Matrix.one_apply] using
-        congrFun₂ (Units.inv_mul (w : GL (m ⊕ n) R)) (Sum.inr i) (Sum.inr j)
+      rw [hmul, toCols₂_mul, toCols₂_mul]
+    rw [h1, hGu, ← toCols₂_mul, Subgroup.coe_inv, Units.inv_mul,
+      toCols₂_eq_fromRows_iff]
+    exact ⟨toBlocks₁₂_one, toBlocks₂₂_one⟩
   obtain ⟨y, hy⟩ := (mem_range_fromBlocksInl_iff hD).2 hcols
   exact ⟨y, by rw [hy]; group⟩
 
