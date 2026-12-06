@@ -62,9 +62,9 @@ any of them bounds.
 * `Contour.hungerbuhlerWasem_residueTheorem_comp` — HW Thm 3.3 along a monotone or antitone
   absolutely continuous reparametrization of such an immersion, whose speed may vanish.
 * `Contour.hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On` — HW Thm 3.3 for a piecewise `C¹`
-  curve `γ` with `deriv γ t = 0` for only finitely many `t`, among them every point where `γ` is
-  not differentiable, at each of which `γ` approaches and leaves along definite directions (only
-  leaving at the start and only approaching at the end), with conditions (A′) and (B) asked of its
+  curve `γ` on `[a, b]` with `deriv γ t = 0` for only finitely many `t ∈ [a, b]`, among them every
+  point where `γ` is not differentiable, at each of which the unit tangent `‖γ'‖⁻¹ • γ'` has
+  one-sided limits on the sides inside `[a, b]`, with conditions (A′) and (B) asked of its
   arclength parametrization.
 * `Contour.hasCauchyPV_half_residue` — the single-singularity (`S = {s}`), winding-`½` on-cycle
   case.

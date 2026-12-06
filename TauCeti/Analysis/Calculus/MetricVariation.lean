@@ -106,8 +106,8 @@ theorem _root_.LocallyBoundedVariationOn.variationOnFromTo_eq_add_integral
     rw [derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2),
       derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 (ht.2.trans_le hx.2))]
   rw [eVariationOn_eq_lintegral_enorm_derivWithin (hC.mono (Icc_subset_Icc_right hx.2)), hae,
-    ← ofReal_integral_norm_eq_lintegral_eNorm hint, intervalIntegral.integral_of_le hx.1,
-    integral_Icc_eq_integral_Ioc, ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ norm_nonneg _)]
+    intervalIntegral.integral_of_le hx.1, ← integral_Icc_eq_integral_Ioc,
+    integral_norm_eq_lintegral_eNorm hint.aestronglyMeasurable]
 
 /-- Inside a `C¹` piece `[c, d]` of `s`, the cumulative variation from a basepoint `a ∈ s` of a
 curve of locally bounded variation on `s` has the speed as derivative. -/

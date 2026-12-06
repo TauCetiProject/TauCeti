@@ -10,8 +10,8 @@ public import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On
 import TauCeti.Analysis.Calculus.ContDiff.Arclength
 import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
-import TauCeti.MeasureTheory.Function.MetricDerivative.ConstantSpeed
 import TauCeti.Order.Interval.Finite
+import TauCeti.Topology.MetricSpace.Arclength.Basic
 
 /-!
 # The arclength parametrization of a piecewise `C¹` curve
@@ -22,7 +22,8 @@ as a corner, and possibly `a` or `b`, since there `deriv γ` is `0` by conventio
 let the unit tangent `‖γ'‖⁻¹ • γ'` have a limit from the right if `t < b`, and from the left if
 `a < t`. Then its natural parameterization `naturalParameterization γ (Icc a b) a` is piecewise
 `C¹` on the length interval (`IsPiecewiseC1On.isPiecewiseC1On_naturalParameterization`), with speed
-one: off a finite set of breakpoints it is `C¹` with speed one on every closed piece
+one: off a finite set of breakpoints, on every nondegenerate closed piece with no breakpoint inside,
+it is `C¹` and its derivative within the piece has norm one
 (`IsPiecewiseC1On.exists_breakpoints_naturalParameterization`). Since `γ` is its natural
 parameterization composed with its cumulative variation on `[a, b]`
 (`LocallyBoundedVariationOn.naturalParameterization_variationOnFromTo`), a curve that stops, such
@@ -30,7 +31,7 @@ as `t ↦ t³` at `0`, is thus a piecewise `C¹` curve with speed one composed w
 parameter.
 
 The proof works on the pieces of `[a, b]` between consecutive breakpoints and zeros of `deriv γ`,
-on each of which the natural parameterization is `C¹` with speed one
+on the image of each of which the natural parameterization is `C¹` with speed one
 (`LocallyBoundedVariationOn.contDiffOn_naturalParameterization`).
 -/
 
@@ -61,8 +62,9 @@ private theorem exists_tendsto_unitTangent {q q' e : ℝ} {l : Filter ℝ} (hqq'
 `C¹` on `[a, b]`, with `deriv γ t = 0` for only finitely many `t ∈ [a, b]`, among them every point
 where `γ` is not differentiable. At each such `t` let the unit tangent `‖γ'‖⁻¹ • γ'` have a limit
 from the right if `t < b`, and from the left if `a < t`. Then its natural parameterization is
-piecewise `C¹` on the length interval `[0, L]`, with speed one: off a finite set of breakpoints in
-`(0, L)`, it is `C¹` with a derivative of norm one on every closed piece. -/
+piecewise `C¹` on the length interval `[0, L]`, with speed one: there is a finite set of breakpoints
+in `(0, L)` such that on every nondegenerate closed interval in `[0, L]` with no breakpoint inside,
+it is `C¹` and its derivative within the interval has norm one. -/
 theorem IsPiecewiseC1On.exists_breakpoints_naturalParameterization (hγ : IsPiecewiseC1On γ a b)
     (hZ : {t ∈ Icc a b | deriv γ t = 0}.Finite)
     (hright : ∀ t ∈ Ico a b, deriv γ t = 0 →
@@ -139,12 +141,8 @@ theorem IsPiecewiseC1On.isPiecewiseC1On_naturalParameterization (hγ : IsPiecewi
   have hL : (0 : ℝ) ≤ (eVariationOn γ (Icc a b)).toReal := ENNReal.toReal_nonneg
   refine IsPiecewiseC1On.of_breakpoints ?_ p (by rwa [min_eq_left hL, max_eq_right hL])
     fun c d hsub hdisj ↦ ?_
-  · rcases lt_or_ge b a with hba | hab
-    · rw [eVariationOn.subsingleton γ (by simp [Icc_eq_empty hba.not_ge]), ENNReal.toReal_zero,
-        uIcc_self]
-      exact continuousOn_singleton _ _
-    · exact (hγ.boundedVariationOn_Icc.absolutelyContinuousOnInterval_naturalParameterization
-        hγ.continuousOn_Icc hab).continuousOn
+  · rw [uIcc_of_le hL]
+    exact hγ.continuousOn_Icc.continuousOn_naturalParameterization
   rcases lt_or_ge c d with hcd | hdc
   · exact (hpieces c d hcd (uIcc_of_le hL ▸ hsub) hdisj).1
   -- A degenerate piece has at most one point.

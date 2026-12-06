@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.ConstantSpeed
 public import TauCeti.Analysis.Contour.PwC1ImmersionOn
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.Arclength
+import TauCeti.Topology.MetricSpace.Arclength.Basic
 
 /-!
 # The arclength parametrization of a planar curve that stops
@@ -17,8 +19,9 @@ many `t ∈ [a, b]`. Such `t` include every point where `γ` is not differentiab
 and possibly `a` or `b`, since there `deriv γ` is `0` by convention. If at each such `t` the unit
 tangent `‖γ'‖⁻¹ • γ'` has a limit from the right if `t < b`, and from the left if `a < t`, then the
 arclength parametrization of `γ` is a piecewise `C¹` immersion
-(`IsPiecewiseC1On.isPwC1ImmersionOn_naturalParameterization`): it is piecewise `C¹`
-(`IsPiecewiseC1On.isPiecewiseC1On_naturalParameterization`) with speed one
+(`IsPiecewiseC1On.isPwC1ImmersionOn_naturalParameterization`): it is continuous on the length
+interval (`ContinuousOn.continuousOn_naturalParameterization`), and on every nondegenerate
+closed piece off a finite set of breakpoints it is `C¹` with speed one
 (`IsPiecewiseC1On.exists_breakpoints_naturalParameterization`).
 -/
 
@@ -44,8 +47,9 @@ theorem _root_.TauCeti.IsPiecewiseC1On.isPwC1ImmersionOn_naturalParameterization
       (eVariationOn γ (Icc a b)).toReal := by
   obtain ⟨p, hp, hpieces⟩ := hγ.exists_breakpoints_naturalParameterization hZ hright hleft
   have hL : (0 : ℝ) ≤ (eVariationOn γ (Icc a b)).toReal := ENNReal.toReal_nonneg
-  refine IsPwC1ImmersionOn.of_breakpoints
-    (hγ.isPiecewiseC1On_naturalParameterization hZ hright hleft).continuousOn p
+  refine IsPwC1ImmersionOn.of_breakpoints (by
+    rw [uIcc_of_le hL]
+    exact hγ.continuousOn_Icc.continuousOn_naturalParameterization) p
     (by rwa [min_eq_left hL, max_eq_right hL]) fun c d hcd hsub hdisj ↦ ?_
   obtain ⟨hC, h1⟩ := hpieces c d hcd (uIcc_of_le hL ▸ hsub) hdisj
   exact ⟨hC, fun t ht ↦ norm_ne_zero_iff.1 (by rw [h1 t ht]; exact one_ne_zero)⟩

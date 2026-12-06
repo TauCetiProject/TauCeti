@@ -15,7 +15,9 @@ public import TauCeti.Topology.EMetricSpace.BoundedVariation
 Cumulative signed variation controls distances between values of a metric-valued function.
 In particular, the function is constant on each fibre of cumulative variation, allowing an
 arclength factorization even when the original curve has pauses. For locally bounded-variation
-functions, continuity of cumulative variation is equivalent to continuity of the function.
+functions, continuity of cumulative variation is equivalent to continuity of the function, and on a
+closed interval `[c, d] ⊆ s` on which the function is continuous, cumulative variation is continuous
+(`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`).
 
 The file also records that cumulative variation only depends on the function on `s`
 (`variationOnFromTo.eq_of_eqOn`), and the antitone counterpart
@@ -242,6 +244,26 @@ theorem continuousWithinAt_variationOnFromTo_iff
       simp only [Function.comp_apply]
       rw [← variationOnFromTo.eq_of_le f s hy.2.le,
         variationOnFromTo.add hf ha hx hy.1]
+
+/-- On a closed interval `[c, d] ⊆ s` on which a function of locally bounded variation on `s` is
+continuous, its cumulative variation from a basepoint `a ∈ s` is continuous. Only continuity
+within `[c, d]` is asked, not within `s`: on `[c, d]` the cumulative variation is its value at `c`
+plus the cumulative variation within `[c, d]` from `c`. -/
+theorem continuousOn_variationOnFromTo_Icc (hf : LocallyBoundedVariationOn f s) {a c d : α}
+    (ha : a ∈ s) (hcd : Icc c d ⊆ s) (hcont : ContinuousOn f (Icc c d)) :
+    ContinuousOn (variationOnFromTo f s a) (Icc c d) := by
+  intro x hx
+  have hc : c ∈ Icc c d := left_mem_Icc.2 (hx.1.trans hx.2)
+  have hf' : LocallyBoundedVariationOn f (Icc c d) := fun y z hy hz ↦
+    (hf y z (hcd hy) (hcd hz)).mono (inter_subset_inter_left _ hcd)
+  have heq : EqOn (fun y ↦ variationOnFromTo f s a c + variationOnFromTo f (Icc c d) c y)
+      (variationOnFromTo f s a) (Icc c d) := fun y hy ↦ by
+    dsimp only
+    rw [← variationOnFromTo.add hf ha (hcd hc) (hcd hy), variationOnFromTo.eq_of_le _ _ hy.1,
+      variationOnFromTo.eq_of_le _ _ hy.1, inter_eq_right.2 (Icc_subset_Icc_right hy.2),
+      inter_eq_right.2 ((Icc_subset_Icc_right hy.2).trans hcd)]
+  exact (continuousWithinAt_const.add ((hf'.continuousWithinAt_variationOnFromTo_iff hc hx).2
+    (hcont x hx))).congr (fun y hy ↦ (heq hy).symm) (heq hx).symm
 
 end LocallyBoundedVariationOn
 

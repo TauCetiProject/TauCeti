@@ -15,8 +15,9 @@ A function strictly monotone on a set `s` of a linear order is injective there, 
 `Function.invFunOn f s` inverts it on `s`; this inverse is strictly monotone on the image `f '' s`
 (`StrictMonoOn.invFunOn`).
 
-If `f` maps `[a, b]` onto `[f a, f b]`, then `invFunOn f (Icc a b)` maps the open interval
-`(f a, f b)` into `(a, b)` (`Set.SurjOn.mapsTo_invFunOn_Ioo`).
+If every point of `[f a, f b]` is the value of `f` at a point of `[a, b]`, then
+`invFunOn f (Icc a b)` maps the open interval `(f a, f b)` into `(a, b)`
+(`Set.SurjOn.mapsTo_invFunOn_Ioo`). The function may take other values on `[a, b]` too.
 -/
 
 public section
@@ -31,8 +32,9 @@ theorem StrictMonoOn.invFunOn {α β : Type*} [LinearOrder α] [Preorder β] [No
   rw [hf.injOn.leftInvOn_invFunOn hx₁, hf.injOn.leftInvOn_invFunOn hx₂]
   exact (hf.lt_iff_lt hx₁ hx₂).1 h
 
-/-- If `f` maps `[a, b]` onto `[f a, f b]`, then `invFunOn f (Icc a b)` maps `(f a, f b)` into
-`(a, b)`: a value strictly between `f a` and `f b` is not taken at an end. -/
+/-- If every point of `[f a, f b]` is the value of `f` at a point of `[a, b]`, then
+`invFunOn f (Icc a b)` maps `(f a, f b)` into `(a, b)`: a value strictly between `f a` and `f b` is
+not taken at an end. The function may take values outside `[f a, f b]` on `[a, b]`. -/
 theorem Set.SurjOn.mapsTo_invFunOn_Ioo {α β : Type*} [PartialOrder α] [Preorder β] [Nonempty α]
     {f : α → β} {a b : α} (h : SurjOn f (Icc a b) (Icc (f a) (f b))) :
     MapsTo (invFunOn f (Icc a b)) (Ioo (f a) (f b)) (Ioo a b) := fun y hy ↦ by

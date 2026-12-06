@@ -21,7 +21,11 @@ whose length interval is a singleton.
 For curves injective on the interior of their parameter interval, cumulative variation induces
 an increasing homeomorphism between the original parameter interval and the length interval.
 This includes injective arcs and simple closed curves.
-On its length interval, the factor is Mathlib's `naturalParameterization`.
+On its length interval, the factor is Mathlib's `naturalParameterization`, which is therefore
+continuous there (`ContinuousOn.continuousOn_naturalParameterization`). Where every point of a
+set `T` is the cumulative variation of a point of `t ⊆ s`, the natural parameterization is the
+curve composed with the inverse of cumulative variation on `t`
+(`LocallyBoundedVariationOn.eqOn_naturalParameterization_comp_invFunOn`).
 
 We use Mathlib's `variationOnFromTo`, its continuity criterion, and the exact variation formula
 for composition with a monotone map. Length is always `eVariationOn`; its conversion to a real
@@ -63,6 +67,18 @@ theorem LocallyBoundedVariationOn.naturalParameterization_zero {α E : Type*}
     (hf : LocallyBoundedVariationOn f s) {a : α} (ha : a ∈ s) :
     naturalParameterization f s a 0 = f a := by
   simpa only [variationOnFromTo.self] using hf.naturalParameterization_variationOnFromTo ha ha
+
+/-- Where every point of `T` is the cumulative variation from `a ∈ s` of a point of `t ⊆ s`, the
+natural parameterization of a curve of locally bounded variation on `s` is the curve composed with
+the inverse `Function.invFunOn` of cumulative variation on `t`. -/
+theorem LocallyBoundedVariationOn.eqOn_naturalParameterization_comp_invFunOn {α E : Type*}
+    [LinearOrder α] [Nonempty α] [TopologicalSpace E] [WeakEMetricSpace E] {f : α → E}
+    {s t : Set α} (hf : LocallyBoundedVariationOn f s) {a : α} (ha : a ∈ s) (hts : t ⊆ s)
+    {T : Set ℝ} (hsurj : SurjOn (variationOnFromTo f s a) t T) :
+    EqOn (naturalParameterization f s a) (f ∘ Function.invFunOn (variationOnFromTo f s a) t) T :=
+  fun σ hσ ↦ by
+    conv_lhs => rw [← hsurj.rightInvOn_invFunOn hσ]
+    exact hf.naturalParameterization_variationOnFromTo ha (hts (hsurj.mapsTo_invFunOn hσ))
 
 namespace BoundedVariationOn
 
@@ -160,6 +176,23 @@ theorem eqOn_naturalParameterization (hγ : BoundedVariationOn γ (Icc a b))
   rintro _ ⟨t, ht, rfl⟩
   exact (hg ht).trans <| .symm <|
     hγ.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo (left_mem_Icc.2 hab) ht
+
+/-- The natural parameterization of a curve continuous on `[a, b]` is continuous on its length
+interval. When the curve has unbounded variation on `[a, b]` or `b < a`, the length interval is the
+point `0`. -/
+theorem _root_.ContinuousOn.continuousOn_naturalParameterization
+    (hcont : ContinuousOn γ (Icc a b)) :
+    ContinuousOn (naturalParameterization γ (Icc a b) a)
+      (Icc 0 (eVariationOn γ (Icc a b)).toReal) := by
+  by_cases h : BoundedVariationOn γ (Icc a b) ∧ a ≤ b
+  · obtain ⟨g, hg, hfactor, -⟩ := h.1.exists_arclength_factorization hcont h.2
+    exact hg.continuousOn.congr (h.1.eqOn_naturalParameterization hcont h.2 hfactor).symm
+  have hL : (eVariationOn γ (Icc a b)).toReal = 0 := by
+    rcases not_and_or.1 h with hγ | hba
+    · rw [not_ne_iff.1 hγ, ENNReal.toReal_top]
+    · rw [eVariationOn.subsingleton γ (by simp [Icc_eq_empty hba]), ENNReal.toReal_zero]
+  rw [hL, Icc_self]
+  exact continuousOn_singleton _ _
 
 /-- The natural parameterization of a continuous rectifiable curve traces, on its length
 interval, the same set as the curve on its parameter interval. -/
