@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.PDCode.ClaspInsertion.Basic
-public import TauCeti.KnotTheory.PDCode.CrossingInsertion
+public import TauCeti.KnotTheory.PDCode.CrossingInsertion.Basic
 public import TauCeti.KnotTheory.PDCode.Reidemeister.One.Basic
 public import TauCeti.KnotTheory.PDCode.ResolvedCircle.Transport
 public import TauCeti.KnotTheory.PDCode.VertexResolution
@@ -164,10 +164,6 @@ private theorem resolveCrossing_insertClasp_not_of_slot {i j : Fin (n + 1)} {k l
     (by rw [insertClasp_crossing_succAbove_last_kink, hz])
     (by rw [insertClasp_crossing_succAbove_last_kink, hw]) h₁ h₂
 
-include hqp in
-private theorem reconnect_edgePair_val_self : (D.reconnect p q).edgePair.val p = q := by
-  rw [reconnect_edgePair, PerfectMatching.reconnect_val_self hqp]
-
 /-- The arcs of the kink at the four slots of its crossing are arcs of the resolution by `!b`. -/
 private theorem resolveCrossing_insertClasp_not_edgePair_inr {i j : Fin (n + 1)} {k l : Fin 4}
     (s : Fin 4) (hz : halfEdgeSuccEquiv n (.inr s) = (claspKink D p q b).crossing i k)
@@ -179,7 +175,7 @@ private theorem resolveCrossing_insertClasp_not_edgePair_inr {i j : Fin (n + 1)}
   · rw [reidemeisterOne_edgePair_inr_zero] at hij
     exact D.resolveCrossing_insertClasp_not_of_direct p q b hqp hqe
       hz.symm hij.symm (insertClasp_edgePair_inl_inr_zero ..)
-  · rw [reidemeisterOne_edgePair_inr_one, reconnect_edgePair_val_self D p q hqp] at hij
+  · rw [reidemeisterOne_edgePair_inr_one, D.reconnect_edgePair_val_self hqp] at hij
     exact D.resolveCrossing_insertClasp_not_of_direct p q b hqp hqe
       hz.symm hij.symm (insertClasp_edgePair_inl_inr_one ..)
   · rw [reidemeisterOne_edgePair_inr_two] at hij
@@ -198,7 +194,7 @@ private theorem resolveCrossing_insertClasp_not_edgePair_inl {i j : Fin (n + 1)}
       (claspKink D p q b).crossing j l) :
     ((D.insertClasp p q b hqp hqe).resolveCrossing (Fin.last (n + 1)) (!b)).edgePair.val
       (crossingSlotEquiv (n + 1) (i, k)) = crossingSlotEquiv (n + 1) (j, l) := by
-  have hEp := reconnect_edgePair_val_self D p q hqp
+  have hEp := D.reconnect_edgePair_val_self hqp
   by_cases h₁ : x = p
   · subst x
     rw [reidemeisterOne_edgePair_inl_self] at hij

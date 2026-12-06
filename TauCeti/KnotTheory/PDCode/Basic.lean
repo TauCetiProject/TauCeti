@@ -501,6 +501,12 @@ variable (D : PDCode n) (p q : Fin (4 * n))
 /-- Reconnecting arcs of the code reconnects its perfect matching of half-edges. -/
 @[simp] theorem reconnect_edgePair : (D.reconnect p q).edgePair = D.edgePair.reconnect p q := (rfl)
 
+variable {p q} in
+/-- In the code reconnected at the distinct half-edges `p` and `q`, the half-edge `p` is joined to
+`q`. -/
+theorem reconnect_edgePair_val_self (h : q ≠ p) : (D.reconnect p q).edgePair.val p = q := by
+  rw [reconnect_edgePair, PerfectMatching.reconnect_val_self h]
+
 /-- Reconnecting the two ends of one arc leaves the code unchanged. -/
 @[simp] theorem reconnect_partner : D.reconnect p (D.edgePair.val p) = D := by
   apply PDCode.ext <;> simp
