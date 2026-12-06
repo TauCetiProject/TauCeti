@@ -98,7 +98,6 @@ two cylinder operators along a long neck,
 
 ## Main definitions
 
-* `TauCeti.slowCutoff`: the slowly varying cutoff of the gluing at an end.
 * `TauCeti.ConformalBandChart.endGluedStabilizer`: the stabilizer of the glued operator.
 
 ## Main results
@@ -129,85 +128,9 @@ namespace TauCeti
 
 open StripSobolev
 
-/-! ### The slowly varying cutoff -/
-
-/-- **The slowly varying cutoff** `β_R(s) = ψ(2 s / R - 1)` of the gluing at an end, the right
-neck cutoff `TauCeti.neckCutoff (2 / R)` shifted by `R`: it is `0` below `R / 2`
-(`TauCeti.slowCutoff_eventuallyEq_zero`) and `1` beyond `R` (`TauCeti.slowCutoff_eventuallyEq_one`),
-with slope `O(1 / R)` (`TauCeti.abs_deriv_slowCutoff_le`). It cuts off the translated cylinder
-section that is transferred to the end. -/
-def slowCutoff (R : ℝ) : ℝ → ℝ :=
-  fun s ↦ neckCutoff (2 / R) (s - R)
-
-/-- The slowly varying cutoff is the right neck cutoff shifted by `R`. -/
-theorem slowCutoff_apply (R s : ℝ) : slowCutoff R s = neckCutoff (2 / R) (s - R) :=
-  (rfl)
-
-/-- The slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)` is `C²`. -/
-theorem contDiff_slowCutoff (R : ℝ) : ContDiff ℝ 2 (slowCutoff R) :=
-  (contDiff_neckCutoff _).comp (contDiff_id.sub contDiff_const)
-
-/-- The slowly varying cutoff takes values in `[-1, 1]`. -/
-theorem abs_slowCutoff_le_one (R s : ℝ) : |slowCutoff R s| ≤ 1 :=
-  abs_neckCutoff_le_one _ _
-
-/-- The derivative of the slowly varying cutoff is that of the right neck cutoff, shifted by `R`. -/
-theorem deriv_slowCutoff (R s : ℝ) :
-    deriv (slowCutoff R) s = deriv (neckCutoff (2 / R)) (s - R) :=
-  deriv_comp_sub_const ..
-
-/-- The derivative of the slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)` is at most `2 L / R`,
-for a bound `L` of the derivative of the smooth transition `ψ`. -/
-theorem abs_deriv_slowCutoff_le {R L : ℝ} (hR : 0 < R)
-    (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (s : ℝ) :
-    |deriv (slowCutoff R) s| ≤ 2 / R * L := by
-  rw [deriv_slowCutoff]
-  exact (abs_deriv_neckCutoff_le hL _ _).trans_eq (by rw [abs_of_pos (by positivity)])
-
-/-- Once `R ≥ 2 L`, for a bound `L` of the derivative of the smooth transition, the derivative of
-the slowly varying cutoff is at most `1`. -/
-theorem abs_deriv_slowCutoff_le_one {R L : ℝ} (hR : 0 < R)
-    (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (hRL : 2 * L ≤ R) (s : ℝ) :
-    |deriv (slowCutoff R) s| ≤ 1 :=
-  (abs_deriv_slowCutoff_le hR hL s).trans (by rw [div_mul_eq_mul_div, div_le_one hR]; linarith)
-
-/-- The slowly varying cutoff is `1` from the height `R` on. -/
-theorem slowCutoff_eq_one {R s : ℝ} (hR : 0 ≤ R) (hs : R ≤ s) : slowCutoff R s = 1 :=
-  neckCutoff_two_div_eq_one hR (sub_nonneg.2 hs)
-
-/-- The slowly varying cutoff vanishes up to the height `R / 2`. -/
-theorem slowCutoff_eq_zero {R s : ℝ} (hR : 0 < R) (hs : s ≤ R / 2) : slowCutoff R s = 0 :=
-  neckCutoff_two_div_eq_zero hR (by linarith)
-
-/-- The slowly varying cutoff vanishes near every `s < R / 2`. -/
-theorem slowCutoff_eventuallyEq_zero {R s : ℝ} (hR : 0 < R) (hs : s < R / 2) :
-    slowCutoff R =ᶠ[𝓝 s] fun _ ↦ 0 := by
-  filter_upwards [Iio_mem_nhds hs] with s' hs'
-  exact slowCutoff_eq_zero hR (mem_Iio.1 hs').le
-
-/-- The slowly varying cutoff is `1` near every `s > R`. -/
-theorem slowCutoff_eventuallyEq_one {R s : ℝ} (hR : 0 ≤ R) (hs : R < s) :
-    slowCutoff R =ᶠ[𝓝 s] fun _ ↦ 1 := by
-  filter_upwards [Ioi_mem_nhds hs] with s' hs'
-  exact slowCutoff_eq_one hR (mem_Ioi.1 hs').le
-
 namespace ConformalBandChart
 
 variable {U : Set (ℝ × ℝ)} (Φ : ConformalBandChart U)
-
-/-! ### The height along the chart -/
-
-/-- The band coordinates recover the height of a point of the cylinder from its image under the
-chart. -/
-@[simp]
-theorem fst_bandCoord_chart (ζ : ℝ × ℝ) : (Φ.bandCoord (Φ.chart ζ)).1 = ζ.1 :=
-  Φ.apply_bandCoord_chart (ξ := Prod.fst) (fun _ _ ↦ rfl) ζ
-
-/-- The part of `U` beyond the height `R` of the chart, the points whose first band coordinate is
-at least `R`, is measurable. -/
-theorem measurableSet_le_fst_bandCoord (R : ℝ) :
-    MeasurableSet {z : ℝ × ℝ | R ≤ (Φ.bandCoord z).1} :=
-  measurableSet_le measurable_const Φ.measurable_bandCoord.fst
 
 /-! ### The stabilizers of the glued operator -/
 
