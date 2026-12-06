@@ -22,7 +22,7 @@ is used for these.
 The nonzero vectors form the complement of the zero section (`TauCeti.zeroSectionCompl`,
 `TauCeti.zeroSectionCompl_eq_compl_range`). In a real topological vector bundle they form an open
 set (`TauCeti.isOpen_zeroSectionCompl`), so a continuous section is nonzero on an open set
-(`TauCeti.isOpen_setOf_ne_zero_of_continuous`). The nonzero vectors are σ-compact when the base
+(`Continuous.isOpen_setOf_ne_zero`). The nonzero vectors are σ-compact when the base
 and the model fibre are locally compact and second countable
 (`TauCeti.isSigmaCompact_zeroSectionCompl`). The base and the fibres may lie in different
 universes.
@@ -114,7 +114,7 @@ theorem isOpen_zeroSectionCompl : IsOpen (zeroSectionCompl F E) := by
 variable {F E} in
 /-- The points where a continuous section of a real vector bundle does not vanish form an open
 set: they are the preimage of the nonzero vectors. -/
-theorem isOpen_setOf_ne_zero_of_continuous {s : ∀ b, E b}
+theorem _root_.Continuous.isOpen_setOf_ne_zero {s : ∀ b, E b}
     (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) : IsOpen {b | s b ≠ 0} :=
   (isOpen_zeroSectionCompl F E).preimage hs
 

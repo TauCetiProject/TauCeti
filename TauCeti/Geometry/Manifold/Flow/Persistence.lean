@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Parametric
-import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Nondegeneracy of closed orbits is an open condition in families of vector fields
@@ -44,7 +43,8 @@ of the closed orbits in a compact window is an open condition on the parameter.
   `L`, the same holds for `v a` with `a` near `a₀`
   (`TauCeti.eventually_forall_velocity_mem_not_hasEigenvalue_returnDerivative`).
   Near a pair `(0, x)` with `v a₀ x ≠ 0`, short positive return times are excluded uniformly in
-  the parameter (`TauCeti.eventually_flowOf_ne_self_of_ne_zero`).
+  the parameter (`TauCeti.eventually_flowOf_ne_self_of_ne_zero`, in
+  `TauCeti.Geometry.Manifold.Flow.Parametric`).
 
 This is the openness step for nondegenerate closed orbits (a weaker condition than the
 hyperbolicity in the Kupka–Smale theorem), stated for families: for a family of perturbations of a
@@ -62,8 +62,6 @@ of closed orbits in the window.
   orbits in a compact window stay nondegenerate under small changes of the parameter.
 * `TauCeti.isOpen_setOf_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivative`: the
   parameters whose closed orbits in a compact window are nondegenerate form an open set.
-* `TauCeti.eventually_flowOf_ne_self_of_ne_zero`: near a point of nonzero velocity there are no
-  short positive returns, uniformly in the parameter.
 * `TauCeti.eventually_forall_velocity_mem_not_hasEigenvalue_returnDerivative`: the closed orbits
   in a compact window with positive return time and velocity in a closed set stay nondegenerate
   under small changes of the parameter, also when the field has rest points.
@@ -239,26 +237,6 @@ theorem isOpen_setOf_subset_flowDomain_and_forall_not_hasEigenvalue_returnDeriva
         ¬(returnDerivative (v a) g x.1 x.2).HasEigenvalue 1} :=
   isOpen_iff_mem_nhds.2 fun _ ha ↦
     eventually_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivative hv hS ha.1 ha.2
-
-
-/-- **No short returns near a point of nonzero velocity.** Let `v` be a jointly `C¹` family of
-vector fields with `v a₀ x ≠ 0`. For `(a, t, x')` close to `(a₀, 0, x)` with `t > 0` in the flow
-domain of `v a`, the point `x'` does not return to itself at time `t` under the flow of `v a`. -/
-theorem eventually_flowOf_ne_self_of_ne_zero {x : M} (hx : v a₀ x ≠ 0) :
-    ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, ((0 : ℝ), x)), 0 < z.2.1 → z.2 ∈ flowDomain (v z.1) →
-      flowOf (v z.1) z.2.1 z.2.2 ≠ z.2.2 := by
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  -- `v a₀` vanishes nowhere on a compact neighbourhood `K` of `x`.
-  have hsec : Continuous fun x' : M ↦ (⟨x', v a₀ x'⟩ : TangentBundle I M) :=
-    hv.continuous.comp (continuous_const.prodMk continuous_id)
-  have hopen : IsOpen {x' : M | v a₀ x' ≠ 0} := isOpen_setOf_ne_zero_of_continuous hsec
-  obtain ⟨K, hKx, hKsub, hK⟩ := local_compact_nhds (hopen.mem_nhds hx)
-  obtain ⟨ε, hε, hbound⟩ := exists_pos_eventually_period_le_of_isCompact_param hv hK hKsub
-  filter_upwards [(continuous_fst.tendsto _).eventually
-    (hbound.mono fun _ ha ↦ ha.self_of_nhdsSet), (continuous_snd.snd.tendsto _).eventually hKx,
-    (continuous_snd.fst.tendsto _).eventually (gt_mem_nhds hε)] with z hzK hzx hzt hpos hz hper
-  exact absurd (hzK z.2.2 hzx z.2.1 hpos hz hper) hzt.not_ge
 
 variable {L : Set (TangentBundle I M)}
 
