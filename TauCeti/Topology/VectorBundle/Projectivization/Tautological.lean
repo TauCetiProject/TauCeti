@@ -24,15 +24,16 @@ rank one over `P(E)` (`TauCeti.ProjectiveBundle.TautologicalBundle`), whose tota
 the topology of a subspace of the total space of `π^* E`.
 
 The tautological line has continuous local frames
-(`TauCeti.ProjectiveBundle.hasLocalSubbundleFrames_tautologicalLine`). Over the base set of the
-preferred trivialization of `E` at `b`, the chart of `P(E)` at `b` reads a point `y` as a line
-`ℓ y` of `V`, and the tautological line of `y` is the image of `ℓ y` under the Gram–Schmidt frame
-`φ_{π y} : V ≃ E (π y)` of that chart
+(`TauCeti.ProjectiveBundle.hasLocalSubbundleFrames_pullbackTautologicalLine`). Over the base set
+of the preferred trivialization of `E` at `b`, the chart of `P(E)` at `b` reads a point `y` as a
+line `ℓ y` of `V`, and the tautological line of `y` is the image of `ℓ y` under the Gram–Schmidt
+frame `φ_{π y} : V ≃ E (π y)` of that chart
 (`TauCeti.ProjectiveBundle.fiberHomeomorph_eq_mapProjectivization_trivializationAt_snd`). Fix a
 point `y₀` and a nonzero vector `v₀` of `ℓ y₀`. Where `⟪v₀, ·⟫` does not vanish on `ℓ y`, the
 vector of `ℓ y` on which it takes the value `1` (`Projectivization.normalizedRep`) depends
 continuously on `y`, and its image under `φ_{π y}` is a nowhere-vanishing continuous section of
-the tautological line near `y₀` (`TauCeti.ProjectiveBundle.isSubbundleFrameOn_tautologicalLine`).
+the tautological line near `y₀`
+(`TauCeti.ProjectiveBundle.isSubbundleFrameOn_pullbackTautologicalLine`).
 By the local frame criterion for subbundles (`TauCeti.HasLocalSubbundleFrames.vectorBundle`)
 these frames make the tautological lines a vector bundle with model fibre `Fin 1 → 𝕜`.
 
@@ -49,10 +50,10 @@ Stiefel–Whitney and Chern classes of `E` are defined from the relation that th
 
 ## Main results
 
-* `TauCeti.ProjectiveBundle.isSubbundleFrameOn_tautologicalLine`: the explicit continuous local
-  frame of the tautological line near a point.
-* `TauCeti.ProjectiveBundle.hasLocalSubbundleFrames_tautologicalLine`: the tautological lines have
-  continuous local frames of size one.
+* `TauCeti.ProjectiveBundle.isSubbundleFrameOn_pullbackTautologicalLine`: the explicit continuous
+  local frame of the tautological line near a point.
+* `TauCeti.ProjectiveBundle.hasLocalSubbundleFrames_pullbackTautologicalLine`: the tautological
+  lines have continuous local frames of size one.
 * `TauCeti.ProjectiveBundle.continuous_tautologicalBundle_inclusion`: the inclusion of the
   tautological line bundle into `E` is continuous.
 
@@ -241,7 +242,7 @@ theorem continuousOn_tautologicalFrame (b : B) (v₀ : V) :
 `TauCeti.ProjectiveBundle.tautologicalFrameDomain 𝕜 F E V b v₀`, the section
 `TauCeti.ProjectiveBundle.tautologicalFrame F E b v₀` of the pullback `π^* E` is a continuous
 frame of the tautological line. -/
-theorem isSubbundleFrameOn_tautologicalLine (b : B) (v₀ : V) :
+theorem isSubbundleFrameOn_pullbackTautologicalLine (b : B) (v₀ : V) :
     IsSubbundleFrameOn F (pullbackTautologicalLine 𝕜 F E V)
       (fun _ : Fin 1 ↦ tautologicalFrame F E b v₀) (tautologicalFrameDomain 𝕜 F E V b v₀) where
   continuousOn _ := by
@@ -258,10 +259,10 @@ theorem isSubbundleFrameOn_tautologicalLine (b : B) (v₀ : V) :
 neighbourhood on which a single continuous section of `π^* E` spans the tautological line at each
 point. By the local frame criterion (`TauCeti.HasLocalSubbundleFrames.vectorBundle`) the
 tautological lines therefore form a line subbundle of `π^* E`. -/
-theorem hasLocalSubbundleFrames_tautologicalLine :
+theorem hasLocalSubbundleFrames_pullbackTautologicalLine :
     HasLocalSubbundleFrames F (Fin 1) (pullbackTautologicalLine 𝕜 F E V) :=
   hasLocalSubbundleFrames_iff.2 fun y₀ ↦ ⟨_, isOpen_tautologicalFrameDomain _ _,
-    mem_tautologicalFrameDomain_self y₀, _, isSubbundleFrameOn_tautologicalLine _ _⟩
+    mem_tautologicalFrameDomain_self y₀, _, isSubbundleFrameOn_pullbackTautologicalLine _ _⟩
 
 /-! ### The tautological line bundle -/
 
@@ -283,12 +284,12 @@ noncomputable instance instTopologicalSpaceTautologicalBundle :
 continuous local frames of the tautological line. -/
 noncomputable instance instFiberBundleTautologicalBundle :
     FiberBundle (Fin 1 → 𝕜) (TautologicalBundle 𝕜 F E V) :=
-  hasLocalSubbundleFrames_tautologicalLine.fiberBundle
+  hasLocalSubbundleFrames_pullbackTautologicalLine.fiberBundle
 
 /-- **The tautological line bundle is a topological vector bundle** of rank one. -/
 instance instVectorBundleTautologicalBundle :
     VectorBundle 𝕜 (Fin 1 → 𝕜) (TautologicalBundle 𝕜 F E V) :=
-  hasLocalSubbundleFrames_tautologicalLine.vectorBundle
+  hasLocalSubbundleFrames_pullbackTautologicalLine.vectorBundle
 
 /-- The tautological line bundle has rank one. -/
 @[simp]
