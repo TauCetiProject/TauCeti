@@ -38,7 +38,7 @@ Multiplication by the coordinate and the derivative of
 `x (d μ) = μ + d (x μ)` (`mulCoord_derivative`).
 
 The Mahler recurrence for multiplication by the coordinate and the Amice transform of `x μ` are in
-`TauCeti.NumberTheory.Padics.Distribution.Amice.MulCoord`.
+`TauCeti.NumberTheory.Padics.Distribution.Amice.Mul.Coord`.
 
 ## Main definitions
 
