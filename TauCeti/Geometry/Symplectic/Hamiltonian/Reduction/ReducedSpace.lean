@@ -75,6 +75,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
   of `G_c` on the level onto `𝔤_c · z`.
 * `ker_bilinFormAt_mpullback_coe_levelSubMulAction`: where `σ` is nondegenerate, the null
   directions of the level form are the orbit directions of `G_c`.
+* `mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent`,
+  `mpullback_smul_mpullback_coe_levelSubMulAction`: the level form vanishes on the orbit directions
+  of `G_c`, for any `σ`, and is invariant under `G_c` when `G` preserves `σ`.
 * `ker_mfderiv_quotientMk_levelSubMulAction`: the vertical directions of the orbit projection.
 * `contMDiffSMul_orbitRelQuotient`, `contMDiffConstSMul_orbitRelQuotient`: a smooth action on the
   level commuting with `G_c`, or an action by smooth maps commuting with it, descends to one on the
@@ -534,6 +537,89 @@ theorem ker_bilinFormAt_mpullback_coe_levelSubMulAction (z : h.levelSubMulAction
     h.mem_levelSubMulAction.1 z.property,
     ← h.map_mfderiv_coe_orbitTangent_levelSubMulAction hreg hn d z,
     Submodule.comap_map_eq_of_injective hdi]
+
+omit [ProperSMul G M] [FiniteDimensional ℝ F]
+  [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
+/-- **The level form vanishes on the stabilizer orbit directions.** At a point `z` of the regular
+level `μ⁻¹(c)`, the level form `i^* σ` vanishes as soon as one of its arguments lies in the orbit
+tangent space of the coadjoint stabilizer `G_c`, with the Lie group structure `d`: the inclusion
+`i` carries such a vector to `ξ_M(z)` with `ξ ∈ 𝔤_c`, and `σ(ξ_M, di w) = ⟨dμ (di w), ξ⟩ = 0`
+since `di w` is tangent to the level. Unlike
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.ker_bilinFormAt_mpullback_coe_levelSubMulAction`,
+this needs no nondegeneracy of `σ`. -/
+theorem mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent
+    (z : h.levelSubMulAction c) :
+    letI := d.chartedSpace
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.finiteDimensional
+    haveI := d.lieGroup
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+    ∀ (v : Fin 2 → TangentSpace 𝓘(ℝ, Fin n → ℝ) z) (j : Fin 2),
+      v j ∈ (InfinitesimalAction.fundamental 𝓘(ℝ, F)
+          ((Lie.coadjointRepresentation ℝ I G).stabilizer c) 𝓘(ℝ, Fin n → ℝ)
+          (h.levelSubMulAction c)).orbitTangent z →
+        (SmoothForm.mpullback (Subtype.val : h.levelSubMulAction c → M)
+          (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ).val z v = 0 := by
+  let := d.chartedSpace
+  have := d.finiteDimensional
+  have := d.lieGroup
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
+  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
+  -- `σ(di u, di w) = 0` for an orbit direction `u` of `G_c`.
+  have key (u w : TangentSpace 𝓘(ℝ, Fin n → ℝ) z) (hu : u ∈ (InfinitesimalAction.fundamental
+      𝓘(ℝ, F) ((Lie.coadjointRepresentation ℝ I G).stabilizer c) 𝓘(ℝ, Fin n → ℝ)
+      (h.levelSubMulAction c)).orbitTangent z) :
+      SmoothBundleForm.eval₂ (SmoothForm.mpullback _ hemb.contMDiff σ) z u w = 0 := by
+    obtain ⟨ξ, -, hξ⟩ :=
+      (h.map_mfderiv_coe_orbitTangent_levelSubMulAction hreg hn d z).le ⟨u, hu, rfl⟩
+    rw [SmoothForm.eval₂_mpullback, ← ContinuousLinearMap.coe_coe, ← hξ,
+      InfinitesimalAction.eval_apply, ← h.differential_apply_eq_eval₂]
+    exact LinearMap.congr_fun
+      ((h.range_mfderiv_coe_levelSubMulAction hreg hn z).le ⟨w, rfl⟩) ξ
+  intro v j hj
+  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
+  rw [hv, ← SmoothBundleForm.eval₂_apply]
+  obtain rfl | rfl : j = 0 ∨ j = 1 := by fin_cases j <;> simp
+  · exact key _ _ hj
+  · rw [SmoothBundleForm.eval₂_swap, key _ _ hj, neg_zero]
+
+omit [ProperSMul G M] [FiniteDimensional ℝ F]
+  [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
+/-- **The level form is invariant under the stabilizer.** If `G` preserves `σ`, then every element
+`k` of the coadjoint stabilizer `G_c`, with the Lie group structure `d`, preserves the level form
+`i^* σ` on `μ⁻¹(c)`, since the inclusion `i` intertwines the actions of `k`. -/
+theorem mpullback_smul_mpullback_coe_levelSubMulAction
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (k : (Lie.coadjointRepresentation ℝ I G).stabilizer c) :
+    letI := d.chartedSpace
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.finiteDimensional
+    haveI := d.lieGroup
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+    SmoothForm.mpullback (fun z : h.levelSubMulAction c ↦ k • z)
+        (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) k)
+        (SmoothForm.mpullback (Subtype.val : h.levelSubMulAction c → M)
+          (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ) =
+      SmoothForm.mpullback (Subtype.val : h.levelSubMulAction c → M)
+        (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ := by
+  let := d.chartedSpace
+  have := d.finiteDimensional
+  have := d.lieGroup
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
+  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
+  rw [SmoothForm.mpullback_mpullback_of_comp_eq _ hemb.contMDiff hemb.contMDiff
+    (ContMDiffSMul.contMDiff_const_smul (I := I) ((k : _) : G)) (funext fun z ↦ ?_), hG]
+  simp only [Function.comp_apply]
+  rw [SubMulAction.val_smul, Subgroup.smul_def]
 
 /-- **The vertical directions of the reduced space are the stabilizer orbit directions.** At a
 point `z` of the level, a tangent vector is in the kernel of the differential of the orbit
