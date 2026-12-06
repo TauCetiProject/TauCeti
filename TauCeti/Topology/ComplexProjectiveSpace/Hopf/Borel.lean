@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus
+public import TauCeti.Topology.ContinuousMap.Pi
 public import TauCeti.Topology.FiberBundle.Associated.BaseMap
 public import TauCeti.Topology.FiberBundle.Associated.TrivialAction
 
@@ -113,7 +114,7 @@ theorem torusBorelMk_proj (x : ET ι n) (v : M) :
     (torusBorelMk x v).proj = torusModelProj ι n x :=
   (rfl)
 
-/-- **The classes are orbits of the diagonal action.** For the right action `x · t = t⁻¹ • x` of
+/-- **Invariance under the diagonal action.** For the right action `x · t = t⁻¹ • x` of
 the torus on the finite torus model, `[x · t, v] = [x, t • v]`. -/
 @[simp]
 theorem torusBorelMk_op_smul (t : ι → sphere (0 : ℂ) 1) (x : ET ι n) (v : M) :
@@ -195,21 +196,13 @@ theorem totalSpaceMap_torusBorelMk {N : Type*} [TopologicalSpace N]
 
 /-! ### The stage inclusions -/
 
-omit [Finite ι] in
-/-- The coordinatewise inclusion `(CPⁿ)^ι → (CPⁿ⁺¹)^ι`, as a bundled continuous map, acts
-coordinatewise. -/
-private theorem coe_piMap_inclusion :
-    ⇑(ContinuousMap.piMap fun _ : ι ↦ inclusion n) = Pi.map fun _ ↦ inclusion n := by
-  ext b i
-  rw [ContinuousMap.piMap_apply, Pi.map_apply]
-
 /-- The inclusion of finite torus models, as a map of principal bundles over the coordinatewise
 inclusion `(CPⁿ)^ι → (CPⁿ⁺¹)^ι`. -/
 private def torusModelInclusionFiber (b : ι → ComplexProjectiveSpace n)
     (x : MapFiber (torusModelProj ι n) b) :
     MapFiber (torusModelProj ι (n + 1)) (ContinuousMap.piMap (fun _ : ι ↦ inclusion n) b) :=
   ⟨torusModelInclusion ι n x.val, by
-    rw [torusModelProj_torusModelInclusion, x.property, coe_piMap_inclusion]
+    rw [torusModelProj_torusModelInclusion, x.property, ContinuousMap.coe_piMap]
     ext i
     rw [Pi.map_apply]⟩
 
@@ -242,7 +235,7 @@ theorem torusBorelInclusion_torusBorelMk (x : ET ι n) (v : M) :
 @[simp]
 theorem torusBorelInclusion_proj (z : TotalSpace M (TorusBorel ι n M)) :
     (torusBorelInclusion ι n M z).proj = fun i ↦ inclusion n (z.proj i) := by
-  rw [torusBorelInclusion, totalSpaceBaseMap_proj, coe_piMap_inclusion]
+  rw [torusBorelInclusion, totalSpaceBaseMap_proj, ContinuousMap.coe_piMap]
   ext i
   rw [Pi.map_apply]
 
@@ -283,7 +276,7 @@ theorem isClosedEmbedding_torusBorelInclusion :
 theorem range_torusBorelInclusion :
     range (torusBorelInclusion ι n M) =
       TotalSpace.proj ⁻¹' range (Pi.map fun _ : ι ↦ inclusion n) := by
-  rw [torusBorelInclusion, range_totalSpaceBaseMap, coe_piMap_inclusion]
+  rw [torusBorelInclusion, range_totalSpaceBaseMap, ContinuousMap.coe_piMap]
 
 /-- **Naturality of the stage inclusions.** The stage inclusions commute with the maps of Borel
 constructions induced by equivariant maps. -/
