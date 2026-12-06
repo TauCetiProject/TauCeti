@@ -105,10 +105,10 @@ theorem connected_bounds (hT : T.IsHermitian) (i0 : Fin n) {l1 : ℝ}
       x ⬝ᵥ ((T ^ k) *ᵥ x) - hT.eigenvalues i0 ^ k * coeff hT i0 x ^ 2 ≤
         l1 ^ k * (x ⬝ᵥ x - coeff hT i0 x ^ 2) := by
   constructor
-  · rw [quad_pow, ← Finset.add_sum_erase _ _ (Finset.mem_univ i0), add_sub_cancel_left]
+  · rw [quad_pow hT, ← Finset.add_sum_erase _ _ (Finset.mem_univ i0), add_sub_cancel_left]
     exact sum_nonneg fun j hj =>
       mul_nonneg (pow_nonneg (hlow j (Finset.ne_of_mem_erase hj)).1 _) (sq_nonneg _)
-  · rw [quad_pow, ← Finset.add_sum_erase _ _ (Finset.mem_univ i0), add_sub_cancel_left]
+  · rw [quad_pow hT, ← Finset.add_sum_erase _ _ (Finset.mem_univ i0), add_sub_cancel_left]
     have hpar : x ⬝ᵥ x - coeff hT i0 x ^ 2 = ∑ j ∈ univ.erase i0, coeff hT j x ^ 2 := by
       rw [← sum_coeff_sq hT x, ← Finset.add_sum_erase _ _ (Finset.mem_univ i0)]
       ring
@@ -133,7 +133,8 @@ theorem connected_le_exp (hT : T.IsHermitian) (i0 : Fin n) {l1 : ℝ} (hl1 : 0 <
   rw [div_le_iff₀ hpow]
   have hexp : Real.exp (-(Real.log (hT.eigenvalues i0 / l1) * k)) =
       (l1 / hT.eigenvalues i0) ^ k := by
-    have h' : -(Real.log (hT.eigenvalues i0 / l1) * k) = (k : ℝ) * Real.log (l1 / hT.eigenvalues i0) := by
+    have h' : -(Real.log (hT.eigenvalues i0 / l1) * k) =
+        (k : ℝ) * Real.log (l1 / hT.eigenvalues i0) := by
       rw [Real.log_div hl1.ne' hμ.ne', Real.log_div hμ.ne' hl1.ne']
       ring
     rw [h', Real.exp_natCast_mul, Real.exp_log (div_pos hl1 hμ)]
