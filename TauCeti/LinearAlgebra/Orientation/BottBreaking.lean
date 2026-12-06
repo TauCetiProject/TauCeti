@@ -232,6 +232,29 @@ theorem finrank_ker_id_prodMap_comp_eq_of_surjective_prod {K P M N : Type*} [Div
   rw [finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap K g).finrank_eq,
     finrank_ker_eq_of_surjective_prod hfg, hk, hm, finrank_self, Nat.add_assoc]
 
+section KerIdProdMapComp
+
+variable {K P L M N : Type*} [Ring K] [AddCommGroup P] [Module K P] [AddCommGroup L] [Module K L]
+  [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+
+/-- The sequence `0 → ker A → ker ((id × g) ∘ A) → ker g`, whose second map is given by `A`
+(`LinearMap.kerCompToKer`) followed by the identification `ker (id × g) ≃ ker g`, is exact. -/
+theorem exact_inclusion_kerEquivKerIdProdMap_symm_comp_kerCompToKer (A : P →ₗ[K] L × M)
+    (g : M →ₗ[K] N) :
+    Function.Exact (Submodule.inclusion (ker_le_ker_comp A ((LinearMap.id : L →ₗ[K] L).prodMap g)))
+      ((kerEquivKerIdProdMap L g).symm.toLinearMap ∘ₗ A.kerCompToKer _) :=
+  (exact_inclusion_kerCompToKer A _).comp_injective (kerEquivKerIdProdMap L g).symm
+    (kerEquivKerIdProdMap L g).symm.injective (map_zero _)
+
+/-- If `A : P → L × M` is onto, so is the map `ker ((id × g) ∘ A) → ker g` given by `A`. -/
+theorem surjective_kerEquivKerIdProdMap_symm_comp_kerCompToKer {A : P →ₗ[K] L × M}
+    (g : M →ₗ[K] N) (hA : Function.Surjective A) :
+    Function.Surjective ((kerEquivKerIdProdMap L g).symm.toLinearMap ∘ₗ
+      A.kerCompToKer ((LinearMap.id : L →ₗ[K] L).prodMap g)) :=
+  (kerEquivKerIdProdMap L g).symm.surjective.comp (surjective_kerCompToKer A _ hA)
+
+end KerIdProdMapComp
+
 /-! ### The broken hyperplane and the fibre product -/
 
 section BrokenHyperplane
@@ -248,6 +271,15 @@ theorem endpointOfProdMapFst_eq_of_mem_ker_coprod
     A.endpointOfProdMapFst m = (w : N × T).2 :=
   add_neg_eq_zero.1 (by simpa using mem_ker.1 h)
 
+/-- For a pair `(m, w)` of the fibre product of the endpoint map and the projection `ker B → T`,
+and a lift `σ` of `n ↦ (0, n, 0)` along `A`, `A` sends `m + σ w_N` to `(0, w)`. -/
+private theorem apply_add_of_mem_ker_coprod (σ : N →ₗ[K] P) (hσ : ∀ n, A (σ n) = (0, n, 0))
+    {m : ker ((LinearMap.id : L →ₗ[K] L).prodMap (fst K N T) ∘ₗ A)} {w : ker B}
+    (h : (m, w) ∈ ker (A.endpointOfProdMapFst.coprod (-(snd K N T ∘ₗ (ker B).subtype)))) :
+    A (m + σ (w : N × T).1) = (0, (w : N × T)) := by
+  rw [map_add, apply_eq_endpointOfProdMapFst, hσ, endpointOfProdMapFst_eq_of_mem_ker_coprod h]
+  simp
+
 /-- The map underlying `LinearMap.fiberProductEquivKerIdProdMapComp`: a pair `(m, w)` of the fibre
 product goes to `m + σ w_N`, where `w_N` is the `N`-component of `w`. -/
 private def fiberProductToKerIdProdMapComp (σ : N →ₗ[K] P) (hσ : ∀ n, A (σ n) = (0, n, 0)) :
@@ -255,13 +287,8 @@ private def fiberProductToKerIdProdMapComp (σ : N →ₗ[K] P) (hσ : ∀ n, A 
       ker ((LinearMap.id : L →ₗ[K] L).prodMap B ∘ₗ A) :=
   ((((ker _).subtype ∘ₗ fst K _ _) + σ ∘ₗ fst K N T ∘ₗ (ker B).subtype ∘ₗ snd K _ _) ∘ₗ
     (ker _).subtype).codRestrict _ fun z ↦ by
-      obtain ⟨⟨m, w⟩, hz⟩ := z
-      have hA : A (m + σ (w : N × T).1) = (0, (w : N × T)) := by
-        rw [map_add, apply_eq_endpointOfProdMapFst, hσ,
-          endpointOfProdMapFst_eq_of_mem_ker_coprod hz]
-        simp
       rw [mem_ker_id_prodMap_comp_iff]
-      simp [hA]
+      simp [apply_add_of_mem_ker_coprod σ hσ z.property]
 
 private theorem coe_fiberProductToKerIdProdMapComp_apply (σ : N →ₗ[K] P)
     (hσ : ∀ n, A (σ n) = (0, n, 0))
@@ -272,11 +299,8 @@ private theorem coe_fiberProductToKerIdProdMapComp_apply (σ : N →ₗ[K] P)
 private theorem apply_coe_fiberProductToKerIdProdMapComp (σ : N →ₗ[K] P)
     (hσ : ∀ n, A (σ n) = (0, n, 0))
     (z : ker (A.endpointOfProdMapFst.coprod (-(snd K N T ∘ₗ (ker B).subtype)))) :
-    A (fiberProductToKerIdProdMapComp σ hσ z) = (0, (z.val.2 : N × T)) := by
-  obtain ⟨⟨m, w⟩, hz⟩ := z
-  rw [coe_fiberProductToKerIdProdMapComp_apply, map_add, apply_eq_endpointOfProdMapFst, hσ,
-    endpointOfProdMapFst_eq_of_mem_ker_coprod hz]
-  simp
+    A (fiberProductToKerIdProdMapComp σ hσ z) = (0, (z.val.2 : N × T)) :=
+  apply_add_of_mem_ker_coprod σ hσ z.property
 
 private theorem fiberProductToKerIdProdMapComp_injective (σ : N →ₗ[K] P)
     (hσ : ∀ n, A (σ n) = (0, n, 0)) :
@@ -602,12 +626,8 @@ private theorem transverse_shortExact_kerCompToKer_prodMap (hA : Function.Surjec
           (Submodule.inclusion_injective (ker_id_prodMap_comp_mono A
             ((ker_prod B₁ B₂).trans_le inf_le_right))))
         (shortExact (Submodule.inclusion_injective (ker_le_ker_comp A _))
-          (g := (kerEquivKerIdProdMap K (B₁.prod B₂)).symm.toLinearMap ∘ₗ A.kerCompToKer _)
-          ((exact_inclusion_kerCompToKer A _).comp_injective
-            (kerEquivKerIdProdMap K (B₁.prod B₂)).symm
-            (kerEquivKerIdProdMap K (B₁.prod B₂)).symm.injective (map_zero _))
-          ((kerEquivKerIdProdMap K (B₁.prod B₂)).symm.surjective.comp
-            (surjective_kerCompToKer A _ hA))
+          (exact_inclusion_kerEquivKerIdProdMap_symm_comp_kerCompToKer A _)
+          (surjective_kerEquivKerIdProdMap_symm_comp_kerCompToKer _ hA)
           oU oM₂ hk hm₂) := by
   have hle : ker (B₁.prod B₂) ≤ ker B₂ := (ker_prod B₁ B₂).trans_le inf_le_right
   set eB₂ := kerEquivKerIdProdMap K B₂
@@ -620,8 +640,8 @@ private theorem transverse_shortExact_kerCompToKer_prodMap (hA : Function.Surjec
     (exact_inclusion_kerCompToKer A _) (surjective_kerCompToKer A _ hA) hk
     (eB₂.finrank_eq.symm.trans hW) (Submodule.inclusion_injective (ker_le_ker_comp A _))
     (g' := eB₂.symm.toLinearMap ∘ₗ A.kerCompToKer _)
-    ((exact_inclusion_kerCompToKer A _).comp_injective eB₂.symm eB₂.symm.injective (map_zero _))
-    (eB₂.symm.surjective.comp (surjective_kerCompToKer A _ hA))
+    (exact_inclusion_kerEquivKerIdProdMap_symm_comp_kerCompToKer A _)
+    (surjective_kerEquivKerIdProdMap_symm_comp_kerCompToKer _ hA)
     (LinearEquiv.refl K _) (LinearEquiv.refl K _) eB₂.symm (LinearMap.ext fun _ ↦ rfl)
     (LinearMap.ext fun _ ↦ rfl)
   simp only [Orientation.map_refl, Equiv.refl_apply, ← Orientation.map_symm] at E
@@ -646,13 +666,12 @@ private theorem transverse_shortExact_kerCompToKer_prodMap (hA : Function.Surjec
   -- Cut the hyperplane `H` out of the quotient `ker B₂` of `0 → ker A → ker G → ker B₂ → 0`.
   rw [transverse_shortExact_right (Submodule.inclusion_injective (ker_le_ker_comp A _))
     (g := eB₂.symm.toLinearMap ∘ₗ A.kerCompToKer _)
-    ((exact_inclusion_kerCompToKer A _).comp_injective eB₂.symm eB₂.symm.injective (map_zero _))
-    (eB₂.symm.surjective.comp (surjective_kerCompToKer A _ hA))
+    (exact_inclusion_kerEquivKerIdProdMap_symm_comp_kerCompToKer A _)
+    (surjective_kerEquivKerIdProdMap_symm_comp_kerCompToKer _ hA)
     (Submodule.inclusion_injective (ker_le_ker_comp A _))
     (g' := (kerEquivKerIdProdMap K (B₁.prod B₂)).symm.toLinearMap ∘ₗ A.kerCompToKer _)
-    ((exact_inclusion_kerCompToKer A _).comp_injective (kerEquivKerIdProdMap K (B₁.prod B₂)).symm
-      (kerEquivKerIdProdMap K (B₁.prod B₂)).symm.injective (map_zero _))
-    ((kerEquivKerIdProdMap K (B₁.prod B₂)).symm.surjective.comp (surjective_kerCompToKer A _ hA))
+    (exact_inclusion_kerEquivKerIdProdMap_symm_comp_kerCompToKer A _)
+    (surjective_kerEquivKerIdProdMap_symm_comp_kerCompToKer _ hA)
     (Submodule.inclusion_injective _) (Submodule.inclusion_injective hle)
     (LinearMap.ext fun _ ↦ rfl) (LinearMap.ext fun _ ↦ Subtype.ext (by simp [eB₂])) _ hwι _ _
     _ hk hW hm₂ hWι _ _ hoW, shortExact_units_smul_right, Orientation.map_units_smul, smul_smul,
@@ -690,12 +709,8 @@ theorem transverse_shortExactLeft_ker_prodMap_comp_eq_shortExact (hA : Function.
           (Submodule.inclusion_injective (ker_id_prodMap_comp_mono A
             ((ker_prod B₁ B₂).trans_le inf_le_right))))
         (shortExact (Submodule.inclusion_injective (ker_le_ker_comp A _))
-          (g := (kerEquivKerIdProdMap K (B₁.prod B₂)).symm.toLinearMap ∘ₗ A.kerCompToKer _)
-          ((exact_inclusion_kerCompToKer A _).comp_injective
-            (kerEquivKerIdProdMap K (B₁.prod B₂)).symm
-            (kerEquivKerIdProdMap K (B₁.prod B₂)).symm.injective (map_zero _))
-          ((kerEquivKerIdProdMap K (B₁.prod B₂)).symm.surjective.comp
-            (surjective_kerCompToKer A _ hA))
+          (exact_inclusion_kerEquivKerIdProdMap_symm_comp_kerCompToKer A _)
+          (surjective_kerEquivKerIdProdMap_symm_comp_kerCompToKer _ hA)
           (shortExactLeft (Submodule.inclusion_injective _)
             (exact_inclusion_endpointOfProdMapFst A) (surjective_endpointOfProdMapFst A hA) hk he
             (shortExactLeft (Submodule.injective_subtype _) (exact_subtype_ker_map _)
@@ -802,8 +817,8 @@ theorem transverse_shortExactLeft_ker_prodMap_comp_eq_map_fiberProduct
     (W := ker (B₁.prod B₂)) t₁ t₂ t₃ hk hm₂ (U' := ker A)
     (V' := ker ((LinearMap.id : K →ₗ[K] K).prodMap (B₁.prod B₂) ∘ₗ A)) (W' := ker (B₁.prod B₂))
     (Submodule.inclusion_injective _) (g' := eB.symm.toLinearMap ∘ₗ A.kerCompToKer _)
-    ((exact_inclusion_kerCompToKer A _).comp_injective eB.symm eB.symm.injective (map_zero _))
-    (eB.symm.surjective.comp (surjective_kerCompToKer A _ hA)) _ _ _ h₁ h₂
+    (exact_inclusion_kerEquivKerIdProdMap_symm_comp_kerCompToKer A _)
+    (surjective_kerEquivKerIdProdMap_symm_comp_kerCompToKer _ hA) _ _ _ h₁ h₂
   rw [E3]
   simp only [Orientation.map_refl, Equiv.refl_apply]
 
