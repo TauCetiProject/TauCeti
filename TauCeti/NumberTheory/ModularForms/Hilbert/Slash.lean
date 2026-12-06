@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import TauCeti.NumberTheory.ModularForms.Hilbert.Domain
+public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.Slash
 import Mathlib.Geometry.Manifold.Algebra.Monoid
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
@@ -34,6 +35,11 @@ one-variable functions the slash is the product of Mathlib's one-variable slashe
 `ModularForm.slash_apply`, up to the factor `∏_w σ_w(\det γ)^{m_w}` (`slash_prod_apply`); in
 parallel weight that factor is `1` (`slash_parallel_prod_apply`). The slash preserves
 holomorphy in the product complex structure (`mdifferentiable_slash`).
+
+The multiplier is a unit-valued automorphy cocycle (`automorphyFactor`), and the slash is the
+general automorphy-factor slash `TauCeti.AutomorphicBundles.slashActionOfAutomorphyFactor` of its
+inverse (`slash_eq_slashActionOfAutomorphyFactor`). Each slash operator is complex-linear
+(`slashLinearMap`) and invertible, with inverse the slash by the inverse matrix (`slashEquiv`).
 -/
 
 public section
@@ -274,5 +280,66 @@ theorem mdifferentiable_slash (k : Weight F) (g : gl2Pos F) {f : UpperHalfSpace 
     MDifferentiable (ModelWithCorners.pi fun _ : InfinitePlace F ↦ 𝓘(ℂ)) 𝓘(ℂ) (f ∣[k] g) := by
   rw [slash_def]
   exact (mdifferentiable_slashFactor k g).mul (hf.comp (mdifferentiable_const_smul g))
+
+/-- The slash multiplier as a unit-valued automorphy cocycle. -/
+noncomputable def automorphyFactor (k : Weight F) :
+    AutomorphicBundles.AutomorphyFactor (gl2Pos F) (UpperHalfSpace F) ℂˣ where
+  toFun g z := Units.mk0 (slashFactor k g z) (slashFactor_ne_zero k g z)
+  map_one' z := Units.ext (slashFactor_one k z)
+  map_mul' g h z := Units.ext (slashFactor_mul k g h z)
+
+/-- The automorphy cocycle evaluates to the slash multiplier. -/
+@[simp]
+theorem coe_automorphyFactor_apply (k : Weight F) (g : gl2Pos F) (z : UpperHalfSpace F) :
+    (automorphyFactor k g z : ℂ) = slashFactor k g z := (rfl)
+
+/-- The arithmetic Hilbert slash is the general automorphy-factor slash of the inverse of
+`automorphyFactor`, which that construction inverts back. -/
+theorem slash_eq_slashActionOfAutomorphyFactor (k : Weight F) (g : gl2Pos F)
+    (f : UpperHalfSpace F → ℂ) :
+    f ∣[k] g = (AutomorphicBundles.slashActionOfAutomorphyFactor
+      (V := ℂ) fun k ↦ (automorphyFactor k)⁻¹).map k g f := by
+  ext z
+  simp [slash_apply, AutomorphicBundles.slashActionOfAutomorphyFactor_map_apply, Units.smul_def]
+
+/-- The weight-`k` slash operator by `g`, as a complex-linear map. -/
+noncomputable def slashLinearMap (k : Weight F) (g : gl2Pos F) :
+    (UpperHalfSpace F → ℂ) →ₗ[ℂ] (UpperHalfSpace F → ℂ) where
+  toFun f := f ∣[k] g
+  map_add' := SlashAction.add_slash k g
+  map_smul' := smul_slash k g
+
+/-- The slash linear map acts by the slash. -/
+@[simp]
+theorem slashLinearMap_apply (k : Weight F) (g : gl2Pos F) (f : UpperHalfSpace F → ℂ) :
+    slashLinearMap k g f = f ∣[k] g := (rfl)
+
+/-- The slash by the identity is the identity map. -/
+@[simp]
+theorem slashLinearMap_one (k : Weight F) : slashLinearMap k (1 : gl2Pos F) = LinearMap.id :=
+  LinearMap.ext fun f ↦ by simp
+
+/-- Slashing by `g * h` is slashing by `g` and then by `h`. -/
+theorem slashLinearMap_mul (k : Weight F) (g h : gl2Pos F) :
+    slashLinearMap k (g * h) = slashLinearMap k h ∘ₗ slashLinearMap k g :=
+  LinearMap.ext fun f ↦ by simp [SlashAction.slash_mul]
+
+/-- The slash by `g` as a complex-linear equivalence, with inverse the slash by `g⁻¹`. -/
+noncomputable def slashEquiv (k : Weight F) (g : gl2Pos F) :
+    (UpperHalfSpace F → ℂ) ≃ₗ[ℂ] (UpperHalfSpace F → ℂ) :=
+  LinearEquiv.ofLinearMap (slashLinearMap k g) (slashLinearMap k g⁻¹)
+    (by rw [← slashLinearMap_mul, inv_mul_cancel, slashLinearMap_one])
+    (by rw [← slashLinearMap_mul, mul_inv_cancel, slashLinearMap_one])
+
+/-- The slash equivalence acts by the slash. -/
+@[simp]
+theorem slashEquiv_apply (k : Weight F) (g : gl2Pos F) (f : UpperHalfSpace F → ℂ) :
+    slashEquiv k g f = f ∣[k] g := (rfl)
+
+/-- The inverse of the slash equivalence is the slash equivalence of the inverse matrix. -/
+@[simp]
+theorem slashEquiv_symm (k : Weight F) (g : gl2Pos F) :
+    (slashEquiv k g).symm = slashEquiv k g⁻¹ :=
+  (rfl)
 
 end TauCeti.HilbertModularForm
