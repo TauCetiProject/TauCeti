@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
+import TauCeti.RepresentationTheory.CharacterTable.External.Product
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Frobenius
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Parabolic.Induction
 
@@ -79,11 +80,7 @@ noncomputable def harishChandraInd {n₁ n₂ : Type*} [Fintype n₁] [Decidable
   let φ := (sumIsRightLeviEquiv n₁ n₂ k).toMonoidHom.comp
     (MonoidHom.pi (BlockTriangularGroup.diagBlock (R := k) (Sum.isRight : n₁ ⊕ n₂ → Bool)))
   (blockTriangularGroup k (Sum.isRight : n₁ ⊕ n₂ → Bool)).indClassFunction
-    ⟨fun p ↦ f₁.val (φ p).fst * f₂.val (φ p).snd,
-      ClassFunction.mem_iff.mpr fun p q ↦ by
-        simp only [map_mul, map_inv, Prod.fst_mul, Prod.snd_mul, Prod.fst_inv, Prod.snd_inv]
-        exact congrArg₂ (· * ·) (ClassFunction.apply_conj f₁ _ _)
-          (ClassFunction.apply_conj f₂ _ _)⟩
+    (ClassFunction.comap φ (ClassFunction.externalProduct f₁ f₂))
 
 /-- Evaluation of `harishChandraInd f₁ f₂` as the induced class function from the two-block
 parabolic subgroup `blockTriangularGroup k Sum.isRight`. -/
@@ -97,11 +94,80 @@ theorem harishChandraInd_apply {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n
             (fun a ↦ BlockTriangularGroup.diagBlock Sum.isRight a p)).fst *
           f₂.val (sumIsRightLeviEquiv n₁ n₂ k
             (fun a ↦ BlockTriangularGroup.diagBlock Sum.isRight a p)).snd) g := by
-  simp only [harishChandraInd, Subgroup.indClassFunction_apply, MonoidHom.comp_apply,
+  rw [harishChandraInd, Subgroup.indClassFunction_apply]
+  refine congrFun (congrArg _ (funext fun p ↦ ?_)) g
+  rw [ClassFunction.comap_apply, ClassFunction.externalProduct_apply, MonoidHom.comp_apply,
     MulEquiv.coe_toMonoidHom]
-  -- `MonoidHom.pi f p = fun a ↦ f a p` holds by definition of `MonoidHom.pi`, and
-  -- `(⟨f, _⟩ : ClassFunction _ _).val = f` holds by definition of `Subtype.val`.
+  -- `MonoidHom.pi f p = fun a ↦ f a p` holds by definition of `MonoidHom.pi`.
   rfl
+
+/-- Harish-Chandra induction vanishes when the left input is `0`. -/
+@[simp]
+theorem harishChandraInd_zero_left {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
+    [Fintype n₂] [DecidableEq n₂] (f₂ : ClassFunction ℂ (GL n₂ k)) :
+    harishChandraInd (0 : ClassFunction ℂ (GL n₁ k)) f₂ = 0 := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  rw [harishChandraInd_apply]
+  simp only [ZeroMemClass.coe_zero, Pi.zero_apply, zero_mul]
+  exact congrFun (Subgroup.indClassFun_zero _) g
+
+/-- Harish-Chandra induction vanishes when the right input is `0`. -/
+@[simp]
+theorem harishChandraInd_zero_right {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
+    [Fintype n₂] [DecidableEq n₂] (f₁ : ClassFunction ℂ (GL n₁ k)) :
+    harishChandraInd f₁ (0 : ClassFunction ℂ (GL n₂ k)) = 0 := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  rw [harishChandraInd_apply]
+  simp only [ZeroMemClass.coe_zero, Pi.zero_apply, mul_zero]
+  exact congrFun (Subgroup.indClassFun_zero _) g
+
+/-- Harish-Chandra induction is additive in its left argument. -/
+@[simp]
+theorem harishChandraInd_add_left {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
+    [Fintype n₂] [DecidableEq n₂] (f₁ f₁' : ClassFunction ℂ (GL n₁ k))
+    (f₂ : ClassFunction ℂ (GL n₂ k)) :
+    harishChandraInd (f₁ + f₁') f₂ = harishChandraInd f₁ f₂ + harishChandraInd f₁' f₂ := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  rw [AddSubmonoid.coe_add, Pi.add_apply, harishChandraInd_apply, harishChandraInd_apply,
+    harishChandraInd_apply, ← Pi.add_apply, ← Subgroup.indClassFun_add]
+  refine congrFun (congrArg _ (funext fun p ↦ ?_)) g
+  simp [add_mul]
+
+/-- Harish-Chandra induction is additive in its right argument. -/
+@[simp]
+theorem harishChandraInd_add_right {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
+    [Fintype n₂] [DecidableEq n₂] (f₁ : ClassFunction ℂ (GL n₁ k))
+    (f₂ f₂' : ClassFunction ℂ (GL n₂ k)) :
+    harishChandraInd f₁ (f₂ + f₂') = harishChandraInd f₁ f₂ + harishChandraInd f₁ f₂' := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  rw [AddSubmonoid.coe_add, Pi.add_apply, harishChandraInd_apply, harishChandraInd_apply,
+    harishChandraInd_apply, ← Pi.add_apply, ← Subgroup.indClassFun_add]
+  refine congrFun (congrArg _ (funext fun p ↦ ?_)) g
+  simp [mul_add]
+
+/-- Harish-Chandra induction commutes with complex scalar multiplication in its left argument. -/
+@[simp]
+theorem harishChandraInd_smul_left {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
+    [Fintype n₂] [DecidableEq n₂] (c : ℂ) (f₁ : ClassFunction ℂ (GL n₁ k))
+    (f₂ : ClassFunction ℂ (GL n₂ k)) :
+    harishChandraInd (c • f₁) f₂ = c • harishChandraInd f₁ f₂ := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  rw [SetLike.val_smul, Pi.smul_apply, harishChandraInd_apply, harishChandraInd_apply,
+    ← Pi.smul_apply, ← Subgroup.indClassFun_smul]
+  refine congrFun (congrArg _ (funext fun p ↦ ?_)) g
+  simp [smul_eq_mul, mul_assoc]
+
+/-- Harish-Chandra induction commutes with complex scalar multiplication in its right argument. -/
+@[simp]
+theorem harishChandraInd_smul_right {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
+    [Fintype n₂] [DecidableEq n₂] (c : ℂ) (f₁ : ClassFunction ℂ (GL n₁ k))
+    (f₂ : ClassFunction ℂ (GL n₂ k)) :
+    harishChandraInd f₁ (c • f₂) = c • harishChandraInd f₁ f₂ := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  rw [SetLike.val_smul, Pi.smul_apply, harishChandraInd_apply, harishChandraInd_apply,
+    ← Pi.smul_apply, ← Subgroup.indClassFun_smul]
+  refine congrFun (congrArg _ (funext fun p ↦ ?_)) g
+  simp [smul_eq_mul, mul_left_comm]
 
 /-- The Harish-Chandra convolution summand in rank `n` for split `a : Fin (n + 1)`, transporting
 `harishChandraInd f₁ f₂` along `Fin a ⊕ Fin (n - a) ≃ Fin n`. -/
@@ -123,6 +189,60 @@ theorem harishChandraIndFin_apply {n : ℕ} (a : Fin (n + 1))
           (Nat.le_of_lt_succ a.isLt)))).symm.reindexGL k) g) := by
   rw [harishChandraIndFin, ClassFunction.comap_apply, MulEquiv.coe_toMonoidHom]
 
+/-- `harishChandraIndFin` vanishes when the left input is `0`. -/
+@[simp]
+theorem harishChandraIndFin_zero_left {n : ℕ} (a : Fin (n + 1))
+    (f₂ : ClassFunction ℂ (GL (Fin (n - a.val)) k)) :
+    harishChandraIndFin a (0 : ClassFunction ℂ (GL (Fin a.val) k)) f₂ = 0 := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  simp [harishChandraIndFin_apply]
+
+/-- `harishChandraIndFin` vanishes when the right input is `0`. -/
+@[simp]
+theorem harishChandraIndFin_zero_right {n : ℕ} (a : Fin (n + 1))
+    (f₁ : ClassFunction ℂ (GL (Fin a.val) k)) :
+    harishChandraIndFin a f₁ (0 : ClassFunction ℂ (GL (Fin (n - a.val)) k)) = 0 := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  simp [harishChandraIndFin_apply]
+
+/-- `harishChandraIndFin` is additive in its left argument. -/
+@[simp]
+theorem harishChandraIndFin_add_left {n : ℕ} (a : Fin (n + 1))
+    (f₁ f₁' : ClassFunction ℂ (GL (Fin a.val) k))
+    (f₂ : ClassFunction ℂ (GL (Fin (n - a.val)) k)) :
+    harishChandraIndFin a (f₁ + f₁') f₂ =
+      harishChandraIndFin a f₁ f₂ + harishChandraIndFin a f₁' f₂ := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  simp [harishChandraIndFin_apply]
+
+/-- `harishChandraIndFin` is additive in its right argument. -/
+@[simp]
+theorem harishChandraIndFin_add_right {n : ℕ} (a : Fin (n + 1))
+    (f₁ : ClassFunction ℂ (GL (Fin a.val) k))
+    (f₂ f₂' : ClassFunction ℂ (GL (Fin (n - a.val)) k)) :
+    harishChandraIndFin a f₁ (f₂ + f₂') =
+      harishChandraIndFin a f₁ f₂ + harishChandraIndFin a f₁ f₂' := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  simp [harishChandraIndFin_apply]
+
+/-- `harishChandraIndFin` commutes with complex scalar multiplication in its left argument. -/
+@[simp]
+theorem harishChandraIndFin_smul_left {n : ℕ} (a : Fin (n + 1)) (c : ℂ)
+    (f₁ : ClassFunction ℂ (GL (Fin a.val) k))
+    (f₂ : ClassFunction ℂ (GL (Fin (n - a.val)) k)) :
+    harishChandraIndFin a (c • f₁) f₂ = c • harishChandraIndFin a f₁ f₂ := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  simp [harishChandraIndFin_apply]
+
+/-- `harishChandraIndFin` commutes with complex scalar multiplication in its right argument. -/
+@[simp]
+theorem harishChandraIndFin_smul_right {n : ℕ} (a : Fin (n + 1)) (c : ℂ)
+    (f₁ : ClassFunction ℂ (GL (Fin a.val) k))
+    (f₂ : ClassFunction ℂ (GL (Fin (n - a.val)) k)) :
+    harishChandraIndFin a f₁ (c • f₂) = c • harishChandraIndFin a f₁ f₂ := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  simp [harishChandraIndFin_apply]
+
 /-- Harish-Chandra restriction of a class function on `GL (n₁ ⊕ n₂) k` to `GL n₁ k × GL n₂ k`,
 defined as the mean over the upper-right unipotent block `Matrix n₁ n₂ k`. -/
 noncomputable def harishChandraRes {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
@@ -136,6 +256,29 @@ theorem harishChandraRes_def {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n�
     (a : GL n₁ k) (b : GL n₂ k) :
     harishChandraRes f a b = 𝔼 M : Matrix n₁ n₂ k, f.val (blockUpperGL a M b) :=
   (rfl)
+
+/-- Harish-Chandra restriction of `0` is `0`. -/
+@[simp]
+theorem harishChandraRes_zero {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
+    [Fintype n₂] [DecidableEq n₂] (a : GL n₁ k) (b : GL n₂ k) :
+    harishChandraRes (0 : ClassFunction ℂ (GL (n₁ ⊕ n₂) k)) a b = 0 := by
+  simp [harishChandraRes_def]
+
+/-- Harish-Chandra restriction is additive in the class function. -/
+@[simp]
+theorem harishChandraRes_add {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
+    [Fintype n₂] [DecidableEq n₂] (f₁ f₂ : ClassFunction ℂ (GL (n₁ ⊕ n₂) k))
+    (a : GL n₁ k) (b : GL n₂ k) :
+    harishChandraRes (f₁ + f₂) a b = harishChandraRes f₁ a b + harishChandraRes f₂ a b := by
+  simp [harishChandraRes_def, Finset.expect_add_distrib]
+
+/-- Harish-Chandra restriction commutes with complex scalar multiplication. -/
+@[simp]
+theorem harishChandraRes_smul {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
+    [Fintype n₂] [DecidableEq n₂] (c : ℂ) (f : ClassFunction ℂ (GL (n₁ ⊕ n₂) k))
+    (a : GL n₁ k) (b : GL n₂ k) :
+    harishChandraRes (c • f) a b = c * harishChandraRes f a b := by
+  simp [harishChandraRes_def, Finset.mul_expect]
 
 /-- Harish-Chandra restriction is invariant under independent conjugation in `GL n₁ k` and
 `GL n₂ k`. -/
@@ -172,6 +315,31 @@ theorem harishChandraResClassFunction_apply {n₁ n₂ : Type*} [Fintype n₁] [
     (a : GL n₁ k) (b : GL n₂ k) :
     (harishChandraResClassFunction f).val (a, b) = harishChandraRes f a b := by
   rw [harishChandraResClassFunction]
+
+/-- `harishChandraResClassFunction` maps `0` to `0`. -/
+@[simp]
+theorem harishChandraResClassFunction_zero {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
+    [Fintype n₂] [DecidableEq n₂] :
+    harishChandraResClassFunction (0 : ClassFunction ℂ (GL (n₁ ⊕ n₂) k)) = 0 := by
+  refine Subtype.ext (funext fun ⟨a, b⟩ ↦ ?_)
+  simp
+
+/-- `harishChandraResClassFunction` is additive. -/
+@[simp]
+theorem harishChandraResClassFunction_add {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
+    [Fintype n₂] [DecidableEq n₂] (f₁ f₂ : ClassFunction ℂ (GL (n₁ ⊕ n₂) k)) :
+    harishChandraResClassFunction (f₁ + f₂) =
+      harishChandraResClassFunction f₁ + harishChandraResClassFunction f₂ := by
+  refine Subtype.ext (funext fun ⟨a, b⟩ ↦ ?_)
+  simp
+
+/-- `harishChandraResClassFunction` commutes with complex scalar multiplication. -/
+@[simp]
+theorem harishChandraResClassFunction_smul {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
+    [Fintype n₂] [DecidableEq n₂] (c : ℂ) (f : ClassFunction ℂ (GL (n₁ ⊕ n₂) k)) :
+    harishChandraResClassFunction (c • f) = c • harishChandraResClassFunction f := by
+  refine Subtype.ext (funext fun ⟨a, b⟩ ↦ ?_)
+  simp [smul_eq_mul]
 
 /-- Restricting the Hall-algebra product `rankPart #n₁ F * rankPart #n₂ H` to `GL (n₁ ⊕ n₂) k`
 gives the Harish-Chandra induction `harishChandraInd (F.toClassFunction n₁) (H.toClassFunction n₂)`.
