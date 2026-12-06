@@ -251,7 +251,6 @@ variable {hφ : Function.Injective φ} {Y : Type*} [TopologicalSpace Y]
 
 /-- Transport a surgery along equality of its entire framed-sphere map. The result space
 and both piece maps are retained; the exterior domain is reindexed by the same equality. -/
-@[expose]
 def congrFraming {ψ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M}
     {hψ : Function.Injective ψ} (S : SphereSurgery hφ Y) (e : φ = ψ) :
     SphereSurgery hψ Y := by
