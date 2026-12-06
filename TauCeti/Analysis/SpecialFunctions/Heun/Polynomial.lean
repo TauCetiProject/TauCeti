@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
-import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
 /-!
 # Heun polynomials: the polynomial criterion
@@ -156,12 +156,6 @@ theorem heunLocalCoeff_eq_zero_of_le {m j : ℕ} (h₀ : heunLocalCoeff a q α �
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hj
   exact (key k).1
 
-/-- `Pₙ₊₁ = (n + α)(n + β)`. -/
-private theorem heunP_add_one (n : ℕ) : heunP α β (n + 1) = ((n : ℂ) + α) * ((n : ℂ) + β) := by
-  rw [heunP_def]
-  push_cast
-  ring
-
 /-- **Termination** (DLMF 31.5.2): if `α = -n` or `β = -n` and `q` is an eigenvalue of `Mₙ`, and
 `γ ∉ {0, -1, …, -n}`, then the coefficients `cⱼ` of `Hl` with `j > n` vanish. For `a = 0` they
 vanish for every `j ≥ 1` by Lean's convention `x / 0 = 0`. -/
@@ -170,9 +164,7 @@ theorem heunLocalCoeff_eq_zero_of_lt {n : ℕ} (hγ : ∀ j ≤ n, γ ≠ -(j : 
     (hj : n < j) : heunLocalCoeff a q α β γ δ j = 0 := by
   rcases eq_or_ne a 0 with rfl | ha
   · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hj
-    rcases n + j with _ | k
-    · simp
-    · simp [heunLocalCoeff_add_two, heunR_def]
+    exact heunLocalCoeff_zero_left_succ _
   have h₁ := (eval_charpoly_heunPolyMatrix_eq_zero_iff ha hγ).1 hq
   have hP : heunP α β (n + 1) = 0 := by
     rw [heunP_add_one]
@@ -214,12 +206,10 @@ theorem heunLocal_polynomial_iff (ha : a ≠ 0) (hγ : ∀ n : ℕ, γ ≠ -n) :
       rcases (show j = k + 1 ∨ n < j by omega) with rfl | hj
       · rwa [← hn0]
       · exact hn j hj
-  have hrec := heunR_mul_heunLocalCoeff_add_two (q := q) (α := α) (β := β) (δ := δ)
-    (heunR_ne_zero ha (hγ (n + 1)))
-  rw [hn _ (by omega), hn _ (by omega), mul_zero, mul_zero, zero_sub, zero_eq_neg,
-    mul_eq_zero, or_iff_left hcn, heunP_add_one, mul_eq_zero, add_eq_zero_iff_eq_neg',
-    add_eq_zero_iff_eq_neg'] at hrec
-  exact ⟨n, hrec,
+  have hP := (mul_eq_zero.1 (heunP_mul_heunLocalCoeff_eq_zero (heunR_ne_zero ha (hγ (n + 1)))
+    (hn _ (by omega)) (hn _ (by omega)))).resolve_right hcn
+  rw [heunP_add_one, mul_eq_zero] at hP
+  exact ⟨n, hP.imp (fun h ↦ by linear_combination h) (fun h ↦ by linear_combination h),
     (eval_charpoly_heunPolyMatrix_eq_zero_iff ha fun j _ ↦ hγ j).2 (hn _ n.lt_succ_self)⟩
 
 /-- Two consecutive coefficients `cₘ`, `cₘ₊₁` of `Hl` do not both vanish when `R₁, …, Rₘ` and
@@ -231,11 +221,9 @@ private theorem heunLocalCoeff_ne_zero_or_ne_zero {m : ℕ}
   | zero => simp
   | succ m ih =>
     refine or_iff_not_imp_left.2 fun h₁ h₂ ↦ ?_
-    have hrec := heunR_mul_heunLocalCoeff_add_two (q := q) (α := α) (β := β) (δ := δ)
-      (hR m m.lt_succ_self)
-    rw [not_not.1 h₁, h₂, mul_zero, mul_zero, zero_sub, zero_eq_neg,
-      mul_eq_zero, or_iff_right (hP m m.lt_succ_self)] at hrec
-    exact (ih (fun k hk ↦ hR k (by omega)) (fun k hk ↦ hP k (by omega))).elim (· hrec) h₁
+    have hc := (mul_eq_zero.1 (heunP_mul_heunLocalCoeff_eq_zero (hR m m.lt_succ_self)
+      (not_not.1 h₁) h₂)).resolve_left (hP m m.lt_succ_self)
+    exact (ih (fun k hk ↦ hR k (by omega)) (fun k hk ↦ hP k (by omega))).elim (· hc) h₁
 
 /-- **Exact degree** (DLMF 31.5.2): for `a ≠ 0`, `γ ∉ {0, -1, …, -n}`, `α, β ∉ {0, -1, …,
 -(n - 1)}` and `q` an eigenvalue of `Mₙ`, the coefficient `cₙ` of `Hl` does not vanish. Together
@@ -254,14 +242,9 @@ theorem heunLocalCoeff_ne_zero_of_eval_charpoly_eq_zero (ha : a ≠ 0) {n : ℕ}
 
 /-- **At most `n + 1` eigenvalues** (Ronveaux Part A, (3.6.5), p. 43): for each `n` the
 accessory parameters `q` with `det(q - Mₙ) = 0` are the roots of a polynomial of degree `n + 1`,
-so there are at most `n + 1` of them. -/
+so there are at most `n + 1` of them (`Matrix.ncard_setOf_eval_charpoly_eq_zero_le`). -/
 theorem ncard_setOf_eval_charpoly_heunPolyMatrix_eq_zero_le (a α β γ δ : ℂ) (n : ℕ) :
     {q : ℂ | (heunPolyMatrix a α β γ δ n).charpoly.eval q = 0}.ncard ≤ n + 1 := by
-  have hne := (Matrix.charpoly_monic (heunPolyMatrix a α β γ δ n)).ne_zero
-  convert ncard_rootSet_le (heunPolyMatrix a α β γ δ n).charpoly ℂ using 1
-  · congr 1
-    ext q
-    simp [mem_rootSet, hne]
-  · simp
+  simpa using Matrix.ncard_setOf_eval_charpoly_eq_zero_le (heunPolyMatrix a α β γ δ n)
 
 end TauCeti
