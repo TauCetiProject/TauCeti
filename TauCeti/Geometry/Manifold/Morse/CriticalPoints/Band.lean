@@ -50,7 +50,8 @@ values. Negating a Morse function reflects a compact band `[a, b]` between regul
   `TauCeti.exists_isCriticalBandCut_of_finite_image_criticalPoints` and
   `TauCeti.IsMorse.exists_isCriticalBandCut`: on a compact manifold a critical-band cut exists for
   a function with finitely many critical values, such as a Morse function, starting below and ending
-  above all values of `f`.
+  above all values of `f`. Conversely, any such cut gives compactness of the manifold
+  (`TauCeti.IsCriticalBandCut.compactSpace_of_bounds`).
 * `TauCeti.exists_monotone_isCriticalBand_of_finite_image_criticalPoints`: the same cut indexed by
   `ℕ`, at regular values.
 
@@ -276,6 +277,21 @@ theorem IsCriticalBandCut.strictMono {a : ℤ → ℝ} (h : IsCriticalBandCut I 
 /-- The values of a critical-band cut are monotone. -/
 theorem IsCriticalBandCut.monotone {a : ℤ → ℝ} (h : IsCriticalBandCut I f a) : Monotone a :=
   h.strictMono.monotone
+
+/-- If one cut value lies below every value of `f` and another bounds `f` above, then the
+intervening compact bands cover the manifold. -/
+theorem IsCriticalBandCut.compactSpace_of_bounds {a : ℤ → ℝ} (ha : IsCriticalBandCut I f a)
+    {q₀ q₁ : ℤ} (hq₀ : ∀ x, a q₀ < f x) (hq₁ : ∀ x, f x ≤ a q₁) : CompactSpace M := by
+  have hsub : ∀ q, q₀ ≤ q → IsCompact (f ⁻¹' Iic (a q)) := by
+    apply Int.leInduction
+    · have hempty : f ⁻¹' Iic (a q₀) = ∅ := eq_empty_of_forall_notMem fun x hx ↦ (hq₀ x).not_ge hx
+      exact hempty ▸ isCompact_empty
+    · intro q _ ih
+      rw [← Iic_union_Icc_eq_Iic (ha.isCriticalBand q).lt.le, preimage_union]
+      exact ih.union (ha.isCriticalBand q).isCompact
+  have htop : f ⁻¹' Iic (a (max q₀ q₁)) = univ :=
+    eq_univ_of_forall fun x ↦ (hq₁ x).trans (ha.monotone (le_max_right ..))
+  exact isCompact_univ_iff.mp (htop ▸ hsub _ (le_max_left ..))
 
 section Diffeomorph
 
