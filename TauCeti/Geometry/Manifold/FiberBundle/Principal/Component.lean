@@ -28,7 +28,7 @@ this property is a union of connected components, hence open and closed since th
 locally connected, and it is invariant under the right action, so it is the preimage of an open
 and closed subset of the base. Together with the component stabilizer, this describes the
 components of the total space: they are the translates of the component of `x₀`, two translates
-`x₀ · g` and `x₀ · h` lying in the same component exactly when `g⁻¹ h` lies in the component
+`x₀ · g` and `x₀ · h` lying in the same component exactly when `h g⁻¹` lies in the component
 stabilizer. Functions on the total space which are constant on components and equivariant for the
 right action are thus determined by their value at `x₀`, which is what the description of the
 ineffective kernel of the gauge action in
@@ -71,7 +71,7 @@ theorem exists_op_smul_mem_connectedComponent [PreconnectedSpace B]
   -- `f` is constant on components: a translate of a point of the component of `z` lies in the
   -- component of the same translate of `z`.
   have hcomp {y z : ManifoldTotalSpace G P} (hy : y ∈ connectedComponent z) : f z → f y :=
-    fun ⟨g, hg⟩ ↦ ⟨g, connectedComponent_eq hg ▸ op_smul_mem_connectedComponent hy g⟩
+    fun ⟨g, hg⟩ ↦ ⟨g, connectedComponent_eq hg ▸ smul_mem_connectedComponent hy (op g)⟩
   have hlc : IsLocallyConstant f := IsLocallyConstant.of_constant_on_connected_components
     fun _ _ hz ↦ propext ⟨hcomp (connectedComponent_eq_iff_mem.1 (connectedComponent_eq hz)),
       hcomp hz⟩
@@ -80,8 +80,8 @@ theorem exists_op_smul_mem_connectedComponent [PreconnectedSpace B]
       (h : ManifoldTotalSpace.proj G P y = ManifoldTotalSpace.proj G P z) : f y = f z := by
     obtain ⟨k, rfl⟩ := exists_op_smul_eq_of_proj_eq h
     refine propext ⟨fun ⟨g, hg⟩ ↦ ⟨k⁻¹ * g, ?_⟩, fun ⟨g, hg⟩ ↦ ⟨k * g, ?_⟩⟩
-    · rwa [← mul_smul, ← op_mul, mul_inv_cancel_left]
-    · rwa [op_mul, mul_smul]
+    · simpa [smul_smul, ← op_mul] using hg
+    · simpa [smul_smul, ← op_mul] using hg
   have hx₀ : f x₀ := ⟨1, by simpa using mem_connectedComponent⟩
   exact (ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq hlc hfib y x₀).mpr hx₀
 

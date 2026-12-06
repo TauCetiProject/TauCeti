@@ -19,7 +19,7 @@ components of `X` (`ConnectedComponents.instMulActionOfContinuousConstSMul`). Th
 `g ∈ G` whose right translation carries `x₀` into its own connected component, that is, the
 stabilizer of the component of `x₀` for this action. Right translation by such a `g` preserves
 the component, and this can be detected at any point of it
-(`TauCeti.op_smul_mem_connectedComponent_iff`).
+(`TauCeti.smul_mem_connectedComponent_iff`, stated for any action by continuous maps).
 
 When the action is jointly continuous, the component stabilizer contains the identity component
 `G⁰`, since the orbit map `g ↦ x₀ · g` is continuous
@@ -33,6 +33,8 @@ preconnected (`TauCeti.componentStabilizer_eq_top`).
 
 ## Main results
 
+* `TauCeti.smul_mem_connectedComponent_iff`: a continuous map `x ↦ c • x` carries the component
+  of `x₀` into itself as soon as it carries one of its points into it.
 * `TauCeti.mem_componentStabilizer_of_mem_connectedComponent`: if `w` and `w · g` both lie in the
   component of `x₀`, then `g` lies in the component stabilizer of `x₀`.
 * `TauCeti.connectedComponent_one_subset_componentStabilizer`: for a jointly continuous action,
@@ -45,27 +47,33 @@ open MulOpposite Set
 
 namespace TauCeti
 
+section SMul
+
+variable {M X : Type*} [TopologicalSpace X] [SMul M X] [ContinuousConstSMul M X]
+
+/-- A continuous map `x ↦ c • x` carries the connected component of a point into the connected
+component of its image. -/
+theorem smul_mem_connectedComponent {x y : X} (h : y ∈ connectedComponent x) (c : M) :
+    c • y ∈ connectedComponent (c • x) :=
+  (continuous_const_smul c).image_connectedComponent_subset x (mem_image_of_mem _ h)
+
+/-- **A continuous map `x ↦ c • x` carries the component of `x₀` into itself as soon as it
+carries one of its points into it.** -/
+theorem smul_mem_connectedComponent_iff {x₀ y : X} (hy : y ∈ connectedComponent x₀) (c : M) :
+    c • y ∈ connectedComponent x₀ ↔ c • x₀ ∈ connectedComponent x₀ := by
+  have hy' := smul_mem_connectedComponent hy c
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [connectedComponent_eq h, ← connectedComponent_eq hy']
+    exact mem_connectedComponent
+  · rwa [connectedComponent_eq h]
+
+end SMul
+
 variable {G X : Type*} [Group G] [TopologicalSpace X] [MulAction Gᵐᵒᵖ X]
 
 section ConstSMul
 
 variable [ContinuousConstSMul Gᵐᵒᵖ X]
-
-/-- Right translation carries the connected component of a point into the connected component of
-its translate. -/
-theorem op_smul_mem_connectedComponent {x y : X} (h : y ∈ connectedComponent x) (g : G) :
-    op g • y ∈ connectedComponent (op g • x) :=
-  (continuous_const_smul (op g)).image_connectedComponent_subset x (mem_image_of_mem _ h)
-
-/-- **Right translation preserves the component of `x₀` as soon as it carries one of its points
-into it.** -/
-theorem op_smul_mem_connectedComponent_iff {x₀ y : X} (hy : y ∈ connectedComponent x₀) (g : G) :
-    op g • y ∈ connectedComponent x₀ ↔ op g • x₀ ∈ connectedComponent x₀ := by
-  have hy' := op_smul_mem_connectedComponent hy g
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [connectedComponent_eq h, ← connectedComponent_eq hy']
-    exact mem_connectedComponent
-  · rwa [connectedComponent_eq h]
 
 variable (G) in
 /-- The **component stabilizer** of a point `x₀` for a right action of `G` by continuous maps: the
@@ -87,7 +95,7 @@ both lie in the connected component of `x₀`, then `g` lies in the component st
 theorem mem_componentStabilizer_of_mem_connectedComponent {x₀ w : X}
     (hw : w ∈ connectedComponent x₀) {g : G} (hg : op g • w ∈ connectedComponent x₀) :
     g ∈ componentStabilizer G x₀ :=
-  mem_componentStabilizer_iff.2 ((op_smul_mem_connectedComponent_iff hw g).1 hg)
+  mem_componentStabilizer_iff.2 ((smul_mem_connectedComponent_iff hw (op g)).1 hg)
 
 /-- **Over a preconnected space the component stabilizer is the whole group.** -/
 @[simp]
