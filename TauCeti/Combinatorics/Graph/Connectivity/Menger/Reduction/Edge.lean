@@ -166,13 +166,12 @@ theorem exists_arrowSum_edgeMengerCapacity_le_card_of_not_reachable (F : Finset 
   refine ⟨R.disjSum {false}, by simp, by simp, ?_⟩
   rw [edgeMengerCapacity_def, hR.arrowSum_auxTerminalCapacity, arrowSum_one_bidirectedHom,
     ← Set.ncard_coe_finset F, Nat.cast_le]
-  -- Every edge leaving `R` is deleted, since otherwise its other end would be reachable.
-  refine Set.ncard_le_ncard (fun e he ↦ ?_) F.finite_toSet
-  obtain ⟨x, y, hxy, ⟨x', hx', rfl⟩, hy⟩ := mem_edgeCut_iff.1 he
-  by_contra heF
+  -- Every edge leaving `R` is deleted, since `R` is closed under reachability after deletion.
+  refine Set.ncard_le_ncard (Set.sdiff_eq_empty.mp ?_) F.finite_toSet
+  rw [← edgeCut_deleteEdges]
+  refine edgeCut_eq_empty_iff_forall_reachable.mpr fun x y hxy ⟨x', hx', hxx'⟩ ↦ ?_
   obtain ⟨a, ha, hax⟩ := (mem_filter.1 (mem_coe.1 hx')).2
-  have hlink : (G.deleteEdges F).IsLink e x' y := (deleteEdges_isLink ..).mpr ⟨hxy, heF⟩
-  exact hy ⟨⟨y, hxy.right_mem⟩,
-    mem_coe.2 (mem_filter.2 ⟨mem_univ _, a, ha, hax.trans hlink.reachable⟩), rfl⟩
+  exact ⟨⟨y, hxy.right_mem⟩,
+    mem_coe.2 (mem_filter.2 ⟨mem_univ _, a, ha, hax.trans (hxx' ▸ hxy)⟩), rfl⟩
 
 end Graph
