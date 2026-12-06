@@ -275,9 +275,8 @@ theorem IsMorse.exists_cwComplex_subcomplex_homotopyEquiv (hf : IsMorse I f) (hp
   obtain ⟨a, S, ι, e, hmono, htop, hreg, ha0, hBH, hι, hh, he, hM⟩ :=
     hf.exists_sublevelCWModel_tower hp hbdd
   -- The tower of models, its colimit `X`, and the cells of each stage among those of the next.
-  let F : ℕ ⥤ TopCat.{u} :=
-    Functor.ofSequence (X := fun k : ℕ ↦ TopCat.of (S k).W) fun k : ℕ ↦
-      (TopCat.ofHom (ι k) : TopCat.of (S k).W ⟶ TopCat.of (S (k + 1)).W)
+  let F : ℕ ⥤ TopCat.{u} := Functor.ofSequence (X := fun k : ℕ ↦ TopCat.of (S k).W) fun k : ℕ ↦
+    (TopCat.ofHom (ι k) : TopCat.of (S k).W ⟶ TopCat.of (S (k + 1)).W)
   have hF (k : ℕ) : IsClosedEmbedding (F.map (homOfLE k.le_succ)) := by
     rw [Functor.ofSequence_map_homOfLE_succ]; exact hι k
   let (k : ℕ) : CWComplex (univ : Set (F.obj k)) := (S k).cwComplex
@@ -294,7 +293,7 @@ theorem IsMorse.exists_cwComplex_subcomplex_homotopyEquiv (hf : IsMorse I f) (hp
   have := t2Space_of_isColimit_cwComplex hF hιc hc
   -- The sublevels of `M` are a tower of closed cofibrations exhausting `M` with the coherent
   -- topology, and the models commute with their inclusions.
-  obtain ⟨H, hH, hsymm⟩ := exists_homotopyEquiv_of_isColimit_cwComplex hF hιc hc
+  obtain ⟨H, hW, hH, hhW, hsymm⟩ := exists_homotopyEquiv_cwComplexOfIsColimitSubcomplex hF hιc hc
     ((sublevel_mono f).comp hmono.monotone) (iUnion_sublevel_eq_univ_of_tendsto f htop)
     (isCoherentWith_range_sublevel_of_tendsto hf.contMDiff.continuous htop) hBH
     (fun k ↦ (S k).h) fun k w ↦ by rw [Functor.ofSequence_map_homOfLE_succ]; exact hh k w
@@ -308,17 +307,13 @@ theorem IsMorse.exists_cwComplex_subcomplex_homotopyEquiv (hf : IsMorse I f) (hp
         (sigmaCriticalPointsIocEquiv hmono htop ha0 m)
   -- The stages of `X` are its subcomplexes `W k`. On `W k`, which is homeomorphic to `S k`, `H`
   -- restricts to the model of the sublevel `M_{a k}`.
-  refine ⟨a, c.pt, _, inferInstance, ‹_›, cwComplexOfIsColimitSubcomplex hF hιc hc, H,
-    fun k ↦ (cwComplexOfIsColimitSubcomplexHomeomorph hF hιc hc k).toHomotopyEquiv.trans (S k).h,
+  refine ⟨a, c.pt, _, inferInstance, ‹_›, cwComplexOfIsColimitSubcomplex hF hιc hc, H, hW,
     eX, hmono, htop, ha0, hreg, monotone_cwComplexOfIsColimitSubcomplex hF hιc hc,
     (coe_cwComplexOfIsColimitSubcomplex hF hιc hc 0).trans (range_eq_empty _),
     iUnion_coe_cwComplexOfIsColimitSubcomplex hF hιc hc,
     fun k ↦ finite_cwComplexOfIsColimitSubcomplex hF hιc hc k,
     fun L hL ↦ exists_subset_cwComplexOfIsColimitSubcomplex_of_isCompact hF hιc hc hL,
-    fun k w ↦ (hH k _).symm.trans
-      (congrArg H (ι_app_cwComplexOfIsColimitSubcomplexHomeomorph hF hιc hc k w)),
-    fun k ↦ by rw [coe_cwComplexOfIsColimitSubcomplex]; exact hsymm k,
-    fun k m j ↦ ?_, fun k m ↦ ?_, fun p hp ↦ ?_⟩
+    hhW, fun k ↦ by exact hsymm k, fun k m j ↦ ?_, fun k m ↦ ?_, fun p hp ↦ ?_⟩
   · -- A new cell of the stage `k' + 1` belongs to the stage `k` exactly when `k' < k`, and its
     -- critical point has value in `(a k', a (k' + 1)]`.
     obtain ⟨s | ⟨k', x⟩, rfl⟩ := (cwComplexOfIsColimitCellEquiv hF hιc hc m).symm.surjective j
@@ -326,8 +321,7 @@ theorem IsMorse.exists_cwComplex_subcomplex_homotopyEquiv (hf : IsMorse I f) (hp
     have hx := ((e k' m).complRangeSymmInl x).property.1.2
     refine (cwComplexOfIsColimitCellEquiv_symm_inr_mem_I_iff hF hιc hc _).trans ?_
     simp only [eX, Equiv.trans_apply, Equiv.apply_symm_apply]
-    refine ⟨fun hk ↦ hx.2.trans (hmono.monotone hk), fun hk ↦ ?_⟩
-    exact hmono.lt_iff_lt.1 (hx.1.trans_le hk)
+    exact ⟨fun hk ↦ hx.2.trans (hmono.monotone hk), fun hk ↦ hmono.lt_iff_lt.1 (hx.1.trans_le hk)⟩
   · rw [CWComplex.Subcomplex.cell_def]
     exact ⟨(cwComplexOfIsColimitSubcomplexCellEquiv hF hιc hc k m).trans ((S k).cellEquiv m)⟩
   · -- The cell of `p` is the new cell of `p` in the stage `k + 1` with `f p ∈ (a k, a (k + 1)]`,
