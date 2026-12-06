@@ -208,6 +208,7 @@ theorem coe_youngPermutationModuleBasis (q : Rˣ) (μ : YoungDiagram) (t : RowSt
 
 /-- The Dipper–James coordinate of a vector of the Young permutation module at a row-standard
 tableau `t` is its PBW coordinate at the minimal coset representative `d(t)`. -/
+@[simp]
 theorem basisTw_repr_coe_youngPermutationModule (q : Rˣ) (μ : YoungDiagram)
     (x : youngPermutationModule (R := R) q (shapePartition μ)) (t : RowStandardTableau μ) :
     (basisTw q (permCoxeterSystem μ.card)).repr (x : TypeAHeckeAlgebra R q μ.card)
