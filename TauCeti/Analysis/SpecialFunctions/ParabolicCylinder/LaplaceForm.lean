@@ -15,7 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
-import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceRecurrence
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Mellin
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Wronskian
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 
@@ -53,8 +53,10 @@ integral `Hh_n`, which gives DLMF 12.7.7.
 
 The proof follows B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/ParabolicCylinder/EquationAndIntegrals.lean` (`parabolicCylinderMoment_zero` and
-`parabolicCylinderU_eq_integral`), with the differentiation and integrability of the Laplace
-integral taken from `TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral`.
+`parabolicCylinderU_eq_integral`), with the differentiation, integrability and differential
+equation of the Laplace integral taken from
+`TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral` and its value at `z = 0` from
+`TauCeti.integral_cpow_mul_cexp_neg_mul_sq_Ioi`.
 -/
 
 public section
@@ -64,28 +66,6 @@ open Complex MeasureTheory Set
 open scoped Real
 
 namespace TauCeti
-
-/-- At `z = 0` and `b = ½` the half-line Gaussian–Laplace integral is a Gamma value:
-`∫₀^∞ u^{s−1} e^{−u²/2} du = 2^{s/2} Γ(s/2) / 2` for `0 < Re s`. -/
-private theorem integral_cpow_mul_cexp_neg_half_mul_sq_Ioi {s : ℂ} (hs : 0 < s.re) :
-    ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-(1 / 2) * (u : ℂ) ^ 2 - 0 * u) =
-      2 ^ (s / 2) * Gamma (s / 2) / 2 := by
-  have h := integral_multHaar_cpow_mul_exp_neg_mul_sq (b := 1 / 2) (by norm_num) hs
-  have hm := integral_multHaar_cpow_smul
-    (fun t : ℝ => ((Real.exp (-(1 / 2 * t ^ 2)) : ℝ) : ℂ)) s
-  simp only [smul_eq_mul] at hm
-  rw [hm, mellin] at h
-  -- `(1/2)^{-s/2} = 2^{s/2}`
-  have h2 : (((1 / 2 : ℝ)) : ℂ) ^ (-(s / 2)) = 2 ^ (s / 2) := by
-    rw [one_div, ofReal_inv, inv_cpow_ofReal_nonneg (by norm_num), cpow_neg, inv_inv,
-      ofReal_ofNat]
-  rw [h2] at h
-  rw [show (2 : ℂ) ^ (s / 2) * Gamma (s / 2) / 2 = 1 / 2 * (2 ^ (s / 2) * Gamma (s / 2)) by ring,
-    ← h]
-  refine setIntegral_congr_fun measurableSet_Ioi fun u _ => ?_
-  rw [smul_eq_mul, ofReal_exp]
-  push_cast
-  ring_nf
 
 /-- If `L` is entire and solves `L′′ − w L′ = (a + ½) L`, then `w ↦ c e^{−w²/4} L(w)` solves
 Weber's equation `f′′ = (w²/4 + a) f` (DLMF 12.2.2), and its derivative is
@@ -158,11 +138,18 @@ theorem parabolicCylinderU_eq_integral {a : ℂ} (ha : -1 / 2 < a.re) (z : ℂ) 
     rwa [show (2 : ℂ) * (1 / 2) = 1 by norm_num, one_mul] at h
   have hF := hasDerivAt_and_deriv_deriv_const_mul_cexp_mul (Gamma (1 / 2 + a))⁻¹
     (differentiable_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi hb hs) hode
-  have hL₀ : L 0 = 2 ^ ((a + 1 / 2) / 2) * Gamma ((a + 1 / 2) / 2) / 2 :=
-    integral_cpow_mul_cexp_neg_half_mul_sq_Ioi hs
+  -- At `z = 0` the integrals are Gaussian Mellin integrals, with `(1/2)^{-s/2} = 2^{s/2}`.
+  have hM {s : ℂ} (hs : 0 < s.re) :
+      ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-(1 / 2) * (u : ℂ) ^ 2 - 0 * u) =
+        2 ^ (s / 2) * Gamma (s / 2) / 2 := by
+    have h := integral_cpow_mul_cexp_neg_mul_sq_Ioi (b := 1 / 2) (by norm_num) hs
+    rw [one_div, ofReal_inv, inv_cpow_ofReal_nonneg (by norm_num), cpow_neg, inv_inv,
+      ofReal_ofNat] at h
+    simpa only [zero_mul, sub_zero, ofReal_inv, ofReal_ofNat, one_div] using h
+  have hL₀ : L 0 = 2 ^ ((a + 1 / 2) / 2) * Gamma ((a + 1 / 2) / 2) / 2 := hM hs
   have hL₁ : deriv L 0 = -(2 ^ ((a + 1 / 2 + 1) / 2) * Gamma ((a + 1 / 2 + 1) / 2) / 2) := by
-    rw [(hasDerivAt_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi hb hs 0).deriv,
-      ← integral_cpow_mul_cexp_neg_half_mul_sq_Ioi hs₁, add_sub_cancel_right]
+    rw [(hasDerivAt_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi hb hs 0).deriv, ← hM hs₁,
+      add_sub_cancel_right]
   simp only [hL] at hL₀ hL₁
   obtain ⟨h₀, h₁⟩ := Gamma_two_mul_inv_mul_eq (x := a / 2 + 1 / 4) (by simp; linarith)
   have key := eq_of_weber_ode (fun w => (hF w).1.differentiableAt)
