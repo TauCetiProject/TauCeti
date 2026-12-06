@@ -43,6 +43,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   valuation subring and in its nonunits is detected by any nonzero power.
 * `ValuationSubring.valuation_map_eq_one`: units of `O` map to units of every valuation subring
   whose pullback contains `O`.
+* `Valuation.monotone_iff_valuationSubring`: monotonicity of a family of field elements under a
+  valuation `v` agrees with monotonicity under the valuation of `v.valuationSubring`.
 * `ValuationSubring.exists_ne_zero_and_div_mem`: among finitely many elements, not all zero, one
   is nonzero and divides all the others in `O`.
 * `ValuationSubring.eq_of_le_of_nonunits_le`: a valuation subring equals any valuation subring
@@ -525,12 +527,12 @@ end ValuationSubring
 
 namespace Valuation
 
-/-- Monotonicity of a family of units under a valuation `v` agrees with monotonicity under the
-valuation of `v.valuationSubring`. -/
+/-- Monotonicity of a family of field elements under a valuation `v` agrees with monotonicity under
+the valuation of `v.valuationSubring`. -/
 theorem monotone_iff_valuationSubring {K Γ₀ m : Type*} [Field K]
-    [LinearOrderedCommGroupWithZero Γ₀] [Preorder m] (v : Valuation K Γ₀) (t : m → Kˣ) :
-    (Monotone fun i ↦ v (t i : K)) ↔
-      Monotone fun i ↦ v.valuationSubring.valuation (t i : K) :=
-  (Valuation.isEquiv_valuation_valuationSubring v).monotone_iff (fun i ↦ (t i : K))
+    [LinearOrderedCommGroupWithZero Γ₀] [Preorder m] (v : Valuation K Γ₀) (f : m → K) :
+    (Monotone fun i ↦ v (f i)) ↔ Monotone fun i ↦ v.valuationSubring.valuation (f i) :=
+  (Valuation.isEquiv_valuation_valuationSubring v).monotone_valuation_comp_map_iff
+    (ι := RingHom.id K) (t := f)
 
 end Valuation
