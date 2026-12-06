@@ -29,7 +29,9 @@ integrable, `S(t) f = K_t ⋆ f` almost everywhere
 Strichartz estimates. Interpolating it with conservation of the `L²` norm by the Riesz–Thorin
 theorem gives `‖S(t) f‖_q ≤ (4π|t|)^(-n (1/2 - 1/q)) ‖f‖_p` for conjugate exponents `p, q` with
 `2 ≤ q ≤ ∞` (`TauCeti.eLpNorm_schrodingerPropagator_le_of_two_le`), the form in which the decay
-enters the `TT*` proof of the Strichartz estimates.
+enters the `TT*` proof of the Strichartz estimates. The extension of the dispersive estimate to
+all of `L¹`, as a bounded operator from `L¹` to `L^∞`, is `TauCeti.schrodingerPropagatorL1` in
+`TauCeti.Analysis.PDE.Schrodinger.L1`.
 
 ## The argument
 
@@ -52,6 +54,7 @@ dominated convergence.
 
 * `TauCeti.schrodingerKernel`: the kernel `K_t`.
 * `TauCeti.norm_schrodingerKernel`: `|K_t(x)| = (4π|t|)^(-n/2)`.
+* `TauCeti.continuous_schrodingerKernel`: `K_t` is continuous.
 * `TauCeti.schrodingerPropagator_ae_eq_integral`: `S(t) f = K_t ⋆ f` for integrable `f ∈ L²`.
 * `TauCeti.norm_schrodingerPropagator_apply_le`, `TauCeti.eLpNorm_schrodingerPropagator_le`: the
   dispersive estimate.
@@ -103,6 +106,11 @@ theorem norm_schrodingerKernel (t : ℝ) (x : E) :
     simp [abs_of_pos pi_pos]
   rw [schrodingerKernel_apply, norm_mul, norm_inv, hs, norm_cpow_real, norm_exp_ofReal_mul_I,
     mul_one, hn, neg_div, rpow_neg (by positivity)]
+
+/-- The Schrödinger kernel `K_t` is continuous. -/
+theorem continuous_schrodingerKernel (t : ℝ) : Continuous (schrodingerKernel (E := E) t) := by
+  rw [show schrodingerKernel (E := E) t = _ from funext (schrodingerKernel_apply t)]
+  fun_prop
 
 /-! ### The regularized kernels -/
 
