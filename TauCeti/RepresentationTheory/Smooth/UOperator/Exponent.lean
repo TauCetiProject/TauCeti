@@ -145,9 +145,8 @@ theorem exists_isExponent_of_uOperator_eigenvector
     simp only [LinearMap.dualMap_apply]
     exact congrArg φ (LinearMap.congr_fun (hcomm t s).eq z)
   let ev : Dual K Inv →ₗ[K] K := LinearMap.applyₗ ⟨y, hy_inv⟩
-  have hy_sub : (⟨y, hy_inv⟩ : Inv) ∈ W.toSubmodule.submoduleOf Inv := by
-    simpa only [Submodule.submoduleOf, Submodule.mem_comap, Submodule.coe_subtype,
-      Subrepresentation.mem_toSubmodule] using hyW
+  have hy_sub : (⟨y, hy_inv⟩ : Inv) ∈ W.toSubmodule.submoduleOf Inv :=
+    (W.mem_toSubmodule_submoduleOf_iff).mpr hyW
   have hev_ne : ∃ φ ∈ S, ev φ ≠ 0 :=
     ⟨B.domRestrict₁₂ Inv Inv ⟨y, hy_inv⟩, ⟨⟨y, hy_inv⟩, hy_sub, rfl⟩,
       by simpa [ev, LinearMap.domRestrict₁₂_apply] using hB_aniso y hyW hy_inv hy₀⟩
@@ -159,9 +158,7 @@ theorem exists_isExponent_of_uOperator_eigenvector
   obtain ⟨_, ⟨w, hwW, rfl⟩, hw₀, hw_eig⟩ :=
     TauCeti.exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap
       hstable hdual_comm hev_ne hev_eig
-  have hw_mem : (w : V) ∈ W := by
-    simpa only [SetLike.mem_coe, Submodule.submoduleOf, Submodule.mem_comap, Submodule.coe_subtype,
-      Subrepresentation.mem_toSubmodule] using hwW
+  have hw_mem : (w : V) ∈ W := (W.mem_toSubmodule_submoduleOf_iff).mp hwW
   have hw_ne : (w : V) ≠ 0 := fun h ↦ hw₀ (by ext z; simp [LinearMap.domRestrict₁₂_apply, h])
   exact ⟨w, hw_mem, w.property, hB_aniso w hw_mem w.property hw_ne,
     isExponent_of_dualMap_invariantsUOperator hB_inv hw_eig⟩

@@ -224,6 +224,13 @@ lemma self_mem_spanSingleton (v : W) (h : ∀ g, ∃ t : A, ρ g v = t • v) :
 lemma toSubmodule_le_toSubmodule {ρ₁ ρ₂ : Subrepresentation ρ} :
     ρ₁.toSubmodule ≤ ρ₂.toSubmodule ↔ ρ₁ ≤ ρ₂ := Iff.rfl
 
+/-- Membership in `S.toSubmodule.submoduleOf T` is equivalent to membership of the underlying
+vector in `S`. -/
+@[simp]
+theorem mem_toSubmodule_submoduleOf_iff (S : Subrepresentation ρ) {T : Submodule A W}
+    {v : T} : v ∈ S.toSubmodule.submoduleOf T ↔ (v : W) ∈ S := by
+  simp only [Submodule.submoduleOf, Submodule.mem_comap, Submodule.coe_subtype, mem_toSubmodule]
+
 /-- One subrepresentation is strictly contained in another exactly when the subspace it carries
 is. -/
 @[simp]
