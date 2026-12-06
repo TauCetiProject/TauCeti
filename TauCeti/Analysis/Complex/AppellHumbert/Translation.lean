@@ -125,7 +125,12 @@ characterization `TauCeti.AppellHumbertData.riemannChar_eq_one_iff` are new here
 `src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`), and
 `TauCeti.AppellHumbertData.twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace` from the proof
 of `New.ThetaTori.bddAbove_of_mem_sizes` (file `src/Lib/Shimura/GoodReduction/TorsionSizes.lean`),
-at the same commit.
+and `TauCeti.AppellHumbertData.twistedTranslate_add_two_mul_nsmul_of_mem_thetaSpace` and
+`TauCeti.AppellHumbertData.twistedTranslate_comp_zsmul_mem_thetaSpace` are adapted and generalized
+from `New.CMLattice.twistedTranslate_theta_add_two_mul`,
+`New.CMLattice.twistedTranslate_theta_eq_of_isIntegral`, and
+`New.CMLattice.twistedTranslate_theta_comp_intCast_mul_mem` (file
+`grh/src/Lib/CM/ConjugateCurve.lean`), at the same commit.
 
 ## References
 
@@ -239,6 +244,10 @@ theorem riemannChar_neg (a : V) : D.riemannChar (-a) = (D.riemannChar a)⁻¹ :=
 theorem riemannChar_coe (l : L) : D.riemannChar l = 1 :=
   AddChar.ext _ _ fun l' ↦ D.circleExp_two_pi_mul_riemannForm_eq_one l l'
 
+/-- The Riemann character of an element `a ∈ L` is trivial. -/
+theorem riemannChar_eq_one_of_mem {a : V} (ha : a ∈ L) : D.riemannChar a = 1 :=
+  D.riemannChar_coe ⟨a, ha⟩
+
 /-- Scaling the translation vector by `n : ℤ` is the same as scaling the lattice vector:
 `exp (2πi E (n • a, l)) = exp (2πi E (a, n • l))`. -/
 theorem riemannChar_zsmul_apply (n : ℤ) (a : V) (l : L) :
@@ -249,7 +258,7 @@ theorem riemannChar_zsmul_apply (n : ℤ) (a : V) (l : L) :
 theorem riemannChar_apply_pow_eq_one_of_nsmul_mem {n : ℕ} {a : V} (ha : n • a ∈ L) (l : L) :
     D.riemannChar a l ^ n = 1 := by
   rw [← AddChar.map_nsmul_eq_pow, ← natCast_zsmul, ← D.riemannChar_zsmul_apply, natCast_zsmul,
-    show n • a = ((⟨n • a, ha⟩ : L) : V) from rfl, riemannChar_coe, _root_.one_apply]
+    D.riemannChar_eq_one_of_mem ha, _root_.one_apply]
 
 /-- The Riemann character of `n • D` at `a` is the Riemann character of `D` at `n • a`. -/
 @[simp]
@@ -461,7 +470,7 @@ theorem twistedTranslate_add_two_mul_nsmul_of_mem_thetaSpace (hf : f ∈ D.theta
   have hphase : exp ((π : ℂ) * I * (D.riemannForm u m : ℂ)) = 1 := by
     have hE : D.riemannForm u m = 2 * D.riemannForm (N • u) l := by
       have hmR : (m : V) = (2 * N : ℝ) • (l : V) := by
-        rw [hm, ← Nat.cast_smul_eq_nsmul ℝ (2 * N)]; push_cast; rfl
+        simp [hm, ← Nat.cast_smul_eq_nsmul ℝ]
       have hNuR : N • u = (N : ℝ) • u := (Nat.cast_smul_eq_nsmul ℝ N u).symm
       rw [hmR, hNuR, map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul]
       ring
@@ -503,8 +512,7 @@ theorem twistedTranslate_comp_zsmul_mem_thetaSpace (hf : f ∈ D.thetaSpace)
     simp only [form_nsmul, Dtu, form_add_ofAddChar, FunLike.coe_smul, Pi.smul_apply, hD]
     simp only [nsmul_eq_mul, hsq]
   have hrcu : D.riemannChar u (n • l) = 1 := by
-    rw [← D.riemannChar_zsmul_apply, show n • u = ((⟨n • u, hnu⟩ : L) : V) from rfl,
-      riemannChar_coe, _root_.one_apply]
+    rw [← D.riemannChar_zsmul_apply, D.riemannChar_eq_one_of_mem hnu, _root_.one_apply]
   have hsem : D.semichar (n • l) = D.semichar l ^ (n.natAbs ^ 2) :=
     D.semichar_apply_zsmul_eq_pow_natAbs_sq (hχ l) n
   simp only [factor_def, semichar_nsmul, Pi.pow_apply, hform, Dtu, semichar_add, semichar_ofAddChar,

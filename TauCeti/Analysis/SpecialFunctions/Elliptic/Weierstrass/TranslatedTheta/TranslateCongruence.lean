@@ -39,8 +39,9 @@ Adapted from `New.CMLattice.twistedTranslate_add_self_apply_zero`,
 `New.CMLattice.twistedTranslate_theta_eq_of_isIntegral`, and
 `New.CMLattice.twistedTranslate_theta_comp_intCast_mul_mem` in
 `grh/src/Lib/CM/ConjugateCurve.lean` of grh-lean (https://github.com/lsernau/grh-lean, commit
-`72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `CMLattice d` to
-`PeriodPair`.
+`72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC); the substantive congruence and
+integer-dilation proofs are generalized to `TauCeti.AppellHumbertData` in
+`TauCeti.Analysis.Complex.AppellHumbert.Translation` and specialized to `PeriodPair` here.
 -/
 
 public section
@@ -76,20 +77,19 @@ theorem twistedTranslate_translatedTheta_add_self_apply_zero (L : PeriodPair) {t
     have hsub : t = (u + t) - (u + u) / 2 := by ring
     exact hsub ▸ sub_mem hadd (by simpa [l] using hm)
   have hrc : D.riemannChar t l = 1 := by
-    have hlu : (l : ℂ) = (2 : ℝ) • (u + t) - (2 : ℝ) • t := by
-      simp [l, Complex.real_smul]; ring
-    have h2t' : (2 : ℂ) * t = (2 : ℝ) • t := by simp [Complex.real_smul]
-    have hE : D.riemannForm t l = D.riemannForm (2 * t) (u + t) := by
-      rw [hlu, h2t', map_sub, map_smul, map_smul, D.riemannForm_self, smul_zero, sub_zero,
-        map_smul, LinearMap.smul_apply]
-    rw [AppellHumbertData.riemannChar_apply, hE]
-    exact D.circleExp_two_pi_mul_riemannForm_eq_one ⟨2 * t, h2t⟩ ⟨u + t, hadd⟩
+    have hl : l = (2 : ℤ) • (⟨u + t, hadd⟩ : L.lattice) - ⟨2 * t, h2t⟩ :=
+      Subtype.ext (by simp [l, zsmul_eq_mul]; ring)
+    have h2 : (2 : ℤ) • t = 2 * t := by simp [zsmul_eq_mul]
+    have hself : D.riemannChar t ⟨2 * t, h2t⟩ = 1 := by
+      simp [AppellHumbertData.riemannChar_apply, two_mul, map_add, D.riemannForm_self]
+    rw [hl, AddChar.map_sub_eq_div, ← D.riemannChar_zsmul_apply, h2,
+      D.riemannChar_eq_one_of_mem h2t, _root_.one_apply, hself, div_one]
   calc D.twistedTranslate (u + u) (L.translatedTheta t) 0
       = (Dθ.semichar l : ℂ) := h0
     _ = -1 := by simp [Dθ, hsig, hrc]
 
-/-- If `2 * t ∈ L.lattice`, `N * u ∈ L.lattice`, and `l ∈ L.lattice`, then shifting the twisted
-translate of `L.translatedTheta t` by `2 * N * l` leaves it unchanged. -/
+/-- If `2 * t ∈ L.lattice`, `N * u ∈ L.lattice`, and `l ∈ L.lattice`, then shifting the
+translation parameter `u` by `2 * N * l` leaves `T_u (L.translatedTheta t)` unchanged. -/
 theorem twistedTranslate_translatedTheta_add_two_mul (L : PeriodPair) {t u l : ℂ} {N : ℕ}
     (h2t : 2 * t ∈ L.lattice) (hu : (N : ℂ) * u ∈ L.lattice) (hl : l ∈ L.lattice) :
     (ZLattice.sigmaSignData L.lattice).twistedTranslate (u + 2 * N * l) (L.translatedTheta t) =
