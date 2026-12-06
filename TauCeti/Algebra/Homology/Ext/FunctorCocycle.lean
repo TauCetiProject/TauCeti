@@ -124,6 +124,6 @@ theorem map_totalExtClass_whiskeringLeft {C' : Type u₃} [Category.{v₃} C']
       (D.whiskerLeft φ).totalExtClass := by
   rw [totalExtClass_def, (D.whiskerLeft φ).totalExtClass_def, TotalExt.map_of,
     D.mapExactFunctor_extClass_whiskeringLeft φ]
-  rfl
+  dsimp only [Functor.whiskeringLeft_obj_obj]
 
 end TauCeti.FunctorCocycle
