@@ -229,16 +229,6 @@ theorem map_range_of_intertwine
   · rintro ⟨b, rfl⟩
     exact ⟨f (e.symm b), ⟨e.symm b, rfl⟩, by rw [← h, e.apply_symm_apply]⟩
 
-/-- If linear equivalences `e₁, e₂` intertwine `fV` with `fW`, then their inverses intertwine
-`fW` with `fV`. -/
-theorem symm_apply_eq_of_comm {k V₁ V₂ V₁' V₂' : Type*} [Semiring k]
-    [AddCommMonoid V₁] [Module k V₁] [AddCommMonoid V₂] [Module k V₂]
-    [AddCommMonoid V₁'] [Module k V₁'] [AddCommMonoid V₂'] [Module k V₂']
-    (e₁ : V₁ ≃ₗ[k] V₂) (e₂ : V₁' ≃ₗ[k] V₂') (fV : V₁ → V₁') (fW : V₂ → V₂')
-    (he : ∀ x : V₁, e₂ (fV x) = fW (e₁ x)) (y : V₂) :
-    e₂.symm (fW y) = fV (e₁.symm y) :=
-  e₂.injective (by rw [e₂.apply_symm_apply, he, e₁.apply_symm_apply])
-
 end Intertwining
 
 section ConjRingEquiv

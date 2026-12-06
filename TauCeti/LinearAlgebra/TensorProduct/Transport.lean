@@ -58,7 +58,8 @@ theorem congrLeft_baseChange_comp_baseChange {V₁' V₂' H' : Type*}
   let _ : Module k H' := Module.compHom H' (algebraMap k K)
   have _ : IsScalarTower k K H' := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   exact TensorProduct.AlgebraTensorModule.ext fun a y ↦ by
-    have hsymm := symm_apply_eq_of_comm e₁ e₂ fV fW he y
+    have hsymm : e₂.symm (fW y) = fV (e₁.symm y) :=
+      e₂.symm_apply_eq.mpr (by rw [he, e₁.apply_symm_apply])
     have hJ' := LinearMap.congr_fun hJ (a ⊗ₜ[k] e₁.symm y)
     simp only [LinearMap.comp_apply, LinearMap.baseChange_tmul, congrLeft_baseChange_apply,
       LinearEquiv.baseChange_tmul, hsymm]
@@ -73,7 +74,8 @@ theorem congrLeft_baseChange_tmul_equivariant (J : K ⊗[k] V₁ →ₗ[K] H) (e
     (a : K) (y : V₂) :
     (e.baseChange k K V₁ V₂).congrLeft H K J (σ a ⊗ₜ[k] gW y) =
       β ((e.baseChange k K V₁ V₂).congrLeft H K J (a ⊗ₜ[k] y)) := by
-  have hsymm := symm_apply_eq_of_comm e e gV gW he y
+  have hsymm : e.symm (gW y) = gV (e.symm y) :=
+    e.symm_apply_eq.mpr (by rw [he, e.apply_symm_apply])
   rw [congrLeft_baseChange_apply, congrLeft_baseChange_apply, LinearEquiv.baseChange_tmul,
     LinearEquiv.baseChange_tmul, hsymm, hJ]
 
