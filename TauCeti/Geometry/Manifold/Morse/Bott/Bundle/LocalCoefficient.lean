@@ -672,7 +672,7 @@ theorem localCoefficientIndexSpectralSequenceReverseIso_hom_two_f_comp (pq : ℤ
   -- map, the isomorphism of Bott complexes, the inclusion of the band and the vanishing off the
   -- band are rewritten with `erw`.
   erw [BottChainData.bandMap_f_apply_coe]
-  rw [BottChainData.restrictProj_apply]
+  rw [restrictProj_apply]
   erw [bundleComplexReverseIso_hom_f_apply, Submodule.coe_inclusion]
   by_cases hp :
       ((bundleData hX hf n (𝔬.reverse S) hsq').rank p : ℝ) ∈ Set.Ioc (pq.2 : ℝ) ((pq.2 + 1 : ℤ) : ℝ)

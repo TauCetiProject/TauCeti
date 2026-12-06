@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Smoothing
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 
 /-!
 # Symbols on an open set of positions
@@ -291,7 +292,8 @@ def restrict (h : U' ≤ U) : LocalSymbol U V W m →ₗ[ℂ] LocalSymbol U' V W
       exists_bound := fun K hKU' hK α β => by
         obtain ⟨C, hC, ha⟩ := a.exists_bound K (hKU'.trans h) hK α β
         refine ⟨C, hC, fun x hx ξ => ?_⟩
-        rw [mixedDeriv_indicator_prod_univ_of_mem U'.isOpen (hKU' hx)]
+        rw [mixedDeriv_indicator_of_mem_nhds
+          (prod_mem_nhds (U'.isOpen.mem_nhds (hKU' hx)) Filter.univ_mem)]
         exact ha x hx ξ }
   map_add' a b := by
     ext1
