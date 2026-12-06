@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
-public import TauCeti.Topology.Algebra.MulAction.LeftToRight
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Inclusion
 public import TauCeti.Topology.FiberBundle.MapFiber
@@ -26,26 +25,35 @@ have the same image exactly when one is a torus multiple of the other
 (`TauCeti.ComplexProjectiveSpace.torusModelProj_eq_torusModelProj_iff`), and the action is free
 (`TauCeti.ComplexProjectiveSpace.eq_one_of_op_smul_eq_self_torusModel`). This file makes it a
 principal `T`-bundle (`TauCeti.ComplexProjectiveSpace.torusModelPrincipalBundle`). As for every
-principal bundle in Tau Ceti, `T` acts on the right, by `x · t = t⁻¹ • x`: the total space is the
-type copy `TauCeti.LeftToRightAction T ETₙ` of `ETₙ`, and the bundle is the family of fibres
-`TauCeti.MapFiber (torusModelProj ι n)` of the projection. As for the Hopf bundle, the bundle and
+principal bundle in Tau Ceti, `T` acts on the right; since `T` is commutative, the right action is
+the scalar action itself, `x · t = t • x` (`TauCeti.ComplexProjectiveSpace.torusModelRightAction`),
+and the bundle is the family of fibres `TauCeti.MapFiber (torusModelProj ι n)` of the projection.
+For one factor this is the right action `v · u = u • v` of the principal Hopf bundle
+(`TauCeti.ComplexProjectiveSpace.hopfPrincipalBundle`). As for the Hopf bundle, the bundle and
 action instances are scoped: open `TauCeti.ComplexProjectiveSpace` to use them.
+
+The choice of `x · t = t • x` rather than `x · t = t⁻¹ • x` fixes the sign of the characteristic
+classes of the model. Since `[x · t, z] = [x, t_i z]` in the line `ETₙ ×_χ ℂ` associated with the
+`i`-th coordinate character `χ_i(t) = t_i`, the map `[x, z] ↦ z x_i` identifies that line with the
+pullback along the `i`-th projection of the tautological line `O(-1)` of `CPⁿ`. So its first Chern
+class is `u_i = -h_i`, where `h_i` is the hyperplane class of the `i`-th factor: with this
+convention the coordinate character gives `O(-1)`, whereas `x · t = t⁻¹ • x` would give `O(1)` and
+`+h_i`. These classes are not computed in this file.
 
 The charts are indexed by a choice `k : ι → Fin (n + 1)` of a homogeneous coordinate for every
 factor. Over the product `U_k = ∏ᵢ {X_{k i} ≠ 0}` of affine opens, the unit vectors whose
 coordinate `k i` is real and positive form a continuous section of the projection, and every point
 `x` over `U_k` is the image of that section under the torus element with coordinates
-`(v_i)_{k i} / |(v_i)_{k i}|`. So the chart is
+`(x_i)_{k i} / |(x_i)_{k i}|`. So the chart is
 
-`x ↦ ([v_i]_i, (|(v_i)_{k i}| / (v_i)_{k i})_i)`
+`x ↦ ([x_i]_i, ((x_i)_{k i} / |(x_i)_{k i}|)_i)`
 
-(`TauCeti.ComplexProjectiveSpace.torusModelTrivialization_apply`), the inverse of the coordinates of
-the Hopf charts `TauCeti.ComplexProjectiveSpace.hopfTrivialization`, which accounts for the inverse
-in the right action. It is built by the passage from local sections to equivariant trivializations,
+(`TauCeti.ComplexProjectiveSpace.torusModelTrivialization_apply`), the coordinates of the Hopf
+charts `TauCeti.ComplexProjectiveSpace.hopfTrivialization` in every factor. It is built by the
+passage from local sections to equivariant trivializations,
 `Continuous.actionTrivializationOfSection`.
 
-The total space `(S²ⁿ⁺¹)^ι` is path connected
-(`TauCeti.ComplexProjectiveSpace.instPathConnectedSpaceTorusModel`) and `2n`-connected
+The total space `(S²ⁿ⁺¹)^ι` is path connected, as a product of spheres `S²ⁿ⁺¹`, and `2n`-connected
 (`TauCeti.ComplexProjectiveSpace.subsingleton_homotopyGroup_torusModel_of_lt`), since each sphere
 `S²ⁿ⁺¹` is. The models are compatible as `n` grows: appending a zero coordinate,
 `TauCeti.ComplexProjectiveSpace.sphereInclusion`, is a closed embedding of `ETₙ` into `ETₙ₊₁`
@@ -60,6 +68,9 @@ equivariant cohomology, are approached.
 
 ## Main definitions
 
+* `TauCeti.ComplexProjectiveSpace.torusModelRightAction`: the right action `x · t = t • x` of the
+  torus on `(S²ⁿ⁺¹)^ι`, a scoped instance, continuous by
+  `TauCeti.ComplexProjectiveSpace.instContinuousSMulTorusModel`.
 * `TauCeti.ComplexProjectiveSpace.torusModelProj ι n`: the projection `ETₙ → (CPⁿ)^ι`.
 * `TauCeti.ComplexProjectiveSpace.torusModelSection k`: the local section of unit vectors with real
   positive coordinates `k i`, the Hopf section `hopfSection (k i)` in every factor.
@@ -77,9 +88,8 @@ equivariant cohomology, are approached.
 * `TauCeti.ComplexProjectiveSpace.eq_one_of_op_smul_eq_self_torusModel`: the torus acts freely.
 * `TauCeti.ComplexProjectiveSpace.isOpenQuotientMap_torusModelProj`: the projection is an open
   quotient map, so `(CPⁿ)^ι` carries the quotient topology of the orbit space.
-* `TauCeti.ComplexProjectiveSpace.instPathConnectedSpaceTorusModel`,
-  `TauCeti.ComplexProjectiveSpace.instPathConnectedSpaceTotalSpaceTorusModel`: the total space
-  `(S²ⁿ⁺¹)^ι` is path connected.
+* `TauCeti.ComplexProjectiveSpace.instPathConnectedSpaceTotalSpaceTorusModel`: the total space of
+  the fibres of the model, homeomorphic to `(S²ⁿ⁺¹)^ι`, is path connected.
 * `TauCeti.ComplexProjectiveSpace.subsingleton_homotopyGroup_torusModel_of_lt`: the total space
   `(S²ⁿ⁺¹)^ι` is `2n`-connected.
 * `TauCeti.ComplexProjectiveSpace.torusModelPrincipalBundle`: the projection is a principal
@@ -102,66 +112,79 @@ open Metric MulOpposite Set Topology
 
 namespace TauCeti.ComplexProjectiveSpace
 
-/-- The total space `(S²ⁿ⁺¹)^ι` of the finite torus model, with the right action of the torus. -/
-local notation "ET" ι:max n:max => LeftToRightAction (ι → sphere (0 : ℂ) 1)
-  (ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1)
+/-- The total space `(S²ⁿ⁺¹)^ι` of the finite torus model. -/
+local notation "ET" ι:max n:max => ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1
+
+/-- The **right action of the torus** `(S¹)^ι` on the total space `(S²ⁿ⁺¹)^ι` of the finite torus
+model: `x · t = t • x`, multiplying each factor `x_i` by the unit complex scalar `t_i`. The torus
+is commutative, so its scalar action is also a right action. -/
+scoped instance torusModelRightAction {ι : Type*} {n : ℕ} :
+    MulAction (ι → sphere (0 : ℂ) 1)ᵐᵒᵖ (ET ι n) :=
+  MulAction.compHom _ MulOpposite.opMulEquiv.symm.toMonoidHom
+
+/-- The right action of the torus on `(S²ⁿ⁺¹)^ι` is its scalar action. This is not a `simp`
+lemma: the lemmas about the principal bundle keep the right action `op t • x` as normal form. -/
+theorem torusModelRightAction_op_smul {ι : Type*} {n : ℕ} (t : ι → sphere (0 : ℂ) 1)
+    (x : ET ι n) : op t • x = t • x :=
+  (rfl)
+
+/-- The right action of the torus multiplies the `i`-th factor of `(S²ⁿ⁺¹)^ι` by `t_i`. -/
+@[simp]
+theorem torusModelRightAction_op_smul_apply {ι : Type*} {n : ℕ} (t : ι → sphere (0 : ℂ) 1)
+    (x : ET ι n) (i : ι) : (op t • x) i = t i • x i :=
+  (rfl)
+
+/-- The right action of the torus on `(S²ⁿ⁺¹)^ι` is continuous. -/
+scoped instance instContinuousSMulTorusModel {ι : Type*} {n : ℕ} :
+    ContinuousSMul (ι → sphere (0 : ℂ) 1)ᵐᵒᵖ (ET ι n) where
+  continuous_smul :=
+    (show Continuous fun p : (ι → sphere (0 : ℂ) 1)ᵐᵒᵖ × ET ι n ↦ p.1.unop • p.2 by fun_prop).congr
+      fun p ↦ by rw [← torusModelRightAction_op_smul, op_unop]
 
 variable (ι : Type*) (n : ℕ)
 
 /-- The **projection of the finite torus model** `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι`: the product of Hopf
-fibrations, read on the type copy of `(S²ⁿ⁺¹)^ι` carrying the right action `x · t = t⁻¹ • x` of
-the torus `(S¹)^ι`. -/
+fibrations. -/
 def torusModelProj : ET ι n → ι → ComplexProjectiveSpace n :=
-  fun x i ↦ mk n ((LeftToRightAction.equiv _ _).symm x i)
+  fun x i ↦ mk n (x i)
 
 variable {ι n}
 
 @[simp]
-theorem torusModelProj_equiv (v : ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-    torusModelProj ι n (LeftToRightAction.equiv _ _ v) = fun i ↦ mk n (v i) :=
-  (rfl)
-
-theorem torusModelProj_apply (x : ET ι n) (i : ι) :
-    torusModelProj ι n x i = mk n ((LeftToRightAction.equiv _ _).symm x i) :=
+theorem torusModelProj_apply (x : ET ι n) (i : ι) : torusModelProj ι n x i = mk n (x i) :=
   (rfl)
 
 variable (ι n) in
 /-- The projection of the finite torus model is continuous. -/
 @[fun_prop]
 theorem continuous_torusModelProj : Continuous (torusModelProj ι n) :=
-  continuous_pi fun i ↦ (continuous_mk n).comp ((continuous_apply i).comp
-    LeftToRightAction.continuous_equiv_symm)
+  continuous_pi fun i ↦ (continuous_mk n).comp (continuous_apply i)
 
 /-- The projection of the finite torus model is invariant under the right action of the torus. -/
 @[simp]
 theorem torusModelProj_op_smul (t : ι → sphere (0 : ℂ) 1) (x : ET ι n) :
     torusModelProj ι n (op t • x) = torusModelProj ι n x := by
   ext i
-  simp [torusModelProj_apply, LeftToRightAction.equiv_symm_op_smul]
+  simp
 
 /-- **The fibres of the finite torus model are the torus orbits**: two points of `(S²ⁿ⁺¹)^ι` have
 the same image in `(CPⁿ)^ι` exactly when one is carried to the other by the torus. -/
 theorem torusModelProj_eq_torusModelProj_iff (x y : ET ι n) :
     torusModelProj ι n x = torusModelProj ι n y ↔ ∃ t : ι → sphere (0 : ℂ) 1, op t • x = y := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · have hi (i : ι) : ∃ c : sphere (0 : ℂ) 1,
-        c • (LeftToRightAction.equiv _ _).symm y i = (LeftToRightAction.equiv _ _).symm x i :=
-      (mk_eq_mk_iff n _ _).1 (congrFun h i)
+  · have hi (i : ι) : ∃ c : sphere (0 : ℂ) 1, c • x i = y i :=
+      (mk_eq_mk_iff n _ _).1 (congrFun h i).symm
     choose c hc using hi
-    refine ⟨c, (LeftToRightAction.equiv _ _).symm.injective ?_⟩
-    ext1 i
-    simp [LeftToRightAction.equiv_symm_op_smul, ← hc i]
+    exact ⟨c, funext fun i ↦ (torusModelRightAction_op_smul_apply c x i).trans (hc i)⟩
   · rintro ⟨t, rfl⟩
     exact (torusModelProj_op_smul t x).symm
 
 /-- **The torus acts freely** on `(S²ⁿ⁺¹)^ι`: a unit complex scalar fixing a unit vector is `1`. -/
 theorem eq_one_of_op_smul_eq_self_torusModel {t : ι → sphere (0 : ℂ) 1} {x : ET ι n}
     (h : op t • x = x) : t = 1 := by
-  have h' : t⁻¹ • (LeftToRightAction.equiv _ _).symm x = (LeftToRightAction.equiv _ _).symm x := by
-    rw [← LeftToRightAction.equiv_symm_op_smul, h]
   ext1 i
-  rw [Pi.one_apply, ← inv_eq_one]
-  exact IsCancelSMul.eq_one_of_smul (by simpa using congrFun h' i)
+  exact IsCancelSMul.eq_one_of_smul ((torusModelRightAction_op_smul_apply t x i).symm.trans
+    (congrFun h i))
 
 /-- **The total space of the finite torus model is `2n`-connected**: the homotopy groups of
 `(S²ⁿ⁺¹)^ι` vanish in degrees at most `2n`, as do those of each sphere `S²ⁿ⁺¹`, whose real
@@ -172,18 +195,8 @@ theorem subsingleton_homotopyGroup_torusModel_of_lt {N : Type*} (hN : Nat.card N
   have hE : Module.finrank ℝ (EuclideanSpace ℂ (Fin (n + 1))) = 2 * n + 1 + 1 := by
     rw [finrank_real_of_complex, finrank_euclideanSpace_fin]
     ring
-  have := fun i ↦ subsingleton_homotopyGroup_sphere_of_lt hE hN
-    ((LeftToRightAction.equiv _ _).symm x i)
-  -- `ET ι n` is the type copy `LeftToRightAction` of the product `(S²ⁿ⁺¹)^ι`, with the product
-  -- topology (`LeftToRightAction.instTopologicalSpace`), so its homotopy groups are those of the
-  -- product, computed factorwise by `HomotopyGroup.piEquiv`.
-  exact (HomotopyGroup.piEquiv (N := N) ((LeftToRightAction.equiv _ _).symm x)).subsingleton
-
-/-- **The total space of the finite torus model is path connected**: so is each sphere `S²ⁿ⁺¹`
-(`TauCeti.ComplexProjectiveSpace.instPathConnectedSpaceSphere`), and hence their product
-`(S²ⁿ⁺¹)^ι`. -/
-instance instPathConnectedSpaceTorusModel : PathConnectedSpace (ET ι n) :=
-  (LeftToRightAction.homeomorph _ _).pathConnectedSpace
+  have := fun i ↦ subsingleton_homotopyGroup_sphere_of_lt hE hN (x i)
+  exact (HomotopyGroup.piEquiv (N := N) x).subsingleton
 
 /-- The total space of the fibres of the finite torus model, homeomorphic to `(S²ⁿ⁺¹)^ι`, is path
 connected. -/
@@ -194,12 +207,8 @@ instance instPathConnectedSpaceTotalSpaceTorusModel :
 variable (ι n) in
 /-- The projection of the finite torus model is an open quotient map: `(CPⁿ)^ι` carries the
 quotient topology of `(S²ⁿ⁺¹)^ι`. -/
-theorem isOpenQuotientMap_torusModelProj : IsOpenQuotientMap (torusModelProj ι n) := by
-  have hp : torusModelProj ι n = Pi.map (fun _ ↦ mk n) ∘ (LeftToRightAction.equiv _ _).symm :=
-    funext fun x ↦ funext (torusModelProj_apply x)
-  rw [hp, ← LeftToRightAction.coe_homeomorph_symm]
-  exact (IsOpenQuotientMap.piMap fun _ ↦ isOpenQuotientMap_mk n).comp
-    (LeftToRightAction.homeomorph _ _).symm.isOpenQuotientMap
+theorem isOpenQuotientMap_torusModelProj : IsOpenQuotientMap (torusModelProj ι n) :=
+  IsOpenQuotientMap.piMap fun _ ↦ isOpenQuotientMap_mk n
 
 /-! ### The charts -/
 
@@ -223,13 +232,13 @@ theorem isOpen_torusModelBaseSet [Finite ι] : IsOpen (torusModelBaseSet n k) :=
 /-- The local section of the finite torus model over the chart of index `k`: in every factor, the
 Hopf section `hopfSection (k i)`, the unit vector with real positive coordinate `k i`. -/
 def torusModelSection (b : ι → ComplexProjectiveSpace n) : ET ι n :=
-  LeftToRightAction.equiv _ _ fun i ↦ hopfSection (k i) (b i)
+  fun i ↦ hopfSection (k i) (b i)
 
 /-- The factors of the section of index `k` are the Hopf sections `hopfSection (k i)`. -/
 @[simp]
-theorem equiv_symm_torusModelSection (b : ι → ComplexProjectiveSpace n) :
-    (LeftToRightAction.equiv _ _).symm (torusModelSection k b) = fun i ↦ hopfSection (k i) (b i) :=
-  Equiv.symm_apply_apply _ _
+theorem torusModelSection_apply (b : ι → ComplexProjectiveSpace n) (i : ι) :
+    torusModelSection k b i = hopfSection (k i) (b i) :=
+  (rfl)
 
 /-- The section of index `k` is a section of the projection over the chart's base set. -/
 @[simp]
@@ -238,26 +247,21 @@ theorem torusModelProj_torusModelSection (b : ι → ComplexProjectiveSpace n)
   ext i
   exact mk_hopfSection ((mem_torusModelBaseSet_iff k).1 hb i)
 
-/-- The torus coordinate of the chart of index `k`: the inverses of the coordinates of the Hopf
-charts. -/
+/-- The torus coordinate of the chart of index `k`: the coordinates of the Hopf charts. -/
 private def torusModelCoord (x : ET ι n) : ι → sphere (0 : ℂ) 1 :=
-  fun i ↦ (hopfTrivialization (k i) ((LeftToRightAction.equiv _ _).symm x i)).2⁻¹
+  fun i ↦ (hopfTrivialization (k i) (x i)).2
 
 /-- Every point over the chart of index `k` is the image of the section under its coordinate. -/
 private theorem op_torusModelCoord_smul_torusModelSection {x : ET ι n}
     (hx : torusModelProj ι n x ∈ torusModelBaseSet n k) :
     op (torusModelCoord k x) • torusModelSection k (torusModelProj ι n x) = x := by
-  apply (LeftToRightAction.equiv _ _).symm.injective
   ext1 i
-  have hi : mk n ((LeftToRightAction.equiv _ _).symm x i) ∈ affineOpen (k i) :=
-    (mem_torusModelBaseSet_iff k).1 hx i
+  have hi : mk n (x i) ∈ affineOpen (k i) := (mem_torusModelBaseSet_iff k).1 hx i
   -- The Hopf section is the inverse Hopf chart at fibre coordinate `1`.
-  have hs : hopfSection (k i) (mk n ((LeftToRightAction.equiv _ _).symm x i)) =
-      (hopfTrivialization (k i)).toOpenPartialHomeomorph.symm
-        (mk n ((LeftToRightAction.equiv _ _).symm x i), 1) :=
+  have hs : hopfSection (k i) (mk n (x i)) =
+      (hopfTrivialization (k i)).toOpenPartialHomeomorph.symm (mk n (x i), 1) :=
     ((hopfTrivialization_symm_apply hi 1).trans (one_smul _ _)).symm
-  simp [torusModelCoord, torusModelProj_apply, LeftToRightAction.equiv_symm_op_smul, hs,
-    hopfTrivialization_symm_apply_mk hi]
+  simp [torusModelCoord, hs, hopfTrivialization_symm_apply_mk hi]
 
 private theorem torusModelSection_free : ∀ b ∈ torusModelBaseSet n k, ∀ t : ι → sphere (0 : ℂ) 1,
     op t • torusModelSection k b = torusModelSection k b → t = 1 :=
@@ -282,8 +286,7 @@ private theorem continuousOn_sectionCoord_torusModelSection :
   refine continuousOn_pi.2 fun i ↦ ?_
   have he := (hopfTrivialization (k i)).toOpenPartialHomeomorph.continuousOn
   rw [Bundle.Trivialization.source_eq, hopfTrivialization_baseSet] at he
-  refine (continuous_snd.comp_continuousOn he).inv.comp
-    ((continuous_apply i).comp LeftToRightAction.continuous_equiv_symm).continuousOn
+  refine (continuous_snd.comp_continuousOn he).comp (continuous_apply i).continuousOn
     fun x hx ↦ ?_
   exact (mem_torusModelBaseSet_iff k).1 hx i
 
@@ -291,18 +294,16 @@ private theorem continuousOn_op_smul_torusModelSection :
     ContinuousOn (fun q : (ι → ComplexProjectiveSpace n) × (ι → sphere (0 : ℂ) 1) ↦
       op q.2 • torusModelSection k q.1) (torusModelBaseSet n k ×ˢ univ) := by
   have h : ContinuousOn (fun q : (ι → ComplexProjectiveSpace n) × (ι → sphere (0 : ℂ) 1) ↦
-      fun i ↦ (q.2 i)⁻¹ • (hopfTrivialization (k i)).toOpenPartialHomeomorph.symm (q.1 i, 1))
+      fun i ↦ q.2 i • (hopfTrivialization (k i)).toOpenPartialHomeomorph.symm (q.1 i, 1))
       (torusModelBaseSet n k ×ˢ univ) := continuousOn_pi.2 fun i ↦
-    ((continuous_apply i).comp continuous_snd).inv.continuousOn.smul
+    ((continuous_apply i).comp continuous_snd).continuousOn.smul
       ((hopfTrivialization (k i)).toOpenPartialHomeomorph.continuousOn_symm.comp
         (((continuous_apply i).comp continuous_fst).prodMk continuous_const).continuousOn
         fun q hq ↦ (hopfTrivialization (k i)).mem_target.2
           (by simpa using (mem_torusModelBaseSet_iff k).1 hq.1 i))
-  refine (LeftToRightAction.continuous_equiv.comp_continuousOn h).congr fun q hq ↦ ?_
-  apply (LeftToRightAction.equiv _ _).symm.injective
+  refine h.congr fun q hq ↦ ?_
   ext1 i
-  simp only [LeftToRightAction.equiv_symm_op_smul, Function.comp_apply, Equiv.symm_apply_apply,
-    Pi.smul_apply', Pi.inv_apply, equiv_symm_torusModelSection]
+  simp only [torusModelRightAction_op_smul_apply, torusModelSection_apply]
   -- The Hopf section is the inverse Hopf chart at fibre coordinate `1`.
   exact congrArg _ ((hopfTrivialization_symm_apply ((mem_torusModelBaseSet_iff k).1 hq.1 i) 1).trans
     (one_smul _ _)).symm
@@ -323,24 +324,22 @@ theorem torusModelTrivialization_baseSet :
     (torusModelTrivialization (n := n) k).baseSet = torusModelBaseSet n k :=
   Continuous.baseSet_actionTrivializationOfSection ..
 
-/-- The torus coordinates of the chart of index `k` are the inverses of the coordinates of the
-Hopf charts. -/
+/-- The torus coordinates of the chart of index `k` are the coordinates of the Hopf charts. -/
 theorem torusModelTrivialization_apply {x : ET ι n}
     (hx : torusModelProj ι n x ∈ torusModelBaseSet n k) :
-    torusModelTrivialization k x = (torusModelProj ι n x,
-      fun i ↦ (hopfTrivialization (k i) ((LeftToRightAction.equiv _ _).symm x i)).2⁻¹) := by
+    torusModelTrivialization k x =
+      (torusModelProj ι n x, fun i ↦ (hopfTrivialization (k i) (x i)).2) := by
   rw [torusModelTrivialization, Continuous.actionTrivializationOfSection_apply]
   exact Prod.ext rfl (sectionCoord_torusModelSection k hx)
 
-/-- The chart of index `k` sends a point `(v_i)_i` over its base set to
-`([v_i]_i, (|(v_i)_{k i}| / (v_i)_{k i})_i)`. -/
-theorem torusModelTrivialization_equiv (v : ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1)
-    (hv : ∀ i, mk n (v i) ∈ affineOpen (k i)) :
-    torusModelTrivialization k (LeftToRightAction.equiv _ _ v) =
-      (fun i ↦ mk n (v i), fun i ↦ (sphereDirection 1 ((v i : EuclideanSpace ℂ _) (k i)))⁻¹) := by
-  rw [torusModelTrivialization_apply k (x := LeftToRightAction.equiv _ _ v)
-    ((mem_torusModelBaseSet_iff k).2 hv)]
-  simp
+/-- The chart of index `k` sends a point `x` over its base set to
+`([x_i]_i, ((x_i)_{k i} / |(x_i)_{k i}|)_i)`. -/
+theorem torusModelTrivialization_apply_of_forall_mem (x : ET ι n)
+    (hx : ∀ i, mk n (x i) ∈ affineOpen (k i)) :
+    torusModelTrivialization k x =
+      (fun i ↦ mk n (x i), fun i ↦ sphereDirection 1 ((x i : EuclideanSpace ℂ _) (k i))) := by
+  rw [torusModelTrivialization_apply k ((mem_torusModelBaseSet_iff k).2 hx)]
+  exact Prod.ext rfl (funext fun i ↦ by simp [hopfTrivialization_apply])
 
 /-- The inverse of the chart of index `k` sends `(b, t)` over its base set to the image of the
 section `torusModelSection k b` under the right action of `t`. -/
@@ -413,7 +412,7 @@ theorem coe_torusModelFiberAction_smul {b : ι → ComplexProjectiveSpace n}
   MapFiber.coe_smul (fun t x ↦ torusModelProj_op_smul t.unop x) t x
 
 /-- **The finite torus model is a principal bundle**: `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι` is a principal bundle
-for the torus `(S¹)^ι`, acting on the right by `x · t = t⁻¹ • x`. -/
+for the torus `(S¹)^ι`, acting on the right by `x · t = t • x`. -/
 scoped instance torusModelPrincipalBundle :
     PrincipalBundle (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) :=
   (torusModelAtlas ι n).principalBundle (fun t x ↦ torusModelProj_op_smul t.unop x)
@@ -430,32 +429,17 @@ variable (ι n)
 /-- The **inclusion of finite torus models** `(S²ⁿ⁺¹)^ι → (S²ⁿ⁺³)^ι`, appending a zero
 coordinate in every factor. -/
 def torusModelInclusion : ET ι n → ET ι (n + 1) :=
-  fun x ↦ LeftToRightAction.equiv _ _ fun i ↦
-    sphereInclusion n ((LeftToRightAction.equiv _ _).symm x i)
-
-@[simp]
-theorem torusModelInclusion_equiv (v : ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-    torusModelInclusion ι n (LeftToRightAction.equiv _ _ v) =
-      LeftToRightAction.equiv _ _ fun i ↦ sphereInclusion n (v i) :=
-  (rfl)
+  Pi.map fun _ ↦ sphereInclusion n
 
 /-- The factors of the inclusion of finite torus models are the sphere inclusions. -/
 @[simp]
-theorem equiv_symm_torusModelInclusion (x : ET ι n) :
-    (LeftToRightAction.equiv _ _).symm (torusModelInclusion ι n x) =
-      fun i ↦ sphereInclusion n ((LeftToRightAction.equiv _ _).symm x i) :=
-  Equiv.symm_apply_apply _ _
+theorem torusModelInclusion_apply (x : ET ι n) (i : ι) :
+    torusModelInclusion ι n x i = sphereInclusion n (x i) :=
+  (rfl)
 
 /-- The inclusion of finite torus models is a closed embedding. -/
-theorem isClosedEmbedding_torusModelInclusion : IsClosedEmbedding (torusModelInclusion ι n) := by
-  have h : torusModelInclusion ι n = LeftToRightAction.homeomorph _ _ ∘
-      Pi.map (fun _ ↦ sphereInclusion n) ∘ (LeftToRightAction.homeomorph _ _).symm := by
-    simp only [LeftToRightAction.coe_homeomorph, LeftToRightAction.coe_homeomorph_symm]
-    rfl
-  rw [h]
-  exact (LeftToRightAction.homeomorph _ _).isClosedEmbedding.comp <|
-    (IsClosedEmbedding.piMap fun _ ↦ isClosedEmbedding_sphereInclusion n).comp
-      (LeftToRightAction.homeomorph _ _).symm.isClosedEmbedding
+theorem isClosedEmbedding_torusModelInclusion : IsClosedEmbedding (torusModelInclusion ι n) :=
+  IsClosedEmbedding.piMap fun _ ↦ isClosedEmbedding_sphereInclusion n
 
 @[fun_prop]
 theorem continuous_torusModelInclusion : Continuous (torusModelInclusion ι n) :=
@@ -469,9 +453,8 @@ variable {ι n}
 /-- The inclusion of finite torus models is equivariant for the torus. -/
 theorem torusModelInclusion_op_smul (t : ι → sphere (0 : ℂ) 1) (x : ET ι n) :
     torusModelInclusion ι n (op t • x) = op t • torusModelInclusion ι n x := by
-  apply (LeftToRightAction.equiv _ _).symm.injective
   ext1 i
-  simp [LeftToRightAction.equiv_symm_op_smul, sphereInclusion_smul]
+  simp [sphereInclusion_smul]
 
 /-- The inclusion of finite torus models covers the coordinatewise inclusion
 `(CPⁿ)^ι → (CPⁿ⁺¹)^ι`. -/
@@ -479,6 +462,6 @@ theorem torusModelProj_torusModelInclusion (x : ET ι n) :
     torusModelProj ι (n + 1) (torusModelInclusion ι n x) =
       fun i ↦ inclusion n (torusModelProj ι n x i) := by
   ext i
-  simp [torusModelProj_apply, inclusion_mk]
+  simp [inclusion_mk]
 
 end TauCeti.ComplexProjectiveSpace
