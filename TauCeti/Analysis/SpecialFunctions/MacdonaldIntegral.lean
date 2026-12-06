@@ -10,6 +10,9 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
+import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.Beta
@@ -18,7 +21,9 @@ import TauCeti.Analysis.MellinTransform.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
@@ -76,6 +81,9 @@ the form
 
 which is the shape of the Laplace integral for Airy's function (DLMF 9.5.8).
 
+The Laplace integral on the right is holomorphic in `ζ` on the slit plane: there
+`|arg (t/ζ)| = |arg ζ|`, which keeps `2 + t/ζ` away from zero locally uniformly in `ζ`.
+
 ## Main results
 
 * `Complex.integrableOn_cpow_mul_exp_neg_add_div_Ioi` and
@@ -98,6 +106,8 @@ which is the shape of the Laplace integral for Airy's function (DLMF 9.5.8).
 * `Complex.integral_cpow_mul_exp_neg_add_div_Ioi_eq_integral_Ioi_one` and
   `Complex.integral_cpow_mul_exp_neg_add_div_Ioi_eq_integral_two_add`: the Laplace form of `Q_a`
   over `(1, ∞)`, and after the substitution `r = 1 + t/ζ`.
+* `Complex.analyticOnNhd_integral_exp_neg_mul_cpow_mul_two_add_div_cpow_Ioi`: the Laplace integral
+  `ζ ↦ ∫₀^∞ e^{-t} t^{a - 1/2} (2 + t/ζ)^{a - 1/2} dt` is holomorphic on the slit plane.
 
 ## References
 
@@ -625,5 +635,103 @@ theorem integral_cpow_mul_exp_neg_add_div_Ioi_eq_integral_two_add {a : ℂ}
     integral_Ioi_one_eq_integral_two_add hζ, two_cpow_one_sub]
   linear_combination (2 * √π / Gamma (a + 1 / 2) * Real.exp (-ζ) * ∫ t in Ioi (0 : ℝ),
     (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1 / 2) * (2 + (t : ℂ) / ζ) ^ (a - 1 / 2)) * h
+
+
+/-- On `[m, 2 + t/r]` with `m > 0`, `x^p` is at most `m^p + (2 + r⁻¹)^{p⁺} (1 + t^{p⁺})`, where
+`p⁺ = max p 0`: for `p ≤ 0` use the lower end, for `p ≥ 0` the upper end and
+`2 + t/r ≤ (2 + r⁻¹) max 1 t`. -/
+private theorem rpow_le_of_le_two_add_div {m r t x : ℝ} (p : ℝ) (hm : 0 < m) (hr : 0 < r)
+    (ht : 0 ≤ t) (hlo : m ≤ x) (hhi : x ≤ 2 + t / r) :
+    x ^ p ≤ m ^ p + (2 + r⁻¹) ^ max p 0 * (1 + t ^ max p 0) := by
+  have hm' := Real.rpow_nonneg hm.le p
+  have hK := Real.rpow_nonneg (by positivity : (0 : ℝ) ≤ 2 + r⁻¹) (max p 0)
+  have htq := Real.rpow_nonneg ht (max p 0)
+  rcases le_total p 0 with hp | hp
+  · nlinarith [Real.rpow_le_rpow_of_nonpos hm hlo hp]
+  rw [max_eq_left hp] at hK htq ⊢
+  have h1 := Real.rpow_le_rpow (hm.le.trans hlo) hhi hp
+  rcases le_total t 1 with ht1 | ht1
+  · have : (2 + t / r) ^ p ≤ (2 + r⁻¹) ^ p := by
+      gcongr
+      rw [div_eq_mul_inv]
+      nlinarith [inv_pos.2 hr]
+    nlinarith
+  · have : (2 + t / r) ^ p ≤ (2 + r⁻¹) ^ p * t ^ p := by
+      rw [← Real.mul_rpow (by positivity) ht]
+      gcongr
+      rw [div_eq_mul_inv]
+      nlinarith [inv_pos.2 hr]
+    nlinarith
+
+/-- If `|arg w| ≤ π - δ` with `δ ≥ 0` and `t > 0`, then `2 sin (δ/2) ≤ ‖2 + t/w‖`. -/
+private theorem two_mul_sin_le_norm_two_add_div {w : ℂ} {δ t : ℝ} (hδ : 0 ≤ δ)
+    (hw : |arg w| ≤ π - δ) (ht : 0 < t) : 2 * Real.sin (δ / 2) ≤ ‖2 + (t : ℂ) / w‖ := by
+  have h := sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ
+    (by rw [abs_arg_ofReal_div w ht]; exact hw) 2
+  rw [add_comm]
+  push_cast at h
+  have hsin := Real.sin_nonneg_of_nonneg_of_le_pi (x := δ / 2) (by linarith)
+    (by linarith [abs_nonneg (arg w), Real.pi_pos])
+  nlinarith [norm_nonneg ((t : ℂ) / w)]
+
+/-- **Holomorphy of the Laplace integral.** For `Re a > -1/2`, the Laplace integral
+`w ↦ ∫₀^∞ e^{-t} t^{a - 1/2} (2 + t/w)^{a - 1/2} dt` of
+`Complex.integral_cpow_mul_exp_neg_add_div_Ioi_eq_integral_two_add` is holomorphic on the slit
+plane. Near a point `w₀` of the slit plane, `|arg (t/w)| = |arg w|` stays below some `π - δ` and
+`‖w‖` stays above `‖w₀‖/2`, so `2 sin (δ/2) ≤ ‖2 + t/w‖ ≤ 2 + 2t/‖w₀‖` and the integrand is
+dominated by Gamma integrands. -/
+theorem analyticOnNhd_integral_exp_neg_mul_cpow_mul_two_add_div_cpow_Ioi {a : ℂ}
+    (ha : -(1 / 2) < a.re) :
+    AnalyticOnNhd ℂ (fun w : ℂ ↦ ∫ t in Ioi (0 : ℝ),
+      (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1 / 2) * (2 + t / w) ^ (a - 1 / 2)) slitPlane := by
+  set p := (a - 1 / 2).re with hpdef
+  have hp : -1 < p := by simp [hpdef]; linarith
+  have hG {s : ℝ} (hs : -1 < s) :
+      IntegrableOn (fun t : ℝ ↦ Real.exp (-t) * t ^ s) (Ioi 0) := by
+    simpa using Real.GammaIntegral_convergent (s := s + 1) (by linarith)
+  have hmem {w : ℂ} (hw : w ∈ slitPlane) {t : ℝ} (ht : 0 ≤ t) : 2 + (t : ℂ) / w ∈ slitPlane := by
+    exact_mod_cast TauCeti.ofReal_add_ofReal_div_mem_slitPlane two_pos ht hw
+  refine TauCeti.analyticOnNhd_integral_of_dominated isOpen_slitPlane
+    (fun w hw ↦ ContinuousOn.aestronglyMeasurable (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi)
+    (fun w₀ hw₀ ↦ ?_) ?_
+  · exact ((by fun_prop : Continuous fun t : ℝ ↦ (Real.exp (-t) : ℂ)).continuousAt.mul
+      ((continuousAt_ofReal_cpow_const t _ (Or.inr ht.ne')))).mul
+      ((continuousAt_const.add (continuous_ofReal.continuousAt.div_const w)).cpow
+        continuousAt_const (hmem hw ht.le)) |>.continuousWithinAt
+  · have harg₀ := abs_arg_lt_pi_of_mem_slitPlane hw₀
+    set δ := (π - |arg w₀|) / 2 with hδ
+    have hδ0 : 0 < δ := by linarith
+    have hm0 : 0 < 2 * Real.sin (δ / 2) := mul_pos two_pos <|
+      Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [abs_nonneg (arg w₀)])
+    have hr0 : 0 < ‖w₀‖ / 2 := half_pos (norm_pos_iff.2 (slitPlane_ne_zero hw₀))
+    set q := max p 0
+    refine ⟨{w | w ∈ slitPlane ∧ |arg w| < π - δ} ∩ {w | ‖w₀‖ / 2 < ‖w‖},
+      ((isOpen_slitPlane_inter_abs_arg_lt _).inter (isOpen_lt continuous_const
+        continuous_norm)).mem_nhds ⟨⟨hw₀, by linarith⟩, by simp [slitPlane_ne_zero hw₀]⟩,
+      fun t ↦ Real.exp (π * |(a - 1 / 2).im|) *
+        ((2 * Real.sin (δ / 2)) ^ p * (Real.exp (-t) * t ^ p) + (2 + (‖w₀‖ / 2)⁻¹) ^ q *
+          (Real.exp (-t) * t ^ p + Real.exp (-t) * t ^ (p + q))), ?_, ?_⟩
+    · exact (((hG hp).const_mul _).add (((hG hp).add
+        (hG (by linarith [le_max_right p 0]))).const_mul _)).const_mul _
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t) w ⟨⟨_, hwδ⟩, hwr⟩
+    have hlo := two_mul_sin_le_norm_two_add_div hδ0.le hwδ.le ht
+    have hhi : ‖2 + (t : ℂ) / w‖ ≤ 2 + t / (‖w₀‖ / 2) := by
+      refine (norm_add_le _ _).trans ?_
+      rw [norm_div, norm_real, Real.norm_of_nonneg ht.le, Complex.norm_two]
+      gcongr
+      exact le_of_lt hwr
+    have hpow := rpow_le_of_le_two_add_div p hm0 hr0 ht.le hlo hhi
+    rw [norm_mul, norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
+      norm_cpow_eq_rpow_re_of_pos ht, ← hpdef, Real.rpow_add ht]
+    calc Real.exp (-t) * t ^ p * ‖(2 + (t : ℂ) / w) ^ (a - 1 / 2)‖
+        ≤ Real.exp (-t) * t ^ p * (((2 * Real.sin (δ / 2)) ^ p + (2 + (‖w₀‖ / 2)⁻¹) ^ q *
+            (1 + t ^ q)) * Real.exp (π * |(a - 1 / 2).im|)) := by
+          gcongr
+          exact (norm_cpow_le_mul_exp _ _).trans (by gcongr)
+      _ = _ := by ring
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t) w hw
+    exact ((differentiableAt_const _).mul (((differentiableAt_const _).add
+      ((differentiableAt_const _).div differentiableAt_id (slitPlane_ne_zero hw))).cpow_const
+        (hmem hw ht.le))).differentiableWithinAt
 
 end Complex
