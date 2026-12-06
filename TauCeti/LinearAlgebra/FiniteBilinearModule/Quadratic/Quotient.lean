@@ -227,8 +227,8 @@ theorem orthogonalQuotient_toFiniteBilinearModule (H : AddSubgroup A) (hH : A.Is
 orthogonal quotient. -/
 noncomputable def orthogonalQuotientUnderlyingEquiv (A : FiniteQuadraticModule.{u})
     (H : AddSubgroup A) (hH : A.IsIsotropic H) :
-    A.orthogonalQuotient H hH ≃+ A.toFiniteBilinearModule.orthogonalQuotient H := by
-  rw [A.orthogonalQuotient_toFiniteBilinearModule H hH]
+    A.orthogonalQuotient H hH ≃+ A.toFiniteBilinearModule.orthogonalQuotient H :=
+  AddEquiv.refl _
 
 /-- The quotient map from `H^⊥` onto its induced quadratic quotient. -/
 noncomputable def orthogonalQuotientMk (H : AddSubgroup A) (hH : A.IsIsotropic H) :
@@ -256,10 +256,8 @@ theorem orthogonalQuotientUnderlyingEquiv_orthogonalQuotientMk (H : AddSubgroup 
     (hH : A.IsIsotropic H) (x : A.toFiniteBilinearModule.orthogonalComplement H) :
     A.orthogonalQuotientUnderlyingEquiv H hH (A.orthogonalQuotientMk H hH x) =
       A.toFiniteBilinearModule.orthogonalQuotientMk H x := by
-  unfold orthogonalQuotientUnderlyingEquiv FiniteQuadraticModule.orthogonalQuotientMk
-  unfold quotientOfLeQuadraticRadicalMk
-  rw [A.toFiniteBilinearModule.orthogonalQuotientMk_apply]
-  exact Submodule.mkQ_apply _ _
+  rw [orthogonalQuotientMk_apply, FiniteBilinearModule.orthogonalQuotientMk_apply]
+  rfl
 
 /-- The inverse equivalence from the underlying bilinear orthogonal quotient commutes with the
 quotient maps. -/
@@ -269,9 +267,8 @@ theorem orthogonalQuotientUnderlyingEquiv_symm_orthogonalQuotientMk (H : AddSubg
     (A.orthogonalQuotientUnderlyingEquiv H hH).symm
         (A.toFiniteBilinearModule.orthogonalQuotientMk H x) =
       A.orthogonalQuotientMk H hH x := by
-  apply (A.orthogonalQuotientUnderlyingEquiv H hH).injective
-  rw [AddEquiv.apply_symm_apply,
-    A.orthogonalQuotientUnderlyingEquiv_orthogonalQuotientMk]
+  rw [orthogonalQuotientMk_apply, FiniteBilinearModule.orthogonalQuotientMk_apply]
+  rfl
 
 /-- The quadratic form on `H^⊥ / H` is represented by the original quadratic form. -/
 @[simp]
@@ -396,13 +393,14 @@ private theorem orthogonalQuotientAddEquiv_mk (f : Isometry A B)
     (x : A.toFiniteBilinearModule.orthogonalComplement H) :
     f.orthogonalQuotientAddEquiv hH h (A.orthogonalQuotientMk H hH x) =
       B.orthogonalQuotientMk K (f.isIsotropic_of_map_eq hH h)
-        ⟨_, f.toFiniteBilinearModule.map_mem_orthogonalComplement_of_map_eq
-          (by simpa only [toFiniteBilinearModule_toAddEquiv] using h) x.property⟩ := by
+        ⟨f x, h ▸ f.mem_orthogonalComplement_map_iff.mpr (by simp)⟩ := by
   rw [orthogonalQuotientAddEquiv, AddEquiv.trans_apply, AddEquiv.trans_apply,
     orthogonalQuotientUnderlyingEquiv_orthogonalQuotientMk,
     FiniteBilinearModule.Isometry.coe_toAddEquiv,
     FiniteBilinearModule.Isometry.orthogonalQuotientEquiv_orthogonalQuotientMk,
     orthogonalQuotientUnderlyingEquiv_symm_orthogonalQuotientMk]
+  apply congrArg (B.orthogonalQuotientMk K _)
+  exact Subtype.ext (congrArg (fun e : A ≃+ B => e x.val) f.toFiniteBilinearModule_toAddEquiv)
 
 /-- **Transport of an orthogonal quotient along an isometry.** An isometry `f : A ≅ B` of finite
 quadratic modules carrying a quadratic-isotropic subgroup `H` of `A` onto `K` induces an isometry
@@ -415,12 +413,7 @@ noncomputable def orthogonalQuotientEquiv (f : Isometry A B) {H : AddSubgroup A}
   map_app' q := by
     induction q using orthogonalQuotient_induction_on with
     | mk x =>
-      rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, AddEquiv.coe_toIntLinearEquiv,
-        orthogonalQuotientAddEquiv_mk, B.orthogonalQuotient_quadratic_mk,
-        A.orthogonalQuotient_quadratic_mk]
-      rw [Subtype.coe_mk, ← FiniteBilinearModule.Isometry.coe_toAddEquiv,
-        toFiniteBilinearModule_toAddEquiv]
-      exact f.map_app x.val
+      simp [orthogonalQuotientAddEquiv_mk, f.map_app]
 
 /-- **The representative formula for a transported orthogonal quotient.** The transported
 isometry sends the class of `x ∈ H⊥` to the class of `f x ∈ K⊥`. -/
@@ -431,15 +424,9 @@ theorem orthogonalQuotientEquiv_orthogonalQuotientMk (f : Isometry A B)
     (x : A.toFiniteBilinearModule.orthogonalComplement H) :
     f.orthogonalQuotientEquiv hH h (A.orthogonalQuotientMk H hH x) =
       B.orthogonalQuotientMk K (f.isIsotropic_of_map_eq hH h)
-        ⟨f (x : A), by
-          have hc := f.toFiniteBilinearModule.map_orthogonalComplement (H := H)
-          rw [toFiniteBilinearModule_toAddEquiv, h] at hc
-          rw [← hc]
-          exact ⟨x.val, x.property, rfl⟩⟩ := by
-  rw [← QuadraticMap.IsometryEquiv.coe_toLinearEquiv, orthogonalQuotientEquiv]
-  rw [AddEquiv.coe_toIntLinearEquiv, orthogonalQuotientAddEquiv_mk]
-  apply congrArg (B.orthogonalQuotientMk K _)
-  exact Subtype.ext (congrArg (fun e : A ≃+ B => e x.val) f.toFiniteBilinearModule_toAddEquiv)
+        ⟨f x, h ▸ f.mem_orthogonalComplement_map_iff.mpr (by simp)⟩ := by
+  simpa only [← QuadraticMap.IsometryEquiv.coe_toLinearEquiv, orthogonalQuotientEquiv,
+    AddEquiv.coe_toIntLinearEquiv] using f.orthogonalQuotientAddEquiv_mk hH h x
 
 /-- **The inverse representative formula for a transported orthogonal quotient.** The inverse
 transport sends the class of `y ∈ K⊥` to the class of `f.symm y ∈ H⊥`. -/
@@ -451,27 +438,8 @@ theorem orthogonalQuotientEquiv_symm_orthogonalQuotientMk (f : Isometry A B)
     (f.orthogonalQuotientEquiv hH h).symm
         (B.orthogonalQuotientMk K (f.isIsotropic_of_map_eq hH h) y) =
       A.orthogonalQuotientMk H hH
-        ⟨f.symm (y : B), by
-          apply (AddSubgroup.mem_map_equiv (f := f.toAddEquiv) (K :=
-            A.toFiniteBilinearModule.orthogonalComplement H) (x := (y : B))).mp
-          have hcomp :
-              (A.toFiniteBilinearModule.orthogonalComplement H).map f.toAddEquiv =
-                B.toFiniteBilinearModule.orthogonalComplement (H.map f.toAddEquiv) := by
-            simpa only [toFiniteBilinearModule_toAddEquiv] using
-              f.toFiniteBilinearModule.map_orthogonalComplement (H := H)
-          -- `mem_map_equiv` leaves the additive equivalence coerced through its monoid hom;
-          -- normalize that coercion before rewriting with the subgroup equality.
-          change (y : B) ∈
-            (A.toFiniteBilinearModule.orthogonalComplement H).map f.toAddEquiv
-          rw [hcomp, h]
-          exact y.property⟩ := by
-  refine (Equiv.symm_apply_eq
-    (f.orthogonalQuotientEquiv hH h).toLinearEquiv.toEquiv).mpr ?_
-  -- `Equiv.symm_apply_eq` exposes the `toEquiv` coercion; normalize it to the isometry coercion
-  -- so the public forward representative formula applies.
-  change B.orthogonalQuotientMk K (f.isIsotropic_of_map_eq hH h) y =
-    f.orthogonalQuotientEquiv hH h
-      (A.orthogonalQuotientMk H hH ⟨f.symm (y : B), _⟩)
+        ⟨f.symm y, f.mem_orthogonalComplement_map_iff.mp (h.symm ▸ y.property)⟩ := by
+  apply (f.orthogonalQuotientEquiv hH h).symm_apply_eq.mpr
   rw [orthogonalQuotientEquiv_orthogonalQuotientMk]
   congr 1
   exact Subtype.ext (f.apply_symm_apply (y : B)).symm

@@ -373,6 +373,17 @@ def toFiniteBilinearModule (f : Isometry A B) :
 theorem toFiniteBilinearModule_toAddEquiv (f : Isometry A B) :
     f.toFiniteBilinearModule.toAddEquiv = f.toAddEquiv := (rfl)
 
+/-- An element is orthogonal to the image of a subgroup under a quadratic isometry exactly
+when its inverse image is orthogonal to the subgroup. -/
+theorem mem_orthogonalComplement_map_iff (f : Isometry A B) {H : AddSubgroup A} {y : B} :
+    y ∈ B.toFiniteBilinearModule.orthogonalComplement (H.map f.toAddEquiv) ↔
+      f.symm y ∈ A.toFiniteBilinearModule.orthogonalComplement H := by
+  have h := f.toFiniteBilinearModule.map_orthogonalComplement (H := H)
+  rw [toFiniteBilinearModule_toAddEquiv] at h
+  rw [← h]
+  exact AddSubgroup.mem_map_equiv (f := f.toAddEquiv)
+    (K := A.toFiniteBilinearModule.orthogonalComplement H) (x := y)
+
 /-- Nondegeneracy transfers along a quadratic isometry. -/
 theorem isNondegenerate (f : Isometry A B) (hA : A.IsNondegenerate) : B.IsNondegenerate :=
   f.toFiniteBilinearModule.isNondegenerate hA
