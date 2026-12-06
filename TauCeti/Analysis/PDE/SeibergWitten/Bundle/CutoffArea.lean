@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent
-public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Pairing
 
 /-!
 # Pairings of the cutoff current with closed forms
@@ -27,7 +27,8 @@ the line: it equals `-∫_M f' ∧ ζ` for the curvature form `f'` of any unitar
   of an exact form with a compactly supported closed form integrates to zero on a manifold without
   boundary (`TauCeti.integralTopForm_wedge_eq_zero_of_mem_exactForms`), so
   `∫_M f' ∧ ζ = ∫_M f ∧ ζ`
-  (`CovariantDerivative.IsHermitianLine.integralTopForm_lineCurvatureForm_wedge_eq`).
+  (`CovariantDerivative.IsHermitianLine.integralTopForm_lineCurvatureForm_wedge_eq`, in
+  `Curvature/HermitianLine/Pairing.lean`).
 * **The cutoff current.** `Θ + f = d(χ(|α|²) τ)` is exact, so `∫_M Θ ∧ ζ = -∫_M f ∧ ζ`
   (`CovariantDerivative.IsHermitianLine.integralTopForm_cutoffCurrent_wedge_eq_neg`), and the
   pairing is the same for any two sections, cutoffs and unitary connections
@@ -44,8 +45,6 @@ bound.
 
 ## Main results
 
-* `CovariantDerivative.IsHermitianLine.integralTopForm_lineCurvatureForm_wedge_eq`:
-  `∫_M f' ∧ ζ = ∫_M f ∧ ζ` for the curvature forms of any two unitary connections.
 * `CovariantDerivative.IsHermitianLine.integralTopForm_cutoffCurrent_wedge_eq_neg`:
   `∫_M Θ ∧ ζ = -∫_M f' ∧ ζ` for the curvature form `f'` of any unitary connection.
 * `CovariantDerivative.IsHermitianLine.integralTopForm_cutoffCurrent_wedge_eq`: the pairing of the
@@ -77,27 +76,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ F V]
   {cov cov' : CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
   [ContMDiffCovariantDerivative cov' ∞] {J : Π x : M, V x →L[ℝ] V x} {l : ℕ}
-
-/-- **The pairing of the curvature form with a compactly supported closed form does not depend on
-the unitary connection**: on an oriented manifold without boundary, the curvature forms `f` and
-`f'` of two unitary connections on a Hermitian line satisfy `∫_M f' ∧ ζ = ∫_M f ∧ ζ` for every
-compactly supported closed form `ζ`. -/
-theorem integralTopForm_lineCurvatureForm_wedge_eq (hL : cov.IsHermitianLine J)
-    (hL' : cov'.IsHermitianLine J) (o : Manifold.Orientation I M (Fin (2 + l)))
-    {ζ : SmoothForm I M ℝ l} (hζ : ζ ∈ compactlySupportedClosedForms I M l) :
-    integralTopForm o ((cov'.lineCurvatureForm J).wedge ζ.val) =
-      integralTopForm o ((cov.lineCurvatureForm J).wedge ζ.val) := by
-  let f' : SmoothForm I M ℝ 2 := ⟨_, hL'.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
-  let f : SmoothForm I M ℝ 2 := ⟨_, hL.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
-  let θ : SmoothForm I M ℝ 1 :=
-    ⟨_, (hL'.isSmoothForm_lineDifferenceForm hL).mem_smoothBundleForms⟩
-  -- The curvature forms differ by the exterior derivative of the difference form.
-  have hexact : f' - f ∈ exactForms I M 2 := by
-    rw [exactForms_succ]
-    refine ⟨θ, Subtype.ext ?_⟩
-    simp only [θ, f', f, mextDerivₗ_apply, Submodule.coe_sub]
-    rw [hL'.lineCurvatureForm_eq_add_mextDeriv hL, add_sub_cancel_left]
-  exact integralTopForm_wedge_eq_of_sub_mem_exactForms o hexact hζ
 
 /-- **The pairing of the cutoff current with a compactly supported closed form.** On an oriented
 manifold without boundary, the cutoff current `Θ = d(χ(|α|²) τ) - f` of a smooth section `α` of a
