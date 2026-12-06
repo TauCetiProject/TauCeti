@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Span
+public import TauCeti.Algebra.Group.Idempotent
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 
 /-!
@@ -53,7 +54,6 @@ indecomposability of the left ideal it generates.
   (`TauCeti.isIndecomposableModule_iff_isLocalRing_end`) read through the previous theorem.
 * `TauCeti.isPrimitiveIdempotent_one_iff` and `TauCeti.isPrimitiveIdempotent_one`: `1` is primitive
   exactly when the ring has no idempotents besides `0` and `1`, which holds in a local ring.
-* `IsIdempotentElem.prodMk`: a pair of idempotents is an idempotent of the product.
 * `TauCeti.IsPrimitiveIdempotent.prodMk_zero` and `TauCeti.IsPrimitiveIdempotent.zero_prodMk`:
   `(e, 0)` and `(0, e)` are primitive in `R × S` when `e` is primitive in the corresponding factor.
 
@@ -404,11 +404,6 @@ theorem _root_.IsIdempotentElem.isCompl_span_singleton_one_sub {y : A} (hy : IsI
 end Ring
 
 universe w
-
-/-- A pair of idempotents is an idempotent of the product. -/
-theorem _root_.IsIdempotentElem.prodMk {M : Type u} {N : Type w} [Mul M] [Mul N] {a : M} {b : N}
-    (ha : IsIdempotentElem a) (hb : IsIdempotentElem b) : IsIdempotentElem (a, b) :=
-  Prod.ext ha.eq hb.eq
 
 namespace IsPrimitiveIdempotent
 
