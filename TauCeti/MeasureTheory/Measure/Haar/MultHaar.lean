@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Group.Arithmetic
 
 /-!
@@ -57,7 +58,10 @@ Integrating against `dt / t` is integrating `t⁻¹ f(t)` over `(0, ∞)`
 absolutely continuous (`TauCeti.multHaar_absolutelyContinuous_volume_Ioi`,
 `TauCeti.volume_Ioi_absolutelyContinuous_multHaar`) and share the same almost-everywhere filter
 (`TauCeti.ae_multHaar_eq_ae_volume_Ioi`), converting `Lᵖ(0, ∞)` seminorms into weighted
-`Lᵖ(dt / t)` seminorms (`TauCeti.eLpNorm_volume_Ioi_eq_eLpNorm_multHaar`). The `p`-th power of an
+`Lᵖ(dt / t)` seminorms (`TauCeti.eLpNorm_volume_Ioi_eq_eLpNorm_multHaar`). An interval `[a, b]`
+with `0 < a` has finite mass (`TauCeti.multHaar_Icc_lt_top`), so for `1 ≤ p` a function with
+`t ↦ t ^ c ‖f(t)‖` in `Lᵖ(dt / t)` on `[a, b]` is integrable on it
+(`TauCeti.integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm`). The `p`-th power of an
 `Lᵖ(dt / t)` seminorm is an integral over `(0, ∞)`, with the weight `t ^ (a p - 1)` for
 `t ↦ t ^ a f(t)` (`TauCeti.eLpNorm_multHaar_rpow_eq_setLIntegral`,
 `TauCeti.eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral`), so bounds between such seminorms become
@@ -138,6 +142,26 @@ theorem multHaar_Icc {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     simp [Real.log_le_iff_le_exp ha, Real.le_log_iff_exp_le (ha.trans_le hab)]
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Icc, hpre, Real.volume_Icc]
 
+/-- `dt / t` gives every interval `[a, b]` with `0 < a` finite mass. -/
+theorem multHaar_Icc_lt_top {a : ℝ} (ha : 0 < a) (b : ℝ) : multHaar (Icc a b) < ⊤ :=
+  (measure_mono (Icc_subset_Icc_right (le_max_left b a))).trans_lt
+    (by rw [multHaar_Icc ha (le_max_right b a)]; exact ENNReal.ofReal_lt_top)
+
+/-- For `1 ≤ p` and an interval `[a, b]` with `0 < a`, a function `f` that is a.e. strongly
+measurable on `[a, b]` and whose power-weighted norm `t ^ c ‖f t‖` is in `L^p(dt / t)` on `[a, b]`
+for some real `c` is integrable for `dt / t` on `[a, b]`: the interval has finite mass and the
+weight `t ^ c` is bounded away from zero there. -/
+theorem integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {p : ℝ≥0∞} {c a b : ℝ} (hp : 1 ≤ p) (ha : 0 < a)
+    (hf : AEStronglyMeasurable f (multHaar.restrict (Icc a b)))
+    (hg : MemLp (fun t ↦ t ^ c * ‖f t‖) p (multHaar.restrict (Icc a b))) :
+    IntegrableOn f (Icc a b) multHaar := by
+  have : IsFiniteMeasure (multHaar.restrict (Icc a b)) :=
+    isFiniteMeasure_restrict.2 (multHaar_Icc_lt_top ha b).ne
+  refine ((hg.integrable hp).const_mul (max (a ^ (-c)) (b ^ (-c)))).mono' hf ?_
+  filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
+  simpa only [neg_neg] using Real.le_max_rpow_mul_rpow_neg_mul ha ht (-c) (norm_nonneg (f t))
+
 /-- `dt / t` gives an interval `[a, b)` with `0 < a ≤ b` mass `log b - log a`. -/
 theorem multHaar_Ico {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     multHaar (Ico a b) = ENNReal.ofReal (Real.log b - Real.log a) := by
@@ -162,6 +186,18 @@ theorem multHaar_Iic_zero : multHaar (Iic 0) = 0 := by
 /-- `dt / t`-almost every point is positive. -/
 theorem ae_pos_multHaar : ∀ᵐ t ∂multHaar, 0 < t :=
   ae_iff.2 (by simp only [not_lt]; exact multHaar_Iic_zero)
+
+/-- `dt / t`-almost every `t` lies in `[1 / (n + 1), n + 1]` for all large `n`. -/
+theorem ae_eventually_mem_Icc_inv_natCast_add_one_multHaar :
+    ∀ᵐ t ∂multHaar, ∀ᶠ n : ℕ in Filter.atTop, t ∈ Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1) := by
+  filter_upwards [ae_pos_multHaar] with t ht
+  have hinv : ∀ᶠ n : ℕ in Filter.atTop, ((n : ℝ) + 1)⁻¹ ≤ t := by
+    simpa only [one_div] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually
+      (eventually_le_nhds ht)
+  have hle : ∀ᶠ n : ℕ in Filter.atTop, t ≤ (n : ℝ) + 1 :=
+    (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).eventually_ge_atTop t
+  filter_upwards [hinv, hle] with n h₁ h₂
+  exact ⟨h₁, h₂⟩
 
 /-- Restricting `dt / t` to an upper ray with nonpositive cutoff leaves it unchanged. -/
 @[simp]
