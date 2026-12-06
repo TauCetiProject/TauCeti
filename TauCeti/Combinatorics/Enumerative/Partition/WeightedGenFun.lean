@@ -68,8 +68,9 @@ theorem constantCoeff_distinctPartGenFun {R : Type*} [Semiring R] (a : R) :
   simp [distincts]
 
 /-- A bound at least the coefficient degree permits every partition of that degree. -/
-theorem coeff_partCountGenFun_eq_bounded {R : Type*} [Semiring R] (a : R) {n k : ℕ}
-    (h : n ≤ k) : coeff n (partCountGenFun a) = coeff n (boundedPartGenFun a k) := by
+theorem coeff_partCountGenFun_eq_coeff_boundedPartGenFun {R : Type*} [Semiring R]
+    (a : R) {n k : ℕ} (h : n ≤ k) :
+    coeff n (partCountGenFun a) = coeff n (boundedPartGenFun a k) := by
   rw [coeff_partCountGenFun, coeff_boundedPartGenFun, restricted, filter_true_of_mem]
   intro p _ i hi
   exact (p.le_of_mem_parts hi).trans h
@@ -80,7 +81,7 @@ theorem partCountGenFun_mul_formalQPochhammerTail {R : Type*} [CommRing R] (a : 
   apply eq_of_forall_jet_eq
   intro D
   have h₁ : jet R D (partCountGenFun a) = jet R D (boundedPartGenFun a D) :=
-    jet_eq_jet_iff.mpr fun _ hn ↦ coeff_partCountGenFun_eq_bounded a hn.le
+    jet_eq_jet_iff.mpr fun _ hn ↦ coeff_partCountGenFun_eq_coeff_boundedPartGenFun a hn.le
   have h₂ : jet R D (formalQPochhammerTail a) = jet R D (qPochhammer (C a * X) X D) :=
     jet_eq_jet_iff.mpr fun _ hn ↦ coeff_formalQPochhammerTail_of_le a hn.le
   rw [map_mul, h₁, h₂, ← map_mul, boundedPartGenFun_mul_qPochhammer]
