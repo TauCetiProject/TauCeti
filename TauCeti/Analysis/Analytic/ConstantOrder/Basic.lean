@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import TauCeti.Analysis.Analytic.Constructions
 public import TauCeti.Analysis.Analytic.IntervalIntegral
 import TauCeti.Analysis.Normed.Operator.Prod
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -32,8 +33,14 @@ The version with `m ≤` the order in place of equality, and no condition on `u`
 `AnalyticAt.eventually_natCast_le_analyticOrderAt_iff`. It rests on Hadamard's lemma in a
 distinguished variable (`AnalyticAt.exists_eventuallyEq_sub_smul`): a function analytic at
 `(x₀, y₀)` that vanishes on `y = y₀` near `x₀` is `(y - y₀) • H` near `(x₀, y₀)` with `H` analytic.
-Applied in both variables, it shows that a function of two variables vanishing on two crossing
-lines is divisible by the product of their equations
+This is the scalar case of Hadamard's lemma with a variable `y` in any normed space
+(`AnalyticAt.exists_eventuallyEq_apply_sub`), where the quotient `H (x, y)` is a continuous linear
+map applied to `y - y₀`. Taking for `x` and `y` the components of a vector along the range and the
+kernel of a continuous projection `P`, a function vanishing on the range of `P` is `H w (w - P w)`
+(`AnalyticAt.exists_eventuallyEq_apply_sub_of_isIdempotentElem`); this is the form in which the
+lemma applies to analytic functions vanishing on a coordinate subspace. Applied in both
+variables, the scalar lemma shows that a function of two variables vanishing on two crossing lines
+is divisible by the product of their equations
 (`AnalyticAt.exists_eventuallyEq_mul_smul`). After straightening, the same holds along the graph
 `y = g x` of an analytic function: a function vanishing there is `(y - g x) • H`
 (`AnalyticAt.exists_eventuallyEq_sub_smul_of_graph`). In particular a function of `(b, x, y)`
@@ -75,24 +82,53 @@ end NontriviallyNormedField
 variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
 
-/-- **Hadamard's lemma** in a distinguished variable: a function `G` analytic at `(x₀, y₀)` that
-vanishes on the hyperplane `y = y₀` near `x₀` is `(y - y₀) • H (x, y)` near `(x₀, y₀)`, with `H`
-analytic at `(x₀, y₀)`. -/
-theorem AnalyticAt.exists_eventuallyEq_sub_smul {G : E × 𝕜 → F} {x₀ : E} {y₀ : 𝕜}
-    (hG : AnalyticAt 𝕜 G (x₀, y₀)) (h0 : ∀ᶠ x in 𝓝 x₀, G (x, y₀) = 0) :
-    ∃ H : E × 𝕜 → F, AnalyticAt 𝕜 H (x₀, y₀) ∧
-      ∀ᶠ p in 𝓝 (x₀, y₀), G p = (p.2 - y₀) • H p := by
+/-- The segment identity behind Hadamard's lemma with a vector variable: if `G` is analytic along
+the segment from `(x, y₀)` to `(x, y)` and vanishes at `(x, y₀)`, then `G (x, y)` is the integral
+over `t ∈ [0, 1]` of the derivative of `G` at `(x, y₀ + t • (y - y₀))` in the direction
+`(0, y - y₀)`. -/
+private theorem eq_intervalIntegral_fderiv_apply [NormedSpace ℝ F]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {G : E × E' → F} {x : E} {y₀ y : E'}
+    (hG : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt 𝕜 G (x, y₀ + (t : 𝕜) • (y - y₀))) (h0 : G (x, y₀) = 0) :
+    G (x, y) = ∫ t in (0 : ℝ)..1, fderiv 𝕜 G (x, y₀ + (t : 𝕜) • (y - y₀)) (0, y - y₀) := by
+  have hcont : ContinuousOn (fun t : ℝ ↦ fderiv 𝕜 G (x, y₀ + (t : 𝕜) • (y - y₀))) (Icc 0 1) :=
+    fun t ht ↦ (ContinuousAt.comp (f := fun t : ℝ ↦ ((x, y₀ + (t : 𝕜) • (y - y₀)) : E × E'))
+      (hG t ht).fderiv.continuousAt (by fun_prop)).continuousWithinAt
+  -- the fundamental theorem of calculus along the segment
+  have hFTC := intervalIntegral.integral_unitInterval_deriv_eq_sub
+    (f := fun s : 𝕜 ↦ G (x, y₀ + s • (y - y₀)))
+    (f' := fun s ↦ fderiv 𝕜 G (x, y₀ + s • (y - y₀)) (0, y - y₀)) (z₀ := 0) (z₁ := 1)
+    (by simpa [RCLike.real_smul_eq_coe_mul] using
+      hcont.clm_apply (continuousOn_const (c := ((0 : E), y - y₀))))
+    (fun t ht ↦ by
+      rw [show (0 + t • (1 : 𝕜)) = (t : 𝕜) by simp [RCLike.real_smul_eq_coe_mul]]
+      simpa [Function.comp_def] using
+        (hG t ht).differentiableAt.hasFDerivAt.comp_hasDerivAt (t : 𝕜)
+          ((hasDerivAt_const _ x).prodMk
+            ((HasDerivAt.smul_const (hasDerivAt_id (t : 𝕜)) (y - y₀)).const_add y₀)))
+  simpa [h0, RCLike.real_smul_eq_coe_mul] using hFTC.symm
+
+/-- **Hadamard's lemma** with a vector variable: a function `G` analytic at `(x₀, y₀)` that
+vanishes on the slice `y = y₀` near `x₀` is `H (x, y) (y - y₀)` near `(x₀, y₀)`, for a map `H`
+into continuous linear maps which is analytic at `(x₀, y₀)` and equals there the partial derivative
+of `G` in `y`. -/
+theorem AnalyticAt.exists_eventuallyEq_apply_sub {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] {G : E × E' → F} {x₀ : E} {y₀ : E'} (hG : AnalyticAt 𝕜 G (x₀, y₀))
+    (h0 : ∀ᶠ x in 𝓝 x₀, G (x, y₀) = 0) :
+    ∃ H : E × E' → E' →L[𝕜] F, AnalyticAt 𝕜 H (x₀, y₀) ∧
+      H (x₀, y₀) = (fderiv 𝕜 G (x₀, y₀)).comp (.inr 𝕜 E E') ∧
+      ∀ᶠ p in 𝓝 (x₀, y₀), G p = H p (p.2 - y₀) := by
   let : NormedSpace ℝ F := .restrictScalars ℝ 𝕜 F
   have : IsScalarTower ℝ 𝕜 F := .restrictScalars ℝ 𝕜 F
-  -- `K` is the partial derivative of `G` in the distinguished variable
-  set K : E × 𝕜 → F := fun p ↦ fderiv 𝕜 G p (0, 1) with hK
-  have hKa {z : E × 𝕜} (hz : AnalyticAt 𝕜 G z) : AnalyticAt 𝕜 K z :=
-    ((ContinuousLinearMap.apply 𝕜 F ((0 : E), (1 : 𝕜))).analyticAt _).comp hz.fderiv
-  -- `L t` scales the distinguished variable by `t`
-  set L : ℝ → (E × 𝕜) →L[𝕜] (E × 𝕜) := fun t ↦
-    (ContinuousLinearMap.inl 𝕜 E 𝕜).comp (ContinuousLinearMap.fst 𝕜 E 𝕜) +
-      (t : 𝕜) • (ContinuousLinearMap.inr 𝕜 E 𝕜).comp (ContinuousLinearMap.snd 𝕜 E 𝕜) with hL
-  have hLapply (t : ℝ) (w : E × 𝕜) : L t w = (w.1, t * w.2) := by
+  -- `K` is the partial derivative of `G` in the variable `y`
+  set K : E × E' → E' →L[𝕜] F := fun p ↦ (fderiv 𝕜 G p).comp (.inr 𝕜 E E') with hK
+  have hKa {z : E × E'} (hz : AnalyticAt 𝕜 G z) : AnalyticAt 𝕜 K z :=
+    (((ContinuousLinearMap.compL 𝕜 E' (E × E') F).flip (.inr 𝕜 E E')).analyticAt _).comp
+      hz.fderiv
+  -- `L t` scales the variable `y` by `t`
+  set L : ℝ → (E × E') →L[𝕜] (E × E') := fun t ↦
+    (ContinuousLinearMap.inl 𝕜 E E').comp (ContinuousLinearMap.fst 𝕜 E E') +
+      (t : 𝕜) • (ContinuousLinearMap.inr 𝕜 E E').comp (ContinuousLinearMap.snd 𝕜 E E') with hL
+  have hLapply (t : ℝ) (w : E × E') : L t w = (w.1, (t : 𝕜) • w.2) := by
     ext <;> simp [hL]
   have hLc : Continuous L := by
     rw [hL]
@@ -102,31 +138,68 @@ theorem AnalyticAt.exists_eventuallyEq_sub_smul {G : E × 𝕜 → F} {x₀ : E}
       (by rw [RCLike.norm_ofReal, abs_of_nonneg ht.1]; exact ht.2)
   refine ⟨fun z ↦ ∫ t in (0 : ℝ)..1, K ((x₀, y₀) + L t (z - (x₀, y₀))),
     (hKa hG).intervalIntegral_comp hLc.aestronglyMeasurable (.of_forall fun t ht ↦
-      hL1 t <| Ioc_subset_Icc_self <| by rwa [uIoc_of_le zero_le_one] at ht), ?_⟩
-  -- on a ball about `(x₀, y₀)`, `G` is analytic and vanishes on the hyperplane
-  have hev : ∀ᶠ z in 𝓝 (x₀, y₀), AnalyticAt 𝕜 G z ∧ G (z.1, y₀) = 0 :=
-    hG.eventually_analyticAt.and ((continuous_fst.tendsto (x₀, y₀)).eventually h0)
-  obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hev
+      hL1 t <| Ioc_subset_Icc_self <| by rwa [uIoc_of_le zero_le_one] at ht), by simp [hK], ?_⟩
+  -- on a ball about `(x₀, y₀)`, `G` is analytic and vanishes on the slice
+  obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff_ball.1
+    (hG.eventually_analyticAt.and ((continuous_fst.tendsto (x₀, y₀)).eventually h0))
   filter_upwards [Metric.ball_mem_nhds (x₀, y₀) hρ] with ⟨x, y⟩ hz
   -- the segment from `(x, y₀)` to `(x, y)` stays in the ball
   have hmem (t : ℝ) (ht : t ∈ Icc 0 1) :
-      ((x, y₀ + t • (y - y₀)) : E × 𝕜) ∈ Metric.ball (x₀, y₀) ρ := by
+      ((x, y₀ + (t : 𝕜) • (y - y₀)) : E × E') ∈ Metric.ball (x₀, y₀) ρ := by
     rw [← ball_prod_same] at hz ⊢
-    exact ⟨hz.1, (convex_ball y₀ ρ).add_smul_sub_mem (Metric.mem_ball_self hρ) hz.2 ht⟩
-  -- the fundamental theorem of calculus along the segment
-  have hFTC := intervalIntegral.integral_unitInterval_deriv_eq_sub (f := fun s ↦ G (x, s))
-    (f' := fun s ↦ K (x, s)) (z₀ := y₀) (z₁ := y - y₀)
-    (fun t ht ↦ (ContinuousAt.comp (f := fun t : ℝ ↦ ((x, y₀ + t • (y - y₀)) : E × 𝕜))
-      (hKa (hball _ (hmem t ht)).1).continuousAt (by fun_prop)).continuousWithinAt)
-    (fun t ht ↦ by
-      simpa [hK, Function.comp_def] using
-        (hball _ (hmem t ht)).1.differentiableAt.hasFDerivAt.comp_hasDerivAt
-          (y₀ + t • (y - y₀)) ((hasDerivAt_const _ x).prodMk (hasDerivAt_id _)))
-  rw [add_sub_cancel, (hball _ hz).2, sub_zero] at hFTC
-  rw [← hFTC]
-  congr 1
+    refine ⟨hz.1, ?_⟩
+    rw [mem_ball_iff_norm, add_sub_cancel_left, norm_smul, RCLike.norm_ofReal, abs_of_nonneg ht.1]
+    exact (mul_le_of_le_one_left (norm_nonneg _) ht.2).trans_lt (mem_ball_iff_norm.1 hz.2)
+  have hcont : ContinuousOn (fun t : ℝ ↦ K (x, y₀ + (t : 𝕜) • (y - y₀))) (Icc 0 1) :=
+    fun t ht ↦ (ContinuousAt.comp (f := fun t : ℝ ↦ ((x, y₀ + (t : 𝕜) • (y - y₀)) : E × E'))
+      (hKa (hball _ (hmem t ht)).1).continuousAt (by fun_prop)).continuousWithinAt
+  rw [eq_intervalIntegral_fderiv_apply (fun t ht ↦ (hball _ (hmem t ht)).1) (hball _ hz).2,
+    ContinuousLinearMap.intervalIntegral_apply
+      ((by simpa [hLapply] using hcont : ContinuousOn
+        (fun t : ℝ ↦ K ((x₀, y₀) + L t ((x, y) - (x₀, y₀)))) (Icc 0 1)).intervalIntegrable_of_Icc
+        zero_le_one)]
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  simp [hLapply, RCLike.real_smul_eq_coe_mul]
+  simp [hK, hLapply]
+
+/-- **Hadamard's lemma** along a complemented subspace: let `P` be an idempotent continuous linear
+endomorphism and `w₀` a point of its range. A function `f` analytic at `w₀` that vanishes on the
+range of `P` near `w₀` is `H w (w - P w)` near `w₀`, for a map `H` into continuous linear maps which
+is analytic at `w₀`. -/
+theorem AnalyticAt.exists_eventuallyEq_apply_sub_of_isIdempotentElem {f : E → F}
+    {P : E →L[𝕜] E} (hP : IsIdempotentElem P) {w₀ : E} (hf : AnalyticAt 𝕜 f w₀) (hw₀ : P w₀ = w₀)
+    (h0 : ∀ᶠ w in 𝓝 w₀, f (P w) = 0) :
+    ∃ H : E → E →L[𝕜] F, AnalyticAt 𝕜 H w₀ ∧ ∀ᶠ w in 𝓝 w₀, f w = H w (w - P w) := by
+  have hPP (w : E) : P (P w) = P w := by
+    simpa using congr($hP w)
+  -- `Q` puts the range component in the first variable and the complement in the second
+  set Q : E × E →L[𝕜] E :=
+    P.comp (.fst 𝕜 E E) + (ContinuousLinearMap.id 𝕜 E - P).comp (.snd 𝕜 E E) with hQ
+  have hQapply (p : E × E) : Q p = P p.1 + (p.2 - P p.2) := by
+    simp [hQ]
+  obtain ⟨H, hH, -, hGH⟩ := AnalyticAt.exists_eventuallyEq_apply_sub (G := f ∘ Q) (x₀ := w₀)
+    (y₀ := 0) (hf.comp_of_eq (Q.analyticAt _) (by simp [hQapply, hw₀])) (by simpa [hQapply])
+  -- `σ w = (w, w - P w)` tends to `(w₀, 0)` and satisfies `Q (σ w) = w`
+  set σ : E →L[𝕜] E × E := (ContinuousLinearMap.id 𝕜 E).prod (ContinuousLinearMap.id 𝕜 E - P)
+    with hσ
+  have hσapply (w : E) : σ w = (w, w - P w) := by
+    simp [hσ]
+  have hσ₀ : σ w₀ = (w₀, 0) := by
+    simp [hσapply, hw₀]
+  refine ⟨H ∘ σ, hH.comp_of_eq (σ.analyticAt _) hσ₀, ?_⟩
+  filter_upwards [(hσ₀ ▸ σ.continuous.tendsto w₀).eventually hGH] with w hw
+  simpa [hσapply, hQapply, hPP] using hw
+
+/-- **Hadamard's lemma** in a distinguished variable: a function `G` analytic at `(x₀, y₀)` that
+vanishes on the hyperplane `y = y₀` near `x₀` is `(y - y₀) • H (x, y)` near `(x₀, y₀)`, with `H`
+analytic at `(x₀, y₀)`. -/
+theorem AnalyticAt.exists_eventuallyEq_sub_smul {G : E × 𝕜 → F} {x₀ : E} {y₀ : 𝕜}
+    (hG : AnalyticAt 𝕜 G (x₀, y₀)) (h0 : ∀ᶠ x in 𝓝 x₀, G (x, y₀) = 0) :
+    ∃ H : E × 𝕜 → F, AnalyticAt 𝕜 H (x₀, y₀) ∧
+      ∀ᶠ p in 𝓝 (x₀, y₀), G p = (p.2 - y₀) • H p := by
+  obtain ⟨H, hH, -, hGH⟩ := hG.exists_eventuallyEq_apply_sub h0
+  refine ⟨fun p ↦ H p 1, ((ContinuousLinearMap.apply 𝕜 F (1 : 𝕜)).analyticAt _).comp hH, ?_⟩
+  filter_upwards [hGH] with p hp
+  simpa [hp] using (H p).map_smul (p.2 - y₀) 1
 
 /-- **Hadamard's lemma along a graph**: a function `G` analytic at `(x₀, g x₀)` that vanishes on
 the graph `y = g x` of a function `g` analytic at `x₀` is `(y - g x) • H (x, y)` near
