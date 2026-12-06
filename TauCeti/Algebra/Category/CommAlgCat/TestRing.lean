@@ -33,7 +33,8 @@ colimits computed in `CommAlgCat A`.
 * `TauCeti.TestRingOver.ofAlg` and `TauCeti.TestRingOver.isInitialOfSelf`: a test ring `A` is
   initial in `TestRingOver A`.
 * `TauCeti.TestRingOver.structureHom`, `TauCeti.TestRingOver.structureHom_comp`,
-  `TauCeti.TestRingOver.ofHom`, `TauCeti.TestRingOver.isoRestrictScalars`,
+  `TauCeti.TestRingOver.ofHom`, `TauCeti.TestRingOver.algebraMap_ofHom`,
+  `TauCeti.TestRingOver.isoRestrictScalars`,
   `TauCeti.TestRingOver.hom_comp_isoRestrictScalars_hom`, and
   `TauCeti.TestRingOver.existsUnique_factor_restrictScalars`: the canonical `B`-algebra structure
   and universal factorization property for restriction of scalars along `algebraMap A B`.
@@ -178,6 +179,13 @@ structure induced by `y` to obtain an object of `TestRingOver B`. -/
   let _ : Algebra B C.obj := y.hom.hom.toRingHom.toAlgebra
   ⟨CommAlgCat.of B C.obj,
     (CommAlgCat.isTestRing_iff B _).mpr ((CommAlgCat.isTestRing_iff A C.obj).mp C.property)⟩
+
+/-- The `B`-algebra structure map of `ofHom C y` is `y.hom.hom`. -/
+@[simp]
+theorem algebraMap_ofHom {B : Type v} [CommRing B] [Algebra A B] [IsTestRing B]
+    (C : TestRingOver.{v} A) (y : ofAlg A B ⟶ C) (b : B) :
+    algebraMap B (ofHom C y).obj b = y.hom.hom b :=
+  rfl
 
 /-- The canonical isomorphism `C ≅ (restrictScalars (algebraMap A B)).obj (ofHom C y)` in
 `TestRingOver A` whose underlying map is the identity on `C`. -/
