@@ -211,21 +211,21 @@ theorem dualityMap0_zmod_bijective_of_addEquiv (e : H2 G (ZMod n) ≃+ ZMod n) :
   -- the class `w` of `H²(G, Hom(ZMod n, ZMod n))` whose invariant is `1`
   let w := (H2InternalHomZModEquiv htriv).symm (e.symm 1)
   have hw : e (H2InternalHomZModEquiv htriv w) = 1 := by
-    rw [AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+    simp [w]
   constructor
   · intro m m' h
-    have := congrArg e (DFunLike.congr_fun h w)
-    rwa [dualityMap0_zmod htriv, dualityMap0_zmod htriv, ZMod.map_smul e, ZMod.map_smul e, hw,
-      smul_eq_mul, smul_eq_mul, mul_one, mul_one, ← Subtype.ext_iff] at this
+    apply Subtype.ext
+    simpa only [dualityMap0_zmod htriv, ZMod.map_smul, hw, smul_eq_mul, mul_one] using
+      congrArg e (DFunLike.congr_fun h w)
   · intro f
     refine ⟨⟨e (f w), (FixedPoints.mem_addSubgroup _ _ _).2 fun g => htriv g _⟩,
       AddMonoidHom.ext fun b => e.injective ?_⟩
     -- `b` is `k • w` for the invariant `k` of `b`, so both sides are `k • e (f w)`
     obtain ⟨k, hk⟩ : ∃ k : ℕ, b = k • w := ⟨(e (H2InternalHomZModEquiv htriv b)).val,
       (H2InternalHomZModEquiv htriv).injective (e.injective (by
-        rw [map_nsmul, map_nsmul, hw, nsmul_one, ZMod.natCast_zmod_val]))⟩
-    rw [dualityMap0_zmod htriv, ZMod.map_smul e, hk, map_nsmul, map_nsmul, map_nsmul, map_nsmul,
-      hw, smul_eq_mul, nsmul_one, nsmul_eq_mul, mul_comm]
+        simp only [map_nsmul, hw, nsmul_one, ZMod.natCast_zmod_val]))⟩
+    rw [dualityMap0_zmod htriv, ZMod.map_smul e, hk]
+    simp only [map_nsmul, hw, smul_eq_mul, nsmul_eq_mul, mul_one, mul_comm]
 
 /-- **`α₀` at trivial `ZMod n` coefficients is bijective when `H²(G, ZMod n)` is free of rank one**:
 apply `dualityMap0_zmod_bijective_of_addEquiv` to the resulting additive equivalence. -/
