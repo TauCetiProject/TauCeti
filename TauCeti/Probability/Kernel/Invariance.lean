@@ -120,6 +120,7 @@ theorem Invariant.zero (κ : Kernel α α) : κ.Invariant 0 :=
 
 /-- A probability measure `μ` is invariant under the constant kernel all of whose rows are `μ`,
 the kernel of independent draws from `μ`. -/
+@[simp]
 theorem invariant_const (μ : Measure α) [IsProbabilityMeasure μ] :
     (Kernel.const α μ).Invariant μ := by
   rw [Invariant, Measure.const_comp, measure_univ, one_smul]

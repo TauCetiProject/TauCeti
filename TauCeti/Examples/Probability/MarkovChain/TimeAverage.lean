@@ -73,7 +73,7 @@ variable (π : Measure S) [IsProbabilityMeasure π]
 example (h : ∃ f : S → ℝ, Var[f; π] ≠ 0) : (Kernel.const S π).spectralGap π = 1 := by
   obtain ⟨f, hf⟩ := h
   refine le_antisymm ?_ (Kernel.le_spectralGap ⟨f, hf⟩ fun g hg => ?_)
-  · simpa [Kernel.dirichletForm_const_kernel, hf] using
+  · simpa [hf] using
       Kernel.spectralGap_le_dirichletForm_div_variance (κ := Kernel.const S π) hf
   · rw [Kernel.dirichletForm_const_kernel, div_self hg]
 

@@ -37,34 +37,27 @@ theorem one_sub_mul_sum_pow_dist_le_two {R : Type*} [CommRing R] [LinearOrder R]
   -- Every power of `a` lies in `[-1, 1]`.
   have hpow (k : ℕ) : -1 ≤ a ^ k ∧ a ^ k ≤ 1 :=
     abs_le.1 ((abs_pow a k).trans_le (pow_le_one₀ (abs_nonneg _) (abs_le.2 ⟨h₁, h₂⟩)))
+  -- For `t ≤ r + 1` the sum is `a ^ (r + 1 - t) Σ_{k < t} a ^ k`.
+  have hC (t : ℕ) (ht : t ≤ r + 1) : ∑ s ∈ Finset.range t, a ^ Nat.dist r s =
+      a ^ (r + 1 - t) * ∑ k ∈ Finset.range t, a ^ k := by
+    rw [← Finset.sum_range_reflect, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun s hs => ?_
+    rw [Finset.mem_range] at hs
+    rw [Nat.dist_eq_sub_of_le_right (by omega), ← pow_add]
+    congr 1
+    omega
   rcases le_or_gt t r with hr | hr
-  · -- For `t ≤ r` the sum is `a ^ (r + 1 - t) Σ_{k < t} a ^ k`.
-    have hC : ∑ s ∈ Finset.range t, a ^ Nat.dist r s =
-        a ^ (r + 1 - t) * ∑ k ∈ Finset.range t, a ^ k := by
-      rw [← Finset.sum_range_reflect, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun s hs => ?_
-      rw [Finset.mem_range] at hs
-      rw [Nat.dist_eq_sub_of_le_right (by omega), ← pow_add]
-      congr 1
-      omega
-    rw [hC, mul_left_comm, mul_neg_geom_sum]
+  · rw [hC t (by omega), mul_left_comm, mul_neg_geom_sum]
     nlinarith [mul_nonneg (sub_nonneg.2 (hpow (r + 1 - t)).2) (sub_nonneg.2 (hpow t).2), hpow t]
   obtain ⟨m, rfl⟩ : ∃ m, t = r + 1 + m := ⟨t - (r + 1), by omega⟩
   -- Split the times `s ≤ r` and `s > r` into two geometric sums.
-  have hA : ∑ s ∈ Finset.range (r + 1), a ^ Nat.dist r s =
-      ∑ k ∈ Finset.range (r + 1), a ^ k := by
-    rw [← Finset.sum_range_reflect]
-    refine Finset.sum_congr rfl fun s hs => ?_
-    rw [Finset.mem_range] at hs
-    rw [Nat.dist_eq_sub_of_le_right (by omega)]
-    congr 1
-    omega
   have hB : ∑ i ∈ Finset.range m, a ^ Nat.dist r (r + 1 + i) =
       a * ∑ k ∈ Finset.range m, a ^ k := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [Nat.dist_eq_sub_of_le (by omega), show r + 1 + i - r = i + 1 by omega, pow_succ']
-  rw [Finset.sum_range_add, hA, hB, mul_add, mul_neg_geom_sum, mul_left_comm, mul_neg_geom_sum]
+  rw [Finset.sum_range_add, hC (r + 1) le_rfl, Nat.sub_self, pow_zero, one_mul, hB, mul_add,
+    mul_neg_geom_sum, mul_left_comm, mul_neg_geom_sum]
   rcases le_or_gt 0 a with ha | ha
   · nlinarith [pow_nonneg ha (r + 1), pow_nonneg ha m]
   · -- For `a < 0`, `-a ^ (r + 1) ≤ -a` and `-a * a ^ m ≤ -a ≤ 1`.

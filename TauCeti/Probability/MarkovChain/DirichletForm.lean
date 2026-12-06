@@ -227,6 +227,7 @@ variable [MeasurableSingletonClass S] (π : Measure S) [IsProbabilityMeasure π]
 
 /-- The Dirichlet form of the kernel all of whose rows are `π`, the chain of independent draws
 from `π`, is the variance under `π`. -/
+@[simp]
 theorem dirichletForm_const_kernel (f : S → ℝ) :
     (Kernel.const S π).dirichletForm π f = Var[f; π] := by
   have hm : ∑ x, π.real {x} * f x = ∫ x, f x ∂π := by

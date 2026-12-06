@@ -56,6 +56,8 @@ inequality for `Y` bounds the probability that the time average misses `E_π f` 
   `E[f (X n) g (X (n + k))] = ⟨f, P ^ k g⟩_π` of the chain started from an invariant `π`.
 * `ProbabilityTheory.Kernel.Invariant.integral_sq_sum_markovChainLaw`: the second moment of a sum
   along that chain as a double sum of correlations.
+* `ProbabilityTheory.Kernel.Invariant.integral_sq_sum_markovChainLaw_eq_zero_of_variance_eq_zero`:
+  a function of variance zero has centred sums of second moment zero along that chain.
 * `ProbabilityTheory.Kernel.IsReversible.spectralGap_mul_integral_sq_sum_le`: the spectral bound
   `γ E[Y ^ 2] ≤ 2 t Var_π f` for the stationary chain.
 * `ProbabilityTheory.Kernel.IsReversible.spectralGap_mul_measureReal_timeAverage_deviation_le`:
@@ -133,6 +135,24 @@ theorem Invariant.integral_sq_sum_markovChainLaw (hπ : κ.Invariant π) (g : S 
   refine Finset.sum_congr rfl fun r _ => ?_
   rw [integral_finsetSum _ fun s _ => hint r s]
   exact Finset.sum_congr rfl fun s _ => hcorr r s
+
+omit [Fintype S] [DecidableEq S] in
+/-- **Centred sums of a function of variance zero.** If `Var_π f = 0` for an invariant finite
+measure `π`, then the chain started from `π` satisfies
+`E[(Σ_{s < t} (f (X s) - E_π f)) ^ 2] = 0`. -/
+theorem Invariant.integral_sq_sum_markovChainLaw_eq_zero_of_variance_eq_zero [Finite S]
+    (hπ : κ.Invariant π) {f : S → ℝ} (hf : Var[f; π] = 0) (t : ℕ) :
+    ∫ ω, (∑ s ∈ range t, (f (ω s) - ∫ x, f x ∂π)) ^ 2 ∂markovChainLaw π κ = 0 := by
+  classical
+  have := Fintype.ofFinite S
+  -- `f` equals its mean at every atom of `π`.
+  have hae := ae_iff_of_countable.1 (ae_eq_integral_of_variance_eq_zero MemLp.of_discrete hf)
+  have hzero (y : S) : π.real {y} * (f y - ∫ x, f x ∂π) = 0 := by
+    by_cases hy : π {y} = 0
+    · rw [measureReal_def, hy, ENNReal.toReal_zero, zero_mul]
+    · rw [hae y hy, sub_self, mul_zero]
+  rw [hπ.integral_sq_sum_markovChainLaw (fun y => f y - ∫ x, f x ∂π)]
+  simp [hzero]
 
 end Correlation
 
@@ -399,22 +419,11 @@ theorem IsReversible.measureReal_timeAverage_deviation_le (hrev : κ.IsReversibl
   have hstat : (markovChainLaw π κ).real B ≤ ε / 2 := by
     rcases (spectralGap_nonneg (κ := κ) (π := π)).eq_or_lt with hγ | hγ
     · -- A zero spectral gap forces `Var_π f = 0`, and then the centred sum vanishes.
-      classical
       have hvar : Var[f; π] = 0 := by
         rw [← hγ] at hlen
         exact le_antisymm (by linarith) (variance_nonneg _ _)
-      set g : S → ℝ := fun y => f y - ∫ z, f z ∂π
-      have hzero (y : S) : π.real {y} * g y = 0 := by
-        rw [TauCeti.variance_fintype] at hvar
-        -- The summands of the variance are `π {y} (g y) ^ 2`, with `g` unfolded.
-        have h0 : π.real {y} * g y ^ 2 = 0 :=
-          (Finset.sum_eq_zero_iff_of_nonneg fun y _ => by positivity).1 hvar y (Finset.mem_univ y)
-        rcases mul_eq_zero.1 h0 with h0 | h0
-        · rw [h0, zero_mul]
-        · rw [pow_eq_zero_iff two_ne_zero |>.1 h0, mul_zero]
       have h := sq_mul_measureReal_timeAverage_deviation_le (κ := κ) (π := π) f hη.le ht
-      rw [hrev.invariant.integral_sq_sum_markovChainLaw g t] at h
-      simp only [hzero, zero_mul, Finset.sum_const_zero] at h
+      rw [hrev.invariant.integral_sq_sum_markovChainLaw_eq_zero_of_variance_eq_zero hvar] at h
       have hpos : 0 < (η * t) ^ 2 := by positivity
       nlinarith [measureReal_nonneg (μ := markovChainLaw π κ) (s := B)]
     · have h := hrev.spectralGap_mul_measureReal_timeAverage_deviation_le f hη.le t
