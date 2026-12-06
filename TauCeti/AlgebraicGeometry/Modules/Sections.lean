@@ -604,7 +604,7 @@ lemma unitHomEquivTop_comp {N : X.Modules} (f : SheafOfModules.unit X.ringCatShe
 variable {M} in
 /-- If a map of module sheaves is surjective on global sections, every morphism from the
 structure sheaf to its target lifts through it. -/
-theorem _root_.TauCeti.AlgebraicGeometry.Scheme.Modules.exists_unitHom_comp_eq_of_surjective_app_top
+theorem exists_unitHom_comp_eq_of_surjective_app_top
     {N : X.Modules} {p : M ⟶ N}
     (h : Function.Surjective (p.app ⊤)) (u : SheafOfModules.unit X.ringCatSheaf ⟶ N) :
     ∃ t : SheafOfModules.unit X.ringCatSheaf ⟶ M, t ≫ p = u := by

@@ -384,9 +384,7 @@ theorem not_surjective_app_tensorIdeal (M : X.Modules)
     (x : X) (hxI : x ∈ I.support) (hxφ : x ∉ φ.imageIdealSheaf.support) :
     ¬Function.Surjective ((M ◁ I.sheafι ≫ (ρ_ M).hom).app ⊤) := by
   intro hsurj
-  obtain ⟨t, ht⟩ :=
-    TauCeti.AlgebraicGeometry.Scheme.Modules.exists_unitHom_comp_eq_of_surjective_app_top
-      hsurj (dualHomUnitEquiv M φ)
+  obtain ⟨t, ht⟩ := exists_unitHom_comp_eq_of_surjective_app_top hsurj (dualHomUnitEquiv M φ)
   exact hxφ (IdealSheafData.support_antitone
     (imageIdealSheaf_le_of_tensorLift M I φ t ht) hxI)
 

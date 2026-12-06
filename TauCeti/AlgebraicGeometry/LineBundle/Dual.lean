@@ -208,6 +208,18 @@ lemma tensorDualIhomIso_hom (L : InvertibleSheaf X) (N : X.Modules) :
         (dualTensorIhom (C := X.Modules) L.obj).app N :=
   (rfl)
 
+/-- The dual-tensor comparison is natural in the target of the internal Hom. -/
+@[reassoc]
+lemma tensorDualIhomIso_hom_naturality (L : InvertibleSheaf X) {M N : X.Modules} (g : M ⟶ N) :
+    g ▷ L.dual.obj ≫ (L.tensorDualIhomIso N).hom =
+      (L.tensorDualIhomIso M).hom ≫ (ihom (C := X.Modules) L.obj).map g := by
+  simp only [tensorDualIhomIso_hom, Category.assoc, BraidedCategory.braiding_naturality_left_assoc]
+  -- The dual and the internal Hom use definitionally equal presentations of the module sheaf.
+  erw [eqToHom_naturality_assoc (fun D : X.Modules ↦ D ◁ g) (dual_obj L),
+    Category.assoc (eqToHom (congrArg (· ⊗ M) (dual_obj L))),
+    (dualTensorIhom (C := X.Modules) L.obj).naturality g]
+  erw [eqToHom_refl, Category.id_comp, Category.assoc]
+
 /-- Evaluation of the twisted dual of `L` on `L`. -/
 def tensorDualEvaluation (L : InvertibleSheaf X) (N : X.Modules) :
     L.obj ⊗ (N ⊗ L.dual.obj) ⟶ N :=
@@ -251,7 +263,6 @@ def homEquivUnitHom (L : InvertibleSheaf X) (M : X.Modules) :
   curryHomEquiv'.trans ((Iso.refl _).homCongr (L.tensorDualIhomIso M).symm)
 
 /-- A morphism from a line bundle is curried and transported through the dual-tensor comparison. -/
-@[simp]
 lemma homEquivUnitHom_apply (L : InvertibleSheaf X) {M : X.Modules} (f : L.obj ⟶ M) :
     L.homEquivUnitHom M f = curry' f ≫ (L.tensorDualIhomIso M).inv := by
   simp [homEquivUnitHom]
@@ -264,25 +275,18 @@ lemma homEquivUnitHom_symm_apply (L : InvertibleSheaf X) {M : X.Modules}
   simp [homEquivUnitHom, uncurry', uncurry_eq, tensorDualEvaluation_def, whiskerLeft_comp]
 
 /-- The inverse of `homEquivUnitHom` is natural in the target. -/
+@[simp]
 lemma homEquivUnitHom_symm_comp (L : InvertibleSheaf X) {M N : X.Modules}
     (t : 𝟙_ X.Modules ⟶ M ⊗ L.dual.obj) (g : M ⟶ N) :
     (L.homEquivUnitHom N).symm (t ≫ g ▷ L.dual.obj) =
       (L.homEquivUnitHom M).symm t ≫ g := by
-  have hnat : g ▷ L.dual.obj ≫ (L.tensorDualIhomIso N).hom =
-      (L.tensorDualIhomIso M).hom ≫ (ihom (C := X.Modules) L.obj).map g := by
-    simp only [tensorDualIhomIso_hom, Category.assoc,
-      BraidedCategory.braiding_naturality_left_assoc]
-    -- The dual and the internal Hom use definitionally equal presentations of the module sheaf.
-    erw [eqToHom_naturality_assoc (fun D : X.Modules ↦ D ◁ g) (dual_obj L),
-      Category.assoc (eqToHom (congrArg (· ⊗ M) (dual_obj L))),
-      (dualTensorIhom (C := X.Modules) L.obj).naturality g]
-    erw [eqToHom_refl, Category.id_comp, Category.assoc]
   simp only [homEquivUnitHom, Equiv.symm_trans_apply, Iso.homCongr_symm, Iso.homCongr_apply,
     Iso.symm_inv, Iso.refl_hom, Iso.symm_hom, Category.id_comp, curryHomEquiv'_symm_apply,
-    uncurry', Category.assoc, hnat]
+    uncurry', Category.assoc, tensorDualIhomIso_hom_naturality]
   rw [← Category.assoc t, uncurry_natural_right]
 
 /-- `homEquivUnitHom` is natural in the target. -/
+@[simp]
 lemma homEquivUnitHom_comp (L : InvertibleSheaf X) {M N : X.Modules} (f : L.obj ⟶ M)
     (g : M ⟶ N) :
     L.homEquivUnitHom N (f ≫ g) = L.homEquivUnitHom M f ≫ g ▷ L.dual.obj := by

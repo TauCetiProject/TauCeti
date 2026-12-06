@@ -31,13 +31,12 @@ maximal degree.
 public section
 
 open CategoryTheory Limits AlgebraicGeometry TauCeti.AlgebraicGeometry
-open TauCeti.AlgebraicGeometry.projectiveLine
 
-namespace CategoryTheory.ShortComplex.ShortExact
+namespace TauCeti.AlgebraicGeometry.projectiveLine
 
 universe u
 
-variable {k : Type u} [Field k]
+variable (k : Type u) [Field k]
 
 local notation "𝒜" => TauCeti.SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)
 local notation "𝒪(" n ")" => Proj.twistingSheaf 𝒜 n
@@ -72,7 +71,6 @@ theorem eulerDegree_le_and_nonempty_splitting_of_maximal (hS : (ShortComplex.mk 
     obtain ⟨f, hf⟩ := hS.surjective_comp_of_subsingleton_cohomology_tensor_dual N
       (subsingleton_cohomology_one_tensor_dual k (by omega)) g
     exact hg (by simpa only [hmax f, zero_comp] using hf.symm)
-  exact ⟨hle, hS.nonempty_splitting_of_eulerDegree_le_add_one (by omega)⟩
+  exact ⟨hle, nonempty_splitting_of_eulerDegree_le_add_one k hS (by omega)⟩
 
-
-end CategoryTheory.ShortComplex.ShortExact
+end TauCeti.AlgebraicGeometry.projectiveLine
