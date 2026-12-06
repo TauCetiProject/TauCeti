@@ -200,15 +200,12 @@ def tensorObjCategoryAlgebraIso :
       toCoendBilinear_apply, Finset.sum_eq_single x (fun y _ hy ↦ by
         rw [leftCorner_leftVal_of_ne hy, ModCat.tmul_zero]) (by simp),
       rightPieceRetraction_rightPieceSubtype, leftCorner_leftVal]
-  inv_hom_id := by
+  inv_hom_id := AddCommGrpCat.ext fun z ↦ by
     have := Fintype.ofFinite C
-    apply AddCommGrpCat.hom_ext
-    apply AddMonoidHom.toIntLinearMap_injective
-    apply BalancedTensorProduct.hom_ext
-    intro m n
-    have h : (toCoend ≫ fromCoend) (tmul ℤ (CategoryAlgebra C) m n) =
-        tmul ℤ (CategoryAlgebra C) m n := by
-      rw [AddCommGrpCat.comp_apply, toCoend_tmul, toCoendBilinear_apply, map_sum]
+    rw [AddCommGrpCat.comp_apply, AddCommGrpCat.id_apply]
+    induction z using BalancedTensorProduct.induction_on with
+    | ht m n =>
+      rw [toCoend_tmul, toCoendBilinear_apply, map_sum]
       -- Each summand is `(m e_x) ⊗ (e_x n) = m ⊗ (e_x n)`, and the `e_x` sum to `1`.
       calc _ = ∑ x, tmul ℤ (CategoryAlgebra C) m (single x x (𝟙 x) • n) :=
             Finset.sum_congr rfl fun x _ ↦ by
@@ -216,7 +213,7 @@ def tensorObjCategoryAlgebraIso :
                 balance, smul_smul, (isIdempotentElem_single_id x).eq]
         _ = _ := by
           rw [← BalancedTensorProduct.tmul_sum, sum_smul_eq_self_of_sum_eq_one one_eq_sum.symm]
-    exact h
+    | ha x y hx hy => rw [map_add, map_add, hx, hy]
 
 -- Apply the pure-tensor rules before simplifying the functors in their left-hand sides.
 /-- The comparison sends the class of a pure tensor at `x` to the balanced pure tensor. -/
