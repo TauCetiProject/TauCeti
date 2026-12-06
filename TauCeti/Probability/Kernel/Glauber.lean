@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Kernel.Invariance
-import TauCeti.Data.Set.Pi
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Kernel.Invariance
@@ -140,15 +139,7 @@ theorem isReversible_glauber (π : Measure (V → A)) : π.glauber.IsReversible 
     mul_left_comm, mul_left_comm (π {y})]
   congr 1
   simp_rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun v _ ↦ ?_
-  -- `y` agrees with `x` off `v` exactly when `x` agrees with `y` off `v`.
-  by_cases hy : y ∈ (({v}ᶜ : Set V).pi fun w ↦ {x w})
-  · -- Then both conditioning events are the same set, containing both configurations.
-    simp only [cond_apply_singleton, hy, mem_pi_singleton_comm.1 hy, ite_true]
-    rw [pi_singleton_eq_of_mem hy]
-    ac_rfl
-  · -- Otherwise neither configuration is reachable from the other through the site `v`.
-    simp [cond_apply_singleton, hy, mem_pi_singleton_comm.not.1 hy]
+  exact Finset.sum_congr rfl fun v _ ↦ π.mul_cond_apply_singleton_pi {v}ᶜ x y
 
 /-- For a finite measure `π` and at least one site, `π` is invariant under its Glauber
 dynamics. -/

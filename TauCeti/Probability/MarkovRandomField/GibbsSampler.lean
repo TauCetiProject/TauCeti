@@ -10,6 +10,7 @@ public import Mathlib.Probability.Kernel.Invariance
 public import TauCeti.Probability.Kernel.Glauber
 import TauCeti.Data.Set.Pi
 import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -17,13 +18,15 @@ import TauCeti.Probability.Kernel.Invariance
 
 Let `S` be a finite set of sites, `E i` a countable state space with measurable singletons at
 each site `i`, and `π` a measure on the configurations `∀ i, E i`. The single-site Gibbs update
-`TauCeti.gibbsUpdate π i` redraws the value at `i` from `π` conditioned on the configurations
-that agree with the current one off `i` (Winkler's local characteristics); where that event is
-`π`-null it stays put. A sweep `TauCeti.gibbsSweep π l` applies the updates at the sites of a
-list `l`, the first entry first, and a random scan `TauCeti.gibbsRandomScan π q` applies the
-update at `i` with probability `q i`.
+`TauCeti.gibbsUpdate π i` has row `π` conditioned on the configurations that agree with the
+current one off `i` (Winkler's local characteristics), with a point mass at the current
+configuration where that event is `π`-null. For finite `π`, it redraws the value at `i` from
+this conditional law, staying put on null events. A sweep `TauCeti.gibbsSweep π l` applies the
+updates at the sites of a list `l`, the first entry first, and a random scan
+`TauCeti.gibbsRandomScan π q` applies the update at `i` with weight `q i`. For finite `π` and
+weights summing to `1`, these weights are the site-selection probabilities.
 
-Off the diagonal the update moves from `x` to `y` with the conditional probability of `{y}`
+Off the diagonal the update's mass from `x` to `y` is the conditional mass of `{y}`
 given agreement with `x` off `i`. Since `y` agrees with `x` off `i` exactly when `x` agrees with
 `y` off `i`, and the two conditioning events then coincide, every update, and hence every
 random scan, satisfies detailed balance with respect to `π`, for every measure `π`. For a finite
@@ -40,12 +43,14 @@ although a sweep is in general not reversible.
 
 * `TauCeti.isMarkovKernel_gibbsUpdate`, `TauCeti.isReversible_gibbsUpdate`: every update of a
   finite measure is a Markov kernel, and every update is reversible.
-* `TauCeti.gibbsUpdate_apply_of_subsingleton`: with one site, every row is `π`.
+* `TauCeti.gibbsUpdate_apply_of_subsingleton`: with one site and a probability measure `π`,
+  every row is `π`.
 * `TauCeti.gibbsSweep_cons`, `TauCeti.gibbsSweep_append`: the order of a sweep.
 * `TauCeti.isMarkovKernel_gibbsSweep`, `TauCeti.invariant_gibbsSweep`: every sweep of a finite
   measure is a Markov kernel and leaves `π` invariant.
 * `TauCeti.isMarkovKernel_gibbsRandomScan`, `TauCeti.isReversible_gibbsRandomScan`: a random
-  scan with weights summing to `1` is a Markov kernel, and every random scan is reversible.
+  scan of a finite measure with weights summing to `1` is a Markov kernel, and every random
+  scan is reversible.
 * `TauCeti.gibbsRandomScan_uniform_eq_glauber`: the uniform random scan is the Glauber dynamics
   `MeasureTheory.Measure.glauber`.
 
@@ -84,9 +89,14 @@ theorem gibbsUpdate_apply (π : Measure (∀ i, E i)) (i : S) (x : ∀ i, E i) :
     gibbsUpdate π i x = if π {y | ∀ j, j ≠ i → y j = x j} = 0 then Measure.dirac x
       else π[|{y | ∀ j, j ≠ i → y j = x j}] := (rfl)
 
-/-- Off the diagonal, the Gibbs update at `i` moves from `x` to `y` with the conditional
-probability of `{y}` given agreement with `x` off `i`; a `π`-null event gives `0` on both
-sides. -/
+/-- The row of the Gibbs update, with the conditioning event expressed as a box. -/
+theorem gibbsUpdate_apply_pi (π : Measure (∀ i, E i)) (i : S) (x : ∀ i, E i) :
+    gibbsUpdate π i x = if π (({i}ᶜ : Set S).pi fun j ↦ {x j}) = 0 then Measure.dirac x
+      else π[|({i}ᶜ : Set S).pi fun j ↦ {x j}] := by
+  rw [gibbsUpdate_apply, Set.setOf_forall_ne_eq_pi_compl_singleton]
+
+/-- Off the diagonal, the Gibbs update at `i` assigns the conditional mass of `{y}` given
+agreement with `x` off `i`; a `π`-null event gives `0` on both sides. -/
 theorem gibbsUpdate_apply_singleton_of_ne (π : Measure (∀ i, E i)) (i : S) {x y : ∀ i, E i}
     (hxy : x ≠ y) : gibbsUpdate π i x {y} = π[{y} | {z | ∀ j, j ≠ i → z j = x j}] := by
   rw [gibbsUpdate_apply]
@@ -109,24 +119,13 @@ single-site update satisfies detailed balance with respect to `π`. No finitenes
 needed. -/
 theorem isReversible_gibbsUpdate (π : Measure (∀ i, E i)) (i : S) :
     (gibbsUpdate π i).IsReversible π := by
-  classical
   rw [Kernel.isReversible_iff_singleton]
   intro x y
   rcases eq_or_ne x y with rfl | hxy
   · rfl
-  -- the configurations agreeing with `x` off `i` form the box of `x` over `{i}ᶜ`
-  have hB (x : ∀ i, E i) : {z | ∀ j, j ≠ i → z j = x j} = ({i}ᶜ : Set S).pi fun j ↦ {x j} := by
-    ext z
-    simp [Set.mem_pi]
   rw [gibbsUpdate_apply_singleton_of_ne π i hxy, gibbsUpdate_apply_singleton_of_ne π i hxy.symm,
-    hB, hB]
-  by_cases hy : y ∈ ({i}ᶜ : Set S).pi fun j ↦ {x j}
-  · -- then both conditioning events are the same box, containing both configurations
-    simp only [cond_apply_singleton, hy, Set.mem_pi_singleton_comm.1 hy, ite_true]
-    rw [Set.pi_singleton_eq_of_mem hy]
-    ac_rfl
-  · -- otherwise neither configuration is reachable from the other
-    simp [cond_apply_singleton, hy, Set.mem_pi_singleton_comm.not.1 hy]
+    Set.setOf_forall_ne_eq_pi_compl_singleton, Set.setOf_forall_ne_eq_pi_compl_singleton]
+  exact π.mul_cond_apply_singleton_pi {i}ᶜ x y
 
 /-- For a finite measure `π`, every single-site update leaves `π` invariant. -/
 theorem invariant_gibbsUpdate (π : Measure (∀ i, E i)) [IsFiniteMeasure π] (i : S) :
@@ -150,13 +149,14 @@ def gibbsSweep (π : Measure (∀ i, E i)) (l : List S) : Kernel (∀ i, E i) (�
 
 /-- The empty sweep is the identity kernel. -/
 @[simp]
-theorem gibbsSweep_nil (π : Measure (∀ i, E i)) : gibbsSweep π [] = Kernel.id := (rfl)
+theorem gibbsSweep_nil (π : Measure (∀ i, E i)) : gibbsSweep π [] = Kernel.id := by
+  simp only [gibbsSweep, List.map_nil, List.reverse_nil, List.prod_nil, Kernel.one_def]
 
 /-- A sweep starting at `i` first updates `i`, then sweeps the rest of the list. -/
 theorem gibbsSweep_cons (π : Measure (∀ i, E i)) (i : S) (l : List S) :
     gibbsSweep π (i :: l) = gibbsSweep π l ∘ₖ gibbsUpdate π i := by
-  simp only [gibbsSweep, List.map_cons, List.reverse_cons, List.prod_append, List.prod_singleton]
-  rfl
+  simp only [gibbsSweep, List.map_cons, List.reverse_cons, List.prod_append, List.prod_singleton,
+    Kernel.mul_def]
 
 /-- The sweep along a single site is the update at that site. -/
 @[simp]
@@ -167,8 +167,7 @@ theorem gibbsSweep_singleton (π : Measure (∀ i, E i)) (i : S) :
 /-- The sweep along `l₁ ++ l₂` is the sweep along `l₁` followed by the sweep along `l₂`. -/
 theorem gibbsSweep_append (π : Measure (∀ i, E i)) (l₁ l₂ : List S) :
     gibbsSweep π (l₁ ++ l₂) = gibbsSweep π l₂ ∘ₖ gibbsSweep π l₁ := by
-  simp only [gibbsSweep, List.map_append, List.reverse_append, List.prod_append]
-  rfl
+  simp only [gibbsSweep, List.map_append, List.reverse_append, List.prod_append, Kernel.mul_def]
 
 /-- **The Markov property of sweeps**: every sweep of a finite measure is a Markov kernel. -/
 instance isMarkovKernel_gibbsSweep (π : Measure (∀ i, E i)) [IsFiniteMeasure π] (l : List S) :
@@ -228,10 +227,7 @@ theorem gibbsRandomScan_uniform_eq_glauber {A : Type*} [Countable A] [Measurable
   ext1 x
   rw [gibbsRandomScan_apply, Measure.glauber_apply, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hB : {y : S → A | ∀ j, j ≠ i → y j = x j} = ({i}ᶜ : Set S).pi fun j ↦ {x j} := by
-    ext z
-    simp [Set.mem_pi]
-  rw [gibbsUpdate_apply, hB]
+  rw [gibbsUpdate_apply_pi]
 
 end RandomScan
 
