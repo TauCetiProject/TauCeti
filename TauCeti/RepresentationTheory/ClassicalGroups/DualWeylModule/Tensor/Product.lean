@@ -224,9 +224,8 @@ theorem prodTensorCompound_apply (μ : Φ → YoungDiagram)
 @[simp]
 theorem prodTensorCompound_map {S : Type*} [CommRing S] (φ : R →+* S) (μ : Φ → YoungDiagram)
     (g : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
-    (prodTensorCompound μ g).map φ = prodTensorCompound μ (fun τ ↦ (g τ).map φ) := by
-  rw [prodTensorCompound, map_kroneckerPi]
-  simp only [prodTensorCompound, tensorCompound_map]
+    prodTensorCompound μ (fun τ ↦ (g τ).map φ) = (prodTensorCompound μ g).map φ := by
+  simp only [prodTensorCompound, tensorCompound_map, map_kroneckerPi]
 
 /-- The multi-place tensor compound of the identity family is the identity matrix. -/
 @[simp]

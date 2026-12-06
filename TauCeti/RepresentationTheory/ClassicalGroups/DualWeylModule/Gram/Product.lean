@@ -157,8 +157,8 @@ theorem prodWeylKernel_def {n : Φ → ℕ} (μ : Φ → YoungDiagram) (hμ : �
 theorem prodWeylKernel_map {S : Type*} [CommRing S] (φ : R →+* S) {n : Φ → ℕ}
     (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
     (x y : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R) :
-    φ (prodWeylKernel μ hμ x y) =
-      prodWeylKernel μ hμ (fun τ ↦ (x τ).map φ) (fun τ ↦ (y τ).map φ) := by
+    prodWeylKernel μ hμ (fun τ ↦ (x τ).map φ) (fun τ ↦ (y τ).map φ) =
+      φ (prodWeylKernel μ hμ x y) := by
   simp only [prodWeylKernel, map_prod, weylKernel_map]
 
 /-- **The multi-place Gram matrix expands the multi-place Weyl kernel**:
