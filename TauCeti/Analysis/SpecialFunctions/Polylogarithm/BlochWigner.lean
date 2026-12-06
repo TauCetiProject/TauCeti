@@ -409,11 +409,7 @@ theorem blochWigner_exp_pi_div_three_mul_I :
   -- `z` is a root of `X² - X + 1`, so `1 / (1 - z) = z` and `1 - 1 / z = z`.
   have hq : z * (1 - z) = 1 := by
     rw [hz]
-    apply Complex.ext
-    · simp
-      linear_combination (1 / 4 : ℝ) * Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
-    · simp
-      ring
+    norm_num [Complex.ext_iff, div_mul_div_comm, mul_comm]
   have h₁ : 1 / (1 - z) = z := by
     rw [one_div, inv_eq_of_mul_eq_one_right (by rw [mul_comm]; exact hq)]
   have h₂ : 1 - 1 / z = z := by

@@ -687,9 +687,7 @@ theorem sin_arg_sub_arg_one_sub (ξ : ℂ) :
 `0, 1, z` is positive. -/
 theorem arg_one_div_one_sub_pos {z : ℂ} (hz : 0 < z.im) : 0 < arg (1 / (1 - z)) := by
   have hv : 1 - z ≠ 0 := fun h ↦ hz.ne' (by simpa using congrArg im h)
-  refine arg_pos_of_im_pos ?_
-  rw [one_div, inv_im, sub_im, one_im, zero_sub, neg_neg]
-  exact div_pos hz (normSq_pos.2 hv)
+  exact arg_pos_of_im_pos (by simpa using div_pos hz (normSq_pos.2 hv))
 
 /-- **The angle at `z` of the triangle `0, 1, z`.** For `z` in the open upper half-plane, the
 angles of the triangle at `0` and `1` are `arg z` and `arg (1 / (1 - z))`, and the angle at `z`,
@@ -711,9 +709,7 @@ theorem arg_one_sub_one_div_of_im_pos {z : ℂ} (hz : 0 < z.im) :
 theorem arg_add_arg_one_div_one_sub_lt_pi {z : ℂ} (hz : 0 < z.im) :
     arg z + arg (1 / (1 - z)) < π := by
   have hz₀ : z ≠ 0 := fun h ↦ hz.ne' (by simp [h])
-  have hc : 0 < (1 - 1 / z).im := by
-    rw [one_div, sub_im, one_im, inv_im, zero_sub, neg_div, neg_neg]
-    exact div_pos hz (normSq_pos.2 hz₀)
+  have hc : 0 < (1 - 1 / z).im := by simpa [neg_div] using div_pos hz (normSq_pos.2 hz₀)
   linarith [arg_pos_of_im_pos hc, arg_one_sub_one_div_of_im_pos hz]
 
 /-- Injectivity of the lexicographic norm–argument key `z ↦ toLex (‖z‖, arg z)` on `ℂ`. -/
