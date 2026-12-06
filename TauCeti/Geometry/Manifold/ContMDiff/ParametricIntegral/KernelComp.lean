@@ -23,8 +23,8 @@ the outer factors (`TauCeti.contMDiff_kernelComp_kernelComp`).
 bounded by `c`, where `c · #κ · μ(M) < 1`. The continuous solution `s` of the matrix integral
 equation `s = a + a ⋆ s` (`TauCeti.exists_eq_add_sum_kernelComp`) also solves `s = a + s ⋆ a`,
 hence `s = a + a ⋆ a + a ⋆ s ⋆ a`, and its entries are therefore smooth
-(`TauCeti.exists_contMDiff_eq_add_sum_kernelComp`). For a single kernel `k` with `‖k‖ μ(M) < 1`
-this is `TauCeti.exists_contMDiff_eq_add_kernelComp`.
+(`TauCeti.exists_contMDiff_eq_add_sum_kernelComp`). A single kernel `k` with `‖k‖ μ(M) < 1` is the
+case of `1 × 1` matrices.
 
 ## References
 
@@ -106,15 +106,5 @@ theorem exists_contMDiff_eq_add_sum_kernelComp [SecondCountableTopology M] {κ :
     contMDiff_kernelComp μ (ha k j) (ha j l))).add (contMDiff_finsetSum' fun j _ ↦ ?_)
   rw [ContinuousMap.coe_sum]
   exact contMDiff_finsetSum' fun i _ ↦ contMDiff_kernelComp_kernelComp μ (ha k j) (ha i l) _
-
-/-- **Smooth Neumann series.** If `k` is a smooth kernel with `‖k‖ μ(M) < 1`, the integral
-equation `s = k + k ⋆ s` has a smooth solution `s`. This is the case of `1 × 1` matrices of
-`TauCeti.exists_contMDiff_eq_add_sum_kernelComp`. -/
-theorem exists_contMDiff_eq_add_kernelComp [SecondCountableTopology M] {k : C(M × M, 𝕜)}
-    (hk : ContMDiff (I.prod I) 𝓘(ℝ, 𝕜) ∞ k) (hk1 : ‖k‖ * μ.real univ < 1) :
-    ∃ s : C(M × M, 𝕜), ContMDiff (I.prod I) 𝓘(ℝ, 𝕜) ∞ s ∧ s = k + kernelComp μ k s := by
-  obtain ⟨s, hs, hsk⟩ := exists_contMDiff_eq_add_sum_kernelComp μ (κ := Unit) (a := fun _ _ ↦ k)
-    (fun _ _ ↦ hk) (fun _ _ ↦ le_rfl) (by simpa using hk1)
-  exact ⟨s () (), hs () (), by simpa using hsk () ()⟩
 
 end TauCeti

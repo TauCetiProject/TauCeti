@@ -53,9 +53,8 @@ that `sup |K'| · μ(M) < 1`. So `R = F + R'`, where `F u = ∑ᵢ (∫ gᵢ u d
 
 **Neumann series of a small kernel.** For a smooth kernel `K'` with `sup |K'| · μ(M) < 1`, the
 integral equation `s = K' + K' ⋆ s`, where `(a ⋆ b)(x, y) = ∫ a(x, z) b(z, y) dμ(z)`
-(`TauCeti.kernelComp`), has a smooth solution `s` (`TauCeti.exists_contMDiff_eq_add_kernelComp`).
-Its integral operator `S` has order `-∞` and satisfies `(1 - R') (1 + S) = 1`
-(`TauCeti.exists_mem_smoothingPseudodifferentialOperators_sub_comp_add_eq_id`). So
+(`TauCeti.kernelComp`), has a smooth solution `s`. Its integral operator `S` has order `-∞` and
+satisfies `(1 - R') (1 + S) = 1`; this is the case of `1 × 1` matrices below. So
 `(1 - R) (1 + S) = 1 - F (1 + S)`: `1 - R` is invertible on the right modulo finite rank.
 
 Applying `Q` gives `Q₀ (1 + S) = Q - Q F (1 + S)`, so
@@ -81,9 +80,6 @@ cut-off frames, and this inverts them
 * `TauCeti.exists_forall_mem_smoothingPseudodifferentialOperators_eq_add_sum_comp`: a matrix `R`
   of integral operators with small smooth kernels has `1 - R` invertible on the right by `1 + S`,
   with the entries of `S` of order `-∞`.
-* `TauCeti.exists_mem_smoothingPseudodifferentialOperators_sub_comp_add_eq_id`: if the kernel of
-  `R` is smooth with `sup |K| · μ(M) < 1`, then `1 - R` has a right inverse `1 + S` with `S` of
-  order `-∞`.
 * `TauCeti.exists_add_sum_sub_sum_eq_sub_sum_sum_integral_smul`: for a matrix `A` of operators of
   order `-∞`, `1 - A` is invertible on the right modulo operators of finite rank.
 * `TauCeti.IsClassicalElliptic.mem_classicalPseudodifferentialOperators_of_comp_eq_id`: a left
@@ -170,32 +166,6 @@ theorem exists_forall_mem_smoothingPseudodifferentialOperators_eq_add_sum_comp
     integral_finsetSum _ fun d _ ↦ Continuous.integrable_of_compactSpace (by fun_prop)]
   refine congrArg₂ (· + ·) rfl (Finset.sum_congr rfl fun j _ ↦ ?_)
   exact (integral_mul_integral_eq_integral_kernelComp μ (a k j) (s j l) hu x).symm
-
-/-- **Neumann series for operators with small smooth kernels.** On a compact manifold `M` with a
-finite measure `μ` with smooth chart densities, let `R u (x) = ∫ K(x, y) u(y) dμ(y)` for a smooth
-kernel `K` with `|K| ≤ c` and `c μ(M) < 1`. Then `1 - R` has a right inverse `1 + S`, with `S` of
-order `-∞`. This is the case of `1 × 1` matrices of
-`TauCeti.exists_forall_mem_smoothingPseudodifferentialOperators_eq_add_sum_comp`. -/
-theorem exists_mem_smoothingPseudodifferentialOperators_sub_comp_add_eq_id [MeasurableSpace M]
-    [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
-    (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
-      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
-        ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧
-          ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
-            ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y))
-    {K : M × M → ℂ}
-    (hK : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ K)
-    {c : ℝ} (hKc : ∀ p, ‖K p‖ ≤ c) (hc : c * μ.real univ < 1)
-    (hR : ∀ u x, R u x = ∫ y, K (x, y) * u y ∂μ) :
-    ∃ S ∈ smoothingPseudodifferentialOperators,
-      (LinearMap.id - R) ∘ₗ (LinearMap.id + S) = LinearMap.id := by
-  obtain ⟨S, hS, hSR⟩ := exists_forall_mem_smoothingPseudodifferentialOperators_eq_add_sum_comp
-    (κ := Unit) (R := fun _ _ ↦ R) hμ (fun _ _ ↦ hK) (fun _ _ ↦ hKc) (by simpa using hc)
-    (fun _ _ ↦ hR)
-  refine ⟨S () (), hS () (), ?_⟩
-  -- `(1 - R) (1 + S) = 1 + S - (R + R S)` and `S = R + R S`.
-  conv_lhs => rw [LinearMap.sub_comp, LinearMap.id_comp, LinearMap.comp_add, LinearMap.comp_id]
-  simpa [sub_eq_iff_eq_add, add_assoc] using hSR () ()
 
 /-- If `R` is the integral operator of a smooth kernel `K` and `R'` that of
 `K - ∑ᵢ fᵢ ⊗ gᵢ`, then `R - R'` is the finite-rank operator `v ↦ ∑ᵢ (∫ gᵢ v dμ) fᵢ`. -/
