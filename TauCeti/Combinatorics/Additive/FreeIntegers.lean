@@ -37,9 +37,8 @@ relations up to `B`. Reversing the order gives the same for increasing families 
   no small relations.
 * `TauCeti.hasNoSmallRelations_of_lacunary`: lacunary nonnegative integers have no small
   relations.
-* `TauCeti.hasNoSmallRelations_neg_sum_Ioo`, `TauCeti.hasNoSmallRelations_neg_sum_Ioo_of_pow`:
-  the shifted entries `-∑_{j < h < N} (κ h + 1)` of a weight with rapidly decreasing column
-  multiplicities `κ` have no small relations.
+* `TauCeti.hasNoSmallRelations_neg_sum_Ioo`: the shifted entries `-∑_{j < h < N} (κ h + 1)` of a
+  weight with rapidly decreasing column multiplicities `κ` have no small relations.
 
 ## Provenance
 
@@ -48,9 +47,9 @@ https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d
 `Lib/General/LinearAlgebra/MatrixPolynomials`, with the bound `(n + 1) ^ 2` made a parameter. The
 lexicographic comparison follows `New.hasNoSmallRelations_of_lacunary` of
 `Lib/GaloisRep/WeightCongruence` there, under the weaker gap condition `B * y j < y i`.
-`TauCeti.hasNoSmallRelations_neg_sum_Ioo_of_pow` is `New.hasNoSmallRelations_of_rapid_decrease` of
-`Lib/GaloisRep/WeightCongruence` there, factored through the gap condition of
-`TauCeti.hasNoSmallRelations_neg_sum_Ioo`.
+`TauCeti.hasNoSmallRelations_neg_sum_Ioo` is the gap-condition core of
+`New.hasNoSmallRelations_of_rapid_decrease` of `Lib/GaloisRep/WeightCongruence` there, which
+specializes it to the multiplicities `(n + 1) ^ (4 * (n - h))`.
 -/
 
 public section
@@ -136,37 +135,5 @@ theorem hasNoSmallRelations_neg_sum_Ioo {N B : ℕ} {κ : ℕ → ℕ}
   have h := (hκ j (Nat.zero_lt_of_lt hij) j.is_lt).trans_le
     (Finset.single_le_sum (f := fun h ↦ κ h + 1) (fun _ _ ↦ Nat.zero_le _) hj)
   exact_mod_cast h
-
-/-- Column multiplicities `κ h` equal to `(N + 1) ^ (4 * (N - h))` for `h ≥ 2`, and at least that
-for `h = 1`, satisfy the gap condition of `TauCeti.hasNoSmallRelations_neg_sum_Ioo` with
-`B = (N + 1) ^ 2`: their shifted entries `-∑_{j < h < N} (κ h + 1)` have no small relations up to
-`(N + 1) ^ 2`. -/
-theorem hasNoSmallRelations_neg_sum_Ioo_of_pow {N : ℕ} {κ : ℕ → ℕ}
-    (hκ_one : (N + 1) ^ (4 * (N - 1)) ≤ κ 1) (hκ : ∀ h ≥ 2, κ h = (N + 1) ^ (4 * (N - h))) :
-    HasNoSmallRelations ((N + 1) ^ 2)
-      fun j : Fin N ↦ -((∑ h ∈ Finset.Ioo (j : ℕ) N, (κ h + 1) : ℕ) : ℤ) := by
-  refine hasNoSmallRelations_neg_sum_Ioo fun j hj0 hjN ↦ ?_
-  have hκj : (N + 1) ^ (4 * (N - j)) ≤ κ j := by
-    rcases Nat.lt_or_ge j 2 with h | h
-    · obtain rfl : j = 1 := by omega
-      exact hκ_one
-    · exact (hκ j h).ge
-  -- Each of the fewer than `N + 1` terms is below `(N + 1) ^ (4 * (N - j) - 3)`.
-  have term_le (a : ℕ) (ha : a ∈ Finset.Ioo j N) : κ a + 1 ≤ (N + 1) ^ (4 * (N - j) - 3) := by
-    have ha' := Finset.mem_Ioo.1 ha
-    rw [hκ a (by omega)]
-    exact Nat.pow_lt_pow_right (by omega) (by omega)
-  have hsum : ∑ h ∈ Finset.Ioo j N, (κ h + 1) < (N + 1) * (N + 1) ^ (4 * (N - j) - 3) := by
-    refine (Finset.sum_le_card_nsmul _ _ _ term_le).trans_lt ?_
-    rw [smul_eq_mul, Nat.card_Ioo]
-    exact Nat.mul_lt_mul_of_pos_right (by omega) (Nat.pow_pos N.succ_pos)
-  calc (N + 1) ^ 2 * ∑ h ∈ Finset.Ioo j N, (κ h + 1)
-      < (N + 1) ^ 2 * ((N + 1) * (N + 1) ^ (4 * (N - j) - 3)) :=
-        Nat.mul_lt_mul_of_pos_left hsum (Nat.pow_pos N.succ_pos)
-    _ = (N + 1) ^ (4 * (N - j)) := by
-      rw [← pow_succ', ← pow_add]
-      congr 1
-      omega
-    _ < κ j + 1 := Nat.lt_succ_of_le hκj
 
 end TauCeti
