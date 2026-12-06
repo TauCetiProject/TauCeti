@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
@@ -404,10 +405,7 @@ theorem blochWigner_exp_pi_div_three_mul_I :
       toIocMod_eq_self]
     constructor <;> linarith [pi_pos]
   have hz : z = 1 / 2 + (√3 / 2 : ℝ) * Complex.I := by
-    rw [hz_def, ← Complex.ofReal_ofNat, ← Complex.ofReal_div, Complex.exp_mul_I,
-      ← Complex.ofReal_cos, ← Complex.ofReal_sin, cos_pi_div_three, sin_pi_div_three]
-    push_cast
-    ring
+    simpa [hz_def, div_mul_eq_mul_div] using Complex.exp_pi_mul_I_div_three
   -- `z` is a root of `X² - X + 1`, so `1 / (1 - z) = z` and `1 - 1 / z = z`.
   have hq : z * (1 - z) = 1 := by
     rw [hz]
