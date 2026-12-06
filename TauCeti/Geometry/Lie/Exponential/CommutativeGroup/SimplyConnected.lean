@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
 public import Mathlib.Topology.Covering.Basic
 public import Mathlib.Topology.Homotopy.Lifting
 import Mathlib.Topology.Covering.Quotient
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Topology.Homotopy.Covering
 
 /-!
@@ -37,8 +38,8 @@ with kernel `2πℤ`.
 
 * `TauCeti.isCoveringMap_lieExp`, `TauCeti.isCoveringMap_mulInvariantExp`: the exponential of a
   connected commutative Lie group is a covering map.
-* `TauCeti.exists_continuous_mulInvariantExp_eq`: maps from simply connected spaces lift through
-  the exponential.
+* `TauCeti.exists_continuous_mulInvariantExp_eq`: continuous maps from simply connected, locally
+  path-connected spaces lift through the exponential.
 * `TauCeti.lieExp_bijective_of_simplyConnectedSpace`: the exponential of a simply connected
   commutative Lie group is bijective.
 * `TauCeti.lieExpContinuousAddEquiv`: a simply connected commutative Lie group is isomorphic to
@@ -86,27 +87,18 @@ theorem isCoveringMap_lieExp [PreconnectedSpace G] : IsCoveringMap (lieExp (I :=
   rw [coe_lieExpAddMonoidHom] at h
   exact h
 
-omit [IsMulCommutative G] in
-/-- The tangent-space exponential `mulInvariantExp : E → G` is the exponential of left-invariant
-derivations, read through the identification of left-invariant derivations with `E`. -/
-private theorem mulInvariantExp_eq_lieExp (v : E) :
-    mulInvariantExp (I := I) (G := G) (v : GroupLieAlgebra I G) =
-      lieExp ((leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G)).symm
-        v) := by
-  -- The round-trip simp lemmas are stated for tangent vectors at `1`; instantiate them at
-  -- `v : E` so that simp can match them.
-  simp [lieExp_eq_mulInvariantExp,
-    LeftInvariantDerivation.evalAt_one_tangentToLeftInvariantDerivation (I := I) (G := G) v,
-    pointDerivationEquivTangentSpace_tangentToPointDerivation (I := I) (1 : G) _ v]
-
 /-- **The tangent-space exponential of a connected commutative Lie group is a covering map**:
 `mulInvariantExp : E → G`, on the tangent space `E` at the identity. -/
 theorem isCoveringMap_mulInvariantExp [PreconnectedSpace G] :
     IsCoveringMap fun v : E ↦ mulInvariantExp (I := I) (G := G) (v : GroupLieAlgebra I G) := by
-  convert isCoveringMap_lieExp.comp_homeomorph
-    (leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G)).symm.toHomeomorph
-    using 1
-  exact funext mulInvariantExp_eq_lieExp
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have h := ((isOpenMap_mulInvariantExpAddMonoidHom (I := I) (G := G)).isQuotientMap
+    (continuous_mulInvariantExpAddMonoidHom (I := I) (G := G))
+    mulInvariantExpAddMonoidHom_surjective
+    ).isAddQuotientCoveringMap_of_isDiscrete_ker_addMonoidHom
+    (SetLike.isDiscrete_iff_discreteTopology.mpr inferInstance) |>.isCoveringMap
+  rw [coe_mulInvariantExpAddMonoidHom] at h
+  exact h
 
 /-- **Lifting maps through the exponential.** A continuous map `f` from a simply connected,
 locally path-connected space into a connected commutative Lie group `G` is `exp ∘ k` for a
@@ -117,12 +109,10 @@ theorem exists_continuous_mulInvariantExp_eq [PreconnectedSpace G] {Z : Type*}
     ∃ k : Z → E, Continuous k ∧
       ∀ z, mulInvariantExp (I := I) (G := G) (k z : GroupLieAlgebra I G) = f z := by
   obtain ⟨z₀⟩ : Nonempty Z := inferInstance
-  obtain ⟨X, hX⟩ := lieExp_surjective_of_preconnectedSpace (I := I) (G := G) (f z₀)
+  obtain ⟨v, hv⟩ := mulInvariantExpAddMonoidHom_surjective (I := I) (G := G)
+    (Additive.ofMul (f z₀))
   obtain ⟨F, ⟨-, hF⟩, -⟩ := isCoveringMap_mulInvariantExp.existsUnique_continuousMap_lifts
-    ⟨f, hf⟩ z₀ (leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G) X)
-    (by
-      rw [mulInvariantExp_eq_lieExp (I := I) (G := G), LinearIsometryEquiv.symm_apply_apply]
-      exact hX)
+    ⟨f, hf⟩ z₀ v (by simpa using hv)
   exact ⟨F, F.continuous, congrFun hF⟩
 
 variable [SimplyConnectedSpace G]
