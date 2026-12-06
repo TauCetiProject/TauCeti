@@ -90,8 +90,8 @@ section Algebraic
 variable [IsManifold I 1 M] [ContMDiffVectorBundle 1 F V I]
   (cov : _root_.CovariantDerivative I F V) {P : Π x : M, V x →L[ℝ] V x} {x : M}
 
-/-- **The derivative of an idempotent field.** If `P² = P` near `x` and `P` is differentiable at
-`x`, then `(∇_v P) P + P (∇_v P) = ∇_v P` at `x`. -/
+/-- **The derivative of an idempotent field.** If `P² = P` everywhere and `P` is differentiable
+at `x`, then `(∇_v P) P + P (∇_v P) = ∇_v P` at `x`. -/
 theorem hom_apply_apply_add_apply_hom_apply
     (hP : MDiffAt
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
