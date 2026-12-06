@@ -89,9 +89,9 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
 * `IsLocalization.Away.eventually_zpow_mul_isInteger`: for a unit `τ` of an away localization `D`
   of `B` with `algebraMap B D t = τ`, every element `x : D` lies in the image of `B`
   (`IsLocalization.IsInteger B`) after multiplying by sufficiently large integer powers `τ ^ j`.
-* `RingHom.injective_away_lift_of_mul_eq_zero`: if `ψ : A →+* B` kills `{x | x * γ = 0}` and
-  sends `γ * c` to a unit, its away-localization lift `Localization.Away (γ * c) →+* B` is
-  injective.
+* `RingHom.awayLift_injective_of_mul_eq_zero`: if the kernel of `ψ : A →+* B` is exactly
+  `{x | x * γ = 0}` and `ψ` sends `γ * c` to a unit, its away-localization lift
+  `Localization.Away (γ * c) →+* B` is injective.
 
 ## Provenance
 
@@ -147,7 +147,7 @@ recovers the unit the inverse is taken at. The proof is written here directly fr
 
 * [C. Birkbeck, *AINTLIB*](https://github.com/CBirkbeck/AINTLIB), branch `dev/adic-spaces`,
   commit `d9f2fbbb`, `projects/AdicSpaces/Adic spaces/LocalizationTopology.lean`
-* `RingHom.injective_away_lift_of_mul_eq_zero` is adapted and generalized from `grh-lean`
+* `RingHom.awayLift_injective_of_mul_eq_zero` is adapted and generalized from `grh-lean`
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/Cohomology/PointClass/LinearIndependence.lean` (`exists_generic_chart`).
 -/
@@ -737,7 +737,7 @@ end IsLocalization.Away
 
 /-- If `ψ : A →+* B` kills exactly the annihilator of `γ` and sends `γ * c` to a unit, then
 `IsLocalization.Away.lift (γ * c) hunit : Localization.Away (γ * c) →+* B` is injective. -/
-theorem RingHom.injective_away_lift_of_mul_eq_zero {A B : Type*} [CommRing A] [CommRing B]
+theorem RingHom.awayLift_injective_of_mul_eq_zero {A B : Type*} [CommRing A] [CommRing B]
     (ψ : A →+* B) {γ c : A} (hψ : ∀ x : A, ψ x = 0 ↔ x * γ = 0) (hunit : IsUnit (ψ (γ * c))) :
     Function.Injective
       (IsLocalization.Away.lift (S := Localization.Away (γ * c)) (γ * c) hunit) := by

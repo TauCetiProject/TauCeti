@@ -35,7 +35,9 @@ open TauCeti
 
 /-- Over an infinite field `k`, for a reduced Noetherian `k`-algebra `A`, a prime `P`, and a tuple
 `w₀ : ι → A` not wholly in `P`, there exist a minimal prime `q ≤ P`, `β : A`, an injective
-`κ : Localization.Away β →ₐ[k] q.ResidueField`, `Λ`, and a unit `u` normalizing `w = u⁻¹ • w₀`. -/
+`κ : Localization.Away β →ₐ[k] q.ResidueField`, `Λ`, and a unit `u` such that `w = u⁻¹ • w₀` is
+normalized by `Λ 0` (`∑ i, Λ 0 i • w i = 1`), `κ ∘ w` is a cone Noether normalization via `Λ` lying
+on the cone of the residue image of `w₀`, and `κ` restricts to the residue map on `A`. -/
 theorem exists_generic_noetherNormalization {k A ι : Type*} [Field k] [Infinite k] [CommRing A]
     [Algebra k A] [IsNoetherianRing A] [IsReduced A] [Fintype ι] (P : Ideal A) [P.IsPrime]
     {w₀ : ι → A} (hw₀ : ∃ i : ι, w₀ i ∉ P) :
@@ -70,7 +72,7 @@ theorem exists_generic_noetherNormalization {k A ι : Type*} [Field k] [Infinite
     simp [κ, IsLocalization.Away.lift_eq]
   have hκ_inj : Function.Injective κ := by
     simpa only [κ, IsLocalization.Away.coe_liftAlgHom] using
-      ψ.toRingHom.injective_away_lift_of_mul_eq_zero hψ_iff' hunit_β_ring
+      ψ.toRingHom.awayLift_injective_of_mul_eq_zero hψ_iff' hunit_β_ring
   have hβ_unit : IsUnit (algebraMap A (Localization.Away β) (γ * c)) :=
     IsLocalization.Away.algebraMap_isUnit (S := Localization.Away β) β
   have hc_unit : IsUnit (algebraMap A (Localization.Away β) c) :=
