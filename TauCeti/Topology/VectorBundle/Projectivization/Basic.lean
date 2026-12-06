@@ -35,7 +35,8 @@ represents. The pairs of a point `y` and a vector of its tautological line form 
 `TauCeti.ProjectiveBundle.tautologicalLineSet` of `P(E) × E`, closed when the base is Hausdorff
 (`TauCeti.ProjectiveBundle.isClosed_tautologicalLineSet`). In a chart of `P(E)` the tautological
 line is read off the coordinate in `ℙ 𝕜 V` through the Gram–Schmidt frame of the chart
-(`TauCeti.ProjectiveBundle.fiberHomeomorph_eq_mapProjectivization_trivializationAt_snd`).
+(`TauCeti.ProjectiveBundle.fiberHomeomorph_eq_mapProjectivization_trivializationAt_snd`,
+`TauCeti.ProjectiveBundle.tautologicalLine_eq_map_trivializationAt_snd`).
 
 The fibre `ℙ 𝕜 V` is compact, so the projection of `P(E)` is proper and `P(E)` is compact over a
 compact base (`FiberBundle.compactSpace_totalSpace`). In rank one each fibre is a single point and
@@ -162,6 +163,13 @@ theorem fiberHomeomorph_symm_mapProjectivization {b : B}
       AssociatedBundle.mk (unitary (V →L[𝕜] V)) φ ℓ := by
   rw [Homeomorph.symm_apply_eq, fiberHomeomorph_mk]
 
+/-- The chart of `P(E)` at `b` has the base set of the preferred trivialization of `E` at `b`. -/
+theorem baseSet_trivializationAt (b : B) :
+    (trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) b).baseSet =
+      (trivializationAt F E b).baseSet := by
+  rw [AssociatedBundle.baseSet_trivializationAt,
+    OrthonormalFrameBundle.baseSet_trivializationAt_fiber]
+
 /-- **The charts of `P(E)`.** Over the base set of the preferred trivialization of `E` at `b`, the
 line of `E` represented by a point of `P(E)` is the image, under the Gram–Schmidt frame
 `TauCeti.OrthonormalFrameBundle.chartFrame F b`, of its coordinate in the preferred chart of `P(E)`
@@ -218,6 +226,18 @@ theorem tautologicalLine_mk {b : B} (φ : OrthonormalFrameBundle.Fiber 𝕜 F E 
         TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) =
       ℓ.submodule.map (φ.frame.toLinearEquiv : V →ₗ[𝕜] E b) := by
   rw [tautologicalLine_def, fiberHomeomorph_mk, LinearEquiv.submodule_mapProjectivization]
+
+/-- **The tautological line in a chart.** Over the base set of the preferred trivialization of `E`
+at `b`, the tautological line of `y` is the image of its coordinate in the chart of `P(E)` at `b`
+under the Gram–Schmidt frame of that chart. -/
+theorem tautologicalLine_eq_map_trivializationAt_snd {b : B}
+    {y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)}
+    (hy : y.proj ∈ (trivializationAt F E b).baseSet) :
+    tautologicalLine y = (trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) b y).2.submodule.map
+      ((OrthonormalFrameBundle.chartFrame F (𝕜 := 𝕜) (E := E) (V := V) b y.proj).toLinearEquiv :
+        V →ₗ[𝕜] E y.proj) := by
+  rw [tautologicalLine_def, fiberHomeomorph_eq_mapProjectivization_trivializationAt_snd y hy,
+    LinearEquiv.submodule_mapProjectivization]
 
 /-- The tautological line of the point of `P(E)` corresponding to a line `L` of `E b` is `L`. -/
 @[simp]
@@ -281,9 +301,7 @@ theorem isClosed_tautologicalLineSet [T2Space B] : IsClosed (tautologicalLineSet
       (OrthonormalFrameBundle.chartFrame F (𝕜 := 𝕜) (E := E) (V := V) b' z.2.proj).symm z.2.snd)
   have hb : b' ∈ e.baseSet := mem_baseSet_trivializationAt F E b'
   have hbP : b' ∈ eP.baseSet := by
-    rw [AssociatedBundle.baseSet_trivializationAt,
-      OrthonormalFrameBundle.baseSet_trivializationAt_fiber]
-    exact hb
+    rwa [baseSet_trivializationAt]
   have hf : ContinuousAt f (⟨b', y⟩, ⟨b', v⟩) := by
     refine ContinuousAt.prodMk ?_ ?_
     · exact continuous_snd.continuousAt.comp
@@ -294,9 +312,8 @@ theorem isClosed_tautologicalLineSet [T2Space B] : IsClosed (tautologicalLineSet
       ((y', ⟨y'.proj, w⟩) ∈ tautologicalLineSet 𝕜 F E V ↔
         f (y', ⟨y'.proj, w⟩) ∈ {p : ℙ 𝕜 V × V | p.2 ∈ p.1.submodule}) := by
     intro y' w hy'
-    rw [mk_mem_tautologicalLineSet_iff, tautologicalLine_def,
-      fiberHomeomorph_eq_mapProjectivization_trivializationAt_snd y' hy',
-      LinearEquiv.submodule_mapProjectivization, Submodule.mem_map_equiv]
+    rw [mk_mem_tautologicalLineSet_iff, tautologicalLine_eq_map_trivializationAt_snd hy',
+      Submodule.mem_map_equiv]
     -- Unfold the local incidence map and subtype membership; the frame inverse is the
     -- underlying linear equivalence of the inverse linear isometry.
     rfl
