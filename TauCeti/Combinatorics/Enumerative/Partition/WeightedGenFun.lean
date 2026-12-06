@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.QCalculus.FormalProduct
 
 import Mathlib.Combinatorics.Enumerative.Partition.GenFun
 import TauCeti.Combinatorics.Enumerative.Partition.BoundedGenFun
+import TauCeti.Data.Finsupp.Multiset
 import TauCeti.RingTheory.PowerSeries.Jet
 
 /-!
@@ -76,26 +77,6 @@ theorem partCountGenFun_eq_invOfUnit_formalQPochhammerTail {R : Type*} [CommRing
   left_inv_eq_right_inv (partCountGenFun_mul_formalQPochhammerTail a)
     (mul_invOfUnit _ _ (by simp [constantCoeff_formalQPochhammerTail]))
 
-private theorem prod_distinctPartWeight {R : Type*} [CommMonoidWithZero R] (a : R) {n : ℕ}
-    (p : n.Partition) :
-    p.parts.toFinsupp.prod (fun _ c ↦ if c = 1 then a else 0) =
-      if p.parts.Nodup then a ^ p.parts.card else 0 := by
-  classical
-  by_cases h : p.parts.Nodup
-  · rw [ite_eq_left h, Finsupp.prod, Multiset.toFinsupp_support,
-      ← Multiset.toFinset_card_of_nodup h, ← prod_const]
-    apply prod_congr rfl
-    intro i hi
-    have himem : i ∈ p.parts := Multiset.mem_toFinset.mp hi
-    simp [Multiset.count_eq_one_of_mem h himem]
-  · rw [ite_eq_right h, Finsupp.prod]
-    obtain ⟨i, hi⟩ : ∃ i, 1 < p.parts.count i := by
-      simpa only [Multiset.nodup_iff_count_le_one, not_forall, not_le] using h
-    have hmem : i ∈ p.parts.toFinsupp.support := by
-      rw [Multiset.toFinsupp_support, Multiset.mem_toFinset, ← Multiset.count_pos]
-      omega
-    exact prod_eq_zero hmem (by simp [(ne_of_gt hi)])
-
 /-- The distinct-part series with part weight `a` is the product of the factors `1 + a X^j`
 over positive sizes `j`, namely `formalQPochhammerTail (-a)`. -/
 theorem distinctPartGenFun_eq_formalQPochhammerTail {R : Type*} [CommRing R] (a : R) :
@@ -109,7 +90,7 @@ theorem distinctPartGenFun_eq_formalQPochhammerTail {R : Type*} [CommRing R] (a 
     classical
     rw [coeff_distinctPartGenFun, coeff_genFun, distincts, sum_filter]
     refine sum_congr rfl fun p _ ↦ ?_
-    exact (prod_distinctPartWeight a p).symm
+    exact (p.parts.toFinsupp_prod_ite_eq_one a).symm
   have hfactor (i : ℕ) :
       ((1 : R⟦X⟧) + ∑' j : ℕ, w (i + 1) (j + 1) • X ^ ((i + 1) * (j + 1))) =
         (1 - C (-a) * X ^ (i + 1)) := by
