@@ -57,7 +57,6 @@ the Fitting component `ker P(g)^N` and on the quotient are similar to `g`, since
 * T. A. Springer, *Characters of special groups*, Séminaire Bourbaki 441 (1973/74), 1.1–1.7.
 * Adapted from `src/Lib/LocalGL/Green/CuspidalFunctions.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
-  `New.Hall.sum_moebius_simClassOf_endOnSub`, `New.Hall.moebius_eq_one_of_dim_eq_zero`,
   `New.Hall.blockAverage_mulMoebius`,
   `New.Hall.conj_moebius`, `New.Hall.greenCuspidal_mul_constOne`,
   `New.Hall.greenCuspidal_eq_zero_of_dim_lt_one`, `New.Hall.isCuspidal_greenCuspidal`,

@@ -22,6 +22,8 @@ permutation characters `∑ s : Finset (Fin n), (-1) ^ (s.card + 1) * P_s.indCla
 
 ## Main results
 
+* `TauCeti.HallAlgebra.rankPart_moebius_succ_eq_neg_sub_sum`: graded recurrence for
+  `rankPart (n + 1) μ` from `μ * 𝟙 = 1`.
 * `TauCeti.HallAlgebra.rankPart_moebius_succ`: alternating-sum expansion of `rankPart (n + 1) μ`.
 * `TauCeti.HallAlgebra.toClassFunction_moebius_eq_sum_indClassFun`: Steinberg alternating sum for
   `moebius.toClassFunction (Fin (n + 1))`.
@@ -45,6 +47,19 @@ namespace TauCeti.HallAlgebra
 
 variable {k : Type*} [Field k] [Finite k]
 
+/-- Graded recurrence for `rankPart (n + 1) moebius` from `moebius * constOne = 1`. -/
+theorem rankPart_moebius_succ_eq_neg_sub_sum (n : ℕ) :
+    rankPart (n + 1) (moebius : HallAlgebra k) = -rankPart (n + 1) constOne -
+      ∑ j : Fin n, rankPart (j.val + 1) moebius * rankPart (n - j.val) constOne := by
+  have hzero : rankPart (n + 1) ((moebius : HallAlgebra k) * constOne) = 0 := by
+    rw [moebius_mul_constOne, one_eq_rankPart, rankPart_rankPart_of_ne (Nat.succ_ne_zero n)]
+  rw [rankPart_mul, Finset.sum_range_succ, Nat.sub_self, ← one_eq_rankPart, mul_one,
+    Finset.sum_range_succ', rankPart_zero_moebius, one_mul, Nat.sub_zero,
+    ← Fin.sum_univ_eq_sum_range] at hzero
+  simp only [Nat.add_sub_add_right] at hzero
+  rw [eq_neg_of_add_eq_zero_right hzero]
+  abel
+
 /-- Alternating-sum expansion of `rankPart (n + 1) moebius` over cut sets `s : Finset (Fin n)`. -/
 theorem rankPart_moebius_succ (n : ℕ) :
     rankPart (n + 1) (moebius : HallAlgebra k) =
@@ -54,32 +69,22 @@ theorem rankPart_moebius_succ (n : ℕ) :
             constOne := by
   induction n using Nat.strong_induction_on with
   | ind n ih =>
-    have hzero : rankPart (n + 1) ((moebius : HallAlgebra k) * constOne) = 0 := by
-      rw [moebius_mul_constOne, one_eq_rankPart, rankPart_rankPart_of_ne (Nat.succ_ne_zero n)]
-    rw [rankPart_mul, Finset.sum_range_succ, Nat.sub_self, ← one_eq_rankPart, mul_one,
-      Finset.sum_range_succ'] at hzero
-    have h0 : rankPart 0 (moebius : HallAlgebra k) = 1 := by
-      ext c; simp only [rankPart_apply, one_apply]
-      split_ifs with hc; exacts [moebius_eq_one_of_dim_eq_zero hc, rfl]
-    rw [h0, one_mul, Nat.sub_zero, ← Fin.sum_univ_eq_sum_range] at hzero
-    simp only [Nat.add_sub_add_right] at hzero
-    have hrec : rankPart (n + 1) (moebius : HallAlgebra k) = -rankPart (n + 1) constOne -
-        ∑ j : Fin n, rankPart (j.val + 1) moebius * rankPart (n - j.val) constOne := by
-      rw [eq_neg_of_add_eq_zero_right hzero]; abel
-    rw [hrec, Nat.sum_fin_eq_add_sum_insert_max]
+    rw [rankPart_moebius_succ_eq_neg_sub_sum, Fin.sum_univ_finset_eq_add_sum_insert_max]
     have hempty : (-1 : ℂ) ^ ((∅ : Finset (Fin n)).card + 1) •
         ∏ a ∈ Finset.range ((∅ : Finset (Fin n)).card + 1),
           rankPart (Fintype.card {i : Fin (n + 1) //
             ((∅ : Finset (Fin n)).filter (·.castSucc < i)).card = a})
             (constOne : HallAlgebra k) = -rankPart (n + 1) constOne := by simp
-    rw [hempty, sub_eq_add_neg, ← Finset.sum_neg_distrib]; congr 1
+    rw [hempty, sub_eq_add_neg, ← Finset.sum_neg_distrib]
+    congr 1
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [ih j.val j.isLt, Finset.sum_mul, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
     rw [smul_mul_assoc, ← neg_smul,
       j.prod_card_filter_castSucc_lt_insert_max t (fun d ↦ rankPart d constOne),
       j.card_insert_map_castLEEmb]
-    congr 1; ring
+    congr 1
+    ring
 
 /-- **Steinberg alternating sum for `moebius` on `GL (Fin (n + 1)) k`.** The restriction of
 `μ = constOne⁻¹` to `GL (Fin (n + 1)) k` is the alternating sum over all cut sets
