@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Basic
 import Mathlib.Algebra.Order.Star.Rat
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
