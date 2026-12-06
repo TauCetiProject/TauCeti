@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.PrimeIdeal
+public import TauCeti.Order.PFilter
 
 /-!
 # Prime filters
@@ -39,12 +40,6 @@ namespace Order
 namespace PFilter
 
 variable {P : Type*}
-
-/-- In a Boolean algebra, a filter not containing `⊥` does not contain the complement of one of
-its members. -/
-theorem compl_notMem [BooleanAlgebra P] {F : PFilter P} (hF : ⊥ ∉ F) {x : P} (hx : x ∈ F) :
-    xᶜ ∉ F :=
-  fun hc ↦ hF (inf_compl_self x ▸ F.inf_mem hx hc)
 
 namespace IsPrime
 
