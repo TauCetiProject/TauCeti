@@ -26,7 +26,9 @@ The translated theta function depends only on the lattice and on the class of `t
 (`PeriodPair.translatedTheta_add_of_mem`, `PeriodPair.translatedTheta_eq_of_lattice_eq_of_sub_mem`),
 and the norms `‖(T_u (L.translatedTheta t))(0)‖` of its twisted translates form a compact set
 (`PeriodPair.isCompact_range_norm_twistedTranslate_translatedTheta`), computed via the explicit
-formula `ZLattice.norm_twistedTranslate_appellHumbertData_apply_zero`.
+formula `ZLattice.norm_twistedTranslate_appellHumbertData_apply_zero`. It is also invariant under
+lattice homotheties: `θ_{c • Λ, c t}(c z) = θ_{Λ, t}(z)` (`PeriodPair.translatedTheta_smul`,
+`PeriodPair.twistedTranslate_translatedTheta_smul`).
 
 The normalization and the pole count are those used in `New.CMLattice.theta` and
 `New.CMLattice.exists_rescale_theta_eq_pow_mul_aeval` in [grh-lean][short-proof]. The lattice
@@ -328,6 +330,7 @@ theorem meromorphicOrderAt_translatedTheta_comp_mul_div_pow_of_add_mem (ht : t �
 
 /-- **Homothety invariance of `PeriodPair.translatedTheta`**: for every `c : ℂˣ` and `t, z : ℂ`,
 `(c • L).translatedTheta (c * t) (c * z) = L.translatedTheta t z`. -/
+@[simp]
 theorem translatedTheta_smul (c : ℂˣ) (t z : ℂ) :
     (c • L).translatedTheta ((c : ℂ) * t) ((c : ℂ) * z) = L.translatedTheta t z := by
   simp only [translatedTheta_def, L.form_sigmaSignData_smul c, ← mul_add, L.reducedSigma_smul c]

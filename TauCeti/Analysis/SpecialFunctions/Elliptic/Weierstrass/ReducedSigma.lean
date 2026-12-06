@@ -30,7 +30,8 @@ formulas for the Weierstrass product it inherits the addition formula
 (`PeriodPair.reducedSigma_add_mul_reducedSigma_sub`), the duplication formula
 `σ(2 z) = -℘'(z) σ(z)⁴` (`PeriodPair.reducedSigma_two_mul`), and lattice-homothety scaling
 `σ_{c • Λ}(c z) = c σ_Λ(z)` (`PeriodPair.weierstrassSigma_smul`, `PeriodPair.reducedSigma_smul`,
-`PeriodPair.form_sigmaSignData_smul`, `PeriodPair.twistedTranslate_reducedSigma_smul`). Off the
+`PeriodPair.twistedTranslate_reducedSigma_smul`), with the Hermitian form of the datum invariant
+under `(u, z) ↦ (c u, c z)` (`PeriodPair.form_sigmaSignData_smul`). Off the
 lattice its logarithmic derivative is `ζ(z) - s₂ z` (`PeriodPair.logDeriv_reducedSigma`), whose
 derivative is `-℘(z) - s₂` (`PeriodPair.hasDerivAt_logDeriv_reducedSigma`).
 
@@ -248,13 +249,9 @@ theorem hasDerivAt_logDeriv_reducedSigma {z : ℂ} (hz : z ∉ L.lattice) :
 
 /-- **Homothety scaling of Weierstrass sigma**: `(c • L).weierstrassSigma (c * z) =
 c * L.weierstrassSigma z` for every `c : ℂˣ` and `z : ℂ`. -/
+@[simp]
 theorem weierstrassSigma_smul (c : ℂˣ) (z : ℂ) :
     (c • L).weierstrassSigma ((c : ℂ) * z) = (c : ℂ) * L.weierstrassSigma z := by
-  have hmem (w : ℂ) : (c : ℂ) * w ∈ (c • L).lattice ↔ w ∈ L.lattice := by
-    rw [lattice_smul]
-    exact ⟨fun ⟨x, hx, hxw⟩ ↦ by
-      have : x = w := mul_left_cancel₀ c.ne_zero (by simpa [smul_eq_mul] using hxw)
-      exact this ▸ hx, fun hw ↦ ⟨w, hw, rfl⟩⟩
   obtain ⟨a, -, ha⟩ := (logDeriv_eqOn_iff (𝕜 := ℂ)
     (f := (c • L).weierstrassSigma ∘ fun w : ℂ ↦ (c : ℂ) * w) (g := L.weierstrassSigma)
     ((c • L).differentiable_weierstrassSigma.comp (by fun_prop)).differentiableOn
@@ -262,28 +259,26 @@ theorem weierstrassSigma_smul (c : ℂˣ) (z : ℂ) :
     L.isClosed_lattice.isOpen_compl
     (L.countable_lattice.isConnected_compl_of_one_lt_rank (by simp)).isPreconnected
     (fun w hw ↦ L.weierstrassSigma_ne_zero hw)
-    (fun w hw ↦ (c • L).weierstrassSigma_ne_zero ((hmem w).not.mpr hw))).mp fun w hw ↦ by
+    (fun w hw ↦ (c • L).weierstrassSigma_ne_zero
+      ((L.mul_mem_lattice_smul_iff c).not.mpr hw))).mp fun w hw ↦ by
       rw [logDeriv_comp ((c • L).differentiable_weierstrassSigma _) (by fun_prop),
-        deriv_const_mul _ differentiableAt_id, deriv_id'', mul_one,
-        (c • L).logDeriv_weierstrassSigma ((hmem w).not.mpr hw), L.weierstrassZeta_smul c w,
-        div_mul_cancel₀ _ c.ne_zero, L.logDeriv_weierstrassSigma hw]
+        (c • L).logDeriv_weierstrassSigma ((L.mul_mem_lattice_smul_iff c).not.mpr hw),
+        L.weierstrassZeta_smul c w, L.logDeriv_weierstrassSigma hw]
+      simp [c.ne_zero]
   have hall : ∀ w : ℂ, (c • L).weierstrassSigma ((c : ℂ) * w) = a * L.weierstrassSigma w := by
     intro w
     by_cases hw : w ∈ L.lattice
-    · simp [(c • L).weierstrassSigma_eq_zero_iff.mpr ((hmem w).mpr hw),
+    · simp [(c • L).weierstrassSigma_eq_zero_iff.mpr ((L.mul_mem_lattice_smul_iff c).mpr hw),
         L.weierstrassSigma_eq_zero_iff.mpr hw]
     · simpa [Function.comp_def, smul_eq_mul] using ha hw
-  have hfun : (fun w : ℂ ↦ (c • L).weierstrassSigma ((c : ℂ) * w)) =
-      fun w : ℂ ↦ a * L.weierstrassSigma w := funext hall
-  have hderiv : deriv (fun w : ℂ ↦ (c • L).weierstrassSigma ((c : ℂ) * w)) 0 =
-      deriv (fun w : ℂ ↦ a * L.weierstrassSigma w) 0 := congrArg (fun f ↦ deriv f 0) hfun
-  rw [deriv_comp_mul_left, mul_zero, (c • L).deriv_weierstrassSigma_zero, smul_eq_mul, mul_one,
-    deriv_const_mul _ (L.differentiable_weierstrassSigma 0), L.deriv_weierstrassSigma_zero,
-    mul_one] at hderiv
+  have hderiv := congrArg (fun f ↦ deriv f 0) (funext hall)
+  simp only [deriv_comp_mul_left, deriv_const_mul_field', mul_zero,
+    deriv_weierstrassSigma_zero, smul_eq_mul, mul_one] at hderiv
   rw [hall z, hderiv]
 
 /-- **Homothety scaling of reduced sigma**: `(c • L).reducedSigma (c * z) = c * L.reducedSigma z`
 for every `c : ℂˣ` and `z : ℂ`. -/
+@[simp]
 theorem reducedSigma_smul (c : ℂˣ) (z : ℂ) :
     (c • L).reducedSigma ((c : ℂ) * z) = (c : ℂ) * L.reducedSigma z := by
   simp only [reducedSigma_def, L.sigmaCorrection_smul c, L.weierstrassSigma_smul c]
