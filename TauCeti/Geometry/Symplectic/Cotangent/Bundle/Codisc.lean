@@ -437,10 +437,9 @@ theorem exists_pos_forall_norm_smul_add_le_one_and_lt [CompactSpace M]
   have hhi : ‖σ x‖ ≤ ‖σ x₁‖ := hx₁ (mem_univ x)
   rw [norm_smul_snd _ (TotalSpace.mk' (E →L[ℝ] ℝ) x (σ x)), Real.norm_of_nonneg (by positivity)]
   constructor
-  · rw [div_mul_eq_mul_div, one_mul, div_add_div _ _ (by positivity) (by positivity),
-      div_le_one (by positivity)]
+  · field_simp
     nlinarith
-  · rw [div_mul_eq_mul_div, one_mul, div_lt_div_iff₀ (by positivity) (by positivity)]
+  · field_simp
     nlinarith
 
 end Topology

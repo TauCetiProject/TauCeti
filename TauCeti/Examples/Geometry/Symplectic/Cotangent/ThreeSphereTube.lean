@@ -73,11 +73,8 @@ theorem exists_continuous_forall_ne_zero :
     LinearEquiv.ofFinrankEq _ _ (by simp [Module.finrank_pi_fintype])
   let α := ((stdComplexPiSymplecticForm (Fin 2)).transport e).sphereContactForm 3
   refine ⟨SmoothForm.degreeOneEquiv α, (SmoothForm.degreeOneEquiv α).contMDiff.continuous,
-    fun x h ↦ ?_⟩
-  -- A contact form vanishes nowhere, and the section reads the form off at each point.
-  obtain ⟨v, hv⟩ :=
-    (SymplecticForm.isContactForm_sphereContactForm (n := 3) _).exists_ne_zero x
-  exact hv (by rw [← SmoothForm.degreeOneEquiv_apply_apply_vec, h, zero_apply])
+    fun x ↦ SmoothForm.degreeOneEquiv_ne_zero
+      ((SymplecticForm.isContactForm_sphereContactForm (n := 3) _).apply_ne_zero x)⟩
 
 /-- **The three-sphere is orientable**: being simply connected, it carries a homological
 orientation. -/
