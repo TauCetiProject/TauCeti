@@ -249,9 +249,19 @@ not depend on `k`, so charts transported along it serve every regularity at once
   contMDiff_toFun := contMDiff_collarDiffeomorph_modelProd n
   contMDiff_invFun := contMDiff_collarDiffeomorph_symm_modelProd n
 
+/-- The collar diffeomorphism out of the product model acts as `collarDiffeomorph`. -/
+@[simp]
 theorem collarModelDiffeomorph_apply (n : ℕ) (k : WithTop ℕ∞)
     (z : ModelProd (EuclideanSpace ℝ (Fin n)) (EuclideanHalfSpace 1)) :
     collarModelDiffeomorph n k z = collarDiffeomorph (k := ⊤) n z :=
+  (rfl)
+
+/-- The inverse of the collar diffeomorphism out of the product model acts as the inverse of
+`collarDiffeomorph`. -/
+@[simp]
+theorem collarModelDiffeomorph_symm_apply (n : ℕ) (k : WithTop ℕ∞)
+    (y : EuclideanHalfSpace (n + 1)) :
+    (collarModelDiffeomorph n k).symm y = (collarDiffeomorph (k := ⊤) n).symm y :=
   (rfl)
 
 /-- The collar diffeomorphism intertwines the models with corners: read through the model of the
