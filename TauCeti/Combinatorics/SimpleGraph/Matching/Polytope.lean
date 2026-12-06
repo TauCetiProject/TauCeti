@@ -85,7 +85,7 @@ private theorem IsBipartite.extremePoints_setOf_incMatrix_le_one_subset (hG : G.
   have hP : {x : G.edgeSet → ℝ | 0 ≤ x ∧ ∀ v, ∑ e : G.edgeSet, G.incMatrix ℝ v e * x e ≤ 1} =
       {y | 0 ≤ y ∧ (G.unsignedIncMatrix ℤ).map ((↑) : ℤ → ℝ) *ᵥ y ≤ fun _ ↦ ((1 : ℤ) : ℝ)} := by
     have hmap : (G.unsignedIncMatrix ℤ).map ((↑) : ℤ → ℝ) = G.unsignedIncMatrix ℝ :=
-      map_unsignedIncMatrix G Int.cast_zero Int.cast_one
+      unsignedIncMatrix_map G Int.cast_zero Int.cast_one
     ext y
     simp [hmap, unsignedIncMatrix_mulVec, Pi.le_def]
   rw [hP] at hx

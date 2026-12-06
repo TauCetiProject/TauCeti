@@ -28,7 +28,7 @@ edges: it is the vertex-edge matrix `U` with `U_{x e} = 1` when `x ∈ e` and `0
 * `SimpleGraph.unsignedIncMatrix_mul_transpose_eq_incMatrix_mul_transpose`: `U Uᵀ` is the
   product of `incMatrix` with its transpose.
 * `SimpleGraph.incMatrix_apply_nonneg`: the entries of `incMatrix` are nonnegative.
-* `SimpleGraph.map_unsignedIncMatrix`: the unsigned incidence matrix is preserved by every map
+* `SimpleGraph.unsignedIncMatrix_map`: the unsigned incidence matrix is preserved by every map
   sending `0` to `0` and `1` to `1`.
 * `SimpleGraph.unsignedIncMatrix_mulVec`: `U x` is the vector of the sums of `x` over the edges
   at each vertex.
@@ -99,7 +99,7 @@ theorem unsignedIncMatrix_mul_transpose_eq_incMatrix_mul_transpose (R : Type*)
 
 /-- The unsigned incidence matrix is preserved by every map sending `0` to `0` and `1` to `1`,
 for example a cast. -/
-theorem map_unsignedIncMatrix {R S : Type*} [Zero R] [One R] [Zero S] [One S] {f : R → S}
+theorem unsignedIncMatrix_map {R S : Type*} [Zero R] [One R] [Zero S] [One S] {f : R → S}
     (h₀ : f 0 = 0) (h₁ : f 1 = 1) : (G.unsignedIncMatrix R).map f = G.unsignedIncMatrix S := by
   ext x e
   simp [apply_ite f, h₀, h₁]
