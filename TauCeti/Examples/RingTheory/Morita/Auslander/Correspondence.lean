@@ -156,8 +156,7 @@ example : globalDimension.{0}
         residueFG (ZMod (p ^ 2))).obj) = 2 ∧
     dominantDimension (Module.End (ZMod (p ^ 2)) (FGModuleCat.of (ZMod (p ^ 2)) (ZMod (p ^ 2)) ⊞
         residueFG (ZMod (p ^ 2))).obj) = 2 := by
-  have hp : (p : ZMod (p ^ 2)) * p = 0 := by
-    rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl
+  have hp : (p : ZMod (p ^ 2)) * p = 0 := ZMod.natCast_mul_self_eq_zero p
   have hp₀ : (p : ZMod (p ^ 2)) ≠ 0 :=
     ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two
   exact IsAdditiveGenerator.globalDimension_moduleEnd_eq_two_and_dominantDimension_moduleEnd_eq_two

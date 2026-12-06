@@ -34,7 +34,8 @@ varies the coefficients.
   `Scheme.Modules.exact_cohomologyδ_cohomologyMap`;
 * `Scheme.Modules.cohomologyMap_injective`, the injectivity in degree zero at which the sequence
   starts, and `Scheme.Modules.cohomologyMap_surjective`, the surjectivity it gives when the next
-  cohomology group of `M₁` vanishes;
+  cohomology group of `M₁` vanishes, and `Scheme.Modules.cohomologyMap_f_bijective`, the
+  bijectivity of `Hⁿ(X, M₁) → Hⁿ(X, M₂)` when the adjacent cohomology groups of `M₃` vanish;
 * `Scheme.Modules.subsingleton_cohomology_X₂`, `Scheme.Modules.subsingleton_cohomology_X₃` and
   `Scheme.Modules.subsingleton_cohomology_X₁`, the vanishing consequences, and
   `Scheme.Modules.cohomologyδ_surjective` and `Scheme.Modules.cohomologyδ_bijective`, the
@@ -192,6 +193,15 @@ theorem cohomologyMap_surjective (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
     (h₁ : Subsingleton (Cohomology S.X₁ n₁)) :
     Function.Surjective (cohomologyMap S.g n₀) :=
   CategoryTheory.Sheaf.H.map_g_surjective (shortExact_map_toSheaf hS) n₀ n₁ h h₁
+
+/-- If `Hⁿ⁰(X, M₃)` and `Hⁿ¹(X, M₃)` vanish, then `Hⁿ¹(X, M₁) →+ Hⁿ¹(X, M₂)` is bijective. -/
+theorem cohomologyMap_f_bijective (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Subsingleton (Cohomology S.X₃ n₀)) (h₁ : Subsingleton (Cohomology S.X₃ n₁)) :
+    Function.Bijective (cohomologyMap S.f n₁) := by
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_,
+    fun y ↦ (exact_cohomologyMap_cohomologyMap hS n₁ y).mp (h₁.elim _ _)⟩
+  obtain ⟨z, rfl⟩ := (exact_cohomologyδ_cohomologyMap hS n₀ n₁ h x).mp hx
+  exact (congrArg _ (h₀.elim z 0)).trans (map_zero _)
 
 /-- If `Hⁿ(X, M₁)` and `Hⁿ(X, M₃)` vanish, then so does `Hⁿ(X, M₂)`. -/
 theorem subsingleton_cohomology_X₂ (n : ℕ) (h₁ : Subsingleton (Cohomology S.X₁ n))

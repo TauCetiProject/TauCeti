@@ -340,6 +340,43 @@ theorem total_sub_total (K : Homotopy F G) :
     ← LinearMap.ofBlocks_add]
   exact congrArg LinearMap.ofBlocks (funext₂ K.arrow_sub_arrow)
 
+section OfTotal
+
+variable [DecidableEq ι]
+
+/-- The homotopy of hypercube maps whose components are those of a chain homotopy `k` between the
+total maps, `F - G = D' ∘ k + k ∘ D`, whose component from `S` to `T` vanishes unless `S ⊆ T`. -/
+def ofTotal (k : ((S : Finset ι) → C S) →ₗ[R] ((S : Finset ι) → C' S))
+    (hk : ∀ ⦃S T : Finset ι⦄, ¬S ⊆ T → LinearMap.proj T ∘ₗ k ∘ₗ LinearMap.single R C S = 0)
+    (hFG : F.total - G.total = H'.total ∘ₗ k + k ∘ₗ H.total) : Homotopy F G where
+  arrow S T := LinearMap.proj T ∘ₗ k ∘ₗ LinearMap.single R C S
+  arrow_eq_zero := hk
+  arrow_sub_arrow_of_subset S T _ := by
+    have h := congr(LinearMap.proj (R := R) T ∘ₗ $hFG ∘ₗ LinearMap.single R C S)
+    simpa only [LinearMap.sub_comp, LinearMap.comp_sub, LinearMap.add_comp, LinearMap.comp_add,
+      Hom.proj_comp_total_comp_single, LinearMap.proj_comp_comp_comp_single_eq_sum,
+      ChainHypercube.proj_comp_total_comp_single] using h
+
+variable (k : ((S : Finset ι) → C S) →ₗ[R] ((S : Finset ι) → C' S))
+  (hk : ∀ ⦃S T : Finset ι⦄, ¬S ⊆ T → LinearMap.proj T ∘ₗ k ∘ₗ LinearMap.single R C S = 0)
+  (hFG : F.total - G.total = H'.total ∘ₗ k + k ∘ₗ H.total)
+
+@[simp]
+theorem arrow_ofTotal (S T : Finset ι) :
+    (ofTotal k hk hFG).arrow S T = LinearMap.proj T ∘ₗ k ∘ₗ LinearMap.single R C S :=
+  (rfl)
+
+@[simp]
+theorem total_ofTotal : (ofTotal k hk hFG).total = k :=
+  LinearMap.ofBlocks_proj_comp_comp_single k
+
+end OfTotal
+
+@[simp]
+theorem ofTotal_total [DecidableEq ι] (K : Homotopy F G) :
+    ofTotal K.total (fun S T h ↦ by simp [K.arrow_eq_zero h]) K.total_sub_total = K :=
+  total_injective (total_ofTotal _ _ _)
+
 /-- The zero homotopy from a map to itself. -/
 def refl (F : Hom H H') : Homotopy F F where
   arrow _ _ := 0

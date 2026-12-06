@@ -24,6 +24,8 @@ and how shears conjugate the upper right block of a block upper triangular endom
 
 ## Main results
 
+* `Module.End.blockTriangular_eq_one_iff`: `blockTriangular a b x = 1` if and only if `a = 1`,
+  `b = 1`, and `x = 0`.
 * `LinearMap.shear_blockTriangular`: the shear by `s` conjugates the block map with upper right
   block `a ∘ s - s ∘ b + y` to the one with upper right block `y`.
 * `LinearMap.shear_zero`, `LinearMap.shear_trans_shear`, `LinearMap.shear_symm`: the shear by `0`
@@ -58,6 +60,20 @@ def blockTriangular (a : Module.End R V) (b : Module.End R W) (x : W →ₗ[R] V
 theorem blockTriangular_apply (a : Module.End R V) (b : Module.End R W) (x : W →ₗ[R] V)
     (p : V × W) : a.blockTriangular b x p = (a p.1 + x p.2, b p.2) := by
   simp [blockTriangular]
+
+/-- A block upper triangular endomorphism `blockTriangular a b x` equals the identity if and only
+if `a = 1`, `b = 1`, and `x = 0`. -/
+@[simp]
+theorem blockTriangular_eq_one_iff (a : Module.End R V) (b : Module.End R W) (x : W →ₗ[R] V) :
+    a.blockTriangular b x = 1 ↔ a = 1 ∧ b = 1 ∧ x = 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨ha, hb, hx⟩ ↦ ?_⟩
+  · have h' := LinearMap.ext_iff.mp h
+    refine ⟨LinearMap.ext fun v ↦ ?_, LinearMap.ext fun w ↦ ?_, LinearMap.ext fun w ↦ ?_⟩
+    · simpa [blockTriangular_apply] using congrArg Prod.fst (h' (v, 0))
+    · simpa [blockTriangular_apply] using congrArg Prod.snd (h' (0, w))
+    · simpa [blockTriangular_apply] using congrArg Prod.fst (h' (0, w))
+  · subst ha hb hx
+    exact LinearMap.ext fun ⟨v, w⟩ ↦ by simp [blockTriangular_apply]
 
 end BlockTriangular
 

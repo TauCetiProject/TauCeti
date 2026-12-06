@@ -251,6 +251,17 @@ theorem dsupport_glue_inter (hU : ⨆ i, U i = ⊤)
   dsupport_inter_eq_of_forall_tsupport_subset (U i).isOpen fun _ hs ↦
     glue_apply_of_tsupport_subset hU hT i hs
 
+/-- Multiplied by a smooth function supported in `U i`, the glued map is `T i` multiplied by that
+function. -/
+theorem smulLeftDualCLM_glue (hU : ⨆ i, U i = ⊤)
+    (hT : ∀ i j (s : BundleTest I F V), closure {x | s x ≠ 0} ⊆ U i ∩ U j → T i s = T j s)
+    (i : ι) {χ : C^∞⟮I, M; ℝ⟯} (hχ : tsupport χ ⊆ U i) :
+    smulLeftDualCLM χ (glue hU hT) = smulLeftDualCLM χ (T i) := by
+  refine DFunLike.ext _ _ fun s ↦ ?_
+  rw [smulLeftDualCLM_apply, smulLeftDualCLM_apply]
+  exact glue_apply_of_tsupport_subset hU hT i fun x hx ↦
+    hχ (tsupport_smulLeftCLM_subset χ s hx).1
+
 /-! ### Restrictions to open sets -/
 
 variable [ContinuousConstSMul ℝ W]

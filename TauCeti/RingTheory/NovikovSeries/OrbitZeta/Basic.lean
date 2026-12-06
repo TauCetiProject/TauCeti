@@ -273,20 +273,9 @@ below `C`. -/
 theorem orbitZeta_sub_orbitZeta_mem_periodFiltration (hpos : ∀ i, 0 < N (γ i))
     (hfin : Tendsto (fun i => N (γ i)) cofinite atTop) {C : ℝ} {ε ε' : ι → ℕ → ℤ}
     (hε : ∀ i (n : ℕ), n ≠ 0 → n * N (γ i) < C → ε i n = ε' i n) :
-    orbitZeta K N γ ε - orbitZeta K N γ ε' ∈ periodFiltration K N C := by
-  -- In the nonnegative subring `exp` is multiplicative on the positive ideal, so
-  -- `exp L - exp L' = exp L' * (exp (L - L') - 1)` with `L - L'` above `C`.
-  have hL' := orbitLog_mem_posIdeal (K := K) hpos ε'
-  have hd := isTopologicallyNilpotent_of_mem_posIdeal' (sub_mem (orbitLog_mem_posIdeal hpos ε) hL')
-  have h := (isTopologicallyNilpotent_of_mem_posIdeal' hL').exp_add hd
-  rw [add_sub_cancel] at h
-  have hmem := (periodIdeal K N C).mul_mem_left (NormedSpace.exp
-    (⟨orbitLog K N γ ε', orbitLog_mem_nonnegSubring (fun i => (hpos i).le) ε'⟩ :
-      nonnegSubring K N))
-    (hd.exp_sub_one_mem (I := periodIdeal K N C)
-      (mem_periodIdeal.2 (orbitLog_sub_orbitLog_mem_periodFiltration hpos hfin hε)))
-  rw [mul_sub_one, ← h] at hmem
-  simpa [orbitZeta_def] using mem_periodIdeal.1 hmem
+    orbitZeta K N γ ε - orbitZeta K N γ ε' ∈ periodFiltration K N C :=
+  (exp_sub_exp_mem_periodFiltration_iff (orbitLog_mem_posIdeal hpos ε)
+    (orbitLog_mem_posIdeal hpos ε')).2 (orbitLog_sub_orbitLog_mem_periodFiltration hpos hfin hε)
 
 /-- The orbit logarithm of a single orbit whose iterates have signs `ε (k + 1) = ε 1 * σ ^ k` is
 `-(ε 1 * σ)` times the logarithm of `1 - σ e^g`. -/
@@ -296,15 +285,12 @@ private theorem hasSum_single_iterate {g : H} (hg : 0 < N g) (ε : ℕ → ℤ) 
       NovikovSeries K H N)) ((-(ε 1 * σ) : ℤ) •
         ((NormedSpace.log ((unitsOneSubSingle hg ((σ : ℤ) : K) : nonnegSubring K N)) :
           nonnegSubring K N) : NovikovSeries K H N)) := by
-  have h := ((isTopologicallyNilpotent_of_mem_posIdeal' (single_mem_posIdeal hg ((σ : ℤ) : K))
-    ).hasSum_log_one_sub.map (nonnegSubring K N).subtype continuous_subtypeVal).const_smul
-      (-(ε 1 * σ) : ℤ)
-  rw [Subring.coe_subtype] at h
-  rw [val_unitsOneSubSingle]
+  have h := (hasSum_log_one_sub (single_mem_posIdeal hg ((σ : ℤ) : K))).const_smul
+    (-(ε 1 * σ) : ℤ)
+  rw [val_unitsOneSubSingle, coe_log_nonnegSubring]
   convert h using 1
   funext k
-  simp only [Function.comp_apply, NegMemClass.coe_neg, coe_smul_nonnegSubring,
-    SubmonoidClass.coe_pow, single_pow, smul_single, smul_neg, ← single_neg]
+  simp only [single_pow, smul_single, smul_neg, ← single_neg]
   congr 1
   have hq : ((ε (k + 1) : ℚ) / (k + 1 : ℕ)) =
       ((-(ε 1 * σ) : ℤ) : ℚ) * -(((k + 1 : ℕ) : ℚ)⁻¹ * ((σ : ℤ) : ℚ) ^ (k + 1)) := by

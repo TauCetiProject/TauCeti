@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Bordered.TypeA.Hom
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Hom
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Fin

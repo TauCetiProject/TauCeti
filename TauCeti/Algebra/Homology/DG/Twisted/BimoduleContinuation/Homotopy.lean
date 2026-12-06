@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Comp
 
+import TauCeti.Algebra.BigOperators.Finset.Transpose
+
 /-!
 # Parametrized cocycles through a bimodule and the chain homotopy between continuation maps
 
@@ -417,13 +419,15 @@ private theorem parametrized_compRight (η : BimoduleParametrizedCocycle ν₀ �
   have hQ : ∑ z, ∑ w, (ind x - indQ w).negOnePow •
         (tmul R B (η.h x w) (mQ.m w z • μ.ν z y) : DGBimoduleCat.tensorObj N N₂) +
       ∑ z, ∑ w, (indQ z - ind x - 1).negOnePow •
-        (tmul R B (η.h x z) (mQ.m z w • μ.ν w y) : DGBimoduleCat.tensorObj N N₂) = 0 := by
-    rw [Finset.sum_comm (f := fun z w ↦ (ind x - indQ w).negOnePow • _), ← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun z _ ↦ ?_
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun w _ ↦ ?_
-    rw [Int.negOnePow_eq_neg_of_odd_sub (a := ind x - indQ z) (b := indQ z - ind x - 1)
-      ⟨ind x - indQ z, by ring⟩, Units.neg_smul, neg_add_cancel]
+        (tmul R B (η.h x z) (mQ.m z w • μ.ν w y) : DGBimoduleCat.tensorObj N N₂) = 0 :=
+    Finset.sum_sum_add_sum_sum_eq_zero Finset.univ Finset.univ
+      (fun w z ↦ (ind x - indQ w).negOnePow •
+        (tmul R B (η.h x w) (mQ.m w z • μ.ν z y) : DGBimoduleCat.tensorObj N N₂))
+      (fun w z ↦ (indQ w - ind x - 1).negOnePow •
+        (tmul R B (η.h x w) (mQ.m w z • μ.ν z y) : DGBimoduleCat.tensorObj N N₂))
+      fun w _ _ _ ↦ by
+        rw [Int.negOnePow_eq_neg_of_odd_sub (b := indQ w - ind x - 1) ⟨ind x - indQ w, by ring⟩,
+          Units.neg_smul, neg_add_cancel]
   have hcomm (a b c e f g : DGBimoduleCat.tensorObj N N₂) :
       a - b + c + e + (f + g) = a - b + c + g + (e + f) := by
     abel
