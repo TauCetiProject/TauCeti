@@ -68,6 +68,7 @@ them.
 
 ## Main results
 
+* `Matrix.fromBlocksOne_def`: defining equation of `Matrix.fromBlocksOne` via `Matrix.reindex`.
 * `Matrix.blockDiagonal'AlgHom_apply`: evaluation of `Matrix.blockDiagonal'AlgHom`.
 * `Matrix.sum_smul_fromBlocks_zero₁₂_zero₂₁`: a block-diagonal matrix acts separately on the two
   parts of a family of vectors.
