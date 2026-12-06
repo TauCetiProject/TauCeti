@@ -374,10 +374,12 @@ theorem exists_tendsto_integral_mul_of_eventually_eLpNorm_le {ι : Type*} (hq_to
     (hu : ∀ᶠ i in (U : Filter ι), eLpNorm (u i) p μ ≤ C) :
     ∃ H : Lp ℝ p μ, eLpNorm H p μ ≤ C ∧ ∀ ψ : Lp ℝ q μ,
       Tendsto (fun i => ∫ x, u i x * ψ x ∂μ) U (𝓝 (∫ x, H x * ψ x ∂μ)) := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   -- The functionals `ψ ↦ ∫ u i ψ` lie in the ball of radius `C` of `(Lᵠ)⋆`.
   let Λ : ι → StrongDual ℝ (Lp ℝ q μ) := fun i =>
     if hi : eLpNorm (u i) p μ ≤ C then
-      dualEquiv ℝ μ p q hq_top (MemLp.toLp (u i) (memLp_iff.2 (hi.trans_lt ENNReal.coe_lt_top)))
+      dualEquiv ℝ μ p q hq_top
+        (MemLp.toLp (u i) ((memLp_iff_eLpNorm_of_ne_zero hp0).2 (hi.trans_lt ENNReal.coe_lt_top)))
     else 0
   have hΛnorm (i : ι) : ‖Λ i‖ ≤ C := by
     by_cases hi : eLpNorm (u i) p μ ≤ C
@@ -388,8 +390,9 @@ theorem exists_tendsto_integral_mul_of_eventually_eLpNorm_le {ι : Type*} (hq_to
   have hΛ : ∀ᶠ i in (U : Filter ι), ∀ ψ : Lp ℝ q μ, Λ i ψ = ∫ x, u i x * ψ x ∂μ := by
     filter_upwards [hu] with i hi ψ
     simp only [Λ, hi, ↓reduceDIte, dualEquiv_apply]
-    exact integral_congr_ae ((memLp_iff.2 (hi.trans_lt ENNReal.coe_lt_top)).coeFn_toLp.mono
-      fun x hx => by simp only [hx])
+    exact integral_congr_ae
+      (((memLp_iff_eLpNorm_of_ne_zero hp0).2 (hi.trans_lt ENNReal.coe_lt_top)).coeFn_toLp.mono
+        fun x hx => by simp only [hx])
   -- A weak-* limit, by Banach–Alaoglu, is integration against some `H ∈ Lᵖ`.
   obtain ⟨Λ₀, hΛ₀, hUΛ₀⟩ := U.exists_tendsto_toWeakDual Λ (Eventually.of_forall hΛnorm)
   set H : Lp ℝ p μ := (dualEquiv ℝ μ p q hq_top).symm Λ₀
