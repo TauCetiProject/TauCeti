@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.Algebra.Group.Action.Faithful
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.GroupAction.FixedPoints
@@ -105,6 +106,11 @@ plus one divides the degree.
   `TauCeti.MulAction.eq_top_of_characteristic_of_stabilizer_eq_bot`: in a quasi-primitive action,
   a subgroup acting regularly contains no nontrivial normal subgroup of the whole group other
   than itself, so a regular normal subgroup is characteristically simple.
+* `MulAction.IsBlock.mem_normalCore_stabilizer_of_isMulCommutative`: an element of a transitive
+  commutative subgroup that maps a block to itself lies in the normal core of the stabilizer of
+  the block.
+* `Subgroup.isPreprimitive_of_isMulCommutative_of_isPretransitive`: a quasi-primitive action of a
+  group with a transitive commutative subgroup is primitive.
 * `MulAction.IsBlock.setOf_stabilizer_eq_of_normal`: for a normal subgroup `N`, the points with a
   given stabilizer in `N` form a block.
 * `MulAction.isBlock_preimage_singleton`, `MulAction.isBlock_closure_preimage_singleton`: the
@@ -492,6 +498,79 @@ theorem eq_top_of_characteristic_of_stabilizer_eq_bot {N : Subgroup G} [N.Normal
   rw [hmap, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
 
 end Regular
+
+section Commutative
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+open scoped IsMulCommutative IsAddCommutative in
+/-- Let `N` be a commutative subgroup of `G` that is transitive on `X`, and let `B` be a block of
+`G`. An element of `N` mapping `B` to itself lies in every conjugate of the stabilizer of `B`: it
+lies in the normal core of that stabilizer. -/
+@[to_additive /-- Let `N` be a commutative additive subgroup of `G` that is transitive on `X`, and
+let `B` be a block of `G`. An element of `N` mapping `B` to itself lies in every conjugate of the
+stabilizer of `B`: it lies in the normal core of that stabilizer. -/]
+theorem _root_.MulAction.IsBlock.mem_normalCore_stabilizer_of_isMulCommutative {N : Subgroup G}
+    [IsMulCommutative N] [IsPretransitive N X] {B : Set X} (hB : IsBlock G B) (n : N)
+    (hn : (n : G) ∈ stabilizer G B) : (n : G) ∈ (stabilizer G B).normalCore := by
+  refine Subgroup.mem_normalCore_iff.mpr fun g ↦ ?_
+  rcases B.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
+  · exact mem_stabilizer_iff.mpr (Set.smul_set_empty)
+  -- Choose `m : N` with `g * m` fixing the point `a` of `B`, so that `g * m` maps `B` to itself.
+  obtain ⟨m, hm⟩ := exists_smul_eq N a (g⁻¹ • a)
+  have hgma : (g * m) • a = a := by
+    rw [mul_smul, ← Subgroup.smul_def, hm, smul_inv_smul]
+  have hgm : g * m ∈ stabilizer G B :=
+    mem_stabilizer_iff.mpr (hB.smul_eq_of_mem ha (by rwa [hgma]))
+  -- Conjugation by `m` fixes `n`, so conjugating `n` by `g` is conjugating it by `g * m`.
+  have hmn : (m : G) * n * (m : G)⁻¹ = n := by
+    rw [← Subgroup.coe_mul, ← Subgroup.coe_inv, ← Subgroup.coe_mul, mul_inv_cancel_comm]
+  have hconj : g * m * n * (g * m)⁻¹ = g * n * g⁻¹ :=
+    calc g * m * n * (g * m)⁻¹
+      _ = g * (m * n * (m : G)⁻¹) * g⁻¹ := by simp only [mul_inv_rev, mul_assoc]
+      _ = g * n * g⁻¹ := by rw [hmn]
+  rw [← hconj]
+  exact mul_mem (mul_mem hgm hn) (inv_mem hgm)
+
+open scoped IsMulCommutative IsAddCommutative in
+/-- A group `G` acting quasi-primitively on `X` (Mathlib's `MulAction.IsQuasiPreprimitive`: the
+action is transitive, and so is every normal subgroup that does not fix every point) and having a
+commutative subgroup `N` that is transitive on `X` is preprimitive on `X`. The subgroup `N` is not
+assumed normal. -/
+@[to_additive /-- An additive group `G` acting quasi-primitively on `X` (Mathlib's
+`AddAction.IsQuasiPreprimitive`: the action is transitive, and so is every normal additive
+subgroup that does not fix every point) and having a commutative additive subgroup `N` that is
+transitive on `X` is preprimitive on `X`. The subgroup `N` is not assumed normal. -/]
+theorem _root_.Subgroup.isPreprimitive_of_isMulCommutative_of_isPretransitive
+    [IsQuasiPreprimitive G X] (N : Subgroup G) [IsMulCommutative N] [IsPretransitive N X] :
+    IsPreprimitive G X := by
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨a⟩⟩
+  · exact .of_subsingleton
+  refine .of_isTrivialBlock_base a fun {B} ha hB ↦ or_iff_not_imp_right.mpr fun hBuniv ↦ ?_
+  -- The largest normal subgroup of `G` mapping the block `B` to itself is not transitive, since
+  -- `B` is not the whole of `X`; so it fixes every point.
+  have hfix : fixedPoints (stabilizer G B).normalCore X = Set.univ := by
+    by_contra hne
+    have := IsQuasiPreprimitive.isPretransitive_of_normal hne
+    refine hBuniv (Set.eq_univ_of_forall fun x ↦ ?_)
+    obtain ⟨k, rfl⟩ := exists_smul_eq (stabilizer G B).normalCore a x
+    have hk : (k : G) • B = B := mem_stabilizer_iff.mp (Subgroup.normalCore_le _ k.property)
+    have hka : (k : G) • a ∈ (k : G) • B := Set.smul_mem_smul_set ha
+    rwa [hk, ← Subgroup.smul_def] at hka
+  -- An element `n` of `N` mapping `a` into `B` maps `B` to itself, so it lies in that normal
+  -- subgroup and fixes `a`. Hence `a` is the only point of `B`.
+  have hN (n : N) (hn : n • a ∈ B) : n • a = a := by
+    rw [Subgroup.smul_def] at hn ⊢
+    have hfixed := mem_fixedPoints.mp (hfix.ge (Set.mem_univ a))
+      ⟨n, hB.mem_normalCore_stabilizer_of_isMulCommutative n
+        (mem_stabilizer_iff.mpr (hB.smul_eq_of_mem ha hn))⟩
+    rwa [Subgroup.mk_smul] at hfixed
+  intro x hx y hy
+  obtain ⟨n, rfl⟩ := exists_smul_eq N a x
+  obtain ⟨m, rfl⟩ := exists_smul_eq N a y
+  rw [hN n hx, hN m hy]
+
+end Commutative
 
 variable {G X : Type*} [Group G] [MulAction G X] [FaithfulSMul G X]
   [IsPreprimitive G X]

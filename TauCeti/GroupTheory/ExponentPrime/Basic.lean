@@ -13,6 +13,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Group.Subgroup.Pointwise
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.Order.Zorn
+import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.Algebra.Module.ZMod.Span.Basic
 
 /-!
@@ -187,9 +188,8 @@ theorem exists_finset_subset_closure_eq_natCard_eq_pow [IsMulCommutative G] [Fin
       Nat.card (Subgroup.closure X) = p ^ B.card := by
   classical
   have : Fact p.Prime := ⟨hp⟩
-  let _ : Module (ZMod p) (Additive G) := AddCommGroup.zmodModule fun x ↦ by
-    rw [← ofMul_toMul x, ← ofMul_pow, Monoid.exponent_dvd_iff_forall_pow_eq_one.mp hexp,
-      ofMul_one]
+  let _ : Module (ZMod p) (Additive G) :=
+    Additive.zmodModule (Monoid.exponent_dvd_iff_forall_pow_eq_one.mp hexp)
   obtain ⟨b, hbX, hbcl, hcard⟩ :=
     Set.exists_finset_subset_addSubgroupClosure_eq_natCard_eq_pow (p := p) (Additive.toMul ⁻¹' X)
   refine ⟨b.map Additive.toMul.toEmbedding, ?_, ?_, ?_⟩
@@ -221,9 +221,8 @@ theorem nonempty_mulEquiv_of_exponent_dvd_of_natCard_eq_pow [IsMulCommutative G]
   have : Finite G := Nat.finite_of_card_ne_zero (by simp [hcard, hp.ne_zero])
   -- A `have` rather than a `let`: with the unfolded structure, instance search for
   -- `Module.Finite (ZMod p) (Additive G)` in the cardinality formula below gets stuck.
-  have _ : Module (ZMod p) (Additive G) := AddCommGroup.zmodModule fun x ↦ by
-    rw [← ofMul_toMul x, ← ofMul_pow, Monoid.exponent_dvd_iff_forall_pow_eq_one.mp hexp,
-      ofMul_one]
+  have _ : Module (ZMod p) (Additive G) :=
+    Additive.zmodModule (Monoid.exponent_dvd_iff_forall_pow_eq_one.mp hexp)
   have hpow : p ^ r = p ^ Module.finrank (ZMod p) (Additive G) := by
     rw [← hcard, ← Nat.card_congr Additive.toMul, Module.natCard_eq_pow_finrank (K := ZMod p),
       Nat.card_zmod]
