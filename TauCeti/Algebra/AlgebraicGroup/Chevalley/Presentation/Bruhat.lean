@@ -139,9 +139,9 @@ private theorem permutesSteinbergRootSubgroups_steinbergWeylElement (i : Fin t.r
     PermutesSteinbergRootSubgroups (t.steinbergWeylElement ht A (t.simpleIndex ht i) 1) := by
   intro γ
   refine ⟨(t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ,
-    exists_steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup i γ, fun u => ?_⟩
+    exists_steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup i γ 1, fun u => ?_⟩
   rw [← RootPairing.reflectionPerm_reflectionPerm_self_right]
-  exact exists_steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup i _ u
+  exact exists_steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup i _ 1 u
 
 /-- Every element of the Weyl subgroup `N̂` permutes the root generators. -/
 private theorem permutesSteinbergRootSubgroups_of_mem_steinbergWeylSubgroup
