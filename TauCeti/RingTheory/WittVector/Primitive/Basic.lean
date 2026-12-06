@@ -198,7 +198,7 @@ variable [CharP S p]
 theorem IsDistinguished.isUnit_shift_one {ξ : 𝕎 S} (h : ξ.IsDistinguished) :
     IsUnit (ξ.shift 1) := by
   rw [isUnit_iff_isUnit_coeff_zero, shift_coeff, add_zero]
-  exact h
+  exact isDistinguished_iff.mp h
 
 /-- In characteristic `p`, `[a] + p u` is distinguished exactly when `u₀` is a unit. -/
 @[simp]
