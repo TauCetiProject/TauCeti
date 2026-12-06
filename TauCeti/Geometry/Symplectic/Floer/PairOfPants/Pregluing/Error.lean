@@ -7,12 +7,15 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
+public import TauCeti.Analysis.Sobolev.Conformal.W1p
+import TauCeti.Analysis.Sobolev.Conformal.BandChart.AreaMeasure
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
-# The pre-gluing error of the pre-glued pair of pants in `L²`
+# The pre-gluing error of the pre-glued pair of pants in `L²` and in `Lᵖ`
 
 Let `u` be a Floer pair of pants on `S = ℂ ∖ {0, 1}`, in the real coordinates `ℝ × ℝ ≃ ℂ`, whose
 end `q` converges exponentially to a one-periodic orbit `x`, and let `v` be a Floer cylinder
@@ -56,6 +59,17 @@ The proof reads `F(w_R)` in the positive end chart `φ'_q`, which covers `S` up 
   area `2`, has `L²` norm at most `2 (1 + M) C e^{-κ R}`, and reading it back on `S` divided by
   `λ` preserves the `L²` norm (`TauCeti.ConformalBandChart.eLpNorm_inv_smul_comp_bandCoord`,
   `TauCeti.Floer.memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator`).
+
+The Newton iteration on `W^{1,p}`, `p > 2`, of the Floer section of the cylindrical metric
+`ρ (ds² + dt²)` measures the defect instead by `ρ^(-1/2) F(w_R)` in `Lᵖ(S, ρ ds dt)`, the norm of
+the target of the `W^{1,p}` realization of the linearized operator
+(`TauCeti.SymplecticForm.floerConformalW1pOperator`). It is exponentially small there too, for every
+`2 ≤ p < ∞` (`exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le`, in
+the namespace `TauCeti.SymplecticForm`): read in the end chart, `λ F(w_R)` is the scaled end error
+on the neck and vanishes off it, and the area factor `λ² ρ ∘ φ'_q` of the cylindrical metric is at
+least `4π²` (`TauCeti.Floer.two_mul_pi_le_positiveEndChartScale_mul_sqrt`), which bounds the `Lᵖ`
+norm of a function supported on the image of the neck
+(`TauCeti.ConformalBandChart.memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le`).
 
 ## References
 
@@ -284,6 +298,93 @@ private theorem floerOperator_preglueEnd_eq_inv_smul_indicator (ω : SymplecticF
     smul_eq_zero] at h0
   exact h0.resolve_left hsc.ne'
 
+/-- **The pre-gluing error on the neck, uniformly in `R`.** Under the hypotheses of
+`exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le`, there is `c₀` such that for every
+large `R` the scaled end error `Φ_R` of `w_R` is continuous on the neck
+`N = [R - 1, R + 1] × [0, 1]` and bounded there by `c₀ e^{-κ R}`, and at every point of `S` the
+Floer operator of `w_R` is `λ⁻¹ 1_N Φ_R` read in the band coordinates of the end `q`. -/
+private theorem exists_eventually_floerOperator_preglueEnd_eq_inv_smul_indicator
+    (ω : SymplecticForm V) (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q)))
+    (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord q z).1 →
+      Ks z = (fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
+        Kt z = fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+    {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (huF : ∀ z ∈ thricePuncturedSphereReal,
+      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0)
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart q) (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))‖ ≤
+          C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))‖ ≤
+          C * Real.exp (κ * s)) :
+    ∃ c₀, ∀ᶠ R in atTop,
+      ContinuousOn (scaledEndError ω q (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
+          (positiveEndHamiltonian H q) (preglueEnd q x u v R ∘ positiveEndChart q))
+          (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1) ∧
+        (∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1,
+          ‖scaledEndError ω q (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
+            (positiveEndHamiltonian H q) (preglueEnd q x u v R ∘ positiveEndChart q) ζ‖ ≤
+              c₀ * Real.exp (-(κ * R))) ∧
+        ∀ z ∈ thricePuncturedSphereReal,
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+              (preglueEnd q x u v R) z =
+            (positiveEndChartScale q (endBandCoord q z))⁻¹ •
+              (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1).indicator
+                (scaledEndError ω q (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
+                  (positiveEndHamiltonian H q) (preglueEnd q x u v R ∘ positiveEndChart q))
+                (endBandCoord q z) := by
+  set Je' : ℝ → V → V →L[ℝ] V := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap
+  have hH' := contDiff_uncurry_positiveEndHamiltonian hHs
+  have hx₁ : ContDiff ℝ 1 x :=
+    ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH'.of_le (by norm_num)) hx
+  -- On the part `s > 0` of the positive end chart, `u ∘ φ'_q` is `C¹`.
+  have hU (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) : ContDiffAt ℝ 1 (u ∘ positiveEndChart q) ζ :=
+    (contDiffAt_positiveEndChart_of_contDiffOn hu hζ).comp ζ
+      (contDiff_positiveEndChart q 1).contDiffAt
+  -- Beyond the height `max R₁ 2` the end of `u` solves the Floer equation of the end data.
+  have hUF : ∀ ζ ∈ Ioi (max R₁ 2) ×ˢ Icc (0 : ℝ) 1, ω.floerOperator (fun p ↦ Je' p.2)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) ζ = 0 :=
+    fun _ hζ ↦ floerOperator_comp_positiveEndChart_eq_zero_of_le ω hH hHs hJeq hK hu huF hζ.1.out.le
+  obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEnd_comp_le q (J := Je')
+    (T := max R₁ 2) hH' hJe hx hxp hκ
+    ((eventually_gt_atTop 0).mono fun s hs t _ ↦ (hU (s, t) hs).differentiableAt one_ne_zero)
+    hux hdux hUF (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero (s, t)) hvx hdvx hvp
+    fun z _ ↦ hvF z
+  obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hx₁.continuous hxp hvp hκ hux hvx
+  refine ⟨(1 + max M 0) * C', ?_⟩
+  filter_upwards [hC', hM, eventually_ge_atTop (max R₁ 2 + 2)] with R hR hMR hRT
+  have hR1 : 1 ≤ R := by linarith [le_max_right R₁ 2]
+  -- The pre-glued map read in the end chart is `C¹` on the half-plane `s > 0`.
+  have hWC : ContDiffOn ℝ 1 (preglueEnd q x u v R ∘ positiveEndChart q) {ζ | 0 < ζ.1} :=
+    fun ζ hζ ↦ by
+    rw [preglueEnd_comp_positiveEndChart hxp hvp hR1]
+    refine ((contDiffAt_preglue hx₁.contDiffAt ?_ hv.contDiffAt).comp ζ
+      (contDiffAt_id.sub contDiffAt_const)).contDiffWithinAt
+    rw [sub_add_cancel]
+    exact hU ζ hζ
+  refine ⟨(continuousOn_scaledEndError ω q hJe (hH'.of_le (by norm_num))
+      (isOpen_lt continuous_const continuous_fst) hWC).mono fun ζ hζ ↦
+        (by linarith [hζ.1.1, le_max_right R₁ 2] : (0 : ℝ) < ζ.1), fun ζ hζ ↦ ?_,
+    fun z hz ↦ floerOperator_preglueEnd_eq_inv_smul_indicator ω hH hHs hJeq hK hx₁ hxp hu huF hv
+      hvp hvF hRT hz⟩
+  refine ((norm_scaledEndError_le ω q Je' _ _ ((hMR ζ hζ).trans (le_max_left M 0))).trans
+    (mul_le_mul_of_nonneg_left (hR ζ ⟨by simp only [mem_Ioi]; linarith [hζ.1.1], hζ.2⟩)
+      (by positivity))).trans_eq ?_
+  ring
+
 /-- **The pre-gluing error of a Floer pair of pants in `L²`.** Let `H_q` be a `C²` Hamiltonian of
 period one, and let `(J, K_s, K_t)` be Floer data on `S = ℂ ∖ {0, 1}` which beyond the height
 `R₁` of the end `q`, in its positive end chart `φ'_q`, are a continuous family `J_e(t)` of almost
@@ -326,45 +427,113 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le (ω : Sy
         (eLpNorm (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
           (preglueEnd q x u v R)) 2 (volume.restrict thricePuncturedSphereReal)).toReal ≤
           C' * Real.exp (-(κ * R)) := by
-  set Je' : ℝ → V → V →L[ℝ] V := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap
-  have hH' := contDiff_uncurry_positiveEndHamiltonian hHs
-  have hx₁ : ContDiff ℝ 1 x :=
-    ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH'.of_le (by norm_num)) hx
-  -- On the part `s > 0` of the positive end chart, `u ∘ φ'_q` is `C¹`.
-  have hU (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) : ContDiffAt ℝ 1 (u ∘ positiveEndChart q) ζ :=
-    (contDiffAt_positiveEndChart_of_contDiffOn hu hζ).comp ζ
-      (contDiff_positiveEndChart q 1).contDiffAt
-  -- Beyond the height `max R₁ 2` the end of `u` solves the Floer equation of the end data.
-  have hUF : ∀ ζ ∈ Ioi (max R₁ 2) ×ˢ Icc (0 : ℝ) 1, ω.floerOperator (fun p ↦ Je' p.2)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) ζ = 0 :=
-    fun _ hζ ↦ floerOperator_comp_positiveEndChart_eq_zero_of_le ω hH hHs hJeq hK hu huF hζ.1.out.le
-  obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEnd_comp_le q (J := Je')
-    (T := max R₁ 2) hH' hJe hx hxp hκ
-    ((eventually_gt_atTop 0).mono fun s hs t _ ↦ (hU (s, t) hs).differentiableAt one_ne_zero)
-    hux hdux hUF (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero (s, t)) hvx hdvx hvp
-    fun z _ ↦ hvF z
-  obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hx₁.continuous hxp hvp hκ hux hvx
-  refine ⟨2 * ((1 + max M 0) * C'), ?_⟩
-  filter_upwards [hC', hM, eventually_ge_atTop (max R₁ 2 + 2)] with R hR hMR hRT
-  have hR1 : 1 ≤ R := by linarith [le_max_right R₁ 2]
-  -- The pre-glued map read in the end chart is `C¹` on the half-plane `s > 0`.
-  have hWC : ContDiffOn ℝ 1 (preglueEnd q x u v R ∘ positiveEndChart q) {ζ | 0 < ζ.1} :=
-    fun ζ hζ ↦ by
-    rw [preglueEnd_comp_positiveEndChart hxp hvp hR1]
-    refine ((contDiffAt_preglue hx₁.contDiffAt ?_ hv.contDiffAt).comp ζ
-      (contDiffAt_id.sub contDiffAt_const)).contDiffWithinAt
-    rw [sub_add_cancel]
-    exact hU ζ hζ
-  obtain ⟨h₁, h₂⟩ := memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator q
-    ((continuousOn_scaledEndError ω q hJe (hH'.of_le (by norm_num))
-      (isOpen_lt continuous_const continuous_fst) hWC).mono fun ζ hζ ↦
-        (by linarith [hζ.1.1, le_max_right R₁ 2] : (0 : ℝ) < ζ.1))
-    (fun ζ hζ ↦ (norm_scaledEndError_le ω q Je' _ _ ((hMR ζ hζ).trans (le_max_left M 0))).trans
-      (mul_le_mul_of_nonneg_left (hR ζ ⟨by simp only [mem_Ioi]; linarith [hζ.1.1], hζ.2⟩)
-        (by positivity)))
-    (ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet fun z hz ↦
-      floerOperator_preglueEnd_eq_inv_smul_indicator ω hH hHs hJeq hK hx₁ hxp hu huF hv hvp hvF
-        hRT hz)
+  obtain ⟨c₀, hc₀⟩ := exists_eventually_floerOperator_preglueEnd_eq_inv_smul_indicator ω hH hHs
+    hJe hJeq hK hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx
+  refine ⟨2 * c₀, ?_⟩
+  filter_upwards [hc₀] with R ⟨hΦ, hΦc, hF⟩
+  obtain ⟨h₁, h₂⟩ := memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator q hΦ hΦc
+    (ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet hF)
   exact ⟨h₁, h₂.trans_eq (by ring)⟩
+
+/-- A function on `S` which is almost everywhere `λ⁻¹ 1_N Φ` read in the band coordinates of the
+end `q`, for `Φ` continuous on the neck `N = [R - 1, R + 1] × [0, 1]`, is almost everywhere strongly
+measurable. -/
+private theorem aestronglyMeasurable_of_ae_eq_inv_smul_indicator {Φ : ℝ × ℝ → V} {R : ℝ}
+    (hΦ : ContinuousOn Φ (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1)) {g : ℝ × ℝ → V}
+    (hg : g =ᵐ[volume.restrict thricePuncturedSphereReal] fun z ↦
+      (positiveEndChartScale q (endBandCoord q z))⁻¹ •
+        (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1).indicator Φ (endBandCoord q z)) :
+    AEStronglyMeasurable g (volume.restrict thricePuncturedSphereReal) := by
+  have hN : MeasurableSet (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1) :=
+    measurableSet_Icc.prod measurableSet_Icc
+  have hbm := (positiveEndBandChart q).measurable_bandCoord
+  have hbq := (positiveEndBandChart q).quasiMeasurePreserving_bandCoord
+  rw [positiveEndBandChart_bandCoord] at hbm hbq
+  refine AEStronglyMeasurable.congr ?_ hg.symm
+  exact ((continuous_positiveEndChartScale q).measurable.comp hbm).inv.aestronglyMeasurable.smul
+    (((aestronglyMeasurable_indicator_iff hN).2
+      (hΦ.aestronglyMeasurable hN)).comp_quasiMeasurePreserving hbq)
+
+/-- **The pre-gluing error of a Floer pair of pants in `Lᵖ`, `2 ≤ p < ∞`.** Under the hypotheses of
+`exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le`, for every large `R` the defect
+`ρ^(-1/2) F(w_R)` of the pre-glued pair of pants `w_R = preglueEnd q x u v R`, for the cylindrical
+weight `ρ`, lies in `Lᵖ(S, ρ ds dt)` and has norm at most `C' e^{-κ R}`. This is the norm of the
+target of the `W^{1,p}` realization of the linearized operator of the cylindrical metric
+(`TauCeti.SymplecticForm.floerConformalW1pOperator`), in which the Newton iteration of the Floer
+section of a conformal metric measures the defect of an approximate solution. -/
+theorem exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le
+    (ω : SymplecticForm V) (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q)))
+    (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord q z).1 →
+      Ks z = (fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
+        Kt z = fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+    {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (huF : ∀ z ∈ thricePuncturedSphereReal,
+      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0)
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart q) (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))‖ ≤
+          C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))‖ ≤
+          C * Real.exp (κ * s))
+    {p : ℝ≥0∞} (hp : 2 ≤ p) (hp' : p ≠ ∞) :
+    ∃ C', ∀ᶠ R in atTop,
+      MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ •
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+            (preglueEnd q x u v R) z) p
+          (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) ∧
+        (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ •
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+            (preglueEnd q x u v R) z) p
+          (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight)).toReal ≤
+          C' * Real.exp (-(κ * R)) := by
+  obtain ⟨c₀, hc₀⟩ := exists_eventually_floerOperator_preglueEnd_eq_inv_smul_indicator ω hH hHs
+    hJe hJeq hK hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx
+  refine ⟨(2 * (4 * Real.pi ^ 2) ^ (1 - p.toReal / 2)) ^ p.toReal⁻¹ * c₀, ?_⟩
+  filter_upwards [hc₀, eventually_ge_atTop 2] with R ⟨hΦ, hΦc, hF⟩ hR2
+  set N := Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
+  have hS := isOpen_thricePuncturedSphereReal.measurableSet
+  -- The pre-gluing error is `λ⁻¹ 1_N Φ_R` read in the band coordinates, which is measurable.
+  have hFm := aestronglyMeasurable_of_ae_eq_inv_smul_indicator hΦ
+    (ae_restrict_of_forall_mem hS hF)
+  have h := (positiveEndBandChart q).memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le
+    measurable_cylindricalWeight.aemeasurable hp hp' hFm (a := R - 1) (b := R + 1)
+    (c := c₀ * Real.exp (-(κ * R))) (m := 4 * Real.pi ^ 2) (by linarith) (by positivity)
+    (ae_restrict_of_forall_mem hS fun z hz
+      (hzN : ((positiveEndBandChart q).bandCoord z).1 ∉ Icc (R - 1) (R + 1)) ↦ by
+        rw [positiveEndBandChart_bandCoord] at hzN
+        rw [hF z hz, indicator_of_notMem (fun hN : endBandCoord q z ∈ N ↦ hzN hN.1), smul_zero])
+    (fun ζ hζ ↦ ?_) (fun ζ _ ↦ ?_)
+  · refine ⟨h.1, h.2.trans_eq ?_⟩
+    rw [show R + 1 - (R - 1) = 2 by ring]
+    ring
+  · -- On the neck, the conformal scale times the pre-gluing error read in the chart is `Φ_R`.
+    have hζN : ζ ∈ N := ⟨hζ.1, Ico_subset_Icc_self hζ.2⟩
+    have hb := (positiveEndBandChart q).bandCoord_chart hζ.2
+    rw [positiveEndBandChart_bandCoord, positiveEndBandChart_chart] at hb
+    have hsc := positiveEndChartScale_pos q ζ
+    rw [positiveEndBandChart_scale, positiveEndBandChart_chart,
+      hF _ (positiveEndChart_mem_thricePuncturedSphereReal (by linarith [hζ.1.1])), hb,
+      indicator_of_mem hζN, norm_smul, norm_inv, Real.norm_of_nonneg hsc.le,
+      mul_inv_cancel_left₀ hsc.ne']
+    exact hΦc ζ hζN
+  · -- The area factor of the cylindrical metric along the end chart is at least `4π²`.
+    rw [positiveEndBandChart_scale, positiveEndBandChart_chart]
+    calc 4 * Real.pi ^ 2 = (2 * Real.pi) ^ 2 := by ring
+      _ ≤ (positiveEndChartScale q ζ * √(cylindricalWeight (positiveEndChart q ζ))) ^ 2 :=
+          pow_le_pow_left₀ (by positivity) (two_mul_pi_le_positiveEndChartScale_mul_sqrt q ζ) 2
+      _ = _ := by rw [mul_pow, Real.sq_sqrt (cylindricalWeight_nonneg _)]
 
 end TauCeti.SymplecticForm
