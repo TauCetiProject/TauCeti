@@ -19,9 +19,10 @@ never takes the value `⊥`, the Fenchel–Moreau theorem recovers `P` as
 `P x = ⨆ r, (infLegendre P r - r x)`.
 
 When neither `P` nor `Q` is identically `⊤`, the transform turns the infimal convolution
-`TauCeti.infConv P Q` into the sum of the transforms. This is how slopes of Newton polygons add
-under multiplication: the infimal convolution of two polygons need not be lower semicontinuous,
-and the function recovered from the summed transform is its closure, the greatest
+`TauCeti.infConv P Q` into the sum of the transforms. This is how Newton polygons behave under
+multiplication: the Legendre transforms of the factors add, and the slopes of the product are
+those of the factors put together. The infimal convolution of two polygons need not be lower
+semicontinuous, and the function recovered from the summed transform is its closure, the greatest
 lower-semicontinuous convex minorant.
 
 ## Main definitions
