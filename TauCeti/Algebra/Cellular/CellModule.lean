@@ -377,26 +377,30 @@ theorem toCellModule_eq_zero_iff {μ : Λ} {t₀ : M μ} {x : A}
 
 end ColumnProjection
 
+/-- The column projection sends `a * C μ s t₀` to `a` acting on the standard basis vector at `s`:
+it is the column-projection form of the action of `A` on the cell module through `cellRep`. -/
+@[simp]
+theorem toCellModule_mul_basis (a : A) (μ : Λ) (s t₀ : M μ) :
+    c.toCellModule μ t₀ (a * c.basis ⟨μ, s, t₀⟩) = a • c.cellBasis μ s := by
+  have h := c.toCellModule_eq_zero_of_mem_lowerSpan t₀ (c.mul_basis_sub_sum_mem a μ s t₀)
+  rw [map_sub, sub_eq_zero] at h
+  rw [h]
+  apply (c.cellModuleEquiv μ).injective
+  ext v
+  simp [Matrix.mulVec, dotProduct, Pi.single_apply, eq_comm]
+
 /-- On the span of the `C μ u t₀` and `A(<μ)`, a left ideal by
 `TauCeti.CellularBasis.mul_basis_mem_span_sup_lowerSpan`, the column projection is `A`-linear. -/
 theorem toCellModule_mul {μ : Λ} {t₀ : M μ} (a : A) {x : A}
     (hx : x ∈ Submodule.span R (Set.range fun u ↦ c.basis ⟨μ, u, t₀⟩) ⊔ c.lowerSpan μ) :
     c.toCellModule μ t₀ (a * x) = a • c.toCellModule μ t₀ x := by
   obtain ⟨l, hl, hxl⟩ := c.exists_eq_sum_add_of_mem_span_sup_lowerSpan hx
-  have hbasis (s : M μ) :
-      c.toCellModule μ t₀ (a * c.basis ⟨μ, s, t₀⟩) = a • c.cellBasis μ s := by
-    rw [← sub_add_cancel (a * c.basis ⟨μ, s, t₀⟩) (∑ u, c.cellRep μ a u s • c.basis ⟨μ, u, t₀⟩),
-      map_add, c.toCellModule_eq_zero_of_mem_lowerSpan t₀ (c.mul_basis_sub_sum_mem a μ s t₀),
-      zero_add]
-    apply (c.cellModuleEquiv μ).injective
-    ext v
-    simp [Matrix.mulVec, dotProduct, Pi.single_apply, eq_comm]
   rw [hxl, mul_add, Finset.mul_sum, map_add, map_add,
     c.toCellModule_eq_zero_of_mem_lowerSpan t₀ (c.mul_mem_lowerSpan a hl),
     c.toCellModule_eq_zero_of_mem_lowerSpan t₀ hl, add_zero, add_zero, map_sum, map_sum,
     Finset.smul_sum]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  rw [mul_smul_comm, map_smul, hbasis, map_smul, toCellModule_basis, smul_comm]
+  rw [mul_smul_comm, map_smul, toCellModule_mul_basis, map_smul, toCellModule_basis, smul_comm]
 
 /-- The radical of the cell form, as an algebra submodule rather than just a scalar subspace. -/
 noncomputable def cellRadical (μ : Λ) : Submodule A (c.CellModule μ) where
