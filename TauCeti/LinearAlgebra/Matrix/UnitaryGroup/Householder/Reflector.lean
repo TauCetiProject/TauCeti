@@ -65,7 +65,7 @@ theorem reflection_add_smul_single_mulVec {x : n → 𝕜} {i₀ : n} {ω : 𝕜
   rw [RCLike.star_def] at hωx hωx' hω'
   have hD : ((r ^ 2 + r * ‖x i₀‖ : ℝ) : 𝕜) ≠ 0 :=
     RCLike.ofReal_ne_zero.2 (by positivity)
-  set v := x + (ω * r) • Pi.single i₀ (1 : 𝕜)
+  set v := x + (ω * r) • Pi.single i₀ (1 : 𝕜) with hv
   have hvx : star v ⬝ᵥ x = ((r ^ 2 + r * ‖x i₀‖ : ℝ) : 𝕜) := by
     simp only [v, star_add, star_smul, Pi.star_single, star_one, add_dotProduct,
       smul_dotProduct, single_dotProduct, one_mul, smul_eq_mul, hS, star_mul',
@@ -73,15 +73,21 @@ theorem reflection_add_smul_single_mulVec {x : n → 𝕜} {i₀ : n} {ω : 𝕜
     push_cast
     linear_combination (r : 𝕜) * hωx
   have hvv : star v ⬝ᵥ v = 2 * ((r ^ 2 + r * ‖x i₀‖ : ℝ) : 𝕜) := by
-    rw [show v = x + (ω * r) • Pi.single i₀ (1 : 𝕜) from rfl, dotProduct_add, ← hvx,
-      dotProduct_smul, dotProduct_single, hvx]
-    simp only [star_add, Pi.add_apply, Pi.smul_apply, Pi.star_apply, Pi.single_eq_same,
-      smul_eq_mul, mul_one, star_mul', RCLike.star_def, RCLike.conj_ofReal]
-    push_cast
-    linear_combination (r : 𝕜) * hωx' + (r : 𝕜) ^ 2 * hω'
-  rw [reflection_mulVec, one_mulVec, one_mulVec, hvv, hvx, div_mul_eq_mul_div, mul_comm (2 : 𝕜),
-    mul_div_mul_right _ _ two_ne_zero, div_self hD, one_smul]
-  rw [sub_add_cancel_left, ← neg_smul, ← Pi.single_smul', smul_eq_mul, mul_one]
+    calc
+      star v ⬝ᵥ v = star v ⬝ᵥ (x + (ω * r) • Pi.single i₀ 1) :=
+        congrArg (dotProduct (star v)) hv
+      _ = star v ⬝ᵥ x + (ω * r) * star v i₀ := by
+        simp only [dotProduct_add, dotProduct_smul, dotProduct_single, smul_eq_mul, mul_one]
+      _ = 2 * ((r ^ 2 + r * ‖x i₀‖ : ℝ) : 𝕜) := by
+        rw [hvx]
+        simp only [hv, Pi.add_apply, Pi.smul_apply, Pi.star_apply, Pi.single_eq_same,
+          smul_eq_mul, mul_one, star_add, star_mul', RCLike.star_def, RCLike.conj_ofReal]
+        push_cast
+        linear_combination (r : 𝕜) * hωx' + (r : 𝕜) ^ 2 * hω'
+  have hne : star v ⬝ᵥ (1 : Matrix n n 𝕜) *ᵥ v ≠ 0 := by
+    simpa only [one_mulVec, hvv] using mul_ne_zero (two_ne_zero : (2 : 𝕜) ≠ 0) hD
+  rw [reflection_mulVec_eq_sub _ hne (by simp only [one_mulVec, hvv, hvx])]
+  simp [hv, ← Pi.single_smul', Pi.single_neg]
 
 /-- **Householder reflectors introduce zeros.** For every vector `x` and index `i₀`, some
 Householder reflector maps `x` to a multiple `γ` of the `i₀`-th coordinate vector, with
