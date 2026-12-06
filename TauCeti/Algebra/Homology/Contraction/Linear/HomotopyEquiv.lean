@@ -23,8 +23,9 @@ A contraction is a homotopy equivalence between the retract and the module it re
 (`TauCeti.LinearContraction.toLinearHomotopyEquiv`).
 
 The mapping cone of a map `f : M → N` commuting with the endomorphisms is `M × N` with the
-square-zero endomorphism `(x, y) ↦ (-dM x, f x + dN y)` (`LinearMap.mappingCone`). The mapping
-cone of a homotopy equivalence is contractible: it is a special contraction onto the zero module
+endomorphism `(x, y) ↦ (-dM x, f x + dN y)` (`LinearMap.mappingCone`), which squares to zero
+when `dM` and `dN` do (`LinearMap.mappingCone_comp_self`). The mapping cone of a homotopy
+equivalence is contractible: it is a special contraction onto the zero module
 (`TauCeti.LinearHomotopyEquiv.coneContraction`). The contracting homotopy is the normalization of
 the homotopy
 
@@ -72,7 +73,8 @@ def LinearContraction.toLinearHomotopyEquiv {dM : Module.End R M} {dN : Module.E
   inv_comm := c.proj_comp_dM
   homotopyHomInvId_comm := by simp
   homotopyInvHomId_comm := by
-    rw [c.incl_comp_proj, LinearMap.comp_neg, LinearMap.neg_comp, sub_sub_cancel_left, neg_add]
+    simp only [c.incl_comp_proj, sub_sub_cancel_left, LinearMap.comp_neg, LinearMap.neg_comp]
+    abel
 
 @[simp]
 theorem LinearContraction.toLinearHomotopyEquiv_hom {dM : Module.End R M} {dN : Module.End R N}

@@ -94,7 +94,7 @@ theorem hom_inv_apply (y : N) :
 
 variable (d) in
 /-- The identity chain homotopy equivalence, with zero homotopies. -/
-@[expose] def refl : LinearHomotopyEquiv d d where
+def refl : LinearHomotopyEquiv d d where
   hom := LinearMap.id
   inv := LinearMap.id
   homotopyHomInvId := 0
@@ -126,7 +126,7 @@ theorem refl_homotopyInvHomId : (refl d).homotopyInvHomId = 0 :=
 
 /-- The inverse of a chain homotopy equivalence, exchanging the two chain maps and the two
 homotopies. -/
-@[expose] def symm : LinearHomotopyEquiv e d where
+def symm : LinearHomotopyEquiv e d where
   hom := E.inv
   inv := E.hom
   homotopyHomInvId := E.homotopyInvHomId
@@ -175,7 +175,7 @@ variable {d : Module.End R M} {e : Module.End R N} {q : Module.End R P}
   (E : LinearHomotopyEquiv d e) (E' : LinearHomotopyEquiv e q)
 
 /-- The composite of two chain homotopy equivalences. -/
-@[expose] def trans : LinearHomotopyEquiv d q where
+def trans : LinearHomotopyEquiv d q where
   hom := E'.hom ∘ₗ E.hom
   inv := E.inv ∘ₗ E'.inv
   homotopyHomInvId := E.homotopyHomInvId + E.inv ∘ₗ E'.homotopyHomInvId ∘ₗ E.hom

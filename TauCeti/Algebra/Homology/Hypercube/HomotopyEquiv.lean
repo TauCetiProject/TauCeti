@@ -126,8 +126,7 @@ theorem arrow_id_cone_apply [DecidableEq ι] (S T : Finset ι) (x : C S × C' S)
   by_cases h : S = T
   · subst h
     simp
-  · simp only [Hom.arrow_id_of_ne h, LinearMap.zero_apply]
-    rfl
+  · simp only [Hom.arrow_id_of_ne h, LinearMap.zero_apply, Prod.mk_zero_zero]
 
 end Hom
 
@@ -150,6 +149,22 @@ structure HomotopyEquiv where
   homotopyInvHomId : Hom.Homotopy (hom.comp inv) (Hom.id H')
 
 namespace HomotopyEquiv
+
+/-- Two homotopy equivalences of hypercubes are equal when their maps and the components of their
+homotopies agree. -/
+@[ext]
+theorem ext {e e' : HomotopyEquiv H H'} (hom : e.hom = e'.hom) (inv : e.inv = e'.inv)
+    (homotopyHomInvId :
+      ∀ S T, e.homotopyHomInvId.arrow S T = e'.homotopyHomInvId.arrow S T)
+    (homotopyInvHomId :
+      ∀ S T, e.homotopyInvHomId.arrow S T = e'.homotopyInvHomId.arrow S T) : e = e' := by
+  obtain ⟨F, G, K, L⟩ := e
+  obtain ⟨F', G', K', L'⟩ := e'
+  obtain rfl : F = F' := hom
+  obtain rfl : G = G' := inv
+  obtain rfl : K = K' := Hom.Homotopy.ext (funext₂ homotopyHomInvId)
+  obtain rfl : L = L' := Hom.Homotopy.ext (funext₂ homotopyInvHomId)
+  rfl
 
 variable (H) in
 /-- The identity homotopy equivalence of a hypercube, with zero homotopies. -/
@@ -269,6 +284,28 @@ theorem vertex_homotopyHomInvId (e : HomotopyEquiv H H') (S : Finset ι) :
 theorem vertex_homotopyInvHomId (e : HomotopyEquiv H H') (S : Finset ι) :
     (e.vertex S).homotopyInvHomId = e.homotopyInvHomId.arrow S S :=
   (rfl)
+
+/-- The total equivalence of the identity is the identity. -/
+@[simp]
+theorem total_refl : (refl H).total = LinearHomotopyEquiv.refl H.total := by
+  refine LinearHomotopyEquiv.ext ?_ ?_ ?_ ?_ <;> simp [refl]
+
+/-- The total equivalence of the inverse is the inverse of the total equivalence. -/
+@[simp]
+theorem total_symm (e : HomotopyEquiv H H') : e.symm.total = e.total.symm :=
+  LinearHomotopyEquiv.ext (by simp) (by simp) (by simp [symm]) (by simp [symm])
+
+/-- The vertex equivalence of the identity is the identity. -/
+@[simp]
+theorem vertex_refl (S : Finset ι) :
+    (refl H).vertex S = LinearHomotopyEquiv.refl (H.arrow S S) :=
+  LinearHomotopyEquiv.ext (by simp) (by simp) (by simp) (by simp)
+
+/-- The vertex equivalence of the inverse is the inverse of the vertex equivalence. -/
+@[simp]
+theorem vertex_symm (e : HomotopyEquiv H H') (S : Finset ι) :
+    e.symm.vertex S = (e.vertex S).symm :=
+  LinearHomotopyEquiv.ext (by simp) (by simp) (by simp) (by simp)
 
 /-! ### Vertexwise homotopy equivalences -/
 
