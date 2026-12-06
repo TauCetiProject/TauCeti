@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.Algebra.Quaternion.Split
 public import TauCeti.Algebra.Quaternion.SymbolEquiv
+public import Mathlib.Data.ZMod.Defs
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 
@@ -48,6 +50,7 @@ which is split by `TauCeti.QuaternionAlgebra.oneEquivMatrix`.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_iff_not_forall_isUnit` and
   `TauCeti.QuaternionAlgebra.forall_isUnit_or_nonempty_algEquiv_matrix`: `ℍ[K,a,b]` is split
   exactly when it is not a division algebra.
+* `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_zmod_three`: `ℍ[𝔽₃,-1,-1]` is split.
 
 ## References
 
@@ -224,6 +227,13 @@ theorem forall_isUnit_or_nonempty_algEquiv_matrix :
     (∀ x : ℍ[K,(a : K),(b : K)], x ≠ 0 → IsUnit x) ∨
       Nonempty (ℍ[K,(a : K),(b : K)] ≃ₐ[K] Matrix (Fin 2) (Fin 2) K) :=
   or_iff_not_imp_left.mpr (nonempty_algEquiv_matrix_iff_not_forall_isUnit a b).mpr
+
+/-- **`ℍ[𝔽₃,-1,-1]` is split**, as `-1 = 1² + 1²` in `𝔽₃`. -/
+theorem nonempty_algEquiv_matrix_zmod_three :
+    Nonempty (ℍ[ZMod 3,-1,-1] ≃ₐ[ZMod 3] Matrix (Fin 2) (Fin 2) (ZMod 3)) := by
+  let : Invertible (2 : ZMod 3) := ⟨2, by decide, by decide⟩
+  simpa using (nonempty_algEquiv_matrix_iff_exists_eq_sq_sub_mul_sq (K := ZMod 3) (-1) (-1)).2
+    ⟨1, 1, by decide⟩
 
 end QuaternionAlgebra
 
