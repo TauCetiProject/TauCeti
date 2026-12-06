@@ -273,6 +273,7 @@ variable [CompactSpace α] [T2Space α] {J : Type*} [Finite J]
 
 /-- In a compact Hausdorff space, a finite product of compact sets, in the category of compact
 sets, is their intersection. -/
+@[simp, norm_cast]
 theorem coe_piObj (K : J → Compacts α) : ((∏ᶜ K : Compacts α) : Set α) = ⋂ j, (K j : Set α) := by
   let L : Compacts α :=
     ⟨⋂ j, (K j : Set α), (isClosed_iInter fun j ↦ (K j).isCompact.isClosed).isCompact⟩

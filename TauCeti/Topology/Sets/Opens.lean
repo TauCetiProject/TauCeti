@@ -207,6 +207,7 @@ instance sigmaCompactSpace_top [SigmaCompactSpace X] : SigmaCompactSpace (⊤ : 
 
 open CategoryTheory Limits in
 /-- A finite product of open sets, in the category of open sets, is their intersection. -/
+@[simp, norm_cast]
 theorem coe_piObj {J : Type*} [Finite J] (U : J → Opens X) :
     ((∏ᶜ U : Opens X) : Set X) = ⋂ j, (U j : Set X) := by
   let W : Opens X := ⟨⋂ j, (U j : Set X), isOpen_iInter_of_finite fun j ↦ (U j).isOpen⟩
