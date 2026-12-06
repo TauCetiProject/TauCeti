@@ -58,7 +58,7 @@ does not clash with the action of the circle by scalar multiplication. With the 
   (`TauCeti.Toric.natCard_stabilizer_weightedEllipsoid_of_ne_zero` and its companions). For equal
   weights `a = b` every point has stabilizer of order `a`
   (`TauCeti.Toric.WeightedPlane.natCard_stabilizer_levelSubMulAction_of_eq`): for the weights
-  `(2, 2)` the isotropy is `ℤ / 2` everywhere, acting trivially on the level.
+  `(2, 2)` every stabilizer has order 2.
 * **Orbifold charts.** At every point of a positive level the finite-isotropy slice theorem for
   locally free levels applies
   (`TauCeti.Toric.WeightedPlane.exists_slice_isSymplectic_mpullback`, from
@@ -75,8 +75,7 @@ does not clash with the action of the circle by scalar multiplication. With the 
 ## References
 
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
-  Springer, 2001, Section 24.5 (reduction at values with finite stabilizers, and the weighted
-  circle actions on `ℂ²`).
+  Springer, 2001, Lecture 23 (reduction by circle actions with finite stabilizers).
 * E. Lerman and S. Tolman, *Hamiltonian torus actions on symplectic orbifolds and toric
   varieties*, Trans. Amer. Math. Soc. 349 (1997), 4201–4230 (weighted projective spaces as
   symplectic quotients).
@@ -397,9 +396,9 @@ theorem natCard_stabilizer_levelSubMulAction
     Nat.card_congr (Subgroup.subgroupOfEquivOfLe hle).toEquiv, heq]
 
 /-- **Equal weights give ineffective isotropy.** For equal weights `a = b` and `ε > 0`,
-every point of the level of `-ε ψ₀` has a stabilizer of order `a` in the coadjoint stabilizer: the
-whole group of `a`-th roots of unity fixes the level pointwise. For `a = b = 2` every stabilizer
-is `ℤ / 2`. -/
+every point of the level of `-ε ψ₀` has a stabilizer of order `a` in the coadjoint stabilizer, so
+the isotropy is nontrivial at every point once `a ≥ 2`. For `a = b = 2` every stabilizer has
+order 2. -/
 theorem natCard_stabilizer_levelSubMulAction_of_eq (hab : a = b) (hε : 0 < ε)
     (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)) :
     Nat.card (MulAction.stabilizer
@@ -469,8 +468,8 @@ point `x` of the level of `-ε ψ₀` has a finite stabilizer `K` in the coadjoi
 and a slice `s : V → μ⁻¹(-ε ψ₀)` through `x`, defined on an open neighbourhood `U` of `0`, such
 that `v ↦ [s v]` is an open map of `U` into the reduced space, two points of `U` lie in one orbit
 only through elements of `K`, and the level form pulls back along `s` to a symplectic form on `U`.
-Every element of `K` is retained, including those acting trivially, as for equal weights
-(`TauCeti.Toric.WeightedPlane.natCard_stabilizer_levelSubMulAction_of_eq`). -/
+Every element of `K` is retained, including any acting trivially; for equal weights every such
+`K` has order `a` (`TauCeti.Toric.WeightedPlane.natCard_stabilizer_levelSubMulAction_of_eq`). -/
 theorem exists_slice_isSymplectic_mpullback (ha : 0 < a) (hb : 0 < b) (hε : 0 < ε) {n : ℕ}
     (hn : Module.finrank ℝ (WeightedPlane a b) -
       Module.finrank ℝ (GroupLieAlgebra (𝓡 1) Circle) = n)
