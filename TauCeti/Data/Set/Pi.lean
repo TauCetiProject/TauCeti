@@ -42,6 +42,7 @@ theorem pi_singleton_eq_of_mem (h : y ∈ s.pi fun i ↦ {x i}) :
 
 /-- The families of the form `f ∘ g` are exactly the families whose values all lie in the range
 of `f`. -/
+@[simp]
 theorem range_comp_left {ι β γ : Type*} (f : β → γ) :
     range (fun g : ι → β ↦ f ∘ g) = univ.pi fun _ ↦ range f := by
   rw [← range_piMap]
