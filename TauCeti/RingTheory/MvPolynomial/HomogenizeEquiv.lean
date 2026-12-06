@@ -256,6 +256,14 @@ noncomputable def coneChartHomogenize (i : ι) (P : MvPolynomial ι k) : MvPolyn
     (homogenizeEquiv ι k P.totalDegree
       ⟨P, (mem_restrictTotalDegree ι P.totalDegree P).mpr le_rfl⟩)
 
+/-- Unfolding lemma for `coneChartHomogenize`. -/
+theorem coneChartHomogenize_def (i : ι) (P : MvPolynomial ι k) :
+    coneChartHomogenize i P =
+      rename (Option.elim' i id)
+        (homogenizeEquiv ι k P.totalDegree
+          ⟨P, (mem_restrictTotalDegree ι P.totalDegree P).mpr le_rfl⟩) :=
+  (rfl)
+
 /-- `coneChartHomogenize i P` is homogeneous of degree `P.totalDegree`. -/
 theorem isHomogeneous_coneChartHomogenize (i : ι) (P : MvPolynomial ι k) :
     (coneChartHomogenize i P).IsHomogeneous P.totalDegree :=

@@ -63,6 +63,20 @@ namespace ConeAffineChart
 noncomputable def coord (g : ι → A) {i : ι} (hg : IsUnit (g i)) (l : ι) :
     ConeAffineChart k g hg := Ideal.Quotient.mk _ (X l)
 
+/-- The quotient class of `X l` in `ConeAffineChart k g hg` is `coord g hg l`. -/
+@[simp]
+theorem mk_X (g : ι → A) {i : ι} (hg : IsUnit (g i)) (l : ι) :
+    Ideal.Quotient.mk (RingHom.ker (coneChartEval k g hg)) (X l) = coord (k := k) g hg l :=
+  (rfl)
+
+/-- Two `k`-algebra homomorphisms out of `ConeAffineChart k g hg` agree if they agree on every
+coordinate `coord g hg l`. -/
+@[ext]
+theorem algHom_ext {B : Type*} [CommSemiring B] [Algebra k B] {g : ι → A} {i : ι}
+    {hg : IsUnit (g i)} {φ ψ : ConeAffineChart k g hg →ₐ[k] B}
+    (h : ∀ l, φ (coord (k := k) g hg l) = ψ (coord (k := k) g hg l)) : φ = ψ :=
+  Ideal.Quotient.algHom_ext k (MvPolynomial.algHom_ext h)
+
 /-- Evaluating a polynomial at `coord g hg` yields its class in `ConeAffineChart k g hg`. -/
 @[simp]
 theorem aeval_coord (g : ι → A) {i : ι} (hg : IsUnit (g i)) (P : MvPolynomial ι k) :
@@ -137,7 +151,7 @@ theorem specialize_self_injective {g : ι → A} {i : ι} (hg : IsUnit (g i)) :
     Function.Injective (specialize (k := k) hg (liesOnCone_refl g) hg) := by
   have h : specialize (k := k) hg (liesOnCone_refl g) hg =
       Ideal.kerLiftAlg (coneChartEval k g hg) :=
-    Ideal.Quotient.algHom_ext k (MvPolynomial.algHom_ext fun l ↦ by simp)
+    algHom_ext fun l ↦ by rw [← mk_X, specialize_mk, Ideal.kerLiftAlg_mk]
   rw [h]
   exact Ideal.kerLiftAlg_injective _
 
