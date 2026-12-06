@@ -217,9 +217,9 @@ theorem range_ofSplitPlace_eq_supportedOn :
 /-- When `u` is the unique place of `E'` lying over a split place `w`, the subgroup range of
 `ofSplitPlace E' ι u` is `supportedOn` the places of `E'` lying over `w` or `w.conjPlace`. -/
 theorem range_ofSplitPlace_eq_supportedOn_setOf_liesOver {E' : Type*} [Field E'] [NumberField E']
-    [IsCMField E'] [Algebra E E'] {u : HeightOneSpectrum (𝓞 E')}
+    [IsCMField E'] [Algebra E E'] {u : HeightOneSpectrum (𝓞 E')} [u.asIdeal.LiesOver w.asIdeal]
     (h_unique : ∀ v : HeightOneSpectrum (𝓞 E'), v.asIdeal.LiesOver w.asIdeal ↔ v = u) :
-    (ofSplitPlace E' ι u (conjPlace_ne_of_forall_liesOver_iff hw h_unique)).range =
+    (ofSplitPlace E' ι u (conjPlace_ne_of_liesOver (K := E) hw)).range =
       supportedOn E' ι {v : HeightOneSpectrum (𝓞 E') |
         v.asIdeal.LiesOver w.asIdeal ∨ v.asIdeal.LiesOver w.conjPlace.asIdeal} := by
   rw [setOf_liesOver_pair_eq_pair h_unique, range_ofSplitPlace_eq_supportedOn]
