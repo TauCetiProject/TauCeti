@@ -204,37 +204,57 @@ theorem leadingWedge_injective {q M : ℕ} :
   rw [filling_leadingWedge_add T₁ hij, filling_leadingWedge_add T₂ hij] at hcell
   exact Fin.natAdd_injective _ _ hcell
 
+private def dropLeadingFn {q M : ℕ} (S : ColumnStrictFilling (q + M) μ)
+    (i j : ℕ) (hij : (i, j) ∈ μ.dropRows q) : Fin M :=
+  ⟨(S.filling (q + i) j (YoungDiagram.mem_dropRows.mp hij)).val - q, by
+    have := (S.filling (q + i) j (YoungDiagram.mem_dropRows.mp hij)).isLt
+    have := S.le_val_filling (YoungDiagram.mem_dropRows.mp hij); omega⟩
+
+private theorem dropLeading_strict {q M : ℕ} (S : ColumnStrictFilling (q + M) μ)
+    {i₁ i₂ j : ℕ} (h₁ : (i₁, j) ∈ μ.dropRows q) (h₂ : (i₂, j) ∈ μ.dropRows q) (hlt : i₁ < i₂) :
+    dropLeadingFn S i₁ j h₁ < dropLeadingFn S i₂ j h₂ := by
+  have := S.le_val_filling (YoungDiagram.mem_dropRows.mp h₁)
+  have := S.le_val_filling (YoungDiagram.mem_dropRows.mp h₂)
+  have hs : (S.filling (q + i₁) j (YoungDiagram.mem_dropRows.mp h₁)).val <
+      (S.filling (q + i₂) j (YoungDiagram.mem_dropRows.mp h₂)).val :=
+    S.filling_col_strict _ _ (by omega)
+  exact Fin.mk_lt_mk.mpr (by omega)
+
+/-- Removing the first `q` rows from a column-strict filling `S` of `μ` in `q + M` letters and
+shifting its remaining entries down by `q` yields a column-strict filling of `μ.dropRows q` in
+`M` letters. -/
+private def dropLeading {M : ℕ} (q : ℕ) (S : ColumnStrictFilling (q + M) μ) :
+    ColumnStrictFilling M (μ.dropRows q) :=
+  ofFilling (dropLeadingFn S) (dropLeading_strict S)
+
+private theorem filling_dropLeading {q M : ℕ} (S : ColumnStrictFilling (q + M) μ) {i j : ℕ}
+    (hij : (i, j) ∈ μ.dropRows q) :
+    (dropLeading q S).filling i j hij = dropLeadingFn S i j hij :=
+  filling_ofFilling (dropLeadingFn S) (dropLeading_strict S) i j hij
+
+private theorem leadingWedge_dropLeading {q M : ℕ} {S : ColumnStrictFilling (q + M) μ}
+    (hall : ∀ (i j : ℕ) (hij : (i, j) ∈ μ), i < q → (S.filling i j hij).val = i) :
+    leadingWedge q (dropLeading q S) = S := by
+  refine ext fun i j hij ↦ ?_
+  by_cases hi : i < q
+  · rw [filling_leadingWedge_of_lt _ _ hi]
+    exact Fin.ext (hall i j hij hi).symm
+  · have hsub : (i - q, j) ∈ μ.dropRows q := YoungDiagram.mem_dropRows_sub hij (Nat.le_of_not_lt hi)
+    have heq : q + (i - q) = i := Nat.add_sub_of_le (Nat.le_of_not_lt hi)
+    have h1 := filling_leadingWedge_add (dropLeading q S) hsub
+    simp only [heq] at h1
+    rw [h1, filling_dropLeading]
+    have := S.le_val_filling hij
+    exact Fin.ext (by simp only [Fin.val_natAdd, dropLeadingFn, heq]; omega)
+
 /-- A column-strict filling `S` of `μ` in `q + M` letters lies in the range of `leadingWedge q`
 if and only if every cell in the first `q` rows holds its own row index. -/
 theorem mem_range_leadingWedge_iff {q M : ℕ} {S : ColumnStrictFilling (q + M) μ} :
     S ∈ Set.range (leadingWedge (M := M) (μ := μ) q) ↔
       ∀ (i j : ℕ) (hij : (i, j) ∈ μ), i < q → (S.filling i j hij).val = i := by
-  refine ⟨?_, fun hall ↦ ?_⟩
-  · rintro ⟨T₀, rfl⟩ i j hij hi
-    simp [filling_leadingWedge_of_lt T₀ hij hi]
-  · let T₀ : ColumnStrictFilling M (μ.dropRows q) := ofFilling
-      (fun i j hij ↦ ⟨(S.filling (q + i) j (YoungDiagram.mem_dropRows.mp hij)).val - q, by
-        have := (S.filling (q + i) j (YoungDiagram.mem_dropRows.mp hij)).isLt
-        have := S.le_val_filling (YoungDiagram.mem_dropRows.mp hij); omega⟩)
-      (fun {i₁ i₂ j} h₁ h₂ hlt ↦ by
-        have := S.le_val_filling (YoungDiagram.mem_dropRows.mp h₁)
-        have := S.le_val_filling (YoungDiagram.mem_dropRows.mp h₂)
-        have hs : (S.filling (q + i₁) j (YoungDiagram.mem_dropRows.mp h₁)).val <
-            (S.filling (q + i₂) j (YoungDiagram.mem_dropRows.mp h₂)).val :=
-          S.filling_col_strict _ _ (by omega)
-        exact Fin.mk_lt_mk.mpr (by omega))
-    refine ⟨T₀, ext fun i j hij ↦ ?_⟩
-    by_cases hi : i < q
-    · rw [filling_leadingWedge_of_lt _ _ hi]
-      exact Fin.ext (hall i j hij hi).symm
-    · have hsub : (i - q, j) ∈ μ.dropRows q :=
-        YoungDiagram.mem_dropRows_sub hij (Nat.le_of_not_lt hi)
-      have heq : q + (i - q) = i := Nat.add_sub_of_le (by omega)
-      have h1 := filling_leadingWedge_add T₀ hsub
-      simp only [heq] at h1
-      rw [h1, filling_ofFilling _ _]
-      have := S.le_val_filling hij
-      exact Fin.ext (by simp only [Fin.val_natAdd, heq]; omega)
+  refine ⟨?_, fun hall ↦ ⟨dropLeading q S, leadingWedge_dropLeading hall⟩⟩
+  rintro ⟨T₀, rfl⟩ i j hij hi
+  simp [filling_leadingWedge_of_lt T₀ hij hi]
 
 end ColumnStrictFilling
 

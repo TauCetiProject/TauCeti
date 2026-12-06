@@ -140,7 +140,9 @@ theorem eval_columnMinor_blockDiagOne_leadingWedge (hμ : μ.colLen 0 ≤ q + n)
     simp [e]
   have hcol_inl (b : Fin q) :
       Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) (e.symm (Sum.inl b)) =
-        Fin.castAdd n b := Fin.ext (by simp [e])
+        Fin.castAdd n b := by
+    have heq : e.symm (Sum.inl b) = ⟨b.val, lt_of_lt_of_le b.isLt hqj⟩ := Fin.ext (by simp [e])
+    rw [heq, Fin.castLE_eq_castAdd]
   have hcol_inr (b : Fin ((μ.dropRows q).colLen j)) :
       Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) (e.symm (Sum.inr b)) =
         Fin.natAdd q (Fin.castLE
@@ -168,6 +170,28 @@ theorem eval_columnMinor_blockDiagOne_leadingWedge (hμ : μ.colLen 0 ≤ q + n)
         hinr_val a, filling_leadingWedge_add T₀ ha, hcol_inr b, blockDiagOne_natAdd_natAdd]
   rw [hblk, det_fromBlocks_zero₂₁, det_one, one_mul]
 
+/-- For a column `j` of height `μ.colLen j ≤ q`, evaluating the `j`-th column minor of
+`leadingWedge q T₀` at `Matrix.blockDiagOne q y` gives `1`. -/
+theorem eval_columnMinor_blockDiagOne_leadingWedge_of_colLen_le (hμ : μ.colLen 0 ≤ q + n)
+    (y : Matrix (Fin M) (Fin n) R) (T₀ : ColumnStrictFilling M (μ.dropRows q))
+    {j : ℕ} (hjq : μ.colLen j ≤ q) :
+    eval (fun p ↦ blockDiagOne q y p.fst p.snd)
+        (columnMinor R μ hμ (leadingWedge q T₀).filling j) = 1 := by
+  rw [eval_columnMinor]
+  have hsub : (blockDiagOne q y).submatrix
+      (fun i : Fin (μ.colLen j) ↦ (leadingWedge q T₀).filling i j
+        (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt))
+      (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ)) = 1 := by
+    ext a b
+    have ha : (a : ℕ) < q := lt_of_lt_of_le a.isLt hjq
+    have hb : (b : ℕ) < q := lt_of_lt_of_le b.isLt hjq
+    have hcol :=
+      Fin.castLE_eq_castAdd ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) ⟨b, hb⟩ b.isLt
+    rw [submatrix_apply, filling_leadingWedge_of_lt _ _ ha, hcol, blockDiagOne_apply_castAdd,
+      Matrix.one_apply]
+    simp [Fin.ext_iff]
+  rw [hsub, det_one]
+
 /-- Evaluating the bideterminant of `leadingWedge q T₀` at `Matrix.blockDiagOne q y` recovers the
 bideterminant of `T₀` at `y`. -/
 theorem eval_bideterminant_blockDiagOne_leadingWedge (hμ : μ.colLen 0 ≤ q + n)
@@ -184,25 +208,12 @@ theorem eval_bideterminant_blockDiagOne_leadingWedge (hμ : μ.colLen 0 ≤ q + 
   have htail : ∏ j ∈ Finset.Ico ((μ.dropRows q).rowLen 0) (μ.rowLen 0),
       eval (fun p ↦ blockDiagOne q y p.fst p.snd)
         (columnMinor R μ hμ (leadingWedge q T₀).filling j) = 1 := by
-    refine Finset.prod_eq_one fun j hj ↦ ?_
-    have hjq : μ.colLen j ≤ q := by
-      have hnot : (0, j) ∉ μ.dropRows q := by
-        rw [YoungDiagram.mem_iff_lt_rowLen]; exact not_lt.mpr (Finset.mem_Ico.mp hj).left
-      rw [YoungDiagram.mem_dropRows, YoungDiagram.mem_iff_lt_colLen] at hnot; omega
-    rw [eval_columnMinor]
-    have hsub : (blockDiagOne q y).submatrix
-        (fun i : Fin (μ.colLen j) ↦ (leadingWedge q T₀).filling i j
-          (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt))
-        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ)) = 1 := by
-      ext a b
-      have ha : (a : ℕ) < q := lt_of_lt_of_le a.isLt hjq
-      have hb : (b : ℕ) < q := lt_of_lt_of_le b.isLt hjq
-      have hcol :=
-        Fin.castLE_eq_castAdd ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) ⟨b, hb⟩ b.isLt
-      rw [submatrix_apply, filling_leadingWedge_of_lt _ _ ha, hcol, blockDiagOne_apply_castAdd,
-        Matrix.one_apply]
-      simp [Fin.ext_iff]
-    rw [hsub, det_one]
+    refine Finset.prod_eq_one fun j hj ↦
+      eval_columnMinor_blockDiagOne_leadingWedge_of_colLen_le hμ y T₀ ?_
+    have hnot : (0, j) ∉ μ.dropRows q := by
+      rw [YoungDiagram.mem_iff_lt_rowLen]; exact not_lt.mpr (Finset.mem_Ico.mp hj).left
+    rw [YoungDiagram.mem_dropRows, YoungDiagram.mem_iff_lt_colLen] at hnot
+    omega
   rw [htail, mul_one]
   refine Finset.prod_congr rfl fun j hj ↦ eval_columnMinor_blockDiagOne_leadingWedge hμ y T₀ ?_
   have hm : (0, j) ∈ μ.dropRows q := YoungDiagram.mem_iff_lt_rowLen.mpr (Finset.mem_range.mp hj)
