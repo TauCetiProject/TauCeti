@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import TauCeti.MeasureTheory.Integral.Lebesgue.Dirac
@@ -141,6 +142,31 @@ theorem fullConditional_div_fullConditional (h0 : siteNormalizer ρ π i x ≠ 0
   exact ENNReal.mul_div_mul_right _ _ (ENNReal.inv_ne_zero.mpr htop)
     (ENNReal.inv_ne_top.mpr h0)
 
+/-- On a fibre with a proper normalizer, the logarithm of a ratio of positive full
+conditionals is the difference of the logarithms of the two density values. -/
+theorem log_fullConditional_div_fullConditional (h0 : siteNormalizer ρ π i x ≠ 0)
+    (htop : siteNormalizer ρ π i x ≠ ∞) {y z : E i}
+    (hy : π (Function.update x i y) ≠ 0) (hz : π (Function.update x i z) ≠ 0) :
+    Real.log ((fullConditional ρ π i x y / fullConditional ρ π i x z).toReal) =
+      Real.log (π (Function.update x i y)) - Real.log (π (Function.update x i z)) := by
+  rw [fullConditional_div_fullConditional h0 htop, ENNReal.toReal_div,
+    ENNReal.coe_toReal, ENNReal.coe_toReal,
+    Real.log_div (NNReal.coe_ne_zero.2 hy) (NNReal.coe_ne_zero.2 hz)]
+
+/-- Densities agreeing on two single-site fibres have equal normalizers on those fibres. -/
+theorem siteNormalizer_congr {x' : ∀ i, E i}
+    (h : ∀ y, π (Function.update x i y) = π' (Function.update x' i y)) :
+    siteNormalizer ρ π i x = siteNormalizer ρ π' i x' := by
+  simp only [siteNormalizer_def, h]
+
+/-- Densities agreeing on two single-site fibres have equal full conditionals on those fibres,
+including at zero or infinite normalizers. -/
+theorem fullConditional_congr {x' : ∀ i, E i}
+    (h : ∀ y, π (Function.update x i y) = π' (Function.update x' i y)) :
+    fullConditional ρ π i x = fullConditional ρ π' i x' := by
+  funext y
+  rw [fullConditional_def, fullConditional_def, siteNormalizer_congr h, h y]
+
 /-- Where the normalizer is nonzero and finite, the full conditional integrates to `1`. -/
 theorem lintegral_fullConditional (h0 : siteNormalizer ρ π i x ≠ 0)
     (htop : siteNormalizer ρ π i x ≠ ∞) :
@@ -222,6 +248,18 @@ theorem ne_zero_of_fullConditional_eq (htop : siteNormalizer ρ π i x ≠ ∞)
   rw [hval] at hne
   intro h0
   simp [h0] at hne
+
+/-- If the fibres at site `i` through `x` and `x'` have the same full conditional and the
+normalizer at `x` is finite, then `π` vanishes nowhere on the fibre through `x'` where it does not
+vanish on the fibre through `x`. -/
+theorem update_ne_zero_of_fullConditional_eq {x' : ∀ i, E i} (htop : siteNormalizer ρ π i x ≠ ∞)
+    (h : fullConditional ρ π i x = fullConditional ρ π i x') {y : E i}
+    (hy : π (Function.update x i y) ≠ 0) : π (Function.update x' i y) ≠ 0 := by
+  have hne : fullConditional ρ π i x y ≠ 0 := by
+    simp [fullConditional_def, ENNReal.div_eq_zero_iff, hy, htop]
+  rw [h] at hne
+  intro h0
+  simp [fullConditional_def, h0] at hne
 
 end FullConditional
 
