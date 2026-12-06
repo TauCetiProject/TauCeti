@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.SetTheory.Cardinal.Order
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.IntegralDomain
 
@@ -69,8 +70,12 @@ valuation ring of `ℂ_p`, the fixed subring has exactly `q` elements.
   subring is a perfect ring.
 * `TauCeti.finite_frobeniusFixedSubring` and `TauCeti.isField_frobeniusFixedSubring`: in a domain
   of characteristic `p` and for `n ≠ 0` the fixed subring is finite, and it is a field.
-* `TauCeti.natCard_frobeniusFixedSubring_of_splits`: if moreover `X ^ p ^ n - X` splits over the
-  domain, the fixed subring has exactly `p ^ n` elements.
+* `TauCeti.natCard_frobeniusFixedSubring_le` and `TauCeti.natCard_frobeniusFixedSubring_of_splits`:
+  the fixed subring has at most `p ^ n` elements, and exactly `p ^ n` when `X ^ p ^ n - X` splits.
+* `TauCeti.ringEquivFrobeniusFixedSubring` (with `ringEquivFrobeniusFixedSubring_apply`,
+  `ringEquivFrobeniusFixedSubring_symm_apply`, `subtype_comp_ringEquivFrobeniusFixedSubring`):
+  any ring homomorphism from a finite field of cardinality `p ^ n` into a domain of characteristic
+  `p` corestricts to a ring isomorphism onto `frobeniusFixedSubring`.
 
 ## References
 
@@ -224,6 +229,17 @@ theorem isField_frobeniusFixedSubring (hn : n ≠ 0) : IsField ↥(frobeniusFixe
   have := finite_frobeniusFixedSubring A p n hn
   Finite.isField_of_domain _
 
+/-- In a domain of characteristic `p` and for `n ≠ 0`, the subring fixed by the `p ^ n`-power
+Frobenius has at most `p ^ n` elements, since its elements are roots of `X ^ p ^ n - X`. -/
+theorem natCard_frobeniusFixedSubring_le (hn : n ≠ 0) :
+    Nat.card ↥(frobeniusFixedSubring A p n) ≤ p ^ n := by
+  classical
+  rw [Nat.card_congr (Equiv.subtypeEquivRight fun a ↦
+      (mem_frobeniusFixedSubring_iff_mem_roots A p hn).trans Multiset.mem_toFinset.symm),
+    Nat.card_eq_finsetCard]
+  exact (Multiset.toFinset_card_le _).trans <| (card_roots' _).trans
+    (natDegree_X_pow_sub_X (Nat.one_lt_pow hn (Fact.out : p.Prime).one_lt)).le
+
 /-- **The field of `q` elements inside a domain over which `X ^ q - X` splits.** In a domain of
 characteristic `p` over which `X ^ p ^ n - X` splits, for instance an absolutely integrally closed
 one, and for `n ≠ 0`, the subring fixed by the `p ^ n`-power Frobenius has exactly `p ^ n`
@@ -240,6 +256,54 @@ theorem natCard_frobeniusFixedSubring_of_splits (hn : n ≠ 0)
     Nat.card_eq_finsetCard, Multiset.toFinset_card_of_nodup hnodup,
     ← hs.natDegree_eq_card_roots,
     natDegree_X_pow_sub_X (Nat.one_lt_pow hn (Fact.out : p.Prime).one_lt)]
+
+/-- Any ring homomorphism `σ : k →+* A` from a finite field `k` of cardinality `p ^ n` into a
+domain `A` of characteristic `p` corestricts to a ring isomorphism
+`k ≃+* frobeniusFixedSubring A p n`. -/
+noncomputable def ringEquivFrobeniusFixedSubring {k : Type*} [Field k] [Finite k] (σ : k →+* A)
+    (hcard : Nat.card k = p ^ n) : k ≃+* frobeniusFixedSubring A p n := by
+  have hn : n ≠ 0 := by
+    rintro rfl
+    rw [pow_zero] at hcard
+    have h1 : 1 < Nat.card k := Finite.one_lt_card
+    omega
+  have hmem : ∀ x : k, σ x ∈ frobeniusFixedSubring A p n := fun x ↦ by
+    rw [mem_frobeniusFixedSubring, ← map_pow, ← hcard]
+    let _ : Fintype k := Fintype.ofFinite k
+    rw [Nat.card_eq_fintype_card, FiniteField.pow_card]
+  let φ : k →+* frobeniusFixedSubring A p n := σ.codRestrict (frobeniusFixedSubring A p n) hmem
+  have hbij : Function.Bijective φ := by
+    have hinj : Function.Injective φ := fun _ _ hxy ↦ σ.injective (congrArg Subtype.val hxy)
+    have hfin : Finite ↥(frobeniusFixedSubring A p n) := finite_frobeniusFixedSubring A p n hn
+    let _ : Fintype k := Fintype.ofFinite k
+    let _ : Fintype ↥(frobeniusFixedSubring A p n) := Fintype.ofFinite _
+    have hle : Fintype.card ↥(frobeniusFixedSubring A p n) ≤ Fintype.card k := by
+      simpa only [← Nat.card_eq_fintype_card, hcard] using
+        natCard_frobeniusFixedSubring_le A p hn
+    exact (Fintype.bijective_iff_injective_and_card φ).mpr
+      ⟨hinj, le_antisymm (Fintype.card_le_of_injective φ hinj) hle⟩
+  exact RingEquiv.ofBijective φ hbij
+
+/-- Coercing `ringEquivFrobeniusFixedSubring A p σ hcard x` to `A` gives `σ x`. -/
+@[simp]
+theorem ringEquivFrobeniusFixedSubring_apply {k : Type*} [Field k] [Finite k] (σ : k →+* A)
+    (hcard : Nat.card k = p ^ n) (x : k) :
+    (ringEquivFrobeniusFixedSubring A p σ hcard x : A) = σ x := by
+  simp [ringEquivFrobeniusFixedSubring]
+
+/-- Applying `σ` to the inverse of `ringEquivFrobeniusFixedSubring` recovers the subring element. -/
+@[simp]
+theorem ringEquivFrobeniusFixedSubring_symm_apply {k : Type*} [Field k] [Finite k] (σ : k →+* A)
+    (hcard : Nat.card k = p ^ n) (y : frobeniusFixedSubring A p n) :
+    σ ((ringEquivFrobeniusFixedSubring A p σ hcard).symm y) = y := by
+  rw [← ringEquivFrobeniusFixedSubring_apply A p σ hcard, RingEquiv.apply_symm_apply]
+
+/-- Composing `ringEquivFrobeniusFixedSubring` with the subring inclusion recovers `σ`. -/
+theorem subtype_comp_ringEquivFrobeniusFixedSubring {k : Type*} [Field k] [Finite k] (σ : k →+* A)
+    (hcard : Nat.card k = p ^ n) :
+    (frobeniusFixedSubring A p n).subtype.comp
+      (ringEquivFrobeniusFixedSubring A p σ hcard).toRingHom = σ :=
+  RingHom.ext fun x ↦ ringEquivFrobeniusFixedSubring_apply A p σ hcard x
 
 end Domain
 
