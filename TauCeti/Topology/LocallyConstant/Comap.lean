@@ -9,19 +9,22 @@ public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Topology.LocallyConstant.Fiber
 
 /-!
-# Surjectivity of pullback on locally constant functions
+# Injectivity and surjectivity of pullback on locally constant functions
 
-For a continuous map `φ : C(Y, X)` out of a compact space `Y`, surjectivity of pullback
-`LocallyConstant.comap φ` is controlled by whether every clopen subset of `Y` is the preimage of a
-clopen subset of `X`:
+For any continuous map `φ : C(Y, X)` with dense range, pullback `LocallyConstant.comap φ` is
+injective (`LocallyConstant.comap_injective_of_denseRange`).
+
+When `Y` is compact, surjectivity of pullback `LocallyConstant.comap φ` is controlled by whether
+every clopen subset of `Y` is the preimage of a clopen subset of `X`:
 
 * `LocallyConstant.comap_injective_of_denseRange`: if `φ : C(Y, X)` has dense range, then
   `LocallyConstant.comap φ` is injective for any target type `α`.
-* `LocallyConstant.comap_surjective_of_forall_isClopen_preimage`: if every clopen subset of `Y` is
-  the preimage under `φ` of a clopen subset of `X`, then `LocallyConstant.comap φ` is surjective for
-  any nonempty target type `α`.
-* `LocallyConstant.comap_surjective_iff_forall_isClopen_preimage`: for any nontrivial target type
-  `α`, surjectivity of `LocallyConstant.comap φ` is equivalent to clopen lifting along `φ`.
+* `LocallyConstant.comap_surjective_of_forall_isClopen_preimage`: if `Y` is compact and every
+  clopen subset of `Y` is the preimage under `φ` of a clopen subset of `X`, then
+  `LocallyConstant.comap φ` is surjective for any nonempty target type `α`.
+* `LocallyConstant.comap_surjective_iff_forall_isClopen_preimage`: for compact `Y` and any
+  nontrivial target type `α`, surjectivity of `LocallyConstant.comap φ` is equivalent to clopen
+  lifting along `φ`.
 
 ## Provenance
 
