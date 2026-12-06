@@ -89,7 +89,9 @@ seed the rulings by holomorphic spheres.
 * `TauCeti.IsStandardEnd.exists_isCompact_union_eq_univ`: the capped manifold is covered by two
   compact pieces, so it is compact.
 * `TauCeti.IsStandardEnd.mpullback_capGlueMap_apply`: the gluing map is symplectic.
-* `TauCeti.IsStandardEnd.isSymplectic_capCompactificationForm`: the glued form is symplectic.
+* `TauCeti.IsStandardEnd.isNondegenerate_capCompactificationForm`,
+  `TauCeti.IsStandardEnd.isSymplectic_capCompactificationForm`: the glued form is nondegenerate,
+  respectively symplectic, when the form of `X` is.
 
 ## References
 
@@ -220,8 +222,10 @@ private theorem isCompact_setOf_mem_source_and_norm_le {ρ : ℝ} (hρ : ρ < �
   simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_closedBall_zero_iff]
 
 /-- The points of `S²(a) × S²(a)` outside the source of the polydisc chart or with polydisc
-coordinate of norm at least `ρ` form a compact set: its complement is open. -/
-private theorem isCompact_setOf_imp_le_norm (ρ : ℝ) :
+coordinate of norm at least `ρ` form a compact set: its complement is open. This set is
+`(U × S²) ∪ (S² × U)`, where `U` is the set of points of the sphere outside the source of the disc
+chart or with disc coordinate of norm at least `ρ`. -/
+theorem isCompact_setOf_imp_le_norm_areaPolydiscChart (ρ : ℝ) :
     IsCompact {y | y ∈ (areaPolydiscChart a).source → ρ ≤ ‖areaPolydiscChart a y‖} := by
   have ho : IsOpen ((areaPolydiscChart a).source ∩
       areaPolydiscChart a ⁻¹' {z : ℂ × ℂ | ‖z‖ < ρ}) :=
@@ -256,6 +260,12 @@ theorem mem_polydiscCap_of_notMem_source {r : ℝ} (hr : r < √(a / Real.pi))
     {y : OnePoint ℂ × OnePoint ℂ} (hy : y ∉ (areaPolydiscChart a).source) :
     y ∈ polydiscCap hr :=
   fun h ↦ (hy h).elim
+
+/-- The cap is nonempty: it contains the point `(∞, ∞)`. -/
+instance {r : ℝ} (hr : r < √(a / Real.pi)) : Nonempty (polydiscCap hr) :=
+  ⟨⟨(OnePoint.infty, OnePoint.infty), mem_polydiscCap_of_notMem_source hr fun h ↦ by
+    rw [areaPolydiscChart_source] at h
+    exact h.1 rfl⟩⟩
 
 end Cap
 
@@ -382,12 +392,6 @@ private theorem nonempty_core :
     hr _ (by rw [hs]; exact (le_max_left r 0).trans_lt hrs)
   exact ⟨⟨φ (s, 0), (hφ.apply_mem_core_iff hsrc).2 (by rwa [hs])⟩⟩
 
-omit [T2Space X] in
-private theorem nonempty_polydiscCap : Nonempty (polydiscCap (hrR.trans hRa)) :=
-  ⟨⟨(OnePoint.infty, OnePoint.infty), mem_polydiscCap_of_notMem_source _ fun h ↦ by
-    rw [areaPolydiscChart_source] at h
-    exact h.1 rfl⟩⟩
-
 include hR₀ in
 /-- **The gluing map** from the cap of `S²(a) × S²(a)` outside the closed polydisc of radius `r` to
 the core of `X` below radius `R`: the point of the cap with polydisc coordinate `z` goes to `φ z`.
@@ -395,7 +399,7 @@ It is defined on the annulus `r < ‖z‖ < R` (`TauCeti.IsStandardEnd.mem_capGl
 def capGlueMap :
     PartialDiffeomorph (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ))
       (polydiscCap (hrR.trans hRa)) (hφ.core fun z hz ↦ hr z (hrR.trans_le hz)) ∞ :=
-  ((PartialDiffeomorph.subtypeVal _ ∞ _ (nonempty_polydiscCap hrR hRa)).trans
+  ((PartialDiffeomorph.subtypeVal _ ∞ _ inferInstance).trans
     ((areaPolydiscChart a).trans φ)).trans
       (PartialDiffeomorph.subtypeVal _ ∞ _ (nonempty_core hφ hr hR₀ hrR)).symm
 
@@ -594,7 +598,8 @@ theorem exists_isCompact_union_eq_univ :
     {y | y ∈ (areaPolydiscChart a).source → ρ ≤ ‖areaPolydiscChart a y‖}
   refine ⟨Subtype.val ⁻¹' K', Subtype.val ⁻¹' L',
     Topology.IsInducing.subtypeVal.isCompact_preimage' (hφ.isCompact_setOf_imp_norm_symm_le ρ) ?_,
-    Topology.IsInducing.subtypeVal.isCompact_preimage' (isCompact_setOf_imp_le_norm ρ) ?_,
+    Topology.IsInducing.subtypeVal.isCompact_preimage'
+      (isCompact_setOf_imp_le_norm_areaPolydiscChart ρ) ?_,
     eq_univ_of_forall fun p ↦ ?_⟩
   · rw [Subtype.range_coe]
     exact fun x hx hxt ↦ (hx hxt).trans_lt hρR
@@ -680,6 +685,15 @@ theorem mpullback_glueInr_capCompactificationForm :
       SmoothForm.mpullback Subtype.val contMDiff_subtypeVal
         ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)) :=
   PartialDiffeomorph.mpullback_glueInr_glueForm
+
+/-- The two-form of the capped manifold is nondegenerate when `σ` is, the product form of
+`S²(a) × S²(a)` being nondegenerate. -/
+theorem isNondegenerate_capCompactificationForm (hσn : σ.IsNondegenerate) :
+    (hφ.capCompactificationForm hr hR₀ hrR hRa hσ).IsNondegenerate :=
+  PartialDiffeomorph.isNondegenerate_glueForm_iff.2
+    ⟨hσn.mpullback_subtype_val _,
+      (isSymplectic_prod_smul_fubiniStudyForm
+        (pos_of_lt_sqrt_div_pi hR₀.le hRa).ne').isNondegenerate.mpullback_subtype_val _⟩
 
 /-- **The capped manifold is symplectic**: if `σ` is symplectic, so is the glued two-form, the
 product form of `S²(a) × S²(a)` being symplectic. -/
