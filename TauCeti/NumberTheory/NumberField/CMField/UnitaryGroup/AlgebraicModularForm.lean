@@ -61,8 +61,10 @@ compared with automorphic functions on `G(s)`.
   exactly when it is invariant under right translation by an open subgroup of `G_f`, and
   `TauCeti.FramedHermitianSpace.mem_algebraicModularForms_iff_exists_isUnitaryLevel`: exactly when
   it has some level `K ⊆ K₀` with trivial character.
-* `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_one_of_isOpen`: for an open `K`, the
-  forms of level `(K, 1)` are all the `K`-invariant coinduced functions.
+* `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_eq_weightSpace_of_isOpen_ker`:
+  for a character with open kernel, all coinduced functions of that character level are smooth.
+  The trivial-character case is
+  `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_one_of_isOpen`.
 * `Representation.adelicFunction_rationalPoint_mul`, `Representation.adelicFunction_mul_ofFinite`,
   `Representation.adelicFunction_mul_ofInfinite`, `Representation.continuous_adelicFunction`,
   `Representation.forall_adelicFunction_eq_iff`: the properties of `φ_L`.
@@ -219,6 +221,19 @@ theorem algebraicModularFormsOfLevel_ext
     (fun u : weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp
       K.subtype) χ ↦ u.val) h)
 
+/-- If the level character has open kernel in the ambient group, every coinduced vector of
+that character level is smooth. -/
+theorem algebraicModularFormsOfLevel_eq_weightSpace_of_isOpen_ker
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)} (χ : K →* A)
+    (hχ : IsOpen (χ.ker.map K.subtype : Set (finiteAdelicUnitaryGroup E ι))) :
+    V.algebraicModularFormsOfLevel ρ K χ =
+      weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp K.subtype) χ := by
+  rw [V.algebraicModularFormsOfLevel_def]
+  refine inf_eq_right.mpr fun f hf ↦ (V.mem_algebraicModularForms_iff ρ).mpr ⟨⟨_, hχ⟩, ?_⟩
+  rintro _ ⟨k, hk, rfl⟩ g
+  simpa only [Subgroup.subtype_apply, χ.mem_ker.mp hk, one_smul] using
+    mem_weightSpace_coind_comp_subtype_iff.mp hf k g
+
 /-- **Forms of an open level.** For an open subgroup `K` of `G_f`, the forms of level `(K, 1)` are
 all the coinduced functions invariant under right translation by `K`: these are automatically
 smooth. -/
@@ -226,9 +241,8 @@ theorem algebraicModularFormsOfLevel_one_of_isOpen {K : Subgroup (finiteAdelicUn
     (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι))) :
     V.algebraicModularFormsOfLevel ρ K 1 =
       weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp K.subtype) 1 := by
-  refine inf_eq_right.2 fun φ hφ ↦ (V.mem_algebraicModularForms_iff ρ).2 ⟨⟨K, hK⟩, fun u hu g ↦ ?_⟩
-  simpa only [MonoidHom.one_apply, one_smul] using
-    mem_weightSpace_coind_comp_subtype_iff.1 hφ ⟨u, hu⟩ g
+  exact V.algebraicModularFormsOfLevel_eq_weightSpace_of_isOpen_ker ρ 1
+    (by simpa only [MonoidHom.ker_one, Subgroup.map_top, Subgroup.range_subtype] using hK)
 
 /-- Forms of level `(K, χ)` are forms of level `(K', χ|_{K'})` for every `K' ≤ K`. -/
 theorem algebraicModularFormsOfLevel_mono {K K' : Subgroup (finiteAdelicUnitaryGroup E ι)}
