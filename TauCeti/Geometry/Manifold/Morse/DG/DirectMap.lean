@@ -191,10 +191,14 @@ theorem dgMorseComplexFunctor_map_pullback_comp_dgMorseComplexPullbackCollapseHo
   have hcol := hX.dgMorseComplexCollapseHom_comp_dgMorseComplexFunctor_map hf hdense hc
     (comp_apply_criticalPoints_eq hθ g hg) hψ H T β
   rw [dgMorseComplexPullbackCollapseHom_def, dgMorseComplexPullbackCollapseHom_def]
-  -- The objects of the two squares are written through `dgMorseComplexFunctor` and through
-  -- `dgMorseComplex`, which agree only by unfolding, so the squares are pasted as terms.
-  exact (Category.assoc _ _ _).symm.trans ((eq_whisker hpull _).trans
-    ((Category.assoc _ _ _).trans ((whisker_eq _ hcol.symm).trans (Category.assoc _ _ _).symm)))
+  -- Paste the square `hpull` of the isomorphisms, then the square `hcol` of the continuation maps.
+  -- The objects of the composites are written through `dgMorseComplexFunctor` in the maps it
+  -- induces and through `dgMorseComplex` in the comparison maps. They agree by the definitional
+  -- lemma `dgMorseComplexFunctor_obj`, which `rw` and `simp` cannot apply inside the objects of a
+  -- composite, so the squares are pasted with `erw`, and `rfl` closes the goal, whose two sides
+  -- then differ only in how these objects are written.
+  erw [reassoc_of% hpull, ← hcol]
+  rfl
 
 /-- **The isomorphism of DG Morse homology with pulled-back coefficients**, under the Morse–Smale
 condition: the DG Morse homology for `θ` with coefficients `g^* 𝓕` is the DG Morse homology for
@@ -337,13 +341,12 @@ theorem dgMorseComplexDirectMap_comp_dgMorseComplexFunctor_map {𝓖 : DGLocalSy
     hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T β
   have hsrc := hX₀.dgMorseComplexFunctor_map_pullback_comp_dgMorseComplexPullbackCollapseHom
     (ψ := θ.comp φ) hf₀ hdense₀ hc₀ hθ' g hg hθ₀ H Tm β
-  rw [dgMorseComplexDirectMap_def, dgMorseComplexDirectMap_def, Functor.map_comp]
-  -- As in `dgMorseComplexFunctor_map_pullback_comp_dgMorseComplexPullbackCollapseHom`, the
-  -- squares are pasted as terms.
-  exact (Category.assoc _ _ _).trans ((whisker_eq _ ((Category.assoc _ _ _).trans
-    ((whisker_eq _ hcont).trans ((Category.assoc _ _ _).symm.trans
-      ((eq_whisker hsrc.symm _).trans (Category.assoc _ _ _)))))).trans
-        (Category.assoc _ _ _).symm)
+  rw [dgMorseComplexDirectMap_def, dgMorseComplexDirectMap_def, Functor.map_comp_assoc]
+  -- Paste the square `hcont` of the continuation maps along `φ`, then the square `hsrc` of the
+  -- comparisons, with `erw` and `rfl` for the reason given in
+  -- `dgMorseComplexFunctor_map_pullback_comp_dgMorseComplexPullbackCollapseHom`.
+  erw [Category.assoc, Category.assoc, hcont, ← reassoc_of% hsrc]
+  rfl
 
 /-- **The direct map is a quasi-isomorphism exactly when the continuation map along `φ` is**, for
 a quasi-isomorphism `α` of coefficients: the map induced by `α` and the comparison with
