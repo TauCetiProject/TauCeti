@@ -21,7 +21,9 @@ restricting it to `(a,b]`.
 This gives a finite-horizon Stieltjes measure without making assumptions on the path outside the
 interval. The initial time never carries an atom because of the restriction to `(a,b]`, while a
 jump at the terminal time is retained. Right continuity within the horizon yields the usual
-increment formulas. These are the endpoint conventions for pathwise finite-variation integration.
+increment formulas, and identifies the variation measure on a subinterval `(c,d]` with the
+variation of the path on `[c,d]`. These are the endpoint conventions for pathwise finite-variation
+integration.
 
 An increasing-part decomposition identifies this signed measure with the difference of the
 parts' restricted Stieltjes measures, even if the parts have infinite mass on the whole line.
@@ -210,6 +212,29 @@ theorem vectorMeasureIcc_restrict_Ioc (hf : BoundedVariationOn f (Icc a b)) (hab
     exact hf.vectorMeasureIcc_Ioc hab (hfr c hc)
       (hfr x ⟨hc.1.trans hx.1, hx.2.trans hd.2⟩) hc
       ⟨hc.1.trans hx.1, hx.2.trans hd.2⟩ hx.1
+
+/-- On a subinterval `(c,d]` of the horizon, the variation measure of the finite-horizon
+Stieltjes measure is the variation of the path on `[c,d]`, provided the path is right-continuous
+within the horizon at every point of `[c,d]`. This is the finite-horizon form of
+`BoundedVariationOn.variation_vectorMeasure_Ioc`. -/
+theorem variation_vectorMeasureIcc_Ioc (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ b)
+    (hfr : ∀ x ∈ Icc c d, ContinuousWithinAt f (Icc x b) x) (hac : a ≤ c) (hdb : d ≤ b) :
+    (hf.vectorMeasureIcc hab).variation (Ioc c d) = eVariationOn f (Icc c d) := by
+  rcases le_or_gt d c with hdc | hcd
+  · rw [Ioc_eq_empty_of_le hdc, measure_empty,
+      eVariationOn.subsingleton f (subsingleton_Icc_of_ge hdc)]
+  have hF := (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf
+  have hcont (x : α) (hx : x ∈ Icc c d) :
+      ContinuousWithinAt (IccExtend hab (f ∘ Subtype.val)) (Ici x) x :=
+    TauCeti.continuousWithinAt_IccExtend_Ici hab fun _ ↦ hfr x hx
+  have heq : EqOn (IccExtend hab (f ∘ Subtype.val)) f (Icc c d) := fun x hx ↦ by
+    simp [IccExtend_of_mem hab _ ⟨hac.trans hx.1, hx.2.trans hdb⟩]
+  rw [vectorMeasureIcc_def, VectorMeasure.variation_restrict measurableSet_Ioc,
+    Measure.restrict_apply measurableSet_Ioc, inter_eq_left.mpr (Ioc_subset_Ioc hac hdb),
+    hF.variation_vectorMeasure_Ioc,
+    eVariationOn.eq_of_eqOn fun x hx ↦ (hcont x (Ioc_subset_Icc_self hx)).rightLim_eq,
+    eVariationOn.eVariationOn_Ioc_eq_Icc_of_continuousWithinAt (hcont c (left_mem_Icc.mpr hcd.le)),
+    eVariationOn.eq_of_eqOn heq]
 
 /-- On a zero-length horizon the measure is zero. -/
 @[simp]
