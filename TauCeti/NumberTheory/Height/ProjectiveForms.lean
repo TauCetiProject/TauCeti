@@ -29,10 +29,10 @@ namespace Height
 
 variable {K σ ι : Type*} [Field K] [AdmissibleAbsValues K]
 
-/-- If the forms have no common nonzero zero on the homogeneous locus, then their value tuple
-has height bounded below by the degree times the input height minus a constant. For degree zero
-the lower bound follows from nonnegativity, so no geometric hypothesis is used. -/
-theorem exists_logHeight_forms_ge_of_zeroLocus [Finite σ] [Finite ι] {d : ℕ}
+/-- If the forms have no common nonzero zero over `AlgebraicClosure K` on the zero set of the
+homogeneous equations `S`, then their value tuple has height bounded below by the degree times the
+input height minus a constant. In degree zero the lower bound follows from nonnegativity. -/
+theorem exists_logHeight_eval_ge_of_zeroLocus [Finite σ] [Finite ι] {d : ℕ}
     (S : Set (MvPolynomial σ K)) (hS : d ≠ 0 → ∀ P ∈ S, ∃ e, P.IsHomogeneous e)
     (F : ι → MvPolynomial σ K) (hF : d ≠ 0 → ∀ j, (F j).IsHomogeneous d)
     (hzero : d ≠ 0 →
@@ -57,9 +57,10 @@ theorem exists_logHeight_forms_ge_of_zeroLocus [Finite σ] [Finite ι] {d : ℕ}
     exact (sub_eq_zero.mp (by simpa only [map_sub, map_pow, eval_X, map_sum, map_mul] using h)).symm
   linarith [hA F he, le_max_right 0 (-A)]
 
-/-- Projective forms without common nonzero zeros on a homogeneous algebraic set multiply
-the input height by their degree up to a bounded error. -/
-theorem exists_abs_logHeight_eval_forms_sub_le [Finite σ] [Finite ι] {d : ℕ}
+/-- Projective forms multiply the input height by their degree up to a bounded error on the
+homogeneous algebraic set cut out by `S`. In positive degree, this requires that the forms have
+no common nonzero zeros over `AlgebraicClosure K` on that set. -/
+theorem exists_abs_logHeight_eval_sub_le [Finite σ] [Finite ι] {d : ℕ}
     (S : Set (MvPolynomial σ K)) (hS : d ≠ 0 → ∀ P ∈ S, ∃ e, P.IsHomogeneous e)
     (F : ι → MvPolynomial σ K) (hF : ∀ j, (F j).IsHomogeneous d)
     (hzero : d ≠ 0 →
@@ -68,7 +69,7 @@ theorem exists_abs_logHeight_eval_forms_sub_le [Finite σ] [Finite ι] {d : ℕ}
       |logHeight (fun j => eval x (F j)) - d * logHeight x| ≤ C := by
   let A := Real.log (max (mulHeightBound F) 1)
   have hA : 0 ≤ A := Real.log_nonneg (le_max_right _ _)
-  obtain ⟨B, _, hl⟩ := exists_logHeight_forms_ge_of_zeroLocus S hS F (fun _ => hF) hzero
+  obtain ⟨B, _, hl⟩ := exists_logHeight_eval_ge_of_zeroLocus S hS F (fun _ => hF) hzero
   refine ⟨max A B, hA.trans (le_max_left _ _), fun x hx => abs_le.mpr ⟨?_, ?_⟩⟩
   · linarith [hl x hx, le_max_right A B]
   · linarith [logHeight_eval_le hF x, le_max_left A B]
@@ -82,7 +83,7 @@ theorem exists_abs_logHeight_projectiveFormsMap_sub_le [Finite σ] [Finite ι] {
     (hzero : d ≠ 0 → zeroLocus (AlgebraicClosure K) (Ideal.span (Set.range F)) ⊆ {0}) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x : Projectivization K (σ → K),
       |(TauCeti.projectiveFormsMap F hF hbase x).logHeight - d * x.logHeight| ≤ C := by
-  obtain ⟨C, hC, h⟩ := exists_abs_logHeight_eval_forms_sub_le ∅ (by simp) F hF
+  obtain ⟨C, hC, h⟩ := exists_abs_logHeight_eval_sub_le ∅ (by simp) F hF
     (by simpa using hzero)
   refine ⟨C, hC, fun x => ?_⟩
   rw [← x.mk_rep, TauCeti.projectiveFormsMap_mk, Projectivization.logHeight_mk,

@@ -31,11 +31,10 @@ def projectiveFormsMap (F : ι → MvPolynomial σ K) (hF : ∀ j, (F j).IsHomog
   let f (x : {x : σ → K // x ≠ 0}) : Projectivization K (ι → K) :=
     Projectivization.mk K (fun j => eval x.val (F j)) (hbase x.val x.property)
   refine Projectivization.lift f fun a b t hab => ?_
-  change Projectivization.mk K (fun j => eval a.val (F j)) (hbase a.val a.property) =
-    Projectivization.mk K (fun j => eval b.val (F j)) (hbase b.val b.property)
+  dsimp only [f]
   rw [Projectivization.mk_eq_mk_iff']
   refine ⟨t ^ d, funext fun j => ?_⟩
-  change t ^ d * eval b.val (F j) = eval a.val (F j)
+  simp only [Pi.smul_apply, smul_eq_mul]
   rw [hab, (hF j).eval_smul]
 
 /-- On a nonzero coordinate representative, `projectiveFormsMap` evaluates each form. -/

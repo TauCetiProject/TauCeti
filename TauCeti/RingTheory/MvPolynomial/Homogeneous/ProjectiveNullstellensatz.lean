@@ -30,17 +30,6 @@ namespace TauCeti
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-private theorem homogeneousComponent_mem_span {k σ : Type*} [CommSemiring k]
-    {S : Set (MvPolynomial σ k)} (hS : ∀ F ∈ S, ∃ d, F.IsHomogeneous d)
-    {f : MvPolynomial σ k} (hf : f ∈ Ideal.span S) (n : ℕ) :
-    homogeneousComponent n f ∈ Ideal.span S := by
-  have h := Ideal.homogeneous_span (homogeneousSubmodule σ k) S fun F hF => by
-    obtain ⟨d, hd⟩ := hS F hF
-    exact ⟨d, hd⟩
-  have he : (DirectSum.decompose (homogeneousSubmodule σ k) f n : MvPolynomial σ k) =
-      homogeneousComponent n f := decomposition.decompose'_apply f n
-  exact he ▸ h n hf
-
 /-- If the simultaneous zero set of the homogeneous equations `S` and the forms `F` over an
 algebraically closed extension is contained in the origin, the forms express a common power of
 each variable modulo the equations. The certificate is already defined over the coefficient
@@ -80,6 +69,6 @@ theorem exists_homogeneous_coordinate_certificate {k L σ ι : Type*} [Field k] 
   rw [map_add, map_sum, homogeneousComponent_eq_self (isHomogeneous_X_pow i n)] at he
   simp_rw [fun j => (hF j).homogeneousComponent_mul_right (g i j) n, ite_eq_left hdn] at he
   rw [← he, add_sub_cancel_right]
-  exact homogeneousComponent_mem_span hS (hq i) n
+  exact homogeneousComponent_mem_of_mem (Ideal.homogeneous_span _ S hS) (hq i) n
 
 end TauCeti
