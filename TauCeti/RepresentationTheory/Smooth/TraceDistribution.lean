@@ -164,14 +164,14 @@ theorem projectiveTrace_integratedActionInvariants_of_le {K K' : Subgroup G} (hK
   -- `I_{f,μ}` on `V^{K'}` is `ι ∘ S` and on `V^K` is `S ∘ ι`, for the inclusion
   -- `ι : V^K → V^{K'}` and the corestriction `S : V^{K'} → V^K`.
   let ι : invariants (ρ.comp K.subtype) →ₗ[A] invariants (ρ.comp K'.subtype) :=
-    Submodule.inclusion fun v hv k ↦ hv ⟨k, hK k.property⟩
+    Submodule.inclusion (invariants_comp_subtype_antitone hK)
   let S : invariants (ρ.comp K'.subtype) →ₗ[A] invariants (ρ.comp K.subtype) :=
     (integratedAction μ ρ f).codRestrict _ (integratedAction_mem_invariants μ ρ hf) ∘ₗ
       Submodule.subtype _
   have h₁ : ρ.integratedActionInvariants K' ⟨f, invariants_comp_subtype_antitone hK hf⟩ μ =
       ι ∘ₗ S := by
-    ext; rfl
-  have h₂ : ρ.integratedActionInvariants K ⟨f, hf⟩ μ = S ∘ₗ ι := by ext; rfl
+    ext; simp [ι, S]
+  have h₂ : ρ.integratedActionInvariants K ⟨f, hf⟩ μ = S ∘ₗ ι := by ext; simp [ι, S]
   rw [h₁, h₂, LinearMap.projectiveTrace_cyclic]
 
 end Invariants
