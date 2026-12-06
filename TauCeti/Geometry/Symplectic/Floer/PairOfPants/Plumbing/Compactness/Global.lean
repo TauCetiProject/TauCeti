@@ -62,9 +62,13 @@ then apply on each piece, first to the sequence and then to the resulting subseq
 So the limits are `C¹` Floer pairs of pants of finite energy of the two pieces off their bubbling
 points, as the theorems on the convergence of the ends of a Floer solution to periodic orbits and
 on the removal of its punctures require; those theorems need a solution on the whole piece, so they
-apply to the limits only once the bubbling points are removed. The bubbling sets are finite, for
-structures cylindrical on the ends of both pieces
-(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Finite`); the bubbles and the
+apply to the limits only once the bubbling points are removed. The bubbling sets here are not shown
+to be finite. A separate theorem, for structures cylindrical on the ends of both pieces, gives a
+threshold `δ > 0` depending only on the data and its own subsequence converging on each whole piece
+off a finite bubbling set of at most `E / δ` points (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_plumbedPerturbation_pieces`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Finite`). The bubbles and the
 Floer cylinders breaking off along the neck are not treated here.
 
 ## References
