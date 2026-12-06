@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.Analysis.Sobolev.JetOperator
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.MeasureTheory.Function.MemLpLoc
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -59,10 +60,9 @@ elliptic estimate on such a domain into finite-dimensional kernel and closed ran
   closed subspace of `L²` and hence complete. An element is an `L²` jet `(η, ξ_s, ξ_t)` whose
   **weighted value** `η = √ρ ξ` determines it
   (`TauCeti.ConformalSobolev.weightedValueL_injective`): the derivative components are the weak
-  derivatives of `ξ = η / √ρ` on `U`, which vanish where `η` does. On the whole plane they are its
-  weak derivatives in the sense of `TauCeti.HasWeakFDerivOn`
-  (`TauCeti.ConformalSobolev.hasWeakFDerivOn_of_mem_H1`), and an element whose derivative
-  components vanish is a constant: `η = √ρ c`
+  derivatives of `ξ = η / √ρ` on `U` in the sense of `TauCeti.HasWeakFDerivOn`
+  (`TauCeti.ConformalSobolev.hasWeakFDerivOn_of_mem_H1`), which vanish where `η` does. On the
+  whole plane, an element whose derivative components vanish is a constant: `η = √ρ c`
   (`TauCeti.ConformalSobolev.exists_ae_fst_eq_sqrt_smul_of_mem_H1`). For an alternating bilinear
   form `b` on `V`, the area `∫_U b(ξ_s, ξ_t)` of every element vanishes, as it does for the
   pullback of a constant two-form along a compactly supported map
@@ -465,51 +465,56 @@ theorem weightedValueL_injective [CompleteSpace V]
   filter_upwards [hx₁, h₂, h₃] with z h₁ h₂ h₃
   exact Prod.ext h₁ (Prod.ext h₂ h₃)
 
-/-- **Elements of `H1` over the plane have weak derivatives.** For an `L²` jet
-`x = (√ρ ξ, ξ_s, ξ_t) ∈ W^{1,2}(ℝ², V)`, the section `ξ = x₁ / √ρ` has on the plane the weak
+/-- The section `ξ = x₁ / √ρ` of an `L²` jet `x = (√ρ ξ, ξ_s, ξ_t)` over `U` is locally square
+integrable on `U`, since `x₁` is square integrable and `1 / √ρ` is continuous on `U`. -/
+theorem memLpLoc_inv_sqrt_smul_fst (hρ : IsWeight U ρ) (x : Lp (V × V × V) 2 (volume.restrict U)) :
+    MemLpLoc 2 U (fun z ↦ (√(ρ z))⁻¹ • (x z).1) :=
+  ((ContinuousLinearMap.fst ℝ V (V × V)).comp_memLp' (Lp.memLp x)).memLpLoc.continuousOn_smul
+    (hρ.continuousOn.sqrt.inv₀ fun z hz ↦ (Real.sqrt_pos.2 (hρ.pos z hz)).ne')
+
+/-- If `ξ` agrees almost everywhere on `U` with the section `x₁ / √ρ` of an `L²` jet `x`, then the
+weighted value of `x` is `x₁ = √ρ ξ` almost everywhere on `U`. -/
+theorem fst_ae_eq_sqrt_smul_of_ae_eq (hρ : IsWeight U ρ)
+    {x : Lp (V × V × V) 2 (volume.restrict U)} {ξ : ℝ × ℝ → V}
+    (h : (fun z ↦ (√(ρ z))⁻¹ • (x z).1) =ᵐ[volume.restrict U] ξ) :
+    (fun z ↦ (x z).1) =ᵐ[volume.restrict U] fun z ↦ √(ρ z) • ξ z := by
+  filter_upwards [h, ae_restrict_mem hρ.isOpen.measurableSet] with z hz hzU
+  rw [← hz, smul_smul, mul_inv_cancel₀ (Real.sqrt_pos.2 (hρ.pos z hzU)).ne', one_smul]
+
+/-- **Elements of `H1` have weak derivatives.** For an `L²` jet
+`x = (√ρ ξ, ξ_s, ξ_t) ∈ W^{1,2}_0(U, V)`, the section `ξ = x₁ / √ρ` has on `U` the weak
 derivative `v ↦ v.1 ξ_s + v.2 ξ_t`. -/
-theorem hasWeakFDerivOn_of_mem_H1 [CompleteSpace V] (hρ : IsWeight univ ρ)
-    {x : Lp (V × V × V) 2 (volume.restrict univ)} (hx : x ∈ H1 V univ ρ) :
-    HasWeakFDerivOn volume ⊤ (fun z ↦ (√(ρ z))⁻¹ • (x z).1)
+theorem hasWeakFDerivOn_of_mem_H1 [CompleteSpace V] (hρ : IsWeight U ρ)
+    {x : Lp (V × V × V) 2 (volume.restrict U)} (hx : x ∈ H1 V U ρ) :
+    HasWeakFDerivOn volume ⟨U, hρ.isOpen⟩ (fun z ↦ (√(ρ z))⁻¹ • (x z).1)
       (fun z ↦ (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (x z).2.1 +
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (x z).2.2) := by
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  have hsqrt : Continuous fun z ↦ √(ρ z) := (continuousOn_univ.1 hρ.continuousOn).sqrt
-  have hpos (z : ℝ × ℝ) : 0 < √(ρ z) := Real.sqrt_pos.2 (hρ.pos z (mem_univ z))
-  have hxL : MemLp (fun z ↦ x z) 2 volume :=
-    (Lp.memLp x).mono_measure Measure.restrict_univ.ge
-  -- `ξ` is locally integrable, since `x₁` is square integrable and `1 / √ρ` is continuous.
-  have hloc : LocallyIntegrable (fun z ↦ (√(ρ z))⁻¹ • (x z).1) volume :=
-    (((ContinuousLinearMap.fst ℝ V (V × V)).comp_memLp' hxL).locallyIntegrable
-      (by norm_num)).continuous_smul (hsqrt.inv₀ fun z ↦ (hpos z).ne')
-  -- The derivative is a fixed linear image of the derivative components.
-  set A : V × V × V →L[ℝ] ℝ × ℝ →L[ℝ] V :=
-    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) V (ContinuousLinearMap.fst ℝ ℝ ℝ)).comp
-        ((ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))) +
-      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) V (ContinuousLinearMap.snd ℝ ℝ ℝ)).comp
-        ((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V)))
-  have hA (z : ℝ × ℝ) : A (x z) = (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (x z).2.1 +
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (x z).2.2 := rfl
-  have hlocD : LocallyIntegrable (fun z ↦ (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (x z).2.1 +
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (x z).2.2) volume := by
-    simpa only [Function.comp_def, hA] using (A.comp_memLp' hxL).locallyIntegrable (by norm_num)
-  refine hasWeakFDerivOn_of_forall_integral_fderiv_smul hloc hlocD (fun g hg hgc v ↦ ?_) ⊤
+  have hUm := hρ.isOpen.measurableSet
+  -- Test functions are supported in `U`, so it suffices to integrate over `U`.
+  refine hasWeakFDerivOn_iff.2 fun v ↦ HasWeakLineDerivOn.of_restrict hUm subset_rfl ?_
+  -- The derivative in the direction `v` is a fixed linear image `P` of the jet.
   set P : V × V × V →L[ℝ] V := v.1 • (ContinuousLinearMap.fst ℝ V V).comp
     (ContinuousLinearMap.snd ℝ V (V × V)) + v.2 • (ContinuousLinearMap.snd ℝ V V).comp
     (ContinuousLinearMap.snd ℝ V (V × V))
+  have hDP : (fun z ↦ ((ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (x z).2.1 +
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (x z).2.2) v) = fun z ↦ P (x z) := by
+    funext z
+    simp [P]
   have hP (η : ℝ × ℝ → V) (z : ℝ × ℝ) : P (jet ρ η z) = fderiv ℝ η z v := by
     have hv : v = v.1 • ((1 : ℝ), (0 : ℝ)) + v.2 • ((0 : ℝ), (1 : ℝ)) := by ext <;> simp
     conv_rhs => rw [hv, map_add, map_smul, map_smul]
     simp [P, jet_apply]
-  have hint := integral_smul_add_eq_zero_of_mem_H1 hρ hx (hg.of_le (by simp)) hgc
-    (subset_univ _) hP
-  rw [setIntegral_univ, setIntegral_univ, add_eq_zero_iff_eq_neg'] at hint
-  calc ∫ z, fderiv ℝ g z v • (√(ρ z))⁻¹ • (x z).1 = ∫ z, (fderiv ℝ g z v / √(ρ z)) • (x z).1 :=
-        integral_congr_ae (Eventually.of_forall fun z ↦ by simp only [smul_smul, div_eq_mul_inv])
-    _ = -∫ z, g z • P (x z) := hint
-    _ = _ := by
-      refine congrArg _ (integral_congr_ae (Eventually.of_forall fun z ↦ ?_))
-      simp [P]
+  rw [hDP]
+  refine (hasWeakLineDerivOn_iff
+    ((memLpLoc_restrict_iff.2 (memLpLoc_inv_sqrt_smul_fst hρ x)).locallyIntegrableOn
+      (by norm_num) hρ.isOpen.isLocallyClosed)
+    (((P.comp_memLp' (Lp.memLp x)).locallyIntegrable (by norm_num)).locallyIntegrableOn _)).2
+    fun φ hφ hφc hφU ↦ ?_
+  have hint := integral_smul_add_eq_zero_of_mem_H1 hρ hx (hφ.of_le (by simp)) hφc hφU hP
+  rw [add_eq_zero_iff_eq_neg'] at hint
+  refine (integral_congr_ae (Eventually.of_forall fun z ↦ ?_)).trans hint
+  rw [((hφ.differentiable (by simp)) z).lineDeriv_eq_fderiv, smul_smul, div_eq_mul_inv]
 
 /-- **An element of `H1` over the plane with vanishing derivatives is a constant.** If the
 derivative components of an `L²` jet `x = (√ρ ξ, ξ_s, ξ_t) ∈ W^{1,2}(ℝ², V)` vanish, then `ξ` is
@@ -519,19 +524,14 @@ theorem exists_ae_fst_eq_sqrt_smul_of_mem_H1 [CompleteSpace V] (hρ : IsWeight u
     (hd : ∀ᵐ z ∂(volume.restrict univ), (x z).2 = 0) :
     ∃ c : V, ∀ᵐ z ∂(volume.restrict univ), (x z).1 = √(ρ z) • c := by
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  have hpos (z : ℝ × ℝ) : 0 < √(ρ z) := Real.sqrt_pos.2 (hρ.pos z (mem_univ z))
   -- The weak derivative of `ξ` vanishes.
-  have hweak : HasWeakFDerivOn volume ⊤ (fun z ↦ (√(ρ z))⁻¹ • (x z).1) 0 := by
+  have hweak : HasWeakFDerivOn volume ⟨univ, hρ.isOpen⟩ (fun z ↦ (√(ρ z))⁻¹ • (x z).1) 0 := by
     refine (hasWeakFDerivOn_of_mem_H1 hρ hx).congr_ae_deriv ?_
-    rw [TopologicalSpace.Opens.coe_top]
     filter_upwards [hd] with z hz
     refine ContinuousLinearMap.ext fun v ↦ ?_
     simp [hz]
   obtain ⟨c, hc⟩ := hweak.exists_ae_eq_const (by simpa using isPreconnected_univ)
-  have hc' : ∀ᵐ z ∂(volume.restrict univ), (√(ρ z))⁻¹ • (x z).1 = c := by
-    rwa [TopologicalSpace.Opens.coe_top] at hc
-  refine ⟨c, hc'.mono fun z hz ↦ ?_⟩
-  rw [← hz, smul_smul, mul_inv_cancel₀ (hpos z).ne', one_smul]
+  exact ⟨c, fst_ae_eq_sqrt_smul_of_ae_eq hρ hc⟩
 
 /-- **The symplectic area of an element of `H1` vanishes.** For an alternating bilinear form `b`
 on `V`, the integral `∫_U b(ξ_s, ξ_t)` vanishes for every `L²` jet

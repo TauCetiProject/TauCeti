@@ -16,10 +16,11 @@ import TauCeti.Analysis.ODE.ScalarLinear
 
 A solution of the scalar linear equation `b' = μ(s) b` on `ℝ`, with a continuous real coefficient
 `μ`, is `b(s) = exp (∫_{s₀}^s μ) b(s₀)`
-(`TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul`), so it vanishes everywhere as soon as
-it vanishes at one point, and its size is monotone on every interval where `μ` has a sign. This
-file records two consequences, the decay alternatives that decide the kernels of the operators
-`d/ds - μ(s)` on half-lines:
+(`TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul`). So its size is
+`‖b(s)‖ = ‖b(s₀)‖ exp ∫_{s₀}^s μ` (`TauCeti.norm_eq_mul_exp_integral_of_hasDerivAt`), it vanishes
+everywhere as soon as it vanishes at one point (`TauCeti.eq_zero_of_hasDerivAt_of_eq_zero`), and its
+size is monotone on every interval where `μ` has a sign. This file records two consequences, the
+decay alternatives that decide the kernels of the operators `d/ds - μ(s)` on half-lines:
 
 * if `μ ≥ 0` on `[s₀, ∞)`, then `‖b‖` cannot decrease there, so a solution with `‖b‖²` integrable
   on `(s₀, ∞)` vanishes (`TauCeti.eq_zero_of_hasDerivAt_of_integrableOn_Ioi`);
@@ -41,7 +42,7 @@ variable {b : ℝ → ℂ} {μ : ℝ → ℝ}
 
 /-- The size of a solution of `b' = μ b` is `‖b(s)‖ = ‖b(s₀)‖ exp ∫_{s₀}^s μ`, by the
 integrating factor (`TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul`). -/
-private theorem norm_eq_mul_exp_integral_of_hasDerivAt (hμ : Continuous μ)
+theorem norm_eq_mul_exp_integral_of_hasDerivAt (hμ : Continuous μ)
     (hb : ∀ s, HasDerivAt b (μ s * b s) s) (s₀ s : ℝ) :
     ‖b s‖ = ‖b s₀‖ * Real.exp (∫ r in s₀..s, μ r) := by
   have h := eq_exp_integral_smul_of_hasDerivWithinAt_smul ordConnected_univ hμ.continuousOn
@@ -50,7 +51,7 @@ private theorem norm_eq_mul_exp_integral_of_hasDerivAt (hμ : Continuous μ)
   rw [h, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _), mul_comm]
 
 /-- A solution of `b' = μ b` vanishing at one point vanishes everywhere. -/
-private theorem eq_zero_of_hasDerivAt_of_eq_zero (hμ : Continuous μ)
+theorem eq_zero_of_hasDerivAt_of_eq_zero (hμ : Continuous μ)
     (hb : ∀ s, HasDerivAt b (μ s * b s) s) {s₀ : ℝ} (h₀ : ‖b s₀‖ = 0) : b = 0 := by
   funext s
   rw [Pi.zero_apply, ← norm_eq_zero, norm_eq_mul_exp_integral_of_hasDerivAt hμ hb s₀ s, h₀,
@@ -101,9 +102,7 @@ theorem eq_zero_of_hasDerivAt_of_bounded_Iic (hμ : Continuous μ)
     refine tendsto_const_nhds.mul (Real.tendsto_exp_atBot.comp ?_)
     refine tendsto_atBot_mono (fun s ↦ ?_) (tendsto_atBot_add_const_left atBot (-δ * s₀)
       ((tendsto_id.const_mul_atBot hδ)))
-    simp only [id]
-    ring_nf
-    exact le_rfl
+    exact le_of_eq (by simp only [id]; ring)
   have hb₀ : ‖b s₀‖ ≤ 0 := by
     rw [← mul_zero C]
     exact ge_of_tendsto hlim (eventually_atBot.2 ⟨s₀, hle⟩)

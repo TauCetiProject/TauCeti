@@ -39,7 +39,7 @@ is `β(s - 1) (c / 2) ‖y‖² dt` for the smooth transition `β`
 * **Kernel elements are classical solutions.** For an element `(√ρ ξ, ξ_s, ξ_t)` of the kernel,
   `ξ` is a weak solution of a real Cauchy–Riemann equation with smooth coefficients, so it has a
   `C¹` representative solving the equation classically
-  (`TauCeti.ConformalSobolev.exists_contDiff_ae_eq_of_ae_cauchyRiemann`), with `∫ ρ ‖ξ‖² < ∞`.
+  (`TauCeti.ConformalSobolev.exists_contDiffOn_ae_eq_of_ae_cauchyRiemann`), with `∫ ρ ‖ξ‖² < ∞`.
 * **Classical solutions vanish.** On the end, each complex component `⟪v, ξ⟫` solves
   `∂s f + i ∂t f = c β(s - 1) f`. It is bounded at the pole `s → -∞`, since `ξ` is continuous
   there, and square integrable at `s → +∞`, where the area factor of the cylindrical weight is
@@ -150,8 +150,7 @@ private theorem floerLinearizationCoeff_perturbationPullback_mul_norm_sq (a : �
   have hX (c : ℂ) : fderiv ℝ (fun y : F ↦ c • y) 0 v = c • v := by
     have h : HasFDerivAt (fun y : F ↦ c • y) (c • ContinuousLinearMap.id ℝ F) (0 : F) :=
       (hasFDerivAt_id (0 : F)).const_smul c
-    rw [h.fderiv]
-    rfl
+    rw [h.fderiv, smul_apply, ContinuousLinearMap.id_apply]
   rw [floerLinearizationCoeff_apply, hamiltonianVectorField_perturbationPullback_mul_norm_sq,
     hamiltonianVectorField_perturbationPullback_mul_norm_sq]
   simp only [Pi.zero_apply]
@@ -159,9 +158,7 @@ private theorem floerLinearizationCoeff_perturbationPullback_mul_norm_sq (a : �
   have hc : I * (((-2 * (1 * Real.smoothTransition (ζ.1 - 1) * a) : ℝ) : ℂ) * I) =
       ((2 * a * Real.smoothTransition (ζ.1 - 1) : ℝ) : ℂ) := by
     push_cast
-    ring_nf
-    rw [I_sq]
-    ring
+    linear_combination (-2 * a * Real.smoothTransition (ζ.1 - 1) : ℂ) * I_sq
   simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, stdComplexLineReal, stdComplexLineImag,
     zero_mul, mul_zero, ofReal_zero, zero_smul, sub_zero, zero_sub, smul_zero,
     LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply, smul_smul]
@@ -260,22 +257,23 @@ private theorem inner_comp_realChart_eq_zero {a : ℝ} (ha : 0 ≤ a) {ξ : ℝ 
   have hfc : ContDiff ℝ 1 (L ∘ (ξ ∘ ψ)) := L.contDiff.comp hξψ
   have hfd (ζ e : ℝ × ℝ) : fderiv ℝ (L ∘ (ξ ∘ ψ)) ζ e = ⟪w, fderiv ℝ (ξ ∘ ψ) ζ e⟫_ℂ := by
     rw [L.fderiv_comp_left ((hξψ.differentiable one_ne_zero) ζ)]
-    rfl
+    simp [L]
   have hper (s t : ℝ) : (L ∘ (ξ ∘ ψ)) (s, t + 1) = (L ∘ (ξ ∘ ψ)) (s, t) := by
     simp only [Function.comp_apply, ψ, realChart_cylindricalEndLift_add_one]
   have hν (z : ℝ × ℝ) : fderiv ℝ (L ∘ (ξ ∘ ψ)) z (1, 0) + I * fderiv ℝ (L ∘ (ξ ∘ ψ)) z (0, 1) =
       ((2 * a * Real.smoothTransition (z.1 - 1) : ℝ) : ℂ) * (L ∘ (ξ ∘ ψ)) z := by
     rw [hfd, hfd, ← inner_smul_right, ← inner_add_right, hD z, ← Complex.coe_smul,
       inner_smul_right]
-    rfl
+    simp [L]
   -- A bound on the pole disc `‖w‖ ≤ e^{2π}`, the image of `s ≤ 1`.
   obtain ⟨M, hM⟩ := (isCompact_setOf_norm_equivRealProdCLM_symm_le
     (Real.exp (2 * π))).exists_bound_of_continuousOn hξ.continuous.continuousOn
   have hC (s : ℝ) (hs : s ≤ 1) (t : ℝ) : ‖(L ∘ (ξ ∘ ψ)) (s, t)‖ ≤ ‖w‖ * M := by
-    refine (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left (hM _ ?_) (norm_nonneg _))
-    change ‖Complex.equivRealProdCLM.symm (ψ (s, t))‖ ≤ Real.exp (2 * π)
-    rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul]
-    exact Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
+    have hψ : ‖Complex.equivRealProdCLM.symm (ψ (s, t))‖ ≤ Real.exp (2 * π) := by
+      rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul]
+      exact Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
+    exact (norm_inner_le_norm _ _).trans
+      (mul_le_mul_of_nonneg_left (hM (ψ (s, t)) hψ) (norm_nonneg _))
   -- On `s > 0` the area factor of `ψ` is at least `2π²`.
   have hi2 : IntegrableOn (fun z ↦ ‖(L ∘ (ξ ∘ ψ)) z‖ ^ 2) (Ioi 0 ×ˢ Icc 0 1) := by
     refine ((positive.integrableOn_det_mul_comp_realChart_cylindricalEndLift hi
@@ -369,7 +367,7 @@ private theorem memLp_floerConformalJetCoeff_mul_norm_sq (a : ℝ) :
 /-- **Kernel elements are classical solutions.** An element `x = (√ρ ξ, ξ_s, ξ_t)` of the kernel of
 the linearized operator of the model plane has a `C¹` representative of `ξ`, annihilated by the
 linearized operator at every point
-(`TauCeti.ConformalSobolev.exists_contDiff_ae_eq_of_ae_cauchyRiemann`). -/
+(`TauCeti.ConformalSobolev.exists_contDiffOn_ae_eq_of_ae_cauchyRiemann`). -/
 private theorem exists_contDiff_ae_eq_of_floerConformalSobolevOperator_eq_zero (a : ℝ)
     {x : ConformalSobolev.H1 F univ PSSPlane.cylindricalWeight}
     (hx : (imInnerSymplecticForm F).floerConformalSobolevOperator univ PSSPlane.cylindricalWeight
@@ -381,7 +379,7 @@ private theorem exists_contDiff_ae_eq_of_floerConformalSobolevOperator_eq_zero (
       0 x = 0) :
     ∃ ξ : ℝ × ℝ → F, ContDiff ℝ 1 ξ ∧
       (fun z ↦ (√(PSSPlane.cylindricalWeight z))⁻¹ •
-        ((x : Lp (F × F × F) 2 (volume.restrict univ)) z).1) =ᵐ[volume] ξ ∧
+        ((x : Lp (F × F × F) 2 (volume.restrict univ)) z).1) =ᵐ[volume.restrict univ] ξ ∧
       ∀ z, (imInnerSymplecticForm F).floerLinearization
         (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
         (fun z x ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2)
@@ -417,12 +415,12 @@ private theorem exists_contDiff_ae_eq_of_floerConformalSobolevOperator_eq_zero (
     rw [floerConformalJetCoeff_apply] at hz
     rw [map_smul]
     exact hz
-  obtain ⟨ξ, hξ, hξae, hD⟩ := ConformalSobolev.exists_contDiff_ae_eq_of_ae_cauchyRiemann
-    isWeight_cylindricalWeight x.property le_rfl (J := fun _ ↦ J₀) contDiff_const hC
-    (fun _ ↦ (AlmostComplexStructure.ofComplexModule F).toContinuousLinearMap_mul_self) hCR
-  refine ⟨ξ, hξ, hξae, fun z ↦ ?_⟩
+  obtain ⟨ξ, hξ, hξae, hD⟩ := ConformalSobolev.exists_contDiffOn_ae_eq_of_ae_cauchyRiemann
+    isWeight_cylindricalWeight x.property le_rfl (J := fun _ ↦ J₀) contDiffOn_const hC.contDiffOn
+    (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toContinuousLinearMap_mul_self) hCR
+  refine ⟨ξ, contDiffOn_univ.1 hξ, hξae, fun z ↦ ?_⟩
   rw [floerLinearization_eq_add]
-  exact hD z
+  exact hD z (mem_univ z)
 
 /-- **The linearized operator of the quadratic model plane is injective.** Let `F` be a
 finite-dimensional complex inner product space with the symplectic form `Im ⟪·, ·⟫` and the
@@ -446,17 +444,15 @@ theorem injective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c 
   have hX1 : MemLp (fun z ↦ (X z).1) 2 volume :=
     ((ContinuousLinearMap.fst ℝ F (F × F)).comp_memLp' (Lp.memLp X)).mono_measure
       Measure.restrict_univ.ge
-  have hpos (z : ℝ × ℝ) : 0 < √(PSSPlane.cylindricalWeight z) :=
-    Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos z (mem_univ z))
   -- `x₁ = √ρ ξ` almost everywhere.
   have hX1ξ : (fun z ↦ (X z).1) =ᵐ[volume] fun z ↦ √(PSSPlane.cylindricalWeight z) • ξ z := by
-    filter_upwards [hξae] with z hz
-    rw [← hz, smul_smul, mul_inv_cancel₀ (hpos z).ne', one_smul]
+    simpa only [Measure.restrict_univ] using
+      ConformalSobolev.fst_ae_eq_sqrt_smul_of_ae_eq isWeight_cylindricalWeight hξae
   -- So `∫ ρ ‖ξ‖² = ‖x₁‖² < ∞`.
   have hi : Integrable fun z ↦ PSSPlane.cylindricalWeight z * ‖ξ z‖ ^ 2 := by
     refine ((memLp_two_iff_integrable_sq_norm hX1.aestronglyMeasurable).1 hX1).congr ?_
     filter_upwards [hX1ξ] with z hz
-    rw [hz, norm_smul, mul_pow, Real.norm_of_nonneg (hpos z).le,
+    rw [hz, norm_smul, mul_pow, Real.norm_of_nonneg (Real.sqrt_nonneg _),
       Real.sq_sqrt (isWeight_cylindricalWeight.pos z (mem_univ z)).le]
   have hξ0 := eq_zero_of_floerLinearization_mul_norm_sq_eq_zero (by positivity) hξ hD hi
   -- The weighted value of `x` vanishes, hence so does `x`.

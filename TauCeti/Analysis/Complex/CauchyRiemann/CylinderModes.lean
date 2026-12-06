@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Analysis.Fourier.FourierCoeffOn
+public import TauCeti.Analysis.ODE.TrajectoryOperator.FourierMode
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.ODE.ScalarLinear.Vanishing
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -23,7 +24,8 @@ cylinder `ℝ × S¹`, and let `ν : ℝ → ℝ` be continuous. If `f` solves
 `∂s f + i ∂t f = ν(s) f`,
 
 then each Fourier coefficient of its slices, `bₖ(s) = ∫₀¹ e^{-2πikt} f(s, t) dt`, solves the
-scalar linear equation `bₖ' = (2πk + ν(s)) bₖ`
+scalar linear equation `bₖ' = (ν(s) + 2πk) bₖ`, with the coefficient
+`TauCeti.fourierModeCoeff ν k` of the `k`-th Fourier mode
 (`TauCeti.hasDerivAt_fourierCoeffOn_of_cauchyRiemann`), since `∂t` multiplies the `k`-th
 coefficient by `2πik`. Such a solution vanishes identically as soon as it is square integrable on
 a half-line where it cannot decay (`TauCeti.eq_zero_of_hasDerivAt_of_integrableOn_Ioi`) or
@@ -104,34 +106,23 @@ theorem fourierCoeffOn_slice_fderiv_snd (hf : ContDiff ℝ 1 f)
     have h := ((hf.differentiable one_ne_zero) (s, t)).hasFDerivAt.comp_hasDerivAt t
       (HasDerivAt.prodMk (hasDerivAt_const t s) (hasDerivAt_id t))
     exact h
-  have hd : Continuous fun t ↦ fderiv ℝ f (s, t) (0, 1) :=
-    ((hf.continuous_fderiv one_ne_zero).clm_apply continuous_const).comp
-      (continuous_const.prodMk continuous_id)
-  have h01 : f (s, 1) = f (s, 0) := by simpa using hper s 0
-  rcases eq_or_ne k 0 with rfl | hk
-  · -- At frequency zero, the coefficient of `∂t f` is `f(s, 1) - f(s, 0) = 0`.
-    simp only [AddCircle.fourierCoeffOn_eq_integral, neg_zero, AddCircle.fourier_zero, one_smul,
-      Int.cast_zero, mul_zero, zero_mul]
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hslice t)
-      (hd.intervalIntegrable _ _), h01, sub_self, smul_zero]
-  · have h := AddCircle.fourierCoeffOn_of_hasDerivAt zero_lt_one hk (fun t _ ↦ hslice t)
-      (hd.intervalIntegrable _ _)
-    rw [h01, sub_self, mul_zero, zero_sub] at h
-    have hk' : (k : ℂ) ≠ 0 := Int.cast_ne_zero.2 hk
-    have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-    rw [h]
-    field_simp
-    push_cast
-    ring
+  have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
+  have h := fourierCoeffOn_iteratedDeriv (T := 1) (k := 1) (j := 1) (f := fun t ↦ f (s, t))
+    (hf.comp (contDiff_const.prodMk contDiff_id)) (fun t ↦ hper s t) 0 k le_rfl
+  have hd : iteratedDeriv 1 (fun t ↦ f (s, t)) = fun t ↦ fderiv ℝ f (s, t) (0, 1) := by
+    rw [iteratedDeriv_one]
+    exact funext fun t ↦ (hslice t).deriv
+  rw [hd, pow_one, ofReal_one, div_one] at h
+  convert h using 2 <;> simp
 
 /-- **The Fourier modes of a solution of `∂s f + i ∂t f = ν(s) f`.** For a `C¹` function `f` of
 period one in the second variable with `∂s f + i ∂t f = ν(s) f`, the `k`-th Fourier coefficient
-`bₖ(s)` of its slices solves `bₖ' = (2πk + ν(s)) bₖ`. -/
+`bₖ(s)` of its slices solves `bₖ' = (ν(s) + 2πk) bₖ`. -/
 theorem hasDerivAt_fourierCoeffOn_of_cauchyRiemann (hf : ContDiff ℝ 1 f)
     (hper : ∀ s t, f (s, t + 1) = f (s, t)) {ν : ℝ → ℝ}
     (hν : ∀ z, fderiv ℝ f z (1, 0) + I * fderiv ℝ f z (0, 1) = ν z.1 * f z) (k : ℤ) (s : ℝ) :
     HasDerivAt (fun s ↦ AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ f (s, t)) k)
-      ((2 * π * k + ν s : ℝ) * AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ f (s, t)) k) s := by
+      (fourierModeCoeff ν k s * AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ f (s, t)) k) s := by
   convert hasDerivAt_fourierCoeffOn_slice hf k s using 1
   have hc (v : ℝ × ℝ) : Continuous fun t ↦ fderiv ℝ f (s, t) v :=
     ((hf.continuous_fderiv one_ne_zero).clm_apply continuous_const).comp
@@ -148,11 +139,9 @@ theorem hasDerivAt_fourierCoeffOn_of_cauchyRiemann (hf : ContDiff ℝ 1 f)
     ((continuous_const.mul hfs).intervalIntegrable _ _)
     ((continuous_const.mul (hc _)).intervalIntegrable _ _),
     AddCircle.fourierCoeffOn_const_mul, AddCircle.fourierCoeffOn_const_mul,
-    fourierCoeffOn_slice_fderiv_snd hf hper]
+    fourierCoeffOn_slice_fderiv_snd hf hper, fourierModeCoeff_def]
   push_cast
-  ring_nf
-  rw [I_sq]
-  ring
+  linear_combination (2 * π * k * AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ f (s, t)) k) * I_sq
 
 end Modes
 
@@ -214,7 +203,9 @@ theorem eq_zero_of_cauchyRiemann_of_bounded_of_integrableOn (hf : ContDiff ℝ 1
     (hi : IntegrableOn (fun z ↦ ‖f z‖ ^ 2) (Ioi s₂ ×ˢ Icc 0 1)) : f = 0 := by
   refine eq_zero_of_fourierCoeffOn_eq_zero hf.continuous hper fun k s ↦ ?_
   have hb := hasDerivAt_fourierCoeffOn_of_cauchyRiemann hf hper hν k
-  have hμ : Continuous fun s ↦ 2 * π * k + ν s := continuous_const.add hνc
+  have hμ : Continuous (fourierModeCoeff ν k) := by
+    rw [show fourierModeCoeff ν k = fun s ↦ ν s + 2 * π * k from funext (fourierModeCoeff_def ν k)]
+    exact hνc.add continuous_const
   have hbc : Continuous fun s ↦ AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ f (s, t)) k :=
     continuous_iff_continuousAt.2 fun s ↦ (hb s).continuousAt
   suffices hz : (fun s ↦ AddCircle.fourierCoeffOn zero_lt_one (fun t ↦ f (s, t)) k) = 0 by
@@ -224,12 +215,14 @@ theorem eq_zero_of_cauchyRiemann_of_bounded_of_integrableOn (hf : ContDiff ℝ 1
     refine eq_zero_of_hasDerivAt_of_integrableOn_Ioi hμ hb (s₀ := s₂) (fun s hs ↦ ?_)
       (integrableOn_norm_fourierCoeffOn_sq hf.continuous measurableSet_Ioi hi k hbc)
     have : (0 : ℝ) ≤ k := by exact_mod_cast hk
+    rw [fourierModeCoeff_def]
     nlinarith [h₂ s hs, Real.pi_pos]
   · -- `k ≤ -1`: the mode grows exponentially at `-∞`.
     refine eq_zero_of_hasDerivAt_of_bounded_Iic hμ hb (s₀ := s₁) (δ := 2 * π - c)
       (sub_pos.2 hc) (fun s hs ↦ ?_) (C := C) fun s hs ↦
         norm_fourierCoeffOn_le zero_lt_one (fun t _ ↦ hC s hs t) k
     have : (k : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hk
+    rw [fourierModeCoeff_def]
     nlinarith [h₁ s hs, Real.pi_pos]
 
 end Vanishing
