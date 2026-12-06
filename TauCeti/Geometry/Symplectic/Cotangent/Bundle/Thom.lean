@@ -176,6 +176,27 @@ theorem codiscPair_eq_gaugeDiscSpherePair :
     codiscPair I M = gaugeDiscSpherePair fun z : CotangentBundle I M ↦ ‖z.snd‖ :=
   TopPair.ofInclusion_congr _ _ (by ext; simp) (by ext; simp)
 
+/-- Transport along the identification of `D*M` with the disc bundle of the norm of covectors does
+not move the underlying covector. -/
+@[simp]
+theorem coe_eqToHom_codiscPair_eq_gaugeDiscSpherePair_apply (z : (codiscPair I M).fst) :
+    (eqToHom (congrArg (fun P : TopPair.{u} ↦ P.fst) (codiscPair_eq_gaugeDiscSpherePair I M))
+      z).val = z.val :=
+  ((Subtype.heq_iff_coe_eq fun _ ↦ mem_codiscBundle.trans
+    (mem_gaugeDiscBundle (ρ := fun z : CotangentBundle I M ↦ ‖z.snd‖)).symm).1
+      (eqToHom_apply_heq (congrArg (fun P : TopPair.{u} ↦ P.fst)
+        (codiscPair_eq_gaugeDiscSpherePair I M)) z).symm).symm
+
+/-- Transport along the identification of the disc bundle of the norm of covectors with `D*M` does
+not move the underlying covector. -/
+@[simp]
+theorem coe_eqToHom_codiscPair_eq_gaugeDiscSpherePair_symm_apply
+    (z : (gaugeDiscSpherePair fun z : CotangentBundle I M ↦ ‖z.snd‖).fst) :
+    (eqToHom (congrArg (fun P : TopPair.{u} ↦ P.fst)
+      (codiscPair_eq_gaugeDiscSpherePair I M).symm) z).val = z.val := by
+  rw [← coe_eqToHom_codiscPair_eq_gaugeDiscSpherePair_apply, ← ConcreteCategory.comp_apply,
+    eqToHom_trans, eqToHom_refl, ConcreteCategory.id_apply]
+
 variable [FiniteDimensional ℝ E]
   [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
 
@@ -228,11 +249,7 @@ theorem codiscPairMap_eq_eqToHom_comp :
     simp only [TopPair.Hom.fst_comp, MorphismProperty.Comma.eqToHom_right, TopCat.hom_comp,
       ContinuousMap.comp_apply]
     refine (codiscPairMap_fst_apply z).trans (.trans ?_ (gaugeDiscSpherePairMap_fst_apply _ _).symm)
-    -- Transport along the identification of the pairs does not move the underlying covector.
-    exact (Subtype.heq_iff_coe_eq fun _ ↦ mem_codiscBundle.trans
-      (mem_gaugeDiscBundle (ρ := fun z : CotangentBundle I M ↦ ‖z.snd‖)).symm).1
-        (eqToHom_apply_heq (congrArg (fun P : TopPair.{u} ↦ P.fst)
-          (codiscPair_eq_gaugeDiscSpherePair I M)) z).symm)
+    exact (coe_eqToHom_codiscPair_eq_gaugeDiscSpherePair_apply z).symm)
 
 /-- **The codisc bundle pair has the relative homology of the Thom pair.** The inclusion of
 `(D*M, S*M)` into the Thom pair `(T*M, T*M ∖ 0)` of the cotangent bundle induces isomorphisms on

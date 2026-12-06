@@ -67,6 +67,9 @@ pair `(D*Q, S*Q)` with coefficients in `π^*C_*(F')` with this relative homology
 
 * `TauCeti.CotangentBundle.pullbackCodiscPairSingularHomologyIso_hom_comp_map`: compatibility
   with the Thom isomorphism of `(D*M, S*M)`.
+* `TauCeti.CotangentBundle.fibrationHomologyIsoPullbackCodiscPair_inv`: the inverse of
+  `fibrationHomologyIsoPullbackCodiscPair` is the pulled-back Thom isomorphism followed by Brown's
+  identification.
 * `nonempty_singularHomology_pullbackCodiscPair_iso_singularHomology_of_two_eq_zero`,
   `nonempty_singularHomology_pullbackCodiscPair_iso_singularHomology_of_orientation`, in the
   namespace `TauCeti.CotangentBundle`: the isomorphism in characteristic two and for oriented
@@ -123,12 +126,8 @@ theorem pullbackCodiscPairMap_fst_apply (f : C(Z, M))
     (TopPair.Hom.fst (pullbackCodiscPairMap I f) v).val = Pullback.lift f v.val := by
   simp only [pullbackCodiscPairMap, TopPair.Hom.fst_comp, MorphismProperty.Comma.eqToHom_right,
     TopCat.hom_comp, ContinuousMap.comp_apply]
-  refine .trans ?_ (pullbackGaugeDiscSpherePairMap_fst_apply f v)
-  -- Transport along the identification of the pairs does not move the underlying covector.
-  exact (Subtype.heq_iff_coe_eq fun _ ↦ mem_codiscBundle.trans
-    (mem_gaugeDiscBundle (ρ := fun z : CotangentBundle I M ↦ ‖z.snd‖)).symm).1
-      (eqToHom_apply_heq (congrArg (fun P : TopPair.{u} ↦ P.fst)
-        (codiscPair_eq_gaugeDiscSpherePair I M).symm) _)
+  exact (coe_eqToHom_codiscPair_eq_gaugeDiscSpherePair_symm_apply _).trans
+    (pullbackGaugeDiscSpherePairMap_fst_apply f v)
 
 @[simp]
 theorem pullbackCodiscPairMap_snd_apply (f : C(Z, M))
@@ -191,6 +190,7 @@ theorem pullbackCodiscPairSingularHomologyIso_hom (f : C(Z, M)) (K : Type u) [Co
 bundle.** For `f : Z → M`, the Thom isomorphism `Hₘ(f*D*M, f*S*M; K) ≅ Hₚ(Z; K)` followed by `f_*`
 is the push-forward along `(f*D*M, f*S*M) ⟶ (D*M, S*M)` followed by the Thom isomorphism
 `Hₘ(D*M, S*M; K) ≅ Hₚ(M; K)`. -/
+@[reassoc]
 theorem pullbackCodiscPairSingularHomologyIso_hom_comp_map (f : C(Z, M)) (K : Type u) [CommRing K]
     (p m : ℕ) (h : finrank ℝ E + p = m)
     (u : (thomPair (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)).singularCohomology
@@ -263,6 +263,20 @@ def fibrationHomologyIsoPullbackCodiscPair (N : BrownModel M b H' K P ind) (f : 
       (pullbackCodiscPair I f).singularHomology (ModuleCat.of K K) m :=
   N.fibrationHomologyIso f p ≪≫ (singularCubicalHomologyIso K (TopCat.of Z) p).symm ≪≫
     (pullbackCodiscPairSingularHomologyIso I f K p m h u hu).symm
+
+/-- The inverse of the identification of the homology with the coefficients of `f` with the
+relative homology of `(f*D*M, f*S*M)` is the pulled-back Thom isomorphism onto the singular homology
+of `Z`, followed by the comparison with cubical homology and the inverse of Brown's isomorphism. -/
+@[simp]
+theorem fibrationHomologyIsoPullbackCodiscPair_inv (N : BrownModel M b H' K P ind) (f : C(Z, M))
+    (p m : ℕ) (h : finrank ℝ E + p = m)
+    (u : (thomPair (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)).singularCohomology
+      (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ (E →L[ℝ] ℝ)))
+    (hu : IsThomClass (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) u) :
+    (fibrationHomologyIsoPullbackCodiscPair N f p m h u hu).inv =
+      (pullbackCodiscPairSingularHomologyIso I f K p m h u hu).hom ≫
+        (singularCubicalHomologyIso K (TopCat.of Z) p).hom ≫ (N.fibrationHomologyIso f p).inv := by
+  rfl
 
 end Brown
 
