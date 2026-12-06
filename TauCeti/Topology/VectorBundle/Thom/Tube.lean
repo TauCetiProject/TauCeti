@@ -194,15 +194,28 @@ theorem tubeExtension_comp_singularCohomologyMap (hΦ : Topology.IsOpenEmbedding
 
 /-- **Classes of the tubular extension vanish off the core**: restricted to `X ∖ f(B)`, the
 tubular extension of every relative class is zero. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem tubeExtension_comp_singularCohomologyMap_map (hΦ : Topology.IsOpenEmbedding Φ)
     (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) (n : ℕ) :
     tubeExtension R k M F E hΦ hΦf hf n ≫
-        TopCat.singularCohomologyMap (TopPair.ofSubset (X := TopCat.of X) (range f)ᶜ).map n =
+        TopCat.singularCohomologyMap
+          (TopCat.ofHom ⟨((↑) : ((range f)ᶜ : Set X) → X), continuous_subtypeVal⟩) n =
       0 :=
   -- Term mode, as in `TauCeti.tubeExtension_comp_singularCohomologyMap`.
   (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·)
     (TopPair.singularCohomologyπ_comp_singularCohomologyMap _ R k M n)).trans comp_zero
+
+/-- **Classes of the tubular extension vanish off the core**, applied to a relative class. -/
+@[simp]
+theorem singularCohomologyMap_map_tubeExtension (hΦ : Topology.IsOpenEmbedding Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n : ℕ}
+    (u : (thomPair F E).singularCohomology R k M n) :
+    TopCat.singularCohomologyMap
+        (TopCat.ofHom ⟨((↑) : ((range f)ᶜ : Set X) → X), continuous_subtypeVal⟩) n
+        (tubeExtension R k M F E hΦ hΦf hf n u) = 0 :=
+  -- Term mode, as in `TauCeti.tubeExtension_singularCohomologyMap_tubePairMap`.
+  (ConcreteCategory.comp_apply _ _ _).symm.trans
+    (congrArg (fun g ↦ g u) (tubeExtension_comp_singularCohomologyMap_map R k M F E hΦ hΦf hf n))
 
 end Pair
 
@@ -278,7 +291,8 @@ theorem tubeGysinMap_apply (hΦ : Topology.IsOpenEmbedding Φ)
   (rfl)
 
 /-- **The Gysin map sends `1` to the tubular extension of `u`.** For a Thom class `u` this is the
-class `i_!(1)` dual to the core. -/
+class `i_!(1)`; for a closed oriented submanifold this is expected to be the Poincaré dual of
+the core, which is not proved here. -/
 @[simp]
 theorem tubeGysinMap_one (hΦ : Topology.IsOpenEmbedding Φ)
     (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n : ℕ} (h : 0 + n = n)
@@ -342,6 +356,8 @@ theorem tubeGysinMap_singularCup (hΦ : Topology.IsOpenEmbedding Φ)
   rw [← hy]
   have hn := TopPair.singularCup_naturality K (tubePairMap F E Φ hΦ.injective hΦf)
     (λ_ (𝟙_ (ModuleCat.{w} K))).inv (λ_ M).hom q m s hqm c y
+  -- `erw`: as for `hc`, the coefficients in `TauCeti.TopPair.singularCup_naturality` are written
+  -- as `𝟙_ (ModuleCat K)`, which is `ModuleCat.of K K` only after unfolding.
   erw [hn]
   rw [tubeExtension_singularCohomologyMap_tubePairMap]
   exact (tubeExtension_singularCohomologyMap_tubePairMap _ _ _ F E hΦ hΦf hf _).trans
