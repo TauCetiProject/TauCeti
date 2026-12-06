@@ -56,6 +56,8 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le`: an a.e. strongly
   measurable function with `‖f‖ ≤ C` almost everywhere agrees almost everywhere with a strongly
   measurable function bounded everywhere by `max C 0`.
+- `MeasureTheory.AEStronglyMeasurable.comap_self`: an a.e. strongly measurable function is a.e.
+  strongly measurable for the σ-algebra it generates.
 - `MeasureTheory.AEStronglyMeasurable.of_smul_restrict_norm_ne_zero`: over a seminormed ring `𝕜`
   acting on a seminormed module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`, if `t ↦ f t • u t` and `u` are
   a.e. strongly measurable, then `f` is a.e. strongly measurable on `{t | ‖u t‖ ≠ 0}`, with no
@@ -348,6 +350,29 @@ theorem AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le {E : Type*}
       exact hx.trans (le_max_left _ _)
     · rw [Set.indicator_of_notMem hx g, norm_zero]
       exact le_max_right _ _
+
+/-- An almost everywhere strongly measurable function is almost everywhere strongly measurable for
+the σ-algebra it generates. -/
+theorem AEStronglyMeasurable.comap_self {E : Type*} [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [Zero E] [mE : MeasurableSpace E] [BorelSpace E]
+    {f : α → E} (hf : AEStronglyMeasurable f μ) :
+    AEStronglyMeasurable[mE.comap f] f μ := by
+  -- Almost all values of `f` lie in the closure of a separable set `t`, and `f` is a.e. equal to
+  -- its restriction to the preimage of that closure.
+  obtain ⟨-, t, ht, hft⟩ := aestronglyMeasurable_iff_aemeasurable_separable.1 hf
+  have hc : MeasurableSet[mE.comap f] (f ⁻¹' closure t) :=
+    ⟨_, isClosed_closure.measurableSet, rfl⟩
+  refine ⟨(f ⁻¹' closure t).indicator f, ?_, ?_⟩
+  · -- The restriction takes values in the separable set `closure t ∪ {0}`.
+    refine stronglyMeasurable_iff_measurable_separable.2
+      ⟨(comap_measurable f).indicator hc,
+        (ht.closure.union (Set.finite_singleton 0).isSeparable).mono
+          (Set.range_subset_iff.2 fun x ↦ ?_)⟩
+    by_cases hx : x ∈ f ⁻¹' closure t
+    · exact Or.inl (by rwa [Set.indicator_of_mem hx])
+    · exact Or.inr (by rw [Set.indicator_of_notMem hx, Set.mem_singleton_iff])
+  · filter_upwards [hft] with x hx
+    exact (Set.indicator_of_mem (show x ∈ f ⁻¹' closure t from subset_closure hx) f).symm
 
 end MeasureTheory
 
