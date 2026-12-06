@@ -16,7 +16,8 @@ For continuous semilinear actions `ρ` and `σ`, the action on linear maps is
 
 For a finite projective source carrying its module topology, this action is jointly
 continuous for the module topology on the space of linear maps. Its fixed vectors are
-exactly the equivariant linear maps. Specializing the target to the coefficient ring gives
+exactly the equivariant linear maps, which are the morphisms of representations
+(`TauCeti.SemilinearRep.fixedLinHomEquiv`). Specializing the target to the coefficient ring gives
 the contragredient representation, its action on morphisms, and the equivariant map to
 the double dual.
 
@@ -104,6 +105,36 @@ theorem linHom_act_eq_self_iff (ρ : SemilinearRep G B M) (σ : SemilinearRep G 
     ext x
     simpa using (h (ρ.act g⁻¹ x)).symm
 
+/-- A morphism of semilinear representations is fixed by the conjugation action. -/
+@[simp]
+theorem Hom.linHom_act_coe {ρ : SemilinearRep G B M} {σ : SemilinearRep G B N} (f : Hom ρ σ)
+    (g : G) : (ρ.linHom σ).act g (f : M →ₗ[B] N) = f := by
+  ext x
+  simp
+
+/-- **The fixed vectors of the Hom representation are the morphisms**: a linear map fixed by
+every conjugation is equivariant, hence a morphism, as it is automatically continuous. -/
+def fixedLinHomEquiv (ρ : SemilinearRep G B M) (σ : SemilinearRep G B N) :
+    {f : M →ₗ[B] N // ∀ g, (ρ.linHom σ).act g f = f} ≃ Hom ρ σ :=
+  have := IsModuleTopology.toContinuousAdd B N
+  have := IsModuleTopology.toContinuousSMul B N
+  { toFun f := Hom.ofLinearMap f.val fun g x =>
+      (linHom_act_eq_self_iff ρ σ g f.val).mp (f.property g) x
+    invFun f := ⟨f, fun g => f.linHom_act_coe g⟩
+    left_inv f := by ext; simp
+    right_inv f := by ext; simp }
+
+@[simp]
+theorem fixedLinHomEquiv_apply (ρ : SemilinearRep G B M) (σ : SemilinearRep G B N)
+    (f : {f : M →ₗ[B] N // ∀ g, (ρ.linHom σ).act g f = f}) (x : M) :
+    fixedLinHomEquiv ρ σ f x = (f : M →ₗ[B] N) x := by
+  simp [fixedLinHomEquiv]
+
+@[simp]
+theorem coe_fixedLinHomEquiv_symm_apply (ρ : SemilinearRep G B M) (σ : SemilinearRep G B N)
+    (f : Hom ρ σ) (x : M) : ((fixedLinHomEquiv ρ σ).symm f : M →ₗ[B] N) x = f x := by
+  simp [fixedLinHomEquiv]
+
 end Topology
 
 section Dual
@@ -190,7 +221,7 @@ noncomputable def fromDoubleDual (ρ : SemilinearRep G B M) : Hom ρ.dual.dual �
 
 /-- Evaluation of the inverse double-dual map by a linear functional. -/
 @[simp]
-theorem apply_fromDoubleDual (ρ : SemilinearRep G B M)
+theorem apply_fromDoubleDual_apply (ρ : SemilinearRep G B M)
     (Φ : Module.Dual B (Module.Dual B M)) (ψ : Module.Dual B M) :
     ψ (ρ.fromDoubleDual Φ) = Φ ψ := by
   simp [fromDoubleDual]
