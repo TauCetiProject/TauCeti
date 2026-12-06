@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.RealPeriod.Basic
--- Proof-only: where `Ψ₂Sq` is positive with one real root, and the three-real-root factorization.
+-- Proof-only: where `Ψ₂Sq` is positive with one real root, and the three-real-root factorization
+-- and discriminant.
 import TauCeti.AlgebraicGeometry.EllipticCurve.RealPeriod.OneRealRoot
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Real
 
@@ -34,10 +35,11 @@ half the least positive real period of the period lattice, which is how the real
 
 ## Main results
 
+* `WeierstrassCurve.realComponentCount_eq_two_iff`,
+  `WeierstrassCurve.realComponentCount_eq_one_iff`: the count is `2` exactly when `0 < Δ`, and `1`
+  exactly when `Δ ≤ 0`.
 * `WeierstrassCurve.realComponentCount_variableChange`: the count is invariant under a change of
   variables.
-* `WeierstrassCurve.Δ_eq_of_eq_prod_three_roots`: if `Ψ₂Sq = 4 (X - e₁)(X - e₂)(X - e₃)`, then
-  `Δ = 16 ((e₁ - e₂)(e₁ - e₃)(e₂ - e₃))²`.
 * `WeierstrassCurve.realPeriodLIntegral_eq_realComponentCount_mul`: with `e` the largest real root
   of `Ψ₂Sq`, the real period integral is `realComponentCount W` times the integral over `(e, ∞)`.
 
@@ -66,13 +68,22 @@ noncomputable def realComponentCount : ℕ :=
 
 variable {W}
 
-/-- A real Weierstrass curve with positive discriminant has two real components. -/
+/-- `realComponentCount` is `2` when `0 < Δ`. -/
 theorem realComponentCount_of_pos (h : 0 < W.Δ) : W.realComponentCount = 2 :=
   by simp [realComponentCount, h]
 
-/-- A real Weierstrass curve with nonpositive discriminant has one real component. -/
+/-- `realComponentCount` is `1` when `Δ ≤ 0`. -/
 theorem realComponentCount_of_nonpos (h : W.Δ ≤ 0) : W.realComponentCount = 1 :=
   by simp [realComponentCount, h.not_gt]
+
+/-- `realComponentCount` is `2` exactly when `0 < Δ`. -/
+theorem realComponentCount_eq_two_iff : W.realComponentCount = 2 ↔ 0 < W.Δ := by
+  by_cases h : 0 < W.Δ <;> simp [realComponentCount, h]
+
+/-- `realComponentCount` is `1` exactly when `Δ ≤ 0`. -/
+theorem realComponentCount_eq_one_iff : W.realComponentCount = 1 ↔ W.Δ ≤ 0 := by
+  rw [realComponentCount, ← not_lt]
+  split_ifs with h <;> simp [h]
 
 variable (W)
 
@@ -83,24 +94,6 @@ theorem realComponentCount_variableChange (C : VariableChange ℝ) :
     (C • W).realComponentCount = W.realComponentCount := by
   have hu : (0 : ℝ) < (C.u⁻¹ : ℝˣ) ^ 12 := Even.pow_pos (by decide) (Units.ne_zero _)
   simp only [realComponentCount, variableChange_Δ, mul_pos_iff_of_pos_left hu]
-
-/-- **The discriminant with three real roots**: if `Ψ₂Sq = 4 (X - e₁)(X - e₂)(X - e₃)`, then
-`Δ = 16 ((e₁ - e₂)(e₁ - e₃)(e₂ - e₃))²`. -/
-theorem Δ_eq_of_eq_prod_three_roots {e₁ e₂ e₃ : ℝ}
-    (h : W.Ψ₂Sq = C 4 * (X - C e₁) * (X - C e₂) * (X - C e₃)) :
-    W.Δ = 16 * ((e₁ - e₂) * (e₁ - e₃) * (e₂ - e₃)) ^ 2 := by
-  have hc : W.twoTorsionPolynomial =
-      ⟨4, -4 * (e₁ + e₂ + e₃), 4 * (e₁ * e₂ + e₁ * e₃ + e₂ * e₃), -4 * (e₁ * e₂ * e₃)⟩ := by
-    apply (Cubic.toPoly_injective _ _).mp
-    apply Polynomial.funext
-    intro x
-    rw [← W.Ψ₂Sq_eq, h]
-    simp only [Cubic.toPoly, eval_add, eval_mul, eval_sub, eval_C, eval_pow, eval_X]
-    ring
-  have hd := W.twoTorsionPolynomial_discr
-  rw [hc] at hd
-  simp only [Cubic.discr] at hd
-  linear_combination -hd / 16
 
 /-- On an elliptic curve over `ℝ`, let `e` be a root of `Ψ₂Sq` beyond which it is positive. Then
 either `Ψ₂Sq = 4 (X - e) ((X - a)² + b²)` with `b ≠ 0`, or `Ψ₂Sq = 4 (X - e₁)(X - e₂)(X - e)` with

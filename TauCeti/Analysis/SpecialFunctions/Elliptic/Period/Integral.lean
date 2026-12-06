@@ -8,12 +8,12 @@ module
 public import TauCeti.Algebra.Module.ZLattice.RealPeriod
 public import TauCeti.AlgebraicGeometry.EllipticCurve.RealPeriod.ComponentCount
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Lattice
--- Proof-only: `℘` commutes with conjugation, and the period lattice of a real curve is
--- conjugation-stable.
+-- Proof-only: `℘` and `℘'` are real on the real line for a conjugation-stable lattice, and the
+-- period lattice of a real curve is conjugation-stable.
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Conjugation
--- Proof-only: `℘` has derivative `℘'`, whose zeros are the half-periods.
-import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+-- Proof-only: `℘` has derivative `℘'`, whose zeros are the half-periods, where `℘` is a root of
+-- `4X³ - g₂ X - g₃`.
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 -- Proof-only: the largest real root of `Ψ₂Sq`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Real
 -- Proof-only: Darboux's theorem, real derivatives of complex functions, and the one-dimensional
@@ -88,19 +88,6 @@ private theorem hasDerivAt_re_weierstrassP {t : ℝ}
   (L.hasDerivAt_weierstrassP
     (ofReal_notMem_lattice ht.1 (by linarith [ht.1, ht.2]))).real_of_complex
 
-/-- `Re ℘(t)` tends to `+∞` as `t → 0⁺`, since `℘(t) - 1 / t²` is continuous at `0`. -/
-private theorem tendsto_re_weierstrassP :
-    Tendsto (fun t : ℝ ↦ (℘[L] t).re) (𝓝[>] 0) atTop := by
-  have hcont : ContinuousAt (fun t : ℝ ↦ (L.weierstrassPExcept 0 t).re) 0 := by
-    have := (L.analyticAt_weierstrassPExcept 0).continuousAt
-    rw [← ofReal_zero] at this
-    exact continuous_re.continuousAt.comp (this.comp continuous_ofReal.continuousAt)
-  refine (((tendsto_pow_atTop two_ne_zero).comp tendsto_inv_nhdsGT_zero).atTop_add
-    (hcont.tendsto.mono_left nhdsWithin_le_nhds)).congr fun t ↦ ?_
-  -- `℘(t) = 1 / t² + (℘(t) - 1 / t²)`.
-  rw [← L.weierstrassPExcept_add ⟨0, zero_mem _⟩ t]
-  simp [← ofReal_pow, ← ofReal_inv, add_comm]
-
 variable (hL : ∀ z ∈ L.lattice, conj z ∈ L.lattice)
 include hL
 
@@ -108,24 +95,9 @@ include hL
 private theorem exists_ofReal_mem_ne_zero : ∃ x : ℝ, x ≠ 0 ∧ (x : ℂ) ∈ L.lattice :=
   Submodule.exists_ofReal_mem_ne_zero_of_conj_mem IsZLattice.span_top hL
 
-/-- `℘` is real on the real line. -/
-private theorem ofReal_re_weierstrassP (t : ℝ) : ((℘[L] t).re : ℂ) = ℘[L] t :=
-  conj_eq_iff_re.mp (by rw [← L.weierstrassP_conj hL, conj_ofReal])
-
-/-- `℘'` is real on the real line away from the lattice, as the derivative of the real function
-`t ↦ ℘(t)`. -/
-private theorem ofReal_re_derivWeierstrassP {t : ℝ} (ht : (t : ℂ) ∉ L.lattice) :
-    ((℘'[L] t).re : ℂ) = ℘'[L] t := by
-  have h := (L.hasDerivAt_weierstrassP ht).real_of_complex.ofReal_comp
-  simp_rw [ofReal_re_weierstrassP hL] at h
-  exact h.unique (L.hasDerivAt_weierstrassP ht).comp_ofReal
-
-/-- The differential equation `℘'² = 4 ℘³ - g₂ ℘ - g₃` on the real line. -/
-private theorem re_derivWeierstrassP_sq {t : ℝ} (ht : (t : ℂ) ∉ L.lattice) :
-    (℘'[L] t).re ^ 2 = 4 * (℘[L] t).re ^ 3 - L.g₂.re * (℘[L] t).re - L.g₃.re := by
-  have h := congrArg re (L.derivWeierstrassP_sq t ht)
-  rw [← ofReal_re_derivWeierstrassP hL ht, ← ofReal_re_weierstrassP hL t] at h
-  simpa [← ofReal_pow] using h
+/-- The least positive real period of a conjugation-stable lattice is positive. -/
+private theorem leastPositiveRealPeriod_pos : 0 < L.lattice.leastPositiveRealPeriod :=
+  Submodule.leastPositiveRealPeriod_pos (exists_ofReal_mem_ne_zero hL)
 
 /-- `℘'(t) ≠ 0` for `0 < t < ω / 2`, since `2t` is not a period. -/
 private theorem re_derivWeierstrassP_ne_zero {t : ℝ} (h0 : 0 < t)
@@ -139,7 +111,7 @@ private theorem re_derivWeierstrassP_ne_zero {t : ℝ} (h0 : 0 < t)
 private theorem strictAntiOn_re_weierstrassP :
     StrictAntiOn (fun t : ℝ ↦ (℘[L] t).re) (Ioc 0 (L.lattice.leastPositiveRealPeriod / 2)) := by
   set ω := L.lattice.leastPositiveRealPeriod
-  have hω := Submodule.leastPositiveRealPeriod_pos (exists_ofReal_mem_ne_zero hL)
+  have hω := leastPositiveRealPeriod_pos hL
   have hcont : ContinuousOn (fun t : ℝ ↦ (℘[L] t).re) (Ioc 0 (ω / 2)) :=
     fun t ht ↦ (hasDerivAt_re_weierstrassP ht).continuousAt.continuousWithinAt
   have hderiv (t : ℝ) (ht : t ∈ interior (Ioc 0 (ω / 2))) :
@@ -166,7 +138,7 @@ private theorem image_re_weierstrassP :
     (fun t : ℝ ↦ (℘[L] t).re) '' Ioo 0 (L.lattice.leastPositiveRealPeriod / 2) =
       Ioi (℘[L] (L.lattice.leastPositiveRealPeriod / 2 : ℝ)).re := by
   set ω := L.lattice.leastPositiveRealPeriod
-  have hω := Submodule.leastPositiveRealPeriod_pos (exists_ofReal_mem_ne_zero hL)
+  have hω := leastPositiveRealPeriod_pos hL
   ext x
   refine ⟨?_, fun hx ↦ ?_⟩
   · rintro ⟨t, ht, rfl⟩
@@ -183,18 +155,20 @@ private theorem image_re_weierstrassP :
   rintro rfl
   exact (ne_of_lt (mem_Ioi.mp hx)) hcx
 
-/-- `e = ℘(ω / 2)` is a root of `4x³ - g₂ x - g₃`, since `℘'(ω / 2) = 0`. -/
+/-- `e = ℘(ω / 2)` is a root of `4x³ - g₂ x - g₃`: the real part of `weierstrassP_cubic_eq_zero`
+at the point `ω / 2` of order two. -/
 private theorem cubic_re_weierstrassP_eq_zero :
     4 * (℘[L] (L.lattice.leastPositiveRealPeriod / 2 : ℝ)).re ^ 3 -
       L.g₂.re * (℘[L] (L.lattice.leastPositiveRealPeriod / 2 : ℝ)).re - L.g₃.re = 0 := by
-  have hω := Submodule.leastPositiveRealPeriod_pos (exists_ofReal_mem_ne_zero hL)
-  have hzero : ℘'[L] (L.lattice.leastPositiveRealPeriod / 2 : ℝ) = 0 := by
-    rw [derivWeierstrassP_eq_zero_iff]
+  have hω := leastPositiveRealPeriod_pos hL
+  have h2u : 2 * ((L.lattice.leastPositiveRealPeriod / 2 : ℝ) : ℂ) ∈ L.lattice := by
     convert Submodule.ofReal_leastPositiveRealPeriod_mem (exists_ofReal_mem_ne_zero hL) using 1
     push_cast
     ring
-  rw [← re_derivWeierstrassP_sq hL (ofReal_notMem_lattice (half_pos hω) (half_lt_self hω)), hzero,
-    zero_re, sq, zero_mul]
+  have h := congrArg re (L.weierstrassP_cubic_eq_zero
+    (ofReal_notMem_lattice (half_pos hω) (half_lt_self hω)) h2u)
+  rw [← ofReal_re_weierstrassP hL] at h
+  simpa [← ofReal_pow] using h
 
 /-- `4x³ - g₂ x - g₃` is positive beyond `e = ℘(ω / 2)`: there `x = ℘(t)` and the cubic is
 `℘'(t)² > 0`. -/
@@ -205,7 +179,7 @@ private theorem cubic_pos_of_re_weierstrassP_lt {x : ℝ}
   rw [← image_re_weierstrassP hL] at hx'
   obtain ⟨t, ht, rfl⟩ := hx'
   rw [← re_derivWeierstrassP_sq hL (ofReal_notMem_lattice ht.1
-    (by linarith [ht.2, Submodule.leastPositiveRealPeriod_pos (exists_ofReal_mem_ne_zero hL)]))]
+    (by linarith [ht.2, leastPositiveRealPeriod_pos hL]))]
   exact sq_pos_of_ne_zero (re_derivWeierstrassP_ne_zero hL ht.1 ht.2)
 
 /-- **The real half-period integral**: for a lattice stable under complex conjugation, with least
@@ -216,7 +190,7 @@ theorem setLIntegral_Ioi_eq_leastPositiveRealPeriod_div_two :
         ENNReal.ofReal (√(4 * x ^ 3 - L.g₂.re * x - L.g₃.re))⁻¹ =
       ENNReal.ofReal (L.lattice.leastPositiveRealPeriod / 2) := by
   set ω := L.lattice.leastPositiveRealPeriod
-  have hω := Submodule.leastPositiveRealPeriod_pos (exists_ofReal_mem_ne_zero hL)
+  have hω := leastPositiveRealPeriod_pos hL
   rw [show (ω : ℂ) / 2 = (ω / 2 : ℝ) by push_cast; ring, ← image_re_weierstrassP hL,
     lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioo
       (fun t ht ↦ (hasDerivAt_re_weierstrassP (Ioo_subset_Ioc_self ht)).hasDerivWithinAt)
@@ -236,14 +210,6 @@ end PeriodPair
 namespace WeierstrassCurve
 
 variable (W : WeierstrassCurve ℝ)
-
-/-- `Ψ₂Sq(x) = 4X³ - (c₄ / 12) X - c₆ / 216` at `X = x + b₂ / 12`. -/
-private theorem eval_Ψ₂Sq_eq (x : ℝ) :
-    W.Ψ₂Sq.eval x =
-      4 * (x + W.b₂ / 12) ^ 3 - W.c₄ / 12 * (x + W.b₂ / 12) - W.c₆ / 216 := by
-  simp only [Ψ₂Sq, c₄, c₆, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_pow,
-    Polynomial.eval_C, Polynomial.eval_X]
-  ring
 
 variable [W.IsElliptic]
 
@@ -269,13 +235,13 @@ theorem setLIntegral_Ioi_eq_leastPositiveRealPeriod_div_two {e : ℝ} (he : W.Ψ
   obtain ⟨L, hL, hconj, h₂, h₃⟩ := W.exists_periodPair
   set e' := (L.weierstrassP (L.lattice.leastPositiveRealPeriod / 2 : ℝ)).re
   -- The largest real root of `Ψ₂Sq` is `e' - b₂ / 12`, by the uniqueness of such a root.
+  have h12 : (12 : ℝ) ≠ 0 := by norm_num
   have hee : e = e' - W.b₂ / 12 := by
-    refine le_antisymm (le_of_not_gt fun h ↦ ?_) (le_of_not_gt fun h ↦ (hpos h).ne' ?_)
-    · have := PeriodPair.cubic_pos_of_re_weierstrassP_lt hconj (x := e + W.b₂ / 12) (by linarith)
-      rw [h₂, h₃, ← eval_Ψ₂Sq_eq, he.eq_zero] at this
-      exact this.false
-    · rw [eval_Ψ₂Sq_eq, ← h₂, ← h₃, sub_add_cancel]
+    refine Affine.eq_of_isRoot_Ψ₂Sq_of_forall_lt_pos (W := W.toAffine) he hpos ?_ fun x hx ↦ ?_
+    · rw [Polynomial.IsRoot.def, W.eval_Ψ₂Sq_eq_c₄_c₆ h12, sub_add_cancel, ← h₂, ← h₃]
       exact PeriodPair.cubic_re_weierstrassP_eq_zero hconj
+    · have := PeriodPair.cubic_pos_of_re_weierstrassP_lt hconj (x := x + W.b₂ / 12) (by linarith)
+      rwa [h₂, h₃, ← W.eval_Ψ₂Sq_eq_c₄_c₆ h12] at this
   -- Translate by `b₂ / 12` and apply the real half-period integral.
   have himage : (fun x ↦ x + W.b₂ / 12) '' Ioi e = Ioi e' := by
     rw [image_add_const_Ioi, hee, sub_add_cancel]
@@ -286,7 +252,7 @@ theorem setLIntegral_Ioi_eq_leastPositiveRealPeriod_div_two {e : ℝ} (he : W.Ψ
     (add_left_injective _).injOn, hL] at h
   rw [← h]
   refine setLIntegral_congr_fun measurableSet_Ioi fun x _ ↦ ?_
-  rw [abs_one, ENNReal.ofReal_one, one_mul, eval_Ψ₂Sq_eq, h₂, h₃]
+  rw [abs_one, ENNReal.ofReal_one, one_mul, W.eval_Ψ₂Sq_eq_c₄_c₆ h12, h₂, h₃]
 
 /-- **The real period counts the real components**: the real period
 `Ω(W) = 2 ∫_{Ψ₂Sq(x) > 0} dx / √Ψ₂Sq(x)` of an elliptic curve `W` over `ℝ` is
