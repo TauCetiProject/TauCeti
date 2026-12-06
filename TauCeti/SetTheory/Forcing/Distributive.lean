@@ -329,10 +329,11 @@ theorem isLtDistributive_of_isLtDistributiveLaw (e : CompletionMap P B)
     rw [← inf_top_eq (e p), hlaw, inf_iSup_eq]
     exact iSup_eq_bot.2 hf
   obtain ⟨s, hs⟩ := e.exists_le hf
-  refine ⟨s, Set.mem_iInter.2 fun i ↦ ?_, hsep s p (e.le_iff.1 (hs.trans inf_le_left))⟩
+  refine ⟨s, Set.mem_iInter.2 fun i ↦ ?_,
+    (e.apply_le_apply_iff_of_separative hsep).1 (hs.trans inf_le_left)⟩
   obtain ⟨d, hd, hfd⟩ := (f i).property
-  exact hD' i (hsep s d (e.le_iff.1 ((hs.trans inf_le_right).trans
-    ((iInf_le _ i).trans hfd.ge)))) hd
+  exact hD' i ((e.apply_le_apply_iff_of_separative hsep).1 ((hs.trans inf_le_right).trans
+    ((iInf_le _ i).trans hfd.ge))) hd
 
 /-- **Distributivity is the distributive law of the completion.** A separative preorder of
 conditions is `<κ`-distributive if and only if a complete Boolean algebra it has a completion map
