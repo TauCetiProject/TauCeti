@@ -373,7 +373,7 @@ private theorem normSq_sub_sub_one_eq_boundaryArcEnd (hn : AdmissibleCycle n) {k
   rw [normSq_sub_eq_of_mem_range_geodesicLine h₀ h₁ hζ]
   linear_combination hb'
 
-/-- For `k < ℓ`, the prefix sums satisfy `0 ≤ N_k`, `N_k + 2 ≤ N_(k+1)` and `N_(k+1) ≤ m`. -/
+/-- For `k < ℓ`, the prefix sums satisfy `N_k + 2 ≤ N_(k+1)` and `N_(k+1) ≤ m`. -/
 private theorem sum_take_bounds (hn : AdmissibleCycle n) {k : ℕ} (hk : k < n.length) :
     ((n.take k).sum : ℝ) + 2 ≤ (n.take (k + 1)).sum ∧ ((n.take (k + 1)).sum : ℝ) ≤ n.sum := by
   have h₁ := List.sum_take_add_le_sum_take (fun a ha ↦ hn.two_le ha) (Nat.lt_succ_self k) hk

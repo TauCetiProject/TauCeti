@@ -164,18 +164,10 @@ theorem mem_cyclePolygon_of_normSq_sub_eq_one (hn : ∀ a ∈ n, 2 ≤ a) {i : �
     (hi : i ≤ n.length) (h0 : 0 ≤ z.re) (hm : z.re ≤ n.sum)
     (hz : Complex.normSq ((z : ℂ) - ((n.take i).sum : ℂ)) = 1) : z ∈ cyclePolygon n := by
   refine mem_cyclePolygon.2 ⟨h0, hm, fun j hj ↦ ?_⟩
-  rw [normSq_coe_sub_natCast] at hz ⊢
-  -- `Re z` is within `1` of `N_i`, and the other centres are at least `2` away from `N_i`
-  have hlo : -1 ≤ z.re - (n.take i).sum := by nlinarith [sq_nonneg z.im]
-  have hhi : z.re - (n.take i).sum ≤ 1 := by nlinarith [sq_nonneg z.im]
-  rcases lt_trichotomy j i with hji | rfl | hij
-  · have h : ((n.take j).sum : ℝ) + 2 ≤ (n.take i).sum := by
-      exact_mod_cast List.sum_take_add_le_sum_take hn hji (hji.trans_le hi)
-    nlinarith [sq_nonneg z.im]
+  rcases eq_or_ne i j with rfl | hij
   · exact hz.ge
-  · have h : ((n.take i).sum : ℝ) + 2 ≤ (n.take j).sum := by
-      exact_mod_cast List.sum_take_add_le_sum_take hn hij (hij.trans_le hj)
-    nlinarith [sq_nonneg z.im]
+  · exact (not_le.1 fun h ↦
+      Set.disjoint_left.1 (disjoint_setOf_normSq_sub_take_sum_le_one hn hij hi hj) hz.le h).le
 
 /-! ### The cusp strip -/
 
