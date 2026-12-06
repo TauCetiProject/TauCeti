@@ -25,13 +25,14 @@ the absolute Galois group is compact and the action is continuous, so Maschke's 
 averaging applies. Consequently two Artin representations are equivalent exactly when their
 characters agree (`TauCeti.ArtinRep.nonempty_equiv_iff_character_eq`).
 
-The absolute Galois group is infinite, so the character pairing is formed at a finite level: for
-a finite normal subextension `L` of `AlgebraicClosure F / F` containing the Artin fields of the
-representations involved, each representation descends to a representation `toFinite` of the
-finite group `Gal(L/F)` (`TauCeti.ArtinRep.toFinite`), and restriction `G_F → Gal(L/F)` is
-surjective. Hence equivalence, irreducibility, intertwiners and invariants of Artin representations
-are those of their descents, and the latter are computed by the pairing
-`TauCeti.ClassFunction.characterPairing` of characters of `Gal(L/F)`:
+For any normal subextension `L` of `AlgebraicClosure F / F` containing the Artin fields of the
+representations involved, each representation descends to a representation `toFinite` of
+`Gal(L/F)` (`TauCeti.ArtinRep.toFinite`), and restriction `G_F → Gal(L/F)` is surjective. Hence
+equivalence, irreducibility, intertwiners and invariants of Artin representations are those of
+their descents. The absolute Galois group is infinite, so the character pairing is formed at a
+finite level: when `L` is moreover finite over `F`, the group `Gal(L/F)` is finite and the
+descents are computed by the pairing `TauCeti.ClassFunction.characterPairing` of characters of
+`Gal(L/F)`:
 
 * the intertwiners from `ρ` to `τ` form a space of dimension `⟨χ_ρ, χ_τ⟩`; for `ρ` irreducible this
   is the multiplicity of `ρ` in `τ`;
@@ -46,9 +47,9 @@ None of these depends on the choice of `L`, since the left-hand sides do not.
 * `TauCeti.ArtinRep.nonempty_equiv_iff_character_eq`: Artin representations are determined up to
   equivalence by their characters.
 * `TauCeti.ArtinRep.nonempty_equiv_toFinite_iff`: two Artin representations are equivalent exactly
-  when their descents to a common finite level are.
+  when their descents to a common normal subextension are.
 * `TauCeti.ArtinRep.isIrreducible_toFinite_iff`: an Artin representation is irreducible exactly
-  when its descent to a finite level is.
+  when its descent to a normal subextension is.
 * `TauCeti.ArtinRep.finrank_intertwiningMap_eq_characterPairing`: the dimension of the space of
   intertwiners is the character pairing at a finite level.
 * `TauCeti.ArtinRep.finrank_invariants_eq_characterPairing`: the dimension of the invariants is the
@@ -90,14 +91,14 @@ theorem nonempty_equiv_iff_character_eq (ρ : ArtinRep F V) (τ : ArtinRep F W) 
     Nonempty (ρ.toRepresentation.Equiv τ.toRepresentation) ↔ ρ.character = τ.character :=
   ContRepresentation.nonempty_equiv_iff_character_eq ρ.continuous τ.continuous
 
-/-! ### Transport to a finite level -/
+/-! ### Descent to a normal subextension -/
 
 section FiniteLevel
 
 variable {L : IntermediateField F (AlgebraicClosure F)} [Normal F L]
 
 /-- Two Artin representations have the same character exactly when their descents to a common
-finite level do, since restriction to `L` is surjective. -/
+normal subextension `L` do, since restriction to `L` is surjective. -/
 theorem character_toFinite_eq_iff {ρ : ArtinRep F V} {τ : ArtinRep F W}
     (hρ : ρ.artinField ≤ L) (hτ : τ.artinField ≤ L) :
     (ρ.toFinite L hρ).character = (τ.toFinite L hτ).character ↔ ρ.character = τ.character := by
@@ -108,7 +109,7 @@ theorem character_toFinite_eq_iff {ρ : ArtinRep F V} {τ : ArtinRep F W}
     exact (character_toFinite_restrictNormalHom hρ g).trans
       ((DFunLike.congr_fun h g).trans (character_toFinite_restrictNormalHom hτ g).symm)
 
-/-- **Equivalence at a finite level**: two Artin representations are equivalent exactly when their
+/-- **Equivalence of the descents**: two Artin representations are equivalent exactly when their
 descents to a common normal subextension `L` are equivalent representations of `Gal(L/F)`, since
 restriction to `L` is surjective. -/
 theorem nonempty_equiv_toFinite_iff {ρ : ArtinRep F V} {τ : ArtinRep F W}
@@ -124,8 +125,8 @@ theorem nonempty_equiv_toFinite_iff {ρ : ArtinRep F V} {τ : ArtinRep F W}
         (σ₂ : Representation ℂ (Field.absoluteGaloisGroup F) W) ↦ Nonempty (σ₁.Equiv σ₂))
       (toRepresentation_eq_toFinite_comp hρ).symm (toRepresentation_eq_toFinite_comp hτ).symm
 
-/-- **Irreducibility at a finite level**: an Artin representation is irreducible exactly when its
-descent to a finite normal subextension containing its Artin field is irreducible. -/
+/-- **Irreducibility of the descent**: an Artin representation is irreducible exactly when its
+descent to a normal subextension `L` containing its Artin field is irreducible. -/
 @[simp]
 theorem isIrreducible_toFinite_iff {ρ : ArtinRep F V} (h : ρ.artinField ≤ L) :
     (ρ.toFinite L h).IsIrreducible ↔ ρ.toRepresentation.IsIrreducible :=
@@ -137,8 +138,8 @@ theorem isIrreducible_toFinite_iff {ρ : ArtinRep F V} (h : ρ.artinField ≤ L)
     (iff_of_eq (congrArg Representation.IsIrreducible (toRepresentation_eq_toFinite_comp h).symm))
 
 /-- The intertwiners between two Artin representations have the dimension of the intertwiners
-between their descents to a common finite level: restriction to `L` is surjective, so a linear map
-intertwines the descents exactly when it intertwines the Artin representations. -/
+between their descents to a common normal subextension `L`: restriction to `L` is surjective, so a
+linear map intertwines the descents exactly when it intertwines the Artin representations. -/
 theorem finrank_intertwiningMap_toFinite {ρ : ArtinRep F V} {τ : ArtinRep F W}
     (hρ : ρ.artinField ≤ L) (hτ : τ.artinField ≤ L) :
     Module.finrank ℂ ((ρ.toFinite L hρ).IntertwiningMap (τ.toFinite L hτ)) =
