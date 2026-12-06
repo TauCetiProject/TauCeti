@@ -89,6 +89,22 @@ theorem waveSolution_def (f g : 𝓢(E, F)) (t : ℝ) :
     waveSolution f g t = 𝓕⁻ (fun ξ ↦ waveCosSymbol t ξ • 𝓕 f ξ + waveSinSymbol t ξ • 𝓕 g ξ) :=
   (rfl)
 
+/-- The wave solution with data `(0, g)` is the inverse Fourier integral of
+`sin(2π t ‖ξ‖) / (2π ‖ξ‖) 𝓕 g ξ`. -/
+theorem waveSolution_zero_left (g : 𝓢(E, F)) (t : ℝ) :
+    waveSolution 0 g t = 𝓕⁻ (fun ξ ↦ waveSinSymbol t ξ • 𝓕 g ξ) := by
+  rw [waveSolution_def]
+  congr 1 with ξ
+  simp
+
+/-- The wave solution with data `(f, 0)` is the inverse Fourier integral of
+`cos(2π t ‖ξ‖) 𝓕 f ξ`. -/
+theorem waveSolution_zero_right (f : 𝓢(E, F)) (t : ℝ) :
+    waveSolution f 0 t = 𝓕⁻ (fun ξ ↦ waveCosSymbol t ξ • 𝓕 f ξ) := by
+  rw [waveSolution_def]
+  congr 1 with ξ
+  simp
+
 private theorem continuous_waveIntegrand (f g : 𝓢(E, F)) (t : ℝ) :
     Continuous fun ξ ↦ waveCosSymbol t ξ • 𝓕 f ξ + waveSinSymbol t ξ • 𝓕 g ξ :=
   ((continuous_waveCosSymbol t).smul (𝓕 f).continuous).add
