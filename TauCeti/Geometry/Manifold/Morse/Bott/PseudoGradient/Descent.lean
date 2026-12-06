@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Chart.Descent
 public import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
 
 /-!
@@ -73,20 +74,20 @@ theorem descend (hY : IsBottAdaptedPseudoGradient (f ∘ p) Y)
     fun y hy ↦ ?_⟩
   · obtain ⟨z, rfl⟩ := hsurj y
     have hd := (hp z).mvfderiv_comp (by simp) f
-    -- `d(f ∘ p)_z = df_{p z} ∘ dp_z` with `dp_z` onto, so it vanishes only when `df_{p z}` does.
+    -- `z` is a regular point of `f ∘ p` exactly when `p z` is one of `f`.
     have hz : mfderiv 𝓘(ℝ, E') 𝓘(ℝ) (f ∘ p) z ≠ 0 := by
-      rw [ne_eq, ← mvfderiv_eq_zero_iff, hd]
-      rw [ne_eq, ← mvfderiv_eq_zero_iff] at hy
-      refine fun h ↦ hy (ContinuousLinearMap.ext fun v ↦ ?_)
-      obtain ⟨u, rfl⟩ := ((hp z).isInvertible_mfderiv (by simp)).surjective v
-      exact DFunLike.congr_fun h u
+      rw [ne_eq, ← mem_criticalPoints_iff_mfderiv_eq_zero,
+        ← isRegularPoint_iff_notMem_criticalPoints, (hp z).isRegularPoint_comp_iff (by simp),
+        isRegularPoint_iff_notMem_criticalPoints, mem_criticalPoints_iff_mfderiv_eq_zero]
+      exact hy
     have h := hY.mvfderiv_apply_lt_zero z hz
     rwa [hd, ContinuousLinearMap.comp_apply, hXY] at h
   · obtain ⟨z, rfl⟩ := hsurj y
     have hz : mfderiv 𝓘(ℝ, E') 𝓘(ℝ) (f ∘ p) z = 0 := by
       rw [(hp z).mfderiv_comp (by simp), hy, ContinuousLinearMap.zero_comp]
     obtain ⟨φ, hφ⟩ := hY.exists_morseBottChart z hz
-    exact ⟨φ.descend (hp z), fun y' hy' ↦ MorseBottChart.coord_mfderiv_descend hp hXY φ hφ hy'⟩
+    exact ⟨φ.descend (hp z), fun y' hy' ↦
+      MorseBottChart.coord_mfderiv_descend (hp z) φ (fun w _ ↦ hXY w) hφ hy'⟩
 
 end IsBottAdaptedPseudoGradient
 

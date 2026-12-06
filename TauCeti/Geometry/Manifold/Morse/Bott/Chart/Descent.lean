@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Chart.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -18,10 +19,9 @@ Let `p : N → M` be a smooth map which is a local diffeomorphism at `z`, and `f
 A Morse–Bott chart `φ` of `f ∘ p` at `z` (`TauCeti.MorseBottChart`) gives the Morse–Bott chart
 `L ∘ φ ∘ σ` of `f` at `p z` (`TauCeti.MorseBottChart.descend`), for a local inverse `σ` of `p` near
 `p z` and the isomorphism `L = dp_z` between the model spaces of `N` and `M`. It has the weights of
-`φ`, and its coordinates are those of `φ` read through `L⁻¹`. If `p` is a local diffeomorphism
-everywhere, a vector field on `M` which is `p`-related to a field linear in `φ` is linear in the
-descended chart (`TauCeti.MorseBottChart.coord_mfderiv_descend`), since `σ` carries the one field
-to the other.
+`φ`, and its coordinates are those of `φ` read through `L⁻¹`. A vector field on `M` which is
+`p`-related, on the image of `σ`, to a field linear in `φ` is linear in the descended chart
+(`TauCeti.MorseBottChart.coord_mfderiv_descend`), since `σ` carries the one field to the other.
 
 The model spaces of `N` and `M` may differ, as for the projection of a torus onto a Klein bottle
 whose charts take values in different normed spaces.
@@ -134,47 +134,48 @@ theorem descend_weight_apply (i : Fin (Module.finrank ℝ E)) :
 section Related
 
 variable {X : (y : M) → TangentSpace 𝓘(ℝ, E) y} {Y : (z : N) → TangentSpace 𝓘(ℝ, E') z}
-  (hp : IsLocalDiffeomorph 𝓘(ℝ, E') 𝓘(ℝ, E) ∞ p)
-  (hXY : ∀ z, mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E) p z (Y z) = X (p z))
-include hXY
 
 omit [IsManifold 𝓘(ℝ, E') ∞ N] in
 /-- **Linear fields descend.** If the vector field `Y` is linear in the Morse–Bott chart `φ` of
-`f ∘ p` at `z`, with the weights of `φ`, then a vector field `X` which is `p`-related to `Y` is
-linear in the descended chart `φ.descend` of `f` at `p z`: the local inverse of `p` carries `X`
-to `Y`. -/
-theorem coord_mfderiv_descend {z : N} (φ : MorseBottChart E' (f ∘ p) z)
+`f ∘ p` at `z`, with the weights of `φ`, then a vector field `X` which is `p`-related to `Y` on the
+image of the local inverse of `p` is linear in the descended chart `φ.descend` of `f` at `p z`: the
+local inverse of `p` carries `X` to `Y`. -/
+theorem coord_mfderiv_descend
+    (hXY : ∀ w ∈ hp.localInverse.target, mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E) p w (Y w) = X (p w))
     (hφ : ∀ w ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') φ.toChart w (Y w)) =
       fun i ↦ -(φ.weight i * φ.coord (φ.toChart w) i))
-    {y : M} (hy : y ∈ (φ.descend (hp z)).toChart.source) :
-    (φ.descend (hp z)).coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (φ.descend (hp z)).toChart y (X y)) =
-      fun i ↦ -((φ.descend (hp z)).weight i *
-        (φ.descend (hp z)).coord ((φ.descend (hp z)).toChart y) i) := by
-  set σ := (hp z).localInverse
-  set L : E' ≃L[ℝ] E := (hp z).mfderivToContinuousLinearEquiv (by simp)
-  obtain ⟨hyσ, hyφ⟩ := (φ.mem_descend_source (hp z)).1 hy
-  have hpσ : p (σ y) = y := (hp z).localInverse_right_inv hyσ
+    {y : M} (hy : y ∈ (φ.descend hp).toChart.source) :
+    (φ.descend hp).coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (φ.descend hp).toChart y (X y)) =
+      fun i ↦ -((φ.descend hp).weight i *
+        (φ.descend hp).coord ((φ.descend hp).toChart y) i) := by
+  set σ := hp.localInverse
+  set L : E' ≃L[ℝ] E := hp.mfderivToContinuousLinearEquiv (by simp)
+  obtain ⟨hyσ, hyφ⟩ := (φ.mem_descend_source hp).1 hy
+  have hpσ : p (σ y) = y := hp.localInverse_right_inv hyσ
   have hσt : σ y ∈ σ.target := σ.map_source hyσ
   -- The descended chart composed with `p` is `L ∘ φ` near `σ y`.
-  have heq : (φ.descend (hp z)).toChart ∘ p =ᶠ[𝓝 (σ y)] L ∘ φ.toChart := by
+  have heq : (φ.descend hp).toChart ∘ p =ᶠ[𝓝 (σ y)] L ∘ φ.toChart := by
     filter_upwards [σ.open_target.mem_nhds hσt] with w hw
     simp only [comp_apply, MorseBottChart.descend_toChart_apply, L,
-      (hp z).localInverse_left_inv hw]
+      hp.localInverse_left_inv hw]
     -- The isomorphism used to build the descended chart is `L`, by definition.
     rfl
-  have hψ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (φ.descend (hp z)).toChart (p (σ y)) := by
+  have hψ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (φ.descend hp).toChart (p (σ y)) := by
     rw [hpσ]
-    exact (φ.descend (hp z)).mdifferentiableAt_toChart hy
+    exact (φ.descend hp).mdifferentiableAt_toChart hy
   have hφd : HasMFDerivAt 𝓘(ℝ, E') 𝓘(ℝ, E) (L ∘ φ.toChart) (σ y)
       ((L : E' →L[ℝ] E).comp (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') φ.toChart (σ y))) :=
     L.hasFDerivAt.hasMFDerivAt.comp (σ y) (φ.mdifferentiableAt_toChart hyφ).hasMFDerivAt
+  -- On the target of `σ`, `p` agrees with the smooth inverse of `σ`.
   have hpd : MDifferentiableAt 𝓘(ℝ, E') 𝓘(ℝ, E) p (σ y) :=
-    (hp (σ y)).mdifferentiableAt (by simp)
+    ((σ.symm.contMDiffOn.contMDiffAt (σ.open_target.mem_nhds hσt)).mdifferentiableAt
+      (by simp)).congr_of_eventuallyEq
+      (eventuallyEq_of_mem (σ.open_target.mem_nhds hσt) hp.eqOn_localInverse_symm)
   -- Differentiating `ψ ∘ p = L ∘ φ` at `σ y` and applying it to `Y (σ y)`, which `dp` carries to
   -- `X y`: the descended chart reads `X y` as `L` applied to `φ`'s reading of `Y (σ y)`.
-  have hkey : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (φ.descend (hp z)).toChart (p (σ y)) (X (p (σ y))) =
+  have hkey : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (φ.descend hp).toChart (p (σ y)) (X (p (σ y))) =
       L (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') φ.toChart (σ y) (Y (σ y))) := by
-    rw [← hXY]
+    rw [← hXY _ hσt]
     exact DFunLike.congr_fun ((mfderiv_comp (σ y) hψ hpd).symm.trans
       (heq.mfderiv_eq.trans hφd.mfderiv)) (Y (σ y))
   rw [hpσ] at hkey

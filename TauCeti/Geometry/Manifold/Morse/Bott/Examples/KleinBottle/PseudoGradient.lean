@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.IsManifold.ModelProd
+public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.KleinBottle.Gradient
 public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.ShearedTorus.PseudoGradient
 public import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient.Descent
