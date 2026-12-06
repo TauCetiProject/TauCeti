@@ -37,7 +37,9 @@ the spectral invariants of Floer homology with DG coefficients.
   (`TauCeti.ContinuationCocycle.map_actionHomologyFiltration_le`) and raises spectral invariants
   by at most `δ`
   (`TauCeti.ContinuationCocycle.spectralInvariant_homologyMap_continuationHom_le`). For `δ = 0`
-  spectral invariants do not increase along it.
+  it preserves the level of each class
+  (`TauCeti.ContinuationCocycle.map_actionHomologyFiltration_le_of_nonincreasing`) and spectral
+  invariants do not increase along it.
 * **Spectrality.** The spectral invariant of every nonzero class is the action of a generator
   (`TauCeti.TwistingCocycle.exists_spectralInvariant_actionHomologyFiltration_eq`). In particular
   it is finite.
@@ -199,6 +201,12 @@ theorem actionHomologyFiltration_mono (act : P → ℝ) (n : ℤ) :
   ((m.twistedCochainComplex dM hM).moduleCatHomologyImage_mono n).comp
     (actionFiltration_mono _ act)
 
+/-- At a level above every action, every class lies in the action filtration of the homology. -/
+theorem actionHomologyFiltration_eq_top {act : P → ℝ} {n : ℤ} {a : ℝ} (ha : ∀ x, act x < a) :
+    m.actionHomologyFiltration hM act n a = ⊤ := by
+  rw [actionHomologyFiltration_def, actionFiltration_eq_iSup _ _ ha,
+    iSup_generatorSubmodule_eq_top, HomologicalComplex.moduleCatHomologyImage_top]
+
 /-- **Spectrality.** The spectral invariant of a nonzero class of the twisted complex, for the
 action filtration, is the action of a generator. -/
 theorem exists_spectralInvariant_actionHomologyFiltration_eq (act : P → ℝ) {n : ℤ}
@@ -286,6 +294,17 @@ theorem map_actionHomologyFiltration_le (ν : ContinuationCocycle mP mQ)
       mQ.actionHomologyFiltration hM actQ n (a + δ) :=
   HomologicalComplex.map_moduleCatHomologyImage_le _
     (ν.map_actionFiltration_generatorSubmodule_le hM hν n a)
+
+/-- A continuation cocycle which does not raise the action, `ν x y = 0` whenever
+`actP x < actQ y`, carries the classes of level `a` of the action filtration of the homology to
+classes of level `a`. -/
+theorem map_actionHomologyFiltration_le_of_nonincreasing (ν : ContinuationCocycle mP mQ)
+    (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (n : ℤ) (a : ℝ) :
+    (mP.actionHomologyFiltration hM actP n a).map
+        (HomologicalComplex.homologyMap (ν.continuationHom hM) n).hom ≤
+      mQ.actionHomologyFiltration hM actQ n a := by
+  simpa using ν.map_actionHomologyFiltration_le hM (δ := 0)
+    (fun x y hxy ↦ hν x y (by simpa using hxy)) n a
 
 /-- **Continuation maps and spectral invariants.** A continuation cocycle which raises the action
 by at most `δ`, `ν x y = 0` whenever `actP x + δ < actQ y`, raises the spectral invariants of the

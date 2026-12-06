@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ComplexMultiplication.IdealLattice
+public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Lattice
 
 import TauCeti.RingTheory.FractionalIdeal.Operations
 
@@ -22,10 +22,11 @@ between the ideal classes of proper fractional ideals and the homothety classes
 * two nonzero fractional ideals have the same class exactly when their lattices are homothetic
   (`mk_eq_mk_iff_homothetic`): a homothety `c σ(I) = σ(J)` has `c = σ(x)` for some
   `x ∈ Kˣ`, and then `J = x I`;
-* every lattice whose multiplier ring is `σ(O)` is homothetic to `σ(I)` for a proper fractional
-  ideal `I` (`exists_isProper_lattice_smul_eq`): rescale it to `ℤ + ℤ τ`; a non-real multiplier
+* every lattice stable under `σ(O)` is homothetic to `σ(I)` for a fractional ideal `I`
+  (`exists_lattice_smul_eq_image`): rescale it to `ℤ + ℤ τ`; a non-real multiplier
   `σ(x) = a + b τ` with `x ∈ O` shows `τ = σ(t)` with `t = (x - a) / b ∈ K`, and `ℤ + ℤ t` is
-  stable under `O`, so it is the fractional ideal `O + O t`.
+  stable under `O`, so it is the fractional ideal `O + O t`. When the multiplier ring is exactly
+  `σ(O)`, the ideal is proper (`exists_isProper_lattice_smul_eq`).
 
 This is the oriented ideal-lattice dictionary at the level of homothety classes. By
 `PeriodPair.weierstrassCurve_smul` homothetic lattices give isomorphic Weierstrass curves.
@@ -36,6 +37,8 @@ This is the oriented ideal-lattice dictionary at the level of homothety classes.
   homothetic ideal lattices come from homothetic ideals.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.mk_eq_mk_iff_homothetic`: the ideal
   class is the homothety class of the lattice.
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.exists_lattice_smul_eq_image`: every lattice
+  stable under `σ(O)` is homothetic to the lattice of a fractional ideal.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.exists_isProper_lattice_smul_eq`: every lattice
   with multiplier ring `σ(O)` is homothetic to the lattice of a proper ideal.
 
@@ -105,12 +108,12 @@ theorem mk_eq_mk_iff_homothetic {I J : O.nonzeroFractionalIdeals} {L L' : Period
     obtain ⟨x, -, hx⟩ := exists_eq_spanSingleton_mul_of_lattice_eq_smul hL hL' c hc
     exact ⟨x, hx⟩
 
-/-- **Every lattice with complex multiplication by `O` comes from a proper ideal.** If the
-multiplier ring of `L` is `σ(O)`, then a rescaling of the lattice of `L` is `σ(I)` for a proper
-fractional ideal `I` of `O`. -/
-theorem exists_isProper_lattice_smul_eq (hσ : ¬ ComplexEmbedding.IsReal σ) {L : PeriodPair}
-    (hL : L.lattice.leftOrder = O.toSubalgebra.map σ.toIntAlgHom) :
-    ∃ I : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K, O.IsProperFractionalIdeal I ∧
+/-- **Every lattice stable under `σ(O)` comes from a fractional ideal.** If the multiplier ring of
+`L` contains `σ(O)`, then a rescaling of the lattice of `L` is `σ(I)` for a fractional ideal `I` of
+`O`. -/
+theorem exists_lattice_smul_eq_image (hσ : ¬ ComplexEmbedding.IsReal σ) {L : PeriodPair}
+    (hL : O.toSubalgebra.map σ.toIntAlgHom ≤ L.lattice.leftOrder) :
+    ∃ I : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K,
       ∃ c : ℂˣ, ((c • L).lattice : Set ℂ) = σ '' I := by
   -- An element `x` of `O` with a non-real image.
   obtain ⟨⟨x, hxO⟩, him⟩ :=
@@ -120,11 +123,9 @@ theorem exists_isProper_lattice_smul_eq (hσ : ¬ ComplexEmbedding.IsReal σ) {L
   set c := Units.mk0 L.ω₁⁻¹ (inv_ne_zero L.ω₁_ne_zero)
   set L' := c • L
   have hω₁ : L'.ω₁ = 1 := by simp [L', c, L.ω₁_ne_zero]
-  have hL'R : L'.lattice.leftOrder = O.toSubalgebra.map σ.toIntAlgHom := by
-    rw [PeriodPair.leftOrder_lattice_smul, hL]
   have hmulR : ∀ o ∈ O.toSubalgebra, ∀ z ∈ L'.lattice, σ o * z ∈ L'.lattice := fun o ho ↦ by
-    rw [← Submodule.mem_leftOrder_iff, hL'R]
-    exact ⟨o, ho, rfl⟩
+    rw [← Submodule.mem_leftOrder_iff, PeriodPair.leftOrder_lattice_smul]
+    exact hL ⟨o, ho, rfl⟩
   -- `σ x = a + b τ`, with `b ≠ 0` because `σ x` is not real.
   obtain ⟨a, b, hab⟩ := PeriodPair.mem_lattice.mp (hmulR x hxO _ L'.ω₁_mem_lattice)
   simp only [hω₁, mul_one] at hab
@@ -136,27 +137,43 @@ theorem exists_isProper_lattice_smul_eq (hσ : ¬ ComplexEmbedding.IsReal σ) {L
     field_simp
     ring
   -- The fractional ideal `O + O t`.
-  set I := spanSingleton (nonZeroDivisors O.toSubalgebra) (1 : K) ⊔ spanSingleton _ t
-  have hlat : (L'.lattice : Set ℂ) = σ '' I := by
-    ext w
-    simp only [SetLike.mem_coe, Set.mem_image, I, mem_spanSingleton_sup_spanSingleton_iff,
-      Algebra.smul_def, mul_one, Subtype.exists]
-    constructor
-    · intro hw
-      obtain ⟨m, n, rfl⟩ := PeriodPair.mem_lattice.mp hw
-      refine ⟨m + n * t, ⟨m, intCast_mem _ m, n, intCast_mem _ n, rfl⟩, ?_⟩
-      rw [map_add, map_mul, map_intCast, map_intCast, ht, hω₁, mul_one]
-    · rintro ⟨_, ⟨o₁, ho₁, o₂, ho₂, rfl⟩, rfl⟩
-      rw [map_add, map_mul, ht]
-      refine add_mem ?_ (hmulR o₂ ho₂ _ L'.ω₂_mem_lattice)
-      simpa [hω₁] using hmulR o₁ ho₁ _ L'.ω₁_mem_lattice
-  refine ⟨I, ?_, c, hlat⟩
+  refine ⟨spanSingleton (nonZeroDivisors O.toSubalgebra) (1 : K) ⊔ spanSingleton _ t, c, ?_⟩
+  ext w
+  simp only [SetLike.mem_coe, Set.mem_image, mem_spanSingleton_sup_spanSingleton_iff,
+    Algebra.smul_def, mul_one, Subtype.exists]
+  constructor
+  · intro hw
+    obtain ⟨m, n, rfl⟩ := PeriodPair.mem_lattice.mp hw
+    refine ⟨m + n * t, ⟨m, intCast_mem _ m, n, intCast_mem _ n, rfl⟩, ?_⟩
+    rw [map_add, map_mul, map_intCast, map_intCast, ht, hω₁, mul_one]
+  · rintro ⟨_, ⟨o₁, ho₁, o₂, ho₂, rfl⟩, rfl⟩
+    rw [map_add, map_mul, ht]
+    refine add_mem ?_ (hmulR o₂ ho₂ _ L'.ω₂_mem_lattice)
+    simpa [hω₁] using hmulR o₁ ho₁ _ L'.ω₁_mem_lattice
+
+/-- If the lattice `σ(I)` of a fractional ideal has multiplier ring `σ(O)`, then `I` is proper. -/
+theorem isProperFractionalIdeal_of_leftOrder_lattice_eq_map
+    {I : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K} {L : PeriodPair}
+    (hL : (L.lattice : Set ℂ) = σ '' I)
+    (h : L.lattice.leftOrder = O.toSubalgebra.map σ.toIntAlgHom) :
+    O.IsProperFractionalIdeal I := by
   rw [isProperFractionalIdeal_def]
   have hmap : (O.multiplierRing I).map σ = O.toSubalgebra.toSubring.map σ :=
-    (toSubring_leftOrder_lattice_eq_map hlat).symm.trans
-      ((congrArg _ hL'R).trans (SetLike.coe_injective (by simp)))
+    (toSubring_leftOrder_lattice_eq_map hL).symm.trans
+      ((congrArg _ h).trans (SetLike.coe_injective (by simp)))
   rw [← Subring.comap_map_eq_self_of_injective σ.injective (O.multiplierRing I), hmap,
     Subring.comap_map_eq_self_of_injective σ.injective]
+
+/-- **Every lattice with complex multiplication by `O` comes from a proper ideal.** If the
+multiplier ring of `L` is `σ(O)`, then a rescaling of the lattice of `L` is `σ(I)` for a proper
+fractional ideal `I` of `O`. -/
+theorem exists_isProper_lattice_smul_eq (hσ : ¬ ComplexEmbedding.IsReal σ) {L : PeriodPair}
+    (hL : L.lattice.leftOrder = O.toSubalgebra.map σ.toIntAlgHom) :
+    ∃ I : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K, O.IsProperFractionalIdeal I ∧
+      ∃ c : ℂˣ, ((c • L).lattice : Set ℂ) = σ '' I := by
+  obtain ⟨I, c, hI⟩ := exists_lattice_smul_eq_image hσ hL.ge
+  refine ⟨I, isProperFractionalIdeal_of_leftOrder_lattice_eq_map hI ?_, c, hI⟩
+  rw [PeriodPair.leftOrder_lattice_smul, hL]
 
 end NumberFieldOrder
 
