@@ -396,8 +396,7 @@ private theorem tendsto_blend_atTop (hξ : Continuous ξ) (hξΦ : ∀ t, ξ t �
   simp only [Function.comp_apply, blend, h0, hT, ↓reduceIte,
     smoothTransition.one_of_one_le (by linarith : 1 ≤ q.2.1 - T), mul_one]
   congr 1
-  rw [smul_sub, smul_sub, sub_smul, sub_smul, one_smul, one_smul]
-  abel
+  module
 
 omit hδ hgood in
 /-- **The blended family at `-∞`.** For `T ≥ 0` the loops of the blended cylinders clamped at the

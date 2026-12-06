@@ -77,8 +77,7 @@ of `s` if `p` is within `δ` of `q`. -/
 theorem add_smul_sub_mem_cthickening {s : Set E} {p q : E} {δ c : ℝ} (hq : q ∈ s)
     (hp : ‖p - q‖ ≤ δ) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) : p + c • (q - p) ∈ cthickening δ s := by
   refine mem_cthickening_of_dist_le _ q _ _ hq ?_
-  have : p + c • (q - p) - q = (1 - c) • (p - q) := by
-    rw [sub_smul, one_smul, smul_sub, smul_sub]; abel
+  have : p + c • (q - p) - q = (1 - c) • (p - q) := by module
   rw [dist_eq_norm, this, norm_smul, Real.norm_of_nonneg (by linarith)]
   nlinarith [norm_nonneg (p - q)]
 
