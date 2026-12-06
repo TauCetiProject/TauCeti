@@ -622,10 +622,15 @@ theorem rankPart_mul (n : ℕ) (F H : HallAlgebra k) :
       · exact fun h ↦ absurd (Finset.mem_range.mpr (by omega)) h
     have hEq : (F * H) c = ((∑ a ∈ Finset.range (n + 1), rankPart a F) *
         ∑ b ∈ Finset.range (n + 1), rankPart b H) c := by
-      rw [← SimilarityClass.ofEnd_rep c, mul_ofEnd, mul_ofEnd]
-      refine finsum_congr fun W ↦ ?_
-      rw [htrunc F _ (by simpa [hc] using Submodule.finrank_le (W : Submodule k (Fin c.dim → k))),
-        htrunc H _ (by simpa [hc] using (W : Submodule k (Fin c.dim → k)).finrank_quotient_le)]
+      calc (F * H) c
+          = (F * ∑ b ∈ Finset.range (n + 1), rankPart b H) c :=
+            mul_apply_congr_right F c fun c' hc' ↦ htrunc H c' (hc ▸ hc')
+        _ = ((∑ b ∈ Finset.range (n + 1), rankPart b H) * F) c := by rw [mul_comm]
+        _ = ((∑ b ∈ Finset.range (n + 1), rankPart b H) *
+              ∑ a ∈ Finset.range (n + 1), rankPart a F) c :=
+            mul_apply_congr_right _ c fun c' hc' ↦ htrunc F c' (hc ▸ hc')
+        _ = ((∑ a ∈ Finset.range (n + 1), rankPart a F) *
+              ∑ b ∈ Finset.range (n + 1), rankPart b H) c := by rw [mul_comm]
     rw [hEq, Finset.sum_mul, finset_sum_apply]
     refine Finset.sum_congr rfl fun a ha ↦ ?_
     rw [Finset.mul_sum, finset_sum_apply, Finset.sum_eq_single (n - a)]
