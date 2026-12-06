@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.KnotTheory.PDCode.CrossingInsertion
+public import TauCeti.KnotTheory.PDCode.CrossingInsertion.Basic
 public import TauCeti.KnotTheory.PDCode.VertexResolution
 
 /-!
@@ -56,6 +56,32 @@ private theorem insertCrossing_smoothing_last (t : Bool) :
       else !(D.insertCrossing p q b).overPair (Fin.last n)) = (t == b) := by
   cases t <;> cases b <;> simp
 
+/-- An old crossing of the code with an inserted crossing keeps its half-edges. -/
+private theorem insertCrossing_crossing_succAbove_last (i : Fin n) (k : Fin 4) :
+    (D.insertCrossing p q b).crossing ((Fin.last n).succAbove i) k =
+      halfEdgeSuccEquiv n (.inl (D.crossing i k)) := by
+  simp
+
+/-- An arc through the new crossing: an arc of the code with an inserted crossing from the
+half-edge `x` at the old crossing `i` into slot `m` of the new crossing, continued through the
+smoothing `t` out of the slot `m'` paired with `m` to the half-edge `y` at the old crossing `j`, is
+an arc of the resolution by `t`. -/
+private theorem resolveCrossing_insertCrossing_edgePair_of_slot (t s : Bool) (hs : (t == b) = s)
+    {i j : Fin n} {k l : Fin 4} (m m' : Fin 4) (hm : slotSmoothing s m = m') {x y : Fin (4 * n)}
+    (hx : D.crossing i k = x) (hy : D.crossing j l = y)
+    (h₁ : (D.insertCrossing p q b).edgePair.val (halfEdgeSuccEquiv n (.inl x)) =
+      halfEdgeSuccEquiv n (.inr m))
+    (h₂ : (D.insertCrossing p q b).edgePair.val (halfEdgeSuccEquiv n (.inr m')) =
+      halfEdgeSuccEquiv n (.inl y)) :
+    ((D.insertCrossing p q b).resolveCrossing (Fin.last n) t).edgePair.val
+      (crossingSlotEquiv n (i, k)) = crossingSlotEquiv n (j, l) := by
+  have hl (k : Fin 4) :
+      (D.insertCrossing p q b).crossing (Fin.last n) k = halfEdgeSuccEquiv n (.inr k) := by
+    simp
+  refine (D.insertCrossing p q b).resolveCrossing_edgePair_val_of_edgePair_val_eq_crossing
+    (Fin.last n) t (m := m) (by rw [insertCrossing_crossing_succAbove_last, hx, hl, h₁]) ?_
+  rw [insertCrossing_smoothing_last, hs, hm, hl, h₂, insertCrossing_crossing_succAbove_last, hy]
+
 include hqp hqe
 
 /-- **No circle is detached from an inserted crossing**: none of its four arcs returns to it. -/
@@ -71,24 +97,8 @@ private theorem resolveCrossing_insertCrossing_self_edgePair {i j : Fin n} {k l 
     (hij : (D.edgePair.reconnect p q).val (D.crossing i k) = D.crossing j l) :
     ((D.insertCrossing p q b).resolveCrossing (Fin.last n) b).edgePair.val
       (crossingSlotEquiv n (i, k)) = crossingSlotEquiv n (j, l) := by
-  set D' := D.insertCrossing p q b
-  have hσ := D.insertCrossing_smoothing_last (p := p) (q := q) b b
-  rw [beq_self_eq_true] at hσ
-  have hc (i : Fin n) (k : Fin 4) :
-      D'.crossing ((Fin.last n).succAbove i) k = halfEdgeSuccEquiv n (.inl (D.crossing i k)) := by
-    simp [D']
-  have hl (k : Fin 4) : D'.crossing (Fin.last n) k = halfEdgeSuccEquiv n (.inr k) := by
-    simp [D']
-  -- An arc through the new crossing: in at slot `m`, out at the slot paired with `m`.
-  have key (m m' : Fin 4) (hm : slotSmoothing true m = m') {x y : Fin (4 * n)}
-      (hx : D.crossing i k = x) (hy : D.crossing j l = y)
-      (h₁ : D'.edgePair.val (halfEdgeSuccEquiv n (.inl x)) = halfEdgeSuccEquiv n (.inr m))
-      (h₂ : D'.edgePair.val (halfEdgeSuccEquiv n (.inr m')) = halfEdgeSuccEquiv n (.inl y)) :
-      (D'.resolveCrossing (Fin.last n) b).edgePair.val (crossingSlotEquiv n (i, k)) =
-        crossingSlotEquiv n (j, l) := by
-    refine D'.resolveCrossing_edgePair_val_of_edgePair_val_eq_crossing (Fin.last n) b (m := m)
-      (by rw [hc, hx, hl, h₁]) ?_
-    rw [hσ, hm, hl, h₂, hc, hy]
+  have key := D.resolveCrossing_insertCrossing_edgePair_of_slot (p := p) (q := q) b b true
+    (beq_self_eq_true b) (i := i) (j := j) (k := k) (l := l)
   have s01 : slotSmoothing true 0 = 1 := by simp [swap_apply_of_ne_of_ne]
   have s10 : slotSmoothing true 1 = 0 := by simp [swap_apply_of_ne_of_ne]
   have s23 : slotSmoothing true 2 = 3 := by simp [swap_apply_of_ne_of_ne]
@@ -111,8 +121,9 @@ private theorem resolveCrossing_insertCrossing_self_edgePair {i j : Fin n} {k l 
       (insertCrossing_edgePair_inr_two b hqp hqe)
   -- The arc avoids the new crossing.
   rw [PerfectMatching.reconnect_val_of_ne h₁ h₂ h₃ h₄] at hij
-  refine D'.resolveCrossing_edgePair_val_of_edgePair_val_eq (Fin.last n) b ?_
-  rw [hc, insertCrossing_edgePair_inl_of_ne _ h₁ h₂ h₃ h₄, hij, hc]
+  refine (D.insertCrossing p q b).resolveCrossing_edgePair_val_of_edgePair_val_eq (Fin.last n) b ?_
+  rw [insertCrossing_crossing_succAbove_last, insertCrossing_edgePair_inl_of_ne _ h₁ h₂ h₃ h₄,
+    hij, insertCrossing_crossing_succAbove_last]
 
 /-- **Resolving an inserted crossing by its own smoothing.** Resolving the crossing inserted
 between the arcs ending at `p` and at `q` by the smoothing `b` joins `p` to `q` and the other ends
@@ -137,25 +148,9 @@ private theorem resolveCrossing_insertCrossing_not_edgePair {i j : Fin n} {k l :
     (hij : (D.edgePair.reconnect p (D.edgePair.val q)).val (D.crossing i k) = D.crossing j l) :
     ((D.insertCrossing p q b).resolveCrossing (Fin.last n) (!b)).edgePair.val
       (crossingSlotEquiv n (i, k)) = crossingSlotEquiv n (j, l) := by
-  set D' := D.insertCrossing p q b
-  have hσ := D.insertCrossing_smoothing_last (p := p) (q := q) b (!b)
-  rw [show ((!b) == b) = false by cases b <;> rfl] at hσ
-  have hc (i : Fin n) (k : Fin 4) :
-      D'.crossing ((Fin.last n).succAbove i) k = halfEdgeSuccEquiv n (.inl (D.crossing i k)) := by
-    simp [D']
-  have hl (k : Fin 4) : D'.crossing (Fin.last n) k = halfEdgeSuccEquiv n (.inr k) := by
-    simp [D']
   have hpe : D.edgePair.val q ≠ p := fun h => hqe (by rw [← h, D.edgePair.apply_apply])
-  -- An arc through the new crossing: in at slot `m`, out at the slot paired with `m`.
-  have key (m m' : Fin 4) (hm : slotSmoothing false m = m') {x y : Fin (4 * n)}
-      (hx : D.crossing i k = x) (hy : D.crossing j l = y)
-      (h₁ : D'.edgePair.val (halfEdgeSuccEquiv n (.inl x)) = halfEdgeSuccEquiv n (.inr m))
-      (h₂ : D'.edgePair.val (halfEdgeSuccEquiv n (.inr m')) = halfEdgeSuccEquiv n (.inl y)) :
-      (D'.resolveCrossing (Fin.last n) (!b)).edgePair.val (crossingSlotEquiv n (i, k)) =
-        crossingSlotEquiv n (j, l) := by
-    refine D'.resolveCrossing_edgePair_val_of_edgePair_val_eq_crossing (Fin.last n) (!b) (m := m)
-      (by rw [hc, hx, hl, h₁]) ?_
-    rw [hσ, hm, hl, h₂, hc, hy]
+  have key := D.resolveCrossing_insertCrossing_edgePair_of_slot (p := p) (q := q) b (!b) false
+    (by cases b <;> rfl) (i := i) (j := j) (k := k) (l := l)
   have s03 : slotSmoothing false 0 = 3 := by simp [swap_apply_of_ne_of_ne]
   have s30 : slotSmoothing false 3 = 0 := by simp [swap_apply_of_ne_of_ne]
   have s12 : slotSmoothing false 1 = 2 := by simp [swap_apply_of_ne_of_ne]
@@ -182,8 +177,10 @@ private theorem resolveCrossing_insertCrossing_not_edgePair {i j : Fin n} {k l :
   -- The arc avoids the new crossing.
   rw [PerfectMatching.reconnect_val_of_ne h₁ h₂ h₃
     (by rwa [D.edgePair.apply_apply])] at hij
-  refine D'.resolveCrossing_edgePair_val_of_edgePair_val_eq (Fin.last n) (!b) ?_
-  rw [hc, insertCrossing_edgePair_inl_of_ne _ h₁ h₄ h₃ h₂, hij, hc]
+  refine (D.insertCrossing p q b).resolveCrossing_edgePair_val_of_edgePair_val_eq (Fin.last n)
+    (!b) ?_
+  rw [insertCrossing_crossing_succAbove_last, insertCrossing_edgePair_inl_of_ne _ h₁ h₄ h₃ h₂,
+    hij, insertCrossing_crossing_succAbove_last]
 
 /-- **Resolving an inserted crossing by the other smoothing.** Resolving the crossing inserted
 between the arcs ending at `p` and at `q` by the smoothing `!b` joins `p` to the other end
