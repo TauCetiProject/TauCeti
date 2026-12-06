@@ -93,12 +93,12 @@ theorem ricciEigenvalues_def (hn : finrank ℝ V = n) (r : algebraicCurvatureSub
   (rfl)
 
 /-- The ordered eigenvalues of the curvature operator are decreasing. -/
-theorem antitone_curvatureOperatorEigenvalues (hm : finrank ℝ (⋀[ℝ]^2 V) = m)
+theorem curvatureOperatorEigenvalues_antitone (hm : finrank ℝ (⋀[ℝ]^2 V) = m)
     (r : algebraicCurvatureSubmodule V) : Antitone (curvatureOperatorEigenvalues hm r) :=
   LinearMap.IsSymmetric.eigenvalues_antitone _ hm
 
 /-- The ordered eigenvalues of the Ricci endomorphism are decreasing. -/
-theorem antitone_ricciEigenvalues (hn : finrank ℝ V = n) (r : algebraicCurvatureSubmodule V) :
+theorem ricciEigenvalues_antitone (hn : finrank ℝ V = n) (r : algebraicCurvatureSubmodule V) :
     Antitone (ricciEigenvalues hn r) :=
   LinearMap.IsSymmetric.eigenvalues_antitone _ hn
 
