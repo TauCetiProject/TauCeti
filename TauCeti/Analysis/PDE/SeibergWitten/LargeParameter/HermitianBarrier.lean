@@ -48,8 +48,8 @@ The identity combines three facts.
   `Δ (B(v, v)) = (d δ (q(Ψ) + η))(v, J v)`
   (`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_extDeriv_codifferential`). On the
   canonical line `q(√r α u₀) = (r |α|² / 4) ω`
-  (`TauCeti.SeibergWitten.coe_quadraticTwoForm_of_cliffordProjection_apply_eq_self`), and the flat
-  Kähler identity `(d δ (g ω))(v, J v) = -(D²g(v, v) + D²g(J v, J v))`
+  (`TauCeti.SeibergWitten.coe_quadraticTwoForm_sqrt_smul_of_cliffordProjection_apply_eq_self`),
+  and the flat Kähler identity `(d δ (g ω))(v, J v) = -(D²g(v, v) + D²g(J v, J v))`
   (`TauCeti.AlmostComplexStructure.extDeriv_codifferential_smul_kahlerForm_apply_self`) turns the
   part along `ω` into second derivatives of `|α|²`.
 * **The section is holomorphic.** The Dirac equation on the canonical line is `∂bar_a α = 0`
@@ -70,9 +70,9 @@ zeros of `α` the coefficient `(r / 2) |α|²` vanishes, so the identity gives n
 there; the weak minimum principle for a nonnegative potential (the theorem
 `min_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_le_mul` in the namespace
 `TauCeti.AlmostComplexStructure`), proved with an exponential barrier, covers them, so the lower
-bound holds over every compact set, zeros of `α` included. With forcing, if `(d δ η)(v, J v) ≤ k`
-for unit vectors and `|α|² ≥ a > 0` on `K`, the potential is at least `r a / 2` and absorbs the
-forcing: `B ≥ min m (-(2 k / (r a)))` on unit vectors over `K`
+bound holds over every compact set, zeros of `α` included. With forcing, if `r > 0`, `k ≥ 0`,
+`(d δ η)(v, J v) ≤ k` for unit vectors and `|α|² ≥ a > 0` on `K`, the potential is at least
+`r a / 2` and absorbs the forcing: `B ≥ min m (-(2 k / (r a)))` on unit vectors over `K`
 (`TauCeti.SeibergWitten.min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub`). The
 bound is of order `1 / r` for forcing bounded in `C²`; near the zeros of `α` this argument does not
 absorb the forcing.
