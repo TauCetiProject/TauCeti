@@ -157,20 +157,9 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.isOfFinOrder_classGroupMk0_iff
   rintro ⟨y, hy0, hy⟩
   rw [ClassGroup.isOfFinOrder_mk0_iff_exists_pow_isPrincipal]
   have hI : Ideal.span {y} ≠ ⊥ := mt Ideal.span_singleton_eq_bot.mp hy0
-  have hfac :
-      ∀ p ∈ UniqueFactorizationMonoid.normalizedFactors (Ideal.span {y}), p = w.asIdeal := by
-    intro p hp
-    have hprime := UniqueFactorizationMonoid.prime_of_normalized_factor p hp
-    have hp_prime : p.IsPrime := Ideal.isPrime_of_prime hprime
-    have hp_ne_bot : p ≠ ⊥ := hprime.ne_zero
-    have hy_mem : y ∈ p :=
-      (Ideal.span_singleton_le_iff_mem p).mp
-        (Ideal.dvd_iff_le.mp (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hp))
-    exact congrArg HeightOneSpectrum.asIdeal ((hy ⟨p, hp_prime, hp_ne_bot⟩).mp hy_mem)
-  obtain ⟨n, hn⟩ :=
-    UniqueFactorizationMonoid.exists_associated_prime_pow_of_unique_normalized_factor
-      (fun hp ↦ hfac _ hp) hI
-  have hpow : Ideal.span {y} = w.asIdeal ^ n := (associated_iff_eq.mp hn).symm
+  obtain ⟨n, hpow⟩ := Ideal.isPrimeTo_compl_singleton_iff.mp <| Ideal.isPrimeTo_iff.mpr
+    ⟨hI, fun u hu hdvd ↦ hu ((hy u).mp ((Ideal.span_singleton_le_iff_mem _).mp
+      (Ideal.dvd_iff_le.mp hdvd)))⟩
   refine ⟨n, Nat.pos_of_ne_zero fun hn0 ↦ ?_, ⟨y, hpow.symm⟩⟩
   rw [hn0, pow_zero, Ideal.one_eq_top] at hpow
   exact w.isPrime.ne_top
