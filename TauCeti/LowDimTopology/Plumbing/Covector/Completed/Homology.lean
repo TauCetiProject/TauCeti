@@ -15,9 +15,9 @@ two carriers: the finitely supported chains over `𝔽₂[U]`
 (`TauCeti.PlumbingGraph.covectorDifferential`) and the completed chains over `𝔽₂⟦U⟧`, arbitrary
 functions on the generators (`TauCeti.PlumbingGraph.completedCovectorDifferential`). The
 coefficient change between them (`TauCeti.PlumbingGraph.covectorChainToCompleted`) is an injective
-chain map but not onto, so the completed homology is not the base change of the finitely supported
-one. This file shows how the completed homology is nevertheless computed from the finitely
-supported complex, degree by degree in the absolute grading
+chain map but not onto, so the completed homology cannot be read off from the finitely supported
+one without an argument. This file supplies that argument, computing the completed cycles and
+boundaries from the finitely supported complex degree by degree in the absolute grading
 `gr(U ^ j [K, E]) = 2 g(K, E) + |E| + (K² + |V|) / 4 - 2 j`.
 
 The input is a finiteness theorem: on a negative-definite plumbing only finitely many monomials
