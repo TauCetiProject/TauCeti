@@ -373,6 +373,22 @@ theorem single_mem_embeddedCurveConfigurations_iff {S : Set X} {m : ℕ} (hm : m
       IsEmbeddedPseudoholomorphicImage J S ∧ m • embeddedCurveClass J S = A := by
   simp [mem_embeddedCurveConfigurations, Finsupp.support_single _ hm]
 
+/-- **The class of a subset is carried by it**: `TauCeti.embeddedCurveClass J S` is the image of a
+class of `H₂(S; ℤ)` under the inclusion. For an embedded pseudoholomorphic image this is
+`TauCeti.EmbeddedPseudoholomorphicCurve.homologyClass_mem_range`; otherwise the class is `0`. -/
+theorem embeddedCurveClass_mem_range (S : Set X) :
+    embeddedCurveClass J S ∈ range
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of S ⟶ TopCat.of X)).hom := by
+  by_cases hS : IsEmbeddedPseudoholomorphicImage J S
+  · have hCS := hS.choose_spec
+    rw [embeddedCurveClass, dite_eq_left hS]
+    generalize hS.choose = C at hCS ⊢
+    subst hCS
+    exact C.homologyClass_mem_range
+  · rw [embeddedCurveClass_of_not hS]
+    exact ⟨0, map_zero _⟩
+
 variable [T2Space X]
 
 /-- The class of the image of an embedded pseudoholomorphic curve is the class of the curve. -/
@@ -382,19 +398,5 @@ theorem embeddedCurveClass_range (C : EmbeddedPseudoholomorphicCurve J) :
   rw [embeddedCurveClass, dite_eq_left C.isEmbeddedPseudoholomorphicImage]
   exact C.isEmbeddedPseudoholomorphicImage.choose.homologyClass_eq_of_range_eq C
     C.isEmbeddedPseudoholomorphicImage.choose_spec
-
-/-- **The class of a subset is carried by it**: `TauCeti.embeddedCurveClass J S` is the image of a
-class of `H₂(S; ℤ)` under the inclusion. For an embedded pseudoholomorphic image this is
-`TauCeti.EmbeddedPseudoholomorphicCurve.homologyClass_mem_range`; otherwise the class is `0`. -/
-theorem embeddedCurveClass_mem_range (S : Set X) :
-    embeddedCurveClass J S ∈ range
-      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
-        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of S ⟶ TopCat.of X)).hom := by
-  by_cases hS : IsEmbeddedPseudoholomorphicImage J S
-  · obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
-    rw [embeddedCurveClass_range]
-    exact C.homologyClass_mem_range
-  · rw [embeddedCurveClass_of_not hS]
-    exact ⟨0, map_zero _⟩
 
 end TauCeti
