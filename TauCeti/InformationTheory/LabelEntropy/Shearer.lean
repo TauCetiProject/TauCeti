@@ -86,31 +86,35 @@ theorem mul_labelEntropy_le_sum_labelEntropy_restrict [Fintype ι] [DecidableEq 
 
 section Counting
 
-variable [DecidableEq ι] {A : ι → Type*} [∀ i, DecidableEq (A i)] {T : Finset ((i : ι) → A i)}
-  [MeasurableSpace T] [DiscreteMeasurableSpace T]
+variable {A : ι → Type*} [∀ i, DecidableEq (A i)] {T : Finset ((i : ι) → A i)}
+
+/-- The `i`-th coordinate of a member of a finite set `T` of families, as a label with values in
+the finite set of `i`-th coordinates of members of `T`. -/
+private def coordLabel (T : Finset ((i : ι) → A i)) (i : ι) (t : T) : T.image (· i) :=
+  ⟨t.val i, Finset.mem_image_of_mem _ t.property⟩
+
+@[simp]
+private theorem coordLabel_val (i : ι) (t : T) : (coordLabel T i t).val = t.val i := rfl
+
+variable [DecidableEq ι] [MeasurableSpace T] [DiscreteMeasurableSpace T]
 
 /-- Under the uniform law on a finite set `T` of families, the family of coordinate
 labels, with values in the finite sets of coordinates of members of `T`, has entropy `log #T`. -/
 private theorem labelEntropy_uniformOn_coord [Fintype ι] :
-    labelEntropy (uniformOn (Set.univ : Set T))
-      (fun t i ↦ (⟨t.val i, Finset.mem_image_of_mem _ t.property⟩ : T.image (· i))) =
-      log #T := by
+    labelEntropy (uniformOn (Set.univ : Set T)) (fun t i ↦ coordLabel T i t) = log #T := by
   -- The family of coordinates is injective on `T`.
-  have hX : Function.Injective
-      fun (t : T) i ↦ (⟨t.val i, Finset.mem_image_of_mem _ t.property⟩ : T.image (· i)) :=
-    fun t t' h ↦ Subtype.ext (funext fun i ↦ congrArg Subtype.val (congrFun h i))
-  have h := countablePartitionEntropy_uniformOn_of_injOn (s := Finset.univ) hX.injOn
-  rwa [Finset.coe_univ, countablePartitionEntropy_eq_ofReal_labelEntropy,
-    ENNReal.ofReal_eq_ofReal_iff (labelEntropy_nonneg _) (log_natCast_nonneg _),
-    Finset.card_univ, Fintype.card_coe] at h
+  have hX : Function.Injective fun (t : T) i ↦ coordLabel T i t := fun t t' h ↦
+    Subtype.ext (funext fun i ↦ by simpa using congrArg Subtype.val (congrFun h i))
+  -- Pass from the extended-valued partition entropy to the real label entropy by `toReal`.
+  simpa [toReal_countablePartitionEntropy, log_natCast_nonneg] using
+    congrArg ENNReal.toReal (countablePartitionEntropy_uniformOn_of_injOn (s := .univ) hX.injOn)
 
 /-- Under a probability measure on a finite set `T` of families, the joint coordinate label on
 `S` takes its values among the restrictions of the members of `T` to `S`, so its entropy is at
 most `log #T_S`. -/
 private theorem labelEntropy_restrict_coord_le (μ : Measure T) [IsProbabilityMeasure μ]
     (S : Finset ι) :
-    labelEntropy μ (fun t ↦ S.restrict fun i ↦
-      (⟨t.val i, Finset.mem_image_of_mem _ t.property⟩ : T.image (· i))) ≤
+    labelEntropy μ (fun t ↦ S.restrict fun i ↦ coordLabel T i t) ≤
       log #(T.image S.restrict) := by
   let _ : MeasurableSpace (T.image S.restrict) := ⊤
   let Y (t : T) : T.image S.restrict := ⟨S.restrict t.val, Finset.mem_image_of_mem _ t.property⟩
@@ -121,8 +125,7 @@ private theorem labelEntropy_restrict_coord_le (μ : Measure T) [IsProbabilityMe
   have he : Function.Injective e := fun y y' h ↦
     Subtype.ext (funext fun i ↦ congrArg Subtype.val (congrFun h i))
   -- Both sides evaluate to `⟨t.val i, _⟩` at `i`, so the label is `e ∘ Y` by definition.
-  have hY : (fun t ↦ S.restrict fun i ↦
-      (⟨t.val i, Finset.mem_image_of_mem _ t.property⟩ : T.image (· i))) = e ∘ Y := rfl
+  have hY : (fun t ↦ S.restrict fun i ↦ coordLabel T i t) = e ∘ Y := rfl
   rw [hY, labelEntropy_comp_of_injective Y he, ← Fintype.card_coe]
   exact (labelEntropy_nonneg_le_log_card (μ := μ) (Measurable.of_discrete (f := Y))).2
 
@@ -151,8 +154,7 @@ theorem Finset.card_pow_le_prod_card_image_restrict [DecidableEq ι] {A : ι →
   have : Nonempty T := hT.to_subtype
   have hShearer := mul_labelEntropy_le_sum_labelEntropy_restrict
     (μ := uniformOn (Set.univ : Set T))
-    (fun i (t : T) ↦ (⟨t.val i, Finset.mem_image_of_mem _ t.property⟩ : T.image (· i)))
-    (fun _ _ ↦ .of_discrete) s F hk
+    (coordLabel T) (fun _ _ ↦ .of_discrete) s F hk
   rw [labelEntropy_uniformOn_coord] at hShearer
   have hpos (j : J) : 0 < #(T.image (F j).restrict) := (hT.image _).card_pos
   -- Take logarithms: `k log #T ≤ ∑ j, log #T_j`.

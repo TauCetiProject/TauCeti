@@ -10,6 +10,7 @@ public import Mathlib.Order.Filter.Extr
 public import Mathlib.Order.SupClosed
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
+import Mathlib.Tactic.Abel
 
 /-!
 # Submodular functions on lattices
@@ -225,7 +226,7 @@ theorem nsmul_le_sum_of_le_card_filter_mem [AddCommGroup K] [Preorder K]
         rw [show F j ∩ insert a U ⊔ U = insert a U by grind,
           show F j ∩ insert a U ⊓ U = F j ∩ U by grind] at h
         calc f (F j ∩ U) + (f (insert a U) - f U) = f (insert a U) + f (F j ∩ U) - f U := by
-              rw [add_sub_left_comm, add_sub_assoc]
+              abel
           _ ≤ f (F j ∩ insert a U) := sub_le_iff_le_add.mpr h
       · rw [Finset.inter_insert_of_notMem haF, add_zero]
     have hsum := Finset.sum_le_sum fun j (_ : j ∈ s) ↦ hstep j
