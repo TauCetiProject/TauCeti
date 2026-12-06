@@ -31,7 +31,7 @@ at once, including repeated roots whose multiplicities do not change, as along a
 component of the limiting curve, where two roots coincide on a whole open set and the discriminant
 vanishes identically.
 
-* `TauCeti.conjWirtingerDeriv_esymm_map`: for differentiable functions `v_i`, indexed by a
+* `Multiset.conjWirtingerDeriv_esymm_map`: for differentiable functions `v_i`, indexed by a
   multiset `s` with repetitions,
   `\bar∂ e_{k+1}(v(s)) = ∑_{i ∈ s} e_k(v(s ∖ i)) \bar∂ v_i`.
 * `TauCeti.conjWirtingerDeriv_add_add_eq_zero_of_eventually_eq_map`: if near `y` the roots are
@@ -83,8 +83,8 @@ real differentiable at `x`, indexed by the elements of a multiset `s` counted wi
 `\bar∂ e_{k+1}(v(s)) = ∑_{i ∈ s} e_k(v(s ∖ i)) \bar∂ v_i`,
 
 where `v(s)` is the multiset of the values `v_i(y)`, `i ∈ s`. The values need not be distinct. -/
-theorem conjWirtingerDeriv_esymm_map [DecidableEq ι] (s : Multiset ι) {v : ι → V → ℂ} {x : V}
-    (hv : ∀ i ∈ s, DifferentiableAt ℝ (v i) x) (k : ℕ) :
+theorem _root_.Multiset.conjWirtingerDeriv_esymm_map [DecidableEq ι] (s : Multiset ι)
+    {v : ι → V → ℂ} {x : V} (hv : ∀ i ∈ s, DifferentiableAt ℝ (v i) x) (k : ℕ) :
     conjWirtingerDeriv (fun y ↦ (s.map fun i ↦ v i y).esymm (k + 1)) x =
       (s.map fun i ↦ ((s.erase i).map fun u ↦ v u x).esymm k • conjWirtingerDeriv (v i) x).sum := by
   induction s using Multiset.induction_on generalizing k with
@@ -156,7 +156,7 @@ theorem conjWirtingerDeriv_add_add_eq_zero_of_eventually_eq_map {ι : Type*}
     filter_upwards [hbR, hRv] with z hz hz'
     rw [hz (j + 1) hj1, hz']
   have h := heq (j + 1) hj1
-  rw [hb.conjWirtingerDeriv_eq, conjWirtingerDeriv_esymm_map s hv, hb.self_of_nhds,
+  rw [hb.conjWirtingerDeriv_eq, s.conjWirtingerDeriv_esymm_map hv, hb.self_of_nhds,
     Nat.add_sub_cancel, hRv.self_of_nhds] at h
   -- The coefficients of `ν` and `μ` as sums over the indices.
   have hν : ((j + 1 : ℕ) : ℂ) * (s.map fun i ↦ v i y).esymm (j + 1) =

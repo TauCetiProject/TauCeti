@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import TauCeti.Analysis.Polynomial.MultipleRoots.Basic
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Analysis.Polynomial.SimpleRoots.ContDiff
 
 /-!
@@ -23,7 +23,8 @@ whose multiplicity does not change near `x₀`
 (`TauCeti.Polynomial.contDiffAt_of_eventually_rootMultiplicity_eq`): if `r x` is a root of
 multiplicity `m > 0` of `F x` for all `x` near `x₀`, then it is a simple root of the derivative of
 order `m - 1` of `F x`, whose coefficients are again `Cⁿ`
-(`isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq`).
+(`isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq`,
+in `TauCeti.Algebra.Polynomial.Roots`).
 This is the smooth counterpart of `TauCeti.Polynomial.analyticAt_of_eventually_rootMultiplicity_eq`.
 A root whose multiplicity jumps, such as the double root `0` of `z² - x` at `x = 0`, need not be
 differentiable.
