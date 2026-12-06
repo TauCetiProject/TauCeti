@@ -48,6 +48,8 @@ convexity theorem for `T` on such cross-sections.
 
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
+* `forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero`: the cross-section is
+  regular when `μ` takes values `B p` at regular points `p ∈ t` on it.
 * `forall_surjective_dualRestrict_comp_differential_of_chamberMap`: over the open chamber the
   cross-section is regular, hence a symplectic submanifold carrying Hamiltonian torus data.
 * `map_subtype_stabilizer_crossSection`: the stabilizer comparison.
@@ -122,6 +124,35 @@ theorem map_subtype_stabilizer_crossSection
 
 end Chamber
 
+/-! ### Regularity of the cross-section over regular covectors -/
+
+section Regular
+
+variable [CompleteSpace E] {E' H' : Type*}
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} {M : Type*}
+  [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
+  [ContMDiffSMul I I' ∞ G M] {σ : SmoothTwoForm I' M} {μ : M → Dual ℝ (GroupLieAlgebra I G)}
+
+omit [I.Boundaryless] [T2Space G] in
+/-- **The cross-section over regular covectors is regular.** If `σ` is nondegenerate and every
+point `x` of the cross-section `{x ∈ U | μ x ∈ 𝔪°}` has `μ x = B p` for a regular point `p ∈ t`,
+`α_i(p) ≠ 0` for every `i`, then `v ↦ dμ_x(v)|_𝔪` is surjective at every point of the
+cross-section, so that it carries the submanifold structure
+`TauCeti.SmoothTwoForm.IsMomentMap.crossSectionChartedSpace`. -/
+theorem forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero
+    (h : σ.IsEquivariantMomentMap μ) (hD : IsRootPlaneDecomposition B t α F J)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hσn : σ.IsNondegenerate) (U : TopologicalSpace.Opens M)
+    (hp : ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator → ∃ p : t, μ x = B p ∧ ∀ i, α i p ≠ 0) :
+    ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator →
+      Function.Surjective ((⨆ i, F i).dualRestrict ∘ₗ h.differential x) :=
+  h.forall_surjective_dualRestrict_comp_differential hσn (fun x _ _ ↦ h.momentCocycle_eq_zero x)
+    (hD.forall_eq_zero_of_forall_apply_lie_eq_zero
+      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hp)
+
+end Regular
+
 /-! ### Regularity of the cross-section over the open Weyl chamber -/
 
 section ChamberRegular
@@ -156,10 +187,9 @@ and `T` has a Lie group structure with smooth inclusion into `G`, carries Hamilt
 theorem forall_surjective_dualRestrict_comp_differential_of_chamberMap :
     ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator →
       Function.Surjective ((⨆ i, F i).dualRestrict ∘ₗ h.differential x) :=
-  h.forall_surjective_dualRestrict_comp_differential hσn (fun x _ _ ↦ h.momentCocycle_eq_zero x)
-    (hD.forall_eq_zero_of_forall_apply_lie_eq_zero
-      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) fun x hx hxμ ↦
-        hD.exists_eq_and_forall_apply_ne_zero_of_chamberMap hT hB hsep hF ht hX (hUc x hx) hxμ)
+  hD.forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero h hB hσn U
+    fun x hx hxμ ↦
+      hD.exists_eq_and_forall_apply_ne_zero_of_chamberMap hT hB hsep hF ht hX (hUc x hx) hxμ
 
 end ChamberRegular
 

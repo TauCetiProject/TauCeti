@@ -32,10 +32,10 @@ to the action of `T` on `Y` (Lerman–Meinrenken–Tolman–Woodward, Section 3)
 
 * **`Y` as a submanifold.** The principal cross-section is the cross-section
   `{x ∈ U | μ x ∈ 𝔪°}` of a suitable `T`-invariant open set `U`
-  (`TauCeti.IsRootPlaneDecomposition.exists_opens_crossSection_iff`): the covectors `B p`, `p ∈ t`,
-  are exactly those vanishing on `𝔪`, and a covector is `B p` with `p ∈ C°` exactly when it vanishes
-  on `𝔪` and its restriction to `t` is that of some `B p` with `p ∈ C°`, an open condition. On such
-  a `U` the cross-section is regular
+  (`TauCeti.IsRootPlaneDecomposition.exists_opens_forall_mem_crossSection_iff`): the covectors
+  `B p`, `p ∈ t`, are exactly those vanishing on `𝔪`, and a covector is `B p` with `p ∈ C°` exactly
+  when it vanishes on `𝔪` and its restriction to `t` is that of some `B p` with `p ∈ C°`, an open
+  condition. On such a `U` the cross-section is regular
   (`forall_surjective_dualRestrict_comp_differential_of_mem_openChamber`, in the same namespace),
   so it is an embedded submanifold of dimension `dim M - dim 𝔪` on which `T` acts smoothly
   (`TauCeti.IsRootPlaneDecomposition.contMDiffSMul_crossSection`).
@@ -61,7 +61,7 @@ Together: `[g, y] ↦ g • y` is a diffeomorphism from `G ×_T Y` onto the open
 
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
-* `exists_opens_crossSection_iff`: the principal cross-section is the cross-section of a
+* `exists_opens_forall_mem_crossSection_iff`: the principal cross-section is the cross-section of a
   `T`-invariant open set.
 * `forall_surjective_dualRestrict_comp_differential_of_mem_openChamber`: the principal
   cross-section is regular.
@@ -108,7 +108,7 @@ open Lie
 coadjoint-equivariant with continuous components. There is a `T`-invariant open set `U ⊆ M` whose
 cross-section `{x ∈ U | μ x ∈ 𝔪°}` is the principal cross-section: `x ∈ U` and `μ x` vanishes on the
 root planes exactly when `μ x = B p` for a point `p` of the open Weyl chamber of `X`. -/
-theorem exists_opens_crossSection_iff (hD : IsRootPlaneDecomposition B t α F J)
+theorem exists_opens_forall_mem_crossSection_iff (hD : IsRootPlaneDecomposition B t α F J)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft)
     (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
@@ -153,10 +153,8 @@ theorem exists_opens_crossSection_iff (hD : IsRootPlaneDecomposition B t α F J)
   refine ⟨⟨(fun x ↦ τ (μ x)) ⁻¹' openChamber α X, ?_⟩, fun g hg x hx ↦ ?_, fun x ↦ ?_⟩
   · -- Each `α i ∘ τ` is evaluation at a vector of `𝔤`, so it is continuous along `μ`.
     have hc (i : ι) : Continuous fun x ↦ α i (τ (μ x)) := by
-      refine (hμc ((Module.evalEquiv ℝ (GroupLieAlgebra I G)).symm ((α i).comp τ))).congr
-        fun x ↦ ?_
-      rw [← Module.Dual.eval_apply, ← Module.evalEquiv_toLinearMap, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.apply_symm_apply, LinearMap.comp_apply]
+      exact (hμc ((Module.evalEquiv ℝ (GroupLieAlgebra I G)).symm ((α i).comp τ))).congr
+        fun x ↦ by simp
     simp only [Set.preimage, mem_openChamber, ofPred_forall]
     exact isOpen_iInter_of_finite fun i ↦ isOpen_lt continuous_const ((hc i).mul continuous_const)
   · simpa [hμ, hτT hg] using hx
@@ -180,7 +178,9 @@ omit [I.Boundaryless] [T2Space G] in
 /-- **The principal cross-section is regular.** If `σ` is nondegenerate and every point of the
 cross-section `{x ∈ U | μ x ∈ 𝔪°}` has `μ x = B p` for a point `p` of the open Weyl chamber of `X`,
 then `v ↦ dμ_x(v)|_𝔪` is surjective at every point of the cross-section, so that it carries the
-submanifold structure `TauCeti.SmoothTwoForm.IsMomentMap.crossSectionChartedSpace`. -/
+submanifold structure `TauCeti.SmoothTwoForm.IsMomentMap.crossSectionChartedSpace`. This is
+`forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero`, in the same namespace,
+since no root vanishes on the open Weyl chamber. -/
 theorem forall_surjective_dualRestrict_comp_differential_of_mem_openChamber
     (h : σ.IsEquivariantMomentMap μ) (hD : IsRootPlaneDecomposition B t α F J)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
@@ -188,40 +188,37 @@ theorem forall_surjective_dualRestrict_comp_differential_of_mem_openChamber
     (hUY : ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator → ∃ p ∈ openChamber α X, μ x = B p) :
     ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator →
       Surjective ((⨆ i, F i).dualRestrict ∘ₗ h.differential x) :=
-  h.forall_surjective_dualRestrict_comp_differential hσn (fun x _ _ ↦ h.momentCocycle_eq_zero x)
-    (hD.forall_eq_zero_of_forall_apply_lie_eq_zero
-      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) fun x hx hxμ ↦
-        let ⟨p, hp, hpx⟩ := hUY x hx hxμ
-        ⟨p, hpx, apply_ne_zero_of_mem_openChamber hp⟩)
+  hD.forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero h hB hσn U
+    fun x hx hxμ ↦ (hUY x hx hxμ).imp fun _ hp ↦ ⟨hp.2, apply_ne_zero_of_mem_openChamber hp.1⟩
 
 variable [I'.Boundaryless] (h : σ.IsEquivariantMomentMap μ)
   (hD : IsRootPlaneDecomposition B t α F J)
   (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
-  (hσn : σ.IsNondegenerate) {X : t} (U : TopologicalSpace.Opens M)
-  (hUY : ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator → ∃ p ∈ openChamber α X, μ x = B p) {n : ℕ}
+  (hσn : σ.IsNondegenerate) (U : TopologicalSpace.Opens M)
+  (hp : ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator → ∃ p : t, μ x = B p ∧ ∀ i, α i p ≠ 0) {n : ℕ}
   (hn : finrank ℝ E' - finrank ℝ (⨆ i, F i : Submodule ℝ (GroupLieAlgebra I G)) = n)
 
 omit [I.Boundaryless] [T2Space G] in
-include hσn hUY in
-/-- **The orbit directions and the principal cross-section span the tangent space.** At a point
-`y` of the principal cross-section `Y`, every tangent vector of `M` is `ξ_M(y) + v` for some
-`ξ ∈ 𝔤` and a tangent vector `v` of `Y`: the differential of `(g, y) ↦ g • y` at `(1, y)` is onto.
-Indeed `T_y Y` is the `σ`-orthogonal of the orbit directions `𝔪 · y`, which form a symplectic
-subspace. -/
+include hσn hp in
+/-- **The orbit directions and the cross-section span the tangent space.** Let every point `x` of
+the cross-section `Y = {x ∈ U | μ x ∈ 𝔪°}` have `μ x = B p` for a regular point `p ∈ t`, as on the
+principal cross-section. At a point `y` of `Y`, every tangent vector of `M` is `ξ_M(y) + v` for
+some `ξ ∈ 𝔤` and a tangent vector `v` of `Y`: the differential of `(g, y) ↦ g • y` at `(1, y)` is
+onto. Indeed `T_y Y` is the `σ`-orthogonal of the orbit directions `𝔪 · y`, which form a
+symplectic subspace. -/
 theorem surjective_mfderiv_smul_coe_crossSection
     (y : {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}) :
     letI := h.crossSectionChartedSpace
-      (hD.forall_surjective_dualRestrict_comp_differential_of_mem_openChamber h hB hσn U hUY) hn
+      (hD.forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero h hB hσn U hp) hn
     Surjective (mfderiv (I.prod 𝓘(ℝ, Fin n → ℝ)) I'
       (fun p : G × {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} ↦ p.1 • (p.2 : M))
       (1, y)) := by
-  set hreg := hD.forall_surjective_dualRestrict_comp_differential_of_mem_openChamber h hB hσn U hUY
+  set hreg := hD.forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero h hB hσn
+    U hp
   let := h.crossSectionChartedSpace hreg hn
   have := h.isManifold_crossSection hreg hn
   have hS := hD.forall_eq_zero_of_forall_apply_lie_eq_zero
-    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) fun x hx hxμ ↦
-      let ⟨p, hp, hpx⟩ := hUY x hx hxμ
-      ⟨p, hpx, apply_ne_zero_of_mem_openChamber hp⟩
+    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hp
   -- `T_y M = 𝔪 · y ⊕ (𝔪 · y)^σ`, and `(𝔪 · y)^σ` is the tangent space of `Y`.
   have hcompl := hσn.isCompl_map_eval (h.momentCocycle_eq_zero (y : M))
     (hS y y.property.1 y.property.2)
@@ -326,9 +323,9 @@ variable [CompleteSpace E] {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace 
   (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
     (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
-  {X : t} (hX : ∀ i, α i X ≠ 0) (hσn : σ.IsNondegenerate) (U : TopologicalSpace.Opens M)
+  (hα : ∀ i, α i ≠ 0) (hσn : σ.IsNondegenerate) (U : TopologicalSpace.Opens M)
   (hU : ∀ g ∈ T, ∀ x ∈ U, g • x ∈ U)
-  (hUY : ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator → ∃ p ∈ openChamber α X, μ x = B p) {n : ℕ}
+  (hp : ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator → ∃ p : t, μ x = B p ∧ ∀ i, α i p ≠ 0) {n : ℕ}
   (hn : finrank ℝ E' - finrank ℝ (⨆ i, F i : Submodule ℝ (GroupLieAlgebra I G)) = n)
   {FT : Type*} [NormedAddCommGroup FT] [NormedSpace ℝ FT] [FiniteDimensional ℝ FT]
   [ChartedSpace FT T] [LieGroup 𝓘(ℝ, FT) ∞ T] [ContMDiffSMul 𝓘(ℝ, FT) I ∞ T G]
@@ -336,32 +333,31 @@ variable [CompleteSpace E] {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace 
 
 open BalancedProduct
 
-include hσn hUY in
+include hσn hp in
 /-- **The action map of `G ×_T Y` is a local diffeomorphism.** Let `Y` be the cross-section
 `{x ∈ U | μ x ∈ 𝔪°}` of a `T`-invariant open set `U`, every point of which has `μ y = B p` for a
-point `p` of the open Weyl chamber of `X`, with its submanifold structure and the action of `T`.
+regular point `p ∈ t`, as on the principal cross-section, with its submanifold structure and the
+action of `T`.
 Give `T` a Lie group structure modelled on `FT`, of dimension `dim T`, for which it acts smoothly
 on `G`, such as its closed-subgroup structure. Then `[g, y] ↦ g • y` is a local diffeomorphism
 from `G ×_T Y` to `M`. -/
 theorem isLocalDiffeomorph_liftRightTranslation_crossSectionSubtype
     (hFT : finrank ℝ FT = finrank ℝ (lieSubalgebraOfSubgroup (I := I) T)) :
     letI := h.crossSectionChartedSpace
-      (hD.forall_surjective_dualRestrict_comp_differential_of_mem_openChamber h hB hσn U hUY) hn
+      (hD.forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero h hB hσn U hp) hn
     letI := h.isManifold_crossSection
-      (hD.forall_surjective_dualRestrict_comp_differential_of_mem_openChamber h hB hσn U hUY) hn
-    letI := hD.crossSectionMulAction hB hsep ht (ne_zero_of_forall_apply_ne_zero hX) h.apply_smul
-      U hU
-    letI := hD.contMDiffSMul_crossSection h hB hsep ht (ne_zero_of_forall_apply_ne_zero hX) U hU
-      (hD.forall_surjective_dualRestrict_comp_differential_of_mem_openChamber h hB hσn U hUY) hn
+      (hD.forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero h hB hσn U hp) hn
+    letI := hD.crossSectionMulAction hB hsep ht hα h.apply_smul U hU
+    letI := hD.contMDiffSMul_crossSection h hB hsep ht hα U hU
+      (hD.forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero h hB hσn U hp) hn
       (SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I' := 𝓘(ℝ, FT)) (I := I) T)
     letI := rightTranslationChartedSpace T {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}
       I 𝓘(ℝ, Fin n → ℝ) FT
     IsLocalDiffeomorph 𝓘(ℝ, ProperSMul.QuotientModelSpace FT (E × (Fin n → ℝ))) I' ∞
-      (liftRightTranslation (hD.crossSectionSubtype (M := M) (μ := μ) hB hsep ht
-        (ne_zero_of_forall_apply_ne_zero hX) (SmoothTwoForm.IsEquivariantMomentMap.apply_smul h) U
-        hU)) := by
-  set hreg := hD.forall_surjective_dualRestrict_comp_differential_of_mem_openChamber h hB hσn U hUY
-  have hα := ne_zero_of_forall_apply_ne_zero hX
+      (liftRightTranslation (hD.crossSectionSubtype (M := M) (μ := μ) hB hsep ht hα
+        (SmoothTwoForm.IsEquivariantMomentMap.apply_smul h) U hU)) := by
+  set hreg := hD.forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero h hB hσn
+    U hp
   have hB' := lieInvariant_of_isInvariantForm_adjointRepresentation hB
   let := h.crossSectionChartedSpace hreg hn
   have := h.isManifold_crossSection hreg hn
@@ -374,22 +370,20 @@ theorem isLocalDiffeomorph_liftRightTranslation_crossSectionSubtype
   refine isLocalDiffeomorphAt_liftRightTranslation_of_surjective_one
     (hι ▸ h.contMDiff_coe_crossSection hreg hn) (by
       rw [hι]
-      exact hD.surjective_mfderiv_smul_coe_crossSection h hB hσn U hUY hn y) ?_ g
+      exact hD.surjective_mfderiv_smul_coe_crossSection h hB hσn U hp hn y) ?_ g
   -- `dim Y = dim M - dim 𝔪`, `dim G = dim T + dim 𝔪` and `dim FT = dim T`.
-  obtain ⟨p, hp, hpy⟩ := hUY y y.property.1 y.property.2
   have h₁ := hσn.finrank_orthogonal_map_eval_add_finrank (h.momentCocycle_eq_zero (y : M))
-    (hD.forall_eq_zero_of_forall_apply_lie_eq_zero hB' (q := fun x : M ↦ x = y)
-      (fun x hx _ ↦ ⟨p, hx ▸ hpy, apply_ne_zero_of_mem_openChamber hp⟩) y rfl y.property.2)
+    (hD.forall_eq_zero_of_forall_apply_lie_eq_zero hB' hp y y.property.1 y.property.2)
   have h₂ := Submodule.finrank_add_eq_of_isCompl (hD.isCompl_iSup hB' hα)
   have h₃ : finrank ℝ t = finrank ℝ (lieSubalgebraOfSubgroup (I := I) T) := by
     subst ht
     exact LinearEquiv.finrank_map_eq _ _
+  -- `GroupLieAlgebra I G` is by definition the tangent space at `1`, which is the model space `E`.
   have h₄ : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := rfl
   rw [Module.finrank_fin_fun]
   omega
 
-
-include hσn hUY in
+include hσn in
 /-- **The saturation of the principal cross-section is `G ×_T Y`.** Let `T` be a maximal torus of
 the compact connected Lie group `G`, and let `Y` be the cross-section `{x ∈ U | μ x ∈ 𝔪°}` of a
 `T`-invariant open set `U` which is exactly the principal cross-section: its points are those `x`
@@ -397,9 +391,10 @@ with `μ x = B p` for a point `p` of the open Weyl chamber `C°` of `X`. With th
 structure of `Y` and a Lie group structure on `T` modelled on `FT`, of dimension `dim T`, for which
 `T` acts smoothly on `G`, the action map `[g, y] ↦ g • y` is a diffeomorphism from `G ×_T Y` onto
 the open set `μ₊⁻¹(C°)` of points whose chamber map lies in `C°`. Such a `U` exists by
-`TauCeti.IsRootPlaneDecomposition.exists_opens_crossSection_iff`. -/
+`TauCeti.IsRootPlaneDecomposition.exists_opens_forall_mem_crossSection_iff`. -/
 theorem exists_diffeomorph_crossSection [CompactSpace G] [ConnectedSpace G]
-    (hT : IsMaximalTorus T) (hF : ∀ i, finrank ℝ (F i) = 2)
+    (hT : IsMaximalTorus T) (hF : ∀ i, finrank ℝ (F i) = 2) {X : t} (hX : ∀ i, α i X ≠ 0)
+    (hUY : ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator → ∃ p ∈ openChamber α X, μ x = B p)
     (hUc : ∀ x, ∀ p ∈ openChamber α X, μ x = B p → x ∈ U)
     (hFT : finrank ℝ FT = finrank ℝ (lieSubalgebraOfSubgroup (I := I) T)) :
     letI := h.crossSectionChartedSpace
@@ -423,6 +418,9 @@ theorem exists_diffeomorph_crossSection [CompactSpace G] [ConnectedSpace G]
           (Φ (BalancedProduct.mk T (T.toRightTranslation g) y) : M) = g • (y : M) := by
   set hreg := hD.forall_surjective_dualRestrict_comp_differential_of_mem_openChamber h hB hσn U hUY
   have hα := ne_zero_of_forall_apply_ne_zero hX
+  have hp (x) (hx : x ∈ U) (hxμ : μ x ∈ (⨆ i, F i).dualAnnihilator) :
+      ∃ p : t, μ x = B p ∧ ∀ i, α i p ≠ 0 :=
+    (hUY x hx hxμ).imp fun _ hp ↦ ⟨hp.2, apply_ne_zero_of_mem_openChamber hp.1⟩
   let := h.crossSectionChartedSpace hreg hn
   have := h.isManifold_crossSection hreg hn
   let := hD.crossSectionMulAction hB hsep ht hα h.apply_smul U hU
@@ -430,8 +428,8 @@ theorem exists_diffeomorph_crossSection [CompactSpace G] [ConnectedSpace G]
     (SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I' := 𝓘(ℝ, FT)) (I := I) T)
   let := rightTranslationChartedSpace T {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}
     I 𝓘(ℝ, Fin n → ℝ) FT
-  have hf := hD.isLocalDiffeomorph_liftRightTranslation_crossSectionSubtype h hB hsep ht hX hσn U
-    hU hUY hn hFT
+  have hf := hD.isLocalDiffeomorph_liftRightTranslation_crossSectionSubtype h hB hsep ht hα hσn U
+    hU hp hn hFT
   have hinj := hD.injective_liftRightTranslation_crossSectionSubtype hT hB hsep hF ht hX
     h.apply_smul U hU hUY
   refine ⟨hf.image, hf.diffeomorphOfInjective hinj, ?_, fun g y ↦ ?_⟩
