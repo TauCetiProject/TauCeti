@@ -42,6 +42,8 @@ When `H` is separable with dense sequence `d : ℕ → H`, the strong* evaluatio
 * `TauCeti.StrongUnitary 𝕜 H`: unitary operators on `H` with the strong operator topology, carrying
   `Group`, `IsTopologicalGroup`, `T2Space`, `LinearIsometryClass`, `ContinuousEval`, scalar actions
   of `unitary 𝕜` and (for `𝕜 = ℂ`) `Circle`, and `[SeparableSpace H] → PolishSpace`.
+* `TauCeti.StrongUnitary.scalarHom`: the scalar unitaries `z • 1`, `z ∈ Circle`, as a group
+  morphism `Circle →* StrongUnitary ℂ H` with closed, normal (indeed central) range.
 * `TauCeti.StrongUnitary.tendsto_iff_forall_inner_tendsto` and
   `TauCeti.StrongUnitary.isEmbedding_toWOT`: strong and weak operator topologies agree on unitaries.
 * `TauCeti.StrongUnitary.tendsto_iff_forall_tendsto_of_dense`: strong convergence of unitaries is
@@ -396,6 +398,11 @@ theorem continuous_iff_forall_continuous_inner {X : Type*} [TopologicalSpace X]
   simp_rw [continuous_iff_continuousAt, ContinuousAt, tendsto_iff_forall_inner_tendsto]
   exact ⟨fun h ξ η x => h x ξ η, fun h x ξ η => h ξ η x⟩
 
+/-- The matrix coefficients `⟪ξ, u η⟫_𝕜` are continuous on the strong unitary group. -/
+@[fun_prop]
+theorem continuous_inner_apply (ξ η : H) : Continuous fun u : StrongUnitary 𝕜 H => ⟪ξ, u η⟫_𝕜 :=
+  continuous_iff_forall_continuous_inner.1 continuous_id ξ η
+
 /-- Continuity into `StrongUnitary 𝕜 H` is equivalent to continuity of the matrix coefficients
 `x ↦ ⟪ζ, f x η⟫_𝕜` for `ζ` in any set `S` whose span is dense in `H`. -/
 theorem continuous_iff_forall_continuous_inner_of_dense_span {X : Type*} [TopologicalSpace X]
@@ -539,6 +546,40 @@ instance : SMulCommClass Circle (StrongUnitary ℂ H) (StrongUnitary ℂ H) wher
 instance : ContinuousSMul Circle (StrongUnitary ℂ H) :=
   MulAction.continuousSMul_compHom (f := circleEquivUnitary.toMonoidHom)
     circleEquivUnitary.continuous
+
+/-! ### The scalar circle -/
+
+/-- The scalar unitaries `z • 1`, for `z` in the circle `𝕋`, as a group morphism into the strong
+unitary group. -/
+def scalarHom : Circle →* StrongUnitary ℂ H :=
+  MonoidHom.smulOneHom
+
+@[simp]
+theorem scalarHom_apply (z : Circle) (ξ : H) : scalarHom z ξ = (z : ℂ) • ξ := by
+  simp [scalarHom, circle_smul_apply]
+
+/-- Multiplying by a scalar unitary is the scalar action of the circle. -/
+@[simp]
+theorem scalarHom_mul (z : Circle) (u : StrongUnitary ℂ H) : scalarHom z * u = z • u :=
+  smul_one_mul z u
+
+/-- The scalar unitaries are central. -/
+theorem commute_scalarHom (z : Circle) (u : StrongUnitary ℂ H) : Commute (scalarHom z) u :=
+  (smul_one_mul z u).trans (mul_smul_one z u).symm
+
+@[fun_prop]
+theorem continuous_scalarHom : Continuous (scalarHom (H := H)) :=
+  continuous_id.smul continuous_const
+
+/-- The scalar circle is a closed subgroup of the strong unitary group. -/
+instance isClosed_range_scalarHom :
+    IsClosed ((scalarHom (H := H)).range : Set (StrongUnitary ℂ H)) :=
+  (isCompact_range continuous_scalarHom).isClosed
+
+instance normal_range_scalarHom : (scalarHom (H := H)).range.Normal :=
+  Subgroup.normal_of_le_center <| by
+    rintro _ ⟨z, rfl⟩
+    exact Subgroup.mem_center_iff.2 fun g => (commute_scalarHom z g).eq.symm
 
 end CircleAction
 
