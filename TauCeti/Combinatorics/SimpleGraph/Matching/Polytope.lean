@@ -37,7 +37,8 @@ Both sets are compact and convex, hence the convex hulls of their extreme points
 theorem, the finite-dimensional Krein–Milman theorem (`IsCompact.convexHull_extremePoints`).
 They are cut out by the incidence matrix of `G` on the edge columns, which is totally unimodular
 for bipartite `G`, so their extreme points are integral; an integral edge vector with sum at most
-`1` at every vertex is the indicator vector of a matching.
+`1` at every vertex is the indicator vector of a matching
+(`SimpleGraph.exists_isMatching_eq_indicator_of_sum_incMatrix_mul_le_one`).
 
 Bipartiteness is needed: on a triangle, the vector with every coordinate `1/2` has sum `1` at
 every vertex, while a triangle has no perfect matching and each of its matchings has at most one
@@ -63,63 +64,6 @@ open Matrix Set
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
-
-/-- A nonnegative edge vector with sum at most `1` at every vertex is at most `1` on each edge. -/
-private theorem le_one_of_sum_incMatrix_mul_le_one {x : G.edgeSet → ℝ} (hx₀ : 0 ≤ x)
-    (hx : ∀ v, ∑ e : G.edgeSet, G.incMatrix ℝ v e * x e ≤ 1) (e : G.edgeSet) : x e ≤ 1 := by
-  obtain ⟨v, hv⟩ : ∃ v, v ∈ (e : Sym2 V) := ⟨_, Sym2.out_fst_mem _⟩
-  refine le_trans ?_ (hx v)
-  calc x e = G.incMatrix ℝ v e * x e := by
-        rw [(incMatrix_apply_eq_one_iff G).2 ⟨e.property, hv⟩, one_mul]
-    _ ≤ ∑ e : G.edgeSet, G.incMatrix ℝ v e * x e :=
-        Finset.single_le_sum (f := fun e : G.edgeSet ↦ G.incMatrix ℝ v e * x e)
-          (fun e _ ↦ mul_nonneg (G.incMatrix_apply_nonneg v e) (hx₀ e)) (Finset.mem_univ e)
-
-/-- An integral nonnegative edge vector with sum at most `1` at every vertex is the indicator
-vector of a matching. -/
-private theorem exists_isMatching_eq_indicator {x : G.edgeSet → ℝ} (hx₀ : 0 ≤ x)
-    (hx : ∀ v, ∑ e : G.edgeSet, G.incMatrix ℝ v e * x e ≤ 1) (hint : ∀ e, ∃ k : ℤ, x e = k) :
-    ∃ M : G.Subgraph, M.IsMatching ∧
-      x = {e : G.edgeSet | (e : Sym2 V) ∈ M.edgeSet}.indicator 1 := by
-  -- every coordinate is `0` or `1`
-  have h01 (e : G.edgeSet) : x e = 0 ∨ x e = 1 := by
-    obtain ⟨k, hk⟩ := hint e
-    have h₀ : (0 : ℝ) ≤ x e := hx₀ e
-    have h₁ := le_one_of_sum_incMatrix_mul_le_one hx₀ hx e
-    rw [hk] at h₀ h₁ ⊢
-    have : k = 0 ∨ k = 1 := by
-      have : (0 : ℤ) ≤ k := by exact_mod_cast h₀
-      have : k ≤ 1 := by exact_mod_cast h₁
-      omega
-    rcases this with rfl | rfl <;> simp
-  let M : G.Subgraph :=
-    { verts := {v | ∃ w, ∃ h : G.Adj v w, x ⟨s(v, w), h⟩ = 1}
-      Adj v w := ∃ h : G.Adj v w, x ⟨s(v, w), h⟩ = 1
-      adj_sub := fun ⟨h, _⟩ ↦ h
-      edge_vert := fun ⟨h, hx⟩ ↦ ⟨_, h, hx⟩
-      symm := ⟨fun v w ⟨h, hx⟩ ↦ ⟨h.symm, by simpa only [Sym2.eq_swap] using hx⟩⟩ }
-  have hM (e : G.edgeSet) : (e : Sym2 V) ∈ M.edgeSet ↔ x e = 1 := by
-    obtain ⟨e, he⟩ := e
-    induction e using Sym2.ind with
-    | _ u v => exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨he, h⟩⟩
-  refine ⟨M, ?_, funext fun e ↦ ?_⟩
-  · rintro v ⟨w, hvw, hxw⟩
-    refine ⟨w, ⟨hvw, hxw⟩, fun u ⟨hvu, hxu⟩ ↦ by_contra fun hne ↦ ?_⟩
-    -- two distinct edges of value `1` at `v` would give sum at least `2` there
-    have hne' : (⟨s(v, u), hvu⟩ : G.edgeSet) ≠ ⟨s(v, w), hvw⟩ := fun h ↦
-      hne (Sym2.congr_right.1 (congrArg Subtype.val h))
-    have hle := Finset.add_le_sum (f := fun e : G.edgeSet ↦ G.incMatrix ℝ v e * x e)
-      (fun e _ ↦ mul_nonneg (G.incMatrix_apply_nonneg v e) (hx₀ e)) (Finset.mem_univ ⟨s(v, u), hvu⟩)
-      (Finset.mem_univ ⟨s(v, w), hvw⟩) hne'
-    have hu : G.incMatrix ℝ v s(v, u) = 1 :=
-      incMatrix_of_mem_incidenceSet (G := G) ⟨hvu, Sym2.mem_mk_left _ _⟩
-    have hw : G.incMatrix ℝ v s(v, w) = 1 :=
-      incMatrix_of_mem_incidenceSet (G := G) ⟨hvw, Sym2.mem_mk_left _ _⟩
-    simp only [hu, hw, one_mul, hxu, hxw] at hle
-    linarith [hx v]
-  · rcases h01 e with h | h
-    · rw [h, indicator_of_notMem (by simp [hM, h])]
-    · rw [h, indicator_of_mem (by simp [hM, h]), Pi.one_apply]
 
 /-- The nonnegative edge vectors with sum at most `1` at every vertex form a compact set. -/
 private theorem isCompact_setOf_incMatrix_le_one :
@@ -150,7 +94,7 @@ private theorem IsBipartite.extremePoints_setOf_incMatrix_le_one_subset (hG : G.
     exact hG.isTotallyUnimodular_incMatrix.submatrix id Subtype.val
   have hint := hTU.integral_of_mem_extremePoints_nonneg hx
   rw [← hP] at hx
-  exact exists_isMatching_eq_indicator hx.1.1 hx.1.2 hint
+  exact exists_isMatching_eq_indicator_of_sum_incMatrix_mul_le_one hx.1.1 hx.1.2 hint
 
 /-- **The matching polytope of a bipartite graph.** For a bipartite graph `G` on a finite vertex
 type, the nonnegative edge vectors with sum at most `1` at every vertex are exactly the convex
