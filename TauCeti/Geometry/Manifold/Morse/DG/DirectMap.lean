@@ -216,7 +216,8 @@ theorem dgMorseComplexFunctor_map_comp_dgMorseComplexDirectMap {𝓕 𝓖 : DGLo
         (hX₁.dgMorseComplexFunctor hf₁ hdense₁ hθ₁ hc₁ S₁).map α := by
   -- The factors of the direct map commute with the morphisms induced by `α` one at a time. The
   -- objects of the DG Morse complex functors are the DG Morse complexes only after unfolding the
-  -- functors, so the three squares are combined by `Category.assoc` rather than by rewriting.
+  -- functors, which blocks rewriting, so the three commutative squares are pasted with
+  -- `CommSq.horiz_comp`.
   have hP : (hX₀.dgMorseComplexFunctor hf₀ hdense₀ hθM hc₀ S₀).map
         ((DGLocalSystem.pullback R (θ.comp φ) hx₀).map α) ≫
         (hX₀.dgMorseComplexPullbackIso hf₀ hdense₀ hθM (θ.comp φ) hx₀ hc₀ S₀ 𝓖).hom =
@@ -232,10 +233,7 @@ theorem dgMorseComplexFunctor_map_comp_dgMorseComplexDirectMap {𝓕 𝓖 : DGLo
     (((ContinuousMap.Homotopy.refl (θ.comp φ)).comp H).cast rfl (θ.comp φ).comp_id) α
   have hK := hX₀.dgMorseComplexFunctor_map_comp_dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁
     hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T α
-  exact ((Category.assoc _ _ _).symm.trans (eq_whisker hP _)).trans <|
-    (Category.assoc _ _ _).trans <| (whisker_eq _ ((Category.assoc _ _ _).symm.trans
-      ((eq_whisker hC _).trans ((Category.assoc _ _ _).trans (whisker_eq _ hK))))).trans <|
-    (whisker_eq _ (Category.assoc _ _ _).symm).trans (Category.assoc _ _ _).symm
+  exact ((CommSq.mk hP.symm).horiz_comp ((CommSq.mk hC.symm).horiz_comp (CommSq.mk hK.symm))).w.symm
 
 /-- **The direct map as a natural transformation**: the direct maps along `φ` form a natural
 transformation from the DG Morse complex functor of `M`, precomposed with the pullback along
@@ -278,10 +276,9 @@ theorem morseContinuationEvaluation_comp (p : criticalPoints 𝓘(ℝ, E) f₀)
       (MooreLoopSpace.map g hg).toContinuousMap.comp
         (hX₀.morseContinuationEvaluation φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ p r) :=
   ContinuousMap.ext fun _ ↦ MooreLoopSpace.ext <| by
-    rw [toMoorePath_morseContinuationEvaluation, ContinuousMap.comp_apply]
-    simp only [ContinuousMap.coe_mk, ContinuousMonoidHom.coe_toMonoidHom, OneHom.toFun_eq_coe,
-      MonoidHom.toOneHom_coe, MonoidHom.coe_ofClass, MooreLoopSpace.toMoorePath_map]
-    rw [toMoorePath_morseContinuationEvaluation, MoorePath.map_map]
+    rw [ContinuousMap.comp_apply, ContinuousMonoidHom.coe_toContinuousMap,
+      MooreLoopSpace.toMoorePath_map, toMoorePath_morseContinuationEvaluation,
+      toMoorePath_morseContinuationEvaluation, MoorePath.map_map]
 
 omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
 /-- **The continuation cocycle along `φ` is natural in the target**: its entries for `g ∘ θ` are
