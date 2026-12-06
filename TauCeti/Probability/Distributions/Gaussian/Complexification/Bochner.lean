@@ -5,16 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 public import TauCeti.Probability.Distributions.Gaussian.Complexification.Space
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
-# Gaussian complexification of operators on Bochner spaces
+# Coordinates of Gaussian-valued Bochner spaces
 
 The real and imaginary coordinate maps identify `Lᵖ(μ; GaussianComplexification p X)`
-algebraically with the complexification of `Lᵖ(μ; X)`. This makes coordinatewise extension
-available as a complex-linear operator. Gaussian averaging shows that it preserves the norm
-of a bounded real operator, including an operator defined on a real subspace of `Lᵖ`.
+algebraically with the complexification of `Lᵖ(μ; X)`, through the complex-linear equivalence
+`MeasureTheory.Lp.gaussianComplexificationEquiv`. In these coordinates the Bochner norm is the
+`Lᵖ` norm of the pointwise Gaussian norm of the two real coordinates
+(`MeasureTheory.Lp.eNorm_eq_eLpNorm_gaussianPairNorm`). The norm-preserving complexification of
+real operators in `Complexification/Operator.lean` is built on these two facts.
 
 ## References
 
@@ -38,60 +41,85 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (p ≠ ∞)]
   {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   {S : Type*} [MeasurableSpace S] {μ : Measure S}
 
-private theorem assemble_coordinates (f : Lp (GaussianComplexification p X) p μ) :
-    (gaussianReal (p := p)).toContinuousLinearMap.compLp (gaussianRe.compLp f) +
-      Complex.I • (gaussianReal (p := p)).toContinuousLinearMap.compLp
-        (gaussianIm.compLp f) = f := by
-  apply Lp.ext
-  filter_upwards [Lp.coeFn_add ((gaussianReal (p := p) (X := X)).toContinuousLinearMap.compLp
-    (gaussianRe.compLp f))
-      (Complex.I • (gaussianReal (p := p) (X := X)).toContinuousLinearMap.compLp
-        (gaussianIm.compLp f)),
-    Lp.coeFn_smul Complex.I ((gaussianReal (p := p) (X := X)).toContinuousLinearMap.compLp
-      (gaussianIm.compLp f)),
-    (gaussianReal (p := p) (X := X)).toContinuousLinearMap.coeFn_compLp (gaussianRe.compLp f),
-    (gaussianReal (p := p) (X := X)).toContinuousLinearMap.coeFn_compLp (gaussianIm.compLp f),
-    gaussianRe.coeFn_compLp f, gaussianIm.coeFn_compLp f] with s ha hs hr hi hfr hfi
-  simpa only [ha, hs, Pi.add_apply, Pi.smul_apply, hr, hi, hfr, hfi,
-    LinearIsometry.coe_toContinuousLinearMap] using GaussianComplexification.re_add_I_smul_im (f s)
+/-! The fibre identities between the coordinate maps and the real inclusion, from which the
+`Lᵖ` identities below follow by `ContinuousLinearMap.compLp_compLp`. -/
 
-private theorem coordinates_assemble (z : Complexification (Lp X p μ)) :
-    (⟨gaussianRe.compLp ((gaussianReal (p := p)).toContinuousLinearMap.compLp z.re +
-        Complex.I • (gaussianReal (p := p)).toContinuousLinearMap.compLp z.im),
-      gaussianIm.compLp ((gaussianReal (p := p)).toContinuousLinearMap.compLp z.re +
-        Complex.I • (gaussianReal (p := p)).toContinuousLinearMap.compLp z.im)⟩ :
-        Complexification (Lp X p μ)) = z := by
-  apply Complexification.ext
-  · -- Expose the real record coordinate before comparing Lᵖ representatives.
-    change gaussianRe.compLp ((gaussianReal (p := p)).toContinuousLinearMap.compLp z.re +
-      Complex.I • (gaussianReal (p := p)).toContinuousLinearMap.compLp z.im) = z.re
-    apply Lp.ext
-    filter_upwards [(gaussianRe (p := p) (X := X)).coeFn_compLp
-        ((gaussianReal (p := p)).toContinuousLinearMap.compLp z.re +
-          Complex.I • (gaussianReal (p := p)).toContinuousLinearMap.compLp z.im),
-      Lp.coeFn_add ((gaussianReal (p := p)).toContinuousLinearMap.compLp z.re)
-        (Complex.I • (gaussianReal (p := p)).toContinuousLinearMap.compLp z.im),
-      Lp.coeFn_smul Complex.I ((gaussianReal (p := p)).toContinuousLinearMap.compLp z.im),
-      (gaussianReal (p := p)).toContinuousLinearMap.coeFn_compLp z.re,
-      (gaussianReal (p := p)).toContinuousLinearMap.coeFn_compLp z.im] with s hr ha hs hf hg
-    simp only [hr, ha, Pi.add_apply, hs, Pi.smul_apply, hf, hg,
-      LinearIsometry.coe_toContinuousLinearMap]
-    simp
-  · -- Expose the imaginary record coordinate before comparing Lᵖ representatives.
-    change gaussianIm.compLp ((gaussianReal (p := p)).toContinuousLinearMap.compLp z.re +
-      Complex.I • (gaussianReal (p := p)).toContinuousLinearMap.compLp z.im) = z.im
-    apply Lp.ext
-    filter_upwards [(gaussianIm (p := p) (X := X)).coeFn_compLp
-        ((gaussianReal (p := p)).toContinuousLinearMap.compLp z.re +
-          Complex.I • (gaussianReal (p := p)).toContinuousLinearMap.compLp z.im),
-      Lp.coeFn_add ((gaussianReal (p := p)).toContinuousLinearMap.compLp z.re)
-        (Complex.I • (gaussianReal (p := p)).toContinuousLinearMap.compLp z.im),
-      Lp.coeFn_smul Complex.I ((gaussianReal (p := p)).toContinuousLinearMap.compLp z.im),
-      (gaussianReal (p := p)).toContinuousLinearMap.coeFn_compLp z.re,
-      (gaussianReal (p := p)).toContinuousLinearMap.coeFn_compLp z.im] with s hi ha hs hf hg
-    simp only [hi, ha, Pi.add_apply, hs, Pi.smul_apply, hf, hg,
-      LinearIsometry.coe_toContinuousLinearMap]
-    simp
+private theorem gaussianRe_comp_gaussianReal :
+    gaussianRe ∘L (gaussianReal (p := p) (X := X)).toContinuousLinearMap = .id ℝ X := by
+  ext x; simp
+
+private theorem gaussianIm_comp_gaussianReal :
+    gaussianIm ∘L (gaussianReal (p := p) (X := X)).toContinuousLinearMap = 0 := by
+  ext x; simp
+
+private theorem gaussianRe_comp_I_smul_gaussianReal :
+    gaussianRe ∘L (Complex.I • (gaussianReal (p := p) (X := X)).toContinuousLinearMap) = 0 := by
+  ext x; simp
+
+private theorem gaussianIm_comp_I_smul_gaussianReal :
+    gaussianIm ∘L (Complex.I • (gaussianReal (p := p) (X := X)).toContinuousLinearMap) =
+      .id ℝ X := by
+  ext x; simp
+
+private theorem gaussianReal_comp_add_I_smul_gaussianReal_comp :
+    (gaussianReal (p := p) (X := X)).toContinuousLinearMap ∘L gaussianRe +
+      (Complex.I • (gaussianReal (p := p) (X := X)).toContinuousLinearMap) ∘L gaussianIm =
+      .id ℝ _ := by
+  refine ContinuousLinearMap.ext fun z ↦ ?_
+  simpa using GaussianComplexification.re_add_I_smul_im z
+
+private theorem gaussianRe_comp_smul (c : ℂ) :
+    gaussianRe ∘L (c • .id ℝ (GaussianComplexification p X)) =
+      c.re • gaussianRe + (-c.im) • gaussianIm := by
+  refine ContinuousLinearMap.ext fun z ↦ ?_
+  simp [sub_eq_add_neg]
+
+private theorem gaussianIm_comp_smul (c : ℂ) :
+    gaussianIm ∘L (c • .id ℝ (GaussianComplexification p X)) =
+      c.im • gaussianRe + c.re • gaussianIm := by
+  refine ContinuousLinearMap.ext fun z ↦ ?_
+  simp
+
+/-- The bundled real inclusion of `Lᵖ` is postcomposition with the fibre inclusion. -/
+private theorem gaussianReal_compLpₗᵢ_eq (f : Lp X p μ) :
+    (gaussianReal (p := p)).compLpₗᵢ p μ f =
+      (gaussianReal (p := p)).toContinuousLinearMap.compLp f :=
+  congr($(LinearIsometry.toContinuousLinearMap_compLpₗᵢ p μ (gaussianReal (p := p) (X := X))) f)
+
+/-- Assembling two real classes `a + I • b` as a single postcomposition. -/
+private theorem assemble_eq_compLp (a b : Lp X p μ) :
+    (gaussianReal (p := p)).compLpₗᵢ p μ a + Complex.I • (gaussianReal (p := p)).compLpₗᵢ p μ b =
+      (gaussianReal (p := p)).toContinuousLinearMap.compLp a +
+        (Complex.I • (gaussianReal (p := p) (X := X)).toContinuousLinearMap).compLp b := by
+  rw [ContinuousLinearMap.smul_compLp, gaussianReal_compLpₗᵢ_eq, gaussianReal_compLpₗᵢ_eq]
+
+private theorem gaussianRe_compLp_assemble (a b : Lp X p μ) :
+    gaussianRe.compLp ((gaussianReal (p := p)).compLpₗᵢ p μ a +
+      Complex.I • (gaussianReal (p := p)).compLpₗᵢ p μ b) = a := by
+  rw [assemble_eq_compLp, ContinuousLinearMap.compLp_add, ContinuousLinearMap.compLp_compLp,
+    ContinuousLinearMap.compLp_compLp, gaussianRe_comp_gaussianReal,
+    gaussianRe_comp_I_smul_gaussianReal, ContinuousLinearMap.id_compLp,
+    ContinuousLinearMap.zero_compLp, add_zero]
+
+private theorem gaussianIm_compLp_assemble (a b : Lp X p μ) :
+    gaussianIm.compLp ((gaussianReal (p := p)).compLpₗᵢ p μ a +
+      Complex.I • (gaussianReal (p := p)).compLpₗᵢ p μ b) = b := by
+  rw [assemble_eq_compLp, ContinuousLinearMap.compLp_add, ContinuousLinearMap.compLp_compLp,
+    ContinuousLinearMap.compLp_compLp, gaussianIm_comp_gaussianReal,
+    gaussianIm_comp_I_smul_gaussianReal, ContinuousLinearMap.id_compLp,
+    ContinuousLinearMap.zero_compLp, zero_add]
+
+private theorem assemble_coordinates (f : Lp (GaussianComplexification p X) p μ) :
+    (gaussianReal (p := p)).compLpₗᵢ p μ (gaussianRe.compLp f) +
+      Complex.I • (gaussianReal (p := p)).compLpₗᵢ p μ (gaussianIm.compLp f) = f := by
+  rw [assemble_eq_compLp, ContinuousLinearMap.compLp_compLp, ContinuousLinearMap.compLp_compLp,
+    ← ContinuousLinearMap.add_compLp, gaussianReal_comp_add_I_smul_gaussianReal_comp,
+    ContinuousLinearMap.id_compLp]
+
+/-- A complex scalar multiple is postcomposition with the real-linear scalar map. -/
+private theorem complex_smul_eq_compLp (c : ℂ) (f : Lp (GaussianComplexification p X) p μ) :
+    c • f = (c • ContinuousLinearMap.id ℝ (GaussianComplexification p X)).compLp f := by
+  rw [ContinuousLinearMap.smul_compLp, ContinuousLinearMap.id_compLp]
 
 /-- The coordinate identification of Gaussian-valued `Lᵖ` with the algebraic complexification
 of `Lᵖ` with the real fibre `X`. The source has the Bochner norm with Gaussian fibre norm;
@@ -99,27 +127,22 @@ the target is used only as an algebraic complex vector space. -/
 def gaussianComplexificationEquiv :
     Lp (GaussianComplexification p X) p μ ≃ₗ[ℂ] Complexification (Lp X p μ) where
   toFun f := ⟨gaussianRe.compLp f, gaussianIm.compLp f⟩
-  invFun z := (gaussianReal (p := p) (X := X)).toContinuousLinearMap.compLp z.re +
-    Complex.I • (gaussianReal (p := p) (X := X)).toContinuousLinearMap.compLp z.im
+  invFun z := (gaussianReal (p := p) (X := X)).compLpₗᵢ p μ z.re +
+    Complex.I • (gaussianReal (p := p) (X := X)).compLpₗᵢ p μ z.im
   left_inv := assemble_coordinates
-  right_inv := coordinates_assemble
+  right_inv z :=
+    Complexification.ext (gaussianRe_compLp_assemble z.re z.im)
+      (gaussianIm_compLp_assemble z.re z.im)
   map_add' f g := by
     ext <;> simp [ContinuousLinearMap.compLp_add]
   map_smul' c f := by
     apply Complexification.ext <;>
-      simp only [Complexification.smul_re, Complexification.smul_im, RingHom.id_apply]
-    all_goals apply Lp.ext
-    all_goals
-      filter_upwards [gaussianRe.coeFn_compLp (c • f), gaussianIm.coeFn_compLp (c • f),
-        gaussianRe.coeFn_compLp f, gaussianIm.coeFn_compLp f, Lp.coeFn_smul c f,
-        Lp.coeFn_smul c.re (gaussianRe.compLp f), Lp.coeFn_smul c.im (gaussianIm.compLp f),
-        Lp.coeFn_smul c.im (gaussianRe.compLp f), Lp.coeFn_smul c.re (gaussianIm.compLp f),
-        Lp.coeFn_sub (c.re • gaussianRe.compLp f) (c.im • gaussianIm.compLp f),
-        Lp.coeFn_add (c.im • gaussianRe.compLp f) (c.re • gaussianIm.compLp f)]
-        with s hr hi hfr hfi hs hrr hii hir hri hsub hadd
-      simp only [hr, hi, hs, hsub, hadd, Pi.add_apply, Pi.sub_apply, Pi.smul_apply,
-        hrr, hii, hir, hri, hfr, hfi, GaussianComplexification.reCLM_complex_smul,
-        GaussianComplexification.imCLM_complex_smul]
+      simp only [Complexification.smul_re, Complexification.smul_im, RingHom.id_apply] <;>
+      rw [complex_smul_eq_compLp, ContinuousLinearMap.compLp_compLp]
+    · rw [gaussianRe_comp_smul, ContinuousLinearMap.add_compLp, ContinuousLinearMap.smul_compLp,
+        ContinuousLinearMap.smul_compLp, neg_smul, ← sub_eq_add_neg]
+    · rw [gaussianIm_comp_smul, ContinuousLinearMap.add_compLp, ContinuousLinearMap.smul_compLp,
+        ContinuousLinearMap.smul_compLp]
 
 @[simp] theorem gaussianComplexificationEquiv_re (f : Lp (GaussianComplexification p X) p μ) :
     (gaussianComplexificationEquiv f).re = gaussianRe.compLp f := (rfl)
@@ -130,27 +153,19 @@ def gaussianComplexificationEquiv :
 /-- The inverse coordinate identification assembles the real and imaginary `Lᵖ` classes. -/
 theorem gaussianComplexificationEquiv_symm_apply (z : Complexification (Lp X p μ)) :
     gaussianComplexificationEquiv.symm z =
-      (gaussianReal (p := p) (X := X)).toContinuousLinearMap.compLp z.re +
-      Complex.I • (gaussianReal (p := p) (X := X)).toContinuousLinearMap.compLp z.im := (rfl)
+      (gaussianReal (p := p) (X := X)).compLpₗᵢ p μ z.re +
+      Complex.I • (gaussianReal (p := p) (X := X)).compLpₗᵢ p μ z.im := (rfl)
 
 /-- The real inclusion of `Lᵖ` corresponds to the real algebraic inclusion. -/
-@[simp] theorem gaussianComplexificationEquiv_compLp_ofReal (f : Lp X p μ) :
-    gaussianComplexificationEquiv ((gaussianReal (p := p)).toContinuousLinearMap.compLp f) =
+@[simp] theorem gaussianComplexificationEquiv_ofRealLI_compLpₗᵢ (f : Lp X p μ) :
+    gaussianComplexificationEquiv ((gaussianReal (p := p)).compLpₗᵢ p μ f) =
       Complexification.ofReal f := by
   apply Complexification.ext <;>
     simp only [gaussianComplexificationEquiv_re, gaussianComplexificationEquiv_im,
-      Complexification.ofReal_re, Complexification.ofReal_im]
-  all_goals apply Lp.ext
-  all_goals
-    filter_upwards [gaussianRe.coeFn_compLp
-        ((gaussianReal (p := p)).toContinuousLinearMap.compLp f),
-      gaussianIm.coeFn_compLp
-        ((gaussianReal (p := p)).toContinuousLinearMap.compLp f),
-      (gaussianReal (p := p)).toContinuousLinearMap.coeFn_compLp f,
-      Lp.coeFn_zero X p μ]
-      with s hr hi hf hz
-    simp only [hr, hi, hf, hz, LinearIsometry.coe_toContinuousLinearMap, Pi.zero_apply]
-    simp
+      Complexification.ofReal_re, Complexification.ofReal_im] <;>
+    rw [gaussianReal_compLpₗᵢ_eq, ContinuousLinearMap.compLp_compLp]
+  · rw [gaussianRe_comp_gaussianReal, ContinuousLinearMap.id_compLp]
+  · rw [gaussianIm_comp_gaussianReal, ContinuousLinearMap.zero_compLp]
 
 /-- The Bochner norm is the `Lᵖ` norm of the Gaussian norm of the two real coordinates. -/
 theorem eNorm_eq_eLpNorm_gaussianPairNorm (f : Lp (GaussianComplexification p X) p μ) :

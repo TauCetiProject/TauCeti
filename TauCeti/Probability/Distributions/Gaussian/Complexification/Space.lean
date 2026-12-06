@@ -12,8 +12,9 @@ public import TauCeti.Probability.Distributions.Gaussian.Complexification.Basic
 
 `TauCeti.GaussianComplexification p X` is the algebraic complexification of a real normed
 space with the Gaussian norm at exponent `1 ≤ p < ∞`. Its coordinate projections are
-contractions, and its real inclusion is an isometry. The coordinate maps provide measurability
-for Bochner spaces. Completeness follows from equivalence with the product norm.
+contractions, and its real inclusion is an isometry. The bounded coordinate maps
+`reCLM` and `imCLM` are the maps through which the coordinate equivalence for Bochner spaces is
+built. Completeness follows from equivalence with the product norm.
 
 ## References
 
@@ -65,6 +66,9 @@ instance : NormedSpace ℂ (GaussianComplexification p X) where
 
 instance : NormedSpace ℝ (GaussianComplexification p X) := .restrictScalars ℝ ℂ _
 
+-- After unfolding the synonym, the uniform structure of the `fast_instance%` norm above is
+-- definitionally that of `gaussianPairAddGroupNorm.toNormedAddCommGroup`, which is the one the
+-- completeness lemma is stated for.
 instance [CompleteSpace X] : CompleteSpace (GaussianComplexification p X) := by
   unfold GaussianComplexification
   exact Complexification.completeSpace_gaussianPairAddGroupNorm Fact.out Fact.out
@@ -100,16 +104,12 @@ def imCLM : GaussianComplexification p X →L[ℝ] X :=
     imCLM z = (equiv z).im := (rfl)
 
 /-- The real coordinate projection has operator norm at most one. -/
-theorem norm_reCLM_le : ‖(reCLM : GaussianComplexification p X →L[ℝ] X)‖ ≤ 1 := by
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z ↦ ?_
-  simpa only [one_mul, reCLM_apply, norm_def] using
-    Complexification.norm_re_le_gaussianPairNorm Fact.out Fact.out (equiv z)
+theorem norm_reCLM_le : ‖(reCLM : GaussianComplexification p X →L[ℝ] X)‖ ≤ 1 :=
+  LinearMap.mkContinuous_norm_le _ zero_le_one _
 
 /-- The imaginary coordinate projection has operator norm at most one. -/
-theorem norm_imCLM_le : ‖(imCLM : GaussianComplexification p X →L[ℝ] X)‖ ≤ 1 := by
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z ↦ ?_
-  simpa only [one_mul, imCLM_apply, norm_def] using
-    Complexification.norm_im_le_gaussianPairNorm Fact.out Fact.out (equiv z)
+theorem norm_imCLM_le : ‖(imCLM : GaussianComplexification p X →L[ℝ] X)‖ ≤ 1 :=
+  LinearMap.mkContinuous_norm_le _ zero_le_one _
 
 /-- The real coordinate of a complex scalar multiple. -/
 theorem reCLM_complex_smul (z : GaussianComplexification p X) (c : ℂ) :
@@ -128,21 +128,17 @@ theorem imCLM_complex_smul (z : GaussianComplexification p X) (c : ℂ) :
 
 /-- The real copy of `X` in its Gaussian complexification is isometric. -/
 def ofRealLI : X →ₗᵢ[ℝ] GaussianComplexification p X where
-  toFun x := equiv.symm (Complexification.ofReal x)
-  map_add' x y := by
-    simp only [← Complexification.ofRealLm_apply, map_add]
-  map_smul' c x := by
-    rw [← Complexification.ofRealLm_apply, map_smul]
-    rw [Complexification.ofRealLm_apply]
-    exact (equiv.symm.restrictScalars ℝ).map_smul c _
+  toLinearMap := (equiv.symm.restrictScalars ℝ).toLinearMap ∘ₗ Complexification.ofRealLm X
   norm_map' x := by
-    dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-    simpa only [norm_def, LinearEquiv.apply_symm_apply] using
+    simpa only [LinearMap.coe_comp, Function.comp_apply, Complexification.ofRealLm_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply, norm_def,
+      LinearEquiv.apply_symm_apply] using
       Complexification.gaussianPairNorm_ofReal
         (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' Fact.out x
 
 @[simp] theorem equiv_ofRealLI (x : X) : equiv (ofRealLI x : GaussianComplexification p X) =
-    Complexification.ofReal x := LinearEquiv.apply_symm_apply _ _
+    Complexification.ofReal x :=
+  (LinearEquiv.apply_symm_apply equiv _).trans (Complexification.ofRealLm_apply x)
 
 /-- Every vector is the sum of its real and imaginary coordinates. -/
 theorem re_add_I_smul_im (z : GaussianComplexification p X) :
@@ -152,7 +148,8 @@ theorem re_add_I_smul_im (z : GaussianComplexification p X) :
       Complexification.re_add_I_smul_im (equiv z))
 
 /-- The norm is bounded by the sum of the coordinate norms. -/
-theorem norm_le (z : GaussianComplexification p X) : ‖z‖ ≤ ‖reCLM z‖ + ‖imCLM z‖ := by
+theorem norm_le_norm_reCLM_add_norm_imCLM (z : GaussianComplexification p X) :
+    ‖z‖ ≤ ‖reCLM z‖ + ‖imCLM z‖ := by
   simpa only [norm_def, reCLM_apply, imCLM_apply] using
     Complexification.gaussianPairNorm_le_norm_re_add_norm_im
       (Fact.out : 1 ≤ p) (Fact.out : p ≠ ∞) (equiv z)

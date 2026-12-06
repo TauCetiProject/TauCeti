@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Complexification.Bochner
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
@@ -94,16 +95,14 @@ def gaussianLpEquiv (M : Submodule ℝ (Lp X p μ)) :
       Lp.gaussianComplexificationEquiv.symm (M.subtype.complexify z) := (rfl)
 
 /-- The real inclusion into the Gaussian complexification of a real Bochner subspace. -/
-def gaussianLpOfRealLI (M : Submodule ℝ (Lp X p μ)) : M →ₗᵢ[ℝ] M.gaussianLp where
-  toFun f := ⟨(gaussianReal (p := p)).toContinuousLinearMap.compLp f.val, by simp⟩
-  map_add' f g := by apply Subtype.ext; simp
-  map_smul' c f := by apply Subtype.ext; simp
-  norm_map' f := by
-    exact ContinuousLinearMap.norm_compLp_of_isometry gaussianReal.isometry f.val
+def gaussianLpOfRealLI (M : Submodule ℝ (Lp X p μ)) : M →ₗᵢ[ℝ] M.gaussianLp :=
+  (((gaussianReal (p := p)).compLpₗᵢ p μ).comp M.subtypeₗᵢ).codRestrict
+    (M.gaussianLp.restrictScalars ℝ) fun f ↦ by simp
 
 @[simp] theorem coe_gaussianLpOfRealLI (M : Submodule ℝ (Lp X p μ)) (f : M) :
     (M.gaussianLpOfRealLI f : Lp (GaussianComplexification p X) p μ) =
-      (gaussianReal (p := p)).toContinuousLinearMap.compLp f.val := (rfl)
+      (gaussianReal (p := p)).compLpₗᵢ p μ f.val :=
+  LinearIsometry.coe_codRestrict_apply _ _ _ f
 
 @[simp] theorem gaussianLpEquiv_ofReal (M : Submodule ℝ (Lp X p μ)) (f : M) :
     M.gaussianLpEquiv (M.gaussianLpOfRealLI f) = Complexification.ofReal f := by
@@ -139,7 +138,7 @@ private def gaussianComplexifyLinear (T : M →L[ℝ] Lp Y p ν) :
   Lp.gaussianComplexificationEquiv.symm.toLinearMap ∘ₗ T.toLinearMap.complexify ∘ₗ
     M.gaussianLpEquiv.toLinearMap
 
-private theorem gaussianComplexifyLinear_coordinates (T : M →L[ℝ] Lp Y p ν)
+private theorem gaussianComplexificationEquiv_gaussianComplexifyLinear (T : M →L[ℝ] Lp Y p ν)
     (f : M.gaussianLp) :
     Lp.gaussianComplexificationEquiv (gaussianComplexifyLinear T f) =
       T.toLinearMap.complexify (M.gaussianLpEquiv f) := by
@@ -151,7 +150,7 @@ private theorem norm_gaussianComplexifyLinear_le [SFinite μ] [SFinite ν]
   have h := T.eLpNorm_gaussianPairNorm_le (Fact.out : p ≠ ∞)
     (M.gaussianLpEquiv f).re (M.gaussianLpEquiv f).im
   have hout := Lp.eNorm_eq_eLpNorm_gaussianPairNorm (gaussianComplexifyLinear T f)
-  rw [gaussianComplexifyLinear_coordinates] at hout
+  rw [gaussianComplexificationEquiv_gaussianComplexifyLinear] at hout
   simp only [LinearMap.complexify_apply_re, LinearMap.complexify_apply_im,
     coe_coe] at hout
   have hin := Lp.eNorm_eq_eLpNorm_gaussianPairNorm f.val
@@ -168,19 +167,37 @@ def gaussianComplexify [SFinite μ] [SFinite ν] (T : M →L[ℝ] Lp Y p ν) :
   (gaussianComplexifyLinear T).mkContinuous ‖T‖ (norm_gaussianComplexifyLinear_le T)
 
 /-- The Gaussian extension acts coordinatewise. -/
-theorem gaussianComplexify_coordinates [SFinite μ] [SFinite ν]
+@[simp] theorem gaussianComplexificationEquiv_gaussianComplexify [SFinite μ] [SFinite ν]
     (T : M →L[ℝ] Lp Y p ν) (f : M.gaussianLp) :
     Lp.gaussianComplexificationEquiv (T.gaussianComplexify f) =
       T.toLinearMap.complexify (M.gaussianLpEquiv f) :=
-  gaussianComplexifyLinear_coordinates T f
+  gaussianComplexificationEquiv_gaussianComplexifyLinear T f
+
+/-- The real coordinate of the Gaussian extension is the operator applied to the real
+coordinate. -/
+@[simp] theorem reCLM_compLp_gaussianComplexify [SFinite μ] [SFinite ν]
+    (T : M →L[ℝ] Lp Y p ν) (f : M.gaussianLp) :
+    GaussianComplexification.reCLM.compLp (T.gaussianComplexify f) =
+      T (M.gaussianLpEquiv f).re := by
+  simpa only [Lp.gaussianComplexificationEquiv_re, LinearMap.complexify_apply_re, coe_coe] using
+    congrArg Complexification.re (gaussianComplexificationEquiv_gaussianComplexify T f)
+
+/-- The imaginary coordinate of the Gaussian extension is the operator applied to the imaginary
+coordinate. -/
+@[simp] theorem imCLM_compLp_gaussianComplexify [SFinite μ] [SFinite ν]
+    (T : M →L[ℝ] Lp Y p ν) (f : M.gaussianLp) :
+    GaussianComplexification.imCLM.compLp (T.gaussianComplexify f) =
+      T (M.gaussianLpEquiv f).im := by
+  simpa only [Lp.gaussianComplexificationEquiv_im, LinearMap.complexify_apply_im, coe_coe] using
+    congrArg Complexification.im (gaussianComplexificationEquiv_gaussianComplexify T f)
 
 /-- The Gaussian extension agrees with the original operator on the real copy. -/
 @[simp] theorem gaussianComplexify_ofReal [SFinite μ] [SFinite ν]
     (T : M →L[ℝ] Lp Y p ν) (f : M) :
     T.gaussianComplexify (M.gaussianLpOfRealLI f) =
-      (gaussianReal (p := p)).toContinuousLinearMap.compLp (T f) := by
+      (gaussianReal (p := p)).compLpₗᵢ p ν (T f) := by
   apply Lp.gaussianComplexificationEquiv.injective
-  simp [gaussianComplexify_coordinates]
+  simp
 
 /-- Gaussian complexification preserves the operator norm. -/
 @[simp] theorem norm_gaussianComplexify [SFinite μ] [SFinite ν]
@@ -189,8 +206,7 @@ theorem gaussianComplexify_coordinates [SFinite μ] [SFinite ν]
   · exact LinearMap.mkContinuous_norm_le _ (norm_nonneg T) _
   · refine T.opNorm_le_bound (norm_nonneg T.gaussianComplexify) fun f ↦ ?_
     have h := T.gaussianComplexify.le_opNorm (M.gaussianLpOfRealLI f)
-    rw [gaussianComplexify_ofReal,
-      norm_compLp_of_isometry gaussianReal.isometry, LinearIsometry.norm_map] at h
+    rw [gaussianComplexify_ofReal, LinearIsometry.norm_map, LinearIsometry.norm_map] at h
     exact h
 
 /-- The Gaussian extension is the unique bounded complex-linear extension of the real operator. -/
@@ -198,7 +214,7 @@ theorem eq_gaussianComplexify_iff [SFinite μ] [SFinite ν]
     (T : M →L[ℝ] Lp Y p ν)
     (U : M.gaussianLp →L[ℂ] Lp (GaussianComplexification p Y) p ν) :
     U = T.gaussianComplexify ↔ ∀ f : M, U (M.gaussianLpOfRealLI f) =
-      (gaussianReal (p := p)).toContinuousLinearMap.compLp (T f) := by
+      (gaussianReal (p := p)).compLpₗᵢ p ν (T f) := by
   constructor
   · rintro rfl
     exact T.gaussianComplexify_ofReal
