@@ -132,7 +132,8 @@ theorem idealClassHom_mk (I : (FractionalIdeal A⁰ K)ˣ) :
       classOf A (I : FractionalIdeal A⁰ K) 1 := by
   -- Pass to the quotient over `FractionRing A` through `ClassGroup.equiv`.
   simp only [idealClassHom, MonoidHom.toAdditiveLeft_apply_apply, toMul_ofMul,
-    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ClassGroup.equiv_mk]
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ClassGroup.equiv_mk, QuotientGroup.mk'_apply,
+    QuotientGroup.lift_mk]
   -- Changing the fraction field is an isomorphism of `A`-modules on each fractional ideal.
   let g := IsLocalization.algEquiv A⁰ K (FractionRing A)
   refine (classOf_congr ?_ 1).symm
