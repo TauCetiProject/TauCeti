@@ -136,8 +136,7 @@ theorem harmonicOnNhd_doubleLayerKernel (ν : F → F) (y : F) :
 
 /-- **The double-layer potential** `D φ x = ∫ ∂Φ(x - y)/∂ν(y) φ y dσ(y)` of a density `φ`
 against a measure `σ`, for a vector field `ν`, typically the outer normal of a boundary carrying
-the surface measure `σ` (Kress, Definition 6.14). At a point of the boundary it is the boundary
-double-layer operator. -/
+the surface measure `σ` (Kress, Definition 6.14). -/
 def doubleLayerPotential (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F) : ℝ :=
   ∫ y, doubleLayerKernel ν x y * φ y ∂σ
 
