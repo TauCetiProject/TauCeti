@@ -144,9 +144,12 @@ theorem tensorMap_mem_periodInvariants (φ : B →ₐ[F] B) (f : Module.End F V)
   obtain ⟨g', hφ, hf⟩ := hnorm g
   have hcomm : ∀ y : B ⊗[F] V, ρ.periodAction B g (TensorProduct.map φ.toLinearMap f y) =
       TensorProduct.map φ.toLinearMap f (ρ.periodAction B g' y) := fun y ↦ by
-    induction y using TensorProduct.inductionOn with
-    | tmul b v => simp [hφ b, hf v]
-    | add _ _ hy₁ hy₂ => simp [hy₁, hy₂]
+    rw [periodAction_apply, periodAction_apply, TensorProduct.map_map, TensorProduct.map_map]
+    have h₁ : (MulSemiringAction.toAlgHom F B g).toLinearMap ∘ₗ φ.toLinearMap =
+        φ.toLinearMap ∘ₗ (MulSemiringAction.toAlgHom F B g').toLinearMap :=
+      LinearMap.ext fun b ↦ by simp [hφ b]
+    have h₂ : ρ g ∘ₗ f = f ∘ₗ ρ g' := LinearMap.ext hf
+    rw [h₁, h₂]
   rw [hcomm x, hx g']
 
 /-- For a normal subgroup `H ⊴ Γ` and `s : Γ`, the diagonal operator `s ⊗ ρ s` preserves the
@@ -172,7 +175,7 @@ def periodInvariantsEnd (φ : B →ₐ[F] B) (f : Module.End F V)
     (hmem : ∀ x ∈ ρ.periodInvariants B E,
       TensorProduct.map φ.toLinearMap f x ∈ ρ.periodInvariants B E) :
     Module.End E (ρ.periodInvariants B E) :=
-  (ρ.periodInvariants B E).restrictTensorMap φ f hφE hmem
+  (ρ.periodInvariants B E).restrictTensorMap (ρ.periodInvariants B E) φ f hφE hmem
 
 /-- Evaluation of `periodInvariantsEnd` on a period invariant. -/
 @[simp] theorem periodInvariantsEnd_apply_coe (φ : B →ₐ[F] B) (f : Module.End F V)
@@ -181,7 +184,7 @@ def periodInvariantsEnd (φ : B →ₐ[F] B) (f : Module.End F V)
       TensorProduct.map φ.toLinearMap f x ∈ ρ.periodInvariants B E) (x : ρ.periodInvariants B E) :
     (ρ.periodInvariantsEnd B E φ f hφE hmem x : B ⊗[F] V) =
       TensorProduct.map φ.toLinearMap f x :=
-  (ρ.periodInvariants B E).restrictTensorMap_apply_coe φ f hφE hmem x
+  (ρ.periodInvariants B E).restrictTensorMap_apply_coe (ρ.periodInvariants B E) φ f hφE hmem x
 
 /-- When `φ = AlgHom.id F B` and `f : Module.End F V` preserves `D_B(V)`, the `B`-linear extension
 of `ρ.periodInvariantsEnd B E (AlgHom.id F B) f` is `f.baseChange B`. -/

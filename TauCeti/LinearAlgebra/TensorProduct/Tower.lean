@@ -394,33 +394,37 @@ end TauCeti
 
 namespace Submodule
 
-/-- The `E`-linear endomorphism of an `E`-submodule `D ⊆ B ⊗[F] V` obtained by restricting
-`TensorProduct.map ψ.toLinearMap f`, where `ψ : B →ₐ[F] B` fixes `E` pointwise and `ψ ⊗ f`
-preserves `D`. -/
-def restrictTensorMap {F B E V : Type*} [CommSemiring F] [CommSemiring B] [Algebra F B]
-    [AddCommMonoid V] [Module F V] [CommSemiring E] [Algebra E B] [SMulCommClass F E B]
-    (D : Submodule E (B ⊗[F] V)) (ψ : B →ₐ[F] B) (f : Module.End F V)
-    (hψE : ∀ e : E, ψ (algebraMap E B e) = algebraMap E B e)
-    (hmem : ∀ x ∈ D, TensorProduct.map ψ.toLinearMap f x ∈ D) :
-    Module.End E D :=
-  LinearMap.restrict
-    { toFun := TensorProduct.map ψ.toLinearMap f
-      map_add' := map_add _
-      map_smul' := fun e x ↦ by
-        rw [RingHom.id_apply, ← algebraMap_smul B e, ← algebraMap_smul B e,
-          ψ.tensorProduct_map_smul, hψE] }
-    hmem
+/-- The `E`-linear map `D₁ →ₗ[E] D₂` between `E`-submodules `D₁ ⊆ A ⊗[F] U` and `D₂ ⊆ B ⊗[F] V`
+obtained by restricting `TensorProduct.map ψ.toLinearMap f`, where `ψ : A →ₐ[F] B` commutes with
+the `E`-structure maps and `ψ ⊗ f` maps `D₁` into `D₂`. -/
+def restrictTensorMap {F A B E U V : Type*} [CommSemiring F] [CommSemiring A] [Algebra F A]
+    [CommSemiring B] [Algebra F B] [AddCommMonoid U] [Module F U] [AddCommMonoid V] [Module F V]
+    [CommSemiring E] [Algebra E A] [SMulCommClass F E A] [Algebra E B] [SMulCommClass F E B]
+    (D₁ : Submodule E (A ⊗[F] U)) (D₂ : Submodule E (B ⊗[F] V)) (ψ : A →ₐ[F] B) (f : U →ₗ[F] V)
+    (hψE : ∀ e : E, ψ (algebraMap E A e) = algebraMap E B e)
+    (hmem : ∀ x ∈ D₁, TensorProduct.map ψ.toLinearMap f x ∈ D₂) :
+    D₁ →ₗ[E] D₂ :=
+  LinearMap.codRestrict D₂
+    (LinearMap.domRestrict
+      { toFun := TensorProduct.map ψ.toLinearMap f
+        map_add' := map_add _
+        map_smul' := fun e x ↦ by
+          rw [RingHom.id_apply, ← algebraMap_smul A e, ← algebraMap_smul B e,
+            ψ.tensorProduct_map_smul, hψE] }
+      D₁)
+    fun x ↦ hmem x x.property
 
-/-- Evaluation of `restrictTensorMap` on an element of `D`. -/
+/-- Evaluation of `restrictTensorMap` on an element of `D₁`. -/
 @[simp]
-theorem restrictTensorMap_apply_coe {F B E V : Type*} [CommSemiring F] [CommSemiring B]
-    [Algebra F B] [AddCommMonoid V] [Module F V] [CommSemiring E] [Algebra E B]
-    [SMulCommClass F E B] (D : Submodule E (B ⊗[F] V)) (ψ : B →ₐ[F] B) (f : Module.End F V)
-    (hψE : ∀ e : E, ψ (algebraMap E B e) = algebraMap E B e)
-    (hmem : ∀ x ∈ D, TensorProduct.map ψ.toLinearMap f x ∈ D) (x : D) :
-    (D.restrictTensorMap ψ f hψE hmem x : B ⊗[F] V) =
+theorem restrictTensorMap_apply_coe {F A B E U V : Type*} [CommSemiring F] [CommSemiring A]
+    [Algebra F A] [CommSemiring B] [Algebra F B] [AddCommMonoid U] [Module F U] [AddCommMonoid V]
+    [Module F V] [CommSemiring E] [Algebra E A] [SMulCommClass F E A] [Algebra E B]
+    [SMulCommClass F E B] (D₁ : Submodule E (A ⊗[F] U)) (D₂ : Submodule E (B ⊗[F] V))
+    (ψ : A →ₐ[F] B) (f : U →ₗ[F] V) (hψE : ∀ e : E, ψ (algebraMap E A e) = algebraMap E B e)
+    (hmem : ∀ x ∈ D₁, TensorProduct.map ψ.toLinearMap f x ∈ D₂) (x : D₁) :
+    (D₁.restrictTensorMap D₂ ψ f hψE hmem x : B ⊗[F] V) =
       TensorProduct.map ψ.toLinearMap f x :=
-  LinearMap.coe_restrict_apply hmem x
+  (rfl)
 
 /-- When `φ ⊗ 1` restricts to `T : Module.End ℕ D` on an `E`-submodule `D ⊆ B ⊗[F] V`, every
 natural power `T ^ k` acts on `D` as `(φ ^ k) ⊗ 1`. -/
@@ -434,9 +438,9 @@ theorem pow_apply_coe_eq_tensorMap_pow {F B E V : Type*} [CommSemiring F] [CommS
       (TensorProduct.map φ.toLinearMap LinearMap.id) := hT
   have hmap : TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ k =
       TensorProduct.map (φ ^ k).toLinearMap LinearMap.id := by
-    rw [TensorProduct.map_pow]
-    ext b v
-    simp [pow_apply_eq_iterate]
+    rw [TensorProduct.map_pow, ← Module.End.one_eq_id, one_pow]
+    exact congrArg (TensorProduct.map · LinearMap.id) <|
+      LinearMap.ext fun b ↦ by simp [pow_apply_eq_iterate]
   rw [← hmap, pow_apply_eq_iterate, pow_apply_eq_iterate]
   exact hsc.iterate_right k x
 

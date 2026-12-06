@@ -158,9 +158,7 @@ variable (B) in
 theorem periodAction_tensorMap_eq_tensorMap_comp (ψ : B →ₐ[F] B) (g : G) (x : B ⊗[F] V) :
     ρ.periodAction B g (TensorProduct.map ψ.toLinearMap LinearMap.id x) =
       TensorProduct.map ((MulSemiringAction.toAlgHom F B g).comp ψ).toLinearMap (ρ g) x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b v => simp
-  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
+  rw [periodAction_apply, TensorProduct.map_map, LinearMap.comp_id, AlgHom.comp_toLinearMap]
 
 variable (B) in
 /-- Restricting the period action `ρ.periodAction B` to a `G`-invariant `E`-submodule `D` defines
@@ -168,12 +166,11 @@ a monoid homomorphism `G →* Module.End ℕ D`. -/
 def periodActionRestrictHom {E : Type*} [CommSemiring E] [Algebra E B] [SMulCommClass F E B]
     (D : Submodule E (B ⊗[F] V)) (hG : ∀ (g : G), ∀ x ∈ D, ρ.periodAction B g x ∈ D) :
     G →* Module.End ℕ D where
-  toFun g :=
-    { toFun := fun x ↦ ⟨ρ.periodAction B g x, hG g _ x.property⟩
-      map_add' := fun _ _ ↦ Subtype.ext <| map_add _ _ _
-      map_smul' := fun _ _ ↦ Subtype.ext <| by simp }
-  map_one' := LinearMap.ext fun _ ↦ Subtype.ext <| ρ.periodAction_one_apply _
-  map_mul' g₁ g₂ := LinearMap.ext fun _ ↦ Subtype.ext <| ρ.periodAction_mul_apply g₁ g₂ _
+  toFun g := (ρ.periodAction B g).toAddMonoidHom.toNatLinearMap.restrict
+    (p := D.restrictScalars ℕ) (q := D.restrictScalars ℕ) (fun x hx ↦ hG g x hx)
+  map_one' := LinearMap.ext fun x ↦ Subtype.ext <| ρ.periodAction_one_apply (x : B ⊗[F] V)
+  map_mul' g₁ g₂ :=
+    LinearMap.ext fun x ↦ Subtype.ext <| ρ.periodAction_mul_apply g₁ g₂ (x : B ⊗[F] V)
 
 variable (B) in
 /-- Evaluation of `periodActionRestrictHom` on an element of `D`. -/
@@ -181,8 +178,7 @@ variable (B) in
 theorem periodActionRestrictHom_apply_coe {E : Type*} [CommSemiring E] [Algebra E B]
     [SMulCommClass F E B] (D : Submodule E (B ⊗[F] V))
     (hG : ∀ (g : G), ∀ x ∈ D, ρ.periodAction B g x ∈ D) (g : G) (x : D) :
-    (ρ.periodActionRestrictHom B D hG g x : B ⊗[F] V) = ρ.periodAction B g x := by
-  simp [periodActionRestrictHom]
+    (ρ.periodActionRestrictHom B D hG g x : B ⊗[F] V) = ρ.periodAction B g x := by rfl
 
 variable (B) in
 /-- The diagonal period action on `B ⊗[F] V`, packaged as an `F`-linear representation of `G`. -/
