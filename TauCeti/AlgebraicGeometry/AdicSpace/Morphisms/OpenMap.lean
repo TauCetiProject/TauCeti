@@ -75,8 +75,7 @@ theorem IsEtaleLocalDescription.isOpenMap {f : Y ⟶ X} (hf : IsEtaleLocalDescri
     ((isEtaleLocalDescription_iff f).mp hf).2.2 y
   -- the image of `s ∩ range u` is the image of `u⁻¹(s)` under `i ∘ g ∘ j`, which is open
   have hcomp : f.hom.base ∘ u.hom.base = i.hom.base ∘ g.hom.base ∘ j.hom.base := by
-    rw [← comp_hom_base, hfac, comp_hom_base, comp_hom_base]
-    rfl
+    rw [← comp_hom_base, hfac, comp_hom_base, comp_hom_base, Function.comp_assoc]
   refine ⟨f.hom.base '' (u.hom.base '' (u.hom.base ⁻¹' s)),
     (Set.image_mono (Set.image_preimage_subset _ _)), ?_, ⟨u.hom.base x, ⟨x, hys, rfl⟩, rfl⟩⟩
   rw [← Set.image_comp, hcomp]

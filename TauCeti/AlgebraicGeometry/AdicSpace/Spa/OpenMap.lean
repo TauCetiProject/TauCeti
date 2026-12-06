@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Torsor
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Pi
 import TauCeti.RingTheory.Etale.Torsor.Splitting
 import TauCeti.RingTheory.Huber.ModuleTopology.FiniteAlgebra
 
@@ -37,18 +38,14 @@ topology. Then:
 Each factor `P ⧸ (1 - e_j)` receives an `A`-algebra map `σ_j` from `B`, and the composite of
 `Spa(σ_j)` with `Spa(B, B⁺) → Spa(A, A⁺)` is the composite of the two open maps above. Every point
 of `Spa(B, B⁺)` is of the form `Spa(σ_j)(w)`: its support lies under a prime of the faithfully flat
-`B`-algebra `P ⊗[A] B`, hence under a prime of some factor, and points of valuation spectra lift
-along primes lying over their supports
-(`TauCeti.ValuationSpectrum.exists_comap_evalRingHom_comp_eq_of_faithfullyFlat`). Since a map
-`f` is open as soon as `f ∘ g` is open for a continuous surjection `g`, here from the disjoint
-union of the spectra of the factors, `Spa(B, B⁺) → Spa(A, A⁺)` is open.
+`B`-algebra `P ⊗[A] B`, so it lifts to `Spv (P ⊗[A] B)`
+(`TauCeti.ValuationSpectrum.comap_surjective_iff`) and from there to some factor
+(`TauCeti.ValuationSpectrum.exists_comap_evalRingHom_eq`). Since a map `f` is open as soon as
+`f ∘ g` is open for a continuous surjection `g`, here from the disjoint union of the spectra of the
+factors, `Spa(B, B⁺) → Spa(A, A⁺)` is open.
 
 ## Main results
 
-* `TauCeti.ValuationSpectrum.exists_comap_evalRingHom_comp_eq_of_faithfullyFlat`: points of `Spv B`
-  lift to a factor of a faithfully flat base change `P ⊗[A] B` that splits as a finite product.
-* `TauCeti.ValuationSpectrum.isOpenEmbedding_spaComap_quotientMk_of_isIdempotentElem`: the
-  quotient by `1 - e`, for an idempotent `e`, induces an open embedding of sub-unit loci.
 * `TauCeti.Huber.Pair.Hom.IsFiniteEtale.isOpenMap_spaComap`: over a Tate ring, a finite étale
   morphism of Huber pairs is open on adic spectra.
 
@@ -66,69 +63,6 @@ open Topology _root_.Algebra.TensorProduct
 open scoped TensorProduct
 
 namespace TauCeti
-
-namespace ValuationSpectrum
-
-/-- **Points lift to a factor of a split faithfully flat base change.** Let `P` be a faithfully flat
-`A`-algebra and `ψ : P ⊗[A] B ≃+* ∏ j, R j` a ring isomorphism onto a finite product. Then every
-point of `Spv B` is the pullback of a point of some `Spv (R j)` along
-`B → P ⊗[A] B → ∏ j, R j → R j`. -/
-theorem exists_comap_evalRingHom_comp_eq_of_faithfullyFlat {A B P : Type*} [CommRing A]
-    [CommRing B] [CommRing P] [Algebra A B] [Algebra A P] [Module.FaithfullyFlat A P]
-    {ι : Type*} [Finite ι] {R : ι → Type*} [∀ j, CommRing (R j)] (ψ : P ⊗[A] B ≃+* ∀ j, R j)
-    (y : Spv B) :
-    ∃ j, ∃ w : Spv (R j), comap ((Pi.evalRingHom R j).comp
-      ((ψ : P ⊗[A] B →+* ∀ j, R j).comp (includeRight : B →ₐ[A] P ⊗[A] B).toRingHom)) w = y := by
-  -- `Spec (P ⊗[A] B) → Spec B` is surjective, as the base change of `Spec P → Spec A`
-  have hincl : Function.Surjective
-      (PrimeSpectrum.comap (includeRight : B →ₐ[A] P ⊗[A] B).toRingHom) := by
-    let c := _root_.Algebra.TensorProduct.comm A B P
-    have hcomm : (includeRight : B →ₐ[A] P ⊗[A] B).toRingHom =
-        (c : B ⊗[A] P →+* P ⊗[A] B).comp (algebraMap B (B ⊗[A] P)) := by
-      ext b
-      simp [c]
-    rw [hcomm, PrimeSpectrum.comap_comp]
-    exact PrimeSpectrum.comap_surjective_of_faithfullyFlat.comp
-      (PrimeSpectrum.comapEquiv c.toRingEquiv).symm.surjective
-  have hf : Function.Surjective (PrimeSpectrum.comap
-      ((ψ : P ⊗[A] B →+* ∀ j, R j).comp (includeRight : B →ₐ[A] P ⊗[A] B).toRingHom)) := by
-    rw [PrimeSpectrum.comap_comp]
-    exact hincl.comp (PrimeSpectrum.comapEquiv ψ).symm.surjective
-  -- the support of `y` lies under a prime of some factor, and `y` lifts along that prime
-  have hp : suppFun y ∈ ⋃ j, Set.range (PrimeSpectrum.comap ((Pi.evalRingHom R j).comp
-      ((ψ : P ⊗[A] B →+* ∀ j, R j).comp (includeRight : B →ₐ[A] P ⊗[A] B).toRingHom))) := by
-    rw [PrimeSpectrum.iUnion_range_comap_comp_evalRingHom, hf.range_eq]
-    trivial
-  obtain ⟨j, q, hq⟩ := Set.mem_iUnion.mp hp
-  obtain ⟨w, -, hw⟩ := exists_supp_eq_comap_eq _ y q.asIdeal
-    (by rw [← suppFun_asIdeal, ← hq]; rfl)
-  exact ⟨j, w, hw⟩
-
-variable {A : Type*} [CommRing A] [TopologicalSpace A]
-
-/-- **The quotient by an idempotent is an open embedding of sub-unit loci.** For an idempotent `e`
-of `A` and a subring `A⁺`, the map induced by `A → A ⧸ (1 - e)` with the image plus ring is an open
-embedding. Its image is the clopen set of points at which `e` does not vanish. -/
-theorem isOpenEmbedding_spaComap_quotientMk_of_isIdempotentElem {e : A} (he : IsIdempotentElem e)
-    (Aplus : Subring A) :
-    IsOpenEmbedding (spaComap (Ideal.Quotient.mk (Ideal.span {1 - e})) continuous_quotient_mk'
-      Aplus (Aplus.map (Ideal.Quotient.mk (Ideal.span {1 - e})))
-      (fun a ha ↦ (Subring.mem_map (f := Ideal.Quotient.mk _)).mpr ⟨a, ha, rfl⟩)) := by
-  refine ⟨isEmbedding_spaComap_quotientMk _ Aplus, ?_⟩
-  rw [range_spaComap_quotientMk]
-  -- the locus where `1 - e` vanishes is the complement of the closed locus where `e` vanishes
-  convert (isClosed_support_locus Aplus (Ideal.span {e})).isOpen_compl using 1
-  ext v
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_compl_iff,
-    Ideal.span_singleton_le_iff_mem]
-  have hprod : e * (1 - e) ∈ v.val.supp := by
-    rw [mul_sub, mul_one, he.eq, sub_self]
-    exact zero_mem _
-  refine ⟨fun h he' ↦ v.val.supp.ne_top_iff_one.mp Ideal.IsPrime.ne_top' ?_,
-    fun h ↦ (Ideal.IsPrime.mem_or_mem inferInstance hprod).resolve_left h⟩
-  simpa using add_mem he' h
-
-end ValuationSpectrum
 
 namespace Huber.Pair.Hom
 
@@ -216,11 +150,31 @@ theorem IsFiniteEtale.isOpenMap_spaComap {φ : Hom S T} (hφ : φ.IsFiniteEtale)
   have : IsModuleTopology A P := ⟨rfl⟩
   have : IsTopologicalRing P := IsModuleTopology.isTopologicalRing A P
   have : IsTateRing P := IsTateRing.of_isModuleTopology (A := A)
+  -- `Spec (P ⊗[A] B) → Spec B` is surjective, as the base change of `Spec P → Spec A`
+  have hincl : Function.Surjective
+      (PrimeSpectrum.comap (includeRight : B →ₐ[A] P ⊗[A] B).toRingHom) := by
+    let c := _root_.Algebra.TensorProduct.comm A B P
+    have hcomm : (includeRight : B →ₐ[A] P ⊗[A] B).toRingHom =
+        (c : B ⊗[A] P →+* P ⊗[A] B).comp (algebraMap B (B ⊗[A] P)) := by
+      ext b
+      simp [c]
+    rw [hcomm, PrimeSpectrum.comap_comp]
+    exact PrimeSpectrum.comap_surjective_of_faithfullyFlat.comp
+      (PrimeSpectrum.comapEquiv c.toRingEquiv).symm.surjective
+  have hf : Function.Surjective (PrimeSpectrum.comap
+      ((ψ.toRingEquiv : P ⊗[A] B →+* ∀ j, P ⧸ Ideal.span {1 - e j}).comp
+        (includeRight : B →ₐ[A] P ⊗[A] B).toRingHom)) := by
+    rw [PrimeSpectrum.comap_comp]
+    exact hincl.comp (PrimeSpectrum.comapEquiv ψ.toRingEquiv).symm.surjective
   refine isOpenMap_spaComap_of_forall_exists_comap_eq hφA (hφA ▸ hφ.plus_eq)
     (isOpenMap_spaComap_of_isFiniteEtaleTorsor (G := G)
       (Pair.finiteAlgebra.algebraHom_toRingHom S P) (Pair.finiteAlgebra_plus S P)) he
     (fun j ↦ (Pi.evalAlgHom A _ j).comp ((ψ.restrictScalars A).toAlgHom.comp includeRight))
-    fun y ↦ exists_comap_evalRingHom_comp_eq_of_faithfullyFlat ψ.toRingEquiv y
+    fun y ↦ ?_
+  -- `y` lifts to `Spv (P ⊗[A] B)`, and from there to a factor of the product
+  obtain ⟨v, rfl⟩ := (comap_surjective_iff _).mpr hf y
+  obtain ⟨j, w, rfl⟩ := exists_comap_evalRingHom_eq v
+  exact ⟨j, w, by rw [comap_comap]; exact congrArg (comap · w) (RingHom.ext fun _ ↦ by simp)⟩
 
 end Huber.Pair.Hom
 
