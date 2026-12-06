@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 
 /-!
 # The adjacency spectrum of the path
@@ -126,21 +127,10 @@ theorem adjSpectrum_pathGraph (n : ℕ) :
     refine mem_spectrum_iff_exists_mulVec_eq_smul.2
       ⟨pathSinVec n (j + 1), pathSinVec_ne_zero (by omega) hj, ?_⟩
     simpa [hg, Nat.cast_add, Nat.cast_one] using adjMatrix_pathGraph_mulVec_pathSinVec n (j + 1)
-  have hinj : ∀ a ∈ Multiset.range n, ∀ b ∈ Multiset.range n, g a = g b → a = b := by
-    intro a ha b hb hab
-    rw [Multiset.mem_range] at ha hb
-    have hn : (0 : ℝ) < n + 1 := by positivity
-    have hI {k : ℕ} (hk : k < n) : π * ((k : ℝ) + 1) / (n + 1) ∈ Set.Icc 0 π := by
-      refine ⟨by positivity, ?_⟩
-      rw [div_le_iff₀ hn]
-      have : (k : ℝ) + 1 ≤ n + 1 := by exact_mod_cast Nat.succ_le_succ hk.le
-      nlinarith [pi_pos]
-    have hc : cos (π * ((a : ℝ) + 1) / (n + 1)) = cos (π * ((b : ℝ) + 1) / (n + 1)) := by
-      simp only [hg] at hab; linarith
-    have := injOn_cos (hI ha) (hI hb) hc
-    rw [div_left_inj₀ hn.ne', mul_right_inj' pi_pos.ne'] at this
-    exact_mod_cast (by linarith : (a : ℝ) = b)
-  have hnodup : ((Multiset.range n).map g).Nodup := (Multiset.nodup_range n).map_on hinj
+  have hnodup : ((Multiset.range n).map g).Nodup := by
+    have h := (Polynomial.Chebyshev.roots_U_real_nodup n).map
+      (mul_right_injective₀ (by norm_num : (2 : ℝ) ≠ 0))
+    simpa [Multiset.map_map, Function.comp_def, g, mul_comm π] using h
   symm
   refine Multiset.eq_of_le_of_card_le ((Multiset.le_iff_subset hnodup).2 ?_) (by simp)
   intro θ hθ
