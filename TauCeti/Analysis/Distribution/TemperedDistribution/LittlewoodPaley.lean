@@ -119,10 +119,14 @@ blocks `Δⱼ u`.
   nonzero blocks is their sum.
 * `TemperedDistribution.littlewoodPaleyBlock_eq_sum_Ico_of_hasSum`: the block `Δₖ` of a series
   whose terms have `Δₖ uⱼ = 0` unless `k - L ≤ j < k + L` is the finite sum over that window.
-* `TemperedDistribution.littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero` and
-  `TemperedDistribution.sum_Icc_littlewoodPaleyBlock_compL_littlewoodPaleyBlock`: almost
-  orthogonality with width two, and the three neighbouring blocks reproducing `Δⱼ`, when
-  `φ.rOut ≤ 2 φ.rIn`.
+* `TemperedDistribution.littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero`:
+  blocks whose pieces have disjoint supports compose to zero.
+* `TemperedDistribution.littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero`: almost
+  orthogonality with width two between the blocks of `φ` and `φ'` when `φ.rOut ≤ 2 φ'.rIn`, and,
+  when `φ.rOut ≤ 2 φ.rIn`,
+  `TemperedDistribution.littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_or` and
+  `TemperedDistribution.sum_Icc_littlewoodPaleyBlock_compL_littlewoodPaleyBlock`: `Δⱼ Δₖ = 0` for
+  `|j - k| ≥ 2`, and the three neighbouring blocks reproducing `Δⱼ`.
 * `TemperedDistribution.exists_littlewoodPaleyBlock_compL_eq_zero`: almost orthogonality, also
   between the blocks of two bump functions, and
   `TemperedDistribution.exists_sum_littlewoodPaleyBlock_littlewoodPaleyBlock`,
@@ -500,6 +504,21 @@ theorem littlewoodPaleyBlock_compL_littlewoodPaleyBlock (φ' : ContDiffBump (0 :
   funext ξ
   simp [mul_comm]
 
+/-- **Disjoint pieces give orthogonal blocks.** If the piece `ψⱼ` of `φ` and the piece `ψ'ₖ` of
+`φ'` have disjoint supports, then `Δⱼ Δ'ₖ = Δ'ₖ Δⱼ = 0`, where `Δ` and `Δ'` are the blocks built
+from `φ` and `φ'`. -/
+theorem littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero
+    (φ' : ContDiffBump (0 : E)) {j k : ℕ}
+    (h : ∀ ξ, φ.inhomogeneousLittlewoodPaley j ξ * φ'.inhomogeneousLittlewoodPaley k ξ = 0) :
+    littlewoodPaleyBlock F φ j ∘L littlewoodPaleyBlock F φ' k = 0 ∧
+      littlewoodPaleyBlock F φ' k ∘L littlewoodPaleyBlock F φ j = 0 := by
+  refine ⟨?_, ?_⟩
+  · simp_rw [littlewoodPaleyBlock_compL_littlewoodPaleyBlock, h, Complex.ofReal_zero,
+      fourierMultiplierCLM_const, zero_smul]
+  · simp_rw [littlewoodPaleyBlock_compL_littlewoodPaleyBlock,
+      mul_comm _ (φ.inhomogeneousLittlewoodPaley j _), h, Complex.ofReal_zero,
+      fourierMultiplierCLM_const, zero_smul]
+
 /-- **Almost orthogonality of the Littlewood–Paley blocks.** For two bump functions `φ` and `φ'`,
 there is `L` such that `Δⱼ Δ'ₖ = Δ'ₖ Δⱼ = 0` whenever `j + L ≤ k`, where `Δ` and `Δ'` are the
 blocks built from `φ` and `φ'`. For `φ' = φ` this is the almost orthogonality of the blocks of a
@@ -507,32 +526,28 @@ single partition. -/
 theorem exists_littlewoodPaleyBlock_compL_eq_zero (φ' : ContDiffBump (0 : E)) :
     ∃ L : ℕ, ∀ j k : ℕ, j + L ≤ k →
       littlewoodPaleyBlock F φ j ∘L littlewoodPaleyBlock F φ' k = 0 ∧
-        littlewoodPaleyBlock F φ' k ∘L littlewoodPaleyBlock F φ j = 0 := by
-  obtain ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ'
-  refine ⟨L, fun j k hjk ↦ ⟨?_, ?_⟩⟩
-  · simp_rw [littlewoodPaleyBlock_compL_littlewoodPaleyBlock, hL j k hjk, Complex.ofReal_zero,
-      fourierMultiplierCLM_const, zero_smul]
-  · simp_rw [littlewoodPaleyBlock_compL_littlewoodPaleyBlock,
-      mul_comm _ (φ.inhomogeneousLittlewoodPaley j _), hL j k hjk, Complex.ofReal_zero,
-      fourierMultiplierCLM_const, zero_smul]
+        littlewoodPaleyBlock F φ' k ∘L littlewoodPaleyBlock F φ j = 0 :=
+  let ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ'
+  ⟨L, fun j k hjk ↦
+    littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ' (hL j k hjk)⟩
 
-/-- **Almost orthogonality with width two.** If `φ.rOut ≤ 2 φ.rIn`, as for a bump function equal
-to `1` on the ball of radius `1` and supported in the ball of radius `2`, then `Δⱼ Δₖ = 0` whenever
-`|j - k| ≥ 2`. -/
-theorem littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero (hφ : φ.rOut ≤ 2 * φ.rIn)
+/-- **Almost orthogonality with width two.** If `φ.rOut ≤ 2 φ'.rIn`, then `Δⱼ Δ'ₖ = Δ'ₖ Δⱼ = 0`
+whenever `j + 2 ≤ k`, where `Δ` and `Δ'` are the blocks built from `φ` and `φ'`. -/
+theorem littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero (φ' : ContDiffBump (0 : E))
+    (h : φ.rOut ≤ 2 * φ'.rIn) {j k : ℕ} (hjk : j + 2 ≤ k) :
+    littlewoodPaleyBlock F φ j ∘L littlewoodPaleyBlock F φ' k = 0 ∧
+      littlewoodPaleyBlock F φ' k ∘L littlewoodPaleyBlock F φ j = 0 :=
+  littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ'
+    (φ.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero φ' h hjk)
+
+/-- **Almost orthogonality of a single partition with width two.** If `φ.rOut ≤ 2 φ.rIn`, as for a
+bump function equal to `1` on the ball of radius `1` and supported in the ball of radius `2`, then
+`Δⱼ Δₖ = 0` whenever `|j - k| ≥ 2`. -/
+theorem littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_or (hφ : φ.rOut ≤ 2 * φ.rIn)
     {j k : ℕ} (hjk : j + 2 ≤ k ∨ k + 2 ≤ j) :
-    littlewoodPaleyBlock F φ j ∘L littlewoodPaleyBlock F φ k = 0 := by
-  have hzero : (fun ξ ↦ ((φ.inhomogeneousLittlewoodPaley j ξ *
-      φ.inhomogeneousLittlewoodPaley k ξ : ℝ) : ℂ)) = fun _ ↦ 0 := by
-    funext ξ
-    rcases hjk with hjk | hjk
-    · rw [φ.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero φ hφ hjk,
-        Complex.ofReal_zero]
-    · rw [mul_comm,
-        φ.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero φ hφ hjk,
-        Complex.ofReal_zero]
-  rw [littlewoodPaleyBlock_compL_littlewoodPaleyBlock, hzero, fourierMultiplierCLM_const,
-    zero_smul]
+    littlewoodPaleyBlock F φ j ∘L littlewoodPaleyBlock F φ k = 0 :=
+  (littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ
+    (φ.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero_of_or hφ hjk)).1
 
 variable (F) in
 /-- The **enlarged Littlewood–Paley block** `Δ'ⱼ u = 𝓕⁻ (Ψⱼ • 𝓕 u)` of width `L`, the Fourier

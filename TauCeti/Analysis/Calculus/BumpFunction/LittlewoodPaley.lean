@@ -50,7 +50,8 @@ For the inhomogeneous partition `ψ₀ = φ, ψ₁, ψ₂, …` summing to `1` o
 * `ContDiffBump.exists_apply_zpow_inv_smul_mul_littlewoodPaley_eq_zero`: the low-pass symbol
   `φ (2^{-j} ·)` misses the cutoffs `ψ'ₖ` with `k ≥ j + L`.
 * `ContDiffBump.littlewoodPaley_mul_littlewoodPaley_eq_zero`: if `φ.rOut ≤ 2 φ'.rIn`, then
-  `ψⱼ ψ'ₖ = 0` for `j + 2 ≤ k`; for `φ' = φ`, only neighbouring cutoffs meet.
+  `ψⱼ ψ'ₖ = 0` for `j + 2 ≤ k`; for `φ' = φ`, only neighbouring cutoffs meet
+  (`ContDiffBump.littlewoodPaley_mul_littlewoodPaley_eq_zero_of_two_le_abs`).
 * `ContDiffBump.exists_littlewoodPaley_mul_eq_zero`: finite overlap of the cutoffs, also between
   the cutoffs of two bump functions, so that `ContDiffBump.exists_sum_sq_littlewoodPaley_le`:
   `∑ⱼ ψⱼ ξ ²` is bounded uniformly in `ξ` and in the set of indices, and
@@ -329,6 +330,16 @@ theorem littlewoodPaley_mul_littlewoodPaley_eq_zero (φ' : ContDiffBump (0 : E))
     (by rwa [pow_one])
     (fun _ ↦ φ.littlewoodPaley_eq_zero_of_le_norm) (fun _ ↦ φ'.littlewoodPaley_eq_zero_of_norm_le)
     (by push_cast; omega) ξ
+
+/-- **Only neighbouring cutoffs meet.** If `φ.rOut ≤ 2 φ.rIn`, then `ψⱼ ψₖ = 0` whenever
+`|j - k| ≥ 2`. -/
+theorem littlewoodPaley_mul_littlewoodPaley_eq_zero_of_two_le_abs (h : φ.rOut ≤ 2 * φ.rIn)
+    {j k : ℤ} (hjk : 2 ≤ |j - k|) (ξ : E) :
+    φ.littlewoodPaley j ξ * φ.littlewoodPaley k ξ = 0 := by
+  rcases le_abs'.1 hjk with hjk | hjk
+  · exact φ.littlewoodPaley_mul_littlewoodPaley_eq_zero φ h (by omega) ξ
+  · rw [mul_comm]
+    exact φ.littlewoodPaley_mul_littlewoodPaley_eq_zero φ h (by omega) ξ
 
 /-- **Bounded overlap of the dyadic cutoffs.** There is `L`, depending only on `φ`, such that at
 every `ξ` at most `L` cutoffs `ψⱼ` are nonzero, over any finite set of indices. -/
