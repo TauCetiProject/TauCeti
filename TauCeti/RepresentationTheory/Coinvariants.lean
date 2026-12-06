@@ -578,7 +578,11 @@ theorem toCoinvariantsHomEquiv_comp {X Y Y' : Rep k G}
     toCoinvariantsHomEquiv S hY' (f ≫ g) = toCoinvariantsHomEquiv S hY f ≫ g := by
   simp [toCoinvariantsHomEquiv_apply]
 
-/-- Naturality of `(Rep.toCoinvariantsHomEquiv).symm` in the source representation `X`. -/
+/-- Naturality of `(Rep.toCoinvariantsHomEquiv).symm` in the source representation `X`.
+Here `Rep.resMap (QuotientGroup.mk' S) ((Rep.quotientToCoinvariantsFunctor k S).map f)` is used as
+a morphism `X'.toCoinvariants S ⟶ X.toCoinvariants S` via the definitional equality
+`Rep.res (QuotientGroup.mk' S) (X.quotientToCoinvariants S) = X.toCoinvariants S`
+(`Rep.resOfQuotientIso` is `Iso.refl _`). -/
 theorem toCoinvariantsHomEquiv_symm_comp {X' X Y : Rep k G}
     (hY : ∀ s : S, Y.ρ s = LinearMap.id) (f : X' ⟶ X) (g : X ⟶ Y) :
     (toCoinvariantsHomEquiv S hY).symm (f ≫ g) =
@@ -586,30 +590,19 @@ theorem toCoinvariantsHomEquiv_symm_comp {X' X Y : Rep k G}
         (toCoinvariantsHomEquiv S hY).symm g := by
   refine ((toCoinvariantsHomEquiv S hY).symm_apply_eq).2 ?_
   apply Rep.hom_ext
-  apply IntertwiningMap.ext
   ext x
+  -- Both `Rep.resMap (mk' S) ((quotientToCoinvariantsFunctor k S).map f)` and `Coinvariants.map`
+  -- have the same underlying linear map on `Coinvariants (X'.ρ.comp S.subtype)`.
   have hmk :
       (Rep.resMap (QuotientGroup.mk' S) ((Rep.quotientToCoinvariantsFunctor k S).map f)).hom
           (Coinvariants.mk (X'.ρ.comp S.subtype) x) =
         Coinvariants.mk (X.ρ.comp S.subtype) (f.hom x) :=
     Coinvariants.map_mk _ x
-  calc
-    (f ≫ g).hom.toLinearMap x = g.hom (f.hom x) := by
-      simp [Rep.hom_comp]
-    _ = ((toCoinvariantsHomEquiv S hY).symm g).hom
-          (Coinvariants.mk (X.ρ.comp S.subtype) (f.hom x)) :=
-      (toCoinvariantsHomEquiv_symm_apply_hom_mk S hY g (f.hom x)).symm
-    _ = ((toCoinvariantsHomEquiv S hY).symm g).hom
-          ((Rep.resMap (QuotientGroup.mk' S)
-            ((Rep.quotientToCoinvariantsFunctor k S).map f)).hom
-            (Coinvariants.mk (X'.ρ.comp S.subtype) x)) := by
-      rw [hmk]
-    _ = (toCoinvariantsHomEquiv S hY
-          (Rep.resMap (QuotientGroup.mk' S) ((Rep.quotientToCoinvariantsFunctor k S).map f) ≫
-            (toCoinvariantsHomEquiv S hY).symm g)).hom.toLinearMap x :=
-      (toCoinvariantsHomEquiv_apply_hom_apply S hY
-        (Rep.resMap (QuotientGroup.mk' S) ((Rep.quotientToCoinvariantsFunctor k S).map f) ≫
-          (toCoinvariantsHomEquiv S hY).symm g) x).symm
+  refine (toCoinvariantsHomEquiv_symm_apply_hom_mk S hY g (f.hom x)).symm.trans ?_
+  rw [← hmk]
+  exact (toCoinvariantsHomEquiv_apply_hom_apply S hY
+    (Rep.resMap (QuotientGroup.mk' S) ((Rep.quotientToCoinvariantsFunctor k S).map f) ≫
+      (toCoinvariantsHomEquiv S hY).symm g) x).symm
 
 /-- Naturality of `(Rep.toCoinvariantsHomEquiv).symm` in the target representation `Y`. -/
 theorem toCoinvariantsHomEquiv_symm_comp_right {X Y Y' : Rep k G}
@@ -617,6 +610,12 @@ theorem toCoinvariantsHomEquiv_symm_comp_right {X Y Y' : Rep k G}
     (f : X ⟶ Y) (g : Y ⟶ Y') :
     (toCoinvariantsHomEquiv S hY').symm (f ≫ g) = (toCoinvariantsHomEquiv S hY).symm f ≫ g := by
   rw [Equiv.symm_apply_eq, toCoinvariantsHomEquiv_comp S hY hY', Equiv.apply_symm_apply]
+
+/-- Restriction of a `G ⧸ S`-representation along `QuotientGroup.mk' S` is trivial on `S`. -/
+theorem res_mk'_ρ_eq_id (Z : Rep k (G ⧸ S)) (s : S) :
+    (Rep.res (QuotientGroup.mk' S) Z).ρ s = LinearMap.id := by
+  have hs : (s.val : G ⧸ S) = 1 := (QuotientGroup.eq_one_iff s.val).mpr s.property
+  simp [hs, Module.End.one_eq_id]
 
 /-- Universal property of `S`-coinvariants as a `G ⧸ S`-representation: morphisms
 `X.quotientToCoinvariants S ⟶ Z` in `Rep k (G ⧸ S)` correspond bijectively to morphisms
@@ -627,9 +626,7 @@ noncomputable def quotientToCoinvariantsHomEquiv (X : Rep k G) (Z : Rep k (G ⧸
   letI := Rep.full_res (k := k) (QuotientGroup.mk' S) (QuotientGroup.mk'_surjective S)
   (Functor.FullyFaithful.ofFullyFaithful
     (Rep.resFunctor (k := k) (QuotientGroup.mk' S))).homEquiv.trans
-    (toCoinvariantsHomEquiv S fun s ↦ by
-      have hs : (s.val : G ⧸ S) = 1 := (QuotientGroup.eq_one_iff s.val).mpr s.property
-      simp [hs, Module.End.one_eq_id])
+    (toCoinvariantsHomEquiv S (res_mk'_ρ_eq_id S Z))
 
 /-- Forward direction of `Rep.quotientToCoinvariantsHomEquiv` on a vector `x`. -/
 @[simp]
@@ -637,10 +634,7 @@ theorem quotientToCoinvariantsHomEquiv_apply_hom_apply (X : Rep k G) (Z : Rep k 
     (f : X.quotientToCoinvariants S ⟶ Z) (x : X) :
     (quotientToCoinvariantsHomEquiv S X Z f).hom x =
       f.hom (Coinvariants.mk (X.ρ.comp S.subtype) x) :=
-  (toCoinvariantsHomEquiv_apply_hom_apply S
-    (fun s ↦ by
-      have hs : (s.val : G ⧸ S) = 1 := (QuotientGroup.eq_one_iff s.val).mpr s.property
-      simp [hs, Module.End.one_eq_id])
+  (toCoinvariantsHomEquiv_apply_hom_apply S (res_mk'_ρ_eq_id S Z)
     (Rep.resMap (QuotientGroup.mk' S) f) x).trans
     (Rep.resMap_hom_apply (f := QuotientGroup.mk' S) f _)
 
@@ -651,16 +645,13 @@ theorem quotientToCoinvariantsHomEquiv_symm_apply_hom_mk (X : Rep k G) (Z : Rep 
     ((quotientToCoinvariantsHomEquiv S X Z).symm f).hom
         (Coinvariants.mk (X.ρ.comp S.subtype) x) = f.hom x := by
   have := Rep.full_res (k := k) (QuotientGroup.mk' S) (QuotientGroup.mk'_surjective S)
-  have htriv : ∀ s : S, (Rep.res (QuotientGroup.mk' S) Z).ρ s = LinearMap.id := fun s ↦ by
-    have hs : (s.val : G ⧸ S) = 1 := (QuotientGroup.eq_one_iff s.val).mpr s.property
-    simp [hs, Module.End.one_eq_id]
   have hmap :
       Rep.resMap (QuotientGroup.mk' S) ((quotientToCoinvariantsHomEquiv S X Z).symm f) =
-        (toCoinvariantsHomEquiv S htriv).symm f :=
+        (toCoinvariantsHomEquiv S (res_mk'_ρ_eq_id S Z)).symm f :=
     (Functor.FullyFaithful.ofFullyFaithful
       (Rep.resFunctor (k := k) (QuotientGroup.mk' S))).map_preimage _
   rw [← Rep.resMap_hom_apply (f := QuotientGroup.mk' S), hmap]
-  exact toCoinvariantsHomEquiv_symm_apply_hom_mk S htriv f x
+  exact toCoinvariantsHomEquiv_symm_apply_hom_mk S (res_mk'_ρ_eq_id S Z) f x
 
 /-- Naturality of `Rep.quotientToCoinvariantsHomEquiv` in the target representation `Z`. -/
 theorem quotientToCoinvariantsHomEquiv_comp (X : Rep k G) {Z Z' : Rep k (G ⧸ S)}
@@ -668,12 +659,9 @@ theorem quotientToCoinvariantsHomEquiv_comp (X : Rep k G) {Z Z' : Rep k (G ⧸ S
     quotientToCoinvariantsHomEquiv S X Z' (f ≫ g) =
       quotientToCoinvariantsHomEquiv S X Z f ≫ Rep.resMap (QuotientGroup.mk' S) g := by
   apply Rep.hom_ext
-  apply IntertwiningMap.ext
   ext x
-  simp only [IntertwiningMap.coe_toLinearMap]
-  rw [quotientToCoinvariantsHomEquiv_apply_hom_apply, Rep.hom_comp, IntertwiningMap.comp_apply,
-    Rep.hom_comp, IntertwiningMap.comp_apply, Rep.resMap_hom_apply,
-    quotientToCoinvariantsHomEquiv_apply_hom_apply]
+  refine (quotientToCoinvariantsHomEquiv_apply_hom_apply S X Z' (f ≫ g) x).trans ?_
+  simpa using congrArg g.hom (quotientToCoinvariantsHomEquiv_apply_hom_apply S X Z f x).symm
 
 /-- Naturality of `(Rep.quotientToCoinvariantsHomEquiv).symm` in the source representation `X`. -/
 theorem quotientToCoinvariantsHomEquiv_symm_comp {X' X : Rep k G} (Z : Rep k (G ⧸ S))
@@ -683,17 +671,17 @@ theorem quotientToCoinvariantsHomEquiv_symm_comp {X' X : Rep k G} (Z : Rep k (G 
         (quotientToCoinvariantsHomEquiv S X Z).symm g := by
   rw [Equiv.symm_apply_eq]
   apply Rep.hom_ext
-  apply IntertwiningMap.ext
   ext x
-  simp only [IntertwiningMap.coe_toLinearMap]
-  rw [quotientToCoinvariantsHomEquiv_apply_hom_apply, Rep.hom_comp, IntertwiningMap.comp_apply,
-    Rep.hom_comp, IntertwiningMap.comp_apply]
   have hmk :
       ((Rep.quotientToCoinvariantsFunctor k S).map f).hom
           (Coinvariants.mk (X'.ρ.comp S.subtype) x) =
         Coinvariants.mk (X.ρ.comp S.subtype) (f.hom x) :=
     Coinvariants.map_mk _ x
-  rw [hmk, quotientToCoinvariantsHomEquiv_symm_apply_hom_mk]
+  refine (quotientToCoinvariantsHomEquiv_symm_apply_hom_mk S X Z g (f.hom x)).symm.trans ?_
+  rw [← hmk]
+  exact (quotientToCoinvariantsHomEquiv_apply_hom_apply S X' Z
+    ((Rep.quotientToCoinvariantsFunctor k S).map f ≫
+      (quotientToCoinvariantsHomEquiv S X Z).symm g) x).symm
 
 variable (k) in
 /-- Taking `S`-coinvariants is left adjoint to restriction along `QuotientGroup.mk' S`. -/

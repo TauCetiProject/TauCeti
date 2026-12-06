@@ -118,7 +118,11 @@ theorem toCoinvariantsIndHomEquiv_comp (N : Subgroup B) [N.Normal]
   rw [toCoinvariantsIndHomEquiv, toCoinvariantsIndHomEquiv, Equiv.trans_apply, Equiv.trans_apply,
     Rep.toCoinvariantsHomEquiv_comp N hY hY' f g.hom, resIndHomEquiv_comp]
 
-/-- Naturality of `(toCoinvariantsIndHomEquiv).symm` in the source representation `X` of `G`. -/
+/-- Naturality of `(toCoinvariantsIndHomEquiv).symm` in the source representation `X` of `G`.
+The induced map on `toCoinvariants N` is written via `Rep.resMap (QuotientGroup.mk' N)` using the
+definitional equality
+`Rep.res (QuotientGroup.mk' N) (M.quotientToCoinvariants N) = M.toCoinvariants N`
+(`Rep.resOfQuotientIso` is `Iso.refl _`). -/
 theorem toCoinvariantsIndHomEquiv_symm_comp (N : Subgroup B) [N.Normal]
     {X' X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A B}
     (hY : ∀ n : N, Y.obj.ρ n = LinearMap.id)
