@@ -28,7 +28,9 @@ almost complex manifold `(X, J)` modelled on a real normed space.
   `J`-holomorphic. Since `Σ` is compact, `u` is a `C¹` embedding as soon as `X` is Hausdorff
   (`TauCeti.EmbeddedPseudoholomorphicCurve.isSmoothEmbedding`). Its class is
   `u_*[Σ] ∈ H₂(X; ℤ)` (`TauCeti.EmbeddedPseudoholomorphicCurve.homologyClass`), the image of the
-  fundamental class of `Σ` for its complex orientation (`TauCeti.complexFundamentalClass`).
+  fundamental class of `Σ` for its complex orientation (`TauCeti.complexFundamentalClass`). Read
+  with integer coefficients it is the image `u_*[Σ]_ℤ` of the integral fundamental class
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.uliftIntHomologyIso_homologyClass`).
 * **Two parametrizations of one image differ by a biholomorphism.** If `u : Σ → X` and
   `u' : Σ' → X` are embedded pseudoholomorphic curves with the same image, then `e = u'⁻¹ ∘ u` is
   a homeomorphism; it is `C¹` because `u'` is an immersion (`ContMDiff.iff_comp_isImmersion`),
@@ -140,6 +142,19 @@ theorem homologyClass_def :
     C.homologyClass = (complexHomologicalOrientation C.carrier).mapFundamentalClass
       Complex.finrank_real_complex C.toContinuousMap :=
   (rfl)
+
+/-- The class of an embedded pseudoholomorphic curve, read with integer coefficients, is the image
+`u_*[Σ]_ℤ` of the integral fundamental class of its parametrizing surface. -/
+theorem uliftIntHomologyIso_homologyClass :
+    (uliftIntHomologyIso (TopCat.of X) 2).hom.hom C.homologyClass =
+      ContinuousMap.singularHomologyMap ℤ 2 C.toContinuousMap
+        ((complexHomologicalOrientation C.carrier).intFundamentalClass
+          Complex.finrank_real_complex) := by
+  rw [uliftIntHomologyIso_hom, homologyClass_def]
+  -- The map of the singular homology functor on `TopCat.ofHom u` is
+  -- `ContinuousMap.singularHomologyMap` by definition.
+  exact (complexHomologicalOrientation C.carrier).map_uliftIntIso_mapFundamentalClass _
+    C.toContinuousMap
 
 /-- A map `e` between the parametrizing surfaces of two embedded pseudoholomorphic curves with
 `u' ∘ e = u` is holomorphic, as soon as it is continuous: the immersion `u'` makes `e` a `C¹` map,
