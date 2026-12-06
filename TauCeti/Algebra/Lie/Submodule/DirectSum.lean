@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.Algebra.Lie.DirectSum
 public import TauCeti.LinearAlgebra.Projection
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Lie.Basic
 
 /-!
@@ -305,8 +306,7 @@ theorem IsInternal.lieSubmodule_disjoint {i j : ι} (hij : i ≠ j) : Disjoint (
 every summand and at `0`, and is closed under addition, holds everywhere. -/
 theorem IsInternal.lieSubmodule_induction {motive : M → Prop} (mem : ∀ i, ∀ x ∈ N i, motive x)
     (zero : motive 0) (add : ∀ x y, motive x → motive y → motive (x + y)) (x : M) : motive x :=
-  Submodule.iSup_induction _ (motive := motive) (h.submodule_iSup_eq_top ▸ Submodule.mem_top) mem
-    zero add
+  h.induction mem zero add x
 
 /-- An element of an internal direct sum of Lie submodules is the sum of its components. -/
 theorem sum_support_lieModuleEquivOfIsInternal_symm [∀ i (x : N i), Decidable (x ≠ 0)] (x : M) :

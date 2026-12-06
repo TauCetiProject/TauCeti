@@ -10,24 +10,24 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Topology.Algebra.MulAction
 public import TauCeti.LinearAlgebra.End.FamilyInvariant
 import Mathlib.Topology.Algebra.Monoid
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.LinearMap.EqOn
 
 /-!
 # Diagonal scalar endomorphisms of an internal direct sum
 
 Given an internal direct sum `hV : DirectSum.IsInternal V` of submodules `V : ι → Submodule R M`
-over a commutative semiring `R`, every `t : ι → R` defines an endomorphism acting as `t i • ·` on
-`V i`, giving `DirectSum.IsInternal.diagonalAlgHom hV : (ι → R) →ₐ[R] Module.End R M` whose
-commutant is `Submodule.familyInvariant V`. For any semilinear `φ : M →ₛₗ[σ] β` along a continuous
-ring hom `σ` into a topological module `β`, `t ↦ φ (hV.diagonalAlgHom t x)` is continuous, so sets
-cut out by closed conditions on such images are closed.
+over a commutative semiring `R`, every `t : ι → R` defines an endomorphism `hV.diagonalEnd t`
+acting as `t i • ·` on `V i`, assembling into
+`DirectSum.IsInternal.diagonalAlgHom hV : (ι → R) →ₐ[R] Module.End R M` whose commutant is
+`Submodule.familyInvariant V`. For any semilinear `φ : M →ₛₗ[σ] β` along a continuous ring hom `σ`
+into a topological module `β`, `t ↦ φ (hV.diagonalAlgHom t x)` is continuous, so sets cut out by
+closed conditions on such images are closed.
 
 ## Main definitions and results
 
-* `DirectSum.IsInternal.ofBijective_coeLinearMap_symm_of_mem`: the inverse of
-  `LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV` sends `v ∈ V i` to `DirectSum.lof`.
-* `DirectSum.IsInternal.induction`: induction on elements of an internal direct sum from summands,
-  zero, and addition.
+* `DirectSum.IsInternal.diagonalEnd`, `DirectSum.IsInternal.diagonalEnd_apply_of_mem`: the
+  underlying diagonal endomorphism and its action on each summand `V i`.
 * `DirectSum.IsInternal.diagonalAlgHom`, `DirectSum.IsInternal.diagonalAlgHom_apply_of_mem`,
   `DirectSum.IsInternal.diagonalAlgHom_single_one_mem`,
   `DirectSum.IsInternal.diagonalAlgHom_injective`: the diagonal algebra homomorphism, its action
@@ -51,54 +51,41 @@ open Submodule
 
 namespace DirectSum.IsInternal
 
-section Semiring
-variable {R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [DecidableEq ι]
-  {V : ι → Submodule R M}
-
-/-- The inverse of `LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV` maps `v ∈ V i` to the
-`i`-th summand `DirectSum.lof R ι _ i ⟨v, hv⟩`. -/
-theorem ofBijective_coeLinearMap_symm_of_mem (hV : DirectSum.IsInternal V) {i : ι} {v : M}
-    (hv : v ∈ V i) :
-    (LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV).symm v =
-      DirectSum.lof R ι (fun j ↦ V j) i ⟨v, hv⟩ :=
-  (LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV).symm_apply_eq.mpr
-    (DirectSum.coeLinearMap_of V i ⟨v, hv⟩).symm
-
-/-- Induction principle for an internal direct sum: a predicate holding on every summand `V i`,
-at `0`, and closed under addition holds on all of `M`. -/
-@[elab_as_elim]
-theorem induction (hV : DirectSum.IsInternal V) {p : M → Prop}
-    (mem : ∀ i, ∀ v ∈ V i, p v) (zero : p 0) (add : ∀ x y, p x → p y → p (x + y)) (x : M) :
-    p x :=
-  Submodule.iSup_induction V (motive := p) (hV.submodule_iSup_eq_top ▸ Submodule.mem_top)
-    mem zero add
-
-end Semiring
-
 section Algebra
 variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [DecidableEq ι]
   {V : ι → Submodule R M}
 
+/-- The diagonal endomorphism of `M` acting as `t i • ·` on each summand `V i`. -/
+noncomputable def diagonalEnd (hV : DirectSum.IsInternal V) (t : ι → R) : Module.End R M :=
+  DirectSum.toModule R ι M (fun i ↦ t i • (V i).subtype) ∘ₗ
+    (LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV).symm.toLinearMap
+
+/-- On the summand `V i`, `hV.diagonalEnd t` acts as scalar multiplication by `t i`. -/
+@[simp]
+theorem diagonalEnd_apply_of_mem (hV : DirectSum.IsInternal V) (t : ι → R) {i : ι} {v : M}
+    (hv : v ∈ V i) : hV.diagonalEnd t v = t i • v := by
+  simp [diagonalEnd, hV.ofBijective_coeLinearMap_symm_of_mem hv]
+
 /-- The `R`-algebra homomorphism `(ι → R) →ₐ[R] Module.End R M` acting as `t i • ·` on `V i`. -/
-noncomputable def diagonalAlgHom (hV : DirectSum.IsInternal V) : (ι → R) →ₐ[R] Module.End R M :=
-  let e : (⨁ i, V i) ≃ₗ[R] M := LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV
-  { toFun t := DirectSum.toModule R ι M (fun i ↦ t i • (V i).subtype) ∘ₗ e.symm.toLinearMap
-    map_one' := LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
-      simp [e, hV.ofBijective_coeLinearMap_symm_of_mem hv]
-    map_mul' := fun s t ↦ LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
-      simpa [e, hV.ofBijective_coeLinearMap_symm_of_mem hv, mul_smul] using
-        smul_comm (s i) (t i) v
-    map_zero' := LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
-      simp [e, hV.ofBijective_coeLinearMap_symm_of_mem hv]
-    map_add' := fun s t ↦ LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
-      simp [e, hV.ofBijective_coeLinearMap_symm_of_mem hv, add_smul]
-    commutes' := fun r ↦ LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
-      simp [e, hV.ofBijective_coeLinearMap_symm_of_mem hv, Module.algebraMap_end_apply] }
+noncomputable def diagonalAlgHom (hV : DirectSum.IsInternal V) : (ι → R) →ₐ[R] Module.End R M where
+  toFun := hV.diagonalEnd
+  map_one' := LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
+    simp [hV.diagonalEnd_apply_of_mem _ hv]
+  map_mul' s t := LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
+    simp only [mul_apply_eq_comp, Pi.mul_apply, hV.diagonalEnd_apply_of_mem _ hv,
+      map_smul, mul_smul]
+    exact smul_comm (s i) (t i) v
+  map_zero' := LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
+    simp [hV.diagonalEnd_apply_of_mem _ hv]
+  map_add' s t := LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
+    simp [hV.diagonalEnd_apply_of_mem _ hv, add_smul]
+  commutes' r := LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
+    simp [hV.diagonalEnd_apply_of_mem _ hv, Module.algebraMap_end_apply]
 
 /-- On the summand `V i`, `hV.diagonalAlgHom t` acts as scalar multiplication by `t i`. -/
 theorem diagonalAlgHom_apply_of_mem (hV : DirectSum.IsInternal V) (t : ι → R) {i : ι} {v : M}
-    (hv : v ∈ V i) : hV.diagonalAlgHom t v = t i • v := by
-  simp [diagonalAlgHom, hV.ofBijective_coeLinearMap_symm_of_mem hv]
+    (hv : v ∈ V i) : hV.diagonalAlgHom t v = t i • v :=
+  hV.diagonalEnd_apply_of_mem t hv
 
 /-- The diagonal projection `hV.diagonalAlgHom (Pi.single i 1)` maps `M` into `V i`. -/
 theorem diagonalAlgHom_single_one_mem (hV : DirectSum.IsInternal V) (i : ι) (x : M) :
@@ -149,7 +136,8 @@ theorem continuous_map_diagonalAlgHom_apply (hV : DirectSum.IsInternal V)
   | mem i y hy =>
     have hfun : (fun t : ι → R ↦ φ (hV.diagonalAlgHom t y)) = fun t ↦ σ (t i) • φ y :=
       funext fun t ↦ by rw [hV.diagonalAlgHom_apply_of_mem _ hy, map_smulₛₗ]
-    exact hfun ▸ (hσ.comp (continuous_apply i)).smul continuous_const
+    rw [hfun]
+    exact (hσ.comp (continuous_apply i)).smul continuous_const
   | zero => simpa using continuous_const
   | add _ _ hy hz => simp_rw [map_add]; exact hy.add hz
 
@@ -161,7 +149,8 @@ theorem isClosed_setOf_forall_map_diagonalAlgHom_mem (hV : DirectSum.IsInternal 
     IsClosed {t : ι → R | ∀ x ∈ S, ∀ a : α, φ a (hV.diagonalAlgHom t x) ∈ C a} := by
   have hset : {t : ι → R | ∀ x ∈ S, ∀ a : α, φ a (hV.diagonalAlgHom t x) ∈ C a} =
       ⋂ x ∈ S, ⋂ a : α, (fun t : ι → R ↦ φ a (hV.diagonalAlgHom t x)) ⁻¹' C a := by ext t; simp
-  exact hset ▸ isClosed_biInter fun x _ ↦ isClosed_iInter fun a ↦
+  rw [hset]
+  exact isClosed_biInter fun x _ ↦ isClosed_iInter fun a ↦
     (hC a).preimage (hV.continuous_map_diagonalAlgHom_apply hσ (φ a) x)
 end Topology
 
