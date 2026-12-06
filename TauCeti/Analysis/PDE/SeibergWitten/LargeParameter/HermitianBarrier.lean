@@ -425,6 +425,30 @@ theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq (hr : 0 
   linarith
 
 include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
+/-- The forced barrier identity makes `B(v, v)` a supersolution of `Δ - (r / 2) |α|²` up to the
+source `k` bounding `(d δ η)(v, J v)` at `x`: the gradient term `-r |∇_v α|²` of
+`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_extDeriv_codifferential` has a
+sign. -/
+private theorem laplacian_hermitianForm_apply_self_le_mul_add
+    (hkl' : 1 + 1 + 2 = finrank ℝ V) (hr : 0 ≤ r) {x : V} (hb : ContDiffAt ℝ 3 b x)
+    (hα : ContDiffAt ℝ 2 α x) {η : V → ⋀[ℝ]^2 V}
+    (hD : ∀ᶠ y in 𝓝 x, ∑ k, covariantDeriv b α y (e k) • ρ (ι Q (e k)) u₀ = 0)
+    (hF : ∀ᶠ y in 𝓝 x, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+      (r / 4) • J.kahlerForm -
+        (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀)) : ⋀[ℝ]^2 V) - η y)
+    {v : V} {k : ℝ}
+    (hη : extDeriv (o.codifferential hkl' fun y ↦ alternatingFormEquiv V 2 (η y)) x ![v, J v] ≤
+      k) :
+    Δ (fun y ↦ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) x ≤
+      r / 2 * ‖α x‖ ^ 2 *
+          J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b x)) v v + k := by
+  rw [laplacian_hermitianForm_apply_self_eq_add_extDeriv_codifferential hQ hkl he h₀ h₂₃ h₂ hρ hu₀
+    hu₀₁ hkl' hr hb hα hD hF v]
+  have : 0 ≤ r * ‖covariantDeriv b α x v‖ ^ 2 := by positivity
+  linarith
+
+include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
 /-- **The lower bound on the Hermitian part of the curvature of a forced flat limit, away from the
 zeros of the section.** Let `0 < r` and let `(b, α u₀)` solve the flat large-parameter Dirac
 equation and the curvature equation `F + ⋆F = (r / 4) ω - q(√r α u₀) - η` with forcing `η` on an
@@ -463,11 +487,10 @@ theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub
     (fun y hy v hv _ _ ↦ ?_) hbdry
   have hyU : U ∈ 𝓝 y := hU.mem_nhds (hKU (interior_subset hy))
   refine ⟨fun _ ↦ v, rfl, Eventually.of_forall fun _ ↦ hv, contDiffAt_const, 0, ?_⟩
-  rw [map_zero, add_zero, laplacian_hermitianForm_apply_self_eq_add_extDeriv_codifferential hQ hkl
-    he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr.le (hb.contDiffAt hyU) (hα.contDiffAt hyU)
-    (eventually_of_mem hyU hD) (eventually_of_mem hyU hF) v]
-  have : 0 ≤ r * ‖covariantDeriv b α y v‖ ^ 2 := by positivity
-  linarith [hηK y (interior_subset hy) v hv]
+  rw [map_zero, add_zero]
+  exact laplacian_hermitianForm_apply_self_le_mul_add hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr.le
+    (hb.contDiffAt hyU) (hα.contDiffAt hyU) (eventually_of_mem hyU hD) (eventually_of_mem hyU hF)
+    (hηK y (interior_subset hy) v hv)
 
 include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
 /-- **The lower bound on the Hermitian part of the curvature of a forced flat limit, zeros of the
@@ -507,12 +530,10 @@ theorem min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub
     (fun y hy _ _ _ _ ↦ hF₂.contDiffAt (hU.mem_nhds (hKU (interior_subset hy))))
     (fun _ _ _ _ _ _ ↦ by positivity) (fun y hy v hv _ _ ↦ by
       have hyU : U ∈ 𝓝 y := hU.mem_nhds (hKU (interior_subset hy))
-      refine ⟨fun _ ↦ v, rfl, Eventually.of_forall fun _ ↦ hv, contDiffAt_const, ?_⟩
-      rw [laplacian_hermitianForm_apply_self_eq_add_extDeriv_codifferential hQ hkl he h₀ h₂₃ h₂
-        hρ hu₀ hu₀₁ hkl' hr (hb.contDiffAt hyU) (hα.contDiffAt hyU) (eventually_of_mem hyU hD)
-        (eventually_of_mem hyU hF) v]
-      have : 0 ≤ r * ‖covariantDeriv b α y v‖ ^ 2 := by positivity
-      linarith [hηK y (interior_subset hy) v hv]) hbdry
+      exact ⟨fun _ ↦ v, rfl, Eventually.of_forall fun _ ↦ hv, contDiffAt_const,
+        laplacian_hermitianForm_apply_self_le_mul_add hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr
+          (hb.contDiffAt hyU) (hα.contDiffAt hyU) (eventually_of_mem hyU hD)
+          (eventually_of_mem hyU hF) (hηK y (interior_subset hy) v hv)⟩) hbdry
   intro y hy v
   simpa only [h8] using key hy v
 

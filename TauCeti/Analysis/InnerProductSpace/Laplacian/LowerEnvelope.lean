@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Comparison
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.Order.LocalExtr
 
@@ -48,10 +48,10 @@ which does not depend on the parameter, and lets `ε → 0`. This is the form th
 coefficient `c x` of the quantitative form may vanish, as long as `c x ≥ 0` and `k = 0`, with the
 level `min m 0` (`TauCeti.min_le_of_laplacian_add_fderiv_le_mul_of_isMinOn`). A source `k ≥ 0`
 that a vanishing potential cannot absorb, `Δ (q · γ) x ≤ c x · q x s + k` with `c x ≥ 0`, costs
-`k R² / (2 n)` on a set `K` of dimension `n` inside a ball of radius `R`: the weak form applies to
-`q + φ` for the barrier `φ = k (R² - ‖· - y₀‖²) / (2 n)`, which is nonnegative on `K` and has
-Laplacian `-k`, and gives `q ≥ min m 0 - k R² / (2 n)`
-(`TauCeti.min_sub_le_of_laplacian_le_mul_add_of_isMinOn`).
+`k R² / (2 n)` on a set `K` inside a ball of radius `R` in a space `E` of dimension `n`: the weak
+form applies to `q + φ` for the barrier `φ = k (R² - ‖· - y₀‖²) / (2 n)`, which is nonnegative on
+`K` and has Laplacian `-k` (`TauCeti.laplacian_barrier_ball`), and gives
+`q ≥ min m 0 - k R² / (2 n)` (`TauCeti.min_sub_le_of_laplacian_le_mul_add_of_isMinOn`).
 
 The main application is to a field of bilinear forms `B : E → BilinForm ℝ V` on a proper real
 normed space `V`. The quadratic form `(x, v) ↦ B x v v` restricted to the unit sphere of `V` is a
@@ -259,32 +259,22 @@ theorem min_sub_le_of_laplacian_le_mul_add_of_isMinOn [Nontrivial E] {K : Set E}
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → ∀ ⦃s⦄, s ∈ S → m ≤ q x s) :
     ∀ ⦃x⦄, x ∈ K → ∀ ⦃s⦄, s ∈ S →
       min m 0 - k * R ^ 2 / (2 * Module.finrank ℝ E) ≤ q x s := by
-  set n : ℝ := (Module.finrank ℝ E : ℝ)
-  have hn : 0 < n := Nat.cast_pos.2 Module.finrank_pos
-  -- The barrier `φ = k R² / (2 n) - (k / (2 n)) ‖· - y₀‖²`.
-  set w : E → ℝ := fun y ↦ ‖y - y₀‖ ^ 2
-  set φ : E → ℝ := (fun _ ↦ k * R ^ 2 / (2 * n)) + (-(k / (2 * n))) • w
-  have hw : ContDiff ℝ 2 w := (contDiff_id.sub contDiff_const).norm_sq ℝ
-  -- As below, `ContDiff.const_smul` gives `fun y ↦ ε • w y`, which is `ε • w` by definition.
-  have hφ : ContDiff ℝ 2 φ := contDiff_const.add (by exact hw.const_smul (-(k / (2 * n))))
-  have hφK : ∀ ⦃y⦄, y ∈ K → 0 ≤ φ y ∧ φ y ≤ k * R ^ 2 / (2 * n) := by
+  have hn : (0 : ℝ) < 2 * Module.finrank ℝ E := by
+    have := Module.finrank_pos (R := ℝ) (M := E)
+    positivity
+  -- The barrier `φ = k (R² - ‖· - y₀‖²) / (2 n)`, nonnegative on `K`, with Laplacian `-k`.
+  set φ : E → ℝ := fun y ↦ k * (R ^ 2 - ‖y - y₀‖ ^ 2) / (2 * Module.finrank ℝ E)
+  have hφ : ContDiff ℝ 2 φ := (contDiff_const.mul (contDiff_const.sub
+    ((contDiff_id.sub contDiff_const).norm_sq ℝ))).div_const _
+  have hφK : ∀ ⦃y⦄, y ∈ K → 0 ≤ φ y ∧ φ y ≤ k * R ^ 2 / (2 * Module.finrank ℝ E) := by
     intro y hy
     have hd : ‖y - y₀‖ ≤ R := by simpa [dist_eq_norm] using hKR hy
-    have h2 : w y ≤ R ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hd 2
-    have hkn : 0 ≤ k / (2 * n) := by positivity
-    have hR : k * R ^ 2 / (2 * n) = k / (2 * n) * R ^ 2 := by ring
-    have hw0 : 0 ≤ w y := by positivity
-    simp only [φ, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    constructor <;> nlinarith [mul_le_mul_of_nonneg_left h2 hkn, mul_nonneg hkn hw0]
-  have hΔφ (y : E) : Δ φ y = -k := by
-    -- `ContDiffAt.const_smul` is stated for `fun y ↦ ε • w y`, which is `ε • w` by definition.
-    have hεw : ContDiffAt ℝ 2 ((-(k / (2 * n))) • w) y := by
-      exact hw.contDiffAt.const_smul (-(k / (2 * n)))
-    rw [ContDiffAt.laplacian_add contDiffAt_const hεw, laplacian_const,
-      laplacian_smul _ hw.contDiffAt, laplacian_norm_sub_sq]
-    have hn' : (Module.finrank ℝ E : ℝ) ≠ 0 := hn.ne'
-    simp only [Pi.zero_apply, smul_eq_mul, zero_add, n]
-    field_simp
+    have h2 : ‖y - y₀‖ ^ 2 ≤ R ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hd 2
+    refine ⟨div_nonneg (mul_nonneg hk (sub_nonneg.2 h2)) hn.le, ?_⟩
+    simp only [φ]
+    gcongr
+    exact sub_le_self _ (sq_nonneg _)
+  have hΔφ (y : E) : Δ φ y = -k := by simpa using laplacian_barrier_ball 0 k R y₀ y
   -- Below `min m 0`, a minimizing parameter of `q + φ` is one of `q`, with `q` below `min m 0`.
   have hpre : ∀ ⦃y⦄, y ∈ interior K → ∀ ⦃t⦄, IsMinOn (fun t ↦ q y t + φ y) S t →
       q y t + φ y < min m 0 → IsMinOn (q y) S t ∧ q y t < min m 0 := by
