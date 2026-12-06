@@ -41,6 +41,8 @@ such as the symmetric group on `n` letters.
   of the Hecke algebra of the type-A Coxeter matrix.
 * `TauCeti.TypeAHeckeAlgebra.Tw_wordProd`: `T_w` is the product of the generators along any
   reduced expression of `w`.
+* `TauCeti.TypeAHeckeAlgebra.negEquiv_Tw`: the sign twist `T i ↦ -T i` sends `T_w` at the
+  parameter `q` to `(-1)^ℓ(w) T_w` at the parameter `-q`.
 * `TauCeti.TypeAHeckeAlgebra.Tw_mul_Tw`: `T_v * T_w = T_(v * w)` when `ℓ (v * w) = ℓ v + ℓ w`.
 * `TauCeti.TypeAHeckeAlgebra.T_mul_Tw_of_not_isLeftDescent`,
   `TauCeti.TypeAHeckeAlgebra.T_mul_Tw_of_isLeftDescent`,
@@ -99,6 +101,17 @@ theorem Tw_wordProd {ω : List (Fin (n - 1))} (hω : cs.IsReduced ω) :
     List.map_map]
   congr 1
   exact List.map_congr_left fun i _ ↦ algEquivHeckeAlgebra_symm_T i
+
+/-- The sign twist sends the element `T_w` at the parameter `q` to `(-1)^ℓ(w) T_w` at the
+parameter `-q`. -/
+@[simp]
+theorem negEquiv_Tw (w : W) :
+    negEquiv R q n (Tw q cs w) = ((-1 : R) ^ cs.length w) • Tw (-q) cs w := by
+  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
+  have hneg : ω.map (fun i ↦ negEquiv R q n (T q i)) = (ω.map (T (-q))).map Neg.neg := by
+    simp [List.map_map, Function.comp_def]
+  rw [Tw_wordProd cs hω, Tw_wordProd cs hω, map_list_prod, List.map_map, Function.comp_def, hneg,
+    List.prod_map_neg, List.length_map, hω, Algebra.smul_def, map_pow, map_neg, map_one]
 
 /-- The element `T_w` attached to the identity is `1`. -/
 @[simp]

@@ -23,7 +23,9 @@ ring without zero divisors, any nonzero `A`-linear map `CellModule ν →ₗ[A] 
 nonzero over a field), the cell module is cyclically generated over `leSpan ν` by a single
 standard basis vector. Transporting a cellular basis along an `R`-algebra equivalence
 (`CellularBasis.map`) induces an `R`-linear equivalence `mapCellModuleEquiv` of cell modules
-intertwining the algebra actions, cell forms, and cell radicals.
+intertwining the algebra actions, cell forms, and cell radicals, and equal cellular bases have
+cell modules identified by the coordinate-preserving `A`-linear equivalence
+`cellModuleEquivOfEq`.
 
 The radical of the form is an algebra submodule; because the form is symmetric, its
 nondegeneracy is equivalent to triviality of the cell radical, which holds whenever the Gram
@@ -348,6 +350,49 @@ theorem nondegenerate_gramMatrix_iff_cellRadical_eq_bot (μ : Λ) :
 theorem cellRadical_eq_bot_of_det_gramMatrix_mem_nonZeroDivisors {μ : Λ}
     (h : (c.gramMatrix μ).det ∈ nonZeroDivisors R) : c.cellRadical μ = ⊥ :=
   (c.nondegenerate_gramMatrix_iff_cellRadical_eq_bot μ).mp (.of_det_mem_nonZeroDivisors h)
+
+section OfEq
+
+variable {c} {c' : CellularBasis R A M}
+
+/-- The `A`-linear equivalence between the cell modules of two equal cellular bases, preserving
+coordinates in the standard cell basis. It identifies the cell modules of cellular bases that are
+equal but not definitionally so, for instance a transported basis `c.map e` with a rescaled basis
+`c'.rescale w`. -/
+noncomputable def cellModuleEquivOfEq (h : c = c') (μ : Λ) :
+    c.CellModule μ ≃ₗ[A] c'.CellModule μ where
+  __ := (c.cellModuleEquiv μ).trans (c'.cellModuleEquiv μ).symm
+  map_smul' a x := by
+    subst h
+    rfl
+
+/-- `cellModuleEquivOfEq` preserves standard coordinates. -/
+@[simp]
+theorem cellModuleEquiv_cellModuleEquivOfEq (h : c = c') (μ : Λ) (x : c.CellModule μ) :
+    c'.cellModuleEquiv μ (cellModuleEquivOfEq h μ x) = c.cellModuleEquiv μ x :=
+  (rfl)
+
+/-- The inverse of `cellModuleEquivOfEq` preserves standard coordinates. -/
+@[simp]
+theorem cellModuleEquiv_cellModuleEquivOfEq_symm (h : c = c') (μ : Λ) (x : c'.CellModule μ) :
+    c.cellModuleEquiv μ ((cellModuleEquivOfEq h μ).symm x) = c'.cellModuleEquiv μ x :=
+  (rfl)
+
+/-- `cellModuleEquivOfEq` carries each standard cell basis vector to the corresponding one. -/
+@[simp]
+theorem cellModuleEquivOfEq_cellBasis (h : c = c') (μ : Λ) (s : M μ) :
+    cellModuleEquivOfEq h μ (c.cellBasis μ s) = c'.cellBasis μ s := by
+  subst h
+  rfl
+
+/-- `cellModuleEquivOfEq` is an isometry for the cell bilinear forms. -/
+@[simp]
+theorem cellForm_cellModuleEquivOfEq (h : c = c') (μ : Λ) (x y : c.CellModule μ) :
+    c'.cellForm μ (cellModuleEquivOfEq h μ x) (cellModuleEquivOfEq h μ y) = c.cellForm μ x y := by
+  subst h
+  rfl
+
+end OfEq
 
 section Map
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cellular.CellModule
+public import TauCeti.LinearAlgebra.Basis.SMul
 
 import Mathlib.Tactic.LinearCombination
 
@@ -37,8 +38,9 @@ cell modules, do not depend on the normalization.
 * `TauCeti.CellularBasis.cellRep_rescale_apply`: the cell representation of the rescaled basis.
 * `TauCeti.CellularBasis.gramMatrix_rescale_apply`,
   `TauCeti.CellularBasis.det_gramMatrix_rescale`: its Gram matrices and Gram determinants.
-* `TauCeti.CellularBasis.cellForm_rescaleCellModuleEquiv`: the isomorphism of cell modules
-  preserves the cell forms.
+* `TauCeti.CellularBasis.cellForm_rescaleCellModuleEquiv`,
+  `TauCeti.CellularBasis.cellForm_rescaleCellModuleEquiv_symm`: the isomorphism of cell modules
+  and its inverse preserve the cell forms.
 
 ## References
 
@@ -57,17 +59,6 @@ variable {R A Λ : Type*} [CommRing R] [Ring A] [Algebra R A] [Preorder Λ]
   {M : Λ → Type*} [∀ μ, Fintype (M μ)]
   (c : CellularBasis R A M) (w : ∀ μ, M μ → Rˣ)
 
-/-- Rescaling the vectors of a basis indexed by `S` by units does not change their span. -/
-private theorem span_image_unitsSMul {ι : Type*} (v : Basis ι R A) (u : ι → Rˣ) (S : Set ι) :
-    span R (v.unitsSMul u '' S) = span R (v '' S) := by
-  apply le_antisymm <;> rw [span_le] <;> rintro _ ⟨i, hi, rfl⟩
-  · rw [Basis.unitsSMul_apply, Units.smul_def]
-    exact smul_mem _ _ (subset_span ⟨i, hi, rfl⟩)
-  · have hv : v i = ((u i)⁻¹ : Rˣ) • v.unitsSMul u i := by
-      rw [Basis.unitsSMul_apply, smul_smul, inv_mul_cancel, one_smul]
-    rw [hv, Units.smul_def]
-    exact smul_mem _ _ (subset_span ⟨i, hi, rfl⟩)
-
 /-- The cellular basis `w μ s w μ t • C μ s t` obtained by rescaling the cellular basis `C μ s t`
 by units `w μ s`, with the same anti-involution. -/
 noncomputable def rescale : CellularBasis R A M where
@@ -79,7 +70,7 @@ noncomputable def rescale : CellularBasis R A M where
   exists_mul_basis a μ s := by
     obtain ⟨r, hr⟩ := c.exists_mul_basis a μ s
     refine ⟨fun u ↦ ((w μ u)⁻¹ : Rˣ) * w μ s * r u, fun t ↦ ?_⟩
-    rw [span_image_unitsSMul]
+    rw [Basis.span_image_unitsSMul]
     convert smul_mem _ ((w μ s * w μ t : Rˣ) : R) (hr t) using 1
     simp only [Basis.unitsSMul_apply, Units.smul_def, mul_smul_comm, smul_sub, Finset.smul_sum,
       smul_smul]
@@ -112,13 +103,13 @@ theorem rescale_basis_repr (x : A) (μ : Λ) (s t : M μ) :
 @[simp]
 theorem lowerSpan_rescale (μ : Λ) : (c.rescale w).lowerSpan μ = c.lowerSpan μ := by
   rw [lowerSpan_def, lowerSpan_def]
-  exact span_image_unitsSMul _ _ _
+  exact Basis.span_image_unitsSMul _ _ _
 
 /-- Rescaling does not change the span `A(≤μ)` of the cells below or at `μ`. -/
 @[simp]
 theorem leSpan_rescale (μ : Λ) : (c.rescale w).leSpan μ = c.leSpan μ := by
   rw [leSpan_def, leSpan_def]
-  exact span_image_unitsSMul _ _ _
+  exact Basis.span_image_unitsSMul _ _ _
 
 variable [∀ μ, DecidableEq (M μ)]
 
@@ -221,6 +212,20 @@ theorem rescaleCellModuleEquiv_cellBasis (μ : Λ) (s : M μ) :
     simp
   · simp [h]
 
+/-- The inverse of `rescaleCellModuleEquiv` sends the standard basis vector of `s` for the rescaled
+basis to `w μ s` times the standard basis vector of `s`. -/
+theorem rescaleCellModuleEquiv_symm_cellBasis (μ : Λ) (s : M μ) :
+    (c.rescaleCellModuleEquiv w μ).symm ((c.rescale w).cellBasis μ s) =
+      (w μ s : R) • c.cellBasis μ s := by
+  apply (c.cellModuleEquiv μ).injective
+  ext u
+  rw [cellModuleEquiv_rescaleCellModuleEquiv_symm, map_smul, cellModuleEquiv_cellBasis,
+    cellModuleEquiv_cellBasis]
+  by_cases h : u = s
+  · subst h
+    simp
+  · simp [h]
+
 /-- `rescaleCellModuleEquiv` is an isometry for the cell forms. -/
 @[simp]
 theorem cellForm_rescaleCellModuleEquiv (μ : Λ) (x y : c.CellModule μ) :
@@ -232,6 +237,14 @@ theorem cellForm_rescaleCellModuleEquiv (μ : Λ) (x y : c.CellModule μ) :
   calc _ = ((((w μ t)⁻¹ : Rˣ) : R) * w μ t) * ((((w μ u)⁻¹ : Rˣ) : R) * w μ u) *
         (c.cellModuleEquiv μ x t * (c.gramMatrix μ t u * c.cellModuleEquiv μ y u)) := by ring
     _ = _ := by rw [Units.inv_mul, Units.inv_mul, one_mul, one_mul]
+
+/-- The inverse of `rescaleCellModuleEquiv` is an isometry for the cell forms. -/
+@[simp]
+theorem cellForm_rescaleCellModuleEquiv_symm (μ : Λ) (x y : (c.rescale w).CellModule μ) :
+    c.cellForm μ ((c.rescaleCellModuleEquiv w μ).symm x) ((c.rescaleCellModuleEquiv w μ).symm y) =
+      (c.rescale w).cellForm μ x y := by
+  rw [← cellForm_rescaleCellModuleEquiv, LinearEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply]
 
 /-- `rescaleCellModuleEquiv` identifies the cell radicals of `c` and of its rescaling. -/
 theorem rescaleCellModuleEquiv_mem_cellRadical_iff (μ : Λ) (x : c.CellModule μ) :
