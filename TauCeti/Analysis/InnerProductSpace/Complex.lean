@@ -310,4 +310,69 @@ theorem apply_apply_eq_neg_of_isometry {V W : Type*} [NormedAddCommGroup V] [Nor
     (hκJ : ∀ s, κ (J s) = Complex.I • κ s) (s : V) : J (J s) = -s :=
   κ.injective <| by rw [hκJ, hκJ, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg]
 
+section ImInner
+
+open Complex InnerProductSpace
+
+/-- The imaginary part of a complex inner product is bounded by the product of the norms:
+`|im ⟪u, v⟫_ℂ| ≤ ‖u‖ * ‖v‖`. -/
+theorem abs_im_inner_le_norm_mul {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    (u v : E) : |(⟪u, v⟫_ℂ).im| ≤ ‖u‖ * ‖v‖ :=
+  (Complex.abs_im_le_norm ⟪u, v⟫_ℂ).trans (norm_inner_le_norm u v)
+
+/-- Equality in `abs_im_inner_le_norm_mul` holds iff `v = 0` or `u = (I * μ) • v` for some
+`μ : ℝ`. -/
+theorem abs_im_inner_eq_norm_mul_iff {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    (u v : E) :
+    |(⟪u, v⟫_ℂ).im| = ‖u‖ * ‖v‖ ↔ v = 0 ∨ ∃ μ : ℝ, u = (Complex.I * (μ : ℂ)) • v := by
+  constructor
+  · intro h
+    by_cases hv : v = 0
+    · exact Or.inl hv
+    · refine Or.inr ?_
+      have hcs : ‖⟪v, u⟫_ℂ‖ = ‖v‖ * ‖u‖ := by
+        rw [norm_inner_symm, mul_comm]
+        exact le_antisymm (norm_inner_le_norm u v) (h ▸ Complex.abs_im_le_norm ⟪u, v⟫_ℂ)
+      have hlin := ((norm_inner_eq_norm_tfae (𝕜 := ℂ) v u).out 1 2).mp hcs
+      have hre : (⟪u, v⟫_ℂ).re = 0 := by
+        have hsq : (⟪u, v⟫_ℂ).re ^ 2 + (⟪u, v⟫_ℂ).im ^ 2 = ‖⟪u, v⟫_ℂ‖ ^ 2 := by
+          rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+          ring
+        have him2 : (⟪u, v⟫_ℂ).im ^ 2 = ‖u‖ ^ 2 * ‖v‖ ^ 2 := by
+          calc (⟪u, v⟫_ℂ).im ^ 2 = |(⟪u, v⟫_ℂ).im| ^ 2 := (sq_abs _).symm
+            _ = (‖u‖ * ‖v‖) ^ 2 := by rw [h]
+            _ = ‖u‖ ^ 2 * ‖v‖ ^ 2 := by ring
+        have hcs2 : ‖⟪u, v⟫_ℂ‖ ^ 2 = ‖u‖ ^ 2 * ‖v‖ ^ 2 := by
+          rw [norm_inner_symm] at hcs
+          rw [hcs, mul_comm, mul_pow]
+        exact sq_eq_zero_iff.mp (by nlinarith [hsq, him2, hcs2])
+      refine ⟨-(⟪u, v⟫_ℂ).im / ‖v‖ ^ 2, ?_⟩
+      have huv : ⟪u, v⟫_ℂ = Complex.I * ((⟪u, v⟫_ℂ).im : ℂ) := by
+        apply Complex.ext <;> simp [hre]
+      have hvu : ⟪v, u⟫_ℂ = -(Complex.I * ((⟪u, v⟫_ℂ).im : ℂ)) := by
+        calc ⟪v, u⟫_ℂ = starRingEnd ℂ ⟪u, v⟫_ℂ := (inner_conj_symm v u).symm
+          _ = -(Complex.I * ((⟪u, v⟫_ℂ).im : ℂ)) := by rw [huv]; simp
+      have hcoeff : (⟪v, u⟫_ℂ / ⟪v, v⟫_ℂ) =
+          Complex.I * ((-(⟪u, v⟫_ℂ).im / ‖v‖ ^ 2 : ℝ) : ℂ) := by
+        rw [hvu, inner_self_eq_norm_sq_to_K]
+        push_cast
+        simp [div_eq_mul_inv, mul_assoc]
+      rw [← hcoeff]
+      exact hlin.resolve_left hv
+  · rintro (rfl | ⟨μ, rfl⟩)
+    · simp
+    · have him : (starRingEnd ℂ (Complex.I * (μ : ℂ)) * (‖v‖ : ℂ) ^ 2).im =
+          -(μ * ‖v‖ ^ 2) := by
+        rw [← Complex.ofReal_pow, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
+        simp
+      rw [inner_smul_left, inner_self_eq_norm_sq_to_K]
+      calc |(starRingEnd ℂ (Complex.I * (μ : ℂ)) * (‖v‖ : ℂ) ^ 2).im|
+          = |-(μ * ‖v‖ ^ 2)| := congrArg abs him
+        _ = ‖(Complex.I * (μ : ℂ)) • v‖ * ‖v‖ := by
+            rw [norm_smul, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs,
+              abs_neg, abs_mul, abs_of_nonneg (sq_nonneg ‖v‖)]
+            ring
+
+end ImInner
+
 end TauCeti
