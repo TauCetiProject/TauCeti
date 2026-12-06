@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
-import TauCeti.Algebra.Group.Hom.TwistedNorm
+import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 
 /-!
 # Iterated Frobenius factorizations of `x ^ n - 1`

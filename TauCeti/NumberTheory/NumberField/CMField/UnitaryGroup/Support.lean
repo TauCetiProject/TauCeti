@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Set.Image
@@ -119,23 +120,23 @@ variable (E ι) in
 component `g_w` is `1` at every finite place `w ∉ S`. The elements supported on the complement of
 `S` are those trivial on `S`. -/
 def supportedOn (S : Set (HeightOneSpectrum (𝓞 E))) : Subgroup (finiteAdelicUnitaryGroup E ι) :=
-  ⨅ w ∈ Sᶜ, (proj E ι w).ker
+  MonoidHom.kerOn (proj E ι) Sᶜ
 
 /-- `g` is supported on `S` exactly when `g_w = 1` at every finite place `w ∉ S`. -/
 @[simp low]
 theorem mem_supportedOn_iff {S : Set (HeightOneSpectrum (𝓞 E))}
     {g : finiteAdelicUnitaryGroup E ι} :
-    g ∈ supportedOn E ι S ↔ ∀ w ∉ S, proj E ι w g = 1 := by
-  simp only [supportedOn, Subgroup.mem_iInf, MonoidHom.mem_ker, Set.mem_compl_iff]
+    g ∈ supportedOn E ι S ↔ ∀ w ∉ S, proj E ι w g = 1 :=
+  MonoidHom.mem_kerOn
 
 /-- Being supported on a set of places is inherited by larger sets. -/
 theorem supportedOn_mono : Monotone (supportedOn E ι) := fun _ _ hST ↦
-  iInf_le_iInf_of_subset (Set.compl_subset_compl.2 hST)
+  MonoidHom.kerOn_anti (proj E ι) (Set.compl_subset_compl.2 hST)
 
 /-- Every element is supported on the set of all finite places. -/
 @[simp]
 theorem supportedOn_univ : supportedOn E ι Set.univ = ⊤ := by
-  rw [supportedOn, Set.compl_univ, iInf_emptyset]
+  rw [supportedOn, Set.compl_univ, MonoidHom.kerOn_empty]
 
 /-- Only `1` is supported on the empty set of places. -/
 @[simp]
@@ -146,7 +147,7 @@ theorem supportedOn_empty : supportedOn E ι ∅ = ⊥ :=
 /-- An element supported on `S` and on `T` is supported on `S ∩ T`. -/
 theorem supportedOn_inter (S T : Set (HeightOneSpectrum (𝓞 E))) :
     supportedOn E ι (S ∩ T) = supportedOn E ι S ⊓ supportedOn E ι T := by
-  rw [supportedOn, supportedOn, supportedOn, Set.compl_inter, iInf_union]
+  rw [supportedOn, supportedOn, supportedOn, Set.compl_inter, MonoidHom.kerOn_union]
 
 /-- **Quasi-reflections.** Let `u` be a vector of finite adeles vanishing at the places outside
 a set `S`, and let `c` satisfy `c + conj c = conj c * c * (u* u)`. Then the map
