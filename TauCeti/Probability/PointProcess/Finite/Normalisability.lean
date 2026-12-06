@@ -69,7 +69,10 @@ theorem lintegral_map_toConfig_le_of_product_bound {S : Type*} [MeasurableSpace 
           rw [hψ]
           by_cases ha0 : a = 0 <;> simp [ha0]
       · have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hμ
-        exact mul_le_mul_right ((μ.restrict W).lintegral_fin_prod_le_pow ψ n) _
+        have hprod := Measure.lintegral_fintype_prod_le_prod
+          (fun _ : Fin n => μ.restrict W) (fun _ => ψ)
+        simpa only [Finset.prod_const, Finset.card_univ, Fintype.card_fin] using
+          mul_le_mul_right hprod (a : ℝ≥0∞)
 
 /-- A Ruelle-stable nonnegative density has finite lower integral against the Poisson configuration
 law if its envelope has finite lower integral on the null-measurable window `W`.
@@ -96,8 +99,7 @@ theorem lintegral_poissonConfigLaw_lt_top_of_isRuelleStable {S : Type*} [Measura
       _ = _ := by rw [lintegral_add_left measurable_const]; simp
   have hbfin : b ≠ ∞ :=
     (hb.trans_lt (ENNReal.add_lt_top.mpr ⟨lt_top_iff_ne_top.mpr hμ, hφ⟩)).ne
-  rw [poissonConfigLaw_def, lintegral_sum_measure]
-  simp only [lintegral_smul_measure, smul_eq_mul]
+  rw [Measure.lintegral_poissonConfigLaw_eq_tsum]
   let c : ℝ≥0∞ := (a * ENNReal.expNeg (μ W) : ℝ≥0)
   calc
     _ ≤ c * ∑' n : ℕ, b ^ n / n.factorial := by
