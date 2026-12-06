@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Flow.Translation
 public import TauCeti.Geometry.Manifold.MFDeriv.Translation
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 
 /-!
 # Translations and time rotations of Floer cylinders
@@ -47,6 +48,9 @@ transversality is asserted.
   derivative vanishes everywhere is zero.
 * `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_add_right`: translates of
   solutions are solutions where the data are invariant.
+* `TauCeti.SmoothTwoForm.isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right`:
+  translates of Floer cylinders over a strip of `s`-values are Floer cylinders over the translated
+  strip, with the same energy bound.
 * `TauCeti.SmoothTwoForm.isInvariant_translationFlow_setOf_autonomous`: the translation flows
   preserve the differentiable solutions of the autonomous Floer equation.
 * `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_autonomous_iff`: on a map with
@@ -115,6 +119,47 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_add_right {Ks Kt : ℝ × ℝ �
     refine ContinuousLinearMap.ext fun v ↦ ?_
     rw [perturbedMFDeriv_apply, perturbedMFDeriv_apply, hKs, hKt]
   rwa [← ω.perturbedMFDeriv_comp_add_right Ks Kt u c z, hK] at hF
+
+section Cylindrical
+
+open MeasureTheory Set
+
+/-- **Translates of Floer cylinders over a set of `s`-values.** Let `u` solve the Floer equation
+for `H_t dt` and `J_t` at the points `z` with `z.1 ∈ S`, with integrable energy density over the
+strip `S × [0, 1)` and energy at most `E₀` there. Then its translate `w ↦ u(w + (R, 0))` solves the
+same equation at the points `z` with `z.1 + R ∈ S`, with integrable energy density over the
+translated strip `{s | s + R ∈ S} × [0, 1)` and energy at most `E₀` there. For `S = univ` this is
+a statement about Floer cylinders, for `S = Ici b` about Floer half-cylinders. -/
+theorem isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right {H : ℝ → M → ℝ}
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M} {S : Set ℝ}
+    {R E₀ : ℝ}
+    (hfl : ∀ z, z.1 ∈ S → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u) (S ×ˢ Ico 0 1))
+    (hE : ∫ z in S ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ≤ E₀) :
+    (∀ z, z.1 ∈ (· + R) ⁻¹' S → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J z.2 (u (z + (R, 0))))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (R, 0))) z).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) fun w ↦ u (w + (R, 0)))
+        (((· + R) ⁻¹' S) ×ˢ Ico 0 1) ∧
+      ∫ z in ((· + R) ⁻¹' S) ×ˢ Ico 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (R, 0))) z ≤ E₀ := by
+  -- The translation by `(R, 0)` carries the translated strip onto `S × [0, 1)`.
+  have hpre : (· + ((R, 0) : ℝ × ℝ)) ⁻¹' (S ×ˢ Ico 0 1) = ((· + R) ⁻¹' S) ×ˢ Ico 0 1 := by
+    ext ⟨s, t⟩
+    simp
+  refine ⟨fun z hz ↦ ?_, ?_, ?_⟩
+  · -- The data take the same value at `z` and at `z + (R, 0)`.
+    have ht : (z + ((R, 0) : ℝ × ℝ)).2 = z.2 := by simp
+    have h := hfl (z + (R, 0)) (by simpa using hz)
+    rw [ht] at h
+    exact ω.isComplexLinearMap_perturbedMFDeriv_comp_add_right rfl (by simp) h
+  · rw [← hpre]
+    exact (ω.integrableOn_floerEnergyDensity_cylindrical_comp_add_right_iff H u R _).2 hint
+  · rw [← hpre]
+    exact (ω.setIntegral_floerEnergyDensity_cylindrical_comp_add_right H u R _).trans_le hE
+
+end Cylindrical
 
 /-- **The translation flows preserve autonomous Floer cylinders.** For a Hamiltonian `H` on `M`
 and almost complex structures `J` depending only on the target point, the continuous maps
