@@ -14,6 +14,7 @@ import TauCeti.FieldTheory.Finite.EulerCriterion
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Henselian
 import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # Orthogonal similitudes and the stabilizers of quadrics
@@ -25,7 +26,9 @@ isometries `Matrix.isometryMatrices A`. Their image `Matrix.projSimilitudeGroup 
 `PGL(n, R)` is the stabilizer of `A` up to unit scalars. When `A` is symmetric and `2` is
 invertible, so that `A` is determined by the quadratic form `xᵀ A x`, this is the stabilizer of
 the quadric `xᵀ A x = 0` as a point of the projective space of quadrics. Congruence `A ↦ Pᵀ A P`
-conjugates this group by the class of `P⁻¹`.
+conjugates this group by the class of `P⁻¹`. We write `O(A)` for `Matrix.isometryMatrices A`,
+`GO(A)` for `Matrix.similitudeGroupOf R (RingHom.id R) A` and `PGO(A)` for
+`Matrix.projSimilitudeGroup A`, and `#G` for the number of elements of a group `G`.
 
 Over a finite field `𝔽_q` of odd characteristic and for a nondegenerate symmetric `A`, the
 multiplier is onto `𝔽_qˣ` in even rank, since `A` and `c A` have the same determinant modulo
@@ -64,7 +67,11 @@ the surface is induced by `PGL₄(𝔽_q)` is not proved here.
   `#PGO(A) · #Kˣ = #GO(A)`.
 * `Matrix.natCard_projSimilitudeGroup_reindex`: over a finite field, the order does not depend on
   the indexing.
-* `Matrix.natCard_similitudeGroupOf_fromBlocks_zero`: the similitudes of a degenerate form.
+* `Matrix.mem_similitudeGroupOf_fromBlocks_zero_iff`: the similitudes of a degenerate form
+  `fromBlocks A 0 0 0` are the block lower triangular matrices with a similitude of `A` in the
+  upper left corner.
+* `Matrix.natCard_similitudeGroupOf_fromBlocks_zero`: the number of similitudes of a degenerate
+  form.
 * `Matrix.natCard_projSimilitudeGroup_of_even`, `Matrix.two_mul_natCard_projSimilitudeGroup_of_odd`:
   `#PGO(A) = #O(A)` in even rank and `2 · #PGO(A) = #O(A)` in odd rank.
 * `Matrix.natCard_projSimilitudeGroup_of_card_eq_four_of_isSquare`,
@@ -173,17 +180,6 @@ section Field
 
 variable {K : Type*} [Field K] {A : Matrix n n K}
 
-/-- A square matrix with nonzero determinant over a nonempty index type is nonzero. -/
-private theorem ne_zero_of_det_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
-    {M : Matrix ι ι K} (h : M.det ≠ 0) : M ≠ 0 :=
-  fun h0 ↦ h (by rw [h0, det_zero])
-
-/-- The degenerate block matrix `fromBlocks D 0 0 0` with `det D ≠ 0` over a nonempty index type
-is nonzero. -/
-private theorem fromBlocks_zero_ne_zero_of_det_ne_zero {ι κ : Type*} [Fintype ι] [DecidableEq ι]
-    [Nonempty ι] {D : Matrix ι ι K} (h : D.det ≠ 0) : fromBlocks D 0 0 (0 : Matrix κ κ K) ≠ 0 :=
-  fun h0 ↦ ne_zero_of_det_ne_zero h (fromBlocks_inj.mp (h0.trans fromBlocks_zero.symm)).1
-
 /-- **The projective similitude group is the similitude group modulo scalars.** For a nonzero
 `A` over a field, the scalar matrices `u` are similitudes with multiplier `u²`, and they are
 exactly the similitudes becoming trivial in `PGL(n, K)`. -/
@@ -229,11 +225,42 @@ private theorem fromBlocks_mem_similitudeGroupOf_fromBlocks_zero {ι κ : Type*}
     toBlocks_fromBlocks₁₂, hP, fromBlocks_smul]
   simp
 
-/-- **Similitudes of a degenerate form with nondegenerate part `A`.** The similitudes of
-`fromBlocks A 0 0 0` are the block lower triangular matrices `fromBlocks P 0 V D` with `P` a
-similitude of `A` (with the same multiplier), `V` arbitrary and `D` invertible: the radical,
-spanned by the last block of coordinates, is preserved, and the induced map on the quotient by
-it is a similitude of `A`. -/
+/-- **Similitudes of a degenerate form with nondegenerate part `A`.** An invertible `g` is a
+similitude of `fromBlocks A 0 0 0` with multiplier `c` exactly when it is block lower triangular,
+`g.toBlocks₁₂ = 0`, with upper left block `g.toBlocks₁₁` a similitude of `A` with multiplier `c`:
+the radical, spanned by the last block of coordinates, is preserved, and the induced map on the
+quotient by it is a similitude of `A`. -/
+theorem mem_similitudeGroupOf_fromBlocks_zero_iff {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] {A : Matrix ι ι K} (hA : A.det ≠ 0) {g : GL (ι ⊕ κ) K} {c : Kˣ} :
+    (g, c) ∈ similitudeGroupOf K (RingHom.id K) (fromBlocks A 0 0 (0 : Matrix κ κ K)) ↔
+      (g : Matrix (ι ⊕ κ) (ι ⊕ κ) K).toBlocks₁₂ = 0 ∧
+        (g : Matrix (ι ⊕ κ) (ι ⊕ κ) K).toBlocks₁₁ᵀ * A *
+          (g : Matrix (ι ⊕ κ) (ι ⊕ κ) K).toBlocks₁₁ = (c : K) • A := by
+  refine ⟨fun h ↦ ?_, fun ⟨h₁₂, h₁₁⟩ ↦
+    fromBlocks_mem_similitudeGroupOf_fromBlocks_zero (by rw [← h₁₂, fromBlocks_toBlocks]) h₁₁⟩
+  set g' : Matrix (ι ⊕ κ) (ι ⊕ κ) K := (g : Matrix (ι ⊕ κ) (ι ⊕ κ) K)
+  rw [mem_similitudeGroupOf_id_iff, transpose_mul_fromBlocks_zero_mul, fromBlocks_smul,
+    fromBlocks_inj, smul_zero] at h
+  obtain ⟨h₁₁, h₁₂, -, -⟩ := h
+  refine ⟨?_, h₁₁⟩
+  -- Taking determinants in `g'₁₁ᵀ A g'₁₁ = c A` shows that `g'₁₁ᵀ A` is invertible, so
+  -- `g'₁₁ᵀ A g'₁₂ = 0` forces `g'₁₂ = 0`.
+  have hP : g'.toBlocks₁₁.det ≠ 0 := by
+    intro h0
+    have h := congrArg det h₁₁
+    rw [det_mul, det_mul, det_transpose, h0, det_smul] at h
+    simp only [zero_mul, mul_zero] at h
+    exact mul_ne_zero (pow_ne_zero _ c.ne_zero) hA h.symm
+  have hunit : IsUnit (g'.toBlocks₁₁ᵀ * A).det := by
+    rw [det_mul, det_transpose]
+    exact (mul_ne_zero hP hA).isUnit
+  rw [← nonsing_inv_mul_cancel_left _ g'.toBlocks₁₂ hunit, h₁₂, Matrix.mul_zero]
+
+/-- **The number of similitudes of a degenerate form with nondegenerate part `A`**:
+`#GO(fromBlocks A 0 0 0) = #GO(A) · #Mat(κ × ι) · #GL(κ)`, because by
+`Matrix.mem_similitudeGroupOf_fromBlocks_zero_iff` the similitudes of `fromBlocks A 0 0 0` are the
+block lower triangular matrices `fromBlocks P 0 V D` with `P` a similitude of `A` (with the same
+multiplier), `V` arbitrary and `D` invertible. -/
 theorem natCard_similitudeGroupOf_fromBlocks_zero {ι κ : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ] {A : Matrix ι ι K} (hA : A.det ≠ 0) :
     Nat.card (similitudeGroupOf K (RingHom.id K) (fromBlocks A 0 0 (0 : Matrix κ κ K))) =
@@ -254,28 +281,12 @@ theorem natCard_similitudeGroupOf_fromBlocks_zero {ι κ : Type*} [Fintype ι] [
     obtain ⟨hP, -, hV, hD⟩ := hm
     exact Prod.ext (Prod.ext (Subtype.ext (Prod.ext (Units.ext hP) hc)) hV) (Units.ext hD)
   · set g : Matrix (ι ⊕ κ) (ι ⊕ κ) K := ((q.val.1 : GL (ι ⊕ κ) K) : Matrix (ι ⊕ κ) (ι ⊕ κ) K)
-    have hq : gᵀ * fromBlocks A 0 0 (0 : Matrix κ κ K) * g =
-        (q.val.2 : K) • fromBlocks A 0 0 (0 : Matrix κ κ K) :=
-      mem_similitudeGroupOf_id_iff.mp q.property
-    rw [transpose_mul_fromBlocks_zero_mul, fromBlocks_smul, fromBlocks_inj, smul_zero] at hq
-    obtain ⟨h₁₁, h₁₂, -, -⟩ := hq
-    have hP : g.toBlocks₁₁.det ≠ 0 := by
-      intro h0
-      have h := congrArg det h₁₁
-      rw [det_mul, det_mul, det_transpose, h0, det_smul] at h
-      simp only [zero_mul, mul_zero] at h
-      exact mul_ne_zero (pow_ne_zero _ q.val.2.ne_zero) hA h.symm
-    have hU : g.toBlocks₁₂ = 0 := by
-      have hunit : IsUnit (g.toBlocks₁₁ᵀ * A).det := by
-        rw [det_mul, det_transpose]
-        exact (mul_ne_zero hP hA).isUnit
-      rw [← nonsing_inv_mul_cancel_left _ g.toBlocks₁₂ hunit, h₁₂, Matrix.mul_zero]
+    obtain ⟨hU, h₁₁⟩ := (mem_similitudeGroupOf_fromBlocks_zero_iff hA).mp q.property
     have hg : g = fromBlocks g.toBlocks₁₁ 0 g.toBlocks₂₁ g.toBlocks₂₂ := by
       rw [← hU, fromBlocks_toBlocks]
-    have hD : g.toBlocks₂₂.det ≠ 0 := by
-      have h : g.det ≠ 0 := (isUnits_det_units (q.val.1 : GL (ι ⊕ κ) K)).ne_zero
-      rw [hg, det_fromBlocks_zero₁₂] at h
-      exact right_ne_zero_of_mul h
+    have h : g.det ≠ 0 := (isUnits_det_units (q.val.1 : GL (ι ⊕ κ) K)).ne_zero
+    rw [hg, det_fromBlocks_zero₁₂] at h
+    obtain ⟨hP, hD⟩ := mul_ne_zero_iff.mp h
     refine ⟨((⟨(mkOfDetNeZero _ hP, q.val.2), ?_⟩, g.toBlocks₂₁), mkOfDetNeZero _ hD),
       Subtype.ext (Prod.ext (Units.ext ?_) rfl)⟩
     · rw [mem_similitudeGroupOf_id_iff]
@@ -462,7 +473,7 @@ theorem natCard_projSimilitudeGroup_fromBlocks_zero_of_card_eq_three {ι : Type*
   -- unit, so there are `#GO(A) · q³ · (q - 1)` of them; dividing by `#Fˣ = q - 1` counts the
   -- projective ones.
   have h₁ := natCard_projSimilitudeGroup_mul_natCard_units
-    (fromBlocks_zero_ne_zero_of_det_ne_zero (κ := Fin 1) hdet)
+    (fromBlocks_zero_ne_zero_of_det_ne_zero (n := Fin 1) hdet)
   rw [natCard_similitudeGroupOf_fromBlocks_zero hdet, Nat.card_units,
     Nat.card_congr (Matrix.of (m := Fin 1) (n := ι) (α := F)).symm, Nat.card_fun, Nat.card_fun,
     card_GL_field] at h₁
