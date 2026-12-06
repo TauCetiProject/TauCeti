@@ -121,7 +121,8 @@ theorem neronLattice_eq_map_of_isGlobalMinimal_smul {C : VariableChange ℚ}
     E.neronLattice =
       (E.map (algebraMap ℚ ℂ)).periodLattice.map (LinearMap.mulLeft ℤ ((C.u : ℚ) : ℂ)) := by
   obtain ⟨D, hD⟩ := exists_smul_eq_reducedMinimalModel E
-  have hu := abs_u_eq_of_smul_eq_reducedMinimalModel E hC hD
+  have hu := abs_u_eq_of_isGlobalMinimal_smul E (D := D) hC
+    (by simpa only [hD] using (isReducedMinimal_reducedMinimalModel E).isGlobalMinimal)
   have hΛ : E.neronLattice =
       (E.map (algebraMap ℚ ℂ)).periodLattice.map (LinearMap.mulLeft ℤ ((D.u : ℚ) : ℂ)) := by
     rw [← eq_ratCast (algebraMap ℚ ℂ), ← periodLattice_map_variableChange, neronLattice_def]
