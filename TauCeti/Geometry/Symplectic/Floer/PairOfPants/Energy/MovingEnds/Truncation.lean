@@ -54,8 +54,9 @@ The vector-space statements are the specializations to the constant form
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `integrableOn_hamiltonianCurvature_puncturedSpherePerturbation_truncation`: the curvature is
-  integrable over `Σ_R` along any map continuous on `Σ_R`.
+* `integrableOn_hamiltonianCurvature_puncturedSpherePerturbation_truncation`: for nonzero scales and
+  pairwise disjoint input discs of radii `‖a i‖ / 2` contained in `‖w‖ ≤ 2 exp (2π)`, the
+  curvature is integrable along any map continuous on `Σ_R`.
 * `IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation`: the
   Floer energy density is integrable over `Σ_R` along any map `C¹` near `Σ_R`.
 * `IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation_truncation`: the energy
@@ -631,16 +632,6 @@ theorem
   classical
   -- Only inputs with nonzero scale contribute to the perturbation.
   let J := {i : ι // a i ≠ 0}
-  have hK : puncturedSpherePerturbation c a H Hout =
-      puncturedSpherePerturbation (fun i : J ↦ c i) (fun i : J ↦ a i) (fun i : J ↦ H i) Hout := by
-    funext w x
-    simp only [puncturedSpherePerturbation_def]
-    congr 1
-    refine (Fintype.sum_of_injective (Subtype.val : J → ι) Subtype.val_injective _ _
-      (fun i hi ↦ ?_) (fun _ ↦ rfl)).symm
-    have hai : a i = 0 := by_contra fun h ↦ hi ⟨⟨i, h⟩, rfl⟩
-    ext v
-    simp [inputEndPerturbation_apply, hai]
   let U := V ∩ {z | ∀ i : J, Complex.equivRealProdCLM.symm z ≠ c i}
   have hU : IsOpen U := hVo.inter (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous)
   have hTU : Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R ⊆ U :=
@@ -648,7 +639,7 @@ theorem
   have hX (v : ℂ) : ContinuousOn (fun p : (ℝ × ℝ) × M ↦ (⟨p.2, ω.hamiltonianVectorField
       (fun x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm p.1) x v) p.2⟩
         : TangentBundle I M)) (U ×ˢ univ) := by
-    rw [hK]
+    rw [puncturedSpherePerturbation_eq_subtype_ne_zero c a H Hout]
     exact fun p hp ↦ (hω.contMDiffAt_hamiltonianVectorField_uncurry (n := 0) (by simp)
       (contMDiffAt_uncurry_puncturedSpherePerturbation (fun i : J ↦ hH i) (fun i : J ↦ hHs i)
         hHout hHouts (fun i : J ↦ i.property) hp.1.2 p.2 v)).continuousAt.continuousWithinAt
