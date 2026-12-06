@@ -242,9 +242,9 @@ theorem sign_det_one_sub_eq (hH : H.IsPeriodDoubling U p₀ p₁ q) {P₀ P₁ :
   rw [ContinuousMap.fixedPointIndex_eq_localFixedPointIndex _ h₀,
     ContinuousMap.fixedPointIndex_eq_localFixedPointIndex _ h₁,
     ContinuousMap.localFixedPointIndex_eq_sign_det (φ := φ₀) hH.apply_left
-      (.of_forall fun _ ↦ rfl) hP₀ hP₀',
+      (.of_forall fun _ ↦ by simp) hP₀ hP₀',
     ContinuousMap.localFixedPointIndex_eq_sign_det (φ := φ₁) hH.apply_right
-      (.of_forall fun _ ↦ rfl) hP₁ hP₁'] at h
+      (.of_forall fun _ ↦ by simp) hP₁ hP₁'] at h
   -- Signs are determined by their values in `ℤ`.
   exact (by decide : ∀ a b : SignType, (a : ℤ) = b → a = b) _ _ h.symm
 

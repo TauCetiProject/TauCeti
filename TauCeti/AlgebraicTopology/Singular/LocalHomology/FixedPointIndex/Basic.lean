@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 public import TauCeti.Topology.ContinuousMap.Algebra
+public import TauCeti.Topology.Sets.Opens.SubtypeVal
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Topology.Compactness.Compact
 
@@ -85,8 +86,6 @@ opposite signs, one degenerate fixed point or none.
   fixed set is not compact.
 * `ContinuousMap.localFixedPointIndex f x`: the local fixed-point index of `f` at `x`, which is
   `0` when `x` is not a fixed point or not an isolated one.
-* `TopologicalSpace.Opens.subtypeVal U`: the inclusion `U → X` of an open set, as a continuous
-  map; composing a self-map of `E` with it gives the map `U → E` whose index is taken.
 
 ## Main results
 
@@ -141,22 +140,6 @@ private def fixedPointOrientation : HomologicalOrientation E E (finrank ℝ E) :
   Classical.choice (HomologicalOrientation.nonempty_of_simplyConnectedSpace (M := E) rfl)
 
 end TauCeti
-
-namespace TopologicalSpace.Opens
-
-variable {X : Type*} [TopologicalSpace X]
-
-/-- The inclusion of an open set `U` into `X`, as a continuous map on the subtype of `U`. Unlike
-`ContinuousMap.subtypeVal`, whose source is the subtype of the set `↑U`, its simp lemma
-`TopologicalSpace.Opens.subtypeVal_apply` applies to points of `U`. -/
-@[expose] def subtypeVal (U : Opens X) : C(U, X) :=
-  ⟨Subtype.val, continuous_subtypeVal⟩
-
-@[simp]
-theorem subtypeVal_apply (U : Opens X) (z : U) : U.subtypeVal z = z :=
-  rfl
-
-end TopologicalSpace.Opens
 
 namespace ContinuousMap
 
@@ -274,7 +257,7 @@ theorem localFixedPointIndex_comp_self_eq_sign_det {φ : C(E, E)} {x : U} {y : E
     (hy : φ y = x) {A B : E →L[ℝ] E} (hA : HasFDerivAt φ A x) (hB : HasFDerivAt φ B y)
     (hdet : (1 - B ∘L A).det ≠ 0) :
     ((φ.comp φ).comp U.subtypeVal).localFixedPointIndex x = SignType.sign (1 - B ∘L A).det := by
-  refine localFixedPointIndex_eq_sign_det (φ := φ ∘ φ) ?_ (.of_forall fun _ ↦ rfl)
+  refine localFixedPointIndex_eq_sign_det (φ := φ ∘ φ) ?_ (.of_forall fun _ ↦ by simp)
     ((hx ▸ hB).comp (x : E) hA) hdet
   rw [comp_apply, comp_apply, Opens.subtypeVal_apply, hx, hy]
 
