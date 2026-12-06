@@ -77,6 +77,9 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
 * `TauCeti.det_mem_of_mem_span`: ideal membership of evaluation determinants extends from
   a set of rows to its linear span.
 * `Matrix.sum_det_updateRow_mul_row`: Jacobi's formula for a determinant, in row form.
+* `Matrix.sum_det_updateRow_eq_sum_det_updateCol`: replacing each row of a matrix by the
+  corresponding row of another, and summing the determinants, is the same as doing so column by
+  column.
 * `Matrix.det_mul_column_intCast`: scaling every row `i` of an integer matrix by `d i`
   multiplies the determinant by `∏ i, d i`, over any commutative ring.
 * `LinearMap.det_one_add_comp_comm`, `LinearMap.det_one_sub_comp_comm`: the Weinstein–Aronszajn
@@ -643,6 +646,17 @@ theorem sum_det_updateRow_mul_row {ι : Type*} [DecidableEq ι] [Fintype ι] {R 
   refine Finset.sum_congr rfl fun σ _ => ?_
   rw [← Finset.mul_sum, ← Finset.sum_mul, Equiv.sum_comp (σ⁻¹ : Equiv.Perm ι) d]
   ring
+
+/-- **Replacing rows against replacing columns.**  Replace the row `k` of a square matrix `A` by
+the row `k` of a second matrix `B` and sum the determinants over `k`; the result is the sum over
+`j` of the determinants with the column `j` of `A` replaced by the column `j` of `B`.  Both sums
+are `∑_{k, j} B k j` times the cofactor of `A` at `(k, j)`. -/
+theorem sum_det_updateRow_eq_sum_det_updateCol {ι : Type*} [DecidableEq ι] [Fintype ι]
+    {R : Type*} [CommRing R] (A B : Matrix ι ι R) :
+    ∑ k, (A.updateRow k (B k)).det = ∑ j, (A.updateCol j fun k => B k j).det := by
+  simp_rw [← cramer_transpose_apply, ← cramer_apply, cramer_eq_adjugate_mulVec, mulVec, dotProduct,
+    ← adjugate_transpose, transpose_apply]
+  exact Finset.sum_comm
 
 /-- **The determinant of a scaled integer matrix.** Scaling every row `i` of an integer
 matrix `M` by `d i`, with the entries cast into a commutative ring `R`, multiplies the

@@ -65,7 +65,8 @@ by `YoungDiagram.mem_iff_of_colLen_le_one` and counted by
 `YoungDiagram.card_eq_rowLen_of_colLen_le_one`.
 
 Finally, `YoungDiagram.cellContent` is the *content* `j - i` of the cell `(i, j)`, its column index
-minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`), and
+minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`), the content sum
+of a diagram is computed row by row (`YoungDiagram.sum_cellContent_eq_sum_range`), and
 `YoungDiagram.transposeCellsEquiv` identifies the cells of the transpose `μᵗ` with those of `μ` by
 the same swap of coordinates.
 -/
@@ -454,6 +455,20 @@ theorem cellContent_mk (i j : ℕ) : cellContent (i, j) = j - i := (rfl)
 
 @[simp]
 theorem cellContent_swap (c : ℕ × ℕ) : cellContent c.swap = -cellContent c := by
+  simp [cellContent_def]
+
+/-- **The contents of a Young diagram, row by row.**  The cells of the row `i` are the cells
+`(i, j)` with `j < μ.rowLen i`, whose contents are `j - i`, and any range of rows that contains all
+of them may be summed over. -/
+theorem sum_cellContent_eq_sum_range (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen 0 ≤ N) :
+    ∑ c ∈ μ.cells, cellContent c
+      = ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range (μ.rowLen i), ((j : ℤ) - i) := by
+  rw [← Finset.sum_fiberwise_of_maps_to (g := Prod.fst) (t := Finset.range N)
+    fun c hc => Finset.mem_range.mpr ((lt_colLen_zero_of_mem hc).trans_le hN)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  -- the fibre of the row index `i` is the row `YoungDiagram.row μ i`
+  rw [← row, row_eq_prod,
+    Finset.sum_product, Finset.sum_singleton]
   simp [cellContent_def]
 
 /-- Swapping the two coordinates identifies the cells of the transpose `μᵗ` with the cells
