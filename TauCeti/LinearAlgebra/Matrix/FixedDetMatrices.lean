@@ -503,11 +503,6 @@ theorem isPrimitive_scaleRep_iff (u : (ZMod m)ˣ) (A : FixedDetMatrix (Fin 2) �
         (Nat.coprime_mul_iff_right.trans (and_iff_right hu)))
   · rw [scaleRep_of_notMem_reps u hA]
 
-/-- `scaleRep u` preserves and reflects membership in `primitiveReps m`. -/
-theorem scaleRep_mem_primitiveReps_iff (u : (ZMod m)ˣ) (A : FixedDetMatrix (Fin 2) ℤ m) :
-    scaleRep u A ∈ primitiveReps (m : ℤ) ↔ A ∈ primitiveReps (m : ℤ) := by
-  simp [mem_primitiveReps]
-
 /-- `1 : (ZMod m)ˣ` acts trivially under `scaleRep`. -/
 @[simp]
 theorem scaleRep_one (A : FixedDetMatrix (Fin 2) ℤ m) : scaleRep 1 A = A := by
@@ -568,7 +563,7 @@ theorem image_scaleRep_primitiveReps [DecidableEq (FixedDetMatrix (Fin 2) ℤ m)
   refine Finset.eq_of_subset_of_card_le (fun B hB ↦ ?_)
     (Finset.card_image_of_injOn (scaleRep_injective u).injOn).ge
   obtain ⟨A, hA, rfl⟩ := Finset.mem_image.1 hB
-  exact (scaleRep_mem_primitiveReps_iff u A).2 hA
+  simpa only [mem_primitiveReps, scaleRep_mem_reps_iff, isPrimitive_scaleRep_iff] using hA
 
 end ScaleRep
 

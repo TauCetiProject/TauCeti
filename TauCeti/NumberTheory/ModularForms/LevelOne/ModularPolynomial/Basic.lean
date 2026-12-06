@@ -15,6 +15,7 @@ import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
 import TauCeti.NumberTheory.ModularForms.LevelOne.IsogenyQExpansion
 import TauCeti.NumberTheory.ModularForms.LevelOne.SingularModuli
 import TauCeti.RingTheory.HahnSeries.Map
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The classical modular polynomial
@@ -101,8 +102,8 @@ private theorem meromorphicAt_cuspFunction_coeff_cyclicIsogenyPolynomial_j (k : 
     (periodic_coeff_cyclicIsogenyPolynomial_j k)
     (mdifferentiable_coeff_cyclicIsogenyPolynomial j_mdifferentiable k) ⟨n, NeZero.pos n⟩ ?_
   simp only [PNat.mk_coe, mul_one, cyclicIsogenyPolynomial_def]
-  exact (UpperHalfPlane.meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C
-    (fun _ hA ↦ meromorphicAt_cuspFunction_j_toGLReal_smul (mem_primitiveReps.1 hA).1) k).1
+  exact UpperHalfPlane.meromorphicAt_cuspFunction_coeff_prod_X_sub_C
+    (fun _ hA ↦ meromorphicAt_cuspFunction_j_toGLReal_smul (mem_primitiveReps.1 hA).1) k
 
 end CyclicExpansion
 
@@ -167,13 +168,6 @@ private theorem repLaurentSeries_coeff_isIntegral {A : FixedDetMatrix (Fin 2) �
   exact (isIntegral_algHom_iff ((cyclotomicSubfield n).val.restrictScalars ℤ)
     Subtype.val_injective).mp h
 
-/-- If `a * d = n`, the exponent of `ζ ^ a` can be reduced modulo `d`. -/
-private theorem pow_mul_eq_pow_mul_mod {M : Type*} [CommMonoid M] {ζ : M} {n a d : ℕ}
-    (hζ : IsPrimitiveRoot ζ n) (had : a * d = n) (u b : ℕ) :
-    ζ ^ (u * (a * b)) = ζ ^ (a * (u * b % d)) := by
-  rw [Nat.mul_left_comm u a, ← pow_mod_orderOf ζ (a * (u * b)), ← hζ.eq_orderOf,
-    ← had, Nat.mul_mod_mul_left]
-
 /-- Every `σ ∈ Gal(ℚ(ζ_n) / ℚ)` sends `repLaurentSeries A` to
 `repLaurentSeries (scaleRep (autToPow ℚ σ) A)`. -/
 private theorem map_gal_repLaurentSeries (σ : cyclotomicSubfield n ≃ₐ[ℚ] cyclotomicSubfield n)
@@ -192,7 +186,7 @@ private theorem map_gal_repLaurentSeries (σ : cyclotomicSubfield n ≃ₐ[ℚ] 
   have hpow : σ (zetaCyclotomic n ^ ((A.val 0 0).natAbs * (A.val 0 1).natAbs)) =
       zetaCyclotomic n ^ (((scaleRep u A).val 0 0).natAbs * ((scaleRep u A).val 0 1).natAbs) := by
     rw [scaleRep_apply_zero_zero, map_pow, ← hζ.autToPow_spec ℚ σ, ← pow_mul, hbB]
-    exact pow_mul_eq_pow_mul_mod hζ had _ _
+    rw [Nat.mul_left_comm (u : ZMod n).val, hζ.pow_mul_eq_pow_mul_mod had]
   ext g
   simp only [repLaurentSeries, hA, hBr, ↓reduceIte, HahnSeries.coeff_mapRingHom]
   set dA : ℕ+ := ((A.val 0 0).natAbs ^ 2).toPNat'
@@ -269,8 +263,8 @@ private theorem laurentQExpansion_coeff_cyclicIsogenyPolynomial_j_mem_int (k : �
       UpperHalfPlane.laurentQExpansion n
         (fun τ : ℍ ↦ (cyclicIsogenyPolynomial n j τ).coeff k) := by
     simp only [cyclicIsogenyPolynomial_def]
-    rw [(UpperHalfPlane.meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C
-      (fun _ hA ↦ meromorphicAt_cuspFunction_j_toGLReal_smul (mem_primitiveReps.1 hA).1) k).2]
+    rw [UpperHalfPlane.laurentQExpansion_coeff_prod_X_sub_C
+      (fun _ hA ↦ meromorphicAt_cuspFunction_j_toGLReal_smul (mem_primitiveReps.1 hA).1) k]
     simp only [PK, Polynomial.map_prod, Polynomial.map_sub, map_X, map_C]
     exact congrArg (fun p : (LaurentSeries ℂ)[X] ↦ p.coeff k)
       (Finset.prod_congr rfl fun A hA ↦ by rw [map_val_repLaurentSeries (mem_primitiveReps.1 hA).1])

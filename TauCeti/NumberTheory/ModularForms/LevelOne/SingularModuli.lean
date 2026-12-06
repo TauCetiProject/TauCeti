@@ -126,13 +126,6 @@ private abbrev repsExponent (A : FixedDetMatrix (Fin 2) ℤ n) : ℕ+ :=
 private noncomputable abbrev repsTwist (A : FixedDetMatrix (Fin 2) ℤ n) : ℂˣ :=
   Units.mk0 (𝕢 1 ((A.val 0 1 / A.val 1 1 : ℝ) : ℂ)) (Function.Periodic.qParam_ne_zero _)
 
-/-- The expansion along a representative, expressed using its exponent and twist. -/
-private theorem laurentQExpansion_j_toGLReal_smul_eq_expand_rescale (hA : A ∈ reps (n : ℤ)) :
-    laurentQExpansion n (fun τ ↦ j (toGLReal (NeZero.ne (n : ℤ)) A • τ)) =
-      LaurentSeries.expand ℂ (repsExponent A)
-        (LaurentSeries.rescale (repsTwist A) (laurentQExpansion 1 j)) :=
-  laurentQExpansion_j_toGLReal_smul hA
-
 private theorem natCast_pos : (0 : ℤ) < n := by exact_mod_cast NeZero.pos n
 
 /-- The entry `d` of a representative `(a b; 0 d)` is positive. -/
@@ -167,9 +160,11 @@ coefficients**: they are integers times roots of unity. -/
 theorem isIntegral_coeff_laurentQExpansion_j_toGLReal_smul (hA : A ∈ reps (n : ℤ)) (k : ℤ) :
     IsIntegral ℤ
       ((laurentQExpansion n fun τ ↦ j (toGLReal (NeZero.ne (n : ℤ)) A • τ)).coeff k) := by
-  rw [laurentQExpansion_j_toGLReal_smul_eq_expand_rescale hA, ← map_repsTwistUnit hA]
-  exact mem_integralLaurentSeries_iff.1 (expand_mem_integralLaurentSeries
-    (rescale_mem_integralLaurentSeries laurentQExpansion_j_mem_integralLaurentSeries _) _) k
+  rw [laurentQExpansion_j_toGLReal_smul hA]
+  have h := rescale_mem_integralLaurentSeries laurentQExpansion_j_mem_integralLaurentSeries
+    (repsTwistUnit hA)
+  rw [map_repsTwistUnit hA] at h
+  exact mem_integralLaurentSeries_iff.1 (expand_mem_integralLaurentSeries h _) k
 
 end Reps
 
@@ -208,7 +203,7 @@ private theorem laurentQExpansion_sub_j_toGLReal_smul
       LaurentSeries.expand ℂ (nPNat n) (laurentQExpansion 1 j) -
         LaurentSeries.expand ℂ (repsExponent A)
           (LaurentSeries.rescale (repsTwist A) (laurentQExpansion 1 j)) := by
-  rw [← laurentQExpansion_j_nat, ← laurentQExpansion_j_toGLReal_smul_eq_expand_rescale hA]
+  rw [← laurentQExpansion_j_nat, ← laurentQExpansion_j_toGLReal_smul hA]
   exact laurentQExpansion_sub meromorphicAt_cuspFunction_j_nat
     (meromorphicAt_cuspFunction_j_toGLReal_smul hA)
 

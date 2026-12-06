@@ -459,7 +459,7 @@ theorem laurentQExpansion_prod {ι : Type*} {s : Finset ι} {F : ι → ℍ → 
 open Polynomial in
 /-- The coefficients of a product of linear factors with meromorphic cusp functions are
 meromorphic at the cusp, and Laurent expansion commutes with taking each coefficient. -/
-theorem meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C {ι : Type*} {s : Finset ι}
+private theorem meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C {ι : Type*} {s : Finset ι}
     {F : ι → ℍ → ℂ} (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) (k : ℕ) :
     MeromorphicAt (cuspFunction h fun τ ↦ (∏ i ∈ s, (X - C (F i τ))).coeff k) 0 ∧
       laurentQExpansion h (fun τ ↦ (∏ i ∈ s, (X - C (F i τ))).coeff k) =
@@ -498,6 +498,23 @@ theorem meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C {ι : Type*} {s :
       exact ⟨meromorphicAt_cuspFunction_sub hm hmul, by
         rw [laurentQExpansion_sub hm hmul, laurentQExpansion_mul hi' hm', hq, hq',
           Finset.prod_insert hi, coeff_X_sub_C_mul]⟩
+
+open Polynomial in
+/-- Each coefficient of a product of linear factors with meromorphic cusp functions is
+meromorphic at the cusp. -/
+theorem meromorphicAt_cuspFunction_coeff_prod_X_sub_C {ι : Type*} {s : Finset ι}
+    {F : ι → ℍ → ℂ} (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) (k : ℕ) :
+    MeromorphicAt (cuspFunction h fun τ ↦ (∏ i ∈ s, (X - C (F i τ))).coeff k) 0 :=
+  (meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C hF k).1
+
+open Polynomial in
+/-- Laurent expansion commutes with taking a coefficient of a product of linear factors
+whose cusp functions are meromorphic. -/
+theorem laurentQExpansion_coeff_prod_X_sub_C {ι : Type*} {s : Finset ι}
+    {F : ι → ℍ → ℂ} (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) (k : ℕ) :
+    laurentQExpansion h (fun τ ↦ (∏ i ∈ s, (X - C (F i τ))).coeff k) =
+      (∏ i ∈ s, (X - C (laurentQExpansion h (F i)))).coeff k :=
+  (meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C hF k).2
 
 /-- The Laurent `q`-expansion commutes with inverses. This includes the case where the cusp
 function vanishes near `q = 0`, where both sides are `0`. -/
