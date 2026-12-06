@@ -115,8 +115,8 @@ theorem range_periodComparisonFilter (ρ : Representation F G V) (l : Filter G) 
 /-- Surjectivity of `periodComparisonFilter B E l` equals `l`-invariant periods spanning `B ⊗ V`. -/
 theorem periodComparisonFilter_surjective_iff_span_eq_top (ρ : Representation F G V)
     (l : Filter G) : Function.Surjective (ρ.periodComparisonFilter B E l) ↔
-      Submodule.span B {x : B ⊗[F] V | ∀ᶠ g in l, ρ.periodAction B g x = x} = ⊤ := by
-  rw [← LinearMap.range_eq_top, range_periodComparisonFilter, coe_periodInvariantsFilter]
+      Submodule.span B (ρ.periodInvariantsFilter B E l : Set (B ⊗[F] V)) = ⊤ := by
+  rw [← LinearMap.range_eq_top, range_periodComparisonFilter]
 
 /-- Admissibility along `l` implies admissibility along every finer filter `l' ≤ l`. -/
 theorem periodComparisonFilter_surjective_of_le (ρ : Representation F G V) {l l' : Filter G}
