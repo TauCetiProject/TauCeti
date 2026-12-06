@@ -111,6 +111,16 @@ theorem companion_apply (p : R[X]) (i j : Fin p.natDegree) :
       if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = p.natDegree then -p.coeff i else 0 :=
   (rfl)
 
+/-- Mapping the entries of the companion matrix of a monic polynomial `p` along a ring
+homomorphism gives the companion matrix of the image of `p`, reindexed along the equality of
+degrees. -/
+theorem map_companion {S : Type*} [Ring S] [Nontrivial S] {p : R[X]} (hp : p.Monic)
+    (φ : R →+* S) :
+    p.companion.map φ = Matrix.reindex (finCongr (hp.natDegree_map φ))
+      (finCongr (hp.natDegree_map φ)) (p.map φ).companion := by
+  ext i j
+  simp [hp.natDegree_map, apply_ite φ]
+
 /-- Equal polynomials have equal companion matrices after reindexing to a common size. -/
 theorem reindex_companion_eq {p q : R[X]} {d : ℕ}
     (hp : p.natDegree = d) (hq : q.natDegree = d) (h : p = q) :

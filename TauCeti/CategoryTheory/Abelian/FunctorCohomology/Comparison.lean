@@ -12,6 +12,8 @@ public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
+import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 /-!
 # Comparisons between cohomology theories of functors
@@ -127,6 +129,12 @@ theorem isExtComparisonBijective_iff (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α 
     IsExtComparisonBijective φ β α ↔
       ∀ n : ℕ, Function.Bijective (extComparison φ β α n) :=
   Iff.rfl
+
+/-- A bijective comparison induces a bijection in every degree `n`. -/
+lemma IsExtComparisonBijective.bijective {φ : C' ⥤ C} {β : φ ⋙ F ⟶ F'} {α : N' ⟶ φ ⋙ N}
+    (h : IsExtComparisonBijective.{t, t'} φ β α) (n : ℕ) :
+    Function.Bijective (extComparison.{t, t'} φ β α n) :=
+  h n
 
 /-- For the identity functor the comparison map is push-forward along `β` followed by pull-back
 along `α`. -/
@@ -262,6 +270,30 @@ lemma isExtComparisonBijective_iff_of_projective [Projective N]
       Function.Bijective (fun f : N ⟶ F ↦ α ≫ φ.whiskerLeft f ≫ β) ∧
         ∀ n : ℕ, Subsingleton (Ext.{t'} N' F' (n + 1)) :=
   isExtComparisonBijective_iff_of_subsingleton_ext φ β α (Ext.subsingleton_of_projective N F)
+
+/-- If restriction along `φ : C' ⥤ C` admits an exact left adjoint `L` and `e : L.obj M' ≅ N` is
+an isomorphism compatible with `α : M' ⟶ φ ⋙ N` via the adjunction unit, then `(φ, 𝟙 (φ ⋙ F))`
+is a bijective comparison along `α`. -/
+lemma isExtComparisonBijective_of_leftAdjoint_iso
+    (φ : C' ⥤ C) {L : (C' ⥤ AddCommGrpCat.{w}) ⥤ (C ⥤ AddCommGrpCat.{w})}
+    (adj : L ⊣ (whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
+    [Limits.PreservesFiniteLimits L]
+    (e : L.obj M' ≅ N) {α : M' ⟶ φ ⋙ N}
+    (hα : adj.unit.app M' ≫ φ.whiskerLeft e.hom = α) :
+    IsExtComparisonBijective.{t, t'} φ (𝟙 (φ ⋙ F)) α := fun n ↦ by
+  have : L.IsLeftAdjoint := adj.isLeftAdjoint
+  have : L.Additive := Functor.additive_of_preserves_binary_products L
+  have hcomp : ⇑(extComparison.{t, t'} φ (𝟙 (φ ⋙ F)) α n) =
+      ⇑(adj.extEquiv (X := M') (Y := F) (n := n)) ∘
+        ⇑(extComparison.{t, t} (𝟭 C) (𝟙 F) e.hom n) := by
+    ext β
+    rw [Function.comp_apply, extComparison_id_apply, extComparison_apply,
+      Adjunction.extEquiv_apply]
+    simp only [whiskeringLeft_obj_obj, Ext.comp_mk₀_id, Ext.mapExactFunctor_comp,
+      Ext.mapExactFunctor_mk₀, ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀,
+      whiskeringLeft_obj_map, hα]
+  rw [hcomp]
+  exact adj.extEquiv.bijective.comp (isExtComparisonBijective_id_of_isIso (𝟙 F) e.hom n)
 
 /-! ### Module-valued coefficients -/
 

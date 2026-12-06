@@ -362,13 +362,10 @@ theorem exists_degree_pos_orbitTorus_comp_eq_of_singularHomologyMap_eq
       ContMDiff I' (𝓘(ℝ).prod 𝓘(ℝ)) ∞ v ∧ orbitTorus φ hx ∘ v = u ∧
       0 < degree o ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v ∧
       integralTopForm o (SmoothForm.mpullback u hu (suspensionForm φ σ hσ)).val =
-        degree o ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v * d := by
-  have hH := (integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_iff hu ho hhol hS hV
-    htame).1 (integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_of_singularHomologyMap_eq
-      hσc hμ hu h hi hu₂)
-  obtain ⟨v, hv, -, hτv, hdeg⟩ :=
-    exists_degree_pos_orbitTorus_comp_eq_of_isPseudoholomorphicAt hu ho hhol hS hH hne hc hx hd
-  exact ⟨v, hv, hτv, hdeg, integralTopForm_mpullback_suspensionForm_eq_degree_mul hu hv hx hτv⟩
+        degree o ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v * d :=
+  exists_degree_pos_orbitTorus_comp_eq_of_integralTopForm_eq_zero hu ho hhol hS hV htame
+    (integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_of_singularHomologyMap_eq hσc hμ hu h
+      hi hu₂) hne hc hx hd
 
 end Degree
 

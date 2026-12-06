@@ -34,7 +34,8 @@ bounds.
 
 ## Main declarations
 
-* `MeasureTheory.Lp.normLp`: the pointwise norm `x ↦ ‖f x‖` bundled as an element of `Lp ℝ p μ`.
+* `MeasureTheory.Lp.normLp`: the pointwise norm `x ↦ ‖f x‖` bundled as an element of `Lp ℝ p μ`;
+  for `1 ≤ p` it is `1`-Lipschitz (`MeasureTheory.Lp.lipschitzWith_normLp`).
 * `MeasureTheory.Lp.norm_le_add_of_ae_norm_le`: an `Lᵖ` norm bound from pointwise domination by a
   two-term linear combination; `MeasureTheory.Lp.norm_le_add_add_of_ae_norm_le` and
   `MeasureTheory.Lp.norm_le_add_add_add_of_ae_norm_le` are the three- and four-term forms.
@@ -235,6 +236,12 @@ theorem normLp_ofRealLI {𝕜 : Type*} [RCLike 𝕜] [Fact (1 ≤ p)] (f : Lp �
     Lp.coeFn_abs f] with x h₁ h₂ h₃
   simp [h₁, h₂, h₃]
 
+/-- `Lp.ofRealLI` of `Lp.normLp f` is almost everywhere `x ↦ (‖f x‖ : 𝕜)`. -/
+theorem coeFn_ofRealLI_normLp {𝕜 : Type*} [RCLike 𝕜] [Fact (1 ≤ p)] [NormedAddCommGroup E]
+    (f : Lp E p μ) : ofRealLI 𝕜 p μ (normLp f) =ᵐ[μ] fun x ↦ (‖f x‖ : 𝕜) := by
+  filter_upwards [coeFn_ofRealLI (𝕜 := 𝕜) (normLp f), coeFn_normLp f] with x h₁ h₂
+  rw [h₁, h₂]
+
 /-- `Lp.normLp` pulls scalar multiplication out as multiplication by `‖c‖`. -/
 @[simp]
 theorem normLp_smul {𝕜 : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E]
@@ -244,6 +251,26 @@ theorem normLp_smul {𝕜 : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Mod
   filter_upwards [coeFn_normLp (c • f), Lp.coeFn_smul c f,
     Lp.coeFn_smul ‖c‖ (normLp f), coeFn_normLp f] with x h₁ h₂ h₃ h₄
   simp [h₁, h₂, h₃, h₄, norm_smul]
+
+/-- `Lp.normLp` is the composition with the `1`-Lipschitz map `‖·‖`
+(`LipschitzWith.compLp`). -/
+theorem normLp_eq_compLp [NormedAddCommGroup E] (f : Lp E p μ) :
+    normLp f = (lipschitzWith_one_norm (E := E)).compLp _root_.norm_zero f := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_normLp f, lipschitzWith_one_norm.coeFn_compLp _root_.norm_zero f]
+    with x h₁ h₂
+  rw [h₁, h₂, Function.comp_apply]
+
+/-- `Lp.normLp` is `1`-Lipschitz: `‖‖f‖ - ‖g‖‖_p ≤ ‖f - g‖_p`. -/
+theorem lipschitzWith_normLp [NormedAddCommGroup E] [Fact (1 ≤ p)] :
+    LipschitzWith 1 (normLp : Lp E p μ → Lp ℝ p μ) := by
+  rw [funext normLp_eq_compLp]
+  exact lipschitzWith_one_norm.lipschitzWith_compLp _root_.norm_zero
+
+/-- `Lp.normLp` is continuous. -/
+theorem continuous_normLp [NormedAddCommGroup E] [Fact (1 ≤ p)] :
+    Continuous (normLp : Lp E p μ → Lp ℝ p μ) :=
+  lipschitzWith_normLp.continuous
 
 /-- `Lp.normLp` of `hf.toLp f` is `hf.norm.toLp (fun x ↦ ‖f x‖)`. -/
 theorem normLp_toLp [NormedAddCommGroup E] {f : α → E} (hf : MemLp f p μ) :

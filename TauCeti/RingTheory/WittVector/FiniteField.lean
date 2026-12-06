@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.WittVector.PadicInt
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.RootsOfUnity.Finite
 import TauCeti.NumberTheory.Padics.FreeModuleReduction
@@ -19,6 +20,7 @@ import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -60,6 +62,11 @@ roots, and there are at most `q - 1` roots.
   `s : k →+* S`, a ring homomorphism `φ : 𝕎 k →+* R` into a domain, and compatible endomorphisms
   `τ : S →+* S` and `g : R →+* R`, `g` fixes `(#k - 1)`-th roots of unity in `R` if and only if
   `WittVector.map τ` fixes `WittVector.map s (𝕎 k)` pointwise.
+* `RingHom.eq_id_iff_forall_pow_natCard_sub_one_eq_one_imp_apply_eq_self`,
+  `RingHom.forall_smul_eq_self_iff_forall_pow_natCard_sub_one_eq_one_imp_smul_eq_self`:
+  root-of-unity rigidity for endomorphisms and monoid actions on `𝕎 k`.
+* `WittVector.isUnit_natCard_units`, `WittVector.isUnit_card_units`: for a finite field `k` of
+  characteristic `p`, `#kˣ` is a unit of `𝕎 k`.
 
 ## References
 
@@ -198,4 +205,70 @@ theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Fie
         ((φ.comp ψ).toMonoidHom.pow_natCard_sub_one_eq_one_iff_exists (φ.comp ψ).injective ζ).mp hζ
       exact (hcomm (ψ (x : k))).mp (hfix _)
 
+/-- **Root-of-unity rigidity for endomorphisms of `𝕎 k`.** If `φ : 𝕎 k →+* K` is any ring
+homomorphism from `𝕎 k` (`k` a finite field of characteristic `p`) to a domain `K` intertwining
+`ψ : 𝕎 k →+* 𝕎 k` with `σ : K →+* K` (`σ ∘ φ = φ ∘ ψ`), then `ψ = id` iff `σ` fixes every
+`(#k - 1)`-th root of unity in `K`. -/
+theorem eq_id_iff_forall_pow_natCard_sub_one_eq_one_imp_apply_eq_self {p : ℕ} [Fact p.Prime]
+    {k K : Type*} [Field k] [CharP k p] [_root_.Finite k] [CommRing K] [IsDomain K]
+    (φ : WittVector p k →+* K)
+    {ψ : WittVector p k →+* WittVector p k} {σ : K →+* K}
+    (hcomp : σ.comp φ = φ.comp ψ) :
+    ψ = RingHom.id (WittVector p k) ↔ ∀ ζ : K, ζ ^ (Nat.card k - 1) = 1 → σ ζ = ζ := by
+  refine ⟨fun hψ ζ hζ ↦ ?_, fun hfix ↦ ringHom_ext_teichmuller fun a ↦ ?_⟩
+  · subst hψ
+    obtain ⟨u, rfl⟩ := (φ.pow_natCard_sub_one_eq_one_iff_exists_teichmuller ζ).mp hζ
+    simpa using RingHom.congr_fun hcomp (teichmuller p (u : k))
+  · obtain rfl | ha := eq_or_ne a 0
+    · simp
+    · let u : kˣ := Units.mk0 a ha
+      have hu : teichmuller p (u : k) ^ (Nat.card k - 1) = 1 :=
+        ((RingHom.id (WittVector p k)).pow_natCard_sub_one_eq_one_iff_exists_teichmuller _).mpr
+          ⟨u, rfl⟩
+      obtain ⟨v, hv⟩ :=
+        ((RingHom.id (WittVector p k)).pow_natCard_sub_one_eq_one_iff_exists_teichmuller _).mp
+          (by rw [← map_pow, hu, map_one] :
+            ψ (teichmuller p (u : k)) ^ (Nat.card k - 1) = 1)
+      dsimp only [RingHom.id_apply] at hv
+      have hφ_eq : φ (teichmuller p (v : k)) = φ (teichmuller p (u : k)) := by
+        rw [hv, ← RingHom.comp_apply, ← hcomp, RingHom.comp_apply,
+          hfix _ ((φ.pow_natCard_sub_one_eq_one_iff_exists_teichmuller _).mpr ⟨u, rfl⟩)]
+      simpa [u, φ.injective_comp_teichmuller hφ_eq] using hv.symm
+
+/-- **Root-of-unity rigidity for `MulSemiringAction` on `𝕎 k`.** If a monoid `M` acts on `𝕎 k`
+and on a domain `K` compatibly with `φ : 𝕎 k →+* K`, then `g : M` fixes `𝕎 k` pointwise iff `g`
+fixes every `(#k - 1)`-th root of unity in `K`. -/
+theorem forall_smul_eq_self_iff_forall_pow_natCard_sub_one_eq_one_imp_smul_eq_self
+    {p : ℕ} [Fact p.Prime] {k K : Type*} [Field k] [CharP k p] [_root_.Finite k] {M : Type*}
+    [Monoid M] [CommRing K] [IsDomain K]
+    [MulSemiringAction M (WittVector p k)] [MulSemiringAction M K]
+    (φ : WittVector p k →+* K) {g : M} (hcomp : ∀ x : WittVector p k, g • φ x = φ (g • x)) :
+    (∀ x : WittVector p k, g • x = x) ↔ ∀ ζ : K, ζ ^ (Nat.card k - 1) = 1 → g • ζ = ζ := by
+  simpa [RingHom.ext_iff] using
+    eq_id_iff_forall_pow_natCard_sub_one_eq_one_imp_apply_eq_self (p := p) (k := k) φ
+      (ψ := MulSemiringAction.toRingHom M (WittVector p k) g)
+      (σ := MulSemiringAction.toRingHom M K g) (RingHom.ext hcomp)
+
 end RingHom
+
+namespace WittVector
+
+variable {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [CharP k p]
+
+local notation "𝕎" => WittVector p
+
+/-- For a finite field `k` of characteristic `p`, `Nat.card kˣ = Nat.card k - 1` is a unit of
+`𝕎 k`. -/
+theorem isUnit_natCard_units [Finite k] : IsUnit (Nat.card kˣ : 𝕎 k) := by
+  rw [Nat.card_units, isUnit_iff_isUnit_coeff_zero, ← constantCoeff_apply, map_natCast,
+    TauCeti.natCast_natCard_sub_one_eq_neg_one]
+  exact isUnit_one.neg
+
+/-- For a finite field `k` of characteristic `p`, `Fintype.card kˣ` is a unit of `𝕎 k`. -/
+theorem isUnit_card_units [Fintype kˣ] : IsUnit (Fintype.card kˣ : 𝕎 k) := by
+  classical
+  have : Finite {a : k // a ≠ 0} := Finite.of_equiv kˣ unitsEquivNeZero
+  have : Finite k := Finite.of_equiv (Option {a : k // a ≠ 0}) (Equiv.optionSubtypeNe 0)
+  simpa [Nat.card_eq_fintype_card] using isUnit_natCard_units (p := p) (k := k)
+
+end WittVector

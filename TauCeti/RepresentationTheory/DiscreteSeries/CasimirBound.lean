@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Unitary
-public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType
+public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination

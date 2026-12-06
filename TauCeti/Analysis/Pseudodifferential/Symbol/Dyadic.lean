@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Smoothing
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 

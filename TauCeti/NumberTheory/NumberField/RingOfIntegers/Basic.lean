@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Basic
+import Mathlib.RingTheory.Localization.Submodule
 
 /-!
 # Basic facts about algebraic integers
@@ -22,6 +23,8 @@ is an integer, and about the ring of integers of the subfield `⊤`.
   rational is an integer.
 * `NumberField.RingOfIntegers.algebraMap_surjective_of_eq_top`: if a subfield `F` of `K` is all
   of `K`, the map `𝓞 F → 𝓞 K` is surjective.
+* `Submodule.exists_zsmul_mem_of_mem_span`: a vector in the `K`-span of an `𝓞 K`-module has a
+  nonzero integer multiple in it.
 -/
 
 public section
@@ -53,3 +56,25 @@ theorem algebraMap_surjective_of_eq_top {F : Subfield K} (hF : F = ⊤) :
   exact mapRingHom_apply (algebraMap F K) _
 
 end NumberField.RingOfIntegers
+
+namespace Submodule
+
+open NumberField
+open scoped nonZeroDivisors
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- Every vector `x` in the `K`-span of an `𝓞 K`-submodule `M` of a `K`-vector space has a nonzero
+integer multiple in `M`, as `K` is the localization of `𝓞 K` at the nonzero integers. -/
+theorem exists_zsmul_mem_of_mem_span {V : Type*} [AddCommGroup V] [Module K V] [Module (𝓞 K) V]
+    [IsScalarTower (𝓞 K) K V] {M : Submodule (𝓞 K) V} {x : V} (hx : x ∈ span K (M : Set V)) :
+    ∃ m : ℤ, m ≠ 0 ∧ m • x ∈ M := by
+  obtain ⟨y, hy, z, rfl⟩ :=
+    (IsLocalization.mem_span_iff (Algebra.algebraMapSubmonoid (𝓞 K) ℤ⁰)).mp hx
+  obtain ⟨m, hm, hmz⟩ := Submonoid.mem_map.mp z.property
+  refine ⟨m, nonZeroDivisors.ne_zero hm, ?_⟩
+  have h : (m : K) = algebraMap (𝓞 K) K z := by simp [← hmz]
+  rw [span_eq] at hy
+  simpa [← Int.cast_smul_eq_zsmul K, smul_smul, h, IsLocalization.mk'_spec'] using hy
+
+end Submodule

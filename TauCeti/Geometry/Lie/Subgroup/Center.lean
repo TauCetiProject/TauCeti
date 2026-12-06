@@ -63,9 +63,11 @@ nontrivial monodromy.
 * `TauCeti.Lie.finite_center_of_center_eq_bot` and `TauCeti.Lie.finite_center_iff`: a compact Lie
   group with `𝔷(𝔤) = 0` has finite centre, and for compact connected `G` this characterizes
   `𝔷(𝔤) = 0`.
-* `TauCeti.Lie.mem_centralizer_connectedComponent_one_iff_forall_Ad_apply_eq_self` and
-  `TauCeti.Lie.ker_continuousAdjointRepresentation`: the kernel of the adjoint representation of
-  any Lie group is the centralizer of its identity component.
+* `TauCeti.Lie.mem_centralizer_connectedComponent_one_iff_forall_Ad_apply_eq_self`,
+  `TauCeti.Lie.ker_continuousAdjointRepresentation` and
+  `TauCeti.Lie.adjointContinuousLinearMap_eq_id_iff_mem_centralizer_connectedComponent_one`: the
+  kernel of the adjoint representation of any Lie group, on left-invariant derivations or on the
+  tangent space at the identity, is the centralizer of its identity component.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_connectedComponentOfOne` and
   `TauCeti.Lie.lieSubalgebraOfSubgroup_centralizer_connectedComponent_one`: the identity
   component has Lie algebra `𝔤`, and its centralizer has Lie algebra `𝔷(𝔤)`.
@@ -147,6 +149,24 @@ theorem ker_continuousAdjointRepresentation :
     mem_centralizer_connectedComponent_one_iff_forall_Ad_apply_eq_self (I := I),
     ContRepresentation.toMonoidHom_apply, ContinuousLinearMap.ext_iff]
   simp
+
+/-- **The kernel of the tangent adjoint action is the centralizer of the identity component**:
+`Ad_g = d(x ↦ g x g⁻¹)₁` is the identity of the tangent Lie algebra exactly when `g` commutes with
+`G⁰`. This is `TauCeti.Lie.mem_centralizer_connectedComponent_one_iff_forall_Ad_apply_eq_self`
+read through evaluation at the identity. -/
+theorem adjointContinuousLinearMap_eq_id_iff_mem_centralizer_connectedComponent_one (g : G) :
+    adjointContinuousLinearMap (I := I) g = ContinuousLinearMap.id ℝ (GroupLieAlgebra I G) ↔
+      g ∈ Subgroup.centralizer (connectedComponent (1 : G)) := by
+  rw [mem_centralizer_connectedComponent_one_iff_forall_Ad_apply_eq_self (I := I),
+    ContinuousLinearMap.ext_iff]
+  have he := ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)
+  refine ⟨fun h D ↦ (leftInvariantDerivationLieEquivGroupLieAlgebra he).injective ?_,
+    fun h X ↦ ?_⟩
+  · simp only [LieEquiv.coe_toLieHom, leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
+      tangentAd_apply, h, ContinuousLinearMap.id_apply]
+  · obtain ⟨D, rfl⟩ := (leftInvariantDerivationLieEquivGroupLieAlgebra he).surjective X
+    simp only [LieEquiv.coe_toLieHom, ← tangentAd_apply,
+      ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, h, ContinuousLinearMap.id_apply]
 
 /-- **The Lie algebra of the centralizer of the identity component is the centre of the Lie
 algebra.** The centralizer `C_G(G⁰)` is the kernel of the adjoint representation
