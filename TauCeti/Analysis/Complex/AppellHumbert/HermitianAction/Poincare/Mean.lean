@@ -203,7 +203,7 @@ theorem isSelfAdjoint_integral_poincareKernel_mul_conj_det_pow_four [FiniteDimen
       finsum_eq_sum_of_fintype, Fintype.card_fin, hAdet, Complex.real_smul, Complex.real_smul]
     push_cast
     field_simp
-    rw [mul_comm ((gramMatrix F B b κ).det)]
+    ring
   rw [key, isSelfAdjoint_iff, RCLike.star_def, map_pow]
   simp only [map_mul (starRingEnd ℂ), map_inv₀, map_pow, conj_ofReal, map_neg, map_one, map_sum,
     mul_pow, inv_pow]
