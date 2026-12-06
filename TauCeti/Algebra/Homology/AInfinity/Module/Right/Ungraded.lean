@@ -110,6 +110,8 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
 * `TauCeti.ungradedStasheffCompMultilinear`, `TauCeti.ungradedStasheffDiffMultilinear`,
   `TauCeti.ungradedStasheffMulMultilinear`: the terms of the `A∞` relations as multilinear maps
   in the algebra inputs.
+* `TauCeti.UngradedAInfinityRightModule.restrict`: the restriction to a submodule preserved by the
+  operations.
 * `TauCeti.UngradedAInfinityRightModule.twistedDifferential`: the differential twisted by an
   element of the algebra.
 * `TauCeti.ungradedMatrixAct`: the sums of a multilinear map along the paths of matrices.
@@ -542,6 +544,34 @@ theorem act_zero_act_zero (a b : Fin 0 → A) (m : M) : Mm.act 0 a (Mm.act 0 b m
 @[simp]
 theorem act_zero_comp_act_zero (a b : Fin 0 → A) : Mm.act 0 a ∘ₗ Mm.act 0 b = 0 :=
   LinearMap.ext (Mm.act_zero_act_zero a b)
+
+/-! ### Submodules preserved by the operations -/
+
+section Restrict
+
+variable (P : Submodule R M) (hP : ∀ n (a : Fin n → A), ∀ m ∈ P, Mm.act n a m ∈ P)
+
+/-- **The restriction of an `A∞` module to a submodule** `P` preserved by every operation: the
+operations of `M`, restricted to `P`, satisfy the relations of `M` on the elements of `P`. -/
+noncomputable def restrict : UngradedAInfinityRightModule d P where
+  act n :=
+    { toFun a := (Mm.act n a).restrict (hP n a)
+      map_update_add' a l x y := LinearMap.ext fun m => Subtype.ext (by simp)
+      map_update_smul' a l c x := LinearMap.ext fun m => Subtype.ext (by simp) }
+  stasheff n a m := Subtype.ext <| by
+    cases n with
+    | zero => simp [ungradedStasheffComp_def, ungradedStasheffDiff_apply]
+    | succ n =>
+      simpa [ungradedStasheffComp_def, ungradedStasheffDiff_apply,
+        ungradedStasheffMul_succ_apply] using Mm.stasheff (n + 1) a m
+
+/-- The operations of the restriction of `M` to `P` are those of `M`. -/
+@[simp]
+theorem coe_restrict_act_apply (n : ℕ) (a : Fin n → A) (m : P) :
+    ((Mm.restrict P hP).act n a m : M) = Mm.act n a m :=
+  (rfl)
+
+end Restrict
 
 /-! ### Twisting by a Maurer–Cartan element -/
 
