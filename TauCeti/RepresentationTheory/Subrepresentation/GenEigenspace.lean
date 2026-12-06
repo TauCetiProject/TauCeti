@@ -22,6 +22,10 @@ subrepresentation `Representation.genEigenspaceSubrepresentation`.
 * `Representation.toSubmodule_genEigenspaceSubrepresentation`,
   `Representation.mem_genEigenspaceSubrepresentation`: underlying submodule and membership
   characterization.
+* `Representation.iInfGenEigenspaceSubrepresentation`,
+  `Representation.toSubmodule_iInfGenEigenspaceSubrepresentation`,
+  `Representation.mem_iInfGenEigenspaceSubrepresentation`: indexed intersection of generalized
+  eigenspaces of a family of `ρ`-commuting endomorphisms as a subrepresentation.
 -/
 
 public section
@@ -50,5 +54,33 @@ def genEigenspaceSubrepresentation (ρ : Representation R G V) {S : Module.End R
     {hS : ∀ g, Commute S (ρ g)} {μ : R} {k : ℕ∞} {v : V} :
     v ∈ ρ.genEigenspaceSubrepresentation hS μ k ↔ v ∈ S.genEigenspace μ k := by
   rw [← Subrepresentation.mem_toSubmodule, toSubmodule_genEigenspaceSubrepresentation]
+
+/-- The intersection of generalized eigenspaces of a family of `ρ`-commuting endomorphisms, as a
+subrepresentation. -/
+def iInfGenEigenspaceSubrepresentation (ρ : Representation R G V) {ι : Type*}
+    {S : ι → Module.End R V} (hS : ∀ i g, Commute (S i) (ρ g)) (ev : ι → R) (k : ι → ℕ∞) :
+    Subrepresentation ρ where
+  toSubmodule := ⨅ i, (ρ.genEigenspaceSubrepresentation (hS i) (ev i) (k i)).toSubmodule
+  apply_mem_toSubmodule g _ hv := (Submodule.mem_iInf _).mpr fun i ↦
+    (ρ.genEigenspaceSubrepresentation (hS i) (ev i) (k i)).apply_mem_toSubmodule g
+      ((Submodule.mem_iInf _).mp hv i)
+
+/-- The underlying submodule of `Representation.iInfGenEigenspaceSubrepresentation` is
+`⨅ i, (S i).genEigenspace (ev i) (k i)`. -/
+@[simp] theorem toSubmodule_iInfGenEigenspaceSubrepresentation (ρ : Representation R G V)
+    {ι : Type*} {S : ι → Module.End R V} (hS : ∀ i g, Commute (S i) (ρ g)) (ev : ι → R)
+    (k : ι → ℕ∞) :
+    (ρ.iInfGenEigenspaceSubrepresentation hS ev k).toSubmodule =
+      ⨅ i, (S i).genEigenspace (ev i) (k i) := (rfl)
+
+/-- Membership in `Representation.iInfGenEigenspaceSubrepresentation` is membership in every
+`(S i).genEigenspace (ev i) (k i)`. -/
+@[simp] theorem mem_iInfGenEigenspaceSubrepresentation {ρ : Representation R G V} {ι : Type*}
+    {S : ι → Module.End R V} {hS : ∀ i g, Commute (S i) (ρ g)} {ev : ι → R} {k : ι → ℕ∞}
+    {v : V} :
+    v ∈ ρ.iInfGenEigenspaceSubrepresentation hS ev k ↔
+      ∀ i, v ∈ (S i).genEigenspace (ev i) (k i) := by
+  rw [← Subrepresentation.mem_toSubmodule, toSubmodule_iInfGenEigenspaceSubrepresentation,
+    Submodule.mem_iInf]
 
 end Representation

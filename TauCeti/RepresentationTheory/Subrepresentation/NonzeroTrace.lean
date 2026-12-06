@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.RepresentationTheory.Subrepresentation
 
+import TauCeti.RepresentationTheory.Subrepresentation.GenEigenspace
+
 /-!
 # Nonzero-trace hypotheses around a vector on subrepresentations
 
@@ -88,16 +90,18 @@ theorem HasNonzeroTraceAround.trace_restrict_inf_iInf_genEigenspace_ne_zero
       T x ∈ Y ⊓ V₀.toSubmodule ⊓ ⨅ i, (S i).genEigenspace (ev i) (k i)) :
     LinearMap.trace R ↥(Y ⊓ V₀.toSubmodule ⊓ ⨅ i, (S i).genEigenspace (ev i) (k i))
       (T.restrict h_maps) ≠ 0 := by
-  let W : Subrepresentation ρ :=
-    { toSubmodule := V₀.toSubmodule ⊓ ⨅ i, (S i).genEigenspace (ev i) (k i)
-      apply_mem_toSubmodule := fun g _ hx ↦
-        ⟨V₀.apply_mem_toSubmodule g hx.left, (Submodule.mem_iInf _).mpr fun i ↦
-          Module.End.mapsTo_genEigenspace_of_comm (hS i g) (ev i) (k i)
-            ((Submodule.mem_iInf _).mp hx.right i)⟩ }
-  have hle : Y ⊓ W.toSubmodule ≤ Y ⊓ V₀.toSubmodule := inf_le_inf_left Y inf_le_left
+  let W : Subrepresentation ρ := V₀ ⊓ ρ.iInfGenEigenspaceSubrepresentation hS ev k
+  have hW : W.toSubmodule = V₀.toSubmodule ⊓ ⨅ i, (S i).genEigenspace (ev i) (k i) := by
+    rw [Subrepresentation.toSubmodule_inf, toSubmodule_iInfGenEigenspaceSubrepresentation]
+  have hle : Y ⊓ W.toSubmodule ≤ Y ⊓ V₀.toSubmodule := by
+    rw [hW]
+    exact inf_le_inf_left Y inf_le_left
   have : Module.Finite R ↥(Y ⊓ W.toSubmodule) := (isNoetherian_of_le hle).finite
+  have hfW : f ∈ W := by
+    rw [← Subrepresentation.mem_toSubmodule, hW, Submodule.mem_inf, Submodule.mem_iInf]
+    exact ⟨Subrepresentation.mem_toSubmodule.mpr hf₀, hf⟩
   revert h_maps
-  rw [inf_assoc Y V₀.toSubmodule _]
-  exact h_trace.trace_restrict_ne_zero W ⟨hf₀, (Submodule.mem_iInf _).mpr hf⟩
+  rw [inf_assoc Y V₀.toSubmodule _, ← hW]
+  exact h_trace.trace_restrict_ne_zero W hfW
 
 end Representation
