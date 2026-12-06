@@ -16,7 +16,8 @@ import TauCeti.RingTheory.Localization.AtPrime.Extension
 For a prime `p` of `R` and a prime `Q` of the fibre ring `κ(p) ⊗[R] B` lying over the prime `q`
 of `B`, Mathlib's `Ideal.Fiber.algEquivAux₂` identifies the local ring `(κ(p) ⊗[R] B)_Q` with
 `B_q ⧸ p B_q`. This file records that this identification is compatible with the maps from `B`.
-It also records that the fibre ring of a Noetherian algebra is Noetherian, and that the fibre ring
+It identifies the residue fields of corresponding primes and characterizes which source elements
+become units in the fibre. The fibre ring of a Noetherian algebra is Noetherian, and the fibre ring
 over a maximal ideal `p` is the quotient `B ⧸ p B`.
 
 When `q` is the greatest ideal of `B` contracting into `p`, the localization of `B` at the image
@@ -41,6 +42,10 @@ of `R \ p` is the localization of `B` at `q`
 
 The identification `Ideal.Fiber.algEquivQuotientMap` follows the one in Mathlib's private
 `Algebra.QuasiFinite.finite_of_isArtinianRing_of_isLocalRing`.
+
+The residue-field equivalence adapts AxiomMath/Mordell at revision
+`5678849972bbad0fb58362c61b553f413a33c86a`,
+`Mordell/AlgebraicGeometry/Norm/FibreValues.lean`, lines 219–255 (Apache 2.0).
 -/
 
 public section
@@ -138,6 +143,9 @@ namespace Ideal
 
 section PrimesOver
 
+open PrimeSpectrum (primesOverOrderIsoFiber)
+open scoped TensorProduct
+
 variable (p : Ideal R) [p.IsPrime]
 
 /-- The corresponding prime of the fibre contracts to the original prime in the source. -/
@@ -146,6 +154,83 @@ theorem comap_includeRight_primesOverOrderIsoFiber_apply (q : p.primesOver B) :
     (PrimeSpectrum.primesOverOrderIsoFiber R B p q).asIdeal.comap
       (Algebra.TensorProduct.includeRight : B →ₐ[R] p.Fiber B) = q.val := by
   rw [← PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply, OrderIso.symm_apply_apply]
+
+/-- The canonical extension of residue fields at a prime over `p`. -/
+noncomputable abbrev primesOverResidueAlgebra (q : p.primesOver B) :
+    Algebra p.ResidueField q.val.ResidueField :=
+  (Ideal.ResidueField.map p q.val (algebraMap R B) (q.val.over_def p)).toAlgebra
+
+private noncomputable def primesOverResidueFieldHom (q : p.primesOver B) :
+    @AlgHom p.ResidueField q.val.ResidueField (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField
+      _ _ _ (p.primesOverResidueAlgebra q) (IsLocalRing.ResidueField.algebra _) :=
+  letI := p.primesOverResidueAlgebra q
+  letI : Algebra p.ResidueField (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField :=
+    IsLocalRing.ResidueField.algebra _
+  let g : B →ₐ[R] p.Fiber B := Algebra.TensorProduct.includeRight
+  let f := Ideal.ResidueField.map q.val (primesOverOrderIsoFiber R B p q).asIdeal g.toRingHom
+    (p.comap_includeRight_primesOverOrderIsoFiber_apply q).symm
+  have hc : f.comp (algebraMap p.ResidueField q.val.ResidueField) =
+      algebraMap p.ResidueField (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField := by
+    ext r
+    simp only [f, RingHom.comp_apply, RingHom.algebraMap_toAlgebra,
+      Ideal.ResidueField.map_algebraMap, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+    rw [g.commutes, ← IsScalarTower.algebraMap_apply R (p.Fiber B),
+      ← IsScalarTower.algebraMap_apply R p.ResidueField]
+  { f with commutes' := DFunLike.congr_fun hc }
+
+private theorem primesOverResidueFieldHom_bijective (q : p.primesOver B) :
+    Function.Bijective (p.primesOverResidueFieldHom q) :=
+  RingHom.SurjectiveOnStalks.residueFieldMap_bijective
+    (RingHom.SurjectiveOnStalks.baseChange' (T := B) (Ideal.surjectiveOnStalks_residueField p))
+    _ _ (p.comap_includeRight_primesOverOrderIsoFiber_apply q).symm
+
+/-- The residue field of a point in the affine fibre agrees with that of the corresponding
+prime of the source algebra. The equivalence is over the residue field of the base point. -/
+noncomputable def primesOverResidueFieldFiberEquiv (q : p.primesOver B) :
+    @AlgEquiv p.ResidueField q.val.ResidueField
+      (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField _ _ _ _
+      (p.primesOverResidueAlgebra q).toSMul (IsLocalRing.ResidueField.algebra _).toSMul :=
+  @AlgEquiv.ofBijective _ _ _ _ _ _ (p.primesOverResidueAlgebra q)
+    (IsLocalRing.ResidueField.algebra _) (p.primesOverResidueFieldHom q)
+    (p.primesOverResidueFieldHom_bijective q)
+
+/-- The fibre residue-field equivalence is induced by the right inclusion into the tensor
+product. -/
+theorem primesOverResidueFieldFiberEquiv_apply (q : p.primesOver B) (x : q.val.ResidueField) :
+    p.primesOverResidueFieldFiberEquiv q x =
+      Ideal.ResidueField.map q.val (primesOverOrderIsoFiber R B p q).asIdeal
+        (Algebra.TensorProduct.includeRight : B →ₐ[R] p.Fiber B).toRingHom
+        (p.comap_includeRight_primesOverOrderIsoFiber_apply q).symm x := by
+  unfold primesOverResidueFieldFiberEquiv primesOverResidueFieldHom
+  rfl
+
+/-- The fibre residue-field equivalence sends the value of an element to its value after
+scalar extension. -/
+@[simp]
+theorem primesOverResidueFieldFiberEquiv_apply_algebraMap (q : p.primesOver B) (s : B) :
+    p.primesOverResidueFieldFiberEquiv q (algebraMap B q.val.ResidueField s) =
+      algebraMap (p.Fiber B) (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField
+        ((1 : p.ResidueField) ⊗ₜ[R] s) := by
+  simp only [primesOverResidueFieldFiberEquiv_apply, Ideal.ResidueField.map_algebraMap,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Algebra.TensorProduct.includeRight_apply]
+
+/-- An element is a unit in the affine fibre exactly when it is nonzero at every point
+over the base prime. This criterion applies to arbitrary affine fibres. -/
+theorem isUnit_one_tmul_iff_forall_notMem (s : B) :
+    IsUnit ((1 : p.ResidueField) ⊗ₜ[R] s) ↔ ∀ q : p.primesOver B, s ∉ q.val := by
+  let e := primesOverOrderIsoFiber R B p
+  have hmem (P : PrimeSpectrum (p.Fiber B)) :
+      (1 : p.ResidueField) ⊗ₜ[R] s ∈ P.asIdeal ↔ s ∈ (e.symm P).val := by
+    rw [PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply, Ideal.mem_comap,
+      Algebra.TensorProduct.includeRight_apply]
+  constructor
+  · intro hs q hq
+    have hm := (hmem (e q)).mpr (by simpa only [OrderIso.symm_apply_apply] using hq)
+    exact (e q).asIdeal.notMem_of_isUnit hs hm
+  · intro h
+    by_contra hs
+    obtain ⟨P, hP, hm⟩ := exists_max_ideal_of_mem_nonunits hs
+    exact h (e.symm ⟨P, hP.isPrime⟩) ((hmem ⟨P, hP.isPrime⟩).mp hm)
 
 end PrimesOver
 

@@ -21,9 +21,10 @@ In a finite-dimensional local algebra, the norm is the norm on the residue field
 the length of the local algebra. For a finite-dimensional algebra, multiply these local
 contributions over its prime spectrum.
 
-The local determinant proof adapts AxiomMath/Mordell at revision
+The local determinant proof and the product decomposition adapt AxiomMath/Mordell at revision
 `5678849972bbad0fb58362c61b553f413a33c86a`,
-`Mordell/AlgebraicGeometry/Norm/FibreValues.lean`, lines 43–112 (Apache 2.0).
+`Mordell/AlgebraicGeometry/Norm/FibreValues.lean`, lines 43–112 and 282–294 (Apache 2.0).
+The norm of a product algebra uses Tau Ceti's `Algebra.norm_pi`.
 -/
 
 public section
