@@ -440,8 +440,8 @@ theorem coe_stabilizer_eq_image_mulInvariantExp_setOf_forall [I.Boundaryless]
 /-! ### Points over a face -/
 
 omit [PreconnectedSpace M] in
-/-- **Every face contains the image of a fixed point.** Let a compact commutative Lie group `G`
-act smoothly on a compact connected manifold without boundary, preserving a nondegenerate two-form
+/-- **Every face contains the image of a fixed point.** Let a compact connected commutative Lie
+group `G` act smoothly on a compact manifold `M` without boundary with a nondegenerate two-form
 `σ`, with moment map `μ`. If the moment polytope is a compact facet polyhedron, then every nonempty
 face `F_s` contains `μ(p)` for a fixed point `p` of `G`. -/
 theorem exists_forall_smul_eq_and_mem_facetFace [PreconnectedSpace G] {s : Set ι}
