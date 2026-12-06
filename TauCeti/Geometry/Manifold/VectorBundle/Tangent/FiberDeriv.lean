@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -24,7 +26,9 @@ map (`TangentBundle.coe_chartAt_snd`). So the fibre `T_x M` is carried linearly 
 coordinates of `v`, in the direction of the coordinates of `V`, is the derivative at `0` of `f`
 along the fibre line `r ↦ v + r V`
 (`TauCeti.Manifold.fderiv_comp_extChartAt_tangent_symm_eq_deriv`). In particular it does not
-depend on the chart.
+depend on the chart. Along a family `F` of curves, with `v` the velocity of `F 0` at `t` and `V`
+the variation field, the chart coordinates of `v` and `V` are the partial derivatives of the chart
+family `ψ ∘ F` (`TauCeti.Manifold.fderiv_comp_extChartAt_tangent_symm_eq_deriv_variationField`).
 
 For a Lagrangian `f = L t`, this is the pairing `∂_v L(γ'(t))(V)` of the fibre derivative of `L`
 at a velocity with a tangent vector, which appears as the endpoint term of the first variation of
@@ -80,5 +84,42 @@ theorem fderiv_comp_extChartAt_tangent_symm_eq_deriv [IsManifold I 1 M] {G : Typ
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (Φ ⟨x, V⟩).2).const_add (Φ ⟨x, v⟩).2
   rw [hline]
   exact (hf.hasFDerivAt.comp_hasDerivAt_of_eq 0 hd (by simp)).deriv.symm
+
+/-- **The fibre derivative along a variation.** Let `F` be a family of curves, jointly `C¹` at
+`(0, t)`, with `F 0 t` in the source of the extended chart `ψ` at `w₀.proj`, and let `f` be a
+function on `TM` whose chart expression `u ↦ f(Φ⁻¹(ψ (F 0 t), u))`, for the tangent-bundle chart `Φ`
+at `w₀`, is differentiable at the chart velocity `(ψ ∘ F 0)'(t)`. Then its derivative there, in the
+direction of the chart image `∂_s (ψ ∘ F)(0, t)` of the variation field `V(t)`, is the derivative
+of `f` at `(F 0)'(t)` along the fibre line in the direction `V(t)`. -/
+theorem fderiv_comp_extChartAt_tangent_symm_eq_deriv_variationField [IsManifold I 1 M]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] (f : TangentBundle I M → G)
+    {F : ℝ → ℝ → M} {t : ℝ}
+    (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t))
+    (w₀ : TangentBundle I M) (hsrc : F 0 t ∈ (extChartAt I w₀.proj).source)
+    (hf : DifferentiableAt ℝ
+      (fun u ↦ f ((extChartAt I.tangent w₀).symm (extChartAt I w₀.proj (F 0 t), u)))
+      (deriv (extChartAt I w₀.proj ∘ F 0) t)) :
+    fderiv ℝ (fun u ↦ f ((extChartAt I.tangent w₀).symm (extChartAt I w₀.proj (F 0 t), u)))
+        (deriv (extChartAt I w₀.proj ∘ F 0) t) (deriv (fun s ↦ extChartAt I w₀.proj (F s t)) 0) =
+      deriv (fun r : ℝ ↦ f ⟨F 0 t, curveVelocity I (F 0) t + r • variationField I F t⟩) 0 := by
+  have hF' := contMDiffAt_prod_modelWithCornersSelf_iff.2 hF
+  have hmd : MDifferentiableAt 𝓘(ℝ, ℝ) I (F 0) t :=
+    (hF'.curry_right (f := F)).mdifferentiableAt one_ne_zero
+  have hmdV : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun s ↦ F s t) 0 :=
+    (hF'.curry_left (f := F)).mdifferentiableAt one_ne_zero
+  -- The chart velocity and the chart variation are the chart images of the two tangent vectors.
+  have hv : deriv (extChartAt I w₀.proj ∘ F 0) t =
+      (extChartAt I.tangent w₀ ⟨F 0 t, curveVelocity I (F 0) t⟩).2 := by
+    have h := extChartAt_tangent_curveVelocityLift hmd w₀ hsrc
+    rw [curveVelocityLift_apply] at h
+    exact (congrArg Prod.snd h).symm
+  have hV : deriv (fun s ↦ extChartAt I w₀.proj (F s t)) 0 =
+      (extChartAt I.tangent w₀ ⟨F 0 t, variationField I F t⟩).2 := by
+    have h := extChartAt_tangent_curveVelocityLift hmdV w₀ hsrc
+    rw [curveVelocityLift_apply, ← variationField_apply] at h
+    exact (congrArg Prod.snd h).symm
+  rw [hv] at hf
+  rw [hv, hV]
+  exact fderiv_comp_extChartAt_tangent_symm_eq_deriv f w₀ hsrc _ _ hf
 
 end TauCeti.Manifold
