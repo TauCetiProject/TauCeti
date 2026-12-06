@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Transversality.RegularPoint.Coor
 public import TauCeti.Geometry.Symplectic.Floer.UniqueContinuation.Manifold
 import TauCeti.Dynamics.Flow.Translation
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Vanishing
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Slice
 import TauCeti.Topology.Codiscrete
 import TauCeti.Topology.Connected.Basic
@@ -106,7 +107,8 @@ variable (I) in
 /-- The regular points of Floer, Hofer and Salamon of a map `u : ℝ × ℝ → M` into a manifold,
 relative to loops `xm` and `xp`: the points `(s, t)` with `∂ₛu(s, t) ≠ 0`, `u(s, t) ≠ xm(t)`,
 `u(s, t) ≠ xp(t)` and `u(s', t) ≠ u(s, t)` for all `s' ≠ s`. For a Floer cylinder, `xm` and `xp` are
-its asymptotic orbits. For a map into a normed space this is `TauCeti.Floer.regularPoints`. -/
+its asymptotic orbits. For a map into a normed space this is `TauCeti.Floer.regularPoints`
+(`TauCeti.Floer.mregularPoints_modelWithCornersSelf`). -/
 def mregularPoints (u : ℝ × ℝ → M) (xm xp : ℝ → M) : Set (ℝ × ℝ) :=
   {z | mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal ≠ 0 ∧ u z ≠ xm z.2 ∧ u z ≠ xp z.2 ∧
     ∀ s, u (s, z.2) = u z → s = z.1}
@@ -116,6 +118,20 @@ theorem mem_mregularPoints {z : ℝ × ℝ} :
     z ∈ mregularPoints I u xm xp ↔ mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal ≠ 0 ∧
       u z ≠ xm z.2 ∧ u z ≠ xp z.2 ∧ ∀ s, u (s, z.2) = u z → s = z.1 :=
   Iff.rfl
+
+/-- For a map into a normed space, the regular points are those of
+`TauCeti.Floer.regularPoints`. -/
+@[simp]
+theorem mregularPoints_modelWithCornersSelf {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (u : ℝ × ℝ → V) (xm xp : ℝ → V) :
+    mregularPoints 𝓘(ℝ, V) u xm xp = regularPoints u xm xp := by
+  ext z
+  have h : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, V) u z stdComplexLineReal =
+      fderiv ℝ u z stdComplexLineReal :=
+    (mvfderiv_apply_eq_mfderiv_apply u z _).symm.trans (mvfderiv_eq_fderiv_apply u z _)
+  rw [mem_mregularPoints, mem_regularPoints, h]
+  -- Only the type of `0` differs: the tangent space of `V` at `u z` is `V` itself.
+  exact Iff.rfl
 
 /-! ### Reading `∂ₛu` in a chart -/
 
@@ -179,9 +195,10 @@ theorem interior_setOf_eq_subset_setOf_mfderiv_apply_eq_zero {x : ℝ → M} :
       stdComplexLineReal := by
     have hl : HasFDerivAt (fun s : ℝ ↦ (s, z.2)) ((ContinuousLinearMap.id ℝ ℝ).prod 0) z.1 :=
       (hasFDerivAt_id z.1).prodMk (hasFDerivAt_const z.2 z.1)
-    -- The tangent spaces of `ℝ` and `ℝ × ℝ` are the spaces themselves.
     rw [hl.hasMFDerivAt.mfderiv]
-    rfl
+    -- The tangent spaces of `ℝ` and `ℝ × ℝ` are the spaces themselves.
+    change ((ContinuousLinearMap.id ℝ ℝ).prod 0 : ℝ →L[ℝ] ℝ × ℝ) (1 : ℝ) = stdComplexLineReal
+    simp [stdComplexLineReal_eq]
   have h := TauCeti.mfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_const
     (I := 𝓘(ℝ, ℝ × ℝ)) (J := 𝓘(ℝ, ℝ)) (K := I) h0 (1 : ℝ)
   rwa [hd] at h
@@ -408,10 +425,10 @@ theorem dense_mregularPoints [T2Space M]
   have hc₀ : c ≠ 0 := fun h ↦ (hφ z₀ hz₀).1 (by simpa [h] using hc.self_of_nhds)
   obtain ⟨N, hN, hNo, hz₀N⟩ := _root_.mem_nhds_iff.1 (inter_mem hc (hWo.mem_nhds hz₀))
   -- So `u` agrees with its translate by `c` near `z₀`, and `u(z₀)` is an asymptotic value.
-  obtain ⟨⟨⟨-, hzm⟩, -⟩, hzp⟩ := hWU hz₀
+  have hNc (w) (hw : w ∈ N) : (φ w, w.2) = w + (c, 0) := by ext <;> simp [(hN hw).1.out]
   exact (eq_or_eq_of_eqOn_comp_add_of_isComplexLinearMap_perturbedMFDeriv hJ hH hu1 hF hm hp hc₀
-    hNo ⟨z₀, hz₀N⟩ (fun w hw ↦ (hφ w (hN hw).2).2.1.symm.trans
-      (congrArg u (Prod.ext (hN hw).1 (add_zero _).symm))) z₀).elim hzm hzp
+    hNo ⟨z₀, hz₀N⟩ (fun w hw ↦ (hφ w (hN hw).2).2.1.symm.trans (congrArg u (hNc w hw)))
+    z₀).elim (hWU hz₀).1.1.2 (hWU hz₀).2
 
 end Floer
 
