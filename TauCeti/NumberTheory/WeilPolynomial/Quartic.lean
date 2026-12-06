@@ -102,26 +102,6 @@ theorem mul_eq_symmetricQuartic (q : ℕ) (t₁ t₂ : ℤ) :
   simp only [symmetricQuartic, map_add, map_neg, map_mul, map_pow, map_natCast, map_ofNat]
   ring
 
-/-- A complex root of `X² - t X + q` with `t` real and `t² ≤ 4 q` has absolute value `√q`. -/
-theorem norm_eq_sqrt_of_sq_sub_mul_add_eq_zero {z : ℂ} {t q : ℝ} (ht : t ^ 2 ≤ 4 * q)
-    (hz : z ^ 2 - t * z + q = 0) : ‖z‖ = √q := by
-  have hre := congrArg Complex.re hz
-  have him := congrArg Complex.im hz
-  simp only [sq, Complex.sub_re, Complex.add_re, Complex.mul_re, Complex.ofReal_re,
-    Complex.ofReal_im, Complex.sub_im, Complex.add_im, Complex.mul_im, Complex.zero_re,
-    Complex.zero_im] at hre him
-  have hnorm : Complex.normSq z = q := by
-    rw [Complex.normSq_apply]
-    rcases eq_or_ne z.im 0 with hy | hy
-    · rw [hy] at hre ⊢
-      nlinarith [sq_nonneg (2 * z.re - t)]
-    · have hx : 2 * z.re = t := by
-        apply mul_left_cancel₀ hy
-        linarith
-      subst hx
-      linear_combination -hre
-  rw [Complex.norm_def, hnorm]
-
 /-- A real root `u` of a monic real quadratic `T² + a T + c` lies in `[-2 s, 2 s]` when
 `|a| ≤ 4 s` and the quadratic is nonnegative at `± 2 s`. -/
 private lemma sq_le_of_quadratic {u a c s : ℝ} (hu : u ^ 2 + a * u + c = 0)

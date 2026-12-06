@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.PowerSeries.Log.Basic
 -- Proof-only: the Hasse bound `a_q² ≤ 4q`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.HasseBound
 -- Proof-only: the absolute value of a root of `X² - t X + q` when `t² ≤ 4q`.
-import TauCeti.NumberTheory.WeilPolynomial.Quartic
+import TauCeti.NumberTheory.WeilNumber.Basic
 
 /-!
 # The zeta function of an elliptic curve over a finite field
