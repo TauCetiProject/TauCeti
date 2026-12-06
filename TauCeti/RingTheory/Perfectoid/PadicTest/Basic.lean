@@ -371,7 +371,8 @@ theorem genericRingMap_algebraMap {d : PadicTest p R} (f : c.ProdRing →ₐ[R] 
 omit [Fact ¬IsUnit (p : R)] in
 /-- On elements of `c.GenericRing`, `genericRingMap f` agrees with `IsLocalization.Away.map`. -/
 theorem genericRingMap_apply {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing)
-    [IsLocalization.Away (f.toRingHom (p : c.ProdRing)) d.GenericRing] (x : c.GenericRing) :
+    (x : c.GenericRing) :
+    haveI := isLocalizationAway_map c f
     genericRingMap (c := c) f x =
       IsLocalization.Away.map c.GenericRing d.GenericRing f.toRingHom (p : c.ProdRing) x := by
   have := isLocalizationAway_map c f
