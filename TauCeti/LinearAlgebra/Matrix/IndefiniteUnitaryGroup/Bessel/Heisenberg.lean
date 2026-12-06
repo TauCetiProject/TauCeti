@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FloorWeyl
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 import TauCeti.Algebra.Star.Pi
 
@@ -19,7 +19,7 @@ basis `e₀, …, e_{ϱ-1}, (middle), e*₀, …, e*_{ϱ-1}`. Write `V_l` for th
 floor at least `l`, `w(e*_a)` for the entry of a vector `w` at `e*_a`, and `H_l`, `𝒩_{<l}`, `𝒩_l`,
 `Q_l`, `U`, `H` and `S` for the subgroups of the unitary group defined in
 `TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic` and
-`TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor`.
+`TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic`.
 
 For a floor `a : Fin ϱ`, a vector `v` with `v (e*_a) = 0`, and a skew-adjoint scalar `β`
 (`star β = -β`), the choice of `τ` makes `β - τ * h(v, v)` admissible for every skew-adjoint `β`,

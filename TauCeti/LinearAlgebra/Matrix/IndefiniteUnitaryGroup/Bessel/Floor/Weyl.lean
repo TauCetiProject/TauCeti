@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 
 /-!
 # The Weyl element of one floor of the split unitary group
@@ -61,6 +61,7 @@ theorem floorWeylElement_mulVec_single_inl (a : Fin ϱ) (c : Rˣ) :
   inv_splitWeylElement_mul_splitWeylElement_succ_mulVec_single_inl _ a
 
 /-- The Weyl element `w_a(c)` fixes the floors below `a`. -/
+@[simp high]
 theorem floorWeylElement_mem_floorFixingSubgroup (a : Fin ϱ) (c : Rˣ) :
     floorWeylElement T a c ∈ floorFixingSubgroup ϱ T a :=
   inv_splitWeylElement_mul_splitWeylElement_succ_mem_floorFixingSubgroup _ a
@@ -116,6 +117,7 @@ theorem floorWeylElement_mulVec_single_of_ne (a : Fin ϱ) (c : Rˣ) {k : BesselI
     simp [Matrix.one_apply, Pi.single_apply]
 
 /-- The inverse of the Weyl element `w_a(c)` is `w_a(star c)`. -/
+@[simp]
 theorem floorWeylElement_inv (a : Fin ϱ) (c : Rˣ) :
     (floorWeylElement T a c)⁻¹ = floorWeylElement T a (star c) := by
   set w := splitWeylElement a (fun _ : Fin ϱ ↦ c) T
