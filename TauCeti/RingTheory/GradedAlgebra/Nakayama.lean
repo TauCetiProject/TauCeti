@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Maps
+public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Submodule
+public import Mathlib.RingTheory.Nakayama
 
 /-!
-# The graded Nakayama lemma for generators
+# The graded Nakayama lemma
 
 Let `A` be a commutative semiring graded by `𝒜 : ℕ → σ`, and let `A₊ = ⨁_{n > 0} 𝒜 n` be its
 irrelevant ideal. If a set `s` of homogeneous elements of positive degree generates `A₊` modulo
@@ -26,6 +28,13 @@ has factors of degree smaller than `n`.
 For a connected graded ring, such as the Lazard ring, this reduces generation by a family of
 homogeneous elements to a computation of the indecomposables.
 
+For modules, Nakayama's lemma extends from finitely generated modules to graded modules with
+finitely generated graded pieces, over an arbitrary index set: a homogeneous submodule `N` of
+`M = ⨁ᵢ Mᵢ` with `N + I • M = M`, for `I` in the Jacobson radical, is all of `M`. Taking
+degree-`i` components gives `Mᵢ ≤ N + I • Mᵢ`, and Nakayama's lemma applies in each degree. This is
+the form used for crystal lattices, which are graded by weights with finitely generated weight
+spaces but are not finitely generated.
+
 ## Main results
 
 * `TauCeti.GradedAlgebra.adjoin_eq_top_of_irrelevant_le`: homogeneous elements of positive degree
@@ -40,6 +49,8 @@ homogeneous elements to a computation of the indecomposables.
   consists of scalars, such generators generate the graded algebra as an `R`-algebra.
 * `TauCeti.GradedAlgebra.surjective_aeval_of_irrelevant_le`: in that case, evaluation of
   polynomials at such a family of generators is surjective.
+* `Submodule.IsHomogeneous.eq_top_of_sup_smul_eq_top`: Nakayama's lemma for graded modules with
+  finitely generated graded pieces.
 
 ## References
 
@@ -179,3 +190,34 @@ theorem surjective_aeval_of_irrelevant_le (h𝒜 : ∀ x ∈ 𝒜 0, x ∈ (⊥ 
 end GradedAlgebra
 
 end TauCeti.GradedAlgebra
+
+section Module
+
+open DirectSum
+
+variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [DecidableEq ι]
+  {ℳ : ι → Submodule R M} [Decomposition ℳ]
+
+/-- **Graded Nakayama for submodules.** Let `M = ⨁ᵢ Mᵢ` be a graded module over a commutative ring
+whose graded pieces `Mᵢ` are finitely generated, and let `I` be an ideal in the Jacobson radical.
+A homogeneous submodule `N` with `N + I • M = M` is all of `M`. The pieces need not be finitely
+many, so `M` itself need not be finitely generated. -/
+theorem Submodule.IsHomogeneous.eq_top_of_sup_smul_eq_top {N : Submodule R M}
+    (hN : N.IsHomogeneous ℳ) (hfg : ∀ i, (ℳ i).FG) {I : Ideal R} (hI : I ≤ Ring.jacobson R)
+    (h : N ⊔ I • ⊤ = ⊤) : N = ⊤ := by
+  -- Nakayama in each piece: the degree-`i` component of `N + I • M` lies in `N + I • Mᵢ`.
+  have hpiece (i : ι) : ℳ i ≤ N := by
+    refine Submodule.le_of_le_smul_of_le_jacobson (hfg i) hI fun x hx ↦ ?_
+    obtain ⟨n, hn, y, hy, rfl⟩ := Submodule.mem_sup.mp (h ▸ Submodule.mem_top (x := x))
+    have hy' : (decompose ℳ y i : M) ∈ I • ℳ i := by
+      refine Submodule.smul_induction_on hy (fun a ha m _ ↦ ?_) fun y z hy hz ↦ ?_
+      · rw [decompose_smul, DirectSum.smul_apply, Submodule.coe_smul]
+        exact Submodule.smul_mem_smul ha (decompose ℳ m i).property
+      · rw [decompose_add, DirectSum.add_apply, Submodule.coe_add]
+        exact add_mem hy hz
+    rw [← decompose_of_mem_same ℳ hx, decompose_add, DirectSum.add_apply, Submodule.coe_add]
+    exact Submodule.add_mem_sup (hN i hn) hy'
+  rw [eq_top_iff, ← (Decomposition.isInternal ℳ).submodule_iSup_eq_top]
+  exact iSup_le hpiece
+
+end Module
