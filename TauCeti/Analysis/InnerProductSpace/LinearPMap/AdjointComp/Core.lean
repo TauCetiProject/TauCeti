@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.GraphProjection
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.GraphSpace
-public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
-import Mathlib.Topology.Sequences
 
 /-!
 # The composition domain as a graph core
@@ -44,6 +42,7 @@ theorem denseRange_toGraphSpace_adjointComp (T : E →ₗ.[𝕜] F) (hT : T.IsCl
   let : CompleteSpace T.graphSpace := hT.completeSpace_graphSpace
   let J : T.adjointComp.domain →ₗ[𝕜] T.graphSpace :=
     T.toGraphSpace.toLinearMap.comp (Submodule.inclusion T.adjointComp_domain_le)
+  -- DenseRange is density of the function range; the linear-map range has that same carrier.
   change Dense (J.range : Set T.graphSpace)
   rw [Submodule.dense_iff_topologicalClosure_eq_top,
     Submodule.topologicalClosure_eq_top_iff, Submodule.eq_bot_iff]
@@ -55,9 +54,13 @@ theorem denseRange_toGraphSpace_adjointComp (T : E →ₗ.[𝕜] F) (hT : T.IsCl
     mem_adjoint_domain_of_exists _ ⟨(u : E) - (z : E), hz⟩
   let x : T.adjointComp.domain := ⟨z, mem_adjointComp_domain.mpr ⟨z.property, hzT⟩⟩
   have hinner : ⟪J x, g⟫_𝕜 = 0 := hg (J x) (LinearMap.mem_range_self J x)
-  change ⟪T.toGraphSpace ⟨x, T.adjointComp_domain_le x.property⟩, g⟫_𝕜 = 0 at hinner
+  have hJ (y : T.adjointComp.domain) :
+      J y = T.toGraphSpace ⟨y, T.adjointComp_domain_le y.property⟩ := rfl
+  rw [hJ] at hinner
   rw [hgu, T.inner_toGraphSpace] at hinner
-  change ⟪(z : E), (u : E)⟫_𝕜 + ⟪T z, T u⟫_𝕜 = 0 at hinner
+  have hxz : (⟨x, T.adjointComp_domain_le x.property⟩ : T.domain) = z :=
+    Subtype.ext rfl
+  rw [hxz] at hinner
   rw [← hz u, inner_sub_left] at hinner
   have hu : u = 0 := Subtype.ext (inner_self_eq_zero.mp (by linear_combination hinner))
   rw [hgu, hu]
@@ -65,25 +68,9 @@ theorem denseRange_toGraphSpace_adjointComp (T : E →ₗ.[𝕜] F) (hT : T.IsCl
 
 /-- The natural domain of `T†T` is a graph core of a closed operator `T`. -/
 theorem IsClosed.hasCore_adjointComp {T : E →ₗ.[𝕜] F} (hT : T.IsClosed) :
-    T.HasCore T.adjointComp.domain := by
-  classical
-  refine (hT.hasCore_iff_graph_subset_closure T.adjointComp_domain_le).mpr ?_
-  intro p hp
-  obtain ⟨x, hx, hTx⟩ := T.mem_graph_iff.mp hp
-  have hpEq : p = ((x : E), T x) := Prod.ext hx.symm hTx.symm
-  rw [hpEq]
-  obtain ⟨v, hv, hlim⟩ := mem_closure_iff_seq_limit.mp
-    (T.denseRange_toGraphSpace_adjointComp hT (T.toGraphSpace x))
-  choose z hz using hv
-  let u : ℕ → T.domain := fun n ↦ ⟨z n, T.adjointComp_domain_le (z n).property⟩
-  have hu : Tendsto (fun n ↦ T.toGraphSpace (u n)) atTop (𝓝 (T.toGraphSpace x)) :=
-    hlim.congr fun n ↦ (hz n).symm
-  obtain ⟨hu₁, hu₂⟩ := (tendsto_toGraphSpace_iff (f := T)).mp hu
-  apply isClosed_closure.mem_of_tendsto (hu₁.prodMk_nhds hu₂)
-  refine .of_forall fun n ↦ subset_closure ?_
-  apply (T.domRestrict T.adjointComp.domain).mem_graph_iff.mpr
-  refine ⟨⟨z n, ⟨(z n).property, T.adjointComp_domain_le (z n).property⟩⟩, rfl, ?_⟩
-  exact domRestrict_apply (f := T) (y := u n) rfl
+    T.HasCore T.adjointComp.domain :=
+  hT.hasCore_of_denseRange_toGraphSpace T.adjointComp_domain_le
+    (T.denseRange_toGraphSpace_adjointComp hT)
 
 /-- The natural square domain of a self-adjoint operator is a graph core of that operator. -/
 theorem _root_.IsSelfAdjoint.hasCore_adjointComp {T : E →ₗ.[𝕜] E}
