@@ -517,30 +517,6 @@ theorem exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening
 
 end UniformlyEllipticOn
 
-/-- Second weak derivatives of `u` on `V ⊆ Ω` in every pair of directions `y`, `w`, with norms at
-most `C ‖y‖ ‖w‖ X`, make the restriction of `u` to `V` the first-order part of some
-`U ∈ W^{2,2}(V)` whose second derivative has norm at most `n² C X`. -/
-private theorem exists_lowerOrder_eq_restrictL_and_norm_iteratedGradient_one_le
-    {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure] {Omega V : Opens (EuclideanSpace ℝ ι)}
-    (hVΩ : V ≤ Omega) (u : W1p mu Omega 2) {C X : ℝ}
-    (h : ∀ y w : EuclideanSpace ℝ ι, ∃ G : Lp ℝ 2 (mu.restrict V), ‖G‖ ≤ C * ‖y‖ * ‖w‖ * X ∧
-      HasWeakLineDerivOn mu V (fun x => ⟪W1p.gradient u x, y⟫_ℝ) G w) :
-    ∃ U : Wkp mu V 2 2, Wkp.lowerOrder 1 U = W1p.restrictL hVΩ u ∧
-      ‖Wkp.iteratedGradient 1 U‖ ≤ Fintype.card ι ^ 2 * (C * X) := by
-  classical
-  set e := EuclideanSpace.basisFun ι ℝ
-  choose G hGle hG using fun i j => h (e j) (e i)
-  have hG' : ∀ i j, HasWeakLineDerivOn mu V
-      (fun x => ⟪W1p.gradient (W1p.restrictL hVΩ u) x, e j⟫_ℝ) (G i j) (e i) := fun i j =>
-    (hG i j).congr_ae ((W1p.gradient_restrictL_ae hVΩ u).mono fun x hx => by simp only [hx])
-  obtain ⟨U, hU⟩ :=
-    W1p.exists_lowerOrder_eq_of_forall_hasWeakLineDerivOn (W1p.restrictL hVΩ u) e
-      fun i j => ⟨G i j, hG' i j⟩
-  refine ⟨U, hU, (Wkp.norm_iteratedGradient_one_le_sum U e (g := G) (by rw [hU]; exact hG')).trans
-    ((Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hGle i j).trans_eq ?_)⟩
-  simp only [e.orthonormal.1 _, mul_one, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  ring
-
 /-- **The scaled interior `H²` estimate on a set at positive distance from the boundary.** Fix
 `M`. There is a constant `C`, depending only on the dimension `n` and on `M`, with the following
 property. Let `V` be open, let `δ > 0`, and let the `δ`-thickening `V_δ` of `V` lie in `Ω`. Let
@@ -595,10 +571,12 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_seminorm_le_of_th
   have hVT : (V : Set (EuclideanSpace ℝ ι)) ⊆ T := Metric.self_subset_thickening hδ _
   set hVΩ : V ≤ Omega := SetLike.coe_subset_coe.mp (hVT.trans hΩ)
   -- The second derivatives `∂ᵢ ⟪∇u, eⱼ⟫` on `V` give `U ∈ W^{2,2}(V)`.
-  obtain ⟨U, hU, hHess⟩ := exists_lowerOrder_eq_restrictL_and_norm_iteratedGradient_one_le hVΩ u
-    (hsecond mu hδ hΩ ha hK hb hc hβ hγ hMΛ hMβ hMK hMγ hu)
   set F := (eLpNorm f 2 (mu.restrict T)).toReal
   set W := (eLpNorm (W1p.value u) 2 (mu.restrict T)).toReal
+  obtain ⟨U, hU, hHess⟩ := exists_lowerOrder_eq_restrictL_and_norm_iteratedGradient_one_le hVΩ u
+    (X := C₁ * (F / lam + W / δ ^ 2)) fun y w =>
+      let ⟨G, hG, hGd⟩ := hsecond mu hδ hΩ ha hK hb hc hβ hγ hMΛ hMβ hMK hMγ hu y w
+      ⟨G, hG.trans_eq (by ring), hGd⟩
   have hlam := ha.pos
   refine ⟨U, hU, fun l hl => ?_⟩
   -- The bounds on `V` in terms of `P = δ² ‖f‖ / λ + ‖u‖`.
@@ -693,8 +671,8 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_norm_le_of_thicke
     exact (le_inv_mul_iff₀ (by positivity)).2 (hUb 2 le_rfl)
   have hs : ‖U‖ ≤ s₀ + s₁ + s₂ := by
     have : ‖U‖ = √(s₀ ^ 2 + (s₁ ^ 2 + s₂ ^ 2)) := by
-      rw [Wkp.norm_eq_sqrt_sum_seminorm_sq, Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_one]
-      rfl
+      rw [Wkp.norm_eq_sqrt_sum_seminorm_sq, Fin.sum_univ_three, add_assoc]
+      simp only [Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two, s₀, s₁, s₂]
     rw [this]
     refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
     nlinarith [mul_nonneg (apply_nonneg _ U : 0 ≤ s₀) (apply_nonneg _ U : 0 ≤ s₁),
