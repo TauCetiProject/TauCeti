@@ -8,11 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.Newforms.CoefficientField.Conjugation
 public import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
-import Mathlib.Algebra.Algebra.Hom.Rat
-import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 import TauCeti.NumberTheory.ModularForms.Newforms.Embedding.Realization
-import TauCeti.NumberTheory.ModularForms.Newforms.Satake
-import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Basic
+import TauCeti.NumberTheory.ModularForms.Newforms.Embedding.SelfDual
 
 /-!
 # Totally real and CM coefficient fields of newforms
@@ -45,44 +42,7 @@ open scoped ComplexConjugate
 
 namespace HeckeRing.GL2.Newform
 
-variable {N : ℕ} [NeZero N] {k : ℤ}
-
-/-- Taking the dual of a newform commutes with taking its coefficientwise conjugate by `σ`. -/
-theorem eq_conj_of_qExpansion_coeff_eq_map (σ : ℂ →+* ℂ) {f g g' : Newform N k}
-    (hg : ∀ n : ℕ+, (qExpansion 1 g.toCuspForm).coeff n =
-      σ ((qExpansion 1 f.toCuspForm).coeff n))
-    (hg' : ∀ n : ℕ+, (qExpansion 1 g'.toCuspForm).coeff n =
-      σ ((qExpansion 1 f.conj.toCuspForm).coeff n)) : g' = g.conj := by
-  have hχ (u : (ZMod N)ˣ) : (g.χ u : ℂ) = σ (f.χ u : ℂ) :=
-    χ_apply_eq_map_of_qExpansion_coeff_eq_map (σ.comp (CoefficientField f).val.toRingHom)
-      (S := ∅) (fun n _ _ ↦ hg n) u
-  have hχ' (u : (ZMod N)ˣ) : (g'.χ u : ℂ) = σ (f.conj.χ u : ℂ) :=
-    χ_apply_eq_map_of_qExpansion_coeff_eq_map (σ.comp (CoefficientField f.conj).val.toRingHom)
-      (S := ∅) (fun n _ _ ↦ hg' n) u
-  apply eq_of_forall_prime_eigenvalue_eq
-  · refine MonoidHom.ext fun u ↦ Units.ext ?_
-    simpa [χ_conj, hχ u] using hχ' u
-  intro p hp hpN
-  rw [← g'.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN,
-    ← g.conj.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN, PNat.mk_coe, qExpansion_coeff_conj]
-  have hp' := hg' ⟨p, hp.pos⟩
-  simp only [PNat.mk_coe, qExpansion_coeff_conj] at hp'
-  have hpG := hg ⟨p, hp.pos⟩
-  simp only [PNat.mk_coe] at hpG
-  rw [hp']
-  let u := ZMod.unitOfCoprime p hpN
-  apply mul_left_cancel₀ (g.χ u).ne_zero
-  calc
-    _ = σ (f.dirichletLift p * conj ((qExpansion 1 f.toCuspForm).coeff p)) := by
-      rw [map_mul, f.dirichletLift_apply_of_coprime hpN, hχ u]
-    _ = σ ((qExpansion 1 f.toCuspForm).coeff p) :=
-      congrArg σ (f.qExpansion_coeff_eq_dirichletLift_mul_conj hp hpN).symm
-    _ = (qExpansion 1 g.toCuspForm).coeff p := hpG.symm
-    _ = _ := by
-      simpa only [g.dirichletLift_apply_of_coprime hpN] using
-        g.qExpansion_coeff_eq_dirichletLift_mul_conj hp hpN
-
-variable (f : Newform N k)
+variable {N : ℕ} [NeZero N] {k : ℤ} (f : Newform N k)
 
 /-- Every ring endomorphism of `ℂ` commutes with complex conjugation on all Fourier coefficients
 of a newform. -/
@@ -90,8 +50,7 @@ theorem map_conj_qExpansion_coeff (σ : ℂ →+* ℂ) (n : ℕ) :
     σ (conj ((qExpansion 1 f.toCuspForm).coeff n)) =
       conj (σ ((qExpansion 1 f.toCuspForm).coeff n)) := by
   obtain rfl | hn := n.eq_zero_or_pos
-  · simp [CuspFormClass.qExpansion_coeff_zero f.toCuspForm one_pos
-      (one_mem_strictPeriods_Gamma1_map N)]
+  · simp
   obtain ⟨g, hg, _⟩ := (f.existsUnique_qExpansion_coeff_eq_map
     (σ.comp (CoefficientField f).val.toRingHom)).exists
   obtain ⟨g', hg', _⟩ := (f.conj.existsUnique_qExpansion_coeff_eq_map
@@ -107,49 +66,28 @@ theorem map_conj_qExpansion_coeff (σ : ℂ →+* ℂ) (n : ℕ) :
 of a newform. -/
 theorem map_conj_of_mem_coefficientField (σ : ℂ →+* ℂ) {x : ℂ}
     (hx : x ∈ CoefficientField f) : σ (conj x) = conj (σ x) := by
-  let s := σ.toRatAlgHom
-  let c := (starRingEnd ℂ).toRatAlgHom
-  have h : (s.comp c).comp (CoefficientField f).val =
-      (c.comp s).comp (CoefficientField f).val := by
-    apply IntermediateField.algHom_ext_of_eq_adjoin ℚ (CoefficientField_def f)
-    rintro _ ⟨n, rfl⟩
-    exact f.map_conj_qExpansion_coeff σ n
-  exact DFunLike.congr_fun h ⟨x, hx⟩
+  rw [CoefficientField_def] at hx
+  refine IntermediateField.map_conj_of_mem_adjoin σ ?_ hx
+  rintro _ ⟨n, rfl⟩
+  exact f.map_conj_qExpansion_coeff σ n
 
 /-- Under every embedding of the coefficient field into `ℂ`, its canonical involution acts as
 complex conjugation. -/
 theorem isConj_coefficientFieldConj (φ : CoefficientField f →+* ℂ) :
-    IsConj φ f.coefficientFieldConj := by
-  obtain ⟨σ, hσ⟩ :=
-    IntermediateField.exists_ringEquiv_apply_eq_of_isAlgebraic (CoefficientField f) φ
-  apply RingHom.ext
-  intro x
-  change conj (φ x) = φ (f.coefficientFieldConj x)
-  rw [← hσ, ← hσ, coe_coefficientFieldConj_apply]
-  exact (f.map_conj_of_mem_coefficientField σ.toRingHom x.property).symm
+    IsConj φ f.coefficientFieldConj :=
+  (CoefficientField f).isConj_restrictConj f.map_conj_coefficientField
+    (fun σ _ hx ↦ f.map_conj_of_mem_coefficientField σ.toRingHom hx) φ
 
 /-- The coefficient field is totally real exactly when the newform is self-dual. -/
 theorem isTotallyReal_coefficientField_iff :
-    NumberField.IsTotallyReal (CoefficientField f) ↔ f.IsSelfDual := by
-  rw [← f.coefficientFieldConj_eq_one_iff]
-  constructor
-  · intro h
-    exact (f.isConj_coefficientFieldConj (CoefficientField f).val.toRingHom).ext
-      (NumberField.IsTotallyReal.complexEmbedding_isReal _).isConjGal_one
-  · intro h
-    refine ⟨fun w ↦ ?_⟩
-    rw [← w.mk_embedding, NumberField.InfinitePlace.isReal_mk_iff]
-    exact isConj_one_iff.mp (h ▸ f.isConj_coefficientFieldConj _)
+    NumberField.IsTotallyReal (CoefficientField f) ↔ f.IsSelfDual :=
+  (TauCeti.NumberField.isTotallyReal_iff_eq_one_of_forall_isConj
+    f.isConj_coefficientFieldConj).trans f.coefficientFieldConj_eq_one_iff
 
 /-- The coefficient field is CM exactly when the newform is not self-dual. -/
 theorem isCMField_coefficientField_iff :
-    NumberField.IsCMField (CoefficientField f) ↔ ¬ f.IsSelfDual := by
-  rw [← f.coefficientFieldConj_eq_one_iff]
-  constructor
-  · intro h hc
-    exact NumberField.IsTotallyComplex.complexEmbedding_not_isReal
-      (CoefficientField f).val.toRingHom
-      (isConj_one_iff.mp (hc ▸ f.isConj_coefficientFieldConj _))
-  · exact fun hc ↦ TauCeti.NumberField.isCMField_of_forall_isConj hc f.isConj_coefficientFieldConj
+    NumberField.IsCMField (CoefficientField f) ↔ ¬ f.IsSelfDual :=
+  (TauCeti.NumberField.isCMField_iff_ne_one_of_forall_isConj
+    f.isConj_coefficientFieldConj).trans f.coefficientFieldConj_eq_one_iff.not
 
 end HeckeRing.GL2.Newform

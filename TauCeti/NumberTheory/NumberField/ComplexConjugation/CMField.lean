@@ -70,6 +70,18 @@ section General
 
 open NumberField.ComplexEmbedding
 
+/-- If an automorphism induces conjugation at every complex embedding, an embeddable field
+is totally real exactly when that automorphism is the identity. -/
+theorem isTotallyReal_iff_eq_one_of_forall_isConj {k K : Type*} [Field k] [Field K] [Algebra k K]
+    [Nonempty (K →+* ℂ)] {σ : Gal(K/k)} (hσ : ∀ φ : K →+* ℂ, IsConj φ σ) :
+    IsTotallyReal K ↔ σ = 1 := by
+  constructor
+  · intro _
+    obtain ⟨φ⟩ : Nonempty (K →+* ℂ) := inferInstance
+    exact (hσ φ).ext (IsTotallyReal.complexEmbedding_isReal φ).isConjGal_one
+  · rintro rfl
+    exact ⟨fun w ↦ InfinitePlace.isReal_iff.mpr (isConj_one_iff.mp (hσ w.embedding))⟩
+
 variable {K : Type*} [Field K] [CharZero K] [Algebra.IsIntegral ℚ K]
 
 open IntermediateField in
@@ -95,6 +107,14 @@ theorem isCMField_of_forall_isConj {σ : Gal(K/ℚ)} (hσ1 : σ ≠ 1)
   have : Algebra.IsQuadraticExtension L K := ⟨by
     rw [← IsGaloisGroup.card_eq_finrank (Subgroup.zpowers σ), hσ']⟩
   exact IsCMField.ofCMExtension L K
+
+/-- If a rational automorphism induces conjugation at every complex embedding of an algebraic
+field, that field is CM exactly when the automorphism is nontrivial. -/
+theorem isCMField_iff_ne_one_of_forall_isConj {σ : Gal(K/ℚ)}
+    (hσ : ∀ φ : K →+* ℂ, IsConj φ σ) : IsCMField K ↔ σ ≠ 1 := by
+  refine ⟨fun _ ↦ ?_, fun h ↦ isCMField_of_forall_isConj h hσ⟩
+  obtain ⟨φ⟩ : Nonempty (K →+* ℂ) := inferInstance
+  exact (isConj_ne_one_iff (hσ φ)).mpr (IsTotallyComplex.complexEmbedding_not_isReal φ)
 
 /-- **A totally complex field with a conjugation of its elements is CM.** If `K` is algebraic over
 `ℚ` and totally complex, and every `x ∈ K` has some `y ∈ K` with `φ y = conj (φ x)` for every
