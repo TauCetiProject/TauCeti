@@ -129,13 +129,6 @@ theorem dominates_of_mergeCount_ne_zero {μ ν : n.Partition} (h : mergeCount μ
         exact sum_rowLen_ofPartition_le_sum_range ν
           (Finset.card_image_le.trans (Fin.card_filter_val_lt.trans_le (min_le_right _ _)))
 
-/-- The fibre of an injective map over the image of `i₀` is `{i₀}`. -/
-private theorem sum_filter_apply_eq_of_injective {α β : Type*} [Fintype α] [DecidableEq β]
-    {φ : α → β} (hφ : Function.Injective φ) (f : α → ℕ) (i₀ : α) :
-    ∑ i with φ i = φ i₀, f i = f i₀ :=
-  sum_eq_single_of_mem i₀ (mem_filter.mpr ⟨mem_univ _, rfl⟩) fun _ hi hne =>
-    absurd (hφ (mem_filter.mp hi).2) hne
-
 /-- A merge of `μ` into itself is a bijection sending each part to a part of the same size: each
 part of `μ` is positive, so every fibre of the merge is nonempty. -/
 private theorem bijective_and_rowLen_apply_of_merge_self {μ : n.Partition}
@@ -148,7 +141,9 @@ private theorem bijective_and_rowLen_apply_of_merge_self {μ : n.Partition}
     exact ⟨i, (mem_filter.mp hi).2⟩
   have hinj : Function.Injective φ := Finite.injective_iff_surjective.mpr hsurj
   refine ⟨⟨hinj, hsurj⟩, fun i => ?_⟩
-  rw [← hφ (φ i), sum_filter_apply_eq_of_injective hinj]
+  -- The fibre of the injective map `φ` over `φ i` is `{i}`.
+  rw [← hφ (φ i)]
+  simp only [hinj.eq_iff, filter_eq', mem_univ, ite_true, sum_singleton]
 
 /-- The merges of `μ` into itself are the permutations of its parts preserving their sizes. -/
 private noncomputable def mergeSelfEquiv (μ : n.Partition) :
@@ -161,7 +156,7 @@ private noncomputable def mergeSelfEquiv (μ : n.Partition) :
     funext (bijective_and_rowLen_apply_of_merge_self φ.property).2⟩
   invFun g := ⟨g.val, fun j => by
     obtain ⟨i, rfl⟩ := g.val.surjective j
-    rw [sum_filter_apply_eq_of_injective g.val.injective]
+    simp only [g.val.injective.eq_iff, filter_eq', mem_univ, ite_true, sum_singleton]
     exact (congrFun g.property i).symm⟩
   left_inv _ := rfl
   right_inv _ := Subtype.ext (Equiv.ext fun _ => rfl)
