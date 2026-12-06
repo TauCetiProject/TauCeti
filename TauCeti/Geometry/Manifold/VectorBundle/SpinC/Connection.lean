@@ -127,7 +127,6 @@ theorem realDetLiftForm_add (a b : SmoothForm IB B ℝ 1) :
   map_add _ a b
 
 /-- The central lift commutes with real scalars. -/
-@[simp]
 theorem realDetLiftForm_smul (c : ℝ) (a : SmoothForm IB B ℝ 1) :
     realDetLiftForm n hQ (c • a) = c • realDetLiftForm n hQ a :=
   map_smul _ c a

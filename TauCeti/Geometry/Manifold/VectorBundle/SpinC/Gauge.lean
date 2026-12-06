@@ -178,7 +178,7 @@ theorem mpullback_gaugeMap_centralGauge
       A.val x ![v] + spinCGroup.realCentralLift n hQ (u.circleLogDeriv.val
         (ManifoldTotalSpace.proj _ P x) ![mfderiv (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
           IB (ManifoldTotalSpace.proj _ P) x v]) := by
-    simp [spinCGroup.realDetLiftForm_apply, Matrix.cons_fin_one, -spinCGroup.realDetLiftForm_smul]
+    simp [spinCGroup.realDetLiftForm_apply, Matrix.cons_fin_one]
   exact (sub_eq_iff_eq_add.mp (h.trans hAd)).trans
     ((congrArg (A.val x ![v] + ·) ((SmoothForm.mpullback_apply_one _ hu _ x v).trans hθ)).trans
       hR.symm)
