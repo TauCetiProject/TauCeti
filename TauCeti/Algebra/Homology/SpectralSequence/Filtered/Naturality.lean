@@ -73,6 +73,9 @@ cohomology of a morphism of mapping cones, which is a quasi-isomorphism by the f
 * `CochainComplex.spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom`:
   on the abutment, the morphism of spectral objects is the map in cohomology of the morphism of
   complexes.
+* `CochainComplex.filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality`: the same for
+  complexes extended along an embedding of complex shapes, through the identification of the
+  abutment with the homology of the unextended complex.
 * `CochainComplex.toFiltrationAbutmentFiltration_naturality`,
   `CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite_hom_naturality`: naturality of
   the filtration of the abutment and of strong convergence for finite filtrations.
@@ -229,6 +232,32 @@ lemma spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_
   simp [filtrationFunctorArrow]
 
 end FiltrationMap
+
+section ExtendFiltrationMap
+
+variable {ι' : Type*} {c : ComplexShape ι'} (e : c.Embedding (ComplexShape.up ℤ))
+  {K L : HomologicalComplex C c} {F : ℤ → Subobject (K.extend e)} {hF : Monotone F}
+  {G : ℤ → Subobject (L.extend e)} {hG : Monotone G}
+
+/-- **The induced morphism on the abutment of an extended complex.** For filtered complexes
+extended from complexes `K` and `L` along an embedding `e` of complex shapes, through
+`filtrationAbutmentIso` followed by `HomologicalComplex.extendHomologyIso`, which identify the
+abutment in degree `e.f j` with the homology of `K` in degree `j`, the morphism of spectral objects
+induced by the extension of `φ : K ⟶ L` is the map induced by `φ` in homology. -/
+@[reassoc]
+lemma filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality (φ : K ⟶ L)
+    (hφ : ∀ n, (G n).Factors ((F n).arrow ≫ HomologicalComplex.extendMap φ e)) {j : ι'} {n : ℤ}
+    (hj : e.f j = n) :
+    ((spectralObjectMap (filtrationFunctorMap hF hG _ hφ)).hom n).app
+        (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
+        (filtrationAbutmentIso G hG n ≪≫ L.extendHomologyIso e hj).hom =
+      (filtrationAbutmentIso F hF n ≪≫ K.extendHomologyIso e hj).hom ≫
+        HomologicalComplex.homologyMap φ j := by
+  rw [Iso.trans_hom, Iso.trans_hom,
+    spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom_assoc,
+    Category.assoc, HomologicalComplex.extendHomologyIso_hom_naturality]
+
+end ExtendFiltrationMap
 
 section FirstPage
 

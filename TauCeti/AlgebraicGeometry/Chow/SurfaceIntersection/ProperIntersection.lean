@@ -43,7 +43,9 @@ on a locally factorial surface meet properly. Then the surface intersection numb
 
 Neither divisor need be reduced or irreducible, and `k` is arbitrary: the residue degrees
 `[κ(P) : k]` account for non-rational intersection points. On a locally factorial surface the
-formulas apply to the classes of two distinct prime divisors.
+formulas apply to the classes of two distinct prime divisors, whose intersection number vanishes
+exactly when their closures are disjoint
+(`Chow.classIntersectionNumber_primeDivisorClass_eq_zero_iff`).
 
 The surface pairing is computed by the degree on `D`. The rank, local-length and positivity
 formulas then follow from the corresponding formulas for a line bundle intersecting a proper curve.
@@ -51,6 +53,9 @@ formulas then follow from the corresponding formulas for a line bundle intersect
 For signed divisors without a common component, sum the local-length formula over pairs of
 prime components with their integer coefficients
 (`Chow.classIntersectionNumber_weilToLineBundleClassHom_eq_sum_residueDegree_mul_length`).
+An effective Weil divisor `Y` meets a prime divisor that is not one of its components trivially
+exactly when the two are disjoint
+(`Chow.classIntersectionNumber_weilToLineBundleClassHom_primeDivisorClass_eq_zero_iff`).
 
 ## References
 
@@ -252,6 +257,19 @@ theorem classIntersectionNumber_primeDivisorClass_pos_iff
       (hq.topologicalKrullDim_subscheme_le (d := 1) (by simpa using hX))
       (IsEffectiveCartier.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne hp hpq.symm)
 
+/-- Two distinct prime divisors on a locally factorial projective surface over a field have
+intersection number zero exactly when their closures are disjoint. -/
+theorem classIntersectionNumber_primeDivisorClass_eq_zero_iff
+    (hX : topologicalKrullDim X ≤ 2) {p q : CodimensionOnePoint X} (hpq : p ≠ q) :
+    classIntersectionNumber k X (LineBundleClass.primeDivisorClass p)
+        (LineBundleClass.primeDivisorClass q) = 0 ↔
+      closure {(p : X)} ∩ closure {(q : X)} = ∅ := by
+  rw [← Set.not_nonempty_iff_eq_empty, ← classIntersectionNumber_primeDivisorClass_pos_iff k hX hpq,
+    not_lt]
+  refine ⟨le_of_eq, fun h ↦ h.antisymm ?_⟩
+  rw [classIntersectionNumber_primeDivisorClass_eq_finsum_residueDegree_mul_length k hX hpq]
+  exact finsum_nonneg fun _ ↦ mul_nonneg (Int.natCast_nonneg _) (Int.natCast_nonneg _)
+
 end PrimeDivisor
 
 /-- On an integral locally factorial projective scheme of dimension at most two over a field,
@@ -283,5 +301,25 @@ theorem classIntersectionNumber_weilToLineBundleClassHom_eq_sum_residueDegree_mu
   rw [classIntersectionNumber_comm (LineBundleClass.primeDivisorClass q),
     classIntersectionNumber_primeDivisorClass_eq_finsum_residueDegree_mul_length k hX hpq,
     mul_assoc]
+
+/-- **Prime divisors meeting an effective divisor trivially.** On an integral locally factorial
+projective scheme of dimension at most two over a field, let `Y` be an effective Weil divisor and
+`C` a prime divisor that is not a component of `Y`. Then `Y · C = 0` exactly when `C` is disjoint
+from every component of `Y`. Otherwise `Y · C > 0`. -/
+theorem classIntersectionNumber_weilToLineBundleClassHom_primeDivisorClass_eq_zero_iff
+    [IsIntegral X] [IsNoetherian X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+    (hX : topologicalKrullDim X ≤ 2) {Y : SchemeWeilDivisor X} (hY₀ : 0 ≤ Y)
+    {p : CodimensionOnePoint X} (hp : p ∉ Y.support) :
+    classIntersectionNumber k X (Scheme.CartierDivisor.weilToLineBundleClassHom X Y).toMul
+        (LineBundleClass.primeDivisorClass p) = 0 ↔
+      ∀ ξ ∈ Y.support, closure {(ξ : X)} ∩ closure {(p : X)} = ∅ := by
+  have hne {ξ : CodimensionOnePoint X} (hξ : ξ ∈ Y.support) : ξ ≠ p :=
+    fun h ↦ hp (h ▸ hξ)
+  rw [classIntersectionNumber_weilToLineBundleClassHom_left k hX, Finsupp.sum,
+    Finset.sum_eq_zero_iff_of_nonneg fun ξ hξ ↦ mul_nonneg (hY₀ ξ)
+      (classIntersectionNumber_primeDivisorClass_nonneg_of_ne k hX (hne hξ))]
+  refine forall₂_congr fun ξ hξ ↦ ?_
+  rw [mul_eq_zero, or_iff_right (Finsupp.mem_support_iff.mp hξ),
+    classIntersectionNumber_primeDivisorClass_eq_zero_iff k hX (hne hξ)]
 
 end TauCeti.AlgebraicGeometry.Chow

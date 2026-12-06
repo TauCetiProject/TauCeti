@@ -36,6 +36,8 @@ a sum of substitutions into one polynomial, unrelated to Mathlib's `Finset.subse
 * `TauCeti.mem_VP_of_projection`: `VP` is closed under projections with polynomially bounded
   indices and variable counts.
 * `TauCeti.VP_subset_VNP`: every family in `VP R` is in `VNP R`.
+* `TauCeti.mem_VNP_of_subsetSum`: `VNP` is closed under subset sums, by
+  `TauCeti.subsetSum_subsetSum`.
 
 ## References
 
@@ -88,6 +90,33 @@ theorem subsetSum_C (a : R) : subsetSum (C a : MvPolynomial (Fin (m + r)) R) = 2
 @[simp]
 theorem subsetSum_one : subsetSum (1 : MvPolynomial (Fin (m + r)) R) = 2 ^ r := by
   simpa using subsetSum_C (m := m) (r := r) (1 : R)
+
+/-- Two successive subset sums over the last `r` and then the last `t` variables
+equal one subset sum over the last `t + r` variables. -/
+theorem subsetSum_subsetSum {t : ℕ}
+    (p : MvPolynomial (Fin ((m + t) + r)) R) :
+    subsetSum (subsetSum p : MvPolynomial (Fin (m + t)) R) =
+      subsetSum (rename (finCongr (Nat.add_assoc m t r)) p) := by
+  let e : Finset (Fin t) × Finset (Fin r) ≃ Finset (Fin (t + r)) :=
+    Finset.sumEquiv.symm.toEquiv.trans finSumFinEquiv.finsetCongr
+  rw [subsetSum_apply]
+  simp only [subsetSum_apply, map_sum]
+  rw [← e.sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun S _ ↦ Finset.sum_congr rfl fun T _ ↦ ?_
+  rw [comp_aeval_apply, aeval_rename]
+  have hsplit :
+      (fun i ↦ if i ∈ e (S, T) then (1 : MvPolynomial (Fin m) R) else 0) =
+        Fin.append (fun i ↦ if i ∈ S then 1 else 0) (fun i ↦ if i ∈ T then 1 else 0) := by
+    funext i
+    refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) i <;>
+      simp [e, Finset.mem_map_equiv]
+  rw [hsplit]
+  congr 2
+  refine Eq.trans ?_ (Fin.append_assoc _ _ _)
+  funext i
+  refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) i
+  · simp only [Fin.append_left, aeval_X]
+  · by_cases hj : j ∈ T <;> simp [hj]
 
 end SubsetSum
 
@@ -149,5 +178,28 @@ theorem mem_VP_of_projection {f g : PolyFamily R} (hg : g ∈ VP R)
 /-- Every family in `VP R` is in `VNP R`: it is its own subset sum over no variables. -/
 theorem VP_subset_VNP : VP R ⊆ VNP R :=
   fun f hf ↦ ⟨f, hf, fun n ↦ ⟨0, rfl, by simp [finCongr_refl, rename_id]⟩⟩
+
+/-- The subset sum of a family `g ∈ VNP R` over the last `t n` variables at each
+index `n` belongs to `VNP R`. -/
+theorem mem_VNP_of_subsetSum {f g : PolyFamily R} {t : ℕ → ℕ} (hg : g ∈ VNP R)
+    (hvars : ∀ n, g.nvars n = f.nvars n + t n)
+    (hf : ∀ n, f.poly n = subsetSum (rename (finCongr (hvars n)) (g.poly n))) :
+    f ∈ VNP R := by
+  obtain ⟨w, hw, hsum⟩ := mem_VNP_iff.mp hg
+  refine mem_VNP_iff.mpr ⟨w, hw, fun n ↦ ?_⟩
+  obtain ⟨r, hr, hpoly⟩ := hsum n
+  have step {k ℓ : ℕ} (hk : k = f.nvars n + t n) (hℓ : ℓ = k + r)
+      (hcount : ℓ = f.nvars n + (t n + r)) (p : MvPolynomial (Fin ℓ) R) :
+      subsetSum (rename (finCongr hk) (subsetSum (rename (finCongr hℓ) p))) =
+        subsetSum (rename (finCongr hcount) p) := by
+    subst hk hℓ
+    simp only [finCongr_refl, Equiv.coe_refl, rename_id, AlgHom.id_apply,
+      subsetSum_subsetSum]
+  have hcount : w.nvars n = f.nvars n + (t n + r) := by
+    have hvars_n := hvars n
+    omega
+  refine ⟨t n + r, hcount, ?_⟩
+  rw [hf n, hpoly]
+  exact step (hvars n) hr hcount (w.poly n)
 
 end TauCeti
