@@ -402,8 +402,10 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq {σ₁ : SmoothTwoForm 
       hL
   obtain ⟨ι₂, V₂, Φ₂, hι₂, hι₂0, -, -, h0V₂, -, hΦ₂, hs₂, -, -, hd₂⟩ :=
     BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq hK₂
-      (isotropy_fundamental_eq_of_apply_fundamental_eq hAG ▸ hF) _ (A.injective.comp hLinj)
-      (isCompl_orbitTangent_range_comp hLc hAG) (comp_smul_eq_mfderiv_smul_comp hL hAK)
+      (isotropy_fundamental_eq_of_apply_fundamental_eq (A := A.toContinuousLinearMap) A.injective
+        hAG ▸ hF) _ (A.injective.comp hLinj)
+      (isCompl_orbitTangent_range_comp hLc hAG)
+      (comp_smul_eq_mfderiv_smul_comp (A := A.toContinuousLinearMap) hL hAK)
   -- Compare them on the balanced product `Y = G ×_K EZ`, along the orbit of `y₀ = [1, 0]`.
   let _ := BalancedProduct.rightTranslationChartedSpace K EZ I 𝓘(ℝ, EZ) F
   have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := EZ) (I := I)
