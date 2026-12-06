@@ -35,11 +35,20 @@ def resolvedSlotTurn (j : Fin n) : Perm (Fin 4) :=
   if j = c then slotSmoothing (bif t then D.overPair c else !D.overPair c)
   else oppositeCrossingSlot
 
+/-- At the selected crossing the slot turn is the chosen smoothing. -/
+@[simp] theorem resolvedSlotTurn_self :
+    D.resolvedSlotTurn c t c = slotSmoothing (bif t then D.overPair c else !D.overPair c) := by
+  simp [resolvedSlotTurn]
+
+/-- At any other crossing the slot turn pairs opposite slots. -/
+@[simp] theorem resolvedSlotTurn_of_ne {j : Fin n} (hj : j ≠ c) :
+    D.resolvedSlotTurn c t j = oppositeCrossingSlot := by
+  simp [resolvedSlotTurn, hj]
+
 /-- Both the smoothing at `c` and the opposite turn elsewhere pair the four slots. -/
 theorem isPerfectMatching_resolvedSlotTurn (j : Fin n) :
     IsPerfectMatching (D.resolvedSlotTurn c t j) := by
-  unfold resolvedSlotTurn
-  split <;> simp
+  by_cases hj : j = c <;> simp [hj]
 
 /-- Smooth the single crossing `c` of `D` by its `A`-smoothing (`t = true`) or `B`-smoothing
 (`t = false`), while passing straight to the opposite slot at
@@ -57,13 +66,13 @@ theorem resolvedTurn_def :
 @[simp] theorem resolvedTurn_crossing_self (k : Fin 4) :
     D.resolvedTurn c t (D.halfEdge (crossingSlotEquiv n (c, k))) =
       D.crossing c (slotSmoothing (bif t then D.overPair c else !D.overPair c) k) := by
-  simp [resolvedTurn_def, resolvedSlotTurn]
+  simp [resolvedTurn_def]
 
 /-- Away from `c`, `resolvedTurn` moves to the opposite slot just as `crossingTurn` does. -/
 @[simp] theorem resolvedTurn_crossing_of_ne {j : Fin n} (hj : j ≠ c) (k : Fin 4) :
     D.resolvedTurn c t (D.halfEdge (crossingSlotEquiv n (j, k))) =
       D.crossing j (oppositeCrossingSlot k) := by
-  simp [resolvedTurn_def, resolvedSlotTurn, hj]
+  simp [resolvedTurn_def, hj]
 
 /-- The turn permutation is a perfect matching of the half-edge labels. -/
 theorem isPerfectMatching_resolvedTurn : IsPerfectMatching (D.resolvedTurn c t) := by
@@ -81,6 +90,9 @@ theorem isPerfectMatching_resolvedTurn : IsPerfectMatching (D.resolvedTurn c t) 
   rw [resolvedTurn_def, resolvedTurn_def, mirror_halfEdge]
   congr 3
   funext j
-  cases t <;> simp [resolvedSlotTurn]
+  by_cases hj : j = c
+  · subst j
+    cases t <;> simp
+  · simp [hj]
 
 end TauCeti.PDCode
