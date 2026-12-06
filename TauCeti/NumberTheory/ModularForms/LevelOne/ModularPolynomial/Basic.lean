@@ -76,8 +76,6 @@ open Complex Function Matrix Polynomial
 open UpperHalfPlane hiding I
 open scoped MatrixGroups Polynomial.Bivariate Real
 
-local notation "𝕢" => Function.Periodic.qParam
-
 namespace TauCeti.ModularForm
 
 open FixedDetMatrices
@@ -145,26 +143,6 @@ private def repLaurentSeries (A : FixedDetMatrix (Fin 2) ℤ n) :
 private theorem map_val_repLaurentSeries {A : FixedDetMatrix (Fin 2) ℤ n} (hA : A ∈ reps (n : ℤ)) :
     HahnSeries.mapRingHom (cyclotomicSubfield n).val.toRingHom (repLaurentSeries A) =
       UpperHalfPlane.laurentQExpansion n (fun τ : ℍ ↦ j (toGLReal (NeZero.ne (n : ℤ)) A • τ)) := by
-  have hd : 0 < (A.val 1 1).natAbs := Int.natAbs_pos.2 (apply_one_one_ne_zero_of_mem_reps hA)
-  have had : (A.val 0 0).natAbs * (A.val 1 1).natAbs = n :=
-    (natAbs_apply_zero_zero_mul_natAbs_apply_one_one hA.1).trans (Int.natAbs_natCast n)
-  have hq : 𝕢 1 ((A.val 0 1 / A.val 1 1 : ℝ) : ℂ) =
-      cexp (2 * π * I / n) ^ ((A.val 0 0).natAbs * (A.val 0 1).natAbs) := by
-    have hbZ : A.val 0 1 = ((A.val 0 1).natAbs : ℤ) := (Int.natAbs_of_nonneg hA.2.2.1).symm
-    have hdZ : A.val 1 1 = ((A.val 1 1).natAbs : ℤ) :=
-      (Int.natAbs_of_nonneg
-        (pos_val_one_one_of_mem_reps (Int.natCast_pos.2 (NeZero.pos n)) hA).le).symm
-    have hd0 : ((A.val 1 1).natAbs : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hd.ne'
-    have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
-    have hadC : ((A.val 0 0).natAbs : ℂ) * (A.val 1 1).natAbs = n := by exact_mod_cast had
-    rw [hbZ, hdZ]
-    simp only [Function.Periodic.qParam, Int.cast_natCast, Complex.ofReal_one, Complex.ofReal_div,
-      Complex.ofReal_natCast, div_one, ← Complex.exp_natCast_mul]
-    congr 1
-    push_cast
-    field_simp
-    rw [← hadC, Int.natAbs_abs]
-    ring
   simp only [repLaurentSeries, hA, ↓reduceIte]
   rw [laurentQExpansion_j_toGLReal_smul hA]
   conv_rhs => rw [← (laurentQExpansion_j_mem_map_rangeS (Int.castRingHom ℂ)).choose_spec]
@@ -175,7 +153,8 @@ private theorem map_val_repLaurentSeries {A : FixedDetMatrix (Fin 2) ℤ n} (hA 
     rw [HahnSeries.coeff_mapRingHom, LaurentSeries.coeff_expand_mul, LaurentSeries.coeff_expand_mul,
       TauCeti.LaurentSeries.coeff_rescale, TauCeti.LaurentSeries.coeff_rescale,
       HahnSeries.coeff_mapRingHom, HahnSeries.coeff_mapRingHom]
-    simp only [Units.val_zpow_eq_zpow_val, Units.val_mk0, map_mul, map_zpow₀, hq]
+    simp only [Units.val_zpow_eq_zpow_val, Units.val_mk0, map_mul, map_zpow₀,
+      qParam_one_div_eq_exp_pow_of_mem_reps hA]
     simp [zetaCyclotomic]
   · simp [LaurentSeries.coeff_expand_of_not_dvd d _ hdvd]
 
@@ -187,6 +166,13 @@ private theorem repLaurentSeries_coeff_isIntegral {A : FixedDetMatrix (Fin 2) �
   rw [← map_val_repLaurentSeries hA, HahnSeries.coeff_mapRingHom] at h
   exact (isIntegral_algHom_iff ((cyclotomicSubfield n).val.restrictScalars ℤ)
     Subtype.val_injective).mp h
+
+/-- If `a * d = n`, the exponent of `ζ ^ a` can be reduced modulo `d`. -/
+private theorem pow_mul_eq_pow_mul_mod {M : Type*} [CommMonoid M] {ζ : M} {n a d : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (had : a * d = n) (u b : ℕ) :
+    ζ ^ (u * (a * b)) = ζ ^ (a * (u * b % d)) := by
+  rw [Nat.mul_left_comm u a, ← pow_mod_orderOf ζ (a * (u * b)), ← hζ.eq_orderOf,
+    ← had, Nat.mul_mod_mul_left]
 
 /-- Every `σ ∈ Gal(ℚ(ζ_n) / ℚ)` sends `repLaurentSeries A` to
 `repLaurentSeries (scaleRep (autToPow ℚ σ) A)`. -/
@@ -206,19 +192,7 @@ private theorem map_gal_repLaurentSeries (σ : cyclotomicSubfield n ≃ₐ[ℚ] 
   have hpow : σ (zetaCyclotomic n ^ ((A.val 0 0).natAbs * (A.val 0 1).natAbs)) =
       zetaCyclotomic n ^ (((scaleRep u A).val 0 0).natAbs * ((scaleRep u A).val 0 1).natAbs) := by
     rw [scaleRep_apply_zero_zero, map_pow, ← hζ.autToPow_spec ℚ σ, ← pow_mul, hbB]
-    set q := (u : ZMod n).val * (A.val 0 1).natAbs / (A.val 1 1).natAbs
-    have hdiv := Nat.mod_add_div ((u : ZMod n).val * (A.val 0 1).natAbs) (A.val 1 1).natAbs
-    have hexp : (u : ZMod n).val * ((A.val 0 0).natAbs * (A.val 0 1).natAbs) =
-        (A.val 0 0).natAbs *
-          ((u : ZMod n).val * (A.val 0 1).natAbs % (A.val 1 1).natAbs) + n * q := by
-      calc (u : ZMod n).val * ((A.val 0 0).natAbs * (A.val 0 1).natAbs)
-          = (A.val 0 0).natAbs * ((u : ZMod n).val * (A.val 0 1).natAbs) := by ring
-        _ = (A.val 0 0).natAbs *
-              (((u : ZMod n).val * (A.val 0 1).natAbs % (A.val 1 1).natAbs) +
-                (A.val 1 1).natAbs * q) := by rw [hdiv]
-        _ = _ := by rw [mul_add, ← mul_assoc, had]
-    have hnq : zetaCyclotomic n ^ (n * q) = 1 := by rw [pow_mul, hζ.pow_eq_one, one_pow]
-    rw [hexp, pow_add, hnq, mul_one]
+    exact pow_mul_eq_pow_mul_mod hζ had _ _
   ext g
   simp only [repLaurentSeries, hA, hBr, ↓reduceIte, HahnSeries.coeff_mapRingHom]
   set dA : ℕ+ := ((A.val 0 0).natAbs ^ 2).toPNat'
@@ -399,36 +373,28 @@ theorem modularPolynomial_one : modularPolynomial 1 = Y - C X := by
   rw [cyclicIsogenyPolynomial_def, hreps, Finset.prod_singleton, hsmul]
   simp
 
+/-- The `Y`-degree of `modularPolynomial n` is the number of cyclic `n`-isogenies. -/
+@[simp]
+theorem natDegree_modularPolynomial :
+    (modularPolynomial n).natDegree = (primitiveReps (n : ℤ)).card := by
+  refine le_antisymm ?_ ?_
+  · rw [modularPolynomial]
+    exact natDegree_sum_le_of_forall_le _ _ fun k hk ↦
+      (natDegree_monomial_le _).trans (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
+  · have h := natDegree_map_le
+      (f := ((aeval (j UpperHalfPlane.I) : ℤ[X] →ₐ[ℤ] ℂ) : ℤ[X] →+* ℂ))
+      (p := modularPolynomial n)
+    rwa [map_aeval_j_modularPolynomial, natDegree_cyclicIsogenyPolynomial] at h
+
 /-- `modularPolynomial n` is monic in `Y`. -/
 theorem monic_modularPolynomial : (modularPolynomial n).Monic := by
-  rw [Monic, leadingCoeff]
-  have hdeg : (modularPolynomial n).natDegree = (primitiveReps (n : ℤ)).card := by
-    refine le_antisymm ?_ ?_
-    · rw [modularPolynomial]
-      refine (natDegree_sum_le _ _).trans ?_
-      simp only [Finset.fold_max_le, Nat.zero_le, true_and, Finset.mem_range]
-      intro k hk
-      exact (natDegree_monomial_le _).trans (Nat.lt_succ_iff.1 hk)
-    · have h := natDegree_map_le
-        (f := ((aeval (j UpperHalfPlane.I) : ℤ[X] →ₐ[ℤ] ℂ) : ℤ[X] →+* ℂ))
-        (p := modularPolynomial n)
-      rwa [map_aeval_j_modularPolynomial, natDegree_cyclicIsogenyPolynomial] at h
-  rw [hdeg]
+  rw [Monic, leadingCoeff, natDegree_modularPolynomial]
   refine aeval_j_injective Int.cast_injective (funext fun τ ↦ ?_)
   have h := congrArg (fun p : ℂ[X] ↦ p.coeff (primitiveReps (n : ℤ)).card)
     (map_aeval_j_modularPolynomial n τ)
   rw [coeff_map, ← natDegree_cyclicIsogenyPolynomial j τ,
     ← leadingCoeff, (monic_cyclicIsogenyPolynomial j τ).leadingCoeff] at h
   simpa using h
-
-/-- The `Y`-degree of `modularPolynomial n` is the number of cyclic `n`-isogenies. -/
-@[simp]
-theorem natDegree_modularPolynomial :
-    (modularPolynomial n).natDegree = (primitiveReps (n : ℤ)).card := by
-  have h1 := (monic_modularPolynomial n).natDegree_map
-    ((aeval (j UpperHalfPlane.I) : ℤ[X] →ₐ[ℤ] ℂ) : ℤ[X] →+* ℂ)
-  rw [map_aeval_j_modularPolynomial, natDegree_cyclicIsogenyPolynomial] at h1
-  exact h1.symm
 
 variable {n}
 

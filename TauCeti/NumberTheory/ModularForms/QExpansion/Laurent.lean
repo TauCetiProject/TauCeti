@@ -490,8 +490,7 @@ theorem meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C {ι : Type*} {s :
           (fun τ ↦ (∏ j ∈ s, (X - C (F j τ))).coeff k) -
             F i * fun τ ↦ (∏ j ∈ s, (X - C (F j τ))).coeff (k + 1) := by
         ext τ
-        rw [Finset.prod_insert hi, coeff_X_sub_C_mul]
-        rfl
+        simp only [Finset.prod_insert hi, coeff_X_sub_C_mul, Pi.sub_apply, Pi.mul_apply]
       rw [heq]
       obtain ⟨hm, hq⟩ := ih hs k
       obtain ⟨hm', hq'⟩ := ih hs (k + 1)

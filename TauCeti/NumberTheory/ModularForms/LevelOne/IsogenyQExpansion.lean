@@ -49,6 +49,31 @@ open FixedDetMatrices
 
 variable {n : ℕ} [NeZero n] {A : FixedDetMatrix (Fin 2) ℤ n}
 
+open scoped Real in
+/-- For a representative `A = !![a, b; 0, d] ∈ reps n`, the twist `exp (2 π i b / d)`
+is the `(a * b)`-th power of `exp (2 π i / n)`. -/
+theorem qParam_one_div_eq_exp_pow_of_mem_reps (hA : A ∈ reps (n : ℤ)) :
+    𝕢 1 ((A.val 0 1 / A.val 1 1 : ℝ) : ℂ) =
+      Complex.exp (2 * π * Complex.I / n) ^ ((A.val 0 0).natAbs * (A.val 0 1).natAbs) := by
+  have hd : 0 < (A.val 1 1).natAbs := Int.natAbs_pos.2 (apply_one_one_ne_zero_of_mem_reps hA)
+  have had : (A.val 0 0).natAbs * (A.val 1 1).natAbs = n :=
+    (natAbs_apply_zero_zero_mul_natAbs_apply_one_one hA.1).trans (Int.natAbs_natCast n)
+  have hbZ : A.val 0 1 = ((A.val 0 1).natAbs : ℤ) := (Int.natAbs_of_nonneg hA.2.2.1).symm
+  have hdZ : A.val 1 1 = ((A.val 1 1).natAbs : ℤ) :=
+    (Int.natAbs_of_nonneg
+      (pos_val_one_one_of_mem_reps (Int.natCast_pos.2 (NeZero.pos n)) hA).le).symm
+  have hd0 : ((A.val 1 1).natAbs : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hd.ne'
+  have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
+  have hadC : ((A.val 0 0).natAbs : ℂ) * (A.val 1 1).natAbs = n := by exact_mod_cast had
+  rw [hbZ, hdZ]
+  simp only [Function.Periodic.qParam, Int.cast_natCast, Complex.ofReal_one, Complex.ofReal_div,
+    Complex.ofReal_natCast, div_one, ← Complex.exp_natCast_mul]
+  congr 1
+  push_cast
+  field_simp
+  rw [← hadC, Int.natAbs_abs]
+  ring
+
 /-- Along an upper-triangular representative `A = !![a, b; 0, d] ∈ reps n`, the function
 `τ ↦ j (A • τ)` has a meromorphic cusp function at period `n`. -/
 theorem meromorphicAt_cuspFunction_j_toGLReal_smul (hA : A ∈ reps (n : ℤ)) :

@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 public import TauCeti.NumberTheory.ModularForms.LevelOne.IsogenyQExpansion
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Polynomial.IsIntegral
+import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.RingTheory.HahnSeries.Map
 
@@ -135,15 +136,12 @@ private theorem toNat_val_one_one_pos (hA : A ∈ reps (n : ℤ)) : 0 < (A.val 1
 /-- The twist `exp (2 π i b / d)` of a representative `(a b; 0 d)` is a `d`-th root of unity. -/
 private theorem repsTwist_pow (hA : A ∈ reps (n : ℤ)) :
     (repsTwist A : ℂ) ^ (A.val 1 1).toNat = 1 := by
-  have hd : (0 : ℤ) < A.val 1 1 := pos_val_one_one_of_mem_reps natCast_pos hA
-  have hd' : ((A.val 1 1 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hd.ne'
-  rw [Units.val_mk0, Function.Periodic.qParam, ← Complex.exp_natCast_mul,
-    ← Complex.exp_int_mul_two_pi_mul_I (A.val 0 1)]
-  congr 1
-  rw [show (((A.val 1 1).toNat : ℕ) : ℂ) = ((A.val 1 1 : ℝ) : ℂ) by
-    rw [Complex.ofReal_intCast, ← Int.cast_natCast, Int.toNat_of_nonneg hd.le]]
-  push_cast at hd' ⊢
-  field_simp
+  have hd := pos_val_one_one_of_mem_reps natCast_pos hA
+  have hd' : (A.val 1 1).toNat = (A.val 1 1).natAbs := by omega
+  have had := (natAbs_apply_zero_zero_mul_natAbs_apply_one_one hA.1).trans (Int.natAbs_natCast n)
+  rw [Units.val_mk0, qParam_one_div_eq_exp_pow_of_mem_reps hA, hd', ← pow_mul,
+    Nat.mul_right_comm, had, pow_mul, (Complex.isPrimitiveRoot_exp n (NeZero.ne n)).pow_eq_one,
+    one_pow]
 
 /-- The twist `exp (2 π i b / d)` of a representative `(a b; 0 d)`, a root of unity, as a unit
 of the algebraic integers. -/

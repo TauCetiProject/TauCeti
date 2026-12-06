@@ -130,6 +130,11 @@ lemma apply_zero_zero_mul_apply_one_one {R : Type*} [CommRing R] {m : R}
     {A : FixedDetMatrix (Fin 2) R m} (h : A.val 1 0 = 0) : A.val 0 0 * A.val 1 1 = m := by
   simpa only [det_fin_two, h, mul_zero, sub_zero] using A.property
 
+/-- The lower-right entry of an upper-triangular `2 × 2` matrix divides its determinant. -/
+theorem apply_one_one_dvd_of_apply_one_zero_eq_zero {R : Type*} [CommRing R] {m : R}
+    {A : FixedDetMatrix (Fin 2) R m} (h : A.val 1 0 = 0) : A.val 1 1 ∣ m :=
+  ⟨A.val 0 0, by rw [mul_comm, apply_zero_zero_mul_apply_one_one h]⟩
+
 /-- A representative `(a b; 0 d)` of positive determinant has `0 < d`. -/
 theorem pos_val_one_one_of_mem_reps (hn : 0 < n) {A : FixedDetMatrix (Fin 2) ℤ n}
     (hA : A ∈ reps n) : 0 < A.val 1 1 :=
@@ -507,16 +512,7 @@ theorem scaleRep_mem_primitiveReps_iff (u : (ZMod m)ˣ) (A : FixedDetMatrix (Fin
 @[simp]
 theorem scaleRep_one (A : FixedDetMatrix (Fin 2) ℤ m) : scaleRep 1 A = A := by
   by_cases hA : A ∈ reps (m : ℤ)
-  · rcases eq_or_ne m 0 with rfl | hm0
-    · simp at hA
-    have : NeZero m := ⟨hm0⟩
-    have hd : 0 < A.val 1 1 :=
-      pos_val_one_one_of_mem_reps (Int.natCast_pos.2 (Nat.pos_of_ne_zero hm0)) hA
-    have hdvd : A.val 1 1 ∣ (m : ℤ) :=
-      ⟨A.val 0 0, by rw [mul_comm, apply_zero_zero_mul_apply_one_one hA.1]⟩
-    have hb_lt : A.val 0 1 < A.val 1 1 := by
-      have := hA.2.2.2
-      rwa [abs_of_nonneg hA.2.2.1, abs_of_pos hd] at this
+  · have hdvd := apply_one_one_dvd_of_apply_one_zero_eq_zero hA.1
     ext i j
     fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one,
       scaleRep_apply_zero_zero, scaleRep_apply_one_zero, scaleRep_apply_one_one]
@@ -525,19 +521,17 @@ theorem scaleRep_one (A : FixedDetMatrix (Fin 2) ℤ m) : scaleRep 1 A = A := by
     calc (1 % (m : ℤ)) * A.val 0 1 % A.val 1 1
         = 1 * A.val 0 1 % A.val 1 1 :=
           (Int.ModEq.of_dvd hdvd (Int.mod_modEq 1 m)).mul_right _
-      _ = A.val 0 1 := by rw [one_mul, Int.emod_eq_of_lt hA.2.2.1 hb_lt]
+      _ = A.val 0 1 := by
+          rw [one_mul, ← Int.emod_abs]
+          exact Int.emod_eq_of_lt hA.2.2.1 ((le_abs_self _).trans_lt hA.2.2.2)
   · exact scaleRep_of_notMem_reps 1 hA
 
 /-- `scaleRep` is compatible with multiplication in `(ZMod m)ˣ`. -/
 theorem scaleRep_mul (u v : (ZMod m)ˣ) (A : FixedDetMatrix (Fin 2) ℤ m) :
     scaleRep (u * v) A = scaleRep u (scaleRep v A) := by
   by_cases hA : A ∈ reps (m : ℤ)
-  · rcases eq_or_ne m 0 with rfl | hm0
-    · simp at hA
-    have : NeZero m := ⟨hm0⟩
-    have hAv : scaleRep v A ∈ reps (m : ℤ) := (scaleRep_mem_reps_iff v A).2 hA
-    have hdvd : A.val 1 1 ∣ (m : ℤ) :=
-      ⟨A.val 0 0, by rw [mul_comm, apply_zero_zero_mul_apply_one_one hA.1]⟩
+  · have hAv : scaleRep v A ∈ reps (m : ℤ) := (scaleRep_mem_reps_iff v A).2 hA
+    have hdvd := apply_one_one_dvd_of_apply_one_zero_eq_zero hA.1
     ext i j
     fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one,
       scaleRep_apply_zero_zero, scaleRep_apply_one_zero, scaleRep_apply_one_one]
