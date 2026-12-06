@@ -29,7 +29,7 @@ for instance the plane `ℂ`, and let `d` be the dimension of the span of its ge
 This file proves Tao and Vu's Lemma 9.1: the weak elements have small metric entropy. In a space
 of finite dimension `d` they have a `24`-net of at most
 `1 + 2 · 4 ^ (d + 1) · 21 ^ d · 11 ^ r · (2 · 24 ^ r · 17 ^ d · l) ^ (d + 2) · D(Q) / (2 k + 1)`
-points, provided `8 · 24 ^ r · 17 ^ d · l ≤ 2 k + 1`; in the plane this is their bound
+points, provided `0 ≤ l` and `8 · 24 ^ r · 17 ^ d · l ≤ 2 k + 1`; in the plane this is their bound
 `1 + O_r(l ^ 4 k⁻¹ D(Q))`. The factor `k⁻¹` is what makes the inverse Littlewood–Offord theorem
 behind the polynomial lower bound for the least singular value of a random matrix give a net of
 size `n ^ ((-1 / 2 + ε) n) p ^ (-n)` for the unit vectors whose random walks are concentrated with
@@ -72,7 +72,8 @@ avoid `L`. The sums `j z + y` with `j ∈ J` and `y ∈ H + S` are then pairwise
 `Q' + Q'`, whose cardinality is at most `2 ^ (r + 1) #Q'` by the doubling property. Comparing the
 two bounds with `D(Q') ≤ l D(Q)` gives `#J ≤ 2 · 24 ^ r · 17 ^ d · l`.
 
-For the metric entropy, the first step shows that every weak element has at least
+For the metric entropy, when `l = 0` no element is weak, since every dispersion is positive, so
+the empty set is a net. When `l > 0`, the first step shows that every weak element has at least
 `m = ⌈(2 k + 1) / a⌉ - 1` multiples near `Q`, where `a = 2 · 24 ^ r · 17 ^ d · l` and
 `m ≥ 3` by the hypothesis on `l`. The second step then gives a `24`-net of at most
 `1 + 21 ^ d 11 ^ r I ^ (d + 1) D(Q) / m` points with `I = ⌊4 k / (m - 1)⌋`, and both `m` and
@@ -280,31 +281,6 @@ theorem two_mul_add_one_le_mul_card_filter_add_one_of_symmetricGAP_card_div_le [
         exact_mod_cast (Int.card_Icc_neg_natCast_natCast k).symm.trans_le hJcard
     _ ≤ 2 * 24 ^ Fintype.card ι * 17 ^ d * l * (#L + 1) := by gcongr
 
-/-- The arithmetic of the multiplicity threshold in Lemma 9.1: for `a > 0` and `4 a ≤ 2 k + 1`,
-the number `m = ⌈(2 k + 1) / a⌉ - 1` satisfies `1 < m`, `(2 k + 1) / (2 a) ≤ m - 1` and
-`⌊4 k / (m - 1)⌋ ≤ 4 a`. -/
-private theorem natCeil_div_sub_one_bounds {a : ℝ} (ha : 0 < a) {k : ℕ}
-    (hka : 4 * a ≤ 2 * k + 1) :
-    1 < ⌈(2 * k + 1) / a⌉₊ - 1 ∧ (2 * k + 1) / (2 * a) ≤ ((⌈(2 * k + 1) / a⌉₊ - 1 - 1 : ℕ) : ℝ) ∧
-      ((4 * k / (⌈(2 * k + 1) / a⌉₊ - 1 - 1) : ℕ) : ℝ) ≤ 4 * a := by
-  have h4 : 4 ≤ (2 * k + 1) / a := by
-    rw [le_div_iff₀ ha]
-    linarith
-  have hceil : (2 * k + 1) / a ≤ ⌈(2 * k + 1) / a⌉₊ := Nat.le_ceil _
-  have hm4 : 4 ≤ ⌈(2 * k + 1) / a⌉₊ := by exact_mod_cast h4.trans hceil
-  have hm1 : (2 * k + 1) / (2 * a) ≤ ((⌈(2 * k + 1) / a⌉₊ - 1 - 1 : ℕ) : ℝ) := by
-    rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
-    have : (2 * k + 1) / (2 * a) = (2 * k + 1) / a / 2 := by ring
-    push_cast
-    linarith
-  refine ⟨by omega, hm1, (Nat.cast_div_le).trans ?_⟩
-  rw [div_le_iff₀ ((by positivity : (0 : ℝ) < (2 * k + 1) / (2 * a)).trans_le hm1)]
-  calc ((4 * k : ℕ) : ℝ) ≤ 4 * a * ((2 * k + 1) / (2 * a)) := by
-        rw [show 4 * a * ((2 * k + 1) / (2 * a)) = 2 * (2 * k + 1) by field_simp; ring]
-        push_cast
-        linarith
-    _ ≤ _ := by gcongr
-
 /-- A weak element `z`, with `D(Q + {-k z, …, k z}) ≤ l D(Q)`, has at least `⌈(2 k + 1) / a⌉ - 1`
 multiples `j z` with `|j| ≤ 2 k` within distance `2` of `Q`, where `a = 2 · 24 ^ r · 17 ^ d · l`
 and `d` is the dimension of the ambient space. -/
@@ -359,16 +335,26 @@ theorem exists_finset_isCover_setOf_symmetricGAP_card_div_le [NormedSpace ℝ E]
     rw [Set.mem_ofPred_eq, zero_mul] at hz
     have h0 : (0 : E) ∈ Q + symmetricGAP (fun _ : Unit ↦ z) fun _ ↦ k := by
       simpa using add_mem_add (zero_mem_symmetricGAP v N) (zero_mem_symmetricGAP _ _)
-    have hpos : (0 : ℝ) < #(Q + symmetricGAP (fun _ : Unit ↦ z) fun _ ↦ k) /
-        #{x ∈ Q + symmetricGAP (fun _ : Unit ↦ z) (fun _ ↦ k) | ‖x‖ ≤ 1} :=
-      div_pos (by exact_mod_cast card_pos.2 ⟨0, h0⟩)
-        (by exact_mod_cast card_pos.2 ⟨0, mem_filter.2 ⟨h0, by simp⟩⟩)
-    exact absurd hz hpos.not_ge
+    exact absurd hz (div_pos (by exact_mod_cast card_pos.2 ⟨0, h0⟩)
+      (by exact_mod_cast card_pos.2 ⟨0, mem_filter.2 ⟨h0, by simp⟩⟩)).not_ge
   -- Every weak element has at least `m = ⌈(2 k + 1) / a⌉ - 1 ≥ 2` multiples near `Q`, so the
   -- second half of the proof applies with this `m`.
   have ha : 0 < a := by positivity
-  obtain ⟨hm, hm1, hI⟩ := natCeil_div_sub_one_bounds ha (k := k) (by linarith)
-  set m := ⌈(2 * k + 1) / a⌉₊ - 1
+  have h4 : 4 ≤ (2 * k + 1) / a := (le_div_iff₀ ha).2 (by linarith)
+  have hm4 : 4 ≤ ⌈(2 * k + 1) / a⌉₊ := by exact_mod_cast h4.trans (Nat.le_ceil _)
+  set m := ⌈(2 * k + 1) / a⌉₊ - 1 with hm_def
+  have hm1 : (2 * k + 1) / (2 * a) ≤ ((m - 1 : ℕ) : ℝ) := by
+    rw [Nat.cast_sub (by omega), hm_def, Nat.cast_sub (by omega)]
+    have : (2 * k + 1) / (2 * a) = (2 * k + 1) / a / 2 := by ring
+    push_cast
+    linarith [Nat.le_ceil ((2 * k + 1) / a)]
+  have hI : ((4 * k / (m - 1) : ℕ) : ℝ) ≤ 4 * a := by
+    refine Nat.cast_div_le.trans ?_
+    rw [div_le_iff₀ ((by positivity : (0 : ℝ) < (2 * k + 1) / (2 * a)).trans_le hm1)]
+    calc ((4 * k : ℕ) : ℝ) ≤ 2 * (2 * k + 1) := by push_cast; linarith
+      _ = 4 * a * ((2 * k + 1) / (2 * a)) := by field_simp; norm_num
+      _ ≤ _ := by gcongr
+  have hm : 1 < m := by omega
   obtain ⟨Y, hY, hcard⟩ := exists_finset_isCover_setOf_le_card_zsmul_near_symmetricGAP v N k hm
   refine ⟨Y, hY.anti fun z hz ↦ natCeil_div_sub_one_le_card_filter v N z k hz,
     hcard.trans ?_⟩
