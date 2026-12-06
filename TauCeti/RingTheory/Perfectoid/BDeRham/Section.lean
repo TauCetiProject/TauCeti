@@ -28,7 +28,7 @@ Adapted from `New.Period.thetaBdR_algebraMap_padicAlgCl` and
 `New.Period.BdR.smul_algebraMap_padicAlgCl` in `src/Lib/PadicHodge/PeriodRings/DeRhamPeriods.lean`
 of `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-generalized to Mathlib's native `BDeRhamPlus` and `BDeRham`.
+generalized to Mathlib's native `BDeRhamPlus`.
 -/
 
 public section

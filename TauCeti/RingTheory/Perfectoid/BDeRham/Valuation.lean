@@ -96,7 +96,7 @@ theorem bDeRhamSubmonoid_def :
 
 /-- Every principal generator of `ker (fontaineThetaInvertP R p)` maps into
 `bDeRhamSubmonoid R p`. -/
-theorem of_mem_bDeRhamSubmonoid {a : Localization.Away (p : WittVector p (PreTilt R p))}
+theorem mem_bDeRhamSubmonoid_of_ker_eq_span {a : Localization.Away (p : WittVector p (PreTilt R p))}
     (ha : RingHom.ker (fontaineThetaInvertP R p) = span {a}) :
     AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ a ∈ bDeRhamSubmonoid R p :=
   Submonoid.subset_closure ⟨a, ha, rfl⟩
@@ -228,7 +228,7 @@ theorem isUnit_algebraMap_toBDeRhamPlus {ξ : WittVector p (PreTilt R p)}
         (Localization.Away (p : WittVector p (PreTilt R p))) ξ)} :=
     ker_fontaineThetaInvertP_eq_span R p hξ
   exact IsLocalization.map_units (M := bDeRhamSubmonoid R p) (BDeRham R p)
-    ⟨toBDeRhamPlus R p ξ, toBDeRhamPlus_eq_of R p ξ ▸ of_mem_bDeRhamSubmonoid R p hI⟩
+    ⟨toBDeRhamPlus R p ξ, toBDeRhamPlus_eq_of R p ξ ▸ mem_bDeRhamSubmonoid_of_ker_eq_span R p hI⟩
 
 end General
 
