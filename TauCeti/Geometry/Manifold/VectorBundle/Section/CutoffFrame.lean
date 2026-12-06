@@ -19,6 +19,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Topology.Algebra.Support.EqOne
 
 /-!
 # Cut-off frames of a vector bundle
@@ -592,10 +593,9 @@ theorem complexCutoffPullback_smul_chartCutoffSection
       t.chartCutoffSection_apply_of_mem he hE _ _ hp,
       e.complexCutoffPullback_apply_of_mem he _ _ hp, ← t.symmL_apply (R := ℂ) (hE hp),
       ← t.symmL_apply (R := ℂ) (hE hp)]
-    by_cases hτ : τ (e p) = 0
+    rcases TauCeti.eq_zero_or_eq_one_of_forall_eq_one hτ₀ (e p) with hτ | hτ
     · simp [hτ]
-    rw [hτ₀ _ (subset_tsupport _ hτ), one_smul, ← Complex.coe_smul (τ (e p)) (u (e p)),
-      map_smul]
+    rw [hτ, one_smul, ← Complex.coe_smul (τ (e p)) (u (e p)), map_smul]
     simp
   · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hp]
 

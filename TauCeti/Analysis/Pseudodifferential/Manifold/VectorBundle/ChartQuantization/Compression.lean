@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization.FrameChange
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Topology.Algebra.Support.EqOne
 
 /-!
 # A chart quantization between vector bundles read in another chart and other frames
@@ -108,12 +109,12 @@ private theorem sectionCutoffPushforwardSchwartz_chartCutoffSection_apply_trans
     overlapCutoff_apply_of_mem he he' τ ψ hys, ← t₂.symmL_apply (R := ℂ) hxE₂,
     ← t.continuousLinearMapAt_symmL (R := ℂ) hxE (e'.cutoffCoordChange t₂ t χ' y (u y)),
     symmL_cutoffCoordChange_apply χ' hxE₂ hxE]
-  by_cases hΨ : τ y * ψ (e (e'.symm y)) = 0
+  -- Either `Ψ = 0`, or `χ' = 1`.
+  rcases (eq_zero_or_eq_one_of_forall_eq_one hχ'τ y).imp_left
+      (overlapCutoff_apply_of_mem he he' τ ψ hys).symm.trans with hΨ | hχ'
   · rcases mul_eq_zero.1 hΨ with h | h <;> simp [h]
-  -- Where `Ψ ≠ 0`, `χ' = 1`.
-  rw [hχ'τ y (subset_tsupport _ ?_), one_smul]
-  · simp only [mul_smul, ← Complex.coe_smul, map_smul, smul_comm (τ y : ℂ)]
-  · rwa [Function.mem_support, overlapCutoff_apply_of_mem he he' τ ψ hys]
+  rw [hχ', one_smul]
+  simp only [mul_smul, ← Complex.coe_smul, map_smul, smul_comm (τ y : ℂ)]
 
 omit hE in
 /-- The reading `ψ · t(s ∘ e⁻¹)` of the section `s = t₂⁻¹ ((τ u) ∘ e')` vanishes off the target of
@@ -159,11 +160,11 @@ private theorem cutoffCoordChange_smul_quantizeSchwartzValue_eq
     overlapCutoff_apply_of_mem he he' ρ φ hys,
     ← t₂'.continuousLinearMapAt_symmL (R := ℂ) hxF₂ (e'.cutoffCoordChange t' t₂' χ y _),
     symmL_cutoffCoordChange_apply χ hxF hxF₂, coe_trans, Function.comp_apply]
-  by_cases hΦy : ρ y * φ (e (e'.symm y)) = 0
+  rcases (eq_zero_or_eq_one_of_forall_eq_one hχρ y).imp_left
+      (overlapCutoff_apply_of_mem he he' ρ φ hys).symm.trans with hΦy | hχ
   · rcases mul_eq_zero.1 hΦy with h | h <;> simp [h]
-  rw [hχρ y (subset_tsupport _ ?_), one_smul]
-  · simp only [mul_smul, ← Complex.coe_smul, map_smul]
-  · rwa [Function.mem_support, overlapCutoff_apply_of_mem he he' ρ φ hys]
+  rw [hχ, one_smul]
+  simp only [mul_smul, ← Complex.coe_smul, map_smul]
 
 /-- **A chart quantization between bundles read in another chart and other frames.** Let
 `Op_e(a)` be the quantization of a classical symbol `a` of order `m` in the chart `e` and the

@@ -232,8 +232,7 @@ theorem isSmoothing_of_quantizeSchwartzValue_eq_apply_chartCutoffSection
   have hcoeff : r.coefficient = a.coefficient :=
     Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦
       funext fun y ↦ (hrq u y).trans (ha u y).symm
-  exact Symbol.isSmoothing_iff.2 fun m' ↦
-    (Symbol.isSmoothing_iff.1 hr m').imp fun _ h ↦ h.trans hcoeff
+  exact hr.of_coefficient_eq hcoeff.symm
 
 /-- **An operator localized in a chart with a smoothing chart symbol has order `-∞`.** Let `e` be a
 chart whose source lies in the base sets of trivializations `t` of `E` and `t'` of `F`, and let
@@ -264,8 +263,7 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_of_quantizeSchwartzValue
     ψ.hasCompactSupport.isCompact ψ.tsupport_subset
   refine mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun m' ↦ ?_
   obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 ha m'
-  have hb' : b.IsSmoothing := Symbol.isSmoothing_iff.2 fun m'' ↦
-    (Symbol.isSmoothing_iff.1 ha m'').imp fun _ h ↦ h.trans hb.symm
+  have hb' : b.IsSmoothing := ha.of_coefficient_eq hb
   rw [← hP, ← e.sectionChartQuantization_eq_smul_comp_comp_smul he t t' hE hF
     (a := ClassicalSymbol.ofIsSmoothing b hb')
     (fun u y ↦ by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb, hop])

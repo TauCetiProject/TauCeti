@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQua
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQuantization
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.Algebra.Support.EqOne
 
 /-!
 # Full symbols of operators between bundles and compatible families of local symbols
@@ -329,10 +330,7 @@ private theorem smul_continuousLinearMapAt_smul_comp_smul_apply
     ContMDiffSection.smul_apply_of_normedAlgebra, map_smul]
   by_cases hy : y ∈ e'.target
   · rw [e'.complexCutoffPullback_apply_of_mem he' _ _ (e'.map_target hy), e'.right_inv hy]
-    by_cases hρ : ρ y = 0
-    · simp [hρ]
-    rw [hρ₀ y (subset_tsupport _ hρ)]
-    simp
+    rcases eq_zero_or_eq_one_of_forall_eq_one hρ₀ y with hρ | hρ <;> simp [hρ]
   · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hy (ρ.tsupport_subset h),
       image_eq_zero_of_notMem_tsupport fun h ↦ hy (ρ₀.tsupport_subset h)]
 
@@ -371,9 +369,9 @@ private theorem quantizeSchwartzValue_compress_overlapCutoff (φ ψ : 𝓓(⟨e.
       rw [t₂.chartCutoffSection_apply_of_mem he' hE₂ _ _ (e'.map_target hz), e'.right_inv hz,
         OpenPartialHomeomorph.complexCutoffPullback_one_apply, ← t₂.symmL_apply (R := ℂ) hzE₂,
         ← Complex.coe_smul, map_smul, t₂.continuousLinearMapAt_symmL hzE₂]
-      by_cases hτ : τ z = 0
+      rcases eq_zero_or_eq_one_of_forall_eq_one hτ₀ z with hτ | hτ
       · simp [hτ]
-      rw [hτ₀ z (subset_tsupport _ hτ)]
+      rw [hτ]
       simp only [one_smul, mul_smul, Complex.coe_smul]
     · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hz (τ.tsupport_subset h)]
   rw [Symbol.quantizeSchwartzValue_compress, OpenPartialHomeomorph.overlapCutoff_apply, hv,
@@ -384,9 +382,9 @@ private theorem quantizeSchwartzValue_compress_overlapCutoff (φ ψ : 𝓓(⟨e.
     rw [OpenPartialHomeomorph.sectionChartQuantization_apply_of_mem he' t₂ t₂' _ _ _ _ a' _
         (e'.map_target hy), e'.right_inv hy, OpenPartialHomeomorph.complexCutoffPullback_one_apply,
       map_smul (t₂'.continuousLinearMapAt ℂ (e'.symm y)), t₂'.continuousLinearMapAt_symmL hyF₂]
-    by_cases hρ : ρ y = 0
+    rcases eq_zero_or_eq_one_of_forall_eq_one hρ₀ y with hρ | hρ
     · simp [hρ]
-    rw [hρ₀ y (subset_tsupport _ hρ), one_smul, Complex.coe_smul, smul_smul, mul_comm]
+    rw [hρ, one_smul, Complex.coe_smul, smul_smul, mul_comm]
   · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hy (ρ.tsupport_subset h),
       image_eq_zero_of_notMem_tsupport fun h ↦ hy (ρ₀.tsupport_subset h)]
 
@@ -445,9 +443,9 @@ private theorem smul_sub_comp_smul_eq (φ ψ : 𝓓(⟨e.target, e.open_target�
     · rw [OpenPartialHomeomorph.sectionChartQuantization_apply_of_mem he' t₂ t₂' _ _ _ _ a' w hp,
         OpenPartialHomeomorph.complexCutoffPullback_one_apply,
         e'.cutoffPullback_one_apply_of_mem he' _ hp]
-      by_cases hρ : ρ (e' p) = 0
+      rcases eq_zero_or_eq_one_of_forall_eq_one hρ₀ (e' p) with hρ | hρ
       · simp [hρ]
-      rw [hρ₀ _ (subset_tsupport _ hρ), Complex.ofReal_one, one_smul]
+      rw [hρ, Complex.ofReal_one, one_smul]
     · rw [OpenPartialHomeomorph.sectionChartQuantization_apply_of_notMem he' t₂ t₂' _ _ _ _ a' w
         hp, smul_zero]
   ext s p
