@@ -72,7 +72,7 @@ theorem ringHom_pow_eq_one_of_pow_eq_one {σ : R →+* R} {g : AdjoinRoot q →+
     (hσ : σ ^ n = 1) : g ^ n = 1 :=
   ringHom_eq_of_semiconj_of_root (σ := id)
     (fun x ↦ by simp only [id_eq, ringHom_pow_apply_of hg, hσ, RingHom.one_def, RingHom.id_apply])
-    (fun _ ↦ rfl)
+    (fun x ↦ by simp)
     (by simp only [RingHom.coe_pow, Function.iterate_fixed hroot, RingHom.one_def,
       RingHom.id_apply])
 
@@ -99,14 +99,14 @@ theorem orderOf_ringHom_eq_of_semiconj_of_degree_ne_zero [IsDomain R] (hq : q.de
     (hroot : g (root q) = root q) : orderOf g = orderOf σ :=
   orderOf_ringHom_eq_of_semiconj (of.injective_of_degree_ne_zero hq) hg hroot
 
-/-- Over a domain `R` with `q.degree ≠ 0`, if `σ : R →+* R` has prime order `p`, any ring
-endomorphism `g` semiconjugate along `of q` to `σ` and fixing `root q` has order `p`. -/
-theorem orderOf_ringHom_eq_prime_of_semiconj [IsDomain R] (hq : q.degree ≠ 0) {p : ℕ}
+/-- When `of q` is injective, if `σ : R →+* R` has prime order `p`, any ring endomorphism `g`
+semiconjugate along `of q` to `σ` and fixing `root q` has order `p`. -/
+theorem orderOf_ringHom_eq_prime_of_semiconj (hof : Function.Injective (of q)) {p : ℕ}
     (hp : p.Prime) {σ : R →+* R} (hσ_pow : σ ^ p = 1) (hσ : σ ≠ 1)
     {g : AdjoinRoot q →+* AdjoinRoot q} (hg : Function.Semiconj (of q) σ g)
     (hroot : g (root q) = root q) : orderOf g = p := by
   have : Fact p.Prime := ⟨hp⟩
-  rw [orderOf_ringHom_eq_of_semiconj_of_degree_ne_zero hq hg hroot, orderOf_eq_prime hσ_pow hσ]
+  rw [orderOf_ringHom_eq_of_semiconj hof hg hroot, orderOf_eq_prime hσ_pow hσ]
 
 end RingEndomorphisms
 
@@ -121,35 +121,38 @@ theorem algEquiv_eq_of_semiconj_of_root {σ : R → R} {g₁ g₂ : AdjoinRoot q
     (hroot : g₁ (root q) = g₂ (root q)) : g₁ = g₂ :=
   AlgEquiv.ext <| RingHom.congr_fun <|
     ringHom_eq_of_semiconj_of_root (g₁ := (g₁ : AdjoinRoot q →+* AdjoinRoot q))
-      (g₂ := (g₂ : AdjoinRoot q →+* AdjoinRoot q)) h₁ h₂ hroot
+      (g₂ := (g₂ : AdjoinRoot q →+* AdjoinRoot q))
+      (fun x ↦ by simpa using h₁ x) (fun x ↦ by simpa using h₂ x) (by simpa using hroot)
 
 /-- If `g : AdjoinRoot q ≃ₐ[E] AdjoinRoot q` is semiconjugate along `of q` to `σ : R ≃ₐ[E] R`,
 then `(g ^ n) (of q x) = of q ((σ ^ n) x)`. -/
 theorem algEquiv_pow_apply_of {σ : R ≃ₐ[E] R} {g : AdjoinRoot q ≃ₐ[E] AdjoinRoot q}
     (hg : Function.Semiconj (of q) σ g) (n : ℕ) (x : R) :
     (g ^ n) (of q x) = of q ((σ ^ n) x) := by
-  have h := ringHom_pow_apply_of (σ := (σ : R →+* R)) (g := (g : AdjoinRoot q →+* AdjoinRoot q))
-    hg n x
-  simpa [AlgEquiv.coe_pow, RingHom.coe_pow] using h
+  rw [AlgEquiv.coe_pow, AlgEquiv.coe_pow]
+  exact (hg.iterate_right n x).symm
 
 /-- If `g` is semiconjugate along `of q` to `σ`, fixes `root q`, and `σ ^ n = 1`, then
 `g ^ n = 1`. -/
 theorem algEquiv_pow_eq_one_of_pow_eq_one {σ : R ≃ₐ[E] R} {g : AdjoinRoot q ≃ₐ[E] AdjoinRoot q}
     (hg : Function.Semiconj (of q) σ g) (hroot : g (root q) = root q) {n : ℕ}
-    (hσ : σ ^ n = 1) : g ^ n = 1 :=
-  algEquiv_eq_of_semiconj_of_root (σ := id)
-    (fun x ↦ by simp only [id_eq, algEquiv_pow_apply_of hg, hσ, AlgEquiv.one_apply])
-    (fun _ ↦ rfl)
-    (by simp only [AlgEquiv.coe_pow, Function.iterate_fixed hroot, AlgEquiv.one_apply])
+    (hσ : σ ^ n = 1) : g ^ n = 1 := by
+  have h := ringHom_pow_eq_one_of_pow_eq_one
+    (σ := (σ : R →+* R)) (g := (g : AdjoinRoot q →+* AdjoinRoot q))
+    (fun x ↦ by simpa using hg x) (by simpa using hroot)
+    (RingHom.ext fun x ↦ by
+      simpa [RingHom.coe_pow, AlgEquiv.coe_pow, RingHom.one_def] using AlgEquiv.congr_fun hσ x)
+  exact AlgEquiv.ext fun x ↦ by
+    simpa [RingHom.coe_pow, AlgEquiv.coe_pow, RingHom.one_def] using RingHom.congr_fun h x
 
 /-- When `of q` is injective, an `E`-algebra automorphism `g` semiconjugate along `of q` to `σ`
 and fixing `root q` satisfies `g ^ n = 1 ↔ σ ^ n = 1`. -/
 theorem algEquiv_pow_eq_one_iff (hof : Function.Injective (of q)) {σ : R ≃ₐ[E] R}
     {g : AdjoinRoot q ≃ₐ[E] AdjoinRoot q} (hg : Function.Semiconj (of q) σ g)
-    (hroot : g (root q) = root q) (n : ℕ) : g ^ n = 1 ↔ σ ^ n = 1 := by
-  have h := ringHom_pow_eq_one_iff hof (σ := (σ : R →+* R))
-    (g := (g : AdjoinRoot q →+* AdjoinRoot q)) hg hroot n
-  simpa [RingHom.ext_iff, AlgEquiv.ext_iff, RingHom.coe_pow, AlgEquiv.coe_pow] using h
+    (hroot : g (root q) = root q) (n : ℕ) : g ^ n = 1 ↔ σ ^ n = 1 :=
+  ⟨fun h ↦ AlgEquiv.ext fun x ↦
+      hof (by rw [← algEquiv_pow_apply_of hg, h, AlgEquiv.one_apply, AlgEquiv.one_apply]),
+    algEquiv_pow_eq_one_of_pow_eq_one hg hroot⟩
 
 /-- When `of q` is injective, an `E`-algebra automorphism `g` semiconjugate along `of q` to `σ`
 and fixing `root q` has `orderOf g = orderOf σ`. -/
@@ -177,14 +180,14 @@ theorem orderOf_algEquiv_eq_of_semiconj_of_degree_ne_zero [IsDomain R] (hq : q.d
     (hroot : g (root q) = root q) : orderOf g = orderOf σ :=
   orderOf_algEquiv_eq_of_semiconj (of.injective_of_degree_ne_zero hq) hg hroot
 
-/-- Over a domain `R` with `q.degree ≠ 0`, if `σ : R ≃ₐ[E] R` has prime order `p`, any
-`E`-algebra automorphism `g` semiconjugate along `of q` to `σ` and fixing `root q` has order `p`. -/
-theorem orderOf_algEquiv_eq_prime_of_semiconj [IsDomain R] (hq : q.degree ≠ 0) {p : ℕ}
+/-- When `of q` is injective, if `σ : R ≃ₐ[E] R` has prime order `p`, any `E`-algebra
+automorphism `g` semiconjugate along `of q` to `σ` and fixing `root q` has order `p`. -/
+theorem orderOf_algEquiv_eq_prime_of_semiconj (hof : Function.Injective (of q)) {p : ℕ}
     (hp : p.Prime) {σ : R ≃ₐ[E] R} (hσ_pow : σ ^ p = 1) (hσ : σ ≠ 1)
     {g : AdjoinRoot q ≃ₐ[E] AdjoinRoot q} (hg : Function.Semiconj (of q) σ g)
     (hroot : g (root q) = root q) : orderOf g = p := by
   have : Fact p.Prime := ⟨hp⟩
-  rw [orderOf_algEquiv_eq_of_semiconj_of_degree_ne_zero hq hg hroot, orderOf_eq_prime hσ_pow hσ]
+  rw [orderOf_algEquiv_eq_of_semiconj hof hg hroot, orderOf_eq_prime hσ_pow hσ]
 
 end AlgEquivs
 
