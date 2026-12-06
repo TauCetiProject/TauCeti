@@ -109,6 +109,8 @@ unit.
   right submodule.
 * `TauCeti.DGRightModuleCat.truncGE`: the quotient truncation `τ^{≥ m} M` as a DG right module.
 * `TauCeti.DGRightModuleCat.πTruncGE`: the projection of `M` onto it.
+* `TauCeti.DGRightModuleCat.truncGEDesc`: the morphism `τ^{≥ m} M ⟶ N` induced by a morphism
+  `M ⟶ N` killing `truncGEKer`.
 * `TauCeti.DGRightModuleCat.truncGEProjection`: the projection `τ^{≥ m} M ⟶ τ^{≥ m'} M` for
   `m ≤ m'`.
 * `TauCeti.DGRightModuleCat.stupidTruncGESubmodule`: the elements of the stupid truncation
@@ -141,27 +143,29 @@ variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
 
 section Carrier
 
-/-- The elements of the canonical truncation `τ^{≤ m} M` as an `R`-submodule: those whose
-components of degree above `m` vanish and whose component of degree `m` is a cycle. -/
-private def truncLECarrier (m : ℤ) : Submodule R M where
+/-- The elements of `M` whose components of degree above `m` vanish and whose component of degree
+`m` lies in `S`, as an `R`-submodule. With `S` the cycles these are the elements of `τ^{≤ m} M`,
+and with `S` the coboundaries the elements killed by `τ^{≥ m} M`. -/
+private def truncCarrier (m : ℤ) (S : Submodule R M) : Submodule R M where
   carrier := {x | (∀ p, m < p → (decompose M.grading x p : M) = 0) ∧
-    M.differential (decompose M.grading x m : M) = 0}
+    (decompose M.grading x m : M) ∈ S}
   add_mem' {x y} hx hy := by
     refine ⟨fun p hp ↦ ?_, ?_⟩
     · simp [decompose_add, hx.1 p hp, hy.1 p hp]
-    · simp [decompose_add, hx.2, hy.2]
-  zero_mem' := by simp
+    · simpa [decompose_add] using add_mem hx.2 hy.2
+  zero_mem' := ⟨fun _ _ ↦ by simp, by simp⟩
   smul_mem' r x hx := by
     refine ⟨fun p hp ↦ ?_, ?_⟩
     · rw [decompose_smul, DirectSum.smul_apply, Submodule.coe_smul, hx.1 p hp, smul_zero]
-    · rw [decompose_smul, DirectSum.smul_apply, Submodule.coe_smul, map_smul, hx.2, smul_zero]
+    · rw [decompose_smul, DirectSum.smul_apply, Submodule.coe_smul]
+      exact Submodule.smul_mem _ r hx.2
 
 variable {M}
 
-/-- A homogeneous element of degree `p` lies in `τ^{≤ m}` exactly when it vanishes if `p > m` and
-is a cycle if `p = m`. -/
-private theorem mem_truncLECarrier_iff_of_mem {m p : ℤ} {y : M} (hy : y ∈ M.grading p) :
-    y ∈ truncLECarrier M m ↔ (m < p → y = 0) ∧ (p = m → M.differential y = 0) := by
+/-- A homogeneous element of degree `p` lies in `truncCarrier M m S` exactly when it vanishes if
+`p > m` and lies in `S` if `p = m`. -/
+private theorem mem_truncCarrier_iff_of_mem {m p : ℤ} {S : Submodule R M} {y : M}
+    (hy : y ∈ M.grading p) : y ∈ truncCarrier M m S ↔ (m < p → y = 0) ∧ (p = m → y ∈ S) := by
   classical
   constructor
   · rintro ⟨h₁, h₂⟩
@@ -180,41 +184,75 @@ private theorem mem_truncLECarrier_iff_of_mem {m p : ℤ} {y : M} (hy : y ∈ M.
         simpa [decompose_of_mem_same M.grading hy] using h₂ rfl
       · simp [decompose_of_mem_ne M.grading hy hpm]
 
-/-- The homogeneous components of an element of `τ^{≤ m}` lie in `τ^{≤ m}`. -/
-private theorem decompose_mem_truncLECarrier {m : ℤ} {x : M} (hx : x ∈ truncLECarrier M m)
-    (q : ℤ) : (decompose M.grading x q : M) ∈ truncLECarrier M m := by
-  rw [mem_truncLECarrier_iff_of_mem (SetLike.coe_mem _)]
+/-- The homogeneous components of an element of `truncCarrier M m S` lie in it. -/
+private theorem decompose_mem_truncCarrier {m : ℤ} {S : Submodule R M} {x : M}
+    (hx : x ∈ truncCarrier M m S) (q : ℤ) : (decompose M.grading x q : M) ∈ truncCarrier M m S := by
+  rw [mem_truncCarrier_iff_of_mem (SetLike.coe_mem _)]
   exact ⟨hx.1 q, fun hq ↦ hq ▸ hx.2⟩
 
-/-- The truncation is stable under the differential. -/
-private theorem differential_mem_truncLECarrier {m : ℤ} {x : M} (hx : x ∈ truncLECarrier M m) :
-    M.differential x ∈ truncLECarrier M m := by
+/-- The coboundaries of `M` are cycles. -/
+private theorem range_differential_le_ker :
+    LinearMap.range M.differential ≤ LinearMap.ker M.differential := by
+  rintro _ ⟨y, rfl⟩
+  exact M.isDGRightModule.sq_zero y
+
+/-- `truncCarrier M m S` is stable under the differential when `S` lies between the coboundaries
+and the cycles. -/
+private theorem differential_mem_truncCarrier {m : ℤ} {S : Submodule R M}
+    (hBS : LinearMap.range M.differential ≤ S) (hSZ : S ≤ LinearMap.ker M.differential) {x : M}
+    (hx : x ∈ truncCarrier M m S) : M.differential x ∈ truncCarrier M m S := by
   classical
   rw [← sum_support_decompose M.grading x, map_sum]
   refine Submodule.sum_mem _ fun q _ ↦ ?_
-  have hq := decompose_mem_truncLECarrier hx q
-  rw [mem_truncLECarrier_iff_of_mem (SetLike.coe_mem _)] at hq
-  rw [mem_truncLECarrier_iff_of_mem
+  have hq := decompose_mem_truncCarrier hx q
+  rw [mem_truncCarrier_iff_of_mem (SetLike.coe_mem _)] at hq
+  rw [mem_truncCarrier_iff_of_mem
     (M.isDGRightModule.isHomogeneous.map_mem (SetLike.coe_mem (decompose M.grading x q)))]
-  refine ⟨fun hmq ↦ ?_, fun _ ↦ M.isDGRightModule.sq_zero _⟩
+  refine ⟨fun hmq ↦ ?_, fun _ ↦ hBS (LinearMap.mem_range_self _ _)⟩
   rcases lt_or_eq_of_le (Int.le_of_lt_add_one hmq) with hlt | rfl
   · rw [hq.1 hlt, map_zero]
-  · exact hq.2 rfl
+  · exact hSZ (hq.2 rfl)
+
+/-- `truncCarrier M m S` is stable under the right action of the algebra as soon as homogeneous
+algebra elements send its homogeneous elements into it. -/
+private theorem op_smul_mem_truncCarrier {m : ℤ} {S : Submodule R M}
+    (hS : ∀ {e p : ℤ} {a : A} {y : M}, a ∈ 𝒜 e → y ∈ M.grading p → y ∈ truncCarrier M m S →
+      op a • y ∈ truncCarrier M m S)
+    (a : A) {x : M} (hx : x ∈ truncCarrier M m S) : op a • x ∈ truncCarrier M m S := by
+  classical
+  rw [← sum_support_decompose 𝒜 a, ← sum_support_decompose M.grading x, Finset.op_sum,
+    Finset.sum_smul]
+  refine Submodule.sum_mem _ fun e _ ↦ ?_
+  rw [Finset.smul_sum]
+  refine Submodule.sum_mem _ fun q _ ↦ ?_
+  exact hS (SetLike.coe_mem _) (SetLike.coe_mem _) (decompose_mem_truncCarrier hx q)
+
+variable (M) in
+/-- `truncCarrier M m S` as a right submodule, when it is stable under the right action of
+homogeneous algebra elements on its homogeneous elements. -/
+private def truncSubmodule (m : ℤ) (S : Submodule R M)
+    (hS : ∀ {e p : ℤ} {a : A} {y : M}, a ∈ 𝒜 e → y ∈ M.grading p → y ∈ truncCarrier M m S →
+      op a • y ∈ truncCarrier M m S) : Submodule Aᵐᵒᵖ M :=
+  { (truncCarrier M m S).toAddSubmonoid with
+    smul_mem' := fun a _ hx ↦ by
+      have := op_smul_mem_truncCarrier hS a.unop hx
+      rw [op_unop] at this
+      exact this }
 
 variable (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
 include h𝒜
 
 /-- A homogeneous algebra element acting on a homogeneous element of `τ^{≤ m}` gives an element
 of `τ^{≤ m}`. -/
-private theorem op_smul_mem_truncLECarrier_of_mem {m e p : ℤ} {a : A} (ha : a ∈ 𝒜 e) {y : M}
-    (hy : y ∈ M.grading p) (hyτ : y ∈ truncLECarrier M m) :
-    op a • y ∈ truncLECarrier M m := by
+private theorem op_smul_mem_truncCarrier_ker_of_mem {m e p : ℤ} {a : A} (ha : a ∈ 𝒜 e) {y : M}
+    (hy : y ∈ M.grading p) (hyτ : y ∈ truncCarrier M m (LinearMap.ker M.differential)) :
+    op a • y ∈ truncCarrier M m (LinearMap.ker M.differential) := by
   rcases lt_or_ge 0 e with he | he
   · rw [h𝒜 e he, Submodule.mem_bot] at ha
     rw [ha, op_zero, zero_smul]
     exact zero_mem _
-  rw [mem_truncLECarrier_iff_of_mem hy] at hyτ
-  rw [mem_truncLECarrier_iff_of_mem (op_smul_mem_of_mem_graded ha hy)]
+  rw [mem_truncCarrier_iff_of_mem hy] at hyτ
+  rw [mem_truncCarrier_iff_of_mem (op_smul_mem_of_mem_graded ha hy)]
   rcases lt_trichotomy p m with hpm | rfl | hpm
   · exact ⟨fun h ↦ absurd h (by omega), fun h ↦ absurd h (by omega)⟩
   · rcases lt_or_eq_of_le he with he | rfl
@@ -223,21 +261,10 @@ private theorem op_smul_mem_truncLECarrier_of_mem {m e p : ℤ} {a : A} (ha : a 
       have hda : d a = 0 := by
         have := h.map_mem ha
         rwa [zero_add, h𝒜 1 one_pos, Submodule.mem_bot] at this
-      rw [M.isDGRightModule.leibniz_of_map_eq_zero y hda, hyτ.2 rfl, smul_zero]
+      rw [LinearMap.mem_ker, M.isDGRightModule.leibniz_of_map_eq_zero y hda,
+        LinearMap.mem_ker.1 (hyτ.2 rfl), smul_zero]
   · rw [hyτ.1 hpm, smul_zero]
-    exact ⟨fun _ ↦ rfl, fun _ ↦ map_zero _⟩
-
-/-- The truncation is stable under the right action of the algebra. -/
-private theorem op_smul_mem_truncLECarrier {m : ℤ} (a : A) {x : M}
-    (hx : x ∈ truncLECarrier M m) : op a • x ∈ truncLECarrier M m := by
-  classical
-  rw [← sum_support_decompose 𝒜 a, ← sum_support_decompose M.grading x, Finset.op_sum,
-    Finset.sum_smul]
-  refine Submodule.sum_mem _ fun e _ ↦ ?_
-  rw [Finset.smul_sum]
-  refine Submodule.sum_mem _ fun q _ ↦ ?_
-  exact op_smul_mem_truncLECarrier_of_mem h𝒜 (SetLike.coe_mem _) (SetLike.coe_mem _)
-    (decompose_mem_truncLECarrier hx q)
+    exact ⟨fun _ ↦ rfl, fun _ ↦ zero_mem _⟩
 
 end Carrier
 
@@ -245,11 +272,8 @@ end Carrier
 nonpositively graded DG algebra, as a right submodule: those whose components of degree above `m`
 vanish and whose component of degree `m` is a cycle. -/
 def truncLESubmodule (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (m : ℤ) : Submodule Aᵐᵒᵖ M :=
-  { (truncLECarrier M m).toAddSubmonoid with
-    smul_mem' := fun a _ hx ↦ by
-      have := op_smul_mem_truncLECarrier h𝒜 a.unop hx
-      rw [op_unop] at this
-      exact this }
+  truncSubmodule M m (LinearMap.ker M.differential) fun ha hy hyτ ↦
+    op_smul_mem_truncCarrier_ker_of_mem h𝒜 ha hy hyτ
 
 variable {M} {h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥}
 
@@ -264,7 +288,7 @@ theorem mem_truncLESubmodule {m : ℤ} {x : M} :
 and is a cycle if `p = m`. -/
 theorem mem_truncLESubmodule_iff_of_mem {m p : ℤ} {y : M} (hy : y ∈ M.grading p) :
     y ∈ M.truncLESubmodule h𝒜 m ↔ (m < p → y = 0) ∧ (p = m → M.differential y = 0) :=
-  mem_truncLECarrier_iff_of_mem hy
+  mem_truncCarrier_iff_of_mem hy
 
 /-- Every homogeneous element of degree `p < m` lies in `τ^{≤ m} M`. -/
 theorem mem_truncLESubmodule_of_lt {m p : ℤ} {y : M} (hy : y ∈ M.grading p) (hpm : p < m) :
@@ -281,12 +305,12 @@ variable (M h𝒜) in
 /-- `τ^{≤ m} M` is homogeneous: the homogeneous components of its elements lie in it. -/
 theorem isHomogeneous_truncLESubmodule (m : ℤ) :
     (M.truncLESubmodule h𝒜 m).IsHomogeneous M.grading :=
-  fun q _ hx ↦ decompose_mem_truncLECarrier hx q
+  fun q _ hx ↦ decompose_mem_truncCarrier hx q
 
 /-- The differential of an element of `τ^{≤ m} M` lies in `τ^{≤ m} M`. -/
 theorem differential_mem_truncLESubmodule {m : ℤ} {x : M} (hx : x ∈ M.truncLESubmodule h𝒜 m) :
     M.differential x ∈ M.truncLESubmodule h𝒜 m :=
-  differential_mem_truncLECarrier hx
+  differential_mem_truncCarrier (range_differential_le_ker (M := M)) le_rfl hx
 
 /-- The truncations increase with the truncation degree. -/
 theorem truncLESubmodule_mono : Monotone (M.truncLESubmodule h𝒜) := by
@@ -464,10 +488,7 @@ theorem truncLE_grading_eq_bot {m p : ℤ} (hp : m < p) : (M.truncLE h𝒜 m).gr
 /-- The terms of the underlying complex of `τ^{≤ m} M` above the truncation degree are zero. -/
 theorem subsingleton_truncLE_toCochainComplex_X {m p : ℤ} (hp : m < p) :
     Subsingleton ((M.truncLE h𝒜 m).toCochainComplex.X p) :=
-  subsingleton_of_forall_eq 0 fun x ↦ (gradedCochainComplexXEquiv p).injective <| by
-    rw [map_zero, Subtype.ext_iff, ZeroMemClass.coe_zero]
-    exact (Submodule.mem_bot R).1
-      ((truncLE_grading_eq_bot hp).le (gradedCochainComplexXEquiv p x).property)
+  subsingleton_gradedCochainComplex_X (truncLE_grading_eq_bot hp)
 
 /-! ### Cohomology of the truncation -/
 
@@ -531,12 +552,9 @@ theorem exists_cohomologyMap_ιTruncLE_eq {m p : ℤ} (hp : p ≤ m)
 
 /-- **The cohomology of the truncation vanishes above the truncation degree.** -/
 theorem cohomologyGrading_truncLE_eq_bot {m p : ℤ} (hp : m < p) :
-    (M.truncLE h𝒜 m).isDGRightModule.cohomologyGrading p = ⊥ := by
-  refine eq_bot_iff.2 fun x hx ↦ ?_
-  obtain ⟨z, hz, rfl⟩ := (M.truncLE h𝒜 m).isDGRightModule.mem_cohomologyGrading.1 hx
-  rw [truncLE_grading_eq_bot hp, Submodule.mem_bot] at hz
-  have hz0 : z = 0 := Subtype.ext hz
-  rw [hz0, Submodule.Quotient.mk_zero, Submodule.mem_bot]
+    (M.truncLE h𝒜 m).isDGRightModule.cohomologyGrading p = ⊥ :=
+  (M.truncLE h𝒜 m).isDGRightModule.cohomologyGrading_eq_bot_of_grading_eq_bot
+    (truncLE_grading_eq_bot hp)
 
 /-- **The truncation is a quasi-isomorphism when the cohomology of `M` vanishes above the
 truncation degree.** -/
@@ -629,80 +647,18 @@ theorem isIso_app_of_forall_cohomologyGrading_eq_bot {R' : Type*} [Ring R']
 
 section TruncGE
 
-variable (M) in
-/-- The elements killed by the quotient truncation `τ^{≥ m} M`, as an `R`-submodule: those whose
-components of degree above `m` vanish and whose component of degree `m` is a coboundary. -/
-private def truncGEKerCarrier (m : ℤ) : Submodule R M where
-  carrier := {x | (∀ p, m < p → (decompose M.grading x p : M) = 0) ∧
-    (decompose M.grading x m : M) ∈ LinearMap.range M.differential}
-  add_mem' {x y} hx hy := by
-    refine ⟨fun p hp ↦ ?_, ?_⟩
-    · simp [decompose_add, hx.1 p hp, hy.1 p hp]
-    · simpa [decompose_add] using add_mem hx.2 hy.2
-  zero_mem' := ⟨fun _ _ ↦ by simp, by simp⟩
-  smul_mem' r x hx := by
-    refine ⟨fun p hp ↦ ?_, ?_⟩
-    · rw [decompose_smul, DirectSum.smul_apply, Submodule.coe_smul, hx.1 p hp, smul_zero]
-    · rw [decompose_smul, DirectSum.smul_apply, Submodule.coe_smul]
-      exact Submodule.smul_mem _ r hx.2
-
-/-- A homogeneous element of degree `p` is killed by `τ^{≥ m}` exactly when it vanishes if `p > m`
-and is a coboundary if `p = m`. -/
-private theorem mem_truncGEKerCarrier_iff_of_mem {m p : ℤ} {y : M} (hy : y ∈ M.grading p) :
-    y ∈ truncGEKerCarrier M m ↔
-      (m < p → y = 0) ∧ (p = m → y ∈ LinearMap.range M.differential) := by
-  classical
-  constructor
-  · rintro ⟨h₁, h₂⟩
-    refine ⟨fun hp ↦ ?_, ?_⟩
-    · simpa [decompose_of_mem_same M.grading hy] using h₁ p hp
-    · rintro rfl
-      simpa [decompose_of_mem_same M.grading hy] using h₂
-  · rintro ⟨h₁, h₂⟩
-    refine ⟨fun q hq ↦ ?_, ?_⟩
-    · by_cases hqp : p = q
-      · subst hqp
-        simp [h₁ hq]
-      · exact decompose_of_mem_ne M.grading hy hqp
-    · by_cases hpm : p = m
-      · subst hpm
-        simpa [decompose_of_mem_same M.grading hy] using h₂ rfl
-      · simp [decompose_of_mem_ne M.grading hy hpm]
-
-/-- The homogeneous components of an element killed by `τ^{≥ m}` are killed by `τ^{≥ m}`. -/
-private theorem decompose_mem_truncGEKerCarrier {m : ℤ} {x : M}
-    (hx : x ∈ truncGEKerCarrier M m) (q : ℤ) :
-    (decompose M.grading x q : M) ∈ truncGEKerCarrier M m := by
-  rw [mem_truncGEKerCarrier_iff_of_mem (SetLike.coe_mem _)]
-  exact ⟨hx.1 q, fun hq ↦ hq ▸ hx.2⟩
-
-/-- The kernel of `τ^{≥ m}` is stable under the differential. -/
-private theorem differential_mem_truncGEKerCarrier {m : ℤ} {x : M}
-    (hx : x ∈ truncGEKerCarrier M m) : M.differential x ∈ truncGEKerCarrier M m := by
-  classical
-  rw [← sum_support_decompose M.grading x, map_sum]
-  refine Submodule.sum_mem _ fun q _ ↦ ?_
-  have hq := decompose_mem_truncGEKerCarrier hx q
-  rw [mem_truncGEKerCarrier_iff_of_mem (SetLike.coe_mem _)] at hq
-  rw [mem_truncGEKerCarrier_iff_of_mem
-    (M.isDGRightModule.isHomogeneous.map_mem (SetLike.coe_mem (decompose M.grading x q)))]
-  refine ⟨fun hmq ↦ ?_, fun _ ↦ LinearMap.mem_range_self _ _⟩
-  rcases lt_or_eq_of_le (Int.le_of_lt_add_one hmq) with hlt | rfl
-  · rw [hq.1 hlt, map_zero]
-  · obtain ⟨z, hz⟩ := hq.2 rfl
-    rw [← hz, M.isDGRightModule.sq_zero]
-
 /-- A homogeneous algebra element acting on a homogeneous element killed by `τ^{≥ m}` gives an
 element killed by `τ^{≥ m}`. -/
-private theorem op_smul_mem_truncGEKerCarrier_of_mem (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) {m e p : ℤ}
-    {a : A} (ha : a ∈ 𝒜 e) {y : M} (hy : y ∈ M.grading p) (hyK : y ∈ truncGEKerCarrier M m) :
-    op a • y ∈ truncGEKerCarrier M m := by
+private theorem op_smul_mem_truncCarrier_range_of_mem (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
+    {m e p : ℤ} {a : A} (ha : a ∈ 𝒜 e) {y : M} (hy : y ∈ M.grading p)
+    (hyK : y ∈ truncCarrier M m (LinearMap.range M.differential)) :
+    op a • y ∈ truncCarrier M m (LinearMap.range M.differential) := by
   rcases lt_or_ge 0 e with he | he
   · rw [h𝒜 e he, Submodule.mem_bot] at ha
     rw [ha, op_zero, zero_smul]
     exact zero_mem _
-  rw [mem_truncGEKerCarrier_iff_of_mem hy] at hyK
-  rw [mem_truncGEKerCarrier_iff_of_mem (op_smul_mem_of_mem_graded ha hy)]
+  rw [mem_truncCarrier_iff_of_mem hy] at hyK
+  rw [mem_truncCarrier_iff_of_mem (op_smul_mem_of_mem_graded ha hy)]
   rcases lt_or_ge m p with hmp | hpm
   · rw [hyK.1 hmp, smul_zero]
     exact ⟨fun _ ↦ rfl, fun _ ↦ zero_mem _⟩
@@ -716,29 +672,14 @@ private theorem op_smul_mem_truncGEKerCarrier_of_mem (h𝒜 : ∀ n, 0 < n → �
     rwa [zero_add, h𝒜 1 one_pos, Submodule.mem_bot] at this
   exact ⟨op a • z, M.isDGRightModule.leibniz_of_map_eq_zero z hda⟩
 
-/-- The kernel of `τ^{≥ m}` is stable under the right action of the algebra. -/
-private theorem op_smul_mem_truncGEKerCarrier (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) {m : ℤ} (a : A)
-    {x : M} (hx : x ∈ truncGEKerCarrier M m) : op a • x ∈ truncGEKerCarrier M m := by
-  classical
-  rw [← sum_support_decompose 𝒜 a, ← sum_support_decompose M.grading x, Finset.op_sum,
-    Finset.sum_smul]
-  refine Submodule.sum_mem _ fun e _ ↦ ?_
-  rw [Finset.smul_sum]
-  refine Submodule.sum_mem _ fun q _ ↦ ?_
-  exact op_smul_mem_truncGEKerCarrier_of_mem h𝒜 (SetLike.coe_mem _) (SetLike.coe_mem _)
-    (decompose_mem_truncGEKerCarrier hx q)
-
 variable (M) in
 /-- The kernel of the quotient truncation `τ^{≥ m} M` of a DG right module over a nonpositively
 graded DG algebra, as a right submodule: the elements whose components of degree above `m` vanish
 and whose component of degree `m` is a coboundary. It is `M^p` in degrees `p < m`, the coboundaries
 `B^m(M)` in degree `m` and `0` above. -/
 def truncGEKer (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (m : ℤ) : Submodule Aᵐᵒᵖ M :=
-  { (truncGEKerCarrier M m).toAddSubmonoid with
-    smul_mem' := fun a _ hx ↦ by
-      have := op_smul_mem_truncGEKerCarrier h𝒜 a.unop hx
-      rw [op_unop] at this
-      exact this }
+  truncSubmodule M m (LinearMap.range M.differential) fun ha hy hyK ↦
+    op_smul_mem_truncCarrier_range_of_mem h𝒜 ha hy hyK
 
 /-- Membership in the kernel of `τ^{≥ m} M`: the components of degree above `m` vanish and the
 component of degree `m` is a coboundary. -/
@@ -751,7 +692,7 @@ theorem mem_truncGEKer {m : ℤ} {x : M} :
 if `m < p` and is a coboundary if `p = m`. -/
 theorem mem_truncGEKer_iff_of_mem {m p : ℤ} {y : M} (hy : y ∈ M.grading p) :
     y ∈ M.truncGEKer h𝒜 m ↔ (m < p → y = 0) ∧ (p = m → y ∈ LinearMap.range M.differential) :=
-  mem_truncGEKerCarrier_iff_of_mem hy
+  mem_truncCarrier_iff_of_mem hy
 
 /-- Every homogeneous element of degree `p < m` lies in the kernel of `τ^{≥ m} M`. -/
 theorem mem_truncGEKer_of_lt {m p : ℤ} {y : M} (hy : y ∈ M.grading p) (hpm : p < m) :
@@ -767,12 +708,12 @@ variable (M h𝒜) in
 /-- The kernel of `τ^{≥ m} M` is homogeneous: the homogeneous components of its elements lie in
 it. -/
 theorem isHomogeneous_truncGEKer (m : ℤ) : (M.truncGEKer h𝒜 m).IsHomogeneous M.grading :=
-  fun q _ hx ↦ decompose_mem_truncGEKerCarrier hx q
+  fun q _ hx ↦ decompose_mem_truncCarrier hx q
 
 /-- The differential of an element of the kernel of `τ^{≥ m} M` lies in it. -/
 theorem differential_mem_truncGEKer {m : ℤ} {x : M} (hx : x ∈ M.truncGEKer h𝒜 m) :
     M.differential x ∈ M.truncGEKer h𝒜 m :=
-  differential_mem_truncGEKerCarrier hx
+  differential_mem_truncCarrier le_rfl (range_differential_le_ker (M := M)) hx
 
 /-- The kernels of the quotient truncations increase with the truncation degree. -/
 theorem truncGEKer_mono : Monotone (M.truncGEKer h𝒜) := by
@@ -896,11 +837,6 @@ private theorem mem_truncGE_grading_iff_truncGEEquiv {m p : ℤ} {y : M.truncGE 
       truncGEEquiv M h𝒜 m y ∈ (truncGEInternalGrading M h𝒜 m).piece p :=
   Iff.rfl
 
-private theorem truncGEEquiv_differential {m : ℤ} (y : M.truncGE h𝒜 m) :
-    truncGEEquiv M h𝒜 m ((M.truncGE h𝒜 m).differential y) =
-      truncGEDifferential M h𝒜 m (truncGEEquiv M h𝒜 m y) :=
-  (rfl)
-
 /-- The projection `M ⟶ τ^{≥ m} M` onto the quotient truncation. -/
 noncomputable def πTruncGE (m : ℤ) : M ⟶ M.truncGE h𝒜 m where
   toLinearMap := (truncGEEquiv M h𝒜 m).symm.toLinearMap ∘ₗ (M.truncGEKer h𝒜 m).mkQ
@@ -920,6 +856,7 @@ theorem πTruncGE_surjective (m : ℤ) : Function.Surjective (M.πTruncGE h𝒜 
   exact ⟨x, (truncGEEquiv M h𝒜 m).injective (by rw [truncGEEquiv_πTruncGE, hx])⟩
 
 /-- **The kernel of the projection `M ⟶ τ^{≥ m} M` is `truncGEKer`.** -/
+@[simp]
 theorem πTruncGE_eq_zero_iff {m : ℤ} {x : M} :
     M.πTruncGE h𝒜 m x = 0 ↔ x ∈ M.truncGEKer h𝒜 m := by
   rw [← (truncGEEquiv M h𝒜 m).map_eq_zero_iff, truncGEEquiv_πTruncGE,
@@ -942,6 +879,49 @@ theorem decompose_πTruncGE {m : ℤ} (x : M) (p : ℤ) :
     (M.πTruncGE h𝒜 m).toLinearMap.toAddMonoidHom id Function.injective_id
     (fun _ _ hx ↦ (M.πTruncGE h𝒜 m).map_mem' hx) p x).symm
 
+/-- Two morphisms out of `τ^{≥ m} M` agree when they agree on the image of `M`. -/
+@[ext]
+theorem truncGE_hom_ext {N : DGRightModuleCat.{uR, uA, uM} h} {m : ℤ}
+    {f g : M.truncGE h𝒜 m ⟶ N} (hfg : M.πTruncGE h𝒜 m ≫ f = M.πTruncGE h𝒜 m ≫ g) : f = g :=
+  hom_ext fun y ↦ by
+    obtain ⟨x, rfl⟩ := πTruncGE_surjective m y
+    rw [← comp_apply, hfg, comp_apply]
+
+variable (M h𝒜) in
+/-- The morphism `τ^{≥ m} M ⟶ N` induced by a morphism `M ⟶ N` which kills the kernel of the
+quotient truncation. -/
+noncomputable def truncGEDesc {N : DGRightModuleCat.{uR, uA, uM} h} {m : ℤ} (f : M ⟶ N)
+    (hf : ∀ x ∈ M.truncGEKer h𝒜 m, f x = 0) : M.truncGE h𝒜 m ⟶ N where
+  toLinearMap :=
+    (M.truncGEKer h𝒜 m).liftQ f.toLinearMap (fun x hx ↦ LinearMap.mem_ker.2 (hf x hx)) ∘ₗ
+      (truncGEEquiv M h𝒜 m).toLinearMap
+  map_mem' hy := by
+    obtain ⟨x, hx, rfl⟩ := mem_truncGE_grading_iff.1 hy
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, truncGEEquiv_πTruncGE,
+      Submodule.liftQ_apply]
+    exact f.map_mem' hx
+  map_d' y := by
+    obtain ⟨x, rfl⟩ := πTruncGE_surjective m y
+    rw [map_d, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      truncGEEquiv_πTruncGE, truncGEEquiv_πTruncGE, Submodule.liftQ_apply, Submodule.liftQ_apply]
+    exact f.map_d' x
+
+/-- The morphism induced on `τ^{≥ m} M` sends the image of an element of `M` to its image. -/
+@[simp]
+theorem truncGEDesc_πTruncGE {N : DGRightModuleCat.{uR, uA, uM} h} {m : ℤ} (f : M ⟶ N)
+    (hf : ∀ x ∈ M.truncGEKer h𝒜 m, f x = 0) (x : M) :
+    M.truncGEDesc h𝒜 f hf (M.πTruncGE h𝒜 m x) = f x :=
+  (congrArg ((M.truncGEKer h𝒜 m).liftQ f.toLinearMap fun x hx ↦ LinearMap.mem_ker.2 (hf x hx))
+    (truncGEEquiv_πTruncGE x)).trans (Submodule.liftQ_apply _ _ x)
+
+/-- **The universal property of the quotient truncation**: the morphism induced on `τ^{≥ m} M`
+composes with the projection `M ⟶ τ^{≥ m} M` to the original morphism. -/
+@[reassoc (attr := simp)]
+theorem πTruncGE_truncGEDesc {N : DGRightModuleCat.{uR, uA, uM} h} {m : ℤ} (f : M ⟶ N)
+    (hf : ∀ x ∈ M.truncGEKer h𝒜 m, f x = 0) :
+    M.πTruncGE h𝒜 m ≫ M.truncGEDesc h𝒜 f hf = f :=
+  hom_ext fun x ↦ by rw [comp_apply, truncGEDesc_πTruncGE]
+
 /-- **The quotient truncation `τ^{≥ m} M` vanishes below the truncation degree.** -/
 theorem truncGE_grading_eq_bot {m p : ℤ} (hp : p < m) : (M.truncGE h𝒜 m).grading p = ⊥ := by
   refine eq_bot_iff.2 fun y hy ↦ (Submodule.mem_bot R).2 ?_
@@ -951,43 +931,31 @@ theorem truncGE_grading_eq_bot {m p : ℤ} (hp : p < m) : (M.truncGE h𝒜 m).gr
 /-- The terms of the underlying complex of `τ^{≥ m} M` below the truncation degree are zero. -/
 theorem subsingleton_truncGE_toCochainComplex_X {m p : ℤ} (hp : p < m) :
     Subsingleton ((M.truncGE h𝒜 m).toCochainComplex.X p) :=
-  subsingleton_of_forall_eq 0 fun x ↦ (gradedCochainComplexXEquiv p).injective <| by
-    rw [map_zero, Subtype.ext_iff, ZeroMemClass.coe_zero]
-    exact (Submodule.mem_bot R).1
-      ((truncGE_grading_eq_bot hp).le (gradedCochainComplexXEquiv p x).property)
+  subsingleton_gradedCochainComplex_X (truncGE_grading_eq_bot hp)
 
 variable (M h𝒜) in
 /-- The projection `τ^{≥ m} M ⟶ τ^{≥ m'} M` of quotient truncations for `m ≤ m'`. -/
 noncomputable def truncGEProjection {m m' : ℤ} (hmm' : m ≤ m') :
-    M.truncGE h𝒜 m ⟶ M.truncGE h𝒜 m' where
-  toLinearMap := (truncGEEquiv M h𝒜 m').symm.toLinearMap ∘ₗ
-    Submodule.factor (truncGEKer_mono hmm') ∘ₗ (truncGEEquiv M h𝒜 m).toLinearMap
-  map_mem' hy := by
-    obtain ⟨x, hx, rfl⟩ := mem_truncGE_grading_iff.1 hy
-    exact (M.πTruncGE h𝒜 m').map_mem' hx
-  map_d' y := by
-    obtain ⟨x, rfl⟩ := πTruncGE_surjective m y
-    exact (M.πTruncGE h𝒜 m').map_d' x
+    M.truncGE h𝒜 m ⟶ M.truncGE h𝒜 m' :=
+  M.truncGEDesc h𝒜 (M.πTruncGE h𝒜 m') fun _ hx ↦ πTruncGE_eq_zero_iff.2 (truncGEKer_mono hmm' hx)
 
 /-- The projection of quotient truncations sends the image of an element of `M` to its image. -/
 @[simp]
 theorem truncGEProjection_πTruncGE {m m' : ℤ} (hmm' : m ≤ m') (x : M) :
     M.truncGEProjection h𝒜 hmm' (M.πTruncGE h𝒜 m x) = M.πTruncGE h𝒜 m' x :=
-  (rfl)
+  truncGEDesc_πTruncGE _ _ x
 
 /-- The projections of quotient truncations are compatible with the projections from `M`. -/
 @[reassoc (attr := simp)]
 theorem πTruncGE_truncGEProjection {m m' : ℤ} (hmm' : m ≤ m') :
     M.πTruncGE h𝒜 m ≫ M.truncGEProjection h𝒜 hmm' = M.πTruncGE h𝒜 m' :=
-  hom_ext fun x ↦ by rw [comp_apply, truncGEProjection_πTruncGE]
+  πTruncGE_truncGEDesc _ _
 
 /-- The projection of a quotient truncation onto itself is the identity. -/
 @[simp]
 theorem truncGEProjection_refl (m : ℤ) :
     M.truncGEProjection h𝒜 (le_refl m) = 𝟙 (M.truncGE h𝒜 m) :=
-  hom_ext fun y ↦ by
-    obtain ⟨x, rfl⟩ := πTruncGE_surjective m y
-    rw [id_apply, truncGEProjection_πTruncGE]
+  truncGE_hom_ext (by rw [πTruncGE_truncGEProjection, Category.comp_id])
 
 /-- The projections of quotient truncations compose. -/
 @[reassoc (attr := simp)]
@@ -995,21 +963,16 @@ theorem truncGEProjection_comp_truncGEProjection {m m' m'' : ℤ} (hmm' : m ≤ 
     (hm'm'' : m' ≤ m'') :
     M.truncGEProjection h𝒜 hmm' ≫ M.truncGEProjection h𝒜 hm'm'' =
       M.truncGEProjection h𝒜 (hmm'.trans hm'm'') :=
-  hom_ext fun y ↦ by
-    obtain ⟨x, rfl⟩ := πTruncGE_surjective m y
-    rw [comp_apply, truncGEProjection_πTruncGE, truncGEProjection_πTruncGE,
-      truncGEProjection_πTruncGE]
+  truncGE_hom_ext (by
+    rw [πTruncGE_truncGEProjection_assoc, πTruncGE_truncGEProjection, πTruncGE_truncGEProjection])
 
 /-! ### Cohomology of the quotient truncation -/
 
 /-- **The cohomology of the quotient truncation vanishes below the truncation degree.** -/
 theorem cohomologyGrading_truncGE_eq_bot {m p : ℤ} (hp : p < m) :
-    (M.truncGE h𝒜 m).isDGRightModule.cohomologyGrading p = ⊥ := by
-  refine eq_bot_iff.2 fun x hx ↦ ?_
-  obtain ⟨z, hz, rfl⟩ := (M.truncGE h𝒜 m).isDGRightModule.mem_cohomologyGrading.1 hx
-  rw [truncGE_grading_eq_bot hp, Submodule.mem_bot] at hz
-  have hz0 : z = 0 := Subtype.ext hz
-  rw [hz0, Submodule.Quotient.mk_zero, Submodule.mem_bot]
+    (M.truncGE h𝒜 m).isDGRightModule.cohomologyGrading p = ⊥ :=
+  (M.truncGE h𝒜 m).isDGRightModule.cohomologyGrading_eq_bot_of_grading_eq_bot
+    (truncGE_grading_eq_bot hp)
 
 /-- **In degrees `p ≥ m` the projection onto the quotient truncation is surjective on
 cohomology.** A representative in `M` of a cycle of `τ^{≥ m} M` of degree `p ≥ m` is a cycle,
