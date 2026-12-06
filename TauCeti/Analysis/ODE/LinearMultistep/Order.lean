@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Basic
-import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import Mathlib.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Calculus.Taylor.Basic
 
 /-!
@@ -119,10 +119,8 @@ theorem orderConditions_iff_forall_natDegree_le {p : ℕ} :
 
 /-- Consistency is the order conditions up to `1`. -/
 theorem isConsistent_iff_orderConditions_one : m.IsConsistent ↔ m.OrderConditions 1 := by
-  simp only [isConsistent_iff, orderConditions_iff, rho_eval_one, derivative_rho_eval_one,
-    sigma_eval_one, Nat.le_one_iff_eq_zero_or_eq_one, forall_eq_or_imp, forall_eq, pow_zero,
-    mul_one, Nat.cast_zero, zero_mul, pow_one, Nat.cast_one, one_mul, Nat.sub_self]
-  exact and_congr Iff.rfl (by simp only [mul_comm])
+  simp [isConsistent_iff, orderConditions_iff, rho_eval_one, derivative_rho_eval_one,
+    sigma_eval_one, Nat.le_one_iff_eq_zero_or_eq_one, mul_comm]
 
 /-! ### Shifting a method by one index -/
 
@@ -151,33 +149,22 @@ def shift : LinearMultistepMethod (k + 1) :=
 theorem residual_shift {E : Type*} [AddCommGroup E] [Module ℝ E]
     (f : ℝ → E → E) (t₀ h : ℝ) (Y : ℕ → E) (n : ℕ) :
     m.shift.residual f t₀ h Y n = m.residual f t₀ h Y (n + 1) := by
-  simp only [residual_apply, Fin.sum_univ_succ, shift_α, shift_β, Fin.cons_zero, Fin.cons_succ,
-    zero_smul, zero_add, Fin.val_succ, Fin.val_zero, add_zero]
-  simp only [← add_assoc, add_right_comm n 1]
+  simp [residual_apply, Fin.sum_univ_succ, add_assoc, add_comm]
 
 /-- Shifting a method does not change its order conditions. -/
 theorem orderConditions_shift_iff {p : ℕ} : m.shift.OrderConditions p ↔ m.OrderConditions p := by
   -- the weights `(0, c 0, …, c k)` at `0, …, k + 1` are the weights `c` of the translate by `1`
   have hsum (c : Fin (k + 1) → ℝ) (P : ℝ[X]) :
       ∑ j : Fin (k + 2), (Fin.cons 0 c : Fin (k + 2) → ℝ) j * P.eval ((j : ℕ) : ℝ) =
-        ∑ j : Fin (k + 1), c j * (P.comp (X + C 1)).eval ((j : ℕ) : ℝ) := by
-    simp [Fin.sum_univ_succ, eval_comp]
-  have hcomp (P : ℝ[X]) : derivative (P.comp (X + C 1)) = (derivative P).comp (X + C 1) := by
-    simp [derivative_comp]
-  have hdeg (P : ℝ[X]) : (P.comp (X + C 1)).natDegree = P.natDegree := by
-    rw [natDegree_comp, natDegree_X_add_C, mul_one]
-  simp only [orderConditions_iff_forall_natDegree_le, shift_α, shift_β, hsum, ← hcomp]
+        ∑ j : Fin (k + 1), c j * (taylor 1 P).eval ((j : ℕ) : ℝ) := by
+    simp [Fin.sum_univ_succ, taylor_eval]
+  simp only [orderConditions_iff_forall_natDegree_le, shift_α, shift_β, hsum, taylor_derivative]
   constructor
   · intro h Q hQ
-    have hQ' : (Q.comp (X - C 1)).natDegree ≤ p := by
-      rw [natDegree_comp, natDegree_X_sub_C, mul_one]
-      exact hQ
-    have hQQ : (Q.comp (X - C 1)).comp (X + C 1) = Q := by
-      rw [comp_assoc]
-      simp
-    simpa only [hQQ] using h _ hQ'
+    have hQQ : taylor 1 (taylor (-1) Q) = Q := by rw [taylor_taylor, add_neg_cancel, taylor_zero]
+    simpa only [hQQ] using h _ ((natDegree_taylor Q (-1)).trans_le hQ)
   · intro h P hP
-    exact h _ ((hdeg P).trans_le hP)
+    exact h _ ((natDegree_taylor P 1).trans_le hP)
 
 /-! ### The defect of a curve -/
 
@@ -340,7 +327,7 @@ theorem norm_defect_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   rw [hdef]
   exact norm_sum_smul_sub_smul_sum_smul_le hpos.le hR hS
 
--- The two-step Adams–Bashforth method has order exactly two.
+-- The two-step Adams–Bashforth method satisfies the order conditions up to 2 but not up to 3.
 example : ∃ m : LinearMultistepMethod 2,
     m.α = ![0, -1, 1] ∧ m.β = ![-1 / 2, 3 / 2, 0] ∧
       m.OrderConditions 2 ∧ ¬ m.OrderConditions 3 := by

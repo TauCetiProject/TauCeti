@@ -30,8 +30,7 @@ The file provides:
 * **Size of the remainder.** From the Lagrange form of the remainder, if `|f⁽ⁿ⁺¹⁾| ≤ M` between
   `x₀` and `x`, then `|f x - T(x)| ≤ M |x - x₀|ⁿ⁺¹ / (n+1)!`, where `T` is the Taylor polynomial
   of order `n` expanded at `x₀`. The same bound holds in a real normed space, with derivatives
-  taken within an interval `[a, b]` and the expansion at `a`, by comparing the Taylor polynomial
-  at a moving centre with `M (x - a)ⁿ⁺¹ / (n+1)!` through the mean value inequality. For `f` of
+  taken within an interval `[a, b]` and the expansion at `a`. For `f` of
   class `C^(n+1)` within a convex set at `x₀`, the
   remainder is `O((x - x₀)ⁿ⁺¹)` as `x → x₀` within the set, also when `x₀` is only in its closure.
 * **Sign of the remainder.** As a function of the expansion point, the derivative of
