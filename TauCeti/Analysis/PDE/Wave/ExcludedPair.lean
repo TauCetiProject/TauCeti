@@ -10,6 +10,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -20,8 +21,8 @@ import TauCeti.MeasureTheory.Function.Lp.Translation
 
 The wave-admissible pairs `(q, r)`, `2 / q + (n - 1) / r ≤ (n - 1) / 2`, include in dimension
 `n = 3` the boundary pair `(2, ∞)`, which is excluded from the Strichartz estimates. This file
-proves that the estimate it would give fails, even on a bounded time interval and for the
-scaling-critical data: in dimension `n ≥ 3` there is no constant `C` with
+proves that the estimate it would give fails, even on a bounded time interval: in dimension
+`n ≥ 3` there is no constant `C` with
 
 `‖D⁻¹ sin(tD) g‖_{L²([0, 1]; L^∞)} ≤ C ‖g‖_{L²}`
 
@@ -82,12 +83,14 @@ along `v` at unit speed. -/
 private def dualSymbol (v ξ : E) : ℂ :=
   ∫ s in (0 : ℝ)..1, waveSinSymbol s ξ * (𝐞 (-(s * ⟪v, ξ⟫)) : ℂ)
 
+private theorem continuous_dualSymbol_integrand (v : E) :
+    Continuous fun p : ℝ × E ↦ waveSinSymbol p.1 p.2 * (𝐞 (-(p.1 * ⟪v, p.2⟫)) : ℂ) :=
+  continuous_waveSinSymbol_uncurry.mul
+    (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp (by fun_prop)))
+
 private theorem continuous_dualSymbol (v : E) : Continuous (dualSymbol v) := by
   refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ 0 1
-  have h := (continuous_waveSinSymbol_uncurry (E := E)).comp continuous_swap
-  have he : Continuous fun p : E × ℝ ↦ (𝐞 (-(p.2 * ⟪v, p.1⟫)) : ℂ) :=
-    continuous_subtypeVal.comp (Real.continuous_fourierChar.comp (by fun_prop))
-  exact h.mul he
+  exact (continuous_dualSymbol_integrand v).comp continuous_swap
 
 private theorem norm_dualSymbol_le (v ξ : E) : ‖dualSymbol v ξ‖ ≤ 1 := by
   have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 1) (C := 1)
@@ -131,8 +134,9 @@ private theorem quarter_le_norm_integral_sin_mul_exp {ω τ : ℝ} (ha : |ω - 2
   have hJ : ‖∫ s in (0 : ℝ)..1, Complex.exp ((-(b * Complex.I)) * s)‖ ≤ 2 / b := by
     have hc : -((b : ℂ) * Complex.I) ≠ 0 :=
       neg_ne_zero.2 (mul_ne_zero (Complex.ofReal_ne_zero.2 hb0.ne') Complex.I_ne_zero)
-    rw [integral_exp_mul_complex hc, norm_div, Complex.ofReal_one, mul_one, Complex.ofReal_zero,
-      mul_zero, Complex.exp_zero, norm_neg, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
+    rw [integral_exp_mul_complex hc]
+    simp only [norm_div, Complex.ofReal_one, Complex.ofReal_zero, mul_one, mul_zero,
+      Complex.exp_zero, norm_neg, norm_mul, Complex.norm_I, Complex.norm_real,
       Real.norm_of_nonneg hb0.le]
     gcongr
     refine (norm_sub_le _ _).trans ?_
@@ -164,10 +168,8 @@ frequency `⟪v, ξ⟫` by at most `1 / 16`, so one of the two exponentials in `
 phase with the transport and the symbol is at least `1 / (8π ‖ξ‖)`. -/
 private theorem inv_le_norm_dualSymbol {v ξ : E} (hv : ‖v‖ = 1) (hτ : 4 ≤ ⟪v, ξ⟫)
     (hη : ‖ξ - ⟪v, ξ⟫ • v‖ ^ 2 ≤ ⟪v, ξ⟫ / 8) : (8 * π * ‖ξ‖)⁻¹ ≤ ‖dualSymbol v ξ‖ := by
-  have hnorm : ‖ξ‖ ^ 2 = ⟪v, ξ⟫ ^ 2 + ‖ξ - ⟪v, ξ⟫ • v‖ ^ 2 := by
-    rw [Submodule.norm_sq_eq_add_norm_sq_starProjection ξ (ℝ ∙ v),
-      Submodule.starProjection_orthogonal_val, Submodule.starProjection_unit_singleton ℝ hv,
-      norm_smul, hv, mul_one, Real.norm_eq_abs, sq_abs]
+  have hnorm := inner_sq_add_norm_sub_sq_eq ξ hv
+  rw [real_inner_comm v ξ] at hnorm
   set τ := ⟪v, ξ⟫ with hτdef
   have hξτ : τ ≤ ‖ξ‖ := by simpa [hv] using real_inner_le_norm v ξ
   have hgap : ‖ξ‖ - τ ≤ 1 / 16 := by nlinarith
@@ -284,10 +286,8 @@ private theorem le_enorm_dualSymbol_sq {v ξ : E} (hv : ‖v‖ = 1) {l : ℝ} (
     ENNReal.ofReal ((24 * π * l)⁻¹ ^ 2) ≤ ‖dualSymbol v ξ‖ₑ ^ 2 := by
   obtain ⟨h1, h2, h3⟩ := hξ
   have hA := inv_le_norm_dualSymbol hv (hl.trans h1) h3
-  have hnorm : ‖ξ‖ ^ 2 = ⟪v, ξ⟫ ^ 2 + ‖ξ - ⟪v, ξ⟫ • v‖ ^ 2 := by
-    rw [Submodule.norm_sq_eq_add_norm_sq_starProjection ξ (ℝ ∙ v),
-      Submodule.starProjection_orthogonal_val, Submodule.starProjection_unit_singleton ℝ hv,
-      norm_smul, hv, mul_one, Real.norm_eq_abs, sq_abs]
+  have hnorm := inner_sq_add_norm_sub_sq_eq ξ hv
+  rw [real_inner_comm v ξ] at hnorm
   have hξl : ‖ξ‖ ≤ 3 * l := by nlinarith [norm_nonneg ξ]
   have hξ0 : 0 < ‖ξ‖ := by
     have := real_inner_le_norm v ξ
@@ -352,6 +352,11 @@ section Pairing
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
+/-- The profile `g(· - s v)` moves continuously in `L²`. -/
+private theorem continuous_translateLp_neg_smul (v : E) (g : Lp ℂ 2 (volume : Measure E)) :
+    Continuous fun s : ℝ ↦ volume.translateLp 2 (-(s • v)) g :=
+  (Measure.continuous_translateLp (by norm_num) g).comp (continuous_id.smul continuous_const).neg
+
 private theorem memLp_dualSymbol_smul (v : E) (g : Lp ℂ 2 (volume : Measure E)) :
     MemLp (fun ξ ↦ dualSymbol v ξ • (𝓕 g : Lp ℂ 2 (volume : Measure E)) ξ) 2 volume :=
   (Lp.memLp (𝓕 g)).of_le_mul (c := 1)
@@ -379,9 +384,8 @@ private theorem inner_fourierInv_setIntegral_waveSinPropagator (v : E)
   have hFh : (𝓕 (𝓕⁻ k : Lp ℂ 2 (volume : Measure E)) : Lp ℂ 2 (volume : Measure E)) = k :=
     FourierTransform.fourier_fourierInv_eq k
   have hcont : Continuous fun s : ℝ ↦ waveSinPropagator ℂ s (F s) :=
-    continuous_waveSinPropagator_uncurry.comp (continuous_id.prodMk
-      ((Measure.continuous_translateLp (by norm_num) g).comp
-        (continuous_id.smul continuous_const).neg))
+    continuous_waveSinPropagator_uncurry.comp
+      (continuous_id.prodMk (continuous_translateLp_neg_smul v g))
   set H : E → ℂ := fun ξ ↦ inner ℂ (k ξ) ((𝓕 g : Lp ℂ 2 (volume : Measure E)) ξ)
   set G : ℝ → E → ℂ := fun s ξ ↦ (waveSinSymbol s ξ * (𝐞 (-(s * ⟪v, ξ⟫)) : ℂ)) * H ξ
   have hpair (s : ℝ) :
@@ -398,10 +402,8 @@ private theorem inner_fourierInv_setIntegral_waveSinPropagator (v : E)
         ((volume.restrict (Icc (0 : ℝ) 1)).prod volume) :=
       (continuous_abs.integrableOn_Icc (a := 0) (b := 1)).integrable.mul_prod hH.norm
     refine hb.mono' ?_ (.of_forall fun ⟨s, ξ⟩ ↦ ?_)
-    · have hm : Continuous fun p : ℝ × E ↦ waveSinSymbol p.1 p.2 * (𝐞 (-(p.1 * ⟪v, p.2⟫)) : ℂ) :=
-        continuous_waveSinSymbol_uncurry.mul
-          (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp (by fun_prop)))
-      exact hm.aestronglyMeasurable.mul hH.aestronglyMeasurable.comp_snd
+    · exact (continuous_dualSymbol_integrand v).aestronglyMeasurable.mul
+        hH.aestronglyMeasurable.comp_snd
     · simp only [Function.uncurry_apply_pair, G, norm_mul, Circle.norm_coe, mul_one]
       exact mul_le_mul_of_nonneg_right (norm_waveSinSymbol_le s ξ) (norm_nonneg _)
   rw [← integral_inner (hcont.integrableOn_Icc) _]
@@ -547,16 +549,10 @@ theorem not_exists_enorm_setIntegral_waveSinPropagator_le (hn : 3 ≤ finrank �
   refine not_forall_enorm_setIntegral_gaussian_le hv hn C fun c hc ↦ ?_
   set γ := SchwartzMap.gaussian (V := E) (b := c) (by simpa using hc)
   set g := γ.toLp 2 (volume : Measure E)
-  set F : ℝ → Lp ℂ 2 (volume : Measure E) := fun s ↦ volume.translateLp 2 (-(s • v)) g
-  have hF : Continuous F := (Measure.continuous_translateLp (by norm_num) g).comp
-    (continuous_id.smul continuous_const).neg
-  have hL1 (s : ℝ) : eLpNorm (F s) 1 volume = eLpNorm γ 1 volume := by
-    rw [eLpNorm_congr_ae (Measure.coeFn_translateLp _ g), Function.comp_def,
-      eLpNorm_comp_add_right, eLpNorm_congr_ae (γ.coeFn_toLp 2 volume)]
-  refine (hC F hF).trans_eq ?_
-  simp_rw [hL1]
-  rw [eLpNorm_const _ two_ne_zero (by simp), Measure.restrict_apply_univ, Real.volume_Icc,
-    sub_zero, ENNReal.ofReal_one, ENNReal.one_rpow, mul_one, eNorm_eq_self]
+  refine (hC _ (continuous_translateLp_neg_smul v g)).trans_eq ?_
+  simp_rw [Measure.eLpNorm_translateLp]
+  rw [eLpNorm_congr_ae (γ.coeFn_toLp 2 volume)]
+  simp [eLpNorm_const]
 
 /-- The homogeneous estimate `∫₀¹ ‖D⁻¹ sin(tD) g‖²_{L^∞} dt ≤ C² ‖g‖²_{L²}` gives the dual
 estimate `‖∫₀¹ D⁻¹ sin(sD) F(s) ds‖_{L²} ≤ C K` for continuous forcing whose values all have
@@ -589,11 +585,10 @@ private theorem enorm_setIntegral_le_of_forall_lintegral_le {C : ℝ≥0}
           exact enorm_integral_inner_le (p := ∞) (q := 1)
   -- The Cauchy–Schwarz inequality in time.
   have h2 : ∫⁻ s in Icc (0 : ℝ) 1, a s ≤ C * ‖X‖ₑ := by
-    have hvol : (volume.restrict (Icc (0 : ℝ) 1)) univ = 1 := by
-      rw [Measure.restrict_apply_univ, Real.volume_Icc, sub_zero, ENNReal.ofReal_one]
     have h := rpow_lintegral_le_measure_univ_rpow_mul (μ := volume.restrict (Icc (0 : ℝ) 1))
       (u := a) (r := 2) one_le_two
-    rw [hvol, ENNReal.one_rpow, one_mul] at h
+    simp only [Measure.restrict_apply_univ, Real.volume_Icc, sub_zero, ENNReal.ofReal_one,
+      ENNReal.one_rpow, one_mul] at h
     simp_rw [ENNReal.rpow_two] at h
     refine (ENNReal.pow_le_pow_left_iff two_ne_zero).1 ?_
     rw [mul_pow]
@@ -628,13 +623,12 @@ theorem not_exists_lintegral_eLpNorm_waveSinPropagator_sq_le (hn : 3 ≤ finrank
   have hc' : 0 < (c : ℂ).re := by simpa using hc
   exact enorm_setIntegral_le_of_forall_lintegral_le hS
     (F := fun s ↦ volume.translateLp 2 (-(s • v)) ((SchwartzMap.gaussian hc').toLp 2 volume))
-    ((Measure.continuous_translateLp (by norm_num) _).comp
-      (continuous_id.smul continuous_const).neg)
+    (continuous_translateLp_neg_smul v _)
     (by rw [SchwartzMap.eLpNorm_gaussian hc' one_ne_zero ENNReal.one_ne_top]
         exact ENNReal.ofReal_ne_top)
     fun s ↦ by
-      rw [eLpNorm_congr_ae (Measure.coeFn_translateLp _ _), Function.comp_def,
-        eLpNorm_comp_add_right, eLpNorm_congr_ae ((SchwartzMap.gaussian hc').coeFn_toLp 2 volume)]
+      rw [Measure.eLpNorm_translateLp,
+        eLpNorm_congr_ae ((SchwartzMap.gaussian hc').coeFn_toLp 2 volume)]
 
 end Main
 
