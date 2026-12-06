@@ -103,7 +103,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   open subsets of the two pieces have integrable energy densities, and their energies are together
   at most `E`.
 
-The asymptotic orbits of the two limits, the bubbles at the points of `Z` and `Z'` and the Floer
+The asymptotic orbits of the limit on the pair of pants are derived in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.LimitOrbit`. The
+asymptotic orbit of the limit on the plane, the bubbles at the points of `Z` and `Z'` and the Floer
 cylinders that break off along the neck are not treated here.
 
 ## References
@@ -136,7 +138,7 @@ omit [I.Boundaryless] [CompactSpace M] in
 /-- The pair of pants at the long-neck end of a capping family is exhausted by the interiors `Uₖ` of
 the truncations `S_{(Lₖ - 2)/2}`, on which the solutions are Floer pairs of pants for the structures
 `J`, of energy at most `E₀`. -/
-private theorem exists_exhaustion_capping_pants (hω : ω.IsNondegenerate) (hq : q ≠ inf)
+private theorem exhaustion_capping_pants (hω : ω.IsNondegenerate) (hq : q ≠ inf)
     (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r)))
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {L : ℕ → ℝ}
@@ -159,22 +161,28 @@ private theorem exists_exhaustion_capping_pants (hω : ω.IsNondegenerate) (hq :
           (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q (L k)
           (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ E₀) :
-    ∃ U : ℕ → Set (ℝ × ℝ), (∀ k, IsOpen (U k)) ∧ (∀ k, U k ⊆ thricePuncturedSphereReal) ∧
-      (∀ k, U k ⊆ equivRealProdCLM.symm ⁻¹' truncation ((L k - 2) / 2)) ∧
-      (∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∀ᶠ k in atTop, C ⊆ U k) ∧
-      (∀ k, ∀ z ∈ U k, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
-        (ω.perturbedMFDeriv
-          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
-          (u k) z).toLinearMap) ∧
+    (∀ k, IsOpen (equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)))) ∧
+      (∀ k, equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)) ⊆
+        thricePuncturedSphereReal) ∧
+      (∀ k, equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)) ⊆
+        equivRealProdCLM.symm ⁻¹' truncation ((L k - 2) / 2)) ∧
+      (∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∀ᶠ k in atTop,
+        C ⊆ equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2))) ∧
+      (∀ k, ∀ z ∈ equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)),
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
+          (ω.perturbedMFDeriv
+            (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
+            (u k) z).toLinearMap) ∧
       (∀ k, IntegrableOn (ω.floerEnergyDensity
         (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) (u k))
-        (U k)) ∧
-      ∀ k, ∫ z in U k, ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤
-          E₀ := by
+        (equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)))) ∧
+      ∀ k, ∫ z in equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)),
+        ω.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤
+            E₀ := by
   have hR2 (k : ℕ) : (L k - 2) / 2 + 2 ≤ L k := by linarith [hL4 k]
   obtain ⟨hU, hUT, hUS, hUC, -⟩ := exhaustion_interior_truncation hL
   -- On `S_{(Lₖ - 2)/2}` the capping datum is the pair-of-pants datum, with energy at most `E₀`.
@@ -182,7 +190,7 @@ private theorem exists_exhaustion_capping_pants (hω : ω.IsNondegenerate) (hq :
     hq hHb hHbs (hR2 k)
     (equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_truncation _)) subset_rfl
     (hU k).measurableSet (hUT k) (hu k) (hE k)
-  exact ⟨_, hU, hUS, hUT, hUC,
+  exact ⟨hU, hUS, hUT, hUC,
     fun k ↦ isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_subset_truncation hq
       (hR2 k) (hfl k) (hUT k) fun z hz ↦ hJΩ k z (hUT k hz),
     fun k ↦ (hb k).1, fun k ↦ (hb k).2⟩
@@ -327,7 +335,7 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_capping_pants
       TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (σ n)) (e ∘ v) atTop
         (thricePuncturedSphereReal \ Z) ∧
       ∀ y ∈ thricePuncturedSphereReal \ Z, Tendsto (fun n ↦ u (σ n) y) atTop (𝓝 (v y)) := by
-  obtain ⟨U, hU, hUS, -, hUC, hsfl, hsint, hsE⟩ := exists_exhaustion_capping_pants hω hq hHb
+  obtain ⟨hU, hUS, -, hUC, hsfl, hsint, hsE⟩ := exhaustion_capping_pants hω hq hHb
     (fun r ↦ (hHbs r).of_le (by norm_num)) hL4 hL (fun k ↦ (hu k).of_le (by norm_num)) hfl hJΩ hE
   obtain ⟨σ, Z, v, hσ, hZS, hZC, -, -, hvc, hlim, hpt⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete he he_inj
@@ -504,6 +512,11 @@ Floer pair of pants of finite energy.** Under the hypotheses of
 `uₖ`, the subsequence `σ`, the set `Z ⊆ S` of bubbling points and the limit `v` can be chosen with
 all the conclusions of that theorem and moreover:
 
+* every point of `Z` is a bubbling point: for some `δ > 0`, every disc about it eventually carries
+  energy at least `δ` of the pair-of-pants datum along the solutions on the interior `Uₖ` of the
+  truncation `S_{(Lₖ - 2)/2}`;
+* the energy densities of the pair-of-pants datum along the solutions are eventually bounded on
+  every compact subset of `S \ Z`;
 * `v` is `C¹` on `S \ Z`, and the convergence holds in `C¹`: in the chart at every `α ∈ M`, the
   derivatives of the coordinate expressions of the solutions converge to that of `v` locally
   uniformly where `v` lies in the source of the chart;
@@ -550,6 +563,16 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_capping_pant
     ∃ (σ : ℕ → ℕ) (Z : Set (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono σ ∧
       Z ⊆ thricePuncturedSphereReal ∧
       (∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → (Z ∩ C).Finite) ∧
+      (∀ z ∈ Z, ∃ δ > 0, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤
+        ∫ y in ball z ε ∩ equivRealProdCLM.symm ⁻¹' interior (truncation ((L (σ n) - 2) / 2)),
+          ω.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
+            (u (σ n)) y) ∧
+      (∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal \ Z → ∃ A, ∀ᶠ n in atTop, ∀ y ∈ C,
+        ω.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
+          (u (σ n)) y ≤ A) ∧
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (thricePuncturedSphereReal \ Z) ∧
       TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (σ n)) (e ∘ v) atTop
         (thricePuncturedSphereReal \ Z) ∧
@@ -569,15 +592,15 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_capping_pant
       ∫ y in thricePuncturedSphereReal \ Z, ω.floerEnergyDensity
         (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) v y ≤ E₀ := by
-  obtain ⟨U, hU, hUS, -, hUC, hsfl, hsint, hsE⟩ := exists_exhaustion_capping_pants hω hq hHb
+  obtain ⟨hU, hUS, -, hUC, hsfl, hsint, hsE⟩ := exhaustion_capping_pants hω hq hHb
     (fun r ↦ (hHbs r).of_le (by norm_num)) hL4 hL (fun k ↦ (hu k).of_le (by norm_cast)) hfl hJΩ hE
-  obtain ⟨σ, Z, v, hσ, hZS, hZC, -, -, hvC1, hlim, hpt, hdconv, hvfl, hen⟩ :=
+  obtain ⟨σ, Z, v, hσ, hZS, hZC, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hen⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete he he_inj
       isOpen_thricePuncturedSphereReal hJ
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hHb hHbs 1)
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hHb hHbs Complex.I)
       hJt hJc hB hU hUS hUC (fun k ↦ (hu k).mono fun z hz ↦ Or.inr (hUS k hz)) hsfl hsint hsE
-  exact ⟨σ, Z, v, hσ, hZS, hZC, hvC1, hlim, hpt, hdconv, hvfl, hen⟩
+  exact ⟨σ, Z, v, hσ, hZS, hZC, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hen⟩
 
 /-- **At the long-neck end of a capping family, the limit on the whole inserted plane is a `C¹`
 Floer plane of finite energy.** Under the hypotheses of
@@ -739,7 +762,7 @@ theorem integrableOn_floerEnergyDensity_and_setIntegral_add_setIntegral_le_cappi
   -- The pair of pants is exhausted by the interiors `Uₖ` of the truncations `S_{(Lₖ - 2)/2}`, and
   -- the plane by the open discs `U'ₖ` of radius `2 exp (2π (Lₖ - 2)/2)`; on them the solutions are
   -- Floer solutions of the two pieces, with integrable energy densities.
-  obtain ⟨U, hU, hUS, hUT, hUC, hsfl, hsint, -⟩ := exists_exhaustion_capping_pants hω hq hHb
+  obtain ⟨hU, hUS, hUT, hUC, hsfl, hsint, -⟩ := exhaustion_capping_pants hω hq hHb
     (fun r ↦ (hHbs r).of_le (by norm_num)) hL4 hL hu hfl hJΩ hE
   obtain ⟨U', hU', hU'r, hU'C, hψ, hsfl', hsint', -⟩ :=
     exists_exhaustion_capping_plane hω hq hHb hHbs hL4 hL hu hfl hJΩ' hE
@@ -758,7 +781,9 @@ theorem integrableOn_floerEnergyDensity_and_setIntegral_add_setIntegral_le_cappi
         else fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
       (J := fun b ↦ bif b then J else J')
       (Ω := fun b ↦ bif b then thricePuncturedSphereReal else univ)
-      (S := fun b ↦ bif b then W else W') (U := fun b ↦ bif b then U else U')
+      (S := fun b ↦ bif b then W else W')
+      (U := fun b ↦ bif b
+        then fun k ↦ equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)) else U')
       (u := fun b k ↦ bif b then u k else u k ∘ realChart (q.plumbingMap (L k)))
       (v := fun b ↦ bif b then v else v') (E₀ := E₀) he he_inj
       (by rintro (_ | _); exacts [isOpen_univ, isOpen_thricePuncturedSphereReal])
@@ -893,7 +918,7 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_capping_long
           (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
           v' y ≤ E₀ := by
   -- On the pair of pants.
-  obtain ⟨σ, Z, v, hσ, hZS, hZC, hvC1, hlim, hpt, hdconv, hvfl, hen⟩ :=
+  obtain ⟨σ, Z, v, hσ, hZS, hZC, -, -, hvC1, hlim, hpt, hdconv, hvfl, hen⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_capping_pants hq hHb hHbs hJ hJt
       he he_inj hJc hB hL4 hL hu hfl hJΩ hE
   -- On the inserted plane, along the same subsequence.

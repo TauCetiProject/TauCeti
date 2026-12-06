@@ -48,9 +48,9 @@ the least positive eigenvalue.
   eigenfunctions of the least positive Neumann eigenvalue `κ` are exactly the functions `u` of mean
   zero with `‖∇u‖² = κ ‖u‖²`, that is, `0` and the minimizers of the Rayleigh quotient of mean
   zero.
-* `TauCeti.PDE.exists_isLeast_neumannEigenvalue_pos_rayleigh_meanZero_of_isLipschitzDomainWith`:
+* `TauCeti.PDE.exists_isLeast_neumannEigenvalue_pos_rayleigh_meanZero_of_isLipschitzDomain`:
   the same on a bounded connected Lipschitz domain, where Rellich–Kondrachov
-  (`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith`) supplies the Rellich property.
+  (`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomain`) supplies the Rellich property.
 
 On `Ω ⊆ ℝⁿ`, `n ≥ 1`, with `H¹_∅(Ω) = H¹(Ω)`, as on a bounded Lipschitz domain
 (`TauCeti.w1pVanishingOnSubmodule_empty_of_isLipschitzDomain`), the mixed Laplacian `-Δ_∅`
@@ -264,24 +264,23 @@ theorem isLeast_rayleigh_meanZero_zero_of_not_isPreconnected
 end FiniteMeasure
 
 /-- **The second Neumann eigenvalue of a bounded connected Lipschitz domain** is the least Rayleigh
-quotient of mean zero: on a bounded connected Lipschitz domain `Ω ⊆ ℝ × E` there is a least
-positive Neumann eigenvalue, and it is the minimum of `‖∇u‖² / ‖u‖²` over the nonzero
-`u ∈ H¹(Ω)` with `∫_Ω u = 0`. -/
-theorem exists_isLeast_neumannEigenvalue_pos_rayleigh_meanZero_of_isLipschitzDomainWith
-    {Ω : Opens (WithLp 2 (ℝ × E))} {L : ℝ≥0}
-    (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
-    (hconn : IsConnected (Ω : Set (WithLp 2 (ℝ × E)))) :
+quotient of mean zero: on a bounded connected Lipschitz domain `Ω` of a nontrivial
+finite-dimensional real inner product space there is a least positive Neumann eigenvalue, and it is
+the minimum of `‖∇u‖² / ‖u‖²` over the nonzero `u ∈ H¹(Ω)` with `∫_Ω u = 0`. -/
+theorem exists_isLeast_neumannEigenvalue_pos_rayleigh_meanZero_of_isLipschitzDomain [Nontrivial E]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    (hΩ : (Omega : Set E).IsLipschitzDomain E') (hb : Bornology.IsBounded (Omega : Set E))
+    (hconn : IsConnected (Omega : Set E)) :
     ∃ kappa : ℝ,
-      IsLeast {kappa | 0 < kappa ∧ ∃ u : W1p volume Ω 2, u ≠ 0 ∧ ∀ v : W1p volume Ω 2,
+      IsLeast {kappa | 0 < kappa ∧ ∃ u : W1p mu Omega 2, u ≠ 0 ∧ ∀ v : W1p mu Omega 2,
         ⟪W1p.gradient u, W1p.gradient v⟫_ℝ = kappa * ⟪W1p.value u, W1p.value v⟫_ℝ} kappa ∧
-      IsLeast {r | ∃ u : W1p volume Ω 2, W1p.value u ≠ 0 ∧
-        ∫ x in Ω, W1p.value u x = 0 ∧ r = ‖W1p.gradient u‖ ^ 2 / ‖W1p.value u‖ ^ 2} kappa := by
-  have : IsFiniteMeasure (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) :=
+      IsLeast {r | ∃ u : W1p mu Omega 2, W1p.value u ≠ 0 ∧
+        ∫ x in Omega, W1p.value u x ∂mu = 0 ∧ r = ‖W1p.gradient u‖ ^ 2 / ‖W1p.value u‖ ^ 2}
+        kappa := by
+  have : IsFiniteMeasure (mu.restrict (Omega : Set E)) :=
     isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   exact exists_isLeast_neumannEigenvalue_pos_rayleigh_meanZero
-    (W1p.isCompactOperator_value_of_isLipschitzDomainWith hΩ hb) hconn.isPreconnected
-    hconn.nonempty
+    (W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hb) hconn.isPreconnected hconn.nonempty
 
 end PDE
 

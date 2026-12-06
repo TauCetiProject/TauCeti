@@ -40,9 +40,10 @@ For the `C²` fields in the comparison below, taking `k = 2` gives a `C²` facto
 
 `4 Δ w = s_x - s₁ - s₂ + 1 = |h|² s₁ s₂ - s₁ - s₂ + 1`,
 
-and by continuity this holds everywhere. Where `w > 0`, that is `|h| > 1`, the right side is at
-least `s₁ s₂ - s₁ - s₂ + 1 = (1 - s₁) (1 - s₂) ≥ 0`, because `s₁, s₂ ≤ 1`. Since `w → 0` at
-infinity, the weak maximum principle gives `w ≤ 0`, that is
+and by continuity this holds everywhere
+(`TauCeti.Vortex.laplacian_log_norm_sq_eq_of_sectionValue_eq_mul`). Where `w > 0`, that is
+`|h| > 1`, the right side is at least `s₁ s₂ - s₁ - s₂ + 1 = (1 - s₁) (1 - s₂) ≥ 0`, because
+`s₁, s₂ ≤ 1`. Since `w → 0` at infinity, the weak maximum principle gives `w ≤ 0`, that is
 
 `|α_x| ≤ |α_{y₁}| |α_{y₂}|`
 
@@ -191,6 +192,16 @@ private theorem continuous_sq_norm_sectionValue {u : ℂ → EuclideanSpace ℝ 
     (hu : ContDiff ℝ 2 u) : Continuous fun z ↦ ‖sectionValue u z‖ ^ 2 :=
   (continuous_sectionValue hu.continuous).norm.pow 2
 
+/-- For two `C²` vortices with `|α| → 1` at infinity, `|α_{y₁}|² |α_{y₂}|² ≤ 1`. -/
+theorem sq_norm_sectionValue_mul_sq_norm_sectionValue_le_one (hy₁ : ContDiff ℝ 2 y₁)
+    (hy₂ : ContDiff ℝ 2 y₂) (hy₁sol : ∀ z, equation y₁ z = 0) (hy₂sol : ∀ z, equation y₂ z = 0)
+    (hy₁lim : Tendsto (fun z ↦ 4 * (y₁ z 2 ^ 2 + y₁ z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+    (hy₂lim : Tendsto (fun z ↦ 4 * (y₂ z 2 ^ 2 + y₂ z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) (z : ℂ) :
+    ‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2 ≤ 1 :=
+  (mul_le_mul (sq_norm_sectionValue_le_one hy₁ hy₁sol hy₁lim z)
+    (sq_norm_sectionValue_le_one hy₂ hy₂sol hy₂lim z) (by positivity) zero_le_one).trans_eq
+      (one_mul 1)
+
 /-- The logarithm of `|α|² = 4 (p² + q²)` is `C²` where the section does not vanish. -/
 private theorem contDiffAt_log_normSq {u : ℂ → EuclideanSpace ℝ (Fin 4)} (hu : ContDiff ℝ 2 u)
     {z : ℂ} (hz : sectionValue u z ≠ 0) :
@@ -253,7 +264,7 @@ private theorem sq_norm_sectionValue_eq_mul_of_eq_mul {h : ℂ → ℂ}
 `y₁`, `y₂` and a nowhere-vanishing `C²` factor `h`, and the zeros of `α_{y₁} α_{y₂}` have empty
 interior, then `Δ log |h|² = (|h|² |α_{y₁}|² |α_{y₂}|² - |α_{y₁}|² - |α_{y₂}|² + 1) / 4`
 everywhere, by continuity from the complement of those zeros. -/
-private theorem laplacian_log_norm_sq_eq_of_sectionValue_eq_mul {h : ℂ → ℂ}
+theorem laplacian_log_norm_sq_eq_of_sectionValue_eq_mul {h : ℂ → ℂ}
     (hx : ContDiff ℝ 2 x) (hy₁ : ContDiff ℝ 2 y₁) (hy₂ : ContDiff ℝ 2 y₂)
     (hxsol : ∀ z, equation x z = 0) (hy₁sol : ∀ z, equation y₁ z = 0)
     (hy₂sol : ∀ z, equation y₂ z = 0) (hh : ContDiff ℝ 2 h) (hh₀ : ∀ z, h z ≠ 0)
@@ -330,6 +341,19 @@ theorem norm_le_one_of_sectionValue_eq_mul {h : ℂ → ℂ}
     (tendsto_log_norm_sq_of_sectionValue_eq_mul hxlim hy₁lim hy₂lim hα) z
   rw [Real.log_nonpos_iff (by positivity)] at hw₀
   exact (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 hw₀
+
+/-- **The zeros of a field with a nowhere-vanishing ratio to two others.** If
+`α_x = h α_{y₁} α_{y₂}` for a continuous nowhere-vanishing `h`, and the sections of `y₁` and `y₂`
+have zero multiplicities `m₁` and `m₂`, then the section of `x` has zero multiplicities `m₁ + m₂`.
+This is the converse of `TauCeti.Vortex.exists_contDiff_sectionValue_eq_mul_mul_of_add`. -/
+theorem isZeroMultiplicity_sectionValue_of_eq_mul_mul {m₁ m₂ : ℂ → ℕ} {h : ℂ → ℂ}
+    (hh : Continuous h) (hh₀ : ∀ z, h z ≠ 0)
+    (hα : ∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z))
+    (hm₁ : IsZeroMultiplicity (sectionValue y₁) m₁)
+    (hm₂ : IsZeroMultiplicity (sectionValue y₂) m₂) :
+    IsZeroMultiplicity (sectionValue x) (m₁ + m₂) := by
+  rw [funext hα]
+  exact (hm₁.mul hm₂).mul_left_of_continuous hh hh₀
 
 /-- **The product of two sections with finite divisors is nonzero on a dense set.** The zeros of
 `α_{y₁} α_{y₂}` lie in the finite set `D₁ + D₂`, so they have empty interior. -/
@@ -1267,10 +1291,8 @@ theorem exists_abs_sq_norm_sectionValue_sub_mul_le_mul_exp (m₁ m₂ : ℕ) {c 
     hy₁sol hy₂sol hxlim hy₁lim hy₂lim hD hD₁ hD₂ z) 2
   rw [mul_pow] at hup
   -- `|α_{y₁}|² |α_{y₂}|² - |α_x|² ≤ K ε |α_{y₁}|² |α_{y₂}|² ≤ max K 0 ε`, as `|α_{y_i}| ≤ 1`.
-  have hs₁ := sq_norm_sectionValue_le_one hy₁' hy₁sol hy₁lim z
-  have hs₂ := sq_norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z
-  have hs : ‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2 ≤ 1 :=
-    (mul_le_mul hs₁ hs₂ (by positivity) zero_le_one).trans_eq (mul_one 1)
+  have hs := sq_norm_sectionValue_mul_sq_norm_sectionValue_le_one hy₁' hy₂' hy₁sol hy₂sol hy₁lim
+    hy₂lim z
   have hε : 0 ≤ max K 0 * Real.exp (-(c * δ)) := by positivity
   rw [abs_of_nonpos (sub_nonpos.2 hup)]
   nlinarith [mul_le_mul_of_nonneg_right (le_max_left K 0) (Real.exp_pos (-(c * δ))).le,

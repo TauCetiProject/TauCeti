@@ -45,6 +45,8 @@ representative formula pairs it with the class of the constant function `1` to g
   compactly supported smooth top forms.
 * `TauCeti.integralTopForm_wedge_sub_left`: wedging with a fixed compactly supported form and
   integrating is additive in the other form, `∫ (A - B) ∧ θ = ∫ A ∧ θ - ∫ B ∧ θ`.
+* `TauCeti.integralTopForm_wedge_eq_of_sub_mem_exactForms`: forms whose difference is exact have
+  the same pairing `∫ A ∧ φ = ∫ B ∧ φ` with a compactly supported closed form `φ`.
 * `TauCeti.integralTopForm_cast_mextDerivₗ_wedge`: integration by parts,
   `∫ dα ∧ a = -(-1)^k ∫ α ∧ da` for a compactly supported form `a`.
 * `TauCeti.integralTopForm_wedge_extendByZero`: for open subsets `U ≤ W`,
@@ -166,6 +168,20 @@ theorem integralTopForm_wedge_sub_left (o : Manifold.Orientation I M (Fin (k + l
   exact integralTopForm_sub_of_mem_compactlySupportedForms o
     (SmoothForm.wedge_mem_compactlySupportedForms _ hθ)
     (SmoothForm.wedge_mem_compactlySupportedForms _ hθ)
+
+/-- On an oriented boundaryless manifold, forms `A` and `B` whose difference is exact have the same
+pairing `∫ A ∧ φ = ∫ B ∧ φ` with every compactly supported closed form `φ`. The primitive of
+`A - B` need not be compactly supported. -/
+theorem integralTopForm_wedge_eq_of_sub_mem_exactForms
+    (o : Manifold.Orientation I M (Fin (k + l))) {A B : SmoothForm I M ℝ k}
+    (hAB : A - B ∈ exactForms I M k) {φ : SmoothForm I M ℝ l}
+    (hφ : φ ∈ compactlySupportedClosedForms I M l) :
+    integralTopForm o (RoughForm.wedge A.val φ.val) =
+      integralTopForm o (RoughForm.wedge B.val φ.val) := by
+  have hz := integralTopForm_wedge_eq_zero_of_mem_exactForms o hAB hφ
+  rw [SmoothForm.coe_wedge,
+    integralTopForm_wedge_sub_left o A B ((mem_compactlySupportedClosedForms I).1 hφ).1] at hz
+  exact sub_eq_zero.1 hz
 
 /-- **Integration by parts against a compactly supported form.** On an oriented boundaryless
 manifold of dimension `k + l + 1`, a smooth `k`-form `α` and a compactly supported smooth `l`-form
