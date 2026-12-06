@@ -68,7 +68,7 @@ representative formula pairs it with the class of the constant function `1` to g
   `TauCeti.poincarePairing_mk`.
 * `TauCeti.poincarePairing_extendByZero`: for open subsets `U ≤ W`, the pairing intertwines
   restriction `H^k_dR(W) → H^k_dR(U)` and extension by zero `H^l_c(U) → H^l_c(W)`.
-* `TauCeti.integralTopForm_wedge_self_eq_of_sub_mem_exactForms`: in even middle degree, the
+* `TauCeti.integralTopForm_wedge_self_eq_of_sub_mem_exactForms`: in every middle degree, the
   integral `∫_M φ ∧ φ` of a compactly supported closed form depends only on its de Rham class.
 
 ## References
@@ -374,32 +374,38 @@ theorem poincarePairing_extendByZero (o : Manifold.Orientation I M (Fin (k + l))
     (compactlySupportedClosedForms_le_compactlySupportedForms I l ψ.property)
 
 /-- **The integral of a wedge square depends only on the de Rham class**: on an oriented
-boundaryless manifold of dimension `k + k` with `k` even, compactly supported closed `k`-forms
-`φ` and `ψ` whose difference is exact satisfy `∫_M ψ ∧ ψ = ∫_M φ ∧ φ`. The primitive of `ψ - φ`
+boundaryless manifold of dimension `k + k`, compactly supported `k`-forms `φ` and `ψ` with
+`φ` closed and `ψ - φ` exact satisfy `∫_M ψ ∧ ψ = ∫_M φ ∧ φ`. The primitive of `ψ - φ`
 need not be compactly supported. For the curvature forms of two connections on a line bundle
 over a closed four-manifold, this is the independence of `∫_M F ∧ F` from the connection. -/
 theorem integralTopForm_wedge_self_eq_of_sub_mem_exactForms
-    (o : Manifold.Orientation I M (Fin (k + k))) (hk : Even k) {φ ψ : SmoothForm I M ℝ k}
+    (o : Manifold.Orientation I M (Fin (k + k))) {φ ψ : SmoothForm I M ℝ k}
     (hφ : φ ∈ compactlySupportedClosedForms I M k)
-    (hψ : ψ ∈ compactlySupportedClosedForms I M k) (hψφ : ψ - φ ∈ exactForms I M k) :
+    (hψ : ψ ∈ compactlySupportedForms I M k) (hψφ : ψ - φ ∈ exactForms I M k) :
     integralTopForm o (RoughForm.wedge ψ.val ψ.val) = integralTopForm o
         (RoughForm.wedge φ.val φ.val) := by
-  -- Forms of even degree commute, so `ψ ∧ ψ - φ ∧ φ = (ψ - φ) ∧ ψ + (ψ - φ) ∧ φ`, which is
-  -- compactly supported exact.
-  have hsub : SmoothForm.wedge ψ ψ - SmoothForm.wedge φ φ =
-      SmoothForm.wedge (ψ - φ) ψ + SmoothForm.wedge (ψ - φ) φ := by
-    simp only [map_sub, LinearMap.sub_apply, SmoothForm.wedge_comm_of_even hk φ ψ]
-    abel
-  have hmk := (compactlySupportedDeRhamCohomology.mk_eq_mk_iff I (k + k)
-    ⟨_, SmoothForm.wedge_mem_compactlySupportedClosedForms
-      ((mem_compactlySupportedClosedForms I).mp hψ).2 hψ⟩
-    ⟨_, SmoothForm.wedge_mem_compactlySupportedClosedForms
-      ((mem_compactlySupportedClosedForms I).mp hφ).2 hφ⟩).mpr <| by
-      rw [hsub]
-      exact add_mem (SmoothForm.wedge_mem_exactCompactlySupportedForms_of_left_mem hψφ hψ)
-        (SmoothForm.wedge_mem_exactCompactlySupportedForms_of_left_mem hψφ hφ)
-  simpa [SmoothForm.coe_wedge] using
-    congrArg (compactlySupportedDeRhamCohomology.integral o) hmk
+  rcases Nat.even_or_odd k with hk | hk
+  · have hclosed : ψ ∈ closedForms I M k := by
+      simpa using (closedForms I M k).add_mem (exactForms_le_closedForms I k hψφ)
+        ((mem_compactlySupportedClosedForms I).mp hφ).2
+    have hψc := (mem_compactlySupportedClosedForms I).mpr ⟨hψ, hclosed⟩
+    -- Forms of even degree commute, so `ψ ∧ ψ - φ ∧ φ = (ψ - φ) ∧ ψ + (ψ - φ) ∧ φ`, which is
+    -- compactly supported exact.
+    have hsub : SmoothForm.wedge ψ ψ - SmoothForm.wedge φ φ =
+        SmoothForm.wedge (ψ - φ) ψ + SmoothForm.wedge (ψ - φ) φ := by
+      simp only [map_sub, LinearMap.sub_apply, SmoothForm.wedge_comm_of_even hk φ ψ]
+      abel
+    have hmk := (compactlySupportedDeRhamCohomology.mk_eq_mk_iff I (k + k)
+      ⟨_, SmoothForm.wedge_mem_compactlySupportedClosedForms
+        hclosed hψc⟩
+      ⟨_, SmoothForm.wedge_mem_compactlySupportedClosedForms
+        ((mem_compactlySupportedClosedForms I).mp hφ).2 hφ⟩).mpr <| by
+        rw [hsub]
+        exact add_mem (SmoothForm.wedge_mem_exactCompactlySupportedForms_of_left_mem hψφ hψc)
+          (SmoothForm.wedge_mem_exactCompactlySupportedForms_of_left_mem hψφ hφ)
+    simpa [SmoothForm.coe_wedge] using
+      congrArg (compactlySupportedDeRhamCohomology.integral o) hmk
+  · rw [RoughForm.wedge_self_of_odd hk, RoughForm.wedge_self_of_odd hk]
 
 end TauCeti
 
