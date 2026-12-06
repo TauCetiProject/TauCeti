@@ -27,9 +27,10 @@ one-dimensional moduli spaces.
 
 On such a target the index condition of a count fixes the degree `2 c₁(q A)` of every class `A`
 it counts, so its image under the coefficient comparison `q^A ↦ e^(-q A)` has at most one
-exponent (`TauCeti.Floer.subsingleton_support_coefficientComparison_of_ker_le`): every entry of
-the Floer matrices is a monomial. Read on the capped generators, the counts therefore have finite
-rows, and they are Laurent kernels raising the cochain degree `n - μ` by the degree of the map
+exponent (`TauCeti.Floer.coefficientComparison_mem_gradeBy_two_smul` and
+`TauCeti.Floer.eq_single_of_mem_gradeBy_degree`): every entry of the Floer matrices is a
+monomial. Read on the capped generators, the counts therefore have finite rows, and they are
+Laurent kernels raising the cochain degree `n - μ` by the degree of the map
 (`TauCeti.Floer.isLaurentKernel_mapKernelOfMatrix_coefficientComparison`): the finite Laurent
 matrices of the positively monotone coefficient model. Composites of the kernels of matrices are
 the kernels of their products (`TauCeti.NovikovModule.kernelComp_mapKernelOfMatrix`), so the
@@ -54,8 +55,6 @@ are to supply; no moduli space, orientation or count is constructed here.
 
 ## Main results
 
-* `TauCeti.Floer.subsingleton_support_coefficientComparison_of_ker_le`: on a target with
-  `ker c₁ ≤ ker ω`, the Floer image of a homogeneous count is a monomial.
 * `TauCeti.Floer.isLaurentKernel_mapKernelOfMatrix_coefficientComparison`: the kernel of the
   Floer image of homogeneous counts on capped generators is a Laurent kernel.
 * `TauCeti.Floer.sum_finrank_homology_le_card_of_ker_le`: the number of orbits is at least the
@@ -85,27 +84,6 @@ variable {S : Type*} [AddCommGroup S] {ω : S →+ ℝ} {c : S →+ ℤ}
   {G : Type*} [AddMonoid G] {ωG : G →+ ℝ} (q : G →+ PeriodGroup ω c)
   (hq : ∀ A, area ω c (q A) = ωG A)
 
-section Monomial
-
-variable {R : Type*} [Semiring R] {a : NovikovSeries R G ωG} {x y : ℤ}
-
-/-- **Homogeneous counts give monomials on a target with `ker c₁ ≤ ker ω`.** If every spherical
-class with vanishing first Chern number has vanishing area, as on a positively monotone target,
-and every class counted by a series satisfies the index condition `y + 2 c₁(q A) = x`, then the
-image of the series under the coefficient comparison has at most one exponent. -/
-theorem subsingleton_support_coefficientComparison_of_ker_le (hker : c.ker ≤ ω.ker)
-    (ha : ∀ A ∈ a.support, y + degree ω c (q A) = x) :
-    (coefficientComparison q hq a).support.Subsingleton := by
-  -- Every exponent of the image has degree `y - x`, and the degree is injective.
-  have h := chern_support_coefficientComparison q hq ((degree ω c).comp q) (degree ω c)
-    (fun _ ↦ rfl) (k := x - y) fun A hA ↦ by
-      rw [AddMonoidHom.comp_apply]
-      linarith [ha A hA]
-  exact fun _ hγ _ hγ' ↦
-    degree_injective_iff.2 (chern_injective_iff.2 hker) ((h _ hγ).trans (h _ hγ').symm)
-
-end Monomial
-
 section LaurentKernel
 
 variable {R : Type*} [Semiring R] {ι₁ ι₀ : Type*} {P₁ : ι₁ → Type*} {P₀ : ι₀ → Type*}
@@ -119,9 +97,8 @@ recapping by `γ` lowers by `2 c₁(γ)`. If every class `A` counted by the `(i,
 `d₀(r₀ k) + 2 c₁(q A) = d₁(r₁ i) + ε` relative to the reference caps, then the kernel of the Floer
 image of `X` is a Laurent kernel of degree `ε`: it is invariant under recapping, its rows are
 finite, since the degree `2 c₁` is injective on the period group
-(`TauCeti.NovikovModule.finite_support_kernel_of_eq_add`) and each entry of the Floer image is a
-monomial (`TauCeti.Floer.subsingleton_support_coefficientComparison_of_ker_le`), and it raises the
-cochain degree by `ε`. -/
+(`TauCeti.NovikovModule.finite_support_kernel_of_eq_add`), and it raises the cochain degree by
+`ε`. -/
 theorem isLaurentKernel_mapKernelOfMatrix_coefficientComparison [Finite ι₀]
     (hker : c.ker ≤ ω.ker) (hd₁ : ∀ i γ (D : P₁ i), d₁ ⟨i, γ +ᵥ D⟩ = d₁ ⟨i, D⟩ - degree ω c γ)
     (hd₀ : ∀ k γ (D : P₀ k), d₀ ⟨k, γ +ᵥ D⟩ = d₀ ⟨k, D⟩ - degree ω c γ) {ε : ℤ}
