@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Diffeomorphism.Group
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.AlmostComplex
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 
@@ -41,11 +42,12 @@ for the jets, with the same conjugation by `dφ⁻¹_x` at every order. Near `q`
 `A_(q' + (0, 1), φ⁻¹ x) = dφ⁻¹_x ∘ A_(q', x) ∘ (dφ⁻¹_x)⁻¹`, so the family over `φ⁻¹ x`, translated
 by `(0, 1)`, is the family over `x` followed by a continuous linear automorphism of the space of
 operators, conjugation by the invertible `dφ⁻¹_x`; iterated derivatives commute with translations
-of the variable and with continuous linear equivalences. No smoothness of the family is needed.
-The same holds on any open set `V`, deck-invariant or not
-(`TauCeti.SmoothMappingTorus.mfderiv_symm_iteratedFDeriv_apply_of_isOpen`), where conversely the
-identity of order zero is the seam identity itself, so the seam identity on `V` is equivalent to
-the seam identity for the jets of every order on `V`
+of the variable and with continuous linear equivalences. No smoothness of the family is needed,
+and the argument works for any diffeomorphism `ψ` of `M`, any parameter space and any shift `c`
+(`Diffeomorph.mfderiv_iteratedFDeriv_apply_of_eventually`). The same holds on any open set `V`,
+deck-invariant or not (`TauCeti.SmoothMappingTorus.mfderiv_symm_iteratedFDeriv_apply_of_isOpen`),
+where conversely the identity of order zero is the seam identity itself, so the seam identity on
+`V` is equivalent to the seam identity for the jets of every order on `V`
 (`forall_mfderiv_symm_apply_iff_forall_mfderiv_symm_iteratedFDeriv_apply`, in the namespace
 `TauCeti.SmoothMappingTorus`). The derivatives `∂_t^k A` in the time `t` alone satisfy the seam
 identity too (`TauCeti.SmoothMappingTorus.mfderiv_symm_iteratedDeriv_apply_of_eventually`).
@@ -53,8 +55,8 @@ Periodicity in `s` passes to the jets by `Function.Periodic.iteratedFDeriv`.
 
 When the seam identity holds everywhere, it propagates along the forward iterates of the seam:
 `d(φ^(-k))_x ∘ A_(q, x) = A_(q + (0, k), φ^(-k) x) ∘ d(φ^(-k))_x` for `k ∈ ℕ`
-(`TauCeti.SmoothMappingTorus.mfderiv_inv_pow_apply_eq_of_seam`). Together with periodicity in `s`,
-the jets are then compatible with every deck transformation
+(`TauCeti.SmoothMappingTorus.mfderiv_iterate_symm_apply_eq_apply_mfderiv`). Together with
+periodicity in `s`, the jets are then compatible with every deck transformation
 `((s, t), x) ↦ ((s + n, t + k), φ^(-k) x)` of the covering `(ℝ × ℝ) × M → X_φ`: the jet at
 `(q + (n, k), φ^(-k) x)` is the jet at `(q, x)` conjugated by `d(φ^(-k))_x`
 (`TauCeti.SmoothMappingTorus.mfderiv_inv_pow_iteratedFDeriv_apply_of_seam`); exchanging the two
@@ -63,7 +65,11 @@ determined by the jets at `t = 0`, through the seam rule.
 
 ## Main results
 
-All declarations are in the namespace `TauCeti.SmoothMappingTorus`.
+* `Diffeomorph.mfderiv_iteratedFDeriv_apply_of_eventually`: if a diffeomorphism `ψ` conjugates a
+  family `A_(q', x)` to its translate `A_(q' + c, ψ x)` for all `q'` near `q`, it conjugates the
+  jets of every order at `q` in the same way.
+
+The remaining declarations are in the namespace `TauCeti.SmoothMappingTorus`.
 
 * `mfderiv_symm_iteratedFDeriv_apply_of_eventually`: the seam identity near a time `q` gives the
   seam identity for the jets of every order at `q`; `mfderiv_symm_iteratedFDeriv_apply_of_seam`
@@ -72,9 +78,8 @@ All declarations are in the namespace `TauCeti.SmoothMappingTorus`.
   seam identity is equivalent to the seam identity for the jets of every order.
 * `mfderiv_symm_iteratedDeriv_apply_of_eventually`: the same for the derivatives in the time `t`
   alone.
-* `mfderiv_inv_pow_apply_eq_of_seam`, `mfderiv_inv_pow_iteratedFDeriv_apply_of_seam`: a
-  seam-compatible family, and with periodicity its jets, are compatible with every deck
-  transformation.
+* `mfderiv_inv_pow_iteratedFDeriv_apply_of_seam`: with periodicity in `s`, the jets of a
+  seam-compatible family are compatible with every deck transformation.
 
 ## References
 
@@ -88,11 +93,10 @@ public noncomputable section
 open Filter
 open scoped Manifold ContDiff Topology
 
-namespace TauCeti.SmoothMappingTorus
+namespace Diffeomorph
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  (φ : M ≃ₘ⟮I, I⟯ M)
 
 /-! ### Conjugation by differentials -/
 
@@ -103,28 +107,49 @@ space. -/
 private abbrev diffEquiv (ψ : M ≃ₘ⟮I, I⟯ M) (x : M) : E ≃L[ℝ] E :=
   ψ.mfderivToContinuousLinearEquiv (by simp) x
 
-private theorem diffEquiv_apply (ψ : M ≃ₘ⟮I, I⟯ M) (x : M) (v : E) :
-    diffEquiv ψ x v = mfderiv I I ψ x v :=
-  ψ.mfderivToContinuousLinearEquiv_apply _ x v
-
 /-- If `dψ_x ∘ B = B' ∘ dψ_x`, then `B'` is `B` conjugated by `dψ_x`. -/
 private theorem eq_arrowCongr_of_mfderiv (ψ : M ≃ₘ⟮I, I⟯ M) {x : M} {B B' : E →L[ℝ] E}
     (h : ∀ v : TangentSpace I x, mfderiv I I ψ x (B v) = B' (mfderiv I I ψ x v)) :
     B' = (diffEquiv ψ x).arrowCongr (diffEquiv ψ x) B := by
   ext w
   obtain ⟨v, rfl⟩ := (diffEquiv ψ x).surjective w
-  rw [ContinuousLinearEquiv.arrowCongr_apply, ContinuousLinearEquiv.symm_apply_apply,
-    diffEquiv_apply, diffEquiv_apply]
+  have he (w : E) : diffEquiv ψ x w = mfderiv I I ψ x w :=
+    ψ.mfderivToContinuousLinearEquiv_apply _ x w
+  rw [ContinuousLinearEquiv.arrowCongr_apply, ContinuousLinearEquiv.symm_apply_apply, he, he]
   exact (h v).symm
 
 /-- Conjugation by `dψ_x`, evaluated on the image of `dψ_x`. -/
 private theorem arrowCongr_diffEquiv_apply (ψ : M ≃ₘ⟮I, I⟯ M) (x : M) (T : E →L[ℝ] E)
     (v : E) :
     (diffEquiv ψ x).arrowCongr (diffEquiv ψ x) T (mfderiv I I ψ x v) = mfderiv I I ψ x (T v) := by
-  rw [← diffEquiv_apply, ContinuousLinearEquiv.arrowCongr_apply,
-    ContinuousLinearEquiv.symm_apply_apply, diffEquiv_apply]
+  have he (w : E) : diffEquiv ψ x w = mfderiv I I ψ x w :=
+    ψ.mfderivToContinuousLinearEquiv_apply _ x w
+  rw [← he, ContinuousLinearEquiv.arrowCongr_apply, ContinuousLinearEquiv.symm_apply_apply, he]
+
+/-- **Conjugating jets by a diffeomorphism.** Let `A_(q, x)` be a family of endomorphisms of the
+tangent spaces of `M`, indexed by a normed space. If a diffeomorphism `ψ` of `M` satisfies
+`dψ_x ∘ A_(q', x) = A_(q' + c, ψ x) ∘ dψ_x` for all `q'` near `q`, its jets of every order `k`
+satisfy `dψ_x ∘ D^k A_(·, x)(q)(m) = D^k A_(·, ψ x)(q + c)(m) ∘ dψ_x`. -/
+theorem mfderiv_iteratedFDeriv_apply_of_eventually {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (ψ : M ≃ₘ⟮I, I⟯ M) {A : F → M → E →L[ℝ] E} {q c : F} {x : M}
+    (h : ∀ᶠ q' in 𝓝 q, ∀ v : TangentSpace I x,
+      mfderiv I I ψ x (A q' x v) = A (q' + c) (ψ x) (mfderiv I I ψ x v))
+    (k : ℕ) (m : Fin k → F) (v : TangentSpace I x) :
+    mfderiv I I ψ x (iteratedFDeriv ℝ k (fun q' ↦ A q' x) q m v) =
+      iteratedFDeriv ℝ k (fun q' ↦ A q' (ψ x)) (q + c) m (mfderiv I I ψ x v) := by
+  rw [ContinuousLinearEquiv.iteratedFDeriv_add_eq_of_eventually _ (f := fun q' ↦ A q' x)
+    (g := fun q' ↦ A q' (ψ x)) (h.mono fun q' hq' ↦ eq_arrowCongr_of_mfderiv ψ hq') k]
+  exact (arrowCongr_diffEquiv_apply ψ x _ v).symm
 
 end Conj
+
+end Diffeomorph
+
+namespace TauCeti.SmoothMappingTorus
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  (φ : M ≃ₘ⟮I, I⟯ M)
 
 /-! ### The seam identity for jets -/
 
@@ -142,11 +167,8 @@ theorem mfderiv_symm_iteratedFDeriv_apply_of_eventually {q : ℝ × ℝ} {x : M}
       A (q' + (0, 1)) (φ.symm x) (mfderiv I I φ.symm x v))
     (k : ℕ) (m : Fin k → ℝ × ℝ) (v : TangentSpace I x) :
     mfderiv I I φ.symm x (iteratedFDeriv ℝ k (fun q' ↦ A q' x) q m v) =
-      iteratedFDeriv ℝ k (fun q' ↦ A q' (φ.symm x)) (q + (0, 1)) m (mfderiv I I φ.symm x v) := by
-  rw [ContinuousLinearEquiv.iteratedFDeriv_add_eq_of_eventually _ (f := fun q' ↦ A q' x)
-    (g := fun q' ↦ A q' (φ.symm x))
-    (h.mono fun q' hq' ↦ eq_arrowCongr_of_mfderiv φ.symm hq') k]
-  exact (arrowCongr_diffEquiv_apply φ.symm x _ v).symm
+      iteratedFDeriv ℝ k (fun q' ↦ A q' (φ.symm x)) (q + (0, 1)) m (mfderiv I I φ.symm x v) :=
+  φ.symm.mfderiv_iteratedFDeriv_apply_of_eventually h k m v
 
 /-- **The seam identity to every order, everywhere.** For a family satisfying the seam identity
 at all points, the jets of every order satisfy it at all points. -/
@@ -194,14 +216,8 @@ theorem mfderiv_symm_iteratedDeriv_apply_of_eventually {s t : ℝ} {x : M}
     (k : ℕ) (v : TangentSpace I x) :
     mfderiv I I φ.symm x (iteratedDeriv k (fun t' ↦ A (s, t') x) t v) =
       iteratedDeriv k (fun t' ↦ A (s, t') (φ.symm x)) (t + 1) (mfderiv I I φ.symm x v) := by
-  have h' : ∀ᶠ t' in 𝓝 t, A (s, t' + 1) (φ.symm x) =
-      (diffEquiv φ.symm x).arrowCongr (diffEquiv φ.symm x) (A (s, t') x) :=
-    h.mono fun t' ht' ↦ eq_arrowCongr_of_mfderiv φ.symm ht'
-  simp only [iteratedDeriv, ContinuousLinearEquiv.iteratedFDeriv_add_eq_of_eventually _
-    (f := fun t' ↦ A (s, t') x) (g := fun t' ↦ A (s, t') (φ.symm x)) (c := 1) h' k,
-    ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply,
-    ContinuousLinearEquiv.coe_coe]
-  exact (arrowCongr_diffEquiv_apply φ.symm x _ v).symm
+  rw [iteratedDeriv_eq_iteratedFDeriv, iteratedDeriv_eq_iteratedFDeriv]
+  exact φ.symm.mfderiv_iteratedFDeriv_apply_of_eventually (A := fun t' y ↦ A (s, t') y) h k _ v
 
 end Seam
 
@@ -211,32 +227,6 @@ section Deck
 
 variable {A : ℝ × ℝ → M → E →L[ℝ] E}
 variable {φ}
-
-/-- A seam-compatible family is compatible with every forward iterate of the seam: for every
-`k ∈ ℕ`, `d(φ^(-k))_x ∘ A_(q, x) = A_(q + (0, k), φ^(-k) x) ∘ d(φ^(-k))_x`. -/
-theorem mfderiv_inv_pow_apply_eq_of_seam
-    (ht : ∀ q x (v : TangentSpace I x),
-      mfderiv I I φ.symm x (A q x v) = A (q + (0, 1)) (φ.symm x) (mfderiv I I φ.symm x v))
-    (k : ℕ) (q : ℝ × ℝ) (x : M) (v : TangentSpace I x) :
-    mfderiv I I (⇑(φ⁻¹ ^ k)) x (A q x v) =
-      A (q + (0, (k : ℝ))) ((φ⁻¹ ^ k) x) (mfderiv I I (⇑(φ⁻¹ ^ k)) x v) := by
-  induction k generalizing q x v with
-  | zero =>
-    rw [pow_zero, Diffeomorph.coe_one, mfderiv_id]
-    simp only [Nat.cast_zero, Prod.mk_zero_zero, add_zero, ContinuousLinearMap.id_apply]
-    rfl
-  | succ k ih =>
-    have hcomp : mfderiv I I (⇑(φ⁻¹ ^ (k + 1))) x =
-        (mfderiv I I φ.symm ((φ⁻¹ ^ k) x)).comp (mfderiv I I (⇑(φ⁻¹ ^ k)) x) := by
-      rw [pow_succ', Diffeomorph.coe_mul, Diffeomorph.coe_inv]
-      exact mfderiv_comp x (φ.symm.mdifferentiable (by simp) _)
-        ((φ⁻¹ ^ k).mdifferentiable (by simp) x)
-    have hx : (φ⁻¹ ^ (k + 1)) x = φ.symm ((φ⁻¹ ^ k) x) := by
-      rw [pow_succ', Diffeomorph.mul_apply, Diffeomorph.inv_apply]
-    have hq : q + (0, ((k + 1 : ℕ) : ℝ)) = q + (0, (k : ℝ)) + (0, 1) := by
-      ext <;> simp [add_assoc]
-    rw [hcomp, hx, hq]
-    exact (congrArg (mfderiv I I φ.symm ((φ⁻¹ ^ k) x)) (ih q x v)).trans (ht _ _ _)
 
 /-- **The jets along every seam.** For a family periodic in `s` and seam-compatible, the jets of
 every order are compatible with every deck transformation
@@ -250,20 +240,16 @@ theorem mfderiv_inv_pow_iteratedFDeriv_apply_of_seam (hs : ∀ q x, A (q + (1, 0
     mfderiv I I (⇑(φ⁻¹ ^ k)) x (iteratedFDeriv ℝ j (fun q' ↦ A q' x) q m v) =
       iteratedFDeriv ℝ j (fun q' ↦ A q' ((φ⁻¹ ^ k) x)) (q + ((n : ℝ), (k : ℝ))) m
         (mfderiv I I (⇑(φ⁻¹ ^ k)) x v) := by
-  have h : ∀ᶠ q' in 𝓝 q, A (q' + ((n : ℝ), (k : ℝ))) ((φ⁻¹ ^ k) x) =
-      (diffEquiv (φ⁻¹ ^ k) x).arrowCongr (diffEquiv (φ⁻¹ ^ k) x) (A q' x) :=
-    Eventually.of_forall fun q' ↦ by
-      have hq : q' + ((n : ℝ), (k : ℝ)) = q' + (0, (k : ℝ)) + ((n : ℝ), 0) := by
-        ext <;> simp [add_comm]
-      have hper : Function.Periodic (fun q'' ↦ A q'' ((φ⁻¹ ^ k) x)) ((1 : ℝ), (0 : ℝ)) :=
-        fun q'' ↦ hs q'' _
-      rw [hq, show ((n : ℝ), (0 : ℝ)) = n • ((1 : ℝ), (0 : ℝ)) by ext <;> simp]
-      rw [show A (q' + (0, (k : ℝ)) + n • ((1 : ℝ), (0 : ℝ))) ((φ⁻¹ ^ k) x) =
-        A (q' + (0, (k : ℝ))) ((φ⁻¹ ^ k) x) from hper.zsmul n _]
-      exact eq_arrowCongr_of_mfderiv (φ⁻¹ ^ k) (mfderiv_inv_pow_apply_eq_of_seam ht k q' x)
-  rw [ContinuousLinearEquiv.iteratedFDeriv_add_eq_of_eventually _ (f := fun q' ↦ A q' x)
-    (g := fun q' ↦ A q' ((φ⁻¹ ^ k) x)) h j]
-  exact (arrowCongr_diffEquiv_apply (φ⁻¹ ^ k) x _ v).symm
+  refine (φ⁻¹ ^ k).mfderiv_iteratedFDeriv_apply_of_eventually
+    (Eventually.of_forall fun q' w ↦ ?_) j m v
+  have hper : Function.Periodic (fun q'' ↦ A q'' ((φ⁻¹ ^ k) x)) ((1 : ℝ), (0 : ℝ)) :=
+    fun q'' ↦ hs q'' _
+  rw [show q' + ((n : ℝ), (k : ℝ)) = q' + (0, (k : ℝ)) + n • ((1 : ℝ), (0 : ℝ)) by
+      ext <;> simp [add_comm],
+    show A (q' + (0, (k : ℝ)) + n • ((1 : ℝ), (0 : ℝ))) ((φ⁻¹ ^ k) x) =
+      A (q' + (0, (k : ℝ))) ((φ⁻¹ ^ k) x) from hper.zsmul n _,
+    Diffeomorph.coe_pow, Diffeomorph.coe_inv]
+  exact mfderiv_iterate_symm_apply_eq_apply_mfderiv (A := fun q y ↦ A q y) ht k q' x w
 
 end Deck
 
