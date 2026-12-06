@@ -287,11 +287,11 @@ theorem morseIndex_triangleBasePotential_toLp_one_zero (hC : 0 < C) :
     morseIndex (triangleBasePotential C) (WithLp.toLp 2 (1, 0)) = 1 := by
   simp [morseIndex_triangleBasePotential, hC, hC.le]
 
-/-- For `C > 0` the sink `(1, 1)` is a local minimum: its Morse index is `0`. -/
+/-- For nonnegative rate the Morse index at `(1, 1)` is `0`. -/
 @[simp]
-theorem morseIndex_triangleBasePotential_toLp_one_one (hC : 0 < C) :
+theorem morseIndex_triangleBasePotential_toLp_one_one (hC : 0 ≤ C) :
     morseIndex (triangleBasePotential C) (WithLp.toLp 2 (1, 1)) = 0 := by
-  simp [morseIndex_triangleBasePotential, hC.le]
+  simp [morseIndex_triangleBasePotential, hC]
 
 /-! ### The flow -/
 
@@ -610,6 +610,16 @@ theorem _root_.IsIntegralCurve.pos_of_tendsto_triangleBasePotential
     (((WithLp.continuous_fst 2 ℝ ℝ).tendsto' _ 0 rfl).comp hbot)
     (((WithLp.continuous_fst 2 ℝ ℝ).tendsto' _ 1 rfl).comp htop)
 
+/-- A trajectory of the triangle-base potential whose second coordinate goes from `0` to `1`
+has positive rate, regardless of the first coordinates of its endpoints. -/
+theorem _root_.IsIntegralCurve.pos_of_tendsto_triangleBasePotential_snd
+    (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z)) {a b : ℝ}
+    (hbot : Tendsto γ atBot (𝓝 (WithLp.toLp 2 (a, 0))))
+    (htop : Tendsto γ atTop (𝓝 (WithLp.toLp 2 (b, 1)))) : 0 < C :=
+  (isIntegralCurve_triangleBasePotential_iff.1 hγ).2.pos_of_tendsto_intervalBasePotential
+    (((WithLp.continuous_snd 2 ℝ ℝ).tendsto' _ 0 rfl).comp hbot)
+    (((WithLp.continuous_snd 2 ℝ ℝ).tendsto' _ 1 rfl).comp htop)
+
 /-- **Along a source-to-sink orbit every linearized solution decays.** Along a trajectory of the
 triangle base from the source `(0, 0)` to the sink `(1, 1)`, including the diagonal, every solution
 of the linearized equation `ξ' + Hess(γ) ξ = 0` is square integrable. So the kernel of the
@@ -632,16 +642,17 @@ theorem squareIntegrableSolutions_hessianOperator_triangleBasePotential_eq_top
     hv.squareIntegrableSolutions_hessianOperator_eq_top (Module.finrank_self ℝ)
       (contDiff_intervalBasePotential C) hvbot hvtop zero_ne_one, and_self]
 
-/-- **Along the edge `v = 0` the linearized solutions are tangent to the edge.** For `C ≠ 0`, along
+/-- **Along the edge `v = 0` the linearized solutions are tangent to the edge.** Along
 a trajectory of the triangle base from the source `(0, 0)` to the corner `(1, 0)`, the initial
 values of the square-integrable solutions of the linearized equation form the line `ℝ × 0`
 tangent to the edge. -/
 theorem squareIntegrableSolutions_hessianOperator_triangleBasePotential_eq_span_toLp_one_zero
-    (hC : C ≠ 0) (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
+    (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
     (hbot : Tendsto γ atBot (𝓝 (WithLp.toLp 2 (0, 0))))
     (htop : Tendsto γ atTop (𝓝 (WithLp.toLp 2 (1, 0)))) :
     squareIntegrableSolutions (fun s ↦ hessianOperator (triangleBasePotential C) (γ s)) =
       ℝ ∙ WithLp.toLp 2 (1, 0) := by
+  have hC := hγ.pos_of_tendsto_triangleBasePotential hbot htop
   obtain ⟨hu, hv⟩ := isIntegralCurve_triangleBasePotential_iff.1 hγ
   ext x
   -- The second coordinate runs from `0` to `0`, so no solution decays in it.
@@ -651,7 +662,7 @@ theorem squareIntegrableSolutions_hessianOperator_triangleBasePotential_eq_span_
       (((WithLp.continuous_fst 2 ℝ ℝ).tendsto _).comp htop) zero_ne_one,
     hv.squareIntegrableSolutions_hessianOperator_eq_bot
       ((contDiff_intervalBasePotential C (n := 1)).differentiable one_ne_zero)
-      (isNondegenerateCriticalPoint_intervalBasePotential_zero hC)
+      (isNondegenerateCriticalPoint_intervalBasePotential_zero hC.ne')
       (((WithLp.continuous_snd 2 ℝ ℝ).tendsto _).comp hbot)
       (((WithLp.continuous_snd 2 ℝ ℝ).tendsto _).comp htop),
     Submodule.mem_span_singleton]
@@ -660,23 +671,24 @@ theorem squareIntegrableSolutions_hessianOperator_triangleBasePotential_eq_span_
   · rintro ⟨a, rfl⟩
     simp
 
-/-- **Along the edge `u = 1` the linearized solutions are tangent to the edge.** For `C ≠ 0`, along
+/-- **Along the edge `u = 1` the linearized solutions are tangent to the edge.** Along
 a trajectory of the triangle base from the corner `(1, 0)` to the sink `(1, 1)`, the initial values
 of the square-integrable solutions of the linearized equation form the line `0 × ℝ` tangent to the
 edge. -/
 theorem squareIntegrableSolutions_hessianOperator_triangleBasePotential_eq_span_toLp_zero_one
-    (hC : C ≠ 0) (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
+    (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
     (hbot : Tendsto γ atBot (𝓝 (WithLp.toLp 2 (1, 0))))
     (htop : Tendsto γ atTop (𝓝 (WithLp.toLp 2 (1, 1)))) :
     squareIntegrableSolutions (fun s ↦ hessianOperator (triangleBasePotential C) (γ s)) =
       ℝ ∙ WithLp.toLp 2 (0, 1) := by
+  have hC := hγ.pos_of_tendsto_triangleBasePotential_snd hbot htop
   obtain ⟨hu, hv⟩ := isIntegralCurve_triangleBasePotential_iff.1 hγ
   ext x
   -- The first coordinate runs from `1` to `1`, so no solution decays in it.
   rw [mem_squareIntegrableSolutions_triangleBasePotential,
     hu.squareIntegrableSolutions_hessianOperator_eq_bot
       ((contDiff_intervalBasePotential C (n := 1)).differentiable one_ne_zero)
-      (isNondegenerateCriticalPoint_intervalBasePotential_one hC)
+      (isNondegenerateCriticalPoint_intervalBasePotential_one hC.ne')
       (((WithLp.continuous_fst 2 ℝ ℝ).tendsto _).comp hbot)
       (((WithLp.continuous_fst 2 ℝ ℝ).tendsto _).comp htop),
     hv.squareIntegrableSolutions_hessianOperator_eq_top (Module.finrank_self ℝ)
@@ -688,65 +700,69 @@ theorem squareIntegrableSolutions_hessianOperator_triangleBasePotential_eq_span_
   · rintro ⟨a, rfl⟩
     simp
 
-/-- **The linearized operator along a source-to-sink orbit is onto.** For `C > 0`, along a
+/-- **The linearized operator along a source-to-sink orbit is onto.** Along a
 trajectory of the triangle base from the source `(0, 0)` to the sink `(1, 1)`, including the
 diagonal, the linearized operator `ξ ↦ ξ' + Hess(γ) ξ` from `W^{1,2}(ℝ, ℝ²)` to `L²(ℝ, ℝ²)` is
 surjective. Its index is `2`, the drop of the Morse index. -/
 theorem surjective_trajectoryOperator_triangleBasePotential_toLp_zero_zero_toLp_one_one
-    (hC : 0 < C) (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
+    (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
     (hbot : Tendsto γ atBot (𝓝 (WithLp.toLp 2 (0, 0))))
     (htop : Tendsto γ atTop (𝓝 (WithLp.toLp 2 (1, 1))))
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ hessianOperator (triangleBasePotential C) (γ s)) :
     Function.Surjective (trajectoryOperator (p := 2) AL) := by
+  have hC := hγ.pos_of_tendsto_triangleBasePotential hbot htop
   refine (hγ.surjective_trajectoryOperator_hessianOperator_iff_finrank_squareIntegrableSolutions
     (contDiff_triangleBasePotential C)
     (isNondegenerateCriticalPoint_triangleBasePotential_toLp_zero_zero hC.ne')
     (isNondegenerateCriticalPoint_triangleBasePotential_toLp_one_one hC.ne') hbot htop hAL).2 ?_
   rw [squareIntegrableSolutions_hessianOperator_triangleBasePotential_eq_top hγ hbot htop,
     finrank_top, morseIndex_triangleBasePotential_toLp_zero_zero hC,
-    morseIndex_triangleBasePotential_toLp_one_one hC, (WithLp.linearEquiv 2 ℝ (ℝ × ℝ)).finrank_eq,
+    morseIndex_triangleBasePotential_toLp_one_one hC.le,
+    (WithLp.linearEquiv 2 ℝ (ℝ × ℝ)).finrank_eq,
     Module.finrank_prod, Module.finrank_self]
   norm_num
 
-/-- **The linearized operator along the edge `v = 0` is onto.** For `C > 0`, along a trajectory of
+/-- **The linearized operator along the edge `v = 0` is onto.** Along a trajectory of
 the triangle base from the source `(0, 0)` to the corner `(1, 0)`, the linearized operator
 `ξ ↦ ξ' + Hess(γ) ξ` from `W^{1,2}(ℝ, ℝ²)` to `L²(ℝ, ℝ²)` is surjective. Its index is `1`. -/
 theorem surjective_trajectoryOperator_triangleBasePotential_toLp_zero_zero_toLp_one_zero
-    (hC : 0 < C) (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
+    (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
     (hbot : Tendsto γ atBot (𝓝 (WithLp.toLp 2 (0, 0))))
     (htop : Tendsto γ atTop (𝓝 (WithLp.toLp 2 (1, 0))))
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ hessianOperator (triangleBasePotential C) (γ s)) :
     Function.Surjective (trajectoryOperator (p := 2) AL) := by
+  have hC := hγ.pos_of_tendsto_triangleBasePotential hbot htop
   refine (hγ.surjective_trajectoryOperator_hessianOperator_iff_finrank_squareIntegrableSolutions
     (contDiff_triangleBasePotential C)
     (isNondegenerateCriticalPoint_triangleBasePotential_toLp_zero_zero hC.ne')
     (isNondegenerateCriticalPoint_triangleBasePotential_toLp_one_zero hC.ne') hbot htop hAL).2 ?_
-  rw [squareIntegrableSolutions_hessianOperator_triangleBasePotential_eq_span_toLp_one_zero hC.ne'
+  rw [squareIntegrableSolutions_hessianOperator_triangleBasePotential_eq_span_toLp_one_zero
       hγ hbot htop,
     finrank_span_singleton (by simp), morseIndex_triangleBasePotential_toLp_zero_zero hC,
     morseIndex_triangleBasePotential_toLp_one_zero hC]
   norm_num
 
-/-- **The linearized operator along the edge `u = 1` is onto.** For `C > 0`, along a trajectory of
+/-- **The linearized operator along the edge `u = 1` is onto.** Along a trajectory of
 the triangle base from the corner `(1, 0)` to the sink `(1, 1)`, the linearized operator
 `ξ ↦ ξ' + Hess(γ) ξ` from `W^{1,2}(ℝ, ℝ²)` to `L²(ℝ, ℝ²)` is surjective. Its index is `1`. -/
 theorem surjective_trajectoryOperator_triangleBasePotential_toLp_one_zero_toLp_one_one
-    (hC : 0 < C) (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
+    (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
     (hbot : Tendsto γ atBot (𝓝 (WithLp.toLp 2 (1, 0))))
     (htop : Tendsto γ atTop (𝓝 (WithLp.toLp 2 (1, 1))))
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ hessianOperator (triangleBasePotential C) (γ s)) :
     Function.Surjective (trajectoryOperator (p := 2) AL) := by
+  have hC := hγ.pos_of_tendsto_triangleBasePotential_snd hbot htop
   refine (hγ.surjective_trajectoryOperator_hessianOperator_iff_finrank_squareIntegrableSolutions
     (contDiff_triangleBasePotential C)
     (isNondegenerateCriticalPoint_triangleBasePotential_toLp_one_zero hC.ne')
     (isNondegenerateCriticalPoint_triangleBasePotential_toLp_one_one hC.ne') hbot htop hAL).2 ?_
-  rw [squareIntegrableSolutions_hessianOperator_triangleBasePotential_eq_span_toLp_zero_one hC.ne'
+  rw [squareIntegrableSolutions_hessianOperator_triangleBasePotential_eq_span_toLp_zero_one
       hγ hbot htop,
     finrank_span_singleton (by simp), morseIndex_triangleBasePotential_toLp_one_zero hC,
-    morseIndex_triangleBasePotential_toLp_one_one hC]
+    morseIndex_triangleBasePotential_toLp_one_one hC.le]
   norm_num
 
 /-! ### The normal kernel ray of the diagonal -/

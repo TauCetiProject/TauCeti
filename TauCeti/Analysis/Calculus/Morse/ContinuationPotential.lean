@@ -276,11 +276,11 @@ theorem morseIndex_continuationPotential_zero {p : E} (hC : 0 < C)
     morseIndex (continuationPotential C f) (p, 0) = morseIndex (fun x ↦ f (x, 0)) p + 1 := by
   rw [morseIndex_continuationPotential hf hp, morseIndex_intervalBasePotential_zero hC]
 
-/-- **The index shift at the target end is `0`.** -/
-theorem morseIndex_continuationPotential_one {q : E} (hC : 0 < C)
+/-- For nonnegative rate the index shift at the target end is `0`. -/
+theorem morseIndex_continuationPotential_one {q : E} (hC : 0 ≤ C)
     (hf : ∀ᶠ z in 𝓝 (q, 1), f z = f (z.1, 1)) (hq : ContDiffAt ℝ 2 (fun x ↦ f (x, 1)) q) :
     morseIndex (continuationPotential C f) (q, 1) = morseIndex (fun x ↦ f (x, 1)) q := by
-  rw [morseIndex_continuationPotential hf hq, morseIndex_intervalBasePotential_one hC.le, add_zero]
+  rw [morseIndex_continuationPotential hf hq, morseIndex_intervalBasePotential_one hC, add_zero]
 
 end Potential
 
