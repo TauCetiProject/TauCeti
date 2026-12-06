@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
 public import TauCeti.RepresentationTheory.HeckeOperator
@@ -56,7 +57,9 @@ commutes with `T_{w,j}`.
 * `Representation.splitHeckeOperator_eq`: `T_{w,j}` for any uniformizer.
 * `Representation.splitHeckeOperator_apply_mem_splitSphericalVectors`,
   `Representation.splitHeckeOperator_zero_apply`,
-  `Representation.splitHeckeOperator_apply_eq_finsum`: `T_{w,j}` on spherical vectors.
+  `Representation.splitHeckeOperator_apply_eq_finsum`,
+  `Representation.splitHeckeOperator_apply_eq_finsum_of_isCosetSystem`: `T_{w,j}` on spherical
+  vectors.
 * `Representation.apply_ofSplitPlace_comm`, `Representation.map_splitHeckeOperator_apply`,
   `Representation.splitHeckeOperator_apply_comm`: intertwiners and commutation.
 
@@ -293,6 +296,34 @@ theorem splitHeckeOperator_apply_eq_finsum {ϖ : w.adicCompletionIntegers E}
   rw [mem_splitSphericalVectors_iff_mem_weightSpace] at hv
   rw [splitHeckeOperator_eq hw ρ hϖ hπ, doubleCosetOperator_apply_eq_finsum _ hv]
   simp only [MonoidHom.comp_apply]
+
+/-- On spherical vectors, `T_{w,j}` is the sum of translates over any system of left coset
+representatives for `GL_n(𝒪_w) η_j GL_n(𝒪_w)`, where `η_j = diag(π 1_j, 1_{n-j})` and `π` is
+the image of the uniformizer `ϖ`. -/
+theorem splitHeckeOperator_apply_eq_finsum_of_isCosetSystem {ϖ : w.adicCompletionIntegers E}
+    {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {j : ℕ} {β : Type*}
+    {reps : β → GL (Fin n) (w.adicCompletion E)}
+    (h : Subgroup.IsCosetSystem
+      (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
+      (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
+      (minusculeDiag π n j) reps)
+    (hv : v ∈ ρ.splitSphericalVectors w hw) :
+    ρ.splitHeckeOperator w hw j v = ∑ᶠ i, ρ (ofSplitPlace E (Fin n) w hw (reps i)) v := by
+  let K := integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)
+  let d := minusculeDiag π n j
+  let σ := ofSplitPlace E (Fin n) w hw
+  obtain ⟨e, he⟩ := (Subgroup.isCosetSystem_out_mul K K d).exists_equiv h
+  rw [splitHeckeOperator_apply_eq_finsum hw hϖ hπ j hv, ← finsum_comp_equiv e]
+  refine finsum_congr fun q ↦ ?_
+  let x := (q.out : GL (Fin n) (w.adicCompletion E)) * d
+  let y := reps (e q)
+  have hyx : y⁻¹ * x ∈ K := QuotientGroup.eq.mp (he q)
+  have hfix := (mem_splitSphericalVectors_iff hw).mp hv (σ (y⁻¹ * x))
+    ((ofSplitPlace_mem_sphericalSubgroup_iff hw).2 hyx)
+  calc
+    ρ (σ x) v = ρ (σ (y * (y⁻¹ * x))) v := by rw [mul_inv_cancel_left]
+    _ = ρ (σ y) v := by rw [map_mul, map_mul, mul_apply_eq_comp, hfix]
 
 /-- **`T_{w,0}` is the identity on spherical vectors.** -/
 @[simp]
