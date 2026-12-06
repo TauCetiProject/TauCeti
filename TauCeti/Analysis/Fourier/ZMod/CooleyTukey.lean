@@ -96,13 +96,11 @@ def cooleyTukeyTwiddle (N₁ N₂ : ℕ) [NeZero N₁] [NeZero N₂] (p : ZMod N
 variable {N₁ N₂ : ℕ}
 
 /-- The input map sends `(j₂, j₁)` to `j₁ + N₁ j₂`. -/
-@[simp]
 theorem cooleyTukeyInputIndex_apply (j₂ : ZMod N₂) (j₁ : ZMod N₁) :
     cooleyTukeyInputIndex N₁ N₂ (j₂, j₁) = ((j₁.val + N₁ * j₂.val : ℕ) : ZMod (N₁ * N₂)) := by
   rw [cooleyTukeyInputIndex]
 
 /-- The output map sends `(k₂, k₁)` to `N₂ k₁ + k₂`. -/
-@[simp]
 theorem cooleyTukeyOutputIndex_apply (k₂ : ZMod N₂) (k₁ : ZMod N₁) :
     cooleyTukeyOutputIndex N₁ N₂ (k₂, k₁) = ((N₂ * k₁.val + k₂.val : ℕ) : ZMod (N₁ * N₂)) := by
   rw [cooleyTukeyOutputIndex]
@@ -152,6 +150,30 @@ theorem coe_cooleyTukeyOutputEquiv :
   rw [cooleyTukeyOutputEquiv, Equiv.trans_apply, zmodAddMulEquiv_apply, RingEquiv.toEquiv_eq_coe,
     EquivLike.coe_coe, map_natCast, cooleyTukeyOutputIndex, add_comm]
 
+/-- The inverse of the input equivalence undoes the input map. -/
+@[simp]
+theorem cooleyTukeyInputEquiv_symm_cooleyTukeyInputIndex (j : ZMod N₂ × ZMod N₁) :
+    (cooleyTukeyInputEquiv N₁ N₂).symm (cooleyTukeyInputIndex N₁ N₂ j) = j := by
+  rw [← coe_cooleyTukeyInputEquiv, Equiv.symm_apply_apply]
+
+/-- The input map undoes the inverse of the input equivalence. -/
+@[simp]
+theorem cooleyTukeyInputIndex_cooleyTukeyInputEquiv_symm (j : ZMod (N₁ * N₂)) :
+    cooleyTukeyInputIndex N₁ N₂ ((cooleyTukeyInputEquiv N₁ N₂).symm j) = j := by
+  rw [← coe_cooleyTukeyInputEquiv, Equiv.apply_symm_apply]
+
+/-- The inverse of the output equivalence undoes the output map. -/
+@[simp]
+theorem cooleyTukeyOutputEquiv_symm_cooleyTukeyOutputIndex (k : ZMod N₂ × ZMod N₁) :
+    (cooleyTukeyOutputEquiv N₁ N₂).symm (cooleyTukeyOutputIndex N₁ N₂ k) = k := by
+  rw [← coe_cooleyTukeyOutputEquiv, Equiv.symm_apply_apply]
+
+/-- The output map undoes the inverse of the output equivalence. -/
+@[simp]
+theorem cooleyTukeyOutputIndex_cooleyTukeyOutputEquiv_symm (k : ZMod (N₁ * N₂)) :
+    cooleyTukeyOutputIndex N₁ N₂ ((cooleyTukeyOutputEquiv N₁ N₂).symm k) = k := by
+  rw [← coe_cooleyTukeyOutputEquiv, Equiv.apply_symm_apply]
+
 /-- The canonical representative of the input index of `(j₂, j₁)` is `j₁.val + N₁ * j₂.val`. -/
 @[simp]
 theorem val_cooleyTukeyInputIndex (j : ZMod N₂ × ZMod N₁) :
@@ -169,7 +191,6 @@ theorem val_cooleyTukeyOutputIndex (k : ZMod N₂ × ZMod N₁) :
 
 /-- The inverse of the input map reads off the digits `(j.val / N₁, j.val % N₁)` of the canonical
 representative. -/
-@[simp]
 theorem cooleyTukeyInputEquiv_symm_apply (j : ZMod (N₁ * N₂)) :
     (cooleyTukeyInputEquiv N₁ N₂).symm j =
       (((j.val / N₁ : ℕ) : ZMod N₂), ((j.val % N₁ : ℕ) : ZMod N₁)) := by
@@ -178,7 +199,6 @@ theorem cooleyTukeyInputEquiv_symm_apply (j : ZMod (N₁ * N₂)) :
 
 /-- The inverse of the output map reads off the digits `(k.val % N₂, k.val / N₂)` of the canonical
 representative. -/
-@[simp]
 theorem cooleyTukeyOutputEquiv_symm_apply (k : ZMod (N₁ * N₂)) :
     (cooleyTukeyOutputEquiv N₁ N₂).symm k =
       (((k.val % N₂ : ℕ) : ZMod N₂), ((k.val / N₂ : ℕ) : ZMod N₁)) := by
