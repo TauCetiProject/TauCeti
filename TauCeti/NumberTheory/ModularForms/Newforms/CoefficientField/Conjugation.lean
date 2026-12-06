@@ -55,7 +55,8 @@ private theorem conj_coeff_prime_mem {p : ℕ} (hp : p.Prime) :
   · by_cases ha₀ : a = 0
     · simp [ha₀]
     obtain ⟨e, he⟩ : ∃ e : ℤ, ‖a‖ ^ 2 = (p : ℝ) ^ e :=
-      f.exists_sq_norm_bad_coeff_eq_zpow hp (by simpa [hp.coprime_iff_not_dvd] using hpN) ha₀
+      f.exists_sq_norm_qExpansion_coeff_prime_eq_zpow hp
+        (by simpa [hp.coprime_iff_not_dvd] using hpN) ha₀
     have h : a * conj a = (p : ℂ) ^ e := by
       rw [Complex.mul_conj', ← Complex.ofReal_pow, he, Complex.ofReal_zpow, Complex.ofReal_natCast]
     have heq : conj a = (p : ℂ) ^ e / a := (eq_div_iff ha₀).mpr ((mul_comm _ _).trans h)
