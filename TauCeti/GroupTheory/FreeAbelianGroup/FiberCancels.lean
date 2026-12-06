@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.GroupTheory.FreeAbelianGroup
+import Mathlib.Algebra.Module.BigOperators
 
 /-!
 # Fiberwise cancellation in free abelian groups
@@ -26,6 +27,8 @@ through `v` (`TauCeti.FiberCancels.mono`) and in particular under postcompositio
   `∑ i, m i • FreeAddCommGroup.of (v i) = 0` and its defining characterization.
 * `TauCeti.FiberCancels.mono`: cancellation descends along `Function.FactorsThrough v' v`.
 * `TauCeti.FiberCancels.comp`: postcomposing `v` preserves fiberwise cancellation.
+* `TauCeti.FiberCancels.sum_zsmul_eq_zero`: evaluating a cancelling formal sum in any additive
+  commutative group yields zero.
 * `TauCeti.fiberCancels_iff_sum_fiber_eq_zero`: equivalence with vanishing of the sum of
   weights on each fiber.
 
@@ -71,20 +74,25 @@ theorem FiberCancels.comp {m : I → ℤ} {v : I → V} (h : FiberCancels m v) (
     FiberCancels m (g ∘ v) :=
   h.mono fun _ _ hij ↦ congrArg g hij
 
+/-- Evaluating a cancelling formal sum in any additive commutative group `A` along `f : V → A`
+gives `∑ i, m i • f (v i) = 0`. -/
+theorem FiberCancels.sum_zsmul_eq_zero {A : Type*} [AddCommGroup A] {m : I → ℤ} {v : I → V}
+    (h : FiberCancels m v) (f : V → A) : ∑ i : I, m i • f (v i) = 0 := by
+  simpa [map_sum, map_zsmul, FreeAddCommGroup.lift_apply_of] using
+    congrArg (FreeAddCommGroup.lift f) (fiberCancels_def.mp h)
+
 /-- Weights `m` cancel on `v` iff the sum of `m i` over each fiber `v⁻¹(x)` is zero. -/
 theorem fiberCancels_iff_sum_fiber_eq_zero [DecidableEq V] {m : I → ℤ} {v : I → V} :
     FiberCancels m v ↔ ∀ x : V, ∑ i ∈ Finset.univ.filter (fun i ↦ v i = x), m i = 0 := by
   refine ⟨fun h x ↦ by
-    simpa [map_sum, map_zsmul, FreeAddCommGroup.lift_apply_of, Finset.sum_filter] using
-      congrArg (FreeAddCommGroup.lift (fun y : V ↦ if y = x then (1 : ℤ) else 0)) h, fun hx ↦ ?_⟩
+    simpa [Finset.sum_filter] using h.sum_zsmul_eq_zero (fun y : V ↦ if y = x then (1 : ℤ) else 0),
+    fun hx ↦ ?_⟩
   classical
   rw [fiberCancels_def, ← Finset.sum_fiberwise_of_maps_to (s := Finset.univ)
     (t := Finset.univ.image v) (g := v)
     (fun i _ ↦ Finset.mem_image_of_mem v (Finset.mem_univ i))]
   refine Finset.sum_eq_zero fun x _ ↦ ?_
-  rw [Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).right]]
-  simpa only [zmultiplesHom_apply, hx x, zero_zsmul] using
-    (map_sum (zmultiplesHom (FreeAddCommGroup V) (FreeAddCommGroup.of x)) m
-      (Finset.univ.filter (fun i ↦ v i = x))).symm
+  rw [Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).right],
+    ← Finset.sum_smul, hx x, zero_zsmul]
 
 end TauCeti
