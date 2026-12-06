@@ -133,6 +133,15 @@ theorem ker_restrictNormalHomBiSupPi (J : Set ι) :
 
 variable {K}
 
+/-- The restrictions of an automorphism of the compositum `⨆ i, K i` to its members are
+compatible under restriction between members. -/
+theorem restrictNormalHom_inclusion_restrictNormalHomISupPi (τ : Gal(↥(⨆ i, K i)/k))
+    {i j : ι} (h : K i ≤ K j) :
+    (inclusion h).restrictNormalHom (restrictNormalHomISupPi K τ j) =
+      restrictNormalHomISupPi K τ i := by
+  rw [restrictNormalHomISupPi_apply, restrictNormalHomISupPi_apply,
+    restrictNormalHom_inclusion_restrictNormalHom_inclusion]
+
 /-- An automorphism of the compositum that restricts to the identity on `K i` for every `i ∈ I`
 fixes every element of the compositum of those `K i`. -/
 theorem apply_eq_self_of_restrictNormalHomISupPi_eq_one {σ : Gal(↥(⨆ i, K i)/k)} {I : Set ι}

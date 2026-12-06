@@ -45,15 +45,6 @@ variable {k Ω ι : Type*} [Field k] [Field Ω] [Algebra k Ω]
 
 variable {K : ι → IntermediateField k Ω} [∀ i, Normal k (K i)]
 
-/-- The restrictions of an automorphism of the compositum `⨆ i, K i` to its members are
-compatible under restriction between members. -/
-theorem restrictNormalHom_inclusion_restrictNormalHomISupPi (τ : Gal(↥(⨆ i, K i)/k))
-    {i j : ι} (h : K i ≤ K j) :
-    (inclusion h).restrictNormalHom (restrictNormalHomISupPi K τ j) =
-      restrictNormalHomISupPi K τ i := by
-  rw [restrictNormalHomISupPi_apply, restrictNormalHomISupPi_apply,
-    restrictNormalHom_inclusion_restrictNormalHom_inclusion]
-
 /-- **Compatible automorphisms of a directed family glue.** If the normal subextensions `K i` of
 `Ω / k` form a directed family, a family of automorphisms `σ i` of the `K i` that is compatible
 under restriction is the family of restrictions of an automorphism of the compositum
