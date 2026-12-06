@@ -190,12 +190,11 @@ theorem exists_pos_forall_pi_mul_sq_mul_norm_fderiv_one_sq_le_of_small_energy
     have hsub : closedBall z₀ ρ ⊆ ball z₀ r := closedBall_subset_ball hρr
     have hsub' : ball z₀ ρ ⊆ ball z₀ r := ball_subset_closedBall.trans hsub
     -- The energy of the graph on `B_ρ(z₀)` is its area `π ρ²` plus the energy of `u`.
-    have hgE := setIntegral_norm_fderiv_toLp_prodMk_apply_sq (μ := volume) measurableSet_ball
-      (fun _ _ ↦ differentiableAt_fun_id) (fun y hy ↦ hdiff y (hsub' hy)) 1
-      (by simpa using integrableOn_const (μ := volume) (s := ball z₀ ρ) (C := (1 : ℝ)))
-      (hint.mono_set hsub')
-    simp only [fderiv_fun_id, ContinuousLinearMap.coe_id', id_eq, norm_one, one_pow,
-      setIntegral_const, smul_eq_mul, mul_one, Complex.volume_real_ball z₀ hρ] at hgE
+    have hgE : ∫ y in ball z₀ ρ, ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (w, u w)) y 1‖ ^ 2 =
+        π * ρ ^ 2 + ∫ y in ball z₀ ρ, ‖fderiv ℝ u y 1‖ ^ 2 := by
+      simpa only [one_smul, one_pow, one_mul, Complex.volume_real_ball z₀ hρ] using
+        setIntegral_norm_fderiv_toLp_smul_prodMk_sq 1 measurableSet_ball measure_ball_lt_top.ne
+          (fun y hy ↦ hdiff y (hsub' hy)) (hint.mono_set hsub')
     have hmono : ∫ y in ball z₀ ρ, ‖fderiv ℝ u y 1‖ ^ 2 ≤
         ∫ y in ball z₀ r, ‖fderiv ℝ u y 1‖ ^ 2 :=
       setIntegral_mono_set hint (ae_restrict_of_forall_mem measurableSet_ball
@@ -212,9 +211,10 @@ theorem exists_pos_forall_pi_mul_sq_mul_norm_fderiv_one_sq_le_of_small_energy
         (hCR y (hsub' hy)))
       (fun y hy ↦ ⟨hrD (hsub' hy), huK y (hsub' hy)⟩)
       (by rw [hgE]; linarith)
-    rw [hgE, norm_fderiv_toLp_prodMk_apply_sq differentiableAt_fun_id
-      (hdiff z₀ (mem_ball_self (hρ.trans_lt hρr))) 1] at h
-    simp only [fderiv_fun_id, ContinuousLinearMap.coe_id', id_eq, norm_one, one_pow] at h
+    have hz₀ : ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (w, u w)) z₀ 1‖ ^ 2 =
+        1 + ‖fderiv ℝ u z₀ 1‖ ^ 2 := by
+      simpa using norm_fderiv_toLp_smul_prodMk_sq 1 (hdiff z₀ (mem_ball_self (hρ.trans_lt hρr)))
+    rw [hgE, hz₀] at h
     linarith
   rcases hr.eq_or_lt with rfl | hr
   · simp
@@ -265,17 +265,15 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset
   have hvol : volume Ω < ⊤ := (measure_mono hΩD).trans_lt hD.measure_lt_top
   have hgint : ∀ k, IntegrableOn (fun y ↦ ‖fderiv ℝ (g k) y 1‖ ^ 2) Ω := fun k ↦
     ((integrableOn_const (C := (1 : ℝ)) hvol.ne).add (hint k)).congr_fun (fun y hy ↦ by
-      simpa using (norm_fderiv_toLp_prodMk_apply_sq differentiableAt_fun_id (hdiff k y hy) 1).symm)
+      simpa using (norm_fderiv_toLp_smul_prodMk_sq 1 (hdiff k y hy)).symm)
       hΩ.measurableSet
   -- On a subset of `Ω`, the energy of a graph is the area plus the energy of the map.
   have hsplit : ∀ k, ∀ S ⊆ Ω, MeasurableSet S →
       ∫ y in S, ‖fderiv ℝ (g k) y 1‖ ^ 2 = volume.real S + ∫ y in S, ‖fderiv ℝ (u k) y 1‖ ^ 2 := by
     intro k S hSΩ hS
-    rw [setIntegral_norm_fderiv_toLp_prodMk_apply_sq hS (fun _ _ ↦ differentiableAt_fun_id)
-      (fun y hy ↦ hdiff k y (hSΩ hy)) 1
-      (by simpa using integrableOn_const (C := (1 : ℝ)) ((measure_mono hSΩ).trans_lt hvol).ne)
-      ((hint k).mono_set hSΩ)]
-    simp
+    simpa only [one_smul, one_pow, one_mul] using
+      setIntegral_norm_fderiv_toLp_smul_prodMk_sq 1 hS ((measure_mono hSΩ).trans_lt hvol).ne
+        (fun y hy ↦ hdiff k y (hSΩ hy)) ((hint k).mono_set hSΩ)
   have hgE : ∀ k, ∫ y in Ω, ‖fderiv ℝ (g k) y 1‖ ^ 2 ≤ volume.real Ω + E := fun k ↦
     (hsplit k Ω subset_rfl hΩ.measurableSet).trans_le (by linarith [hE k])
   obtain ⟨φ, Z, w, hφ, hZΩ, -, hconc, hbd, hwcont, hwK, hlim⟩ := hconv hΩ
