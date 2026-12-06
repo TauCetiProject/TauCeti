@@ -32,7 +32,7 @@ one piece survives, of rank `binom(n, n) = 1`. When `P` has constant rank `r` th
 `⋀ʳ P` itself (`TauCeti.projectiveDeterminant_constantRank`).
 
 The determinant is functorial in isomorphisms, through the map of exterior algebras
-(`TauCeti.projectiveDeterminantCongr`), and it turns direct sums into tensor products: the wedge
+(`LinearEquiv.projectiveDeterminantCongr`), and it turns direct sums into tensor products: the wedge
 product `a ⊗ b ↦ a ∧ b` is an isomorphism
 
   `det P ⊗ det Q ≃ det (P × Q)`
@@ -40,8 +40,8 @@ product `a ⊗ b ↦ a ∧ b` is an isomorphism
 (`TauCeti.projectiveDeterminantProdEquiv`), the factor from `P` first. Over the locus where `P`
 and `Q` have ranks `i` and `j`, the module `P × Q` has rank `i + j`, and the wedge product
 `⋀ⁱ P ⊗ ⋀ʲ Q → ⋀ⁱ⁺ʲ (P × Q)` is onto there because every other summand of the exterior sum
-formula `⋀ⁿ (P × Q) ≅ ⨁ ⋀ˡ P ⊗ ⋀ⁿ⁻ˡ Q` vanishes over it. A surjection onto an invertible module is
-bijective.
+formula `⋀ⁿ (P × Q) ≅ ⨁ ⋀ˡ P ⊗ ⋀ⁿ⁻ˡ Q` vanishes over it. Both `det P ⊗ det Q` and `det (P × Q)`
+are invertible, and a surjective linear map between invertible modules is bijective.
 
 This is the ring-level determinant line of a finite projective module, the input for the
 determinant `K₀(R) → Pic(R)` and for determinant lines of perfect complexes.
@@ -51,7 +51,8 @@ determinant `K₀(R) → Pic(R)` and for determinant lines of perfect complexes.
 * `TauCeti.projectiveDeterminant R P`: the determinant `⨆ n, eₙ • ⋀ⁿ P` of `P`, an invertible
   `R`-module.
 * `TauCeti.projectiveDeterminantEquivPi`: the decomposition of `det P` into its rank pieces.
-* `TauCeti.projectiveDeterminantCongr`: the isomorphism of determinants induced by an isomorphism.
+* `LinearEquiv.projectiveDeterminantCongr`: the isomorphism of determinants induced by an
+  isomorphism.
 * `TauCeti.projectiveDeterminantProdEquiv`: the isomorphism `det P ⊗ det Q ≃ det (P × Q)`.
 
 ## Main results
@@ -268,48 +269,49 @@ section congr
 
 /-- The map of exterior algebras induced by an isomorphism carries the determinant into the
 determinant. -/
-theorem map_mem_projectiveDeterminant (f : P ≃ₗ[R] Q) {x : ExteriorAlgebra R P}
+theorem _root_.LinearEquiv.map_mem_projectiveDeterminant (f : P ≃ₗ[R] Q) {x : ExteriorAlgebra R P}
     (hx : x ∈ projectiveDeterminant R P) :
     ExteriorAlgebra.map (f : P →ₗ[R] Q) x ∈ projectiveDeterminant R Q := by
   rw [mem_projectiveDeterminant_iff] at hx ⊢
   intro n
-  rw [← rankIdempotent_eq_of_equiv f n, ← map_smul,
+  rw [← f.rankIdempotent_eq n, ← map_smul,
     ← exteriorPower.coe_map (n := n) (f : P →ₗ[R] Q) ⟨_, hx n⟩]
   exact Submodule.coe_mem _
 
 /-- The isomorphism of determinants `det P ≃ det Q` induced by an isomorphism `P ≃ Q`, the
 restriction of the map of exterior algebras. -/
-noncomputable def projectiveDeterminantCongr (f : P ≃ₗ[R] Q) :
+noncomputable def _root_.LinearEquiv.projectiveDeterminantCongr (f : P ≃ₗ[R] Q) :
     projectiveDeterminant R P ≃ₗ[R] projectiveDeterminant R Q :=
   .ofLinearMap ((ExteriorAlgebra.map (f : P →ₗ[R] Q)).toLinearMap.restrict
-      fun _ hx ↦ map_mem_projectiveDeterminant f hx)
+      fun _ hx ↦ f.map_mem_projectiveDeterminant hx)
     ((ExteriorAlgebra.map (f.symm : Q →ₗ[R] P)).toLinearMap.restrict
-      fun _ hx ↦ map_mem_projectiveDeterminant f.symm hx)
+      fun _ hx ↦ f.symm.map_mem_projectiveDeterminant hx)
     (LinearMap.ext fun x ↦ Subtype.ext <| (DFunLike.congr_fun (ExteriorAlgebra.map_comp_map
       (f.symm : Q →ₗ[R] P) (f : P →ₗ[R] Q)) (x : ExteriorAlgebra R Q)).trans (by simp))
     (LinearMap.ext fun x ↦ Subtype.ext <| (DFunLike.congr_fun (ExteriorAlgebra.map_comp_map
       (f : P →ₗ[R] Q) (f.symm : Q →ₗ[R] P)) (x : ExteriorAlgebra R P)).trans (by simp))
 
 @[simp]
-theorem coe_projectiveDeterminantCongr_apply (f : P ≃ₗ[R] Q) (x : projectiveDeterminant R P) :
-    (projectiveDeterminantCongr f x : ExteriorAlgebra R Q) =
+theorem _root_.LinearEquiv.coe_projectiveDeterminantCongr_apply (f : P ≃ₗ[R] Q)
+    (x : projectiveDeterminant R P) :
+    (f.projectiveDeterminantCongr x : ExteriorAlgebra R Q) =
       ExteriorAlgebra.map (f : P →ₗ[R] Q) x :=
   (rfl)
 
 @[simp]
-theorem projectiveDeterminantCongr_refl :
-    projectiveDeterminantCongr (LinearEquiv.refl R P) = LinearEquiv.refl R _ :=
+theorem _root_.LinearEquiv.projectiveDeterminantCongr_refl :
+    (LinearEquiv.refl R P).projectiveDeterminantCongr = LinearEquiv.refl R _ :=
   LinearEquiv.ext fun x ↦ Subtype.ext <| by simp
 
 @[simp]
-theorem projectiveDeterminantCongr_symm (f : P ≃ₗ[R] Q) :
-    (projectiveDeterminantCongr f).symm = projectiveDeterminantCongr f.symm :=
+theorem _root_.LinearEquiv.projectiveDeterminantCongr_symm (f : P ≃ₗ[R] Q) :
+    f.projectiveDeterminantCongr.symm = f.symm.projectiveDeterminantCongr :=
   (rfl)
 
-theorem projectiveDeterminantCongr_trans {Q' : Type*} [AddCommGroup Q'] [Module R Q']
-    [Module.Finite R Q'] [Module.Projective R Q'] (f : P ≃ₗ[R] Q) (g : Q ≃ₗ[R] Q') :
-    projectiveDeterminantCongr (f.trans g) =
-      (projectiveDeterminantCongr f).trans (projectiveDeterminantCongr g) :=
+theorem _root_.LinearEquiv.projectiveDeterminantCongr_trans {Q' : Type*} [AddCommGroup Q']
+    [Module R Q'] [Module.Finite R Q'] [Module.Projective R Q'] (f : P ≃ₗ[R] Q) (g : Q ≃ₗ[R] Q') :
+    (f.trans g).projectiveDeterminantCongr =
+      f.projectiveDeterminantCongr.trans g.projectiveDeterminantCongr :=
   LinearEquiv.ext fun x ↦ Subtype.ext <| by
     simp [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map]
 
