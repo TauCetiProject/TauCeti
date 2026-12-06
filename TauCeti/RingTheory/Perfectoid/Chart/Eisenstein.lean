@@ -46,15 +46,15 @@ variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (
   [IsAdicComplete (span {(p : A)}) A] [IsIntegralPerfectoid p A]
 
 /-- **Charts from Eisenstein polynomials.** When `A♭` is a domain and `E ∈ Λ[X]` is a monic
-Eisenstein polynomial at `(p)` of positive degree killed by `θ ∘ kisinMap` at a uniformizer
-`u ∈ A♭`, the Kisin map `Λ⟦X⟧ →+* W(A♭)` completes to a chart `c : Chart p A f` whose
-distinguished element `c.E = z ^ e * A(z) + p` is a unit multiple of `kisinMap E` and whose unit
-series satisfies `u.untilt ^ E.natDegree * θ(c.seriesMap c.unitSeries) = -p`. -/
+Eisenstein polynomial at `(p)` killed by `θ ∘ kisinMap` at a uniformizer `u ∈ A♭`, the Kisin map
+`Λ⟦X⟧ →+* W(A♭)` completes to a chart `c : Chart p A f` whose distinguished element
+`c.E = z ^ e * A(z) + p` is a unit multiple of `kisinMap E` and whose unit series satisfies
+`u.untilt ^ E.natDegree * θ(c.seriesMap c.unitSeries) = -p`. -/
 theorem exists_of_isEisensteinAt [IsDomain (PreTilt A p)] {f : ℕ} (hf : f ≠ 0)
     {u : PreTilt A p} [IsAdicComplete (span {u}) (PreTilt A p)]
     {E : (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))[X]}
     (hE : E.IsEisensteinAt (span {(p : WittVector p (frobeniusFixedSubring (PreTilt A p) p f))}))
-    (hmo : E.Monic) (hdeg : 0 < E.natDegree)
+    (hmo : E.Monic)
     (hroot : fontaineTheta A p
       (TauCeti.WittVector.kisinMap p (frobeniusFixedSubring (PreTilt A p) p f).subtype u
         (E : (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧)) = 0) :
@@ -64,6 +64,11 @@ theorem exists_of_isEisensteinAt [IsDomain (PreTilt A p)] {f : ℕ} (hf : f ≠ 
       c.uniformizer = u ∧ c.e = E.natDegree ∧
       c.E = (uE : WittVector p (PreTilt A p)) * c.seriesMap (E : _⟦X⟧) ∧
       u.untilt ^ E.natDegree * fontaineTheta A p (c.seriesMap c.unitSeries) = -(p : A) := by
+  have hdeg : 0 < E.natDegree := by
+    refine hmo.natDegree_pos.mpr fun h1 ↦ ?_
+    rw [h1, Polynomial.coe_one, map_one, map_one] at hroot
+    have := subsingleton_of_zero_eq_one hroot.symm
+    exact (Fact.out : ¬IsUnit (p : A)) (isUnit_of_subsingleton _)
   let _ : Field (frobeniusFixedSubring (PreTilt A p) p f) :=
     (TauCeti.isField_frobeniusFixedSubring (PreTilt A p) p hf).toField
   have := TauCeti.finite_frobeniusFixedSubring (PreTilt A p) p f hf
