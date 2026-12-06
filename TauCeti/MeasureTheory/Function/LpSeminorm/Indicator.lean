@@ -31,7 +31,9 @@ vanishing off `s` has the same `Lᵖ` seminorm as its indicator of `s`
 (`TauCeti.eLpNorm_eq_eLpNorm_indicator_of_forall_notMem`). If `w` vanishes off a measurable set
 `C` and is `ε`-close to `g` on `C`, then `‖w - g‖_p ≤ ε μ(C)^{1/p} + ‖1_{Cᶜ} g‖_p`
 (`TauCeti.eLpNorm_sub_le_of_forall_mem`): the error splits into a uniform error on `C` and the
-part of `g` that `w` does not see.
+part of `g` that `w` does not see. In the other direction, a function with `K ≤ ‖f‖` almost
+everywhere on a measurable set `s` of positive measure has `K μ(s)^{1/p} ≤ ‖f‖_p`, also for
+`p = ∞` (`TauCeti.mul_rpow_le_eLpNorm_of_ae_le`).
 
 Conversely, a bound `M` on the `Lᵖ` seminorms of the restrictions `1_{A k} f` to an exhausting
 sequence of measurable sets bounds `‖f‖_p` (`TauCeti.eLpNorm_le_of_forall_eLpNorm_indicator_le`).
@@ -116,6 +118,22 @@ theorem eLpNorm_eq_eLpNorm_indicator_of_forall_notMem {α ε : Type*} [Measurabl
     [TopologicalSpace ε] [Zero ε] [ENorm ε] {μ : Measure α} {f : α → ε} {s : Set α}
     (h : ∀ x ∉ s, f x = 0) (p : ℝ≥0∞) : eLpNorm f p μ = eLpNorm (s.indicator f) p μ := by
   rw [Set.indicator_eq_self.2 (Function.support_subset_iff'.2 h)]
+
+/-- **A lower bound on a set bounds the `Lᵖ` seminorm from below.** If `K ≤ ‖f x‖ₑ` for almost
+every `x` in a measurable set `s` with `μ s ≠ 0`, then `K μ(s)^{1/p} ≤ ‖f‖_p` for every `p ≠ 0`,
+including `p = ∞`, where the factor `μ(s)^{1/p}` is `1`. -/
+theorem mul_rpow_le_eLpNorm_of_ae_le {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε]
+    [ENorm ε] {μ : Measure α} {p : ℝ≥0∞} (hp : p ≠ 0) {s : Set α} (hs : MeasurableSet s)
+    (hμs : μ s ≠ 0) {K : ℝ≥0∞} {f : α → ε} (hf : ∀ᵐ x ∂μ, x ∈ s → K ≤ ‖f x‖ₑ) :
+    K * μ s ^ (1 / p.toReal) ≤ eLpNorm f p μ := by
+  calc K * μ s ^ (1 / p.toReal) = eLpNorm (s.indicator fun _ ↦ K) p μ := by
+        rw [eLpNorm_indicator_const' hs.nullMeasurableSet hμs hp, eNorm_eq_self]
+    _ ≤ eLpNorm f p μ := by
+        refine eLpNorm_mono_eNorm_ae (aestronglyMeasurable_const.indicator hs) ?_
+        filter_upwards [hf] with x hx
+        by_cases hxs : x ∈ s
+        · simpa [Set.indicator_of_mem hxs] using hx hxs
+        · simp [Set.indicator_of_notMem hxs]
 
 /-- If `w` vanishes outside a measurable set `C` and is `ε`-close to `g` on `C`, then the `Lᵖ`
 error `‖w - g‖_p` is at most the norm `ε μ(C)^{1/p}` of the uniform error on `C` plus the `Lᵖ`

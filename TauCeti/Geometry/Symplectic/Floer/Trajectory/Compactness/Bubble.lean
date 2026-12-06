@@ -280,15 +280,11 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_transl
   refine ⟨δ, hδ, κ, hκ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
   obtain ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, hbd, hv, hvper, hconv, hpt, hdconv, hvfl, hint_v, hδm,
     hm, hmE, hbub⟩ := hacc hu hper hfl hint hE
-  refine ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, hbd, hv, hvper, hconv, hpt, hdconv, hvfl, hint_v, hδm,
-    hm, hmE, fun z hz ↦ ?_⟩
-  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwm⟩ := hbub z hz
   -- The bubble is holomorphic for the frozen structure `J(z, ·)`, a smooth structure tamed by `ω`.
-  obtain ⟨J₀, hJJ₀⟩ := hJs z
-  obtain ⟨b, hbconv, hb, hbhol, hbS⟩ :=
-    hω.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq hωc (hJt z) hJJ₀ he
-      he_inj (hw.of_le (by simp)) hhol (hκ z) hκw hwm hwconv
-  exact ⟨ψ, c', ε, b, J₀, hψ, hε, hc', hε0, hbconv, hJJ₀, hb, hbhol, hbS⟩
+  exact ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, hbd, hv, hvper, hconv, hpt, hdconv, hvfl, hint_v, hδm,
+    hm, hmE, fun z hz ↦
+      hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc
+        (hJt z) (hJs z) he he_inj (hκ z) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩
 
 end OfEnds
 

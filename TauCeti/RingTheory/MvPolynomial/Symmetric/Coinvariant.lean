@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Polynomial.Vieta
 
 /-!
 # The symmetric coinvariant algebra
@@ -16,6 +19,14 @@ coefficient. Its quotient is the polynomial coinvariant algebra, over an arbitra
 ring. Constants embed in this quotient, and every symmetric polynomial becomes its constant
 coefficient. Polynomial divided differences preserve the ideal and hence act on the quotient.
 These descended operators give the coinvariant module for the nilHecke algebra.
+
+The coinvariant algebra is the base change of the polynomial ring along the augmentation of
+the symmetric polynomials. Accordingly, `PolynomialCoinvariant.basisOfSymmetric` sends a basis
+of the polynomial ring over the symmetric polynomials to a basis over the coefficients, made of
+the classes of the same vectors. Applied to the Artin monomial basis this gives
+`PolynomialCoinvariant.artinBasis`, so the coinvariant algebra in `n` variables is free of
+rank `n!` over every commutative ring. Each variable is nilpotent there, with `n`-th power zero,
+by the Vieta expansion of `∏ⱼ (t + Xⱼ)`.
 
 The comparison with the Hilbert ideal of the dual permutation representation is in
 `TauCeti.RepresentationTheory.SymmetricAlgebra.Coinvariant.Permutation`.
@@ -71,6 +82,26 @@ end MvPolynomial
 namespace TauCeti
 
 open MvPolynomial
+
+/-- The power of a variable by the number of variables lies in the symmetric augmentation
+ideal: substituting `-Xᵢ` for `t` in `∏ⱼ (t + Xⱼ) = ∑ₖ eₖ t^(n-k)` gives
+`(-Xᵢ)ⁿ = -∑_{k ≥ 1} eₖ (-Xᵢ)^(n-k)`. -/
+theorem X_pow_card_mem_symmetricAugmentationIdeal {R σ : Type*} [CommRing R] [Finite σ]
+    (i : σ) : X i ^ Nat.card σ ∈ symmetricAugmentationIdeal R σ := by
+  cases nonempty_fintype σ
+  set I := symmetricAugmentationIdeal R σ
+  have h := congrArg (Polynomial.evalRingHom (-X i : MvPolynomial σ R))
+    (prod_C_add_X_eq_sum_esymm R σ)
+  rw [map_prod, Finset.prod_eq_zero (Finset.mem_univ i) (by simp), map_sum,
+    Finset.sum_range_succ'] at h
+  simp only [Polynomial.coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C,
+    Polynomial.eval_pow, Polynomial.eval_X, esymm_zero, one_mul, Nat.sub_zero] at h
+  have hmem : (-X i) ^ Fintype.card σ ∈ I := by
+    rw [eq_neg_of_add_eq_zero_right h.symm]
+    refine I.neg_mem (I.sum_mem fun k _ ↦ I.mul_mem_right _ (Ideal.subset_span
+      ⟨esymm_isSymmetric σ R _, by simp⟩))
+  rw [Nat.card_eq_fintype_card, ← neg_neg (X i), neg_pow]
+  exact I.mul_mem_left _ hmem
 
 variable {R σ : Type*} [CommRing R] [DecidableEq σ] {i j : σ}
 
@@ -153,6 +184,139 @@ theorem algebraMap_injective : Function.Injective
 
 instance [Nontrivial R] : Nontrivial (PolynomialCoinvariant R σ) :=
   algebraMap_injective.nontrivial
+
+/-- A symmetric scalar acts on coinvariant classes through its constant coefficient. -/
+theorem mk_smul (s : symmetricSubalgebra σ R) (p : MvPolynomial σ R) :
+    mk R σ (s • p) = constantCoeff (s : MvPolynomial σ R) • mk R σ p := by
+  rw [Subalgebra.smul_def, smul_eq_mul, map_mul,
+    mk_of_isSymmetric ((mem_symmetricSubalgebra _).1 s.property), ← Algebra.smul_def]
+
+section Basis
+
+open Module
+
+variable {ι : Type*}
+
+/-- The coordinates of an element of the symmetric augmentation ideal, in any basis over the
+symmetric polynomials, have zero constant coefficient. -/
+private theorem constantCoeff_repr_eq_zero
+    (b : Basis ι (symmetricSubalgebra σ R) (MvPolynomial σ R)) {p : MvPolynomial σ R}
+    (hp : p ∈ symmetricAugmentationIdeal R σ) (i : ι) :
+    constantCoeff (b.repr p i : MvPolynomial σ R) = 0 := by
+  suffices h : ∀ q, constantCoeff (b.repr (q * p) i : MvPolynomial σ R) = 0 by
+    simpa using h 1
+  induction hp using Submodule.span_induction with
+  | mem g hg =>
+    intro q
+    have hq : q * g =
+        (⟨g, (mem_symmetricSubalgebra g).2 hg.1⟩ : symmetricSubalgebra σ R) • q := by
+      rw [Subalgebra.smul_def, smul_eq_mul, mul_comm]
+    simp [hq, hg.2]
+  | zero => simp
+  | add p₁ p₂ _ _ h₁ h₂ =>
+    intro q
+    simp [mul_add, h₁, h₂]
+  | smul a p _ h =>
+    intro q
+    rw [smul_eq_mul, ← mul_assoc]
+    exact h (q * a)
+
+private theorem linearIndependent_mk_basis
+    (b : Basis ι (symmetricSubalgebra σ R) (MvPolynomial σ R)) :
+    LinearIndependent R fun i ↦ mk R σ (b i) := by
+  rw [linearIndependent_iff']
+  intro s g hg i hi
+  have hmem : ∑ j ∈ s, g j • b j ∈ symmetricAugmentationIdeal R σ := by
+    simpa [← mk_eq_zero_iff, map_sum] using hg
+  have hrepr : b.repr (∑ j ∈ s, g j • b j) i = g i • 1 := by
+    simp only [map_sum, LinearMapClass.map_smul_of_tower b.repr, Basis.repr_self,
+      Finsupp.smul_single, Finset.sum_apply']
+    rw [Finset.sum_eq_single_of_mem i hi fun j _ hj ↦ Finsupp.single_eq_of_ne' hj,
+      Finsupp.single_eq_same]
+  have h := constantCoeff_repr_eq_zero b hmem i
+  rw [hrepr] at h
+  simpa using h
+
+private theorem span_mk_basis (b : Basis ι (symmetricSubalgebra σ R) (MvPolynomial σ R)) :
+    ⊤ ≤ Submodule.span R (Set.range fun i ↦ mk R σ (b i)) := by
+  rintro q -
+  obtain ⟨p, rfl⟩ := mk_surjective q
+  rw [← b.linearCombination_repr p, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  rw [mk_smul]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+
+/-- A basis of the polynomial ring over the symmetric polynomials descends to a basis of the
+coinvariant algebra over the coefficients. -/
+def basisOfSymmetric (b : Basis ι (symmetricSubalgebra σ R) (MvPolynomial σ R)) :
+    Basis ι R (PolynomialCoinvariant R σ) :=
+  .mk (linearIndependent_mk_basis b) (span_mk_basis b)
+
+/-- The descended basis vectors are the classes of the original basis vectors. -/
+@[simp]
+theorem basisOfSymmetric_apply (b : Basis ι (symmetricSubalgebra σ R) (MvPolynomial σ R))
+    (i : ι) : basisOfSymmetric b i = mk R σ (b i) :=
+  Basis.mk_apply _ _ _
+
+/-- The coordinates of a coinvariant class are the constant coefficients of the coordinates
+of any polynomial representative. -/
+@[simp]
+theorem basisOfSymmetric_repr_mk (b : Basis ι (symmetricSubalgebra σ R) (MvPolynomial σ R))
+    (p : MvPolynomial σ R) (i : ι) :
+    (basisOfSymmetric b).repr (mk R σ p) i = constantCoeff (b.repr p i : MvPolynomial σ R) := by
+  have hp : mk R σ p = Finsupp.linearCombination R (basisOfSymmetric b)
+      ((b.repr p).mapRange (fun s : symmetricSubalgebra σ R ↦ constantCoeff (s : MvPolynomial σ R))
+        (by simp)) := by
+    conv_lhs => rw [← b.linearCombination_repr p]
+    rw [Finsupp.linearCombination_apply, Finsupp.linearCombination_apply,
+      Finsupp.sum_mapRange_index (by simp), Finsupp.sum, Finsupp.sum, map_sum]
+    simp [mk_smul]
+  rw [hp, Basis.repr_linearCombination, Finsupp.mapRange_apply]
+
+end Basis
+
+section Finite
+
+variable (R σ) [Finite σ]
+
+/-- The Artin monomial basis of the coinvariant algebra over the coefficients: the classes of
+the Artin monomials in a chosen enumeration of the variables. -/
+def artinBasis : Module.Basis (ArtinExponent (Nat.card σ)) R (PolynomialCoinvariant R σ) :=
+  basisOfSymmetric (artinMonomialBasisOfEquiv R _ (Finite.equivFin σ).symm)
+
+/-- The Artin basis vector indexed by `a` is the class of the monomial with exponents `a i` in
+the enumerated variables. -/
+@[simp]
+theorem artinBasis_apply (a : ArtinExponent (Nat.card σ)) :
+    artinBasis R σ a = mk R σ (∏ i, X ((Finite.equivFin σ).symm i) ^ (a i : ℕ)) := by
+  rw [artinBasis, basisOfSymmetric_apply, artinMonomialBasisOfEquiv_apply]
+
+/-- The coinvariant algebra in finitely many variables is a free module over the
+coefficients. -/
+instance : Module.Free R (PolynomialCoinvariant R σ) :=
+  .of_basis (artinBasis R σ)
+
+/-- The coinvariant algebra in finitely many variables is a finite module over the
+coefficients. -/
+instance : Module.Finite R (PolynomialCoinvariant R σ) :=
+  .of_basis (artinBasis R σ)
+
+/-- Over a nonzero ring, the rank of the coinvariant algebra is the factorial of the number of
+variables. -/
+@[simp]
+theorem finrank_eq_factorial [Nontrivial R] :
+    Module.finrank R (PolynomialCoinvariant R σ) = (Nat.card σ).factorial := by
+  rw [Module.finrank_eq_card_basis (artinBasis R σ), card_artinExponent]
+
+variable {R σ}
+
+/-- Every variable is nilpotent in the coinvariant algebra: its power by the number of
+variables vanishes. -/
+theorem mk_X_pow_card_eq_zero (i : σ) : mk R σ (X i) ^ Nat.card σ = 0 := by
+  rw [← map_pow, mk_eq_zero_iff]
+  exact X_pow_card_mem_symmetricAugmentationIdeal i
+
+end Finite
 
 variable [DecidableEq σ] {i j : σ}
 
