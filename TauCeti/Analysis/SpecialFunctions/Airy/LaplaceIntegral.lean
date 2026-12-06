@@ -81,10 +81,10 @@ private theorem analyticOnNhd_integral_two_add_div :
     · convert (Real.GammaIntegral_convergent (by norm_num : (0 : ℝ) < 5 / 6)).mul_const
         ((2 * Real.sin (δ / 2)) ^ (-(1 / 6) : ℝ)) using 4
       norm_num
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t) w ⟨hw, hwδ⟩
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t) w ⟨_, hwδ⟩
       have h2 : 2 * Real.sin (δ / 2) ≤ ‖2 + (t : ℂ) / w‖ := by
         have h := sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ0.le
-          (by rw [abs_arg_ofReal_div hw ht]; exact hwδ.le) 2
+          (by rw [abs_arg_ofReal_div w ht]; exact hwδ.le) 2
         rw [add_comm]
         push_cast at h
         nlinarith [norm_nonneg ((t : ℂ) / w)]
