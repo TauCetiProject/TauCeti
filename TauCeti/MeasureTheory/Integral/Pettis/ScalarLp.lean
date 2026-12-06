@@ -62,6 +62,10 @@ with counting measure, have integrable scalar tests, but the functional `x' ↦ 
 * `TauCeti.weaklyIntegrable_smul_of_memLp`: `φ • f` is weakly integrable for `φ ∈ L^q(μ)`.
 * `TauCeti.pettisIntegrable_smul_of_weak_memLp`: `φ • f` is Pettis integrable for `φ ∈ L^q(μ)`.
 * `TauCeti.pettisIntegrable_of_weak_memLp`: on a finite measure space, `f` is Pettis integrable.
+* `TauCeti.pettisLpCLM_toLp`, `TauCeti.pettisLpCLM_toLp_indicator`,
+  `TauCeti.pettisLpCLM_indicatorConstLp`: its values at the class of `φ`, at the class of `𝟙_A φ`
+  and at the indicator of `A` are the Pettis integrals `pettisIntegral 𝕜 μ (φ • f)`,
+  `pettisIntegral 𝕜 (μ.restrict A) (φ • f)` and `pettisIntegral 𝕜 (μ.restrict A) f`.
 
 ## References
 
@@ -318,5 +322,40 @@ theorem pettisIntegrable_of_weak_memLp [IsFiniteMeasure μ] (hp : 1 < p)
   have : Fact (1 ≤ p) := ⟨hp.le⟩
   simpa using pettisIntegrable_smul_of_weak_memLp hp hf hfp
     (memLp_const (1 : 𝕜) : MemLp (fun _ ↦ (1 : 𝕜)) p.conjExponent μ)
+
+section Values
+
+variable [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] {hf : AEStronglyMeasurable f μ}
+  {hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ} {hq : q ≠ ∞}
+
+/-- The Pettis integral of `φ • f`, for `φ ∈ L^q(μ)`, is the value of the Pettis integration
+operator of `f` at the class of `φ`. -/
+theorem pettisLpCLM_toLp {φ : S → 𝕜} (hφ : MemLp φ q μ) :
+    pettisLpCLM f hf hfp hq (hφ.toLp φ) = pettisIntegral 𝕜 μ (φ • f) :=
+  ((pettisIntegrable_smul_of_weak_memLp ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).1
+    hq.lt_top) hf hfp hφ).pettisIntegral_eq_iff.2 fun x' ↦ by
+      rw [strongDual_apply_pettisLpCLM_toLp]
+      simp only [map_smul, smul_eq_mul]).symm
+
+/-- The value of the Pettis integration operator at the class of `𝟙_A φ`, for `φ ∈ L^q(μ)`, is
+the Pettis integral of `φ • f` over the measurable set `A`. -/
+theorem pettisLpCLM_toLp_indicator {φ : S → 𝕜} (hφ : MemLp φ q μ) {A : Set S}
+    (hA : MeasurableSet A) :
+    pettisLpCLM f hf hfp hq ((hφ.indicator hA.nullMeasurableSet).toLp _) =
+      pettisIntegral 𝕜 (μ.restrict A) (φ • f) :=
+  ((pettisIntegrable_smul_of_weak_memLp ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).1
+    hq.lt_top) hf.restrict (fun x' ↦ (hfp x').restrict A) (hφ.restrict A)).pettisIntegral_eq_iff.2
+      fun x' ↦ strongDual_apply_pettisLpCLM_toLp_indicator hφ hA x').symm
+
+/-- The value of the Pettis integration operator at the indicator of a measurable set `A` of
+finite measure is the Pettis integral of `f` over `A`. -/
+theorem pettisLpCLM_indicatorConstLp {A : Set S} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
+    pettisLpCLM f hf hfp hq (indicatorConstLp q hA hμA 1) = pettisIntegral 𝕜 (μ.restrict A) f :=
+  have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hμA
+  ((pettisIntegrable_of_weak_memLp ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).1
+    hq.lt_top) hf.restrict fun x' ↦ (hfp x').restrict A).pettisIntegral_eq_iff.2
+      fun x' ↦ strongDual_apply_pettisLpCLM_indicatorConstLp hA hμA x').symm
+
+end Values
 
 end TauCeti
