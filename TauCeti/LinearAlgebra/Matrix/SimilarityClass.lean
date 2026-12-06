@@ -740,15 +740,10 @@ theorem isUnit_rep_ofEnd_iff {k V : Type*} [Field k] [AddCommGroup V] [Module k 
     IsUnit (TauCeti.SimilarityClass.ofEnd f).rep ↔ IsUnit f := by
   obtain ⟨e, he⟩ := TauCeti.SimilarityClass.ofEnd_eq_iff.mp
     (TauCeti.SimilarityClass.ofEnd_rep (TauCeti.SimilarityClass.ofEnd f))
-  have hconj : f = e.conj (TauCeti.SimilarityClass.ofEnd f).rep := LinearMap.ext fun x ↦ by
-    have hx := (he (e.symm x)).symm
-    rw [e.apply_symm_apply] at hx
-    exact hx
-  refine ⟨fun h ↦ hconj ▸ h.map (LinearEquiv.conjRingEquiv e), fun h ↦ ?_⟩
-  rw [hconj] at h
-  have hmap := h.map (LinearEquiv.conjRingEquiv e).symm
-  rw [← (LinearEquiv.conjRingEquiv e).symm_apply_apply (TauCeti.SimilarityClass.ofEnd f).rep]
-  exact hmap
+  have hconj : f = LinearEquiv.conjRingEquiv e (TauCeti.SimilarityClass.ofEnd f).rep :=
+    LinearMap.ext fun x ↦ by
+      simpa [LinearEquiv.conj_apply] using (he (e.symm x)).symm
+  exact (isUnit_map_iff (LinearEquiv.conjRingEquiv e) _).symm.trans (by rw [← hconj])
 
 end Module.End
 
