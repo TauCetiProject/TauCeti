@@ -50,6 +50,8 @@ For `f = 2` and a product `M₁ × M₂`, the endomorphism `(v₁, v₂) ↦ (B 
 * `LinearMap.X_pow_finrank_mul_charpoly_prod_comp_snd_comp_fst`,
   `LinearMap.charpoly_prod_comp_snd_comp_fst`: the two-block form on a product.
 * `Matrix.expand_charpoly`: substituting `X ^ k` into `charpoly M` gives `det (X ^ k - M)`.
+* `Matrix.expand_charpoly_sq`: substituting `X ^ 2` into `charpoly (M ^ 2)` gives
+  `charpoly M * charpoly (-M)`.
 -/
 
 public section
@@ -115,6 +117,15 @@ theorem expand_charpoly (M : Matrix ι ι R) (k : ℕ) :
   congr 1
   ext i j
   by_cases h : i = j <;> simp [h]
+
+/-- Substituting `X ^ 2` into the characteristic polynomial of `M ^ 2` gives the product of the
+characteristic polynomials of `M` and `-M`: `det (X ^ 2 - M ^ 2) = det (X - M) * det (X + M)`. -/
+theorem expand_charpoly_sq (M : Matrix ι ι R) :
+    expand R 2 (M ^ 2).charpoly = M.charpoly * (-M).charpoly := by
+  have hc : Commute (scalar ι (X : R[X])) (M.map C) := scalar_commute _ (fun _ ↦ .all _ _) _
+  rw [expand_charpoly, charpoly, charpoly, ← det_mul, charmatrix, charmatrix,
+    RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, Matrix.map_neg _ fun _ ↦ C_neg,
+    sub_neg_eq_add, ← hc.mul_self_sub_mul_self_eq', sq M, sq (X : R[X]), Matrix.map_mul, map_mul]
 
 /-- The column operation used to compute the characteristic polynomial of a cyclic block matrix: the
 columns of the block at `a` are those of `∑ X ^ i M ^ (f - 1 - i)`, and the others those of `1`. -/
