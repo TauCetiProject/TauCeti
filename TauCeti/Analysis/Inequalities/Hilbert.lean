@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Inequalities.HomogeneousKernel
-import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Measure.IntegerSlabs
 
 /-!
 # Hilbert's inequality for integrals and series
@@ -35,7 +35,7 @@ summability hypothesis is needed.
 * `TauCeti.hilbert_tsum_le`: Hilbert's inequality for series with denominator `m + n + 1`
   (Hardy–Littlewood–Pólya, Theorem 323);
 * `TauCeti.hilbert_tsum_sharp`: the constant `π / sin (π / p)` of the series form is best
-  possible.
+  possible (Hardy–Littlewood–Pólya, Theorem 323).
 
 ## Method
 
@@ -54,11 +54,12 @@ recast in `ℝ≥0∞`; the column bound `rpow_mul_le_lintegral_hilbertTest` is 
 truncated slice estimate `CKMA.Hilbert.ofReal_pi_div_sin_le_lintegral_Ioo` in the file
 `CKMA/Analysis/Inequalities/Hilbert/Kernel.lean` of the same project.
 
-For series (Hardy–Littlewood–Pólya, p. 234) the sequences become the step functions equal to
-`aₘ` on `(m, m + 1]`; convexity of `t ↦ 1 / t`, through its tangent line at the centre of a cell,
-gives `1 / (m + n + 1) ≤ ∫ₘ^(m+1) ∫ₙ^(n+1) dy dx / (x + y)`, so the series is at most the
-integral form for the step functions, whose norms are those of the sequences. Conversely, the
-integral form for the test functions `x^(-1/p)`, `y^(-1/q)` on `[1, K]` is at most the series for
+For series (Hardy–Littlewood–Pólya, p. 234) the sequences become the step functions
+`TauCeti.stepOfSeq`, equal to `aₘ` on `(m, m + 1]`; convexity of `t ↦ 1 / t`, through its
+tangent line at the centre of a cell, gives
+`1 / (m + n + 1) ≤ ∫ₘ^(m+1) ∫ₙ^(n+1) dy dx / (x + y)`, so the series is at most the integral
+form for the step functions, whose norms are those of the sequences. Conversely, the integral form
+for the test functions `x^(-1/p)`, `y^(-1/q)` on `[1, K]` is at most the series for
 their values at the integers, whose norms raised to their exponents equal the harmonic number
 `H_K ≤ 1 + log K`, which gives the sharpness of the series form.
 
@@ -340,60 +341,6 @@ theorem hilbert_lintegral_sharp {p q : ℝ} (hpq : p.HolderConjugate q) {c : ℝ
 
 /-! ### Hilbert's inequality for series -/
 
-/-- The cell `(m, m + 1]` is the set where `⌈x⌉₊ = m + 1`. -/
-private theorem mem_Ioc_iff_ceil_eq {x : ℝ} {m : ℕ} :
-    x ∈ Ioc (m : ℝ) (m + 1) ↔ ⌈x⌉₊ = m + 1 := by
-  rw [Nat.ceil_eq_iff (by omega : m + 1 ≠ 0)]
-  simp only [Nat.add_sub_cancel, Nat.cast_add_one, mem_Ioc]
-
-/-- An integral over `(0, ∞)` is the sum of the integrals over the cells `(m, m + 1]`. -/
-private theorem setLIntegral_Ioi_eq_tsum_Ioc (f : ℝ → ℝ≥0∞) :
-    ∫⁻ x in Ioi 0, f x = ∑' m : ℕ, ∫⁻ x in Ioc (m : ℝ) (m + 1), f x := by
-  have hU : ⋃ m : ℕ, Ioc (m : ℝ) (m + 1) = Ioi 0 := by
-    ext x
-    simp only [mem_iUnion, mem_Ioc_iff_ceil_eq, mem_Ioi]
-    rw [← Nat.ceil_pos]
-    exact ⟨fun ⟨m, hm⟩ ↦ hm ▸ m.succ_pos, fun h ↦ ⟨⌈x⌉₊ - 1, (Nat.sub_add_cancel h).symm⟩⟩
-  have hd : Pairwise fun m n : ℕ ↦ Disjoint (Ioc (m : ℝ) (m + 1)) (Ioc (n : ℝ) (n + 1)) :=
-    fun m n hmn ↦
-    disjoint_left.2 fun x hm hn ↦ hmn <| by
-      rw [mem_Ioc_iff_ceil_eq] at hm hn
-      omega
-  rw [← hU, lintegral_iUnion (fun _ ↦ measurableSet_Ioc) hd]
-
-/-- An integral over `(0, ∞)` is at most the sum of the integrals over the cells `[m, m + 1)`. -/
-private theorem setLIntegral_Ioi_le_tsum_Ico (f : ℝ → ℝ≥0∞) :
-    ∫⁻ x in Ioi 0, f x ≤ ∑' m : ℕ, ∫⁻ x in Ico (m : ℝ) (m + 1), f x :=
-  (lintegral_mono_set fun (x : ℝ) (hx : x ∈ Ioi 0) ↦
-    mem_iUnion.2 ⟨⌊x⌋₊, mem_Ico.2 ⟨Nat.floor_le (le_of_lt hx), Nat.lt_floor_add_one x⟩⟩).trans
-      (lintegral_iUnion_le _ _)
-
-/-- `m + n + 1` in `ℝ≥0∞` as the image of the real number `m + n + 1`. -/
-private theorem natCast_add_natCast_add_one_eq_ofReal (m n : ℕ) :
-    (m : ℝ≥0∞) + n + 1 = ENNReal.ofReal (m + n + 1) := by
-  rw [ENNReal.ofReal_add (by positivity) zero_le_one, ENNReal.ofReal_add (by positivity)
-    (by positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast, ENNReal.ofReal_one]
-
-/-- The step function equal to `a m` on `(m, m + 1]`. -/
-private noncomputable def hilbertStep (a : ℕ → ℝ≥0∞) (x : ℝ) : ℝ≥0∞ := a (⌈x⌉₊ - 1)
-
-private theorem hilbertStep_of_mem {a : ℕ → ℝ≥0∞} {m : ℕ} {x : ℝ}
-    (hx : x ∈ Ioc (m : ℝ) (m + 1)) : hilbertStep a x = a m := by
-  rw [hilbertStep, mem_Ioc_iff_ceil_eq.1 hx, Nat.add_sub_cancel]
-
-private theorem measurable_hilbertStep (a : ℕ → ℝ≥0∞) : Measurable (hilbertStep a) :=
-  (measurable_from_nat (f := fun k ↦ a (k - 1))).comp Nat.measurable_ceil
-
-/-- The step function of `a` has `∫₀^∞ f^p = ∑ aₘ^p`. -/
-private theorem setLIntegral_hilbertStep_rpow (a : ℕ → ℝ≥0∞) (p : ℝ) :
-    ∫⁻ x in Ioi 0, hilbertStep a x ^ p = ∑' m, a m ^ p := by
-  rw [setLIntegral_Ioi_eq_tsum_Ioc]
-  refine tsum_congr fun m ↦ ?_
-  have h : ∫⁻ x in Ioc (m : ℝ) (m + 1), hilbertStep a x ^ p =
-      ∫⁻ _ in Ioc (m : ℝ) (m + 1), a m ^ p :=
-    setLIntegral_congr_fun measurableSet_Ioc fun x hx ↦ by rw [hilbertStep_of_mem hx]
-  rw [h, setLIntegral_const, Real.volume_Ioc, add_sub_cancel_left, ENNReal.ofReal_one, mul_one]
-
 /-- Convexity of `t ↦ 1 / t` on a cell of length one:
 `1 / (d + s + 1/2) ≤ ∫ₛ^(s+1) dy / (d + y)`, by the tangent line at `d + s + 1/2` when
 `0 ≤ d + s`; otherwise the kernel is `∞` on a subinterval and the right side is `∞`. -/
@@ -435,17 +382,19 @@ exponents `p` and `q`,
 theorem hilbert_tsum_le {p q : ℝ} (hpq : p.HolderConjugate q) (a b : ℕ → ℝ≥0∞) :
     ∑' m : ℕ, ∑' n : ℕ, a m * b n / ((m : ℝ≥0∞) + n + 1) ≤
       ENNReal.ofReal (π / Real.sin (π / p)) * (∑' m, a m ^ p) ^ p⁻¹ * (∑' n, b n ^ q) ^ q⁻¹ := by
-  rw [← setLIntegral_hilbertStep_rpow a p, ← setLIntegral_hilbertStep_rpow b q]
-  refine le_trans ?_ (hilbert_lintegral_le hpq (measurable_hilbertStep a).aemeasurable
-    (measurable_hilbertStep b).aemeasurable)
+  rw [← setLIntegral_Ioi_stepOfSeq a (· ^ p), ← setLIntegral_Ioi_stepOfSeq b (· ^ q)]
+  refine le_trans ?_ (hilbert_lintegral_le hpq (measurable_stepOfSeq a).aemeasurable
+    (measurable_stepOfSeq b).aemeasurable)
   rw [setLIntegral_Ioi_eq_tsum_Ioc]
   refine tsum_le_tsum fun m ↦ ?_
   calc ∑' n, a m * b n / ((m : ℝ≥0∞) + n + 1)
       ≤ ∑' n, ∫⁻ x in Ioc (m : ℝ) (m + 1), a m * b n * (ENNReal.ofReal (n + 1 / 2 + x))⁻¹ := by
         refine tsum_le_tsum fun n ↦ ?_
-        rw [lintegral_const_mul _ (by fun_prop), div_eq_mul_inv,
-          natCast_add_natCast_add_one_eq_ofReal,
-          show (m : ℝ) + n + 1 = n + 1 / 2 + m + 1 / 2 by ring]
+        have hmn : (m : ℝ≥0∞) + n + 1 = ENNReal.ofReal (n + 1 / 2 + m + 1 / 2) :=
+          calc (m : ℝ≥0∞) + n + 1 = ENNReal.ofReal (m + n + 1) := by
+                exact_mod_cast (ENNReal.ofReal_natCast (m + n + 1)).symm
+            _ = _ := by ring_nf
+        rw [lintegral_const_mul _ (by fun_prop), div_eq_mul_inv, hmn]
         exact mul_le_mul_right (inv_ofReal_le_setLIntegral_Ioc _ _) _
     _ = ∫⁻ x in Ioc (m : ℝ) (m + 1), ∑' n, a m * b n * (ENNReal.ofReal (n + 1 / 2 + x))⁻¹ :=
         (lintegral_tsum fun n ↦ by fun_prop).symm
@@ -460,7 +409,7 @@ theorem hilbert_tsum_le {p q : ℝ} (hpq : p.HolderConjugate q) (a b : ℕ → �
     _ = ∫⁻ y in Ioc (n : ℝ) (n + 1), a m * b n * (ENNReal.ofReal (x + y))⁻¹ :=
         (lintegral_const_mul _ (by fun_prop)).symm
     _ = _ := setLIntegral_congr_fun measurableSet_Ioc fun y hy ↦ by
-        rw [hilbertStep_of_mem hx, hilbertStep_of_mem hy, div_eq_mul_inv]
+        rw [stepOfSeq_of_mem hx, stepOfSeq_of_mem hy, div_eq_mul_inv]
 
 /-- On the cell `[m, m + 1)` the test function `x^(-r)` on `[1, N]` is at most its value at `m`. -/
 private theorem hilbertTest_le_of_mem_Ico {N r x : ℝ} {m : ℕ} (hr : 0 ≤ r)
@@ -486,17 +435,15 @@ private theorem lintegral_hilbertTest_le_tsum (N r s : ℝ) (hr : 0 ≤ r) (hs :
   calc _ ≤ ∑' m : ℕ, ∑' n : ℕ,
         hilbertTest N r m * hilbertTest N s n / ENNReal.ofReal (m + n) := by
         refine (setLIntegral_Ioi_le_tsum_Ico _).trans (tsum_le_tsum fun m ↦ ?_)
-        have hvol (c : ℝ≥0∞) (k : ℕ) : ∫⁻ _ in Ico (k : ℝ) (k + 1), c = c := by
-          rw [setLIntegral_const, Real.volume_Ico, add_sub_cancel_left, ENNReal.ofReal_one,
-            mul_one]
         calc _ ≤ ∫⁻ _ in Ico (m : ℝ) (m + 1), ∑' n : ℕ,
               hilbertTest N r m * hilbertTest N s n / ENNReal.ofReal (m + n) :=
             setLIntegral_mono' measurableSet_Ico fun x hx ↦
               (setLIntegral_Ioi_le_tsum_Ico _).trans (tsum_le_tsum fun n ↦
                 (setLIntegral_mono' measurableSet_Ico fun y hy ↦ ENNReal.div_le_div
                   (mul_le_mul' (hilbertTest_le_of_mem_Ico hr hx) (hilbertTest_le_of_mem_Ico hs hy))
-                  (ENNReal.ofReal_le_ofReal (add_le_add hx.1 hy.1))).trans_eq (hvol _ n))
-          _ = _ := hvol _ m
+                  (ENNReal.ofReal_le_ofReal (add_le_add hx.1 hy.1))).trans_eq
+                  (setLIntegral_Ico_add_one_const _ _))
+          _ = _ := setLIntegral_Ico_add_one_const _ _
     _ = ∑' m : ℕ, ∑' n : ℕ, hilbertTest N r (m + 1) * hilbertTest N s (n + 1) /
           ENNReal.ofReal (m + n + 2) := by
         rw [tsum_eq_zero_add' CompleteLattice.summable]
@@ -509,7 +456,9 @@ private theorem lintegral_hilbertTest_le_tsum (N r s : ℝ) (hr : 0 ≤ r) (hs :
         ring_nf
     _ ≤ _ := by
         refine tsum_le_tsum fun m ↦ tsum_le_tsum fun n ↦ ENNReal.div_le_div_left ?_ _
-        rw [natCast_add_natCast_add_one_eq_ofReal]
+        have hmn : (m : ℝ≥0∞) + n + 1 = ENNReal.ofReal (m + n + 1) := by
+          exact_mod_cast (ENNReal.ofReal_natCast (m + n + 1)).symm
+        rw [hmn]
         exact ENNReal.ofReal_le_ofReal (by linarith)
 
 /-- The `r`-th powers of the test sequence `(m + 1)^(-1/r)` for `m + 1 ≤ K` sum to the harmonic
@@ -521,14 +470,14 @@ private theorem tsum_hilbertTest_rpow (K : ℕ) {r : ℝ} (hr : 0 < r) :
   rw [tsum_eq_sum (s := Finset.range K) fun m hm ↦ indicator_of_notMem (fun hK ↦ ?_) _]
   · rw [Finset.sum_congr rfl fun m hm ↦ indicator_of_mem (mem_Icc.2
         ⟨le_add_of_nonneg_left m.cast_nonneg, by exact_mod_cast Finset.mem_range.1 hm⟩) _,
-      ← ENNReal.ofReal_sum_of_nonneg fun m _ ↦ by positivity, harmonic]
-    push_cast
-    rfl
+      ← ENNReal.ofReal_sum_of_nonneg fun m _ ↦ by positivity]
+    simp only [harmonic, Rat.cast_sum, Rat.cast_inv, Nat.cast_add_one, Rat.cast_add,
+      Rat.cast_natCast, Rat.cast_one]
   · have : (K : ℝ) ≤ m := by exact_mod_cast not_lt.1 (Finset.mem_range.not.1 hm)
     linarith [hK.2]
 
 /-- **The constant of Hilbert's inequality for series is best possible**
-(Hardy–Littlewood–Pólya, Theorem 317): for conjugate exponents `p` and `q` and every
+(Hardy–Littlewood–Pólya, Theorem 323 and p. 234): for conjugate exponents `p` and `q` and every
 `c < π / sin (π / p)` there are sequences `a`, `b` with `∑ aₘ^p` and `∑ bₙ^q` finite such that
 `c ‖a‖_p ‖b‖_q < ∑ₘ ∑ₙ aₘ bₙ / (m + n + 1)`. -/
 theorem hilbert_tsum_sharp {p q : ℝ} (hpq : p.HolderConjugate q) {c : ℝ≥0∞}
