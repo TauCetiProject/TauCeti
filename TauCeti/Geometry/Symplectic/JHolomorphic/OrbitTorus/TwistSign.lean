@@ -400,16 +400,12 @@ theorem torusTwistSign_ne_zero_of_det_one_sub_pow_ne_zero (hp : 1 < p) (hp_top :
     (χ : Λ →+ ZMod 2) : torusTwistSign A hν hμ hp hp_top χ ≠ 0 := by
   refine (forall_torusTwistSign_ne_zero_iff A hν hμ hp hp_top hℓ hd hS hS1 hper hνμ hk hn a e he₁
     he₂).2 ?_ χ
-  have hsq := orbitTorusTwistSign_sq_zero (LinearMap.toMatrix basisOneI basisOneI
-        ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
-          ℂ →ₗ[ℝ] ℂ) ^ n)
-  rw [orbitTorusTwistSign_zero, orbitTorusTwistSign_zero, ← pow_mul, mul_comm n 2] at hsq
-  have hne : SignType.sign (1 - LinearMap.toMatrix basisOneI basisOneI
-        ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
-          ℂ →ₗ[ℝ] ℂ) ^ (2 * n)).det ≠ 0 := sign_ne_zero.2 hdet
-  rw [hsq] at hne
-  obtain ⟨h₁, h₂⟩ := mul_ne_zero_iff.1 hne
-  exact ⟨sign_ne_zero.1 h₁, sign_ne_zero.1 h₂⟩
+  set Q := LinearMap.toMatrix basisOneI basisOneI
+    ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+      ℂ →ₗ[ℝ] ℂ)
+  rw [pow_mul', show 1 - (Q ^ n) ^ 2 = (1 - Q ^ n) * (1 + Q ^ n) by noncomm_ring,
+    Matrix.det_mul] at hdet
+  exact mul_ne_zero_iff.1 hdet
 
 /-- **The twisted signs of an orbit torus and of its covers along the circle are `+`.** Under the
 hypotheses of `TauCeti.torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero`, let the sign
