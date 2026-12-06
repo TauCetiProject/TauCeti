@@ -93,45 +93,6 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
   [∀ x, ContinuousSMul 𝕜 (V x)] [FiberBundle F V] [VectorBundle 𝕜 F V] {r k : ℕ}
 
-omit [I.Boundaryless] in
-/-- Symmetrizing a multilinear map on `TₓM` with values in `Vₓ` and reading it in the
-trivialization of `V` at `x` is symmetrizing its reading, a multilinear map on the model space
-`E` (which is `TₓM` by definition). -/
-private theorem symmetrize_continuousLinearMapAt_comp (x : M)
-    (A : ContinuousMultilinearMap 𝕜 (fun _ : Fin r ↦ TangentSpace I x) (V x)) :
-    ContinuousMultilinearMap.symmetrize 𝕜 (Fin r) E F
-        (((trivializationAt F V x).continuousLinearMapAt 𝕜 x).compContinuousMultilinearMap A) =
-      ((trivializationAt F V x).continuousLinearMapAt 𝕜 x).compContinuousMultilinearMap
-        (ContinuousMultilinearMap.symmetrize 𝕜 (Fin r) (TangentSpace I x) (V x) A) :=
-  ContinuousMultilinearMap.symmetrize_compContinuousMultilinearMap _ A
-
-/-- `ofTop A` only depends on the symmetrization of `A`. -/
-@[simp]
-theorem ofTop_symmetrize [IsManifold I r M] [ContMDiffVectorBundle r F V I] (x : M)
-    (A : ContinuousMultilinearMap 𝕜 (fun _ : Fin r ↦ TangentSpace I x) (V x)) :
-    ofTop I F V r x (ContinuousMultilinearMap.symmetrize 𝕜 (Fin r) _ _ A) = ofTop I F V r x A := by
-  rw [ofTop_apply, ofTop_apply]
-  -- After unfolding, `symmetrize A` is read as a multilinear map on `E`; `rw` cannot see through
-  -- this, so the two steps are chained by `exact`.
-  exact (congrArg (SymmetricJet.ofTop 𝕜 E F r)
-    (symmetrize_continuousLinearMapAt_comp x A).symm).trans (SymmetricJet.ofTop_symmetrize _)
-
-/-- On symmetric maps, `ofTop` is injective. -/
-theorem ofTop_eq_zero_iff_of_mem_symmetric [IsManifold I r M] [ContMDiffVectorBundle r F V I]
-    {x : M} {A : ContinuousMultilinearMap 𝕜 (fun _ : Fin r ↦ TangentSpace I x) (V x)}
-    (hA : A ∈ ContinuousMultilinearMap.symmetric 𝕜 (TangentSpace I x) (V x) (Fin r)) :
-    ofTop I F V r x A = 0 ↔ A = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ map_zero _⟩
-  rw [ofTop_eq_zero_iff, symmetrize_continuousLinearMapAt_comp,
-    ContinuousMultilinearMap.symmetrize_eq_self_iff.2 hA] at h
-  -- `A` vanishes since its reading in the trivialization at `x` does.
-  ext v
-  have hv : (trivializationAt F V x).continuousLinearEquivAt 𝕜 x
-      (mem_baseSet_trivializationAt F V x) (A v) = 0 := by
-    rw [Trivialization.coe_continuousLinearEquivAt_eq]
-    exact congrArg (fun B : ContinuousMultilinearMap 𝕜 (fun _ : Fin r ↦ E) F ↦ B v) h
-  exact (map_eq_zero_iff _ (ContinuousLinearEquiv.injective _)).1 hv
-
 variable [IsManifold I (k + 1 : ℕ) M] [ContMDiffVectorBundle (k + 1 : ℕ) F V I]
   [IsManifold I k M] [ContMDiffVectorBundle k F V I]
 
@@ -216,8 +177,12 @@ theorem coe_topJetEquiv_apply (x : M)
         (SymmetricJet.toJets 𝕜 E F (k + 1) (j : JetBundle I F V (k + 1) x) (Fin.last (k + 1))) := by
   set A := topJetEquiv I F V k x j
   conv_rhs => rw [← ofTop_topJetEquiv x j]
-  rw [toJets_ofTop_last, symmetrize_continuousLinearMapAt_comp,
-    ContinuousMultilinearMap.symmetrize_eq_self_iff.2 A.property]
+  rw [toJets_ofTop_last]
+  -- After `toJets_ofTop_last`, `A` is read as a multilinear map on `E`; `rw` cannot see through
+  -- this, so symmetrization is moved past the trivialization by `Eq.trans`.
+  refine Eq.trans ?_ (congrArg ((trivializationAt F V x).symmL 𝕜 x).compContinuousMultilinearMap
+    (ContinuousMultilinearMap.symmetrize_compContinuousMultilinearMap _ A.val).symm)
+  rw [ContinuousMultilinearMap.symmetrize_eq_self_iff.2 A.property]
   ext v
   exact ((trivializationAt F V x).symmL_continuousLinearMapAt
     (mem_baseSet_trivializationAt F V x) _).symm
@@ -379,19 +344,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **The top component of the jet of a product of functions vanishing at a point.** If
 `f₁, …, f_{k+1}` are smooth functions vanishing at `x` and `t` is a smooth section, the
-`(k+1)`-jet of `f₁ ⋯ f_{k+1} t` at `x` is a top-order jet, and its top component is the symmetric
+`(k+1)`-jet of `f₁ ⋯ f_{k+1} t` at `x` is a top-order jet
+(`TauCeti.JetBundle.jet_prod_smul_mem_ker_truncate`), and its top component is the symmetric
 tensor `(k+1)! • Sym(dₓf₁ ⊗ ⋯ ⊗ dₓf_{k+1}) ⊗ t(x)`, the sum over all permutations `σ` of the
 multilinear maps `(v₁, …, v_{k+1}) ↦ dₓf_{σ 1}(v₁) ⋯ dₓf_{σ (k+1)}(v_{k+1}) t(x)`. -/
 theorem coe_topJetEquiv_jet_prod_smul {x : M} (f : Fin (k + 1) → C^∞⟮I, M; ℝ⟯)
-    (hf : ∀ i, f i x = 0) (t : Cₛ^∞⟮I; F, V⟯)
-    (h : jet I F (k + 1) (fun y ↦ (∏ i, f i y) • t y) x ∈
-      (truncate (I := I) (F := F) (V := V) (Nat.le_add_right k 1) x).ker) :
-    (topJetEquiv I F V k x ⟨_, h⟩ :
+    (hf : ∀ i, f i x = 0) (t : Cₛ^∞⟮I; F, V⟯) :
+    (topJetEquiv I F V k x ⟨_, jet_prod_smul_mem_ker_truncate f hf t⟩ :
         ContinuousMultilinearMap ℝ (fun _ : Fin (k + 1) ↦ TangentSpace I x) (V x)) =
       (k + 1).factorial • ContinuousMultilinearMap.symmetrize ℝ (Fin (k + 1)) _ _
         ((ContinuousMultilinearMap.mkPiRing ℝ (Fin (k + 1)) (t x)).compContinuousLinearMap
           fun i ↦ mvfderiv I (f i) x) := by
-  have hj : (⟨_, h⟩ : (truncate (I := I) (F := F) (V := V) (Nat.le_add_right k 1) x).ker) =
+  have hj : (⟨_, jet_prod_smul_mem_ker_truncate f hf t⟩ :
+      (truncate (I := I) (F := F) (V := V) (Nat.le_add_right k 1) x).ker) =
       ⟨_, truncate_ofTop (Nat.lt_succ_self k) x ((k + 1).factorial •
         (ContinuousMultilinearMap.mkPiRing ℝ (Fin (k + 1)) (t x)).compContinuousLinearMap
           fun i ↦ mvfderiv I (f i) x)⟩ :=
