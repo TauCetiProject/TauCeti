@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
+import TauCeti.LinearAlgebra.Alternating.Conormal
 
 /-!
 # Forms invariant under a Lie group action
@@ -145,7 +146,6 @@ theorem mpullback_smul_apply_eq_mpullback_apply {α : RoughForm I' M F k} {γ : 
       v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent (γ p • f p) →
         α (γ p • f p) v = 0) :
     mpullback J I' (fun q ↦ γ q • f q) α p = mpullback J I' f α p := by
-  classical
   have hA : MDifferentiableAt (I.prod I') I' (fun x : G × M ↦ x.1 • x.2) (γ p, f p) :=
     (ContMDiffSMul.contMDiff_smul (I := I) (I' := I') (n := ∞)).mdifferentiableAt (by simp)
   -- The differential of `q ↦ γ q • f q` is an orbit direction, from `dγ`, plus the image of `df`
@@ -153,6 +153,8 @@ theorem mpullback_smul_apply_eq_mpullback_apply {α : RoughForm I' M F k} {γ : 
   have hd (w : TangentSpace J p) : mfderiv J I' (fun q ↦ γ q • f q) p w =
       mfderiv I' I' (γ p • ·) (f p) (mfderiv J I' f p w) +
         mfderiv I I' (· • f p) (γ p) (mfderiv J I γ p w) := by
+    -- Write the map as the action composed with `q ↦ (γ q, f q)`, the form the chain rule
+    -- `mfderiv_comp_apply` matches; the two agree by unfolding the composition.
     rw [show (fun q ↦ γ q • f q) = (fun x : G × M ↦ x.1 • x.2) ∘ fun q ↦ (γ q, f q) from rfl,
       mfderiv_comp_apply p hA (hγ.prodMk hf), mfderiv_prodMk hγ hf, add_comm]
     exact mfderiv_prod_eq_add_apply hA
@@ -161,16 +163,12 @@ theorem mpullback_smul_apply_eq_mpullback_apply {α : RoughForm I' M F k} {γ : 
     rw [← range_mfderiv_smul_const]
     exact LinearMap.mem_range_self _ _
   ext v
-  rw [mpullback_apply, mpullback_apply]
-  simp_rw [hd]
-  -- Expanding by multilinearity, every term with an orbit direction among its arguments
-  -- vanishes; the remaining term is computed by the invariance of `α`.
-  rw [← Pi.add_def, ContinuousAlternatingMap.map_add_univ, Finset.sum_eq_single Finset.univ,
-    Finset.piecewise_univ, ← mpullback_apply, hinv]
-  · intro s _ hs
-    obtain ⟨j, hj⟩ := Finset.exists_of_ssubset (Finset.ssubset_univ_iff.2 hs)
-    exact hvert _ j (by rw [Finset.piecewise_eq_of_notMem _ _ _ hj.2]; exact hmem (v j))
-  · exact fun h ↦ (h (Finset.mem_univ _)).elim
+  -- Each argument differs from its image under `d(γ p • ·)` by an orbit direction, which `α`
+  -- does not see; the remaining value is computed by the invariance of `α`.
+  rw [mpullback_apply, mpullback_apply, ← hinv, mpullback_apply]
+  exact Submodule.conormalForms_apply_eq_of_sub_mem
+    (α := (α (γ p • f p)).toAlternatingMap) (Submodule.mem_conormalForms.2 hvert)
+    fun j ↦ by rw [hd, add_sub_cancel_left]; exact hmem (v j)
 
 variable [IsManifold J 1 P]
 

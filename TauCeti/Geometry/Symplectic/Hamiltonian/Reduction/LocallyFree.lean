@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
 
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
-import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Manifold.GroupAction.Slice.Chart
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Topology.Algebra.GroupAction.SliceChart
@@ -74,10 +73,11 @@ of the second slice back to that of the first
 (`exists_contMDiffAt_smul_eq_slice_and_mpullback_mpullback_eq`, in the same namespace). The
 transition is not given by a single element of `G_c`: since `γ` varies, the differential of
 `v ↦ γ v • s₁ v` has an extra orbit direction of `G_c`, which the level form does not see, since
-`σ(ξ_M, u) = ⟨dμ u, ξ⟩` vanishes for `u` tangent to the level
-(`mpullback_mpullback_apply_eq_of_smul_eq`, through
-`TauCeti.mpullback_smul_apply_eq_mpullback_apply`). Neither statement uses the nondegeneracy of
-`σ`.
+`σ(ξ_M, u) = ⟨dμ u, ξ⟩` vanishes for `u` tangent to the level. This compatibility holds for any
+maps into an arbitrary regular level
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_mpullback_apply_eq_of_smul_eq`, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace`). Neither statement uses the
+nondegeneracy of `σ`.
 
 ## Main results
 
@@ -87,11 +87,6 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
   transverse to the orbits.
 * `exists_slice_isSymplectic_mpullback`: at a locally free point, a finite-isotropy slice on which
   the level form pulls back to a symplectic form invariant under the stabilizer.
-* `mpullback_coe_apply_eq_zero_of_mem_orbitTangent`: the level form vanishes on the orbit
-  directions of `G_c`, with no nondegeneracy assumption.
-* `mpullback_mpullback_apply_eq_of_smul_eq`: a transition `φ` between maps into the level, with
-  `γ v • s₁ v = s₂ (φ v)` for a map `γ` to `G_c`, pulls the level form along `s₂` back to the level
-  form along `s₁`.
 * `exists_contMDiffAt_smul_eq_slice_and_mpullback_mpullback_eq`: the transitions into a slice
   through a given element of `G_c`, smooth and unique up to the stabilizer of the slice, preserve
   the level form.
@@ -311,112 +306,6 @@ theorem exists_slice_isSymplectic_mpullback [ProperSMul G M] (hσ : σ.IsSymplec
 /-! ### Transitions between slices -/
 
 omit [FiniteDimensional ℝ F] in
-/-- **The level form vanishes on the stabilizer orbit directions.** The level form `i^* σ`, for
-the inclusion `i` of the regular level `μ⁻¹(c)`, vanishes at `z` as soon as one of its arguments
-is an orbit direction of the coadjoint stabilizer `G_c`. No nondegeneracy of `σ` is assumed;
-where `σ` is nondegenerate these directions are exactly the null directions of `i^* σ`
-(`ker_bilinFormAt_mpullback_coe_levelSubMulAction`). -/
-theorem mpullback_coe_apply_eq_zero_of_mem_orbitTangent (z : h.levelSubMulAction c) :
-    letI := d.chartedSpace
-    letI := h.levelSubMulActionChartedSpace c hreg hn
-    haveI := d.finiteDimensional
-    haveI := d.lieGroup
-    haveI := h.isManifold_levelSubMulAction hreg hn
-    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
-      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
-    ∀ (v : Fin 2 → TangentSpace 𝓘(ℝ, Fin n → ℝ) z) (j : Fin 2),
-      v j ∈ (InfinitesimalAction.fundamental 𝓘(ℝ, F)
-          ((Lie.coadjointRepresentation ℝ I G).stabilizer c) 𝓘(ℝ, Fin n → ℝ)
-          (h.levelSubMulAction c)).orbitTangent z →
-        mpullback 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) σ.val z v = 0 := by
-  let := d.chartedSpace
-  have := d.finiteDimensional
-  have := d.lieGroup
-  let := h.levelSubMulActionChartedSpace c hreg hn
-  have := h.isManifold_levelSubMulAction hreg hn
-  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
-  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
-  intro v j hj
-  set di := mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z
-  -- The image of `v j` is a fundamental vector `ξ_M(z)`.
-  obtain ⟨ξ, -, hξ⟩ : di (v j) ∈ (lieAnnihilator ℝ (GroupLieAlgebra I G) c).toSubmodule.map
-      ((InfinitesimalAction.fundamental I G I' M).eval z) := by
-    rw [← h.map_mfderiv_coe_orbitTangent_levelSubMulAction hreg hn d z]
-    exact ⟨v j, hj, rfl⟩
-  -- Pairing `ξ_M(z)` with a vector tangent to the level gives zero.
-  have hpair (i : Fin 2) : SmoothBundleForm.eval₂ σ (z : M) (di (v j)) (di (v i)) = 0 := by
-    rw [← hξ, InfinitesimalAction.eval_apply, ← h.differential_apply_eq_eval₂]
-    exact LinearMap.congr_fun
-      ((h.range_mfderiv_coe_levelSubMulAction hreg hn z).le ⟨v i, rfl⟩) ξ
-  rw [mpullback_apply, show (fun i ↦ di (v i)) = ![di (v 0), di (v 1)] from
-    funext fun i ↦ by fin_cases i <;> rfl, ← SmoothBundleForm.eval₂_apply]
-  fin_cases j
-  · exact hpair 1
-  · rw [SmoothBundleForm.eval₂_swap]
-    exact neg_eq_zero.2 (hpair 0)
-
-omit [FiniteDimensional ℝ F] in
-/-- **Slice transitions preserve the level form.** Let `G` act smoothly on `M` preserving the
-two-form `σ`, with equivariant moment map `μ` and regular value `c`, and let `s₁ : P₁ → μ⁻¹(c)` and
-`s₂ : P₂ → μ⁻¹(c)` be maps into the level, such as two slices through points of one `G_c`-orbit.
-Suppose that near `p` they are related by a transition `φ : P₁ → P₂` and a map
-`γ : P₁ → G_c`, `γ q • s₁ q = s₂ (φ q)`, all differentiable at the points involved. Then `φ`
-pulls the level form of the second slice back to that of the first at `p`:
-`φ^* ((i ∘ s₂)^* σ) = (i ∘ s₁)^* σ`, for the inclusion `i` of the level. The transition is not
-assumed to be given by a single group element. -/
-theorem mpullback_mpullback_apply_eq_of_smul_eq
-    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    {E₁ H₁ P₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [TopologicalSpace H₁]
-    {J₁ : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace P₁] [ChartedSpace H₁ P₁]
-    {E₂ H₂ P₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂]
-    {J₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace P₂] [ChartedSpace H₂ P₂]
-    {s₁ : P₁ → h.levelSubMulAction c} {s₂ : P₂ → h.levelSubMulAction c} {φ : P₁ → P₂}
-    {γ : P₁ → (Lie.coadjointRepresentation ℝ I G).stabilizer c} {p : P₁} :
-    letI := d.chartedSpace
-    letI := h.levelSubMulActionChartedSpace c hreg hn
-    MDifferentiableAt J₁ 𝓘(ℝ, Fin n → ℝ) s₁ p →
-      MDifferentiableAt J₂ 𝓘(ℝ, Fin n → ℝ) s₂ (φ p) → MDifferentiableAt J₁ J₂ φ p →
-      MDifferentiableAt J₁ 𝓘(ℝ, F) γ p → (∀ᶠ q in 𝓝 p, γ q • s₁ q = s₂ (φ q)) →
-      mpullback J₁ J₂ φ (mpullback J₂ I' (fun y ↦ (s₂ y : M)) σ.val) p =
-        mpullback J₁ I' (fun y ↦ (s₁ y : M)) σ.val p := by
-  let := d.chartedSpace
-  have := d.finiteDimensional
-  have := d.lieGroup
-  let := h.levelSubMulActionChartedSpace c hreg hn
-  have := h.isManifold_levelSubMulAction hreg hn
-  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
-  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
-  intro hs₁ hs₂ hφ hγ htrans
-  have hi : MDifferentiable 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) :=
-    hemb.contMDiff.mdifferentiable (by simp)
-  -- The level form `i^* σ` is invariant under `G_c`, since `i` is equivariant and `G` preserves
-  -- `σ`.
-  have hinv (k : (Lie.coadjointRepresentation ℝ I G).stabilizer c) :
-      mpullback 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n → ℝ) (k • ·)
-          (mpullback 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) σ.val) =
-        mpullback 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) σ.val := by
-    rw [← mpullback_comp ((ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F))
-        (n := ∞) k).mdifferentiable (by simp)) hi,
-      show Subtype.val ∘ (k • ·) = ((k : G) • ·) ∘ (Subtype.val : h.levelSubMulAction c → M) from
-        funext fun z ↦ by simp [Function.comp_apply, Subgroup.smul_def],
-      mpullback_comp hi ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞)
-        (k : G)).mdifferentiable (by simp)),
-      ← SmoothForm.coe_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) (k : G)), hG]
-  -- Pass to the level, where `s₂ ∘ φ` and `q ↦ γ q • s₁ q` agree near `p`.
-  rw [← mpullback_comp_at (g := fun y ↦ (s₂ y : M)) hφ ((hi _).comp _ hs₂),
-    -- Reassociate the composition, which holds by unfolding it.
-    show (fun y ↦ (s₂ y : M)) ∘ φ = Subtype.val ∘ (s₂ ∘ φ) from rfl,
-    mpullback_comp_at (hs₂.comp p hφ) (hi _),
-    Filter.EventuallyEq.mpullback_eq (f := s₂ ∘ φ) (g := fun q ↦ γ q • s₁ q)
-      (htrans.mono fun _ hq ↦ hq.symm),
-    mpullback_smul_apply_eq_mpullback_apply hγ hs₁ (by rw [hinv])
-      (h.mpullback_coe_apply_eq_zero_of_mem_orbitTangent hreg hn d _),
-    ← mpullback_comp_at hs₁ (hi _)]
-  -- `Subtype.val ∘ s₁` is `fun y ↦ (s₁ y : M)` by unfolding the composition.
-  rfl
-
-omit [FiniteDimensional ℝ F] in
 /-- **Arrow charts of a locally free level preserve the level form.** Let `s₂ : V → μ⁻¹(c)` be a
 slice whose slice map `(g, w) ↦ g • s₂ w` is a local diffeomorphism on `G_c × U₂`, for an open
 `U₂`, and on which `g ∈ G_c` carries `s₂ v` to `s₂ w`, for `v, w ∈ U₂`, exactly when `g` lies in
@@ -427,8 +316,8 @@ finite stabilizer and `A` its linear action, are of this kind. Let `s₁ : P →
 `γ v₁ = g` and `φ v₁ = v₂`, such that for `v` near `v₁`:
 
 * `φ v ∈ U₂` and `γ v • s₁ v = s₂ (φ v)`;
-* the elements carrying `s₁ v` into `s₂ (U₂)` are exactly the `k` with `k (γ v)⁻¹ ∈ K`, and
-  such a `k` carries `s₁ v` to `s₂ (A (k (γ v)⁻¹) (φ v))`;
+* for `w ∈ U₂`, an element `k ∈ G_c` carries `s₁ v` to `s₂ w` exactly when `k (γ v)⁻¹ ∈ K` and
+  `A (k (γ v)⁻¹) (φ v) = w`;
 * `φ` pulls the level form of `s₂` back to that of `s₁` at `v`:
   `φ^* ((i ∘ s₂)^* σ) = (i ∘ s₁)^* σ`, for the inclusion `i` of the level. -/
 theorem exists_contMDiffAt_smul_eq_slice_and_mpullback_mpullback_eq
