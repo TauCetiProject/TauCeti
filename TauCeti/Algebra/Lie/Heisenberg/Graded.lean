@@ -26,7 +26,8 @@ The argument follows Fedor Popov and Leonardo Rastelli's Heisenberg grading form
 faedf8eb9e3fe275d3ac09e645aac694e496e965, `VOA/Examples/HeisenbergGrading.lean`.
 In particular, generator degree and creation-word induction correspond to osc_mem_gradingZ,
 GradedField.nprod and Yword_gradedField; the finite monomial sum is taken before using field
-linearity, as in Y_gradedField_of_mem. The weight-one zero-product check is va1_grading_mode.
+linearity, as in Y_gradedField_of_mem. The mode-degree rule is va1_grading_mode; the ALL V₁
+zero-product check is derived from the native zero mode and the weight-one span description.
 
 The native construction works over a commutative ring when its existing Fock carrier has
 HasUniqueDiv. No nonzero-level, field, characteristic-zero or finite-dimensional hypothesis is
