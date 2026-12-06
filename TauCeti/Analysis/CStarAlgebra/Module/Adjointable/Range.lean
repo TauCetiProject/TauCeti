@@ -18,7 +18,12 @@ and the range of `T` as C⋆-submodules and relates them through orthogonal comp
 modulus `|T| = √(T* T)`:
 
 * `ker T = (range T*)ᗮ` and `ker T* = (range T)ᗮ`, so `closure (range T*) ≤ (ker T)ᗮ`;
-* for complete `E`, the ranges of `T*`, of `T* T` and of `|T|` have the same closure.
+* for complete `E`, the ranges of `T*`, of `T* T` and of `|T|` have the same closure;
+* for complete `E` and `F`, `T` is surjective if and only if `T T*` is invertible, if and only if
+  `T` has an adjointable right inverse.
+
+The surjectivity criterion rests on the open mapping theorem, which makes `T*` and then `T T*`
+bounded below, and on the fact that a bounded-below normal operator is invertible.
 
 These are the first steps of the closed-range theorem and of the polar decomposition of
 adjointable operators. Unlike in Hilbert space, `closure (range T*)` can be strictly smaller than
@@ -39,6 +44,11 @@ injective, but its range is not dense.
 * `TauCeti.AdjointableMap.topologicalClosure_rangeSubmodule_adjoint_comp_self`,
   `topologicalClosure_rangeSubmodule_abs`: `closure (range (T* T)) = closure (range T*)` and
   `closure (range |T|) = closure (range T*)`.
+* `TauCeti.AdjointableMap.isUnit_iff_exists_antilipschitzWith`: a normal adjointable operator is
+  invertible if and only if it is bounded below.
+* `TauCeti.AdjointableMap.isStrictlyPositive_self_comp_adjoint_iff_surjective`,
+  `surjective_iff_exists_comp_eq_id`: `T` is surjective if and only if `T T*` is strictly
+  positive, if and only if `T` has an adjointable right inverse.
 
 ## References
 
@@ -234,6 +244,121 @@ theorem topologicalClosure_rangeSubmodule_abs (T : AdjointableMap A E F) :
   rw [← h, topologicalClosure_rangeSubmodule_adjoint_comp_self]
 
 end Closure
+
+/-! ### Invertibility and surjectivity -/
+
+section Surjective
+
+variable [StarOrderedRing A]
+
+/-- A normal adjointable operator on a complete Hilbert C⋆-module is invertible if and only if it
+is bounded below. Normality cannot be dropped: an isometry that is not surjective is bounded below
+but not invertible. -/
+theorem isUnit_iff_exists_antilipschitzWith [CompleteSpace E] (T : AdjointableMap A E E)
+    [IsStarNormal T] : IsUnit T ↔ ∃ K, AntilipschitzWith K T := by
+  refine ⟨fun hT ↦ ⟨‖(↑hT.unit⁻¹ : AdjointableMap A E E)‖₊, ?_⟩, fun ⟨K, hK⟩ ↦ ?_⟩
+  · refine T.toContinuousLinearMap.antilipschitz_of_bound fun x ↦ ?_
+    calc ‖x‖ = ‖(↑hT.unit⁻¹ : AdjointableMap A E E) (T x)‖ := by
+          rw [← mul_apply_eq_comp, IsUnit.val_inv_mul, one_apply_eq_self]
+      _ ≤ _ := le_opNorm _ _
+  -- If `T` were not invertible, `0` would lie in its spectrum. For `f z = max 0 (1 - 2 ‖z‖ / δ)`
+  -- this gives `1 = f 0 ≤ ‖f(T)‖`, while `‖T f(T)‖ ≤ δ / 2`; as `T` is bounded below by `δ`,
+  -- the latter forces `‖f(T)‖ ≤ 1 / 2`.
+  by_contra hT
+  have h0 : (0 : ℂ) ∈ spectrum ℂ T := (spectrum.zero_mem_iff ℂ).mpr hT
+  set δ : ℝ := ((K : ℝ) + 1)⁻¹ with hδ_def
+  have hδ : 0 < δ := by positivity
+  have hbelow (x : E) : δ * ‖x‖ ≤ ‖T x‖ := by
+    have hx := T.toContinuousLinearMap.bound_of_antilipschitz hK x
+    rw [toContinuousLinearMap_apply] at hx
+    rw [hδ_def, inv_mul_le_iff₀ (by positivity)]
+    nlinarith [norm_nonneg (T x)]
+  set f : ℂ → ℂ := fun z ↦ ((max 0 (1 - 2 * ‖z‖ / δ) : ℝ) : ℂ) with hf_def
+  have hf : Continuous f := by fun_prop
+  have h1 : 1 ≤ ‖cfc f T‖ := by
+    simpa [f] using norm_apply_le_norm_cfc f T h0 hf.continuousOn
+  have h2 : ‖T * cfc f T‖ ≤ δ / 2 := by
+    have hTf : T * cfc f T = cfc (fun z ↦ z * f z) T := by
+      rw [cfc_mul (fun z ↦ z) f T continuousOn_id hf.continuousOn, cfc_id' ℂ T]
+    rw [hTf]
+    refine norm_cfc_le (by positivity) fun z _ ↦ ?_
+    rw [norm_mul, hf_def, Complex.norm_real, Real.norm_eq_abs,
+      _root_.abs_of_nonneg (le_max_left _ _)]
+    rcases le_total ‖z‖ (δ / 2) with hz | hz
+    · calc ‖z‖ * max 0 (1 - 2 * ‖z‖ / δ) ≤ ‖z‖ * 1 := by
+            gcongr
+            refine max_le zero_le_one ?_
+            have : 0 ≤ 2 * ‖z‖ / δ := by positivity
+            linarith
+        _ ≤ δ / 2 := by rwa [mul_one]
+    · have : 1 - 2 * ‖z‖ / δ ≤ 0 := by
+        rw [sub_nonpos, le_div_iff₀ hδ]
+        linarith
+      rw [max_eq_left this, mul_zero]
+      positivity
+  have h3 : ‖cfc f T‖ ≤ 1 / 2 := by
+    refine opNorm_le_bound _ (by norm_num) fun x ↦ ?_
+    have := (hbelow (cfc f T x)).trans (((T * cfc f T).le_opNorm x).trans'
+      (by rw [mul_apply_eq_comp])) |>.trans (mul_le_mul_of_nonneg_right h2 (norm_nonneg x))
+    nlinarith [norm_nonneg (cfc f T x), norm_nonneg x]
+  linarith
+
+/-- An adjointable map `S : E → F` between complete Hilbert C⋆-modules is surjective if and only if
+`S ∘ S*` is strictly positive, that is positive and invertible, in the C⋆-algebra `L_A(F)`. -/
+theorem isStrictlyPositive_self_comp_adjoint_iff_surjective [CompleteSpace E] [CompleteSpace F]
+    {S : AdjointableMap A E F} :
+    IsStrictlyPositive (S.comp S.adjoint) ↔ Function.Surjective S := by
+  refine ⟨fun h z ↦ ?_, fun hS ↦ ?_⟩
+  · obtain ⟨R, hR⟩ := isStrictlyPositive_self_comp_adjoint_iff.mp h
+    exact ⟨R z, by rw [← comp_apply, hR, id_apply]⟩
+  -- By the open mapping theorem every `z` is `S x` for some `x` with `‖x‖ ≤ C ‖z‖`.
+  obtain ⟨C, hC, hpre⟩ := S.toContinuousLinearMap.exists_preimage_norm_le hS
+  -- Hence `‖z‖² = ‖⟪x, S* z⟫_A‖ ≤ C ‖z‖ ‖S* z‖`, so `S*` is bounded below.
+  have h1 (z : F) : ‖z‖ ≤ C * ‖S.adjoint z‖ := by
+    obtain ⟨x, hx, hxz⟩ := hpre z
+    rw [toContinuousLinearMap_apply] at hx
+    have : ‖z‖ * ‖z‖ ≤ C * ‖S.adjoint z‖ * ‖z‖ := by
+      calc ‖z‖ * ‖z‖ = ‖inner A x (S.adjoint z)‖ := by
+            rw [← sq, CStarModule.norm_sq_eq A, adjoint_inner_right, hx]
+        _ ≤ ‖x‖ * ‖S.adjoint z‖ := CStarModule.norm_inner_le E
+        _ ≤ C * ‖z‖ * ‖S.adjoint z‖ := by gcongr
+        _ = C * ‖S.adjoint z‖ * ‖z‖ := by ring
+    rcases (norm_nonneg z).eq_or_lt with hz | hz
+    · rw [← hz]
+      exact mul_nonneg hC.le (norm_nonneg _)
+    · exact le_of_mul_le_mul_right this hz
+  -- Then `‖z‖² ≤ C² ‖⟪S* z, S* z⟫_A‖ = C² ‖⟪z, S S* z⟫_A‖ ≤ C² ‖z‖ ‖S S* z‖`.
+  have h2 (z : F) :
+      ‖z‖ ≤ (C ^ 2).toNNReal * ‖S.comp S.adjoint z‖ := by
+    rw [Real.coe_toNNReal _ (sq_nonneg C)]
+    have : ‖z‖ * ‖z‖ ≤ C ^ 2 * ‖S.comp S.adjoint z‖ * ‖z‖ := by
+      calc ‖z‖ * ‖z‖ ≤ (C * ‖S.adjoint z‖) ^ 2 := by
+            rw [← sq]
+            exact pow_le_pow_left₀ (norm_nonneg z) (h1 z) 2
+        _ = C ^ 2 * ‖inner A z (S.comp S.adjoint z)‖ := by
+            rw [mul_pow, CStarModule.norm_sq_eq A, comp_apply, adjoint_inner_left]
+        _ ≤ C ^ 2 * (‖z‖ * ‖S.comp S.adjoint z‖) := by
+            gcongr
+            exact CStarModule.norm_inner_le F
+        _ = C ^ 2 * ‖S.comp S.adjoint z‖ * ‖z‖ := by ring
+    rcases (norm_nonneg z).eq_or_lt with hz | hz
+    · rw [← hz]
+      positivity
+    · exact le_of_mul_le_mul_right this hz
+  have hpos := self_comp_adjoint_nonneg S
+  have : IsStarNormal (S.comp S.adjoint) := hpos.isSelfAdjoint.isStarNormal
+  exact ((isUnit_iff_exists_antilipschitzWith _).mpr
+    ⟨_, (S.comp S.adjoint).toContinuousLinearMap.antilipschitz_of_bound h2⟩).isStrictlyPositive hpos
+
+/-- An adjointable map between complete Hilbert C⋆-modules is surjective if and only if it has an
+adjointable right inverse. -/
+theorem surjective_iff_exists_comp_eq_id [CompleteSpace E] [CompleteSpace F]
+    {S : AdjointableMap A E F} :
+    Function.Surjective S ↔ ∃ R : AdjointableMap A F E, S.comp R = .id A F := by
+  rw [← isStrictlyPositive_self_comp_adjoint_iff_surjective,
+    isStrictlyPositive_self_comp_adjoint_iff]
+
+end Surjective
 
 end AdjointableMap
 
