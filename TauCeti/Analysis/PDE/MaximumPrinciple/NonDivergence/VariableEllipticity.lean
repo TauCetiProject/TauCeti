@@ -163,19 +163,20 @@ theorem le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_norm
       ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
         (EuclideanSpace.single j 1) + fderiv ℝ f x (b x) - c x * f x)
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ g x) :
-    ∀ ⦃x⦄, x ∈ K → f x ≤ g x := by
-  intro x hx
-  -- The difference `f - g` is a subsolution with the nonnegative bound `0`.
-  have hfg : f - g = f + (-1 : ℝ) • g := by rw [neg_one_smul, sub_eq_add_neg]
-  have h := le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_norm_le_mul
-    (f := f - g) (m := 0) hK hlam ha hb hc le_rfl (hfcont.sub hgcont)
-    (fun y hy ↦ (hfcd hy).sub (hgcd hy))
-    (fun y hy ↦ by
-      rw [hfg, sum_mul_fderiv_fderiv_add_fderiv_add_smul (hfcd hy) (hgcd hy), ← hfg,
-        Pi.sub_apply]
-      linarith [hL hy])
-    (fun y hy ↦ sub_nonpos.mpr (hbdry hy)) hx
-  exact sub_nonpos.mp h
+    ∀ ⦃x⦄, x ∈ K → f x ≤ g x :=
+  le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier
+    (a := fun x ↦ (lam x)⁻¹ • a x) (b := fun x ↦ (lam x)⁻¹ • b x)
+    (c := fun x ↦ (lam x)⁻¹ * c x) hK one_pos
+    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
+      (ha hx) (hb hx)).1)
+    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
+      (ha hx) (hb hx)).2)
+    (fun _ hx ↦ mul_nonneg (inv_nonneg.2 (hlam hx).le) (hc hx)) hfcont hgcont hfcd hgcd
+    (fun x hx ↦ by
+      rw [sum_smul_mul_fderiv_fderiv_add_fderiv_smul, sum_smul_mul_fderiv_fderiv_add_fderiv_smul,
+        mul_assoc, mul_assoc, ← mul_sub, ← mul_sub]
+      exact mul_le_mul_of_nonneg_left (hL hx) (inv_nonneg.2 (hlam hx).le))
+    hbdry
 
 /-- **Uniqueness for the Dirichlet problem with a variable ellipticity function.** With `L` as in
 `le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_norm_le_mul`, two functions
@@ -196,11 +197,19 @@ theorem eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier_of_
         (EuclideanSpace.single j 1) + fderiv ℝ f x (b x) - c x * f x =
       ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ g) x (EuclideanSpace.single i 1)
         (EuclideanSpace.single j 1) + fderiv ℝ g x (b x) - c x * g x)
-    (hbdry : Set.EqOn f g (frontier K)) : Set.EqOn f g K := fun _ hx ↦ le_antisymm
-  (le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_norm_le_mul hK hlam ha hb
-    hc hfcont hgcont hfcd hgcd (fun _ hy ↦ (hL hy).ge) (fun _ hy ↦ (hbdry hy).le) hx)
-  (le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_norm_le_mul hK hlam ha hb
-    hc hgcont hfcont hgcd hfcd (fun _ hy ↦ (hL hy).le) (fun _ hy ↦ (hbdry hy).ge) hx)
+    (hbdry : Set.EqOn f g (frontier K)) : Set.EqOn f g K :=
+  eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier
+    (a := fun x ↦ (lam x)⁻¹ • a x) (b := fun x ↦ (lam x)⁻¹ • b x)
+    (c := fun x ↦ (lam x)⁻¹ * c x) hK one_pos
+    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
+      (ha hx) (hb hx)).1)
+    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
+      (ha hx) (hb hx)).2)
+    (fun _ hx ↦ mul_nonneg (inv_nonneg.2 (hlam hx).le) (hc hx)) hfcont hgcont hfcd hgcd
+    (fun x hx ↦ by
+      rw [sum_smul_mul_fderiv_fderiv_add_fderiv_smul, sum_smul_mul_fderiv_fderiv_add_fderiv_smul,
+        mul_assoc, mul_assoc, ← mul_sub, ← mul_sub, hL hx])
+    hbdry
 
 /-- **The a priori bound with a variable ellipticity function.** Let `a`, `b`, `c` and `λ` be as
 in `le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_norm_le_mul`, and let `f`,
