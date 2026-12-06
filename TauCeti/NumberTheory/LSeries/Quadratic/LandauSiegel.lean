@@ -156,11 +156,8 @@ theorem exists_pos_le_one_sub_mul_log_of_LFunction_eq_zero :
   -- otherwise `β` is a zero of the primitive character inducing `χ`, of conductor `q ≤ N`
   have hprim_ne : χ.primitiveCharacter ≠ 1 :=
     (primitiveCharacter_eq_one_iff χ).not.mpr hne
-  have : NeZero χ.conductor := ⟨by have := χ.three_le_conductor_of_ne_one hne; omega⟩
   have hprim_zero : χ.primitiveCharacter.LFunction β = 0 :=
-    (LFunction_changeLevel_eq_zero_iff χ.primitiveCharacter
-      χ.conductor_dvd_level (by simpa using hβ.ne') (.inl hprim_ne)).mp
-      (by rwa [χ.changeLevel_primitiveCharacter])
+    (LFunction_primitiveCharacter_eq_zero_iff χ (by simpa using hβ) (.inl hprim_ne)).mpr hzero
   have h := hprim χ.conductor χ.primitiveCharacter χ.primitiveCharacter_isPrimitive
     hquad.primitiveCharacter hprim_ne β hprim_zero
   have hq : 0 < Real.log χ.conductor :=
