@@ -118,7 +118,7 @@ theorem forgetBot_comp_tensorLeft_eq_gluing (A : AugmentedSimplexCategory) :
       heq_of_eq f.hom.star_whiskerLeft_inclusion_map
     simp only [Functor.comp_map, Functor.prod'_map, Functor.const_obj_map, Functor.id_map,
       EndpointGluing.functor_map, card_star]
-    exact eq_eqToHom_comp_inclusion_map_comp_eqToHom_of_heq
+    exact TauCeti.AugmentedSimplexCategory.eq_eqToHom_comp_inclusion_map_comp_eqToHom_of_heq
       (by simp) (by simp) (tensor_gluing_obj .star X)
       (tensor_gluing_obj .star Y) hk' hg
   | of A => exact tensor_gluing_map_of A f
@@ -199,7 +199,7 @@ private theorem tensorRight_gluing_map_of (A : SimplexCategory)
   have hk' : ((wideSubcategoryInclusion preservesTop ⋙ inclusion) ⋙
       tensorRight (WithInitial.of A)).map f ≍ inclusion.map (tensorHomOf f.hom (𝟙 A)) :=
     heq_of_eq (A.inclusion_map_whiskerRight_of f.hom)
-  exact eq_eqToHom_comp_inclusion_map_comp_eqToHom_of_heq
+  exact TauCeti.AugmentedSimplexCategory.eq_eqToHom_comp_inclusion_map_comp_eqToHom_of_heq
     (tensorObjOf_eq_mk_len_add A X) (tensorObjOf_eq_mk_len_add A Y)
     (tensorRight_gluing_obj (WithInitial.of A) X)
     (tensorRight_gluing_obj (WithInitial.of A) Y)
@@ -224,7 +224,7 @@ theorem wideSubcategoryInclusion_preservesTop_comp_tensorRight_eq_gluing
       heq_of_eq f.hom.inclusion_map_whiskerRight_star
     simp only [Functor.comp_map, Functor.prod'_map, Functor.id_map, Functor.const_obj_map,
       EndpointGluing.functor_map]
-    exact eq_eqToHom_comp_inclusion_map_comp_eqToHom_of_heq
+    exact TauCeti.AugmentedSimplexCategory.eq_eqToHom_comp_inclusion_map_comp_eqToHom_of_heq
       rfl rfl (tensorRight_gluing_obj .star X)
       (tensorRight_gluing_obj .star Y) hk' hg
   | of A =>
