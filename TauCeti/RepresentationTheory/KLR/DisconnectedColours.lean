@@ -192,16 +192,16 @@ private theorem matrixCrossing_mul_matrixDot_mul_matrixIdempotent (i : Fin 2 →
     matrixCrossing P hcd * matrixDot 1 * matrixIdempotent c d i =
       (matrixDot 0 * matrixCrossing P hcd + if i 0 = i 1 then 1 else 0) *
         matrixIdempotent c d i := by
-  rw [add_mul, ite_mul_matrixIdempotent hcd, add_zero, matrixCrossing_mul_matrixDot,
-    show Fin.rev (1 : Fin 2) = 0 from rfl]
+  simp only [add_mul, ite_mul_matrixIdempotent hcd, add_zero, matrixCrossing_mul_matrixDot,
+    Fin.reduceRev]
 
 omit [Fintype I] in
 private theorem matrixDot_mul_matrixCrossing_mul_matrixIdempotent (i : Fin 2 → I) :
     matrixDot 1 * matrixCrossing P hcd * matrixIdempotent c d i =
       (matrixCrossing P hcd * matrixDot 0 + if i 0 = i 1 then 1 else 0) *
         matrixIdempotent c d i := by
-  rw [add_mul, ite_mul_matrixIdempotent hcd, add_zero, matrixCrossing_mul_matrixDot,
-    show Fin.rev (0 : Fin 2) = 1 from rfl]
+  simp only [add_mul, ite_mul_matrixIdempotent hcd, add_zero, matrixCrossing_mul_matrixDot,
+    Fin.reduceRev]
 
 omit [Fintype I] in
 private theorem matrixCrossing_mul_matrixCrossing_mul_matrixIdempotent (hA : A.cartan c d = 0)
