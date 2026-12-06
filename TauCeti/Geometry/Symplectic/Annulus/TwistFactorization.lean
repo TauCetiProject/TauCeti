@@ -390,7 +390,7 @@ theorem stripTwistChain_orbit_two_mul_self (hK : 0 < K) {z : ℕ → ℝ × ℝ}
 
 /-- The times `t_j = j / K` and `t_(j+1) = (j + 1) / K` of a factor of the twist chain of
 index `2 j < 2 K` lie in `[0, 1]`. -/
-private theorem div_mem_Icc_of_two_mul_lt {j : ℕ} (hj : 2 * j < 2 * K) :
+theorem div_mem_Icc_of_two_mul_lt {j : ℕ} (hj : 2 * j < 2 * K) :
     (j : ℝ) / K ∈ Icc (0 : ℝ) 1 ∧ ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 := by
   have hK : (0 : ℝ) < K := by exact_mod_cast (show 0 < K by omega)
   have hjK : (j : ℝ) + 1 ≤ K := by exact_mod_cast (show j + 1 ≤ K by omega)
