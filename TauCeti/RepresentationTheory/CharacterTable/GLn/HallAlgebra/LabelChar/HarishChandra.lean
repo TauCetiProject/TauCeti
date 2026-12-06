@@ -7,15 +7,14 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.HarishChandra
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Degree.Basic
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Parabolic.Induction
 
 /-!
-# Harish-Chandra induction and degree formula for Green's class functions `Ξ_c`
+# Harish-Chandra induction for Green's class functions `Ξ_c`
 
 This file expresses the restriction of Green's class function `Ξ_c = labelChar T c` to `GL_n(k)`
 in terms of Harish-Chandra induction from block upper triangular parabolic subgroups, and records
-the resulting degree formulas.
+the resulting parabolic-index factorization of its degree.
 
 ## Main results
 
@@ -35,9 +34,6 @@ the resulting degree formulas.
 * `TauCeti.HallAlgebra.toClassFunction_labelChar_prod_one_eq_index_mul_prod_greenTau`: evaluating
   at `1 ∈ GL n k` expresses the degree of `Ξ_{∏ a ∈ s, P a}` as the parabolic index
   `[GL n k : blockTriangularGroup k b]` times the product of the cuspidal degrees `τ_{P a}(1)`.
-* `TauCeti.HallAlgebra.toClassFunction_labelChar_one_eq_div`: for nonzero `c ∈ k[X]` splitting
-  over `K` and `|n| = deg c`, the explicit division form of Green's degree formula
-  `Ξ_c(1) = ∏_{i < |n|} (|k| ^ (i + 1) - 1) / ∏_{P ∈ normalizedFactors c} (|k| ^ deg P - 1)`.
 
 ## References
 
@@ -57,7 +53,7 @@ the resulting degree formulas.
 
 public section
 
-open Matrix Polynomial UniqueFactorizationMonoid Finset
+open Matrix Polynomial
 open scoped BigOperators
 
 namespace TauCeti.HallAlgebra
@@ -129,26 +125,5 @@ theorem toClassFunction_labelChar_prod_one_eq_index_mul_prod_greenTau (T : MulCh
   classical
   let _ := Fintype.ofFinite (GL n k ⧸ blockTriangularGroup k b)
   simp [Subgroup.indClassFun_apply, Subgroup.index_eq_card, ← Nat.card_eq_fintype_card]
-
-open scoped Classical in
-/-- **Green's degree formula in division form** for `Ξ_c = labelChar T c`: for nonzero `c ∈ k[X]`
-splitting over `K` and `|n| = deg c`,
-`Ξ_c(1) = ∏_{i < |n|} (|k| ^ (i + 1) - 1) / ∏_{P ∈ normalizedFactors c} (|k| ^ deg P - 1)`. -/
-theorem toClassFunction_labelChar_one_eq_div (T : MulChar K ℂ) {c : k[X]} (hc : c ≠ 0)
-    (hsplits : (c.map (algebraMap k K)).Splits) {n : Type*} [Fintype n] [DecidableEq n]
-    (hn : Fintype.card n = c.natDegree) :
-    ((labelChar T c).toClassFunction n).val 1 =
-      (∏ i ∈ range (Fintype.card n), ((Nat.card k : ℂ) ^ (i + 1) - 1)) /
-        ((normalizedFactors c).map fun P ↦ (Nat.card k : ℂ) ^ P.natDegree - 1).prod := by
-  have hden :
-      ((normalizedFactors c).map fun P ↦ (Nat.card k : ℂ) ^ P.natDegree - 1).prod ≠ 0 := by
-    refine Multiset.prod_ne_zero fun hx ↦ ?_
-    obtain ⟨P, hP, hPx⟩ := Multiset.mem_map.mp hx
-    have hq : 1 < Nat.card k := Finite.one_lt_card
-    have hd : 0 < P.natDegree := (irreducible_of_normalized_factor P hP).natDegree_pos
-    have hpow : (1 : ℕ) < Nat.card k ^ P.natDegree := one_lt_pow₀ hq hd.ne'
-    have hne : ((Nat.card k ^ P.natDegree : ℕ) : ℂ) ≠ (1 : ℂ) := by exact_mod_cast hpow.ne'
-    exact hne (by simpa [sub_eq_zero] using hPx)
-  exact eq_div_of_mul_eq hden (toClassFunction_labelChar_one_mul_prod T hc hsplits hn)
 
 end TauCeti.HallAlgebra
