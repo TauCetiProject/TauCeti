@@ -112,11 +112,11 @@ theorem trivSqZeroExtMapRingHom_eq_toRingHom_map {R' : Type u₁} {M' : Type v�
 and only if both `a` and `f` are injective. -/
 @[simp]
 theorem trivSqZeroExtMapRingHom_injective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
-    Function.Injective f.trivSqZeroExtMapRingHom ↔ Function.Injective a ∧ Function.Injective f :=
-  ⟨fun h ↦ ⟨fun _ _ hr ↦ TrivSqZeroExt.inl_injective (h (by simp [hr])),
-    fun _ _ hm ↦ TrivSqZeroExt.inr_injective (h (by simp [hm]))⟩, fun ⟨ha, hf⟩ _ _ hxy ↦
-    TrivSqZeroExt.ext (ha (by simpa using congrArg TrivSqZeroExt.fst hxy))
-      (hf (by simpa using congrArg TrivSqZeroExt.snd hxy))⟩
+    Function.Injective f.trivSqZeroExtMapRingHom ↔ Function.Injective a ∧ Function.Injective f := by
+  have h : (⇑f.trivSqZeroExtMapRingHom : R × M → S × N) = Prod.map a f :=
+    funext fun x ↦ Prod.ext (fst_trivSqZeroExtMapRingHom f x) (snd_trivSqZeroExtMapRingHom f x)
+  rw [h]
+  exact Prod.map_injective
 
 /-- The induced ring homomorphism `f.trivSqZeroExtMapRingHom : R ⊕ M →+* S ⊕ N` is surjective if
 and only if both `a` and `f` are surjective. -/
@@ -124,22 +124,20 @@ and only if both `a` and `f` are surjective. -/
 theorem trivSqZeroExtMapRingHom_surjective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
     Function.Surjective f.trivSqZeroExtMapRingHom ↔
       Function.Surjective a ∧ Function.Surjective f := by
-  refine ⟨fun h ↦ ⟨fun s ↦ ?_, fun n ↦ ?_⟩, fun ⟨ha, hf⟩ y ↦ ?_⟩
-  · obtain ⟨x, hx⟩ := h (TrivSqZeroExt.inl s)
-    exact ⟨x.fst, by simpa using congrArg TrivSqZeroExt.fst hx⟩
-  · obtain ⟨x, hx⟩ := h (TrivSqZeroExt.inr n)
-    exact ⟨x.snd, by simpa using congrArg TrivSqZeroExt.snd hx⟩
-  · obtain ⟨r, hr⟩ := ha y.fst; obtain ⟨m, hm⟩ := hf y.snd
-    exact ⟨TrivSqZeroExt.inl r + TrivSqZeroExt.inr m,
-      TrivSqZeroExt.ext (by simp [hr]) (by simp [hm])⟩
+  have h : (⇑f.trivSqZeroExtMapRingHom : R × M → S × N) = Prod.map a f :=
+    funext fun x ↦ Prod.ext (fst_trivSqZeroExtMapRingHom f x) (snd_trivSqZeroExtMapRingHom f x)
+  rw [h]
+  exact Prod.map_surjective
 
 /-- The induced ring homomorphism `f.trivSqZeroExtMapRingHom : R ⊕ M →+* S ⊕ N` is bijective if
 and only if both `a` and `f` are bijective. -/
 @[simp]
 theorem trivSqZeroExtMapRingHom_bijective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
     Function.Bijective f.trivSqZeroExtMapRingHom ↔ Function.Bijective a ∧ Function.Bijective f := by
-  simp only [Function.Bijective, trivSqZeroExtMapRingHom_injective_iff,
-    trivSqZeroExtMapRingHom_surjective_iff]; tauto
+  have h : (⇑f.trivSqZeroExtMapRingHom : R × M → S × N) = Prod.map a f :=
+    funext fun x ↦ Prod.ext (fst_trivSqZeroExtMapRingHom f x) (snd_trivSqZeroExtMapRingHom f x)
+  rw [h]
+  exact Prod.map_bijective
 
 end LinearMap
 
