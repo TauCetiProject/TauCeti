@@ -22,8 +22,11 @@ representations.
 
 ## Main results
 
-* `MonoidHom.exists_sum_eq_of_natCard_mackeySubgroup_dvd`: existence of an equivariant `ℕ`-valued
-  weight `u : G ⧸ Γ → Δ → ℕ` summing to `c` over `Δ`.
+* `MonoidHom.exists_sum_eq_of_natCard_comap_map_stabilizer_dvd`: existence of an equivariant
+  `ℕ`-valued weight `u : G ⧸ Γ → Δ → ℕ` summing to `c` over `Δ` under the sharp divisibility
+  hypothesis `Nat.card (((stabilizer K q).map π).comap ψ) ∣ c`.
+* `MonoidHom.exists_sum_eq_of_natCard_mackeySubgroup_dvd`: specialization when `ψ` is injective
+  and `c` is divisible by the order of every Mackey stabilizer `Γ ∩ g K g⁻¹`.
 
 ## References
 
@@ -47,13 +50,13 @@ open MulAction Subgroup TauCeti
 
 namespace MonoidHom
 
-/-- If `π : K →* Q` is a homomorphism, `ψ : Δ →* Q` embeds a finite group `Δ` into `Q`, and `c`
-is a common multiple of the orders of all Mackey stabilizers `Γ ∩ g K g⁻¹`, then there is an
-`ℕ`-valued weight `u : G ⧸ Γ → Δ → ℕ` satisfying `u (y⁻¹ • q) 1 = u q d` whenever
-`π y = ψ d⁻¹` and `∑ d : Δ, u q d = c` for every `q : G ⧸ Γ`. -/
-theorem exists_sum_eq_of_natCard_mackeySubgroup_dvd {G Q Δ : Type*} [Group G] [Group Q] [Group Δ]
-    [Fintype Δ] {Γ K : Subgroup G} (π : K →* Q) {ψ : Δ →* Q} (hψ : Function.Injective ψ)
-    {c : ℕ} (h_aut : ∀ g : G, Nat.card (mackeySubgroup g K Γ) ∣ c) :
+/-- If `π : K →* Q` and `ψ : Δ →* Q` are homomorphisms with `Δ` finite, and `c` is divisible by
+`Nat.card (((stabilizer K q).map π).comap ψ)` for every `q : G ⧸ Γ`, then there is an `ℕ`-valued
+weight `u : G ⧸ Γ → Δ → ℕ` satisfying `u (y⁻¹ • q) 1 = u q d` whenever `π y = ψ d⁻¹` and
+`∑ d : Δ, u q d = c` for every `q : G ⧸ Γ`. -/
+theorem exists_sum_eq_of_natCard_comap_map_stabilizer_dvd {G Q Δ : Type*} [Group G] [Group Q]
+    [Group Δ] [Fintype Δ] {Γ K : Subgroup G} (π : K →* Q) {ψ : Δ →* Q} {c : ℕ}
+    (h_dvd : ∀ q : G ⧸ Γ, Nat.card (((stabilizer K q).map π).comap ψ) ∣ c) :
     ∃ u : G ⧸ Γ → Δ → ℕ,
       (∀ (q : G ⧸ Γ) (y : K) (d : Δ), π y = ψ d⁻¹ → u (y⁻¹ • q) 1 = u q d) ∧
       ∀ q : G ⧸ Γ, ∑ d : Δ, u q d = c := by
@@ -83,9 +86,7 @@ theorem exists_sum_eq_of_natCard_mackeySubgroup_dvd {G Q Δ : Type*} [Group G] [
     have h_iff : π (x (y⁻¹ • q)).val / ψ 1 ∈ A (y⁻¹ • q) ↔ π (x q).val / ψ d ∈ A q := by
       rw [hA, ← h_eq, mul_mem_cancel_left h_mem]
     simp_rw [h_iff, hA]
-  · obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective ((x q).val • q)
-    have h_dvd : Nat.card ((A q).comap ψ) ∣ c := by
-      simpa only [A, ← hg] using (natCard_comap_map_stabilizer_dvd π hψ g).trans (h_aut g⁻¹)
+  · have h_dvd' : Nat.card ((A q).comap ψ) ∣ c := h_dvd ((x q).val • q)
     obtain ⟨k, hk⟩ : ∃ k : Δ, ψ k = π (x q).val := (x q).property
     have h_cond (d : Δ) :
         π (x q).val / ψ ((Equiv.divLeft k).symm d) ∈ A q ↔ d ∈ (A q).comap ψ := by
@@ -97,6 +98,18 @@ theorem exists_sum_eq_of_natCard_mackeySubgroup_dvd {G Q Δ : Type*} [Group G] [
         Nat.card ((A q).comap ψ) := by
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
     rw [h_card]
-    exact Nat.mul_div_cancel' h_dvd
+    exact Nat.mul_div_cancel' h_dvd'
+
+/-- Specialization of `exists_sum_eq_of_natCard_comap_map_stabilizer_dvd` when `ψ` is injective and
+`c` is a common multiple of the orders of all Mackey stabilizers `Γ ∩ g K g⁻¹`. -/
+theorem exists_sum_eq_of_natCard_mackeySubgroup_dvd {G Q Δ : Type*} [Group G] [Group Q] [Group Δ]
+    [Fintype Δ] {Γ K : Subgroup G} (π : K →* Q) {ψ : Δ →* Q} (hψ : Function.Injective ψ)
+    {c : ℕ} (h_aut : ∀ g : G, Nat.card (mackeySubgroup g K Γ) ∣ c) :
+    ∃ u : G ⧸ Γ → Δ → ℕ,
+      (∀ (q : G ⧸ Γ) (y : K) (d : Δ), π y = ψ d⁻¹ → u (y⁻¹ • q) 1 = u q d) ∧
+      ∀ q : G ⧸ Γ, ∑ d : Δ, u q d = c :=
+  exists_sum_eq_of_natCard_comap_map_stabilizer_dvd π fun q ↦ by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    exact (natCard_comap_map_stabilizer_dvd π hψ g).trans (h_aut g⁻¹)
 
 end MonoidHom

@@ -51,22 +51,23 @@ namespace MonoidHom
 
 /-- **Higman operator on a coinduced representation.** Let `φ : H →* G`, `ρ` a representation of
 `H` on `V` over a semiring `R`, `π : K →* Q` a homomorphism on a subgroup `K ≤ G`, and
-`ψ : Δ →* Q` an injective homomorphism from a finite group `Δ`. If `c : ℕ` is divisible by the
-order of every Mackey stabilizer `φ(H) ∩ g K g⁻¹`, then there exist a weight `w : G → ℕ` and an
-`R`-linear endomorphism `Ψ` of `coindV φ ρ` acting pointwise by `w g • f g`, commuting with
-`coind φ ρ` on `ker π`, and satisfying `∑ d : Δ, coind φ ρ (lift d)⁻¹ * Ψ * coind φ ρ (lift d) = c`
-for every section `lift : Δ → K` of `ψ` along `π`. -/
+`ψ : Δ →* Q` a homomorphism from a finite group `Δ`. If `c : ℕ` is divisible by
+`Nat.card (((MulAction.stabilizer K q).map π).comap ψ)` for every `q : G ⧸ φ.range`, then there
+exist a weight `w : G → ℕ` and an `R`-linear endomorphism `Ψ` of `coindV φ ρ` acting pointwise by
+`w g • f g`, commuting with `coind φ ρ` on `ker π`, and satisfying
+`∑ d : Δ, coind φ ρ (lift d)⁻¹ * Ψ * coind φ ρ (lift d) = c` for every section `lift : Δ → K` of
+`ψ` along `π`. -/
 theorem exists_higman_operator_coind {R H G Q Δ V : Type*} [Semiring R] [Group H] [Group G]
     [Group Q] [Group Δ] [Fintype Δ] [AddCommMonoid V] [Module R V]
     (φ : H →* G) (ρ : Representation R H V) {K : Subgroup G} (π : K →* Q)
-    {ψ : Δ →* Q} (hψ : Function.Injective ψ) {c : ℕ}
-    (h_aut : ∀ g : G, Nat.card (mackeySubgroup g K φ.range) ∣ c) :
+    {ψ : Δ →* Q} {c : ℕ}
+    (h_dvd : ∀ q : G ⧸ φ.range, Nat.card (((MulAction.stabilizer K q).map π).comap ψ) ∣ c) :
     ∃ (w : G → ℕ) (Ψ : Module.End R (coindV φ ρ)),
       (∀ (f : coindV φ ρ) (g : G), (Ψ f).val g = w g • f.val g) ∧
       (∀ k : K, k ∈ π.ker → Commute (coind φ ρ k.val) Ψ) ∧
       ∀ (lift : Δ → K), (∀ d : Δ, π (lift d) = ψ d) →
         ∑ d : Δ, coind φ ρ (lift d).val⁻¹ * Ψ * coind φ ρ (lift d).val = c := by
-  obtain ⟨u, h_shift, h_sum⟩ := exists_sum_eq_of_natCard_mackeySubgroup_dvd π hψ h_aut
+  obtain ⟨u, h_shift, h_sum⟩ := exists_sum_eq_of_natCard_comap_map_stabilizer_dvd π h_dvd
   let w : G → ℕ := fun g ↦ u (QuotientGroup.mk g⁻¹) 1
   have hw_left (h : H) (g : G) : w (φ h * g) = w g := by
     have hq : (QuotientGroup.mk (φ h * g)⁻¹ : G ⧸ φ.range) = QuotientGroup.mk g⁻¹ := by
