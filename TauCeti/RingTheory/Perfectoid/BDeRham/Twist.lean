@@ -69,8 +69,8 @@ theorem algebraMap_fontaineThickening_eq_mul_twist (g : R ≃+* R) (f : R →+* 
   have hμ_eq : μ = WittVector.map (PreTilt.map p (g : R →+* R)) (χ * μ + μ ^ 2 * a) := by
     have h1 : WittVector.map (PreTilt.map p (g : R →+* R))
         (WittVector.map (PreTilt.map p (g.symm : R →+* R)) μ) = μ := by
-      simpa [WittVector.mapEquiv_apply, PreTilt.mapEquiv_symm] using
-        (WittVector.mapEquiv (PreTilt.mapEquiv p g)).apply_symm_apply μ
+      rw [← RingHom.comp_apply, ← WittVector.map_comp, ← PreTilt.map_comp,
+        RingEquiv.comp_symm, PreTilt.map_id, WittVector.map_id, RingHom.id_apply]
     exact h1.symm.trans (congrArg _ (eq_add_of_sub_eq' ha))
   have hker : fontaineThickeningProj S p 2 two_ne_zero
       (algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
