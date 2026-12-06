@@ -18,21 +18,28 @@ For a permutation `p : Equiv.Perm (Fin N)` and a Young diagram `μ` with `μ.col
 otherwise, and let `v := evalVector μ hμ y_p` be its evaluation vector in the Weyl module
 `R ^ BoundedSSYT N μ`.
 
-Because `y_pᵀ * y_p = 1`, every leading minor of `y_pᵀ * y_p` is `1`, so the Gram norm of `v` is
-`⟨v, v⟩_G = 1` over every commutative star ring `R`. For `g ∈ GL (Fin N) K` over a field `K` and
-integer twist `e : ℤ`, contravariance and the Weyl kernel expansion give
-`v ⬝ᵥ (G *ᵥ (ρ_{μ, e}(g) *ᵥ v)) = g.principalMinorProd (fun a ↦ e + μ.rowLen (p a))`, and taking
+Over any commutative ring `R` and any square matrix `g : Matrix (Fin N) (Fin N) R`, the Weyl
+kernel expansion expresses `v ⬝ᵥ (G *ᵥ (S_μ(g) *ᵥ v))` as the product over columns `j < μ.rowLen 0`
+of the principal minors of `g` on `{a | j < μ.rowLen (p a)}`. Setting `g = 1` gives `⟨v, v⟩_G = 1`
+over every commutative star ring `R`. Over a field `K`, for `g ∈ GL (Fin N) K` and integer twist
+`e : ℤ`, this evaluates to `g.principalMinorProd (fun a ↦ e + μ.rowLen (p a))`, and taking
 `Matrix.kroneckerPi` extends both identities to any finite family of places.
 
 ## Main results
 
+* `TauCeti.DualWeylModule.evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurMatrix_eq_prod`:
+  over any commutative ring `R` and any matrix `g`, the diagonal Gram matrix coefficient of
+  `schurMatrix μ g` at `evalVector μ hμ (p.permMatrix R)` is the product of principal minors of `g`
+  on `{a | j < μ.rowLen (p a)}`.
 * `TauCeti.DualWeylModule.evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self` and
   `TauCeti.DualWeylModule.star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self`: the
   evaluation vector of a permutation matrix has Gram norm `1`.
-* `TauCeti.DualWeylModule.evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurMatrix` and
-  `TauCeti.DualWeylModule.evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurRep`: the
-  diagonal matrix coefficient at `evalVector μ hμ (p.permMatrix K)` equals the product of
-  principal minors `Matrix.principalMinorProd` of weight `a ↦ e + μ.rowLen (p a)`.
+* `TauCeti.DualWeylModule.evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurMatrix`: over any
+  field `K` and invertible `g`, the `schurMatrix` diagonal coefficient equals
+  `g.principalMinorProd (fun a ↦ (μ.rowLen (p a) : ℤ))`.
+* `TauCeti.DualWeylModule.evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurRep`: over any
+  field `K`, for `g : GL (Fin N) K` and twist `e : ℤ`, the `schurRep` diagonal coefficient equals
+  `g.principalMinorProd (fun a ↦ e + μ.rowLen (p a))`.
 * `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_evalVector_permMatrix` and
   `TauCeti.DualWeylModule.dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep_evalVector_permMatrix`:
   multi-place versions via `Matrix.kroneckerPi`.
@@ -63,22 +70,48 @@ section SinglePlace
 
 variable {N : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ N)
 
+/-- **Highest coefficient over any commutative ring:** for any matrix `g : Matrix (Fin N) (Fin N) R`
+and permutation `p`, the diagonal Gram matrix coefficient of `schurMatrix μ g` at
+`evalVector μ hμ (p.permMatrix R)` is the product over `j < μ.rowLen 0` of the principal minors of
+`g` on `{a | j < μ.rowLen (p a)}`. -/
+theorem evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurMatrix_eq_prod
+    {R : Type*} [CommRing R] (p : Equiv.Perm (Fin N)) (g : Matrix (Fin N) (Fin N) R) :
+    evalVector μ hμ (p.permMatrix R) ⬝ᵥ
+        (gramMatrix R N μ *ᵥ (schurMatrix μ g *ᵥ evalVector μ hμ (p.permMatrix R))) =
+      ∏ j : Fin (μ.rowLen 0), g.principalMinor {a | (j : ℕ) < μ.rowLen (p a)} := by
+  rw [schurMatrix_mulVec_evalVector, ← weylKernel_eq_dotProduct_gramMatrix_mulVec, weylKernel_def]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  have hmul : (g * p.permMatrix R)ᵀ * p.permMatrix R = gᵀ.submatrix p.symm p.symm := by
+    rw [Matrix.transpose_mul, Matrix.transpose_permMatrix, Equiv.Perm.permMatrix,
+      Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
+    ext a b
+    simp [Matrix.submatrix_apply]
+  rw [hmul, Matrix.submatrix_submatrix, ← Matrix.principalMinor_transpose,
+    Matrix.principalMinor_def]
+  refine Matrix.det_submatrix_eq_of_range_eq
+    (p.symm.injective.comp (Fin.castLE_injective _)) ?_ gᵀ
+  ext a
+  simp only [Set.mem_range, Function.comp_apply, Finset.mem_coe, Finset.mem_filter,
+    Finset.mem_univ, true_and]
+  constructor
+  · rintro ⟨k, rfl⟩
+    rw [Equiv.apply_symm_apply]
+    exact μ.mem_iff_lt_rowLen.mp (μ.mem_iff_lt_colLen.mpr k.isLt)
+  · intro ha
+    have hlt : (p a : ℕ) < μ.colLen j := μ.mem_iff_lt_colLen.mp (μ.mem_iff_lt_rowLen.mpr ha)
+    exact ⟨⟨p a, hlt⟩, by simp⟩
+
 /-- The bilinear Gram self-pairing of `evalVector μ hμ (p.permMatrix R)` is `1` over every
 commutative ring `R`. -/
 theorem evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self {R : Type*} [CommRing R]
     (p : Equiv.Perm (Fin N)) :
     evalVector μ hμ (p.permMatrix R) ⬝ᵥ
         (gramMatrix R N μ *ᵥ evalVector μ hμ (p.permMatrix R)) = 1 := by
-  rw [← weylKernel_eq_dotProduct_gramMatrix_mulVec, weylKernel_def]
-  refine Finset.prod_eq_one fun j _ ↦ ?_
-  rw [Matrix.transpose_permMatrix, ← Matrix.permMatrix_mul, mul_inv_cancel,
-    Matrix.permMatrix_one]
-  have hsub : (1 : Matrix (Fin N) (Fin N) R).submatrix
-      (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))
-      (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ)) = 1 := by
-    ext a b
-    simp [Matrix.one_apply, Fin.ext_iff]
-  rw [hsub, Matrix.det_one]
+  classical
+  simpa only [schurMatrix_one, Matrix.one_mulVec, Matrix.principalMinor_one,
+    Finset.prod_const_one] using
+    evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurMatrix_eq_prod hμ p
+      (1 : Matrix (Fin N) (Fin N) R)
 
 /-- The Hermitian Gram self-pairing of `evalVector μ hμ (p.permMatrix R)` is `1` over every
 commutative star ring `R`. -/
@@ -87,9 +120,7 @@ theorem star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self {R : Type*}
     star (evalVector μ hμ (p.permMatrix R)) ⬝ᵥ
         (gramMatrix R N μ *ᵥ evalVector μ hμ (p.permMatrix R)) = 1 := by
   have hperm : (p.permMatrix R).map (starRingEnd R) = p.permMatrix R := by
-    ext a b
-    simp only [Matrix.map_apply, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply]
-    split_ifs <;> simp
+    rw [Equiv.Perm.permMatrix, PEquiv.map_toMatrix]
   have hstar : star (evalVector μ hμ (p.permMatrix R)) = evalVector μ hμ (p.permMatrix R) := by
     funext T
     have h := congrFun (evalVector_map μ hμ (starRingEnd R) (p.permMatrix R)) T
@@ -106,30 +137,10 @@ theorem evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurMatrix {K : Type
     evalVector μ hμ (p.permMatrix K) ⬝ᵥ
         (gramMatrix K N μ *ᵥ (schurMatrix μ g *ᵥ evalVector μ hμ (p.permMatrix K))) =
       g.principalMinorProd (fun a ↦ (μ.rowLen (p a) : ℤ)) := by
-  rw [schurMatrix_mulVec_evalVector, ← weylKernel_eq_dotProduct_gramMatrix_mulVec, weylKernel_def,
-    ← Matrix.principalMinorProd_transpose,
-    Matrix.principalMinorProd_natCast_eq_prod_range (by rwa [Matrix.det_transpose])
-      (M := μ.rowLen 0) (fun a ↦ μ.rowLen_anti 0 (p a) (Nat.zero_le _)),
-    ← Fin.prod_univ_eq_prod_range]
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  have hmul : (g * p.permMatrix K)ᵀ * p.permMatrix K = gᵀ.submatrix p.symm p.symm := by
-    rw [Matrix.transpose_mul, Matrix.transpose_permMatrix, Equiv.Perm.permMatrix,
-      Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
-    ext a b
-    simp [Matrix.submatrix_apply]
-  rw [hmul, Matrix.submatrix_submatrix, Matrix.principalMinor_def]
-  refine Matrix.det_submatrix_eq_of_range_eq
-    (p.symm.injective.comp (Fin.castLE_injective _)) ?_ gᵀ
-  ext a
-  simp only [Set.mem_range, Function.comp_apply, Finset.mem_coe, Finset.mem_filter,
-    Finset.mem_univ, true_and]
-  constructor
-  · rintro ⟨k, rfl⟩
-    rw [Equiv.apply_symm_apply]
-    exact μ.mem_iff_lt_rowLen.mp (μ.mem_iff_lt_colLen.mpr k.isLt)
-  · intro ha
-    have hlt : (p a : ℕ) < μ.colLen j := μ.mem_iff_lt_colLen.mp (μ.mem_iff_lt_rowLen.mpr ha)
-    exact ⟨⟨p a, hlt⟩, by simp⟩
+  rw [evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurMatrix_eq_prod,
+    Matrix.principalMinorProd_natCast_eq_prod_range hg (M := μ.rowLen 0)
+      (fun a ↦ μ.rowLen_anti 0 (p a) (Nat.zero_le _))]
+  exact Fin.prod_univ_eq_prod_range (fun j ↦ g.principalMinor {a | j < μ.rowLen (p a)}) _
 
 /-- **Highest coefficient for `schurRep`:** over any field `K`, for `g : GL (Fin N) K`, integer
 twist `e : ℤ`, and permutation `p`, the diagonal Gram matrix coefficient of `schurRep μ e g` at
@@ -145,7 +156,7 @@ theorem evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurRep {K : Type*} 
     exact (GeneralLinearGroup.det g).ne_zero
   rw [coe_schurRep_apply, Matrix.smul_mulVec, Matrix.mulVec_smul, dotProduct_smul, smul_eq_mul,
     evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurMatrix hμ p hg,
-    Matrix.principalMinorProd_add_const hg, Units.val_zpow_eq_zpow_val,
+    Matrix.principalMinorProd_const_add hg, Units.val_zpow_eq_zpow_val,
     GeneralLinearGroup.val_det_apply]
 
 end SinglePlace
