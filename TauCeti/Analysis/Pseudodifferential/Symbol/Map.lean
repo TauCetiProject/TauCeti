@@ -13,12 +13,14 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Smoothing
 The image of a symbol under a continuous linear map of the coefficient spaces, such as conjugation
 by isomorphisms of `V` and `W`, or the passage `ℓ ∘ a ∘ e` to a scalar entry
 (`TauCeti.Symbol.entryMap`) and back (`TauCeti.Symbol.singleEntryMap`), has the same order
-(`TauCeti.Symbol.map`), and commutes with mixed, spatial and frequency derivatives
+(`TauCeti.Symbol.map`), commutes with raising the order (`TauCeti.Symbol.map_inclusion`) and with
+mixed, spatial and frequency derivatives
 (`TauCeti.Symbol.mixedDeriv_map`, `TauCeti.Symbol.spatialDeriv_map`,
 `TauCeti.Symbol.frequencyDeriv_map`). In particular, if every value of a symbol commutes with an
 operator `T`, so do the values of its derivatives
 (`TauCeti.Symbol.commute_coefficient_spatialDeriv`,
-`TauCeti.Symbol.commute_coefficient_frequencyDeriv`).
+`TauCeti.Symbol.commute_coefficient_frequencyDeriv`). The scalar entry `ℓ ∘ T ∘ e` of an operator
+`T` has norm at most `‖ℓ‖ ‖e‖ ‖T‖` (`TauCeti.Symbol.norm_entryMap_apply_le`).
 
 The image of a symbol with estimates uniform in the position, or with compact spatial support, has
 the same property (`TauCeti.Symbol.IsUniform.map`, `TauCeti.Symbol.HasCompactSpatialSupport.map`),
@@ -76,6 +78,13 @@ protected theorem map_sub (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a 
   funext p
   simp
 
+/-- The image under a continuous linear map of the coefficient spaces commutes with raising the
+order of a symbol. -/
+@[simp]
+theorem map_inclusion {m' : ℝ} (h : m ≤ m') (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W'))
+    (a : Symbol n V W m) : (inclusion h a).map Φ = inclusion h (a.map Φ) :=
+  Symbol.ext (funext fun p ↦ by simp [coefficient_inclusion])
+
 /-- Mixed derivatives commute with the image under a continuous linear map. -/
 @[simp]
 theorem mixedDeriv_map (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : Symbol n V W m)
@@ -110,6 +119,16 @@ def entryMap (ℓ : W →L[ℂ] ℂ) (e : V) : (V →L[ℂ] W) →L[ℝ] (ℂ �
 theorem entryMap_apply (ℓ : W →L[ℂ] ℂ) (e : V) (T : V →L[ℂ] W) :
     entryMap ℓ e T = ℓ ∘L T ∘L ContinuousLinearMap.toSpanSingleton ℂ e :=
   (rfl)
+
+/-- The scalar entry `ℓ ∘ T ∘ e` of an operator `T` has norm at most `‖ℓ‖ ‖e‖ ‖T‖`. -/
+theorem norm_entryMap_apply_le (ℓ : W →L[ℂ] ℂ) (e : V) (T : V →L[ℂ] W) :
+    ‖entryMap ℓ e T‖ ≤ ‖ℓ‖ * ‖e‖ * ‖T‖ := by
+  rw [entryMap_apply]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  rw [mul_assoc, mul_comm ‖e‖]
+  gcongr
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans_eq ?_
+  rw [ContinuousLinearMap.norm_toSpanSingleton]
 
 /-- The map `T ↦ w ∘ T ∘ K` of coefficients, placing a scalar entry `T : ℂ →L[ℂ] ℂ` into
 `V →L[ℂ] W` along a functional `K` on `V` and a vector `w ∈ W`; in the opposite direction to
