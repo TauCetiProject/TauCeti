@@ -89,7 +89,7 @@ theorem isRestrictedContactType_cosphereBundle :
       (symplecticForm I M).val (-(liouvilleForm I M).val)
       (Subtype.val : cosphereBundle I M → CotangentBundle I M) :=
   isRestrictedContactType_iff.2
-    ⟨by rw [mextDeriv_neg, ← symplecticForm_eq_neg_mextDeriv], vectorBundleEulerField I,
+    ⟨mextDeriv_neg_liouvilleForm, vectorBundleEulerField I,
       contMDiff_vectorBundleEulerField, symplecticForm_interior_vectorBundleEulerField,
       isTransverseAlong_vectorBundleEulerField_cosphereBundle⟩
 
