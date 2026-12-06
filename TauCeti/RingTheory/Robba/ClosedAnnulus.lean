@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Robba.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.Algebra.Algebra.TransferInstance
-import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Topology.UniformSpace.UniformConvergence.Weighted
 
 /-!
 # Laurent series on a closed annulus
@@ -23,11 +23,11 @@ and either characteristic.
 
 `closedAnnulusCoeff` is the coefficient submodule, and `ClosedAnnulusRing` equips it with convergent
 convolution. Over a complete ultrametric normed ring, series with finite support are dense in the
-endpoint maximum norm. For commutative coefficients, the algebra map
-`ClosedAnnulusRing.ofLaurentPolynomial` has dense range, and restriction to a smaller closed
-annulus preserves coefficients and decreases the norm. Over the same ring,
-`RobbaRing.annulusToClosedAnnulus` restricts an open annulus to a compact window `[α, β]` with
-`max 0 r < α ≤ β < 1`, preserving all Laurent coefficients.
+endpoint maximum norm. For commutative coefficients, the range of
+`ClosedAnnulusRing.ofLaurentPolynomial` consists exactly of these finite-support series.
+Restriction to a smaller closed annulus has dense range, preserves coefficients and decreases
+the norm. For a compact window `[α, β]` with `max 0 r < α ≤ β < 1`,
+`RobbaRing.annulusToClosedAnnulus` also preserves coefficients and has dense range.
 
 The convolution estimates come from `TauCeti.RingTheory.Robba.Basic`. Completeness uses the
 weighted uniform coefficient limit of `TauCeti.exists_uniform_weighted_error_le`.
@@ -551,14 +551,23 @@ theorem ofLaurentPolynomial_injective :
   simpa only [coe_ofLaurentPolynomial] using
     congrArg (fun f : ClosedAnnulusRing R r s ↦ (f : ℤ → R) n) h
 
+/-- A closed-annulus series comes from a Laurent polynomial exactly when its support is finite. -/
+theorem mem_range_ofLaurentPolynomial_iff {f : ClosedAnnulusRing R r s} :
+    f ∈ (ofLaurentPolynomial (R := R) (r := r) (s := s)).range ↔
+      (Function.support (f : ℤ → R)).Finite := by
+  rw [AlgHom.mem_range]
+  constructor
+  · rintro ⟨p, rfl⟩
+    rw [coe_ofLaurentPolynomial]
+    exact p.coeff.hasFiniteSupport
+  · intro hf
+    refine ⟨AddMonoidAlgebra.ofCoeff (Finsupp.ofSupportFinite _ hf), ext fun n ↦ ?_⟩
+    rw [coe_ofLaurentPolynomial, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.ofSupportFinite_coe]
+
 /-- Laurent polynomials have dense image in the endpoint maximum norm. -/
 theorem denseRange_ofLaurentPolynomial :
-    DenseRange (ofLaurentPolynomial (R := R) (r := r) (s := s)) := by
-  apply dense_finite_support.mono
-  intro f hf
-  refine ⟨AddMonoidAlgebra.ofCoeff (Finsupp.ofSupportFinite _ hf), ext fun n ↦ ?_⟩
-  rw [coe_ofLaurentPolynomial]
-  exact congrFun Finsupp.ofSupportFinite_coe n
+    DenseRange (ofLaurentPolynomial (R := R) (r := r) (s := s)) :=
+  dense_finite_support.mono fun f hf ↦ (mem_range_ofLaurentPolynomial_iff (f := f)).2 hf
 
 /-- Restrict a Laurent series to a smaller closed annulus, without changing coefficients. -/
 noncomputable def restrict {r' s' : ℝ} (hrr' : r ≤ r') (hr's' : r' ≤ s') (hs's : s' ≤ s)
@@ -627,6 +636,22 @@ theorem restrict_monomial {r' s' : ℝ} [Fact (0 < r')] [Fact (0 < s')]
   ext k
   simp only [coe_restrict, coe_monomial]
 
+/-- Restricting the Laurent-polynomial inclusion gives the inclusion on the smaller annulus. -/
+@[simp]
+theorem restrict_comp_ofLaurentPolynomial {r' s' : ℝ} [Fact (0 < r')] [Fact (0 < s')]
+    (hrr' : r ≤ r') (hr's' : r' ≤ s') (hs's : s' ≤ s) :
+    (restrict (R := R) hrr' hr's' hs's).comp ofLaurentPolynomial = ofLaurentPolynomial :=
+  LaurentPolynomial.algHom_ext (by simp only [AlgHom.comp_apply, ofLaurentPolynomial_T,
+    restrict_monomial])
+
+/-- The range of closed-annulus restriction is dense since it contains every Laurent polynomial. -/
+theorem denseRange_restrict {r' s' : ℝ} [Fact (0 < r')] [Fact (0 < s')]
+    (hrr' : r ≤ r') (hr's' : r' ≤ s') (hs's : s' ≤ s) :
+    DenseRange (restrict (R := R) hrr' hr's' hs's) := by
+  apply DenseRange.of_comp (g := ofLaurentPolynomial (R := R) (r := r) (s := s))
+  rw [← AlgHom.coe_comp, restrict_comp_ofLaurentPolynomial]
+  exact denseRange_ofLaurentPolynomial
+
 end ClosedAnnulusRing
 
 namespace ClosedAnnulusRing
@@ -684,6 +709,20 @@ theorem annulusToClosedAnnulus_monomial (hrα : r < α) (hαβ : α ≤ β) (hβ
   apply ClosedAnnulusRing.ext
   simp only [coe_annulusToClosedAnnulus, IsConvolutionRing.coe_monomial,
     ClosedAnnulusRing.coe_monomial, implies_true]
+
+/-- Restriction from an open annulus has dense range on each compact window. -/
+theorem denseRange_annulusToClosedAnnulus (hrα : r < α) (hαβ : α ≤ β) (hβ₁ : β < 1) :
+    DenseRange (annulusToClosedAnnulus (R := R) hrα hαβ hβ₁) := by
+  let φ := annulusToClosedAnnulus (R := R) hrα hαβ hβ₁
+  refine ClosedAnnulusRing.denseRange_ofLaurentPolynomial.mono ?_
+  rintro _ ⟨p, rfl⟩
+  change ClosedAnnulusRing.ofLaurentPolynomial p ∈ φ.range
+  induction p using LaurentPolynomial.induction_on' with
+  | add p q hp hq => simpa only [map_add] using φ.range.add_mem hp hq
+  | C_mul_T n c =>
+    rw [map_mul, AlgHom.apply_laurentPolynomial_C, ClosedAnnulusRing.ofLaurentPolynomial_T,
+      ClosedAnnulusRing.algebraMap_mul_monomial, mul_one]
+    exact ⟨_, annulusToClosedAnnulus_monomial hrα hαβ hβ₁ n c⟩
 
 /-- Restricting through a smaller open annulus gives the same map to a compact window. -/
 @[simp]

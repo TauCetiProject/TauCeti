@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.TateAlgebra
-import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Topology.UniformSpace.UniformConvergence.Weighted
 
 /-!
 # Power series with bounded weighted coefficients
