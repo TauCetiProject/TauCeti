@@ -88,14 +88,6 @@ theorem re_det_gram_fin_two (u v : E) :
     RCLike.re (gram 𝕜 ![u, v]).det = ‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_𝕜‖ ^ 2 := by
   rw [rclike_det_gram_fin_two, RCLike.ofReal_re]
 
-/-- The real part of the `2 × 2` Gram determinant of `(u, v)` equals
-`‖u‖² ‖v‖² - ((re ⟪u, v⟫_𝕜)² + (im ⟪u, v⟫_𝕜)²)`. -/
-theorem re_det_gram_fin_two_eq_norm_sq_sub (u v : E) :
-    RCLike.re (gram 𝕜 ![u, v]).det =
-      ‖u‖ ^ 2 * ‖v‖ ^ 2 - (RCLike.re ⟪u, v⟫_𝕜 ^ 2 + RCLike.im ⟪u, v⟫_𝕜 ^ 2) := by
-  rw [re_det_gram_fin_two, RCLike.norm_sq_eq_def]
-  ring
-
 /-- Cauchy–Schwarz is saturated iff the real part of the pair Gram determinant vanishes. -/
 theorem re_det_gram_fin_two_eq_zero_iff (u v : E) :
     RCLike.re (gram 𝕜 ![u, v]).det = 0 ↔ ‖⟪u, v⟫_𝕜‖ = ‖u‖ * ‖v‖ := by
@@ -163,16 +155,15 @@ variable {𝕜 H : Type*} [RCLike 𝕜] [SeminormedAddCommGroup H] [InnerProduct
 inner-product space, `(re ⟪x, y⟫_𝕜)² + (im ⟪x, y⟫_𝕜)² ≤ ‖x‖² ‖y‖²`. -/
 theorem sq_re_inner_add_sq_im_inner_le (x y : H) :
     RCLike.re ⟪x, y⟫_𝕜 ^ 2 + RCLike.im ⟪x, y⟫_𝕜 ^ 2 ≤ ‖x‖ ^ 2 * ‖y‖ ^ 2 := by
-  have h := (Matrix.posSemidef_gram 𝕜 ![x, y]).re_det_nonneg
-  rw [Matrix.re_det_gram_fin_two_eq_norm_sq_sub] at h
-  linarith
+  rw [sq, sq, ← RCLike.norm_sq_eq_def, ← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm x y) 2
 
 /-- Saturation of the Robertson–Schrödinger inequality:
 `(re ⟪x, y⟫_𝕜)² + (im ⟪x, y⟫_𝕜)² = ‖x‖² ‖y‖²` iff `‖⟪x, y⟫_𝕜‖ = ‖x‖ * ‖y‖`. -/
 theorem sq_re_inner_add_sq_im_inner_eq_iff (x y : H) :
     RCLike.re ⟪x, y⟫_𝕜 ^ 2 + RCLike.im ⟪x, y⟫_𝕜 ^ 2 = ‖x‖ ^ 2 * ‖y‖ ^ 2 ↔
       ‖⟪x, y⟫_𝕜‖ = ‖x‖ * ‖y‖ := by
-  rw [← Matrix.re_det_gram_fin_two_eq_zero_iff (𝕜 := 𝕜),
-    Matrix.re_det_gram_fin_two_eq_norm_sq_sub, sub_eq_zero, eq_comm]
+  rw [sq (RCLike.re _), sq (RCLike.im _), ← RCLike.norm_sq_eq_def, ← mul_pow,
+    sq_eq_sq₀ (norm_nonneg _) (by positivity)]
 
 end InnerProductSpace
