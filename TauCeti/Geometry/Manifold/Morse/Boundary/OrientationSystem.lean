@@ -95,6 +95,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.signLocalSystemFiberEquiv_twistedMorseBoundaryMap_neg`: the Morse boundary of `-f`
   with coefficients in the orientation system is the signed transpose of the integral Morse
   boundary of `f`.
+* `trajectorySign_smul_tensorSignLocalSystemFiberEquiv_transport`: along one trajectory, the sign
+  for `-f` times transport in `N ⊗ o(TM)` is `(-1) ^ ind_f p` times the sign for `f` times transport
+  in `N`, for any local system `N`.
 * `IsMorseSmale.tensorSignLocalSystemFiberEquiv_twistedMorseBoundaryMap_neg_dual` and
   `IsMorseSmale.tensorSignLocalSystemFiberEquiv_twistedMorseBoundary_neg_dual_apply`: the Morse
   boundary of `-f` with coefficients in `L^∨ ⊗ o(TM)` is the signed transpose of the Morse
@@ -457,7 +460,7 @@ open scoped Classical in
 of `X` from `p` to `q` through `y`, run backwards as a trajectory of `-X`, its sign for `-f` times
 transport in `N ⊗ o(TM)` along it, read at the orientations of `q` and `p`, is `(-1) ^ ind_f p`
 times its sign for `f` times transport in `N`. -/
-private theorem trajectorySign_smul_tensorSignLocalSystemFiberEquiv_transport
+theorem trajectorySign_smul_tensorSignLocalSystemFiberEquiv_transport
     (hMS : hX.IsMorseSmale) (q p : criticalPoints 𝓘(ℝ, E) (-f))
     (hpq : manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg p) =
       manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg q) + 1)
