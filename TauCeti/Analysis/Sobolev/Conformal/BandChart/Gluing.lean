@@ -71,10 +71,10 @@ error of `D'` against `D` below `R`, but beyond `R`, where `D'` is the cylinder 
 not solve anything. The cylinder piece corrects this: `(ξ₂, σ₂) = Q₂ h` solves the stabilized
 cylinder equation for the part `h` beyond `R` of `η - D' ξ₁ - ι₁ σ₁`, read along the chart
 (`TauCeti.ConformalBandChart.lpEquiv`), and `ξ₂` is cut off by the slowly varying cutoff
-`β_R(s) = ψ(2s / R - 1)` (`TauCeti.slowCutoff`), equal to `0` below `R / 2` and to `1` beyond `R`,
-before the far-end transfer to `U`. Once `R ≥ T`, the translated sections `ι₂ σ₂` vanish below
-`R`, where the cutoff is not `1`, so the cutoff does not affect them. Then the stabilized operator
-of `D'` applied to `Q₀ η = (ξ₁ + Tr (β_R ξ₂), σ₁, σ₂)` differs from `η` by:
+`β_R(s) = Real.smoothTransition (2s / R - 1)` (`TauCeti.slowCutoff`), equal to `0` below `R / 2`
+and to `1` beyond `R`, before the far-end transfer to `U`. Once `R ≥ T`, the translated sections
+`ι₂ σ₂` vanish below `R`, where the cutoff is not `1`, so the cutoff does not affect them. Then
+the stabilized operator of `D'` applied to `Q₀ η = (ξ₁ + Tr (β_R ξ₂), σ₁, σ₂)` differs from `η` by:
 
 * the error of `D'` against `D` below `R`, of norm at most `δ ‖ξ₁‖`;
 * the error of the cylinder piece where `β_R ≠ 0`, which by
