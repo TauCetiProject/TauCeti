@@ -154,6 +154,15 @@ theorem linearCombination_weightedSimplexNormal (t : Option κ → ℝ) :
   simp [Fintype.linearCombination_apply, Fintype.sum_option, Pi.single_apply, sub_eq_neg_add,
     mul_comm]
 
+/-- **The real normals of the weighted simplex span `ℝ^κ`**, since the coordinate vectors are among
+them. This is the hypothesis under which the Delzant quotient carries its reduced moment map. -/
+theorem surjective_linearCombination_weightedSimplexNormal :
+    Function.Surjective (Fintype.linearCombination ℝ
+      fun o ↦ (Int.castAddHom ℝ).compLeft κ (weightedSimplexNormal w o)) := fun v ↦
+  ⟨fun o ↦ o.elim 0 v, by
+    rw [linearCombination_weightedSimplexNormal]
+    simp⟩
+
 /-- The functional on `ℝ^κ` taking the value `y k` on the coordinate vector `e k`. -/
 private def coordFunctional (y : κ → ℝ) : StrongDual ℝ (κ → ℝ) :=
   ∑ k, y k • ContinuousLinearMap.proj k
