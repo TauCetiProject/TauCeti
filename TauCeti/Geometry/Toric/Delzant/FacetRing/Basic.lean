@@ -291,6 +291,13 @@ theorem linearRelation_sub (φ ψ : N →+ k) :
     linearRelation u k (φ - ψ) = linearRelation u k φ - linearRelation u k ψ := by
   simp [sub_eq_add_neg]
 
+/-- The elements of the linear relation ideal have zero constant term. -/
+theorem constantCoeff_eq_zero_of_mem_linearRelationIdeal {p : MvPolynomial ι k}
+    (hp : p ∈ linearRelationIdeal u k) : constantCoeff p = 0 :=
+  ((linearRelationIdeal_le_iff u k).2 fun φ ↦
+    RingHom.mem_ker.2 (constantCoeff_linearRelation u k φ) :
+      linearRelationIdeal u k ≤ RingHom.ker constantCoeff) hp
+
 /-! ### Translations -/
 
 section Translation

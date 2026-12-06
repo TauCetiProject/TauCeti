@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.FreeGroup.EqIneqSystem.Basic
 public import TauCeti.GroupTheory.FreeGroup.Reduce
 public import TauCeti.GroupTheory.FreeGroup.Substitution
-public import TauCeti.GroupTheory.GroupAlgGeom.AlgebraicSet
+public import TauCeti.GroupTheory.GroupAlgGeom.CoordGroup
 
 /-!
 # Generalised equations over a free group

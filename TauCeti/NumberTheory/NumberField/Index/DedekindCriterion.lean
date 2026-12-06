@@ -9,7 +9,7 @@ public import Mathlib.Data.ZMod.Basic
 public import TauCeti.NumberTheory.NumberField.Index.Basic
 import Mathlib.RingTheory.Conductor
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
-import TauCeti.Algebra.Polynomial.MapZMod
+import TauCeti.Algebra.Polynomial.Map.ZMod
 import TauCeti.NumberTheory.NumberField.Index.Exponent
 
 /-!

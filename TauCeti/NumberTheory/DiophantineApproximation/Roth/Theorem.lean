@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.DiophantineApproximation.HeightApproximation
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Auxiliary.Basic
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.IndexEstimate
-public import TauCeti.NumberTheory.DiophantineApproximation.Roth.KeyInequality
+public import TauCeti.NumberTheory.DiophantineApproximation.Roth.KeyInequality.Basic
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Parameters
 public import TauCeti.Algebra.Order.Ring.MulGrowth
 public import TauCeti.Order.Northcott.Sequence
