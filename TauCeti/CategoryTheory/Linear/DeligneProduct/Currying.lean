@@ -90,9 +90,10 @@ theorem curryLeft_map_app_app {F G : (LinearTensor ℤ C D)ᵒᵖ ⥤+ E} (η : 
     (((curryLeft C D E).map η).hom.app X).hom.app Y = η.hom.app (op ⟨X.unop, Y.unop⟩) :=
   (rfl)
 
-/-- Natural transformations between curried functors determine natural transformations
-on the tensor category because the two types of slice morphisms generate its morphisms. -/
-private def fullyFaithfulCurryLeft : (curryLeft C D E).FullyFaithful where
+/-- Currying is fully faithful: natural transformations between curried functors determine
+natural transformations on the tensor category, because the two types of slice morphisms
+generate its morphisms. -/
+def fullyFaithfulCurryLeft : (curryLeft C D E).FullyFaithful where
   preimage {F G} η := ObjectProperty.homMk (NatTrans.removeRightOp {
     app P := ((η.hom.app (op P.fst)).hom.app (op P.snd)).op
     naturality P Q t := naturality_of_tmul (G := G.obj.rightOp) (G' := F.obj.rightOp)
