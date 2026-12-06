@@ -167,7 +167,7 @@ theorem isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_iff [Finite S
     have := hs.nonempty.card_pos
     omega
   · -- The local lower bounds of the values give one for the total, lowered by `#S - 1`.
-    choose U hU M hM using fun I ↦ (hF I).exists_mem_nhds_exactAt x
+    choose U hU M hM using fun I ↦ (hF I).locallyBoundedBelow x
     obtain ⟨M₀, hM₀⟩ := Finite.exists_ge M
     refine ⟨⋂ I, U I, Filter.iInter_mem.2 hU, M₀ + 1 - Nat.card (LinearExtension S), fun K hK i hi ↦
       IntervalDiagram.exactAt_extend_total _ N i fun s hs ↦

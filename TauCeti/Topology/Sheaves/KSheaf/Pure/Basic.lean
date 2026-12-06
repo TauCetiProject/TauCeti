@@ -21,8 +21,9 @@ A homotopy K-sheaf `F` of cochain complexes on a Hausdorff space `X`
 `TopCat.KPresheaf.IsPure`) if
 
 * its stalks `F({x})` have cohomology only in degree `0`, and
-* its cohomology is locally bounded below: every point has a neighbourhood `U` and an integer `N`
-  such that `H^i(F(K)) = 0` for all compact `K ⊆ U` and all `i ≤ N`.
+* its cohomology is locally bounded below (`TopCat.KPresheaf.LocallyBoundedBelow`): every point
+  has a neighbourhood `U` and an integer `N` such that `H^i(F(K)) = 0` for all compact `K ⊆ U` and
+  all `i ≤ N`.
 
 In Pardon's construction of virtual fundamental cycles, the partial virtual cochain complexes of a
 locally orientable implicit atlas are pure, and purity is what identifies their cohomology with
@@ -120,15 +121,20 @@ section Abelian
 
 variable {C : Type u} [Category.{v} C] [Abelian C] {F : KPresheaf (CochainComplex C ℤ) X}
 
+/-- The cohomology of a K-presheaf `F` of cochain complexes is *locally bounded below* if every
+point has a neighbourhood `U` and an integer `N` such that the cohomology of `F(K)` vanishes in
+degrees `≤ N` for every compact `K ⊆ U`. -/
+@[expose] def LocallyBoundedBelow (F : KPresheaf (CochainComplex C ℤ) X) : Prop :=
+  ∀ x : X, ∃ U ∈ 𝓝 x, ∃ N : ℤ, ∀ K : Compacts X, (K : Set X) ⊆ U → ∀ i ≤ N,
+    (F.obj (op K)).ExactAt i
+
 /-- A K-presheaf `F` of cochain complexes on a Hausdorff space is *pure* (Pardon,
 Definition A.5.1) if it is a homotopy K-sheaf, the cohomology of each stalk `F({x})` vanishes
-outside degree `0`, and its cohomology is locally bounded below: every point has a neighbourhood
-`U` and an integer `N` such that the cohomology of `F(K)` vanishes in degrees `≤ N` for every
-compact `K ⊆ U`. -/
+outside degree `0`, and its cohomology is locally bounded below
+(`TopCat.KPresheaf.LocallyBoundedBelow`). -/
 structure IsPure (F : KPresheaf (CochainComplex C ℤ) X) : Prop extends F.IsHomotopyKSheaf where
   exactAt_singleton (x : X) {i : ℤ} (hi : i ≠ 0) : (F.obj (op {x})).ExactAt i
-  exists_mem_nhds_exactAt (x : X) : ∃ U ∈ 𝓝 x, ∃ N : ℤ, ∀ K : Compacts X, (K : Set X) ⊆ U →
-    ∀ i ≤ N, (F.obj (op K)).ExactAt i
+  locallyBoundedBelow : F.LocallyBoundedBelow
 
 end Abelian
 
@@ -267,8 +273,7 @@ for every compact `K ⊆ U`. If the cohomology of every stalk `F({x})` vanishes 
 then the cohomology of `F(K)` vanishes in degrees `≤ n` for every compact `K`. -/
 theorem IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton_of_le
     {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X} (hF : F.IsHomotopyKSheaf)
-    (hlb : ∀ x : X, ∃ U ∈ 𝓝 x, ∃ N : ℤ, ∀ K : Compacts X, (K : Set X) ⊆ U → ∀ i ≤ N,
-      (F.obj (op K)).ExactAt i)
+    (hlb : F.LocallyBoundedBelow)
     {n : ℤ} (hn : ∀ x : X, ∀ i ≤ n, (F.obj (op {x})).ExactAt i) (K : Compacts X) {i : ℤ}
     (hi : i ≤ n) : (F.obj (op K)).ExactAt i := by
   refine hF.exactAt_of_forall_mem_nhds (n := n) (fun x ↦ ?_) K hi
@@ -293,8 +298,7 @@ space whose cohomology is locally bounded below, and whose stalks `F({x})` are a
 acyclic on every compact set. -/
 theorem IsHomotopyKSheaf.acyclic_of_forall_acyclic_singleton
     {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X} (hF : F.IsHomotopyKSheaf)
-    (hlb : ∀ x : X, ∃ U ∈ 𝓝 x, ∃ N : ℤ, ∀ K : Compacts X, (K : Set X) ⊆ U → ∀ i ≤ N,
-      (F.obj (op K)).ExactAt i)
+    (hlb : F.LocallyBoundedBelow)
     (h : ∀ x : X, (F.obj (op {x})).Acyclic) (K : Compacts X) : (F.obj (op K)).Acyclic :=
   fun i ↦ hF.exactAt_of_forall_exactAt_singleton_of_le hlb (n := i) (fun x j _ ↦ h x j) K le_rfl
 
@@ -302,7 +306,7 @@ theorem IsHomotopyKSheaf.acyclic_of_forall_acyclic_singleton
 Hausdorff space has no cohomology in negative degrees on any compact set. -/
 theorem IsPure.exactAt_of_neg {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X}
     (hF : F.IsPure) (K : Compacts X) {i : ℤ} (hi : i < 0) : (F.obj (op K)).ExactAt i :=
-  hF.exactAt_of_forall_exactAt_singleton_of_le hF.exists_mem_nhds_exactAt (n := -1)
+  hF.exactAt_of_forall_exactAt_singleton_of_le hF.locallyBoundedBelow (n := -1)
     (fun x _ hj ↦ hF.exactAt_singleton x (by omega)) K (by omega)
 
 /-- **Pardon, Lemma A.5.3.** The cohomology in degree `0` of a pure homotopy K-sheaf of complexes
@@ -421,8 +425,8 @@ theorem IsPure.pullback [LocallyCompactSpace X] {f : X ⟶ Y} (hf : Function.Inj
   toIsHomotopyKSheaf := hF.toIsHomotopyKSheaf.pullback hf
   exactAt_singleton x i hi := by
     simpa [Compacts.map_singleton] using hF.exactAt_singleton (f x) hi
-  exists_mem_nhds_exactAt x := by
-    obtain ⟨U, hU, N, hN⟩ := hF.exists_mem_nhds_exactAt (f x)
+  locallyBoundedBelow x := by
+    obtain ⟨U, hU, N, hN⟩ := hF.locallyBoundedBelow (f x)
     exact ⟨f ⁻¹' U, f.hom.continuous.continuousAt hU, N, fun K hK i hi ↦ by
       simpa only [pullback_obj_obj, unop_op] using
         hN _ (by simpa [Compacts.coe_map] using hK) i hi⟩
