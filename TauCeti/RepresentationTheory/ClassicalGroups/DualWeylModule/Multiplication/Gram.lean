@@ -131,27 +131,8 @@ theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_sum_bideterminant_eq
     (star ζ ⬝ᵥ gramMatrix ℂ N ν *ᵥ ζ).re ≤
       (star ξ ⬝ᵥ gramMatrix ℂ N μ *ᵥ ξ).re * (star η ⬝ᵥ gramMatrix ℂ N μ' *ᵥ η).re := by
   refine re_star_dotProduct_gramMatrix_mulVec_le_mul_of_vecMul_eq h ξ η ζ ?_
-  have hsum : ∑ U, ((fun p : BoundedSSYT N μ × BoundedSSYT N μ' ↦
-        (gramMatrix ℂ N μ *ᵥ ξ) p.fst * (gramMatrix ℂ N μ' *ᵥ η) p.snd) ᵥ* mulMatrix ℂ N h) U •
-        bideterminant ℂ ν hν (ssytFilling U) =
-      ∑ U, (gramMatrix ℂ N ν *ᵥ ζ) U • bideterminant ℂ ν hν (ssytFilling U) := by
-    rw [hpoly, Finset.sum_mul_sum]
-    calc _ = ∑ p : BoundedSSYT N μ × BoundedSSYT N μ',
-            ((gramMatrix ℂ N μ *ᵥ ξ) p.fst * (gramMatrix ℂ N μ' *ᵥ η) p.snd) •
-              ∑ U, mulMatrix ℂ N h p U • bideterminant ℂ ν hν (ssytFilling U) := by
-          simp_rw [Finset.smul_sum, smul_smul]
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun U _ ↦ ?_
-          rw [← Finset.sum_smul]
-          simp only [vecMul, dotProduct]
-      _ = ∑ i, ∑ j, (gramMatrix ℂ N μ *ᵥ ξ) i •
-            bideterminant ℂ μ ((YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0).trans hν)
-              (ssytFilling i) *
-            (gramMatrix ℂ N μ' *ᵥ η) j •
-              bideterminant ℂ μ' ((YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0).trans hν)
-                (ssytFilling j) := by
-          simp_rw [← bideterminant_mul_bideterminant_eq_sum (R := ℂ) h hν, ← smul_mul_smul_comm]
-          exact Fintype.sum_prod_type _
+  have hsum := (sum_vecMul_mulMatrix_smul_bideterminant h hν
+    (gramMatrix ℂ N μ *ᵥ ξ) (gramMatrix ℂ N μ' *ᵥ η)).trans hpoly.symm
   exact funext fun U ↦ (linearIndependent_bideterminant_ssytFilling ℂ N ν hν).eq_coords_of_eq hsum U
 
 end TauCeti.DualWeylModule

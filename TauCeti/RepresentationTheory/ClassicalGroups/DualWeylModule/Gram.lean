@@ -233,10 +233,9 @@ theorem star_dotProduct_gramMatrix_mulVec_eq_sum_normSq (w : BoundedSSYT N μ �
     star w ⬝ᵥ gramMatrix ℂ N μ *ᵥ w =
       ((∑ k, Complex.normSq ((tensorEmbedding ℂ N μ *ᵥ w) k) : ℝ) : ℂ) := by
   rw [gramMatrix_def, ← mulVec_mulVec, dotProduct_mulVec, ← conjTranspose_tensorEmbedding,
-    ← star_mulVec]
-  exact (Finset.sum_congr rfl fun k _ ↦
-    (mul_comm _ _).trans (Complex.mul_conj ((tensorEmbedding ℂ N μ *ᵥ w) k))).trans
-    (map_sum Complex.ofRealHom _ Finset.univ).symm
+    ← star_mulVec, dotProduct]
+  simp [Pi.star_apply, Complex.star_def, mul_comm, Complex.mul_conj, ← Complex.ofRealHom_eq_coe,
+    ← map_sum]
 
 /-- **The Gram form makes a matrix and its transpose adjoint**: `G * S(g) = S(gᵀ)ᵀ * G` for every
 rectangular matrix `g : Matrix (Fin N') (Fin N) R`. Equivalently, for the symmetric bilinear
