@@ -525,17 +525,10 @@ theorem ofFinEmbEquiv_castLE_eq_compl_topBlock {k : ℕ} (h : k + p = N) :
       Set.powersetCard.compl (by rw [Fintype.card_fin]; exact h) (topBlock h) := by
   ext x
   simp only [Set.powersetCard.compl, Equiv.coe_fn_mk, Finset.mem_compl]
-  have hL : x ∈ (ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ N)) : Finset (Fin N)) ↔
-      x ∈ Set.range (Fin.castLEOrderEmb (by omega : k ≤ N)) := by
-    have hmem := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem
-      (s := ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ N))) (i := x)).symm
-    rw [Equiv.symm_apply_apply] at hmem
-    exact hmem
-  have hR : x ∈ (topBlock h : Finset (Fin N)) ↔ k ≤ (x : ℕ) := mem_topBlock h
-  rw [hL, hR]
-  simp only [Set.mem_range, Fin.castLEOrderEmb_apply, Fin.ext_iff, Fin.val_castLE]
-  constructor
-  · rintro ⟨c, hc⟩; omega
-  · intro hx; exact ⟨⟨x.val, by omega⟩, rfl⟩
+  rw [show (x ∈ (ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ N)) : Finset (Fin N))) ↔
+      x ∈ ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ N)) from Iff.rfl,
+    show (x ∈ (topBlock h : Finset (Fin N))) ↔ x ∈ topBlock h from Iff.rfl,
+    Set.powersetCard.mem_ofFinEmbEquiv_iff_mem_range, mem_topBlock]
+  simp [Fin.castLEOrderEmb, Fin.range_castLE]
 
 end TauCeti

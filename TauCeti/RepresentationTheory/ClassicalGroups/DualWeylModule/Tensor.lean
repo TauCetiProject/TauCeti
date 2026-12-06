@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Compound
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # The tensor embedding of a Weyl module
@@ -181,11 +182,8 @@ theorem tensorEmbedding_mulVec_injective :
 /-- Left cancellation for matrix multiplication by `tensorEmbedding R N μ`. -/
 theorem tensorEmbedding_mul_left_cancel {ι : Type*}
     {A B : Matrix (BoundedSSYT N μ) ι R}
-    (h : tensorEmbedding R N μ * A = tensorEmbedding R N μ * B) : A = B := by
-  classical
-  have hsub := congrArg (fun M ↦ M.submatrix ofBoundedSSYT id) h
-  simpa only [← Matrix.submatrix_mul_equiv (e₂ := Equiv.refl _), Equiv.coe_refl,
-    submatrix_tensorEmbedding_ofBoundedSSYT, Matrix.submatrix_id_id, Matrix.one_mul] using hsub
+    (h : tensorEmbedding R N μ * A = tensorEmbedding R N μ * B) : A = B :=
+  Matrix.mul_left_cancel_of_mulVec_injective tensorEmbedding_mulVec_injective h
 
 /-- Evaluating a column minor of a column-strict filling `S` at a square matrix `y` gives the
 corresponding entry of the compound matrix `y.compound (μ.colLen j)`. -/

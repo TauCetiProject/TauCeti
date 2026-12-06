@@ -577,13 +577,6 @@ theorem exists_dualIsometryMatrix_mul_eq_one [DecidableEq (BoundedSSYT N μ)]
   · rw [← Matrix.mul_assoc, hK, Matrix.mul_assoc, tensorEmbedding_mul_dualIsometryMatrix,
       ← Matrix.mul_assoc, transpose_mul_dualTensorMatrix, Matrix.one_mul, Matrix.mul_one]
 
-private lemma smul_dualIsometryMatrix_map {R : Type*} [CommRing R]
-    (hrow : μ'.rowLen 0 = μ.rowLen 0)
-    (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N) (c : ℤ) :
-    (c • dualIsometryMatrix hrow hcol).map (Int.castRingHom R) =
-      (c : R) • (dualIsometryMatrix hrow hcol).map (Int.castRingHom R) := by
-  ext a b; simp
-
 private theorem dualIsometryMatrix_mulVec_evalVector_perm {R : Type*} [CommRing R]
     (hrow : μ'.rowLen 0 = μ.rowLen 0)
     (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N)
@@ -606,11 +599,11 @@ private theorem dualIsometryMatrix_mulVec_evalVector_perm {R : Type*} [CommRing 
     rw [← Matrix.permMatrix_mul, Equiv.Perm.mul_def]
   have hev := dualIsometryMatrix_mulVec_evalVector (R := R) hrow hcol hunit
   rw [hinvT, hmul, hdet] at hev
-  rw [smul_dualIsometryMatrix_map, Matrix.smul_mulVec, hev, smul_smul]
+  rw [Matrix.map_smul' _ _ _ (map_mul (Int.castRingHom R)), Matrix.smul_mulVec, hev, smul_smul]
   have h1 : (((p.sign ^ (μ.rowLen 0) : ℤˣ) : ℤ) : R) * ((p.sign : R) ^ (μ.rowLen 0)) = 1 := by
     simpa only [Units.val_pow_eq_pow_val, Int.cast_pow] using
       intUnits_cast_mul_self (R := R) (p.sign ^ (μ.rowLen 0))
-  rw [h1, one_smul]
+  rw [Int.coe_castRingHom, h1, one_smul]
 
 end Basic
 
@@ -672,10 +665,8 @@ theorem exists_dualIsometry_pi [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))
   · intro R _ g
     rw [map_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
     congr 1; funext τ
-    rw [show (J₁ τ).map (Int.castRingHom R) =
-        ((s τ : ℤ) : R) • (dualIsometryMatrix (hrow τ) (hcol τ)).map (Int.castRingHom R) from
-        smul_dualIsometryMatrix_map (hrow τ) (hcol τ) _,
-      Matrix.mul_smul, Matrix.smul_mul, schurMatrix_mul_dualIsometryMatrix]
+    rw [Matrix.map_smul' _ _ _ (map_mul (Int.castRingHom R)), Matrix.mul_smul, Matrix.smul_mul,
+      schurMatrix_mul_dualIsometryMatrix]
 
 end MultiPlace
 
