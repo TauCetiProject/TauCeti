@@ -167,31 +167,11 @@ theorem dgMorseComplexDirectHom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R} 
     hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
         T 𝓕 ≫
       (hX₁.dgMorseComplexFunctor hf₁ hdense₁ hθ hc₁ S₁).map ψ := by
-  have hP : (hX₀.dgMorseComplexFunctor hf₀ hdense₀ hθ₀ hc₀ S₀).map
-        ((DGLocalSystem.pullback R g hg).map ψ) ≫
-      (hX₀.dgMorseComplexPullbackIso hf₀ hdense₀ hθ₀ g hg hc₀ S₀ 𝓖).hom =
-      (hX₀.dgMorseComplexPullbackIso hf₀ hdense₀ hθ₀ g hg hc₀ S₀ 𝓕).hom ≫
-        (hX₀.dgMorseComplexFunctor hf₀ hdense₀ (θ := g.comp θ₀)
-          (comp_apply_criticalPoints_eq hθ₀ g hg) hc₀ S₀).map ψ := by
-    have h := (hX₀.dgMorseComplexFunctorPullbackIso hf₀ hdense₀ hθ₀ g hg hc₀ S₀).hom.naturality ψ
-    rwa [Functor.comp_map, ← Iso.app_hom, ← Iso.app_hom, dgMorseComplexFunctorPullbackIso_app,
-      dgMorseComplexFunctorPullbackIso_app] at h
-  -- The change of collapse map and the continuation map along `φ` are continuation maps of
-  -- continuation cocycles, which commute with the maps induced on the coefficients.
-  have hC : (hX₀.dgMorseComplexFunctor hf₀ hdense₀ (θ := g.comp θ₀)
-        (comp_apply_criticalPoints_eq hθ₀ g hg) hc₀ S₀).map ψ ≫
-      hX₀.dgMorseComplexCollapseHom hf₀ hdense₀ (comp_apply_criticalPoints_eq hθ₀ g hg) hθφ hc₀
-        H Tm 𝓖 =
-      hX₀.dgMorseComplexCollapseHom hf₀ hdense₀ (comp_apply_criticalPoints_eq hθ₀ g hg) hθφ hc₀
-        H Tm 𝓕 ≫ (hX₀.dgMorseComplexFunctor hf₀ hdense₀ (θ := θ.comp φ) hθφ hc₀ S₀).map ψ := by
-    rw [dgMorseComplexCollapseHom_def, dgMorseComplexCollapseHom_def]
-    exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
-  have hK : (hX₀.dgMorseComplexFunctor hf₀ hdense₀ (θ := θ.comp φ) hθφ hc₀ S₀).map ψ ≫
-      hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ T 𝓖 =
-      hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ T 𝓕 ≫
-        (hX₁.dgMorseComplexFunctor hf₁ hdense₁ hθ hc₁ S₁).map ψ := by
-    rw [dgMorseComplexContinuationHom_def, dgMorseComplexContinuationHom_def]
-    exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
+  have hP := hX₀.dgMorseComplexPullbackIso_hom_naturality hf₀ hdense₀ hθ₀ g hg hc₀ S₀ ψ
+  have hC := hX₀.dgMorseComplexCollapseHom_naturality hf₀ hdense₀
+    (comp_apply_criticalPoints_eq hθ₀ g hg) hθφ hc₀ H Tm ψ
+  have hK := hX₀.dgMorseComplexContinuationHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+    hdense₁ hθφ hθ T ψ
   -- The objects of `hP`, `hC` and `hK` are stated through `dgMorseComplexFunctor.obj`, those of the
   -- goal through `dgMorseComplex`; the two agree only after unfolding the functor, so `rw` and
   -- `simp` cannot rewrite with them in the goal, and the steps are chained as terms.
