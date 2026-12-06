@@ -25,6 +25,12 @@ Any two lower (resp. upper) bounds of `s` give the same cumulative variation
 Cumulative variation on a subsingleton set vanishes (`variationOnFromTo.eq_zero_of_subsingleton`),
 and on `Icc a b` the cumulative variation from `a` to `b` is the total variation
 (`variationOnFromTo.eq_toReal_eVariationOn_Icc`).
+
+For real-parameter curves, adding the parameter to cumulative variation gives the strictly
+increasing variation clock `t ↦ variationOnFromTo γ s a t + (t - a)`
+(`LocallyBoundedVariationOn.strictMonoOn_variationOnFromTo_add_sub`), whose increments split as
+the increments of cumulative variation plus those of the parameter
+(`LocallyBoundedVariationOn.abs_sub_variationOnFromTo_add_sub`).
 -/
 
 public section
@@ -176,6 +182,42 @@ theorem edist_le_ofReal_variationOnFromTo_sub (hf : LocallyBoundedVariationOn f 
   rw [variationOnFromTo.sub_right hf ha hy hx, variationOnFromTo.eq_of_le _ _ hxy,
     ENNReal.ofReal_toReal (hf x y hx hy)]
   exact eVariationOn.edist_le f ⟨hx, le_rfl, hxy⟩ ⟨hy, hxy, le_rfl⟩
+
+end LocallyBoundedVariationOn
+
+/-! ### The variation clock
+
+Adding the parameter to cumulative variation gives the strictly increasing clock
+`t ↦ variationOnFromTo γ s a t + (t - a)`. Unlike cumulative variation alone, it does not stop
+while the curve pauses. -/
+
+namespace LocallyBoundedVariationOn
+
+variable {X : Type*} [TopologicalSpace X] [WeakPseudoEMetricSpace X] {γ : ℝ → X} {s : Set ℝ}
+  {a : ℝ}
+
+/-- The variation clock `t ↦ variationOnFromTo γ s a t + (t - a)` of a curve of locally bounded
+variation is strictly increasing on `s`. -/
+theorem strictMonoOn_variationOnFromTo_add_sub (hγ : LocallyBoundedVariationOn γ s)
+    (ha : a ∈ s) : StrictMonoOn (fun t ↦ variationOnFromTo γ s a t + (t - a)) s := by
+  intro x hx y hy hxy
+  have := variationOnFromTo.monotoneOn hγ ha hx hy hxy.le
+  dsimp only
+  linarith
+
+/-- The increment of the variation clock is the increment of cumulative variation plus the
+increment of the parameter, in absolute value. -/
+theorem abs_sub_variationOnFromTo_add_sub (hγ : LocallyBoundedVariationOn γ s)
+    (ha : a ∈ s) {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) :
+    |(variationOnFromTo γ s a x + (x - a)) - (variationOnFromTo γ s a y + (y - a))| =
+      |variationOnFromTo γ s a x - variationOnFromTo γ s a y| + |x - y| := by
+  rcases le_total x y with hxy | hyx
+  · have := variationOnFromTo.monotoneOn hγ ha hx hy hxy
+    rw [abs_of_nonpos (by linarith), abs_of_nonpos (by linarith), abs_of_nonpos (by linarith)]
+    ring
+  · have := variationOnFromTo.monotoneOn hγ ha hy hx hyx
+    rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]
+    ring
 
 end LocallyBoundedVariationOn
 
