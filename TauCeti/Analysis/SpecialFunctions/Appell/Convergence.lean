@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Appell.Basic
 public import TauCeti.Analysis.SpecialFunctions.Appell.Domains
-import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Data.Nat.Choose.Bounds
 import TauCeti.Topology.Instances.Real.PowNearOne
@@ -161,9 +161,8 @@ theorem summable_norm_mul_pow_mul_pow_of_forall_norm_le (c : ℕ → ℕ → ℂ
   obtain ⟨C, hC⟩ := hc σ hσ
   have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0 0)
   have h0 : 0 ≤ σ ^ k * max ‖x‖ ‖y‖ := by positivity
-  refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun ⟨m, n⟩ => ?_)
-    (((summable_geometric_of_lt_one h0 hσt).mul_of_nonneg (summable_geometric_of_lt_one h0 hσt)
-      (fun _ => by positivity) fun _ => by positivity).mul_left C)
+  refine TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow (C := C) h0 hσt h0 hσt
+    fun m n => ?_
   simp only [norm_mul, norm_pow]
   calc _ ≤ C * σ ^ (k * (m + n)) * max ‖x‖ ‖y‖ ^ m * max ‖x‖ ‖y‖ ^ n := by
         gcongr
@@ -185,9 +184,8 @@ theorem summable_norm_appellF2Coeff (a b b' c c' : ℂ) {x y : ℂ} (h : (x, y) 
   obtain ⟨σ, hσ, hσt⟩ := Real.exists_one_lt_pow_mul_lt h 3
   obtain ⟨C, hC, hC'⟩ := exists_norm_appellF2Coeff_le a b b' c c' hσ
   have h0 : 0 ≤ σ ^ 3 * (‖x‖ + ‖y‖) := by positivity
-  refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun ⟨m, n⟩ => ?_)
-    (((summable_geometric_of_lt_one h0 hσt).mul_of_nonneg (summable_geometric_of_lt_one h0 hσt)
-      (fun _ => by positivity) fun _ => by positivity).mul_left C)
+  refine TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow (C := C) h0 hσt h0 hσt
+    fun m n => ?_
   have hb := TauCeti.choose_mul_pow_mul_pow_le_add_pow (u := σ ^ 3 * ‖x‖) (v := σ ^ 3 * ‖y‖)
     (by positivity) (by positivity) m n
   simp only [norm_mul, norm_pow]
@@ -218,9 +216,8 @@ theorem summable_norm_appellF4Coeff (a b c c' : ℂ) {x y : ℂ} (h : (x, y) ∈
   obtain ⟨σ, hσ, hσt⟩ := Real.exists_one_lt_pow_mul_lt ht 4
   obtain ⟨C, hC, hC'⟩ := exists_norm_appellF4Coeff_le a b c c' hσ
   have h0 : 0 ≤ σ ^ 4 * (u + v) ^ 2 := by positivity
-  refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun ⟨m, n⟩ => ?_)
-    (((summable_geometric_of_lt_one h0 hσt).mul_of_nonneg (summable_geometric_of_lt_one h0 hσt)
-      (fun _ => by positivity) fun _ => by positivity).mul_left C)
+  refine TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow (C := C) h0 hσt h0 hσt
+    fun m n => ?_
   have hb := TauCeti.choose_mul_pow_mul_pow_le_add_pow (u := σ ^ 2 * u) (v := σ ^ 2 * v)
     (by positivity) (by positivity) m n
   have hsq : (σ ^ 2 * u + σ ^ 2 * v) ^ 2 = σ ^ 4 * (u + v) ^ 2 := by ring
@@ -252,7 +249,7 @@ theorem summable_norm_appellF2Coeff_one_iff {x : ℂ} :
   have hk := (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.summable_iff.2 h).sigma' fun k =>
     (hasSum_fintype _).summable
   simp only [tsum_fintype (L := .unconditional _),
-    Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd, Equiv.coe_fn_mk, Function.comp_def] at hk
+    Function.comp_def, Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd_apply] at hk
   have hterm (k : ℕ) : ∑ q : Finset.antidiagonal k,
       ‖appellF2Coeff 1 1 1 1 1 (q : ℕ × ℕ).1 (q : ℕ × ℕ).2 * x ^ (q : ℕ × ℕ).1 *
         x ^ (q : ℕ × ℕ).2‖ = (2 * ‖x‖) ^ k := by

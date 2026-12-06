@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.SpecialFunctions.Appell.Domains
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
-import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Complex.DoublePowerSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Data.Nat.Choose.Bounds
@@ -308,12 +308,8 @@ theorem summable_hornG2 {a a' b b' x y : ℂ} (h : (x, y) ∈ appellBidisc) :
   obtain ⟨A, hA, hA'⟩ := exists_norm_ascPochhammer_eval_le a hσ
   obtain ⟨B, hB, hB'⟩ := exists_norm_ascPochhammer_eval_le a' hσ
   obtain ⟨C, hC, hC'⟩ := exists_norm_pochZ_mul_pochZ_neg_le b b' hσ
-  have hg : Summable fun p : ℕ × ℕ => (σ ^ 3 * ‖x‖) ^ p.1 * (σ ^ 3 * ‖y‖) ^ p.2 :=
-    (summable_geometric_of_lt_one (by positivity) hσx).mul_of_nonneg
-      (summable_geometric_of_lt_one (by positivity) hσy) (fun _ => by positivity)
-      fun _ => by positivity
-  refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun ⟨m, n⟩ => ?_)
-    (hg.mul_left (A * B * C))
+  refine TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow (C := A * B * C)
+    (by positivity) hσx (by positivity) hσy fun m n => ?_
   have hk : ‖pochZ b ((n : ℤ) - m)‖ * ‖pochZ b' ((m : ℤ) - n)‖ ≤ C * σ ^ (2 * (m + n)) := by
     rw [← norm_mul, ← neg_sub (n : ℤ)]
     refine (hC' _).trans (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hσ.le ?_) hC)
@@ -372,12 +368,8 @@ theorem summable_hornG3 {a a' x y : ℂ} (h : (x, y) ∈ hornG3Domain) :
   obtain ⟨σ, hσ, hσt⟩ := Real.exists_one_lt_pow_mul_lt (show 4 * (‖x‖ + ‖y‖) < 1 by linarith) 3
   replace hσt : 4 * σ ^ 3 * (‖x‖ + ‖y‖) < 1 := by linarith
   obtain ⟨C, hC, hC'⟩ := exists_norm_pochZ_mul_pochZ_le a a' hσ
-  have hg : Summable fun p : ℕ × ℕ =>
-      (4 * σ ^ 3 * (‖x‖ + ‖y‖)) ^ p.1 * (4 * σ ^ 3 * (‖x‖ + ‖y‖)) ^ p.2 :=
-    (summable_geometric_of_lt_one (by positivity) hσt).mul_of_nonneg
-      (summable_geometric_of_lt_one (by positivity) hσt) (fun _ => by positivity)
-      fun _ => by positivity
-  refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun ⟨m, n⟩ => ?_) (hg.mul_left C)
+  refine TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow (C := C)
+    (by positivity) hσt (by positivity) hσt fun m n => ?_
   have hb := TauCeti.choose_mul_pow_mul_pow_le_add_pow (u := 4 * σ ^ 3 * ‖x‖) (v := 4 * σ ^ 3 * ‖y‖)
     (by positivity) (by positivity) m n
   calc _ = ‖pochZ a (2 * (n : ℤ) - m) * pochZ a' (2 * (m : ℤ) - n)‖ * ‖x‖ ^ m * ‖y‖ ^ n /

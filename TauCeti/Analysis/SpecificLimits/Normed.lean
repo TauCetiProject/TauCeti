@@ -16,7 +16,9 @@ import TauCeti.Analysis.Normed.Ring.InfiniteSum
 
 The norms of the powers of an element in the open unit ball form a summable series, even when
 the seminorm is not normalized. The same holds after multiplication by bounded coefficients.
-Completeness then gives summability in the ring itself. In a complete seminormed group, a
+Completeness then gives summability in the ring itself. A double series dominated in norm by
+a product of two nonnegative geometric sequences with ratios less than one is absolutely
+summable (`TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow`). In a complete seminormed group, a
 sequence whose consecutive norms shrink by factors `C ρᵏ` with `ρ < 1` is summable, by the ratio
 test. In any seminormed ring, the shifted polynomial-geometric terms `(n + c) ^ k * r ^ n` tend to
 zero whenever `‖r‖ < 1`, which absorbs polynomial growth after shifting an index; under the same
@@ -74,6 +76,17 @@ theorem summable_norm_pow_of_norm_lt_one {K : Type*} [SeminormedRing K]
   exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
     (fun n ↦ norm_pow_le' q n.succ_pos)
     ((summable_nat_add_iff 1).mpr (summable_geometric_of_lt_one (norm_nonneg q) hq))
+
+/-- A double series dominated in norm by a product of two nonnegative geometric sequences
+with ratios less than one is absolutely summable. -/
+theorem summable_norm_of_norm_le_mul_pow_mul_pow {E : Type*} [SeminormedAddGroup E]
+    {f : ℕ × ℕ → E} {C r s : ℝ} (hr₀ : 0 ≤ r) (hr : r < 1) (hs₀ : 0 ≤ s) (hs : s < 1)
+    (hf : ∀ m n, ‖f (m, n)‖ ≤ C * (r ^ m * s ^ n)) :
+    Summable fun p ↦ ‖f p‖ := by
+  exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun ⟨m, n⟩ ↦ hf m n)
+    (((summable_geometric_of_lt_one hr₀ hr).mul_of_nonneg
+      (summable_geometric_of_lt_one hs₀ hs) (fun _ ↦ by positivity)
+      (fun _ ↦ by positivity)).mul_left C)
 
 /-- A geometric series with bounded coefficients is absolutely summable in a seminormed ring
 when the parameter belongs to the open unit ball. -/
