@@ -72,8 +72,10 @@ theorem eval₂_signedControlPlus_inv (hp : p ≠ 1) (f : R →+* S) (γ : Sˣ) 
     (signedControlPlus R p n).eval₂ f (↑γ⁻¹ : S) =
       (↑γ⁻¹ : S) ^ (signedControlPlus R p n).natDegree *
         (signedControlPlus R p n).eval₂ f (γ : S) := by
-  simpa only [reverse_signedControlPlus hp, invOf_units, inv_inv, mul_comm] using
-    (eval₂_reverse_mul_pow f (↑γ⁻¹ : S) (signedControlPlus R p n)).symm
+  have h := (eval₂_reverse_mul_pow f (↑γ⁻¹ : S) (signedControlPlus R p n)).symm
+  rw [reverse_signedControlPlus hp, invOf_units, inv_inv] at h
+  rw [h]
+  ring
 
 /-- Inverting the evaluation point multiplies the minus control element by minus the inverse
 point to the degree of the polynomial. -/
@@ -81,9 +83,10 @@ theorem eval₂_signedControlMinus_inv (hp : p ≠ 1) (f : R →+* S) (γ : Sˣ)
     (signedControlMinus R p n).eval₂ f (↑γ⁻¹ : S) =
       -((↑γ⁻¹ : S) ^ (signedControlMinus R p n).natDegree) *
         (signedControlMinus R p n).eval₂ f (γ : S) := by
-  simpa only [reverse_signedControlMinus hp, eval₂_neg, invOf_units, inv_inv, neg_mul, mul_neg,
-    mul_comm] using
-    (eval₂_reverse_mul_pow f (↑γ⁻¹ : S) (signedControlMinus R p n)).symm
+  have h := eval₂_reverse_mul_pow f (↑γ⁻¹ : S) (signedControlMinus R p n)
+  rw [reverse_signedControlMinus hp, eval₂_neg, invOf_units, inv_inv] at h
+  rw [← neg_inj, ← h]
+  ring
 
 /-- The plus signed control ideal is unchanged by inversion of the generator, integrally. -/
 @[simp]
