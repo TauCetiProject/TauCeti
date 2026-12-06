@@ -1,0 +1,192 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Calculus.Jet.Higher
+public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetric
+public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
+
+/-!
+# Affine fibers of jet truncation in bundle coordinates
+
+Fix the order-`r` jet of a local section in a bundle chart. Its lifts to order `r + 1`
+form a torsor for the symmetric continuous multilinear maps of arity `r + 1`.
+The top derivative identifies this fiber with its model space in the chosen coordinates.
+
+A smooth change of base and fiber variables acts affinely on these lifts. Its linear part
+pulls back each argument by the base derivative and applies the vertical derivative of the
+fiber map to the result. Thus differences have a tensorial transformation law even when the
+coordinate of an individual lift has an inhomogeneous transformation law.
+
+## References
+
+* I. Kolář, P. W. Michor and J. Slovák, *Natural Operations in Differential Geometry*, §12.
+-/
+
+public section
+
+noncomputable section
+
+open scoped ContDiff
+open ContinuousMultilinearMap (symmetric)
+
+namespace TauCeti.JetAt
+
+variable {𝕜 E E' F G : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {r : ℕ} {x : E}
+
+/-- The lifts of a prescribed jet through the one-step truncation. -/
+abbrev TruncationFiber (j : JetAt 𝕜 F r x) :=
+  {p : JetAt 𝕜 F (r + 1) x // truncate (Nat.le_succ r) p = j}
+
+namespace TruncationFiber
+
+variable {j : JetAt 𝕜 F r x}
+
+/-- All lower coordinates of a lift are prescribed by its truncation. -/
+@[simp]
+theorem coordinates_castSucc (p : TruncationFiber j) (i : Fin (r + 1)) :
+    coordinates p.val i.castSucc = coordinates j i := by
+  exact (coordinates_truncate _ p.val i).symm.trans
+    (congrArg (fun k ↦ coordinates k i) p.property)
+
+@[simp]
+theorem value_val (p : TruncationFiber j) : value p.val = value j := by
+  simpa only [value_truncate] using congrArg value p.property
+
+variable [IsRCLikeNormedField 𝕜]
+
+/-- In a fixed bundle chart a lift is uniquely specified by its symmetric top derivative. -/
+def topEquiv (j : JetAt 𝕜 F r x) : TruncationFiber j ≃ symmetric 𝕜 E F (Fin (r + 1)) where
+  toFun p := ⟨coordinates p.val (Fin.last (r + 1)),
+    ContinuousMultilinearMap.mem_symmetric.2 (coordinates_comp_perm p.val (Fin.last (r + 1)))⟩
+  invFun A :=
+    let B : symmetricJets 𝕜 E F (r + 1) := ⟨jetSnoc (coordinates j) A.val,
+      mem_symmetricJets.2 (jetSnoc_comp_perm (coordinates_comp_perm j)
+        (ContinuousMultilinearMap.mem_symmetric.1 A.property))⟩
+    ⟨(coordinatesEquiv _ x).symm B, JetAt.ext fun i ↦ by
+      rw [coordinates_truncate, coordinates_coordinatesEquiv_symm]
+      exact jetSnoc_castSucc _ _ i⟩
+  left_inv p := by
+    apply Subtype.ext
+    apply JetAt.ext
+    intro i
+    rw [coordinates_coordinatesEquiv_symm]
+    induction i using Fin.lastCases with
+    | last => exact jetSnoc_last _ _
+    | cast i => exact (jetSnoc_castSucc _ _ i).trans (coordinates_castSucc p i).symm
+  right_inv A := by
+    apply Subtype.ext
+    dsimp only
+    rw [coordinates_coordinatesEquiv_symm]
+    exact jetSnoc_last _ _
+
+@[simp]
+theorem coe_topEquiv (p : TruncationFiber j) :
+    (topEquiv j p).val = coordinates p.val (Fin.last (r + 1)) := (rfl)
+
+/-- Prescribing a top derivative appends it to the coordinates of the lower jet. -/
+@[simp]
+theorem coordinates_topEquiv_symm (A : symmetric 𝕜 E F (Fin (r + 1))) :
+    coordinates (((topEquiv j).symm A).val) = jetSnoc (coordinates j) A.val :=
+  coordinates_coordinatesEquiv_symm _
+
+/-- Translation changes only the top derivative, and subtraction recovers its increment. -/
+instance : AddTorsor (symmetric 𝕜 E F (Fin (r + 1))) (TruncationFiber j) :=
+  let e := topEquiv j
+  letI : Nonempty (TruncationFiber j) := ⟨e.symm 0⟩
+  letI : VAdd (symmetric 𝕜 E F (Fin (r + 1))) (TruncationFiber j) :=
+    ⟨fun A p ↦ e.symm (A + e p)⟩
+  letI : VSub (symmetric 𝕜 E F (Fin (r + 1))) (TruncationFiber j) :=
+    ⟨fun p q ↦ e p - e q⟩
+  e.injective.addTorsor e (fun A p ↦ e.apply_symm_apply (A + e p)) (fun _ _ ↦ rfl)
+
+@[simp]
+theorem topEquiv_vadd (A : symmetric 𝕜 E F (Fin (r + 1))) (p : TruncationFiber j) :
+    topEquiv j (A +ᵥ p) = A + topEquiv j p :=
+  (topEquiv j).apply_symm_apply _
+
+@[simp]
+theorem coe_vsub (p q : TruncationFiber j) :
+    (p -ᵥ q : symmetric 𝕜 E F (Fin (r + 1))).val =
+      coordinates p.val (Fin.last (r + 1)) - coordinates q.val (Fin.last (r + 1)) := (rfl)
+
+variable {y : E'} (h : E' → E) (g : E' × F → G) (j₀ : JetAt 𝕜 F r (h y))
+
+/-- A smooth base and fiber change induces an affine map between fibers of truncation.
+Its linear part acts on the symmetric top derivative by the base and vertical derivatives. -/
+def mapAffine (hh : ContDiffAt 𝕜 ∞ h y) (hg : ContDiffAt 𝕜 ∞ g (y, value j₀)) :
+    TruncationFiber j₀ →ᵃ[𝕜] TruncationFiber (map h g j₀) := by
+  let f (p : TruncationFiber j₀) : TruncationFiber (map h g j₀) :=
+    ⟨map h g p.val, by rw [truncate_map, p.property]⟩
+  let b := (fderiv 𝕜 g (y, value j₀)).comp (ContinuousLinearMap.inr 𝕜 E' F)
+  let L := (ContinuousLinearMap.compContinuousMultilinearMapL 𝕜
+    (fun _ : Fin (r + 1) ↦ E') F G b).comp
+      (ContinuousMultilinearMap.compContinuousLinearMapL fun _ ↦ fderiv 𝕜 h y)
+  let l := L.toLinearMap.restrict (p := symmetric 𝕜 E F (Fin (r + 1)))
+    (q := symmetric 𝕜 E' G (Fin (r + 1))) (fun A hA ↦
+      ContinuousMultilinearMap.mem_symmetric.2 fun v σ ↦
+        congrArg b (ContinuousMultilinearMap.mem_symmetric.1 hA (fderiv 𝕜 h y ∘ v) σ))
+  refine ⟨f, l, fun p A ↦ (eq_vadd_iff_vsub_eq _ _ _).mpr ?_⟩
+  let q := A +ᵥ p
+  have htr : jetTruncate (Nat.le_succ r) (coordinates q.val) =
+      jetTruncate (Nat.le_succ r) (coordinates p.val) := by
+    funext i
+    simp only [jetTruncate_apply]
+    exact (coordinates_castSucc q i).trans (coordinates_castSucc p i).symm
+  have hd := jetCoordChange_last_sub h g y htr
+  have hA := (coe_vsub q p).symm.trans (congrArg Subtype.val (vadd_vsub A p))
+  have hv := (coordinates_zero_apply q.val 0).trans (value_val q)
+  apply Subtype.ext
+  rw [coe_vsub]
+  have hcoords (s : TruncationFiber j₀) := coordinates_map h g s.val hh (by simpa using hg)
+  simp only [f, hcoords]
+  exact hd.trans (congrArg₂ (fun z (D : E [×(r + 1)]→L[𝕜] F) ↦
+    ((fderiv 𝕜 g (y, z)).comp (ContinuousLinearMap.inr 𝕜 E' F)).compContinuousMultilinearMap
+      (D.compContinuousLinearMap fun _ ↦ fderiv 𝕜 h y)) hv hA)
+
+variable (hh : ContDiffAt 𝕜 ∞ h y) (hg : ContDiffAt 𝕜 ∞ g (y, value j₀))
+
+@[simp]
+theorem mapAffine_apply_val (p : TruncationFiber j₀) :
+    (mapAffine h g j₀ hh hg p).val = map h g p.val := (rfl)
+
+/-- The linear part pulls back every base slot and then applies the vertical derivative. -/
+@[simp]
+theorem mapAffine_linear_apply (A : symmetric 𝕜 E F (Fin (r + 1))) :
+    ((mapAffine h g j₀ hh hg).linear A).val =
+      ((fderiv 𝕜 g (y, value j₀)).comp
+        (ContinuousLinearMap.inr 𝕜 E' F)).compContinuousMultilinearMap
+        (A.val.compContinuousLinearMap fun _ ↦ fderiv 𝕜 h y) := (rfl)
+
+/-- A coordinate change with invertible base and vertical derivatives maps lifts bijectively. -/
+theorem mapAffine_bijective (a : F ≃L[𝕜] G) (c : E' ≃L[𝕜] E)
+    (ha : (fderiv 𝕜 g (y, value j₀)).comp (ContinuousLinearMap.inr 𝕜 E' F) =
+      a.toContinuousLinearMap)
+    (hc : fderiv 𝕜 h y = c.toContinuousLinearMap) :
+    Function.Bijective (mapAffine h g j₀ hh hg) := by
+  let e := (topEquiv j₀).trans
+    (Equiv.subtypeEquivRight fun _ ↦ ContinuousMultilinearMap.mem_symmetric)
+  let d := (topEquiv (map h g j₀)).trans
+    (Equiv.subtypeEquivRight fun _ ↦ ContinuousMultilinearMap.mem_symmetric)
+  have hv := coordinates_zero_apply j₀ 0
+  have H := jetCoordChange_last_symmetric_bijective (g := g) (j₀ := coordinates j₀)
+    (by simp) hh (hv.symm ▸ hg) (coordinates_comp_perm j₀) a c (hv.symm ▸ ha) hc
+  apply (Equiv.comp_bijective _ d).mp
+  apply (Equiv.bijective_comp e.symm _).mp
+  refine (congrArg Function.Bijective ?_).mpr H
+  funext A
+  apply Subtype.ext
+  have hcoords (p : TruncationFiber j₀) := coordinates_map h g p.val hh (by simpa using hg)
+  simp only [Function.comp_apply, d, e, Equiv.trans_apply, Equiv.symm_trans_apply,
+    Equiv.subtypeEquivRight_apply, Equiv.subtypeEquivRight_symm_apply, coe_topEquiv,
+    mapAffine_apply_val, hcoords, coordinates_topEquiv_symm]
+
+end TruncationFiber
+
+end TauCeti.JetAt
