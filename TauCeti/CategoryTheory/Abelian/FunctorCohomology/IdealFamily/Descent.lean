@@ -82,10 +82,11 @@ theorem injective_precomp_botLocus_zerosCoeff_zero [HasExt.{t} (C ⥤ AddCommGrp
   rw [NatTrans.app_zero, AddCommGrpCat.hom_zero]
   exact hof.trans (AddMonoidHom.zero_apply (FreeAddCommGroup.of r)).symm
 
-/-- Restriction from a corepresentable functor `R` to `I.botLocus.preimage y` is bijective on
-`Extⁿ(-, I.zerosCoeff G)` whenever the corresponding restriction on `Extⁿ(-, G)` is surjective. -/
+/-- Restriction from a functor `R` with projective free abelianization `ℤ[R]` to
+`I.botLocus.preimage y` is bijective on `Extⁿ(-, I.zerosCoeff G)` whenever the corresponding
+restriction on `Extⁿ(-, G)` is surjective. -/
 theorem bijective_precomp_botLocus_zerosCoeff [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
-    (G : C ⥤ AddCommGrpCat.{w}) {R : C ⥤ Type w} [R.IsCorepresentable]
+    (G : C ⥤ AddCommGrpCat.{w}) {R : C ⥤ Type w} [Projective (R ⋙ AddCommGrpCat.free)]
     (y : R ⟶ (Functor.const C).obj PUnit.{w + 1})
     [HasExt.{t'} (((I.botLocus.{w}).preimage y).toFunctor.Elements ⥤ AddCommGrpCat.{w})] (n : ℕ)
     (hsurj : Function.Surjective ((Ext.mk₀ (Functor.whiskerRight ((I.botLocus.{w}).preimage y).ι

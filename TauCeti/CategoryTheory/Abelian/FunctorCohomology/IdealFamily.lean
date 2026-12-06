@@ -288,19 +288,15 @@ theorem nsmul_zerosCoeff_eq_zero (G : C ⥤ AddCommGrpCat.{w}) (m : ℕ) (c : C)
     (hm : ∀ x : G.obj c, m • x = 0) (y : (I.zerosCoeff G).obj c) : m • y = 0 := by
   obtain ⟨x, rfl⟩ := I.toZerosCoeff_app_surjective G c y; rw [← map_nsmul, hm x, map_zero]
 
-/-- If `x ∈ I.zerosKer G c` satisfies local vanishing along `I` at maximal ideals containing
-`I.ideal c`, then `x` either vanishes or lands where `I = ⊤` on a Zariski neighbourhood of each
-maximal ideal `m` of `ι.obj c`. -/
+/-- If `x : G.obj c` vanishes on a Zariski neighbourhood of an ideal `m` whenever `I.ideal c ≤ m`,
+then `x` either vanishes or lands where `I = ⊤` on a Zariski neighbourhood of `m`. -/
 theorem exists_notMem_map_eq_zero_or_eq_top (G : C ⥤ AddCommGrpCat.{w})
-    {c : C} {x : G.obj c} (hx : x ∈ I.zerosKer G c)
-    (hvanish : (∀ (d : C) (f : c ⟶ d), (I.ideal c).map (ι.map f).hom = ⊥ → G.map f x = 0) →
-      ∀ m : Ideal (ι.obj c), m.IsMaximal → I.ideal c ≤ m →
-        ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → G.map f x = 0)
-    (m : Ideal (ι.obj c)) (hm : m.IsMaximal) :
+    {c : C} {x : G.obj c} (m : Ideal (ι.obj c))
+    (hvanish : I.ideal c ≤ m →
+      ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → G.map f x = 0) :
     ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → G.map f x = 0 ∨ I.ideal d = ⊤ := by
   by_cases hI : I.ideal c ≤ m
-  · obtain ⟨a, ha, hzero⟩ := hvanish
-      (fun d f hf ↦ (I.mem_zerosKer_iff G x).mp hx d f ((I.map_eq f).symm.trans hf)) m hm hI
+  · obtain ⟨a, ha, hzero⟩ := hvanish hI
     exact ⟨a, ha, fun d f hf ↦ Or.inl (hzero d f hf)⟩
   · obtain ⟨a, ha, htop⟩ := I.exists_notMem_eq_top hI
     exact ⟨a, ha, fun d f hf ↦ Or.inr (htop d f hf)⟩
