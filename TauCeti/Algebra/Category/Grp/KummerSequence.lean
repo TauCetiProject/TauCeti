@@ -356,33 +356,39 @@ theorem tateShortComplex_shortExact_iff (G : C ⥤ AddCommGrpCat.{w}) :
       (TauCeti.forall_exists_monoidHom_rat_apply_ofAdd_one_iff.mpr hmul) (Multiplicative.ofAdd x)
     exact ⟨r.toAdditiveLeft, congrArg Multiplicative.toAdd hr⟩
 
+/-- **Tate short exact sequence for `ℕ`-divisible functors.** If every `G.obj c` is `ℕ`-divisible,
+then `0 → 𝕋(G) → Hom(ℚ, G) → G → 0` is short exact. -/
+theorem tateShortComplex_shortExact_of_divisibleBy (G : C ⥤ AddCommGrpCat.{w})
+    [∀ c, DivisibleBy (G.obj c) ℕ] :
+    G.tateShortComplex.ShortExact :=
+  (tateShortComplex_shortExact_iff G).mpr fun _ n hn x ↦
+    ⟨DivisibleBy.div x n, DivisibleBy.div_cancel x hn⟩
+
 /-- **Kummer sequence for functors to absolutely integrally closed rings.** For any functor
 `g : C ⥤ CommRingCat.{w}` taking values in absolutely integrally closed rings, the sequence
 `0 → 𝕋 → Hom(ℚ, G_m) → G_m → 0` is short exact. -/
 theorem kummerShortComplex_shortExact (g : C ⥤ CommRingCat.{w})
     [∀ c, TauCeti.IsAbsolutelyIntegrallyClosed (g.obj c)] :
     (g ⋙ CommRingCat.additiveUnits).tateShortComplex.ShortExact :=
-  (tateShortComplex_shortExact_iff _).mpr fun c n hn x ↦
-    ⟨Additive.ofMul (RootableBy.root (A := (g.obj c)ˣ) x.toMul n),
-      congrArg Additive.ofMul (RootableBy.root_cancel (A := (g.obj c)ˣ) x.toMul hn)⟩
+  tateShortComplex_shortExact_of_divisibleBy _
 
-/-- Whiskering `G.tateFunctor` on the left by `φ` equals `(φ ⋙ G).tateFunctor`. -/
+/-- Composing `G.tateFunctor` on the left with `φ` equals `(φ ⋙ G).tateFunctor`. -/
 @[simp]
-theorem tateFunctor_whiskerLeft {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+theorem comp_tateFunctor {C' : Type*} [Category* C'] (φ : C' ⥤ C)
     (G : C ⥤ AddCommGrpCat.{w}) :
     φ ⋙ G.tateFunctor = (φ ⋙ G).tateFunctor :=
   rfl
 
-/-- Whiskering `G.homRatFunctor` on the left by `φ` equals `(φ ⋙ G).homRatFunctor`. -/
+/-- Composing `G.homRatFunctor` on the left with `φ` equals `(φ ⋙ G).homRatFunctor`. -/
 @[simp]
-theorem homRatFunctor_whiskerLeft {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+theorem comp_homRatFunctor {C' : Type*} [Category* C'] (φ : C' ⥤ C)
     (G : C ⥤ AddCommGrpCat.{w}) :
     φ ⋙ G.homRatFunctor = (φ ⋙ G).homRatFunctor :=
   rfl
 
 /-- Whiskering `G.evalOneNatTrans` on the left by `φ` equals `(φ ⋙ G).evalOneNatTrans`. -/
 @[simp]
-theorem evalOneNatTrans_whiskerLeft {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+theorem whiskerLeft_evalOneNatTrans {C' : Type*} [Category* C'] (φ : C' ⥤ C)
     (G : C ⥤ AddCommGrpCat.{w}) :
     Functor.whiskerLeft φ G.evalOneNatTrans = (φ ⋙ G).evalOneNatTrans :=
   NatTrans.ext <| funext fun _ ↦ rfl
@@ -400,14 +406,6 @@ theorem mapShortComplex_whiskeringLeft_tateShortComplex {C' : Type*} [Category* 
 section KummerClass
 
 open CategoryTheory.Abelian
-
-/-- **Tate short exact sequence for `ℕ`-divisible functors.** If every `G.obj c` is `ℕ`-divisible,
-then `0 → 𝕋(G) → Hom(ℚ, G) → G → 0` is short exact. -/
-theorem tateShortComplex_shortExact_of_divisibleBy (G : C ⥤ AddCommGrpCat.{w})
-    [∀ c, DivisibleBy (G.obj c) ℕ] :
-    G.tateShortComplex.ShortExact :=
-  (tateShortComplex_shortExact_iff G).mpr fun _ n hn x ↦
-    ⟨DivisibleBy.div x n, DivisibleBy.div_cancel x hn⟩
 
 /-- The Kummer extension class `k ∈ Ext¹(G, 𝕋(G))` of the Tate/Kummer short exact sequence
 `0 → 𝕋(G) → Hom(ℚ, G) → G → 0` for a functor `G : C ⥤ AddCommGrpCat` taking values in
@@ -452,7 +450,7 @@ theorem mapExactFunctor_kummerClass_whiskeringLeft {C' : Type*} [Category* C']
   have hnat := (hse.map_of_exact W).extClass_naturality hse' (eqToHom hS)
   have h₁ : (Ext.mk₀ (eqToHom hS).τ₁).comp
       (Ext.mk₀ (eqToHom ((tateShortComplex_X₁ G').trans
-        (tateFunctor_whiskerLeft φ G).symm))) (zero_add 0) =
+        (comp_tateFunctor φ G).symm))) (zero_add 0) =
       Ext.mk₀ (W.map (eqToHom (tateShortComplex_X₁ G))) := by
     rw [Ext.mk₀_comp_mk₀, ShortComplex.eqToHom_τ₁, eqToHom_trans, eqToHom_map]
   have h₃ : (Ext.mk₀ (W.map (eqToHom (tateShortComplex_X₃ G).symm))).comp
@@ -463,7 +461,7 @@ theorem mapExactFunctor_kummerClass_whiskeringLeft {C' : Type*} [Category* C']
     Ext.mapExactFunctor_extClass]
   rw [← h₁, ← Ext.comp_assoc_of_second_deg_zero, hnat,
     Ext.comp_assoc_of_first_deg_zero, ← Ext.comp_assoc_of_first_deg_zero, h₃]
-  -- `G'.tateFunctor` is definitionally `W.obj G.tateFunctor` (`tateFunctor_whiskerLeft`).
+  -- `G'.tateFunctor` is definitionally `W.obj G.tateFunctor` (`comp_tateFunctor`).
   rfl
 
 end KummerClass
