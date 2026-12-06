@@ -202,7 +202,7 @@ private theorem range_fderiv_comp_le_span_tangentConeAt_unstableSet_perturb
   rw [Flow.span_tangentConeAt_apply (Flow.isInvariant_unstableSet _ p)
     (differentiable_negativeGradientFlow_apply _ hf' hφs (-T) _)
     (differentiable_negativeGradientFlow_apply _ hf' hφs T x),
-    tangentConeAt_eq_of_inter_eq (hO'.mem_nhds hx) hUO,
+    tangentConeAt_congr (nhdsWithin_eq_nhdsWithin' (hO'.mem_nhds hx) hUO),
     hS.span_tangentConeAt_eq_comap (Submodule.isClosed_of_finiteDimensional _) hxe hxu hA, hAs]
   rintro _ ⟨w, rfl⟩
   exact ⟨A.symm (w : E), by simp, by simp⟩
@@ -366,7 +366,8 @@ private theorem ae_span_tangentConeAt_sup_span_tangentConeAt_perturb_eq_top_of_u
       (isSliceChart_iff.2 heS) hxe (hCu hxC) ((he x hxe).differentiableAt hm0)
       ((hes _ (e.map_source hxe)).differentiableAt hm0) s hf' hO' (hCO' hxC) (hUO s hsδ hf') T
   · exact (congrArg (Submodule.span ℝ)
-      (tangentConeAt_eq_of_inter_eq (𝕜 := ℝ) (hO.mem_nhds hyO) (hSO s hsδ hf'))).ge
+      (tangentConeAt_congr (𝕜 := ℝ)
+        (nhdsWithin_eq_nhdsWithin' (hO.mem_nhds hyO) (hSO s hsδ hf')))).ge
 
 /-- **Transversality for one pair of critical points, for almost every small perturbation.** Let
 `f` be a `C^r` function with Lipschitz gradient, `p` and `q` nondegenerate critical points with
@@ -476,18 +477,15 @@ theorem exists_pos_ae_span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stab
   have hfc : Continuous f := hfs2.continuous
   obtain ⟨δ₀, hδ₀, hδspan⟩ := exists_pos_forall_range_fderiv_perturbedFlow_sup_span_eq_top hfs2 hf
     (fun i ↦ (hhs i).of_le (le_add_self.trans hr)) hc hC hspan
-  -- Sets that agree on `U` agree on every `V ⊆ U`.
-  have hshrink {A B U V : Set E} (h : A ∩ U = B ∩ U) (hVU : V ⊆ U) : A ∩ V = B ∩ V := by
-    rw [← inter_eq_right.2 hVU, ← inter_assoc, h, inter_assoc]
   refine ⟨min δ₀ 1, lt_min hδ₀ one_pos, ?_⟩
   filter_upwards [ae_span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_perturb_eq_top
     ν hfs hf hc hhs hp hq hr hCu (O := f ⁻¹' Iio c₁) (O' := f ⁻¹' Ioi c₂)
     (hfc.isOpen_preimage _ isOpen_Iio) (hfc.isOpen_preimage _ isOpen_Ioi) hCc
     (fun i ↦ disjoint_left.2 fun z hz hz' ↦ lt_asymm (hc₁ i hz) hz') (min_le_right _ _)
-    (fun s _ K' hf' ↦ hshrink (stableSet_perturb_inter_preimage_Iic hf hf' hc₁ q)
-      (preimage_mono Iio_subset_Iic_self))
-    (fun s _ K' hf' ↦ hshrink (unstableSet_perturb_inter_preimage_Ici hf hf' hc₂ p)
-      (preimage_mono Ioi_subset_Ici_self))
+    (fun s _ K' hf' ↦ inter_eq_inter_mono_right
+      (stableSet_perturb_inter_preimage_Iic hf hf' hc₁ q) (preimage_mono Iio_subset_Iic_self))
+    (fun s _ K' hf' ↦ inter_eq_inter_mono_right
+      (unstableSet_perturb_inter_preimage_Ici hf hf' hc₂ p) (preimage_mono Ioi_subset_Ici_self))
     fun s hs ↦ hδspan s (hs.trans_le (min_le_left _ _))] with s hs hsδ K' hf' x hx hlt hys
   exact hs hsδ hf' x hx hlt hys
 
