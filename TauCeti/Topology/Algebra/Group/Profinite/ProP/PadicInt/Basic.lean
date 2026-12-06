@@ -45,6 +45,8 @@ scalar multiplication by `l`, that is coordinatewise multiplication by `l`.
   subgroup, with `TauCeti.mem_padicIntLevel_iff`, `TauCeti.index_padicIntLevel` and
   `TauCeti.exists_padicIntLevel_le`: it consists of the multiples of `p ^ m`, has index `p ^ m`,
   and every open subgroup contains some level.
+* `TauCeti.padicIntLevelEquiv`: multiplication by `p ^ m`, as a topological isomorphism of
+  `Multiplicative ℤ_[p]` onto its level `p ^ m ℤ_p`.
 * `TauCeti.isProP_multiplicative_padicInt`: `Multiplicative ℤ_[p]` is pro-`p`.
 * `TauCeti.profiniteOrder_multiplicative_padicInt`: its supernatural order is `p ^ ∞`.
 * `TauCeti.topologicallyGenerates_ofAdd_one_padicInt`: the element `1` topologically
@@ -145,6 +147,36 @@ theorem exists_padicIntLevel_le (U : OpenSubgroup (Multiplicative ℤ_[p])) :
     (PadicInt.norm_le_pow_iff_mem_span_pow _ m).mpr
       (Ideal.mem_span_singleton.mpr ((mem_padicIntLevel_iff p m).mp hx))
   simpa [Metric.mem_ball, dist_zero_right] using hx'.trans_lt hm
+
+/-- **Multiplication by `p ^ m` identifies `ℤ_p` with its level `p ^ m ℤ_p`**, as topological
+groups: `t ↦ t ^ p ^ m` in multiplicative notation. It is injective since `ℤ_[p]` is a domain of
+characteristic zero, surjective by `mem_padicIntLevel_iff`, and a homeomorphism since `ℤ_[p]` is
+compact. -/
+noncomputable def padicIntLevelEquiv : Multiplicative ℤ_[p] ≃ₜ* padicIntLevel p m :=
+  let μ : Multiplicative ℤ_[p] →* padicIntLevel p m :=
+    (powMonoidHom (p ^ m)).codRestrict (padicIntLevel p m).toSubgroup fun t ↦
+      (mem_padicIntLevel_iff p m).mpr ⟨t.toAdd, by simp [toAdd_pow, nsmul_eq_mul]⟩
+  have hμ : Function.Bijective μ := by
+    have hp : (p : ℤ_[p]) ^ m ≠ 0 :=
+      pow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+    refine ⟨fun s t hst ↦ ?_, fun y ↦ ?_⟩
+    · have := congrArg (fun z : padicIntLevel p m ↦ (z : Multiplicative ℤ_[p]).toAdd) hst
+      simp only [μ, MonoidHom.codRestrict_apply, powMonoidHom_apply, toAdd_pow, nsmul_eq_mul,
+        Nat.cast_pow] at this
+      exact Multiplicative.toAdd.injective (mul_left_cancel₀ hp this)
+    · obtain ⟨c, hc⟩ := (mem_padicIntLevel_iff p m).mp y.property
+      refine ⟨Multiplicative.ofAdd c, Subtype.ext ?_⟩
+      simp [μ, ← ofAdd_nsmul, nsmul_eq_mul, ← hc]
+  have hμc : Continuous μ := (continuous_pow (p ^ m)).subtype_mk _
+  ContinuousMulEquiv.mk (MulEquiv.ofBijective μ hμ) hμc
+    (hμc.continuous_symm_of_equiv_compact_to_t2 (f := (MulEquiv.ofBijective μ hμ).toEquiv))
+
+/-- The identification `ℤ_p ≃ p ^ m ℤ_p` is `t ↦ t ^ p ^ m`, that is multiplication by `p ^ m`. -/
+@[simp]
+theorem coe_padicIntLevelEquiv_apply (t : Multiplicative ℤ_[p]) :
+    (padicIntLevelEquiv p m t : Multiplicative ℤ_[p]) = t ^ p ^ m := by
+  unfold padicIntLevelEquiv
+  rfl
 
 end Level
 
