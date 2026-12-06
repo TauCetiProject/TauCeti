@@ -27,8 +27,9 @@ Jacobian this pointwise product is the tensor product of line bundles.
   (a `scoped instance`);
 * `AbelianVariety.Hom.homMulEquiv`: the identification of `A ⟶ B` with homomorphisms of the
   underlying commutative group objects as a multiplicative equivalence;
-* `AbelianVariety.Hom.toOverHom_mul`, `toOverHom_one`, `toOverHom_inv`, `toOverHom_div`: the
-  underlying morphism over `Spec K` is a homomorphism of these groups;
+* `AbelianVariety.Hom.toOverHom_mul`, `toOverHom_one`, `toOverHom_inv`, `toOverHom_div`,
+  and `AbelianVariety.toOverHom_zpow`: the underlying morphism over `Spec K` is a homomorphism
+  of these groups;
 * `AbelianVariety.Hom.toSchemeHom_one`: the underlying scheme morphism of the identity element of
   `A ⟶ B` is the structure morphism of `A` followed by the zero section of `B`;
 * `AbelianVariety.Hom.mul_comp` and `AbelianVariety.Hom.comp_mul`: composition is bimultiplicative,
@@ -217,6 +218,13 @@ def rightComp (A : AbelianVariety K) {B C : AbelianVariety K} (g : B ⟶ C) : (A
   simpa using (rightComp A g).map_zpow f n
 
 end Hom
+
+open scoped Hom in
+/-- The underlying morphism over `Spec K` preserves pointwise integer powers. -/
+@[simp] lemma toOverHom_zpow {A B : AbelianVariety K} (f : A ⟶ B) (n : ℤ) :
+    Hom.toOverHom (f ^ n) = Hom.toOverHom f ^ n := by
+  rw [Hom.toOverHom_eq_homMulEquiv, Hom.toOverHom_eq_homMulEquiv, map_zpow]
+  simp only [Grp.Hom.hom_hom_zpow]
 
 end
 
