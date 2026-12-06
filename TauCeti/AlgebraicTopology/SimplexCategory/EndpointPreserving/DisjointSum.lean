@@ -153,12 +153,12 @@ lemma botTopOrdinalSum_map_δ_id {n k : ℕ} (i : Fin (n + 1)) :
   -- characterization above supplies the block inclusions directly.
   constructor
   · dsimp only [botTopOrdinalSum, BotPreserving.mk, TopPreserving.mk]
-    rw [EndpointPreserving.δ_comp_eqToHom_hom]
+    rw [WideSubcategory.comp_def, EndpointPreserving.δ_hom, EndpointPreserving.eqToHom_hom]
     apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
     simp [toOrderHom_δ_apply, inl'_eval, Fin.val_succAbove,
       _root_.SimplexCategory.eqToHom_toOrderHom]
   · dsimp only [botTopOrdinalSum, BotPreserving.mk, TopPreserving.mk]
-    rw [EndpointPreserving.δ_comp_eqToHom_hom]
+    rw [WideSubcategory.comp_def, EndpointPreserving.δ_hom, EndpointPreserving.eqToHom_hom]
     apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
     simp [toOrderHom_δ_apply, inr'_eval, Fin.val_succAbove,
       _root_.SimplexCategory.eqToHom_toOrderHom]
@@ -193,12 +193,8 @@ lemma botTopOrdinalSum_map_σ_id {n k : ℕ} (i : Fin (n + 1)) :
       (eqToHom (congrArg EndpointPreserving.mk (by omega) :
           EndpointPreserving.mk (n + 1 + k + 1) = EndpointPreserving.mk (n + k + 2)) ≫
         EndpointPreserving.σ (n := n + k + 1) ⟨i.val, by omega⟩).hom.toOrderHom := by
-    rw [EndpointPreserving.δ_comp_eqToHom_hom, WideSubcategory.comp_def,
-      EndpointPreserving.σ_hom]
-    have hr : (eqToHom (congrArg EndpointPreserving.mk
-        (by omega : n + 1 + k + 1 = n + k + 2))).hom = eqToHom he.symm :=
-      eqToHom_map (wideSubcategoryInclusion preservesEndpoints) _
-    rw [hr]
+    simp only [WideSubcategory.comp_def, EndpointPreserving.δ_hom,
+      EndpointPreserving.σ_hom, EndpointPreserving.eqToHom_hom]
     exact (Fin.galoisConnection_succ_succAbove_predAbove (n := n + k + 1)
       ⟨i.val, by omega⟩).compose (by
         simpa using (Fin.castOrderIso
