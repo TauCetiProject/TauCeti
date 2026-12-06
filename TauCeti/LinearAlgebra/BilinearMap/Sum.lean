@@ -20,7 +20,7 @@ A bilinear map evaluated on two finite linear combinations `∑ k ∈ s, c k •
 This is the expansion along arbitrary families of vectors, rather than along a basis as in
 Mathlib's `LinearMap.sum_repr_mul_repr_mul`.
 
-Over a field of characteristic other than two, if the symmetrized values
+When multiplication by two is injective on `P`, if the symmetrized values
 `B (φ k) (ψ l) + B (φ l) (ψ k)` are `(c k + c l) • p`, then `B` sends the convex combinations of
 `φ` and `ψ` with weights `ρ` to `(∑ k, ρ k * c k) • p`
 (`LinearMap.apply_sum_smul_sum_smul_of_add_eq`).
@@ -43,12 +43,11 @@ theorem apply_sum_smul_sum_smul (B : M →ₗ[R] N →ₗ[R] P) (s : Finset ι) 
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ smul_comm _ _ _
 
-/-- A bilinear map `B` whose symmetrized values `B (φ k) (ψ l) + B (φ l) (ψ k)` are
-`(c k + c l) • p` sends the combinations of `φ` and `ψ` with weights `ρ` of sum one to
-`(∑ k ∈ s, ρ k * c k) • p`. -/
-theorem apply_sum_smul_sum_smul_of_add_eq {K : Type*} [Field K] [NeZero (2 : K)] [Module K M]
-    [Module K N] [Module K P] (B : M →ₗ[K] N →ₗ[K] P) {s : Finset ι} {ρ c : ι → K}
-    (hρ : ∑ k ∈ s, ρ k = 1) {φ : ι → M} {ψ : ι → N} {p : P}
+/-- When multiplication by two is injective on `P`, a bilinear map `B` whose symmetrized values
+`B (φ k) (ψ l) + B (φ l) (ψ k)` are `(c k + c l) • p` sends the combinations of `φ` and `ψ` with
+weights `ρ` of sum one to `(∑ k ∈ s, ρ k * c k) • p`. -/
+theorem apply_sum_smul_sum_smul_of_add_eq (B : M →ₗ[R] N →ₗ[R] P) (h2 : IsSMulRegular P (2 : R))
+    {s : Finset ι} {ρ c : ι → R} (hρ : ∑ k ∈ s, ρ k = 1) {φ : ι → M} {ψ : ι → N} {p : P}
     (h : ∀ k ∈ s, ∀ l ∈ s, B (φ k) (ψ l) + B (φ l) (ψ k) = (c k + c l) • p) :
     B (∑ k ∈ s, ρ k • φ k) (∑ k ∈ s, ρ k • ψ k) = (∑ k ∈ s, ρ k * c k) • p := by
   have hX := B.apply_sum_smul_sum_smul s s ρ φ ρ ψ
@@ -61,8 +60,8 @@ theorem apply_sum_smul_sum_smul_of_add_eq {K : Type*} [Field K] [NeZero (2 : K)]
     simp only [h1, hρ, mul_one, Finset.sum_add_distrib, ← Finset.sum_mul]
     ring
   -- Double the left side to pair each term with its transpose.
-  refine ((IsUnit.mk0 (2 : K) two_ne_zero).smul_left_cancel).1 ?_
-  calc (2 : K) • B (∑ k ∈ s, ρ k • φ k) (∑ k ∈ s, ρ k • ψ k)
+  refine h2 ?_
+  calc (2 : R) • B (∑ k ∈ s, ρ k • φ k) (∑ k ∈ s, ρ k • ψ k)
       = ∑ k ∈ s, ∑ l ∈ s, (ρ k * ρ l) • (B (φ k) (ψ l) + B (φ l) (ψ k)) := by
         rw [two_smul]
         nth_rewrite 1 [hX]
@@ -73,7 +72,7 @@ theorem apply_sum_smul_sum_smul_of_add_eq {K : Type*} [Field K] [NeZero (2 : K)]
     _ = ∑ k ∈ s, ∑ l ∈ s, (ρ k * ρ l * (c k + c l)) • p :=
         Finset.sum_congr rfl fun k hk ↦ Finset.sum_congr rfl fun l hl ↦ by
           rw [h k hk l hl, smul_smul]
-    _ = (2 : K) • ((∑ k ∈ s, ρ k * c k) • p) := by
+    _ = (2 : R) • ((∑ k ∈ s, ρ k * c k) • p) := by
         rw [smul_smul, ← hS, Finset.sum_smul]
         exact Finset.sum_congr rfl fun k _ ↦ by rw [Finset.sum_smul]
 
