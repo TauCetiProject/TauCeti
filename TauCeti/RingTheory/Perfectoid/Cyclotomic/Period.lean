@@ -31,6 +31,9 @@ map sends `τ` to `ζ - 1`, where `ζ` is the sharp of `ε^(1/p)`; this is nonze
 ## Main results
 
 * `TauCeti.Perfectoid.mu_eq_xi_mul_frobeniusEquiv_symm`: `μ = ξ * φ^(-1)(μ)`.
+* `TauCeti.Perfectoid.frobeniusEquiv_symm_mu_eq` and
+  `TauCeti.Perfectoid.frobeniusEquiv_symm_mu_dvd_xi_sub_natCast`: `φ^(-1)(μ) = [ε^(1/p)] - 1`
+  and `φ^(-1)(μ) ∣ ξ - p`.
 * `TauCeti.Perfectoid.iterate_frobeniusEquiv_mu`: `φ^j(μ(ε)) = μ(ε ^ p ^ j)`.
 * `TauCeti.Perfectoid.iterate_frobeniusEquiv_xiTilde`: `φ^j(xiTilde(ε)) = xiTilde(ε ^ p ^ j)`.
 * `TauCeti.Perfectoid.coeff_zero_mu`: the zeroth Witt coordinate of `μ` is `ε - 1`.
@@ -38,6 +41,9 @@ map sends `τ` to `ζ - 1`, where `ζ` is the sharp of `ε^(1/p)`; this is nonze
 * `TauCeti.Perfectoid.not_natCast_dvd_mu`,
   `TauCeti.Perfectoid.not_natCast_dvd_frobeniusEquiv_symm_mu`: for `ε ≠ 1`, `p` divides neither
   `μ` nor `φ^(-1)(μ)`.
+* `TauCeti.Perfectoid.natCast_dvd_xiTilde_sub_xi_pow`,
+  `TauCeti.Perfectoid.xiTilde_mem_span_natCast_xi_pow`: `p ∣ xiTilde - ξ ^ p` and
+  `xiTilde ∈ (p, ξ ^ p)`.
 * `TauCeti.Perfectoid.map_xi`: base change of `ξ` between perfect rings.
 * `PreTilt.fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero`,
   `PreTilt.fontaineTheta_iterate_frobeniusEquiv_succ_xi`: values of `θ ∘ φ^j` on `μ` and `ξ`.
@@ -109,6 +115,22 @@ theorem mu_eq_xi_mul_frobeniusEquiv_symm (ε : S) :
   congr 1
   exact (frobenius_apply_frobeniusEquiv_symm S p ε).symm
 
+/-- `φ⁻¹(μ) = [ε^(1/p)] - 1` in `W(S)`. -/
+theorem frobeniusEquiv_symm_mu_eq (ε : S) :
+    (frobeniusEquiv p S).symm (mu p ε) =
+      teichmuller p ((_root_.frobeniusEquiv S p).symm ε) - 1 := by
+  rw [mu_eq, map_sub, frobeniusEquiv_symm_teichmuller, map_one]
+
+/-- In `W(S)` for a perfect `𝔽_p`-algebra `S`, `φ⁻¹(μ) = [ε^(1/p)] - 1` divides `ξ - p`. -/
+theorem frobeniusEquiv_symm_mu_dvd_xi_sub_natCast (ε : S) :
+    (frobeniusEquiv p S).symm (mu p ε) ∣ xi p ε - (p : WittVector p S) := by
+  have hsub : xi p ε - (p : WittVector p S) =
+      ∑ j ∈ Finset.range p,
+        (teichmuller p ((_root_.frobeniusEquiv S p).symm ε) ^ j - 1) := by
+    simp [xi_eq, Finset.sum_sub_distrib]
+  rw [frobeniusEquiv_symm_mu_eq, hsub]
+  exact Finset.dvd_sum fun j _ ↦ sub_one_dvd_pow_sub_one _ j
+
 /-- Applying Frobenius gives the second cyclotomic factorization. -/
 theorem frobeniusEquiv_mu_eq_xiTilde_mul (ε : S) :
     (frobeniusEquiv p S) (mu p ε) = xiTilde p ε * mu p ε := by
@@ -170,6 +192,20 @@ theorem not_natCast_dvd_frobeniusEquiv_symm_mu {ε : S} (hε : ε ≠ 1) :
     ¬(p : WittVector p S) ∣ (frobeniusEquiv p S).symm (mu p ε) := by
   rw [← map_dvd_iff (frobeniusEquiv p S), map_natCast, RingEquiv.apply_symm_apply]
   exact not_natCast_dvd_mu p hε
+
+/-- `p` divides `xiTilde - ξ ^ p` in `W(S)` because `WittVector.frobenius` is a Frobenius lift. -/
+theorem natCast_dvd_xiTilde_sub_xi_pow (ε : S) :
+    (p : WittVector p S) ∣ xiTilde p ε - (xi p ε) ^ p := by
+  simpa [xiTilde_eq] using (WittVector.isFrobeniusLift_frobenius p S).dvd_sub_pow (xi p ε)
+
+/-- The Frobenius translate `xiTilde = φ(ξ)` lies in the ideal `(p, ξ ^ p)` in `W(S)`. -/
+theorem xiTilde_mem_span_natCast_xi_pow (ε : S) :
+    xiTilde p ε ∈ Ideal.span {(p : WittVector p S), (xi p ε) ^ p} := by
+  obtain ⟨c, hc⟩ := natCast_dvd_xiTilde_sub_xi_pow p ε
+  rw [eq_add_of_sub_eq hc]
+  exact Ideal.add_mem _
+    (Ideal.mul_mem_right c _ (Ideal.subset_span (by simp)))
+    (Ideal.subset_span (by simp))
 
 end Periods
 

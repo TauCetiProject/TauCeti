@@ -75,6 +75,17 @@ theorem length_quotient_eq_multiplicity (I : Ideal R) (hI : I ≠ ⊥) :
   exact (Ring.ord_eq_addVal _).trans
     (TauCeti.IsDiscreteValuationRing.addVal_eq_multiplicity_span_singleton hgen)
 
+/-- The quotient of a discrete valuation ring by a nonzero ideal has finite length. -/
+theorem length_quotient_ne_top (I : Ideal R) (hI : I ≠ ⊥) : Module.length R (R ⧸ I) ≠ ⊤ := by
+  rw [length_quotient_eq_multiplicity I hI]
+  exact ENat.natCast_ne_top _
+
+/-- The finite colength of a nonzero ideal in a discrete valuation ring is at least the colength
+of any larger ideal. -/
+theorem toNat_length_quotient_le_of_le {I J : Ideal R} (hI : I ≠ ⊥) (h : I ≤ J) :
+    (Module.length R (R ⧸ J)).toNat ≤ (Module.length R (R ⧸ I)).toNat :=
+  ENat.toNat_le_toNat (TauCeti.length_quotient_anti h) (I.length_quotient_ne_top hI)
+
 /-- A nonzero ideal `I` of a discrete valuation ring is the power of the maximal ideal whose
 exponent is the length of `R ⧸ I`. -/
 theorem eq_maximalIdeal_pow_length_quotient (I : Ideal R) (hI : I ≠ ⊥) :

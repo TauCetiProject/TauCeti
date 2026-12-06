@@ -27,10 +27,11 @@ absolutely convergent integrals
 
 and the **Weil index** is `γ(Q) = |det A|^{1/2} lim_{ε → 0⁺} G_ε` (`Real.weilIndex`), computed
 from any proved limit by `Real.weilIndex_eq_of_tendsto`. The definition uses `limUnder`, so it is
-meaningful only once the limit is shown to exist: this file proves that only for `a x²` on `ℝ`.
-For any other `Q` whose limit is not yet known to exist, the value is an unspecified placeholder,
-and for degenerate `Q` the factor `|det A|^{1/2}` makes it `0`
-(`Real.weilIndex_eq_zero_of_not_nondegenerate`).
+meaningful only once the limit is shown to exist. This file proves that for `a x²` on `ℝ`;
+`Real.tendsto_integral_fourierChar_mul` in `TauCeti.Analysis.Fourier.WeilIndex.Signature` proves it
+for every nondegenerate `Q`, with `γ(Q) = exp (πi (p - q) / 4)` for `Q` of signature `(p, q)`
+(`Real.weilIndex_eq_exp_sigPos_sub_sigNeg`). For degenerate `Q` the factor `|det A|^{1/2}` makes
+the value the junk value `0` (`Real.weilIndex_eq_zero_of_not_nondegenerate`).
 
 As motivation (not proved here): the Gaussian `exp (-π ε |x|²)` is its own Fourier transform up to
 scaling, and widens to the constant `1` as `ε → 0⁺`, so the limit should be the value at `y = 0`
@@ -80,9 +81,10 @@ measure, where `A` is the Gram matrix of the full polar form `B_Q (x, y) = Q (x 
 and `|x|² = ∑ i, x i ^ 2`.
 
 The limit is taken with `limUnder`, so this is the Weil index only when the limit exists, which
-`Real.weilIndex_eq_of_tendsto` turns into a value; this file proves existence only for `a x²` on
-`ℝ`. Where the limit is not yet known to exist the value is an unspecified placeholder, and for
-degenerate `Q` (`det A = 0`) it is `0`. -/
+`Real.weilIndex_eq_of_tendsto` turns into a value. The limit exists for every nondegenerate `Q`
+(`Real.tendsto_integral_fourierChar_mul`, with the value `Real.weilIndex_eq_exp_sigPos_sub_sigNeg`,
+in `TauCeti.Analysis.Fourier.WeilIndex.Signature`); for degenerate `Q` (`det A = 0`) the value is
+the junk value `0`. -/
 noncomputable def weilIndex (Q : QuadraticForm ℝ (ι → ℝ)) : ℂ :=
   (√|(LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)).det| : ℂ) *
     limUnder (𝓝[>] (0 : ℝ)) fun ε : ℝ ↦
