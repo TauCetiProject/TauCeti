@@ -45,8 +45,8 @@ namespace MonoidHom
 
 /-- If `φ : G →* M` kills `d`-th powers on `ord.ker`, then elements `a, b : G` with `ord a = ord b`
 and commuting images satisfy `φ a ^ d = φ b ^ d`. -/
-theorem pow_eq_pow_of_apply_ker_pow_eq_one {G M : Type*} [Group G] [Group M]
-    (ord : G →* Multiplicative ℤ) (φ : G →* M) {d : ℕ}
+theorem pow_eq_pow_of_apply_ker_pow_eq_one {G H M : Type*} [Group G] [Group H] [Group M]
+    (ord : G →* H) (φ : G →* M) {d : ℕ}
     (h_tame : ∀ u ∈ ord.ker, φ u ^ d = 1) {a b : G} (hord : ord a = ord b)
     (hcomm : Commute (φ a) (φ b)) : φ a ^ d = φ b ^ d := by
   have hu : a * b⁻¹ ∈ ord.ker := by simp [mem_ker, hord]
@@ -55,8 +55,8 @@ theorem pow_eq_pow_of_apply_ker_pow_eq_one {G M : Type*} [Group G] [Group M]
 
 /-- Power relation `φ x ^ d = φ ϖ ^ (k * d)` for a tame homomorphism `φ` when `ord x = ord ϖ ^ k`
 and `φ x` commutes with `φ ϖ`. -/
-theorem pow_eq_zpow_of_apply_ker_pow_eq_one {G M : Type*} [Group G] [Group M]
-    (ord : G →* Multiplicative ℤ) (φ : G →* M) {d : ℕ}
+theorem pow_eq_zpow_of_apply_ker_pow_eq_one {G H M : Type*} [Group G] [Group H] [Group M]
+    (ord : G →* H) (φ : G →* M) {d : ℕ}
     (h_tame : ∀ u ∈ ord.ker, φ u ^ d = 1) {ϖ x : G} {k : ℤ} (hord : ord x = ord ϖ ^ k)
     (hcomm : Commute (φ x) (φ ϖ)) : φ x ^ d = φ ϖ ^ (k * (d : ℤ)) := by
   have h := pow_eq_pow_of_apply_ker_pow_eq_one ord φ h_tame (a := x) (b := ϖ ^ k)
