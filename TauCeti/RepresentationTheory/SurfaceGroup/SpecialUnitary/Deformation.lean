@@ -52,9 +52,10 @@ centralizer of `x` does (`TauCeti.ker_commutatorProductCoboundary_eq_bot`).
   `(2g - 1)(r² - 1)` (`TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary`).
 * **The Euler formula.** On a twisted relation set, the quotient `H¹ = Z¹ / B¹` has dimension
   `dim H¹ = (2g - 2)(r² - 1) + 2 dim H⁰`
-  (`TauCeti.finrank_ker_quotient_range_commutatorProductCoboundary_add`), since `B¹` is the image of
-  `𝔰𝔲(r) / H⁰`. For a primitive `r`-th root of unity `ζ` the centralizer vanishes and
-  `dim H¹ = (2g - 2)(r² - 1)`
+  (`TauCeti.finrank_ker_quotient_range_commutatorProductCoboundary_add`, and
+  `TauCeti.finrank_ker_quotient_range_commutatorProductCoboundary_eq_add` for `g ≥ 1`), since `B¹`
+  is the image of `𝔰𝔲(r) / H⁰`. For a primitive `r`-th root of unity `ζ` the centralizer vanishes
+  and `dim H¹ = (2g - 2)(r² - 1)`
   (`TauCeti.finrank_ker_quotient_range_commutatorProductCoboundary_of_isPrimitiveRoot`); for
   `r = 2`, `ζ = -1` this is `6g - 6`.
 
@@ -339,6 +340,26 @@ theorem finrank_ker_quotient_range_commutatorProductCoboundary_add {ζ : ℂ}
   have hδ := LinearMap.finrank_range_add_finrank_ker (commutatorProductCoboundary x)
   have hL := finrank_ker_commutatorProductLinearizationSpecialUnitary_add x
   rw [finrank_specialUnitaryLieAlgebra, Fintype.card_fin] at hδ
+  omega
+
+/-- **The Euler formula**, for positive genus: on a twisted relation set, the first cohomology
+`H¹ = Z¹ / B¹` of the deformation complex has dimension `(2g - 2)(r² - 1) + 2 dim H⁰`, where
+`H⁰`, the kernel of `δ`, is the trace-free infinitesimal centralizer of `x`. For the untwisted
+relation set `ζ = 1` this is the Euler characteristic count `dim H¹ = (2g - 2) dim G + 2 dim H⁰`
+of the group cohomology of the surface group with coefficients in `𝔰𝔲(r)` twisted by `Ad x`, for
+`G = SU(r)`. -/
+theorem finrank_ker_quotient_range_commutatorProductCoboundary_eq_add (hg : g ≠ 0) {ζ : ℂ}
+    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
+    (hx : x ∈ relationSet r ζ g) :
+    finrank ℝ (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x) ⧸
+        (LinearMap.range (commutatorProductCoboundary x)).comap
+          (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x)).subtype) =
+      (2 * g - 2) * (r * r - 1) +
+        2 * finrank ℝ (LinearMap.ker (commutatorProductCoboundary x)) := by
+  have h := finrank_ker_quotient_range_commutatorProductCoboundary_add hx
+  have hle : 2 * (r * r - 1) ≤ 2 * g * (r * r - 1) :=
+    Nat.mul_le_mul_right _ (by omega)
+  rw [Nat.sub_mul]
   omega
 
 /-- **The Euler formula at an irreducible point.** For a primitive `r`-th root of unity `ζ`, the
