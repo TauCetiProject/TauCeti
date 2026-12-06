@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Comp
 
 /-!
-# Terms of the composition expansion
+# Formal terms of symbol composition
 
 Let `a` and `b` be symbols of orders `m'` and `m` with composable operator values. Summing over
 words `w = [j₁, …, j_k]` of coordinate indices absorbs the multinomial coefficients, so the term
@@ -21,21 +21,26 @@ recursion `sharpTerm a b (k + 1) = (-i / (k + 1)) ∑ⱼ sharpTerm (∂_{ξⱼ} 
 from the pointwise composition `sharpTerm a b 0 = a ∘ b`, and it satisfies the Leibniz rules in
 the position and the frequency.
 
+When `W` and `U` are complete and `b` has compact spatial support,
+`TauCeti.Analysis.Pseudodifferential.Composition.Expansion` identifies the analytic composition
+symbol as an asymptotic sum of these formal terms (`TauCeti.Symbol.isAsymptoticSum_sharp`).
+
 ## Main results
 
-* `TauCeti.Symbol.sharpTerm`: the terms of the expansion, with their closed form
+* `TauCeti.Symbol.sharpTerm`: the formal composition terms, with their closed form
   `TauCeti.Symbol.coefficient_sharpTerm`, the first correction term
   `TauCeti.Symbol.coefficient_sharpTerm_one` (`-i ∑ⱼ ∂_{ξⱼ} a ∘ ∂_{xⱼ} b`) and the Leibniz rules
   `TauCeti.Symbol.spatialDeriv_sharpTerm` and `TauCeti.Symbol.coefficient_frequencyDeriv_sharpTerm`.
-  The coefficients of the terms only depend on the coefficients of the two symbols
-  (`TauCeti.Symbol.coefficient_sharpTerm_congr`) and depend linearly on each of them, also for
-  linear combinations of symbols of different orders
-  (`TauCeti.Symbol.coefficient_sharpTerm_eq_sum_left` and its companions), and near a point
-  only on their values near that point
-  (`TauCeti.Symbol.coefficient_sharpTerm_of_eq_smul_of_eventuallyEq`,
-  `TauCeti.Symbol.coefficient_sharpTerm_congr_of_eventually`), and on the left factor only on
-  its values at that point (`TauCeti.Symbol.coefficient_sharpTerm_congr_left`). The terms of
-  positive index vanish at `(x, ξ)` when `a(x, ·)` is constant near `ξ` or `b(·, ξ)` is constant
+  Their coefficients depend only on the coefficient functions of the two symbols
+  (`TauCeti.Symbol.coefficient_sharpTerm_congr`) and are linear in each factor, even for
+  combinations of symbols of different orders (`TauCeti.Symbol.coefficient_sharpTerm_eq_sum_left`
+  and its companions). At `(x, ξ)` the left factor enters through frequency derivatives of the
+  slice `a(x, ·)` at `ξ`, and the right factor through position derivatives of the germ of
+  `b(·, ξ)` at `x` (`TauCeti.Symbol.coefficient_sharpTerm_congr_left`,
+  `TauCeti.Symbol.coefficient_sharpTerm_congr_of_eventually`). Multiplication of the left factor
+  by a spatial cutoff localizes each term
+  (`TauCeti.Symbol.coefficient_sharpTerm_of_eq_smul_of_eventuallyEq`). The terms of positive
+  index vanish at `(x, ξ)` when `a(x, ·)` is constant near `ξ` or `b(·, ξ)` is constant
   near `x`
   (`TauCeti.Symbol.coefficient_sharpTerm_eq_zero_of_eventuallyEq`). For a constant symbol
   only the pointwise composition survives (`TauCeti.Symbol.const_sharpTerm_succ`,
@@ -46,7 +51,7 @@ the position and the frequency.
 * `TauCeti.Symbol.sharpTerm_eq_zero_of_mixedDeriv_nil_eq_zero`: if all frequency derivatives
   of `a` of order `N` vanish, then `sharpTerm a b k = 0` for every `k ≥ N`.
 * `TauCeti.Symbol.IsUniform.sharpTerm`: if the estimates for both symbols are uniform in the
-  position, then the estimates for each term of their composition expansion are uniform as well.
+  position, then each formal term also satisfies uniform estimates.
 
 ## References
 
@@ -68,11 +73,11 @@ namespace Symbol
 variable {n : ℕ} {m m' : ℝ} {V W U : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W] [NormedAddCommGroup U] [NormedSpace ℂ U]
 
-/-- The term of order `m' + m - k` in the asymptotic expansion of the composition symbol `a # b`:
-`((-i)^k / k!) ∑_{|w| = k} ∂_ξ^w a ∘ ∂_x^w b`, the sum running over the words `w` of coordinate
-indices of length `k` (`coefficient_sharpTerm`). It is defined by the recursion
-`sharpTerm a b (k + 1) = (-i / (k + 1)) ∑ⱼ sharpTerm (∂_{ξⱼ} a) (∂_{xⱼ} b) k`, starting from the
-pointwise composition `sharpTerm a b 0 = a ∘ b`. -/
+/-- The formal composition term of order `m' + m - k` for symbols `a` and `b`. Its coefficient is
+`((-i)^k / k!) ∑_{|w| = k} ∂_ξ^w a ∘ ∂_x^w b` (`coefficient_sharpTerm`). The recursion starts
+with the pointwise composition `sharpTerm a b 0 = a ∘ b` and differentiates `a` in frequency
+and `b` in position at each step. See `TauCeti.Symbol.isAsymptoticSum_sharp` in
+`TauCeti.Analysis.Pseudodifferential.Composition.Expansion` for the analytic identification. -/
 def sharpTerm : {m m' : ℝ} → Symbol n W U m' → Symbol n V W m → (k : ℕ) →
     Symbol n V U (m' + m - k)
   | _, _, a, b, 0 => inclusion (by simp) (a.comp b)
@@ -100,14 +105,14 @@ theorem coefficient_sharpTerm_succ (a : Symbol n W U m') (b : Symbol n V W m) (k
       ∑ j, ((frequencyDeriv j a).sharpTerm (spatialDeriv j b) k).coefficient p := by
   simp [sharpTerm_succ]
 
-/-- The first correction term of the composition expansion is `-i ∑ⱼ ∂_{ξⱼ} a ∘ ∂_{xⱼ} b`. -/
+/-- The first formal correction has coefficient `-i ∑ⱼ ∂_{ξⱼ} a ∘ ∂_{xⱼ} b`. -/
 theorem coefficient_sharpTerm_one (a : Symbol n W U m') (b : Symbol n V W m)
     (p : CoordinateSpace n × CoordinateSpace n) :
     (a.sharpTerm b 1).coefficient p = (-Complex.I) •
       ∑ j, ((frequencyDeriv j a).coefficient p).comp ((spatialDeriv j b).coefficient p) := by
   simp [coefficient_sharpTerm_succ]
 
-/-- **The terms of the composition expansion** are
+/-- **The coefficients of the formal composition terms** are
 `((-i)^k / k!) ∑_{|w| = k} ∂_ξ^w a ∘ ∂_x^w b`, the sum running over the words `w` of coordinate
 indices of length `k`. Grouping the words by the multi-index they determine gives the familiar
 form `∑_{|α| = k} (1 / α!) ∂_ξ^α a · D_x^α b` with `D_x = -i ∂_x`. -/
@@ -131,8 +136,8 @@ theorem coefficient_sharpTerm (a : Symbol n W U m') (b : Symbol n V W m) (k : �
     field_simp
     ring
 
-/-- The terms of the composition expansion `a # b` vanish at every point near which `a` vanishes:
-they only involve frequency derivatives of `a` at the point. -/
+/-- Every formal term vanishes at a point near which `a` vanishes, since its coefficient
+uses only frequency derivatives of `a` there. -/
 theorem coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_left {a : Symbol n W U m'}
     {x ξ : CoordinateSpace n} (ha : a.coefficient =ᶠ[𝓝 (x, ξ)] 0) (b : Symbol n V W m) (k : ℕ) :
     (a.sharpTerm b k).coefficient (x, ξ) = 0 := by
@@ -140,8 +145,8 @@ theorem coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_left {a : Symbol n W 
   intro w _
   rw [ha.mixedDeriv_eq, mixedDeriv_zero, ContinuousLinearMap.zero_comp]
 
-/-- The terms of the composition expansion `a # b` vanish at every point near which `b` vanishes:
-they only involve position derivatives of `b` at the point. -/
+/-- Every formal term vanishes at a point near which `b` vanishes, since its coefficient
+uses only position derivatives of `b` there. -/
 theorem coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_right {b : Symbol n V W m}
     {x ξ : CoordinateSpace n} (hb : b.coefficient =ᶠ[𝓝 (x, ξ)] 0) (a : Symbol n W U m') (k : ℕ) :
     (a.sharpTerm b k).coefficient (x, ξ) = 0 := by
@@ -149,8 +154,8 @@ theorem coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_right {b : Symbol n V
   intro w _
   rw [hb.mixedDeriv_eq, mixedDeriv_zero, ContinuousLinearMap.comp_zero]
 
-/-- The terms of the composition expansion only depend on the coefficients of the two symbols, not
-on the orders at which the symbols are considered. -/
+/-- Symbols with the same coefficient functions give the same formal coefficients at every
+index, even when the symbols are assigned different orders. -/
 theorem coefficient_sharpTerm_congr {μ μ' : ℝ} {a : Symbol n W U m'} {a' : Symbol n W U μ'}
     {b : Symbol n V W m} {b' : Symbol n V W μ} (ha : a.coefficient = a'.coefficient)
     (hb : b.coefficient = b'.coefficient) (k : ℕ) :
@@ -158,9 +163,8 @@ theorem coefficient_sharpTerm_congr {μ μ' : ℝ} {a : Symbol n W U m'} {a' : S
   funext ⟨x, ξ⟩
   simp only [coefficient_sharpTerm, ha, hb]
 
-/-- At a position `x`, the terms of the composition expansion only depend on the right factor near
-`x`: if `b'` agrees with `b` at all positions near `x`, the terms of `a # b'` and `a # b` agree at
-`x`. -/
+/-- If the right factors agree at all frequencies for positions near `x`, their formal terms
+with the same left factor agree at `(x, ξ)` for every `ξ`. -/
 theorem coefficient_sharpTerm_congr_of_eventually {μ : ℝ} {b : Symbol n V W m}
     {b' : Symbol n V W μ} {x : CoordinateSpace n}
     (hb : ∀ᶠ y in 𝓝 x, ∀ η, b'.coefficient (y, η) = b.coefficient (y, η))
@@ -168,9 +172,8 @@ theorem coefficient_sharpTerm_congr_of_eventually {μ : ℝ} {b : Symbol n V W m
     (a.sharpTerm b' k).coefficient (x, ξ) = (a.sharpTerm b k).coefficient (x, ξ) := by
   simp only [coefficient_sharpTerm, mixedDeriv_congr_of_eventually hb]
 
-/-- At a position `x`, the terms of the composition expansion only depend on the left factor at
-`x`: if `a'(x, ·) = a(x, ·)`, the terms of `a' # b` and `a # b` agree at `x`, since they only
-involve frequency derivatives of the left factor. -/
+/-- If the frequency slices `a'(x, ·)` and `a(x, ·)` agree, their frequency derivatives agree
+at every `ξ`. Thus the formal terms with the same right factor agree at every `(x, ξ)`. -/
 theorem coefficient_sharpTerm_congr_left {μ : ℝ} {a : Symbol n W U m'} {a' : Symbol n W U μ}
     {x : CoordinateSpace n} (ha : ∀ η, a'.coefficient (x, η) = a.coefficient (x, η))
     (b : Symbol n V W m) (k : ℕ) (ξ : CoordinateSpace n) :
@@ -178,10 +181,9 @@ theorem coefficient_sharpTerm_congr_left {μ : ℝ} {a : Symbol n W U m'} {a' : 
   have h : (fun η ↦ a'.coefficient (x, η)) = fun η ↦ a.coefficient (x, η) := funext ha
   simp only [coefficient_sharpTerm, mixedDeriv_def, coordinateDeriv_nil, h]
 
-/-- **Locality of the composition expansion.** Let `ψ` be a function of the position, `a'` a
-symbol with `a'(x, ξ) = ψ(x) a(x, ξ)`, and `b'` a symbol which agrees with `b` at all positions
-near the support of `ψ`. Then every term of the expansion of `a' # b'` is `ψ(x)` times the
-corresponding term of `a # b`. -/
+/-- Multiplying the left symbol by a spatial function `ψ` multiplies each formal coefficient by
+`ψ(x)`. The right symbol may also be replaced by one agreeing with it at all frequencies for
+positions near the support of `ψ`. -/
 theorem coefficient_sharpTerm_of_eq_smul_of_eventuallyEq {μ μ' : ℝ} {ψ : CoordinateSpace n → ℂ}
     {a : Symbol n W U m'} {a' : Symbol n W U μ'} {b : Symbol n V W m} {b' : Symbol n V W μ}
     (ha : ∀ x ξ, a'.coefficient (x, ξ) = ψ x • a.coefficient (x, ξ))
@@ -201,7 +203,7 @@ theorem coefficient_sharpTerm_of_eq_smul_of_eventuallyEq {μ μ' : ℝ} {ψ : Co
   · rw [mixedDeriv_congr_of_eventually (nhds_le_nhdsSet hx hb)]
   · simp [image_eq_zero_of_notMem_tsupport hx]
 
-/-- The terms of the composition expansion are linear in the first symbol: a linear relation
+/-- The formal terms are linear in the first symbol: a linear relation
 `a₀ = ∑ᵢ cᵢ aᵢ` between the coefficients of symbols `aᵢ` of possibly different orders gives the
 same relation `sharpTerm a₀ b k = ∑ᵢ cᵢ sharpTerm aᵢ b k` between the coefficients of the terms. -/
 theorem coefficient_sharpTerm_eq_sum_left {ι : Type*} (s : Finset ι) (c : ι → ℂ) {μ : ι → ℝ}
@@ -219,7 +221,7 @@ theorem coefficient_sharpTerm_eq_sum_left {ι : Type*} (s : Finset ι) (c : ι �
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun w _ ↦ smul_comm _ _ _
 
-/-- The terms of the composition expansion are linear in the second symbol: a linear relation
+/-- The formal terms are linear in the second symbol: a linear relation
 `b₀ = ∑ᵢ cᵢ bᵢ` between the coefficients of symbols `bᵢ` of possibly different orders gives the
 same relation `sharpTerm a b₀ k = ∑ᵢ cᵢ sharpTerm a bᵢ k` between the coefficients of the terms. -/
 theorem coefficient_sharpTerm_eq_sum_right {ι : Type*} (s : Finset ι) (c : ι → ℂ) {μ : ι → ℝ}
@@ -237,7 +239,7 @@ theorem coefficient_sharpTerm_eq_sum_right {ι : Type*} (s : Finset ι) (c : ι 
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun w _ ↦ smul_comm _ _ _
 
-/-- The terms of the composition expansion are additive in the first symbol, for symbols of
+/-- The formal terms are additive in the first symbol, for symbols of
 possibly different orders: if `a₀ = a₁ + a₂` coefficientwise, then
 `sharpTerm a₀ b k = sharpTerm a₁ b k + sharpTerm a₂ b k` coefficientwise. -/
 theorem coefficient_sharpTerm_eq_add_left {μ₁ μ₂ : ℝ} {a₀ : Symbol n W U m'}
@@ -250,7 +252,7 @@ theorem coefficient_sharpTerm_eq_add_left {μ₁ μ₂ : ℝ} {a₀ : Symbol n W
     mixedDeriv_add a₁.contDiff_coefficient a₂.contDiff_coefficient,
     ContinuousLinearMap.add_comp, Finset.sum_add_distrib, smul_add]
 
-/-- The terms of the composition expansion are additive in the second symbol, for symbols of
+/-- The formal terms are additive in the second symbol, for symbols of
 possibly different orders: if `b₀ = b₁ + b₂` coefficientwise, then
 `sharpTerm a b₀ k = sharpTerm a b₁ k + sharpTerm a b₂ k` coefficientwise. -/
 theorem coefficient_sharpTerm_eq_add_right {μ₁ μ₂ : ℝ} {b₀ : Symbol n V W m}
@@ -263,8 +265,7 @@ theorem coefficient_sharpTerm_eq_add_right {μ₁ μ₂ : ℝ} {b₀ : Symbol n 
     mixedDeriv_add b₁.contDiff_coefficient b₂.contDiff_coefficient,
     ContinuousLinearMap.comp_add, Finset.sum_add_distrib, smul_add]
 
-/-- Only the pointwise composition survives in the composition expansion of a constant symbol on
-the left: its later terms vanish. -/
+/-- Every positive-index formal term vanishes when the left symbol is constant. -/
 @[simp]
 theorem const_sharpTerm_succ (T : W →L[ℂ] U) (b : Symbol n V W m) (k : ℕ) :
     (const T).sharpTerm b (k + 1) = 0 := by
@@ -280,9 +281,8 @@ theorem const_sharpTerm_succ (T : W →L[ℂ] U) (b : Symbol n V W m) (k : ℕ) 
   simp only [h, ContinuousLinearMap.zero_comp, Finset.sum_const_zero, smul_zero, coefficient_zero,
     Pi.zero_apply]
 
-/-- **The terms of the composition expansion of `a # Ψ`** for a multiplication operator `Ψ` on the
-right are `((-i)^k / k!) ∑_{|w| = k} ∂_ξ^w a ∘ ∂_x^w Ψ`, the sum running over the words `w` of
-coordinate indices of length `k`. -/
+/-- With the multiplication symbol of `Ψ` on the right, the formal term of index `k` has
+coefficient `((-i)^k / k!) ∑_{|w| = k} ∂_ξ^w a ∘ ∂_x^w Ψ`, summed over words of length `k`. -/
 theorem coefficient_sharpTerm_ofSpatial (a : Symbol n W U m')
     {Ψ : CoordinateSpace n → V →L[ℂ] W} (hΨ : ContDiff ℝ ∞ Ψ) (k : ℕ) (x ξ : CoordinateSpace n) :
     (a.sharpTerm (ofSpatial Ψ hΨ) k).coefficient (x, ξ) = ((-Complex.I) ^ k / k.factorial) •
@@ -291,8 +291,8 @@ theorem coefficient_sharpTerm_ofSpatial (a : Symbol n W U m')
           (coordinateDeriv (List.ofFn w) Ψ x) := by
   simp only [coefficient_sharpTerm, coefficient_ofSpatial_eq, mixedDeriv_nil_comp_fst]
 
-/-- The composition expansion of two constant symbols is their composition: its leading term is
-`T ∘L S` and every later term vanishes. -/
+/-- For constant symbols, each partial sum through index `N` equals `T ∘L S`, the coefficient
+of the zeroth formal term. -/
 theorem sum_coefficient_const_sharpTerm_const (T : W →L[ℂ] U) (S : V →L[ℂ] W) (N : ℕ)
     (p : CoordinateSpace n × CoordinateSpace n) :
     ∑ i ∈ Finset.range (N + 1),
@@ -301,8 +301,8 @@ theorem sum_coefficient_const_sharpTerm_const (T : W →L[ℂ] U) (S : V →L[�
   simp only [const_sharpTerm_succ, coefficient_zero, Pi.zero_apply, Finset.sum_const_zero,
     zero_add, coefficient_sharpTerm_zero, coefficient_const]
 
-/-- Only the pointwise composition survives in the composition expansion of a symbol on the right
-that does not depend on the position: its later terms vanish. -/
+/-- If all first position derivatives of the right symbol vanish, every positive-index formal
+term vanishes. -/
 theorem sharpTerm_succ_eq_zero_of_spatialDeriv_eq_zero {b : Symbol n V W m}
     (hb : ∀ j, spatialDeriv j b = 0) (a : Symbol n W U m') (k : ℕ) :
     a.sharpTerm b (k + 1) = 0 := by
@@ -310,8 +310,7 @@ theorem sharpTerm_succ_eq_zero_of_spatialDeriv_eq_zero {b : Symbol n V W m}
   funext ⟨x, ξ⟩
   simp [coefficient_sharpTerm_succ, coefficient_sharpTerm, hb]
 
-/-- Only the pointwise composition survives in the composition expansion of a constant symbol on
-the right: its later terms vanish. -/
+/-- Every positive-index formal term vanishes when the right symbol is constant. -/
 @[simp]
 theorem sharpTerm_const_succ (a : Symbol n W U m') (T : V →L[ℂ] W) (k : ℕ) :
     a.sharpTerm (const T) (k + 1) = 0 :=
@@ -320,9 +319,8 @@ theorem sharpTerm_const_succ (a : Symbol n W U m') (T : V →L[ℂ] W) (k : ℕ)
     funext ⟨x, ξ⟩
     simp [coefficient_const, coordinateDeriv_const _ (List.cons_ne_nil j [])]) a k
 
-/-- **The expansion terminates for a symbol polynomial in the frequency.** If the frequency
-derivatives of `a` of order `N` vanish, so that `a(x, ξ)` is a polynomial of degree less than `N`
-in `ξ`, then the terms of index `k ≥ N` of the composition expansion vanish. -/
+/-- If all frequency derivatives of the left symbol of order `N` vanish, every formal term of
+index `k ≥ N` vanishes. -/
 theorem sharpTerm_eq_zero_of_mixedDeriv_nil_eq_zero {a : Symbol n W U m'} {N : ℕ}
     (ha : ∀ β : List (Fin n), β.length = N → ∀ x ξ, mixedDeriv [] β a.coefficient x ξ = 0)
     (b : Symbol n V W m) {k : ℕ} (hk : N ≤ k) : a.sharpTerm b k = 0 := by
@@ -339,7 +337,7 @@ theorem sharpTerm_eq_zero_of_mixedDeriv_nil_eq_zero {a : Symbol n W U m'} {N : �
       ← Pi.zero_def, coordinateDeriv_zero, Pi.zero_apply]
   rw [mixedDeriv_def, coordinateDeriv_nil, hw, ContinuousLinearMap.zero_comp]
 
-/-- **Leibniz rule in the position** for the terms of the composition expansion. -/
+/-- **Position Leibniz rule for formal composition terms.** -/
 theorem spatialDeriv_sharpTerm (l : Fin n) (a : Symbol n W U m') (b : Symbol n V W m) (k : ℕ) :
     spatialDeriv l (a.sharpTerm b k) =
       (spatialDeriv l a).sharpTerm b k + a.sharpTerm (spatialDeriv l b) k := by
@@ -351,8 +349,9 @@ theorem spatialDeriv_sharpTerm (l : Fin n) (a : Symbol n W U m') (b : Symbol n V
     refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
     rw [ih, spatialDeriv_frequencyDeriv_comm, spatialDeriv_comm]
 
-/-- **Leibniz rule in the frequency** for the terms of the composition expansion. The orders of
-the three terms differ, so the rule is stated for their coefficients. -/
+/-- **Frequency Leibniz rule for formal composition terms.** All three symbols have order
+`m' + m - k - 1`. Differentiating the term or either factor gives different expressions for
+this order in their type indices, so the identity is stated on coefficients. -/
 theorem coefficient_frequencyDeriv_sharpTerm (l : Fin n) (a : Symbol n W U m')
     (b : Symbol n V W m) (k : ℕ) (p : CoordinateSpace n × CoordinateSpace n) :
     (frequencyDeriv l (a.sharpTerm b k)).coefficient p =
@@ -367,8 +366,7 @@ theorem coefficient_frequencyDeriv_sharpTerm (l : Fin n) (a : Symbol n W U m')
     refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
     rw [ih, frequencyDeriv_comm, spatialDeriv_frequencyDeriv_comm]
 
-/-- If the estimates of `a` and `b` hold uniformly in the position, then so do those of every term
-of the composition expansion. -/
+/-- If both symbols satisfy estimates uniform in the position, so does each formal term. -/
 theorem IsUniform.sharpTerm {a : Symbol n W U m'} {b : Symbol n V W m} (ha : a.IsUniform)
     (hb : b.IsUniform) (k : ℕ) : (a.sharpTerm b k).IsUniform := by
   induction k generalizing m m' with
@@ -378,10 +376,9 @@ theorem IsUniform.sharpTerm {a : Symbol n W U m'} {b : Symbol n V W m} (ha : a.I
     refine ((IsUniform.sum fun j _ ↦ ?_).smul _).inclusion _
     exact ih (ha.frequencyDeriv j) (hb.spatialDeriv j)
 
-/-- **Locality of the terms of the expansion.** The terms of positive index `k` of the expansion of
-`a # b` vanish at `(x, ξ)` when `a(x, ·)` is constant near `ξ` or `b(·, ξ)` is constant near `x`:
-every such term contains a frequency derivative of `a` and a position derivative of `b` at
-`(x, ξ)`. -/
+/-- A positive-index formal term vanishes at `(x, ξ)` if `a(x, ·)` is constant near `ξ` or
+`b(·, ξ)` is constant near `x`. Each summand contains a positive-order frequency derivative
+of `a` and a positive-order position derivative of `b`. -/
 theorem coefficient_sharpTerm_eq_zero_of_eventuallyEq {a : Symbol n W U m'} {b : Symbol n V W m}
     {x ξ : CoordinateSpace n}
     (h : (fun η ↦ a.coefficient (x, η)) =ᶠ[𝓝 ξ] (fun _ ↦ a.coefficient (x, ξ)) ∨
