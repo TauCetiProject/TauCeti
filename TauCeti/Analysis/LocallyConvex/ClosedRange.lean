@@ -18,7 +18,6 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Analysis.Convex.AbsConvex
 import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Normed.Module.Dual.Adjoint
-import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
@@ -272,11 +271,8 @@ private lemma closure_image_mem_nhds_zero_of_isClosed_map_toWeakDual_range_preco
     closure ((T₀ : E → M) '' U) ∈ 𝓝 (0 : M) := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
   have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.2 inferInstance
-  have : PolynormableSpace 𝕜 E := LocallyConvexSpace.toPolynormableSpace
-  obtain ⟨p, hp_cont, hpU⟩ := (PolynormableSpace.hasBasis_zero_ball 𝕜 E).mem_iff.1 hU
-  let U₀ : Set E := Seminorm.ball p 0 1
-  have hU₀m : U₀ ∈ 𝓝 (0 : E) := (PolynormableSpace.hasBasis_zero_ball 𝕜 E).mem_of_mem hp_cont
-  have hU₀abs : AbsConvex 𝕜 U₀ := p.absConvex_ball_zero 1
+  obtain ⟨U₀, ⟨hU₀m, hU₀abs⟩, hU₀U⟩ := (nhds_hasBasis_absConvex 𝕜 E).mem_iff.1 hU
+  simp only [id_eq] at hU₀U
   obtain ⟨B, hB⟩ := (𝓝 (0 : M)).exists_antitone_basis
   let R : Submodule 𝕜 (WeakDual 𝕜 E) :=
     (LinearMap.range (T₀.precomp 𝕜 : StrongDual 𝕜 M →L[𝕜] StrongDual 𝕜 E).toLinearMap).map
@@ -310,9 +306,9 @@ private lemma closure_image_mem_nhds_zero_of_isClosed_map_toWeakDual_range_preco
       _ ≤ 1 := by rw [mul_inv_cancel₀ hC.ne', one_mul]; exact hψ₁z
   have hT₀_abs : AbsConvex 𝕜 ((T₀ : E → M) '' U₀) :=
     ⟨hU₀abs.1.image T₀.toLinearMap, hU₀abs.2.linear_image T₀.toLinearMap⟩
-  have hbip := hT₀_abs.bipolar_eq_closure ⟨0, 0, by simp [U₀], map_zero T₀⟩
+  have hbip := hT₀_abs.bipolar_eq_closure ⟨0, 0, mem_of_mem_nhds hU₀m, map_zero T₀⟩
   have hsmul_sub : ((C⁻¹ : ℝ) : 𝕜) • B N ⊆ closure ((T₀ : E → M) '' U) := by
-    refine Subset.trans ?_ (closure_mono (Set.image_mono hpU))
+    refine Subset.trans ?_ (closure_mono (Set.image_mono hU₀U))
     rw [← hbip]; intro y hy ψ hψ; exact (StrongDual.mem_polar_iff 𝕜 _).1 (hpol hψ) y hy
   exact Filter.mem_of_superset ((set_smul_mem_nhds_zero_iff (by positivity)).2 (hB.mem N)) hsmul_sub
 

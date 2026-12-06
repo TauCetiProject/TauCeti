@@ -38,8 +38,8 @@ Baire spaces, every Borel-measurable homomorphism from a Polish or locally compa
 to a separable topological group with `OpensMeasurableSpace` (such as a Polish group or a separable
 metrizable Borel group) is automatically continuous.
 
-The Baire hypothesis is also met by every complete uniform additive group whose neighbourhood
-filter at zero is countably generated: its uniformity is then countably generated, so it is
+The Baire hypothesis is also met by every complete uniform group whose neighbourhood
+filter at the identity is countably generated: its uniformity is then countably generated, so it is
 completely pseudometrizable. This is the form in which open mapping theorems for complete
 first-countable groups and topological vector spaces use the Baire category theorem.
 
@@ -56,8 +56,9 @@ first-countable groups and topological vector spaces use the Baire category theo
   every Borel-measurable group homomorphism from a Baire Borel topological group (in particular any
   Polish group or any locally compact Hausdorff group) to a separable topological group with
   measurable open sets is continuous.
-* `TauCeti.baireSpace_of_complete_isUniformAddGroup`: a complete uniform additive group with
-  countably generated `𝓝 0` is a Baire space.
+* `TauCeti.baireSpace_of_complete_isUniformGroup` /
+  `TauCeti.baireSpace_of_complete_isUniformAddGroup`: a complete uniform group with countably
+  generated neighbourhood filter at the identity is a Baire space.
 
 ## References
 
@@ -141,12 +142,13 @@ namespace TauCeti
 
 open scoped Uniformity
 
-/-- Every complete first-countable uniform additive group is a Baire space. -/
-theorem baireSpace_of_complete_isUniformAddGroup {M : Type*} [AddGroup M] [UniformSpace M]
-    [IsUniformAddGroup M] [CompleteSpace M] [(𝓝 (0 : M)).IsCountablyGenerated] :
-    BaireSpace M := by
-  have : (𝓤 M).IsCountablyGenerated := IsUniformAddGroup.uniformity_countably_generated
-  have : TopologicalSpace.IsCompletelyPseudoMetrizableSpace M := inferInstance
+/-- Every complete first-countable uniform group is a Baire space. -/
+@[to_additive /-- Every complete first-countable uniform additive group is a Baire space. -/]
+theorem baireSpace_of_complete_isUniformGroup {G : Type*} [Group G] [UniformSpace G]
+    [IsUniformGroup G] [CompleteSpace G] [(𝓝 (1 : G)).IsCountablyGenerated] :
+    BaireSpace G := by
+  have : (𝓤 G).IsCountablyGenerated := IsUniformGroup.uniformity_countably_generated
+  have : TopologicalSpace.IsCompletelyPseudoMetrizableSpace G := inferInstance
   exact BaireSpace.of_completelyPseudoMetrizable
 
 section AutomaticContinuity

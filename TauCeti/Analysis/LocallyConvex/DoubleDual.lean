@@ -56,6 +56,11 @@ surjectivity on a barrelled `T₁` locally convex space directly to
 * `TauCeti.strongBidualEquivOfContinuousOfSurjective`, `TauCeti.strongBidualEquivOfSurjective`:
   topological linear isomorphisms `E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` from surjectivity of
   evaluation.
+* `ContinuousLinearMap.predualOfSurjectiveApplyₗ`: a continuous linear map between the strong
+  duals of barrelled spaces has a predual when the source predual is a locally convex
+  `T₁` space with surjective evaluation into the strong bidual.
+  `ContinuousLinearMap.precomp_predualOfSurjectiveApplyₗ` identifies its strong transpose with
+  the original map.
 
 ## References
 

@@ -28,6 +28,10 @@ weak-star closure. These statements use `Submodule.orthogonalBilin` for the cano
 weak-star topology. No completeness, separation, or local convexity of the original space is
 needed.
 
+When canonical evaluation into the strong bidual is surjective, strong and weak-star closedness
+agree for subspaces of the dual. This comparison is used in closed-range transposition for
+reflexive Fréchet spaces.
+
 For a seminormed space `E`, combining this with the norm double-annihilator theorem shows that
 annihilators and preannihilators are mutually inverse, inclusion-reversing bijections between the
 norm-closed subspaces of `E` and the weak-star closed subspaces of its dual
@@ -42,6 +46,9 @@ For sums, `Submodule.orthogonalBilin_sup` gives the annihilator and preannihilat
   closed.
 * `Submodule.map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure`: the annihilator of
   the preannihilator of a subspace of the dual is its weak-star closure.
+* `Submodule.isClosed_iff_isClosed_map_toWeakDual_of_surjective_applyₗ`: a subspace of the dual
+  is strongly closed if and only if it is weak-star closed when canonical evaluation into the
+  strong bidual is surjective.
 * `Submodule.map_orthogonalBilin_inf_topDualPairing_flip_eq_topologicalClosure`: in a
   polynormable space over `RCLike` scalars, the annihilator of the intersection of two subspace
   closures is the weak-star closure of the sum of their annihilators.
