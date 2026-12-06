@@ -29,8 +29,9 @@ Natural multiplicities can also be expressed by repeating each nonnegative real 
 through a finite fiber. Summability of the repeated family is equivalent to summability of
 the original family weighted by those multiplicities.
 
-A sum of two nonnegative real families is summable exactly when both are. A summable real
-family times a bounded one is summable. Mixing families `ν i`, each nonnegative
+A sum of two nonnegative real families is summable exactly when both are, and if
+`x n + ∑_{i<n} z i` converges for nonnegative sequences `x` and `z`, then so do `x` and `∑ z`.
+A summable real family times a bounded one is summable. Mixing families `ν i`, each nonnegative
 and summing to one, with nonnegative weights `a i` summing to `A` gives a family summing to `A`.
 
 Capping a summable real family by eventually nonnegative values keeps it summable, and the
@@ -68,6 +69,8 @@ analogue of the power-rule integral identity for tails.
   `Ψ x = ∫_x^∞ a`.
 * `TauCeti.summable_add_iff_of_nonneg`: a sum of two nonnegative families is summable exactly
   when both are.
+* `TauCeti.summable_and_tendsto_of_tendsto_add_sum`: if `x n, z i ≥ 0` and
+  `x n + ∑_{i<n} z i` converges, then `z` is summable and `x` converges.
 * `TauCeti.summable_mul_pow_of_le`: weighted powers with nonnegative real weights stay summable
   when the nonnegative radius decreases.
 * `TauCeti.summable_sigma_fin_iff`: repeating each nonnegative term `m i` times is summable
@@ -287,6 +290,17 @@ theorem summable_add_iff_of_nonneg {ι : Type*} {f g : ι → ℝ} (hf : ∀ i, 
     (hg : ∀ i, 0 ≤ g i) : (Summable fun i ↦ f i + g i) ↔ Summable f ∧ Summable g :=
   ⟨fun h ↦ ⟨h.of_nonneg_of_le hf fun i ↦ le_add_of_nonneg_right (hg i),
     h.of_nonneg_of_le hg fun i ↦ le_add_of_nonneg_left (hf i)⟩, fun h ↦ h.1.add h.2⟩
+
+/-- If `x n ≥ 0`, `z i ≥ 0` and `x n + ∑_{i<n} z i` converges, then `z` is summable and `x`
+converges. -/
+theorem summable_and_tendsto_of_tendsto_add_sum {x z : ℕ → ℝ} {L : ℝ}
+    (hx : ∀ n, 0 ≤ x n) (hz : ∀ n, 0 ≤ z n)
+    (h : Tendsto (fun n ↦ x n + ∑ i ∈ range n, z i) atTop (𝓝 L)) :
+    Summable z ∧ ∃ l, Tendsto x atTop (𝓝 l) := by
+  obtain ⟨C, hC⟩ := h.bddAbove_range
+  have hzs : Summable z := summable_of_sum_range_le hz fun n ↦
+    (le_add_of_nonneg_left (hx n)).trans (hC ⟨n, rfl⟩)
+  exact ⟨hzs, _, by simpa using h.sub hzs.hasSum.tendsto_sum_nat⟩
 
 /-- Weighted powers with nonnegative weights that are summable at radius `s` are summable
 at every nonnegative radius `r ≤ s`, for any family of natural-number exponents. -/
