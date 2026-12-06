@@ -101,23 +101,18 @@ theorem trace_adRepresentation (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
     trace (adRepresentation ρ g X) = trace X := by
   rw [adRepresentation_apply, trace_mul_cycle, Units.inv_mul, one_mul]
 
-omit [DecidableEq n] in
-theorem mem_ker_traceLinearMap_iff {X : Matrix n n A} :
-    X ∈ LinearMap.ker (traceLinearMap n A A) ↔ trace X = 0 :=
-  LinearMap.mem_ker
-
 /-- The trace-zero matrices form a subrepresentation of the adjoint representation, since
 conjugation preserves traces. -/
 def adZeroSubrepresentation (ρ : G →* GL n A) : Subrepresentation (adRepresentation ρ) where
   toSubmodule := LinearMap.ker (traceLinearMap n A A)
   apply_mem_toSubmodule g X hX := by
-    rw [mem_ker_traceLinearMap_iff] at hX ⊢
+    rw [LinearMap.mem_ker, traceLinearMap_apply] at hX ⊢
     rwa [trace_adRepresentation]
 
 @[simp]
 theorem mem_adZeroSubrepresentation_iff (ρ : G →* GL n A) {X : Matrix n n A} :
     X ∈ adZeroSubrepresentation ρ ↔ trace X = 0 :=
-  mem_ker_traceLinearMap_iff
+  LinearMap.mem_ker
 
 /-- The trace-zero adjoint representation `ad⁰ ρ` of `G` attached to `ρ : G →* GL n A`: the
 element `g` acts on trace-zero `n × n` matrices by `X ↦ ρ(g) X ρ(g)⁻¹`. -/

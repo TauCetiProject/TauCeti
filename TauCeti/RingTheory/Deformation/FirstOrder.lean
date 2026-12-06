@@ -158,7 +158,7 @@ theorem map_adZeroInclusion_injective (ρ : G →* GL n A)
   obtain ⟨Y, hY⟩ := hc
   obtain ⟨Y₀, r, rfl⟩ := TauCeti.exists_sl_add_smul_one_eq hn Y
   have hY₀ : (Y₀ : Matrix n n A) ∈ LinearMap.ker (traceLinearMap n A A) :=
-    mem_ker_traceLinearMap_iff.2 (LieAlgebra.SpecialLinear.mem_sl_iff.mp Y₀.property)
+    LinearMap.mem_ker.2 (LieAlgebra.SpecialLinear.mem_sl_iff.mp Y₀.property)
   refine (H1π_eq_zero_iff X).2 ⟨⟨Y₀, hY₀⟩, funext fun g ↦ Subtype.ext ?_⟩
   have hscalar : adRepresentation ρ g (r • 1) = r • 1 := by simp
   have := congr_fun hY g
@@ -398,7 +398,7 @@ representation `ad⁰ ρ`. -/
 noncomputable def adZeroCocycle (σ : DualNumberLift ρ) (hσ : σ.HasConstDet) :
     cocycles₁ (Rep.of (adZeroRepresentation ρ)) :=
   ⟨fun g ↦ ⟨σ.cocycleFun g,
-      mem_ker_traceLinearMap_iff.2 ((hasConstDet_iff_trace_cocycleFun_eq_zero σ).1 hσ g)⟩,
+      LinearMap.mem_ker.2 ((hasConstDet_iff_trace_cocycleFun_eq_zero σ).1 hσ g)⟩,
     (mem_cocycles₁_iff _).2 fun g h ↦ Subtype.ext <| by
       rw [Submodule.coe_add, Rep.of_ρ, coe_adZeroRepresentation_apply]
       exact (mem_cocycles₁_iff _).1 σ.cocycleFun_mem_cocycles₁ g h⟩
@@ -526,7 +526,7 @@ theorem hasConstDet_iff_equivH1_mem_range (x : DualNumberDeformation ρ) :
     rw [H1π_comp_map_apply] at hc
     refine (DualNumberLift.hasConstDet_iff_exists_trace_eq_zero σ).2 ⟨_, fun g ↦ ?_, hc⟩
     rw [groupCohomology.mapCocycles₁_apply, adZeroInclusion_hom_apply]
-    exact mem_ker_traceLinearMap_iff.1 (X (MonoidHom.id G g)).property
+    exact LinearMap.mem_ker.1 (X (MonoidHom.id G g)).property
 
 /-- **Constant-determinant first-order deformations and `H¹(G, ad⁰ ρ)`.** When the rank is a unit
 in `A`, the first-order deformations of `ρ` with constant determinant are in bijection with
@@ -623,7 +623,7 @@ theorem DualNumberLift.exists_trace_eq_zero_restrict_eq_smul_const
   obtain ⟨Y, hY⟩ := hres
   refine ⟨-(Y : Matrix n n A), ?_, (cocycleEquiv _).symm.injective (cocycles₁_ext fun m ↦ ?_)⟩
   · rw [trace_neg, neg_eq_zero]
-    exact mem_ker_traceLinearMap_iff.1 Y.property
+    exact LinearMap.mem_ker.1 Y.property
   have hm : adRepresentation ρ m (Y : Matrix n n A) - Y = σ.cocycleFun m := by
     have := congr_arg Subtype.val (congr_fun hY m)
     rw [d₀₁_hom_apply, groupCohomology.mapCocycles₁_apply] at this
