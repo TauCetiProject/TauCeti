@@ -8,8 +8,8 @@ module
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.RingTheory.MvPolynomial.PermInvariant.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
-import Mathlib.Data.Finite.Perm
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.Algebra.MvPolynomial.Sum
 
 /-!
 # Polynomials over the invariants of a fiber subgroup
@@ -40,12 +40,14 @@ the factor `∏ⱼ [νⱼ]!` in its graded rank.
 
 ## Implementation notes
 
-The construction splits off one fiber `A` with complement `B`. Moving the variables of `B` into the
-coefficients, `R[σ] ≅ R[B][A]`, and the invariants become the symmetric polynomials in the
-variables of `A` whose coefficients are invariant under the fiber subgroup of `B`. The Artin
-monomials are a basis over the symmetric polynomials with coefficients in `R[B]`
-(`TauCeti.artinMonomialBasisOfEquiv`), and a basis of `R[B]` over its own invariants, applied
-coefficientwise, refines this to a basis over the invariants of `σ`.
+The construction splits off one fiber `A` with complement `B`, so that the fiber subgroup is
+`Perm A` times the fiber subgroup of `B` (`TauCeti.subtypeCongrEquivFiberSubgroup`). Moving the
+variables of `B` into the coefficients, `R[σ] ≅ R[B][A]` (`MvPolynomial.sumComplAlgEquiv`), and
+the invariants become the symmetric polynomials in the variables of `A` whose coefficients are
+invariant under the fiber subgroup of `B`. The Artin monomials are a basis over the symmetric
+polynomials with coefficients in `R[B]` (`TauCeti.artinMonomialBasisOfEquiv`), and a basis of
+`R[B]` over its own invariants, applied coefficientwise, refines this to a basis over the
+invariants of `σ` (`TauCeti.MvPolynomial.basisMulC`).
 
 ## References
 
@@ -62,101 +64,6 @@ namespace TauCeti
 
 open _root_.MvPolynomial TauCeti.MvPolynomial Module Equiv
 
-section CoefficientTower
-
-/-! ### Refining a basis coefficientwise -/
-
-variable {R S σ ι κ : Type*} [CommRing R] [CommRing S] [Algebra R S] {T : Subalgebra R S}
-
-/-- The polynomial whose coefficients are the `j`-th coordinates, in the basis `c`, of the
-coefficients of `p`. -/
-private def coordPoly (c : Basis κ T S) (j : κ) (p : MvPolynomial σ S) : MvPolynomial σ S :=
-  ∑ e ∈ p.support, monomial e (c.repr (p.coeff e) j : S)
-
-private theorem coeff_coordPoly (c : Basis κ T S) (j : κ) (p : MvPolynomial σ S)
-    (e : σ →₀ ℕ) : (coordPoly c j p).coeff e = c.repr (p.coeff e) j := by
-  classical
-  simp only [coordPoly, coeff_sum, coeff_monomial, Finset.sum_ite_eq', mem_support_iff, ne_eq,
-    ite_not]
-  split_ifs with h <;> simp [h]
-
-private theorem sum_C_mul_coordPoly [Fintype κ] (c : Basis κ T S) (p : MvPolynomial σ S) :
-    ∑ j, C (c j) * coordPoly c j p = p := by
-  ext e
-  simp only [coeff_sum, coeff_C_mul, coeff_coordPoly]
-  conv_rhs => rw [← c.sum_repr (p.coeff e)]
-  simp [Subalgebra.smul_def, mul_comm]
-
-private theorem coordPoly_mem_permInvariants (c : Basis κ T S) (j : κ)
-    {H : Subgroup (Perm σ)} {p : MvPolynomial σ S} (hp : p ∈ permInvariants S H) :
-    coordPoly c j p ∈ permInvariants S H := by
-  rw [mem_permInvariants_iff_forall_coeff_mapDomain] at hp ⊢
-  intro g hg e
-  rw [coeff_coordPoly, coeff_coordPoly, hp g hg e]
-
-variable [Finite ι] [Finite κ] (c : Basis κ T S) {H : Subgroup (Perm σ)}
-  (b : Basis ι (permInvariants S H) (MvPolynomial σ S)) {K : Subalgebra R (MvPolynomial σ S)}
-  (hK : ∀ p, p ∈ K ↔ p ∈ permInvariants S H ∧ ∀ e, p.coeff e ∈ T)
-
-include hK in
-private theorem linearIndependent_mul_C :
-    LinearIndependent K fun x : ι × κ => C (c x.snd) * b x.fst := by
-  have := Fintype.ofFinite ι
-  have := Fintype.ofFinite κ
-  have hC (j : κ) : C (c j) ∈ permInvariants S H := (permInvariants S H).algebraMap_mem (c j)
-  have hg (g : K) : (g : MvPolynomial σ S) ∈ permInvariants S H := ((hK _).1 g.property).1
-  rw [Fintype.linearIndependent_iff]
-  intro g hsum x
-  -- Group the terms by the first index and use the independence of `b`.
-  let s (i : ι) : permInvariants S H :=
-    ⟨∑ j, C (c j) * (g (i, j) : MvPolynomial σ S), sum_mem fun j _ => mul_mem (hC j) (hg _)⟩
-  have hs : ∑ i, s i • b i = 0 := by
-    rw [← hsum, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [s, Subalgebra.smul_def, smul_eq_mul, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun j _ => by ring
-  have hs0 : (s x.fst : MvPolynomial σ S) = 0 :=
-    congrArg Subtype.val (Fintype.linearIndependent_iff.1 b.linearIndependent s hs x.fst)
-  -- Compare coefficients and use the independence of `c`.
-  refine Subtype.ext (MvPolynomial.ext _ _ fun e => ?_)
-  have he : ∑ j, (⟨(g (x.fst, j) : MvPolynomial σ S).coeff e,
-      ((hK _).1 (g _).property).2 e⟩ : T) • c j = 0 := by
-    have := congrArg (fun q : MvPolynomial σ S => q.coeff e) hs0
-    simp only [s, coeff_sum, coeff_C_mul] at this
-    simpa [Subalgebra.smul_def, mul_comm] using this
-  simpa using
-    congrArg Subtype.val (Fintype.linearIndependent_iff.1 c.linearIndependent _ he x.snd)
-
-include hK in
-private theorem top_le_span_mul_C :
-    ⊤ ≤ Submodule.span K (Set.range fun x : ι × κ => C (c x.snd) * b x.fst) := by
-  have := Fintype.ofFinite ι
-  have := Fintype.ofFinite κ
-  intro p _
-  rw [← b.sum_repr p]
-  refine Submodule.sum_mem _ fun i _ => ?_
-  rw [Subalgebra.smul_def, smul_eq_mul, ← sum_C_mul_coordPoly c (b.repr p i : MvPolynomial σ S),
-    Finset.sum_mul]
-  refine Submodule.sum_mem _ fun j _ => ?_
-  have hk : coordPoly c j (b.repr p i : MvPolynomial σ S) ∈ K :=
-    (hK _).2 ⟨coordPoly_mem_permInvariants c j (b.repr p i).property, fun e => by
-      rw [coeff_coordPoly]
-      exact SetLike.coe_mem _⟩
-  have : C (c j) * coordPoly c j (b.repr p i : MvPolynomial σ S) * b i =
-      (⟨_, hk⟩ : K) • (C (c j) * b i) := by
-    rw [Subalgebra.smul_def, smul_eq_mul]
-    ring
-  rw [this]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨(i, j), rfl⟩)
-
-/-- Refine a basis over `H`-invariants by a basis `c` of the coefficient ring over `T`: the
-products `C (c j) * b i` form a basis over the `H`-invariant polynomials with coefficients
-in `T`. -/
-private def basisMulC : Basis (ι × κ) K (MvPolynomial σ S) :=
-  Basis.mk (linearIndependent_mul_C c b hK) (top_le_span_mul_C c b hK)
-
-end CoefficientTower
-
 section Split
 
 /-! ### Splitting off one fiber -/
@@ -169,91 +76,7 @@ private abbrev complFiberSubgroup : Subgroup (Perm {x // ¬f x = y}) :=
 
 variable {f y}
 
-private theorem subtypeCongr_mem_fiberSubgroup (gA : Perm {x // f x = y})
-    {gB : Perm {x // ¬f x = y}} (hgB : gB ∈ complFiberSubgroup f y) :
-    Perm.subtypeCongr gA gB ∈ fiberSubgroup f := by
-  rw [mem_fiberSubgroup]
-  intro x
-  by_cases h : f x = y
-  · simp only [Perm.subtypeCongr.apply, h, dite_true]
-    exact (gA ⟨x, h⟩).property
-  · simp only [Perm.subtypeCongr.apply, h, dite_false]
-    exact mem_fiberSubgroup.1 hgB ⟨x, h⟩
-
-private theorem exists_subtypeCongr_eq {g : Perm σ} (hg : g ∈ fiberSubgroup f) :
-    ∃ gA : Perm {x // f x = y}, ∃ gB ∈ complFiberSubgroup f y, Perm.subtypeCongr gA gB = g := by
-  have hp (x : σ) : f (g x) = y ↔ f x = y := by rw [mem_fiberSubgroup.1 hg x]
-  refine ⟨g.subtypePerm hp, g.subtypePerm fun x => not_congr (hp x),
-    mem_fiberSubgroup.2 fun x => mem_fiberSubgroup.1 hg x, ?_⟩
-  ext x
-  by_cases h : f x = y <;> simp [h]
-
-variable (f y) in
-/-- A fiber-preserving permutation is a permutation of the fiber over `y` together with a
-fiber-preserving permutation of its complement. -/
-private def prodEquivFiberSubgroup :
-    Perm {x // f x = y} × complFiberSubgroup f y ≃ fiberSubgroup f :=
-  Equiv.ofBijective
-    (fun g => ⟨Perm.subtypeCongr g.fst g.snd,
-      subtypeCongr_mem_fiberSubgroup g.fst g.snd.property⟩)
-    ⟨fun g h hgh => by
-      have := Perm.subtypeCongrHom_injective (fun x => f x = y)
-        (a₁ := (g.fst, g.snd)) (a₂ := (h.fst, h.snd)) (congrArg Subtype.val hgh)
-      simp only [Prod.mk.injEq] at this
-      exact Prod.ext this.left (Subtype.ext this.right),
-    fun g => by
-      obtain ⟨gA, gB, hgB, h⟩ := exists_subtypeCongr_eq (y := y) g.property
-      exact ⟨(gA, ⟨gB, hgB⟩), Subtype.ext h⟩⟩
-
-omit [DecidableEq β] in
-private theorem natCard_fiberSubgroup_eq_mul [Finite σ] :
-    Nat.card (fiberSubgroup f) =
-      (Nat.card {x // f x = y}).factorial * Nat.card (complFiberSubgroup f y) := by
-  classical
-  rw [← Nat.card_congr (prodEquivFiberSubgroup f y), Nat.card_prod, Nat.card_perm]
-
 variable (R : Type*) [CommRing R]
-
-variable (f y) in
-/-- Moving the variables outside the fiber over `y` into the coefficients. -/
-private def splitEquiv :
-    MvPolynomial σ R ≃ₐ[R] MvPolynomial {x // f x = y} (MvPolynomial {x // ¬f x = y} R) :=
-  (renameEquiv R (Equiv.sumCompl fun x => f x = y).symm).trans (sumAlgEquiv R _ _)
-
-private theorem splitEquiv_X_of_eq {x : σ} (h : f x = y) :
-    splitEquiv f y R (X x) = X ⟨x, h⟩ := by
-  simp only [splitEquiv, AlgEquiv.trans_apply, renameEquiv_apply, rename_X]
-  rw [Equiv.sumCompl_symm_apply_of_pos (p := fun x => f x = y) h, sumAlgEquiv_X_inl]
-
-private theorem splitEquiv_X_of_ne {x : σ} (h : ¬f x = y) :
-    splitEquiv f y R (X x) = C (X ⟨x, h⟩) := by
-  simp only [splitEquiv, AlgEquiv.trans_apply, renameEquiv_apply, rename_X]
-  rw [Equiv.sumCompl_symm_apply_of_neg (p := fun x => f x = y) h, sumAlgEquiv_X_inr]
-
-/-- Renaming by a split permutation acts on the fiber variables by renaming and on the
-coefficients by renaming. -/
-private theorem splitEquiv_rename_subtypeCongr (gA : Perm {x // f x = y})
-    (gB : Perm {x // ¬f x = y}) (q : MvPolynomial σ R) :
-    splitEquiv f y R (rename (Perm.subtypeCongr gA gB) q) =
-      rename gA (mapAlgHom (rename gB) (splitEquiv f y R q)) := by
-  have : (splitEquiv f y R).toAlgHom.comp (rename (Perm.subtypeCongr gA gB)) =
-      ((rename gA).restrictScalars R).comp
-        ((mapAlgHom (rename gB)).comp (splitEquiv f y R).toAlgHom) := by
-    refine algHom_ext fun x => ?_
-    by_cases h : f x = y
-    · have h' : f (Perm.subtypeCongr gA gB x) = y := by
-        simp only [Perm.subtypeCongr.apply, h, dite_true]
-        exact (gA ⟨x, h⟩).property
-      have hx : (⟨_, h'⟩ : {x // f x = y}) = gA ⟨x, h⟩ :=
-        Subtype.ext (by simp [h])
-      simp [splitEquiv_X_of_eq R h, splitEquiv_X_of_eq R h', hx]
-    · have h' : ¬f (Perm.subtypeCongr gA gB x) = y := by
-        simp only [Perm.subtypeCongr.apply, h, dite_false]
-        exact (gB ⟨x, h⟩).property
-      have hx : (⟨_, h'⟩ : {x // ¬f x = y}) = gB ⟨x, h⟩ :=
-        Subtype.ext (by simp [h])
-      simp [splitEquiv_X_of_ne R h, splitEquiv_X_of_ne R h', hx]
-  exact congr($this q)
 
 omit [DecidableEq β] in
 private theorem mapAlgHom_rename_eq_self {H : Subgroup (Perm {x // ¬f x = y})}
@@ -264,18 +87,19 @@ private theorem mapAlgHom_rename_eq_self {H : Subgroup (Perm {x // ¬f x = y})}
   rw [mapAlgHom_apply, coeff_map]
   exact mem_permInvariants.1 (hp e) g hg
 
-/-- Under `splitEquiv`, the fiber subgroup invariants are the polynomials symmetric in the
-fiber over `y` whose coefficients are invariant under the fiber subgroup of the complement. -/
-private theorem splitEquiv_symm_mem_permInvariants_iff
+/-- Under `MvPolynomial.sumComplAlgEquiv`, the fiber subgroup invariants are the polynomials
+symmetric in the fiber over `y` whose coefficients are invariant under the fiber subgroup of the
+complement. -/
+private theorem sumComplAlgEquiv_symm_mem_permInvariants_iff
     (p : MvPolynomial {x // f x = y} (MvPolynomial {x // ¬f x = y} R)) :
-    (splitEquiv f y R).symm p ∈ permInvariants R (fiberSubgroup f) ↔
+    (sumComplAlgEquiv R fun x => f x = y).symm p ∈ permInvariants R (fiberSubgroup f) ↔
       p ∈ permInvariants _ ⊤ ∧ ∀ e, p.coeff e ∈ permInvariants R (complFiberSubgroup f y) := by
-  set q := (splitEquiv f y R).symm p
-  have hq : splitEquiv f y R q = p := (splitEquiv f y R).apply_symm_apply p
+  set q := (sumComplAlgEquiv R fun x => f x = y).symm p
+  have hq : sumComplAlgEquiv R (fun x => f x = y) q = p := AlgEquiv.apply_symm_apply _ p
   have key (gA gB) (hg : Perm.subtypeCongr gA gB ∈ fiberSubgroup f)
       (h : q ∈ permInvariants R (fiberSubgroup f)) :
       rename gA (mapAlgHom (rename gB) p) = p := by
-    rw [← hq, ← splitEquiv_rename_subtypeCongr, mem_permInvariants.1 h _ hg]
+    rw [← hq, ← sumComplAlgEquiv_rename_subtypeCongr, mem_permInvariants.1 h _ hg]
   constructor
   · intro h
     refine ⟨mem_permInvariants.2 fun gA _ => ?_, fun e => mem_permInvariants.2 fun gB hgB => ?_⟩
@@ -284,16 +108,17 @@ private theorem splitEquiv_symm_mem_permInvariants_iff
         (key 1 gB (subtypeCongr_mem_fiberSubgroup 1 hgB) h)
   · rintro ⟨hsymm, hcoeff⟩
     refine mem_permInvariants.2 fun g hg => ?_
-    obtain ⟨gA, gB, hgB, rfl⟩ := exists_subtypeCongr_eq (y := y) hg
-    apply (splitEquiv f y R).injective
-    rw [splitEquiv_rename_subtypeCongr, hq, mapAlgHom_rename_eq_self R hgB hcoeff,
+    obtain ⟨gA, gB, hgB, rfl⟩ := exists_subtypeCongr_eq_of_mem_fiberSubgroup (y := y) hg
+    apply (sumComplAlgEquiv R fun x => f x = y).injective
+    rw [sumComplAlgEquiv_rename_subtypeCongr, hq, mapAlgHom_rename_eq_self R hgB hcoeff,
       mem_permInvariants.1 hsymm gA (Subgroup.mem_top _)]
 
-private theorem mem_map_splitEquiv_iff
+private theorem mem_map_sumComplAlgEquiv_iff
     (p : MvPolynomial {x // f x = y} (MvPolynomial {x // ¬f x = y} R)) :
-    p ∈ (permInvariants R (fiberSubgroup f)).map (splitEquiv f y R).toAlgHom ↔
+    p ∈ (permInvariants R (fiberSubgroup f)).map
+        (sumComplAlgEquiv R fun x => f x = y).toAlgHom ↔
       p ∈ permInvariants _ ⊤ ∧ ∀ e, p.coeff e ∈ permInvariants R (complFiberSubgroup f y) := by
-  rw [← splitEquiv_symm_mem_permInvariants_iff]
+  rw [← sumComplAlgEquiv_symm_mem_permInvariants_iff]
   constructor
   · rintro ⟨q, hq, rfl⟩
     simpa using hq
@@ -335,12 +160,12 @@ private theorem exists_basis_permInvariants_fiberSubgroup {β : Type*} (n : ℕ)
       (artinMonomialBasisOfEquiv S _ (Finite.equivFin A).symm).mapCoeffs
         (Subalgebra.equivOfEq _ _ permInvariants_top.symm).toRingEquiv
         (fun _ _ => by simp [Subalgebra.smul_def])
-    let b := basisMulC c bA (mem_map_splitEquiv_iff R)
-    refine ⟨ArtinExponent (Nat.card A) × κ, inferInstance, ?_,
+    let b := basisMulC c bA (mem_map_sumComplAlgEquiv_iff R)
+    refine ⟨κ × ArtinExponent (Nat.card A), inferInstance, ?_,
       ⟨b.mapₛₗ ((permInvariants R (fiberSubgroup f)).equivMapSemilinear
-        (splitEquiv f (f x) R)).symm⟩⟩
-    rw [Fintype.card_prod, card_artinExponent, hκ,
-      natCard_fiberSubgroup_eq_mul (f := f) (y := f x)]
+        (sumComplAlgEquiv R fun z => f z = f x)).symm⟩⟩
+    rw [Fintype.card_prod, card_artinExponent, hκ, natCard_fiberSubgroup_eq_factorial_mul f (f x),
+      mul_comm]
 
 variable {σ β : Type*} [Finite σ] (f : σ → β)
 
