@@ -283,14 +283,6 @@ instance (p : ℝ≥0∞) : HasLpJets p (testSection F₀ F₁) :=
   ⟨fun _ hξ ↦ (contDiff_one_of_mem_testSection hξ).differentiable one_ne_zero,
     fun _ hξ ↦ memLp_jet hξ p⟩
 
-/-- The jet of a test section does not depend on the boundary conditions it is considered
-with. -/
-theorem jetLp_inclusion {p : ℝ≥0∞} (h₀ : F₀ ≤ F₀') (h₁ : F₁ ≤ F₁') (ξ : testSection F₀ F₁) :
-    jetLp p (testSection F₀' F₁') (Submodule.inclusion (testSection_mono h₀ h₁) ξ) =
-      jetLp p (testSection F₀ F₁) ξ := by
-  rw [jetLp_apply p, jetLp_apply p]
-  rfl
-
 variable (F₀ F₁) in
 /-- The Sobolev space `W^{1,2}_F(ℝ × [0, 1], V)` of sections with boundary values in `F₀` and
 `F₁`: the closure in `L²(ℝ × [0, 1], V × V × V)` of the jets of test sections, that is, the
@@ -314,7 +306,7 @@ theorem H1_mono (h₀ : F₀ ≤ F₀') (h₁ : F₁ ≤ F₁') : H1 F₀ F₁ �
   rw [H1, H1, jetClosure_def 2, jetClosure_def 2]
   refine Submodule.topologicalClosure_mono ?_
   rintro _ ⟨ξ, rfl⟩
-  exact ⟨Submodule.inclusion (testSection_mono h₀ h₁) ξ, jetLp_inclusion h₀ h₁ ξ⟩
+  exact ⟨Submodule.inclusion (testSection_mono h₀ h₁) ξ, jetLp_inclusion _ ξ⟩
 
 /-- The jet in `H1` of a test section does not depend on the boundary conditions it is
 considered with. -/
@@ -323,7 +315,7 @@ theorem inclusion_jetH1 (h₀ : F₀ ≤ F₀') (h₁ : F₁ ≤ F₁') (ξ : te
     Submodule.inclusion (H1_mono h₀ h₁) (jetH1 F₀ F₁ ξ) =
       jetH1 F₀' F₁' (Submodule.inclusion (testSection_mono h₀ h₁) ξ) := by
   ext1
-  rw [Submodule.coe_inclusion, coe_toJetClosure, coe_toJetClosure, jetLp_inclusion h₀ h₁]
+  rw [Submodule.coe_inclusion, coe_toJetClosure, coe_toJetClosure, jetLp_inclusion]
 
 /-! ### The components of an element of `H1` -/
 
@@ -841,7 +833,7 @@ theorem jetLp_mem_H1_iff (hF₀ : IsClosed (F₀ : Set V)) (hF₁ : IsClosed (F�
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   swap
   · have := jetLp_mem_jetClosure (p := 2) (S := testSection F₀ F₁) ⟨ξ, h⟩
-    rwa [← jetLp_inclusion le_top le_top] at this
+    rwa [← jetLp_inclusion (testSection_mono le_top le_top)] at this
   have htr : traceL F₀ F₁ ⟨_, h⟩ = traceₗ ⊤ ⊤ ξ := by
     rw [← traceL_inclusion le_top le_top, ← traceL_jetH1]
     exact congrArg _ (Subtype.ext (by rw [Submodule.coe_inclusion, coe_toJetClosure]))
