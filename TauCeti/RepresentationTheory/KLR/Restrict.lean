@@ -91,6 +91,11 @@ private theorem comp_ne_of_exists_notMem (f : J ↪ I) {i : Fin n → I}
   obtain ⟨r, hr⟩ := hi
   exact hr ⟨j r, rfl⟩
 
+/-- The range of a composite embedding `g.trans f` is the image under `f` of the range of `g`. -/
+private theorem range_trans {L : Type*} (g : L ↪ J) (f : J ↪ I) :
+    Set.range (g.trans f) = f '' Set.range g := by
+  rw [Function.Embedding.coe_trans, Set.range_comp]
+
 section Extend
 
 variable {B : Type*} [Zero B] (f : J ↪ I) (E : (Fin n → J) → B)
@@ -287,16 +292,15 @@ theorem restrictColors_comp_restrictColors {L : Type*} [Fintype L] [DecidableEq 
     (fun r => by simp only [AlgHom.comp_apply, restrictColors_y])
     (fun r => by simp only [AlgHom.comp_apply, restrictColors_psi])
   · by_cases hj : ∃ r, j r ∉ Set.range g
-    · rw [AlgHom.comp_apply, restrictColors_e_comp, restrictColors_e_eq_zero g hQ' hj,
-        restrictColors_e_eq_zero]
-      obtain ⟨r, hr⟩ := hj
-      exact ⟨r, fun ⟨l, hl⟩ => hr ⟨l, f.injective hl⟩⟩
+    · have hfj : ∃ r, (f ∘ j) r ∉ Set.range (g.trans f) := by
+        simpa [range_trans, f.injective.mem_set_image] using hj
+      simp [restrictColors_e_eq_zero g hQ' hj, restrictColors_e_eq_zero _ _ hfj]
     · obtain ⟨l, rfl⟩ := exists_comp_eq_of_forall_mem g (not_exists_not.mp hj)
-      rw [AlgHom.comp_apply, restrictColors_e_comp, restrictColors_e_comp,
-        ← Function.comp_assoc, ← Function.Embedding.coe_trans, restrictColors_e_comp]
-  · rw [AlgHom.comp_apply, restrictColors_e_eq_zero f hQ hi, map_zero, restrictColors_e_eq_zero]
-    obtain ⟨r, hr⟩ := hi
-    exact ⟨r, fun ⟨l, hl⟩ => hr ⟨g l, hl⟩⟩
+      simpa [Function.comp_assoc] using (restrictColors_e_comp (g.trans f) _ l).symm
+  · have hi' : ∃ r, i r ∉ Set.range (g.trans f) := by
+      obtain ⟨r, hr⟩ := hi
+      exact ⟨r, fun h => hr (Set.image_subset_range f _ (range_trans g f ▸ h))⟩
+    simp [restrictColors_e_eq_zero f hQ hi, restrictColors_e_eq_zero _ _ hi']
 
 section Lift
 

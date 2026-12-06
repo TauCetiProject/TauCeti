@@ -114,10 +114,10 @@ def rangeCornerEquiv :
             (mkAlgHom_y_pow_mul_mkAlgHom_e (Λ := Λ) (P := P) r hr (f ∘ j)))
     (hom_ext (QuiverHeckeAlgebra.hom_ext (fun j => by simp) (fun r => by simp) (fun r => by simp)))
     (AlgHom.ext fun x => by
-      obtain ⟨_, rfl⟩ :=
+      obtain ⟨b, rfl⟩ :=
         (isIdempotentElem_mkAlgHom_rangeIdempotent P n Λ f).compressAlgHom_surjective k
           (isMulCentral_mkAlgHom_rangeIdempotent P n Λ f) x
-      obtain ⟨a, rfl⟩ := mkAlgHom_surjective ‹_›
+      obtain ⟨a, rfl⟩ := mkAlgHom_surjective b
       simp)
 
 @[simp]
