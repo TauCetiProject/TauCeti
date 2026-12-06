@@ -25,9 +25,11 @@ computed on classes of cocycles by the product of representatives
 (`TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ`). Associativity, units and graded
 commutativity of products of cochains pass to the products on cohomology, and cochain maps which
 intertwine two such products intertwine the products on cohomology
-(`TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂`). Associativity up to coboundaries
-on cocycles, as provided by an associativity homotopy, is enough for associativity on cohomology
-(`TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc_of_sub_mem_range`).
+(`TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂`), as do cochain maps intertwining them
+up to coboundaries on cocycles, as provided by a cochain homotopy
+(`TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂_of_sub_mem_range`). Associativity up
+to coboundaries on cocycles, as provided by an associativity homotopy, is enough for associativity
+on cohomology (`TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc_of_sub_mem_range`).
 
 Connecting maps of short exact sequences are derivations of compatible products
 (`TauCeti.CochainComplex.δ_moduleCatHomologyMap₂`). If a product of the middle terms of three
@@ -65,6 +67,8 @@ multiplicatively filtered complex `K`, which is the connecting map of the sequen
   `μ' b a = c • μ a b` induce products on cohomology related in the same way.
 * `TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂`: naturality under cochain maps
   intertwining the products.
+* `TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂_of_sub_mem_range`: so does naturality
+  up to coboundaries on cocycles.
 * `TauCeti.CochainComplex.δ_moduleCatHomologyMap₂`: the connecting map of a short exact sequence
   is a derivation of compatible products.
 
@@ -404,6 +408,25 @@ variable {L₁ L₂ L₀ : CochainComplex (ModuleCat.{v} R) ℕ}
           ((L₂.d q (q + 1)).hom b))
   (f₁ : K₁ ⟶ L₁) (f₂ : K₂ ⟶ L₂) (f₀ : K₀ ⟶ L₀)
 
+/-- **Naturality of the product on cohomology, up to coboundaries.** Cochain maps `f₁`, `f₂` and
+`f₀` such that, for all cocycles `a` and `b`, the difference `f₀ (μ a b) - ν (f₁ a) (f₂ b)` is a
+coboundary `d x` intertwine the induced products on cohomology. This is the case when the two
+composites are related by a cochain homotopy `K` of degree `-1`, with
+`f₀ (μ a b) - ν (f₁ a) (f₂ b) = d K(a, b) ± K(d a, b) ± K(a, d b)`. The coboundary may be taken from
+any degree `k`; the differential `d k n` vanishes unless `k + 1 = n`. -/
+theorem homologyMap_moduleCatHomologyMap₂_of_sub_mem_range {p q n : ℕ} (k : ℕ) (h : p + q = n)
+    (hf : ∀ (a : K₁.X p) (b : K₂.X q), (K₁.d p (p + 1)).hom a = 0 → (K₂.d q (q + 1)).hom b = 0 →
+      (f₀.f n).hom (μ p q n h a b) - ν p q n h ((f₁.f p).hom a) ((f₂.f q).hom b) ∈
+        LinearMap.range (L₀.d k n).hom)
+    (α : K₁.homology p) (β : K₂.homology q) :
+    (homologyMap f₀ n).hom (moduleCatHomologyMap₂ μ hμ p q n h α β) =
+      moduleCatHomologyMap₂ ν hν p q n h ((homologyMap f₁ p).hom α) ((homologyMap f₂ q).hom β) := by
+  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
+  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
+  obtain ⟨x, hx⟩ := hf ((K₁.iCycles p).hom a) ((K₂.iCycles q).hom b) (by simp) (by simp)
+  simp only [moduleCat_homologyMap_homologyπ, moduleCatHomologyMap₂_homologyπ]
+  exact L₀.moduleCat_homologyπ_eq_of_iCycles_sub_eq_d x (by simp [hx])
+
 /-- **Naturality of the product on cohomology.** Cochain maps `f₁`, `f₂` and `f₀` such that
 `f₀ (μ a b) = ν (f₁ a) (f₂ b)` on cochains intertwine the induced products on cohomology. -/
 theorem homologyMap_moduleCatHomologyMap₂
@@ -411,13 +434,9 @@ theorem homologyMap_moduleCatHomologyMap₂
       (f₀.f n).hom (μ p q n h a b) = ν p q n h ((f₁.f p).hom a) ((f₂.f q).hom b))
     (p q n : ℕ) (h : p + q = n) (α : K₁.homology p) (β : K₂.homology q) :
     (homologyMap f₀ n).hom (moduleCatHomologyMap₂ μ hμ p q n h α β) =
-      moduleCatHomologyMap₂ ν hν p q n h ((homologyMap f₁ p).hom α) ((homologyMap f₂ q).hom β) := by
-  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
-  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
-  simp only [moduleCat_homologyMap_homologyπ, moduleCatHomologyMap₂_homologyπ]
-  congr 1
-  apply L₀.moduleCat_iCycles_injective
-  simp [hf]
+      moduleCatHomologyMap₂ ν hν p q n h ((homologyMap f₁ p).hom α) ((homologyMap f₂ q).hom β) :=
+  homologyMap_moduleCatHomologyMap₂_of_sub_mem_range μ hμ ν hν f₁ f₂ f₀ n h
+    (fun a b _ _ ↦ by simp [hf]) α β
 
 end Naturality
 
