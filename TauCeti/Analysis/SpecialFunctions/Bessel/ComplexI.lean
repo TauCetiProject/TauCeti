@@ -40,6 +40,7 @@ integer orders.
   (DLMF 10.39.1), off the negative real axis of `ℂ` and on the whole real line, respectively;
 * `Complex.analyticOnNhd_besselI`: `I_ν` is holomorphic on the slit plane;
   `Complex.analyticAt_besselI_int`: `I_n` is entire for `n ∈ ℤ`;
+* `Complex.differentiable_besselI_left`: for `z ≠ 0`, `ν ↦ I_ν(z)` is entire;
 * `Complex.besselI_neg_int`: `I_{−n} = I_n` for `n ∈ ℤ` (DLMF 10.27.1);
 * `Complex.besselI_int_neg`: `I_n(−z) = (−1)ⁿ I_n(z)` for `n ∈ ℤ` (DLMF 10.34.1);
 * `Complex.two_mul_self_mul_besselI`, `Complex.hasDerivAt_besselI`,
@@ -215,6 +216,13 @@ theorem analyticOnNhd_besselI_int (n : ℤ) : AnalyticOnNhd ℂ (besselI n) .uni
 -- Register the general rules last so that integer-order matching does not make
 -- slit-plane automation for an arbitrary complex order time out.
 attribute [fun_prop] analyticAt_besselI analyticOnNhd_besselI
+
+/-- For `z ≠ 0`, `I_ν(z)` is an entire function of the order `ν`. -/
+theorem differentiable_besselI_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => besselI ν z := by
+  simp only [besselI_def]
+  exact fun ν => (differentiableAt_id.const_cpow (Or.inl (div_ne_zero hz two_ne_zero))).mul
+    ((differentiable_id.add_const 1).regularizedHGFun_zero_singleton (differentiable_const _) ν)
 
 /-! ### Recurrences and derivatives -/
 
