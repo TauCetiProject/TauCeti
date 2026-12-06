@@ -148,7 +148,6 @@ theorem IsNoetherNormalization.nonempty_galoisClosure.{u, w} {k κ ι : Type*} {
     (hΛ : IsNoetherNormalization.{u} k Λ g) :
     Nonempty (IsNoetherNormalization.GaloisClosure.{u, w} k Λ g) := by
   classical
-  -- Step 1: Adjoin a transcendental `t` in `Ω = AlgebraicClosure (RatFunc L)` and set `tg = t • g`.
   let Ω : Type u := AlgebraicClosure (RatFunc L)
   let inc : L →ₐ[k] Ω := IsScalarTower.toAlgHom k L Ω
   let A := MvPolynomial κ k
@@ -159,19 +158,20 @@ theorem IsNoetherNormalization.nonempty_galoisClosure.{u, w} {k κ ι : Type*} {
   have h_tg : LiesOnCone k g tg := ((liesOnCone_refl g).map inc).smul_right t
   have h_lin : (fun j ↦ ∑ i, Λ j i • tg i) = t • algebraMap L Ω ∘ fun j ↦ ∑ i, Λ j i • g i := by
     ext j
-    simp [tg, inc, Finset.mul_sum, Algebra.smul_def, ← IsScalarTower.algebraMap_apply k L Ω,
-      mul_left_comm]
-  -- Step 2: Embed `A = MvPolynomial κ k` faithfully into `Ω` and pick a finite invariant `B ⊆ Ω`.
+    have hsum : algebraMap L Ω (∑ i, Λ j i • g i) = ∑ i, Λ j i • inc (g i) :=
+      (map_sum inc _ _).trans (Finset.sum_congr rfl fun i _ ↦ map_smul inc (Λ j i) (g i))
+    simpa [tg, hsum] using sum_smul_smul_right (Λ j) t (inc ∘ g)
   let α : A →ₐ[k] Ω := aeval fun j ↦ ∑ i, Λ j i • tg i
   algebraize [α.toRingHom]
+  -- `algebraize [α.toRingHom]` defines `algebraMap A Ω` as `α.toRingHom`.
   have hα : (algebraMap A Ω : A → Ω) = α := rfl
+  have hαX (l : κ) : algebraMap A Ω (X l) = ∑ i, Λ l i • tg i := (congrFun hα _).trans (aeval_X _ l)
   have : IsScalarTower k A Ω := IsScalarTower.of_algebraMap_eq' α.comp_algebraMap.symm
   have : FaithfulSMul A Ω := (faithfulSMul_iff_algebraMap_injective A Ω).mpr <| by
     rw [hα]; simpa [α, h_lin] using hΛ.injective_aeval_smul ht
   obtain ⟨B, hsub, hfin, _, _⟩ :=
     (Set.finite_range tg).exists_subalgebra_finite_isInvariant_of_isIntegral (A := A) fun _ ⟨i, h⟩ ↦
-      h ▸ hΛ.isIntegral_of_mem_range h_tg (fun j ↦ ⟨X j, (congrFun hα (X j)).trans (aeval_X _ j)⟩) i
-  -- Step 3: Package `G = B ≃ₐ[A] B`, `f : A →ₐ[k] B`, and the orbit `b σ i = σ (tg i)`.
+      h ▸ hΛ.isIntegral_of_mem_range h_tg (fun j ↦ ⟨X j, hαX j⟩) i
   let : Algebra k B := ((algebraMap A B).comp (algebraMap k A)).toAlgebra
   have : IsScalarTower k A B := IsScalarTower.of_algebraMap_eq' rfl
   let j : B →ₐ[k] Ω := B.val.restrictScalars k
@@ -179,12 +179,11 @@ theorem IsNoetherNormalization.nonempty_galoisClosure.{u, w} {k κ ι : Type*} {
   let b (σ : B ≃ₐ[A] B) (i : ι) : B := σ ⟨tg i, hsub ⟨i, rfl⟩⟩
   have hb (σ : B ≃ₐ[A] B) : LiesOnCone k g (b σ) :=
     (h_tg.of_ker (φ := j) (.id k B) fun _ h ↦ Subtype.ext h).map (σ.toAlgHom.restrictScalars k)
-  have hfX (l : κ) : j (f (X l)) = ∑ i, Λ l i • tg i := (congrFun hα (X l)).trans (aeval_X _ l)
-  have hΛb1 (l : κ) : ∑ i, Λ l i • b 1 i = f (X l) := Subtype.ext <|
-    ((map_sum j _ _).trans (by simp [b, j])).trans (hfX l).symm
+  have hfX (l : κ) : j (f (X l)) = ∑ i, Λ l i • tg i := by simpa [j, f] using hαX l
+  have hΛb1 (l : κ) : ∑ i, Λ l i • b 1 i = f (X l) :=
+    Subtype.ext <| ((map_sum j _ _).trans (by simp [b, j])).trans (hfX l).symm
   have hΛb (σ : B ≃ₐ[A] B) (l : κ) : ∑ i, Λ l i • b σ i = f (X l) := by
     simpa [b, f, map_sum, map_smul] using congrArg (σ.restrictScalars k) (hΛb1 l)
-  -- Step 4: Verify `L`-integrality of `t⁻¹ * j (b σ i)` and apply `exists_shift_of_isInvariant`.
   have hw_int (σ : B ≃ₐ[A] B) (i : ι) : IsIntegral L (t⁻¹ * j (b σ i)) :=
     hΛ.isIntegral_inv_mul_of_eval_forms ((hb σ).map j) ht.ne_zero (fun l ↦ by
       simpa [← hΛb σ l, map_sum, map_smul] using (hfX l).trans (congrFun h_lin l)) i
