@@ -420,6 +420,9 @@ def kerHermitianDilationEvenEquiv :
       ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
         Module.End 𝕜 (WithLp 2 (E × F))) 1) :=
   (Submodule.equivMapOfInjective (WithLp.inlL2 𝕜 E F : E →ₗ[𝕜] WithLp 2 (E × F))
+      -- The ascription keeps the injectivity proof stated as `Function.Injective`; without it the
+      -- proof is abstracted at its unfolded type and `Submodule.coe_equivMapOfInjective_apply`
+      -- no longer rewrites in the apply lemma below.
       (show Function.Injective (WithLp.inlL2 𝕜 E F : E →ₗ[𝕜] WithLp 2 (E × F)) from
         fun x y h ↦ by simpa using congrArg WithLp.fst h) T.ker).trans
     (LinearEquiv.ofEq _ _ (by
@@ -449,6 +452,7 @@ def kerHermitianDilationOddEquiv :
       ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
         Module.End 𝕜 (WithLp 2 (E × F))) (-1)) :=
   (Submodule.equivMapOfInjective (WithLp.inrL2 𝕜 E F : F →ₗ[𝕜] WithLp 2 (E × F))
+      -- Ascribed for the apply lemma, as in `kerHermitianDilationEvenEquiv`.
       (show Function.Injective (WithLp.inrL2 𝕜 E F : F →ₗ[𝕜] WithLp 2 (E × F)) from
         fun x y h ↦ by simpa using congrArg WithLp.snd h) T†.ker).trans
     (LinearEquiv.ofEq _ _ (by
