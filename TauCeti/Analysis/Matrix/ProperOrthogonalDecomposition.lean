@@ -170,7 +170,7 @@ theorem podBasis_spec (S : Matrix (Fin Nh) (Fin ns) ℝ) (R : Matrix (Fin Nh) (F
         ← rank_eq_finrank_range_toEuclideanLin, hrank, not_le]
       exact j.isLt.trans_le hN
     rw [podBasis_apply, Matrix.mul_apply, ← hcol _ j rfl hσ]
-    rfl
+    simp only [mulVec, dotProduct]
   rw [hpod]
   exact inv_mul_isOrthonormal_and_podError_eq S hR hQ hQA
 

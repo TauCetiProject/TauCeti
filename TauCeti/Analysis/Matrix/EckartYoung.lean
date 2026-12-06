@@ -193,7 +193,10 @@ theorem mul_eq_truncSVD (A : Matrix m n 𝕜) {k : ℕ} (P : Matrix m m 𝕜)
     rw [toLpLin_apply]
     ext a
     have h := congrFun (hP j hσ) a
-    split_ifs at h ⊢ <;> simpa using h
+    rw [PiLp.toLp_apply, WithLp.ofLp_toLp]
+    split_ifs at h ⊢
+    · exact h
+    · rwa [WithLp.ofLp_zero]
   rw [map_smul, hPu]
   simp only [Set.mem_ofPred_eq]
   split_ifs <;> simp [LinearMap.apply_rightSingularBasis]
@@ -229,22 +232,19 @@ theorem exists_columns_leftSingularVector (A : Matrix m n 𝕜) {N : ℕ}
       Finset.sum_mul]
     rw [Finset.sum_comm]
     simp only [mul_assoc, ← Finset.mul_sum, hinner, mul_ite, mul_one, mul_zero]
+    have hcast (j : Fin N) : Fin.castLE hNm j = ⟨i, hi⟩ ↔ (j : ℕ) = i := by
+      rw [Fin.ext_iff, Fin.val_castLE]
     split_ifs with hiN
-    · rw [Finset.sum_eq_single ⟨i, hiN⟩ (fun j _ hj ↦ by
-        have hne : Fin.castLE hNm j ≠ ⟨i, hi⟩ := fun h ↦ hj (Fin.ext (by
-          simpa using congrArg Fin.val h))
-        simp only [hne, ↓reduceIte]) (by simp)]
-      simp [Fin.castLE]
-    · refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have hne : Fin.castLE hNm j ≠ ⟨i, hi⟩ := fun h ↦ hiN (by
-        have h' := congrArg Fin.val h
-        simp only [Fin.val_castLE] at h'
-        exact h' ▸ j.isLt)
-      simp only [hne, ↓reduceIte]
+    · rw [Finset.sum_eq_single ⟨i, hiN⟩
+        (fun j _ hj ↦ ite_eq_right_iff.2 fun h ↦ absurd (Fin.ext ((hcast j).1 h)) hj)
+        (fun h ↦ absurd (Finset.mem_univ _) h)]
+      simp only [(hcast ⟨i, hiN⟩).2 rfl, ↓reduceIte]
+    · exact Finset.sum_eq_zero fun j _ ↦
+        ite_eq_right_iff.2 fun h ↦ absurd ((hcast j).1 h ▸ j.isLt) hiN
   · intro i j hij hσ
     ext a
     rw [← hw i (Fin.castLE hNm j) hij hσ]
-    rfl
+    simp only [Q, of_apply]
 
 /-- The truncated singular value expansion `truncSVD A k` has rank at most `k`. -/
 theorem rank_truncSVD_le (A : Matrix m n 𝕜) (k : ℕ) : (truncSVD A k).rank ≤ k := by
