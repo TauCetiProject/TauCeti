@@ -8,17 +8,18 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
+public import TauCeti.Topology.Algebra.Projectivization.ProjectiveLine
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Affine coordinates of the complex projective line
 
 The complex projective line `ℂℙ¹ = ℙ ℂ (Fin 2 → ℂ)` is covered by the two affine coordinates
-`t ↦ [t : 1]` and `s ↦ [1 : s]` (`TauCeti.ProjectiveLine.affineParam`), related on their overlap
-by `s = 1 / t` (`TauCeti.ProjectiveLine.affineParam_inv`). Each coordinate is a holomorphic
-inverse of the corresponding affine chart and misses exactly one point
-(`TauCeti.ProjectiveLine.affineParam_zero_notMem_affineOpen`). Its derivative is bijective
-(`TauCeti.ProjectiveLine.injective_mfderiv_affineParam` and
+`t ↦ [t : 1]` and `s ↦ [1 : s]` (`TauCeti.ProjectiveLine.affineParam`, defined in
+`TauCeti.Topology.Algebra.Projectivization.ProjectiveLine`), related on their overlap by
+`s = 1 / t` (`TauCeti.ProjectiveLine.affineParam_inv`). Here we record their smooth and holomorphic
+properties: each coordinate is a holomorphic inverse of the corresponding affine chart, its
+derivative is bijective (`TauCeti.ProjectiveLine.injective_mfderiv_affineParam` and
 `TauCeti.ProjectiveLine.surjective_mfderiv_affineParam`), and together the two coordinates detect
 smoothness of functions (`TauCeti.ProjectiveLine.contMDiff_of_contDiff_comp_affineParam`).
 A `C^n` function `u` on `ℂ` with `s ↦ u (1 / s)` of class `C^n` across `s = 0` after setting it
@@ -40,55 +41,12 @@ namespace TauCeti
 
 namespace ProjectiveLine
 
-/-- The affine coordinate of the projective line on the open set where the `i`-th homogeneous
-coordinate does not vanish: `t ↦ [t : 1]` for `i = 1` and `s ↦ [1 : s]` for `i = 0`. -/
-noncomputable def affineParam (i : Fin 2) (t : ℂ) : ℙ ℂ (Fin 2 → ℂ) :=
-  (affineChart (K := ℂ) (n := 1) i).symm fun _ ↦ t
-
-/-- The affine coordinate `i` in homogeneous coordinates: `[t : 1]` for `i = 1` and `[1 : t]` for
-`i = 0`. -/
-theorem affineParam_eq (i : Fin 2) (t : ℂ) :
-    affineParam i t = mk ℂ (Fin.insertNth (α := fun _ ↦ ℂ) i 1 fun _ ↦ t)
-      (Fin.insertNth_one_ne_zero i _) :=
-  affineChart_symm_apply i _
-
-/-- The two affine coordinates are related by `s = 1 / t` on their overlap. -/
-theorem affineParam_inv {i j : Fin 2} (hij : i ≠ j) {t : ℂ} (ht : t ≠ 0) :
-    affineParam i t = affineParam j t⁻¹ := by
-  rw [affineParam_eq, affineParam_eq, mk_eq_mk_iff]
-  refine ⟨Units.mk0 t ht, ?_⟩
-  ext k
-  fin_cases i <;> fin_cases j <;> fin_cases k <;> simp_all
-
-/-- The affine coordinate `i` takes values in the affine open where the `i`-th homogeneous
-coordinate does not vanish. -/
-@[simp]
-theorem affineParam_mem_affineOpen (i : Fin 2) (t : ℂ) :
-    affineParam i t ∈ affineOpen (K := ℂ) i := by
-  rw [← affineChart_source]
-  exact (affineChart i).map_target (by simp [affineChart_target])
-
-/-- The affine chart is a left inverse of the affine coordinate. -/
-@[simp]
-theorem affineChart_affineParam (i : Fin 2) (t : ℂ) :
-    affineChart (K := ℂ) (n := 1) i (affineParam i t) = fun _ ↦ t :=
-  (affineChart i).right_inv (by simp [affineChart_target])
-
-/-- On its affine open, the affine coordinate is a left inverse of the affine chart. -/
-@[simp]
-theorem affineParam_affineChart {i : Fin 2} {x : ℙ ℂ (Fin 2 → ℂ)}
-    (hx : x ∈ affineOpen (K := ℂ) i) :
-    affineParam i (affineChart (K := ℂ) (n := 1) i x 0) = x := by
-  have h' : (fun _ : Fin 1 ↦ affineChart (K := ℂ) (n := 1) i x 0) =
-      affineChart (K := ℂ) (n := 1) i x :=
-    funext fun k ↦ by fin_cases k; rfl
-  rw [affineParam, h']
-  exact (affineChart i).left_inv (by rwa [affineChart_source])
-
 /-- The affine coordinates of the projective line are holomorphic, hence `C^n` for every `n`. -/
 theorem contMDiff_affineParam {n : WithTop ℕ∞} (i : Fin 2) :
-    ContMDiff 𝓘(ℂ, ℂ) 𝓘(ℂ, Fin 1 → ℂ) n (affineParam i) :=
-  (contMDiff_affineChart_symm i n).comp (contDiff_pi.2 fun _ ↦ contDiff_id).contMDiff
+    ContMDiff 𝓘(ℂ, ℂ) 𝓘(ℂ, Fin 1 → ℂ) n (affineParam i) := by
+  rw [show affineParam i = (affineChart (K := ℂ) (n := 1) i).symm ∘ (fun t _ ↦ t) from
+    funext (affineParam_eq_affineChart_symm i)]
+  exact (contMDiff_affineChart_symm i n).comp (contDiff_pi.2 fun _ ↦ contDiff_id).contMDiff
 
 /-- The affine coordinates of the projective line are `C^n` maps of the underlying real
 manifolds, for every `n`. -/
@@ -119,13 +77,6 @@ theorem injective_mfderiv_affineParam (i : Fin 2) (t : ℂ) :
   -- The derivative of `e` read through the model spaces is `e` itself.
   exact (NormedSpace.fromTangentSpace _).symm.injective.comp
     (he.comp (NormedSpace.fromTangentSpace t).injective)
-
-/-- For `i ≠ j`, the point `0` of the affine coordinate `j` lies outside the affine open `i`: it is
-the one point of the projective line that the affine coordinate `i` misses. -/
-theorem affineParam_zero_notMem_affineOpen {i j : Fin 2} (hij : i ≠ j) :
-    affineParam j 0 ∉ affineOpen (K := ℂ) i := by
-  rw [affineParam_eq, mk_mem_affineOpen_iff, not_not]
-  fin_cases i <;> fin_cases j <;> simp_all
 
 /-- A function on the projective line whose compositions with both affine coordinates are `C^n`
 is `C^n`. -/
