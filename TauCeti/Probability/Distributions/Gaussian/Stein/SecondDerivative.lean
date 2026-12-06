@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Integrable
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # The second derivative of the Stein solution
@@ -66,10 +67,6 @@ theorem one_add_sq_mul_steinSolution_add_mul_nonpos {h : ℝ → ℝ}
     (hh : Integrable h (gaussianReal 0 1)) (hm : Monotone h) (w : ℝ) :
     (1 + w ^ 2) * steinSolution h w + w * (h w - ∫ x, h x ∂gaussianReal 0 1) ≤ 0 := by
   have hφ := gaussianPDFReal_pos 0 1 w one_ne_zero
-  have hi : Integrable (fun t => h w - h t) (gaussianReal 0 1) := (integrable_const _).sub hh
-  have hsum := intervalIntegral.integral_Iic_add_Ioi (b := w) hi.integrableOn hi.integrableOn
-  simp only [integral_sub (integrable_const _) hh, integral_const, probReal_univ,
-    smul_eq_mul, one_mul] at hsum
   -- For monotone `h`, the increments `h w - h t` are nonnegative left of `w`, nonpositive right.
   have hL : 0 ≤ ∫ t in Iic w, h w - h t ∂gaussianReal 0 1 :=
     setIntegral_nonneg measurableSet_Iic fun t ht => sub_nonneg.2 (hm ht)
@@ -79,12 +76,14 @@ theorem one_add_sq_mul_steinSolution_add_mul_nonpos {h : ℝ → ℝ}
   have hA := mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf w
   have hB := mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf (-w)
   rw [gaussianPDFReal_zero_neg, cdf_gaussianReal_zero_one_neg, neg_sq, sub_sub_cancel] at hB
-  rw [steinSolution_eq_integral_sub hh, ← hsum]
+  rw [show (1 + w ^ 2) * steinSolution h w + w * (h w - ∫ x, h x ∂gaussianReal 0 1) =
+      steinSolution h w + w * (w * steinSolution h w + h w - ∫ x, h x ∂gaussianReal 0 1) by ring,
+    mul_steinSolution_add_sub_integral_eq_integral_sub hh, steinSolution_eq_integral_sub hh]
   set Φ := cdf (gaussianReal 0 1) w
   set φ := gaussianPDFReal 0 1 w
   set L := ∫ t in Iic w, h w - h t ∂gaussianReal 0 1
   set R := ∫ t in Ioi w, h w - h t ∂gaussianReal 0 1
-  have key : (1 + w ^ 2) * ((Φ * R - (1 - Φ) * L) / φ) + w * (L + R) =
+  have key : (Φ * R - (1 - Φ) * L) / φ + w * ((1 - w * ((1 - Φ) / φ)) * L + (1 + w * (Φ / φ)) * R) =
       (R * ((1 + w ^ 2) * Φ + w * φ) + L * (w * φ - (1 + w ^ 2) * (1 - Φ))) / φ := by
     field_simp
     ring
@@ -111,17 +110,6 @@ theorem antitone_mul_steinSolution {h : ℝ → ℝ} (hh : Integrable h (gaussia
   dsimp only
   linarith
 
-/-- Subtracting a linear function from the test function adds its slope to the Stein solution. -/
-private theorem steinSolution_sub_mul_id {g : ℝ → ℝ} (hg : Integrable g (gaussianReal 0 1))
-    (c : ℝ) : steinSolution (fun x => g x - c * x) = fun w => steinSolution g w + c := by
-  have hid : Integrable (id : ℝ → ℝ) (gaussianReal 0 1) :=
-    memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)
-  have he : (fun x => g x - c * x) = g - c • id := by
-    ext x
-    simp
-  ext w
-  simp [he, steinSolution_sub hg (hid.smul c), steinSolution_smul]
-
 /-- If the increments of `h` have slopes in `[a, b]`, that is, `x ↦ h(x) - a x` and
 `x ↦ b x - h(x)` are monotone, then `|f_h′(y) - f_h′(x)| ≤ (b - a) |y - x|`. -/
 theorem abs_deriv_steinSolution_sub_le {h : ℝ → ℝ} {a b : ℝ}
@@ -130,22 +118,7 @@ theorem abs_deriv_steinSolution_sub_le {h : ℝ → ℝ} {a b : ℝ}
   wlog hxy : x ≤ y generalizing x y
   · rw [abs_sub_comm, abs_sub_comm y]
     exact this y x (le_of_not_ge hxy)
-  -- The increments of `h` have slopes in `[a, b]`, so `h` is Lipschitz.
-  have hslope : ∀ {s t : ℝ}, s ≤ t → a * (t - s) ≤ h t - h s ∧ h t - h s ≤ b * (t - s) :=
-    fun hst => ⟨by linarith [ha hst], by linarith [hb hst]⟩
-  have hbound : ∀ {s t : ℝ}, s ≤ t → |h t - h s| ≤ max |a| |b| * (t - s) := fun {s t} hst => by
-    obtain ⟨h₁, h₂⟩ := hslope hst
-    rw [abs_le]
-    constructor <;> nlinarith [neg_abs_le a, le_abs_self b, le_max_left |a| |b|,
-      le_max_right |a| |b|, sub_nonneg.2 hst]
-  have hLip : LipschitzWith (max |a| |b|).toNNReal h := by
-    refine LipschitzWith.of_dist_le' fun s t => ?_
-    rw [Real.dist_eq, Real.dist_eq]
-    rcases le_total s t with hst | hst
-    · rw [abs_sub_comm, abs_sub_comm s, abs_of_nonneg (sub_nonneg.2 hst)]
-      exact hbound hst
-    · rw [abs_of_nonneg (sub_nonneg.2 hst)]
-      exact hbound hst
+  have hLip := TauCeti.lipschitzWith_of_monotone_sub_mul ha hb
   have hint : Integrable h (gaussianReal 0 1) := IsGaussian.integrable_of_lipschitzWith hLip
   have hid : Integrable (fun x : ℝ => x) (gaussianReal 0 1) :=
     memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)
@@ -164,7 +137,8 @@ theorem abs_deriv_steinSolution_sub_le {h : ℝ → ℝ} {a b : ℝ}
   have hB := antitone_mul_steinSolution (h := fun x => b * x - h x) ((hid.const_mul b).sub hint)
     hb hxy
   simp only [steinSolution_sub_mul_id hint, hneg] at hA hB
-  obtain ⟨h₁, h₂⟩ := hslope hxy
+  have h₁ : h x - a * x ≤ h y - a * y := ha hxy
+  have h₂ : b * x - h x ≤ b * y - h y := hb hxy
   rw [deriv_steinSolution hint hLip.continuous.continuousAt,
     deriv_steinSolution hint hLip.continuous.continuousAt, abs_of_nonneg (sub_nonneg.2 hxy),
     abs_le]
@@ -174,15 +148,11 @@ theorem abs_deriv_steinSolution_sub_le {h : ℝ → ℝ} {a b : ℝ}
 `2K`-Lipschitz. See Ross, Lemma 2.5, and Daly, Theorem 1.1 with `k = 0`. -/
 theorem lipschitzWith_deriv_steinSolution {K : ℝ≥0} {h : ℝ → ℝ} (hh : LipschitzWith K h) :
     LipschitzWith (2 * K) (deriv (steinSolution h)) := by
-  have hslope : ∀ {s t : ℝ}, s ≤ t → |h t - h s| ≤ K * (t - s) := fun {s t} hst => by
-    simpa only [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hst)] using hh.dist_le_mul t s
-  have ha : Monotone fun x => h x - (-(K : ℝ)) * x := fun s t hst => by
-    linarith [(abs_le.1 (hslope hst)).1]
-  have hb : Monotone fun x => (K : ℝ) * x - h x := fun s t hst => by
-    linarith [(abs_le.1 (hslope hst)).2]
+  have ha : Monotone fun x => h x - (-(K : ℝ)) * x := by
+    simpa only [neg_mul, sub_neg_eq_add] using hh.monotone_add_mul
   refine LipschitzWith.of_dist_le_mul fun y x => ?_
   rw [Real.dist_eq, Real.dist_eq, NNReal.coe_mul, NNReal.coe_ofNat]
-  linarith [abs_deriv_steinSolution_sub_le ha hb x y]
+  linarith [abs_deriv_steinSolution_sub_le ha hh.monotone_mul_sub x y]
 
 /-- **The second Stein derivative of a smooth test function.** If `h` is differentiable with
 `a ≤ h′ ≤ b`, then `|f_h''| ≤ b - a`. See Daly, Theorem 1.1 with `k = 0`. -/

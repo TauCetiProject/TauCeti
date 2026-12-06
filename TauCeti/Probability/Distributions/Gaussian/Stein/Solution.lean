@@ -60,9 +60,13 @@ reflection `w ↦ -w` up to sign.
 * `TauCeti.Probability.steinSolution_add`, `TauCeti.Probability.steinSolution_sub`,
   `TauCeti.Probability.steinSolution_smul`: linearity of `h ↦ f_h`.
 * `TauCeti.Probability.steinSolution_id`: the identity test function has solution `-1`.
+* `TauCeti.Probability.steinSolution_sub_mul_id`: subtracting `x ↦ c x` from `h` adds `c` to
+  `f_h`.
 * `TauCeti.Probability.steinSolution_comp_neg`: `f_{h(-·)}(w) = -f_h(-w)`.
 * `TauCeti.Probability.steinSolution_eq_integral_sub`: a two-sided Gaussian integral
   representation in terms of `h(w) - h(t)`.
+* `TauCeti.Probability.mul_steinSolution_add_sub_integral_eq_integral_sub`: the same kind of
+  representation of the right side `w f_h(w) + h(w) - ∫ h dγ` of the Stein equation.
 * `TauCeti.Probability.steinSolution_eq_neg_integral_Ioi`: the form
   `f_h(w) = -e^{w²/2} ∫_{t > w} (h(t) - ∫ h dγ) e^{-t²/2} dt`.
 * `TauCeti.Probability.hasCompactSupport_steinSolution`: if `h` has compact support and
@@ -352,11 +356,12 @@ theorem deriv_steinSolution {h : ℝ → ℝ} (hh : Integrable h (gaussianReal 0
     deriv (steinSolution h) w = w * steinSolution h w + h w - ∫ x, h x ∂gaussianReal 0 1 :=
   (hasDerivAt_steinSolution hh hw).deriv
 
-/-- The derivative of the Stein solution as a nonnegative combination of two integrals of
-`h(w) - h(t)`, one on either side of `w`. -/
-theorem deriv_steinSolution_eq_integral_sub {h : ℝ → ℝ}
-    (hh : Integrable h (gaussianReal 0 1)) {w : ℝ} (hc : ContinuousAt h w) :
-    deriv (steinSolution h) w =
+/-- The right side `w f_h(w) + h(w) - ∫ h dγ` of the Stein equation as a combination of two
+integrals of `h(w) - h(t)`, one on either side of `w`. This holds at every `w`, with no
+continuity of `h`. -/
+theorem mul_steinSolution_add_sub_integral_eq_integral_sub {h : ℝ → ℝ}
+    (hh : Integrable h (gaussianReal 0 1)) (w : ℝ) :
+    w * steinSolution h w + h w - ∫ x, h x ∂gaussianReal 0 1 =
       (1 - w * ((1 - cdf (gaussianReal 0 1) w) / gaussianPDFReal 0 1 w)) *
           (∫ t in Iic w, h w - h t ∂gaussianReal 0 1) +
         (1 + w * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w)) *
@@ -367,8 +372,20 @@ theorem deriv_steinSolution_eq_integral_sub {h : ℝ → ℝ}
     (b := w) hi.integrableOn hi.integrableOn
   simp only [integral_sub (integrable_const _) hh, integral_const, probReal_univ,
     smul_eq_mul, one_mul] at hsum
-  rw [deriv_steinSolution hh hc, steinSolution_eq_integral_sub hh]
+  rw [steinSolution_eq_integral_sub hh]
   linear_combination -hsum
+
+/-- The derivative of the Stein solution as a nonnegative combination of two integrals of
+`h(w) - h(t)`, one on either side of `w`. -/
+theorem deriv_steinSolution_eq_integral_sub {h : ℝ → ℝ}
+    (hh : Integrable h (gaussianReal 0 1)) {w : ℝ} (hc : ContinuousAt h w) :
+    deriv (steinSolution h) w =
+      (1 - w * ((1 - cdf (gaussianReal 0 1) w) / gaussianPDFReal 0 1 w)) *
+          (∫ t in Iic w, h w - h t ∂gaussianReal 0 1) +
+        (1 + w * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w)) *
+          (∫ t in Ioi w, h w - h t ∂gaussianReal 0 1) := by
+  rw [deriv_steinSolution hh hc]
+  exact mul_steinSolution_add_sub_integral_eq_integral_sub hh w
 
 /-- For a continuous `h` integrable against the standard normal law, the Stein solution is
 differentiable. -/
@@ -437,5 +454,17 @@ theorem forall_hasDerivAt_iff_eq_steinSolution_add {h : ℝ → ℝ}
   rw [steinSolution_def]
   simp only [id_eq, integral_id_gaussianReal, sub_zero, hI, neg_zero, Pi.neg_apply, Pi.one_apply]
   rw [mul_neg, exp_neg, mul_inv_cancel₀ (exp_ne_zero _)]
+
+/-- Subtracting a linear function `x ↦ c x` from the test function adds its slope `c` to the
+Stein solution. -/
+theorem steinSolution_sub_mul_id {g : ℝ → ℝ} (hg : Integrable g (gaussianReal 0 1))
+    (c : ℝ) : steinSolution (fun x => g x - c * x) = fun w => steinSolution g w + c := by
+  have hid : Integrable (id : ℝ → ℝ) (gaussianReal 0 1) :=
+    memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)
+  have he : (fun x => g x - c * x) = g - c • id := by
+    ext x
+    simp
+  ext w
+  simp [he, steinSolution_sub hg (hid.smul c), steinSolution_smul]
 
 end TauCeti.Probability

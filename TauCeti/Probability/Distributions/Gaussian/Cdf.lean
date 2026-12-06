@@ -490,23 +490,20 @@ theorem mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf (r : ℝ) :
   -- DLMF 7.8.5 at `x = r/√2` gives `x²/(2x² + 1) ≤ x (√π/2) e^{x²} erfc x`.
   have hx : 0 < r / √2 := by positivity
   have h := (Real.mul_millsRatio_bounds hx.le).1.trans (Real.mul_millsRatio_bounds hx.le).2.1
-  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
-  have hsq : (r / √2) ^ 2 = r ^ 2 / 2 := by rw [div_pow, h2]
+  have hsq : (r / √2) ^ 2 = r ^ 2 / 2 := by rw [div_pow, Real.sq_sqrt zero_le_two]
+  rw [div_le_iff₀ (by positivity), hsq] at h
+  have hx2 : 2 * (r / √2) = r * √2 := by rw [mul_div_left_comm, Real.div_sqrt]
   have he : Real.exp (r ^ 2 / 2) * Real.exp (-r ^ 2 / 2) = 1 := by
-    rw [← Real.exp_add]
-    simp [neg_div]
-  rw [hsq, div_le_iff₀ (by positivity)] at h
-  have h' := mul_le_mul_of_nonneg_left h (Real.exp_pos (-r ^ 2 / 2)).le
+    rw [← Real.exp_add, neg_div, add_neg_cancel, Real.exp_zero]
+  -- Multiplying by `4 e^{-r²/2} > 0` and cancelling `r > 0` clears the exponentials.
+  have hA : 2 * r * Real.exp (-r ^ 2 / 2) ≤ √2 * √π * Real.erfc (r / √2) * (1 + r ^ 2) := by
+    refine le_of_mul_le_mul_left ?_ hr
+    linear_combination (4 * Real.exp (-r ^ 2 / 2)) * h +
+      (r * √2 * √π * Real.erfc (r / √2) * (1 + r ^ 2)) * he +
+      (√π * Real.erfc (r / √2) * (1 + r ^ 2) * Real.exp (r ^ 2 / 2) * Real.exp (-r ^ 2 / 2)) * hx2
   rw [one_sub_cdf_gaussianReal_eq_erfc]
   simp only [gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero]
-  rw [Real.sqrt_mul zero_le_two, inv_mul_eq_div, mul_div_assoc', div_le_iff₀ (by positivity)]
-  set E := Real.erfc (r / √2)
-  set e := Real.exp (-r ^ 2 / 2)
-  field_simp at h'
-  rw [show e * √π * Real.exp (r ^ 2 / 2) * E * (r ^ 2 + 1) =
-    Real.exp (r ^ 2 / 2) * e * (√π * E * (r ^ 2 + 1)) by ring, he, one_mul] at h'
-  have h3 := mul_le_mul_of_nonneg_left h' (Real.sqrt_nonneg 2)
-  rw [show √2 * (e * r * √2) = 2 * (r * e) by linear_combination e * r * h2] at h3
+  rw [Real.sqrt_mul zero_le_two, mul_left_comm, inv_mul_le_iff₀ (by positivity)]
   linarith
 
 /-- The standard Gaussian upper tail is at most half the Gaussian factor: for `r ≥ 0`,
