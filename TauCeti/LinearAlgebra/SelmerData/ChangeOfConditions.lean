@@ -80,12 +80,6 @@ variable {R : Type*} [Semiring R] {ι : Type*} {H : Type*} [AddCommMonoid H] [Mo
   {Hloc : ι → Type*} [∀ v, AddCommMonoid (Hloc v)] [∀ v, Module R (Hloc v)]
   (D : SelmerData R ι H Hloc)
 
-/-- Every localisation of a class of the Selmer module with replaced conditions `L` lies in
-the corresponding condition `L v`. -/
-theorem localization_mem_withLocalConditions {L : ∀ v, Submodule R (Hloc v)}
-    (c : (D.withLocalConditions L).selmerModule) (v : ι) : D.localization v c ∈ L v := by
-  simpa using (D.withLocalConditions L).localization_mem c v
-
 /-! ### Strict conditions on a set of places -/
 
 /-- **Localisation at the strict places**: a Selmer class of `D` localised at every place `v`
@@ -135,15 +129,16 @@ def localConditionComparison (L' : ∀ v, Submodule R (Hloc v)) :
     (D.withLocalConditions L').selmerModule →ₗ[R]
       ∀ v, L' v ⧸ (D.localCondition v).comap (L' v).subtype :=
   LinearMap.pi fun v => ((D.localCondition v).comap (L' v).subtype).mkQ ∘ₗ
-    (D.localization v).restrict fun c hc =>
-      D.localization_mem_withLocalConditions ⟨c, hc⟩ v
+    (D.localization v).restrict fun c hc => by
+      simpa using (D.withLocalConditions L').localization_mem ⟨c, hc⟩ v
 
 /-- The component at `v` of the change-of-conditions map is `res_v c` modulo `L_v`. -/
 @[simp]
 theorem localConditionComparison_apply (L' : ∀ v, Submodule R (Hloc v))
     (c : (D.withLocalConditions L').selmerModule) (v : ι) :
     D.localConditionComparison L' c v =
-      Submodule.Quotient.mk ⟨D.localization v c, D.localization_mem_withLocalConditions c v⟩ :=
+      Submodule.Quotient.mk
+        ⟨D.localization v c, by simpa using (D.withLocalConditions L').localization_mem c v⟩ :=
   (rfl)
 
 /-- **The kernel of the change-of-conditions map** consists of the classes satisfying both the
