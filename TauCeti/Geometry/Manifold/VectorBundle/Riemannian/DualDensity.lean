@@ -36,10 +36,16 @@ Riemannian density `ρ` of a smooth metric on `M`, the pairing of `t ↦ g(t, ·
 integrates to `∫ g(t, s) dV` against the Riemannian volume
 (`TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection`).
 
+When the fibres of `V` are themselves inner product spaces, forming a smooth Riemannian bundle,
+`IsContMDiffRiemannianBundle.contMDiffRiemannianMetric` packages their inner products as a smooth
+fibre metric, to which these identifications apply.
+
 ## Main definitions
 
 * `TauCeti.dualDensityEquiv g hμ x`: the fibre isomorphism `v ↦ (w ↦ g(v, w) μ_x)`.
 * `TauCeti.dualDensitySectionEquiv g hμ`: the induced isomorphism of smooth sections.
+* `IsContMDiffRiemannianBundle.contMDiffRiemannianMetric`: the fibre inner products of a smooth
+  Riemannian bundle with inner product space fibres, as a smooth fibre metric.
 
 ## Main results
 
@@ -54,6 +60,8 @@ integrates to `∫ g(t, s) dV` against the Riemannian volume
   preserve closed supports.
 * `TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection`: for the Riemannian
   density, the pairing of `g(t, ·) ρ` with `s` integrates to `∫ g(t, s) dV`.
+* `TauCeti.integralDensity_inner_smul_riemannianDensitySection`: the same for fibres carrying
+  their own inner products, `∫ ⟪s, t⟫ ρ = ∫ ⟪s, t⟫ dV`.
 
 ## References
 
@@ -262,3 +270,88 @@ theorem integralDensity_dualDensitySectionEquiv_riemannianDensitySection
 end Riemannian
 
 end TauCeti
+
+/-! ### Bundles with inner product space fibres -/
+
+namespace IsContMDiffRiemannianBundle
+
+variable {EB HB B : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
+  {IB : ModelWithCorners ℝ EB HB} {n : ℕ∞ω} [TopologicalSpace B] [ChartedSpace HB B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ b, NormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+
+/-- The fibre inner products of a `C^n` Riemannian bundle whose fibres are inner product spaces,
+packaged as a `C^n` Riemannian metric, so that the identification `TauCeti.dualDensityEquiv` of a
+bundle with its dual-density bundle applies to them. It is the analogue of
+`Bundle.ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle` for fibres carrying their own
+inner product space instances rather than a `RiemannianBundle` instance. -/
+noncomputable def contMDiffRiemannianMetric [IsContMDiffRiemannianBundle IB n F V] :
+    ContMDiffRiemannianMetric IB n F V where
+  inner _ := innerSL ℝ
+  symm _ v w := real_inner_comm w v
+  pos _ _ hv := real_inner_self_pos.2 hv
+  isVonNBounded b := (NormedSpace.isVonNBounded_ball ℝ (V b) 1).subset fun v hv ↦ by
+    have hv : ‖v‖ ^ 2 < 1 := by
+      rw [← real_inner_self_eq_norm_sq]
+      exact hv
+    rw [mem_ball_zero_iff]
+    nlinarith [norm_nonneg v]
+  contMDiff := by
+    obtain ⟨g, hg, hinner⟩ :=
+      IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F) (E := V)
+    convert hg using 1
+    funext x
+    congr 1
+    ext v w
+    exact hinner x v w
+
+/-- The metric packaged from a `C^n` Riemannian bundle with inner product space fibres is the
+fibre inner product. -/
+@[simp]
+theorem contMDiffRiemannianMetric_inner [IsContMDiffRiemannianBundle IB n F V] (x : B)
+    (v w : V x) :
+    (contMDiffRiemannianMetric (IB := IB) (n := n) (F := F) (V := V)).inner x v w = inner ℝ v w :=
+  (rfl)
+
+end IsContMDiffRiemannianBundle
+
+namespace TauCeti
+
+open MeasureTheory Module
+open scoped RealInnerProductSpace
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [IsContinuousRiemannianBundle F V]
+
+local instance instIsContinuousRiemannianBundleTangentSpaceInner :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+
+/-- For a bundle whose fibres are inner product spaces, forming a continuous Riemannian bundle,
+the pairing of smooth sections `s` and `t` integrates the same against the Riemannian density `ρ`
+as against the Riemannian volume, `∫ ⟪s, t⟫ ρ = ∫ ⟪s, t⟫ dV`, provided `s` or `t` has compact
+support. This is the form of
+`TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection` for fibres carrying
+their own inner products. -/
+theorem integralDensity_inner_smul_riemannianDensitySection {s t : Cₛ^∞⟮I; F, V⟯}
+    (h : IsCompact s.tsupport ∨ IsCompact t.tsupport) :
+    integralDensity (fun x ↦ ⟪s x, t x⟫ • riemannianDensitySection I M x) =
+      ∫ x, ⟪s x, t x⟫ ∂riemannianVolume I M := by
+  -- The Riemannian density of degree `dim M` is the one compared with the volume measure.
+  have : Fact (finrank ℝ E = finrank ℝ E) := ⟨rfl⟩
+  rw [integral_riemannianVolume_eq_integralDensity (m := finrank ℝ E)
+    (ContMDiffSection.continuous_inner s t) (ContMDiffSection.hasCompactSupport_inner h)]
+  simp
+
+end TauCeti
+
