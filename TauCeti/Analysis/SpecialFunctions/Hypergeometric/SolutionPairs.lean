@@ -200,10 +200,6 @@ private theorem wronskianFactor_eq (a b c : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
   simp only [K]
   ring
 
-/-- `z^{1−c} = z · z^{−c}` for `z ≠ 0`. -/
-private theorem cpow_one_sub_eq_mul {z : ℂ} (hz : z ≠ 0) (c : ℂ) : z ^ (1 - c) = z * z ^ (-c) := by
-  rw [show 1 - c = -c + 1 by ring, TauCeti.cpow_add_one_of_ne_zero hz, mul_comm]
-
 /-! ### The second solution at `0` -/
 
 /-- The second solution at `0`, `z^{1−c} 𝐅(a − c + 1, b − c + 1; 2 − c; z)`, is holomorphic on the
@@ -252,10 +248,8 @@ theorem cpow_mul_regularizedGaussHGFun_ode (a b c : ℂ) {z : ℂ} (hz : z ∈ s
   rw [Function.iterate_succ_apply, Function.iterate_one, hev.deriv_eq, h2.deriv,
     (hasDerivAt_cpow_mul_regularizedGaussHGFun a b c hz hz₁).deriv]
   have hz₀ := slitPlane_ne_zero hz
-  have hpow : z * z ^ (-c - 1) = z ^ (-c) := by
-    rw [cpow_sub _ _ hz₀, cpow_one]
-    field_simp
-  rw [cpow_one_sub_eq_mul hz₀]
+  have hpow := mul_cpow_sub_one hz₀ (-c)
+  rw [← mul_cpow_sub_one hz₀ (1 - c), sub_sub_cancel_left]
   linear_combination z * z ^ (-c) * hoG -
     (1 - z) * (1 - c) * c * regularizedGaussHGFun (a - c + 1) (b - c + 1) (2 - c) z * hpow
 
@@ -273,7 +267,8 @@ theorem wronskian_regularizedGaussHGFun_cpow_mul (a b c : ℂ) {z : ℂ} (hz : z
           (z ^ (1 - c) * regularizedGaussHGFun (a - c + 1) (b - c + 1) (2 - c) z) =
       sin (π * c) / π * z ^ (-c) * (1 - z) ^ (c - a - b - 1) := by
   rw [(hasDerivAt_cpow_mul_regularizedGaussHGFun a b c hz hz₁).deriv,
-    ← one_sub_mul_inv_Gamma_mul_inv_Gamma_two_sub, cpow_one_sub_eq_mul (slitPlane_ne_zero hz)]
+    ← one_sub_mul_inv_Gamma_mul_inv_Gamma_two_sub,
+    ← mul_cpow_sub_one (slitPlane_ne_zero hz) (1 - c), sub_sub_cancel_left]
   linear_combination z ^ (-c) * wronskianFactor_eq a b c hz₁
 
 /-- The Wronskian of the regularized pair at `0` does not vanish at a point of the slit unit disk
