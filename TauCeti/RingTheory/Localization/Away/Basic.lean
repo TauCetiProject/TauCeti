@@ -89,6 +89,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
 * `IsLocalization.Away.eventually_zpow_mul_isInteger`: for a unit `τ` of an away localization `D`
   of `B` with `algebraMap B D t = τ`, every element `x : D` lies in the image of `B`
   (`IsLocalization.IsInteger B`) after multiplying by sufficiently large integer powers `τ ^ j`.
+* `RingHom.surjective_of_surjective_of_isLocalizationAway`: if `θA` is surjective, `h p` is a unit,
+  and `θB ∘ h = algebraMap ∘ θA`, then `θB` maps onto the localization away from `θA p`.
 
 ## Provenance
 
@@ -140,10 +142,18 @@ asking only that it restrict to `φ` along `algebraMap`, from which `isUnit_of_c
 recovers the unit the inverse is taken at. The proof is written here directly from
 `divBy_mul_algebraMap`.
 
+`RingHom.surjective_of_surjective_of_isLocalizationAway` is adapted and generalized from
+`New.Period.thetaBPlus_surjective` in `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` of
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
 ## References
 
 * [C. Birkbeck, *AINTLIB*](https://github.com/CBirkbeck/AINTLIB), branch `dev/adic-spaces`,
   commit `d9f2fbbb`, `projects/AdicSpaces/Adic spaces/LocalizationTopology.lean`
+* [grh-lean](https://github.com/lsernau/grh-lean), commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC, `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean`
+  (`New.Period.thetaBPlus_surjective`)
 -/
 
 public section

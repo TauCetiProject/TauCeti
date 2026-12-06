@@ -42,7 +42,7 @@ modulo an element `μ` killed by every `θA j`. -/
 theorem dvd_of_forall_map_eq_zero {ι : Type*} (h : A →+* B) (θA : ι → A →+* R)
     (θB : ι → B →+* R) (hθ : ∀ (j : ι) (a : A), θB j (h a) = θA j a) {p μ ν : A}
     (hp : IsUnit (h p)) (hμ : ∀ j : ι, θA j μ = 0) {y : B}
-    (happrox : ∃ (n : ℕ) (a : A) (z : B), h p ^ n * y = h a + h p ^ n * h μ * z)
+    (happrox : ∃ (n : ℕ) (a : A) (z : B), h p ^ n * y = h a + h μ * z)
     (hν : ∀ a : A, (∀ j : ι, θA j a = 0) → ν ∣ a) (hy : ∀ j : ι, θB j y = 0) : h ν ∣ y := by
   obtain ⟨n, a, z, hyn⟩ := happrox
   have hνμ : ν ∣ μ := hν μ hμ
@@ -51,7 +51,7 @@ theorem dvd_of_forall_map_eq_zero {ι : Type*} (h : A →+* B) (θA : ι → A �
     have heq := congrArg (θB j) hyn
     simpa only [map_mul, map_add, hθ, hy j, hμ j, mul_zero, zero_mul, add_zero] using heq.symm
   exact (hp.pow n).dvd_mul_left.mp
-    (hyn ▸ dvd_add (map_dvd h hνa) (((map_dvd h hνμ).mul_left _).mul_right _))
+    (hyn ▸ dvd_add (map_dvd h hνa) ((map_dvd h hνμ).mul_right _))
 
 /-- Transfer of iterated-endomorphism kernel divisibility from `A` to `B` along `p`-power
 approximations modulo an element `μ` killed by all `θA ∘ φA^[s j]`. -/
@@ -59,25 +59,25 @@ theorem dvd_of_forall_iterate_map_eq_zero (h : A →+* B) (φA : A →+* A) (φB
     (hφ : ∀ a : A, φB (h a) = h (φA a)) (θA : A →+* R) (θB : B →+* R)
     (hθ : ∀ a : A, θB (h a) = θA a) {p μ ν : A} (hp : IsUnit (h p)) {s : ℕ → ℕ}
     (hμ : ∀ j : ℕ, θA (φA^[s j] μ) = 0) {y : B}
-    (happrox : ∃ (n : ℕ) (a : A) (z : B), h p ^ n * y = h a + h p ^ n * h μ * z)
+    (happrox : ∃ (n : ℕ) (a : A) (z : B), h p ^ n * y = h a + h μ * z)
     (hν : ∀ a : A, (∀ j : ℕ, θA (φA^[s j] a) = 0) → ν ∣ a)
     (hy : ∀ j : ℕ, θB (φB^[s j] y) = 0) : h ν ∣ y := by
-  let ψA (j : ℕ) : A →+* R := θA.comp
-    { toFun := φA^[s j], map_one' := iterate_map_one φA _, map_mul' := iterate_map_mul φA _,
-      map_zero' := iterate_map_zero φA _, map_add' := iterate_map_add φA _ }
-  let ψB (j : ℕ) : B →+* R := θB.comp
-    { toFun := φB^[s j], map_one' := iterate_map_one φB _, map_mul' := iterate_map_mul φB _,
-      map_zero' := iterate_map_zero φB _, map_add' := iterate_map_add φB _ }
-  refine h.dvd_of_forall_map_eq_zero ψA ψB (fun j a ↦ ?_) hp hμ happrox hν hy
+  let ψA (j : ℕ) : A →+* R := θA.comp (φA ^ s j)
+  let ψB (j : ℕ) : B →+* R := θB.comp (φB ^ s j)
+  refine h.dvd_of_forall_map_eq_zero ψA ψB (fun j a ↦ ?_) hp
+    (fun j ↦ by simpa only [ψA, RingHom.comp_apply, RingHom.coe_pow] using hμ j) happrox
+    (fun a ha ↦ hν a fun j ↦ by simpa only [ψA, RingHom.comp_apply, RingHom.coe_pow] using ha j)
+    (fun j ↦ by simpa only [ψB, RingHom.comp_apply, RingHom.coe_pow] using hy j)
   have hcomm : φB^[s j] (h a) = h (φA^[s j] a) :=
     ((Function.Semiconj.iterate_right (f := h) (fun b ↦ (hφ b).symm) (s j)) a).symm
-  exact congrArg θB hcomm |>.trans (hθ _)
+  simpa only [ψA, ψB, RingHom.comp_apply, RingHom.coe_pow] using
+    (congrArg θB hcomm).trans (hθ _)
 
 /-- Under `p`-power approximation modulo `μ ∈ ker θA`, `ker θA = (ξ)` gives `ker θB = (h ξ)`. -/
 theorem ker_eq_span_singleton_of_approx (θB : B →+* R) (h : A →+* B) (θA : A →+* R)
     (hθ : ∀ a : A, θB (h a) = θA a) {p ξ μ : A} (hp : IsUnit (h p)) (hμ : θA μ = 0)
     (hker : ∀ a : A, θA a = 0 ↔ ξ ∣ a)
-    (happrox : ∀ y : B, ∃ (n : ℕ) (a : A) (z : B), h p ^ n * y = h a + h p ^ n * h μ * z) :
+    (happrox : ∀ y : B, ∃ (n : ℕ) (a : A) (z : B), h p ^ n * y = h a + h μ * z) :
     _root_.RingHom.ker θB = Ideal.span {h ξ} := by
   ext y
   rw [_root_.RingHom.mem_ker, Ideal.mem_span_singleton]
