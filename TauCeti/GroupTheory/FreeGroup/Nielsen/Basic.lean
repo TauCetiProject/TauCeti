@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import TauCeti.GroupTheory.FreeGroup.Basic
 
@@ -33,14 +34,24 @@ the transvection replaces `t a` by `t a * t b ^ n`.
 * `TauCeti.FreeGroup.permAut`: the permutation automorphisms, as a homomorphism from
   `Equiv.Perm α`.
 * `TauCeti.FreeGroup.invertAut a`: the automorphism inverting the basis element `x_a`.
+* `TauCeti.FreeGroup.nielsenMulLeft a b hab n`: the left multiplication `x_a ↦ x_b ^ n x_a`.
 
 ## Main results
 
 * `TauCeti.FreeGroup.permAut_mul_invertAut_mul_inv`,
-  `TauCeti.FreeGroup.permAut_mul_nielsenMul_mul_inv`: conjugation by a permutation automorphism.
+  `TauCeti.FreeGroup.permAut_mul_nielsenMul_mul_inv`,
+  `TauCeti.FreeGroup.permAut_mul_nielsenMulLeft_mul_inv`: conjugation by a permutation
+  automorphism.
 * `TauCeti.FreeGroup.nielsenMul_eq_zpow`: `nielsenMul a b hab n = (nielsenMul a b hab 1) ^ n`.
+* `TauCeti.FreeGroup.nielsenMulLeft_eq_zpow`: the same for left multiplications.
+* `TauCeti.FreeGroup.nielsenMulLeft_eq`: a left multiplication is the conjugate of a transvection by
+  two inversions.
+* `TauCeti.FreeGroup.noncommProd_invertAut_of`,
+  `TauCeti.FreeGroup.generatorInversion_eq_noncommProd`: products of inversions of single basis
+  elements.
 * `TauCeti.FreeGroup.lift_comp_permAut`, `TauCeti.FreeGroup.lift_comp_invertAut`,
-  `TauCeti.FreeGroup.lift_comp_nielsenMul`: precomposition as operations on tuples. For inner
+  `TauCeti.FreeGroup.lift_comp_nielsenMul`, `TauCeti.FreeGroup.lift_comp_nielsenMulLeft`:
+  precomposition as operations on tuples. For inner
   automorphisms, see `FreeGroup.lift_comp_conj`.
 -/
 
@@ -185,6 +196,61 @@ theorem permAut_mul_nielsenMul_mul_inv (σ : Equiv.Perm α) {a b : α} (hab : a 
   · have : σ.symm c ≠ a := fun h ↦ hc (by rw [← h]; simp)
     simp [nielsenMul_of_ne _ _ _ hab n this, nielsenMul_of_ne _ _ _ _ n hc]
 
+/-- The left multiplication `x_a ↦ x_b ^ n x_a` fixing the other basis elements, for `a ≠ b`. It
+is the conjugate of the transvection `x_a ↦ x_a x_b ^ n` by the inversion of all basis
+elements. -/
+noncomputable def nielsenMulLeft (a b : α) (hab : a ≠ b) (n : ℤ) : MulAut (FreeGroup α) :=
+  MulAut.conj (generatorInversion : MulAut (FreeGroup α)) (nielsenMul a b hab n)
+
+/-- The left multiplication multiplies `x_a` on the left by `x_b ^ n`. -/
+@[simp]
+theorem nielsenMulLeft_of_left (a b : α) (hab : a ≠ b) (n : ℤ) :
+    nielsenMulLeft a b hab n (of a) = of b ^ n * of a := by
+  simp [nielsenMulLeft]
+
+/-- The left multiplication fixes the other basis elements. -/
+@[simp]
+theorem nielsenMulLeft_of_ne (a b c : α) (hab : a ≠ b) (n : ℤ) (hc : c ≠ a) :
+    nielsenMulLeft a b hab n (of c) = of c := by
+  simp [nielsenMulLeft, hc]
+
+/-- The inverse left multiplication is the left multiplication with the opposite exponent. -/
+@[simp]
+theorem nielsenMulLeft_symm (a b : α) (hab : a ≠ b) (n : ℤ) :
+    (nielsenMulLeft a b hab n).symm = nielsenMulLeft a b hab (-n) := by
+  rw [nielsenMulLeft, nielsenMulLeft, ← nielsenMul_symm, ← MulAut.inv_def, ← MulAut.inv_def,
+    _root_.map_inv]
+
+/-- The left multiplication with exponent zero is the identity. -/
+@[simp]
+theorem nielsenMulLeft_zero {a b : α} (hab : a ≠ b) : nielsenMulLeft a b hab 0 = 1 := by
+  rw [nielsenMulLeft, nielsenMul_zero, _root_.map_one]
+
+/-- Left multiplications along the same pair of basis elements add their exponents. -/
+theorem nielsenMulLeft_add {a b : α} (hab : a ≠ b) (m k : ℤ) :
+    nielsenMulLeft a b hab (m + k) = nielsenMulLeft a b hab m * nielsenMulLeft a b hab k := by
+  rw [nielsenMulLeft, nielsenMulLeft, nielsenMulLeft, nielsenMul_add, _root_.map_mul]
+
+/-- A left multiplication with exponent `n` is the `n`-th power of the left multiplication with
+exponent one. -/
+theorem nielsenMulLeft_eq_zpow {a b : α} (hab : a ≠ b) (n : ℤ) :
+    nielsenMulLeft a b hab n = nielsenMulLeft a b hab 1 ^ n := by
+  rw [nielsenMulLeft, nielsenMulLeft, nielsenMul_eq_zpow, _root_.map_zpow]
+
+/-- Conjugating a left multiplication by a permutation automorphism permutes its two basis
+elements. -/
+theorem permAut_mul_nielsenMulLeft_mul_inv (σ : Equiv.Perm α) {a b : α} (hab : a ≠ b) (n : ℤ) :
+    permAut σ * nielsenMulLeft a b hab n * (permAut σ)⁻¹ =
+      nielsenMulLeft (σ a) (σ b) (σ.injective.ne hab) n := by
+  ext c
+  simp only [MulAut.mul_apply, MulAut.inv_apply, permAut_symm_of]
+  by_cases hc : c = σ a
+  · subst hc
+    simp [permAut_of]
+  · have : σ.symm c ≠ a := fun h ↦ hc (by rw [← h]; simp)
+    simp [permAut_of, nielsenMulLeft_of_ne _ _ _ hab n this,
+      nielsenMulLeft_of_ne _ _ _ (σ.injective.ne hab) n hc]
+
 section Invert
 
 variable [DecidableEq α]
@@ -235,6 +301,55 @@ theorem permAut_mul_invertAut_mul_inv (σ : Equiv.Perm α) (a : α) :
   · have : σ.symm c ≠ a := fun h ↦ hc (by rw [← h]; simp)
     simp [this, hc]
 
+/-- Inversions of two basis elements commute. -/
+theorem commute_invertAut (a b : α) : Commute (invertAut a) (invertAut b) := by
+  ext c
+  simp only [MulAut.mul_apply]
+  by_cases hca : c = a
+  · subst hca
+    by_cases hcb : c = b
+    · subst hcb; rfl
+    · simp [hcb]
+  · by_cases hcb : c = b
+    · subst hcb; simp [hca]
+    · simp [hca, hcb]
+
+/-- **Left multiplications from right multiplications.** `x_a ↦ x_b ^ n x_a` is the conjugate of
+the transvection `x_a ↦ x_a x_b ^ n` by the inversion of `x_a` and `x_b`. -/
+theorem nielsenMulLeft_eq {a b : α} (hab : a ≠ b) (n : ℤ) :
+    nielsenMulLeft a b hab n =
+      (invertAut a * invertAut b) * nielsenMul a b hab n * (invertAut a * invertAut b) := by
+  ext c
+  simp only [MulAut.mul_apply]
+  by_cases hca : c = a
+  · subst hca
+    simp [hab, hab.symm]
+  · by_cases hcb : c = b
+    · subst hcb
+      simp [hab.symm]
+    · simp [hca, hcb]
+
+/-- A product of inversions of the basis elements indexed by a finite set `s` inverts exactly
+these basis elements. -/
+theorem noncommProd_invertAut_of (s : Finset α) (c : α) :
+    (s.noncommProd invertAut (Set.pairwise_of_forall _ _ commute_invertAut)) (of c) =
+      if c ∈ s then (of c)⁻¹ else of c := by
+  induction s using Finset.induction_on with
+  | empty => simp [Finset.noncommProd_empty]
+  | insert a s ha ih =>
+    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, MulAut.mul_apply, ih]
+    by_cases hc : c = a
+    · subst hc; simp [ha]
+    · by_cases hcs : c ∈ s <;> simp [hc, hcs]
+
+/-- For a finite basis, inverting every basis element is the product, over all basis indices, of
+the inversions of the single basis elements, which commute with each other. -/
+theorem generatorInversion_eq_noncommProd [Fintype α] :
+    (generatorInversion : MulAut (FreeGroup α)) =
+      Finset.univ.noncommProd invertAut (Set.pairwise_of_forall _ _ commute_invertAut) := by
+  ext c
+  simp [noncommProd_invertAut_of]
+
 end Invert
 
 /-! ### Precomposition as operations on tuples -/
@@ -253,21 +368,19 @@ theorem lift_comp_permAut (σ : Equiv.Perm α) :
 theorem lift_comp_invertAut [DecidableEq α] (a : α) :
     (FreeGroup.lift t).comp (invertAut a).toMonoidHom =
       FreeGroup.lift (Function.update t a (t a)⁻¹) :=
-  FreeGroup.ext_hom _ _ fun c ↦ by
-    by_cases hc : c = a
-    · subst hc
-      simp
-    · simp [hc]
+  FreeGroup.lift_comp_eq_lift_update t _ (by simp) fun _ hc ↦ invertAut_of_ne hc
 
 /-- Precomposition with a transvection replaces `t a` by `t a * t b ^ n`. -/
 theorem lift_comp_nielsenMul [DecidableEq α] {a b : α} (hab : a ≠ b) (n : ℤ) :
     (FreeGroup.lift t).comp (nielsenMul a b hab n).toMonoidHom =
       FreeGroup.lift (Function.update t a (t a * t b ^ n)) :=
-  FreeGroup.ext_hom _ _ fun c ↦ by
-    by_cases hc : c = a
-    · subst hc
-      simp
-    · simp [hc]
+  FreeGroup.lift_comp_eq_lift_update t _ (by simp) fun c hc ↦ nielsenMul_of_ne a b c hab n hc
+
+/-- Precomposition with a left multiplication replaces `t a` by `t b ^ n * t a`. -/
+theorem lift_comp_nielsenMulLeft [DecidableEq α] {a b : α} (hab : a ≠ b) (n : ℤ) :
+    (FreeGroup.lift t).comp (nielsenMulLeft a b hab n).toMonoidHom =
+      FreeGroup.lift (Function.update t a (t b ^ n * t a)) :=
+  FreeGroup.lift_comp_eq_lift_update t _ (by simp) fun c hc ↦ nielsenMulLeft_of_ne a b c hab n hc
 
 end Tuples
 
