@@ -536,8 +536,28 @@ theorem one_sub_thr_eq (d : ℕ) (hd : 2 ≤ d) :
   congr 1
   ring
 
-set_option maxHeartbeats 800000 in
-theorem one_lt_CoherenceConstantSq_of_six_le (d : ℕ) (hd : 6 ≤ d) : 1 < CoherenceConstantSq d := by
+/-- Weakened lower bound on the square of the Taylor lower bound for `sin (π / N)`. -/
+theorem sq_sinLowerBound_ge (N : ℝ) (hNpos : 0 < N) :
+    (((314:ℝ)/100 / N) * (1 - ((315:ℝ)/100 / N)^2 / 6)) ^ 2 ≥
+      ((314:ℝ)/100)^2 / N ^ 2 * (1 - ((315:ℝ)/100)^2 / (3 * N ^ 2)) := by
+  have hleft : (((314:ℝ)/100 / N) * (1 - ((315:ℝ)/100 / N)^2 / 6)) ^ 2 =
+      ((314:ℝ)/100)^2 / N ^ 2 * (1 - ((315:ℝ)/100 / N)^2 / 6) ^ 2 := by
+    rw [mul_pow, div_pow]
+  have hsq : (1 - ((315:ℝ)/100 / N)^2 / 6) ^ 2 ≥
+      1 - 2 * (((315:ℝ)/100 / N)^2 / 6) := by
+    nlinarith [sq_nonneg (((315:ℝ)/100 / N)^2 / 6)]
+  have h2u : 2 * (((315:ℝ)/100 / N)^2 / 6) =
+      ((315:ℝ)/100)^2 / (3 * N ^ 2) := by
+    field_simp [hNpos.ne']; ring
+  rw [hleft]
+  nlinarith [hsq, show (0:ℝ) ≤ ((314:ℝ)/100)^2 / N^2 by positivity, h2u]
+
+/-- For `d ≥ 6`, the squared Taylor lower bound for `sin (π / (d + 1))` exceeds
+`1 - thrCoherenceConstant d`. -/
+theorem sq_sinLowerBound_gt_one_sub_thr (d : ℕ) (hd : 6 ≤ d) :
+    (((314:ℝ)/100 / ((d : ℝ) + 1)) *
+        (1 - ((315:ℝ)/100 / ((d : ℝ) + 1))^2 / 6)) ^ 2 >
+      1 - thrCoherenceConstant d := by
   have hd2 : 2 ≤ d := by omega
   set N := (d : ℝ) + 1
   have hNnat : 7 ≤ d + 1 := by omega
@@ -545,30 +565,10 @@ theorem one_lt_CoherenceConstantSq_of_six_le (d : ℕ) (hd : 6 ≤ d) : 1 < Cohe
     have : (6:ℝ) ≤ d := by exact_mod_cast hd
     linarith
   have hNpos : 0 < N := by positivity
-  have hcos_ub := cos_sq_bound_of_seven_le N hN
-  set s0lo := ((314:ℝ)/100 / N) * (1 - ((315:ℝ)/100 / N)^2 / 6)
-  have hcos_lt : cos (π / N) ^ 2 < 1 - s0lo ^ 2 := by
-    simpa [s0lo] using hcos_ub
-  have hweak :
-      s0lo ^ 2 ≥
-        ((314:ℝ)/100)^2 / N ^ 2 *
-          (1 - ((315:ℝ)/100)^2 / (3 * N ^ 2)) := by
-    have hleft : s0lo ^ 2 =
-        ((314:ℝ)/100)^2 / N ^ 2 *
-          (1 - ((315:ℝ)/100 / N)^2 / 6) ^ 2 := by
-      change
-          (((314:ℝ)/100 / N) * (1 - ((315:ℝ)/100 / N)^2 / 6)) ^ 2 =
-            ((314:ℝ)/100)^2 / N ^ 2 *
-              (1 - ((315:ℝ)/100 / N)^2 / 6) ^ 2
-      rw [mul_pow, div_pow]
-    have hsq : (1 - ((315:ℝ)/100 / N)^2 / 6) ^ 2 ≥
-        1 - 2 * (((315:ℝ)/100 / N)^2 / 6) := by
-      nlinarith [sq_nonneg (((315:ℝ)/100 / N)^2 / 6)]
-    have h2u : 2 * (((315:ℝ)/100 / N)^2 / 6) =
-        ((315:ℝ)/100)^2 / (3 * N ^ 2) := by
-      field_simp [hNpos.ne']; ring
-    rw [hleft]
-    nlinarith [hsq, show (0:ℝ) ≤ ((314:ℝ)/100)^2 / N^2 by positivity, h2u]
+  set s0lo := (((314:ℝ)/100 / N) * (1 - ((315:ℝ)/100 / N)^2 / 6))
+  have hweak : s0lo ^ 2 ≥
+      ((314:ℝ)/100)^2 / N ^ 2 * (1 - ((315:ℝ)/100)^2 / (3 * N ^ 2)) :=
+    sq_sinLowerBound_ge N hNpos
   have h1mthr := one_sub_thr_eq d hd2
   have hden_pos : 0 < N ^ 3 - 2 * N ^ 2 + 5 * N - 4 := by
     nlinarith [hN, hNpos]
@@ -578,40 +578,53 @@ theorem one_lt_CoherenceConstantSq_of_six_le (d : ℕ) (hd : 6 ≤ d) : 1 < Cohe
           (N ^ 3 - 2 * N ^ 2 + 5 * N - 4) >
         (9 * N - 12) * N ^ 2 := by
     simpa [N] using hkey
-  have hs0_gt : s0lo ^ 2 > 1 - thrCoherenceConstant d := by
-    have h1 : 1 - thrCoherenceConstant d =
-        (9 * N - 12) / (N ^ 3 - 2 * N ^ 2 + 5 * N - 4) := by
-      simpa [N] using h1mthr
-    rw [h1, gt_iff_lt]
-    have hN2pos : 0 < N ^ 2 := sq_pos_of_pos hNpos
-    have hlo :
+  have h1 : 1 - thrCoherenceConstant d =
+      (9 * N - 12) / (N ^ 3 - 2 * N ^ 2 + 5 * N - 4) := by
+    simpa [N] using h1mthr
+  rw [h1, gt_iff_lt]
+  have hN2pos : 0 < N ^ 2 := sq_pos_of_pos hNpos
+  have hlo :
+      ((314:ℝ)/100)^2 / N ^ 2 *
+          (1 - ((315:ℝ)/100)^2 / (3 * N ^ 2)) *
+          (N ^ 3 - 2 * N ^ 2 + 5 * N - 4) >
+        9 * N - 12 := by
+    have hN2ne : N ^ 2 ≠ 0 := hN2pos.ne'
+    have hL :
         ((314:ℝ)/100)^2 / N ^ 2 *
             (1 - ((315:ℝ)/100)^2 / (3 * N ^ 2)) *
-            (N ^ 3 - 2 * N ^ 2 + 5 * N - 4) >
-          9 * N - 12 := by
-      have hN2ne : N ^ 2 ≠ 0 := hN2pos.ne'
-      have hL :
-          ((314:ℝ)/100)^2 / N ^ 2 *
-              (1 - ((315:ℝ)/100)^2 / (3 * N ^ 2)) *
-              (N ^ 3 - 2 * N ^ 2 + 5 * N - 4) =
-            (((314:ℝ)/100)^2 *
-                (1 - ((315:ℝ)/100)^2 / (3 * N ^ 2)) *
-                (N ^ 3 - 2 * N ^ 2 + 5 * N - 4)) / N ^ 2 := by
-        field_simp [hN2ne]
-      rw [hL]
-      have hdiv :
+            (N ^ 3 - 2 * N ^ 2 + 5 * N - 4) =
           (((314:ℝ)/100)^2 *
               (1 - ((315:ℝ)/100)^2 / (3 * N ^ 2)) *
-              (N ^ 3 - 2 * N ^ 2 + 5 * N - 4)) / N ^ 2 >
-            ((9 * N - 12) * N ^ 2) / N ^ 2 :=
-        div_lt_div_of_pos_right hkey' hN2pos
-      have hR : ((9 * N - 12) * N ^ 2) / N ^ 2 = 9 * N - 12 := by
-        field_simp [hN2ne]
-      rwa [hR] at hdiv
-    have hmul :
-        9 * N - 12 < s0lo ^ 2 * (N ^ 3 - 2 * N ^ 2 + 5 * N - 4) := by
-      nlinarith [hweak, hlo, hden_pos]
-    exact (div_lt_iff₀ hden_pos).mpr hmul
+              (N ^ 3 - 2 * N ^ 2 + 5 * N - 4)) / N ^ 2 := by
+      field_simp [hN2ne]
+    rw [hL]
+    have hdiv :
+        (((314:ℝ)/100)^2 *
+            (1 - ((315:ℝ)/100)^2 / (3 * N ^ 2)) *
+            (N ^ 3 - 2 * N ^ 2 + 5 * N - 4)) / N ^ 2 >
+          ((9 * N - 12) * N ^ 2) / N ^ 2 :=
+      div_lt_div_of_pos_right hkey' hN2pos
+    have hR : ((9 * N - 12) * N ^ 2) / N ^ 2 = 9 * N - 12 := by
+      field_simp [hN2ne]
+    rwa [hR] at hdiv
+  have hmul :
+      9 * N - 12 < s0lo ^ 2 * (N ^ 3 - 2 * N ^ 2 + 5 * N - 4) := by
+    nlinarith [hweak, hlo, hden_pos]
+  exact (div_lt_iff₀ hden_pos).mpr hmul
+
+theorem one_lt_CoherenceConstantSq_of_six_le (d : ℕ) (hd : 6 ≤ d) : 1 < CoherenceConstantSq d := by
+  have hd2 : 2 ≤ d := by omega
+  set N := (d : ℝ) + 1
+  have hN : (7:ℝ) ≤ N := by
+    have : (6:ℝ) ≤ d := by exact_mod_cast hd
+    linarith
+  have hNpos : 0 < N := by positivity
+  have hcos_ub := cos_sq_bound_of_seven_le N hN
+  set s0lo := ((314:ℝ)/100 / N) * (1 - ((315:ℝ)/100 / N)^2 / 6)
+  have hcos_lt : cos (π / N) ^ 2 < 1 - s0lo ^ 2 := by
+    simpa [s0lo] using hcos_ub
+  have hs0_gt : s0lo ^ 2 > 1 - thrCoherenceConstant d :=
+    sq_sinLowerBound_gt_one_sub_thr d hd
   have hcos_thr : cos (π / N) ^ 2 < thrCoherenceConstant d := by
     have : 1 - s0lo ^ 2 < thrCoherenceConstant d := by linarith [hs0_gt]
     linarith [hcos_lt]
