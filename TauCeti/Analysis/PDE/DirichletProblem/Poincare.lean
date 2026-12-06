@@ -21,7 +21,7 @@ also gives the solution with prescribed Sobolev boundary values.
 
 ## The Poisson problem
 
-Specialising to `a = 1`, `b = 0`, `c = 0` on a ball gives
+Specialising to `a = 1`, `b = 0`, `c = 0` on a domain contained in a ball gives
 `TauCeti.PDE.existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball`: the Poisson problem
 `-Δu = f` in `Ω`, `u = 0` on `∂Ω`, has a unique weak solution whenever `Ω` is contained in a
 ball. Unfolded through `TauCeti.PDE.isWeakSolutionDirichlet_one_zero_zero_iff` the variational
@@ -29,12 +29,24 @@ equation reads `∫_Ω ∇v · ∇u = ∫_Ω f v`, the classical weak form of Po
 
 ## Main results
 
-* `TauCeti.PDE.UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_subset_slab` and
-  `TauCeti.PDE.UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_subset_ball` give
-  existence and uniqueness under the geometric hypotheses that make the energy form coercive.
-* `TauCeti.PDE.existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball`: the Poisson
-  problem `-Δu = f` on a ball-contained domain.
-* `TauCeti.PDE.exists_isCoercive_laplacian_of_isBounded`: the energy form of `-Δ` is coercive on
+All names below are relative to `TauCeti.PDE`.
+
+* `UniformlyEllipticOn.isCoercive_energyFormH1L0_of_subset_ball` gives coercivity on `H¹₀(Ω)`
+  when `Ω ⊆ B(z, R)` and `2βR < λ`.
+* `UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_subset_slab` and
+  `UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_subset_ball` give the unique
+  zero-boundary weak solution for square-integrable forcing on the respective domains.
+* `UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball`
+  gives the unique solution with prescribed Sobolev boundary values and `H⁻¹` forcing on a domain
+  contained in a ball.
+* `UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_isBounded`
+  solves `-div(a ∇u) + c u = f - div G` on a bounded domain with `c ≥ 0`, square-integrable
+  `f` and `G`, and prescribed boundary values `u - g ∈ H¹₀(Ω)`.
+* `existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball` gives the unique weak solution
+  to the zero-boundary Poisson problem on a domain contained in a ball.
+* `exists_energyFormH1_eq_integral_of_subset_ball` gives the Poisson solution in integral form,
+  tested against every `v ∈ H¹₀(Ω)`.
+* `exists_isCoercive_laplacian_of_isBounded` gives coercivity of the Laplacian energy form on
   `H¹₀(Ω)` for every bounded `Ω`.
 
 ## References

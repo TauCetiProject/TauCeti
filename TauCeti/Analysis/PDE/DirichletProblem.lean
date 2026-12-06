@@ -50,16 +50,18 @@ Lax--Milgram needs `IsCoercive`, that is `∃ C > 0, ∀ u, C‖u‖‖u‖ ≤ 
 file supplies exactly such diagonal lower bounds without packaging them.
 `TauCeti.PDE.isCoercive_energyFormH1L0` packages such a bound as coercivity.
 
-This file obtains coercivity from a lower bound `δ` on the potential. When the drift bound `β`
-satisfies `β² < 4λδ`, one can choose `0 < ε < λ` with `β² < 4εδ`. This gives the coercivity
-constant `min (λ - ε) (δ - β²/(4ε))` on any open domain, including all of Euclidean space.
-The resulting existence and uniqueness theorem
-`TauCeti.PDE.UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_mass_lower_bound`
-therefore needs no geometric or Poincaré hypothesis.
+On any open domain, a lower bound `δ` on the potential can absorb the drift. When the drift
+bound `β` satisfies `β² < 4λδ`, one can choose `0 < ε < λ` with `β² < 4εδ`. This gives the
+coercivity constant `min (λ - ε) (δ - β²/(4ε))`, even on all of Euclidean space, in
+`TauCeti.PDE.UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_mass_lower_bound`.
 
-See `TauCeti/Analysis/PDE/DirichletProblem/Poincare.lean` for the cases where the width of a
-containing slab or the diameter of a containing ball supplies the Poincaré constant, and for
-the Poisson problem on domains contained in a ball. When coercivity is unavailable, see
+When the domain is a ball `B(x₀, ρ)`, its radius gives the Poincaré bound
+`‖v‖_{L²} ≤ ρ ‖∇v‖_{L²}` on `H¹₀(B(x₀, ρ))`. For nonnegative potential and `2βρ ≤ λ`,
+`TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_ball` uses this bound
+to solve the problem for every `H⁻¹` forcing.
+
+For domains contained in a slab or a ball, and for the bounded-domain and Poisson applications,
+see `TauCeti/Analysis/PDE/DirichletProblem/Poincare.lean`. When coercivity is unavailable, see
 `TauCeti/Analysis/PDE/FredholmAlternative.lean` for the Fredholm alternative.
 
 ## Prescribed boundary values
