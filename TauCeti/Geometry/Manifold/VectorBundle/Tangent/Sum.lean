@@ -31,8 +31,10 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace H M']
   [IsManifold I 1 M] [IsManifold I 1 M']
 
+-- Simplify the summand before `tangentBundleCore_coordChange` expands the coordinates.
 /-- The tangent coordinate changes of a disjoint union `M ⊕ M'` between charts at points of `M`
 are those of `M`. -/
+@[simp↓]
 theorem tangentCoordChange_sumInl (x y z : M) :
     tangentCoordChange I (Sum.inl x : M ⊕ M') (Sum.inl y) (Sum.inl z) =
       tangentCoordChange I x y z := by
@@ -43,6 +45,7 @@ theorem tangentCoordChange_sumInl (x y z : M) :
 
 /-- The tangent coordinate changes of a disjoint union `M ⊕ M'` between charts at points of `M'`
 are those of `M'`. -/
+@[simp↓]
 theorem tangentCoordChange_sumInr (x y z : M') :
     tangentCoordChange I (Sum.inr x : M ⊕ M') (Sum.inr y) (Sum.inr z) =
       tangentCoordChange I x y z := by
