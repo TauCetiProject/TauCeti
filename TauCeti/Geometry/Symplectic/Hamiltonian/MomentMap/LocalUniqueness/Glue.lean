@@ -58,6 +58,9 @@ stabilizers, and comparing two local isomorphisms there needs the local models o
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hasFDerivAt_eqOn_comp_momentTwist`: two local
   isomorphisms of a symplectic toric manifold differ by a moment twist by a gradient over a
   star-convex open subset of the interior of the polytope.
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_eqOn_eqOn_of_eqOn_inter`: two maps which
+  are local isomorphisms over open sets `P` and `Q` of `𝔤*` and agree over `P ∩ Q` glue to a local
+  isomorphism over `P ∪ Q`.
 * `exists_gluing_of_inter_subset_interior_convexHull_range`, in the namespace
   `TauCeti.SmoothTwoForm.HamiltonianTorusData`: two local isomorphisms whose overlap is a
   star-convex subset of the interior of the polytope glue to one over a neighbourhood of any
@@ -209,7 +212,7 @@ omit [I.Boundaryless] [T2Space G] [IsTopologicalGroup G] [CompactSpace G] [Preco
 /-- Two maps `Φ₁` and `Φ₂` which are smooth, pull `σ₂` back to `σ₁`, commute with the action and
 intertwine the moment maps over open sets `P` and `Q` of `𝔤*`, and agree over `P ∩ Q`, glue to a
 map with these properties over `P ∪ Q`, equal to `Φ₁` over `P` and to `Φ₂` over `Q \ P`. -/
-private theorem exists_eqOn_eqOn_of_eqOn_inter (h₁ : σ₁.HamiltonianTorusData μ₁)
+theorem exists_eqOn_eqOn_of_eqOn_inter (h₁ : σ₁.HamiltonianTorusData μ₁)
     {P Q : Set (StrongDual ℝ E)} (hP : IsOpen P) {Φ₁ Φ₂ : M₁ → M₂}
     (hΦ₁ : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ P →
       ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ Φ₁ x ∧
@@ -352,9 +355,8 @@ theorem exists_gluing_of_inter_subset_interior_convexHull_range
     fun x hx ↦ (hΘ x hx).1, fun x hx ↦ (hΘ x hx).2.1, fun x hx ↦ (hΘ x hx).2.2.1,
     fun x hx ↦ (hΘ x hx).2.2.2, hΘA, fun x hx ↦ ?_⟩
   -- Off `cl A'` and off `D`, `Θ = Ψ ∘ T` and `T` is the identity.
-  rw [hΘB ⟨hx.1.1, fun h ↦ hx.1.2 (subset_closure h)⟩, comp_apply, hTapp, hk'D _ hx.2]
-  exact congrArg Ψ ((congrArg (· • x) (mulInvariantExp_zero (I := I) (G := G))).trans
-    (one_smul G x))
+  rw [hΘB ⟨hx.1.1, fun h ↦ hx.1.2 (subset_closure h)⟩, comp_apply]
+  exact congrArg Ψ (momentTwist_apply_of_eq_zero (hk'D _ hx.2))
 
 end SmoothTwoForm.HamiltonianTorusData
 
