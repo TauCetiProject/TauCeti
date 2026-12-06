@@ -141,16 +141,11 @@ theorem pairOfPantsContinuationAlmostComplex_positiveEndChart_eq_innerEndStructu
     rw [positiveEndChart_mk, equivRealProdCLM_symm_endChart]
   have hre : q.endSign * (q.endCoord (equivRealProdCLM.symm (positiveEndChart q (s, t)))).re = s :=
     by rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
-  obtain ⟨k, hk⟩ := q.exists_endCoord_cylindricalEndLift z
-  have him : (q.endCoord (equivRealProdCLM.symm (positiveEndChart q (s, t)))).im =
-      q.endSign * t + k := by
-    rw [hw, hk]
-    simp [hz, Complex.equivRealProdCLM_symm_apply]
   rw [h₀.pairOfPantsContinuationAlmostComplex_eq_innerEndStructure J₁ J₂ hJ₁ hJ₂
     (by dsimp only; rw [hre]; exact hζ) (by dsimp only; rw [hre]; exact hζL)]
   dsimp only
-  rw [him]
-  simpa using hJ₁p.int_mul k (q.endSign * t)
+  rw [hw, apply_im_endCoord_cylindricalEndLift hJ₁p]
+  simp [hz, Complex.equivRealProdCLM_symm_apply]
 
 variable {G H : Puncture → ℝ → M → ℝ}
 
