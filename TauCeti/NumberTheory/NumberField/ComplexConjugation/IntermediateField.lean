@@ -49,7 +49,7 @@ theorem restrictConj_symm : (K.restrictConj hK).symm = K.restrictConj hK :=
   AlgEquiv.ext fun x ↦ (K.restrictConj hK).symm_apply_eq.mpr (by simp)
 
 /-- A ring endomorphism commuting with conjugation on generators commutes on their field. -/
-theorem map_conj_of_mem_adjoin (σ : ℂ →+* ℂ) {S : Set ℂ}
+theorem apply_conj_eq_conj_apply_of_mem_adjoin (σ : ℂ →+* ℂ) {S : Set ℂ}
     (hS : ∀ s ∈ S, σ (conj s) = conj (σ s)) {x : ℂ} (hx : x ∈ adjoin ℚ S) :
     σ (conj x) = conj (σ x) := by
   let s := σ.toRatAlgHom

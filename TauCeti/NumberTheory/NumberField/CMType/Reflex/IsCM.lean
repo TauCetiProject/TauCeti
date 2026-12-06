@@ -88,7 +88,7 @@ trace both `σ ∘ ι` and `ι ∘ σ` give the type trace of `σ(ιΦ) = ι(σ�
 theorem apply_conj_eq_conj_apply [StarCompCommute E] (Φ : CMType E) (σ : RingAut ℂ) {x : ℂ}
     (hx : x ∈ Φ.reflexField) : σ (conj x) = conj (σ x) := by
   rw [Φ.reflexField_def] at hx
-  refine IntermediateField.map_conj_of_mem_adjoin σ.toRingHom ?_ hx
+  refine IntermediateField.apply_conj_eq_conj_apply_of_mem_adjoin σ.toRingHom ?_ hx
   rintro _ ⟨a, rfl⟩
   simpa using (congrArg (typeTrace · a) (star_smul σ Φ)).symm
 

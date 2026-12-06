@@ -14,21 +14,22 @@ import TauCeti.NumberTheory.ModularForms.Newforms.Embedding.SelfDual
 /-!
 # Totally real and CM coefficient fields of newforms
 
-If `g` is the conjugate of `f` by a ring homomorphism `σ : ℂ →+* ℂ`, then `g.conj` is the
-conjugate of `f.conj` by `σ`. At the good primes this follows from the Petersson adjoint
-formula and transport of the nebentypus. Strong multiplicity one gives the identity of
-newforms and hence the identity on all Fourier coefficients, including at the bad primes.
+Every ring endomorphism of ℂ commutes with complex conjugation on the Fourier coefficients of
+a newform (`apply_conj_qExpansion_coeff_eq_conj_apply`) and on the field they generate
+(`apply_conj_eq_conj_apply_of_mem_coefficientField`). The coefficient identity uses the
+compatibility of the dual with transport from `Newform.eq_conj_of_qExpansion_coeff_eq_map`.
 
-It follows that complex conjugation on the coefficient field of `f` acts as complex
-conjugation under every embedding into `ℂ`. The coefficient field is totally real exactly
-when `f` is self-dual and is CM exactly when `f` is not self-dual.
+Under every complex embedding of the coefficient field, its canonical involution acts as complex
+conjugation (`isConj_coefficientFieldConj`). Thus the coefficient field is totally real exactly
+when the newform is self-dual (`isTotallyReal_coefficientField_iff`) and is CM exactly when
+the newform is not self-dual (`isCMField_coefficientField_iff`).
 
 ## Provenance
 
 David Kurniadi Angdinata proved commutation for automorphisms of ℂ and both signature
 criteria in [LeanBridge](https://github.com/CBirkbeck/LeanBridge/blob/ac7c63720660d7eb627d0436dbf087afd2a1bf5a/LeanBridge/ForMathlib/NumberTheory/ModularForms/Newform/CoefficientFieldCM.lean#L144-L230)
 (Apache-2.0). Xiangmiao Yin adapted the criteria to Tau Ceti and proved commutation for
-arbitrary ring endomorphisms of ℂ using conjugate newforms and strong multiplicity one.
+arbitrary ring endomorphisms of ℂ.
 
 ## References
 
@@ -46,7 +47,7 @@ variable {N : ℕ} [NeZero N] {k : ℤ} (f : Newform N k)
 
 /-- Every ring endomorphism of `ℂ` commutes with complex conjugation on all Fourier coefficients
 of a newform. -/
-theorem map_conj_qExpansion_coeff (σ : ℂ →+* ℂ) (n : ℕ) :
+theorem apply_conj_qExpansion_coeff_eq_conj_apply (σ : ℂ →+* ℂ) (n : ℕ) :
     σ (conj ((qExpansion 1 f.toCuspForm).coeff n)) =
       conj (σ ((qExpansion 1 f.toCuspForm).coeff n)) := by
   obtain rfl | hn := n.eq_zero_or_pos
@@ -64,19 +65,19 @@ theorem map_conj_qExpansion_coeff (σ : ℂ →+* ℂ) (n : ℕ) :
 
 /-- Every ring endomorphism of `ℂ` commutes with complex conjugation on the coefficient field
 of a newform. -/
-theorem map_conj_of_mem_coefficientField (σ : ℂ →+* ℂ) {x : ℂ}
+theorem apply_conj_eq_conj_apply_of_mem_coefficientField (σ : ℂ →+* ℂ) {x : ℂ}
     (hx : x ∈ CoefficientField f) : σ (conj x) = conj (σ x) := by
   rw [CoefficientField_def] at hx
-  refine IntermediateField.map_conj_of_mem_adjoin σ ?_ hx
+  refine IntermediateField.apply_conj_eq_conj_apply_of_mem_adjoin σ ?_ hx
   rintro _ ⟨n, rfl⟩
-  exact f.map_conj_qExpansion_coeff σ n
+  exact f.apply_conj_qExpansion_coeff_eq_conj_apply σ n
 
 /-- Under every embedding of the coefficient field into `ℂ`, its canonical involution acts as
 complex conjugation. -/
 theorem isConj_coefficientFieldConj (φ : CoefficientField f →+* ℂ) :
     IsConj φ f.coefficientFieldConj :=
   (CoefficientField f).isConj_of_forall_map_conj f.coe_coefficientFieldConj_apply
-    (fun σ _ hx ↦ f.map_conj_of_mem_coefficientField σ.toRingHom hx) φ
+    (fun σ _ hx ↦ f.apply_conj_eq_conj_apply_of_mem_coefficientField σ.toRingHom hx) φ
 
 /-- The coefficient field is totally real exactly when the newform is self-dual. -/
 theorem isTotallyReal_coefficientField_iff :
