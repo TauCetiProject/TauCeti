@@ -58,9 +58,9 @@ theorem commute_resolvent_iff_forall_commute_spectralPVM_proj
       have hBPA : B.Intertwines B ((A.spectralPVM hA).proj E hE) :=
         (hB.intertwines_iff_forall_commute_spectralPVM_proj _).mpr
           (fun F hF ↦ (h E hE F hF).symm)
-      simpa only [ContinuousLinearMap.mul_def] using
+      simpa only [Commute, SemiconjBy, ContinuousLinearMap.mul_def] using
         (LinearPMap.intertwines_iff_comp_resolvent_eq hw hw).mp hBPA
-    simpa only [ContinuousLinearMap.mul_def] using
+    simpa only [Commute, SemiconjBy, ContinuousLinearMap.mul_def] using
       ((LinearPMap.intertwines_iff_comp_resolvent_eq hz hz).mp hAR).symm
 
 end IsSelfAdjoint
