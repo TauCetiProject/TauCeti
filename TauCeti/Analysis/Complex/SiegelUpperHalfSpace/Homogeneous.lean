@@ -39,11 +39,11 @@ therefore the group `Sp_{2g}(ℝ) ∩ O(2g)` of orthogonal symplectic matrices
 (`TauCeti.SiegelUpperHalfSpace.map_subtype_stabilizer_basePoint`), a maximal compact subgroup of
 `Sp_{2g}(ℝ)` (`TauCeti.GLSymplectic.maximal_isCompact_unitarySubgroup`).
 
+The base point, the action of `Sp_{2g}(ℝ)` and the fixed-point condition at `i·1` are in
+`TauCeti.Analysis.Complex.SiegelUpperHalfSpace`.
+
 ## Main definitions
 
-* `TauCeti.SiegelUpperHalfSpace.basePoint`: the base point `i·1` of `H_g`.
-* The instance `MulAction (TauCeti.GLSymplectic (Fin g) ℝ) (TauCeti.SiegelUpperHalfSpace g)`, with
-  `TauCeti.SiegelUpperHalfSpace.coe_GLSymplectic_smul`.
 * `TauCeti.SiegelUpperHalfSpace.stabilizerBasePointEquiv`: the stabilizer of `i·1` in
   `Sp_{2g}(ℝ)` is isomorphic to `U(g)` through `k ↦ j(k, i·1)`.
 
@@ -52,8 +52,6 @@ therefore the group `Sp_{2g}(ℝ) ∩ O(2g)` of orthogonal symplectic matrices
 * `TauCeti.SiegelUpperHalfSpace.exists_smul_basePoint_eq`: every point of `H_g` is `γ · (i·1)`
   for some `γ ∈ Sp_{2g}(ℝ)`; the `MulAction.IsPretransitive` instances for `Sp_{2g}(ℝ)` and
   `GSp⁺_{2g}(ℝ)` follow.
-* `TauCeti.siegelAction_I_smul_one_eq_iff`: a real block matrix with invertible automorphy factor
-  at `i·1` fixes `i·1` exactly when `D = A` and `C = -B`.
 * `TauCeti.SiegelUpperHalfSpace.mem_stabilizer_basePoint_iff`: the stabilizer of `i·1` in
   `Sp_{2g}(ℝ)` consists of the matrices `[[A, B], [-B, A]]`.
 * `TauCeti.SiegelUpperHalfSpace.siegelFactor_basePoint_mem_unitaryGroup`: on the stabilizer, the
@@ -77,21 +75,9 @@ namespace TauCeti
 
 variable {g : ℕ}
 
-/-! ### The automorphy factor at `i·1` and its fixed-point condition -/
+/-! ### The realified automorphy factor at `i·1` -/
 
 section BasePoint
-
-/-- The numerator of the action at `i·1` is `A i + B`. -/
-theorem siegelNumerator_I_smul_one (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ) :
-    siegelNumerator M (I • 1) =
-      I • M.toBlocks₁₁.map ((↑) : ℝ → ℂ) + M.toBlocks₁₂.map ((↑) : ℝ → ℂ) := by
-  rw [siegelNumerator_def, Matrix.mul_smul, Matrix.mul_one, toBlocks₁₁_map, toBlocks₁₂_map]
-
-/-- The automorphy factor at `i·1` is `j(M, i·1) = C i + D`. -/
-theorem siegelFactor_I_smul_one (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ) :
-    siegelFactor M (I • 1) =
-      I • M.toBlocks₂₁.map ((↑) : ℝ → ℂ) + M.toBlocks₂₂.map ((↑) : ℝ → ℂ) := by
-  rw [siegelFactor_def, Matrix.mul_smul, Matrix.mul_one, toBlocks₂₁_map, toBlocks₂₂_map]
 
 /-- **The realification of the automorphy factor at `i·1`.** The real and imaginary parts of
 `j(M, i·1) = C i + D` are `D` and `C`, so its realification is `[[D, -C], [C, D]]`. -/
@@ -100,77 +86,9 @@ theorem realify_siegelFactor_I_smul_one (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕
       fromBlocks M.toBlocks₂₂ (-M.toBlocks₂₁) M.toBlocks₂₁ M.toBlocks₂₂ := by
   ext (i | i) (j | j) <;> simp [siegelFactor_I_smul_one]
 
-/-- **The fixed-point condition at `i·1`.** A real block matrix `M = [[A, B], [C, D]]` whose
-automorphy factor `C i + D` is invertible fixes `i·1` exactly when `D = A` and `C = -B`. -/
-theorem siegelAction_I_smul_one_eq_iff {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ}
-    (hM : IsUnit (siegelFactor M (I • 1)).det) :
-    siegelAction M (I • 1) = I • 1 ↔
-      M.toBlocks₂₂ = M.toBlocks₁₁ ∧ M.toBlocks₂₁ = -M.toBlocks₁₂ := by
-  -- `P Q⁻¹ = i·1` means `P = i Q`, that is `A i + B = -C + D i`; compare real and imaginary parts.
-  have hfix : siegelAction M (I • 1) = I • 1 ↔
-      siegelNumerator M (I • 1) = I • siegelFactor M (I • 1) := by
-    rw [siegelAction_def]
-    constructor
-    · intro h
-      calc siegelNumerator M (I • 1)
-          = siegelNumerator M (I • 1) * (siegelFactor M (I • 1))⁻¹ * siegelFactor M (I • 1) :=
-            (nonsing_inv_mul_cancel_right _ _ hM).symm
-        _ = I • siegelFactor M (I • 1) := by rw [h, Matrix.smul_mul, Matrix.one_mul]
-    · intro h
-      rw [h, Matrix.smul_mul, mul_nonsing_inv _ hM]
-  rw [hfix, siegelNumerator_I_smul_one, siegelFactor_I_smul_one]
-  simp only [← Matrix.ext_iff, ← forall_and]
-  refine forall_congr' fun i ↦ forall_congr' fun j ↦ ?_
-  simp only [Complex.ext_iff, Matrix.add_apply, Matrix.smul_apply, map_apply, smul_eq_mul,
-    add_re, add_im, mul_re, mul_im, I_re, I_im, ofReal_re, ofReal_im, Matrix.neg_apply]
-  constructor
-  · rintro ⟨h₁, h₂⟩
-    exact ⟨by linarith, by linarith⟩
-  · rintro ⟨h₁, h₂⟩
-    exact ⟨by linarith, by linarith⟩
-
 end BasePoint
 
 namespace SiegelUpperHalfSpace
-
-/-! ### The base point -/
-
-/-- The matrix `i·1` lies in the Siegel upper half space: it is symmetric with imaginary part
-`1`. -/
-theorem I_smul_one_mem : I • (1 : Matrix (Fin g) (Fin g) ℂ) ∈ SiegelUpperHalfSpace g := by
-  have him : (I • (1 : Matrix (Fin g) (Fin g) ℂ)).map Complex.im = 1 := by
-    ext i j
-    by_cases h : i = j <;> simp [h, Matrix.one_apply]
-  exact mem_siegelUpperHalfSpace_iff.2 ⟨by simp, him ▸ PosDef.one⟩
-
-/-- The **base point** `i·1` of the Siegel upper half space. -/
-def basePoint : SiegelUpperHalfSpace g :=
-  ⟨I • 1, I_smul_one_mem⟩
-
-@[simp]
-theorem coe_basePoint :
-    ((basePoint : SiegelUpperHalfSpace g) : Matrix (Fin g) (Fin g) ℂ) = I • 1 :=
-  (rfl)
-
-/-! ### The action of the real symplectic group -/
-
-/-- The real symplectic group `Sp_{2g}(ℝ)` acts on the Siegel upper half space through its
-inclusion in `GSp⁺_{2g}(ℝ)`, by `γ · Ω = (A Ω + B) (C Ω + D)⁻¹`. -/
-noncomputable instance : MulAction (GLSymplectic (Fin g) ℝ) (SiegelUpperHalfSpace g) :=
-  MulAction.compHom _ (Subgroup.inclusion (GSpPos.GLSymplectic_le_GSpPos (Fin g) ℝ))
-
-/-- An element of `Sp_{2g}(ℝ)` acts as its image in `GSp⁺_{2g}(ℝ)`. -/
-@[simp]
-theorem inclusion_smul (γ : GLSymplectic (Fin g) ℝ) (Ω : SiegelUpperHalfSpace g) :
-    Subgroup.inclusion (GSpPos.GLSymplectic_le_GSpPos (Fin g) ℝ) γ • Ω = γ • Ω :=
-  (rfl)
-
-/-- The underlying matrix of `γ · Ω`, for `γ ∈ Sp_{2g}(ℝ)`, is `(A Ω + B) (C Ω + D)⁻¹`. -/
-@[simp]
-theorem coe_GLSymplectic_smul (γ : GLSymplectic (Fin g) ℝ) (Ω : SiegelUpperHalfSpace g) :
-    ((γ • Ω : SiegelUpperHalfSpace g) : Matrix (Fin g) (Fin g) ℂ) =
-      siegelAction (γ : GL (Fin g ⊕ Fin g) ℝ) Ω :=
-  (rfl)
 
 /-! ### Transitivity -/
 
@@ -213,9 +131,11 @@ theorem mem_stabilizer_basePoint_iff {k : GLSymplectic (Fin g) ℝ} :
           ((k : GL (Fin g ⊕ Fin g) ℝ) : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ).toBlocks₁₁ ∧
         ((k : GL (Fin g ⊕ Fin g) ℝ) : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ).toBlocks₂₁ =
           -((k : GL (Fin g ⊕ Fin g) ℝ) : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ).toBlocks₁₂ := by
+  have hk := SiegelUpperHalfSpace.isUnit_det_siegelFactor
+    (Subgroup.inclusion (GSpPos.GLSymplectic_le_GSpPos (Fin g) ℝ) k) basePoint
+  rw [coe_basePoint] at hk
   rw [MulAction.mem_stabilizer_iff, Subtype.ext_iff, coe_GLSymplectic_smul, coe_basePoint]
-  exact siegelAction_I_smul_one_eq_iff (SiegelUpperHalfSpace.isUnit_det_siegelFactor
-    (Subgroup.inclusion (GSpPos.GLSymplectic_le_GSpPos (Fin g) ℝ) k) basePoint)
+  exact siegelAction_I_smul_one_eq_iff hk
 
 variable {k : GLSymplectic (Fin g) ℝ}
 
@@ -239,15 +159,8 @@ theorem siegelFactor_basePoint_mem_unitaryGroup
     ← GLSymplectic.mem_iff_mem_symplecticGroup]
   exact k.property
 
-/-- The realification of a unitary matrix lies in `Sp_{2g}(ℝ)`. -/
-private theorem realify_toUnits_mem (u : unitaryGroup (Fin g) ℂ) :
-    GeneralLinearGroup.realify (Fin g) ℂ (Unitary.toUnits u) ∈ GLSymplectic (Fin g) ℝ := by
-  rw [GLSymplectic.mem_iff_mem_symplecticGroup, GeneralLinearGroup.coe_realify,
-    Unitary.val_toUnits_apply, realify_mem_symplecticGroup_iff]
-  exact u.property
-
 /-- The automorphy factor at `i·1` of the realification of a matrix is that matrix. -/
-private theorem siegelFactor_realify_I_smul_one (u : Matrix (Fin g) (Fin g) ℂ) :
+theorem siegelFactor_realify_I_smul_one (u : Matrix (Fin g) (Fin g) ℂ) :
     siegelFactor u.realify (I • 1) = u := by
   ext i j
   apply Complex.ext <;> simp [siegelFactor_I_smul_one, toBlocks₂₁, toBlocks₂₂]
@@ -260,7 +173,8 @@ noncomputable def stabilizerBasePointEquiv :
       unitaryGroup (Fin g) ℂ where
   toFun k := ⟨siegelFactor ((k : GLSymplectic (Fin g) ℝ) : GL (Fin g ⊕ Fin g) ℝ) (I • 1),
     siegelFactor_basePoint_mem_unitaryGroup k.property⟩
-  invFun u := ⟨⟨GeneralLinearGroup.realify (Fin g) ℂ (Unitary.toUnits u), realify_toUnits_mem u⟩, by
+  invFun u := ⟨⟨GeneralLinearGroup.realify (Fin g) ℂ (Unitary.toUnits u),
+    (GeneralLinearGroup.range_realify_comp_toUnits.le ⟨u, rfl⟩).1⟩, by
     rw [mem_stabilizer_basePoint_iff]
     refine ⟨?_, ?_⟩ <;> ext i j <;> simp [toBlocks₁₁, toBlocks₁₂, toBlocks₂₁, toBlocks₂₂]⟩
   left_inv k := by
@@ -307,7 +221,7 @@ theorem map_subtype_stabilizer_basePoint :
   constructor
   · rintro ⟨k, hk, rfl⟩
     exact ⟨stabilizerBasePointEquiv ⟨k, hk⟩, Units.ext <| by
-      simp [realify_siegelFactor_basePoint hk]⟩
+      simpa using realify_siegelFactor_basePoint hk⟩
   · rintro ⟨u, rfl⟩
     exact ⟨stabilizerBasePointEquiv.symm u, (stabilizerBasePointEquiv.symm u).property,
       Units.ext <| by simp⟩
