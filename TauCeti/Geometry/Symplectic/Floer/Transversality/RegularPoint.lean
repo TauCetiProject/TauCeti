@@ -339,10 +339,11 @@ theorem hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub_eq [FiniteDimensional �
   -- vectors `a` and `A a` are independent.
   let Jc : AlmostComplexStructure V :=
     ⟨(A : V →ₗ[ℝ] V), LinearMap.ext fun v ↦ by simpa using congr($hA v)⟩
+  -- `Jc` applies `A`, through the coercions to linear maps.
+  have hJc (v : V) : Jc v = A v := rfl
   have hkey : m • a + (1 - l) • Jc a = 0 := by
     rw [hb, hc, add_sub_cancel_right] at hΔ
-    change m • a + (1 - l) • A a = 0
-    rw [hΔ, ← map_smul A, ← map_add, show l • a - a + (1 - l) • a = 0 by module, map_zero]
+    rw [hJc, hΔ, ← map_smul A, ← map_add, show l • a - a + (1 - l) • a = 0 by module, map_zero]
   obtain ⟨hm, hl⟩ := LinearIndependent.pair_iff.1 (Jc.linearIndependent_pair hd) _ _ hkey
   -- Hence `φ'` sends `(1, 0)` to `1` and `(0, 1)` to `0`.
   convert hφ' using 1
