@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.PDE.Ellipticity.Integral
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
 import TauCeti.Analysis.Sobolev.W1p.Convex
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
@@ -350,7 +351,8 @@ theorem exists_wkp_forcing_energyFormH1_principal_eq_of_wkp_top
     Filter.eventually_all.2 hB, hN, hC] with x h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
   rw [h₁, Pi.sub_apply, h₂, Pi.sub_apply, h₃, h₇, hval, h₈,
     ← e.sum_inner_mul_inner (b x) (W1p.gradient u x)]
-  simp only [h₅, h₄, h₆, e, EuclideanSpace.inner_basisFun_real, mul_comm]
+  simp only [h₅, h₄, h₆, e, EuclideanSpace.inner_basisFun_real]
+  simp only [mul_comm (WithLp.ofLp (b x) _), mul_comm (c x)]
 
 /-! ### Interior `H^{k+2}` regularity -/
 

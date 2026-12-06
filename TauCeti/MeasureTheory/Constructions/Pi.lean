@@ -95,7 +95,8 @@ the product measure to `(μ 0 ⊗ μ 2) ⊗ (μ 1 ⊗ μ 3)`.
 
 **Nonzero products.** A finite product of nonzero σ-finite measures is nonzero, since its total
 mass is the product of the nonzero total masses of the factors. Mathlib has no such `NeZero`
-instance for `Measure.pi`.
+instance for `Measure.pi`. Likewise a finite product of measures that are each zero or a
+probability measure is zero or a probability measure.
 
 **Boxes without σ-finiteness.** A finite product measure gives a box `Set.univ.pi s` at most the
 product of the measures of its sides, for arbitrary factors and sides. Mathlib's
@@ -161,6 +162,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   nonzero;
 * `MeasureTheory.Measure.pi_pi_le` — a finite product measure gives a box at most the product of
   the measures of its sides, with no σ-finiteness assumption;
+* `MeasureTheory.Measure.ae_pi_of_ae` — coordinate predicates holding almost everywhere in the
+  factors hold simultaneously almost everywhere under the finite product;
 * `MeasureTheory.Measure.ext_pi` — two finite measures on a finite product that agree on
   measurable boxes are equal;
 * `MeasureTheory.Measure.ext_prod_pi` — two finite measures on `γ × (∀ i, α i)` that agree
@@ -210,6 +213,19 @@ theorem _root_.MeasureTheory.Measure.pi_pi_le {ι : Type*} [Fintype ι] {α : ι
         rw [Measure.pi, toMeasure_apply _ _ (.univ_pi fun i ↦ measurableSet_toMeasurable _ _)]
         exact OuterMeasure.pi_pi_le _ _
     _ = ∏ i, μ i (s i) := by simp_rw [measure_toMeasurable]
+
+/-- Coordinate predicates that hold almost everywhere in their respective factors hold
+simultaneously almost everywhere under the finite product, without σ-finiteness. -/
+theorem _root_.MeasureTheory.Measure.ae_pi_of_ae {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} {p : ∀ i, α i → Prop}
+    (h : ∀ i, ∀ᵐ y ∂μ i, p i y) : ∀ᵐ x ∂Measure.pi μ, ∀ i, p i (x i) := by
+  classical
+  refine Filter.eventually_all.2 fun i => ae_iff.2 ?_
+  have hi : Measure.pi μ (eval i ⁻¹' {y | ¬ p i y}) = 0 := by
+    rw [← univ_pi_update_univ]
+    refine le_antisymm ((Measure.pi_pi_le _ _).trans_eq ?_) bot_le
+    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simpa only [update_self] using ae_iff.1 (h i))
+  exact hi
 
 open Classical in
 /-- One inequality of `measurePreserving_pi_comp_embedding`, for arbitrary factors whose discarded
@@ -715,6 +731,20 @@ instance instNeZeroPi {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Meas
     {μ : ∀ i, Measure (α i)} [∀ i, SigmaFinite (μ i)] [∀ i, NeZero (μ i)] :
     NeZero (Measure.pi μ) :=
   ⟨measure_univ_ne_zero.1 <| by simp [pi_univ, Finset.prod_ne_zero_iff, NeZero.ne]⟩
+
+/-- A finite product of measures that are each zero or a probability measure is zero or a
+probability measure: its total mass is the product of the total masses, each `0` or `1`. -/
+instance instIsZeroOrProbabilityMeasurePi {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)}
+    [∀ i, IsZeroOrProbabilityMeasure (μ i)] : IsZeroOrProbabilityMeasure (Measure.pi μ) := by
+  classical
+  constructor
+  rw [pi_univ]
+  by_cases h : ∃ i, μ i univ = 0
+  · obtain ⟨i, hi⟩ := h
+    exact Or.inl (Finset.prod_eq_zero (Finset.mem_univ i) hi)
+  · exact Or.inr (Finset.prod_eq_one fun i _ ↦
+      (IsZeroOrProbabilityMeasure.measure_univ (μ := μ i)).resolve_left fun hi ↦ h ⟨i, hi⟩)
 
 variable {ι : Type*} [Finite ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
 

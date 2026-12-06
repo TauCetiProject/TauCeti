@@ -120,6 +120,6 @@ theorem isWeakHomotopyEquivalence_desc_restrictPreimage_cyclicDistanceCutCocone
     (fun n ↦ (TauCeti.TopCat.isClosedEmbedding_ι_of_isColimit_of_succ
       (fun k ↦ (cyclicDistanceCutCocone hr hlt hpos.le hδ).isClosedEmbedding_preimageFunctor_map S
         (isClosedEmbedding_cyclicDistanceCutFunctor_map_succ M hpos.le hδ k)) hc n).isEmbedding)
-    (isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone hr hS hpos hlt hδ)
+    ((isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt hδ).restrictPreimage hS)
 
 end TauCeti.Manifold

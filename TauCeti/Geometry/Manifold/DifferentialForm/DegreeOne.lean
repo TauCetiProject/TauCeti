@@ -38,6 +38,8 @@ derivative applies.
   when the corresponding degree-one form does. More generally, a family of linear maps along a map
   `b : N → M` is `C^n` exactly when its family of degree-one forms is
   (`TauCeti.contMDiffAt_sectionAlong_ofSubsingleton_iff`).
+* `TauCeti.RoughForm.contMDiffAt_evalL_iff`: the covectors of a real one-form are `C^n` at a point
+  as a section of the cotangent bundle exactly when the form is.
 * `TauCeti.SmoothBundleForm.degreeOneEquiv`: the linear equivalence between smooth degree-one
   forms and smooth sections of the bundle of fibrewise linear maps.
 * `TauCeti.SmoothBundleForm.tangentIdentity`: the tangent-valued one-form sending a tangent
@@ -140,6 +142,16 @@ theorem contMDiffAt_ofSubsingleton_iff {n : WithTop ℕ∞}
       ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (α x))
         x₀ :=
   contMDiffAt_sectionAlong_ofSubsingleton_iff (b := id)
+
+/-- The covectors `RoughForm.evalL α x` of a real one-form `α` are `C^n` at `x₀` as a section of
+the cotangent bundle exactly when `α` is `C^n` at `x₀`. -/
+theorem RoughForm.contMDiffAt_evalL_iff {n : WithTop ℕ∞} {α : RoughForm I M ℝ 1} {x₀ : M} :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) n (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x (α.evalL x)) x₀ ↔
+      ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) n
+        (fun x ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) x (α x)) x₀ := by
+  simpa using (contMDiffAt_ofSubsingleton_iff (V := Bundle.Trivial M ℝ) (n := n)
+    (α := α.evalL) (x₀ := x₀)).symm
 
 /-- A family of fibrewise linear maps is a `C^n` section of the bundle of linear maps
 `TangentSpace I x →L[ℝ] V x` exactly when the degree-one form it defines is `C^n`. -/
