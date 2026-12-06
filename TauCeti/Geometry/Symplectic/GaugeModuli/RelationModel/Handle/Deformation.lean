@@ -82,9 +82,12 @@ theorem handleOutgoingCocycles_injective (x : relationSet r ζ g)
 /-- A cocycle at the outgoing surface extends over the handle exactly when its variation of the
 last, contractible holonomy vanishes. -/
 theorem range_handleOutgoingCocycles (x : relationSet r ζ g) (C : specialUnitaryGroup (Fin r) ℂ) :
-    Set.range (handleOutgoingCocycles x C) =
-      {w | (w.val (Fin.last g)).2 = 0} := by
+    LinearMap.range (handleOutgoingCocycles x C) =
+      LinearMap.ker ((LinearMap.snd ℝ _ _).comp ((LinearMap.proj (Fin.last g)).comp
+        (surfaceCocycles (handleExtend r ζ g (x, C))).subtype)) := by
   ext w
+  simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.snd_apply, LinearMap.proj_apply,
+    Submodule.subtype_apply]
   constructor
   · rintro ⟨v, rfl⟩
     simp

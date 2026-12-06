@@ -420,6 +420,13 @@ noncomputable def surfaceCoboundary (x : relationSet r ζ g) :
 theorem coe_surfaceCoboundary_apply (x : relationSet r ζ g) (Y : specialUnitaryLieAlgebra (Fin r)) :
     (surfaceCoboundary x Y).val = commutatorProductCoboundary x.val Y := (rfl)
 
+/-- Surface coboundaries are the infinitesimal conjugations inside the surface cocycles. -/
+theorem range_surfaceCoboundary (x : relationSet r ζ g) :
+    LinearMap.range (surfaceCoboundary x) =
+      (LinearMap.range (commutatorProductCoboundary x.val)).comap
+        (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x.val)).subtype :=
+  LinearMap.range_codRestrict _ _ _
+
 /-- First deformation cohomology of a surface tuple, cocycles modulo infinitesimal conjugation. -/
 abbrev SurfaceH1 (x : relationSet r ζ g) :=
   surfaceCocycles x ⧸ LinearMap.range (surfaceCoboundary x)
@@ -436,12 +443,8 @@ theorem surfaceCoboundary_injective (hζ : IsPrimitiveRoot ζ r) (x : relationSe
 /-- At a primitive twist, surface deformation cohomology has dimension `(2g - 2)(r² - 1)`. -/
 theorem finrank_surfaceH1 (hζ : IsPrimitiveRoot ζ r) (x : relationSet r ζ g) :
     finrank ℝ (SurfaceH1 x) = (2 * g - 2) * (r * r - 1) := by
-  have hrange : LinearMap.range (surfaceCoboundary x) =
-      (LinearMap.range (commutatorProductCoboundary x.val)).comap
-        (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x.val)).subtype :=
-    LinearMap.range_codRestrict _ _ _
   unfold SurfaceH1
-  rw [hrange]
+  rw [range_surfaceCoboundary]
   exact finrank_ker_quotient_range_commutatorProductCoboundary_of_isPrimitiveRoot hζ x.property
 
 end SpecialUnitaryDeformation
