@@ -165,11 +165,14 @@ theorem podBasis_spec (S : Matrix (Fin Nh) (Fin ns) ℝ) (R : Matrix (Fin Nh) (F
   -- below the rank of `S`, the POD basis is `R⁻¹ Q`
   have hpod : podBasis R S (hN.trans (S.rank_le_width)) = R⁻¹ * Q := by
     ext a j
-    have hσ : (toEuclideanLin (R * S)).singularValues j ≠ 0 := by
+    let i := (Fin.castLE (hN.trans S.rank_le_width) j).cast
+      (finrank_euclideanSpace_fin (𝕜 := ℝ)).symm
+    have hi : (i : ℕ) = j := by simp only [i, Fin.val_cast, Fin.val_castLE]
+    have hσ : (toEuclideanLin (R * S)).singularValues i ≠ 0 := by
       rw [Ne, LinearMap.singularValues_eq_zero_iff_le_finrank_range,
-        ← rank_eq_finrank_range_toEuclideanLin, hrank, not_le]
+        ← rank_eq_finrank_range_toEuclideanLin, hrank, hi, not_le]
       exact j.isLt.trans_le hN
-    rw [podBasis_apply, Matrix.mul_apply, ← hcol _ j rfl hσ]
+    rw [podBasis_apply, Matrix.mul_apply, ← hcol i j hi hσ]
     simp only [mulVec, dotProduct]
   rw [hpod]
   exact inv_mul_isOrthonormal_and_podError_eq S hR hQ hQA

@@ -243,7 +243,7 @@ theorem exists_columns_leftSingularVector (A : Matrix m n 𝕜) {N : ℕ}
         ite_eq_right_iff.2 fun h ↦ absurd ((hcast j).1 h ▸ j.isLt) hiN
   · intro i j hij hσ
     ext a
-    rw [← hw i (Fin.castLE hNm j) hij hσ]
+    rw [← hw i (Fin.castLE hNm j) (hij.trans (Fin.val_castLE hNm j).symm) hσ]
     simp only [Q, of_apply]
 
 /-- The truncated singular value expansion `truncSVD A k` has rank at most `k`. -/
