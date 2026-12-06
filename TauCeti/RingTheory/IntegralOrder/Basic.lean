@@ -155,8 +155,7 @@ theorem isOrder_map_iff [Algebra R F] [IsScalarTower R F E] {E' : Type*} [Ring E
     IsOrder F (Λ.map (e.restrictScalars R : E →ₐ[R] E')) ↔ IsOrder F Λ := by
   have hspan : span F (Λ.map (e.restrictScalars R : E →ₐ[R] E') : Set E') =
       (span F (Λ : Set E)).map (e.toLinearEquiv : E →ₗ[F] E') := by
-    rw [Submodule.map_span, Subalgebra.coe_map]
-    rfl
+    simp [Submodule.map_span]
   rw [isOrder_iff, isOrder_iff, hspan, Submodule.map_eq_top_iff,
     Module.Finite.equiv_iff
       (Λ.equivMapOfInjective (e.restrictScalars R : E →ₐ[R] E') e.injective).toLinearEquiv]
