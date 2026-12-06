@@ -81,20 +81,31 @@ theorem reflTransGen_nonBacktrackingDartAdj_symm_symm {d d' : G.Dart} :
       nonBacktrackingDartAdj_symm_symm.mpr hd
   exact ⟨fun h => by simpa only [Dart.symm_symm] using key h, key⟩
 
-variable [Fintype V] [DecidableRel G.Adj] in
+/-- A dart `c` follows a dart `d` without backtracking exactly when it starts where `d` ends and
+does not end where `d` starts. -/
+theorem nonBacktrackingDartAdj_iff {d c : G.Dart} :
+    G.NonBacktrackingDartAdj d c ↔ d.snd = c.fst ∧ c.snd ≠ d.fst := by
+  refine and_congr_right fun h => not_congr ⟨fun hc => by simp [hc], fun hc => Dart.ext _ _ ?_⟩
+  simp [Prod.ext_iff, ← h, hc]
+
+/-- The dart from the end of a dart `d` to a neighbour `z` other than the start of `d` follows `d`
+without backtracking. -/
+theorem nonBacktrackingDartAdj_mk {d : G.Dart} {z : V} (h : G.Adj d.snd z) (hz : z ≠ d.fst) :
+    G.NonBacktrackingDartAdj d ⟨(d.snd, z), h⟩ :=
+  nonBacktrackingDartAdj_iff.mpr ⟨rfl, hz⟩
+
 /-- A dart has a non-backtracking successor exactly when its end has degree at least `2`. -/
-theorem exists_nonBacktrackingDartAdj_iff {d : G.Dart} :
+theorem exists_nonBacktrackingDartAdj_iff {d : G.Dart} [Fintype (G.neighborSet d.snd)] :
     (∃ c, G.NonBacktrackingDartAdj d c) ↔ 2 ≤ G.degree d.snd := by
   rw [← card_neighborFinset_eq_degree]
   constructor
-  · rintro ⟨c, hdc, hc⟩
-    refine Finset.one_lt_card.mpr ⟨d.fst, by simpa using d.adj.symm, c.snd, by simp [hdc],
-      fun h => hc (Dart.ext _ _ ?_)⟩
-    simp [Prod.ext_iff, ← hdc, h]
+  · rintro ⟨c, hdc⟩
+    obtain ⟨hdc, hc⟩ := nonBacktrackingDartAdj_iff.mp hdc
+    exact Finset.one_lt_card.mpr ⟨d.fst, by simpa using d.adj.symm, c.snd, by simp [hdc],
+      fun h => hc h.symm⟩
   · intro h
     obtain ⟨z, hz, hzd⟩ := Finset.exists_mem_ne h d.fst
-    refine ⟨⟨(d.snd, z), (mem_neighborFinset _ _ _).mp hz⟩, rfl, fun h => hzd ?_⟩
-    simpa using congrArg (·.snd) h
+    exact ⟨_, nonBacktrackingDartAdj_mk ((mem_neighborFinset _ _ _).mp hz) hzd⟩
 
 namespace Walk
 

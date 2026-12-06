@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import TauCeti.Combinatorics.SimpleGraph.Hashimoto
+public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 
 /-!
 # Irreducibility of the Hashimoto matrix
@@ -63,27 +63,8 @@ non-backtracking walk of positive length. -/
 theorem isIrreducible_hashimotoMatrix_iff_transGen [DecidableEq V] {R : Type*} [Ring R]
     [LinearOrder R] [IsOrderedRing R] [Nontrivial R] :
     (G.hashimotoMatrix R).IsIrreducible ↔ ∀ a b, TransGen G.NonBacktrackingDartAdj a b := by
-  have hpos {a b : G.Dart} : 0 < G.hashimotoMatrix R a b ↔ G.NonBacktrackingDartAdj a b := by
-    rw [hashimotoMatrix_apply]
-    split_ifs with h <;> simpa using h
-  have hB (a b : G.Dart) : 0 ≤ G.hashimotoMatrix R a b := by
-    rw [hashimotoMatrix_apply]
-    split_ifs <;> simp
-  let : Quiver G.Dart := toQuiver (G.hashimotoMatrix R)
-  have hpath {a b : G.Dart} (p : Quiver.Path a b) : ReflTransGen G.NonBacktrackingDartAdj a b := by
-    induction p with
-    | nil => rfl
-    | cons _ e ih => exact ih.tail (hpos.mp e.down)
-  rw [isIrreducible_iff, and_iff_right hB, Quiver.isSStronglyConnected_iff]
-  refine forall₂_congr fun a b => ⟨fun ⟨p, hp⟩ => ?_, fun h => ?_⟩
-  · cases p with
-    | nil => simp at hp
-    | cons q e => exact .tail' (hpath q) (hpos.mp e.down)
-  · induction h with
-    | single h => exact ⟨Quiver.Path.nil.cons ⟨hpos.mpr h⟩, by simp⟩
-    | tail _ h ih =>
-      obtain ⟨p, -⟩ := ih
-      exact ⟨p.cons ⟨hpos.mpr h⟩, by simp⟩
+  simp only [isIrreducible_iff_forall_transGen hashimotoMatrix_apply_nonneg,
+    hashimotoMatrix_apply_pos_iff]
 
 /-! ### Non-backtracking reachability of darts -/
 
@@ -102,6 +83,52 @@ theorem transGen_nonBacktrackingDartAdj_of_preconnected (hc : G.Preconnected)
     | nil => exact fun a b ha hb => step a b (ha.trans hb.symm)
     | cons hxz _ ih => exact fun a b ha hb => (step a ⟨(_, _), hxz⟩ ha).trans (ih _ b rfl hb)
   exact walk (hc a.snd b.fst).some a b rfl rfl
+
+/-- In a `2`-regular graph, such as a cycle, no dart can be followed to its reversal by a
+non-backtracking walk. -/
+theorem not_transGen_nonBacktrackingDartAdj_symm_of_isRegularOfDegree_two [G.LocallyFinite]
+    (hG : G.IsRegularOfDegree 2) (a : G.Dart) :
+    ¬ TransGen G.NonBacktrackingDartAdj a a.symm := by
+  choose s hs using fun b : G.Dart => exists_nonBacktrackingDartAdj_iff.mpr (hG b.snd).ge
+  -- Every dart has exactly one successor.
+  have huniq {b c : G.Dart} (hbc : G.NonBacktrackingDartAdj b c) : c = s b := by
+    by_contra hne
+    have h3 : 2 < (G.neighborFinset b.snd).card := by
+      refine two_lt_card.mpr ⟨b.fst, by simpa using b.adj.symm, c.snd, ?_, (s b).snd, ?_, ?_⟩
+      · simp [hbc.1]
+      · simp [(hs b).1]
+      refine ⟨fun h => (nonBacktrackingDartAdj_iff.mp hbc).2 h.symm,
+        fun h => (nonBacktrackingDartAdj_iff.mp (hs b)).2 h.symm, fun h => hne ?_⟩
+      exact Dart.ext _ _ (Prod.ext (hbc.1.symm.trans (hs b).1) h)
+    rw [card_neighborFinset_eq_degree, hG b.snd] at h3
+    lia
+  -- Reversal conjugates the successor map to its inverse.
+  have hsymm (b : G.Dart) : s (s b).symm = b.symm :=
+    (huniq (nonBacktrackingDartAdj_symm_symm.mpr (hs b))).symm
+  have hinj : s.Injective := fun b b' h => Dart.symm_involutive.injective <| by
+    rw [← hsymm b, ← hsymm b', h]
+  have hiter (n : ℕ) (b : G.Dart) : s^[n] (s^[n] b).symm = b.symm := by
+    induction n generalizing b with
+    | zero => rfl
+    | succ n ih => rw [Function.iterate_succ_apply, Function.iterate_succ_apply', hsymm, ih]
+  -- A dart can be followed exactly to the positive iterates of the successor map.
+  have hreach {b : G.Dart} (h : TransGen G.NonBacktrackingDartAdj a b) :
+      ∃ k, s^[k + 1] a = b := by
+    induction h with
+    | single h => exact ⟨0, (huniq h).symm⟩
+    | tail _ h ih =>
+      obtain ⟨k, rfl⟩ := ih
+      exact ⟨k + 1, by rw [Function.iterate_succ_apply' _ (k + 1), huniq h]⟩
+  intro h
+  obtain ⟨k, hk⟩ := hreach h
+  obtain ⟨j, hj | hj⟩ := Nat.even_or_odd' (k + 1)
+  · -- An even number of steps would make `s^[j] a` its own reversal.
+    rw [hj, two_mul, Function.iterate_add_apply, ← hiter j a] at hk
+    exact Dart.ne_symm _ (hinj.iterate j hk)
+  · -- An odd number of steps would make `s^[j] a` be followed by its reversal.
+    rw [hj, two_mul, add_right_comm, Function.iterate_add_apply, Function.iterate_succ_apply,
+      ← hiter j a] at hk
+    exact (hs _).2 (hinj.iterate j hk)
 
 variable [Fintype V] [DecidableRel G.Adj]
 
@@ -140,8 +167,7 @@ private theorem degree_eq_two_of_closed (hc : G.Preconnected) (h2 : ∀ v, 2 ≤
     by_cases hz : z = b.fst
     · obtain ⟨b₀, hb₀, h₀⟩ := hpred hb
       exact ⟨b₀, hb₀, h₀.trans hz.symm⟩
-    · refine ⟨⟨(b.snd, z), hyz⟩, hW _ _ hb ⟨rfl, fun h => hz ?_⟩, rfl⟩
-      simpa using congrArg (·.snd) h
+    · exact ⟨_, hW _ _ hb (nonBacktrackingDartAdj_mk hyz hz), rfl⟩
   have hmem {x y : V} (p : G.Walk x y) (hx : x ∈ Y) : y ∈ Y := by
     induction p with
     | nil => exact hx
@@ -153,9 +179,7 @@ private theorem degree_eq_two_of_closed (hc : G.Preconnected) (h2 : ∀ v, 2 ≤
   rw [mem_neighborFinset] at hz
   by_cases hzb : z = b.fst
   · simp [hzb]
-  · have := huniq ⟨b, hb⟩ (c := ⟨(b.snd, z), hz⟩)
-      ⟨rfl, fun h => hzb (by simpa using congrArg (·.snd) h)⟩
-    simp [← this]
+  · simp [← huniq ⟨b, hb⟩ (nonBacktrackingDartAdj_mk hz hzb)]
 
 /-- In a preconnected graph of minimum degree `2` with more edges than vertices, every dart can be
 followed to its reversal by a non-backtracking walk. -/
@@ -172,52 +196,6 @@ theorem transGen_nonBacktrackingDartAdj_symm (hc : G.Preconnected) (h2 : ∀ v, 
       (hb.trans (reflTransGen_nonBacktrackingDartAdj_symm_symm.mpr hbs)).cases_head
     · exact absurd h (Dart.ne_symm a)
     · exact .head' hac hc
-
-/-- In a `2`-regular graph, such as a cycle, no dart can be followed to its reversal by a
-non-backtracking walk. -/
-theorem not_transGen_nonBacktrackingDartAdj_symm_of_isRegularOfDegree_two
-    (hG : G.IsRegularOfDegree 2) (a : G.Dart) :
-    ¬ TransGen G.NonBacktrackingDartAdj a a.symm := by
-  choose s hs using fun b : G.Dart => exists_nonBacktrackingDartAdj_iff.mpr (hG b.snd).ge
-  -- Every dart has exactly one successor.
-  have huniq {b c : G.Dart} (hbc : G.NonBacktrackingDartAdj b c) : c = s b := by
-    by_contra hne
-    have h3 : 2 < (G.neighborFinset b.snd).card := by
-      refine two_lt_card.mpr ⟨b.fst, by simpa using b.adj.symm, c.snd, ?_, (s b).snd, ?_, ?_⟩
-      · simp [hbc.1]
-      · simp [(hs b).1]
-      refine ⟨fun h => hbc.2 (Dart.ext _ _ ?_), fun h => (hs b).2 (Dart.ext _ _ ?_),
-        fun h => hne (Dart.ext _ _ ?_)⟩ <;>
-        simp [Prod.ext_iff, ← hbc.1, ← (hs b).1, h]
-    rw [card_neighborFinset_eq_degree, hG b.snd] at h3
-    lia
-  -- Reversal conjugates the successor map to its inverse.
-  have hsymm (b : G.Dart) : s (s b).symm = b.symm :=
-    (huniq (nonBacktrackingDartAdj_symm_symm.mpr (hs b))).symm
-  have hinj : s.Injective := fun b b' h => Dart.symm_involutive.injective <| by
-    rw [← hsymm b, ← hsymm b', h]
-  have hiter (n : ℕ) (b : G.Dart) : s^[n] (s^[n] b).symm = b.symm := by
-    induction n generalizing b with
-    | zero => rfl
-    | succ n ih => rw [Function.iterate_succ_apply, Function.iterate_succ_apply', hsymm, ih]
-  -- A dart can be followed exactly to the positive iterates of the successor map.
-  have hreach {b : G.Dart} (h : TransGen G.NonBacktrackingDartAdj a b) :
-      ∃ k, s^[k + 1] a = b := by
-    induction h with
-    | single h => exact ⟨0, (huniq h).symm⟩
-    | tail _ h ih =>
-      obtain ⟨k, rfl⟩ := ih
-      exact ⟨k + 1, by rw [Function.iterate_succ_apply' _ (k + 1), huniq h]⟩
-  intro h
-  obtain ⟨k, hk⟩ := hreach h
-  obtain ⟨j, hj | hj⟩ := Nat.even_or_odd' (k + 1)
-  · -- An even number of steps would make `s^[j] a` its own reversal.
-    rw [hj, two_mul, Function.iterate_add_apply, ← hiter j a] at hk
-    exact Dart.ne_symm _ (hinj.iterate j hk)
-  · -- An odd number of steps would make `s^[j] a` be followed by its reversal.
-    rw [hj, two_mul, add_right_comm, Function.iterate_add_apply, Function.iterate_succ_apply,
-      ← hiter j a] at hk
-    exact (hs _).2 (hinj.iterate j hk)
 
 /-! ### The irreducibility criterion -/
 
