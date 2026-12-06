@@ -227,9 +227,7 @@ theorem normalizationClass_eq_of_eq_map {i₀ : ι} (hA : Function.Injective A)
     have hc : u.comp ⟨Sigma.mk j, continuous_sigmaMk⟩ =
         ContinuousMap.const (C j) (u ⟨j, e j OnePoint.infty⟩) :=
       ContinuousMap.ext fun z ↦ hconst j hj z _
-    rw [hc, HomologicalOrientation.mapFundamentalClass_def,
-      singularHomologyFunctor_map_const_eq_zero _ _ two_ne_zero]
-    exact LinearMap.zero_apply _
+    rw [hc, HomologicalOrientation.mapFundamentalClass_const _ _ two_ne_zero]
 
 include e hu in
 /-- **The genus-zero holomorphic maps in the line class of `CPⁿ⁺¹`.** Let `u` be a map from the

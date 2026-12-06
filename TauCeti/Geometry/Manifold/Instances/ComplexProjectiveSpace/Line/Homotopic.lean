@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.HolomorphicSphere
-import TauCeti.Analysis.Matrix.GeneralLinearGroup.Connected
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Projectivization
-import TauCeti.LinearAlgebra.FiniteDimensional.Extension
+import TauCeti.Topology.Algebra.Projectivization.Homotopy
 
 /-!
 # Any two lines of `CPⁿ⁺¹` are homotopic
@@ -27,12 +26,9 @@ the Riemann sphere to the same class of `H₂(CPⁿ⁺¹; ℤ)`
 class `L`, the class of the coordinate line `TauCeti.ComplexProjectiveSpace.coordinateLine`, which
 is itself a line (`TauCeti.ComplexProjectiveSpace.exists_eq_map_coordinateLine`).
 
-For two injective linear maps `A` and `B`, some invertible matrix `g` satisfies `g A = B`
-(`TauCeti.exists_linearEquiv_comp_eq_of_injective`). The group `GL(n + 2, ℂ)` is path connected
-(`TauCeti.instPathConnectedSpaceMatrixGeneralLinearGroup`), so a path `γ` from
-`1` to `g` gives the family `γ(t) A` of injective linear maps from `A` to `B`. The map
-`(t, [x]) ↦ [γ(t) A x]` depends jointly continuously on `t` and `[x]`
-(`Projectivization.continuousAt_linearProjection`), and it is the homotopy.
+Through these identifications a line is the map `Projectivization.map A` of projective spaces, and
+any two such maps are homotopic (`Projectivization.homotopic_of_forall_eq_map`): a path in the
+automorphism group of `ℂⁿ⁺²` carries `A` to `B` through injective linear maps.
 
 This is the class identification behind the description of the genus-zero maps in the line class
 in `TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Class`: a map from a nodal curve
@@ -66,7 +62,8 @@ variable {n : ℕ}
 `[x] ↦ [B x]` of injective linear maps `A, B : ℂ² → ℂⁿ⁺²`, read through the identifications
 `OnePoint.equivProjectivization` of the Riemann sphere with `ℙ ℂ (Fin 2 → ℂ)` and
 `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization` of `CPⁿ⁺¹` with
-`ℙ ℂ (Fin (n + 2) → ℂ)`. Then `u` and `w` are homotopic. -/
+`ℙ ℂ (Fin (n + 2) → ℂ)`. Then `u` and `w` are homotopic, as the maps of projective spaces induced
+by `A` and `B` are (`Projectivization.homotopic_of_forall_eq_map`). -/
 theorem homotopic_of_eq_map {u w : C(OnePoint ℂ, ComplexProjectiveSpace (n + 1))}
     {A B : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ} (hA : Injective A) (hB : Injective B)
     (hu : ∀ x, homeomorphProjectivization (n + 1) (u x) =
@@ -74,48 +71,19 @@ theorem homotopic_of_eq_map {u w : C(OnePoint ℂ, ComplexProjectiveSpace (n + 1
     (hw : ∀ x, homeomorphProjectivization (n + 1) (w x) =
       Projectivization.map B hB (OnePoint.equivProjectivization ℂ x)) :
     u.Homotopic w := by
-  -- A path `γ` in `GL(n + 2, ℂ)` from `1` to a matrix `g` with `g A = B` gives the path
-  -- `G t = γ(t) A` of injective linear maps from `A` to `B`.
-  obtain ⟨e, he⟩ := exists_linearEquiv_comp_eq_of_injective hA hB
-  let g : GL (Fin (n + 2)) ℂ :=
-    Matrix.GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv e)
-  have hg : Matrix.mulVecLin (g : Matrix (Fin (n + 2)) (Fin (n + 2)) ℂ) = e := by
-    ext
-    simp [g, ← Matrix.GeneralLinearGroup.coe_toLin]
-  let γ := PathConnectedSpace.somePath 1 g
-  let G (t : unitInterval) := Matrix.mulVecLin (γ t : Matrix (Fin (n + 2)) (Fin (n + 2)) ℂ) ∘ₗ A
-  have hG : Continuous fun p : unitInterval × (Fin 2 → ℂ) ↦ G p.1 p.2 :=
-    ((Units.continuous_val.comp γ.continuous).comp continuous_fst).matrix_mulVec
-      ((LinearMap.continuous_of_finiteDimensional A).comp continuous_snd)
-  have hinj (t : unitInterval) : Injective (G t) :=
-    (Matrix.mulVec_injective_of_isUnit (γ t).isUnit).comp hA
-  have h0 : G 0 = A := by
-    simp only [G]
-    rw [γ.source, Units.val_one, Matrix.mulVecLin_one, LinearMap.id_comp]
-  have h1 : G 1 = B := by
-    simp only [G]
-    rw [γ.target, hg, he]
-  -- The family `(t, y) ↦ [G t y]` is jointly continuous, as every `G t` is injective.
-  have hcont : Continuous fun p : unitInterval × ℙ ℂ (Fin 2 → ℂ) ↦
-      Projectivization.linearProjection (G p.1) p.2 :=
-    continuous_iff_continuousAt.2 fun p ↦ Projectivization.continuousAt_linearProjection hG
-      ((Projectivization.mem_linearProjectionDomain_iff _).2
-        ((map_ne_zero_iff _ (hinj p.1)).2 p.2.rep_ne_zero))
-  have hend {t : unitInterval} {D : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ} (hD : Injective D)
-      (ht : G t = D) {v : C(OnePoint ℂ, ComplexProjectiveSpace (n + 1))}
-      (hv : ∀ x, homeomorphProjectivization (n + 1) (v x) =
-        Projectivization.map D hD (OnePoint.equivProjectivization ℂ x)) (x : OnePoint ℂ) :
-      (homeomorphProjectivization (n + 1)).symm
-        (Projectivization.linearProjection (G t) (OnePoint.equivProjectivization ℂ x)) = v x := by
-    rw [ht, Projectivization.linearProjection_eq_map D hD, ← hv, Homeomorph.symm_apply_apply]
-  exact ⟨{
-    toFun p := (homeomorphProjectivization (n + 1)).symm
-      (Projectivization.linearProjection (G p.1) (OnePoint.equivProjectivization ℂ p.2))
-    continuous_toFun := (homeomorphProjectivization (n + 1)).symm.continuous.comp
-      (hcont.comp (continuous_fst.prodMk
-        (OnePoint.continuous_equivProjectivization.comp continuous_snd)))
-    map_zero_left := hend hA h0 hu
-    map_one_left := hend hB h1 hw }⟩
+  -- Both lines factor through the maps of projective spaces induced by `A` and `B`.
+  let P : C(OnePoint ℂ, ℙ ℂ (Fin 2 → ℂ)) := ⟨_, OnePoint.continuous_equivProjectivization⟩
+  let f : C(ℙ ℂ (Fin 2 → ℂ), ℙ ℂ (Fin (n + 2) → ℂ)) :=
+    ⟨_, Projectivization.continuous_map hA A.continuous_of_finiteDimensional⟩
+  let g : C(ℙ ℂ (Fin 2 → ℂ), ℙ ℂ (Fin (n + 2) → ℂ)) :=
+    ⟨_, Projectivization.continuous_map hB B.continuous_of_finiteDimensional⟩
+  have hu' : u = (homeomorphProjectivization (n + 1)).symm.toContinuousMap.comp (f.comp P) :=
+    ContinuousMap.ext fun x ↦ ((Homeomorph.symm_apply_eq _).2 (hu x).symm).symm
+  have hw' : w = (homeomorphProjectivization (n + 1)).symm.toContinuousMap.comp (g.comp P) :=
+    ContinuousMap.ext fun x ↦ ((Homeomorph.symm_apply_eq _).2 (hw x).symm).symm
+  rw [hu', hw']
+  exact (ContinuousMap.Homotopic.refl _).comp
+    ((Projectivization.homotopic_of_forall_eq_map hA hB (fun _ ↦ rfl) fun _ ↦ rfl).comp (.refl _))
 
 /-- **Any two lines of `CPⁿ⁺¹` have the same class.** The lines `[x] ↦ [A x]` and `[x] ↦ [B x]` of
 injective linear maps `A, B : ℂ² → ℂⁿ⁺²`, read as in
