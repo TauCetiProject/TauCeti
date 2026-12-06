@@ -474,16 +474,8 @@ theorem memLp_gradient_and_eLpNorm_le_transpose_of_two_le {q : ℝ≥0∞} (hq :
     simp only [hv w, Pi.neg_apply, inner_neg_left, integral_neg]
   rcases hq.eq_or_lt with rfl | hq2
   · -- For `q = 2` this is the energy estimate `‖∇v‖_{L²} ≤ ‖g‖_{L²} / λ`.
-    refine ⟨Lp.memLp _, ?_⟩
-    have htest (φ : 𝓓(Omega, ℝ)) : energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p mu Omega 2)
-        (W1p.ofTestFunctionₗ mu Omega 2 φ) =
-          ∫ x in Omega, ⟪(-g) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
-      simpa using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (f := 0)
-        (fun w => by simpa using hv w) φ
-    have hE := h.transpose.eLpNorm_gradient_two_le_of_mem_w1p0Submodule
-      (continuous_id.matrix_transpose.comp_aestronglyMeasurable ha) v.property htest hg2.neg
-    rw [eLpNorm_neg, div_eq_mul_inv, mul_comm] at hE
-    exact hE.trans (by gcongr; exact le_max_left _ _)
+    exact ⟨Lp.memLp _, (h.eLpNorm_gradient_two_le_of_forall_energyFormH1_transpose_eq ha hg2
+      hv).trans (by gcongr; exact le_max_left _ _)⟩
   · -- For `q > 2` this is the assumed estimate, with datum `-g`.
     obtain ⟨hmem, hle⟩ := hreg hq2 v (-g) hneg hgq.neg
     rw [eLpNorm_neg] at hle

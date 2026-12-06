@@ -322,7 +322,7 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergen
     (energyFormH1_restrictL_zero_mass_eq_setIntegral_sub_setIntegral_inner hB
       measure_ball_lt_top.ne hcoeffB hcB hr
       (mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) hr1 hrn) hf hcuLp hu)
-    hρ subset_rfl hsmall
+    subset_rfl hsmall
   refine ⟨g, hg, ?_⟩
   filter_upwards [hug, W1p.value_restrictL_ae hB u] with y hy hyr
   rw [hyr] at hy
@@ -375,7 +375,7 @@ private theorem exists_ae_abs_value_le_mul_add_lowerOrder_add_divergence_of_two_
     hsmall
   have hlam := h.pos
   obtain ⟨g, hg, hug⟩ :=
-    hsplit h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hR hball hsmall
+    hsplit h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hball hsmall
   set Q := R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in ball x₀ R, W1p.value u x ^ 2 ∂mu)
   set P := (R ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict (ball x₀ R))).toReal +
     R ^ (1 - (Fintype.card ι : ℝ) / q) * (eLpNorm F q (mu.restrict (ball x₀ R))).toReal) / lam

@@ -281,7 +281,7 @@ variable [EssentiallySmall.{w} A]
 /-- The tautological additive invariant `X ↦ [X]` with values in abelian `K₀`, along which the
 general Euler–Poincaré statements specialize to their `K₀` forms. -/
 private noncomputable def ofInvariant : AdditiveInvariant A (AbelianK0 A) :=
-  liftEquiv.symm (AddMonoidHom.id (AbelianK0 A))
+  lift.symm (AddMonoidHom.id (AbelianK0 A))
 
 @[simp] private lemma ofInvariant_obj (X : A) : (ofInvariant (A := A)).obj X = of X := by
   simp [ofInvariant]
@@ -573,7 +573,7 @@ theorem sum_negOnePow_of_X_eq_sum_negOnePow_of_homology [EssentiallySmall.{w} P.
         ExactK0 ((ExactStructure.abelian A).fullSubcategory P hP))
       = ∑ n ∈ s, ((n.negOnePow : ℤ)) • of ⟨K.homology n, hH n⟩ := by
   simpa using AdditiveInvariant.sum_negOnePow_obj_X_eq_sum_negOnePow_obj_homology
-    (liftEquiv.symm (AddMonoidHom.id
+    (lift.symm (AddMonoidHom.id
       (ExactK0.{w} ((ExactStructure.abelian A).fullSubcategory P hP)))) hB hH a b hs
 
 end ExactK0

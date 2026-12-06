@@ -156,13 +156,28 @@ instance mono_globalSectionsSmul_pow (M : X.Modules) (r : Γ(X, ⊤))
     rw [pow_succ, globalSectionsSmul_mul]
     infer_instance
 
+/-- Multiplication by the inverse of a global unit, followed by multiplication by the unit, is
+the identity. -/
+@[reassoc (attr := simp)]
+lemma globalSectionsSmul_units_inv_comp
+    (M : X.Modules) (u : Γ(X, ⊤)ˣ) :
+    globalSectionsSmul M ↑u⁻¹ ≫ globalSectionsSmul M u = 𝟙 M := by
+  rw [← globalSectionsSmul_mul, Units.mul_inv, globalSectionsSmul_one]
+
+/-- Multiplication by a global unit, followed by multiplication by its inverse, is the
+identity. -/
+@[reassoc (attr := simp)]
+lemma globalSectionsSmul_units_comp_inv
+    (M : X.Modules) (u : Γ(X, ⊤)ˣ) :
+    globalSectionsSmul M u ≫ globalSectionsSmul M ↑u⁻¹ = 𝟙 M := by
+  rw [← globalSectionsSmul_mul, Units.inv_mul, globalSectionsSmul_one]
+
 /-- Multiplication by a global unit is an isomorphism, with inverse multiplication by the inverse
 unit. -/
 instance isIso_globalSectionsSmul_units
     (M : X.Modules) (u : Γ(X, ⊤)ˣ) : IsIso (globalSectionsSmul M u) :=
-  ⟨globalSectionsSmul M ↑u⁻¹,
-    by rw [← globalSectionsSmul_mul, Units.inv_mul, globalSectionsSmul_one],
-    by rw [← globalSectionsSmul_mul, Units.mul_inv, globalSectionsSmul_one]⟩
+  ⟨globalSectionsSmul M ↑u⁻¹, globalSectionsSmul_units_comp_inv M u,
+    globalSectionsSmul_units_inv_comp M u⟩
 
 /-- The action of global functions on a sheaf of modules, bundled as a ring homomorphism into
 the endomorphism ring of the sheaf. -/
