@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
@@ -37,7 +38,7 @@ frame and integral subgroup APIs; no code from that project is copied.
 
 public noncomputable section
 
-open IsDedekindDomain Matrix NumberField NumberField.IsCMField
+open IsDedekindDomain Matrix Module NumberField NumberField.IsCMField
 open scoped NumberField.AdeleRing
 
 namespace TauCeti.FramedHermitianSpace
@@ -123,6 +124,19 @@ theorem finiteForm_mulVec (g : finiteAdelicUnitaryGroup E ι) (y z : ι → 𝔸
   rw [finiteForm_def, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec,
     mulVec_mulVec, hframe, one_mulVec]
 
+/-- The finite pairing represents every linear functional on the finite adelic space. -/
+theorem finiteForm_surjective : Function.Surjective V.finiteForm := by
+  intro l
+  -- Use the frame moved by the identity so that `finiteForm_mulVec` applies directly.
+  let g := V.frame.2 * (1 : finiteAdelicUnitaryGroup E ι)
+  let e := Matrix.toLin'OfInv (Units.inv_mul g) (Units.mul_inv g)
+  have he (v : ι → 𝔸ᶠ[E]) : e v = (g : Matrix ι ι 𝔸ᶠ[E]) *ᵥ v := rfl
+  let v (j : ι) := star (l (e (Pi.single j 1)))
+  refine ⟨e v, ((Pi.basisFun 𝔸ᶠ[E] ι).map e).ext fun j ↦ ?_⟩
+  simp only [Basis.map_apply, Pi.basisFun_apply]
+  rw [he v, he (Pi.single j 1), V.finiteForm_mulVec 1]
+  simp [v, dotProduct_single, he]
+
 /-- Pairings may be computed from the coordinates of both vectors in any moved finite frame. -/
 theorem finiteForm_eq_dotProduct (g : finiteAdelicUnitaryGroup E ι) (y z : ι → 𝔸ᶠ[E]) :
     V.finiteForm y z =
@@ -162,6 +176,17 @@ theorem mem_finiteLattice_iff_finiteForm (g : finiteAdelicUnitaryGroup E ι) (z 
   have h' := h _ (V.mulVec_single_one_mem_finiteLattice g i)
   rw [V.finiteForm_eq_dotProduct g, V.inv_mulVec_frame_mulVec] at h'
   simpa only [Pi.star_single, star_one, single_dotProduct, one_mul] using h'
+
+/-- A finite adelic point lattice is its own dual for the finite pairing. -/
+theorem dualSubmodule_finiteLattice (g : finiteAdelicUnitaryGroup E ι) :
+    V.finiteForm.dualSubmodule star_algebraMap_integralAdeles_mem_one (V.finiteLattice g) =
+      V.finiteLattice g := by
+  have hB (x y : ι → 𝔸ᶠ[E]) : V.finiteForm y x = (1 : ℤˣ) • star (V.finiteForm x y) := by
+    rw [one_smul, V.star_finiteForm]
+  ext z
+  rw [LinearMap.mem_dualSubmodule_iff_flip (σ := starRingEnd 𝔸ᶠ[E]) hB,
+    V.mem_finiteLattice_iff_finiteForm g z]
+  simp only [Submodule.mem_one, ← Set.mem_range, Subalgebra.setRange_algebraMap, SetLike.mem_coe]
 
 /-- Inclusion of point lattices is membership of the relative point in the integral subgroup. -/
 theorem finiteLattice_le_iff (g h : finiteAdelicUnitaryGroup E ι) :
