@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
+import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
@@ -193,28 +194,6 @@ private theorem
     (le_add_of_nonneg_right (Finset.sum_nonneg fun z hz ↦ hδ.le.trans (hδm z hz))).trans hmE⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- A smooth reparametrization of the longitudinal coordinate: for `a < b` there is a smooth
-`θ : ℝ → ℝ` with values in `(a, ∞)` which is the identity beyond some `m < b`. -/
-private theorem exists_contDiff_forall_lt_and_eq_of_lt {a b : ℝ} (hab : a < b) :
-    ∃ θ : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) θ ∧ (∀ s, a < θ s) ∧ ∃ m < b, ∀ s, m < s → θ s = s := by
-  set m₁ := (2 * a + b) / 3
-  set m₂ := (a + 2 * b) / 3
-  have hm : 0 < m₂ - m₁ := by simp only [m₁, m₂]; linarith
-  refine ⟨fun s ↦ m₁ + (s - m₁) * Real.smoothTransition ((s - m₁) / (m₂ - m₁)), ?_, fun s ↦ ?_,
-    m₂, by simp only [m₂]; linarith, fun s hs ↦ ?_⟩
-  · exact contDiff_const.add ((contDiff_id.sub contDiff_const).mul
-      (Real.smoothTransition.contDiff.comp ((contDiff_id.sub contDiff_const).div_const _)))
-  · have ha : a < m₁ := by simp only [m₁]; linarith
-    simp only
-    rcases le_or_gt s m₁ with hs | hs
-    · rw [Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith)
-        hm.le), mul_zero, add_zero]
-      exact ha
-    · nlinarith [Real.smoothTransition.nonneg ((s - m₁) / (m₂ - m₁))]
-  · have hs' : 1 ≤ (s - m₁) / (m₂ - m₁) := (one_le_div hm).2 (by linarith)
-    simp only [Real.smoothTransition.one_of_one_le hs', mul_one, add_sub_cancel]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- If `u'` agrees with `u` for `s > m`, their translates by `(R, 0)` have the same germ at every
 point `y` with `m < y.1 + R`. -/
 private theorem eventuallyEq_comp_add_of_lt {X : Type*} {u u' : ℝ × ℝ → X} {m : ℝ}
@@ -296,9 +275,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ic
       hHper hJ hJt hJper he he_inj
   refine ⟨δ, hδ, fun a b u R E₀ hR hab hu hper hfl hint hE ↦ ?_⟩
   -- Reparametrize `s` by `θ`, which takes values in `(a, ∞)` and is the identity beyond `m < b`.
-  obtain ⟨θ, hθ, hθa, m, hmb, hθm⟩ := exists_contDiff_forall_lt_and_eq_of_lt hab
+  obtain ⟨m₁, m, ham₁, hm, hmb⟩ : ∃ m₁ m, a < m₁ ∧ m₁ < m ∧ m < b :=
+    ⟨(2 * a + b) / 3, (a + 2 * b) / 3, by linarith, by linarith, by linarith⟩
+  set θ := smoothLowerTruncation m₁ m
   set u' : ℕ → ℝ × ℝ → M := fun k z ↦ u k (θ z.1, z.2)
-  have hu' (k : ℕ) (z : ℝ × ℝ) (hz : m < z.1) : u' k z = u k z := by simp only [u', hθm _ hz]
+  have hu' (k : ℕ) (z : ℝ × ℝ) (hz : m < z.1) : u' k z = u k z := by
+    simp only [u', θ, smoothLowerTruncation_of_right_le hm hz.le]
   have hgerm (k : ℕ) (z : ℝ × ℝ) (hz : b ≤ z.1) : u' k =ᶠ[𝓝 z] u k := by
     filter_upwards [(continuous_fst.tendsto z).eventually (lt_mem_nhds (hmb.trans_le hz))]
       with w hw using hu' k w hw
@@ -308,7 +290,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ic
   have hmeas : MeasurableSet (Ici b ×ˢ Ico (0 : ℝ) 1) := measurableSet_Ici.prod measurableSet_Ico
   obtain ⟨φ, Z, v, hφ, hZ, hcard, hconc, hvC1, hvper, hconv, hpt, hdconv, hvfl, hvint, hvE⟩ :=
     h1 hR (b := b) (u := u') (fun k ↦ (hu k).comp_contMDiff
-        ((hθ.comp contDiff_fst).prodMk contDiff_snd).contMDiff fun z ↦ ⟨hθa z.1, mem_univ _⟩)
+        (((contDiff_smoothLowerTruncation m₁ m).comp contDiff_fst).prodMk contDiff_snd).contMDiff
+          fun z ↦ ⟨ham₁.trans_le (le_smoothLowerTruncation hm.le _), mem_univ _⟩)
       (fun k s t ↦ hper k (θ s) t)
       (fun k z hz ↦ ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _ (hgerm k z hz)
         (by simpa only [(hgerm k z hz).eq_of_nhds] using hfl k z hz))
