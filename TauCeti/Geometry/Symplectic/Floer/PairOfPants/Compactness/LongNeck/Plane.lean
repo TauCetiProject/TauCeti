@@ -119,7 +119,8 @@ ends `0` and `1` lie in the caps treated in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Closed`. The pole `∞` of the
 output plane, the bubbles at the bubbling points, and the Floer cylinders breaking off along the
 necks between the end orbits of the pair-of-pants limit and those of the plane limits are not
-treated here.
+treated here; the Floer cylinders on the necks are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Neck`.
 
 ## References
 
@@ -285,6 +286,33 @@ theorem integral_floerEnergyDensity_image_positiveEndChart_add_cappedComparison
         abs_of_pos (det_fderiv_positiveEndChart_pos q _), smul_eq_mul]
       exact ω.floerEnergyDensity_comp_positiveEndChart_add_cappedComparison hH hHs hR (hΩR z hz)
         (hu z hz)
+
+/-- **The negative PSS plane data on its end.** The negative PSS plane datum of a period-one
+Hamiltonian `Hq` and the negative plane structure of period-one end structures `Jq(t)`, in the end
+coordinates `z = (s, t)` of the end at `∞`, are the cylindrical datum `Hq(t) dt` and the end
+structure `Jq(t)` for `s ≤ -2`. -/
+theorem Compatible.negativePlane_data_eq_cylindrical_of_le_neg_two {ω : SmoothTwoForm I M}
+    {J₀ : SmoothAlmostComplexStructure I M} (h₀ : ω.Compatible J₀)
+    {Jq : ℝ → SmoothAlmostComplexStructure I M} (hJq : ∀ t, ω.Tames (Jq t))
+    (hJqp : Periodic Jq 1) {Hq : ℝ → M → ℝ} (hHq : Periodic Hq 1) {z : ℝ × ℝ} (hz : z.1 ≤ -2) :
+    PSSPlane.negative.endComponent Hq 1 z = 0 ∧
+      PSSPlane.negative.endComponent Hq Complex.I z = Hq z.2 ∧
+      (h₀.negativePlaneAlmostComplex Jq hJq
+        (inf.cylindricalEndLift (equivRealProdCLM.symm z))).almostComplexStructureAt =
+        (Jq z.2).almostComplexStructureAt := by
+  obtain ⟨s, t⟩ := z
+  dsimp only at hz
+  have hKt : PSSPlane.negative.endComponent Hq Complex.I (s, t) =
+      fun x ↦ Real.smoothTransition (-s - 1) * Hq t x := by
+    simp [PSSPlane.endComponent_I hHq]
+  have hJend : h₀.negativePlaneAlmostComplex Jq hJq
+      (inf.cylindricalEndLift (equivRealProdCLM.symm (s, t))) = Jq t := by
+    simpa using h₀.negativePlaneAlmostComplex_cylindricalEndLift Jq hJq hJqp
+      (z := equivRealProdCLM.symm (s, t)) (by simpa using hz)
+  refine ⟨funext fun x ↦ by simp, ?_, by rw [hJend]⟩
+  rw [hKt]
+  funext x
+  rw [Real.smoothTransition.one_of_one_le (by linarith), one_mul]
 
 end TauCeti.SmoothTwoForm
 
@@ -505,32 +533,6 @@ theorem
     hint0 hE
 
 omit [I.Boundaryless] [CompactSpace M] in
-/-- The negative PSS plane datum and the negative plane structure, in the end coordinates
-`z = (s, t)` of the end at `∞`, are the cylindrical datum `Hq(t) dt` and the end structure `Jq(t)`
-for `s ≤ -2`. -/
-private theorem negativePlane_data_of_le_neg_two (h₀ : ω.Compatible J₀)
-    {Jq : ℝ → SmoothAlmostComplexStructure I M} (hJq : ∀ t, ω.Tames (Jq t))
-    (hJqp : Periodic Jq 1) {Hq : ℝ → M → ℝ} (hHq : Periodic Hq 1) {z : ℝ × ℝ} (hz : z.1 ≤ -2) :
-    PSSPlane.negative.endComponent Hq 1 z = 0 ∧
-      PSSPlane.negative.endComponent Hq Complex.I z = Hq z.2 ∧
-      (h₀.negativePlaneAlmostComplex Jq hJq
-        (inf.cylindricalEndLift (equivRealProdCLM.symm z))).almostComplexStructureAt =
-        (Jq z.2).almostComplexStructureAt := by
-  obtain ⟨s, t⟩ := z
-  dsimp only at hz
-  have hKt : PSSPlane.negative.endComponent Hq Complex.I (s, t) =
-      fun x ↦ Real.smoothTransition (-s - 1) * Hq t x := by
-    simp [PSSPlane.endComponent_I hHq]
-  have hJend : h₀.negativePlaneAlmostComplex Jq hJq
-      (inf.cylindricalEndLift (equivRealProdCLM.symm (s, t))) = Jq t := by
-    simpa using h₀.negativePlaneAlmostComplex_cylindricalEndLift Jq hJq hJqp
-      (z := equivRealProdCLM.symm (s, t)) (by simpa using hz)
-  refine ⟨funext fun x ↦ by simp, ?_, by rw [hJend]⟩
-  rw [hKt]
-  funext x
-  rw [Real.smoothTransition.one_of_one_le (by linarith), one_mul]
-
-omit [I.Boundaryless] [CompactSpace M] in
 /-- The data of the negative PSS plane in the end coordinates `z = (s, t)` of the end at `∞`, for a
 period-one Hamiltonian `Hq` and period-one `ω`-tame structures `Jq(t)` which are `C²` on `ℝ × M`:
 the negative plane structure is `C²` in the charts of `M` and tamed by `ω`, the datum and the
@@ -586,7 +588,7 @@ private theorem negativePlane_data_of_ends (h₀ : ω.Compatible J₀)
     simpa only [endChart_apply, ContinuousLinearEquiv.symm_apply_apply] using h
   -- The datum and the structure are `Hq t` and `Jq t` for `s ≤ -2`, and `0` and `J₀` for `s ≥ -1`.
   have hend (s t : ℝ) (hs : s ≤ -2) :=
-    negativePlane_data_of_le_neg_two h₀ hJq hJqp hHq (z := (s, t)) hs
+    h₀.negativePlane_data_eq_cylindrical_of_le_neg_two hJq hJqp hHq (z := (s, t)) hs
   have hJpole (s t : ℝ) (hs : -1 ≤ s) : h₀.negativePlaneAlmostComplex Jq hJq
       (inf.cylindricalEndLift (equivRealProdCLM.symm (s, t))) = J₀ := by
     refine h₀.negativePlaneAlmostComplex_eq_of_norm_le Jq hJq ?_
@@ -758,15 +760,17 @@ theorem exists_pos_forall_tendsto_setIntegral_ball_off_translates_negative_endCo
       hKtper hJper hKsa hKta hJa hKsb hKtb hJb he he_inj
 
 omit [I.Boundaryless] [CompactSpace M] in
-/-- For solutions `uₖ` of the comparison family with `2 ≤ Rₖ`, of integrable area density and area
-at most `A`, and Hamiltonians with `|H_r| ≤ B_r`, the maps `wₖ(z) = uₖ(φ'_q(z + (Rₖ + 3, 0)))` read
+/-- **The ends of the comparison family as half-cylinders of plane data.** For solutions `uₖ` of
+the comparison family with `2 ≤ Rₖ`, of integrable area density and area at most `A`, and
+Hamiltonians with `|H_r| ≤ B_r`, the maps `wₖ(z) = uₖ(φ'_q(z + (Rₖ + 3, 0)))` read
 on the end `q` are of period one in `t`, solve on the half-cylinders `s ≥ -1 - Rₖ` the Floer
 equation of the negative PSS plane datum of `H'_q = positiveEndHamiltonian H q` for the negative
 plane structure of `t ↦ J_q(±t)`, and have integrable energy density over the half-strips
 `[-1 - Rₖ, ∞) × [0, 1)` with energy at most `A + 2 (B₀ + B₁ + B_∞)` there. These are the hypotheses
 of the theorems for the fixed plane data on half-cylinders. -/
-private theorem translate_cappedComparison_plane (hω : ω.IsNondegenerate)
-    (h₀ : ω.Compatible J₀) (hJ : ∀ q t, ω.Tames (J q t)) (q : Puncture) (hJp : Periodic (J q) 1)
+theorem periodic_and_floer_and_setIntegral_le_comp_positiveEndChart_add_cappedComparison
+    (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀) (hJ : ∀ q t, ω.Tames (J q t)) (q : Puncture)
+    (hJp : Periodic (J q) 1)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
     {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q) {R : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} {A : ℝ}
     (hR2 : ∀ k, 2 ≤ R k) (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u k))
@@ -912,8 +916,10 @@ theorem
       (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) he he_inj
   refine ⟨δ, hδ, fun R u A hR hR2 hu hfl hA harea ↦ ?_⟩
   -- The translated solutions solve the plane equation on half-cylinders exhausting the cylinder.
-  obtain ⟨hper, hflw, hintw, hEw⟩ := translate_cappedComparison_plane hω h₀ hJ q hJp hH
-    (fun r ↦ (hHs r).of_le (by norm_num)) hB hR2 (fun k ↦ (hu k).of_le (by norm_num)) hfl hA harea
+  obtain ⟨hper, hflw, hintw, hEw⟩ :=
+    periodic_and_floer_and_setIntegral_le_comp_positiveEndChart_add_cappedComparison hω h₀ hJ q hJp
+      hH (fun r ↦ (hHs r).of_le (by norm_num)) hB hR2 (fun k ↦ (hu k).of_le (by norm_num)) hfl hA
+      harea
   exact hconv (σ := fun k ↦ -1 - R k) (w := fun k z ↦ u k (positiveEndChart q (z + (R k + 3, 0))))
     (tendsto_atBot_add_const_left _ _ (tendsto_neg_atTop_atBot.comp hR)) (fun k ↦ (hu k).comp
       ((contDiff_positiveEndChart q 3).comp (contDiff_id.add contDiff_const)).contMDiff)
@@ -1025,8 +1031,10 @@ theorem exists_pos_forall_tendsto_setIntegral_ball_off_translates_cappedComparis
       (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) he he_inj
   refine ⟨δ, hδ, fun R u A hR hR2 hu hfl hA harea ↦ ?_⟩
   -- The translated solutions solve the plane equation on half-cylinders exhausting the cylinder.
-  obtain ⟨hper, hflw, hintw, hEw⟩ := translate_cappedComparison_plane hω h₀ hJ q hJp hH
-    (fun r ↦ (hHs r).of_le (by norm_num)) hB hR2 (fun k ↦ (hu k).of_le (by norm_num)) hfl hA harea
+  obtain ⟨hper, hflw, hintw, hEw⟩ :=
+    periodic_and_floer_and_setIntegral_le_comp_positiveEndChart_add_cappedComparison hω h₀ hJ q hJp
+      hH (fun r ↦ (hHs r).of_le (by norm_num)) hB hR2 (fun k ↦ (hu k).of_le (by norm_num)) hfl hA
+      harea
   exact hconv (σ := fun k ↦ -1 - R k) (w := fun k z ↦ u k (positiveEndChart q (z + (R k + 3, 0))))
     (tendsto_atBot_add_const_left _ _ (tendsto_neg_atTop_atBot.comp hR)) (fun k ↦ (hu k).comp
       ((contDiff_positiveEndChart q (⊤ : ℕ∞)).comp (contDiff_id.add contDiff_const)).contMDiff)
@@ -1095,9 +1103,10 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_negative_en
     (fun t _ x _ ↦ hω.tames_iff.1 (hJq t) x) he
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_of_ends
     hHqs hHq hJz he he_inj hde hc (fun t x ↦ hJc t x (mem_univ x)) hnd (a := -2)
-    (fun _ hz ↦ (negativePlane_data_of_le_neg_two h₀ hJq hJqp hHq hz).1)
-    (fun _ hz ↦ (negativePlane_data_of_le_neg_two h₀ hJq hJqp hHq hz).2.1)
-    (fun _ hz ↦ (negativePlane_data_of_le_neg_two h₀ hJq hJqp hHq hz).2.2) hv hvper hvfl hint
+    (fun _ hz ↦ (h₀.negativePlane_data_eq_cylindrical_of_le_neg_two hJq hJqp hHq hz).1)
+    (fun _ hz ↦ (h₀.negativePlane_data_eq_cylindrical_of_le_neg_two hJq hJqp hHq hz).2.1)
+    (fun _ hz ↦ (h₀.negativePlane_data_eq_cylindrical_of_le_neg_two hJq hJqp hHq hz).2.2) hv hvper
+    hvfl hint
 
 /-- **The limits on the whole PSS plane pieces at the long-neck end of the comparison family
 converge to orbits along their ends, in a closed manifold.** Under the hypotheses of
