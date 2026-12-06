@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
+public import Mathlib.Analysis.RCLike.Basic
 
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Analytic.Constructions
+import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
 import TauCeti.Analysis.Normed.Field.NatCast
 
 /-!
@@ -139,44 +141,25 @@ theorem isBigO_log_one_add_sub_quadratic :
   simpa only [logSeries_partialSum_three] using
     (log_hasFPowerSeriesOnBall 𝕂 A).hasFPowerSeriesAt.isBigO_sub_partialSum_pow 3
 
-/-- In a complete real normed algebra, for `‖u‖ ≤ 1 / 2`, `log (1 + u)` after its quadratic
-truncation `u - 2⁻¹ • (u * u)` factors as `u * r` with `‖r‖ ≤ 2 * ‖u‖ ^ 2`. -/
-theorem exists_log_one_add_eq_add_mul {B : Type*} [NormedRing B] [NormedAlgebra ℝ B]
+/-- In a complete normed algebra over an `RCLike` field `𝕂`, for `‖u‖ ≤ 1 / 2`, `log (1 + u)`
+after its quadratic truncation `u - 2⁻¹ • (u * u)` factors as `u * r` with `‖r‖ ≤ 2 * ‖u‖ ^ 2`. -/
+theorem exists_log_one_add_eq_add_mul {𝕂 B : Type*} [RCLike 𝕂] [NormedRing B] [NormedAlgebra 𝕂 B]
     [CompleteSpace B] {u : B} (hu : ‖u‖ ≤ 2⁻¹) :
-    ∃ r : B, log (1 + u) = u - (2⁻¹ : ℝ) • (u * u) + u * r ∧ ‖r‖ ≤ 2 * ‖u‖ ^ 2 := by
+    ∃ r : B, log (1 + u) = u - (2⁻¹ : 𝕂) • (u * u) + u * r ∧ ‖r‖ ≤ 2 * ‖u‖ ^ 2 := by
   have hsub : ‖(1 + u) - 1‖ < 1 := by
     rw [add_sub_cancel_left]
     linarith
-  let term (k : ℕ) : B := ((-1 : ℝ) ^ ((k + 3) + 1) / ((k + 3 : ℕ) : ℝ)) • u ^ (k + 2)
-  have h_geom : HasSum (fun k : ℕ ↦ ‖u‖ ^ 2 / 2 ^ k) (2 * ‖u‖ ^ 2) :=
-    (hasSum_geometric_two' (2 * ‖u‖ ^ 2)).congr_fun fun k ↦ by ring
-  have h_term (k : ℕ) : ‖term k‖ ≤ ‖u‖ ^ 2 / 2 ^ k := by
-    have h1 : 1 ≤ k + 3 := by omega
-    have hpos : 0 < k + 2 := by omega
-    have hcoeff : ‖((-1 : ℝ) ^ ((k + 3) + 1) / ((k + 3 : ℕ) : ℝ))‖ ≤ 1 := by
-      rw [Real.norm_eq_abs, abs_div, abs_pow, abs_neg, abs_one, one_pow,
-        abs_of_nonneg (Nat.cast_nonneg _)]
-      exact div_le_one_of_le₀ (by exact_mod_cast h1) (Nat.cast_nonneg _)
-    calc ‖term k‖
-        ≤ 1 * (‖u‖ ^ k * ‖u‖ ^ 2) := by
-          rw [norm_smul, ← pow_add]
-          exact mul_le_mul hcoeff (norm_pow_le' u hpos) (norm_nonneg _) zero_le_one
-      _ ≤ 1 * ((2⁻¹ : ℝ) ^ k * ‖u‖ ^ 2) := by gcongr
-      _ = ‖u‖ ^ 2 / 2 ^ k := by rw [one_mul, inv_pow, div_eq_inv_mul]
-  have h_sum := Summable.of_norm_bounded h_geom.summable h_term
-  refine ⟨∑' k, term k, ?_, tsum_of_norm_bounded h_geom h_term⟩
-  have h_tail := h_sum.hasSum.mul_left u
-  have h_log := hasSum_log_of_norm_sub_one_lt_one ℝ hsub
-  simp only [add_sub_cancel_left] at h_log
-  rw [← hasSum_nat_add_iff' 3] at h_log
-  have h_eq := h_log.unique (h_tail.congr_fun fun k ↦ by
-    simp only [term, mul_smul_comm, ← pow_succ'])
-  have h_sum3 : ∑ i ∈ Finset.range 3, (((-1 : ℝ) ^ (i + 1) / (i : ℝ)) • u ^ i) =
-      u - (2⁻¹ : ℝ) • (u * u) := by
+  have h_log := hasSum_log_of_norm_sub_one_lt_one 𝕂 hsub
+  rw [add_sub_cancel_left] at h_log
+  have hc (k : ℕ) : ‖((-1) ^ (k + 3 + 1) / ((k + 3 : ℕ) : 𝕂))‖ ≤ 1 := by
+    rw [norm_div, norm_pow, norm_neg, norm_one, one_pow, RCLike.norm_natCast]
+    exact div_le_one_of_le₀ (by exact_mod_cast (show 1 ≤ k + 3 by omega)) (Nat.cast_nonneg _)
+  obtain ⟨r, h_eq, hr⟩ := TauCeti.exists_hasSum_eq_sum_range_three_add_mul h_log hc hu
+  have h_sum3 : ∑ i ∈ Finset.range 3, (((-1 : 𝕂) ^ (i + 1) / (i : 𝕂)) • u ^ i) =
+      u - (2⁻¹ : 𝕂) • (u * u) := by
     simpa only [FormalMultilinearSeries.partialSum, logSeries_apply_eq, pow_two] using
-      logSeries_partialSum_three ℝ B u
-  rw [h_sum3] at h_eq
-  exact eq_add_of_sub_eq' h_eq
+      logSeries_partialSum_three 𝕂 B u
+  exact ⟨r, h_sum3 ▸ h_eq, by linarith⟩
 
 end Normed
 

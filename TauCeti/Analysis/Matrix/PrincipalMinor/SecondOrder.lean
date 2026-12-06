@@ -12,7 +12,6 @@ public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.Logarithm
-import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
@@ -66,8 +65,6 @@ open scoped Matrix.Norms.Frobenius
 
 namespace TauCeti
 
-attribute [local instance] TauCeti.normedAlgebraRatOfReal
-
 variable {n : Type*} [Fintype n]
 
 section SeminormedRing
@@ -106,13 +103,10 @@ the second-order expansion `A + A^2 / 2 + ⋯` at scale `ρ`. -/
 theorem _root_.IsStarProjection.isMinorExpansion_exp {Q A : Matrix n n 𝕜} {ρ : ℝ}
     (hQ : IsStarProjection Q) (hA : ‖A‖ ≤ ρ) (hρ : ρ ≤ 1 / 2) :
     IsMinorExpansion Q (NormedSpace.exp A - 1) A ((2 : 𝕜)⁻¹ • (A * A)) ρ := by
-  obtain ⟨R, h_exp, hR_norm⟩ := TauCeti.exists_exp_eq_add_mul (hA.trans hρ)
+  obtain ⟨R, h_exp, hR_norm⟩ := TauCeti.exists_exp_eq_add_mul (𝕂 := 𝕜) (hA.trans hρ)
   have hR : ‖R‖ ≤ ρ ^ 2 := hR_norm.trans (by gcongr)
-  have hsmul : (2⁻¹ : ℝ) • (A * A) = (2 : 𝕜)⁻¹ • (A * A) := by
-    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜)]
-    push_cast; rfl
   -- `h_exp` uses the Frobenius topology, which is definitionally the entrywise one.
-  have hexp_eq : NormedSpace.exp A = 1 + A + (2 : 𝕜)⁻¹ • (A * A) + A * R := hsmul ▸ h_exp
+  have hexp_eq : NormedSpace.exp A = 1 + A + (2 : 𝕜)⁻¹ • (A * A) + A * R := h_exp
   have h_rest : NormedSpace.exp A - 1 - A - (2 : 𝕜)⁻¹ • (A * A) = A * R := by
     rw [hexp_eq]
     abel
@@ -149,8 +143,7 @@ theorem IsMinorExpansion.mul {Q Y Y' L L' S S' : Matrix n n 𝕜} {ρ ρ' : ℝ}
   refine ⟨(norm_add_le L L').trans (add_le_add h.norm_linear_le h'.norm_linear_le), ?_, ?_⟩
   · have htri : ‖Y * Y' - 1 - (L + L')‖ ≤ ‖Y - 1 - L‖ + ‖Y' - 1 - L'‖ + ‖(Y - 1) * (Y' - 1)‖ := by
       rw [h_second]
-      linarith [norm_add_le (Y - 1 - L + (Y' - 1 - L')) ((Y - 1) * (Y' - 1)),
-        norm_add_le (Y - 1 - L) (Y' - 1 - L')]
+      exact norm_add₃_le
     have hm := (norm_mul_le (Y - 1) (Y' - 1)).trans (mul_le_mul (h.norm_le hρ) (h'.norm_le hρ')
       (norm_nonneg _) (by linarith [h.nonneg]))
     nlinarith [h.norm_sub_linear_le, h'.norm_sub_linear_le, mul_nonneg h.nonneg h'.nonneg]
@@ -165,11 +158,7 @@ theorem IsMinorExpansion.mul {Q Y Y' L L' S S' : Matrix n n 𝕜} {ρ ρ' : ℝ}
         ‖(Q * (Y - 1 - L - S)).trace‖ + ‖(Q * (Y' - 1 - L' - S')).trace‖ +
           ‖(Q * (Y - 1 - L) * (Y' - 1)).trace‖ + ‖(Q * L * (Y' - 1 - L')).trace‖ := by
       rw [h_third, trace_add, trace_add, trace_add]
-      linarith [norm_add_le ((Q * (Y - 1 - L - S)).trace + (Q * (Y' - 1 - L' - S')).trace +
-          (Q * (Y - 1 - L) * (Y' - 1)).trace) (Q * L * (Y' - 1 - L')).trace,
-        norm_add_le ((Q * (Y - 1 - L - S)).trace + (Q * (Y' - 1 - L' - S')).trace)
-          (Q * (Y - 1 - L) * (Y' - 1)).trace,
-        norm_add_le (Q * (Y - 1 - L - S)).trace (Q * (Y' - 1 - L' - S')).trace]
+      exact norm_add₄_le
     nlinarith [h.norm_trace_rest_le, h'.norm_trace_rest_le,
       mul_nonneg (sq_nonneg ρ) h'.nonneg, mul_nonneg h.nonneg (sq_nonneg ρ')]
 

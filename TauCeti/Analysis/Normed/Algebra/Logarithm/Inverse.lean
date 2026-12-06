@@ -26,7 +26,7 @@ a complete normed `ℚ`-algebra (the setting of Mathlib's scalar-free exponentia
 * `NormedSpace.range_exp_mem_nhds_one`: the range of the exponential is a neighbourhood of one.
 * `NormedSpace.exists_mem_nhds_injOn_exp`: the exponential is injective on a neighbourhood of zero.
 * `NormedSpace.exp_log_of_norm_sub_one_lt_one`: `exp (log x) = x` throughout the open unit ball
-  about one in a complete real normed algebra.
+  about one in a complete normed algebra over an `RCLike` field.
 
 ## Implementation notes
 
@@ -173,18 +173,19 @@ theorem exists_mem_nhds_injOn_exp : ∃ s ∈ 𝓝 (0 : A), Set.InjOn (exp : A �
   ⟨_, eventually_log_exp A, fun x (hx : log (exp x) = x) y (hy : log (exp y) = y) hxy ↦ by
     rw [← hx, hxy, hy]⟩
 
-/-- In a complete real normed algebra, `exp (log x) = x` throughout the open unit ball about
-one. -/
-theorem exp_log_of_norm_sub_one_lt_one {B : Type*} [NormedRing B] [NormedAlgebra ℝ B]
-    [CompleteSpace B] {x : B} (hx : ‖x - 1‖ < 1) : exp (log x) = x := by
+/-- In a complete normed algebra over an `RCLike` field, `exp (log x) = x` throughout the open
+unit ball about one. -/
+theorem exp_log_of_norm_sub_one_lt_one {𝕂 B : Type*} [RCLike 𝕂] [NormedRing B]
+    [NormedAlgebra 𝕂 B] [CompleteSpace B] {x : B} (hx : ‖x - 1‖ < 1) : exp (log x) = x := by
+  let _ : NormedAlgebra ℝ B := .restrictScalars ℝ 𝕂 B
   let _ : NormedAlgebra ℚ B := .restrictScalars ℚ ℝ B
   have hball : Metric.ball (1 : B) 1 = Metric.eball (1 : B) 1 := by
     ext y
     simp [Metric.mem_ball, Metric.mem_eball, edist_dist, ENNReal.ofReal_lt_one]
-  have hlog : AnalyticOnNhd ℝ (log : B → B) (Metric.ball 1 1) := by
+  have hlog : AnalyticOnNhd 𝕂 (log : B → B) (Metric.ball 1 1) := by
     rw [hball]
-    exact (log_hasFPowerSeriesOnBall ℝ B).analyticOnNhd
-  have hcomp : AnalyticOnNhd ℝ (fun y : B ↦ exp (log y)) (Metric.ball 1 1) :=
+    exact (log_hasFPowerSeriesOnBall 𝕂 B).analyticOnNhd
+  have hcomp : AnalyticOnNhd 𝕂 (fun y : B ↦ exp (log y)) (Metric.ball 1 1) :=
     fun y hy ↦ (exp_analytic (log y)).comp (hlog y hy)
   exact hcomp.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_id
     (convex_ball (1 : B) 1).isPreconnected (Metric.mem_ball_self zero_lt_one)
