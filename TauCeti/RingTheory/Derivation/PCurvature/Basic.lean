@@ -90,6 +90,12 @@ theorem pCurvature_apply (D : Derivation R A A) (m : M) :
     c.pCurvature p D m = (c.evalDerivation D ^ p) m - c.evalDerivation (D.pPow p) m := by
   rw [← LinearMap.restrictScalars_apply R, pCurvature_restrictScalars, LinearMap.sub_apply]
 
+/-- In exponential characteristic `1`, the `p`-curvature vanishes: `D.pPow 1 = D`. -/
+@[simp]
+theorem pCurvature_one [ExpChar A 1] (D : Derivation R A A) : c.pCurvature 1 D = 0 := by
+  ext m
+  simp
+
 /-- **Katz's `p`-linearity** (Katz, Proposition 5.2, (5.2.0)): the `p`-curvature along `a • D`
 is `a ^ p` times the `p`-curvature along `D`. No flatness is needed. -/
 @[simp]
