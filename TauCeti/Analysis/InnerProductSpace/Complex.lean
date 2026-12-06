@@ -61,6 +61,8 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
   one, `⟪v, w⟫ - i ⟪v, i w⟫` is that complex inner product.
 * `TauCeti.inner_apply_eq_neg_inner_apply_of_isometry`: an endomorphism that a real isometry onto
   a complex inner product space carries to multiplication by `i` is skew-adjoint.
+* `TauCeti.inner_map_map_eq_zero_of_isometry`: for such an isometry `κ`, a vector real-orthogonal
+  to `p` and to `J p` is carried to a vector Hermitian orthogonal to `κ p`.
 * `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
   inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
 -/
@@ -269,5 +271,21 @@ theorem inner_apply_eq_neg_inner_apply_of_isometry {V W : Type*} [NormedAddCommG
   rw [← κ.inner_map_map, ← κ.inner_map_map, hκJ, hκJ, real_inner_eq_re_inner ℂ,
     real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right]
   simp
+
+/-- For a real isometry `κ` onto a complex inner product space carrying an endomorphism `J` to
+multiplication by `i`, `κ (J s) = i • κ s`, a vector `q` real-orthogonal to `p` and to `J p` is
+carried to a vector Hermitian orthogonal to `κ p`: `⟪κ p, κ q⟫_ℂ = 0`. -/
+theorem inner_map_map_eq_zero_of_isometry {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] (κ : V ≃ₗᵢ[ℝ] W)
+    {J : V →L[ℝ] V} (hκJ : ∀ s, κ (J s) = Complex.I • κ s) {p q : V} (h₁ : ⟪q, p⟫_ℝ = 0)
+    (h₂ : ⟪q, J p⟫_ℝ = 0) : ⟪κ p, κ q⟫_ℂ = 0 := by
+  let : InnerProductSpace ℝ W := InnerProductSpace.rclikeToReal ℂ W
+  have hr := κ.inner_map_map p q
+  have hi := κ.inner_map_map (J p) q
+  rw [real_inner_eq_re_inner ℂ, real_inner_comm, h₁] at hr
+  rw [real_inner_eq_re_inner ℂ, real_inner_comm, h₂, hκJ, inner_smul_left] at hi
+  apply Complex.ext
+  · simpa using hr
+  · simpa using hi
 
 end TauCeti
