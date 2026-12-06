@@ -79,6 +79,10 @@ subgroups is not proved here.
   `Algebra ℂ` instances, `New.Hall.one_sub_constOne_pow_apply_eq_zero` and
   `New.Hall.isUnit_constOne`. The inverse of `𝟙` is built here from truncated geometric series
   rather than from a topology.
+* `sum_moebius_invtRestrict_eq_one_apply` and `moebius_eq_one_of_dim_eq_zero` are adapted from
+  `src/Lib/LocalGL/Green/CuspidalFunctions.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `New.Hall.sum_moebius_simClassOf_endOnSub` and `New.Hall.moebius_eq_one_of_dim_eq_zero`.
 -/
 
 public section
@@ -593,6 +597,15 @@ theorem moebius_eq_one_of_dim_eq_zero {o : SimilarityClass k} (h : o.dim = 0) : 
   rwa [Fintype.sum_subsingleton _ ⊥,
     eq_of_dim_eq_zero (c := ofEnd (o.rep.invtRestrict (⊥ : o.rep.invtSubmodule).prop)) (by simp)
       h] at key
+
+/-- The rank-`0` component of `moebius` is `1`. -/
+@[simp]
+theorem rankPart_zero_moebius : rankPart 0 (moebius : HallAlgebra k) = 1 := by
+  ext c
+  simp only [rankPart_apply, one_apply]
+  split_ifs with hc
+  · exact moebius_eq_one_of_dim_eq_zero hc
+  · rfl
 
 /-- Graded convolution formula for `rankPart`: the rank-`n` component of `F * H` is the sum of
 `rankPart d F * rankPart (n - d) H` over `d ≤ n`. -/

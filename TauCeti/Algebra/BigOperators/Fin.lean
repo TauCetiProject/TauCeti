@@ -14,9 +14,9 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Finset.Max
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -37,14 +37,12 @@ filtered product over `Fin (n + 1)` splits off its first index; when two such pr
 so do their first factors, the products over the remaining indices agree. In particular a
 product over the indices below `k.succ` splits off its first index (`Fin.prod_Iio_succ`).
 
-A product (or sum) over `u.powerset` in a linear order splits into `∅` and nonempty subsets
-grouped by their maximum element (`Finset.prod_powerset_eq_mul_prod_insert_max`,
-`Finset.sum_powerset_eq_add_sum_insert_max`), specializing to `Fin n` as
-`Nat.prod_fin_eq_mul_prod_insert_max` / `Nat.sum_fin_eq_add_sum_insert_max`. Inserting a maximum
-cut `j : Fin n` above `t : Finset (Fin j.val)` preserves the first `t.card + 1` cut-set block
-sizes and appends a last block of size `n - j.val`, splitting the product (or sum) of any function
-of block sizes (`Fin.prod_card_filter_castSucc_lt_insert_max`,
-`Fin.sum_card_filter_castSucc_lt_insert_max`).
+A product (or sum) over all subsets `s : Finset (Fin n)` splits into `∅` and nonempty subsets
+grouped by their maximum element `j : Fin n` (`Fin.prod_univ_finset_eq_mul_prod_insert_max`,
+`Fin.sum_univ_finset_eq_add_sum_insert_max`). Inserting a maximum cut `j : Fin n` above
+`t : Finset (Fin j.val)` preserves the first `t.card + 1` cut-set block sizes and appends a last
+block of size `n - j.val`, splitting the product (or sum) of any function of block sizes
+(`Fin.prod_card_filter_castSucc_lt_insert_max`, `Fin.sum_card_filter_castSucc_lt_insert_max`).
 
 Along a divisibility chain `d₀ ∣ d₁ ∣ ⋯`, the product of the first `k` entries divides the
 product of the entries at any `k` distinct positions. This is what makes the leading `k × k`
@@ -595,62 +593,14 @@ theorem sum_eq_card_nsmul_add_sum_card_filter_nsmul_sub {R : Type*} [AddCommGrou
 
 end StrictMono
 
-namespace Finset
-
-/-- Splitting a product over `u.powerset` in a linear order into `s = ∅` and nonempty subsets
-grouped by their maximum element `j ∈ u`. -/
-@[to_additive
-  /-- Splitting a sum over `u.powerset` in a linear order into `s = ∅` and nonempty subsets
-  grouped by their maximum element `j ∈ u`. -/]
-theorem prod_powerset_eq_mul_prod_insert_max {α M : Type*} [LinearOrder α] [CommMonoid M]
-    (u : Finset α) (f : Finset α → M) :
-    ∏ s ∈ u.powerset, f s =
-      f ∅ * ∏ j ∈ u, ∏ t ∈ (u.filter (· < j)).powerset, f (insert j t) := by
-  rw [← Finset.mul_prod_erase _ _ (Finset.empty_mem_powerset u), Finset.prod_sigma']
-  congr 1; symm
-  refine Finset.prod_bij (fun p _ ↦ insert p.fst p.snd) (fun p hp ↦ ?_)
-    (fun p₁ hp₁ p₂ hp₂ heq ↦ ?_) (fun s hs ↦ ?_) (fun _ _ ↦ rfl)
-  · obtain ⟨hj, ht⟩ := Finset.mem_sigma.mp hp
-    refine Finset.mem_erase.mpr ⟨(Finset.insert_nonempty _ _).ne_empty,
-      Finset.mem_powerset.mpr (Finset.insert_subset hj ?_)⟩
-    exact (Finset.mem_powerset.mp ht).trans (Finset.filter_subset _ u)
-  · have hmax (p : Σ _ : α, Finset α) (hp : p ∈ u.sigma fun j ↦ (u.filter (· < j)).powerset) :
-        (insert p.fst p.snd).max' (Finset.insert_nonempty _ _) = p.fst :=
-      le_antisymm (Finset.max'_le _ _ _ fun x hx ↦ (Finset.mem_insert.mp hx).elim (· ▸ le_rfl)
-        fun hx' ↦ le_of_lt (Finset.mem_filter.mp
-          (Finset.mem_powerset.mp (Finset.mem_sigma.mp hp).2 hx')).2)
-        (Finset.le_max' _ _ (Finset.mem_insert_self _ _))
-    have hnotMem (p : Σ _ : α, Finset α) (hp : p ∈ u.sigma fun j ↦ (u.filter (· < j)).powerset) :
-        p.fst ∉ p.snd := fun h ↦ lt_irrefl p.fst
-      (Finset.mem_filter.mp (Finset.mem_powerset.mp (Finset.mem_sigma.mp hp).2 h)).2
-    have hfst : p₁.fst = p₂.fst := by
-      rw [← hmax p₁ hp₁, ← hmax p₂ hp₂]
-      simp only [heq]
-    cases p₁ with | mk j₁ t₁ => cases p₂ with | mk j₂ t₂ =>
-    simp only at hfst; subst hfst; congr 1
-    have herase := congrArg (·.erase j₁) heq
-    rwa [Finset.erase_insert (hnotMem ⟨j₁, t₁⟩ hp₁),
-      Finset.erase_insert (hnotMem ⟨j₁, t₂⟩ hp₂)] at herase
-  · obtain ⟨hne, hsu⟩ := Finset.mem_erase.mp hs
-    have hne' : s.Nonempty := Finset.ne_empty_iff_nonempty.mp hne
-    let j : α := s.max' hne'
-    refine ⟨⟨j, s.erase j⟩, Finset.mem_sigma.mpr
-      ⟨Finset.mem_powerset.mp hsu (Finset.max'_mem s hne'),
-        Finset.mem_powerset.mpr fun x hx ↦ ?_⟩, Finset.insert_erase (Finset.max'_mem s hne')⟩
-    obtain ⟨hxj, hxs⟩ := Finset.mem_erase.mp hx
-    exact Finset.mem_filter.mpr
-      ⟨Finset.mem_powerset.mp hsu hxs, lt_of_le_of_ne (Finset.le_max' s x hxs) hxj⟩
-
-end Finset
-
-namespace Nat
+namespace Fin
 
 /-- Splitting a product over all subsets `s : Finset (Fin n)` into `s = ∅` and nonempty subsets
 grouped by their maximum element `j : Fin n`. -/
 @[to_additive
   /-- Splitting a sum over all subsets `s : Finset (Fin n)` into `s = ∅` and nonempty subsets
   grouped by their maximum element `j : Fin n`. -/]
-theorem prod_fin_eq_mul_prod_insert_max {M : Type*} [CommMonoid M] (n : ℕ)
+theorem prod_univ_finset_eq_mul_prod_insert_max {M : Type*} [CommMonoid M] {n : ℕ}
     (f : Finset (Fin n) → M) :
     ∏ s : Finset (Fin n), f s =
       f ∅ * ∏ j : Fin n, ∏ t : Finset (Fin j.val),
@@ -671,10 +621,6 @@ theorem prod_fin_eq_mul_prod_insert_max {M : Type*} [CommMonoid M] (n : ℕ)
     simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Fin.castLEEmb_apply]
     exact ⟨fun ⟨_, hy, hx⟩ ↦ hx ▸ hy, fun hxs ↦
       ⟨⟨x.val, (Finset.mem_filter.mp (Finset.mem_powerset.mp hs hxs)).2⟩, hxs, rfl⟩⟩
-
-end Nat
-
-namespace Fin
 
 /-- With `s := insert j (t.map (Fin.castLEEmb j.isLt.le))`, the product of `f` evaluated on the
 cut-set block sizes of `s` in `Fin (n + 1)` equals the product of `f` on the cut-set block sizes
