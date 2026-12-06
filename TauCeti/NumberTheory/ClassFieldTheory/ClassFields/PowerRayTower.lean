@@ -172,7 +172,7 @@ theorem hasBasis_nhds_one_ker_restrictNormalHom_rayTowerField :
     (𝓝 (1 : Gal(rayTowerField p 𝔣/K))).HasBasis (fun _ : ℕ ↦ True) fun n ↦
       ((inclusion (rayClassField_le_rayTowerField p 𝔣 n)).restrictNormalHom.ker :
         Set Gal(rayTowerField p 𝔣/K)) :=
-  hasBasis_nhds_one_ker_restrictNormalHomISupPi
+  hasBasis_nhds_one_ker_restrictNormalHom_iSup
     (monotone_rayClassField_rayTowerModulus p 𝔣).directed_le
 
 /-! ### The Artin isomorphism with the inverse limit of ray class groups -/

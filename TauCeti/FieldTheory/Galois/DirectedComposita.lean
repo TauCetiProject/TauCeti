@@ -32,7 +32,7 @@ tower of ray class fields, with the inverse limit of the Galois groups of its me
   family over a directed preorder, where compatibility is only asked along the order.
 * `IntermediateField.mem_range_restrictNormalHomISupPi_iff`: over a directed family, the image of
   restriction consists exactly of the compatible families.
-* `IntermediateField.hasBasis_nhds_one_ker_restrictNormalHomISupPi`: for a directed family of
+* `IntermediateField.hasBasis_nhds_one_ker_restrictNormalHom_iSup`: for a directed family of
   finite-dimensional members, the kernels of restriction to the members form a basis of
   neighbourhoods of the identity, so that the Krull topology is the inverse-limit topology.
 -/
@@ -118,7 +118,7 @@ open Topology in
 /-- **The Krull topology of a directed compositum is the inverse-limit topology.** For a directed
 family of finite-dimensional normal subextensions `K i` of `Ω / k`, the kernels of restriction to
 the members form a basis of neighbourhoods of the identity in `Gal((⨆ i, K i) / k)`. -/
-theorem hasBasis_nhds_one_ker_restrictNormalHomISupPi [Nonempty ι] [∀ i, FiniteDimensional k (K i)]
+theorem hasBasis_nhds_one_ker_restrictNormalHom_iSup [Nonempty ι] [∀ i, FiniteDimensional k (K i)]
     (dir : Directed (· ≤ ·) K) :
     (𝓝 (1 : Gal(↥(⨆ i, K i)/k))).HasBasis (fun _ : ι ↦ True)
       fun i ↦ ((inclusion (le_iSup K i)).restrictNormalHom.ker : Set Gal(↥(⨆ i, K i)/k)) := by
