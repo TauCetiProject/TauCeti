@@ -696,13 +696,11 @@ private theorem exists_norm_fderiv_mul_one_sub_sq_norm_sectionValue_le_mul_exp (
       ∀ δ, (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) → ∀ z,
         ‖fderiv ℝ (fun w ↦ ‖sectionValue y₁ w‖ ^ 2) z‖ * (1 - ‖sectionValue y₂ z‖ ^ 2) ≤
           K * Real.exp (-(c * δ)) := by
-  -- A rate `b` strictly between `c` and `1 / 2`, at which both factors decay.
-  set b : ℝ := (2 * c + 1) / 4
-  have hcb : c < b := by simp only [b]; linarith
-  have hb₀ : 0 ≤ b := by simp only [b]; linarith
-  have hb : b < 1 / 2 := by simp only [b]; linarith
+  -- A rate `c < b < 1 / 2` at which the defect of `y₂`, and the gradient below, decay.
+  obtain ⟨b, hcb, hb, hK⟩ := exists_rate_one_sub_sq_norm_sectionValue_le_mul_exp hc₀ hc
+  have hb₀ : 0 ≤ b := hc₀.trans hcb.le
   obtain ⟨K₁, R, hK₁₀, hK₁⟩ := exists_norm_fderiv_normSq_le_mul_exp_of_forall_le_norm_sub m₁ hb₀ hb
-  obtain ⟨K₂, -, hK₂⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m₂ hb₀ hb
+  obtain ⟨K₂, -, hK₂⟩ := hK m₂
   set L := K₁ + max B 0 * Real.exp (b * R)
   refine ⟨L * K₂ * m₁,
     fun y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ hB δ hδ z ↦ ?_⟩
@@ -724,27 +722,48 @@ private theorem exists_norm_fderiv_mul_one_sub_sq_norm_sectionValue_le_mul_exp (
           ring
         _ ≤ L * Real.exp (-(b * ρ)) :=
           mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hK₁₀) (Real.exp_pos _).le
-  have hg (z : ℂ) (ρ : ℝ) (hρ : ∀ a ∈ D₂, ρ ≤ ‖z - a‖) :
-      1 - ‖sectionValue y₂ z‖ ^ 2 ≤ K₂ * Real.exp (-(b * ρ)) := by
-    simpa only [sq_norm_sectionValue] using hK₂ y₂ D₂ hy₂ hy₂sol hframe₂ hD₂ z ρ hρ
-  have h := mul_le_mul_exp_mul_sum_exp_of_forall_le_norm_sub hc₀ hcb (fun _ ↦ norm_nonneg _)
-    (one_sub_sq_norm_sectionValue_nonneg (hy₂.of_le (by simp)) hy₂sol
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂)) hf hg hδ z
-  -- Each of the `m₁` exponentials about the zeros of `D₁` is at most one.
-  have hsum : (D₁.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))).sum ≤ m₁ := by
-    have h₁ := Multiset.sum_le_card_nsmul (D₁.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))) 1
-      fun r hr ↦ by
-        obtain ⟨a, -, rfl⟩ := Multiset.mem_map.1 hr
-        exact Real.exp_le_one_iff.2
-          (neg_nonpos.2 (mul_nonneg (sub_nonneg.2 hcb.le) (norm_nonneg _)))
-    rwa [Multiset.card_map, hD₁.card_eq_of_tendsto_mul_inv_pow hframe₁, nsmul_one] at h₁
-  have hK₂₀ : 0 ≤ K₂ := by
-    simpa using (one_sub_sq_norm_sectionValue_nonneg (hy₂.of_le (by simp)) hy₂sol
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) z).trans
-        (hg z 0 fun a _ ↦ norm_nonneg _)
-  calc _ ≤ _ := h
-    _ ≤ L * K₂ * Real.exp (-(c * δ)) * m₁ := by gcongr
-    _ = L * K₂ * m₁ * Real.exp (-(c * δ)) := by ring
+  obtain ⟨hg₀, hg⟩ := hK₂ y₂ D₂ hy₂ hy₂sol hframe₂ hD₂
+  have h := mul_le_mul_mul_card_mul_exp_of_forall_le_norm_sub hc₀ hcb (fun _ ↦ norm_nonneg _) hg₀
+    hf hg hδ z
+  rwa [hD₁.card_eq_of_tendsto_mul_inv_pow hframe₁] at h
+
+/-- **The product rule for the right side of the scalar equation.** At a point where
+`0 ≤ s₁, s₂ ≤ 1`, the derivative of
+`(g s₁ s₂ - s₁ - s₂ + 1) / 4 = ((g - 1) s₁ s₂ + (1 - s₁) (1 - s₂)) / 4` is at most a quarter of
+`|g - 1| (‖D s₁‖ + ‖D s₂‖) + ‖D g‖ + (1 - s₁) ‖D s₂‖ + (1 - s₂) ‖D s₁‖`. -/
+private theorem norm_fderiv_mul_mul_sub_sub_add_one_div_four_le {g s₁ s₂ : ℂ → ℝ} {z : ℂ}
+    (hg : DifferentiableAt ℝ g z) (hs₁ : DifferentiableAt ℝ s₁ z) (hs₂ : DifferentiableAt ℝ s₂ z)
+    (hs₁₀ : 0 ≤ s₁ z) (hs₂₀ : 0 ≤ s₂ z) (hs₁₁ : s₁ z ≤ 1) (hs₂₁ : s₂ z ≤ 1) :
+    ‖fderiv ℝ (fun w ↦ (g w * (s₁ w * s₂ w) - s₁ w - s₂ w + 1) / 4) z‖ ≤
+      4⁻¹ * (|g z - 1| * (‖fderiv ℝ s₁ z‖ + ‖fderiv ℝ s₂ z‖) + ‖fderiv ℝ g z‖ +
+        ((1 - s₁ z) * ‖fderiv ℝ s₂ z‖ + (1 - s₂ z) * ‖fderiv ℝ s₁ z‖)) := by
+  have hg₁ : DifferentiableAt ℝ (fun w ↦ g w - 1) z := hg.sub_const 1
+  have hs : DifferentiableAt ℝ (fun w ↦ s₁ w * s₂ w) z := hs₁.mul hs₂
+  have h₁ : DifferentiableAt ℝ (fun w ↦ 1 - s₁ w) z := hs₁.const_sub 1
+  have h₂ : DifferentiableAt ℝ (fun w ↦ 1 - s₂ w) z := hs₂.const_sub 1
+  have hp : DifferentiableAt ℝ (fun w ↦ (g w - 1) * (s₁ w * s₂ w)) z := hg₁.mul hs
+  have hq : DifferentiableAt ℝ (fun w ↦ (1 - s₁ w) * (1 - s₂ w)) z := h₁.mul h₂
+  have hpq : DifferentiableAt ℝ
+      (fun w ↦ (g w - 1) * (s₁ w * s₂ w) + (1 - s₁ w) * (1 - s₂ w)) z := hp.add hq
+  rw [show (fun w ↦ (g w * (s₁ w * s₂ w) - s₁ w - s₂ w + 1) / 4) =
+      fun w ↦ 4⁻¹ * ((g w - 1) * (s₁ w * s₂ w) + (1 - s₁ w) * (1 - s₂ w)) from
+    funext fun w ↦ by ring, fderiv_const_mul hpq, fderiv_fun_add hp hq, norm_smul,
+    Real.norm_of_nonneg (by norm_num)]
+  gcongr
+  -- The product rule for both products, then `0 ≤ s₁, s₂ ≤ 1`.
+  refine (norm_add_le _ _).trans (add_le_add ((norm_fderiv_mul_le hg₁ hs).trans ?_)
+    ((norm_fderiv_mul_le h₁ h₂).trans_eq ?_))
+  · rw [fderiv_sub_const, Real.norm_eq_abs, Real.norm_of_nonneg (mul_nonneg hs₁₀ hs₂₀)]
+    gcongr
+    · refine (norm_fderiv_mul_le hs₁ hs₂).trans ?_
+      rw [Real.norm_of_nonneg hs₁₀, Real.norm_of_nonneg hs₂₀, add_comm ‖fderiv ℝ s₁ z‖]
+      gcongr
+      · exact mul_le_of_le_one_left (norm_nonneg _) hs₁₁
+      · exact mul_le_of_le_one_right (norm_nonneg _) hs₂₁
+    · exact mul_le_of_le_one_right (norm_nonneg _)
+        ((mul_le_mul hs₁₁ hs₂₁ hs₂₀ zero_le_one).trans_eq (one_mul 1))
+  · rw [fderiv_const_sub, fderiv_const_sub, norm_neg, norm_neg, Real.norm_of_nonneg (by linarith),
+      Real.norm_of_nonneg (by linarith), mul_comm ‖fderiv ℝ s₁ z‖]
 
 /-- **The derivative of the Laplacian of the ratio.** For all degrees `m₁` and `m₂`, every rate
 `0 < c < 1 / 2` and every bound `B` there are constants `K` and `δ₀` with the following property,

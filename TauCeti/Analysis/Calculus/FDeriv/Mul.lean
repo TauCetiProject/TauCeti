@@ -21,8 +21,8 @@ The file also records the chain rule for `Ring.inverse` along a family: where `f
 (`HasFDerivAt.ringInverse`). Mathlib has the derivative of `Ring.inverse` itself and the
 differentiability of the composite, but not the composite's derivative.
 
-Finally, `TauCeti.norm_fderiv_mul_mul_sub_sub_add_one_div_four_le` bounds the derivative of
-`((g - 1) s₁ s₂ + (1 - s₁) (1 - s₂)) / 4` at a point where `0 ≤ s₁, s₂ ≤ 1`, by the product rule.
+Finally, `TauCeti.norm_fderiv_mul_le` states the product rule as a bound on the norm of the
+derivative: `‖d(f g)(x)‖ ≤ ‖f x‖ ‖dg(x)‖ + ‖df(x)‖ ‖g x‖`.
 -/
 
 public section
@@ -49,38 +49,20 @@ theorem mul_fderiv_add_fderiv_mul_eq_zero {f : E → 𝔸} {x : E} {c : 𝔸}
     simpa using congrArg (fun L : E →L[𝕜] 𝔸 ↦ L v) (hsq.unique hc)
   · simp [fderiv_zero_of_not_differentiableAt hf]
 
-/-- **A product-rule estimate.** At a point where `0 ≤ s₁, s₂ ≤ 1`, the derivative of
-`(g s₁ s₂ - s₁ - s₂ + 1) / 4 = ((g - 1) s₁ s₂ + (1 - s₁) (1 - s₂)) / 4` is at most a quarter of
-`|g - 1| (‖D s₁‖ + ‖D s₂‖) + ‖D g‖ + (1 - s₁) ‖D s₂‖ + (1 - s₂) ‖D s₁‖`. This is the right side
-of the scalar equation of the ratio of a split plane vortex to its cluster product. -/
-theorem norm_fderiv_mul_mul_sub_sub_add_one_div_four_le {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {g s₁ s₂ : F → ℝ} {z : F}
-    (hg : DifferentiableAt ℝ g z) (hs₁ : DifferentiableAt ℝ s₁ z) (hs₂ : DifferentiableAt ℝ s₂ z)
-    (hs₁₀ : 0 ≤ s₁ z) (hs₂₀ : 0 ≤ s₂ z) (hs₁₁ : s₁ z ≤ 1) (hs₂₁ : s₂ z ≤ 1) :
-    ‖fderiv ℝ (fun w ↦ (g w * (s₁ w * s₂ w) - s₁ w - s₂ w + 1) / 4) z‖ ≤
-      4⁻¹ * (|g z - 1| * (‖fderiv ℝ s₁ z‖ + ‖fderiv ℝ s₂ z‖) + ‖fderiv ℝ g z‖ +
-        ((1 - s₁ z) * ‖fderiv ℝ s₂ z‖ + (1 - s₂ z) * ‖fderiv ℝ s₁ z‖)) := by
-  rw [show (fun w ↦ (g w * (s₁ w * s₂ w) - s₁ w - s₂ w + 1) / 4) =
-      fun w ↦ 4⁻¹ * ((g w - 1) * (s₁ w * s₂ w) + (1 - s₁ w) * (1 - s₂ w)) from
-    funext fun w ↦ by ring]
-  have hd : HasFDerivAt
-      (fun w ↦ 4⁻¹ * ((g w - 1) * (s₁ w * s₂ w) + (1 - s₁ w) * (1 - s₂ w))) _ z :=
-    (((hg.hasFDerivAt.sub_const 1).mul (hs₁.hasFDerivAt.mul hs₂.hasFDerivAt)).add
-      ((hs₁.hasFDerivAt.const_sub 1).mul (hs₂.hasFDerivAt.const_sub 1))).const_mul (4⁻¹ : ℝ)
-  rw [hd.fderiv, norm_smul, Real.norm_of_nonneg (by norm_num)]
-  gcongr
-  refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add ?_ ?_)) ?_)
-  · rw [norm_smul, Real.norm_eq_abs]
-    gcongr
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_smul, norm_smul, Real.norm_of_nonneg hs₁₀, Real.norm_of_nonneg hs₂₀]
-    nlinarith [norm_nonneg (fderiv ℝ s₁ z), norm_nonneg (fderiv ℝ s₂ z)]
-  · rw [norm_smul, Pi.mul_apply, Real.norm_of_nonneg (mul_nonneg hs₁₀ hs₂₀)]
-    exact mul_le_of_le_one_left (norm_nonneg _)
-      ((mul_le_mul hs₁₁ hs₂₁ hs₂₀ zero_le_one).trans_eq (one_mul 1))
-  · refine (norm_add_le _ _).trans_eq ?_
-    rw [norm_smul, norm_smul, norm_neg, norm_neg, Real.norm_of_nonneg (by linarith),
-      Real.norm_of_nonneg (by linarith)]
+/-- **The product rule as a norm bound.** The derivative of `y ↦ f y * g y` at `x` has norm at
+most `‖f x‖ ‖dg(x)‖ + ‖df(x)‖ ‖g x‖`. -/
+theorem norm_fderiv_mul_le {f g : E → 𝔸} {x : E} (hf : DifferentiableAt 𝕜 f x)
+    (hg : DifferentiableAt 𝕜 g x) :
+    ‖fderiv 𝕜 (fun y ↦ f y * g y) x‖ ≤ ‖f x‖ * ‖fderiv 𝕜 g x‖ + ‖fderiv 𝕜 f x‖ * ‖g x‖ := by
+  rw [fderiv_fun_mul' hf hg]
+  refine (norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.opNorm_smul_le _ _) ?_)
+  -- The second term is `v ↦ df(x) v * g x`.
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  calc ‖fderiv 𝕜 f x v * g x‖ ≤ ‖fderiv 𝕜 f x v‖ * ‖g x‖ := norm_mul_le _ _
+    _ ≤ ‖fderiv 𝕜 f x‖ * ‖g x‖ * ‖v‖ := by
+      rw [mul_right_comm]
+      gcongr
+      exact (fderiv 𝕜 f x).le_opNorm v
 
 end TauCeti
 
