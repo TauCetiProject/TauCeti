@@ -11,7 +11,6 @@ public import Mathlib.NumberTheory.LSeries.Convergence
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
 import Mathlib.NumberTheory.LSeries.Dirichlet
-import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.EulerProduct
@@ -40,10 +39,10 @@ Comparing it termwise with `1/L(χ,s) = ∑ χ(n) μ(n) n^(-s)` gives, for every
 `PrimeNumberTheoremAnd/Mathlib/NumberTheory/LSeries/RiemannZetaConvexity.lean` of [PNTConvexity],
 which proves it through the Euler product.
 
-For positive `q`, `TauCeti.tsum_coprime_moebius_div_sq` gives
-`∑_{(d,q)=1} μ(d)/d² = (6/π²) ∏_{p∣q} (1 - p⁻²)⁻¹`. It uses Mathlib’s
-`DirichletCharacter.LSeries.mul_mu_eq_one`,
-`DirichletCharacter.LFunctionTrivChar_eq_mul_riemannZeta`, and `riemannZeta_two`.
+At exponent two, the principal character also gives the identity
+`∑_{(d,q)=1} μ(d)/d² = (6/π²) ∏_{p∣q} (1 - p⁻²)⁻¹` for positive `q`,
+recorded as `TauCeti.tsum_coprime_moebius_div_sq` in
+`TauCeti.NumberTheory.EulerProduct.Moebius`.
 
 [PNT]: https://github.com/TauCetiProject/PrimeNumberTheoremAnd/blob/05076dfe4e396e6dbdea50fde395a5154341f59e/PrimeNumberTheoremAnd/IwaniecKowalskiCh1.lean#L1530-L1696
 [PNTConvexity]: https://github.com/TauCetiProject/PrimeNumberTheoremAnd/blob/f761e9afa785412f0df0a0de48ef807996a9456f/PrimeNumberTheoremAnd/Mathlib/NumberTheory/LSeries/RiemannZetaConvexity.lean#L35-L54
@@ -52,7 +51,7 @@ For positive `q`, `TauCeti.tsum_coprime_moebius_div_sq` gives
 public section
 
 open Nat Complex
-open scoped ArithmeticFunction.Moebius BigOperators LSeries.notation ComplexOrder
+open scoped ArithmeticFunction.Moebius LSeries.notation ComplexOrder
 
 namespace TauCeti
 
@@ -173,62 +172,6 @@ theorem tsum_coprime_nat_rpow_eq {N : ℕ} (hN : N ≠ 0) {s : ℝ} (hs : 1 < s)
         (mul_right_injective₀ (Nat.pos_of_mem_divisors hr).ne')]
       simp only [f, Nat.cast_mul, Real.mul_rpow (Nat.cast_nonneg _) (Nat.cast_nonneg _),
         tsum_mul_left, mul_assoc]
-
-/-- The real Möbius coefficient divided by the square of the index, restricted to indices
-coprime to the modulus. -/
-noncomputable abbrev coprimeMoebiusTerm (q d : ℕ) : ℝ :=
-  if d.Coprime q then (μ d : ℝ) * (1 / (d : ℝ) ^ 2) else 0
-
-/-- The coprime Möbius term is bounded in norm by the reciprocal square. -/
-theorem norm_coprimeMoebiusTerm_le (q d : ℕ) :
-    ‖coprimeMoebiusTerm q d‖ ≤ 1 / (d : ℝ) ^ 2 := by
-  rw [Real.norm_eq_abs, coprimeMoebiusTerm]
-  split_ifs
-  · exact (ArithmeticFunction.abs_moebius_mul_le d _).trans_eq (abs_of_nonneg (by positivity))
-  · rw [abs_zero]
-    positivity
-
-/-- The coprime Möbius terms form a summable real series. -/
-theorem summable_coprimeMoebiusTerm (q : ℕ) : Summable (coprimeMoebiusTerm q) :=
-  (Real.summable_one_div_nat_pow.mpr one_lt_two).of_norm_bounded (norm_coprimeMoebiusTerm_le q)
-
-/-- At exponent two, the Möbius series over integers coprime to a positive modulus equals
-`6 / π²` times the reciprocal Euler factors at primes dividing the modulus. -/
-theorem tsum_coprime_moebius_div_sq (q : ℕ) (hq : 0 < q) :
-    (∑' d : ℕ, coprimeMoebiusTerm q d) =
-      (6 / Real.pi ^ 2) * ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹ := by
-  let : NeZero q := ⟨hq.ne'⟩
-  have hre : 1 < (2 : ℂ).re := by norm_num
-  have h := DirichletCharacter.LSeries.mul_mu_eq_one (1 : DirichletCharacter ℂ q) hre
-  have hTriv := DirichletCharacter.LFunctionTrivChar_eq_mul_riemannZeta (N := q)
-    (by norm_num : (2 : ℂ) ≠ 1)
-  simp only [DirichletCharacter.LFunctionTrivChar, riemannZeta_two] at hTriv
-  rw [← DirichletCharacter.LFunction_eq_LSeries _ hre, hTriv] at h
-  have hsum : _root_.LSeries ((fun d : ℕ ↦ (1 : DirichletCharacter ℂ q) d) *
-      (fun d ↦ (μ d : ℂ))) 2 =
-      ((∑' d : ℕ, coprimeMoebiusTerm q d) : ℝ) := by
-    rw [_root_.LSeries, Complex.ofReal_tsum]
-    refine tsum_congr fun d ↦ ?_
-    rcases eq_or_ne d 0 with rfl | hd
-    · simp [_root_.LSeries.term, coprimeMoebiusTerm]
-    · by_cases hc : d.Coprime q
-      · have hu := (ZMod.isUnit_iff_coprime d q).mpr hc
-        rw [coprimeMoebiusTerm, ite_eq_left hc]
-        simp [_root_.LSeries.term, hd, MulChar.one_apply hu, div_eq_mul_inv]
-      · have hu : ¬IsUnit (d : ZMod q) := mt (ZMod.isUnit_iff_coprime d q).mp hc
-        rw [coprimeMoebiusTerm, ite_eq_right hc]
-        simp [_root_.LSeries.term, hd, MulChar.map_nonunit _ hu]
-  rw [hsum] at h
-  simp only [Complex.cpow_neg, Complex.cpow_two, ← one_div] at h
-  have hprod : Complex.ofReal (∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)) =
-      ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℂ) ^ 2) := by
-    simp
-  have hreal : ((∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)) * (Real.pi ^ 2 / 6)) *
-      (∑' d : ℕ, coprimeMoebiusTerm q d) = 1 := by
-    apply Complex.ofReal_injective
-    simpa only [Complex.ofReal_mul, hprod, Complex.ofReal_div, Complex.ofReal_pow,
-      Complex.ofReal_ofNat, Complex.ofReal_one] using h
-  rw [eq_inv_of_mul_eq_one_right hreal, mul_inv_rev, ← Finset.prod_inv_distrib, inv_div]
 
 end TauCeti
 

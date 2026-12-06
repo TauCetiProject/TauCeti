@@ -15,7 +15,7 @@ import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Data.Int.CardIntervalMod
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
-import TauCeti.NumberTheory.LSeries.Moebius
+import TauCeti.NumberTheory.EulerProduct.Moebius
 
 /-!
 # Squarefree integers in arithmetic progressions
