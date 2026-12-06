@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.LogNorm
 public import TauCeti.Analysis.InnerProductSpace.NormPow
 public import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Kernel

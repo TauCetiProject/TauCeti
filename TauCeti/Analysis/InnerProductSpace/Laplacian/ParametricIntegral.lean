@@ -36,10 +36,9 @@ integrable boundary data on a sphere is shown to be harmonic.
   compact sets.
 * `TauCeti.harmonicOnNhd_integral_mul_of_measure_compl_eq_zero`: the same for an integrable
   weight against a measure carried by a compact set.
-* `TauCeti.integrable_comp_sub_mul_of_continuousAt`,
-  `TauCeti.harmonicOnNhd_integral_comp_sub_mul`: the potential `x ↦ ∫ k (x - y) g y dσ(y)` of a
-  kernel `k` continuous, respectively harmonic, off the origin against a measure carried by a
-  compact set `K` is defined, respectively harmonic, off `K`.
+* `TauCeti.harmonicOnNhd_integral_comp_sub_mul`: the potential `x ↦ ∫ k (x - y) g y dσ(y)` of a
+  kernel `k` harmonic off the origin against a measure carried by a compact set `K` is harmonic
+  off `K`.
 -/
 
 public section
@@ -142,20 +141,6 @@ theorem harmonicOnNhd_integral_mul_of_contDiffOn [MeasurableSpace P] [BorelSpace
   exact harmonicOnNhd_integral_mul_of_measure_compl_eq_zero hc
     (by rw [Measure.restrict_apply' hKm, Set.compl_inter_self, measure_empty])
     (hf.continuousOn.integrableOn_compact hc) hW hF hU hUW hharm
-
-omit [NormedSpace ℝ P] in
-/-- A kernel `k (x - y)` with `k` continuous off the origin, against an integrable weight `g` and a
-measure `σ` carried by a compact set `K`, is integrable at every point `x` off `K`: there
-`k (x - ·)` is continuous on `K`. -/
-theorem integrable_comp_sub_mul_of_continuousAt [MeasurableSpace P] [BorelSpace P]
-    {σ : Measure P} {K : Set P} {k : P → ℝ} {g : P → ℝ} (hk : ∀ z ≠ 0, ContinuousAt k z)
-    (hK : IsCompact K) (hσ : σ Kᶜ = 0) (hg : Integrable g σ) {x : P} (hx : x ∈ Kᶜ) :
-    Integrable (fun y ↦ k (x - y) * g y) σ := by
-  have hcont : ContinuousOn (fun y ↦ k (x - y)) K := fun y hy ↦
-    ((hk _ (sub_ne_zero.2 (ne_of_mem_of_not_mem hy hx).symm)).comp
-      (continuous_const.sub continuous_id).continuousAt).continuousWithinAt
-  have h := IntegrableOn.continuousOn_mul hcont hg.integrableOn hK
-  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (ae_iff.2 hσ)] at h
 
 /-- **Potentials of kernels harmonic off the origin are harmonic off the carrier.** For `k`
 harmonic off the origin, an integrable weight `g` and a measure `σ` carried by a compact set `K`,

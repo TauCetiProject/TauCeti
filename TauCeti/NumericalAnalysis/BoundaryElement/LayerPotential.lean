@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 public import TauCeti.Analysis.PDE.FundamentalSolution.InnerProductSpace.Basic
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
+import TauCeti.MeasureTheory.Integral.Kernel.Potential
 
 /-!
 # The layer potentials of the Laplace equation
@@ -204,8 +206,8 @@ theorem harmonicOnNhd_doubleLayerPotential (hK : IsCompact K) (hσ : σ Kᶜ = 0
       rw [doubleLayerPotential]
       simp only [doubleLayerKernel_mul_eq_sum b]
       exact integral_finsetSum _ fun i _ ↦
-        integrable_comp_sub_mul_of_continuousAt (fun z hz ↦ (hk i z hz).1.continuousAt) hK hσ
-          (hg i) hx
+        (hg i).integrable_comp_sub_mul_of_continuousAt (fun z hz ↦ (hk i z hz).1.continuousAt) hK
+          hσ hx
   have hsum : HarmonicOnNhd
       (fun x ↦ ∑ i, ∫ y, doubleLayerKernel (fun _ ↦ b i) (x - y) 0 * ⟪b i, φ y • ν y⟫ ∂σ) Kᶜ :=
     HarmonicOnNhd.sum fun i _ ↦ harmonicOnNhd_integral_comp_sub_mul (hk i) hK hσ (hg i)
