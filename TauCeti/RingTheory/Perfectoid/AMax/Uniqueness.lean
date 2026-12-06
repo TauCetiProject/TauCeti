@@ -109,8 +109,12 @@ theorem natCast_mul_eq_of_eq_on_wittVector (ε : S) {T : Type*} [CommRing T]
   obtain ⟨y, hy⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow
     (Submodule.fg_span_singleton (p : AMaxPre p ε)) n z
   rw [Ideal.map_pow] at hy
-  rw [Ideal.Quotient.eq, ← sub_add_cancel z (algebraMap (AMaxPre p ε) (AMax p ε) y),
-    map_add, map_add, mul_add, mul_add, hpre y, add_sub_add_right_eq_sub, ← mul_sub]
+  have hdiff : (p : T) * g₁ z - (p : T) * g₂ z =
+      (p : T) * (g₁ (z - algebraMap (AMaxPre p ε) (AMax p ε) y) -
+        g₂ (z - algebraMap (AMaxPre p ε) (AMax p ε) y)) := by
+    rw [map_sub, map_sub]
+    linear_combination hpre y
+  rw [Ideal.Quotient.eq, hdiff]
   exact Ideal.mul_mem_left _ _ <|
     sub_mem (Ideal.map_mem_pow_of_le_comap g₁ (map_span_natCast_le_comap p ε g₁) hy)
       (Ideal.map_mem_pow_of_le_comap g₂ (map_span_natCast_le_comap p ε g₂) hy)
