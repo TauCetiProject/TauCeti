@@ -24,8 +24,9 @@ exponent `R`, independently of `Im s`; this gives boundedness on vertical strips
 More generally, for any kernel locally integrable on `[1, ∞)` with stretched-exponential decay
 `f =O[atTop] fun u ↦ exp (-c * u ^ α)`, splitting `(1, ∞)` at an eventual threshold recovers
 integrability, half-plane boundedness, and global `exp (C (1 + ‖s‖) log (2 + ‖s‖))` growth.
-A kernel bounded on all of `(0, ∞)` by `C₀ exp (-c u^α)` has a convergent Mellin transform on the
-half-plane `Re s > 0`: `TauCeti.mellinConvergent_of_norm_le_exp_neg_mul_rpow`.
+A kernel a.e. strongly measurable on `(0, ∞)` and bounded there by `C₀ exp (-c u^α)` has a
+convergent Mellin transform on the half-plane `Re s > 0`:
+`TauCeti.mellinConvergent_of_norm_le_exp_neg_mul_rpow`.
 
 ## References
 
@@ -352,8 +353,9 @@ theorem exists_norm_integral_cpow_smul_le_exp_mul_log_of_isBigO {f : ℝ → E} 
     _ ≤ _ := Real.mul_exp_mul_one_add_mul_log_two_add_le hD.le (norm_nonneg s)
 
 
-/-- A kernel bounded on `(0, ∞)` by a stretched exponential, `‖f u‖ ≤ C₀ exp (-c u ^ α)` with
-`c, α > 0`, has an absolutely convergent Mellin transform at every `s` with `0 < Re s`. -/
+/-- A kernel a.e. strongly measurable on `(0, ∞)` and bounded there by a stretched exponential,
+`‖f u‖ ≤ C₀ exp (-c u ^ α)` with `c, α > 0`, has an absolutely convergent Mellin transform at every
+`s` with `0 < Re s`. -/
 theorem mellinConvergent_of_norm_le_exp_neg_mul_rpow {f : ℝ → E} {C₀ c α : ℝ} (hc : 0 < c)
     (hα : 0 < α) (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0)))
     (hbound : ∀ u ∈ Ioi 0, ‖f u‖ ≤ C₀ * exp (-c * u ^ α)) {s : ℂ} (hs : 0 < s.re) :
