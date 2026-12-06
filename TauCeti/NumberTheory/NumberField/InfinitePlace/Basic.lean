@@ -44,6 +44,8 @@ absolute value on `ℚ`.
 * `NumberField.IsTotallyReal.of_isUnramifiedAtInfinitePlaces`: an everywhere-unramified
   extension of a totally real field is totally real.
 * `NumberField.isUnramifiedAtInfinitePlaces_iff_isTotallyReal`: the resulting characterization.
+* `NumberField.InfinitePlace.realEmbedding`: the real embedding at a place of a totally real
+  field.
 * `NumberField.InfinitePlace.isRamified_maximalRealSubfield_iff`: a place ramifies over the
   maximal real subfield exactly when it is complex.
 * `NumberField.isTotallyReal_of_sq_ratCast_of_nonneg`: a nonnegative square generating the field
@@ -103,6 +105,11 @@ open scoped ComplexOrder
 namespace NumberField
 
 variable {K : Type*} [Field K]
+
+/-- The real embedding corresponding to an infinite place of a totally real field. -/
+noncomputable abbrev InfinitePlace.realEmbedding [IsTotallyReal K] (w : InfinitePlace K) :
+    K →+* ℝ :=
+  embedding_of_isReal (IsTotallyReal.isReal w)
 
 /-- A totally real field has no complex infinite places. -/
 instance IsTotallyReal.instIsEmptyIsComplex [IsTotallyReal K] :

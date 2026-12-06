@@ -48,6 +48,7 @@ slanted facet towards `0`, and, for `k ≠ p`, `e k* - e p*`, the edge in the sl
 * `TauCeti.Toric.mem_facetPolyhedron_simplex_iff`: the polyhedron is the simplex of size `a`.
 * `TauCeti.Toric.none_mem_activeSet_simplex_iff`, `TauCeti.Toric.some_mem_activeSet_simplex_iff`:
   the facets of the simplex.
+* `TauCeti.Toric.activeSet_simplex_ne_univ`: for `a ≠ 0` no point lies on all the facets.
 * `TauCeti.Toric.mem_facetPolyhedron_simplex_of_sum_le`: the simplex of size `ε ≤ a` at the
   corner `0` lies in it.
 * `TauCeti.Toric.isBounded_facetPolyhedron_simplex`: the simplex is bounded.
@@ -59,6 +60,7 @@ slanted facet towards `0`, and, for `k ≠ p`, `e k* - e p*`, the edge in the sl
   `TauCeti.Toric.exists_activeSet_simplex_eq_some`: points lying on only one facet.
 * `TauCeti.Toric.isDelzant_simplex`: for `a > 0` and `κ` nonempty it is a Delzant polytope.
 * `TauCeti.Toric.none_notMem_activeSet_simplex_zero`,
+  `TauCeti.Toric.coe_map_some_eq_activeSet_simplex_zero`,
   `TauCeti.Toric.mem_activeSet_simplex_smul_proj_iff`: the facets active at the vertices.
 * `TauCeti.Toric.edgeBasis_simplex_zero`, `TauCeti.Toric.edgeBasis_simplex_smul_proj_none`,
   `TauCeti.Toric.edgeBasis_simplex_smul_proj_some`: the edge vectors at the vertices: `e k*` at
@@ -134,6 +136,16 @@ theorem some_mem_activeSet_simplex_iff {a : ℝ} {x : StrongDual ℝ (κ → ℝ
     some k ∈ activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
       (simplexSupport a) x ↔ x (Pi.single k 1) = 0 := by
   rw [← weightedSimplexNormal_one, some_mem_activeSet_weightedSimplex_iff]
+
+/-- No point lies on all the facets of the standard simplex of nonzero size. -/
+theorem activeSet_simplex_ne_univ {a : ℝ} (ha : a ≠ 0) (x : StrongDual ℝ (κ → ℝ)) :
+    activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
+      (simplexSupport a) x ≠ univ := by
+  intro h
+  have hsum := none_mem_activeSet_simplex_iff.1 (h ▸ mem_univ none)
+  have hk (k : κ) : x (Pi.single k 1) = 0 := some_mem_activeSet_simplex_iff.1 (h ▸ mem_univ _)
+  simp only [hk, Finset.sum_const_zero] at hsum
+  exact ha hsum.symm
 
 /-- Up to the depth `a`, the simplex `{0 ≤ x(eₖ), ∑ k, x(eₖ) ≤ ε}` at the corner `0` of the
 simplex of size `a` lies in it. -/
@@ -228,6 +240,16 @@ theorem none_notMem_activeSet_simplex_zero {a : ℝ} (ha : a ≠ 0) :
       (simplexSupport a) 0 := by
   rw [← weightedSimplexNormal_one, activeSet_weightedSimplex_zero ha]
   simp
+
+/-- The corner `0` of the simplex is where its coordinate facets meet. -/
+theorem coe_map_some_eq_activeSet_simplex_zero {a : ℝ} (ha : a ≠ 0) :
+    ((Finset.univ.map .some : Finset (Option κ)) : Set (Option κ)) =
+      activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
+        (simplexSupport a) 0 := by
+  ext o
+  cases o with
+  | none => exact iff_of_false (by simp) (none_notMem_activeSet_simplex_zero ha)
+  | some k => exact iff_of_true (by simp) (some_mem_activeSet_simplex_iff.2 (by simp))
 
 /-- The facets of the simplex active at the vertex `a e p*`: all of them except the coordinate
 facet `x (e p) = 0`. -/

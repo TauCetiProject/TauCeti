@@ -70,7 +70,14 @@ If `b` satisfies `E (b u, w) + E (u, b w) = E (u, w)` and `E (b l, m)` is an int
 `l, m ∈ L` (for instance if `b` maps `L` into itself), then the Heisenberg phase vanishes on `L`:
 `N_l N_m = N_(l + m)` for `l, m ∈ L`
 (`TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_of_mem`). For every `b`, the
-normalised translations are injective (`TauCeti.AppellHumbertData.normalizedTranslate_injective`).
+normalised translations are injective (`TauCeti.AppellHumbertData.normalizedTranslate_injective`)
+and, like the twisted translations
+(`TauCeti.AppellHumbertData.differentiable_twistedTranslate`), preserve entire functions
+(`TauCeti.AppellHumbertData.differentiable_normalizedTranslate`).
+If the semicharacter of `D` is the canonical multiplier `χ_b` on `L`, an entire function on which
+each `N_l`, `l ∈ L`, acts by `ψ (l)` for a unitary character `ψ` of `L` is a theta function of
+`D + ofAddChar ψ`
+(`TauCeti.AppellHumbertData.mem_thetaSpace_add_ofAddChar_of_normalizedTranslate`).
 
 ## Main declarations
 
@@ -88,7 +95,11 @@ normalised translations are injective (`TauCeti.AppellHumbertData.normalizedTran
   Heisenberg law `TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate`.
 * `TauCeti.AppellHumbertData.normalizedTranslate_zero`,
   `TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_of_mem`,
-  `TauCeti.AppellHumbertData.normalizedTranslate_injective`.
+  `TauCeti.AppellHumbertData.normalizedTranslate_injective`,
+  `TauCeti.AppellHumbertData.differentiable_twistedTranslate`,
+  `TauCeti.AppellHumbertData.differentiable_normalizedTranslate`.
+* `TauCeti.AppellHumbertData.mem_thetaSpace_add_ofAddChar_of_normalizedTranslate`: eigenfunctions
+  of the normalised translations are theta functions of a twisted datum.
 
 ## Provenance
 
@@ -537,6 +548,40 @@ theorem normalizedTranslate_injective (b : V →L[ℂ] V) (x : V) :
     (smul_right_injective _ (inv_ne_zero (Circle.coe_ne_zero _)) hfg)
   simpa only [twistedTranslate_neg_twistedTranslate] using h
 
+/-- Twisted translates of entire functions are entire. -/
+theorem differentiable_twistedTranslate (a : V) {f : V → ℂ} (hf : Differentiable ℂ f) :
+    Differentiable ℂ (D.twistedTranslate a f) := by
+  have h : D.twistedTranslate a f = fun z ↦ exp (-(D.form a z + D.form a a / 2)) * f (z + a) :=
+    funext (D.twistedTranslate_apply a f)
+  rw [h]
+  fun_prop
+
+/-- Normalised translates of entire functions are entire. -/
+theorem differentiable_normalizedTranslate (b : V →L[ℂ] V) (x : V) {f : V → ℂ}
+    (hf : Differentiable ℂ f) : Differentiable ℂ (D.normalizedTranslate b x f) := by
+  rw [normalizedTranslate_apply]
+  exact (differentiable_twistedTranslate x hf).const_smul _
+
+/-- **Eigenfunctions of the normalised translations are theta functions.** If the semicharacter of
+`D` is the canonical multiplier `χ_b (l) = exp (πi E (l, b l))` on `L`, an entire function `f` with
+`N_l f = ψ (l) f` for every `l ∈ L` and a unitary character `ψ` of `L` is a theta function of the
+datum `D + ofAddChar ψ` twisted by `ψ`. -/
+theorem mem_thetaSpace_add_ofAddChar_of_normalizedTranslate {b : V →L[ℂ] V}
+    (hsc : ∀ l : L, D.semichar l = Circle.exp (π * D.riemannForm l (b l)))
+    {ψ : AddChar L Circle} {f : V → ℂ} (hf : Differentiable ℂ f)
+    (hψ : ∀ l : L, D.normalizedTranslate b l f = (ψ l : ℂ) • f) :
+    f ∈ (D + ofAddChar ψ).thetaSpace := by
+  refine (mem_thetaSpace_iff _).mpr ⟨hf, fun l z ↦ ?_⟩
+  have hz := congrFun (hψ l) z
+  rw [normalizedTranslate_apply, Pi.smul_apply, Pi.smul_apply, twistedTranslate_apply,
+    smul_eq_mul, smul_eq_mul, exp_neg, ← hsc] at hz
+  rw [factor_add, factor_ofAddChar, factor_def]
+  have he := exp_ne_zero (D.form l z + D.form l l / 2)
+  have hc := Circle.coe_ne_zero (D.semichar l)
+  generalize exp (D.form l z + D.form l l / 2) = e at he hz ⊢
+  field_simp at hz
+  linear_combination hz
+
 section CanonicalSemichar
 
 variable (B : V →L[ℝ] V →L[ℂ] ℂ) (hB : ∀ u v, (B u v).re = (B v u).re) (b : V →L[ℂ] V)
@@ -553,22 +598,18 @@ theorem mem_thetaSpace_ofCanonicalSemichar_iff {f : V → ℂ} :
   have hsc (l : L) : (D'.semichar l : ℂ) = Circle.exp (π * D'.riemannForm l (b l)) := by
     rw [semichar_ofCanonicalSemichar_eq_circleExp]
   rw [mem_thetaSpace_iff]
-  refine and_congr_right fun _ ↦ ⟨fun h l ↦ funext fun z ↦ ?_, fun h l z ↦ ?_⟩
+  refine and_congr_right fun hd ↦ ⟨fun h l ↦ funext fun z ↦ ?_, fun h l z ↦ ?_⟩
   · rw [normalizedTranslate_apply, Pi.smul_apply, twistedTranslate_apply, h l z, factor_def,
       smul_eq_mul, exp_neg, ← hsc]
     have he := exp_ne_zero (D'.form l z + D'.form l l / 2)
     have hc := Circle.coe_ne_zero (D'.semichar l)
     generalize exp (D'.form l z + D'.form l l / 2) = e at he ⊢
     field_simp
-  · have h' := congrFun (h l) z
-    rw [normalizedTranslate_apply, Pi.smul_apply, twistedTranslate_apply, smul_eq_mul, exp_neg,
-      ← hsc] at h'
-    rw [factor_def]
-    have he := exp_ne_zero (D'.form l z + D'.form l l / 2)
-    have hc := Circle.coe_ne_zero (D'.semichar l)
-    generalize exp (D'.form l z + D'.form l l / 2) = e at he h' ⊢
-    field_simp at h'
-    linear_combination h'
+  · have h' := D'.mem_thetaSpace_add_ofAddChar_of_normalizedTranslate (ψ := 1)
+      (semichar_ofCanonicalSemichar_eq_circleExp B hB b hadj hint) hd fun l ↦ by
+        rw [h l, one_apply, Circle.coe_one, one_smul]
+    rw [ofAddChar_one, add_zero] at h'
+    exact ((mem_thetaSpace_iff _).mp h').2 l z
 
 end CanonicalSemichar
 

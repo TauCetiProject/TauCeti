@@ -87,8 +87,8 @@ open scoped Classical in
 characteristic. -/
 theorem nsmul_kerReduction_bijective {n : ℕ} (hn : (n : A) ∉ u.asIdeal) :
     Function.Bijective (fun P : C.kerReduction u ↦ n • P) := by
-  have hunit : IsUnit (n : u.adicCompletionIntegers F) := by
-    simpa using (u.isUnit_algebraMap_adicCompletionIntegers_iff (K := F) (n : A)).mpr hn
+  have hunit : IsUnit (n : u.adicCompletionIntegers F) :=
+    (u.isUnit_natCast_adicCompletionIntegers_iff (K := F) n).mpr hn
   let e := C.formalPointAddEquivKerReduction u
   constructor
   · intro P Q h

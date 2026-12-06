@@ -19,6 +19,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
@@ -85,6 +86,8 @@ Borel measurable structure on the scalar field.
   `𝕜 × 𝕜ⁿ` only sees the last `n` coordinates.
 * `EuclideanSpace.consPiEquivL`: the same splitting onto `𝕜 × (Fin n → 𝕜)`, linear over any ring of
   scalars acting on `𝕜`.
+* `TauCeti.euclideanPlaneEquivProdL`: the coordinates of the real Euclidean plane as a
+  continuous linear equivalence onto `ℝ × ℝ`.
 * `EuclideanSpace.finTwoEquivProd`: the two coordinates identify `𝕜²` isometrically with the `L²`
   product `WithLp 2 (𝕜 × 𝕜)`.
 * `EuclideanSpace.nonempty_linearIsometry_iff_finrank_le`: a finite-dimensional inner product
@@ -262,6 +265,10 @@ theorem mem_ball_fin_one {x y : EuclideanSpace ℝ (Fin 1)} {r : ℝ} :
 /-- The squared Euclidean norm on `ℝ²` is the sum of the squared coordinates. -/
 theorem norm_sq_fin_two (x : EuclideanSpace ℝ (Fin 2)) : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
   rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+
+/-- The vector `(c, 0)` of `ℝ²` has norm `|c|`. -/
+theorem norm_toLp_vec2_zero (c : ℝ) : ‖(!₂[c, 0] : EuclideanSpace ℝ (Fin 2))‖ = |c| := by
+  simp [EuclideanSpace.norm_eq, Real.sqrt_sq_eq_abs]
 
 /-- The coordinates of a point of the unit sphere of `ℝ³` satisfy `x₀² + x₁² + x₂² = 1`. -/
 theorem sq_add_sq_add_sq_of_mem_sphere {x : EuclideanSpace ℝ (Fin 3)}
@@ -920,6 +927,33 @@ end EuclideanSpace
 
 namespace TauCeti
 
+/-- The coordinates `(y₀, y₁)` of a point of the Euclidean plane, as a continuous linear equivalence
+onto `ℝ × ℝ`. -/
+noncomputable def euclideanPlaneEquivProdL : EuclideanSpace ℝ (Fin 2) ≃L[ℝ] ℝ × ℝ :=
+  (EuclideanSpace.equiv (Fin 2) ℝ).trans (ContinuousLinearEquiv.finTwoArrow ℝ ℝ)
+
+@[simp]
+theorem euclideanPlaneEquivProdL_apply (y : EuclideanSpace ℝ (Fin 2)) :
+    euclideanPlaneEquivProdL y = (y 0, y 1) :=
+  (rfl)
+
+@[simp]
+theorem euclideanPlaneEquivProdL_symm_apply (z : ℝ × ℝ) :
+    euclideanPlaneEquivProdL.symm z = WithLp.toLp 2 ![z.1, z.2] :=
+  (rfl)
+
+/-- The first coordinate vector `(1, 0)` of `ℝ × ℝ` is the first basis vector of the plane. -/
+theorem euclideanPlaneEquivProdL_symm_one_zero :
+    euclideanPlaneEquivProdL.symm (1, 0) = EuclideanSpace.single 0 1 := by
+  ext i
+  fin_cases i <;> simp
+
+/-- The second coordinate vector `(0, 1)` of `ℝ × ℝ` is the second basis vector of the plane. -/
+theorem euclideanPlaneEquivProdL_symm_zero_one :
+    euclideanPlaneEquivProdL.symm (0, 1) = EuclideanSpace.single 1 1 := by
+  ext i
+  fin_cases i <;> simp
+
 /-- A function on real Euclidean space that vanishes at every point with some coordinate `x i`
 outside `[a i, b i]`, that is, outside the coordinate box `∏ i, [a i, b i]`, has compact
 support. -/
@@ -1192,19 +1226,12 @@ theorem cons_apply (v : EuclideanSpace 𝕜 (Fin (n + 1))) :
 /-- `LinearIsometry.cons` sends the first coordinate vector to `t`. -/
 @[simp]
 theorem cons_single_zero : ψ.cons ht hψ (EuclideanSpace.single 0 1) = t := by
-  have h : Fin.tail (Pi.single 0 (1 : 𝕜) : Fin (n + 1) → 𝕜) = 0 := by
-    ext j
-    simp [Fin.tail]
-  simp [cons_apply, h]
+  simp [cons_apply]
 
 /-- `LinearIsometry.cons` sends the coordinate vector `eᵢ₊₁` to `ψ eᵢ`. -/
 @[simp]
 theorem cons_single_succ (i : Fin n) :
     ψ.cons ht hψ (EuclideanSpace.single i.succ 1) = ψ (EuclideanSpace.single i 1) := by
-  have h : WithLp.toLp 2 (Fin.tail (Pi.single i.succ (1 : 𝕜) : Fin (n + 1) → 𝕜)) =
-      EuclideanSpace.single i (1 : 𝕜) := by
-    ext j
-    simp [Fin.tail, Pi.single_apply, Fin.succ_inj]
-  simp [cons_apply, h]
+  simp [cons_apply]
 
 end LinearIsometry

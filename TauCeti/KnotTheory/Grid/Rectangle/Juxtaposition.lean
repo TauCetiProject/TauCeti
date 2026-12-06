@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Rectangle.Squares
 import TauCeti.Data.Finset.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Juxtaposing toroidal grid rectangles

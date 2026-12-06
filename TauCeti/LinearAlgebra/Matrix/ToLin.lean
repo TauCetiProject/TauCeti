@@ -124,6 +124,41 @@ end TauCeti
 
 namespace Module.Basis
 
+/-- A finite basis identifies invertible matrices with linear automorphisms of its module. -/
+noncomputable def matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M) :
+    Matrix.GeneralLinearGroup ι R ≃* (M ≃ₗ[R] M) :=
+  (Units.mapEquiv (Matrix.toLinAlgEquiv b).toMulEquiv).trans
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
+
+/-- The linear automorphism defined by an invertible matrix acts by its basis linear map. -/
+@[simp] theorem matrixLinearEquiv_apply {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M)
+    (g : Matrix.GeneralLinearGroup ι R) (x : M) :
+    matrixLinearEquiv b g x = Matrix.toLin b b g.val x := by
+  rfl
+
+/-- The basis construction on the standard coordinate basis is the coordinate equivalence. -/
+@[simp] theorem matrixLinearEquiv_basisFun (R ι : Type*) [CommSemiring R] [Fintype ι]
+    [DecidableEq ι] : (Pi.basisFun R ι).matrixLinearEquiv = TauCeti.matrixLinearEquiv := by
+  ext g v i
+  rw [matrixLinearEquiv_apply, Matrix.toLin_eq_toLin']
+  exact congrFun (TauCeti.matrixGeneralLinearEquiv_apply g v).symm i
+
+/-- Reading this linear automorphism in the same basis recovers the original matrix. -/
+@[simp] theorem toMatrix_matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M)
+    (g : Matrix.GeneralLinearGroup ι R) :
+    LinearMap.toMatrix b b (matrixLinearEquiv b g).toLinearMap = g.val := by
+  exact LinearMap.toMatrix_toLin b b g.val
+
+/-- The inverse sends a linear automorphism to its matrix in the chosen basis. -/
+@[simp] theorem coe_matrixLinearEquiv_symm_apply {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Basis ι R M) (e : M ≃ₗ[R] M) :
+    ((b.matrixLinearEquiv.symm e : Matrix.GeneralLinearGroup ι R) : Matrix ι ι R) =
+      LinearMap.toMatrix b b e.toLinearMap := by
+  rw [← b.toMatrix_matrixLinearEquiv, MulEquiv.apply_symm_apply]
+
 /-- **A matrix unit acts on a basis by a single coordinate.** The endomorphism attached to
 `Matrix.single p q v` sends the basis vector indexed by the column `q` to `v • bas p`, and every
 other basis vector to `0`. -/

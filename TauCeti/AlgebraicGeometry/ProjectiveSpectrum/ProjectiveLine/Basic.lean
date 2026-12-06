@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
@@ -22,6 +23,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -155,6 +157,12 @@ local notation "𝒜" => SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)
 noncomputable def coord (i : Fin 2) : _root_.SymmetricAlgebra R (Fin 2 → R) :=
   _root_.SymmetricAlgebra.ι R (Fin 2 → R) (Pi.single i 1)
 
+/-- The homogeneous coordinate `Xᵢ` is the symmetric algebra image of the `i`-th standard basis
+vector. -/
+theorem coord_eq_ι_basisFun (i : Fin 2) :
+    coord R i = _root_.SymmetricAlgebra.ι R (Fin 2 → R) (Pi.basisFun R (Fin 2) i) := by
+  rw [Pi.basisFun_apply, coord]
+
 /-- The homogeneous coordinates have degree one. -/
 theorem coord_mem (i : Fin 2) : coord R i ∈ 𝒜 1 :=
   SymmetricAlgebra.ι_mem_homogeneousSubmodule R _ _
@@ -246,18 +254,15 @@ theorem exists_eq_coord_pow_mul_add_coord_pow_mul_add {m k l : ℕ} (hk : k = l 
     obtain ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hy
     exact ⟨a, ha, b, hb, c, hc, rfl⟩
   -- the forms of degree `k + l` are spanned by the products of `k + l` coordinates
-  have he : Submodule.span R (Set.range fun i : Fin 2 ↦ (Pi.single i 1 : Fin 2 → R)) = ⊤ := by
-    rw [← funext (Pi.basisFun_apply R (Fin 2)), (Pi.basisFun R (Fin 2)).span_eq]
-  rw [SymmetricAlgebra.homogeneousSubmodule_eq_span_of_span R _ _ he, Submodule.span_le]
+  rw [SymmetricAlgebra.homogeneousSubmodule_eq_span_of_span R _ _ (Pi.basisFun R (Fin 2)).span_eq,
+    Submodule.span_le]
   rintro _ ⟨L, hL, rfl⟩
-  have hcoord (i : Fin 2) :
-      _root_.SymmetricAlgebra.ι R (Fin 2 → R) (Pi.single i 1) = coord R i := by
-    fin_cases i <;> simp [ι_eq_smul_coord_add_smul_coord R 0]
   -- the product is `X₀ᵅ X₁ᵝ`, where `α` and `β` count the factors, so `α + β = k + l`
   have hlen : L.count 0 + L.count 1 = k + l := by
     rw [← hL, ← Multiset.coe_card, ← Multiset.sum_count_eq_card (s := Finset.univ) (by simp),
       Fin.sum_univ_two, Multiset.coe_count, Multiset.coe_count]
-  rw [SetLike.mem_coe, List.map_congr_left fun i _ ↦ hcoord i, Finset.prod_list_map_count,
+  rw [List.map_congr_left fun i _ ↦ (coord_eq_ι_basisFun R i).symm]
+  rw [SetLike.mem_coe, Finset.prod_list_map_count,
     Finset.prod_subset (Finset.subset_univ _) fun i _ hi ↦ by
       rw [List.count_eq_zero_of_not_mem (by simpa using hi), pow_zero],
     Fin.prod_univ_two]
@@ -277,12 +282,6 @@ theorem exists_eq_coord_pow_mul_add_coord_pow_mul_add {m k l : ℕ} (hk : k = l 
     obtain ⟨β', rfl⟩ : ∃ β', β = l + 1 + β' := ⟨β - (l + 1), by omega⟩
     rw [LinearMap.mulLeft_apply, Nat.add_sub_cancel_left, Nat.add_sub_cancel_left]
     ring
-
-/-- The homogeneous coordinate `Xᵢ` is the symmetric algebra image of the `i`-th standard basis
-vector. -/
-private theorem coord_eq_ι_basisFun (i : Fin 2) :
-    coord R i = _root_.SymmetricAlgebra.ι R (Fin 2 → R) (Pi.basisFun R (Fin 2) i) := by
-  rw [Pi.basisFun_apply, coord]
 
 /-- The polynomial ring `R[Xⱼ : j ≠ i]` in the single variable `X_{i.rev}` is `R[X]`. -/
 private noncomputable def mvPolynomialEquiv (i : Fin 2) :
@@ -627,6 +626,14 @@ theorem infinitySection_notMem_range_polynomialChartι (x : Spec (.of R)) :
     infinitySection R x ∉ Set.range (polynomialChartι R 0) := by
   exact (Set.ext_iff.mp (range_infinitySection R) _).mp ⟨x, rfl⟩
 
+/-- **The projective line over a nontrivial ring has two distinct points**: a point of the
+infinity section lies outside the affine-line chart, which is itself nonempty. -/
+instance nontrivial [Nontrivial R] : Nontrivial (projectiveLine R) := by
+  obtain ⟨x⟩ : Nonempty (Spec (.of R)) := inferInstanceAs (Nonempty (PrimeSpectrum R))
+  obtain ⟨q⟩ : Nonempty (Spec (.of R[X])) := inferInstanceAs (Nonempty (PrimeSpectrum R[X]))
+  exact ⟨⟨polynomialChartι R 0 q, infinitySection R x,
+    fun h ↦ infinitySection_notMem_range_polynomialChartι R x ⟨q, h⟩⟩⟩
+
 variable (K : Type u) [Field K]
 
 /-- The point `[0 : 1]` at infinity on the projective line over a field. -/
@@ -822,18 +829,9 @@ the fractions `c / 1` of the constants. -/
 theorem awayToSection_algebraMap (i : Fin 2) (c : R) :
     Proj.awayToSection 𝒜 (coord R i) (algebraMap R _ c) =
       (projectiveLine R ↘ Spec (.of R)).appLE ⊤ _ le_top ((Scheme.ΓSpecIso (.of R)).inv c) := by
-  -- restricting to the image of the chart and applying `chartSectionsEquiv` is injective
-  have hinj : Function.Injective fun x ↦ chartSectionsEquiv R i
-      ((projectiveLine R).presheaf.map (eqToHom (image_awayι_top R i)).op x) :=
-    (chartSectionsEquiv R i).injective.comp (ConcreteCategory.bijective_of_isIso _).1
-  have h := chartSectionsEquiv_appLE R i ((Scheme.ΓSpecIso (.of R)).inv c)
-  rw [Iso.inv_hom_id_apply] at h
-  -- both sides go to the constant polynomial `c`
-  refine hinj <| (chartSectionsEquiv_awayToSection R i _).trans <|
-    ((awayEquivPolynomial R i).commutes c).trans <|
-      (congrFun (congrArg DFunLike.coe Polynomial.algebraMap_eq) c).trans <|
-        h.symm.trans (congrArg _ ?_)
-  exact (ConcreteCategory.congr_hom (Scheme.Hom.appLE_map _ _ _) _).symm
+  -- the structure morphism is `toSpecCoeff`, rewritten by `simp` under the inclusion proof
+  simp only [Proj.over_eq_toSpecCoeff_homogeneousSubmodule]
+  exact (Proj.toSpecCoeff_appLE_basicOpen 𝒜 (coord_mem R i) one_pos c).symm
 
 /-- On every open of the projective line, the restriction of the constant global function `r`
 takes the value `r` in every localization. -/
@@ -1102,3 +1100,27 @@ noncomputable abbrev toOver : Over (Spec (.of R)) :=
 lemma toOver_hom : (toOver R).hom = (projectiveLine R ↘ Spec (.of R)) := (rfl)
 
 end TauCeti.AlgebraicGeometry.projectiveLine
+
+namespace CategoryTheory.Iso
+
+open TauCeti.AlgebraicGeometry (projectiveLine)
+
+variable {R : Type u} [CommRing R] {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
+
+/-- A scheme isomorphic to the projective line over `R` is smooth of relative dimension one. -/
+lemma smoothOfRelativeDimension_one_of_projectiveLine (e : Y ≅ projectiveLine R)
+    [e.hom.IsOver (Spec (.of R))] : SmoothOfRelativeDimension 1 (Y ↘ Spec (.of R)) := by
+  rw [← comp_over e.hom (Spec (.of R))]
+  -- The isomorphism contributes relative dimension zero.
+  exact inferInstanceAs (SmoothOfRelativeDimension (0 + 1) _)
+
+/-- A scheme isomorphic to the projective line over `R` is geometrically connected over `R`. -/
+lemma geometricallyConnected_of_projectiveLine (e : Y ≅ projectiveLine R)
+    [e.hom.IsOver (Spec (.of R))] : GeometricallyConnected (Y ↘ Spec (.of R)) := by
+  have : GeometricallyIntegral (Y ↘ Spec (.of R)) := by
+    rw [← comp_over e.hom (Spec (.of R)),
+      MorphismProperty.cancel_left_of_respectsIso @GeometricallyIntegral]
+    infer_instance
+  infer_instance
+
+end CategoryTheory.Iso

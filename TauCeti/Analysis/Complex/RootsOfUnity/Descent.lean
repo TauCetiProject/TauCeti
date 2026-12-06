@@ -10,6 +10,9 @@ public import Mathlib.Analysis.Meromorphic.Order
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import TauCeti.Analysis.Analytic.Order
 public import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
+public import Mathlib.Geometry.Manifold.MFDeriv.Basic
+import Mathlib.Geometry.Manifold.MFDeriv.Atlas
+import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -42,6 +45,7 @@ invariant under the rotations (`TauCeti.descendPow_pow`), and it undoes pulling 
   open set `s` is continuous on `(· ^ m) '' s`.
 * `TauCeti.differentiableOn_descendPow`: the descent of a function holomorphic and invariant on
   an open set `s` is holomorphic on the open set `(· ^ m) '' s`.
+* `TauCeti.mdifferentiableOn_descendPow`: the same for maps into a complex manifold.
 * `TauCeti.analyticAt_descendPow` and `TauCeti.meromorphicAt_descendPow`: the descent of a function
   analytic, respectively meromorphic, at `0` and invariant near `0` is analytic, respectively
   meromorphic, at `0`.
@@ -57,6 +61,7 @@ invariant under the rotations (`TauCeti.descendPow_pow`), and it undoes pulling 
 public section
 
 open Filter MulAction Set Topology
+open scoped Manifold
 
 namespace TauCeti
 
@@ -175,6 +180,35 @@ theorem differentiableOn_descendPow [CompleteSpace E] {s : Set ℂ} {f : ℂ →
     exact (ContinuousAt.comp_of_eq (hfd.differentiableAt (hs.mem_nhds hu)).continuousAt hroot
       hroot0).congr (.of_forall fun w ↦ (descendPow_apply f w).symm)
   · rwa [sdiff_singleton_eq_self h0] at hoff
+
+/-- The descent of a holomorphic map into a complex manifold, invariant under the `m`-th roots of
+unity at every point of an open set `s`, is holomorphic on the open set `(· ^ m) '' s`. -/
+theorem mdifferentiableOn_descendPow [CompleteSpace E] {M : Type*} [TopologicalSpace M]
+    [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) 1 M] {s : Set ℂ} {f : ℂ → M} (hs : IsOpen s)
+    (hfd : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, E) f s)
+    (hf : ∀ u ∈ s, ∀ ζ : rootsOfUnity m ℂ, f (ζ • u) = f u) :
+    MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, E) (descendPow m f) ((· ^ m) '' s) := by
+  have hfc := hfd.continuousOn
+  have hopen := (Complex.isOpenQuotientMap_pow m).isOpenMap
+  rintro _ ⟨u, hu, rfl⟩
+  -- read `f` in the chart at `f u`, on the points of `s` that it maps into the chart's source
+  set φ := extChartAt 𝓘(ℂ, E) (f u)
+  set t := s ∩ f ⁻¹' (chartAt E (f u)).source
+  have ht : IsOpen t := hfc.isOpen_inter_preimage hs (chartAt E (f u)).open_source
+  have hd : DifferentiableOn ℂ (descendPow m (φ ∘ f)) ((· ^ m) '' t) :=
+    differentiableOn_descendPow ht (fun v hv ↦ (mdifferentiableAt_iff_differentiableAt.1
+      ((mdifferentiableAt_extChartAt hv.2).comp v
+        (hfd.mdifferentiableAt (hs.mem_nhds hv.1)))).differentiableWithinAt)
+      fun v hv ζ ↦ by rw [Function.comp_apply, Function.comp_apply, hf v hv.1 ζ]
+  have heq : φ ∘ descendPow m f = descendPow m (φ ∘ f) := by
+    funext w
+    rw [Function.comp_apply, descendPow_apply, descendPow_apply, Function.comp_apply]
+  refine MDifferentiableAt.mdifferentiableWithinAt ?_
+  rw [mdifferentiableAt_iff_target_of_mem_source (y := f u)
+    (by rw [descendPow_pow (hf u hu)]; exact mem_chart_source E (f u)), heq]
+  exact ⟨(continuousOn_descendPow hs hfc hf).continuousAt ((hopen s hs).mem_nhds ⟨u, hu, rfl⟩),
+    mdifferentiableAt_iff_differentiableAt.2
+      (hd.differentiableAt ((hopen t ht).mem_nhds ⟨u, ⟨hu, mem_chart_source E (f u)⟩, rfl⟩))⟩
 
 /-- The descent of a function analytic at `0` and invariant under the `m`-th roots of unity near
 `0` is analytic at `0`. -/

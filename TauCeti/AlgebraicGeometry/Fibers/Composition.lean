@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 
 /-!
 # Fibres of a composite morphism
@@ -19,7 +21,11 @@ fibre. Hence a closed immersion `j` induces closed immersions of fibres. This is
 tested on the fibres of `f` restrict to closed subschemes of `X`.
 
 The file also records that the fibres of a proper morphism are proper over their residue fields,
-and that the embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is one.
+that the embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is one, and that it is a
+closed immersion when `s` is a closed point. Finally, it compares fibre ideals: over a closed point
+the pulled-back ideal of the point cuts out the set-theoretic fibre, and a reduced fibre of
+`f ≫ g` over the closed point `g y` has the same ideal as the fibre of `f` over the closed point
+`y` when the two fibres have the same underlying set.
 
 ## Main declarations
 
@@ -33,6 +39,19 @@ and that the embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is o
   are proper over the residue fields.
 * `AlgebraicGeometry.Scheme.Hom.isIso_fiberι`: the embedding `f⁻¹(s) ⟶ X` of a fibre is an
   isomorphism when `Spec κ(s) ⟶ S` is one, for instance over the spectrum of a field.
+* `AlgebraicGeometry.Scheme.Hom.isClosedImmersion_fiberι`: the embedding of the fibre over a
+  closed point is a closed immersion.
+* `AlgebraicGeometry.Scheme.Hom.coe_support_comap_ker_fromSpecResidueField`: over a closed point
+  `y`, the pullback along `f` of the ideal of `y` has support `f⁻¹ {y}`.
+* `AlgebraicGeometry.Scheme.Hom.comap_ker_fromSpecResidueField_eq_of_comp`: a reduced fibre of
+  `f ≫ g` over the closed point `g y` has the same ideal as the fibre of `f` over the closed point
+  `y` when the two fibres have the same underlying set.
+
+## References
+
+* The equality of fibre ideals for a reduced composite fibre adapts
+  `QPainleve/AlgebraicGeometry/IdealSheaf/ResidueField.lean` of
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section
@@ -58,6 +77,14 @@ instance isIso_fiberι (f : X ⟶ S) (s : S) [IsIso (S.fromSpecResidueField s)] 
     IsIso (f.fiberι s) := by
   unfold Scheme.Hom.fiberι
   exact pullback_fst_iso_of_right_iso _ _
+
+/-- The embedding `f⁻¹(s) ⟶ X` of the fibre of `f : X ⟶ S` over a closed point `s` is a closed
+immersion: it is the base change along `f` of the closed immersion `Spec κ(s) ⟶ S`. -/
+theorem isClosedImmersion_fiberι (f : X ⟶ S) {s : S} (hs : IsClosed ({s} : Set S)) :
+    IsClosedImmersion (f.fiberι s) :=
+  have := isClosed_singleton_iff_isClosedImmersion.mp hs
+  -- By definition, `f.fiberι s` is the first projection of the pullback along `Spec κ(s) ⟶ S`.
+  inferInstanceAs (IsClosedImmersion (pullback.fst f (S.fromSpecResidueField s)))
 
 /-- The fibre over `s` of a composite `j ≫ f` maps to the fibre of `f` over `s`. It is the base
 change of `j` along the embedding of the fibre of `f` (`Scheme.Hom.isPullback_fiberCompMap`). -/
@@ -90,5 +117,39 @@ theorem isPullback_fiberCompMap (j : Y ⟶ X) (f : X ⟶ S) (s : S) :
 instance isClosedImmersion_fiberCompMap (j : Y ⟶ X) [IsClosedImmersion j] (f : X ⟶ S) (s : S) :
     IsClosedImmersion (j.fiberCompMap f s) :=
   MorphismProperty.of_isPullback (isPullback_fiberCompMap j f s).flip ‹_›
+
+open Scheme.IdealSheafData in
+/-- Over a closed point `y`, the pullback along `f` of the ideal of `y` cuts out the
+set-theoretic fibre `f⁻¹ {y}`. -/
+theorem coe_support_comap_ker_fromSpecResidueField (f : X ⟶ Y) {y : Y}
+    (hy : IsClosed ({y} : Set Y)) :
+    (((Y.fromSpecResidueField y).ker.comap f).support : Set X) = f ⁻¹' {y} := by
+  have := isClosed_singleton_iff_isClosedImmersion.mp hy
+  rw [support_comap, TopologicalSpace.Closeds.coe_preimage, support_ker,
+    Scheme.range_fromSpecResidueField, hy.closure_eq]
+
+open Scheme.IdealSheafData in
+/-- If the fibre of `f ≫ g` over the closed point `g y` is reduced and has the same underlying set
+as the fibre of `f` over the closed point `y`, the two fibre ideals in the source agree. -/
+theorem comap_ker_fromSpecResidueField_eq_of_comp (f : X ⟶ Y) (g : Y ⟶ S) {y : Y}
+    (hy : IsClosed ({y} : Set Y)) (hgy : IsClosed ({g y} : Set S))
+    (hpre : f ⁻¹' {y} = (f ≫ g) ⁻¹' {g y})
+    (hred : IsReduced (((S.fromSpecResidueField (g y)).ker.comap (f ≫ g)).subscheme)) :
+    (Y.fromSpecResidueField y).ker.comap f =
+      (S.fromSpecResidueField (g y)).ker.comap (f ≫ g) := by
+  let I := (Y.fromSpecResidueField y).ker.comap f
+  let J := (S.fromSpecResidueField (g y)).ker.comap (f ≫ g)
+  have := isClosed_singleton_iff_isClosedImmersion.mp hgy
+  have hsupport : I.support = J.support := SetLike.coe_injective (by
+    rw [f.coe_support_comap_ker_fromSpecResidueField hy,
+      (f ≫ g).coe_support_comap_ker_fromSpecResidueField hgy, hpre])
+  have hle : (S.fromSpecResidueField (g y)).ker.comap g ≤ (Y.fromSpecResidueField y).ker := by
+    rw [← le_map_iff_comap_le, map_ker, ← g.SpecMap_residueFieldMap_fromSpecResidueField]
+    exact le_ker_comp _ _
+  refine le_antisymm ((le_radical I).trans_eq ?_) ?_
+  · rw [← vanishingIdeal_support, hsupport, vanishingIdeal_support]
+    exact J.isReduced_subscheme_iff_radical_eq.mp hred
+  · rw [comap_comp]
+    exact comap_mono f hle
 
 end AlgebraicGeometry.Scheme.Hom

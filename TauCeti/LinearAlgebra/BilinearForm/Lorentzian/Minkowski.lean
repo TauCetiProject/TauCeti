@@ -29,12 +29,18 @@ Minkowski form is its underlying bilinear form.
 
 * `TauCeti.toBilinForm_lorentzForm`: the bilinear form of `lorentzForm` is `minkowskiForm E`.
 * `TauCeti.minkowskiForm_apply_self`: `minkowskiForm E v v = -v.1 ^ 2 + ‖v.2‖ ^ 2`.
+* `TauCeti.ker_minkowskiForm`: the Minkowski form has trivial radical, in every dimension.
 * `TauCeti.isLorentzian_minkowskiForm`: the Minkowski form of a finite-dimensional inner product
   space is Lorentzian.
 * `TauCeti.isLorentzian_minkowskiForm_iff`: the Minkowski form is Lorentzian exactly when `E` is
   finite-dimensional.
 * `Prod.isTimelike_minkowskiForm_iff`: a vector is timelike exactly when its spatial norm
   squared is less than its time coordinate squared.
+* `Prod.isNull_minkowskiForm_iff` and `Prod.isCausal_minkowskiForm_iff`:
+  for a nonzero vector, the spatial norm equals or is at most the absolute time coordinate,
+  respectively.
+* `Prod.isSpacelike_minkowskiForm_iff`: the zero vector and the vectors whose spatial
+  norm exceeds the absolute time coordinate are spacelike.
 
 ## References
 
@@ -91,6 +97,15 @@ theorem isSymm_minkowskiForm : (minkowskiForm E).IsSymm :=
     rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply,
       ContinuousLinearMap.toBilinForm_apply, lorentzForm_comm]⟩
 
+/-- The Minkowski form has trivial radical, in every dimension. -/
+@[simp]
+theorem ker_minkowskiForm : LinearMap.ker (minkowskiForm E) = ⊥ := by
+  refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_
+  have hv' := LinearMap.mem_ker.mp hv
+  have h1 : v.1 = 0 := by simpa using congr($hv' (1, 0))
+  have h2 : v.2 = 0 := by simpa using congr($hv' (0, v.2))
+  exact Prod.ext h1 h2
+
 /-- The Minkowski form of a finite-dimensional inner product space is Lorentzian: the time
 direction `(1, 0)` has square `-1` and the form is the inner product on its orthogonal complement
 `0 × E`. -/
@@ -117,5 +132,34 @@ theorem _root_.Prod.isTimelike_minkowskiForm_iff (v : ℝ × E) :
   rw [LinearMap.BilinForm.isTimelike_iff, minkowskiForm_apply_self]
   rw [add_comm]
   norm_num [sub_eq_add_neg]
+
+/-- A vector is null for `minkowskiForm` exactly when it is nonzero and its spatial norm
+equals the absolute value of its time coordinate.
+
+This is intentionally not @[simp]: keep `IsNull` abstract unless coordinates are requested. -/
+theorem _root_.Prod.isNull_minkowskiForm_iff (v : ℝ × E) :
+    (minkowskiForm E).IsNull v ↔ ‖v.2‖ = |v.1| ∧ v ≠ 0 := by
+  rw [LinearMap.BilinForm.isNull_iff, minkowskiForm_apply_self, neg_add_eq_sub, sub_eq_zero]
+  rw [sq_eq_sq_iff_abs_eq_abs, abs_norm]
+
+/-- A vector is causal for `minkowskiForm` exactly when it is nonzero and its spatial norm
+is at most the absolute value of its time coordinate.
+
+This is intentionally not @[simp]: keep `IsCausal` abstract unless coordinates are requested. -/
+theorem _root_.Prod.isCausal_minkowskiForm_iff (v : ℝ × E) :
+    (minkowskiForm E).IsCausal v ↔ ‖v.2‖ ≤ |v.1| ∧ v ≠ 0 := by
+  rw [LinearMap.BilinForm.isCausal_iff, minkowskiForm_apply_self, neg_add_eq_sub,
+    sub_nonpos]
+  rw [sq_le_sq, abs_norm]
+
+/-- A vector is spacelike for `minkowskiForm` exactly when it is zero or its spatial norm
+exceeds the absolute value of its time coordinate.
+
+This is intentionally not @[simp]: keep `IsSpacelike` abstract unless coordinates are requested. -/
+theorem _root_.Prod.isSpacelike_minkowskiForm_iff (v : ℝ × E) :
+    (minkowskiForm E).IsSpacelike v ↔ |v.1| < ‖v.2‖ ∨ v = 0 := by
+  rw [LinearMap.BilinForm.isSpacelike_iff, minkowskiForm_apply_self, neg_add_eq_sub,
+    sub_pos]
+  rw [sq_lt_sq, abs_norm]
 
 end TauCeti

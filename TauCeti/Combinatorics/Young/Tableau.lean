@@ -251,7 +251,7 @@ theorem card_filter_rowIndex_lt (t : YoungTableau μ) (k : ℕ) :
 /-! ## The counting lemma -/
 
 /-- **Row `i` meets the first `k` columns in exactly `min (μ.rowLen i) k` labels.** -/
-private theorem card_filter_colIndex_lt_and_rowIndex_eq (t : YoungTableau μ) (i k : ℕ) :
+theorem card_filter_colIndex_lt_and_rowIndex_eq (t : YoungTableau μ) (i k : ℕ) :
     (Finset.univ.filter fun y => colIndex t y < k ∧ rowIndex t y = i).card
       = min (μ.rowLen i) k := by
   have hinj : Set.InjOn (colIndex t)

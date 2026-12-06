@@ -98,8 +98,8 @@ cosets of a subgroup fixed pointwise by `σ`. For coset representatives,
 in `U ⧸ K.subgroupOf U`, membership in `U * K`, and equality of values of a right-`K`-invariant
 function on a left coset of `K`. Last, `Subgroup.map_mem_iff_of_inv_mem_doubleCoset`
 shows that any map `τ : G → G` sending every `g⁻¹` into `K * g * K` satisfies
-`τ g ∈ K ↔ g ∈ K` for every `g`, and `Subgroup.quotientEquivOfInvMemDoubleCoset` is the induced
-permutation of `G ⧸ K` when `τ` is an automorphism.
+`τ g ∈ K ↔ g ∈ K` for every `g`, and `Subgroup.map_eq_self_of_inv_mem_doubleCoset` upgrades
+this to `K.map τ = K` when `τ` is a surjective group endomorphism.
 -/
 
 public section
@@ -745,40 +745,16 @@ theorem map_mem_iff_of_inv_mem_doubleCoset {G : Type*} [Group G] {K : Subgroup G
   rw [inv_inv] at hg
   rw [hg, K.mul_mem_cancel_right hb, K.mul_mem_cancel_left ha, K.inv_mem_iff]
 
-/-- The equivalence on left cosets `G ⧸ K ≃ G ⧸ K` induced by a group automorphism `τ : G ≃* G`
-sending every `g⁻¹` into the double coset `K * g * K`. -/
-noncomputable def quotientEquivOfInvMemDoubleCoset {G : Type*} [Group G] (K : Subgroup G)
-    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) : G ⧸ K ≃ G ⧸ K :=
-  Equiv.ofBijective _
-    (mk_mulEquiv_out_bijective τ (K.map_mem_iff_of_inv_mem_doubleCoset hτg))
-
-/-- Application formula for `Subgroup.quotientEquivOfInvMemDoubleCoset`. -/
-theorem quotientEquivOfInvMemDoubleCoset_apply {G : Type*} [Group G] (K : Subgroup G)
-    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (q : G ⧸ K) :
-    K.quotientEquivOfInvMemDoubleCoset τ hτg q = ((τ q.out : G) : G ⧸ K) :=
-  (rfl)
-
-/-- `Subgroup.quotientEquivOfInvMemDoubleCoset` sends the coset of `g` to the coset of `τ g`. -/
-@[simp] theorem quotientEquivOfInvMemDoubleCoset_mk {G : Type*} [Group G] (K : Subgroup G)
-    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (g : G) :
-    K.quotientEquivOfInvMemDoubleCoset τ hτg (g : G ⧸ K) = ((τ g : G) : G ⧸ K) := by
-  rw [quotientEquivOfInvMemDoubleCoset_apply, QuotientGroup.eq, ← map_inv, ← map_mul,
-    K.map_mem_iff_of_inv_mem_doubleCoset hτg, ← QuotientGroup.eq, QuotientGroup.out_eq']
-
-/-- The inverse of `Subgroup.quotientEquivOfInvMemDoubleCoset` sends the coset of `g` to the coset
-of `τ.symm g`. -/
-@[simp] theorem quotientEquivOfInvMemDoubleCoset_symm_mk {G : Type*} [Group G] (K : Subgroup G)
-    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (g : G) :
-    (K.quotientEquivOfInvMemDoubleCoset τ hτg).symm (g : G ⧸ K) = ((τ.symm g : G) : G ⧸ K) := by
-  apply (K.quotientEquivOfInvMemDoubleCoset τ hτg).injective
-  simp
-
-/-- The chosen representative of `K.quotientEquivOfInvMemDoubleCoset τ hτg q` differs from
-`τ q.out` on the right by an element of `K`. -/
-theorem out_quotientEquivOfInvMemDoubleCoset_eq_mul {G : Type*} [Group G] (K : Subgroup G)
-    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (q : G ⧸ K) :
-    ∃ k ∈ K, (K.quotientEquivOfInvMemDoubleCoset τ hτg q).out = τ q.out * k := by
-  obtain ⟨⟨k, hk⟩, hq⟩ := QuotientGroup.mk_out_eq_mul K (τ q.out)
-  exact ⟨k, hk, by rw [quotientEquivOfInvMemDoubleCoset_apply]; exact hq⟩
+/-- If a surjective group endomorphism `τ : G →* G` sends every `g⁻¹` into the double coset
+`K * g * K`, then `K.map τ = K`. -/
+theorem map_eq_self_of_inv_mem_doubleCoset {G : Type*} [Group G] {K : Subgroup G} (τ : G →* G)
+    (hτ : Function.Surjective τ) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) :
+    K.map τ = K := by
+  ext g
+  refine ⟨?_, fun hg ↦ ?_⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact (K.map_mem_iff_of_inv_mem_doubleCoset hτg x).2 hx
+  · obtain ⟨x, rfl⟩ := hτ g
+    exact ⟨x, (K.map_mem_iff_of_inv_mem_doubleCoset hτg x).1 hg, rfl⟩
 
 end Subgroup

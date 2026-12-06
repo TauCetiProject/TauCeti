@@ -94,17 +94,13 @@ theorem sliceLeft_apply (y : Y) (f : compactlySupported R (X × Y) M) (x : X) :
 
 variable (R M) in
 /-- Exchanging the variables of a function in `C_c^∞(X × Y, M)`: `f ↦ ((y, x) ↦ f (x, y))`. -/
-noncomputable def swap : compactlySupported R (X × Y) M →ₗ[R] compactlySupported R (Y × X) M where
-  toFun f := ⟨(f : LocallyConstant (X × Y) M).comap ⟨Prod.swap, continuous_swap⟩,
-    mem_compactlySupported.2 ((mem_compactlySupported.1 f.property).comp_homeomorph
-      (Homeomorph.prodComm Y X))⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+noncomputable def swap : compactlySupported R (X × Y) M →ₗ[R] compactlySupported R (Y × X) M :=
+  (compactlySupported.congrLeftₗ R M (Homeomorph.prodComm X Y)).toLinearMap
 
 @[simp]
 theorem swap_apply (f : compactlySupported R (X × Y) M) (p : Y × X) :
     (swap R M f : LocallyConstant (Y × X) M) p = (f : LocallyConstant (X × Y) M) p.swap :=
-  (rfl)
+  compactlySupported.congrLeftₗ_apply _ f p
 
 /-- Exchanging the variables twice gives back the original function. -/
 @[simp]

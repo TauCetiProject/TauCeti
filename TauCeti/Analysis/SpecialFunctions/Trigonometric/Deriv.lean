@@ -29,6 +29,9 @@ The shifted waves `t ↦ sin (c (t - a))` and `t ↦ cos (c (t - a))` have deriv
 Where `cos t ≠ 0`, the first and second derivatives of `log (cos t)` are `-tan t` and
 `-(1 / cos t ^ 2)` (`TauCeti.deriv_log_cos`, `TauCeti.iteratedDeriv_two_log_cos`).
 
+The derivative of the complex cotangent is `-1 / sin z ^ 2` away from its poles
+(`Complex.hasDerivAt_cot`).
+
 For every real exponent `p`, the map `(k, θ) ↦ (1 - k² sin² θ) ^ p` is smooth on the open set
 `{(k, θ) | k ^ 2 < 1}`, where its base is positive, and its partial derivative in `k` there is
 `-2 p k sin² θ (1 - k² sin² θ) ^ (p - 1)`. The exponents `p = -1/2` and `p = 1/2` give the
@@ -46,6 +49,18 @@ Mathlib's `HasDerivAt.arctan`.
 -/
 
 public section
+
+namespace Complex
+
+/-- The derivative of the complex cotangent at a point where the sine is nonzero. -/
+theorem hasDerivAt_cot {z : ℂ} (hz : sin z ≠ 0) : HasDerivAt cot (-1 / sin z ^ 2) z := by
+  have hcot : cot = (fun w ↦ cos w / sin w) := funext cot_eq_cos_div_sin
+  rw [hcot]
+  refine ((hasDerivAt_cos z).fun_div (hasDerivAt_sin z) hz).congr_deriv ?_
+  congr 1
+  linear_combination -(sin_sq_add_cos_sq z)
+
+end Complex
 
 open Real
 open scoped Topology

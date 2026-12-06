@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.GroupWithZero.Action.Defs
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 
 /-!
 # Regrouping a finite sum by the fibres of a map
@@ -36,6 +38,9 @@ for the fibre sums over the range holds for the fibre sum over every value of th
 * `TauCeti.prod_pow_card_filter_eq_prod_comp`, `TauCeti.sum_card_filter_nsmul_eq_sum_comp`: for
   `g` mapping `s` into `t`, `∏ i ∈ s, f (g i)` is the product over `j ∈ t` of `f j` raised to the
   size of the fibre of `g` over `j`.
+* `TauCeti.sum_smul_eq_sum_smul_sum_filter`: a linear combination `∑ i ∈ s, c i • v i` is the
+  sum, over the coefficients `a` in any `t` containing them, of `a` times the sum of the `v i` with
+  coefficient `a`.
 * `TauCeti.sum_sum_eval_mul`: summing `(∑ i, φ i (z i)) * f z` over a finite dependent product
   regroups, coordinate by coordinate, into `∑ i, ∑ a, φ i a * ∑ z with z i = a, f z`.
 * `TauCeti.prod_filter_eq_apply_of_injective`, `TauCeti.sum_filter_eq_apply_of_injective`: along
@@ -100,6 +105,18 @@ theorem prod_pow_card_filter_eq_prod_comp {ι κ M : Type*} [DecidableEq κ] [Co
     ∏ j ∈ t, f j ^ #{i ∈ s | g i = j} = ∏ i ∈ s, f (g i) := by
   simp_rw [← prod_const]
   exact prod_fiberwise_of_maps_to' h f
+
+/-- **Grouping a linear combination by its coefficients.** If `c` maps `s` into `t`, then
+`∑ i ∈ s, c i • v i` is the sum over `a ∈ t` of `a` times the sum of the `v i` with coefficient
+`a`. -/
+theorem sum_smul_eq_sum_smul_sum_filter {ι R M : Type*} [DecidableEq R] [Monoid R]
+    [AddCommMonoid M] [DistribMulAction R M] {s : Finset ι} {t : Finset R} {c : ι → R}
+    (h : ∀ i ∈ s, c i ∈ t) (v : ι → M) :
+    ∑ i ∈ s, c i • v i = ∑ a ∈ t, a • ∑ i ∈ s with c i = a, v i := by
+  rw [← sum_fiberwise_of_maps_to h]
+  refine sum_congr rfl fun a _ ↦ ?_
+  rw [smul_sum]
+  exact sum_congr rfl fun i hi ↦ by rw [(mem_filter.1 hi).2]
 
 /-- **Regrouping a product-indexed sum by coordinates.** Summing `f` against a weight that is a
 sum of one-coordinate functions is the same as summing, for each coordinate `i` and each value

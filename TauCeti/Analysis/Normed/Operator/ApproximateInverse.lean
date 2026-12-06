@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Bastiaan Braams, Claude
+-/
+module
+
+public import Mathlib.Analysis.Normed.Operator.Basic
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
+
+/-!
+# Approximate inverses and residual bounds for continuous linear maps
+
+An *approximate inverse* `R` of an operator `A` has a small defect `1 - R ∘L A`.
+If `‖1 - R ∘L A‖ < 1`, every solution `y` of `A y = b` satisfies
+`‖y - x‖ ≤ ‖R (b - A x)‖ / (1 - ‖1 - R ∘L A‖)` for any approximate solution `x`.
+No completeness or invertibility is needed for this residual bound.
+
+On a finite-dimensional normed space, the norm condition also makes `A` and `R` invertible,
+so the bound applies to `y = A⁻¹ b`. Finite dimension is needed: on `ℓ²` the right shift `A`
+and the left shift `R` satisfy `R A = I` while `A` is not invertible.
+
+## Main results
+
+* `ContinuousLinearMap.norm_sub_le_of_norm_one_sub_comp_lt_one`: the residual bound for any
+  solution, between seminormed spaces.
+* `ContinuousLinearMap.isUnit_and_norm_inverse_sub_le`: invertibility and the residual bound
+  on a finite-dimensional normed space.
+
+The matrix forms are in `TauCeti.Analysis.Matrix.ApproximateInverse`.
+
+## References
+
+* S. M. Rump, *Verification methods: rigorous results using floating-point arithmetic*,
+  Acta Numerica **19** (2010), 287–449, Theorem 10.2, p. 339.
+* The residual bound is adapted from `NASC.norm_sub_le_of_norm_one_sub_comp_lt_one` in
+  `NASC/VerifiedComputation.lean` of https://github.com/bjbraams/lean-NASC at commit
+  `92a6dbabd2a62bc8ba107c8959ee0b90a54f70e0`.
+-/
+
+public section
+
+namespace ContinuousLinearMap
+
+/-- **Residual bound for an approximate inverse.** If `R ∘ A` differs from the identity by an
+operator of norm less than `1`, then every solution `y` of `A y = b` lies within
+`‖R (b - A x)‖ / (1 - ‖1 - R ∘ A‖)` of any `x`. No completeness or invertibility is needed. -/
+theorem norm_sub_le_of_norm_one_sub_comp_lt_one {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (A : E →L[𝕜] F) (R : F →L[𝕜] E) {b : F} {x y : E} (hy : A y = b)
+    (h : ‖(1 : E →L[𝕜] E) - R ∘L A‖ < 1) :
+    ‖y - x‖ ≤ ‖R (b - A x)‖ / (1 - ‖(1 : E →L[𝕜] E) - R ∘L A‖) := by
+  have hsplit : y - x = R (b - A x) + ((1 : E →L[𝕜] E) - R ∘L A) (y - x) := by
+    subst b
+    simp only [map_sub, sub_apply, comp_apply, one_apply_eq_self]
+    abel
+  have hbound := ((1 : E →L[𝕜] E) - R ∘L A).le_opNorm (y - x)
+  have htri := norm_add_le (R (b - A x)) (((1 : E →L[𝕜] E) - R ∘L A) (y - x))
+  rw [← hsplit] at htri
+  rw [le_div_iff₀ (sub_pos.mpr h)]
+  nlinarith only [htri, hbound]
+
+/-- **Residual bound in an induced norm.** Let `A` and `R` be continuous linear maps on a
+finite-dimensional normed space with `‖1 - R A‖ < 1`. Then `A` and `R` are invertible, and for
+all `b` and `x`, `‖A⁻¹ b - x‖ ≤ ‖R (b - A x)‖ / (1 - ‖1 - R A‖)`. -/
+theorem isUnit_and_norm_inverse_sub_le {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] (A R : E →L[𝕜] E)
+    (h : ‖1 - R * A‖ < 1) :
+    IsUnit A ∧ IsUnit R ∧
+      ∀ b x : E, ‖Ring.inverse A b - x‖ ≤ ‖R (b - A x)‖ / (1 - ‖1 - R * A‖) := by
+  -- `R A` is injective: the residual bound for `R A` with the approximate inverse `1`.
+  have hinj (v : E) (hv : (R * A) v = 0) : v = 0 := by
+    have hv' := norm_sub_le_of_norm_one_sub_comp_lt_one (R * A) 1 (x := 0) hv
+      (by simpa only [← mul_def, one_mul] using h)
+    simpa only [sub_zero, map_zero, norm_zero, zero_div, norm_le_zero_iff] using hv'
+  have hRA : IsUnit (R * A) := isUnit_of_isUnit_toLinearMap_of_finiteDimensional
+    ((LinearMap.isUnit_iff_ker_eq_bot _).2 (LinearMap.ker_eq_bot'.2 hinj))
+  -- The continuous endomorphisms form a finite-dimensional, hence Dedekind-finite, algebra.
+  have := IsArtinianRing.of_finite 𝕜 (E →L[𝕜] E)
+  have hA := isUnit_of_mul_isUnit_right hRA
+  refine ⟨hA, isUnit_of_mul_isUnit_left hRA, fun b x ↦ ?_⟩
+  refine norm_sub_le_of_norm_one_sub_comp_lt_one A R ?_ h
+  rw [← mul_apply_eq_comp, Ring.mul_inverse_cancel A hA, one_apply_eq_self]
+
+end ContinuousLinearMap
