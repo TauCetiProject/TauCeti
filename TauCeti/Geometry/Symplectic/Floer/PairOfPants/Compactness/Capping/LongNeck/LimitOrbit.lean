@@ -386,8 +386,9 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_endChart_off_finset_cappi
   obtain ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE⟩ :=
     h hL4 hL hu hfl hJΩ hE
   exact ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE,
-    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation hHb
-      hHbs hJend he he_inj hde hJc hvC1 hvfl hvint⟩
+    fun r ↦
+      hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation r
+        (hHb r) ((hHbs r).of_le (by norm_num)) (hJend r) he he_inj hde hJc hvC1 hvfl hvint⟩
 
 /-- **At the long-neck end of a capping family, the limit on the whole pair of pants converges to an
 orbit along each whole end.** Under the hypotheses of
@@ -493,8 +494,9 @@ theorem exists_pos_forall_tendstoUniformly_endChart_atTop_off_finset_capping_pai
   refine ⟨δ, hδ, fun L u Jk E₀ hL4 hL hu hfl hJΩ hE ↦ ?_⟩
   obtain ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE⟩ :=
     h hL4 hL hu hfl hJΩ hE
-  exact ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE,
+  have hy (r : Puncture) :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_pairOfPantsPerturbation
-      hHb hHbs hnd hJ hJend he he_inj hde hJc hvC1 hvfl hvint⟩
+      hHb hHbs r (hnd r) hJ (hJend r) he he_inj hde hJc hvC1 hvfl hvint
+  exact ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE, hy⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -500,10 +500,12 @@ theorem
     h hL4 hL hu hfl hJΩ hJΩ' hE
   exact ⟨σ, Z, Z', v, v', hσ, hZS, hcard, hZ'S, hcard', hconc, hconc', hbd, hbd', hvC1, hlim, hpt,
     hdconv, hvfl, hv'C1, hlim', hpt', hdconv', hv'fl, hvint, hv'int, hvE,
-    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation hHb
-      hHbs hJend he he_inj hde hJc hvC1 hvfl hvint,
-    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation hHa
-      hHas hJend' he he_inj hde hJ'c hv'C1 hv'fl hv'int⟩
+    fun r ↦
+      hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation r
+        (hHb r) ((hHbs r).of_le (by norm_num)) (hJend r) he he_inj hde hJc hvC1 hvfl hvint,
+    fun r ↦
+      hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation r
+        (hHa r) ((hHas r).of_le (by norm_num)) (hJend' r) he he_inj hde hJ'c hv'C1 hv'fl hv'int⟩
 
 /-- **On the pieces of plumbed four-punctured spheres, the limits converge to an orbit along each
 whole end.** Under the hypotheses of
@@ -657,11 +659,13 @@ theorem exists_pos_forall_tendstoUniformly_endChart_atTop_off_finset_plumbedPert
   obtain ⟨σ, Z, Z', v, v', hσ, hZS, hcard, hZ'S, hcard', hconc, hconc', hbd, hbd', hvC1, hlim, hpt,
     hdconv, hvfl, hv'C1, hlim', hpt', hdconv', hv'fl, hvint, hv'int, hvE⟩ :=
     h hL4 hL hu hfl hJΩ hJΩ' hE
+  have hy (r : Puncture) :=
+    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_pairOfPantsPerturbation
+      hHb hHbs r (hndb r) hJ (hJend r) he he_inj hde hJc hvC1 hvfl hvint
+  have hy' (r : Puncture) :=
+    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_pairOfPantsPerturbation
+      hHa hHas r (hnda r) hJ' (hJend' r) he he_inj hde hJ'c hv'C1 hv'fl hv'int
   exact ⟨σ, Z, Z', v, v', hσ, hZS, hcard, hZ'S, hcard', hconc, hconc', hbd, hbd', hvC1, hlim, hpt,
-    hdconv, hvfl, hv'C1, hlim', hpt', hdconv', hv'fl, hvint, hv'int, hvE,
-    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_pairOfPantsPerturbation
-      hHb hHbs hndb hJ hJend he he_inj hde hJc hvC1 hvfl hvint,
-    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_pairOfPantsPerturbation
-      hHa hHas hnda hJ' hJend' he he_inj hde hJ'c hv'C1 hv'fl hv'int⟩
+    hdconv, hvfl, hv'C1, hlim', hpt', hdconv', hv'fl, hvint, hv'int, hvE, hy, hy'⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
