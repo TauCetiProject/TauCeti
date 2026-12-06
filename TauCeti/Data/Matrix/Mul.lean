@@ -427,4 +427,34 @@ theorem mulVec_single_one_eq_single_one_iff {j : n} :
 
 end NonAssocSemiring
 
+section CommSemiring
+
+variable {m n R : Type*} [Fintype m] [CommSemiring R]
+
+/-- Transport of a cleared right inverse across a congruence `Jᵀ * G * J = G'`: if `J * K = 1`,
+`Jᵀ * G * J = G'`, and `G' * F = c • 1`, then `G * (J * F * Jᵀ) = c • 1`. -/
+theorem mul_mul_mul_transpose_eq_smul_one [Fintype n] [DecidableEq m] [DecidableEq n]
+    {G : Matrix m m R} {G' : Matrix n n R} {J : Matrix m n R} {K : Matrix n m R}
+    {F : Matrix n n R} {c : R}
+    (hJK : J * K = 1) (hG : Jᵀ * G * J = G') (hF : G' * F = c • 1) :
+    G * (J * F * Jᵀ) = c • 1 := by
+  have hKJ : Kᵀ * Jᵀ = 1 := by rw [← transpose_mul, hJK, transpose_one]
+  calc G * (J * F * Jᵀ)
+    _ = Kᵀ * Jᵀ * G * (J * F * Jᵀ) := by rw [hKJ, Matrix.one_mul]
+    _ = Kᵀ * (Jᵀ * G * J * F) * Jᵀ := by simp only [Matrix.mul_assoc]
+    _ = c • 1 := by rw [hG, hF, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hKJ]
+
+/-- Cleared left inverse of a product `G * J` with a symmetric matrix `G`: if `Gᵀ = G`,
+`K * J = 1`, and `G * F = c • 1`, then `K * Fᵀ * (G * J) = c • 1`. -/
+theorem mul_transpose_mul_mul_eq_smul_one [DecidableEq m] [DecidableEq n]
+    {G : Matrix m m R} {J : Matrix m n R} {K : Matrix n m R} {F : Matrix m m R} {c : R}
+    (hG : Gᵀ = G) (hKJ : K * J = 1) (hF : G * F = c • 1) :
+    K * Fᵀ * (G * J) = c • 1 := by
+  have hFt : Fᵀ * G = c • 1 := by
+    rw [← hG, ← transpose_mul, hF, transpose_smul, transpose_one]
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc Fᵀ, hFt, Matrix.smul_mul, Matrix.one_mul,
+    Matrix.mul_smul, hKJ]
+
+end CommSemiring
+
 end Matrix
