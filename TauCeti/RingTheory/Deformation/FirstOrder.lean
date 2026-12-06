@@ -8,6 +8,9 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
 public import TauCeti.RepresentationTheory.OfGL
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.QuotientActionH1
+
+import TauCeti.Algebra.Lie.GeneralLinear.Basic
 
 /-!
 # First-order deformations of a matrix representation and `H¹(G, ad ρ)`
@@ -27,10 +30,17 @@ with `H¹(G, ad ρ)`, and this bijection is compatible with restriction along gr
 
 The determinant of `(1 + εQ) P` is `det P + ε tr(Q) det P`. Hence a lift has constant determinant
 (the determinant of `ρ`, viewed over `A[ε]`) exactly when its cocycle takes values in trace-zero
-matrices, and the classes of constant-determinant deformations are the classes in
-`H¹(G, ad ρ)` represented by trace-zero cocycles. Here `adRepresentation ρ` acts on all of
-`gl_n`; the trace-zero part `ad⁰ ρ` and the comparison of these classes with `H¹(G, ad⁰ ρ)` are
-not formalized in this file.
+matrices, that is, in the trace-zero adjoint representation
+`ad⁰ ρ = TauCeti.adZeroRepresentation ρ`. So the classes of constant-determinant deformations in
+`H¹(G, ad ρ)` are the image of `H¹(G, ad⁰ ρ)`. When the rank is a unit in `A`, for instance over
+an Artinian `ℂ`-algebra, every matrix is a trace-zero matrix plus a scalar one, and scalars have
+zero coboundary. Then `H¹(G, ad⁰ ρ) → H¹(G, ad ρ)` is injective and the constant-determinant
+deformations are in bijection with `H¹(G, ad⁰ ρ)`, again compatibly with restriction.
+
+For a normal subgroup `N` of `G`, the restriction to `N` of a class in `H¹(G, ad⁰ ρ)` is invariant
+under `G ⧸ N`. So if `H¹(N, ad⁰ ρ)` has no nonzero `G ⧸ N`-invariants, every constant-determinant
+deformation of `ρ` restricts on `N` to the constant deformation, and a constant-determinant lift
+restricts on `N` to a conjugate of the constant lift by `1 + εY` with `Y` of trace zero.
 
 ## Main definitions
 
@@ -40,6 +50,11 @@ not formalized in this file.
   action.
 * `TauCeti.DualNumberLift.cocycleEquiv ρ`: lifts are the same as `1`-cocycles of `ad ρ`.
 * `TauCeti.DualNumberDeformation.equivH1 ρ`: first-order deformations are classes in `H¹(G, ad ρ)`.
+* `TauCeti.DualNumberLift.HasConstDet` and `TauCeti.DualNumberDeformation.HasConstDet`: lifts and
+  deformations with constant determinant.
+* `TauCeti.DualNumberLift.const ρ`: the constant lift `g ↦ ρ(g)`.
+* `TauCeti.DualNumberDeformation.constDetEquivH1 ρ hn`: when the rank is a unit, the
+  constant-determinant deformations are classes in `H¹(G, ad⁰ ρ)`.
 
 ## Main results
 
@@ -47,15 +62,25 @@ not formalized in this file.
   the coboundary of `Y`.
 * `TauCeti.DualNumberDeformation.equivH1_restrict`: the bijection commutes with restriction along a
   group homomorphism and the induced map on `H¹`.
-* `TauCeti.DualNumberLift.det_eq_iff_exists_trace_eq_zero`: a lift has constant determinant exactly
-  when its class in `H¹(G, ad ρ)` is represented by a trace-zero cocycle.
+* `TauCeti.DualNumberLift.hasConstDet_iff_exists_trace_eq_zero`: a lift has constant determinant
+  exactly when its class in `H¹(G, ad ρ)` is represented by a trace-zero cocycle.
+* `TauCeti.DualNumberDeformation.hasConstDet_iff_equivH1_mem_range`: a deformation has constant
+  determinant exactly when its class in `H¹(G, ad ρ)` comes from `H¹(G, ad⁰ ρ)`.
+* `TauCeti.map_adZeroInclusion_injective`: `H¹(G, ad⁰ ρ) → H¹(G, ad ρ)` is injective when the rank
+  is a unit.
+* `TauCeti.DualNumberDeformation.constDetEquivH1_restrict`: the bijection with `H¹(G, ad⁰ ρ)` is
+  natural in the group.
+* `TauCeti.DualNumberLift.exists_trace_eq_zero_restrict_eq_smul_const` and
+  `TauCeti.DualNumberDeformation.restrict_subtype_eq_mk_const`: if `H¹(N, ad⁰ ρ)` has no nonzero
+  `G ⧸ N`-invariants, constant-determinant lifts and deformations restrict on `N` to the constant
+  one, up to conjugation by `1 + εY` with `Y` of trace zero.
 
 ## References
 
 * B. Mazur, *Deforming Galois representations*, in *Galois groups over ℚ*, MSRI Publications 16
   (1989), §1.2.
 * A. Landesman and D. Litt, *Canonical representations of surface groups*, Annals of Mathematics
-  199 (2024), arXiv:2205.15352v4, Lemma 3.1.1.
+  199 (2024), arXiv:2205.15352v4, Lemmas 3.1.1 and 3.1.2.
 -/
 
 public section
@@ -79,6 +104,67 @@ noncomputable def adRepresentationResHom (ρ : G →* GL n A) (f : G' →* G) :
 theorem adRepresentationResHom_hom_apply (ρ : G →* GL n A) (f : G' →* G) (X : Matrix n n A) :
     (adRepresentationResHom ρ f).hom X = X :=
   (rfl)
+
+/-! ### The trace-zero adjoint representation on `H¹` -/
+
+/-- The inclusion `ad⁰ ρ ⟶ ad ρ` of the trace-zero matrices into all matrices. -/
+noncomputable def adZeroInclusion (ρ : G →* GL n A) :
+    Rep.of (adZeroRepresentation ρ) ⟶ Rep.of (adRepresentation ρ) :=
+  Rep.ofHom ⟨(LinearMap.ker (traceLinearMap n A A)).subtype, fun _ ↦ LinearMap.ext fun _ ↦ by
+    simp⟩
+
+@[simp]
+theorem adZeroInclusion_hom_apply (ρ : G →* GL n A) (X : LinearMap.ker (traceLinearMap n A A)) :
+    (adZeroInclusion ρ).hom X = X :=
+  (rfl)
+
+/-- The identification of the restriction of `ad⁰ ρ` along `f : G' →* G` with `ad⁰ (ρ ∘ f)`. -/
+noncomputable def adZeroRepresentationResHom (ρ : G →* GL n A) (f : G' →* G) :
+    Rep.res f (Rep.of (adZeroRepresentation ρ)) ⟶ Rep.of (adZeroRepresentation (ρ.comp f)) :=
+  Rep.ofHom ⟨LinearMap.id, fun _ ↦ LinearMap.ext fun _ ↦ Subtype.ext <| by simp⟩
+
+@[simp]
+theorem adZeroRepresentationResHom_hom_apply (ρ : G →* GL n A) (f : G' →* G)
+    (X : LinearMap.ker (traceLinearMap n A A)) :
+    (adZeroRepresentationResHom ρ f).hom X = X :=
+  (rfl)
+
+/-- Restriction along `f : G' →* G` commutes with the maps `H¹(ad⁰) → H¹(ad)` induced by the
+inclusions of the trace-zero matrices. -/
+theorem map_adRepresentationResHom_map_adZeroInclusion (ρ : G →* GL n A) (f : G' →* G)
+    (c : H1 (Rep.of (adZeroRepresentation ρ))) :
+    groupCohomology.map f (adRepresentationResHom ρ f) 1
+        (groupCohomology.map (MonoidHom.id G) (adZeroInclusion ρ) 1 c) =
+      groupCohomology.map (MonoidHom.id G') (adZeroInclusion (ρ.comp f)) 1
+        (groupCohomology.map f (adZeroRepresentationResHom ρ f) 1 c) := by
+  induction c using H1_induction_on with
+  | h X =>
+    simp only [H1π_comp_map_apply]
+    exact congr_arg _ (cocycles₁_ext fun _ ↦ rfl)
+
+/-- The map `H¹(G, ad⁰ ρ) → H¹(G, ad ρ)` induced by the inclusion of the trace-zero matrices is
+injective when the rank is a unit in `A` (or zero). -/
+theorem map_adZeroInclusion_injective (ρ : G →* GL n A)
+    (hn : Nonempty n → IsUnit (Fintype.card n : A)) :
+    Function.Injective
+      (groupCohomology.map (A := Rep.of (adZeroRepresentation ρ)) (MonoidHom.id G)
+        (adZeroInclusion ρ) 1) := by
+  refine (injective_iff_map_eq_zero
+    (groupCohomology.map (A := Rep.of (adZeroRepresentation ρ)) (MonoidHom.id G)
+      (adZeroInclusion ρ) 1).hom).2
+    fun c hc ↦ ?_
+  induction c using H1_induction_on with | h X => ?_
+  rw [H1π_comp_map_apply, H1π_eq_zero_iff] at hc
+  obtain ⟨Y, hY⟩ := hc
+  obtain ⟨Y₀, r, rfl⟩ := TauCeti.exists_sl_add_smul_one_eq hn Y
+  have hY₀ : (Y₀ : Matrix n n A) ∈ LinearMap.ker (traceLinearMap n A A) :=
+    LinearMap.mem_ker.2 (LieAlgebra.SpecialLinear.mem_sl_iff.mp Y₀.property)
+  refine (H1π_eq_zero_iff X).2 ⟨⟨Y₀, hY₀⟩, funext fun g ↦ Subtype.ext ?_⟩
+  have hscalar : adRepresentation ρ g (r • 1) = r • 1 := by simp
+  have := congr_fun hY g
+  rw [d₀₁_hom_apply, Rep.of_ρ, map_add, hscalar, add_sub_add_right_eq_sub] at this
+  rw [d₀₁_hom_apply, Submodule.coe_sub, Rep.of_ρ, coe_adZeroRepresentation_apply, this,
+    groupCohomology.mapCocycles₁_apply, MonoidHom.id_apply, adZeroInclusion_hom_apply]
 
 /-- The lifts of `ρ` to the dual numbers: the homomorphisms `G →* GL n A[ε]` reducing to `ρ`
 modulo `ε`. -/
@@ -238,11 +324,20 @@ theorem cocycleFun_restrict (f : G' →* G) (σ : DualNumberLift ρ) :
     (restrict f σ).cocycleFun = σ.cocycleFun ∘ f :=
   (rfl)
 
+/-- A lift `σ` of `ρ` has *constant determinant* when `det σ(g) = det ρ(g)` for every `g`, the
+determinant of `ρ(g)` being viewed over the dual numbers. -/
+def HasConstDet (σ : DualNumberLift ρ) : Prop :=
+  ∀ g, det (σ.toHom g : Matrix n n (DualNumber A)) = inl (det (ρ g : Matrix n n A))
+
+theorem hasConstDet_iff (σ : DualNumberLift ρ) :
+    σ.HasConstDet ↔
+      ∀ g, det (σ.toHom g : Matrix n n (DualNumber A)) = inl (det (ρ g : Matrix n n A)) :=
+  Iff.rfl
+
 /-- A lift has constant determinant exactly when its cocycle takes values in trace-zero
 matrices. -/
-theorem det_eq_iff_trace_cocycleFun_eq_zero (σ : DualNumberLift ρ) :
-    (∀ g, det (σ.toHom g : Matrix n n (DualNumber A)) = inl (det (ρ g : Matrix n n A))) ↔
-      ∀ g, trace (σ.cocycleFun g) = 0 := by
+theorem hasConstDet_iff_trace_cocycleFun_eq_zero (σ : DualNumberLift ρ) :
+    σ.HasConstDet ↔ ∀ g, trace (σ.cocycleFun g) = 0 := by
   refine forall_congr' fun g ↦ ?_
   rw [toHom_eq_firstOrderMatrix, det_firstOrderMatrix, add_eq_left,
     (inr_injective (R := A)).eq_iff' (inr_zero A)]
@@ -250,11 +345,11 @@ theorem det_eq_iff_trace_cocycleFun_eq_zero (σ : DualNumberLift ρ) :
 
 /-- A lift has constant determinant exactly when its class in `H¹(G, ad ρ)` is represented by a
 cocycle with values in trace-zero matrices. -/
-theorem det_eq_iff_exists_trace_eq_zero (σ : DualNumberLift ρ) :
-    (∀ g, det (σ.toHom g : Matrix n n (DualNumber A)) = inl (det (ρ g : Matrix n n A))) ↔
+theorem hasConstDet_iff_exists_trace_eq_zero (σ : DualNumberLift ρ) :
+    σ.HasConstDet ↔
       ∃ X : cocycles₁ (Rep.of (adRepresentation ρ)), (∀ g, trace (X g) = 0) ∧
         H1π _ X = H1π _ ((cocycleEquiv ρ).symm σ) := by
-  rw [det_eq_iff_trace_cocycleFun_eq_zero]
+  rw [hasConstDet_iff_trace_cocycleFun_eq_zero]
   refine ⟨fun h ↦ ⟨_, h, rfl⟩, ?_⟩
   rintro ⟨X, hX, hXσ⟩ g
   obtain ⟨Y, hY⟩ := (H1π_eq_iff _ _).1 hXσ
@@ -264,6 +359,62 @@ theorem det_eq_iff_exists_trace_eq_zero (σ : DualNumberLift ρ) :
     rw [h]
     exact (sub_sub_cancel _ _).symm
   simp only [h₂, trace_sub, hX, trace_adRepresentation, sub_self]
+
+/-- Conjugation by the kernel of the reduction preserves the determinant. -/
+@[simp]
+theorem hasConstDet_smul (β : glDualNumberKernel n A) (σ : DualNumberLift ρ) :
+    (β • σ).HasConstDet ↔ σ.HasConstDet := by
+  simp only [hasConstDet_iff, toHom_smul, Units.val_mul, det_units_conj]
+
+theorem HasConstDet.restrict {σ : DualNumberLift ρ} (hσ : σ.HasConstDet) (f : G' →* G) :
+    (σ.restrict f).HasConstDet :=
+  fun g ↦ hσ (f g)
+
+variable (ρ) in
+/-- The constant lift `g ↦ ρ(g)` of `ρ`, with the matrices `ρ(g)` viewed over the dual numbers:
+the lift of the zero cocycle. -/
+noncomputable def const : DualNumberLift ρ :=
+  ofCocycle ρ 0
+
+@[simp]
+theorem toHom_const (g : G) : (const ρ).toHom g = firstOrderMatrix (ρ g) 0 :=
+  (rfl)
+
+@[simp]
+theorem cocycleFun_const : (const ρ).cocycleFun = 0 :=
+  cocycleFun_ofCocycle 0
+
+theorem hasConstDet_const : (const ρ).HasConstDet :=
+  (hasConstDet_iff_trace_cocycleFun_eq_zero _).2 fun g ↦ by simp
+
+variable (ρ) in
+/-- The constant lift corresponds to the zero cocycle. -/
+@[simp]
+theorem cocycleEquiv_symm_const : (cocycleEquiv ρ).symm (const ρ) = 0 :=
+  (cocycleEquiv ρ).symm_apply_apply 0
+
+/-- The cocycle of a lift with constant determinant, as a `1`-cocycle of the trace-zero adjoint
+representation `ad⁰ ρ`. -/
+noncomputable def adZeroCocycle (σ : DualNumberLift ρ) (hσ : σ.HasConstDet) :
+    cocycles₁ (Rep.of (adZeroRepresentation ρ)) :=
+  ⟨fun g ↦ ⟨σ.cocycleFun g,
+      LinearMap.mem_ker.2 ((hasConstDet_iff_trace_cocycleFun_eq_zero σ).1 hσ g)⟩,
+    (mem_cocycles₁_iff _).2 fun g h ↦ Subtype.ext <| by
+      rw [Submodule.coe_add, Rep.of_ρ, coe_adZeroRepresentation_apply]
+      exact (mem_cocycles₁_iff _).1 σ.cocycleFun_mem_cocycles₁ g h⟩
+
+@[simp]
+theorem coe_adZeroCocycle_apply (σ : DualNumberLift ρ) (hσ : σ.HasConstDet) (g : G) :
+    (σ.adZeroCocycle hσ g : Matrix n n A) = σ.cocycleFun g :=
+  (rfl)
+
+/-- The cocycle of a lift with constant determinant, viewed in `ad ρ` again, is the cocycle of
+the lift. -/
+@[simp]
+theorem mapCocycles₁_adZeroInclusion_adZeroCocycle (σ : DualNumberLift ρ) (hσ : σ.HasConstDet) :
+    mapCocycles₁ (MonoidHom.id G) (adZeroInclusion ρ) (σ.adZeroCocycle hσ) =
+      (cocycleEquiv ρ).symm σ :=
+  cocycles₁_ext fun _ ↦ rfl
 
 end DualNumberLift
 
@@ -331,6 +482,172 @@ theorem equivH1_restrict (f : G' →* G) (x : DualNumberDeformation ρ) :
     rw [coe_mapCocycles₁]
     simpa using (adRepresentationResHom_hom_apply ρ f _).symm)
 
+/-! ### Constant determinant and `H¹(G, ad⁰ ρ)` -/
+
+/-- The constant deformation corresponds to the zero class in `H¹(G, ad ρ)`. -/
+theorem equivH1_mk_const : equivH1 ρ (Quotient.mk'' (const ρ)) = 0 := by
+  rw [equivH1_mk, cocycleEquiv_symm_const, map_zero]
+
+variable {ρ} in
+/-- A first-order deformation has *constant determinant* when the lifts representing it do;
+conjugation by the kernel of the reduction does not change determinants. -/
+def HasConstDet (x : DualNumberDeformation ρ) : Prop :=
+  Quotient.liftOn' x DualNumberLift.HasConstDet fun _ _ ⟨β, h⟩ ↦ propext <| by
+    rw [← h, DualNumberLift.hasConstDet_smul]
+
+variable {ρ} in
+@[simp]
+theorem hasConstDet_mk (σ : DualNumberLift ρ) :
+    HasConstDet (Quotient.mk'' σ : DualNumberDeformation ρ) ↔ σ.HasConstDet :=
+  Iff.rfl
+
+theorem hasConstDet_mk_const : HasConstDet (Quotient.mk'' (const ρ) : DualNumberDeformation ρ) :=
+  hasConstDet_const
+
+variable {ρ} in
+theorem HasConstDet.restrict {x : DualNumberDeformation ρ} (hx : x.HasConstDet) (f : G' →* G) :
+    (DualNumberDeformation.restrict f x).HasConstDet := by
+  induction x using Quotient.inductionOn with | h σ => ?_
+  rw [← Quotient.mk''_eq_mk, restrict_mk, hasConstDet_mk]
+  exact DualNumberLift.HasConstDet.restrict hx f
+
+/-- A first-order deformation has constant determinant exactly when its class in `H¹(G, ad ρ)`
+comes from `H¹(G, ad⁰ ρ)`. -/
+theorem hasConstDet_iff_equivH1_mem_range (x : DualNumberDeformation ρ) :
+    x.HasConstDet ↔ equivH1 ρ x ∈ LinearMap.range
+      (groupCohomology.map (A := Rep.of (adZeroRepresentation ρ)) (MonoidHom.id G)
+        (adZeroInclusion ρ) 1).hom := by
+  induction x using Quotient.inductionOn with | h σ => ?_
+  rw [← Quotient.mk''_eq_mk, hasConstDet_mk, equivH1_mk]
+  refine ⟨fun hσ ↦ ⟨H1π _ (σ.adZeroCocycle hσ), ?_⟩, ?_⟩
+  · rw [H1π_comp_map_apply, mapCocycles₁_adZeroInclusion_adZeroCocycle]
+  · rintro ⟨c, hc⟩
+    induction c using H1_induction_on with | h X => ?_
+    rw [H1π_comp_map_apply] at hc
+    refine (DualNumberLift.hasConstDet_iff_exists_trace_eq_zero σ).2 ⟨_, fun g ↦ ?_, hc⟩
+    rw [groupCohomology.mapCocycles₁_apply, adZeroInclusion_hom_apply]
+    exact LinearMap.mem_ker.1 (X (MonoidHom.id G g)).property
+
+/-- **Constant-determinant first-order deformations and `H¹(G, ad⁰ ρ)`.** When the rank is a unit
+in `A`, the first-order deformations of `ρ` with constant determinant are in bijection with
+`H¹(G, ad⁰ ρ)`; the class of `g ↦ (1 + ε X(g)) ρ(g)` corresponds to the class of the trace-zero
+cocycle `X`. -/
+noncomputable def constDetEquivH1 (hn : Nonempty n → IsUnit (Fintype.card n : A)) :
+    {x : DualNumberDeformation ρ // x.HasConstDet} ≃ H1 (Rep.of (adZeroRepresentation ρ)) :=
+  ((equivH1 ρ).subtypeEquiv fun x ↦
+      (hasConstDet_iff_equivH1_mem_range ρ x).trans LinearMap.mem_range).trans
+    (Equiv.ofInjective _ (map_adZeroInclusion_injective ρ hn)).symm
+
+/-- The bijection `constDetEquivH1` is compatible with `equivH1` through the map
+`H¹(G, ad⁰ ρ) → H¹(G, ad ρ)`. -/
+@[simp]
+theorem map_adZeroInclusion_constDetEquivH1 (hn : Nonempty n → IsUnit (Fintype.card n : A))
+    (x : {x : DualNumberDeformation ρ // x.HasConstDet}) :
+    groupCohomology.map (MonoidHom.id G) (adZeroInclusion ρ) 1 (constDetEquivH1 ρ hn x) =
+      equivH1 ρ x :=
+  Equiv.apply_ofInjective_symm (map_adZeroInclusion_injective ρ hn) _
+
+variable {ρ} in
+@[simp]
+theorem constDetEquivH1_mk (hn : Nonempty n → IsUnit (Fintype.card n : A))
+    (σ : DualNumberLift ρ) (hσ : σ.HasConstDet) :
+    constDetEquivH1 ρ hn ⟨Quotient.mk'' σ, (hasConstDet_mk σ).2 hσ⟩ =
+      H1π _ (σ.adZeroCocycle hσ) := by
+  apply map_adZeroInclusion_injective ρ hn
+  rw [map_adZeroInclusion_constDetEquivH1, H1π_comp_map_apply, equivH1_mk,
+    mapCocycles₁_adZeroInclusion_adZeroCocycle]
+
+/-- The constant deformation corresponds to the zero class in `H¹(G, ad⁰ ρ)`. -/
+@[simp]
+theorem constDetEquivH1_mk_const (hn : Nonempty n → IsUnit (Fintype.card n : A)) :
+    constDetEquivH1 ρ hn ⟨Quotient.mk'' (const ρ), hasConstDet_mk_const ρ⟩ = 0 :=
+  map_adZeroInclusion_injective ρ hn <| by
+    rw [map_adZeroInclusion_constDetEquivH1, map_zero, equivH1_mk_const]
+
+/-- A constant-determinant deformation has zero class in `H¹(G, ad⁰ ρ)` exactly when it is the
+constant deformation. -/
+theorem constDetEquivH1_eq_zero_iff (hn : Nonempty n → IsUnit (Fintype.card n : A))
+    (x : {x : DualNumberDeformation ρ // x.HasConstDet}) :
+    constDetEquivH1 ρ hn x = 0 ↔ (x : DualNumberDeformation ρ) = Quotient.mk'' (const ρ) := by
+  rw [← constDetEquivH1_mk_const ρ hn, (constDetEquivH1 ρ hn).injective.eq_iff, Subtype.ext_iff]
+
+/-- The inverse of `constDetEquivH1` sends the class of a trace-zero cocycle `X` to the class of
+the lift `g ↦ (1 + ε X(g)) ρ(g)`. -/
+theorem coe_constDetEquivH1_symm_H1π (hn : Nonempty n → IsUnit (Fintype.card n : A))
+    (X : cocycles₁ (Rep.of (adZeroRepresentation ρ))) :
+    ((constDetEquivH1 ρ hn).symm (H1π _ X) : DualNumberDeformation ρ) =
+      Quotient.mk'' (ofCocycle ρ (mapCocycles₁ (MonoidHom.id G) (adZeroInclusion ρ) X)) := by
+  rw [← equivH1_symm_H1π, Equiv.eq_symm_apply, ← map_adZeroInclusion_constDetEquivH1 ρ hn,
+    Equiv.apply_symm_apply, H1π_comp_map_apply]
+
+/-- The bijection `constDetEquivH1` is natural in the group: restriction of constant-determinant
+deformations along `f : G' →* G` corresponds to the map `H¹(G, ad⁰ ρ) → H¹(G', ad⁰ (ρ ∘ f))`
+induced by `f`. -/
+theorem constDetEquivH1_restrict (hn : Nonempty n → IsUnit (Fintype.card n : A)) (f : G' →* G)
+    (x : {x : DualNumberDeformation ρ // x.HasConstDet}) :
+    constDetEquivH1 (ρ.comp f) hn ⟨DualNumberDeformation.restrict f x, x.property.restrict f⟩ =
+      groupCohomology.map f (adZeroRepresentationResHom ρ f) 1 (constDetEquivH1 ρ hn x) := by
+  apply map_adZeroInclusion_injective (ρ.comp f) hn
+  rw [map_adZeroInclusion_constDetEquivH1, equivH1_restrict,
+    ← map_adZeroInclusion_constDetEquivH1 ρ hn x, map_adRepresentationResHom_map_adZeroInclusion]
+
 end DualNumberDeformation
+
+/-! ### Restriction to a normal subgroup -/
+
+section Normal
+
+open TauCeti.groupCohomology
+
+variable {ρ : G →* GL n A} (N : Subgroup G) [N.Normal]
+
+/-- **Constant-determinant lifts restricted to a normal subgroup** (Landesman–Litt, Lemma 3.1.2).
+Let `N` be a normal subgroup of `G` such that `H¹(N, ad⁰ ρ)` has no nonzero invariants under
+`G ⧸ N`. Then the restriction to `N` of a lift of `ρ` with constant determinant is the conjugate
+of the constant lift by `1 + εY` for a trace-zero matrix `Y`. -/
+theorem DualNumberLift.exists_trace_eq_zero_restrict_eq_smul_const
+    (hN : (quotientH1Representation N (Rep.of (adZeroRepresentation ρ))).invariants = ⊥)
+    {σ : DualNumberLift ρ} (hσ : σ.HasConstDet) :
+    ∃ Y : Matrix n n A, trace Y = 0 ∧
+      σ.restrict N.subtype =
+        (⟨firstOrderMatrix 1 Y, firstOrderMatrix_one_mem_glDualNumberKernel Y⟩ :
+          glDualNumberKernel n A) • const (ρ.comp N.subtype) := by
+  -- The class of `σ` in `H¹(G, ad⁰ ρ)` restricts to a `G ⧸ N`-invariant class on `N`, so to `0`.
+  have hres : groupCohomology.map N.subtype (𝟙 _) 1 (H1π _ (σ.adZeroCocycle hσ)) = 0 := by
+    have hmem : groupCohomology.map N.subtype (𝟙 _) 1 (H1π _ (σ.adZeroCocycle hσ)) ∈
+        (quotientH1Representation N (Rep.of (adZeroRepresentation ρ))).invariants := fun q ↦ by
+      induction q using QuotientGroup.induction_on with
+      | H g => exact quotientH1Representation_mk_apply_res N _ g _
+    rwa [hN, Submodule.mem_bot] at hmem
+  rw [H1π_comp_map_apply, H1π_eq_zero_iff] at hres
+  obtain ⟨Y, hY⟩ := hres
+  refine ⟨-(Y : Matrix n n A), ?_, (cocycleEquiv _).symm.injective (cocycles₁_ext fun m ↦ ?_)⟩
+  · rw [trace_neg, neg_eq_zero]
+    exact LinearMap.mem_ker.1 Y.property
+  have hm : adRepresentation ρ m (Y : Matrix n n A) - Y = σ.cocycleFun m := by
+    have := congr_arg Subtype.val (congr_fun hY m)
+    rw [d₀₁_hom_apply, groupCohomology.mapCocycles₁_apply] at this
+    simpa using this
+  rw [cocycleEquiv_symm_apply, cocycleEquiv_symm_apply, cocycleFun_firstOrderMatrix_smul,
+    Pi.sub_apply, d₀₁_hom_apply]
+  simp [← hm, neg_add_eq_sub]
+
+/-- **Constant-determinant deformations restricted to a normal subgroup** (Landesman–Litt,
+Lemma 3.1.2). Let `N` be a normal subgroup of `G` such that `H¹(N, ad⁰ ρ)` has no nonzero
+invariants under `G ⧸ N`. Then every first-order deformation of `ρ` with constant determinant
+restricts on `N` to the constant deformation. -/
+theorem DualNumberDeformation.restrict_subtype_eq_mk_const
+    (hN : (quotientH1Representation N (Rep.of (adZeroRepresentation ρ))).invariants = ⊥)
+    {x : DualNumberDeformation ρ} (hx : x.HasConstDet) :
+    DualNumberDeformation.restrict N.subtype x =
+      Quotient.mk'' (DualNumberLift.const (ρ.comp N.subtype)) := by
+  induction x using Quotient.inductionOn with | h σ => ?_
+  rw [← Quotient.mk''_eq_mk] at hx ⊢
+  obtain ⟨Y, -, hY⟩ := DualNumberLift.exists_trace_eq_zero_restrict_eq_smul_const N hN
+    ((DualNumberDeformation.hasConstDet_mk σ).1 hx)
+  rw [DualNumberDeformation.restrict_mk, hY]
+  exact Quotient.sound (MulAction.mem_orbit _ _)
+
+end Normal
 
 end TauCeti

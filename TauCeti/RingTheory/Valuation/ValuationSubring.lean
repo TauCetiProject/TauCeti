@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
@@ -521,3 +522,15 @@ theorem relIndex_leAddSubgroup_eq_card_residueField {K : Type*} [Field K] (A : V
       IsLocalRing.residue_surjective).toEquiv
 
 end ValuationSubring
+
+namespace Valuation
+
+/-- Monotonicity of a family of units under a valuation `v` agrees with monotonicity under the
+valuation of `v.valuationSubring`. -/
+theorem monotone_iff_valuationSubring {K Γ₀ m : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] [Preorder m] (v : Valuation K Γ₀) (t : m → Kˣ) :
+    (Monotone fun i ↦ v (t i : K)) ↔
+      Monotone fun i ↦ v.valuationSubring.valuation (t i : K) :=
+  (Valuation.isEquiv_valuation_valuationSubring v).monotone_iff (fun i ↦ (t i : K))
+
+end Valuation

@@ -52,6 +52,9 @@ equal (in particular, one is congruent to `1` only if it is `1`):
 * `Valuation.monotone_ite_lt_one`: for any `ϖ : R` with `v ϖ ≤ 1` and threshold `b : m`, the step
   function `fun i ↦ if i < b then ϖ else 1` has monotone valuation.
 * `Valuation.IsEquiv.monotone_iff`: equivalent valuations induce the same monotonicity predicate.
+* `Valuation.IsEquiv.monotone_valuation_comp_map_iff`,
+  `Valuation.IsEquiv.strictMono_valuation_comp_map_iff`: invariance of monotonicity and strict
+  monotonicity of valuation sequences under equivalent valuations.
 -/
 
 public section
@@ -255,5 +258,27 @@ theorem exists_monotone_mul {R Γ₀ m : Type*} [Ring R] [LinearOrderedCommGroup
       _ = v ((u ^ (e j : ℕ) * t j : Rˣ) : R) := by simp
 
 end Valuation
+
+namespace Valuation.IsEquiv
+
+variable {R S Γ₀ Γ₀' m : Type*} [Ring R] [Ring S]
+  [LinearOrderedCommMonoidWithZero Γ₀] [LinearOrderedCommMonoidWithZero Γ₀'] [Preorder m]
+  {v : Valuation R Γ₀} {w : Valuation S Γ₀'} {ι : R →+* S}
+
+/-- Under `ι : R →+* S` with `(w.comap ι).IsEquiv v`, `i ↦ w (ι (t i))` is monotone
+iff `i ↦ v (t i)` is monotone. -/
+theorem monotone_valuation_comp_map_iff (hι : (w.comap ι).IsEquiv v) {t : m → R} :
+    (Monotone fun i ↦ w (ι (t i))) ↔ Monotone fun i ↦ v (t i) := by
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_
+  simpa only [Valuation.comap_apply] using hι (t i) (t j)
+
+/-- Under `ι : R →+* S` with `(w.comap ι).IsEquiv v`, `i ↦ w (ι (t i))` is strictly increasing
+iff `i ↦ v (t i)` is strictly increasing. -/
+theorem strictMono_valuation_comp_map_iff (hι : (w.comap ι).IsEquiv v) {t : m → R} :
+    (StrictMono fun i ↦ w (ι (t i))) ↔ StrictMono fun i ↦ v (t i) := by
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_
+  simpa only [Valuation.comap_apply] using hι.lt_iff_lt (x := t i) (y := t j)
+
+end Valuation.IsEquiv
 
 end
