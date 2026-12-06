@@ -97,6 +97,8 @@ matrix.
 * `Matrix.mulVec_eq_self_of_forall`: `A *ᵥ w = w` when the columns of `A` at the indices where `w`
   is nonzero are those of `1`; `Matrix.mulVec_single_one_eq_single_one_iff`: `A` fixes the basis
   vector `e_j` exactly when its column `j` is that of `1`.
+* `Matrix.mulVec_mulVec_eq_smul_of_mul_eq_smul`: if `A * F = c • 1` for rectangular matrices `A`
+  and `F` over a semiring, then `A *ᵥ (F *ᵥ w) = c • w`.
 -/
 
 public section
@@ -426,5 +428,13 @@ theorem mulVec_single_one_eq_single_one_iff {j : n} :
   rw [col_apply, Matrix.one_apply, Pi.single_apply]
 
 end NonAssocSemiring
+
+/-- Generic cleared-inverse pullback for rectangular matrices over a semiring: if `A * F = c • 1`,
+then `A *ᵥ (F *ᵥ w) = c • w`. -/
+theorem mulVec_mulVec_eq_smul_of_mul_eq_smul {m n' R : Type*} [Fintype m] [Fintype n']
+    [DecidableEq m] [Semiring R] {c : R} {A : Matrix m n' R} {F : Matrix n' m R}
+    (hAF : A * F = c • 1) (w : m → R) :
+    A *ᵥ (F *ᵥ w) = c • w := by
+  rw [mulVec_mulVec, hAF, smul_mulVec, one_mulVec]
 
 end Matrix

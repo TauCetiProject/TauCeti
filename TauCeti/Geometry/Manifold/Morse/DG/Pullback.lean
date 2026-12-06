@@ -65,6 +65,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the evaluation.
 * `twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f`: `dgMorseComplexPullbackIso` is
   the identity of the underlying functions on the critical points.
+* `dgMorseComplexPullbackIso_hom_naturality`: the isomorphisms are natural in the coefficients.
 * `dgMorseComplexPullbackIso_hom_comp_dgMorseComplexIsoOfHomotopy_hom`: the isomorphisms commute
   with the continuation isomorphisms of homotopies of chain systems.
 * `quasiIso_map_fibrationLocalSystemSquareMap_comp_dgMorseComplexPullbackIso_hom`: a map of
@@ -290,6 +291,22 @@ theorem dgMorseComplexFunctorPullbackIso_app (𝓖 : DGLocalSystem.{uM} Y' y₁ 
   -- `dgMorseComplex`, the functors with their objects; the two agree by definition.
   rw [dgMorseComplexFunctorPullbackIso]
   rfl
+
+/-- **The pulled-back DG Morse complexes are natural in the coefficients**, componentwise: for a
+morphism `ψ : 𝓖 ⟶ 𝓗` of DG local systems on `(Y', y₁)`, the isomorphisms
+`dgMorseComplexPullbackIso` commute with the morphisms of DG Morse complexes induced by the
+pullback `g^* ψ` for `θ` and by `ψ` for `g ∘ θ`. -/
+@[reassoc]
+theorem dgMorseComplexPullbackIso_hom_naturality {𝓖 𝓗 : DGLocalSystem.{uM} Y' y₁ R}
+    (ψ : 𝓖 ⟶ 𝓗) :
+    (hX.dgMorseComplexFunctor hf hdense hθ hc S).map ((DGLocalSystem.pullback R g hg).map ψ) ≫
+      (hX.dgMorseComplexPullbackIso hf hdense hθ g hg hc S 𝓗).hom =
+    (hX.dgMorseComplexPullbackIso hf hdense hθ g hg hc S 𝓖).hom ≫
+      (hX.dgMorseComplexFunctor hf hdense (θ := g.comp θ)
+        (comp_apply_criticalPoints_eq hθ g hg) hc S).map ψ := by
+  have h := (hX.dgMorseComplexFunctorPullbackIso hf hdense hθ g hg hc S).hom.naturality ψ
+  rwa [Functor.comp_map, ← Iso.app_hom, ← Iso.app_hom, dgMorseComplexFunctorPullbackIso_app,
+    dgMorseComplexFunctorPullbackIso_app] at h
 
 /-- **The pulled-back DG Morse complexes commute with the independence of the chain system**:
 under the Morse–Smale condition, the continuation isomorphisms of a homotopy `T` of chain systems

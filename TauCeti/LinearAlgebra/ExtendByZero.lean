@@ -19,7 +19,8 @@ extension by zero.
 Along `Fin.succ` it is the coordinate shift `e_i ↦ e_(i + 1)`, which together with the first
 basis vector `e₀ = Pi.single 0 1` splits `R^(N + 1)`: every vector is its first coordinate times
 `e₀` plus the shift of its tail. Along the inclusion `Subtype.val` of a set `s`, the extension of
-the restriction of a function `v` to `s` agrees with `v` on `s`.
+the restriction of a function `v` to `s` agrees with `v` on `s`, and for a finset `s` a sum over
+the coordinates of an extension by zero reduces to a sum over `s`.
 -/
 
 public section
@@ -55,6 +56,16 @@ vector at `e i`. -/
 theorem linearMap_single {ι κ : Type*} [DecidableEq ι] [DecidableEq κ] {e : ι → κ}
     (he : Injective e) (i : ι) (a : M) : linearMap R M e (Pi.single i a) = Pi.single (e i) a :=
   he.extend_single i a
+
+/-- Along the inclusion of a finset `s`, a sum over all coordinates of an extension by zero
+reduces to a sum over `s`, when the summands vanish at the coordinate `0`. -/
+theorem sum_linearMap_val_apply {ι N : Type*} [Fintype ι] [AddCommMonoid N] {s : Finset ι}
+    {F : ι → M → N} (hF : ∀ i, F i 0 = 0) (v : s → M) :
+    ∑ i, F i (linearMap R M ((↑) : s → ι) v i) = ∑ i : s, F i (v i) := by
+  rw [← Finset.sum_subset (Finset.subset_univ s) fun i _ hi ↦ by
+      rw [linearMap_apply_of_notMem_range R v (by simpa using hi), hF], ← Finset.sum_coe_sort s]
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    rw [linearMap_apply_of_injective R Subtype.val_injective]
 
 /-- Extension by zero along `e' ∘ e` is the composite of the extensions, provided the outer map
 `e'` is injective; the inner map `e` may be arbitrary. -/

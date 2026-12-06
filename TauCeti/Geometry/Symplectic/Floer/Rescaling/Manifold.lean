@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.Floer.Chart
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Limit
+import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -272,23 +273,20 @@ theorem lintegral_floerEnergyDensity_rescale (ω : SmoothTwoForm I M) (hε : ε 
   rw [h.fderiv, ω.floerEnergyDensity_rescale]
   simp [ContinuousLinearMap.det, sq]
 
-/-- **The energy of a rescaled map, as an integral.** For a nonzero scale `ε`, the integral of the
-Floer energy density of the rescaled map `w ↦ u(c + ε w)` for the rescaled perturbation
-`ε K(c + ε w)` over a measurable set `s` is the integral of the energy density of `u` for `K` over
-the image `c + ε • s`. No differentiability, integrability or sign condition is needed. -/
-theorem setIntegral_floerEnergyDensity_rescale (ω : SmoothTwoForm I M) (hε : ε ≠ 0)
-    {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) :
+/-- **The energy of a rescaled map, as a Bochner integral.** The integral over a set `s` of the
+energy density `ε² ρ(c + ε w)` of the rescaled map `w ↦ u(c + ε w)` for the rescaled perturbation
+`ε K(c + ε w)` is the integral of the energy density `ρ` of `u` for `K` over the image
+`c + ε • s`. This is the affine change of variables `LinearMap.integral_image_affine` with Jacobian
+`ε²`, so neither measurability of `s` nor `ε ≠ 0` is needed: for `ε = 0` both sides vanish. -/
+theorem setIntegral_floerEnergyDensity_rescale (ω : SmoothTwoForm I M) (s : Set (ℝ × ℝ)) :
     ∫ w in s, ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
         (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w =
       ∫ z in (fun w ↦ c + ε • w) '' s, ω.floerEnergyDensity Ks Kt u z := by
-  refine (integral_image_eq_integral_of_eq_abs_det_smul (φ := fun w ↦ c + ε • w) hs
-    (fun _ _ _ _ hab ↦ smul_right_injective _ hε (add_left_cancel hab))
-    (fun w _ ↦ (differentiableAt_id.const_smul ε).const_add c) fun w _ ↦ ?_).symm
-  -- The Jacobian determinant of `w ↦ c + ε • w` is `ε²`.
-  have h : HasFDerivAt (fun w : ℝ × ℝ ↦ c + ε • w) (ε • ContinuousLinearMap.id ℝ (ℝ × ℝ)) w :=
-    ((hasFDerivAt_id w).const_smul ε).const_add c
-  rw [h.fderiv, ω.floerEnergyDensity_rescale]
-  simp [ContinuousLinearMap.det, sq]
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  have h := LinearMap.integral_image_affine (ε • LinearMap.id) c (ω.floerEnergyDensity Ks Kt u) s
+    volume
+  simp only [LinearMap.smul_apply, LinearMap.id_apply] at h
+  simp [h, ω.floerEnergyDensity_rescale, LinearMap.det_smul]
 
 open Metric in
 /-- **The energy of a rescaled map over a disc.** For `ε > 0`, the integral of the Floer energy
@@ -299,7 +297,7 @@ theorem setIntegral_floerEnergyDensity_rescale_ball (ω : SmoothTwoForm I M) (h�
     ∫ w in ball z r, ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
         (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w =
       ∫ y in ball (c + ε • z) (ε * r), ω.floerEnergyDensity Ks Kt u y := by
-  rw [ω.setIntegral_floerEnergyDensity_rescale hε.ne' measurableSet_ball, image_add_smul_ball hε]
+  rw [ω.setIntegral_floerEnergyDensity_rescale, image_add_smul_ball hε]
 
 /-- **The curvature allowance of rescaled data.** For a nonzero scale `ε`, the integral of `|R|`
 for the rescaled perturbation `ε K(c + ε w)` along the rescaled map over a measurable set `s` is the

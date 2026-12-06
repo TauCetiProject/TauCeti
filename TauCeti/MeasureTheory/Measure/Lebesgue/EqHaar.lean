@@ -26,7 +26,9 @@ by the absolute value of the determinant of its linear part
 `MeasureTheory.Measure.addHaar_image_affineEquiv` for affine equivalences), the affine form of
 Mathlib's `MeasureTheory.Measure.addHaar_image_linearMap`. The affine dilation
 `y ↦ x + r • y`, `r ≠ 0`, is quasi-measure-preserving for every additive Haar measure
-(`MeasureTheory.Measure.quasiMeasurePreserving_add_smul`), and it scales measures by the
+(`MeasureTheory.Measure.quasiMeasurePreserving_add_smul`, and
+`MeasureTheory.Measure.quasiMeasurePreserving_sub_smul` for `y ↦ x - r • y`), and it scales
+measures by the
 inverse dimension power of `|r|` (`MeasureTheory.Measure.addHaar_preimage_add_smul`,
 `MeasureTheory.Measure.ofReal_abs_pow_mul_addHaar_preimage_add_smul`), in particular the measure
 of the part of a set in a ball or closed ball
@@ -177,6 +179,13 @@ Haar measure, so preimages under it of null-measurable sets are null-measurable.
 theorem quasiMeasurePreserving_add_smul (x : F) {r : ℝ} (hr : r ≠ 0) :
     QuasiMeasurePreserving (fun y ↦ x + r • y) μ μ :=
   (measurePreserving_add_left μ x).quasiMeasurePreserving.comp (quasiMeasurePreserving_smul μ hr)
+
+/-- The affine dilation `y ↦ x - r • y` with `r ≠ 0` is quasi-measure-preserving for an additive
+Haar measure: it is `y ↦ x + (-r) • y`. -/
+theorem quasiMeasurePreserving_sub_smul (x : F) {r : ℝ} (hr : r ≠ 0) :
+    QuasiMeasurePreserving (fun y ↦ x - r • y) μ μ := by
+  simpa only [neg_smul, ← sub_eq_add_neg] using
+    quasiMeasurePreserving_add_smul μ x (neg_ne_zero.2 hr)
 
 /-- **The volume of a blow-up.** For `r ≠ 0`, the preimage of `s` under the affine dilation
 `y ↦ x + r • y` has measure `|r| ^ (-n) μ s`, where `n = dim F`. -/
