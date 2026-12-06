@@ -13,7 +13,9 @@ import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The Sobolev spaces `W^{1,p}` of a conformal metric and their Sobolev embedding for `p > 2`
@@ -254,10 +256,9 @@ density is positive on `U`. -/
 theorem IsWeight.volume_restrict_absolutelyContinuous (hρ : IsWeight U ρ) :
     volume.restrict U ≪ areaMeasure U ρ := by
   rw [areaMeasure_def]
-  exact withDensity_absolutelyContinuous'
-    ((hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet).ennreal_ofReal)
-    ((ae_restrict_iff' hρ.isOpen.measurableSet).2
-      (Eventually.of_forall fun z hz ↦ ENNReal.ofReal_pos.2 (hρ.pos z hz) |>.ne'))
+  exact absolutelyContinuous_withDensity_ofReal
+    (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet)
+    ((ae_restrict_iff' hρ.isOpen.measurableSet).2 (Eventually.of_forall hρ.pos))
 
 /-- **Lebesgue integrals against the area measure.** For `h` vanishing outside `U`, the integral
 of `ρ⁻¹ h` against the area measure `ρ ds dt` is the Lebesgue integral of `h`. -/
@@ -265,13 +266,12 @@ theorem integral_inv_smul_areaMeasure (hρ : IsWeight U ρ) {E : Type*} [NormedA
     [NormedSpace ℝ E] {h : ℝ × ℝ → E} (hh : ∀ z ∉ U, h z = 0) :
     ∫ z, (ρ z)⁻¹ • h z ∂areaMeasure U ρ = ∫ z, h z := by
   have hU := hρ.isOpen.measurableSet
-  rw [areaMeasure_def, integral_withDensity_eq_integral_toReal_smul₀
-    ((hρ.continuousOn.aemeasurable hU).ennreal_ofReal)
-    (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
+  rw [areaMeasure_def, TauCeti.MeasureTheory.integral_withDensity_ofReal
+    (hρ.continuousOn.aemeasurable hU)
+    ((ae_restrict_iff' hU).2 (Eventually.of_forall fun z hz ↦ (hρ.pos z hz).le)),
     ← setIntegral_eq_integral_of_forall_compl_eq_zero hh]
   refine setIntegral_congr_fun hU fun z hz ↦ ?_
-  rw [ENNReal.toReal_ofReal (hρ.pos z hz).le, smul_smul, mul_inv_cancel₀ (hρ.pos z hz).ne',
-    one_smul]
+  rw [smul_smul, mul_inv_cancel₀ (hρ.pos z hz).ne', one_smul]
 
 /-- For a scalar function `φ` vanishing outside `U`, the integral of `(ρ⁻¹ φ) v` against the area
 measure `ρ ds dt` is the Lebesgue integral of `φ v`. -/
