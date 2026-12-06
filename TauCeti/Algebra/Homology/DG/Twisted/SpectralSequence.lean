@@ -32,11 +32,15 @@ systems in `TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Convergence`.
 
 Dually, for coefficients concentrated in cohomological degrees `≥ k₀` and generators of index at
 most `b`, the stage `F_p` of the index filtration vanishes in each degree `k` with `k + p < k₀`
-(`TauCeti.TwistingCocycle.isZero_twistedIndexCochainComplex_X`,
-`TauCeti.TwistingCocycle.isZero_twistedIndexSubobject_X`), and the filtration reaches the whole
+(`TauCeti.TwistingCocycle.isZero_twistedIndexSubobject_X`), and the filtration reaches the whole
 twisted complex at `b`. The same generic theorem then gives a strong convergence isomorphism
-`TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGradedOfLE` whose page bound depends only on
-`k₀`, `b` and `(p, q)`, not on the smallest index of a generator.
+`TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGradedOfBoundedAbove` whose page bound
+depends only on `k₀`, `b` and `(p, q)`, not on the smallest index of a generator.
+
+Both isomorphisms are instances of
+`TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIsZero`, the generic theorem for
+the exhaustive index filtration, whose hypotheses are the vanishing of the cohomology of a stage
+`F_{q-r+2}` and of the graded pieces `F_{i+1} / F_i` with `q + r - 1 ≤ i`.
 
 ## References
 
@@ -108,6 +112,41 @@ theorem isZero_cokernel_twistedIndexSubobject_X (hℳ : ∀ k, 0 < k → ℳ k =
           (CochainComplex.filtrationEInt_coe _ (i + 1)) _ _).symm ≪≫
       m.twistedIndexCokernelIso dM hM i))
 
+/-- **Strong convergence of the index spectral sequence, from vanishing at both ends.** Suppose
+that, on page `r ≥ 2`, the stage `F_{q-r+2}` of the index filtration has no cohomology in degree
+`p + q + 1` and the graded pieces `F_{i+1} / F_i` with `q + r - 1 ≤ i` have no cohomology in degree
+`p + q - 1`. Then the object at `(p, q)` is the graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` of the
+filtration of the cohomology of the twisted complex: the index filtration is exhaustive
+(`TwistingCocycle.exists_mem_range_twistedIndexSubobject_arrow_f`). -/
+noncomputable def indexSpectralSequencePageXIsoGradedOfIsZero (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (h₀ : IsZero ((m.twistedIndexSubobject hM (pq.2 - r + 2) :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (h₃ : ∀ i, pq.2 + r - 1 ≤ i → IsZero ((cokernel (Subobject.ofLE (m.twistedIndexSubobject hM i)
+      (m.twistedIndexSubobject hM (i + 1))
+      (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology (pq.1 + pq.2 - 1))) :
+    ((m.indexSpectralSequence dM hM).page r).X pq ≅
+      cokernel ((CochainComplex.spectralObject
+        (m.twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationMap pq.2 (pq.1 + pq.2)) :=
+  CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive
+    (m.twistedIndexSubobject hM) (m.twistedIndexSubobject_mono hM) r hr pq
+    (m.exists_mem_range_twistedIndexSubobject_arrow_f hM _) h₀ h₃
+
+/-- The strong convergence isomorphism
+`TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIsZero` is the generic strong convergence
+isomorphism of an exhaustive filtration. -/
+theorem indexSpectralSequencePageXIsoGradedOfIsZero_eq (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (h₀ : IsZero ((m.twistedIndexSubobject hM (pq.2 - r + 2) :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (h₃ : ∀ i, pq.2 + r - 1 ≤ i → IsZero ((cokernel (Subobject.ofLE (m.twistedIndexSubobject hM i)
+      (m.twistedIndexSubobject hM (i + 1))
+      (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology (pq.1 + pq.2 - 1))) :
+    m.indexSpectralSequencePageXIsoGradedOfIsZero hM r hr pq h₀ h₃ =
+      CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive
+        (m.twistedIndexSubobject hM) (m.twistedIndexSubobject_mono hM) r hr pq
+        (m.exists_mem_range_twistedIndexSubobject_arrow_f hM _) h₀ h₃ :=
+  -- The isomorphism is defined as this generic isomorphism.
+  (rfl)
+
 /-- **Strong convergence of the index spectral sequence.** Suppose that the coefficients are
 concentrated in cohomological degrees `≤ 0` and that every generator has index greater than `a`.
 Then, on every page `r ≥ 2` with `q - r + 2 ≤ a` and `2 ≤ p + 2q + r`, the object at `(p, q)` is
@@ -119,23 +158,19 @@ noncomputable def indexSpectralSequencePageXIsoGraded (hℳ : ∀ k, 0 < k → �
     ((m.indexSpectralSequence dM hM).page r).X pq ≅
       cokernel ((CochainComplex.spectralObject
         (m.twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationMap pq.2 (pq.1 + pq.2)) :=
-  CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive
-    (m.twistedIndexSubobject hM) (m.twistedIndexSubobject_mono hM) r hr pq
-    (m.exists_mem_range_twistedIndexSubobject_arrow_f hM _)
+  m.indexSpectralSequencePageXIsoGradedOfIsZero hM r hr pq
     (Subobject.isZero_homology_of_eq_bot _ (le_bot_iff.mp ((m.twistedIndexSubobject_mono hM
       hra).trans (m.twistedIndexSubobject_eq_bot hM ha).le)) _)
     fun i hi ↦ ShortComplex.isZero_homology_of_isZero_X₂ _
       (m.isZero_cokernel_twistedIndexSubobject_X hM hℳ (i := i) (k := pq.1 + pq.2 - 1) (by omega))
 
 /-- The strong convergence isomorphism `TwistingCocycle.indexSpectralSequencePageXIsoGraded` is
-the generic strong convergence isomorphism of an exhaustive filtration. -/
+an instance of `TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIsZero`. -/
 theorem indexSpectralSequencePageXIsoGraded_eq (hℳ : ∀ k, 0 < k → ℳ k = ⊥) {a : ℤ}
     (ha : ∀ x, a < ind x) (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a)
     (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
     m.indexSpectralSequencePageXIsoGraded hM hℳ ha r hr pq hra hrb =
-      CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive
-        (m.twistedIndexSubobject hM) (m.twistedIndexSubobject_mono hM) r hr pq
-        (m.exists_mem_range_twistedIndexSubobject_arrow_f hM _)
+      m.indexSpectralSequencePageXIsoGradedOfIsZero hM r hr pq
         (Subobject.isZero_homology_of_eq_bot _ (le_bot_iff.mp ((m.twistedIndexSubobject_mono hM
           hra).trans (m.twistedIndexSubobject_eq_bot hM ha).le)) _)
         fun i hi ↦ ShortComplex.isZero_homology_of_isZero_X₂ _
@@ -144,47 +179,19 @@ theorem indexSpectralSequencePageXIsoGraded_eq (hℳ : ∀ k, 0 < k → ℳ k = 
   -- The isomorphism is defined as this generic isomorphism.
   (rfl)
 
-/-- For coefficients concentrated in cohomological degrees `≥ k₀`, the stage `F_p` of the index
-filtration vanishes in each degree `k` with `k + p < k₀`: the component of an element of degree `k`
-at a generator `x` lies in `ℳ (k + ind x)`, and it vanishes unless `ind x ≤ p`. -/
-theorem isZero_twistedIndexCochainComplex_X {k₀ : ℤ} (hℳ : ∀ k, k < k₀ → ℳ k = ⊥) {p k : ℤ}
-    (hpk : k + p < k₀) : IsZero ((m.twistedIndexCochainComplex hM p).X k) := by
-  rw [ModuleCat.isZero_iff_subsingleton]
-  refine ⟨fun f g ↦ (m.twistedIndexCochainComplexXEquiv hM p k).injective
-    (Subtype.ext (funext fun x ↦ ?_))⟩
-  have hf := mem_twistedIndexGrading_iff.mp (m.twistedIndexCochainComplexXEquiv hM p k f).property
-  have hg := mem_twistedIndexGrading_iff.mp (m.twistedIndexCochainComplexXEquiv hM p k g).property
-  rcases lt_or_ge p (ind x) with hx | hx
-  · rw [hf.1 x hx, hg.1 x hx]
-  · have hfx := hf.2 x
-    have hgx := hg.2 x
-    rw [hℳ _ (by omega), Submodule.mem_bot] at hfx hgx
-    rw [hfx, hgx]
-
-/-- For coefficients concentrated in cohomological degrees `≥ k₀`, the subobject `F_p` of the
-index filtration vanishes in each degree `k` with `k + p < k₀`. -/
-theorem isZero_twistedIndexSubobject_X {k₀ : ℤ} (hℳ : ∀ k, k < k₀ → ℳ k = ⊥) {p k : ℤ}
-    (hpk : k + p < k₀) :
-    IsZero ((m.twistedIndexSubobject hM p : CochainComplex (ModuleCat.{max uP uM} R) ℤ).X k) := by
-  rw [m.twistedIndexSubobject_eq_mk]
-  exact (m.isZero_twistedIndexCochainComplex_X hM hℳ hpk).of_iso
-    ((HomologicalComplex.eval _ _ k).mapIso (Subobject.underlyingIso _))
-
 /-- **Strong convergence of the index spectral sequence for coefficients bounded above.** Suppose
 that the coefficients are concentrated in cohomological degrees `≥ k₀` and that every generator
 has index at most `b`. Then, on every page `r ≥ 2` with `b ≤ q + r - 1` and `p + 2q + 3 < k₀ + r`,
 the object at `(p, q)` is the graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtration of the
 cohomology of the twisted complex. The bound on `r` depends only on `k₀`, `b` and `(p, q)`, not on
 the smallest index of a generator. -/
-noncomputable def indexSpectralSequencePageXIsoGradedOfLE {k₀ : ℤ} (hℳ : ∀ k, k < k₀ → ℳ k = ⊥)
-    {b : ℤ} (hb : ∀ x, ind x ≤ b) (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1)
-    (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
+noncomputable def indexSpectralSequencePageXIsoGradedOfBoundedAbove {k₀ : ℤ}
+    (hℳ : ∀ k, k < k₀ → ℳ k = ⊥) {b : ℤ} (hb : ∀ x, ind x ≤ b) (r : ℤ) (hr : 2 ≤ r)
+    (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
     ((m.indexSpectralSequence dM hM).page r).X pq ≅
       cokernel ((CochainComplex.spectralObject
         (m.twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationMap pq.2 (pq.1 + pq.2)) :=
-  CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive
-    (m.twistedIndexSubobject hM) (m.twistedIndexSubobject_mono hM) r hr pq
-    (m.exists_mem_range_twistedIndexSubobject_arrow_f hM _)
+  m.indexSpectralSequencePageXIsoGradedOfIsZero hM r hr pq
     (ShortComplex.isZero_homology_of_isZero_X₂ _
       (m.isZero_twistedIndexSubobject_X hM hℳ (by omega)))
     fun i hi ↦ Subobject.isZero_homology_cokernel_ofLE_of_eq
@@ -192,15 +199,13 @@ noncomputable def indexSpectralSequencePageXIsoGradedOfLE {k₀ : ℤ} (hℳ : �
         (m.twistedIndexSubobject_eq_top hM fun x ↦ (hb x).trans (by omega)).symm) _
 
 /-- The strong convergence isomorphism
-`TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGradedOfLE` is the generic strong convergence
-isomorphism of an exhaustive filtration. -/
-theorem indexSpectralSequencePageXIsoGradedOfLE_eq {k₀ : ℤ} (hℳ : ∀ k, k < k₀ → ℳ k = ⊥)
-    {b : ℤ} (hb : ∀ x, ind x ≤ b) (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1)
-    (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
-    m.indexSpectralSequencePageXIsoGradedOfLE hM hℳ hb r hr pq hrb hrk =
-      CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive
-        (m.twistedIndexSubobject hM) (m.twistedIndexSubobject_mono hM) r hr pq
-        (m.exists_mem_range_twistedIndexSubobject_arrow_f hM _)
+`TwistingCocycle.indexSpectralSequencePageXIsoGradedOfBoundedAbove` is an instance of
+`TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIsZero`. -/
+theorem indexSpectralSequencePageXIsoGradedOfBoundedAbove_eq {k₀ : ℤ}
+    (hℳ : ∀ k, k < k₀ → ℳ k = ⊥) {b : ℤ} (hb : ∀ x, ind x ≤ b) (r : ℤ) (hr : 2 ≤ r)
+    (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
+    m.indexSpectralSequencePageXIsoGradedOfBoundedAbove hM hℳ hb r hr pq hrb hrk =
+      m.indexSpectralSequencePageXIsoGradedOfIsZero hM r hr pq
         (ShortComplex.isZero_homology_of_isZero_X₂ _
           (m.isZero_twistedIndexSubobject_X hM hℳ (by omega)))
         fun i hi ↦ Subobject.isZero_homology_cokernel_ofLE_of_eq

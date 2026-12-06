@@ -35,7 +35,14 @@ twisted complexes of the system have index greater than a common bound `a`.
   `TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence`). The bound on `r` depends on `a` and
   `(p, q)` only, not on the largest index of a generator. Continuation maps induce, through
   these isomorphisms, the maps on the graded pieces
-  (`TauCeti.ContinuationCocycle.indexSpectralSequenceMap_hom_f_comp_pageXIsoGraded_hom`).
+  (`TauCeti.ContinuationCocycle.indexSpectralSequenceMap_hom_f_comp_pageXIsoGraded_hom`). This
+  isomorphism, like its dual below, is an instance of
+  `TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIsZero`, which only asks for the
+  vanishing of the cohomology of a stage `F_{q-r+2}` and of the graded pieces `F_{i+1} / F_i`
+  with `q + r - 1 ≤ i`; its naturality is
+  `TauCeti.ContinuationCocycle.indexSpectralSequenceMap_hom_f_comp_pageXIsoGradedOfIsZero_hom`,
+  and its system-level form is
+  `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero`.
 * The graded pieces of the abutments of a continuation system form a functor on `ι`
   (`TauCeti.ContinuationSystem.indexAbutmentGradedFunctor`), with no hypothesis on the coefficients
   or the indices: the continuation cocycles compose only up to homotopy, but any homotopy, even
@@ -49,7 +56,8 @@ twisted complexes of the system have index greater than a common bound `a`.
   colimits of shape `ι` of modules exist and are exact, as filtered colimits are, the term at
   `(p, q)` of page `r` of the colimit spectral sequence is the direct limit of the graded pieces
   `F_{q+1} H^{p+q} / F_q H^{p+q}` of the stages
-  (`TauCeti.ContinuationSystem.isColimitColimitPageXAbutmentGradedCocone`).
+  (`TauCeti.ContinuationSystem.isColimitColimitPageXAbutmentGradedCocone`, which takes any such
+  natural isomorphism).
 * That direct limit is the graded piece of a filtration of the direct limit of the cohomology, so
   the colimit spectral sequence converges to the direct limit. The pieces `F_q H^n` of the stages
   form a functor on `ι` (`TauCeti.ContinuationSystem.indexAbutmentFiltrationFunctor`),
@@ -75,15 +83,16 @@ same convergence. Suppose that the coefficients are concentrated in cohomologica
 of the system have index at most a common bound `b`.
 
 * On every page `r ≥ 3` with `b ≤ q + r - 1` and `p + 2q + 3 < k₀ + r`, the strong convergence
-  isomorphisms `TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGradedOfLE` are natural in
-  continuation cocycles
-  (`TauCeti.ContinuationCocycle.indexSpectralSequenceMap_hom_f_comp_pageXIsoGradedOfLE_hom`) and
-  form a natural isomorphism between the terms at `(p, q)` of the index spectral sequences of the
-  system and the graded pieces in degree `p + q`
-  (`TauCeti.ContinuationSystem.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfLE`).
+  isomorphisms `TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGradedOfBoundedAbove` are
+  natural in continuation cocycles
+  (`ContinuationCocycle.indexSpectralSequenceMap_hom_f_comp_pageXIsoGradedOfBoundedAbove_hom`)
+  and form a natural isomorphism between the terms at `(p, q)` of the index spectral sequences of
+  the system and the graded pieces in degree `p + q`
+  (`ContinuationSystem.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfBoundedAbove`).
 * With exact colimits, the term at `(p, q)` of such a page of the colimit spectral sequence is the
   graded piece `colim F_{q+1} H^{p+q} / colim F_q H^{p+q}` of the filtration of the direct limit
-  (`TauCeti.ContinuationSystem.colimitPageXIsoCokernelColimMapOfLE`).
+  (`TauCeti.ContinuationSystem.colimitPageXIsoCokernelColimMap` applied to this natural
+  isomorphism).
 * In each degree `n` that filtration is finite: it vanishes for `n + q < k₀`
   (`TauCeti.ContinuationSystem.isZero_colimit_indexAbutmentFiltrationFunctor_of_add_lt`), and for
   `b ≤ q` the direct limit of the pieces `F_q H^n` is the whole direct limit of the cohomology
@@ -102,11 +111,16 @@ colimit of the graded pieces both vanish, while the direct limit does not
 
 * `TauCeti.ContinuationSystem.indexAbutmentGradedFunctor`: the graded pieces of the abutments of a
   continuation system, as a functor on `ι`.
-* `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded`: under the
-  chain-level bounds, a term of a late page at a stage is the graded piece of its abutment.
-* `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded`: under the
-  chain-level bounds, the terms of a late page of the index spectral sequences are naturally
-  the graded pieces of the abutments.
+* `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero`:
+  when the cohomology of the index filtration vanishes at both ends, a term of a late page at a
+  stage is the graded piece of its abutment.
+* `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero`:
+  under the same vanishing at every stage, the terms of a late page of the index spectral
+  sequences are naturally the graded pieces of the abutments.
+* `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded`,
+  `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfBoundedAbove`:
+  the same under the chain-level bounds, and under the dual chain-level bounds for coefficients
+  bounded above and indices bounded above.
 * `TauCeti.ContinuationSystem.colimitPageXAbutmentGradedCocone`: the term of a late page of the
   colimit spectral sequence, as a cocone over the graded pieces.
 * `TauCeti.ContinuationSystem.indexAbutmentFiltrationFunctor`: the pieces `F_q H^n` of the
@@ -119,12 +133,9 @@ colimit of the graded pieces both vanish, while the direct limit does not
 * `TauCeti.ContinuationSystem.cokernelColimMapAbutmentGradedCocone`: the graded piece
   `colim F_{q+1} H^n / colim F_q H^n` of the filtration of the direct limit, as a cocone over the
   graded pieces of the stages.
-* `TauCeti.ContinuationSystem.colimitPageXIsoCokernelColimMap`: under the chain-level bounds, a
-  term of a late page of the colimit spectral sequence is a graded piece of the filtration of the
-  direct limit.
-* `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfLE`,
-  `TauCeti.ContinuationSystem.colimitPageXIsoCokernelColimMapOfLE`: the same under the dual
-  chain-level bounds, for coefficients bounded above and indices bounded above.
+* `TauCeti.ContinuationSystem.colimitPageXIsoCokernelColimMap`: given the natural isomorphism of
+  either set of chain-level bounds, a term of a late page of the colimit spectral sequence is a
+  graded piece of the filtration of the direct limit.
 
 ## Main results
 
@@ -177,10 +188,40 @@ variable {P Q : Type uP} [Fintype P] [Fintype Q] {ind : P → ℤ} {indQ : Q →
   (hM : IsDGRightModule h ℳ dM)
 
 /-- **Strong convergence is natural in continuation cocycles.** Through the strong convergence
-isomorphisms `TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGraded`, the morphism of index
-spectral sequences of a continuation cocycle `ν` is, on the object at `(p, q)`, the map induced by
-the continuation map on the graded pieces `F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtrations of
-the cohomology. -/
+isomorphisms `TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIsZero`, the morphism of
+index spectral sequences of a continuation cocycle `ν` is, on the object at `(p, q)`, the map
+induced by the continuation map on the graded pieces `F_{q+1} H^{p+q} / F_q H^{p+q}` of the
+filtrations of the cohomology. -/
+@[reassoc]
+theorem indexSpectralSequenceMap_hom_f_comp_pageXIsoGradedOfIsZero_hom
+    (ν : ContinuationCocycle mP mQ) (hν : ∀ x y, ind x < indQ y → ν.ν x y = 0) (r : ℤ)
+    (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (hP₀ : IsZero ((mP.twistedIndexSubobject hM (pq.2 - r + 2) :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (hP₃ : ∀ i, pq.2 + r - 1 ≤ i → IsZero ((cokernel (Subobject.ofLE (mP.twistedIndexSubobject hM i)
+      (mP.twistedIndexSubobject hM (i + 1))
+      (mP.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology (pq.1 + pq.2 - 1)))
+    (hQ₀ : IsZero ((mQ.twistedIndexSubobject hM (pq.2 - r + 2) :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (hQ₃ : ∀ i, pq.2 + r - 1 ≤ i → IsZero ((cokernel (Subobject.ofLE (mQ.twistedIndexSubobject hM i)
+      (mQ.twistedIndexSubobject hM (i + 1))
+      (mQ.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology (pq.1 + pq.2 - 1))) :
+    ((ν.indexSpectralSequenceMap hM hν).hom r hr).f pq ≫
+        (mQ.indexSpectralSequencePageXIsoGradedOfIsZero hM r hr pq hQ₀ hQ₃).hom =
+      (mP.indexSpectralSequencePageXIsoGradedOfIsZero hM r hr pq hP₀ hP₃).hom ≫
+        abutmentGradedMap (CochainComplex.spectralObjectMap (ν.indexFiltrationMap hM hν)) pq.2
+          (pq.1 + pq.2) := by
+  rw [indexSpectralSequenceMap_eq, TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIsZero_eq,
+    TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIsZero_eq]
+  exact CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality _ _ _ _
+    (ν.indexFiltrationMap hM hν) r hr pq _ _ _ _ _ _
+
+/-- **Strong convergence for coefficients in cohomological degrees `≤ 0` is natural in continuation
+cocycles.** Through the strong convergence isomorphisms
+`TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGraded`, the morphism of index spectral
+sequences of a continuation cocycle `ν` is, on the object at `(p, q)`, the map induced by the
+continuation map on the graded pieces `F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtrations of the
+cohomology. -/
 @[reassoc]
 theorem indexSpectralSequenceMap_hom_f_comp_pageXIsoGraded_hom
     (ν : ContinuationCocycle mP mQ) (hν : ∀ x y, ind x < indQ y → ν.ν x y = 0)
@@ -191,31 +232,29 @@ theorem indexSpectralSequenceMap_hom_f_comp_pageXIsoGraded_hom
       (mP.indexSpectralSequencePageXIsoGraded hM hℳ hP r hr pq hra hrb).hom ≫
         abutmentGradedMap (CochainComplex.spectralObjectMap (ν.indexFiltrationMap hM hν)) pq.2
           (pq.1 + pq.2) := by
-  rw [indexSpectralSequenceMap_eq, TwistingCocycle.indexSpectralSequencePageXIsoGraded_eq,
+  rw [TwistingCocycle.indexSpectralSequencePageXIsoGraded_eq,
     TwistingCocycle.indexSpectralSequencePageXIsoGraded_eq]
-  exact CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality _ _ _ _
-    (ν.indexFiltrationMap hM hν) r hr pq _ _ _ _ _ _
+  exact indexSpectralSequenceMap_hom_f_comp_pageXIsoGradedOfIsZero_hom hM ν hν r hr pq _ _ _ _
 
 /-- **Strong convergence for coefficients bounded above is natural in continuation cocycles.**
 Through the strong convergence isomorphisms
-`TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGradedOfLE`, the morphism of index spectral
-sequences of a continuation cocycle `ν` is, on the object at `(p, q)`, the map induced by the
-continuation map on the graded pieces `F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtrations of the
+`TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGradedOfBoundedAbove`, the morphism of index
+spectral sequences of a continuation cocycle `ν` is, on the object at `(p, q)`, the map induced by
+the continuation map on the graded pieces `F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtrations of the
 cohomology. -/
 @[reassoc]
-theorem indexSpectralSequenceMap_hom_f_comp_pageXIsoGradedOfLE_hom
+theorem indexSpectralSequenceMap_hom_f_comp_pageXIsoGradedOfBoundedAbove_hom
     (ν : ContinuationCocycle mP mQ) (hν : ∀ x y, ind x < indQ y → ν.ν x y = 0) {k₀ : ℤ}
     (hℳ : ∀ k, k < k₀ → ℳ k = ⊥) {b : ℤ} (hP : ∀ x, ind x ≤ b) (hQ : ∀ y, indQ y ≤ b) (r : ℤ)
     (hr : 2 ≤ r) (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
     ((ν.indexSpectralSequenceMap hM hν).hom r hr).f pq ≫
-        (mQ.indexSpectralSequencePageXIsoGradedOfLE hM hℳ hQ r hr pq hrb hrk).hom =
-      (mP.indexSpectralSequencePageXIsoGradedOfLE hM hℳ hP r hr pq hrb hrk).hom ≫
+        (mQ.indexSpectralSequencePageXIsoGradedOfBoundedAbove hM hℳ hQ r hr pq hrb hrk).hom =
+      (mP.indexSpectralSequencePageXIsoGradedOfBoundedAbove hM hℳ hP r hr pq hrb hrk).hom ≫
         abutmentGradedMap (CochainComplex.spectralObjectMap (ν.indexFiltrationMap hM hν)) pq.2
           (pq.1 + pq.2) := by
-  rw [indexSpectralSequenceMap_eq, TwistingCocycle.indexSpectralSequencePageXIsoGradedOfLE_eq,
-    TwistingCocycle.indexSpectralSequencePageXIsoGradedOfLE_eq]
-  exact CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality _ _ _ _
-    (ν.indexFiltrationMap hM hν) r hr pq _ _ _ _ _ _
+  rw [TwistingCocycle.indexSpectralSequencePageXIsoGradedOfBoundedAbove_eq,
+    TwistingCocycle.indexSpectralSequencePageXIsoGradedOfBoundedAbove_eq]
+  exact indexSpectralSequenceMap_hom_f_comp_pageXIsoGradedOfIsZero_hom hM ν hν r hr pq _ _ _ _
 
 /-- **Continuation maps restrict to the pieces of the filtrations of the cohomology.** For a
 continuation cocycle `ν` with no entries strictly increasing the index, the map that `ν` induces on
@@ -634,37 +673,57 @@ theorem isIso_colimMap_indexAbutmentFiltrationι {b : ℤ} (hb : ∀ i x, S.ind 
 
 end DirectLimitFiltration
 
-/-- **Strong convergence for the index spectral sequence at a stage of a continuation system.**
-Suppose that the coefficients are concentrated in cohomological degrees `≤ 0` and that the
-generators of all the twisted complexes of the system have index greater than `a`. Then on every
-page `r ≥ 3` with `q - r + 2 ≤ a` and `2 ≤ p + 2q + r`, the term at `(p, q)` of
+section IsZero
+
+/-- **Strong convergence at a stage of a continuation system, from vanishing at both ends.**
+Suppose that, on page `r ≥ 3`, the stage `F_{q-r+2}` of the index filtration of the twisted complex
+of `m i` has no cohomology in degree `p + q + 1` and its graded pieces `F_{j+1} / F_j` with
+`q + r - 1 ≤ j` have no cohomology in degree `p + q - 1`. Then the term at `(p, q)` of
 `indexSpectralSequenceFunctor` at `i` is the graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` of the
-filtration of the cohomology of the twisted complex of `m i`. -/
-noncomputable def indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded (i : ι) (r : ℤ)
-    (hr : 3 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
+filtration of the cohomology of that twisted complex. -/
+noncomputable def indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero (i : ι) (r : ℤ)
+    (hr : 3 ≤ r) (pq : ℤ × ℤ)
+    (h₀ : IsZero (((S.m i).twistedIndexSubobject hM (pq.2 - r + 2) :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (h₃ : ∀ j, pq.2 + r - 1 ≤ j → IsZero ((cokernel (Subobject.ofLE
+      ((S.m i).twistedIndexSubobject hM j) ((S.m i).twistedIndexSubobject hM (j + 1))
+      ((S.m i).twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology
+        (pq.1 + pq.2 - 1))) :
     (((S.indexSpectralSequenceFunctor hM h𝒜).obj i).page r).X pq ≅
       (S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)).obj i :=
   S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq ≪≫
-    (S.m i).indexSpectralSequencePageXIsoGraded hM hℳ (ha i) r (by omega) pq hra hrb
+    (S.m i).indexSpectralSequencePageXIsoGradedOfIsZero hM r (by omega) pq h₀ h₃
 
-/-- `indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded` is the identification of the page of
-the index spectral sequence of `m i` from `E₂` on, followed by strong convergence. -/
+/-- `indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero` is the identification of the
+page of the index spectral sequence of `m i` from `E₂` on, followed by strong convergence. -/
 @[reassoc]
-theorem indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded_hom (i : ι) (r : ℤ) (hr : 3 ≤ r)
-    (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
-    (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded hM h𝒜 hℳ ha i r hr pq hra hrb).hom =
+theorem indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero_hom (i : ι) (r : ℤ)
+    (hr : 3 ≤ r) (pq : ℤ × ℤ)
+    (h₀ : IsZero (((S.m i).twistedIndexSubobject hM (pq.2 - r + 2) :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (h₃ : ∀ j, pq.2 + r - 1 ≤ j → IsZero ((cokernel (Subobject.ofLE
+      ((S.m i).twistedIndexSubobject hM j) ((S.m i).twistedIndexSubobject hM (j + 1))
+      ((S.m i).twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology
+        (pq.1 + pq.2 - 1))) :
+    (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero hM h𝒜 i r hr pq h₀ h₃).hom =
       (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).hom ≫
-        ((S.m i).indexSpectralSequencePageXIsoGraded hM hℳ (ha i) r (by omega) pq hra hrb).hom :=
+        ((S.m i).indexSpectralSequencePageXIsoGradedOfIsZero hM r (by omega) pq h₀ h₃).hom :=
   (rfl)
 
-/-- The inverse of `indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded` is the inverse of
-strong convergence, followed by that of the identification of the page of the index spectral
+/-- The inverse of `indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero` is the inverse
+of strong convergence, followed by that of the identification of the page of the index spectral
 sequence of `m i` from `E₂` on. -/
 @[reassoc]
-theorem indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded_inv (i : ι) (r : ℤ) (hr : 3 ≤ r)
-    (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
-    (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded hM h𝒜 hℳ ha i r hr pq hra hrb).inv =
-      ((S.m i).indexSpectralSequencePageXIsoGraded hM hℳ (ha i) r (by omega) pq hra hrb).inv ≫
+theorem indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero_inv (i : ι) (r : ℤ)
+    (hr : 3 ≤ r) (pq : ℤ × ℤ)
+    (h₀ : IsZero (((S.m i).twistedIndexSubobject hM (pq.2 - r + 2) :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (h₃ : ∀ j, pq.2 + r - 1 ≤ j → IsZero ((cokernel (Subobject.ofLE
+      ((S.m i).twistedIndexSubobject hM j) ((S.m i).twistedIndexSubobject hM (j + 1))
+      ((S.m i).twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology
+        (pq.1 + pq.2 - 1))) :
+    (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero hM h𝒜 i r hr pq h₀ h₃).inv =
+      ((S.m i).indexSpectralSequencePageXIsoGradedOfIsZero hM r (by omega) pq h₀ h₃).inv ≫
         (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).inv :=
   (rfl)
 
@@ -673,21 +732,89 @@ of the pages of `indexSpectralSequenceFunctor` with those of the index spectral 
 strong convergence isomorphisms, the map of `i ≤ j` on the terms at `(p, q)` is the map induced by
 the continuation cocycle on the graded pieces of the abutments. -/
 @[reassoc]
-theorem indexSpectralSequenceFunctor_map_hom_f_comp_pageXIsoGraded_hom {i j : ι} (g : i ⟶ j)
-    (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a)
-    (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
+theorem indexSpectralSequenceFunctor_map_hom_f_comp_pageXIsoGradedOfIsZero_hom {i j : ι}
+    (g : i ⟶ j) (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
+    (h₀ : ∀ i, IsZero (((S.m i).twistedIndexSubobject hM (pq.2 - r + 2) :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (h₃ : ∀ i j, pq.2 + r - 1 ≤ j → IsZero ((cokernel (Subobject.ofLE
+      ((S.m i).twistedIndexSubobject hM j) ((S.m i).twistedIndexSubobject hM (j + 1))
+      ((S.m i).twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology
+        (pq.1 + pq.2 - 1))) :
     (((S.indexSpectralSequenceFunctor hM h𝒜).map g).hom r).f pq ≫
         (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 j r hr pq).hom ≫
-          ((S.m j).indexSpectralSequencePageXIsoGraded hM hℳ (ha j) r (by omega) pq hra hrb).hom =
+          ((S.m j).indexSpectralSequencePageXIsoGradedOfIsZero hM r (by omega) pq (h₀ j)
+            (h₃ j)).hom =
       (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).hom ≫
-        ((S.m i).indexSpectralSequencePageXIsoGraded hM hℳ (ha i) r (by omega) pq hra hrb).hom ≫
+        ((S.m i).indexSpectralSequencePageXIsoGradedOfIsZero hM r (by omega) pq (h₀ i)
+          (h₃ i)).hom ≫
           (S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)).map g := by
   rw [indexSpectralSequenceFunctor_map_hom_f_assoc,
-    ContinuationCocycle.indexSpectralSequenceMap_hom_f_comp_pageXIsoGraded_hom]
+    ContinuationCocycle.indexSpectralSequenceMap_hom_f_comp_pageXIsoGradedOfIsZero_hom]
   -- The two sides now differ only in the unfolding of `indexAbutmentGradedFunctor` at `g`
   -- (`indexAbutmentGradedFunctor_map`), whose source and target are its values at `i` and `j`
   -- only up to the unfolding `indexAbutmentGradedFunctor_obj`, so `rw` cannot perform it.
   rfl
+
+/-- **Strong convergence of the index spectral sequences of a continuation system, from vanishing
+at both ends.** Suppose that, on page `r ≥ 3`, for every stage `i` the stage `F_{q-r+2}` of the
+index filtration of the twisted complex of `m i` has no cohomology in degree `p + q + 1` and its
+graded pieces `F_{j+1} / F_j` with `q + r - 1 ≤ j` have no cohomology in degree `p + q - 1`. Then
+the terms at `(p, q)` of the index spectral sequences of the system are naturally the graded pieces
+`F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtrations of the cohomology of its twisted complexes. -/
+noncomputable def indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero (r : ℤ)
+    (hr : 3 ≤ r) (pq : ℤ × ℤ)
+    (h₀ : ∀ i, IsZero (((S.m i).twistedIndexSubobject hM (pq.2 - r + 2) :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (h₃ : ∀ i j, pq.2 + r - 1 ≤ j → IsZero ((cokernel (Subobject.ofLE
+      ((S.m i).twistedIndexSubobject hM j) ((S.m i).twistedIndexSubobject hM (j + 1))
+      ((S.m i).twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology
+        (pq.1 + pq.2 - 1))) :
+    S.indexSpectralSequenceFunctor hM h𝒜 ⋙
+        SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 r hr ⋙
+          HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq ≅
+      S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2) :=
+  NatIso.ofComponents
+    (fun i ↦ S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero hM h𝒜 i r hr pq (h₀ i)
+      (h₃ i))
+    fun g ↦ S.indexSpectralSequenceFunctor_map_hom_f_comp_pageXIsoGradedOfIsZero_hom hM h𝒜 g r hr
+      pq h₀ h₃
+
+/-- The components of `indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero` are the
+isomorphisms `indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero`. -/
+@[simp]
+theorem indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero_hom_app (r : ℤ)
+    (hr : 3 ≤ r) (pq : ℤ × ℤ)
+    (h₀ : ∀ i, IsZero (((S.m i).twistedIndexSubobject hM (pq.2 - r + 2) :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (h₃ : ∀ i j, pq.2 + r - 1 ≤ j → IsZero ((cokernel (Subobject.ofLE
+      ((S.m i).twistedIndexSubobject hM j) ((S.m i).twistedIndexSubobject hM (j + 1))
+      ((S.m i).twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology
+        (pq.1 + pq.2 - 1))) (i : ι) :
+    (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero hM h𝒜 r hr pq h₀ h₃).hom.app
+        i =
+      (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero hM h𝒜 i r hr pq (h₀ i)
+        (h₃ i)).hom :=
+  (rfl)
+
+/-- The components of the inverse of `indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero`
+are the inverses of the isomorphisms
+`indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero`. -/
+@[simp]
+theorem indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero_inv_app (r : ℤ)
+    (hr : 3 ≤ r) (pq : ℤ × ℤ)
+    (h₀ : ∀ i, IsZero (((S.m i).twistedIndexSubobject hM (pq.2 - r + 2) :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (h₃ : ∀ i j, pq.2 + r - 1 ≤ j → IsZero ((cokernel (Subobject.ofLE
+      ((S.m i).twistedIndexSubobject hM j) ((S.m i).twistedIndexSubobject hM (j + 1))
+      ((S.m i).twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology
+        (pq.1 + pq.2 - 1))) (i : ι) :
+    (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero hM h𝒜 r hr pq h₀ h₃).inv.app
+        i =
+      (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero hM h𝒜 i r hr pq (h₀ i)
+        (h₃ i)).inv :=
+  (rfl)
+
+end IsZero
 
 /-- **Strong convergence of the index spectral sequences of a continuation system.** Suppose that
 the coefficients are concentrated in cohomological degrees `≤ 0` and that the generators of all
@@ -701,82 +828,44 @@ noncomputable def indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded (r : ℤ
         SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 r hr ⋙
           HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq ≅
       S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2) :=
-  NatIso.ofComponents
-    (fun i ↦ S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded hM h𝒜 hℳ ha i r hr pq hra hrb)
-    fun g ↦ S.indexSpectralSequenceFunctor_map_hom_f_comp_pageXIsoGraded_hom hM h𝒜 hℳ ha g r hr pq
-      hra hrb
+  S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero hM h𝒜 r hr pq
+    (fun i ↦ Subobject.isZero_homology_of_eq_bot _ (le_bot_iff.mp
+      (((S.m i).twistedIndexSubobject_mono hM hra).trans
+        ((S.m i).twistedIndexSubobject_eq_bot hM (ha i)).le)) _)
+    fun i j hj ↦ ShortComplex.isZero_homology_of_isZero_X₂ _
+      ((S.m i).isZero_cokernel_twistedIndexSubobject_X hM hℳ (i := j) (k := pq.1 + pq.2 - 1)
+        (by omega))
 
-/-- The components of `indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded` are the isomorphisms
-`indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded`. -/
+/-- The components of `indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded` are the
+identifications of the pages of the index spectral sequences from `E₂` on, followed by the strong
+convergence isomorphisms `TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGraded`. -/
 @[simp]
 theorem indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded_hom_app (r : ℤ) (hr : 3 ≤ r)
     (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) (i : ι) :
     (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded hM h𝒜 hℳ ha r hr pq hra hrb).hom.app
         i =
-      (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded hM h𝒜 hℳ ha i r hr pq hra hrb).hom :=
-  (rfl)
+      (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).hom ≫
+        ((S.m i).indexSpectralSequencePageXIsoGraded hM hℳ (ha i) r (by omega) pq hra hrb).hom := by
+  rw [TwistingCocycle.indexSpectralSequencePageXIsoGraded_eq]
+  rfl
 
 /-- The components of the inverse of `indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded` are
-the inverses of the isomorphisms `indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded`. -/
+the inverses of the strong convergence isomorphisms
+`TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGraded`, followed by those of the
+identifications of the pages of the index spectral sequences from `E₂` on. -/
 @[simp]
 theorem indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded_inv_app (r : ℤ) (hr : 3 ≤ r)
     (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) (i : ι) :
     (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded hM h𝒜 hℳ ha r hr pq hra hrb).inv.app
         i =
-      (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded hM h𝒜 hℳ ha i r hr pq hra hrb).inv :=
-  (rfl)
+      ((S.m i).indexSpectralSequencePageXIsoGraded hM hℳ (ha i) r (by omega) pq hra hrb).inv ≫
+        (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).inv := by
+  rw [TwistingCocycle.indexSpectralSequencePageXIsoGraded_eq]
+  rfl
 
 section BoundedAbove
 
 variable {k₀ : ℤ} (hℳk : ∀ k, k < k₀ → ℳ k = ⊥) {b : ℤ} (hb : ∀ i x, S.ind i x ≤ b)
-
-/-- **Strong convergence for coefficients bounded above, at a stage of a continuation system.**
-Suppose that the coefficients are concentrated in cohomological degrees `≥ k₀` and that the
-generators of all the twisted complexes of the system have index at most `b`. Then on every page
-`r ≥ 3` with `b ≤ q + r - 1` and `p + 2q + 3 < k₀ + r`, the term at `(p, q)` of
-`indexSpectralSequenceFunctor` at `i` is the graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` of the
-filtration of the cohomology of the twisted complex of `m i`. -/
-noncomputable def indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfLE (i : ι) (r : ℤ)
-    (hr : 3 ≤ r) (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
-    (((S.indexSpectralSequenceFunctor hM h𝒜).obj i).page r).X pq ≅
-      (S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)).obj i :=
-  S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq ≪≫
-    (S.m i).indexSpectralSequencePageXIsoGradedOfLE hM hℳk (hb i) r (by omega) pq hrb hrk
-
-/-- `indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfLE` is the identification of the page
-of the index spectral sequence of `m i` from `E₂` on, followed by strong convergence. -/
-@[reassoc]
-theorem indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfLE_hom (i : ι) (r : ℤ)
-    (hr : 3 ≤ r) (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
-    (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfLE hM h𝒜 hℳk hb i r hr pq hrb
-        hrk).hom =
-      (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).hom ≫
-        ((S.m i).indexSpectralSequencePageXIsoGradedOfLE hM hℳk (hb i) r (by omega) pq hrb
-          hrk).hom :=
-  (rfl)
-
-/-- **Strong convergence for coefficients bounded above is natural along a continuation system**:
-through the identification of the pages of `indexSpectralSequenceFunctor` with those of the index
-spectral sequences and the strong convergence isomorphisms, the map of `i ≤ j` on the terms at
-`(p, q)` is the map induced by the continuation cocycle on the graded pieces of the abutments. -/
-@[reassoc]
-theorem indexSpectralSequenceFunctor_map_hom_f_comp_pageXIsoGradedOfLE_hom {i j : ι} (g : i ⟶ j)
-    (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1)
-    (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
-    (((S.indexSpectralSequenceFunctor hM h𝒜).map g).hom r).f pq ≫
-        (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 j r hr pq).hom ≫
-          ((S.m j).indexSpectralSequencePageXIsoGradedOfLE hM hℳk (hb j) r (by omega) pq hrb
-            hrk).hom =
-      (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).hom ≫
-        ((S.m i).indexSpectralSequencePageXIsoGradedOfLE hM hℳk (hb i) r (by omega) pq hrb
-          hrk).hom ≫
-          (S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)).map g := by
-  rw [indexSpectralSequenceFunctor_map_hom_f_assoc,
-    ContinuationCocycle.indexSpectralSequenceMap_hom_f_comp_pageXIsoGradedOfLE_hom]
-  -- The two sides now differ only in the unfolding of `indexAbutmentGradedFunctor` at `g`
-  -- (`indexAbutmentGradedFunctor_map`), whose source and target are its values at `i` and `j`
-  -- only up to the unfolding `indexAbutmentGradedFunctor_obj`, so `rw` cannot perform it.
-  rfl
 
 /-- **Strong convergence of the index spectral sequences of a continuation system for coefficients
 bounded above.** Suppose that the coefficients are concentrated in cohomological degrees `≥ k₀`
@@ -784,39 +873,50 @@ and that the generators of all the twisted complexes of the system have index at
 every page `r ≥ 3` with `b ≤ q + r - 1` and `p + 2q + 3 < k₀ + r`, the terms at `(p, q)` of the
 index spectral sequences of the system are naturally the graded pieces
 `F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtrations of the cohomology of its twisted complexes. -/
-noncomputable def indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfLE (r : ℤ) (hr : 3 ≤ r)
-    (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
+noncomputable def indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfBoundedAbove (r : ℤ)
+    (hr : 3 ≤ r) (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
     S.indexSpectralSequenceFunctor hM h𝒜 ⋙
         SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 r hr ⋙
           HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq ≅
       S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2) :=
-  NatIso.ofComponents
-    (fun i ↦ S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfLE hM h𝒜 hℳk hb i r hr pq hrb
-      hrk)
-    fun g ↦ S.indexSpectralSequenceFunctor_map_hom_f_comp_pageXIsoGradedOfLE_hom hM h𝒜 hℳk hb g r hr
-      pq hrb hrk
+  S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero hM h𝒜 r hr pq
+    (fun i ↦ ShortComplex.isZero_homology_of_isZero_X₂ _
+      ((S.m i).isZero_twistedIndexSubobject_X hM hℳk (by omega)))
+    fun i j hj ↦ Subobject.isZero_homology_cokernel_ofLE_of_eq
+      (((S.m i).twistedIndexSubobject_eq_top hM fun x ↦ (hb i x).trans (by omega)).trans
+        ((S.m i).twistedIndexSubobject_eq_top hM fun x ↦ (hb i x).trans (by omega)).symm) _
 
-/-- The components of `indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfLE` are the
-isomorphisms `indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfLE`. -/
+/-- The components of `indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfBoundedAbove` are the
+identifications of the pages of the index spectral sequences from `E₂` on, followed by the strong
+convergence isomorphisms `TwistingCocycle.indexSpectralSequencePageXIsoGradedOfBoundedAbove`. -/
 @[simp]
-theorem indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfLE_hom_app (r : ℤ) (hr : 3 ≤ r)
-    (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) (i : ι) :
-    (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfLE hM h𝒜 hℳk hb r hr pq hrb
+theorem indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfBoundedAbove_hom_app (r : ℤ)
+    (hr : 3 ≤ r) (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r)
+    (i : ι) :
+    (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfBoundedAbove hM h𝒜 hℳk hb r hr pq hrb
         hrk).hom.app i =
-      (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfLE hM h𝒜 hℳk hb i r hr pq hrb
-        hrk).hom :=
-  (rfl)
+      (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).hom ≫
+        ((S.m i).indexSpectralSequencePageXIsoGradedOfBoundedAbove hM hℳk (hb i) r (by omega) pq
+          hrb hrk).hom := by
+  rw [TwistingCocycle.indexSpectralSequencePageXIsoGradedOfBoundedAbove_eq]
+  rfl
 
-/-- The components of the inverse of `indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfLE`
-are the inverses of the isomorphisms `indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfLE`. -/
+/-- The components of the inverse of
+`indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfBoundedAbove` are the inverses of the strong
+convergence isomorphisms `TwistingCocycle.indexSpectralSequencePageXIsoGradedOfBoundedAbove`,
+followed by those of the identifications of the pages of the index spectral sequences from `E₂`
+on. -/
 @[simp]
-theorem indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfLE_inv_app (r : ℤ) (hr : 3 ≤ r)
-    (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) (i : ι) :
-    (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfLE hM h𝒜 hℳk hb r hr pq hrb
+theorem indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfBoundedAbove_inv_app (r : ℤ)
+    (hr : 3 ≤ r) (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r)
+    (i : ι) :
+    (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfBoundedAbove hM h𝒜 hℳk hb r hr pq hrb
         hrk).inv.app i =
-      (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfLE hM h𝒜 hℳk hb i r hr pq hrb
-        hrk).inv :=
-  (rfl)
+      ((S.m i).indexSpectralSequencePageXIsoGradedOfBoundedAbove hM hℳk (hb i) r (by omega) pq hrb
+          hrk).inv ≫
+        (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).inv := by
+  rw [TwistingCocycle.indexSpectralSequencePageXIsoGradedOfBoundedAbove_eq]
+  rfl
 
 end BoundedAbove
 
@@ -830,16 +930,19 @@ variable [HasColimitsOfShape ι (ModuleCat.{max uP uM} R)]
 attribute [local instance high] HasColimitsOfShape.has_colimit
 
 /-- The cocone over `indexAbutmentGradedFunctor` with vertex the term at `(p, q)` of page `r` of the
-colimit of `indexSpectralSequenceFunctor`: its leg at `i` is the inverse of the strong convergence
-isomorphism of `m i` followed by the map of pages into the colimit. The body is exposed because the
-statements of `colimitPageXAbutmentGradedCocone_pt` and `colimitPageXAbutmentGradedCocone_ι_app`
-only typecheck by unfolding its values. -/
+colimit of `indexSpectralSequenceFunctor`, through a natural isomorphism `e` between the terms at
+`(p, q)` of the index spectral sequences and the graded pieces of the abutments: its leg at `i` is
+the inverse of the component of `e` at `i` followed by the map of pages into the colimit. The body
+is exposed because the statements of `colimitPageXAbutmentGradedCocone_pt` and
+`colimitPageXAbutmentGradedCocone_ι_app` only typecheck by unfolding its values. -/
 @[expose]
 noncomputable def colimitPageXAbutmentGradedCocone (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
-    (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
+    (e : S.indexSpectralSequenceFunctor hM h𝒜 ⋙
+        SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 r hr ⋙
+          HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq ≅
+      S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)) :
     Cocone (S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)) :=
-  (Cocone.precompose
-      (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded hM h𝒜 hℳ ha r hr pq hra hrb).inv).obj
+  (Cocone.precompose e.inv).obj
     ((SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 r hr ⋙
       HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq).mapCocone
         (colimit.cocone (S.indexSpectralSequenceFunctor hM h𝒜)))
@@ -848,35 +951,43 @@ noncomputable def colimitPageXAbutmentGradedCocone (r : ℤ) (hr : 3 ≤ r) (pq 
 colimit spectral sequence. -/
 @[simp]
 theorem colimitPageXAbutmentGradedCocone_pt (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
-    (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
-    (S.colimitPageXAbutmentGradedCocone hM h𝒜 hℳ ha r hr pq hra hrb).pt =
+    (e : S.indexSpectralSequenceFunctor hM h𝒜 ⋙
+        SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 r hr ⋙
+          HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq ≅
+      S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)) :
+    (S.colimitPageXAbutmentGradedCocone hM h𝒜 r hr pq e).pt =
       ((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).page r).X pq :=
   (rfl)
 
-/-- The leg of `colimitPageXAbutmentGradedCocone` at `i` is the inverse of the strong convergence
-isomorphism of `m i` followed by the map of pages into the colimit spectral sequence. -/
+/-- The leg of `colimitPageXAbutmentGradedCocone` at `i` is the inverse of the component of the
+natural isomorphism at `i` followed by the map of pages into the colimit spectral sequence. -/
 @[simp]
 theorem colimitPageXAbutmentGradedCocone_ι_app (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
-    (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) (i : ι) :
-    (S.colimitPageXAbutmentGradedCocone hM h𝒜 hℳ ha r hr pq hra hrb).ι.app i =
-      (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded hM h𝒜 hℳ ha i r hr pq hra
-          hrb).inv ≫ ((colimit.ι (S.indexSpectralSequenceFunctor hM h𝒜) i).hom r).f pq :=
+    (e : S.indexSpectralSequenceFunctor hM h𝒜 ⋙
+        SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 r hr ⋙
+          HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq ≅
+      S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)) (i : ι) :
+    (S.colimitPageXAbutmentGradedCocone hM h𝒜 r hr pq e).ι.app i =
+      e.inv.app i ≫ ((colimit.ι (S.indexSpectralSequenceFunctor hM h𝒜) i).hom r).f pq :=
   (rfl)
 
 /-- **The late pages of the colimit spectral sequence are the direct limits of the graded pieces
-of the abutments** (the stage-wise part of BDHO, Theorem 3.49(ii), under chain-level bounds
-stronger than its condition (A)).
-Suppose that the coefficients are concentrated in cohomological degrees `≤ 0` and that the
-generators of all the twisted complexes of the system have index greater than `a`. Then on every
-page `r ≥ 3` with `q - r + 2 ≤ a` and `2 ≤ p + 2q + r`, the term at `(p, q)` of the colimit of
-`indexSpectralSequenceFunctor` is the colimit over `ι` of the graded pieces
-`F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtrations of the cohomology of the twisted complexes of
-the system, through the cocone `colimitPageXAbutmentGradedCocone`. That colimit is identified with
-a graded piece of a filtration of the direct limit of the cohomology by
+of the abutments** (the stage-wise part of BDHO, Theorem 3.49(ii)). Given a natural isomorphism
+`e` between the terms at `(p, q)` of page `r ≥ 3` of the index spectral sequences of the system and
+the graded pieces `F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtrations of the cohomology of its
+twisted complexes, the term at `(p, q)` of the colimit of `indexSpectralSequenceFunctor` is the
+colimit over `ι` of these graded pieces, through the cocone `colimitPageXAbutmentGradedCocone`.
+Such an `e` exists under chain-level bounds stronger than condition (A) of that theorem
+(`indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded`) or than its condition (B)
+(`indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfBoundedAbove`). That colimit is
+identified with a graded piece of a filtration of the direct limit of the cohomology by
 `colimitPageXIsoCokernelColimMap`. -/
 noncomputable def isColimitColimitPageXAbutmentGradedCocone (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
-    (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
-    IsColimit (S.colimitPageXAbutmentGradedCocone hM h𝒜 hℳ ha r hr pq hra hrb) :=
+    (e : S.indexSpectralSequenceFunctor hM h𝒜 ⋙
+        SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 r hr ⋙
+          HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq ≅
+      S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)) :
+    IsColimit (S.colimitPageXAbutmentGradedCocone hM h𝒜 r hr pq e) :=
   (IsColimit.precomposeInvEquiv _ _).symm (S.isColimitPageXMapCocone hM h𝒜 r hr pq)
 
 /-- **The filtration of the direct limit of the cohomology.** When colimits of shape `ι` are exact,
@@ -898,80 +1009,69 @@ theorem shortExact_map_colim_indexAbutmentGradedShortComplex (q n : ℤ) :
 instance (q n : ℤ) : Mono (colimMap (S.indexAbutmentFiltrationMap hM h𝒜 q n)) :=
   (S.shortExact_map_colim_indexAbutmentGradedShortComplex hM h𝒜 q n).mono_f
 
-/-- **Convergence of the colimit spectral sequence to the direct limit** (BDHO, Theorem 3.49(ii),
-under chain-level bounds stronger than its condition (A)). Suppose that the coefficients are
-concentrated in cohomological degrees `≤ 0` and that the generators of all the twisted complexes of
-the system have index greater than `a`. Then on every page `r ≥ 3` with `q - r + 2 ≤ a` and
-`2 ≤ p + 2q + r`, the term at `(p, q)` of the colimit of `indexSpectralSequenceFunctor` is the
-graded piece `colim F_{q+1} H^{p+q} / colim F_q H^{p+q}` of the filtration of the direct limit of
-the cohomology by the direct limits of the pieces `F_q H^{p+q}`. That filtration is by subobjects
-(the instance on `colimMap (indexAbutmentFiltrationι q n)`), bounded below
+/-- **Convergence of the colimit spectral sequence to the direct limit** (BDHO, Theorem 3.49(ii)).
+Given a natural isomorphism `e` between the terms at `(p, q)` of page `r ≥ 3` of the index spectral
+sequences of the system and the graded pieces `F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtrations of
+the cohomology of its twisted complexes, the term at `(p, q)` of the colimit of
+`indexSpectralSequenceFunctor` is the graded piece `colim F_{q+1} H^{p+q} / colim F_q H^{p+q}` of
+the filtration of the direct limit of the cohomology by the direct limits of the pieces
+`F_q H^{p+q}`. That filtration is by subobjects (the instance on
+`colimMap (indexAbutmentFiltrationι q n)`).
+
+Under chain-level bounds stronger than condition (A) of that theorem (coefficients concentrated in
+cohomological degrees `≤ 0`, generators of index greater than `a`), take for `e` the natural
+isomorphism `indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded`, on every page `r ≥ 3` with
+`q - r + 2 ≤ a` and `2 ≤ p + 2q + r`; the filtration is then bounded below
 (`isZero_colimit_indexAbutmentFiltrationFunctor`) and exhaustive
-(`iSup_range_colimMap_indexAbutmentFiltrationι`). -/
+(`iSup_range_colimMap_indexAbutmentFiltrationι`). Under chain-level bounds stronger than its
+condition (B) (coefficients concentrated in cohomological degrees `≥ k₀`, generators of index at
+most `b`), take `indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfBoundedAbove`, on every page
+`r ≥ 3` with `b ≤ q + r - 1` and `p + 2q + 3 < k₀ + r`; in each degree `n` the filtration then
+vanishes for `n + q < k₀` (`isZero_colimit_indexAbutmentFiltrationFunctor_of_add_lt`) and is the
+whole direct limit for `b ≤ q` (`isIso_colimMap_indexAbutmentFiltrationι`). -/
 noncomputable def colimitPageXIsoCokernelColimMap (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
-    (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
+    (e : S.indexSpectralSequenceFunctor hM h𝒜 ⋙
+        SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 r hr ⋙
+          HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq ≅
+      S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)) :
     ((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).page r).X pq ≅
       cokernel (colimMap (S.indexAbutmentFiltrationMap hM h𝒜 pq.2 (pq.1 + pq.2))) :=
-  (S.isColimitColimitPageXAbutmentGradedCocone hM h𝒜 hℳ ha r hr pq hra
-    hrb).coconePointUniqueUpToIso
-      (S.isColimitCokernelColimMapAbutmentGradedCocone hM h𝒜 pq.2 (pq.1 + pq.2))
+  (S.isColimitColimitPageXAbutmentGradedCocone hM h𝒜 r hr pq e).coconePointUniqueUpToIso
+    (S.isColimitCokernelColimMapAbutmentGradedCocone hM h𝒜 pq.2 (pq.1 + pq.2))
 
 /-- `colimitPageXIsoCokernelColimMap` carries the legs of the term of the colimit spectral sequence
 to those of the graded piece of the filtration of the direct limit. -/
 @[reassoc]
 theorem colimitPageXAbutmentGradedCocone_ι_app_comp_colimitPageXIsoCokernelColimMap_hom (r : ℤ)
-    (hr : 3 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) (i : ι) :
-    (S.colimitPageXAbutmentGradedCocone hM h𝒜 hℳ ha r hr pq hra hrb).ι.app i ≫
-        (S.colimitPageXIsoCokernelColimMap hM h𝒜 hℳ ha r hr pq hra hrb).hom =
+    (hr : 3 ≤ r) (pq : ℤ × ℤ)
+    (e : S.indexSpectralSequenceFunctor hM h𝒜 ⋙
+        SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 r hr ⋙
+          HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq ≅
+      S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)) (i : ι) :
+    (S.colimitPageXAbutmentGradedCocone hM h𝒜 r hr pq e).ι.app i ≫
+        (S.colimitPageXIsoCokernelColimMap hM h𝒜 r hr pq e).hom =
       (S.cokernelColimMapAbutmentGradedCocone hM h𝒜 pq.2 (pq.1 + pq.2)).ι.app i :=
   IsColimit.comp_coconePointUniqueUpToIso_hom _ _ i
 
-section BoundedAbove
-
-variable {k₀ : ℤ} (hℳk : ∀ k, k < k₀ → ℳ k = ⊥) {b : ℤ} (hb : ∀ i x, S.ind i x ≤ b)
-
-/-- **Convergence of the colimit spectral sequence to the direct limit for coefficients bounded
-above** (BDHO, Theorem 3.49(ii), under chain-level bounds stronger than its condition (B)).
-Suppose that the coefficients are concentrated in cohomological degrees `≥ k₀` and that the
-generators of all the twisted complexes of the system have index at most `b`. Then on every page
-`r ≥ 3` with `b ≤ q + r - 1` and `p + 2q + 3 < k₀ + r`, the term at `(p, q)` of the colimit of
-`indexSpectralSequenceFunctor` is the graded piece `colim F_{q+1} H^{p+q} / colim F_q H^{p+q}` of
-the filtration of the direct limit of the cohomology by the direct limits of the pieces
-`F_q H^{p+q}`. In each degree `n` that filtration is finite: it vanishes for `n + q < k₀`
-(`isZero_colimit_indexAbutmentFiltrationFunctor_of_add_lt`) and is the whole direct limit for
-`b ≤ q` (`isIso_colimMap_indexAbutmentFiltrationι`). -/
-noncomputable def colimitPageXIsoCokernelColimMapOfLE (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
-    (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
-    ((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).page r).X pq ≅
-      cokernel (colimMap (S.indexAbutmentFiltrationMap hM h𝒜 pq.2 (pq.1 + pq.2))) :=
-  ((IsColimit.precomposeInvEquiv
-      (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfLE hM h𝒜 hℳk hb r hr pq hrb hrk)
-      _).symm (S.isColimitPageXMapCocone hM h𝒜 r hr pq)).coconePointUniqueUpToIso
-    (S.isColimitCokernelColimMapAbutmentGradedCocone hM h𝒜 pq.2 (pq.1 + pq.2))
-
-/-- `colimitPageXIsoCokernelColimMapOfLE` carries the map of pages from a stage into the colimit
-spectral sequence, read through the strong convergence isomorphism of that stage, to the leg of the
-graded piece of the filtration of the direct limit. -/
+/-- `colimitPageXIsoCokernelColimMap` carries the map of pages from a stage into the colimit
+spectral sequence, read through the component at that stage of the natural isomorphism, to the leg
+of the graded piece of the filtration of the direct limit. -/
 @[reassoc]
-theorem ι_colimitPageXIsoCokernelColimMapOfLE_hom (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
-    (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) (i : ι) :
+theorem ι_colimitPageXIsoCokernelColimMap_hom (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
+    (e : S.indexSpectralSequenceFunctor hM h𝒜 ⋙
+        SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 r hr ⋙
+          HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq ≅
+      S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)) (i : ι) :
     ((colimit.ι (S.indexSpectralSequenceFunctor hM h𝒜) i).hom r).f pq ≫
-        (S.colimitPageXIsoCokernelColimMapOfLE hM h𝒜 hℳk hb r hr pq hrb hrk).hom =
-      (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfLE hM h𝒜 hℳk hb i r hr pq hrb
-          hrk).hom ≫
-        (S.cokernelColimMapAbutmentGradedCocone hM h𝒜 pq.2 (pq.1 + pq.2)).ι.app i := by
-  refine (Iso.inv_comp_eq
-    (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfLE hM h𝒜 hℳk hb i r hr pq hrb
-      hrk)).1 ?_
+        (S.colimitPageXIsoCokernelColimMap hM h𝒜 r hr pq e).hom =
+      e.hom.app i ≫ (S.cokernelColimMapAbutmentGradedCocone hM h𝒜 pq.2 (pq.1 + pq.2)).ι.app i := by
+  refine (Iso.inv_comp_eq (e.app i)).1 ?_
   rw [← Category.assoc]
-  -- The leg of the precomposed cocone at `i` is, by definition, the inverse of the stage
-  -- isomorphism followed by the map of pages into the colimit.
-  exact IsColimit.comp_coconePointUniqueUpToIso_hom ((IsColimit.precomposeInvEquiv
-      (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfLE hM h𝒜 hℳk hb r hr pq hrb hrk)
-      _).symm (S.isColimitPageXMapCocone hM h𝒜 r hr pq))
-    (S.isColimitCokernelColimMapAbutmentGradedCocone hM h𝒜 pq.2 (pq.1 + pq.2)) i
-
-end BoundedAbove
+  -- The leg of the precomposed cocone at `i` is, by definition, the inverse of the component of
+  -- `e` followed by the map of pages into the colimit; its vertex is the term of the colimit only
+  -- up to unfolding, so `colimitPageXAbutmentGradedCocone_ι_app` cannot be rewritten here.
+  exact S.colimitPageXAbutmentGradedCocone_ι_app_comp_colimitPageXIsoCokernelColimMap_hom hM h𝒜 r
+    hr pq e i
 
 end Colimit
 
