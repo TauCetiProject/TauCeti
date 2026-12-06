@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
 import TauCeti.Analysis.Sobolev.W1p.BoundedContinuous
 import TauCeti.Analysis.Sobolev.W1p.Infinity
+import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -119,37 +120,20 @@ theorem W1p.exists_traceTop_of_restrictL_comp_eq_id
     ∃ T : W1p mu Ω ∞ →L[ℝ] Lp ℝ ∞ σ,
       ∀ (u : W1p mu Ω ∞) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
         W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[σ] f := by
-  choose g hglip hgbd hgae using W1p.exists_lipschitzWith_ae_eq_of_restrictL_comp_eq_id hX
-  have hmem (u : W1p mu Ω ∞) : MemLp (g u) ∞ σ :=
-    memLp_top_of_bound (hglip u).continuous.aestronglyMeasurable _ (ae_of_all _ (hgbd u))
+  refine ⟨(BoundedContinuousFunction.toLpTop σ ℝ).comp
+    (W1p.boundedContinuousRepresentativeL.comp X), fun u f hf hu ↦ ?_⟩
+  set g := W1p.boundedContinuousRepresentativeL (X u)
+  have hg : W1p.value u =ᵐ[mu.restrict (Ω : Set F)] g :=
+    (W1p.value_ae_eq_of_restrictL_comp_eq_id le_top hX u).symm.trans
+      (ae_restrict_of_ae (W1p.value_ae_eq_boundedContinuousRepresentativeL (X u)))
   -- Two functions continuous on `closure Ω` and almost everywhere equal on `Ω` agree on the
   -- closure, which carries `σ`.
-  have hg (u : W1p mu Ω ∞) (f : F → ℝ) (hf : ContinuousOn f (closure (Ω : Set F)))
-      (hu : W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f) : (hmem u).toLp (g u) =ᵐ[σ] f := by
-    have heq : EqOn (g u) f (closure (Ω : Set F)) :=
-      (Measure.eqOn_open_of_ae_eq ((hgae u).symm.trans hu) Ω.isOpen
-        (hglip u).continuous.continuousOn (hf.mono subset_closure)).of_subset_closure
-          (hglip u).continuous.continuousOn hf subset_closure subset_rfl
-    filter_upwards [(hmem u).coeFn_toLp, hσ] with x hx hxc
-    rw [hx]
-    exact heq hxc
-  let T : W1p mu Ω ∞ →ₗ[ℝ] Lp ℝ ∞ σ :=
-    { toFun := fun u ↦ (hmem u).toLp (g u)
-      map_add' := fun u v ↦ by
-        refine Lp.ext ((hg _ _ ((hglip u).continuous.add (hglip v).continuous).continuousOn
-          ((W1p.value_add_ae u v).trans ((hgae u).add (hgae v)))).trans ?_)
-        filter_upwards [Lp.coeFn_add ((hmem u).toLp (g u)) ((hmem v).toLp (g v)),
-          (hmem u).coeFn_toLp, (hmem v).coeFn_toLp] with x hx hu hv
-        simp only [hx, Pi.add_apply, hu, hv]
-      map_smul' := fun c u ↦ by
-        refine Lp.ext ((hg _ _ ((hglip u).continuous.const_smul c).continuousOn
-          ((W1p.value_smul_ae c u).trans ((hgae u).const_smul c))).trans ?_)
-        filter_upwards [Lp.coeFn_smul c ((hmem u).toLp (g u)), (hmem u).coeFn_toLp]
-          with x hx hu
-        simp only [RingHom.id_apply, hx, Pi.smul_apply, hu] }
-  refine ⟨T.mkContinuous ‖X‖ fun u ↦ Lp.norm_le_of_ae_bound_top (by positivity) ?_, hg⟩
-  filter_upwards [(hmem u).coeFn_toLp] with x hx
-  simpa [T, hx] using hgbd u x
+  have heq : EqOn g f (closure (Ω : Set F)) :=
+    (Measure.eqOn_open_of_ae_eq (hg.symm.trans hu) Ω.isOpen g.continuous.continuousOn
+      (hf.mono subset_closure)).of_subset_closure g.continuous.continuousOn hf subset_closure
+        subset_rfl
+  filter_upwards [BoundedContinuousFunction.coeFn_toLpTop (𝕜 := ℝ) σ g, hσ] with x hx hxc
+  simpa [g] using hx.trans (heq hxc)
 
 variable {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
