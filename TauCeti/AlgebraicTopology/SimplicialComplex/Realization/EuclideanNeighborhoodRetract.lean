@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Neighborhood
 public import TauCeti.Topology.EuclideanNeighborhoodRetract
 public import TauCeti.Topology.Triangulable.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
+import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
+import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 
 /-!
 # Finite polyhedra are Euclidean neighbourhood retracts
@@ -29,8 +30,10 @@ number through its simplicial approximations, their Hopf modifications
 The proof has two steps.
 
 * **The full simplex.** The realization of the full complex `⊤` on `ι`, whose faces are all the
-  nonempty subsets of `ι`, is the standard simplex in `ℝ^ι`. It is a retract of the open set of
-  points with a positive coordinate, by `r(y) v = (y v)⁺ / ∑_w (y w)⁺`.
+  nonempty subsets of `ι`, is the standard simplex in `ℝ^ι`
+  (`AbstractSimplicialComplex.realizationTopHomeomorphStdSimplex`). It is a retract of the open
+  set of points with a positive coordinate, by normalizing the positive parts of the coordinates,
+  `r(y) v = (y v)⁺ / ∑_w (y w)⁺` (`TauCeti.normalizeWeights`).
 * **Subcomplexes.** Inside the realization of `⊤`, the polyhedron of `K`, the points whose
   barycentric support is a face of `K`, is a retract of its open simplicial neighbourhood
   (`AbstractSimplicialComplex.openSimplicialNeighborhoodRetraction`), and it is homeomorphic to
@@ -67,58 +70,52 @@ section Simplex
 
 variable [Fintype ι]
 
-/-- The sum `∑_w (y w)⁺` of the positive parts of the coordinates. -/
-private def posSum (y : ι → ℝ) : ℝ :=
-  ∑ w, max (y w) 0
+open Convexity
 
-private theorem continuous_posSum : Continuous (posSum (ι := ι)) :=
-  continuous_finsetSum _ fun w _ ↦ (continuous_apply w).max continuous_const
-
-private theorem posSum_realization (x : Realization (⊤ : AbstractSimplicialComplex ι)) :
-    posSum x.val = 1 := by
-  simp only [posSum, max_eq_left (Realization.nonneg _ x _)]
-  exact Realization.sum_eq_one_of_support_subset _ x (Finset.subset_univ _)
-
-/-- The renormalized positive parts of the coordinates form a point of the full simplex. -/
-private theorem simplexCoord_mem {y : ι → ℝ} (hy : 0 < posSum y) :
-    Finsupp.equivFunOnFinite.symm (fun v ↦ max (y v) 0 / posSum y) ∈
-      (standardGeometricComplex (⊤ : AbstractSimplicialComplex ι)).space := by
-  classical
-  have hne : (Finset.univ : Finset ι).Nonempty := by
-    by_contra h
-    rw [Finset.not_nonempty_iff_eq_empty] at h
-    simp [posSum, h] at hy
-  refine mem_realization_iff.mpr
-    ⟨Finset.univ, TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr hne, ?_⟩
-  rw [Finset.coe_image]
-  refine mem_standardSimplex_iff.mpr
-    ⟨fun v ↦ ?_, ?_, fun v _ ↦ Finset.mem_coe.mpr (Finset.mem_univ v)⟩
-  · rw [Finsupp.coe_equivFunOnFinite_symm]
+/-- The renormalized positive parts `(y v)⁺ / ∑_w (y w)⁺` of the coordinates of a point of
+`ℝ^ι` with a positive coordinate, as a point of the standard simplex. -/
+private def posPartSimplex (y : ι → ℝ) (hy : 0 < ∑ v, max (y v) 0) : StdSimplex ℝ ι where
+  weights := Finsupp.equivFunOnFinite.symm (normalizeWeights fun v ↦ max (y v) 0)
+  nonneg v := by
+    rw [Finsupp.coe_equivFunOnFinite_symm, normalizeWeights_apply]
     exact div_nonneg (le_max_right _ _) hy.le
-  · rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]
-    simp only [Finsupp.coe_equivFunOnFinite_symm, ← Finset.sum_div]
-    exact div_self hy.ne'
+  total := by
+    rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]
+    simpa only [Finsupp.coe_equivFunOnFinite_symm] using sum_normalizeWeights hy.ne'
 
-/-- The full simplex on `ι` is a retract of the open set of points of `ℝ^ι` with a positive
+private theorem posPartSimplex_weights (y : ι → ℝ) (hy : 0 < ∑ v, max (y v) 0) :
+    ⇑(posPartSimplex y hy).weights = normalizeWeights fun v ↦ max (y v) 0 :=
+  Finsupp.coe_equivFunOnFinite_symm _
+
+omit [Fintype ι] in
+/-- The weights of a point of the standard simplex are their own positive parts. -/
+private theorem posPart_weights (t : StdSimplex ℝ ι) :
+    (fun v ↦ max (t.weights v) 0) = ⇑t.weights :=
+  funext fun v ↦ max_eq_left (t.weights_nonneg v)
+
+private theorem sum_weights (t : StdSimplex ℝ ι) : ∑ v, t.weights v = 1 :=
+  (StdSimplex.mem_range_toFun_comp_weights_iff.mp (Set.mem_range_self t)).2
+
+/-- The standard simplex on `ι` is a retract of the open set of points of `ℝ^ι` with a positive
 coordinate, by `r(y) v = (y v)⁺ / ∑_w (y w)⁺`. -/
-private def simplexNeighborhoodRetraction :
-    NeighborhoodRetraction (Realization (⊤ : AbstractSimplicialComplex ι)) (ι → ℝ) where
-  nhd := ⟨{y | 0 < posSum y}, isOpen_lt continuous_const continuous_posSum⟩
-  incl := ⟨fun x ↦ ⟨x.val, show 0 < posSum x.val by rw [posSum_realization]; exact one_pos⟩,
-    (continuous_realization_coe _).subtype_mk _⟩
+private def simplexNeighborhoodRetraction : NeighborhoodRetraction (StdSimplex ℝ ι) (ι → ℝ) where
+  nhd := ⟨{y | 0 < ∑ v, max (y v) 0}, isOpen_lt continuous_const
+    (continuous_finsetSum _ fun v _ ↦ (continuous_apply v).max continuous_const)⟩
+  incl := ⟨fun t ↦ ⟨t.weights, lt_of_lt_of_eq one_pos (by rw [posPart_weights, sum_weights])⟩,
+    (StdSimplex.isEmbedding_toFun_comp_weights ℝ ι).continuous.subtype_mk _⟩
   retract :=
-    { toFun y := ⟨_, simplexCoord_mem y.property⟩
+    { toFun y := posPartSimplex y.val y.property
       continuous_toFun := by
-        refine (isClosedEmbedding_realization_coe _
-          (Set.toFinite _)).isEmbedding.continuous_iff.mpr (continuous_pi fun v ↦ ?_)
-        simp only [Function.comp_apply, Finsupp.coe_equivFunOnFinite_symm]
-        exact (((continuous_apply v).max continuous_const).comp continuous_subtypeVal).div
-          (continuous_posSum.comp continuous_subtypeVal) fun y ↦ y.property.ne' }
-  retract_incl x := by
-    refine Subtype.ext (Finsupp.ext fun v ↦ ?_)
-    -- By definition, the coordinates of `r(x)` are the renormalized positive parts of those of `x`.
-    change max (x.val v) 0 / posSum x.val = x.val v
-    rw [posSum_realization, div_one, max_eq_left (Realization.nonneg _ x v)]
+        refine (StdSimplex.isEmbedding_toFun_comp_weights ℝ ι).continuous_iff.mpr
+          (continuous_iff_continuousAt.mpr fun y ↦ ?_)
+        simp only [Function.comp_def, posPartSimplex_weights]
+        exact ((continuousAt_normalizeWeights y.property.ne').comp
+          (continuous_pi fun v ↦ (continuous_apply v).max continuous_const).continuousAt).comp
+            continuous_subtypeVal.continuousAt }
+  retract_incl t := by
+    refine StdSimplex.ext (Finsupp.ext fun v ↦ ?_)
+    simp only [ContinuousMap.coe_mk, posPartSimplex_weights, posPart_weights,
+      normalizeWeights_apply, sum_weights, div_one]
 
 end Simplex
 
@@ -131,8 +128,13 @@ instance instIsEuclideanNeighborhoodRetractRealization [Finite ι]
   have := Fintype.ofFinite ι
   let T : AbstractSimplicialComplex ι := ⊤
   let P := K.toPreAbstractSimplicialComplex
-  have : IsEuclideanNeighborhoodRetract (Realization T) :=
-    simplexNeighborhoodRetraction.isEuclideanNeighborhoodRetract
+  have : IsEuclideanNeighborhoodRetract (Realization T) := by
+    cases isEmpty_or_nonempty ι
+    · have : IsEmpty (Realization T) :=
+        ⟨fun x ↦ by simpa [Subsingleton.elim x.val 0] using Realization.sum_eq_one T x⟩
+      exact .of_isEmpty
+    · have := simplexNeighborhoodRetraction (ι := ι) |>.isEuclideanNeighborhoodRetract
+      exact .of_homeomorph realizationTopHomeomorphStdSimplex.symm
   -- The polyhedron of `K` in the full simplex is a retract of its open simplicial neighbourhood.
   let V : Opens (Realization T) := ⟨_, T.isOpen_openSimplicialNeighborhood P⟩
   have : IsEuclideanNeighborhoodRetract {y : Realization T // y.val.support ∈ P} :=
