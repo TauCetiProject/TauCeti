@@ -638,7 +638,8 @@ theorem not_exists_enorm_integral_inner_schrodingerPropagator_le_of_finrank_eq_t
     RCLike.norm_ofReal, abs_norm, ofReal_norm, sq, mul_right_comm] at h
   have hf : ‖f‖ₑ ≠ 0 := eNorm_ne_zero.2 fun h0 ↦ by
     rw [h0, norm_zero] at hlt
-    linarith [show (0 : ℝ) ≤ (C : ℝ) ^ 2 * N by positivity]
+    have hCN : (0 : ℝ) ≤ (C : ℝ) ^ 2 * N := by positivity
+    linarith
   linarith [sq_norm_le_of_enorm_le ((ENNReal.mul_le_mul_iff_left hf eNorm_ne_top).1 h)]
 
 end TauCeti
