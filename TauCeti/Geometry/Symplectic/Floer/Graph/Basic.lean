@@ -21,6 +21,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Geometry.Symplectic.JHolomorphic.Prod.Skew
+import TauCeti.MeasureTheory.Integral.WithLp
 
 /-!
 # Gromov's graph construction for the inhomogeneous Floer equation
@@ -500,8 +501,14 @@ theorem setIntegral_norm_fderiv_toLp_smul_prodMk_sq {S : Set ℂ} (μ : ℝ)
     (hint : IntegrableOn (fun z ↦ ‖fderiv ℝ u z 1‖ ^ 2) S) :
     ∫ z in S, ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) z 1‖ ^ 2 =
       μ ^ 2 * volume.real S + ∫ z in S, ‖fderiv ℝ u z 1‖ ^ 2 := by
-  rw [setIntegral_congr_fun hS fun z hz ↦ norm_fderiv_toLp_smul_prodMk_sq μ (hu z hz),
-    integral_add (integrableOn_const hSf) hint, setIntegral_const, smul_eq_mul, mul_comm]
+  have hfd (z : ℂ) : ‖fderiv ℝ (fun w : ℂ ↦ μ • w) z 1‖ ^ 2 = μ ^ 2 := by
+    rw [fderiv_fun_const_smul differentiableAt_fun_id]
+    simp
+  rw [setIntegral_norm_fderiv_toLp_prodMk_apply_sq (f := fun w : ℂ ↦ μ • w) hS
+    (fun _ _ ↦ differentiableAt_fun_id.const_smul μ) hu 1
+    (by simpa only [hfd] using integrableOn_const hSf) hint]
+  simp_rw [hfd]
+  rw [setIntegral_const, smul_eq_mul, mul_comm]
 
 end EuclideanGraph
 

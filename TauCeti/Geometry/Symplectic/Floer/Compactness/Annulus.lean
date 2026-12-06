@@ -128,8 +128,40 @@ private theorem le_mul_add_of_mul_sq_mul_add_le {c' M μ V E Va Ea Vb Eb b : ℝ
     nlinarith [mul_nonneg (mul_nonneg hμ2 pi_pos.le) (sq_nonneg b), pi_pos,
       mul_le_mul_of_nonneg_left hVa hμ2, mul_le_mul_of_nonneg_left hVb hμ2,
       mul_nonneg (mul_nonneg hμ2 pi_pos.le) hEa, mul_nonneg (mul_nonneg hμ2 pi_pos.le) hEb]
-  rw [div_mul_eq_mul_div, mul_assoc, div_mul_eq_mul_div, le_div_iff₀ hc', mul_comm]
-  linarith
+  calc E = c' * E / c' := (mul_div_cancel_left₀ E hc'.ne').symm
+    _ ≤ 32 * (1 + M) ^ 2 * ((1 + 5 * π * μ ^ 2) * (Ea + Eb + b ^ 2)) / c' := by gcongr
+    _ = 32 * (1 + M) ^ 2 / c' * (1 + 5 * π * μ ^ 2) * (Ea + Eb + b ^ 2) := by ring
+
+omit [FiniteDimensional ℝ V] in
+/-- **The rescaled graphs of Floer solutions.** Under the hypotheses on `J`, `X`, `D`, `K` of the
+neck estimate, there are a scale `μ`, a structure `J'` that is `C²` on an open set `W'` and squares
+to `-1` on a compact set `K' ⊆ W'`, and constants `c' > 0` and `M`, such that at every point
+`z ∈ D` where `u` is `C³`, solves the Floer equation and takes a value in `K`, the rescaled graph
+`w ↦ (μ w, u w)` is `C³`, solves the Cauchy–Riemann equation of `J'`, takes a value in `K'` at
+which `J'` is tamed by `σ ⊕ ω` with constant `c'` and bounded by `M`. -/
+private theorem exists_rescaled_graph_of_floer (hc : 0 < c)
+    (hg : ∀ v w, ω v (J₀ w) = inner ℝ v w) (hW : IsOpen W) (hJ : ContDiffOn ℝ 2 J W)
+    (hX : ContDiffOn ℝ 2 X W) (hD : IsCompact D) (hK : IsCompact K) (hDKW : D ×ˢ K ⊆ W)
+    (hJsq : ∀ z ∈ D, ∀ x ∈ K, ∀ v, J (z, x) (J (z, x) v) = -v)
+    (htame : ∀ z ∈ D, ∀ x ∈ K, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J (z, x) v)) :
+    ∃ (μ c' M : ℝ) (J' : WithLp 2 (ℂ × V) → WithLp 2 (ℂ × V) →L[ℝ] WithLp 2 (ℂ × V))
+      (W' K' : Set (WithLp 2 (ℂ × V))),
+      0 < c' ∧ IsOpen W' ∧ ContDiffOn ℝ 2 J' W' ∧ IsCompact K' ∧ K' ⊆ W' ∧
+      (∀ p ∈ K', ∀ ζ, J' p (J' p ζ) = -ζ) ∧
+      ∀ ⦃u : ℂ → V⦄ ⦃z : ℂ⦄, z ∈ D → ContDiffAt ℝ 3 u z →
+        fderiv ℝ u z I - X (z, u z) I = J (z, u z) (fderiv ℝ u z 1 - X (z, u z) 1) → u z ∈ K →
+        ContDiffAt ℝ 3 (fun w ↦ WithLp.toLp 2 (μ • w, u w)) z ∧
+        fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) z I =
+          J' (WithLp.toLp 2 (μ • z, u z)) (fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) z 1) ∧
+        (∀ ζ, c' * ‖ζ‖ ^ 2 ≤
+          stdComplexSymplecticForm.prodL2 ω ζ (J' (WithLp.toLp 2 (μ • z, u z)) ζ)) ∧
+        ‖J' (WithLp.toLp 2 (μ • z, u z))‖ ≤ M ∧ WithLp.toLp 2 (μ • z, u z) ∈ K' := by
+  obtain ⟨μ, c', M, J', W', K', -, hc', hW', hJ', hK', hK'W, hJsq', hK'mem, -, htame', hM, hCR⟩ :=
+    exists_rescaled_graphStructure hg hc hW hJ hX hD hK hDKW hJsq
+  exact ⟨μ, c', M, J', W', K', hc', hW', hJ', hK', hK'W, hJsq', fun u z hz hu hF huK ↦
+    ⟨WithLp.contDiff_toLp.contDiffAt.comp z ((contDiff_id.const_smul μ).contDiffAt.prodMk hu),
+      hCR (hu.differentiableAt (by norm_num)) hF, htame' z hz (u z) huK (htame z hz (u z) huK),
+      hM _ (hK'mem z hz (u z) huK), hK'mem z hz (u z) huK⟩⟩
 
 omit [FiniteDimensional ℝ V] in
 /-- On a measurable subset `S` of the annulus `a / 2 ≤ |z - z₀| ≤ 3b / 2` on which `u` is `C³`, the
@@ -210,8 +242,8 @@ theorem exists_pos_exists_forall_integral_norm_fderiv_one_sq_annulus_le (hc : 0 
         C * ((∫ z in {z : ℂ | a / 2 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ 3 * a / 2}, ‖fderiv ℝ u z 1‖ ^ 2) +
           (∫ z in {z : ℂ | b / 2 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ 3 * b / 2}, ‖fderiv ℝ u z 1‖ ^ 2) +
             b ^ 2) := by
-  obtain ⟨μ, c', M, J', W', K', hμ, hc', hW', hJ', hK', hK'W, hJsq', hK'mem, -, htame', hM, hCR⟩ :=
-    exists_rescaled_graphStructure hg hc hW hJ hX hD hK hDKW hJsq
+  obtain ⟨μ, c', M, J', W', K', hc', hW', hJ', hK', hK'W, hJsq', hgraph⟩ :=
+    exists_rescaled_graph_of_floer hc hg hW hJ hX hD hK hDKW hJsq htame
   obtain ⟨δ', hδ', hneck⟩ :=
     SymplecticForm.exists_pos_forall_mul_integral_norm_fderiv_one_sq_annulus_le
     (SymplecticForm.prodL2_apply_prodL2_eq_inner
@@ -233,15 +265,11 @@ theorem exists_pos_exists_forall_integral_norm_fderiv_one_sq_annulus_le (hc : 0 
   have hVa := volume_real_collar_le z₀ hab
   have hVb := volume_real_collar_le z₀ (le_refl b)
   have hNA : N ⊆ A := setOf_le_norm_sub_le_subset_half_three_halves z₀ a b
+  have hG (z : ℂ) (hz : z ∈ A) := hgraph (hAD hz) (hu z hz) (hF z hz) (huK z hz)
   have h := hneck (u := G) (z₀ := z₀) (a := a) (b := b) (c := c') (M := M)
-    (fun z hz ↦ WithLp.contDiff_toLp.contDiffAt.comp z
-      ((contDiff_id.const_smul μ).contDiffAt.prodMk (hu z hz)))
-    (fun z hz ↦ hCR ((hu z hz).differentiableAt (by norm_num)) (hF z hz))
-    (fun z hz ↦ htame' z (hAD (hNA hz)) (u z) (huK z (hNA hz))
-      (htame z (hAD (hNA hz)) (u z) (huK z (hNA hz))))
-    (fun z hz ↦ hM _ (hK'mem z (hAD (hNA hz)) (u z) (huK z (hNA hz))))
-    (fun z hz ↦ hK'mem z (hAD (hCaA hz)) (u z) (huK z (hCaA hz)))
-    (fun z hz ↦ hK'mem z (hAD (hCbA hz)) (u z) (huK z (hCbA hz)))
+    (fun z hz ↦ (hG z hz).1) (fun z hz ↦ (hG z hz).2.1) (fun z hz ↦ (hG z (hNA hz)).2.2.1)
+    (fun z hz ↦ (hG z (hNA hz)).2.2.2.1) (fun z hz ↦ (hG z (hCaA hz)).2.2.2.2)
+    (fun z hz ↦ (hG z (hCbA hz)).2.2.2.2)
     (by rw [hEGa]; exact sq_mul_add_lt hEa hb hVa)
     (by rw [hEGb]; exact sq_mul_add_lt hEb hb hVb)
   rw [hEGa, hEGb, setIntegral_graph_annulus_eq μ hu (hmeas _ _) hNA] at h
@@ -324,46 +352,31 @@ theorem eventually_forall_norm_sub_lt_annulus_of_tendsto (hc : 0 < c)
     ∀ᶠ i in l, ∀ w₁ ∈ {w : ℂ | 2 * a i ≤ ‖w - z₀ i‖ ∧ ‖w - z₀ i‖ ≤ 2 * b i / 3},
       ∀ w₂ ∈ {w : ℂ | 2 * a i ≤ ‖w - z₀ i‖ ∧ ‖w - z₀ i‖ ≤ 2 * b i / 3},
         ‖u i w₁ - u i w₂‖ < ε := by
-  obtain ⟨μ, c', M, J', W', K', -, hc', hW', hJ', hK', hK'W, hJsq', hK'mem, -, htame', hM, hCR⟩ :=
-    exists_rescaled_graphStructure hg hc hW hJ hX hD hK hDKW hJsq
+  obtain ⟨μ, c', M, J', W', K', hc', hW', hJ', hK', hK'W, hJsq', hgraph⟩ :=
+    exists_rescaled_graph_of_floer hc hg hW hJ hX hD hK hDKW hJsq htame
   set G : ι → ℂ → WithLp 2 (ℂ × V) := fun i w ↦ WithLp.toLp 2 (μ • w, u i w)
   have hEGa := tendsto_setIntegral_graph_collar μ hu
     (Eventually.of_forall fun i ↦ le_refl (a i)) hab hEa hb
   have hEGb := tendsto_setIntegral_graph_collar μ hu hab
     (Eventually.of_forall fun i ↦ le_refl (b i)) hEb hb
-  -- The graphs map the annuli into the compact set `K'`.
-  have hGK : ∀ᶠ i in l, ∀ z ∈ {z : ℂ | a i / 2 ≤ ‖z - z₀ i‖ ∧ ‖z - z₀ i‖ ≤ 3 * b i / 2},
-      G i z ∈ K' := by
-    filter_upwards [hAD, huK] with i hAD huK z hz
-    exact hK'mem z (hAD hz) (u i z) (huK z hz)
+  -- On the annuli, the graphs satisfy the hypotheses of the neck estimates.
+  have hG := (hAD.and (hu.and (hF.and huK))).mono fun i h z hz ↦
+    hgraph (h.1 hz) (h.2.1 z hz) (h.2.2.1 z hz) (h.2.2.2 z hz)
   have hNA (i : ι) := setOf_le_norm_sub_le_subset_half_three_halves (z₀ i) (a i) (b i)
   have hmid := SymplecticForm.eventually_forall_norm_sub_lt_annulus_of_tendsto
     (SymplecticForm.prodL2_apply_prodL2_eq_inner
       stdComplexSymplecticForm_apply_ofComplexModule_eq_inner hg) hW' hJ' hK' hK'W hJsq'
     (u := G) (z₀ := z₀) (a := a) (b := b) (M := M) hc' ha
+    (hG.mono fun i h z hz ↦ (h z hz).1) (hG.mono fun i h z hz ↦ (h z hz).2.1)
+    (hG.mono fun i h z hz ↦ (h z (hNA i hz)).2.2.1)
+    (hG.mono fun i h z hz ↦ (h z (hNA i hz)).2.2.2.1)
+    (hG.mono fun i h z hz ↦ (h z (hNA i hz)).2.2.2.2)
     (by
-      filter_upwards [hu] with i hu z hz
-      exact WithLp.contDiff_toLp.contDiffAt.comp z
-        ((contDiff_id.const_smul μ).contDiffAt.prodMk (hu z hz)))
+      filter_upwards [hG, hab] with i hG hab z hz
+      exact (hG z (setOf_le_norm_sub_le_subset le_rfl (by linarith) hz)).2.2.2.2)
     (by
-      filter_upwards [hu, hF] with i hu hF z hz
-      exact hCR ((hu z hz).differentiableAt (by norm_num)) (hF z hz))
-    (by
-      filter_upwards [hAD, huK] with i hAD huK z hz
-      exact htame' z (hAD (hNA i hz)) (u i z) (huK z (hNA i hz))
-        (htame z (hAD (hNA i hz)) (u i z) (huK z (hNA i hz))))
-    (by
-      filter_upwards [hGK] with i hGK z hz
-      exact hM _ (hGK z (hNA i hz)))
-    (by
-      filter_upwards [hGK] with i hGK z hz
-      exact hGK z (hNA i hz))
-    (by
-      filter_upwards [hGK, hab] with i hGK hab z hz
-      exact hGK z (setOf_le_norm_sub_le_subset le_rfl (by linarith) hz))
-    (by
-      filter_upwards [hGK, hab] with i hGK hab z hz
-      exact hGK z (setOf_le_norm_sub_le_subset (by linarith) le_rfl hz))
+      filter_upwards [hG, hab] with i hG hab z hz
+      exact (hG z (setOf_le_norm_sub_le_subset (by linarith) le_rfl hz)).2.2.2.2)
     hEGa hEGb hε
   filter_upwards [hmid] with i hmid w₁ hw₁ w₂ hw₂
   -- `u i` is the second component of its graph.
