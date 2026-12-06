@@ -389,10 +389,14 @@ theorem ribbonEval_twist_inverse (I : S.couponSignature.Interpretation C) (p : R
         RibbonPort.object, RibbonPort.flip, Bool.not_false, Bool.not_true]
       dsimp only [RigidObject.eval]
       exact η_ (I.obj c) (I.obj c)ᘁ) := by
-  dsimp only [id]
-  simp only [ribbonEval, ribbonEvaluation, RibbonSignature.cup, RibbonPort.forward, id,
-    DualitySignature.FreeRigid.lift_map_coevaluation_rightDual,
-    DualitySignature.FreeRigid.lift_obj, RigidObject.eval_of]
+  let fo : S.toDualitySignature.Obj → C := fun c => I.obj c
+  let X : S.toDualitySignature.FreeRigid := ⟨RigidObject.of c⟩
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).map (η_ X Xᘁ) =
+      η_ (I.obj c) (I.obj c)ᘁ
+  have h := DualitySignature.FreeRigid.lift_map_coevaluation_rightDual
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap X
+  simpa only [fo, X, DualitySignature.FreeRigid.lift_obj, RigidObject.eval_of] using h
 
 /-- The backward cup is the coevaluation of the actual pivotal pairing. -/
 @[simp] theorem ribbonEval_cup_backward (I : S.couponSignature.Interpretation C) (c : S.Color) :
@@ -402,15 +406,32 @@ theorem ribbonEval_twist_inverse (I : S.couponSignature.Interpretation C) (p : R
         RibbonPort.object, RibbonPort.flip, Bool.not_false, Bool.not_true]
       dsimp only [RigidObject.eval]
       exact @coevaluation C _ _ (I.obj c)ᘁ (I.obj c) (pivotalExactPairing (I.obj c))) := by
-  dsimp only [id]
-  rw [pivotalExactPairing_coevaluation]
-  simp only [ribbonEval, ribbonEvaluation, RibbonSignature.cup, RibbonPort.backward, id,
-    RibbonSignature.pivotal, Functor.map_comp,
-    DualitySignature.FreeRigid.lift_map_coevaluation_rightDual,
-    DualitySignature.FreeRigid.lift_map_whiskerLeft,
-    DualitySignature.FreeRigid.lift_map_coupon, ribbonGeneratorMap,
-    DualitySignature.FreeRigid.lift_obj_rightDual, DualitySignature.FreeRigid.lift_obj,
-    RigidObject.eval_of]
+  let fo : S.toDualitySignature.Obj → C := fun c => I.obj c
+  let X : S.toDualitySignature.FreeRigid := ⟨RigidObject.of c⟩
+  let D : S.toDualitySignature.FreeRigid := Xᘁ
+  let v : Dᘁ ⟶ X := DualitySignature.FreeRigid.coupon
+    (S := S.toDualitySignature) (RibbonSignature.Generator.pivotal false c)
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).map (η_ D Dᘁ ≫ D ◁ v) =
+      @coevaluation C _ _ (I.obj c)ᘁ (I.obj c) (pivotalExactPairing (I.obj c))
+  rw [pivotalExactPairing_coevaluation, Functor.map_comp]
+  rw [DualitySignature.FreeRigid.lift_map_coevaluation_rightDual
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap D]
+  rw [DualitySignature.FreeRigid.lift_map_whiskerLeft
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap D v]
+  have hv := DualitySignature.FreeRigid.lift_map_coupon (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap (RibbonSignature.Generator.pivotal false c)
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).map v =
+      (pivotalIsoApp (I.obj c)).inv at hv
+  rw [hv]
+  have hX := DualitySignature.FreeRigid.lift_obj (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap X
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).obj X = I.obj c at hX
+  have hD := DualitySignature.FreeRigid.lift_obj_rightDual (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap X
+  simp only [D, hD, hX]
 
 /-- The forward cap is the evaluation of the actual pivotal pairing. -/
 @[simp] theorem ribbonEval_cap_forward (I : S.couponSignature.Interpretation C) (c : S.Color) :
@@ -421,15 +442,33 @@ theorem ribbonEval_twist_inverse (I : S.couponSignature.Interpretation C) (p : R
       dsimp only [RigidObject.eval]
       exact @ExactPairing.evaluation C _ _ (I.obj c)ᘁ (I.obj c)
         (pivotalExactPairing (I.obj c))) := by
-  dsimp only [id]
-  rw [pivotalExactPairing_evaluation]
-  simp only [ribbonEval, ribbonEvaluation, RibbonSignature.cap, RibbonPort.forward, id,
-    RibbonSignature.pivotal, Functor.map_comp,
-    DualitySignature.FreeRigid.lift_map_whiskerRight,
-    DualitySignature.FreeRigid.lift_map_evaluation_rightDual,
-    DualitySignature.FreeRigid.lift_map_coupon, ribbonGeneratorMap,
-    DualitySignature.FreeRigid.lift_obj_rightDual, DualitySignature.FreeRigid.lift_obj,
-    RigidObject.eval_of]
+  let fo : S.toDualitySignature.Obj → C := fun c => I.obj c
+  let X : S.toDualitySignature.FreeRigid := ⟨RigidObject.of c⟩
+  let D : S.toDualitySignature.FreeRigid := Xᘁ
+  let v : X ⟶ Dᘁ := DualitySignature.FreeRigid.coupon
+    (S := S.toDualitySignature) (RibbonSignature.Generator.pivotal true c)
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).map (v ▷ D ≫ ε_ D Dᘁ) =
+      @ExactPairing.evaluation C _ _ (I.obj c)ᘁ (I.obj c)
+        (pivotalExactPairing (I.obj c))
+  rw [pivotalExactPairing_evaluation, Functor.map_comp]
+  rw [DualitySignature.FreeRigid.lift_map_whiskerRight
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap v D]
+  rw [DualitySignature.FreeRigid.lift_map_evaluation_rightDual
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap D]
+  have hv := DualitySignature.FreeRigid.lift_map_coupon (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap (RibbonSignature.Generator.pivotal true c)
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).map v =
+      (pivotalIsoApp (I.obj c)).hom at hv
+  rw [hv]
+  have hX := DualitySignature.FreeRigid.lift_obj (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap X
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).obj X = I.obj c at hX
+  have hD := DualitySignature.FreeRigid.lift_obj_rightDual (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap X
+  simp only [D, hD, hX]
 
 /-- The backward cap is the chosen right evaluation. -/
 @[simp] theorem ribbonEval_cap_backward (I : S.couponSignature.Interpretation C) (c : S.Color) :
@@ -438,10 +477,14 @@ theorem ribbonEval_twist_inverse (I : S.couponSignature.Interpretation C) (p : R
         RibbonPort.object, RibbonPort.flip, Bool.not_false, Bool.not_true]
       dsimp only [RigidObject.eval]
       exact ε_ (I.obj c) (I.obj c)ᘁ) := by
-  dsimp only [id]
-  simp only [ribbonEval, ribbonEvaluation, RibbonSignature.cap, RibbonPort.backward, id,
-    DualitySignature.FreeRigid.lift_map_evaluation_rightDual,
-    DualitySignature.FreeRigid.lift_obj, RigidObject.eval_of]
+  let fo : S.toDualitySignature.Obj → C := fun c => I.obj c
+  let X : S.toDualitySignature.FreeRigid := ⟨RigidObject.of c⟩
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).map (ε_ X Xᘁ) =
+      ε_ (I.obj c) (I.obj c)ᘁ
+  have h := DualitySignature.FreeRigid.lift_map_evaluation_rightDual
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap X
+  simpa only [fo, X, DualitySignature.FreeRigid.lift_obj, RigidObject.eval_of] using h
 
 /-- The actual forward snake evaluates to the identity, by the chosen right exact pairing. -/
 -- Normalize target word computations before forming the typed categorical identity.
@@ -450,18 +493,44 @@ theorem ribbonEval_snakeForward (I : S.couponSignature.Interpretation C) (c : S.
       dsimp only [RibbonSignature.wordObject, RibbonPort.forward, RibbonPort.object]
       dsimp only [RigidObject.eval]
       exact 𝟙 (I.obj c)) := by
-  dsimp only [RibbonSignature.wordObject, RibbonPort.forward, RibbonPort.object, id]
-  dsimp only [RigidObject.eval]
+  let fo : S.toDualitySignature.Obj → C := fun c => I.obj c
+  let X : S.toDualitySignature.FreeRigid := ⟨RigidObject.of c⟩
+  let D : S.toDualitySignature.FreeRigid := Xᘁ
+  let u : 𝟙_ S.toDualitySignature.FreeRigid ⟶ X ⊗ D :=
+    S.cup (RibbonPort.forward c)
+  let v : D ⊗ X ⟶ 𝟙_ S.toDualitySignature.FreeRigid :=
+    S.cap (RibbonPort.backward c)
   have hcup := I.ribbonEval_cup_forward c
   have hcap := I.ribbonEval_cap_backward c
-  dsimp only [ribbonEval, ribbonEvaluation, id] at hcup hcap
-  simp only [ribbonEval, RibbonSignature.snakeForward, ribbonEvaluation, id, Functor.map_comp,
-    DualitySignature.FreeRigid.lift_map_leftUnitor_inv,
-    DualitySignature.FreeRigid.lift_map_whiskerRight,
-    DualitySignature.FreeRigid.lift_map_associator_hom,
-    DualitySignature.FreeRigid.lift_map_whiskerLeft,
-    DualitySignature.FreeRigid.lift_map_rightUnitor_hom,
-    DualitySignature.FreeRigid.lift_obj, RigidObject.eval_of, hcup, hcap]
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).map u =
+      η_ (I.obj c) (I.obj c)ᘁ at hcup
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).map v =
+      ε_ (I.obj c) (I.obj c)ᘁ at hcap
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).map
+      ((λ_ X).inv ≫ u ▷ X ≫ (α_ X D X).hom ≫ X ◁ v ≫ (ρ_ X).hom) =
+        𝟙 (I.obj c)
+  simp only [Functor.map_comp]
+  rw [DualitySignature.FreeRigid.lift_map_leftUnitor_inv
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap X]
+  rw [DualitySignature.FreeRigid.lift_map_whiskerRight
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap u X]
+  rw [DualitySignature.FreeRigid.lift_map_associator_hom
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap X D X]
+  rw [DualitySignature.FreeRigid.lift_map_whiskerLeft
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap X v]
+  rw [DualitySignature.FreeRigid.lift_map_rightUnitor_hom
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap X]
+  rw [hcup, hcap]
+  have hX := DualitySignature.FreeRigid.lift_obj (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap X
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).obj X = I.obj c at hX
+  have hD := DualitySignature.FreeRigid.lift_obj_rightDual (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap X
+  simp only [D, hD, hX]
   simpa only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id] using
     congrArg (fun k => (λ_ (I.obj c)).inv ≫ k ≫ (ρ_ (I.obj c)).hom)
       (ExactPairing.evaluation_coevaluation (I.obj c) (I.obj c)ᘁ)
@@ -473,19 +542,45 @@ theorem ribbonEval_snakeBackward (I : S.couponSignature.Interpretation C) (c : S
       dsimp only [RibbonSignature.wordObject, RibbonPort.backward, RibbonPort.object]
       dsimp only [RigidObject.eval]
       exact 𝟙 ((I.obj c)ᘁ)) := by
-  dsimp only [RibbonSignature.wordObject, RibbonPort.backward, RibbonPort.object, id]
-  dsimp only [RigidObject.eval]
+  let fo : S.toDualitySignature.Obj → C := fun c => I.obj c
+  let X : S.toDualitySignature.FreeRigid := ⟨RigidObject.of c⟩
+  let D : S.toDualitySignature.FreeRigid := Xᘁ
+  let u : 𝟙_ S.toDualitySignature.FreeRigid ⟶ D ⊗ X :=
+    S.cup (RibbonPort.backward c)
+  let v : X ⊗ D ⟶ 𝟙_ S.toDualitySignature.FreeRigid :=
+    S.cap (RibbonPort.forward c)
   have hcup := I.ribbonEval_cup_backward c
   have hcap := I.ribbonEval_cap_forward c
-  dsimp only [ribbonEval, ribbonEvaluation, id] at hcup hcap
-  simp only [ribbonEval, RibbonSignature.snakeBackward, ribbonEvaluation, id, Functor.map_comp,
-    DualitySignature.FreeRigid.lift_map_leftUnitor_inv,
-    DualitySignature.FreeRigid.lift_map_whiskerRight,
-    DualitySignature.FreeRigid.lift_map_associator_hom,
-    DualitySignature.FreeRigid.lift_map_whiskerLeft,
-    DualitySignature.FreeRigid.lift_map_rightUnitor_hom,
-    DualitySignature.FreeRigid.lift_obj_rightDual,
-    DualitySignature.FreeRigid.lift_obj, RigidObject.eval_of, hcup, hcap]
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).map u =
+      @coevaluation C _ _ (I.obj c)ᘁ (I.obj c) (pivotalExactPairing (I.obj c)) at hcup
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).map v =
+      @ExactPairing.evaluation C _ _ (I.obj c)ᘁ (I.obj c)
+        (pivotalExactPairing (I.obj c)) at hcap
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).map
+      ((λ_ D).inv ≫ u ▷ D ≫ (α_ D X D).hom ≫ D ◁ v ≫ (ρ_ D).hom) =
+        𝟙 (I.obj c)ᘁ
+  simp only [Functor.map_comp]
+  rw [DualitySignature.FreeRigid.lift_map_leftUnitor_inv
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap D]
+  rw [DualitySignature.FreeRigid.lift_map_whiskerRight
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap u D]
+  rw [DualitySignature.FreeRigid.lift_map_associator_hom
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap D X D]
+  rw [DualitySignature.FreeRigid.lift_map_whiskerLeft
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap D v]
+  rw [DualitySignature.FreeRigid.lift_map_rightUnitor_hom
+    (S := S.toDualitySignature) fo I.ribbonGeneratorMap D]
+  rw [hcup, hcap]
+  have hX := DualitySignature.FreeRigid.lift_obj (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap X
+  change (DualitySignature.FreeRigid.lift (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap).obj X = I.obj c at hX
+  have hD := DualitySignature.FreeRigid.lift_obj_rightDual (S := S.toDualitySignature)
+    fo I.ribbonGeneratorMap X
+  simp only [D, hD, hX]
   simpa only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id] using
     congrArg (fun k => (λ_ (I.obj c)ᘁ).inv ≫ k ≫ (ρ_ (I.obj c)ᘁ).hom)
       (@ExactPairing.evaluation_coevaluation C _ _ (I.obj c)ᘁ (I.obj c)
@@ -496,9 +591,28 @@ theorem ribbonEval_snakeBackward_context (I : S.couponSignature.Interpretation C
     {a b : List (RibbonPort S.Color)}
     (f : S.Term a [RibbonPort.backward c]) (g : S.Term [RibbonPort.backward c] b) :
     I.ribbonEval (f ≫ S.snakeBackward c ≫ g) = I.ribbonEval (f ≫ g) := by
-  have hsnake := I.ribbonEval_snakeBackward c
-  dsimp only [ribbonEval, id] at hsnake
-  simp only [ribbonEval, Functor.map_comp, hsnake, Category.comp_id]
+  let F : S.toDualitySignature.FreeRigid ⥤ C := DualitySignature.FreeRigid.lift
+    (S := S.toDualitySignature) (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap
+  let Y : S.toDualitySignature.FreeRigid := ⟨S.wordObject [RibbonPort.backward c]⟩
+  have hsnake : F.map (S.snakeBackward c) =
+      𝟙 (F.obj Y) := by
+    have h := I.ribbonEval_snakeBackward c
+    change F.map (S.snakeBackward c) = 𝟙 (I.obj c)ᘁ at h
+    simpa only [F, Y, DualitySignature.FreeRigid.lift_obj, RibbonSignature.wordObject,
+      RibbonPort.backward, RibbonPort.object, RigidObject.eval_rightDual,
+      RigidObject.eval_of] using h
+  change F.map (f ≫ S.snakeBackward c ≫ g) =
+    F.map (f ≫ g)
+  calc
+    F.map (f ≫ S.snakeBackward c ≫ g) =
+        F.map f ≫
+          (F.map (S.snakeBackward c) ≫ F.map g) := by
+      rw [Functor.map_comp, Functor.map_comp]
+    _ = F.map f ≫ F.map g :=
+      congrArg (fun k => F.map f ≫ k)
+        ((congrArg (fun k => k ≫ F.map g) hsnake).trans
+          (Category.id_comp (F.map g)))
+    _ = F.map (f ≫ g) := (Functor.map_comp _ _).symm
 
 /-- Evaluation of juxtaposition uses the derived boundary comparisons on the whole words. -/
 theorem ribbonEval_tensor (I : S.couponSignature.Interpretation C)
@@ -519,25 +633,51 @@ theorem ribbonEval_closeRight (I : S.couponSignature.Interpretation C) (c : S.Co
     I.ribbonEval (S.closeRight c f) = (by
       dsimp only [RibbonSignature.wordObject, RigidObject.eval]
       exact rightTrace (I.ribbonEval f)) := by
+  let F : S.toDualitySignature.FreeRigid ⥤ C := DualitySignature.FreeRigid.lift
+    (S := S.toDualitySignature) (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap
+  let X : S.toDualitySignature.FreeRigid := ⟨RigidObject.of c⟩
+  let D : S.toDualitySignature.FreeRigid := Xᘁ
+  let f' : X ⟶ X := f
+  let u : 𝟙_ S.toDualitySignature.FreeRigid ⟶ X ⊗ D :=
+    S.cup (RibbonPort.forward c)
+  let v : X ⊗ D ⟶ 𝟙_ S.toDualitySignature.FreeRigid :=
+    S.cap (RibbonPort.forward c)
+  let t : X ⊗ D ⟶ X ⊗ D := S.tensor
+    (a := [RibbonPort.forward c]) (b := [RibbonPort.forward c])
+    (c := [RibbonPort.backward c]) (d := [RibbonPort.backward c]) f (𝟙 D)
   have hcup := I.ribbonEval_cup_forward c
   have hcap := I.ribbonEval_cap_forward c
-  dsimp only [ribbonEval, id] at hcup hcap
+  change F.map u = η_ (I.obj c) (I.obj c)ᘁ at hcup
+  change F.map v = @ExactPairing.evaluation C _ _ (I.obj c)ᘁ (I.obj c)
+    (pivotalExactPairing (I.obj c)) at hcap
   have htensor := I.ribbonEval_tensor f
     (𝟙 (⟨S.wordObject [RibbonPort.backward c]⟩ : S.toDualitySignature.FreeRigid))
-  dsimp only [ribbonEval, id] at htensor
-  -- First expose the source comparisons; their identity images are simplified afterwards.
-  simp only [RibbonSignature.wordAppendIso, Iso.refl_hom, Iso.refl_inv] at htensor
+  change F.map t = F.map (𝟙 (X ⊗ D)) ≫
+    (F.map f' ⊗ₘ F.map (𝟙 D)) ≫
+      F.map (𝟙 (X ⊗ D)) at htensor
   simp only [Functor.map_id, Category.id_comp, Category.comp_id,
     MonoidalCategory.tensorHom_def, MonoidalCategory.whiskerLeft_id] at htensor
-  dsimp only [id]
-  -- The calc forms the native scalar endpoints before using the trace equality.
+  have hX := DualitySignature.FreeRigid.lift_obj (S := S.toDualitySignature)
+    (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap X
+  change F.obj X = I.obj c at hX
+  have hD := DualitySignature.FreeRigid.lift_obj_rightDual (S := S.toDualitySignature)
+    (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap X
+  change F.obj D = (F.obj X)ᘁ at hD
+  have hwidth : F.obj D = (I.obj c)ᘁ :=
+    hD.trans (congrArg (fun Y : C => Yᘁ) hX)
+  -- Both sides now have the actual functor image of the source tensor unit as boundary.
+  change F.map (u ≫ t ≫ v) = rightTrace (F.map f')
   calc
-    I.ribbonEval (S.closeRight c f) = η_ (I.obj c) (I.obj c)ᘁ ≫
-        I.ribbonEval f ▷ (I.obj c)ᘁ ≫
+    F.map (u ≫ t ≫ v) = η_ (I.obj c) (I.obj c)ᘁ ≫
+        F.map f' ▷ (I.obj c)ᘁ ≫
         @ExactPairing.evaluation C _ _ (I.obj c)ᘁ (I.obj c)
           (pivotalExactPairing (I.obj c)) := by
-      simp only [ribbonEval, RibbonSignature.closeRight, Functor.map_comp, hcup, htensor, hcap]
-    _ = rightTrace (I.ribbonEval f) := (rightTrace_def _).symm
+      have hm : F.map (u ≫ t ≫ v) = F.map u ≫
+          (F.map t ≫ F.map v) := by
+        rw [Functor.map_comp, Functor.map_comp]
+      rw [hcup, htensor, hcap] at hm
+      simpa only [hwidth] using hm
+    _ = rightTrace (F.map f') := (rightTrace_def _).symm
 
 omit [PivotalCategory C] in
 /-- The ribbon specialization uses the induced pivotal structure and preserves dual twists. -/
