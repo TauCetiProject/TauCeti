@@ -531,6 +531,7 @@ theorem _root_.ContMDiffMap.circleLogDeriv_const (z : Circle) :
 
 /-- **The real logarithmic derivative is natural**: for a smooth map `f`, the real logarithmic
 derivative of `u ∘ f` is the pullback along `f` of that of `u`. -/
+@[simp]
 theorem _root_.ContMDiffMap.circleLogDeriv_comp {E' H' M' : Type*} [NormedAddCommGroup E']
     [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
     [ChartedSpace H' M'] [IsManifold I' 2 M'] (u : C^∞⟮I, M; 𝓡 1, Circle⟯)

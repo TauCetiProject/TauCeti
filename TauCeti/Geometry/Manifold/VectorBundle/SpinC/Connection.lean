@@ -133,6 +133,7 @@ theorem realDetLiftForm_smul (c : ℝ) (a : SmoothForm IB B ℝ 1) :
   map_smul _ c a
 
 /-- The central lift is natural: it commutes with the pullback of forms along smooth maps. -/
+@[simp]
 theorem mpullback_realDetLiftForm {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB']
     {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'}
     {B' : Type*} [TopologicalSpace B'] [ChartedSpace HB' B'] [IsManifold IB' ∞ B'] (f : B' → B)

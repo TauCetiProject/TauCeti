@@ -669,18 +669,6 @@ theorem gaugeCurvature_mpullback_gaugeMap_apply
   exact RoughForm.mapCoeff_apply (F := EG) (G := EG)
     (Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹) _ x ![v, w]
 
-/-- **The curvature is gauge invariant for a commutative group**: `F_{Φ_u^* A} = F_A`. -/
-theorem gaugeCurvature_mpullback_gaugeMap_of_isMulCommutative [IsMulCommutative G]
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
-    {u : ManifoldTotalSpace G P → G} (hu : ContMDiff (IB.prod IG) IG ∞ u) :
-    gaugeCurvature β (SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A) =
-      gaugeCurvature β A := by
-  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply,
-    hA.gaugeCurvature_mpullback_gaugeMap_apply hβ hu, Lie.adjointContinuousLinearMap_eq_id]
-  -- The identity of the Lie algebra, applied to a value in the model space `EG`.
-  rfl
-
 /-- **The curvature is invariant under a gauge transformation with central values**: if `u` takes
 its values in the centre of `G`, then `F_{Φ_u^* A} = F_A`. -/
 theorem gaugeCurvature_mpullback_gaugeMap_of_forall_mem_center
@@ -695,6 +683,15 @@ theorem gaugeCurvature_mpullback_gaugeMap_of_forall_mem_center
     Lie.adjointContinuousLinearMap_eq_id_of_mem_center (Subgroup.inv_mem _ (hcenter x))]
   -- The identity of the Lie algebra, applied to a value in the model space `EG`.
   rfl
+
+/-- **The curvature is gauge invariant for a commutative group**: `F_{Φ_u^* A} = F_A`. -/
+theorem gaugeCurvature_mpullback_gaugeMap_of_isMulCommutative [IsMulCommutative G]
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    {u : ManifoldTotalSpace G P → G} (hu : ContMDiff (IB.prod IG) IG ∞ u) :
+    gaugeCurvature β (SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A) =
+      gaugeCurvature β A :=
+  hA.gaugeCurvature_mpullback_gaugeMap_of_forall_mem_center hβ hu fun x ↦
+    Subgroup.mem_center_iff.mpr fun g ↦ mul_comm' g (u x)
 
 end IsConnectionForm
 
