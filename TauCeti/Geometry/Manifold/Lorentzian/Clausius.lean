@@ -27,7 +27,7 @@ Take a local light sheet through a point, stationary there, with affine paramete
 
 The Unruh temperature of the boost is `T = κ / (2π)` (`Rindler.unruhTemperature`). The Clausius
 relation `δQ = T η δA` therefore holds exactly when `R_kk = (2π / η) T_kk`. With the area law
-`η = 1 / (4 ℓ²)` this is `R_kk = 8π ℓ² T_kk`: Einstein's coupling `8π G` in units `ħ = c = 1`.
+`η = 1 / (4 ℓ²)` this is `R_kk = 8π ℓ² T_kk`: Einstein's coupling `8π G` in units `hbar = c = 1`.
 
 The area law `δS = η δA`, the linear expansion `θ = - R_kk λ` and the form of the heat enter as
 definitions: they are the inputs of Jacobson's argument. Only the integrals and the algebra are
