@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import TauCeti.NumberTheory.ModularForms.Hilbert.Domain
+public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.Slash
 import Mathlib.Geometry.Manifold.Algebra.Monoid
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
@@ -34,6 +35,12 @@ one-variable functions the slash is the product of Mathlib's one-variable slashe
 `ModularForm.slash_apply`, up to the factor `∏_w σ_w(\det γ)^{m_w}` (`slash_prod_apply`); in
 parallel weight that factor is `1` (`slash_parallel_prod_apply`). The slash preserves
 holomorphy in the product complex structure (`mdifferentiable_slash`).
+
+The multiplier is also a unit-valued automorphy factor `automorphyFactor` in the sense of
+`TauCeti.AutomorphicBundles.AutomorphyFactor`, and the slash is the general
+`TauCeti.AutomorphicBundles.slashActionOfAutomorphyFactor` for its inverse
+(`slash_eq_slashActionOfAutomorphyFactor`). Each slash operator is bundled as a complex-linear
+map `slashLinearMap` and, with the inverse matrix, as a linear equivalence `slashEquiv`.
 -/
 
 public section
@@ -207,6 +214,56 @@ theorem smul_slash (k : Weight F) (g : gl2Pos F) (c : ℂ) (f : UpperHalfSpace F
   ext z
   simp only [slash_apply, Pi.smul_apply, smul_eq_mul]
   ring
+
+/-- The weight-`k` slash by `g` as a complex-linear map. -/
+noncomputable def slashLinearMap (k : Weight F) (g : gl2Pos F) :
+    (UpperHalfSpace F → ℂ) →ₗ[ℂ] (UpperHalfSpace F → ℂ) where
+  toFun f := f ∣[k] g
+  map_add' := SlashAction.add_slash k g
+  map_smul' := smul_slash k g
+
+/-- The slash linear map acts by the slash. -/
+@[simp]
+theorem slashLinearMap_apply (k : Weight F) (g : gl2Pos F) (f : UpperHalfSpace F → ℂ) :
+    slashLinearMap k g f = f ∣[k] g := (rfl)
+
+/-- The weight-`k` slash by `g` is invertible, with inverse the slash by `g⁻¹`. -/
+noncomputable def slashEquiv (k : Weight F) (g : gl2Pos F) :
+    (UpperHalfSpace F → ℂ) ≃ₗ[ℂ] (UpperHalfSpace F → ℂ) :=
+  LinearEquiv.ofLinearMap (slashLinearMap k g) (slashLinearMap k g⁻¹)
+    (by ext f : 1; simp [← SlashAction.slash_mul]) (by ext f : 1; simp [← SlashAction.slash_mul])
+
+/-- The slash equivalence acts by the slash. -/
+@[simp]
+theorem slashEquiv_apply (k : Weight F) (g : gl2Pos F) (f : UpperHalfSpace F → ℂ) :
+    slashEquiv k g f = f ∣[k] g := (rfl)
+
+/-- The inverse of the slash equivalence by `g` is the slash equivalence by `g⁻¹`. -/
+@[simp]
+theorem slashEquiv_symm (k : Weight F) (g : gl2Pos F) :
+    (slashEquiv k g).symm = slashEquiv k g⁻¹ := by
+  ext f z
+  rfl
+
+/-- The slash multiplier as a unit-valued automorphy factor. -/
+noncomputable def automorphyFactor (k : Weight F) :
+    AutomorphicBundles.AutomorphyFactor (gl2Pos F) (UpperHalfSpace F) ℂˣ where
+  toFun g z := Units.mk0 (slashFactor k g z) (slashFactor_ne_zero k g z)
+  map_one' z := Units.ext (slashFactor_one k z)
+  map_mul' g h z := Units.ext (slashFactor_mul k g h z)
+
+/-- The automorphy factor takes the values of the slash multiplier. -/
+@[simp]
+theorem coe_automorphyFactor_apply (k : Weight F) (g : gl2Pos F) (z : UpperHalfSpace F) :
+    (automorphyFactor k g z : ℂ) = slashFactor k g z := (rfl)
+
+/-- The weight-`k` slash is the general slash action of the inverse automorphy factor. -/
+theorem slash_eq_slashActionOfAutomorphyFactor (k : Weight F) (g : gl2Pos F)
+    (f : UpperHalfSpace F → ℂ) :
+    f ∣[k] g = (AutomorphicBundles.slashActionOfAutomorphyFactor
+      fun k ↦ (automorphyFactor k)⁻¹).map k g f := by
+  ext z
+  simp [slash_apply, AutomorphicBundles.AutomorphyFactor.inv_apply, Units.smul_def]
 
 /-- The slash multiplier of the scalar matrix `a` is `N(a)^(k₀ - 2)`, with the signed norm. -/
 theorem slashFactor_scalar (k : Weight F) (a : Fˣ) (z : UpperHalfSpace F) :
