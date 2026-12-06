@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.BDeRham.Thickening
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Map
 
 /-!
 # Formally étale sections of `θ : B_dR⁺ → R[1/p]`
@@ -60,19 +60,21 @@ theorem bDeRhamPlusMap_apply_eq_of_formallyUnramified {S : Type*} [CommRing S]
   | zero => exact Subsingleton.elim _ _
   | succ n =>
     let evR : BDeRhamPlus R p →ₐ[A] fontaineThickening R p (n + 1) :=
-      @AdicCompletion.evalₐOfTower _ _ A _ _ (RingHom.ker (fontaineThetaInvertP R p))
-        ‹Algebra A (BDeRhamPlus R p)›
-        (IsScalarTower.algebraMap_apply A
-          (Localization.Away (p : WittVector p (PreTilt R p))) (BDeRhamPlus R p)) (n + 1)
+      { (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) (n + 1)).toRingHom with
+        commutes' := fun a ↦ by
+          rw [IsScalarTower.algebraMap_apply A (Localization.Away (p : WittVector p (PreTilt R p)))
+              (BDeRhamPlus R p),
+            IsScalarTower.algebraMap_apply A (Localization.Away (p : WittVector p (PreTilt R p)))
+              (fontaineThickening R p (n + 1))]
+          exact (AdicCompletion.evalₐ _ (n + 1)).commutes _ }
     let evS : BDeRhamPlus S p →ₐ[A] fontaineThickening S p (n + 1) :=
-      @AdicCompletion.evalₐOfTower _ _ A _ _ (RingHom.ker (fontaineThetaInvertP S p))
-        ‹Algebra A (BDeRhamPlus S p)›
-        (IsScalarTower.algebraMap_apply A
-          (Localization.Away (p : WittVector p (PreTilt S p))) (BDeRhamPlus S p)) (n + 1)
-    have hR (w : K) : evR (ρR w) = AdicCompletion.evalₐ _ (n + 1) (ρR w) :=
-      @AdicCompletion.evalₐOfTower_apply _ _ A _ _ _ ‹Algebra A (BDeRhamPlus R p)› _ _ (ρR w)
-    have hS (w : K) : evS (ρS w) = AdicCompletion.evalₐ _ (n + 1) (ρS w) :=
-      @AdicCompletion.evalₐOfTower_apply _ _ A _ _ _ ‹Algebra A (BDeRhamPlus S p)› _ _ (ρS w)
+      { (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP S p)) (n + 1)).toRingHom with
+        commutes' := fun a ↦ by
+          rw [IsScalarTower.algebraMap_apply A (Localization.Away (p : WittVector p (PreTilt S p)))
+              (BDeRhamPlus S p),
+            IsScalarTower.algebraMap_apply A (Localization.Away (p : WittVector p (PreTilt S p)))
+              (fontaineThickening S p (n + 1))]
+          exact (AdicCompletion.evalₐ _ (n + 1)).commutes _ }
     have hres := fontaineThickeningMap_apply_eq_of_formallyUnramified p (n + 1) (Nat.succ_ne_zero n)
       f (fun a ↦ by
         rw [IsScalarTower.algebraMap_apply A (Localization.Away (p : WittVector p (PreTilt R p)))
@@ -82,10 +84,12 @@ theorem bDeRhamPlusMap_apply_eq_of_formallyUnramified {S : Type*} [CommRing S]
           hfA])
       (evR.comp ρR) (evS.comp ρS)
       (fun w ↦ by
-        rw [AlgHom.comp_apply, AlgHom.comp_apply, hR w, hS w, fontaineThickeningProj_evalₐ,
+        have hR : evR (ρR w) = AdicCompletion.evalₐ _ (n + 1) (ρR w) := rfl
+        have hS : evS (ρS w) = AdicCompletion.evalₐ _ (n + 1) (ρS w) := rfl
+        rw [AlgHom.comp_apply, AlgHom.comp_apply, hR, hS, fontaineThickeningProj_evalₐ,
           fontaineThickeningProj_evalₐ]
         exact hproj w) z
-    rwa [AlgHom.comp_apply, AlgHom.comp_apply, hR z, hS z] at hres
+    exact hres
 
 /-- When `θ[1/p]` is surjective and compatible with `A`, every `A`-algebra map from a formally
 étale `A`-algebra `K` into `R[1/p]` lifts uniquely along `fontaineThetaBDeRhamPlus R p`. -/
