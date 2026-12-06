@@ -12,6 +12,7 @@ import TauCeti.Analysis.Sobolev.Wkp.BilinOfAeMul
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.W1p.Convex
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Multiplication in `W^{k,∞}(Ω)`
@@ -167,14 +168,9 @@ theorem exists_value_ae_eq_mul_top : ∀ (k : ℕ) (u : Wkp mu Omega p k) (w : W
 private theorem norm_value_le_of_value_ae_eq_mul {i m l : ℕ} {u : Wkp mu Omega p i}
     {w : Wkp mu Omega ∞ m} {z : Wkp mu Omega p l}
     (hz : (value l z : E → ℝ) =ᵐ[mu.restrict Omega] fun x => value i u x * value m w x) :
-    ‖value l z‖ ≤ ‖value m w‖ * ‖value i u‖ := by
-  have h := eLpNorm_smul_le_eLpNorm_top_mul_eLpNorm (μ := mu.restrict Omega) p
-    (Lp.aestronglyMeasurable (value m w)) (f := value i u)
-  have he : eLpNorm (value l z) p (mu.restrict Omega) =
-      eLpNorm ((value m w : E → ℝ) • (value i u : E → ℝ)) p (mu.restrict Omega) :=
-    eLpNorm_congr_ae (hz.trans (.of_forall fun x => by simp [mul_comm]))
-  rw [Lp.norm_def, Lp.norm_def, Lp.norm_def, he, ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top (Lp.eLpNorm_ne_top _) (Lp.eLpNorm_ne_top _)) h
+    ‖value l z‖ ≤ ‖value m w‖ * ‖value i u‖ :=
+  Lp.norm_le_mul_norm_of_ae_eq_smul (Lp.ae_norm_le_norm_top (value m w))
+    (hz.trans (.of_forall fun _ => mul_comm _ _))
 
 /-- The directional derivative of a product splits into two products, by the weak Leibniz rule. -/
 private theorem lineDerivL_eq_add_of_value_ae_eq_mul {k : ℕ} {u : Wkp mu Omega p (k + 1)}
@@ -241,8 +237,8 @@ private theorem seminorm_self_le_of_value_ae_eq_mul : ∀ (k : ℕ) {u : Wkp mu 
 
 /-- **The Leibniz estimate with a factor in `W^{k,∞}(Ω)`.** Let `u ∈ W^{k,p}(Ω)`,
 `w ∈ W^{k,∞}(Ω)`, and let `z ∈ W^{k,p}(Ω)` be their product, that is, have value `u w` almost
-everywhere on `Ω` (`TauCeti.Wkp.exists_value_ae_eq_mul_top`). If the Sobolev seminorms of `w` and
-`u` of every order `i ≤ k` are bounded by `A i` and `B i`, then for every `j ≤ k` and in dimension
+everywhere on `Ω` (`TauCeti.Wkp.exists_value_ae_eq_mul_top`). For `j ≤ k`, if the Sobolev
+seminorms of `w` and `u` of every order `i ≤ j` are bounded by `A i` and `B i`, then in dimension
 `n`,
 
 `|u w|_{j,p} ≤ n ^ j ∑_{i ≤ j} (j choose i) A i B (j - i)`.
@@ -255,8 +251,8 @@ derivatives along an orthonormal basis, one order at a time. -/
 theorem seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul {k j : ℕ} (hj : j ≤ k)
     {u : Wkp mu Omega p k} {w : Wkp mu Omega ∞ k} {z : Wkp mu Omega p k} {A B : ℕ → ℝ}
     (hz : (value k z : E → ℝ) =ᵐ[mu.restrict Omega] fun x => value k u x * value k w x)
-    (hA : ∀ i (hi : i ≤ k), seminorm k i hi w ≤ A i)
-    (hB : ∀ i (hi : i ≤ k), seminorm k i hi u ≤ B i) :
+    (hA : ∀ i (hi : i ≤ j), seminorm k i (hi.trans hj) w ≤ A i)
+    (hB : ∀ i (hi : i ≤ j), seminorm k i (hi.trans hj) u ≤ B i) :
     seminorm k j hj z ≤ (Module.finrank ℝ E : ℝ) ^ j *
       ∑ i ∈ Finset.range (j + 1), (j.choose i : ℝ) * A i * B (j - i) := by
   rw [← seminorm_toOrderL le_rfl hj]
@@ -264,9 +260,9 @@ theorem seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul {k j : ℕ} (hj : 
     (fun i hi => ?_) fun i hi => ?_
   · simpa only [value_toOrderL] using hz
   · rw [seminorm_toOrderL]
-    exact hA i _
+    exact hA i hi
   · rw [seminorm_toOrderL]
-    exact hB i _
+    exact hB i hi
 
 /-! ### Multiplication as a bounded bilinear map -/
 
