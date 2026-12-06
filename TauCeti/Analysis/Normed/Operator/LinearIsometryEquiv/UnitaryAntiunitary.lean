@@ -228,6 +228,12 @@ theorem grade_eq_one_iff (g : unitaryAntiunitary H) :
   · exact iff_of_true rfl h
   · exact iff_of_false (by decide) h
 
+/-- An element of `UA(H)` is odd exactly when its grade is the generator of `ℤ/2`. -/
+theorem grade_ne_one_iff (g : unitaryAntiunitary H) :
+    grade H g ≠ 1 ↔ grade H g = Multiplicative.ofAdd 1 := by
+  rw [grade_apply]
+  split_ifs <;> decide
+
 /-- On a nonzero space an element of `UA(H)` is odd exactly when it is conjugate linear. -/
 theorem grade_eq_ofAdd_one_iff [Nontrivial H] (g : unitaryAntiunitary H) :
     grade H g = Multiplicative.ofAdd 1 ↔

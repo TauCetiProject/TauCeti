@@ -149,14 +149,8 @@ theorem isClopen_ker_grade : IsClopen ((grade H).ker : Set (unitaryAntiunitary H
     exact isClosed_empty
   · -- On a nonzero space the odd elements are the conjugate-linear ones.
     have hodd : ((grade H).ker : Set (unitaryAntiunitary H))ᶜ = {g : unitaryAntiunitary H |
-        ∀ (c : ℂ) (x : H), (g : H ≃ₗᵢ[ℝ] H) (c • x) = conj c • (g : H ≃ₗᵢ[ℝ] H) x} := by
-      ext g
-      rw [Set.mem_compl_iff, SetLike.mem_coe, MonoidHom.mem_ker, Set.mem_ofPred_eq,
-        ← grade_eq_ofAdd_one_iff]
-      generalize grade H g = a
-      revert a
-      rw [Multiplicative.forall]
-      decide
+        ∀ (c : ℂ) (x : H), (g : H ≃ₗᵢ[ℝ] H) (c • x) = conj c • (g : H ≃ₗᵢ[ℝ] H) x} :=
+      Set.ext fun g ↦ (grade_ne_one_iff g).trans (grade_eq_ofAdd_one_iff g)
     exact hodd ▸ (isClosed_setOfPred_map_smul H H conj).preimage isEmbedding_coe.continuous
 
 /-- The grade `UA(H) → ℤ/2` is continuous. -/
