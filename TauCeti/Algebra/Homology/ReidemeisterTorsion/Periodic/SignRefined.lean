@@ -185,11 +185,10 @@ theorem signRefinedParityTorsion_of_d_one_zero (hd : C.d 1 0 = 0) (hn : n 1 = n 
 /-- The zero two-periodic complex, with the empty bases, has sign-refined torsion `1`. -/
 theorem signRefinedParityTorsion_eq_one (h₀ : n 0 = 0) (h₁ : n 1 = 0) :
     C.signRefinedParityTorsion c = 1 := by
-  have hd : C.d 1 0 = 0 := by
-    ext x
-    have : IsEmpty (Fin (n 0)) := by rw [h₀]; infer_instance
-    exact (c 0).repr.injective (Subsingleton.elim _ _)
-  rw [signRefinedParityTorsion_eq_parityTorsion (.inr hd), parityTorsion_eq_one h₀ h₁]
+  have : Module.Finite F (C.X 1) := .of_basis (c 1)
+  have h : finrank F (LinearMap.range (C.d 1 0).hom) = 0 := by
+    simpa [finrank_eq_card_basis (c 1), h₁] using LinearMap.finrank_range_le (C.d 1 0).hom
+  rw [signRefinedParityTorsion_def, h, mul_zero, pow_zero, one_mul, parityTorsion_eq_one h₀ h₁]
 
 variable (c) in
 /-- The basis-change formula for the sign-refined torsion: replacing the bases `c i` of `C` by
