@@ -566,28 +566,13 @@ theorem norm_smul_sub_hodgeStar_le_of_add_hodgeStar_eq_sub
   intro y hy
   have hB := min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub hQ hkl he h₀
     h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr hU hb hα hD hF hK hKU hKR hk hηK hbdry hy
-  -- The lower bound `B ≥ -C g` with `C = k R² / 8 - min m 0` feeds the exact bound, with `β = 0`.
-  have h := norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm h₀ h₂₃ hQ hkl he
+  -- The lower bound `B ≥ -C g` with `C = k R² / 8 - min m 0` feeds the pointwise bound, with
+  -- `β = 0`.
+  have h := norm_smul_sub_hodgeStar_le_mul_max_add h₀ h₂₃ hQ hkl he
     (φ := α y • u₀) (β := 0) (F := (alternatingFormEquiv V 2).symm (-extDeriv b y)) (η := η y)
     (by rw [map_smul, hu₀]) (map_zero _) hr (by rw [add_zero]; exact hF y (hKU hy))
     (C := k * R ^ 2 / 8 - min m 0) fun v ↦ by convert hB v using 1; ring
-  -- `1 - ‖α u₀‖² ≤ w₊`, and `-⟪ω, η⟫ ≤ ‖ω‖ ‖η‖ = √2 ‖η‖`.
-  have hw : r / (4 * √2) * (1 - ‖α y • u₀‖ ^ 2 + ‖(0 : positiveHalfSpinors o ρ)‖ ^ 2) ≤
-      r / (4 * √2) * max (1 - ‖α y‖ ^ 2) 0 := by
-    rw [norm_smul, hu₀₁, mul_one, norm_zero, zero_pow two_ne_zero, add_zero]
-    gcongr
-    exact le_max_left _ _
-  have hω : ‖J.kahlerForm‖ = √2 := by
-    rw [← AlmostComplexStructure.norm_kahlerForm_sq_eq_two
-      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃),
-      Real.sqrt_sq (norm_nonneg _)]
-  have hωη : -⟪J.kahlerForm, η y⟫ ≤ √2 * ‖η y‖ := by
-    rw [← hω]
-    exact (neg_le_abs _).trans (abs_real_inner_le_norm _ _)
-  have hη : -⟪J.kahlerForm, η y⟫ / (2 * √2) ≤ ‖η y‖ / 2 := by
-    rw [div_le_div_iff₀ (by positivity) two_pos]
-    nlinarith [Real.sq_sqrt (zero_le_two : (0 : ℝ) ≤ 2)]
-  linarith [neg_div (2 * √2) ⟪J.kahlerForm, η y⟫]
+  rwa [norm_smul (α y), hu₀₁, mul_one, norm_zero, zero_pow two_ne_zero, add_zero] at h
 
 /-! ### Actual solutions -/
 
