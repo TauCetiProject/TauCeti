@@ -14,6 +14,8 @@ Mathlib's `Algebra.IsQuadraticExtension K L` records that `L/K` has degree two b
 about the elements realising that degree. This file first supplies a non-scalar element, then
 shows how to *choose* and *change* a generator when the base is a field:
 
+`Algebra.IsQuadraticExtension.of_basis`: an algebra with a basis of two elements is a quadratic
+extension.
 `Algebra.IsQuadraticExtension.exists_notMem_range_algebraMap`: an element outside the image of
 the base exists. Over a field base, the coordinate theorem below makes any such element a
 generator.
@@ -53,6 +55,13 @@ the twist consumes are ported; the rest of the source file — which restates
 -/
 
 public section
+
+/-- An algebra with a basis indexed by `Fin 2` is a quadratic extension. -/
+theorem Algebra.IsQuadraticExtension.of_basis {K L : Type*} [CommSemiring K]
+    [StrongRankCondition K] [Semiring L] [Algebra K L] (b : Module.Basis (Fin 2) K L) :
+    Algebra.IsQuadraticExtension K L where
+  toFree := .of_basis b
+  finrank_eq_two' := by rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
 
 section GeneratorExistence
 
