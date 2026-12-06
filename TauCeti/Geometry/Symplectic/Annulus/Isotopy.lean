@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Annulus.Block.AreaPreserving
 public import TauCeti.Geometry.Symplectic.Annulus.TwistFactorization
 import Mathlib.Algebra.AddConstMap.Basic
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Topology.Instances.AddCircle.Defs
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
@@ -181,9 +182,8 @@ private theorem exists_pos_collar
     (hS : ∀ t ∈ Icc (0 : ℝ) 1, φ t '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1) (K : ℕ) :
     ∃ δ > 0, ∀ j < K, ∀ q : ℝ × ℝ, q.2 ∈ Ioo (-δ) (1 + δ) →
       ∃ p : ℝ × ℝ, p.2 ∈ Icc (-1 : ℝ) 2 ∧ φ (j / K) p = q := by
-  have ht (j : ℕ) (hj : j < K) : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 := by
-    have hK : (0 : ℝ) < K := by exact_mod_cast (show 0 < K by omega)
-    exact ⟨by positivity, (div_le_one hK).2 (by exact_mod_cast hj.le)⟩
+  have ht (j : ℕ) (hj : j < K) : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 :=
+    (div_mem_Icc_and_add_one_div_mem_Icc_of_lt hj).1
   set T := ⋂ j ∈ Finset.range K, φ (j / K) '' (univ ×ˢ Ioo (-1 : ℝ) 2)
   have hT : IsOpen T := isOpen_biInter_finset fun j _ ↦
     (φ _).isOpenMap _ (isOpen_univ.prod isOpen_Ioo)
@@ -196,8 +196,7 @@ private theorem exists_pos_collar
       ⟨φ (j / K), hadd _ (ht j hj)⟩
     refine ⟨p + k • ((1 : ℝ), (0 : ℝ)), ⟨mem_univ _, by simpa using hp.2⟩, ?_⟩
     refine (AddConstMapClass.map_add_zsmul G p k).trans ?_
-    change φ (j / K) p + _ = _
-    rw [hpq]
+    rw [AddConstMap.coe_mk, hpq]
     ext <;> simp
   have hsT : univ ×ˢ Icc (0 : ℝ) 1 ⊆ T := by
     intro x hx
@@ -207,19 +206,13 @@ private theorem exists_pos_collar
     exact image_mono (prod_mono subset_rfl (Icc_subset_Ioo (by norm_num) (by norm_num))) hx'
   obtain ⟨δ, hδ, hδT⟩ := isCompact_Icc.exists_univ_prod_thickening_subset_open hT hper hsT
   refine ⟨δ, hδ, fun j hj q hq₂ ↦ ?_⟩
-  -- The height of `q` is within `δ` of its clamp to `[0, 1]`.
-  have hq : q ∈ T := by
-    refine hδT ⟨mem_univ _, Metric.mem_thickening_iff.2 ⟨max 0 (min 1 q.2),
-      ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩, ?_⟩⟩
-    obtain ⟨h₁, h₂⟩ := hq₂
-    rw [Real.dist_eq]
-    rcases le_total q.2 0 with h | h
-    · rw [min_eq_right (h.trans zero_le_one), max_eq_left h, sub_zero, abs_lt]
-      constructor <;> linarith
-    rcases le_total q.2 1 with h' | h'
-    · rwa [min_eq_right h', max_eq_right h, sub_self, abs_zero]
-    · rw [min_eq_left h', max_eq_right zero_le_one, abs_lt]
-      constructor <;> linarith
+  -- The `δ`-thickening of `[0, 1] = closedBall (1 / 2) (1 / 2)` is `(-δ, 1 + δ)`.
+  have hthick : Metric.thickening δ (Icc (0 : ℝ) 1) = Ioo (-δ) (1 + δ) := by
+    rw [show Icc (0 : ℝ) 1 = Metric.closedBall (1 / 2) (1 / 2) by
+        rw [Real.closedBall_eq_Icc]; norm_num,
+      thickening_closedBall hδ (by norm_num), Real.ball_eq_Ioo]
+    congr 1 <;> ring
+  have hq : q ∈ T := hδT ⟨mem_univ _, by rwa [hthick]⟩
   simp only [T, mem_iInter, Finset.mem_range] at hq
   obtain ⟨p, hp, hpq⟩ := hq j hj
   exact ⟨p, Ioo_subset_Icc_self hp.2, hpq⟩
@@ -239,7 +232,7 @@ private theorem exists_pos_forall_stripTwistChain_two_mul
   obtain ⟨δ, hδ, hcollar⟩ := exists_pos_collar hadd hS (N + 1)
   refine ⟨N + 1, N.succ_pos, δ, hδ, fun j hj q hq ↦ ?_⟩
   obtain ⟨p, hp, hpq⟩ := hcollar j hj q hq
-  obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt (show 2 * j < 2 * (N + 1) by omega)
+  obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt hj
   have hst : |((j : ℝ) + 1) / ((N + 1 : ℕ) : ℝ) - j / ((N + 1 : ℕ) : ℝ)| < η := by
     rw [← sub_div, add_sub_cancel_left, abs_of_pos (by positivity)]
     simpa using hN
@@ -261,12 +254,13 @@ private theorem apply_symm_apply_fract
     hadd 0 (left_mem_Icc.2 zero_le_one)
   have h1 : Semiconj (φ 1) (· + ((1 : ℝ), (0 : ℝ))) (· + (1, 0)) :=
     hadd 1 (right_mem_Icc.2 zero_le_one)
-  let G : (ℝ × ℝ) →+c[((1 : ℝ), (0 : ℝ)), ((1 : ℝ), (0 : ℝ))] (ℝ × ℝ) :=
-    ⟨φ 1 ∘ (φ 0).symm, h1.comp_left (h0.inverse_left (φ 0).left_inv (φ 0).right_inv)⟩
+  have hG (q : ℝ × ℝ) : (φ 1 ∘ (φ 0).symm) (q + (1, 0)) = (φ 1 ∘ (φ 0).symm) q + (1, 0) :=
+    h1.comp_left (h0.inverse_left (φ 0).left_inv (φ 0).right_inv) q
+  let G : (ℝ × ℝ) →+c[((1 : ℝ), (0 : ℝ)), ((1 : ℝ), (0 : ℝ))] (ℝ × ℝ) := ⟨_, hG⟩
   have hfract : ((Int.fract p.1, p.2) : ℝ × ℝ) = p + (-⌊p.1⌋) • ((1 : ℝ), (0 : ℝ)) := by
     ext <;> simp [Int.fract, sub_eq_add_neg]
   have := AddConstMapClass.map_add_zsmul G p (-⌊p.1⌋)
-  change φ 1 ((φ 0).symm _) = φ 1 ((φ 0).symm p) + _ at this
+  rw [AddConstMap.coe_mk, comp_apply, comp_apply] at this
   rw [hfract, this, hp]
 
 /-- **Two periodic chains of a fine twist chain.** Under the hypotheses of
