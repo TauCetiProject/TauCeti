@@ -322,11 +322,9 @@ variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measurab
   [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] {μ : Measure E} [μ.HasTemperateGrowth] {p : ℝ≥0∞}
 
 /-- **Pairing a Schwartz function with an `Lᵖ` function is continuous.** For `u ∈ Lᵖ(μ)`,
-`1 ≤ p ≤ ∞`, the pairing `φ ↦ ∫ φ • u` is continuous on the Schwartz functions: it is Hölder's
-pairing of `u` with the class of `φ` in the conjugate space `L^q(μ)`, into which the Schwartz
-functions embed continuously. This generalises the construction of
-`MeasureTheory.Lp.toTemperedDistribution` from `ℂ` to any `RCLike 𝕜`, and from the class of `u` in
-`Lᵖ(μ)` to a function `u` with `MemLp u p μ`. -/
+`1 ≤ p ≤ ∞`, the pairing `φ ↦ ∫ φ • u` is continuous on the Schwartz functions. This generalises
+the construction of `MeasureTheory.Lp.toTemperedDistribution` from `ℂ` to any `RCLike 𝕜`, and
+from the class of `u` in `Lᵖ(μ)` to a function `u` with `MemLp u p μ`. -/
 theorem _root_.MeasureTheory.MemLp.continuous_integral_schwartzMap_smul {u : E → F}
     (hu : MemLp u p μ) (hp : 1 ≤ p) : Continuous fun φ : 𝓢(E, 𝕜) ↦ ∫ x, φ x • u x ∂μ := by
   by_cases hF : CompleteSpace F

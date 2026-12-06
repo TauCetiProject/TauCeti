@@ -185,8 +185,7 @@ theorem HasWeakIteratedLineDerivOn.snoc {u₁ u₂ : E → F} {w : E}
   rw [h₂.integral_lineDeriv_smul_eq_neg_integral_smul, pow_succ, mul_neg_one, neg_smul, smul_neg]
 
 /-- **The order of the directions does not matter.** An iterated weak derivative along `v` is one
-along every reordering `v ∘ σ`, because iterated derivatives of a smooth test function are
-symmetric. -/
+along every reordering `v ∘ σ`. -/
 theorem HasWeakIteratedLineDerivOn.comp_perm (h : HasWeakIteratedLineDerivOn μ Ω u u' v)
     (σ : Equiv.Perm (Fin n)) : HasWeakIteratedLineDerivOn μ Ω u u' (v ∘ σ) := by
   have := h.completeSpace
@@ -325,8 +324,7 @@ variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] [CompleteS
 
 /-- **A `Cⁿ` function is weakly differentiable to order `n`**, with iterated weak derivative along
 `v` its classical one `x ↦ iteratedFDeriv ℝ n u x v`, for an additive Haar measure `μ`. Only
-smoothness inside the open set `Ω` is used. The proof is an induction with
-`TauCeti.HasWeakIteratedLineDerivOn.cons`, using the symmetry of classical iterated derivatives. -/
+smoothness inside the open set `Ω` is used. -/
 theorem _root_.ContDiffOn.hasWeakIteratedLineDerivOn_iteratedFDeriv {u : E → F}
     (hu : ContDiffOn ℝ n u Ω) (v : Fin n → E) :
     HasWeakIteratedLineDerivOn μ Ω u (fun x => iteratedFDeriv ℝ n u x v) v := by
@@ -369,10 +367,8 @@ variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] {μ : Meas
 /-- **Schwartz tests detect iterated weak derivatives on the whole space.** For `u ∈ Lᵖ(μ)` and
 `u' ∈ L^q(μ)`, `1 ≤ p, q ≤ ∞`, with `μ` of temperate growth on a finite-dimensional space, `u'` is
 the weak derivative of `u` along `v` on the whole space exactly when the integration-by-parts
-identity holds for every real Schwartz function. No intermediate derivative is assumed to exist.
-
-Both sides of the identity are continuous for the Schwartz topology, since `u` and `u'` pair
-continuously with Schwartz functions, and compactly supported Schwartz functions are dense. -/
+identity holds for every real Schwartz function. No intermediate derivative is assumed to
+exist. -/
 theorem hasWeakIteratedLineDerivOn_top_iff_schwartzMap [CompleteSpace F] {p q : ℝ≥0∞}
     (hp : 1 ≤ p) (hq : 1 ≤ q) (hu : MemLp u p μ) (hu' : MemLp u' q μ) :
     HasWeakIteratedLineDerivOn μ ⊤ u u' v ↔
