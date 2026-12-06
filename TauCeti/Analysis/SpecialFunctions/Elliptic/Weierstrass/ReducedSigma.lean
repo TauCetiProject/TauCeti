@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Legendre
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Addition
 
 /-!
@@ -26,7 +27,9 @@ sigma function `σ_Λ` of the lattice, the only such theta function with derivat
 formulas for the Weierstrass product it inherits the addition formula
 `σ(u + v) σ(u - v) = (℘(v) - ℘(u)) σ(u)² σ(v)²`
 (`PeriodPair.reducedSigma_add_mul_reducedSigma_sub`) and the duplication formula
-`σ(2 z) = -℘'(z) σ(z)⁴` (`PeriodPair.reducedSigma_two_mul`).
+`σ(2 z) = -℘'(z) σ(z)⁴` (`PeriodPair.reducedSigma_two_mul`). Off the lattice its logarithmic
+derivative is `ζ(z) - s₂ z` (`PeriodPair.logDeriv_reducedSigma`), whose derivative is
+`-℘(z) - s₂` (`PeriodPair.hasDerivAt_logDeriv_reducedSigma`).
 
 ## References
 
@@ -212,5 +215,30 @@ theorem reducedSigma_two_mul (z : ℂ) :
   simp only [reducedSigma_def]
   linear_combination L.weierstrassSigma (2 * z) * he +
     exp (-(L.sigmaCorrection * z ^ 2 / 2)) ^ 4 * L.weierstrassSigma_two_mul z
+
+/-- Off the lattice, the logarithmic derivative of `L.reducedSigma` is
+`L.weierstrassZeta z - L.sigmaCorrection * z`. -/
+theorem logDeriv_reducedSigma {z : ℂ} (hz : z ∉ L.lattice) :
+    logDeriv L.reducedSigma z = L.weierstrassZeta z - L.sigmaCorrection * z := by
+  have hq : HasDerivAt (fun w : ℂ ↦ -(L.sigmaCorrection * w ^ 2 / 2))
+      (-(L.sigmaCorrection * z)) z := by
+    convert ((((hasDerivAt_id' z).pow 2).const_mul L.sigmaCorrection).div_const 2).neg using 1
+    ring
+  rw [L.reducedSigma_eq_mul, Pi.mul_def, TauCeti.logDeriv_cexp_mul (L.weierstrassSigma_ne_zero hz)
+    (L.differentiable_weierstrassSigma z) hq.differentiableAt, hq.deriv,
+    L.logDeriv_weierstrassSigma hz]
+  ring
+
+/-- Off the lattice, the second logarithmic derivative of `L.reducedSigma` is
+`-℘[L] z - L.sigmaCorrection`. -/
+theorem hasDerivAt_logDeriv_reducedSigma {z : ℂ} (hz : z ∉ L.lattice) :
+    HasDerivAt (logDeriv L.reducedSigma) (-℘[L] z - L.sigmaCorrection) z := by
+  have h1 : HasDerivAt (fun w ↦ L.weierstrassZeta w - L.sigmaCorrection * w)
+      (-℘[L] z - L.sigmaCorrection) z := by
+    simpa only [mul_one] using
+      (L.hasDerivAt_weierstrassZeta hz).fun_sub ((hasDerivAt_id' z).const_mul L.sigmaCorrection)
+  refine h1.congr_of_eventuallyEq ?_
+  filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hz] with w hw using
+    L.logDeriv_reducedSigma hw
 
 end PeriodPair
