@@ -51,6 +51,8 @@ at the identity matrix is the parabolic index `[GL n k : P_b]`
   `BlockTriangularGroup.detProdChar`.
 * `TauCeti.HallAlgebra.star_toClassFunction_prod_rankPart_detChar`: complex conjugation of the
   determinant-character product equals `Subgroup.indClassFun` of the inverse `detProdChar`.
+* `TauCeti.HallAlgebra.twoBlockPartition`: two-block ranking of `Fin m` into sizes `r` and `m - r`,
+  with `twoBlockPartition_apply`, `card_twoBlockPartition_zero`, and `card_twoBlockPartition_one`.
 
 ## References
 
@@ -175,16 +177,21 @@ block `1`. -/
 def twoBlockPartition (m r : ℕ) (i : Fin m) : Fin 2 :=
   if i.val < r then 0 else 1
 
+/-- Evaluation of `twoBlockPartition m r` at `i : Fin m`. -/
+theorem twoBlockPartition_apply (m r : ℕ) (i : Fin m) :
+    twoBlockPartition m r i = if i.val < r then 0 else 1 := by
+  rfl
+
 /-- The first block of `twoBlockPartition m r` has cardinality `r` whenever `r ≤ m`. -/
 theorem card_twoBlockPartition_zero {m r : ℕ} (hrm : r ≤ m) :
     Fintype.card {i : Fin m // twoBlockPartition m r i = 0} = r := by
-  simp [twoBlockPartition, Fintype.card_subtype, Fin.card_filter_val_lt, hrm]
+  simp [twoBlockPartition_apply, Fintype.card_subtype, Fin.card_filter_val_lt, hrm]
 
 /-- The second block of `twoBlockPartition m r` has cardinality `m - r` whenever `r ≤ m`. -/
 theorem card_twoBlockPartition_one {m r : ℕ} (hrm : r ≤ m) :
     Fintype.card {i : Fin m // twoBlockPartition m r i = 1} = m - r := by
   have hpred : ∀ i : Fin m, (twoBlockPartition m r i = 1) ↔ ¬ twoBlockPartition m r i = 0 :=
-    fun i ↦ by dsimp only [twoBlockPartition]; split_ifs <;> simp
+    fun i ↦ by simp only [twoBlockPartition_apply]; split_ifs <;> simp
   simp [hpred, Fintype.card_subtype_compl, card_twoBlockPartition_zero hrm]
 
 end TauCeti.HallAlgebra
