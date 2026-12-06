@@ -84,8 +84,8 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
   (`TauCeti.index_sectionChartSobolevExtension_eq_of_homotopy`), which is (6.2) of Atiyah and
   Singer. A family whose readings are jointly smooth in the parameter, the position and the
   nonzero frequency is such a family
-  (`TauCeti.continuous_sectionChartHomogeneousSymbol_of_contDiffOn`), so the index is
-  invariant along jointly smooth homotopies of elliptic symbols
+  (`TauCeti.continuous_chartHomogeneousSymbol_of_contDiffOn_sectionHomogeneousCotangentSymbols`),
+  so the index is invariant along jointly smooth homotopies of elliptic symbols
   (`TauCeti.index_sectionChartSobolevExtension_eq_of_contDiffOn_homotopy`).
 * **The index is additive under direct sums.** The index of an elliptic operator is its index
   `dim ker P - dim (Γ(F) ⧸ P Γ(E))` on smooth sections
@@ -719,8 +719,9 @@ theorem index_sectionChartSobolevExtension_eq_of_contDiffOn_homotopy {Y : Type*}
   have := isPreconnected_iff_preconnectedSpace.1 hS
   exact index_sectionChartSobolevExtension_eq_of_homotopy (a := fun p : S ↦ c p)
     (fun t₀ _ ψ₀ hψ₀ v t₀' _ χ₀ hχ₀ ℓ e₀ he₀ θ₀ ↦
-      (continuous_sectionChartHomogeneousSymbol_of_contDiffOn hc t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀
-        θ₀).comp continuous_subtypeVal) (fun p ↦ hce p p.property) hP hR
+      (continuous_chartHomogeneousSymbol_of_contDiffOn_sectionHomogeneousCotangentSymbols t₀ ψ₀
+        hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀ (hc t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀) θ₀).comp
+        continuous_subtypeVal) (fun p ↦ hce p p.property) hP hR
     (y₀ := ⟨p₀, hp₀⟩) (y₁ := ⟨p₁, hp₁⟩) hPc hRc hψ hρψ hφ hχφ s
 
 end Homotopy
