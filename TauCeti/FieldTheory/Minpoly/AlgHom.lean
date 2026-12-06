@@ -15,9 +15,13 @@ For a commutative integral algebra `B` over an algebraically closed field `K`, t
 This permits testing conditions on the roots without choosing a presentation of `B`.
 No reducedness or finite-dimensionality assumption on `B` is needed.
 
+The construction behind this is `Ideal.IsMaximal.exists_algHom_ker_eq`: every maximal ideal of a
+commutative algebra integral over a field `k` is the kernel of a `k`-algebra homomorphism into any
+algebraically closed extension of `k`, because its residue field is algebraic over `k`.
+
 A root `r` makes `y - r` a nonunit: its product with the complementary factor of the minimal
 polynomial is zero, while that factor does not annihilate `y`. A maximal ideal containing
-`y - r` then gives the required homomorphism, since its residue field is integral over `K`.
+`y - r` then gives the required homomorphism.
 
 ## References
 
@@ -26,6 +30,16 @@ polynomial is zero, while that factor does not annihilate `y`. A maximal ideal c
 -/
 
 public section
+
+/-- Every maximal ideal of a commutative algebra integral over a field `k` is the kernel of a
+`k`-algebra homomorphism into any algebraically closed extension `K` of `k`. -/
+theorem Ideal.IsMaximal.exists_algHom_ker_eq (k K : Type*) {A : Type*} [Field k] [Field K]
+    [IsAlgClosed K] [Algebra k K] [CommRing A] [Algebra k A] [Algebra.IsIntegral k A] {m : Ideal A}
+    (hm : m.IsMaximal) : ∃ χ : A →ₐ[k] K, RingHom.ker χ = m := by
+  let := Ideal.Quotient.field m
+  refine ⟨(IsAlgClosed.lift : A ⧸ m →ₐ[k] K).comp (Ideal.Quotient.mkₐ k m), ?_⟩
+  ext x
+  simp [Ideal.Quotient.eq_zero_iff_mem]
 
 namespace TauCeti
 
@@ -55,14 +69,11 @@ theorem isRoot_minpoly_iff_exists_algHom {y : B} {r : K} :
         congrArg (aeval y) hq
     obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal
       (Ideal.span {y - algebraMap K B r}) (fun h ↦ hu (Ideal.span_singleton_eq_top.mp h))
-    let χ := (IsAlgClosed.lift : B ⧸ m →ₐ[K] K).comp (Ideal.Quotient.mkₐ K m)
+    obtain ⟨χ, hχ⟩ := hm.exists_algHom_ker_eq K K
     refine ⟨χ, ?_⟩
-    have hmem : y - algebraMap K B r ∈ m := hle (Ideal.subset_span (by simp))
-    have hz : χ (y - algebraMap K B r) = 0 := by
-      simp only [χ, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
-        Ideal.Quotient.eq_zero_iff_mem.mpr hmem, map_zero]
-    simpa only [map_sub, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply,
-      sub_eq_zero] using hz
+    have hz : y - algebraMap K B r ∈ RingHom.ker χ := hχ ▸ hle (Ideal.subset_span (by simp))
+    simpa only [RingHom.mem_ker, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
+      RingHom.id_apply, sub_eq_zero] using hz
   · rintro ⟨χ, rfl⟩
     simpa only [IsRoot.def, coe_aeval_eq_eval] using
       minpoly.aeval_algHom K χ y

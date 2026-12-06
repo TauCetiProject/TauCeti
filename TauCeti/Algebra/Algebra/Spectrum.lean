@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import TauCeti.FieldTheory.Minpoly.AlgHom
 
 /-!
 # Spectra under unit-reflecting algebra homomorphisms, of `1 + k a`, and of integral elements
@@ -33,6 +35,11 @@ An integral element over a field has finite spectrum (`IsIntegral.finite_spectru
 consists of roots of a monic annihilating polynomial. In particular every element of a
 finite-dimensional algebra over a field has finite spectrum
 (`spectrum.finite_of_finiteDimensional`).
+
+For a commutative algebra `A` integral over a field `k` and an algebraically closed extension `K`
+of `k`, the spectrum of `a : A` consists of the scalars `μ` for which some `k`-algebra
+homomorphism `χ : A →ₐ[k] K` has `χ a = μ` (`spectrum.mem_iff_exists_algHom`): a nonunit lies in
+a maximal ideal, and maximal ideals are kernels of such homomorphisms.
 
 ## References
 
@@ -115,5 +122,23 @@ theorem isUnit_one_add_smul_iff {R A : Type*} [Field R] [Ring A] [Algebra R A] {
 theorem finite_of_finiteDimensional {𝕜 A : Type*} [Field 𝕜] [Ring A] [Algebra 𝕜 A]
     [FiniteDimensional 𝕜 A] (a : A) : (spectrum 𝕜 a).Finite :=
   (IsIntegral.of_finite 𝕜 a).finite_spectrum
+
+/-- For a commutative algebra `A` integral over a field `k` and an algebraically closed extension
+`K` of `k`, a scalar `μ` lies in the spectrum of `a` exactly when `χ a = μ` for some `k`-algebra
+homomorphism `χ : A →ₐ[k] K`. -/
+theorem mem_iff_exists_algHom {k K A : Type*} [Field k] [Field K] [IsAlgClosed K] [Algebra k K]
+    [CommRing A] [Algebra k A] [Algebra.IsIntegral k A] {a : A} {μ : k} :
+    μ ∈ spectrum k a ↔ ∃ χ : A →ₐ[k] K, χ a = algebraMap k K μ := by
+  rw [mem_iff]
+  constructor
+  · intro ha
+    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ (Ideal.span_singleton_ne_top ha)
+    obtain ⟨χ, hχ⟩ := hm.exists_algHom_ker_eq k K
+    refine ⟨χ, ?_⟩
+    have hz : algebraMap k A μ - a ∈ RingHom.ker χ := hχ ▸ hle (Ideal.mem_span_singleton_self _)
+    rw [RingHom.mem_ker, map_sub, AlgHom.commutes, sub_eq_zero] at hz
+    exact hz.symm
+  · rintro ⟨χ, hχ⟩ hu
+    simpa [hχ] using hu.map χ
 
 end spectrum
