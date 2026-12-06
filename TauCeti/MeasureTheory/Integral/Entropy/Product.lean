@@ -129,9 +129,9 @@ theorem entropy_integral_prod_left_le_entropy_prod
   entropy_integral_prod_left_le_entropy_prod_of_integrable_marginal_mul_log μ ν g hnonneg hg hlog
     (integrable_marginal_mul_log_left μ ν hg hlog)
 
-/-- Integrating section entropies is the difference of the joint and marginal `x log x`
-integrals. -/
-private theorem integral_entropy_prod_right {α β : Type*}
+/-- The mean entropy of sections in the first coordinate is the joint `x log x` integral
+minus that of the second marginal, provided both transforms are integrable. -/
+theorem integral_entropy_prod_right {α β : Type*}
     [MeasurableSpace α] [MeasurableSpace β] (μ : Measure α) (ν : Measure β)
     [SFinite μ] [SFinite ν] (g : α × β → ℝ)
     (hlog : Integrable (fun p ↦ g p * Real.log (g p)) (μ.prod ν))
