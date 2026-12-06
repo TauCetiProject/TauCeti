@@ -21,9 +21,11 @@ whose length interval is a singleton.
 For curves injective on the interior of their parameter interval, cumulative variation induces
 an increasing homeomorphism between the original parameter interval and the length interval.
 This includes injective arcs and simple closed curves.
-Without injectivity, the variation clock `t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)` is
-still strictly increasing; its inverse and the curve read through that inverse are 1-Lipschitz.
 On its length interval, the factor is Mathlib's `naturalParameterization`.
+
+Without injectivity, the variation clock `t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)` is
+still strictly increasing and maps `[a, b]` onto `[0, L + (b - a)]`, where `L` is the length of
+the curve; its inverse and the curve read through that inverse are 1-Lipschitz.
 
 We use Mathlib's `variationOnFromTo`, its continuity criterion, and the exact variation formula
 for composition with a monotone map. Length is always `eVariationOn`; its conversion to a real
@@ -298,43 +300,14 @@ end MonotoneOn
 
 /-! ### The variation clock
 
-Adding the parameter to cumulative variation gives the strictly increasing clock
-`t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)`. Unlike cumulative variation alone, it does not
-stop while the curve pauses, so it can be inverted on `[a, b]` even when `γ` is not injective,
-and both its inverse and the curve read in the new parameter are 1-Lipschitz. -/
-
-namespace LocallyBoundedVariationOn
-
-variable {X : Type*} [PseudoMetricSpace X] {γ : ℝ → X} {s : Set ℝ} {a : ℝ}
-
-/-- The variation clock `t ↦ variationOnFromTo γ s a t + (t - a)` of a curve of locally bounded
-variation is strictly increasing on `s`. -/
-theorem strictMonoOn_variationOnFromTo_add_sub (hγ : LocallyBoundedVariationOn γ s)
-    (ha : a ∈ s) : StrictMonoOn (fun t ↦ variationOnFromTo γ s a t + (t - a)) s := by
-  intro x hx y hy hxy
-  have := variationOnFromTo.monotoneOn hγ ha hx hy hxy.le
-  dsimp only
-  linarith
-
-/-- The increment of the variation clock is the increment of cumulative variation plus the
-increment of the parameter, in absolute value. -/
-private theorem abs_sub_variationOnFromTo_add_sub (hγ : LocallyBoundedVariationOn γ s)
-    (ha : a ∈ s) {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) :
-    |(variationOnFromTo γ s a x + (x - a)) - (variationOnFromTo γ s a y + (y - a))| =
-      |variationOnFromTo γ s a x - variationOnFromTo γ s a y| + |x - y| := by
-  rcases le_total x y with hxy | hyx
-  · have := variationOnFromTo.monotoneOn hγ ha hx hy hxy
-    rw [abs_of_nonpos (by linarith), abs_of_nonpos (by linarith), abs_of_nonpos (by linarith)]
-    ring
-  · have := variationOnFromTo.monotoneOn hγ ha hy hx hyx
-    rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]
-    ring
-
-end LocallyBoundedVariationOn
+The strictly increasing clock `t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)`
+(`LocallyBoundedVariationOn.strictMonoOn_variationOnFromTo_add_sub`) can be inverted on `[a, b]`
+even when `γ` is not injective, and both its inverse and the curve read in the new parameter are
+1-Lipschitz. -/
 
 namespace BoundedVariationOn
 
-variable {X : Type*} [PseudoMetricSpace X] {γ : ℝ → X} {a b : ℝ}
+variable {X : Type*} [PseudoEMetricSpace X] {γ : ℝ → X} {a b : ℝ}
 
 /-- The variation clock of a continuous rectifiable curve maps `[a, b]` onto `[0, L + (b - a)]`,
 where `L` is the length of the curve. Both sides are empty when `b < a`. -/
@@ -378,17 +351,29 @@ theorem exists_lipschitzOnWith_one_comp_inverse_variationOnFromTo_add_sub
   have hτσ : RightInvOn (τ.invFunOn (Icc a b)) τ J := hsurj.rightInvOn_invFunOn
   have hinj : InjOn τ (Icc a b) := fun x hx y hy ↦
     (hγ'.strictMonoOn_variationOnFromTo_add_sub (ha hx)).injOn hx hy
-  refine ⟨τ.invFunOn (Icc a b), hσ, hinj.leftInvOn_invFunOn, hτσ,
-    LipschitzOnWith.mk_one fun u hu v hv ↦ ?_, LipschitzOnWith.mk_one fun u hu v hv ↦ ?_⟩
-  all_goals
+  -- Read through `σ`, a parameter increment is a variation increment plus a time increment.
+  have hτ {u v : ℝ} (hu : u ∈ J) (hv : v ∈ J) : |u - v| =
+      |variationOnFromTo γ (Icc a b) a (τ.invFunOn (Icc a b) u) -
+        variationOnFromTo γ (Icc a b) a (τ.invFunOn (Icc a b) v)| +
+      |τ.invFunOn (Icc a b) u - τ.invFunOn (Icc a b) v| := by
     -- `τ` is a local abbreviation, so the helper's statement is a statement about `τ`.
-    have hτ : |τ (τ.invFunOn (Icc a b) u) - τ (τ.invFunOn (Icc a b) v)| = _ :=
+    have h : |τ (τ.invFunOn (Icc a b) u) - τ (τ.invFunOn (Icc a b) v)| = _ :=
       hγ'.abs_sub_variationOnFromTo_add_sub (ha (hσ hu)) (hσ hu) (hσ hv)
-    rw [hτσ hu, hτσ hv] at hτ
-    rw [Real.dist_eq u v, hτ]
-  · rw [Real.dist_eq]
+    rwa [hτσ hu, hτσ hv] at h
+  refine ⟨τ.invFunOn (Icc a b), hσ, hinj.leftInvOn_invFunOn, hτσ,
+    LipschitzOnWith.mk_one fun u hu v hv ↦ ?_, fun u hu v hv ↦ ?_⟩
+  · rw [Real.dist_eq, Real.dist_eq u v, hτ hu hv]
     exact le_add_of_nonneg_left (abs_nonneg _)
-  · exact (hγ'.dist_le_abs_sub_variationOnFromTo (ha (hσ hu)) (hσ hu) (hσ hv)).trans
-      (le_add_of_nonneg_right (abs_nonneg _))
+  · -- Bound the extended distance by the increment of cumulative variation, in either order.
+    rw [ENNReal.coe_one, one_mul, edist_dist, Real.dist_eq, hτ hu hv]
+    refine (?_ : _ ≤ ENNReal.ofReal |variationOnFromTo γ (Icc a b) a (τ.invFunOn (Icc a b) u) -
+      variationOnFromTo γ (Icc a b) a (τ.invFunOn (Icc a b) v)|).trans
+      (ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right (abs_nonneg _)))
+    rcases le_total (τ.invFunOn (Icc a b) u) (τ.invFunOn (Icc a b) v) with huv | hvu
+    · exact (hγ'.edist_le_ofReal_variationOnFromTo_sub (ha (hσ hu)) (hσ hu) (hσ hv) huv).trans
+        (ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (abs_sub_comm _ _).le))
+    · rw [Function.comp_apply, Function.comp_apply, edist_comm]
+      exact (hγ'.edist_le_ofReal_variationOnFromTo_sub (ha (hσ hu)) (hσ hv) (hσ hu) hvu).trans
+        (ENNReal.ofReal_le_ofReal (le_abs_self _))
 
 end BoundedVariationOn
