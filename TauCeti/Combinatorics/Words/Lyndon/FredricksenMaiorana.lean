@@ -422,6 +422,12 @@ private theorem length_succ_eq {ℓ ℓ' : List α}
   simp at this
   omega
 
+/-- Every Lyndon divisor other than `[⊤]` has a next Lyndon divisor. -/
+private theorem exists_next {ℓ : List α} (hℓ : ℓ ∈ lyndonDivisors α n) (hne : ℓ ≠ [⊤]) :
+    ∃ ℓ' ∈ lyndonDivisors α n, ℓ < ℓ' ∧ ∀ u ∈ lyndonDivisors α n, ℓ < u → ℓ' ≤ u :=
+  Finset.exists_next_right ⟨[⊤], top_mem_lyndonDivisors (ne_zero_of_mem_lyndonDivisors hℓ),
+    lt_of_le_of_ne (le_top_of_mem hℓ) hne⟩
+
 /-- The tail from the block of `ℓ ≠ [⊤]` begins with the necklace of `ℓ`. -/
 private theorem neck_prefix_fkmTail {ℓ : List α} (hℓ : ℓ ∈ lyndonDivisors α n)
     (hne : ℓ ≠ [⊤]) : neck n ℓ <+: fkmTail n ℓ := by
@@ -430,8 +436,7 @@ private theorem neck_prefix_fkmTail {ℓ : List α} (hℓ : ℓ ∈ lyndonDiviso
   rcases (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdvd).eq_or_lt with hℓn | hℓn
   · rw [neck_of_length_eq hℓn hn]
     exact prefix_fkmTail hℓ
-  obtain ⟨ℓ', hℓ', hlt, hnext⟩ := Finset.exists_next_right
-    ⟨[⊤], top_mem_lyndonDivisors hn, lt_of_le_of_ne (le_top_of_mem hℓ) hne⟩
+  obtain ⟨ℓ', hℓ', hlt, hnext⟩ := exists_next hℓ hne
   have hℓ'n := length_succ_eq hℓ hℓ' hlt hnext hℓn
   obtain ⟨P, x, j, hx, h⟩ := exists_neck_eq hℓ hne
   obtain ⟨y, R, -, h'⟩ := exists_neck_succ_eq hℓ hℓ' hlt hnext hx h
@@ -469,8 +474,7 @@ private theorem neck_append_take_prefix_fkmTail {ℓ P : List α} {x : α} {j : 
     exact hx.ne (eq_of_mem_replicate hxmem)
   obtain ⟨hL, hdvd⟩ := (mem_lyndonDivisors hn).mp hℓ
   obtain ⟨hj, -⟩ := lt_length_and_suffix hℓ hx h
-  obtain ⟨ℓ', hℓ', hlt, hnext⟩ := Finset.exists_next_right
-    ⟨[⊤], top_mem_lyndonDivisors hn, lt_of_le_of_ne (le_top_of_mem hℓ) hne⟩
+  obtain ⟨ℓ', hℓ', hlt, hnext⟩ := exists_next hℓ hne
   obtain ⟨y, R, -, h'⟩ := exists_neck_succ_eq hℓ hℓ' hlt hnext hx h
   have hlen := length_add_eq_of_neck_eq hdvd h
   rw [fkmTail_eq_append hℓ hlt hnext]
@@ -536,8 +540,7 @@ private theorem replicate_top_suffix_fkmWord [Nontrivial α] :
     rcases ha.lt_or_eq with ha | rfl
     · exact lt_asymm hvu (cons_lt_cons_of_lt ha)
     · exact not_replicate_top_lt ht ((cons_lt_cons_iff.mp hvu).resolve_left (lt_irrefl _)).2
-  obtain ⟨ℓ', hℓ', hlt, hnext⟩ := Finset.exists_next_right
-    ⟨[⊤], top_mem_lyndonDivisors hn, lt_of_le_of_ne (le_top_of_mem hv) (by simp [hc.ne])⟩
+  obtain ⟨ℓ', hℓ', hlt, hnext⟩ := exists_next hv (by simp [hc.ne])
   have hT := fkmTail_eq_append hv hlt hnext
   rw [habove ℓ' hℓ' hlt, fkmTail_top hn] at hT
   have hsuf := fkmTail_suffix (n := n) (c :: replicate (n - 1) ⊤)
@@ -547,6 +550,12 @@ private theorem replicate_top_suffix_fkmWord [Nontrivial α] :
     rfl
   exact IsSuffix.trans ⟨[c], e.symm⟩ hsuf
 
+/-- The Fredricksen–Maiorana word of a nonzero order is nonempty. -/
+private theorem length_fkmWord_pos (hn : n ≠ 0) : 0 < (fkmWord α n).length := by
+  have h := fkmTail_suffix (n := n) [(⊤ : α)]
+  rw [fkmTail_top hn] at h
+  exact h.length_le
+
 /-- The word `⊤ⁿ` occurs in `⊤ⁿ⁻¹` followed by the Fredricksen–Maiorana word. -/
 private theorem replicate_top_infix :
     replicate n ⊤ <:+: replicate (n - 1) ⊤ ++ fkmWord α n := by
@@ -554,10 +563,7 @@ private theorem replicate_top_infix :
   · rcases eq_or_ne n 0 with rfl | hn
     · exact nil_infix
     -- over a one-letter alphabet every word is a power of `⊤`, and the word is nonempty
-    have h₁ := fkmTail_suffix (n := n) [(⊤ : α)]
-    rw [fkmTail_top hn] at h₁
-    have hW := h₁.length_le
-    rw [length_singleton] at hW
+    have hW := length_fkmWord_pos (α := α) hn
     have hV : replicate (n - 1) ⊤ ++ fkmWord α n =
         replicate (n - 1 + (fkmWord α n).length) ⊤ :=
       eq_replicate_iff.mpr ⟨by simp, fun _ _ ↦ Subsingleton.elim _ _⟩
@@ -692,10 +698,7 @@ theorem exists_getElem?_fkmWord_eq (hn : n ≠ 0) {w : List α}
       (fkmWord α n)[(i + j) % (fkmWord α n).length]? = w[j]? := by
   rcases subsingleton_or_nontrivial α with hα | hα
   · -- over a one-letter alphabet any position of the nonempty word will do
-    have h₁ := fkmTail_suffix (n := n) [(⊤ : α)]
-    rw [fkmTail_top hn] at h₁
-    have hpos := h₁.length_le
-    rw [length_singleton] at hpos
+    have hpos := length_fkmWord_pos (α := α) hn
     refine ⟨0, hpos, fun j hj ↦ ?_⟩
     rw [getElem?_eq_getElem (Nat.mod_lt _ hpos), getElem?_eq_getElem hj]
     exact congrArg some (Subsingleton.elim _ _)
