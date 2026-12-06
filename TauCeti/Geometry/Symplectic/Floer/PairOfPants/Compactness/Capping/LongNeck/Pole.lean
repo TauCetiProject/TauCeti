@@ -116,9 +116,9 @@ the pair of pants with Hamiltonians `Hb`, along a neck of length `L`, with plumb
 There is a threshold `δ > 0` with the following property. Let `uₖ` be smooth maps on the capped
 cylinder `ℂ ∖ {c_q'}` of the other input `q'` solving the Floer equation of `K_{Lₖ}` there for
 structures `Jₖ`, with `Lₖ > 4` (for instance along the long-neck end `Lₖ → ∞`) and Floer energy at
-most `E₀`, where `Jₖ ∘ ψ_{Lₖ}` is `J₀` on the pole disc `‖w‖ < 2 exp (2π)` of the plane. Read the
-inserted plane near its pole, `wₖ = uₖ ∘ ψ_{Lₖ}`. Then for every open set `Ω` of the pole disc
-there are a subsequence `φ`, a finite set `Z ⊆ Ω`, a map `v` and masses `m` such that, along `φ`,
+most `E₀`, and let `Ω` be an open set of the pole disc `‖w‖ < 2 exp (2π)` of the plane on which
+`Jₖ ∘ ψ_{Lₖ}` is `J₀`. Read the inserted plane near its pole, `wₖ = uₖ ∘ ψ_{Lₖ}`. Then there are
+a subsequence `φ`, a finite set `Z ⊆ Ω`, a map `v` and masses `m` such that, along `φ`,
 
 * every disc about a point of `Z` eventually carries area of `wₖ` at least `δ`;
 * `v` is `C¹` and `J₀`-holomorphic on `Ω \ Z`, with integrable area density there, and the `wₖ`
@@ -152,8 +152,7 @@ theorem exists_pos_forall_tendsto_setIntegral_eval₂_ball_subseq_off_finset_cap
             (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q (L k)
               (equivRealProdCLM.symm z) x Complex.I)
             (u k) z).toLinearMap) →
-      (∀ k, ∀ w ∈ equivRealProdCLM.symm ⁻¹' ball 0 (2 * Real.exp (2 * π)),
-        Jk k (realChart (q.plumbingMap (L k)) w) = J₀.almostComplexStructureAt) →
+      (∀ k, ∀ w ∈ Ω, Jk k (realChart (q.plumbingMap (L k)) w) = J₀.almostComplexStructureAt) →
       (∀ k, ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
         (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q (L k)
           (equivRealProdCLM.symm z) x 1)
@@ -213,7 +212,7 @@ theorem exists_pos_forall_tendsto_setIntegral_eval₂_ball_subseq_off_finset_cap
   refine ⟨δ, hδ, fun Ω L u Jk E₀ hΩ hΩP hL hu hfl hJ hE ↦ ?_⟩
   have hΩD : Ω ⊆ D := hΩP.trans (preimage_mono ball_subset_closedBall)
   obtain ⟨φ, hφ, Z, v, m, hZΩ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδm, hm, hmE⟩ :=
-    h0 hΩ hΩD hL (fun k ↦ by linarith [hL k]) hu hfl (fun k w hw ↦ hJ k w (hΩP hw)) hE
+    h0 hΩ hΩD hL (fun k ↦ by linarith [hL k]) hu hfl hJ hE
   -- On the pole disc the energy densities of the plane datum are the area densities, and its
   -- Floer equation is the equation of `J₀`.
   have hdens := floerEnergyDensity_negativePlanePerturbation_eqOn_pole ω (Hb q)
@@ -267,8 +266,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_capping
             (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q (L k)
               (equivRealProdCLM.symm z) x Complex.I)
             (u k) z).toLinearMap) →
-      (∀ k, ∀ w ∈ equivRealProdCLM.symm ⁻¹' ball 0 (2 * Real.exp (2 * π)),
-        Jk k (realChart (q.plumbingMap (L k)) w) = J₀.almostComplexStructureAt) →
+      (∀ k, ∀ w ∈ Ω, Jk k (realChart (q.plumbingMap (L k)) w) = J₀.almostComplexStructureAt) →
       (∀ k, ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
         (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q (L k)
           (equivRealProdCLM.symm z) x 1)
@@ -352,7 +350,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_capping
   obtain ⟨r, hr, hrΩ⟩ := Metric.isOpen_iff.1 hΩ z (hZΩ hz)
   exact hbub (L := fun n ↦ L (φ n)) (u := fun n ↦ u (φ n)) (Jk := fun n ↦ Jk (φ n)) hΩ hΩD
     (hZΩ hz) hδ (fun _ ↦ hL _) (fun n ↦ by linarith [hL (φ n)]) (fun _ ↦ hu _) (fun _ ↦ hfl _)
-    (fun _ w hw ↦ hJ _ w (hΩP hw)) (fun _ ↦ hE _)
+    (fun _ ↦ hJ _) (fun _ ↦ hE _)
     (fun ε hε ↦ (hconc z hz ε hε).mono fun n hn ↦ hn.trans_eq
       (setIntegral_congr_fun (measurableSet_ball.inter hΩ.measurableSet)
         ((hdens _).mono (inter_subset_right.trans hΩD))).symm)
