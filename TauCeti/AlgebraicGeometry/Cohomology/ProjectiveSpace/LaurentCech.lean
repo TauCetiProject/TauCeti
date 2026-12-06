@@ -34,8 +34,9 @@ part indexed by `T = κ` is zero on a set `S` of fewer than `n + 1` coordinates,
 nothing to the Čech complex in degrees `q < n`, and it vanishes altogether when `m > -n - 1`,
 because a monomial with all exponents negative has degree at most `-n - 1`.
 
-In the top degree `n` the parts indexed by `T ≠ κ` still contribute nothing, and the part indexed
-by `T = κ` vanishes on every tuple of `n + 1` coordinates that is not a permutation of all of them.
+Suppose the top degree `n` is positive, so there are at least two coordinates. Only the part
+indexed by `T = κ` contributes in degree `n`. It vanishes on every tuple of `n + 1` coordinates
+that is not a permutation of all of them.
 Its Čech cohomology in degree `n` consists of its cocycles, which are alternating functions on the
 orderings of the coordinates: the cocycle condition at a tuple repeating one entry two places later
 changes the sign under an adjacent transposition. Such a cocycle is determined by its value at one
