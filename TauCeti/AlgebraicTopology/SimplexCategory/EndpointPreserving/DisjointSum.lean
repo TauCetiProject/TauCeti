@@ -8,6 +8,9 @@ module
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving
 public import Mathlib.AlgebraicTopology.SimplexCategory.Augmented.Monoidal
 public import Mathlib.CategoryTheory.Products.Basic
+import TauCeti.AlgebraicTopology.SimplexCategory.OrdinalSum
+import TauCeti.Data.Fin.Basic
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Disjoint ordinal sum with both endpoints preserved
@@ -134,18 +137,6 @@ lemma eq_botTopOrdinalSum_map_iff {X Y : BotPreserving × TopPreserving}
       (hl.trans (inl_comp_botTopOrdinalSum_map f).symm)
       (hr.trans (inr_comp_botTopOrdinalSum_map f).symm)
 
-private lemma simplex_tensorObj_hom_ext {x₁ x₂ z : SimplexCategory}
-    {f g : tensorObjOf x₁ x₂ ⟶ z}
-    (hl : inl' x₁ x₂ ≫ f = inl' x₁ x₂ ≫ g)
-    (hr : inr' x₁ x₂ ≫ f = inr' x₁ x₂ ≫ g) : f = g :=
-  tensorObj_hom_ext (x := WithInitial.of x₁) (y := WithInitial.of x₂) (z := WithInitial.of z)
-    f g hl hr
-
-private lemma wide_eqToHom_hom {P : MorphismProperty SimplexCategory} [P.IsMultiplicative]
-    {X Y : WideSubcategory P} (h : X = Y) :
-    (eqToHom h).hom = eqToHom (congrArg WideSubcategory.obj h) := by
-  subst h; rfl
-
 /-- On the first factor of a disjoint ordinal sum, a bottom-preserving coface map
 gives a restricted endpoint-preserving coface map in the first block. -/
 lemma botTopOrdinalSum_map_δ_id {n k : ℕ} (i : Fin (n + 1)) :
@@ -160,33 +151,30 @@ lemma botTopOrdinalSum_map_δ_id {n k : ℕ} (i : Fin (n + 1)) :
       _root_.SimplexCategory.δ (n := n + k + 1) ⟨i.val + 1, by omega⟩ ≫
         eqToHom (congrArg SimplexCategory.mk (by simp; omega) :
           ⦋n + k + 2⦌ = tensorObjOf ⦋n + 1⦌ ⦋k⦌) := by
-    rw [WideSubcategory.comp_def, EndpointPreserving.δ_hom, wide_eqToHom_hom]
-    rfl
+    rw [WideSubcategory.comp_def, EndpointPreserving.δ_hom]
+    exact congrArg (_ ≫ ·) (eqToHom_map (wideSubcategoryInclusion preservesEndpoints) _)
   rw [hrhs]
-  apply simplex_tensorObj_hom_ext (x₁ := ⦋n⦌) (x₂ := ⦋k⦌) (z := ⦋(n + 1) + k + 1⦌)
-  · erw [inl_comp_botTopOrdinalSum_map]
+  apply tensorObj_hom_ext (x := WithInitial.of ⦋n⦌) (y := WithInitial.of ⦋k⦌)
+    (z := WithInitial.of ⦋(n + 1) + k + 1⦌)
+  · change inl' ⦋n⦌ ⦋k⦌ ≫ _ = inl' ⦋n⦌ ⦋k⦌ ≫ _
+    -- Expose the block inclusion before rewriting with `inl_comp_botTopOrdinalSum_map`.
+    erw [inl_comp_botTopOrdinalSum_map]
     apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
     simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
       BotPreserving.δ_hom, toOrderHom_δ_apply, inl'_eval,
       _root_.SimplexCategory.eqToHom_toOrderHom, OrderEmbedding.toOrderHom_coe,
-      OrderIso.coe_toOrderEmbedding, Fin.castOrderIso_apply, Fin.val_cast, Fin.val_castAdd]
-    by_cases hj : j.val ≤ i.val
-    · rw [Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.2 (by simp; omega)),
-        Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.2 (by simp; omega))]
-      simp
-    · rw [Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.2 (by simp; omega)),
-        Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.2 (by simp; omega))]
-      simp
-  · erw [inr_comp_botTopOrdinalSum_map]
+      OrderIso.coe_toOrderEmbedding, Fin.castOrderIso_apply, Fin.val_cast, Fin.val_castAdd,
+      Fin.val_succAbove, Fin.val_succ]
+  · change inr' ⦋n⦌ ⦋k⦌ ≫ _ = inr' ⦋n⦌ ⦋k⦌ ≫ _
+    -- Expose the block inclusion before rewriting with `inr_comp_botTopOrdinalSum_map`.
+    erw [inr_comp_botTopOrdinalSum_map]
     apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
     simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
       WideSubcategory.id_def, id_toOrderHom, OrderHom.id_coe, id_eq, inr'_eval,
       toOrderHom_δ_apply, _root_.SimplexCategory.eqToHom_toOrderHom,
       OrderEmbedding.toOrderHom_coe, OrderIso.coe_toOrderEmbedding,
-      Fin.castOrderIso_apply, Fin.val_cast, Fin.val_natAdd]
-    rw [Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.2 (by simp; omega))]
-    simp only [Fin.val_succ, Fin.val_cast, Fin.val_natAdd]
-    omega
+      Fin.castOrderIso_apply, Fin.val_cast, Fin.val_natAdd, Fin.val_succAbove]
+    split_ifs <;> omega
 
 /-- On the first factor of a disjoint ordinal sum, a bottom-preserving codegeneracy map
 gives a restricted endpoint-preserving codegeneracy map in the first block. -/
@@ -196,38 +184,47 @@ lemma botTopOrdinalSum_map_σ_id {n k : ℕ} (i : Fin (n + 1)) :
       (BotPreserving.σ i, 𝟙 (TopPreserving.mk k)) =
       eqToHom (congrArg EndpointPreserving.mk (by simp; omega)) ≫
         EndpointPreserving.σ (n := n + k + 1) ⟨i.val, by omega⟩ := by
-  apply WideSubcategory.hom_ext
-  have hrhs : (eqToHom (congrArg EndpointPreserving.mk (by simp; omega)) ≫
-      EndpointPreserving.σ (n := n + k + 1) ⟨i.val, by omega⟩).hom =
-      eqToHom (congrArg SimplexCategory.mk (by simp; omega) :
-          tensorObjOf ⦋n + 1⦌ ⦋k⦌ = ⦋n + k + 2⦌) ≫
-        _root_.SimplexCategory.σ (n := n + k + 1) ⟨i.val, by omega⟩ := by
-    rw [WideSubcategory.comp_def, EndpointPreserving.σ_hom, wide_eqToHom_hom]
-  rw [hrhs]
-  apply simplex_tensorObj_hom_ext (x₁ := ⦋n + 1⦌) (x₂ := ⦋k⦌) (z := ⦋n + k + 1⦌)
-  · erw [inl_comp_botTopOrdinalSum_map]
-    apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
-    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
-      BotPreserving.σ_hom, toOrderHom_σ_apply, inl'_eval,
-      _root_.SimplexCategory.eqToHom_toOrderHom, OrderEmbedding.toOrderHom_coe,
-      OrderIso.coe_toOrderEmbedding, Fin.castOrderIso_apply, Fin.val_castAdd, Fin.val_cast]
-    by_cases hj : j.val ≤ i.val
-    · rw [Fin.predAbove_of_le_castSucc _ _ (Fin.le_def.2 (by simp; omega)),
-        Fin.predAbove_of_le_castSucc _ _ (Fin.le_def.2 (by simp; omega))]
-      simp
-    · rw [Fin.predAbove_of_castSucc_lt _ _ (Fin.lt_def.2 (by simp; omega)),
-        Fin.predAbove_of_castSucc_lt _ _ (Fin.lt_def.2 (by simp; omega))]
-      simp
-  · erw [inr_comp_botTopOrdinalSum_map]
-    apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
-    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
-      WideSubcategory.id_def, id_toOrderHom, OrderHom.id_coe, id_eq, inr'_eval,
-      _root_.SimplexCategory.eqToHom_toOrderHom, OrderEmbedding.toOrderHom_coe,
-      OrderIso.coe_toOrderEmbedding, Fin.castOrderIso_apply, toOrderHom_σ_apply,
-      Fin.val_natAdd, Fin.val_cast]
-    rw [Fin.predAbove_of_castSucc_lt _ _ (Fin.lt_def.2 (by simp; omega))]
-    simp only [Fin.val_pred, Fin.val_cast, Fin.val_natAdd]
-    omega
+  have he : (⦋n + k + 2⦌ : SimplexCategory) = tensorObjOf ⦋n + 1⦌ ⦋k⦌ :=
+    congrArg SimplexCategory.mk (by simp; omega)
+  have hgc₁ : GaloisConnection
+      (botTopOrdinalSum.map (X := (BotPreserving.mk n, TopPreserving.mk k))
+        (Y := (BotPreserving.mk (n + 1), TopPreserving.mk k))
+        (BotPreserving.δ i, 𝟙 (TopPreserving.mk k))).hom.toOrderHom
+      (botTopOrdinalSum.map (X := (BotPreserving.mk (n + 1), TopPreserving.mk k))
+        (Y := (BotPreserving.mk n, TopPreserving.mk k))
+        (BotPreserving.σ i, 𝟙 (TopPreserving.mk k))).hom.toOrderHom :=
+    galoisConnection_tensorHomOf
+      (by
+        rw [BotPreserving.δ_hom, BotPreserving.σ_hom]
+        exact Fin.galoisConnection_succ_succAbove_predAbove i)
+      GaloisConnection.id
+  have hgc_eq : ∀ {X Y : SimplexCategory} (e : X = Y),
+      GaloisConnection (eqToHom e).toOrderHom (eqToHom e.symm).toOrderHom := by
+    rintro X _ rfl; exact GaloisConnection.id
+  have hgc₂ : GaloisConnection
+      (EndpointPreserving.δ (n := n + k) ⟨i.val, by omega⟩ ≫
+        eqToHom (congrArg EndpointPreserving.mk (by omega) :
+          EndpointPreserving.mk (n + k + 2) = EndpointPreserving.mk (n + 1 + k + 1))).hom.toOrderHom
+      (eqToHom (congrArg EndpointPreserving.mk (by omega) :
+          EndpointPreserving.mk (n + 1 + k + 1) = EndpointPreserving.mk (n + k + 2)) ≫
+        EndpointPreserving.σ (n := n + k + 1) ⟨i.val, by omega⟩).hom.toOrderHom := by
+    have hl : (EndpointPreserving.δ (n := n + k) ⟨i.val, by omega⟩ ≫
+        eqToHom (congrArg EndpointPreserving.mk (by omega) :
+          EndpointPreserving.mk (n + k + 2) = EndpointPreserving.mk (n + 1 + k + 1))).hom =
+        _root_.SimplexCategory.δ (⟨i.val, by omega⟩ : Fin (n + k + 2)).succ ≫ eqToHom he := by
+      rw [WideSubcategory.comp_def, EndpointPreserving.δ_hom]
+      exact congrArg (_ ≫ ·) (eqToHom_map (wideSubcategoryInclusion preservesEndpoints) _)
+    have hr : (eqToHom (congrArg EndpointPreserving.mk (by omega) :
+          EndpointPreserving.mk (n + 1 + k + 1) = EndpointPreserving.mk (n + k + 2)) ≫
+        EndpointPreserving.σ (n := n + k + 1) ⟨i.val, by omega⟩).hom =
+        eqToHom he.symm ≫ _root_.SimplexCategory.σ (n := n + k + 1) ⟨i.val, by omega⟩ := by
+      rw [WideSubcategory.comp_def, EndpointPreserving.σ_hom]
+      exact congrArg (· ≫ _) (eqToHom_map (wideSubcategoryInclusion preservesEndpoints) _)
+    rw [hl, hr]
+    exact (Fin.galoisConnection_succ_succAbove_predAbove (n := n + k + 1)
+      ⟨i.val, by omega⟩).compose (hgc_eq he)
+  exact EndpointPreserving.hom_ext' <| OrderHom.ext _ _ <| funext fun x ↦
+    hgc₁.u_unique hgc₂ fun a ↦ by rw [botTopOrdinalSum_map_δ_id]; rfl
 
 /-- On the second factor of a disjoint ordinal sum, a top-preserving coface map
 gives a restricted endpoint-preserving coface map in the second block. -/
@@ -237,27 +234,34 @@ lemma botTopOrdinalSum_map_id_δ {n k : ℕ} (i : Fin (k + 1)) :
       (𝟙 (BotPreserving.mk n), TopPreserving.δ i) =
       EndpointPreserving.δ (n := n + k) ⟨n + i.val, by omega⟩ := by
   apply WideSubcategory.hom_ext
+  -- Unfold `EndpointPreserving.δ` to its underlying simplex face map.
   erw [EndpointPreserving.δ_hom]
-  apply simplex_tensorObj_hom_ext (x₁ := ⦋n⦌) (x₂ := ⦋k⦌) (z := ⦋n + (k + 1) + 1⦌)
-  · erw [inl_comp_botTopOrdinalSum_map]
-    apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
+  have hp : (⟨n + i.val, by omega⟩ : Fin (n + k + 1)).succ.castSucc =
+      (Fin.natAdd (n + 1) i.castSucc).cast (Nat.succ_add n (k + 2)) := by
+    ext; simp; omega
+  have hcast : ∀ {a b : ℕ} (h : a = b) (p : Fin (a + 1)) (x : Fin a),
+      (p.cast (congrArg (· + 1) h)).succAbove (x.cast h) =
+        (p.succAbove x).cast (congrArg (· + 1) h) := by
+    rintro a _ rfl p x; rfl
+  apply tensorObj_hom_ext (x := WithInitial.of ⦋n⦌) (y := WithInitial.of ⦋k⦌)
+    (z := WithInitial.of ⦋n + (k + 1) + 1⦌)
+  · change inl' ⦋n⦌ ⦋k⦌ ≫ _ = inl' ⦋n⦌ ⦋k⦌ ≫ _
+    -- Expose the block inclusion before rewriting with `inl_comp_botTopOrdinalSum_map`.
+    erw [inl_comp_botTopOrdinalSum_map]
+    apply Hom.ext; apply OrderHom.ext; funext j
     simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
       WideSubcategory.id_def, id_toOrderHom, OrderHom.id_coe, id_eq, inl'_eval,
-      toOrderHom_δ_apply, Fin.val_cast, Fin.val_castAdd]
-    rw [Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.2 (by simp; omega))]
-    simp
-  · erw [inr_comp_botTopOrdinalSum_map]
-    apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
+      toOrderHom_δ_apply, hp]
+    simpa [Fin.natAdd_succAbove_castAdd] using
+      (hcast (Nat.succ_add n (k + 1)) (Fin.natAdd (n + 1) i.castSucc) (j.castAdd (k + 1))).symm
+  · change inr' ⦋n⦌ ⦋k⦌ ≫ _ = inr' ⦋n⦌ ⦋k⦌ ≫ _
+    -- Expose the block inclusion before rewriting with `inr_comp_botTopOrdinalSum_map`.
+    erw [inr_comp_botTopOrdinalSum_map]
+    apply Hom.ext; apply OrderHom.ext; funext j
     simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
-      TopPreserving.δ_hom, toOrderHom_δ_apply, inr'_eval, Fin.val_cast, Fin.val_natAdd]
-    by_cases hj : j.val < i.val
-    · rw [Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.2 (by simp; omega)),
-        Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.2 (by simp; omega))]
-      simp
-    · rw [Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.2 (by simp; omega)),
-        Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.2 (by simp; omega))]
-      simp only [Fin.val_succ, Fin.val_cast, Fin.val_natAdd]
-      omega
+      TopPreserving.δ_hom, toOrderHom_δ_apply, inr'_eval, hp]
+    simpa [Fin.natAdd_succAbove_natAdd] using
+      (hcast (Nat.succ_add n (k + 1)) (Fin.natAdd (n + 1) i.castSucc) (j.natAdd (n + 1))).symm
 
 /-- On the second factor of a disjoint ordinal sum, a top-preserving codegeneracy map
 gives a restricted endpoint-preserving codegeneracy map in the second block. -/
@@ -266,27 +270,26 @@ lemma botTopOrdinalSum_map_id_σ {n k : ℕ} (i : Fin (k + 1)) :
       (Y := (BotPreserving.mk n, TopPreserving.mk k))
       (𝟙 (BotPreserving.mk n), TopPreserving.σ i) =
       EndpointPreserving.σ (n := n + k + 1) ⟨n + 1 + i.val, by omega⟩ := by
-  apply WideSubcategory.hom_ext
-  erw [EndpointPreserving.σ_hom]
-  apply simplex_tensorObj_hom_ext (x₁ := ⦋n⦌) (x₂ := ⦋k + 1⦌) (z := ⦋n + k + 1⦌)
-  · erw [inl_comp_botTopOrdinalSum_map]
-    apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
-    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
-      WideSubcategory.id_def, id_toOrderHom, OrderHom.id_coe, id_eq, inl'_eval,
-      toOrderHom_σ_apply, Fin.val_cast, Fin.val_castAdd]
-    rw [Fin.predAbove_of_le_castSucc _ _ (Fin.le_def.2 (by simp; omega))]
-    simp
-  · erw [inr_comp_botTopOrdinalSum_map]
-    apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
-    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
-      TopPreserving.σ_hom, toOrderHom_σ_apply, inr'_eval, Fin.val_cast, Fin.val_natAdd]
-    by_cases hj : j.val ≤ i.val
-    · rw [Fin.predAbove_of_le_castSucc _ _ (Fin.le_def.2 (by simp; omega)),
-        Fin.predAbove_of_le_castSucc _ _ (Fin.le_def.2 (by simp; omega))]
-      simp
-    · rw [Fin.predAbove_of_castSucc_lt _ _ (Fin.lt_def.2 (by simp; omega)),
-        Fin.predAbove_of_castSucc_lt _ _ (Fin.lt_def.2 (by simp; omega))]
-      simp only [Fin.val_pred, Fin.val_cast, Fin.val_natAdd]
-      omega
+  have hgc₁ : GaloisConnection
+      (botTopOrdinalSum.map (X := (BotPreserving.mk n, TopPreserving.mk (k + 1)))
+        (Y := (BotPreserving.mk n, TopPreserving.mk k))
+        (𝟙 (BotPreserving.mk n), TopPreserving.σ i)).hom.toOrderHom
+      (botTopOrdinalSum.map (X := (BotPreserving.mk n, TopPreserving.mk k))
+        (Y := (BotPreserving.mk n, TopPreserving.mk (k + 1)))
+        (𝟙 (BotPreserving.mk n), TopPreserving.δ i)).hom.toOrderHom :=
+    galoisConnection_tensorHomOf GaloisConnection.id
+      (by
+        rw [TopPreserving.σ_hom, TopPreserving.δ_hom]
+        exact Fin.galoisConnection_predAbove_castSucc_succAbove i)
+  have hgc₂ : GaloisConnection
+      (EndpointPreserving.σ (n := n + k + 1) ⟨n + 1 + i.val, by omega⟩).hom.toOrderHom
+      (EndpointPreserving.δ (n := n + k) ⟨n + i.val, by omega⟩).hom.toOrderHom := by
+    have hidx : (⟨n + i.val, by omega⟩ : Fin (n + k + 1)).succ.castSucc =
+        (⟨n + 1 + i.val, by omega⟩ : Fin (n + k + 2)).castSucc := by
+      ext; simp; omega
+    rw [EndpointPreserving.σ_hom, EndpointPreserving.δ_hom, hidx]
+    exact Fin.galoisConnection_predAbove_castSucc_succAbove ⟨n + 1 + i.val, by omega⟩
+  exact EndpointPreserving.hom_ext' <| OrderHom.ext _ _ <| funext fun x ↦
+    hgc₁.l_unique hgc₂ fun a ↦ by rw [botTopOrdinalSum_map_id_δ]; rfl
 
 end TauCeti.SimplexCategory

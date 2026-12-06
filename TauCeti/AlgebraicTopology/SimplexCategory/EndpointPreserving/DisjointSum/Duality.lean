@@ -113,7 +113,8 @@ private theorem cut_map_inclusion_endpointGluing_natAdd
     omega
 
 /-- Taking cuts of the endpoint gluing of a top-preserving ordinal and a bottom-preserving
-ordinal yields the disjoint ordinal sum in reversed order. -/
+ordinal preserves the glued block order and applies the top/bottom adjoint duality to each
+factor. -/
 theorem cut_obj_inclusion_endpointGluing (X : TopPreserving) (Y : BotPreserving) :
     cut.obj (op (inclusion.obj (EndpointGluing.functor.obj (X, Y)))) =
       botTopOrdinalSum.obj
