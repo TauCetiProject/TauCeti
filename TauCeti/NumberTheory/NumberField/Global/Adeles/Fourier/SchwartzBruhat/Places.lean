@@ -81,7 +81,7 @@ theorem adelePiSchwartzBruhat_eq_span_finprod :
   refine le_antisymm (fun f hf ↦ ?_) (Submodule.span_le.mpr ?_)
   · induction hf using adelePiSchwartzBruhat_induction with
     | tensor φ g hg hgc =>
-      obtain ⟨t, s, hs⟩ := exists_eq_sum_finprod_indicator_localCoset
+      obtain ⟨t, s, hs⟩ := exists_eq_sum_finprod_indicator_pi_localCoset
         (g := fun b ↦ ∏ i, g i (b i))
         (.finsetProd _ fun i _ ↦ (hg i).comp_continuous (continuous_apply i)) (.fintype_prod hgc)
       have heq : (adelePiTensor K φ fun b ↦ ∏ i, g i (b i)) =
@@ -133,17 +133,13 @@ theorem adeleSchwartzBruhat_eq_span_finprod_isLocallyConstant :
   refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
   · rw [adeleSchwartzBruhat_eq_span (K := K), Submodule.span_le]
     rintro _ ⟨φ, g, hg, hgc, rfl⟩
-    obtain ⟨t, s, hs⟩ := exists_eq_sum_indicator_finiteAdelicIdeal hg hgc
-    -- `g` is a combination of indicators of cosets `y + t Ô`, which factor over the places
+    obtain ⟨t, s, hs⟩ := exists_eq_sum_finprod_indicator_localCoset hg hgc
     have heq : adeleTensor K φ g = ∑ y ∈ s,
         g y • adeleTensor K φ fun x ↦ ∏ᶠ v, (localCoset t y v).indicator 1 (x v) := by
       ext x
       simp only [adeleTensor_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hs x.2,
         Finset.mul_sum]
-      refine Finset.sum_congr rfl fun y _ ↦ ?_
-      rw [← indicator_finiteAdelicIdeal_sub_eq_finprod]
-      simp only [indicator_apply, Pi.one_apply]
-      split_ifs <;> ring
+      exact Finset.sum_congr rfl fun _ _ ↦ by ring
     rw [heq]
     exact sum_mem fun y _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span
       ⟨φ, fun v ↦ (localCoset t y v).indicator 1, isLocallyConstant_indicator_localCoset t y,
