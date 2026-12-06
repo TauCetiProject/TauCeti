@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched.Generators
+public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Matched
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Reverse
 import TauCeti.Order.Disjoint
 
@@ -74,6 +74,9 @@ strand diagram without horizontal strands, a chord from `i` up to `j` being a st
 
 ## Main results
 
+* `TauCeti.StrandsAlgebra.chordElement_mem_gradedPart`,
+  `TauCeti.StrandsAlgebra.list_prod_map_chordElement_mem_gradedPart`: `a(ρ)` has the grading of
+  `ρ`, and products of such elements the product of the gradings.
 * `TauCeti.StrandsAlgebra.matchedIdem_mul_chordElement`,
   `TauCeti.StrandsAlgebra.matchedIdem_mul_chordElement_ne_zero_iff_isBoundaryMonotoneStep`:
   `I(s) a(ρ)`, and when it is nonzero.
@@ -148,6 +151,25 @@ theorem chordElement_mem_matchedAlgebra (ρ : StrandDiagram α) :
       horizontalCompletion_mem_matchedAlgebra (hρ.of_disjoint (mem_filter.1 hh).2)
   · rw [chordElement_of_not_isMatchedGenerator hρ]
     exact zero_mem _
+
+/-- **`a(ρ)` has the grading of `ρ`**: each of its summands is `ρ` completed by horizontal strands
+at pairs avoiding the ends of the chords, which does not change the grading. -/
+theorem chordElement_mem_gradedPart (ρ : StrandDiagram α) :
+    chordElement R M ρ ∈ gradedPart R ρ.grading := by
+  by_cases hρ : IsMatchedGenerator M ρ ∅
+  · rw [chordElement_of_isMatchedGenerator hρ]
+    refine sum_mem fun h hh ↦ ?_
+    have hAB := disjoint_union_left.1 (mem_filter.1 hh).2
+    exact horizontalCompletion_mem_gradedPart hAB.1 hAB.2
+  · rw [chordElement_of_not_isMatchedGenerator hρ]
+    exact zero_mem _
+
+/-- **A product `a(ρ₁) ⋯ a(ρₖ)` has grading `gr'(ρ₁) ⋯ gr'(ρₖ)`.** -/
+theorem list_prod_map_chordElement_mem_gradedPart (ρs : List (StrandDiagram α)) :
+    (ρs.map (chordElement R M)).prod ∈ gradedPart R (ρs.map StrandDiagram.grading).prod := by
+  induction ρs with
+  | nil => simpa using one_mem_gradedPart
+  | cons ρ ρs ih => simpa using mul_mem_gradedPart (chordElement_mem_gradedPart ρ) ih
 
 /-- **The idempotent `I(s)` selects one generator of `a(ρ)`.** The product `I(s) a(ρ)` is the
 generator `a(ρ, s \ M(ρ⁻))` when the chords start at pairs of `s` and end at pairs outside
