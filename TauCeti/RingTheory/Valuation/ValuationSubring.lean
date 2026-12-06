@@ -63,6 +63,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `RingHom.exists_valuationSubring_mem_and_mem_nonunits_iff`: for a ring map `φ` to a field and
   a prime `𝔭` containing its kernel, some valuation subring contains `φ(R)`, and `φ r` is a
   nonunit of it exactly when `r ∈ 𝔭`.
+* `RingEquiv.valuationSubringComap`: a field isomorphism `e` restricts to a ring isomorphism from
+  the pullback `O.comap e` of a valuation subring onto `O`.
 * `ValuationSubring.pointwise_smul_eq_comap`: the translate `g • A` is the pullback of `A` along
   the action of `g⁻¹`.
 * `ValuationSubring.comap_algebraMap_pointwise_smul`: translates of `A` by automorphisms fixing
@@ -74,6 +76,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   valuation subrings whose restrictions contain the base valuation subring.
 * `ValuationSubring.algebraMap_integralClosure_mem`: a valuation subring whose restriction
   contains the base valuation subring contains its integral closure.
+* `ValuationSubring.mem_of_isAlgebraic`: a valuation subring containing a subfield contains every
+  element algebraic over it.
 * `ValuationSubring.valuation_algebraMap_integralClosure_le_one`: the valuation of a
   valuation subring is at most `1` on the image of the integral closure of a ring integral
   over `ℤ`.
@@ -321,6 +325,19 @@ theorem isField_of_forall_valuationSubring_eq_top {R L : Type*} [CommRing R] [Fi
 
 end RingHom
 
+namespace RingEquiv
+
+variable {K L : Type*} [Field K] [Field L]
+
+/-- A field isomorphism `e : K ≃+* L` restricts to a ring isomorphism from the pullback
+`O.comap e` of a valuation subring `O` of `L` onto `O`. -/
+@[expose, simps!]
+def valuationSubringComap (e : K ≃+* L) (O : ValuationSubring L) :
+    O.comap (e : K →+* L) ≃+* O :=
+  e.restrict _ _ fun _ ↦ ValuationSubring.mem_comap
+
+end RingEquiv
+
 namespace ValuationSubring
 
 variable {K L : Type*} [Field K] [Field L]
@@ -368,6 +385,13 @@ theorem algebraMap_integralClosure_mem [Algebra K L] {O : ValuationSubring K}
 contains `ℤ` and is integrally closed. -/
 theorem mem_of_isIntegral_int (A : ValuationSubring L) {x : L} (hx : IsIntegral ℤ x) : x ∈ A :=
   Subring.isIntegrallyClosed_iff.mp inferInstance (hx.tower_top (A := A))
+
+/-- A valuation subring containing the image of a field `k` contains every element algebraic
+over `k`, since a valuation subring is integrally closed. -/
+theorem mem_of_isAlgebraic {k : Type*} [Field k] [Algebra k L] (A : ValuationSubring L)
+    (hk : ∀ c : k, algebraMap k L c ∈ A) {x : L} (hx : IsAlgebraic k x) : x ∈ A := by
+  have : A.valuation.IsTrivialOn k := .of_le_one _ fun c ↦ (A.valuation_le_one_iff _).2 (hk c)
+  exact Subring.isIntegrallyClosed_iff.mp inferInstance (hx.isIntegral.tower_top (A := A))
 
 /-- The valuation of a valuation subring of `L` is at most `1` on the image of the integral
 closure in `L` of a ring `R` integral over `ℤ` (such as `ℤ` itself or the ring of integers of a
