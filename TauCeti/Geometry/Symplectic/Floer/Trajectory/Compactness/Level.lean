@@ -92,6 +92,8 @@ Lipschitz bounds in place of the compactness theorem, is
 
 * `TauCeti.SmoothTwoForm.exists_apply_ne_apply_zero_of_tendsto_contractibleLoopAction`: a limit of
   Floer cylinders at a regular action value is not stationary.
+* `contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical`, in the namespace
+  `TauCeti.SmoothTwoForm.IsNondegenerate`: a `C¹` Floer cylinder is as regular as `H` and `J` allow.
 * `exists_tendstoLocallyUniformly_comp_add_subseq_of_isWeaklyExact`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`: Floer cylinders of bounded energy, translated by any
   shifts, converge along a subsequence to a `C²` Floer cylinder.
@@ -197,6 +199,24 @@ theorem exists_apply_ne_apply_zero_of_tendsto_contractibleLoopAction [CompactSpa
 
 namespace IsNondegenerate
 
+omit [T2Space M] in
+/-- **Elliptic regularity of Floer cylinders.** For a nondegenerate two-form `ω`, a `C^(n+1)`
+Hamiltonian `H` and almost complex structures `J_t` that are `C^n` in the charts of `M`, a `C¹`
+solution `g` of the Floer equation `∂ₛg + J_t(g) (∂ₜg - X_{H_t}(g)) = 0` is `C^n`. -/
+theorem contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical (hω : ω.IsNondegenerate)
+    {n : ℕ∞} (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry H))
+    (hJ : ∀ α, ContDiffOn ℝ n (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target)) (hg : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 g)
+    (hgfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (g z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) g z).toLinearMap) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n g := by
+  have hreg (α : M) :=
+    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical hH hJ α
+  rw [← contMDiffOn_univ]
+  exact ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_univ (fun α ↦ (hreg α).1)
+    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (fun α ↦ (hreg α).2)
+    hg.contMDiffOn fun y _ ↦ hgfl y
+
 /-! ### Selecting a level at a regular action value -/
 
 section Shift
@@ -254,15 +274,8 @@ theorem exists_tendstoLocallyUniformly_comp_add_subseq_of_isWeaklyExact [Compact
       fun k ↦ hS k ▸
         (ω.setIntegral_floerEnergyDensity_cylindrical_comp_add_right H _ _ _).trans_le (hE k)
   -- By elliptic regularity the `C¹` limit is `C²`.
-  have hreg (α : M) :=
-    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
-      (n := 2) hH hJ α
-  have hg₂ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 g := by
-    rw [← contMDiffOn_univ]
-    exact ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_univ (fun α ↦ (hreg α).1)
-      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (fun α ↦ (hreg α).2)
-      hg.contMDiffOn fun y _ ↦ hgfl y
-  exact ⟨φ, g, hφ, hg₂, hgper, hconv, hpt, hd, hgfl, hgint, hgE⟩
+  exact ⟨φ, g, hφ, contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical hω (n := 2) hH hJ hg
+    hgfl, hgper, hconv, hpt, hd, hgfl, hgint, hgE⟩
 
 omit [T2Space M] in
 /-- **Floer cylinders normalized at a regular action value converge to a level.** Let `ω` be a

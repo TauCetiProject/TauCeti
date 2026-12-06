@@ -53,6 +53,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
   `s = ∞` is at most that at `s = -∞`.
 * `IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub`: the
   energy over a rectangle `[a, b] × [0, 1]` is the drop of the action, as a Lebesgue integral.
+* `isComplexLinearMap_perturbedMFDeriv_zero_left_iff`: the complex-linear form of the Floer
+  equation with no `ds` perturbation is the coordinate equation
+  `∂_s u + J (∂_t u - X_{K_t}(u)) = 0`.
 * `IsNondegenerate.antitone_contractibleLoopAction`: the action decreases along a Floer
   cylinder.
 
@@ -107,6 +110,18 @@ theorem IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractible
     (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) fun z hz ↦
       hω.floerEnergyDensity_zero_left_nonneg (hJ z hz) (hfloer z hz))).symm
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+/-- With no `ds` perturbation, the perturbed derivative of `u` at `z` is complex linear for `J`
+exactly when the coordinate Floer equation `∂_s u + J (∂_t u - X_{K_t}(u)) = 0` holds at `z`. -/
+theorem isComplexLinearMap_perturbedMFDeriv_zero_left_iff {Kt : ℝ × ℝ → M → ℝ} {z : ℝ × ℝ}
+    {J : AlmostComplexStructure (TangentSpace I (u z))} :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) Kt u z).toLinearMap ↔
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+        J (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+          ω.hamiltonianVectorField (Kt z) (u z)) = 0 := by
+  simpa using ω.isComplexLinearMap_perturbedMFDeriv_iff (fun _ _ ↦ 0) Kt u z J
+
 omit [I.Boundaryless] [T2Space M] in
 /-- **The action decreases along a Floer cylinder.** For a nondegenerate weakly exact two-form, a
 `C¹` Hamiltonian and almost complex structures `J_t` tamed by `ω`, the actions of the loops
@@ -123,8 +138,8 @@ theorem IsNondegenerate.antitone_contractibleLoopAction (hω : ω.IsNondegenerat
     Antitone fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t) := fun _ b hab ↦
   hω.contractibleLoopAction_le_contractibleLoopAction hωe hH hu (fun z ↦ hper z.1 z.2) hab
     (exists_isCap_of_exists_isCap hu (fun z ↦ hper z.1 z.2) hcap b).choose_spec
-    (fun z ↦ J z.2 (u z)) (fun _ _ ↦ hJt _ _) fun z _ ↦ by
-      simpa using (ω.isComplexLinearMap_perturbedMFDeriv_iff _ _ u z _).1 (hfl z)
+    (fun z ↦ J z.2 (u z)) (fun _ _ ↦ hJt _ _) fun z _ ↦
+      isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hfl z)
 
 /-- Let `u` be a `C²` map, `1`-periodic in its second coordinate, whose loops converge in `C¹` to a
 `C²`, `1`-periodic loop `x₀` as `s → -∞` and to a loop `x₁` with a cap as `s → ∞`. Then every loop

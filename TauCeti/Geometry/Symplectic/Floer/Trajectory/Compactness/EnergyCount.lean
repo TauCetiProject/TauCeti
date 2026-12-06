@@ -11,8 +11,6 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Symplectic.Floer.Breaking.Manifold
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.WeaklyExact
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
-import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 
 /-!
@@ -88,35 +86,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-/-- The Floer equation in the form of complex linearity of the perturbed derivative, read as the
-coordinate equation `∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0`. -/
-private theorem floer_eq_zero {u : ℝ × ℝ → M} {z : ℝ × ℝ}
-    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) :
-    mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal + J z.2 (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
-        ω.hamiltonianVectorField (H z.2) (u z)) = 0 := by
-  simpa using (ω.isComplexLinearMap_perturbedMFDeriv_iff _ _ u z _).1 h
-
-variable [FiniteDimensional ℝ E] [I.Boundaryless]
-
-/-- A `C¹` Floer cylinder for `C^(n+1)` Hamiltonians and structures `C^n` in the charts is `C^n`,
-by elliptic regularity. -/
-private theorem contMDiff_of_floer (hω : ω.IsNondegenerate) {n : ℕ∞}
-    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry H))
-    (hJ : ∀ α, ContDiffOn ℝ n (Floer.almostComplexInChartAt I α J)
-      (univ ×ˢ (extChartAt I α).target)) {g : ℝ × ℝ → M} (hg : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 g)
-    (hgfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (g z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) g z).toLinearMap) :
-    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n g := by
-  have hreg (α : M) :=
-    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical hH hJ α
-  rw [← contMDiffOn_univ]
-  exact ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_univ (fun α ↦ (hreg α).1)
-    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (fun α ↦ (hreg α).2)
-    hg.contMDiffOn fun y _ ↦ hgfl y
-
-variable [T2Space M]
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
 
 /-! ### The actions at the ends of a Floer cylinder -/
 
@@ -158,7 +128,8 @@ private theorem forall_apply_eq_of_tendsto_comp_add (hω : ω.IsNondegenerate)
     (fun _ _ ↦ .of_forall fun _ ↦ prod_mono (subset_univ _) le_rfl) hdu
   -- A Floer cylinder of zero energy is stationary on the strip, and by periodicity everywhere.
   have hst := (hω.lintegral_floerEnergyDensity_eq_zero_iff hH hh (J := fun z ↦ J z.2 (h z))
-    (fun _ _ ↦ hJt _ _) fun z _ ↦ floer_eq_zero (hhfl z)).1 hzero
+    (fun _ _ ↦ hJt _ _) fun z _ ↦ isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hhfl z)).1
+    hzero
   have hfr (b : ℝ) : h (b, Int.fract t) = h (b, t) := by
     simpa [Int.self_sub_floor] using
       (show Periodic (fun τ ↦ h (b, τ)) 1 from hhper b).sub_int_mul_eq (x := t) ⌊t⌋
@@ -341,10 +312,7 @@ uniformly after an injective continuous map `e` into a Hausdorff uniform space, 
 derivatives converging locally uniformly in every extended chart. If the actions of the loops of
 `g` tend to `a` as `s → ∞`, those of `g'` tend to `a'` as `s → -∞`, and `a ≤ a'`, then no energy
 is lost along the neck: for every `δ > 0` there is `R` such that the energy of `u_k` over
-`(σ_k + R, σ'_k - R) × [0, 1]` is less than `δ` for all large `k`.
-
-Indeed that energy is the drop `A_H(u_k(σ_k + R, ·)) - A_H(u_k(σ'_k - R, ·))` of the action, which
-tends to `A_H(g(R, ·)) - A_H(g'(-R, ·))` as `k → ∞`, and then to `a - a' ≤ 0` as `R → ∞`. -/
+`(σ_k + R, σ'_k - R) × [0, 1]` is less than `δ` for all large `k`. -/
 theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_tendsto_contractibleLoopAction
     [CompactSpace M] (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
@@ -371,6 +339,9 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_tendsto_cont
     ∀ δ > 0, ∃ R, ∀ᶠ k in atTop, ∫⁻ z in Ioo (σ k + R) (σ' k - R) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
         ENNReal.ofReal δ := by
+  -- The energy over the window is the drop `A_H(u_k(σ_k + R, ·)) - A_H(u_k(σ'_k - R, ·))` of the
+  -- action, which tends to `A_H(g(R, ·)) - A_H(g'(-R, ·))` as `k → ∞`, and then to `a - a' ≤ 0` as
+  -- `R → ∞`.
   intro δ hδ
   -- A margin `R` at which the levels are within `δ / 2` of the limits of their actions.
   obtain ⟨R, hR, hR'⟩ := ((ha.eventually (gt_mem_nhds (show a < a + δ / 2 by linarith))).and
@@ -398,7 +369,8 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_tendsto_cont
         hω.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub hωe hH (hu k)
           (fun z ↦ hper k z.1 z.2) (by linarith)
           (exists_isCap_of_exists_isCap (hu k) (fun z ↦ hper k z.1 z.2) (hcap k) _).choose_spec
-          (fun z ↦ J z.2 (u k z)) (fun _ _ ↦ hJt _ _) fun z _ ↦ floer_eq_zero (hfl k z)
+          (fun z ↦ J z.2 (u k z)) (fun _ _ ↦ hJt _ _) fun z _ ↦
+            isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hfl k z)
     _ < ENNReal.ofReal δ := (ENNReal.ofReal_lt_ofReal_iff hδ).2 hk
 
 end Neck
@@ -411,7 +383,7 @@ one in time, and `J_t` almost complex structures of period one in `t`, tamed by 
 the charts of `M`, with every frozen structure `J_t` a smooth almost complex structure, and let
 `e : M → F` be an injective `C¹` map into a normed space.
 
-Let `u_k` be smooth Floer cylinders of period one in `t`, one loop of each having a cap, and
+Let `u_k` be `C²` Floer cylinders of period one in `t`, one loop of each having a cap, and
 `σ_k`, `σ'_k` shifts with `σ'_k - σ_k → ∞` at which the loops of `u_k` have the actions `b` and
 `b'`. Let the translates `u_k(· + σ_k, ·)` and `u_k(· + σ'_k, ·)` converge to `C²` Floer
 cylinders `g` and `g'` of finite energy, in the form of the compactness theorem
@@ -420,16 +392,7 @@ levels selected at regular action values
 (`exists_tendstoLocallyUniformly_comp_subseq_translates_of_isWeaklyExact`). If at most one action
 of a one-periodic orbit with a cap lies in `[b', b]`, then no energy is lost along the neck: for
 every `δ > 0` there is `R` such that the energy of `u_k` over `(σ_k + R, σ'_k - R) × [0, 1]` is
-less than `δ` for all large `k`.
-
-The actions of the loops of `g` converge, as `s → ∞`, to the action `a` of a capped orbit
-(`exists_tendsto_contractibleLoopAction_atTop_of_isWeaklyExact`), and `a ≤ b` since the action
-decreases from `A_H(g(0, ·)) = b`. If `a` were below `b'`, the loops of `u_k` at `σ_k + R` would
-have action below `b'` for a fixed `R` and all large `k`, which is impossible once
-`σ'_k ≥ σ_k + R`. Likewise the action `a'` at the start of `g'` is the action of a capped orbit in
-`[b', b]`, so `a = a'`, and
-`forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_tendsto_contractibleLoopAction`
-applies. -/
+less than `δ` for all large `k`. -/
 theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_isWeaklyExact
     [CompactSpace M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F}
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
@@ -439,7 +402,7 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_isWeaklyExac
     (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
     (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k))
+    {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 (u k))
     (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
     (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap)
@@ -473,17 +436,18 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_isWeaklyExac
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
         ENNReal.ofReal δ := by
   have hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H) := hH.of_le (by norm_num)
-  have hu₂ (k : ℕ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 (u k) := (hu k).of_le (by simp)
   set A : (ℝ → M) → ℝ := contractibleLoopAction ω.val H
   have hlev := exists_isCap_and_tendsto_contractibleLoopAction_add hωe hH.continuous
-    he.continuous he_inj hu₂ hper hcap hg hgper hconv hd
+    he.continuous he_inj hu hper hcap hg hgper hconv hd
   have hlev' := exists_isCap_and_tendsto_contractibleLoopAction_add hωe hH.continuous
-    he.continuous he_inj hu₂ hper hcap hg' hg'per hconv' hd'
-  have hanti (k : ℕ) := hω.antitone_contractibleLoopAction hωe hH₁ hJt (hu₂ k) (hper k) (hfl k)
+    he.continuous he_inj hu hper hcap hg' hg'per hconv' hd'
+  have hanti (k : ℕ) := hω.antitone_contractibleLoopAction hωe hH₁ hJt (hu k) (hper k) (hfl k)
     (hcap k)
   -- The levels are smooth and have the actions `b` and `b'` at `s = 0`.
-  have hgs := contMDiff_of_floer hω (n := ⊤) hH hJ (hg.of_le one_le_two) hgfl
-  have hg's := contMDiff_of_floer hω (n := ⊤) hH hJ (hg'.of_le one_le_two) hg'fl
+  have hgs := contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical hω (n := ⊤) hH hJ
+    (hg.of_le one_le_two) hgfl
+  have hg's := contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical hω (n := ⊤) hH hJ
+    (hg'.of_le one_le_two) hg'fl
   have hg0 : A (fun t ↦ g (0, t)) = b := tendsto_nhds_unique (hlev 0).2 (by simp [A, hb])
   have hg'0 : A (fun t ↦ g' (0, t)) = b' := tendsto_nhds_unique (hlev' 0).2 (by simp [A, hb'])
   -- The end action of `g` and the start action of `g'` are actions of capped orbits.
@@ -512,19 +476,16 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_isWeaklyExac
       (hσ.eventually_ge_atTop R)).exists
     exact (hb k ▸ hk).not_ge (hanti k (by linarith))
   exact forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_tendsto_contractibleLoopAction
-    hω hωe hH₁ hJt he.continuous he_inj hu₂ hper hfl hcap hσ hg hgper hconv hd hg' hg'per hconv'
+    hω hωe hH₁ hJt he.continuous he_inj hu hper hfl hcap hσ hg hgper hconv hd hg' hg'per hconv'
     hd' hga hga' (hspec ⟨ha, hb'a, hab⟩ ⟨ha', hb'a', ha'b⟩).le
 
 /-- **Consecutive levels of a breaking sequence meet.** Under the hypotheses of
 `forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_isWeaklyExact`, suppose moreover that
-all one-periodic orbits of `H` are isolated at `t = 0`, as nondegenerate orbits are, that `F` is
-finite-dimensional, and that `e` is an immersion for which `c ‖d e v‖² ≤ ω(v, J_t v)`. Then the end
-of the lower level `g` is the start of the upper level `g'`: for some loop `z` of `F`, the loops
-`e ∘ g(s, ·)` converge uniformly to `z` as `s → ∞`, and the loops `e ∘ g'(s, ·)` converge uniformly
-to `z` as `s → -∞`. This is
-`exists_tendstoUniformlyOn_atTop_and_tendstoUniformlyOn_atBot_of_floer_of_tendsto_sub_atTop`, whose
-hypothesis that no energy is lost along the neck is supplied by
-`forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_isWeaklyExact`. -/
+the `u_k` are `C³`, that all one-periodic orbits of `H` are isolated at `t = 0`, as nondegenerate
+orbits are, that `F` is finite-dimensional, and that `e` is an immersion for which
+`c ‖d e v‖² ≤ ω(v, J_t v)`. Then the end of the lower level `g` is the start of the upper level
+`g'`: for some loop `z` of `F`, the loops `e ∘ g(s, ·)` converge uniformly to `z` as `s → ∞`, and
+the loops `e ∘ g'(s, ·)` converge uniformly to `z` as `s → -∞`. -/
 theorem exists_tendstoUniformlyOn_atTop_and_tendstoUniformlyOn_atBot_of_isWeaklyExact
     [CompactSpace M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     {e : M → F} (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
@@ -539,7 +500,7 @@ theorem exists_tendstoUniformlyOn_atTop_and_tendstoUniformlyOn_atBot_of_isWeakly
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         x' 0 = y → x' = x)
-    {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k))
+    {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k))
     (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
     (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap)
@@ -571,16 +532,18 @@ theorem exists_tendstoUniformlyOn_atTop_and_tendstoUniformlyOn_atBot_of_isWeakly
       (univ ×ˢ Ico 0 1)) :
     ∃ z : ℝ → F, TendstoUniformlyOn (fun s t ↦ e (g (s, t))) z atTop (Icc 0 1) ∧
       TendstoUniformlyOn (fun s t ↦ e (g' (s, t))) z atBot (Icc 0 1) := by
+  -- The neck-matching theorem of `Breaking.lean`, with no energy lost along the neck by
+  -- `forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_isWeaklyExact`.
   have hreg (α : M) :=
     hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
       (n := 2) (hH.of_le (by norm_num)) (fun α ↦ (hJ α).of_le (by norm_num)) α
   refine exists_tendstoUniformlyOn_atTop_and_tendstoUniformlyOn_atBot_of_floer_of_tendsto_sub_atTop
     hω (hH.of_le (by norm_num)) hHper (fun α ↦ (hreg α).1) (fun α ↦ (hreg α).2) he he_inj hde hc
-    hJc hiso (fun k ↦ ((hu k).of_le (by simp)).contMDiffOn) (fun k s _ t ↦ hper k s t)
+    hJc hiso (fun k ↦ (hu k).contMDiffOn) (fun k s _ t ↦ hper k s t)
     (fun k z _ ↦ hfl k z) hσ
     (forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_isWeaklyExact hω hωe hH hHper hJ
-      hJper hJt hJ₀ he he_inj hu hper hfl hcap hσ hb hb' hspec hg hgper hconv hd hgfl hgint hg'
-      hg'per hconv' hd' hg'fl hg'int)
+      hJper hJt hJ₀ he he_inj (fun k ↦ (hu k).of_le (by norm_num)) hper hfl hcap hσ hb hb' hspec hg
+      hgper hconv hd hgfl hgint hg' hg'per hconv' hd' hg'fl hg'int)
     (.of_forall fun s t _ ↦ ?_) (.of_forall fun s t _ ↦ ?_)
   · simpa using (tendstoLocallyUniformlyOn_univ.2 hconv).tendsto_at (mem_univ (s, t))
   · simpa using (tendstoLocallyUniformlyOn_univ.2 hconv').tendsto_at (mem_univ (s, t))
