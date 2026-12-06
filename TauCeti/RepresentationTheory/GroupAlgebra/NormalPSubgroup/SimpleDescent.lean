@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.PGroupInvariants
 public import TauCeti.RepresentationTheory.OfModule
 public import TauCeti.RepresentationTheory.Quotient
-public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Induction.Restriction
 
 /-!
@@ -23,10 +22,11 @@ module, and inflating it back along the quotient map recovers the original modul
 
 ## Main results
 
-* `IsPGroup.isTrivial_comp_subtype_of_isPGroup`: a finite normal `p`-subgroup of `E` acts
+* `IsPGroup.isTrivial_comp_subtype_ofModule'`: a finite normal `p`-subgroup of `E` acts
   trivially on a simple `k[E]`-module.
-* `IsPGroup.isSimpleModule_asModule_ofQuotient`: given that trivial action, the descent of a
-  simple `k[E]`-module to `E ⧸ Q` is simple as a `k[E ⧸ Q]`-module.
+* `TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule'`: given that
+  trivial action, the descent of a simple `k[E]`-module to `E ⧸ Q` is simple as a
+  `k[E ⧸ Q]`-module.
 * `IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk'`: a simple
   `k[E]`-module descends to a simple `k[E ⧸ Q]`-module on the same carrier, linearly
   equivalent over `k[E]` to the inflation of the descent.
@@ -54,7 +54,7 @@ variable {k : Type u} [Field k] {E : Type v} [Group E] {p : ℕ} [Fact p.Prime] 
 normal `p`-subgroup of `E` and let `S` be a simple `k[E]`-module over a field `k` of
 characteristic `p`. Then the restriction of the representation read off `S` to `Q` is
 trivial. -/
-theorem IsPGroup.isTrivial_comp_subtype_of_isPGroup (hQ : IsPGroup p Q) [Q.Normal] [Finite Q]
+theorem IsPGroup.isTrivial_comp_subtype_ofModule' (hQ : IsPGroup p Q) [Q.Normal] [Finite Q]
     (S : Type w) [AddCommGroup S] [Module k S] [Module k[E] S] [IsScalarTower k k[E] S]
     [IsSimpleModule k[E] S] :
     Representation.IsTrivial
@@ -68,21 +68,6 @@ theorem IsPGroup.isTrivial_comp_subtype_of_isPGroup (hQ : IsPGroup p Q) [Q.Norma
     rw [htriv]
     exact Representation.isTrivial_def _ q⟩
 
-/-- **The descent of a simple module is simple.** Let `Q` be a normal subgroup of `E` acting
-trivially on a simple `k[E]`-module `S`. Then the descent of `S` to the quotient group
-`E ⧸ Q`, on the same carrier, is simple as a `k[E ⧸ Q]`-module. -/
-theorem IsPGroup.isSimpleModule_asModule_ofQuotient [Q.Normal] (S : Type w)
-    [AddCommGroup S] [Module k S] [Module k[E] S] [IsScalarTower k k[E] S]
-    [IsSimpleModule k[E] S]
-    [Representation.IsTrivial
-      ((Representation.ofModule' (k := k) (G := E) S).comp Q.subtype)] :
-    IsSimpleModule k[E ⧸ Q]
-      ((Representation.ofModule' (k := k) (G := E) S).ofQuotient Q).asModule := by
-  have hρ : (Representation.ofModule' (k := k) (G := E) S).IsIrreducible :=
-    (TauCeti.Representation.isIrreducible_ofModule'_iff S).mpr inferInstance
-  exact (Representation.irreducible_iff_isSimpleModule_asModule _).mp
-    ((Representation.isIrreducible_ofQuotient_iff _ Q).mpr hρ)
-
 /-- **A simple module descends through a normal `p`-subgroup.** Let `Q` be a finite normal
 `p`-subgroup of `E` and let `S` be a simple `k[E]`-module over a field `k` of characteristic
 `p`. Then `S`, on the same carrier, carries a representation of the quotient group `E ⧸ Q`
@@ -94,10 +79,11 @@ theorem IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk
     [Module k[E] S] [IsScalarTower k k[E] S] [IsSimpleModule k[E] S] :
     ∃ σ : Representation k (E ⧸ Q) S, IsSimpleModule k[E ⧸ Q] σ.asModule ∧
       Nonempty (S ≃ₗ[k[E]] Representation.asModule (σ.comp (QuotientGroup.mk' Q))) := by
-  have := IsPGroup.isTrivial_comp_subtype_of_isPGroup (k := k) (E := E) (p := p) (Q := Q)
+  have := IsPGroup.isTrivial_comp_subtype_ofModule' (k := k) (E := E) (p := p) (Q := Q)
     hQ S
   refine ⟨(Representation.ofModule' (k := k) (G := E) S).ofQuotient Q,
-    IsPGroup.isSimpleModule_asModule_ofQuotient (k := k) (E := E) (Q := Q) S, ⟨?_⟩⟩
+    TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule' (k := k) (G := E)
+      (Q := Q) S, ⟨?_⟩⟩
   rw [Representation.ofQuotient_comp_mk']
   exact (TauCeti.Representation.ofModule'AsModuleEquiv S).symm
 

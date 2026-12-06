@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.NormalPSubgroup.SimpleDescent
-public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.PGroup
+public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
+public import TauCeti.RepresentationTheory.AsModule
 
 /-!
 # The Grothendieck-group class of a simple module descending through a normal `p`-subgroup

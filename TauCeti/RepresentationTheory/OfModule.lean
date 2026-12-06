@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Character
 import TauCeti.LinearAlgebra.Trace.Pi
 import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.Induction.Restriction
 
 /-!
 # The representation carried by a `k[G]`-module
@@ -51,6 +52,8 @@ character of a direct sum of representations assembled as a `k[G]`-module.
   `k[G]`-module.
 * `TauCeti.Representation.isIrreducible_ofModule'_iff`: `ofModule' M` is irreducible exactly when
   `M` is simple.
+* `TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule'`: the descent of a
+  simple module to a quotient group is simple over the quotient group algebra.
 * `TauCeti.Representation.ofModuleEnd`: the action of `G` on a `k[G]`-module `M`, over
   `End_{k[G]}(M)`.
 * `TauCeti.Representation.ofModuleEnd_smul_mem`: the subrepresentations of `ofModuleEnd k G M`
@@ -235,6 +238,31 @@ theorem isIrreducible_ofModule'_iff :
   exact (ofModule'AsModuleEquiv M).isSimpleModule_iff
 
 end Field
+
+section QuotientDescent
+
+variable {k : Type*} [Field k] {G : Type*} [Group G]
+
+/-- **The descent of a simple module is simple.** Let `Q` be a normal subgroup of `G` acting
+trivially on a simple `k[G]`-module `M`. Then the descent of `M` to the quotient group
+`G ⧸ Q`, on the same carrier, is simple as a `k[G ⧸ Q]`-module. This is the quotient
+counterpart of `Representation.isIrreducible_ofModule'_iff`, proved through
+`Representation.isIrreducible_ofQuotient_iff`; it lives here rather than in
+`TauCeti.RepresentationTheory.Quotient` because that lemma's home,
+`TauCeti.RepresentationTheory.Induction.Restriction`, itself imports the quotient file. -/
+theorem isSimpleModule_asModule_ofQuotient_ofModule' {Q : Subgroup G} [Q.Normal]
+    (M : Type*) [AddCommGroup M] [Module k M] [Module k[G] M] [IsScalarTower k k[G] M]
+    [IsSimpleModule k[G] M]
+    [_root_.Representation.IsTrivial
+      ((_root_.Representation.ofModule' (k := k) (G := G) M).comp Q.subtype)] :
+    IsSimpleModule k[G ⧸ Q]
+      ((_root_.Representation.ofModule' (k := k) (G := G) M).ofQuotient Q).asModule := by
+  have hρ : (_root_.Representation.ofModule' (k := k) (G := G) M).IsIrreducible :=
+    (isIrreducible_ofModule'_iff M).mpr inferInstance
+  exact (_root_.Representation.irreducible_iff_isSimpleModule_asModule _).mp
+    ((_root_.Representation.isIrreducible_ofQuotient_iff _ Q).mpr hρ)
+
+end QuotientDescent
 
 section Character
 
