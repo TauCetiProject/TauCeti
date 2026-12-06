@@ -64,9 +64,9 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
   `PeriodPair.IsNormalizedPointed.deriv_translatedY`, and
   `PeriodPair.IsNormalizedPointed.deriv_translatedY_zero`: `x' = 2 y + a₁ x`,
   `x'² = x (4 x² + a₁² x + 4)`, `y' = 1 + 3 x² - a₁ y` for `z + t ∉ Λ`, and `y'(0) = 1`.
-* `PeriodPair.IsNormalizedPointed.translatedY_sq_add_mul_eq` and
+* `PeriodPair.IsNormalizedPointed.nonsingular_translated` and
   `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_add`: for `z + t ∉ Λ`,
-  `y(z)² + a₁ x(z) y(z) = x(z)³ + x(z)` and `φ_C(z + t) = (x(z), y(z))`.
+  `(x(z), y(z))` is nonsingular on `orderTwoForm a₁` and `φ_C(z + t) = (x(z), y(z))`.
 
 ## References
 
@@ -278,15 +278,6 @@ theorem deriv_translatedY_zero (h : L.IsNormalizedPointed t a₁) :
   rw [h.deriv_translatedY (by simpa using h.notMem), L.translatedX_zero,
     L.translatedY_zero a₁ h.two_mul_mem]
   ring
-
-/-- For `z + t ∉ Λ`, the translated coordinates `(x(z), y(z))` satisfy
-`y(z)² + a₁ x(z) y(z) = x(z)³ + x(z)`. -/
-theorem translatedY_sq_add_mul_eq (h : L.IsNormalizedPointed t a₁) {z : ℂ}
-    (hzt : z + t ∉ L.lattice) :
-    L.translatedY t a₁ z ^ 2 + a₁ * L.translatedX t z * L.translatedY t a₁ z =
-      L.translatedX t z ^ 3 + L.translatedX t z := by
-  have heq := (orderTwoForm_equation_iff a₁ _ _).mp (h.equation_orderTwoForm hzt)
-  simpa only [translatedX_apply, translatedY_apply] using heq
 
 /-- For `z + t ∉ Λ`, the translated point `(x(z), y(z))` is nonsingular on `orderTwoForm a₁`. -/
 theorem nonsingular_translated (h : L.IsNormalizedPointed t a₁) {z : ℂ} (hzt : z + t ∉ L.lattice) :
