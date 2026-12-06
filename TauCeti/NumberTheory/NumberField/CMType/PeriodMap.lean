@@ -24,7 +24,9 @@ restriction of its complex one, carrying `𝒥` to multiplication by `i`.
 `𝒥` squares to `-1` exactly when `J² = 1`; so a period map for `J` exists exactly when `J² = 1`,
 the space `V = Φ → n → ℂ` with the complex structure `𝒥` giving one. Transported through period
 maps, a real-linear map between the coordinate spaces is complex-linear exactly when it intertwines
-the period structures. The dimension of `V` is computed in
+the period structures. Scalars `c ∈ E`, acting by `φ(c)` in the coordinate `φ`, commute with the
+period structure, so multiplication by `c` carried through a period map is a complex-linear
+endomorphism of `V`, and a ring homomorphism in `c`. The dimension of `V` is computed in
 `TauCeti.NumberTheory.NumberField.CMType.Finrank`: for such a `V` it needs only the real-linear
 isomorphism `Q`, not the period-map equation.
 
@@ -34,6 +36,8 @@ isomorphism `Q`, not the period-map equation.
 * `TauCeti.CMType.matrixAction Φ z`: the action of `z ∈ Mₙ(E)` on `Φ → n → ℂ`.
 * `TauCeti.CMType.periodStructure Φ φ₀ J`: the complex-linear endomorphism `𝒥` of `Φ → n → ℂ`.
 * `TauCeti.CMType.IsPeriodMap Φ φ₀ J Q`: `Q ∘ 𝒥 = i • Q`.
+* `TauCeti.CMType.IsPeriodMap.scalarAction`: multiplication by `c ∈ E` on `V`, through a period
+  map.
 
 ## Main results
 
@@ -44,6 +48,8 @@ isomorphism `Q`, not the period-map equation.
   `Mₙ(E)` is multiplicative and extends its action on `Eⁿ`.
 * `TauCeti.CMType.matrixAction_periodStructure`: `z ∈ GL_n(E)` carries the period structure of
   `J` to that of `φ₀(z) J φ₀(z)⁻¹`.
+* `TauCeti.CMType.matrixAction_scalar_periodStructure`: scalar matrices commute with the period
+  structure.
 * `TauCeti.CMType.periodStructure_comp_self_eq_neg_id_iff`: `𝒥 ∘ 𝒥 = -1 ↔ J * J = 1`.
 * `TauCeti.CMType.IsPeriodMap.mul_self_eq_one`: a period map for `J` exists only if `J * J = 1`.
 * `TauCeti.CMType.exists_isPeriodMap`: for `J * J = 1` a period map for `J` exists.
@@ -55,7 +61,7 @@ isomorphism `Q`, not the period-map equation.
 * The folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207, file `Lib/Shimura/Uniformisation/AdelicFrames`
   (`New.Variety.IsPeriodMap`, `New.Variety.toRealVectors`, `New.Variety.realVecAction`,
-  `New.Variety.realVecAction_toRealVectors`).
+  `New.Variety.realVecAction_toRealVectors`, `New.Variety.IsPeriodMap.complexMul`).
 -/
 
 public section
@@ -225,6 +231,29 @@ theorem matrixAction_periodStructure [DecidableEq n] (z : GL n E) (J : Matrix n 
     simp [ConjAct.units_smul_def, Matrix.mulVec_smul, Matrix.mulVec_mulVec, Matrix.mul_assoc, hz]
   · simp [hφ, Matrix.mulVec_smul]
 
+/-- The scalar matrix `c ∈ E` acts on `Φ → n → ℂ` as the complex number `φ(c)` in the
+coordinate `φ`. -/
+theorem matrixAction_scalar_apply [DecidableEq n] (c : E) (y : Φ → n → ℂ) (φ : Φ) :
+    Φ.matrixAction (scalar n c) y φ = (φ : E →+* ℂ) c • y φ := by
+  ext i
+  simp [Matrix.mulVec_diagonal]
+
+/-- **Scalars commute with the period structure**: the scalar matrix `c ∈ E` acts on
+`Φ → n → ℂ` as the complex number `φ(c)` in the coordinate `φ`, which commutes with `i • J` and
+with `i`. -/
+theorem matrixAction_scalar_periodStructure [DecidableEq n] (c : E) (J : Matrix n n ℂ)
+    (y : Φ → n → ℂ) :
+    Φ.matrixAction (scalar n c) (Φ.periodStructure φ₀ J y) =
+      Φ.periodStructure φ₀ J (Φ.matrixAction (scalar n c) y) := by
+  funext φ
+  rw [matrixAction_scalar_apply]
+  by_cases hφ : φ = φ₀
+  · subst hφ
+    rw [periodStructure_apply_self, periodStructure_apply_self, matrixAction_scalar_apply,
+      Matrix.mulVec_smul, smul_comm]
+  · rw [periodStructure_apply_of_ne _ _ hφ, periodStructure_apply_of_ne _ _ hφ,
+      matrixAction_scalar_apply, smul_comm]
+
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [Module ℂ V]
 
 /-- A **period map for `J`**: a real-linear isomorphism `Q` from `Φ → n → ℂ` (for a CM field `E`,
@@ -292,5 +321,48 @@ theorem IsPeriodMap.exists_restrictScalars_eq_iff [IsScalarTower ℝ ℂ V] {J :
     obtain ⟨y, rfl⟩ := Q.surjective v
     rw [← hQ.map_periodStructure]
     simp [h, hQ'.map_periodStructure]
+
+variable [DecidableEq n] [IsScalarTower ℝ ℂ V] {J : Matrix n n ℂ} {Q : (Φ → n → ℂ) ≃ₗ[ℝ] V}
+
+/-- **Multiplication by `c ∈ E` on `V`**, carried through a period map `Q` for `J`: the map
+`Q ∘ c ∘ Q⁻¹`, where `c` acts on `Φ → n → ℂ` as the scalar matrix `c`, that is as `φ(c)` in the
+coordinate `φ` (for a CM field `E`, multiplication by `c` on `(E ⊗ ℝ)ⁿ`). It is complex linear, as
+scalars commute with the period structure (`TauCeti.CMType.matrixAction_scalar_periodStructure`),
+and it is a ring homomorphism in `c`. -/
+def IsPeriodMap.scalarAction (hQ : IsPeriodMap Φ φ₀ J Q) : E →+* Module.End ℂ V where
+  toFun c := LinearMap.complexOfMapISmul
+    (Q.toLinearMap ∘ₗ (Φ.matrixAction (scalar n c)).restrictScalars ℝ ∘ₗ Q.symm.toLinearMap)
+    fun v ↦ by
+      obtain ⟨y, rfl⟩ := Q.surjective v
+      simp [-Matrix.scalar_apply, ← hQ.map_periodStructure, matrixAction_scalar_periodStructure]
+  map_one' := by
+    ext v
+    simp [-Matrix.scalar_apply]
+  map_mul' c c' := by
+    ext v
+    simp [-Matrix.scalar_apply, matrixAction_mul_apply]
+  map_zero' := by
+    ext v
+    have h : Φ.matrixAction (0 : Matrix n n E) = 0 := by
+      ext y φ i
+      simp
+    simp [h]
+  map_add' c c' := by
+    ext v
+    have h : Φ.matrixAction (scalar n (c + c')) (Q.symm v) =
+        Φ.matrixAction (scalar n c) (Q.symm v) + Φ.matrixAction (scalar n c') (Q.symm v) := by
+      funext φ
+      rw [Pi.add_apply, matrixAction_scalar_apply, matrixAction_scalar_apply,
+        matrixAction_scalar_apply, map_add, add_smul]
+    simp only [LinearMap.add_apply, LinearMap.coe_complexOfMapISmul, LinearMap.coe_comp,
+      Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_restrictScalars]
+    rw [h, map_add]
+
+/-- Multiplication by `c ∈ E` on `V` corresponds under `Q` to the action of the scalar matrix `c`
+on `Φ → n → ℂ`. -/
+@[simp]
+theorem IsPeriodMap.scalarAction_apply (hQ : IsPeriodMap Φ φ₀ J Q) (c : E) (y : Φ → n → ℂ) :
+    hQ.scalarAction c (Q y) = Q (Φ.matrixAction (scalar n c) y) := by
+  simp [IsPeriodMap.scalarAction, -Matrix.scalar_apply]
 
 end TauCeti.CMType
