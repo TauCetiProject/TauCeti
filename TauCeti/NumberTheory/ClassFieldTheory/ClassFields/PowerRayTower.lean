@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Tower
 public import TauCeti.FieldTheory.Galois.DirectedComposita
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Tower
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Product
@@ -32,12 +33,14 @@ and under the Artin identifications it is the coordinatewise transition map of r
 
 * `TauCeti.ClassFieldTheory.rayTowerModulus p 𝔣 n`: the modulus `pⁿ 𝔣`.
 * `TauCeti.ClassFieldTheory.rayTowerField p 𝔣`: the ray class field `K(p^∞ 𝔣)`.
-* `TauCeti.ClassFieldTheory.rayTowerClassGroupLimit p 𝔣`: the inverse limit of the ray class
-  groups `Cl_{pⁿ 𝔣}`, as the subgroup of compatible families in their product.
+* `TauCeti.ClassFieldTheory.rayTowerClassGroupTower p 𝔣`: the tower of ray class groups
+  `Cl_{pⁿ 𝔣}` along `classMap`, whose `TauCeti.GroupTower.lim` is the inverse limit
+  `lim_n Cl_{pⁿ 𝔣}`.
 * `TauCeti.ClassFieldTheory.rayTowerArtinEquiv p 𝔣`: the Artin isomorphism
   `lim_n Cl_{pⁿ 𝔣} ≃* Gal(K(p^∞ 𝔣)/K)`.
-* `TauCeti.ClassFieldTheory.rayTowerClassGroupLimitMap h`: for `h : 𝔣 ∣ 𝔣'`, the transition map
-  `lim_n Cl_{pⁿ 𝔣'} →* lim_n Cl_{pⁿ 𝔣}`, compatible with identities and composition.
+* `TauCeti.ClassFieldTheory.rayTowerClassGroupTowerHom h`: for `h : 𝔣 ∣ 𝔣'`, the morphism of
+  towers given by `classMap` at every level, whose `TauCeti.GroupTower.Hom.limMap` is the
+  transition map `lim_n Cl_{pⁿ 𝔣'} →* lim_n Cl_{pⁿ 𝔣}`.
 
 ## Main results
 
@@ -85,6 +88,12 @@ theorem rayTowerModulus_def (𝔣 : Modulus K) (n : ℕ) :
 theorem rayTowerModulus_zero (𝔣 : Modulus K) : rayTowerModulus p 𝔣 0 = 𝔣 := by
   simp [rayTowerModulus_def]
 
+/-- The modulus `pⁿ⁺¹ 𝔣` is `(p) · pⁿ 𝔣`. -/
+theorem rayTowerModulus_succ (𝔣 : Modulus K) (n : ℕ) :
+    rayTowerModulus p 𝔣 (n + 1) = Modulus.spanNat K p * rayTowerModulus p 𝔣 n := by
+  ext <;> simp [rayTowerModulus_def, pow_succ', ← Ideal.span_singleton_mul_span_singleton,
+    mul_assoc]
+
 /-- `pᵐ 𝔣` divides `pⁿ 𝔣` for `m ≤ n`. -/
 theorem rayTowerModulus_dvd_rayTowerModulus (𝔣 : Modulus K) {m n : ℕ} (h : m ≤ n) :
     rayTowerModulus p 𝔣 m ∣ rayTowerModulus p 𝔣 n :=
@@ -131,11 +140,8 @@ theorem rayTowerField_le_iff {E : IntermediateField K (SeparableClosure K)} :
 /-- **`K(p^∞ 𝔣)` is the union of the `K(pⁿ 𝔣)`**: an element lies in it exactly when it lies in
 some `K(pⁿ 𝔣)`. -/
 theorem mem_rayTowerField_iff {x : SeparableClosure K} :
-    x ∈ rayTowerField p 𝔣 ↔ ∃ n, x ∈ rayClassField (rayTowerModulus p 𝔣 n) := by
-  rw [← SetLike.mem_coe, rayTowerField_def,
-    coe_iSup_of_directed (monotone_rayClassField_rayTowerModulus p 𝔣).directed_le,
-    Set.mem_iUnion]
-  rfl
+    x ∈ rayTowerField p 𝔣 ↔ ∃ n, x ∈ rayClassField (rayTowerModulus p 𝔣 n) :=
+  mem_iSup_of_directed (monotone_rayClassField_rayTowerModulus p 𝔣).directed_le
 
 /-- `K(p^∞ 𝔣)` grows with `𝔣`: if `𝔣 ∣ 𝔣'`, then `K(p^∞ 𝔣) ≤ K(p^∞ 𝔣')`. -/
 theorem rayTowerField_mono {𝔣 𝔣' : Modulus K} (h : 𝔣 ∣ 𝔣') :
@@ -170,46 +176,47 @@ theorem hasBasis_nhds_one_ker_restrictNormalHom_rayTowerField :
 
 /-! ### The Artin isomorphism with the inverse limit of ray class groups -/
 
-/-- **The inverse limit `lim_n Cl_{pⁿ 𝔣}` of ray class groups**: the families `(xₙ)` of ray classes
-modulo `pⁿ 𝔣` compatible under the transition maps, `classMap (xₙ) = xₘ` for `m ≤ n`, as a
-subgroup of the product of the ray class groups. -/
-def rayTowerClassGroupLimit : Subgroup (∀ n, RayClassGroup (rayTowerModulus p 𝔣 n)) where
-  carrier := {x | ∀ ⦃m n : ℕ⦄ (h : m ≤ n),
-    classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 h) (x n) = x m}
-  mul_mem' hx hy m n h := by simp [hx h, hy h]
-  one_mem' m n h := by simp
-  inv_mem' hx m n h := by simp [hx h]
+/-- **The tower of ray class groups** `Cl_𝔣 ← Cl_{p 𝔣} ← Cl_{p² 𝔣} ← ⋯` along the transition maps
+`classMap`. Its limit `(rayTowerClassGroupTower p 𝔣).lim` is the inverse limit `lim_n Cl_{pⁿ 𝔣}`. -/
+def rayTowerClassGroupTower : GroupTower fun n ↦ RayClassGroup (rayTowerModulus p 𝔣 n) :=
+  fun n ↦ classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 n.le_succ)
 
-theorem mem_rayTowerClassGroupLimit_iff {x : ∀ n, RayClassGroup (rayTowerModulus p 𝔣 n)} :
-    x ∈ rayTowerClassGroupLimit p 𝔣 ↔ ∀ ⦃m n : ℕ⦄ (h : m ≤ n),
-      classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 h) (x n) = x m :=
-  Iff.rfl
+@[simp]
+theorem rayTowerClassGroupTower_apply (n : ℕ) (x : RayClassGroup (rayTowerModulus p 𝔣 (n + 1))) :
+    rayTowerClassGroupTower p 𝔣 n x =
+      classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 n.le_succ) x :=
+  (rfl)
 
-/-- The coordinates of an element of `rayTowerClassGroupLimit p 𝔣` are compatible. -/
-theorem classMap_rayTowerClassGroupLimit (x : rayTowerClassGroupLimit p 𝔣) {m n : ℕ}
+/-- The coordinates of an element of the inverse limit `lim_n Cl_{pⁿ 𝔣}` are compatible along every
+`m ≤ n`, not only along consecutive indices. -/
+theorem classMap_rayTowerClassGroupTower_lim (x : (rayTowerClassGroupTower p 𝔣).lim) {m n : ℕ}
     (h : m ≤ n) :
-    classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 h) (x.val n) = x.val m :=
-  x.property h
+    classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 h) (x.val n) = x.val m := by
+  induction n, h using Nat.le_induction with
+  | base => exact classMap_refl_apply _ _
+  | succ n hmn ih =>
+    rw [← ih, ← (rayTowerClassGroupTower p 𝔣).map_coe_succ n x, rayTowerClassGroupTower_apply,
+      classMap_classMap]
 
 /-- Restriction from `K(p^∞ 𝔣)` to the ray class fields `K(pⁿ 𝔣)`, read in the ray class groups
 through the Artin isomorphisms, lands in the inverse limit. Its inverse is
 `rayTowerArtinEquiv p 𝔣`. -/
 private def toRayTowerClassGroupLimit :
-    Gal(rayTowerField p 𝔣/K) →* rayTowerClassGroupLimit p 𝔣 :=
-  MonoidHom.codRestrict
-    (MonoidHom.pi fun n ↦ ((rayClassArtinEquiv (rayTowerModulus p 𝔣 n)).symm.toMonoidHom).comp
+    Gal(rayTowerField p 𝔣/K) →* (rayTowerClassGroupTower p 𝔣).lim :=
+  (rayTowerClassGroupTower p 𝔣).lift
+    (fun n ↦ ((rayClassArtinEquiv (rayTowerModulus p 𝔣 n)).symm.toMonoidHom).comp
       (inclusion (rayClassField_le_rayTowerField p 𝔣 n)).restrictNormalHom)
-    _ fun σ m n h ↦ (rayClassArtinEquiv _).injective <| by
-      rw [MonoidHom.pi_apply, MonoidHom.pi_apply, ← restrictNormalHom_inclusion_rayClassArtinEquiv,
-        MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-        MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply,
-        restrictNormalHom_inclusion_restrictNormalHom_inclusion]
+    fun n σ ↦ (rayClassArtinEquiv _).injective <| by
+      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, rayTowerClassGroupTower_apply]
+      rw [← restrictNormalHom_inclusion_rayClassArtinEquiv]
+      simp only [MulEquiv.apply_symm_apply, restrictNormalHom_inclusion_restrictNormalHom_inclusion]
 
 private theorem rayClassArtinEquiv_toRayTowerClassGroupLimit (σ : Gal(rayTowerField p 𝔣/K))
     (n : ℕ) :
     rayClassArtinEquiv (rayTowerModulus p 𝔣 n) ((toRayTowerClassGroupLimit p 𝔣 σ).val n) =
-      (inclusion (rayClassField_le_rayTowerField p 𝔣 n)).restrictNormalHom σ :=
-  MulEquiv.apply_symm_apply _ _
+      (inclusion (rayClassField_le_rayTowerField p 𝔣 n)).restrictNormalHom σ := by
+  rw [toRayTowerClassGroupLimit, GroupTower.coe_lift_apply, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
 
 private theorem bijective_toRayTowerClassGroupLimit :
     Function.Bijective (toRayTowerClassGroupLimit p 𝔣) := by
@@ -222,7 +229,7 @@ private theorem bijective_toRayTowerClassGroupLimit :
     (monotone_rayClassField_rayTowerModulus p 𝔣)
     (σ := fun n ↦ rayClassArtinEquiv _ (x.val n)) fun m n h ↦ by
       rw [restrictNormalHom_inclusion_rayClassArtinEquiv
-        (rayTowerModulus_dvd_rayTowerModulus p 𝔣 h), classMap_rayTowerClassGroupLimit p 𝔣 x h]
+        (rayTowerModulus_dvd_rayTowerModulus p 𝔣 h), classMap_rayTowerClassGroupTower_lim p 𝔣 x h]
   refine ⟨σ, Subtype.ext (funext fun n ↦ (rayClassArtinEquiv _).injective ?_)⟩
   exact (rayClassArtinEquiv_toRayTowerClassGroupLimit p 𝔣 σ n).trans
     ((restrictNormalHomISupPi_apply _ σ n).symm.trans (congrFun hσ n))
@@ -232,17 +239,18 @@ class fields `K(pⁿ 𝔣)` identify the inverse limit `lim_n Cl_{pⁿ 𝔣}` of
 `Gal(K(p^∞ 𝔣)/K)`. The automorphism attached to a compatible family `x` restricts on each
 `K(pⁿ 𝔣)` to the Artin symbol of the `n`-th coordinate of `x`
 (`restrictNormalHom_rayTowerArtinEquiv`). -/
-def rayTowerArtinEquiv : rayTowerClassGroupLimit p 𝔣 ≃* Gal(rayTowerField p 𝔣/K) :=
+def rayTowerArtinEquiv : (rayTowerClassGroupTower p 𝔣).lim ≃* Gal(rayTowerField p 𝔣/K) :=
   (MulEquiv.ofBijective _ (bijective_toRayTowerClassGroupLimit p 𝔣)).symm
 
-private theorem toRayTowerClassGroupLimit_rayTowerArtinEquiv (x : rayTowerClassGroupLimit p 𝔣) :
+private theorem toRayTowerClassGroupLimit_rayTowerArtinEquiv
+    (x : (rayTowerClassGroupTower p 𝔣).lim) :
     toRayTowerClassGroupLimit p 𝔣 (rayTowerArtinEquiv p 𝔣 x) = x :=
   (MulEquiv.ofBijective _ (bijective_toRayTowerClassGroupLimit p 𝔣)).apply_symm_apply x
 
 /-- **The Artin isomorphism on restrictions**: the restriction of `rayTowerArtinEquiv p 𝔣 x` to
 `K(pⁿ 𝔣)` is `rayClassArtinEquiv (pⁿ 𝔣) xₙ`. -/
 @[simp]
-theorem restrictNormalHom_rayTowerArtinEquiv (x : rayTowerClassGroupLimit p 𝔣) (n : ℕ) :
+theorem restrictNormalHom_rayTowerArtinEquiv (x : (rayTowerClassGroupTower p 𝔣).lim) (n : ℕ) :
     (inclusion (rayClassField_le_rayTowerField p 𝔣 n)).restrictNormalHom
         (rayTowerArtinEquiv p 𝔣 x) =
       rayClassArtinEquiv (rayTowerModulus p 𝔣 n) (x.val n) := by
@@ -261,37 +269,19 @@ theorem rayTowerArtinEquiv_symm_apply (σ : Gal(rayTowerField p 𝔣/K)) (n : �
 
 variable {p 𝔣}
 
-/-- **The transition map of the inverse limits of ray class groups**: for `𝔣 ∣ 𝔣'`, the map
-`lim_n Cl_{pⁿ 𝔣'} →* lim_n Cl_{pⁿ 𝔣}` applying `classMap` coordinatewise. -/
-def rayTowerClassGroupLimitMap {𝔣' : Modulus K} (h : 𝔣 ∣ 𝔣') :
-    rayTowerClassGroupLimit p 𝔣' →* rayTowerClassGroupLimit p 𝔣 :=
-  MonoidHom.codRestrict
-    ((MonoidHom.pi fun n ↦ (classMap (rayTowerModulus_dvd_rayTowerModulus_of_dvd p h n)).comp
-      (Pi.evalMonoidHom _ n)).comp (rayTowerClassGroupLimit p 𝔣').subtype)
-    _ fun x m n hmn ↦ by
-      simp [← classMap_rayTowerClassGroupLimit p 𝔣' x hmn]
+/-- **The morphism of towers of ray class groups** for `𝔣 ∣ 𝔣'`: the transition maps
+`classMap : Cl_{pⁿ 𝔣'} →* Cl_{pⁿ 𝔣}` at every level. Its `GroupTower.Hom.limMap` is the transition
+map `lim_n Cl_{pⁿ 𝔣'} →* lim_n Cl_{pⁿ 𝔣}` of the inverse limits. -/
+def rayTowerClassGroupTowerHom {𝔣' : Modulus K} (h : 𝔣 ∣ 𝔣') :
+    GroupTower.Hom (rayTowerClassGroupTower p 𝔣') (rayTowerClassGroupTower p 𝔣) where
+  app n := classMap (rayTowerModulus_dvd_rayTowerModulus_of_dvd p h n)
+  comm n x := by simp
 
 @[simp]
-theorem rayTowerClassGroupLimitMap_apply {𝔣' : Modulus K} (h : 𝔣 ∣ 𝔣')
-    (x : rayTowerClassGroupLimit p 𝔣') (n : ℕ) :
-    (rayTowerClassGroupLimitMap h x).val n =
-      classMap (rayTowerModulus_dvd_rayTowerModulus_of_dvd p h n) (x.val n) :=
+theorem rayTowerClassGroupTowerHom_app {𝔣' : Modulus K} (h : 𝔣 ∣ 𝔣') (n : ℕ) :
+    (rayTowerClassGroupTowerHom (p := p) h).app n =
+      classMap (rayTowerModulus_dvd_rayTowerModulus_of_dvd p h n) :=
   (rfl)
-
-/-- The transition map of the inverse limits at `𝔣 ∣ 𝔣` is the identity. -/
-@[simp]
-theorem rayTowerClassGroupLimitMap_refl :
-    rayTowerClassGroupLimitMap (p := p) (Modulus.dvd_refl 𝔣) = MonoidHom.id _ := by
-  ext x n
-  simp
-
-/-- The transition maps of the inverse limits compose along `𝔣 ∣ 𝔣' ∣ 𝔣''`. -/
-theorem rayTowerClassGroupLimitMap_comp_rayTowerClassGroupLimitMap {𝔣' 𝔣'' : Modulus K}
-    (h₁ : 𝔣 ∣ 𝔣') (h₂ : 𝔣' ∣ 𝔣'') :
-    (rayTowerClassGroupLimitMap (p := p) h₁).comp (rayTowerClassGroupLimitMap h₂) =
-      rayTowerClassGroupLimitMap (Modulus.dvd_trans h₁ h₂) := by
-  ext x n
-  simp
 
 /-- **Restriction between the fields `K(p^∞ 𝔣)` is surjective**: for `𝔣 ∣ 𝔣'`, every automorphism
 of `K(p^∞ 𝔣)` is the restriction of one of `K(p^∞ 𝔣')`. -/
@@ -301,19 +291,21 @@ theorem restrictNormalHom_inclusion_rayTowerField_surjective {𝔣' : Modulus K}
 
 /-- **Restriction between the fields `K(p^∞ 𝔣)` is the transition map of ray class groups**: for
 `𝔣 ∣ 𝔣'`, restricting `rayTowerArtinEquiv p 𝔣' x` to `K(p^∞ 𝔣)` gives the automorphism attached
-to `rayTowerClassGroupLimitMap h x`. -/
+to the image of `x` under the transition map `(rayTowerClassGroupTowerHom h).limMap`. -/
+@[simp]
 theorem restrictNormalHom_inclusion_rayTowerArtinEquiv {𝔣' : Modulus K} (h : 𝔣 ∣ 𝔣')
-    (x : rayTowerClassGroupLimit p 𝔣') :
+    (x : (rayTowerClassGroupTower p 𝔣').lim) :
     (inclusion (rayTowerField_mono p h)).restrictNormalHom (rayTowerArtinEquiv p 𝔣' x) =
-      rayTowerArtinEquiv p 𝔣 (rayTowerClassGroupLimitMap h x) := by
+      rayTowerArtinEquiv p 𝔣 ((rayTowerClassGroupTowerHom h).limMap x) := by
   refine algEquiv_ext_rayTowerField p 𝔣 fun n ↦ ?_
   -- Both sides restrict on `K(pⁿ 𝔣)` to the Artin symbol of `classMap xₙ`; on the left, restrict
   -- through `K(pⁿ 𝔣')`.
   have hn : rayClassField (rayTowerModulus p 𝔣 n) ≤ rayClassField (rayTowerModulus p 𝔣' n) :=
     rayClassField_mono (rayTowerModulus_dvd_rayTowerModulus_of_dvd p h n)
   rw [restrictNormalHom_inclusion_restrictNormalHom_inclusion, restrictNormalHom_rayTowerArtinEquiv,
-    rayTowerClassGroupLimitMap_apply, ← restrictNormalHom_inclusion_rayClassArtinEquiv,
-    ← restrictNormalHom_rayTowerArtinEquiv, restrictNormalHom_inclusion_restrictNormalHom_inclusion
-      hn (rayClassField_le_rayTowerField p 𝔣' n)]
+    GroupTower.Hom.coe_limMap_apply, rayTowerClassGroupTowerHom_app,
+    ← restrictNormalHom_inclusion_rayClassArtinEquiv, ← restrictNormalHom_rayTowerArtinEquiv,
+    restrictNormalHom_inclusion_restrictNormalHom_inclusion hn
+      (rayClassField_le_rayTowerField p 𝔣' n)]
 
 end TauCeti.ClassFieldTheory

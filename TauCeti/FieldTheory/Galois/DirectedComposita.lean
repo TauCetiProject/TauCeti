@@ -24,6 +24,8 @@ tower of ray class fields, with the inverse limit of the Galois groups of its me
 
 ## Main results
 
+* `IntermediateField.mem_iSup_of_directed`: the compositum of a nonempty directed family is the
+  union of its members.
 * `IntermediateField.exists_restrictNormalHomISupPi_eq`: over a directed family, every family of
   automorphisms compatible under restriction is the restriction of an automorphism of the
   compositum.
@@ -34,8 +36,6 @@ tower of ray class fields, with the inverse limit of the Galois groups of its me
 * `IntermediateField.hasBasis_nhds_one_ker_restrictNormalHomISupPi`: for a directed family of
   finite-dimensional members, the kernels of restriction to the members form a basis of
   neighbourhoods of the identity, so that the Krull topology is the inverse-limit topology.
-* `IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion`: restriction along
-  inclusions of intermediate fields is transitive.
 -/
 
 public section
@@ -44,14 +44,12 @@ namespace IntermediateField
 
 variable {k Ω ι : Type*} [Field k] [Field Ω] [Algebra k Ω]
 
-/-- **Restriction along inclusions is transitive**: for normal subextensions `E ≤ F ≤ G` of
-`Ω / k`, restricting from `G` to `F` and then to `E` is restricting from `G` to `E`. -/
-theorem restrictNormalHom_inclusion_restrictNormalHom_inclusion {E F G : IntermediateField k Ω}
-    [Normal k E] [Normal k F] (hEF : E ≤ F) (hFG : F ≤ G) (σ : Gal(G/k)) :
-    (inclusion hEF).restrictNormalHom ((inclusion hFG).restrictNormalHom σ) =
-      (inclusion (hEF.trans hFG)).restrictNormalHom σ := by
-  rw [AlgHom.restrictNormalHom_restrictNormalHom]
-  congr 2
+/-- An element lies in the compositum of a nonempty directed family of intermediate fields
+exactly when it lies in one of its members. -/
+theorem mem_iSup_of_directed [Nonempty ι] {K : ι → IntermediateField k Ω}
+    (dir : Directed (· ≤ ·) K) {x : Ω} : x ∈ ⨆ i, K i ↔ ∃ i, x ∈ K i := by
+  rw [← SetLike.mem_coe, coe_iSup_of_directed dir, Set.mem_iUnion]
+  simp
 
 variable {K : ι → IntermediateField k Ω} [∀ i, Normal k (K i)]
 
@@ -87,7 +85,7 @@ theorem exists_restrictNormalHomISupPi_eq (dir : Directed (· ≤ ·) K) {σ : �
   let F := Subalgebra.iSupLift (fun i ↦ (K i).toSubalgebra) hdir f hf (⨆ i, K i).toSubalgebra
     (toSubalgebra_iSup_of_directed dir).le
   have hF (x : ↥(⨆ i, K i)) : F x ∈ (⨆ i, K i).toSubalgebra := by
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (by rw [← coe_iSup_of_directed dir]; exact x.property)
+    obtain ⟨i, hi⟩ := (mem_iSup_of_directed dir).mp x.property
     have hFx : F x = f i ⟨x, hi⟩ :=
       Subalgebra.iSupLift_of_mem (fun i ↦ (K i).toSubalgebra) (dir := hdir) (hf := hf) x hi
     rw [hFx]
@@ -153,8 +151,7 @@ theorem hasBasis_nhds_one_ker_restrictNormalHomISupPi [Nonempty ι] [∀ i, Fini
     exact ⟨l, fun x hx ↦ hmono hil hx, fun x hx ↦ hmono hjl hx⟩
   have hle : Subalgebra.toSubmodule E.toSubalgebra ≤
       sSup (Set.range fun i ↦ Subalgebra.toSubmodule (R i).toSubalgebra) := fun x _ ↦ by
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp
-      (by rw [← coe_iSup_of_directed dir]; exact x.property : (x : Ω) ∈ ⋃ i, (K i : Set Ω))
+    obtain ⟨i, hi⟩ := (mem_iSup_of_directed dir).mp x.property
     rw [sSup_range]
     exact Submodule.mem_iSup_of_mem i ⟨⟨x, hi⟩, rfl⟩
   obtain ⟨_, ⟨j, rfl⟩, hj⟩ := (isCompactElement_iff_le_of_directed_sSup_le _).mp hcomp _

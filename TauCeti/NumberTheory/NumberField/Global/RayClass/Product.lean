@@ -27,6 +27,10 @@ Iwasawa theory.
   by its factors, and is monotone in both of them.
 * `Modulus.one_mul`, `Modulus.mul_one`, `Modulus.mul_comm`, `Modulus.mul_assoc`: the trivial
   modulus is a unit for the product, which is commutative and associative.
+* `Modulus.support_mul`, `Modulus.exponent_mul`: a product has the union of the supports and the
+  sum of the exponents.
+* `Modulus.ofIdeal_mul_ofIdeal`, `Modulus.spanNat_mul`: the product of purely finite moduli is
+  the modulus of the product ideal.
 -/
 
 public section
@@ -87,6 +91,30 @@ theorem mul_comm (m n : Modulus K) : m * n = n * m := by
 /-- The product of moduli is associative. -/
 theorem mul_assoc (m n p : Modulus K) : m * n * p = m * (n * p) := by
   ext <;> simp [_root_.mul_assoc, Finset.union_assoc]
+
+/-- The finite support of a product of moduli is the union of the supports. -/
+@[simp] theorem support_mul (m n : Modulus K) : (m * n).support = m.support ∪ n.support := by
+  ext v
+  rw [mem_support_iff, mul_finitePart, Finset.mem_union, mem_support_iff, mem_support_iff]
+  exact v.prime.dvd_mul
+
+/-- At every finite place, the exponent in a product of moduli is the sum of the two exponents. -/
+@[simp] theorem exponent_mul (m n : Modulus K) (v : IsDedekindDomain.HeightOneSpectrum (𝓞 K)) :
+    (m * n).exponent v = m.exponent v + n.exponent v := by
+  rw [exponent_def, exponent_def, exponent_def, mul_finitePart, ← Associates.mk_mul_mk,
+    Associates.count_mul (Associates.mk_ne_zero.mpr m.finitePart_ne_bot)
+      (Associates.mk_ne_zero.mpr n.finitePart_ne_bot) v.associates_irreducible]
+
+/-- The product of purely finite moduli is the purely finite modulus of the product ideal. -/
+theorem ofIdeal_mul_ofIdeal {I J : Ideal (𝓞 K)} (hI : I ≠ ⊥) (hJ : J ≠ ⊥) :
+    ofIdeal I hI * ofIdeal J hJ =
+      ofIdeal (I * J) (Ideal.mul_eq_bot.not.mpr (by simp [hI, hJ])) := by
+  ext <;> simp
+
+/-- The modulus `(a b)` is the product of the moduli `(a)` and `(b)`. -/
+theorem spanNat_mul (a b : ℕ) [NeZero a] [NeZero b] :
+    spanNat K (a * b) = spanNat K a * spanNat K b := by
+  ext <;> simp [Ideal.span_singleton_mul_span_singleton]
 
 end Modulus
 
