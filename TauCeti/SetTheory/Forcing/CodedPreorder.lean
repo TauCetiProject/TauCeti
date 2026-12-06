@@ -31,10 +31,11 @@ the decoded assertion holds of the condition type. This is proved for being a pr
 for downward directedness and filters, for compatibility of two conditions, for antichains of
 pairwise incompatible conditions, for predensity, and for regular cuts, the elements of the
 regular-open completion. In particular a set of conditions coded in `M` that `M` regards as dense
-is dense, and conversely, and similarly for filters, antichains and regular cuts. The formulas
-defining the pseudocomplement of a set of conditions and the union and intersection of the regular
-cuts in a set are the codes of the Boolean operations of the regular-open completion computed in
-`M`.
+is dense, and conversely, and similarly for filters, antichains and regular cuts. Further formulas
+code the pseudocomplement of a set of conditions and the union and the intersection of the regular
+cuts in a set, from which `M` computes the Boolean operations of the regular-open completion: the
+complement of a regular cut is its pseudocomplement, and the join of regular cuts is the double
+pseudocomplement of their union.
 Genericity over `M` quantifies over the dense sets coded in `M`; by these results, which coded sets
 are dense can be decided either inside `M` or in the condition type.
 
@@ -390,10 +391,10 @@ theorem realize_predenseFormula (hM : M.IsTransitive) (A : M) :
     hM.exists_mem_and_iff_exists_mem P.carrier.prop, Cond.forall_mem_carrier_iff,
     Cond.exists_mem_carrier_iff, mem_decode, Cond.le_def]
 
-/-- The formula saying that the conditions in `X` (variable `2`) are closed under the passage
-from a condition to its strengthenings: a condition belongs to `X` as soon as each of its
-strengthenings has a strengthening in `X`. -/
-def closedFormula : Language.set.Formula (Fin 3) :=
+/-- The formula saying that `X` (variable `2`) contains every condition each of whose
+strengthenings has a strengthening in `X`: for a lower set `X`, its double pseudocomplement `Xᶜᶜ` is
+contained in `X`. -/
+def complComplSubsetFormula : Language.set.Formula (Fin 3) :=
   ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 0)) ⟹
     (∀' (mem.boundedFormula₂ &1 (var (Sum.inl 0)) ⟹
       BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 0, Sum.inl 1] set.pairMemFormula ⟹
@@ -402,12 +403,12 @@ def closedFormula : Language.set.Formula (Fin 3) :=
           mem.boundedFormula₂ &2 (var (Sum.inl 2))))) ⟹
       mem.boundedFormula₂ &0 (var (Sum.inl 2)))
 
-/-- In a transitive set, the conditions coded by `X` are closed in the sense of the set exactly
-when every condition each of whose strengthenings has a strengthening in `X` belongs to `X`. -/
-theorem realize_closedFormula (hM : M.IsTransitive) (X : M) :
-    closedFormula.Realize ![P.carrier, P.rel, X] ↔
+/-- In a transitive set, the formula `complComplSubsetFormula` holds of `X` exactly when every
+condition each of whose strengthenings has a strengthening in `X` belongs to `X`. -/
+theorem realize_complComplSubsetFormula (hM : M.IsTransitive) (X : M) :
+    complComplSubsetFormula.Realize ![P.carrier, P.rel, X] ↔
       ∀ p, (∀ q ≤ p, ∃ r ≤ q, r ∈ P.decode X) → p ∈ P.decode X := by
-  rw [closedFormula, Formula.Realize]
+  rw [complComplSubsetFormula, Formula.Realize]
   simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
     hM.exists_mem_and_iff_exists_mem P.carrier.prop, Cond.forall_mem_carrier_iff,
     Cond.exists_mem_carrier_iff, mem_decode, Cond.le_def]
@@ -416,7 +417,7 @@ theorem realize_closedFormula (hM : M.IsTransitive) (X : M) :
 containing every condition each of whose strengthenings has a strengthening in it. Regular cuts
 are the elements of the regular-open completion of the order. -/
 def regularFormula : Language.set.Formula (Fin 3) :=
-  lowerFormula ⊓ closedFormula
+  lowerFormula ⊓ complComplSubsetFormula
 
 /-- **Absoluteness of regular cuts**: in a transitive set, the conditions coded by `X` form a
 regular cut in the sense of the set exactly when they form a lower set containing every condition
@@ -424,7 +425,8 @@ each of whose strengthenings has a strengthening in it. -/
 theorem realize_regularFormula (hM : M.IsTransitive) (X : M) :
     regularFormula.Realize ![P.carrier, P.rel, X] ↔ IsLowerSet (P.decode X) ∧
       ∀ p, (∀ q ≤ p, ∃ r ≤ q, r ∈ P.decode X) → p ∈ P.decode X := by
-  rw [regularFormula, Formula.realize_inf, realize_lowerFormula hM, realize_closedFormula hM]
+  rw [regularFormula, Formula.realize_inf, realize_lowerFormula hM,
+    realize_complComplSubsetFormula hM]
 
 /-- The formula saying that no strengthening of the condition `p` (variable `3`) is in `X`
 (variable `2`). For a lower set `X`, it defines the pseudocomplement of `X` in the frame of lower
@@ -443,6 +445,14 @@ theorem realize_complFormula (hM : M.IsTransitive) (X : M) (p : P.Cond) :
   simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
     Cond.forall_mem_carrier_iff, mem_decode, Cond.le_def]
 
+/-- The relabelling of `regularFormula` used by `memSUnionRegularFormula` and
+`memSInterRegularFormula` evaluates it at the first two parameters and the bound member of `F`. -/
+private theorem elim_comp_regularFormulaRelabel (v : Fin 4 → M) (X : M) :
+    Sum.elim v ![X] ∘ ![Sum.inl 0, Sum.inl 1, Sum.inr 0] = ![v 0, v 1, X] := by
+  funext i
+  match i with
+  | 0 | 1 | 2 => rfl
+
 /-- The formula saying that the condition `p` (variable `3`) belongs to some member of `F`
 (variable `2`) that is a regular cut: in a ground, `p` lies in the union of the regular cuts in
 `F`. -/
@@ -457,14 +467,8 @@ theorem realize_memSUnionRegularFormula (hM : M.IsTransitive) (F : M) (p : P.Con
     memSUnionRegularFormula.Realize ![P.carrier, P.rel, F, ⟨p.val, p.val_mem hM⟩] ↔
       ∃ X : M, (X : ZFSet.{u}) ∈ (F : ZFSet.{u}) ∧
         regularFormula.Realize ![P.carrier, P.rel, X] ∧ p ∈ P.decode X := by
-  -- The relabelled regular-cut formula is evaluated at the parameters and the bound member of `F`.
-  have hv (X : M) : Sum.elim ![P.carrier, P.rel, F, ⟨p.val, p.val_mem hM⟩] ![X] ∘
-      ![Sum.inl 0, Sum.inl 1, Sum.inr 0] = ![P.carrier, P.rel, X] := by
-    funext i
-    match i with
-    | 0 | 1 | 2 => rfl
   rw [memSUnionRegularFormula, Formula.Realize]
-  simp_realize [hv, mem_decode]
+  simp_realize [elim_comp_regularFormulaRelabel, mem_decode]
 
 /-- The formula saying that the condition `p` (variable `3`) belongs to every member of `F`
 (variable `2`) that is a regular cut: in a ground, `p` lies in the intersection of the regular
@@ -480,14 +484,8 @@ theorem realize_memSInterRegularFormula (hM : M.IsTransitive) (F : M) (p : P.Con
     memSInterRegularFormula.Realize ![P.carrier, P.rel, F, ⟨p.val, p.val_mem hM⟩] ↔
       ∀ X : M, (X : ZFSet.{u}) ∈ (F : ZFSet.{u}) →
         regularFormula.Realize ![P.carrier, P.rel, X] → p ∈ P.decode X := by
-  -- The relabelled regular-cut formula is evaluated at the parameters and the bound member of `F`.
-  have hv (X : M) : Sum.elim ![P.carrier, P.rel, F, ⟨p.val, p.val_mem hM⟩] ![X] ∘
-      ![Sum.inl 0, Sum.inl 1, Sum.inr 0] = ![P.carrier, P.rel, X] := by
-    funext i
-    match i with
-    | 0 | 1 | 2 => rfl
   rw [memSInterRegularFormula, Formula.Realize]
-  simp_realize [hv, mem_decode]
+  simp_realize [elim_comp_regularFormulaRelabel, mem_decode]
 
 end Formulas
 
