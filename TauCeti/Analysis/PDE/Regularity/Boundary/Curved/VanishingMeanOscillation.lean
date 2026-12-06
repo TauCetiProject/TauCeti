@@ -5,13 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp
+public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
+public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
+import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp.Coefficients
+import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp.Flattening
 import TauCeti.Analysis.PDE.Regularity.Boundary.VanishingMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ehrling
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
+import TauCeti.Analysis.Sobolev.W1p.Shear
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
@@ -170,15 +175,15 @@ private theorem exists_eqOn_pullbackPrincipal_and_forall_setAverage_le (hν : �
             (2 * (1 + K) ^ 2 * (1 + K) ^ (n + 1) + 2 * |Lam| * (1 + K)) * δ := by
   have hK1 : (0 : ℝ) < 1 + K := by positivity
   have hmp := measurePreserving_shearAlong (ν := ν) volume hγ.continuous.measurable hγν
-  obtain ⟨b, hbeq, hbm, hbbd, hbA⟩ := exists_eqOn_pullbackPrincipal_and_norm_sub_le hν hγ hγν hK
-    (Ω := ⊤) (H := ⊤) (by simp) (by simpa using hmp) ha.restrict (fun x _ => hbd x)
+  obtain ⟨b, hbeq, hbm, hbbd, hbA⟩ := exists_eqOn_pullbackPrincipal_and_norm_sub_le hν.le hγ hγν hK
+    (Ω := univ) (H := univ) (subset_univ _) (by simpa using hmp) ha.restrict (fun x _ => hbd x)
     measurableSet_ball hδ hγs
   refine ⟨b, hbeq, by simpa using hbm, fun y => hbbd y (by simp), fun c r hr hrr₀ => ?_⟩
   -- Freeze `a` on the ball about `Φ c` of radius `(1 + K) r ≤ r₀`, which contains `Φ(B(c, r))`.
   obtain ⟨A, hA, havg⟩ := hosc (shearAlong γ ν c) ((1 + K) * r) (by positivity)
     (by rwa [le_div_iff₀ hK1, mul_comm] at hrr₀)
-  obtain ⟨hA', havg'⟩ := uniformlyEllipticOn_pullbackPrincipal_and_setAverage_le_of_shearAlong hν
-    hγ hγν hK (Ω := univ) (H := univ) (δ := δ) preimage_univ MeasurableSet.univ ha.restrict
+  obtain ⟨hA', havg'⟩ := uniformlyEllipticOn_pullbackPrincipal_and_setAverage_le_of_shearAlong hν.le
+    hγ hγν hK (Ω := univ) (H := univ) (δ := δ) preimage_univ.ge MeasurableSet.univ ha.restrict
     (fun x _ => hbd x) hbA hr
     (by rw [inter_univ]; linarith [measureReal_nonneg (μ := volume) (s := ball c r)]) hA
     (by rw [inter_univ]; exact havg)
@@ -208,8 +213,8 @@ private theorem memLp_value_and_memLp_gradient_of_shearAlong (hν : ‖ν‖ = 1
     (by
       filter_upwards [ae_restrict_of_ae_restrict_of_subset ht hv_val] with y hy
       rw [hy, one_mul])
-  obtain ⟨hgp', -⟩ := memLp_gradient_and_eLpNorm_le_of_shearAlong hν.le hγ hγν hK hS ht htS hv_grad
-    hgp
+  obtain ⟨hgp', -⟩ := W1p.memLp_gradient_and_eLpNorm_le_of_shearAlong hν.le hγ hγν hK hS ht htS
+    hv_grad hgp
   exact ⟨hvp', hgp'⟩
 
 /-- **The flattened local problem.** Let `u ∈ H¹(Ω)` solve `-div(a ∇u) = -div G` weakly in `Ω`,
@@ -245,7 +250,7 @@ private theorem exists_w1p_energyFormH1_eq_and_memLp_of_shearAlong (hν : ‖ν�
       eLpNorm (W1p.gradient v) 2 (volume.restrict t) ≤ ENNReal.ofReal (1 + K) *
         eLpNorm (W1p.gradient u) 2 (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ)) := by
   obtain ⟨v, hv_val, hv_grad, hv_eq, -, hG'p, hG', hgv₂⟩ :=
-    exists_w1p_value_gradient_and_energyFormH1_eq_of_shearAlong hν hγ hγν hK hU' ht hp
+    exists_w1p_value_gradient_and_energyFormH1_eq_of_shearAlong hν.le hγ hγν hK hU' ht hp
       (abs_nonneg Lam) ha.restrict (fun x _ => (hbd x).trans (le_abs_self Lam)) hu hGp
   obtain ⟨hvp', hgp'⟩ := memLp_value_and_memLp_gradient_of_shearAlong hν hγ hγν hK
     (Ω.isOpen.measurableSet.inter measurableSet_ball) hU' ht hv_val hv_grad hvp hgp
@@ -330,7 +335,8 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
     (Ω.isOpen.inter isOpen_ball).preimage (differentiable_shearAlong hγd).continuous⟩
   let H : Opens E := ⟨{y | 0 < ⟪y, ν⟫_ℝ}, isOpen_lt continuous_const (by fun_prop)⟩
   have hU'H : (U' : Set E) ∩ ball y₀ (2 * R) = (H : Set E) ∩ ball y₀ (2 * R) :=
-    preimage_shearAlong_inter_ball_inter_ball_eq hν hγd hγν hK hΩ (by linarith)
+    preimage_shearAlong_inter_ball_inter_ball_eq hν
+      (lipschitzWith_of_norm_hasFDerivAt_le (fun x ↦ (hγd x).hasFDerivAt) hK) hγν hΩ (by linarith)
   -- The coefficient `b`: the transformed coefficient on `Φ⁻¹(B(x₀, ρ)) ⊇ U'`, of small mean
   -- oscillation below the radius `r₀ / (1 + K)`.
   obtain ⟨b, hbeq, hbm, hbbd, hbosc⟩ := exists_eqOn_pullbackPrincipal_and_forall_setAverage_le hν
@@ -347,10 +353,10 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
     (fun h => by simp [h] at hν) (fun _ => Iff.rfl) (by simp [y₀, real_inner_shearAlong hν, hx₀])
     hR ((le_div_iff₀ (by positivity)).2 (h4R.trans_le hρr₀))
     hU'H v (pullbackDrift (shearAlong γ ν) G) hvb
-    (fun χ hχ hχc hχs => exists_w1p0_value_ae_eq_mul_of_shearAlong hν hγd hγν hK hρ rfl hu0 hv_val
-      h2R.le hχ hχc hχs) hvp' hgp' hG'p
+    (fun χ hχ hχc hχs => exists_w1p0_value_ae_eq_mul_of_shearAlong hν.le hγd hγν hK hρ rfl hu0
+      hv_val h2R.le hχ hχc hχs) hvp' hgp' hG'p
   -- Back to `Ω`, on `B(x₀, θρ)` with `(1 + K) θρ = R / 2`.
-  have hX := eLpNorm_gradient_inter_ball_le_of_shearAlong hν hγd hγν hK (U' := U') rfl
+  have hX := eLpNorm_gradient_inter_ball_le_of_shearAlong hν.le hγd hγν hK (U' := U') rfl
     (s := R / 2) hθ1 (hθR.trans_eq (by rw [one_div, inv_mul_eq_div])) hv_grad p
   -- The norms carried back, with the volume factor of `B(y₀, R)`.
   exact Internal.le_mul_add_mul_of_le_ball_div hc₄1 hρ x₀ y₀ hX hmain hG' hgv₂

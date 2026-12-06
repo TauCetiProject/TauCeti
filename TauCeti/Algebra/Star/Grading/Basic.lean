@@ -25,7 +25,8 @@ conjugation `a ↦ u a u` by a self-adjoint unitary `u`.
 ## Main declarations
 
 * `TauCeti.StarGrading A`: a grading, an involutive `⋆`-automorphism, coerced to functions through
-  `EquivLike`, `AlgEquivClass` and `StarRingEquivClass` instances; `StarGrading.trivial`.
+  `EquivLike`, `AlgEquivClass` and `StarRingEquivClass` instances; `StarGrading.trivial`, and
+  `StarGrading.op`, the grading of `Aᵐᵒᵖ` induced by a grading of `A`.
 * `TauCeti.StarGrading.even`, `odd`: the even `⋆`-subalgebra and the odd subspace, with the parity
   rules `mul_mem_even_of_mem_odd`, `mul_mem_odd_of_mem_even_of_mem_odd`,
   `mul_mem_odd_of_mem_odd_of_mem_even`, `star_mem_odd`.
@@ -97,6 +98,23 @@ def trivial : StarGrading A where
   apply_apply' _ := rfl
 
 @[simp] theorem trivial_apply (a : A) : trivial A a = a := (rfl)
+
+/-- The grading `op a ↦ op (γ a)` of `Aᵐᵒᵖ`, the coefficient algebra of right `A`-modules. -/
+def op : StarGrading Aᵐᵒᵖ where
+  toStarAlgEquiv :=
+    { toFun a := MulOpposite.op (γ (MulOpposite.unop a))
+      invFun a := MulOpposite.op (γ (MulOpposite.unop a))
+      left_inv a := by simp
+      right_inv a := by simp
+      map_mul' a b := by simp
+      map_add' a b := by simp
+      map_smul' c a := by simp
+      map_star' a := by rw [MulOpposite.unop_star, map_star, MulOpposite.op_star] }
+  apply_apply' a := by simp
+
+@[simp] theorem op_apply (a : Aᵐᵒᵖ) : γ.op a = MulOpposite.op (γ (MulOpposite.unop a)) := (rfl)
+
+@[simp] theorem op_trivial : (trivial A).op = trivial Aᵐᵒᵖ := ext fun _ ↦ by simp
 
 /-! ### Even and odd elements -/
 

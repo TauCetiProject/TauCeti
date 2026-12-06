@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import TauCeti.Analysis.Normed.Operator.Restrict
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.Basic
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Bounded bilinear maps of Sobolev sections from pointwise products

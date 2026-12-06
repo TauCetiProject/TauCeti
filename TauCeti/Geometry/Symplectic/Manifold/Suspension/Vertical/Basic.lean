@@ -285,6 +285,18 @@ noncomputable def verticalTorusChernNumber (hσ : SmoothForm.mpullback φ φ.con
     (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp))
     (nondegenerate_restrict_bilinFormAt_fiberForm h) G u
 
+/-- The vertical Chern number is the first Chern number of the symplectic distribution
+`(V_Y, σ_v)` on tori. -/
+theorem verticalTorusChernNumber_def (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
+    (h : σ.IsNondegenerate) (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [FiniteDimensional ℂ G] [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)]
+    (u : C(Fin 2 → unitInterval, SmoothMappingTorus φ)) :
+    verticalTorusChernNumber hσ h G u =
+      SmoothTwoForm.restrictTorusChernNumber (fiberForm φ σ hσ)
+        (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp))
+        (nondegenerate_restrict_bilinFormAt_fiberForm h) G u :=
+  (rfl)
+
 /-- **The vertical Chern number is that of every tame structure.** On a map `u` of the torus into
 the mapping torus, the vertical Chern number is the torus clutching number of `J.Fiber` for every
 continuous complex structure `J` on `V_Y = ker dp` tamed by the fiber form on every fibre, with

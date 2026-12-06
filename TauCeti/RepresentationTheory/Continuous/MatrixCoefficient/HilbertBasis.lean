@@ -20,13 +20,16 @@ these functions of `g` behave like the entries of an infinite matrix:
 
 * the **addition theorem** `D_{mn}(gh) = ∑ₖ D_{mk}(g) D_{kn}(h)`, with absolute convergence
   (`hasSum_matrixElement_mul`, `summable_norm_matrixElement_mul`);
-* `D_{mn}(1) = δ_{mn}` (`matrixElement_one`) and, for unitary `U`,
+* `D_{mn}(1) = δ_{mn}` (`matrixElement_one`), for the trivial representation
+  `D_{mn}(g) = δ_{mn}` (`matrixElement_trivial`), and, for unitary `U`,
   `D_{mn}(g⁻¹) = conj D_{nm}(g)` (`IsUnitary.matrixElement_inv`);
 * the column sums `∑ₖ conj D_{km}(g) D_{kn}(g) = ⟪U g (e m), U g (e n)⟫`
   (`hasSum_conj_matrixElement_mul_matrixElement`), and the **unitarity relations**: `U` is
   unitary exactly when the columns of its matrix are orthonormal,
-  `∑ₖ conj D_{km}(g) D_{kn}(g) = δ_{mn}` (`isUnitary_iff_hasSum_matrixElement`), and then the
-  rows are orthonormal too (`IsUnitary.hasSum_matrixElement_mul_conj_matrixElement`);
+  `∑ₖ conj D_{km}(g) D_{kn}(g) = δ_{mn}` (`isUnitary_iff_hasSum_matrixElement`), each column
+  then has `∑ₘ ‖D_{mn}(g)‖² = 1` (`IsUnitary.hasSum_norm_sq_matrixElement`), and the rows are
+  orthonormal too (`IsUnitary.hasSum_matrixElement_mul_conj_matrixElement`); unitarity can be
+  tested on the basis vectors (`isUnitary_iff_inner_map_map_hilbertBasis`);
 * the action on coordinates and the **change of basis**: `⟪w, U g v⟫` is the iterated sum
   `∑ⱼ ⟪w, e j⟫ ∑ₖ D_{jk}(g) ⟪e k, v⟫`, each sum absolutely convergent
   (`hasSum_inner_mul_tsum_matrixElement_mul_inner`). For `v = e' m` and `w = e' m'` in a second
@@ -42,6 +45,10 @@ forces `H` to be complete (`HilbertBasis.completeSpace`), so the statements carr
 
 The matrix elements are the functions whose identities, for the models of `SU(1, 1)` and other
 noncompact groups on spaces of functions, become identities between special functions.
+
+The theorems `matrixElement_trivial` and `IsUnitary.hasSum_norm_sq_matrixElement` are adapted
+from lean-SFVK (<https://github.com/bjbraams/lean-SFVK>), file
+`SFVKMathlib/RepresentationTheory/Continuous/MatrixElement.lean`.
 
 ## References
 
@@ -96,6 +103,12 @@ theorem matrixElement_one [DecidableEq ι] (U : ContRepresentation 𝕜 G H)
     matrixElement U e m n 1 = if m = n then 1 else 0 := by
   rw [matrixElement_def, map_one, one_apply_eq_self]
   exact orthonormal_iff_ite.mp e.orthonormal m n
+
+/-- For the trivial representation every matrix is the identity matrix: `D_{mn}(g) = δ_{mn}`. -/
+@[simp]
+theorem matrixElement_trivial [DecidableEq ι] (e : HilbertBasis ι 𝕜 H) (m n : ι) (g : G) :
+    matrixElement (trivial 𝕜 G H) e m n g = if m = n then 1 else 0 := by
+  simpa only [matrixElement_def, trivial_apply] using orthonormal_iff_ite.mp e.orthonormal m n
 
 /-- A row `k ↦ D_{mk}(g)` of the matrix of `U g` is the coordinate sequence `k ↦ ⟪x, e k⟫` of a
 vector `x`, namely the image of `e m` under the adjoint of `U g`. -/
@@ -176,6 +189,23 @@ theorem IsUnitary.hasSum_conj_matrixElement_mul_matrixElement [DecidableEq ι]
   simpa only [hU.inner_map_map, orthonormal_iff_ite.mp e.orthonormal m n] using
     ContRepresentation.hasSum_conj_matrixElement_mul_matrixElement U e g m n
 
+/-- For a unitary representation every column of the matrix of `U g` is a unit vector:
+`∑ₘ ‖D_{mn}(g)‖² = 1`. -/
+theorem IsUnitary.hasSum_norm_sq_matrixElement {U : ContRepresentation 𝕜 G H}
+    (hU : U.IsUnitary) (e : HilbertBasis ι 𝕜 H) (n : ι) (g : G) :
+    HasSum (fun m ↦ ‖matrixElement U e m n g‖ ^ 2) 1 := by
+  simpa only [matrixElement_def, hU.norm_map, e.orthonormal.norm_eq_one, one_pow] using
+    e.hasSum_norm_inner_sq (U g (e n))
+
+/-- A representation is unitary exactly when it preserves the inner products of the vectors of a
+Hilbert basis. -/
+theorem isUnitary_iff_inner_map_map_hilbertBasis (U : ContRepresentation 𝕜 G H)
+    (e : HilbertBasis ι 𝕜 H) :
+    U.IsUnitary ↔ ∀ g m n, ⟪U g (e m), U g (e n)⟫_𝕜 = ⟪e m, e n⟫_𝕜 := by
+  refine ⟨fun hU g m n ↦ hU.inner_map_map g (e m) (e n), fun h ↦ ?_⟩
+  exact (isUnitary_iff_norm_map U).mpr fun g ↦
+    (LinearMap.norm_map_iff_inner_map_map (U g)).mpr (e.inner_map_map_of_inner_map_map (U g) (h g))
+
 /-- **Unitarity relations.** A representation is unitary exactly when the columns of its matrix in
 a Hilbert basis are orthonormal: `∑ₖ conj D_{km}(g) D_{kn}(g) = δ_{mn}` for all `g`, `m`, `n`. -/
 theorem isUnitary_iff_hasSum_matrixElement [DecidableEq ι] (U : ContRepresentation 𝕜 G H)
@@ -183,8 +213,7 @@ theorem isUnitary_iff_hasSum_matrixElement [DecidableEq ι] (U : ContRepresentat
     U.IsUnitary ↔ ∀ g m n, HasSum (fun k ↦ conj (matrixElement U e k m g) *
       matrixElement U e k n g) (if m = n then 1 else 0) := by
   refine ⟨fun hU g m n ↦ hU.hasSum_conj_matrixElement_mul_matrixElement e g m n, fun h ↦ ?_⟩
-  refine (isUnitary_iff_norm_map U).mpr fun g ↦ (LinearMap.norm_map_iff_inner_map_map (U g)).mpr ?_
-  refine e.inner_map_map_of_inner_map_map (U g) fun m n ↦ ?_
+  refine (isUnitary_iff_inner_map_map_hilbertBasis U e).mpr fun g m n ↦ ?_
   rw [orthonormal_iff_ite.mp e.orthonormal m n]
   exact (hasSum_conj_matrixElement_mul_matrixElement U e g m n).unique (h g m n)
 

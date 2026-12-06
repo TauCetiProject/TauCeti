@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.LinearAlgebra.Lagrange
+
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
 
 /-!
@@ -24,8 +27,13 @@ exactness of interpolatory quadrature rules on polynomials of degree `< #s`.
 ## Main results
 
 * `Polynomial.integral_eval_eq_sum`: the integral of `p.eval` in terms of the coefficients of `p`.
+* `Polynomial.integral_eval_mul_eval_derivative`: the integral of a polynomial times its derivative.
 * `Lagrange.integral_eval_eq_sum_mul_integral_basis`: the integral of `p.eval` in terms of the
   values of `p` at the nodes and the integrals of the Lagrange basis polynomials.
+
+The identity `Polynomial.integral_eval_mul_eval_derivative` is adapted from
+`integral_eval_mul_derivative` in `NASC/TimeDependentGalerkin/DiscontinuousTime.lean` of
+`https://github.com/bjbraams/lean-NASC`.
 -/
 
 public section
@@ -42,6 +50,14 @@ theorem integral_eval_eq_sum (p : ℝ[X]) (a b : ℝ) :
   rw [intervalIntegral.integral_finsetSum fun i _ ↦
     ((continuous_pow i).const_mul _).intervalIntegrable _ _]
   exact sum_congr rfl fun i _ ↦ by rw [intervalIntegral.integral_const_mul, integral_pow]
+
+/-- `∫ₐᵇ W W' = (W(b)² - W(a)²) / 2` for a real polynomial `W`. -/
+theorem integral_eval_mul_eval_derivative (W : ℝ[X]) (a b : ℝ) :
+    ∫ t in a..b, W.eval t * W.derivative.eval t = (W.eval b ^ 2 - W.eval a ^ 2) / 2 := by
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun t ↦ W.eval t ^ 2 / 2)
+    (fun x _ ↦ by convert ((W.hasDerivAt x).pow 2).div_const 2 using 1; ring)
+    ((by fun_prop : Continuous fun t ↦ W.eval t * W.derivative.eval t).intervalIntegrable a b)]
+  ring
 
 end Polynomial
 

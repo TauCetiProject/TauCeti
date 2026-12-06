@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder.CompPositiveOrder
+import TauCeti.Analysis.Holder.Inverse
+import TauCeti.Geometry.Manifold.ContMDiff.Defs
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Hölder diffeomorphisms
@@ -19,7 +22,17 @@ They come with the identity `HolderDiffeomorph.refl` (for `α ≤ 1`), the inver
 `HolderDiffeomorph.symm`, and, for `1 ≤ k` and `α ≤ 1`, the composite `HolderDiffeomorph.trans`,
 which uses the composition of `C^{k,α}` maps `TauCeti.ContMDiffHolder.comp`. For `k = 0` and
 `0 < α < 1` the composite of two `α`-Hölder maps is in general only `α²`-Hölder, so no `trans` is
-defined there. Every `C^n` diffeomorphism with `k + 1 ≤ n` (for instance a smooth one) is a
+defined there.
+
+For `1 ≤ k` and `α ≤ 1`, the inverse of a `C^k` diffeomorphism that is `C^{k,α}` is `C^{k,α}`
+(`Diffeomorph.contMDiffHolder_symm`, pointwise `Diffeomorph.contMDiffHolderAt_symm`), so such a
+diffeomorphism is a `C^{k,α}` diffeomorphism (`TauCeti.HolderDiffeomorph.ofContMDiffHolder`). In the
+preferred charts the representatives of `f` and `f⁻¹` are mutually inverse between a relative ball
+`t` of `Set.range J` and its preimage inside a relative ball of `Set.range I`, and the Euclidean
+estimate `ContDiffOn.exists_holderOnWith_iteratedFDerivWithin_of_invOn` applies within these sets,
+at boundary and corner points alike.
+
+Every `C^n` diffeomorphism with `k + 1 ≤ n` (for instance a smooth one) is a
 `C^{k,α}` diffeomorphism for `α ≤ 1` (`Diffeomorph.toHolderDiffeomorph`). Under `Fact (1 ≤ k)`
 and `Fact (α ≤ 1)`, the `C^{k,α}` self-diffeomorphisms of `M` form a group
 (`HolderDiffeomorph.instGroup`), with `f * g = g.trans f` as for `Diffeomorph`.
@@ -27,7 +40,7 @@ and `Fact (α ≤ 1)`, the `C^{k,α}` self-diffeomorphisms of `M` form a group
 
 public noncomputable section
 
-open scoped ContDiff Manifold NNReal
+open scoped ContDiff Manifold NNReal Topology
 
 namespace TauCeti
 
@@ -257,6 +270,95 @@ instance instGroup : Group (HolderDiffeomorph I I M M k α) where
 end Group
 
 end HolderDiffeomorph
+
+/-! ### Hölder regularity of the inverse -/
+
+/-- **The inverse of a `C^{k,α}` diffeomorphism.** For `1 ≤ k` and `α ≤ 1`, if a `C^k`
+diffeomorphism `f` is `C^{k,α}` at `f.symm y`, then its inverse is `C^{k,α}` at `y`. Boundary and
+corners are allowed. -/
+theorem _root_.Diffeomorph.contMDiffHolderAt_symm (f : M ≃ₘ^k⟮I, J⟯ N) (hk : 1 ≤ k)
+    (hα : α ≤ 1) {y : N} (hf : ContMDiffHolderAt I J k α f (f.symm y)) :
+    ContMDiffHolderAt J I k α f.symm y := by
+  obtain ⟨-, r, hr, C, hdom, hFd, hFH⟩ := contMDiffHolderAt_iff.1 hf
+  simp only [writtenInExtChartAt, Diffeomorph.apply_symm_apply] at hdom hFd hFH
+  -- The representatives `F` of `f` at `x` and `G` of `f.symm` at `y`, in the same pair of charts.
+  set φ := extChartAt I (f.symm y)
+  set ψ := extChartAt J y
+  set F := ψ ∘ f ∘ φ.symm
+  set G : E' → E := writtenInExtChartAt J I y f.symm
+  set S := Set.range I ∩ Metric.ball (φ (f.symm y)) r
+  obtain ⟨R, hR, hGdom, hGd⟩ := (f.symm.contMDiff y).exists_contDiffOn_chartBall (by simp)
+  have hw : ψ y ∈ Set.range J := extChartAt_target_subset_range y (mem_extChartAt_target y)
+  have hGw : G (ψ y) = φ (f.symm y) := by simp [G, writtenInExtChartAt, ψ, φ]
+  obtain ⟨δ, hδ, hGδ⟩ := Metric.continuousWithinAt_iff.1
+    (hGd.continuousOn (ψ y) ⟨hw, Metric.mem_ball_self hR⟩) r hr
+  -- On the relative ball `t` around `ψ y`, `F` and `G` are mutually inverse between `s` and `t`.
+  set t := Set.range J ∩ Metric.ball (ψ y) (min R δ)
+  have htR : t ⊆ Set.range J ∩ Metric.ball (ψ y) R :=
+    Set.inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
+  have hGS : Set.MapsTo G t S := fun w hw' ↦
+    ⟨extChartAt_target_subset_range (f.symm y) (φ.map_source (hGdom (htR hw')).2), by
+      rw [Metric.mem_ball, ← hGw]
+      exact hGδ (htR hw') (lt_of_lt_of_le (Metric.mem_ball.1 hw'.2) (min_le_right _ _))⟩
+  have hFG (w : E') (hw' : w ∈ t) : F (G w) = w := by
+    simp only [F, G, writtenInExtChartAt, Function.comp_apply]
+    rw [φ.left_inv (hGdom (htR hw')).2, f.apply_symm_apply, ψ.right_inv (hGdom (htR hw')).1]
+  have hGF (z : E) (hz : z ∈ S) : G (F z) = z := by
+    simp only [F, G, writtenInExtChartAt, Function.comp_apply]
+    rw [ψ.left_inv (hdom hz).2, f.symm_apply_apply, φ.right_inv (hdom hz).1]
+  set s := S ∩ F ⁻¹' t
+  have hsS (z : E) (hz : z ∈ s) : F ⁻¹' t ∈ 𝓝[S] z := by
+    filter_upwards [(hFd.continuousOn z hz.1).preimage_mem_nhdsWithin
+      (Metric.isOpen_ball.mem_nhds hz.2.2), self_mem_nhdsWithin] with z' h₁ h₂
+    exact ⟨extChartAt_target_subset_range y (ψ.map_source (hdom h₂).2), h₁⟩
+  have hus : UniqueDiffOn ℝ s := fun z hz ↦
+    ((I.uniqueDiffOn.inter Metric.isOpen_ball) z hz.1).mono_nhds
+      (nhdsWithin_le_of_mem (Filter.inter_mem self_mem_nhdsWithin (hsS z hz)))
+  have hFH' : HolderOnWith C α (iteratedFDerivWithin ℝ k F s) s :=
+    (hFH.mono Set.inter_subset_left).congr fun z hz ↦ (iteratedFDerivWithin_inter' (hsS z hz)).symm
+  obtain ⟨ρ, hρ, L, hL⟩ := (hGd.mono htR).exists_holderOnWith_iteratedFDerivWithin_of_invOn
+    (hFd.mono Set.inter_subset_left) hk hα hus (J.uniqueDiffOn.inter Metric.isOpen_ball)
+    (J.convex_range.inter (convex_ball _ _)) (fun z hz ↦ hz.2)
+    (fun w hw' ↦ ⟨hGS hw', by rw [Set.mem_preimage, hFG w hw']; exact hw'⟩)
+    ⟨fun z hz ↦ hGF z hz.1, fun w hw' ↦ hFG w hw'⟩ ⟨hw, Metric.mem_ball_self (lt_min hR hδ)⟩
+    self_mem_nhdsWithin hFH'
+  -- Shrink to a relative ball inside both `t` and the ball where the Hölder bound holds.
+  have hut : Set.range J ∩ Metric.ball (ψ y) (min (min R δ) ρ) ⊆ t :=
+    Set.inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
+  exact contMDiffHolderAt_iff.2 ⟨f.symm.continuous.continuousAt, min (min R δ) ρ,
+    lt_min (lt_min hR hδ) hρ, L, fun w hw' ↦ hGdom (htR (hut hw')), (hGd.mono htR).mono hut,
+    holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_left _ _) (hGd.mono htR)
+      (hL.mono fun a ha ↦ ⟨hut ha, Metric.ball_subset_ball (min_le_right _ _) ha.2⟩)⟩
+
+/-- **The inverse of a `C^{k,α}` diffeomorphism.** For `1 ≤ k` and `α ≤ 1`, the inverse of a `C^k`
+diffeomorphism that is `C^{k,α}` is `C^{k,α}`. -/
+theorem _root_.Diffeomorph.contMDiffHolder_symm (f : M ≃ₘ^k⟮I, J⟯ N) (hk : 1 ≤ k) (hα : α ≤ 1)
+    (hf : ContMDiffHolder I J k α f) : ContMDiffHolder J I k α f.symm :=
+  contMDiffHolder_iff.2 fun y ↦ f.contMDiffHolderAt_symm hk hα (contMDiffHolder_iff.1 hf (f.symm y))
+
+/-- A `C^k` diffeomorphism that is `C^{k,α}` is a `C^{k,α}` diffeomorphism, for `1 ≤ k` and
+`α ≤ 1`: its inverse is `C^{k,α}` by `Diffeomorph.contMDiffHolder_symm`. -/
+def HolderDiffeomorph.ofContMDiffHolder (f : M ≃ₘ^k⟮I, J⟯ N) (hk : 1 ≤ k) (hα : α ≤ 1)
+    (hf : ContMDiffHolder I J k α f) : HolderDiffeomorph I J M N k α where
+  toDiffeomorph := f
+  contMDiffHolder_toFun := hf
+  contMDiffHolder_invFun := f.contMDiffHolder_symm hk hα hf
+
+/-- The `C^{k,α}` diffeomorphism built from a `C^{k,α}` diffeomorphism is the same map. -/
+@[simp] theorem HolderDiffeomorph.coe_ofContMDiffHolder (f : M ≃ₘ^k⟮I, J⟯ N) (hk : 1 ≤ k)
+    (hα : α ≤ 1) (hf : ContMDiffHolder I J k α f) :
+    ⇑(HolderDiffeomorph.ofContMDiffHolder f hk hα hf) = f := (rfl)
+
+/-- The underlying diffeomorphism of `HolderDiffeomorph.ofContMDiffHolder f` is `f`. -/
+@[simp] theorem HolderDiffeomorph.ofContMDiffHolder_toDiffeomorph (f : M ≃ₘ^k⟮I, J⟯ N)
+    (hk : 1 ≤ k) (hα : α ≤ 1) (hf : ContMDiffHolder I J k α f) :
+    (HolderDiffeomorph.ofContMDiffHolder f hk hα hf).toDiffeomorph = f := (rfl)
+
+/-- The inverse of `HolderDiffeomorph.ofContMDiffHolder f` is built from the inverse of `f`. -/
+@[simp] theorem HolderDiffeomorph.ofContMDiffHolder_symm (f : M ≃ₘ^k⟮I, J⟯ N) (hk : 1 ≤ k)
+    (hα : α ≤ 1) (hf : ContMDiffHolder I J k α f) :
+    (HolderDiffeomorph.ofContMDiffHolder f hk hα hf).symm =
+      HolderDiffeomorph.ofContMDiffHolder f.symm hk hα (f.contMDiffHolder_symm hk hα hf) := (rfl)
 
 /-- A `C^n` diffeomorphism with `k + 1 ≤ n` is a `C^{k,α}` diffeomorphism for every `α ≤ 1`. -/
 def _root_.Diffeomorph.toHolderDiffeomorph {n : WithTop ℕ∞} (e : M ≃ₘ^n⟮I, J⟯ N)

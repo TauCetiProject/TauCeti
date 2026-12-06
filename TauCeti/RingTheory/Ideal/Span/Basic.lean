@@ -32,6 +32,8 @@ a ring homomorphism out of `O` with kernel `ϖ O` vanishes at `x` exactly when `
   any ring `R`.
 * `Ideal.neZero_span_singleton_natCast`: `Ideal.span {(n : R)}` is nonzero for `n ≠ 0` in a
   characteristic-zero semiring, as an instance.
+* `Ideal.span_singleton_natCast_le_of_dvd`: divisibility `m ∣ n` in `ℕ` induces
+  `Ideal.span {(n : R)} ≤ Ideal.span {(m : R)}` in any commutative semiring `R`.
 * `Ideal.eq_of_forall_mul_eq_of_span_eq_top`: if `T` generates the unit ideal and `s x = t x` for
   every `x ∈ T`, then `s = t`.
 * `Ideal.span_range_subtypeNeLift_one_eq_top`: extending a family by `1` at one index generates the
@@ -66,6 +68,11 @@ instance search, e.g. for the ring of integers of a number field. -/
 instance neZero_span_singleton_natCast {R : Type*} [Semiring R] [CharZero R] (n : ℕ)
     [NeZero n] : NeZero (Ideal.span {(n : R)}) :=
   ⟨span_singleton_natCast_ne_bot (NeZero.ne n)⟩
+
+/-- Divisibility `m ∣ n` in `ℕ` induces the principal ideal inclusion `n R ≤ m R`. -/
+theorem span_singleton_natCast_le_of_dvd {R : Type*} [CommSemiring R] {m n : ℕ} (h : m ∣ n) :
+    span {(n : R)} ≤ span {(m : R)} :=
+  span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast h)
 
 /-- In a commutative semiring, an element is determined by its products with the elements of a set
 generating the unit ideal: if `s * x = t * x` for every `x ∈ T` and `Ideal.span T = ⊤`, then

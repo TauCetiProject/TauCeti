@@ -53,6 +53,8 @@ weights.
   submodule of a finite product is the product of its coordinate submodules.
 * `Submodule.piEquiv`: `Submodule.pi Set.univ p ≃ₗ ∀ i, p i`, the `Pi` analogue of
   `Submodule.prodEquiv`.
+* `Submodule.finrank_pi_univ`: the dimension of `Submodule.pi Set.univ p` is the sum of the
+  dimensions of the submodules `p i`.
 * `Submodule.span_image_map_pi_bot`: over a finite index type, the families vanishing on `J` with
   coefficients in `S` are spanned by the coordinatewise images under a ring map `R →+* S` of
   those with coefficients in `R`.
@@ -106,6 +108,8 @@ weights.
 * `LinearMap.sum_finrank_add_finrank_ker_of_surjective`: rank–nullity for a surjection from a
   finite-dimensional space onto a finite dependent product, whose factors are then finite
   (`LinearMap.finite_of_surjective_pi`).
+* `LinearMap.finrank_range_const`: over a nonempty index type, the constant tuples form a
+  submodule of the same dimension as `M`.
 * `TauCeti.exists_isRegular_single_sub_single_sub`: an ordered difference of standard coordinate
   vectors on two different coordinates and any other ordered difference differ regularly at some
   coordinate.
@@ -211,6 +215,14 @@ public theorem coe_piEquiv_symm_apply {R ι : Type*} [Semiring R] {M : ι → Ty
     [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (p : ∀ i, Submodule R (M i))
     (x : ∀ i, p i) : ((piEquiv p).symm x : ∀ i, M i) = fun i ↦ (x i : M i) :=
   (rfl)
+
+/-- The dimension of the submodule of a finite product cut out by a submodule of each factor is
+the sum of the dimensions of these submodules. -/
+public theorem finrank_pi_univ {R ι : Type*} [Semiring R] [StrongRankCondition R] [Fintype ι]
+    {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (p : ∀ i, Submodule R (M i))
+    [∀ i, Module.Free R (p i)] [∀ i, Module.Finite R (p i)] :
+    Module.finrank R (pi Set.univ p) = ∑ i, Module.finrank R (p i) :=
+  (piEquiv p).finrank_eq.trans (Module.finrank_pi_fintype R)
 
 /-- Disjoint index sets give disjoint submodules of the families vanishing outside them: a family
 vanishing outside `s` and outside `t`, for `s` and `t` disjoint, is zero. -/
@@ -661,6 +673,13 @@ public theorem sum_finrank_add_finrank_ker_of_surjective {K M ι : Type*} [Divis
   have := finite_of_surjective_pi Φ hΦ
   rw [← Module.finrank_pi_fintype, ← finrank_top K, ← range_eq_top.2 hΦ]
   exact finrank_range_add_finrank_ker Φ
+
+/-- Over a nonempty index type, the constant tuples in `ι → M` form a submodule of the same
+dimension as `M`. -/
+public theorem finrank_range_const (R M ι : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
+    [Nonempty ι] :
+    Module.finrank R (range (LinearMap.const : M →ₗ[R] ι → M)) = Module.finrank R M :=
+  finrank_range_of_inj (Function.const_injective (α := ι) (β := M))
 
 /-- For a linear map `A` on `Fin 2 → K`, the value at `Pi.single 1 1` is the difference of the
 values at `1` and at `Pi.single 0 1`, since `1 = Pi.single 0 1 + Pi.single 1 1`. -/

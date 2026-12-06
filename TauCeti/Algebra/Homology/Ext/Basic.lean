@@ -28,9 +28,10 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   first class has degree zero, complementing Mathlib's `comp_assoc_of_second_deg_zero` and
   `comp_assoc_of_third_deg_zero`, and `CategoryTheory.Abelian.Ext.precomp_mk₀_comp`: precomposition
   with the class of a composite is the composite of the precompositions;
-* in degree zero, composition with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under
-  `CategoryTheory.Abelian.Ext.addEquiv₀` to composition with `f`
-  (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`);
+* in degree zero, `CategoryTheory.Abelian.Ext.addEquiv₀` is left inverse to
+  `CategoryTheory.Abelian.Ext.mk₀` (`CategoryTheory.Abelian.Ext.addEquiv₀_mk₀`), and composition
+  with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under `CategoryTheory.Abelian.Ext.addEquiv₀`
+  to composition with `f` (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`);
 * the vanishing of `Extⁿ(X, Y)` when either of the two objects is a zero object, and its transport
   along an isomorphism of the first argument (`TauCeti.ext_eq_zero_of_iso`);
 * precomposition with a morphism that factors through a projective object kills `Extⁿ⁺¹`
@@ -392,6 +393,11 @@ end TauCeti
 namespace CategoryTheory.Abelian.Ext
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
+
+/-- `Ext.addEquiv₀` is left inverse to `Ext.mk₀`. -/
+@[simp]
+theorem addEquiv₀_mk₀ {X Y : C} (f : X ⟶ Y) : addEquiv₀ (mk₀ f) = f := by
+  rw [← addEquiv₀_symm_apply, AddEquiv.apply_symm_apply]
 
 /-- `Ext.mk₀` takes differences of morphisms to differences. -/
 @[simp]

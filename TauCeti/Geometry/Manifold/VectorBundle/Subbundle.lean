@@ -605,7 +605,7 @@ theorem _root_.Bundle.Trivialization.exists_isSubbundleFrameOn_map_symmₗ {r : 
     (fun y _ k ↦ LinearMap.mem_range_self _ _) hr hx₀ hY₀
   -- Read through `e`, a `C^n` family of vectors of `F` is a `C^n` family of sections.
   have hX (k : Fin r) : CMDiff[U₀] n (T% (fun y ↦ e.symm y (Y y k))) :=
-    e.contMDiffOn_section_symm hU₀ hU₀e (hA.clm_apply contMDiffOn_const)
+    e.contMDiffOn_section_symm hU₀e (hA.clm_apply contMDiffOn_const)
   refine ⟨U, hUU₀, hU, hx₀U, fun k y ↦ e.symm y (Y y k),
     ⟨fun k ↦ (hX k).continuousOn.mono hUU₀, fun {y} hy ↦ ?_, fun {y} hy ↦ ?_⟩,
     fun k ↦ (hX k).mono hUU₀⟩
@@ -661,7 +661,7 @@ theorem hasLocalContMDiffSubbundleFrames_of_contMDiff_totalSpace_range {r : ℕ}
   -- Apply `P` to the sections of `E₁` with constant coordinates `u k` in `e₁`.
   let Y : Fin r → Π x, E₂ x := fun k x ↦ P x (e₁.symm x (e₁ ⟨x₀, u k⟩).2)
   have hY (k : Fin r) : CMDiff[e₁.baseSet] n (T% (Y k)) :=
-    hP.comp_contMDiffOn (e₁.contMDiffOn_section_symm e₁.open_baseSet subset_rfl contMDiffOn_const)
+    hP.comp_contMDiffOn (e₁.contMDiffOn_section_symm subset_rfl contMDiffOn_const)
   -- Read through `e₂`, the frame stays a basis of `V` near `x₀`.
   let L := fun x ↦ e₂.linearMapAt 𝕜' x
   have hL {x : B} (hx : x ∈ e₂.baseSet) : Function.Injective (L x) := by

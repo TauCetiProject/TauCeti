@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Data.Matrix.Composition
 
 /-!
@@ -43,6 +44,8 @@ isometry, `v * vᴴ * v = v`.
   statement is adapted from `isStarProjection_coordProj` in
   `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC.)
+* `Matrix.exists_isStarProjection_rank_eq`: over a field, `Matrix m m K` has a star projection of
+  every rank `r ≤ card m`.
 * `IsStarProjection.diag_nonneg`: over a star-ordered ring, the diagonal entries of a matrix
   projection are nonnegative.
 * `Matrix.mul_conjTranspose_mul_self_eq_of_isStarProjection`: over a star-ordered proper star
@@ -96,6 +99,16 @@ theorem isStarProjection_diagonal_indicator_one [NonAssocSemiring R] [StarRing R
     (s : Set m) : IsStarProjection (diagonal (s.indicator 1) : Matrix m m R) :=
   isStarProjection_diagonal_iff.2 fun i ↦ by
     by_cases hi : i ∈ s <;> simp [hi, IsStarProjection.one, IsStarProjection.zero]
+
+/-- Over a field, a square matrix algebra has a star projection of every rank `r ≤ card m`: a
+coordinate projector onto `r` of the coordinates. -/
+theorem exists_isStarProjection_rank_eq {K : Type*} [Field K] [StarRing K] {r : ℕ}
+    (hr : r ≤ Fintype.card m) : ∃ p : Matrix m m K, IsStarProjection p ∧ p.rank = r := by
+  classical
+  obtain ⟨s, -, hs⟩ := Finset.exists_subset_card_eq (s := Finset.univ) (by simpa using hr)
+  refine ⟨diagonal ((s : Set m).indicator 1), isStarProjection_diagonal_indicator_one _, ?_⟩
+  rw [rank_diagonal, ← hs, ← Fintype.card_coe s]
+  exact Fintype.card_congr (Equiv.subtypeEquivRight fun b ↦ by simp [Set.indicator_apply])
 
 section NonUnitalSemiring
 

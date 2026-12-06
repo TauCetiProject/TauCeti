@@ -8,10 +8,9 @@ module
 public import TauCeti.RingTheory.PolynomialLaw.Determinant
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.Algebra.MonoidAlgebra.Support
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Nilpotent.Span
-import TauCeti.RingTheory.Polynomial.Truncated.Basic
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Newton
+import TauCeti.RingTheory.PolynomialLaw.Nilpotent
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -20,14 +19,15 @@ import TauCeti.RingTheory.TensorProduct.Maps
 Two determinants of the same degree agree as polynomial laws if their characteristic
 polynomials agree on a set spanning the algebra as a module. In particular the polynomials
 at the individual monoid elements determine a determinant on a monoid algebra, including
-its mixed coefficients in positive characteristic. By the integral Newton identities
+its mixed coefficients in positive characteristic. On a group these polynomials form a class
+function (`charpoly_of_mul_mul_inv`). By the integral Newton identities
 (`TauCeti.Determinant.mul_charCoeff_eq_sum_trace_pow`), `TauCeti.Determinant.injective_trace`
 recovers a determinant from its trace when multiplication by the degree factorial is injective.
 
 At a nilpotent scalar `t`, the elements `1 + t • x` are products of elementary factors
-from the spanning set. Applying this in every truncated polynomial ring gives equality
-along the whole polynomial line through `1`. The analogous spanning-set argument for
-matrix representations appears in `AlgHom.charpoly_coeff_mem_range_of_span`.
+from the spanning set, and `PolynomialLaw.toFun_add_eq_of_forall_isNilpotent` passes from
+nilpotent `t` to `t = 1` along the line from `1` to any element. The analogous spanning-set
+argument for matrix representations appears in `AlgHom.charpoly_coeff_mem_range_of_span`.
 
 ## References
 
@@ -70,53 +70,18 @@ theorem toFun_one_add_smul_eq_of_isNilpotent_of_span_eq_top
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [(D.charpoly_eq_iff_charCoeff_eq E).mp (h hb) i]
 
-private theorem toFun_one_add_X_smul_eq
-    (hs : Submodule.span A s = ⊤) (h : Set.EqOn D.charpoly E.charpoly s)
-    {S : Type*} [CommSemiring S] [Algebra A S] (y : S[X] ⊗[A] R) :
-    D.toLaw.toFun S[X] (1 + (X : S[X]) • y) = E.toLaw.toFun S[X] (1 + (X : S[X]) • y) := by
-  let : CommRing S := (algebraMap A S).commSemiringToCommRing
-  apply (TensorProduct.rid A S[X]).injective
-  ext k
-  refine (AdjoinRoot.mk_X_pow_eq_mk_iff (n := k + 1)).mp ?_ k k.lt_succ_self
-  let T := AdjoinRoot (X ^ (k + 1) : S[X])
-  let q : S[X] →ₐ[A] T := (AdjoinRoot.mkₐ (X ^ (k + 1) : S[X])).restrictScalars A
-  let z := 1 + (X : S[X]) • y
-  -- The image of X is nilpotent modulo X^(k+1).
-  have hq : Algebra.TensorProduct.rTensor R q z = 1 + AdjoinRoot.root (X ^ (k + 1) : S[X]) •
-      Algebra.TensorProduct.rTensor R q y := by
-    rw [map_add, _root_.map_one, Algebra.smul_def (X : S[X]) y, _root_.map_mul, Algebra.smul_def]
-    simp [Algebra.TensorProduct.rTensor, q, T, AdjoinRoot.mk_X]
-  have he : D.toLaw.toFun T (Algebra.TensorProduct.rTensor R q z) =
-      E.toLaw.toFun T (Algebra.TensorProduct.rTensor R q z) := by
-    rw [hq]
-    exact D.toFun_one_add_smul_eq_of_isNilpotent_of_span_eq_top E hs h
-      (isNilpotent_root_X_pow (k + 1)) _
-  simp only [← AlgHom.rTensor_toLinearMap_apply, ← PolynomialLaw.isCompat_apply] at he
-  simpa only [LinearMap.rid_rTensor_apply, AlgHom.toLinearMap_apply, q, z,
-    AlgHom.restrictScalars_apply, AdjoinRoot.coe_mkₐ] using congrArg (TensorProduct.rid A T) he
-
 /-- Two determinants with the same characteristic polynomials on a module-spanning set
 are equal after every scalar extension. -/
 theorem eq_of_charpoly_eq_of_span_eq_top
     (hs : Submodule.span A s = ⊤) (h : Set.EqOn D.charpoly E.charpoly s) : D = E := by
   ext S _ _ x
   let : Ring (S ⊗[A] R) := Algebra.semiringToRing A
-  let Cₐ := IsScalarTower.toAlgHom A S S[X]
-  let y := Algebra.TensorProduct.rTensor R Cₐ (x - 1)
-  -- Evaluation at 1 sends 1 + X(x - 1) back to x.
-  let ev := (aeval (R := S) (1 : S)).restrictScalars A
-  have hcomp : ev.comp Cₐ = AlgHom.id A S := by ext a; simp [ev, Cₐ]
-  have hy : Algebra.TensorProduct.rTensor R ev y = x - 1 := by
-    simp only [y, Algebra.TensorProduct.rTensor, ← AlgHom.comp_apply,
-      ← Algebra.TensorProduct.map_comp, hcomp, AlgHom.id_comp, Algebra.TensorProduct.map_id,
-      AlgHom.id_apply]
-  have hev : Algebra.TensorProduct.rTensor R ev (1 + (X : S[X]) • y) = x := by
-    rw [map_add, _root_.map_one, Algebra.smul_def, _root_.map_mul, hy]
-    simp [Algebra.TensorProduct.rTensor, ev, ← Algebra.TensorProduct.one_def]
-  rw [← AlgHom.rTensor_toLinearMap_apply] at hev
-  rw [PolynomialLaw.toFun'_eq_toFun, PolynomialLaw.toFun'_eq_toFun, ← hev,
-    ← PolynomialLaw.isCompat_apply, ← PolynomialLaw.isCompat_apply,
-    D.toFun_one_add_X_smul_eq E hs h]
+  -- Join `1` to `x` by the line `1 + t • (x - 1)` and pass from nilpotent `t` to `t = 1`.
+  have := PolynomialLaw.toFun_add_eq_of_forall_isNilpotent D.toLaw E.toLaw (a₁ := 1)
+    (b₁ := x - 1) (a₂ := 1) (b₂ := x - 1) fun T _ _ φ t ht ↦ by
+      rw [AlgHom.rTensor_toLinearMap_apply, _root_.map_one]
+      exact D.toFun_one_add_smul_eq_of_isNilpotent_of_span_eq_top E hs h ht _
+  rwa [add_sub_cancel, ← PolynomialLaw.toFun'_eq_toFun, ← PolynomialLaw.toFun'_eq_toFun] at this
 
 /-- A determinant on a monoid algebra is determined by its characteristic polynomials
 at monoid elements, over any commutative coefficient ring. -/
@@ -128,6 +93,18 @@ theorem eq_of_charpoly_eq {G : Type*} [Monoid G] (D E : Determinant A (MonoidAlg
     exact Set.image_subset_range _ _
   · rintro _ ⟨g, rfl⟩
     exact h g
+
+/-- On a group `G`, the characteristic polynomial `g ↦ χ_D(g, X)` of a determinant on `A[G]` is a
+class function. -/
+theorem charpoly_of_mul_mul_inv {G : Type*} [Group G] (D : Determinant A (MonoidAlgebra A G) d)
+    (k g : G) :
+    D.charpoly (MonoidAlgebra.of A G (k * g * k⁻¹)) = D.charpoly (MonoidAlgebra.of A G g) := by
+  -- `of (k * g * k⁻¹)` is the conjugate of `of g` by the unit `of k`.
+  have hconj : MonoidAlgebra.of A G (k * g * k⁻¹) =
+      ↑(Units.map (MonoidAlgebra.of A G) (toUnits k)) * MonoidAlgebra.of A G g *
+        ↑(Units.map (MonoidAlgebra.of A G) (toUnits k))⁻¹ := by
+    simp
+  rw [hconj, charpoly_units_conj]
 
 /-- Degree-`d` determinants are determined by their trace if multiplication by `d!` in `A`
 is injective, in particular if `d!` is a unit. See Chenevier, Proposition 1.27. -/
