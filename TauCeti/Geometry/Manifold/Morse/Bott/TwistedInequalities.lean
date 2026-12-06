@@ -351,6 +351,19 @@ theorem twistedBettiNumber_eq_zero_of_finrank_lt (j : ι) {k : ℕ}
   exact ModuleCat.finrank_eq_zero_of_isZero
     (isZero_twistedHomology_of_lt (M := BoundarylessModel (J j) (S j)) _ rfl hk)
 
+include h in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [CompactSpace M]
+  [Fintype ι] [∀ j, FiniteDimensional ℝ (E' j)] hV in
+/-- A piece whose image lies in a compact set is compact, so it has finite CW type and its homology
+with coefficients in a local system of finite-dimensional vector spaces is finite-dimensional. -/
+private theorem finite_twistedHomology_of_range_subset {C : Set M} (hC : IsCompact C) {j : ι}
+    (hj : range (i j) ⊆ C) (L : LocalCoefficientSystem.{u, u, u} K (TopCat.of (S j)))
+    [∀ x, Module.Finite K (L.obj x)] (k : ℕ) : Module.Finite K (L.twistedHomology k) := by
+  have : CompactSpace (S j) := h.compactSpace_of_range_subset hC hj
+  have : T2Space (S j) := (i j).isEmbedding.t2Space
+  have := FiniteCWType.of_isManifold (I := J j) (M := S j)
+  exact finite_twistedHomology_of_finiteCWType (S j) L k
+
 omit [CompactSpace M] [Fintype ι] in
 /-- Across a critical band, on a manifold that need not be compact, the homology is
 finite-dimensional and its dimension is the sum of the twisted Betti numbers of the pieces in the
@@ -391,26 +404,19 @@ private theorem finite_and_finrank_singularHomology_sublevelPair_of_isCriticalBa
   have : Finite {j // p j} :=
     h.finite_subtype_of_forall_mem_Icc hst.isCompact fun _ hj x ↦ Ioc_subset_Icc_self (hj.1 x)
   have := Fintype.ofFinite {j // p j}
-  let W (j : {j // p j}) : ModuleCat K :=
+  let W (j : ι) : ModuleCat K :=
     twistedHomology (signLocalSystem (ULift (Fin (r j)) → ℝ) (V j) K
       ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
       (n - Fintype.card (ULift (Fin (r j))))
-  -- Each summand is finite-dimensional: it is the twisted homology of a compact piece, which has
-  -- finite CW type.
-  have (j : {j // p j}) : Module.Finite K (W j) := by
-    have : CompactSpace (S j) := h.compactSpace_of_range_subset hst.isCompact
-      (range_subset_iff.2 fun x ↦ Ioc_subset_Icc_self (j.property.1 x))
-    have : T2Space (S j) := (i j).isEmbedding.t2Space
-    have := FiniteCWType.of_isManifold (I := J j) (M := S j)
-    exact finite_twistedHomology_of_finiteCWType (S j) _ _
-  have := ModuleCat.finite_coproduct_of_finite_support W (Set.toFinite _)
+  -- Each summand is finite-dimensional: it is the twisted homology of a compact piece.
+  have (j : {j // p j}) : Module.Finite K (W j) :=
+    h.finite_twistedHomology_of_range_subset K hst.isCompact
+      (range_subset_iff.2 fun x ↦ Ioc_subset_Icc_self (j.property.1 x)) _ _
+  have := ModuleCat.finite_coproduct_of_finite_support (fun j : {j // p j} ↦ W j) (Set.toFinite _)
   have := Module.Finite.equiv e.symm.toLinearEquiv
   refine ⟨this, ?_⟩
-  rw [ModuleCat.finrank_eq_sum_of_iso_sigma (W := W) e, ← finsum_eq_sum_of_fintype]
-  refine (finsum_set_coe_eq_finsum_mem (s := {j | p j}) (f := fun j ↦
-    finrank K (twistedHomology (signLocalSystem (ULift (Fin (r j)) → ℝ) (V j) K
-      ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
-      (n - Fintype.card (ULift (Fin (r j))))))).trans
+  rw [ModuleCat.finrank_eq_sum_of_iso_sigma e, ← finsum_eq_sum_of_fintype]
+  refine (finsum_set_coe_eq_finsum_mem (s := {j | p j}) (f := fun j ↦ finrank K (W j))).trans
     (finsum_mem_congr (by ext j; simp [p]) fun j _ ↦ ?_)
   -- Relabelling the frames changes neither the orientation local system nor its homology.
   rw [finrank_twistedHomology_signLocalSystem_uLift
