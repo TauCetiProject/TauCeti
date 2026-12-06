@@ -348,10 +348,8 @@ theorem symplecticForm_fderiv_linearLegendreMap_apply_eq_of_snd_fderiv {L : E ×
   -- `dL(W)` splits into the force `∂_q L(W.1)` and the momentum `∂_v L(W.2)`; the momentum term
   -- cancels in `dE_L(W)`, and the force term matches the pairing of `dFL X` with `W.1`.
   have hsplit : fderiv ℝ L x W =
-      fderiv ℝ (fun q ↦ L (q, x.2)) x.1 W.1 + (linearLegendreMap L x).2 W.2 := by
-    rw [linearLegendreMap_snd, fderiv_slice_left hLd, fderiv_slice_right hLd]
-    simp only [Prod.mk.eta, comp_apply, inl_apply, inr_apply]
-    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
+      fderiv ℝ (fun q ↦ L (q, x.2)) x.1 W.1 + (linearLegendreMap L x).2 W.2 :=
+    fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hLd W
   rw [hFL.fderiv] at hX
   simp only [ContinuousLinearMap.prod_apply] at hX
   rw [hFL.fderiv, hE.fderiv, strongDualCotangentSymplecticForm_apply]
