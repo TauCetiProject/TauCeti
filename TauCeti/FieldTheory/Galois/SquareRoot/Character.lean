@@ -110,8 +110,7 @@ of [grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 A
 theorem apply_mul_eq_zsmul_of_apply_eq_zsmul {g : L ≃ₐ[K] L} {b₁ b₂ : L} {s₁ s₂ : ℤˣ}
     (h₁ : g b₁ = (s₁ : ℤ) • b₁) (h₂ : g b₂ = (s₂ : ℤ) • b₂) (a : K) :
     g (algebraMap K L a * b₁ * b₂) = ((s₁ * s₂ : ℤˣ) : ℤ) • (algebraMap K L a * b₁ * b₂) := by
-  rw [map_mul, map_mul, AlgEquiv.commutes, h₁, h₂, Units.val_mul, zsmul_eq_mul, zsmul_eq_mul,
-    zsmul_eq_mul, Int.cast_mul]
+  simp [h₁, h₂, zsmul_eq_mul]
   ring
 
 /-- For nonzero `a ∈ K`, `b₁, b₂ ∈ L` with `2 ≠ 0` in `L`, if `g` scales `b₁` by `s₁` and `b₂` by

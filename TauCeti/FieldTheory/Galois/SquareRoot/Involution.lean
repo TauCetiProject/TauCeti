@@ -21,9 +21,10 @@ conjugation on a CM field), `g` acts on `c b` by the same sign as `φ g` on `b`
 `g` fixes `a * b * c b` for any nonzero `a ∈ K`
 (`TauCeti.mul_comp_eq_one_iff_apply_mul_map_eq_self`).
 
-Combining this with the subgroup surjectivity lemma `MonoidHom.map_prod_comp_eq_top_of_apply_ne`
-(which shows that every `g ∈ G` has `h ∈ H` such that `g * h` is killed by both `s` and `s ∘ φ`)
-yields that every `g ∈ Gal(L/K)` has a translate `g * h` (`h ∈ H`) fixing both `b` and `c b`
+Combining this with `MonoidHom.map_prod_comp_eq_top_of_apply_ne` (`(s, s ∘ φ)` maps `H` onto
+`ℤˣ × ℤˣ`) and its corollary `MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne` (every `g ∈ G`
+has `h ∈ H` with `g * h` killed by both `s` and `s ∘ φ`) yields that every `g ∈ Gal(L/K)` has a
+translate `g * h` (`h ∈ H`) fixing both `b` and `c b`
 (`TauCeti.exists_mul_apply_eq_self_of_apply_mul_map_ne`).
 
 ## Main results
@@ -73,10 +74,10 @@ theorem mul_comp_eq_one_iff_apply_mul_map_eq_self (h2 : (2 : L) ≠ 0) {b : L} (
   exact mul_eq_one_iff_apply_mul_eq_self h2 ha hb hcb_ne (hη g) hg_cb
 
 /-- **Simultaneous fixing of a square root and its conjugate by subgroup translates.**
-If `b ≠ 0`, `2 ≠ 0` in `L`, `b ^ 2 ∈ K`, `c (c b) = b`, `φ g b = c (g (c b))`,
-and `H` contains `σ` and `φ σ` with `φ (φ σ) = σ` and `σ (b * c b) ≠ b * c b`, then every
-`g : L ≃ₐ[K] L` has a translate `g * h` (`h ∈ H`) fixing both `b` and `c b`. -/
-theorem exists_mul_apply_eq_self_of_apply_mul_map_ne (h2 : (2 : L) ≠ 0) {b : L} (hb : b ≠ 0)
+If `b ^ 2 ∈ K`, `c (c b) = b`, `φ g b = c (g (c b))`, and `H` contains `σ` and `φ σ` with
+`φ (φ σ) = σ` and `σ (b * c b) ≠ b * c b`, then every `g : L ≃ₐ[K] L` has a translate `g * h`
+(`h ∈ H`) fixing both `b` and `c b`. -/
+theorem exists_mul_apply_eq_self_of_apply_mul_map_ne {b : L}
     {x : K} (hb_sq : b ^ 2 = algebraMap K L x) (c : L →+* L) (hc : c (c b) = b)
     (φ : (L ≃ₐ[K] L) →* (L ≃ₐ[K] L))
     (hφ : ∀ g : L ≃ₐ[K] L, φ g b = c (g (c b))) {H : Subgroup (L ≃ₐ[K] L)} {σ : L ≃ₐ[K] L}
@@ -84,12 +85,10 @@ theorem exists_mul_apply_eq_self_of_apply_mul_map_ne (h2 : (2 : L) ≠ 0) {b : L
     (g : L ≃ₐ[K] L) :
     ∃ h ∈ H, (g * h) b = b ∧ (g * h) (c b) = c b := by
   obtain ⟨η, hη⟩ := exists_continuousMonoidHom_apply_eq_zsmul_of_sq_eq hb_sq
-  have hne : η σ ≠ η (φ σ) := by
-    intro heq
-    apply hσ_ne
-    have hfix := (mul_comp_eq_one_iff_apply_mul_map_eq_self h2 hb c hc φ hφ hη
-      one_ne_zero σ).mp (by rw [heq, Int.units_mul_self])
-    simpa only [map_one, one_mul] using hfix
+  have hne : η σ ≠ η (φ σ) := fun heq ↦ hσ_ne <| by
+    have hσ_cb : σ (c b) = (η (φ σ) : ℤ) • c b :=
+      apply_map_eq_zsmul_of_intertwine c hc (hφ σ) (hη (φ σ))
+    simpa [heq] using apply_mul_eq_zsmul_of_apply_eq_zsmul (hη σ) hσ_cb (1 : K)
   obtain ⟨h, hh, h1, h2'⟩ :=
     φ.exists_mul_mem_ker_and_comp_of_apply_ne η.toMonoidHom hσ hφσ hφ_inv hne g
   refine ⟨h, hh, ?_, ?_⟩
