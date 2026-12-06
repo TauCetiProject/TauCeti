@@ -108,9 +108,13 @@ theorem bDeRhamLogarithm_zpow (ε : (PreTilt R p)ˣ) (hε : (ε : PreTilt R p).u
         n • bDeRhamLogarithm (ε : PreTilt R p) hε := by
   let u : Bˣ := Units.map ((toBDeRhamPlus R p).toMonoidHom.comp (teichmuller p)) ε
   have hu : (u : B) - 1 ∈ J := by
-    simpa [u, Perfectoid.mu_eq] using toBDeRhamPlus_mu_mem_ker (ε : PreTilt R p) hε
+    simpa only [u, RingHom.toMonoidHom_eq_coe, Units.map_comp, MonoidHom.coe_comp,
+      Function.comp_apply, Units.coe_map, MonoidHom.coe_ofClass, Perfectoid.mu_eq,
+      map_sub, map_one] using toBDeRhamPlus_mu_mem_ker (ε : PreTilt R p) hε
   unfold bDeRhamLogarithm
-  simpa [u, Perfectoid.mu_eq, ← map_zpow] using (J).adicLogOneAdd_zpow u hu n
+  simpa only [u, Perfectoid.mu_eq, map_sub, map_one, RingHom.toMonoidHom_eq_coe,
+    Units.map_comp, MonoidHom.coe_comp, Function.comp_apply, ← map_zpow,
+    Units.coe_map, MonoidHom.coe_ofClass] using (J).adicLogOneAdd_zpow u hu n
 
 /-- The de Rham logarithm differs from the image of `[ε] - 1` by a unit factor. -/
 theorem associated_bDeRhamLogarithm_mu :

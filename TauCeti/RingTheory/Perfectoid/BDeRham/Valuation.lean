@@ -247,7 +247,8 @@ theorem bDeRhamPlus_isAdicComplete_of_fg
     IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p) := by
   have h := AdicCompletion.isAdicComplete_self (RingHom.ker (fontaineThetaInvertP R p)) hfg
   rw [← AdicCompletion.ker_evalOneₐ_eq_map _ hfg, ← ker_fontaineThetaBDeRhamPlus R p] at h
-  exact h
+  -- `BDeRhamPlus` is by definition this adic completion, with its induced ring structure.
+  exact (h : IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p))
 
 
 end General
