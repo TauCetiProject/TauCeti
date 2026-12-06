@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.Quotient
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # The field cut out by a cohomology class trivial over a subextension
@@ -217,10 +218,7 @@ theorem coe_cocycleFieldGalEquiv_restrictNormalHom [Normal F Ω] [T1Space V]
   have : Normal K Ω := Normal.tower_top_of_normal F K Ω
   simp only [cocycleFieldGalEquiv, MulEquiv.trans_apply, ContinuousMulEquiv.toMulEquiv_eq_coe,
     ContinuousMulEquiv.coe_toMulEquiv, quotientFixingSubgroupEquiv_symm_restrictNormalHom,
-    QuotientGroup.quotientMulEquivOfEq_mk]
-  -- Mathlib has no evaluation lemma for `QuotientGroup.quotientKerEquivRange`; on the class of
-  -- `τ` it is `QuotientGroup.rangeKerLift`, which evaluates the homomorphism at `τ` by definition.
-  rfl
+    QuotientGroup.quotientMulEquivOfEq_mk, TauCeti.QuotientGroup.quotientKerEquivRange_apply_mk]
 
 /-- **The universal property of the cocycle field**: for a Galois extension `Ω / F` and a
 `T1Space` `V`, an extension `L` of `K` in `Ω` contains `K_x` exactly when the restriction of `x`
