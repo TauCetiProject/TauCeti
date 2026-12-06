@@ -49,7 +49,11 @@ where `J` is the complex structure of variations (`TauCeti.Vortex.variationCompl
 The base-independent pullback of a plane field solves the flat equations at `y` exactly when the
 field solves the normalized plane vortex equations at `z(y)`
 (`flatDirac_eq_zero_and_flatCurvature_eq_iff_equation_eq_zero`, the case `r = 1 / 2` of
-`TauCeti.SeibergWitten.sum_covariantDeriv_smul_ι_apply_eq_zero_and_add_hodgeStar_eq_iff`). So if
+`TauCeti.SeibergWitten.sum_covariantDeriv_smul_ι_apply_eq_zero_and_add_hodgeStar_eq_iff`). More
+precisely, with `E` the defects of the normalized plane vortex equations of the field at `z(y)`
+(`TauCeti.Vortex.equation`), the flat Dirac operator of the pullback is `2 (E₁ + i E₂) c(e₂) u₀`
+and its flat curvature side is `(1 / 8 + E₀) ω` (`flatDirac_normalModel_eq`,
+`flatCurvature_normalModel_eq`). So if
 the slice `x` is a vortex at `z(y)`, the moving family solves the flat equations at `y` exactly
 when `P` vanishes
 (`flatDirac_eq_zero_and_flatCurvature_eq_iff_pairedBaseCoupling_eq_zero`): the whole defect of a
@@ -101,6 +105,9 @@ In divisor coordinates, read by the orthogonal left inverse of the kernel frame
   `TauCeti.SeibergWitten.inner_flatCurvature_familyNormalModel_zero_two`,
   `TauCeti.SeibergWitten.inner_flatCurvature_familyNormalModel_zero_three`: the flat equations on a
   moving family are those of its frozen slice plus the base coupling of the paired row.
+* `TauCeti.SeibergWitten.flatDirac_normalModel_eq`,
+  `TauCeti.SeibergWitten.flatCurvature_normalModel_eq`: the flat Dirac operator and curvature side
+  of the base-independent pullback of a plane field, in terms of its vortex defects.
 * `TauCeti.SeibergWitten.flatDirac_eq_zero_and_flatCurvature_eq_iff_equation_eq_zero`: the
   base-independent pullback of a plane field solves the flat equations exactly where the field is
   a plane vortex.
@@ -380,6 +387,62 @@ theorem flatDirac_eq_zero_and_flatCurvature_eq_iff_equation_eq_zero
       norm_num
     rw [flatCurvature_eq_iff, normalModelConnection_zero_right, normalModelSpinor_zero_right, hq]
     norm_num
+
+include hQ h₀ h₂ hu₀ in
+/-- **The Dirac operator of a pulled-back plane field.** Let `x` be a plane field, differentiable
+at the normal coordinate `z(y)` of `y`. The flat Dirac operator of its base-independent pullback,
+with connection `x₀ e² + x₁ e³` and spinor `α_x u₀`, is `2 (E₁ + i E₂) c(e₂) u₀` at `y`, where
+`E₁`, `E₂` are the complex-equation defects of `x` at `z(y)`: twice `∂bar_a α` on `e₂`. -/
+theorem flatDirac_normalModel_eq {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hx : DifferentiableAt ℝ x (normalCoord e y)) :
+    flatDirac ρ (normalModelConnection e x 0) (fun y' ↦ (normalModelSpinor e u₀ x 0 y' : W)) y =
+      (2 * ((Vortex.equation x (normalCoord e y) 1 : ℂ) +
+        Vortex.equation x (normalCoord e y) 2 * I)) • ρ (ι Q (e 2)) u₀ := by
+  have hα : DifferentiableAt ℝ (Vortex.sectionValue x ∘ normalCoord e) y :=
+    (Vortex.differentiableAt_sectionValue_of_differentiableAt hx).comp y
+      (normalCoord e).differentiableAt
+  have hD := flatDirac_smul_const (ρ := ρ) (b := normalConnection e x) hα (u₀ : W) e
+  -- `∂bar_a α` on `e₀` vanishes and on `e₂` is `E₁ + i E₂`, since `z(e₀) = 0` and `z(e₂) = 1`.
+  have hd₀ := covariantDBar_normalConnection_apply h₀ h₂ hx (e 0)
+  have hd₂ := covariantDBar_normalConnection_apply h₀ h₂ hx (e 2)
+  rw [covariantDBar_apply, h₀, normalCoord_apply_zero, (starRingEnd ℂ).map_zero, zero_mul] at hd₀
+  rw [covariantDBar_apply, h₂, normalCoord_apply_two, (starRingEnd ℂ).map_one, one_mul] at hd₂
+  simp only [Function.comp_apply] at hD
+  simp only [normalModelConnection_zero_right, normalModelSpinor_zero_right, Submodule.coe_smul,
+    hD, AlmostComplexStructure.sum_smul_ι_apply_of_bivectorExterior_apply hQ h₀ h₂
+      (bivectorExterior_apply_of_cliffordProjection_apply_eq_self o ρ hu₀)]
+  rw [show covariantDeriv (normalConnection e x) (Vortex.sectionValue x ∘ normalCoord e) y (e 0) +
+      I * covariantDeriv (normalConnection e x) (Vortex.sectionValue x ∘ normalCoord e) y (e 1) =
+        0 by linear_combination 2 * hd₀,
+    show covariantDeriv (normalConnection e x) (Vortex.sectionValue x ∘ normalCoord e) y (e 2) +
+      I * covariantDeriv (normalConnection e x) (Vortex.sectionValue x ∘ normalCoord e) y (e 3) =
+        2 * ((Vortex.equation x (normalCoord e y) 1 : ℂ) +
+          Vortex.equation x (normalCoord e y) 2 * I) by linear_combination 2 * hd₂,
+    zero_smul, zero_add]
+
+include hQ hkl he h₀ h₂ hρ hu₀ in
+/-- **The flat curvature side of a pulled-back plane field.** Let `x` be a plane field,
+differentiable at the normal coordinate `z(y)` of `y`. The curvature side `F + ⋆F + q(ψ) / 2` of
+the flat limiting equations on its base-independent pullback is `(1 / 8 + E₀) ω` at `y`, where `E₀`
+is the curvature defect of `x` at `z(y)`: the curvature `F = -(*iF_a) e₂ ∧ e₃` satisfies
+`F + ⋆F = -(*iF_a) ω`, and `q(α u₀) = (|α|² / 4) ω`. -/
+theorem flatCurvature_normalModel_eq (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (hu₀₁ : ‖u₀‖ = 1) {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hx : DifferentiableAt ℝ x (normalCoord e y)) :
+    flatCurvature o ρ hkl (normalModelConnection e x 0) (normalModelSpinor e u₀ x 0) y =
+      ((8⁻¹ : ℝ) + Vortex.equation x (normalCoord e y) 0) • J.kahlerForm := by
+  have hω := AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂ hkl he
+  have hαu₀ : cliffordProjection o ρ J.kahlerForm
+      (Vortex.sectionValue x (normalCoord e y) • u₀) =
+        Vortex.sectionValue x (normalCoord e y) • u₀ := by
+    rw [map_smul, hu₀]
+  rw [flatCurvature_def, normalModelConnection_zero_right, normalModelSpinor_zero_right,
+    alternatingFormEquiv_symm_neg_extDeriv_normalConnection hx,
+    coe_quadraticTwoForm_of_cliffordProjection_apply_eq_self o hQ hkl hω hW hρ hαu₀, map_smul,
+    o.hodgeStar_ιMulti_two_three hkl he,
+    AlmostComplexStructure.kahlerForm_eq_ιMulti_add_ιMulti h₀ h₂, norm_smul, hu₀₁, mul_one,
+    Vortex.sq_norm_sectionValue, Vortex.equation_apply_zero, Vortex.curvature_apply]
+  module
 
 include hQ hkl he h₀ h₂ hρ hu₀ in
 /-- **A moving family of plane vortices solves the flat equations exactly where its base
