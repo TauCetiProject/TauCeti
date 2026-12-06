@@ -357,6 +357,18 @@ theorem genericRingMap_injective_of_injective {d : PadicTest p R}
   exact IsLocalization.Away.mapₐ_injective_of_injective _ hf
 
 omit [Fact ¬IsUnit (p : R)] in
+/-- The kernel of `genericRingMap f` is the extension of `RingHom.ker f.toRingHom` to
+`c.GenericRing`. -/
+theorem ker_genericRingMap {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing) :
+    RingHom.ker (genericRingMap (c := c) f).toRingHom =
+      (RingHom.ker f.toRingHom).map (algebraMap c.ProdRing c.GenericRing) := by
+  have := isLocalizationAway_map c f
+  have hT : (Submonoid.powers (p : c.ProdRing)).map f.toRingHom =
+      Submonoid.powers (f (p : c.ProdRing)) := Submonoid.map_powers f.toRingHom (p : c.ProdRing)
+  exact IsLocalization.ker_map (M := Submonoid.powers (p : c.ProdRing))
+    (T := Submonoid.powers (f (p : c.ProdRing))) d.GenericRing f.toRingHom hT
+
+omit [Fact ¬IsUnit (p : R)] in
 /-- The map of generic rings induced by the identity map of a test is the identity. -/
 @[simp]
 theorem genericRingMap_id :

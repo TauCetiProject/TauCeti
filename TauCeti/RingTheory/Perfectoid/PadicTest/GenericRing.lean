@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Quotient
 
-import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt
 
 /-!
@@ -87,23 +86,7 @@ theorem ker_genericRingMap_restrictNeOneHom (e : c.ProdRing) (he : IsIdempotentE
     (he_ne : e ≠ 1) :
     RingHom.ker (c.genericRingMap (c.restrictNeOneHom e he_ne)).toRingHom =
       Ideal.span {algebraMap c.ProdRing c.GenericRing e} := by
-  ext y
-  rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Ideal.mem_span_singleton]
-  refine ⟨fun hy ↦ ?_, fun ⟨w, hw⟩ ↦ by rw [hw]; simp [c.restrictNeOneHom_self e he he_ne]⟩
-  obtain ⟨u, hxu⟩ := IsLocalization.Away.associated_sec_fst (p : c.ProdRing) y
-  set x := (IsLocalization.Away.sec (p : c.ProdRing) y).fst
-  have hfx : c.restrictNeOneHom e he_ne x = 0 :=
-    (map_eq_zero_iff _ (c.restrictNeOne e he_ne).algebraMap_genericRing_injective).mp <| by
-      have h0 : c.genericRingMap (c.restrictNeOneHom e he_ne)
-          (algebraMap c.ProdRing c.GenericRing x) *
-          c.genericRingMap (c.restrictNeOneHom e he_ne) (u : c.GenericRing) = 0 := by
-        rw [← map_mul, hxu, hy]
-      rw [c.genericRingMap_algebraMap] at h0
-      exact (u.isUnit.map _).mul_right_eq_zero.mp (by rw [mul_comm]; exact h0)
-  have hxmem : x ∈ Ideal.span {e} := by rw [← c.ker_restrictNeOneHom e he he_ne]; exact hfx
-  obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp hxmem
-  exact ⟨algebraMap c.ProdRing c.GenericRing a * (u : c.GenericRing),
-    by rw [← hxu, ha, map_mul, mul_assoc]⟩
+  rw [c.ker_genericRingMap, c.ker_restrictNeOneHom e he he_ne, Ideal.map_span, Set.image_singleton]
 
 end Quotients
 
