@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Probability.UniformOn
+public import TauCeti.Combinatorics.SimpleGraph.Coloring.AllowedColors
 public import TauCeti.Probability.Kernel.Glauber
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Degeneracy
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -17,9 +18,8 @@ import TauCeti.Probability.Kernel.Invariance
 
 Let `G` be a simple graph on a finite vertex type `V`. A `q`-coloring is any map
 `x : V → Fin q`; it is proper when adjacent vertices get different colors. The colors allowed at
-a vertex `w` of `x` are those carried by no neighbor of `w`
-(`SimpleGraph.allowedColors`). There are at least `q` minus the degree of `w` of them, and they
-depend only on the colors of the neighbors of `w`.
+a vertex `w` of `x` are those carried by no neighbor of `w` (`SimpleGraph.allowedColors`, from
+`TauCeti.Combinatorics.SimpleGraph.Coloring.AllowedColors`).
 
 The **Glauber dynamics for colorings** (`SimpleGraph.coloringGlauber`) runs on all colorings,
 proper or not. From `x` it chooses a vertex `w` uniformly and recolors it with a uniformly chosen
@@ -39,7 +39,6 @@ time is bounded in `TauCeti.Probability.MarkovChain.Examples.Coloring.Mixing`.
 
 ## Main definitions
 
-* `SimpleGraph.allowedColors`: the colors carried by no neighbor of a vertex.
 * `SimpleGraph.coloringGlauber`: the Glauber dynamics for `q`-colorings.
 
 ## Main statements
@@ -68,77 +67,7 @@ open scoped ENNReal
 
 namespace SimpleGraph
 
-variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] {q : ℕ}
-
-/-- The colors allowed at the vertex `w` of a coloring `x`: those carried by no neighbor
-of `w`. -/
-def allowedColors (x : V → Fin q) (w : V) : Finset (Fin q) :=
-  ((G.neighborFinset w).image x)ᶜ
-
-variable {G}
-
-/-- A color is allowed at `w` exactly when no neighbor of `w` carries it. -/
-@[simp]
-theorem mem_allowedColors {x : V → Fin q} {w : V} {c : Fin q} :
-    c ∈ G.allowedColors x w ↔ ∀ u, G.Adj w u → x u ≠ c := by
-  simp [allowedColors]
-
-/-- At least `q` minus the degree of `w` colors are allowed at `w`. -/
-theorem sub_degree_le_card_allowedColors (x : V → Fin q) (w : V) :
-    q - G.degree w ≤ #(G.allowedColors x w) := by
-  rw [allowedColors, card_compl, Fintype.card_fin, ← card_neighborFinset_eq_degree]
-  exact Nat.sub_le_sub_left card_image_le q
-
-/-- With more colors than the degree of `w`, some color is allowed at `w`. -/
-theorem allowedColors_nonempty (x : V → Fin q) {w : V} (hw : G.degree w < q) :
-    (G.allowedColors x w).Nonempty :=
-  card_pos.1 ((Nat.sub_pos_of_lt hw).trans_le (sub_degree_le_card_allowedColors x w))
-
-/-- The allowed colors at `w` depend only on the colors of the neighbors of `w`. -/
-theorem allowedColors_congr {x y : V → Fin q} {w : V} (h : ∀ u, G.Adj w u → x u = y u) :
-    G.allowedColors x w = G.allowedColors y w := by
-  ext c
-  simp only [mem_allowedColors]
-  exact forall₂_congr fun u hu ↦ by rw [h u hu]
-
-/-- If two colorings agree off one vertex, then at every vertex all but at most one of the colors
-allowed for the first are allowed for the second. -/
-theorem card_allowedColors_le_card_inter_add_one {x y : V → Fin q} {v : V}
-    (h : ∀ u, u ≠ v → x u = y u) (w : V) :
-    #(G.allowedColors x w) ≤ #(G.allowedColors x w ∩ G.allowedColors y w) + 1 := by
-  classical
-  -- A color allowed for `x` but not for `y` at `w` is carried by a neighbor of `w` in `y` and by
-  -- none in `x`, so that neighbor is `v` and the color is `y v`.
-  have hsub : G.allowedColors x w \ G.allowedColors y w ⊆ {y v} := by
-    intro c hc
-    simp only [mem_sdiff, mem_allowedColors, not_forall, not_not] at hc
-    obtain ⟨hx, u, hu, rfl⟩ := hc
-    by_cases huv : u = v
-    · simp [huv]
-    · exact absurd (h u huv) (hx u hu)
-  rw [← card_inter_add_card_sdiff (G.allowedColors x w) (G.allowedColors y w)]
-  exact Nat.add_le_add_left ((card_le_card hsub).trans (card_singleton _).le) _
-
-/-- Recoloring the vertex `w` of a proper coloring with the color `c` gives a proper coloring
-exactly when `c` is allowed at `w`. -/
-theorem mem_allowedColors_iff_forall_adj_update_ne [DecidableEq V] {x : V → Fin q}
-    (hx : ∀ ⦃u w⦄, G.Adj u w → x u ≠ x w) {w : V} {c : Fin q} :
-    c ∈ G.allowedColors x w ↔
-      ∀ ⦃u u'⦄, G.Adj u u' → Function.update x w c u ≠ Function.update x w c u' := by
-  rw [mem_allowedColors]
-  constructor
-  · intro h u u' huu'
-    rcases eq_or_ne u w with rfl | hu
-    · rw [Function.update_self, Function.update_of_ne huu'.ne', ne_comm]
-      exact h u' huu'
-    rcases eq_or_ne u' w with rfl | hu'
-    · rw [Function.update_self, Function.update_of_ne hu]
-      exact h u huu'.symm
-    · rw [Function.update_of_ne hu, Function.update_of_ne hu']
-      exact hx huu'
-  · intro h u hu
-    have := h hu
-    rwa [Function.update_self, Function.update_of_ne hu.ne', ne_comm] at this
+variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj] {q : ℕ}
 
 /-- With more colors than the maximum degree, proper colorings exist, so the uniform law on the
 proper colorings is a probability measure. -/

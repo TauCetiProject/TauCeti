@@ -139,13 +139,13 @@ private theorem nonempty_of_invariant {π : Measure (V → Fin q)} [IsProbabilit
 /-- On a nonempty vertex set, the dynamics transported to Hamming space is a Markov kernel. -/
 private theorem exists_map_coloringGlauber_eq [Nonempty V] :
     ∃ η : Kernel (Hamming fun _ : V ↦ Fin q) (Hamming fun _ : V ↦ Fin q), IsMarkovKernel η ∧
-      ∀ x, (G.coloringGlauber q x).map MeasurableEquiv.toHamming = η (toHamming x) := by
+      ∀ x, (G.coloringGlauber q x).map MeasurableEquiv.toHamming =
+        η (MeasurableEquiv.toHamming x) := by
   let e : (V → Fin q) ≃ᵐ Hamming fun _ : V ↦ Fin q := MeasurableEquiv.toHamming
   have := Kernel.IsMarkovKernel.comap (G.coloringGlauber q) e.symm.measurable
   refine ⟨((G.coloringGlauber q).comap e.symm e.symm.measurable).map e,
     Kernel.IsMarkovKernel.map _ e.measurable, fun x ↦ ?_⟩
-  rw [Kernel.map_apply _ e.measurable, Kernel.comap_apply]
-  rfl
+  rw [Kernel.map_apply _ e.measurable, Kernel.comap_apply, e.symm_apply_apply]
 
 /-- The law of one step of the dynamics from `z`, in Hamming space, is the uniform mixture over
 the vertices `w` of the laws of `z` recolored at `w` with a uniform allowed color. -/
@@ -277,7 +277,8 @@ private theorem wassersteinEDist_map_coloringGlauber_le (hq : G.maxDegree < q)
 rows of the dynamics contracts `W₁` by the factor `1 - (q - 2Δ) / ((q - Δ) n)`. -/
 private theorem wassersteinEDist_le_mul_edist (hq : G.maxDegree < q)
     {η : Kernel (Hamming fun _ : V ↦ Fin q) (Hamming fun _ : V ↦ Fin q)} [IsFiniteKernel η]
-    (hη : ∀ x, (G.coloringGlauber q x).map MeasurableEquiv.toHamming = η (toHamming x))
+    (hη : ∀ x, (G.coloringGlauber q x).map MeasurableEquiv.toHamming =
+      η (MeasurableEquiv.toHamming x))
     (a b : Hamming fun _ : V ↦ Fin q) :
     wassersteinEDist 1 (η a) (η b) ≤
       ((1 : ℝ) - (q - 2 * G.maxDegree) / ((q - G.maxDegree) * Fintype.card V)).toNNReal *
@@ -288,8 +289,10 @@ private theorem wassersteinEDist_le_mul_edist (hq : G.maxDegree < q)
   -- Two words at Hamming distance one differ at a single vertex `v`.
   obtain ⟨v, hv⟩ := exists_forall_ne_eq_of_hammingDist_eq_one
     (by exact_mod_cast (dist_eq_hammingDist a b).symm.trans hab)
-  rw [← toHamming_ofHamming a, ← toHamming_ofHamming b, ← hη, ← hη, edist_dist,
-    toHamming_ofHamming, toHamming_ofHamming, hab, ENNReal.ofReal_one, mul_one]
+  rw [← MeasurableEquiv.toHamming.apply_symm_apply a,
+    ← MeasurableEquiv.toHamming.apply_symm_apply b, ← hη, ← hη, MeasurableEquiv.apply_symm_apply,
+    MeasurableEquiv.apply_symm_apply, MeasurableEquiv.toHamming_symm_apply,
+    MeasurableEquiv.toHamming_symm_apply, edist_dist, hab, ENNReal.ofReal_one, mul_one]
   exact wassersteinEDist_map_coloringGlauber_le hq hv
 
 /-- **Rapid mixing of the Glauber dynamics for colorings.** If `q > 2Δ`, every stationary

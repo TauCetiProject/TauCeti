@@ -11,6 +11,7 @@ public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -58,8 +59,9 @@ probability measures is at most two, not one.
 * `MeasureTheory.tvDist_div_two_le_of_forall_one_sub_mul_le`: on a countable type, if
   `(1 - s) ν {x} ≤ μ {x}` at every point, then half the distance between the probability measures
   `μ` and `ν` is at most `s`;
-* `MeasureTheory.tvDist_uniformOn_coe_finset`: half the distance between the uniform laws on two
-  nonempty finite sets `s` and `t` is `1 - #(s ∩ t) / max #s #t`.
+* `MeasureTheory.tvDist_uniformOn_coe_finset`: in any measurable space with measurable
+  singletons, half the distance between the uniform laws on two nonempty finite sets `s` and `t`
+  is `1 - #(s ∩ t) / max #s #t`.
 
 ## References
 
@@ -278,45 +280,63 @@ theorem tvDist_div_two_le_of_forall_one_sub_mul_le [IsProbabilityMeasure μ]
     ← ENNReal.ofReal_mul' measureReal_nonneg]
   exact ENNReal.ofReal_le_ofReal (h x)
 
+end Overlap
+
 open ProbabilityTheory Finset in
-/-- **Total variation between uniform laws.** On a countable type, half the total variation
-distance between the uniform laws on two nonempty finite sets `s` and `t` is
-`1 - #(s ∩ t) / max #s #t`: the two laws overlap exactly on `s ∩ t`, where the smaller of their
-masses is `1 / max #s #t`. -/
-theorem tvDist_uniformOn_coe_finset [DecidableEq α] {s t : Finset α} (hs : s.Nonempty)
-    (ht : t.Nonempty) :
+/-- **Total variation between uniform laws.** Half the total variation distance between the
+uniform laws on two nonempty finite sets `s` and `t` is `1 - #(s ∩ t) / max #s #t`: the two laws
+overlap exactly on `s ∩ t`, where the smaller of their masses is `1 / max #s #t`. -/
+theorem tvDist_uniformOn_coe_finset {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    [DecidableEq α] {s t : Finset α} (hs : s.Nonempty) (ht : t.Nonempty) :
     tvDist (uniformOn (s : Set α)) (uniformOn (t : Set α)) = 2 * (1 - #(s ∩ t) / max #s #t) := by
-  have hreal (u : Finset α) (a : α) : (uniformOn (u : Set α)).real {a} =
+  -- Both laws live on the finite set `s ∪ t`: transport them to that subtype, which is countable,
+  -- where the distance is a sum over points.
+  set e : ↥(s ∪ t) ↪ α := Function.Embedding.subtype _
+  set s' := s.subtype (· ∈ s ∪ t)
+  set t' := t.subtype (· ∈ s ∪ t)
+  have hs' : s'.map e = s := by rw [subtype_map, filter_true_of_mem fun _ ↦ mem_union_left t]
+  have ht' : t'.map e = t := by rw [subtype_map, filter_true_of_mem fun _ ↦ mem_union_right s]
+  have hcs : #s' = #s := by rw [← card_map e, hs']
+  have hct : #t' = #t := by rw [← card_map e, ht']
+  have hcst : #(s' ∩ t') = #(s ∩ t) := by rw [← card_map e, map_inter, hs', ht']
+  have hsne : s'.Nonempty := card_pos.1 (hcs ▸ hs.card_pos)
+  have htne : t'.Nonempty := card_pos.1 (hct ▸ ht.card_pos)
+  have hμ : (uniformOn (s' : Set ↥(s ∪ t))).map e = uniformOn (s : Set α) := by
+    rw [e.map_uniformOn_finset, hs']
+  have hν : (uniformOn (t' : Set ↥(s ∪ t))).map e = uniformOn (t : Set α) := by
+    rw [e.map_uniformOn_finset, ht']
+  have he : MeasurableEmbedding e := .subtypeVal (s ∪ t).measurableSet
+  rw [← hμ, ← hν, he.tvDist_map, ← hcst, ← hcs, ← hct]
+  have hreal (u : Finset ↥(s ∪ t)) (a : ↥(s ∪ t)) : (uniformOn (u : Set ↥(s ∪ t))).real {a} =
       if a ∈ u then (#u : ℝ)⁻¹ else 0 := by
     rw [measureReal_def, uniformOn_coe_finset_apply_singleton]
     split_ifs <;> simp
-  have := isProbabilityMeasure_uniformOn s.finite_toSet (coe_nonempty.2 hs)
-  have := isProbabilityMeasure_uniformOn t.finite_toSet (coe_nonempty.2 ht)
-  rw [tvDist_eq_tsum_abs_singleton, tsum_eq_sum (s := s ∪ t) fun a ha ↦ by
+  have := isProbabilityMeasure_uniformOn s'.finite_toSet (coe_nonempty.2 hsne)
+  have := isProbabilityMeasure_uniformOn t'.finite_toSet (coe_nonempty.2 htne)
+  rw [tvDist_eq_tsum_abs_singleton, tsum_eq_sum (s := s' ∪ t') fun a ha ↦ by
     simp only [mem_union, not_or] at ha
     simp [hreal, ha.1, ha.2]]
-  -- Write `|a - b| = a + b - 2 min a b`; the minimum of the two masses is `1 / max #s #t` on
-  -- `s ∩ t` and `0` elsewhere.
-  have hterm (a : α) : |(uniformOn (s : Set α)).real {a} - (uniformOn (t : Set α)).real {a}| =
-      (if a ∈ s then (#s : ℝ)⁻¹ else 0) + (if a ∈ t then (#t : ℝ)⁻¹ else 0) -
-        2 * (if a ∈ s ∩ t then (max (#s : ℝ) #t)⁻¹ else 0) := by
+  -- Write `|a - b| = a + b - 2 min a b`; the minimum of the two masses is `1 / max #s' #t'` on
+  -- `s' ∩ t'` and `0` elsewhere.
+  have hterm (a : ↥(s ∪ t)) :
+      |(uniformOn (s' : Set ↥(s ∪ t))).real {a} - (uniformOn (t' : Set ↥(s ∪ t))).real {a}| =
+        (if a ∈ s' then (#s' : ℝ)⁻¹ else 0) + (if a ∈ t' then (#t' : ℝ)⁻¹ else 0) -
+          2 * (if a ∈ s' ∩ t' then (max (#s' : ℝ) #t')⁻¹ else 0) := by
     rw [hreal, hreal]
-    by_cases has : a ∈ s <;> by_cases hat : a ∈ t
+    by_cases has : a ∈ s' <;> by_cases hat : a ∈ t'
     · simp only [has, hat, mem_inter, and_self, ↓reduceIte]
-      rcases le_total (#s : ℝ) #t with h | h
-      · rw [max_eq_right h, abs_of_nonneg (sub_nonneg.2 (inv_anti₀ (by simp [hs.card_pos]) h))]
+      rcases le_total (#s' : ℝ) #t' with h | h
+      · rw [max_eq_right h, abs_of_nonneg (sub_nonneg.2 (inv_anti₀ (by simp [hsne.card_pos]) h))]
         ring
-      · rw [max_eq_left h, abs_of_nonpos (sub_nonpos.2 (inv_anti₀ (by simp [ht.card_pos]) h))]
+      · rw [max_eq_left h, abs_of_nonpos (sub_nonpos.2 (inv_anti₀ (by simp [htne.card_pos]) h))]
         ring
     all_goals simp [has, hat]
   simp_rw [hterm, sum_sub_distrib, sum_add_distrib, ← mul_sum, sum_ite_mem, sum_const,
     nsmul_eq_mul, union_inter_cancel_left, union_inter_cancel_right,
     inter_eq_right.2 inter_subset_union, Nat.cast_max]
-  have hs' : (#s : ℝ) ≠ 0 := by simp [hs.card_pos.ne']
-  have ht' : (#t : ℝ) ≠ 0 := by simp [ht.card_pos.ne']
+  have hs'' : (#s' : ℝ) ≠ 0 := by simp [hsne.card_pos.ne']
+  have ht'' : (#t' : ℝ) ≠ 0 := by simp [htne.card_pos.ne']
   field_simp
   ring
-
-end Overlap
 
 end MeasureTheory

@@ -54,16 +54,17 @@ variable {ι : Type*} {β : ι → Type*} [MeasurableSpace (∀ i, β i)] [Count
 
 /-- The map from words to Hamming space as a measurable equivalence, when the words form a
 countable space with measurable singletons. -/
-@[expose] protected def toHamming : (∀ i, β i) ≃ᵐ Hamming β where
+protected def toHamming : (∀ i, β i) ≃ᵐ Hamming β where
   toEquiv := Hamming.toHamming
   measurable_toFun := Hamming.measurable_toHamming
   measurable_invFun := Hamming.measurable_ofHamming
 
 @[simp]
-theorem toHamming_apply (x : ∀ i, β i) : MeasurableEquiv.toHamming x = Hamming.toHamming x := rfl
+theorem toHamming_apply (x : ∀ i, β i) : MeasurableEquiv.toHamming x = Hamming.toHamming x :=
+  (rfl)
 
 @[simp]
 theorem toHamming_symm_apply (x : Hamming β) :
-    MeasurableEquiv.toHamming.symm x = Hamming.ofHamming x := rfl
+    MeasurableEquiv.toHamming.symm x = Hamming.ofHamming x := (rfl)
 
 end MeasurableEquiv
