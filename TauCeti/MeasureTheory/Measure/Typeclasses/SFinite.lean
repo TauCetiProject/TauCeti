@@ -2,10 +2,17 @@
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
+
+## References
+
+* P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.MSp.isGrothendieck_of_standard`
+  (Apache-2.0).
+  <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/tree/d21e468561467f1c8944006c718fea52ce016e4b>
 -/
 module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
+public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -23,7 +30,13 @@ compact sets are replaced by their measurable envelopes.
 The file also reduces almost-everywhere statements for an s-finite measure to its finite summands
 `sfiniteSeq μ n`, the s-finite counterpart of `ae_of_forall_measure_lt_top_ae_restrict`.
 
+A family of a.e. measurable functions factors through one measurable map with sigma-finite
+pushforward. A natural-number coordinate records the finite-measure exhaustion.
+
 ## Main results
+
+* `Measure.exists_sigmaFinite_map_coordinate_factorization`: coordinate factorization of a
+  family of a.e. measurable functions through a sigma-finite pushforward.
 
 * `IsSigmaCompact.sigmaFinite_restrict`: a measure that is finite on compact sets has σ-finite
   restriction to every σ-compact set.
@@ -50,6 +63,38 @@ public section
 
 open Set MeasureTheory
 open scoped ENNReal
+
+/-- A family of a.e. measurable functions is represented by coordinates of one measurable
+map with a sigma-finite pushforward. The extra natural-number coordinate records the finite-measure
+exhaustion.
+
+Adapted from the coordinate construction in `GM.MSp.isGrothendieck_of_standard` in
+P. van den Bosch’s formalization. -/
+theorem MeasureTheory.Measure.exists_sigmaFinite_map_coordinate_factorization {α ι : Type*}
+    {β : ι → Type*} [MeasurableSpace α] [∀ i, MeasurableSpace (β i)]
+    (μ : Measure α) [SigmaFinite μ] (f : ∀ i, α → β i) (hf : ∀ i, AEMeasurable (f i) μ) :
+    ∃ T : α → ℕ × (∀ i, β i), Measurable T ∧ SigmaFinite (μ.map T) ∧
+      ∀ i, (fun x ↦ (T x).2 i) =ᵐ[μ] f i := by
+  let T (x : α) : ℕ × (∀ i, β i) := (spanningSetsIndex μ x, fun i ↦ (hf i).mk (f i) x)
+  have hT : Measurable T :=
+    (measurableSet_spanningSetsIndex μ).prodMk (Measurable.of_eval fun i ↦
+        (hf i).measurable_mk)
+  refine ⟨T, hT, ?_, fun i ↦ (hf i).ae_eq_mk.symm⟩
+  let U (n : ℕ) : Set (ℕ × (∀ i, β i)) := {y | y.1 ≤ n}
+  have hU (n : ℕ) : MeasurableSet (U n) :=
+    measurable_fst (MeasurableSet.of_discrete : MeasurableSet {k : ℕ | k ≤ n})
+  refine FiniteSpanningSetsIn.sigmaFinite (C := univ)
+    { set := U
+      set_mem := fun _ ↦ mem_univ _
+      finite := fun n ↦ ?_
+      spanning := ?_ }
+  · rw [Measure.map_apply hT (hU n)]
+    exact (measure_mono fun x hx ↦ mem_spanningSets_of_index_le μ x hx).trans_lt
+      (measure_spanningSets_lt_top μ n)
+  · ext y
+    simp only [mem_iUnion, mem_ofPred_eq, mem_univ, iff_true, U]
+    exact ⟨y.1, le_rfl⟩
+
 
 /-- Restriction to a countable union of finite-measure sets is sigma-finite. -/
 theorem MeasureTheory.Measure.sigmaFinite_restrict_iUnion {α ι : Type*} [MeasurableSpace α]
