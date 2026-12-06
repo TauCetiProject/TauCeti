@@ -344,7 +344,7 @@ theorem exists_mem_clarkeSubdiff_coe_apply_eq (hU : U ∈ 𝓝 x) (hf : Lipschit
     exists_linearMap_le_sublinear_apply_eq φ (fun c hc w => hsmul w c hc.le) hadd v
   obtain ⟨ζ, hζ, rfl⟩ := exists_mem_clarkeSubdiff_toLinearMap_eq hU hf (ℓ := g)
     fun w => by rw [hφ]; exact EReal.coe_le_coe_iff.2 (hg_le w)
-  exact ⟨ζ, hζ, by rw [hφ, ← hg_v]; rfl⟩
+  exact ⟨ζ, hζ, by rw [hφ, ← hg_v, ContinuousLinearMap.coe_coe]⟩
 
 /-- For `f` Lipschitz of rank `K` on a neighbourhood of `x`, every generalized gradient has norm
 at most `K`. -/
