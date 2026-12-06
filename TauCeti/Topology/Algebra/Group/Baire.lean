@@ -38,6 +38,11 @@ Baire spaces, every Borel-measurable homomorphism from a Polish or locally compa
 to a separable topological group with `OpensMeasurableSpace` (such as a Polish group or a separable
 metrizable Borel group) is automatically continuous.
 
+The Baire hypothesis is also met by every complete uniform additive group whose neighbourhood
+filter at zero is countably generated: its uniformity is then countably generated, so it is
+completely pseudometrizable. This is the form in which open mapping theorems for complete
+first-countable groups and topological vector spaces use the Baire category theorem.
+
 ## Main results
 
 * `BaireMeasurableSet.mul_inv_mem_nhds_one`, `BaireMeasurableSet.div_mem_nhds_one`,
@@ -51,6 +56,8 @@ metrizable Borel group) is automatically continuous.
   every Borel-measurable group homomorphism from a Baire Borel topological group (in particular any
   Polish group or any locally compact Hausdorff group) to a separable topological group with
   measurable open sets is continuous.
+* `TauCeti.baireSpace_of_complete_isUniformAddGroup`: a complete uniform additive group with
+  countably generated `𝓝 0` is a Baire space.
 
 ## References
 
@@ -141,7 +148,6 @@ theorem baireSpace_of_complete_isUniformAddGroup {M : Type*} [AddGroup M] [Unifo
   have : (𝓤 M).IsCountablyGenerated := IsUniformAddGroup.uniformity_countably_generated
   have : TopologicalSpace.IsCompletelyPseudoMetrizableSpace M := inferInstance
   exact BaireSpace.of_completelyPseudoMetrizable
-
 
 section AutomaticContinuity
 

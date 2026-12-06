@@ -34,18 +34,24 @@ This file proves the Fréchet closed-range transposition theorem (Dieudonné–S
 
 * `ContinuousLinearMap.isClosed_range_iff_isClosed_map_toWeakDual_range_precomp`: `T` has closed
   range in `F` if and only if the range of `T.precomp 𝕜` is weak-star closed in `WeakDual 𝕜 E`.
-  In the forward direction (`ContinuousLinearMap.range_precomp_eq_orthogonalBilin_ker`), the range
-  of `T` is a closed subspace of `F`, hence a Fréchet space, so the complete uniform-group open
-  mapping theorem makes `T` a quotient map onto its range and Hahn–Banach extends every functional
-  annihilating `ker T`; hence `range (T.precomp 𝕜) = (ker T)⊥`. In the reverse direction, passing
+  The forward direction,
+  `ContinuousLinearMap.isClosed_map_toWeakDual_range_precomp_of_isClosed_range` (which only needs
+  `F` to be a complete first-countable Hausdorff polynormable space), rests on
+  `ContinuousLinearMap.range_precomp_eq_orthogonalBilin_ker`, imported from
+  `TauCeti.Analysis.Normed.Module.Dual.Adjoint`: the range of `T` is a closed subspace of `F`,
+  hence complete, so the complete uniform-group open mapping theorem makes `T` a quotient map onto
+  its range and Hahn–Banach extends every functional annihilating `ker T`; hence
+  `range (T.precomp 𝕜) = (ker T)⊥`. In the reverse direction, passing
   to the closure of `range T` reduces to dense range, where the Banach–Alaoglu theorem and a Baire
   category argument on the weak-star compact polar of a zero-neighbourhood recover the closure-step
   hypothesis of the open mapping theorem.
-* `Submodule.isClosed_iff_isClosed_map_toWeakDual_of_surjective_applyₗ`: when canonical evaluation
-  `E → StrongDual 𝕜 (StrongDual 𝕜 E)` is surjective (for instance, for a reflexive Fréchet space),
-  a subspace of `StrongDual 𝕜 E` is strongly closed if and only if it is weak-star closed. Hence
-  `ContinuousLinearMap.isClosed_range_iff_isClosed_range_precomp_of_surjective_applyₗ`: `T` has
-  closed range if and only if `T.precomp 𝕜` has strongly closed range.
+* `ContinuousLinearMap.isClosed_range_iff_isClosed_range_precomp_of_surjective_applyₗ`: when
+  canonical evaluation `E → StrongDual 𝕜 (StrongDual 𝕜 E)` is surjective (for instance, for a
+  reflexive Fréchet space), `T` has closed range if and only if `T.precomp 𝕜` has strongly closed
+  range. This combines the previous result with
+  `Submodule.isClosed_iff_isClosed_map_toWeakDual_of_surjective_applyₗ`, imported from
+  `TauCeti.Analysis.LocallyConvex.WeakDual.Annihilator`: under that surjectivity, a subspace of
+  `StrongDual 𝕜 E` is strongly closed if and only if it is weak-star closed.
 * `ContinuousLinearMap.equivOfBijectiveStrongDual`: a continuous linear bijection from the
   strong dual of a Fréchet space with surjective canonical evaluation into the strong dual of any
   Fréchet space is a topological linear isomorphism, and hence an open map
@@ -69,23 +75,20 @@ namespace ContinuousLinearMap
 
 section Forward
 
-variable {𝕜 E F : Type*} [RCLike 𝕜]
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   [AddCommGroup E] [Module 𝕜 E] [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E]
   [(𝓝 (0 : E)).IsCountablyGenerated] [ContinuousSMul 𝕜 E]
   [AddCommGroup F] [Module 𝕜 F] [UniformSpace F] [IsUniformAddGroup F] [CompleteSpace F]
-  [(𝓝 (0 : F)).IsCountablyGenerated] [Module ℝ F] [IsScalarTower ℝ 𝕜 F] [ContinuousSMul 𝕜 F]
-  [LocallyConvexSpace ℝ F] [T2Space F]
+  [(𝓝 (0 : F)).IsCountablyGenerated] [PolynormableSpace 𝕜 F] [T2Space F]
 
 /-- If a continuous linear map `T : E →L[𝕜] F` from a complete first-countable uniform
-topological vector space into a Fréchet space has closed range, then the range of its transpose
-`T.precomp 𝕜` is weak-star closed. -/
+topological vector space into a complete, first-countable Hausdorff polynormable space (for
+instance, a Fréchet space) has closed range, then the range of its transpose `T.precomp 𝕜` is
+weak-star closed. -/
 theorem isClosed_map_toWeakDual_range_precomp_of_isClosed_range (T : E →L[𝕜] F)
     (hT : IsClosed (LinearMap.range T.toLinearMap : Set F)) :
     IsClosed (((LinearMap.range (T.precomp 𝕜 : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).toLinearMap).map
       StrongDual.toWeakDual.toLinearMap : Submodule 𝕜 (WeakDual 𝕜 E)) : Set (WeakDual 𝕜 E)) := by
-  have : ContinuousSMul ℝ F := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 F := TauCeti.locallyConvexSpace_RCLike_iff.2 inferInstance
-  have : PolynormableSpace 𝕜 F := LocallyConvexSpace.toPolynormableSpace
   rw [T.range_precomp_eq_orthogonalBilin_ker hT]
   exact Submodule.isClosed_map_orthogonalBilin_topDualPairing_flip _
 
@@ -381,8 +384,11 @@ theorem isClosed_range_iff_isClosed_map_toWeakDual_range_precomp (T : E →L[�
     IsClosed (LinearMap.range T.toLinearMap : Set F) ↔
       IsClosed (((LinearMap.range
         (T.precomp 𝕜 : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).toLinearMap).map
-        StrongDual.toWeakDual.toLinearMap : Submodule 𝕜 (WeakDual 𝕜 E)) : Set (WeakDual 𝕜 E)) :=
-  ⟨T.isClosed_map_toWeakDual_range_precomp_of_isClosed_range,
+        StrongDual.toWeakDual.toLinearMap : Submodule 𝕜 (WeakDual 𝕜 E)) : Set (WeakDual 𝕜 E)) := by
+  have : ContinuousSMul ℝ F := IsScalarTower.continuousSMul 𝕜
+  have : LocallyConvexSpace 𝕜 F := TauCeti.locallyConvexSpace_RCLike_iff.2 inferInstance
+  have : PolynormableSpace 𝕜 F := LocallyConvexSpace.toPolynormableSpace
+  exact ⟨T.isClosed_map_toWeakDual_range_precomp_of_isClosed_range,
     T.isClosed_range_of_isClosed_map_toWeakDual_range_precomp⟩
 
 /-- **Closed-range transposition for reflexive Fréchet spaces.** If canonical evaluation
