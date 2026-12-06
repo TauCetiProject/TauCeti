@@ -90,19 +90,12 @@ theorem adicCompletionOf_app_hom (A : CommAlgCat.{w} R) (x : A) :
       AdicCompletion.of (I.map (algebraMap R A)) A x :=
   (rfl)
 
-/-- Extending `I : Ideal R` to `AdicCompletion (I.map (algebraMap R A)) A` agrees with extending
-`I.map (algebraMap R A)` along `algebraMap A _`. -/
-theorem map_algebraMap_adicCompletion (A : CommAlgCat.{w} R) :
-    I.map (algebraMap R (AdicCompletion (I.map (algebraMap R A)) A)) =
-      (I.map (algebraMap R A)).map (algebraMap A (AdicCompletion (I.map (algebraMap R A)) A)) := by
-  rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq]
-
 /-- For a finitely generated ideal `I : Ideal R`, the `I`-adic completion of `A` is complete for the
 extended ideal `I.map (algebraMap R A^∧)`. -/
 theorem isAdicComplete_adicCompletion (hI : I.FG) (A : CommAlgCat.{w} R) :
     IsAdicComplete (I.map (algebraMap R ((adicCompletion.{u, w} R I).obj A)))
       ((adicCompletion.{u, w} R I).obj A) := by
-  rw [map_algebraMap_adicCompletion]
+  rw [AdicCompletion.map_algebraMap_eq_map_map]
   exact AdicCompletion.isAdicComplete_self (I.map (algebraMap R A)) (hI.map _)
 
 /-- Universal property of `I`-adic completion: for finitely generated `I` and `I`-adically complete
@@ -118,9 +111,9 @@ noncomputable def adicCompletionHomEquiv (hI : I.FG) (A B : CommAlgCat.{w} R)
     apply hom_ext; apply AlgHom.toRingHom_injective
     refine AdicCompletion.ringHom_ext (J := I.map (algebraMap R B))
       (hI.map (algebraMap R A)) ?_ ?_ ?_
-    · rw [← map_algebraMap_adicCompletion]
+    · rw [← AdicCompletion.map_algebraMap_eq_map_map]
       exact Ideal.map_algebraMap_le_comap I _
-    · rw [← map_algebraMap_adicCompletion]
+    · rw [← AdicCompletion.map_algebraMap_eq_map_map]
       exact Ideal.map_algebraMap_le_comap I _
     · ext x
       simp only [RingHom.comp_apply, RingHom.coe_coe, hom_comp, AlgHom.comp_apply,
@@ -261,6 +254,31 @@ theorem completedExtendRestrictScalarsAdj_homEquiv_apply_hom (hI : I.FG)
   rw [extendScalarsHomEquiv_apply, adicCompletionAdj_homEquiv_apply, hom_comp, AlgHom.comp_apply,
     adicCompletionOf_app_hom]
 
+/-- Element-level evaluation of the inverse hom-set equivalence of
+`completedExtendRestrictScalarsAdj` on pure tensors in the completion. -/
+@[simp]
+theorem completedExtendRestrictScalarsAdj_homEquiv_symm_apply_of (hI : I.FG)
+    (A : CommAlgCat.{max v w} R)
+    (B : AdicCompleteAlg.{v, max v w} S (I.map (algebraMap R S)))
+    (g : A ⟶ (CommAlgCat.restrictScalars (algebraMap R S)).obj B.obj)
+    (s : S) (x : A) :
+    (((completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).homEquiv A B).symm g).hom.hom
+      (AdicCompletion.of _ _ (s ⊗ₜ[R] x)) = s • g.hom x := by
+  have : IsAdicComplete ((I.map (algebraMap R S)).map (algebraMap S B.obj)) B.obj := B.property
+  simp only [completedExtendRestrictScalarsAdj, Adjunction.comp_homEquiv, Equiv.symm_trans_apply,
+    extendRestrictScalarsAdj_homEquiv, adicCompletionAdj, Adjunction.mkOfHomEquiv_homEquiv,
+    Equiv.coe_fn_symm_mk, ObjectProperty.homMk_hom, ObjectProperty.ι_obj]
+  rw [adicCompletionHomEquiv_symm_apply_of, extendScalarsHomEquiv_symm_tmul]
+
+/-- Element-level evaluation of the unit of `completedExtendRestrictScalarsAdj`. -/
+@[simp]
+theorem completedExtendRestrictScalarsAdj_unit_app_hom (hI : I.FG)
+    (A : CommAlgCat.{max v w} R) (x : A) :
+    ((completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).unit.app A).hom x =
+      AdicCompletion.of _ (S ⊗[R] A) (1 ⊗ₜ[R] x) := by
+  rw [← Adjunction.homEquiv_id]
+  exact completedExtendRestrictScalarsAdj_homEquiv_apply_hom R S I hI A _ (𝟙 _) x
+
 /-- Restriction of scalars along `R → S` carries `I.map (algebraMap R S)`-adically complete
 `S`-algebras to `I`-adically complete `R`-algebras. -/
 noncomputable abbrev AdicCompleteAlg.restrictScalars :
@@ -338,6 +356,34 @@ theorem AdicCompleteAlg.completedExtendRestrictScalarsAdj_homEquiv_apply_hom (hI
     (((AdicCompleteAlg.completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).homEquiv A B f).hom
       ).hom x = f.hom.hom (AdicCompletion.of _ _ (1 ⊗ₜ[R] x)) :=
   CommAlgCat.completedExtendRestrictScalarsAdj_homEquiv_apply_hom R S I hI A.obj B f x
+
+/-- Element-level evaluation of the inverse hom-set equivalence of
+`AdicCompleteAlg.completedExtendRestrictScalarsAdj` on pure tensors in the completion. -/
+@[simp]
+theorem AdicCompleteAlg.completedExtendRestrictScalarsAdj_homEquiv_symm_apply_of (hI : I.FG)
+    (A : AdicCompleteAlg.{u, max v w} R I)
+    (B : AdicCompleteAlg.{v, max v w} S (I.map (algebraMap R S)))
+    (g : A ⟶ (AdicCompleteAlg.restrictScalars.{u, v, max v w} R S I).obj B)
+    (s : S) (x : A.obj) :
+    (((AdicCompleteAlg.completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).homEquiv A B).symm
+      g).hom.hom
+      (AdicCompletion.of ((I.map (algebraMap R S)).map (algebraMap S (S ⊗[R] A.obj)))
+        (S ⊗[R] A.obj) (s ⊗ₜ[R] x)) = SMul.smul (α := B.obj) s (g.hom.hom x) := by
+  simp only [AdicCompleteAlg.completedExtendRestrictScalarsAdj,
+    Adjunction.mkOfHomEquiv_homEquiv, Equiv.coe_fn_symm_mk]
+  exact CommAlgCat.completedExtendRestrictScalarsAdj_homEquiv_symm_apply_of R S I hI A.obj B
+    g.hom s x
+
+/-- Element-level evaluation of the unit of
+`AdicCompleteAlg.completedExtendRestrictScalarsAdj`. -/
+@[simp]
+theorem AdicCompleteAlg.completedExtendRestrictScalarsAdj_unit_app_hom (hI : I.FG)
+    (A : AdicCompleteAlg.{u, max v w} R I) (x : A.obj) :
+    (((AdicCompleteAlg.completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).unit.app A).hom).hom
+      x = AdicCompletion.of ((I.map (algebraMap R S)).map (algebraMap S (S ⊗[R] A.obj)))
+        (S ⊗[R] A.obj) (1 ⊗ₜ[R] x) := by
+  rw [← Adjunction.homEquiv_id]
+  exact AdicCompleteAlg.completedExtendRestrictScalarsAdj_homEquiv_apply_hom R S I hI A _ (𝟙 _) x
 
 /-- Over a flat `R`-algebra `S`, completed base change `A ↦ (S ⊗[R] A)^∧` for a principal ideal
 `(a)` preserves `a`-torsion-freeness for any `A : CommAlgCat R`. -/

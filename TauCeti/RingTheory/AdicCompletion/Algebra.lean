@@ -52,6 +52,9 @@ exponential characteristic of `R`.
   homomorphism whenever `I ≤ Ring.jacobson R`.
 * `AdicCompletion.algebraMap_surjective_iff`, `AdicCompletion.algebraMap_surjective`: the
   canonical map `R → R̂` is surjective if and only if `R` is `I`-adically precomplete.
+* `AdicCompletion.map_algebraMap_eq_map_map`: extending `I : Ideal R` to
+  `AdicCompletion (I.map (algebraMap R A)) A` agrees with extending `I.map (algebraMap R A)` along
+  `algebraMap A _`.
 
 ## References
 
@@ -294,5 +297,13 @@ theorem algebraMap_surjective_iff (I : Ideal R) :
 theorem algebraMap_surjective (I : Ideal R) [IsPrecomplete I R] :
     Function.Surjective (algebraMap R (AdicCompletion I R)) :=
   (algebraMap_surjective_iff I).mpr ‹_›
+
+/-- Extending `I : Ideal R` to `AdicCompletion (I.map (algebraMap R A)) A` agrees with extending
+`I.map (algebraMap R A)` along `algebraMap A _`. -/
+theorem map_algebraMap_eq_map_map {A : Type*} [CommRing A] [Algebra R A] (I : Ideal R) :
+    I.map (algebraMap R (AdicCompletion (I.map (algebraMap R A)) A)) =
+      (I.map (algebraMap R A)).map
+        (algebraMap A (AdicCompletion (I.map (algebraMap R A)) A)) := by
+  rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq]
 
 end AdicCompletion
