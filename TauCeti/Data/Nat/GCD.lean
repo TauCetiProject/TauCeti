@@ -137,10 +137,15 @@ theorem gcd_sq_eq_gcd_mul_gcd_div (m a : ℕ) :
   · obtain ⟨rfl, rfl⟩ := Nat.gcd_eq_zero_iff.mp hg
     simp
   obtain ⟨g, a', m', hg0, hco, rfl, rfl⟩ := Nat.exists_coprime' hg
-  rw [Nat.gcd_mul_right, hco, one_mul, Nat.mul_div_cancel _ hg0,
-    show (a' * g) ^ 2 = g * (g * a' ^ 2) by rw [mul_pow, mul_comm, sq, mul_assoc],
-    mul_comm m' g, Nat.gcd_mul_left, Nat.Coprime.gcd_mul_right_cancel_right _ (hco.pow_left 2),
-    Nat.gcd_comm]
+  -- the right side: `a' * g` and `m' * g` have gcd `g`, and `(m' * g) / g = m'`
+  have hrhs : (a' * g).gcd (m' * g) = g := by rw [Nat.gcd_mul_right, hco, one_mul]
+  -- the left side: `(a' * g) ^ 2 = g * (g * a' ^ 2)`, and `a' ^ 2` is prime to `m'`
+  have hlhs : (m' * g).gcd ((a' * g) ^ 2) = g * g.gcd m' := by
+    have hsq : (a' * g) ^ 2 = g * (g * a' ^ 2) := by
+      rw [mul_pow, sq g, Nat.mul_comm (a' ^ 2) (g * g), Nat.mul_assoc]
+    rw [hsq, Nat.mul_comm m' g, Nat.gcd_mul_left,
+      Nat.Coprime.gcd_mul_right_cancel_right _ (hco.pow_left 2), Nat.gcd_comm]
+  rw [hlhs, hrhs, Nat.mul_div_cancel _ hg0]
 
 /-- **Splitting off the part of `n` that divides a power of `p`.** Every nonzero `n` is `a * c`
 with `a ∣ p ^ n` and `c` prime to `p`, for every `p`, prime or not. Take `a = gcd n (p ^ n)`: a

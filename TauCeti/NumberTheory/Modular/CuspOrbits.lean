@@ -159,9 +159,10 @@ theorem cuspOrbitOfCoset_surjective : Function.Surjective (cuspOrbitOfCoset Γ')
 `i` goes to the cusp orbit of that coset (`TauCeti.ModularGroup.cyclesEquivCuspOrbit_mk`). -/
 noncomputable def cyclesEquivCuspOrbit (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
     Quotient (Perm.SameCycle.setoid (permT Γ' e)) ≃ (Γ'.liftSL.map sl2zToPSL2R).CuspOrbit :=
-  (Quotient.congrRight fun i i' ↦ by
-      rw [Setoid.ker_def, Function.comp_apply, Function.comp_apply, cuspOrbitOfCoset_eq_iff,
-        ← sameCycle_permT_iff, e.apply_symm_apply, e.apply_symm_apply]
+  (Quotient.congr (.refl _) fun i i' ↦ by
+      rw [Equiv.refl_apply, Equiv.refl_apply, Setoid.ker_def, Function.comp_apply,
+        Function.comp_apply, cuspOrbitOfCoset_eq_iff, ← sameCycle_permT_iff, e.apply_symm_apply,
+        e.apply_symm_apply]
       -- the relation of `Equiv.Perm.SameCycle.setoid` is `Equiv.Perm.SameCycle` by definition
       exact Iff.rfl).trans
     (Setoid.quotientKerEquivOfSurjective _
@@ -171,8 +172,9 @@ noncomputable def cyclesEquivCuspOrbit (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
 @[simp]
 theorem cyclesEquivCuspOrbit_mk (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) (i : Fin n) :
     cyclesEquivCuspOrbit Γ' e (Quotient.mk _ i) = cuspOrbitOfCoset Γ' (e.symm i) := by
-  rw [cyclesEquivCuspOrbit]
-  rfl
+  rw [cyclesEquivCuspOrbit, Equiv.trans_apply, Quotient.congr_mk, Equiv.refl_apply,
+    Setoid.quotientKerEquivOfSurjective, Setoid.quotientKerEquivOfRightInverse_apply,
+    Setoid.kerLift_mk, Function.comp_apply]
 
 omit [Γ'.FiniteIndex]
 
