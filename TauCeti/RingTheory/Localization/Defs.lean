@@ -16,11 +16,13 @@ For a localization `S` of a commutative semiring `R` at a submonoid `M`, a ring 
 `g : R →+* P` that maps `M` into the units of `P` extends to `IsLocalization.lift hg : S →+* P`.
 Complementing Mathlib's `IsLocalization.lift_injective_iff` and `IsLocalization.eq_of_eq`, this file
 records that `IsLocalization.lift hg` is injective whenever `g` is injective
-(`IsLocalization.lift_injective_of_injective`). Likewise, an injective ring homomorphism of
-commutative rings that carries `M` into a submonoid of non-zero-divisors induces an injective map
-of localizations (`IsLocalization.map_injective_of_injective_of_le_nonZeroDivisors`), with no
-domain hypothesis; for instance, one carrying non-zero-divisors to non-zero-divisors induces an
-injective map of total rings of fractions.
+(`IsLocalization.lift_injective_of_injective`), and that its image consists of the `v ∈ P`
+with `g m * v` in the image of `g` for some `m ∈ M` (`IsLocalization.mem_range_lift_iff`).
+Likewise, an injective ring homomorphism of commutative rings that carries `M` into a submonoid
+of non-zero-divisors induces an injective map of localizations
+(`IsLocalization.map_injective_of_injective_of_le_nonZeroDivisors`), with no domain hypothesis;
+for instance, one carrying non-zero-divisors to non-zero-divisors induces an injective map of
+total rings of fractions.
 
 It also records that a localization of a commutative semiring in which sums vanish only when
 every summand does inherits this property (`IsLocalization.subsingleton_addUnits`), and that a
@@ -63,6 +65,20 @@ theorem lift_injective_of_injective (hg : ∀ y : M, IsUnit (g y)) (hinj : Funct
     Function.Injective (lift (M := M) (S := S) hg) :=
   (lift_injective_iff hg).mpr fun _ _ ↦
     ⟨eq_of_eq (S := S) hg, fun h ↦ congrArg (algebraMap R S) (hinj h)⟩
+
+/-- An element `v` of `P` is in the image of the lift `S →+* P` of `g` out of a localization `S`
+of `R` at `M` exactly when `g m * v` is in the image of `g` for some `m ∈ M`. -/
+theorem mem_range_lift_iff (hg : ∀ y : M, IsUnit (g y)) {v : P} :
+    v ∈ Set.range (lift (M := M) (S := S) hg) ↔ ∃ m : M, g m * v ∈ Set.range g := by
+  constructor
+  · rintro ⟨z, rfl⟩
+    obtain ⟨⟨a, m⟩, hz⟩ := surj M z
+    refine ⟨m, a, ?_⟩
+    have := congrArg (lift (M := M) (S := S) hg) hz
+    rw [map_mul, lift_eq, lift_eq] at this
+    rw [← this, mul_comm]
+  · rintro ⟨m, a, ha⟩
+    exact ⟨mk' S a m, (lift_mk'_spec _ _ _ _).2 ha⟩
 
 end Lift
 
