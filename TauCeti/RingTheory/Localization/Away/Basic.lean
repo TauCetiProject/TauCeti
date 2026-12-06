@@ -157,7 +157,7 @@ recovers the unit the inverse is taken at. The proof is written here directly fr
 * [grh-lean](https://github.com/lsernau/grh-lean), commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic, PBC, `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean`
   (`New.Period.thetaBPlus_surjective`)
-* `RingHom.awayLift_injective_of_mul_eq_zero` is adapted and generalized from `grh-lean`
+* `IsLocalization.Away.lift_injective_of_mul_eq_zero` is adapted and generalized from `grh-lean`
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/Cohomology/PointClass/LinearIndependence.lean` (`exists_generic_chart`).
 -/
