@@ -15,6 +15,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
+import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -63,7 +64,9 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   section vanishing for `s ∉ (a, b)`, a function vanishing wherever the jet does has the same
   integral over the strip and over `[a, b] × [0, 1]`
   (`TauCeti.StripSobolev.integral_strip_eq_setIntegral_Icc_of_jet_eq_zero`), and is integrable
-  on the strip when it is continuous (`TauCeti.StripSobolev.integrable_of_jet_eq_zero`). For a
+  on the strip when it is continuous (`TauCeti.StripSobolev.integrable_of_jet_eq_zero`). Near
+  the strip, a `C^n` map vanishing for `|s|` large agrees with a compactly supported one
+  (`TauCeti.StripSobolev.exists_contDiff_hasCompactSupport_eventuallyEq`). For a
   compactly supported `C¹` map, the pairing `⟪g, M (jet ξ)⟫` of a locally integrable function
   with a continuous coefficient field applied to the jet is integrable on the plane
   (`TauCeti.StripSobolev.integrable_inner_apply_jet`). The jet also
@@ -717,6 +720,29 @@ theorem hasCompactSupport_jet (hξ : HasCompactSupport ξ) : HasCompactSupport (
   by_contra h
   exact hz (by simp [jet_apply, image_eq_zero_of_notMem_tsupport h,
     fderiv_of_notMem_tsupport ℝ h])
+
+/-- A `C^n` map of the plane vanishing for `|s|` large agrees, near every point of the strip
+`ℝ × [0, 1]`, with a compactly supported `C^n` map: multiply it by a bump function of `t` equal to
+one near `[0, 1]`. -/
+theorem exists_contDiff_hasCompactSupport_eventuallyEq {n : ℕ∞} (hξ : ContDiff ℝ n ξ) {R : ℝ}
+    (hR : ∀ s t, R ≤ |s| → ξ (s, t) = 0) :
+    ∃ η : ℝ × ℝ → V, ContDiff ℝ n η ∧ HasCompactSupport η ∧
+      ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, η =ᶠ[𝓝 z] ξ := by
+  let χ : ContDiffBump (1 / 2 : ℝ) := ⟨3 / 2, 2, by norm_num, by norm_num⟩
+  refine ⟨fun z ↦ χ z.2 • ξ z, (χ.contDiff.comp contDiff_snd).smul hξ, ?_, fun z hz ↦ ?_⟩
+  · refine HasCompactSupport.intro (K := Icc (-R) R ×ˢ Metric.closedBall (1 / 2) 2)
+      (isCompact_Icc.prod (isCompact_closedBall _ _)) fun z hz ↦ ?_
+    rw [mem_prod, not_and_or] at hz
+    rcases hz with hz | hz
+    · rw [hR z.1 z.2 (not_le.1 (mt abs_le.1 hz)).le, smul_zero]
+    · rw [Function.notMem_support.1 fun h ↦ hz (Metric.ball_subset_closedBall
+        (χ.support_eq ▸ h)), zero_smul]
+  · have h1 : χ =ᶠ[𝓝 z.2] 1 := χ.eventuallyEq_one_of_mem_ball <| by
+      rw [Metric.mem_ball, Real.dist_eq, abs_lt]
+      constructor <;> linarith [hz.2.1, hz.2.2, show χ.rIn = 3 / 2 from rfl]
+    filter_upwards [h1.comp_tendsto continuous_snd.continuousAt] with w hw
+    simp only [Function.comp_apply, Pi.one_apply] at hw
+    rw [hw, one_smul]
 
 open scoped InnerProductSpace in
 /-- For a locally integrable function `g`, a continuous coefficient field `M` and a compactly
