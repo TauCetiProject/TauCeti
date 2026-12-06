@@ -121,6 +121,11 @@ weights, which multiplies a basis word by the product of the weights of its colo
 noncomputable def jimboEnhancement (q : Rˣ) : Module.End R ((Fin n → Fin N) →₀ R) :=
   productDensity (jimboWeight q)
 
+/-- The defining equation of the tensor-power enhancement: the product density of the
+enhancement weights. -/
+theorem jimboEnhancement_def (q : Rˣ) :
+    jimboEnhancement (N := N) (n := n) q = productDensity (jimboWeight q) := (rfl)
+
 /-- The enhancement acts diagonally in the canonical word basis. -/
 @[simp]
 theorem jimboEnhancement_single_one (q : Rˣ) (w : Fin n → Fin N) :

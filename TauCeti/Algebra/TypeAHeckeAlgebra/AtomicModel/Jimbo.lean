@@ -256,13 +256,8 @@ theorem atomicTrace_jimboWeight_inv_eq_jimboWeightedTrace (N : ℕ) (q : Rˣ)
       fun a ↦ KnotTheory.jimboWeight q (Fin.revOrderIso (toDual a)) := by
     ext a
     simp
-  -- The definition of `TauCeti.KnotTheory.jimboEnhancement` is not exposed to importers, so
-  -- its identification with the product density is read off coefficientwise.
-  have hD : KnotTheory.jimboEnhancement (N := N) (n := n) q =
-      productDensity (KnotTheory.jimboWeight q) :=
-    LinearMap.ext fun v ↦ Finsupp.ext fun w ↦ by simp
   rw [hw, atomicTrace_eq_trace_jimbo _ (fun _ ↦ trivial) Fin.revOrderIso,
-    jimboWeightedTrace_apply, hD]
+    jimboWeightedTrace_apply, KnotTheory.jimboEnhancement_def]
 
 end TypeAHeckeAlgebra
 
