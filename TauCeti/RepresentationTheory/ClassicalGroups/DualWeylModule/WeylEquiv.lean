@@ -11,17 +11,17 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rational
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
-import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Classification
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Laurent
+import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rationality
 
 /-!
 # Equivalence between the Schur-matrix model and the rational Weyl modules
 
 For a Young diagram `μ` with at most `N` rows and an integer determinant twist `e`, the Schur
 matrices `TauCeti.DualWeylModule.schurRep μ e : GL (Fin N) R →* GL (BoundedSSYT N μ) R` act on
-`BoundedSSYT N μ → R` as a representation `TauCeti.DualWeylModule.schurRepresentation R μ e`.
+`BoundedSSYT N μ → R` as a representation `TauCeti.DualWeylModule.schurRepresentation R N μ e`.
 
-Over `ℂ`, `schurRepresentation ℂ μ 0` is a polynomial representation
+Over `ℂ`, `schurRepresentation ℂ N μ 0` is a polynomial representation
 (`TauCeti.DualWeylModule.isPolynomialRep_schurRepresentation_zero`) because the entries of
 `schurMatrix μ g` are polynomials in the entries of `g`
 (`TauCeti.DualWeylModule.map_schurMatrix_mvPolynomialX`), and twisting by `det ^ e` preserves
@@ -31,7 +31,7 @@ rationality (`TauCeti.DualWeylModule.isRationalRep_schurRepresentation`). On the
 `TauCeti.rationalWeylRep ℂ N ((weightOfShape N μ).shift e)`. By
 `TauCeti.IsRationalRep.nonempty_equiv_of_forall_character_diagGL_eq`, the two representations are
 equivalent (`TauCeti.DualWeylModule.nonempty_equiv_schurRepresentation_rationalWeylRep`), and in
-particular `schurRepresentation ℂ μ e` is irreducible
+particular `schurRepresentation ℂ N μ e` is irreducible
 (`TauCeti.DualWeylModule.isIrreducible_schurRepresentation`).
 
 ## Main definitions
@@ -41,19 +41,23 @@ particular `schurRepresentation ℂ μ e` is irreducible
 
 ## Main results
 
-* `TauCeti.DualWeylModule.schurRepresentation_apply`: evaluation of `schurRepresentation R μ e g`
+* `TauCeti.DualWeylModule.schurRepresentation_apply`: evaluation of `schurRepresentation R N μ e g`
   as `Matrix.mulVecLin (schurRep μ e g)`.
-* `TauCeti.DualWeylModule.isPolynomialRep_schurRepresentation_zero`: `schurRepresentation ℂ μ 0`
-  is a polynomial representation.
-* `TauCeti.DualWeylModule.isRationalRep_schurRepresentation`: `schurRepresentation ℂ μ e` is a
+* `TauCeti.DualWeylModule.toMatrix'_schurRepresentation` and
+  `TauCeti.DualWeylModule.toMatrix_schurRepresentation`: the matrix of
+  `schurRepresentation R N μ e g` in the standard basis is `det g ^ e • schurMatrix μ g`.
+* `TauCeti.DualWeylModule.isPolynomialRep_schurRepresentation_zero`:
+  `schurRepresentation ℂ N μ 0` is a polynomial representation.
+* `TauCeti.DualWeylModule.isRationalRep_schurRepresentation`: `schurRepresentation ℂ N μ e` is a
   rational representation for every `e : ℤ`.
 * `TauCeti.DualWeylModule.character_schurRepresentation_diagGL`: on `diagGL t`, the character of
-  `schurRepresentation R μ e` is `(∏ i, t i) ^ e * eval t (diagramSchurPoly N R μ)`.
+  `schurRepresentation K N μ e` is `(∏ i, t i) ^ e * eval t (diagramSchurPoly N K μ)`.
 * `TauCeti.DualWeylModule.nonempty_equiv_schurRepresentation_rationalWeylRep`: equivalence of
-  `schurRepresentation ℂ μ e` with `rationalWeylRep ℂ N ((weightOfShape N μ).shift e)`.
+  `schurRepresentation ℂ N μ e` with `rationalWeylRep ℂ N ((weightOfShape N μ).shift e)` whenever
+  `μ.colLen 0 ≤ N`.
 * `TauCeti.DualWeylModule.nonempty_equiv_schurRepresentation_weylRepOfShape`: equivalence of
-  `schurRepresentation ℂ μ 0` with `weylRepOfShape ℂ N μ`.
-* `TauCeti.DualWeylModule.isIrreducible_schurRepresentation`: `schurRepresentation ℂ μ e` is
+  `schurRepresentation ℂ N μ 0` with `weylRepOfShape ℂ N μ`.
+* `TauCeti.DualWeylModule.isIrreducible_schurRepresentation`: `schurRepresentation ℂ N μ e` is
   irreducible whenever `μ.colLen 0 ≤ N`.
 
 ## References
@@ -80,21 +84,37 @@ noncomputable def schurRepresentation (e : ℤ) :
     (Units.coeHom (Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R))).comp (schurRep μ e)
 
 /-- Action of `schurRepresentation R N μ e g` as a matrix linear map. -/
-@[simp]
 theorem schurRepresentation_apply (e : ℤ) (g : GL (Fin N) R) :
     schurRepresentation R N μ e g =
       Matrix.mulVecLin (schurRep μ e g : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R) := by
   rfl
+
+/-- The matrix of `schurRepresentation R N μ e g` in the standard basis (`LinearMap.toMatrix'`) is
+`det g ^ e • schurMatrix μ g`. -/
+@[simp]
+theorem toMatrix'_schurRepresentation (e : ℤ) (g : GL (Fin N) R) :
+    LinearMap.toMatrix' (schurRepresentation R N μ e g) =
+      ((Matrix.GeneralLinearGroup.det g ^ e : Rˣ) : R) •
+        schurMatrix μ (g : Matrix (Fin N) (Fin N) R) := by
+  simp [schurRepresentation_apply]
+
+/-- In the standard basis `Pi.basisFun R (BoundedSSYT N μ)`, the matrix of
+`schurRepresentation R N μ e g` is `det g ^ e • schurMatrix μ g`. -/
+theorem toMatrix_schurRepresentation (e : ℤ) (g : GL (Fin N) R) :
+    LinearMap.toMatrix (Pi.basisFun R (BoundedSSYT N μ)) (Pi.basisFun R (BoundedSSYT N μ))
+        (schurRepresentation R N μ e g) =
+      ((Matrix.GeneralLinearGroup.det g ^ e : Rˣ) : R) •
+        schurMatrix μ (g : Matrix (Fin N) (Fin N) R) := by
+  simp
 
 /-- On a diagonal matrix `diagGL t`, the character of `schurRepresentation K N μ e` is
 `(∏ i, t i) ^ e` times the Schur polynomial of `μ` evaluated at `t`. -/
 theorem character_schurRepresentation_diagGL {K : Type*} [Field K] (e : ℤ) (t : Fin N → Kˣ) :
     Representation.character (schurRepresentation K N μ e) (diagGL t) =
       (((∏ i, t i) ^ e : Kˣ) : K) * eval (fun i ↦ (t i : K)) (diagramSchurPoly N K μ) := by
-  rw [Representation.character, schurRepresentation_apply,
-    LinearMap.trace_eq_matrix_trace K (Pi.basisFun K (BoundedSSYT N μ)),
-    LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin, coe_schurRep_apply, trace_smul,
-    smul_eq_mul, det_diagGL, diagGL_coe, trace_schurMatrix_diagonal]
+  rw [Representation.character,
+    LinearMap.trace_eq_matrix_trace K (Pi.basisFun K (BoundedSSYT N μ))]
+  simp [trace_schurMatrix_diagonal]
 
 end General
 
@@ -109,10 +129,10 @@ theorem isPolynomialRep_schurRepresentation_zero :
   intro T U
   refine TauCeti.Matrix.GeneralLinearGroup.mem_polynomialFunctions.mpr
     ⟨(schurMatrix μ (mvPolynomialX (Fin N) (Fin N) ℤ) T U).map (algebraMap ℤ ℂ), fun g ↦ ?_⟩
-  rw [schurRepresentation_apply, LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin,
-    coe_schurRep_apply, zpow_zero, Units.val_one, one_smul, eval_map, ← aeval_def]
-  exact (congrFun (congrFun (map_schurMatrix_mvPolynomialX μ (g : Matrix (Fin N) (Fin N) ℂ)) T)
-    U).symm
+  rw [toMatrix_schurRepresentation]
+  simpa [eval_map, aeval_def] using
+    (congrFun (congrFun (map_schurMatrix_mvPolynomialX μ (g : Matrix (Fin N) (Fin N) ℂ)) T)
+      U).symm
 
 /-- Over `ℂ`, the determinant-twisted Schur representation `schurRepresentation ℂ N μ e` is rational
 for every `e : ℤ`. -/
@@ -130,7 +150,8 @@ theorem isRationalRep_schurRepresentation (e : ℤ) :
           LinearMap.toMatrix (Pi.basisFun ℂ _) (Pi.basisFun ℂ _)
             (schurRepresentation ℂ N μ 0 g) T U) := by
     funext g
-    simp [schurRepresentation_apply, coe_schurRep_apply]
+    rw [Pi.mul_apply, toMatrix_schurRepresentation, toMatrix_schurRepresentation]
+    simp
   rw [heq]
   exact Subalgebra.mul_mem _
     (TauCeti.Matrix.GeneralLinearGroup.det_zpow_mem_rationalFunctions e)
