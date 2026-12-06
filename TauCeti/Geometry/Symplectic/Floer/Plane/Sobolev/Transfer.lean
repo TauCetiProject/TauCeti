@@ -55,8 +55,7 @@ plane.
 
 These are the coordinate changes that a right inverse of the linearized operator along the
 pre-glued plane `TauCeti.Floer.PSSPlane.preglueEnd x u v R`, bounded independently of `R`, is
-spliced from, as for the pair of pants in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing`; that splicing is not treated here.
+spliced from; the splicing is in `TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing`.
 
 ## Main definitions
 
