@@ -126,4 +126,12 @@ theorem isFinitelyPresentedFunctor_tfae [EssentiallySmall.{v} C] (F : ModCat.{v}
   tfae_have 2 ↔ 3 := (isFinitelyPresentable_iff_isFinitelyPresentedFunctor F).symm
   tfae_finish
 
+/-- Over an essentially small preadditive category, the finitely generated projectives are
+exactly the projective modules that are finitely presentable in the module category. This
+describes `ModCat.proj C` intrinsically in terms of the category `ModCat.{v} C`. -/
+theorem proj_iff_projective_and_isFinitelyPresentable [EssentiallySmall.{v} C]
+    {F : ModCat.{v} C} : proj C F ↔ Projective F ∧ IsFinitelyPresentable.{v} F := by
+  rw [proj_iff_projective_and_isFinitelyPresentedFunctor,
+    isFinitelyPresentable_iff_isFinitelyPresentedFunctor]
+
 end TauCeti.ModCat

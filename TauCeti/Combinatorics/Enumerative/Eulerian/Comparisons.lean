@@ -19,19 +19,20 @@ proves the following explicit inequalities between `n` and `A₁, …, A₇`:
 
 * `(n - 1)² / 2 < A₁ - 1` for `n ≥ 3`, and `6 (n - 1) < A₁ - 1` for `n ≥ 5`;
 * `9 (n - 1) ≤ A₁` for `n ≥ 6`, and `247 ≤ A₁` for `n ≥ 8`;
-* `28 A₂ < 3 (A₁ - 1)²` and `n + 1 + (n - 1) A₁ / 2 < A₂` for `n ≥ 5`, and `10 A₂ < A₁²` for
-  `n ≥ 2`;
+* `28 A₂ < 3 (A₁ - 1)²` and `n + 1 + (n - 1) A₁ / 2 < A₂` for `n ≥ 5`, `10 A₂ < A₁²` for
+  `n ≥ 2`, and `27 A₂ < A₁²` for `n ≥ 11`;
 * `78 n A₄ < (A₁ - 1)³` and `6 n A₄ < A₁² A₂` for `n ≥ 3`, `341 A₅ < A₁³` and `140 A₇ < A₁⁴`
   for `n ≥ 2`, and `100 A₆ < (A₂ - 1)²` for `n ≥ 4`;
 * `(n - 1) A₁ / 2 + 4 A₃ / A₁ + 1 + √(2 A₅) + 1 < A₂` for `n ≥ 5`.
 
-In particular all of them hold for `n ≥ 8`; each range is the exact range of validity except two:
-that of `247 ≤ A₁`, which is the first `n` with `A(n, 1) ≥ 247`, and that of `9 (n - 1) ≤ A₁`,
-which fails for `2 ≤ n ≤ 5` but also holds trivially for `n ≤ 1`, where `n - 1 = 0`. These are
-some of the comparisons between Eulerian numbers that Lawrence and Sawin use, without proof, in
-their exclusion of exterior-power realizations of an Eulerian row (Appendix B, Lemmas B.11–B.31);
-the others, for example those they use only for `5 ≤ n ≤ 10` or `6 ≤ n ≤ 19`, are not proved
-here.
+In particular all of them hold for `n ≥ 11`; each range is the exact range of validity except
+three: that of `247 ≤ A₁`, which is the first `n` with `A(n, 1) ≥ 247`, that of `9 (n - 1) ≤ A₁`,
+which fails for `2 ≤ n ≤ 5` but also holds trivially for `n ≤ 1`, where `n - 1 = 0`, and that of
+`27 A₂ < A₁²`, which fails for `3 ≤ n ≤ 10` but also holds at `n = 2`, where `A₂ = 0`. These are
+some of the comparisons between Eulerian numbers that Lawrence and Sawin use in their exclusion
+of exterior-power realizations of an Eulerian row (Appendix B, Lemmas B.11–B.31). They use them
+without proof, except `27 A₂ < A₁²`, which is their Lemma C.5; the others, for example those
+they use only for `5 ≤ n ≤ 10` or `6 ≤ n ≤ 19`, are not proved here.
 Statements with a quotient are stated with the denominator cleared, in `ℕ`; the one statement
 with a square root is stated in `ℝ`.
 
@@ -46,6 +47,7 @@ All declarations are in the namespace `TauCeti`.
   comparisons of `A₁` with `n`.
 * `mul_eulerianNumber_two_right_lt_mul_eulerianNumber_one_right_sub_one_sq`,
   `mul_eulerianNumber_two_right_lt_sq_eulerianNumber_one_right`,
+  `twenty_seven_mul_eulerianNumber_two_right_lt_sq_eulerianNumber_one_right`,
   `add_mul_eulerianNumber_one_right_lt_two_mul_eulerianNumber_two_right`: comparisons of
   `A₂` with `A₁`.
 * `mul_eulerianNumber_four_right_lt_eulerianNumber_one_right_sub_one_pow`,
@@ -68,7 +70,8 @@ by the alternating-sum formula `TauCeti.cast_eulerianNumber_eq_sum`.
 ## References
 
 * Brian Lawrence and Will Sawin, *The Shafarevich conjecture for hypersurfaces in abelian
-  varieties*, Annals of Mathematics 202 (2025), Appendix B, Lemmas B.11–B.31.
+  varieties*, Annals of Mathematics 202 (2025), Appendix B, Lemmas B.11–B.31, and Appendix C,
+  Lemma C.5.
 -/
 
 public section
@@ -209,6 +212,24 @@ theorem mul_eulerianNumber_two_right_lt_sq_eulerianNumber_one_right {n : ℕ} (h
     have hP : 640 * 3 ^ n < 49 * (2 ^ n * 2 ^ n) := by
       rw [← mul_pow]
       exact mul_pow_lt_mul_pow_of_le (k := 9) (Nat.zero_le _) (Nat.zero_le _) (by norm_num)
+        (by norm_num) h (by norm_num)
+    have hsq := Nat.mul_le_mul hb' hb'
+    norm_num at hA
+    nlinarith
+
+/-- `27 A(n, 2) < A(n, 1)²` for `n ≥ 11` (Lawrence–Sawin, Lemma C.5). It fails for
+`3 ≤ n ≤ 10`, for instance `27 A(10, 2) = 1291680 > 1026169 = A(10, 1)²`. -/
+theorem twenty_seven_mul_eulerianNumber_two_right_lt_sq_eulerianNumber_one_right {n : ℕ}
+    (hn : 11 ≤ n) : 27 * eulerianNumber n 2 < eulerianNumber n 1 ^ 2 := by
+  rcases le_or_gt n 12 with h | h
+  · zify
+    rw [cast_eulerianNumber_eq_sum, cast_eulerianNumber_eq_sum]
+    interval_cases n <;> norm_num [sum_range_succ, Nat.choose_eq_descFactorial_div_factorial]
+  · have hb' := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right (n := n) (by omega)
+    have hA := eulerianNumber_le_add_one_pow n 2
+    have hP : 1728 * 3 ^ n < 49 * (2 ^ n * 2 ^ n) := by
+      rw [← mul_pow]
+      exact mul_pow_lt_mul_pow_of_le (k := 13) (Nat.zero_le _) (Nat.zero_le _) (by norm_num)
         (by norm_num) h (by norm_num)
     have hsq := Nat.mul_le_mul hb' hb'
     norm_num at hA

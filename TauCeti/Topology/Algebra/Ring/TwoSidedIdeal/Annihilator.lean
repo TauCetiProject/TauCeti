@@ -11,8 +11,14 @@ public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
 /-!
 # Closedness of annihilators of two-sided ideals
 
-Closedness of left and right annihilators (and `Module.annihilator`) in `T₁` rings with separately
-continuous multiplication, and preservation of annihilators under `topologicalClosure`.
+Closedness of left and right annihilators (and `Module.annihilator`) in `T₁` rings, and
+preservation of annihilators under `topologicalClosure`.
+
+Each closedness statement needs continuity of multiplication in one variable only: the left
+annihilator `{a | ∀ x ∈ I, a * x = 0}` is closed when the right multiplications `· * x` are
+continuous (`ContinuousConstSMul Aᵐᵒᵖ A`), and the right annihilator when the left multiplications
+`x * ·` are (`ContinuousConstSMul A A`). Both hold in a ring with separately continuous
+multiplication.
 -/
 
 public section
@@ -21,25 +27,26 @@ namespace TwoSidedIdeal
 
 variable {A : Type*} [NonUnitalRing A] [TopologicalSpace A]
 
-/-- The annihilator of a two-sided ideal of a `T₁` ring with separately continuous multiplication
-is closed. -/
-instance isClosed_annihilator [SeparatelyContinuousMul A] [T1Space A] (I : TwoSidedIdeal A) :
+/-- The annihilator of a two-sided ideal of a `T₁` ring whose right multiplications `· * x` are
+continuous is closed. -/
+instance isClosed_annihilator [ContinuousConstSMul Aᵐᵒᵖ A] [T1Space A] (I : TwoSidedIdeal A) :
     IsClosed (I.annihilator : Set A) := by
-  have hset : (I.annihilator : Set A) = ⋂ x ∈ I, (· * x) ⁻¹' {0} := by
+  have hset : (I.annihilator : Set A) = ⋂ x ∈ I, (MulOpposite.op x • ·) ⁻¹' {0} := by
     ext a
     simp
   rw [hset]
-  exact isClosed_biInter fun x _ ↦ isClosed_singleton.preimage (continuous_mul_const x)
+  exact isClosed_biInter fun x _ ↦
+    isClosed_singleton.preimage (continuous_const_smul (MulOpposite.op x))
 
-/-- In a `T₁` space with separately continuous multiplication, the right annihilator of any
-two-sided ideal is closed. -/
-instance isClosed_rightAnnihilator [SeparatelyContinuousMul A] [T1Space A] (I : TwoSidedIdeal A) :
+/-- The right annihilator of a two-sided ideal of a `T₁` ring whose left multiplications `x * ·`
+are continuous is closed. -/
+instance isClosed_rightAnnihilator [ContinuousConstSMul A A] [T1Space A] (I : TwoSidedIdeal A) :
     IsClosed (I.rightAnnihilator : Set A) := by
-  have hset : (I.rightAnnihilator : Set A) = ⋂ x ∈ (I : Set A), (x * ·) ⁻¹' {0} := by
+  have hset : (I.rightAnnihilator : Set A) = ⋂ x ∈ (I : Set A), (x • ·) ⁻¹' {0} := by
     ext a
     simp [mem_rightAnnihilator]
   rw [hset]
-  exact isClosed_biInter fun x _ => isClosed_singleton.preimage (continuous_const_mul x)
+  exact isClosed_biInter fun x _ => isClosed_singleton.preimage (continuous_const_smul x)
 
 /-- Taking topological closure does not change the left annihilator of a two-sided ideal. -/
 @[simp]
@@ -63,10 +70,10 @@ theorem rightAnnihilator_topologicalClosure [IsTopologicalAddGroup A] [Separatel
         (isClosed_singleton.preimage (continuous_mul_const a))
         (I.mem_topologicalClosure.mp hx)
 
-/-- In a `T₁` unital ring with separately continuous multiplication, `Module.annihilator R I` is
-closed for any two-sided ideal `I`. -/
+/-- In a `T₁` unital ring whose right multiplications `· * x` are continuous,
+`Module.annihilator R I` is closed for any two-sided ideal `I`. -/
 instance isClosed_moduleAnnihilator {R : Type*} [Ring R] [TopologicalSpace R]
-    [SeparatelyContinuousMul R] [T1Space R] (I : TwoSidedIdeal R) :
+    [ContinuousConstSMul Rᵐᵒᵖ R] [T1Space R] (I : TwoSidedIdeal R) :
     IsClosed (Module.annihilator R I : Set R) := by
   simpa only [← coe_asIdeal, asIdeal_annihilator] using I.isClosed_annihilator
 

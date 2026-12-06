@@ -27,7 +27,8 @@ namespace TauCeti
 
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] {k : ℕ}
+  [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+  [ContinuousAdd F] [ContinuousConstSMul ℝ F] {k : ℕ}
 
 /-- Pulling a form back to the interior of a manifold with corners does not change its value at an
 interior point: the inclusion of the interior has the identity as its differential. -/

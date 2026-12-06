@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Module.Trace
-public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient
+public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.Basic
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.Analysis.InnerProductSpace.Trace
 
@@ -16,7 +16,8 @@ public import Mathlib.Analysis.InnerProductSpace.Trace
 The character of a finite-dimensional representation is the function `g ↦ trace (π g)`. Mathlib
 builds it for a bare `Representation` and proves its algebraic identities; this file packages it
 as an element of `C(G, 𝕜)` for a representation with continuous operator-valued action, and links
-it to the matrix coefficients of `TauCeti/RepresentationTheory/Continuous/MatrixCoefficient.lean`.
+it to the matrix coefficients of
+`TauCeti/RepresentationTheory/Continuous/MatrixCoefficient/Basic.lean`.
 
 ## Main definitions
 

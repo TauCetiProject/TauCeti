@@ -514,7 +514,7 @@ private theorem bijective_sameSideChamber_orbitRel_mk :
     simp only [ContRepresentation.toRepresentation_apply, continuousAdjointRepresentation_apply]
       at hg
     exact (huniq (X : LeftInvariantDerivation I G)).unique ⟨X.property, 1, by simp⟩
-      ⟨Y.property, g⁻¹, by rw [← hg, Ad_inv, LieEquiv.symm_apply_apply]⟩
+      ⟨Y.property, g⁻¹, by rw [← hg, map_inv, LieEquiv.coe_inv, LieEquiv.symm_apply_apply]⟩
   · induction q using Quotient.inductionOn with | h Z => ?_
     obtain ⟨Y, ⟨hY, g, hg⟩, -⟩ := huniq Z
     refine ⟨⟨Y, hY⟩, (Representation.orbitRel_mk_eq_mk_iff _).2 ⟨g, ?_⟩⟩

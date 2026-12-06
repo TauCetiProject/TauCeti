@@ -69,7 +69,7 @@ theorem HeightLe.nonneg_of_one {c : ℝ} (h : HeightLe 1 c) : 0 ≤ c := by
   let x : K := ⟨H, IntermediateField.mem_adjoin_simple_self ℚ H⟩
   have hx : x ≠ 0 := Subtype.coe_ne_coe.mp hH
   let : FiniteDimensional ℚ K := IntermediateField.adjoin.finiteDimensional
-    (TauCeti.Complex.isAlgebraic_of_forall_norm_ringEquiv_le hArch).isIntegral
+    (TauCeti.Complex.isAlgebraic_of_forall_norm_ringEquiv_le Cardinal.mk_complex hArch).isIntegral
   let q := Algebra.norm ℚ x
   let S := (range (max q.num.natAbs q.den + 1)).filter Nat.Prime
   have hS (p : ℕ) (hp : p ∈ S) : p.Prime := (mem_filter.mp hp).2

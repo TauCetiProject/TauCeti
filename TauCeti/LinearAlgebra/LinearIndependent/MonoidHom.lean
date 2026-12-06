@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Group.Finsupp
+public import Mathlib.Algebra.GroupWithZero.Regular
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+import Mathlib.Tactic.Ring
 
 /-!
 # Consequences of Dedekind's independence of characters
@@ -40,10 +43,21 @@ degenerate case is exactly the third disjunct of Mathlib's
 The third is the version for sets: a finite set of homomorphisms is determined by its pointwise
 sum. This is what makes the trace of a character over its Galois orbit determine the orbit.
 
+Dedekind's independence argument also works over a commutative ring with zero divisors provided
+each pair of characters has a value at which their difference is regular. This formulation
+applies to variable substitutions on polynomial rings over arbitrary coefficient rings.
+The argument adapts Mathlib's `linearIndependent_monoidHom`: its cancellation of a nonzero
+difference in a domain is replaced by cancellation of a regular difference.
+
 ## Main results
 
+* `TauCeti.linearIndependent_monoidHom_of_isRegular`: characters separated by regular
+  differences are linearly independent over a commutative ring, possibly with zero divisors.
 * `TauCeti.linearIndependent_geometric`: geometric sequences with distinct bases are linearly
   independent, including when one base is zero.
+* `TauCeti.linearIndependent_algebraMap_comp_algHom`: distinct `R₀`-algebra homomorphisms
+  `R →ₐ[R₀] K`, composed with a faithful algebra map `K →+* L` into a domain `L`, are `L`-linearly
+  independent.
 * `TauCeti.finite_monoidHom`, `TauCeti.natCard_monoidHom_le`, and
   `TauCeti.bijective_of_injective_to_monoidHom`: a finite monoid `G` has finitely many
   homomorphisms into a domain `M`, at most `#G` of them, and any injective map from `G` into
@@ -58,6 +72,43 @@ public section
 
 namespace TauCeti
 
+/-- Multiplicative characters are linearly independent when every pair can be separated by
+a regular difference of values. The coefficient ring may have zero divisors. -/
+theorem linearIndependent_monoidHom_of_isRegular {ι G R : Type*} [MulOneClass G] [CommRing R]
+    (f : ι → G →* R) (hf : ∀ i j, i ≠ j → ∃ x, IsRegular (f i x - f j x)) :
+    LinearIndependent R (fun i ↦ (f i : G → R)) := by
+  classical
+  apply linearIndependent_iff'.2
+  intro s
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih =>
+    intro c hc
+    have hz (x : G) : ∑ i ∈ insert a s, c i * f i x = 0 := by
+      simpa using congrFun hc x
+    have hd (i : ι) (hi : i ∈ s) (x : G) : c i * (f i x - f a x) = 0 := by
+      apply ih (fun j ↦ c j * (f j x - f a x)) ?_ i hi
+      ext y
+      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
+      calc
+        ∑ j ∈ s, c j * (f j x - f a x) * f j y =
+            ∑ j ∈ insert a s, c j * (f j x - f a x) * f j y := by
+          simp [Finset.sum_insert ha]
+        _ = (∑ j ∈ insert a s, c j * f j (x * y)) -
+            f a x * ∑ j ∈ insert a s, c j * f j y := by
+          simp only [map_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
+          apply Finset.sum_congr rfl
+          intro j _
+          ring
+        _ = 0 := by rw [hz, hz]; ring
+    have hs (i : ι) (hi : i ∈ s) : c i = 0 := by
+      obtain ⟨x, hx⟩ := hf i a (fun h ↦ ha (h ▸ hi))
+      exact hx.right.mul_right_eq_zero_iff.mp (hd i hi x)
+    have hca : c a = 0 := by
+      have hsum : ∑ i ∈ s, c i = 0 := Finset.sum_eq_zero hs
+      simpa [Finset.sum_insert ha, hsum] using hz 1
+    exact (Finset.forall_mem_insert ..).2 ⟨hca, hs⟩
+
 /-- Geometric sequences with distinct bases in an integral domain are linearly independent.
 The bases may include zero. -/
 theorem linearIndependent_geometric {R ι : Type*} [CommRing R] [IsDomain R] {a : ι → R}
@@ -71,6 +122,17 @@ theorem linearIndependent_geometric {R ι : Type*} [CommRing R] [IsDomain R] {a 
   rw [heq]
   exact (linearIndependent_monoidHom (Multiplicative ℕ) R).comp
     (fun i ↦ powersHom R (a i)) ((powersHom R).injective.comp ha)
+
+/-- Distinct `R₀`-algebra homomorphisms `R →ₐ[R₀] K`, composed with a faithful algebra map
+`K →+* L` into an integral domain `L`, are `L`-linearly independent as functions `R → L`. -/
+theorem linearIndependent_algebraMap_comp_algHom {R₀ R K L : Type*}
+    [CommSemiring R₀] [Semiring R] [CommSemiring K] [CommRing L] [IsDomain L]
+    [Algebra R₀ R] [Algebra R₀ K] [Algebra K L] [FaithfulSMul K L] :
+    LinearIndependent L (fun φ : R →ₐ[R₀] K ↦ (algebraMap K L ∘ φ : R → L)) := by
+  let emb : (R →ₐ[R₀] K) → (R →* L) :=
+    fun φ ↦ ((algebraMap K L).comp (φ : R →+* K)).toMonoidHom
+  exact (linearIndependent_monoidHom R L).comp emb fun _ _ h ↦ AlgHom.ext fun r ↦
+    FaithfulSMul.algebraMap_injective K L (DFunLike.congr_fun h r)
 
 variable (G M : Type*) [MulOneClass G] [Finite G] [CommRing M] [IsDomain M]
 

@@ -91,6 +91,13 @@ theorem isTiling_univ_iff :
     IsTiling Set.univ M ↔ ∀ f : TriFace, ∃! e, e ∈ M ∧ e ∈ f.edges := by
   simp [IsTiling]
 
+/-- A plane tiling, read as a configuration `ω : TriEdge → Bool`, has exactly one edge of each
+face. -/
+theorem isTiling_univ_setOf_iff {ω : TriEdge → Bool} :
+    IsTiling Set.univ {e | ω e = true} ↔ ∀ f : TriFace, ∃! k : Fin 3, ω (f.edge k) = true := by
+  rw [isTiling_univ_iff]
+  exact forall_congr' fun f => TriFace.existsUnique_mem_edges_iff f {e | ω e = true}
+
 /-- The empty tiling is the only tiling of the empty region. -/
 @[simp] theorem isTiling_empty_iff : IsTiling ∅ M ↔ M = ∅ := by
   simp only [isTiling_def, Set.mem_empty_iff_false, false_imp_iff, implies_true, and_true,

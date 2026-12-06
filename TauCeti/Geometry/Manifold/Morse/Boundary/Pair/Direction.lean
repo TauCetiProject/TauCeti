@@ -22,7 +22,11 @@ them: towards the configuration or away from it. This file proves the sign crite
 that direction is read: near each configuration, the orientation is the one along which a function
 read through the flow increases, up to the sign `ε(y₀) ε(z₀)` of the configuration. The passage
 from these signs to the direction, through crossing times which tend to infinity at the
-configuration, is explained below but is not formalized in this file.
+configuration, is explained below and formalized in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.CrossingTime` and, through sequences of points
+converging to the configuration, in `TauCeti.Geometry.Manifold.Morse.Boundary.Pair.CrossingOrder`;
+the count of the oriented ends which follows from it is in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap`.
 
 **At the source.** Near a configuration broken at the source, through a point `y₀` of a trajectory
 of `X₀` from `p` to `a` and a point `z₀` of `W^u_{X₀}(a) ∩ W^s_{X₁}(r)`, the points `w` of `S` lie
@@ -34,7 +38,7 @@ time of the level of `f₀ (Φ_{-T} w)` along the `X₀`-orbit of `w`, and it te
 point `w`, the derivative of `f₀ ∘ Φ_{-T}` along a positively oriented tangent vector of `S` has
 the sign of `ε(y₀) ε(z₀)`, where `ε(y₀)` is the sign of the trajectory and `ε(z₀)` that of the point
 (`eventually_pairIntersectionOrientation_eq_iff_mvfderiv_comp_flow_neg_of_sourceBroken`, in the
-namespace `TauCeti.IsAdaptedPseudoGradient`). Informally, and not formalized here: since `f₀`
+namespace `TauCeti.IsAdaptedPseudoGradient`). Since `f₀`
 decreases along the orbits of `X₀`, a point `x` crosses that level later than `w` exactly when
 `f₀ (Φ_{-T} x)` lies above the level (`Flow.lt_levelCrossingTime_iff`). So the orientation points
 towards later crossing times, away from the configuration, when `ε(y₀) ε(z₀) = 1`, and towards it
@@ -64,7 +68,7 @@ namespace `TauCeti.IsAdaptedPseudoGradient`). Here the λ-lemma on frames
 gives the limit `df₁_{z₀} ∘ F_b(z₀) ∘ C_{pb}(y₀)` of `e^{-T}` times these derivatives, nonzero on
 the kernel of the limit of the comparison maps
 (`TauCeti.IsAdaptedPseudoGradient.mvfderiv_unstableFrame_pairComparison_ne_zero_of_targetBroken`).
-Informally, and not formalized here: a point `x` crosses the level of `f₁ (Ψ_T w)` later than `w`
+A point `x` crosses the level of `f₁ (Ψ_T w)` later than `w`
 exactly when `f₁ (Ψ_T x)` lies above it. So the orientation points towards later crossing times,
 towards the configuration, when `ε(y₀) ε(z₀) = 1`, and away from it when `ε(y₀) ε(z₀) = -1`.
 

@@ -60,7 +60,9 @@ and `HahnSeries.coeff_pow_nsmul_of_forall_le` give the corresponding bound and c
 `HahnSeries.zero_le_orderTop_single` and `HahnSeries.zero_le_orderTop_one` record that monomials
 of nonnegative exponent, and in particular the constant `1`, have nonnegative order.
 `HahnSeries.commute_C_iff` characterizes when a Hahn series commutes with a constant series `C c`:
-each coefficient commutes with `c`.
+each coefficient commutes with `c`. Over coefficients of characteristic zero, Hahn series have
+characteristic zero (`HahnSeries.charZero`), since the constant series embed the coefficients; this
+is a theorem rather than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`.
 -/
 
 public section
@@ -308,5 +310,15 @@ theorem commute_C_iff [NonAssocSemiring R] {x : HahnSeries Γ R} {c : R} :
     Commute x (C c) ↔ ∀ g, Commute (x.coeff g) c := by
   simp only [commute_iff_eq, HahnSeries.ext_iff, funext_iff, C_apply, coeff_mul_single_zero,
     coeff_single_zero_mul]
+
+/-- Hahn series over coefficients of characteristic zero have characteristic zero, since the
+constant series `C` embed the coefficients.
+
+This is not an instance: over a field of characteristic zero, such as Laurent series `ℚ⸨X⸩`,
+`DivisionRing.toRatAlgebra` would then give a second `ℚ`-algebra structure, not definitionally
+equal to Mathlib's `HahnSeries.powerSeriesAlgebra`. -/
+theorem charZero [NonAssocSemiring R] [CharZero R] : CharZero (HahnSeries Γ R) :=
+  ⟨fun m n h ↦ Nat.cast_injective (R := R) <| C_injective (Γ := Γ) <| by
+    rwa [map_natCast, map_natCast]⟩
 
 end HahnSeries
