@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.CategoryTheory.Subobject.NoetherianObject
+public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 public import TauCeti.CategoryTheory.Preadditive.SingleObj
@@ -13,6 +15,8 @@ public import TauCeti.Logic.Small.Opposite
 
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
+import TauCeti.Algebra.Category.ModuleCat.Noetherian
+import TauCeti.CategoryTheory.Subobject.Equivalence
 
 /-!
 # Rings as preadditive categories with one object
@@ -38,8 +42,10 @@ through the source as in `CategoryTheory.AdditiveFunctor.sourceLinear`. If `A` i
 (`TauCeti/Logic/Small/Opposite.lean`).
 
 The equivalence transfers the notions of `TauCeti.ModCat`: projectivity, exactness of short
-complexes, finite generation and finite presentation. For the last two, a finite free module
-`Aⁿ` corresponds to the finite sum of `n` copies of `Hom(-, ∗)`.
+complexes, finite generation, finite presentation and the Noetherian property. For finite
+generation and presentation, a finite free module `Aⁿ` corresponds to the finite sum of `n`
+copies of `Hom(-, ∗)`. In particular `A` is left Noetherian exactly when the representable module
+`Hom(-, ∗)` is a Noetherian object (`TauCeti.ModCat.isNoetherianObject_yoneda_obj_singleObj_iff`).
 
 ## Main definitions
 
@@ -61,7 +67,8 @@ complexes, finite generation and finite presentation. For the last two, a finite
 * `ModuleCat.projective_moduleCatEquivModCat_functor_obj_iff`,
   `CategoryTheory.ShortComplex.exact_map_moduleCatEquivModCat_functor_iff`,
   `ModuleCat.isFinitelyGeneratedFunctor_moduleCatEquivModCat_iff`,
-  `ModuleCat.isFinitelyPresentedFunctor_moduleCatEquivModCat_iff`: the transfer lemmas.
+  `ModuleCat.isFinitelyPresentedFunctor_moduleCatEquivModCat_iff`,
+  `ModuleCat.isNoetherianObject_moduleCatEquivModCat_iff`: the transfer lemmas.
 
 ## References
 
@@ -556,7 +563,34 @@ theorem isFinitelyPresentedFunctor_moduleCatEquivModCat_iff (M : ModuleCat.{u} A
       (epi_moduleCatEquivModCatFreeIso_inv_comp_iff (ModuleCat.ofHom f)).2 hf,
       (exact_moduleCatEquivModCatFreeIso_iff _ _ h₀ h).2 (LinearMap.exact_iff.1 hgf).symm⟩
 
+/-- **Transfer of the Noetherian property**: a left `A`-module is Noetherian exactly when the
+corresponding module over `SingleObj Aᵐᵒᵖ` is a Noetherian object. -/
+theorem isNoetherianObject_moduleCatEquivModCat_iff (M : ModuleCat.{v} A) :
+    IsNoetherianObject ((moduleCatEquivModCat A).functor.obj M) ↔ IsNoetherian A M :=
+  ((moduleCatEquivModCat A).isNoetherianObject_functor_obj_iff M).trans (isNoetherianObject_iff M)
+
 end ModuleCat
+
+namespace TauCeti.ModCat
+
+variable (A : Type u) [Ring A]
+
+/-- A ring `A` is left Noetherian exactly when the representable module `Hom(-, ∗)` over
+`SingleObj Aᵐᵒᵖ`, which corresponds to the left `A`-module `A`, is a Noetherian object. -/
+theorem isNoetherianObject_yoneda_obj_singleObj_iff (X : SingleObj Aᵐᵒᵖ) :
+    IsNoetherianObject ((yoneda (SingleObj Aᵐᵒᵖ)).obj X) ↔ IsNoetherianRing A := by
+  obtain rfl : X = SingleObj.star Aᵐᵒᵖ := Quiver.SingleObj.ext
+  let e := moduleCatEquivModCatSelfIso A
+  refine Iff.trans ?_ (ModuleCat.isNoetherianObject_moduleCatEquivModCat_iff (ModuleCat.of A A))
+  exact ⟨fun _ ↦ isNoetherianObject_of_mono e.hom, fun _ ↦ isNoetherianObject_of_mono e.inv⟩
+
+/-- Over a left Noetherian ring `A`, the representable modules over `SingleObj Aᵐᵒᵖ` are
+Noetherian objects. -/
+instance [IsNoetherianRing A] (X : SingleObj Aᵐᵒᵖ) :
+    IsNoetherianObject ((yoneda (SingleObj Aᵐᵒᵖ)).obj X) :=
+  (isNoetherianObject_yoneda_obj_singleObj_iff A X).2 inferInstance
+
+end TauCeti.ModCat
 
 namespace CategoryTheory.ShortComplex
 
