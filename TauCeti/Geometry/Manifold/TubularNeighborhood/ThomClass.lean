@@ -21,13 +21,18 @@ The tubular extension of the Thom class of `o` along it is the class
 `η ∈ Hʳ⁺¹(N; ℤ)` (`TauCeti.SmoothEmbedding.normalThomExtension`). It vanishes on `N ∖ f(M)`
 (`TauCeti.SmoothEmbedding.singularCohomologyMap_map_normalThomExtension`) and pulls back along `f`
 to the Euler class `e(N_f, o)`
-(`TauCeti.SmoothEmbedding.singularCohomologyMap_normalThomExtension`). The class `η` plays the
-role of `f_!(1)`, so this is the self-intersection formula for the embedding; no Gysin map of a
-smooth embedding independent of the chosen tube is constructed here.
+(`TauCeti.SmoothEmbedding.singularCohomologyMap_normalThomExtension`). Both facts hold for every
+tube. The class `η` itself depends on the chosen tube: the tube is not required to be compatible
+with `o`, that is, its fibrewise derivative along the zero section, followed by the projection to
+`N_f`, need not preserve `o`. Precomposing a tube with an orientation-reversing automorphism of
+`N_f` changes `η` on the corresponding components. So `η` is a tube-dependent extension of the
+Euler class, and no Gysin map `f_!` of a smooth embedding is constructed here.
 
-For a closed oriented surface `C` embedded in a closed oriented four-manifold, `η` is the
-Poincaré dual of `f_*[C]` (not proved here), so that the normal Euler number `⟨e(N_f, o), [C]⟩` is
-the self-intersection number `f_*[C] · f_*[C]`.
+For a closed oriented surface `C` embedded in a closed oriented four-manifold, the tubular
+extension along a tube compatible with `o` and with the orientations of `C` and of the ambient
+manifold is expected to be the Poincaré dual of `f_*[C]`. That would make the normal Euler number
+`⟨e(N_f, o), [C]⟩` the self-intersection number `f_*[C] · f_*[C]`. Neither the compatibility of
+the chosen tube nor this duality is proved here.
 
 ## References
 
@@ -101,8 +106,8 @@ theorem tube_zeroSection (f : SmoothEmbedding I J ∞ M N)
 /-- **The normal Thom extension of an oriented embedding**: for a smooth embedding `f : M → N` with
 closed image and an orientation `o` of its normal bundle `N_f` of rank `r + 1`, the class
 `η ∈ Hʳ⁺¹(N; ℤ)` obtained as the tubular extension (`TauCeti.tubeExtension`) of the Thom class of
-`o` along the tube `TauCeti.SmoothEmbedding.tube`. It plays the role of `f_!(1)`;
-its independence of the chosen tube is not proved here. -/
+`o` along the tube `TauCeti.SmoothEmbedding.tube`. It depends on the chosen tube, which is not
+required to be compatible with `o`, so it is not claimed to be `f_!(1)` or a Poincaré dual. -/
 def normalThomExtension (f : SmoothEmbedding I J ∞ M N)
     (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
     (hf : IsClosed (range f)) {r : ℕ} (hP : Module.finrank ℝ P = r + 1) :

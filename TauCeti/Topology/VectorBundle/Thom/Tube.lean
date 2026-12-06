@@ -45,10 +45,12 @@ self-intersection and projection formulas.
   (`TauCeti.singularCohomologyMap_tubeHom`): `Φ` is `f ∘ π` after composing with the zero section,
   which induces the inverse of `π^*`.
 
-For a closed oriented submanifold the class `i_!(1)` is the Poincaré dual of its fundamental class,
-and the self-intersection formula then identifies `⟨e(E, o), [B]⟩` with the self-intersection
-number of `f_*[B]`, as in the adjunction formula for embedded pseudoholomorphic curves. That
-duality is not proved here, and neither is the independence of the Gysin map from the tube.
+All of this is relative to the given tube, which need not be compatible with any orientation.
+For a closed oriented submanifold and a tube compatible with the orientations of `E`, `B` and
+`X`, the class `i_!(1)` is expected to be the Poincaré dual of the fundamental class of `B`. The
+self-intersection formula would then identify `⟨e(E, o), [B]⟩` with the self-intersection number
+of `f_*[B]`, as in the adjunction formula for embedded pseudoholomorphic curves. Neither that
+duality nor the independence of the Gysin map from the tube is proved here.
 
 ## References
 
@@ -312,8 +314,9 @@ theorem tubeGysinMap_apply (hΦ : Topology.IsOpenEmbedding Φ)
   (rfl)
 
 /-- **The Gysin map sends `1` to the tubular extension of `u`.** For a Thom class `u` this is the
-class `i_!(1)`; for a closed oriented submanifold this is expected to be the Poincaré dual of
-the core, which is not proved here. -/
+class `i_!(1)` of the given tube; for a closed oriented submanifold and a tube compatible with
+the orientations, this is expected to be the Poincaré dual of the core, which is not proved
+here. -/
 @[simp]
 theorem tubeGysinMap_one (hΦ : Topology.IsOpenEmbedding Φ)
     (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n : ℕ} (h : 0 + n = n)
