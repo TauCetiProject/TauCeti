@@ -53,11 +53,6 @@ noncomputable def IsBaseChange.endAlgHom {α : N →ₗ[E] M} (h : IsBaseChange 
 theorem IsBaseChange.toLinearMap_endAlgHom {α : N →ₗ[E] M} (h : IsBaseChange B α) :
     h.endAlgHom.toLinearMap = h.endHom := by rfl
 
-/-- `h.endAlgHom` has the same underlying function as Mathlib's `IsBaseChange.endHom`. -/
-theorem IsBaseChange.endAlgHom_apply {α : N →ₗ[E] M} (h : IsBaseChange B α)
-    (T : Module.End E N) :
-    h.endAlgHom T = h.endHom T := by rfl
-
 /-- `h.endAlgHom T` intertwines `T` with `α`. -/
 @[simp]
 theorem IsBaseChange.endAlgHom_apply_apply {α : N →ₗ[E] M} (h : IsBaseChange B α)

@@ -55,11 +55,7 @@ variable {F G : Type*} (B : Type uB) (E : Type*) {V : Type uV} [Field F] [CommRi
 theorem isBaseChange_periodInvariants (hbij : Function.Bijective (ρ.periodComparison B E)) :
     IsBaseChange B (ρ.periodInvariants B E).subtype :=
   (IsBaseChange.iff_liftBaseChange_bijective (f := (ρ.periodInvariants B E).subtype) (S := B)).2 <|
-    by
-      have heq : (ρ.periodInvariants B E).subtype.liftBaseChange B = ρ.periodComparison B E := by
-        ext x
-        simp
-      simpa [heq] using hbij
+    ρ.periodComparison_eq_liftBaseChange B E ▸ hbij
 
 /-- When Fontaine's comparison map `ρ.periodComparison B E` is bijective, extending an `E`-linear
 endomorphism of `D_B(V)` by `B`-linearity defines an `E`-algebra homomorphism
