@@ -6,10 +6,8 @@ Authors: jcguu95
 module
 
 public import TauCeti.Algebra.Lie.Sl2.Basic
-public import TauCeti.RingTheory.Derivation.FirstOrder
-public import TauCeti.Algebra.Polynomial.Derivative
+public import Mathlib.Algebra.Polynomial.Derivation
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # The polynomial `sl₂` action with its Cartan correction
@@ -53,71 +51,28 @@ private theorem polynomialF_apply (w : R) (p : R[X]) :
 private theorem lie_derivative_polynomialF (w : R) :
     ⁅(derivative : Module.End R R[X]), polynomialF w⁆ = polynomialH w := by
   refine LinearMap.ext fun p ↦ ?_
-  have hx := congrArg (fun D : Module.End R R[X] ↦ D p)
-    (Derivation.lie_mulLeft (Polynomial.derivative' : Derivation R R[X] R[X]) X)
-  have hxx := congrArg (fun D : Module.End R R[X] ↦ D (derivative p))
-    (Derivation.lie_mulLeft (Polynomial.derivative' : Derivation R R[X] R[X]) (X ^ 2))
-  simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
-    LinearMap.mulLeft_apply] at hx hxx
-  -- At hx, the bundled derivative linear map is evaluated at p; at hxx it is evaluated at ∂p.
-  change derivative (X * p) - X * derivative p = derivative X * p at hx
-  change derivative (X ^ 2 * derivative p) - X ^ 2 * derivative (derivative p) =
-    derivative (X ^ 2) * derivative p at hxx
-  simp only [derivative_X, one_mul] at hx
-  simp only [derivative_X_pow] at hxx
-  norm_num only [Nat.reduceSub, pow_one] at hxx
-  simp only [map_ofNat] at hxx
-  simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
-    polynomialF_apply, polynomialH_apply, map_add, map_neg]
-  simp only [derivative_smul]
-  simp only [smul_eq_C_mul, map_ofNat, map_neg]
-  linear_combination -hxx + C w * hx
+  simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, polynomialF_apply,
+    polynomialH_apply, map_add, map_neg, derivative_mul, derivative_X, derivative_X_pow,
+    smul_eq_C_mul, derivative_C]
+  ring
 
 private theorem lie_polynomialH_derivative (w : R) :
     ⁅polynomialH w, (derivative : Module.End R R[X])⁆ =
       (2 : R) • (derivative : Module.End R R[X]) := by
   refine LinearMap.ext fun p ↦ ?_
-  have hx := congrArg (fun D : Module.End R R[X] ↦ D (derivative p))
-    (Derivation.lie_mulLeft (Polynomial.derivative' : Derivation R R[X] R[X]) X)
-  simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
-    LinearMap.mulLeft_apply] at hx
-  -- The bundled derivative linear map in hx is the polynomial derivative evaluated at ∂p.
-  change derivative (X * derivative p) - X * derivative (derivative p) =
-    derivative X * derivative p at hx
-  simp only [derivative_X, one_mul] at hx
-  simp only [Ring.lie_def, LinearMap.sub_apply, LinearMap.smul_apply,
-    mul_apply_eq_comp, polynomialH_apply, map_add]
-  simp only [derivative_smul]
-  simp only [smul_eq_C_mul, map_neg, map_ofNat]
-  linear_combination 2 * hx
+  simp only [Ring.lie_def, LinearMap.sub_apply, LinearMap.smul_apply, mul_apply_eq_comp,
+    polynomialH_apply, map_add, map_neg, derivative_mul, derivative_X, smul_eq_C_mul,
+    derivative_C]
+  ring
 
 private theorem lie_polynomialH_polynomialF (w : R) :
     ⁅polynomialH w, polynomialF w⁆ = -((2 : R) • polynomialF w) := by
   refine LinearMap.ext fun p ↦ ?_
-  have hx := congrArg (fun D : Module.End R R[X] ↦ D p)
-    (Derivation.lie_mulLeft (Polynomial.derivative' : Derivation R R[X] R[X]) X)
-  have hxd := congrArg (fun D : Module.End R R[X] ↦ D (derivative p))
-    (Derivation.lie_mulLeft (Polynomial.derivative' : Derivation R R[X] R[X]) X)
-  have hxx := congrArg (fun D : Module.End R R[X] ↦ D (derivative p))
-    (Derivation.lie_mulLeft (Polynomial.derivative' : Derivation R R[X] R[X]) (X ^ 2))
-  simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
-    LinearMap.mulLeft_apply] at hx hxd hxx
-  -- The derivative linear map is evaluated at p in hx and at ∂p in hxd and hxx.
-  change derivative (X * p) - X * derivative p = derivative X * p at hx
-  change derivative (X * derivative p) - X * derivative (derivative p) =
-    derivative X * derivative p at hxd
-  change derivative (X ^ 2 * derivative p) - X ^ 2 * derivative (derivative p) =
-    derivative (X ^ 2) * derivative p at hxx
-  simp only [derivative_X, one_mul] at hx hxd
-  simp only [derivative_X_pow] at hxx
-  norm_num only [Nat.reduceSub, pow_one] at hxx
-  simp only [map_ofNat] at hxx
-  simp only [Ring.lie_def, LinearMap.sub_apply, LinearMap.neg_apply,
-    LinearMap.smul_apply, mul_apply_eq_comp, polynomialF_apply, polynomialH_apply,
-    map_add, map_neg]
-  simp only [derivative_smul]
-  simp only [smul_eq_C_mul, map_ofNat, map_neg]
-  linear_combination 2 * X * hxx - 2 * X ^ 2 * hxd - 2 * C w * X * hx
+  simp only [Ring.lie_def, LinearMap.sub_apply, LinearMap.neg_apply, LinearMap.smul_apply,
+    mul_apply_eq_comp, polynomialF_apply, polynomialH_apply, map_add, map_neg, derivative_mul,
+    derivative_X, derivative_X_pow, smul_eq_C_mul, derivative_C, map_ofNat, map_natCast,
+    derivative_ofNat]
+  ring
 
 /-- The first-order polynomial action with Cartan correction `w`, on the canonical `sl₂`. -/
 noncomputable def polynomialAction (w : R) :
