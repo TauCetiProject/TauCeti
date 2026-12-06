@@ -32,12 +32,14 @@ operator, such as the exterior derivative acting on complex-valued forms, is the
 of its real formal adjoint. This is what the Hodge theory of elliptic complexes of operators
 between Hermitian bundles needs in order to apply to the complexification of a real complex.
 
-Writing `σ = σ₁ + i σ₂` and `τ = τ₁ + i τ₂`, the real part `g_ℂ(P_ℂ σ, τ)` of the Hermitian pairing
-is `g_W(P σ₁, τ₁) + g_W(P σ₂, τ₂)` and its imaginary part is `g_W(P σ₁, τ₂) - g_W(P σ₂, τ₁)`, so
-both identities follow from the real ones for the four pairings of real and imaginary parts. This
-is the bundle version of the identity for the complexifications of formal transposes of operators
-on functions, `LinearMap.IsFormalTranspose.integral_inner_complexifyLinearMap`, and its proof
-follows the same route.
+Writing `σ = σ₁ + i σ₂` and `τ = τ₁ + i τ₂`, the complexified metric pairing `g_ℂ(P_ℂ σ, τ)` is
+`g_W(P σ₁, τ₁) + g_W(P σ₂, τ₂)`, so the first identity follows from the real ones for the real
+parts and for the imaginary parts. This is the bundle version of the identity for the
+complexifications of formal transposes of operators on functions,
+`LinearMap.IsFormalTranspose.integral_inner_complexifyLinearMap`, and its proof follows the same
+route. The Hermitian metric is `⟪v, w⟫_ℂ = g_ℂ(v, w) + i g_ℂ(i v, w)`
+(`Bundle.ContMDiffRiemannianMetric.complexInnerProductSpace_inner`) and `i P_ℂ σ = P_ℂ (i σ)`, so
+the second identity is the first one applied to `σ` and to `i σ`.
 
 ## Main results
 
@@ -73,24 +75,8 @@ local notation "Γℂ⟮" A ", " U "⟯" => Cₛ^∞⟮I; Complexification A, fu
 
 namespace LinearMap
 
-omit [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexificationTopology (V x)] in
-/-- The Hermitian metric of the complexification on a pair of sections `a = a₁ + i a₂` and
-`b = b₁ + i b₂` is `g(a₁, b₁) + g(a₂, b₂) + i (g(a₁, b₂) - g(a₂, b₁))`, read with the fibre inner
-products that `g` induces. -/
-private theorem complexificationInnerProductSpace_inner_apply
-    (hgW : ∀ x v w, gW.inner x v w = ⟪v, w⟫) (a b : Γℂ⟮F', W⟯) (x : M) :
-    (letI := gW.complexificationNormedAddCommGroup x
-     letI := gW.complexificationInnerProductSpace x
-     Inner.inner ℂ (a x) (b x)) =
-      ((⟪realPartLinearMap I F' ∞ W a x, realPartLinearMap I F' ∞ W b x⟫ +
-          ⟪imaginaryPartLinearMap I F' ∞ W a x, imaginaryPartLinearMap I F' ∞ W b x⟫ : ℝ) : ℂ) +
-        Complex.I * ((⟪realPartLinearMap I F' ∞ W a x, imaginaryPartLinearMap I F' ∞ W b x⟫ -
-          ⟪imaginaryPartLinearMap I F' ∞ W a x, realPartLinearMap I F' ∞ W b x⟫ : ℝ) : ℂ) := by
-  rw [gW.complexificationInnerProductSpace_inner]
-  simp [hgW]
-
-/-- If `σ` or `τ` has compact support, then so does one of the real or imaginary parts of `σ`
-and `τ`, in each of the four pairings. -/
+/-- If `σ` or `τ` has compact support, then so does `s` or `t`, for sections whose supports lie
+in those of `σ` and `τ`, such as their real parts or their imaginary parts. -/
 private theorem isCompact_tsupport_or_of_subset {σ : Γℂ⟮F, V⟯} {τ : Γℂ⟮F', W⟯}
     {s : Cₛ^∞⟮I; F, V⟯} {t : Cₛ^∞⟮I; F', W⟯} (hs : s.tsupport ⊆ σ.tsupport)
     (ht : t.tsupport ⊆ τ.tsupport) (hστ : IsCompact σ.tsupport ∨ IsCompact τ.tsupport) :
@@ -100,6 +86,30 @@ private theorem isCompact_tsupport_or_of_subset {σ : Γℂ⟮F, V⟯} {τ : Γ�
 
 variable [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
   {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯} {Q : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
+
+/-- If `σ` or `τ` has compact support, then the pairings `g_ℂ(P_ℂ σ, τ)` and `g_ℂ(σ, Q_ℂ τ)` for
+the complexified metrics are integrable. -/
+private theorem integrable_complexification_inner_complexifyLinearMap
+    (hP : ∀ s, (P s).tsupport ⊆ s.tsupport) (hQ : ∀ t, (Q t).tsupport ⊆ t.tsupport)
+    (hgV : ∀ x v w, gV.inner x v w = ⟪v, w⟫) (hgW : ∀ x v w, gW.inner x v w = ⟪v, w⟫)
+    {σ : Γℂ⟮F, V⟯} {τ : Γℂ⟮F', W⟯} (hστ : IsCompact σ.tsupport ∨ IsCompact τ.tsupport) :
+    Integrable (fun x ↦ gW.complexification.inner x (complexifyLinearMap P σ x) (τ x)) μ ∧
+      Integrable (fun x ↦ gV.complexification.inner x (σ x) (complexifyLinearMap Q τ x)) μ := by
+  -- The metrics are continuous, so the pairings of sections are integrable.
+  have : IsContinuousRiemannianBundle F V :=
+    ⟨⟨gV.inner, gV.toContinuousRiemannianMetric.continuous, fun x v w ↦ (hgV x v w).symm⟩⟩
+  have : IsContinuousRiemannianBundle F' W :=
+    ⟨⟨gW.inner, gW.toContinuousRiemannianMetric.continuous, fun x v w ↦ (hgW x v w).symm⟩⟩
+  -- The real parts and the imaginary parts pair separately.
+  have hre := isCompact_tsupport_or_of_subset (tsupport_realPartLinearMap_subset σ)
+    (tsupport_realPartLinearMap_subset τ) hστ
+  have him := isCompact_tsupport_or_of_subset (tsupport_imaginaryPartLinearMap_subset σ)
+    (tsupport_imaginaryPartLinearMap_subset τ) hστ
+  simp only [ContMDiffRiemannianMetric.complexification_inner, hgV, hgW,
+    ← realPartLinearMap_apply, ← imaginaryPartLinearMap_apply,
+    realPartLinearMap_complexifyLinearMap, imaginaryPartLinearMap_complexifyLinearMap]
+  exact ⟨(integrable_inner_apply_left hP hre).add (integrable_inner_apply_left hP him),
+    (integrable_inner_apply_right hQ hre).add (integrable_inner_apply_right hQ him)⟩
 
 /-- **Complexified formal adjoints for the complexified metrics.** Let `Q` be a formal adjoint of
 `P` for `μ`, neither enlarging supports, for fibre inner products given by Riemannian metrics `g_V`
@@ -146,43 +156,36 @@ theorem IsFormalAdjoint.integral_complexificationInnerProductSpace_inner_complex
       ∫ x, (letI := gV.complexificationNormedAddCommGroup x
           letI := gV.complexificationInnerProductSpace x
           Inner.inner ℂ (σ x) (complexifyLinearMap Q τ x)) ∂μ := by
-  -- The metrics are continuous, so the pairings of sections are integrable.
-  have : IsContinuousRiemannianBundle F V :=
-    ⟨⟨gV.inner, gV.toContinuousRiemannianMetric.continuous, fun x v w ↦ (hgV x v w).symm⟩⟩
-  have : IsContinuousRiemannianBundle F' W :=
-    ⟨⟨gW.inner, gW.toContinuousRiemannianMetric.continuous, fun x v w ↦ (hgW x v w).symm⟩⟩
-  set σ₁ := realPartLinearMap I F ∞ V σ
-  set σ₂ := imaginaryPartLinearMap I F ∞ V σ
-  set τ₁ := realPartLinearMap I F' ∞ W τ
-  set τ₂ := imaginaryPartLinearMap I F' ∞ W τ
-  -- In each of the four pairings of real and imaginary parts, one factor has compact support.
-  have h₁₁ := isCompact_tsupport_or_of_subset (tsupport_realPartLinearMap_subset σ)
-    (tsupport_realPartLinearMap_subset τ) hστ
-  have h₁₂ := isCompact_tsupport_or_of_subset (tsupport_realPartLinearMap_subset σ)
-    (tsupport_imaginaryPartLinearMap_subset τ) hστ
-  have h₂₁ := isCompact_tsupport_or_of_subset (tsupport_imaginaryPartLinearMap_subset σ)
-    (tsupport_realPartLinearMap_subset τ) hστ
-  have h₂₂ := isCompact_tsupport_or_of_subset (tsupport_imaginaryPartLinearMap_subset σ)
-    (tsupport_imaginaryPartLinearMap_subset τ) hστ
-  have i₁₁ := integrable_inner_apply_left (μ := μ) hP h₁₁
-  have i₁₂ := integrable_inner_apply_left (μ := μ) hP h₁₂
-  have i₂₁ := integrable_inner_apply_left (μ := μ) hP h₂₁
-  have i₂₂ := integrable_inner_apply_left (μ := μ) hP h₂₂
-  have j₁₁ := integrable_inner_apply_right (μ := μ) hQ h₁₁
-  have j₁₂ := integrable_inner_apply_right (μ := μ) hQ h₁₂
-  have j₂₁ := integrable_inner_apply_right (μ := μ) hQ h₂₁
-  have j₂₂ := integrable_inner_apply_right (μ := μ) hQ h₂₂
-  -- The real part of the Hermitian metric pairs real with real and imaginary with imaginary
-  -- parts, its imaginary part real with imaginary parts.
-  simp only [complexificationInnerProductSpace_inner_apply hgW,
-    complexificationInnerProductSpace_inner_apply hgV, realPartLinearMap_complexifyLinearMap,
-    imaginaryPartLinearMap_complexifyLinearMap]
-  rw [integral_add (i₁₁.add i₂₂).ofReal ((i₁₂.sub i₂₁).ofReal.const_mul _),
-    integral_add (j₁₁.add j₂₂).ofReal ((j₁₂.sub j₂₁).ofReal.const_mul _), integral_const_mul,
-    integral_const_mul]
+  -- The Hermitian metric is `⟪v, w⟫_ℂ = g_ℂ(v, w) + i g_ℂ(i v, w)`, and `i P_ℂ σ = P_ℂ (i σ)`.
+  have hσ : IsCompact (Complex.I • σ).tsupport ∨ IsCompact τ.tsupport := by
+    rwa [tsupport_smul_of_normedAlgebra _ _ Complex.I_ne_zero]
+  have i₁ := integrable_complexification_inner_complexifyLinearMap (μ := μ) hP hQ hgV hgW hστ
+  have i₂ := integrable_complexification_inner_complexifyLinearMap (μ := μ) hP hQ hgV hgW hσ
+  have hIσ (x : M) : Complex.I • σ x = (Complex.I • σ) x := by
+    rw [coe_smul_of_normedAlgebra, Pi.smul_apply]
+  have hIP (x : M) : Complex.I • complexifyLinearMap P σ x =
+      complexifyLinearMap P (Complex.I • σ) x := by
+    rw [map_smul, coe_smul_of_normedAlgebra, Pi.smul_apply]
+  have hV (x : M) (v w : ℂ ⊗[ℝ] V x) :
+      (letI := gV.complexificationNormedAddCommGroup x
+       letI := gV.complexificationInnerProductSpace x
+       Inner.inner ℂ v w) =
+        (gV.complexification.inner x v w : ℂ) +
+          Complex.I * (gV.complexification.inner x (Complex.I • v) w : ℂ) :=
+    gV.complexification.complexInnerProductSpace_inner gV.complexification_inner_smul_I x v w
+  have hW (x : M) (v w : ℂ ⊗[ℝ] W x) :
+      (letI := gW.complexificationNormedAddCommGroup x
+       letI := gW.complexificationInnerProductSpace x
+       Inner.inner ℂ v w) =
+        (gW.complexification.inner x v w : ℂ) +
+          Complex.I * (gW.complexification.inner x (Complex.I • v) w : ℂ) :=
+    gW.complexification.complexInnerProductSpace_inner gW.complexification_inner_smul_I x v w
+  simp only [hV, hW, hIσ, hIP]
+  -- So both sides split into the identities for the complexified metrics at `σ` and at `i σ`.
+  rw [integral_add i₁.1.ofReal (i₂.1.ofReal.const_mul _),
+    integral_add i₁.2.ofReal (i₂.2.ofReal.const_mul _), integral_const_mul, integral_const_mul]
   simp only [integral_complex_ofReal]
-  rw [integral_add i₁₁ i₂₂, integral_sub i₁₂ i₂₁, integral_add j₁₁ j₂₂, integral_sub j₁₂ j₂₁,
-    h.integral_inner_eq h₁₁, h.integral_inner_eq h₂₂, h.integral_inner_eq h₁₂,
-    h.integral_inner_eq h₂₁]
+  rw [h.integral_complexification_inner_complexifyLinearMap hP hQ hgV hgW hστ,
+    h.integral_complexification_inner_complexifyLinearMap hP hQ hgV hgW hσ]
 
 end LinearMap
