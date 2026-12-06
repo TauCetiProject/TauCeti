@@ -27,9 +27,9 @@ operators on them are formed with the area measure `ρ ds dt`
   most `b`, the part of `U` whose band coordinates lie in a set `N` of the strip has area at most
   `b` times the measure of `N` (`TauCeti.ConformalBandChart.areaMeasure_preimage_bandCoord_le`).
 * **Functions supported on a region of the end.** The value `F(w)` of a Floer operator on `U` is
-  related to its reading in the chart by `r(ζ) F(w)(φ ζ) = Φ(ζ)` for a function `Φ` of the strip,
-  and its pointwise norm in the metric is that of `ρ^(-1/2) F(w)`. If `F(w)` is `r⁻¹ Φ` read in the
-  band coordinates, with `Φ` supported in `N`, bounded there by `c`, and `r √ρ ≥ a > 0` on the
+  related to its reading in the chart by `r(ζ) F(w)(φ ζ) = h(ζ)` for a function `h` of the strip,
+  and its pointwise norm in the metric is that of `ρ^(-1/2) F(w)`. If `F(w)` is `r⁻¹ h` read in the
+  band coordinates, with `h` supported in `N`, bounded there by `c`, and `r √ρ ≥ a > 0` on the
   image of `N`, then `ρ^(-1/2) F(w)` is bounded by `c / a` on the part of `U` over `N` and vanishes
   off it. Hence for every exponent `p` it lies in `Lᵖ(U, ρ ds dt)` with
   `‖ρ^(-1/2) F(w)‖_p ≤ (b |N|)^(1 / p) (c / a)`
