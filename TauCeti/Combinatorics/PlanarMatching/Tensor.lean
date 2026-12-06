@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.PlanarMatching.Compose
 import all TauCeti.Combinatorics.PlanarMatching.Glue
 import all TauCeti.Combinatorics.PlanarMatching.Associativity
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The tensor product of Temperley–Lieb diagrams
@@ -42,6 +43,8 @@ laws behind the strict monoidal structure of the Temperley–Lieb diagram catego
   diagram.
 * `TauCeti.TLDiagram.tensor_assoc`, `TauCeti.TLDiagram.id_zero_tensor`,
   `TauCeti.TLDiagram.tensor_id_zero`: associativity and unitality of the tensor product.
+* `TauCeti.TLDiagram.verticalReflect_tensor`, `TauCeti.TLDiagram.reflect_tensor`: compatibility
+  of vertical and horizontal reflections with the tensor product.
 * `TauCeti.TLDiagram.matching_zero_tensor`, `TauCeti.TLDiagram.matching_tensor_zero`: a diagram
   `0 → 0`, which only carries circles, does not change the matching of the other factor.
 * `TauCeti.TLDiagram.matching_tensor_eq_iff`, `TauCeti.TLDiagram.tensor_left_inj`,
@@ -125,6 +128,18 @@ private theorem insFn_add {c l : ℕ} (φ ψ : ℕ → ℕ) {v : ℕ} (hv : v < 
     insFn c l φ ψ (c + v) = c + ψ v := by
   simp only [insFn, show ¬c + v < c by omega, show c + v < c + l by omega, ↓reduceIte,
     Nat.add_sub_cancel_left]
+
+private theorem insFn_of_lt {c l : ℕ} (φ ψ : ℕ → ℕ) {q : ℕ} (hq : q < c) :
+    insFn c l φ ψ q = ins c l (φ q) := by
+  simp only [insFn, hq, ite_true]
+
+private theorem insFn_of_le_of_lt {c l : ℕ} (φ ψ : ℕ → ℕ) {q : ℕ} (hq₁ : c ≤ q)
+    (hq₂ : q < c + l) : insFn c l φ ψ q = c + ψ (q - c) := by
+  simp only [insFn, Nat.not_lt.mpr hq₁, hq₂, ite_false, ite_true]
+
+private theorem insFn_of_le {c l : ℕ} (φ ψ : ℕ → ℕ) {q : ℕ} (hq : c + l ≤ q) :
+    insFn c l φ ψ q = ins c l (φ (q - l)) := by
+  simp only [insFn, show ¬q < c by omega, Nat.not_lt.mpr hq, ite_false]
 
 /-- The arcs of a planar matching do not interleave, read on its partner function. -/
 private theorem pv_not_lt {K : ℕ} (x : PlanarMatching K) {q r : ℕ} (hr : r < K) (hqr : q < r)
@@ -541,6 +556,19 @@ private theorem insFn_insFn_assoc {n n' l' : ℕ} (φ : ℕ → ℕ) (ψ : ℕ �
     · rw [insFn_add _ _ ht, ← Nat.add_assoc, insFn_add _ _ ht]
       omega
 
+private theorem insFn_self_eq_appendFn {k l : ℕ} (x : PlanarMatching k) (y : PlanarMatching l) :
+    insFn k l (pv x) (pv y) = appendFn k l (pv x) (pv y) := by
+  funext q
+  by_cases h₁ : q < k
+  · have := pv_lt x h₁
+    simp only [insFn, h₁, ite_true, ins_of_lt this, appendFn_of_lt _ _ h₁]
+  by_cases h₂ : q < k + l
+  · simp only [insFn, h₁, h₂, ite_false, ite_true]
+    rw [appendFn_of_le_of_lt _ _ (by omega) h₂]
+  · simp only [insFn, h₁, h₂, ite_false]
+    rw [appendFn_of_le _ _ (by omega), pv_of_le x (by omega), ins_of_le (by omega)]
+    omega
+
 /-! ### Laws of block insertion -/
 
 private theorem insFn_zero (c : ℕ) (φ ψ : ℕ → ℕ) : insFn c 0 φ ψ = φ := by
@@ -955,6 +983,130 @@ theorem tensor_id_zero (f : TLDiagram n m) : f.tensor (id 0) = f := by
   ext : 1
   · simp [matching_id]
   · simp
+
+open PlanarMatching in
+/-- **Vertical reflection preserves horizontal tensoring**: turning `f ⊗ g` upside down gives
+`f` turned upside down tensored with `g` turned upside down. -/
+@[simp]
+theorem verticalReflect_tensor {n₁ m₁ n₂ m₂ : ℕ} (f : TLDiagram n₁ m₁) (g : TLDiagram n₂ m₂) :
+    verticalReflect (n₁ + n₂) (m₁ + m₂) (f.tensor g) =
+      (verticalReflect n₁ m₁ f).tensor (verticalReflect n₂ m₂ g) := by
+  ext : 1
+  · refine ext_pv fun q hq => ?_
+    rw [matching_verticalReflect, pv_cast_eq, pv_reflect _ (by omega : q < n₁ + n₂ + (m₁ + m₂)),
+      pv_matching_tensor, pv_matching_tensor, matching_verticalReflect, matching_verticalReflect]
+    by_cases h₁ : q < m₁
+    · -- Top-left block (`q < m₁`), coming from the top-left of `f`.
+      have hlt := pv_lt f.matching (by omega : n₁ + m₁ - 1 - q < n₁ + m₁)
+      rw [insFn_of_le _ _ (by omega), insFn_of_lt _ _ h₁,
+        show n₁ + n₂ + (m₁ + m₂) - 1 - q - (n₂ + m₂) = n₁ + m₁ - 1 - q by omega,
+        pv_cast_eq, pv_reflect _ (by omega : q < n₁ + m₁)]
+      simp only [ins]; split_ifs <;> omega
+    by_cases h₂ : q < m₁ + (m₂ + n₂)
+    · -- Middle inserted block (`m₁ ≤ q < m₁ + (m₂ + n₂)`), coming from `g`.
+      have hlt := pv_lt g.matching (by omega : n₂ + m₂ - 1 - (q - m₁) < n₂ + m₂)
+      rw [insFn_of_le_of_lt _ _ (by omega) (by omega), insFn_of_le_of_lt _ _ (by omega) h₂,
+        show n₁ + n₂ + (m₁ + m₂) - 1 - q - n₁ = n₂ + m₂ - 1 - (q - m₁) by omega,
+        pv_cast_eq, pv_reflect _ (by omega : q - m₁ < n₂ + m₂)]
+      omega
+    · -- Bottom-right block (`m₁ + (m₂ + n₂) ≤ q`), coming from the bottom-left of `f`.
+      have hlt := pv_lt f.matching (by omega : n₁ + m₁ - 1 - (q - (m₂ + n₂)) < n₁ + m₁)
+      rw [insFn_of_lt _ _ (by omega), insFn_of_le _ _ (by omega),
+        show n₁ + n₂ + (m₁ + m₂) - 1 - q = n₁ + m₁ - 1 - (q - (m₂ + n₂)) by omega,
+        pv_cast_eq, pv_reflect _ (by omega : q - (m₂ + n₂) < n₁ + m₁)]
+      simp only [ins]; split_ifs <;> omega
+  · simp
+
+open PlanarMatching in
+private theorem pv_reflect_diagram {n m : ℕ} (f : TLDiagram n m) {q : ℕ} (hq : q < n + m) :
+    pv (reflect n m f).matching q =
+      if q < n then
+        let v := pv f.matching (n - 1 - q)
+        if v < n then n - 1 - v else 2 * n + m - 1 - v
+      else
+        let v := pv f.matching (2 * n + m - 1 - q)
+        if v < n then n - 1 - v else 2 * n + m - 1 - v := by
+  have hval : ((reflect n m f).matching.val.val ⟨q, hq⟩ : ℕ) =
+      ((finRotate (n + m) ^ n) (Fin.rev (f.matching.val.val (Fin.rev
+        ((finRotate (n + m) ^ n).symm ⟨q, hq⟩)))) : ℕ) := by
+    rw [matching_reflect, coe_rotate_pow_apply, coe_reflect_apply, PerfectMatching.congr_trans,
+      PerfectMatching.congr_val]
+    rfl
+  rw [pv_of_lt _ hq, hval]
+  have hrot : ∀ a : Fin (n + m), ((finRotate (n + m) ^ n) a : ℕ) = ((a : ℕ) + n) % (n + m) :=
+    Fin.coe_finRotate_pow n
+  have hinv : ∀ a : Fin (n + m), (((finRotate (n + m) ^ n).symm a : Fin (n + m)) : ℕ) =
+      ((a : ℕ) + m) % (n + m) := by
+    intro a
+    rw [← Equiv.Perm.inv_def, Fin.finRotate_pow_add_inv, Fin.coe_finRotate_pow]
+  rw [hrot, Fin.val_rev, ← pv_coe, Fin.val_rev, hinv]
+  by_cases hqn : q < n
+  · have hm : (q + m) % (n + m) = q + m := Nat.mod_eq_of_lt (by omega)
+    have hsub : n + m - (q + m + 1) = n - 1 - q := by omega
+    have hv := pv_lt f.matching (by omega : n - 1 - q < n + m)
+    rw [hm, hsub, ite_eq_left hqn]
+    dsimp only
+    split_ifs with hvn
+    · rw [show n + m - (pv f.matching (n - 1 - q) + 1) + n =
+          (n - 1 - pv f.matching (n - 1 - q)) + (n + m) by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+    · rw [Nat.mod_eq_of_lt (by omega)]
+      omega
+  · have hm : (q + m) % (n + m) = q - n := by
+      rw [show q + m = (q - n) + (n + m) by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+    have hsub : n + m - (q - n + 1) = 2 * n + m - 1 - q := by omega
+    have hv := pv_lt f.matching (by omega : 2 * n + m - 1 - q < n + m)
+    rw [hm, hsub, ite_eq_right hqn]
+    dsimp only
+    split_ifs with hvn
+    · rw [show n + m - (pv f.matching (2 * n + m - 1 - q) + 1) + n =
+          (n - 1 - pv f.matching (2 * n + m - 1 - q)) + (n + m) by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+    · rw [Nat.mod_eq_of_lt (by omega)]
+      omega
+
+open PlanarMatching in
+/-- **Horizontal reflection reverses horizontal tensoring**: mirroring `f ⊗ g` left to right gives
+mirrored `g` tensored with mirrored `f`, cast along commutativity of addition. -/
+theorem reflect_tensor {n₁ m₁ n₂ m₂ : ℕ} (f : TLDiagram n₁ m₁) (g : TLDiagram n₂ m₂) :
+    reflect (n₁ + n₂) (m₁ + m₂) (f.tensor g) =
+      cast (Nat.add_comm n₂ n₁) (Nat.add_comm m₂ m₁)
+        ((reflect n₂ m₂ g).tensor (reflect n₁ m₁ f)) := by
+  ext : 1
+  · refine ext_pv fun q hq => ?_
+    rw [pv_reflect_diagram _ hq, matching_cast, pv_cast_eq, pv_matching_tensor]
+    by_cases h₁ : q < n₂
+    · -- Bottom-left block (`q < n₂`), coming from the bottom of `g`.
+      have hgv := pv_lt g.matching (by omega : n₂ - 1 - q < n₂ + m₂)
+      rw [ite_eq_left (by omega : q < n₁ + n₂), pv_matching_tensor,
+        insFn_of_le_of_lt _ _ (by omega) (by omega), insFn_of_lt _ _ h₁,
+        show n₁ + n₂ - 1 - q - n₁ = n₂ - 1 - q by omega, pv_reflect_diagram g (by omega)]
+      simp only [ins]; split_ifs <;> omega
+    by_cases h₂ : q < n₂ + n₁
+    · -- Bottom-right block (`n₂ ≤ q < n₂ + n₁`), coming from the bottom of `f`.
+      have hfv := pv_lt f.matching (by omega : n₁ + n₂ - 1 - q < n₁ + m₁)
+      rw [ite_eq_left (by omega : q < n₁ + n₂), pv_matching_tensor, insFn_of_lt _ _ (by omega),
+        insFn_of_le_of_lt _ _ (by omega) (by omega : q < n₂ + (n₁ + m₁)),
+        pv_reflect_diagram f (by omega),
+        ite_eq_left (by omega : q - n₂ < n₁), show n₁ - 1 - (q - n₂) = n₁ + n₂ - 1 - q by omega]
+      simp only [ins]; split_ifs <;> omega
+    by_cases h₃ : q < n₂ + n₁ + m₁
+    · -- Top-left block (`n₂ + n₁ ≤ q < n₂ + n₁ + m₁`), coming from the top of `f`.
+      have hfv := pv_lt f.matching (by omega : 2 * n₁ + m₁ - 1 - (q - n₂) < n₁ + m₁)
+      rw [ite_eq_right (by omega : ¬q < n₁ + n₂), pv_matching_tensor,
+        insFn_of_le _ _ (by omega),
+        insFn_of_le_of_lt _ _ (by omega) (by omega : q < n₂ + (n₁ + m₁)),
+        pv_reflect_diagram f (by omega), ite_eq_right (by omega : ¬q - n₂ < n₁),
+        show 2 * (n₁ + n₂) + (m₁ + m₂) - 1 - q - (n₂ + m₂) = 2 * n₁ + m₁ - 1 - (q - n₂) by omega]
+      simp only [ins]; split_ifs <;> omega
+    · -- Top-right block (`n₂ + n₁ + m₁ ≤ q`), coming from the top of `g`.
+      have hgv := pv_lt g.matching (by omega : 2 * n₂ + m₂ - 1 - (q - (n₁ + m₁)) < n₂ + m₂)
+      rw [ite_eq_right (by omega : ¬q < n₁ + n₂), pv_matching_tensor,
+        insFn_of_le_of_lt _ _ (by omega) (by omega), insFn_of_le _ _ (by omega),
+        pv_reflect_diagram g (by omega), ite_eq_right (by omega : ¬q - (n₁ + m₁) < n₂),
+        show 2 * (n₁ + n₂) + (m₁ + m₂) - 1 - q - n₁ = 2 * n₂ + m₂ - 1 - (q - (n₁ + m₁)) by omega]
+      simp only [ins]; split_ifs <;> omega
+  · simp [Nat.add_comm]
 
 /-- Tensoring with a diagram `0 → 0` on the left keeps the matching, up to the relabelling of the
 sizes. -/

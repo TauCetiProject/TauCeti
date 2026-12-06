@@ -138,6 +138,16 @@ theorem diagram_eqToHom (h : X = Y) :
   subst h
   simp
 
+/-- Postcomposing with `eqToHom h` casts the top boundary of the underlying diagram. -/
+theorem diagram_comp_eqToHom (f : X ⟶ Y) (h : Y = Z) :
+    (f ≫ eqToHom h).diagram = TLDiagram.cast rfl (congrArg as h) f.diagram := by
+  subst h; simp
+
+/-- Precomposing with `eqToHom h` casts the bottom boundary of the underlying diagram. -/
+theorem diagram_eqToHom_comp (h : X = Y) (f : Y ⟶ Z) :
+    (eqToHom h ≫ f).diagram = TLDiagram.cast (congrArg as h).symm rfl f.diagram := by
+  subst h; simp
+
 /-- There is a morphism `X ⟶ Y` exactly when the total number `X.as + Y.as` of boundary points is
 even: an odd number of points has no planar matching, and an even number `j + j` has the nested
 one. -/
