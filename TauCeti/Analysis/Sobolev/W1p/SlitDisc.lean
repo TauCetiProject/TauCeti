@@ -58,6 +58,16 @@ namespace TauCeti
 private def slitJump (x : WithLp 2 (ℝ × ℝ)) : ℝ :=
   if 0 < x.snd then Real.smoothTransition x.fst else -Real.smoothTransition x.fst
 
+/-- `y ↦ ψ(y.fst)` is smooth, with `ψ = Real.smoothTransition`. -/
+private theorem contDiff_smoothTransition_fst :
+    ContDiff ℝ 1 fun y : WithLp 2 (ℝ × ℝ) ↦ Real.smoothTransition y.fst :=
+  Real.smoothTransition.contDiff.comp (WithLp.fstL 2 ℝ ℝ ℝ).contDiff
+
+/-- Two points of the plane with the same first coordinate are at distance `|s - t|`. -/
+private theorem dist_toLp_mk_mk (a s t : ℝ) :
+    dist (WithLp.toLp 2 (a, s)) (WithLp.toLp 2 (a, t)) = |s - t| := by
+  simp [WithLp.prod_dist_eq_of_L2, Real.dist_eq, Real.sqrt_sq_eq_abs]
+
 /-- Near each point of the slit disc, `slitJump` is `s ψ(·.fst)` for a sign `s = ±1`. -/
 private theorem exists_slitJump_eventuallyEq {x : WithLp 2 (ℝ × ℝ)} (hx : x ∈ slitUnitDisc) :
     ∃ s : ℝ, |s| = 1 ∧ slitJump =ᶠ[𝓝 x] fun y ↦ s * Real.smoothTransition y.fst := by
@@ -84,15 +94,13 @@ private theorem exists_slitJump_eventuallyEq {x : WithLp 2 (ℝ × ℝ)} (hx : x
 private theorem contDiffOn_slitJump : ContDiffOn ℝ 1 slitJump slitUnitDisc := fun x hx ↦ by
   obtain ⟨s, -, hs⟩ := exists_slitJump_eventuallyEq hx
   refine (ContDiffAt.congr_of_eventuallyEq ?_ hs).contDiffWithinAt
-  exact contDiffAt_const.mul
-    (Real.smoothTransition.contDiff.comp (WithLp.fstL 2 ℝ ℝ ℝ).contDiff).contDiffAt
+  exact contDiffAt_const.mul contDiff_smoothTransition_fst.contDiffAt
 
 /-- The gradient of `slitJump` is bounded on the slit disc. -/
 private theorem exists_norm_gradient_slitJump_le :
     ∃ C : ℝ, ∀ x ∈ slitUnitDisc, ‖∇ slitJump x‖ ≤ C := by
   set f : WithLp 2 (ℝ × ℝ) → ℝ := fun y ↦ Real.smoothTransition y.fst
-  have hf : ContDiff ℝ 1 f :=
-    Real.smoothTransition.contDiff.comp (WithLp.fstL 2 ℝ ℝ ℝ).contDiff
+  have hf : ContDiff ℝ 1 f := contDiff_smoothTransition_fst
   obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : WithLp 2 (ℝ × ℝ)) 1).exists_bound_of_continuousOn
     (hf.continuous_fderiv one_ne_zero).continuousOn
   refine ⟨C, fun x hx ↦ ?_⟩
@@ -138,18 +146,18 @@ but its values there differ by `2ψ(1/2) > 0`. -/
 private theorem not_lipschitzOnWith_slitJump (K : ℝ≥0) :
     ¬ LipschitzOnWith K slitJump slitUnitDisc := by
   intro hK
-  set c := Real.smoothTransition (1 / 2)
+  set c := Real.smoothTransition (1 / 2) with hc_def
   have hc : 0 < c := Real.smoothTransition.pos_of_pos (by norm_num)
   set ε : ℝ := min (1 / 4) (c / (2 * (K + 1)))
   have hε : 0 < ε := lt_min (by norm_num) (by positivity)
   have hεq : |ε| ≤ 1 / 4 := by rw [abs_of_pos hε]; exact min_le_left _ _
   have hdist : dist (WithLp.toLp 2 ((1 / 2 : ℝ), ε)) (WithLp.toLp 2 ((1 / 2 : ℝ), -ε)) = 2 * ε := by
-    rw [dist_eq_norm, ← WithLp.toLp_sub, Prod.mk_sub_mk, sub_self, WithLp.norm_toLp_snd,
-      Real.norm_eq_abs, sub_neg_eq_add, ← two_mul, abs_of_pos (by positivity)]
+    rw [dist_toLp_mk_mk, abs_of_pos (by linarith)]
+    ring
   have hval : dist (slitJump (WithLp.toLp 2 ((1 / 2 : ℝ), ε)))
       (slitJump (WithLp.toLp 2 ((1 / 2 : ℝ), -ε))) = 2 * c := by
-    simp only [slitJump, WithLp.toLp_fst, WithLp.toLp_snd, hε, neg_pos, not_lt_of_gt hε]
-    rw [ite_true, ite_false, Real.dist_eq, sub_neg_eq_add, ← two_mul, abs_of_pos (by positivity)]
+    simp [slitJump, hε, not_lt_of_gt hε, Real.dist_eq, hc_def, ← two_mul,
+      abs_of_nonneg (Real.smoothTransition.nonneg _)]
   have h := hK.dist_le_mul _ (toLp_one_half_mem_slitUnitDisc hε.ne' hεq) _
     (toLp_one_half_mem_slitUnitDisc (neg_ne_zero.2 hε.ne') (by rwa [abs_neg]))
   rw [hdist, hval] at h
