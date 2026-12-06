@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -21,6 +22,8 @@ statements for products over several variables.
   factors, `∑ a : Fin m, (ζ ^ e) ^ a` is `m` if `m ∣ e`, and zero otherwise.
 * `IsPrimitiveRoot.sum_units_zpow_pow_eq`: the integral-exponent version for a unit in the same
   semiring.
+* `IsPrimitiveRoot.sum_map_units_zpow_mul_eq`: integral-exponent orthogonality after mapping the
+  unit to another semiring.
 * `IsPrimitiveRoot.sum_zpow_pow_eq`: the same for an integral exponent `e`, in a semifield.
 * `IsPrimitiveRoot.sum_prod_pow_pow_eq`: the version in several variables, summing
   `∏ᵢ (ζ ^ eᵢ) ^ jᵢ` over `j : ι → Fin m`.
@@ -61,14 +64,25 @@ theorem sum_units_zpow_pow_eq {ζ : Rˣ} {m : ℕ} (hζ : IsPrimitiveRoot (ζ : 
     ∑ a : Fin m, (↑(ζ ^ e) : R) ^ (a : ℕ) = if (m : ℤ) ∣ e then (m : R) else 0 := by
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · simp
-  have hr : (e % m).toNat = e % m :=
-    Int.toNat_of_nonneg (Int.emod_nonneg _ (by exact_mod_cast hm.ne'))
-  have he : ζ ^ e = ζ ^ (e % m).toNat := by
-    rw [zpow_eq_zpow_emod' e (coe_units_iff.mp hζ).pow_eq_one]
-    nth_rw 1 [← hr]
-    rw [zpow_natCast]
-  rw [he, Units.val_pow_eq_pow_val, hζ.sum_pow_pow_eq]
-  simp only [← Int.natCast_dvd_natCast, hr, Int.dvd_iff_emod_eq_zero, Int.emod_emod]
+  have : NeZero m := ⟨hm.ne'⟩
+  rw [zpow_eq_zpow_emod' e (coe_units_iff.mp hζ).pow_eq_one, ← ZMod.val_intCast, zpow_natCast,
+    Units.val_pow_eq_pow_val, hζ.sum_pow_pow_eq]
+  simp only [← ZMod.natCast_eq_zero_iff, ZMod.natCast_zmod_val, ZMod.intCast_zmod_eq_zero_iff_dvd]
+
+/-- The signed character sum of the image of a primitive root under a semiring homomorphism
+is the modulus if the exponent is zero modulo it, and zero otherwise. -/
+theorem sum_map_units_zpow_mul_eq {S : Type*} [Semiring S] {ζ : Rˣ} {m : ℕ}
+    (hζ : IsPrimitiveRoot (ζ : R) m) (f : R →+* S) (e : ℤ) :
+    (∑ j ∈ Finset.range m, (↑((Units.map f.toMonoidHom ζ) ^ (e * (j : ℤ))) : S)) =
+      if (e : ZMod m) = 0 then (m : S) else 0 := by
+  have hc (k : ℤ) : f (↑(ζ ^ k) : R) = (↑((Units.map f.toMonoidHom ζ) ^ k) : S) := by
+    rw [← map_zpow]
+    exact (Units.coe_map f.toMonoidHom _).symm
+  have h := hζ.sum_units_zpow_pow_eq e
+  rw [Fin.sum_univ_eq_sum_range] at h
+  simp_rw [← Units.val_pow_eq_pow_val, ← zpow_natCast (ζ ^ e), ← zpow_mul,
+    ← ZMod.intCast_zmod_eq_zero_iff_dvd] at h
+  simpa only [map_sum, hc, apply_ite, map_natCast, map_zero] using congrArg f h
 
 /-- **Orthogonality of characters, for an integral exponent.** In a semifield, the sum of the
 powers `(ζ ^ e) ^ a` over `a < m` of a primitive `m`-th root of unity `ζ` is `m` if `m` divides the

@@ -81,6 +81,14 @@ theorem coeff_residueGenFun {R : Type*} [Semiring R]
     coeff n (residueGenFun R stat t r) = (residueCount (stat n) t r : R) :=
   coeff_mk _ _
 
+/-- At modulus one the residue generating series is the ordinary partition series. -/
+@[simp]
+theorem residueGenFun_modulus_one {R : Type*} [Semiring R]
+    (stat : ∀ n : ℕ, n.Partition → ℤ) (r : ZMod 1) :
+    residueGenFun R stat 1 r = PowerSeries.mk fun n ↦ (Fintype.card n.Partition : R) := by
+  ext n
+  simp only [coeff_residueGenFun, residueCount_modulus_one, coeff_mk]
+
 /-- Changing the coefficient semiring does not change the underlying residue counts. -/
 @[simp]
 theorem map_residueGenFun {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
