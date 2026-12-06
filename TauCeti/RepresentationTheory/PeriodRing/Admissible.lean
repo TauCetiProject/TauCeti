@@ -152,6 +152,47 @@ theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module
   | add x y hx hy => simp [hx, hy]
 
 variable (B) in
+/-- The composite `(g ⊗ ρ g) ∘ (ψ ⊗ 1)` equals `((g ∘ ψ) ⊗ ρ g)` on `B ⊗[F] V`. -/
+theorem periodAction_tensorMap_eq_tensorMap_comp (ψ : B →ₐ[F] B) (g : G) (x : B ⊗[F] V) :
+    ρ.periodAction B g (TensorProduct.map ψ.toLinearMap LinearMap.id x) =
+      TensorProduct.map ((MulSemiringAction.toAlgHom F B g).comp ψ).toLinearMap (ρ g) x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul b v => simp
+  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
+
+variable (B) in
+/-- When `g` commutes with `ψ`, `ψ ⊗ 1` commutes with the diagonal action `g ⊗ ρ g`. -/
+theorem tensorMap_periodAction_comm (ψ : B →ₐ[F] B) (g : G) (hψ : ∀ b : B, g • ψ b = ψ (g • b))
+    (x : B ⊗[F] V) :
+    TensorProduct.map ψ.toLinearMap LinearMap.id (ρ.periodAction B g x) =
+      ρ.periodAction B g (TensorProduct.map ψ.toLinearMap LinearMap.id x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul b v => simp [hψ]
+  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
+
+variable (B) in
+/-- Restricting the period action `ρ.periodAction B` to a `G`-invariant `E`-submodule `D` defines
+a monoid homomorphism `G →* Module.End ℕ D`. -/
+def periodActionRestrictHom {E : Type*} [CommSemiring E] [Algebra E B] [SMulCommClass F E B]
+    (D : Submodule E (B ⊗[F] V)) (hG : ∀ (g : G), ∀ x ∈ D, ρ.periodAction B g x ∈ D) :
+    G →* Module.End ℕ D where
+  toFun g :=
+    { toFun := fun x ↦ ⟨ρ.periodAction B g x, hG g _ x.property⟩
+      map_add' := fun _ _ ↦ Subtype.ext <| map_add _ _ _
+      map_smul' := fun _ _ ↦ Subtype.ext <| by simp }
+  map_one' := LinearMap.ext fun _ ↦ Subtype.ext <| ρ.periodAction_one_apply _
+  map_mul' g₁ g₂ := LinearMap.ext fun _ ↦ Subtype.ext <| ρ.periodAction_mul_apply g₁ g₂ _
+
+variable (B) in
+/-- Evaluation of `periodActionRestrictHom` on an element of `D`. -/
+@[simp]
+theorem periodActionRestrictHom_apply_coe {E : Type*} [CommSemiring E] [Algebra E B]
+    [SMulCommClass F E B] (D : Submodule E (B ⊗[F] V))
+    (hG : ∀ (g : G), ∀ x ∈ D, ρ.periodAction B g x ∈ D) (g : G) (x : D) :
+    (ρ.periodActionRestrictHom B D hG g x : B ⊗[F] V) = ρ.periodAction B g x := by
+  simp [periodActionRestrictHom]
+
+variable (B) in
 /-- The diagonal period action on `B ⊗[F] V`, packaged as an `F`-linear representation of `G`. -/
 noncomputable def periodRepresentation : Representation F G (B ⊗[F] V) :=
   (Representation.ofDistribMulAction F G B).tprod ρ

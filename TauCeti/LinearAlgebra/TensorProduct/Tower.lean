@@ -422,4 +422,22 @@ theorem restrictTensorMap_apply_coe {F B E V : Type*} [CommSemiring F] [CommSemi
       TensorProduct.map ψ.toLinearMap f x :=
   LinearMap.coe_restrict_apply hmem x
 
+/-- When `φ ⊗ 1` restricts to `T : Module.End ℕ D` on an `E`-submodule `D ⊆ B ⊗[F] V`, every
+natural power `T ^ k` acts on `D` as `(φ ^ k) ⊗ 1`. -/
+theorem pow_apply_coe_eq_tensorMap_pow {F B E V : Type*} [CommSemiring F] [CommSemiring B]
+    [Algebra F B] [AddCommMonoid V] [Module F V] [CommSemiring E] [Algebra E B]
+    [SMulCommClass F E B] (D : Submodule E (B ⊗[F] V)) (φ : B →ₐ[F] B) (T : Module.End ℕ D)
+    (hT : ∀ x : D, (T x : B ⊗[F] V) = TensorProduct.map φ.toLinearMap LinearMap.id x)
+    (k : ℕ) (x : D) :
+    ((T ^ k) x : B ⊗[F] V) = TensorProduct.map (φ ^ k).toLinearMap LinearMap.id x := by
+  have hsc : Function.Semiconj (Subtype.val : D → B ⊗[F] V) T
+      (TensorProduct.map φ.toLinearMap LinearMap.id) := hT
+  have hmap : TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ k =
+      TensorProduct.map (φ ^ k).toLinearMap LinearMap.id := by
+    rw [TensorProduct.map_pow]
+    ext b v
+    simp [pow_apply_eq_iterate]
+  rw [← hmap, pow_apply_eq_iterate, pow_apply_eq_iterate]
+  exact hsc.iterate_right k x
+
 end Submodule

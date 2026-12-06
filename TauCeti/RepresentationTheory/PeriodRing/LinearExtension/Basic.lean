@@ -50,18 +50,29 @@ variable {F G : Type*} (B : Type uB) (E : Type*) {V : Type uV} [Field F] [CommRi
   [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
   (ρ : Representation F G V)
 
+/-- When Fontaine's comparison map `ρ.periodComparison B E` is bijective, the inclusion
+`D_B(V) ↪ B ⊗[F] V` exhibits `B ⊗[F] V` as the base change of `D_B(V)` along `E → B`. -/
+theorem isBaseChange_periodInvariants (hbij : Function.Bijective (ρ.periodComparison B E)) :
+    IsBaseChange B (ρ.periodInvariants B E).subtype :=
+  (IsBaseChange.iff_liftBaseChange_bijective (f := (ρ.periodInvariants B E).subtype) (S := B)).2 <|
+    by
+      have heq : (ρ.periodInvariants B E).subtype.liftBaseChange B = ρ.periodComparison B E := by
+        ext x
+        simp
+      simpa [heq] using hbij
+
 /-- When Fontaine's comparison map `ρ.periodComparison B E` is bijective, extending an `E`-linear
 endomorphism of `D_B(V)` by `B`-linearity defines an `E`-algebra homomorphism
 `Module.End E (D_B(V)) →ₐ[E] Module.End B (B ⊗[F] V)`. -/
 noncomputable def periodLinearExt (hbij : Function.Bijective (ρ.periodComparison B E)) :
     Module.End E (ρ.periodInvariants B E) →ₐ[E] Module.End B (B ⊗[F] V) :=
-  -- `periodComparison` is not `@[expose]` in `Admissible.lean`, so rewrite it via `simp`.
-  ((IsBaseChange.iff_liftBaseChange_bijective (f := (ρ.periodInvariants B E).subtype) (S := B)).2 <|
-    by
-      have heq : (ρ.periodInvariants B E).subtype.liftBaseChange B = ρ.periodComparison B E := by
-        ext x
-        simp
-      simpa [heq] using hbij).endAlgHom
+  (ρ.isBaseChange_periodInvariants B E hbij).endAlgHom
+
+/-- `ρ.periodLinearExt B E hbij` coincides with `h.endAlgHom` for any base-change witness
+`h : IsBaseChange B (ρ.periodInvariants B E).subtype`. -/
+theorem periodLinearExt_eq_endAlgHom (hbij : Function.Bijective (ρ.periodComparison B E))
+    (h : IsBaseChange B (ρ.periodInvariants B E).subtype) :
+    ρ.periodLinearExt B E hbij = h.endAlgHom := by rfl
 
 variable {B E}
 

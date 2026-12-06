@@ -7,8 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.RingTheory.IsTensorProduct
-
-import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
+public import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 
 /-!
 # Extending endomorphisms along base change as an algebra homomorphism
@@ -48,6 +47,16 @@ noncomputable def IsBaseChange.endAlgHom {α : N →ₗ[E] M} (h : IsBaseChange 
     Module.End E N →ₐ[E] Module.End B M :=
   AlgHom.ofLinearMap h.endHom h.endHom_one fun _ _ ↦
     h.algHom_ext _ _ fun _ ↦ by simp only [mul_apply_eq_comp, h.endHom_comp_apply]
+
+/-- The underlying `E`-linear map of `h.endAlgHom` is Mathlib's `IsBaseChange.endHom`. -/
+@[simp]
+theorem IsBaseChange.toLinearMap_endAlgHom {α : N →ₗ[E] M} (h : IsBaseChange B α) :
+    h.endAlgHom.toLinearMap = h.endHom := by rfl
+
+/-- `h.endAlgHom` has the same underlying function as Mathlib's `IsBaseChange.endHom`. -/
+theorem IsBaseChange.endAlgHom_apply {α : N →ₗ[E] M} (h : IsBaseChange B α)
+    (T : Module.End E N) :
+    h.endAlgHom T = h.endHom T := by rfl
 
 /-- `h.endAlgHom T` intertwines `T` with `α`. -/
 @[simp]
