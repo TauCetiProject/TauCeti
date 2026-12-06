@@ -7,20 +7,21 @@ module
 
 public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
-import TauCeti.RepresentationTheory.Induction.Mackey.Weight
+import TauCeti.GroupTheory.GroupAction.Orbit.StabilizerWeight
 
 /-!
 # Higman operators on coinduced representations
 
 Given a group homomorphism `φ : H →* G`, a representation `ρ` of `H` over a semiring `R`, a
-subgroup `K ≤ G`, a homomorphism `π : K →* Q`, an injective homomorphism `ψ : Δ →* Q` from a
-finite group `Δ`, and a natural number `c` divisible by the order of every Mackey stabilizer
-`φ(H) ∩ g K g⁻¹`, pointwise scaling by the equivariant `ℕ`-valued coset weight from
-`MonoidHom.exists_sum_eq_of_natCard_mackeySubgroup_dvd` produces an endomorphism `Ψ` of the
-coinduced representation `Representation.coind φ ρ` that commutes with `ker π`, preserves every
-pointwise `ℕ`-stable lattice, and satisfies the Higman norm identity
-`∑ d : Δ, coind φ ρ (lift d)⁻¹ * Ψ * coind φ ρ (lift d) = c` for every section `lift : Δ → K` of
-`ψ` along `π` (`MonoidHom.exists_higman_operator_coind`).
+subgroup `K ≤ G`, homomorphisms `π : K →* Q` and `ψ : Δ →* Q` from a finite group `Δ`, and a
+natural number `c` divisible by `Nat.card (((MulAction.stabilizer K q).map π).comap ψ)` for every
+`q : G ⧸ φ.range` (in particular, whenever `ψ` is injective and `c` is divisible by every Mackey
+stabilizer order `Nat.card (mackeySubgroup g K φ.range)`), pointwise scaling by the equivariant
+`ℕ`-valued weight from `MonoidHom.exists_sum_eq_of_natCard_comap_map_stabilizer_dvd` produces a
+weight `w : G → ℕ` and an `R`-linear endomorphism `Ψ` of `coindV φ ρ` acting pointwise by
+`(Ψ f).val g = w g • f.val g`, commuting with `coind φ ρ` on `ker π`, and satisfying the Higman
+norm identity `∑ d : Δ, coind φ ρ (lift d)⁻¹ * Ψ * coind φ ρ (lift d) = c` for every section
+`lift : Δ → K` of `ψ` along `π` (`MonoidHom.exists_higman_operator_coind`).
 
 ## Main results
 
