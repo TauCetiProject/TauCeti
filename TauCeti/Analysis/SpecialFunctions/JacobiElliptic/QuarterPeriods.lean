@@ -35,7 +35,7 @@ theorem add_jacobiK_div_jacobiThetaThree_sq_of_ne_zero {τ : ℂ}
   rw [jacobiK_def, add_div, mul_div_cancel_right₀ _ (pow_ne_zero 2 h)]
 
 /-- The quarter-period translation of Neville's `θ_s` to a multiple of `θ_c`
-(DLMF 20.2.12). -/
+(DLMF 20.2.11). -/
 theorem nevilleTheta_s_add_jacobiK (τ u : ℂ) :
     nevilleTheta .s τ (u + jacobiK τ) =
       (jacobiThetaThree 0 τ / jacobiThetaFour 0 τ) * nevilleTheta .c τ u := by
@@ -47,7 +47,7 @@ theorem nevilleTheta_s_add_jacobiK (τ u : ℂ) :
   field_simp [jacobiThetaTwo_zero_ne_zero hτ, h3, jacobiThetaFour_zero_ne_zero hτ]
 
 /-- The quarter-period translation of Neville's `θ_c` to a multiple of `θ_s`
-(DLMF 20.2.11). -/
+(DLMF 20.2.12). -/
 theorem nevilleTheta_c_add_jacobiK (τ u : ℂ) :
     nevilleTheta .c τ (u + jacobiK τ) =
       -(jacobiThetaFour 0 τ / jacobiThetaThree 0 τ) * nevilleTheta .s τ u := by
@@ -59,7 +59,7 @@ theorem nevilleTheta_c_add_jacobiK (τ u : ℂ) :
   field_simp [jacobiThetaTwo_zero_ne_zero hτ, h3, jacobiThetaFour_zero_ne_zero hτ]
 
 /-- The quarter-period translation of Neville's `θ_d` to a multiple of `θ_n`
-(DLMF 20.2.13). -/
+(DLMF 20.2.14). -/
 theorem nevilleTheta_d_add_jacobiK (τ u : ℂ) :
     nevilleTheta .d τ (u + jacobiK τ) =
       (jacobiThetaFour 0 τ / jacobiThetaThree 0 τ) * nevilleTheta .n τ u := by
@@ -71,7 +71,7 @@ theorem nevilleTheta_d_add_jacobiK (τ u : ℂ) :
   field_simp [h3, jacobiThetaFour_zero_ne_zero hτ]
 
 /-- The quarter-period translation of Neville's `θ_n` to a multiple of `θ_d`
-(DLMF 20.2.14). -/
+(DLMF 20.2.13). -/
 theorem nevilleTheta_n_add_jacobiK (τ u : ℂ) :
     nevilleTheta .n τ (u + jacobiK τ) =
       (jacobiThetaThree 0 τ / jacobiThetaFour 0 τ) * nevilleTheta .d τ u := by
