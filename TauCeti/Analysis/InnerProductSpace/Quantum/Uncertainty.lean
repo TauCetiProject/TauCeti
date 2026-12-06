@@ -36,6 +36,10 @@ on a complex inner-product space. The exclusion uses
 ## iii. References
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, Theorem 8.2.
+* M. Cipollina, `Physlib.QuantumMechanics.Operators.Uncertainty` in Physlib
+  (https://github.com/leanprover-community/physlib/blob/master/Physlib/QuantumMechanics/Operators/Uncertainty.lean):
+  Robertson and Robertson–Schrödinger bounds for symmetric partial linear maps. This file proves
+  the commutator form independently, over Mathlib alone.
 
 -/
 
