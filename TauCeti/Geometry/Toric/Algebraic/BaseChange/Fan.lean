@@ -114,11 +114,14 @@ variable (Φ)
 /-- The toric scheme `X_{Φ,R}` of a finite fan `Φ` over a commutative ring `R`: the colimit of its
 diagram of affine charts, which glues the charts `Spec R[P_σ]` along the open immersions of their
 faces. No regularity of the cones and no hypothesis on `R` is required. -/
-noncomputable def finiteFanScheme : Scheme.{u} :=
+-- Expose the colimit so that sheaves of modules glued along the chart diagram
+-- (`TauCeti.ModulesGlueData`) live on the toric scheme in importing modules.
+@[expose] noncomputable def finiteFanScheme : Scheme.{u} :=
   colimit (Φ.affineChartDiagram R)
 
 /-- The inclusion of the affine chart of a cone into the toric scheme of a finite fan. -/
-noncomputable def affineChartι (σ : Φ.cones) :
+-- Expose the colimit inclusion for the gluing of sheaves of modules along the chart diagram.
+@[expose] noncomputable def affineChartι (σ : Φ.cones) :
     affineChart R Φ.lattice σ ⟶ Φ.finiteFanScheme R :=
   colimit.ι (Φ.affineChartDiagram R) σ
 
