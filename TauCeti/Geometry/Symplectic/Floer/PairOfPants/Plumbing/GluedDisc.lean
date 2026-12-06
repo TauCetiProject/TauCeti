@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.Plumbing.Clamp
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Truncation
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 
 /-!
@@ -390,7 +389,7 @@ private theorem comp_outerClamp_endChart_zero (hq : q ≠ inf) (hL : 4 < L) (u :
     (u ∘ outerClamp q L) (endChart p (0, t)) =
       u (realChart (q.plumbingMap L) (endChart p (0, t))) :=
   comp_outerClamp_apply hq hL u (endChart_mem_thricePuncturedSphereReal (by simp))
-    ((fst_positiveEndCoord_inf_endChart_zero_nonpos p t).trans (by linarith))
+    ((fst_positiveEndCoord_endChart_zero_nonpos inf p t).trans (by linarith))
 
 omit [TopologicalSpace M] in
 /-- The inner clamp does not change `u` on the circles at height `0` of the ends. -/
