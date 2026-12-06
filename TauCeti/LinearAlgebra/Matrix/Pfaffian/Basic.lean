@@ -9,6 +9,8 @@ public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Crossings
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Weight
 public import Mathlib.LinearAlgebra.Matrix.Defs
 import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.Order.MinMax
 
 /-!
 # The Pfaffian of a matrix
@@ -43,6 +45,8 @@ the arc `{0, j}` crosses.
 * `Matrix.pfaffian_fin_two`, `Matrix.pfaffian_fin_four`: the Pfaffians of `2 × 2` and `4 × 4`
   matrices.
 * `Matrix.pfaffian_map`, `Matrix.pfaffian_smul`, `Matrix.pfaffian_submatrix_orderIso`.
+* `Matrix.pfaffian_submatrix_perm`: simultaneous permutation of rows and columns scales
+  the Pfaffian by the permutation sign for skew-symmetric off-diagonal entries.
 
 ## References
 
@@ -111,6 +115,98 @@ theorem pfaffian_submatrix_orderIso [Fintype β] [LinearOrder β] (A : Matrix α
   rw [PerfectMatching.congr_val, Equiv.Perm.matchingCrossings_permCongr,
     PerfectMatching.weight_congr_orderIso]
   simp only [submatrix_apply]
+
+/-- Use matrix entries on the arcs of `D` and comparison signs between distinct arcs,
+with zero on the diagonal. -/
+private def arcKernel (A : Matrix α α R) (D : PerfectMatching α) (r : α → α) (i j : α) : R :=
+  if i = j then 0 else if D.val i = j then A i j else if r j < r i then -1 else 1
+
+omit [Fintype α] in
+@[simp]
+private theorem arcKernel_apply (A : Matrix α α R) (D : PerfectMatching α) (r : α → α)
+    (i j : α) :
+    arcKernel A D r i j =
+      if i = j then 0 else if D.val i = j then A i j else if r j < r i then -1 else 1 :=
+  rfl
+
+/-- The kernel product gives the signed term of `D` for any ordering of the arcs. -/
+private theorem prod_arcKernel {n : ℕ} (A : Matrix (Fin n) (Fin n) R)
+    (D : PerfectMatching (Fin n)) (r : Fin n → Fin n)
+    (hr : ∀ i, r (D.val i) = r i) (hi : ∀ i j, r i = r j → i = j ∨ D.val i = j) :
+    (∏ i, ∏ j ∈ univ.filter (i < ·), arcKernel A D r i j) =
+      (-1) ^ D.val.matchingCrossings * D.weight (fun i j ↦ A i j) := by
+  classical
+  have hsign : (∏ i, ∏ j ∈ univ.filter (i < ·), if r j < r i then (-1 : R) else 1) =
+      (-1) ^ D.val.matchingCrossings := by
+    have h := D.even_card_univ_inversions_iff_even_matchingCrossings r hr hi
+    rw [← neg_one_pow_congr h, ← prod_const]
+    rw [prod_univ_inversions r (fun _ _ ↦ (-1 : R))]
+    simp only [prod_filter, ite_and]
+  have hw (i : Fin n) : (∏ j ∈ Ioi i, if D.val i = j then A i j else 1) =
+      if i < D.val i then A i (D.val i) else 1 := by
+    simp only [Finset.prod_ite_eq, mem_Ioi]
+  rw [← hsign, PerfectMatching.weight_def, ← prod_mul_distrib]
+  refine prod_congr rfl fun i _ ↦ ?_
+  simp only [filter_lt_eq_Ioi]
+  rw [← hw, ← prod_mul_distrib]
+  refine prod_congr rfl fun j hj ↦ ?_
+  have hij := mem_Ioi.mp hj
+  by_cases h : D.val i = j
+  · simp [arcKernel_apply, ← h, hr, (D.apply_ne i).symm]
+  · simp [arcKernel_apply, hij.ne, h]
+
+/-- For a matrix indexed by `Fin n` with skew-symmetric off-diagonal entries, simultaneously
+permuting rows and columns multiplies its Pfaffian by the sign of the permutation. -/
+private theorem pfaffian_submatrix_perm_fin {n : ℕ} (A : Matrix (Fin n) (Fin n) R)
+    (σ : Equiv.Perm (Fin n)) (hA : ∀ i j, i ≠ j → A j i = -A i j) :
+    (A.submatrix σ σ).pfaffian = ((σ.sign : ℤ) : R) * A.pfaffian := by
+  simp only [pfaffian_def, mul_sum]
+  refine Fintype.sum_equiv (PerfectMatching.congr σ) _ _ fun D ↦ ?_
+  let E := PerfectMatching.congr σ D
+  let r (i : Fin n) := min i (E.val i)
+  have hr (i : Fin n) : r (E.val i) = r i := by
+    simp only [r, E.apply_apply, min_comm]
+  have hi (i j : Fin n) (h : r i = r j) : i = j ∨ E.val i = j :=
+    E.prop.involutive.min_eq_min_iff.mp h
+  have he (i : Fin n) : E.val (σ i) = σ (D.val i) :=
+    PerfectMatching.congr_val_apply_apply σ D i
+  have hs (i j : Fin n) : arcKernel A E r i j = -arcKernel A E r j i := by
+    by_cases hij : i = j
+    · simp [arcKernel_apply, hij]
+    have hji : j ≠ i := Ne.symm hij
+    by_cases h : E.val i = j
+    · simp [arcKernel_apply, hij, hji, h, E.apply_eq_of_apply_eq h, hA i j hij]
+    have h' : E.val j ≠ i := fun hh ↦ h (E.apply_eq_of_apply_eq hh)
+    have hne : r i ≠ r j := fun hh ↦ (hi i j hh).elim hij h
+    rcases lt_or_gt_of_ne hne with hh | hh <;>
+      simp [arcKernel_apply, hij, hji, h, h', hh, hh.not_gt]
+  rw [← prod_arcKernel A E r hr hi, ← prod_arcKernel (A.submatrix σ σ) D (r ∘ σ)
+    (fun i ↦ (congrArg r (he i)).symm.trans (hr (σ i))) (fun i j h ↦
+      (hi (σ i) (σ j) h).imp (fun hh ↦ σ.injective hh)
+        (fun hh ↦ σ.injective ((he i).symm.trans hh)))]
+  simp only [filter_lt_eq_Ioi]
+  rw [← σ.prod_Ioi_comp_eq_sign_mul_prod hs]
+  refine prod_congr rfl fun i _ ↦ prod_congr rfl fun j _ ↦ ?_
+  simp only [arcKernel_apply, EmbeddingLike.apply_eq_iff_eq, he,
+    submatrix_apply, Function.comp_apply]
+
+/-- Permuting the rows and columns of a matrix with skew-symmetric off-diagonal entries
+multiplies its Pfaffian by the sign of the permutation. -/
+theorem pfaffian_submatrix_perm (A : Matrix α α R) (σ : Equiv.Perm α)
+    (hA : ∀ i j, i ≠ j → A j i = -A i j) :
+    (A.submatrix σ σ).pfaffian = ((σ.sign : ℤ) : R) * A.pfaffian := by
+  let e : Fin (Fintype.card α) ≃o α := Fintype.orderIsoFinOfCardEq α rfl
+  let τ := e.symm.toEquiv.permCongr σ
+  have he (i) : e (τ i) = σ (e i) := by
+    simp [τ, Equiv.permCongr_apply]
+  have hsub : (A.submatrix e e).submatrix τ τ = (A.submatrix σ σ).submatrix e e := by
+    rw [submatrix_submatrix, submatrix_submatrix]
+    have hcomp : (e : Fin (Fintype.card α) → α) ∘ τ = σ ∘ e := funext he
+    rw [hcomp]
+  have h := pfaffian_submatrix_perm_fin (A.submatrix e e) τ
+    (fun i j hij ↦ hA (e i) (e j) (e.injective.ne hij))
+  have hsign : τ.sign = σ.sign := Equiv.Perm.sign_permCongr _ _
+  rwa [hsub, pfaffian_submatrix_orderIso, pfaffian_submatrix_orderIso, hsign] at h
 
 /-- The term of a perfect matching `D` in the Pfaffian, with the arc at the least index `a`
 split off. -/

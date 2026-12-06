@@ -58,7 +58,7 @@ elements: over a nonempty directed order every class comes from some family of t
 * `TauCeti.CategoryTheory.cechComplexHomologyMap_comp_cechCohomologyι`: the structure maps are
   compatible with the maps induced by morphisms of families.
 * `TauCeti.CategoryTheory.isZero_cechCohomology_obj`: the Čech cohomology vanishes if every family
-  of the system is empty.
+  of the system is refined by an empty family of the system.
 * `TauCeti.CategoryTheory.isZero_cechCohomology_obj_succ_of_quasiIso`: the Čech cohomology vanishes
   in positive degrees if every family of the system is acyclic.
 * `TauCeti.CategoryTheory.cechCohomologyZeroIso_hom_naturality`: the identification in degree `0`
@@ -220,15 +220,20 @@ theorem cechCohomology_obj_hom_ext {P : Cᵒᵖ ⥤ A} {Y : A}
     g = g' :=
   colimit.hom_ext h
 
-/-- If every family of the system is empty, then all Čech complexes vanish, and so does the Čech
-cohomology for the system. -/
-theorem isZero_cechCohomology_obj (hE₀ : ∀ j, IsEmpty (E j).I) (P : Cᵒᵖ ⥤ A) :
+/-- If every family of the system is refined by an empty family of the system, then the Čech
+cohomology for the system vanishes: each structure map factors through the Čech cohomology of an
+empty family, whose Čech complex is zero. -/
+theorem isZero_cechCohomology_obj (hE₀ : ∀ j, ∃ k, j ≤ k ∧ IsEmpty (E k).I) (P : Cᵒᵖ ⥤ A) :
     IsZero ((cechCohomology A E hE n).obj P) := by
   refine (IsZero.iff_id_eq_zero _).2 (cechCohomology_obj_hom_ext fun j ↦ ?_)
-  -- the degree `n` Čech cochains of an empty family form an empty product
-  have : IsZero (((cechComplexFunctor (E j).obj).obj P).X n) :=
-    (IsZero.iff_id_eq_zero _).2 <| Pi.hom_ext _ _ fun a ↦ (hE₀ j).elim (a 0)
-  exact (ShortComplex.isZero_homology_of_isZero_X₂ _ this).eq_of_src _ _
+  obtain ⟨k, hjk, hk⟩ := hE₀ j
+  have hzero : (cechCohomologyι E hE n k).app P = 0 :=
+    ((HomologicalComplex.homologyFunctor A _ n).map_isZero
+      (isZero_cechComplexFunctor_obj (E k).obj P)).eq_of_src _ _
+  have hι := NatTrans.congr_app
+    (cechCohomologyDiagram_map_comp_cechCohomologyι E hE n (homOfLE hjk)) P
+  rw [NatTrans.comp_app, hzero, comp_zero] at hι
+  rw [← hι, zero_comp, zero_comp]
 
 /-! ### Maps out of the colimit -/
 

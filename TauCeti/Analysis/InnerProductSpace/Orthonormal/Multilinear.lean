@@ -32,6 +32,10 @@ norm by the sum of the squared norms of the values on the basis (the squared Hil
 when `G` is an inner product space), and hence the norm of a matrix by its columns in square mean,
 `‖L‖² ≤ (card ι) ∑ i, ‖L (b i)‖²`
 (`ContinuousLinearMap.opNorm_sq_le_card_mul_sum_norm_apply_sq_orthonormalBasis`).
+In the last slot alone: a multilinear map `M` that reads its last argument through the orthogonal
+projection onto a subspace `K` is bounded by the sum of the norms of the maps it induces with the
+vectors of an orthonormal basis of `K` in that slot
+(`ContinuousMultilinearMap.opNorm_le_sum_of_apply_snoc_orthonormalBasis`).
 
 Conversely, the entries `H ![b i, b j]` of a bilinear map on an orthonormal basis are bounded by
 the operator norm (`ContinuousMultilinearMap.norm_apply_orthonormalBasis_le`). For a bilinear map
@@ -127,6 +131,42 @@ theorem opNorm_le_sum_norm_apply_orthonormalBasis
   rw [one_mul]
   refine (pi_norm_le_iff_of_nonneg (norm_nonneg x)).2 fun i => ?_
   simpa using (PiLp.norm_apply_le ((b j).repr x) i).trans_eq ((b j).repr.norm_map x)
+
+/-- A continuous multilinear map `M` that reads its last argument through the orthogonal
+projection onto a subspace `K`, `M m = M (init m, P_K (m last))`, is bounded by the maps `N i` it
+induces with the vectors of an orthonormal basis `b` of `K` in the last slot: if
+`M (p, b i) = N i p` for all `i` and `p`, then `‖M‖ ≤ ∑ i, ‖N i‖`. This extends
+`ContinuousLinearMap.opNorm_le_sum_norm_apply_orthonormalBasis` to the last slot of a multilinear
+map. -/
+theorem opNorm_le_sum_of_apply_snoc_orthonormalBasis {F ι : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] [Fintype ι] {n : ℕ}
+    (M : ContinuousMultilinearMap 𝕜 (fun _ : Fin (n + 1) ↦ F) G) (K : Submodule 𝕜 F)
+    [K.HasOrthogonalProjection] (b : OrthonormalBasis ι 𝕜 K)
+    (hM : ∀ m, M m = M (Fin.snoc (Fin.init m) (K.starProjection (m (Fin.last n)))))
+    (N : ι → ContinuousMultilinearMap 𝕜 (fun _ : Fin n ↦ F) G)
+    (hN : ∀ i p, M (Fin.snoc p (b i : F)) = N i p) :
+    ‖M‖ ≤ ∑ i, ‖N i‖ := by
+  refine M.opNorm_le_bound (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) fun m ↦ ?_
+  set p := Fin.init m
+  set y := m (Fin.last n)
+  -- The linear map `z ↦ M (p, z)` on `K`.
+  set ℓ : K →L[𝕜] G := (M.toContinuousLinearMap (Fin.snoc p 0) (Fin.last n)).comp K.subtypeL
+  have hℓ (z : K) : ℓ z = M (Fin.snoc p (z : F)) := by simp [ℓ, Fin.update_snoc_last]
+  have hMm : M m = ℓ (K.orthogonalProjectionOnto y) := by
+    rw [hM, hℓ, Submodule.starProjection_apply]
+  calc ‖M m‖ ≤ ‖ℓ‖ * ‖y‖ := by
+        rw [hMm]
+        exact ℓ.le_opNorm_of_le (K.norm_orthogonalProjectionOnto_apply_le y)
+    _ ≤ (∑ i, ‖N i‖ * ∏ k, ‖p k‖) * ‖y‖ := by
+        gcongr
+        refine (ℓ.opNorm_le_sum_norm_apply_orthonormalBasis b).trans
+          (Finset.sum_le_sum fun i _ ↦ ?_)
+        rw [hℓ, hN]
+        exact (N i).le_opNorm p
+    _ = (∑ i, ‖N i‖) * ∏ k, ‖m k‖ := by
+        rw [Fin.prod_univ_castSucc, ← Finset.sum_mul]
+        simp only [p, y, Fin.init]
+        ring
 
 end ContinuousMultilinearMap
 

@@ -47,20 +47,20 @@ variable {X Y S : Scheme.{u}} [IsIntegral X] [IsIntegral Y] (f : X ⤏ Y) (sX : 
 
 omit [IsIntegral X] [IsIntegral Y] in
 /-- **The second projection of a graph is proper** when `X` is proper over a separated base `S`
-over which `f` is defined, for `X` reduced and `Y` separated. -/
-theorem isProper_graphSnd [IsReduced X] [Y.IsSeparated] [S.IsSeparated] [f.IsOver sX sY]
-    [IsProper sX] : IsProper (graphSnd f) := by
+over which `f` is defined, for `X` reduced. -/
+theorem isProper_graphSnd [IsReduced X] [S.IsSeparated] [f.IsOver sX sY] [IsProper sX] :
+    IsProper (graphSnd f) := by
+  obtain ⟨g, _, rfl⟩ := f.exists_partialMap_over sX sY
   -- `Γ_f` is a closed subscheme of `X ×_S Y`, whose projection to `Y` is a base change of `sX`.
-  rw [← graphIsoGraphClosure_hom_graphClosureSnd f sX sY]
+  rw [← graphIsoGraphClosure_hom_graphClosureSnd g.toRationalMap sX sY g rfl]
   infer_instance
 
 /-- **The second projection of a graph is an alteration.** For a dominant rational map
-`f : X ⤏ Y` of integral schemes over a separated base `S`, with `X` proper over `S`, `Y` separated,
-`Γ_f` integral and the inclusion of the domain of definition quasi-compact, if `e(f) ≠ 0` then
-`π_2 : Γ_f → Y` is an alteration, of topological degree `e(f)` (`topologicalDegree_graphSnd`). -/
-theorem isAlteration_graphSnd [IsIntegral (graph f)] [Y.IsSeparated] [QuasiCompact f.domain.ι]
-    [f.IsDominant] [S.IsSeparated] [f.IsOver sX sY] [IsProper sX]
-    (h : f.topologicalDegree ≠ 0) : IsAlteration (graphSnd f) :=
+`f : X ⤏ Y` of integral schemes over a separated base `S` with `X` proper over `S`, if `e(f) ≠ 0`
+then `π_2 : Γ_f → Y` is an alteration, of topological degree `e(f)`
+(`topologicalDegree_graphSnd`). -/
+theorem isAlteration_graphSnd [f.IsDominant] [S.IsSeparated] [f.IsOver sX sY]
+    [IsProper sX] (h : f.topologicalDegree ≠ 0) : IsAlteration (graphSnd f) :=
   have := isProper_graphSnd f sX sY
   Hom.isAlteration_of_topologicalDegree_ne_zero _ (by rwa [topologicalDegree_graphSnd])
 

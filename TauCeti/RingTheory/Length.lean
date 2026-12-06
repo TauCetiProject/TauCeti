@@ -31,10 +31,10 @@ Mathlib defines `Module.length R M` as the Krull dimension of the lattice of sub
 proves that it is additive in short exact sequences. This file adds the facts about it that a
 length-counting argument needs but Mathlib does not yet have: monotonicity in the submodule
 quotiented by, additivity along a filtration, the length of an image, the fact that finitely
-generated submodules already see the whole length, the ascent of finite length along a scalar
-tower, the length of `R ⧸ 𝔪` for a maximal ideal `𝔪`, the finite length of a quotient of a
-noetherian ring by an ideal whose radical is maximal, and the infinite length of a ring of positive
-Krull dimension over itself.
+generated submodules already see the whole length, the ascent of finite length and the growth of
+length along a scalar tower, the length of `R ⧸ 𝔪` for a maximal ideal `𝔪`, the finite length of a
+quotient of a noetherian ring by an ideal whose radical is maximal, and the infinite length of a
+ring of positive Krull dimension over itself.
 
 The finite-generation reduction is the load-bearing one. `Module.length` is a supremum over
 strictly increasing chains, and any *finite* chain — in particular any one witnessing a finite
@@ -112,6 +112,8 @@ applies to the quotients appearing here without any further appeal to defeq.
   at most one, a finitely generated module killed by a non-zero-divisor has finite length; in
   particular a finitely generated torsion module does (`Module.IsTorsion.isFiniteLength`), such as
   the kernel of a localization at the non-zero-divisors (`IsLocalizedModule.isFiniteLength_ker`).
+* `TauCeti.length_quotient_span_pow_eq`: `A ⧸ (x ^ n)` has `n` times the length of `A ⧸ (x)` for a
+  non-zero-divisor `x`.
 * `LinearMap.ker_mkQ_comp_codRestrict` and `LinearMap.length_quotient_sup_comap_ker`: for a
   linear map `e`, the kernel of the induced map `M → eM ⧸ a·eM`, and the length of the quotient
   of `M` by it.
@@ -155,6 +157,8 @@ applies to the quotients appearing here without any further appeal to defeq.
   `C`-torsion of `B`.
 * `LinearMap.length_eq_of_bijective`: a bijective semilinear map along a surjective ring
   homomorphism preserves length.
+* `LinearMap.injective_iff_surjective_of_length_eq`: along a surjective ring homomorphism, a
+  semilinear map between modules of the same finite length is injective iff it is surjective.
 * `Ideal.length_quotient_map_of_surjective`: along a surjective ring homomorphism `ψ : A → B`, the
   length of `B ⧸ ψ(I)` over `B` is the length of `A ⧸ (I + ker ψ)` over `A`.
 * `LinearMap.length_quotient_comap_of_surjective`: along a surjective `R`-linear map
@@ -402,6 +406,14 @@ theorem isFiniteLength_of_tower (R : Type*) [Ring R] [SMul R A] [Module R M]
   exact isFiniteLength_iff_isNoetherian_isArtinian.mpr
     ⟨isNoetherian_of_tower R inferInstance, isArtinian_of_tower R inferInstance⟩
 
+/-- **Length grows along a scalar tower.** An `A`-module on which `R` acts compatibly has at least
+as large a length over `R` as over `A`. -/
+theorem length_le_length_of_tower (R : Type*) [Ring R] [SMul R A] [Module R M]
+    [IsScalarTower R A M] : Module.length A M ≤ Module.length R M := by
+  -- The `A`-submodules of `M` are among its `R`-submodules.
+  rw [← WithBot.coe_le_coe, Module.coe_length, Module.coe_length]
+  exact Order.krullDim_le_of_strictMono _ (Submodule.restrictScalarsEmbedding R A M).strictMono
+
 /-- **Four-term additivity.** In an exact sequence `0 → N₁ → N₂ → N₃ → N₄ → 0` the terms in odd
 and in even positions have the same total length. -/
 theorem length_add_length_eq_length_add_length_of_exact {N₁ N₂ N₃ N₄ : Type*}
@@ -647,6 +659,12 @@ theorem _root_.IsLocalizedModule.isFiniteLength_ker [IsNoetherianRing A] [Ring.K
   refine Module.IsTorsion.isFiniteLength fun x ↦ ?_
   obtain ⟨s, hs⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors A) ι).1 x.property
   exact ⟨s, Subtype.ext hs⟩
+
+/-- For a non-zero-divisor `x`, the quotient `A ⧸ (x ^ n)` has `n` times the length of `A ⧸ (x)`:
+`Ring.ord_pow` read through the definition of `Ring.ord`. -/
+theorem length_quotient_span_pow_eq {x : A} (hx : x ∈ nonZeroDivisors A) (n : ℕ) :
+    Module.length A (A ⧸ Ideal.span {x ^ n}) = n * Module.length A (A ⧸ Ideal.span {x}) := by
+  rw [← Ring.ord, Ring.ord_pow hx, nsmul_eq_mul, Ring.ord]
 
 end CommRing
 
@@ -1055,6 +1073,28 @@ theorem length_eq_of_bijective (f : M →ₛₗ[σ] N) (hf : Function.Bijective 
     Module.length R M = Module.length S N := by
   rw [Module.length, Module.length, WithBot.unbot_inj,
     Order.krullDim_eq_of_orderIso (Submodule.orderIsoMapComapOfBijective f hf)]
+
+/-- Along a surjective ring homomorphism `σ`, a `σ`-semilinear map between modules of the same
+finite length is injective if and only if it is surjective. -/
+theorem injective_iff_surjective_of_length_eq (f : M →ₛₗ[σ] N) (hM : Module.length R M ≠ ⊤)
+    (h : Module.length R M = Module.length S N) :
+    Function.Injective f ↔ Function.Surjective f := by
+  refine ⟨fun hf => ?_, fun hf => ?_⟩
+  · -- the range has the length of `M`, hence of `N`, so it is everything
+    have hr : Module.length R M = Module.length S (range f) :=
+      f.rangeRestrict.length_eq_of_bijective
+        ⟨fun x y hxy => hf (congrArg Subtype.val hxy), f.surjective_rangeRestrict⟩
+    rw [← range_eq_top]
+    exact Submodule.eq_of_le_of_length_eq le_top (hr ▸ hM) (by rw [← hr, h, Module.length_top])
+  · -- `M ⧸ ker f` has the length of `N`, hence of `M`, so the quotient map is injective
+    have hq : Module.length R (M ⧸ ker f) = Module.length S N :=
+      ((ker f).liftQ f le_rfl).length_eq_of_bijective
+        ⟨ker_eq_bot.1 (Submodule.ker_liftQ_eq_bot _ _ _ le_rfl),
+          range_eq_top.1 ((Submodule.range_liftQ _ _ _).trans (range_eq_top.2 hf))⟩
+    have hmkQ := TauCeti.injective_of_surjective_of_length_eq (ker f).mkQ_surjective
+      (by rwa [hq, ← h]) (h.trans hq.symm)
+    rw [← ker_eq_bot, ← Submodule.ker_mkQ (ker f)]
+    exact ker_eq_bot.2 hmkQ
 
 end LinearMap
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Reduction.Lift
-import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
+public import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 
 /-!
 # Unitary frames of a fibrewise orthogonal complex structure
@@ -57,6 +57,9 @@ For `V = ℝ⁴` the unitary frames are then a lift of the orthonormal frame bun
   (unitaryFrames F J J₀)`, giving the right action of the centralizer on the unitary frames.
 * `TauCeti.OrthonormalFrameBundle.unitaryFrameLift`: the unitary frames of a rank-four bundle with
   a continuous fibrewise orthogonal complex structure, as a lift along `U(2) ⊆ SO(4)`.
+* `TauCeti.OrthonormalFrameBundle.unitaryFrameChange`: for unitary frames `e` of a model complex
+  structure `J₀` and `e'` of another model `J₀'`, and the orthogonal transformation `g` with
+  `g eᵢ = e'ᵢ`, the unitary frame `p ∘ g⁻¹` for `J₀'` attached to a unitary frame `p` for `J₀`.
 
 ## Main results
 
@@ -64,6 +67,9 @@ For `V = ℝ⁴` the unitary frames are then a lift of the orthonormal frame bun
   a unitary frame unitary exactly when it commutes with `J₀`.
 * `TauCeti.OrthonormalFrameBundle.exists_trivialization_unitaryFrames`: in rank four the unitary
   frames are locally trivial with fibre the centralizer of `J₀`, equivariantly for the action.
+* `TauCeti.OrthonormalFrameBundle.continuous_unitaryFrameChange`,
+  `TauCeti.OrthonormalFrameBundle.unitaryFrameChange_smul`: the change of model complex structure
+  is continuous and intertwines the action of `h` with that of `g h g⁻¹`.
 
 ## References
 
@@ -314,6 +320,85 @@ theorem unitaryFrameLift_toFrame
     (p : TotalSpace (Subgroup.centralizer {J₀}) (ReductionFiber (unitaryFrames F J J₀))) :
     (unitaryFrameLift hJ hJ₂ hJ₀ hF).toFrame p = ⟨p.proj, p.snd.val.frame⟩ :=
   (rfl)
+
+/-- The frame of a point over `x` of the unitary frame bundle is that unitary frame itself. -/
+@[simp]
+theorem frameAt_unitaryFrameLift {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) :
+    (unitaryFrameLift hJ hJ₂ hJ₀ hF).frameAt p = p.val.frame :=
+  OrthonormalFrameBundle.mk_eq_mk_iff.1 ((OrthonormalFrameLift.toFrame_mk _ p).symm.trans
+    (unitaryFrameLift_toFrame hJ hJ₂ hJ₀ hF ⟨x, p⟩))
+
+/-! ### Changing the model complex structure -/
+
+section ChangeComplexStructure
+
+variable (e : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
+  (h₀ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 0) = e 1)
+  (h₂ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 2) = e 3)
+  {J₀' : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
+  (hJ₀' : ∀ v, (J₀' : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+    ((J₀' : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) = -v)
+  (e' : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
+  (h₀' : (J₀' : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' 0) = e' 1)
+  (h₂' : (J₀' : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' 2) = e' 3)
+  {g : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
+  (hg : ∀ i, (g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e i) = e' i)
+
+/-- **Changing the model complex structure of a unitary frame.** For unitary frames `e` of the
+model complex structure `J₀` and `e'` of `J₀'`, and the orthogonal transformation `g` with
+`g eᵢ = e'ᵢ`, the unitary frame `p ∘ g⁻¹` for `J₀'` attached to a unitary frame `p` for `J₀`. -/
+noncomputable def unitaryFrameChange {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) :
+    (unitaryFrameLift hJ hJ₂ hJ₀' hF).P x :=
+  ⟨op g⁻¹ • p.val, mk_mem_unitaryFrames_iff.2 fun v ↦ by
+    simp only [Fiber.frame_smul_apply, unop_op]
+    rw [e.inv_apply_apply_eq_apply_inv_apply hJ₀ h₀ h₂ e' hJ₀' h₀' h₂' hg]
+    exact mk_mem_unitaryFrames_iff.1 p.property _⟩
+
+/-- The unitary frame `unitaryFrameChange` attached to `p` is the orthonormal frame `p ∘ g⁻¹`. -/
+@[simp]
+theorem val_unitaryFrameChange {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) :
+    (unitaryFrameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p).val = op g⁻¹ • p.val :=
+  (rfl)
+
+/-- The unitary frames for `J₀` and for `J₀'` correspond continuously under
+`unitaryFrameChange`. -/
+theorem continuous_unitaryFrameChange :
+    Continuous fun p : TotalSpace (Subgroup.centralizer {J₀})
+        (unitaryFrameLift hJ hJ₂ hJ₀ hF).P ↦
+      TotalSpace.mk' (Subgroup.centralizer {J₀'}) p.proj
+        (unitaryFrameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p.snd) := by
+  have : FiniteDimensional ℝ F := .of_finrank_pos (by omega)
+  have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ F) :=
+    ⟨by rw [finrank_euclideanSpace_fin, hF]⟩
+  -- The topology of a reduction is induced from the orthonormal frames, on which `g⁻¹` acts
+  -- continuously.
+  have h : Continuous fun p : TotalSpace (Subgroup.centralizer {J₀})
+      (unitaryFrameLift hJ hJ₂ hJ₀ hF).P ↦
+        TotalSpace.mk' (unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)))
+          p.proj p.snd.val :=
+    continuous_induced_dom
+  exact continuous_induced_rng.2 (h.totalSpaceMk_smul continuous_const)
+
+/-- `unitaryFrameChange` intertwines the action of `h` on the unitary frames for `J₀` with the
+action of `g h g⁻¹` on those for `J₀'`. -/
+theorem unitaryFrameChange_smul {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x)
+    (h : Subgroup.centralizer {J₀}) :
+    unitaryFrameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg (op h • p) =
+      op (⟨_, e.mul_mul_inv_mem_centralizer hJ₀ h₀ h₂ e' hJ₀' h₀' h₂' hg h⟩ :
+        Subgroup.centralizer {J₀'}) •
+          unitaryFrameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p :=
+  Subtype.ext <| by
+    -- The fibre `P x` is the reduction fibre only up to unfolding `unitaryFrameLift`
+    -- (`unitaryFrameLift_P`), so `rw` cannot see the subgroup action: it is the action on frames
+    -- (`ReductionFiber.val_smul`).
+    rw [val_unitaryFrameChange]
+    refine (congrArg (op g⁻¹ • ·) (ReductionFiber.val_smul (op h) p)).trans
+      (Eq.trans ?_ (ReductionFiber.val_smul _ _).symm)
+    rw [val_unitaryFrameChange, unop_op, unop_op, smul_smul, smul_smul, ← op_mul, ← op_mul]
+    congr 1
+    group
+
+end ChangeComplexStructure
 
 end Lift
 

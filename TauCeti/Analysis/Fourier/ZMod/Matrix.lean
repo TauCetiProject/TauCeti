@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 
 /-!
 # The discrete Fourier matrix and circulant matrices
@@ -32,9 +33,14 @@ These identities are what turn a factorization of `F` into a factorization of it
   `Fᴴ F = F Fᴴ = N • 1`.
 * `TauCeti.inv_dftMatrix`: `F⁻¹ = N⁻¹ • Fᴴ`.
 * `TauCeti.inv_sqrt_smul_dftMatrix_mem_unitaryGroup`: the normalized Fourier matrix is unitary.
+* `TauCeti.dftMatrix_unitary`: the Fourier matrix is symmetric, its adjoint is its
+  inverse up to a scalar, and normalization gives an element of `Matrix.unitaryGroup`.
 * `TauCeti.dftMatrix_mul_circulant`: the Fourier matrix intertwines a circulant matrix with
   the diagonal matrix of the discrete Fourier transform of its first column.
 * `TauCeti.circulant_eq_inv_dftMatrix_mul_diagonal_mul`: the resulting similarity formula.
+* `TauCeti.dftMatrix_mul_shift`: the Fourier matrix intertwines the cyclic shift by `s` with
+  the diagonal matrix whose entry at frequency `k` is `ZMod.stdAddChar (-(s * k))`.
+* `TauCeti.dft_mul_eq_addRingConvolution`: `N • dft (a * b) = dft a ⋆ᵣ₊ dft b`.
 
 ## References
 
@@ -47,7 +53,7 @@ These identities are what turn a factorization of `F` into a factorization of it
 public section
 
 open Matrix
-open scoped ZMod
+open scoped DiscreteConvolution ZMod
 
 namespace TauCeti
 
@@ -89,6 +95,35 @@ theorem dftMatrix_mul_circulant (v : ZMod N → ℂ) :
     congr 1
     ring
   rw [h, mul_right_comm]
+
+/-- The cyclic shift by `s` moves the input at `j` to `j + s` and is diagonalized by the
+Fourier matrix with multiplier `ZMod.stdAddChar (-(s * k))` at frequency `k`. In particular,
+for `s = 1` this is the negative-exponent Fourier phase of Plonka et al., equation (3.43). -/
+theorem dftMatrix_mul_shift (s : ZMod N) :
+    dftMatrix N * circulant (Pi.single s (1 : ℂ)) =
+      diagonal (fun k ↦ ZMod.stdAddChar (-(s * k))) * dftMatrix N := by
+  have h : ZMod.dft (Pi.single s (1 : ℂ)) = fun k ↦ ZMod.stdAddChar (-(s * k)) := by
+    rw [← dftMatrix_mulVec, Matrix.mulVec_single_one]
+    funext k
+    rw [Matrix.col_apply, dftMatrix_apply]
+  rw [dftMatrix_mul_circulant, h]
+
+/-- The additive convolution of two discrete Fourier transforms is `N` times the
+discrete Fourier transform of the pointwise product (Plonka et al., Theorem 3.26, property 5). -/
+theorem dft_mul_eq_addRingConvolution (a b : ZMod N → ℂ) :
+    (N : ℂ) • ZMod.dft (a * b) = ZMod.dft a ⋆ᵣ₊ ZMod.dft b := by
+  have hdiag : ZMod.dft (ZMod.dft a ⋆ᵣ₊ ZMod.dft b) =
+      diagonal (ZMod.dft (ZMod.dft a)) *ᵥ ZMod.dft (ZMod.dft b) := by
+    rw [← Matrix.circulant_mulVec_eq_addRingConvolution]
+    simpa only [← Matrix.mulVec_mulVec, dftMatrix_mulVec] using
+      congrArg (fun M ↦ M *ᵥ ZMod.dft b) (dftMatrix_mul_circulant (ZMod.dft a))
+  apply ZMod.dft.injective
+  rw [hdiag, ZMod.dft_const_smul]
+  simp only [ZMod.dft_dft]
+  funext k
+  rw [Matrix.mulVec_diagonal]
+  simp only [Pi.smul_apply, Pi.mul_apply, smul_eq_mul]
+  ring
 
 /-- Conjugating the diagonal of Fourier coefficients by the Fourier matrix gives the circulant
 with the original vector as first column. -/
@@ -156,5 +191,17 @@ theorem inv_sqrt_smul_dftMatrix_mem_unitaryGroup :
   convert one_smul ℂ (1 : Matrix (ZMod N) (ZMod N) ℂ)
   simp only [Complex.star_def, map_inv₀, Complex.conj_ofReal, ← sq, inv_pow, h]
   exact inv_mul_cancel₀ (Nat.cast_ne_zero.2 (NeZero.ne N))
+
+/-- The Fourier matrix is symmetric, both adjoint products are `N • 1`, its inverse is
+`(N : ℂ)⁻¹` times its adjoint, and dividing by `Real.sqrt N` gives a unitary matrix.
+See Plonka, Potts, Steidl and Tasche, *Numerical Fourier Analysis*, §3.2. -/
+theorem dftMatrix_unitary :
+    (dftMatrix N)ᵀ = dftMatrix N ∧
+      (dftMatrix N)ᴴ * dftMatrix N = (N : ℂ) • 1 ∧
+      dftMatrix N * (dftMatrix N)ᴴ = (N : ℂ) • 1 ∧
+      (dftMatrix N)⁻¹ = (N : ℂ)⁻¹ • (dftMatrix N)ᴴ ∧
+      ((Real.sqrt N : ℂ)⁻¹ • dftMatrix N) ∈ Matrix.unitaryGroup (ZMod N) ℂ :=
+  ⟨transpose_dftMatrix, conjTranspose_dftMatrix_mul_dftMatrix,
+    dftMatrix_mul_conjTranspose_dftMatrix, inv_dftMatrix, inv_sqrt_smul_dftMatrix_mem_unitaryGroup⟩
 
 end TauCeti

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma
+import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -38,7 +39,8 @@ The statements follow lean-DLMF (https://github.com/bjbraams/lean-DLMF), `DLMF/G
 
 ## Main results
 
-* `Complex.polygamma_add_one`: the recurrence.
+* `Complex.polygamma_add_one`, `Complex.polygamma_add_nat`: the recurrence, and its iterate
+  `ψ⁽ⁿ⁾(z + m) = ψ⁽ⁿ⁾(z) + (−1)ⁿ n! ∑_{k<m} (z + k)^(−n−1)`.
 * `Complex.polygamma_one_sub`: the reflection formula.
 * `Complex.polygamma_mul_nat`: the multiplication formula.
 * `Complex.polygamma_one_and_half`: the values at `1` and `1/2`.
@@ -67,6 +69,18 @@ theorem polygamma_add_one (n : ℕ) {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m) :
   simp only [Finset.sum_range_one, Nat.cast_zero, zero_add, Nat.cast_add, Nat.cast_one] at h
   rw [(hasSum_polygamma hn hz1).unique (by convert h using 3 with k; ring), div_eq_mul_inv]
   ring
+
+/-- The recurrence of `ψ⁽ⁿ⁾` iterated: for `z ∉ {0, −1, −2, …}`,
+`ψ⁽ⁿ⁾(z + m) = ψ⁽ⁿ⁾(z) + (−1)ⁿ n! ∑_{k<m} (z + k)^(−n−1)`. The case `n = 0` is
+`Complex.digamma_apply_add_nat`. -/
+theorem polygamma_add_nat (n : ℕ) {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m) (m : ℕ) :
+    polygamma n (z + m) =
+      polygamma n z + ∑ k ∈ range m, (-1) ^ n * n ! / (z + k) ^ (n + 1) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Nat.cast_succ, ← add_assoc, polygamma_add_one n (TauCeti.add_natCast_ne_neg_natCast hz m),
+      ih, sum_range_succ, add_assoc, div_eq_mul_inv]
 
 /-- **Reflection formula of the polygamma functions**: off the integers,
 `ψ⁽ⁿ⁾(1 − z) + (−1)ⁿ⁺¹ ψ⁽ⁿ⁾(z) = (−1)ⁿ π dⁿ/dzⁿ cot(πz)` (DLMF 5.15.6, with DLMF's `(−1)ⁿ⁻¹`

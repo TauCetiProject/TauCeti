@@ -37,6 +37,8 @@ does not increase,
   `TauCeti.SolenoidalW1p.hasWeakFDerivOn_lerayProjectionL`.
 * `TauCeti.SolenoidalW1p.lerayProjectionL_subtypeₗᵢ`: it is the identity on `H¹_σ(E)`, so
   `TauCeti.SolenoidalW1p.lerayProjectionL_surjective`: `ℙ` maps `H¹(E; E)` onto `H¹_σ(E)`.
+* `TauCeti.SolenoidalW1p.gelfandDual_prev_subtypeₗᵢ`: for `v ∈ H¹_σ(E)` and `w ∈ H¹(E; E)`,
+  `∫ ⟪v, w⟫ = ∫ ⟪v, ℙw⟫`, as functionals on `H¹(E; E)`.
 
 ## References
 
@@ -150,6 +152,20 @@ theorem lerayProjectionL_subtypeₗᵢ (v : SolenoidalW1p E 2 μ) :
 /-- **The Leray projection maps `H¹(E; E)` onto `H¹_σ(E)`.** -/
 theorem lerayProjectionL_surjective : Function.Surjective (lerayProjectionL μ) :=
   fun v ↦ ⟨subtypeₗᵢ E 2 μ v, lerayProjectionL_subtypeₗᵢ v⟩
+
+/-- **The `L²` pairing with a solenoidal field factors through `ℙ`.** For `v ∈ H¹_σ(E)`, the
+functional `w ↦ ∫ ⟪v, w⟫` on `H¹(E; E)` is the functional of `v` in the Gelfand triple
+`H¹_σ(E) ↪ L²_σ(E) ↪ (H¹_σ(E))*`, evaluated at `ℙw`. -/
+theorem gelfandDual_prev_subtypeₗᵢ (v : SolenoidalW1p E 2 μ) :
+    (WeakDerivStep.prevL (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E))))).gelfandDual
+        (WeakDerivStep.prev _ (subtypeₗᵢ E 2 μ v)) =
+      ((toLpL E 2 μ).gelfandDual (toLpL E 2 μ v)).comp (lerayProjectionL μ) := by
+  ext w
+  rw [comp_apply, gelfandDual_apply, gelfandDual_apply, Submodule.coe_inner, coe_toLpL_apply,
+    coe_toLpL_apply, topBaseL_subtypeₗᵢ_lerayProjectionL, ← inner_lerayProjection_left_eq_right,
+    lerayProjection_eq_self_iff.2 (mem_solenoidalW1pSubmodule_iff.1 v.subtypeₗᵢ_mem),
+    WeakDerivStep.topBaseL_apply, WeakDerivStep.topBaseL_apply, LinearIsometryEquiv.inner_map_map,
+    WeakDerivStep.prevL_apply, ContinuousLinearMap.id_apply, ContinuousLinearMap.id_apply]
 
 end SolenoidalW1p
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 public import TauCeti.AlgebraicTopology.Singular.AddCircle
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Homological
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
 public import TauCeti.Geometry.Manifold.Orientation.AddCircle
@@ -51,6 +52,12 @@ sends to the image of the circuit simplex. The sign is thus the convention for t
 orientations of `ℝ`, inherited from the generator `[-1] - [1]` of the reduced homology of the
 zero-sphere of `ℝ`.
 
+**Products with a circle.** For a compact oriented manifold `N`, the product of the reversed
+orientation of `ℝ / pℤ` with the orientation of `N` has integral fundamental class
+`[ℝ / pℤ] × [N]_ℤ`, and its image under `𝟙 × g` for a map `g : N → Y` is `[ℝ / pℤ] × g_*[N]_ℤ`
+(`AddCircle.map_prodMap_intFundamentalClass_prod`). This is the class against which the cup
+pairing of `(ℝ / pℤ) × Y` is computed.
+
 ## Main results
 
 * `AddCircle.isFundamentalClass_fundamentalClass`: the circuit class of a circle of positive
@@ -59,6 +66,8 @@ zero-sphere of `ℝ`.
   of `ℝ / pℤ` has integral fundamental class `-[ℝ / pℤ]`.
 * `AddCircle.intFundamentalClass_toHomologicalOrientation_neg_orientation`: the reversed
   orientation of `ℝ / pℤ` has integral fundamental class the circuit class `[ℝ / pℤ]`.
+* `AddCircle.map_prodMap_intFundamentalClass_prod`: the image of the fundamental class of
+  `ℝ / pℤ × N` under `𝟙 × g` is `[ℝ / pℤ] × g_*[N]_ℤ`.
 * `TauCeti.isFundamentalClass_addCircleProdFundamentalClass`: the class of the parameter torus of
   two positive periods is a fundamental class.
 -/
@@ -316,6 +325,34 @@ theorem intFundamentalClass_toHomologicalOrientation_neg_orientation :
     HomologicalOrientation.intFundamentalClass_neg,
     intFundamentalClass_toHomologicalOrientation_orientation]
   exact neg_neg _
+
+/-- **The fundamental class of a product with a circle.** Let `N` be a compact oriented
+`m`-manifold, and give `ℝ / pℤ × N` the product of the reversed orientation of `ℝ / pℤ`, whose
+fundamental class is the circuit class `[ℝ / pℤ]`, with the orientation of `N`, for any charted
+space structure modelled on `ℝ × E`. For a map `g : N → Y`, the image of the integral fundamental
+class of `ℝ / pℤ × N` under `𝟙 × g` is the cross product `[ℝ / pℤ] × g_*[N]_ℤ`. -/
+theorem map_prodMap_intFundamentalClass_prod {N E : Type} [TopologicalSpace N] [T2Space N]
+    [CompactSpace N] [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [ChartedSpace E N] [ChartedSpace (ℝ × E) (AddCircle p × N)] {m : ℕ}
+    (o : HomologicalOrientation N E m) (hm : finrank ℝ E = m) {Y : Type} [TopologicalSpace Y]
+    (g : C(N, Y)) :
+    (((singularHomologyFunctor (ModuleCat.{0} ℤ) (1 + m)).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+        (TopCat.ofHom ((ContinuousMap.id (AddCircle p)).prodMap g) :
+          TopCat.of (AddCircle p × N) ⟶ TopCat.of (AddCircle p) ⊗ TopCat.of Y)).hom
+        ((HomologicalOrientation.prod (by simp)
+          ((-AddCircle.orientation p).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
+          o).intFundamentalClass (by rw [finrank_prod, hm]; simp)) =
+      TopCat.singularHomologyCrossBilinear ℤ (TopCat.of (AddCircle p)) (TopCat.of Y) 1 m (1 + m)
+        rfl (fundamentalClass p)
+        ((((singularHomologyFunctor (ModuleCat.{0} ℤ) m).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+          (TopCat.ofHom g)).hom (o.intFundamentalClass hm)) := by
+  rw [HomologicalOrientation.intFundamentalClass_prod (by simp) hm,
+    intFundamentalClass_toHomologicalOrientation_neg_orientation]
+  have h := TopCat.singularHomologyCrossBilinear_naturality_right ℤ g 1 m (1 + m) rfl
+    (fundamentalClass p) (o.intFundamentalClass hm)
+  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
+    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h
+  exact h
 
 end AddCircle
 

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import TauCeti.Combinatorics.SimpleGraph.Finite
+import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 
 /-!
 # Vertex reconstruction of simple graphs
@@ -15,8 +16,36 @@ vertex from two graphs. `SimpleGraph.IsReconstructible` asks whether these compa
 determine a graph up to isomorphism. The definitions use Mathlib’s `SimpleGraph.induce`
 and `SimpleGraph.Iso`.
 
+For a finite vertex type of size `n`, `SimpleGraph.sum_ncard_edgeSet_induce_compl_singleton`
+counts each edge `n - 2` times in the sum of the vertex-deleted edge counts.
+Corresponding deletions of vertex-hypomorphic graphs have equal edge-set `Set.ncard` values
+(`SimpleGraph.IsHypomorphic.ncard_edgeSet_induce_compl_singleton_eq`), so the graphs themselves
+have the same number of edges on a finite vertex type with at least three vertices
+(`SimpleGraph.IsHypomorphic.ncard_edgeSet_eq`). Subtracting the edge count after deleting a
+vertex from the total recovers its degree, so corresponding vertices have equal degrees
+(`SimpleGraph.IsHypomorphic.degree_eq`).
+
 See Bondy and Murty, *Graph Theory*, §2.7 for the finite graph reconstruction problem.
 The predicates themselves do not require finiteness.
+
+The two-vertex graphs show that the reconstruction conjecture needs at least three vertices: the
+complete graph `K₂` and the edgeless graph on two vertices are hypomorphic, both decks consisting
+of two one-vertex graphs, and they are not isomorphic.
+
+## Main results
+
+* `SimpleGraph.IsHypomorphic.refl`, `SimpleGraph.IsHypomorphic.symm`,
+  `SimpleGraph.IsHypomorphic.trans`: hypomorphism is an equivalence relation.
+* `SimpleGraph.isHypomorphic_top_bot_fin_two` and
+  `SimpleGraph.not_isReconstructible_top_fin_two`: `K₂` is hypomorphic to the edgeless graph on
+  two vertices, so it is not reconstructible.
+* `SimpleGraph.IsHypomorphic.ncard_edgeSet_eq`: on at least three vertices, hypomorphic graphs
+  have the same number of edges.
+
+## References
+
+* J. A. Bondy, U. S. R. Murty, *Graph Theory*, Graduate Texts in Mathematics 244, Springer, 2008,
+  §2.7.
 -/
 
 public section
@@ -42,13 +71,16 @@ theorem isHypomorphic_iff {G H : SimpleGraph V} :
 @[refl] theorem IsHypomorphic.refl (G : SimpleGraph V) : G.IsHypomorphic G :=
   isHypomorphic_iff.mpr fun _ ↦ ⟨Iso.refl⟩
 
+/-- Every graph is vertex-hypomorphic to itself, with the graph implicit. -/
+theorem IsHypomorphic.rfl {G : SimpleGraph V} : G.IsHypomorphic G := IsHypomorphic.refl G
+
 /-- If `G` is vertex-hypomorphic to `H`, then `H` is vertex-hypomorphic to `G`. -/
 @[symm] theorem IsHypomorphic.symm {G H : SimpleGraph V} (h : G.IsHypomorphic H) :
     H.IsHypomorphic G :=
   isHypomorphic_iff.mpr fun v ↦ (isHypomorphic_iff.mp h v).map Iso.symm
 
 /-- Vertex hypomorphism is transitive, by composing the isomorphisms after each deletion. -/
-theorem IsHypomorphic.trans {G H K : SimpleGraph V}
+@[trans] theorem IsHypomorphic.trans {G H K : SimpleGraph V}
     (hGH : G.IsHypomorphic H) (hHK : H.IsHypomorphic K) : G.IsHypomorphic K := by
   apply isHypomorphic_iff.mpr
   intro v
@@ -82,23 +114,66 @@ theorem IsReconstructible.of_forall {G : SimpleGraph V}
     (h : ∀ H : SimpleGraph V, G.IsHypomorphic H → Nonempty (G ≃g H)) : G.IsReconstructible :=
   isReconstructible_iff.mpr h
 
--- Deleting either vertex leaves the same one-vertex graph, but only the complete graph has an edge.
-example : ¬ (⊤ : SimpleGraph (Fin 2)).IsReconstructible := by
-  intro h
-  have hHyp : (⊤ : SimpleGraph (Fin 2)).IsHypomorphic ⊥ := by
-    apply isHypomorphic_iff.mpr
-    intro v
-    have hEq : (⊤ : SimpleGraph (Fin 2)).induce ({v}ᶜ : Set (Fin 2)) =
-        (⊥ : SimpleGraph (Fin 2)).induce ({v}ᶜ : Set (Fin 2)) := by
-      ext a b
-      have hSub : ∀ x y v : Fin 2, x ≠ v → y ≠ v → x = y := by decide
-      have hab : a = b := Subtype.ext (hSub a b v a.property b.property)
-      subst b
-      simp
-    rw [hEq]
-    exact ⟨Iso.refl⟩
-  obtain ⟨e⟩ := h.nonempty_iso hHyp
-  have hAdj : (⊤ : SimpleGraph (Fin 2)).Adj 0 1 := by simp
-  exact (bot_adj _ _).mp (e.map_adj_iff.mpr hAdj)
+/-- Deleting either vertex of `K₂`, or of the edgeless graph on two vertices, leaves a single
+vertex, so the two graphs are hypomorphic. -/
+theorem isHypomorphic_top_bot_fin_two : (⊤ : SimpleGraph (Fin 2)).IsHypomorphic ⊥ :=
+  isHypomorphic_iff.mpr fun _ =>
+    ⟨{ toEquiv := Equiv.refl _
+       map_rel_iff' := fun {a b} => by
+         have ha := a.property
+         have hb := b.property
+         simp only [Set.mem_compl_iff, Set.mem_singleton_iff] at ha hb
+         simp only [comap_adj, Function.Embedding.subtype_apply, bot_adj, top_adj, false_iff,
+           not_not]
+         lia }⟩
+
+/-- `K₂` is not reconstructible: it is hypomorphic to the edgeless graph on two vertices, which has
+no edge. -/
+theorem not_isReconstructible_top_fin_two : ¬(⊤ : SimpleGraph (Fin 2)).IsReconstructible :=
+  fun h =>
+    let ⟨e⟩ := h.nonempty_iso isHypomorphic_top_bot_fin_two
+    (bot_adj _ _).mp (e.map_adj_iff.2 ((top_adj _ _).2 (by decide : (0 : Fin 2) ≠ 1)))
+
+/-- The induced subgraphs on the complement of `{v}` in vertex-hypomorphic graphs have
+equal edge-set `Set.ncard` values, without a finiteness assumption. -/
+theorem IsHypomorphic.ncard_edgeSet_induce_compl_singleton_eq {G H : SimpleGraph V}
+    (h : G.IsHypomorphic H) (v : V) :
+    (G.induce ({v}ᶜ : Set V)).edgeSet.ncard = (H.induce ({v}ᶜ : Set V)).edgeSet.ncard := by
+  obtain ⟨e⟩ := isHypomorphic_iff.mp h v
+  exact Set.ncard_congr' e.mapEdgeSet
+
+/-- Vertex-hypomorphic graphs on a finite vertex type with at least three vertices have
+the same number of edges (Bondy and Murty, *Graph Theory*, Corollary 2.22). -/
+theorem IsHypomorphic.ncard_edgeSet_eq {G H : SimpleGraph V} (h : G.IsHypomorphic H)
+    (hV : 3 ≤ Nat.card V) : G.edgeSet.ncard = H.edgeSet.ncard := by
+  let : Finite V := Nat.finite_of_card_ne_zero (by omega)
+  let := Fintype.ofFinite V
+  have hcard : 3 ≤ Fintype.card V := Nat.card_eq_fintype_card (α := V) ▸ hV
+  have hsum :
+      (∑ v : V, (G.induce ({v}ᶜ : Set V)).edgeSet.ncard) =
+        ∑ v : V, (H.induce ({v}ᶜ : Set V)).edgeSet.ncard :=
+    Fintype.sum_congr _ _ h.ncard_edgeSet_induce_compl_singleton_eq
+  rw [G.sum_ncard_edgeSet_induce_compl_singleton,
+    H.sum_ncard_edgeSet_induce_compl_singleton] at hsum
+  exact Nat.eq_of_mul_eq_mul_left (by omega) hsum
+
+/-- Corresponding vertices of vertex-hypomorphic graphs have equal degree when the common vertex
+type is finite and has at least three vertices (Bondy and Murty, *Graph Theory*,
+Corollary 2.22). -/
+theorem IsHypomorphic.degree_eq {G H : SimpleGraph V} (h : G.IsHypomorphic H)
+    (hV : 3 ≤ Nat.card V) (v : V) [Fintype (G.neighborSet v)] [Fintype (H.neighborSet v)] :
+    G.degree v = H.degree v := by
+  rw [← G.ncard_neighborSet, ← H.ncard_neighborSet]
+  classical
+  let : Finite V := Nat.finite_of_card_ne_zero (by omega)
+  let := Fintype.ofFinite V
+  have degree_from_deletion (K : SimpleGraph V) :
+      (K.neighborSet v).ncard = K.edgeSet.ncard - (K.induce ({v}ᶜ : Set V)).edgeSet.ncard := by
+    simp only [← coe_edgeFinset, Set.ncard_coe_finset, K.ncard_neighborSet,
+      K.card_edgeFinset_induce_compl_singleton, K.card_edgeFinset_deleteIncidenceSet]
+    have hle : K.degree v ≤ K.edgeFinset.card := K.degree_le_card_edgeFinset v
+    omega
+  rw [degree_from_deletion G, degree_from_deletion H, h.ncard_edgeSet_eq hV,
+    h.ncard_edgeSet_induce_compl_singleton_eq v]
 
 end SimpleGraph

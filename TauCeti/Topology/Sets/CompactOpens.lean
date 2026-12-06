@@ -51,6 +51,8 @@ space contained in `U` (`TopologicalSpace.CompactOpens.exists_subset_preimage_su
 * `TopologicalSpace.CompactOpens.exists_subset_preimage_subtypeVal_eq`: in a prespectral space,
   every compact open subset of a subspace contained in an open set `U` is cut out by a compact open
   subset of the whole space contained in `U`.
+* `TopologicalSpace.CompactOpens.disjoint_coe_iff`: in a quasi-separated space, compact open sets
+  are disjoint as sets exactly when they are disjoint as compact open sets.
 
 ## References
 
@@ -259,5 +261,16 @@ theorem exists_subset_preimage_subtypeVal_eq {Z U : Set X} (hU : IsOpen U) (hZU 
   exact preimage_mono (hWV.trans inter_subset_left)
 
 end Prespectral
+
+section Disjoint
+
+variable [QuasiSeparatedSpace X]
+
+/-- Compact open sets are disjoint as sets exactly when they are disjoint in the lattice of compact
+open sets. -/
+theorem disjoint_coe_iff (K L : CompactOpens X) : Disjoint (K : Set X) L ↔ Disjoint K L := by
+  rw [Set.disjoint_iff_inter_eq_empty, disjoint_iff, ← coe_inf, ← coe_bot, SetLike.coe_set_eq]
+
+end Disjoint
 
 end TopologicalSpace.CompactOpens

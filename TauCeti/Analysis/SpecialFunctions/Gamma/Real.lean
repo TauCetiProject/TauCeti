@@ -44,6 +44,8 @@ derivative of real Gamma, and relates it to Mathlib's `Complex.digamma`.
 * `Real.abs_digamma_sub_log_le`, `Complex.norm_digamma_ofReal_sub_log_le`,
   `Complex.isBigO_digamma_ofReal_sub_log`: for `x > 0`, `|ψ(x) - log x| ≤ 1 / x`, so complex
   digamma differs from the logarithm by `O(1 / x)` on the positive real axis.
+* `Real.tendsto_digamma_sub_log_atTop`, `Real.tendsto_digamma_add_sub_log_atTop`: for every
+  fixed real `c`, `ψ(x) − log x` and `ψ(x + c) − log x` tend to zero at infinity.
 * `TauCeti.contDiffOn_digamma_Ioi`, `TauCeti.iteratedDeriv_digamma_ofReal`: `C^∞` smoothness of
   `Real.digamma` on `(0, ∞)`, and coercion of higher derivatives from `Complex.digamma` at every
   real point off the poles.
@@ -174,6 +176,23 @@ theorem abs_digamma_sub_log_le {x : ℝ} (hx : 0 < x) : |digamma x - log x| ≤ 
   rw [digamma_apply_add_one (Complex.real_ne_neg_nat_of_pos hx)] at hl
   rw [abs_le]
   constructor <;> linarith
+
+/-- The difference between real digamma and the logarithm tends to zero at infinity. -/
+theorem tendsto_digamma_sub_log_atTop :
+    Tendsto (fun x : ℝ => digamma x - log x) atTop (𝓝 0) := by
+  refine squeeze_zero_norm' ?_ tendsto_inv_atTop_zero
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  simpa [one_div] using abs_digamma_sub_log_le hx
+
+/-- Any fixed real shift of digamma still differs from `log x` by a quantity tending to zero. -/
+theorem tendsto_digamma_add_sub_log_atTop (c : ℝ) :
+    Tendsto (fun x : ℝ => digamma (x + c) - log x) atTop (𝓝 0) := by
+  have h := (tendsto_digamma_sub_log_atTop.comp
+    (tendsto_atTop_add_const_right _ c tendsto_id)).add (tendsto_log_comp_add_sub_log c)
+  rw [add_zero] at h
+  refine h.congr fun x => ?_
+  simp only [Function.comp_apply, id]
+  ring
 
 /-- Real digamma is monotone on the positive real axis. -/
 theorem monotoneOn_digamma : MonotoneOn digamma (Ioi 0) := by

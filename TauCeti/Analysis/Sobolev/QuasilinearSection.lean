@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
 /-!
@@ -43,6 +44,14 @@ equal to the value `ξ` of `x`. The Sobolev spaces `W^{1,p}` of the cylinder
 (`TauCeti.StripSobolev.continuousValueIccExtend`) are of this form for `2 < p < ∞`, by the Sobolev
 embedding. The value `e x` is what the nonlinear coefficients are evaluated at, and the norm of `e`
 bounds it uniformly by the norm of `x`; this is where `p > 2` enters.
+
+The coefficients need only be continuous in `(z, y)` on `U × V`, for a set `U` of domain points
+carrying almost all of `μ`; their values at the other domain points never matter. This is the
+situation on a punctured domain such as the pair of pants `ℂ ∖ {0, 1}` with the conformal Sobolev
+space `TauCeti.ConformalSobolev.W1p` of its cylindrical metric, where the equation is read in the
+orthonormal frame of the metric: the rescaled coefficients are continuous on the domain `U`, but
+in general have no continuous extension to the punctures. On the cylinder and the strip `U` is
+the whole plane.
 
 **The section.** For `x = (ξ, ξ_s, ξ_t)` in `X` and a function `b` standing for `∂t w`, the
 **quasilinear section** `TauCeti.quasilinearSection e A G w b` sends `x` to the class in `Lᵖ(μ)` of
@@ -160,18 +169,20 @@ open StripSobolev (jet jet_apply)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure (ℝ × ℝ)} {X : Submodule ℝ (Lp (V × V × V) p μ)}
-  {e : X →L[ℝ] (ℝ × ℝ →ᵇ V)}
+  {e : X →L[ℝ] (ℝ × ℝ →ᵇ V)} {U : Set (ℝ × ℝ)}
 
 /-! ### Preliminaries -/
 
 omit [NormedSpace ℝ V] in
-/-- A coefficient continuous jointly in the domain point and the value, evaluated along a
-measurable map, is measurable. -/
+/-- A coefficient continuous jointly in the domain point and the value over `U × V`, for a set `U`
+carrying almost all of `μ`, evaluated along a measurable map, is measurable. -/
 private theorem aestronglyMeasurable_comp_uncurry {Y : Type*} [TopologicalSpace Y]
-    {A : ℝ × ℝ → V → Y} (hA : Continuous (Function.uncurry A)) {u : ℝ × ℝ → V}
+    {A : ℝ × ℝ → V → Y} (hU : ∀ᵐ z ∂μ, z ∈ U)
+    (hA : ContinuousOn (Function.uncurry A) (U ×ˢ univ)) {u : ℝ × ℝ → V}
     (hu : AEStronglyMeasurable u μ) :
     AEStronglyMeasurable (fun z ↦ A z (u z)) μ :=
   hA.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu)
+    (hU.mono fun _ hz ↦ ⟨hz, mem_univ _⟩)
 
 omit [NormedSpace ℝ V] in
 /-- For `b` bounded by `B`, `‖b z + v_t‖ ≤ B + ‖v‖` for a triple `v = (v₁, v_s, v_t)`. -/
@@ -194,7 +205,8 @@ private def sectionFun (e : X →L[ℝ] (ℝ × ℝ →ᵇ V)) (A : ℝ × ℝ �
 /-- Under bounds on `b` and `A` and Lipschitz bounds on `A` and `G` in the value, the pointwise
 expression of the quasilinear section lies in `Lᵖ`. -/
 private theorem memLp_sectionFun (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hA : Continuous (Function.uncurry A)) (hG : Continuous (Function.uncurry G))
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hA : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hG : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) {B C : ℝ} {K L : ℝ≥0}
     (hbB : ∀ z, ‖b z‖ ≤ B) (hAC : ∀ z y, ‖A z y‖ ≤ C) (hAL : ∀ z, LipschitzWith K (A z))
     (hGL : ∀ z, LipschitzWith L (G z)) (x : X) :
@@ -204,11 +216,11 @@ private theorem memLp_sectionFun (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V ×
   have hu : AEStronglyMeasurable (fun z ↦ w z + e x z) μ :=
     hw.add (e x).continuous.aestronglyMeasurable
   have hAd := ((ContinuousLinearMap.apply ℝ V).aestronglyMeasurable_comp₂ (hb.add hx.snd.snd)
-    (aestronglyMeasurable_comp_uncurry hA hu)).sub
+    (aestronglyMeasurable_comp_uncurry hU hA hu)).sub
     ((ContinuousLinearMap.apply ℝ V).aestronglyMeasurable_comp₂ hb
-      (aestronglyMeasurable_comp_uncurry hA hw))
+      (aestronglyMeasurable_comp_uncurry hU hA hw))
   have hGd :=
-    (aestronglyMeasurable_comp_uncurry hG hu).sub (aestronglyMeasurable_comp_uncurry hG hw)
+    (aestronglyMeasurable_comp_uncurry hU hG hu).sub (aestronglyMeasurable_comp_uncurry hU hG hw)
   refine (Lp.memLp (x : Lp (V × V × V) p μ)).of_le_mul (c := 1 + C + K * B + L)
     ((hx.snd.fst.add hAd).add hGd) ?_
   filter_upwards [he x] with z hz
@@ -250,12 +262,13 @@ def quasilinearSection (e : X →L[ℝ] (ℝ × ℝ →ᵇ V)) (A : ℝ × ℝ �
   if h : MemLp (sectionFun e A G w b x) p μ then h.toLp _ else 0
 
 /-- **The pointwise formula of the quasilinear section.** Let `e` give continuous representatives
-of the values of the elements of `X`. For coefficients `A` and `G` continuous in `(z, y)`, `A`
-bounded, `A` and `G` Lipschitz in `y` uniformly in `z`, and `b` bounded, the section at
+of the values of the elements of `X`. For coefficients `A` and `G` continuous in `(z, y)` on
+`U × V`, `A` bounded, `A` and `G` Lipschitz in `y` uniformly in `z`, and `b` bounded, the section at
 `x = (ξ, ξ_s, ξ_t)` is almost everywhere `ξ_s + A(w + ξ) (b + ξ_t) - A(w) b + G(w + ξ) - G(w)`. -/
 theorem quasilinearSection_apply_ae
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hA : Continuous (Function.uncurry A)) (hG : Continuous (Function.uncurry G))
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hA : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hG : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ)
     {B C : ℝ} {K L : ℝ≥0} (hbB : ∀ z, ‖b z‖ ≤ B) (hAC : ∀ z y, ‖A z y‖ ≤ C)
     (hAL : ∀ z, LipschitzWith K (A z)) (hGL : ∀ z, LipschitzWith L (G z)) (x : X) :
@@ -263,7 +276,7 @@ theorem quasilinearSection_apply_ae
       ((x : Lp (V × V × V) p μ) z).2.1 +
         (A z (w z + e x z) (b z + ((x : Lp (V × V × V) p μ) z).2.2) - A z (w z) (b z)) +
         (G z (w z + e x z) - G z (w z)) := by
-  have h := memLp_sectionFun he hA hG hw hb hbB hAC hAL hGL x
+  have h := memLp_sectionFun he hU hA hG hw hb hbB hAC hAL hGL x
   have he : quasilinearSection e A G w b x = h.toLp _ := by simp [quasilinearSection, h]
   rw [he]
   exact h.coeFn_toLp
@@ -284,7 +297,8 @@ a section `ξ`, the quasilinear section at `x` is computed from the classical de
 almost everywhere it is `∂s ξ + A(w + ξ) (b + ∂t ξ) - A(w) b + G(w + ξ) - G(w)`. -/
 theorem quasilinearSection_ae_eq_of_ae_eq_jet
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hA : Continuous (Function.uncurry A)) (hG : Continuous (Function.uncurry G))
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hA : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hG : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ)
     {B C : ℝ} {K L : ℝ≥0} (hbB : ∀ z, ‖b z‖ ≤ B) (hAC : ∀ z y, ‖A z y‖ ≤ C)
     (hAL : ∀ z, LipschitzWith K (A z)) (hGL : ∀ z, LipschitzWith L (G z)) {x : X}
@@ -292,7 +306,7 @@ theorem quasilinearSection_ae_eq_of_ae_eq_jet
     quasilinearSection e A G w b x =ᵐ[μ] fun z ↦
       fderiv ℝ ξ z (1, 0) + (A z (w z + ξ z) (b z + fderiv ℝ ξ z (0, 1)) - A z (w z) (b z)) +
         (G z (w z + ξ z) - G z (w z)) := by
-  filter_upwards [quasilinearSection_apply_ae he hA hG hw hb hbB hAC hAL hGL x, hx, he x]
+  filter_upwards [quasilinearSection_apply_ae he hU hA hG hw hb hbB hAC hAL hGL x, hx, he x]
     with z hz hj hv
   rw [hz, ← hv, hj, jet_apply]
 
@@ -350,23 +364,25 @@ private theorem norm_linFun_le {B C K L : ℝ} (hbB : ∀ z, ‖b z‖ ≤ B) (h
 
 /-- The pointwise expression of the linearization at `x₀`, applied to `h`, is a.e. strongly
 measurable. -/
-private theorem aestronglyMeasurable_linFun (hAc : Continuous (Function.uncurry A))
-    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+private theorem aestronglyMeasurable_linFun (hU : ∀ᵐ z ∂μ, z ∈ U)
+    (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ)
     (x₀ h : X) : AEStronglyMeasurable (linFun e A A' G' w b x₀ h) μ := by
   have hu₀ : AEStronglyMeasurable (fun z ↦ w z + e x₀ z) μ :=
     hw.add (e x₀).continuous.aestronglyMeasurable
   have hx₀ := Lp.aestronglyMeasurable (x₀ : Lp (V × V × V) p μ)
   have hj := Lp.aestronglyMeasurable (h : Lp (V × V × V) p μ)
-  have hA'u := aestronglyMeasurable_comp_uncurry hA'c hu₀
+  have hA'u := aestronglyMeasurable_comp_uncurry hU hA'c hu₀
   -- Elaboration of `(ContinuousLinearMap.apply ℝ (V →L[ℝ] V)).aestronglyMeasurable_comp₂` cannot
   -- unify the normed and strong topologies on `V →L[ℝ] V →L[ℝ] V`; use `Continuous.clm_apply`.
   have hA'h := (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable₂ hA'u hj.fst
   exact (((hj.snd.fst.add ((ContinuousLinearMap.apply ℝ V).aestronglyMeasurable_comp₂
-    hj.snd.snd (aestronglyMeasurable_comp_uncurry hAc hu₀))).add
+    hj.snd.snd (aestronglyMeasurable_comp_uncurry hU hAc hu₀))).add
     ((ContinuousLinearMap.apply ℝ V).aestronglyMeasurable_comp₂ hb hA'h)).add
     ((ContinuousLinearMap.apply ℝ V).aestronglyMeasurable_comp₂ hj.fst
-      (aestronglyMeasurable_comp_uncurry hG'c hu₀))).add
+      (aestronglyMeasurable_comp_uncurry hU hG'c hu₀))).add
     ((ContinuousLinearMap.apply ℝ V).aestronglyMeasurable_comp₂ hx₀.snd.snd
       ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable₂ hA'u
         (e h).continuous.aestronglyMeasurable))
@@ -375,8 +391,10 @@ variable {B C : ℝ} {K L : ℝ≥0}
 
 /-- Under bounds on `b`, `A`, `A'` and `G'`, the pointwise expression of the linearization at `x₀`
 is the pointwise expression of a continuous linear map from `X` to `Lᵖ`. -/
-private theorem exists_linFun (hAc : Continuous (Function.uncurry A))
-    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+private theorem exists_linFun (hU : ∀ᵐ z ∂μ, z ∈ U)
+    (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ)
     (hbB : ∀ z, ‖b z‖ ≤ B) (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA'K : ∀ z y, ‖A' z y‖ ≤ K)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (x₀ : X) :
@@ -389,7 +407,7 @@ private theorem exists_linFun (hAc : Continuous (Function.uncurry A))
       ((Lp.memLp _).norm.const_mul _).add ((Lp.memLp _).norm.const_mul _)
     refine hg.of_le ?_ (ae_of_all _ fun z ↦
       (norm_linFun_le hbB hAC hA'K hG'K x₀ h z).trans (Real.le_norm_self _))
-    exact aestronglyMeasurable_linFun hAc hA'c hG'c hw hb x₀ h
+    exact aestronglyMeasurable_linFun hU hAc hA'c hG'c hw hb x₀ h
   let T : X →ₗ[ℝ] Lp V p μ :=
     { toFun h := (hmem h).toLp _
       map_add' h₁ h₂ := by
@@ -439,12 +457,14 @@ def quasilinearLinearization (e : X →L[ℝ] (ℝ × ℝ →ᵇ V)) (A : ℝ ×
   if H : ∃ T : X →L[ℝ] Lp V p μ, ∀ h, T h =ᵐ[μ] linFun e A A' G' w b x₀ h then H.choose else 0
 
 /-- **The pointwise formula of the linearization.** For coefficients `A`, `A'`, `G'` continuous in
-`(z, y)` and bounded, and `b` bounded, the linearization at `x₀ = (ξ₀, ξ₀_s, ξ₀_t)` applied to
-`h = (η, η_s, η_t)` is almost everywhere
-`η_s + A(u₀) η_t + (A'(u₀) η) b + G'(u₀) η + (A'(u₀) η) ξ₀_t`, with `u₀ = w + ξ₀`, and with `ξ₀`
-and the `η` of the last term read through the continuous representatives `e x₀` and `e h`. -/
-theorem quasilinearLinearization_apply_ae (hAc : Continuous (Function.uncurry A))
-    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+`(z, y)` on `U × V` and bounded, and `b` bounded, the linearization at `x₀ = (ξ₀, ξ₀_s, ξ₀_t)`
+applied to `h = (η, η_s, η_t)` is almost everywhere
+`η_s + A(u₀) η_t + (A'(u₀) η) b + G'(u₀) η + (A'(u₀) η) ξ₀_t`, with `u₀ = w + ξ₀`, and with `ξ₀` and
+the `η` of the last term read through the continuous representatives `e x₀` and `e h`. -/
+theorem quasilinearLinearization_apply_ae (hU : ∀ᵐ z ∂μ, z ∈ U)
+    (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ)
     (hbB : ∀ z, ‖b z‖ ≤ B) (hAC : ∀ z y, ‖A z y‖ ≤ C)
     (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (x₀ h : X) :
@@ -454,7 +474,7 @@ theorem quasilinearLinearization_apply_ae (hAc : Continuous (Function.uncurry A)
         A' z (w z + e x₀ z) ((h : Lp (V × V × V) p μ) z).1 (b z) +
         G' z (w z + e x₀ z) ((h : Lp (V × V × V) p μ) z).1 +
         A' z (w z + e x₀ z) (e h z) ((x₀ : Lp (V × V × V) p μ) z).2.2 := by
-  have H := exists_linFun hAc hA'c hG'c hw hb hbB hAC hA'K hG'K x₀ (e := e)
+  have H := exists_linFun hU hAc hA'c hG'c hw hb hbB hAC hA'K hG'K x₀ (e := e)
   rw [quasilinearLinearization, dite_eq_left_of_eq_true (eq_true H)]
   exact H.choose_spec h
 
@@ -533,8 +553,10 @@ with respect to the linearization `D` at `x₀` has norm at most
 `‖x₁ - x₂‖ (K E (‖x₁ - x₀‖ + ‖x₂ - x₀‖) + ε (B + 1 + E ‖x₂‖))`, with `E` the norm of `e`. -/
 private theorem norm_remainder_le
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hAc : Continuous (Function.uncurry A)) (hGc : Continuous (Function.uncurry G))
-    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hGc : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ)
     (hbB : ∀ z, ‖b z‖ ≤ B) (hAC : ∀ z y, ‖A z y‖ ≤ C) (hAL : ∀ z, LipschitzWith K (A z))
     (hGL : ∀ z, LipschitzWith L (G z)) (hA'K : ∀ z y, ‖A' z y‖ ≤ K)
@@ -559,9 +581,9 @@ private theorem norm_remainder_le
       filter_upwards [Lp.coeFn_sub (quasilinearSection e A G w b x₁ -
           quasilinearSection e A G w b x₂) (quasilinearLinearization e A A' G' w b x₀ (x₁ - x₂)),
         Lp.coeFn_sub (quasilinearSection e A G w b x₁) (quasilinearSection e A G w b x₂),
-        quasilinearSection_apply_ae he hAc hGc hw hb hbB hAC hAL hGL x₁,
-        quasilinearSection_apply_ae he hAc hGc hw hb hbB hAC hAL hGL x₂,
-        quasilinearLinearization_apply_ae hAc hA'c hG'c hw hb hbB hAC hA'K hG'K x₀ (x₁ - x₂),
+        quasilinearSection_apply_ae he hU hAc hGc hw hb hbB hAC hAL hGL x₁,
+        quasilinearSection_apply_ae he hU hAc hGc hw hb hbB hAC hAL hGL x₂,
+        quasilinearLinearization_apply_ae hU hAc hA'c hG'c hw hb hbB hAC hA'K hG'K x₀ (x₁ - x₂),
         Lp.coeFn_sub (x₁ : Lp (V × V × V) p μ) x₂, Lp.coeFn_sub (x₂ : Lp (V × V × V) p μ) x₀,
         he (x₁ - x₂)] with z e₁ e₂ e₃ e₄ e₅ e₆ e₇ e₈
       rw [map_sub e, sub_apply] at e₅ e₈
@@ -634,13 +656,15 @@ private theorem mul_add_div_mul_le {E c a₁ a₂ n₀ n₂ r : ℝ} (hB : 0 ≤
 the values of the elements of `X`, and let `b` be bounded. Let the coefficients `A` and `G` be
 differentiable in the value `y`, with derivatives `A'` and `G'` that are bounded and uniformly
 continuous in `y` uniformly in the domain point `z`, and with `A`, `A'`, `G`, `G'` continuous in
-`(z, y)` and `A` bounded. Then the quasilinear section is strictly differentiable at every
-`x₀ ∈ X`, and its derivative is the linearization
+`(z, y)` on `U × V` and `A` bounded. Then the quasilinear section is strictly differentiable at
+every `x₀ ∈ X`, and its derivative is the linearization
 `h ↦ h_s + A(u₀) h_t + (A'(u₀) h) (b + ξ₀_t) + G'(u₀) h` at `x₀`. -/
 theorem hasStrictFDerivAt_quasilinearSection
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hAc : Continuous (Function.uncurry A)) (hGc : Continuous (Function.uncurry G))
-    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hGc : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ)
     (hbB : ∀ z, ‖b z‖ ≤ B) (hAC : ∀ z y, ‖A z y‖ ≤ C)
     (hA : ∀ z y, HasFDerivAt (A z) (A' z y) y) (hA'K : ∀ z y, ‖A' z y‖ ≤ K)
@@ -680,7 +704,7 @@ theorem hasStrictFDerivAt_quasilinearSection
     (fun y y' h ↦ hA'δ y y' (h.trans_le (min_le_left _ _))) hrδ h₁ h₂
   have hmG := norm_sub_sub_apply_le (w := w) hG hδ
     (fun y y' h ↦ hG'δ y y' (h.trans_le (min_le_right _ _))) hrδ h₁ h₂
-  refine (norm_remainder_le he hAc hGc hA'c hG'c hw hb hbB hAC hAL hGL hA'K hG'K hε.le
+  refine (norm_remainder_le he hU hAc hGc hA'c hG'c hw hb hbB hAC hAL hGL hA'K hG'K hε.le
     hmA hmG).trans ?_
   have hx₂ : ‖x₂‖ ≤ ‖x₀‖ + 1 := by
     have := norm_le_insert' x₂ x₀
@@ -693,13 +717,14 @@ theorem hasStrictFDerivAt_quasilinearSection
 
 /-- **The quasilinear section is affine in its zeroth-order coefficient.** Let `e` give continuous
 representatives of the values of the elements of `X`, let `b` and `A` be bounded, and let `A`, `G`
-and finitely many further zeroth-order coefficients `Gᵢ` be continuous in `(z, y)` and Lipschitz in
-`y` uniformly in `z`. Then for all weights `cᵢ` the section of the coefficient
+and finitely many further zeroth-order coefficients `Gᵢ` be continuous in `(z, y)` on `U × V` and
+Lipschitz in `y` uniformly in `z`. Then for all weights `cᵢ` the section of the coefficient
 `G + ∑ cᵢ (Gᵢ - G)` is `S_G + ∑ cᵢ (S_{Gᵢ} - S_G)`, where `S_G` is the section of `G`. -/
 theorem quasilinearSection_add_sum_smul_sub {ι : Type*} [Fintype ι] {Gs : ι → ℝ × ℝ → V → V}
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hA : Continuous (Function.uncurry A)) (hG : Continuous (Function.uncurry G))
-    (hGs : ∀ i, Continuous (Function.uncurry (Gs i)))
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hA : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hG : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
+    (hGs : ∀ i, ContinuousOn (Function.uncurry (Gs i)) (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) {B C : ℝ} {K L : ℝ≥0}
     {Ls : ι → ℝ≥0} (hbB : ∀ z, ‖b z‖ ≤ B) (hAC : ∀ z y, ‖A z y‖ ≤ C)
     (hAL : ∀ z, LipschitzWith K (A z)) (hGL : ∀ z, LipschitzWith L (G z))
@@ -716,8 +741,8 @@ theorem quasilinearSection_add_sum_smul_sub {ι : Type*} [Fintype ι] {Gs : ι �
       add_sub_add_left_eq_sub]
     simp only [smul_sub, Finset.sum_sub_distrib]
     abel
-  have hmem := memLp_sectionFun he hA hG hw hb hbB hAC hAL hGL x
-  have hmems (i : ι) := memLp_sectionFun he hA (hGs i) hw hb hbB hAC hAL (hGsL i) x
+  have hmem := memLp_sectionFun he hU hA hG hw hb hbB hAC hAL hGL x
+  have hmems (i : ι) := memLp_sectionFun he hU hA (hGs i) hw hb hbB hAC hAL (hGsL i) x
   have hmemc : MemLp (sectionFun e A (fun z y ↦ G z y + ∑ i, c i • (Gs i z y - G z y)) w b x)
       p μ := by
     rw [hfun]
@@ -810,8 +835,10 @@ private theorem norm_secondFun_le (hbB : ∀ z, ‖b z‖ ≤ B) (hA'K : ∀ z y
 
 /-- The pointwise expression of the second derivative at `x₀`, applied to `k` and `h`, is a.e.
 strongly measurable. -/
-private theorem aestronglyMeasurable_secondFun (hA'c : Continuous (Function.uncurry A'))
-    (hA''c : Continuous (Function.uncurry A'')) (hG''c : Continuous (Function.uncurry G''))
+private theorem aestronglyMeasurable_secondFun
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hA''c : ContinuousOn (Function.uncurry A'') (U ×ˢ univ))
+    (hG''c : ContinuousOn (Function.uncurry G'') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) (x₀ k h : X) :
     AEStronglyMeasurable (secondFun e A' A'' G'' w b x₀ k h) μ := by
   have hu₀ : AEStronglyMeasurable (fun z ↦ w z + e x₀ z) μ :=
@@ -824,9 +851,9 @@ private theorem aestronglyMeasurable_secondFun (hA'c : Continuous (Function.uncu
   -- As in `aestronglyMeasurable_linFun`, the evaluations of operator-valued coefficients go
   -- through `Continuous.clm_apply`, since `aestronglyMeasurable_comp₂` of
   -- `ContinuousLinearMap.apply` does not unify the topologies on iterated operator spaces.
-  have hA'u := aestronglyMeasurable_comp_uncurry hA'c hu₀
-  have hA''u := aestronglyMeasurable_comp_uncurry hA''c hu₀
-  have hG''u := aestronglyMeasurable_comp_uncurry hG''c hu₀
+  have hA'u := aestronglyMeasurable_comp_uncurry hU hA'c hu₀
+  have hA''u := aestronglyMeasurable_comp_uncurry hU hA''c hu₀
+  have hG''u := aestronglyMeasurable_comp_uncurry hU hG''c hu₀
   have hA'k := (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable₂ hA'u hek
   have hA'h := (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable₂ hA'u heh
   have hA''kh := (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable₂
@@ -850,8 +877,9 @@ private theorem ae_norm_apply_le (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V ×
 lies in `Lᵖ`. -/
 private theorem memLp_secondFun
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hA'c : Continuous (Function.uncurry A')) (hA''c : Continuous (Function.uncurry A''))
-    (hG''c : Continuous (Function.uncurry G'')) (hw : AEStronglyMeasurable w μ)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hA''c : ContinuousOn (Function.uncurry A'') (U ×ˢ univ))
+    (hG''c : ContinuousOn (Function.uncurry G'') (U ×ˢ univ)) (hw : AEStronglyMeasurable w μ)
     (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B) (hA'K : ∀ z y, ‖A' z y‖ ≤ K)
     (hA''K : ∀ z y, ‖A'' z y‖ ≤ M) (hG''K : ∀ z y, ‖G'' z y‖ ≤ N) (x₀ k h : X) :
     MemLp (secondFun e A' A'' G'' w b x₀ k h) p μ := by
@@ -860,7 +888,7 @@ private theorem memLp_secondFun
       M * ‖e k‖ * ‖e h‖ * ‖(x₀ : Lp (V × V × V) p μ) z‖) p μ :=
     (((Lp.memLp _).norm.const_mul _).add ((Lp.memLp _).norm.const_mul _)).add
       ((Lp.memLp _).norm.const_mul _)
-  refine hg.of_le (aestronglyMeasurable_secondFun hA'c hA''c hG''c hw hb x₀ k h) ?_
+  refine hg.of_le (aestronglyMeasurable_secondFun hU hA'c hA''c hG''c hw hb x₀ k h) ?_
   filter_upwards [ae_norm_apply_le he h] with z hz
   exact (norm_secondFun_le hbB hA'K hA''K hG''K x₀ k h z hz).trans (Real.le_norm_self _)
 
@@ -916,12 +944,13 @@ private theorem secondFun_smul_add_smul_right (x₀ : X) (c d : ℝ) (k h₁ h�
 at `x₀` is the pointwise expression of a continuous bilinear map from `X` to `Lᵖ`. -/
 private theorem exists_secondFun
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hA'c : Continuous (Function.uncurry A')) (hA''c : Continuous (Function.uncurry A''))
-    (hG''c : Continuous (Function.uncurry G'')) (hw : AEStronglyMeasurable w μ)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hA''c : ContinuousOn (Function.uncurry A'') (U ×ˢ univ))
+    (hG''c : ContinuousOn (Function.uncurry G'') (U ×ˢ univ)) (hw : AEStronglyMeasurable w μ)
     (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B) (hA'K : ∀ z y, ‖A' z y‖ ≤ K)
     (hA''K : ∀ z y, ‖A'' z y‖ ≤ M) (hG''K : ∀ z y, ‖G'' z y‖ ≤ N) (x₀ : X) :
     ∃ T : X →L[ℝ] X →L[ℝ] Lp V p μ, ∀ k h, T k h =ᵐ[μ] secondFun e A' A'' G'' w b x₀ k h := by
-  have hmem := memLp_secondFun he hA'c hA''c hG''c hw hb hbB hA'K hA''K hG''K x₀
+  have hmem := memLp_secondFun he hU hA'c hA''c hG''c hw hb hbB hA'K hA''K hG''K x₀
   -- Each field reduces, through `MemLp.toLp_congr`, to the a.e. linearity in one slot.
   let T : X →ₗ[ℝ] X →ₗ[ℝ] Lp V p μ := LinearMap.mk₂ ℝ (fun k h ↦ (hmem k h).toLp _)
     (fun k₁ k₂ h ↦ ((hmem _ h).toLp_congr ((hmem k₁ h).add (hmem k₂ h))
@@ -959,15 +988,16 @@ def quasilinearSecondDerivative (e : X →L[ℝ] (ℝ × ℝ →ᵇ V))
   else 0
 
 /-- **The pointwise formula of the second derivative.** Let `e` give continuous representatives
-of the values of the elements of `X`. For coefficients `A'`, `A''`, `G''` continuous in `(z, y)`
-and bounded, and `b` bounded, the second derivative at `x₀ = (ξ₀, ξ₀_s, ξ₀_t)` applied to `k` and
-`h`, with values `κ`, `η` and `t`-slots `κ_t`, `η_t`, is almost everywhere
-`(A'(u₀) κ) η_t + (A'(u₀) η) κ_t + (A''(u₀) κ η) (b + ξ₀_t) + G''(u₀) κ η`, with `u₀ = w + ξ₀`,
-the values being read through the continuous representatives. -/
+of the values of the elements of `X`. For coefficients `A'`, `A''`, `G''` continuous in `(z, y)` on
+`U × V` and bounded, and `b` bounded, the second derivative at `x₀ = (ξ₀, ξ₀_s, ξ₀_t)` applied to
+`k` and `h`, with values `κ`, `η` and `t`-slots `κ_t`, `η_t`, is almost everywhere
+`(A'(u₀) κ) η_t + (A'(u₀) η) κ_t + (A''(u₀) κ η) (b + ξ₀_t) + G''(u₀) κ η`, with `u₀ = w + ξ₀`, the
+values being read through the continuous representatives. -/
 theorem quasilinearSecondDerivative_apply_ae
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hA'c : Continuous (Function.uncurry A')) (hA''c : Continuous (Function.uncurry A''))
-    (hG''c : Continuous (Function.uncurry G'')) (hw : AEStronglyMeasurable w μ)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hA''c : ContinuousOn (Function.uncurry A'') (U ×ˢ univ))
+    (hG''c : ContinuousOn (Function.uncurry G'') (U ×ˢ univ)) (hw : AEStronglyMeasurable w μ)
     (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B) (hA'K : ∀ z y, ‖A' z y‖ ≤ K)
     (hA''K : ∀ z y, ‖A'' z y‖ ≤ M) (hG''K : ∀ z y, ‖G'' z y‖ ≤ N) (x₀ k h : X) :
     quasilinearSecondDerivative e A' A'' G'' w b x₀ k h =ᵐ[μ] fun z ↦
@@ -975,7 +1005,7 @@ theorem quasilinearSecondDerivative_apply_ae
         A' z (w z + e x₀ z) (e h z) ((k : Lp (V × V × V) p μ) z).2.2 +
         A'' z (w z + e x₀ z) (e k z) (e h z) (b z + ((x₀ : Lp (V × V × V) p μ) z).2.2) +
         G'' z (w z + e x₀ z) (e k z) (e h z) := by
-  have H := exists_secondFun he hA'c hA''c hG''c hw hb hbB hA'K hA''K hG''K x₀
+  have H := exists_secondFun he hU hA'c hA''c hG''c hw hb hbB hA'K hA''K hG''K x₀
   rw [quasilinearSecondDerivative, dite_eq_left_of_eq_true (eq_true H)]
   exact H.choose_spec k h
 
@@ -1083,9 +1113,11 @@ linearization `D` with respect to the second derivative `D²` at `x₀` has norm
 `e`. -/
 private theorem norm_secondRemainder_le
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hAc : Continuous (Function.uncurry A)) (hA'c : Continuous (Function.uncurry A'))
-    (hG'c : Continuous (Function.uncurry G')) (hA''c : Continuous (Function.uncurry A''))
-    (hG''c : Continuous (Function.uncurry G'')) (hw : AEStronglyMeasurable w μ)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
+    (hA''c : ContinuousOn (Function.uncurry A'') (U ×ˢ univ))
+    (hG''c : ContinuousOn (Function.uncurry G'') (U ×ˢ univ)) (hw : AEStronglyMeasurable w μ)
     (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B) (hAC : ∀ z y, ‖A z y‖ ≤ C)
     (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hA'L : ∀ z, LipschitzWith M (A' z))
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hA''K : ∀ z y, ‖A'' z y‖ ≤ M)
@@ -1116,9 +1148,9 @@ private theorem norm_secondRemainder_le
           (quasilinearSecondDerivative e A' A'' G'' w b x₀ (x₁ - x₂) h),
         Lp.coeFn_sub (quasilinearLinearization e A A' G' w b x₁ h)
           (quasilinearLinearization e A A' G' w b x₂ h),
-        quasilinearLinearization_apply_ae hAc hA'c hG'c hw hb hbB hAC hA'K hG'K x₁ h,
-        quasilinearLinearization_apply_ae hAc hA'c hG'c hw hb hbB hAC hA'K hG'K x₂ h,
-        quasilinearSecondDerivative_apply_ae he hA'c hA''c hG''c hw hb hbB hA'K hA''K hG''K x₀
+        quasilinearLinearization_apply_ae hU hAc hA'c hG'c hw hb hbB hAC hA'K hG'K x₁ h,
+        quasilinearLinearization_apply_ae hU hAc hA'c hG'c hw hb hbB hAC hA'K hG'K x₂ h,
+        quasilinearSecondDerivative_apply_ae he hU hA'c hA''c hG''c hw hb hbB hA'K hA''K hG''K x₀
           (x₁ - x₂) h,
         Lp.coeFn_sub (x₁ : Lp (V × V × V) p μ) x₂, Lp.coeFn_sub (x₂ : Lp (V × V × V) p μ) x₀,
         he h] with z e₁ e₂ e₃ e₄ e₅ e₆ e₇ e₈
@@ -1160,14 +1192,16 @@ coefficient `A` be bounded and differentiable in the value `y`, with a bounded d
 let `A'` and the derivative `G'` of the zeroth-order coefficient, with `G'` bounded, be
 differentiable in `y`, with derivatives `A''` and `G''` that are bounded and uniformly continuous
 in `y` uniformly in the domain point `z`; let `A`, `A'`, `G'`, `A''`, `G''` be continuous in
-`(z, y)`. Then the linearization `x₀ ↦ TauCeti.quasilinearLinearization e A A' G' w b x₀` is
-strictly differentiable at every `x₀ ∈ X`, and its derivative is the second derivative
+`(z, y)` on `U × V`. Then the linearization `x₀ ↦ TauCeti.quasilinearLinearization e A A' G' w b x₀`
+is strictly differentiable at every `x₀ ∈ X`, and its derivative is the second derivative
 `k ↦ (h ↦ (A'(u₀) κ) η_t + (A'(u₀) η) κ_t + (A''(u₀) κ η) (b + ξ₀_t) + G''(u₀) κ η)`. -/
 theorem hasStrictFDerivAt_quasilinearLinearization
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hAc : Continuous (Function.uncurry A)) (hA'c : Continuous (Function.uncurry A'))
-    (hG'c : Continuous (Function.uncurry G')) (hA''c : Continuous (Function.uncurry A''))
-    (hG''c : Continuous (Function.uncurry G'')) (hw : AEStronglyMeasurable w μ)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
+    (hA''c : ContinuousOn (Function.uncurry A'') (U ×ˢ univ))
+    (hG''c : ContinuousOn (Function.uncurry G'') (U ×ˢ univ)) (hw : AEStronglyMeasurable w μ)
     (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B) (hAC : ∀ z y, ‖A z y‖ ≤ C)
     (hA : ∀ z y, HasFDerivAt (A z) (A' z y) y) (hA'K : ∀ z y, ‖A' z y‖ ≤ K)
     (hA' : ∀ z y, HasFDerivAt (A' z) (A'' z y) y) (hA''K : ∀ z y, ‖A'' z y‖ ≤ M)
@@ -1221,7 +1255,7 @@ theorem hasStrictFDerivAt_quasilinearLinearization
     exact div_mul_add_mul_le hQ hc h₁ h₂ hrc
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun h ↦ ?_
   rw [sub_apply, sub_apply]
-  refine (norm_secondRemainder_le he hAc hA'c hG'c hA''c hG''c hw hb hbB hAC hA'K hA'L hG'K hA''K
+  refine (norm_secondRemainder_le he hU hAc hA'c hG'c hA''c hG''c hw hb hbB hAC hA'K hA'L hG'K hA''K
     hG''K hε.le hmA hmA' hmG' h).trans ?_
   calc ‖x₁ - x₂‖ * ‖h‖ * (ε * E * (B + 2 + E * ‖x₀‖) + M * E ^ 2 * (‖x₁ - x₀‖ + ‖x₂ - x₀‖))
       ≤ ‖x₁ - x₂‖ * ‖h‖ * c := by gcongr
@@ -1231,15 +1265,18 @@ theorem hasStrictFDerivAt_quasilinearLinearization
 the elements of `X`, and let `b` be bounded. Let the coefficients `A` and `G` be twice
 differentiable in the value `y`, with `A`, `A'` and `G'` bounded, and with second derivatives
 `A''` and `G''` that are bounded and uniformly continuous in `y` uniformly in the domain point `z`;
-let `A`, `G` and their derivatives be continuous in `(z, y)`. Then the quasilinear section is
-twice continuously differentiable. Its derivative is identified by
+let `A`, `G` and their derivatives be continuous in `(z, y)` on `U × V`. Then the quasilinear
+section is twice continuously differentiable. Its derivative is identified by
 `TauCeti.hasStrictFDerivAt_quasilinearSection` and its second derivative by
 `TauCeti.hasStrictFDerivAt_quasilinearLinearization`. -/
 theorem contDiff_two_quasilinearSection
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hAc : Continuous (Function.uncurry A)) (hGc : Continuous (Function.uncurry G))
-    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
-    (hA''c : Continuous (Function.uncurry A'')) (hG''c : Continuous (Function.uncurry G''))
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hGc : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
+    (hA''c : ContinuousOn (Function.uncurry A'') (U ×ˢ univ))
+    (hG''c : ContinuousOn (Function.uncurry G'') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B)
     (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA : ∀ z y, HasFDerivAt (A z) (A' z y) y)
     (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hA' : ∀ z y, HasFDerivAt (A' z) (A'' z y) y)
@@ -1255,9 +1292,9 @@ theorem contDiff_two_quasilinearSection
   have h := contDiff_succ_iff_hasFDerivAt (𝕜 := ℝ) (n := 1)
     (f := quasilinearSection e A G w b) |>.2 ⟨quasilinearLinearization e A A' G' w b,
       contDiff_one_of_forall_hasStrictFDerivAt fun x₀ ↦
-        hasStrictFDerivAt_quasilinearLinearization he hAc hA'c hG'c hA''c hG''c hw hb hbB hAC hA
+        hasStrictFDerivAt_quasilinearLinearization he hU hAc hA'c hG'c hA''c hG''c hw hb hbB hAC hA
           hA'K hA' hA''K hA''u hG'K hG' hG''K hG''u x₀,
-      fun x₀ ↦ (hasStrictFDerivAt_quasilinearSection he hAc hGc hA'c hG'c hw hb hbB hAC hA hA'K
+      fun x₀ ↦ (hasStrictFDerivAt_quasilinearSection he hU hAc hGc hA'c hG'c hw hb hbB hAC hA hA'K
         hA'u hG hG'K hG'u x₀).hasFDerivAt⟩
   exact_mod_cast h
 

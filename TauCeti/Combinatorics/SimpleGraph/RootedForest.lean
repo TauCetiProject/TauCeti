@@ -1,0 +1,221 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.Finite
+
+/-!
+# Spanning trees and rooted forests as edge sets
+
+The matrix-tree theorems count spanning trees and rooted spanning forests of a finite simple graph
+`G` by minors of its Laplacian. This file sets up the finite sets they count. An edge set
+`F ⊆ G.edgeFinset` is read as the spanning subgraph `fromEdgeSet F`, on all vertices of `G`.
+
+* `G.spanningTrees` is the set of edge sets `F ⊆ G.edgeFinset` for which `fromEdgeSet F` is a
+  tree, and `G.numSpanningTrees` is their number.
+* For a set `R` of vertices, `G.rootedForests R` is the set of edge sets `F ⊆ G.edgeFinset` for
+  which `fromEdgeSet F` is acyclic and every vertex is joined in it to exactly one vertex of `R`:
+  every component of the forest contains exactly one root.
+
+The forests rooted at a single vertex are the spanning trees; on a nonempty vertex type no forest
+is rooted at the empty set, and the only forest rooted at the whole vertex set is the empty one. A
+graph has a spanning tree exactly when it is connected, every spanning tree of a graph on `n`
+vertices has `n - 1` edges, a tree is its own only spanning tree, and the number of spanning trees
+is invariant under isomorphism and monotone under adding edges.
+
+## Main definitions
+
+* `SimpleGraph.spanningTrees`: the spanning trees of `G`, as edge sets.
+* `SimpleGraph.numSpanningTrees`: the number of spanning trees of `G`.
+* `SimpleGraph.rootedForests`: the spanning forests of `G` rooted at a set of vertices.
+
+## Main results
+
+* `SimpleGraph.rootedForests_singleton`: the forests rooted at a single vertex are the spanning
+  trees.
+* `SimpleGraph.numSpanningTrees_pos_iff`: a graph has a spanning tree if and only if it is
+  connected.
+* `SimpleGraph.card_add_one_of_mem_spanningTrees`: a spanning tree of a graph on `n` vertices has
+  `n - 1` edges.
+* `SimpleGraph.IsTree.numSpanningTrees_eq_one`: a tree has exactly one spanning tree.
+* `SimpleGraph.Iso.numSpanningTrees_eq`, `SimpleGraph.numSpanningTrees_mono`: the number of
+  spanning trees is an isomorphism invariant, and it does not decrease when edges are added.
+
+## References
+
+* R. B. Bapat, *Graphs and Matrices*, 2nd ed., Springer, 2014, Chapter 4.
+-/
+
+public section
+
+open Finset
+
+namespace SimpleGraph
+
+variable {V : Type*} (G : SimpleGraph V) [Fintype G.edgeSet]
+
+open Classical in
+/-- The spanning trees of `G`, as edge sets: the sets `F` of edges of `G` for which the spanning
+subgraph `fromEdgeSet F` is a tree. -/
+noncomputable def spanningTrees : Finset (Finset (Sym2 V)) :=
+  {F ∈ G.edgeFinset.powerset | (fromEdgeSet (F : Set (Sym2 V))).IsTree}
+
+/-- The number of spanning trees of `G`. -/
+noncomputable def numSpanningTrees : ℕ :=
+  #G.spanningTrees
+
+open Classical in
+/-- The spanning forests of `G` rooted at a set `R` of vertices, as edge sets: the sets `F` of
+edges of `G` for which the spanning subgraph `fromEdgeSet F` is acyclic and joins every vertex to
+exactly one vertex of `R`. -/
+noncomputable def rootedForests (R : Finset V) : Finset (Finset (Sym2 V)) :=
+  {F ∈ G.edgeFinset.powerset | (fromEdgeSet (F : Set (Sym2 V))).IsAcyclic ∧
+    ∀ v, ∃! r, r ∈ R ∧ (fromEdgeSet (F : Set (Sym2 V))).Reachable v r}
+
+variable {G}
+
+/-- An edge set is a spanning tree of `G` when it consists of edges of `G` and spans a tree. -/
+@[simp]
+theorem mem_spanningTrees {F : Finset (Sym2 V)} :
+    F ∈ G.spanningTrees ↔ F ⊆ G.edgeFinset ∧ (fromEdgeSet (F : Set (Sym2 V))).IsTree := by
+  simp [spanningTrees]
+
+/-- The number of spanning trees is the cardinality of `G.spanningTrees`. -/
+theorem numSpanningTrees_def : G.numSpanningTrees = #G.spanningTrees :=
+  (rfl)
+
+/-- An edge set is a forest rooted at `R` when it consists of edges of `G`, spans an acyclic
+graph, and joins every vertex to exactly one vertex of `R`. -/
+@[simp]
+theorem mem_rootedForests {R : Finset V} {F : Finset (Sym2 V)} :
+    F ∈ G.rootedForests R ↔ F ⊆ G.edgeFinset ∧ (fromEdgeSet (F : Set (Sym2 V))).IsAcyclic ∧
+      ∀ v, ∃! r, r ∈ R ∧ (fromEdgeSet (F : Set (Sym2 V))).Reachable v r := by
+  simp [rootedForests]
+
+/-- The edge set of a spanning tree of `G` is one of the spanning trees of `G`. -/
+theorem IsTree.edgeFinset_mem_spanningTrees {T : SimpleGraph V} [Fintype T.edgeSet]
+    (hT : T.IsTree) (hTG : T ≤ G) : T.edgeFinset ∈ G.spanningTrees := by
+  rw [mem_spanningTrees, coe_edgeFinset, fromEdgeSet_edgeSet]
+  exact ⟨edgeFinset_subset_edgeFinset.2 hTG, hT⟩
+
+/-- **Single roots.** The forests rooted at a single vertex are the spanning trees. -/
+@[simp]
+theorem rootedForests_singleton (q : V) : G.rootedForests {q} = G.spanningTrees := by
+  ext F
+  simp only [mem_rootedForests, mem_spanningTrees, and_congr_right_iff]
+  intro _
+  set H := fromEdgeSet (F : Set (Sym2 V))
+  -- Every vertex is joined to the root `q` exactly when `H` is connected.
+  have key : ∀ v, (∃! r, r ∈ ({q} : Finset V) ∧ H.Reachable v r) ↔ H.Reachable v q := fun v =>
+    ⟨fun ⟨r, ⟨hr, h⟩, _⟩ => mem_singleton.1 hr ▸ h,
+      fun h => ⟨q, ⟨mem_singleton_self q, h⟩, fun r hr => mem_singleton.1 hr.1⟩⟩
+  simp only [key]
+  refine ⟨fun ⟨hA, h⟩ => ⟨(connected_iff_exists_forall_reachable _).2 ⟨q, fun v => (h v).symm⟩, hA⟩,
+    fun hT => ⟨hT.isAcyclic, fun v => hT.connected.preconnected v q⟩⟩
+
+/-- On a nonempty vertex type no forest is rooted at the empty set. -/
+@[simp]
+theorem rootedForests_empty [Nonempty V] : G.rootedForests ∅ = ∅ := by
+  ext F
+  simp
+
+/-- The only forest rooted at the whole vertex set is the empty one. -/
+@[simp]
+theorem rootedForests_univ [Fintype V] : G.rootedForests univ = {∅} := by
+  ext F
+  simp only [mem_rootedForests, mem_univ, true_and, mem_singleton]
+  constructor
+  · rintro ⟨hF, -, h⟩
+    -- An edge `uv` of `F` would join `u` to the two roots `u` and `v`.
+    refine eq_empty_of_forall_notMem fun e he => ?_
+    induction e using Sym2.ind with | _ u v
+    have huv : u ≠ v := (G.mem_edgeSet.1 (mem_edgeFinset.1 (hF he))).ne
+    have hadj : (fromEdgeSet (F : Set (Sym2 V))).Adj u v := (fromEdgeSet_adj _).2 ⟨he, huv⟩
+    exact huv ((h u).unique Reachable.rfl hadj.reachable)
+  · rintro rfl
+    simp [reachable_bot]
+
+/-- A graph has a spanning tree if and only if it is connected. -/
+theorem numSpanningTrees_pos_iff : 0 < G.numSpanningTrees ↔ G.Connected := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · obtain ⟨T, hT⟩ := card_pos.1 h
+    rw [mem_spanningTrees] at hT
+    exact hT.2.connected.mono
+      ((fromEdgeSet_le _).2 (Set.sdiff_subset.trans fun e he => mem_edgeFinset.1 (hT.1 he)))
+  · obtain ⟨T, hTG, hT⟩ := h.exists_isTree_le
+    have : Fintype T.edgeSet :=
+      ((Set.toFinite G.edgeSet).subset (edgeSet_mono hTG)).fintype
+    exact card_pos.2 ⟨_, hT.edgeFinset_mem_spanningTrees hTG⟩
+
+/-- A spanning tree of a graph on `n` vertices has `n - 1` edges. -/
+theorem card_add_one_of_mem_spanningTrees [Fintype V] {T : Finset (Sym2 V)}
+    (hT : T ∈ G.spanningTrees) : #T + 1 = Fintype.card V := by
+  rw [mem_spanningTrees] at hT
+  have h := (isTree_iff_isAcyclic_and_ncard_edgeSet_add_one_eq_card.1 hT.2).2
+  rwa [edgeSet_fromEdgeSet_of_subset fun e he => mem_edgeFinset.1 (hT.1 he), Set.ncard_coe_finset,
+    Nat.card_eq_fintype_card] at h
+
+/-- A tree is its own only spanning tree. -/
+theorem IsTree.spanningTrees_eq (hG : G.IsTree) : G.spanningTrees = {G.edgeFinset} := by
+  -- A connected graph with finitely many edges has finitely many vertices.
+  have : Finite V := hG.connected.preconnected.finite_edgeSet_iff_finite.1 G.edgeSet.toFinite
+  have := Fintype.ofFinite V
+  ext T
+  rw [mem_singleton]
+  refine ⟨fun hT => ?_, fun hT => hT ▸ hG.edgeFinset_mem_spanningTrees le_rfl⟩
+  have hcard := card_add_one_of_mem_spanningTrees hT
+  rw [← hG.card_edgeFinset, add_left_inj] at hcard
+  exact eq_of_subset_of_card_le (mem_spanningTrees.1 hT).1 hcard.ge
+
+/-- A tree has exactly one spanning tree. -/
+theorem IsTree.numSpanningTrees_eq_one (hG : G.IsTree) : G.numSpanningTrees = 1 := by
+  rw [numSpanningTrees_def, hG.spanningTrees_eq, card_singleton]
+
+/-- Adding edges keeps every spanning tree a spanning tree. -/
+theorem spanningTrees_mono {H : SimpleGraph V} [Fintype H.edgeSet] (h : G ≤ H) :
+    G.spanningTrees ⊆ H.spanningTrees := fun _ hT => by
+  rw [mem_spanningTrees] at hT ⊢
+  exact ⟨hT.1.trans (edgeFinset_subset_edgeFinset.2 h), hT.2⟩
+
+/-- **Monotonicity.** Adding edges does not decrease the number of spanning trees. -/
+theorem numSpanningTrees_mono {H : SimpleGraph V} [Fintype H.edgeSet] (h : G ≤ H) :
+    G.numSpanningTrees ≤ H.numSpanningTrees :=
+  card_le_card (spanningTrees_mono h)
+
+section Iso
+
+variable {W : Type*} {H : SimpleGraph W} [Fintype H.edgeSet]
+
+/-- An isomorphism sends the spanning trees of `G` to spanning trees of `H`. -/
+theorem Iso.map_mem_spanningTrees (e : G ≃g H) {T : Finset (Sym2 V)}
+    (hT : T ∈ G.spanningTrees) : T.map e.toEquiv.toEmbedding.sym2Map ∈ H.spanningTrees := by
+  rw [mem_spanningTrees] at hT ⊢
+  refine ⟨fun x hx => ?_, ?_⟩
+  · obtain ⟨y, hy, rfl⟩ := mem_map.1 hx
+    exact mem_edgeFinset.2 (e.map_mem_edgeSet_iff.2 (mem_edgeFinset.1 (hT.1 hy)))
+  · -- `e` restricts to an isomorphism of the two spanning subgraphs.
+    let e' : fromEdgeSet (T : Set (Sym2 V)) ≃g
+        fromEdgeSet ((T.map e.toEquiv.toEmbedding.sym2Map : Finset (Sym2 W)) : Set (Sym2 W)) :=
+      { e.toEquiv with
+        map_rel_iff' := fun {a b} => by
+          rw [fromEdgeSet_adj, fromEdgeSet_adj, mem_coe, mem_coe, ← Sym2.map_mk,
+            ← mem_map' e.toEquiv.toEmbedding.sym2Map]
+          simp }
+    exact e'.isTree_iff.1 hT.2
+
+private theorem Iso.numSpanningTrees_le (e : G ≃g H) :
+    G.numSpanningTrees ≤ H.numSpanningTrees :=
+  card_le_card_of_injOn _ (fun _ hT => e.map_mem_spanningTrees hT)
+    (Finset.map_injective _).injOn
+
+/-- **Invariance.** Isomorphic graphs have the same number of spanning trees. -/
+theorem Iso.numSpanningTrees_eq (e : G ≃g H) : G.numSpanningTrees = H.numSpanningTrees :=
+  (e.numSpanningTrees_le).antisymm e.symm.numSpanningTrees_le
+
+end Iso
+
+end SimpleGraph

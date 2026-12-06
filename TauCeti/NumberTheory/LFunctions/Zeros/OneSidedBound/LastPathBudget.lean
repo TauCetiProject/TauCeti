@@ -10,7 +10,7 @@ import Mathlib.RingTheory.Ideal.Norm.RelNorm
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.GenusBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 

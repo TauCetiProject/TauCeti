@@ -11,6 +11,8 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
 public import TauCeti.Topology.ConnectedComponents
 
+import TauCeti.Topology.NoetherianSpace.Decomposition
+
 /-!
 # Irreducible components of spaces homogeneous on closed points
 
@@ -39,11 +41,6 @@ open Set Topology TopologicalSpace
 namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
-
-/-- A Noetherian space has finitely many irreducible components. -/
-instance _root_.TopologicalSpace.NoetherianSpace.instFiniteIrreducibleComponents
-    [NoetherianSpace X] : Finite (irreducibleComponents X) :=
-  NoetherianSpace.finite_irreducibleComponents.to_subtype
 
 /-- An irreducible component meeting an open subset supported on another component equals
 that component. -/

@@ -56,6 +56,8 @@ faces of a Morse box, where `n` is the dimension.
   `c, x, y ≥ 0` and `a = 0 ∨ 1 ≤ a`.
 * `TauCeti.mul_sq_lt_sq_of_mul_add_one_le`: `n s² < ε²` from `s (n + 1) ≤ ε` for `n, s ≥ 0` and
   `ε > 0`.
+* `TauCeti.max_mul_max_lt_of_mul_lt`: `max a 0 * max b 0 < c` from `0 < c` and `a * b < c`, and
+  its scaled variant `TauCeti.max_mul_two_mul_max_lt_of_mul_two_mul_lt`.
 -/
 
 public section
@@ -170,5 +172,26 @@ theorem mul_sq_lt_sq_of_mul_add_one_le {α : Type*} [CommRing α] [LinearOrder �
   · simpa using pow_pos hε 2
   · nlinarith [mul_pos hs' hs', mul_nonneg hn (mul_nonneg hs hs),
       mul_nonneg (mul_nonneg hn hn) (mul_nonneg hs hs)]
+
+/-- In a linearly ordered `MulZeroClass`, replacing both factors of `a * b < c` (with `0 < c`)
+by their nonnegative parts `max · 0` preserves the strict upper bound `c`. -/
+theorem max_mul_max_lt_of_mul_lt {α : Type*} [MulZeroClass α] [LinearOrder α]
+    {a b c : α} (hc : 0 < c) (h : a * b < c) :
+    max a 0 * max b 0 < c := by
+  rcases max_choice a 0 with ha | ha <;> rcases max_choice b 0 with hb | hb <;>
+    rw [ha, hb]
+  · exact h
+  · simpa using hc
+  · simpa using hc
+  · simpa using hc
+
+/-- A scaled variant of `TauCeti.max_mul_max_lt_of_mul_lt`: `a * (2 * b) < c` with `0 < c` gives
+`max a 0 * (2 * max b 0) < c`. -/
+theorem max_mul_two_mul_max_lt_of_mul_two_mul_lt {α : Type*} [Semiring α] [LinearOrder α]
+    [IsOrderedRing α] {a b c : α} (hc : 0 < c) (h : a * (2 * b) < c) :
+    max a 0 * (2 * max b 0) < c := by
+  have := max_mul_max_lt_of_mul_lt hc h
+  rwa [show max (2 * b) 0 = 2 * max b 0 by
+    rw [mul_max_of_nonneg _ _ zero_le_two, mul_zero]] at this
 
 end TauCeti
