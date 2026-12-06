@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import TauCeti.Algebra.Homology.Ext.Total
-import Mathlib.CategoryTheory.Linear.Basic
 import TauCeti.Algebra.Homology.Ext.Basic
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Torsion annihilation and surjectivity of pullbacks on Ext and TotalExt
@@ -18,13 +16,10 @@ For an `R`-linear abelian category `C` (`[Ring R] [Linear R C]`), a scalar `r : 
 `M : C` killed by `r` (`r • 𝟙 M = 0`), and an object `N : C` with `Mono (r • 𝟙 N)`, we prove that
 `r` annihilates `Extⁿ(N, M)`, that pullback along `cokernel.π (r • 𝟙 N) : N ⟶ cokernel (r • 𝟙 N)`
 is surjective on `Extⁿ(-, M)` and `TotalExt (-, M)`, and that any morphism `f : N ⟶ L` with a
-factorization `f ≫ s = q ≫ cokernel.π (r • 𝟙 A) ≫ j` (for some `s : L ⟶ Q`, with surjective
-pullbacks along `q` and `j`) induces surjective pullbacks on `Extⁿ(-, M)` and `TotalExt (-, M)`.
-The `ℕ`-scalar (`ℓ • 𝟙 _`) versions follow by taking `R = ℤ`:
+factorization `f ≫ s = q ≫ cokernel.π (r • 𝟙 A) ≫ j` (for some `s : L ⟶ Q` with `Mono (r • 𝟙 A)`
+and surjective pullbacks along `q` and `j`) induces surjective pullbacks on `Extⁿ(-, M)` and
+`TotalExt (-, M)`. The `ℕ`-scalar (`ℓ • 𝟙 _`) versions follow by taking `R = ℤ`:
 
-* `CategoryTheory.Abelian.Ext.comp_mk₀_smul_id` and `CategoryTheory.Abelian.Ext.mk₀_smul_id_comp`
-  (plus `ℕ`-scalar specializations `Ext.comp_mk₀_nsmul_id` and `Ext.mk₀_nsmul_id_comp`): composing
-  with `Ext.mk₀ (r • 𝟙 _)` is scalar multiplication by `r`.
 * `CategoryTheory.Abelian.Ext.smul_eq_zero_of_smul_id_eq_zero`,
   `CategoryTheory.Abelian.TotalExt.smul_eq_zero_of_smul_id_eq_zero`,
   `CategoryTheory.Abelian.Ext.nsmul_eq_zero_of_nsmul_id_eq_zero`, and
@@ -63,18 +58,6 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
 section Linear
 
 variable {R : Type*} [Ring R] [Linear R C]
-
-/-- Postcomposing with `Ext.mk₀ (r • 𝟙 M)` is scalar multiplication by `r`. -/
-@[simp]
-theorem Ext.comp_mk₀_smul_id {N M : C} {n : ℕ} (r : R) (y : Ext.{w} N M n) :
-    y.comp (Ext.mk₀ (r • 𝟙 M)) (add_zero n) = r • y :=
-  (Ext.smul_eq_comp_mk₀ y r).symm
-
-/-- Precomposing with `Ext.mk₀ (r • 𝟙 N)` is scalar multiplication by `r`. -/
-@[simp]
-theorem Ext.mk₀_smul_id_comp {N M : C} {n : ℕ} (r : R) (y : Ext.{w} N M n) :
-    (Ext.mk₀ (r • 𝟙 N)).comp y (zero_add n) = r • y := by
-  rw [Ext.mk₀_smul, Ext.smul_comp, Ext.mk₀_id_comp]
 
 /-- If `r • 𝟙 M = 0`, then `r` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
 theorem Ext.smul_eq_zero_of_smul_id_eq_zero {N M : C} {r : R} {n : ℕ} (hM : r • 𝟙 M = 0)
@@ -129,24 +112,6 @@ theorem TotalExt.mk₀_comp_surjective_of_comp_eq_cokernel_π_smul {R : Type*} [
     Function.Surjective (TotalExt.comp (Z := M) (TotalExt.mk₀ f)) :=
   (TotalExt.mk₀_comp_surjective_iff f).mpr fun n ↦
     Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π_smul hfac (hq n) (hj n) hM
-
-/-- For any `R`-linear structure on `C`, scalar multiplication by `(ℓ : R)` on `Ext` agrees with
-natural-number scalar multiplication `ℓ • y`. -/
-theorem Ext.natCast_smul {R : Type*} [Ring R] [Linear R C] {N M : C} {n : ℕ} (ℓ : ℕ)
-    (y : Ext.{w} N M n) : (ℓ : R) • y = ℓ • y :=
-  Nat.cast_smul_eq_nsmul R ℓ y
-
-/-- Postcomposing with `Ext.mk₀ (ℓ • 𝟙 M)` is multiplication by `ℓ`. -/
-@[simp]
-theorem Ext.comp_mk₀_nsmul_id {N M : C} {n : ℕ} (ℓ : ℕ) (y : Ext.{w} N M n) :
-    y.comp (Ext.mk₀ (ℓ • 𝟙 M)) (add_zero n) = ℓ • y := by
-  rw [← natCast_zsmul (𝟙 M) ℓ, Ext.comp_mk₀_smul_id, Ext.natCast_smul (R := ℤ)]
-
-/-- Precomposing with `Ext.mk₀ (ℓ • 𝟙 N)` is multiplication by `ℓ`. -/
-@[simp]
-theorem Ext.mk₀_nsmul_id_comp {N M : C} {n : ℕ} (ℓ : ℕ) (y : Ext.{w} N M n) :
-    (Ext.mk₀ (ℓ • 𝟙 N)).comp y (zero_add n) = ℓ • y := by
-  rw [← natCast_zsmul (𝟙 N) ℓ, Ext.mk₀_smul_id_comp, Ext.natCast_smul (R := ℤ)]
 
 /-- If `ℓ • 𝟙 M = 0`, then `ℓ` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
 theorem Ext.nsmul_eq_zero_of_nsmul_id_eq_zero {N M : C} {ℓ n : ℕ} (hM : ℓ • 𝟙 M = 0)

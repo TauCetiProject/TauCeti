@@ -422,6 +422,36 @@ theorem comp_zsmul {X Y Z : C} {n m p : ℕ} (α : Ext.{w} X Y n) (k : ℤ) (β 
     (h : n + m = p) : α.comp (k • β) h = k • α.comp β h := by
   rw [← bilinearComp_apply_apply, map_zsmul, bilinearComp_apply_apply]
 
+/-- For any `R`-linear structure on `C`, scalar multiplication by `(ℓ : R)` on `Ext` agrees with
+natural-number scalar multiplication `ℓ • y`. -/
+theorem natCast_smul {R : Type*} [Ring R] [Linear R C] {N M : C} {n : ℕ} (ℓ : ℕ)
+    (y : Ext.{w} N M n) : (ℓ : R) • y = ℓ • y :=
+  Nat.cast_smul_eq_nsmul R ℓ y
+
+/-- Postcomposing with `Ext.mk₀ (r • 𝟙 M)` is scalar multiplication by `r`. -/
+@[simp]
+theorem comp_mk₀_smul_id {R : Type*} [Ring R] [Linear R C] {N M : C} {n : ℕ} (r : R)
+    (y : Ext.{w} N M n) : y.comp (Ext.mk₀ (r • 𝟙 M)) (add_zero n) = r • y :=
+  (Ext.smul_eq_comp_mk₀ y r).symm
+
+/-- Precomposing with `Ext.mk₀ (r • 𝟙 N)` is scalar multiplication by `r`. -/
+@[simp]
+theorem mk₀_smul_id_comp {R : Type*} [Ring R] [Linear R C] {N M : C} {n : ℕ} (r : R)
+    (y : Ext.{w} N M n) : (Ext.mk₀ (r • 𝟙 N)).comp y (zero_add n) = r • y := by
+  rw [Ext.mk₀_smul, Ext.smul_comp, Ext.mk₀_id_comp]
+
+/-- Postcomposing with `Ext.mk₀ (ℓ • 𝟙 M)` is multiplication by `ℓ`. -/
+@[simp]
+theorem comp_mk₀_nsmul_id {N M : C} {n : ℕ} (ℓ : ℕ) (y : Ext.{w} N M n) :
+    y.comp (Ext.mk₀ (ℓ • 𝟙 M)) (add_zero n) = ℓ • y := by
+  rw [← natCast_zsmul (𝟙 M) ℓ, comp_mk₀_smul_id, natCast_smul (R := ℤ)]
+
+/-- Precomposing with `Ext.mk₀ (ℓ • 𝟙 N)` is multiplication by `ℓ`. -/
+@[simp]
+theorem mk₀_nsmul_id_comp {N M : C} {n : ℕ} (ℓ : ℕ) (y : Ext.{w} N M n) :
+    (Ext.mk₀ (ℓ • 𝟙 N)).comp y (zero_add n) = ℓ • y := by
+  rw [← natCast_zsmul (𝟙 N) ℓ, mk₀_smul_id_comp, natCast_smul (R := ℤ)]
+
 /-- Composition of `Ext` classes is associative when the first class has degree zero. -/
 theorem comp_assoc_of_first_deg_zero {X Y Z T : C} {a₂ a₃ a₂₃ : ℕ} (α : Ext.{w} X Y 0)
     (β : Ext.{w} Y Z a₂) (γ : Ext.{w} Z T a₃) (h₂₃ : a₂ + a₃ = a₂₃) :
