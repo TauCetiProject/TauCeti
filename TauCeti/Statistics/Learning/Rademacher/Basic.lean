@@ -273,20 +273,17 @@ private theorem mul_inv_two_pow_mul_sum_le [Fintype T] (a : T → Fin n → ℝ)
           rw [Finset.sum_comm]
           simp_rw [mul_left_comm (labelSign _) l]
       _ ≤ ∑ _t : T, Real.exp (l ^ 2 * r ^ 2 / 2) := Finset.sum_le_sum fun t _ => by
+          have hquad : ∑ i, (l * a t i) ^ 2 / 2 ≤ l ^ 2 * r ^ 2 / 2 := by
+            calc ∑ i, (l * a t i) ^ 2 / 2 = l ^ 2 * (∑ i, a t i ^ 2) / 2 := by
+                   simp [mul_pow, Finset.mul_sum, Finset.sum_div]
+              _ ≤ l ^ 2 * r ^ 2 / 2 := by gcongr; exact hr t
           refine (mul_le_mul_of_nonneg_left (sum_exp_sum_labelSign_mul_le _) (by positivity)).trans
             ?_
-          rw [← mul_assoc, Fintype.card_fin, inv_mul_cancel₀ (by positivity), one_mul,
-            Real.exp_le_exp, ← Finset.sum_div]
-          simp_rw [mul_pow]
-          rw [← Finset.mul_sum]
-          gcongr
-          exact hr t
+          simpa [w, Fintype.card_fin, ← mul_assoc] using Real.exp_le_exp.2 hquad
       _ = _ := by simp
   have hpos : (0 : ℝ) < Fintype.card T := by exact_mod_cast Fintype.card_pos
-  rw [← Real.log_exp (l * _), ← Real.log_exp (l ^ 2 * r ^ 2 / 2), ← Real.log_mul hpos.ne'
-    (Real.exp_pos _).ne']
-  refine Real.log_le_log (Real.exp_pos _)
-    ((Real.exp_le_exp.2 (le_of_eq ?_)).trans (hJ.trans hbound))
+  rw [← Real.exp_le_exp, Real.exp_add, Real.exp_log hpos]
+  refine (Real.exp_le_exp.2 (le_of_eq ?_)).trans (hJ.trans hbound)
   rw [Finset.mul_sum, Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ => by ring
 
