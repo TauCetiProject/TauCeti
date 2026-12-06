@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Cone
+public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Decomposition
+import TauCeti.Analysis.InnerProductSpace.Trace.Positive
 
 /-!
 # The Ricci pinching cones
@@ -41,6 +43,10 @@ and the cones are invariant under linear isometric equivalences.
   cone for `0 ≤ s < 1`.
 * `TauCeti.FourTensor.smul_constantCurvature_mem_ricciPinchingCone`: the round ray lies in `C(s)`
   for `s ≤ 1`.
+* `TauCeti.FourTensor.mem_ricciPinchingCone_one_iff`: `C(1)` consists of the tensors with
+  vanishing trace-free Ricci contraction.
+* `TauCeti.FourTensor.eq_scalarPart_of_mem_ricciPinchingCone_one`: in dimension at most three,
+  `C(1)` consists of multiples of the constant-curvature tensor.
 * `TauCeti.FourTensor.comap_algebraicCurvaturePullback_ricciPinchingCone`: orthogonal invariance.
 
 ## References
@@ -147,6 +153,35 @@ theorem smul_constantCurvature_mem_ricciPinchingCone {κ : ℝ} (hκ : 0 ≤ κ)
       have h0 : 0 ≤ κ * (((finrank ℝ V : ℝ) - 1) * ‖u‖ ^ 2) :=
         mul_nonneg hκ (mul_nonneg (by linarith) (sq_nonneg _))
       nlinarith
+
+/-- **The endpoint of the pinching family.** A tensor lies in `C(1)` exactly when its trace-free
+Ricci contraction vanishes, that is, when `Ric = (Scal / n) ⟪·, ·⟫`: the trace-free Ricci
+contraction is then a symmetric form that is nonnegative on the diagonal with zero trace. -/
+theorem mem_ricciPinchingCone_one_iff {r : algebraicCurvatureSubmodule V} :
+    r ∈ ricciPinchingCone V 1 ↔ tracelessRicci r.val = 0 := by
+  have hT (u : V) : tracelessRicci r.val u u =
+      ricci r.val u u - 1 / finrank ℝ V * scalar r.val * ‖u‖ ^ 2 := by
+    rw [tracelessRicci_apply_apply, real_inner_self_eq_norm_sq]
+    ring
+  rw [mem_ricciPinchingCone]
+  refine ⟨fun h => ?_, fun h u => ?_⟩
+  · exact LinearMap.BilinMap.eq_zero_of_isSymm_of_metricTrace_eq_zero
+      (mem_algebraicCurvatureSubmodule.mp r.property).isSymm_tracelessRicci
+      (fun u => by rw [hT]; linarith [h u]) (metricTrace_tracelessRicci _)
+  · have h0 := hT u
+    rw [h, LinearMap.zero_apply, LinearMap.zero_apply] at h0
+    linarith
+
+/-- **The round-ray endpoint.** In dimension at most three, the tensors of `C(1)` are the
+multiples of the constant-curvature tensor: the Weyl part vanishes there, and the trace-free Ricci
+part vanishes on `C(1)`, so only the scalar part is left. -/
+theorem eq_scalarPart_of_mem_ricciPinchingCone_one (hV : finrank ℝ V ≤ 3)
+    {r : algebraicCurvatureSubmodule V} (hr : r ∈ ricciPinchingCone V 1) :
+    r.val = scalarPart r.val := by
+  have h := weyl_add_tracelessRicciPart_add_scalarPart r.val
+  rwa [(mem_algebraicCurvatureSubmodule.mp r.property).weyl_eq_zero_of_finrank_le_three hV,
+    tracelessRicciPart_apply, mem_ricciPinchingCone_one_iff.mp hr, map_zero,
+    LinearMap.zero_apply, smul_zero, zero_add, zero_add, eq_comm] at h
 
 /-- The pinching cones are invariant under linear isometric equivalences. -/
 theorem comap_algebraicCurvaturePullback_ricciPinchingCone (e : W ≃ₗᵢ[ℝ] V) :
