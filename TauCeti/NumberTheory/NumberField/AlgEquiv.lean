@@ -24,6 +24,9 @@ field extensions. Over a fixed base, use `AlgEquiv.isUnramifiedIn_iff` applied t
 * `AlgEquiv.exists_inertiaDeg_eq_congr`: the existence of a prime above a fixed prime with
   prescribed residue degree is invariant under an isomorphism over the base field.
 
+* `RingEquiv.algebraMap_comp_mapRingEquiv`: a commuting square of field isomorphisms restricts to
+  a commuting square of rings of integers.
+
 * `RingEquiv.forall_heightOneSpectrum_ringOfIntegers_isUnramifiedAt_iff`: unramifiedness at every
   height-one prime of the ring of integers is invariant under a commuting square of field
   isomorphisms.
@@ -42,9 +45,9 @@ namespace RingEquiv
 variable {K L K' L' : Type*} [Field K] [Field L] [Algebra K L]
   [Field K'] [Field L'] [Algebra K' L']
 
-/-- A commuting square of field isomorphisms restricts to a commuting square of rings of
-integers. -/
-private theorem algebraMap_comp_mapRingEquiv (eK : K ≃+* K') (eL : L ≃+* L')
+/-- A commuting square of field isomorphisms `(eK, eL)` from `L/K` to `L'/K'` restricts to a
+commuting square of rings of integers. -/
+theorem algebraMap_comp_mapRingEquiv (eK : K ≃+* K') (eL : L ≃+* L')
     (he : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (eK c)) :
     (algebraMap (𝓞 K') (𝓞 L')).comp (NumberField.RingOfIntegers.mapRingEquiv eK : 𝓞 K →+* 𝓞 K') =
       (NumberField.RingOfIntegers.mapRingEquiv eL : 𝓞 L →+* 𝓞 L').comp
