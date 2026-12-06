@@ -218,9 +218,8 @@ theorem exists_castLE_eq_and_basis_tmul_D {A L : Type*} [CommRing A] [Algebra R 
     ext (i | j) <;> simp [hg]
   refine ⟨r + n', Nat.le_add_right r n', Fin.append f g, Fin.append_left' f g,
     (linearIndependent_equiv' finSumFinEquiv hcomp).mp hli', ?_⟩
-  change span κ (Set.range (δ ∘ Fin.append f g)) = ⊤
-  rw [← finSumFinEquiv.surjective.range_comp (δ ∘ Fin.append f g), hcomp]
-  exact hsp'
+  refine (congrArg (span κ) ?_).trans hsp'
+  exact (finSumFinEquiv.surjective.range_comp _).symm.trans (congrArg Set.range hcomp)
 
 end KaehlerDifferential
 

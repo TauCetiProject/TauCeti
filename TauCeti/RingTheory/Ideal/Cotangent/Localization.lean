@@ -12,10 +12,7 @@ import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.RingTheory.Localization.Integer
 
 /-!
-# Cotangent spaces and localization at prime ideals
-
-At any prime, a family in the maximal ideal of the localization can be cleared of denominators
-while preserving linear independence in the cotangent space and its product up to a unit.
+# Cotangent spaces and localization at a maximal ideal
 
 Let `p` be a maximal ideal of a commutative ring `R`, and let `Rₚ` be a localization of `R` at
 `p`. The map from `R` to `Rₚ` identifies the cotangent space `p / p²` with the cotangent space
@@ -26,6 +23,11 @@ off from the dimension of `p / p²` over `R / p`.
 
 This is the localization bridge used to compare the augmentation-ideal model of the tangent
 space of an affine group with the Zariski tangent space of its spectrum at the identity.
+
+The file also has a lemma at an arbitrary prime `q` of a ring `A`,
+`Ideal.exists_lift_linearIndependent_toCotangent`: a finite family in the maximal ideal of a
+localization of `A` at `q` can be cleared of denominators while preserving linear independence
+of its cotangent classes and its product up to a unit.
 
 ## Main declarations
 
