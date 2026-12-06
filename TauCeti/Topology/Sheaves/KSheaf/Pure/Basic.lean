@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.AB
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 public import TauCeti.Topology.Sheaves.KSheaf.Homotopy
+public import TauCeti.Topology.Sheaves.KSheaf.Module
 public import TauCeti.Topology.Sheaves.KSheaf.Pullback
 public import TauCeti.Topology.Sheaves.KSheaf.ToPresheaf
 public import TauCeti.Topology.Sets.Compacts
@@ -39,10 +40,12 @@ The proof rests on two facts about homotopy K-sheaves.
   set such that `H^i(F(K)) = 0` for all compact `K ⊆ W`. If the stalks `H^(i + 1)(F({x}))` vanish
   for `x ∈ W`, then `H^(i + 1)(F(K)) = 0` for all compact `K ⊆ W`. A class on `K` extends to a
   compact neighbourhood of `K`, and near each point of `K` it then vanishes, because cohomology
-  commutes with the colimit over compact neighbourhoods. Finitely many of these neighbourhoods
-  cover `K`, and by the Mayer–Vietoris axiom and the vanishing in degree `i` a class on a union of
-  two compact sets in `W` is determined by its restrictions to them. The same argument shows that
-  a K-sheaf of modules with zero stalks is zero
+  commutes with the colimit over compact neighbourhoods
+  (`TopCat.KPresheaf.exists_mem_nhds_map_inf_eq_zero`, for any K-presheaf of modules which vanishes
+  at `∅` and whose values are colimits over compact neighbourhoods). Finitely many of these
+  neighbourhoods cover `K`, and by the Mayer–Vietoris axiom and the vanishing in degree `i` a
+  class on a union of two compact sets in `W` is determined by its restrictions to them. The same
+  argument shows that a K-sheaf of modules with zero stalks is zero
   (`TopCat.KPresheaf.IsKSheaf.isZero_obj_of_forall_isZero_singleton`).
 * **Vanishing below a degree is local**
   (`TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_mem_nhds`): if every point has a
@@ -174,21 +177,6 @@ private theorem eq_zero_of_forall_map_inf_eq_zero (G : KPresheaf (ModuleCat.{w} 
 
 variable [WeaklyLocallyCompactSpace X]
 
-/-- If `G(K')` is the colimit of `G` over the compact neighbourhoods of `K'` and is subsingleton,
-then a class on a compact neighbourhood `L` of `K'` vanishes on a smaller compact neighbourhood
-of `K'`. -/
-private theorem exists_le_map_eq_zero {G : KPresheaf (ModuleCat.{w} R) X} {K' L : Compacts X}
-    (hc : IsColimit (G.coconeOfCompacts K')) (hz : Subsingleton (G.obj (op K')))
-    (hL : L ∈ K'.compactNhds) (y : G.obj (op L)) :
-    ∃ M ∈ K'.compactNhds, ∃ hM : M ≤ L, (G.map (opHomOfLE hM)).hom y = 0 := by
-  obtain ⟨⟨M, hM⟩, f, _, hfg⟩ := Concrete.isColimit_exists_of_rep_eq _ hc
-    (i := op ⟨L, hL⟩) (j := op ⟨L, hL⟩) y 0 (hz.elim _ _)
-  -- The diagram of `coconeOfCompacts K'` sends `f` to the restriction from `L` to `M`, so `hfg`
-  -- says that `y` restricts to zero on `M`.
-  refine ⟨M, hM, leOfHom f.unop, ?_⟩
-  rw [mono_coe_functor_op_comp_map] at hfg
-  simpa using hfg
-
 /-- A K-presheaf of modules vanishes on the compact subsets of `W` if it vanishes at `∅`, its
 values are colimits over compact neighbourhoods, its stalks at the points of `W` vanish, and
 restrictions to two compact sets form a pullback square on their union inside `W`. -/
@@ -199,30 +187,11 @@ private theorem isZero_obj_of_forall_isZero_singleton_aux (G : KPresheaf (Module
     (hstalk : ∀ x ∈ W, IsZero (G.obj (op {x}))) (K : Compacts X) (hKW : (K : Set X) ⊆ W) :
     IsZero (G.obj (op K)) := by
   refine ModuleCat.isZero_iff_subsingleton.2 (subsingleton_of_forall_eq 0 fun x ↦ ?_)
-  -- `x` is the restriction of a class `y` on a compact neighbourhood `L` of `K`
-  obtain ⟨hc⟩ := hcolim K
-  obtain ⟨⟨L, hL⟩, y, rfl⟩ := Concrete.isColimit_exists_rep _ hc x
-  rw [coconeOfCompacts_ι_app]
-  -- near each point `p` of `K`, the class `y` vanishes, since the stalk at `p` does
-  have hloc : ∀ p ∈ K, ∃ M : Compacts X, (M : Set X) ∈ 𝓝 p ∧
-      ∃ hM : M ≤ L, (G.map (opHomOfLE hM)).hom y = 0 := by
-    intro p hp
-    have hLp : L ∈ ({p} : Compacts X).compactNhds := by
-      intro q
-      rw [(Compacts.mem_singleton _ _).1 q.property]
-      exact hL ⟨p, hp⟩
-    obtain ⟨M, hMp, hML, hy⟩ := exists_le_map_eq_zero (hcolim {p}).some
-      (ModuleCat.subsingleton_of_isZero (hstalk p (hKW hp))) hLp y
-    exact ⟨M, hMp ⟨p, (Compacts.mem_singleton _ _).2 rfl⟩, hML, hy⟩
-  choose! M hM hML hMy using hloc
+  -- near each point `p` of `K`, the class `x` vanishes, since the stalk at `p` does
+  choose! M hM hMx using fun p (hp : p ∈ K) ↦
+    exists_mem_nhds_map_inf_eq_zero hbot hcolim (hstalk p (hKW hp)) K x
   obtain ⟨t, ht, hKt⟩ := K.isCompact.elim_nhds_subcover (fun p ↦ M p) hM
-  refine eq_zero_of_forall_map_inf_eq_zero G hbot hpb M t K hKW hKt
-    ((G.map (opHomOfLE (Compacts.subset_of_mem_compactNhds hL))).hom y) fun p hp ↦ ?_
-  -- restricting from `L` to `K ∩ M p` factors through `M p`
-  refine (map_opHomOfLE_comp_map_opHomOfLE_apply G (Compacts.subset_of_mem_compactNhds hL)
-    inf_le_left y).trans ?_
-  rw [← map_opHomOfLE_comp_map_opHomOfLE_apply G (hML p (ht p hp)) inf_le_right, hMy p (ht p hp),
-    map_zero]
+  exact eq_zero_of_forall_map_inf_eq_zero G hbot hpb M t K hKW hKt x fun p hp ↦ hMx p (ht p hp)
 
 /-- A K-sheaf of modules on a locally compact Hausdorff space whose stalks `G({x})` all vanish is
 zero. -/
