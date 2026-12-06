@@ -238,21 +238,14 @@ theorem configurationComplex_d (n : ℕ) :
     (fun n ↦ configurationDifferential k G X (n + 1)) n).trans
       ((Category.id_comp _).trans (Category.comp_id _)).symm
 
-variable {k G X} in
-/-- The permutation representation on the injective words of length `n` vanishes when `X` has
-fewer than `n` points. -/
-private theorem isZero_ofMulAction_embedding {n : ℕ} (hn : ENat.card X < n) :
-    Limits.IsZero (Rep.ofMulAction k G (Fin n ↪ X)) := by
-  have : IsEmpty (Fin n ↪ X) :=
-    ⟨fun e ↦ (ENat.card_le_card_of_injective e.injective).not_gt (by simpa using hn)⟩
-  rw [Rep.isZero_iff]
-  exact ⟨fun a b ↦ MonoidAlgebra.ext (Subsingleton.elim _ _)⟩
-
-/-- The term in degree `n` vanishes when `X` has fewer than `n + 1` points. -/
+/-- The term in degree `n` vanishes when `X` has fewer than `n + 1` points, since there are no
+injective words of length `n + 1`. -/
 theorem isZero_configurationComplex_X {n : ℕ} (hn : ENat.card X < n + 1) :
     Limits.IsZero ((configurationComplex k G X).X n) := by
+  have : IsEmpty (Fin (n + 1) ↪ X) :=
+    ⟨fun e ↦ (ENat.card_le_card_of_injective e.injective).not_gt (by simpa using hn)⟩
   rw [configurationComplex_X]
-  exact isZero_ofMulAction_embedding (by exact_mod_cast hn)
+  exact Rep.isZero_ofMulAction_of_isEmpty
 
 variable {G X} {H : Type*} [Group H] {K : Type*} [Group K] {Y Z : Type w} [MulAction H Y]
   [MulAction K Z] {φ : G →* H} {ψ : H →* K}
@@ -592,8 +585,8 @@ theorem isZero_augmentedConfigurationComplex_X {n : ℕ} (hn : ENat.card X < n) 
   cases n with
   | zero => simp at hn
   | succ n =>
-    rw [augmentedConfigurationComplex_X_succ]
-    exact isZero_ofMulAction_embedding hn
+    rw [augmentedConfigurationComplex_X_succ, ← configurationComplex_X]
+    exact isZero_configurationComplex_X k G X (by exact_mod_cast hn)
 
 variable {k G X} in
 /-- On words of length `1`, the alternating sum of faces is the augmentation, valued in the
