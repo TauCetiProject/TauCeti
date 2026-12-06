@@ -121,6 +121,15 @@ variable (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) W F) {p : ℝ
   (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) (hp : 1 < p)
   (hp_top : p ≠ (∞ : ℝ≥0∞)) (s : ℝ)
 
+include hμ hE hF hP hPe hPQ in
+/-- The formal adjoint `Q` of `P` is an elliptic classical pseudodifferential operator of order
+`m`. -/
+private theorem mem_and_isSectionClassicalElliptic_of_isFormalAdjoint :
+    Q ∈ sectionClassicalPseudodifferentialOperators m ∧ IsSectionClassicalElliptic m Q :=
+  ⟨mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
+    (.of_compactSpace Q) hPQ,
+    (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace Q) hPQ).2 hPe⟩
+
 omit [MeasurableSpace M] [BorelSpace M] [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] in
 /-- The transpose by `P` annihilates the smooth solutions of `P v = 0`: `(T ∘ P)(v) = T(P v)`. -/
@@ -148,10 +157,7 @@ private theorem mem_range_of_eq_integralInnerL {u : B.besselPotentialSpace (s - 
   have : IsContinuousRiemannianBundle V E :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
       (n := ∞)
-  have hQ := mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
-    (.of_compactSpace Q) hPQ
-  have hQe : IsSectionClassicalElliptic m Q :=
-    (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace Q) hPQ).2 hPe
+  obtain ⟨hQ, hQe⟩ := mem_and_isSectionClassicalElliptic_of_isFormalAdjoint hμ hE hF hP hPe hPQ
   -- `g = Q h + v` with `P v = 0`, and the conditions force `v = 0`.
   obtain ⟨_, ⟨h, rfl⟩, v, hv, hgv⟩ := Submodule.mem_sup.1
     ((isCompl_range_ker_of_isFormalAdjoint hμ hF hE hQ hQe hPQ.symm).sup_eq_top ▸
@@ -197,10 +203,7 @@ theorem mem_range_besselPotentialSectionPseudodifferentialDualCLM_iff
   refine ⟨fun ⟨T, hT⟩ v hv ↦ hT ▸
     besselPotentialPairing_besselPotentialSectionPseudodifferentialDualCLM A B hP hp hp_top s T hv,
     fun hS ↦ ?_⟩
-  have hQ := mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
-    (.of_compactSpace Q) hPQ
-  have hQe : IsSectionClassicalElliptic m Q :=
-    (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace Q) hPQ).2 hPe
+  obtain ⟨hQ, hQe⟩ := mem_and_isSectionClassicalElliptic_of_isFormalAdjoint hμ hE hF hP hPe hPQ
   -- `H^{s - m,p}(B)` is the kernel of the transpose of `Q` plus the elements satisfying the
   -- conditions; the projection `pr` onto the latter along the former.
   set K := (B.besselPotentialSectionPseudodifferentialDualCLM A (s - m) p hQ hp hp_top).ker
@@ -258,34 +261,18 @@ theorem finrank_quotient_range_besselPotentialSectionPseudodifferentialDualCLM :
     Module.finrank ℝ (B.besselPotentialSpace (s - m) p ⧸ LinearMap.range
         (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top).toLinearMap) =
       Module.finrank ℝ (LinearMap.ker P) := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have : IsContinuousRiemannianBundle V E :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
-  have hQ := mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
-    (.of_compactSpace Q) hPQ
-  have hQe : IsSectionClassicalElliptic m Q :=
-    (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace Q) hPQ).2 hPe
+  obtain ⟨hQ, hQe⟩ := mem_and_isSectionClassicalElliptic_of_isFormalAdjoint hμ hE hF hP hPe hPQ
   have := hQe.finiteDimensional_ker_of_isFormalAdjoint hμ hF hE hQ hPQ.symm
   have : FiniteDimensional ℝ (LinearMap.ker P) := Module.Finite.trans ℂ _
-  -- The `L²` pairings with the smooth solutions of `P v = 0`, as elements of `H^{s - m,p}(B)`, and
-  -- the pairings of `H^{s - m,p}(B)` with them.
-  let D : LinearMap.ker P →ₗ[ℝ] B.besselPotentialSpace (s - m) p :=
-    { toFun v := B.ofMemBesselPotential (memBesselPotential_integralInnerL B hQ hQe hPQ.symm hp
-        hp_top (s - m) (LinearMap.mem_ker.1 v.property))
-      map_add' v w := B.besselPotentialToDistribution_injective (by simp)
-      map_smul' c v := B.besselPotentialToDistribution_injective (by simp) }
-  let C : LinearMap.ker P →ₗ[ℝ] B.besselPotentialSpace (s - m) p →L[ℝ] ℝ :=
-    { toFun v := B.besselPotentialPairing (s - m) p v
-      map_add' v w := by ext u; simp
-      map_smul' c v := by ext u; simp }
-  refine (finrank_quotient_eq_finrank_of_forall_mem_iff (D := D) (B := C) (K := ⊤)
-    (fun v _ hv ↦ Subtype.ext (ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (μ := μ)
-      (ContMDiffSection.isClosed_tsupport _).isCompact ?_)) fun S ↦ ?_).trans (finrank_top ℝ _)
-  · simpa [C, D, SquareChartPartition.besselPotentialPairing_of_eq_integralInnerL] using hv
-  · rw [mem_range_besselPotentialSectionPseudodifferentialDualCLM_iff A B hμ hE hF hP hPe hPQ hp
-      hp_top s]
-    exact ⟨fun h v _ ↦ h v v.property, fun h v hv ↦ h ⟨v, hv⟩ trivial⟩
+  -- The pairings with a basis of the smooth kernel of `P` cut out the range.
+  refine (finrank_quotient_eq_finrank_of_forall_mem_iff
+    (D := kerPairing B hQ hQe hPQ.symm hp hp_top (s - m)) (B := kerPairingFunctional B (s - m))
+    (K := ⊤) (fun _ _ hv ↦ eq_zero_of_kerPairingFunctional_kerPairing_eq_zero B hμ hQ hQe
+      hPQ.symm hp hp_top (s - m) hv) fun S ↦ ?_).trans (finrank_top ℝ _)
+  simp only [kerPairingFunctional_apply]
+  rw [mem_range_besselPotentialSectionPseudodifferentialDualCLM_iff A B hμ hE hF hP hPe hPQ hp
+    hp_top s]
+  exact ⟨fun h v _ ↦ h v v.property, fun h v hv ↦ h ⟨v, hv⟩ trivial⟩
 
 include hμ hE hF hPe hPQ in
 /-- **The index of the transpose on the `H^{s,p}` scale is `dim ker Q - dim ker P`.** In the setting
@@ -295,40 +282,12 @@ space of smooth solutions of `Q v = 0` minus that of the smooth solutions of `P 
 theorem index_besselPotentialSectionPseudodifferentialDualCLM_eq_finrank_sub_finrank :
     (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top).index =
       Module.finrank ℝ (LinearMap.ker Q) - Module.finrank ℝ (LinearMap.ker P) := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have : IsContinuousRiemannianBundle W F :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
-  set L := A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top
-  have hker (u : A.besselPotentialSpace s p) :=
-    besselPotentialSectionPseudodifferentialDualCLM_eq_zero_iff A B hμ hE hF hP hPe hPQ hp hp_top s
-      (u := u)
-  -- The `L²` pairings with the smooth solutions of `Q v = 0` are the kernel of the transpose.
-  let D : LinearMap.ker Q →ₗ[ℝ] LinearMap.ker L.toLinearMap :=
-    { toFun v := ⟨A.ofMemBesselPotential (memBesselPotential_integralInnerL A hP hPe hPQ hp hp_top s
-          (LinearMap.mem_ker.1 v.property)),
-        by rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
-           exact (hker _).2 ⟨v, v.property, A.besselPotentialToDistribution_ofMemBesselPotential _⟩⟩
-      map_add' v w := Subtype.ext (A.besselPotentialToDistribution_injective (by simp))
-      map_smul' c v := Subtype.ext (A.besselPotentialToDistribution_injective (by simp)) }
-  have hD : Function.Bijective D := by
-    refine ⟨(injective_iff_map_eq_zero D).2 fun v hv ↦ Subtype.ext ?_, fun u ↦ ?_⟩
-    · -- The pairing of `v` with itself is `∫ ‖v‖² dμ`.
-      have h := congrArg (fun u : LinearMap.ker L.toLinearMap ↦
-        A.besselPotentialPairing s p v (u : A.besselPotentialSpace s p)) hv
-      simp only [D, LinearMap.coe_mk, AddHom.coe_mk, ZeroMemClass.coe_zero, map_zero] at h
-      rw [SquareChartPartition.besselPotentialPairing_of_eq_integralInnerL (μ := μ) A
-        (A.besselPotentialToDistribution_ofMemBesselPotential _)] at h
-      exact ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (μ := μ)
-        (ContMDiffSection.isClosed_tsupport _).isCompact h
-    · have hu := u.property
-      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hu
-      obtain ⟨v, hv, huv⟩ := (hker _).1 hu
-      exact ⟨⟨v, hv⟩, Subtype.ext (A.besselPotentialToDistribution_injective (by simpa [D] using
-        huv.symm))⟩
+  -- The kernel is the image of the injective map `kerPairing` from the smooth kernel of `Q`.
   rw [ContinuousLinearMap.index_eq_finrank_sub,
     finrank_quotient_range_besselPotentialSectionPseudodifferentialDualCLM A B hμ hE hF hP hPe hPQ
-      hp hp_top s, (LinearEquiv.ofBijective D hD).finrank_eq]
+      hp hp_top s,
+    ← LinearMap.finrank_range_of_inj (kerPairing_injective A hμ hP hPe hPQ hp hp_top s),
+    ← ker_eq_range_kerPairing A B hμ hE hF hP hPe hPQ hp hp_top s]
 
 end IsSectionClassicalElliptic
 

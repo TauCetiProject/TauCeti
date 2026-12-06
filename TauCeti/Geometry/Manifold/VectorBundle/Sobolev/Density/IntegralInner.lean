@@ -59,14 +59,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
   {ι : Type*} [Fintype ι] (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) F V)
 
-/-- The localizations of bundle tests take real values. -/
-private theorem conj_testLocalization_apply (i : ι) (j : Fin (Module.finrank ℝ F))
-    (φ : BundleTest 𝓘(ℝ, CoordinateSpace n) F V) (y : CoordinateSpace n) :
-    conj (A.testLocalization i j φ y) = A.testLocalization i j φ y := by
-  by_cases hy : y ∈ (A.chartData i).chart.target
-  · rw [A.testLocalization_apply_of_mem i j φ hy, Complex.conj_ofReal]
-  · rw [A.testLocalization_apply_of_notMem i j φ hy, map_zero]
-
 variable [T2Space M]
 
 /-- The localization `χᵢ bⱼ*(tᵢ φ)` of a test `φ` in the slot `(i, j)`, read on `M`, is a smooth
