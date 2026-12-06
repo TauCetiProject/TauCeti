@@ -82,11 +82,18 @@ theorem canonicalPotential_eq_sum_log_sub_log (π : (∀ i, E i) → ℝ≥0) (a
     canonicalPotential π a A x = ∑ B ∈ (A.erase i).powerset, (-1) ^ ((A.erase i).card - B.card) *
       (Real.log (π (Function.update (B.piecewise x a) i (x i))) -
         Real.log (π (Function.update (B.piecewise x a) i (a i)))) := by
-  conv_lhs => rw [canonicalPotential_def, ← insert_erase hi]
-  refine (sum_powerset_insert_neg_one_pow_mul (notMem_erase i A)
-    (fun B ↦ Real.log (π (B.piecewise x a)))).trans (sum_congr rfl fun B hB ↦ ?_)
-  have hiB : i ∉ B := fun h ↦ notMem_erase i A (mem_powerset.1 hB h)
-  rw [← B.piecewise_insert x a i, B.update_piecewise_self_of_notMem x a hiB]
+  calc
+    canonicalPotential π a A x =
+        ∑ B ∈ A.powerset, (-1) ^ (A.card - B.card) * Real.log (π (B.piecewise x a)) := by
+      simp only [canonicalPotential_def]
+      -- Identify the defining if-then-else configuration with Finset.piecewise.
+      rfl
+    _ = _ := by
+      conv_lhs => rw [← insert_erase hi]
+      refine (sum_powerset_insert_neg_one_pow_mul (notMem_erase i A)
+        (fun B ↦ Real.log (π (B.piecewise x a)))).trans (sum_congr rfl fun B hB ↦ ?_)
+      have hiB : i ∉ B := fun h ↦ notMem_erase i A (mem_powerset.1 hB h)
+      rw [← B.piecewise_insert x a i, B.update_piecewise_self_of_notMem x a hiB]
 
 /-- The canonical potential of the empty set is `log π(a)`. -/
 @[simp]

@@ -53,7 +53,7 @@ variable [∀ i, MeasurableSpace (E i)] [∀ i, MeasurableSingletonClass (E i)]
 /-- On a finite state space the counting normalizer is the margin on the other sites. -/
 theorem siteNormalizer_count_eq_margin (π : (∀ i, E i) → ℝ≥0) (i : S) (x : ∀ i, E i) :
     siteNormalizer (fun _ ↦ Measure.count) π i x = GraphicalModel.margin π (univ.erase i) x := by
-  rw [siteNormalizer_count, tsum_fintype, GraphicalModel.margin_erase]
+  rw [siteNormalizer_count, tsum_fintype, GraphicalModel.margin_univ_erase]
   norm_cast
 
 variable {π : (∀ i, E i) → ℝ≥0} {G : SimpleGraph S}

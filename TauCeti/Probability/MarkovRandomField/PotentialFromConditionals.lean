@@ -13,8 +13,10 @@ import TauCeti.Data.Finset.Update
 # Canonical potentials through full conditionals
 
 The potential of a set containing `i` is a signed sum of logarithms of ratios of full
-conditionals at `i`. Only the density values and normalizers on the configurations in that
-sum need be positive and proper. This is the identity underlying Besag (1974), (3.3), p. 197,
+conditionals at `i`. For each `B ⊆ A ∖ {i}`, the density must be positive at both `x^B` and
+`x^{B ∪ {i}}`, where `x^B` agrees with `x` on `B` and with the reference configuration off `B`.
+Their shared fibre at `i` must have a nonzero finite normalizer. This is the identity
+underlying Besag (1974), (3.3), p. 197,
 adapted from B. Braams's `lean-MSSS`, `MSSS/Lattice/MarkovField.lean`
 (<https://github.com/bjbraams/lean-MSSS>).
 -/
@@ -30,8 +32,9 @@ namespace TauCeti
 
 variable {S : Type*} [DecidableEq S] {E : S → Type*} [∀ i, MeasurableSpace (E i)]
 
-/-- The canonical potential through the full conditionals at one site `i ∈ A`, assuming
-positive density and nonzero finite normalizers only on the configurations in the sum:
+/-- The canonical potential through the full conditionals at one site `i ∈ A`, assuming for
+each `B ⊆ A ∖ {i}` positive density at both `x^B` and `x^{B ∪ {i}}` and a nonzero finite
+normalizer on their shared fibre at `i`:
 `V_A(x) = ∑_{B ⊆ A ∖ {i}} (-1)^{|A ∖ {i}| - |B|} log (π_i(x_i ∣ x^B) / π_i(a_i ∣ x^B))`. -/
 theorem canonicalPotential_eq_sum_log_fullConditional_div_fullConditional (ρ : ∀ i, Measure (E i))
     {π : (∀ i, E i) → ℝ≥0} (a : ∀ i, E i) {A : Finset S} {i : S} (hi : i ∈ A)

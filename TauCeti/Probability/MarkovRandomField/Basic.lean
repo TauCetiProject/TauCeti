@@ -90,7 +90,7 @@ theorem IsMarkovRandomField.log_sub_log_eq (hG : IsMarkovRandomField ρ G π) {i
   have hc := hG i x x' hx hZ.1 hZ.2 hZ'.1 hZ'.2
   rw [← log_fullConditional_div_fullConditional hZ.1 hZ.2 hy hz,
     ← log_fullConditional_div_fullConditional hZ'.1 hZ'.2
-      (update_ne_zero_of_fullConditional_eq hZ.2 hc hy)
-      (update_ne_zero_of_fullConditional_eq hZ.2 hc hz), hc]
+      (apply_update_ne_zero_of_fullConditional_eq hZ.2 hc hy)
+      (apply_update_ne_zero_of_fullConditional_eq hZ.2 hc hz), hc]
 
 end TauCeti

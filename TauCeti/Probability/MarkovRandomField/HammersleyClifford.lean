@@ -22,8 +22,8 @@ the full conditionals `TauCeti.fullConditional ρ π i x` of
 `π` is a **Markov random field** for a simple graph `G` on `S`: the full conditional at every site
 `i` depends on the other coordinates only through the neighbours of `i`, wherever the normalizers
 are nonzero and finite (Besag, §3, p. 196; Gaetan and Guyon, Definition 2.2, p. 65; van Lieshout,
-p. 60). The site type `S` is assumed finite only for the factorization theorems and the
-canonical-potential equivalence.
+p. 60). Finiteness of `S` is needed for reconstruction over all subsets or cliques and for the
+equivalences. The finite-product implication holds for any site type.
 
 ## Main results
 
@@ -50,8 +50,8 @@ of logarithms `log π(x^B with x_i) - log π(x^B with a_i)`
 (`TauCeti.canonicalPotential_eq_sum_log_sub_log`). For a positive density with nonzero finite
 normalizers these are log ratios of full conditionals. If distinct `i, j ∈ A` are not adjacent,
 the Markov property at `i` makes these log ratios independent of `x_j`, and the terms of `B` and
-`B ∪ {j}`, for `B ⊆ A ∖ {i, j}`, cancel. For an everywhere-positive density, `π = ∏_A exp V_A`.
-In the full conditional of a clique product at `i`, the factors of the cliques not containing
+`B ∪ {j}`, for `B ⊆ A ∖ {i, j}`, cancel. For finite `S` and an everywhere-positive density,
+`π = ∏_A exp V_A`. In the full conditional of a clique product at `i`, the factors not containing
 `i` cancel; where they vanish, so does the normalizer.
 
 ## References

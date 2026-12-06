@@ -40,8 +40,8 @@ positive marginal mass has positive mass (Besag, §2, p. 195; Gaetan and Guyon, 
 * `TauCeti.mul_eq_mul_of_fullConditional_eq`: two densities with the same full conditional at
   `(i, x)`, the normalizer of the first being nonzero and finite there, are proportional on the
   configurations that differ from `x` only at `i`.
-* `TauCeti.ne_zero_of_fullConditional_eq`: under the same assumptions with only a finite
-  normalizer, `π x ≠ 0` implies `π' x ≠ 0`.
+* `TauCeti.apply_update_ne_zero_of_fullConditional_eq`: equal full conditionals on two fibres
+  transport nonvanishing density at a common site value, assuming the first normalizer is finite.
 
 ## References
 
@@ -237,24 +237,13 @@ theorem mul_eq_mul_of_fullConditional_eq (h0 : siteNormalizer ρ π i x ≠ 0)
   simp only [div_eq_mul_inv]
   ring
 
-/-- If `π` and `π'` have the same full conditional at site `i` and configuration `x`, the
-normalizer of `π` there is finite and `π x ≠ 0`, then `π' x ≠ 0`. -/
-theorem ne_zero_of_fullConditional_eq (htop : siteNormalizer ρ π i x ≠ ∞)
-    (h : fullConditional ρ π i x = fullConditional ρ π' i x) (hx : π x ≠ 0) : π' x ≠ 0 := by
-  have hval := congrFun h (x i)
-  simp only [fullConditional_def, Function.update_eq_self] at hval
-  have hne : (π x : ℝ≥0∞) / siteNormalizer ρ π i x ≠ 0 := by
-    simp [ENNReal.div_eq_zero_iff, hx, htop]
-  rw [hval] at hne
-  intro h0
-  simp [h0] at hne
-
-/-- If the fibres at site `i` through `x` and `x'` have the same full conditional and the
-normalizer at `x` is finite, then `π` vanishes nowhere on the fibre through `x'` where it does not
-vanish on the fibre through `x`. -/
-theorem update_ne_zero_of_fullConditional_eq {x' : ∀ i, E i} (htop : siteNormalizer ρ π i x ≠ ∞)
-    (h : fullConditional ρ π i x = fullConditional ρ π i x') {y : E i}
-    (hy : π (Function.update x i y) ≠ 0) : π (Function.update x' i y) ≠ 0 := by
+/-- If `π` on the fibre through `x` and `π'` on the fibre through `x'` have the same full
+conditional at site `i`, and the first normalizer is finite, then nonvanishing of `π` at a site
+value `y` implies nonvanishing of `π'` at the same site value. -/
+theorem apply_update_ne_zero_of_fullConditional_eq {x' : ∀ i, E i}
+    (htop : siteNormalizer ρ π i x ≠ ∞)
+    (h : fullConditional ρ π i x = fullConditional ρ π' i x') {y : E i}
+    (hy : π (Function.update x i y) ≠ 0) : π' (Function.update x' i y) ≠ 0 := by
   have hne : fullConditional ρ π i x y ≠ 0 := by
     simp [fullConditional_def, ENNReal.div_eq_zero_iff, hy, htop]
   rw [h] at hne
