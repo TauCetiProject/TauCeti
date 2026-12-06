@@ -36,8 +36,8 @@ open TauCeti
 /-- Over an infinite field `k`, for a reduced Noetherian `k`-algebra `A`, a prime `P`, and a tuple
 `w₀ : ι → A` not wholly in `P`, there exist a minimal prime `q ≤ P`, `β : A`, an injective
 `κ : Localization.Away β →ₐ[k] q.ResidueField`, `Λ`, and a unit `u` such that `w = u⁻¹ • w₀` is
-normalized by `Λ 0` (`∑ i, Λ 0 i • w i = 1`), `κ ∘ w` is a cone Noether normalization via `Λ` lying
-on the cone of the residue image of `w₀`, and `κ` restricts to the residue map on `A`. -/
+normalized by `Λ 0` (`∑ i, Λ 0 i • w i = 1`), `κ ∘ w` is a cone Noether normalization via `Λ`, the
+residue image of `w₀` lies on the cone of `κ ∘ w`, and `κ` restricts to the residue map on `A`. -/
 theorem exists_generic_isNoetherNormalization {k A ι : Type*} [Field k] [Infinite k] [CommRing A]
     [Algebra k A] [IsNoetherianRing A] [IsReduced A] [Fintype ι] (P : Ideal A) [P.IsPrime]
     {w₀ : ι → A} (hw₀ : ∃ i : ι, w₀ i ∉ P) :
