@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.Order.Lattice.Nat
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Logic.Equiv.Fin.Basic
 import TauCeti.Logic.Equiv.Fin.Rotate
 
@@ -236,12 +237,6 @@ theorem hasDecomposition_card {κ : Type*} [Fintype κ] {t : CoordTensor F ι}
   refine ⟨fun p x i => A p x ((Fintype.equivFin κ).symm i), ?_⟩
   rw [h]
   exact funext fun x => (Equiv.sum_comp (Fintype.equivFin κ).symm _).symm
-
-/-- With at least one party, appending `k` zero columns to the factor rows `v p` leaves the sum of
-the products of the columns unchanged: each new column contributes the product `0`. -/
-theorem sum_prod_append_zero [Nonempty ι] {r k : ℕ} (v : ι → Fin r → F) :
-    ∑ i : Fin (r + k), ∏ p, Fin.append (v p) (0 : Fin k → F) i = ∑ i, ∏ p, v p i := by
-  simp [Fin.sum_univ_add, Finset.prod_const, Fintype.card_ne_zero]
 
 end Decomposition
 
@@ -480,7 +475,7 @@ theorem tensorRank_le_iff [Nonempty ι] {t : CoordTensor F ι} {r : ℕ} :
   -- pad the decomposition with `k` zero columns
   refine ⟨fun p x => Fin.append (A p x) 0, ?_⟩
   rw [hA]
-  exact funext fun x => (sum_prod_append_zero fun p => A p (x p)).symm
+  exact funext fun x => (Fin.sum_prod_append_zero fun p => A p (x p)).symm
 
 /-- The tensor rank is the least `r` for which `t` is a restriction of the natural number
 `Nat.unaryCast r`, the unit tensor `⟨r⟩`: it is the rank of `t` for the preorder of

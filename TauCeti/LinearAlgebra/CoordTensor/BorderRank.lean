@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Div
 public import TauCeti.LinearAlgebra.CoordTensor.Basic
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Approximate decompositions and border rank
@@ -150,7 +151,7 @@ theorem HasBorderDecomposition.mono_terms [Nonempty ι] {t : CoordTensor F ι} {
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hr
   -- Add `k` zero columns; with a party, each contributes the product `0`.
   refine ⟨fun p x => Fin.append (A p x) 0, fun x => ?_⟩
-  rw [sum_prod_append_zero fun p => A p (x p)]
+  rw [Fin.sum_prod_append_zero fun p => A p (x p)]
   exact hA x
 
 /-- Restriction keeps approximate decompositions: if `s` is a restriction of `t`, an approximate
