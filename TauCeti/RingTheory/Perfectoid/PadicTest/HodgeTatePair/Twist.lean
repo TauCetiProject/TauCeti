@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.FunctorCocycle
 public import TauCeti.Algebra.Homology.Ext.YonedaPower
-public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair
+public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.Basic
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Twist
 
 /-!
@@ -32,11 +32,11 @@ Yoneda power `(contractionCocycle p R).totalExtClass ^ h ∘ mk₀ π₀` is inv
 * `TauCeti.PadicTest.HodgeTatePair.twistForgetTestIso` (`twistForgetTestIso_hom_app`,
   `twistForgetTestIso_inv_app`):
   `twistFunctor g ⋙ forgetTest p R ≅ forgetTest p R ⋙ PadicTest.twistFunctor g`.
-* `TauCeti.PadicTest.HodgeTatePair.semilinearMap_twistHom` and
-  `TauCeti.PadicTest.HodgeTatePair.twistExteriorAlgIso`:
-  `twistFunctor g ⋙ exteriorAlg p R ≅ exteriorAlg p R`, with generator evaluation lemmas
-  `twistExteriorAlgIso_hom_app_algebraMap`, `twistExteriorAlgIso_hom_app_ι`,
-  `twistExteriorAlgIso_inv_app_algebraMap`, and `twistExteriorAlgIso_inv_app_ι`.
+* `TauCeti.PadicTest.HodgeTatePair.semilinearMap_twistHom`,
+  `TauCeti.PadicTest.HodgeTatePair.semilinearContraction_twistHom`, and
+  `TauCeti.PadicTest.HodgeTatePair.twistExteriorAlgIso` (`twistExteriorAlgIso_hom_app_apply`,
+  `twistExteriorAlgIso_inv_app_apply`):
+  `twistFunctor g ⋙ exteriorAlg p R ≅ exteriorAlg p R`.
 * `TauCeti.PadicTest.HodgeTatePair.twistExteriorAlgIso_inv_app_comp_whiskerLeft_component`:
   `(contractionCocycle p R).whiskerLeft (twistFunctor g)` is intertwined with
   `contractionCocycle p R` by `(twistExteriorAlgIso g).inv`.
@@ -104,15 +104,14 @@ noncomputable def twistHom (g : R →+* R) {P Q : HodgeTatePair p R} (f : P ⟶ 
   modHom :=
     { toFun := f.modHom
       map_add' := f.modHom.map_add
-      map_smul' r m :=
-        (f.modHom.map_smulₛₗ r m).trans
-          (congrArg (· • f.modHom m)
-            (RingHom.congr_fun (PadicTest.genericRingMap_twistHom g f.testHom) r).symm) }
+      map_smul' r m := by
+        simp only [twist_test, AlgHom.toRingHom_eq_coe, PadicTest.genericRingMap_twistHom]
+        exact f.modHom.map_smulₛₗ r m }
 
 @[simp]
 theorem twistHom_testHom (g : R →+* R) {P Q : HodgeTatePair p R} (f : P ⟶ Q) :
-    (twistHom g f).testHom = PadicTest.twistHom g f.testHom := by
-  simp [twistHom]
+    (twistHom g f).testHom = PadicTest.twistHom g f.testHom :=
+  (rfl)
 
 @[simp]
 theorem twistHom_modHom_apply (g : R →+* R) {P Q : HodgeTatePair p R} (f : P ⟶ Q)
@@ -124,10 +123,9 @@ untwisted morphism. -/
 theorem genericRingMap_twistHom_testHom_apply (g : R →+* R) {P Q : HodgeTatePair p R}
     (f : P ⟶ Q) (r : P.GenericRing) :
     genericRingMap (c := (P.twist g).test) (twistHom g f).testHom r =
-      genericRingMap (c := P.test) f.testHom r :=
-  (congrArg (fun φ ↦ genericRingMap (c := (P.twist g).test) φ r)
-    (twistHom_testHom g f)).trans
-    (RingHom.congr_fun (PadicTest.genericRingMap_twistHom g f.testHom) r)
+      genericRingMap (c := P.test) f.testHom r := by
+  simp only [twistHom_testHom, twist_test]
+  exact RingHom.congr_fun (PadicTest.genericRingMap_twistHom g f.testHom) r
 
 /-- The endofunctor `(S, T^r) ↦ (gS, T^r)` on `HodgeTatePair p R` induced by `g : R →+* R`. -/
 @[expose]
@@ -135,11 +133,13 @@ noncomputable def twistFunctor (g : R →+* R) : HodgeTatePair p R ⥤ HodgeTate
   obj := twist g
   map := twistHom g
   map_id P := hom_ext
-    (AlgHom.ext fun x ↦ by
-      simp only [twistHom_testHom, id_testHom]
-      exact PadicTest.twistHom_apply g (AlgHom.id R P.test.ProdRing) x)
-    fun m ↦ (twistHom_modHom_apply g (𝟙 P) m).trans
-      ((id_modHom_apply P m).trans (id_modHom_apply (P.twist g) m).symm)
+    (by
+      simp only [twist_test, twistHom_testHom, id_testHom, id_def]
+      exact (PadicTest.twistFunctor g).map_id P.test)
+    fun m ↦ by
+      have h := twistHom_modHom_apply g (𝟙 P) m
+      simp only [id_modHom_apply] at h ⊢
+      exact h
   map_comp {P Q W} f₁ f₂ := hom_ext
     (by
       rw [twistHom_testHom, comp_testHom, comp_testHom, twistHom_testHom, twistHom_testHom]
@@ -163,22 +163,17 @@ theorem twistFunctor_map (g : R →+* R) {P Q : HodgeTatePair p R} (f : P ⟶ Q)
 
 theorem twistFunctor_id (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R] :
     twistFunctor (p := p) (RingHom.id R) = 𝟭 (HodgeTatePair p R) :=
-  CategoryTheory.Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ heq_of_eq <|
-    hom_ext (AlgHom.ext fun x ↦ by
-      simp only [twistFunctor_map, twistHom_testHom, Functor.id_map]
-      exact PadicTest.twistHom_apply _ _ x) fun m ↦ twistHom_modHom_apply _ _ m
+  CategoryTheory.Functor.hext (fun _ ↦ rfl) fun _ _ f ↦ heq_of_eq <|
+    hom_ext (AlgHom.ext fun x ↦ PadicTest.twistHom_apply (RingHom.id R) f.testHom x) fun _ ↦ rfl
 
 theorem twistFunctor_comp (g h : R →+* R) :
     twistFunctor (p := p) (g.comp h) = twistFunctor (p := p) g ⋙ twistFunctor (p := p) h :=
   CategoryTheory.Functor.hext (fun _ ↦ rfl) fun _ _ f ↦ heq_of_eq <|
-    hom_ext (AlgHom.ext fun x ↦ by
-      simp only [Functor.comp_map, twistFunctor_map, twistHom_testHom]
-      exact (PadicTest.twistHom_apply (g.comp h) f.testHom x).trans
+    hom_ext (AlgHom.ext fun x ↦
+      (PadicTest.twistHom_apply (g.comp h) f.testHom x).trans
         ((PadicTest.twistHom_apply g f.testHom x).symm.trans
           (PadicTest.twistHom_apply h (PadicTest.twistHom g f.testHom) x).symm))
-      fun m ↦ (twistHom_modHom_apply (g.comp h) f m).trans
-        ((twistHom_modHom_apply g f m).symm.trans
-          (twistHom_modHom_apply h (twistHom g f) m).symm)
+      fun _ ↦ rfl
 
 /-- Twisting commutes strictly with the forgetful functor to `p`-adic tests. -/
 noncomputable def twistForgetTestIso (g : R →+* R) :
@@ -206,18 +201,13 @@ theorem semilinearMap_twistHom (g : R →+* R) {P Q : HodgeTatePair p R} (f : P 
         (LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom) x := by
   let φ₁ := LinearMap.snd (Q.twist g).GenericRing (Q.twist g).GenericRing (Q.twist g).FreeModule
     ∘ₛₗ (twistHom g f).modHom
-  let φ₂ := LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom
   induction x using ExteriorAlgebra.induction with
   | algebraMap r =>
-    exact (ExteriorAlgebra.semilinearMap_algebraMap φ₁ r).trans
-      ((congrArg (algebraMap Q.GenericRing (ExteriorAlgebra Q.GenericRing Q.FreeModule))
-        (genericRingMap_twistHom_testHom_apply g f r)).trans
-        (ExteriorAlgebra.semilinearMap_algebraMap φ₂ r).symm)
+    rw [ExteriorAlgebra.semilinearMap_algebraMap]
+    exact (ExteriorAlgebra.semilinearMap_algebraMap φ₁ r).trans (by simp; rfl)
   | ι m =>
-    exact (ExteriorAlgebra.semilinearMap_ι φ₁ m).trans
-      ((congrArg (fun v : Q.GenericRing × Q.FreeModule ↦ ExteriorAlgebra.ι Q.GenericRing v.snd)
-        (twistHom_modHom_apply g f m)).trans
-        (ExteriorAlgebra.semilinearMap_ι φ₂ m).symm)
+    rw [ExteriorAlgebra.semilinearMap_ι]
+    exact (ExteriorAlgebra.semilinearMap_ι φ₁ m).trans rfl
   | add a b ha hb =>
     rw [map_add, ← ha, ← hb]
     exact map_add (ExteriorAlgebra.semilinearMap φ₁) a b
@@ -225,69 +215,51 @@ theorem semilinearMap_twistHom (g : R →+* R) {P Q : HodgeTatePair p R} (f : P 
     rw [map_mul, ← ha, ← hb]
     exact map_mul (ExteriorAlgebra.semilinearMap φ₁) a b
 
+/-- Twisting a Hodge–Tate morphism leaves the induced semilinear exterior-algebra contraction
+unchanged. -/
+theorem semilinearContraction_twistHom (g : R →+* R) {P Q : HodgeTatePair p R} (f : P ⟶ Q)
+    (x : ExteriorAlgebra P.GenericRing P.FreeModule) :
+    ExteriorAlgebra.semilinearContraction (twistHom g f).modHom x =
+      ExteriorAlgebra.semilinearContraction f.modHom x := by
+  induction x using ExteriorAlgebra.induction with
+  | algebraMap r =>
+    rw [ExteriorAlgebra.semilinearContraction_algebraMap]
+    exact ExteriorAlgebra.semilinearContraction_algebraMap (twistHom g f).modHom r
+  | ι m =>
+    rw [ExteriorAlgebra.semilinearContraction_ι]
+    exact (ExteriorAlgebra.semilinearContraction_ι (twistHom g f).modHom m).trans rfl
+  | add a b ha hb =>
+    rw [map_add, ← ha, ← hb]
+    exact map_add (ExteriorAlgebra.semilinearContraction (twistHom g f).modHom) a b
+  | mul a b ha hb =>
+    rw [ExteriorAlgebra.semilinearContraction_mul, ← ha, ← hb,
+      ← semilinearMap_twistHom g f a, ← semilinearMap_twistHom g f b]
+    exact ExteriorAlgebra.semilinearContraction_mul (twistHom g f).modHom a b
+
 /-- Twisting leaves the exterior algebra functor `exteriorAlg p R` naturally isomorphic to
-itself (via the identity on each component, using the definitional equalities
-`twist_genericRing` and `twist_freeModule`). -/
+itself (via `Iso.refl _`, using the definitional equalities `twist_genericRing` and
+`twist_freeModule`). -/
 noncomputable def twistExteriorAlgIso (g : R →+* R) :
     twistFunctor (p := p) g ⋙ exteriorAlg p R ≅ exteriorAlg p R :=
-  -- `twist_genericRing` and `twist_freeModule` are definitional (`rfl`), so `fun x ↦ x` is an
-  -- additive isomorphism between the twisted and untwisted exterior algebras.
-  NatIso.ofComponents
-    (fun P ↦
-      { hom := AddCommGrpCat.ofHom
-          ({ toFun := fun x ↦ x
-             map_zero' := rfl
-             map_add' := fun _ _ ↦ rfl } :
-            ExteriorAlgebra (P.twist g).GenericRing (P.twist g).FreeModule →+
-              ExteriorAlgebra P.GenericRing P.FreeModule)
-        inv := AddCommGrpCat.ofHom
-          ({ toFun := fun x ↦ x
-             map_zero' := rfl
-             map_add' := fun _ _ ↦ rfl } :
-            ExteriorAlgebra P.GenericRing P.FreeModule →+
-              ExteriorAlgebra (P.twist g).GenericRing (P.twist g).FreeModule)
-        hom_inv_id := rfl
-        inv_hom_id := rfl })
-    fun {P Q} f ↦ by
-      ext x
-      exact (exteriorAlg_map_apply p R (twistHom g f) x).trans
-        ((semilinearMap_twistHom g f x).trans (exteriorAlg_map_apply p R f x).symm)
+  -- `twist_genericRing` and `twist_freeModule` are definitional (`rfl`), so `Iso.refl _` gives
+  -- the component isomorphisms.
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun {P Q} f ↦ by
+    ext x
+    exact (exteriorAlg_map_apply p R (twistHom g f) x).trans
+      ((semilinearMap_twistHom g f x).trans (exteriorAlg_map_apply p R f x).symm)
 
 @[simp]
-theorem twistExteriorAlgIso_hom_app_algebraMap (g : R →+* R) (P : HodgeTatePair p R)
-    (r : (P.twist g).GenericRing) :
+theorem twistExteriorAlgIso_hom_app_apply (g : R →+* R) (P : HodgeTatePair p R)
+    (x : ExteriorAlgebra (P.twist g).GenericRing (P.twist g).FreeModule) :
     ConcreteCategory.hom (X := (exteriorAlg p R).obj (P.twist g))
-        ((twistExteriorAlgIso (p := p) g).hom.app P)
-        (algebraMap (P.twist g).GenericRing
-          (ExteriorAlgebra (P.twist g).GenericRing (P.twist g).FreeModule) r) =
-      algebraMap P.GenericRing (ExteriorAlgebra P.GenericRing P.FreeModule) r := by
+        ((twistExteriorAlgIso (p := p) g).hom.app P) x = x := by
   rfl
 
 @[simp]
-theorem twistExteriorAlgIso_hom_app_ι (g : R →+* R) (P : HodgeTatePair p R)
-    (m : (P.twist g).FreeModule) :
-    ConcreteCategory.hom (X := (exteriorAlg p R).obj (P.twist g))
-        ((twistExteriorAlgIso (p := p) g).hom.app P)
-        (ExteriorAlgebra.ι (R := (P.twist g).GenericRing) (M := (P.twist g).FreeModule) m) =
-      ExteriorAlgebra.ι (R := P.GenericRing) (M := P.FreeModule) m := by
-  rfl
-
-@[simp]
-theorem twistExteriorAlgIso_inv_app_algebraMap (g : R →+* R) (P : HodgeTatePair p R)
-    (r : P.GenericRing) :
+theorem twistExteriorAlgIso_inv_app_apply (g : R →+* R) (P : HodgeTatePair p R)
+    (x : ExteriorAlgebra P.GenericRing P.FreeModule) :
     ConcreteCategory.hom (Y := (exteriorAlg p R).obj (P.twist g))
-        ((twistExteriorAlgIso (p := p) g).inv.app P)
-        (algebraMap P.GenericRing (ExteriorAlgebra P.GenericRing P.FreeModule) r) =
-      algebraMap (P.twist g).GenericRing
-        (ExteriorAlgebra (P.twist g).GenericRing (P.twist g).FreeModule) r := by
-  rfl
-
-@[simp]
-theorem twistExteriorAlgIso_inv_app_ι (g : R →+* R) (P : HodgeTatePair p R) (m : P.FreeModule) :
-    ConcreteCategory.hom (Y := (exteriorAlg p R).obj (P.twist g))
-        ((twistExteriorAlgIso (p := p) g).inv.app P)
-        (ExteriorAlgebra.ι (R := P.GenericRing) (M := P.FreeModule) m) =
-      ExteriorAlgebra.ι (R := (P.twist g).GenericRing) (M := (P.twist g).FreeModule) m := by
+        ((twistExteriorAlgIso (p := p) g).inv.app P) x = x := by
   rfl
 
 /-- Restricting the contraction 1-cocycle along `twistFunctor g` is intertwined with
@@ -299,29 +271,9 @@ theorem twistExteriorAlgIso_inv_app_comp_whiskerLeft_component (g : R →+* R)
       (contractionCocycle p R).component f ≫ (twistExteriorAlgIso (p := p) g).inv.app Q := by
   rw [FunctorCocycle.whiskerLeft_component]
   ext x
-  have h : ∀ x : ExteriorAlgebra P.GenericRing P.FreeModule,
-      ExteriorAlgebra.semilinearContraction (twistHom g f).modHom x =
-        ExteriorAlgebra.semilinearContraction f.modHom x := by
-    intro x
-    induction x using ExteriorAlgebra.induction with
-    | algebraMap r =>
-      exact (ExteriorAlgebra.semilinearContraction_algebraMap (twistHom g f).modHom r).trans
-        (ExteriorAlgebra.semilinearContraction_algebraMap f.modHom r).symm
-    | ι m =>
-      exact (ExteriorAlgebra.semilinearContraction_ι (twistHom g f).modHom m).trans
-        ((congrArg (fun v : Q.GenericRing × Q.FreeModule ↦
-            algebraMap Q.GenericRing (ExteriorAlgebra Q.GenericRing Q.FreeModule) v.fst)
-          (twistHom_modHom_apply g f m)).trans
-          (ExteriorAlgebra.semilinearContraction_ι f.modHom m).symm)
-    | add a b ha hb =>
-      rw [map_add, ← ha, ← hb]
-      exact map_add (ExteriorAlgebra.semilinearContraction (twistHom g f).modHom) a b
-    | mul a b ha hb =>
-      rw [ExteriorAlgebra.semilinearContraction_mul, ← ha, ← hb,
-        ← semilinearMap_twistHom g f a, ← semilinearMap_twistHom g f b]
-      exact ExteriorAlgebra.semilinearContraction_mul (twistHom g f).modHom a b
   exact (contractionCocycle_component_apply p R (twistHom g f) x).trans
-    ((h x).trans (contractionCocycle_component_apply p R f x).symm)
+    ((semilinearContraction_twistHom g f x).trans
+      (contractionCocycle_component_apply p R f x).symm)
 
 /-- **Twist invariance of contraction Yoneda powers.** For any `h : ℕ` and any target functor `H`
 with `π₀ : exteriorAlg p R ⟶ H` and `eH : twistFunctor g ⋙ H ⟶ H` compatible with
