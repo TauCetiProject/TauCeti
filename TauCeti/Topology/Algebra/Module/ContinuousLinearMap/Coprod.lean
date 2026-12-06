@@ -85,8 +85,7 @@ theorem coprod_zero_comp_prod_zero {N : Type*} [TopologicalSpace N] [AddCommMono
 exactly when `x` lies in the kernel of `f`. -/
 theorem mem_ker_coprod_zero_iff {f : M₁ →L[R] M} {x : M₁} {y : M₂} :
     (x, y) ∈ (f.coprod (0 : M₂ →L[R] M)).ker ↔ x ∈ f.ker := by
-  rw [coprod_zero_right]
-  exact Iff.rfl
+  simp [coprod_zero_right]
 
 end Semiring
 

@@ -261,16 +261,9 @@ theorem ker_jetOperator_comp_comp {μ : Measure (ℝ × ℝ)}
     ((jetOperator p μ fun z ↦ (G z).comp (N z)).comp ι).ker =
       ((jetOperator p μ N).comp ι).ker := by
   rw [jetOperator_comp_eq_operatorMultiplication_comp hG hN, ContinuousLinearMap.comp_assoc]
-  ext f
-  simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply]
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
-  -- Pointwise, `G z` sends the value of the operator of `N` to `0`, so that value vanishes.
-  refine Lp.ext ?_
-  filter_upwards [Lp.operatorMultiplication_ae (hG.toLp G) (jetOperator p μ N (ι f)),
-    hG.coeFn_toLp, hGinj, h ▸ Lp.coeFn_zero U p μ, Lp.coeFn_zero W p μ] with z h₁ h₂ h₃ h₄ h₅
-  rw [h₅]
-  refine h₃ ?_
-  rw [Pi.zero_apply, map_zero, ← h₂, ← h₁, h₄, Pi.zero_apply]
+  refine LinearMap.ker_comp_of_ker_eq_bot _ (Lp.ker_operatorMultiplication_eq_bot ?_)
+  filter_upwards [hG.coeFn_toLp, hGinj] with z h₁ h₂
+  rwa [h₁]
 
 /-- **Fredholm operators after an invertible field of maps.** If the essentially bounded field `G`
 of maps has essentially bounded pointwise two-sided inverses `G'` and the operator of `N` on a
