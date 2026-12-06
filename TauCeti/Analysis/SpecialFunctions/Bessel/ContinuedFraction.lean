@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.ContinuedFractions.Pincherle
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
-import TauCeti.Topology.Algebra.Field
+import TauCeti.Topology.Algebra.GroupWithZero
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
 
@@ -121,6 +121,22 @@ theorem eventually_besselI_add_natCast_ne_zero (ν : ℂ) {z : ℂ} (hz : z ≠ 
   (eventually_half_cpow_mul_regularizedHGFun_ne_zero ν _ hz).mono fun n hn => by
     rwa [besselI_def]
 
+private theorem tendsto_besselJ_add_natCast_add_two_div (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    Tendsto (fun n : ℕ => besselJ (ν + (n + 2 : ℕ)) z / besselJ (ν + n) z) atTop (𝓝 0) := by
+  have h := tendsto_add_two_div_of_tendsto_add_one_div
+    (g := fun n : ℕ => besselJ (ν + n) z) (eventually_besselJ_add_natCast_ne_zero ν hz)
+    (by simpa only [Nat.cast_add_one, add_assoc] using
+      tendsto_besselJ_add_natCast_add_one_div ν z)
+  simpa only [mul_zero] using h
+
+private theorem tendsto_besselI_add_natCast_add_two_div (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    Tendsto (fun n : ℕ => besselI (ν + (n + 2 : ℕ)) z / besselI (ν + n) z) atTop (𝓝 0) := by
+  have h := tendsto_add_two_div_of_tendsto_add_one_div
+    (g := fun n : ℕ => besselI (ν + n) z) (eventually_besselI_add_natCast_ne_zero ν hz)
+    (by simpa only [Nat.cast_add_one, add_assoc] using
+      tendsto_besselI_add_natCast_add_one_div ν z)
+  simpa only [mul_zero] using h
+
 /-! ### Minimal solutions -/
 
 /-- The recurrence DLMF 10.6.1 solved for `J_{μ+1}(z)`, for `z ≠ 0`. -/
@@ -135,42 +151,65 @@ private theorem besselI_add_one_eq (μ : ℂ) {z : ℂ} (hz : z ≠ 0) :
   rw [div_mul_eq_mul_div, eq_sub_iff_add_eq, ← eq_sub_iff_add_eq', div_eq_iff hz]
   linear_combination two_mul_self_mul_besselI μ z
 
+private theorem isRecurrenceSolution_besselJ (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    IsRecurrenceSolution (fun _ => -1) (fun n => 2 * (ν + n) / z)
+    (fun n => besselJ (ν + n) z) := by
+  refine isRecurrenceSolution_iff.2 fun n hn => ?_
+  rw [Nat.cast_pred hn, ← add_sub_assoc, Nat.cast_add_one, ← add_assoc, besselJ_add_one_eq _ hz]
+  ring
+
 /-- For `z ≠ 0`, `n ↦ J_{ν+n}(z)` is a minimal solution of the recurrence
 `y(n + 1) = (2(ν + n)/z) y(n) - y(n - 1)` (DLMF 10.6.1). -/
 theorem isMinimalSolution_besselJ (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     IsMinimalSolution (fun _ => -1) (fun n => 2 * (ν + n) / z) (fun n => besselJ (ν + n) z) := by
-  have hf : IsRecurrenceSolution (fun _ => -1) (fun n => 2 * (ν + n) / z)
-      (fun n => besselJ (ν + n) z) := isRecurrenceSolution_iff.2 fun n hn => by
-    rw [Nat.cast_pred hn, ← add_sub_assoc, Nat.cast_add_one, ← add_assoc, besselJ_add_one_eq _ hz]
-    ring
-  refine hf.isMinimalSolution_of_tendsto_div (fun _ _ => by norm_num)
+  refine (isRecurrenceSolution_besselJ ν hz).isMinimalSolution_of_tendsto_div
+    (fun _ _ => by norm_num)
     (eventually_besselJ_add_natCast_ne_zero ν hz) ?_
-  have h := (tendsto_add_two_div_of_tendsto_add_one_div (g := fun n : ℕ => besselJ (ν + n) z)
-    (eventually_besselJ_add_natCast_ne_zero ν hz)
-    (by simpa only [Nat.cast_add_one, add_assoc] using
-      tendsto_besselJ_add_natCast_add_one_div ν z)).neg
-  rw [mul_zero, neg_zero] at h
+  have h := (tendsto_besselJ_add_natCast_add_two_div ν hz).neg
+  rw [neg_zero] at h
   exact h.congr fun n => by rw [neg_one_mul, div_neg]
+
+private theorem isRecurrenceSolution_besselI (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    IsRecurrenceSolution (fun _ => 1) (fun n => -(2 * (ν + n) / z))
+    (fun n => besselI (ν + n) z) := by
+  refine isRecurrenceSolution_iff.2 fun n hn => ?_
+  rw [Nat.cast_pred hn, ← add_sub_assoc, Nat.cast_add_one, ← add_assoc, besselI_add_one_eq _ hz]
+  ring
 
 /-- For `z ≠ 0`, `n ↦ I_{ν+n}(z)` is a minimal solution of the recurrence
 `y(n + 1) = -(2(ν + n)/z) y(n) + y(n - 1)` (DLMF 10.29.1). -/
 theorem isMinimalSolution_besselI (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     IsMinimalSolution (fun _ => 1) (fun n => -(2 * (ν + n) / z))
       (fun n => besselI (ν + n) z) := by
-  have hf : IsRecurrenceSolution (fun _ => 1) (fun n => -(2 * (ν + n) / z))
-      (fun n => besselI (ν + n) z) := isRecurrenceSolution_iff.2 fun n hn => by
-    rw [Nat.cast_pred hn, ← add_sub_assoc, Nat.cast_add_one, ← add_assoc, besselI_add_one_eq _ hz]
-    ring
-  refine hf.isMinimalSolution_of_tendsto_div (fun _ _ => one_ne_zero)
+  refine (isRecurrenceSolution_besselI ν hz).isMinimalSolution_of_tendsto_div
+    (fun _ _ => one_ne_zero)
     (eventually_besselI_add_natCast_ne_zero ν hz) ?_
-  have h := tendsto_add_two_div_of_tendsto_add_one_div
-    (g := fun n : ℕ => besselI (ν + n) z) (eventually_besselI_add_natCast_ne_zero ν hz)
-    (by simpa only [Nat.cast_add_one, add_assoc] using
-      tendsto_besselI_add_natCast_add_one_div ν z)
-  rw [mul_zero] at h
-  simpa only [one_mul] using h
+  simpa only [one_mul] using tendsto_besselI_add_natCast_add_two_div ν hz
 
 /-! ### The continued fractions -/
+
+-- Reindex the zero-based stream in the DLMF statements to the one-based `contFrac` API.
+private theorem bessel_contFrac_eq (a : ℕ → ℂ) (ν z : ℂ) :
+    GenContFract.mk (0 : ℂ) (Stream'.Seq.ofStream fun n : ℕ =>
+      (⟨a (n + 1), 2 * (ν + n) / z⟩ : GenContFract.Pair ℂ)) =
+        contFrac a (fun m => 2 * (ν - 1 + m) / z) := by
+  rw [contFrac_def]
+  congr
+  funext n
+  simp only [Nat.cast_add_one]
+  ring_nf
+
+-- Both Bessel functions have the same values at zero; these force the order to be one.
+private theorem tendsto_convs_bessel_zero {B : ℂ → ℂ} (hB : ∀ μ, B μ = if μ = 0 then 1 else 0)
+    {ν : ℂ} (h : B (ν - 1) ≠ 0) (a : ℕ → ℂ) :
+    Tendsto (contFrac a (fun m => 2 * (ν - 1 + m) / (0 : ℂ))).convs atTop
+      (𝓝 (B ν / B (ν - 1))) := by
+  have hν : ν = 1 := by
+    by_contra hν
+    simp [hB, sub_eq_zero, hν] at h
+  simp only [div_zero]
+  simpa [hν, hB] using tendsto_const_nhds.congr fun n =>
+    (contFrac_convs_eq_zero_of_partDen_eq_zero (fun _ _ => rfl) n).symm
 
 /-- DLMF 10.10.1, `J_ν(z)/J_{ν−1}(z) = 1/(2ν z⁻¹ − 1/(2(ν + 1) z⁻¹ − ⋯))`, as the limit of the
 convergents, whenever `J_{ν−1}(z) ≠ 0`. At `z = 0` the partial denominators are the junk value
@@ -182,19 +221,11 @@ theorem tendsto_convs_besselJ {ν z : ℂ} (h : besselJ (ν - 1) z ≠ 0) :
   have hcf : GenContFract.mk (0 : ℂ) (Stream'.Seq.ofStream fun n : ℕ =>
       (⟨if n = 0 then 1 else -1, 2 * (ν + n) / z⟩ : GenContFract.Pair ℂ)) =
         contFrac (fun m => if m = 1 then 1 else -1) (fun m => 2 * (ν - 1 + m) / z) := by
-    rw [contFrac_def]
-    congr
-    funext n
-    simp only [Nat.add_eq_right, Nat.cast_add_one]
-    ring_nf
+    simpa only [Nat.add_eq_right] using
+      bessel_contFrac_eq (fun m => if m = 1 then 1 else -1) ν z
   rw [hcf]
   rcases eq_or_ne z 0 with rfl | hz
-  · have hν : ν = 1 := by
-      by_contra hν
-      simp [besselJ_zero, sub_eq_zero, hν] at h
-    simp only [div_zero]
-    simpa [hν, besselJ_zero] using tendsto_const_nhds.congr fun n =>
-      (contFrac_convs_eq_zero_of_forall_eq_zero (fun _ _ => rfl) n).symm
+  · exact tendsto_convs_bessel_zero besselJ_zero h _
   -- the minimal solution `f(0) = -J_{ν-1}(z)`, `f(n) = J_{ν-1+n}(z)` for `n ≥ 1`
   set g : ℕ → ℂ := fun n => besselJ (ν - 1 + n) z with hg
   set f : ℕ → ℂ := fun n => if n = 0 then -g 0 else g n with hfdef
@@ -205,18 +236,16 @@ theorem tendsto_convs_besselJ {ν z : ℂ} (h : besselJ (ν - 1) z ≠ 0) :
       · simp [hfdef]
       · simp [hfdef, hn1, show n - 1 ≠ 0 by omega]
     rw [hlast]
-    simp only [hfdef, hg, Nat.add_one_ne_zero, ↓reduceIte, show n ≠ 0 by omega,
-      Nat.cast_pred hn, ← add_sub_assoc, Nat.cast_add_one, ← add_assoc, besselJ_add_one_eq _ hz]
-    ring
+    simpa [hfdef, hg, show n ≠ 0 by omega] using
+      (isRecurrenceSolution_besselJ (ν - 1) hz).eq hn
   have hne : ∀ᶠ n : ℕ in atTop, g n ≠ 0 := eventually_besselJ_add_natCast_ne_zero (ν - 1) hz
-  have hratio := (tendsto_add_two_div_of_tendsto_add_one_div hne (by simpa only [hg,
-    Nat.cast_add_one, add_assoc] using tendsto_besselJ_add_natCast_add_one_div (ν - 1) z)).neg
-  rw [mul_zero, neg_zero] at hratio
+  have hratio := (tendsto_besselJ_add_natCast_add_two_div (ν - 1) hz).neg
+  rw [neg_zero] at hratio
   have hmin := hf.isMinimalSolution_of_tendsto_div (fun _ _ => by split_ifs <;> norm_num)
     (by filter_upwards [hne, eventually_ne_atTop 0] with n hn hn0; simpa [hfdef, hn0] using hn)
     (hratio.congr' (by
       filter_upwards [eventually_ne_atTop 0] with n hn
-      simp [hfdef, hn, div_neg]))
+      simp [hfdef, hg, hn, div_neg]))
   simpa [hfdef, hg, div_neg] using (tendsto_convs_of_isMinimalSolution hmin (by simpa [hfdef, hg]
     using h)).2
 
@@ -227,39 +256,25 @@ theorem tendsto_convs_besselI {ν z : ℂ} (h : besselI (ν - 1) z ≠ 0) :
     Tendsto (GenContFract.mk (0 : ℂ) (Stream'.Seq.ofStream fun n : ℕ =>
         (⟨1, 2 * (ν + n) / z⟩ : GenContFract.Pair ℂ))).convs atTop
       (𝓝 (besselI ν z / besselI (ν - 1) z)) := by
-  have hcf : GenContFract.mk (0 : ℂ) (Stream'.Seq.ofStream fun n : ℕ =>
-      (⟨1, 2 * (ν + n) / z⟩ : GenContFract.Pair ℂ)) =
-        contFrac (fun _ => 1) (fun m => 2 * (ν - 1 + m) / z) := by
-    rw [contFrac_def]
-    congr
-    funext n
-    simp only [Nat.cast_add_one]
-    ring_nf
-  rw [hcf]
+  rw [bessel_contFrac_eq (fun _ => 1) ν z]
   rcases eq_or_ne z 0 with rfl | hz
-  · have hν : ν = 1 := by
-      by_contra hν
-      simp [besselI_zero, sub_eq_zero, hν] at h
-    simp only [div_zero]
-    simpa [hν, besselI_zero] using tendsto_const_nhds.congr fun n =>
-      (contFrac_convs_eq_zero_of_forall_eq_zero (fun _ _ => rfl) n).symm
+  · exact tendsto_convs_bessel_zero besselI_zero h _
   -- the minimal solution `f(n) = (-1)ⁿ I_{ν-1+n}(z)`
   set g : ℕ → ℂ := fun n => besselI (ν - 1 + n) z with hg
   set f : ℕ → ℂ := fun n => (-1) ^ n * g n with hfdef
   have hf : IsRecurrenceSolution (fun _ => 1) (fun m => 2 * (ν - 1 + m) / z) f :=
     isRecurrenceSolution_iff.2 fun n hn => by
       obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-      simp only [hfdef, hg, add_tsub_cancel_right, Nat.cast_add_one, ← add_assoc,
-        besselI_add_one_eq _ hz, add_sub_cancel_right, pow_succ]
+      have hrec := (isRecurrenceSolution_besselI (ν - 1) hz).eq (Nat.le_add_left 1 k)
+      simp only [add_tsub_cancel_right] at hrec
+      simp only [hfdef, hg, add_tsub_cancel_right, hrec, pow_succ]
       ring
   have hne : ∀ᶠ n : ℕ in atTop, g n ≠ 0 := eventually_besselI_add_natCast_ne_zero (ν - 1) hz
-  have hratio := tendsto_add_two_div_of_tendsto_add_one_div hne (by simpa only [hg,
-    Nat.cast_add_one, add_assoc] using tendsto_besselI_add_natCast_add_one_div (ν - 1) z)
-  rw [mul_zero] at hratio
+  have hratio := tendsto_besselI_add_natCast_add_two_div (ν - 1) hz
   have hmin := hf.isMinimalSolution_of_tendsto_div (fun _ _ => one_ne_zero)
     (hne.mono fun n hn => mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) hn)
     (hratio.congr fun n => by
-      simp only [hfdef, one_mul, pow_add, neg_one_sq, mul_one]
+      simp only [hfdef, hg, one_mul, pow_add, neg_one_sq, mul_one]
       rw [mul_div_mul_left _ _ (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero))])
   simpa [hfdef, hg, neg_div] using (tendsto_convs_of_isMinimalSolution hmin (by simpa [hfdef, hg]
     using h)).2

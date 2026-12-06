@@ -223,13 +223,24 @@ theorem IsRecurrenceSolution.isMinimalSolution_of_tendsto_div (hf : IsRecurrence
     have h2 := hN (m + 2) (by omega)
     have ha1 : a (m + 1) ≠ 0 := ha (Nat.le_add_left 1 m)
     rw [norm_div, norm_mul, div_le_iff₀ (by positivity)] at hm
-    -- the quotient of consecutive terms is `-aₘ₊₁ f(m) / f(m + 2)`
-    simp only [prod_Icc_succ_top (Nat.le_add_left 1 m), pow_succ, norm_div, norm_mul, norm_pow,
-      norm_neg, norm_one, one_pow, one_mul, mul_one, add_assoc, Nat.reduceAdd]
-    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
-    have hP : 0 ≤ ‖∏ j ∈ Icc 1 m, a j‖ := norm_nonneg _
-    have h1' : 0 ≤ ‖f (m + 1)‖ := norm_nonneg _
-    nlinarith [mul_le_mul_of_nonneg_left hm (mul_nonneg hP h1')]
+    have hratio : 2 / ‖f m‖ ≤ ‖a (m + 1)‖ / ‖f (m + 2)‖ := by
+      rw [div_le_div_iff₀ (norm_pos_iff.2 h0) (norm_pos_iff.2 h2)]
+      linarith
+    -- Each reduction-of-order summand grows in norm by at least a factor of two.
+    have hstep : 2 * ‖(-1) ^ m * (∏ j ∈ Icc 1 m, a j) / (f m * f (m + 1))‖ ≤
+        ‖(-1) ^ (m + 1) * (∏ j ∈ Icc 1 (m + 1), a j) /
+          (f (m + 1) * f (m + 2))‖ := by
+      calc
+        _ = (‖∏ j ∈ Icc 1 m, a j‖ / ‖f (m + 1)‖) * (2 / ‖f m‖) := by
+          simp [norm_div, norm_mul, norm_pow]
+          ring
+        _ ≤ (‖∏ j ∈ Icc 1 m, a j‖ / ‖f (m + 1)‖) *
+            (‖a (m + 1)‖ / ‖f (m + 2)‖) :=
+          mul_le_mul_of_nonneg_left hratio (by positivity)
+        _ = _ := by
+          simp [prod_Icc_succ_top (Nat.le_add_left 1 m), norm_div, norm_mul, norm_pow]
+          ring
+    exact hstep
   · refine norm_pos_iff.2 (div_ne_zero (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero))
       (prod_ne_zero_iff.2 fun j hj => ha (mem_Icc.1 hj).1)) (mul_ne_zero (hN m hm) (hN _ ?_)))
     omega
