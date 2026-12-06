@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Denominator bounds and jet-pairing identities from a cleared Gram inverse
@@ -27,8 +28,6 @@ over a commutative ring `R`, multiplication by `c` clears denominators in both d
 
 ## Main results
 
-* `TauCeti.DualWeylModule.mulVec_mulVec_eq_smul_of_mul_eq_smul`: generic cleared-inverse pullback
-  `A *ᵥ (F *ᵥ w) = c • w` from `A * F = c • 1`.
 * `TauCeti.DualWeylModule.gramMatrix_mul_map_eq_smul`: base change of an integral cleared Gram
   inverse `gramMatrix ℤ N μ * F = c • 1` to any commutative ring `R`.
 * `TauCeti.DualWeylModule.exists_sum_gramMatrix_mulVec_smul_bideterminant_eq_smul`: every
@@ -61,12 +60,6 @@ namespace TauCeti
 namespace DualWeylModule
 
 variable {R : Type*} [CommRing R] {N n : ℕ} {μ : YoungDiagram}
-
-/-- Generic cleared-inverse pullback: if `A * F = c • 1`, then `A *ᵥ (F *ᵥ w) = c • w`. -/
-theorem mulVec_mulVec_eq_smul_of_mul_eq_smul {ι : Type*} [Fintype ι] [DecidableEq ι] {c : R}
-    {A F : Matrix ι ι R} (hAF : A * F = c • 1) (w : ι → R) :
-    A *ᵥ (F *ᵥ w) = c • w := by
-  rw [mulVec_mulVec, hAF, smul_mulVec, one_mulVec]
 
 /-- Base change of an integral cleared Gram inverse `gramMatrix ℤ N μ * F = c • 1` to any
 commutative ring `R`. -/
