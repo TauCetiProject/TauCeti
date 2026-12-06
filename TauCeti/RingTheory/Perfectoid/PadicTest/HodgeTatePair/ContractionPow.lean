@@ -98,18 +98,8 @@ theorem commute_totalExtClass_exteriorScalarEnd
       (TotalExt.mk₀ (exteriorScalarEnd a ha)) := by
   rw [Commute, SemiconjBy, TotalExt.mul_eq_comp, TotalExt.mul_eq_comp]
   exact (contractionCocycle p R).totalExtClass_naturality (contractionCocycle p R)
-    (exteriorScalarEnd a ha) (exteriorScalarEnd a ha) fun {P Q} f ↦
-      AddCommGrpCat.hom_ext (AddMonoidHom.ext fun x ↦ by
-        rw [AddCommGrpCat.hom_comp, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply,
-          AddMonoidHom.comp_apply]
-        have hsmul : ∀ y : ExteriorAlgebra P.GenericRing P.FreeModule,
-            (contractionCocycle p R).component f ((exteriorScalarEnd a ha).app P y) =
-              (exteriorScalarEnd a ha).app Q ((contractionCocycle p R).component f y) :=
-          fun y ↦ by
-            rw [exteriorScalarEnd_app_apply, contractionCocycle_component_apply,
-              contractionCocycle_component_apply, exteriorScalarEnd_app_apply, map_smulₛₗ]
-            exact congrArg (· • _) (ha f)
-        exact hsmul x)
+    (exteriorScalarEnd a ha) (exteriorScalarEnd a ha)
+    (fun f ↦ contractionCocycle_component_exteriorScalarEnd a ha f)
 
 /-- **Natural scalar linearity of `contractionPow`.** Precomposing `contractionPow p R h` with
 scalar multiplication `exteriorScalarEnd a ha` equals postcomposing with `genericScalarEnd a ha`. -/
@@ -146,21 +136,8 @@ theorem scaleModule_comp_contractionPow
         (TotalExt.mk₀ (scaleModule a ha))) (TotalExt.mk₀ (exteriorScalarEnd a ha)) := by
     rw [TotalExt.comp_assoc, TotalExt.mk₀_comp_mk₀]
     exact ((contractionCocycle p R).totalExtClass_naturality (contractionCocycle p R)
-      (scaleModule a ha) (scaleModule a ha ≫ exteriorScalarEnd a ha) fun {P Q} f ↦
-        AddCommGrpCat.hom_ext (AddMonoidHom.ext fun x ↦ by
-          rw [AddCommGrpCat.hom_comp, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply,
-            AddMonoidHom.comp_apply, NatTrans.comp_app, AddCommGrpCat.hom_comp,
-            AddMonoidHom.comp_apply]
-          have hsc : ∀ y : ExteriorAlgebra P.GenericRing P.FreeModule,
-              (contractionCocycle p R).component f ((scaleModule a ha).app P y) =
-                (exteriorScalarEnd a ha).app Q
-                  ((scaleModule a ha).app Q ((contractionCocycle p R).component f y)) :=
-            fun y ↦ by
-              rw [scaleModule_app_apply, contractionCocycle_component_apply,
-                contractionCocycle_component_apply, scaleModule_app_apply,
-                exteriorScalarEnd_app_apply, semilinearContraction_map_smul]
-              exact congrArg (fun r ↦ r • ExteriorAlgebra.map (r • LinearMap.id) _) (ha f)
-          exact hsc x)).symm
+      (scaleModule a ha) (scaleModule a ha ≫ exteriorScalarEnd a ha)
+      (fun f ↦ contractionCocycle_component_scaleModule a ha f)).symm
   have hsπ : TotalExt.comp (TotalExt.mk₀ (scaleModule a ha))
       (TotalExt.mk₀ (exteriorProj p R)) = TotalExt.mk₀ (exteriorProj p R) := by
     rw [TotalExt.mk₀_comp_mk₀, scaleModule_comp_exteriorProj]

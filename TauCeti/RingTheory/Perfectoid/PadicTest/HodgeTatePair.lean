@@ -48,17 +48,21 @@ basis vectors.
   `TauCeti.PadicTest.HodgeTatePair.scaleModule` (`scaleModule_app_apply`,
   `scaleModule_comp_exteriorProj`): natural endomorphisms induced by a natural family of scalars
   `a P : P.GenericRing`.
-* `TauCeti.PadicTest.HodgeTatePair.contractionCocycle` (`contractionCocycle_component_apply`): the
-  contraction 1-cocycle on `exteriorAlg`, packaged as a `TauCeti.FunctorCocycle`.
+* `TauCeti.PadicTest.HodgeTatePair.contractionCocycle` (`contractionCocycle_component_apply`,
+  `contractionCocycle_component_exteriorScalarEnd`, `contractionCocycle_component_scaleModule`):
+  the contraction 1-cocycle on `exteriorAlg`, packaged as a `TauCeti.FunctorCocycle`, together with
+  its compatibility with `exteriorScalarEnd` and `scaleModule`.
 * `TauCeti.PadicTest.HodgeTatePair.existsUnique_hom`: morphisms out of `(S, T ^ r)` are uniquely
   determined by the map of tests and the images of the standard basis vectors `Pi.single i 1`.
 
 ## Provenance
 
-Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
+Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/PadicComparison/HodgeTate/Map.lean` (`New.Variety.HodgeTatePair`,
-`New.Variety.HodgeTatePair.contractionCocycle`, `New.Variety.HodgeTatePair.existsUnique_hom`).
+`New.Variety.HodgeTatePair.contractionCocycle`, `New.Variety.HodgeTatePair.existsUnique_hom`,
+`New.Variety.HodgeTatePair.scaleModule`, `New.Variety.HodgeTatePair.act` generalized to arbitrary
+natural scalar families, and the degree-zero projection used in `contractionPow`).
 -/
 
 public section
@@ -257,9 +261,9 @@ theorem exteriorProj_app_algebraMap (P : HodgeTatePair p R) (r : P.GenericRing) 
 
 /-- `exteriorProj p R` annihilates degree-one generators `ι m`. -/
 theorem exteriorProj_app_ι (P : HodgeTatePair p R) (m : P.FreeModule) :
-    (exteriorProj p R).app P (ι P.GenericRing m) = 0 := by
-  rw [exteriorProj_app_apply, ExteriorAlgebra.algebraMapInv_ι]
-  rfl
+    (exteriorProj p R).app P (ι P.GenericRing m) = (0 : P.GenericRing) := by
+  rw [exteriorProj_app_apply]
+  exact ExteriorAlgebra.algebraMapInv_ι (R := P.GenericRing) m
 
 /-- Multiplication by a natural family of scalars `a P : P.GenericRing` on `genericAddGrp p R`. -/
 noncomputable def genericScalarEnd
@@ -268,12 +272,11 @@ noncomputable def genericScalarEnd
       genericRingMap (c := P.test) f.testHom (a P) = a Q) :
     genericAddGrp p R ⟶ genericAddGrp p R where
   app P := AddCommGrpCat.ofHom (AddMonoidHom.mulLeft (a P))
-  naturality {P Q} f := by
-    have h_nat : ∀ x : P.GenericRing,
-        a Q * genericRingMap (c := P.test) f.testHom x =
-          genericRingMap (c := P.test) f.testHom (a P * x) := fun x ↦ by
-      rw [map_mul, ha f]
-    exact AddCommGrpCat.hom_ext (AddMonoidHom.ext h_nat)
+  naturality {P Q} f := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x : P.GenericRing ↦ by
+    -- `(genericAddGrp p R).obj P` is definitionally `AddCommGrpCat.of P.GenericRing`.
+    have h : a Q * genericRingMap (c := P.test) f.testHom x =
+        genericRingMap (c := P.test) f.testHom (a P * x) := by rw [map_mul, ha f]
+    exact h
 
 @[simp]
 theorem genericScalarEnd_app_apply
@@ -293,15 +296,18 @@ theorem genericScalarEnd_pow
       genericScalarEnd (fun P ↦ a P ^ n) (fun f ↦ by rw [map_pow, ha f]) := by
   induction n with
   | zero =>
-    refine NatTrans.ext (funext fun P ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun x ↦ ?_))
-    have hx : ∀ y : P.GenericRing, y = a P ^ 0 * y := fun y ↦ by rw [pow_zero, one_mul]
-    exact hx x
+    rw [pow_zero, End.one_asHom]
+    refine NatTrans.ext <| funext fun P ↦ AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x ↦ ?_
+    -- `(genericAddGrp p R).obj P` is definitionally `AddCommGrpCat.of P.GenericRing`.
+    have h : ∀ y : P.GenericRing, y = a P ^ 0 * y := fun y ↦ by rw [pow_zero, one_mul]
+    exact h x
   | succ n ih =>
     rw [pow_succ, End.mul_asHom, ih]
-    refine NatTrans.ext (funext fun P ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun x ↦ ?_))
-    have hx : ∀ y : P.GenericRing, a P ^ n * (a P * y) = a P ^ (n + 1) * y := fun y ↦ by
+    refine NatTrans.ext <| funext fun P ↦ AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x ↦ ?_
+    -- `(genericAddGrp p R).obj P` is definitionally `AddCommGrpCat.of P.GenericRing`.
+    have h : ∀ y : P.GenericRing, a P ^ n * (a P * y) = a P ^ (n + 1) * y := fun y ↦ by
       rw [pow_succ, mul_assoc]
-    exact hx x
+    exact h x
 
 /-- Scalar multiplication by a natural family of scalars `a P : P.GenericRing` on
 `exteriorAlg p R`. -/
@@ -311,18 +317,16 @@ noncomputable def exteriorScalarEnd
       genericRingMap (c := P.test) f.testHom (a P) = a Q) :
     exteriorAlg p R ⟶ exteriorAlg p R where
   app P := AddCommGrpCat.ofHom
-    (AddMonoidHom.mk' (fun x : ExteriorAlgebra P.GenericRing P.FreeModule ↦ a P • x)
-      (fun x y ↦ smul_add (a P) x y))
-  naturality {P Q} f := by
-    have h_nat : ∀ x : ExteriorAlgebra P.GenericRing P.FreeModule,
+    (DistribSMul.toAddMonoidHom (ExteriorAlgebra P.GenericRing P.FreeModule) (a P))
+  naturality {P Q} f := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x ↦ by
+    -- `(exteriorAlg p R).obj P` is definitionally `AddCommGrpCat.of (ExteriorAlgebra ...)`.
+    have h : ∀ y : ExteriorAlgebra P.GenericRing P.FreeModule,
         a Q • semilinearMap
-          (LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom) x =
+          (LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom) y =
         semilinearMap
-          (LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom) (a P • x) :=
-      fun x ↦ by
-        rw [semilinearMap_smul]
-        exact congrArg (· • _) (ha f).symm
-    exact AddCommGrpCat.hom_ext (AddMonoidHom.ext h_nat)
+          (LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom) (a P • y) :=
+      fun y ↦ by rw [semilinearMap_smul]; exact congrArg (· • _) (ha f).symm
+    exact h x
 
 @[simp]
 theorem exteriorScalarEnd_app_apply
@@ -344,18 +348,19 @@ noncomputable def scaleModule
     (RingHom.toAddMonoidHom
       (ExteriorAlgebra.map
         (a P • (LinearMap.id : P.FreeModule →ₗ[P.GenericRing] P.FreeModule))).toRingHom)
-  naturality {P Q} f := by
-    have h_nat : ∀ x : ExteriorAlgebra P.GenericRing P.FreeModule,
+  naturality {P Q} f := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x ↦ by
+    -- `(exteriorAlg p R).obj P` is definitionally `AddCommGrpCat.of (ExteriorAlgebra ...)`.
+    have h : ∀ y : ExteriorAlgebra P.GenericRing P.FreeModule,
         ExteriorAlgebra.map (a Q • (LinearMap.id : Q.FreeModule →ₗ[Q.GenericRing] Q.FreeModule))
           (semilinearMap
-            (LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom) x) =
+            (LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom) y) =
         semilinearMap
           (LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom)
           (ExteriorAlgebra.map
-            (a P • (LinearMap.id : P.FreeModule →ₗ[P.GenericRing] P.FreeModule)) x) := fun x ↦ by
+            (a P • (LinearMap.id : P.FreeModule →ₗ[P.GenericRing] P.FreeModule)) y) := fun y ↦ by
       rw [semilinearMap_map_smul]
       exact congrArg (fun r ↦ ExteriorAlgebra.map (r • LinearMap.id) _) (ha f).symm
-    exact AddCommGrpCat.hom_ext (AddMonoidHom.ext h_nat)
+    exact h x
 
 @[simp]
 theorem scaleModule_app_apply
@@ -368,32 +373,32 @@ theorem scaleModule_app_apply
   (rfl)
 
 /-- `exteriorScalarEnd a ha` commutes with the degree-zero projection `exteriorProj`. -/
+@[reassoc]
 theorem exteriorScalarEnd_comp_exteriorProj
     (a : ∀ P : HodgeTatePair p R, P.GenericRing)
     (ha : ∀ {P Q : HodgeTatePair p R} (f : P ⟶ Q),
       genericRingMap (c := P.test) f.testHom (a P) = a Q) :
-    exteriorScalarEnd a ha ≫ exteriorProj p R = exteriorProj p R ≫ genericScalarEnd a ha := by
-  refine NatTrans.ext (funext fun P ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun x ↦ ?_))
-  rw [NatTrans.comp_app, NatTrans.comp_app, AddCommGrpCat.hom_comp, AddCommGrpCat.hom_comp,
-    AddMonoidHom.comp_apply, AddMonoidHom.comp_apply]
-  have hx : ∀ y : ExteriorAlgebra P.GenericRing P.FreeModule,
-      (exteriorProj p R).app P ((exteriorScalarEnd a ha).app P y) =
-        (genericScalarEnd a ha).app P ((exteriorProj p R).app P y) := fun y ↦ by
-    rw [exteriorScalarEnd_app_apply, exteriorProj_app_apply, exteriorProj_app_apply,
-      genericScalarEnd_app_apply, map_smul, smul_eq_mul]
-  exact hx x
+    exteriorScalarEnd a ha ≫ exteriorProj p R = exteriorProj p R ≫ genericScalarEnd a ha :=
+  NatTrans.ext <| funext fun P ↦ AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x ↦ by
+    -- `(exteriorAlg p R).obj P` and `(genericAddGrp p R).obj P` are definitionally
+    -- `AddCommGrpCat.of (ExteriorAlgebra P.GenericRing P.FreeModule)` and `P.GenericRing`.
+    have h : ∀ y : ExteriorAlgebra P.GenericRing P.FreeModule,
+        ExteriorAlgebra.algebraMapInv (a P • y) = a P * ExteriorAlgebra.algebraMapInv y :=
+      fun y ↦ by rw [map_smul, smul_eq_mul]
+    exact h x
 
 /-- `scaleModule a ha` fixes the degree-zero projection `exteriorProj`. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem scaleModule_comp_exteriorProj
     (a : ∀ P : HodgeTatePair p R, P.GenericRing)
     (ha : ∀ {P Q : HodgeTatePair p R} (f : P ⟶ Q),
       genericRingMap (c := P.test) f.testHom (a P) = a Q) :
-    scaleModule a ha ≫ exteriorProj p R = exteriorProj p R := by
-  refine NatTrans.ext (funext fun P ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun x ↦ ?_))
-  rw [NatTrans.comp_app, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply]
-  exact algebraMapInv_map
-    (a P • (LinearMap.id : P.FreeModule →ₗ[P.GenericRing] P.FreeModule)) x
+    scaleModule a ha ≫ exteriorProj p R = exteriorProj p R :=
+  NatTrans.ext <| funext fun P ↦ AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x ↦ by
+    -- `(exteriorAlg p R).obj P` and `(genericAddGrp p R).obj P` are definitionally
+    -- `AddCommGrpCat.of (ExteriorAlgebra P.GenericRing P.FreeModule)` and `P.GenericRing`.
+    exact algebraMapInv_map
+      (a P • (LinearMap.id : P.FreeModule →ₗ[P.GenericRing] P.FreeModule)) x
 
 /-- The contraction 1-cocycle on `exteriorAlg p R`, sending `f : P ⟶ Q` to
 `ExteriorAlgebra.semilinearContraction f.modHom`. -/
@@ -409,6 +414,46 @@ theorem contractionCocycle_component_apply (p : ℕ) [Fact p.Prime] (R : Type u)
     {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : ExteriorAlgebra P.GenericRing P.FreeModule) :
     (contractionCocycle p R).component f x = semilinearContraction f.modHom x :=
   (rfl)
+
+/-- Scalar multiplication `exteriorScalarEnd a ha` commutes with each component of
+`contractionCocycle p R`. -/
+@[reassoc]
+theorem contractionCocycle_component_exteriorScalarEnd
+    (a : ∀ P : HodgeTatePair p R, P.GenericRing)
+    (ha : ∀ {P Q : HodgeTatePair p R} (f : P ⟶ Q),
+      genericRingMap (c := P.test) f.testHom (a P) = a Q)
+    {P Q : HodgeTatePair p R} (f : P ⟶ Q) :
+    (exteriorScalarEnd a ha).app P ≫ (contractionCocycle p R).component f =
+      (contractionCocycle p R).component f ≫ (exteriorScalarEnd a ha).app Q :=
+  AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x ↦ by
+    -- `(exteriorAlg p R).obj P` is definitionally `AddCommGrpCat.of (ExteriorAlgebra ...)`.
+    have h : ∀ y : ExteriorAlgebra P.GenericRing P.FreeModule,
+        semilinearContraction f.modHom (a P • y) = a Q • semilinearContraction f.modHom y :=
+      fun y ↦ by rw [map_smulₛₗ]; exact congrArg (· • _) (ha f)
+    exact h x
+
+/-- Precomposing a component of `contractionCocycle p R` with `scaleModule a ha` equals
+postcomposing with `scaleModule a ha ≫ exteriorScalarEnd a ha`. -/
+@[reassoc]
+theorem contractionCocycle_component_scaleModule
+    (a : ∀ P : HodgeTatePair p R, P.GenericRing)
+    (ha : ∀ {P Q : HodgeTatePair p R} (f : P ⟶ Q),
+      genericRingMap (c := P.test) f.testHom (a P) = a Q)
+    {P Q : HodgeTatePair p R} (f : P ⟶ Q) :
+    (scaleModule a ha).app P ≫ (contractionCocycle p R).component f =
+      (contractionCocycle p R).component f ≫ (scaleModule a ha ≫ exteriorScalarEnd a ha).app Q :=
+  AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x ↦ by
+    -- `(exteriorAlg p R).obj P` is definitionally `AddCommGrpCat.of (ExteriorAlgebra ...)`.
+    have h : ∀ y : ExteriorAlgebra P.GenericRing P.FreeModule,
+        semilinearContraction f.modHom
+            (ExteriorAlgebra.map
+              (a P • (LinearMap.id : P.FreeModule →ₗ[P.GenericRing] P.FreeModule)) y) =
+          a Q • ExteriorAlgebra.map
+            (a Q • (LinearMap.id : Q.FreeModule →ₗ[Q.GenericRing] Q.FreeModule))
+            (semilinearContraction f.modHom y) := fun y ↦ by
+      rw [semilinearContraction_map_smul]
+      exact congrArg (fun r ↦ r • ExteriorAlgebra.map (r • LinearMap.id) _) (ha f)
+    exact h x
 
 /-- **Universal property of morphisms out of a Hodge–Tate pair.** A morphism `P ⟶ Q` is uniquely
 determined by its test map `f : P.test ⟶ Q.test` and the images `v i : Q.GenericRing × Q.FreeModule`
