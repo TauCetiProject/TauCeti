@@ -308,13 +308,9 @@ private theorem constLeftInverse_fiberwiseCellComparison [LocallyCompactSpace P]
           (continuousOn_symm_const φ hdisc))
         (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _) z) = z := by
   refine fiberwiseCellAttachment_induction _ (fun x ↦ ?_) (fun i x ↦ ?_) z
-  · rw [fiberwiseCellComparison_fiberwiseCellAttachmentIncl, constLeftInverse_apply]
-    have hx : (x.2 : {x : M | f x ≤ c + ε}) =
-        morseCellComparison φ k hk hε hdisc hf (morseCellAttachmentIncl φ k hk hε hdisc hf
-          ⟨x.2.val.val, x.2.property⟩) :=
-      Subtype.ext (coe_morseCellComparison_morseCellAttachmentIncl φ k hk hdisc hf hε
-        ⟨x.2.val.val, x.2.property⟩).symm
-    rw [hx, hg, morseCellAttachmentToConst_morseCellAttachmentIncl]
+  · rw [fiberwiseCellComparison_fiberwiseCellAttachmentIncl, constLeftInverse_apply,
+      apply_eq_morseCellAttachmentIncl_of_leftInverse hg x.2.val x.2.property,
+      morseCellAttachmentToConst_morseCellAttachmentIncl]
     exact congrArg _ (Prod.ext rfl (Subtype.ext (Subtype.ext
       (coe_coe_sublevelInclusionHomeomorph_apply f _ _))))
   · rw [fiberwiseCellComparison_fiberwiseCellAttachmentCell, constLeftInverse_apply]

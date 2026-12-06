@@ -455,7 +455,6 @@ theorem morseCellAttachmentCell_comp_morseCellComparison (hε : 0 ≤ ε) (i : �
   morseCellAttachmentCell_desc _ _ _ _ _ _ _ _ _ _
 
 /-- The comparison map sends a point of the lower sublevel to itself. -/
-@[simp]
 theorem coe_morseCellComparison_morseCellAttachmentIncl (hε : 0 ≤ ε) (x : {x | f x ≤ c - ε}) :
     (morseCellComparison φ k hk hε hdisc hf (morseCellAttachmentIncl φ k hk hε hdisc hf x) : M) =
       x := by
@@ -479,6 +478,30 @@ theorem coe_morseCellComparison_morseCellAttachmentCell (hε : 0 ≤ ε) (i : ι
         M) = (φ i).morseCellMap (hk i) ε w.down := by
   rw [← ConcreteCategory.comp_apply, morseCellAttachmentCell_comp_morseCellComparison,
     OpenPartialHomeomorph.coe_morseCharacteristicMap_apply]
+
+variable {φ k hk hdisc hf} in
+/-- A left inverse `g` of the comparison map sends a point `x` of `M_{c+ε}` that lies in the lower
+sublevel `M_{c-ε}` to that point of the attachment. -/
+theorem apply_eq_morseCellAttachmentIncl_of_leftInverse {hε : 0 ≤ ε}
+    {g : {x | f x ≤ c + ε} → morseCellAttachment φ k hk hε hdisc hf}
+    (hg : LeftInverse g (morseCellComparison φ k hk hε hdisc hf)) (x : {x | f x ≤ c + ε})
+    (hx : f x ≤ c - ε) : g x = morseCellAttachmentIncl φ k hk hε hdisc hf ⟨x, hx⟩ := by
+  rw [← hg (morseCellAttachmentIncl φ k hk hε hdisc hf ⟨x, hx⟩),
+    morseCellComparison_morseCellAttachmentIncl]
+  exact congrArg g (Subtype.ext (coe_sublevelInclusion_apply f _ ⟨x, hx⟩).symm)
+
+variable {φ k hk hdisc hf} in
+/-- A left inverse `g` of the comparison map sends the point `φ i⁻¹(√ε • (w, 0))` of `M_{c+ε}` to
+the point `w` of the cell of the chart `φ i`. -/
+theorem apply_eq_morseCellAttachmentCell_of_leftInverse {hε : 0 ≤ ε}
+    {g : {x | f x ≤ c + ε} → morseCellAttachment φ k hk hε hdisc hf}
+    (hg : LeftInverse g (morseCellComparison φ k hk hε hdisc hf)) (i : ι)
+    (w : TopCat.disk.{u} (k i)) (x : {x | f x ≤ c + ε})
+    (hx : (x : M) = (φ i).morseCellMap (hk i) ε w.down) :
+    g x = morseCellAttachmentCell φ k hk hε hdisc hf i w := by
+  rw [← hg (morseCellAttachmentCell φ k hk hε hdisc hf i w)]
+  exact congrArg g
+    (Subtype.ext (hx.trans (coe_morseCellComparison_morseCellAttachmentCell ..).symm))
 
 section Iso
 
