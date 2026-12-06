@@ -64,5 +64,7 @@ theorem AddMonoidHom.bijective_of_two_triangles {K P I W B : Type*} [AddMonoid K
         map_zero]
     obtain ⟨x, hx⟩ := (hfd (r - b w)).mp hdr
     refine ⟨x, ?_⟩
-    rw [AddMonoidHom.comp_apply, hx, ← add_zero (c (r - b w)), ← hbc.apply_apply_eq_zero w,
-      ← map_add, sub_add_cancel]
+    calc (c.comp f) x = c (f x) := rfl
+      _ = c (r - b w) := by rw [hx]
+      _ = c (r - b w) + c (b w) := by rw [hbc.apply_apply_eq_zero w, add_zero]
+      _ = c r := by rw [← map_add, sub_add_cancel]
