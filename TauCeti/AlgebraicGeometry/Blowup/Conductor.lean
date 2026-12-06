@@ -58,7 +58,7 @@ theorem conductor_toSpecCoeff_eq_of_isIso_affineBlowupι {R : Type u} [CommRing 
     MorphismProperty.of_isPullback hpb inferInstance
   have h := Scheme.Hom.conductor_eq_comap_of_isPullback hpb
   rw [Scheme.IdealSheafData.comap_id] at h
-  exact h.symm.trans Scheme.Hom.conductor_SpecAlgebraMap
+  exact h.symm.trans Scheme.Hom.conductor_Spec_algebraMap
 
 end Ideal
 
