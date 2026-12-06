@@ -115,6 +115,13 @@ theorem acousticalForm_apply_mk_one_self (Y : V) :
     h.acousticalForm c v (1, Y) (1, Y) = -c ^ 2 + h (Y - v) (Y - v) := by
   simp
 
+/-- **The sound cone.** The vector `(1, Y)`, that is `∂ₜ + Y`, is null for the acoustical form
+exactly when `h (Y - v) (Y - v) = c²`, that is `|Y - v|_h = |c|`. -/
+theorem isNull_acousticalForm_mk_one_iff [Nontrivial R] (Y : V) :
+    (h.acousticalForm c v).IsNull (1, Y) ↔ h (Y - v) (Y - v) = c ^ 2 := by
+  rw [isNull_iff, acousticalForm_apply_mk_one_self, neg_add_eq_zero, eq_comm]
+  simp
+
 /-- The acoustical form restricts to the spatial form `h` on the spatial factor `0 × V`. -/
 @[simp]
 theorem compl₁₂_inr_acousticalForm :
@@ -221,9 +228,9 @@ theorem acousticalForm_toDual_symm_fst (hh : h.Nondegenerate) (hc : c ≠ 0) :
 
 end Field
 
-section LinearOrder
+section PartialOrder
 
-variable {R V : Type*} [CommRing R] [LinearOrder R] [AddCommGroup V] [Module R V]
+variable {R V : Type*} [CommRing R] [PartialOrder R] [AddCommGroup V] [Module R V]
   {h : LinearMap.BilinForm R V} {c : R} {v : V}
 
 /-- **The spatial factor is spacelike.** For positive definite `h`, every vector of `ker dt`,
@@ -235,13 +242,7 @@ theorem isSpacelike_acousticalForm_of_mem_ker_fst (hpos : h.toQuadraticMap.PosDe
   · exact isSpacelike_iff.mpr (Or.inr (Prod.ext h1 h2))
   · exact isSpacelike_iff.mpr (Or.inl (by simpa [h1] using hpos p.2 h2))
 
-/-- **Causal vectors have nonzero time component.** For positive definite `h`, a causal vector of
-the acoustical form is transverse to the slices: `dt(p) ≠ 0`. -/
-theorem fst_ne_zero_of_isCausal_acousticalForm (hpos : h.toQuadraticMap.PosDef) {p : R × V}
-    (hp : (h.acousticalForm c v).IsCausal p) : p.1 ≠ 0 := fun h1 ↦
-  hp.not_isSpacelike (isSpacelike_acousticalForm_of_mem_ker_fst hpos h1)
-
-variable [IsStrictOrderedRing R]
+variable [IsOrderedAddMonoid R]
 
 /-- **The open sound cone.** The vector `(1, Y)`, that is `∂ₜ + Y`, is timelike for the acoustical
 form exactly when `h (Y - v) (Y - v) < c²`, that is `|Y - v|_h < |c|`. -/
@@ -249,32 +250,38 @@ theorem isTimelike_acousticalForm_mk_one_iff (Y : V) :
     (h.acousticalForm c v).IsTimelike (1, Y) ↔ h (Y - v) (Y - v) < c ^ 2 := by
   rw [isTimelike_iff, acousticalForm_apply_mk_one_self, neg_add_lt_iff_lt_add, add_zero]
 
-/-- **The sound cone.** The vector `(1, Y)`, that is `∂ₜ + Y`, is null for the acoustical form
-exactly when `h (Y - v) (Y - v) = c²`, that is `|Y - v|_h = |c|`. -/
-theorem isNull_acousticalForm_mk_one_iff (Y : V) :
-    (h.acousticalForm c v).IsNull (1, Y) ↔ h (Y - v) (Y - v) = c ^ 2 := by
-  rw [isNull_iff, acousticalForm_apply_mk_one_self, neg_add_eq_zero, eq_comm]
-  simp
-
-/-- **The closed sound cone.** The vector `(1, Y)`, that is `∂ₜ + Y`, is causal for the acoustical
-form exactly when `h (Y - v) (Y - v) ≤ c²`, that is `|Y - v|_h ≤ |c|`. -/
-theorem isCausal_acousticalForm_mk_one_iff (Y : V) :
-    (h.acousticalForm c v).IsCausal (1, Y) ↔ h (Y - v) (Y - v) ≤ c ^ 2 := by
-  rw [isCausal_iff, acousticalForm_apply_mk_one_self, neg_add_nonpos_iff]
-  simp
-
-/-- **`B` orients time.** The material direction `B = (1, v)` is timelike for the acoustical form
-exactly when `c ≠ 0`. -/
-theorem isTimelike_acousticalForm_mk_one_self_iff :
-    (h.acousticalForm c v).IsTimelike (1, v) ↔ c ≠ 0 := by
-  simp [isTimelike_acousticalForm_mk_one_iff, sq_pos_iff]
-
 /-- **Subsonic flow.** The coordinate direction `∂ₜ = (1, 0)` is timelike for the acoustical form
 exactly when the flow is subsonic, `h v v < c²`. In a supersonic flow `B = (1, v)` is timelike
 while `∂ₜ` is not. -/
 theorem isTimelike_acousticalForm_mk_one_zero_iff :
     (h.acousticalForm c v).IsTimelike (1, 0) ↔ h v v < c ^ 2 := by
   simp [isTimelike_acousticalForm_mk_one_iff]
+
+end PartialOrder
+
+section LinearOrder
+
+variable {R V : Type*} [CommRing R] [LinearOrder R] [AddCommGroup V] [Module R V]
+  {h : LinearMap.BilinForm R V} {c : R} {v : V}
+
+/-- **Causal vectors have nonzero time component.** For positive definite `h`, a causal vector of
+the acoustical form is transverse to the slices: `dt(p) ≠ 0`. -/
+theorem fst_ne_zero_of_isCausal_acousticalForm (hpos : h.toQuadraticMap.PosDef) {p : R × V}
+    (hp : (h.acousticalForm c v).IsCausal p) : p.1 ≠ 0 := fun h1 ↦
+  hp.not_isSpacelike (isSpacelike_acousticalForm_of_mem_ker_fst hpos h1)
+
+/-- **The closed sound cone.** The vector `(1, Y)`, that is `∂ₜ + Y`, is causal for the acoustical
+form exactly when `h (Y - v) (Y - v) ≤ c²`, that is `|Y - v|_h ≤ |c|`. -/
+theorem isCausal_acousticalForm_mk_one_iff [IsOrderedAddMonoid R] [Nontrivial R] (Y : V) :
+    (h.acousticalForm c v).IsCausal (1, Y) ↔ h (Y - v) (Y - v) ≤ c ^ 2 := by
+  rw [isCausal_iff, acousticalForm_apply_mk_one_self, neg_add_nonpos_iff]
+  simp
+
+/-- **`B` orients time.** The material direction `B = (1, v)` is timelike for the acoustical form
+exactly when `c ≠ 0`. -/
+theorem isTimelike_acousticalForm_mk_one_self_iff [IsStrictOrderedRing R] :
+    (h.acousticalForm c v).IsTimelike (1, v) ↔ c ≠ 0 := by
+  simp [isTimelike_acousticalForm_mk_one_iff, sq_pos_iff]
 
 end LinearOrder
 
