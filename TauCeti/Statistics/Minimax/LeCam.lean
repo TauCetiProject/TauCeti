@@ -43,6 +43,8 @@ total variation. The events need not be measurable: their measurable hulls take 
 * `TauCeti.minimaxRisk_ge_of_tvDist`: for a data generating kernel `P : Kernel Θ X`, a map
   `g : Θ → Y` with `2 s ≤ d (g θ₀) (g θ₁)` and `0 ≤ s`, Mathlib's `minimaxRisk` under the squared
   distance loss is at least `s² (1 - tvDist (P θ₀) (P θ₁) / 2) / 2`.
+* `TauCeti.minimaxRisk_ge_of_klDiv`: its Kullback–Leibler form: if `klDiv (P θ₀) (P θ₁) ≤ α`
+  with `0 ≤ α`, then `minimaxRisk` is at least `s² max (exp (-α) / 4) ((1 - √(α / 2)) / 2)`.
 
 ## References
 
