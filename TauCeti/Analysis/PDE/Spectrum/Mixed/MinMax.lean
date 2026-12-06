@@ -344,7 +344,8 @@ private theorem exists_hilbertBasis_nat_monotone :
 missing `Ω`, there is an orthonormal basis `(eₖ)` of `L²(Ω)` such that `eₖ` is the value of some
 `uₖ ∈ H¹_Γ(Ω)` with `a(uₖ, v) = λₖ(Γ) ⟪uₖ, v⟫_{L²}` for every `v ∈ H¹_Γ(Ω)`, where `λₖ(Γ)` is the
 min–max eigenvalue `TauCeti.PDE.mixedEigenvalue`. In this basis the solution operator `S` of the
-shifted mixed problem is diagonal, `S f = ∑ₖ (λₖ(Γ) + ω)⁻¹ ⟪eₖ, f⟫ eₖ`. -/
+shifted mixed problem is diagonal, `S eₖ = (λₖ(Γ) + ω)⁻¹ eₖ`, so
+`S f = ∑ₖ (λₖ(Γ) + ω)⁻¹ ⟪eₖ, f⟫ eₖ`. -/
 theorem exists_hilbertBasis_mixedEigenvalue :
     ∃ (basis : HilbertBasis ℕ ℝ (Lp ℝ 2 (mu.restrict Omega)))
       (u : ℕ → W1pVanishingOn mu Omega 2 Γ),
@@ -353,6 +354,8 @@ theorem exists_hilbertBasis_mixedEigenvalue :
         energyFormH1 a b c (u k : W1p mu Omega 2) (v : W1p mu Omega 2) =
           mixedEigenvalue mu Omega Γ a b c k *
             ⟪W1p.value (u k : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ) ∧
+      (∀ k, mixedSolutionOperator hcoeff Γ hB (basis k) =
+        (mixedEigenvalue mu Omega Γ a b c k + omega)⁻¹ • basis k) ∧
       ∀ f : Lp ℝ 2 (mu.restrict Omega),
         HasSum (fun k ↦ (mixedEigenvalue mu Omega Γ a b c k + omega)⁻¹ • basis.repr f k • basis k)
           (mixedSolutionOperator hcoeff Γ hB f) := by
@@ -360,7 +363,6 @@ theorem exists_hilbertBasis_mixedEigenvalue :
     exists_hilbertBasis_nat_monotone hcoeff hB hΓ hsymm hK hOmega
   have hk := mixedEigenvalue_eq_of_hilbertBasis hcoeff hsymm
     (neg_mul_norm_sq_le_energyFormH1 hcoeff hB) basis hmono hvalue heq
-  refine ⟨basis, u, hvalue, fun k v ↦ by rw [hk, heq], fun f ↦ ?_⟩
   -- Each basis vector is an eigenvector of `S` with eigenvalue `(λₖ + ω)⁻¹`.
   have hS (k : ℕ) : mixedSolutionOperator hcoeff Γ hB (basis k) =
       (mixedEigenvalue mu Omega Γ a b c k + omega)⁻¹ • basis k := by
@@ -379,7 +381,8 @@ theorem exists_hilbertBasis_mixedEigenvalue :
         hvalue]
       field_simp
     · rw [Submodule.coe_smul, map_smul, hvalue]
-  exact (mixedSolutionOperator hcoeff Γ hB).hasSum_smul_repr_of_apply_eq_smul basis _ hS f
+  exact ⟨basis, u, hvalue, fun k v ↦ by rw [hk, heq], hS,
+    (mixedSolutionOperator hcoeff Γ hB).hasSum_smul_repr_of_apply_eq_smul basis _ hS⟩
 
 /-- **The min–max principle is attained.** For a symmetric energy form, coercive on `H¹_Γ(Ω)`
 after a shift, on a nonempty domain with the Rellich property and for `Γ` missing `Ω`, `λₖ(Γ)` is
