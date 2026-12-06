@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.DoubleCoset.Mass
 public import TauCeti.RepresentationTheory.LevelForms.Basic
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.RepresentationTheory.Character.Basic
+import TauCeti.RepresentationTheory.LevelForms.Free
 
 /-!
 # Dimensions of spaces of level forms
@@ -199,12 +200,7 @@ private theorem finrank_invariants_of_mackeySubgroup_eq_bot {g : G}
     (h : mackeySubgroup g J Γ = ⊥) :
     finrank K (invariants (ρ.comp (MonoidHom.op ((mackeySubgroup g⁻¹ Γ J).subgroupOf J).subtype))) =
       finrank K M := by
-  have hS : (mackeySubgroup g⁻¹ Γ J).subgroupOf J = ⊥ := Subgroup.card_eq_one.mp (by
-    rw [natCard_mackeySubgroup_inv_subgroupOf, h, Subgroup.card_bot])
-  rw [show invariants (ρ.comp (MonoidHom.op ((mackeySubgroup g⁻¹ Γ J).subgroupOf J).subtype)) = ⊤
-    from eq_top_iff.mpr fun m _ u ↦ by
-      have hu : (u.unop : J) = 1 := Subgroup.mem_bot.mp (hS ▸ u.unop.property)
-      simp [hu], finrank_top]
+  rw [ρ.invariants_mackeySubgroup_inv_subgroupOf_eq_top Γ h, finrank_top]
 
 /-- **The dimension of the level forms with trivial stabilisers.** If `Γ ∩ g J g⁻¹` is trivial
 for every `g` and there are finitely many classes, `dim S_Γ(J, M) = #(Γ \ G / J) · dim M`. No
