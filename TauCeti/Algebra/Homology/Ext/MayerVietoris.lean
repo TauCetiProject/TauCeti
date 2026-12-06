@@ -95,17 +95,13 @@ theorem exists_gluing_of_mayerVietoris_shortExact {D A B E F : 𝒜} {i₁ : D �
     (hcompat : (Ext.mk₀ i₁).comp x₁ (zero_add d) = (Ext.mk₀ i₂).comp x₂ (zero_add d)) :
     ∃ z : Ext.{t} E F d, (Ext.mk₀ j₁).comp z (zero_add d) = x₁ ∧
       (Ext.mk₀ j₂).comp z (zero_add d) = x₂ := by
-  let x : Ext.{t} (A ⊞ B) F d :=
-    (Ext.mk₀ biprod.fst).comp x₁ (zero_add d) + (Ext.mk₀ biprod.snd).comp x₂ (zero_add d)
+  let x : Ext.{t} (A ⊞ B) F d := Ext.biprodAddEquiv.symm (x₁, x₂)
   have hfx : (Ext.mk₀ sq.shortComplex.f).comp x (zero_add d) = 0 := by
-    simp [x, Ext.comp_add, hcompat]
+    simp [x, Ext.biprodAddEquiv_symm_apply, Ext.comp_add, hcompat]
   obtain ⟨z, hz⟩ := Ext.contravariant_sequence_exact₂ hS F x hfx
-  have h1 := congrArg (fun u ↦ (Ext.mk₀ biprod.inl).comp u (zero_add d)) hz
-  have h2 := congrArg (fun u ↦ (Ext.mk₀ biprod.inr).comp u (zero_add d)) hz
-  simp only [x, Ext.comp_add, CommSq.shortComplex_g, Ext.mk₀_comp_mk₀_assoc, biprod.inl_desc,
-    biprod.inr_desc, biprod.inl_fst, biprod.inl_snd, biprod.inr_fst, biprod.inr_snd,
-    Ext.mk₀_id_comp, Ext.mk₀_zero, Ext.zero_comp, add_zero, zero_add] at h1 h2
-  exact ⟨z, h1, h2⟩
+  have h := congrArg Ext.biprodAddEquiv hz
+  rw [AddEquiv.apply_symm_apply, Prod.ext_iff] at h
+  exact ⟨z, by simpa [CommSq.shortComplex_g] using h⟩
 
 end Step
 
