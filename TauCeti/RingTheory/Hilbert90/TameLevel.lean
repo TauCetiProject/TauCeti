@@ -148,7 +148,9 @@ theorem isTameAtLevel_restrictEqLocus {θ ρ : R →+* R} (hρρ : ρ.comp ρ = 
     {mF : θ.eqLocus (RingHom.id R)} (hρm : ρ mF = mF) :
     IsTameAtLevel (ρ.restrictEqLocus h_comm) 2 mF := by
   have hr_sq : ρ.restrictEqLocus h_comm ^ 2 = 1 :=
-    RingHom.ext fun x ↦ Subtype.ext (by simpa [sq] using RingHom.congr_fun hρρ x)
+    RingHom.ext fun x ↦ Subtype.ext (by
+      rw [RingHom.coe_restrictEqLocus_pow]
+      simpa [sq] using RingHom.congr_fun hρρ x)
   exact .of_sq_eq_one_of_isUnit_sub (x := ⟨γ, hγ⟩) hr_sq
     (.of_map (θ.eqLocus (RingHom.id R)).subtype _ (by simpa using hγ_unit))
     (Subtype.ext (by simp [hρm]))

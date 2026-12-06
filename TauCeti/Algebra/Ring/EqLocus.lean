@@ -25,8 +25,8 @@ infrastructure for the fixed subring `σ.eqLocus (RingHom.id R)`:
   retraction when `∑ i ∈ range p, (σ ^ i) e = 1`.
 * `TauCeti.dvd_eqLocus_of_coe_dvd`: divisibility between `σ`-fixed elements descends to
   `σ.eqLocus (RingHom.id R)` when `σ ^ p = 1` and `∑ i ∈ range p, (σ ^ i) e = 1`.
-* `RingHom.restrictEqLocus`, `RingHom.coe_restrictEqLocus`: restriction of a commuting ring
-  endomorphism `ρ` to `θ.eqLocus (RingHom.id R)`.
+* `RingHom.restrictEqLocus`, `RingHom.coe_restrictEqLocus`, `RingHom.coe_restrictEqLocus_pow`:
+  restriction of a commuting ring endomorphism `ρ` to `θ.eqLocus (RingHom.id R)` and its powers.
 -/
 
 public section
@@ -111,5 +111,19 @@ theorem coe_restrictEqLocus {R : Type*} [Ring R] (ρ : R →+* R) {θ : R →+* 
     (h_comm : θ.comp ρ = ρ.comp θ) (x : θ.eqLocus (RingHom.id R)) :
     (ρ.restrictEqLocus h_comm x : R) = ρ x :=
   RingHom.coe_restrict_apply _ _ _ _ x
+
+/-- Coercion of `(ρ.restrictEqLocus h_comm)^[n] x` to `R` is `ρ^[n] x`. -/
+@[simp]
+theorem coe_restrictEqLocus_iterate {R : Type*} [Ring R] (ρ : R →+* R) {θ : R →+* R}
+    (h_comm : θ.comp ρ = ρ.comp θ) (n : ℕ) (x : θ.eqLocus (RingHom.id R)) :
+    (((ρ.restrictEqLocus h_comm)^[n] x : θ.eqLocus (RingHom.id R)) : R) = ρ^[n] x :=
+  Function.Semiconj.iterate_right (fun y ↦ coe_restrictEqLocus ρ h_comm y) n x
+
+/-- Coercion of `((ρ.restrictEqLocus h_comm) ^ n) x` to `R` is `(ρ ^ n) x`. -/
+theorem coe_restrictEqLocus_pow {R : Type*} [Ring R] (ρ : R →+* R) {θ : R →+* R}
+    (h_comm : θ.comp ρ = ρ.comp θ) (n : ℕ) (x : θ.eqLocus (RingHom.id R)) :
+    (((ρ.restrictEqLocus h_comm) ^ n) x : R) = (ρ ^ n) x := by
+  rw [RingHom.coe_pow, RingHom.coe_pow]
+  exact coe_restrictEqLocus_iterate ρ h_comm n x
 
 end RingHom

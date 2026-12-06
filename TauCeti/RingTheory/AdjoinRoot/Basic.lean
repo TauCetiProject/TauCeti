@@ -57,7 +57,8 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   a Bézout relation `a * f + w * v = 1` makes `mk f w` and `mk f v` inverses in `AdjoinRoot f`
   (in particular `mk f w` inverts `1 + of f m * root f` when `v = 1 + m • X`).
 * `AdjoinRoot.liftMap`: the endomorphism of `AdjoinRoot f` acting by `σ` on scalars and sending
-  `root f` to `mk f r` when `f ∣ (f.map σ).comp r`.
+  `root f` to `mk f r` when `f ∣ (f.map σ).comp r`, specializing to `AdjoinRoot.map` at `r = X`
+  (`AdjoinRoot.liftMap_X`).
 * `Irreducible.orderOf_eq_orderOf_root`: over a field, every root of an irreducible polynomial `p`
   in a nontrivial commutative algebra has the multiplicative order of `AdjoinRoot.root p`.
 * `AdjoinRoot.root_X_pow_sub_one_pow`: the class of `X` in `R[X]/(X ^ n - 1)` is an `n`th root of
@@ -333,6 +334,12 @@ theorem liftMap_mk {σ : R →+* R} {f r : R[X]} (hf : f ∣ (f.map σ).comp r) 
       (mk f).comp ((Polynomial.eval₂RingHom Polynomial.C r).comp (Polynomial.mapRingHom σ)) :=
     Polynomial.ringHom_ext (fun x ↦ by simp [mk_C]) (by simp [mk_X])
   exact RingHom.congr_fun h q
+
+/-- Specializing `liftMap` to `r = X` recovers `AdjoinRoot.map`. -/
+@[simp]
+theorem liftMap_X {σ : R →+* R} {f : R[X]} (hf : f ∣ (f.map σ).comp X) :
+    liftMap hf = map σ f f (by simpa [Polynomial.comp_X] using hf) :=
+  ringHom_ext (RingHom.ext fun x ↦ by simp) (by simp)
 
 /-- The class of `X` in `R[X]/(X ^ n - 1)` is an `n`th root of unity. -/
 @[simp]

@@ -34,6 +34,9 @@ satisfying `star B * (1 + m • B) = -B`.
 * `TauCeti.TameHilbert90.exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq`: constructs
   `z, z' : O[X]` whose congruence factors are inverse in `AdjoinRoot Q` and whose twisted norm
   splits `1 + of Q m * root Q` along `AdjoinRoot.liftMap hQ_dvd`.
+* `TauCeti.TameHilbert90.algHomEquiv_symm_liftMap_starRingEnd_neg_mul`: evaluating at a root `B`
+  of `Q` satisfying `star B * (1 + m • B) = -B` intertwines `AdjoinRoot.liftMap hQ_dvd` with
+  `star`.
 * `TauCeti.TameHilbert90.exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm`: evaluates the
   resulting polynomials at any root `B` of `Q` in an `O`-algebra `A` with compatible `star`,
   yielding `IsRootQuotient`.
@@ -135,6 +138,26 @@ theorem exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq {O : Type*} [CommRing
       (fun q ↦ (AdjoinRoot.map_mk (by rw [hQτ]) q).symm) p (1 + m • z)).symm
   exact ⟨z, z', by rw [map_mul, ← hu'_eq, ← hu_eq, Units.inv_mul], by rwa [← hg_eq]⟩
 
+/-- Evaluating at a root `B` of `Q` satisfying `star B * (1 + m • B) = -B` intertwines the
+skew-Cayley lift `AdjoinRoot.liftMap hQ_dvd` with `star`. -/
+theorem algHomEquiv_symm_liftMap_starRingEnd_neg_mul {O A : Type*} [CommRing O] [StarRing O]
+    [Ring A] [StarRing A] [Algebra O A] [StarModule O A] {m : O} {Q a w : O[X]}
+    (hw : a * Q + w * (1 + m • X) = 1)
+    (hQ_dvd : Q ∣ (Q.map (starRingEnd O)).comp (-(X * w)))
+    {B : A} (hB : aeval B Q = 0) (hB_rel : star B * (1 + m • B) = -B) (x : AdjoinRoot Q) :
+    (AdjoinRoot.algHomEquiv A Q).symm ⟨B, hB⟩ (AdjoinRoot.liftMap hQ_dvd x) =
+      star ((AdjoinRoot.algHomEquiv A Q).symm ⟨B, hB⟩ x) := by
+  obtain ⟨q, rfl⟩ := AdjoinRoot.mk_surjective x
+  have hwB : (1 + m • B) * aeval B w = 1 := by
+    have h1 := congrArg (aeval B) (by rwa [mul_comm w] at hw : a * Q + (1 + m • X) * w = 1)
+    simpa [hB] using h1
+  have hstarB : star B = aeval B (-(X * w)) := by
+    calc star B = star B * ((1 + m • B) * aeval B w) := by rw [hwB, mul_one]
+      _ = (star B * (1 + m • B)) * aeval B w := by rw [mul_assoc]
+      _ = aeval B (-(X * w)) := by rw [hB_rel, map_neg, map_mul, aeval_X, neg_mul]
+  rw [AdjoinRoot.liftMap_mk, AdjoinRoot.algHomEquiv_symm_apply_mk,
+    AdjoinRoot.algHomEquiv_symm_apply_mk, aeval_comp, ← hstarB, ← star_aeval]
+
 /-- **Twisted norm root quotients at roots of `Q`.** Under the hypotheses of
 `exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq`, at every root `B` of `Q` in any `O`-algebra
 `A` with compatible `star`, `(1 + m • z') * (1 + m • z)` evaluates to `1`, and whenever
@@ -157,23 +180,13 @@ theorem exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm {O : Type*} [Comm
   refine ⟨z, z', fun A _ _ _ _ B hB ↦ ?_⟩
   let ev : AdjoinRoot Q →ₐ[O] A := (AdjoinRoot.algHomEquiv A Q).symm ⟨B, hB⟩
   refine ⟨by rw [← AdjoinRoot.algHomEquiv_symm_apply_mk ⟨B, hB⟩, hz_inv, map_one], fun hB_rel ↦ ?_⟩
-  have hwB : (1 + m • B) * aeval B w = 1 := by
-    have h1 := congrArg (aeval B) (by rwa [mul_comm w] at hw : a * Q + (1 + m • X) * w = 1)
-    simpa [hB] using h1
-  have hstarB : star B = aeval B (-(X * w)) := by
-    calc star B = star B * ((1 + m • B) * aeval B w) := by rw [hwB, mul_one]
-      _ = (star B * (1 + m • B)) * aeval B w := by rw [mul_assoc]
-      _ = aeval B (-(X * w)) := by rw [hB_rel, map_neg, map_mul, aeval_X, neg_mul]
-  have hev_ρ (q : O[X]) : ev (AdjoinRoot.liftMap hQ_dvd (AdjoinRoot.mk Q q)) =
-      star (aeval B q) := by
-    rw [AdjoinRoot.liftMap_mk, AdjoinRoot.algHomEquiv_symm_apply_mk, aeval_comp, ← hstarB,
-      ← star_aeval]
   have h1m : ev (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q) = 1 + m • B := by
     have hmk : 1 + AdjoinRoot.of Q m * AdjoinRoot.root Q = AdjoinRoot.mk Q (1 + m • X) := by
       simp [smul_eq_C_mul]
     rw [hmk, AdjoinRoot.algHomEquiv_symm_apply_mk, map_add, map_one, map_smul, aeval_X]
   have hval := congrArg ev hz_rel
-  rw [map_mul, h1m, hev_ρ, AdjoinRoot.algHomEquiv_symm_apply_mk] at hval
+  rw [map_mul, h1m, algHomEquiv_symm_liftMap_starRingEnd_neg_mul hw hQ_dvd hB hB_rel,
+    AdjoinRoot.algHomEquiv_symm_apply_mk] at hval
   exact isRootQuotient_iff.mpr hval
 
 end TauCeti.TameHilbert90
