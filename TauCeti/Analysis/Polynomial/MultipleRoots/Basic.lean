@@ -22,8 +22,8 @@ already established constant multiplicities. The polynomial degree need only be 
 no separability of the original family is required.
 
 The reduction to a simple root does not depend on the regularity of the coefficients
-(`TauCeti.Polynomial.iterate_derivative_pred_of_eventually_rootMultiplicity_eq`): it serves the
-analytic theorem here and its smooth counterpart
+(`isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq`):
+it serves the analytic theorem here and its smooth counterpart
 `TauCeti.Polynomial.contDiffAt_of_eventually_rootMultiplicity_eq`.
 
 ## References
@@ -44,10 +44,11 @@ degree at most `d` near `x₀` over a domain of characteristic zero, and let `r 
 derivative of order `m - 1` of `F x`, whose coefficients are multiples of those of `F x`
 (`Polynomial.coeff_iterate_derivative`), has degree at most `d - (m - 1)` and the root `r x`,
 which is simple at `x₀`. -/
-theorem iterate_derivative_pred_of_eventually_rootMultiplicity_eq {R : Type*} [CommRing R]
-    [IsDomain R] [CharZero R] {X : Type*} [TopologicalSpace X] {F : X → R[X]} {r : X → R}
-    {x₀ : X} {d m : ℕ} (hdeg : ∀ᶠ x in 𝓝 x₀, (F x).natDegree ≤ d) (hm : 0 < m)
-    (hmult : ∀ᶠ x in 𝓝 x₀, (F x).rootMultiplicity (r x) = m) :
+theorem
+    isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq
+    {R : Type*} [CommRing R] [IsDomain R] [CharZero R] {X : Type*} [TopologicalSpace X]
+    {F : X → R[X]} {r : X → R} {x₀ : X} {d m : ℕ} (hdeg : ∀ᶠ x in 𝓝 x₀, (F x).natDegree ≤ d)
+    (hm : 0 < m) (hmult : ∀ᶠ x in 𝓝 x₀, (F x).rootMultiplicity (r x) = m) :
     m ≤ d ∧ (∀ᶠ x in 𝓝 x₀, (derivative^[m - 1] (F x)).natDegree ≤ d - (m - 1)) ∧
       (∀ᶠ x in 𝓝 x₀, (derivative^[m - 1] (F x)).IsRoot (r x)) ∧
       (derivative (derivative^[m - 1] (F x₀))).eval (r x₀) ≠ 0 := by
@@ -79,7 +80,8 @@ theorem analyticAt_of_eventually_rootMultiplicity_eq
     (hm : 0 < m) (hmult : ∀ᶠ x in 𝓝 x₀, (F x).rootMultiplicity (r x) = m) :
     AnalyticAt 𝕜 r x₀ := by
   obtain ⟨hmd, hdegree, hroot, hsimple⟩ :=
-    iterate_derivative_pred_of_eventually_rootMultiplicity_eq hdeg hm hmult
+    isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq
+      hdeg hm hmult
   refine analyticAt_of_eventually_isRoot (fun i hi ↦ ?_) hdegree hr hroot hsimple
   simp only [coeff_iterate_derivative, nsmul_eq_mul]
   exact (hF _ (by omega)).const_smul (c := ((i + (m - 1)).descFactorial (m - 1) : 𝕜))

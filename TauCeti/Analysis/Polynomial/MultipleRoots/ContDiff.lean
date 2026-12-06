@@ -23,9 +23,9 @@ whose multiplicity does not change near `x₀`
 (`TauCeti.Polynomial.contDiffAt_of_eventually_rootMultiplicity_eq`): if `r x` is a root of
 multiplicity `m > 0` of `F x` for all `x` near `x₀`, then it is a simple root of the derivative of
 order `m - 1` of `F x`, whose coefficients are again `Cⁿ`
-(`TauCeti.Polynomial.iterate_derivative_pred_of_eventually_rootMultiplicity_eq`). This is the
-smooth counterpart of `TauCeti.Polynomial.analyticAt_of_eventually_rootMultiplicity_eq`. A root
-whose multiplicity jumps, such as the double root `0` of `z² - x` at `x = 0`, need not be
+(`isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq`).
+This is the smooth counterpart of `TauCeti.Polynomial.analyticAt_of_eventually_rootMultiplicity_eq`.
+A root whose multiplicity jumps, such as the double root `0` of `z² - x` at `x = 0`, need not be
 differentiable.
 -/
 
@@ -50,7 +50,8 @@ theorem contDiffAt_of_eventually_rootMultiplicity_eq [CompleteSpace 𝕜] [Compl
     ContDiffAt 𝕂 n r x₀ := by
   have : CharZero 𝕜 := (RingHom.charZero_iff (algebraMap 𝕂 𝕜).injective).1 inferInstance
   obtain ⟨hmd, hdegree, hroot, hsimple⟩ :=
-    iterate_derivative_pred_of_eventually_rootMultiplicity_eq hdeg hm hmult
+    isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq
+      hdeg hm hmult
   refine contDiffAt_of_eventually_isRoot hn (fun i hi ↦ ?_) hdegree hr hroot hsimple
   simp only [coeff_iterate_derivative, nsmul_eq_mul]
   exact contDiffAt_const.mul (hF _ (by omega))

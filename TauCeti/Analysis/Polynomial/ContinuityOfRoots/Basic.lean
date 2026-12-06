@@ -56,9 +56,10 @@ by branches through the central roots.
 * `Polynomial.continuousAt_sum_map_roots`: the sum of a function over the roots, with multiplicity,
   is continuous in the family, at a point where the function is continuous at the roots, except
   possibly at one point whose multiplicity as a root stays constant nearby.
-* `Polynomial.exists_continuousAt_roots_eq_map_of_card_toFinset_le`: under the same condition on
-  the distinct roots, the roots of nearby members are listed, with multiplicity, by branches through
-  the roots of the central one, continuous at the centre.
+* `Polynomial.exists_continuousAt_roots_eq_map_of_card_toFinset_le`: if no nearby member of the
+  family has more distinct roots than the central one (as in
+  `Polynomial.eventually_exists_bijOn_roots_toFinset`), the roots of nearby members are listed,
+  with multiplicity, by branches through the roots of the central one, continuous at the centre.
 
 ## References
 
