@@ -66,7 +66,8 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
 * `LinearPMap.negPow`: the negative power `A^{-s}`, a positive (`LinearPMap.negPow_nonneg`),
   injective (`LinearPMap.negPow_injective`) bounded operator, with `A^{-0} = 1`
   (`LinearPMap.negPow_zero`), `A^{-1} = G` (`LinearPMap.negPow_one`) and the semigroup law
-  `A^{-(s + t)} = A^{-s} A^{-t}` (`LinearPMap.negPow_add`). It is compact for every `s > 0`
+  `A^{-(s + t)} = A^{-s} A^{-t}` (`LinearPMap.negPow_add`), so any two of them commute
+  (`LinearPMap.commute_negPow_negPow`). It is compact for every `s > 0`
   (`LinearPMap.isCompactOperator_negPow`).
 * `LinearPMap.negPow_apply_of_apply_eq_smul`: `A^{-s} u = λ^{-s} u` on eigenvectors.
 * `LinearPMap.continuous_negPow`: along a family of operators with nonnegative quadratic forms
@@ -174,6 +175,10 @@ theorem negPow_add (s t : ℝ≥0) : A.negPow hA h (s + t) = A.negPow hA h s * A
   simp only [negPow_def]
   rw [← CFC.nnrpow_eq_rpow hs, ← CFC.nnrpow_eq_rpow ht, ← CFC.nnrpow_eq_rpow (add_pos hs ht),
     CFC.nnrpow_add hs ht]
+
+/-- The negative powers commute: `A^{-s} A^{-t} = A^{-t} A^{-s}`. -/
+theorem commute_negPow_negPow (s t : ℝ≥0) : Commute (A.negPow hA h s) (A.negPow hA h t) := by
+  rw [Commute, SemiconjBy, ← negPow_add hpos, ← negPow_add hpos, add_comm]
 
 /-- The square root of a negative power: `A^{-s/2} (A^{-s/2} f) = A^{-s} f`. -/
 theorem negPow_half_apply_negPow_half_apply (s : ℝ≥0) (f : H) :
