@@ -8,12 +8,14 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Schwartz
 public import TauCeti.Analysis.PDE.Wave.Classical.Basic
-public import TauCeti.Analysis.PDE.Wave.DuhamelStrichartz
+public import TauCeti.Analysis.PDE.Wave.Duhamel.Strichartz
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.Analysis.PDE.Wave.DistributionalUniqueness
+import TauCeti.Analysis.PDE.Wave.WeakSolution
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality
@@ -460,7 +462,7 @@ theorem ae_ae_eq_waveDuhamelSolution_of_tendsto {r : ℝ≥0∞} [Fact (1 ≤ r)
     ((φ.tendsto_sum_fourierMultiplierCLM_littlewoodPaley hm _).congr fun N ↦ ?_)
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   -- The blocks of the Besov data are the `L²` blocks of `f₀` and `g₀`.
-  rw [fourierMultiplierCLM_waveDuhamelSolution _ _ _ hGt,
+  rw [fourierMultiplierCLM_waveDuhamelSolution _ _ _ hGt.waveSinPropagator_sub_apply,
     HomogeneousBesovSpace.block_eq_fourierMultiplierCLM hf (hm j),
     HomogeneousBesovSpace.block_eq_fourierMultiplierCLM hg (hm j)]
 
@@ -546,7 +548,8 @@ theorem hasSum_integral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block {r q 
       ∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t =
         waveDuhamelSolution ℂ (∑ j ∈ s, f.block j) (∑ j ∈ s, g.block j) (∑ j ∈ s, G j) t :=
     (waveDuhamelSolution_sum s _ _ fun j _ ↦ ((hG j).mono_set
-      (Set.uIcc_subset_Icc ⟨le_rfl, ht.1.trans ht.2⟩ ht)).intervalIntegrable).symm
+      (Set.uIcc_subset_Icc ⟨le_rfl, ht.1.trans ht.2⟩ ht)).intervalIntegrable
+        |>.waveSinPropagator_sub_apply).symm
   have hae' : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ℤ ↦
       eLpNorm (⇑(U t) - ⇑(waveDuhamelSolution ℂ (∑ j ∈ s, f.block j) (∑ j ∈ s, g.block j)
         (∑ j ∈ s, G j) t)) r volume) atTop (𝓝 0) := by
