@@ -99,6 +99,12 @@ noncomputable abbrev mk₀ (f : X ⟶ Y) : TotalExt X Y := of _ 0 (Ext.mk₀ f)
 lemma mk₀_comp_mk₀ (f : X ⟶ Y) (g : Y ⟶ Z) : comp (mk₀ f) (mk₀ g) = mk₀ (f ≫ g) := by
   simp
 
+/-- `TotalExt.mk₀` respects `ℕ`-scalar multiplication. -/
+@[simp]
+lemma mk₀_nsmul (n : ℕ) (f : X ⟶ Y) : mk₀.{w} (n • f) = n • mk₀.{w} f := by
+  rw [mk₀, show Ext.mk₀.{w} (n • f) = n • Ext.mk₀.{w} f from
+    map_nsmul (Ext.addEquiv₀ (X := X) (Y := Y)).symm n f, map_nsmul]
+
 /-- The class of the identity is a right unit for the product. -/
 @[simp]
 lemma comp_mk₀_id (x : TotalExt X Y) : comp x (mk₀ (𝟙 Y)) = x := by

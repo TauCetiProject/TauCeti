@@ -20,10 +20,11 @@ This file collects general `Ext` API that Mathlib does not state in this form:
 
 * the transport of `Extⁿ(X, Y)` along isomorphisms `X ≅ X'` and `Y ≅ Y'`, additively as
   `TauCeti.extAddEquivOfIso` and `R`-linearly as `TauCeti.extLinearEquivOfIso`;
-* `CategoryTheory.Abelian.Ext.mk₀_sub`, `CategoryTheory.Abelian.Ext.sub_comp`,
-  `CategoryTheory.Abelian.Ext.zsmul_comp`, and `CategoryTheory.Abelian.Ext.comp_zsmul`: `Ext.mk₀`
-  and composition of `Ext` classes respect differences and `ℤ`-scalar multiplication, complementing
-  Mathlib's `mk₀_add`, `mk₀_neg`, `add_comp` and `neg_comp`;
+* `CategoryTheory.Abelian.Ext.mk₀_sub`, `CategoryTheory.Abelian.Ext.mk₀_nsmul`,
+  `CategoryTheory.Abelian.Ext.sub_comp`, `CategoryTheory.Abelian.Ext.zsmul_comp`, and
+  `CategoryTheory.Abelian.Ext.comp_zsmul`: `Ext.mk₀` and composition of `Ext` classes respect
+  differences, `ℕ`-multiples, and `ℤ`-scalar multiplication, complementing Mathlib's `mk₀_add`,
+  `mk₀_neg`, `add_comp` and `neg_comp`;
 * `CategoryTheory.Abelian.Ext.comp_assoc_of_first_deg_zero`: associativity of composition when the
   first class has degree zero, complementing Mathlib's `comp_assoc_of_second_deg_zero` and
   `comp_assoc_of_third_deg_zero`, and `CategoryTheory.Abelian.Ext.precomp_mk₀_comp`: precomposition
@@ -397,6 +398,11 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
 @[simp]
 theorem mk₀_sub {X Y : C} (f g : X ⟶ Y) : mk₀ (f - g) = mk₀ f - mk₀ g := by
   rw [sub_eq_add_neg, mk₀_add, mk₀_neg, ← sub_eq_add_neg]
+
+/-- `Ext.mk₀` respects `ℕ`-scalar multiplication. -/
+@[simp]
+theorem mk₀_nsmul {X Y : C} (n : ℕ) (f : X ⟶ Y) : mk₀.{w} (n • f) = n • mk₀.{w} f :=
+  map_nsmul (addEquiv₀ (X := X) (Y := Y)).symm n f
 
 /-- Composition of `Ext` classes is additive in the first argument: differences. -/
 @[simp]
