@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Node.PointedSection
 public import TauCeti.RingTheory.Flat.MatrixFactorization
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
 /-!
 # Universal exactness of the node-section complex
@@ -38,6 +39,9 @@ quotient `R` is free, hence flat, over `A`. So the statements are instances of
 * `TauCeti.PointedNodeRing.exact_rTensor_transpose_adjugate_sectionMatrix`,
   `TauCeti.PointedNodeRing.exact_rTensor_transpose_sectionMatrix_adjugate`: the same for the
   transposed complex.
+* `TauCeti.PointedNodeRing.exact_adjugate_sectionMatrix`,
+  `TauCeti.PointedNodeRing.exact_sectionMatrix_adjugate`: with coefficients `A`, `ker Φ = im Ψ`
+  and `ker Ψ = im Φ` on `R²` itself.
 
 ## References
 
@@ -171,6 +175,20 @@ theorem exact_rTensor_transpose_sectionMatrix_adjugate :
   exact exact_rTensor_map_mkₐ γ δ s t N
     (transpose_sectionMatrixLift_mul_transpose_adjugate γ δ s t)
     (transpose_adjugate_mul_transpose_sectionMatrixLift γ δ s t)
+
+/-- **Exactness of the node-section complex at `Φ`.** On `R²`, the kernel of the node-section
+matrix `Φ` is the image of its adjugate `Ψ`. -/
+theorem exact_adjugate_sectionMatrix :
+    Function.Exact (sectionMatrix γ δ s t).adjugate.mulVecLin (sectionMatrix γ δ s t).mulVecLin :=
+  (Module.FaithfullyFlat.rTensor_exact_iff_exact A A _ _).mp
+    (exact_rTensor_adjugate_sectionMatrix γ δ s t A)
+
+/-- **Exactness of the node-section complex at `Ψ`.** On `R²`, the kernel of the adjugate `Ψ` of
+the node-section matrix is the image of `Φ`. -/
+theorem exact_sectionMatrix_adjugate :
+    Function.Exact (sectionMatrix γ δ s t).mulVecLin (sectionMatrix γ δ s t).adjugate.mulVecLin :=
+  (Module.FaithfullyFlat.rTensor_exact_iff_exact A A _ _).mp
+    (exact_rTensor_sectionMatrix_adjugate γ δ s t A)
 
 end PointedNodeRing
 

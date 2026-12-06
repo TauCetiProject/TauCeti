@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Node.MatrixFactorization
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
 /-!
 # The cokernel presentation of the section ideal of a pointed node
@@ -25,23 +24,20 @@ of the tensor product then gives `(R² ⊗[A] N) ⧸ im (Ψ ⊗ N) ≃ J ⊗[A] 
 with no flatness of `N`. This is the form in which the presentation enters the comparison of
 `Hom_R(J, -)` with changes of coefficients.
 
-The kernel computation rests on two facts. First, `d` is a nonzerodivisor of `R`: it is the monic
-polynomial `Y - t` of `A[Y]`, and `R` is free over `A[Y]`. Second, `det Φ = a * d + b * c`
+The kernel computation rests on two facts. First, `d` is a nonzerodivisor of `R`
+(`TauCeti.PointedNodeRing.isRegular_coordY_sub`): it is the monic polynomial `Y - t` of `A[Y]`,
+and `R` is free over `A[Y]`. Second, `det Φ = a * d + b * c`
 vanishes on `R`, where `(a, b)` is the first row of `Φ`. So if `c * z₀ = d * z₁`, multiplying the
 first coordinate `a * z₀ + b * z₁` of `Φ z` by `d` gives `(a * d + b * c) * z₀ = 0`, and `Φ z = 0`.
 Hence the kernel of `P` is the kernel of `Φ`, which is the image of `Ψ` by the exactness of the
-node-section complex (`TauCeti.PointedNodeRing.exact_rTensor_adjugate_sectionMatrix` with
-coefficients `A`).
+node-section complex (`TauCeti.PointedNodeRing.exact_adjugate_sectionMatrix`, the case of
+coefficients `A` of `TauCeti.PointedNodeRing.exact_rTensor_adjugate_sectionMatrix`).
 
 No Noetherian, nontriviality or discriminant hypothesis is made: `A` may be the zero ring, and
 `q` may be degenerate.
 
 ## Main declarations
 
-* `TauCeti.PointedNodeRing.isRegular_coordY_sub`: `d = v - t` is a nonzerodivisor of `R`.
-* `TauCeti.PointedNodeRing.exact_adjugate_sectionMatrix`,
-  `TauCeti.PointedNodeRing.exact_sectionMatrix_adjugate`: `ker Φ = im Ψ` and `ker Ψ = im Φ` on
-  `R²`.
 * `TauCeti.PointedNodeRing.sectionIdealPresentation`: the ordered surjection `P : R² → J`.
 * `TauCeti.PointedNodeRing.ker_sectionIdealPresentation`: `ker P = im Ψ`.
 * `TauCeti.PointedNodeRing.sectionIdealCokernelEquiv`: `R² ⧸ im Ψ ≃ₗ[R] J`.
@@ -67,29 +63,6 @@ open Matrix Polynomial TensorProduct
 variable {A : Type*} [CommRing A] (γ δ s t : A)
 
 namespace PointedNodeRing
-
-/-- The second section coordinate `d = v - t` is a nonzerodivisor of the pointed node ring: it is
-the image of the monic polynomial `Y - t` of `A[Y]`, and `R` is free over `A[Y]`. -/
-theorem isRegular_coordY_sub :
-    IsRegular (coordY γ δ s t - algebraMap A (PointedNodeRing γ δ s t) t) := by
-  have h := ((monic_X_sub_C t).isRegular.left.isSMulRegular).of_flat
-    (S := PointedNodeRing γ δ s t)
-  rw [map_sub, AdjoinRoot.algebraMap_eq, of_X_eq_coordY, of_C] at h
-  exact isLeftRegular_iff_isRegular.mp h.isLeftRegular
-
-/-- **Exactness of the node-section complex at `Φ`.** On `R²`, the kernel of the node-section
-matrix `Φ` is the image of its adjugate `Ψ`. -/
-theorem exact_adjugate_sectionMatrix :
-    Function.Exact (sectionMatrix γ δ s t).adjugate.mulVecLin (sectionMatrix γ δ s t).mulVecLin :=
-  (Module.FaithfullyFlat.rTensor_exact_iff_exact A A _ _).mp
-    (exact_rTensor_adjugate_sectionMatrix γ δ s t A)
-
-/-- **Exactness of the node-section complex at `Ψ`.** On `R²`, the kernel of the adjugate `Ψ` of
-the node-section matrix is the image of `Φ`. -/
-theorem exact_sectionMatrix_adjugate :
-    Function.Exact (sectionMatrix γ δ s t).mulVecLin (sectionMatrix γ δ s t).adjugate.mulVecLin :=
-  (Module.FaithfullyFlat.rTensor_exact_iff_exact A A _ _).mp
-    (exact_rTensor_sectionMatrix_adjugate γ δ s t A)
 
 private theorem sectionCoord_mem_sectionIdeal (z : Fin 2 → PointedNodeRing γ δ s t) :
     (coordX γ δ s t - algebraMap A _ s) * z 0 - (coordY γ δ s t - algebraMap A _ t) * z 1 ∈
@@ -230,8 +203,9 @@ def sectionIdealCokernelRTensorEquiv :
 @[simp]
 theorem sectionIdealCokernelRTensorEquiv_mk (z : (Fin 2 → PointedNodeRing γ δ s t) ⊗[A] N) :
     sectionIdealCokernelRTensorEquiv γ δ s t N (Submodule.Quotient.mk z) =
-      ((sectionIdealPresentation γ δ s t).restrictScalars A).rTensor N z :=
-  (rfl)
+      ((sectionIdealPresentation γ δ s t).restrictScalars A).rTensor N z := by
+  simp [sectionIdealCokernelRTensorEquiv, rTensor.equiv, rTensor.linearEquiv_of_rightInverse,
+    rTensor.toFun]
 
 @[simp]
 theorem sectionIdealCokernelRTensorEquiv_symm_apply
