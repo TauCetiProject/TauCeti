@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Block.Homogenize
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 
 /-!
 # Fixed-degree homogenization of bounded-degree polynomials
@@ -23,6 +25,11 @@ inverse sets `X₀ = 1`. It identifies the coefficient space of bounded affine p
 space of forms of degree `d` in one more variable, and it turns products of bounded polynomials
 into products of forms, `H_{d+e}(f g) = H_d(f) H_e(g)`.
 
+On the affine chart `X₀ = 1`, the homogeneous partial derivatives of `F = H_d(f)` are determined by
+the value and the affine partial derivatives of `f`: `∂ⱼ F (1, x) = ∂ⱼ f (x)` for the affine
+variables, and Euler's identity gives `∂₀ F (1, x) = d f(x) - ∑ⱼ xⱼ ∂ⱼ f(x)` for the homogenizing
+variable.
+
 ## Main definitions
 
 * `MvPolynomial.homogenizeEquiv σ R d`: homogenization in degree `d`, as a linear equivalence
@@ -35,10 +42,17 @@ into products of forms, `H_{d+e}(f g) = H_d(f) H_e(g)`.
   original polynomial, at the exponents of degree `d`.
 * `MvPolynomial.coe_homogenizeEquiv_symm_apply`: the inverse sets `X₀ = 1`.
 * `MvPolynomial.homogenizeEquiv_mul`: homogenization is multiplicative, adding the degrees.
+* `MvPolynomial.homogeneousSubmodule_eq_restrictSupport`: the forms of degree `d` are the
+  polynomials supported on the exponents of degree `d`.
+* `MvPolynomial.eval_homogenizeEquiv`, `MvPolynomial.eval_pderiv_some_homogenizeEquiv`,
+  `MvPolynomial.eval_pderiv_none_homogenizeEquiv`: the value and the homogeneous partial
+  derivatives of a homogenization at a point `(1, x)` of the affine chart.
 
 ## References
 
 * J.-M. Couveignes, *Enumerating number fields*, Ann. of Math. 192 (2020), §3.
+* M. C. Brambilla, G. Ottaviani, *On the Alexander–Hirschowitz theorem*, J. Pure Appl. Algebra
+  212 (2008), Proposition 2.1.
 -/
 
 public section
@@ -47,7 +61,11 @@ namespace MvPolynomial
 
 open Finsupp
 
-variable {σ R : Type*} [CommSemiring R]
+variable {σ : Type*}
+
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R]
 
 /-- The variables `Option σ` as the one-block variables `Unit ⊕ σ`: `none` is the homogenizing
 variable and `some j` is the affine variable `j`. -/
@@ -227,5 +245,80 @@ theorem homogenizeEquiv_mul {d e : ℕ} (f : restrictTotalDegree σ R d)
   rw [← homogenizeEquiv_aeval_one_X hFG]
   congr 2
   simp
+
+variable (σ R) in
+/-- The homogeneous polynomials of degree `d` are those supported on exponents of degree `d`. This
+is `MvPolynomial.homogeneousSubmodule_eq_finsupp_supported` stated with
+`MvPolynomial.restrictSupport`, so that the API of `restrictSupport` applies to forms. -/
+theorem homogeneousSubmodule_eq_restrictSupport (d : ℕ) :
+    homogeneousSubmodule σ R d = restrictSupport R {s : σ →₀ ℕ | s.degree = d} :=
+  homogeneousSubmodule_eq_finsupp_supported σ R d
+
+/-! ### Values and partial derivatives on the affine chart -/
+
+/-- Evaluating after setting `X₀ = 1` is evaluating at the point `(1, x)` of the affine chart. -/
+theorem eval_aeval_option_elim_one_X (x : σ → R) (F : MvPolynomial (Option σ) R) :
+    eval x (aeval (Option.elim' 1 X) F) = eval (Option.elim' 1 x) F := by
+  induction F using MvPolynomial.induction_on with
+  | C a => simp
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p v h => cases v <;> simp [h]
+
+/-- Partial differentiation in an affine variable commutes with setting `X₀ = 1`. -/
+theorem pderiv_aeval_option_elim_one_X (F : MvPolynomial (Option σ) R) (j : σ) :
+    pderiv j (aeval (Option.elim' 1 X : Option σ → MvPolynomial σ R) F) =
+      aeval (Option.elim' 1 X) (pderiv (some j) F) := by
+  classical
+  induction F using MvPolynomial.induction_on with
+  | C a => simp
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p v h => cases v <;> simp [h, Pi.single_apply, apply_ite]
+
+/-- The homogenization of `f` takes the value `f(x)` at the point `(1, x)` of the affine chart. -/
+@[simp]
+theorem eval_homogenizeEquiv {d : ℕ} (f : restrictTotalDegree σ R d) (x : σ → R) :
+    eval (Option.elim' 1 x) (homogenizeEquiv σ R d f : MvPolynomial (Option σ) R) =
+      eval x (f : MvPolynomial σ R) := by
+  rw [← eval_aeval_option_elim_one_X, aeval_homogenizeEquiv_one_X]
+
+/-- At a point `(1, x)` of the affine chart, the partial derivative of the homogenization of `f`
+in the affine variable `j` is the affine partial derivative `∂ⱼ f (x)`. -/
+@[simp]
+theorem eval_pderiv_some_homogenizeEquiv {d : ℕ} (f : restrictTotalDegree σ R d) (x : σ → R)
+    (j : σ) :
+    eval (Option.elim' 1 x)
+        (pderiv (some j) (homogenizeEquiv σ R d f : MvPolynomial (Option σ) R)) =
+      eval x (pderiv j (f : MvPolynomial σ R)) := by
+  rw [← eval_aeval_option_elim_one_X, ← pderiv_aeval_option_elim_one_X,
+    aeval_homogenizeEquiv_one_X]
+
+/-- Euler's identity at a point `(1, x)` of the affine chart: for a homogeneous polynomial `F` of
+degree `d`, the partial derivative in `X₀` plus the `x`-weighted sum of the partial derivatives in
+the affine variables is `d F(1, x)`. -/
+theorem IsHomogeneous.eval_pderiv_none_add_sum [Fintype σ] {F : MvPolynomial (Option σ) R}
+    {d : ℕ} (hF : F.IsHomogeneous d) (x : σ → R) :
+    eval (Option.elim' 1 x) (pderiv none F) +
+        ∑ j, x j * eval (Option.elim' 1 x) (pderiv (some j) F) =
+      d * eval (Option.elim' 1 x) F := by
+  simpa [Fintype.sum_option, nsmul_eq_mul] using
+    congrArg (eval (Option.elim' 1 x)) hF.sum_X_mul_pderiv
+
+end CommSemiring
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- At a point `(1, x)` of the affine chart, the partial derivative of the homogenization of `f` in
+degree `d` in the homogenizing variable `X₀` is `d f(x) - ∑ⱼ xⱼ ∂ⱼ f(x)`, by Euler's identity. -/
+theorem eval_pderiv_none_homogenizeEquiv [Fintype σ] {d : ℕ} (f : restrictTotalDegree σ R d)
+    (x : σ → R) :
+    eval (Option.elim' 1 x) (pderiv none (homogenizeEquiv σ R d f : MvPolynomial (Option σ) R)) =
+      d * eval x (f : MvPolynomial σ R) - ∑ j, x j * eval x (pderiv j (f : MvPolynomial σ R)) := by
+  rw [eq_sub_iff_add_eq, ← eval_homogenizeEquiv f x,
+    ← (homogenizeEquiv σ R d f).property.eval_pderiv_none_add_sum x]
+  simp
+
+end CommRing
 
 end MvPolynomial
