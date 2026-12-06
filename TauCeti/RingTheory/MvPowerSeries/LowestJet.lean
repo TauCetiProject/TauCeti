@@ -66,18 +66,9 @@ coefficient times `X i`. -/
 theorem homogeneousComponent_one_toMvPowerSeries (φ : R⟦X⟧) (i : σ) :
     MvPowerSeries.homogeneousComponent 1 (φ.toMvPowerSeries i) =
       MvPowerSeries.C (coeff 1 φ) * MvPowerSeries.X i := by
-  classical
-  ext d
-  rw [MvPowerSeries.coeff_homogeneousComponent, coeff_toMvPowerSeries,
-    MvPowerSeries.coeff_C_mul, MvPowerSeries.coeff_X]
-  by_cases h : d = Finsupp.single i 1
-  · subst h
-    simp
-  · rw [ite_eq_right h, mul_zero]
-    split_ifs with hdeg hd
-    · rw [hd, Finsupp.degree_single] at hdeg
-      exact absurd (hd.trans (by rw [hdeg])) h
-    all_goals rfl
+  rw [toMvPowerSeries_apply, ← MvPowerSeries.rename_homogeneousComponent,
+    MvPowerSeries.homogeneousComponent_one_eq_C_mul_X, map_mul, MvPowerSeries.rename_C,
+    MvPowerSeries.rename_X, coeff_def Finsupp.single_eq_same]
 
 end PowerSeries
 

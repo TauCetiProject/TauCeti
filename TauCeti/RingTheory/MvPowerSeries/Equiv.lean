@@ -117,10 +117,8 @@ omit [DecidableEq σ] in
 coefficient. -/
 @[simp]
 theorem constantCoeff_toMvPowerSeries (i : σ) (w : PowerSeries R) :
-    MvPowerSeries.constantCoeff (w.toMvPowerSeries i) = constantCoeff w := by
-  classical
-  rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_toMvPowerSeries]
-  simp
+    MvPowerSeries.constantCoeff (w.toMvPowerSeries i) = constantCoeff w :=
+  MvPowerSeries.constantCoeff_rename _ w
 
 omit [DecidableEq σ] in
 /-- Base change commutes with viewing a one-variable series in a single variable `i`. -/
