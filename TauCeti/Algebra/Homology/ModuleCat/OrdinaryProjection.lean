@@ -23,7 +23,7 @@ modules form an idempotent complete category, `CategoryTheory.IsIdempotentComple
 inclusion of the summand `D = C_ord` maps `H_i(C_ord)` isomorphically onto the ordinary part
 `H_i(C)_ord` (`HomologicalComplex.homologyOrdinaryEquiv`). Likewise a splitting of `𝟙 - e_T`
 identifies `H_i(C_nord)` with the non-ordinary part of `H_i(C)`
-(`HomologicalComplex.range_homologyMap_eq_ker_ordinaryProjection`).
+(`HomologicalComplex.homologyNonOrdinaryEquiv`).
 
 The key point is that `e_T` agrees with the factorial power `T ^ n !` in degree `i` once `n` is
 at least `|C_i|`, while `H_i(T) ^ n !` is the ordinary projector of `H_i(T)` once `n` is at least
@@ -40,6 +40,8 @@ so it applies to each layer `R ⧸ 𝔪 ^ n` of a complete local coefficient rin
   endomorphism of a complex of finite modules.
 * `HomologicalComplex.homologyOrdinaryEquiv`: the homology of the ordinary summand of a complex
   is the ordinary part of the homology.
+* `HomologicalComplex.homologyNonOrdinaryEquiv`: the homology of the non-ordinary summand of a
+  complex is the non-ordinary part of the homology.
 
 ## Main results
 
@@ -89,10 +91,7 @@ theorem ordinaryProjection_f_eq_pow_factorial (T : C ⟶ C) {i : ι} {n : ℕ}
     (hn : Nat.card (C.X i) ≤ n) :
     (ordinaryProjection T).f i = (End.of T ^ n.factorial).asHom.f i :=
   ModuleCat.hom_ext <| by
-    rw [ordinaryProjection_f, Module.End.ordinaryProjection_eq_pow_factorial hn]
-    -- `T ↦ (T.f i).hom` is multiplicative on endomorphisms, so it commutes with powers.
-    exact (map_pow ((ModuleCat.endRingEquiv _).toMonoidHom.comp ((eval _ c i).mapEnd C))
-      (End.of T) _).symm
+    rw [ordinaryProjection_f, Module.End.ordinaryProjection_eq_pow_factorial hn, moduleCat_pow_f]
 
 /-- The ordinary projector of the identity is the identity. -/
 @[simp]
@@ -141,10 +140,8 @@ theorem homologyMap_ordinaryProjection (T : C ⟶ C) (i : ι) :
     rw [← sub_eq_zero, ← homologyMap_sub]
     refine homologyMap_eq_zero_of_f_eq_zero _ i ?_
     rw [sub_f_apply, ordinaryProjection_f_eq_pow_factorial T (le_max_left _ _), sub_self]
-  rw [h, Module.End.ordinaryProjection_eq_pow_factorial (le_max_right _ _)]
-  -- `T ↦ (homologyMap T i).hom` is multiplicative on endomorphisms, so it commutes with powers.
-  exact map_pow ((ModuleCat.endRingEquiv _).toMonoidHom.comp ((homologyFunctor _ c i).mapEnd C))
-    (End.of T) _
+  rw [h, Module.End.ordinaryProjection_eq_pow_factorial (le_max_right _ _),
+    moduleCat_homologyMap_pow]
 
 /-! ### The homology of the ordinary and non-ordinary summands -/
 
@@ -164,10 +161,11 @@ theorem range_homologyMap_eq_ker_ordinaryProjection {T : C ⟶ C} (h : Retract D
     (he : h.r ≫ h.i = 𝟙 C - ordinaryProjection T) (i : ι) :
     LinearMap.range (homologyMap h.i i).hom =
       LinearMap.ker (Module.End.ordinaryProjection (homologyMap T i).hom) := by
-  rw [h.range_homologyMap_i_eq_range_homologyMap_comp, he, homologyMap_sub, homologyMap_id,
-    ModuleCat.hom_sub, homologyMap_ordinaryProjection, ModuleCat.hom_id, ← Module.End.one_eq_id,
-    LinearMap.IsIdempotentElem.ker_eq_range_one_sub
-      Module.End.isIdempotentElem_ordinaryProjection]
+  rw [h.range_homologyMap_i_eq_range_homologyMap_comp, he]
+  simp only [homologyMap_sub, homologyMap_id, ModuleCat.hom_sub, ModuleCat.hom_id,
+    homologyMap_ordinaryProjection, ← Module.End.one_eq_id]
+  exact (LinearMap.IsIdempotentElem.ker_eq_range_one_sub
+    Module.End.isIdempotentElem_ordinaryProjection).symm
 
 /-- The homology of the ordinary summand `D = C_ord` of a complex of finite modules, a retract of
 `C` cut out by the ordinary projector of `T`, is the ordinary part of the homology of `C` for the
@@ -185,6 +183,24 @@ the ordinary summand. -/
 theorem coe_homologyOrdinaryEquiv_apply {T : C ⟶ C} (h : Retract D C)
     (he : h.r ≫ h.i = ordinaryProjection T) (i : ι) (x : D.homology i) :
     (homologyOrdinaryEquiv h he i x : C.homology i) = homologyMap h.i i x :=
+  (rfl)
+
+/-- The homology of the non-ordinary summand `D = C_nord` of a complex of finite modules, a retract
+of `C` cut out by `𝟙 - e_T`, is the non-ordinary part of the homology of `C` for the endomorphism
+`H_i(T)`, through the map induced by the inclusion. -/
+noncomputable def homologyNonOrdinaryEquiv {T : C ⟶ C} (h : Retract D C)
+    (he : h.r ≫ h.i = 𝟙 C - ordinaryProjection T) (i : ι) :
+    D.homology i ≃ₗ[R] LinearMap.ker (Module.End.ordinaryProjection (homologyMap T i).hom) :=
+  (LinearEquiv.ofInjective _ ((ModuleCat.mono_iff_injective _).1
+      (inferInstanceAs (Mono (h.map (homologyFunctor _ c i)).i)))).trans
+    (LinearEquiv.ofEq _ _ (range_homologyMap_eq_ker_ordinaryProjection h he i))
+
+/-- The identification `homologyNonOrdinaryEquiv` is the map induced on homology by the inclusion
+of the non-ordinary summand. -/
+@[simp]
+theorem coe_homologyNonOrdinaryEquiv_apply {T : C ⟶ C} (h : Retract D C)
+    (he : h.r ≫ h.i = 𝟙 C - ordinaryProjection T) (i : ι) (x : D.homology i) :
+    (homologyNonOrdinaryEquiv h he i x : C.homology i) = homologyMap h.i i x :=
   (rfl)
 
 end HomologicalComplex

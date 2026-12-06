@@ -106,7 +106,9 @@ a chain map restricts from the preimage of the target boundaries
 `HomologicalComplex.Hom.comapBoundaryMap` and `HomologicalComplex.Hom.boundaryMap` form an exact
 pair (`HomologicalComplex.Hom.exact_comapBoundaryMap_boundaryMap`).  A chain map of complexes of
 modules that acts by a scalar on the degree-`n` term acts by the same scalar on the degree-`n`
-homology (`HomologicalComplex.homologyMap_apply_eq_smul`).  Cycles and homology in a degree
+homology (`HomologicalComplex.homologyMap_apply_eq_smul`).  Powers of a chain endomorphism act
+degreewise and on homology as the powers of its components (`HomologicalComplex.moduleCat_pow_f`,
+`HomologicalComplex.moduleCat_homologyMap_pow`).  Cycles and homology in a degree
 whose term is finite are finite (`HomologicalComplex.finite_cycles`,
 `HomologicalComplex.finite_homology`). For a retract `L` of `K`, the inclusion `L ⟶ K` and the
 idempotent `K ⟶ L ⟶ K` induce maps on homology with the same image
@@ -398,6 +400,23 @@ lemma homologyMap_apply_eq_smul (φ : K ⟶ K) (r : R)
   have hc : cyclesMap φ n z = r • z := K.moduleCat_iCycles_injective n <| by
     rw [moduleCat_iCycles_cyclesMap_apply, hφ, map_smul]
   rw [moduleCat_homologyMap_homologyπ, hc, map_smul]
+
+variable {K} in
+/-- The degree-`n` component of a power of a chain endomorphism of a complex of modules is the
+power of its degree-`n` component. -/
+lemma moduleCat_pow_f (φ : K ⟶ K) (k : ℕ) :
+    ((End.of φ ^ k).asHom.f n).hom = (φ.f n).hom ^ k :=
+  -- `φ ↦ (φ.f n).hom` is a monoid homomorphism on endomorphisms.
+  map_pow ((ModuleCat.endRingEquiv _).toMonoidHom.comp ((eval _ c n).mapEnd K)) (End.of φ) k
+
+variable {K} in
+/-- The map induced on degree-`n` homology by a power of a chain endomorphism of a complex of
+modules is the power of the map it induces. -/
+lemma moduleCat_homologyMap_pow (φ : K ⟶ K) (k : ℕ) :
+    (homologyMap (End.of φ ^ k).asHom n).hom = (homologyMap φ n).hom ^ k :=
+  -- `φ ↦ (homologyMap φ n).hom` is a monoid homomorphism on endomorphisms.
+  map_pow ((ModuleCat.endRingEquiv _).toMonoidHom.comp ((homologyFunctor _ c n).mapEnd K))
+    (End.of φ) k
 
 /-- The degree-`n` cycles of a complex of modules whose degree-`n` term is finite form a finite
 set. -/
