@@ -60,7 +60,12 @@ the Novikov character `N_X = -P_X`. When `σ(J ·, ·)` is nonnegative, `N_X(A) 
 line is not stationary, `N_X(A) > 0` (`TauCeti.Floer.periodCharacter_torusClassHom_neg`); so a
 periodic Floer cylinder whose class has `N_X(A) ≤ 0`, for instance when `N_X` vanishes on the
 classes considered, has `∂_s u = 0` on `[0, T] × [0, 1]`
-(`TauCeti.Floer.mfderiv_apply_eq_zero_of_periodCharacter_nonneg`).
+(`TauCeti.Floer.mfderiv_apply_eq_zero_of_periodCharacter_nonneg`). Such a loop of paths always
+exists (`TauCeti.SeamedPath.exists_genLoop_apply_eq_of_apply_add`). For a positive definite
+`σ(J ·, ·)`, the energy vanishes exactly when `u` does not depend on `s`, a stationary solution
+(`TauCeti.Floer.periodCharacter_torusClassHom_eq_zero_iff`), so a closed formal flow line that is
+not stationary has `N_X(A) > 0`
+(`TauCeti.Floer.periodCharacter_torusClassHom_neg_of_exists_apply_ne`).
 
 ## Main results
 
@@ -77,6 +82,8 @@ classes considered, has `∂_s u = 0` on `[0, T] × [0, 1]`
   negative unless `∂_s u` vanishes on `[0, T] × [0, 1]`.
 * `TauCeti.Floer.mfderiv_apply_eq_zero_of_periodCharacter_nonneg`: if that class has nonnegative
   period character, then `∂_s u` vanishes on `[0, T] × [0, 1]`.
+* `TauCeti.Floer.periodCharacter_torusClassHom_eq_zero_iff`: for positive definite energy density,
+  the period character of that class vanishes exactly for stationary solutions.
 
 ## References
 
@@ -337,6 +344,99 @@ theorem mfderiv_apply_eq_zero_of_periodCharacter_nonneg
   by_contra h
   exact (periodCharacter_torusClassHom_neg hσ hσc hX hXc hu hseam hT hper hp J hJ hpos hz
     h).not_ge hA
+
+/-- **A periodic seamed Floer cylinder has zero energy exactly when it is stationary.** Under the
+hypotheses of `TauCeti.Floer.setIntegral_apply_apply_self_eq_neg_periodCharacter`, with a positive
+period `T`, if moreover `σ(J z v, v) > 0` for every nonzero tangent vector `v` at `u z` and every
+`z` in `[0, T] × [0, 1]`, as for structures `J` for which `σ(J ·, ·)` is a metric, then the period
+character `P_X(A)` of the torus class of the loop of paths of `u` vanishes exactly when `u` does
+not depend on `s`. -/
+theorem periodCharacter_torusClassHom_eq_zero_iff
+    (hX : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (RoughForm.interior (X q.1) σ.val q.2)) (t, x))
+    (hXc : ∀ t ∈ Icc (0 : ℝ) 1, mextDeriv (RoughForm.interior (X t) σ.val) = 0)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ u)
+    (hseam : ∀ s t, u (s, t + 1) = φ.toHomeomorph.symm (u (s, t))) (hT : 0 < T)
+    (hper : ∀ s t, u (s + T, t) = u (s, t))
+    (hp : ∀ s t : unitInterval, (p fun _ ↦ s).val t = u (T * s, t))
+    (J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc (0, 0) (T, 1), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1) - X z.2 (u z)) = 0)
+    (hpos : ∀ z ∈ Icc (0, 0) (T, 1), ∀ v : TangentSpace I (u z), v ≠ 0 →
+      0 < σ.val (u z) ![J z v, v]) :
+    SmoothMappingTorus.periodCharacter hσ hσc
+        (RoughForm.parametricIntegral (volume.restrict (Icc 0 1))
+          fun t ↦ RoughForm.interior (X t) σ.val)
+        (SeamedPath.torusClassHom _ γ (Additive.ofMul ⟦p⟧)) = 0 ↔
+      ∀ s t, u (s, t) = u (0, t) := by
+  have hE := setIntegral_apply_apply_self_eq_neg_periodCharacter hσ hσc hX hXc hu hseam hT.le hper
+    hp J hJ
+  constructor
+  · intro h
+    rw [h, neg_zero] at hE
+    have hX₀ (x : M) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := (hX x t ht).of_le zero_le_one
+    -- Zero energy over one period makes `u` independent of `s` on `[0, T] × [0, 1]`.
+    have hrect (s t : ℝ) (hs : s ∈ Icc 0 T) (ht : t ∈ Icc (0 : ℝ) 1) : u (s, t) = u (0, t) :=
+      apply_eq_of_setIntegral_apply_apply_self_eq_zero (σ.isSmoothForm.of_le (by simp)) hT
+        zero_lt_one hX₀ (hu.of_le (by simp)) J hJ hpos hE ⟨⟨hs.1, ht.1⟩, ⟨hs.2, ht.2⟩⟩
+    intro s t
+    -- Periodicity in `s` and the seam relation in `t` extend this to the whole plane.
+    refine (φ.toHomeomorph.symm.injective.eq_of_apply_add_one (g₁ := fun t ↦ u (s, t))
+      (g₂ := fun t ↦ u (0, t)) (fun t ↦ hseam s t) (fun t ↦ hseam 0 t) (fun t ↦ ?_) t)
+    obtain ⟨y, hy, hsy⟩ := Function.Periodic.exists_mem_Ico₀ (f := fun s ↦ u (s, t)) (c := T)
+      (fun s ↦ hper s t) hT s
+    exact hsy.trans (hrect y t (Ico_subset_Icc_self hy) t.property)
+  · intro h
+    -- A map independent of `s` has `∂_s u = 0`, hence zero energy density.
+    have hd (z : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) = 0 :=
+      Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq ((hu z).mdifferentiableAt (by simp))
+        fun s ↦ h s z.2
+    have h0 (z : ℝ × ℝ) : σ.val (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
+        mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] = 0 := by
+      rw [hd z, map_zero]
+      exact (σ.val (u z)).map_coord_zero 0 rfl
+    simp only [h0, integral_zero] at hE
+    linarith
+
+/-- **The period character is negative on a periodic seamed Floer cylinder depending on `s`.**
+Under the hypotheses of `TauCeti.Floer.periodCharacter_torusClassHom_eq_zero_iff`, if `u` depends
+on `s`, then `P_X(A) < 0` for the torus class `A` of its loop of paths: its energy
+`N_X(A) = -P_X(A)` is positive. -/
+theorem periodCharacter_torusClassHom_neg_of_exists_apply_ne
+    (hX : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (RoughForm.interior (X q.1) σ.val q.2)) (t, x))
+    (hXc : ∀ t ∈ Icc (0 : ℝ) 1, mextDeriv (RoughForm.interior (X t) σ.val) = 0)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ u)
+    (hseam : ∀ s t, u (s, t + 1) = φ.toHomeomorph.symm (u (s, t))) (hT : 0 < T)
+    (hper : ∀ s t, u (s + T, t) = u (s, t))
+    (hp : ∀ s t : unitInterval, (p fun _ ↦ s).val t = u (T * s, t))
+    (J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc (0, 0) (T, 1), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1) - X z.2 (u z)) = 0)
+    (hpos : ∀ z ∈ Icc (0, 0) (T, 1), ∀ v : TangentSpace I (u z), v ≠ 0 →
+      0 < σ.val (u z) ![J z v, v])
+    (hne : ∃ s t, u (s, t) ≠ u (0, t)) :
+    SmoothMappingTorus.periodCharacter hσ hσc
+        (RoughForm.parametricIntegral (volume.restrict (Icc 0 1))
+          fun t ↦ RoughForm.interior (X t) σ.val)
+        (SeamedPath.torusClassHom _ γ (Additive.ofMul ⟦p⟧)) < 0 := by
+  have hpos' (z : ℝ × ℝ) (hz : z ∈ Icc (0, 0) (T, 1)) (v : TangentSpace I (u z)) :
+      0 ≤ σ.val (u z) ![J z v, v] := by
+    by_cases hv : v = 0
+    · rw [hv, map_zero]
+      exact ((σ.val (u z)).map_coord_zero 0 rfl).ge
+    · exact (hpos z hz v hv).le
+  refine (periodCharacter_torusClassHom_nonpos hσ hσc hX hXc hu hseam hT.le hper hp J hJ
+    hpos').lt_of_ne fun h ↦ ?_
+  obtain ⟨s, t, hst⟩ := hne
+  exact hst ((periodCharacter_torusClassHom_eq_zero_iff hσ hσc hX hXc hu hseam hT hper hp J hJ
+    hpos).1 h s t)
 
 end Periodic
 
