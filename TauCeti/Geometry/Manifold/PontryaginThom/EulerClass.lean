@@ -195,12 +195,13 @@ coefficients of the cap formula `TauCeti.IsFramedTube.singularCap_pontryaginThom
 private noncomputable def unitLocalOrientation :
     (TopPair.ofSubset (X := TopCat.of ℂ) {(0 : ℂ)}ᶜ).singularHomology
       (C := ModuleCat.{0} ℤ) (𝟙_ _) 2 :=
-  HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor (ModuleCat.{0} ℤ)).map
-    integralCoeffIso.hom).app
-      (TopPair.toSSetPair.obj (TopPair.ofSubset (X := TopCat.of ℂ) {(0 : ℂ)}ᶜ))) 2
-    (Complex.orientation.localOrientation Complex.finrank_real_complex).val
+  (TopPair.ofSubset (X := TopCat.of ℂ) {(0 : ℂ)}ᶜ).singularHomologyCoefficientMap
+    integralCoeffIso.hom 2 (Complex.orientation.localOrientation Complex.finrank_real_complex).val
 
 private theorem span_unitLocalOrientation : Submodule.span ℤ {unitLocalOrientation} = ⊤ :=
+  have : IsIso ((TopPair.ofSubset (X := TopCat.of ℂ) {(0 : ℂ)}ᶜ).singularHomologyCoefficientMap
+      integralCoeffIso.hom 2) := by
+    rw [TopPair.singularHomologyCoefficientMap_def]; infer_instance
   (ModuleCat.span_singleton_apply_eq_top_iff _).2 ((isLocalOrientation_iff_span_eq_top _ _ _).1
     (Complex.orientation.localOrientation Complex.finrank_real_complex).prop)
 
@@ -228,10 +229,8 @@ private theorem singularKronecker_coefficientChange_eq_one
     TopPair.singularKronecker_singularCohomologyChainCoefficientMap,
     ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
   -- The rewrites leave the image of the local orientation under the change of chain coefficients,
-  -- which is `unitLocalOrientation` by definition.
-  change integralCoeffIso.inv (((TopPair.ofSubset (X := TopCat.of ℂ) {(0 : ℂ)}ᶜ).singularKronecker
-    ℤ 2 (TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2 t)) unitLocalOrientation) = 1
-  rw [ht, integralCoeffIso_inv_apply]
+  -- which is `unitLocalOrientation`.
+  rw [← unitLocalOrientation.eq_def, ht, integralCoeffIso_inv_apply]
   exact ULift.ext (ULift.one_down : (1 : ULift.{0} ℤ).down = 1).symm
 
 attribute [local instance 1100] ModuleCat.instLinear in

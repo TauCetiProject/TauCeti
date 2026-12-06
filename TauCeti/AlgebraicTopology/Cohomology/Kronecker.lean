@@ -318,9 +318,7 @@ for a morphism `f : R' ⟶ R` of chain coefficients, evaluating the class pulled
 lemma singularKronecker_singularCohomologyChainCoefficientMap (P : TopPair.{w}) (k : Type*)
     [Ring k] [Linear k C] {R' : C} (f : R' ⟶ R) (n : ℕ) (α : P.singularCohomology R k M n) :
     P.singularKronecker k n (P.singularCohomologyChainCoefficientMap k M f n α) =
-      HomologicalComplex.homologyMap
-        (((SSetPair.chainComplexFunctor C).map f).app (toSSetPair.obj P)) n ≫
-        P.singularKronecker k n α :=
+      P.singularHomologyCoefficientMap f n ≫ P.singularKronecker k n α :=
   TauCeti.ChainComplex.kronecker_naturality _ n α
 
 /-- Evaluation of relative singular cohomology on relative homology commutes with changing the
