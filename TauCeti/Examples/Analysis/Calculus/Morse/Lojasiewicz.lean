@@ -7,7 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.Analysis.Calculus.Morse.Lojasiewicz
-public import TauCeti.Geometry.Manifold.Morse.Examples.ExponentialConvergence
+public import TauCeti.Examples.Analysis.Calculus.Morse.PowFour
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 
 /-!
@@ -35,11 +36,12 @@ not available, and shows that its length bound is attained there.
   the tail bound of `IsIntegralCurveOn.exists_tendsto_atTop_of_lojasiewicz`, is attained. At
   `x₀ = 0` both sides vanish.
 * **The trajectories.** The negative gradient equation `x' = -4 x³` is solved by
-  `x₀ (1 + 8 x₀² t) ^ (-1 / 2)` (`TauCeti.hasDerivAt_neg_gradient_pow_four`), so through every `x₀`
+  `x₀ (1 + 8 x₀² t) ^ (-1 / 2)` (`TauCeti.hasDerivAt_quarticTrajectory`), so through every `x₀`
   there is a forward trajectory, and its length is `|x₀|`
-  (`TauCeti.integral_Ioi_norm_gradient_pow_four_mul_rpow`). Its distance to `0` decays like
-  `t ^ (-1 / 2)`, not exponentially as near a nondegenerate critical point
-  (`TauCeti.not_exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_pow_four`).
+  (`TauCeti.integral_Ioi_norm_gradient_pow_four_mul_rpow`). For `x₀ ≠ 0` its distance to `0`
+  decays like `t ^ (-1 / 2)`, not exponentially as near a nondegenerate critical point
+  (`TauCeti.not_exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_pow_four`
+  in `TauCeti.Geometry.Manifold.Morse.Examples.ExponentialConvergence`).
 
 ## References
 
@@ -176,13 +178,13 @@ namespace TauCeti
 
 /-- **The forward trajectory of `x⁴` through `x₀` has length `|x₀|`**, the Łojasiewicz length
 bound: `t ↦ x₀ (1 + 8 x₀² t) ^ (-1 / 2)` solves `x' = -4 x³` for `t ≥ 0`
-(`TauCeti.hasDerivAt_neg_gradient_pow_four`). -/
+(`TauCeti.hasDerivAt_quarticTrajectory`). -/
 theorem integral_Ioi_norm_gradient_pow_four_mul_rpow (x₀ : ℝ) :
     ∫ t in Ioi 0,
         ‖∇ (fun y : ℝ ↦ y ^ 4) (x₀ * (1 + 8 * x₀ ^ 2 * t) ^ (-(1 / 2 : ℝ)))‖ = |x₀| := by
   have hγ : IsIntegralCurveOn (fun t ↦ x₀ * (1 + 8 * x₀ ^ 2 * t) ^ (-(1 / 2 : ℝ)))
       (fun _ x ↦ -∇ (fun y : ℝ ↦ y ^ 4) x) (Ici 0) := fun t ht ↦
-    (hasDerivAt_neg_gradient_pow_four (by have := mem_Ici.mp ht; positivity)).hasDerivWithinAt
+    (hasDerivAt_quarticTrajectory (by have := mem_Ici.mp ht; positivity)).hasDerivWithinAt
   simpa using hγ.integral_Ioi_norm_gradient_pow_four
 
 end TauCeti
