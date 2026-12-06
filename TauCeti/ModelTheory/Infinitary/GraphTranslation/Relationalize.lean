@@ -318,6 +318,15 @@ theorem functionsIn_relationalize (φ : L.BoundedFormulaω α n) :
 
 end BoundedFormulaInf
 
+/-- **The translation preserves truth of sentences**: over the graph expansion of an
+`L`-structure, the translation of a sentence is realized exactly when the sentence is. -/
+@[simp]
+theorem Sentenceω.realize_relationalize {M : Type w} [L.Structure M] (φ : L.Sentenceω) :
+    letI := graphExpansion L M
+    SentenceInf.Realize φ.relationalize M ↔ SentenceInf.Realize φ M := by
+  simp only [SentenceInf.realize_def, FormulaInf.realize_def,
+    BoundedFormulaInf.realize_relationalize]
+
 end Language
 
 end FirstOrder

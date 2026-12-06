@@ -51,6 +51,13 @@ target, its endpoints. The orientation of `S` points out of it or into it there 
 signs of these configurations, which is the comparison the integral continuation chain-map
 identity needs.
 
+## Main definitions
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `IsMorseSmalePair.IsIncreasingAlongOrientation`: functions `g z`, one for each point `z` of the
+  intersection, increasing at `z` along its orientation.
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -58,6 +65,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `eventually_pairIntersectionOrientation_eq_iff_mvfderiv_pos`: near a point where the derivative
   of `g` is positive along the orientation, the positive vectors of the intersection are those on
   which the derivative of `g` is positive.
+* `IsMorseSmalePair.eventually_lt_iff_lt_of_mvfderiv_pos`: functions with positive derivatives
+  along the same tangent vector of a one-dimensional intersection order it alike near the point.
+* `IsMorseSmalePair.eventually_mul_lt_iff_and_of_mvfderiv_pos`: the signed form, for a function
+  ordering the intersection like one increasing, up to the sign `ε = ± 1`, along a tangent vector.
 * `IsMorseSmalePair.exists_isOrientingCoordinates`: the orientations of the one-dimensional
   intersection orient it by local coordinates, increasing along the orientation.
 
@@ -153,6 +164,50 @@ private theorem finrank_span_mtangentConeAt_inf_eq_one (h : IsMorseSmalePair hX�
   have := h.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_add_manifoldMorseIndex hf₀ hz
   omega
 
+/-- **Functions increasing along the same tangent vector order the intersection alike.** Let `z`
+be a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, with `ind p = 1 + ind r`, and `v` a vector of the
+kernel of the comparison map at `z`, so that the unstable frame carries it to a vector tangent to
+the intersection. If two functions `g` and `g'`, differentiable at `z`, have positive derivatives
+along it, then near `z` a point of the intersection lies above `z` for `g` exactly when it lies
+above `z` for `g'`. -/
+theorem eventually_lt_iff_lt_of_mvfderiv_pos (h : IsMorseSmalePair hX₀ hX₁)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hk : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + manifoldMorseIndex 𝓘(ℝ, E) f₁ r) {z : M}
+    (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) {g g' : M → ℝ}
+    (hg : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) g z) (hg' : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) g' z)
+    {v : {i // φp.weight i < 0} → ℝ}
+    (hv : v ∈ LinearMap.ker (hX₀.pairComparison hX₁ φp φr z).toLinearMap)
+    (hgv : 0 < mvfderiv 𝓘(ℝ, E) g z (hX₀.unstableFrame φp z v))
+    (hg'v : 0 < mvfderiv 𝓘(ℝ, E) g' z (hX₀.unstableFrame φp z v)) :
+    ∀ᶠ w in 𝓝[hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r] z, (g z < g w ↔ g' z < g' w) := by
+  obtain ⟨q, hzq, hq, hs⟩ := h.exists_isSliceChart_unstableSet_inter_stableSet hf₀ hz
+  exact hs.eventually_lt_iff_lt_of_mvfderiv_pos (by simp) hq
+    (finrank_span_mtangentConeAt_inf_eq_one h hf₀ hk hz) hzq hz hg hg'
+    ((mem_ker_pairComparison_iff hφp hφr h hf₀ hz v).1 hv) hgv hg'v
+
+/-- **Signed orders along the intersection.** Let `z` be a point of the one-dimensional
+intersection `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` and `v` a vector of the kernel of the comparison map at
+`z`, along which a function `g'` increases and `ε G` increases, `ε = ± 1`. If near `z` the
+function `κ` orders the intersection as `G` does, then near `z`, `ε κ` orders it as `g'` does, on
+both sides of `z`. -/
+theorem eventually_mul_lt_iff_and_of_mvfderiv_pos (h : IsMorseSmalePair hX₀ hX₁)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hk : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + manifoldMorseIndex 𝓘(ℝ, E) f₁ r) {z : M}
+    (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) {G g' κ : M → ℝ}
+    (hG : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) G z) (hg' : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) g' z)
+    {v : {i // φp.weight i < 0} → ℝ}
+    (hv : v ∈ LinearMap.ker (hX₀.pairComparison hX₁ φp φr z).toLinearMap) {ε : ℤ}
+    (hε : ε = 1 ∨ ε = -1) (hGv : 0 < (ε : ℝ) * mvfderiv 𝓘(ℝ, E) G z (hX₀.unstableFrame φp z v))
+    (hg'v : 0 < mvfderiv 𝓘(ℝ, E) g' z (hX₀.unstableFrame φp z v))
+    (hκ : ∀ᶠ w in 𝓝[hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r] z,
+      (κ z < κ w ↔ G z < G w) ∧ (κ w < κ z ↔ G w < G z)) :
+    ∀ᶠ w in 𝓝[hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r] z,
+      ((ε : ℝ) * κ z < ε * κ w ↔ g' z < g' w) ∧ ((ε : ℝ) * κ w < ε * κ z ↔ g' w < g' z) := by
+  obtain ⟨q, hzq, hq, hs⟩ := h.exists_isSliceChart_unstableSet_inter_stableSet hf₀ hz
+  exact hs.eventually_mul_lt_iff_and_of_mvfderiv_pos (by simp) hq
+    (finrank_span_mtangentConeAt_inf_eq_one h hf₀ hk hz) hzq hz hG hg'
+    ((mem_ker_pairComparison_iff hφp hφr h hf₀ hz v).1 hv) hε hGv hg'v hκ
+
 /-- At each point `x` of a one-dimensional intersection there are a chart `q` of the maximal
 atlas, a linear form `ℓ` and an open neighbourhood `V` of `x` in the source of `q`, such that
 `ℓ ∘ q` is injective along the intersection on the source of `q`, and, at the points of the
@@ -240,6 +295,84 @@ theorem exists_isOrientingCoordinates (h : IsMorseSmalePair hX₀ hX₁)
       (hX₀.pairIntersectionOrientation hX₁ φp φr op or hk z hC) hcard
     exact ⟨_, (mem_ker_pairComparison_iff hφp hφr h hf₀ hz _).1 (b 0).property,
       fun x hzx ↦ (hpos x z ⟨hzx, hz⟩ hC b).1 hb⟩
+
+
+/-! ### Functions increasing along the orientation -/
+
+/-- Functions `g z`, one for each point `z` of the one-dimensional intersection
+`W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, are *increasing along its orientation* given by `op` and `or`
+(`TauCeti.IsAdaptedPseudoGradient.pairIntersectionOrientation`) when each `g z` is differentiable
+at `z`, with a positive derivative there along every positively oriented vector of the
+intersection. The orienting coordinates of `IsMorseSmalePair.exists_isOrientingCoordinates` are
+such functions (`IsMorseSmalePair.isIncreasingAlongOrientation_of_forall_mem`). -/
+def IsIncreasingAlongOrientation (h : IsMorseSmalePair hX₀ hX₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)))
+    (or : Orientation ℝ ({i // φr.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₁ r)))
+    (hk : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + manifoldMorseIndex 𝓘(ℝ, E) f₁ r)
+    (g : M → M → ℝ) : Prop :=
+  ∀ z (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r),
+    MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (g z) z ∧
+      ∀ b : Basis (Fin 1) ℝ (LinearMap.ker (hX₀.pairComparison hX₁ φp φr z).toLinearMap),
+        b.orientation = hX₀.pairIntersectionOrientation hX₁ φp φr op or hk z
+          (surjective_pairComparison hφp hφr h hf₀ hz) →
+        0 < mvfderiv 𝓘(ℝ, E) (g z) z (hX₀.unstableFrame φp z (b 0))
+
+section IsIncreasingAlongOrientation
+
+variable {hφp hφr} {h : IsMorseSmalePair hX₀ hX₁} {hf₀ : IsMorse 𝓘(ℝ, E) f₀}
+  {op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p))}
+  {or : Orientation ℝ ({i // φr.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₁ r))}
+  {hk : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + manifoldMorseIndex 𝓘(ℝ, E) f₁ r} {g : M → M → ℝ}
+
+/-- Unfolding `IsMorseSmalePair.IsIncreasingAlongOrientation`. -/
+theorem isIncreasingAlongOrientation_iff :
+    h.IsIncreasingAlongOrientation hφp hφr hf₀ op or hk g ↔
+      ∀ z (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r),
+        MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (g z) z ∧
+          ∀ b : Basis (Fin 1) ℝ (LinearMap.ker (hX₀.pairComparison hX₁ φp φr z).toLinearMap),
+            b.orientation = hX₀.pairIntersectionOrientation hX₁ φp φr op or hk z
+              (surjective_pairComparison hφp hφr h hf₀ hz) →
+            0 < mvfderiv 𝓘(ℝ, E) (g z) z (hX₀.unstableFrame φp z (b 0)) :=
+  Iff.rfl
+
+/-- Functions increasing along the orientation are differentiable at their base points. -/
+theorem IsIncreasingAlongOrientation.mdifferentiableAt
+    (hg : h.IsIncreasingAlongOrientation hφp hφr hf₀ op or hk g) {z : M}
+    (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) :
+    MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (g z) z :=
+  (hg z hz).1
+
+/-- A function increasing along the orientation has a positive derivative along the positive
+vectors of the intersection. -/
+theorem IsIncreasingAlongOrientation.mvfderiv_pos
+    (hg : h.IsIncreasingAlongOrientation hφp hφr hf₀ op or hk g) {z : M}
+    (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)
+    (b : Basis (Fin 1) ℝ (LinearMap.ker (hX₀.pairComparison hX₁ φp φr z).toLinearMap))
+    (hb : b.orientation = hX₀.pairIntersectionOrientation hX₁ φp φr op or hk z
+      (surjective_pairComparison hφp hφr h hf₀ hz)) :
+    0 < mvfderiv 𝓘(ℝ, E) (g z) z (hX₀.unstableFrame φp z (b 0)) :=
+  (hg z hz).2 b hb
+
+/-- **Orienting coordinates increase along the orientation.** Let coordinates `g' x`, one for each
+point `x` of the intersection `S = W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, be smooth on sets `U x ∋ x`, with
+positive derivatives there along the positive vectors of `S`, as those of
+`IsMorseSmalePair.exists_isOrientingCoordinates` are. Then any functions `g z`, for `z ∈ S`, equal
+to the coordinate `g' z` at `z`, are increasing along the orientation of `S`. -/
+theorem isIncreasingAlongOrientation_of_forall_mem
+    {U : ↥(hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) →
+      Set ↥(hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)}
+    {g' : ↥(hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) → M → ℝ} (hU : ∀ x, x ∈ U x)
+    (hg' : ∀ x, ∀ z ∈ U x, ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) ∞ (g' x) z ∧
+      ∀ b : Basis (Fin 1) ℝ (LinearMap.ker (hX₀.pairComparison hX₁ φp φr z).toLinearMap),
+        b.orientation = hX₀.pairIntersectionOrientation hX₁ φp φr op or hk z
+          (surjective_pairComparison hφp hφr h hf₀ z.property) →
+        0 < mvfderiv 𝓘(ℝ, E) (g' x) z (hX₀.unstableFrame φp z (b 0)))
+    (hg : ∀ z (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r), g z = g' ⟨z, hz⟩) :
+    h.IsIncreasingAlongOrientation hφp hφr hf₀ op or hk g := fun z hz ↦ by
+  rw [hg z hz]
+  exact ⟨(hg' ⟨z, hz⟩ ⟨z, hz⟩ (hU _)).1.mdifferentiableAt (by simp), (hg' ⟨z, hz⟩ ⟨z, hz⟩ (hU _)).2⟩
+
+end IsIncreasingAlongOrientation
 
 end IsMorseSmalePair
 

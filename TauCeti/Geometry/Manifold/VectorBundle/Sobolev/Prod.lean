@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SMul
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.FiberMap
 
 /-!
 # Sobolev sections of a fibrewise product bundle

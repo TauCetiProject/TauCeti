@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SquareZero
-public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
+public import TauCeti.LowDimTopology.Bordered.TypeA.Morphism
 
 /-!
 # The homology of box tensor products over the idempotents

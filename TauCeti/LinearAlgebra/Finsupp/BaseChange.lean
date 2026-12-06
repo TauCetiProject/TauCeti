@@ -21,7 +21,9 @@ Reducing the coefficients of vectors along `φ` (`Finsupp.mapRange`) intertwines
 change (`LinearMap.finsuppBaseChange_mapRange`), and when `φ` is surjective this characterizes the
 base change (`LinearMap.eq_finsuppBaseChange_of_comp_mapRange`). Base change is functorial: it
 preserves compositions (`LinearMap.finsuppBaseChange_comp`), so a square-zero endomorphism has a
-square-zero base change (`LinearMap.finsuppBaseChange_comp_self_eq_zero`), and base changes along
+square-zero base change (`LinearMap.finsuppBaseChange_comp_self_eq_zero`); along a surjective `φ`,
+any map intertwined with a square-zero endomorphism squares to zero
+(`LinearMap.comp_self_eq_zero_of_comp_mapRange`). Base changes along
 two ring homomorphisms in turn are the base change along their composite
 (`LinearMap.finsuppBaseChange_finsuppBaseChange`).
 
@@ -39,6 +41,8 @@ from the group ring of a group to the group ring of a quotient, while keeping th
   base change.
 * `LinearMap.eq_finsuppBaseChange_of_comp_mapRange`: along a surjective ring homomorphism, the base
   change is the only linear map with this property.
+* `LinearMap.comp_self_eq_zero_of_comp_mapRange`: along a surjective ring homomorphism, a map
+  intertwined with a square-zero endomorphism squares to zero.
 * `LinearMap.finsuppBaseChange_comp`, `LinearMap.finsuppBaseChange_id`,
   `LinearMap.finsuppBaseChange_finsuppBaseChange`, `LinearMap.finsuppBaseChange_ringHom_id`:
   functoriality.
@@ -120,6 +124,17 @@ theorem finsuppBaseChange_zero :
 theorem finsuppBaseChange_comp_self_eq_zero {d : (ι →₀ S) →ₗ[S] (ι →₀ S)} (hd : d ∘ₗ d = 0) :
     d.finsuppBaseChange φ ∘ₗ d.finsuppBaseChange φ = 0 := by
   rw [← finsuppBaseChange_comp, hd, finsuppBaseChange_zero]
+
+/-- **Square-zero transfers along a surjective change of coefficients.** If `d` squares to zero and
+reducing coefficients along a surjective `φ` intertwines `d` with `d'`, then `d'` squares to zero:
+`d'` is the base change of `d`. -/
+theorem comp_self_eq_zero_of_comp_mapRange (hφ : Function.Surjective φ)
+    {d : (ι →₀ S) →ₗ[S] (ι →₀ S)} {d' : (ι →₀ T) →ₗ[T] (ι →₀ T)}
+    (hd' : d' ∘ₛₗ mapRange.linearMap φ.toSemilinearMap =
+      mapRange.linearMap φ.toSemilinearMap ∘ₛₗ d)
+    (h : d ∘ₗ d = 0) : d' ∘ₗ d' = 0 := by
+  rw [eq_finsuppBaseChange_of_comp_mapRange φ d hφ hd']
+  exact finsuppBaseChange_comp_self_eq_zero φ h
 
 /-- Base change along the identity does nothing. -/
 @[simp]

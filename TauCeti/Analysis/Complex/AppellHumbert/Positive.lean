@@ -18,7 +18,8 @@ Riemann form `E` (`TauCeti.AppellHumbertData`).
 **Positivity.** The Riemann form is *positive* (`TauCeti.AppellHumbertData.IsPositive`) if
 `E (i u, u) > 0` for `u ≠ 0`; equivalently, the Hermitian form `H (u, v) = E (i u, v) + i E (u, v)`
 of `E` is positive definite. A positive Riemann form is nondegenerate
-(`TauCeti.AppellHumbertData.IsPositive.nondegenerate`), and on a finite-dimensional space
+(`ContinuousLinearMap.HasPositiveRiemannForm.nondegenerate`,
+`TauCeti.AppellHumbertData.IsPositive.nondegenerate`), and on a finite-dimensional space
 `E (i u, u)` is bounded below by a positive multiple of `‖u‖²`
 (`TauCeti.AppellHumbertData.IsPositive.exists_pos_mul_sq_le`, from the coercivity of positive
 continuous bilinear forms, `IsCompact.exists_pos_forall_mul_norm_sq_le`). Positivity is preserved
@@ -37,7 +38,9 @@ the diagonal is `Re (B - B₁) (u, u) = π E (i u, u)`. For a positive datum thi
 
 * `TauCeti.AppellHumbertData.IsPositive`: positivity of the Riemann form.
 * `ContinuousLinearMap.HasPositiveRiemannForm`: positivity of the Riemann form of a continuous
-  `(ℝ, ℂ)`-bilinear form, with `TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm`.
+  `(ℝ, ℂ)`-bilinear form, with `TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm`;
+  a positive Riemann form is nondegenerate
+  (`ContinuousLinearMap.HasPositiveRiemannForm.nondegenerate`).
 * `TauCeti.AppellHumbertData.IsAmpleType`: positive data whose semicharacter has finite order.
 * `TauCeti.AppellHumbertData.complexBilinearPart`, `TauCeti.AppellHumbertData.hermitianPart`: the
   complex bilinear part of `B` and the rest.
@@ -80,6 +83,16 @@ def HasPositiveRiemannForm (B : V →L[ℝ] V →L[ℂ] ℂ) : Prop :=
 /-- Unfolding lemma for `ContinuousLinearMap.HasPositiveRiemannForm`. -/
 theorem hasPositiveRiemannForm_iff {B : V →L[ℝ] V →L[ℂ] ℂ} :
     B.HasPositiveRiemannForm ↔ ∀ u : V, u ≠ 0 → 0 < B.riemannForm (I • u) u := Iff.rfl
+
+/-- A positive Riemann form is nondegenerate: `E (i u, u) > 0` rules out a nonzero `u` pairing to
+zero with every vector, on either side. -/
+theorem HasPositiveRiemannForm.nondegenerate {B : V →L[ℝ] V →L[ℂ] ℂ}
+    (hB : B.HasPositiveRiemannForm) : B.riemannForm.Nondegenerate := by
+  refine ⟨fun u hu ↦ ?_, fun u hu ↦ ?_⟩ <;> by_contra h <;> have := hB u h
+  · rw [riemannForm_swap, hu] at this
+    simp at this
+  · rw [hu] at this
+    exact this.false
 
 /-- The sum of two forms with positive Riemann form has positive Riemann form. -/
 theorem HasPositiveRiemannForm.add {B B' : V →L[ℝ] V →L[ℂ] ℂ} (hB : B.HasPositiveRiemannForm)
@@ -272,11 +285,8 @@ theorem IsAmpleType.sub {D D' : AppellHumbertData L} (hD : D.IsAmpleType) (hD' :
 
 /-- A positive Riemann form is nondegenerate. -/
 theorem IsPositive.nondegenerate (hD : D.IsPositive) : D.riemannForm.Nondegenerate := by
-  refine ⟨fun u hu ↦ ?_, fun u hu ↦ ?_⟩ <;> by_contra h <;> have := hD.pos h
-  · rw [D.riemannForm_swap, hu] at this
-    simp at this
-  · rw [hu] at this
-    exact this.false
+  rw [riemannForm_eq_form_riemannForm]
+  exact (isPositive_iff_hasPositiveRiemannForm.mp hD).nondegenerate
 
 /-! ### The parts of the form -/
 

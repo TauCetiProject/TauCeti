@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Coboundary
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 import Mathlib.RingTheory.Flat.Basic
 
@@ -55,7 +56,9 @@ open scoped TensorProduct
 
 namespace Representation
 
-variable {F G : Type*} (B : Type*) {V : Type*} [Field F] [Monoid G]
+section CommRing
+
+variable {F G : Type*} (B : Type*) {V : Type*} [CommRing F] [Monoid G]
   [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
   [AddCommGroup V] [Module F V]
 
@@ -84,10 +87,10 @@ theorem mem_periodCocycles_iff {ρ : Representation F G V} {c : G → V} :
     c ∈ ρ.periodCocycles B ↔ ∃ y : B ⊗[F] V, ∀ g, (1 : B) ⊗ₜ[F] c g = ρ.periodAction B g y - y :=
   Iff.rfl
 
-/-- Every coboundary `g ↦ ρ g v - v` lies in `ρ.periodCocycles B`. -/
+/-- Every coboundary `ρ.coboundary v` lies in `ρ.periodCocycles B`. -/
 theorem coboundary_mem_periodCocycles (ρ : Representation F G V) (v : V) :
-    (fun g : G ↦ ρ g v - v) ∈ ρ.periodCocycles B :=
-  ⟨(1 : B) ⊗ₜ[F] v, fun g ↦ by simp [tmul_sub]⟩
+    ρ.coboundary v ∈ ρ.periodCocycles B :=
+  ⟨(1 : B) ⊗ₜ[F] v, fun g ↦ by simp [coboundary_apply, tmul_sub]⟩
 
 /-- Functoriality of `periodCocycles`: a `G`-equivariant linear map `f : V →ₗ[F] W` sends
 `B`-trivialized cocycles of `ρ` to `B`-trivialized cocycles of `σ`. -/
@@ -102,9 +105,13 @@ theorem comp_mem_periodCocycles {W : Type*} [AddCommGroup W] [Module F W]
     periodAction_baseChange (f.intertwiningMap_of_isIntertwiningMap ρ σ hf) g y
   simpa only [Function.comp_apply, LinearMap.baseChange_tmul, map_sub, hfB] using h
 
+end CommRing
+
 section Nontrivial
 
-variable [Nontrivial B]
+variable {F G : Type*} {B : Type*} {V : Type*} [Field F] [Monoid G]
+  [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
+  [AddCommGroup V] [Module F V] [Nontrivial B]
 
 /-- When `B` is nontrivial, every `B`-trivialized cocycle satisfies
 `c (g * h) = c g + ρ g (c h)`. -/

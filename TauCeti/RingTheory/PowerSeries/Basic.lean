@@ -8,8 +8,10 @@ module
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Polynomial.Basis
+import Mathlib.Algebra.Ring.Regular
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import Mathlib.RingTheory.PowerSeries.Trunc
 import Mathlib.Tactic.LinearCombination
 
@@ -54,6 +56,8 @@ coefficients `map f` acts on the constant coefficient.
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
   commutes with finite sums, and a polynomial acts on power series by multiplication.
+* `Polynomial.isRegular_coe_of_ne_zero`: over a ring without zero divisors, a nonzero polynomial
+  is a nonzerodivisor in the power series ring.
 -/
 
 public section
@@ -155,6 +159,12 @@ variable {R S : Type*} [Semiring R] [Semiring S]
 theorem constantCoeff_map (f : R →+* S) (φ : R⟦X⟧) :
     constantCoeff (map f φ) = f (constantCoeff φ) := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply]
+
+/-- Changing coefficients sends multiplication by a scalar to multiplication by its image. -/
+@[simp]
+theorem map_smul_eq_smul_map (f : R →+* S) (r : R) (φ : R⟦X⟧) :
+    map f (r • φ) = f r • map f φ := by
+  simp only [smul_eq_C_mul, map_mul, map_C]
 
 end Map
 
@@ -273,5 +283,11 @@ theorem smul_eq_coe_mul {R : Type*} [CommSemiring R] (p : R[X]) (φ : R⟦X⟧) 
     p • φ = (p : R⟦X⟧) * φ := by
   rw [Algebra.smul_def, PowerSeries.algebraMap_apply', Algebra.algebraMap_self, PowerSeries.map_id,
     id_eq]
+
+/-- Over a ring without zero divisors, a nonzero polynomial is a nonzerodivisor in the power series
+ring. -/
+theorem isRegular_coe_of_ne_zero {R : Type*} [Ring R] [NoZeroDivisors R] {p : R[X]} (hp : p ≠ 0) :
+    IsRegular (p : R⟦X⟧) :=
+  IsRegular.of_ne_zero' (by rwa [Ne, coe_eq_zero_iff])
 
 end Polynomial

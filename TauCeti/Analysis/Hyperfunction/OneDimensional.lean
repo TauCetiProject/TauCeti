@@ -231,6 +231,27 @@ theorem complexNeighborhood_inf_compl_realAxis (U : Opens ℝ) :
   rw [compl_realAxis]
   exact inf_eq_right.2 (nonRealOpen_le_complexNeighborhood U)
 
+/-- An open set `W ⊆ ℂ` lies in `W(U) = ℂ ∖ (ℝ ∖ U)` exactly when its real points lie in `U`. -/
+theorem le_complexNeighborhood_iff {U : Opens ℝ} {W : Opens ℂ} :
+    W ≤ complexNeighborhood U ↔ ((↑) : ℝ → ℂ) ⁻¹' (W : Set ℂ) ⊆ U := by
+  refine ⟨fun h x hx ↦ ?_, fun h z hz ↦ ?_⟩
+  · simpa using h hx
+  · refine mem_complexNeighborhood_iff.2 (or_iff_not_imp_left.2 fun him ↦ ?_)
+    lift z to ℝ using not_not.1 him
+    simpa using h hz
+
+/-- The open set `W(U) = ℂ ∖ (ℝ ∖ U)` lies in `W ∪ (ℂ ∖ ℝ)` exactly when every point of `U` lies
+in `W`. -/
+theorem complexNeighborhood_le_sup_compl_realAxis_iff {U : Opens ℝ} {W : Opens ℂ} :
+    complexNeighborhood U ≤ W ⊔ realAxis.compl ↔ (U : Set ℝ) ⊆ ((↑) : ℝ → ℂ) ⁻¹' (W : Set ℂ) := by
+  refine ⟨fun h x hx ↦ ?_, fun h z hz ↦ ?_⟩
+  · simpa [Opens.mem_sup, compl_realAxis] using
+      h (mem_complexNeighborhood_iff.2 (Or.inr (by simpa using hx)) : (x : ℂ) ∈ _)
+  · rw [Opens.mem_sup, compl_realAxis, mem_nonRealOpen_iff]
+    refine or_iff_not_imp_right.2 fun him ↦ ?_
+    lift z to ℝ using not_not.1 him
+    exact h (by simpa using (mem_complexNeighborhood_iff.1 hz).resolve_left him)
+
 /-! ### Functions extending across a real open set -/
 
 /-- The holomorphic functions on `ℂ ∖ ℝ` that extend holomorphically across the open set

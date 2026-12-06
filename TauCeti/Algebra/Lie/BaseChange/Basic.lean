@@ -12,7 +12,8 @@ public import Mathlib.Algebra.Lie.BaseChange
 
 The additive identification between a scalar-restricted Lie ring and its original carrier
 preserves brackets, and iterating the action of a pure tensor `a ⊗ₜ[R] u` on `A ⊗[R] M` multiplies
-the scalar factor by `a ^ m` while iterating the action of `u` on `M`.
+the scalar factor by `a ^ m` while iterating the action of `u` on `M`. Bracket bounds between
+submodules that need not be Lie submodules also pass to the base change.
 
 ## Main results
 
@@ -20,6 +21,8 @@ the scalar factor by `a ^ m` while iterating the action of `u` on `M`.
   Lie bracket.
 * `LieAlgebra.ExtendScalars.toEnd_pow_tmul` and `LieAlgebra.ExtendScalars.ad_pow_tmul`: iterated
   action and adjoint powers of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v`.
+* `Submodule.lie_mem_baseChange`: a bound `⁅p, q⁆ ⊆ r` on brackets of plain submodules survives
+  base change, the submodule counterpart of `LieSubmodule.lie_baseChange`.
 
 ## References
 
@@ -73,3 +76,32 @@ theorem ad_pow_tmul {S R A L : Type*} [CommRing S] [CommRing R] [CommRing A] [Al
   toEnd_pow_tmul a b u v m
 
 end LieAlgebra.ExtendScalars
+
+namespace Submodule
+
+open scoped TensorProduct
+
+variable {R A L M : Type*} [CommRing R] [CommRing A] [Algebra R A] [LieRing L] [LieAlgebra R L]
+  [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
+
+/-- Base change respects a bracket bound between submodules: if `⁅x, m⁆ ∈ r` whenever `x ∈ p`
+and `m ∈ q`, then the same holds for `p.baseChange A`, `q.baseChange A` and `r.baseChange A`.
+Unlike `LieSubmodule.lie_baseChange`, none of `p`, `q`, `r` need be a Lie submodule. -/
+theorem lie_mem_baseChange {p : Submodule R L} {q r : Submodule R M}
+    (h : ∀ {x : L} {m : M}, x ∈ p → m ∈ q → ⁅x, m⁆ ∈ r) {x : A ⊗[R] L} {m : A ⊗[R] M}
+    (hx : x ∈ p.baseChange A) (hm : m ∈ q.baseChange A) : ⁅x, m⁆ ∈ r.baseChange A := by
+  rw [baseChange_eq_span] at hx hm
+  induction hx, hm using span_induction₂ with
+  | mem_mem x m hx hm =>
+    obtain ⟨a, ha, rfl⟩ := hx
+    obtain ⟨b, hb, rfl⟩ := hm
+    simpa using tmul_mem_baseChange_of_mem 1 (h ha hb)
+  | zero_left m _ => simpa only [zero_lie (L := A ⊗[R] L) m] using zero_mem _
+  | zero_right x _ => simpa only [lie_zero] using zero_mem _
+  | add_left x₁ x₂ m _ _ _ h₁ h₂ =>
+    simpa only [add_lie (L := A ⊗[R] L) x₁ x₂ m] using add_mem h₁ h₂
+  | add_right x m₁ m₂ _ _ _ h₁ h₂ => simpa only [lie_add] using add_mem h₁ h₂
+  | smul_left a x m _ _ hxm => simpa only [smul_lie (L := A ⊗[R] L) a x m] using smul_mem _ a hxm
+  | smul_right a x m _ _ hxm => simpa only [lie_smul] using smul_mem _ a hxm
+
+end Submodule

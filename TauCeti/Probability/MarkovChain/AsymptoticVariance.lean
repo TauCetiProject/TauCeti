@@ -1,0 +1,233 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Claude Code
+-/
+module
+
+public import TauCeti.Probability.MarkovChain.FundamentalMatrix
+public import Mathlib.Probability.Moments.Variance
+import TauCeti.Probability.Moments.Variance
+
+/-!
+# The asymptotic variance of a finite Markov chain
+
+For a kernel `κ` on a finite state space with transition matrix `P`, a probability measure `π`
+and a function `f`, write `f₀ = f - E_π f`, `⟨u, v⟩_π = Σ_x π {x} u x v x` and `Z` for the
+fundamental matrix. The asymptotic variance of `f` is
+
+  `σ²(f) = 2 ⟨f₀, Z f₀⟩_π - Var_π f`.
+
+When `κ` is an irreducible Markov kernel with stationary law `π`, this is the slope of the linear
+growth of the variance of the sums `f (X 0) + ⋯ + f (X (n - 1))` along the chain, the variance
+that governs the error of a Markov chain Monte Carlo average.
+
+The main result is the **Poisson formula**: for every solution `g` of the Poisson equation
+`g - P g = f - E_π f`,
+
+  `σ²(f) = Σ_x π {x} (g x ^ 2 - (P g x) ^ 2)`,
+
+so in particular the right side does not depend on the solution. Since `g x ^ 2` and `P (g ^ 2) x`
+have the same `π`-mean, the right side is the `π`-average of the variances of `g` under the rows
+`κ x`, which shows that `σ²(f) ≥ 0`. We also record the expression of `σ²(f)` as a quadratic form
+in `f₀`, its invariance under adding constants, its scaling, and its value `2 σ²(f) + Var_π f` for
+the lazy chain.
+
+The identities that involve the Poisson equation hold for a Markov kernel with a stationary
+probability `π` such that `1 - P + Π` is invertible, as is the case for every irreducible kernel
+(`ProbabilityTheory.Kernel.isUnit_one_sub_transitionMatrix_add_stationaryMatrix`). Where
+`1 - P + Π` is singular, the fundamental matrix is the junk value `-Π` and the definition gives
+`σ²(f) = -Var_π f`.
+
+## Main declarations
+
+* `ProbabilityTheory.Kernel.asymptoticVariance`: the asymptotic variance `σ²(f)`.
+* `ProbabilityTheory.Kernel.asymptoticVariance_eq_sum_sum`: `σ²(f) = Σ_{x,y} f₀ x Γ x y f₀ y` with
+  `Γ x y = π {x} Z x y + π {y} Z y x + π {x} π {y} - π {x} [x = y]`.
+* `ProbabilityTheory.Kernel.asymptoticVariance_eq_of_sub_transitionMatrix_mulVec_eq`: the Poisson
+  formula.
+* `ProbabilityTheory.Kernel.asymptoticVariance_eq_sum_measureReal_mul_sub_sq`: the Poisson
+  formula as the `π`-average `Σ_x π {x} (P (g ^ 2) x - (P g x) ^ 2)` of the row variances of `g`.
+* `ProbabilityTheory.Kernel.asymptoticVariance_nonneg`: `σ²(f) ≥ 0`.
+* `ProbabilityTheory.Kernel.asymptoticVariance_lazyKernel`: the lazy chain has asymptotic variance
+  `2 σ²(f) + Var_π f`.
+
+## References
+
+* D. Aldous and J. A. Fill, *Reversible Markov chains and random walks on graphs*, Chapter 2,
+  Section 2.3, (2.11) and (2.12), for the asymptotic variance through the fundamental matrix.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory
+open scoped Matrix
+
+namespace ProbabilityTheory.Kernel
+
+variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S]
+
+/-- The asymptotic variance `σ²(f) = 2 ⟨f₀, Z f₀⟩_π - Var_π f` of a function `f` for a kernel `κ`
+and a measure `π`, where `f₀ = f - E_π f`, `⟨u, v⟩_π = Σ_x π {x} u x v x` and `Z` is the
+fundamental matrix. For an irreducible Markov kernel with stationary law `π` it is the
+asymptotic variance of the chain, the limit of `Var(f (X 0) + ⋯ + f (X (n - 1))) / n` (Aldous and
+Fill, Chapter 2, (2.11)). Where `1 - P + Π` is singular and `π` is a probability, it is the junk
+value `-Var_π f`. -/
+def asymptoticVariance (κ : Kernel S S) (π : Measure S) (f : S → ℝ) : ℝ :=
+  2 * ∑ x, π.real {x} * (f x - ∫ y, f y ∂π) *
+      (κ.fundamentalMatrix π *ᵥ fun y => f y - ∫ z, f z ∂π) x - Var[f; π]
+
+/-- The defining formula of the asymptotic variance. -/
+theorem asymptoticVariance_def (κ : Kernel S S) (π : Measure S) (f : S → ℝ) :
+    κ.asymptoticVariance π f =
+      2 * ∑ x, π.real {x} * (f x - ∫ y, f y ∂π) *
+        (κ.fundamentalMatrix π *ᵥ fun y => f y - ∫ z, f z ∂π) x - Var[f; π] :=
+  (rfl)
+
+/-- The asymptotic variance is quadratic: scaling `f` by `a` scales `σ²(f)` by `a ^ 2`. -/
+@[simp]
+theorem asymptoticVariance_smul (κ : Kernel S S) (π : Measure S) (a : ℝ) (f : S → ℝ) :
+    κ.asymptoticVariance π (a • f) = a ^ 2 * κ.asymptoticVariance π f := by
+  have hd : (fun y => (a • f) y - ∫ z, (a • f) z ∂π) = a • fun y => f y - ∫ z, f z ∂π := by
+    funext y
+    simp [integral_const_mul, mul_sub]
+  have hx (x : S) : π.real {x} * (a * (f x - ∫ z, f z ∂π)) *
+      (a * (κ.fundamentalMatrix π *ᵥ fun y => f y - ∫ z, f z ∂π) x) =
+        a ^ 2 * (π.real {x} * (f x - ∫ z, f z ∂π) *
+          (κ.fundamentalMatrix π *ᵥ fun y => f y - ∫ z, f z ∂π) x) := by
+    ring
+  rw [asymptoticVariance_def, asymptoticVariance_def, hd, Matrix.mulVec_smul, variance_smul]
+  simp only [Pi.smul_apply, smul_eq_mul, integral_const_mul, ← mul_sub, hx, ← Finset.mul_sum]
+  ring
+
+variable [MeasurableSingletonClass S]
+
+/-- Adding a constant to `f` does not change its asymptotic variance. -/
+@[simp]
+theorem asymptoticVariance_add_const (κ : Kernel S S) (π : Measure S) [IsProbabilityMeasure π]
+    (f : S → ℝ) (c : ℝ) :
+    κ.asymptoticVariance π (fun x => f x + c) = κ.asymptoticVariance π f := by
+  have h : ∫ x, (f x + c) ∂π = ∫ x, f x ∂π + c := by
+    rw [integral_add Integrable.of_finite (integrable_const c), integral_const, probReal_univ,
+      one_smul]
+  simp only [asymptoticVariance_def, h, add_sub_add_right_eq_sub,
+    variance_add_const Measurable.of_discrete.aestronglyMeasurable]
+
+omit [MeasurableSpace S] [MeasurableSingletonClass S] in
+/-- For weights `w` and a function `d` of `w`-mean zero, the quadratic form of
+`Γ x y = w x Z x y + w y Z y x + w x w y - w x [x = y]` is `2 ⟨d, Z d⟩_w - ⟨d, d⟩_w`. -/
+private theorem sum_sum_mul_mul_eq (Z : Matrix S S ℝ) {w d : S → ℝ}
+    (h0 : ∑ x, w x * d x = 0) :
+    ∑ x, ∑ y, d x * (w x * Z x y + w y * Z y x + w x * w y - if x = y then w x else 0) * d y =
+      2 * ∑ x, w x * d x * (Z *ᵥ d) x - ∑ x, w x * d x ^ 2 := by
+  -- The four pieces: twice `⟨d, Z d⟩_w`, the square of the vanishing mean of `d`, and `⟨d, d⟩_w`.
+  have hA : ∑ x, ∑ y, d x * (w x * Z x y) * d y = ∑ x, w x * d x * (Z *ᵥ d) x := by
+    simp only [Matrix.mulVec, dotProduct, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+  have hB : ∑ x, ∑ y, d x * (w y * Z y x) * d y = ∑ x, w x * d x * (Z *ᵥ d) x := by
+    rw [Finset.sum_comm, ← hA]
+    exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+  have hC : ∑ x, ∑ y, d x * (w x * w y) * d y = 0 := by
+    rw [← mul_zero (∑ x, w x * d x), ← h0, Finset.sum_mul_sum]
+    exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+  have hD : ∑ x, ∑ y, d x * (if x = y then w x else 0) * d y = ∑ x, w x * d x ^ 2 := by
+    simp only [mul_ite, ite_mul, mul_zero, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    exact Finset.sum_congr rfl fun x _ => by ring
+  simp only [mul_add, add_mul, mul_sub, sub_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+  rw [hA, hB, hC, hD]
+  ring
+
+/-- The asymptotic variance as a quadratic form in `f₀ = f - E_π f`:
+`σ²(f) = Σ_{x,y} f₀ x Γ x y f₀ y` with
+`Γ x y = π {x} Z x y + π {y} Z y x + π {x} π {y} - π {x} [x = y]`. -/
+theorem asymptoticVariance_eq_sum_sum (κ : Kernel S S) (π : Measure S) [IsProbabilityMeasure π]
+    (f : S → ℝ) :
+    κ.asymptoticVariance π f = ∑ x, ∑ y, (f x - ∫ z, f z ∂π) *
+      (π.real {x} * κ.fundamentalMatrix π x y + π.real {y} * κ.fundamentalMatrix π y x +
+        π.real {x} * π.real {y} - if x = y then π.real {x} else 0) * (f y - ∫ z, f z ∂π) := by
+  rw [asymptoticVariance_def, TauCeti.variance_fintype]
+  exact (sum_sum_mul_mul_eq _ (TauCeti.sum_measureReal_mul_sub_integral f)).symm
+
+section Poisson
+
+variable {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π]
+
+/-- **The Poisson formula.** Let `π` be a stationary probability of a Markov kernel such that
+`1 - P + Π` is invertible (for instance for an irreducible kernel). For every solution `g` of
+the Poisson equation `g - P g = f - E_π f`, the asymptotic variance is
+`σ²(f) = Σ_x π {x} (g x ^ 2 - (P g x) ^ 2)`. -/
+theorem asymptoticVariance_eq_of_sub_transitionMatrix_mulVec_eq (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) {f g : S → ℝ}
+    (hg : g - κ.transitionMatrix *ᵥ g = f - fun _ => ∫ x, f x ∂π) :
+    κ.asymptoticVariance π f =
+      ∑ x, π.real {x} * (g x ^ 2 - (κ.transitionMatrix *ᵥ g) x ^ 2) := by
+  -- `g = Z f + c`, so `Z f₀ = Z f = g - c`, while `f₀ = g - P g` has `π`-mean zero.
+  obtain ⟨c, hc⟩ := (sub_transitionMatrix_mulVec_eq_iff hπ hA).mp hg
+  have hZ : κ.fundamentalMatrix π *ᵥ (fun y => f y - ∫ z, f z ∂π) = fun x => g x - c := by
+    rw [fundamentalMatrix_mulVec_sub_const hA, hc]
+    simp
+  have hf (x : S) : f x - ∫ y, f y ∂π = g x - (κ.transitionMatrix *ᵥ g) x := by
+    simpa using (congrFun hg x).symm
+  have h0 : ∑ x, π.real {x} * (g x - (κ.transitionMatrix *ᵥ g) x) = 0 := by
+    simpa only [hf] using TauCeti.sum_measureReal_mul_sub_integral (ν := π) f
+  rw [asymptoticVariance_def, TauCeti.variance_fintype, hZ]
+  simp only [hf]
+  -- Pointwise, `2 a (g - c) - a ^ 2 = g ^ 2 - (P g) ^ 2 - 2 c a` for `a = g - P g`.
+  calc 2 * ∑ x, π.real {x} * (g x - (κ.transitionMatrix *ᵥ g) x) * (g x - c) -
+        ∑ x, π.real {x} * (g x - (κ.transitionMatrix *ᵥ g) x) ^ 2
+      = ∑ x, (π.real {x} * (g x ^ 2 - (κ.transitionMatrix *ᵥ g) x ^ 2) -
+          2 * c * (π.real {x} * (g x - (κ.transitionMatrix *ᵥ g) x))) := by
+        rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+        exact Finset.sum_congr rfl fun x _ => by ring
+    _ = ∑ x, π.real {x} * (g x ^ 2 - (κ.transitionMatrix *ᵥ g) x ^ 2) := by
+        rw [Finset.sum_sub_distrib, ← Finset.mul_sum, h0, mul_zero, sub_zero]
+
+/-- **The Poisson formula, row-variance form.** Let `π` be a stationary probability of a Markov
+kernel such that `1 - P + Π` is invertible. For every solution `g` of the Poisson equation
+`g - P g = f - E_π f`, the asymptotic variance is the `π`-average of the variances
+`P (g ^ 2) - (P g) ^ 2` of `g` under the rows of the kernel:
+`σ²(f) = Σ_x π {x} (P (g ^ 2) x - (P g x) ^ 2)`. -/
+theorem asymptoticVariance_eq_sum_measureReal_mul_sub_sq (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) {f g : S → ℝ}
+    (hg : g - κ.transitionMatrix *ᵥ g = f - fun _ => ∫ x, f x ∂π) :
+    κ.asymptoticVariance π f = ∑ x, π.real {x} *
+      ((κ.transitionMatrix *ᵥ fun y => g y ^ 2) x - (κ.transitionMatrix *ᵥ g) x ^ 2) := by
+  rw [asymptoticVariance_eq_of_sub_transitionMatrix_mulVec_eq hπ hA hg]
+  -- Replace `E_π g ^ 2` by `E_π P (g ^ 2)`, using the invariance of `π`.
+  have hinv := hπ.integral_transitionMatrix_mulVec fun x => g x ^ 2
+  simp only [integral_fintype Integrable.of_finite, smul_eq_mul] at hinv
+  simp only [mul_sub, Finset.sum_sub_distrib, hinv]
+
+/-- The asymptotic variance is nonnegative, for a stationary probability `π` of a Markov kernel
+such that `1 - P + Π` is invertible: by the Poisson formula it is the `π`-average of the
+variances `P (g ^ 2) - (P g) ^ 2` of the Poisson solution `g = Z f` under the rows of the
+kernel. -/
+theorem asymptoticVariance_nonneg (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (f : S → ℝ) :
+    0 ≤ κ.asymptoticVariance π f := by
+  rw [asymptoticVariance_eq_sum_measureReal_mul_sub_sq hπ hA
+    (fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA f)]
+  exact Finset.sum_nonneg fun x _ => mul_nonneg measureReal_nonneg
+    (sub_nonneg.mpr (transitionMatrix_mulVec_apply_sq_le κ _ x))
+
+/-- The lazy chain, which stays put with probability `1 / 2` and otherwise moves according to
+`κ`, has asymptotic variance `2 σ²(f) + Var_π f`, for a stationary probability `π` of a Markov
+kernel such that `1 - P + Π` is invertible. -/
+theorem asymptoticVariance_lazyKernel (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (f : S → ℝ) :
+    (lazyKernel κ).asymptoticVariance π f = 2 * κ.asymptoticVariance π f + Var[f; π] := by
+  have hx (x : S) : π.real {x} * (f x - ∫ z, f z ∂π) *
+      (((2 : ℝ) • κ.fundamentalMatrix π) *ᵥ fun y => f y - ∫ z, f z ∂π) x =
+        2 * (π.real {x} * (f x - ∫ z, f z ∂π) *
+          (κ.fundamentalMatrix π *ᵥ fun y => f y - ∫ z, f z ∂π) x) := by
+    rw [Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul]
+    ring
+  rw [asymptoticVariance_def, asymptoticVariance_def, fundamentalMatrix_lazyKernel hπ hA]
+  simp only [hx, ← Finset.mul_sum]
+  ring
+
+end Poisson
+
+end ProbabilityTheory.Kernel

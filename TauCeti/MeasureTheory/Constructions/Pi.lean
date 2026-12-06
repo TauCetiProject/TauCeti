@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 -- factors.
 import all Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
@@ -57,6 +58,13 @@ with its own law; it is then the two-variable companion of Mathlib's `measurePre
 predicate and leaves both halves as products over subtypes; a construction that singles out one
 index wants the one-element half collapsed to the factor itself.
 
+**Shearing one coordinate by another.** For a right-invariant measure on an additive group,
+`x ↦ Function.update x j (x j - x i)` with `i ≠ j` preserves the product of copies of it: in the
+splitting at `j` it is a skew product whose fibre maps are translations.
+Shearing two coordinates `j` and `k` by a third coordinate `i` bounds the measure of the
+assignments whose coordinates `j` and `k` lie in a set `S` relative to the coordinate `i` by the
+measure of a box.
+
 **Refreshing a pair of coordinates.** Overwriting two coordinates by an independent pair whose law
 `μ a ⊗ μ b` is a probability measure samples the same law: the map
 
@@ -87,7 +95,8 @@ the product measure to `(μ 0 ⊗ μ 2) ⊗ (μ 1 ⊗ μ 3)`.
 
 **Nonzero products.** A finite product of nonzero σ-finite measures is nonzero, since its total
 mass is the product of the nonzero total masses of the factors. Mathlib has no such `NeZero`
-instance for `Measure.pi`.
+instance for `Measure.pi`. Likewise a finite product of measures that are each zero or a
+probability measure is zero or a probability measure.
 
 **Boxes without σ-finiteness.** A finite product measure gives a box `Set.univ.pi s` at most the
 product of the measures of its sides, for arbitrary factors and sides. Mathlib's
@@ -110,6 +119,10 @@ finite-product form of `MeasureTheory.Measure.prod_apply_symm`.
 the factors by `c i` scales the product measure by `∏ i, c i`. Together they expand the `n`-fold
 product of a mixture of laws into products of its components.
 
+**Volume of a product of pairs.** On `∀ i, α i × β i`, the volume is the product over `i` of the
+product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mathlib's `volume_pi` and
+`MeasureTheory.Measure.volume_eq_prod`.
+
 ## Main statements
 
 * `TauCeti.measurePreserving_pi_comp_embedding` — restricting a product assignment along an
@@ -124,6 +137,11 @@ product of a mixture of laws into products of its components.
   preserving;
 * `TauCeti.measurePreserving_piSplitAt` — separating the coordinate `i₀` from the rest is
   measure preserving;
+* `TauCeti.measurePreserving_update_sub` — subtracting one coordinate from another preserves a
+  product of copies of a right-invariant measure;
+* `TauCeti.pi_sub_mem_sub_mem_le` — the assignments whose coordinates `j` and `k` lie in a set `S`
+  relative to the coordinate `i` and all of whose values lie in `K` have measure at most
+  `μ K ^ (card ι - 2) * μ S ^ 2`;
 * `TauCeti.map_update_prod_pi`, `TauCeti.measurePreserving_update_prod_pi` — a one-coordinate
   refresh scales the product measure by the total mass of the refreshed factor, and so is measure
   preserving for a probability factor;
@@ -144,6 +162,8 @@ product of a mixture of laws into products of its components.
   nonzero;
 * `MeasureTheory.Measure.pi_pi_le` — a finite product measure gives a box at most the product of
   the measures of its sides, with no σ-finiteness assumption;
+* `MeasureTheory.Measure.ae_pi_of_ae` — coordinate predicates holding almost everywhere in the
+  factors hold simultaneously almost everywhere under the finite product;
 * `MeasureTheory.Measure.ext_pi` — two finite measures on a finite product that agree on
   measurable boxes are equal;
 * `MeasureTheory.Measure.ext_prod_pi` — two finite measures on `γ × (∀ i, α i)` that agree
@@ -153,7 +173,9 @@ product of a mixture of laws into products of its components.
 * `MeasureTheory.Measure.pi_smul` — scaling the factors scales the product measure;
 * `MeasureTheory.Measure.pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm` — the product measure
   of a set is the integral of the measures of its fibres over the coordinates satisfying a
-  predicate.
+  predicate;
+* `MeasureTheory.volume_pi_prod_eq_pi` — the volume on a finite product of pairs is the product of
+  the product volumes.
 
 ## Implementation
 
@@ -191,6 +213,19 @@ theorem _root_.MeasureTheory.Measure.pi_pi_le {ι : Type*} [Fintype ι] {α : ι
         rw [Measure.pi, toMeasure_apply _ _ (.univ_pi fun i ↦ measurableSet_toMeasurable _ _)]
         exact OuterMeasure.pi_pi_le _ _
     _ = ∏ i, μ i (s i) := by simp_rw [measure_toMeasurable]
+
+/-- Coordinate predicates that hold almost everywhere in their respective factors hold
+simultaneously almost everywhere under the finite product, without σ-finiteness. -/
+theorem _root_.MeasureTheory.Measure.ae_pi_of_ae {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} {p : ∀ i, α i → Prop}
+    (h : ∀ i, ∀ᵐ y ∂μ i, p i y) : ∀ᵐ x ∂Measure.pi μ, ∀ i, p i (x i) := by
+  classical
+  refine Filter.eventually_all.2 fun i => ae_iff.2 ?_
+  have hi : Measure.pi μ (eval i ⁻¹' {y | ¬ p i y}) = 0 := by
+    rw [← univ_pi_update_univ]
+    refine le_antisymm ((Measure.pi_pi_le _ _).trans_eq ?_) bot_le
+    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simpa only [update_self] using ae_iff.1 (h i))
+  exact hi
 
 open Classical in
 /-- One inequality of `measurePreserving_pi_comp_embedding`, for arbitrary factors whose discarded
@@ -403,6 +438,69 @@ theorem measurePreserving_piSplitAt (μ : ∀ i, Measure (α i)) [∀ i, SigmaFi
   exact ((measurePreserving_piUnique fun i : {i : ι // i = i₀} => μ i).prod
     (MeasurePreserving.id (Measure.pi fun j : {i : ι // i ≠ i₀} => μ j))).comp
     (measurePreserving_piEquivPiSubtypeProd μ (· = i₀))
+
+/-- **Shearing one coordinate by another.** Subtracting the coordinate `i` from a different
+coordinate `j` preserves a finite product of copies of a right-invariant measure: after separating
+the coordinate `j` with `MeasurableEquiv.piSplitAt`, the map translates each fibre over the
+remaining coordinates. -/
+theorem measurePreserving_update_sub {β : Type*} [MeasurableSpace β] [AddGroup β]
+    [MeasurableAdd β] [MeasurableSub₂ β] (μ : Measure β) [SigmaFinite μ] [μ.IsAddRightInvariant]
+    {i j : ι} (hij : i ≠ j) :
+    MeasurePreserving (fun x : ι → β => update x j (x j - x i))
+      (Measure.pi fun _ => μ) (Measure.pi fun _ => μ) := by
+  let e := MeasurableEquiv.piSplitAt j fun _ : ι => β
+  have he : MeasurePreserving e (Measure.pi fun _ => μ)
+      (μ.prod (Measure.pi fun _ : {l // l ≠ j} => μ)) := measurePreserving_piSplitAt _ j
+  have hskew := (MeasurePreserving.id (Measure.pi fun _ : {l // l ≠ j} => μ)).skew_product
+    (g := fun r y => y - r ⟨i, hij⟩) (by fun_prop)
+    (.of_forall fun r => (measurePreserving_sub_right μ (r ⟨i, hij⟩)).map_eq)
+  have hshear := (Measure.measurePreserving_swap.comp hskew).comp Measure.measurePreserving_swap
+  convert (MeasurePreserving.symm e he).comp (hshear.comp he) using 1
+  funext x l
+  by_cases hl : l = j
+  · subst hl
+    simp [e]
+  · simp [e, hl, MeasurableEquiv.piSplitAt_symm_apply_ne _ _ l hl]
+
+omit [DecidableEq ι] in
+/-- **Two coordinates near a third.** In a product of copies of a right-invariant measure, the
+assignments with all values in `K` whose coordinates `j` and `k` differ from the coordinate `i` by
+elements of `S` have measure at most `μ K ^ (card ι - 2) * μ S ^ 2`, for distinct `i`, `j`, `k`.
+Shearing `j` and `k` by `i` (`TauCeti.measurePreserving_update_sub`) carries these assignments into
+the box with sides `S` at `j` and `k` and `K` elsewhere. -/
+theorem pi_sub_mem_sub_mem_le {β : Type*} [MeasurableSpace β] [AddGroup β] [MeasurableAdd β]
+    [MeasurableSub₂ β] (μ : Measure β) [SigmaFinite μ] [μ.IsAddRightInvariant] {i j k : ι}
+    (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) (K S : Set β) :
+    Measure.pi (fun _ ↦ μ) {x : ι → β | (∀ l, x l ∈ K) ∧ x j - x i ∈ S ∧ x k - x i ∈ S} ≤
+      μ K ^ (Fintype.card ι - 2) * μ S ^ 2 := by
+  classical
+  let shear : (ι → β) → ι → β := fun x ↦
+    update (update x j (x j - x i)) k (update x j (x j - x i) k - update x j (x j - x i) i)
+  have hshear : MeasurePreserving shear (Measure.pi fun _ ↦ μ) (Measure.pi fun _ ↦ μ) :=
+    (measurePreserving_update_sub μ hik).comp (measurePreserving_update_sub μ hij)
+  let box : ι → Set β := fun l ↦ if l = j ∨ l = k then S else K
+  have hsub : {x : ι → β | (∀ l, x l ∈ K) ∧ x j - x i ∈ S ∧ x k - x i ∈ S} ⊆
+      shear ⁻¹' univ.pi box := by
+    rintro x ⟨hK, hj, hk⟩ l -
+    by_cases hlk : l = k
+    · simpa [shear, box, hlk, hjk.symm, hij] using hk
+    by_cases hlj : l = j
+    · simpa [shear, box, hlj, hjk] using hj
+    simpa [shear, box, hlj, hlk] using hK l
+  have hcard : (Finset.univ.filter fun l : ι ↦ l = j ∨ l = k).card = 2 := by
+    rw [show (Finset.univ.filter fun l : ι ↦ l = j ∨ l = k) = {j, k} by ext; simp,
+      Finset.card_pair hjk]
+  have hcard' : (Finset.univ.filter fun l : ι ↦ ¬(l = j ∨ l = k)).card =
+      Fintype.card ι - 2 := by
+    have := Finset.card_filter_add_card_filter_not (s := Finset.univ)
+      (fun l : ι ↦ l = j ∨ l = k)
+    rw [Finset.card_univ] at this
+    omega
+  calc _ ≤ Measure.pi (fun _ ↦ μ) (shear ⁻¹' univ.pi box) := measure_mono hsub
+    _ ≤ Measure.pi (fun _ ↦ μ) (univ.pi box) := hshear.measure_preimage_le _
+    _ = μ K ^ (Fintype.card ι - 2) * μ S ^ 2 := by
+      simp only [Measure.pi_pi, box, apply_ite μ, Finset.prod_ite, Finset.prod_const, hcard,
+        hcard', mul_comm]
 
 /-- **Resampling one coordinate.** Overwriting the `i`-th coordinate of a product sample by an
 independent draw from `μ i` pushes `Measure.pi μ ⊗ μ i` forward to `μ i univ • Measure.pi μ`: the
@@ -617,12 +715,36 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
+/-- Taking absolute values coordinatewise sends an i.i.d. sample to an i.i.d. sample from the
+law of the absolute value. -/
+theorem measurePreserving_pi_abs {α ι : Type*} [Fintype ι] [AddGroup α] [LinearOrder α]
+    [TopologicalSpace α] [OrderClosedTopology α] [SecondCountableTopology α] [MeasurableSpace α]
+    [OpensMeasurableSpace α] [MeasurableNeg α] (μ : Measure α)
+    [SigmaFinite (μ.map fun t ↦ |t|)] :
+    MeasurePreserving (fun (x : ι → α) i ↦ |x i|) (Measure.pi fun _ ↦ μ)
+      (Measure.pi fun _ ↦ μ.map fun t ↦ |t|) :=
+  measurePreserving_pi _ _ fun _ ↦ TauCeti.measurable_abs_of_measurableNeg.measurePreserving μ
+
 /-- A finite product of nonzero σ-finite measures is nonzero: its total mass is the product of the
 total masses of the factors, none of which vanishes. -/
 instance instNeZeroPi {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
     {μ : ∀ i, Measure (α i)} [∀ i, SigmaFinite (μ i)] [∀ i, NeZero (μ i)] :
     NeZero (Measure.pi μ) :=
   ⟨measure_univ_ne_zero.1 <| by simp [pi_univ, Finset.prod_ne_zero_iff, NeZero.ne]⟩
+
+/-- A finite product of measures that are each zero or a probability measure is zero or a
+probability measure: its total mass is the product of the total masses, each `0` or `1`. -/
+instance instIsZeroOrProbabilityMeasurePi {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)}
+    [∀ i, IsZeroOrProbabilityMeasure (μ i)] : IsZeroOrProbabilityMeasure (Measure.pi μ) := by
+  classical
+  constructor
+  rw [pi_univ]
+  by_cases h : ∃ i, μ i univ = 0
+  · obtain ⟨i, hi⟩ := h
+    exact Or.inl (Finset.prod_eq_zero (Finset.mem_univ i) hi)
+  · exact Or.inr (Finset.prod_eq_one fun i _ ↦
+      (IsZeroOrProbabilityMeasure.measure_univ (μ := μ i)).resolve_left fun hi ↦ h ⟨i, hi⟩)
 
 variable {ι : Type*} [Finite ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
 
@@ -713,5 +835,14 @@ theorem measurePreserving_piFinPair (μ : ∀ k, Measure (α k)) [∀ k, SigmaFi
   intro z
   rw [MeasurableEquiv.piFinPair_apply]
   rfl
+
+/-- The volume on a finite product of pairs is the product over the coordinates of the product
+volumes on the pairs. -/
+theorem volume_pi_prod_eq_pi {ι : Type*} [Fintype ι] {α β : ι → Type*} [∀ i, MeasureSpace (α i)]
+    [∀ i, MeasureSpace (β i)] :
+    (volume : Measure (∀ i, α i × β i)) =
+      Measure.pi fun i ↦ (volume : Measure (α i)).prod (volume : Measure (β i)) := by
+  rw [volume_pi]
+  exact congrArg Measure.pi (funext fun _ ↦ Measure.volume_eq_prod _ _)
 
 end MeasureTheory
