@@ -117,7 +117,8 @@ coefficients form a homogeneous family of degree `c` (`TauCeti.IsHomogeneousFami
 has degree `c λ^n = c l^{-n}`, so for inputs `aᵢ` of degrees `gᵢ` the matrix `fₙ(a₁, …, aₙ)` from
 `y` to `y'` is a sum of elements of the degrees `h` with
 `h • gr' y' = c l^{-n} • gr y · (g₁ ⋯ gₙ)`. In particular `f¹₁` is a morphism of type `D`
-structures of degree `c`, and a homomorphism of graded bimodules is homogeneous of degree `1`. -/
+structures of degree `c`. A grading-preserving homomorphism of graded bimodules is one homogeneous
+of degree `1`. -/
 def IsHomogeneous (f : TypeDAHom P P') (Ag : GA → Submodule R A) (Bg : GB → Submodule R B)
     (gr : Y → U) (gr' : Y' → U) (l c : GB) : Prop :=
   IsHomogeneousFamily f.coeff Ag Bg gr gr' l c
@@ -157,7 +158,7 @@ end IsHomogeneous
 /-- The zero homomorphism is homogeneous of every degree. -/
 theorem isHomogeneous_zero : (0 : TypeDAHom P P').IsHomogeneous Ag Bg gr gr' l c := by
   rw [isHomogeneous_iff, show (0 : TypeDAHom P P').coeff = fun _ ↦ 0 from funext zero_coeff]
-  exact IsHomogeneousFamily.zero
+  exact isHomogeneousFamily_zero
 
 /-- **The identity is homogeneous of degree `1`.** Over a ring of characteristic two, when the
 idempotents `ιB s` have degree `1`, the identity homomorphism of a type `DA` bimodule, with
@@ -205,10 +206,14 @@ theorem IsHomogeneous.comp [CharP R 2] [SMulCommClass GB GAᵐᵒᵖ U]
   have h := mul_mem_homogeneousMatrices hB
     (Subgroup.mul_mem _ c'.property (Subgroup.zpow_mem _ l.property _)) h₁ h₂
   -- The degrees `c l^{-k}` and `c' l^{-(n-k)}` multiply to `c c' l^{-n}`, as `c'` is central.
-  have hc' : (l : GB) ^ (-(k : ℤ)) * c' = c' * (l : GB) ^ (-(k : ℤ)) :=
-    Subgroup.mem_center_iff.mp c'.property _
-  rw [mul_assoc c, ← mul_assoc _ (c' : GB), hc', mul_assoc (c' : GB), ← zpow_add, ← mul_assoc,
-    Nat.cast_sub hk, show -(k : ℤ) + -((n : ℤ) - k) = -n by ring] at h
+  have hdeg : c * (l : GB) ^ (-(k : ℤ)) * ((c' : GB) * (l : GB) ^ (-((n - k : ℕ) : ℤ))) =
+      c * c' * (l : GB) ^ (-(n : ℤ)) := by
+    have hc' : Commute ((l : GB) ^ (-(k : ℤ))) c' :=
+      Subgroup.mem_center_iff.mp c'.property _
+    rw [hc'.mul_mul_mul_comm, ← zpow_add]
+    congr 2
+    omega
+  rw [hdeg] at h
   convert h using 2
   ext y
   rw [Function.comp_apply, smul_smul, ← op_mul, List.prod_ofFn_mul_prod_ofFn hk g]
@@ -252,17 +257,16 @@ theorem isGraded_cone_iff [SMulCommClass GB GAᵐᵒᵖ U] {f : TypeDAHom P P'}
         (l : GB) * (c : GB)⁻¹ * ((c : GB) * (l : GB) ^ (-(n : ℤ))) := by
       rw [mul_assoc, inv_mul_cancel_left, sub_eq_add_neg, zpow_add, zpow_one]
     rw [cone_coeff_apply, hrow, fromBlocks_mem_homogeneousMatrices_iff,
-      mem_homogeneousMatrices_smul_smul_iff hk, hdeg,
-      mem_homogeneousMatrices_smul_right_iff hk, ← hdeg]
+      -- The block of `P'`: the central shift of both gradings leaves its degree unchanged.
+      mem_homogeneousMatrices_smul_smul_iff hk,
+      -- The corner block `f`: the shift of its columns turns the degree `c l^{-n}` into
+      -- `l c⁻¹ c l^{-n} = l^{1-n}`.
+      ← mem_homogeneousMatrices_smul_right_iff hk (c := (c : GB) * (l : GB) ^ (-(n : ℤ))),
+      ← hdeg]
     simp only [zero_mem, true_and]
     tauto
-  simp only [TypeDAStructure.isGraded_iff, isHomogeneous_iff, isHomogeneousFamily_iff, hblock]
-  constructor
-  · intro h
-    exact ⟨fun n g a ha ↦ (h n g a ha).1, fun n g a ha ↦ (h n g a ha).2.1,
-      fun n g a ha ↦ (h n g a ha).2.2⟩
-  · rintro ⟨hP, hP', hf⟩ n g a ha
-    exact ⟨hP n g a ha, hP' n g a ha, hf n g a ha⟩
+  simp only [TypeDAStructure.isGraded_iff, isHomogeneous_iff, isHomogeneousFamily_iff, hblock,
+    forall_and]
 
 /-! ### Homogeneous homotopies -/
 
@@ -296,7 +300,7 @@ theorem IsHomogeneous.coeff_mem (hH : H.IsHomogeneous Ag Bg gr gr' l c) {n : ℕ
 theorem isHomogeneous_refl [CharP R 2] (f : TypeDAHom P P') (l c : GB) :
     (refl f).IsHomogeneous Ag Bg gr gr' l c := by
   rw [isHomogeneous_iff, show (refl f).coeff = fun _ ↦ 0 from funext (refl_coeff f)]
-  exact IsHomogeneousFamily.zero
+  exact isHomogeneousFamily_zero
 
 /-- The reverse of a homogeneous homotopy is homogeneous. -/
 theorem IsHomogeneous.symm (hH : H.IsHomogeneous Ag Bg gr gr' l c) :

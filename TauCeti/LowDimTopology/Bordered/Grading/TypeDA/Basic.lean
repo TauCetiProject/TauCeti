@@ -155,11 +155,11 @@ theorem add (hφ : IsHomogeneousFamily φ Ag Bg gr gr' l c)
     IsHomogeneousFamily (fun n ↦ φ n + ψ n) Ag Bg gr gr' l c := fun _ _ _ ha ↦
   add_mem (hφ.coeff_mem ha) (hψ.coeff_mem ha)
 
-/-- The zero family is homogeneous of every degree. -/
-theorem zero : IsHomogeneousFamily (fun n ↦ (0 : MultilinearMap (RingHom.id R)
-    (fun _ : Fin n ↦ A) (Matrix Z Z' B))) Ag Bg gr gr' l c := fun _ _ _ _ ↦ zero_mem _
-
 end IsHomogeneousFamily
+
+/-- The zero family is homogeneous of every degree. -/
+theorem isHomogeneousFamily_zero : IsHomogeneousFamily (fun n ↦ (0 : MultilinearMap (RingHom.id R)
+    (fun _ : Fin n ↦ A) (Matrix Z Z' B))) Ag Bg gr gr' l c := fun _ _ _ _ ↦ zero_mem _
 
 end IsHomogeneousFamily
 
