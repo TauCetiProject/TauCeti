@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
-import TauCeti.Algebra.GroupAction.PrimeOrder
+import TauCeti.GroupTheory.GroupAction.Orbit.PrimeOrder
 
 /-!
 # Prime-order group actions on the height-one spectrum
@@ -16,9 +16,9 @@ automorphisms with invariant subring `A` (`Algebra.IsInvariant A R G`), as for `
 on `𝓞 L` over `𝓞 K` in a prime-degree Galois extension. Since the orbits of `G` on
 `HeightOneSpectrum R` are the fibres of contraction to `A` (`mem_orbit_iff_under_asIdeal_eq`,
 `setOf_under_asIdeal_eq_orbit`), specializing the general prime-order orbit results in
-`TauCeti.Algebra.GroupAction.PrimeOrder` yields transitive power action, fibre induction along
-`σ ≠ 1`, equivalence between fixing a prime and uniqueness in its fibre, and the `1` vs.
-`Nat.card G` cardinality dichotomy for contraction fibres.
+`TauCeti.GroupTheory.GroupAction.Orbit.PrimeOrder` yields transitive power action, fibre
+induction along `σ ≠ 1`, equivalence between fixing a prime and uniqueness in its fibre, and the
+`1` vs. `Nat.card G` cardinality dichotomy for contraction fibres.
 
 ## Main results
 

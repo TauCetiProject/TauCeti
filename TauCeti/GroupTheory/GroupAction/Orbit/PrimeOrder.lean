@@ -13,6 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Set.Card
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import TauCeti.GroupTheory.GroupAction.Closure
 
 /-!
 # Orbits of finite cyclic and prime-order group actions
@@ -73,11 +74,12 @@ theorem induction_on_orbit_of_powers_eq_top {σ : G} (hσ : Submonoid.powers σ 
 theorem smul_eq_self_iff_orbit_eq_singleton_of_powers_eq_top {σ : G}
     (hσ : Submonoid.powers σ = ⊤) {x : X} :
     σ • x = x ↔ orbit G x = {x} := by
-  refine ⟨fun hfix ↦ Set.ext fun y ↦
-      ⟨fun hy ↦ induction_on_orbit_of_powers_eq_top hσ y hy (Set.mem_singleton_iff.mpr rfl)
-          fun _ _ hu ↦ by rw [Set.mem_singleton_iff.mp hu]; exact Set.mem_singleton_iff.mpr hfix,
-        fun hy ↦ by simp [Set.mem_singleton_iff.mp hy]⟩,
-    fun horb ↦ Set.mem_singleton_iff.mp (horb ▸ mem_orbit x σ)⟩
+  have hσ' : Submonoid.closure ({σ} : Set G) = ⊤ := by rwa [← Submonoid.powers_eq_closure]
+  have hfix : σ • x = x ↔ x ∈ fixedPoints G X := by
+    simpa [Set.mem_singleton_iff, MulAction.mem_fixedPoints] using
+      (TauCeti.Submonoid.forall_smul_eq_self_iff_of_closure_eq_top hσ' (x := x)).symm
+  rw [hfix, MulAction.mem_fixedPoints', Set.eq_singleton_iff_unique_mem]
+  exact ⟨fun h ↦ ⟨mem_orbit_self x, h⟩, fun h ↦ h.2⟩
 
 /-- In a prime-order group `G` acting on `X`, any `σ ≠ 1` carries `x` to any `y ∈ orbit G x` via
 `σ ^ k` with `k < Nat.card G`. -/
