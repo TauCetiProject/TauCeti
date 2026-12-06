@@ -45,7 +45,9 @@ functional restricting to atomic traces on the finite stages). For the
 geometric models on `r + 1` positive letters with weights proportional to `1, Q, …, Q ^ r`,
 `Q = q ^ 2`, this shows that the Ocneanu trace with projection parameter `a_(r + 1)(Q)`
 (`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_mul_eigenprojection_geometric`) is positive
-(`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_geometric`).
+(`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_geometric`), and the models on
+`r + 1` negative letters show the same for `a_(-(r + 1))(Q)`
+(`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_negGeometric`).
 
 ## Main results
 
@@ -62,8 +64,9 @@ geometric models on `r + 1` positive letters with weights proportional to `1, Q,
   positive.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_atomic`: an Ocneanu
   trace realized by an atomic model with nonnegative weights is positive.
-* `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_geometric`: the Ocneanu
-  traces of the geometric atomic models are positive.
+* `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_geometric` and
+  `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_negGeometric`: the Ocneanu
+  traces of the geometric atomic models on positive and on negative letters are positive.
 
 ## References
 
@@ -188,6 +191,15 @@ theorem ocneanuTrace_star_mul_self_nonneg_of_atomic [Fintype ι] (pos : ι → P
   map_star_mul_self_nonneg_of_eq_atomicTrace pos hp₀
     (fun _ ↦ TypeAHeckeAlgebra.atomicTrace_eq_ocneanuTrace pos q p hp hz) x
 
+/-- A normalizing factor `c` with `c * [r + 1]_Q = 1`, `Q = q ^ 2`, is nonnegative. -/
+private theorem nonneg_of_mul_geom_sum_eq_one {r : ℕ} {c : R}
+    (hc : c * ∑ a ∈ Finset.range (r + 1), ((q : R) ^ 2) ^ a = 1) : 0 ≤ c := by
+  have hS : 0 ≤ ∑ a ∈ Finset.range (r + 1), ((q : R) ^ 2) ^ a :=
+    Finset.sum_nonneg fun a _ ↦ pow_nonneg hq.out.sq_nonneg a
+  -- `star c * S * c = star c * (c * S) = star c` is nonnegative since `S` is.
+  have := star_left_conjugate_nonneg hS c
+  rwa [mul_assoc, mul_comm _ c, hc, mul_one, star_nonneg_iff] at this
+
 /-- **Positivity of the geometric Ocneanu traces.** Let `Q = q ^ 2` and `c * [r + 1]_Q = 1`. The
 Ocneanu trace with parameter `z = c * q ^ (2 * r + 1)`, whose projection parameter is
 `a_(r + 1)(Q)` (`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_mul_eigenprojection_geometric`),
@@ -195,17 +207,23 @@ is positive for the real-parameter involution. -/
 theorem ocneanuTrace_star_mul_self_nonneg_geometric {r : ℕ} {c : R}
     (hc : c * ∑ a ∈ Finset.range (r + 1), ((q : R) ^ 2) ^ a = 1)
     (x : InfiniteTypeAHeckeAlgebra R q) :
-    0 ≤ ocneanuTrace R q (c * (q : R) ^ (2 * r + 1)) (star x * x) := by
-  have hQ : 0 ≤ (q : R) ^ 2 := hq.out.sq_nonneg
-  set S := ∑ a ∈ Finset.range (r + 1), ((q : R) ^ 2) ^ a
-  have hS : 0 ≤ S := Finset.sum_nonneg fun a _ ↦ pow_nonneg hQ a
-  -- `star c * S * c = star c * (c * S) = star c` is nonnegative since `S` is.
-  have hc₀ : 0 ≤ c := by
-    have := star_left_conjugate_nonneg hS c
-    rwa [mul_assoc, mul_comm S c, hc, mul_one, star_nonneg_iff] at this
-  exact map_star_mul_self_nonneg_of_eq_atomicTrace (fun _ : Fin (r + 1) ↦ True)
-    (fun a ↦ mul_nonneg hc₀ (pow_nonneg hQ _))
+    0 ≤ ocneanuTrace R q (c * (q : R) ^ (2 * r + 1)) (star x * x) :=
+  map_star_mul_self_nonneg_of_eq_atomicTrace (fun _ : Fin (r + 1) ↦ True)
+    (fun _ ↦ mul_nonneg (nonneg_of_mul_geom_sum_eq_one hc) (pow_nonneg hq.out.sq_nonneg _))
     (fun _ ↦ TypeAHeckeAlgebra.atomicTrace_geometric_eq q hc) x
+
+/-- **Positivity of the negative geometric Ocneanu traces.** Let `Q = q ^ 2` and
+`c * [r + 1]_Q = 1`. The Ocneanu trace with parameter `z = -(c * q⁻¹)`, whose projection parameter
+is `a_(-(r + 1))(Q)`
+(`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_mul_eigenprojection_negGeometric`), is positive
+for the real-parameter involution. -/
+theorem ocneanuTrace_star_mul_self_nonneg_negGeometric {r : ℕ} {c : R}
+    (hc : c * ∑ a ∈ Finset.range (r + 1), ((q : R) ^ 2) ^ a = 1)
+    (x : InfiniteTypeAHeckeAlgebra R q) :
+    0 ≤ ocneanuTrace R q (-(c * ↑q⁻¹)) (star x * x) :=
+  map_star_mul_self_nonneg_of_eq_atomicTrace (fun _ : Fin (r + 1) ↦ False)
+    (fun _ ↦ mul_nonneg (nonneg_of_mul_geom_sum_eq_one hc) (pow_nonneg hq.out.sq_nonneg _))
+    (fun _ ↦ TypeAHeckeAlgebra.atomicTrace_negGeometric_eq q hc) x
 
 end InfiniteTypeAHeckeAlgebra
 
