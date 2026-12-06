@@ -113,6 +113,15 @@ theorem mpPow_ne_bot_iff_exists_walk (A : Matrix n n (WithBot R)) (k : ℕ) (i j
       ∀ t : Fin k, A (w t.castSucc) (w t.succ) ≠ ⊥ := by
   simp [mpPow_apply, Finset.sup_eq_bot_iff, ← walkWeight_ne_bot_iff]
 
+/-- A closed walk weighs at most the diagonal entry, at its first vertex, of the max-plus power
+of its length. -/
+theorem cycleWeight_le_mpPow_apply_self (A : Matrix n n (WithBot R)) {k : ℕ}
+    (c : Fin (k + 1) → n) : A.cycleWeight c ≤ A.mpPow (k + 1) (c 0) (c 0) := by
+  rw [cycleWeight_eq_walkWeight, mpPow_apply]
+  exact Finset.le_sup (by
+    simp only [Finset.mem_filter, Finset.mem_univ, Fin.snoc_apply_zero (α := fun _ ↦ n),
+      Fin.snoc_last, and_self])
+
 section Quiver
 
 variable [Quiver n]

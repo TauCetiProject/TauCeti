@@ -32,8 +32,6 @@ maximum cycle mean.
   greatest eigenvalue.
 * `Matrix.IsEigenpair.isGreatest_cycleMeans`: an eigenvalue with an eigenvector whose
   coordinates are all finite is the maximum cycle mean.
-* `Matrix.IsEigenpair.apply_ne_bot_of_isIrreducible`: eigenvectors of a matrix with irreducible
-  pattern have all coordinates finite.
 * `Matrix.eigenvalue_eq_maxCycleMean`: a matrix with irreducible pattern on a nonempty index type
   has a maximum cycle mean, which is its only eigenvalue, and all its eigenvectors are finite.
 
@@ -75,22 +73,12 @@ end KleenePlus
 
 section Irreducible
 
-variable [AddCancelCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R]
+variable [AddCancelCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R]
 variable {A : Matrix n n (WithBot R)} {μ : R} {x : n → WithBot R}
 
-/-- Every eigenvector of a max-plus matrix whose pattern is irreducible has all coordinates
-finite. -/
-theorem IsEigenpair.apply_ne_bot_of_isIrreducible (h : A.IsEigenpair μ x)
-    (hA : (mpPattern A).IsIrreducible) (i : n) : x i ≠ ⊥ := by
-  classical
-  obtain ⟨j, hj⟩ := h.exists_ne_bot
-  obtain ⟨k, -, hk⟩ := A.isIrreducible_mpPattern_iff.mp hA i j
-  exact h.apply_ne_bot_of_mpPow_ne_bot hk hj
-
-omit [IsOrderedAddMonoid R] in
 /-- An eigenvalue with an eigenvector whose coordinates are all finite is the maximum cycle
 mean. -/
-theorem IsEigenpair.isGreatest_cycleMeans [IsOrderedCancelAddMonoid R] (h : A.IsEigenpair μ x)
+theorem IsEigenpair.isGreatest_cycleMeans (h : A.IsEigenpair μ x)
     (hx : ∀ i, x i ≠ ⊥) : IsGreatest A.cycleMeans μ := by
   classical
   refine ⟨mem_cycleMeans_of_isEigenpair h,
@@ -134,17 +122,6 @@ theorem exists_isGreatest_cycleMeans_eigenvalues (hA : A.cycleMeans.Nonempty) :
     ∃ μ, IsGreatest A.cycleMeans μ ∧ IsGreatest {ν | ∃ x, A.IsEigenpair ν x} μ := by
   obtain ⟨μ, hμ, -⟩ := A.exists_isGreatest_cycleMeans hA
   exact ⟨μ, hμ, isGreatest_eigenvalues_of_isGreatest_cycleMeans hμ⟩
-
-omit [Fintype n] in
-/-- A max-plus matrix whose pattern is irreducible, on a nonempty index type, has a cycle mean. -/
-theorem cycleMeans_nonempty_of_isIrreducible [Finite n] [Nonempty n]
-    (hA : (mpPattern A).IsIrreducible) : A.cycleMeans.Nonempty := by
-  classical
-  have := Fintype.ofFinite n
-  let i : n := Classical.arbitrary n
-  obtain ⟨k, hk, hki⟩ := A.isIrreducible_mpPattern_iff.mp hA i i
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-  exact A.cycleMeans_nonempty_iff.mpr ⟨k, i, hki⟩
 
 /-- **The eigenvalue of an irreducible max-plus matrix.** If the pattern of finite entries of `A`
 is irreducible and the index type is nonempty, then the maximum cycle mean `μ` exists, `μ` is the

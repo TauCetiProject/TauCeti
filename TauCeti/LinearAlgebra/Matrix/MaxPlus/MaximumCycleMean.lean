@@ -71,21 +71,12 @@ end Extraction
 
 section Power
 
-variable [Fintype n] [DecidableEq n] [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R]
+variable [Fintype n] [DecidableEq n] [AddCommMonoid R] [LinearOrder R]
+  [IsOrderedCancelAddMonoid R]
 
-/-- A closed walk weighs at most the diagonal entry, at its first vertex, of the max-plus power
-of its length. -/
-theorem cycleWeight_le_mpPow_apply_self (A : Matrix n n (WithBot R)) {k : ℕ}
-    (c : Fin (k + 1) → n) : A.cycleWeight c ≤ A.mpPow (k + 1) (c 0) (c 0) := by
-  rw [cycleWeight_eq_walkWeight, mpPow_apply]
-  exact Finset.le_sup (by
-    simp only [Finset.mem_filter, Finset.mem_univ, Fin.snoc_apply_zero (α := fun _ ↦ n),
-      Fin.snoc_last, and_self])
-
-omit [IsOrderedAddMonoid R] in
 /-- If every diagonal entry of each positive max-plus power is at most the exponent times `μ`,
 then `μ` bounds every cycle mean. -/
-theorem mem_upperBounds_cycleMeans_of_mpPow_apply_self_le [IsOrderedCancelAddMonoid R]
+theorem mem_upperBounds_cycleMeans_of_mpPow_apply_self_le
     (A : Matrix n n (WithBot R)) {μ : R}
     (h : ∀ (k : ℕ) (i : n), A.mpPow (k + 1) i i ≤ ↑((k + 1) • μ)) :
     μ ∈ upperBounds A.cycleMeans := by
@@ -219,6 +210,16 @@ theorem cycleMeans_nonempty_iff [Fintype n] [DecidableEq n] (A : Matrix n n (Wit
     refine ⟨v / (k + 1), (A.mem_cycleMeans_iff _).mpr ⟨k, Fin.init w, ?_⟩⟩
     rw [A.cycleWeight_init w (hlast.trans hfirst.symm), ← hweight, ← mpPow_apply, ← hv,
       nsmul_eq_mul, Nat.cast_add, Nat.cast_one, mul_div_cancel₀ _ hpos.ne']
+
+/-- A max-plus matrix whose pattern is irreducible, on a nonempty index type, has a cycle mean. -/
+theorem cycleMeans_nonempty_of_isIrreducible [Finite n] [Nonempty n] {A : Matrix n n (WithBot R)}
+    (hA : (mpPattern A).IsIrreducible) : A.cycleMeans.Nonempty := by
+  classical
+  have := Fintype.ofFinite n
+  let i : n := Classical.arbitrary n
+  obtain ⟨k, hk, hki⟩ := A.isIrreducible_mpPattern_iff.mp hA i i
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+  exact A.cycleMeans_nonempty_iff.mpr ⟨k, i, hki⟩
 
 /-- The maximum cycle mean is attained by a diagonal entry divided by the exponent of a
 positive max-plus power, with exponent at most the number of indices. The equality is
