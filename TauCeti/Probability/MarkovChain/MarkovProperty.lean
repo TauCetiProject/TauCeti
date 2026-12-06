@@ -29,7 +29,10 @@ This file proves it in the following forms.
   `𝔼[f ∘ (shift α)^[n] | X 0, …, X n] = ∫ f dℙ_{X n}` almost surely
   (`MeasureTheory.Measure.condExp_shift_iterate_markovChainLaw`), and for an event `B` of path
   space, `ℙ[(shift α)^[n] X ∈ B | X 0, …, X n] = ℙ_{X n}(B)` almost surely
-  (`MeasureTheory.Measure.condExp_indicator_shift_iterate_markovChainLaw`).
+  (`MeasureTheory.Measure.condExp_indicator_shift_iterate_markovChainLaw`). For a bounded
+  measurable function `F` of two consecutive states, with measurable singletons,
+  `𝔼[F (X j) (X (j + 1)) | X 0, …, X j] = ∫ F (X j) y dκ (X j) y` almost surely
+  (`MeasureTheory.Measure.condExp_comp_eval_eval_succ_markovChainLaw`).
 * Without conditioning, the future path is again a chain, started from the time-`n` law:
   `(markovChainLaw ν κ).map (shift α)^[n] = markovChainLaw ((κ ^ n) ∘ₘ ν) κ`
   (`MeasureTheory.Measure.markovChainLaw_map_shift_iterate`); from a state `x`, the probability
@@ -318,6 +321,40 @@ theorem _root_.MeasureTheory.Measure.condExp_indicator_shift_iterate_markovChain
     (f := B.indicator (1 : (ℕ → α) → ℝ)) ((integrable_const (1 : ℝ)).indicator hB)
   simp_rw [integral_indicator_one hB] at h
   exact h
+
+/-- Started at `a`, the expectation of a function of the first two states of the chain is the
+expectation of the function at `a` under the row `κ a`. -/
+theorem integral_comp_eval_zero_eval_one_markovChainLaw_dirac [MeasurableSingletonClass α]
+    (a : α) {F : α → α → ℝ} (hF : Measurable (F a)) :
+    ∫ y, F (y 0) (y 1) ∂markovChainLaw (Measure.dirac a) κ = ∫ z, F a z ∂κ a := by
+  have h0 : (fun y : ℕ → α => F (y 0) (y 1)) =ᵐ[markovChainLaw (Measure.dirac a) κ]
+      fun y => F a (y 1) :=
+    (markovChainLaw_dirac_ae_apply_zero κ a).mono fun y hy => by simp only [hy]
+  rw [integral_congr_ae h0,
+    ← integral_map (measurable_pi_apply 1).aemeasurable hF.aestronglyMeasurable,
+    markovChainLaw_map_eval_succ, markovChainLaw_map_eval_zero,
+    Measure.dirac_bind κ.measurable]
+
+/-- **The one-step Markov property for functions of two consecutive states.** For a finite
+initial measure and a bounded measurable function `F` of two states, the conditional expectation
+of `F (X j) (X (j + 1))` given the history `X 0, …, X j` is the expectation of `F (X j)` under
+the row `κ (X j)`. -/
+theorem _root_.MeasureTheory.Measure.condExp_comp_eval_eval_succ_markovChainLaw
+    [MeasurableSingletonClass α] [IsFiniteMeasure ν] (j : ℕ) {F : α → α → ℝ}
+    (hF : Measurable (Function.uncurry F)) (hFb : ∃ C, ∀ x y, |F x y| ≤ C) :
+    (markovChainLaw ν κ)[fun ω => F (ω j) (ω (j + 1)) | Filtration.piLE j]
+      =ᵐ[markovChainLaw ν κ] fun ω => ∫ y, F (ω j) y ∂κ (ω j) := by
+  have : IsFiniteMeasure (markovChainLaw ((κ ^ j : Kernel α α) ∘ₘ ν) κ) := by
+    rw [← Measure.markovChainLaw_map_shift_iterate]; infer_instance
+  obtain ⟨C, hC⟩ := hFb
+  have hm : Measurable fun y : ℕ → α => F (y 0) (y 1) :=
+    hF.comp (f := fun y : ℕ → α => (y 0, y 1))
+      ((measurable_pi_apply 0).prodMk (measurable_pi_apply 1))
+  have h := Measure.condExp_shift_iterate_markovChainLaw ν κ j
+    (Integrable.of_bound hm.aestronglyMeasurable C (Filter.Eventually.of_forall fun y => hC _ _))
+  simp only [shift_iterate_apply, zero_add, add_comm 1 j] at h
+  exact h.trans (Filter.Eventually.of_forall fun ω =>
+    integral_comp_eval_zero_eval_one_markovChainLaw_dirac κ (ω j) hF.of_uncurry_left)
 
 section Process
 
