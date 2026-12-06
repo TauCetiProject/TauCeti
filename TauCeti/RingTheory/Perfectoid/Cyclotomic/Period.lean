@@ -38,6 +38,9 @@ map sends `τ` to `ζ - 1`, where `ζ` is the sharp of `ε^(1/p)`; this is nonze
 * `TauCeti.Perfectoid.not_natCast_dvd_mu`,
   `TauCeti.Perfectoid.not_natCast_dvd_frobeniusEquiv_symm_mu`: for `ε ≠ 1`, `p` divides neither
   `μ` nor `φ^(-1)(μ)`.
+* `TauCeti.Perfectoid.natCast_dvd_xiTilde_sub_xi_pow`,
+  `TauCeti.Perfectoid.xiTilde_mem_span_natCast_xi`: `p` divides `xiTilde - ξ ^ p` and `xiTilde`
+  lies in the ideal `(p, ξ)`.
 * `TauCeti.Perfectoid.map_xi`: base change of `ξ` between perfect rings.
 * `PreTilt.fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero`,
   `PreTilt.fontaineTheta_iterate_frobeniusEquiv_succ_xi`: values of `θ ∘ φ^j` on `μ` and `ξ`.
@@ -170,6 +173,27 @@ theorem not_natCast_dvd_frobeniusEquiv_symm_mu {ε : S} (hε : ε ≠ 1) :
     ¬(p : WittVector p S) ∣ (frobeniusEquiv p S).symm (mu p ε) := by
   rw [← map_dvd_iff (frobeniusEquiv p S), map_natCast, RingEquiv.apply_symm_apply]
   exact not_natCast_dvd_mu p hε
+
+/-- `p` divides `xiTilde - ξ ^ p` in `W(S)`. -/
+theorem natCast_dvd_xiTilde_sub_xi_pow (ε : S) :
+    (p : WittVector p S) ∣ xiTilde p ε - (xi p ε) ^ p := by
+  have hcoeff : (xiTilde p ε - (xi p ε) ^ p).coeff 0 = 0 := by
+    rw [← WittVector.constantCoeff_apply, map_sub, xiTilde_eq, WittVector.frobeniusEquiv_apply,
+      WittVector.constantCoeff_apply, coeff_frobenius_charP, map_pow,
+      WittVector.constantCoeff_apply, sub_self]
+  exact (coeff_zero_eq_zero_iff_p_dvd p (_root_.frobeniusEquiv S p).surjective _).mp hcoeff
+
+/-- The Frobenius translate `xiTilde = φ(ξ)` lies in the ideal `(p, ξ)` in `W(S)`. -/
+theorem xiTilde_mem_span_natCast_xi (ε : S) :
+    xiTilde p ε ∈ Ideal.span {(p : WittVector p S), xi p ε} := by
+  obtain ⟨c, hc⟩ := natCast_dvd_xiTilde_sub_xi_pow p ε
+  have heq : xiTilde p ε = (p : WittVector p S) * c + (xi p ε) ^ (p - 1) * xi p ε := by
+    rw [← pow_succ, Nat.sub_add_cancel (Fact.out : p.Prime).one_le]
+    exact eq_add_of_sub_eq hc
+  rw [heq]
+  exact Ideal.add_mem _
+    (Ideal.mul_mem_right c _ (Ideal.subset_span (by simp)))
+    (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
 
 end Periods
 
