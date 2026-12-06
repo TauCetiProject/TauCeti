@@ -74,7 +74,8 @@ theorem smul_eq_self_iff_orbit_eq_singleton_of_powers_eq_top [Finite G] {σ : G}
     (hσ : Submonoid.powers σ = ⊤) {x : X} :
     σ • x = x ↔ orbit G x = {x} := by
   refine ⟨fun hfix ↦ Set.ext fun y ↦
-      ⟨fun hy ↦ induction_on_orbit_of_powers_eq_top hσ y hy rfl fun _ _ hu ↦ by rwa [hu],
+      ⟨fun hy ↦ induction_on_orbit_of_powers_eq_top hσ y hy (Set.mem_singleton_iff.mpr rfl)
+          fun _ _ hu ↦ by rw [Set.mem_singleton_iff.mp hu]; exact Set.mem_singleton_iff.mpr hfix,
         fun hy ↦ by simp [Set.mem_singleton_iff.mp hy]⟩,
     fun horb ↦ Set.mem_singleton_iff.mp (horb ▸ mem_orbit x σ)⟩
 
