@@ -251,7 +251,7 @@ theorem pow_natCard_pow_eq_self_iff_natDegree_dvd (a : L) (n : ℕ) :
       exact (hf.not_isUnit (isUnit_of_dvd_one (by simpa using (dvd_add_right hfg').mp hfg))).elim
     -- The minimal polynomial is radical because `L` is reduced (`minpoly.isRadical`), hence
     -- squarefree, so it divides `g` once each of its irreducible factors has degree dividing `n`.
-    exact (dvd_X_pow_card_pow_sub_X_iff_of_squarefree ((minpoly.isRadical K a).squarefree h0)).mpr H
+    exact (((minpoly.isRadical K a).squarefree h0).dvd_X_pow_card_pow_sub_X_iff).mpr H
   have := (minpoly.dvd_iff (A := K) (x := a)).mp hdvd
   rwa [map_sub, map_pow, aeval_X, sub_eq_zero] at this
 

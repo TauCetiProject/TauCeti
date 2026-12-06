@@ -175,7 +175,7 @@ variable {k : Type*} [Field k] [Finite k]
 
 /-- A squarefree polynomial `p : k[X]` divides `X ^ q ^ n - X` if and only if every irreducible
 factor of `p` has degree dividing `n`. -/
-theorem dvd_X_pow_card_pow_sub_X_iff_of_squarefree {p : k[X]} (hp : Squarefree p) {n : ℕ} :
+theorem _root_.Squarefree.dvd_X_pow_card_pow_sub_X_iff {p : k[X]} (hp : Squarefree p) {n : ℕ} :
     p ∣ X ^ Nat.card k ^ n - X ↔ ∀ f : k[X], Irreducible f → f ∣ p → f.natDegree ∣ n := by
   refine ⟨fun hdvd f hf hfp ↦
     hf.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mpr (hfp.trans hdvd), fun hdeg ↦ ?_⟩
@@ -192,14 +192,14 @@ theorem dvd_X_pow_card_pow_sub_X_iff_of_squarefree {p : k[X]} (hp : Squarefree p
 
 /-- A squarefree polynomial `p : k[X]` with `p.coeff 0 ≠ 0` divides `X ^ (q ^ n - 1) - 1` if and
 only if every irreducible factor of `p` has degree dividing `n`. -/
-theorem dvd_X_pow_card_pow_sub_one_sub_one_iff_of_squarefree {p : k[X]} (hp : Squarefree p)
+theorem _root_.Squarefree.dvd_X_pow_card_pow_sub_one_sub_one_iff {p : k[X]} (hp : Squarefree p)
     (hp0 : p.coeff 0 ≠ 0) {n : ℕ} :
     p ∣ X ^ (Nat.card k ^ n - 1) - 1 ↔ ∀ f : k[X], Irreducible f → f ∣ p → f.natDegree ∣ n := by
   have hmul : X * (X ^ (Nat.card k ^ n - 1) - 1) = (X ^ Nat.card k ^ n - X : k[X]) := by
     rw [mul_sub, mul_one, ← pow_succ', Nat.sub_add_cancel (pow_pos Nat.card_pos n)]
   have hcop : IsCoprime p X :=
     (irreducible_X.coprime_iff_not_dvd.mpr (mt X_dvd_iff.mp hp0)).symm
-  rw [← dvd_X_pow_card_pow_sub_X_iff_of_squarefree hp, ← hmul]
+  rw [← hp.dvd_X_pow_card_pow_sub_X_iff, ← hmul]
   exact ⟨fun h ↦ dvd_mul_of_dvd_right h X, hcop.dvd_of_dvd_mul_left⟩
 
 end SquarefreeDivisibility

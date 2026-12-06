@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+import TauCeti.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Inductions
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Derivative
@@ -188,16 +189,16 @@ theorem mul_eval₂_divX_pow (f : R →+* S) (p : R[X]) (a : ℕ) (y : S) :
 
 end Eval₂
 
-/-- A root `x` of a polynomial `p : k[X]` with nonzero constant term `p.coeff 0 ≠ 0` is a unit. -/
-theorem isUnit_of_aeval_eq_zero_of_coeff_zero_ne_zero {k K : Type*} [Field k] [Ring K]
-    [Algebra k K] {p : k[X]} (hp0 : p.coeff 0 ≠ 0) {x : K} (hx : aeval x p = 0) :
+/-- A root `x` of a polynomial `p : R[X]` whose constant term `p.coeff 0` is a unit is a unit. -/
+theorem isUnit_of_aeval_eq_zero_of_isUnit_coeff_zero {R K : Type*} [CommRing R] [Ring K]
+    [Algebra R K] {p : R[X]} (hp0 : IsUnit (p.coeff 0)) {x : K} (hx : aeval x p = 0) :
     IsUnit x := by
-  have h_split : x * aeval x p.divX + algebraMap k K (p.coeff 0) = 0 := by
-    have h := congrArg (aeval x) (X_mul_divX_add p)
-    rwa [map_add, map_mul, aeval_X, aeval_C, hx] at h
-  have h_comm : Commute x (aeval x p.divX) := by
-    simpa using (commute_X p.divX).map (aeval x)
-  exact (h_comm.isUnit_mul_iff.1
-    (by rw [eq_neg_of_add_eq_zero_left h_split]; exact ((isUnit_iff_ne_zero.2 hp0).map _).neg)).1
+  obtain ⟨u, hu⟩ := hp0
+  have hcop : IsCoprime p X := ⟨C u.inv, -(C u.inv * p.divX), by
+    calc C u.inv * p + -(C u.inv * p.divX) * X
+        = C u.inv * (p - X * p.divX) := by ring
+      _ = C u.inv * C (p.coeff 0) := by rw [eq_sub_of_add_eq' (X_mul_divX_add p)]
+      _ = 1 := by rw [← map_mul, ← hu, Units.inv_val, map_one]⟩
+  simpa using isUnit_aeval_of_isCoprime hx hcop
 
 end Polynomial

@@ -151,11 +151,12 @@ section RootOfUnity
 
 omit [Fintype k]
 
-/-- If a unit `x` satisfies `x ^ q ^ n = x`, then `x ^ (q ^ n - 1) = 1`. -/
-theorem pow_natCard_pow_sub_one_eq_one_of_pow_eq_self [Finite k] [Monoid K] {x : K}
-    (hu : IsUnit x) {n : ℕ} (h : x ^ Nat.card k ^ n = x) : x ^ (Nat.card k ^ n - 1) = 1 :=
-  hu.mul_right_cancel <| by
-    rw [one_mul, ← pow_succ, Nat.sub_add_cancel (pow_pos Nat.card_pos n), h]
+/-- If a unit `x` in a monoid satisfies `x ^ m = x`, then `x ^ (m - 1) = 1`. -/
+theorem _root_.IsUnit.pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [Monoid M] {x : M}
+    (hu : IsUnit x) {m : ℕ} (h : x ^ m = x) : x ^ (m - 1) = 1 := by
+  rcases m with _ | m
+  · simp
+  · exact hu.mul_right_cancel (by simpa [pow_succ] using h)
 
 variable [Ring K] [Algebra k K] [Finite k]
 
@@ -165,13 +166,13 @@ theorem _root_.Irreducible.pow_card_pow_natDegree_sub_one_eq_one (hP : Irreducib
     x ^ (Nat.card k ^ P.natDegree - 1) = 1 := by
   nontriviality K
   have := Fintype.ofFinite k
-  exact pow_natCard_pow_sub_one_eq_one_of_pow_eq_self (k := k)
-    (isUnit_of_aeval_eq_zero_of_coeff_zero_ne_zero hP0 hx) <| by
+  exact (isUnit_of_aeval_eq_zero_of_isUnit_coeff_zero (isUnit_iff_ne_zero.mpr hP0) hx)
+    |>.pow_sub_one_eq_one_of_pow_eq_self <| by
     rw [Nat.card_eq_fintype_card]; exact (pow_card_pow_eq_self_iff hP hx).2 dvd_rfl
 
 /-- An integral element `x` in a domain `k`-algebra over a finite field `k` with `q` elements
 satisfies `x ^ q ^ n = x` if and only if `(minpoly k x).natDegree ∣ n`. -/
-theorem pow_natCard_pow_eq_self_iff_natDegree_minpoly_dvd [IsDomain K] {x : K}
+theorem _root_.IsIntegral.pow_natCard_pow_eq_self_iff_natDegree_minpoly_dvd [IsDomain K] {x : K}
     (hx : IsIntegral k x) {n : ℕ} : x ^ Nat.card k ^ n = x ↔ (minpoly k x).natDegree ∣ n := by
   have := Fintype.ofFinite k
   rw [Nat.card_eq_fintype_card]

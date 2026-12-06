@@ -36,11 +36,11 @@ annihilating polynomials for squarefree `p : k[X]`:
   `TauCeti.FiniteField.exists_mem_Icc_pow_natCard_pow_sub_one_eq_one`: in a domain `k`-algebra `K`,
   there exists `d ∈ Set.Icc 1 r` with `x ^ q ^ d = x` (and `x ^ (q ^ d - 1) = 1` when
   `p.coeff 0 ≠ 0`).
-* `TauCeti.FiniteField.dvd_X_pow_natCard_pow_sub_X_of_squarefree_of_forall_dvd`,
-  `TauCeti.FiniteField.dvd_X_pow_natCard_pow_lcmUpto_sub_X_of_squarefree`, and
-  `TauCeti.FiniteField.dvd_X_pow_natCard_pow_lcmUpto_sub_one_sub_one_of_squarefree`: every
-  squarefree `p : k[X]` of degree `≤ r` divides `X ^ q ^ n - X` (in particular for
-  `n = Nat.lcmUpto r`) and `X ^ (q ^ Nat.lcmUpto r - 1) - 1` when `p.coeff 0 ≠ 0`.
+* `Squarefree.dvd_X_pow_natCard_pow_sub_X_of_forall_dvd`,
+  `Squarefree.dvd_X_pow_natCard_pow_lcmUpto_sub_X`, and
+  `Squarefree.dvd_X_pow_natCard_pow_lcmUpto_sub_one_sub_one`: every squarefree `p : k[X]` of
+  degree `≤ r` divides `X ^ q ^ n - X` (in particular for `n = Nat.lcmUpto r`) and
+  `X ^ (q ^ Nat.lcmUpto r - 1) - 1` when `p.coeff 0 ≠ 0`.
 
 ## Attribution
 
@@ -73,9 +73,9 @@ theorem pow_natCard_pow_eq_self_of_forall_dvd {p : k[X]} (hp : p ≠ 0) {x : K} 
 theorem pow_natCard_pow_sub_one_eq_one_of_forall_dvd {p : k[X]} (hp0 : p.coeff 0 ≠ 0) {x : K}
     (hx : aeval x p = 0) {r n : ℕ} (hr : p.natDegree ≤ r) (hn : ∀ d ∈ Set.Icc 1 r, d ∣ n) :
     x ^ (Nat.card k ^ n - 1) = 1 :=
-  pow_natCard_pow_sub_one_eq_one_of_pow_eq_self (k := k)
-    (isUnit_of_aeval_eq_zero_of_coeff_zero_ne_zero hp0 hx)
-    (pow_natCard_pow_eq_self_of_forall_dvd (by rintro rfl; simp at hp0) hx hr hn)
+  (isUnit_of_aeval_eq_zero_of_isUnit_coeff_zero (isUnit_iff_ne_zero.mpr hp0) hx)
+    |>.pow_sub_one_eq_one_of_pow_eq_self
+      (pow_natCard_pow_eq_self_of_forall_dvd (by rintro rfl; simp at hp0) hx hr hn)
 
 /-- A root `x` in a reduced `k`-algebra of a nonzero `p : k[X]` of degree `≤ r` is fixed by
 `q ^ Nat.lcmUpto r`. -/
@@ -110,7 +110,7 @@ theorem exists_mem_Icc_pow_natCard_pow_eq_self {p : k[X]} (hp : p ≠ 0) {x : K}
   have hint : IsIntegral k x := IsAlgebraic.isIntegral ⟨p, hp, hx⟩
   exact ⟨(minpoly k x).natDegree,
     (minpoly.irreducible hint).natDegree_mem_Icc (minpoly.dvd k x hx) hp hr,
-    (pow_natCard_pow_eq_self_iff_natDegree_minpoly_dvd hint).mpr dvd_rfl⟩
+    hint.pow_natCard_pow_eq_self_iff_natDegree_minpoly_dvd.mpr dvd_rfl⟩
 
 /-- Every root `x` in a domain `k`-algebra of `p : k[X]` (`p.coeff 0 ≠ 0`, `deg ≤ r`) satisfies
 `x ^ (q ^ d - 1) = 1` for some `d ∈ Set.Icc 1 r`. -/
@@ -118,8 +118,9 @@ theorem exists_mem_Icc_pow_natCard_pow_sub_one_eq_one {p : k[X]} (hp0 : p.coeff 
     (hx : aeval x p = 0) {r : ℕ} (hr : p.natDegree ≤ r) :
     ∃ d ∈ Set.Icc 1 r, x ^ (Nat.card k ^ d - 1) = 1 := by
   obtain ⟨d, hd, hfix⟩ := exists_mem_Icc_pow_natCard_pow_eq_self (by rintro rfl; simp at hp0) hx hr
-  exact ⟨d, hd, pow_natCard_pow_sub_one_eq_one_of_pow_eq_self (k := k)
-    (isUnit_of_aeval_eq_zero_of_coeff_zero_ne_zero hp0 hx) hfix⟩
+  exact ⟨d, hd,
+    (isUnit_of_aeval_eq_zero_of_isUnit_coeff_zero (isUnit_iff_ne_zero.mpr hp0) hx)
+      |>.pow_sub_one_eq_one_of_pow_eq_self hfix⟩
 
 end Domain
 
@@ -129,23 +130,23 @@ variable {k : Type*} [Field k] [Finite k]
 
 /-- Squarefree `p : k[X]` of degree `≤ r` divides `X ^ q ^ n - X` for any `n` divisible by every
 `d ∈ Set.Icc 1 r`. -/
-theorem dvd_X_pow_natCard_pow_sub_X_of_squarefree_of_forall_dvd {p : k[X]} (hp : Squarefree p)
+theorem _root_.Squarefree.dvd_X_pow_natCard_pow_sub_X_of_forall_dvd {p : k[X]} (hp : Squarefree p)
     {r n : ℕ} (hr : p.natDegree ≤ r) (hn : ∀ d ∈ Set.Icc 1 r, d ∣ n) :
     p ∣ X ^ Nat.card k ^ n - X :=
-  (dvd_X_pow_card_pow_sub_X_iff_of_squarefree hp).mpr fun _ hf hfp ↦
+  hp.dvd_X_pow_card_pow_sub_X_iff.mpr fun _ hf hfp ↦
     hn _ (hf.natDegree_mem_Icc hfp hp.ne_zero hr)
 
 /-- Squarefree `p : k[X]` of degree `≤ r` divides `X ^ q ^ Nat.lcmUpto r - X`. -/
-theorem dvd_X_pow_natCard_pow_lcmUpto_sub_X_of_squarefree {p : k[X]} (hp : Squarefree p) {r : ℕ}
-    (hr : p.natDegree ≤ r) : p ∣ X ^ Nat.card k ^ Nat.lcmUpto r - X :=
-  dvd_X_pow_natCard_pow_sub_X_of_squarefree_of_forall_dvd hp hr fun _ hd ↦
+theorem _root_.Squarefree.dvd_X_pow_natCard_pow_lcmUpto_sub_X {p : k[X]} (hp : Squarefree p)
+    {r : ℕ} (hr : p.natDegree ≤ r) : p ∣ X ^ Nat.card k ^ Nat.lcmUpto r - X :=
+  hp.dvd_X_pow_natCard_pow_sub_X_of_forall_dvd hr fun _ hd ↦
     Nat.dvd_lcmUpto hd.1 hd.2
 
 /-- Squarefree `p : k[X]` (`p.coeff 0 ≠ 0`, `deg ≤ r`) divides `X ^ (q ^ Nat.lcmUpto r - 1) - 1`. -/
-theorem dvd_X_pow_natCard_pow_lcmUpto_sub_one_sub_one_of_squarefree {p : k[X]} (hp : Squarefree p)
-    (hp0 : p.coeff 0 ≠ 0) {r : ℕ} (hr : p.natDegree ≤ r) :
+theorem _root_.Squarefree.dvd_X_pow_natCard_pow_lcmUpto_sub_one_sub_one {p : k[X]}
+    (hp : Squarefree p) (hp0 : p.coeff 0 ≠ 0) {r : ℕ} (hr : p.natDegree ≤ r) :
     p ∣ X ^ (Nat.card k ^ Nat.lcmUpto r - 1) - 1 :=
-  (dvd_X_pow_card_pow_sub_one_sub_one_iff_of_squarefree hp hp0).mpr fun _ hf hfp ↦
+  (hp.dvd_X_pow_card_pow_sub_one_sub_one_iff hp0).mpr fun _ hf hfp ↦
     have h := hf.natDegree_mem_Icc hfp hp.ne_zero hr
     Nat.dvd_lcmUpto h.1 h.2
 
