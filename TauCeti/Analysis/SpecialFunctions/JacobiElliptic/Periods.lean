@@ -149,18 +149,15 @@ theorem jacobiSnTau_add_lattice (τ u : ℂ) (m n : ℤ) :
 theorem jacobiCnTau_add_lattice (τ u : ℂ) (m n : ℤ) :
     jacobiCnTau τ (u + (2 * m * jacobiK τ + 2 * n * τ * jacobiK τ)) =
       (-1) ^ (m + n) * jacobiCnTau τ u := by
-  have h := jacobiGlaisherTau_add_lattice .c .n τ u m n
-  simpa only [JacobiLetter.latticeExponent_c, JacobiLetter.latticeExponent_n,
-    zpow_sub₀ (by norm_num : (-1 : ℂ) ≠ 0), div_eq_mul_inv, ← inv_zpow, inv_neg_one,
-    ← zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0)] using h
+  simpa [sub_eq_add_neg, zpow_add₀, ← inv_zpow] using
+    jacobiGlaisherTau_add_lattice .c .n τ u m n
 
 /-- **Lattice translations of `dn`**: `dn(u + 2mK + 2niK′) = (-1)^n dn u` for all integers
 `m`, `n`, every `u` and every `τ`. -/
 theorem jacobiDnTau_add_lattice (τ u : ℂ) (m n : ℤ) :
     jacobiDnTau τ (u + (2 * m * jacobiK τ + 2 * n * τ * jacobiK τ)) =
       (-1) ^ n * jacobiDnTau τ u := by
-  simpa only [JacobiLetter.latticeExponent_d, JacobiLetter.latticeExponent_n, zero_sub,
-    zpow_neg, ← inv_zpow, inv_neg_one] using jacobiGlaisherTau_add_lattice .d .n τ u m n
+  simpa [← inv_zpow] using jacobiGlaisherTau_add_lattice .d .n τ u m n
 
 /-! ### Translation by `2K` and `2iK′`, and the periods -/
 
