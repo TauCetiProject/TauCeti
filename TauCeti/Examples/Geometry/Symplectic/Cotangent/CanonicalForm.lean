@@ -132,13 +132,8 @@ theorem mvfderiv_momentum (z : CotangentBundle 𝓘(ℝ) ℝ) (v : ℝ × (ℝ �
     rw [momentum_apply, Function.comp_apply, lineDiffeomorph_apply]
   have hd : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) 𝓘(ℝ, ℝ × ℝ) (lineDiffeomorph ℝ) z :=
     ((lineDiffeomorph ℝ).mdifferentiable (by simp)) z
-  rw [h]
-  refine (mvfderiv_comp_apply z ((contDiff_snd.contMDiff (n := 1)).mdifferentiableAt one_ne_zero)
-    hd v).trans ?_
-  refine (congrArg _ (mfderiv_lineDiffeomorph_apply (𝕜 := ℝ) z v)).trans ?_
-  rw [mvfderiv_eq_fderiv, fderiv_snd]
-  -- `NormedSpace.fromTangentSpace` is the identity of `ℝ × ℝ`.
-  rfl
+  rw [h, mvfderiv_comp_apply_of_differentiableAt differentiableAt_snd hd v, fderiv_snd]
+  exact congrArg Prod.snd (mfderiv_lineDiffeomorph_apply (𝕜 := ℝ) z v)
 
 /-- `dp(∂_p) = 1`. -/
 theorem mvfderiv_momentum_partialP (z : CotangentBundle 𝓘(ℝ) ℝ) :
@@ -174,12 +169,18 @@ theorem not_isHamiltonianVectorField_neg_symplecticForm_momentum :
 def translationGenerator : GroupLieAlgebra 𝓘(ℝ) (Multiplicative ℝ) :=
   (tangentSpaceCastModel 𝓘(ℝ) (1 : Multiplicative ℝ)).symm 1
 
+/-- The generator of the translations of the line is `1`, read in the model space. -/
+@[simp]
+theorem tangentSpaceCastModel_translationGenerator :
+    tangentSpaceCastModel 𝓘(ℝ) (1 : Multiplicative ℝ) translationGenerator = 1 :=
+  ContinuousLinearEquiv.apply_symm_apply _ _
+
 /-- **The Hamiltonian of the lifted translations is the momentum.** The moment map of the
 cotangent lift of the translations of the line pairs their generator with `p`. -/
 theorem momentMap_translationGenerator (z : CotangentBundle 𝓘(ℝ) ℝ) :
     momentMap 𝓘(ℝ) (Multiplicative ℝ) z translationGenerator = momentum z := by
-  rw [momentMap_apply, fundamentalVectorField_multiplicative, translationGenerator,
-    ContinuousLinearEquiv.apply_symm_apply, momentum_apply]
+  rw [momentMap_apply, fundamentalVectorField_multiplicative,
+    tangentSpaceCastModel_translationGenerator, momentum_apply]
 
 /-- **The lifted translation field is `∂_q`.** The fundamental vector field of the cotangent lift
 of the translations of the line is the constant field `∂_q` of `T*ℝ`: both are Hamiltonian vector
