@@ -1,0 +1,396 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.LargeDeviations.LegendreRate
+import Mathlib.Analysis.Asymptotics.ExpGrowth
+import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import Mathlib.Probability.Moments.MGFAnalytic
+import Mathlib.Probability.Moments.Tilted
+import Mathlib.Probability.Moments.Variance
+import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Analysis.Convex.FiniteMean
+import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
+import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.SampleMean
+
+/-!
+# The lower bound in Cramér's theorem on the real line
+
+For a probability law `ν` on `ℝ`, let `M_n` be the mean of `n + 1` independent observations
+from `ν`, with law `ν.sampleMeanLaw n`. Cramér's lower bound says that for every point `x` and
+radius `δ > 0`,
+`-legendreRate (logMGF ν) x ≤ liminf (n + 1)⁻¹ log P(|M_n - x| < δ)`,
+where `legendreRate (logMGF ν) x = sup_t (t x - log ∫ exp (t y) dν(y))` for `ν univ ≤ 1`.
+No integrability assumption on `ν` is needed: the logarithmic moment generating function takes
+the value `⊤` where the exponential moment is infinite. Equivalently, every open set `G` has
+liminf rate at least `-inf_G legendreRate (logMGF ν)`; this is the lower bound of the large
+deviation principle for sample means at speed `n + 1`. The bounds are stated for every finite
+measure `ν`, with
+`ν.sampleMeanLaw n` of mass `ν(ℝ) ^ (n + 1)`. In these finite-measure forms, `legendreRate` is
+the `EReal`-valued Fenchel conjugate clipped below at zero:
+`(legendreRate (logMGF ν) x : EReal) = max 0 (sup_t (t x - log ∫ exp (t y) dν(y)))`.
+Thus all three bounds use the negative of this clipped rate. The clipping is invisible when
+`ν univ ≤ 1`, including probability laws; for mass greater than one the bounds can be weaker
+than those expressed using the untruncated `EReal`-valued Fenchel conjugate.
+
+The proof follows Dembo–Zeitouni, Theorem 2.2.3. After centring at `x`, the law is truncated to
+`[-M, M]`. When both half-lines carry mass, the truncated cumulant generating function has a
+minimiser `η`, and the exponential tilt of the truncated law by `η` has mean zero; Chebyshev's
+inequality for the tilted product measure and the change of measure bound the ball probability
+from below by the minimum of the truncated cumulant generating function. A compactness argument
+lets `M` tend to infinity. When one half-line is null, the atom at zero gives the bound directly.
+
+## Main results
+
+* `MeasureTheory.Measure.neg_legendreRate_logMGF_le_liminf_log_sampleMeanLaw_ball`: Cramér's
+  lower bound for balls.
+* `MeasureTheory.Measure.neg_legendreRate_logMGF_le_liminf_log_sampleMeanLaw_of_mem_nhds`: the
+  same bound for every neighbourhood, at the inverse speed `(n + 1)⁻¹` in `ℝ≥0`.
+* `MeasureTheory.Measure.neg_iInf_legendreRate_logMGF_le_liminf_log_sampleMeanLaw`: the lower
+  bound of the large deviation principle for sample means, for open sets.
+
+The general facts used on the way are in the files of their notions:
+`MeasureTheory.Measure.logMGF_map_sub_const`, `MeasureTheory.Measure.tendsto_cgf_restrict_Icc`
+and their companions in `TauCeti.Probability.LargeDeviations.LegendreRate`,
+`ProbabilityTheory.exists_forall_cgf_le` and `ProbabilityTheory.cgf_restrict_mono_set` in
+`TauCeti.Probability.Moments.Basic`,
+`MeasureTheory.Measure.exists_measure_Icc_ne_zero_and_measure_Icc_neg_ne_zero` in
+`TauCeti.MeasureTheory.Measure.Interval`, and `TauCeti.ENNReal.coe_le_liminf_inv_succ_mul_log` in
+`TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic`.
+
+## References
+
+* A. Dembo, O. Zeitouni, *Large Deviations Techniques and Applications*, 2nd ed., Springer
+  (1998), Theorem 2.2.3.
+
+The proof is adapted, with AI assistance (Claude), from B. Braams, `lean-CKMA`
+(<https://github.com/bjbraams/lean-CKMA>), file
+`CKMA/Probability/LargeDeviations/CramerLowerBound.lean`
+(`CKMA.neg_iSup_sub_log_lintegral_le_liminf_log_pi`).
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory Filter Topology Set TauCeti TauCeti.Probability
+open scoped ENNReal NNReal RealInnerProductSpace
+
+namespace MeasureTheory.Measure
+
+/-! ### Notation for the proof -/
+
+/-- The product law of `n + 1` independent draws from `ρ`. -/
+private def piLaw (ρ : Measure ℝ) (n : ℕ) : Measure (Fin (n + 1) → ℝ) :=
+  Measure.pi fun _ ↦ ρ
+
+/-- The normalized logarithmic probability that the empirical mean lies in `(-δ, δ)`. -/
+private def ballRate (ρ : Measure ℝ) (δ : ℝ) (n : ℕ) : EReal :=
+  (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (piLaw ρ n {y | |finiteMean ℝ y| < δ})
+
+private lemma measurableSet_finiteMean_lt (n : ℕ) (δ : ℝ) :
+    MeasurableSet {y : Fin (n + 1) → ℝ | |finiteMean ℝ y| < δ} :=
+  measurableSet_lt (continuous_abs.measurable.comp continuous_finiteMean.measurable)
+    measurable_const
+
+private instance isProbabilityMeasure_piLaw (ρ : Measure ℝ) [IsProbabilityMeasure ρ] (n : ℕ) :
+    IsProbabilityMeasure (piLaw ρ n) := by
+  unfold piLaw
+  infer_instance
+
+private lemma inv_succ_nonneg (n : ℕ) : (0 : EReal) ≤ (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) :=
+  EReal.coe_le_coe_iff.mpr (inv_nonneg.2 (by positivity))
+
+private lemma ballRate_mono (ρ : Measure ℝ) {δ δ' : ℝ} (h : δ' ≤ δ) (n : ℕ) :
+    ballRate ρ δ' n ≤ ballRate ρ δ n :=
+  mul_le_mul_of_nonneg_left
+    (ENNReal.log_monotone (measure_mono fun _ hy ↦ lt_of_lt_of_le hy h)) (inv_succ_nonneg n)
+
+/-! ### Truncation and tilting -/
+
+/-- On the ball, the product density of the tilted truncated law is at most
+`exp ((n + 1) (|η| δ - L))`, where `L` is the logarithmic normalizer. -/
+private lemma prod_density_le {η δ L Z : ℝ} (hZ : Real.exp L = Z) {n : ℕ}
+    {y : Fin (n + 1) → ℝ} (hy : |finiteMean ℝ y| < δ) :
+    ∏ i, Real.exp (η * y i) / Z ≤ Real.exp ((n + 1 : ℝ) * (|η| * δ - L)) := by
+  have hprod : ∏ i, Real.exp (η * y i) / Z = Real.exp (η * ∑ i, y i - (n + 1 : ℝ) * L) := by
+    rw [← hZ]
+    simp_rw [← Real.exp_sub]
+    rw [← Real.exp_sum, Finset.sum_sub_distrib, Finset.mul_sum]
+    simp
+  rw [hprod, Real.exp_le_exp]
+  have hsum : ∑ i, y i = (n + 1 : ℝ) * finiteMean ℝ y := by
+    simpa [smul_eq_mul] using
+      TauCeti.sum_eq_card_smul_finiteMean (R := ℝ) y
+  have hbound : η * ∑ i, y i ≤ (n + 1 : ℝ) * (|η| * δ) := by
+    rw [hsum]
+    calc η * ((n + 1 : ℝ) * finiteMean ℝ y) ≤ |η * ((n + 1 : ℝ) * finiteMean ℝ y)| := le_abs_self _
+      _ = (n + 1 : ℝ) * (|η| * |finiteMean ℝ y|) := by
+          rw [abs_mul, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < n + 1)]
+          ring
+      _ ≤ (n + 1 : ℝ) * (|η| * δ) := by gcongr
+  nlinarith
+
+/-- The change of measure: the ball probability of the tilted truncated law is at most
+`exp ((n + 1) (|η| δ - L))` times the ball probability of the law. -/
+private lemma piLaw_tilted_le (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M η δ : ℝ} (n : ℕ) :
+    piLaw ((ρ.restrict (Icc (-M) M)).tilted fun y ↦ η * y) n {y | |finiteMean ℝ y| < δ} ≤
+      ENNReal.ofReal (Real.exp ((n + 1 : ℝ) *
+        (|η| * δ - cgf id (ρ.restrict (Icc (-M) M)) η))) *
+        piLaw ρ n {y | |finiteMean ℝ y| < δ} := by
+  set ν := ρ.restrict (Icc (-M) M)
+  -- For the zero truncation the tilted law is zero.
+  rcases eq_zero_or_neZero ν with h0 | _
+  · have : piLaw (ν.tilted fun y ↦ η * y) n univ = 0 := by simp [piLaw, h0, Measure.pi_univ]
+    exact (measure_mono_null (subset_univ _) this).le.trans zero_le
+  have hint : Integrable (fun y ↦ Real.exp (η * y)) ν :=
+    (by fun_prop : Continuous fun y : ℝ ↦ Real.exp (η * y)).integrableOn_Icc
+  have hZ : Real.exp (cgf id ν η) = mgf id ν η := exp_cgf hint
+  set g : ℝ → ℝ≥0∞ := fun y ↦ ENNReal.ofReal (Real.exp (η * y) / mgf id ν η)
+  have hg : Measurable g := by fun_prop
+  have hν'eq : ν.tilted (fun y ↦ η * y) = ρ.withDensity ((Icc (-M) M).indicator g) := by
+    rw [withDensity_indicator measurableSet_Icc]
+    -- `Measure.tilted` is by definition `withDensity` of the normalized exponential density,
+    -- whose normalizer `∫ y, exp (η * y) ∂ν` is `mgf id ν η` by definition.
+    rfl
+  have : IsProbabilityMeasure (ρ.withDensity ((Icc (-M) M).indicator g)) :=
+    hν'eq ▸ isProbabilityMeasure_tilted hint
+  have hpi : piLaw (ν.tilted fun y ↦ η * y) n =
+      (piLaw ρ n).withDensity fun y ↦ ∏ i, (Icc (-M) M).indicator g (y i) := by
+    rw [piLaw, piLaw, hν'eq]
+    exact TauCeti.pi_withDensity (fun _ ↦ ρ) fun _ ↦ hg.indicator measurableSet_Icc
+  rw [hpi, withDensity_apply _ (measurableSet_finiteMean_lt n δ), ← setLIntegral_const]
+  refine setLIntegral_mono measurable_const fun y hy ↦ ?_
+  calc ∏ i, (Icc (-M) M).indicator g (y i) ≤ ∏ i, g (y i) :=
+        Finset.prod_le_prod fun i _ ↦ indicator_le_self _ _ _
+    _ = ENNReal.ofReal (∏ i, Real.exp (η * y i) / mgf id ν η) :=
+        (ENNReal.ofReal_prod_of_nonneg fun i _ ↦
+          div_nonneg (Real.exp_pos _).le (hZ ▸ (Real.exp_pos _).le)).symm
+    _ ≤ _ := ENNReal.ofReal_le_ofReal (prod_density_le hZ hy)
+
+/-- **Tilting.** At a critical point `η` of the truncated cumulant generating function, the
+ball rate is at least the value of that function at `η`, minus `|η| δ`. -/
+private lemma tilt_lower_bound (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M η δ : ℝ}
+    (hδ : 0 < δ) (hM : ρ (Icc (-M) M) ≠ 0)
+    (hη : deriv (cgf id (ρ.restrict (Icc (-M) M))) η = 0) :
+    ((cgf id (ρ.restrict (Icc (-M) M)) η - |η| * δ : ℝ) : EReal) ≤
+      liminf (ballRate ρ δ) atTop := by
+  set ν := ρ.restrict (Icc (-M) M) with hν
+  have hν0 : NeZero ν := ⟨by rwa [hν, Ne, Measure.restrict_eq_zero]⟩
+  have hint : ∀ t, Integrable (fun y ↦ Real.exp (t * y)) ν := fun t ↦
+    (by fun_prop : Continuous fun y : ℝ ↦ Real.exp (t * y)).integrableOn_Icc
+  set L := cgf id ν η
+  set ν' := ν.tilted (fun y ↦ η * y)
+  have hν'prob : IsProbabilityMeasure ν' := isProbabilityMeasure_tilted (hint η)
+  have hset : η ∈ interior (integrableExpSet id ν) := by
+    simp only [integrableExpSet, id_eq, hint, ofPred_true, interior_univ, mem_univ]
+  have hmean : ∫ y, y ∂ν' = 0 := by
+    simpa only [hη, id_eq] using integral_tilted_mul_self hset
+  have hmem : MemLp id 2 ν' := by
+    simpa only [id_eq, ENNReal.coe_ofNat] using memLp_tilted_mul hset 2
+  have hfin : ∀ᶠ n : ℕ in atTop,
+      ENNReal.ofReal (1 / 2 * Real.exp ((n + 1 : ℝ) * (L - |η| * δ))) ≤
+        piLaw ρ n {y | |finiteMean ℝ y| < δ} := by
+    have hhalf := eventually_half_le_pi_finiteMean_ball hmem hδ
+    simp only [hmean, id_eq, Metric.mem_ball, Real.dist_eq, sub_zero] at hhalf
+    filter_upwards [hhalf] with n hn
+    set E := Real.exp ((n + 1 : ℝ) * (L - |η| * δ))
+    have hE : Real.exp ((n + 1 : ℝ) * (|η| * δ - L)) = E⁻¹ := by
+      rw [← Real.exp_neg]
+      ring_nf
+    have hEpos : 0 < E := Real.exp_pos _
+    calc ENNReal.ofReal (1 / 2 * E) = ENNReal.ofReal E * ENNReal.ofReal (1 / 2) := by
+          rw [← ENNReal.ofReal_mul hEpos.le, mul_comm]
+      _ ≤ ENNReal.ofReal E * (ENNReal.ofReal E⁻¹ * piLaw ρ n {y | |finiteMean ℝ y| < δ}) := by
+          gcongr
+          exact hn.trans (hE ▸ piLaw_tilted_le ρ n)
+      _ = piLaw ρ n {y | |finiteMean ℝ y| < δ} := by
+          rw [← mul_assoc, ← ENNReal.ofReal_mul hEpos.le, mul_inv_cancel₀ hEpos.ne',
+            ENNReal.ofReal_one, one_mul]
+  exact TauCeti.ENNReal.coe_le_liminf_inv_succ_mul_log (by norm_num) hfin
+
+/-- Shrinking the radius removes the `|η| δ` correction in `tilt_lower_bound`. -/
+private lemma cgf_le_liminf_ballRate (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M η δ : ℝ}
+    (hδ : 0 < δ) (hM : ρ (Icc (-M) M) ≠ 0)
+    (hη : deriv (cgf id (ρ.restrict (Icc (-M) M))) η = 0) :
+    ((cgf id (ρ.restrict (Icc (-M) M)) η : ℝ) : EReal) ≤ liminf (ballRate ρ δ) atTop := by
+  set L := cgf id (ρ.restrict (Icc (-M) M)) η
+  have hsmall : Tendsto (fun k : ℕ ↦ δ * (1 / ((k : ℝ) + 1))) atTop (𝓝 0) := by
+    simpa using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul δ
+  have hreal : Tendsto (fun k : ℕ ↦ L - |η| * (δ * (1 / ((k : ℝ) + 1)))) atTop (𝓝 L) := by
+    simpa using (hsmall.const_mul |η|).const_sub L
+  refine le_of_tendsto' ((continuous_coe_real_ereal.tendsto L).comp hreal) fun k ↦ ?_
+  have hδk : 0 < δ * (1 / ((k : ℝ) + 1)) := by positivity
+  have hle : δ * (1 / ((k : ℝ) + 1)) ≤ δ := by
+    have hk : 1 / ((k : ℝ) + 1) ≤ 1 :=
+      (div_le_one (by positivity)).mpr (by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)])
+    calc δ * (1 / ((k : ℝ) + 1)) ≤ δ * 1 := by gcongr
+      _ = δ := mul_one δ
+  exact (tilt_lower_bound ρ hδk hM hη).trans
+    (liminf_le_liminf (Eventually.of_forall fun n ↦ ballRate_mono ρ hle n))
+
+/-! ### Both half-lines carry mass -/
+
+/-- **Compactness.** Let `ρ` charge `[a, b]` and `[-b, -a]`, with `a > 0`, and let `ℓ` bound
+each truncated cumulant generating function, for the charged truncations to `[-M, M]` with
+`M ≥ b`, at each of its critical points. Then `ℓ` bounds the infimum of the logarithmic moment
+generating function. -/
+private lemma iInf_logMGF_le_of_cgf_restrict_le (ρ : Measure ℝ) [IsFiniteMeasure ρ] {a b : ℝ}
+    (ha : 0 < a) (hP : ρ (Icc a b) ≠ 0) (hN : ρ (Icc (-b) (-a)) ≠ 0) {ℓ : EReal}
+    (hℓ : ∀ M, b ≤ M → ρ (Icc (-M) M) ≠ 0 → ∀ η, deriv (cgf id (ρ.restrict (Icc (-M) M))) η = 0 →
+      ((cgf id (ρ.restrict (Icc (-M) M)) η : ℝ) : EReal) ≤ ℓ) :
+    ⨅ t, ρ.logMGF t ≤ ℓ := by
+  set N : ℕ → ℝ := fun m ↦ (m : ℝ) + b
+  set L : ℕ → ℝ → ℝ := fun m ↦ cgf id (ρ.restrict (Icc (-N m) (N m)))
+  have hbN (m : ℕ) : b ≤ N m := by simp only [N]; linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
+  have hsubP (m : ℕ) : Icc a b ⊆ Icc (-N m) (N m) := fun y hy ↦
+    ⟨by linarith [hy.1, hy.2, hbN m], hy.2.trans (hbN m)⟩
+  have hsubN (m : ℕ) : Icc (-b) (-a) ⊆ Icc (-N m) (N m) := fun y hy ↦
+    ⟨(neg_le_neg (hbN m)).trans hy.1, by linarith [hy.1, hy.2, hbN m]⟩
+  have hpos {s : Set ℝ} (hs : ρ s ≠ 0) {m : ℕ} (hsub : s ⊆ Icc (-N m) (N m)) :
+      0 < (ρ.restrict (Icc (-N m) (N m))).real s := by
+    rw [measureReal_def, Measure.restrict_eq_self _ hsub]
+    exact ENNReal.toReal_pos hs (measure_ne_top _ _)
+  have hM (m : ℕ) : ρ (Icc (-N m) (N m)) ≠ 0 := fun h0 ↦ hP (measure_mono_null (hsubP m) h0)
+  have hint (m : ℕ) (t : ℝ) :
+      Integrable (fun y ↦ Real.exp (t * y)) (ρ.restrict (Icc (-N m) (N m))) :=
+    (by fun_prop : Continuous fun y : ℝ ↦ Real.exp (t * y)).integrableOn_Icc
+  choose η hη using fun m ↦ exists_forall_cgf_le (hint m) ha (hpos hP (hsubP m)) (hpos hN (hsubN m))
+  have hηℓ (m : ℕ) : ((L m (η m) : ℝ) : EReal) ≤ ℓ :=
+    hℓ (N m) (hbN m) (hM m) _ (IsLocalMin.deriv_eq_zero (Eventually.of_forall (hη m)))
+  have hmono {m m' : ℕ} (h : m ≤ m') (t : ℝ) : L m t ≤ L m' t := by
+    have h' : (m : ℝ) ≤ m' := by exact_mod_cast h
+    have hNm : N m ≤ N m' := by simp only [N]; linarith
+    exact cgf_restrict_mono_set (ae_of_all ρ (Icc_subset_Icc (neg_le_neg hNm) hNm)) (hM m)
+      (hint m' t)
+  set c := min (Real.log ((ρ.restrict (Icc (-N 0) (N 0))).real (Icc a b)))
+    (Real.log ((ρ.restrict (Icc (-N 0) (N 0))).real (Icc (-b) (-a))))
+  have hbound (m : ℕ) : η m ∈ Icc (-((Real.log (ρ.real univ) - c) / a))
+      ((Real.log (ρ.real univ) - c) / a) := by
+    -- `c` and `L 0` are the local names of the terms in the conclusion of the lemma.
+    have h1 : |η m| * a + c ≤ L 0 (η m) :=
+      abs_mul_add_min_log_le_cgf (hint 0 (η m)) (hpos hP (hsubP 0)) (hpos hN (hsubN 0))
+    have h4 : L m 0 ≤ Real.log (ρ.real univ) := cgf_restrict_zero_le (hM m)
+    have habs : |η m| ≤ (Real.log (ρ.real univ) - c) / a := by
+      rw [le_div_iff₀ ha]
+      linarith [hmono (Nat.zero_le m) (η m), hη m 0]
+    exact abs_le.mp habs
+  obtain ⟨η₀, -, φ, hφ, hlim⟩ := isCompact_Icc.tendsto_subseq hbound
+  have hη₀ (m : ℕ) : ((L m η₀ : ℝ) : EReal) ≤ ℓ := by
+    have hT : Tendsto (fun k ↦ ((L m (η (φ k)) : ℝ) : EReal)) atTop (𝓝 ((L m η₀ : ℝ) : EReal)) :=
+      (continuous_coe_real_ereal.tendsto _).comp (((continuous_cgf (hint m)).tendsto η₀).comp hlim)
+    refine le_of_tendsto hT (eventually_atTop.2 ⟨m, fun k hk ↦ ?_⟩)
+    exact (EReal.coe_le_coe_iff.mpr (hmono (hk.trans (hφ.id_le k)) (η (φ k)))).trans
+      (hηℓ (φ k))
+  have : NeZero ρ := ⟨fun h0 ↦ hP (by simp [h0])⟩
+  have hNtop : Tendsto N atTop atTop :=
+    tendsto_atTop_add_const_right _ b tendsto_natCast_atTop_atTop
+  exact (iInf_le _ η₀).trans (le_of_tendsto' ((tendsto_cgf_restrict_Icc ρ η₀).comp hNtop) hη₀)
+
+/-- **The Cramér lower bound at the origin.** If one half-line is null, the atom at zero gives the
+bound. Otherwise the minima of the truncated cumulant generating functions bound the ball rate,
+and a compactness argument passes to the full logarithmic moment generating function. -/
+private lemma iInf_logMGF_le_liminf_ballRate (ρ : Measure ℝ) [IsFiniteMeasure ρ]
+    {δ : ℝ} (hδ : 0 < δ) : ⨅ t, ρ.logMGF t ≤ liminf (ballRate ρ δ) atTop := by
+  by_cases h : ρ (Iio 0) = 0 ∨ ρ (Ioi 0) = 0
+  · -- The box `{0} ^ (n + 1)` lies in the ball.
+    have hball (n : ℕ) : ρ {0} ^ (n + 1) ≤
+        piLaw ρ n {y | |finiteMean ℝ y| < δ} := by
+      have hsub : (univ.pi fun _ : Fin (n + 1) ↦ ({0} : Set ℝ)) ⊆
+          {y : Fin (n + 1) → ℝ | |finiteMean ℝ y| < δ} := by
+        intro y hy
+        have hy0 : ∀ i, y i = 0 := fun i ↦ hy i (mem_univ i)
+        simp [finiteMean_eq_inv_smul_sum, hy0, hδ]
+      simpa only [piLaw, Measure.pi_pi, Finset.prod_const, Finset.card_univ,
+        Fintype.card_fin] using measure_mono (μ := piLaw ρ n) hsub
+    -- Insert the zeroth term to compare with the canonical growth rate of a power sequence.
+    let v : ℕ → ℝ≥0∞ := fun n ↦ match n with
+      | 0 => 0
+      | n + 1 => piLaw ρ n {y | |finiteMean ℝ y| < δ}
+    have hbound : ∀ᶠ n : ℕ in atTop, (1 : ℝ≥0∞) * ρ {0} ^ n ≤ v n := by
+      rw [← map_add_atTop_eq_nat 1, Filter.eventually_map]
+      exact Eventually.of_forall fun n ↦ by simpa only [one_mul] using hball n
+    have hgrowth := ExpGrowth.expGrowthInf_of_eventually_ge one_ne_zero hbound
+    rw [ExpGrowth.expGrowthInf_pow, ExpGrowth.expGrowthInf, ← liminf_nat_add _ 1] at hgrowth
+    refine (iInf_logMGF_le_log_measure_singleton_zero ρ h).trans ?_
+    unfold ballRate
+    simpa only [v, EReal.div_eq_inv_mul, Nat.cast_add, Nat.cast_one,
+      ← EReal.coe_one, ← EReal.coe_natCast, ← EReal.coe_add, ← EReal.coe_inv] using hgrowth
+  obtain ⟨hneg, hpos⟩ := not_or.mp h
+  obtain ⟨a, b, ha, hP, hN⟩ := exists_measure_Icc_ne_zero_and_measure_Icc_neg_ne_zero ρ hpos hneg
+  exact iInf_logMGF_le_of_cgf_restrict_le ρ ha hP hN fun M _ hM η hη ↦
+    cgf_le_liminf_ballRate ρ hδ hM hη
+
+/-! ### Cramér's lower bound -/
+
+/-- **Cramér's lower bound for balls.** For a probability law `ν` on `ℝ`, a point `x` and a
+radius `δ > 0`, the mean `M_n` of `n + 1` independent observations from `ν` satisfies
+`-legendreRate (logMGF ν) x ≤ liminf (n + 1)⁻¹ log P(|M_n - x| < δ)`. No integrability
+assumption on `ν` is needed. The bound holds for every finite measure `ν`, with `legendreRate`
+the Fenchel conjugate clipped below at zero; it equals the untruncated supremum when
+`ν univ ≤ 1`. -/
+theorem neg_legendreRate_logMGF_le_liminf_log_sampleMeanLaw_ball (ν : Measure ℝ)
+    [IsFiniteMeasure ν] (x : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    -(legendreRate (logMGF ν) x : EReal) ≤
+      liminf (fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) *
+        ENNReal.log (ν.sampleMeanLaw n (Metric.ball x δ))) atTop := by
+  -- Shifting the law by `-x` moves the ball around `x` to the ball around `0`.
+  have hrate (n : ℕ) : ballRate (ν.map fun y ↦ y - x) δ n =
+      ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (ν.sampleMeanLaw n (Metric.ball x δ)) := by
+    have hpi : piLaw (ν.map fun y ↦ y - x) n = (piLaw ν n).map fun y i ↦ y i - x := by
+      rw [piLaw, piLaw, Measure.pi_map_pi fun _ ↦ (measurable_sub_const x).aemeasurable]
+    rw [ballRate, hpi, Measure.map_apply (by fun_prop) (measurableSet_finiteMean_lt n δ),
+      sampleMeanLaw_def, Measure.map_apply (by fun_prop) measurableSet_ball]
+    push_cast
+    congr 3
+    ext y
+    simp only [mem_preimage, mem_ofPred_eq, Metric.mem_ball, Real.dist_eq]
+    rw [finiteMean_sub_const]
+    simp only [finiteMean_eq_inv_smul_sum, Fintype.card_fin, Nat.cast_add, Nat.cast_one,
+      smul_eq_mul]
+  have key := iInf_logMGF_le_liminf_ballRate (ν.map fun y ↦ y - x) hδ
+  simp only [funext hrate] at key
+  refine le_trans (le_iInf fun t ↦ ?_) key
+  rw [EReal.neg_le, logMGF_map_sub_const, EReal.neg_sub (Or.inr (EReal.coe_ne_bot _))
+    (Or.inr (EReal.coe_ne_top _)), add_comm, ← sub_eq_add_neg, ← Real.inner_apply]
+  exact sub_le_coe_legendreRate _ t x
+
+/-- **Cramér's lower bound for neighbourhoods.** For a probability law `ν` on `ℝ` and every
+neighbourhood `U` of `x`, the sample means satisfy
+`-legendreRate (logMGF ν) x ≤ liminf (n + 1)⁻¹ log P(M_n ∈ U)`; more generally for every finite
+measure `ν`, with `legendreRate` the Fenchel conjugate clipped below at zero. It equals the
+untruncated supremum when `ν univ ≤ 1`. -/
+theorem neg_legendreRate_logMGF_le_liminf_log_sampleMeanLaw_of_mem_nhds (ν : Measure ℝ)
+    [IsFiniteMeasure ν] {x : ℝ} {U : Set ℝ} (hU : U ∈ 𝓝 x) :
+    -(legendreRate (logMGF ν) x : EReal) ≤
+      liminf (fun n : ℕ ↦ (((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) : EReal) *
+        ENNReal.log (ν.sampleMeanLaw n U)) atTop := by
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hU
+  refine (neg_legendreRate_logMGF_le_liminf_log_sampleMeanLaw_ball ν x hδ).trans ?_
+  have h := TauCeti.ENNReal.liminf_coe_mul_log_mono (l := atTop)
+    (ε := fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ≥0)⁻¹)
+    (Eventually.of_forall fun n ↦ measure_mono (μ := ν.sampleMeanLaw n) hball)
+  simpa only [NNReal.coe_inv, NNReal.coe_natCast] using h
+
+/-- **The lower bound of Cramér's large deviation principle on `ℝ`.** For a probability law `ν`
+on `ℝ` and every open set `G`, the sample means satisfy
+`-inf_G legendreRate (logMGF ν) ≤ liminf (n + 1)⁻¹ log P(M_n ∈ G)`: this is the lower bound
+field of `TauCeti.Probability.HasLDP` at the inverse speed `(n + 1)⁻¹`. The bound holds for every
+finite measure `ν`, with `legendreRate` the Fenchel conjugate clipped below at zero before
+taking the infimum over `G`. It equals the untruncated supremum when `ν univ ≤ 1`. -/
+theorem neg_iInf_legendreRate_logMGF_le_liminf_log_sampleMeanLaw (ν : Measure ℝ)
+    [IsFiniteMeasure ν] {G : Set ℝ} (hG : IsOpen G) :
+    -((⨅ x ∈ G, legendreRate (logMGF ν) x : ℝ≥0∞) : EReal) ≤
+      liminf (fun n : ℕ ↦ (((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) : EReal) *
+        ENNReal.log (ν.sampleMeanLaw n G)) atTop :=
+  TauCeti.EReal.neg_coe_ennreal_biInf_le_iff.2 fun _ hx ↦
+    neg_legendreRate_logMGF_le_liminf_log_sampleMeanLaw_of_mem_nhds ν (hG.mem_nhds hx)
+
+end MeasureTheory.Measure

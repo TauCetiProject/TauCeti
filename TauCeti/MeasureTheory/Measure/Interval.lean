@@ -61,6 +61,10 @@ longer windows linearly in their length, and so makes the measure locally finite
   `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Icc_add_one_le`: a measure on `ℝ`
   whose unit windows `[a, a + 1]` have mass at most `C` gives `[a, a + n]` mass at most
   `(n + 1) * C`, and is locally finite.
+* `MeasureTheory.Measure.exists_measure_Icc_ne_zero`,
+  `MeasureTheory.Measure.exists_measure_Icc_ne_zero_and_measure_Icc_neg_ne_zero`: a measure on
+  `ℝ` that charges the open positive half-line charges some `[1 / (k + 1), k + 1]`, and one that
+  charges both open half-lines charges `[a, b]` and `[-b, -a]` for some `a > 0`.
 -/
 
 public section
@@ -372,6 +376,49 @@ theorem isLocallyFiniteMeasure_of_measure_Icc_add_one_le {η : Measure ℝ} {C :
     (hC : ∀ a : ℝ, η (Icc a (a + 1)) ≤ C) : IsLocallyFiniteMeasure η :=
   ⟨fun x ↦ ⟨Icc (x - 2⁻¹) (x - 2⁻¹ + 1), Icc_mem_nhds (by linarith) (by linarith),
     (hC _).trans_lt ENNReal.coe_lt_top⟩⟩
+
+/-- A measure on `ℝ` that charges the open positive half-line charges one of the intervals
+`[1 / (k + 1), k + 1]`, `k : ℕ`. -/
+theorem exists_measure_Icc_ne_zero (ρ : Measure ℝ) (h : ρ (Ioi 0) ≠ 0) :
+    ∃ k : ℕ, ρ (Icc (1 / ((k : ℝ) + 1)) ((k : ℝ) + 1)) ≠ 0 := by
+  by_contra! hcon
+  apply h
+  have hsub : Ioi (0 : ℝ) ⊆ ⋃ k : ℕ, Icc (1 / ((k : ℝ) + 1)) ((k : ℝ) + 1) := by
+    intro y hy
+    obtain ⟨k, hk⟩ := exists_nat_gt (max y (1 / y))
+    refine mem_iUnion.mpr ⟨k, ?_, ?_⟩
+    · have h1 : 1 / y < k + 1 := (le_max_right _ _).trans_lt (hk.trans (lt_add_one _))
+      have h2 : 1 < (k + 1) * y := (div_lt_iff₀ (mem_Ioi.mp hy)).mp h1
+      rw [div_le_iff₀ (by positivity)]
+      linarith
+    · linarith [le_max_left y (1 / y)]
+  exact measure_mono_null hsub (measure_iUnion_null hcon)
+
+/-- A measure on `ℝ` that charges both open half-lines charges `[a, b]` and `[-b, -a]` for some
+`a > 0`. -/
+theorem exists_measure_Icc_ne_zero_and_measure_Icc_neg_ne_zero (ρ : Measure ℝ)
+    (hpos : ρ (Ioi 0) ≠ 0) (hneg : ρ (Iio 0) ≠ 0) :
+    ∃ a b : ℝ, 0 < a ∧ ρ (Icc a b) ≠ 0 ∧ ρ (Icc (-b) (-a)) ≠ 0 := by
+  obtain ⟨k₁, hk₁⟩ := exists_measure_Icc_ne_zero ρ hpos
+  have hneg' : ρ.map Neg.neg (Ioi 0) ≠ 0 := by
+    rw [Measure.map_apply measurable_neg measurableSet_Ioi]
+    convert hneg using 2
+    ext y
+    simp
+  obtain ⟨k₂, hk₂⟩ := exists_measure_Icc_ne_zero _ hneg'
+  rw [Measure.map_apply measurable_neg measurableSet_Icc] at hk₂
+  set k := max k₁ k₂
+  have hsub (j : ℕ) (hj : j ≤ k) :
+      Icc (1 / ((j : ℝ) + 1)) ((j : ℝ) + 1) ⊆ Icc (1 / ((k : ℝ) + 1)) ((k : ℝ) + 1) := by
+    have hjk : (j : ℝ) ≤ k := by exact_mod_cast hj
+    exact Icc_subset_Icc (one_div_le_one_div_of_le (by positivity) (by linarith))
+      (by linarith)
+  refine ⟨1 / ((k : ℝ) + 1), (k : ℝ) + 1, by positivity,
+    fun h0 ↦ hk₁ (measure_mono_null (hsub k₁ (le_max_left _ _)) h0),
+    fun h0 ↦ hk₂ (measure_mono_null ?_ h0)⟩
+  intro y hy
+  have hy' : -y ∈ Icc (1 / ((k : ℝ) + 1)) ((k : ℝ) + 1) := hsub k₂ (le_max_right _ _) hy
+  exact ⟨by linarith [hy'.2], by linarith [hy'.1]⟩
 
 end Measure
 

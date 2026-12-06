@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import Mathlib.Analysis.Asymptotics.ExpGrowth
+import Mathlib.Topology.Instances.EReal.Lemmas
 
 /-!
 # Scaled logarithms of extended nonnegative reals
@@ -31,6 +33,8 @@ eventually positive.
   and lower limits of scaled logarithms are monotone in the sequence.
 * `TauCeti.ENNReal.eventually_pos_of_limsup_coe_mul_log_lt_zero`: a negative limsup of scaled
   logarithms forces eventually positive multipliers.
+* `TauCeti.ENNReal.coe_le_liminf_inv_succ_mul_log`: an eventual lower bound
+  `c * exp ((n + 1) b)`, `c > 0`, gives `b ≤ liminf (n + 1)⁻¹ log`.
 -/
 
 public section
@@ -92,5 +96,27 @@ theorem eventually_pos_of_limsup_coe_mul_log_lt_zero {u : ι → ℝ≥0∞}
   filter_upwards [eventually_lt_of_limsup_lt h] with i hi
   refine pos_iff_ne_zero.2 fun h0 => ?_
   simp [h0] at hi
+
+
+/-- An eventual lower bound `c * exp ((n + 1) b)`, with `c > 0`, on a sequence in `ℝ≥0∞` gives
+the lower bound `b` on the liminf of `(n + 1)⁻¹ log`. -/
+theorem coe_le_liminf_inv_succ_mul_log {s : ℕ → ℝ≥0∞} {b c : ℝ} (hc : 0 < c)
+    (h : ∀ᶠ n : ℕ in atTop, ENNReal.ofReal (c * Real.exp ((n + 1 : ℝ) * b)) ≤ s n) :
+    (b : EReal) ≤
+      liminf (fun n : ℕ ↦ (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (s n)) atTop := by
+  -- Insert an unused zeroth term so Mathlib's normalization by `n` matches `n + 1`.
+  let v : ℕ → ℝ≥0∞ := fun n ↦ match n with
+    | 0 => 0
+    | n + 1 => s n
+  have hbound : ∀ᶠ n : ℕ in atTop, ENNReal.ofReal c * EReal.exp ((b : EReal) * n) ≤ v n := by
+    rw [← map_add_atTop_eq_nat 1, Filter.eventually_map]
+    simpa only [v, Nat.cast_add, Nat.cast_one, ← EReal.coe_one, ← EReal.coe_natCast,
+      ← EReal.coe_add, ← EReal.coe_mul, EReal.exp_coe, ← ENNReal.ofReal_mul hc.le,
+      mul_comm b] using h
+  have hgrowth := ExpGrowth.expGrowthInf_of_eventually_ge
+    (ENNReal.ofReal_ne_zero_iff.mpr hc) hbound
+  rw [ExpGrowth.expGrowthInf_exp, ExpGrowth.expGrowthInf, ← liminf_nat_add _ 1] at hgrowth
+  simpa only [v, EReal.div_eq_inv_mul, Nat.cast_add, Nat.cast_one, ← EReal.coe_one,
+    ← EReal.coe_natCast, ← EReal.coe_add, ← EReal.coe_inv] using hgrowth
 
 end TauCeti.ENNReal
