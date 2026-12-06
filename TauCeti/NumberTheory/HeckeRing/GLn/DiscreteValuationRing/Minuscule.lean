@@ -237,6 +237,15 @@ theorem minusculeDiag_of_le (π : Kˣ) {n j : ℕ} (hj : n ≤ j) :
   funext i
   simp only [show (i : ℕ) < j by omega, ite_true]
 
+/-- `η_j` depends only on `min j n`. -/
+@[simp]
+theorem minusculeDiag_min_self (π : Kˣ) (n j : ℕ) :
+    minusculeDiag π n (min j n) = minusculeDiag π n j := by
+  simp only [minusculeDiag_def]
+  congr 1
+  funext i
+  simp [i.isLt]
+
 /-- `η_0` is the identity. -/
 @[simp]
 theorem minusculeDiag_zero (π : Kˣ) (n : ℕ) : minusculeDiag π n 0 = 1 := by
