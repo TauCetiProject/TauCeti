@@ -144,16 +144,6 @@ private theorem IsModel.mem (hA : IsModel ι lam hlam q A c) (a : TangentSpace I
       (zeroSectionTangentEquiv_symm_ofDeriv_mem_cartanDistribution q a B), smul_zero]
   rfl
 
-/-- The tangent vector `(a, B)` of the Cartan distribution at the zero jet is the sum of the
-tangent vector `a` of the zero section and the vertical vector given by `B`. -/
-private theorem zeroSectionTangentEquiv_symm_eq_add (a : TangentSpace I q)
-    (B : TangentSpace I q →L[ℝ] V q) :
-    (Bundle.zeroSectionTangentEquiv (I := I) q).symm (a, ofDeriv I ℝ q B) =
-      mfderiv I (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
-          (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) q a +
-        (Bundle.zeroSectionTangentEquiv (I := I) q).symm (0, ofDeriv I ℝ q B) :=
-  Bundle.zeroSectionTangentEquiv_symm_eq q a _
-
 /-- The differential of a horizontal map, as a map into `D`. -/
 private def horizontalVec (hι : IsHorizontalMap I D ι) (q : Λ) :
     TangentSpace I q →ₗ[ℝ] D (ι q) :=
@@ -172,8 +162,8 @@ private theorem IsModel.split (hι : IsHorizontalMap I D ι)
     (⟨_, hA.mem a B⟩ : D (ι q)) = horizontalVec hι q a + hA.vert B := by
   refine Subtype.ext ?_
   simp only [Submodule.coe_add, horizontalVec, LinearMap.codRestrict_apply,
-    ContinuousLinearMap.coe_coe, IsModel.vert, zeroSectionTangentEquiv_symm_eq_add a B, map_add,
-    hA.zero]
+    ContinuousLinearMap.coe_coe, IsModel.vert,
+    Bundle.zeroSectionTangentEquiv_symm_eq q a (ofDeriv I ℝ q B), map_add, hA.zero]
 
 /-- The vertical vector of `B = 0` has image zero. -/
 private theorem IsModel.vert_zero (hA : IsModel ι lam hlam q A c) : hA.vert 0 = 0 :=
@@ -493,9 +483,6 @@ private theorem IsModel.map [Nonempty M] (hι : IsLegendrianImmersion I D ι)
   refine ⟨ContinuousLinearMap.ext hA.zero, ?_, hAξ, fun u v ↦ ?_⟩
   · -- `A` is injective, and the dimensions agree.
     have hinj := hA.injective hι
-    have : FiniteDimensional ℝ (TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
-        (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q)) :=
-      inferInstanceAs (FiniteDimensional ℝ (E × (ℝ × (E →L[ℝ] ℝ))))
     have : FiniteDimensional ℝ (TangentSpace J (ι q)) := inferInstanceAs (FiniteDimensional ℝ F)
     have hdim : finrank ℝ (TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
         (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q)) =
@@ -504,10 +491,7 @@ private theorem IsModel.map [Nonempty M] (hι : IsLegendrianImmersion I D ι)
       rw [← hι.two_mul_finrank_add_one, finrank_prod, finrank_prod, Module.finrank_self,
         ContinuousLinearMap.dual_finrank_eq]
       ring
-    have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim
-      (f := A.toLinearMap)).1 hinj
-    exact ⟨(LinearEquiv.ofBijective A.toLinearMap ⟨hinj, hsurj⟩).toContinuousLinearEquiv,
-      ContinuousLinearMap.ext fun _ ↦ rfl⟩
+    exact (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2 hinj
   · -- Compare both sides through the injective map of contact lines induced by `λ q`.
     obtain ⟨a, B, hu⟩ := exists_eq_zeroSectionTangentEquiv_symm u.property
     obtain ⟨a', B', hv⟩ := exists_eq_zeroSectionTangentEquiv_symm v.property
