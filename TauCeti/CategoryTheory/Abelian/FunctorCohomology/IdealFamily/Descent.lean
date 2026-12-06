@@ -17,12 +17,15 @@ Building on `TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily`, we p
 cohomological density and local-vanishing properties of the closed-locus quotient `I.zerosCoeff G`
 for a family of ideals `I : IdealFamily ι`:
 
-* `CategoryTheory.Functor.bijective_postcomp_of_isIso_of_nonempty`: pushforward along `β : G ⟶ G'`
-  is bijective on `Extⁿ(ℤ[X], -)` when `β` is an isomorphism at every object where `X` is nonempty.
 * `CategoryTheory.IdealFamily.nsmul_zerosCoeff_eq_zero`: `m`-torsion passes to `I.zerosCoeff G`.
-* `CategoryTheory.IdealFamily.exists_notMem_map_eq_zero_or_eq_top`: local vanishing of `I.zerosKer`.
-* `CategoryTheory.IdealFamily.preimage_botLocus_eq_killingMaps`,
-  `CategoryTheory.IdealFamily.bijective_precomp_botLocus_zerosCoeff`, and
+* `CategoryTheory.IdealFamily.exists_notMem_map_eq_zero_or_eq_top`: pointwise local vanishing of
+  `I.zerosKer`.
+* `CategoryTheory.IdealFamily.preimage_botLocus_eq_killingMaps`: the preimage of `I.botLocus` on a
+  corepresentable functor is `killingMaps ι (I.ideal c)`.
+* `CategoryTheory.IdealFamily.whiskerRight_subfunctor_ι_comp_freeHomAddEquiv_symm_app_of` and
+  `CategoryTheory.IdealFamily.injective_precomp_botLocus_zerosCoeff_zero`: evaluation and degree-0
+  injectivity of restriction to `I.botLocus.preimage y`.
+* `CategoryTheory.IdealFamily.bijective_precomp_botLocus_zerosCoeff` and
   `CategoryTheory.IdealFamily.isDenseFor_botLocus`: closed-locus density for `I.zerosCoeff G`.
 
 ## References
@@ -41,38 +44,9 @@ open CategoryTheory Abelian
 
 universe t t' w w' v u
 
-namespace CategoryTheory
+namespace CategoryTheory.IdealFamily
 
-variable {C : Type u} [Category.{v} C]
-
-/-- If `β : G ⟶ G'` is an isomorphism at every object where `X : C ⥤ Type w` is nonempty, then
-pushforward along `β` induces bijections `Extⁿ(ℤ[X], G) → Extⁿ(ℤ[X], G')` in every degree `n`. -/
-theorem Functor.bijective_postcomp_of_isIso_of_nonempty
-    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
-    (X : C ⥤ Type w) [HasExt.{t'} (X.Elements ⥤ AddCommGrpCat.{w})]
-    {G G' : C ⥤ AddCommGrpCat.{w}} (β : G ⟶ G')
-    (hβ : ∀ c : C, X.obj c → IsIso (β.app c)) (n : ℕ) :
-    Function.Bijective ((Ext.mk₀ β).postcomp (X ⋙ AddCommGrpCat.free) (add_zero n)) := by
-  have : ∀ a : X.Elements, IsIso (((Functor.Elements.π X).whiskerLeft β).app a) :=
-    fun a ↦ hβ a.obj a.val
-  have : IsIso ((Functor.Elements.π X).whiskerLeft β) := NatIso.isIso_of_isIso_app _
-  have hsq : Functor.extComparison.{t, t'} (Functor.Elements.π X) (𝟙 (Functor.Elements.π X ⋙ G'))
-        (Functor.whiskerRight (Functor.tautologicalSection X) AddCommGrpCat.free ≫
-          (Functor.associator _ _ _).hom) n ∘
-      (Ext.mk₀ β).postcomp (X ⋙ AddCommGrpCat.free) (add_zero n) =
-    Functor.extComparison.{t', t'} (𝟭 X.Elements) ((Functor.Elements.π X).whiskerLeft β) (𝟙 _) n ∘
-      Functor.extComparison.{t, t'} (Functor.Elements.π X) (𝟙 (Functor.Elements.π X ⋙ G))
-        (Functor.whiskerRight (Functor.tautologicalSection X) AddCommGrpCat.free ≫
-          (Functor.associator _ _ _).hom) n := funext fun x ↦ by
-    simp only [Function.comp_apply, Functor.extComparison_id_apply, Ext.mk₀_id_comp]
-    exact Functor.extComparison_comp_mk₀ (Functor.Elements.π X) (by simp) _ x
-  rw [← (Functor.bijective_extComparison_tautologicalSection.{t, t'} X G' n).of_comp_iff', hsq]
-  exact ((Functor.isExtComparisonBijective_id_of_isIso ((Functor.Elements.π X).whiskerLeft β)
-      (𝟙 _)).bijective n).comp (Functor.bijective_extComparison_tautologicalSection.{t, t'} X G n)
-
-namespace IdealFamily
-
-variable {ι : C ⥤ CommRingCat.{w'}} (I : IdealFamily ι)
+variable {C : Type u} [Category.{v} C] {ι : C ⥤ CommRingCat.{w'}} (I : IdealFamily ι)
 
 /-- If every value of `G` is `m`-torsion, then every value of `I.zerosCoeff G` is `m`-torsion. -/
 theorem nsmul_zerosCoeff_eq_zero (G : C ⥤ AddCommGrpCat.{w}) (m : ℕ)
@@ -80,18 +54,18 @@ theorem nsmul_zerosCoeff_eq_zero (G : C ⥤ AddCommGrpCat.{w}) (m : ℕ)
     m • y = 0 := by
   obtain ⟨x, rfl⟩ := I.toZerosCoeff_app_surjective G c y; rw [← map_nsmul, hm c x, map_zero]
 
-/-- If `G` satisfies local vanishing along `I` at maximal ideals containing `I.ideal c`, then every
-section in `I.zerosKer G c` either vanishes or lands where `I = ⊤` on a Zariski neighbourhood of
-each maximal ideal `m` of `ι.obj c`. -/
+/-- If `x ∈ I.zerosKer G c` satisfies local vanishing along `I` at maximal ideals containing
+`I.ideal c`, then `x` either vanishes or lands where `I = ⊤` on a Zariski neighbourhood of each
+maximal ideal `m` of `ι.obj c`. -/
 theorem exists_notMem_map_eq_zero_or_eq_top (G : C ⥤ AddCommGrpCat.{w})
-    (hvanish : ∀ (c : C) (x : G.obj c),
-      (∀ (d : C) (f : c ⟶ d), (I.ideal c).map (ι.map f).hom = ⊥ → G.map f x = 0) →
+    {c : C} {x : G.obj c} (hx : x ∈ I.zerosKer G c)
+    (hvanish : (∀ (d : C) (f : c ⟶ d), (I.ideal c).map (ι.map f).hom = ⊥ → G.map f x = 0) →
       ∀ m : Ideal (ι.obj c), m.IsMaximal → I.ideal c ≤ m →
         ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → G.map f x = 0)
-    {c : C} {x : G.obj c} (hx : x ∈ I.zerosKer G c) (m : Ideal (ι.obj c)) (hm : m.IsMaximal) :
+    (m : Ideal (ι.obj c)) (hm : m.IsMaximal) :
     ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → G.map f x = 0 ∨ I.ideal d = ⊤ := by
   by_cases hI : I.ideal c ≤ m
-  · obtain ⟨a, ha, hzero⟩ := hvanish c x
+  · obtain ⟨a, ha, hzero⟩ := hvanish
       (fun d f hf ↦ (I.mem_zerosKer_iff G x).mp hx d f ((I.map_eq f).symm.trans hf)) m hm hI
     exact ⟨a, ha, fun d f hf ↦ Or.inl (hzero d f hf)⟩
   · obtain ⟨a, ha, htop⟩ := I.exists_notMem_eq_top hI
@@ -99,16 +73,61 @@ theorem exists_notMem_map_eq_zero_or_eq_top (G : C ⥤ AddCommGrpCat.{w})
 
 /-- Under any morphism `y : coyoneda.obj (op c) ⟶ const PUnit`, the preimage of `I.botLocus` is
 `killingMaps ι (I.ideal c)`. -/
+@[simp]
 theorem preimage_botLocus_eq_killingMaps (c : C)
     (y : coyoneda.obj (Opposite.op c) ⟶ (Functor.const C).obj PUnit.{v + 1}) :
     (I.botLocus.{v}).preimage y = killingMaps ι (I.ideal c) := by
   ext d f; rw [Subfunctor.preimage_obj, Set.mem_preimage, I.mem_botLocus_iff,
     I.mem_killingMaps_iff_ideal_eq_bot]
 
+/-- Evaluating the restriction of `(e.freeHomAddEquiv F).symm z` to a subfunctor `S ⊆ R` on the
+generator `FreeAddCommGroup.of ⟨e.homEquiv f, hmem⟩` gives `F.map f z`. -/
+theorem whiskerRight_subfunctor_ι_comp_freeHomAddEquiv_symm_app_of
+    {R : C ⥤ Type w} {c : C} (e : R.CorepresentableBy c) (S : Subfunctor R)
+    (F : C ⥤ AddCommGrpCat.{w}) (z : F.obj c) {d : C} (f : c ⟶ d)
+    (hmem : e.homEquiv f ∈ S.obj d) :
+    ((Functor.whiskerRight S.ι AddCommGrpCat.free ≫ (e.freeHomAddEquiv F).symm z).app d)
+      (FreeAddCommGroup.of ⟨e.homEquiv f, hmem⟩) = F.map f z := by
+  rw [NatTrans.comp_app]
+  refine (ConcreteCategory.comp_apply _ _ _).trans ?_
+  have hmap : (Functor.whiskerRight S.ι AddCommGrpCat.free).app d
+      (FreeAddCommGroup.of ⟨e.homEquiv f, hmem⟩) = FreeAddCommGroup.of (e.homEquiv f) :=
+    FreeAddCommGroup.map_of_apply _
+  rw [hmap, e.freeHomAddEquiv_symm_apply_app_of, Equiv.symm_apply_apply]
+
+/-- In degree `0`, restriction from a corepresentable functor `R` to `I.botLocus.preimage y` is
+injective on `Ext⁰(-, I.zerosCoeff G)`. -/
+theorem injective_precomp_botLocus_zerosCoeff_zero [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+    (G : C ⥤ AddCommGrpCat.{w}) {R : C ⥤ Type w} [hR : R.IsCorepresentable]
+    (y : R ⟶ (Functor.const C).obj PUnit.{w + 1}) :
+    Function.Injective ((Ext.mk₀ (Functor.whiskerRight ((I.botLocus.{w}).preimage y).ι
+      AddCommGrpCat.free)).precomp (I.zerosCoeff G) (zero_add 0)) := by
+  obtain ⟨c, ⟨e⟩⟩ := hR
+  refine (injective_iff_map_eq_zero _).mpr fun a ha ↦ ?_
+  obtain ⟨u, rfl⟩ := Ext.addEquiv₀.symm.surjective a
+  obtain ⟨z, rfl⟩ := (e.freeHomAddEquiv (I.zerosCoeff G)).symm.surjective u
+  obtain ⟨x, rfl⟩ := I.toZerosCoeff_app_surjective G c z
+  simp only [Ext.precomp, Ext.bilinearComp_apply_apply, Ext.addEquiv₀_symm_apply,
+    Ext.mk₀_comp_mk₀] at ha
+  have hu0 : Functor.whiskerRight ((I.botLocus.{w}).preimage y).ι AddCommGrpCat.free ≫
+      (e.freeHomAddEquiv (I.zerosCoeff G)).symm ((I.toZerosCoeff G).app c x) = 0 :=
+    Ext.addEquiv₀.symm.injective (by rw [Ext.addEquiv₀_symm_apply, ha, map_zero])
+  have hx0 : (I.toZerosCoeff G).app c x = 0 :=
+    (I.toZerosCoeff_app_eq_zero_iff G x).mpr fun d f hd ↦ by
+      refine (I.toZerosCoeff_app_bijective G hd).injective ?_
+      have hmem : e.homEquiv f ∈ ((I.botLocus.{w}).preimage y).obj d :=
+        (I.mem_botLocus_iff _).mpr hd
+      have hfx := congrArg (fun w ↦ w.app d (FreeAddCommGroup.of ⟨e.homEquiv f, hmem⟩)) hu0
+      rw [whiskerRight_subfunctor_ι_comp_freeHomAddEquiv_symm_app_of e _ (I.zerosCoeff G) _ f hmem,
+        ← NatTrans.naturality_apply (I.toZerosCoeff G) f x, NatTrans.app_zero] at hfx
+      rw [map_zero]
+      exact hfx.trans (AddMonoidHom.zero_apply _)
+  rw [hx0, map_zero, map_zero]
+
 /-- Restriction from a corepresentable functor `R` to `I.botLocus.preimage y` is bijective on
 `Extⁿ(-, I.zerosCoeff G)` whenever the corresponding restriction on `Extⁿ(-, G)` is surjective. -/
 theorem bijective_precomp_botLocus_zerosCoeff [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
-    (G : C ⥤ AddCommGrpCat.{w}) {R : C ⥤ Type w} [hR : R.IsCorepresentable]
+    (G : C ⥤ AddCommGrpCat.{w}) {R : C ⥤ Type w} [R.IsCorepresentable]
     (y : R ⟶ (Functor.const C).obj PUnit.{w + 1})
     [HasExt.{t'} (((I.botLocus.{w}).preimage y).toFunctor.Elements ⥤ AddCommGrpCat.{w})] (n : ℕ)
     (hsurj : Function.Surjective ((Ext.mk₀ (Functor.whiskerRight ((I.botLocus.{w}).preimage y).ι
@@ -122,35 +141,7 @@ theorem bijective_precomp_botLocus_zerosCoeff [HasExt.{t} (C ⥤ AddCommGrpCat.{
         (I.toZerosCoeff_app_bijective G ((I.mem_botLocus_iff _).mp hd.property))) n
   refine ⟨?_, fun b ↦ ?_⟩
   · cases n with
-    | zero =>
-      obtain ⟨c, ⟨e⟩⟩ := hR
-      refine (injective_iff_map_eq_zero _).mpr fun a ha ↦ ?_
-      obtain ⟨u, rfl⟩ := Ext.addEquiv₀.symm.surjective a
-      obtain ⟨z, rfl⟩ := (e.freeHomAddEquiv (I.zerosCoeff G)).symm.surjective u
-      obtain ⟨x, rfl⟩ := I.toZerosCoeff_app_surjective G c z
-      simp only [Ext.precomp, Ext.bilinearComp_apply_apply, Ext.addEquiv₀_symm_apply,
-        Ext.mk₀_comp_mk₀] at ha
-      have hu0 : Functor.whiskerRight ((I.botLocus.{w}).preimage y).ι AddCommGrpCat.free ≫
-          (e.freeHomAddEquiv (I.zerosCoeff G)).symm ((I.toZerosCoeff G).app c x) = 0 :=
-        Ext.addEquiv₀.symm.injective (by rw [Ext.addEquiv₀_symm_apply, ha, map_zero])
-      have hx0 : (I.toZerosCoeff G).app c x = 0 :=
-        (I.toZerosCoeff_app_eq_zero_iff G x).mpr fun d f hd ↦ by
-          refine (I.toZerosCoeff_app_bijective G hd).injective ?_
-          have hmem : e.homEquiv f ∈ ((I.botLocus.{w}).preimage y).obj d :=
-            (I.mem_botLocus_iff _).mpr hd
-          have hfx := congrArg (fun w ↦ w.app d (FreeAddCommGroup.of ⟨e.homEquiv f, hmem⟩)) hu0
-          have hleft : ((Functor.whiskerRight ((I.botLocus.{w}).preimage y).ι
-              AddCommGrpCat.free).app d ≫
-              ((e.freeHomAddEquiv (I.zerosCoeff G)).symm ((I.toZerosCoeff G).app c x)).app d)
-              (FreeAddCommGroup.of ⟨e.homEquiv f, hmem⟩) = (I.toZerosCoeff G).app d (G.map f x) :=
-            (ConcreteCategory.comp_apply _ _ _).trans <| by
-              have hmap : (Functor.whiskerRight ((I.botLocus.{w}).preimage y).ι
-                  AddCommGrpCat.free).app d (FreeAddCommGroup.of ⟨e.homEquiv f, hmem⟩) =
-                  FreeAddCommGroup.of (e.homEquiv f) := FreeAddCommGroup.map_of_apply _
-              rw [hmap, e.freeHomAddEquiv_symm_apply_app_of, Equiv.symm_apply_apply]
-              exact (NatTrans.naturality_apply (I.toZerosCoeff G) f x).symm
-          rw [← hleft, ← NatTrans.comp_app, hfx, map_zero]; rfl
-      rw [hx0, map_zero, map_zero]
+    | zero => exact I.injective_precomp_botLocus_zerosCoeff_zero G y
     | succ m =>
       have := Ext.subsingleton_of_projective (R ⋙ AddCommGrpCat.free) (I.zerosCoeff G) m
       exact Function.injective_of_subsingleton _
@@ -175,6 +166,4 @@ theorem isDenseFor_botLocus [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
   have hinj := hS.precomp_mk₀_g_injective (I.zerosCoeff G) (n := n) fun m _ ↦ (hbij m).surjective
   exact ⟨fun x x' ↦ hinj ((hbij n).injective (by simp [Ext.mk₀_comp_mk₀_assoc]))⟩
 
-end IdealFamily
-
-end CategoryTheory
+end CategoryTheory.IdealFamily
