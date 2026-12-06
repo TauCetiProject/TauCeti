@@ -152,12 +152,11 @@ private theorem norm_kroneckerThetaTerm_le (hh : ∀ i, 0 < h i) {t : ℝ} (ht :
   by_cases hl : l = -z
   · simp [hl]
   have hzl : z + l ≠ 0 := add_eq_zero_iff_eq_neg'.not.2 hl
+  have hN := re_hermitianPairing_self_pos hh hzl
+  rw [kroneckerThetaTerm_of_ne ν z w t hl, norm_mul, norm_prod_conj_pow_mul_exp_im]
+  simp only [norm_kroneckerTerm, hl, ↓reduceIte, norm_real, Real.norm_eq_abs, Real.abs_exp,
+    natCast_re, Real.exp_natCast_mul, Real.exp_log hN, neg_mul]
   set N := (hermitianPairing h (z + l) (z + l)).re
-  have hN : 0 < N := re_hermitianPairing_self_pos hh hzl
-  rw [kroneckerThetaTerm_of_ne ν z w t hl, norm_kroneckerTerm]
-  simp only [hl, ↓reduceIte]
-  rw [norm_mul, norm_prod_conj_pow_mul_exp_im, norm_real, Real.norm_eq_abs, Real.abs_exp,
-    natCast_re, Real.exp_natCast_mul, Real.exp_log hN, neg_mul, neg_mul]
   calc (∏ x, ‖z x + l x‖ ^ ν x) * Real.exp (-(Real.pi * N * t))
       ≤ (∏ x, ‖z x + l x‖ ^ ν x) * (k.factorial / (Real.pi * N * t) ^ k) :=
         mul_le_mul_of_nonneg_left (TauCeti.exp_neg_le_factorial_div_pow (by positivity) k)

@@ -170,20 +170,24 @@ variable (Λ : Submodule ℤ (ι → ℂ)) [DiscreteTopology Λ] [IsZLattice ℝ
 
 /-- For nonzero coefficients the alternating dual of a full lattice is discrete. -/
 theorem discreteTopology_alternatingDual (hh : ∀ i, h i ≠ 0) :
-    DiscreteTopology (alternatingDual h Λ) :=
-  (alternatingForm h).discreteTopology_dualSubmodule (nondegenerate_alternatingForm hh) Λ
+    DiscreteTopology (alternatingDual h Λ) := by
+  rw [alternatingDual_def]
+  exact (alternatingForm h).discreteTopology_dualSubmodule (nondegenerate_alternatingForm hh) Λ
 
 /-- For nonzero coefficients the alternating dual of a full lattice is a full lattice; it is
 discrete by `TauCeti.EisensteinKronecker.discreteTopology_alternatingDual`. -/
 theorem isZLattice_alternatingDual (hh : ∀ i, h i ≠ 0)
-    [hd : DiscreteTopology (alternatingDual h Λ)] : IsZLattice ℝ (alternatingDual h Λ) :=
-  have : DiscreteTopology ((alternatingForm h).dualSubmodule Λ) := hd
-  (alternatingForm h).isZLattice_dualSubmodule (nondegenerate_alternatingForm hh) Λ
+    [hd : DiscreteTopology (alternatingDual h Λ)] : IsZLattice ℝ (alternatingDual h Λ) := by
+  revert hd
+  rw [alternatingDual_def]
+  intro _
+  exact (alternatingForm h).isZLattice_dualSubmodule (nondegenerate_alternatingForm hh) Λ
 
 /-- **Double duality.** For nonzero coefficients a full lattice is the alternating dual of its
 alternating dual. -/
 theorem alternatingDual_alternatingDual (hh : ∀ i, h i ≠ 0) :
     alternatingDual h (alternatingDual h Λ) = Λ := by
+  rw [alternatingDual_def, alternatingDual_def]
   have := (alternatingForm h).dualSubmodule_flip_dualSubmodule_of_isZLattice
     (nondegenerate_alternatingForm hh) Λ
   rwa [flip_alternatingForm, LinearMap.BilinForm.dualSubmodule_neg] at this
