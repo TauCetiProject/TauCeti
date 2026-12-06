@@ -129,13 +129,19 @@ stabilizer in `PGL(n, R)` of the form up to scalars, that is of the quadric hype
 def projSimilitudeGroup (A : Matrix n n R) : Subgroup PGL(n, R) :=
   (similitudeGroupOf.toGL R (RingHom.id R) A).projectiveImage
 
+/-- The projective similitude group of `A` is the projective image of the similitude group of `A`
+in `GL(n, R)`, so the `MonoidHom.projectiveImage` API applies to it. -/
+theorem projSimilitudeGroup_def (A : Matrix n n R) :
+    projSimilitudeGroup A = (similitudeGroupOf.toGL R (RingHom.id R) A).projectiveImage :=
+  (rfl)
+
 /-- The class of `g` in `PGL(n, R)` stabilizes `A` up to scalars exactly when `gᵀ A g = c A` for
 a unit `c`: rescaling `g` by a unit `u` rescales the multiplier by `u²`. -/
 @[simp]
 theorem mk_mem_projSimilitudeGroup_iff {g : GL n R} :
     ProjGenLinGroup.mk g ∈ projSimilitudeGroup A ↔
       ∃ c : Rˣ, (g : Matrix n n R)ᵀ * A * g = (c : R) • A := by
-  rw [projSimilitudeGroup, MonoidHom.mk_mem_projectiveImage_iff]
+  rw [projSimilitudeGroup_def, MonoidHom.mk_mem_projectiveImage_iff]
   refine ⟨fun ⟨p, u, hp⟩ ↦ ⟨u * u * (p : GL n R × Rˣ).2, ?_⟩, fun ⟨c, hc⟩ ↦
     ⟨⟨(g, c), mem_similitudeGroupOf_id_iff.mpr hc⟩, 1, by simp⟩⟩
   rw [← hp, similitudeGroupOf.toGL_apply, Units.val_mul, coe_scalar,
@@ -160,9 +166,8 @@ theorem projSimilitudeGroup_transpose_mul_mul (P : GL n R) (A : Matrix n n R) :
       MulAut.conj (ProjGenLinGroup.mk P⁻¹) • projSimilitudeGroup A := by
   ext x
   obtain ⟨g, rfl⟩ := ProjGenLinGroup.mk_surjective x
-  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, map_inv ProjGenLinGroup.mk, inv_inv,
-    MulAut.smul_def, MulAut.conj_apply, ← map_inv, ← map_mul, ← map_mul,
-    mk_mem_projSimilitudeGroup_iff, mk_mem_projSimilitudeGroup_iff]
+  simp only [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, MulAut.smul_def, ← map_inv, inv_inv,
+    MulAut.conj_apply, ← map_mul, mk_mem_projSimilitudeGroup_iff]
   refine exists_congr fun c ↦ ?_
   rw [← mem_similitudeGroupOf_id_iff (p := (g, c)), mem_similitudeGroupOf_transpose_mul_mul_iff,
     mem_similitudeGroupOf_id_iff]
@@ -190,7 +195,7 @@ theorem natCard_projSimilitudeGroup_mul_natCard_units (hA : A ≠ 0) :
   set f := (ProjGenLinGroup.mk (n := n) (R := K)).comp
     (similitudeGroupOf.toGL K (RingHom.id K) A) with hf
   have hrange : f.range = projSimilitudeGroup A := by
-    rw [projSimilitudeGroup, MonoidHom.projectiveImage_def]
+    rw [projSimilitudeGroup_def, MonoidHom.projectiveImage_def]
   have hscalar (u : Kˣ) :
       (GeneralLinearGroup.scalar n u, u * u) ∈ similitudeGroupOf K (RingHom.id K) A :=
     mk_scalar_mem_similitudeGroupOf (by simp)
@@ -273,11 +278,11 @@ theorem natCard_similitudeGroupOf_fromBlocks_zero {ι κ : Type*} [Fintype ι] [
   rw [← Nat.card_prod, ← Nat.card_prod]
   refine (Nat.card_congr (Equiv.ofBijective (fun x ↦
     ⟨(mkOfDetNeZero _ (hdet x.1.1.val.1 x.1.2 x.2), x.1.1.val.2),
-      fromBlocks_mem_similitudeGroupOf_fromBlocks_zero rfl
+      fromBlocks_mem_similitudeGroupOf_fromBlocks_zero (val_mkOfDetNeZero _ _)
         (mem_similitudeGroupOf_id_iff.mp x.1.1.property)⟩) ⟨fun x y h ↦ ?_, fun q ↦ ?_⟩)).symm
   · have hm := congrArg (fun q ↦ ((q.val.1 : GL (ι ⊕ κ) K) : Matrix (ι ⊕ κ) (ι ⊕ κ) K)) h
     have hc := congrArg (fun q ↦ q.val.2) h
-    simp only [mkOfDetNeZero, val_mk', fromBlocks_inj] at hm hc
+    simp only [val_mkOfDetNeZero, fromBlocks_inj] at hm hc
     obtain ⟨hP, -, hV, hD⟩ := hm
     exact Prod.ext (Prod.ext (Subtype.ext (Prod.ext (Units.ext hP) hc)) hV) (Units.ext hD)
   · set g : Matrix (ι ⊕ κ) (ι ⊕ κ) K := ((q.val.1 : GL (ι ⊕ κ) K) : Matrix (ι ⊕ κ) (ι ⊕ κ) K)
@@ -291,7 +296,8 @@ theorem natCard_similitudeGroupOf_fromBlocks_zero {ι κ : Type*} [Fintype ι] [
       Subtype.ext (Prod.ext (Units.ext ?_) rfl)⟩
     · rw [mem_similitudeGroupOf_id_iff]
       exact h₁₁
-    · exact hg.symm
+    · simp only [val_mkOfDetNeZero]
+      exact hg.symm
 
 /-- **The multipliers in odd rank are the squares.** If `A` is nondegenerate and indexed by a type
 with an odd number of elements, the multiplier `c` of a similitude `g` satisfies
@@ -321,6 +327,15 @@ end Field
 section FiniteField
 
 variable {F : Type*} [Field F] [Finite F] {A : Matrix n n F}
+
+/-- Over a finite field with `q` elements, the order of the projective similitude group of a
+nonzero `A` is determined by that of the similitude group, which is `q - 1` times larger:
+`k · #PGO(A) = m` exactly when `k · #GO(A) = m (q - 1)`. -/
+theorem mul_natCard_projSimilitudeGroup_eq_iff (hA : A ≠ 0) {k m : ℕ} :
+    k * Nat.card (projSimilitudeGroup A) = m ↔
+      k * Nat.card (similitudeGroupOf F (RingHom.id F) A) = m * (Nat.card F - 1) := by
+  rw [← natCard_projSimilitudeGroup_mul_natCard_units hA, Nat.card_units, ← mul_assoc]
+  exact (Nat.mul_left_inj (Nat.sub_pos_of_lt Finite.one_lt_card).ne').symm
 
 /-- **The multipliers in even rank are all units.** Over a finite field of odd characteristic, a
 nondegenerate symmetric matrix `A` indexed by a type with an even number of elements is congruent
@@ -378,9 +393,9 @@ theorem natCard_projSimilitudeGroup_of_even (hF : ringChar F ≠ 2) (hA : A.IsSy
       rw [Subsingleton.elim g h]⟩
     rw [Subgroup.card_eq_one.mpr (Subsingleton.elim _ ⊥), eq_comm, Nat.card_eq_one_iff_exists]
     exact ⟨1, fun _ ↦ Subtype.ext (Subsingleton.elim _ _)⟩
-  · have h := natCard_projSimilitudeGroup_mul_natCard_units (ne_zero_of_det_ne_zero hdet)
-    rw [natCard_similitudeGroupOf_of_even hF hA hdet hn, Nat.card_units, mul_comm] at h
-    exact Nat.eq_of_mul_eq_mul_left (Nat.sub_pos_of_lt Finite.one_lt_card) h
+  · rw [← one_mul (Nat.card (projSimilitudeGroup A)),
+      mul_natCard_projSimilitudeGroup_eq_iff (ne_zero_of_det_ne_zero hdet), one_mul,
+      natCard_similitudeGroupOf_of_even hF hA hdet hn, mul_comm]
 
 /-- **The order of the projective orthogonal similitude group in odd rank**: over a finite field
 of odd characteristic, the projective similitude group of a nondegenerate `A` of odd rank has half
@@ -390,10 +405,8 @@ theorem two_mul_natCard_projSimilitudeGroup_of_odd (hF : ringChar F ≠ 2) (hdet
     (hn : Odd (Fintype.card n)) :
     2 * Nat.card (projSimilitudeGroup A) = Nat.card (isometryMatrices A) := by
   have : Nonempty n := Fintype.card_pos_iff.mp hn.pos
-  have h := two_mul_natCard_similitudeGroupOf_of_odd hF hdet hn
-  rw [← natCard_projSimilitudeGroup_mul_natCard_units (ne_zero_of_det_ne_zero hdet),
-    Nat.card_units, ← mul_assoc, mul_comm] at h
-  exact Nat.eq_of_mul_eq_mul_left (Nat.sub_pos_of_lt Finite.one_lt_card) h
+  rw [mul_natCard_projSimilitudeGroup_eq_iff (ne_zero_of_det_ne_zero hdet),
+    two_mul_natCard_similitudeGroupOf_of_odd hF hdet hn, mul_comm]
 
 /-- Over a finite field, the order of the projective similitude group of a nonzero matrix does
 not depend on the indexing. -/
@@ -402,10 +415,9 @@ theorem natCard_projSimilitudeGroup_reindex {m : Type*} [Fintype m] [DecidableEq
     Nat.card (projSimilitudeGroup (reindex e e A)) = Nat.card (projSimilitudeGroup A) := by
   have hA' : reindex e e A ≠ 0 := fun h ↦
     hA ((reindex e e).injective (by rw [h]; simp))
-  have h := natCard_similitudeGroupOf_reindex e A
-  rw [← natCard_projSimilitudeGroup_mul_natCard_units hA,
-    ← natCard_projSimilitudeGroup_mul_natCard_units hA'] at h
-  exact Nat.eq_of_mul_eq_mul_right Nat.card_pos h
+  rw [← one_mul (Nat.card (projSimilitudeGroup (reindex e e A))),
+    mul_natCard_projSimilitudeGroup_eq_iff hA', one_mul, natCard_similitudeGroupOf_reindex,
+    ← Nat.card_units, natCard_projSimilitudeGroup_mul_natCard_units hA]
 
 end FiniteField
 
@@ -472,16 +484,15 @@ theorem natCard_projSimilitudeGroup_fromBlocks_zero_of_card_eq_three {ι : Type*
   -- A similitude of `fromBlocks A 0 0 0` is a similitude of `A`, an arbitrary `1 × 3` block and a
   -- unit, so there are `#GO(A) · q³ · (q - 1)` of them; dividing by `#Fˣ = q - 1` counts the
   -- projective ones.
-  have h₁ := natCard_projSimilitudeGroup_mul_natCard_units
-    (fromBlocks_zero_ne_zero_of_det_ne_zero (n := Fin 1) hdet)
-  rw [natCard_similitudeGroupOf_fromBlocks_zero hdet, Nat.card_units,
-    Nat.card_congr (Matrix.of (m := Fin 1) (n := ι) (α := F)).symm, Nat.card_fun, Nat.card_fun,
-    card_GL_field] at h₁
-  simp only [Nat.card_eq_fintype_card, Fintype.card_fin, hι, Fin.prod_univ_one, Fin.val_zero,
-    pow_zero, pow_one] at h₁
   have hPGO : Nat.card (projSimilitudeGroup (fromBlocks A 0 0 (0 : Matrix (Fin 1) (Fin 1) F))) =
-      Nat.card (similitudeGroupOf F (RingHom.id F) A) * Fintype.card F ^ 3 :=
-    Nat.eq_of_mul_eq_mul_right (Nat.sub_pos_of_lt hq) h₁
+      Nat.card (similitudeGroupOf F (RingHom.id F) A) * Fintype.card F ^ 3 := by
+    rw [← one_mul (Nat.card (projSimilitudeGroup _)), mul_natCard_projSimilitudeGroup_eq_iff
+      (fromBlocks_zero_ne_zero_of_det_ne_zero (n := Fin 1) hdet), one_mul,
+      natCard_similitudeGroupOf_fromBlocks_zero hdet,
+      Nat.card_congr (Matrix.of (m := Fin 1) (n := ι) (α := F)).symm, Nat.card_fun, Nat.card_fun,
+      card_GL_field]
+    simp only [Nat.card_eq_fintype_card, Fintype.card_fin, hι, Fin.prod_univ_one, Fin.val_zero,
+      pow_zero, pow_one]
   -- In rank three `2 · #GO(A) = (q - 1) · #O(A)` and `#O(A) = 2 q (q² - 1)`, so
   -- `#GO(A) = (q - 1) q (q² - 1)`.
   have h₂ : 2 * (Nat.card (similitudeGroupOf F (RingHom.id F) A) : ℤ) =

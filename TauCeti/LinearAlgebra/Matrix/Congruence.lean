@@ -257,8 +257,8 @@ variable {n R : Type*} [Fintype n] [CommSemiring R]
 /-- Rescaling a matrix `M` by a scalar `a` rescales the congruate `Mᵀ A M` by `a²`. -/
 theorem transpose_mul_scalar_mul_mul_scalar [DecidableEq n] (A M : Matrix n n R) (a : R) :
     (M * scalar n a)ᵀ * A * (M * scalar n a) = (a * a) • (Mᵀ * A * M) := by
-  rw [scalar_apply, ← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one, transpose_smul,
-    Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+  simp only [scalar_apply, ← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one, transpose_smul,
+    Matrix.smul_mul, smul_smul]
 
 /-- The congruate of `fromBlocks A 0 0 0` by `g` only involves the first block row of `g`. -/
 theorem transpose_mul_fromBlocks_zero_mul {ι κ : Type*} [Fintype ι] [Fintype κ]
