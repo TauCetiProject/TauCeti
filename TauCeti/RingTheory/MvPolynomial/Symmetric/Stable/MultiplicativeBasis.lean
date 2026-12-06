@@ -29,9 +29,11 @@ the `p_r` (`TauCeti.SymmetricFunction.esymmAlgEquiv`, `TauCeti.SymmetricFunction
 correspondence `TauCeti.sigmaPartitionEquivFinsupp`.
 
 The involution `ω` sends the bases to each other or to themselves: `ω(e_μ) = h_μ` and
-`ω(p_μ) = ε_μ p_μ` with the sign `ε_μ = (-1)^(|μ| - ℓ(μ))`. The image of the monomial basis is the
-**forgotten basis** `f_μ = ω(m_μ)`. Finally `ω` permutes the Schur basis, which is orthonormal for
-the Hall inner product, so `ω` is an isometry of the Hall inner product.
+`ω(p_μ) = ε_μ p_μ` with the sign `ε_μ = (-1)^(|μ| - ℓ(μ))`
+(`TauCeti.SymmetricFunction.omega_of_stablePsumPart`, `TauCeti.stableOmega_stablePsumPart`). The
+image of the monomial basis is the **forgotten basis** `f_μ = ω(m_μ)`. Finally `ω` permutes the
+Schur basis, which is orthonormal for the Hall inner product, so `ω` is an isometry of the Hall
+inner product.
 
 The `ℚ`-algebra hypothesis for the `p_μ` is needed: over `ℤ`, `p₁² - p₂ = 2 e₂`, while `e₂` is not
 an integral combination of the `p_μ`.
@@ -51,6 +53,8 @@ an integral combination of the `p_μ`.
 
 * `TauCeti.SymmetricFunction.of_stableEsymmPart`, `TauCeti.SymmetricFunction.of_stableHsymmPart`:
   `e_μ = ∏ᵢ e_{μᵢ}` and `h_μ = ∏ᵢ h_{μᵢ}` in `Λ_R`.
+* `TauCeti.aeval_monomial_sigmaPartitionEquivFinsupp`: sending `X_r` to `g (r + 1)` evaluates the
+  monomial of the multiplicity vector of `μ` to the product of `g` over the parts of `μ`.
 * `TauCeti.SymmetricFunction.esymmAlgHom_monomial_sigmaPartitionEquivFinsupp`,
   `TauCeti.SymmetricFunction.hsymmAlgHom_monomial_sigmaPartitionEquivFinsupp`,
   `TauCeti.SymmetricFunction.psumAlgHom_monomial_sigmaPartitionEquivFinsupp`: the free generations
@@ -63,7 +67,6 @@ an integral combination of the `p_μ`.
   `TauCeti.stableOmega_stableHsymmPart`: `ω(e_μ) = h_μ` and `ω(h_μ) = e_μ`, in `Λ_R` and in degree
   `n`; `TauCeti.SymmetricFunction.esymmPartBasis_map_omega`: `ω` carries the basis `(e_μ)` to the
   basis `(h_μ)`.
-* `TauCeti.SymmetricFunction.omega_of_stablePsumPart`: `ω(p_μ) = (-1)^(|μ| - ℓ(μ)) p_μ`.
 * `TauCeti.SymmetricFunction.hallInner_omega_omega`, `TauCeti.stableHallInner_stableOmega`: `ω` is
   an isometry of the Hall inner product.
 
@@ -91,8 +94,7 @@ noncomputable def stableEsymmPart (μ : n.Partition) : stableSymmetricSubmodule 
   ⟨fun d => ⟨esymmPart (Fin d) R μ, esymmPart_mem_symmetricHomogeneousSubmodule μ⟩,
     mem_stableSymmetricSubmodule.mpr fun d => by
       simp only [esymmPart, map_multiset_prod, Multiset.map_map]
-      refine congrArg _ (Multiset.map_congr rfl fun i _ => ?_)
-      simpa using aeval_snoc_zero_stableSymmetricProj d (stableEsymm R i)⟩
+      exact congrArg _ (Multiset.map_congr rfl fun i _ => aeval_snoc_zero_esymm R d i)⟩
 
 /-- The elementary product symmetric function `e_μ`, read in `d` variables, is the product of the
 elementary symmetric polynomials of the parts of `μ`. -/
@@ -133,6 +135,15 @@ theorem stableHsymmPart_indiscrete (n : ℕ) :
     stableHsymmPart R (Nat.Partition.indiscrete n) = stableHsymm R n :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
 
+/-- **Evaluating the monomial of a multiplicity vector**: sending each variable `X_r` to
+`g (r + 1)`, the monomial `∏ X_r ^ (s r)` of the multiplicity vector `s` of a partition `μ`
+evaluates to the product of the values of `g` at the parts of `μ`. -/
+theorem aeval_monomial_sigmaPartitionEquivFinsupp {A : Type*} [CommSemiring A] [Algebra R A]
+    (g : ℕ → A) (μ : Σ n : ℕ, n.Partition) :
+    aeval (fun r => g (r + 1)) (monomial (sigmaPartitionEquivFinsupp μ) (1 : R)) =
+      (μ.2.parts.map g).prod := by
+  rw [aeval_monomial, map_one, one_mul, prod_sigmaPartitionEquivFinsupp]
+
 namespace SymmetricFunction
 
 /-- **The elementary product symmetric function is the product of the elementary symmetric
@@ -157,9 +168,8 @@ theorem esymmAlgHom_monomial_sigmaPartitionEquivFinsupp (μ : Σ n : ℕ, n.Part
     esymmAlgHom R (monomial (sigmaPartitionEquivFinsupp μ) 1) =
       of _ μ.1 (stableEsymmPart R μ.2) := by
   refine ext_specialization fun d => ?_
-  rw [specialization_esymmAlgHom, aeval_monomial, map_one, one_mul,
-    prod_sigmaPartitionEquivFinsupp,
-    specialization_of, coe_stableSymmetricProj_stableEsymmPart, esymmPart]
+  rw [specialization_esymmAlgHom, specialization_of, coe_stableSymmetricProj_stableEsymmPart]
+  exact aeval_monomial_sigmaPartitionEquivFinsupp R (esymm (Fin d) R) μ
 
 /-- **The monomials in the complete homogeneous symmetric functions are the complete homogeneous
 products**: the monomial `∏ X_r ^ (s r)` is sent to `h_μ` for the partition `μ` with `s r` parts
@@ -168,9 +178,8 @@ theorem hsymmAlgHom_monomial_sigmaPartitionEquivFinsupp (μ : Σ n : ℕ, n.Part
     hsymmAlgHom R (monomial (sigmaPartitionEquivFinsupp μ) 1) =
       of _ μ.1 (stableHsymmPart R μ.2) := by
   refine ext_specialization fun d => ?_
-  rw [specialization_hsymmAlgHom, aeval_monomial, map_one, one_mul,
-    prod_sigmaPartitionEquivFinsupp,
-    specialization_of, coe_stableSymmetricProj_stableHsymmPart, hsymmPart]
+  rw [specialization_hsymmAlgHom, specialization_of, coe_stableSymmetricProj_stableHsymmPart]
+  exact aeval_monomial_sigmaPartitionEquivFinsupp R (hsymm (Fin d) R) μ
 
 /-- **The monomials in the power sums are the power-sum products**: the monomial `∏ X_r ^ (s r)` is
 sent to `p_μ` for the partition `μ` with `s r` parts equal to `r + 1`. -/
@@ -178,9 +187,8 @@ theorem psumAlgHom_monomial_sigmaPartitionEquivFinsupp (μ : Σ n : ℕ, n.Parti
     psumAlgHom R (monomial (sigmaPartitionEquivFinsupp μ) 1) =
       of _ μ.1 (stablePsumPart R μ.2) := by
   refine ext_specialization fun d => ?_
-  rw [specialization_psumAlgHom, aeval_monomial, map_one, one_mul,
-    prod_sigmaPartitionEquivFinsupp,
-    specialization_of, coe_stableSymmetricProj_stablePsumPart, psumPart]
+  rw [specialization_psumAlgHom, specialization_of, coe_stableSymmetricProj_stablePsumPart]
+  exact aeval_monomial_sigmaPartitionEquivFinsupp R (psum (Fin d) R) μ
 
 end SymmetricFunction
 
@@ -204,9 +212,7 @@ noncomputable def esymmPartBasis : Module.Basis (Σ n : ℕ, n.Partition) R (Sym
 @[simp]
 theorem esymmPartBasis_apply (μ : Σ n : ℕ, n.Partition) :
     esymmPartBasis R μ = of _ μ.1 (stableEsymmPart R μ.2) := by
-  rw [esymmPartBasis, Module.Basis.reindex_apply, Equiv.symm_symm, Module.Basis.map_apply,
-    coe_basisMonomials, AlgEquiv.toLinearEquiv_apply, esymmAlgEquiv_apply]
-  exact esymmAlgHom_monomial_sigmaPartitionEquivFinsupp R μ
+  simp [esymmPartBasis, esymmAlgHom_monomial_sigmaPartitionEquivFinsupp]
 
 /-- **The complete homogeneous basis of the ring of symmetric functions**: the complete homogeneous
 products `h_μ`, over all partitions `μ` of all degrees, form an `R`-basis of `Λ_R` over every
@@ -221,9 +227,7 @@ products.** -/
 @[simp]
 theorem hsymmPartBasis_apply (μ : Σ n : ℕ, n.Partition) :
     hsymmPartBasis R μ = of _ μ.1 (stableHsymmPart R μ.2) := by
-  rw [hsymmPartBasis, Module.Basis.reindex_apply, Equiv.symm_symm, Module.Basis.map_apply,
-    coe_basisMonomials, AlgEquiv.toLinearEquiv_apply, hsymmAlgEquiv_apply]
-  exact hsymmAlgHom_monomial_sigmaPartitionEquivFinsupp R μ
+  simp [hsymmPartBasis, hsymmAlgHom_monomial_sigmaPartitionEquivFinsupp]
 
 variable {R}
 
@@ -244,30 +248,6 @@ theorem omega_of_stableHsymmPart (μ : n.Partition) :
 theorem esymmPartBasis_map_omega :
     (esymmPartBasis R).map (omega R).toLinearEquiv = hsymmPartBasis R :=
   Module.Basis.eq_of_apply_eq fun μ => by simp
-
-/-- **`ω(p_μ) = ε_μ p_μ`**: the involution `ω` multiplies the power-sum product of a partition `μ`
-of `n` by the sign `(-1)^(n - ℓ(μ))` of a permutation of cycle type `μ`, over every commutative
-ring. -/
-@[simp]
-theorem omega_of_stablePsumPart (μ : n.Partition) :
-    omega R (of _ n (stablePsumPart R μ)) =
-      (-1) ^ (n - μ.parts.card) * of _ n (stablePsumPart R μ) := by
-  have hsign (s : Multiset ℕ) : (s.map fun i => (-1 : SymmetricFunction R) ^ (i + 1)).prod =
-      (-1) ^ (s.sum + Multiset.card s) := by
-    induction s using Multiset.induction_on with
-    | empty => simp
-    | cons a s ih =>
-      rw [Multiset.map_cons, Multiset.prod_cons, ih, Multiset.sum_cons, Multiset.card_cons,
-        ← pow_add]
-      congr 1
-      ring
-  have hn : n + μ.parts.card = n - μ.parts.card + 2 * μ.parts.card := by
-    have := μ.card_parts_le
-    omega
-  rw [of_stablePsumPart, map_multiset_prod, Multiset.map_pmap]
-  simp only [omega_of_stablePsum, Multiset.pmap_eq_map_attach, Multiset.prod_map_mul,
-    Multiset.attach_map_val' _ fun i => (-1 : SymmetricFunction R) ^ (i + 1)]
-  rw [hsign, μ.parts_sum, hn, pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
 
 /-- **`ω` is an isometry of the Hall inner product.** It permutes the Schur basis, which is
 orthonormal, by partition conjugation. -/
@@ -393,9 +373,7 @@ noncomputable def psumPartBasis : Module.Basis (Σ n : ℕ, n.Partition) R (Symm
 @[simp]
 theorem psumPartBasis_apply (μ : Σ n : ℕ, n.Partition) :
     psumPartBasis R μ = of _ μ.1 (stablePsumPart R μ.2) := by
-  rw [psumPartBasis, Module.Basis.reindex_apply, Equiv.symm_symm, Module.Basis.map_apply,
-    coe_basisMonomials, AlgEquiv.toLinearEquiv_apply, psumAlgEquiv_apply]
-  exact psumAlgHom_monomial_sigmaPartitionEquivFinsupp R μ
+  simp [psumPartBasis, psumAlgHom_monomial_sigmaPartitionEquivFinsupp]
 
 end SymmetricFunction
 

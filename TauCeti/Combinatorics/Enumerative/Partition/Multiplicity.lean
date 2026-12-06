@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Data.Finsupp.Multiset
+public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 
 /-!
 # Partitions of all numbers as multiplicity vectors
@@ -26,8 +26,6 @@ generators of degrees `1, 2, 3, …` gets a basis indexed by partitions.
 
 ## Main results
 
-* `TauCeti.sigmaPartition_ext`: partitions of possibly different numbers with the same parts are
-  equal in `Σ n, n.Partition`.
 * `TauCeti.sigmaPartitionEquivFinsupp_apply`, `TauCeti.parts_sigmaPartitionEquivFinsupp_symm`: the
   two directions of the equivalence.
 * `TauCeti.prod_sigmaPartitionEquivFinsupp`: the monomial with exponents the multiplicity vector of
@@ -38,23 +36,6 @@ public section
 
 namespace TauCeti
 
-/-- **Partitions with the same parts are equal**, even as partitions of a priori different numbers:
-the number partitioned is the sum of the parts. -/
-@[ext]
-theorem sigmaPartition_ext {μ ν : Σ n, Nat.Partition n} (h : μ.2.parts = ν.2.parts) : μ = ν := by
-  obtain ⟨n, μ⟩ := μ
-  obtain ⟨m, ν⟩ := ν
-  obtain rfl : n = m := μ.parts_sum.symm.trans (h ▸ ν.parts_sum)
-  obtain rfl : μ = ν := Nat.Partition.ext h
-  rfl
-
-/-- Subtracting one from each part of a partition and adding it back recovers the parts. -/
-private theorem map_add_one_map_sub_one_parts {n : ℕ} (μ : n.Partition) :
-    (μ.parts.map (· - 1)).map (· + 1) = μ.parts := by
-  rw [Multiset.map_map]
-  conv_rhs => rw [← Multiset.map_id μ.parts]
-  exact Multiset.map_congr rfl fun i hi => Nat.sub_add_cancel (μ.parts_pos hi)
-
 /-- **Partitions of all numbers as multiplicity vectors**: a partition `μ` corresponds to the
 finitely supported function whose value at `r` is the number of parts of `μ` equal to `r + 1`
 (`TauCeti.sigmaPartitionEquivFinsupp_apply`). Conversely `s : ℕ →₀ ℕ` gives the partition with
@@ -64,7 +45,7 @@ def sigmaPartitionEquivFinsupp : (Σ n, Nat.Partition n) ≃ (ℕ →₀ ℕ) wh
   invFun s := ⟨_, Nat.Partition.ofMultiset ((Finsupp.toMultiset s).map (· + 1))⟩
   left_inv μ := sigmaPartition_ext <| by
     simp only [Nat.Partition.ofMultiset_parts, Multiset.toFinsupp_toMultiset,
-      map_add_one_map_sub_one_parts, Multiset.filter_eq_self]
+      Nat.Partition.map_add_one_map_sub_one_parts, Multiset.filter_eq_self]
     exact fun i hi => (μ.2.parts_pos hi).ne'
   right_inv s := by
     simp [Multiset.filter_eq_self.mpr, Multiset.map_map]
@@ -91,10 +72,10 @@ values of `g` at the parts of `μ`. -/
 theorem prod_sigmaPartitionEquivFinsupp {M : Type*} [CommMonoid M] (g : ℕ → M)
     (μ : Σ n, Nat.Partition n) :
     (sigmaPartitionEquivFinsupp μ).prod (fun r k => g (r + 1) ^ k) = (μ.2.parts.map g).prod := by
-  conv_rhs => rw [← sigmaPartitionEquivFinsupp.symm_apply_apply μ,
-    parts_sigmaPartitionEquivFinsupp_symm, Multiset.map_map, Finsupp.toMultiset_map,
-    Finsupp.prod_toMultiset, Finsupp.prod_mapDomain_index (fun _ => pow_zero _)
-      fun _ _ _ => pow_add _ _ _]
-  simp only [Function.comp_apply]
+  obtain ⟨s, rfl⟩ := sigmaPartitionEquivFinsupp.symm.surjective μ
+  rw [Equiv.apply_symm_apply, parts_sigmaPartitionEquivFinsupp_symm, Multiset.map_map,
+    Finsupp.toMultiset_map, Finsupp.prod_toMultiset]
+  exact (Finsupp.prod_mapDomain_index (h := fun a k => a ^ k) (fun _ => pow_zero _)
+    fun _ _ _ => pow_add _ _ _).symm
 
 end TauCeti

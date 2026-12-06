@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.GroupTheory.PGroup
 public import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
-import TauCeti.Combinatorics.Enumerative.Partition.Multiplicity
+import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.Data.Multiset.Sort
 import TauCeti.Data.ZMod.PiReverse
 
