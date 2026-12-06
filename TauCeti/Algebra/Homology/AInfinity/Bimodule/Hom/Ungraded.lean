@@ -944,9 +944,7 @@ variable {f g k : UngradedAInfinityBimoduleHom Mm Mm'}
 /-- **Postcomposing a homotopy with a morphism**, over a ring of characteristic two. A homotopy `H`
 between `f` and `g` gives a homotopy between `l ∘ f` and `l ∘ g`, with the composite terms
 `TauCeti.ungradedBimoduleComp` of `l` after `H` as components
-(`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compRight_map_apply`). On blocks, its relation is
-the sum of the relations of `H` followed by `l`, whose defects give the components of `l ∘ f` and
-`l ∘ g`, and of the relations of `l` following `H`, which vanish. -/
+(`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compRight_map_apply`). -/
 noncomputable def compRight [CharP R 2] (H : Homotopy f g)
     (l : UngradedAInfinityBimoduleHom Mm' Mm'') : Homotopy (l.comp f) (l.comp g) where
   map := compMap l.map H.map
@@ -955,6 +953,9 @@ noncomputable def compRight [CharP R 2] (H : Homotopy f g)
     obtain ⟨a, rfl⟩ := exists_eq_seqBlock a
     -- The field `stasheff` is by definition `relationLHS` of the components.
     change relationLHS Mm Mm'' (compMap l.map H.map) N T _ _ m = _
+    -- On blocks, the relation is the sum of the relations of `H` followed by `l`, whose defects
+    -- give the components of `l ∘ f` and `l ∘ g`, and of the relations of `l` following `H`,
+    -- which vanish.
     rw [relationLHS_compMap_seqBlock,
       sum_eq_zero fun u _ => sum_eq_zero fun v _ => relationLHS_eq_zero l _ _ _ _ _, add_zero,
       comp_map_apply, comp_map_apply, ungradedBimoduleComp_seqBlock, ungradedBimoduleComp_seqBlock]
@@ -970,9 +971,7 @@ theorem compRight_map_apply [CharP R 2] (H : Homotopy f g)
 /-- **Precomposing a homotopy with a morphism**, over a ring of characteristic two. A homotopy `H`
 between `f` and `g` gives a homotopy between `f ∘ l` and `g ∘ l`, with the composite terms
 `TauCeti.ungradedBimoduleComp` of `H` after `l` as components
-(`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compLeft_map_apply`). On blocks, its relation is
-the sum of the relations of `l` followed by `H`, which vanish, and of the relations of `H`
-following `l`, whose defects give the components of `f ∘ l` and `g ∘ l`. -/
+(`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compLeft_map_apply`). -/
 noncomputable def compLeft [CharP R 2] (H : Homotopy f g)
     (l : UngradedAInfinityBimoduleHom Ml Mm) : Homotopy (f.comp l) (g.comp l) where
   map := compMap H.map l.map
@@ -981,6 +980,9 @@ noncomputable def compLeft [CharP R 2] (H : Homotopy f g)
     obtain ⟨a, rfl⟩ := exists_eq_seqBlock a
     -- The field `stasheff` is by definition `relationLHS` of the components.
     change relationLHS Ml Mm' (compMap H.map l.map) N T _ _ m = _
+    -- On blocks, the relation is the sum of the relations of `l` followed by `H`, which vanish,
+    -- and of the relations of `H` following `l`, whose defects give the components of `f ∘ l` and
+    -- `g ∘ l`.
     rw [relationLHS_compMap_seqBlock, sum_eq_zero fun u _ => sum_eq_zero fun v _ => by
         rw [relationLHS_eq_zero l, map_zero],
       zero_add, comp_map_apply, comp_map_apply, ungradedBimoduleComp_seqBlock,

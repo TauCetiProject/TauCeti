@@ -77,6 +77,8 @@ components of the postcomposite and precomposite of the forgotten homotopy.
   preserves identities and composition.
 * `TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy_map`: the components of the ungraded
   homotopy are the unsuspended components of the graded homotopy.
+* `TauCeti.AInfinityBimoduleHom.Homotopy.taylor_tmul_of_tprod_eq_toUngradedHomotopy_map`: on a pure
+  word, the Taylor map of a homotopy is a component of the ungraded homotopy.
 * `TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy_refl`, `toUngradedHomotopy_symm` and
   `toUngradedHomotopy_trans`: forgetting the grading preserves the zero homotopy, reversal and
   concatenation.
@@ -344,6 +346,15 @@ theorem toUngradedHomotopy_map (H : Homotopy f g) (i j : ℕ) (a : Fin i → A) 
     (x : M) : H.toUngradedHomotopy.map i j a b x = H.component i j x a b :=
   H.ungradedMap_apply i j a b x
 
+/-- In characteristic two, the Taylor map of a homotopy `H` on a pure word `a₁ ⋯ aᵢ ⊗ x ⊗ b₁ ⋯ bⱼ`
+is the component `h_{i,1,j}(a₁, …, aᵢ, x, b₁, …, bⱼ)` of the ungraded homotopy. -/
+theorem taylor_tmul_of_tprod_eq_toUngradedHomotopy_map (H : Homotopy f g) (i j : ℕ) (a : Fin i → A)
+    (b : Fin j → B) (x : M) :
+    H.taylor ((TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x) ⊗ₜ
+        TensorWords.of R B j (PiTensorProduct.tprod R b)) =
+      H.toUngradedHomotopy.map i j a b x := by
+  rw [taylor_tmul_of_tprod_of_charTwo, ungradedMap_apply, toUngradedHomotopy_map]
+
 /-- **Forgetting the grading preserves the zero homotopy.** -/
 @[simp]
 theorem toUngradedHomotopy_refl (f : AInfinityBimoduleHom MM NN) :
@@ -370,42 +381,40 @@ theorem toUngradedHomotopy_trans {k : AInfinityBimoduleHom MM NN} (H : Homotopy 
 
 /-- **Forgetting the grading preserves postcomposition of homotopies.** The two homotopies are
 between morphisms which agree by `TauCeti.AInfinityBimoduleHom.toUngradedAInfinityBimoduleHom_comp`
-but are not the same terms, so their components are compared: on a pure word, the Taylor map of the
-postcomposed homotopy is the Taylor map of `l` after the bar map of `H`, which in characteristic
-two gives the composite terms of the components. -/
+but are not the same terms, so their components are compared. -/
 theorem toUngradedHomotopy_compRight_map {P : Type*} [AddCommGroup P] [Module R P]
     {PP : AInfinityBimodule hA.toAInfinityAlgebra hB.toAInfinityAlgebra P} (H : Homotopy f g)
     (l : AInfinityBimoduleHom NN PP) :
     (H.compRight l).toUngradedHomotopy.map =
       (H.toUngradedHomotopy.compRight l.toUngradedAInfinityBimoduleHom).map := by
   ext i j a b x
+  -- On a pure word, the Taylor map of the postcomposed homotopy is the Taylor map of `l` after the
+  -- bar map of `H`, which in characteristic two gives the composite terms of the components.
   rw [UngradedAInfinityBimoduleHom.Homotopy.compRight_map_apply,
     ungradedBimoduleComp_eq_sum_sum_subword
       l.taylor_tmul_of_tprod_eq_toUngradedAInfinityBimoduleHom_map
-      (fun i j a b x ↦ (H.taylor_tmul_of_tprod_of_charTwo i j a x b).trans <| by
-        rw [toUngradedHomotopy_map, ungradedMap_apply]),
-    toUngradedHomotopy_map, ← ungradedMap_apply, ← taylor_tmul_of_tprod_of_charTwo,
-    taylor_compRight, LinearMap.comp_apply, TensorWords.of_tprod_eq_subword,
-    TensorWords.of_tprod_eq_subword, barMap_tmul_subword]
+      H.taylor_tmul_of_tprod_eq_toUngradedHomotopy_map,
+    ← taylor_tmul_of_tprod_eq_toUngradedHomotopy_map, taylor_compRight, LinearMap.comp_apply,
+    TensorWords.of_tprod_eq_subword, TensorWords.of_tprod_eq_subword, barMap_tmul_subword]
   simp only [InternalGrading.koszulTwist_eq_id_of_charTwo, LinearMap.id_apply, map_sum, zero_add]
 
 /-- **Forgetting the grading preserves precomposition of homotopies.** As for postcomposition, the
-components are compared: on a pure word, the Taylor map of the precomposed homotopy is the Taylor
-map of `H` after the bar map of `l`. -/
+components are compared. -/
 theorem toUngradedHomotopy_compLeft_map {L : Type*} [AddCommGroup L] [Module R L]
     {LL : AInfinityBimodule hA.toAInfinityAlgebra hB.toAInfinityAlgebra L} (H : Homotopy f g)
     (l : AInfinityBimoduleHom LL MM) :
     (H.compLeft l).toUngradedHomotopy.map =
       (H.toUngradedHomotopy.compLeft l.toUngradedAInfinityBimoduleHom).map := by
   ext i j a b x
+  -- On a pure word, the Taylor map of the precomposed homotopy is the Taylor map of `H` after the
+  -- bar map of `l`, which gives the composite terms of the components.
   rw [UngradedAInfinityBimoduleHom.Homotopy.compLeft_map_apply,
     ungradedBimoduleComp_eq_sum_sum_subword
-      (fun i j a b x ↦ (H.taylor_tmul_of_tprod_of_charTwo i j a x b).trans <| by
-        rw [toUngradedHomotopy_map, ungradedMap_apply])
+      H.taylor_tmul_of_tprod_eq_toUngradedHomotopy_map
       l.taylor_tmul_of_tprod_eq_toUngradedAInfinityBimoduleHom_map,
-    toUngradedHomotopy_map, ← ungradedMap_apply, ← taylor_tmul_of_tprod_of_charTwo,
-    taylor_compLeft, LinearMap.comp_apply, TensorWords.of_tprod_eq_subword,
-    TensorWords.of_tprod_eq_subword, AInfinityBimoduleHom.barMap_tmul_subword]
+    ← taylor_tmul_of_tprod_eq_toUngradedHomotopy_map, taylor_compLeft, LinearMap.comp_apply,
+    TensorWords.of_tprod_eq_subword, TensorWords.of_tprod_eq_subword,
+    AInfinityBimoduleHom.barMap_tmul_subword]
   simp only [map_sum, zero_add]
 
 end Homotopy
