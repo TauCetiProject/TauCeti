@@ -25,9 +25,9 @@ for a constant `B`; this is the one-variable case of
 of `MvPowerSeries.primitive` (`PowerSeries.primitive_def`). So the primitive of a series on the
 open disc of radius `R₀` lies on the same open disc (`PowerSeries.OnOpenDisc.primitive`), and a
 series lies on an open disc exactly when its derivative does
-(`PowerSeries.onOpenDisc_derivative_iff`). On a closed disc the radius cannot be
-kept (`TauCeti.exists_isRestricted_not_isRestricted_primitive`); the open condition absorbs the
-loss.
+(`PowerSeries.onOpenDisc_derivative_iff`). When `‖(p : K)‖ < 1` for some natural number
+`p > 1`, for instance `p`-adically, the radius cannot be kept on a closed disc
+(`TauCeti.exists_isRestricted_not_isRestricted_primitive`); the open condition absorbs the loss.
 
 Bundled, the primitive is a `K`-linear endomorphism `TauCeti.PowerSeries.OnOpenDisc.primitive` of
 `PowerSeries.OnOpenDisc.subring K R₀`, a right inverse of the derivative, so that the derivative

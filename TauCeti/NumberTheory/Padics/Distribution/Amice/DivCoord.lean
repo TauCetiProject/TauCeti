@@ -54,8 +54,6 @@ of a measure, `divCoord` is the division `AbstractMeasure.inverseWeight` of meas
 
 ## Main results
 
-* `TauCeti.LocallyAnalyticDistribution.mulCoord_restrictResidue`: multiplication by `x` commutes
-  with restriction to residue classes.
 * `TauCeti.LocallyAnalyticDistribution.mulCoord_eq_iff`: `x ν = μ` exactly when `A_ν` is a
   primitive of `(1 + T)⁻¹ A_μ`.
 * `TauCeti.LocallyAnalyticDistribution.mulCoord_surjective`: every distribution is divisible by
@@ -88,48 +86,12 @@ namespace TauCeti
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
-namespace AnalyticStage
-
-variable {h : ℕ} {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E]
-  [IsUltrametricDist E]
-  (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
-
-/-- Multiplication by the coordinate acts disc by disc, so it commutes with the projection onto
-the discs of any set of classes modulo `pʰ`. -/
-theorem mulCoord_indicatorCLM (s : Set (ZMod (p ^ h))) (c : AnalyticStage p h E) :
-    mulCoord S (indicatorCLM S (Prod.fst ⁻¹' s) c) =
-      indicatorCLM S (Prod.fst ⁻¹' s) (mulCoord S c) := by
-  ext ⟨a, _ | n⟩ <;> by_cases ha : a ∈ s <;> simp [ha]
-
-end AnalyticStage
-
-namespace LocallyAnalytic
-
-variable {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E]
-  [IsUltrametricDist E] [CompleteSpace E]
-  (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
-
-/-- Multiplication by the coordinate commutes with restriction to a residue class. -/
-theorem mulCoord_restrictResidue (n : ℕ) (a : ZMod (p ^ n)) (f : LocallyAnalytic p S E) :
-    mulCoord S (restrictResidue S n a f) = restrictResidue S n a (mulCoord S f) := by
-  obtain ⟨h, hnh, c, rfl⟩ := exists_ofStage_ge S n f
-  rw [restrictResidue_ofStage_of_le S n a hnh, mulCoord_ofStage, mulCoord_ofStage,
-    restrictResidue_ofStage_of_le S n a hnh, AnalyticStage.mulCoord_indicatorCLM]
-
-end LocallyAnalytic
-
 namespace LocallyAnalyticDistribution
 
-open AnalyticStage LocallyAnalytic _root_.PowerSeries
+open _root_.PowerSeries
 
 variable {K : Type*} [NontriviallyNormedField K] [Algebra ℤ_[p] K]
   [IsBoundedSMul ℤ_[p] K] [IsUltrametricDist K] [CompleteSpace K]
-
-/-- Multiplication by the coordinate commutes with restriction to a residue class. -/
-theorem mulCoord_restrictResidue (n : ℕ) (a : ZMod (p ^ n)) (μ : LocallyAnalyticDistribution p K) :
-    mulCoord (restrictResidue n a μ) = restrictResidue n a (mulCoord μ) :=
-  Subtype.ext <| LinearMap.ext fun f ↦ by
-    simp [LocallyAnalytic.mulCoord_restrictResidue]
 
 /-- **Division by `x` and primitives.** `x ν = μ` exactly when the Amice transform of `ν` is a
 primitive of `(1 + T)⁻¹ A_μ`. -/
@@ -162,17 +124,14 @@ theorem ker_mulCoord [CharZero K] :
 
 variable [NormedAlgebra ℚ_[p] K]
 
-/-- The series `(1 + T)⁻¹ = ∑ (-1)ⁿ Tⁿ` on the open unit disc. -/
-private noncomputable def invOneAddX : OnOpenDisc.subring K 1 :=
-  ⟨mk fun n ↦ (-1) ^ n, OnOpenDisc.mem_subring.mpr (by simpa using onOpenDisc_mk_pow (-1 : K))⟩
-
 /-- A quotient of `μ` by the coordinate on all of `ℤ_p`: the distribution whose Amice transform
 is the primitive, with constant coefficient zero, of `(1 + T)⁻¹ A_μ`. -/
 private noncomputable def divCoordAux :
     LocallyAnalyticDistribution p K →ₗ[K] LocallyAnalyticDistribution p K :=
   haveI : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   amiceTransformEquiv.symm.toLinearMap ∘ₗ TauCeti.PowerSeries.OnOpenDisc.primitive ∘ₗ
-    LinearMap.mulLeft K invOneAddX ∘ₗ amiceTransformEquiv.toLinearMap
+    LinearMap.mulLeft K ↑(TauCeti.PowerSeries.OnOpenDisc.invOneAddX (R := K)) ∘ₗ
+      amiceTransformEquiv.toLinearMap
 
 private theorem mulCoord_divCoordAux (μ : LocallyAnalyticDistribution p K) :
     mulCoord (divCoordAux μ) = μ := by
@@ -180,8 +139,8 @@ private theorem mulCoord_divCoordAux (μ : LocallyAnalyticDistribution p K) :
   rw [amiceTransform_mulCoord, mahlerDerivation_apply, ← coe_amiceTransformEquiv]
   simp only [divCoordAux, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.apply_symm_apply, TauCeti.PowerSeries.OnOpenDisc.coe_primitive,
-    LinearMap.mulLeft_apply, Subring.coe_mul, invOneAddX, PowerSeries.derivative_primitive,
-    coe_amiceTransformEquiv]
+    LinearMap.mulLeft_apply, Subring.coe_mul, TauCeti.PowerSeries.OnOpenDisc.coe_invOneAddX,
+    PowerSeries.derivative_primitive, coe_amiceTransformEquiv]
   rw [← mul_assoc, mul_comm (1 + X), mk_neg_one_pow_mul_one_add_eq_one, one_mul]
 
 /-- Every locally analytic distribution is divisible by the coordinate: `μ = x ν` for some `ν`.
@@ -287,13 +246,8 @@ theorem divCoord_ofMeasure (μ : AbstractMeasure ℤ_[p] K K) :
     divCoord (ofMeasure μ) = ofMeasure (AbstractMeasure.inverseWeight μ) := by
   rw [← sub_eq_zero]
   refine eq_zero_of_restrictResidue_eq_zero_of_mulCoord_eq_zero ?_ ?_
-  · rw [map_sub, restrictResidue_divCoord, restrictResidue_ofMeasure,
-      AbstractMeasure.restrictResidue_one_zero, AbstractMeasure.restrictMultiples_inverseWeight,
-      map_zero, sub_zero]
-  · rw [map_sub, mulCoord_divCoord, mulCoord_ofMeasure,
-      AbstractMeasure.weight_id_smul_one_inverseWeight, AbstractMeasure.unitRestriction_eq_sub,
-      LinearMap.sub_apply, LinearMap.id_apply, map_sub, ← AbstractMeasure.restrictResidue_one_zero,
-      ← restrictResidue_ofMeasure, sub_self]
+  · simp [AbstractMeasure.restrictResidue_one_zero]
+  · simp [AbstractMeasure.restrictResidue_one_zero, AbstractMeasure.unitRestriction_eq_sub]
 
 end LocallyAnalyticDistribution
 
