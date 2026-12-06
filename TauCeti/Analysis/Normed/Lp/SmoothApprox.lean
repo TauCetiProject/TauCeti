@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Exhaustion
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.Geometry.Manifold.SmoothApprox.Lp
 
 /-!
@@ -50,7 +51,7 @@ both norms at once.
 * `MeasureTheory.MemLp.exists_sum_smul_tsupport_subset_eLpNorm_sub_lt`: the same with smooth
   tensors.
 * `MeasureTheory.MemLp.exists_sum_smul_tsupport_subset_eLpNorm_sub_lt_of_le`: for a neighbourhood
-  of finite measure, the same approximants also converge in every `Lᵃ`, `a ≤ b`.
+  of finite measure and any given `a ≤ b`, the approximants can also be taken small in `Lᵃ`.
 * `MeasureTheory.MemLp.exists_sum_smul_eLpNorm_sub_lt_of_memLp` and its sequential form
   `MeasureTheory.MemLp.exists_seq_sum_smul_tendsto_eLpNorm_sub_of_memLp`: simultaneous
   approximation in `Lᵃ` and `Lᵇ`, `a ≤ b`, `1 ≤ b < ∞`, by smooth tensors.
@@ -183,39 +184,34 @@ theorem exists_sum_smul_tsupport_subset_eLpNorm_sub_lt_of_le {a b : ℝ≥0∞} 
       (∀ j, ContDiff ℝ ∞ (ψ j) ∧ HasCompactSupport (ψ j) ∧ tsupport (ψ j) ⊆ t) ∧
       eLpNorm (f - fun x ↦ ∑ j, ψ j x • v j) a μ < ε ∧
       eLpNorm (f - fun x ↦ ∑ j, ψ j x • v j) b μ < ε := by
-  -- By Hölder's inequality on `t`, a small `Lᵇ` norm of a function vanishing off `t` gives a
-  -- small `Lᵃ` norm.
-  obtain ⟨δ, hδ, hδε, hδt⟩ : ∃ δ, 0 < δ ∧ δ ≤ ε ∧ ∀ w : E → F, AEStronglyMeasurable w μ →
-      Function.support w ⊆ t → eLpNorm w b μ < δ → eLpNorm w a μ < ε := by
-    rcases eq_or_ne a 0 with rfl | ha0
-    · exact ⟨ε, hε.bot_lt, le_rfl, fun w hw _ _ ↦ (eLpNorm_exponent_zero hw).trans_lt hε.bot_lt⟩
-    have hexp : 0 ≤ 1 / a.toReal - 1 / b.toReal := sub_nonneg.2 (one_div_le_one_div_of_le
-      (ENNReal.toReal_pos ha0 (ne_top_of_le_ne_top hb_top hab)) (ENNReal.toReal_mono hb_top hab))
-    obtain ⟨δ, hδ, hδC⟩ := ENNReal.exists_pos_mul_lt (ENNReal.rpow_ne_top_of_nonneg hexp hμt) hε
-    refine ⟨min δ ε, lt_min hδ hε.bot_lt, min_le_right _ _, fun w hw hwt hwb ↦ ?_⟩
-    calc eLpNorm w a μ = eLpNorm w a (μ.restrict t) :=
-          (eLpNorm_restrict_eq_of_support_subset hw hwt).symm
-      _ ≤ eLpNorm w b (μ.restrict t) * μ.restrict t univ ^ (1 / a.toReal - 1 / b.toReal) :=
-          eLpNorm_le_eLpNorm_mul_rpow_measure_univ hab hw.restrict
-      _ ≤ δ * μ t ^ (1 / a.toReal - 1 / b.toReal) := by
-          rw [Measure.restrict_apply_univ, eLpNorm_restrict_eq_of_support_subset hw hwt]
-          gcongr
-          exact hwb.le.trans (min_le_left _ _)
-      _ < ε := hδC
+  have hu_meas {n : ℕ} {ψ : Fin n → E → ℝ} (v : Fin n → F) (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) :
+      AEStronglyMeasurable (f - fun x ↦ ∑ j, ψ j x • v j) μ :=
+    hf.aestronglyMeasurable.sub (continuous_finsetSum _ fun j _ ↦
+      (hψ j).continuous.smul continuous_const).aestronglyMeasurable
+  rcases eq_or_ne a 0 with rfl | ha0
+  · obtain ⟨n, ψ, v, hψ, hu⟩ :=
+      exists_sum_smul_tsupport_subset_eLpNorm_sub_lt hb hb_top hf hs ht hfs hε
+    refine ⟨n, ψ, v, hψ, ?_, hu⟩
+    rw [eLpNorm_exponent_zero (hu_meas v fun j ↦ (hψ j).1)]
+    exact hε.bot_lt
+  -- By Hölder's inequality on `t`, an `Lᵇ` error below `δ` gives an `Lᵃ` error below `ε`.
+  have hexp : 0 ≤ 1 / a.toReal - 1 / b.toReal := sub_nonneg.2 (one_div_le_one_div_of_le
+    (ENNReal.toReal_pos ha0 (ne_top_of_le_ne_top hb_top hab)) (ENNReal.toReal_mono hb_top hab))
+  obtain ⟨δ, hδ, hδC⟩ := ENNReal.exists_pos_mul_lt (ENNReal.rpow_ne_top_of_nonneg hexp hμt) hε
   obtain ⟨n, ψ, v, hψ, hu⟩ :=
-    exists_sum_smul_tsupport_subset_eLpNorm_sub_lt hb hb_top hf hs ht hfs hδ.ne'
-  refine ⟨n, ψ, v, hψ, ?_, hu.trans_le hδε⟩
-  set u : E → F := fun x ↦ ∑ j, ψ j x • v j
-  have hfu : f - u =ᵐ[μ] s.indicator f - u := by
-    filter_upwards [hfs] with x hx
-    by_cases hxs : x ∈ s <;> simp [hxs, hx]
-  rw [eLpNorm_congr_ae hfu] at hu ⊢
-  refine hδt _ ((hf.aestronglyMeasurable.indicator hs.measurableSet).sub (continuous_finsetSum _
-    fun j _ ↦ (hψ j).1.continuous.smul continuous_const).aestronglyMeasurable) ?_ hu
-  intro x hx
-  by_contra hxt
-  have hxs : x ∉ s := fun h ↦ hxt (subset_of_mem_nhdsSet ht h)
-  exact hx (by simp [u, hxs, fun j ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hxt ((hψ j).2.2 h)])
+    exists_sum_smul_tsupport_subset_eLpNorm_sub_lt hb hb_top hf hs ht hfs (lt_min hδ hε.bot_lt).ne'
+  refine ⟨n, ψ, v, hψ, ?_, hu.trans_le (min_le_right _ _)⟩
+  have hut : ∀ᵐ x ∂μ, x ∉ t → (f - fun x ↦ ∑ j, ψ j x • v j) x = 0 := by
+    filter_upwards [hfs] with x hx hxt
+    simp [hx fun h ↦ hxt (subset_of_mem_nhdsSet ht h),
+      fun j ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hxt ((hψ j).2.2 h)]
+  calc _ ≤ _ * μ t ^ (1 / a.toReal - 1 / b.toReal) :=
+        eLpNorm_le_eLpNorm_mul_rpow_measure_of_ae_compl_eq_zero hab
+          (hu_meas v fun j ↦ (hψ j).1) hut
+    _ ≤ δ * μ t ^ (1 / a.toReal - 1 / b.toReal) := by
+        gcongr
+        exact hu.le.trans (min_le_left _ _)
+    _ < ε := hδC
 
 /-- **Simultaneous approximation in two `Lᵖ` norms by smooth tensors.** Let `a ≤ b` with
 `1 ≤ b < ∞`. A function `f ∈ Lᵃ ∩ Lᵇ` is approximated simultaneously in `Lᵃ` and in `Lᵇ` by finite
