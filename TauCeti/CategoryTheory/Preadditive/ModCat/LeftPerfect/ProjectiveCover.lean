@@ -184,11 +184,9 @@ theorem ModCat.isSuperfluous_jacobson_smul_of_hasProjectiveCover [EssentiallySma
   -- The quotient map factors as `g ≫ e` through a split epimorphism `g : P ⟶ Q`.
   obtain ⟨g, hg, _⟩ := he.exists_comp_eq_and_isSplitEpi (f := cokernel.π K.ι) inferInstance
   -- The kernel of `g` is a retract of `P`, hence projective.
-  let r : P ⟶ kernel g := kernel.lift g (𝟙 P - g ≫ section_ g) (by simp)
-  have hr : kernel.ι g ≫ r = 𝟙 _ := by
-    rw [← cancel_mono (kernel.ι g)]
-    simp [r]
-  have : Projective (kernel g) := Retract.projective ⟨kernel.ι g, r, hr⟩
+  let b := binaryBiconeOfIsSplitEpiOfKernel (kernelIsKernel g)
+  have hr : kernel.ι g ≫ b.fst = 𝟙 _ := b.inl_fst
+  have : Projective (kernel g) := Retract.projective ⟨kernel.ι g, b.fst, hr⟩
   -- The kernel of `g` lies in `K = J(C) · P`, so it equals its own product with the radical.
   have hle : Submodule.range (kernel.ι g) ≤ K := by
     have hw : kernel.ι g ≫ cokernel.π K.ι = 0 := by rw [← hg, kernel.condition_assoc, zero_comp]
@@ -196,7 +194,7 @@ theorem ModCat.isSuperfluous_jacobson_smul_of_hasProjectiveCover [EssentiallySma
     exact (Submodule.range_comp_le _ _).trans K.range_ι.le
   have htop : (jacobsonRadicalIdeal C : LeftMorphismIdeal C).smul (kernel g) = ⊤ := by
     rw [eq_top_iff, ← (Submodule.range_eq_top_iff (𝟙 _)).2 inferInstance, ← hr]
-    exact LeftMorphismIdeal.range_comp_le_smul _ hle r
+    exact LeftMorphismIdeal.range_comp_le_smul _ hle b.fst
   -- So the kernel of `g` vanishes, `g` is an isomorphism and `P ⟶ P ⧸ K` is a projective cover.
   have : Mono g := Preadditive.mono_of_isZero_kernel g (jacobson_smul_eq_top_iff_isZero.1 htop)
   have : IsIso g := isIso_of_mono_of_epi g
