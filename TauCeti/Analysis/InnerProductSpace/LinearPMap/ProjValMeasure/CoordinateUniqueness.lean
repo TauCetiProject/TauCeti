@@ -32,7 +32,7 @@ private theorem spectralIntegral_mem_graph_of_bounded_product (P : ProjValMeasur
     (hfg : ∀ t, f t * r t = g t) (x : H) :
     (P.integral r x, P.integral g x) ∈ (P.spectralIntegral f hf).graph := by
   have hr : x ∈ (P.spectralIntegral r r.measurable).domain :=
-    P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction r.measurable
+    P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction (g := r) r.measurable
       (Eventually.of_forall fun _ ↦ rfl)
   have hprod : f * ⇑r =ᵐ[P.diag x] g := Eventually.of_forall hfg
   have hx : x ∈ (P.spectralIntegral (f * ⇑r) (hf.mul r.measurable)).domain :=
@@ -45,7 +45,7 @@ private theorem spectralIntegral_mem_graph_of_bounded_product (P : ProjValMeasur
       (P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
         (hf.mul r.measurable) hprod)
   have hR : P.spectralIntegral r r.measurable ⟨x, hr⟩ = P.integral r x :=
-    P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction r.measurable
+    P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction (g := r) r.measurable
       (Eventually.of_forall fun _ ↦ rfl)
   have hm' : P.integral r x ∈ (P.spectralIntegral f hf).domain := hR ▸ hm
   apply (exists_apply_eq_iff_mem_graph _).1

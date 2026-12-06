@@ -36,9 +36,10 @@ variable {X H : Type*} [MeasurableSpace X]
 /-- A nonnegative real spectral multiplier has nonnegative diagonal forms on its
 full domain. The second moment proves scalar integrability before evaluating the form. -/
 theorem re_inner_spectralIntegral_ofReal_nonneg (P : ProjValMeasure X H)
-    {f : X → ℝ} (hf : Measurable f) (hpos : ∀ t, 0 ≤ f t)
+    {f : X → ℝ} (hf : Measurable f)
     (x : (P.spectralIntegral (fun t ↦ (f t : ℂ))
-      (Complex.continuous_ofReal.measurable.comp hf)).domain) :
+      (Complex.continuous_ofReal.measurable.comp hf)).domain)
+    (hpos : ∀ᵐ t ∂P.diag x, 0 ≤ f t) :
     0 ≤ (inner ℂ (x : H) (P.spectralIntegral (fun t ↦ (f t : ℂ))
       (Complex.continuous_ofReal.measurable.comp hf) x)).re := by
   have hs : Integrable (fun t ↦ f t ^ 2) (P.diag x) := by
@@ -47,14 +48,14 @@ theorem re_inner_spectralIntegral_ofReal_nonneg (P : ProjValMeasure X H)
         (Complex.continuous_ofReal.measurable.comp hf) (x : H)).1 x.property
   have hi : Integrable f (P.diag x) :=
     ((integrable_const (1 : ℝ)).add hs).mono' hf.aestronglyMeasurable
-      (ae_of_all _ fun t ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg (hpos t)]
+      (hpos.mono fun t ht ↦ by
+        rw [Real.norm_eq_abs, abs_of_nonneg ht]
         nlinarith [sq_nonneg (f t - 1 / 2)])
   have hc : (∫ t, (f t : ℂ) ∂P.diag x) = ((∫ t, f t ∂P.diag x : ℝ) : ℂ) :=
     Complex.ofRealCLM.integral_comp_comm hi
   rw [P.inner_spectralIntegral_apply, P.integral_polarizedComplexMeasure_self, hc,
     Complex.ofReal_re]
-  exact integral_nonneg hpos
+  exact integral_nonneg_of_ae hpos
 
 end TauCeti.ProjValMeasure
 
@@ -98,7 +99,8 @@ theorem _root_.IsSelfAdjoint.positiveSqrt_spec {A : H →ₗ.[ℂ] H} (hA : IsSe
   have hq : Measurable (fun t : ℝ ↦ Real.sqrt (max t 0)) :=
     (Real.continuous_sqrt.comp (continuous_id.max continuous_const)).measurable
   refine ⟨P.isSelfAdjoint_spectralIntegral_ofReal hq,
-    fun x ↦ P.re_inner_spectralIntegral_ofReal_nonneg hq (fun t ↦ Real.sqrt_nonneg _) x, ?_⟩
+    fun x ↦ P.re_inner_spectralIntegral_ofReal_nonneg hq x
+      (Eventually.of_forall fun t ↦ Real.sqrt_nonneg _), ?_⟩
   have hae : squareRootSymbol * squareRootSymbol =ᶠ[P.ae] (fun t : ℝ ↦ (t : ℂ)) := by
     filter_upwards [spectralPVM_nonnegative_ae hA hpos] with t ht
     change (Real.sqrt (max t 0) : ℂ) * (Real.sqrt (max t 0) : ℂ) = (t : ℂ)
