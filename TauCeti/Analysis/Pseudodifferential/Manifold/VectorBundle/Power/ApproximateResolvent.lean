@@ -286,37 +286,26 @@ theorem IsSectionClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_
             S := by
   set e₀ := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
   have hsr : (s : ℝ) * m ≤ r' := hsr'.le
-  -- The remainders `R τ`, read in `L²(E, μ)` and in `H^{s m}(M; E)`.
-  set R : ℝ → LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b (s * m) :=
-    fun τ ↦ sectionChartSobolevInclusion he ψ t ρ hρ b hsr ∘L T (-τ) ∘L
-      (e₀.symm : LpSection ℂ V E 2 μ →L[ℂ] _)
-  refine hPe.exists_negPow_sectionChartSobolevRealization_eq_integral_sub hA h hpos hP hker s hσ
-    hσ1 (fun τ hτ f ↦ ?_) (R := R) ?_ (C := ‖sectionChartSobolevInclusion he ψ t ρ hρ b hsr‖ *
-      (C * ‖(e₀.symm : LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b 0)‖)) ?_
+  obtain ⟨L, hL⟩ :=
+    hPe.exists_continuousLinearEquiv_sectionChartSobolevToLpSection_eq_negPow hA h hpos hP hker s
+  have hT' := continuousOn_sectionChartSobolevInclusion_comp_of_sub_smul_eq_add hψ hρψ hm hP hms'
+    hr' hρs' hρm (by nlinarith [s.coe_nonneg]) hsr' hGT hT hG
+  -- The remainders `T z`, read in `L²(E, μ)` and in `H^{s m}(M; E)`.
+  refine LinearPMap.exists_negPow_eq_integral_sub_comp_of_continuousOn hpos hker s hσ hσ1 L hL hΛ
+    (R := fun z ↦ sectionChartSobolevInclusion he ψ t ρ hρ b hsr ∘L T z ∘L
+      (e₀.symm : LpSection ℂ V E 2 μ →L[ℂ] _))
+    (fun τ hτ f ↦ ?_) ((hT'.clm_comp continuousOn_const).congr fun z _ ↦
+      (ContinuousLinearMap.comp_assoc _ _ _).symm)
+    (C := ‖sectionChartSobolevInclusion he ψ t ρ hρ b hsr‖ *
+      (C * ‖(e₀.symm : LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b 0)‖))
+    fun z hz ↦ ?_
   · obtain ⟨hf, hBf⟩ := exists_mem_domain_sectionChartSobolevRealization_sub_smul_eq_add hμ hψ hρψ
       hm hP hms' hr' (hGT (-τ) (hΛ τ hτ)) f
     refine ⟨hf, ?_⟩
     rw [neg_smul, sub_neg_eq_add, ← sectionChartSobolevToLpSection_sectionChartSobolevInclusion he ψ
       t ρ hρ b hμ hψ hρψ (mul_nonneg s.coe_nonneg hm) hsr] at hBf
     exact hBf
-  · -- Instance search does not find that this space of operators into a closed subspace is
-    -- metrizable, so its metric uniformity is supplied by hand.
-    have : TopologicalSpace.PseudoMetrizableSpace
-        (LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b (s * m)) :=
-      ⟨⟨PseudoMetricSpace.toUniformSpace, rfl, EMetric.instIsCountablyGeneratedUniformity
-        (α := LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b (s * m))⟩⟩
-    refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
-    have hT' := continuousOn_sectionChartSobolevInclusion_comp_of_sub_smul_eq_add hψ hρψ hm hP hms'
-      hr' hρs' hρm (by nlinarith [s.coe_nonneg]) hsr' hGT hT hG
-    exact ((hT'.comp (by fun_prop : Continuous fun τ : ℝ ↦ -(τ : ℂ)).continuousOn
-      fun τ hτ ↦ hΛ τ hτ).clm_comp continuousOn_const).congr fun τ _ ↦
-        (ContinuousLinearMap.comp_assoc _ _ _).symm
-  · refine ae_restrict_of_forall_mem measurableSet_Ioi fun τ hτ ↦ ?_
-    calc _ ≤ ‖sectionChartSobolevInclusion he ψ t ρ hρ b hsr‖ *
-          (‖T (-τ)‖ * ‖(e₀.symm : LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b
-            0)‖) :=
-          (ContinuousLinearMap.opNorm_comp_le _ _).trans
-            (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
-      _ ≤ _ := by gcongr; exact hT _ (hΛ τ hτ)
+  · exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by
+      gcongr; exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr; exact hT z hz))
 
 end TauCeti
