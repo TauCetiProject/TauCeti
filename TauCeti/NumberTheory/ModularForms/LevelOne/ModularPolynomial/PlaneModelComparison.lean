@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
@@ -55,7 +56,8 @@ instance : (modularPolynomialPlaneIdeal n).IsPrime := by
   rw [modularPolynomialPlaneIdeal, ← ker_aevalAeval_j_scaleGL_smul_eq_span_modularPolynomial]
   exact RingHom.ker_isPrime _
 
-private theorem range_aevalAeval_eq_adjoin {k A : Type*} [Field k] [CommRing A] [Algebra k A]
+private theorem range_aevalAeval_eq_adjoin {k A : Type*}
+    [CommSemiring k] [CommSemiring A] [Algebra k A]
     (x y : A) : (aevalAeval (R := k) x y).range = Algebra.adjoin k {x, y} := by
   let S := Algebra.adjoin k ({x, y} : Set A)
   let u : S := ⟨x, Algebra.subset_adjoin (Set.mem_insert _ _)⟩
@@ -166,23 +168,17 @@ theorem modularPolynomialOrbitMap_surjective : Surjective (modularPolynomialOrbi
   exact ⟨Quotient.mk _ (γ • τ), Subtype.ext
     (Prod.ext (j_smul_SL2Z _ _) ((hγ τ).symm.trans hj))⟩
 
-private theorem aevalAeval_complex_cast (x y : ℂ) (p : ℤ[X][Y]) :
-    aevalAeval x y (p.map (mapRingHom (Int.castRingHom ℂ))) = aevalAeval x y p := by
-  rw [aevalAeval_eq_eval₂, eval₂_map, aevalAeval_eq_eval₂]
-  congr 1
-  ext <;> simp
-
 private def pointEvaluation (p : ModularPolynomialPlanePoint n) :
     ModularPolynomialCoordinateRing n →ₐ[ℂ] ℂ :=
   Ideal.Quotient.liftₐ IΦ (aevalAeval p.val.1 p.val.2) fun _ h ↦ by
     obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton.mp h
-    rw [map_mul, aevalAeval_complex_cast, p.property, zero_mul]
+    rw [map_mul, aevalAeval_map_of_comp_eq (Subsingleton.elim _ _), p.property, zero_mul]
 
 private def pointCoordinates (f : ModularPolynomialCoordinateRing n →ₐ[ℂ] ℂ) :
     ModularPolynomialPlanePoint n := by
   let g := f.comp (Ideal.Quotient.mkₐ ℂ IΦ)
   refine ⟨(aevalAevalEquiv ℂ ℂ).symm g, ?_⟩
-  rw [← aevalAeval_complex_cast]
+  rw [← aevalAeval_map_of_comp_eq (φ := Int.castRingHom ℂ) (Subsingleton.elim _ _)]
   have h := (aevalAevalEquiv ℂ ℂ).apply_symm_apply g
   change aevalAeval _ _ = g at h
   simp only [aevalAevalEquiv_symm_apply, h]
