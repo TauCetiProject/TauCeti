@@ -37,7 +37,9 @@ satisfies it exactly when `f` is an involution preserving the singleton masses o
 
 On a general measurable space, a measure `μ` invariant under a Markov kernel `κ` makes the
 averaging operator `f ↦ (x ↦ ∫ y, f y ∂κ x)` a contraction of every `L^p(μ)` with `1 ≤ p ≤ ∞`,
-and it preserves `μ`-integrals: `∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ`.
+and it preserves `μ`-integrals: `∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ`. A measurable map that
+sends the rows of `κ` to the rows of a kernel `η` sends `κ`-invariant measures to `η`-invariant
+measures.
 
 On a finite space, a finite invariant measure also satisfies the balance equation in real masses,
 `∑ x, π.real {x} * (κ x).real {y} = π.real {y}`. Summed against weights `w` on the target
@@ -62,6 +64,8 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   `ProbabilityTheory.Kernel.Invariant.eLpNorm_integral_le_eLpNorm`: averaging against a kernel
   preserves the integrals of an invariant measure and contracts its `L^p` seminorms for
   `1 ≤ p`.
+* `ProbabilityTheory.Kernel.Invariant.map_of_map_apply`: a measurable map intertwining two
+  kernels transports invariant measures.
 * `ProbabilityTheory.Kernel.invariant_iff_singleton`: invariance as a balance equation at
   each state.
 * `ProbabilityTheory.Kernel.Invariant.sum_measureReal_mul_measureReal`: on a finite space, the
@@ -221,6 +225,15 @@ theorem Invariant.compProd_prod_compl_comm {κ : Kernel α α} [IsMarkovKernel �
       ← Set.union_prod, Set.union_compl_self, Set.univ_prod, ← Measure.snd_apply hA,
       Measure.snd_compProd, hπ.def]
   exact (ENNReal.add_right_inj (measure_ne_top _ _)).1 (hout.trans hin.symm)
+
+/-- A measurable map `f` that sends every row `κ x` to the row `η (f x)` sends `κ`-invariant
+measures to `η`-invariant measures. -/
+theorem Invariant.map_of_map_apply {β : Type*} [MeasurableSpace β] {κ : Kernel α α}
+    {η : Kernel β β} {μ : Measure α} {f : α → β} (hf : Measurable f)
+    (h : ∀ x, (κ x).map f = η (f x)) (hμ : κ.Invariant μ) : η.Invariant (μ.map f) := by
+  rw [Invariant, Measure.bind_map hf.aemeasurable η.aemeasurable]
+  simp_rw [← h]
+  rw [← Measure.map_bind κ.aemeasurable hf.aemeasurable, hμ]
 
 end Basic
 
