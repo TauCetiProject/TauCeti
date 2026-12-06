@@ -440,8 +440,8 @@ theorem singularKronecker_singularCup_fst_snd_singularHomologyCross {p q n : ℕ
     singularKronecker_def]
 
 /-- **Classes pulled back from the second factor vanish on cross products with a positive-degree
-first factor.** For `ψ ∈ Hⁿ(Y; M)`, a class `a ∈ Hₚ(X; k)` with `p ≠ 0` and any `b ∈ H_q(Y; k)`,
-`⟨pr₂^* ψ, a × b⟩ = 0`, since `pr₂_*(a × b) = 0`. -/
+first factor.** For `ψ ∈ Hⁿ(B; M)`, a class `a ∈ Hₚ(A; k)` with `p ≠ 0` and any `b ∈ H_q(B; k)`,
+`⟨pr₂^* ψ, a × b⟩ = 0` for the projection `pr₂ : A × B → B`, since `pr₂_*(a × b) = 0`. -/
 theorem singularKronecker_singularCohomologyMap_snd_singularHomologyCrossBilinear_eq_zero
     {A B : Type w} [TopologicalSpace A] [TopologicalSpace B] {M : ModuleCat.{w} k} {p q n : ℕ}
     (h : p + q = n) (hp : p ≠ 0) (ψ : (of B).singularCohomology (𝟙_ (ModuleCat.{w} k)) k M n)

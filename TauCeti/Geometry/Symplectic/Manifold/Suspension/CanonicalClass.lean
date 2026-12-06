@@ -234,13 +234,7 @@ theorem singularKronecker_suspensionCanonicalClass_embeddedCurveClass_range_orbi
         one_ne_zero, neg_zero]
   rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at hcross
   -- So the image of the class under `pr₂`, with coefficients `ULift ℤ`, vanishes.
-  have hnat := ConcreteCategory.congr_hom (homologyMap_comp_uliftIntHomologyIso_hom
-    (TopCat.ofHom (ContinuousMap.snd :
-      C(UnitAddCircle × SmoothMappingTorus φ, SmoothMappingTorus φ))) 2)
-    (embeddedCurveClass (suspensionAlmostComplexStructure φ hK hs ht)
-      (Set.range (orbitTorus φ hx)))
-  have hzero := (uliftIntHomologyIso (TopCat.of (SmoothMappingTorus φ)) 2).toLinearEquiv.injective
-    ((hnat.trans hcross).trans (map_zero _).symm)
-  exact (congrArg _ hzero).trans (map_zero _)
+  exact (congrArg _ ((homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom _ 2 _).2 hcross)).trans
+    (map_zero _)
 
 end TauCeti.SmoothMappingTorus
