@@ -91,6 +91,11 @@ theorem artinField_le_separableClosure (ρ : ArtinRep F V) :
     ρ.artinField ≤ separableClosure F (AlgebraicClosure F) :=
   inf_le_right
 
+/-- The Artin field lies inside the fixed field of the kernel. -/
+theorem artinField_le_fixedField (ρ : ArtinRep F V) :
+    ρ.artinField ≤ IntermediateField.fixedField ρ.ker :=
+  inf_le_left
+
 /-- **The fixing subgroup of the Artin field is the kernel** of the Artin representation: the
 kernel is closed, and a closed subgroup is the fixing subgroup of the separable part of its fixed
 field. -/
@@ -127,6 +132,13 @@ theorem finrank_artinField (ρ : ArtinRep F V) :
   -- `Field.absoluteGaloisGroup F`, whose group structure is the one of the former.
   rfl
 
+/-- **The Artin field is a finite Galois extension of `F` whose degree equals the order of the
+image of `ρ`.** -/
+theorem finiteDimensional_and_isGalois_and_finrank_artinField (ρ : ArtinRep F V) :
+    FiniteDimensional F ρ.artinField ∧ IsGalois F ρ.artinField ∧
+      Module.finrank F ρ.artinField = Nat.card ρ.range :=
+  ⟨inferInstance, inferInstance, ρ.finrank_artinField⟩
+
 /-- **An intermediate field contains the Artin field exactly when the subgroup fixing it acts
 trivially**, that is, when `ρ` factors through the Galois group of that field. -/
 theorem artinField_le_iff {ρ : ArtinRep F V} {L : IntermediateField F (AlgebraicClosure F)} :
@@ -134,12 +146,21 @@ theorem artinField_le_iff {ρ : ArtinRep F V} {L : IntermediateField F (Algebrai
   rw [← IntermediateField.fixingSubgroup_le_iff_of_le_separableClosure
     ρ.artinField_le_separableClosure, fixingSubgroup_artinField]
 
+/-- The Artin field is trivial if and only if the representation is trivial. -/
+@[simp]
+theorem artinField_eq_bot_iff {ρ : ArtinRep F V} : ρ.artinField = ⊥ ↔ ρ.ker = ⊤ := by
+  rw [← le_bot_iff, artinField_le_iff, IntermediateField.fixingSubgroup_bot]
+  exact eq_top_iff.symm
+
 /-- The Artin field of the trivial representation is `F`. -/
 @[simp]
 theorem artinField_trivial : (trivial F V).artinField = ⊥ :=
-  le_bot_iff.mp <| artinField_le_iff.mpr <| by
-    rw [ker_trivial]
-    exact le_top
+  artinField_eq_bot_iff.mpr ker_trivial
+
+/-- On a zero space the Artin field is `F`. -/
+theorem artinField_eq_bot_of_subsingleton [Subsingleton V] (ρ : ArtinRep F V) :
+    ρ.artinField = ⊥ :=
+  artinField_eq_bot_iff.mpr ρ.ker_eq_top_of_subsingleton
 
 /-! ### The Artin field from the character -/
 
@@ -152,6 +173,12 @@ theorem mem_artinField_iff_character {ρ : ArtinRep F V} {x : AlgebraicClosure F
   rw [mem_artinField_iff]
   exact and_congr_left' <| forall_congr' fun g ↦
     imp_congr_left (ρ.mem_ker_iff_character_eq (g := g))
+
+/-- Two Artin representations with the same character cut out the same Artin field. -/
+theorem artinField_eq_of_character_eq {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    [FiniteDimensional ℂ W] {ρ : ArtinRep F V} {σ : ArtinRep F W}
+    (h : ρ.character = σ.character) : ρ.artinField = σ.artinField := by
+  simp only [artinField, ker_eq_ker_of_character_eq h]
 
 end ArtinRep
 

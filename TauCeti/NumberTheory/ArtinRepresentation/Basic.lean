@@ -380,6 +380,25 @@ theorem mem_ker_iff_character_eq (ρ : ArtinRep F V) {g : Field.absoluteGaloisGr
     Module.End.trace_eq_finrank_iff Subgroup.index_ne_zero_of_finite hpow,
     ← ContinuousLinearMap.toLinearMap_one, ContinuousLinearMap.coe_inj]
 
+/-- The character of an Artin representation attains the dimension `Module.finrank ℂ V` at `g` if
+and only if `g ∈ ρ.ker`. -/
+theorem character_eq_finrank_iff {ρ : ArtinRep F V} {g : Field.absoluteGaloisGroup F} :
+    ρ.character g = (Module.finrank ℂ V : ℂ) ↔ g ∈ ρ.ker := by
+  rw [← ρ.toContRepresentation.character_one ρ.continuous, mem_ker_iff_character_eq]
+
+/-- The kernel of an Artin representation as the set of elements where the character equals its
+value at `1`. -/
+theorem coe_ker_eq_setOf_character_eq (ρ : ArtinRep F V) :
+    (ρ.ker : Set (Field.absoluteGaloisGroup F)) = {g | ρ.character g = ρ.character 1} :=
+  Set.ext fun _ ↦ ρ.mem_ker_iff_character_eq
+
+/-- Two Artin representations with the same character have the same kernel. -/
+theorem ker_eq_ker_of_character_eq {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    [FiniteDimensional ℂ W] {ρ : ArtinRep F V} {σ : ArtinRep F W}
+    (h : ρ.character = σ.character) : ρ.ker = σ.ker := by
+  ext g
+  rw [mem_ker_iff_character_eq, mem_ker_iff_character_eq, h]
+
 /-- The character of the trivial Artin representation is the constant function at the dimension
 of `V`. -/
 @[simp]
