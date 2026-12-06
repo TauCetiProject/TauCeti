@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import Mathlib.RingTheory.Length
+public import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 
 import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.HopkinsLevitzki
@@ -20,33 +20,41 @@ corresponding prime of the affine fibre algebra.
 
 public section
 
-namespace TauCeti
+namespace Ideal
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 variable (p : Ideal R) [p.IsPrime]
 
 /-- The length of the local ring of the fibre algebra at the point corresponding to `q`. -/
-noncomputable abbrev primesOverFiberLength (q : p.primesOver S) : ℕ∞ :=
-  let P := PrimeSpectrum.primesOverOrderIsoFiber R S p q
-  Module.length (Localization.AtPrime P.asIdeal) (Localization.AtPrime P.asIdeal)
+noncomputable def primesOverFiberLength (q : p.primesOver S) : ℕ∞ :=
+  Module.length (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)
+    (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)
+
+/-- The affine fibre length is the length of the corresponding localization. -/
+theorem primesOverFiberLength_eq (q : p.primesOver S) :
+    p.primesOverFiberLength q =
+      Module.length (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)
+      (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal) := by
+  rw [primesOverFiberLength]
 
 /-- The length at a point of an affine fibre is finite if its local ring is Artinian. -/
 theorem primesOverFiberLength_ne_top (q : p.primesOver S)
-    [IsArtinianRing (Localization.AtPrime
-      (PrimeSpectrum.primesOverOrderIsoFiber R S p q).asIdeal)] :
-    primesOverFiberLength p q ≠ ⊤ :=
-  Module.length_ne_top
+    [IsArtinianRing (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)] :
+    p.primesOverFiberLength q ≠ ⊤ := by
+  rw [primesOverFiberLength_eq]
+  exact Module.length_ne_top
 
 /-- All local lengths in an Artinian affine fibre are finite. -/
 theorem primesOverFiberLength_ne_top_of_isArtinianRing [IsArtinianRing (p.Fiber S)]
-    (q : p.primesOver S) : primesOverFiberLength p q ≠ ⊤ := by
-  let P := PrimeSpectrum.primesOverOrderIsoFiber R S p q
+    (q : p.primesOver S) : p.primesOverFiberLength q ≠ ⊤ := by
+  let P := p.primesOverFiberPrime q
   have : IsArtinianRing (Localization.AtPrime P.asIdeal) :=
     IsArtinianRing.localization_artinian P.asIdeal.primeCompl _
   exact primesOverFiberLength_ne_top p q
 
 /-- The local length is positive at each prime in the fibre, independently of finiteness. -/
-theorem primesOverFiberLength_pos (q : p.primesOver S) : 0 < primesOverFiberLength p q :=
-  Module.length_pos
+theorem primesOverFiberLength_pos (q : p.primesOver S) : 0 < p.primesOverFiberLength q := by
+  rw [primesOverFiberLength_eq]
+  exact Module.length_pos
 
-end TauCeti
+end Ideal
