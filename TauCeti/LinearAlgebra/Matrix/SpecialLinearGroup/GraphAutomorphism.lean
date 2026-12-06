@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GraphAutomorphism
+public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -28,6 +29,9 @@ standard type-A pinning sign-free.
   `Matrix.SpecialLinearGroup.typeAGraphAutomorphism_mul_self`: the involution equations.
 * `Matrix.SpecialLinearGroup.typeAGraphAutomorphism_comp_map_comp_self`: twisting an entrywise
   ring endomorphism by the graph automorphism and squaring gives the entrywise square.
+* `Matrix.SpecialLinearGroup.typeAGraphAction`: the action of `C₂ = Multiplicative (ZMod 2)` on
+  `SL_{r+1}` whose generator acts by the graph automorphism, for semidirect products
+  `SL_{r+1} ⋊ C₂`.
 
 ## References
 
@@ -167,6 +171,21 @@ theorem typeAGraphAutomorphism_mul_self :
   apply DFunLike.ext _ _
   intro g
   exact typeAGraphAutomorphism_typeAGraphAutomorphism r A g
+
+/-- **The action of `C₂` on `SL_{r+1}` through the graph automorphism**: the generator
+`ofAdd 1` of `C₂ = Multiplicative (ZMod 2)` acts by
+`Matrix.SpecialLinearGroup.typeAGraphAutomorphism`. It is the action defining the semidirect
+product `SL_{r+1} ⋊ C₂`. -/
+noncomputable def typeAGraphAction :
+    Multiplicative (ZMod 2) →* MulAut (Matrix.SpecialLinearGroup (Fin (r + 1)) A) :=
+  (TauCeti.zmodMonoidHomEquiv 2 _).symm
+    ⟨typeAGraphAutomorphism r A, by rw [sq, typeAGraphAutomorphism_mul_self]⟩
+
+/-- The generator of `C₂` acts on `SL_{r+1}` by the graph automorphism. -/
+@[simp]
+theorem typeAGraphAction_ofAdd_one :
+    typeAGraphAction r A (.ofAdd 1) = typeAGraphAutomorphism r A :=
+  TauCeti.zmodMonoidHomEquiv_symm_apply_ofAdd_one _
 
 variable {A} in
 /-- The signed type-A graph automorphism commutes with entrywise ring maps. -/
