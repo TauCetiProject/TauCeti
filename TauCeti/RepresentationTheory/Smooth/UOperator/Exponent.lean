@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.RepresentationTheory.Smooth.Exponent
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Functional
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.RepresentationTheory.Smooth.UOperator.Adjoint
 
 /-!
@@ -70,8 +70,8 @@ theorem dualMap_invariantsUOperator_mem_map_domRestrict₁₂
       (W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype))).map
         (B.domRestrict₁₂ (invariants (ρ.comp C.subtype)) (invariants (ρ.comp C.subtype))) := by
   obtain ⟨w, hw, rfl⟩ := hφ
-  refine ⟨⟨ρ.uOperator C hC g⁻¹ w, ρ.uOperator_apply_mem_invariants C hC _ _⟩,
-    ρ.uOperator_apply_mem_subrepresentation C hC W _ hw, ?_⟩
+  refine ⟨ρ.invariantsUOperator C hC g⁻¹ w,
+    ρ.invariantsUOperator_apply_mem_submoduleOf C hC W g⁻¹ hw, ?_⟩
   ext z
   simp only [LinearMap.domRestrict₁₂_apply, LinearMap.dualMap_apply]
   simpa [coe_invariantsUOperator_apply] using
@@ -145,21 +145,25 @@ theorem exists_isExponent_of_uOperator_eigenvector
     simp only [LinearMap.dualMap_apply]
     exact congrArg φ (LinearMap.congr_fun (hcomm t s).eq z)
   let ev : Dual K Inv →ₗ[K] K := LinearMap.applyₗ ⟨y, hy_inv⟩
-  have hev_ne : ¬S ≤ LinearMap.ker ev := fun h ↦
-    hB_aniso y hyW hy_inv hy₀
-      (by simpa [ev, LinearMap.domRestrict₁₂_apply] using
-        LinearMap.mem_ker.mp (h ⟨⟨y, hy_inv⟩, hyW, rfl⟩))
+  have hy_sub : (⟨y, hy_inv⟩ : Inv) ∈ W.toSubmodule.submoduleOf Inv := by
+    simpa only [Submodule.submoduleOf, Submodule.mem_comap, Submodule.coe_subtype,
+      Subrepresentation.mem_toSubmodule] using hyW
+  have hev_ne : ∃ φ ∈ S, ev φ ≠ 0 :=
+    ⟨B.domRestrict₁₂ Inv Inv ⟨y, hy_inv⟩, ⟨⟨y, hy_inv⟩, hy_sub, rfl⟩,
+      by simpa [ev, LinearMap.domRestrict₁₂_apply] using hB_aniso y hyW hy_inv hy₀⟩
   have hev_eig (t : T) (φ : Dual K Inv) (_ : φ ∈ S) :
-      ev ((ρ.invariantsUOperator C hC t).dualMap φ) = ξ t * ev φ := by
+      ev ((ρ.invariantsUOperator C hC t).dualMap φ) = ξ t • ev φ := by
     have hU : ρ.invariantsUOperator C hC t ⟨y, hy_inv⟩ = ξ t • ⟨y, hy_inv⟩ :=
       Subtype.ext (by simpa [coe_invariantsUOperator_apply] using hy_eig t)
-    simp only [ev, LinearMap.applyₗ_apply_apply, LinearMap.dualMap_apply, hU, map_smul,
-      smul_eq_mul]
+    simp only [ev, LinearMap.applyₗ_apply_apply, LinearMap.dualMap_apply, hU, map_smul]
   obtain ⟨_, ⟨w, hwW, rfl⟩, hw₀, hw_eig⟩ :=
-    TauCeti.exists_jointEigenvector_of_eigenfunctional
-      (fun t : T ↦ (ρ.invariantsUOperator C hC t).dualMap) hstable hdual_comm ev hev_ne hev_eig
+    TauCeti.exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap
+      hstable hdual_comm hev_ne hev_eig
+  have hw_mem : (w : V) ∈ W := by
+    simpa only [SetLike.mem_coe, Submodule.submoduleOf, Submodule.mem_comap, Submodule.coe_subtype,
+      Subrepresentation.mem_toSubmodule] using hwW
   have hw_ne : (w : V) ≠ 0 := fun h ↦ hw₀ (by ext z; simp [LinearMap.domRestrict₁₂_apply, h])
-  exact ⟨w, hwW, w.property, hB_aniso w hwW w.property hw_ne,
+  exact ⟨w, hw_mem, w.property, hB_aniso w hw_mem w.property hw_ne,
     isExponent_of_dualMap_invariantsUOperator hB_inv hw_eig⟩
 
 end Representation
