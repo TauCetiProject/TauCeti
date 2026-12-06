@@ -270,31 +270,6 @@ section Integrability
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- A field that vanishes near the center of an input chart vanishes locally throughout the
-chart beyond some height, since the chart approaches the center exponentially. -/
-private theorem exists_forall_comp_inputChart_eventuallyEq_zero {W : Type*} [Zero W]
-    {f : ℝ × ℝ → W} {c : ℂ} (a : ℂ) (hc : Complex.equivRealProdCLM c ∉ tsupport f) :
-    ∃ N, ∀ ζ : ℝ × ℝ, N < ζ.1 →
-      f ∘ realChart (fun z ↦ c + a * zero.cylindricalEndLift z) =ᶠ[𝓝 ζ] 0 := by
-  have hzero := Complex.equivRealProdCLM.continuous.continuousAt.preimage_mem_nhds
-    (notMem_tsupport_iff_eventuallyEq.mp hc)
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hzero
-  have hexp : Tendsto (fun s : ℝ ↦ Real.exp (-(2 * π * s))) atTop (𝓝 0) :=
-    Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
-      (tendsto_id.const_mul_atTop (show 0 < 2 * π by positivity)))
-  have hdist : Tendsto (fun s : ℝ ↦ ‖a‖ * Real.exp (-(2 * π * s)) / 2) atTop (𝓝 0) := by
-    simpa using (hexp.const_mul ‖a‖).div_const 2
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (hdist.eventually_lt_const hr)
-  refine ⟨N, fun ζ hζ ↦ ?_⟩
-  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with w hw
-  let z := realChart (fun z ↦ c + a * zero.cylindricalEndLift z) w
-  have hz : Complex.equivRealProdCLM.symm z ∈ Metric.ball c r := by
-    rw [Metric.mem_ball, dist_eq_norm,
-      norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub]
-    exact hN _ hw.le
-  simpa only [mem_preimage, mem_ofPred_eq, ContinuousLinearEquiv.apply_symm_apply,
-    Function.comp_apply, Pi.zero_apply, z] using hball hz
-
 /-- A `C¹` section whose support avoids the center `c i` has integrable `W^{1,2}` energy
 density in the chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of the input end `i` over every
 half-cylinder `(b, ∞) × [0, 1]`. -/
@@ -304,7 +279,8 @@ theorem integrableOn_sobolevDensity_comp_realChart_of_movingEnds
     IntegrableOn
       (sobolevDensity (ξ ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z))
       (Ioi b ×ˢ Icc 0 1) := by
-  obtain ⟨N, hN⟩ := exists_forall_comp_inputChart_eventuallyEq_zero (a i) hc
+  obtain ⟨N, hN⟩ :=
+    exists_forall_comp_realChart_add_mul_cylindricalEndLift_eventuallyEq_zero (a i) hc
   exact integrableOn_sobolevDensity_of_eventuallyEq_zero
     (continuous_sobolevDensity (hξ.comp (contDiff_realChart (by fun_prop)))) hN b
 
@@ -319,7 +295,8 @@ theorem integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds
     (hc : Complex.equivRealProdCLM (c i) ∉ tsupport η) (b : ℝ) :
     IntegrableOn (sobolevDensity (covectorPullback
       (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) J u η)) (Ioi b ×ˢ Icc 0 1) := by
-  obtain ⟨N, hN⟩ := exists_forall_comp_inputChart_eventuallyEq_zero (a i) hc
+  obtain ⟨N, hN⟩ :=
+    exists_forall_comp_realChart_add_mul_cylindricalEndLift_eventuallyEq_zero (a i) hc
   refine integrableOn_sobolevDensity_of_eventuallyEq_zero
     (continuous_sobolevDensity_covectorPullback (contDiff_realChart (by fun_prop)) hJ hu hη
       Subset.rfl) (N := N) (fun ζ hζ ↦ ?_) b
