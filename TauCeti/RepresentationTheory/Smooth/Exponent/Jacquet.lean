@@ -91,7 +91,8 @@ private theorem isEquivariant_exponentEquivInv (hH₁ : TauCeti.HasUnitProOrder 
     ∀ (h : H) (u : V_N), ℓ_N (ρ_N h u) = ξ h • ℓ_N u := by
   intro ℓ_N h u
   let σ : Representation A H W := (DistribMulAction.toModuleEnd A W).comp ξ
-  have hσ : ∀ (g : H) (w : W), σ g w = ξ g • w := fun _ _ ↦ rfl
+  have hσ : ∀ (g : H) (w : W), σ g w = ξ g • w := fun g w ↦ by
+    simp [σ, DistribMulAction.toModuleEnd_apply]
   have hinter : IsIntertwiningMap ρ_N σ ℓ_N := by
     refine (isIntertwiningMap_iff_of_closure_eq_top ρ_N σ hgen ℓ_N).2 ?_
     rintro _ ⟨t, rfl⟩ x
@@ -104,7 +105,9 @@ private theorem isEquivariant_exponentEquivInv (hH₁ : TauCeti.HasUnitProOrder 
         LinearMap.IsProj.codRestrict_apply, LinearMap.IsProj.codRestrict_apply]
       exact (smoothAverage_apply_comm_of_normal ρ_N H₁ hH₁ (ι t) x).symm
     have he_inv := e.symm_apply_eq.mpr hv_eq.symm
-    have hstep : ℓ_N (ρ_N (ι t) x) = ℓ (e.symm (projH₁ (ρ_N (ι t) x))) := rfl
+    have hstep : ℓ_N (ρ_N (ι t) x) = ℓ (e.symm (projH₁ (ρ_N (ι t) x))) := by
+      simp only [ℓ_N, projH₁, LinearMap.comp_apply, Submodule.coe_subtype,
+        LinearEquiv.coe_toLinearMap]
     rw [hstep, he_inv, hσ]
     exact hℓ.map_uOperator_apply t v.property
   exact hinter.isIntertwining h u
