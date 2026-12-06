@@ -38,13 +38,6 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X X' : Scheme.{u}} (I : X.IdealSheafData)
 
-/-- The blowup map on the complement of the exceptional divisor is an open immersion into the
-base scheme. -/
-theorem isOpenImmersion_compl_support_ι_comp_blowupToBase :
-    IsOpenImmersion (Scheme.Opens.ι (I.comap I.blowupToBase).support.compl ≫ I.blowupToBase) := by
-  rw [compl_support_comap, ← morphismRestrict_ι]
-  infer_instance
-
 /-- The strict transform of a closed subscheme is the schematic image of its total transform
 restricted to the complement of the exceptional divisor. -/
 theorem ker_blowupMap_subschemeι_eq_map_comap (J : X.IdealSheafData) :

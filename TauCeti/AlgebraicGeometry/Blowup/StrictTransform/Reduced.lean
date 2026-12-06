@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Multiplicity
 import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
+import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
@@ -26,11 +27,12 @@ the reduced inverse image of `D` when `D` is reduced:
 
 At a closed point `p` of a locally Noetherian scheme whose local ring is regular of
 dimension two, the exceptional divisor of the blowup of `p` is a projective line, hence reduced.
-For a reduced effective Cartier divisor `D` through `p`, the strict transform is then effective
-Cartier, and so is the reduced inverse image `S + E` of `D`. This is the step of embedded
-resolution of curves on regular surfaces which keeps the reduced inverse image of a curve a
-Cartier divisor whose components are the strict transforms of the original components together
-with the new exceptional curve ([Stacks, Lemmas 54.15.5 and 54.15.6][stacks-0BIB-0BIC]).
+For a reduced effective Cartier divisor `D` through `p`, the reduced inverse image `S + E` is
+effective Cartier, using `IsEffectiveCartier.isEffectiveCartier_ker_blowupMap_of_isClosed` for
+the strict transform. This is the step of embedded resolution of curves on regular surfaces which
+keeps the reduced inverse image of a curve a Cartier divisor whose components are the strict
+transforms of the original components together with the new exceptional curve
+([Stacks, Lemmas 54.15.5 and 54.15.6][stacks-0BIB-0BIC]).
 
 ## Main results
 
