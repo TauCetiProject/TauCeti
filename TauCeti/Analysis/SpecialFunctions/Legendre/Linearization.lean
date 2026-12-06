@@ -50,7 +50,7 @@ identity between central binomial coefficients.
   `k = r`.
 * `TauCeti.legendreLinearizationCoeff_comm`: `cᵣ` is symmetric in `m` and `n`.
 * `TauCeti.legP_mul_legP`: **the Ferrers–Adams linearization formula**
-  `Pₘ(z) Pₙ(z) = ∑_{r ≤ min(m, n)} cᵣ P_{m+n-2r}(z)` over any field of characteristic zero.
+  `Pₘ(z) Pₙ(z) = ∑_{r ≤ min(m, n)} cᵣ P_{m+n-2r}(z)` over any division ring of characteristic zero.
 
 ## References
 
@@ -119,18 +119,12 @@ theorem legendreLinearizationCoeff_zero_zero (m : ℕ) : legendreLinearizationCo
 /-- `legendreLinearizationCoeff` in the gap indices `a = m - r`, `b = n - r`, `k = r`. -/
 private def gapCoeff (a b k : ℕ) : ℚ := legendreLinearizationCoeff (a + k) (b + k) k
 
-/-- `gapCoeff` as a quotient of central binomial coefficients. -/
-private theorem gapCoeff_eq (a b k : ℕ) :
-    gapCoeff a b k =
-      (a.centralBinom * b.centralBinom * k.centralBinom : ℚ) / (a + b + k).centralBinom *
-        ((2 * (a + b) + 1 : ℚ) / (2 * (a + b + k) + 1)) :=
-  legendreLinearizationCoeff_add_add a b k
-
 /-- The coefficient recurrence at the lower end `b = 0` of the gap indices. -/
 private theorem gapCoeff_bottom (a k : ℕ) :
     (k + 1 : ℚ) * gapCoeff a 0 (k + 1) =
       (2 * k + 1) * (a + 1) / (2 * a + 3) * gapCoeff (a + 1) 0 k := by
-  rw [gapCoeff_eq, gapCoeff_eq, show a + 0 + (k + 1) = a + k + 1 by omega,
+  simp only [gapCoeff, legendreLinearizationCoeff_add_add]
+  rw [show a + 0 + (k + 1) = a + k + 1 by omega,
     show a + 1 + 0 + k = a + k + 1 by omega]
   simp only [Nat.cast_centralBinom_succ]
   push_cast
@@ -141,7 +135,8 @@ private theorem gapCoeff_bottom (a k : ℕ) :
 private theorem gapCoeff_top (a b : ℕ) :
     (b + 1 : ℚ) * gapCoeff a (b + 1) 0 =
       (2 * b + 1) * (a + b + 1) / (2 * a + 2 * b + 1) * gapCoeff a b 0 := by
-  rw [gapCoeff_eq, gapCoeff_eq, show a + (b + 1) + 0 = a + b + 1 by omega, add_zero]
+  simp only [gapCoeff, legendreLinearizationCoeff_add_add]
+  rw [show a + (b + 1) + 0 = a + b + 1 by omega, add_zero]
   simp only [Nat.cast_centralBinom_succ]
   push_cast
   field_simp
@@ -154,8 +149,8 @@ private theorem gapCoeff_inner (a b k : ℕ) :
       (2 * b + 2 * k + 3) * (a + b + 1) / (2 * a + 2 * b + 1) * gapCoeff a b (k + 1) +
         (2 * b + 2 * k + 3) * (a + b + 2) / (2 * a + 2 * b + 5) * gapCoeff (a + 1) (b + 1) k -
           (b + k + 1) * gapCoeff (a + 1) b k := by
-  rw [gapCoeff_eq, gapCoeff_eq, gapCoeff_eq, gapCoeff_eq,
-    show a + (b + 1) + (k + 1) = a + b + k + 1 + 1 by omega,
+  simp only [gapCoeff, legendreLinearizationCoeff_add_add]
+  rw [show a + (b + 1) + (k + 1) = a + b + k + 1 + 1 by omega,
     show a + b + (k + 1) = a + b + k + 1 by omega,
     show a + 1 + (b + 1) + k = a + b + k + 1 + 1 by omega,
     show a + 1 + b + k = a + b + k + 1 by omega]
