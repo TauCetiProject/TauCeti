@@ -16,18 +16,16 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 ## i. Overview
 
 This file proves the commutator uncertainty inequality on exact operator domains via `LinearPMap`
-and `LinearPMap.IsFormalAdjoint`, the general commutator vanishing lemma for eigenvectors of
-formally self-adjoint operators, and eigenvector exclusion for canonical pairs `[P, Q] ψ = i ψ`
-on a complex inner-product space.
+and `LinearPMap.IsFormalAdjoint`, and eigenvector exclusion for canonical pairs `[P, Q] ψ = i ψ`
+on a complex inner-product space. The exclusion uses
+`LinearPMap.IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul` from
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint`.
 
 ## ii. Key results
 
 - `TauCeti.Quantum.commutator_uncertainty` :
   `(1 / 2) * ‖⟪ψ, A (B ψ) - B (A ψ)⟫‖ ≤ ‖A ψ - a • ψ‖ * ‖B ψ - b • ψ‖` on `D(AB) ∩ D(BA)`
   for formally self-adjoint `A, B`.
-- `LinearPMap.IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul` :
-  if `A` is formally self-adjoint, `B` is formally self-adjoint, and `A ψ = lam • ψ` on the
-  common product domain, then `⟪ψ, A (B ψ) - B (A ψ)⟫ = 0`.
 - `TauCeti.Quantum.canonical_commutator_lower_bound` :
   `(1 / 2) * ‖ψ‖ ^ 2 ≤ ‖P ψ‖ * ‖Q ψ‖` for formally self-adjoint `P, Q` with
   `P (Q ψ) - Q (P ψ) = I • ψ` on `D(PQ) ∩ D(QP)`.
