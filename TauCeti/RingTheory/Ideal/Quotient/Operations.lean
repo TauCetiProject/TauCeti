@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Module.SpanRank
 
+import TauCeti.RingTheory.Congruence.Ring
+
 /-!
 # Operations on ideal quotients
 
@@ -393,20 +395,8 @@ def liftₐEquiv (R : Type*) {A B : Type*} [CommRing R] [CommRing A] [Algebra R 
     [Semiring B] [Algebra R B] (I : Ideal A) :
     (A ⧸ I →ₐ[R] B) ≃ { ψ : A →ₐ[R] B // I ≤ RingHom.ker (ψ : A →+* B) } :=
   (RingCon.liftₐEquiv (Ideal.Quotient.ringCon I)).symm.trans <|
-    Equiv.subtypeEquivRight fun ψ ↦
-      ⟨fun h x hx ↦ by
-        have hrel : Ideal.Quotient.ringCon I x 0 := by
-          simpa [Ideal.Quotient.ringCon, QuotientAddGroup.con, QuotientAddGroup.leftRel_apply]
-            using I.neg_mem hx
-        simpa [RingHom.mem_ker] using h hrel,
-       fun h x y hxy ↦ by
-        have hyx : -x + y ∈ I := by
-          simpa [Ideal.Quotient.ringCon, QuotientAddGroup.con, QuotientAddGroup.leftRel_apply]
-            using hxy
-        have hsub : x - y ∈ I := by
-          simpa [sub_eq_add_neg, add_comm] using I.neg_mem hyx
-        exact (by rw [← sub_add_cancel x y, map_add, RingHom.mem_ker.mp (h hsub), zero_add] :
-          (ψ : A →+* B) x = (ψ : A →+* B) y)⟩
+    Equiv.subtypeEquivRight fun _ ↦ by
+      rw [← Ideal.toRingCon_eq_ringCon, Ideal.toRingCon_le_iff, RingCon.zeroIdeal_ker]
 
 @[simp]
 theorem liftₐEquiv_apply (R : Type*) {A B : Type*} [CommRing R] [CommRing A] [Algebra R A]
