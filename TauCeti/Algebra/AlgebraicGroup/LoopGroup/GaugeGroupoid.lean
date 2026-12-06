@@ -228,7 +228,7 @@ noncomputable def gaugeGroupoidHomFaithfullyFlatDescentEquiv
   Equiv.ofBijective
     (fun f => ⟨(Derivation.GaugeGroupoid.map φ _
       (relativeLaurentSeriesDerivation_mapAlgHom _)).map f, by
-      rw [Derivation.GaugeGroupoid.gauge_map, ← coe_loopFaithfullyFlatDescentMulEquiv]
+      rw [Derivation.GaugeGroupoid.gauge_map, ← coe_loopFaithfullyFlatDescentMulEquiv_apply]
       exact SetLike.coe_mem _⟩)
     ⟨fun f f' h => Derivation.GaugeGroupoid.hom_ext <| AlgHom.mapValue_injective hinj <| by
         simpa only [Derivation.GaugeGroupoid.gauge_map] using
@@ -238,7 +238,7 @@ noncomputable def gaugeGroupoidHomFaithfullyFlatDescentEquiv
         obtain ⟨f₀, -, hf₀⟩ := Derivation.GaugeGroupoid.exists_gauge_eq_and_map_map_eq
           (fun _ : Unit => φ) (fun _ => relativeLaurentSeriesDerivation k S)
           (fun _ => relativeLaurentSeriesDerivation_mapAlgHom _) (fun x y h => hinj (h ()))
-          (fun _ => f) g (fun _ => by rw [← coe_loopFaithfullyFlatDescentMulEquiv, hg])
+          (fun _ => f) g (fun _ => by rw [← coe_loopFaithfullyFlatDescentMulEquiv_apply, hg])
         exact ⟨f₀, Subtype.ext (hf₀ ())⟩⟩
 
 /-- The faithfully flat descent equivalence for arrows is base change along `R → S`. -/
@@ -249,6 +249,24 @@ theorem coe_gaugeGroupoidHomFaithfullyFlatDescentEquiv_apply
       (Derivation.GaugeGroupoid.map (HahnSeries.mapAlgHom (IsScalarTower.toAlgHom k R S)) _
         (relativeLaurentSeriesDerivation_mapAlgHom _)).map f :=
   (rfl)
+
+/-- The gauge transformation of a descended arrow is the descent of the gauge transformation of
+the arrow over `S`. -/
+@[simp]
+theorem gauge_gaugeGroupoidHomFaithfullyFlatDescentEquiv_symm_apply
+    {a b : (relativeLaurentSeriesDerivation k R).GaugeGroupoid H}
+    (f : {f : (Derivation.GaugeGroupoid.map (HahnSeries.mapAlgHom (IsScalarTower.toAlgHom k R S)) _
+          (relativeLaurentSeriesDerivation_mapAlgHom _)).obj a ⟶
+          (Derivation.GaugeGroupoid.map (HahnSeries.mapAlgHom (IsScalarTower.toAlgHom k R S)) _
+            (relativeLaurentSeriesDerivation_mapAlgHom _)).obj b //
+        Derivation.GaugeGroupoid.gauge f ∈ loopDescentSubgroup k H ℤ R S}) :
+    Derivation.GaugeGroupoid.gauge ((gaugeGroupoidHomFaithfullyFlatDescentEquiv R S a b).symm f) =
+      (loopFaithfullyFlatDescentMulEquiv k ℤ R S).symm
+        ⟨Derivation.GaugeGroupoid.gauge f.val, f.prop⟩ := by
+  rw [MulEquiv.eq_symm_apply]
+  ext1
+  rw [coe_loopFaithfullyFlatDescentMulEquiv_apply, ← Derivation.GaugeGroupoid.gauge_map,
+    ← coe_gaugeGroupoidHomFaithfullyFlatDescentEquiv_apply, Equiv.apply_symm_apply]
 
 end FaithfullyFlat
 
@@ -294,6 +312,23 @@ theorem gaugeGroupoidHomPiEquiv_apply
       (Derivation.GaugeGroupoid.map (HahnSeries.mapAlgHom (Pi.evalAlgHom k A i)) _
         (relativeLaurentSeriesDerivation_mapAlgHom _)).map f :=
   (rfl)
+
+/-- The gauge transformation of the arrow assembled from a family of arrows over the factors is
+the loop over the product assembled from their gauge transformations. -/
+@[simp]
+theorem gauge_gaugeGroupoidHomPiEquiv_symm_apply
+    {a b : (relativeLaurentSeriesDerivation k (∀ i, A i)).GaugeGroupoid H}
+    (f : ∀ i,
+      ((Derivation.GaugeGroupoid.map (HahnSeries.mapAlgHom (Pi.evalAlgHom k A i)) _
+          (relativeLaurentSeriesDerivation_mapAlgHom _)).obj a ⟶
+        (Derivation.GaugeGroupoid.map (HahnSeries.mapAlgHom (Pi.evalAlgHom k A i)) _
+          (relativeLaurentSeriesDerivation_mapAlgHom _)).obj b)) :
+    Derivation.GaugeGroupoid.gauge ((gaugeGroupoidHomPiEquiv A a b).symm f) =
+      (loopPiMulEquiv k ℤ A).symm fun i => Derivation.GaugeGroupoid.gauge (f i) := by
+  rw [MulEquiv.eq_symm_apply]
+  funext i
+  rw [loopPiMulEquiv_apply_eq_mapValue, ← Derivation.GaugeGroupoid.gauge_map,
+    ← gaugeGroupoidHomPiEquiv_apply, Equiv.apply_symm_apply]
 
 end Pi
 

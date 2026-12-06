@@ -189,7 +189,7 @@ theorem loopFaithfullyFlatDescentMulEquiv_apply (f : WithConv (H →ₐ[k] R⟦�
   rfl
 
 /-- The faithfully flat descent equivalence for loops is base change of loops along `R → S`. -/
-theorem coe_loopFaithfullyFlatDescentMulEquiv (f : WithConv (H →ₐ[k] R⟦Γ⟧)) :
+theorem coe_loopFaithfullyFlatDescentMulEquiv_apply (f : WithConv (H →ₐ[k] R⟦Γ⟧)) :
     (loopFaithfullyFlatDescentMulEquiv k Γ R S f : WithConv (H →ₐ[k] S⟦Γ⟧)) =
       AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := Γ) (IsScalarTower.toAlgHom k R S)) f :=
   coe_loopDescentHom_apply k Γ R S f
