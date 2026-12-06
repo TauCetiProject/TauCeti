@@ -38,8 +38,8 @@ information used by the polynomial method.
 
 ## Main results
 
-* `TauCeti.exists_mem_restrictDegree_totalDegree_le_eval_bit_eq`: every polynomial agrees on the
-  cube with a multilinear polynomial of no larger total degree.
+* `MvPolynomial.exists_mem_restrictDegree_totalDegree_le_eval_bit_eq`: every polynomial agrees on
+  the cube with a multilinear polynomial of no larger total degree.
 * `TauCeti.eq_zero_of_mem_restrictDegree_of_eval_bit_eq_zero`: a multilinear polynomial in
   finitely many variables that vanishes on the cube is zero.
 * `TauCeti.existsUnique_represents`: on a finite cube exactly one multilinear polynomial
@@ -60,17 +60,17 @@ public section
 
 open MvPolynomial
 
-namespace TauCeti
-
 variable {ι : Type*}
 
 /-! ### Multilinear polynomials on the cube -/
+
+namespace MvPolynomial
 
 /-- Every real polynomial agrees on the cube with a multilinear polynomial of no larger total
 degree: the polynomial obtained by lowering every positive exponent to `1`. -/
 theorem exists_mem_restrictDegree_totalDegree_le_eval_bit_eq (q : MvPolynomial ι ℝ) :
     ∃ p ∈ restrictDegree ι ℝ 1, p.totalDegree ≤ q.totalDegree ∧
-      ∀ x, eval (bit x) p = eval (bit x) q := by
+      ∀ x, eval (TauCeti.bit x) p = eval (TauCeti.bit x) q := by
   -- Lower every exponent of a monomial to at most `1`.
   let T : (ι →₀ ℕ) → (ι →₀ ℕ) := fun m ↦ m.mapRange (fun k ↦ min k 1) (by simp)
   refine ⟨∑ m ∈ q.support, monomial (T m) (q.coeff m), ?_, ?_, fun x ↦ ?_⟩
@@ -90,6 +90,10 @@ theorem exists_mem_restrictDegree_totalDegree_le_eval_bit_eq (q : MvPolynomial �
     beta_reduce
     rw [min_eq_right (Nat.one_le_iff_ne_zero.2 hmi), pow_one]
     cases h : x i <;> simp [h, hmi]
+
+end MvPolynomial
+
+namespace TauCeti
 
 /-- A multilinear polynomial in finitely many variables that vanishes at every point of the cube
 is zero. -/
@@ -169,7 +173,7 @@ theorem existsUnique_represents [Finite ι] (f : (ι → Bool) → Bool) :
     ∃! p : MvPolynomial ι ℝ, p ∈ restrictDegree ι ℝ 1 ∧ Represents p f := by
   cases nonempty_fintype ι
   obtain ⟨q, -, hqf⟩ := exists_represents_totalDegree_le_card f
-  obtain ⟨p, hp, -, hpq⟩ := exists_mem_restrictDegree_totalDegree_le_eval_bit_eq q
+  obtain ⟨p, hp, -, hpq⟩ := q.exists_mem_restrictDegree_totalDegree_le_eval_bit_eq
   have hpf : Represents p f := represents_iff.2 fun x ↦ (hpq x).trans (hqf.eval_bit x)
   exact ⟨p, ⟨hp, hpf⟩, fun r ⟨hr, hrf⟩ ↦ hrf.unique hpf hr hp⟩
 
@@ -212,7 +216,7 @@ theorem totalDegree_eq_degree [Finite ι] {p : MvPolynomial ι ℝ} {f : (ι →
     (hp : p ∈ restrictDegree ι ℝ 1) (hpf : Represents p f) : p.totalDegree = degree f := by
   refine le_antisymm ?_ (degree_le_totalDegree hpf)
   obtain ⟨q, hq, hqf⟩ := exists_totalDegree_eq_degree f
-  obtain ⟨r, hr, hrq, hre⟩ := exists_mem_restrictDegree_totalDegree_le_eval_bit_eq q
+  obtain ⟨r, hr, hrq, hre⟩ := q.exists_mem_restrictDegree_totalDegree_le_eval_bit_eq
   have hrf : Represents r f := represents_iff.2 fun x ↦ (hre x).trans (hqf.eval_bit x)
   rw [hpf.unique hrf hp hr, ← hq]
   exact hrq
