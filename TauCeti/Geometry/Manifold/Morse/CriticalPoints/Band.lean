@@ -17,7 +17,10 @@ Above a regular value, the critical points of a `C¹` function in a compact band
 distance away in value, so the band begins with a collar free of critical points. For a Morse
 function, a compact band around a value `c` has no other critical values sufficiently close to `c`,
 and a compact band between regular values holds finitely many critical levels, along which
-properties of the band can be proved one level at a time (`TauCeti.IsMorse.band_induction`).
+properties of the band can be proved one level at a time (`TauCeti.IsMorse.band_induction`). The
+same induction runs over the critical values of any continuous function whose compact band holds
+finitely many of them, as for a Morse–Bott function, whose critical set may be infinite
+(`TauCeti.band_induction_of_finite_image_criticalPoints`).
 
 On a compact manifold the values of a continuous function with finitely many critical values — in
 particular a Morse function — can be cut at regular values into bands containing at most one
@@ -53,6 +56,9 @@ values. Negating a Morse function reflects a compact band `[a, b]` between regul
   above all values of `f`.
 * `TauCeti.exists_monotone_isCriticalBand_of_finite_image_criticalPoints`: the same cut indexed by
   `ℕ`, at regular values.
+* `TauCeti.band_induction_of_finite_image_criticalPoints`: a property of a compact band between
+  regular values holding finitely many critical values follows from its validity across bands
+  without critical points, across critical bands, and along triples of levels.
 
 ## References
 
@@ -276,6 +282,80 @@ theorem IsCriticalBandCut.strictMono {a : ℤ → ℝ} (h : IsCriticalBandCut I 
 /-- The values of a critical-band cut are monotone. -/
 theorem IsCriticalBandCut.monotone {a : ℤ → ℝ} (h : IsCriticalBandCut I f a) : Monotone a :=
   h.strictMono.monotone
+
+/-- **Induction over the critical values of a compact band.** Let `f` be continuous, and let
+`a ≤ b` be regular values of `f` such that the band `f⁻¹[a, b]` is compact and holds only finitely
+many critical values. A property of bands holds for `f⁻¹[a, b]` if it holds across compact bands
+without critical points, across critical bands (`TauCeti.IsCriticalBand`), and along triples of
+levels.
+
+The proof cuts the band halfway between its two lowest critical values and inducts on the number
+of critical values in it. Unlike `TauCeti.IsMorse.band_induction`, the critical set may be
+infinite, as for a Morse–Bott function. -/
+theorem band_induction_of_finite_image_criticalPoints (hf : Continuous f)
+    {P : ∀ s t : ℝ, s ≤ t → Prop} {a b : ℝ} (hab : a ≤ b) (hcompact : IsCompact (f ⁻¹' Icc a b))
+    (ha : IsRegularValue I 𝓘(ℝ) f a) (hb : IsRegularValue I 𝓘(ℝ) f b)
+    (hfin : (f '' (criticalPoints I f ∩ f ⁻¹' Icc a b)).Finite)
+    (hregular : ∀ s t (hst : s ≤ t), IsCompact (f ⁻¹' Icc s t) →
+      (∀ x ∈ criticalPoints I f, f x ∉ Icc s t) → P s t hst)
+    (hband : ∀ s t (hst : IsCriticalBand I f s t), P s t hst.lt.le)
+    (htrans : ∀ s m t (hsm : s ≤ m) (hmt : m ≤ t), IsCompact (f ⁻¹' Icc s t) → P s m hsm →
+      P m t hmt → P s t (hsm.trans hmt)) : P a b hab := by
+  rw [isRegularValue_iff_notMem_image_criticalPoints] at ha hb
+  have hcompact' {s t : ℝ} (hs : a ≤ s) (ht : t ≤ b) : IsCompact (f ⁻¹' Icc s t) :=
+    hcompact.of_isClosed_subset (isClosed_Icc.preimage hf) (preimage_mono (Icc_subset_Icc hs ht))
+  -- Induct on the lower end `a' ≥ a` of the band, which rises past a critical value at each cut.
+  suffices ∀ N : ℕ, ∀ a', a ≤ a' → ∀ hab : a' ≤ b,
+      (f '' (criticalPoints I f ∩ f ⁻¹' Icc a' b)).ncard = N → a' ∉ f '' criticalPoints I f →
+        P a' b hab
+    from this _ a le_rfl hab rfl ha
+  intro N
+  induction N using Nat.strong_induction_on with
+  | _ N ih =>
+  intro a' haa' hab hN ha
+  set C := f '' (criticalPoints I f ∩ f ⁻¹' Icc a' b)
+  have hCfin : C.Finite := hfin.subset (image_mono (inter_subset_inter_right _
+    (preimage_mono (Icc_subset_Icc haa' le_rfl))))
+  rcases C.eq_empty_or_nonempty with hC₀ | hCne
+  · exact hregular a' b hab (hcompact' haa' le_rfl) fun x hx hxab ↦
+      hC₀.subset ⟨x, ⟨hx, hxab⟩, rfl⟩
+  -- The lowest critical value `c` lies strictly inside the band, whose ends are regular.
+  obtain ⟨c, hcC, hcmin⟩ := hCfin.isCompact.exists_isLeast hCne
+  obtain ⟨p, ⟨hp, hpab⟩, rfl⟩ := hcC
+  have hac : a' < f p := hpab.1.lt_of_ne fun h ↦ ha ⟨p, hp, h.symm⟩
+  have hcb : f p < b := hpab.2.lt_of_ne fun h ↦ hb ⟨p, hp, h⟩
+  have hmemC {x : M} (hx : x ∈ criticalPoints I f) (hxab : f x ∈ Icc a' b) : f x ∈ C :=
+    ⟨x, ⟨hx, hxab⟩, rfl⟩
+  rcases (C \ {f p}).eq_empty_or_nonempty with hD₀ | hDne
+  · -- The band holds the single critical value `f p`, so it is a critical band.
+    refine hband a' b ⟨hcompact' haa' le_rfl, f p, ⟨hac, hcb⟩, fun x hx hxab ↦ ?_⟩
+    by_contra hne
+    exact hD₀.subset ⟨hmemC hx hxab, hne⟩
+  -- Otherwise cut halfway between `f p` and the next critical value `c'`.
+  obtain ⟨c', ⟨hc'C, hc'ne⟩, hc'min⟩ := (hCfin.sdiff (t := {f p})).isCompact.exists_isLeast hDne
+  have hcc' : f p < c' := (hcmin hc'C).lt_of_ne fun h ↦ hc'ne h.symm
+  have hc'b : c' ≤ b := (image_preimage_subset f _ (image_mono inter_subset_right hc'C)).2
+  obtain ⟨m, hpm, hmc'⟩ : ∃ m, f p < m ∧ m < c' := ⟨(f p + c') / 2, by linarith, by linarith⟩
+  -- A critical value in `[a', m]` other than `f p` would be a critical value below `c'`.
+  have hbelow {x : M} (hx : x ∈ criticalPoints I f) (hxa : a' ≤ f x) (hxm : f x ≤ m) :
+      f x = f p := by
+    by_contra hne
+    have := hc'min ⟨hmemC hx ⟨hxa, by linarith⟩, hne⟩
+    linarith
+  have hlow : P a' m (by linarith) :=
+    hband a' m ⟨hcompact' haa' (by linarith), f p, ⟨hac, by linarith⟩,
+      fun x hx hxI ↦ hbelow hx hxI.1 hxI.2⟩
+  -- The upper band `f⁻¹[m, b]` misses `f p`, so it holds fewer critical values.
+  have hm : m ∉ f '' criticalPoints I f := fun ⟨x, hx, hxm⟩ ↦ by
+    linarith [hbelow hx (by linarith) hxm.le]
+  have hlt : (f '' (criticalPoints I f ∩ f ⁻¹' Icc m b)).ncard < N := by
+    rw [← hN]
+    refine ncard_lt_ncard ⟨image_mono (inter_subset_inter_right _
+      (preimage_mono (Icc_subset_Icc (by linarith) le_rfl))), fun h ↦ ?_⟩ hCfin
+    obtain ⟨x, ⟨-, hx⟩, hxp⟩ := h (mem_image_of_mem f ⟨hp, hpab⟩)
+    linarith [hx.1]
+  have hup : P m b (by linarith) := ih _ hlt m (by linarith) _ rfl hm
+  exact htrans a' m b _ _ (hcompact' haa' le_rfl) hlow hup
 
 section Diffeomorph
 
