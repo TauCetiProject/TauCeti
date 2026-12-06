@@ -23,9 +23,9 @@ because the entries of `schurMatrix μ g` are polynomials in the entries of `g`
 (`TauCeti.DualWeylModule.map_schurMatrix_mvPolynomialX`), and twisting by `det ^ e` preserves
 rationality (`TauCeti.DualWeylModule.isRationalRep_schurRepresentation`). On the diagonal torus
 `diagGL t`, its character equals `(∏ i, t i) ^ e * s_μ(t)`
-(`TauCeti.DualWeylModule.char_schurRepresentation_diagonal`), which matches the character of
-`TauCeti.rationalWeylRep ℂ N ((weightOfShape N μ).shift e)`. By
-`TauCeti.IsRationalRep.nonempty_equiv_of_forall_character_diagGL_eq`, the two representations are
+(`TauCeti.DualWeylModule.char_schurRepresentation_diagonal`). When `μ.colLen 0 ≤ N`, this matches
+the character of `TauCeti.rationalWeylRep ℂ N ((weightOfShape N μ).shift e)`, so by
+`TauCeti.IsRationalRep.nonempty_equiv_of_forall_character_diagGL_eq` the two representations are
 equivalent (`TauCeti.DualWeylModule.nonempty_equiv_schurRepresentation_rationalWeylRep`), and in
 particular `schurRepresentation ℂ N μ e` is irreducible
 (`TauCeti.DualWeylModule.isIrreducible_schurRepresentation`).
