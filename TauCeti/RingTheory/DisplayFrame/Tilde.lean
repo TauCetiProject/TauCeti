@@ -446,20 +446,6 @@ theorem finrank_tilde [Module.Free S D.L] [Module.Finite S D.L] [Module.Free S D
   let bM := (bL.prod bT).map (D.L.prodEquivOfIsCompl D.T D.isCompl)
   exact ((F.tildeBasis D bL bT).equivFun.trans bM.equivFun.symm).finrank_eq
 
-/-- The basis `1 ⊗ bᵢ` of `φ^* N` attached to a basis `(bᵢ)` of `N`. -/
-private def frobeniusBasis {N : Type u} [AddCommGroup N] [Module S N] {ι : Type*}
-    (b : Basis ι S N) : Basis ι S ((extendScalars F.frobenius).obj (of S N)) :=
-  -- With `S` an `S`-algebra through `φ`, the base change `S ⊗[S] N` is `φ^* N`.
-  letI := F.frobenius.toAlgebra
-  b.baseChange S
-
-private theorem frobeniusBasis_apply {N : Type u} [AddCommGroup N] [Module S N] {ι : Type*}
-    (b : Basis ι S N) (i : ι) :
-    F.frobeniusBasis b i = ExtendScalars.oneTmul F.frobenius (of S N) (b i) := by
-  let := F.frobenius.toAlgebra
-  rw [ExtendScalars.oneTmul_apply]
-  exact b.baseChange_apply S i
-
 /-- The map `φ^* L × φ^* T → τ M₁`, `(1 ⊗ l, 1 ⊗ t) ↦ [l]₁ + [t]`. -/
 private def prodToTilde :
     ((extendScalars F.frobenius).obj (of S D.L) × (extendScalars F.frobenius).obj (of S D.T)) →ₗ[S]
@@ -486,14 +472,15 @@ private theorem prodToTilde_bijective [Module.Free S D.L] [Module.Finite S D.L]
     [Module.Free S D.T] [Module.Finite S D.T] : Function.Bijective (F.prodToTilde D) := by
   let bL := Module.Free.chooseBasis S D.L
   let bT := Module.Free.chooseBasis S D.T
-  have h : F.prodToTilde D = (((F.frobeniusBasis bL).prod (F.frobeniusBasis bT)).equiv
-      (F.tildeBasis D bL bT) (Equiv.refl _)).toLinearMap :=
-    ((F.frobeniusBasis bL).prod (F.frobeniusBasis bT)).ext fun j ↦ by
+  let b := (ExtendScalars.basis F.frobenius (M := of S D.L) bL).prod
+    (ExtendScalars.basis F.frobenius (M := of S D.T) bT)
+  have h : F.prodToTilde D = (b.equiv (F.tildeBasis D bL bT) (Equiv.refl _)).toLinearMap :=
+    b.ext fun j ↦ by
       rw [LinearEquiv.coe_toLinearMap, Basis.equiv_apply, Equiv.refl_apply, Basis.prod_apply]
       rcases j with i | k
-      · rw [Sum.elim_inl, Function.comp_apply, LinearMap.inl_apply, frobeniusBasis_apply,
+      · rw [Sum.elim_inl, Function.comp_apply, LinearMap.inl_apply, ExtendScalars.basis_apply,
           prodToTilde_inl, tildeBasis_inl]
-      · rw [Sum.elim_inr, Function.comp_apply, LinearMap.inr_apply, frobeniusBasis_apply,
+      · rw [Sum.elim_inr, Function.comp_apply, LinearMap.inr_apply, ExtendScalars.basis_apply,
           prodToTilde_inr, tildeBasis_inr]
   exact h ▸ LinearEquiv.bijective _
 
