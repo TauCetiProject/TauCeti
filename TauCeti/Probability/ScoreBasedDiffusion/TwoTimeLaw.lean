@@ -214,17 +214,7 @@ theorem backwardKernel_apply {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFinite
       rcases lt_or_eq_of_le hv with hv' | hv'
       · exact congrFun (smoothedDensity_bind_gaussianKernel hc₁ hv') y
       · have : IsEmpty ι := not_nonempty_iff.1 fun hι ↦ hzero ⟨hv', hι⟩
-        have hm1 : (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) Set.univ = μ₀ Set.univ := by
-          rw [Measure.bind_apply .univ (Kernel.aemeasurable _)]; simp
-        have hsd (μ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) (z : EuclideanSpace ℝ ι) :
-            smoothedDensity μ c s z = (μ Set.univ).toReal := by
-          have hpdf (a w : EuclideanSpace ℝ ι) (B : Matrix ι ι ℝ) :
-              multivariateGaussianPDFReal a B w = (1 : ℝ) := by
-            have hB : B = 1 := Subsingleton.elim _ _
-            have hw : w - a = 0 := Subsingleton.elim _ _
-            simp [multivariateGaussianPDFReal_def, hB, hw]
-          simp [smoothedDensity_apply, hpdf, Measure.real]
-        rw [hsd, hsd, hm1]
+        simp only [smoothedDensity_of_isEmpty, Measure.real, Measure.comp_apply_univ]
     rw [backwardKernel_def, gaussianPosterior_apply, gaussianPosteriorMeasure_eq_withDensity,
       Real.sq_sqrt (sub_nonneg.2 hv), hsd_eq,
       bind_gaussianKernel_eq_withDensity_smoothedDensity hs₁,
@@ -328,7 +318,6 @@ theorem integral_rankOne_sub_backwardKernel {μ₀ : Measure (EuclideanSpace ℝ
     by_cases hι : Nonempty ι
     · simp [hv.ge]
     · have : IsEmpty ι := not_nonempty_iff.1 hι
-      have : Subsingleton (EuclideanSpace ℝ ι) := (WithLp.equiv 2 (ι → ℝ)).injective.subsingleton
       simp [sub_eq_zero.2 (Subsingleton.elim _ _)]
 
 end TauCeti.Probability

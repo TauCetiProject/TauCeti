@@ -114,6 +114,15 @@ theorem smoothedDensity_apply (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : �
     smoothedDensity μ₀ c s y = ∫ x, multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) ∂μ₀ :=
   (rfl)
 
+/-- On the zero-dimensional Euclidean space, the smoothed density is the real mass of the
+data measure. -/
+@[simp]
+theorem smoothedDensity_of_isEmpty [IsEmpty ι]
+    (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) (y : EuclideanSpace ℝ ι) :
+    smoothedDensity μ₀ c s y = μ₀.real Set.univ := by
+  simp only [smoothedDensity_apply, multivariateGaussianPDFReal_of_isEmpty, integral_const,
+    smul_eq_mul, mul_one]
+
 /-- At noise level `0`, the Gaussian weight is constant, so the smoothed density is the
 real mass times the zero-covariance Gaussian weight at the origin. -/
 @[simp]
