@@ -176,6 +176,11 @@ theorem e_mul_e (i j : Fin n → I) :
   simpa [apply_ite]
     using mkAlgHom_rel (Rel.idempotents (P := P) i j)
 
+variable (P n) in
+/-- Sequence idempotents are idempotent. -/
+theorem isIdempotentElem_e (i : Fin n → I) : IsIdempotentElem (e (P := P) i) := by
+  simp [IsIdempotentElem]
+
 /-- The sequence idempotents sum to the unit. -/
 theorem sum_e : ∑ i : Fin n → I, e (P := P) i = 1 := by
   simpa using mkAlgHom_rel (Rel.sum_idempotents (P := P))

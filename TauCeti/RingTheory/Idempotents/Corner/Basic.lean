@@ -66,6 +66,8 @@ is `(1 - e)`.
   central idempotent corner is surjective, and over a ring its kernel is `(1 - e)`.
 * `IsIdempotentElem.ker_eq_span_one_sub_of_injective_restrictCorner`: an algebra map sending a
   central idempotent `e` to `1` and injective on `eAe` has kernel `(1 - e)`.
+* `IsIdempotentElem.surjective_of_surjective_restrictCorner`: an algebra map sending `e` to `1`
+  and surjective on `eAe` is surjective.
 * `IsIdempotentElem.val_list_prod_map_compress`: a product of compressions in `eAe` is
   `e (x₁ e) ⋯ (xₙ e)` in `A`.
 * `Pi.isIdempotentElem_iff`: an element of a product is idempotent exactly when each component
@@ -393,6 +395,11 @@ theorem restrictCorner_compressAlgHom (hc : IsMulCentral e) (φ : A →ₐ[R] B)
     (x : A) : he.restrictCorner φ hφ (he.compressAlgHom R hc x) = φ x := by
   rw [restrictCorner_apply, val_compressAlgHom, map_mul, hφ, one_mul]
 
+/-- If the restriction of `φ` to the corner `eAe` is surjective, then so is `φ`. -/
+theorem surjective_of_surjective_restrictCorner (φ : A →ₐ[R] B) (hφ : φ e = 1)
+    (hsurj : Function.Surjective (he.restrictCorner φ hφ)) : Function.Surjective φ :=
+  Function.Surjective.of_comp (g := Subtype.val) hsurj
+
 end RestrictCorner
 
 end Semiring
@@ -428,7 +435,7 @@ theorem ker_compressAlgHom :
 include hc in
 /-- An algebra map sending a central idempotent `e` to `1` and injective on the corner `eAe` has
 kernel the principal ideal `(1 - e)`. -/
-theorem ker_eq_span_one_sub_of_injective_restrictCorner {B : Type*} [Ring B] [Algebra R B]
+theorem ker_eq_span_one_sub_of_injective_restrictCorner {B : Type*} [Semiring B] [Algebra R B]
     (φ : A →ₐ[R] B) (hφ : φ e = 1) (hinj : Function.Injective (he.restrictCorner φ hφ)) :
     RingHom.ker φ = Ideal.span {1 - e} := by
   rw [← he.ker_compressAlgHom R hc]
