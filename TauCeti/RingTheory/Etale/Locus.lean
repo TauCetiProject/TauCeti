@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Smooth.Fiber
 public import Mathlib.RingTheory.Smooth.Flat
 public import TauCeti.RingTheory.Unramified.LocalRing
+import Mathlib.RingTheory.Etale.Locus
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Smooth.Fiber.Basic
@@ -36,6 +37,8 @@ at `q`; with formal unramifiedness it is étale over `R` at `q`.
 * `Algebra.IsEtaleAt.flat_localization`: the flatness half of the forward direction.
 * `Algebra.IsEtaleAt.of_flat_of_isUnramifiedAt`: the reverse direction, the pointwise form of
   Mathlib's `Algebra.IsEtaleAt.of_isUnramifiedAt_of_flat`.
+* `Algebra.isEtaleAt_of_formallyEtale_away_of_notMem`: if `S_f` is formally étale over `R`, then
+  `S` is étale over `R` at every prime not containing `f`.
 * `Algebra.isEtaleAt_localization_iff`: after localizing the base at a submonoid `M`, `Sₘ` is
   étale over `Rₘ` at a prime `q` iff `S` is étale over `R` at `q ∩ S`, the étale counterpart
   of `Algebra.isUnramifiedAt_localization_iff`.
@@ -118,6 +121,13 @@ theorem IsEtaleAt.of_isUnramifiedAt_of_isDedekindDomain [FinitePresentation R S]
   have := FormallyUnramified.faithfulSMul_of_not_isField (R := Rp) hq
   have : Module.Flat R (Localization.AtPrime q) := .trans R Rp _
   exact .of_flat_of_isUnramifiedAt q
+
+/-- If `S_f` is formally étale over `R`, then `S` is étale over `R` at every prime not containing
+`f`. -/
+theorem isEtaleAt_of_formallyEtale_away_of_notMem {f : S} [FormallyEtale R (Localization.Away f)]
+    (q : Ideal S) [q.IsPrime] (hq : f ∉ q) : IsEtaleAt R q :=
+  mem_etaleLocus_iff.mp (basicOpen_subset_etaleLocus_iff.mpr ‹_›
+    ((PrimeSpectrum.mem_basicOpen _ ⟨q, ‹_›⟩).mpr hq))
 
 section Localization
 

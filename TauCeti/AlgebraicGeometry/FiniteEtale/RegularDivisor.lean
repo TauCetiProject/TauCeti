@@ -15,6 +15,7 @@ import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.AlgebraicGeometry.FiniteEtale.BranchPurity
 import TauCeti.AlgebraicGeometry.FiniteEtale.Purity
 import TauCeti.RingTheory.Etale.Locus
+import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.IntegralClosure.GoingDown
 import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.RegularLocalRing.Basic
@@ -79,20 +80,18 @@ namespace TauCeti.Algebra
 
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {a : R}
 
-/-- An algebra `S` with `S[1/a]` formally étale over `R` is étale at every prime not containing
-`a`. -/
-private theorem isEtaleAt_of_notMem
-    [Algebra.FormallyEtale R (Localization.Away (algebraMap R S a))]
-    (Q : Ideal S) [Q.IsPrime] (hQ : algebraMap R S a ∉ Q) : Algebra.IsEtaleAt R Q :=
-  Algebra.basicOpen_subset_etaleLocus_iff.mpr ‹_› (show (⟨Q, ‹_›⟩ : PrimeSpectrum S) ∈
-    PrimeSpectrum.basicOpen (algebraMap R S a) from hQ)
-
 section Localization
 
 /-! Throughout, `R_p` is the local ring of `R` at a prime `p` and `S_p` the localization of `S` at
 the image of `R ∖ p`, a finite `R_p`-algebra. -/
 
 variable (p : Ideal R) [p.IsPrime]
+
+/-- Contracting a prime of `S_p` to `R` through `S` or through `R_p` gives the same prime. -/
+private theorem under_under_eq_under_under
+    (q : Ideal (Localization (Algebra.algebraMapSubmonoid S p.primeCompl))) :
+    (q.under S).under R = (q.under (Localization.AtPrime p)).under R := by
+  simp only [Ideal.under_under]
 
 /-- If `a` is a nonzerodivisor on a finite `R`-algebra `S` with `S[1/a]` formally étale over `R`,
 then `S_p` is torsion free over `R_p`: it embeds in `S_p[1/a]`, which is étale, hence flat, over
@@ -108,9 +107,10 @@ private theorem isTorsionFree_localization [IsNoetherianRing R] [Module.Finite R
   have : Algebra.FinitePresentation Rp Sp :=
     Algebra.FinitePresentation.of_finiteType.mp inferInstance
   have : Algebra.Etale Rp (Localization.Away f) :=
-    Algebra.basicOpen_subset_etaleLocus_iff_etale.mp fun q hq ↦
+    Algebra.basicOpen_subset_etaleLocus_iff_etale.mp fun q hq ↦ Algebra.mem_etaleLocus_iff.mpr <|
       (Algebra.isEtaleAt_localization_iff (S := S) p.primeCompl q.asIdeal).mpr
-        (isEtaleAt_of_notMem _ hq)
+        (Algebra.isEtaleAt_of_formallyEtale_away_of_notMem _
+          (mt Ideal.mem_comap.mp ((PrimeSpectrum.mem_basicOpen _ _).mp hq)))
   have hf : f ∈ nonZeroDivisors Sp :=
     IsLocalization.nonZeroDivisors_le_comap (Algebra.algebraMapSubmonoid S p.primeCompl) Sp haS
   let g := IsScalarTower.toAlgHom Rp Sp (Localization.Away f)
@@ -131,7 +131,7 @@ private theorem isDomain_and_isIntegrallyClosed_localization [Algebra.IsIntegral
       (Localization (Algebra.algebraMapSubmonoid S p.primeCompl)) :=
     ⟨isIntegral_localization (M := p.primeCompl) (S := S)⟩
   have ha𝔮 : a ∈ (𝔮.under S).under R := by
-    rw [Ideal.under_under, ← Ideal.under_under (B := Localization.AtPrime p),
+    rw [under_under_eq_under_under,
       IsLocalRing.eq_maximalIdeal (Ideal.IsMaximal.under (Localization.AtPrime p) 𝔮),
       Localization.AtPrime.under_maximalIdeal]
     exact hap
@@ -139,14 +139,6 @@ private theorem isDomain_and_isIntegrallyClosed_localization [Algebra.IsIntegral
   let e := IsLocalization.localizationLocalizationAtPrimeIsoLocalization
     (Algebra.algebraMapSubmonoid S p.primeCompl) 𝔮
   exact ⟨e.symm.toMulEquiv.isDomain _, .of_equiv e.toRingEquiv⟩
-
-/-- A prime of height one containing a nonzerodivisor `t` is minimal over `t`. -/
-private theorem mem_minimalPrimes_of_height_eq_one {T : Type*} [CommRing T] {t : T}
-    (ht : t ∈ nonZeroDivisors T) (P : Ideal T) [P.IsPrime] (htP : t ∈ P) (hP : P.height = 1) :
-    P ∈ (Ideal.span {t}).minimalPrimes := by
-  have : P.FiniteHeight := ⟨Or.inr (by rw [hP]; exact ENat.one_ne_top)⟩
-  exact Ideal.mem_minimalPrimes_of_height_le ((Ideal.span_singleton_le_iff_mem _).mpr htP)
-    (hP.trans_le (Ideal.one_le_height_span_singleton_of_mem_nonZeroDivisors ht))
 
 /-- At a prime `p` containing the regular divisor `a`, an algebra `S` as in
 `TauCeti.Algebra.etale_of_isUnramifiedAlong` is unramified along `a`, then `S_p` is unramified
@@ -163,18 +155,20 @@ private theorem isUnramifiedAt_localization [IsNoetherianRing R] [Module.Finite 
   rw [Algebra.isUnramifiedAt_localization_iff (S := S) p.primeCompl q]
   by_cases haq : algebraMap R S a ∈ q.under S
   swap
-  · have := isEtaleAt_of_notMem _ haq
+  · have := Algebra.isEtaleAt_of_formallyEtale_away_of_notMem (R := R) _ haq
     infer_instance
   have := isTorsionFree_localization p haS
   have hQ : (q.under S).height = 1 :=
     (IsLocalization.height_under (Algebra.algebraMapSubmonoid S p.primeCompl) q).trans hq
   have hP : ((q.under S).under R).height = 1 := by
-    rw [Ideal.under_under, ← Ideal.under_under (B := Localization.AtPrime p),
-      IsLocalization.height_under p.primeCompl,
+    rw [under_under_eq_under_under, IsLocalization.height_under p.primeCompl,
       ← Ideal.height_eq_height_under_of_isIntegral_of_hasGoingDown, hq]
   exact (isUnramifiedAlong_iff_isUnramifiedAt.mp h) _
-    (mem_minimalPrimes_of_height_eq_one haS _ haq hQ)
-    (mem_minimalPrimes_of_height_eq_one ha _ (Ideal.mem_comap.mpr haq) hP)
+    (Ideal.mem_minimalPrimes_span_singleton_of_height_eq_one
+      (fun _ hP' h ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hP' haS) haq hQ)
+    (Ideal.mem_minimalPrimes_span_singleton_of_height_eq_one
+      (fun _ hP' h ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hP' ha)
+      (Ideal.mem_comap.mpr haq) hP)
 
 end Localization
 
@@ -222,10 +216,11 @@ then `S` is étale over `R`. -/
 theorem etale_of_isUnramifiedAlong (h : IsUnramifiedAlong R S a) : Algebra.Etale R S := by
   have : Algebra.FinitePresentation R S :=
     Algebra.FinitePresentation.of_finiteType.mp inferInstance
-  refine Algebra.etaleLocus_eq_univ_iff_etale.mp (Set.eq_univ_of_forall fun ⟨Q, _⟩ ↦ ?_)
+  refine Algebra.etaleLocus_eq_univ_iff_etale.mp (Set.eq_univ_of_forall fun ⟨Q, _⟩ ↦
+    Algebra.mem_etaleLocus_iff.mpr ?_)
   by_cases haQ : algebraMap R S a ∈ Q
   swap
-  · exact isEtaleAt_of_notMem Q haQ
+  · exact Algebra.isEtaleAt_of_formallyEtale_away_of_notMem Q haQ
   -- At a prime `Q` over `p ∋ a`, use that `S_p` is étale over `R_p`.
   obtain ⟨p, _, hpQ⟩ : ∃ p : Ideal R, p.IsPrime ∧ Q.under R = p :=
     ⟨_, inferInstance, rfl⟩
@@ -246,7 +241,6 @@ whose local rings at the primes containing `a` are normal domains, and such that
 formally étale over `R`. Then `S` is étale over `R` if and only if it is unramified along `a`. -/
 @[stacks 0EYE "affine form, for a finite algebra normal along the divisor"]
 theorem etale_iff_isUnramifiedAlong : Algebra.Etale R S ↔ IsUnramifiedAlong R S a :=
-  ⟨fun _ ↦ isUnramifiedAlong_iff_isUnramifiedAt.mpr fun _ _ _ _ ↦ inferInstance,
-    etale_of_isUnramifiedAlong ha haS hS⟩
+  ⟨fun _ ↦ .of_formallyUnramified a, etale_of_isUnramifiedAlong ha haS hS⟩
 
 end TauCeti.Algebra
