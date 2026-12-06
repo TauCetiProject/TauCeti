@@ -49,6 +49,9 @@ of `k ⊗[O] L`, and the socle of an Artinian module provides the eigenvector.
   in terms of the support of `L ⧸ I • L`, for an ideal `I` killed by the character.
 * `AlgHom.exists_ne_zero_forall_baseChange_eq_smul`: every character has a nonzero joint
   eigenvector when `A` acts faithfully on `L`.
+* `AlgHom.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherianRing`: the
+  occurrence criterion for an algebra `A` which need not be finite over `O`, when `O` is
+  Noetherian and `L` is finite over `O`, by passing to the faithful quotient `A ⧸ Ann_A L`.
 * `AlgHom.exists_ne_zero_forall_baseChange_lsmul_apply_eq_smul`: the same for a character
   `A → V` with values in a domain `V`, when `L` is moreover flat over `O`. The character to the
   fraction field of `V` occurs on `L` after base change, and clearing denominators along the
@@ -114,6 +117,8 @@ private theorem exists_ne_zero_forall_baseChange_eq_smul_of_linearMap [Module.Fi
   exact ⟨v, hv0, fun a ↦ by simpa [smul_def, lsmul_tmul, χ] using hv (1 ⊗ₜ a)⟩
 
 end CentralBaseChange
+
+section Finite
 
 variable [Module.Finite O A] [Module.Finite A L]
 
@@ -198,5 +203,46 @@ theorem exists_ne_zero_forall_baseChange_lsmul_apply_eq_smul [Module.Flat O L] [
       (fun a ↦ by ext; simp [g]) hv0 (b := fun a ↦ ψ a) fun a ↦ by
         simpa [algebraMap_smul] using hv a
   exact ⟨n, hn0, hn⟩
+
+end Finite
+
+/-- **Occurrence of characters of an algebra which need not be finite.** Let `O` be a Noetherian
+ring and `L` a finite `O`-module on which a commutative `O`-algebra `A` acts. Every character
+`φ : A →ₐ[O] k` to a field which vanishes on the annihilator of `L` has a nonzero joint
+eigenvector `v` in `k ⊗[O] L`. Here `A` need not be finite over `O`, as for a polynomial algebra
+on Hecke operators: its image `A ⧸ Ann_A L` in `End_O L` is. -/
+theorem exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherianRing
+    [IsNoetherianRing O] [Module.Finite O L] (φ : A →ₐ[O] k)
+    (h : Module.annihilator A L ≤ RingHom.ker φ) :
+    ∃ v : k ⊗[O] L, v ≠ 0 ∧ ∀ a : A, (Algebra.lsmul O O L a).baseChange k v = φ a • v := by
+  -- The quotient `A ⧸ Ann_A L` acts faithfully on `L` and embeds in `End_O L`.
+  let I := Module.annihilator A L
+  let _ := Module.quotientAnnihilator (R := A) (M := L)
+  have hmk (a : A) : Algebra.lsmul O O L (Ideal.Quotient.mk I a) = Algebra.lsmul O O L a := by
+    ext x
+    exact Module.IsTorsionBySet.mk_smul (Module.isTorsionBySet_annihilator A L) a x
+  have : IsScalarTower O (A ⧸ I) L := ⟨fun o b x ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mkₐ_surjective O I b
+    simp⟩
+  let ρ : A ⧸ I →ₐ[O] Module.End O L := Ideal.Quotient.liftₐ I (Algebra.lsmul O O L) fun a ha ↦ by
+    ext x
+    simpa using Module.mem_annihilator.1 ha x
+  have : IsNoetherian O (A ⧸ I) := isNoetherian_of_injective ρ.toLinearMap <| by
+    refine (injective_iff_map_eq_zero ρ).2 fun b hb ↦ ?_
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
+    refine Ideal.Quotient.eq_zero_iff_mem.2 (Module.mem_annihilator.2 fun x ↦ ?_)
+    have hρ : ρ (Ideal.Quotient.mk I a) = Algebra.lsmul O O L a :=
+      (Ideal.Quotient.liftₐ_apply ..).trans (Ideal.Quotient.lift_mk ..)
+    simpa [hρ] using LinearMap.congr_fun hb x
+  have : Module.Finite (A ⧸ I) L := Module.Finite.of_restrictScalars_finite O _ L
+  -- `φ` descends to the faithful quotient, where it occurs.
+  obtain ⟨v, hv0, hv⟩ :=
+    (Ideal.Quotient.liftₐ I φ h).exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le
+      (L := L) fun b hb ↦ by
+        obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
+        exact h (Module.mem_annihilator.2 fun x ↦ Module.mem_annihilator.1 hb x)
+  have hφ (a : A) : Ideal.Quotient.liftₐ I φ h (Ideal.Quotient.mk I a) = φ a :=
+    (Ideal.Quotient.liftₐ_apply ..).trans (Ideal.Quotient.lift_mk ..)
+  exact ⟨v, hv0, fun a ↦ by simpa [hmk, hφ] using hv (Ideal.Quotient.mk I a)⟩
 
 end AlgHom
