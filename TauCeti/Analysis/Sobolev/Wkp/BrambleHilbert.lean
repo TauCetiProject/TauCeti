@@ -38,7 +38,7 @@ with averaged Taylor polynomials. The order-zero estimate
 * `TauCeti.Wkp.exists_bramble_hilbert`: for a fixed measure and exponent `1 ≤ p ≤ ∞`, a
   polynomial of degree at most `m` approximates `u` in every seminorm of order `j ≤ m`, with a
   constant that, given `m` and `γ`, is the same for every domain, ball and `u`.
-* `TauCeti.Wkp.le_mul_seminorm_of_add_mem_polynomialClasses`,
+* `TauCeti.Wkp.le_mul_seminorm_of_le_mul_norm_of_add_eq`,
   `TauCeti.Wkp.le_opNorm_mul_seminorm`, `TauCeti.Wkp.le_opNorm₂_mul_seminorm_mul_seminorm`: the
   functional forms. A function bounded by a multiple of the norm and invariant under adding
   polynomials of degree at most `m`, in particular the norm of a bounded linear map vanishing on
@@ -300,7 +300,7 @@ polynomial class of degree at most `m`. Then `ℓ u ≤ M · C_BH · |u|_{m+1,p}
 Neither subadditivity nor homogeneity of `ℓ` is needed; a sublinear functional such as `‖f ·‖`
 for a bounded linear map `f` vanishing on the polynomial classes
 (`TauCeti.Wkp.le_opNorm_mul_seminorm`, Bramble–Hilbert's Theorem 2) is a special case. -/
-theorem le_mul_seminorm_of_add_mem_polynomialClasses
+theorem le_mul_seminorm_of_le_mul_norm_of_add_eq
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι))) (hρ : 0 < ρ)
     (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y (Ω : Set (EuclideanSpace ℝ ι)))
     (hdiam : diam (Ω : Set (EuclideanSpace ℝ ι)) ≤ γ * ρ) {m : ℕ}
@@ -327,7 +327,7 @@ hypotheses of `TauCeti.Wkp.seminorm_sub_averagedTaylorPolynomialL_ballBump_le`, 
 map `f` on `W^{m+1,p}(Ω)` that vanishes on the polynomial classes of degree at most `m` satisfies
 `‖f u‖ ≤ ‖f‖ · C_BH · |u|_{m+1,p}`, where `C_BH = √2 · (1 + ∑_{j ≤ m} c_j²)^{1/2}` and
 `c_j = n^j (4γ)^n / (m+1-j)! · (diam Ω)^{m+1-j}`. -/
-theorem le_opNorm_mul_seminorm {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+theorem le_opNorm_mul_seminorm {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι))) (hρ : 0 < ρ)
     (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y (Ω : Set (EuclideanSpace ℝ ι)))
     (hdiam : diam (Ω : Set (EuclideanSpace ℝ ι)) ≤ γ * ρ) {m : ℕ}
@@ -337,7 +337,7 @@ theorem le_opNorm_mul_seminorm {F : Type*} [NormedAddCommGroup F] [NormedSpace �
         (4 * γ) ^ Fintype.card ι / ((m + 1 - j)! : ℝ) *
         diam (Ω : Set (EuclideanSpace ℝ ι)) ^ (m + 1 - j)) ^ 2)) *
       seminorm (m + 1) (m + 1) le_rfl u :=
-  le_mul_seminorm_of_add_mem_polynomialClasses (ℓ := fun v ↦ ‖f v‖) hb hρ hstar hdiam
+  le_mul_seminorm_of_le_mul_norm_of_add_eq (ℓ := fun v ↦ ‖f v‖) hb hρ hstar hdiam
     (norm_nonneg f) f.le_opNorm (fun v r hr ↦ by rw [map_add, hf r hr, add_zero]) u
 
 /-- **The Bramble–Hilbert lemma for bounded bilinear maps** (Ciarlet, Theorem 4.1.3). Under the
@@ -346,7 +346,7 @@ bounded bilinear map on `W^{m+1,p}(Ω) × W^{l+1,q}(Ω)` with `B r = 0` for ever
 `r` of degree at most `m` and `B u s = 0` for every polynomial class `s` of degree at most `l`.
 Then `‖B u v‖ ≤ ‖B‖ · C_BH(m) · C_BH(l) · |u|_{m+1,p} · |v|_{l+1,q}`, with `C_BH(m)` the
 constant of `TauCeti.Wkp.le_opNorm_mul_seminorm`. -/
-theorem le_opNorm₂_mul_seminorm_mul_seminorm {F : Type*} [NormedAddCommGroup F]
+theorem le_opNorm₂_mul_seminorm_mul_seminorm {F : Type*} [SeminormedAddCommGroup F]
     [NormedSpace ℝ F] {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι))) (hρ : 0 < ρ)
     (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y (Ω : Set (EuclideanSpace ℝ ι)))
