@@ -63,6 +63,12 @@ maps into it (`TauCeti.BundleTest.ChartWaveFrontSpace.continuous_clm_iff`). The 
 `v_{α.2}` for the topology of bounded convergence by the Euclidean hypocontinuity, precomposed with
 the reading at `α.1`, which preserves bounded sets.
 
+The proof follows the one for the pointwise product of distributions on a manifold
+(`TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_productRightCLM`, with its private
+chart helpers `chartProductRightCLM` and `readingCLM_productRightₗ`, in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Product`), with the
+Euclidean tensor product in place of the Euclidean product.
+
 ## Main declarations
 
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.tensorProductRightCLM`,
