@@ -9,6 +9,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Geometry.Manifold.Lorentzian.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
 public import TauCeti.Topology.VectorBundle.Section
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # Time orientations of a Lorentzian metric
@@ -379,7 +380,8 @@ theorem IsFutureCausal.add (hv : τ.IsFutureCausal v) (hw : τ.IsFutureCausal w)
     rw [map_add, add_apply]
     exact add_neg hv.2 hw.2
   refine ⟨⟨?_, fun h ↦ by simp [h] at hsum⟩, hsum⟩
-  simp only [map_add, add_apply, g.apply_comm x w v]
+  have hpol := (g.isLorentzian x).isSymm.apply_add_self v w
+  simp only [ContinuousLinearMap.toBilinForm_apply] at hpol
   linarith [hv.1.1, hw.1.1]
 
 /-- The sum of a future-directed timelike vector and a future-directed causal vector is
@@ -392,7 +394,8 @@ theorem IsFutureTimelike.add (hv : τ.IsFutureTimelike v) (hw : τ.IsFutureCausa
   have hw' := (LinearMap.BilinForm.isCausal_iff.mp hw.isCausal).1
   rw [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply] at hv' ⊢
   rw [ContinuousLinearMap.toBilinForm_apply] at hw'
-  simp only [map_add, add_apply, g.apply_comm x w v]
+  have hpol := (g.isLorentzian x).isSymm.apply_add_self v w
+  simp only [ContinuousLinearMap.toBilinForm_apply] at hpol
   linarith
 
 /-- Positive multiples of future-directed causal vectors are future-directed causal. -/
