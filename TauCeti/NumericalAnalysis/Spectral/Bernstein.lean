@@ -8,21 +8,23 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Fourier.MeanSquare
 
 /-!
 # Bernstein's inequality in `L²` for trigonometric polynomials
 
 The trigonometric polynomial of degree `N` with coefficients `c : ℤ → ℂ` is
 `fourierPoly N c x = ∑_{|j| ≤ N} c_j e^{ijx}`. Its derivatives are again trigonometric
-polynomials, `φ^{(m)} = ∑_{|j| ≤ N} (ij)^m c_j e^{ijx}`, and by the orthogonality of the
-exponentials on `[0, 2π]` (Parseval's identity for finite sums)
-`∫₀^{2π} |φ|² = 2π ∑_{|j| ≤ N} |c_j|²`. Hence **Bernstein's inequality in `L²`**:
+polynomials, `φ^{(m)} = ∑_{|j| ≤ N} (ij)^m c_j e^{ijx}`, and Parseval's identity for finite sums
+`∫₀^{2π} |φ|² = 2π ∑_{|j| ≤ N} |c_j|²` is the case of a full period of the mean-square identity
+`TauCeti.ofReal_intervalIntegral_norm_sum_mul_exp_sq`. Hence **Bernstein's inequality in `L²`**:
 `∫₀^{2π} |φ^{(m)}|² ≤ N^{2m} ∫₀^{2π} |φ|²`, the inverse inequality of Fourier spectral methods.
 
 ## Main results
 
-* `TauCeti.fourierPoly`: the trigonometric polynomial `∑_{|j| ≤ N} c_j e^{ijx}`;
+* `TauCeti.fourierPoly`: the trigonometric polynomial `∑_{|j| ≤ N} c_j e^{ijx}`, with
+  `TauCeti.fourierPoly_def`, `TauCeti.differentiable_fourierPoly` and
+  `TauCeti.continuous_fourierPoly`;
 * `TauCeti.iteratedDeriv_fourierPoly`: its `m`-th derivative has coefficients `(ij)^m c_j`;
 * `TauCeti.integral_norm_fourierPoly_sq`: `∫₀^{2π} |φ|² = 2π ∑_{|j| ≤ N} |c_j|²`;
 * `TauCeti.bernstein_fourierPoly`: `∫₀^{2π} |φ^{(m)}|² ≤ N^{2m} ∫₀^{2π} |φ|²`.
@@ -48,6 +50,10 @@ namespace TauCeti
 def fourierPoly (N : ℕ) (c : ℤ → ℂ) (x : ℝ) : ℂ :=
   ∑ j ∈ Icc (-(N : ℤ)) N, c j * exp (j * x * I)
 
+/-- `fourierPoly N c x` is the sum `∑_{|j| ≤ N} c_j e^{ijx}`. -/
+theorem fourierPoly_def (N : ℕ) (c : ℤ → ℂ) (x : ℝ) :
+    fourierPoly N c x = ∑ j ∈ Icc (-(N : ℤ)) N, c j * exp (j * x * I) := (rfl)
+
 /-- The derivative of `∑_{|j| ≤ N} c_j e^{ijx}` is `∑_{|j| ≤ N} ij c_j e^{ijx}`. -/
 theorem hasDerivAt_fourierPoly (N : ℕ) (c : ℤ → ℂ) (x : ℝ) :
     HasDerivAt (fourierPoly N c) (fourierPoly N (fun j ↦ j * I * c j) x) x := by
@@ -58,6 +64,16 @@ theorem hasDerivAt_fourierPoly (N : ℕ) (c : ℤ → ℂ) (x : ℝ) :
     push_cast
     ring
   exact HasDerivAt.fun_sum fun j _ ↦ h j
+
+/-- A trigonometric polynomial is differentiable. -/
+@[fun_prop]
+theorem differentiable_fourierPoly (N : ℕ) (c : ℤ → ℂ) : Differentiable ℝ (fourierPoly N c) :=
+  fun x ↦ (hasDerivAt_fourierPoly N c x).differentiableAt
+
+/-- A trigonometric polynomial is continuous. -/
+@[fun_prop]
+theorem continuous_fourierPoly (N : ℕ) (c : ℤ → ℂ) : Continuous (fourierPoly N c) :=
+  (differentiable_fourierPoly N c).continuous
 
 /-- The `m`-th derivative of `∑_{|j| ≤ N} c_j e^{ijx}` is `∑_{|j| ≤ N} (ij)^m c_j e^{ijx}`. -/
 theorem iteratedDeriv_fourierPoly (N : ℕ) (c : ℤ → ℂ) (m : ℕ) :
@@ -70,47 +86,25 @@ theorem iteratedDeriv_fourierPoly (N : ℕ) (c : ℤ → ℂ) (m : ℕ) :
     funext j
     ring
 
-/-- **Orthogonality of the exponentials**: `∫₀^{2π} e^{ikx} dx` is `2π` for `k = 0` and `0`
-otherwise (the case `α = 0` of `TauCeti.integral_cexp_intCast_mul_mul_I_arc`). -/
-private theorem integral_cexp_intCast_mul_mul_I_zero_two_pi (k : ℤ) :
-    ∫ x in (0 : ℝ)..2 * π, exp (k * x * I) = if k = 0 then (2 * π : ℂ) else 0 := by
-  split_ifs with hk
-  · simp [hk]
-  · simpa using integral_cexp_intCast_mul_mul_I_arc 0 hk
-
 /-- **Parseval's identity for trigonometric polynomials**:
 `∫₀^{2π} |∑_{|j| ≤ N} c_j e^{ijx}|² dx = 2π ∑_{|j| ≤ N} |c_j|²`. -/
 theorem integral_norm_fourierPoly_sq (N : ℕ) (c : ℤ → ℂ) :
     ∫ x in (0 : ℝ)..2 * π, ‖fourierPoly N c x‖ ^ 2 =
       2 * π * ∑ j ∈ Icc (-(N : ℤ)) N, ‖c j‖ ^ 2 := by
   apply ofReal_injective
-  rw [← intervalIntegral.integral_ofReal]
-  have hpt (x : ℝ) : ((‖fourierPoly N c x‖ ^ 2 : ℝ) : ℂ) = ∑ j ∈ Icc (-(N : ℤ)) N,
-      ∑ l ∈ Icc (-(N : ℤ)) N, c j * conj (c l) * exp ((j - l : ℤ) * x * I) := by
-    rw [ofReal_pow, ← mul_conj', fourierPoly, map_sum, sum_mul_sum]
-    refine sum_congr rfl fun j _ ↦ sum_congr rfl fun l _ ↦ ?_
-    rw [map_mul, ← exp_conj, mul_mul_mul_comm, ← exp_add]
-    simp only [map_mul, conj_ofReal, conj_I, map_intCast]
+  -- Over a full period every phase `e^{2πij}` equals `1`, so the boundary terms cancel.
+  have he (j : ℤ) : exp ((j : ℂ) * ((2 * π : ℝ) : ℂ) * I) = 1 := by
+    convert exp_int_mul_two_pi_mul_I j using 2
     push_cast
-    ring_nf
-  simp_rw [hpt]
-  rw [intervalIntegral.integral_finsetSum fun j _ ↦ (by fun_prop : Continuous fun x : ℝ ↦
-      ∑ l ∈ Icc (-(N : ℤ)) N, c j * conj (c l) * exp ((j - l : ℤ) * x * I)).intervalIntegrable _ _,
-    show ((2 * π * ∑ j ∈ Icc (-(N : ℤ)) N, ‖c j‖ ^ 2 : ℝ) : ℂ) =
-      ∑ j ∈ Icc (-(N : ℤ)) N, c j * conj (c j) * (2 * π : ℂ) by
-        push_cast
-        rw [mul_sum]
-        refine sum_congr rfl fun j _ ↦ ?_
-        rw [mul_conj']
-        ring]
-  refine sum_congr rfl fun j hj ↦ ?_
-  rw [intervalIntegral.integral_finsetSum fun l _ ↦ (by fun_prop : Continuous fun x : ℝ ↦
-    c j * conj (c l) * exp ((j - l : ℤ) * x * I)).intervalIntegrable _ _]
-  simp_rw [intervalIntegral.integral_const_mul, integral_cexp_intCast_mul_mul_I_zero_two_pi,
-    sub_eq_zero,
-    mul_ite, mul_zero]
-  rw [sum_ite_eq]
-  simp only [hj, ↓reduceIte]
+    ring
+  have h := ofReal_intervalIntegral_norm_sum_mul_exp_sq (Icc (-(N : ℤ)) N) c (fun j ↦ (j : ℝ))
+    Int.cast_injective.injOn 0 (2 * π)
+  simp only [he, ofReal_zero, mul_zero, zero_mul, exp_zero, mul_one, sub_self, zero_div,
+    add_zero, sub_zero, ofReal_intCast] at h
+  simp only [fourierPoly_def]
+  rw [h]
+  push_cast
+  ring
 
 /-- **Bernstein's inequality in `L²`**: for a trigonometric polynomial `φ` of degree `N`,
 `∫₀^{2π} |φ^{(m)}|² ≤ N^{2m} ∫₀^{2π} |φ|²`. -/
@@ -122,11 +116,9 @@ theorem bernstein_fourierPoly (N : ℕ) (c : ℤ → ℂ) (m : ℕ) :
   gcongr 2 * π * ?_
   rw [mul_sum]
   gcongr with j hj
-  rw [norm_mul, mul_pow, norm_pow, norm_mul, norm_I, mul_one, norm_intCast, ← pow_mul,
+  simp only [norm_mul, norm_pow, norm_I, norm_intCast, mul_pow, one_pow, mul_one, ← pow_mul,
     mul_comm m 2]
   gcongr
-  have := mem_Icc.1 hj
-  rw [← Int.cast_natCast, ← Int.cast_abs]
-  exact_mod_cast abs_le.2 this
+  exact_mod_cast abs_le.2 (mem_Icc.1 hj)
 
 end TauCeti
