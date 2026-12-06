@@ -50,7 +50,7 @@ operators on it.
   by `α * β` on the inclusion of `p ⊗ q` (`TensorProduct.mapLCompletion_coe_mapIncl`). The sum
   `(p₁ ⊗ q₁) × (p₂ ⊗ q₂) → E ⊗̂ F` of two such inclusions (`TensorProduct.coprodMapIncl`) is
   injective when `p₁` and `p₂` lie in eigenspaces of one operator for distinct eigenvalues
-  (`TensorProduct.injective_coprodMapIncl`).
+  (`TensorProduct.coprodMapIncl_injective`).
 * Amplification preserves the operator norm when the other factor is nonzero
   (`ContinuousLinearMap.norm_rTensorCompletion`, `ContinuousLinearMap.rTensorCompletionₗᵢ`),
   composition and the identity, and it commutes with adjoints
@@ -355,31 +355,26 @@ theorem coprodMapIncl_apply {p₁ p₂ : Submodule 𝕜 E} {q₁ q₂ : Submodul
 
 /-- The inclusion of `(p₁ ⊗ q₁) × (p₂ ⊗ q₂)` into `E ⊗̂ F` is injective when `p₁` and `p₂` lie in
 eigenspaces of an operator `f` for distinct eigenvalues: `f ⊗ 1` separates the two summands. -/
-theorem injective_coprodMapIncl (f : E →L[𝕜] E) {p₁ p₂ : Submodule 𝕜 E}
+theorem coprodMapIncl_injective (f : E →L[𝕜] E) {p₁ p₂ : Submodule 𝕜 E}
     {q₁ q₂ : Submodule 𝕜 F} {α β : 𝕜} (hαβ : α ≠ β)
     (hp₁ : p₁ ≤ Module.End.eigenspace (f : Module.End 𝕜 E) α)
     (hp₂ : p₂ ≤ Module.End.eigenspace (f : Module.End 𝕜 E) β) :
     Function.Injective (coprodMapIncl p₁ p₂ q₁ q₂) := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  rintro ⟨s, t⟩ h
-  set u := (mapIncl p₁ q₁ s : Completion (E ⊗[𝕜] F))
-  set v := (mapIncl p₂ q₂ t : Completion (E ⊗[𝕜] F))
-  have huv : u + v = 0 := by rwa [coprodMapIncl_apply] at h
-  -- `f ⊗ 1` acts by `α` on `u` and by `β` on `v`.
-  have hfu : mapLCompletion f (ContinuousLinearMap.id 𝕜 F) u = α • u := by
-    simpa only [mul_one] using mapLCompletion_coe_mapIncl (g := ContinuousLinearMap.id 𝕜 F)
-      (fun x hx ↦ Module.End.mem_eigenspace_iff.1 (hp₁ hx)) (β := 1) (fun y _ ↦ by simp) s
-  have hfv : mapLCompletion f (ContinuousLinearMap.id 𝕜 F) v = β • v := by
-    simpa only [mul_one] using mapLCompletion_coe_mapIncl (g := ContinuousLinearMap.id 𝕜 F)
-      (fun x hx ↦ Module.End.mem_eigenspace_iff.1 (hp₂ hx)) (β := 1) (fun y _ ↦ by simp) t
-  have hfuv : α • u + β • v = 0 := by
-    rw [← hfu, ← hfv, ← _root_.map_add, huv, _root_.map_zero]
-  have hαβu : (α - β) • u = 0 := by linear_combination (norm := module) hfuv - β • huv
-  have hu : u = 0 := (smul_eq_zero.1 hαβu).resolve_left (sub_ne_zero.2 hαβ)
-  have hv : v = 0 := by rwa [hu, zero_add] at huv
-  exact Prod.ext
-    ((Completion.toComplₗᵢ.comp (mapInclIsometry p₁ q₁)).isometry.injective (by simpa [u] using hu))
-    ((Completion.toComplₗᵢ.comp (mapInclIsometry p₂ q₂)).isometry.injective (by simpa [v] using hv))
+  -- `f ⊗ 1` acts by `α` on the range of the first summand and by `β` on that of the second.
+  have hrange {p : Submodule 𝕜 E} {q : Submodule 𝕜 F} {γ : 𝕜}
+      (hp : p ≤ Module.End.eigenspace (f : Module.End 𝕜 E) γ) :
+      LinearMap.range (Completion.toComplₗᵢ.comp (mapInclIsometry p q)).toLinearMap ≤
+        Module.End.eigenspace
+          (mapLCompletion f (ContinuousLinearMap.id 𝕜 F) : Module.End 𝕜 _) γ := by
+    rintro _ ⟨s, rfl⟩
+    simpa [Module.End.mem_eigenspace_iff] using
+      mapLCompletion_coe_mapIncl (g := ContinuousLinearMap.id 𝕜 F)
+        (fun x hx ↦ Module.End.mem_eigenspace_iff.1 (hp hx)) (β := 1) (fun y _ ↦ by simp) s
+  rw [← LinearMap.ker_eq_bot, coprodMapIncl, LinearMap.ker_coprod_of_disjoint_range _ _
+    (((Module.End.eigenspaces_iSupIndep _).pairwiseDisjoint hαβ).mono (hrange hp₁) (hrange hp₂))]
+  simp only [Submodule.prod_eq_bot_iff, LinearMap.ker_eq_bot, LinearIsometry.coe_toLinearMap]
+  exact ⟨(Completion.toComplₗᵢ.comp (mapInclIsometry p₁ q₁)).isometry.injective,
+    (Completion.toComplₗᵢ.comp (mapInclIsometry p₂ q₂)).isometry.injective⟩
 
 end mapIncl
 

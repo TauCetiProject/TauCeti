@@ -177,10 +177,10 @@ private def kerEvenIncl :=
     (coprodMapIncl_mem hΓ hΓ2 hΓb le_rfl le_rfl le_rfl le_rfl (α₂ := -1) (β₂ := -1) (one_mul 1)
       (by norm_num))
 
-private theorem injective_kerEvenIncl :
+private theorem kerEvenIncl_injective :
     Function.Injective (kerEvenIncl hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ')) := by
   rw [← LinearMap.ker_eq_bot, kerEvenIncl, LinearMap.ker_codRestrict, LinearMap.ker_eq_bot]
-  exact injective_coprodMapIncl Γ (by norm_num : (1 : 𝕜) ≠ -1) inf_le_right inf_le_right
+  exact coprodMapIncl_injective Γ (by norm_num : (1 : 𝕜) ≠ -1) inf_le_right inf_le_right
 
 /-- The inclusion of `((ker S)₋ ⊗ (ker T)₊) × ((ker S)₊ ⊗ (ker T)₋)` into the odd part of
 `ker D`. -/
@@ -190,10 +190,10 @@ private def kerOddIncl :=
     (coprodMapIncl_mem hΓ hΓ2 hΓb le_rfl le_rfl le_rfl le_rfl (α₁ := -1) (β₁ := 1) (α₂ := 1)
       (β₂ := -1) (by norm_num) (by norm_num))
 
-private theorem injective_kerOddIncl :
+private theorem kerOddIncl_injective :
     Function.Injective (kerOddIncl hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ')) := by
   rw [← LinearMap.ker_eq_bot, kerOddIncl, LinearMap.ker_codRestrict, LinearMap.ker_eq_bot]
-  exact injective_coprodMapIncl Γ (by norm_num : (-1 : 𝕜) ≠ 1) inf_le_right inf_le_right
+  exact coprodMapIncl_injective Γ (by norm_num : (-1 : 𝕜) ≠ 1) inf_le_right inf_le_right
 
 variable (hΓ'2 : Γ' * Γ' = 1) (hΓ'c : ∀ j l, ⟪c l, Γ' (c j)⟫_𝕜 ≠ 0 → mu l = -mu j)
   [FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker]
@@ -221,9 +221,9 @@ private theorem finrank_prod_tensorProduct_eq_finrank_ker_gradedTensorSum_inf_ei
   have := finiteDimensional_ker_gradedTensorSum hΓ hΓ2 hΓb (c := c) (mu := mu)
   -- The even pair and the odd pair inject into the even and odd parts of `ker D`.
   have hle₁ := LinearMap.finrank_le_finrank_of_injective
-    (injective_kerEvenIncl hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ'))
+    (kerEvenIncl_injective hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ'))
   have hle₂ := LinearMap.finrank_le_finrank_of_injective
-    (injective_kerOddIncl hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ'))
+    (kerOddIncl_injective hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ'))
   -- The dimensions of the four sources add up to that of `ker D`, which splits into its parts.
   have hK := End.finrank_inf_eigenspace_one_add_finrank_inf_eigenspace_neg_one two_ne_zero
     (ContinuousLinearMap.involutive_of_mul_self_eq_one hΓ2) fun _ ↦
@@ -258,10 +258,10 @@ def gradedTensorSumKerEvenEquiv :
       ↥((b.gradedTensorSum c lam mu Γ).ker ⊓
         End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) 1) :=
   have := finiteDimensional_ker_gradedTensorSum hΓ hΓ2 hΓb (c := c) (mu := mu)
-  LinearEquiv.ofBijective (kerEvenIncl hΓ hΓ2 hΓb) ⟨injective_kerEvenIncl hΓ hΓ2 hΓb,
+  LinearEquiv.ofBijective (kerEvenIncl hΓ hΓ2 hΓb) ⟨kerEvenIncl_injective hΓ hΓ2 hΓb,
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (finrank_prod_tensorProduct_eq_finrank_ker_gradedTensorSum_inf_eigenspace hΓ hΓ2 hΓb hΓ'2
-        hΓ'c).1).1 (injective_kerEvenIncl hΓ hΓ2 hΓb)⟩
+        hΓ'c).1).1 (kerEvenIncl_injective hΓ hΓ2 hΓb)⟩
 
 /-- `HilbertBasis.gradedTensorSumKerEvenEquiv` sends a pair of tensors of kernel vectors to the sum
 of their inclusions. -/
@@ -288,10 +288,10 @@ def gradedTensorSumKerOddEquiv :
       ↥((b.gradedTensorSum c lam mu Γ).ker ⊓
         End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) (-1)) :=
   have := finiteDimensional_ker_gradedTensorSum hΓ hΓ2 hΓb (c := c) (mu := mu)
-  LinearEquiv.ofBijective (kerOddIncl hΓ hΓ2 hΓb) ⟨injective_kerOddIncl hΓ hΓ2 hΓb,
+  LinearEquiv.ofBijective (kerOddIncl hΓ hΓ2 hΓb) ⟨kerOddIncl_injective hΓ hΓ2 hΓb,
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (finrank_prod_tensorProduct_eq_finrank_ker_gradedTensorSum_inf_eigenspace hΓ hΓ2 hΓb hΓ'2
-        hΓ'c).2).1 (injective_kerOddIncl hΓ hΓ2 hΓb)⟩
+        hΓ'c).2).1 (kerOddIncl_injective hΓ hΓ2 hΓb)⟩
 
 /-- `HilbertBasis.gradedTensorSumKerOddEquiv` sends a pair of tensors of kernel vectors to the sum
 of their inclusions. -/
