@@ -189,8 +189,9 @@ theorem transAmbientHomeomorph_toDehnFilling_exteriorEmbedding
     (e : X ≃ₜ X') (x : knotExterior (Φ := e ∘ Φ)) :
     (S.transAmbientHomeomorph_toDehnFilling (h := h) e).exteriorEmbedding x =
       S.exteriorEmbedding ⟨e.symm x, by
-        have hx : (x : X') ∈ knotExterior (Φ := e ∘ Φ) := x.property
-        rw [← sphereExterior_solidTorusFramedSphere (Φ := e ∘ Φ)] at hx
+        have hx : (x : X') ∈ sphereExterior (solidTorusFramedSphere (e ∘ Φ)) :=
+          (Set.ext_iff.mp (sphereExterior_solidTorusFramedSphere (Φ := e ∘ Φ))
+            (x : X')).mpr x.property
         have framing : solidTorusFramedSphere (e ∘ Φ) =
             e ∘ solidTorusFramedSphere Φ := by
           funext p
@@ -199,8 +200,17 @@ theorem transAmbientHomeomorph_toDehnFilling_exteriorEmbedding
         change (x : X') ∈ sphereExterior (e.toEquiv ∘ solidTorusFramedSphere Φ) at hx
         rw [e.toEquiv.sphereExterior_comp (φ := solidTorusFramedSphere Φ)] at hx
         exact hx⟩ := by
-  rw [transAmbientHomeomorph_toDehnFilling, toDehnFilling_exteriorEmbedding_apply,
-    transAmbientHomeomorph_exteriorEmbedding]
+  let x' : sphereExterior (e ∘ solidTorusFramedSphere Φ) := ⟨x, by
+    have hx : (x : X') ∈ sphereExterior (solidTorusFramedSphere (e ∘ Φ)) :=
+      (Set.ext_iff.mp (sphereExterior_solidTorusFramedSphere (Φ := e ∘ Φ))
+        (x : X')).mpr x.property
+    change (x : X') ∈ sphereExterior (e ∘ solidTorusFramedSphere Φ) at hx
+    exact hx⟩
+  change (S.transAmbientHomeomorph e).exteriorEmbedding x' = _
+  rw [transAmbientHomeomorph_exteriorEmbedding]
+  apply congrArg S.exteriorEmbedding
+  apply Subtype.ext
+  rfl
 
 /-- Changing the ambient presentation of a framed knot retains every point of the filling
 solid torus in the surgery result. -/
@@ -210,8 +220,9 @@ theorem transAmbientHomeomorph_toDehnFilling_solidTorusEmbedding
     (e : X ≃ₜ X') (p : SolidTorus) :
     (S.transAmbientHomeomorph_toDehnFilling (h := h) e).solidTorusEmbedding p =
       S.ballSphereEmbedding (p.1, Circle.homeomorphSphere p.2) := by
-  simp only [transAmbientHomeomorph_toDehnFilling, toDehnFilling_solidTorusEmbedding_apply,
-    transAmbientHomeomorph_ballSphereEmbedding]
+  change (S.transAmbientHomeomorph e).ballSphereEmbedding
+    (SolidTorus.homeomorphBallSphere p) = _
+  rw [transAmbientHomeomorph_ballSphereEmbedding, SolidTorus.homeomorphBallSphere_apply]
 
 end Ambient
 
