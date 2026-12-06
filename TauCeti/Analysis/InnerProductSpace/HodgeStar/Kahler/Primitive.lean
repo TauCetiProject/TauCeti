@@ -151,7 +151,7 @@ private theorem mem_eigenspace {k : ℕ} {x : ExteriorAlgebra ℝ V} (hx : x ∈
   ring_nf
 
 /-- In degree `k ≤ n`, the `k`-th exterior power lies in the `-(n - k)`-eigenspace of the counting
-operator, the lowest weight space of the `sl₂`-strings through it. -/
+operator. -/
 private theorem mem_eigenspace_neg {k : ℕ} (hk : k ≤ J.complexFinrank) {x : ExteriorAlgebra ℝ V}
     (hx : x ∈ ⋀[ℝ]^k V) :
     x ∈ (weightAlg V).eigenspace (-((J.complexFinrank - k : ℕ) : ℝ)) := by
@@ -273,11 +273,9 @@ omit hJ in
 theorem primitive_eq_top_of_lt_two {k : ℕ} (hk : k < 2) : J.primitive k = ⊤ := by
   refine Submodule.eq_top_iff'.mpr fun x ↦ mem_primitive_iff.mpr ?_
   -- The target `⋀ᵏ⁺²⁽ⁿ⁺¹⁻ᵏ⁾ V` has degree above `dim V = 2n`, so it is zero.
-  have : Subsingleton (⋀[ℝ]^(k + 2 * (J.complexFinrank + 1 - k)) V) := by
-    rw [← Module.finrank_zero_iff (R := ℝ), exteriorPower.finrank_eq,
-      J.finrank_real_eq_two_mul_complexFinrank]
-    exact Nat.choose_eq_zero_of_lt (by omega)
-  exact Subsingleton.elim _ _
+  apply exteriorPower.eq_zero_of_finrank_lt
+  rw [J.finrank_real_eq_two_mul_complexFinrank]
+  omega
 
 /-- **Primitive `k`-vectors are those killed by `Λ`.** For `k ≥ 2`, a `k`-vector `x` satisfies
 `L^(n+1-k) x = 0` exactly when `Λ x = 0`. -/
