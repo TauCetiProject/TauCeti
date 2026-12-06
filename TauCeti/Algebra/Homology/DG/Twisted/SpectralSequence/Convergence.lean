@@ -65,6 +65,12 @@ twisted complexes of the system have index greater than a common bound `a`.
   (`TauCeti.ContinuationSystem.isZero_colimit_indexAbutmentFiltrationFunctor`), and exhaustive,
   each twisted complex having finitely many generators
   (`TauCeti.ContinuationSystem.iSup_range_colimMap_indexAbutmentFiltrationι`).
+* The inclusions `F_q H^n ⟶ F_{q+1} H^n` and the projections onto the graded pieces form a short
+  exact sequence of functors on `ι`
+  (`TauCeti.ContinuationSystem.shortExact_indexAbutmentGradedShortComplex`). When colimits of
+  shape `ι` are exact, its direct limit is short exact
+  (`TauCeti.ContinuationSystem.shortExact_map_colim_indexAbutmentGradedShortComplex`), so the
+  direct limits `colim F_q H^n` increase with `q`.
 
 For a system of Floer complexes of Hamiltonians of increasing slopes with coefficients in a DG local
 system, the direct limit of the cohomologies of the stages is symplectic homology with DG
@@ -91,6 +97,8 @@ colimit of the graded pieces both vanish, while the direct limit does not
   `TauCeti.ContinuationSystem.indexAbutmentFiltrationMap`, the embeddings
   `TauCeti.ContinuationSystem.indexAbutmentFiltrationι` into the cohomology and the projections
   `TauCeti.ContinuationSystem.indexAbutmentGradedπ` onto the graded pieces.
+* `TauCeti.ContinuationSystem.indexAbutmentGradedShortComplex`: the short complex
+  `F_q H^n ⟶ F_{q+1} H^n ⟶ F_{q+1} H^n / F_q H^n` of functors on `ι`.
 * `TauCeti.ContinuationSystem.cokernelColimMapAbutmentGradedCocone`: the graded piece
   `colim F_{q+1} H^n / colim F_q H^n` of the filtration of the direct limit, as a cocone over the
   graded pieces of the stages.
@@ -111,6 +119,9 @@ colimit of the graded pieces both vanish, while the direct limit does not
 * `TauCeti.ContinuationSystem.isZero_colimit_indexAbutmentFiltrationFunctor`,
   `TauCeti.ContinuationSystem.iSup_range_colimMap_indexAbutmentFiltrationι`: the filtration of the
   direct limit is bounded below and exhaustive.
+* `TauCeti.ContinuationSystem.shortExact_map_colim_indexAbutmentGradedShortComplex`: the direct
+  limit of the short exact sequences `F_q H^n ⟶ F_{q+1} H^n ⟶ F_{q+1} H^n / F_q H^n` is short
+  exact when colimits of shape `ι` are exact.
 
 ## References
 
@@ -161,6 +172,25 @@ theorem indexSpectralSequenceMap_hom_f_comp_pageXIsoGraded_hom
     TwistingCocycle.indexSpectralSequencePageXIsoGraded_eq]
   exact CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality _ _ _ _
     (ν.indexFiltrationMap hM hν) r hr pq _ _ _ _ _ _
+
+/-- **Continuation maps restrict to the pieces of the filtrations of the cohomology.** For a
+continuation cocycle `ν` with no entries strictly increasing the index, the map that `ν` induces on
+the pieces `F_q H^n` of the filtrations of the abutments, followed by the embedding of `F_q H^n`
+into the cohomology `H^n` of the twisted complex, is the embedding followed by the map `H^n(ν)`
+that the continuation map induces on cohomology. -/
+@[reassoc]
+theorem opcyclesMapOfHom_indexFiltrationMap_comp_abutmentFiltrationι
+    (ν : ContinuationCocycle mP mQ) (hν : ∀ x y, ind x < indQ y → ν.ν x y = 0) (q n : ℤ) :
+    opcyclesMapOfHom (CochainComplex.spectralObjectMap (ν.indexFiltrationMap hM hν))
+        (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (le_top : (q : EInt) ≤ ⊤)) n ≫
+      (CochainComplex.spectralObject (mQ.twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationι
+        q n ≫ (CochainComplex.filtrationAbutmentIso _ _ n).hom =
+    ((CochainComplex.spectralObject (mP.twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationι
+        q n ≫ (CochainComplex.filtrationAbutmentIso _ _ n).hom) ≫
+      HomologicalComplex.homologyMap (ν.continuationHom hM) n := by
+  rw [abutmentFiltrationι_naturality_assoc, indexFiltrationMap_eq,
+    CochainComplex.spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom,
+    Category.assoc]
 
 end ContinuationCocycle
 
@@ -327,17 +357,9 @@ noncomputable def indexAbutmentFiltrationι (q n : ℤ) :
       ((S.m i).twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationι q n ≫
     (CochainComplex.filtrationAbutmentIso _ _ n).hom :
       _ ⟶ ((S.m i).twistedCochainComplex dM hM).homology n)
-  naturality i j g := by
-    have hf :=
-      CochainComplex.spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom
-      (hF := (S.m i).twistedIndexSubobject_mono hM) (hG := (S.m j).twistedIndexSubobject_mono hM)
-      ((S.ν (leOfHom g)).continuationHom hM)
-      ((S.ν (leOfHom g)).factors_twistedIndexSubobject hM
-        fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜) n
-    rw [← ContinuationCocycle.indexFiltrationMap_eq
-      (hν := fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜)] at hf
-    exact (abutmentFiltrationι_naturality_assoc _ q n _).trans
-      ((congrArg (_ ≫ ·) hf).trans (Category.assoc _ _ _).symm)
+  naturality _ _ g :=
+    (S.ν (leOfHom g)).opcyclesMapOfHom_indexFiltrationMap_comp_abutmentFiltrationι hM
+      (fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜) q n
 
 /-- The components of `indexAbutmentFiltrationι` are the embeddings `F_q H^n ⟶ H^n`, read in the
 cohomology of the twisted complexes. -/
@@ -394,6 +416,28 @@ instance (q n : ℤ) : Epi (S.indexAbutmentGradedπ hM h𝒜 q n) :=
 theorem indexAbutmentFiltrationMap_comp_indexAbutmentGradedπ (q n : ℤ) :
     S.indexAbutmentFiltrationMap hM h𝒜 q n ≫ S.indexAbutmentGradedπ hM h𝒜 q n = 0 :=
   NatTrans.ext (funext fun _ ↦ cokernel.condition _)
+
+/-- The short complex `F_q H^n ⟶ F_{q+1} H^n ⟶ F_{q+1} H^n / F_q H^n` of functors on `ι`. The body
+is exposed because its projection lemmas, generated by `simps`, identify its objects and arrows with
+the named functors and natural maps by unfolding it. -/
+@[expose, simps]
+noncomputable def indexAbutmentGradedShortComplex (q n : ℤ) :
+    ShortComplex (ι ⥤ ModuleCat.{max uP uM} R) :=
+  ShortComplex.mk _ _ (S.indexAbutmentFiltrationMap_comp_indexAbutmentGradedπ hM h𝒜 q n)
+
+/-- The short complex `F_q H^n ⟶ F_{q+1} H^n ⟶ F_{q+1} H^n / F_q H^n` of functors on `ι` is short
+exact, since it is so at every `i`. -/
+theorem shortExact_indexAbutmentGradedShortComplex (q n : ℤ) :
+    (S.indexAbutmentGradedShortComplex hM h𝒜 q n).ShortExact where
+  exact := (ShortComplex.exact_iff_evaluation _).2 fun i ↦
+    ShortComplex.exact_cokernel ((S.indexAbutmentFiltrationMap hM h𝒜 q n).app i)
+  -- Instance search does not see through the components of the inclusions, so their monomorphism
+  -- instances are given at the unfolded type.
+  mono_f :=
+    have (i : ι) : Mono ((S.indexAbutmentFiltrationMap hM h𝒜 q n).app i) :=
+      inferInstanceAs (Mono (abutmentFiltrationMap _ q n))
+    NatTrans.mono_of_mono_app (S.indexAbutmentFiltrationMap hM h𝒜 q n)
+  epi_g := inferInstanceAs (Epi (S.indexAbutmentGradedπ hM h𝒜 q n))
 
 variable (hℳ : ∀ k, 0 < k → ℳ k = ⊥) {a : ℤ} (ha : ∀ i x, a < S.ind i x)
 
@@ -673,6 +717,19 @@ the direct limit of the pieces `F_q H^n` embeds into the direct limit of the coh
 system: the direct limits of the pieces form a filtration of the direct limit by subobjects. -/
 instance (q n : ℤ) : Mono (colimMap (S.indexAbutmentFiltrationι hM h𝒜 q n)) :=
   by rw [← colim_map]; infer_instance
+
+/-- Since colimits of shape `ι` are exact, the direct limit of the short exact sequences
+`F_q H^n ⟶ F_{q+1} H^n ⟶ F_{q+1} H^n / F_q H^n` is short exact. -/
+theorem shortExact_map_colim_indexAbutmentGradedShortComplex (q n : ℤ) :
+    ((S.indexAbutmentGradedShortComplex hM h𝒜 q n).map colim).ShortExact := by
+  have : PreservesFiniteLimits (colim : (ι ⥤ ModuleCat.{max uP uM} R) ⥤ _) :=
+    HasExactColimitsOfShape.preservesFiniteLimits
+  exact (S.shortExact_indexAbutmentGradedShortComplex hM h𝒜 q n).map_of_exact colim
+
+/-- The pieces `colim F_q H^n` of the filtration of the direct limit of the cohomology increase
+with `q`. -/
+instance (q n : ℤ) : Mono (colimMap (S.indexAbutmentFiltrationMap hM h𝒜 q n)) :=
+  (S.shortExact_map_colim_indexAbutmentGradedShortComplex hM h𝒜 q n).mono_f
 
 /-- **Convergence of the colimit spectral sequence to the direct limit** (BDHO, Theorem 3.49(ii),
 under chain-level bounds stronger than its condition (A)). Suppose that the coefficients are
