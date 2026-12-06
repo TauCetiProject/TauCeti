@@ -13,6 +13,7 @@ import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
 import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.LowerBound
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
 # Classical symbols with positive principal symbol are parameter-elliptic
@@ -34,7 +35,8 @@ from a compact set `K ⊆ U` to obtain such a symbol.
   symbol `χ₀(x) σ(a)(x, ξ)` with the model `(1 - χ₀(x)) ‖ξ‖ ^ d` at high frequencies, for a cutoff
   `χ₀` equal to `1` near `K` and supported in `U`, and replaces both by the Japanese bracket
   `⟨ξ⟩ ^ d` at low frequencies. Its values are self-adjoint with
-  `c ⟨ξ⟩ ^ d ‖v‖² ≤ re ⟪p(x, ξ) v, v⟫` everywhere, so it is parameter-elliptic on sectors
+  `κ ⟨ξ⟩ ^ d ‖v‖² ≤ re ⟪p(x, ξ) v, v⟫` everywhere, for `κ = min μ 1 · 2 ^ (-|d| / 2) > 0`, so it
+  is parameter-elliptic on sectors
   (`TauCeti.Symbol.isParameterElliptic_of_isSelfAdjoint`).
 * **Large spectral parameters**
   (`TauCeti.ClassicalSymbol.exists_isParameterElliptic_inter_ball_eq`). The symbol `p + q`
@@ -76,16 +78,6 @@ namespace ClassicalSymbol
 variable {n : ℕ} {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   {d : ℝ}
 
-omit [CompleteSpace V] in
-/-- The real part of `⟪(c • T + b • 1) v, v⟫` for real `c` and `b`. -/
-private theorem re_inner_ofReal_smul_add_ofReal_smul_id (T : V →L[ℂ] V) (c b : ℝ) (v : V) :
-    RCLike.re ⟪((c : ℂ) • T + (b : ℂ) • ContinuousLinearMap.id ℂ V) v, v⟫_ℂ =
-      c * RCLike.re ⟪T v, v⟫_ℂ + b * ‖v‖ ^ 2 := by
-  simp only [add_apply, FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
-    inner_add_left, inner_smul_left, Complex.conj_ofReal, map_add]
-  rw [← inner_self_eq_norm_sq (𝕜 := ℂ)]
-  simp [RCLike.re_to_complex]
-
 /-- **The homogeneous blend.** For a cutoff `χ₀` with values in `[0, 1]` supported in an open set
 `U` over which the homogeneous symbol `h` of degree `d` is self-adjoint with
 `μ ‖ξ‖ ^ d ‖v‖² ≤ re ⟪h(x, ξ) v, v⟫`, the blend `χ₀(x) h(x, ξ) + (1 - χ₀(x)) ‖ξ‖ ^ d` is a
@@ -105,7 +97,7 @@ private theorem exists_homogeneousSymbol_blend
       ∀ x, χ₀ x = 1 → ∀ ξ, g.coefficient (x, ξ) = h.coefficient (x, ξ) := by
   set f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] V := fun p ↦
     (χ₀ p.1 : ℂ) • h.coefficient p + (((1 - χ₀ p.1) * ‖p.2‖ ^ d : ℝ) : ℂ) •
-      ContinuousLinearMap.id ℂ V with hf
+      (1 : V →L[ℂ] V) with hf
   have hfs : ContDiffOn ℝ ∞ f {p | p.2 ≠ 0} := by
     have hχ : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n ↦ (χ₀ p.1 : ℂ) :=
       Complex.ofRealCLM.contDiff.comp (hχ₀.comp contDiff_fst)
@@ -133,7 +125,7 @@ private theorem exists_homogeneousSymbol_blend
     · simp [hx]
     · exact IsSelfAdjoint.smul (Complex.conj_ofReal _) (hsa x (hχ₀U x hx) ξ hξ)
   · rw [HomogeneousSymbol.coefficient_mk'_of_ne_zero _ _ _ hξ, hf,
-      re_inner_ofReal_smul_add_ofReal_smul_id]
+      ContinuousLinearMap.re_inner_ofReal_smul_add_ofReal_smul_one]
     dsimp only
     obtain ⟨h0, h1⟩ := hχ₀01 x
     have hX : 0 ≤ ‖ξ‖ ^ d * ‖v‖ ^ 2 := by positivity
@@ -181,7 +173,7 @@ private theorem le_blend {μ t s A : ℝ} (hμ0 : 0 ≤ μ) (hμ1 : μ ≤ 1) (h
 values are self-adjoint with `μ ‖ξ‖ ^ d ‖v‖² ≤ re ⟪g(x, ξ) v, v⟫`, `0 < μ ≤ 1`, and a frequency
 cutoff `χ`, the function `χ(ξ) g(x, ξ) + (1 - χ(ξ)) ⟨ξ⟩ ^ d` is a symbol of order `d`,
 homogeneous above the radius `2`, with self-adjoint values and
-`μ 2 ^ (-d / 2) ⟨ξ⟩ ^ d ‖v‖² ≤ re ⟪p(x, ξ) v, v⟫` everywhere. -/
+`μ 2 ^ (-|d| / 2) ⟨ξ⟩ ^ d ‖v‖² ≤ re ⟪p(x, ξ) v, v⟫` everywhere. -/
 private theorem exists_symbol_model
     (g : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V V d)
     (χ : FrequencyCutoff (CoordinateSpace n)) (hgsa : ∀ x ξ, IsSelfAdjoint (g.coefficient (x, ξ)))
@@ -189,13 +181,13 @@ private theorem exists_symbol_model
     (hgpos : ∀ x ξ, ξ ≠ 0 → ∀ v, μ * ‖ξ‖ ^ d * ‖v‖ ^ 2 ≤ RCLike.re ⟪g.coefficient (x, ξ) v, v⟫_ℂ) :
     ∃ p : Symbol n V V d,
       (∀ x ξ, p.coefficient (x, ξ) = (χ ξ : ℂ) • g.coefficient (x, ξ) +
-        (((1 - χ ξ) * (1 + ‖ξ‖ ^ 2) ^ (d / 2) : ℝ) : ℂ) • ContinuousLinearMap.id ℂ V) ∧
+        (((1 - χ ξ) * (1 + ‖ξ‖ ^ 2) ^ (d / 2) : ℝ) : ℂ) • (1 : V →L[ℂ] V)) ∧
       p.IsHomogeneousAbove d 2 ∧ (∀ x ξ, IsSelfAdjoint (p.coefficient (x, ξ))) ∧
       ∀ x ξ v, μ * (2 ^ (|d| / 2))⁻¹ * (1 + ‖ξ‖ ^ 2) ^ (d / 2) * ‖v‖ ^ 2 ≤
         RCLike.re ⟪p.coefficient (x, ξ) v, v⟫_ℂ := by
   set f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] V := fun q ↦
     (χ q.2 : ℂ) • g.coefficient q +
-      (((1 - χ q.2) * (1 + ‖q.2‖ ^ 2) ^ (d / 2) : ℝ) : ℂ) • ContinuousLinearMap.id ℂ V with hf
+      (((1 - χ q.2) * (1 + ‖q.2‖ ^ 2) ^ (d / 2) : ℝ) : ℂ) • (1 : V →L[ℂ] V) with hf
   have hfc : ContDiff ℝ ∞ f := by
     have hA : ContDiff ℝ ∞ fun q : CoordinateSpace n × CoordinateSpace n ↦
         (χ q.2 : ℂ) • g.coefficient q := by
@@ -220,7 +212,7 @@ private theorem exists_symbol_model
   · rw [hp]
     exact (IsSelfAdjoint.smul (Complex.conj_ofReal _) (hgsa x ξ)).add
       (IsSelfAdjoint.smul (Complex.conj_ofReal _) (IsSelfAdjoint.one _))
-  · rw [hp, hf, re_inner_ofReal_smul_add_ofReal_smul_id]
+  · rw [hp, hf, ContinuousLinearMap.re_inner_ofReal_smul_add_ofReal_smul_one]
     have hξ1 : χ ξ ≠ 0 → 1 ≤ ‖ξ‖ := fun hχ ↦ by
       by_contra h
       exact hχ (χ.apply_eq_zero_of_norm_le_one (not_le.1 h).le)
@@ -302,21 +294,6 @@ section Scalar
 
 open scoped ComplexOrder
 
-/-- An operator `T` on `ℂ` whose value `T 1` is real is self-adjoint, and
-`re ⟪T v, v⟫ = re (T 1) ‖v‖²`. -/
-private theorem isSelfAdjoint_and_re_inner_eq_of_im_eq_zero {T : ℂ →L[ℂ] ℂ} (hT : (T 1).im = 0) :
-    IsSelfAdjoint T ∧ ∀ v, RCLike.re ⟪T v, v⟫_ℂ = (T 1).re * ‖v‖ ^ 2 := by
-  obtain ⟨c, hc1⟩ : ∃ c, T 1 = c := ⟨_, rfl⟩
-  have hTv : ∀ v, T v = v * c := fun v ↦ by simpa [hc1] using T.map_smul v 1
-  rw [hc1] at hT ⊢
-  have hc : (starRingEnd ℂ) c = c := Complex.conj_eq_iff_im.2 hT
-  refine ⟨ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 fun x y ↦ ?_, fun v ↦ ?_⟩
-  · simp only [ContinuousLinearMap.coe_coe, hTv, RCLike.inner_apply, map_mul, hc]
-    ring
-  · rw [hTv, ← Complex.re_add_im c, hT, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-    simp [RCLike.inner_apply]
-    ring
-
 /-- **Scalar classical symbols with positive principal symbol are parameter-elliptic for large
 spectral parameters.** Let `a` be a scalar classical symbol of order `d` whose principal
 symbol is a positive real number at every nonzero frequency over an open set `U`, and `K ⊆ U`
@@ -336,9 +313,9 @@ theorem exists_isParameterElliptic_inter_ball_eq_of_pos (a : ClassicalSymbol n �
   have him : ∀ x ∈ U ∩ U', ∀ ξ, ξ ≠ 0 → (a.principal.coefficient (x, ξ) 1).im = 0 :=
     fun x hx ξ hξ ↦ (Complex.pos_iff.1 (hpos x hx.1 ξ hξ)).2.symm
   refine a.exists_isParameterElliptic_inter_ball_eq hK (hU.inter hU') (subset_inter hKU hKU')
-    (fun x hx ξ hξ ↦ (isSelfAdjoint_and_re_inner_eq_of_im_eq_zero (him x hx ξ hξ)).1) hμ
+    (fun x hx ξ hξ ↦ ContinuousLinearMap.isSelfAdjoint_of_im_apply_one_eq_zero (him x hx ξ hξ)) hμ
     (fun x hx ξ hξ v ↦ ?_) hc hR
-  rw [(isSelfAdjoint_and_re_inner_eq_of_im_eq_zero (him x hx ξ hξ)).2 v]
+  rw [ContinuousLinearMap.re_inner_apply_self_eq_re_apply_one_mul]
   have h := hμU' x hx.2 ξ hξ
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
     ContinuousLinearMap.apply_apply, Complex.reCLM_apply] at h

@@ -126,19 +126,6 @@ private theorem exists_isParameterElliptic_eq_chartSymbol
     isOpen_interior hKU (fun y hy η hη ↦ coefficient_principal_pos_of_classicalPrincipalSymbol_pos
       hP he ha (ψ₁.tsupport_subset (hUψ₁ y hy)) (hψ₁θ y (hUψ₁ y hy)) (hpos y (hUψ₁ y hy)) hη) hc hR
 
-/-- The symbol `1 - r p`, of order `max 0 d`, and its quantization `w ↦ w - r Op(p) w`. -/
-private theorem exists_coefficient_eq_one_sub_smul (p : Symbol n ℂ ℂ d) (r : ℂ) :
-    ∃ b : Symbol n ℂ ℂ (max 0 d), b.coefficient = (fun q ↦ 1 - r • p.coefficient q) ∧
-      ∀ (w : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
-        quantizeSchwartzValue b.coefficient w y =
-          w y - r • quantizeSchwartzValue p.coefficient w y := by
-  refine ⟨Symbol.inclusion (le_max_left 0 d) (Symbol.const (1 : ℂ →L[ℂ] ℂ)) -
-    r • Symbol.inclusion (le_max_right 0 d) p,
-    funext fun q ↦ by simp [Symbol.coefficient_inclusion, Symbol.coefficient_const], fun w y ↦ ?_⟩
-  rw [Symbol.coefficient_sub, Symbol.quantizeSchwartzValue_coefficient_sub, Symbol.coefficient_smul,
-    quantizeSchwartzValue_smul_left]
-  simp [Symbol.coefficient_inclusion]
-
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **A local parametrix identity, read on `M`.** Let `p` agree with the chart symbol `a` of `P`
 over the support of `ψ`, where `θ = 1`, and let `B` be a symbol vanishing at the positions where
@@ -178,7 +165,7 @@ private theorem smul_sub_smul_complexCutoffPullback_apply_eq
   set w : 𝓢(CoordinateSpace n, ℂ) := hwc.toSchwartzMap (Symbol.contDiff_quantizeSchwartzValue B uφ)
   have hw : ⇑w = quantizeSchwartzValue B.coefficient uφ :=
     funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-  obtain ⟨b, hb, hOpb⟩ := exists_coefficient_eq_one_sub_smul p r
+  obtain ⟨b, hb, hOpb⟩ := p.exists_coefficient_eq_one_sub_smul r
   have hψuφ : (ψ y : ℂ) • uφ y = uφ y := by
     rw [OpenPartialHomeomorph.cutoffPushforwardSchwartz_apply]
     by_cases hφy : φ y = 0
@@ -271,8 +258,9 @@ theorem exists_isParameterElliptic_rightNormalizedResolventParametrix_sub_smul_e
     exact one_ne_zero
   obtain ⟨r₀, hr₀, p, hp, hpa⟩ :=
     exists_isParameterElliptic_eq_chartSymbol hP he hψψ₁ hψ₁θ hpos ha hc hR
-  set R' : Opens ℂ := R ⊓ ⟨Metric.ball 0 r₀, Metric.isOpen_ball⟩
-  have hp' : p.IsParameterElliptic R' := hp
+  set R' : Opens ℂ := R ⊓ ⟨Metric.ball 0 r₀, Metric.isOpen_ball⟩ with hR'
+  have hp' : p.IsParameterElliptic R' := by
+    rwa [hR', Opens.coe_inf, Opens.coe_mk]
   -- The local parametrix identity of the weakly parametric calculus, read on `M`.
   obtain ⟨τ, hτs, hτ⟩ :=
     WeakParameterSymbol.exists_norm_quantizeSobolev_le_and_rightNormalizedResolventParametrix_eq_add
