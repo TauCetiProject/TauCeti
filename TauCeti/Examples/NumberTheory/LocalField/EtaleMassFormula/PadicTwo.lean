@@ -24,8 +24,9 @@ the explicit quadratic extensions of `ℚ_2`, independently of the general mass 
   Only `ℚ_4` has residue degree `2`.
 * Sorted by residue degree `f`, they are counted by Krasner's `∑_{f e = 2} #σ_{K_f}(e)`
   (`TauCeti.encard_setOf_finrank_eq_sum_divisors`,
-  `TauCeti.encard_setOf_finrank_eq_mul_and_inertiaDegree_eq`): six totally ramified fields over
-  `ℚ_2` and the single member `ℚ_4` of `σ_{ℚ_4}(1)`.
+  `TauCeti.encard_setOf_finrank_eq_mul_and_inertiaDegree_eq`,
+  `TauCeti.encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension`): six totally
+  ramified fields over `ℚ_2` and the single member `ℚ_4` of `σ_{ℚ_4}(1)`.
 * Their discriminant weights sum to `1 + 2 · 2⁻² + 4 · 2⁻³ = 2`: `ℚ_4` has `d = 0`, and a
   ramified quadratic field has `d = c + 1`, where the wild exponents `c` are those of
   `TauCeti.tsum_one_div_pow_wildExponent_two_padicTwo`
@@ -111,16 +112,9 @@ example : {L : IntermediateField ℚ_[2] (SeparableClosure ℚ_[2]) |
   have : IsUnramified ℚ_[2] ℚ_[2] := isUnramified_of_finrank_eq_one (Module.finrank_self ℚ_[2])
   have h₁ := encard_setOf_finrank_eq_mul_and_inertiaDegree_eq (K := ℚ_[2]) ℚ_[2] 2
   rw [Module.finrank_self, one_mul, encard_totallyRamifiedOfDegree_two_padicTwo] at h₁
-  -- The unramified quadratic extension `K_2`, with its canonical local-field structure.
-  set U := unramifiedExtension ℚ_[2] (SeparableClosure ℚ_[2]) 2
-  let _ := finiteIntermediateFieldValuativeRel ℚ_[2] (SeparableClosure ℚ_[2]) U
-  let _ := finiteIntermediateFieldTopology ℚ_[2] (SeparableClosure ℚ_[2]) U
-  have := finiteIntermediateField_isNonarchimedeanLocalField ℚ_[2] (SeparableClosure ℚ_[2]) U
-  have := finiteIntermediateField_valuativeExtension ℚ_[2] (SeparableClosure ℚ_[2]) U
-  have : IsUnramified ℚ_[2] U := isUnramified_unramifiedExtension
-  have h₂ := encard_setOf_finrank_eq_mul_and_inertiaDegree_eq (K := ℚ_[2]) U 1
-  rw [finrank_unramifiedExtension two_ne_zero, mul_one, totallyRamifiedOfDegree_one,
-    Set.encard_singleton] at h₂
+  have h₂ := encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension (K := ℚ_[2])
+    two_ne_zero 1
+  simp only [mul_one, totallyRamifiedOfDegree_one, Set.encard_singleton] at h₂
   rw [encard_setOf_finrank_eq_sum_divisors two_ne_zero, Nat.Prime.divisors Nat.prime_two,
     Finset.sum_pair (by decide), h₁, h₂]
   norm_num

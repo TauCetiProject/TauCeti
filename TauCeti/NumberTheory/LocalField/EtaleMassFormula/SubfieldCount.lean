@@ -52,6 +52,8 @@ degree `f` are as many as the members of `σ_F(e)` for any unramified extension 
 * `TauCeti.encard_setOf_finrank_eq_mul_and_inertiaDegree_eq`: for `F / K` unramified of degree
   `f`, the subextensions of degree `f * e` and residue degree `f` are as many as the members of
   `σ_F(e)`.
+  `TauCeti.encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension` is the case
+  `F = K_f`, with its canonical local-field structure.
 * `TauCeti.encard_setOf_finrank_eq_sum_divisors` and
   `TauCeti.encard_setOf_finrank_eq_sum_encard_totallyRamifiedOfDegree`: for `n ≥ 1`, the
   subextensions of degree `n` are counted by residue degree, `∑_{f e = n} #σ_{K_f}(e)`.
@@ -347,6 +349,31 @@ theorem encard_setOf_finrank_eq_mul_and_inertiaDegree_eq (F : Type*) [Field F] [
   rintro h ⟨_, x, rfl⟩
   exact h x
 
+/-- **Subextensions of given degree and residue degree, counted over `K_f`.** For `f ≥ 1`, the
+subextensions of `SeparableClosure K` of degree `f * e` and residue degree `f` over `K` are as many
+as the members of `σ_{K_f}(e)`, where `K_f` is the unramified extension of `K` of degree `f` inside
+`SeparableClosure K`, with its canonical local-field structure. The count is in `ℕ∞`, so it also
+covers the infinite case. -/
+theorem encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension {f : ℕ} (hf : f ≠ 0)
+    (e : ℕ) :
+    {L : IntermediateField K (SeparableClosure K) |
+        Module.finrank K L = f * e ∧ L.inertiaDegree = f}.encard =
+      letI := finiteIntermediateFieldValuativeRel K (SeparableClosure K)
+        (unramifiedExtension K (SeparableClosure K) f)
+      letI := finiteIntermediateFieldTopology K (SeparableClosure K)
+        (unramifiedExtension K (SeparableClosure K) f)
+      haveI := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K)
+        (unramifiedExtension K (SeparableClosure K) f)
+      (totallyRamifiedOfDegree (unramifiedExtension K (SeparableClosure K) f) e).encard := by
+  set U := unramifiedExtension K (SeparableClosure K) f
+  let _ := finiteIntermediateFieldValuativeRel K (SeparableClosure K) U
+  let _ := finiteIntermediateFieldTopology K (SeparableClosure K) U
+  have := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K) U
+  have := finiteIntermediateField_valuativeExtension K (SeparableClosure K) U
+  have : IsUnramified K U := isUnramified_unramifiedExtension
+  have h := encard_setOf_finrank_eq_mul_and_inertiaDegree_eq (K := K) U e
+  rwa [finrank_unramifiedExtension hf] at h
+
 /-- **Finitely many subextensions of a given degree and residue degree**: for `f ≥ 1` and `e`
 nonzero in `K`, `SeparableClosure K` has only finitely many subextensions of degree `f * e` and
 residue degree `f`. They are the totally ramified extensions of degree `e` of the unramified
@@ -358,17 +385,14 @@ theorem finite_setOf_finrank_eq_and_inertiaDegree_eq {f e : ℕ} (hf : f ≠ 0) 
   let _ := finiteIntermediateFieldValuativeRel K (SeparableClosure K) U
   let _ := finiteIntermediateFieldTopology K (SeparableClosure K) U
   have := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K) U
-  have := finiteIntermediateField_valuativeExtension K (SeparableClosure K) U
-  have : IsUnramified K U := isUnramified_unramifiedExtension
-  have hUr : Module.finrank K U = f := finrank_unramifiedExtension hf
   have heU : (e : U) ≠ 0 := by
     rwa [← map_natCast (algebraMap K U), map_ne_zero]
   have hfin : (totallyRamifiedOfDegree U e).Finite :=
     (tsum_one_div_natCard_residueField_pow_wildExponent_ne_top_iff_finite heU).1
       (by rw [tsum_one_div_natCard_residueField_pow_wildExponent]; exact ENNReal.natCast_ne_top e)
-  have h := encard_setOf_finrank_eq_mul_and_inertiaDegree_eq (K := K) U e
-  rw [hUr] at h
-  exact Set.encard_ne_top_iff.1 (h ▸ hfin.encard_lt_top.ne)
+  exact Set.encard_ne_top_iff.1 <|
+    encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension (K := K) hf e ▸
+      hfin.encard_lt_top.ne
 
 /-- **Subextensions of given degree, sorted by residue degree.** For `n ≥ 1`, the number of
 subextensions of `SeparableClosure K` of degree `n` is the sum, over the divisors `f` of `n`, of the
@@ -411,15 +435,8 @@ theorem encard_setOf_finrank_eq_sum_encard_totallyRamifiedOfDegree {n : ℕ} (hn
           (n / f)).encard := by
   rw [encard_setOf_finrank_eq_sum_divisors hn]
   refine Finset.sum_congr rfl fun f hf ↦ ?_
-  set U := unramifiedExtension K (SeparableClosure K) f
-  let _ := finiteIntermediateFieldValuativeRel K (SeparableClosure K) U
-  let _ := finiteIntermediateFieldTopology K (SeparableClosure K) U
-  have := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K) U
-  have := finiteIntermediateField_valuativeExtension K (SeparableClosure K) U
-  have : IsUnramified K U := isUnramified_unramifiedExtension
-  have hUr : Module.finrank K U = f :=
-    finrank_unramifiedExtension (Nat.pos_of_mem_divisors hf).ne'
-  have h := encard_setOf_finrank_eq_mul_and_inertiaDegree_eq (K := K) U (n / f)
-  rwa [hUr, Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hf)] at h
+  have h := encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension (K := K)
+    (Nat.pos_of_mem_divisors hf).ne' (n / f)
+  rwa [Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hf)] at h
 
 end TauCeti
