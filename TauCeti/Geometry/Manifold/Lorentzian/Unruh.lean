@@ -80,7 +80,6 @@ variable {a τ : ℝ}
 
 lemma hasDerivAt_time (ha : a ≠ 0) (τ : ℝ) : HasDerivAt (time a) (Real.cosh (a * τ)) τ := by
   have h := (HasDerivAt.sinh ((hasDerivAt_id τ).const_mul a)).div_const a
-  show HasDerivAt (fun s => Real.sinh (a * s) / a) _ τ
   convert h using 1
   simp only [id]
   field_simp
@@ -88,7 +87,6 @@ lemma hasDerivAt_time (ha : a ≠ 0) (τ : ℝ) : HasDerivAt (time a) (Real.cosh
 
 lemma hasDerivAt_space (ha : a ≠ 0) (τ : ℝ) : HasDerivAt (space a) (Real.sinh (a * τ)) τ := by
   have h := (HasDerivAt.cosh ((hasDerivAt_id τ).const_mul a)).div_const a
-  show HasDerivAt (fun s => Real.cosh (a * s) / a) _ τ
   convert h using 1
   simp only [id]
   field_simp
