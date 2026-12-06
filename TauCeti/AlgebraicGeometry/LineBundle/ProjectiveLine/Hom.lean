@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Cohomology
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
+import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 import TauCeti.AlgebraicGeometry.LineBundle.Twisted.DualCohomology
 
 /-!
@@ -43,25 +44,20 @@ local notation "ℒ" => fun n : ℤ ↦
 on the projective line exactly when `deg A ≤ deg B`. -/
 theorem nontrivial_hom_iff_eulerDegree_le {A B : InvertibleSheaf (projectiveLine k)} :
     Nontrivial (A.obj ⟶ B.obj) ↔ A.eulerDegree k ≤ B.eulerDegree k := by
-  let L := InvertibleSheaf.tensorProduct B A.dual
-  have := finite_cohomology_zero k L.obj
-  let e := (cohomologyAddEquivOfIso (InvertibleSheaf.tensorProductObjIso B A.dual) 0).toEquiv.trans
-    (A.cohomologyZeroTensorDualEquivHom B.obj).toEquiv
-  rw [← e.nontrivial_congr, ← Module.finrank_pos_iff (R := k), finrank_cohomology_zero,
-    InvertibleSheaf.eulerDegree_tensorProduct_dual]
-  omega
-
-/-- There is no nonzero morphism from a line bundle on the projective line to one of smaller
-degree. -/
-theorem subsingleton_hom_of_eulerDegree_lt {A B : InvertibleSheaf (projectiveLine k)}
-    (h : B.eulerDegree k < A.eulerDegree k) : Subsingleton (A.obj ⟶ B.obj) :=
-  not_nontrivial_iff_subsingleton.mp ((nontrivial_hom_iff_eulerDegree_le k).not.mpr h.not_ge)
-
-/-- There is a nonzero morphism from a line bundle on the projective line to any line bundle of
-at least the same degree. -/
-theorem nontrivial_hom_of_eulerDegree_le {A B : InvertibleSheaf (projectiveLine k)}
-    (h : A.eulerDegree k ≤ B.eulerDegree k) : Nontrivial (A.obj ⟶ B.obj) :=
-  (nontrivial_hom_iff_eulerDegree_le k).mpr h
+  constructor
+  · intro h
+    by_contra! hlt
+    exact (not_nontrivial_iff_subsingleton.mpr (InvertibleSheaf.subsingleton_hom_of_eulerDegree_lt
+      k hlt)) h
+  · intro h
+    let L := InvertibleSheaf.tensorProduct B A.dual
+    have := finite_cohomology_zero k L.obj
+    let e := (cohomologyAddEquivOfIso
+      (InvertibleSheaf.tensorProductObjIso B A.dual) 0).toEquiv.trans
+        (A.cohomologyZeroTensorDualEquivHom B.obj).toEquiv
+    rw [← e.nontrivial_congr, ← Module.finrank_pos_iff (R := k), finrank_cohomology_zero,
+      InvertibleSheaf.eulerDegree_tensorProduct, InvertibleSheaf.eulerDegree_dual]
+    omega
 
 /-- There is a nonzero morphism `𝒪(m) ⟶ 𝒪(n)` of twisting sheaves on the projective line exactly
 when `m ≤ n`. -/
@@ -78,10 +74,10 @@ theorem nontrivial_hom_biprod_twistingSheaf_iff {n a b : ℤ} :
   constructor
   · rintro ⟨f, g, hfg⟩
     by_contra! h
-    have := subsingleton_hom_of_eulerDegree_lt k (A := ℒ n) (B := ℒ a)
-      (by simpa only [eulerDegree_twistingSheaf] using h.1)
-    have := subsingleton_hom_of_eulerDegree_lt k (A := ℒ n) (B := ℒ b)
-      (by simpa only [eulerDegree_twistingSheaf] using h.2)
+    have := not_nontrivial_iff_subsingleton.mp ((nontrivial_hom_twistingSheaf_iff k).not.mpr
+      h.1.not_ge)
+    have := not_nontrivial_iff_subsingleton.mp ((nontrivial_hom_twistingSheaf_iff k).not.mpr
+      h.2.not_ge)
     exact hfg (biprod.hom_ext _ _ (Subsingleton.elim _ _) (Subsingleton.elim _ _))
   · rintro (ha | hb)
     · have := (nontrivial_hom_twistingSheaf_iff k).mpr ha

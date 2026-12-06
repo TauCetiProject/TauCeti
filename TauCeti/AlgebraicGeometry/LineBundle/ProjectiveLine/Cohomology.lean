@@ -86,7 +86,8 @@ theorem subsingleton_cohomology_one_tensor_dual {A B : InvertibleSheaf (projecti
     (subsingleton_cohomology_one_of_iso (Iso.refl _) (InvertibleSheaf.tensorProduct A B.dual) ?_)
   rw [Iso.refl_hom, InvertibleSheaf.eulerDegree_congr κ
     ((ObjectProperty.ι _).mapIso ((InvertibleSheaf.pullbackId _).app _)),
-    Functor.id_obj, InvertibleSheaf.eulerDegree_tensorProduct_dual]
+    Functor.id_obj]
+  simp only [InvertibleSheaf.eulerDegree_tensorProduct, InvertibleSheaf.eulerDegree_dual]
   omega
 
 end TauCeti.AlgebraicGeometry.projectiveLine

@@ -233,6 +233,11 @@ lemma tensorRightDualEquivalence_functor (L : InvertibleSheaf X) :
     (tensorRightDualEquivalence L).functor = tensorRight (dual L).obj :=
   (rfl)
 
+/-- Tensoring on the right by the dual of a line bundle is an equivalence. -/
+instance (L : InvertibleSheaf X) : (tensorRight L.dual.obj).IsEquivalence := by
+  rw [← tensorRightDualEquivalence_functor]
+  infer_instance
+
 /-- The inverse functor of `tensorRightDualEquivalence L` is tensoring on the right by `L.obj`. -/
 @[simp]
 lemma tensorRightDualEquivalence_inverse (L : InvertibleSheaf X) :
@@ -243,26 +248,46 @@ lemma tensorRightDualEquivalence_inverse (L : InvertibleSheaf X) :
 `𝒪_X ⟶ M ⊗ L^∨`, that is with global sections of the twist `M ⊗ L^∨`. -/
 def homEquivUnitHom (L : InvertibleSheaf X) (M : X.Modules) :
     (L.obj ⟶ M) ≃ (𝟙_ X.Modules ⟶ M ⊗ L.dual.obj) :=
-  have : (tensorRight L.dual.obj).IsEquivalence := by
-    rw [← tensorRightDualEquivalence_functor]
-    infer_instance
-  ((Functor.FullyFaithful.ofFullyFaithful (tensorRight L.dual.obj)).homEquiv).trans
-    (L.evaluationDualIso.homCongr (Iso.refl _))
+  curryHomEquiv'.trans ((Iso.refl _).homCongr (L.tensorDualIhomIso M).symm)
 
-/-- The morphism `𝒪_X ⟶ M ⊗ L^∨` attached to `f : L ⟶ M` is `f ⊗ L^∨` precomposed with the
-inverse of evaluation `L ⊗ L^∨ ≅ 𝒪_X`. -/
+/-- A morphism from a line bundle is curried and transported through the dual-tensor comparison. -/
 @[simp]
 lemma homEquivUnitHom_apply (L : InvertibleSheaf X) {M : X.Modules} (f : L.obj ⟶ M) :
-    L.homEquivUnitHom M f = L.evaluationDualIso.inv ≫ f ▷ L.dual.obj := by
-  simp only [homEquivUnitHom, Equiv.trans_apply, Iso.homCongr_apply, Iso.refl_hom,
-    Category.comp_id]
-  exact congrArg (L.evaluationDualIso.inv ≫ ·) (Functor.FullyFaithful.homEquiv_apply _ f)
+    L.homEquivUnitHom M f = curry' f ≫ (L.tensorDualIhomIso M).inv := by
+  simp [homEquivUnitHom]
+
+/-- A morphism into the dual twist is sent to the morphism from the line bundle obtained by
+tensoring with it and evaluating. -/
+lemma homEquivUnitHom_symm_apply (L : InvertibleSheaf X) {M : X.Modules}
+    (t : 𝟙_ X.Modules ⟶ M ⊗ L.dual.obj) :
+    (L.homEquivUnitHom M).symm t = (ρ_ L.obj).inv ≫ L.obj ◁ t ≫ L.tensorDualEvaluation M := by
+  simp [homEquivUnitHom, uncurry', uncurry_eq, tensorDualEvaluation_def, whiskerLeft_comp]
+
+/-- The inverse of `homEquivUnitHom` is natural in the target. -/
+lemma homEquivUnitHom_symm_comp (L : InvertibleSheaf X) {M N : X.Modules}
+    (t : 𝟙_ X.Modules ⟶ M ⊗ L.dual.obj) (g : M ⟶ N) :
+    (L.homEquivUnitHom N).symm (t ≫ g ▷ L.dual.obj) =
+      (L.homEquivUnitHom M).symm t ≫ g := by
+  have hnat : g ▷ L.dual.obj ≫ (L.tensorDualIhomIso N).hom =
+      (L.tensorDualIhomIso M).hom ≫ (ihom (C := X.Modules) L.obj).map g := by
+    simp only [tensorDualIhomIso_hom, Category.assoc,
+      BraidedCategory.braiding_naturality_left_assoc]
+    -- The dual and the internal Hom use definitionally equal presentations of the module sheaf.
+    erw [eqToHom_naturality_assoc (fun D : X.Modules ↦ D ◁ g) (dual_obj L),
+      Category.assoc (eqToHom (congrArg (· ⊗ M) (dual_obj L))),
+      (dualTensorIhom (C := X.Modules) L.obj).naturality g]
+    erw [eqToHom_refl, Category.id_comp, Category.assoc]
+  simp only [homEquivUnitHom, Equiv.symm_trans_apply, Iso.homCongr_symm, Iso.homCongr_apply,
+    Iso.symm_inv, Iso.refl_hom, Iso.symm_hom, Category.id_comp, curryHomEquiv'_symm_apply,
+    uncurry', Category.assoc, hnat]
+  rw [← Category.assoc t, uncurry_natural_right]
 
 /-- `homEquivUnitHom` is natural in the target. -/
 lemma homEquivUnitHom_comp (L : InvertibleSheaf X) {M N : X.Modules} (f : L.obj ⟶ M)
     (g : M ⟶ N) :
     L.homEquivUnitHom N (f ≫ g) = L.homEquivUnitHom M f ≫ g ▷ L.dual.obj := by
-  simp [comp_whiskerRight]
+  apply (L.homEquivUnitHom N).symm.injective
+  rw [Equiv.symm_apply_apply, homEquivUnitHom_symm_comp, Equiv.symm_apply_apply]
 
 /-- Twist a morphism `φ : L₁.obj ⟶ L₂.obj` of line bundles by `L₂.dual`, producing an
 `𝒪_X`-linear functional `(L₁ ⊗ L₂.dual).obj ⟶ 𝟙_ X.Modules`. -/

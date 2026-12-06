@@ -45,21 +45,16 @@ theorem surjective_comp_of_subsingleton_cohomology_tensor_dual {S : ShortComplex
     (h : Subsingleton (Cohomology (S.X₁ ⊗ L.dual.obj) 1)) :
     Function.Surjective (fun f : L.obj ⟶ S.X₂ ↦ f ≫ S.g) := by
   let F := tensorRight L.dual.obj
-  have : F.IsEquivalence := by
-    dsimp only [F]
-    rw [← InvertibleSheaf.tensorRightDualEquivalence_functor]
-    infer_instance
   have hS' : (S.map F).ShortExact := hS.map_of_exact F
   intro g
-  obtain ⟨v, hv⟩ := sections_surjective hS' h ((F.obj S.X₃).unitHomEquivTop
-    (L.homEquivUnitHom S.X₃ g))
-  let t : 𝟙_ X.Modules ⟶ S.X₂ ⊗ L.dual.obj := (F.obj S.X₂).unitHomEquivTop.symm v
-  have ht : t ≫ S.g ▷ L.dual.obj = L.homEquivUnitHom S.X₃ g :=
-    (F.obj S.X₃).unitHomEquivTop.injective ((unitHomEquivTop_comp _ t (F.map S.g)).trans
-      ((congrArg ((S.g ▷ L.dual.obj).app ⊤) ((F.obj S.X₂).unitHomEquivTop.apply_symm_apply v)).trans
-        hv))
-  refine ⟨(L.homEquivUnitHom S.X₂).symm t, (L.homEquivUnitHom S.X₃).injective ?_⟩
-  exact (InvertibleSheaf.homEquivUnitHom_comp L _ S.g).trans
-    ((congrArg (· ≫ S.g ▷ L.dual.obj) ((L.homEquivUnitHom S.X₂).apply_symm_apply t)).trans ht)
+  obtain ⟨t, ht⟩ := exists_unitHom_comp_eq_of_surjective_app_top (p := S.g ▷ L.dual.obj)
+    (sections_surjective hS' h) (L.homEquivUnitHom S.X₃ g)
+  refine ⟨(L.homEquivUnitHom S.X₂).symm t, ?_⟩
+  calc
+    _ = (L.homEquivUnitHom S.X₃).symm (t ≫ S.g ▷ L.dual.obj) :=
+      (L.homEquivUnitHom_symm_comp t S.g).symm
+    _ = (L.homEquivUnitHom S.X₃).symm (L.homEquivUnitHom S.X₃ g) :=
+      congrArg (L.homEquivUnitHom S.X₃).symm ht
+    _ = g := Equiv.symm_apply_apply _ _
 
 end CategoryTheory.ShortComplex.ShortExact

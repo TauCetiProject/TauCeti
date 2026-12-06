@@ -67,7 +67,7 @@ theorem eulerDegree_le_and_nonempty_splitting_of_maximal (hS : (ShortComplex.mk 
     by_contra! hlt
     let N : InvertibleSheaf (projectiveLine k) := ℒ (A.eulerDegree k + 1)
     have hN : N.eulerDegree k = A.eulerDegree k + 1 := eulerDegree_twistingSheaf k _
-    obtain ⟨g, hg⟩ := @exists_ne _ (nontrivial_hom_of_eulerDegree_le k (A := N) (B := B)
+    obtain ⟨g, hg⟩ := @exists_ne _ ((nontrivial_hom_iff_eulerDegree_le k (A := N) (B := B)).mpr
       (by omega)) 0
     obtain ⟨f, hf⟩ := hS.surjective_comp_of_subsingleton_cohomology_tensor_dual N
       (subsingleton_cohomology_one_tensor_dual k (by omega)) g
