@@ -52,6 +52,10 @@ isomorphism of determinant lines induced by `eΛ`. This covers
   `D₂'`: the extended operator written in two trivializations of the bundles over the domain and
   of the asymptotic kernels at the ends.
 
+The same holds for any isomorphisms of the kernels, cokernels and free directions which commute
+with the maps of the two exact sequences, whether or not they come from a commuting square of the
+operators (`ContinuousLinearMap.detLineCoprodTensorEquiv_congrKerCoker`).
+
 For a change of cutoff the transport is the identity on `det D₁ ⊗ det Λ`: if
 `(D₁.coprod D₂') ∘ shear L = D₁.coprod D₂` for the shear `(x, l) ↦ (x + L l, l)` along
 `L : Λ →L[𝕜] E`, transporting along the shear and then identifying `det (D₁.coprod D₂')` with
@@ -61,10 +65,6 @@ shears of `TauCeti.WeakDerivStep.coprod_endTailL_comp_cutoffChangeL_shearEquiv` 
 `TauCeti.WeakDerivStep.coprod_endTailL_comp_domainCutoffChangeL_shearEquiv`, this says that the
 determinant line `det D ⊗ det (ker A_e)` of a trajectory operator with free endpoint variables does
 not depend on the cutoffs extending them into the line.
-
-The same holds for any isomorphisms of the kernels, cokernels and free directions which commute
-with the maps of the two exact sequences, whether or not they come from a commuting square of the
-operators (`ContinuousLinearMap.detLineCoprodTensorEquiv_congrKerCoker`).
 
 When the free directions form a finite product `Λ = Π i, U i`, one factor for each end, an
 enumeration `e : Fin n ≃ κ` of the ends orders the determinant line of `Λ` as a tensor product
@@ -314,14 +314,13 @@ theorem detLineCongr_shearEquiv_trans_detLineCoprodTensorEquiv [IsTopologicalAdd
     (h : (D₁.coprod D₂').comp (L.shearEquiv : E × Λ →L[𝕜] E × Λ) = D₁.coprod D₂) :
     LinearMap.detLineCongr ((D₁.coprod D₂ : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F)
         L.shearEquiv.toLinearEquiv (LinearEquiv.refl 𝕜 F)
-        (by rw [LinearEquiv.refl_toLinearMap, LinearMap.id_comp, ← h]
-            exact (toLinearMap_comp (D₁.coprod D₂') (L.shearEquiv : E × Λ →L[𝕜] E × Λ)).symm) ≪≫ₗ
+        (by simp [← h]) ≪≫ₗ
       detLineCoprodTensorEquiv D₁ D₂' =
       detLineCoprodTensorEquiv D₁ D₂ := by
   refine LinearEquiv.ext fun t ↦ ?_
   rw [LinearEquiv.trans_apply, detLineCoprodTensorEquiv_detLineCongr _ (LinearEquiv.refl 𝕜 E)
-    (LinearEquiv.refl 𝕜 Λ) _ (fun x ↦ by simp) (fun p ↦ by simp), LinearMap.detLineCongr_refl,
-    LinearEquiv.detLineCongr_refl, TensorProduct.congr_refl_refl, LinearEquiv.refl_apply]
+    (LinearEquiv.refl 𝕜 Λ) _ (fun x ↦ by simp) (fun p ↦ by simp)]
+  simp
 
 end Naturality
 
@@ -435,9 +434,7 @@ theorem detLineCongr_shearEquiv_trans_detLineCoprodPiTensorEquiv [IsTopologicalA
     LinearMap.detLineCongr ((D₁.coprod D₃ : E × ((i : κ) → U i) →L[𝕜] F) :
           E × ((i : κ) → U i) →ₗ[𝕜] F)
         L.shearEquiv.toLinearEquiv (LinearEquiv.refl 𝕜 F)
-        (by rw [LinearEquiv.refl_toLinearMap, LinearMap.id_comp, ← h]
-            exact (toLinearMap_comp (D₁.coprod D₃')
-              (L.shearEquiv : E × ((i : κ) → U i) →L[𝕜] E × ((i : κ) → U i))).symm) ≪≫ₗ
+        (by simp [← h]) ≪≫ₗ
       detLineCoprodPiTensorEquiv D₁ D₃' e =
       detLineCoprodPiTensorEquiv D₁ D₃ e := by
   rw [detLineCoprodPiTensorEquiv, detLineCoprodPiTensorEquiv, ← LinearEquiv.trans_assoc,
