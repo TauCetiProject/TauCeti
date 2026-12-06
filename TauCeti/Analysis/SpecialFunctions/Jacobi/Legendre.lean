@@ -107,6 +107,14 @@ theorem shiftedLegendre_succ_succ (n : ℕ) :
   refine mul_left_cancel₀ hne ?_
   linear_combination hJ
 
+/-- Bonnet's recurrence for shifted Legendre polynomials evaluated in a commutative ring. -/
+theorem shiftedLegendre_eval₂_succ_succ {R : Type*} [CommRing R] (n : ℕ) (u : R) :
+    (n + 2 : R) * (shiftedLegendre (n + 2)).eval₂ (Int.castRingHom R) u =
+      (2 * n + 3) * (1 - 2 * u) * (shiftedLegendre (n + 1)).eval₂ (Int.castRingHom R) u -
+        (n + 1) * (shiftedLegendre n).eval₂ (Int.castRingHom R) u := by
+  have h := congrArg (eval₂RingHom (Int.castRingHom R) u) (shiftedLegendre_succ_succ n)
+  simpa using h
+
 end Polynomial
 
 namespace TauCeti
@@ -132,9 +140,7 @@ theorem shiftedLegendre_christoffelDarboux {R : Type*} [CommRing R] (n : ℕ) (u
     cases k with
     | zero => simp [shiftedLegendre_one]; ring
     | succ k =>
-      have h := congrArg (Polynomial.eval₂RingHom (Int.castRingHom R) z)
-        (Polynomial.shiftedLegendre_succ_succ k)
-      simp at h
+      have h := shiftedLegendre_eval₂_succ_succ k z
       simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, Nat.add_assoc]
       linear_combination h
   have h := christoffelDarboux_of_recurrence

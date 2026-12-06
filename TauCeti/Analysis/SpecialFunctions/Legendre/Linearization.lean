@@ -34,11 +34,14 @@ As in `TauCeti.Analysis.SpecialFunctions.Legendre.GeneratingFunction`, `Pₙ(z)`
 shifted Legendre polynomial `P*ₙ = Polynomial.shiftedLegendre n` at `(1 - z)/2`, written out in
 the statements; the theorem names use `legP` for it.
 
+Linearization reduces integrals of a product of two Legendre polynomials against a third
+function to finite sums of integrals involving one Legendre polynomial at a time.
+
 The proof is the classical induction on the smaller degree `n` with Bonnet's recurrence
 `(n + 2) Pₙ₊₂ = (2n + 3) z Pₙ₊₁ - (n + 1) Pₙ`: multiplying the expansion of `Pₘ Pₙ₊₁` by
 `(2n + 3) z` and using Bonnet's recurrence once more on each term, the claim reduces to a
-three-term recurrence of the coefficients in the gap indices `m - r`, `n - r`, `r`, which is an
-identity between central binomial coefficients.
+recurrence expressing one coefficient in terms of three others in the gap indices
+`m - r`, `n - r`, `r`, an identity between central binomial coefficients.
 
 ## Main definitions
 
@@ -49,6 +52,7 @@ identity between central binomial coefficients.
 * `TauCeti.legendreLinearizationCoeff_add_add`: `cᵣ` in the gap indices `a = m - r`, `b = n - r`,
   `k = r`.
 * `TauCeti.legendreLinearizationCoeff_comm`: `cᵣ` is symmetric in `m` and `n`.
+* `TauCeti.shiftedLegendre_map_mul_map_eq_sum`: the linearization identity in `ℚ[X]`.
 * `TauCeti.legP_mul_legP`: **the Ferrers–Adams linearization formula**
   `Pₘ(z) Pₙ(z) = ∑_{r ≤ min(m, n)} cᵣ P_{m+n-2r}(z)` over any division ring of characteristic zero.
 
@@ -142,8 +146,8 @@ private theorem gapCoeff_top (a b : ℕ) :
   field_simp
   ring
 
-/-- The three-term coefficient recurrence in the gap indices (the case `λ = ½` of the Gegenbauer
-product coefficient recurrence). -/
+/-- The interior recurrence expresses one coefficient in terms of three others in the gap indices
+(the case `λ = ½` of the Gegenbauer product coefficient recurrence). -/
 private theorem gapCoeff_inner (a b k : ℕ) :
     (b + k + 2 : ℚ) * gapCoeff a (b + 1) (k + 1) =
       (2 * b + 2 * k + 3) * (a + b + 1) / (2 * a + 2 * b + 1) * gapCoeff a b (k + 1) +
@@ -292,11 +296,8 @@ private theorem shiftedLegendre_eval_mul_eval_rat (m n : ℕ) (u : ℚ) :
   · rw [mul_comm, this n m (by omega), min_comm]
     exact sum_congr rfl fun r _ => by rw [legendreLinearizationCoeff_comm, Nat.add_comm]
   obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le' h
-  have hrec (k : ℕ) := congrArg (fun q : ℤ[X] => (q.map (Int.castRingHom ℚ)).eval u)
-    (shiftedLegendre_succ_succ k)
-  simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_add, Polynomial.map_natCast,
-    Polynomial.map_ofNat, Polynomial.map_one, Polynomial.map_X, eval_sub, eval_mul, eval_add,
-    eval_natCast, eval_ofNat, eval_one, eval_X] at hrec
+  have hrec (k : ℕ) := shiftedLegendre_eval₂_succ_succ k u
+  simp only [eval₂_eq_eval_map] at hrec
   rw [mul_eq_sum_antidiagonal (P := fun k => ((shiftedLegendre k).map (Int.castRingHom ℚ)).eval u)
       (by simp) (by simp) hrec n p,
     min_eq_right (by omega), Nat.sum_antidiagonal_eq_sum_range_succ_mk]
@@ -304,6 +305,15 @@ private theorem shiftedLegendre_eval_mul_eval_rat (m n : ℕ) (u : ℚ) :
   have hr : r ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hr)
   rw [gapCoeff, show p + (n - r) + r = p + n by omega, Nat.sub_add_cancel hr,
     show p + 2 * (n - r) = p + n + n - 2 * r by omega]
+
+/-- The Ferrers–Adams linearization identity for shifted Legendre polynomials in `ℚ[X]`. -/
+theorem shiftedLegendre_map_mul_map_eq_sum (m n : ℕ) :
+    (shiftedLegendre m).map (Int.castRingHom ℚ) *
+      (shiftedLegendre n).map (Int.castRingHom ℚ) =
+        ∑ r ∈ range (min m n + 1), C (legendreLinearizationCoeff m n r) *
+          (shiftedLegendre (m + n - 2 * r)).map (Int.castRingHom ℚ) := by
+  refine Polynomial.funext fun u => ?_
+  simpa only [eval_mul, eval_finsetSum, eval_C] using shiftedLegendre_eval_mul_eval_rat m n u
 
 /-- **The Ferrers–Adams linearization formula** (Andrews–Askey–Roy, Corollary 6.8.3, (6.8.9)):
 over a division ring of characteristic zero, the product of the Legendre polynomials
@@ -315,19 +325,11 @@ theorem legP_mul_legP {K : Type*} [DivisionRing K] [CharZero K] (m n : ℕ) (z :
         ((shiftedLegendre n).map (Int.castRingHom K)).eval ((1 - z) / 2) =
       ∑ r ∈ range (min m n + 1), (legendreLinearizationCoeff m n r : K) *
         ((shiftedLegendre (m + n - 2 * r)).map (Int.castRingHom K)).eval ((1 - z) / 2) := by
-  -- The identity in `ℚ[X]`, from its values at every rational point.
-  have hpoly : (shiftedLegendre m).map (Int.castRingHom ℚ) *
-      (shiftedLegendre n).map (Int.castRingHom ℚ) =
-        ∑ r ∈ range (min m n + 1), C (legendreLinearizationCoeff m n r) *
-          (shiftedLegendre (m + n - 2 * r)).map (Int.castRingHom ℚ) := by
-    refine Polynomial.funext fun u => ?_
-    simpa only [eval_mul, eval_finsetSum, eval_C] using shiftedLegendre_eval_mul_eval_rat m n u
   have hmap (q : ℤ[X]) : aeval ((1 - z) / 2) (q.map (Int.castRingHom ℚ)) =
       (q.map (Int.castRingHom K)).eval ((1 - z) / 2) := by
-    rw [aeval_def, eval₂_map, eval_map]
-    congr 1
-    exact RingHom.ext_int _ _
-  have h := congrArg (aeval ((1 - z) / 2)) hpoly
+    rw [← aeval_eq_aeval_map (φ := Int.castRingHom ℚ) (RingHom.ext_int _ _),
+      ← eval_map_algebraMap, algebraMap_int_eq]
+  have h := congrArg (aeval ((1 - z) / 2)) (shiftedLegendre_map_mul_map_eq_sum m n)
   simpa only [map_mul, map_sum, aeval_C, hmap, eq_ratCast] using h
 
 end TauCeti
