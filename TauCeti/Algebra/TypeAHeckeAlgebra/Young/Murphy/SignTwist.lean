@@ -10,6 +10,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.SignTwist
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Cellular
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Murphy's cellular basis under the sign twist
@@ -109,10 +110,6 @@ theorem map_negEquiv_murphyCellularBasis (n : ℕ) :
     Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
 
 variable (n : ℕ)
-
-/-- The signs `ε(t)` square to one. -/
-private theorem neg_one_pow_mul_neg_one_pow (k : ℕ) : (-1 : R) ^ k * (-1) ^ k = 1 :=
-  pow_mul_pow_eq_one k (by simp)
 
 /-- **The cell representations at `-q`.** The action of the sign twist of `a` on the Specht
 module `S^p(-q)` has the matrix of the action of `a` on `S^p(q)`, conjugated by the diagonal
