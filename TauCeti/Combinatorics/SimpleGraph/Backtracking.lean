@@ -30,6 +30,8 @@ of a graph and by the traces of the powers of its Hashimoto matrix.
 
 ## Main results
 
+* `SimpleGraph.exists_nonBacktrackingDartAdj_iff`: a dart has a non-backtracking successor exactly
+  when its end has degree at least `2`.
 * `SimpleGraph.Walk.isChain_ne_edges_iff`: no two consecutive edges of a walk coincide exactly
   when no dart of the walk is followed by its reverse.
 * `SimpleGraph.Walk.IsTrail.isChain_ne_symm_darts`: a trail does not backtrack.
@@ -58,6 +60,41 @@ does not backtrack: the first ends where the second starts, and the second is no
 the first. -/
 abbrev NonBacktrackingDartAdj (d d' : G.Dart) : Prop :=
   d.snd = d'.fst ∧ d' ≠ d.symm
+
+/-- Reversing two darts and swapping them preserves non-backtracking adjacency. -/
+@[simp]
+theorem nonBacktrackingDartAdj_symm_symm {d d' : G.Dart} :
+    G.NonBacktrackingDartAdj d'.symm d.symm ↔ G.NonBacktrackingDartAdj d d' := by
+  simp only [NonBacktrackingDartAdj, Dart.symm_toProd, Prod.fst_swap, Prod.snd_swap,
+    Dart.symm_symm]
+  exact and_congr eq_comm ne_comm
+
+/-- The reversal of a dart `d'` can be followed to the reversal of a dart `d` by non-backtracking
+steps exactly when `d` can be followed to `d'`. -/
+@[simp]
+theorem reflTransGen_nonBacktrackingDartAdj_symm_symm {d d' : G.Dart} :
+    Relation.ReflTransGen G.NonBacktrackingDartAdj d'.symm d.symm ↔
+      Relation.ReflTransGen G.NonBacktrackingDartAdj d d' := by
+  have key {d d' : G.Dart} (h : Relation.ReflTransGen G.NonBacktrackingDartAdj d d') :
+      Relation.ReflTransGen G.NonBacktrackingDartAdj d'.symm d.symm :=
+    (Relation.reflTransGen_swap.mpr h).lift Dart.symm fun _ _ hd =>
+      nonBacktrackingDartAdj_symm_symm.mpr hd
+  exact ⟨fun h => by simpa only [Dart.symm_symm] using key h, key⟩
+
+variable [Fintype V] [DecidableRel G.Adj] in
+/-- A dart has a non-backtracking successor exactly when its end has degree at least `2`. -/
+theorem exists_nonBacktrackingDartAdj_iff {d : G.Dart} :
+    (∃ c, G.NonBacktrackingDartAdj d c) ↔ 2 ≤ G.degree d.snd := by
+  rw [← card_neighborFinset_eq_degree]
+  constructor
+  · rintro ⟨c, hdc, hc⟩
+    refine Finset.one_lt_card.mpr ⟨d.fst, by simpa using d.adj.symm, c.snd, by simp [hdc],
+      fun h => hc (Dart.ext _ _ ?_)⟩
+    simp [Prod.ext_iff, ← hdc, h]
+  · intro h
+    obtain ⟨z, hz, hzd⟩ := Finset.exists_mem_ne h d.fst
+    refine ⟨⟨(d.snd, z), (mem_neighborFinset _ _ _).mp hz⟩, rfl, fun h => hzd ?_⟩
+    simpa using congrArg (·.snd) h
 
 namespace Walk
 
