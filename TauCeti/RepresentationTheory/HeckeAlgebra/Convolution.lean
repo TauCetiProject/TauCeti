@@ -361,7 +361,7 @@ of the test function of the dual function `g ↦ conj (f g⁻¹)` is the adjoint
 the integrated action of the test function of `f`:
 `B (π(f) v) v' = B v (π(f*) v')`. -/
 theorem Subgroup.IsHeckeFunction.integratedAction_adjoint_of_doubleCoset
-    {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
+    {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     [ContinuousConstSMul G G] (U : OpenSubgroup G) (hU : IsCompact (U : Set G))
     (μ : TauCeti.HaarMeasureWithValues ℂ G) (hμ : μ (U.toCompactOpens hU) = 1)
     (τ : G ≃* G)
