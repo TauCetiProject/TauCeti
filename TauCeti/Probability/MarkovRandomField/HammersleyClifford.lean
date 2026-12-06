@@ -7,33 +7,40 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import TauCeti.Probability.MarkovRandomField.Basic
-public import TauCeti.Probability.MarkovRandomField.PotentialFromConditionals
+public import TauCeti.Probability.MarkovRandomField.CanonicalPotential
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
 # Markov random fields and the Hammersley–Clifford theorem
 
-The sites form a finite type `S`, the state space at `i` is a measurable space `E i` with a
-reference measure `ρ i`, and a law is given by a density `π : (∀ i, E i) → ℝ≥0`, not necessarily
-normalized, with the full conditionals `TauCeti.fullConditional ρ π i x` of
-`TauCeti.Probability.MarkovRandomField.FullConditional`. The density `π` is a **Markov random
-field** for a simple graph `G` on `S` (`TauCeti.IsMarkovRandomField ρ G π`) if the full
-conditional at every site `i` depends on the other coordinates only through the neighbours of
-`i`, wherever the normalizers are nonzero and finite (Besag, §3, p. 196; Gaetan and Guyon,
-Definition 2.2, p. 65; van Lieshout, p. 60).
+The state space at a site `i` of `S` is a measurable space `E i` with a reference measure
+`ρ i`, and a law is given by a density `π : (∀ i, E i) → ℝ≥0`, not necessarily normalized, with
+the full conditionals `TauCeti.fullConditional ρ π i x` of
+`TauCeti.Probability.MarkovRandomField.FullConditional`. The predicate
+`TauCeti.IsMarkovRandomField ρ G π` of `TauCeti.Probability.MarkovRandomField.Basic` says that
+`π` is a **Markov random field** for a simple graph `G` on `S`: the full conditional at every site
+`i` depends on the other coordinates only through the neighbours of `i`, wherever the normalizers
+are nonzero and finite (Besag, §3, p. 196; Gaetan and Guyon, Definition 2.2, p. 65; van Lieshout,
+p. 60). The site type `S` is assumed finite only for the factorization theorems and the
+canonical-potential equivalence.
 
 ## Main results
 
+* `TauCeti.IsMarkovRandomField.canonicalPotential_eq_zero`: with positive density and proper
+  normalizers on the configurations involved, the canonical potential of a Markov random field
+  vanishes on every set that is not a clique.
+* `TauCeti.isMarkovRandomField_finset_prod`: a finite product of nonnegative clique factors is a
+  Markov random field, for any site type.
+* `TauCeti.isMarkovRandomField_of_factorization`: without positivity, every product of
+  nonnegative functions of the cliques is a Markov random field.
+* `TauCeti.eq_prod_exp_canonicalPotential`: at a configuration of positive density where the
+  potential vanishes off the cliques, the density is the product of the factors `exp V_C`.
 * `TauCeti.isMarkovRandomField_iff_factorization`: the **Hammersley–Clifford theorem**: a
   positive density with nonzero finite normalizers is a Markov random field for `G` if and only
   if it is a product of positive functions of the cliques of `G`.
 * `TauCeti.isMarkovRandomField_iff_canonicalPotential_eq_zero_on_noncliques`: equivalently,
   its canonical potential relative to any reference configuration vanishes on every set that
   is not a clique.
-* `TauCeti.isMarkovRandomField_of_factorization`: without positivity, every product of
-  nonnegative functions of the cliques is a Markov random field.
-* `TauCeti.canonicalPotential_eq_sum_log_fullConditional_div_fullConditional`: the canonical
-  potential of a set `A ∋ i` through the full conditionals at `i`.
 
 ## Implementation notes
 
@@ -44,7 +51,7 @@ normalizers these are log ratios of full conditionals. If distinct `i, j ∈ A` 
 the Markov property at `i` makes these log ratios independent of `x_j`, and the terms of `B` and
 `B ∪ {j}`, for `B ⊆ A ∖ {i, j}`, cancel. For an everywhere-positive density, `π = ∏_A exp V_A`.
 In the full conditional of a clique product at `i`, the factors of the cliques not containing
-`i` cancel.
+`i` cancel; where they vanish, so does the normalizer.
 
 ## References
 
@@ -78,9 +85,10 @@ variable [∀ i, MeasurableSpace (E i)]
 variable {ρ : ∀ i, Measure (E i)} {G : SimpleGraph S} {π : (∀ i, E i) → ℝ≥0}
 
 /-- **With positive density on the inspected configurations and proper normalizers on their
-fibres, a Markov random field has no canonical potential off the cliques.** If distinct
-`i, j ∈ A` are not adjacent, the log ratio at `i` is independent of `x_j`, so the terms of `B`
-and `B ∪ {j}`, for `B ⊆ A ∖ {i, j}`, cancel. -/
+fibres, a Markov random field has no canonical potential off the cliques.** If `A` is not a
+clique of `G`, `π (x^B) ≠ 0` for every `B ⊆ A`, and the normalizer at every `i ∈ A` of every
+`x^B` with `B ⊆ A ∖ {i}` is nonzero and finite, then `V_A(x) = 0`; here `x^B` agrees with `x`
+on `B` and with `a` off `B`. -/
 theorem IsMarkovRandomField.canonicalPotential_eq_zero (hG : IsMarkovRandomField ρ G π)
     (a : ∀ i, E i) {A : Finset S} (hA : ¬ G.IsClique (A : Set S)) (x : ∀ i, E i)
     (hπ : ∀ B ⊆ A, π (B.piecewise x a) ≠ 0)
@@ -91,11 +99,9 @@ theorem IsMarkovRandomField.canonicalPotential_eq_zero (hG : IsMarkovRandomField
   have hij' : i ≠ j := Subtype.val_injective.ne hij
   have hj' : j ∈ A.erase i := mem_erase.2 ⟨hij'.symm, hj⟩
   rw [canonicalPotential_eq_sum_log_sub_log π a hi, ← insert_erase hj']
-  have hsplit := sum_powerset_insert_neg_one_pow_smul (notMem_erase j (A.erase i))
+  rw [sum_powerset_insert_neg_one_pow_mul (notMem_erase j (A.erase i))
     (fun B ↦ Real.log (π (Function.update (B.piecewise x a) i (x i))) -
-      Real.log (π (Function.update (B.piecewise x a) i (a i))))
-  simp only [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one] at hsplit
-  rw [hsplit]
+      Real.log (π (Function.update (B.piecewise x a) i (a i))))]
   refine sum_eq_zero fun T hT ↦ ?_
   have hTi : T ⊆ A.erase i := (mem_powerset.1 hT).trans (erase_subset _ _)
   have hjiT : insert j T ⊆ A.erase i := insert_subset hj' hTi
@@ -103,14 +109,13 @@ theorem IsMarkovRandomField.canonicalPotential_eq_zero (hG : IsMarkovRandomField
       π (Function.update (B.piecewise x a) i (x i)) ≠ 0 ∧
       π (Function.update (B.piecewise x a) i (a i)) ≠ 0 := by
     rw [← B.piecewise_insert x a i,
-      Function.update_eq_self_iff.2 (B.piecewise_eq_of_notMem x a
-        (fun h ↦ notMem_erase i A (hB h))).symm]
+      B.update_piecewise_of_notMem x a (fun h ↦ notMem_erase i A (hB h)), Function.update_eq_self]
     exact ⟨hπ _ (insert_subset hi (hB.trans (erase_subset _ _))),
       hπ _ (hB.trans (erase_subset _ _))⟩
   have hn : ∀ k, G.Adj i k → (insert j T).piecewise x a k = T.piecewise x a k :=
     fun k hk ↦ T.piecewise_insert_of_ne x a (fun h ↦ hnon (h ▸ hk))
   rw [hG.log_sub_log_eq hn (hZ i hi _ hjiT) (hZ i hi _ hTi)
-    (hp _ hjiT).1 (hp _ hjiT).2 (hp _ hTi).1 (hp _ hTi).2, sub_self, mul_zero]
+    (hp _ hjiT).1 (hp _ hjiT).2, sub_self, mul_zero]
 
 /-- A finite product of nonnegative clique factors is a Markov random field. Only factors
 in the product must depend on their clique coordinates; the site type may be infinite. -/
@@ -151,8 +156,7 @@ variable [Fintype S]
 open Classical in
 /-- **Clique factorizations are Markov random fields**, with no positivity: for any nonnegative
 functions `ψ_C` depending only on the coordinates in `C`, the product of the `ψ_C` over the
-cliques `C` of `G` is a Markov random field for `G`. In the full conditional at `i` the factors of
-the cliques not containing `i` cancel; where they vanish, so does the normalizer. -/
+cliques `C` of `G` is a Markov random field for `G`. -/
 theorem isMarkovRandomField_of_factorization (ρ : ∀ i, Measure (E i)) (G : SimpleGraph S)
     (ψ : Finset S → (∀ i, E i) → ℝ≥0) (hψ : ∀ C, DependsOn (ψ C) (C : Set S)) :
     IsMarkovRandomField ρ G

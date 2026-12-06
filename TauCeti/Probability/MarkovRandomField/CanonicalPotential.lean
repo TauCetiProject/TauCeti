@@ -82,15 +82,10 @@ theorem canonicalPotential_eq_sum_log_sub_log (π : (∀ i, E i) → ℝ≥0) (a
       (Real.log (π (Function.update (B.piecewise x a) i (x i))) -
         Real.log (π (Function.update (B.piecewise x a) i (a i)))) := by
   conv_lhs => rw [canonicalPotential_def, ← insert_erase hi]
-  have hsplit := sum_powerset_insert_neg_one_pow_smul (notMem_erase i A)
-    (fun B ↦ Real.log (π (B.piecewise x a)))
-  simp only [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one] at hsplit
-  refine hsplit.trans ?_
-  refine sum_congr rfl fun B hB ↦ ?_
+  refine (sum_powerset_insert_neg_one_pow_mul (notMem_erase i A)
+    (fun B ↦ Real.log (π (B.piecewise x a)))).trans (sum_congr rfl fun B hB ↦ ?_)
   have hiB : i ∉ B := fun h ↦ notMem_erase i A (mem_powerset.1 hB h)
-  have h₂ : Function.update (B.piecewise x a) i (a i) = B.piecewise x a :=
-    Function.update_eq_self_iff.2 (B.piecewise_eq_of_notMem x a hiB).symm
-  rw [← B.piecewise_insert x a i, h₂]
+  rw [← B.piecewise_insert x a i, B.update_piecewise_of_notMem x a hiB, Function.update_eq_self]
 
 /-- The canonical potential of the empty set is `log π(a)`. -/
 @[simp]

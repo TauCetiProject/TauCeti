@@ -50,7 +50,7 @@ theorem canonicalPotential_eq_sum_log_fullConditional_div_fullConditional (ρ : 
     rw [← B.piecewise_insert x a i]
     exact (hπ B hBA).2
   have hz : π (Function.update (B.piecewise x a) i (a i)) ≠ 0 := by
-    rw [Function.update_eq_self_iff.2 (B.piecewise_eq_of_notMem x a hiB).symm]
+    rw [B.update_piecewise_of_notMem x a hiB, Function.update_eq_self]
     exact (hπ B hBA).1
   rw [log_fullConditional_div_fullConditional (hZ B hBA).1 (hZ B hBA).2 hy hz]
 

@@ -249,6 +249,18 @@ theorem ne_zero_of_fullConditional_eq (htop : siteNormalizer ρ π i x ≠ ∞)
   intro h0
   simp [h0] at hne
 
+/-- If the fibres at site `i` through `x` and `x'` have the same full conditional and the
+normalizer at `x` is finite, then `π` vanishes nowhere on the fibre through `x'` where it does not
+vanish on the fibre through `x`. -/
+theorem update_ne_zero_of_fullConditional_eq {x' : ∀ i, E i} (htop : siteNormalizer ρ π i x ≠ ∞)
+    (h : fullConditional ρ π i x = fullConditional ρ π i x') {y : E i}
+    (hy : π (Function.update x i y) ≠ 0) : π (Function.update x' i y) ≠ 0 := by
+  have hne : fullConditional ρ π i x y ≠ 0 := by
+    simp [fullConditional_def, ENNReal.div_eq_zero_iff, hy, htop]
+  rw [h] at hne
+  intro h0
+  simp [fullConditional_def, h0] at hne
+
 end FullConditional
 
 section Positivity

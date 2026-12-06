@@ -11,13 +11,26 @@ public import TauCeti.Probability.GraphicalModel.UndirectedMarkov
 /-!
 # Agreement with the finite local Markov property
 
-For finite state spaces and counting reference measures, the pointwise full-conditional
-Markov property is equivalent to `SimpleGraph.IsLocalMarkov`, for arbitrary nonnegative
-laws. The counting normalizer is the margin on all sites other than the updated site.
-Summing the equality of conditionals gives the defining local conditional-independence
-identity. Zero margins are handled without division.
+For finite site and state spaces and counting reference measures, the pointwise
+full-conditional Markov property `TauCeti.IsMarkovRandomField` is equivalent to the local
+conditional-independence property `SimpleGraph.IsLocalMarkov`, for arbitrary nonnegative laws,
+with no positivity assumption.
 
-This implements the agreement target in §1.2 of the MarkovRandomFieldsAndAutoModels roadmap.
+## Main results
+
+* `TauCeti.siteNormalizer_count_eq_margin`: the counting normalizer at `i` is the margin on all
+  sites other than `i`.
+* `TauCeti.IsMarkovRandomField.mul_margin_eq`: the cross-multiplied full-conditional identity
+  of a Markov random field, valid also at zero margins.
+* `TauCeti.IsMarkovRandomField.isLocalMarkov`, `SimpleGraph.IsLocalMarkov.isMarkovRandomField`:
+  the two directions of the agreement.
+* `TauCeti.isMarkovRandomField_count_iff_isLocalMarkov`: the agreement.
+
+## References
+
+* J. Besag, Spatial interaction and the statistical analysis of lattice systems, *J. Roy.
+  Statist. Soc. Ser. B* 36 (1974), 192–236, §3.
+* S. L. Lauritzen, *Graphical Models*, Oxford University Press, 1996, §3.2.
 -/
 
 public section
@@ -50,10 +63,7 @@ theorem IsMarkovRandomField.mul_margin_eq
     π x * GraphicalModel.margin π (univ.erase i) x' =
       π (Function.update x' i (x i)) * GraphicalModel.margin π (univ.erase i) x := by
   have hle : π (Function.update x' i (x i)) ≤ GraphicalModel.margin π (univ.erase i) x' := by
-    have heq : GraphicalModel.margin π (univ.erase i) (Function.update x' i (x i)) =
-        GraphicalModel.margin π (univ.erase i) x' :=
-      GraphicalModel.dependsOn_margin fun j hj ↦ Function.update_of_ne (ne_of_mem_erase hj) _ _
-    rw [← heq]
+    rw [← GraphicalModel.margin_update_of_notMem (notMem_erase i univ) (x i)]
     exact GraphicalModel.le_margin
   rcases eq_or_ne (GraphicalModel.margin π (univ.erase i) x) 0 with h0 | h0
   · have hp : π x = 0 := nonpos_iff_eq_zero.1 (GraphicalModel.le_margin.trans_eq h0)
@@ -127,28 +137,22 @@ theorem IsLocalMarkov.isMarkovRandomField (h : G.IsLocalMarkov π) :
   have hN0 : margin π (G.neighborFinset i) x ≠ 0 := by
     intro hz
     apply h0
-    have hsub : G.neighborFinset i ⊆ univ.erase i := fun j hj ↦
-      mem_erase.2 ⟨(G.ne_of_adj ((G.mem_neighborFinset i j).1 hj)).symm, mem_univ _⟩
+    have hsub : G.neighborFinset i ⊆ univ.erase i :=
+      subset_erase.2 ⟨subset_univ _, G.notMem_neighborFinset_self i⟩
     simp only [siteNormalizer_count_eq_margin, margin_eq_zero_of_subset hsub hz,
       ENNReal.coe_zero]
   funext y
-  have hn (u : ∀ i, E i) : margin π (G.neighborFinset i) (Function.update u i y) =
-      margin π (G.neighborFinset i) u :=
-    dependsOn_margin fun j hj ↦ Function.update_of_ne
-      (G.ne_of_adj ((G.mem_neighborFinset i j).1 hj)).symm _ _
   have hE : margin π (insert i (G.neighborFinset i)) (Function.update x i y) =
       margin π (insert i (G.neighborFinset i)) (Function.update x' i y) := by
     apply dependsOn_margin
     intro j hj
     rcases mem_insert.1 hj with rfl | hj
     · simp
-    · simp [(G.ne_of_adj ((G.mem_neighborFinset i j).1 hj)).symm,
+    · simp [ne_of_mem_of_not_mem hj (G.notMem_neighborFinset_self i),
         hx j ((G.mem_neighborFinset i j).1 hj)]
   have hm (u : ∀ i, E i) := h i (Function.update u i y)
-  have herase (u : ∀ i, E i) : margin π (univ.erase i) (Function.update u i y) =
-      margin π (univ.erase i) u :=
-    dependsOn_margin fun j hj ↦ Function.update_of_ne (ne_of_mem_erase hj) _ _
-  simp only [hn, herase] at hm
+  simp only [margin_update_of_notMem (G.notMem_neighborFinset_self i),
+    margin_update_of_notMem (notMem_erase i univ)] at hm
   have heq : π (Function.update x i y) * margin π (univ.erase i) x' =
       π (Function.update x' i y) * margin π (univ.erase i) x := by
     apply mul_left_cancel₀ hN0

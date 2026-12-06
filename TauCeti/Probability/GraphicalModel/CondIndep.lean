@@ -34,6 +34,10 @@ zero. The sets need not be disjoint, and `S = ∅` gives independence, scaled by
 
 * `TauCeti.GraphicalModel.margin_empty`, `TauCeti.GraphicalModel.margin_univ`: the margin on no
   variable is the total mass, and the margin on all variables is the law itself.
+* `TauCeti.GraphicalModel.margin_erase`: the margin on all variables but `i` sums the law over
+  the values of variable `i`.
+* `TauCeti.GraphicalModel.margin_update_of_notMem`: the margin on `A` does not see a change of a
+  variable outside `A`.
 * `TauCeti.GraphicalModel.margin_anti`: the margin does not increase when the set of variables
   grows.
 * `TauCeti.GraphicalModel.margin_eq_zero_of_subset`: a margin that vanishes on `A` vanishes on
@@ -120,6 +124,11 @@ theorem dependsOn_margin : DependsOn (margin p A) (A : Set V) := fun x x' h => b
   simp only [margin_def]
   congr 1
   exact filter_congr fun y _ => forall₂_congr fun v hv => by rw [h v hv]
+
+/-- Changing the value of a variable outside `A` does not change the margin on `A`. -/
+theorem margin_update_of_notMem {i : V} (hi : i ∉ A) (y : X i) :
+    margin p A (Function.update x i y) = margin p A x :=
+  dependsOn_margin fun _ hj ↦ Function.update_of_ne (ne_of_mem_of_not_mem (mem_coe.1 hj) hi) _ _
 
 /-- The margin does not increase when the set of variables grows. -/
 theorem margin_anti (h : A ⊆ B) : margin p B x ≤ margin p A x :=

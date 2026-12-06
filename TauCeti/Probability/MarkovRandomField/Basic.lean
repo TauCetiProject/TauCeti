@@ -77,18 +77,20 @@ theorem isMarkovRandomField_smul_iff {c : ℝ≥0} (hc : c ≠ 0) :
     ENNReal.mul_eq_top, ENNReal.coe_ne_top, false_and, or_false, not_false_eq_true,
     true_and]
 
-/-- On two fibres with proper normalizers and positive density at the four compared updates,
-the difference of logarithms at site `i` depends only on the neighbours of `i`. -/
+/-- On two fibres with proper normalizers, where the density is positive at the two compared
+points of the first fibre, the difference of logarithms at site `i` depends only on the
+neighbours of `i`. -/
 theorem IsMarkovRandomField.log_sub_log_eq (hG : IsMarkovRandomField ρ G π) {i : S}
     {x x' : ∀ i, E i} (hx : ∀ j, G.Adj i j → x j = x' j)
     (hZ : siteNormalizer ρ π i x ≠ 0 ∧ siteNormalizer ρ π i x ≠ ∞)
     (hZ' : siteNormalizer ρ π i x' ≠ 0 ∧ siteNormalizer ρ π i x' ≠ ∞) {y z : E i}
-    (hy : π (Function.update x i y) ≠ 0) (hz : π (Function.update x i z) ≠ 0)
-    (hy' : π (Function.update x' i y) ≠ 0) (hz' : π (Function.update x' i z) ≠ 0) :
+    (hy : π (Function.update x i y) ≠ 0) (hz : π (Function.update x i z) ≠ 0) :
     Real.log (π (Function.update x i y)) - Real.log (π (Function.update x i z)) =
       Real.log (π (Function.update x' i y)) - Real.log (π (Function.update x' i z)) := by
+  have hc := hG i x x' hx hZ.1 hZ.2 hZ'.1 hZ'.2
   rw [← log_fullConditional_div_fullConditional hZ.1 hZ.2 hy hz,
-    ← log_fullConditional_div_fullConditional hZ'.1 hZ'.2 hy' hz',
-    hG i x x' hx hZ.1 hZ.2 hZ'.1 hZ'.2]
+    ← log_fullConditional_div_fullConditional hZ'.1 hZ'.2
+      (update_ne_zero_of_fullConditional_eq hZ.2 hc hy)
+      (update_ne_zero_of_fullConditional_eq hZ.2 hc hz), hc]
 
 end TauCeti
