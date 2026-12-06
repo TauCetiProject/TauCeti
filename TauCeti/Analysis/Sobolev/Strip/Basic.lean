@@ -413,18 +413,20 @@ theorem valueL_toJetClosure {p : ℝ≥0∞} [Fact (1 ≤ p)] (ξ : testSection 
     with z h₁ h₂
   rw [h₁, coe_toJetClosure, h₂, jet_apply]
 
-/-- The `s`-derivative of the jet of a test section is `∂s ξ`. -/
-theorem derivSL_jetH1 (ξ : testSection F₀ F₁) :
-    derivSL F₀ F₁ 2 (jetH1 F₀ F₁ ξ) =ᵐ[stripMeasure]
+/-- The `s`-derivative of the `Lᵖ` jet of a test section is `∂s ξ`. -/
+theorem derivSL_toJetClosure {p : ℝ≥0∞} [Fact (1 ≤ p)] (ξ : testSection F₀ F₁) :
+    derivSL F₀ F₁ p (toJetClosure p (testSection F₀ F₁) ξ) =ᵐ[stripMeasure]
       fun z ↦ fderiv ℝ (ξ : ℝ × ℝ → V) z (1, 0) := by
-  filter_upwards [coeFn_derivSL (jetH1 F₀ F₁ ξ), coeFn_jetLp 2 ξ] with z h₁ h₂
+  filter_upwards [coeFn_derivSL (toJetClosure p (testSection F₀ F₁) ξ), coeFn_jetLp p ξ]
+    with z h₁ h₂
   rw [h₁, coe_toJetClosure, h₂, jet_apply]
 
-/-- The `t`-derivative of the jet of a test section is `∂t ξ`. -/
-theorem derivTL_jetH1 (ξ : testSection F₀ F₁) :
-    derivTL F₀ F₁ 2 (jetH1 F₀ F₁ ξ) =ᵐ[stripMeasure]
+/-- The `t`-derivative of the `Lᵖ` jet of a test section is `∂t ξ`. -/
+theorem derivTL_toJetClosure {p : ℝ≥0∞} [Fact (1 ≤ p)] (ξ : testSection F₀ F₁) :
+    derivTL F₀ F₁ p (toJetClosure p (testSection F₀ F₁) ξ) =ᵐ[stripMeasure]
       fun z ↦ fderiv ℝ (ξ : ℝ × ℝ → V) z (0, 1) := by
-  filter_upwards [coeFn_derivTL (jetH1 F₀ F₁ ξ), coeFn_jetLp 2 ξ] with z h₁ h₂
+  filter_upwards [coeFn_derivTL (toJetClosure p (testSection F₀ F₁) ξ), coeFn_jetLp p ξ]
+    with z h₁ h₂
   rw [h₁, coe_toJetClosure, h₂, jet_apply]
 
 /-! ### Elements of `H1` are determined by their values -/
@@ -967,7 +969,7 @@ private theorem inner_add_inner_jetH1_eq_integral {D : H1 F₀ F₁ →L[ℝ] Lp
 private theorem inner_derivSL_add_inner_derivSL_jetH1 (ξ η : testSection F₀ F₁) :
     ⟪derivSL F₀ F₁ 2 (jetH1 F₀ F₁ ξ), valueL F₀ F₁ 2 (jetH1 F₀ F₁ η)⟫_ℝ +
         ⟪valueL F₀ F₁ 2 (jetH1 F₀ F₁ ξ), derivSL F₀ F₁ 2 (jetH1 F₀ F₁ η)⟫_ℝ = 0 := by
-  obtain ⟨hint, heq⟩ := inner_add_inner_jetH1_eq_integral derivSL_jetH1 ξ η
+  obtain ⟨hint, heq⟩ := inner_add_inner_jetH1_eq_integral (derivSL_toJetClosure (p := 2)) ξ η
   rw [heq]
   -- Integrate over each line `ℝ × {t}` first.
   rw [stripMeasure_eq_prod] at hint ⊢
@@ -993,7 +995,7 @@ private theorem inner_derivTL_add_inner_derivTL_jetH1 (ξ η : testSection F₀ 
         ⟪valueL F₀ F₁ 2 (jetH1 F₀ F₁ ξ), derivTL F₀ F₁ 2 (jetH1 F₀ F₁ η)⟫_ℝ =
       ⟪(traceL F₀ F₁ (jetH1 F₀ F₁ ξ)).2, (traceL F₀ F₁ (jetH1 F₀ F₁ η)).2⟫_ℝ -
         ⟪(traceL F₀ F₁ (jetH1 F₀ F₁ ξ)).1, (traceL F₀ F₁ (jetH1 F₀ F₁ η)).1⟫_ℝ := by
-  obtain ⟨hint, heq⟩ := inner_add_inner_jetH1_eq_integral derivTL_jetH1 ξ η
+  obtain ⟨hint, heq⟩ := inner_add_inner_jetH1_eq_integral (derivTL_toJetClosure (p := 2)) ξ η
   rw [heq, L2.inner_def, L2.inner_def,
     ← integral_sub (L2.integrable_inner _ _) (L2.integrable_inner _ _), traceL_jetH1,
     traceL_jetH1]
