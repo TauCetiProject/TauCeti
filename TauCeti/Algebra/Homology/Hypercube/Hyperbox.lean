@@ -205,6 +205,11 @@ theorem sum_Icc_arrow_comp_arrow_apply {v w : ι → ℕ} (hw : w ≤ v + 1) (x 
 theorem arrow_comp_arrow_self (v : ι → ℕ) : H.arrow v v ∘ₗ H.arrow v v = 0 := by
   simpa using H.sum_Icc_arrow_comp_arrow (v := v) (w := v) fun j ↦ by simp
 
+/-- Elementwise form of `TauCeti.ChainHyperbox.arrow_comp_arrow_self`: `D_{v,v} (D_{v,v} x) = 0`. -/
+@[simp]
+theorem arrow_comp_arrow_self_apply (v : ι → ℕ) (x : C v) : H.arrow v v (H.arrow v v x) = 0 :=
+  LinearMap.congr_fun (H.arrow_comp_arrow_self v) x
+
 /-! ### Unit cubes -/
 
 /-- **The unit cube of a hyperbox above a vertex `v`** is a hypercube of chain complexes on the
@@ -693,6 +698,7 @@ def compressList : (l : List ι) → {C : (ι → ℕ) → Type u} → [∀ v, A
 variable {C : (ι → ℕ) → Type u} [∀ v, AddCommGroup (C v)] [∀ v, Module R (C v)] {d : ι → ℕ}
   (H : ChainHyperbox R C d)
 
+@[simp]
 theorem compressList_nil (hd : ∀ i ∈ ([] : List ι), 0 < d i) : H.compressList [] hd = H :=
   (rfl)
 
