@@ -146,7 +146,7 @@ theorem iIndepFun.measure_exists_mem_norm_toEuclideanLin_add_le_le [SigmaFinite 
     · refine smallBallProb_le_iff.2 fun z ↦ ?_
       rw [weightedSumLaw_apply _ _ measurableSet_closedBall]
       exact (measure_mono_null (subset_univ _)
-        (Measure.pi_eval_preimage_null _ (i := i) (s := univ) rfl)).trans_le zero_le
+        (Measure.pi_eval_preimage_null _ (i := i) (s := univ) (by simp))).trans_le zero_le
     have : (ae ν).NeBot := ae_neBot.2 hν₀
     have hT : 0 ≤ T := (norm_nonneg _).trans hν.exists.choose_spec
     have hδ : T * ∑ j, ‖u j - v j‖ ≤ T * (Fintype.card n * β) := by
