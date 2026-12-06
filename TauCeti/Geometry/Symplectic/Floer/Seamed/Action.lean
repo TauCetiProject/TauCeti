@@ -201,14 +201,14 @@ namespace IsSmoothReferenceCylinder
 variable {ψ : M ≃ₜ M} {γ γ₀ : SeamedPath ψ} {u u' : ℝ × ℝ → M}
 
 /-- Two reference cylinders from `γ` agree along `s = 0` for all times `t`. -/
-private theorem apply_zero_eq_apply_zero (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
+theorem apply_zero_eq_apply_zero (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
     (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') (t : ℝ) : u (0, t) = u' (0, t) :=
   ψ.injective.eq_of_apply_add_one (g₁ := fun t ↦ u (0, t)) (g₂ := fun t ↦ u' (0, t))
     (fun t ↦ hu.apply_add_one 0 t) (fun t ↦ hu'.apply_add_one 0 t)
     (fun t ↦ (hu.apply_zero t).trans (hu'.apply_zero t).symm) t
 
 /-- Two reference cylinders to `γ₀` agree along `s = 1` for all times `t`. -/
-private theorem apply_one_eq_apply_one (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
+theorem apply_one_eq_apply_one (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
     (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') (t : ℝ) : u (1, t) = u' (1, t) :=
   ψ.injective.eq_of_apply_add_one (g₁ := fun t ↦ u (1, t)) (g₂ := fun t ↦ u' (1, t))
     (fun t ↦ hu.apply_add_one 1 t) (fun t ↦ hu'.apply_add_one 1 t)
@@ -277,6 +277,12 @@ seamed paths. -/
 theorem toUniversalCover_def (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) :
     hu.toUniversalCover =
       UniversalCover.mk ⟨γ, hu.mem_pathComponent⟩ (Path.Homotopic.Quotient.mk hu.componentPath) :=
+  (rfl)
+
+/-- The point of the universal cover of a reference cylinder from `γ` lies over `γ`. -/
+@[simp]
+theorem proj_toUniversalCover (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) :
+    hu.toUniversalCover.proj = ⟨γ, hu.mem_pathComponent⟩ :=
   (rfl)
 
 /-- **Two reference cylinders differ by the loop they bound.** The point of `u'` is obtained from
@@ -529,7 +535,7 @@ private theorem glueTorus_eq (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
 
 /-- The concatenation of the backwards path of `u` with the path of `u'` runs through `u` on
 `[0, 1/2]` and through `u'` on `[1/2, 1]`. -/
-private theorem trans_componentPath_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
+theorem trans_componentPath_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
     (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') (x t : unitInterval) :
     (((hu.componentPath.trans hu'.componentPath.symm) x : SeamedPath ψ)).val t =
       if (x : ℝ) ≤ 1 / 2 then u (1 - 2 * x, t) else u' (2 * x - 1, t) := by
