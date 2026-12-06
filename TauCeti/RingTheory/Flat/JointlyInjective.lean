@@ -110,14 +110,9 @@ theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*
     (fun i ↦ ((f i).baseChange B).toAddMonoidHom)
     (fun _ hx ↦ LinearMap.eq_zero_of_baseChange_eq_zero_of_flat f hinj hx)
     hβ (fun i a y ↦ ?_) hQ
-  induction y with
-  | tmul b t =>
-    calc (f i).baseChange B (Module.End.baseChangeHom R₀ B T (c' a) (b ⊗ₜ[R₀] t))
-        = (f i).baseChange B (b ⊗ₜ[R₀] c' a t) := congrArg _ (LinearMap.baseChange_tmul (c' a) b t)
-      _ = b ⊗ₜ[R₀] c i (φ a) (f i t) := by rw [LinearMap.baseChange_tmul, hφ]
-      _ = Module.End.baseChangeHom R₀ B (S i) (c i (φ a)) (b ⊗ₜ[R₀] f i t) :=
-          (LinearMap.baseChange_tmul (c i (φ a)) b (f i t)).symm
-  | add y₁ y₂ hy₁ hy₂ =>
-    simp only [LinearMap.toAddMonoidHom_coe, map_add] at hy₁ hy₂ ⊢; rw [hy₁, hy₂]
+  have hcomp : ((f i).comp (c' a)).baseChange B = ((c i (φ a)).comp (f i)).baseChange B :=
+    congrArg (LinearMap.baseChange B) (LinearMap.ext (hφ i a))
+  rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp] at hcomp
+  exact LinearMap.congr_fun hcomp y
 
 end FlatBaseChange
