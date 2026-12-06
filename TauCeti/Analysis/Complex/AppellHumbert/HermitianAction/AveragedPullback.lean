@@ -62,8 +62,10 @@ theorem averagedPullback_apply (c : R) (e : V ≃L[ℂ] V)
       ∑ z : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
           L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)),
         N (F (star c) z.out) (t ∘ F c ∘ e.symm) := by
+  have hfun : LinearMap.funLeft ℂ ℂ (F c ∘ e.symm) t = t ∘ F c ∘ e.symm :=
+    funext fun x ↦ LinearMap.funLeft_apply ℂ ℂ (F c ∘ e.symm) t x
   simp only [averagedPullback, LinearMap.comp_apply, finsum_eq_sum_of_fintype, LinearMap.sum_apply,
-    LinearMap.funLeft, LinearMap.coe_mk, AddHom.coe_mk]
+    hfun]
 
 private theorem averagedPullback_eq_zero_of_infinite (c : R) (e : V ≃L[ℂ] V)
     (hinf : Infinite (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
