@@ -23,12 +23,13 @@ The fill-path theorem of Rose, Tarjan and Lueker describes the filled graph with
 to the elimination: two distinct vertices are adjacent in it exactly when they are joined by a
 walk in `G` whose other vertices are smaller than both. The proof rests on two facts about a
 single elimination: a walk in the eliminated graph expands to a walk in the original graph
-through the eliminated vertex, and a walk in the original graph between surviving vertices
-shortcuts to a walk in the eliminated graph avoiding the eliminated vertex.
+using only vertices of the given walk and possibly the eliminated vertex, and a walk in the
+original graph between surviving vertices shortcuts to a walk in the eliminated graph avoiding
+the eliminated vertex.
 
 Parter's rule follows: the natural order of `Fin n` is a perfect elimination ordering of the
-filled graph, so the filled graph is chordal by the theorem of Fulkerson and Gross; and it is the
-least supergraph of `G` with this property.
+filled graph, so the filled graph is chordal by the theorem of Fulkerson and Gross. The filled
+graph is the least supergraph of `G` for which the natural order is a perfect elimination ordering.
 
 ## Main definitions
 
@@ -42,8 +43,8 @@ least supergraph of `G` with this property.
 * `SimpleGraph.Walk.exists_walk_of_eliminateVertex`,
   `SimpleGraph.Walk.exists_eliminateVertex_walk`: walks before and after one elimination.
 * `SimpleGraph.eliminationGraph_adj_iff`: two vertices that are not yet eliminated after `k`
-  steps are adjacent exactly when they are joined by a walk in `G` whose other vertices are
-  among the eliminated ones.
+  steps are adjacent exactly when they are distinct and joined by a walk in `G` whose other
+  vertices are among the eliminated ones.
 * `SimpleGraph.filledGraph_adj_iff`: **the fill-path theorem**.
 * `SimpleGraph.isPerfectEliminationOrder_filledGraph`: **Parter's rule**, the natural order is
   a perfect elimination ordering of the filled graph.
@@ -93,8 +94,8 @@ theorem eliminateVertex_adj :
       i ≠ j ∧ i ≠ v ∧ j ≠ v ∧ (G.Adj i j ∨ G.Adj i v ∧ G.Adj v j) :=
   Iff.rfl
 
-/-- A walk after the elimination of `v` expands to a walk before it, whose vertices are those of
-the given walk and `v`. -/
+/-- A walk after the elimination of `v` expands to a walk before it, using only vertices of the
+given walk and possibly `v`. -/
 theorem Walk.exists_walk_of_eliminateVertex (w : (G.eliminateVertex v).Walk i j) :
     ∃ u : G.Walk i j, ∀ a ∈ u.support, a = v ∨ a ∈ w.support := by
   induction w with
@@ -193,8 +194,8 @@ theorem le_of_eliminationGraph_adj (h : (G.eliminationGraph k).Adj i j) : k ≤ 
       have := ih h
       lia
 
-/-- A walk in the `k`-th elimination graph expands to a walk in `G` whose vertices are those of
-the given walk and eliminated vertices. -/
+/-- A walk in the `k`-th elimination graph expands to a walk in `G` using only vertices of the
+given walk and possibly eliminated vertices. -/
 theorem Walk.exists_walk_of_eliminationGraph (w : (G.eliminationGraph k).Walk i j) :
     ∃ u : G.Walk i j, ∀ a ∈ u.support, (a : ℕ) < k ∨ a ∈ w.support := by
   induction k generalizing i j with
