@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.Process.MarkovChain
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # The generation kernel of a Galton–Watson process
@@ -106,14 +107,16 @@ theorem _root_.TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero [IsProbab
     have heq : ∀ᵐ k : ℕ ∂ν, (k : ℝ≥0∞) = 0 := hae.mono fun k hk ↦ by simpa using hk
     apply hm
     rw [Measure.offspringMean_def, lintegral_congr_ae heq, lintegral_zero]
+  have hsNorm : ‖s‖ < 1 := by simpa only [Real.norm_eq_abs] using hs
+  have hsBall : s ∈ Metric.closedBall (0 : ℝ) 1 := mem_closedBall_zero_iff.mpr hsNorm.le
   have hn : 0 ≤ (fun k : ℕ ↦ 1 - s ^ k) := fun k ↦
-    sub_nonneg.mpr ((le_abs_self _).trans (by rw [abs_pow]; exact pow_le_one₀ (abs_nonneg _) hs.le))
+    sub_nonneg.mpr <|
+      (Real.le_norm_self _).trans ((TauCeti.norm_pow_le_of_mem_closedBall hsBall k).trans_eq
+        (one_pow k))
   have hint' : Integrable (fun k : ℕ ↦ 1 - s ^ k) ν := (integrable_const 1).sub hint
   have hsubset : {k : ℕ | k ≠ 0} ⊆ Function.support (fun k : ℕ ↦ 1 - s ^ k) := by
     intro k hk
-    exact (sub_pos.mpr ((le_abs_self _).trans_lt (by
-      rw [abs_pow]
-      exact pow_lt_one₀ (abs_nonneg _) hs hk))).ne'
+    exact (sub_pos.mpr ((Real.le_norm_self _).trans_lt (TauCeti.norm_pow_lt_one hsNorm hk))).ne'
   have h := (integral_pos_iff_support_of_nonneg hn hint').mpr
     (hmass.trans_le (measure_mono hsubset))
   rw [integral_sub (integrable_const 1) hint, ← pgf_def, integral_const, probReal_univ,

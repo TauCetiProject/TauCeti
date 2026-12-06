@@ -10,6 +10,7 @@ import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Algebra.Order.Ring.GeomSum
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Analysis.Calculus.Deriv.Slope
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Countable
 
 /-!
@@ -58,11 +59,12 @@ private theorem geometric_nonneg {s : ℝ} (hs : -1 ≤ s) (k : ℕ) : 0 ≤ geo
 
 private theorem geometric_le {s : ℝ} (hs : |s| ≤ 1) (k : ℕ) :
     geometric s k ≤ k := by
+  have hsBall : s ∈ Metric.closedBall (0 : ℝ) 1 :=
+    mem_closedBall_zero_iff.mpr (by simpa only [Real.norm_eq_abs] using hs)
   calc
     geometric s k ≤ ∑ _j ∈ range k, (1 : ℝ) :=
-      sum_le_sum fun j _ ↦ (le_abs_self (s ^ j)).trans (by
-        rw [abs_pow]
-        exact pow_le_one₀ (abs_nonneg _) hs)
+      sum_le_sum fun j _ ↦
+        (Real.le_norm_self _).trans ((norm_pow_le_of_mem_closedBall hsBall j).trans_eq (one_pow j))
     _ = k := by simp
 
 private theorem quadraticGeometric_nonneg {s : ℝ} (hs : -1 ≤ s) (k : ℕ) :
