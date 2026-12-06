@@ -13,7 +13,9 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 The positive end chart `φ'_∞` (`TauCeti.Floer.positiveEndChart inf`) of the output end of the pair
 of pants `S = ℂ ∖ {0, 1}` sends `(s, t)` to `2 exp (2π (s + i t))`, read in real coordinates. This
-file records its norm and direction, and how it moves under a translation of the plane.
+file records its norm and direction, and how it moves under a translation of the plane, together
+with the norm and signed longitudinal coordinate of the end chart `φ_∞`
+(`TauCeti.Floer.endChart inf`) itself.
 
 ## Main results
 
@@ -22,6 +24,10 @@ file records its norm and direction, and how it moves under a translation of the
   the positive end chart at `(s, t)`, lies at the norm `2 exp (2πs)` in the direction
   `exp (2π i t)`; so beyond the height `max R 0` it lies at distance at least `R` from `0`
   (`TauCeti.Floer.le_norm_equivRealProdCLM_symm_positiveEndChart_inf`).
+* `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_inf`: the end chart `φ_∞` of the output end
+  sends `(s, t)` to the norm `2 exp (-2πs)`, so the part `s ≥ -ρ` lies in the disc
+  `‖w‖ ≤ 2 exp (2πρ)` (`TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_inf_le`); its signed
+  longitudinal coordinate is `-s` (`TauCeti.Floer.endSign_mul_re_endCoord_endChart_inf`).
 * `TauCeti.Floer.mem_image_positiveEndChart_inf_of_two_lt_norm`: off the disc `‖w‖ ≤ 2` the plane
   lies in the image of the band `(0, ∞) × [0, 1)` under `φ'_∞`.
 * `TauCeti.Floer.exists_positiveEndChart_inf_eq_add`: a point beyond the height `T + 1` of `φ'_∞`
@@ -68,6 +74,29 @@ theorem fst_positiveEndCoord_inf_le_of_norm_le {R : ℝ} {z : ℝ × ℝ}
     (h : ‖Complex.equivRealProdCLM.symm z‖ ≤ 2 * exp (2 * π * R)) :
     (positiveEndCoord inf z).1 ≤ R :=
   not_lt.1 fun h' ↦ (lt_fst_positiveEndCoord_inf_iff hz).1 h' |>.not_ge h
+
+/-- The end chart `φ_∞` of the end at `∞` sends `(s, t)` to the circle of radius
+`2 exp (-2πs)`. -/
+theorem norm_equivRealProdCLM_symm_endChart_inf (z : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm (endChart inf z)‖ = 2 * exp (-(2 * π * z.1)) := by
+  have h := norm_cylindricalEndLift_sub_endCenter inf (Complex.equivRealProdCLM.symm z)
+  rw [endCenter_inf, sub_zero, endRadius_def, endScale_inf] at h
+  rw [equivRealProdCLM_symm_endChart, h]
+  simp
+
+/-- A point `(s, t)` of the end at `∞` with `-ρ ≤ s` lies, read in the end chart `φ_∞`, in the disc
+`‖w‖ ≤ 2 exp (2πρ)`. -/
+theorem norm_equivRealProdCLM_symm_endChart_inf_le {ρ : ℝ} {z : ℝ × ℝ} (hz : -ρ ≤ z.1) :
+    ‖Complex.equivRealProdCLM.symm (endChart inf z)‖ ≤ 2 * exp (2 * π * ρ) := by
+  rw [norm_equivRealProdCLM_symm_endChart_inf]
+  gcongr
+  nlinarith [pi_pos]
+
+/-- The signed longitudinal coordinate of the end at `∞` at the image of `(s, t)` under the end
+chart `φ_∞` is `-s`. -/
+theorem endSign_mul_re_endCoord_endChart_inf (z : ℝ × ℝ) :
+    inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm (endChart inf z))).re = -z.1 := by
+  rw [re_endCoord_endChart, endSign_inf, neg_one_mul]
 
 /-- The circle at height `0` of the end `p` is the circle of radius `‖p.endScale‖` about its
 center. -/

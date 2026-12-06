@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Plane
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.End
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
@@ -30,9 +32,10 @@ not bound the number of bubbling points. This file reads the inserted plane in t
 and shows that there the bubbling points are finitely many up to the period in `t`, with a
 threshold that depends only on the data.
 
-* **The data in end coordinates.** The negative plane datum of `H` pulls back along `φ_∞` to the
-  datum `β(-s - 1) H(t) dt` of the negative PSS plane in its end coordinates
-  (`TauCeti.Floer.perturbationPullback_endChart_inf_negativePlanePerturbation`, with
+* **The data in end coordinates.** By
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.End`, the negative plane datum of `H`
+  pulls back along `φ_∞` to the datum `β(-s - 1) H(t) dt` of the negative PSS plane in its end
+  coordinates (`TauCeti.Floer.perturbationPullback_endChart_inf_negativePlanePerturbation`, with
   `TauCeti.Floer.PSSPlane.endComponent`). Since `φ_∞` is holomorphic, a solution of the plane
   equation read through `φ_∞` solves the equation of these data
   (`isComplexLinearMap_perturbedMFDeriv_comp_endChart_inf_negativePlanePerturbation` in the
@@ -73,8 +76,6 @@ Floer cylinders that break off along the neck.
 
 ## Main results
 
-* `TauCeti.Floer.perturbationPullback_endChart_inf_negativePlanePerturbation`: the negative plane
-  datum in the end coordinates of its end at `∞` is the datum of the negative PSS plane.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_translates_capping_plane`, in the
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: at the long-neck end of a capping family, the
   inserted plane read in its end coordinates has finitely many bubbling points up to the period,
@@ -96,106 +97,6 @@ open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 open TauCeti.Complex (realChart)
 open scoped Manifold NNReal Real
 
-namespace TauCeti.Floer
-
-variable {X : Type*} {H : ℝ → X → ℝ}
-
-/-- **The negative plane datum in end coordinates.** The pullback of the negative plane datum of
-a period-one Hamiltonian `H` along the end chart `φ_∞` of the end at `∞`, evaluated on a tangent
-vector `v`, is the component along `v` of the datum `β(-s - 1) H(t) dt` of the negative PSS plane in
-its end coordinates. -/
-theorem perturbationPullback_endChart_inf_negativePlanePerturbation (hH : Periodic H 1)
-    (v : ℝ × ℝ) :
-    perturbationPullback (endChart inf)
-        (fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x Complex.I) v =
-      PSSPlane.negative.endComponent H (equivRealProdCLM.symm v) := by
-  rw [perturbationPullback_endChart_eq_cylindricalEndLift (negativePlanePerturbation H),
-    PSSPlane.endComponent_eq hH]
-  funext z x
-  rw [negativePlanePerturbation_cylindricalEndLift_apply hH]
-  simp
-
-end TauCeti.Floer
-
-namespace TauCeti.SmoothTwoForm
-
-open Floer
-
-variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
-  {H : ℝ → M → ℝ}
-
-/-- **The Floer equation of the negative plane in end coordinates.** If `u` solves the Floer
-equation of the negative plane datum of `H` at the image `φ_∞(z)` of `z` under the end chart of the
-end at `∞`, then `u ∘ φ_∞` solves at `z` the Floer equation of the datum of the negative PSS plane
-in its end coordinates, for the same almost complex structure, because `φ_∞` is holomorphic. -/
-theorem isComplexLinearMap_perturbedMFDeriv_comp_endChart_inf_negativePlanePerturbation
-    (ω : SmoothTwoForm I M) (hH : Periodic H 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {z : ℝ × ℝ} {u : ℝ × ℝ → M}
-    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (endChart inf z))
-    {J : AlmostComplexStructure (TangentSpace I (u (endChart inf z)))}
-    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
-      (ω.perturbedMFDeriv (fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x Complex.I) u
-        (endChart inf z)).toLinearMap) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
-      (ω.perturbedMFDeriv (PSSPlane.negative.endComponent H 1)
-        (PSSPlane.negative.endComponent H Complex.I) (u ∘ endChart inf) z).toLinearMap := by
-  have h' := ω.isComplexLinearMap_perturbedMFDeriv_perturbationPullback
-    ((contDiff_endChart inf 1).differentiable one_ne_zero z) hu
-    (mdifferentiableAt_negativePlanePerturbation_apply hH hHs _ 1 _)
-    (mdifferentiableAt_negativePlanePerturbation_apply hH hHs _ Complex.I _)
-    (isComplexLinearMap_fderiv_endChart inf z) h
-  rwa [perturbationPullback_endChart_inf_negativePlanePerturbation hH,
-    perturbationPullback_endChart_inf_negativePlanePerturbation hH,
-    equivRealProdCLM_symm_stdComplexLineReal, equivRealProdCLM_symm_stdComplexLineImag] at h'
-
-/-- **The energy density of the negative plane in end coordinates.** The energy density of
-`u ∘ φ_∞` for the datum of the negative PSS plane in its end coordinates is the Jacobian of the end
-chart `φ_∞` at `z` times the energy density of `u` for the negative plane datum at `φ_∞(z)`. -/
-theorem floerEnergyDensity_comp_endChart_inf_negativePlanePerturbation (ω : SmoothTwoForm I M)
-    (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
-    {z : ℝ × ℝ} {u : ℝ × ℝ → M} (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (endChart inf z)) :
-    ω.floerEnergyDensity (PSSPlane.negative.endComponent H 1)
-        (PSSPlane.negative.endComponent H Complex.I) (u ∘ endChart inf) z =
-      (fderiv ℝ (endChart inf) z).det * ω.floerEnergyDensity
-        (fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x Complex.I) u
-        (endChart inf z) := by
-  have h := ω.floerEnergyDensity_perturbationPullback
-    (Ks := fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x 1)
-    (Kt := fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x Complex.I)
-    ((contDiff_endChart inf 1).differentiable one_ne_zero z) hu
-    (mdifferentiableAt_negativePlanePerturbation_apply hH hHs _ 1 _)
-    (mdifferentiableAt_negativePlanePerturbation_apply hH hHs _ Complex.I _)
-  rwa [perturbationPullback_endChart_inf_negativePlanePerturbation hH,
-    perturbationPullback_endChart_inf_negativePlanePerturbation hH,
-    equivRealProdCLM_symm_stdComplexLineReal, equivRealProdCLM_symm_stdComplexLineImag] at h
-
-/-- **The energy of the negative plane in end coordinates.** On a measurable subset `Ω` of a band
-`ℝ × [t₀, t₀ + 1)` of angular width one, the energy of `u` for the negative plane datum of `H` over
-the image `φ_∞(Ω)` under the end chart of the end at `∞` is the energy of `u ∘ φ_∞` over `Ω` for the
-datum of the negative PSS plane in its end coordinates. -/
-theorem integral_floerEnergyDensity_image_endChart_inf_negativePlanePerturbation
-    (ω : SmoothTwoForm I M) (hH : Periodic H 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {Ω : Set (ℝ × ℝ)} {t₀ : ℝ}
-    (hΩm : MeasurableSet Ω) (hΩb : Ω ⊆ univ ×ˢ Ico t₀ (t₀ + 1)) {u : ℝ × ℝ → M}
-    (hu : ∀ z ∈ Ω, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (endChart inf z)) :
-    ∫ y in endChart inf '' Ω, ω.floerEnergyDensity
-        (fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x Complex.I) u y =
-      ∫ z in Ω, ω.floerEnergyDensity (PSSPlane.negative.endComponent H 1)
-        (PSSPlane.negative.endComponent H Complex.I) (u ∘ endChart inf) z :=
-  integral_image_eq_integral_of_eq_abs_det_smul hΩm
-    ((injOn_endChart_univ_prod_Ico inf t₀).mono hΩb)
-    (fun z _ ↦ (contDiff_endChart inf 1).differentiable one_ne_zero z)
-    fun z hz ↦ by
-      rw [abs_of_nonneg (det_fderiv_endChart_nonneg inf z), smul_eq_mul,
-        ω.floerEnergyDensity_comp_endChart_inf_negativePlanePerturbation hH hHs (hu z hz)]
-
-end TauCeti.SmoothTwoForm
-
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 open Floer
@@ -207,26 +108,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {J₀ : SmoothAlmostComplexStructure I M} {e : M → F}
 
 /-! ### The inserted plane in end coordinates -/
-
-/-- The end chart of the end at `∞` sends `(s, t)` to the circle of radius `2 exp (-2πs)`. -/
-private theorem norm_equivRealProdCLM_symm_endChart_inf (z : ℝ × ℝ) :
-    ‖equivRealProdCLM.symm (endChart inf z)‖ = 2 * Real.exp (-(2 * π * z.1)) := by
-  have h := norm_cylindricalEndLift_sub_endCenter inf (equivRealProdCLM.symm z)
-  rw [endCenter_inf, sub_zero, endRadius_def, endScale_inf] at h
-  rw [equivRealProdCLM_symm_endChart, h]
-  simp
-
-/-- A point `(s, t)` of the end at `∞` with `-ρ ≤ s` lies in the disc `‖w‖ ≤ 2 exp (2πρ)`. -/
-private theorem norm_equivRealProdCLM_symm_endChart_inf_le {ρ : ℝ} {z : ℝ × ℝ} (hz : -ρ ≤ z.1) :
-    ‖equivRealProdCLM.symm (endChart inf z)‖ ≤ 2 * Real.exp (2 * π * ρ) := by
-  rw [norm_equivRealProdCLM_symm_endChart_inf]
-  gcongr
-  nlinarith [Real.pi_pos]
-
-/-- The signed longitudinal coordinate of the end at `∞` at the image of `(s, t)` is `-s`. -/
-private theorem endSign_mul_re_endCoord_endChart_inf (z : ℝ × ℝ) :
-    inf.endSign * (inf.endCoord (equivRealProdCLM.symm (endChart inf z))).re = -z.1 := by
-  rw [re_endCoord_endChart, endSign_inf, neg_one_mul]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
 /-- A `C¹` map `u` on the capped cylinder is differentiable at the image under `ψ_L ∘ φ_∞` of every
