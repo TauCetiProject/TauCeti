@@ -27,7 +27,9 @@ uniformly on a neighbourhood of every point, hence uniformly on compact sets.
   frequencies `s`, `t`,
   `‖charFun μ s - charFun μ t‖ ≤ R * ‖s - t‖ * μ.real univ + 2 * μ.real {x | R < ‖x‖}`.
 * `TauCeti.tendstoLocallyUniformly_charFun`: if `μ i → μ₀` weakly along any filter, then
-  `charFun (μ i) → charFun μ₀` locally uniformly.
+  `charFun (μ i) → charFun μ₀` locally uniformly; consequently
+  `TauCeti.tendsto_charFun_apply_of_tendsto`: `charFun (μ i) (s i) → charFun μ₀ s₀` when also
+  `s i → s₀`.
 
 ## References
 
@@ -128,5 +130,14 @@ theorem tendstoLocallyUniformly_charFun {ι : Type*} {l : Filter ι} {μ : ι �
         exact dist_triangle4 _ _ _ _
     _ < η + η + 3 * η := by linarith
     _ = ε := by rw [hη]; ring
+
+/-- If probability measures `μ i` converge weakly to `μ₀` and frequencies `s i` converge to `s₀`
+along a filter, then `charFun (μ i) (s i)` converges to `charFun μ₀ s₀`. -/
+theorem tendsto_charFun_apply_of_tendsto {ι : Type*} {l : Filter ι}
+    {μ : ι → ProbabilityMeasure E} {μ₀ : ProbabilityMeasure E} (h : Tendsto μ l (𝓝 μ₀))
+    {s : ι → E} {s₀ : E} (hs : Tendsto s l (𝓝 s₀)) :
+    Tendsto (fun i ↦ charFun (μ i : Measure E) (s i)) l (𝓝 (charFun (μ₀ : Measure E) s₀)) :=
+  (tendstoLocallyUniformly_charFun h).tendsto_comp
+    continuous_charFun_of_opensMeasurableSpace.continuousAt hs
 
 end TauCeti

@@ -19,11 +19,11 @@ import Mathlib.Algebra.Polynomial.Div
 `Polynomial.ofFn n` and `Polynomial.toFn n` pass between vectors of length `n` and polynomials.
 Mathlib records that a polynomial of `natDegree` below `n` is recovered from its first `n`
 coefficients; this file states the same recovery in terms of `degree`, so that it also applies
-to the zero polynomial. This file also records evaluation of the coefficient vector and
-reconstruction of a coordinate vector as a power of `X`, and characterizes divisibility of
-`ofFn n f` by `(X - t) ^ r` through the Taylor coefficients of order `< r` at `t`. Finally, the
-polynomials whose coefficient vectors are the coordinates of finitely many vectors in a basis of
-their span are linearly independent.
+to the zero polynomial. This file also records evaluation of the coefficient vector, evaluation
+of `ofFn n c` as the sum `∑ j, c j * t ^ j`, and reconstruction of a coordinate vector as a power
+of `X`, and characterizes divisibility of `ofFn n f` by `(X - t) ^ r` through the Taylor
+coefficients of order `< r` at `t`. Finally, the polynomials whose coefficient vectors are the
+coordinates of finitely many vectors in a basis of their span are linearly independent.
 -/
 
 public section
@@ -46,6 +46,12 @@ theorem _root_.Polynomial.toFn_apply (n : ℕ) (p : R[X]) (i : Fin n) :
 theorem _root_.Polynomial.eval₂_ofFn {S : Type*} [Semiring S] (f : R →+* S) (t : S) {n : ℕ}
     (c : Fin n → R) : (ofFn n c).eval₂ f t = ∑ j, f (c j) * t ^ (j : ℕ) := by
   simp only [ofFn_eq_sum_monomial, eval₂_finsetSum, eval₂_monomial]
+
+/-- Evaluating the polynomial with coefficient vector `c` at `t` is the sum of `c j * t ^ j`. -/
+@[simp]
+theorem _root_.Polynomial.eval_ofFn (t : R) {n : ℕ} (c : Fin n → R) :
+    (ofFn n c).eval t = ∑ j, c j * t ^ (j : ℕ) := by
+  simp only [← eval₂_id, eval₂_ofFn, RingHom.id_apply]
 
 /-- The coefficient of the product of two polynomials given by coefficient vectors is the
 convolution over bounded pairs of indices of total degree equal to the requested degree. -/
