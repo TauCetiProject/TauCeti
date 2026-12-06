@@ -13,7 +13,6 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.Topology.MetricSpace.Bounded
-import TauCeti.Analysis.Normed.Module.FiniteSpan
 import TauCeti.Analysis.Normed.Module.InfDist
 
 /-!

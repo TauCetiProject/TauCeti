@@ -41,7 +41,7 @@ greedy algorithm.
 ## Main results
 
 * `InnerProductSpace.prod_norm_gramSchmidt_sq_le_prod_sum_norm_inner_sq`: Hadamard's inequality
-  for the columns of the coordinate matrix, `∏ ‖gramSchmidt 𝕜 h i‖ ^ 2 ≤ ∏ x, ∑ i, ‖⟪B x, h i⟫‖ ^ 2`
+  for the rows of the coordinate matrix, `∏ ‖gramSchmidt 𝕜 h i‖ ^ 2 ≤ ∏ x, ∑ i, ‖⟪B x, h i⟫‖ ^ 2`
   for an orthonormal basis `B` of an `n`-dimensional space over `ℝ` or `ℂ`.
 * `InnerProductSpace.prod_norm_gramSchmidt_sq_le`: the volume bound above.
 
@@ -62,7 +62,7 @@ namespace InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- **Hadamard's inequality for the columns of a Gram–Schmidt volume.** For `n` vectors `h i` in
+/-- **Hadamard's inequality for the rows of the coordinate matrix.** For `n` vectors `h i` in
 an `n`-dimensional inner product space and any orthonormal basis `B`, the squared volume
 `∏ ‖gramSchmidt 𝕜 h i‖ ^ 2` is at most the product over the basis vectors `B x` of the sums
 `∑ i, ‖⟪B x, h i⟫‖ ^ 2` of the squared coordinates of the family along `B x`. -/
