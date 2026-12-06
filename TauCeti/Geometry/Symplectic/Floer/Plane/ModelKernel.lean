@@ -22,7 +22,8 @@ Let `F` be a finite-dimensional complex inner product space of complex dimension
 vector space for `ω = Im ⟪·, ·⟫` with the compatible complex structure `i`. For `c ∈ ℝ` the
 quadratic Hamiltonian `(c / 2) ‖y‖²` has the vector field `-c i y`
 (`TauCeti.hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq`), so the constant map `0`
-solves the Floer equation of the positive PSS plane for `(c / 2) ‖y‖²`; for `0 < c < 2π` its
+solves the Floer equation of the positive PSS plane for `(c / 2) ‖y‖²`
+(`TauCeti.SymplecticForm.floerOperator_zero_positive_div_two_mul_norm_sq`); for `0 < c < 2π` its
 asymptotic orbit, the origin, is nondegenerate of Conley–Zehnder index `-n`
 (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo`). This file proves that for `c ≥ 0`
 the realization `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized operator along this plane, for the
@@ -183,14 +184,19 @@ private theorem differentiable_hamiltonianVectorField_perturbation_mul_norm_sq (
   rw [hc]
   exact ⟨fun y ↦ (differentiableAt_id.const_smul c), smul_zero c⟩
 
-/-- **The constant map is a solution.** The constant map `0` solves the Floer equation of the model
-plane everywhere. -/
-private theorem floerOperator_zero_mul_norm_sq (a : ℝ) (J : ℝ × ℝ → F → F →L[ℝ] F) (z : ℝ × ℝ) :
+/-- **The constant map is a solution.** For every `c ∈ ℝ` and every almost complex structure `J`,
+the constant map `0` solves the Floer equation of the positive PSS plane for the Hamiltonian
+`(c / 2) ‖y‖²` everywhere: the Hamiltonian vector field `-c i y` vanishes at the origin. -/
+theorem floerOperator_zero_positive_div_two_mul_norm_sq (c : ℝ) (J : ℝ × ℝ → F → F →L[ℝ] F)
+    (z : ℝ × ℝ) :
     (imInnerSymplecticForm F).floerOperator J
-      (modelKs a) (modelKt a) 0 z = 0 := by
+      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
+        (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
+        (Complex.equivRealProdCLM.symm z) x I) 0 z = 0 := by
   rw [floerOperator_def, Pi.zero_apply,
-    (differentiable_hamiltonianVectorField_perturbation_mul_norm_sq a _ 1).2,
-    (differentiable_hamiltonianVectorField_perturbation_mul_norm_sq a _ I).2]
+    (differentiable_hamiltonianVectorField_perturbation_mul_norm_sq (c / 2) _ 1).2,
+    (differentiable_hamiltonianVectorField_perturbation_mul_norm_sq (c / 2) _ I).2]
   simp
 
 end Data
@@ -220,7 +226,8 @@ private theorem fderiv_comp_realChart_add_I_smul_eq {a : ℝ} {ξ : ℝ × ℝ �
     (Eventually.of_forall fun _ ↦ differentiable_perturbation_mul_norm_sq a _ I _)
     ((differentiable_hamiltonianVectorField_perturbation_mul_norm_sq a _ 1).1 _)
     ((differentiable_hamiltonianVectorField_perturbation_mul_norm_sq a _ I).1 _)
-    (floerOperator_zero_mul_norm_sq a _ _)
+    (by simpa only [mul_div_cancel_left₀ a two_ne_zero] using
+      floerOperator_zero_positive_div_two_mul_norm_sq (2 * a) _ (ψ ζ))
   rw [hD (ψ ζ)] at h
   simp only [smul_zero, map_zero, sub_zero, floerLinearization_eq_add, Pi.zero_comp] at h
   rw [floerLinearizationCoeff_perturbationPullback_mul_norm_sq] at h
