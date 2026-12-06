@@ -82,6 +82,8 @@ noncomputable def fiberPowerCorepresentableByOfCorepresentableBy (J : Type w) [N
     (fiberPowerObjEquiv p J A).symm
   homEquiv_comp f g := (fiberPowerObjEquiv p J _).injective <| Subtype.ext <| funext fun j ↦ by
     simp [hE.homEquiv_comp]
+    -- `(fiberPowerIndex p J).left j` is definitionally `E ⋙ uliftFunctor`, so its action on
+    -- `ULift.up` is `ULift.up (E.map f _)`.
     rfl
 
 /-- The `j`-th component of the corepresenting section of `g` is
@@ -93,6 +95,7 @@ noncomputable def fiberPowerCorepresentableByOfCorepresentableBy (J : Type w) [N
         ((fiberPowerCorepresentableByOfCorepresentableBy hE hY hp J).homEquiv g) =
       ULift.up (hE.homEquiv (WidePushout.ι (fun _ : J ↦ φ) j ≫ g)) := by
   simp [fiberPowerCorepresentableByOfCorepresentableBy]
+  -- `((fiberPowerIndex p J).left j).obj A` is definitionally `ULift (E.obj A)`.
   rfl
 
 /-- Composing `WidePushout.ι _ j` with the inverse of the corepresentation equivalence recovers
