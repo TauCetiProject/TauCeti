@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Rotation
+import TauCeti.Geometry.Symplectic.Floer.Tameness
 
 /-!
 # Floer half-cylinders in a closed manifold break off a Floer cylinder along their end
@@ -202,8 +203,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ic
 between two orbits.** Under the hypotheses of
 `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici`, let
 moreover `H` be `C⁴`, the structures `J_t` be `C³` in the charts of `M`, `e` have injective
-differential into a finite-dimensional space and the structures `J_t` be uniformly tame with
-respect to `e`, `c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`, and let every one-periodic orbit of `H` be
+differential into a finite-dimensional space, and let every one-periodic orbit of `H` be
 nondegenerate. There is a threshold `δ > 0` with the following property. Let `uₖ` be smooth maps of
 period one in `t` solving the Floer equation for `H_t dt` and `J_t` on the half-cylinder `s ≥ b`,
 with integrable energy density over the half-strip `[b, ∞) × [0, 1)` and energy at most `E₀` there,
@@ -220,8 +220,6 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_Ici
     (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) (hJper : Periodic J 1)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) (hde : ∀ x, Injective (mvfderiv I e x))
-    {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
     (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
         (x 0)) :
@@ -257,14 +255,18 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_Ici
   refine ⟨δ, hδ, fun b u R E₀ hR hu hper hfl hint hE ↦ ?_⟩
   obtain ⟨φ, Z, v, hφ, hZ, hcard, -, hvC1, hvper, hconv, -, -, hvfl, hvint, hvE⟩ :=
     h1 hR hu hper hfl hint hE
-  -- The limit is a Floer cylinder of finite energy, so it has orbits at its ends.
+  -- The limit is a Floer cylinder of finite energy, so it has orbits at its ends. The structures
+  -- `J_t` are uniformly tame, by periodicity in `t`.
+  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic one_pos hJper
+    isCompact_univ (fun α _ ↦ (hJ α).continuousOn.mono fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
+    (fun t _ x _ ↦ hJt t x) he
   have hJ' (α : M) :=
     (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 3)
       hH hJ α).1
   exact ⟨φ, Z, v, hφ, hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE,
     hω.exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates hH hHper hJ'
-      he he_inj hde hc hJc hnd hvC1 hvper hvfl hvint,
+      he he_inj hde hc (fun t x ↦ hJc t x (mem_univ x)) hnd hvC1 hvper hvfl hvint,
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates hH hHper hJ'
-      he he_inj hde hc hJc hnd hvC1 hvper hvfl hvint⟩
+      he he_inj hde hc (fun t x ↦ hJc t x (mem_univ x)) hnd hvC1 hvper hvfl hvint⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
