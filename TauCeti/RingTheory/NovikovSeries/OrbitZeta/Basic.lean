@@ -416,16 +416,8 @@ theorem orbitZeta_sumElim {ι' : Type*} {γ' : ι' → H} (hpos : ∀ i, 0 < N (
     (hfin : Tendsto (fun i => N (γ i)) cofinite atTop) (hpos' : ∀ i, 0 < N (γ' i))
     (hfin' : Tendsto (fun i => N (γ' i)) cofinite atTop) (ε : ι → ℕ → ℤ) (ε' : ι' → ℕ → ℤ) :
     orbitZeta K N (Sum.elim γ γ') (Sum.elim ε ε') = orbitZeta K N γ ε * orbitZeta K N γ' ε' := by
-  -- The exponential carries sums of the positive ideal to products.
-  let a : posIdeal K N := ⟨_, orbitLog_mem_posIdeal hpos ε⟩
-  let a' : posIdeal K N := ⟨_, orbitLog_mem_posIdeal hpos' ε'⟩
-  have h := congrArg (fun u : (posIdeal K N).principalUnitGroup =>
-      (((u : (nonnegSubring K N)ˣ) : nonnegSubring K N) : NovikovSeries K H N))
-    (_root_.map_mul (expMulEquiv K N) (Multiplicative.ofAdd a) (Multiplicative.ofAdd a'))
-  simp only [← ofAdd_add, coe_expMulEquiv_apply, Subgroup.coe_mul, Units.val_mul,
-    Subring.coe_mul, coe_exp_nonnegSubring] at h
   rw [orbitZeta_def, orbitZeta_def, orbitZeta_def, orbitLog_sumElim hpos hfin hpos' hfin']
-  exact h
+  exact exp_add_of_mem_posIdeal (orbitLog_mem_posIdeal hpos ε) (orbitLog_mem_posIdeal hpos' ε')
 
 /-- **The orbit logarithm as a sum over the points of the orbits.** List the `i`-th orbit
 `c i ≠ 0` times, think of `c i` as its number of points, and weight the `(k + 1)`-fold iterate of
