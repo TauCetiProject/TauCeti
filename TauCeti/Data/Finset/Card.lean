@@ -31,6 +31,7 @@ import Mathlib.Data.Rat.Cast.Order
   elements is even.
 * `Finset.card_sdiff_insert_add_one`: adding an element `a ∈ T \ S` to `S` lowers the number of
   elements of `T` outside `S` by one.
+* `Finset.card_insert_erase`: exchanging an element of `s` for one outside `s` keeps `#s`.
 * `Finset.subset_induction`: downward induction on `S ⊆ T`, from `T` itself and steps from
   `S ∪ {a}` to `S`. Mathlib's `Finset.induction_on'` is the upward analogue.
 * `Finset.card_sdiff_lt_of_card_eq_min`: if `F ⊆ U` has `min k #U` elements of a nonempty `U`
@@ -82,6 +83,11 @@ one. -/
 theorem card_sdiff_insert_add_one {S T : Finset ι} {a : ι} (ha : a ∈ T \ S) :
     #(T \ insert a S) + 1 = #(T \ S) := by
   rw [sdiff_insert, card_erase_add_one ha]
+
+/-- Exchanging an element `a ∈ s` for an element `b ∉ s` keeps the number of elements. -/
+theorem card_insert_erase {s : Finset ι} {a b : ι} (ha : a ∈ s) (hb : b ∉ s) :
+    #(insert b (s.erase a)) = #s := by
+  rw [card_insert_of_notMem fun h ↦ hb (mem_of_mem_erase h), card_erase_add_one ha]
 
 /-- Downward induction on `S ⊆ T`: a property holding at `T`, and passing from `S ∪ {a}` to `S`,
 holds for every `S ⊆ T`. -/
