@@ -57,8 +57,9 @@ The file develops:
   family.
 * `TauCeti.Forcing.PName.generic`, `TauCeti.Forcing.PName.mem_val_generic_iff`: the generic name
   and its valuation.
-* `TauCeti.Forcing.PName.relabel`, `TauCeti.Forcing.PName.val_relabel`: relabelling along a map
-  into a Boolean algebra, and its valuation.
+* `TauCeti.Forcing.PName.relabel`, `TauCeti.Forcing.PName.val_relabel`,
+  `TauCeti.Forcing.PName.val_relabel_of_forall_mem_iff`: relabelling along a map into a Boolean
+  algebra, and its valuation.
 
 ## References
 
@@ -380,6 +381,15 @@ theorem val_relabel (f : P → B) (U : Set B) (τ : PName.{u, w} P) :
     -- in a preimage unfolds to membership of the image (`Set.mem_preimage` is proved by `rfl`);
     -- `simp` cannot rewrite it, as the family of children depends on the index type.
     rfl
+
+/-- If the map `f` sends exactly the conditions of `G` into the set `U` of truth values, the
+valuation of the relabelling of a poset name at `U` is the valuation of the poset name at `G`. -/
+theorem val_relabel_of_forall_mem_iff {f : P → B} {U : Set B} {G : Set P}
+    (hG : ∀ p, f p ∈ U ↔ p ∈ G) (τ : PName.{u, w} P) : (τ.relabel f).val U = τ.val G := by
+  rw [val_relabel]
+  congr 1
+  ext p
+  exact hG p
 
 /-- Relabelling along a map preserving `⊤` sends the canonical poset name of a pre-set to its
 canonical Boolean-weighted name. -/

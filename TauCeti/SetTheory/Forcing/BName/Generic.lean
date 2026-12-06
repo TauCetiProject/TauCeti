@@ -47,8 +47,6 @@ truth lemma is then the agreement of the two-valued universe with pre-sets, prov
   `TauCeti.Forcing.BName.IsGeneric.eqVal_mem_iff_val_equiv`: the atomic truth lemma.
 * `TauCeti.Forcing.BName.isGeneric_iff`: genericity is equivalent to the atomic truth lemma.
 * `TauCeti.Forcing.BName.isGeneric_principal_of_isAtom`: principal filters at atoms are generic.
-* `TauCeti.Forcing.BName.compl_eqVal`: in a complete Boolean algebra, the complement of `⟦x = y⟧`
-  is the join of the values `wₓ i \ ⟦xᵢ ∈ y⟧` and `w_y j \ ⟦y_j ∈ x⟧`.
 
 ## References
 
@@ -190,13 +188,5 @@ theorem isGeneric_principal_of_isAtom {a : B} (ha : IsAtom a) (D : Set (BName.{v
     exact le_eqVal_iff.2 ⟨fun i ↦ key (hxy i), fun j ↦ key (hyx j)⟩
 
 end Frame
-
-/-- In a complete Boolean algebra, the complement of `⟦x = y⟧` is the join of the values
-`wₓ i \ ⟦xᵢ ∈ y⟧` and `w_y j \ ⟦y_j ∈ x⟧`: two names fail to be equal to the extent that a child
-of one, with its weight, fails to belong to the other. -/
-theorem compl_eqVal [CompleteBooleanAlgebra B] (x y : BName.{v, w} B) :
-    (eqVal x y)ᶜ = (⨆ i, x.weight i \ memVal (x.child i) y) ⊔
-      ⨆ j, y.weight j \ memVal (y.child j) x := by
-  simp only [eqVal_eq_iInf_himp_memVal, compl_inf, compl_iInf, compl_himp]
 
 end TauCeti.Forcing.BName
