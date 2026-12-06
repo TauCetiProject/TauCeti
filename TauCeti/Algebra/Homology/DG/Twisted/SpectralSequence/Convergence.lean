@@ -61,8 +61,8 @@ twisted complexes of the system have index greater than a common bound `a`.
   filtration (`TauCeti.ContinuationSystem.colimitIndexAbutmentGradedIso`). Under the chain-level
   bounds, the late pages of the colimit spectral sequence are therefore the graded pieces of the
   filtration of the direct limit of the cohomology
-  (`TauCeti.ContinuationSystem.colimitPageXIsoCokernel`): the colimit spectral sequence converges
-  to the direct limit.
+  (`TauCeti.ContinuationSystem.colimitPageXIsoCokernel`). That this filtration is exhaustive and
+  bounded below, which convergence to the direct limit also needs, is not proved here.
 
 For a system of Floer complexes of Hamiltonians of increasing slopes with coefficients in a DG local
 system, the direct limit of the cohomologies of the stages is symplectic homology with DG
@@ -90,7 +90,8 @@ colimit of the graded pieces both vanish, while the direct limit does not
   `TauCeti.ContinuationSystem.indexAbutmentFiltrationι` and
   `TauCeti.ContinuationSystem.indexAbutmentGradedπ`.
 * `TauCeti.ContinuationSystem.colimitIndexAbutmentGradedIso`: the direct limit of the graded
-  pieces is the graded piece of the filtration of the direct limit.
+  pieces is the cokernel of `lim F_q H^n ⟶ lim F_{q+1} H^n`, the graded piece of the filtration
+  of the direct limit when colimits of shape `ι` are exact.
 * `TauCeti.ContinuationSystem.colimitPageXIsoCokernel`: under the chain-level bounds, a term of a
   late page of the colimit spectral sequence is a graded piece of the filtration of the direct
   limit of the cohomology.
@@ -637,16 +638,21 @@ theorem π_ι_colimitIndexAbutmentGradedIso_hom (q n : ℤ) (i : ι) :
         cokernel.π (colimMap (S.indexAbutmentFiltrationMap hM h𝒜 q n)) := by
   rw [← colimMap_indexAbutmentGradedπ_comp_colimitIndexAbutmentGradedIso_hom, ι_colimMap_assoc,
     indexAbutmentGradedπ_app]
+  -- The two sides now differ only in the unfolding `indexAbutmentGradedFunctor_obj` of the source
+  -- of `colimit.ι` at `i` as the cokernel of `abutmentFiltrationMap q n`; the type is dependent,
+  -- so `rw` cannot perform it.
   rfl
 
-/-- **Convergence of the colimit spectral sequence to the direct limit** (BDHO, Theorem 3.49(ii),
-under chain-level bounds stronger than its condition (A)). Suppose that the coefficients are
-concentrated in cohomological degrees `≤ 0` and that the generators of all the twisted complexes
-of the system have index greater than `a`. Then on every page `r ≥ 3` with `q - r + 2 ≤ a` and
-`2 ≤ p + 2q + r`, the term at `(p, q)` of the colimit of `indexSpectralSequenceFunctor` is the
-graded piece `F_{q+1} / F_q` of the filtration of the direct limit of the cohomology in degree
-`p + q` by the direct limits `F_q = lim F_q H^{p+q}` of the pieces of the stages, which embed in
-that direct limit. -/
+/-- **Late pages of the colimit spectral sequence are the graded pieces of the filtration of the
+direct limit.** This is the identification of the late pages that the convergence of BDHO,
+Theorem 3.49(ii), under chain-level bounds stronger than its condition (A), builds on; the
+exhaustiveness and boundedness of the filtration are not proved here. Suppose that the
+coefficients are concentrated in cohomological degrees `≤ 0` and that the generators of all the
+twisted complexes of the system have index greater than `a`. Then on every page `r ≥ 3` with
+`q - r + 2 ≤ a` and `2 ≤ p + 2q + r`, the term at `(p, q)` of the colimit of
+`indexSpectralSequenceFunctor` is the graded piece `F_{q+1} / F_q` of the filtration of the direct
+limit of the cohomology in degree `p + q` by the direct limits `F_q = lim F_q H^{p+q}` of the
+pieces of the stages, which embed in that direct limit. -/
 noncomputable def colimitPageXIsoCokernel (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
     (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
     ((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).page r).X pq ≅
