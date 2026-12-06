@@ -344,6 +344,12 @@ def leadingWedgePi (q : Φ → ℕ)
     ∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ) :=
   fun τ ↦ leadingWedge (q τ) (T₀ τ)
 
+@[simp]
+theorem leadingWedgePi_apply (q : Φ → ℕ)
+    (T₀ : ∀ τ, ColumnStrictFilling (M τ) ((μ τ).dropRows (q τ))) (τ : Φ) :
+    leadingWedgePi q T₀ τ = leadingWedge (q τ) (T₀ τ) :=
+  (rfl)
+
 /-- The Kronecker product of one-place `leadingWedgeMatrix` matrices is the indicator matrix of
 `leadingWedgePi q`. -/
 theorem kroneckerPi_leadingWedgeMatrix_apply [Fintype Φ] {R : Type*} [CommSemiring R]
@@ -353,7 +359,7 @@ theorem kroneckerPi_leadingWedgeMatrix_apply [Fintype Φ] {R : Type*} [CommSemir
     (T₀ : ∀ τ, ColumnStrictFilling (M τ) ((μ τ).dropRows (q τ))) :
     kroneckerPi (fun τ ↦ leadingWedgeMatrix R (q τ) (M τ) (μ τ)) S T₀ =
       if S = leadingWedgePi q T₀ then 1 else 0 := by
-  simp [kroneckerPi_apply, Finset.prod_boole, funext_iff, leadingWedgePi]
+  simp [kroneckerPi_apply, Finset.prod_boole, funext_iff]
 
 /-- **Multi-place evaluation compatibility:** for a finite family of places `τ : Φ` with
 independent row cutoffs `q τ` and matrices `y τ`, `kroneckerPi` of `leadingWedgeMatrix` intertwines
