@@ -105,8 +105,8 @@ theorem finite_quotient_tfae {σ k : Type*} [Finite σ] [Field k] (m : MonomialO
         (MvPolynomial.zeroLocus K I).Finite] := by
   tfae_have 1 ↔ 2 := finite_quotient_iff_finite_standardMonomials m I
   tfae_have 2 ↔ 3 := finite_standardMonomials_iff_forall_exists_degree_eq_single
-  tfae_have 1 ↔ 4 := MvPolynomial.finite_quotient_iff_forall_exists_aeval_X_mem I
-  tfae_have 1 ↔ 5 := MvPolynomial.finite_quotient_iff_finite_zeroLocus I
+  tfae_have 1 ↔ 4 := Ideal.finite_quotient_iff_forall_exists_aeval_X_mem I
+  tfae_have 1 ↔ 5 := Ideal.finite_quotient_iff_finite_zeroLocus I
   tfae_finish
 
 end MonomialOrder

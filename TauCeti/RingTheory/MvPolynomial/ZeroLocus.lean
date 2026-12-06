@@ -24,7 +24,7 @@ do not change when the coefficients of `I` are extended to `K`.
 
 * `TauCeti.affineZeroLocus`: the common zero set of a family of polynomials, as the fibre over
   `0` of its evaluation map.
-* `MvPolynomial.zeroLocusEquivAlgHom`: the points of an ideal `I` over `K` are the `k`-algebra
+* `Ideal.zeroLocusEquivAlgHom`: the points of an ideal `I` over `K` are the `k`-algebra
   maps `MvPolynomial σ k ⧸ I →ₐ[k] K`.
 
 ## Main results
@@ -33,7 +33,7 @@ do not change when the coefficients of `I` are extended to `K`.
   descriptions of the level-set zero locus.
 * `TauCeti.affineZeroLocus_map_eq_zeroLocus`: the level-set zero locus in `K^σ` of a family of
   polynomials over `k` is the zero locus of the ideal it generates.
-* `MvPolynomial.zeroLocus_map_algebraMap`: extending the coefficients of an ideal from `k` to `K`
+* `Ideal.zeroLocus_map_algebraMap`: extending the coefficients of an ideal from `k` to `K`
   does not change its points over `K`.
 -/
 
@@ -80,7 +80,7 @@ theorem affineZeroLocus_map_eq_zeroLocus {k K σ ι : Type*} [Field k] [Field K]
 
 end TauCeti
 
-namespace MvPolynomial
+namespace Ideal
 
 variable {σ k K : Type*} [Field k] [Field K] [Algebra k K]
 
@@ -120,8 +120,8 @@ theorem coe_zeroLocusEquivAlgHom_symm_apply (I : Ideal (MvPolynomial σ k))
 `K`. -/
 @[simp]
 theorem zeroLocus_map_algebraMap (I : Ideal (MvPolynomial σ k)) :
-    zeroLocus K (I.map (map (algebraMap k K))) = zeroLocus K I := by
+    zeroLocus K (I.map (MvPolynomial.map (algebraMap k K))) = zeroLocus K I := by
   ext x
   simp [Ideal.map, zeroLocus_span, aeval_def]
 
-end MvPolynomial
+end Ideal

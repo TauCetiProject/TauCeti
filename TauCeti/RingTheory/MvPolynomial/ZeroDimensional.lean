@@ -19,22 +19,22 @@ import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 
 Let `I` be an ideal of `MvPolynomial σ k` over a field `k`, and let `K` be a field with
 `[Algebra k K]`. The points of `I` over `K`, Mathlib's `zeroLocus K I`, are the `k`-algebra maps
-`MvPolynomial σ k ⧸ I →ₐ[k] K` (`MvPolynomial.zeroLocusEquivAlgHom`). The ideal is
+`MvPolynomial σ k ⧸ I →ₐ[k] K` (`Ideal.zeroLocusEquivAlgHom`). The ideal is
 *zero-dimensional* when its quotient is finite-dimensional over `k`; this file relates that
 condition to the points of `I` and to the classes of the variables, and studies the
 multiplication maps on the quotient.
 
 ## Finite dimension
 
-* `MvPolynomial.finite_zeroLocus`: a zero-dimensional ideal has finitely many points over every
+* `Ideal.finite_zeroLocus`: a zero-dimensional ideal has finitely many points over every
   field `K`, since distinct `k`-algebra maps to `K` are linearly independent.
-* `MvPolynomial.finite_quotient_iff_forall_exists_aeval_X_mem`: for finitely many variables the
+* `Ideal.finite_quotient_iff_forall_exists_aeval_X_mem`: for finitely many variables the
   quotient is finite-dimensional exactly when every variable satisfies a nonzero univariate
   polynomial modulo `I`.
-* `MvPolynomial.finite_quotient_iff_finite_zeroLocus`: for finitely many variables and an
+* `Ideal.finite_quotient_iff_finite_zeroLocus`: for finitely many variables and an
   algebraically closed `K`, the quotient is finite-dimensional exactly when `I` has finitely many
   points over `K`. The converse of `finite_zeroLocus` extends `I` to `MvPolynomial σ K`, which has
-  the same points (`MvPolynomial.zeroLocus_map_algebraMap`), uses the Nullstellensatz there and
+  the same points (`Ideal.zeroLocus_map_algebraMap`), uses the Nullstellensatz there and
   descends finite dimension along the faithfully flat extension `K / k`.
 
 These are the equivalences of conditions 1, 4 and 5 of the finiteness theorem for zero-dimensional
@@ -54,10 +54,11 @@ stated as `MvPolynomial.hasEigenvalue_lmul_iff`.
 
 public section
 
-namespace MvPolynomial
+namespace Ideal
 
 section Finiteness
 
+open MvPolynomial
 open scoped TensorProduct
 
 variable {σ k K : Type*} [Field k] [Field K] [Algebra k K]
@@ -103,11 +104,11 @@ theorem finite_quotient_iff_finite_zeroLocus [Finite σ] [IsAlgClosed K]
   obtain ⟨s, hs⟩ := h.exists_finset_coe
   -- Over `K`, the polynomial `∏ₐ (X i - a i)` vanishes at every point, so by the
   -- Nullstellensatz a power of it lies in the extended ideal.
-  have : Module.Finite K (MvPolynomial σ K ⧸ I.map (map (algebraMap k K))) := by
+  have : Module.Finite K (MvPolynomial σ K ⧸ I.map (MvPolynomial.map (algebraMap k K))) := by
     refine (finite_quotient_iff_forall_exists_aeval_X_mem _).mpr fun i ↦ ?_
     let q : Polynomial K := ∏ a ∈ s, (Polynomial.X - Polynomial.C (a i))
     have hq : Polynomial.aeval (X i : MvPolynomial σ K) q ∈
-        vanishingIdeal K (zeroLocus K (I.map (map (algebraMap k K)))) := by
+        vanishingIdeal K (zeroLocus K (I.map (MvPolynomial.map (algebraMap k K)))) := by
       rw [mem_vanishingIdeal_iff]
       intro x hx
       rw [zeroLocus_map_algebraMap, ← hs, Finset.mem_coe] at hx
@@ -123,6 +124,10 @@ theorem finite_quotient_iff_finite_zeroLocus [Finite σ] [IsAlgClosed K]
   exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat K
 
 end Finiteness
+
+end Ideal
+
+namespace MvPolynomial
 
 /-- Evaluation of `f` at a point of `zeroLocus K I` gives an eigenvalue of multiplication by
 the class of `f` in the finite-dimensional quotient by `I`, over any field `K`. -/
