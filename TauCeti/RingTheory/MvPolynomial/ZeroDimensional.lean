@@ -47,15 +47,13 @@ theorem hasEigenvalue_lmul_of_mem_zeroLocus {σ k K : Type*} [Field k] [Field K]
     (f : MvPolynomial σ k) {a : σ → K} (ha : a ∈ zeroLocus K I) {μ : k}
     (hfa : aeval a f = algebraMap k K μ) :
     (Algebra.lmul k (MvPolynomial σ k ⧸ I) (Ideal.Quotient.mk I f)).HasEigenvalue μ := by
-  -- Evaluation at a point of `I` factors through the quotient and sends `μ - f` to zero.
+  -- Evaluation at a point of `I` factors through the quotient and sends the class of `f` to `μ`.
   have hI := mem_zeroLocus_iff.1 ha
-  have hg := (DFunLike.congr_fun (Ideal.Quotient.liftₐ_comp I (aeval a) hI) f).trans hfa
-  rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum, spectrum.mem_iff]
-  intro hu
-  have := hu.map (Ideal.Quotient.liftₐ I (aeval a) hI)
-  rw [map_sub, AlgHom.commutes, ← Ideal.Quotient.mkₐ_eq_mk k, ← AlgHom.comp_apply, hg,
-    sub_self] at this
-  exact not_isUnit_zero this
+  rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum]
+  refine AlgHom.spectrum_apply_subset (Ideal.Quotient.liftₐ I (aeval a) hI) _ ?_
+  rw [← Ideal.Quotient.mkₐ_eq_mk k, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp, hfa,
+    spectrum.scalar_eq]
+  exact Set.mem_singleton μ
 
 /-- **The eigenvalue theorem.** Let `I` be an ideal of `MvPolynomial σ k` with finite-dimensional
 quotient `A` and let `K` be an algebraically closed extension of `k`. A scalar `μ : k` is an

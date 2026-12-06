@@ -141,16 +141,13 @@ homomorphism `χ : A →ₐ[k] K`. -/
 theorem mem_iff_exists_algHom {k K A : Type*} [Field k] [Field K] [IsAlgClosed K] [Algebra k K]
     [CommRing A] [Algebra k A] [Algebra.IsIntegral k A] {a : A} {μ : k} :
     μ ∈ spectrum k a ↔ ∃ χ : A →ₐ[k] K, χ a = algebraMap k K μ := by
-  rw [mem_iff]
-  constructor
-  · intro ha
-    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ (Ideal.span_singleton_ne_top ha)
+  refine ⟨fun ha ↦ ?_, fun ⟨χ, hχ⟩ ↦ AlgHom.spectrum_apply_subset χ a ?_⟩
+  · obtain ⟨m, hm, hmem⟩ := exists_max_ideal_of_mem_nonunits (mem_nonunits_iff.mpr (mem_iff.mp ha))
     obtain ⟨χ, hχ⟩ := hm.exists_algHom_ker_eq k K
     refine ⟨χ, ?_⟩
-    have hz : algebraMap k A μ - a ∈ RingHom.ker χ := hχ ▸ hle (Ideal.mem_span_singleton_self _)
-    rw [RingHom.mem_ker, map_sub, AlgHom.commutes, sub_eq_zero] at hz
-    exact hz.symm
-  · rintro ⟨χ, hχ⟩ hu
-    simpa [hχ] using hu.map χ
+    rw [← hχ, RingHom.mem_ker, map_sub, AlgHom.commutes, sub_eq_zero] at hmem
+    exact hmem.symm
+  · rw [hχ, scalar_eq]
+    exact Set.mem_singleton μ
 
 end spectrum
