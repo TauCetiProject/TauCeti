@@ -338,6 +338,13 @@ theorem coeFn_derivSL (x : W1p V p) :
     derivSL p x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.1 :=
   ((ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).coeFn_compLpL _
 
+/-- The `s`-derivative of an element of `W1p V p` is the projection to the second component
+applied pointwise to its jet. -/
+theorem derivSL_eq_compLpL (x : W1p V p) :
+    derivSL p x = ((ContinuousLinearMap.fst ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p stripMeasure x :=
+  (rfl)
+
 /-- The `t`-derivative of an element of `W1p V p` is represented by the third component of its
 jet. -/
 theorem coeFn_derivTL (x : W1p V p) :

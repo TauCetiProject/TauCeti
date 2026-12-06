@@ -15,6 +15,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
+import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -92,7 +93,8 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   (`TauCeti.StripSobolev.jet_comp_add`). It acts on `Lᵖ` of the strip by linear isometric
   equivalences (`TauCeti.StripSobolev.translateLp`), an action of the additive group `ℝ`
   (`TauCeti.StripSobolev.translateLp_zero`, `TauCeti.StripSobolev.translateLp_translateLp`,
-  `TauCeti.StripSobolev.translateLp_symm`).
+  `TauCeti.StripSobolev.translateLp_symm`), strongly continuous for `p < ∞`
+  (`TauCeti.StripSobolev.continuous_translateLp`).
 * For a space `S` of sections with jets in `Lᵖ` (`TauCeti.StripSobolev.HasLpJets`),
   `TauCeti.StripSobolev.jetLp p S` is the `Lᵖ` jet and `TauCeti.StripSobolev.jetClosure p S` the
   closure of the `Lᵖ` jets. For `1 ≤ p < ∞` it is the Sobolev space `W^{1,p}` shared by the strip
@@ -693,6 +695,18 @@ theorem translateLp_zero (x : Lp E p stripMeasure) : translateLp 0 x = x := by
 theorem translateLp_symm (a : ℝ) : (translateLp (E := E) (p := p) a).symm = translateLp (-a) :=
   LinearIsometryEquiv.ext fun x ↦ (LinearIsometryEquiv.symm_apply_eq _).2 <| by
     rw [translateLp_translateLp, add_neg_cancel, translateLp_zero]
+
+/-- **Translation is strongly continuous** on `Lᵖ` of the strip for `p < ∞`: the translates
+`translateLp a x` of a fixed `Lᵖ` class depend continuously on `a`. -/
+theorem continuous_translateLp (hp : p ≠ ∞) (x : Lp E p stripMeasure) :
+    Continuous fun a : ℝ ↦ translateLp a x := by
+  let T : ℝ → C(ℝ × ℝ, ℝ × ℝ) := fun a ↦ ⟨(· + (a, 0)), by fun_prop⟩
+  have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
+    dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
+    fun_prop
+  simp only [translateLp_apply]
+  -- `⇑(T a)` unfolds to the translation `(· + (a, 0))`.
+  exact continuous_const.compMeasurePreservingLp hT (fun a ↦ measurePreserving_add_strip a) hp
 
 end
 

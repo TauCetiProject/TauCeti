@@ -346,6 +346,12 @@ theorem coeFn_valueL {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : jetClosure p (testSe
     valueL F₀ F₁ p x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).1 :=
   ContinuousLinearMap.coeFn_compLpL _ _
 
+/-- The value of an `Lᵖ` jet in the closure of the jets of test sections is the first projection
+applied pointwise to it. -/
+theorem valueL_eq_compLpL {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : jetClosure p (testSection F₀ F₁)) :
+    valueL F₀ F₁ p x = (ContinuousLinearMap.fst ℝ V (V × V)).compLpL p stripMeasure x :=
+  (rfl)
+
 /-- The `s`-derivative of an element of `H1` is represented by the second component of its
 jet. -/
 theorem coeFn_derivSL (x : H1 F₀ F₁) :
