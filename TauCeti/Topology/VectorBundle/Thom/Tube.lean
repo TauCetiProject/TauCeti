@@ -390,6 +390,7 @@ theorem tubeGysinMap_singularCup (hΦ : Topology.IsOpenEmbedding Φ)
 /-- **The self-intersection formula**: `f^* i_!(a) = a ⌣ e(u)`. Pulled back along the core of the
 tube, the Gysin map is the cup product with the Euler class of `u`; for the Thom class of an
 oriented bundle, with the Euler class of the bundle. -/
+@[simp]
 theorem singularCohomologyMap_tubeGysinMap (hΦ : Topology.IsOpenEmbedding Φ)
     (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n p m : ℕ} (h : p + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
