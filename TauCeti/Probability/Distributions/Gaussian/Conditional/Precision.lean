@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.Canonical
+public import TauCeti.Probability.Distributions.Gaussian.Coordinate
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.Basic
 public import Mathlib.Probability.Independence.Conditional
 public import Mathlib.Probability.HasLaw
@@ -15,7 +15,6 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Independence
 import TauCeti.Probability.Independence.Conditional
-import TauCeti.Probability.Independence.Pi
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.Block

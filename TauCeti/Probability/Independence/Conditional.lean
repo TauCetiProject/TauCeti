@@ -18,6 +18,7 @@ import Mathlib.Probability.Kernel.CompProdEqIff
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.MeasurableSpace.Sup
+import TauCeti.Probability.Independence.Pi
 import TauCeti.Probability.Kernel.CondDistrib
 
 /-!
@@ -665,6 +666,18 @@ theorem CondIndepFun.congr {Ω δ δ' : Type*} {m' mΩ : MeasurableSpace Ω}
   refine Kernel.IndepFun.congr' h ?_ ?_ <;>
   · apply Measure.ae_ae_of_ae_comp
     rwa [condExpKernel_comp_trim]
+
+/-- Conditional independence of two coordinate selections depends only on their ranges. -/
+theorem condIndepFun_select_select_iff_range {Ω' β' γ κ τ : Type*}
+    {m' mΩ : MeasurableSpace Ω'} [StandardBorelSpace Ω'] [MeasurableSpace γ]
+    (hm' : m' ≤ mΩ) {μ : Measure Ω'} [IsFiniteMeasure μ]
+    (F : Ω' → β' → γ) (p : κ → β') (q : τ → β') :
+    CondIndepFun m' hm' (fun ω k ↦ F ω (p k)) (fun ω t ↦ F ω (q t)) μ ↔
+      CondIndepFun m' hm' (fun ω (c : Set.range p) ↦ F ω c)
+        (fun ω (c : Set.range q) ↦ F ω c) μ := by
+  simpa only [CondIndepFun] using
+    Kernel.indepFun_select_select_iff_range (K := condExpKernel μ m')
+      (μ := μ.trim hm') F p q
 
 /-- The joint singleton mass equals the conditioning singleton mass times the two conditional
 singleton probabilities exactly when the cross-multiplied fiber identity holds. -/
