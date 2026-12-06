@@ -88,31 +88,35 @@ private def win (clock : ℤ) : Mark → Mark
 private def Bounded (clock : ℤ) (m : Mark) : Prop :=
   -clock ≤ m.position ∧ m.position ≤ clock
 
+private theorem Bounded.nonneg {clock : ℤ} {m : Mark} (h : m.Bounded clock) : 0 ≤ clock := by
+  rw [Bounded] at h
+  omega
+
 private theorem Bounded.next {clock : ℤ} {m : Mark} (h : m.Bounded clock) :
     m.Bounded (clock + 1) := by
-  obtain ⟨hl, hu⟩ := h
-  exact ⟨by omega, by omega⟩
+  rw [Bounded] at h ⊢
+  omega
 
 private theorem Bounded.lose {clock : ℤ} {m : Mark} (h : m.Bounded clock) :
     (m.lose (clock + 1)).Bounded (clock + 1) := by
   have hnext := h.next
-  have hclock : 0 ≤ clock := by obtain ⟨hl, hu⟩ := h; omega
+  have hclock := h.nonneg
   cases m with
   | fresh => simpa only [Mark.lose, Bounded, position] using hnext
   | low => exact hnext
   | high =>
-    change -(clock + 1) ≤ clock + 1 ∧ clock + 1 ≤ clock + 1
+    simp only [Mark.lose, Bounded, position]
     omega
   | middle _ => exact hnext
 
 private theorem Bounded.win {clock : ℤ} {m : Mark} (h : m.Bounded clock) :
     (m.win (clock + 1)).Bounded (clock + 1) := by
   have hnext := h.next
-  have hclock : 0 ≤ clock := by obtain ⟨hl, hu⟩ := h; omega
+  have hclock := h.nonneg
   cases m with
   | fresh => simpa only [Mark.win, Bounded, position] using hnext
   | low =>
-    change -(clock + 1) ≤ -(clock + 1) ∧ -(clock + 1) ≤ clock + 1
+    simp only [Mark.win, Bounded, position]
     omega
   | high => exact hnext
   | middle _ => exact hnext
@@ -130,10 +134,12 @@ private theorem key_injective (clock : ℤ) (mark : Fin n → Mark) :
   fun _ _ h => congrArg Prod.snd (toLex.injective h)
 
 private theorem weight_lose_add_weight_win {clock : ℤ} {a b : Mark} {i j : Fin n}
-    (ha : a.Bounded clock) (hb : b.Bounded clock) (h : a.key clock i < b.key clock j) :
+    (hclock : 0 ≤ clock) (h : a.key clock i < b.key clock j) :
     (a.lose (clock + 1)).weight + (b.win (clock + 1)).weight ≤ a.weight + b.weight + 2 := by
   rw [key_lt_key] at h
-  cases a <;> cases b <;> simp_all [Bounded, position, value, lose, win, weight] <;> omega
+  -- Only a high item that loses or a low item that wins can gain two units of weight.
+  -- In either case the order rules out a simultaneous increase for the other item.
+  cases a <;> cases b <;> simp_all [value, lose, win, weight] <;> omega
 
 private theorem key_lose_lt_key_win {clock : ℤ} {a b : Mark} {i j : Fin n}
     (ha : a.Bounded clock) (hb : b.Bounded clock) (h : a.key clock i < b.key clock j) :
@@ -183,6 +189,12 @@ namespace Play
 private def key (s : Play n) (i : Fin n) : ℤ ×ₗ Fin n :=
   (s.mark i).key s.clock i
 
+@[simp] private theorem key_def (s : Play n) (i : Fin n) :
+    s.key i = (s.mark i).key s.clock i := rfl
+
+private theorem key_injective (s : Play n) : Function.Injective s.key :=
+  Mark.key_injective s.clock s.mark
+
 private structure Valid (s : Play n) : Prop where
   bounded : ∀ i, (s.mark i).Bounded s.clock
   respects : Respects s.comparisons s.key
@@ -201,17 +213,28 @@ private def step (s : Play n) (i j : Fin n) : Play n where
     j ((s.mark j).win (s.clock + 1))
   comparisons := insert (i, j) s.comparisons
 
+@[simp] private theorem clock_step (s : Play n) (i j : Fin n) :
+    (s.step i j).clock = s.clock + 1 := rfl
+
+@[simp] private theorem comparisons_step (s : Play n) (i j : Fin n) :
+    (s.step i j).comparisons = insert (i, j) s.comparisons := rfl
+
+private theorem mark_step (s : Play n) (i j : Fin n) :
+    (s.step i j).mark =
+      Function.update (Function.update s.mark i ((s.mark i).lose (s.clock + 1)))
+        j ((s.mark j).win (s.clock + 1)) := rfl
+
 private theorem mark_step_left (s : Play n) {i j : Fin n} (h : i ≠ j) :
     (s.step i j).mark i = (s.mark i).lose (s.clock + 1) := by
-  simp [step, Function.update_of_ne h]
+  simp [mark_step, Function.update_of_ne h]
 
 private theorem mark_step_right (s : Play n) (i j : Fin n) :
     (s.step i j).mark j = (s.mark j).win (s.clock + 1) := by
-  simp [step]
+  simp [mark_step]
 
 private theorem mark_step_other (s : Play n) {i j k : Fin n} (hi : k ≠ i) (hj : k ≠ j) :
     (s.step i j).mark k = s.mark k := by
-  simp [step, Function.update_of_ne, hi, hj]
+  simp [mark_step, Function.update_of_ne, hi, hj]
 
 private theorem mark_step_cases (s : Play n) {i j : Fin n} (h : i ≠ j) (k : Fin n) :
     (s.step i j).mark k = s.mark k ∨
@@ -225,36 +248,34 @@ private theorem mark_step_cases (s : Play n) {i j : Fin n} (h : i ≠ j) (k : Fi
 
 private theorem valid_step {s : Play n} (hs : s.Valid) {i j : Fin n}
     (h : s.key i < s.key j) : (s.step i j).Valid := by
-  have hij : i ≠ j := fun he => (lt_irrefl _) (he ▸ h)
+  have hij : i ≠ j := fun he => h.ne (congrArg s.key he)
   constructor
   · intro k
-    rcases s.mark_step_cases hij k with hk | hk | hk <;> change
-      ((s.step i j).mark k).Bounded (s.clock + 1) <;> rw [hk]
+    rw [clock_step]
+    rcases s.mark_step_cases hij k with hk | hk | hk <;> rw [hk]
     · exact (hs.bounded k).next
     · exact (hs.bounded k).lose
     · exact (hs.bounded k).win
-  · intro p hp
-    change p ∈ insert (i, j) s.comparisons at hp
+  · rw [Respects]
+    intro p hp
+    rw [comparisons_step] at hp
     rcases Finset.mem_insert.mp hp with rfl | hp
-    · change ((s.step i j).mark i).key (s.clock + 1) i <
-        ((s.step i j).mark j).key (s.clock + 1) j
-      rw [s.mark_step_left hij, s.mark_step_right i j]
+    · simp only [key_def, clock_step, s.mark_step_left hij, s.mark_step_right i j]
       exact Mark.key_lose_lt_key_win (hs.bounded i) (hs.bounded j) h
-    · exact Mark.key_lt_key_of_update (hs.bounded p.1) (hs.bounded p.2)
+    · simp only [key_def, clock_step]
+      exact Mark.key_lt_key_of_update (hs.bounded p.1) (hs.bounded p.2)
         ((hs.lost p.1).2 (Finset.mem_image_of_mem _ hp))
         ((hs.won p.2).2 (Finset.mem_image_of_mem _ hp)) (hs.respects p hp)
         (s.mark_step_cases hij p.1) (s.mark_step_cases hij p.2)
   · intro k
-    change ((s.step i j).mark k).lost ↔ k ∈ (insert (i, j) s.comparisons).image Prod.fst
-    simp only [Finset.image_insert, Finset.mem_insert]
+    simp only [comparisons_step, Finset.image_insert, Finset.mem_insert]
     rcases eq_or_ne k i with rfl | hi
     · simp [s.mark_step_left hij]
     rcases eq_or_ne k j with rfl | hj
     · simp [s.mark_step_right, hs.lost, hi]
     simp [s.mark_step_other hi hj, hs.lost, hi]
   · intro k
-    change ((s.step i j).mark k).won ↔ k ∈ (insert (i, j) s.comparisons).image Prod.snd
-    simp only [Finset.image_insert, Finset.mem_insert]
+    simp only [comparisons_step, Finset.image_insert, Finset.mem_insert]
     rcases eq_or_ne k j with rfl | hj
     · simp [s.mark_step_right]
     rcases eq_or_ne k i with rfl | hi
@@ -263,14 +284,13 @@ private theorem valid_step {s : Play n} (hs : s.Valid) {i j : Fin n}
 
 private theorem weight_step {s : Play n} (hs : s.Valid) {i j : Fin n}
     (h : s.key i < s.key j) : totalWeight (s.step i j).mark ≤ totalWeight s.mark + 2 := by
-  have hij : i ≠ j := fun he => (lt_irrefl _) (he ▸ h)
-  have hbudget := Mark.weight_lose_add_weight_win (hs.bounded i) (hs.bounded j) h
+  have hij : i ≠ j := fun he => h.ne (congrArg s.key he)
+  have hbudget := Mark.weight_lose_add_weight_win (hs.bounded i).nonneg h
   have hleft := totalWeight_update s.mark i ((s.mark i).lose (s.clock + 1))
   have hright := totalWeight_update
     (Function.update s.mark i ((s.mark i).lose (s.clock + 1)))
     j ((s.mark j).win (s.clock + 1))
-  rw [Function.update_of_ne hij.symm] at hright
-  change totalWeight (s.step i j).mark + (s.mark j).weight = _ at hright
+  rw [Function.update_of_ne hij.symm, ← mark_step] at hright
   omega
 
 end Play
@@ -283,31 +303,26 @@ private def Follows (t : CompTree n α) (s : Play n) : Prop :=
     ∀ {β : Type} [LinearOrder β] (x : Fin n → β), Respects f.comparisons x →
       t.eval x = a ∧ t.cost x = c
 
-private theorem follows_node_left {s : Play n} (hs : s.Valid) {i j : Fin n}
-    {l r : CompTree n α} (h : s.key i < s.key j) (hl : Follows l (s.step i j)) :
-    Follows (.node i j l r) s := by
-  obtain ⟨f, a, c, hf, hsub, hweight, hrun⟩ := hl
+private theorem follows_prepend_comparison {s : Play n} (hs : s.Valid) {i j : Fin n}
+    {parent child : CompTree n α} (h : s.key i < s.key j)
+    (hchild : Follows child (s.step i j))
+    (hparent : ∀ {β : Type} [LinearOrder β] (x : Fin n → β), x i < x j →
+      parent.eval x = child.eval x ∧ parent.cost x = child.cost x + 1) :
+    Follows parent s := by
+  obtain ⟨f, a, c, hf, hsub, hweight, hrun⟩ := hchild
   refine ⟨f, a, c + 1, hf, ?_, ?_, ?_⟩
-  · exact fun p hp => hsub (Finset.mem_insert_of_mem hp)
+  · intro p hp
+    apply hsub
+    rw [Play.comparisons_step]
+    exact Finset.mem_insert_of_mem hp
   · have := Play.weight_step hs h
     omega
   · intro β _ x hx
-    have hlt : x i < x j := hx (i, j) (hsub (Finset.mem_insert_self _ _))
+    have hmem : (i, j) ∈ (s.step i j).comparisons := by
+      simp only [Play.comparisons_step, Finset.mem_insert_self]
+    obtain ⟨hpeval, hpcost⟩ := hparent x (hx (i, j) (hsub hmem))
     obtain ⟨heval, hcost⟩ := hrun x hx
-    simp [hlt, heval, hcost]
-
-private theorem follows_node_right {s : Play n} (hs : s.Valid) {i j : Fin n}
-    {l r : CompTree n α} (h : s.key j < s.key i) (hr : Follows r (s.step j i)) :
-    Follows (.node i j l r) s := by
-  obtain ⟨f, a, c, hf, hsub, hweight, hrun⟩ := hr
-  refine ⟨f, a, c + 1, hf, ?_, ?_, ?_⟩
-  · exact fun p hp => hsub (Finset.mem_insert_of_mem hp)
-  · have := Play.weight_step hs h
-    omega
-  · intro β _ x hx
-    have hlt : x j < x i := hx (j, i) (hsub (Finset.mem_insert_self _ _))
-    obtain ⟨heval, hcost⟩ := hrun x hx
-    simp [hlt.not_gt, heval, hcost]
+    exact ⟨hpeval.trans heval, hpcost.trans (congrArg (· + 1) hcost)⟩
 
 private theorem follows (t : CompTree n α) (s : Play n) (hs : s.Valid) : Follows t s := by
   induction t generalizing s with
@@ -320,9 +335,13 @@ private theorem follows (t : CompTree n α) (s : Play n) (hs : s.Valid) : Follow
       intro β _ x hx
       obtain ⟨heval, hcost⟩ := hrun x hx
       simp [heval, hcost]
-    · rcases lt_or_gt_of_ne (fun h => hij (Mark.key_injective s.clock s.mark h)) with h | h
-      · exact follows_node_left hs h (ihl _ (Play.valid_step hs h))
-      · exact follows_node_right hs h (ihr _ (Play.valid_step hs h))
+    · rcases lt_or_gt_of_ne (fun h => hij (s.key_injective h)) with h | h
+      · refine follows_prepend_comparison hs h (ihl _ (Play.valid_step hs h)) ?_
+        intro β _ x hx
+        simp [hx]
+      · refine follows_prepend_comparison hs h (ihr _ (Play.valid_step hs h)) ?_
+        intro β _ x hx
+        simp [hx.not_gt]
 
 -- Give a selected item the first or last place in the order, leaving all
 -- comparisons between other items unchanged.
@@ -332,7 +351,7 @@ private def moveToEnd (s : Play n) (i : Fin n) (last : Bool) (j : Fin n) :
 
 private theorem moveToEnd_injective (s : Play n) (i : Fin n) (last : Bool) :
     Function.Injective (moveToEnd s i last) :=
-  fun _ _ h => Mark.key_injective s.clock s.mark (congrArg Prod.snd (toLex.injective h))
+  fun _ _ h => s.key_injective (congrArg Prod.snd (toLex.injective h))
 
 private theorem move_first_respects {s : Play n} (hs : s.Valid) {i : Fin n}
     (hi : i ∉ s.comparisons.image Prod.snd) :
@@ -342,7 +361,8 @@ private theorem move_first_respects {s : Play n} (hs : s.Valid) {i : Fin n}
   rw [moveToEnd, moveToEnd, Prod.Lex.toLex_lt_toLex]
   by_cases hleft : p.1 = i
   · simp [hleft, hright, Bool.lt_iff]
-  · simp [hleft, hright, hs.respects p hp]
+  · have hlt : s.key p.1 < s.key p.2 := hs.respects p hp
+    simpa [hleft, hright] using hlt
 
 private theorem move_last_respects {s : Play n} (hs : s.Valid) {i : Fin n}
     (hi : i ∉ s.comparisons.image Prod.fst) :
@@ -352,31 +372,23 @@ private theorem move_last_respects {s : Play n} (hs : s.Valid) {i : Fin n}
   rw [moveToEnd, moveToEnd, Prod.Lex.toLex_lt_toLex]
   by_cases hright : p.2 = i
   · simp [hleft, hright, Bool.lt_iff]
-  · simp [hleft, hright, hs.respects p hp]
-
-private theorem sort_symm_lt_iff {β : Type*} [LinearOrder β] {x : Fin n → β}
-    (hx : Function.Injective x) (i j : Fin n) :
-    (Tuple.sort x).symm i < (Tuple.sort x).symm j ↔ x i < x j := by
-  simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
-    (Tuple.strictMono_comp_sort hx).lt_iff_lt
-      (a := (Tuple.sort x).symm i) (b := (Tuple.sort x).symm j) |>.symm
+  · have hlt : s.key p.1 < s.key p.2 := hs.respects p hp
+    simpa [hleft, hright] using hlt
 
 private theorem move_first_rank_ne_zero {s : Play n} {i a : Fin n} (h : i ≠ a)
     (ha : ((Tuple.sort (moveToEnd s i false)).symm a : ℕ) = 0) : False := by
   have hlt : moveToEnd s i false i < moveToEnd s i false a := by
     simp [moveToEnd, h.symm, Prod.Lex.toLex_lt_toLex, Bool.lt_iff]
-  have hrank := (sort_symm_lt_iff (moveToEnd_injective s i false) i a).2 hlt
-  change ((Tuple.sort (moveToEnd s i false)).symm i : ℕ) <
-    ((Tuple.sort (moveToEnd s i false)).symm a : ℕ) at hrank
+  have hrank := (Tuple.sort_symm_lt_sort_symm_iff (moveToEnd_injective s i false) i a).2 hlt
+  rw [Fin.lt_def] at hrank
   omega
 
 private theorem move_last_rank_ne_top {s : Play n} {i a : Fin n} (h : i ≠ a)
     (ha : ((Tuple.sort (moveToEnd s i true)).symm a : ℕ) + 1 = n) : False := by
   have hlt : moveToEnd s i true a < moveToEnd s i true i := by
     simp [moveToEnd, h.symm, Prod.Lex.toLex_lt_toLex, Bool.lt_iff]
-  have hrank := (sort_symm_lt_iff (moveToEnd_injective s i true) a i).2 hlt
-  change ((Tuple.sort (moveToEnd s i true)).symm a : ℕ) <
-    ((Tuple.sort (moveToEnd s i true)).symm i : ℕ) at hrank
+  have hrank := (Tuple.sort_symm_lt_sort_symm_iff (moveToEnd_injective s i true) a i).2 hlt
+  rw [Fin.lt_def] at hrank
   omega
 
 private theorem Mark.weight_add_exceptions (m : Mark) (isMin isMax : Prop)
@@ -422,8 +434,7 @@ theorem Solves.exists_min_max_le_cost {t : CompTree n (Fin n × Fin n)}
     simp [totalWeight, Play.start, Mark.weight]
   have hc := (hrun f.key hf.respects).2
   refine ⟨(Tuple.sort f.key).symm, ?_⟩
-  have hinj : Function.Injective f.key := Mark.key_injective f.clock f.mark
-  rw [t.cost_sort_symm hinj, hc]
+  rw [t.cost_sort_symm f.key_injective, hc]
   omega
 
 end TauCeti.CompTree
