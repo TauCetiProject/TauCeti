@@ -209,10 +209,10 @@ def equivInvariantsOfMulAction :
   map_smul' h h' := by
     induction h using MulOpposite.rec' with | h h => ?_
     refine ((ofMulAction A G (G ⧸ U)).ofMulActionQuotientMapEquiv U).symm.injective ?_
-    simp only [smul_def, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, map_mul,
-      LinearEquiv.symm_apply_apply, ofMulActionQuotientMapEquiv_symm_rightAction_apply,
-      PermutationHecke.toIntertwiningMapAlgEquiv_apply, RingHom.id_apply]
-    exact IntertwiningMap.ext (LinearMap.ext fun _ ↦ by simp)
+    -- Under `ofMulActionQuotientMapEquiv`, the right action is precomposition, which matches
+    -- multiplication in `H(G, U; A) ≃ End_G(A[G ⧸ U])`.
+    ext
+    simp [smul_def, ofMulActionQuotientMapEquiv_symm_rightAction_apply]
   left_inv h := by simp only [LinearEquiv.symm_apply_apply, AlgEquiv.symm_apply_apply]
   right_inv x := by simp only [AlgEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
 

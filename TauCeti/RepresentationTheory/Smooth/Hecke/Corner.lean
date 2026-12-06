@@ -89,7 +89,10 @@ def averageCoeff : MonoidAlgebra A (G ⧸ U) →ₗ[A] HeckeAlgebraLevel G U A :
     (smoothAverage ((ofMulAction A G (G ⧸ U)).comp U.subtype) hU).codRestrict _
       (smoothAverage_apply_mem_invariants _ hU)
 
-private theorem averageCoeff_smul_single_one_eq_avg
+/-- **`averageCoeff` computes the average**: `averageCoeff hUo hU x • [U] = e_U x`, where `[U]` is
+the basis vector of the coset `U` and `e_U` is the averaging projector onto the `U`-invariants of
+`A[G ⧸ U]`. -/
+theorem averageCoeff_smul_single_one_eq_smoothAverage
     [IsSmooth ((ofMulAction A G (G ⧸ U)).comp U.subtype)] (x : MonoidAlgebra A (G ⧸ U)) :
     averageCoeff hUo hU x • MonoidAlgebra.single ((1 : G) : G ⧸ U) 1 =
       smoothAverage ((ofMulAction A G (G ⧸ U)).comp U.subtype) hU x := by
@@ -100,7 +103,8 @@ theorem averageCoeff_smul_single_one {x : MonoidAlgebra A (G ⧸ U)}
     (hx : x ∈ invariants ((ofMulAction A G (G ⧸ U)).comp U.subtype)) :
     averageCoeff hUo hU x • MonoidAlgebra.single ((1 : G) : G ⧸ U) 1 = x := by
   have := isSmooth_ofMulAction_quotient (A := A) ⟨U, hUo⟩
-  rw [averageCoeff_smul_single_one_eq_avg, smoothAverage_apply_of_mem_invariants _ hU hx]
+  rw [averageCoeff_smul_single_one_eq_smoothAverage,
+    smoothAverage_apply_of_mem_invariants _ hU hx]
 
 /-- `averageCoeff` is a left inverse of `h ↦ h • [U]`. -/
 @[simp]
@@ -124,7 +128,8 @@ theorem averageCoeff_smul (h : HeckeAlgebraLevel G U A) (x : MonoidAlgebra A (G 
   have := isSmooth_ofMulAction_quotient (A := A) ⟨U, hUo⟩
   refine (equivInvariantsOfMulAction G U A).injective (Subtype.ext ?_)
   rw [coe_equivInvariantsOfMulAction_apply, coe_equivInvariantsOfMulAction_apply,
-    averageCoeff_smul_single_one_eq_avg, mul_smul, averageCoeff_smul_single_one_eq_avg,
+    averageCoeff_smul_single_one_eq_smoothAverage, mul_smul,
+    averageCoeff_smul_single_one_eq_smoothAverage,
     PermutationHecke.smul_def, PermutationHecke.smul_def]
   have := ((PermutationHecke.toIntertwiningMap G (G ⧸ U) A h).res U.subtype).map_smoothAverage
     _ hU x
@@ -139,7 +144,8 @@ theorem coe_rightAction_averageCoeff {V : Type*} [AddCommGroup V] [Module A V]
     (rightAction ρ (op (averageCoeff hUo hU x)) v : V) =
       smoothAverage (ρ.comp U.subtype) hU ((ρ.ofMulActionQuotientMapEquiv U).symm v x) := by
   have := isSmooth_ofMulAction_quotient (A := A) ⟨U, hUo⟩
-  rw [coe_rightAction_apply_eq, ← PermutationHecke.smul_def, averageCoeff_smul_single_one_eq_avg]
+  rw [coe_rightAction_apply_eq, ← PermutationHecke.smul_def,
+    averageCoeff_smul_single_one_eq_smoothAverage]
   simpa only [IntertwiningMap.coe_res] using
     (((ρ.ofMulActionQuotientMapEquiv U).symm v).res U.subtype).map_smoothAverage _ hU x
 
@@ -175,7 +181,7 @@ private theorem tensorRepUnit_tensorRepRetraction [IsSmooth (tensorRep A U M)]
   induction z using BalancedTensorProduct.induction_on with
   | ht m x =>
     rw [tensorRepRetraction_tmul, coe_tensorRepUnit_apply, BalancedTensorProduct.balance,
-      averageCoeff_smul_single_one_eq_avg]
+      averageCoeff_smul_single_one_eq_smoothAverage]
     simpa only [IntertwiningMap.coe_res, tmulIntertwiningMap_apply] using
       ((tmulIntertwiningMap U m).res U.subtype).map_smoothAverage _ hU x
   | ha x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
@@ -263,8 +269,8 @@ private def averageComap (N : Submodule k V) : Subrepresentation ρ where
 omit [FiniteStabilizerOrbits G (G ⧸ U)] in
 private theorem mem_averageComap {N : Submodule k V} {v : V} :
     v ∈ averageComap hU ρ N ↔ ∀ g, smoothAverage (ρ.comp U.subtype) hU (ρ g v) ∈ N := by
-  change v ∈ (⨅ g : G, _ : Submodule k V) ↔ _
-  simp
+  rw [← Subrepresentation.mem_toSubmodule]
+  simp [averageComap, Submodule.mem_iInf]
 
 omit [FiniteStabilizerOrbits G (G ⧸ U)] in
 /-- A `U`-invariant vector of `averageComap hU ρ N` lies in `N`. -/
@@ -290,11 +296,10 @@ theorem isSimpleModule_invariants [ρ.IsIrreducible] [Nontrivial (invariants (ρ
       have h := coe_rightAction_averageCoeff hUo hU n (MonoidAlgebra.single (g : G ⧸ U) 1)
       rw [ofMulActionQuotientMapEquiv_symm_apply_single, one_smul, ← smul_def] at h
       exact h ▸ hN'.2 (N.smul_mem _ hnN)
-    rw [hbot] at hn
-    exact hn
+    rwa [hbot, Subrepresentation.mem_bot] at hn
   refine eq_top_iff.2 fun w _ ↦ hN'.1 (mem_of_mem_averageComap hU ?_ w.property)
   rw [htop]
-  trivial
+  exact Subrepresentation.mem_top
 
 omit [TopologicalSpace G] [SeparatelyContinuousMul G] [CompactSpace U] [IsSmooth ρ] in
 variable (ρ) in
@@ -381,8 +386,9 @@ private theorem isIrreducible_quotient_averageComap {X : Type*} [AddCommGroup X]
       rwa [mem_invariantsInf, coe_invariantsMap_apply] at this
     refine eq_top_iff.2 fun v _ ↦ ?_
     obtain ⟨x, rfl⟩ := Y.mkQ_surjective v
-    have hx : x ∈ T' := hT' ▸ trivial
-    exact hx
+    have hx : x ∈ T' := hT' ▸ Subrepresentation.mem_top
+    rwa [← Subrepresentation.mem_toSubmodule, Submodule.mem_comap,
+      Subrepresentation.mem_toSubmodule] at hx
 
 include hUo hU in
 /-- **Every simple Hecke module is the invariants of an irreducible smooth representation.** For a
@@ -421,20 +427,22 @@ private theorem apply_eq_zero_of_apply_eq_zero [ρ.IsIrreducible]
       ⟨τ g z, by simp_all [IntertwiningMap.isIntertwining]⟩⟩
   have hS : S ≠ ⊤ := fun hS ↦ by
     obtain ⟨w, hw⟩ := exists_ne (0 : invariants (ρ.comp U.subtype))
-    obtain ⟨z, hz, hzw⟩ : (w : V) ∈ S := hS ▸ trivial
+    have hwS : (w : V) ∈ S := hS ▸ Subrepresentation.mem_top
+    obtain ⟨z, hz, hzw⟩ := Submodule.mem_map.1 (Subrepresentation.mem_toSubmodule.2 hwS)
+    rw [LinearMap.mem_ker, IntertwiningMap.toLinearMap_apply] at hz
+    rw [IntertwiningMap.toLinearMap_apply] at hzw
     refine hw (Subtype.ext ?_)
-    have hz' : h z = 0 := hz
     have hez : smoothAverage (τ.comp U.subtype) hU z = 0 := by
       refine hh _ (smoothAverage_apply_mem_invariants _ hU z) ?_
-      simpa only [IntertwiningMap.coe_res, hz', map_zero] using
+      simpa only [IntertwiningMap.coe_res, hz, map_zero] using
         (h.res U.subtype).map_smoothAverage _ hU z
     have := (f.res U.subtype).map_smoothAverage _ hU z
     simp only [IntertwiningMap.coe_res, hez, map_zero] at this
-    have hzw' : f z = w := hzw
-    rw [ZeroMemClass.coe_zero, ← smoothAverage_apply_of_mem_invariants _ hU w.property, ← hzw']
+    rw [ZeroMemClass.coe_zero, ← smoothAverage_apply_of_mem_invariants _ hU w.property, ← hzw]
     exact this.symm
-  have hx' : f x ∈ S := ⟨x, hx, rfl⟩
-  rwa [(IsSimpleOrder.eq_bot_or_eq_top S).resolve_right hS] at hx'
+  have hx' : f x ∈ S := Subrepresentation.mem_toSubmodule.1 (Submodule.mem_map.2
+    ⟨x, LinearMap.mem_ker.2 hx, IntertwiningMap.toLinearMap_apply _ _ f x⟩)
+  rwa [(IsSimpleOrder.eq_bot_or_eq_top S).resolve_right hS, Subrepresentation.mem_bot] at hx'
 
 include hUo hU in
 /-- **Irreducible smooth representations are determined by their invariants.** For a compact open
@@ -477,8 +485,9 @@ theorem nonempty_equiv_iff_nonempty_invariants_equiv [ρ.IsIrreducible]
     fun h ↦ hm (Subtype.ext (by simpa [h] using (hψ m).symm))
   have hχs : Function.Surjective χ := (IsIrreducible.surjective_or_eq_zero χ).resolve_right
     fun h ↦ hm (φ.injective (Subtype.ext (by simpa [h] using (hχ m).symm)))
-  have hker : ψ.ker = χ.ker := SetLike.ext fun x ↦
-    ⟨apply_eq_zero_of_apply_eq_zero hU χ ψ hψinj, apply_eq_zero_of_apply_eq_zero hU ψ χ hχinj⟩
+  have hker : ψ.ker = χ.ker := SetLike.ext fun x ↦ by
+    rw [IntertwiningMap.mem_ker, IntertwiningMap.mem_ker]
+    exact ⟨apply_eq_zero_of_apply_eq_zero hU χ ψ hψinj, apply_eq_zero_of_apply_eq_zero hU ψ χ hχinj⟩
   exact ⟨IntertwiningMap.equivOfSurjectiveOfKerEq ψ χ hψs hχs hker⟩
 
 end Irreducible
