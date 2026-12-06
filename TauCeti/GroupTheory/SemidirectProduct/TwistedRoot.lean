@@ -475,7 +475,7 @@ open SemidirectProduct
 invariant under conjugation by `N`, and on every non-identity coset `σ ≠ 1` the fixed subgroup of
 `φ σ` equals `H`, a twisted root exists, and `Ψ, Ψ'` descend to `X, X'` on `H`, then
 `|Q| · ⟨Ψ, Ψ'⟩_{N ⋊ Q} = ⟨Ψ|_N, Ψ'|_N⟩_N + (|Q| - 1) · ⟨X, X'⟩_H`. -/
-theorem card_mul_inv_card_sum_star_mul_eq_add_sub_one_mul {N Q K : Type*} [Group N] [Group Q]
+theorem card_mul_inv_card_mul_sum_star_mul_eq_add_sub_one_mul {N Q K : Type*} [Group N] [Group Q]
     [Fintype N] [Fintype Q] [DivisionRing K] [Star K] {φ : Q →* MulAut N}
     (hN : (Fintype.card N : K) ≠ 0) (hQ : (Fintype.card Q : K) ≠ 0)
     {H : Subgroup N} [Fintype H] (X X' : H → K) (Ψ Ψ' : N ⋊[φ] Q → K)
@@ -491,7 +491,7 @@ theorem card_mul_inv_card_sum_star_mul_eq_add_sub_one_mul {N Q K : Type*} [Group
       (Fintype.card N : K)⁻¹ * ∑ a : N, star (Ψ (inl a)) * Ψ' (inl a) +
         ((Fintype.card Q : K) - 1) * ((Fintype.card H : K)⁻¹ * ∑ γ : H, star (X γ) * X' γ) := by
   classical
-  rw [card_mul_inv_card_sum_star_mul hQ]
+  rw [card_mul_inv_card_mul_sum_star_mul hQ]
   congr 1
   have hcoset (σ : Q) (hσ : σ ∈ Finset.univ.erase (1 : Q)) :
       (Fintype.card N : K)⁻¹ * ∑ a : N, star (Ψ (inl a * inr σ)) * Ψ' (inl a * inr σ) =

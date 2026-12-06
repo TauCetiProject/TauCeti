@@ -737,8 +737,8 @@ theorem inl_mul_inl_mul_inr_mul_inv_eq_of_eq {N Q : Type*} [Group N] [Group Q]
 
 /-- Splitting the normalized Hermitian pairing on a finite semidirect product `N ⋊[φ] Q` over the
 cosets of `N` separates the identity coset from the non-identity cosets `σ ≠ 1`. -/
-theorem card_mul_inv_card_sum_star_mul {N Q K : Type*} [Group N] [Group Q] [Fintype N] [Fintype Q]
-    [DecidableEq Q] [DivisionSemiring K] [Star K] {φ : Q →* MulAut N}
+theorem card_mul_inv_card_mul_sum_star_mul {N Q K : Type*} [Group N] [Group Q] [Fintype N]
+    [Fintype Q] [DecidableEq Q] [DivisionSemiring K] [Star K] {φ : Q →* MulAut N}
     (hQ : (Fintype.card Q : K) ≠ 0) (Ψ Ψ' : N ⋊[φ] Q → K) :
     (Fintype.card Q : K) * ((Fintype.card (N ⋊[φ] Q) : K)⁻¹ * ∑ g, star (Ψ g) * Ψ' g) =
       (Fintype.card N : K)⁻¹ * ∑ a : N, star (Ψ (inl a)) * Ψ' (inl a) +
