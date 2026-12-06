@@ -11,12 +11,12 @@ public import TauCeti.RepresentationTheory.Induction.FrobeniusReciprocity
 /-!
 # Induction from a trivial-intersection subgroup
 
-Let `H` be a trivial-intersection subgroup of a finite group `G`: one meeting each of its distinct
-conjugates trivially (`TauCeti.IsTISubgroup`).  A class function on `H` that vanishes at the
-identity then induces to `G` *without changing its values on `H`*, over any coefficients, and
-therefore without changing its norm wherever the character pairing is normalized, that is, when
-the group order is invertible in the coefficient field `k`.  Concretely, if `f` is a class
-function on `H` with `f 1 = 0` then
+Let `H` be a subgroup of finite index in a group `G` that is a trivial-intersection subgroup: one
+meeting each of its distinct conjugates trivially (`TauCeti.IsTISubgroup`).  A class function on
+`H` that vanishes at the identity then induces to `G` *without changing its values on `H`*, over
+any semiring of coefficients, and therefore, for finite `G`, without changing its norm wherever
+the character pairing is normalized, that is, when the group order is invertible in the
+coefficient field `k`.  Concretely, if `f` is a class function on `H` with `f 1 = 0` then
 
 `Res_H (Ind_H^G f) = f`,  hence  `⟨Ind f, Ind f⟩_G = ⟨f, f⟩_H`  when `(|G| : k)` is a unit.
 
@@ -30,9 +30,14 @@ of the two degrees, and the norm is `2` by orthonormality only for distinct ordi
 
 The hypothesis is not the tautology that `f` vanishes off `H`, which holds for every class function
 on `H` and gives no such conclusion.  What is used is the trivial-intersection condition: for
-`y ∉ H`, an element of `H` conjugated by `y` back into `H` must be the identity, where `f` vanishes.
-So exactly the terms of the group sum coming from outside `H` drop out, and the remaining `|H|`
-terms all equal `f x`.
+`t ∉ H`, an element of `H` conjugated by `t` back into `H` must be the identity, where `f` vanishes.
+So in the coset formula for `(Ind f) x` with `x ≠ 1` a coset representative `t ∉ H` conjugates `x`
+to a point where `f` vanishes, and only the coset `H` itself contributes, with the value `f x`;
+at `x = 1` every summand is `f 1 = 0`.
+
+This agreement holds more generally for a trivial-intersection set `S` of any finite-index subgroup
+`H` (`TauCeti.IsTISet`): a class function on `H` vanishing off `S` induces to a function agreeing
+with it on `S`.  The trivial-intersection subgroup case is `S = H \ {1}`.
 
 ## Main statements
 
