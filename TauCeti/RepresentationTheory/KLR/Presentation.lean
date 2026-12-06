@@ -28,7 +28,8 @@ satisfying
 `QuiverHeckeAlgebra.Relations`, and `QuiverHeckeAlgebra.hom_ext` gives uniqueness. The sign
 convention is
 `ψᵣ yᵣ₊₁ e(i) = (yᵣ ψᵣ + δ)e(i)`, so equal-colour crossings act by minus the polynomial
-Demazure operator.
+Demazure operator. In particular, on two strands of equal colour `ψ² = 0`, `ψ yᵣ ψ = -ψ` and
+`ψ yᵣ₊₁ ψ = ψ`, as for the nilHecke algebra.
 
 ## References
 
@@ -45,6 +46,38 @@ noncomputable section
 open MvPolynomial
 
 namespace TauCeti.KLR
+
+namespace Parameters
+
+variable {I k : Type*} [CommRing k] {A : SymmetrizableDatum I} (P : Parameters A k)
+  {B : Type*} [Ring B] [Algebra k B]
+
+/-- If `a_ij = -1`, then `Q_ij(u, v) = t_ij u + Q_ij(0, v)`, in any algebra: the variable `u`
+occurs only in the leading term. -/
+theorem orderedProdEval_Q_eq_smul_add_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1)
+    (u v : B) :
+    orderedProdEval ![u, v] (P.Q i j) =
+      (P.t i j (A.ne_of_cartan_eq_neg_one hij) : k) • u + orderedProdEval ![0, v] (P.Q i j) := by
+  have h := A.ne_of_cartan_eq_neg_one hij
+  have hdeg := edgeDegree_eq_one_of_cartan_eq_neg_one A hij
+  have hp (p : Fin (edgeDegree A i j)) : (p : ℕ) = 0 := Nat.lt_one_iff.mp (hdeg ▸ p.isLt)
+  rw [Q_of_cartan_ne_zero P h (by omega)]
+  simp [hdeg, hp, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
+  abel
+
+/-- If `a_ij = -1`, then `Q_ji(u, v) = Q_ji(u, 0) + t_ij v`, in any algebra: the variable `v`
+occurs only in the leading term. -/
+theorem orderedProdEval_Q_eq_add_smul_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1)
+    (u v : B) :
+    orderedProdEval ![u, v] (P.Q j i) =
+      orderedProdEval ![u, 0] (P.Q j i) + (P.t i j (A.ne_of_cartan_eq_neg_one hij) : k) • v := by
+  have h := A.ne_of_cartan_eq_neg_one hij
+  have hdeg := edgeDegree_eq_one_of_cartan_eq_neg_one A hij
+  have hq (q : Fin (edgeDegree A i j)) : (q : ℕ) = 0 := Nat.lt_one_iff.mp (hdeg ▸ q.isLt)
+  rw [Q_of_cartan_ne_zero P (Ne.symm h) (fun h0 => by simp [(A.zero_comm i j).mpr h0] at hij)]
+  simp [hdeg, hq, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
+
+end Parameters
 
 namespace QuiverHeckeAlgebra
 
@@ -317,6 +350,59 @@ theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) 
         else 0 := by
   simpa [AlgHom.map_orderedProdEval_vec3, apply_ite]
     using mkAlgHom_rel (Rel.braid (P := P) h i)
+
+/-- A sequence idempotent moves to the right of a crossing with its adjacent colours
+exchanged. -/
+theorem e_mul_psi (j : Fin n → I) (r : Fin (n - 1)) :
+    e (P := P) j * psi r =
+      psi r * e (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
+  rw [psi_mul_e]
+  congr 2
+  ext t
+  simp
+
+/-- A crossing of two strands of equal colour commutes with the sequence idempotent. -/
+theorem commute_psi_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    Commute (psi (P := P) r) (e i) := by
+  rw [commute_iff_eq, psi_mul_e]
+  congr 2
+  exact funext (Equiv.apply_swap_eq_self h)
+
+/-- A crossing of two strands of equal colour squares to zero. -/
+theorem psi_mul_self_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * psi r * e i = 0 := by
+  rw [psi_mul_self_mul_e, h, P.Q_self, map_zero, zero_mul]
+
+/-- On two strands of equal colour, `ψᵣ yᵣ ψᵣ e(i) = -ψᵣ e(i)`. -/
+theorem psi_mul_y_mul_psi_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * y ⟨r, by omega⟩ * psi r * e i = -(psi r * e i) := by
+  have hy := y_mul_psi (P := P) r i
+  simp only [h, ↓reduceIte, add_mul, one_mul] at hy
+  have hs := (commute_psi_e_of_eq (P := P) r h).eq
+  calc psi (P := P) r * y ⟨r, by omega⟩ * psi r * e i
+      = (psi r * y ⟨r, by omega⟩ * e i) * psi r := by rw [mul_assoc _ (psi r), hs, ← mul_assoc]
+    _ = y ⟨r + 1, by omega⟩ * (psi r * psi r * e i) - psi r * e i := by
+      rw [eq_sub_of_add_eq hy.symm, sub_mul, mul_assoc, ← hs]
+      simp only [mul_assoc]
+    _ = -(psi r * e i) := by rw [psi_mul_self_mul_e_of_eq r h, mul_zero, zero_sub]
+
+/-- On two strands of equal colour, `ψᵣ yᵣ₊₁ ψᵣ e(i) = ψᵣ e(i)`. -/
+theorem psi_mul_y_succ_mul_psi_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * y ⟨r + 1, by omega⟩ * psi r * e i = psi r * e i := by
+  have hy := psi_mul_y (P := P) r i
+  simp only [h, ↓reduceIte, add_mul, one_mul] at hy
+  have hs := (commute_psi_e_of_eq (P := P) r h).eq
+  calc psi (P := P) r * y ⟨r + 1, by omega⟩ * psi r * e i
+      = (psi r * y ⟨r + 1, by omega⟩ * e i) * psi r := by
+        rw [mul_assoc _ (psi r), hs, ← mul_assoc]
+    _ = y ⟨r, by omega⟩ * (psi r * psi r * e i) + psi r * e i := by
+      rw [hy, add_mul, mul_assoc, ← hs]
+      simp only [mul_assoc]
+    _ = psi r * e i := by rw [psi_mul_self_mul_e_of_eq r h, mul_zero, zero_add]
 
 section Diagonal
 
