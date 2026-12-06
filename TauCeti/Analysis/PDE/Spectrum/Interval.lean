@@ -393,7 +393,7 @@ theorem exists_lt_and_energyFormH1_eq_intervalDomain (hab : a < b) (C : ℝ) :
 
 /-- A class whose value is `x ↦ F (x 0)`, for a continuous `F` that does not vanish at some point
 of `[a, b]`, has nonzero value. -/
-private theorem value_ne_zero_of_value_ae_eq (hab : a < b) {F : ℝ → ℝ} (hF : Continuous F)
+theorem value_ne_zero_of_value_ae_eq_intervalDomain (hab : a < b) {F : ℝ → ℝ} (hF : Continuous F)
     {t : ℝ} (ht : t ∈ Icc a b) (hFt : F t ≠ 0) {u : W1p volume (intervalDomain a b) 2}
     (hu : W1p.value u =ᵐ[volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))]
       fun x => F (x 0)) :
@@ -422,7 +422,7 @@ theorem isDirichletEigenvalue_laplacian_intervalDomain (hab : a < b) {k : ℕ} (
     ⟨u, fun h0 => ?_, fun v => by rw [heq v, W1p.inner_value_eq_setIntegral]⟩
   have hba : 0 < b - a := sub_pos.2 hab
   -- The sine mode equals `1` at `a + (b - a) / (2k)`.
-  refine value_ne_zero_of_value_ae_eq hab
+  refine value_ne_zero_of_value_ae_eq_intervalDomain hab
     (F := fun t => Real.sin (k * π * (t - a) / (b - a))) (by fun_prop)
     (t := a + (b - a) / (2 * k)) ⟨?_, ?_⟩ ?_ hu (by rw [← W1p0.valueL_apply, h0, map_zero])
   · have : 0 ≤ (b - a) / (2 * k) := by positivity
@@ -802,7 +802,8 @@ theorem exists_ne_zero_forall_inner_gradient_eq_iff_intervalDomain_empty (hab : 
     (fun (k : ℕ) (x : EuclideanSpace ℝ (Fin 1)) => Real.cos (k * π * (x 0 - a) / (b - a))) w hwv
     (fun k => ?_) hw
     eq_zero_of_forall_setIntegral_mul_cos_eq_zero
-  exact value_ne_zero_of_value_ae_eq hab (F := fun t => Real.cos (k * π * (t - a) / (b - a)))
+  exact value_ne_zero_of_value_ae_eq_intervalDomain hab
+    (F := fun t => Real.cos (k * π * (t - a) / (b - a)))
     (by fun_prop) (left_mem_Icc.2 hab.le) (by simp) (hwv k)
 
 /-- **The weak mixed eigenvalues of `-Δ` on an interval with one Dirichlet endpoint.** With the
@@ -825,7 +826,7 @@ theorem exists_ne_zero_forall_inner_gradient_eq_iff_intervalDomain_left (hab : a
       Real.sin ((2 * k + 1) * π * (x 0 - a) / (2 * (b - a)))) w hwv (fun k => ?_) hw
     eq_zero_of_forall_setIntegral_mul_sin_two_mul_add_one_eq_zero
   -- At `b` the mode is `sin (k π + π / 2) = ± 1`.
-  refine value_ne_zero_of_value_ae_eq hab
+  refine value_ne_zero_of_value_ae_eq_intervalDomain hab
     (F := fun t => Real.sin ((2 * k + 1) * π * (t - a) / (2 * (b - a)))) (by fun_prop)
     (right_mem_Icc.2 hab.le) ?_ (hwv k)
   rw [show (2 * k + 1) * π * (b - a) / (2 * (b - a)) = k * π + π / 2 by
@@ -990,7 +991,7 @@ theorem exists_value_ae_eq_cos_and_setIntegral_eq_zero_and_rayleigh_eq (hab : a 
     simpa only [Nat.cast_one, one_mul] using
       hw ⟨v, mem_w1pVanishingOnSubmodule_empty_intervalDomain ENNReal.ofNat_ne_top v⟩
   have hne : W1p.value (w : W1p volume (intervalDomain a b) 2) ≠ 0 :=
-    value_ne_zero_of_value_ae_eq hab (F := fun t => Real.cos (π * (t - a) / (b - a)))
+    value_ne_zero_of_value_ae_eq_intervalDomain hab (F := fun t => Real.cos (π * (t - a) / (b - a)))
       (by fun_prop) (left_mem_Icc.2 hab.le) (by simp) hv
   refine ⟨w, hv, hmean, ?_⟩
   rw [hnorm]
@@ -1105,7 +1106,7 @@ theorem exists_ne_zero_forall_energyFormH1_eq_iff_intervalDomain (hab : a < b) {
     rw [hx]
   · obtain ⟨u, hu, heq⟩ := exists_value_ae_eq_cos_and_energyFormH1_eq hab k
     -- The cosine mode equals `1` at `a`.
-    refine ⟨u, fun h0 => value_ne_zero_of_value_ae_eq hab
+    refine ⟨u, fun h0 => value_ne_zero_of_value_ae_eq_intervalDomain hab
       (F := fun t => Real.cos (k * π * (t - a) / (b - a))) (by fun_prop)
       (left_mem_Icc.2 hab.le) (by simp) hu (by rw [h0, map_zero]), hkappa ▸ heq⟩
 
