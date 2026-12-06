@@ -110,6 +110,7 @@ compositional inverse of `X (1 + X C)⁻¹`, in the sense that `T (X (1 + X C)�
 theorem coeff_subst_eq_reversionCoeff [CharZero 𝕜] {fc : ℕ → 𝕜} {T : 𝕜⟦X⟧}
     (hT : PowerSeries.subst (X * (1 + X * PowerSeries.mk fc)⁻¹ : 𝕜⟦X⟧) T = X) (s : ℕ) :
     coeff s (PowerSeries.subst T (PowerSeries.mk fc)) = reversionCoeff fc s := by
+  rw [PowerSeries.inv_eq_ringInverse] at hT
   rcases eq_or_ne s 0 with rfl | hs
   · rw [PowerSeries.coeff_subst_eq_coeff_mul_pow hT]
     simp
