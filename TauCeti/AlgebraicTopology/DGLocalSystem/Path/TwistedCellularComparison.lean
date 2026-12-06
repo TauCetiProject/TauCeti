@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Characteristi
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Edge.Incidence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.TwistedBaseChain
 public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Relative.Representative
+import TauCeti.Algebra.Homology.ChainComplex.HomologyZero
 import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Zero.Comparison
 import TauCeti.CategoryTheory.ConcreteCategory.Basic
 
@@ -528,15 +529,8 @@ private theorem homologyπ_eq_sum_of_one (x : cell C (0 + 1)) (a : L.obj (Fundam
           ((skeletonPair C (0 + 1)).subspaceSystem
             (skeletonSystem C (restrictSystem L) (0 + 1 + 1))) (characteristicCube C 0 y 0)
           (cubeCoefficient τ 0 y (op ((brownModel H R τ hC).cocycle.m ⟨1, x⟩ ⟨0, y⟩) • a)) := by
-  -- The class of a degree-zero cycle is the class of its underlying chain in the opcycles.
-  have h₀ : ∀ {Y : TopCat.{0}} (K : LocalCoefficientSystem.{0, 0, 0} R Y),
-      K.normalizedTwistedCubicalChainComplex.homologyπ 0 =
-        K.normalizedTwistedCubicalChainComplex.iCycles 0 ≫
-          K.normalizedTwistedCubicalChainComplex.pOpcycles 0 ≫
-          K.normalizedTwistedCubicalChainComplex.isoHomologyι₀.inv := fun K ↦ by
-    rw [← Category.assoc, Iso.eq_comp_inv]
-    exact K.normalizedTwistedCubicalChainComplex.homology_π_ι 0
-  rw [h₀, ConcreteCategory.comp_apply, hz, eq_sum_of_one τ hC x a c₁ w₀ hc₁ hw₀]
+  rw [ChainComplex.homologyπ_zero_eq_iCycles_comp_pOpcycles_comp_isoHomologyι₀_inv,
+    ConcreteCategory.comp_apply, hz, eq_sum_of_one τ hC x a c₁ w₀ hc₁ hw₀]
   -- As in `eq_sum_of_one`, `map_sum` is applied by `refine`.
   exact (map_sum _ _ _).trans
     (Finset.sum_congr rfl fun y _ ↦ pOpcycles_comp_isoHomologyι₀_inv_ofCube _ _ _)
