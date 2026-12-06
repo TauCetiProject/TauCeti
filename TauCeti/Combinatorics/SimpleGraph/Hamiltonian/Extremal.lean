@@ -20,10 +20,11 @@ graph on the `m` vertices `n - m, …, n - 1` with the disjoint union of the `m`
 
 Deleting the last block leaves `m + 1` components, so `C(m, n)` is not Hamiltonian by the
 toughness bound. Conversely, these graphs are the only obstructions to Chvátal's degree condition
-up to degree majorisation: a degree function on `n` vertices fails Chvátal's condition exactly
-when it is bounded, vertex by vertex under some bijection with `Fin n`, by the degrees of some
-`C(m, n)` with `1 ≤ m` and `2 * m < n`. With Chvátal's theorem this shows that every
-non-Hamiltonian graph on at least three vertices is degree-majorised by some `C(m, n)`.
+up to degree majorisation: a degree function on `n` vertices with values below `n` fails
+Chvátal's condition exactly when it is bounded, vertex by vertex under some bijection with
+`Fin n`, by the degrees of some `C(m, n)` with `1 ≤ m` and `2 * m < n`. With Chvátal's theorem
+this shows that every non-Hamiltonian graph on at least three vertices is degree-majorised by
+some `C(m, n)`.
 
 ## Main definitions
 
@@ -35,8 +36,8 @@ non-Hamiltonian graph on at least three vertices is degree-majorised by some `C(
 * `TauCeti.chvatalGraph_degree`: the degrees of `C(m, n)`.
 * `TauCeti.not_isHamiltonian_chvatalGraph`: `C(m, n)` is not Hamiltonian for `1 ≤ m` and
   `2 * m < n`.
-* `TauCeti.not_chvatalCondition_iff_exists_chvatalGraph`: a degree function fails Chvátal's
-  condition if and only if it is majorised by the degrees of some `C(m, n)`.
+* `TauCeti.not_chvatalCondition_iff_exists_chvatalGraph`: a degree function with values below
+  `n` fails Chvátal's condition if and only if it is majorised by the degrees of some `C(m, n)`.
 * `SimpleGraph.exists_chvatalGraph_degree_majorizes`: every non-Hamiltonian graph on `n ≥ 3`
   vertices is degree-majorised by some `C(m, n)` with `1 ≤ m` and `2 * m < n`.
 
@@ -132,20 +133,19 @@ theorem not_isHamiltonian_chvatalGraph (hm : 1 ≤ m) (hmn : 2 * m < n) :
   intro hG
   let S : Finset (Fin n) := {i | n ≤ (i : ℕ) + m}
   have hS : S.card = m := by simp only [S, Fin.card_filter_le_val_add]; omega
+  have hS' (i : Fin n) : i ∈ (S : Set (Fin n))ᶜ ↔ (i : ℕ) + m < n := by simp [S]
   let H := (chvatalGraph m n).induce ((S : Set (Fin n))ᶜ)
   -- The vertices `0, …, m` survive the deletion.
   let w (k : Fin (m + 1)) : ((S : Set (Fin n))ᶜ : Set (Fin n)) :=
-    ⟨⟨k, by omega⟩, by simp only [S, Set.mem_compl_iff, coe_filter, mem_univ, true_and,
-      Set.mem_ofPred_eq]; omega⟩
+    ⟨⟨k, by omega⟩, (hS' _).mpr (by simp only; omega)⟩
   -- A surviving vertex below `m` has no neighbour in `H`, so it is reachable only from itself.
   have hiso : ∀ k k' : Fin (m + 1), (k : ℕ) < m → H.Reachable (w k) (w k') → k = k' := by
     intro k k' hk hr
     by_contra hkk'
     obtain ⟨x, h⟩ := hr.nonempty_neighborSet_left (by simpa [w, Fin.ext_iff] using hkk')
-    have hx := x.property
+    have hx := (hS' x).mp x.property
     simp only [H, SimpleGraph.mem_neighborSet, SimpleGraph.comap_adj,
       Function.Embedding.subtype_apply, chvatalGraph_adj, w] at h
-    simp only [S, Set.mem_compl_iff, coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hx
     omega
   have hinj : Function.Injective fun k => H.connectedComponentMk (w k) := by
     intro k k' hkk'
@@ -191,9 +191,9 @@ theorem exists_chvatalGraph_of_not_chvatalCondition {d : V → ℕ}
   let e₀ := Fintype.equivFin V
   let σ := Tuple.sort fun i => d (e₀.symm i)
   let e := e₀.trans σ.symm
-  let g : Fin (Fintype.card V) → ℕ := fun i => d (e.symm i)
+  let g : Fin (Fintype.card V) → ℕ := (fun i => d (e₀.symm i)) ∘ σ
   have hg : Monotone g := Tuple.monotone_sort fun i => d (e₀.symm i)
-  have hde (v : V) : d v = g (e v) := by simp [g]
+  have hde (v : V) : d v = g (e v) := by simp [g, e]
   have hlo' : m ≤ #{i | g i ≤ m} := hlo.trans_eq (card_equiv e (by simp [hde]))
   have hhi' : #{i | Fintype.card V ≤ g i + m} ≤ m :=
     (card_equiv e (by simp [hde])).symm.trans_le hhi
