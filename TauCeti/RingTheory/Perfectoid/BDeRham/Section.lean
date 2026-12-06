@@ -14,6 +14,8 @@ For a `p`-adically complete commutative ring `R` in which `p` is not a unit, we 
 lifting and equivariance properties of `fontaineThetaBDeRhamPlus R p : BDeRhamPlus R p →+* R[1/p]`
 for formally étale and formally unramified `A`-algebras `K`:
 
+* `TauCeti.bDeRhamPlusEval`, `TauCeti.bDeRhamPlusEval_apply`: evaluation from `BDeRhamPlus R p` to
+  `fontaineThickening R p n` as an `A`-algebra homomorphism.
 * `TauCeti.bDeRhamPlusMap_apply_eq_of_formallyUnramified`: naturality (hence Galois equivariance)
   of lifts from formally unramified `A`-algebras along `bDeRhamPlusMap`.
 * `TauCeti.bDeRhamPlusLift`, `TauCeti.fontaineThetaBDeRhamPlus_bDeRhamPlusLift`,
@@ -35,11 +37,30 @@ open Ideal WittVector
 
 namespace TauCeti
 
-variable {A K R : Type*} [CommRing A] [CommRing K] [Algebra A K] [CommRing R] (p : ℕ)
+variable {A R : Type*} [CommRing A] [CommRing R] (p : ℕ)
   [Fact p.Prime] [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
   [Algebra A (Localization.Away (p : WittVector p (PreTilt R p)))]
   [Algebra A (BDeRhamPlus R p)]
   [IsScalarTower A (Localization.Away (p : WittVector p (PreTilt R p))) (BDeRhamPlus R p)]
+
+/-- Evaluation from `BDeRhamPlus R p` to the `n`-th infinitesimal Fontaine thickening as an
+`A`-algebra homomorphism. -/
+noncomputable def bDeRhamPlusEval (n : ℕ) : BDeRhamPlus R p →ₐ[A] fontaineThickening R p n :=
+  { (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n).toRingHom with
+    commutes' := fun a ↦ by
+      rw [IsScalarTower.algebraMap_apply A (Localization.Away (p : WittVector p (PreTilt R p)))
+          (BDeRhamPlus R p),
+        IsScalarTower.algebraMap_apply A (Localization.Away (p : WittVector p (PreTilt R p)))
+          (fontaineThickening R p n)]
+      exact (AdicCompletion.evalₐ _ n).commutes _ }
+
+@[simp]
+theorem bDeRhamPlusEval_apply (n : ℕ) (x : BDeRhamPlus R p) :
+    bDeRhamPlusEval (A := A) p n x =
+      AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n x := by
+  unfold bDeRhamPlusEval; rfl
+
+variable {K : Type*} [CommRing K] [Algebra A K]
 
 /-- Functoriality (and Galois equivariance) of lifts from a formally unramified `A`-algebra `K`
 into `BDeRhamPlus`. -/
@@ -59,22 +80,6 @@ theorem bDeRhamPlusMap_apply_eq_of_formallyUnramified {S : Type*} [CommRing S]
   cases n with
   | zero => exact Subsingleton.elim _ _
   | succ n =>
-    let evR : BDeRhamPlus R p →ₐ[A] fontaineThickening R p (n + 1) :=
-      { (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) (n + 1)).toRingHom with
-        commutes' := fun a ↦ by
-          rw [IsScalarTower.algebraMap_apply A (Localization.Away (p : WittVector p (PreTilt R p)))
-              (BDeRhamPlus R p),
-            IsScalarTower.algebraMap_apply A (Localization.Away (p : WittVector p (PreTilt R p)))
-              (fontaineThickening R p (n + 1))]
-          exact (AdicCompletion.evalₐ _ (n + 1)).commutes _ }
-    let evS : BDeRhamPlus S p →ₐ[A] fontaineThickening S p (n + 1) :=
-      { (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP S p)) (n + 1)).toRingHom with
-        commutes' := fun a ↦ by
-          rw [IsScalarTower.algebraMap_apply A (Localization.Away (p : WittVector p (PreTilt S p)))
-              (BDeRhamPlus S p),
-            IsScalarTower.algebraMap_apply A (Localization.Away (p : WittVector p (PreTilt S p)))
-              (fontaineThickening S p (n + 1))]
-          exact (AdicCompletion.evalₐ _ (n + 1)).commutes _ }
     have hres := fontaineThickeningMap_apply_eq_of_formallyUnramified p (n + 1) (Nat.succ_ne_zero n)
       f (fun a ↦ by
         rw [IsScalarTower.algebraMap_apply A (Localization.Away (p : WittVector p (PreTilt R p)))
@@ -82,14 +87,12 @@ theorem bDeRhamPlusMap_apply_eq_of_formallyUnramified {S : Type*} [CommRing S]
             (Localization.Away (p : WittVector p (PreTilt S p))) (fontaineThickening S p (n + 1)),
           Ideal.Quotient.algebraMap_eq, Ideal.Quotient.algebraMap_eq, fontaineThickeningMap_mk,
           hfA])
-      (evR.comp ρR) (evS.comp ρS)
+      ((bDeRhamPlusEval (A := A) p (n + 1)).comp ρR)
+      ((bDeRhamPlusEval (A := A) p (n + 1)).comp ρS)
       (fun w ↦ by
-        have hR : evR (ρR w) = AdicCompletion.evalₐ _ (n + 1) (ρR w) := rfl
-        have hS : evS (ρS w) = AdicCompletion.evalₐ _ (n + 1) (ρS w) := rfl
-        rw [AlgHom.comp_apply, AlgHom.comp_apply, hR, hS, fontaineThickeningProj_evalₐ,
-          fontaineThickeningProj_evalₐ]
-        exact hproj w) z
-    exact hres
+        simpa only [AlgHom.comp_apply, bDeRhamPlusEval_apply, fontaineThickeningProj_evalₐ] using
+          hproj w) z
+    simpa only [AlgHom.comp_apply, bDeRhamPlusEval_apply] using hres
 
 /-- When `θ[1/p]` is surjective and compatible with `A`, every `A`-algebra map from a formally
 étale `A`-algebra `K` into `R[1/p]` lifts uniquely along `fontaineThetaBDeRhamPlus R p`. -/
@@ -128,11 +131,8 @@ theorem existsUnique_lift_bDeRhamPlus [Algebra.FormallyEtale A K]
     AdicCompletion.evalₐ_liftRingHom _ _ hcompat n z
   have hcomm : ∀ a : A, ρHom (algebraMap A K a) = algebraMap A (BDeRhamPlus R p) a := fun a ↦
     AdicCompletion.ext_evalₐ fun n ↦ by
-      rw [hρev, AlgHom.commutes, IsScalarTower.algebraMap_apply A
-          (Localization.Away (p : WittVector p (PreTilt R p))) (BDeRhamPlus R p),
-        IsScalarTower.algebraMap_apply A
-          (Localization.Away (p : WittVector p (PreTilt R p))) (fontaineThickening R p n)]
-      exact ((AdicCompletion.evalₐ _ n).commutes _).symm
+      rw [hρev, AlgHom.commutes, ← bDeRhamPlusEval_apply (A := A) p n]
+      exact ((bDeRhamPlusEval (A := A) p n).commutes a).symm
   let ρ : K →ₐ[A] BDeRhamPlus R p := { ρHom with commutes' := hcomm }
   have hρ : ∀ z : K, fontaineThetaBDeRhamPlus R p (ρ z) = s z := fun z ↦ by
     rw [← fontaineThickeningProj_evalₐ p 1 one_ne_zero]
