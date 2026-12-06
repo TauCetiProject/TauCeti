@@ -76,14 +76,11 @@ theorem card_algHom_lt_finrank_of_not_isReduced (L : Type*) [CommRing L] [IsDoma
     exact congrArg (AlgHom.comp · (Ideal.Quotient.mkₐ k N)) hφψ
   have hle := (Nat.card_le_card_of_injective _ hinj).trans
     (card_algHom_le_finrank k (A ⧸ N) L)
-  -- The quotient map `A → A ⧸ N` is surjective with nonzero kernel, so it drops dimension.
-  let q := (Ideal.Quotient.mkₐ k N).toLinearMap
-  obtain ⟨x, hxN, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
-  have hker : LinearMap.ker q ≠ ⊥ := (Submodule.ne_bot_iff _).mpr
-    ⟨x, by simpa [q, Ideal.Quotient.eq_zero_iff_mem] using hxN, hx0⟩
-  have hrank := LinearMap.finrank_range_add_finrank_ker q
-  rw [LinearMap.range_eq_top.mpr (Ideal.Quotient.mkₐ_surjective k N), finrank_top] at hrank
-  have := Submodule.one_le_finrank_iff.mpr hker
+  -- The nilradical is nonzero, so the quotient `A ⧸ N` has smaller dimension.
+  have hq := Submodule.finrank_quotient (R := k) N
+  have hNk : N.restrictScalars k ≠ ⊥ := by rwa [Ne, Submodule.restrictScalars_eq_bot_iff]
+  have h1 : 1 ≤ finrank k N := Submodule.one_le_finrank_iff.mpr hNk
+  have h2 : finrank k N ≤ finrank k A := Submodule.finrank_le (N.restrictScalars k)
   omega
 
 variable (L : Type*) [Field L] [Algebra k L] [IsSepClosed L]
