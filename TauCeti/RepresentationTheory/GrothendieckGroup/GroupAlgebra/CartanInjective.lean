@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.CartanInduction
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DiagBalancedExtensionEquiv
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DiagonalTensor
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Induction
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Restriction
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Artinian
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Semisimple
 public import TauCeti.RepresentationTheory.Induction.Artin.Spanning
@@ -266,5 +270,102 @@ private theorem eq_zero_of_natCard_smul_eq_zero
   exact b.repr.injective (by rw [hrepx, map_zero])
 
 end ProjectiveSystem
+
+section ArtinInduction
+
+/-- The `K₀(proj)` Artin identity on a generator: tensoring the finite-module Artin
+identity with a finite projective module. -/
+private theorem artinIdentityK0Proj_of
+    (a : {D : Subgroup G // IsCyclic D ∧ ¬ ringChar k ∣ Nat.card D} →₀ ℤ)
+    (ha : ∀ x : ExactK0 (finiteModulesExactStructure k[G]),
+      Finsupp.linearCombination ℤ
+        (fun D : {D : Subgroup G // IsCyclic D ∧ ¬ ringChar k ∣ Nat.card D} =>
+          indK0 k D.val (resK0 k D.val.subtype x)) a = Nat.card G • x)
+    (Ph : (finiteProjectiveModules k[G]).FullSubcategory) :
+    (Nat.card G : ℤ) • (ExactK0.of Ph :
+      ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) =
+      Finsupp.linearCombination ℤ
+        (fun D : {D : Subgroup G // IsCyclic D ∧ ¬ ringChar k ∣ Nat.card D} =>
+          projIndK0 D.val (resProjK0 D.val (ExactK0.of Ph))) a := by
+  classical
+  let : Module.Finite k[G] (Representation.trivial k G k).asModule :=
+    Module.Finite.of_restrictScalars_finite k k[G] _
+  have hcast : (Nat.card G : ℤ) • (ExactK0.of Ph :
+      ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) =
+    Nat.card G • (ExactK0.of Ph :
+      ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) := by
+    simp
+  rw [hcast]
+  have h := ha (ExactK0.of (FGModuleCat.of k[G] (Representation.trivial k G k).asModule))
+  have h2 := congrArg (diagTensorK0 Ph) h
+  rw [Finsupp.linearCombination_apply, map_nsmul, diagTensorK0_of_trivial] at h2
+  rw [Finsupp.linearCombination_apply]
+  simp only [Finsupp.sum] at h2 ⊢
+  rw [map_sum] at h2
+  refine h2.symm.trans (Finset.sum_congr rfl fun D _ => ?_)
+  change diagTensorK0 Ph ((a D) • indK0 k D.val (resK0 k D.val.subtype
+      (ExactK0.of (FGModuleCat.of k[G] (Representation.trivial k G k).asModule)))) =
+    (a D) • projIndK0 D.val (resProjK0 D.val (ExactK0.of Ph))
+  rw [map_zsmul, resK0_of_trivial, diagTensorK0_indK0_of_trivial]
+
+/-- The `K₀(proj)` Artin identity. -/
+private theorem artinIdentityK0Proj
+    (a : {D : Subgroup G // IsCyclic D ∧ ¬ ringChar k ∣ Nat.card D} →₀ ℤ)
+    (ha : ∀ x : ExactK0 (finiteModulesExactStructure k[G]),
+      Finsupp.linearCombination ℤ
+        (fun D : {D : Subgroup G // IsCyclic D ∧ ¬ ringChar k ∣ Nat.card D} =>
+          indK0 k D.val (resK0 k D.val.subtype x)) a = Nat.card G • x)
+    (x : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) :
+    (Nat.card G : ℤ) • x =
+      Finsupp.linearCombination ℤ
+        (fun D : {D : Subgroup G // IsCyclic D ∧ ¬ ringChar k ∣ Nat.card D} =>
+          projIndK0 D.val (resProjK0 D.val x)) a := by
+  classical
+  obtain ⟨y, rfl⟩ := (ExactK0.fromSplitEquiv.{u}
+    (E := finiteProjectiveModulesExactStructure k[G])
+    (fun hT ↦ by simpa only [finiteProjectiveModulesExactStructure_eq_split,
+      ExactStructure.split_conflation] using hT)).surjective x
+  induction y using SplitK0.induction_on with
+  | zero =>
+    simp only [map_zero, smul_zero, Finsupp.linearCombination_apply,
+      Finsupp.sum, Finset.sum_const_zero]
+  | of Ph =>
+    rw [ExactK0.fromSplitEquiv_apply, ExactK0.fromSplit_of]
+    exact artinIdentityK0Proj_of a ha Ph
+  | add y₁ y₂ ih₁ ih₂ =>
+    simp only [map_add, smul_add, Finsupp.linearCombination_apply, Finsupp.sum,
+      Finset.sum_add_distrib, ih₁, ih₂]
+  | neg y ih =>
+    simp only [map_neg, smul_neg, Finsupp.linearCombination_apply, Finsupp.sum,
+      Finset.sum_neg_distrib, ih]
+
+/-- **The Cartan map of a group algebra is injective.** -/
+theorem cartanMap_groupAlgebra_injective :
+    Function.Injective (cartanMap k[G]) := by
+  classical
+  obtain ⟨a, ha⟩ := exists_linearCombination_indK0_resK0_eq_natCard_nsmul
+    (k := k) (G := G) (ringChar k)
+  have hker : ∀ x : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G]),
+      cartanMap k[G] x = 0 → x = 0 := by
+    intro x hx
+    have hres : ∀ D : {D : Subgroup G // IsCyclic D ∧ ¬ ringChar k ∣ Nat.card D},
+        resProjK0 D.val x = 0 := by
+      intro D
+      have h1 : cartanMap k[↥D.val] (resProjK0 D.val x) = 0 := by
+        rw [← resK0_cartanMap, hx, map_zero]
+      have : NeZero (Nat.card ↥D.val : k) :=
+        ⟨fun h => D.property.2 ((CharP.cast_eq_zero_iff k (ringChar k) _).mp h)⟩
+      exact cartanMap_injective_of_neZero_card (by simpa using h1)
+    have h2 : (Nat.card G : ℤ) • x = 0 := by
+      rw [artinIdentityK0Proj a ha x, Finsupp.linearCombination_apply]
+      refine Finset.sum_eq_zero fun D _ => ?_
+      change (a D) • projIndK0 D.val (resProjK0 D.val x) = 0
+      rw [hres D, map_zero, smul_zero]
+    exact eq_zero_of_natCard_smul_eq_zero h2
+  intro x y hxy
+  have hsub : x - y = 0 := hker (x - y) (by rw [map_sub, hxy, sub_self])
+  exact sub_eq_zero.mp hsub
+
+end ArtinInduction
 
 end TauCeti
