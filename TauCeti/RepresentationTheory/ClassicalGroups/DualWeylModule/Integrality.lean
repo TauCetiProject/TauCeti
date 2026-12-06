@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
 
 import Mathlib.RingTheory.Int.Basic
-import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.Primitive
 
