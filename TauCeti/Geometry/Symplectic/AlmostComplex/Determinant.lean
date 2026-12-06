@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import Mathlib.Topology.Algebra.Field
+import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
@@ -43,14 +44,13 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 `(det J)² = det (J ∘ J) = det (-1) = (-1) ^ dim V`, and the dimension of `V` is even. -/
 theorem det_toLinearMap_sq (J : AlmostComplexStructure V) :
     LinearMap.det J.toLinearMap ^ 2 = 1 := by
-  have hev : Even (Module.finrank ℝ V) :=
-    Module.End.even_finrank_of_mul_self_eq_neg_one
-      (fun ⟨r, hr⟩ ↦ by nlinarith [mul_self_nonneg r]) J.toLinearMap_mul_self
+  have hev := J.even_finrank_real
   have hdet : LinearMap.det (-1 : Module.End ℝ V) = (-1) ^ Module.finrank ℝ V := by
     simpa using LinearMap.det_smul (-1 : ℝ) (1 : Module.End ℝ V)
   rw [sq, ← map_mul, J.toLinearMap_mul_self, hdet, hev.neg_one_pow]
 
 /-- The determinant of an almost complex structure has absolute value one. -/
+@[simp]
 theorem abs_det_toLinearMap (J : AlmostComplexStructure V) : |LinearMap.det J.toLinearMap| = 1 :=
   (pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero).1 (by rw [sq_abs, J.det_toLinearMap_sq])
 

@@ -13,9 +13,9 @@ public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.MeasureTheory.Measure.Haar.OfBasis
-import Mathlib.Analysis.Calculus.FDeriv.ContinuousAlternatingMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Calculus.ContDiff.ContinuousAlternatingMap
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousAlternatingMap
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
@@ -326,15 +326,13 @@ theorem exists_abs_integral_twistedDifferential_wedge_le_of_contDiff [Measurable
     simp only [Fintype.card_fin, Pi.neg_apply, norm_neg, fderiv_neg] at hD
     refine (norm_alternatizeUncurryFin_le _).trans (mul_le_mul_of_nonneg_left (hD.trans ?_)
       (by positivity))
-    have hMx := pow_le_pow_left₀ (norm_nonneg _) (hJM x hx)
-    have hA₀ : 0 ≤ A₀ := (norm_nonneg _).trans (hηA₀ x hx)
-    have hc : 0 ≤ (m : ℝ) * M ^ (m - 1) := mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hM₀ _)
-    refine le_of_le_of_eq (add_le_add
-      (mul_le_mul (hMx m) (hηA x hx) (ContinuousLinearMap.opNorm_nonneg _) (pow_nonneg hM₀ m))
-      (mul_le_mul (mul_le_mul (mul_le_mul_of_nonneg_left (hMx _) (Nat.cast_nonneg _))
-        (hηA₀ x hx) (norm_nonneg _) hc) (hJM' x hx) (ContinuousLinearMap.opNorm_nonneg _)
-        (mul_nonneg hc hA₀))) ?_
-    ring
+    have hJx := hJM x hx
+    have hDηx := hηA x hx
+    have hηx := hηA₀ x hx
+    have hDJx := hJM' x hx
+    have hA₀ : 0 ≤ A₀ := (norm_nonneg _).trans hηx
+    calc _ ≤ M ^ m * A + m * M ^ (m - 1) * A₀ * M' := by gcongr
+      _ = _ := by ring
   have hη'K : tsupport η' ⊆ K := (closure_mono (Function.support_subset_iff'.2 fun x hx ↦ by
     ext v
     simp [η', Function.notMem_support.1 hx])).trans hηK

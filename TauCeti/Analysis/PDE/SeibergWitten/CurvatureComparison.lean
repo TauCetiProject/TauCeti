@@ -342,10 +342,6 @@ theorem exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le
   refine ⟨C * max 1 (‖J'‖ ^ (n + 1)), by positivity, ?_⟩
   intro χ b α ζ K c A₁ A₂ hc hχc hχ₁ hχ hα hb hζ hK hζK hA₁ hA₂
   have hA₂0 : 0 ≤ A₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hA₂ 0)
-  have hI₁ : 0 ≤ ∫ x in K, |normSq (α x) - 1| ∂e.addHaar :=
-    setIntegral_nonneg hK.measurableSet fun _ _ ↦ abs_nonneg _
-  have hI₂ : 0 ≤ ∫ x in K, ‖covariantDBar J b α x‖ ∂e.addHaar :=
-    setIntegral_nonneg hK.measurableSet fun _ _ ↦ norm_nonneg _
   have hA₁0 : 0 ≤ A₁ := (norm_nonneg _).trans (hA₁ 0)
   refine (h (J := fun _ ↦ J) (M := ‖J'‖) (M' := 0) hc hχc hχ₁ hχ hα hb hζ hK hζK contDiff_const
     (fun _ _ ↦ le_rfl) (fun _ _ ↦ by simp) hA₁ hA₂).trans ?_
@@ -353,13 +349,11 @@ theorem exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le
   gcongr C * ?_
   calc ‖J'‖ ^ (n + 1) * A₂ / c * ∫ x in K, |normSq (α x) - 1| ∂e.addHaar +
         A₁ / √c * ∫ x in K, ‖covariantDBar J b α x‖ ∂e.addHaar
-      ≤ max 1 (‖J'‖ ^ (n + 1)) * (A₂ / c * ∫ x in K, |normSq (α x) - 1| ∂e.addHaar) +
+      ≤ max 1 (‖J'‖ ^ (n + 1)) * A₂ / c * ∫ x in K, |normSq (α x) - 1| ∂e.addHaar +
         max 1 (‖J'‖ ^ (n + 1)) * (A₁ / √c * ∫ x in K, ‖covariantDBar J b α x‖ ∂e.addHaar) := by
-        rw [mul_div_assoc, mul_assoc]
-        exact add_le_add
-          (mul_le_mul_of_nonneg_right (le_max_right _ _) (mul_nonneg (div_nonneg hA₂0 hc.le) hI₁))
-          (le_mul_of_one_le_left (mul_nonneg (div_nonneg hA₁0 (Real.sqrt_nonneg _)) hI₂)
-            (le_max_left _ _))
+        gcongr ?_ * _ / _ * _ + ?_
+        · exact le_max_right _ _
+        · exact le_mul_of_one_le_left (by positivity) (le_max_left _ _)
     _ = _ := by ring
 
 /-! ### The comparison at large parameter -/
