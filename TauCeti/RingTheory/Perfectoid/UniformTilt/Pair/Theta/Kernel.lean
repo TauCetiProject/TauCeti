@@ -121,7 +121,8 @@ private theorem ker_tiltTheta_eq_span_iff (P : Pair B) [Fact ¬IsUnit (p : P.plu
     [IsAdicComplete (span {(p : P.plus)}) P.plus] (ξ : WittVector p (P.tilt (p := p)).plus) :
     RingHom.ker (P.tiltTheta p) = span {ξ} ↔
       RingHom.ker (fontaineTheta P.plus p) = span {mapEquiv (tiltPlusEquivPreTilt p P) ξ} := by
-  rw [tiltTheta_eq_fontaineTheta_comp, RingHom.ker_comp_ringEquiv_eq_span_singleton_iff]
+  rw [tiltTheta_eq_fontaineTheta_comp, RingHom.ker_comp_ringEquiv_eq_iff, Ideal.map_span,
+    Set.image_singleton]
 
 variable [IsPerfectoidTateRing p B]
 

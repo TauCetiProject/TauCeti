@@ -181,6 +181,7 @@ theorem IsDistinguished.map {S' : Type*} [CommRing S'] {ξ : 𝕎 S} (h : ξ.IsD
 
 /-- A local ring homomorphism `f`, such as a ring isomorphism, preserves and reflects
 distinguished Witt vectors: `W(f) ξ` is distinguished exactly when `ξ` is. -/
+@[simp]
 theorem isDistinguished_map_iff {S' : Type*} [CommRing S'] (f : S →+* S') [IsLocalHom f]
     (ξ : 𝕎 S) : (map f ξ).IsDistinguished ↔ ξ.IsDistinguished := by
   rw [isDistinguished_iff, isDistinguished_iff, map_coeff, isUnit_map_iff]
