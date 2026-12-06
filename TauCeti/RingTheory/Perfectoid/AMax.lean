@@ -9,7 +9,8 @@ public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period
-import Mathlib.RingTheory.AdicCompletion.RingHom
+import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
@@ -429,42 +430,26 @@ theorem isSMulRegular_natCast (ε : S) : IsSMulRegular (AMax p ε) (p : AMax p �
 /-- Lift any ring homomorphism `φ : AMaxPre p ε →+* R` into a `p`-adically complete ring `R`
 to `AMax p ε →+* R`. -/
 noncomputable def liftPre (ε : S) {R : Type*} [CommRing R]
-    [IsAdicComplete (Ideal.span {(p : R)}) R] (φ : AMaxPre p ε →+* R) : AMax p ε →+* R :=
-  IsAdicComplete.liftRingHom (Ideal.span {(p : R)})
-    (fun n ↦
-      (Ideal.Quotient.lift ((Ideal.span {(p : AMaxPre p ε)}) ^ n)
-        ((Ideal.Quotient.mk ((Ideal.span {(p : R)}) ^ n)).comp φ)
-        (fun a ha ↦ by
-          rw [RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem]
-          rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at ha ⊢
-          rcases ha with ⟨b, rfl⟩
-          exact ⟨φ b, by simp⟩)).comp
-        (AdicCompletion.evalₐ (Ideal.span {(p : AMaxPre p ε)}) n))
-    (fun {m n} hle ↦ by
-      ext z
-      obtain ⟨c, rfl⟩ := AdicCompletion.mk_surjective (Ideal.span {(p : AMaxPre p ε)}) _ z
-      simp only [RingHom.comp_apply, AlgHom.coe_toRingHom, AdicCompletion.evalₐ_mk,
-        Ideal.Quotient.lift_mk, Ideal.Quotient.factorPow, Ideal.Quotient.factor_mk,
-        Ideal.Quotient.eq]
-      have hcm := c.property hle
-      rw [SModEq.sub_mem, Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
-        Submodule.mem_smul_pointwise_iff_exists] at hcm
-      rcases hcm with ⟨b, _, hb⟩
-      rw [← map_sub, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
-      exact ⟨-(φ b), by
-        rw [smul_eq_mul] at hb
-        have hsub : c.val n - c.val m = -((p : AMaxPre p ε) ^ m * b) := by linear_combination hb
-        simp only [hsub, map_neg, map_mul, map_pow, map_natCast, mul_neg]⟩)
+    [IsAdicComplete (Ideal.span {(p : R)}) R] (φ : AMaxPre p ε →+* R) : AMax p ε →+* R := by
+  letI : Algebra ℤ (AMaxPre p ε) := Ring.toIntAlgebra _
+  letI : Algebra ℤ R := Ring.toIntAlgebra _
+  let e := AdicCompletion.ofAlgEquiv (Ideal.span {(p : R)})
+  exact e.symm.toAlgHom.toRingHom.comp
+    (AdicCompletion.mapₐ φ.toIntAlgHom
+      (by
+        rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.toIntAlgHom_apply,
+          map_natCast]
+        exact Ideal.subset_span rfl)).toRingHom
 
 @[simp]
 theorem liftPre_algebraMap (ε : S) {R : Type*} [CommRing R]
     [IsAdicComplete (Ideal.span {(p : R)}) R] (φ : AMaxPre p ε →+* R) (a : AMaxPre p ε) :
     liftPre p ε φ (algebraMap (AMaxPre p ε) (AMax p ε) a) = φ a := by
-  refine sub_eq_zero.mp (IsHausdorff.haus' (I := Ideal.span {(p : R)}) _ fun n ↦ ?_)
-  rw [SModEq.zero, smul_eq_mul, Ideal.mul_top, ← Ideal.Quotient.eq_zero_iff_mem, map_sub,
-    sub_eq_zero, liftPre, IsAdicComplete.liftRingHom, RingHom.comp_apply, RingHom.coe_coe,
-    ← AdicCompletion.evalₐ_of]
-  simp
+  let : Algebra ℤ (AMaxPre p ε) := Ring.toIntAlgebra _
+  let : Algebra ℤ R := Ring.toIntAlgebra _
+  simp only [liftPre, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    AlgEquiv.coe_toAlgHom, AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply]
+  rw [AdicCompletion.mapₐ_of, AdicCompletion.ofAlgEquiv_symm_of, RingHom.toIntAlgHom_apply]
 
 /-- Uniqueness of ring homomorphisms out of `A_max` into a `p`-adically separated target:
 two homomorphisms agreeing on `W(S)` and on `ξ / p` are equal. -/
@@ -472,49 +457,28 @@ theorem ringHom_ext (ε : S) {R : Type*} [CommRing R]
     [IsHausdorff (Ideal.span {(p : R)}) R] {g₁ g₂ : AMax p ε →+* R}
     (hW : ∀ a, g₁ (ofWitt p ε a) = g₂ (ofWitt p ε a))
     (hX : g₁ (xiDivP p ε) = g₂ (xiDivP p ε)) : g₁ = g₂ := by
-  ext z
-  refine sub_eq_zero.mp (IsHausdorff.haus' (I := Ideal.span {(p : R)}) _ fun n ↦ ?_)
-  obtain ⟨c, rfl⟩ := AdicCompletion.mk_surjective (Ideal.span {(p : AMaxPre p ε)}) _ z
-  set a := c.val n
-  have hpre : g₁ (algebraMap (AMaxPre p ε) (AMax p ε) a) =
-      g₂ (algebraMap (AMaxPre p ε) (AMax p ε) a) := by
-    rcases a with ⟨x, hx⟩
-    induction hx using Algebra.adjoin_induction with
-    | mem y hy =>
-      rcases Set.mem_singleton_iff.mp hy with rfl
-      exact hX
-    | algebraMap r =>
-      exact hW r
-    | add x₁ x₂ hx₁ hx₂ ih₁ ih₂ =>
-      exact (map_add (g₁.comp (algebraMap (AMaxPre p ε) (AMax p ε))) ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩).trans
-        ((congrArg₂ (· + ·) ih₁ ih₂).trans
-          (map_add (g₂.comp (algebraMap (AMaxPre p ε) (AMax p ε))) ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩).symm)
-    | mul x₁ x₂ hx₁ hx₂ ih₁ ih₂ =>
-      exact (map_mul (g₁.comp (algebraMap (AMaxPre p ε) (AMax p ε))) ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩).trans
-        ((congrArg₂ (· * ·) ih₁ ih₂).trans
-          (map_mul (g₂.comp (algebraMap (AMaxPre p ε) (AMax p ε))) ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩).symm)
-  have hker : AdicCompletion.mk (Ideal.span {(p : AMaxPre p ε)}) (AMaxPre p ε) c -
-      algebraMap (AMaxPre p ε) (AMax p ε) a ∈
-      (Ideal.span {(p : AMaxPre p ε)}) ^ n • (⊤ : Submodule (AMaxPre p ε) (AMax p ε)) := by
-    rw [AdicCompletion.pow_smul_top_eq_ker_eval (Submodule.fg_span_singleton _),
-      LinearMap.mem_ker, map_sub, sub_eq_zero]
-    rfl
-  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
-    Submodule.mem_smul_pointwise_iff_exists] at hker
-  rcases hker with ⟨b, _, hb⟩
-  have hsmul : ((p : AMaxPre p ε) ^ n) • b = (p : AMax p ε) ^ n * b := by
-    rw [← map_natCast (algebraMap (AMaxPre p ε) (AMax p ε)) p, ← map_pow]
-    exact Algebra.smul_def ((p : AMaxPre p ε) ^ n) b
-  have hsub : g₁ (AdicCompletion.mk _ _ c) - g₂ (AdicCompletion.mk _ _ c) =
-      (p : R) ^ n * (g₁ b - g₂ b) := by
-    have h1 : g₁ (AdicCompletion.mk _ _ c) - g₁ (algebraMap _ _ a) = (p : R) ^ n * g₁ b := by
-      rw [← map_sub, ← hb, hsmul, map_mul, map_pow, map_natCast]
-    have h2 : g₂ (AdicCompletion.mk _ _ c) - g₂ (algebraMap _ _ a) = (p : R) ^ n * g₂ b := by
-      rw [← map_sub, ← hb, hsmul, map_mul, map_pow, map_natCast]
-    linear_combination h1 - h2 + hpre
-  rw [SModEq.zero, smul_eq_mul, Ideal.mul_top, hsub, Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton]
-  exact ⟨g₁ b - g₂ b, rfl⟩
+  have hle : ∀ g : AMax p ε →+* R,
+      (Ideal.span {(p : AMaxPre p ε)}).map (algebraMap (AMaxPre p ε) (AMax p ε)) ≤
+        (Ideal.span {(p : R)}).comap g := fun g ↦ by
+    rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap,
+      map_natCast, map_natCast]
+    exact Ideal.subset_span rfl
+  refine AdicCompletion.ringHom_ext (J := Ideal.span {(p : R)}) (Submodule.fg_span_singleton _)
+    (hle g₁) (hle g₂) (RingHom.ext fun ⟨x, hx⟩ ↦ ?_)
+  induction hx using Algebra.adjoin_induction with
+  | mem y hy =>
+    rcases Set.mem_singleton_iff.mp hy with rfl
+    exact hX
+  | algebraMap r =>
+    exact hW r
+  | add x₁ x₂ hx₁ hx₂ ih₁ ih₂ =>
+    exact (map_add (g₁.comp (algebraMap (AMaxPre p ε) (AMax p ε))) ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩).trans
+      ((congrArg₂ (· + ·) ih₁ ih₂).trans
+        (map_add (g₂.comp (algebraMap (AMaxPre p ε) (AMax p ε))) ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩).symm)
+  | mul x₁ x₂ hx₁ hx₂ ih₁ ih₂ =>
+    exact (map_mul (g₁.comp (algebraMap (AMaxPre p ε) (AMax p ε))) ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩).trans
+      ((congrArg₂ (· * ·) ih₁ ih₂).trans
+        (map_mul (g₂.comp (algebraMap (AMaxPre p ε) (AMax p ε))) ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩).symm)
 
 /-- The canonical Frobenius endomorphism on `A_max`, induced by `AMaxPre.frobenius` on
 `p`-adic completions. -/
