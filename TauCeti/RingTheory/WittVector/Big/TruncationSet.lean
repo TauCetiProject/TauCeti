@@ -137,18 +137,18 @@ def Ioc (N : ℕ) : TruncationSet where
   divisor_closed hn hd h := ⟨hd, (Nat.le_of_dvd hn.1 h).trans hn.2⟩
 
 /-- Membership in `Ioc N` is bounded positivity. -/
-@[simp] theorem mem_Ioc_iff {N : ℕ} : n ∈ Ioc N ↔ 0 < n ∧ n ≤ N := Iff.rfl
+@[simp] theorem mem_Ioc {N : ℕ} : n ∈ Ioc N ↔ 0 < n ∧ n ≤ N := Iff.rfl
 
 /-- The carrier of `Ioc N` is the interval `(0, N]`. -/
 @[simp] theorem coe_Ioc (N : ℕ) : (Ioc N : Set ℕ) = Set.Ioc 0 N :=
-  Set.ext fun _ ↦ mem_Ioc_iff.trans Set.mem_Ioc.symm
+  Set.ext fun _ ↦ mem_Ioc.trans Set.mem_Ioc.symm
 
 /-- The interval `Ioc 0` is empty. -/
 @[simp] theorem Ioc_zero : Ioc 0 = ⊥ := SetLike.coe_injective (by simp)
 
 /-- Increasing the upper bound enlarges `Ioc`. -/
 theorem monotone_Ioc : Monotone Ioc := fun _ _ h _ hn ↦
-  mem_Ioc_iff.mpr ⟨(mem_Ioc_iff.mp hn).1, (mem_Ioc_iff.mp hn).2.trans h⟩
+  mem_Ioc.mpr ⟨(mem_Ioc.mp hn).1, (mem_Ioc.mp hn).2.trans h⟩
 
 /-! ### Divisors -/
 

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
+import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.RingTheory.PowerSeries.Jacobson
 
 /-!
@@ -43,6 +44,9 @@ the presentation of the positive loop group `G(R⟦X⟧)` as the limit of the je
 * `PowerSeries.map_jet`: jets are natural in the coefficient ring.
 * `PowerSeries.jetConstantCoeff` takes the constant coefficient of a positive jet, and
   `PowerSeries.jetOneUnits` is the subgroup of units with constant coefficient one.
+* `PowerSeries.exists_prodOneSubCMulXPow` represents a constant-one series through degree `N`
+  as a finite Euler denominator product, using the coefficient computation in
+  `PowerSeries.coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one`.
 
 ## References
 
@@ -133,7 +137,7 @@ noncomputable def jetConstantCoeff (R : Type*) [CommRing R] (N : ℕ) :
 /-- The constant coefficient of a polynomial class is its degree-zero coefficient. -/
 @[simp] theorem jetConstantCoeff_mk (N : ℕ) (p : R[X]) :
     jetConstantCoeff R N (AdjoinRoot.mk _ p) = p.coeff 0 := by
-  rw [jetConstantCoeff, AdjoinRoot.lift_mk, Polynomial.eval₂_at_zero, RingHom.id_apply]
+  simp only [jetConstantCoeff, AdjoinRoot.lift_mk, Polynomial.eval₂_at_zero, RingHom.id_apply]
 
 /-- The class of `X` has constant coefficient zero. -/
 @[simp] theorem jetConstantCoeff_root (N : ℕ) :
@@ -156,13 +160,92 @@ noncomputable def jetOneUnits (R : Type*) [CommRing R] (N : ℕ) :
 /-- A unit belongs to `jetOneUnits` exactly when its constant coefficient is one. -/
 @[simp] theorem mem_jetOneUnits_iff (N : ℕ) (u : (AdjoinRoot (Polynomial.X ^ (N + 1) : R[X]))ˣ) :
     u ∈ jetOneUnits R N ↔ jetConstantCoeff R N ↑u = 1 := by
-  rw [jetOneUnits, MonoidHom.mem_ker, Units.ext_iff, Units.coe_map, Units.val_one]
-  exact Iff.rfl
+  simp only [jetOneUnits, MonoidHom.mem_ker, Units.ext_iff, Units.coe_map, Units.val_one,
+    MonoidHom.coe_ofClass]
 
 /-- A bundled constant-one jet unit has constant coefficient one. -/
-@[simp] theorem jetOneUnits_constantCoeff (N : ℕ) (u : jetOneUnits R N) :
+@[simp] theorem jetConstantCoeff_val_jetOneUnits (N : ℕ) (u : jetOneUnits R N) :
     jetConstantCoeff R N (u.val : AdjoinRoot (Polynomial.X ^ (N + 1) : R[X])) = 1 :=
   (mem_jetOneUnits_iff N u.val).mp u.property
+
+section EulerProduct
+
+open Finset
+
+/-- The product of the Euler denominators `1 - C (a d) * X ^ d` for `1 ≤ d ≤ N`. -/
+noncomputable def prodOneSubCMulXPow (N : ℕ) (a : ℕ → R) : R⟦X⟧ :=
+  ∏ d ∈ Ioc 0 N, (1 - C (a d) * X ^ d)
+
+/-- Taking a jet of an Euler denominator product gives the product of the jets of its factors. -/
+@[simp] theorem jet_prodOneSubCMulXPow (M N : ℕ) (a : ℕ → R) :
+    jet R M (prodOneSubCMulXPow N a) =
+      ∏ d ∈ Ioc 0 N, (1 - jet R M (C (a d)) * AdjoinRoot.root _ ^ d) := by
+  rw [prodOneSubCMulXPow, map_prod]
+  simp only [map_sub, map_one, map_mul, map_pow, jet_X]
+
+/-- The Euler denominator product `prodOneSubCMulXPow N a` has constant coefficient one. -/
+@[simp] theorem constantCoeff_prodOneSubCMulXPow (N : ℕ) (a : ℕ → R) :
+    constantCoeff (prodOneSubCMulXPow N a) = 1 := by
+  rw [prodOneSubCMulXPow, map_prod]
+  exact prod_eq_one fun d hd ↦ by simp [(mem_Ioc.mp hd).1.ne']
+
+/-- At a positive index `n ≤ N`, the coefficient of `prodOneSubCMulXPow N a` is the contribution
+from indices strictly below `n` minus the coordinate `a n`. -/
+theorem coeff_prodOneSubCMulXPow (N n : ℕ) (hn : 0 < n) (hN : n ≤ N) (a : ℕ → R) :
+    coeff n (prodOneSubCMulXPow N a) = coeff n (prodOneSubCMulXPow (n - 1) a) - a n := by
+  have hc : coeff n (prodOneSubCMulXPow N a) = coeff n (prodOneSubCMulXPow n a) := by
+    apply coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one
+    · exact Ioc_subset_Ioc_right hN
+    · intro d hd
+      have hd' : n + 1 ≤ d := by grind
+      simpa using (pow_dvd_pow (X : R⟦X⟧) hd').mul_left (C (a d))
+  rw [hc]
+  have hs : Ioc 0 n = insert n (Ioc 0 (n - 1)) := (insert_Ioc_sub_one_right_eq_Ioc hn).symm
+  have hprod : prodOneSubCMulXPow n a =
+      (1 - C (a n) * X ^ n) * prodOneSubCMulXPow (n - 1) a := by
+    unfold prodOneSubCMulXPow
+    rw [hs, prod_insert (by simp [mem_Ioc, hn])]
+  rw [hprod, sub_mul, map_sub]
+  have hterm : C (a n) * X ^ n * prodOneSubCMulXPow (n - 1) a =
+      (C (a n) * prodOneSubCMulXPow (n - 1) a) * X ^ n := by ac_rfl
+  rw [hterm]
+  simp [coeff_mul_X_pow', coeff_zero_eq_constantCoeff]
+
+/-- The Euler denominator product depends only on the coordinates in `Finset.Ioc 0 N`. -/
+theorem prodOneSubCMulXPow_congr (N : ℕ) {a b : ℕ → R}
+    (h : ∀ d ∈ Ioc 0 N, a d = b d) : prodOneSubCMulXPow N a = prodOneSubCMulXPow N b :=
+  prod_congr rfl fun d hd ↦ by rw [h d hd]
+
+/-- Every series with constant coefficient one agrees with an Euler denominator product
+through degree `N`. -/
+theorem exists_prodOneSubCMulXPow (N : ℕ) (f : R⟦X⟧) (hf : constantCoeff f = 1) :
+    ∃ a : ℕ → R, jet R (N + 1) (prodOneSubCMulXPow N a) = jet R (N + 1) f := by
+  classical
+  induction N with
+  | zero =>
+    exact ⟨0, jet_eq_jet_iff.mpr fun n hn ↦ by
+      obtain rfl : n = 0 := by lia
+      simp only [coeff_zero_eq_constantCoeff, constantCoeff_prodOneSubCMulXPow, hf]⟩
+  | succ N ih =>
+    obtain ⟨a, ha⟩ := ih
+    let b := Function.update a (N + 1)
+      (coeff (N + 1) (prodOneSubCMulXPow N a) - coeff (N + 1) f)
+    have hb (m : ℕ) (hm : m ≤ N) : prodOneSubCMulXPow m b = prodOneSubCMulXPow m a :=
+      prodOneSubCMulXPow_congr _ fun d hd ↦
+        Function.update_of_ne (by have := (mem_Ioc.mp hd).2; lia) ..
+    refine ⟨b, jet_eq_jet_iff.mpr fun n hn ↦ ?_⟩
+    rcases n.eq_zero_or_pos with rfl | hn₀
+    · simp only [coeff_zero_eq_constantCoeff, constantCoeff_prodOneSubCMulXPow, hf]
+    by_cases h : n ≤ N
+    · have hbn : b n = a n := Function.update_of_ne (by lia) ..
+      rw [coeff_prodOneSubCMulXPow _ n hn₀ (by lia), hb _ (by lia), hbn,
+        ← coeff_prodOneSubCMulXPow N n hn₀ h]
+      exact jet_eq_jet_iff.mp ha n (by lia)
+    · obtain rfl : n = N + 1 := by lia
+      rw [coeff_prodOneSubCMulXPow _ _ (by lia) le_rfl, Nat.add_sub_cancel, hb N le_rfl]
+      simp [b]
+
+end EulerProduct
 
 /-- Every element of `R[X]/(X ^ N)` is the jet of a power series, for instance of a polynomial. -/
 theorem jet_surjective : Function.Surjective (jet R N) := fun y ↦ by
