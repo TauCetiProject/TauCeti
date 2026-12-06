@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Normal
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.TensorProduct.Cone
 
 /-!
-# Continuity of the tensor product of scalar distributions on manifolds in the normal topology
+# Continuity and hypocontinuity of the tensor product of scalar distributions on manifolds
 
 Let `M` and `N` be manifolds without boundary modelled on finite-dimensional real inner product
 spaces `E` and `E'`, with `M × N` given the Euclidean product model `I.prodWithLp J`, and let `Γ₁`
@@ -29,9 +29,16 @@ spaces on `M`, `N` and `M × N`: for fixed `v`, and for fixed `u`,
 (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.tensorProductLeftCLM`).
 
 This is the manifold version of `TauCeti.WaveFrontSpace.tensorProductRightCLM` and
-`TauCeti.WaveFrontSpace.tensorProductLeftCLM` on open subsets of Euclidean spaces. Their
-hypocontinuity (`TauCeti.WaveFrontSpace.continuous_tensorProductLeftCLM`), the uniformity of these
-maps over bounded sets of the fixed factor, is not carried to manifolds here.
+`TauCeti.WaveFrontSpace.tensorProductLeftCLM` on open subsets of Euclidean spaces.
+
+The tensor product is moreover **hypocontinuous**, as in the Euclidean case
+(`TauCeti.WaveFrontSpace.continuous_tensorProductLeftCLM`): the maps `u ↦ (v ↦ u ⊗ v)`
+(`TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_tensorProductLeftCLM`) and
+`v ↦ (u ↦ u ⊗ v)`
+(`TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_tensorProductRightCLM`) are continuous
+into the spaces of continuous linear maps with the topology of uniform convergence on bounded sets.
+So as one factor tends to `0`, the tensor product tends to `0` uniformly for the other factor in a
+bounded set.
 
 ## The argument
 
@@ -47,12 +54,24 @@ target the Euclidean tensor cone of the readings is the reading of `Γ₁ ⊠ Γ
 Euclidean map `· ⊗ v_{α.2} : 𝓓'_{(Γ₁)_{α.1}} →L[ℂ] 𝓓'_{(Γ₁)_{α.1} ⊠ (Γ₂)_{α.2}}` composed with the
 reading of `u` at `α.1`, which is continuous; similarly for `u ⊗ ·`.
 
+For hypocontinuity, the readings in all the preferred charts of `M × N` together induce the normal
+topology of `𝓓'_{Γ₁ ⊠ Γ₂}(M × N)`, so the topology of bounded convergence of maps into it is
+induced by composing with the readings
+(`TauCeti.BundleTest.ChartWaveFrontSpace.continuous_clm_iff`).
+The reading of `· ⊗ v` at `α` is the Euclidean map `· ⊗ v_{α.2}`, which depends continuously on
+`v_{α.2}` for bounded convergence (`TauCeti.WaveFrontSpace.continuous_tensorProductRightCLM`), and
+so on `v`, followed by restriction of scalars to `ℝ` and composition with the reading of the first
+factor at `α.1`; both are continuous for bounded convergence. Similarly for `u ⊗ ·`.
+
 ## Main declarations
 
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.tensorProductRightCLM`,
   `TauCeti.BundleDistribution.ScalarWaveFrontSpace.tensorProductLeftCLM`: the tensor product as a
   continuous linear map in each factor, with `toFunctional_tensorProductRightCLM`,
   `toFunctional_tensorProductLeftCLM` and `tensorProductLeftCLM_apply`.
+* `TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_tensorProductRightCLM`,
+  `TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_tensorProductLeftCLM`:
+  hypocontinuity of the tensor product.
 
 ## References
 
@@ -61,7 +80,8 @@ reading of `u` at `α.1`, which is continuous; similarly for `u ⊗ ·`.
   `𝓓'_Γ` and its definition on a manifold through local coordinates).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, §4, Theorem 4.6 (the tensor product in the normal topology).
+  (2016), arXiv:1409.7662v2, §4, Theorem 4.6 (the continuity and hypocontinuity of the tensor
+  product in the normal topology).
 -/
 
 public section
@@ -130,6 +150,98 @@ variable
   (hΓ₂0 : ∀ p ∈ Γ₂, p.snd ≠ 0)
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
+/-- The tensor product with `v` in the preferred chart at `α` of `M × N`: the Euclidean tensor
+product (`TauCeti.WaveFrontSpace.tensorProductRightCLM`) on the chart target with the reading of
+`v` at `α.2` scaled by `TauCeti.BundleDistribution.tensorProductScale`, followed by the
+restriction to the reading of `Γ₁ ⊠ Γ₂`. -/
+private def chartTensorProductRightCLM (α : M × N) (v : ScalarWaveFrontSpace Γ₂) :=
+  TauCeti.WaveFrontSpace.restrictCLM (chartCone_tensorCone (Γ₁ := Γ₁) (Γ₂ := Γ₂) α).superset
+      (Ω' := ⟨(scalarDensityChart (I.prodWithLp J) α).target,
+        (scalarDensityChart (I.prodWithLp J) α).open_target⟩) ∘L
+    TauCeti.WaveFrontSpace.tensorProductRightCLM (Opens.coe_prod _ _)
+      (W := ⟨(scalarDensityChart (I.prodWithLp J) α).target,
+        (scalarDensityChart (I.prodWithLp J) α).open_target⟩)
+      (mapsTo_scalarDensityChart_prodWithLp_target α)
+      (isOpen_diff_chartCone hΓ₁ α.1) (fun _ hp _ ht ↦ smul_mem_chartCone hcone₁ hp ht)
+      (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₁0 hp) (isOpen_diff_chartCone hΓ₂ α.2)
+      (fun _ hp _ ht ↦ smul_mem_chartCone hcone₂ hp ht)
+      (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₂0 hp)
+      ((tensorProductScale E E' : ℂ) • readingCLM α.2 v)
+
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
+/-- The tensor product with `u` in the preferred chart at `α` of `M × N`: the Euclidean tensor
+product (`TauCeti.WaveFrontSpace.tensorProductLeftCLM`) on the chart target with the reading of
+`u` at `α.1` scaled by `TauCeti.BundleDistribution.tensorProductScale`, followed by the
+restriction to the reading of `Γ₁ ⊠ Γ₂`. -/
+private def chartTensorProductLeftCLM (α : M × N) (u : ScalarWaveFrontSpace Γ₁) :=
+  TauCeti.WaveFrontSpace.restrictCLM (chartCone_tensorCone (Γ₁ := Γ₁) (Γ₂ := Γ₂) α).superset
+      (Ω' := ⟨(scalarDensityChart (I.prodWithLp J) α).target,
+        (scalarDensityChart (I.prodWithLp J) α).open_target⟩) ∘L
+    TauCeti.WaveFrontSpace.tensorProductLeftCLM (Opens.coe_prod _ _)
+      (W := ⟨(scalarDensityChart (I.prodWithLp J) α).target,
+        (scalarDensityChart (I.prodWithLp J) α).open_target⟩)
+      (mapsTo_scalarDensityChart_prodWithLp_target α)
+      (isOpen_diff_chartCone hΓ₁ α.1) (fun _ hp _ ht ↦ smul_mem_chartCone hcone₁ hp ht)
+      (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₁0 hp) (isOpen_diff_chartCone hΓ₂ α.2)
+      (fun _ hp _ ht ↦ smul_mem_chartCone hcone₂ hp ht)
+      (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₂0 hp)
+      ((tensorProductScale E E' : ℂ) • readingCLM α.1 u)
+
+omit [T2Space M] in
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
+/-- The tensor product with `v` in the preferred chart at `α` depends continuously on `v`, for the
+topology of bounded convergence, by hypocontinuity of the Euclidean tensor product
+(`TauCeti.WaveFrontSpace.continuous_tensorProductRightCLM`). -/
+private theorem continuous_chartTensorProductRightCLM (α : M × N) :
+    Continuous (chartTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α) :=
+  -- By definition, `chartTensorProductRightCLM α` is the restriction composed with the Euclidean
+  -- tensor product with a scaled reading, as a function of that reading.
+  (ContinuousLinearMap.postcomp _ _).continuous.comp
+    ((TauCeti.WaveFrontSpace.continuous_tensorProductRightCLM ..).comp
+      ((continuous_const_smul _).comp (readingCLM α.2).continuous))
+
+omit [T2Space N] in
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
+/-- The tensor product with `u` in the preferred chart at `α` depends continuously on `u`, for the
+topology of bounded convergence, by hypocontinuity of the Euclidean tensor product
+(`TauCeti.WaveFrontSpace.continuous_tensorProductLeftCLM`). -/
+private theorem continuous_chartTensorProductLeftCLM (α : M × N) :
+    Continuous (chartTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α) :=
+  -- By definition, `chartTensorProductLeftCLM α` is the restriction composed with the Euclidean
+  -- tensor product with a scaled reading, as a function of that reading.
+  (ContinuousLinearMap.postcomp _ _).continuous.comp
+    ((TauCeti.WaveFrontSpace.continuous_tensorProductLeftCLM ..).comp
+      ((continuous_const_smul _).comp (readingCLM α.1).continuous))
+
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
+/-- The reading of `u ⊗ v` in the preferred chart at `α` is the tensor product with `v` in that
+chart applied to the reading of `u` at `α.1`. -/
+private theorem readingCLM_tensorProductₗ_eq_chartRight (α : M × N)
+    (u : ScalarWaveFrontSpace Γ₁) (v : ScalarWaveFrontSpace Γ₂) :
+    readingCLM α (tensorProductₗ u v) =
+      chartTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α v (readingCLM α.1 u) :=
+  TauCeti.WaveFrontSpace.ext (by
+    rw [toDistribution_readingCLM_tensorProductₗ]
+    simp only [chartTensorProductRightCLM, ContinuousLinearMap.comp_apply,
+      WaveFrontSpace.toDistribution_restrictCLM, Distribution.restrictCLM_self,
+      WaveFrontSpace.toDistribution_tensorProductRightCLM, Distribution.transportCLM_smul,
+      Distribution.tensorProduct_smul, map_smul])
+
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
+/-- The reading of `u ⊗ v` in the preferred chart at `α` is the tensor product with `u` in that
+chart applied to the reading of `v` at `α.2`. -/
+private theorem readingCLM_tensorProductₗ_eq_chartLeft (α : M × N)
+    (u : ScalarWaveFrontSpace Γ₁) (v : ScalarWaveFrontSpace Γ₂) :
+    readingCLM α (tensorProductₗ u v) =
+      chartTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u (readingCLM α.2 v) :=
+  TauCeti.WaveFrontSpace.ext (by
+    rw [toDistribution_readingCLM_tensorProductₗ]
+    simp only [chartTensorProductLeftCLM, ContinuousLinearMap.comp_apply,
+      WaveFrontSpace.toDistribution_restrictCLM, Distribution.restrictCLM_self,
+      WaveFrontSpace.toDistribution_tensorProductLeftCLM, Distribution.transportCLM_smul,
+      Distribution.smul_tensorProduct, map_smul])
+
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 /-- **Continuity of the tensor product in the normal topology.** Let `Γ₁` and `Γ₂` be cones of
 nonzero covectors of `M` and `N`, closed in the complements of the zero sections. For a fixed
 `v ∈ 𝓓'_{Γ₂}(N)`, the tensor product `u ↦ u ⊗ v` (`TauCeti.BundleDistribution.tensorProduct`) is a
@@ -140,25 +252,11 @@ covector of `Γ₂` at `y` (Brouder, Dang and Hélein, Theorem 4.6, on manifolds
 def tensorProductRightCLM (v : ScalarWaveFrontSpace Γ₂) :
     ScalarWaveFrontSpace Γ₁ →L[ℝ] ScalarWaveFrontSpace (tensorCone Γ₁ Γ₂) :=
   ⟨tensorProductₗ.flip v, BundleTest.ChartWaveFrontSpace.continuous_iff.2 fun α ↦
-    -- The reading at `α` is the Euclidean tensor product with the scaled reading of `v` at `α.2`.
-    ((TauCeti.WaveFrontSpace.restrictCLM (chartCone_tensorCone (Γ₁ := Γ₁) (Γ₂ := Γ₂) α).superset ∘L
-      TauCeti.WaveFrontSpace.tensorProductRightCLM (Opens.coe_prod _ _)
-        (W := ⟨(scalarDensityChart (I.prodWithLp J) α).target,
-          (scalarDensityChart (I.prodWithLp J) α).open_target⟩)
-        (mapsTo_scalarDensityChart_prodWithLp_target α)
-        (isOpen_diff_chartCone hΓ₁ α.1) (fun _ hp _ ht ↦ smul_mem_chartCone hcone₁ hp ht)
-        (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₁0 hp) (isOpen_diff_chartCone hΓ₂ α.2)
-        (fun _ hp _ ht ↦ smul_mem_chartCone hcone₂ hp ht)
-        (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₂0 hp)
-        ((tensorProductScale E E' : ℂ) • readingCLM α.2 v)).restrictScalars ℝ ∘L
-          readingCLM α.1).continuous.congr
-      fun u ↦ TauCeti.WaveFrontSpace.ext (by
-        rw [LinearMap.toFun_eq_coe, LinearMap.flip_apply,
-          toDistribution_readingCLM_tensorProductₗ]
-        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
-          WaveFrontSpace.toDistribution_restrictCLM, Distribution.restrictCLM_self,
-          WaveFrontSpace.toDistribution_tensorProductRightCLM, Distribution.transportCLM_smul,
-          Distribution.tensorProduct_smul, map_smul])⟩
+    ((chartTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α v).restrictScalars ℝ ∘L
+      readingCLM α.1).continuous.congr fun u ↦ by
+      simp only [LinearMap.toFun_eq_coe, LinearMap.flip_apply, ContinuousLinearMap.comp_apply,
+        ContinuousLinearMap.coe_restrictScalars']
+      exact (readingCLM_tensorProductₗ_eq_chartRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u v).symm⟩
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 @[simp]
@@ -178,25 +276,11 @@ continuous linear map from `𝓓'_{Γ₂}(N)` to `𝓓'_{Γ₁ ⊠ Γ₂}(M × N
 def tensorProductLeftCLM (u : ScalarWaveFrontSpace Γ₁) :
     ScalarWaveFrontSpace Γ₂ →L[ℝ] ScalarWaveFrontSpace (tensorCone Γ₁ Γ₂) :=
   ⟨tensorProductₗ u, BundleTest.ChartWaveFrontSpace.continuous_iff.2 fun α ↦
-    -- The reading at `α` is the Euclidean tensor product of the scaled reading of `u` at `α.1`
-    -- with the reading at `α.2`.
-    ((TauCeti.WaveFrontSpace.restrictCLM (chartCone_tensorCone (Γ₁ := Γ₁) (Γ₂ := Γ₂) α).superset ∘L
-      TauCeti.WaveFrontSpace.tensorProductLeftCLM (Opens.coe_prod _ _)
-        (W := ⟨(scalarDensityChart (I.prodWithLp J) α).target,
-          (scalarDensityChart (I.prodWithLp J) α).open_target⟩)
-        (mapsTo_scalarDensityChart_prodWithLp_target α)
-        (isOpen_diff_chartCone hΓ₁ α.1) (fun _ hp _ ht ↦ smul_mem_chartCone hcone₁ hp ht)
-        (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₁0 hp) (isOpen_diff_chartCone hΓ₂ α.2)
-        (fun _ hp _ ht ↦ smul_mem_chartCone hcone₂ hp ht)
-        (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₂0 hp)
-        ((tensorProductScale E E' : ℂ) • readingCLM α.1 u)).restrictScalars ℝ ∘L
-          readingCLM α.2).continuous.congr
-      fun v ↦ TauCeti.WaveFrontSpace.ext (by
-        rw [LinearMap.toFun_eq_coe, toDistribution_readingCLM_tensorProductₗ]
-        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
-          WaveFrontSpace.toDistribution_restrictCLM, Distribution.restrictCLM_self,
-          WaveFrontSpace.toDistribution_tensorProductLeftCLM, Distribution.transportCLM_smul,
-          Distribution.smul_tensorProduct, map_smul])⟩
+    ((chartTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u).restrictScalars ℝ ∘L
+      readingCLM α.2).continuous.congr fun v ↦ by
+      simp only [LinearMap.toFun_eq_coe, ContinuousLinearMap.comp_apply,
+        ContinuousLinearMap.coe_restrictScalars']
+      exact (readingCLM_tensorProductₗ_eq_chartLeft hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u v).symm⟩
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 @[simp]
@@ -213,5 +297,48 @@ theorem tensorProductLeftCLM_apply (u : ScalarWaveFrontSpace Γ₁) (v : ScalarW
     tensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v =
       tensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 v u :=
   BundleTest.ChartWaveFrontSpace.ext (by simp)
+
+/-! ### Hypocontinuity -/
+
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
+/-- **Hypocontinuity of the tensor product in the normal topology, second factor.** Under the
+hypotheses of `TauCeti.BundleDistribution.ScalarWaveFrontSpace.tensorProductRightCLM`, the map
+`v ↦ (u ↦ u ⊗ v)` is continuous from `𝓓'_{Γ₂}(N)` to the continuous linear maps
+`𝓓'_{Γ₁}(M) →L[ℝ] 𝓓'_{Γ₁ ⊠ Γ₂}(M × N)` with the topology of uniform convergence on bounded sets:
+as `v` tends to `0`, `u ⊗ v` tends to `0` uniformly for `u` in a bounded set of `𝓓'_{Γ₁}(M)`. -/
+theorem continuous_tensorProductRightCLM :
+    Continuous (tensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0) :=
+  -- The reading at `α` is the Euclidean tensor product with the scaled reading of `v` at `α.2`,
+  -- composed with the reading of the first factor at `α.1`.
+  BundleTest.ChartWaveFrontSpace.continuous_clm_iff.2 fun α ↦
+    ((ContinuousLinearMap.precomp _ (readingCLM α.1)).continuous.comp
+      ((ContinuousLinearMap.continuous_restrictScalars ℝ).comp
+        (continuous_chartTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α))).congr
+      fun v ↦ ContinuousLinearMap.ext fun u ↦ by
+        simp only [Function.comp_apply, ContinuousLinearMap.precomp, tensorProductRightCLM,
+          ContinuousLinearMap.coe_mk', ContinuousLinearMap.comp_apply, LinearMap.flip_apply]
+        exact (readingCLM_tensorProductₗ_eq_chartRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u v).symm
+
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
+/-- **Hypocontinuity of the tensor product in the normal topology, first factor.** Under the
+hypotheses of `TauCeti.BundleDistribution.ScalarWaveFrontSpace.tensorProductRightCLM`, the map
+`u ↦ (v ↦ u ⊗ v)` (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.tensorProductLeftCLM`) is
+continuous from `𝓓'_{Γ₁}(M)` to the continuous linear maps
+`𝓓'_{Γ₂}(N) →L[ℝ] 𝓓'_{Γ₁ ⊠ Γ₂}(M × N)` with the topology of uniform convergence on bounded sets:
+as `u` tends to `0`, `u ⊗ v` tends to `0` uniformly for `v` in a bounded set of `𝓓'_{Γ₂}(N)`.
+Together with `TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_tensorProductRightCLM`,
+the tensor product is hypocontinuous (Brouder, Dang and Hélein, Theorem 4.6). -/
+theorem continuous_tensorProductLeftCLM :
+    Continuous (tensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0) :=
+  -- The reading at `α` is the Euclidean tensor product with the scaled reading of `u` at `α.1`,
+  -- composed with the reading of the second factor at `α.2`.
+  BundleTest.ChartWaveFrontSpace.continuous_clm_iff.2 fun α ↦
+    ((ContinuousLinearMap.precomp _ (readingCLM α.2)).continuous.comp
+      ((ContinuousLinearMap.continuous_restrictScalars ℝ).comp
+        (continuous_chartTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α))).congr
+      fun u ↦ ContinuousLinearMap.ext fun v ↦ by
+        simp only [Function.comp_apply, ContinuousLinearMap.precomp, tensorProductLeftCLM,
+          ContinuousLinearMap.coe_mk', ContinuousLinearMap.comp_apply]
+        exact (readingCLM_tensorProductₗ_eq_chartLeft hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u v).symm
 
 end TauCeti.BundleDistribution.ScalarWaveFrontSpace
