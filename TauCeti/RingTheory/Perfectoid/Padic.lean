@@ -130,6 +130,7 @@ instance _root_.PadicComplexInt.instIsAbsolutelyIntegrallyClosedPreTilt :
 
 /-- Fontaine's `θ` restricted along `TauCeti.WittVector.padicIntHom` agrees with
 `PadicComplex.integralCoefficientMap : ℤ_[p] →+* 𝓞_ℂ_[p]`. -/
+@[simp]
 theorem _root_.PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap (x : ℤ_[p]) :
     WittVector.fontaineTheta 𝓞_ℂ_[p] p (TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p) x) =
       PadicComplex.integralCoefficientMap p x := by

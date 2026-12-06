@@ -18,6 +18,7 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.NumberTheory.LocalField.Monogenic
 import TauCeti.NumberTheory.LocalField.Unramified.Factorization
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
@@ -46,7 +47,7 @@ Breuil–Kisin chart constructed from an Eisenstein polynomial of `π` via
 * Combined with `TauCeti.PadicAlgCl.ramificationIndex_mul_inertiaDegree_eq_index` (`e * f =
   [G_p : G_K]`) and `TauCeti.PadicAlgCl.exists_isFrob_inertiaDegree` (existence of a Frobenius for
   `p ^ f` in `G_K`), compactness descent from
-  `TauCeti.PadicAlgCl.exists_algEquiv_apply_eq_of_pow_eq_uniformizer` gives Kummer transitivity:
+  `TauCeti.exists_algEquiv_apply_eq_of_pow_eq_uniformizer` gives Kummer transitivity:
   for every `ε ∈ 𝒪_ℂ_[p]♭` with `ε♯ = 1` and every `l : ℕ`, some `g ∈ G_K` satisfies
   `g(c.z) = [ε]^l * c.z` (`exists_algEquiv_map_z_eq_teichmuller_pow_mul`).
 * When `K / ℚ_[p]` is unramified, taking `π = -p` yields an unramified chart (`c.e = 1`,
@@ -294,10 +295,9 @@ theorem exists_algEquiv_map_z_eq_teichmuller_pow_mul {f : ℕ}
     ∃ g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p,
       WittVector.map (PreTilt.map p (galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p])) c.z =
         WittVector.teichmuller p ε ^ l * c.z := by
-  have : CharZero K := ⟨fun a b h ↦ Nat.cast_injective
-    ((algebraMap ℚ_[p] K).injective (by simpa only [map_natCast] using h))⟩
-  have := TauCeti.PadicAlgCl.isAlgebraic_of_tower (p := p) (K := K)
-  have := TauCeti.PadicAlgCl.normal_of_tower (p := p) (K := K)
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
+  have : Algebra.IsAlgebraic K (PadicAlgCl p) := Algebra.IsAlgebraic.tower_top (K := ℚ_[p]) K
+  have : Normal K (PadicAlgCl p) := Normal.tower_top_of_normal ℚ_[p] K (PadicAlgCl p)
   have : IsGalois K (PadicAlgCl p) := IsGalois.mk
   have : CompactSpace (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :=
     (InfiniteGalois.continuousMulEquivToLimit K (PadicAlgCl p)).toHomeomorph.symm.compactSpace
@@ -327,9 +327,9 @@ theorem exists_algEquiv_map_z_eq_teichmuller_pow_mul {f : ℕ}
         ((congrArg (g • ·) hab).trans (galoisEquiv_apply_coe g b).symm))
       (by rw [pow_one, ← c.fontaineTheta_z]; exact hθ) hlift
       (fun n {_ _} hx hy ↦
-        let ⟨g, hg⟩ := TauCeti.PadicAlgCl.exists_algEquiv_apply_eq_of_pow_eq_uniformizer hπ
+        let ⟨g, hg⟩ := TauCeti.exists_algEquiv_apply_eq_of_pow_eq_uniformizer hπ
           (pow_ne_zero n hp.out.ne_zero)
-          (by simpa only [mul_one] using hx) (by simpa only [mul_one] using hy.trans hx)
+          (by rw [mul_one] at hx; exact hx) (by rw [mul_one] at hx hy; exact hy.trans hx)
         ⟨g, Set.mem_univ g, hg⟩)
       (fun a y ↦ by
         rw [Set.univ_inter]

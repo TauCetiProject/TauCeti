@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.KummerPolynomial
+public import Mathlib.FieldTheory.Normal.Basic
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.Algebra.Polynomial.XPow.SubC
 public import TauCeti.RingTheory.Valuation.Discrete.Order
@@ -184,6 +185,25 @@ theorem X_pow_sub_C_irreducible_of_irreducible {R K : Type*} [CommRing R] [IsDom
       v.intValuation_singleton hϖ.ne_zero hϖ.maximalIdeal_eq]
   exact (v.valuation K).X_pow_sub_C_irreducible_of_gcd_ord_eq_one hn
     (by rw [hord, Int.gcd_one_right])
+
+/-- **Kummer conjugacy on `m`-th roots of a uniformizer.** For a uniformizer `ϖ` of a discrete
+valuation ring `R` with fraction field `K`, any `m ≠ 0`, and any normal extension `Ω / K`, two
+`m`-th roots of `ϖ` in `Ω` are conjugate under `Aut_K(Ω)`. -/
+theorem exists_algEquiv_apply_eq_of_pow_eq_uniformizer {R K Ω : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K] [Field Ω]
+    [Algebra K Ω] [Normal K Ω] {ϖ : R} (hϖ : Irreducible ϖ) {m : ℕ} (hm : m ≠ 0) {x y : Ω}
+    (hx : x ^ m = algebraMap K Ω (algebraMap R K ϖ))
+    (hy : y ^ m = algebraMap K Ω (algebraMap R K ϖ)) :
+    ∃ g : Ω ≃ₐ[K] Ω, g x = y := by
+  have hirr : Irreducible (X ^ m - C (algebraMap R K ϖ)) :=
+    X_pow_sub_C_irreducible_of_irreducible hϖ hm
+  have hmin_eq : ∀ z : Ω, z ^ m = algebraMap K Ω (algebraMap R K ϖ) →
+      minpoly K z = X ^ m - C (algebraMap R K ϖ) := fun z hz ↦
+    (minpoly.eq_of_irreducible_of_monic hirr
+      (by rw [map_sub, aeval_X_pow, aeval_C, hz, sub_self])
+      (monic_X_pow_sub_C (algebraMap R K ϖ) hm)).symm
+  exact (Normal.minpoly_eq_iff_mem_orbit (F := K) (E := Ω)).mp
+    ((hmin_eq y hy).trans (hmin_eq x hx).symm)
 
 end Valuation
 

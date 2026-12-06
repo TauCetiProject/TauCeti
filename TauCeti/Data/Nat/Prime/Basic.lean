@@ -146,4 +146,12 @@ theorem pow_sub_one_pos_of_forall_prime_dvd {q n : ℕ} (hq : 1 < q)
   Nat.sub_pos_of_lt
     (Nat.one_lt_pow (ne_zero_of_forall_prime_dvd (Nat.sub_ne_zero_of_lt hq) hdvd) hq)
 
+/-- A prime `p` does not divide `p ^ k - 1` for any `k ≠ 0`. -/
+theorem Prime.not_dvd_pow_sub_one {p k : ℕ} (hp : p.Prime) (hk : k ≠ 0) :
+    ¬p ∣ p ^ k - 1 := by
+  intro hdiv
+  have h1 : 1 ≤ p ^ k := Nat.one_le_pow k p hp.pos
+  have hp_pow : p ∣ p ^ k := dvd_pow_self p hk
+  exact hp.not_dvd_one ((Nat.dvd_sub_iff_right h1 hp_pow).mp hdiv)
+
 end Nat

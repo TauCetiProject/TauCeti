@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.NumberTheory.Padics.ProperSpace
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.NumberTheory.LocalField.FractionalIdeal
+public import TauCeti.NumberTheory.LocalField.InertiaDegree
 public import TauCeti.NumberTheory.LocalField.NatCastValuation
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import Mathlib.NumberTheory.Padics.LocalField
@@ -199,6 +200,14 @@ theorem natCard_residueField :
   rw [@Fintype.card_congr _ _ (Fintype.ofFinite 𝓀[ℚ_[p]]) inferInstance
     ((IsLocalRing.ResidueField.mapEquiv (integerRingEquiv p)).trans
       PadicInt.residueField).toEquiv, ZMod.card]
+
+/-- The residue field of a finite local-field extension `K / ℚ_[p]` has cardinality
+`p ^ inertiaDegree ℚ_[p] K`. -/
+theorem natCard_residueField_eq_pow_inertiaDegree {p : ℕ} [Fact p.Prime] {K : Type*} [Field K]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K]
+    [ValuativeExtension ℚ_[p] K] :
+    Nat.card 𝓀[K] = p ^ TauCeti.inertiaDegree ℚ_[p] K := by
+  rw [TauCeti.natCard_residueField ℚ_[p] K, natCard_residueField]
 
 /-- The normalized absolute value on `ℚ_[p]` agrees with Mathlib's norm. -/
 @[simp]

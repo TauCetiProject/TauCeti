@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Existence
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -401,6 +402,31 @@ theorem maximalUnramifiedFrobenius_apply_of_pow_natCard_pow_eq_self
   refine Subtype.ext ?_
   rw [SubmonoidClass.coe_pow, ← maximalUnramifiedFrobeniusAux_apply K Ω hg hx]
   exact AlgHom.restrictNormal_commutes (maximalUnramifiedFrobeniusAux K Ω) _ x
+
+variable {K Ω} in
+/-- A lift of `maximalUnramifiedFrobenius K Ω` to `Gal(Ω / K)` raises every
+`(Nat.card 𝓀[K] ^ m - 1)`-th root of unity (`m ≠ 0`) in `Ω` to the `Nat.card 𝓀[K]`-th power. -/
+theorem liftNormal_maximalUnramifiedFrobenius_smul_of_pow_eq_one [Normal K Ω]
+    {m : ℕ} (hm : m ≠ 0) {ζ : Ω} (hζ : ζ ^ (Nat.card 𝓀[K] ^ m - 1) = 1) :
+    ((maximalUnramifiedFrobenius K Ω).liftNormal Ω) • ζ = ζ ^ Nat.card 𝓀[K] := by
+  let : Fintype 𝓀[K] := Fintype.ofFinite 𝓀[K]
+  obtain ⟨n, hp, hn⟩ := FiniteField.card 𝓀[K] (ringChar 𝓀[K])
+  have hdiv : ¬ringChar 𝓀[K] ∣ Nat.card 𝓀[K] ^ m - 1 := by
+    rw [Nat.card_eq_fintype_card, hn, ← pow_mul]
+    exact hp.not_dvd_pow_sub_one (mul_ne_zero n.ne_zero hm)
+  have hζ_mem : ζ ∈ maximalUnramifiedExtension K Ω :=
+    mem_maximalUnramifiedExtension_of_pow_eq_one (K := K) hdiv hζ
+  have hζ_pow : (⟨ζ, hζ_mem⟩ : maximalUnramifiedExtension K Ω) ^ Nat.card 𝓀[K] ^ m =
+      ⟨ζ, hζ_mem⟩ := Subtype.ext <| by
+    rw [IntermediateField.coe_pow, ← Nat.sub_add_cancel (Nat.one_le_pow _ _ Nat.card_pos),
+      pow_succ, hζ, one_mul]
+  have hlift_eq :
+      ((maximalUnramifiedFrobenius K Ω).liftNormal Ω) ζ =
+        ((maximalUnramifiedFrobenius K Ω) ⟨ζ, hζ_mem⟩ : Ω) :=
+    AlgEquiv.liftNormal_commutes (maximalUnramifiedFrobenius K Ω) Ω ⟨ζ, hζ_mem⟩
+  rw [AlgEquiv.smul_def, hlift_eq]
+  exact congrArg Subtype.val
+    (maximalUnramifiedFrobenius_apply_of_pow_natCard_pow_eq_self (K := K) (Ω := Ω) hm hζ_pow)
 
 variable {K Ω} in
 /-- **The equation of the powers of Frobenius on `K^{ur}`.** The `n`-th power of arithmetic

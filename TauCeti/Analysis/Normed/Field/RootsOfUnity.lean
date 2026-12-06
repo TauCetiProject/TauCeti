@@ -164,6 +164,12 @@ theorem IsOfFinOrder.eq_one_of_norm_sub_one_pow_lt {K : Type*} [NormedField K]
 
 namespace TauCeti
 
+/-- An element of a normed ring with multiplicative norm whose `n`-th power (`n ≠ 0`) is `1` has
+norm `1`. -/
+theorem norm_eq_one_of_pow_eq_one {R : Type*} [NormedRing R] [NormMulClass R] [NormOneClass R]
+    {ζ : R} {n : ℕ} (hn : n ≠ 0) (h : ζ ^ n = 1) : ‖ζ‖ = 1 :=
+  (pow_eq_one_iff_of_nonneg (norm_nonneg ζ) hn).mp (by rw [← norm_pow, h, norm_one])
+
 /-- A square root `i` of `-1` in a normed ring with multiplicative norm has norm one. -/
 theorem norm_eq_one_of_sq_eq_neg_one {R : Type*} [NormedRing R] [NormMulClass R] [NormOneClass R]
     {i : R} (hi : i ^ 2 = -1) : ‖i‖ = 1 :=
