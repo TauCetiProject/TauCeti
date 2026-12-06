@@ -153,9 +153,7 @@ theorem homologyMap_reduceU_mem_homology_piece {q : ℚ} {y : dm.homology h}
         (comp_self_eq_zero_of_mapRange_constantCoeff_apply hdh h)).piece q := by
   have hmem := InternalGrading.homologyMap_mem_homology_piece _ _ hm hh h
     (comp_self_eq_zero_of_mapRange_constantCoeff_apply hdh h) (reduceU_comp hdh)
-    (a := 0) (fun _ _ hx => by
-      rw [minusGrading_piece] at hx
-      simpa only [reduceU_apply, add_zero] using mapRange_constantCoeff_mem_hatGrading_piece hx) hy
+    (a := 0) reduceU_mem_hatGrading_piece hy
   rwa [add_zero] at hmem
 
 /-- **The Bockstein map `H(dh) → H(dm)` raises degrees by one**: if `dm b = U a` with `b` of degree
@@ -173,9 +171,7 @@ theorem isHomogeneous_homologyHatToMinus :
       (c := -1) (k := 1) (LinearMap.isHomogeneous_def.2 fun _ _ hx => by
         rw [minusGrading_piece] at hx ⊢
         simpa only [LinearMap.lsmul_apply, sub_eq_add_neg] using X_smul_mem_minusGradedPiece hx)
-      (fun _ _ hx => by
-        rw [minusGrading_piece] at hx
-        simpa only [reduceU_apply, add_zero] using mapRange_constantCoeff_mem_hatGrading_piece hx)
+      reduceU_mem_hatGrading_piece
       hm (by norm_num) h (LinearMap.lsmul_comp_comm _ X) isRegular_X.left.isSMulRegular.finsupp
       reduceU_surjective exact_X_smul_reduceU (reduceU_comp hdh) hzq (LinearMap.mem_ker.mp hz)
   rw [homologyHatToMinus_homologyπ hdh h hba hz hda]
@@ -229,10 +225,8 @@ theorem isHomogeneous_homologyPlusToMinus
   obtain ⟨b, -, a, ha, hbz, hba, hda⟩ :=
     (H.minusGrading R gr).exists_homogeneous_connecting_lift (H.infinityGrading R gr)
       (H.plusGrading R gr) (π := (H.minusLattice R).mkQ) (a := 0) (b := 0) (c := -1) (k := -1)
-      (by rw [minusGrading_piece, infinityGrading_piece]; exact isHomogeneous_mapRange_toLaurent)
-      (fun _ _ hx => by
-        rw [infinityGrading_piece] at hx
-        simpa only [Submodule.mkQ_apply, add_zero] using mk_mem_plusGrading_piece hx)
+      isHomogeneous_mapRange_toLaurent_minusGrading
+      (fun _ _ hx => isHomogeneous_mkQ_plusGrading.map_mem hx)
       (LinearMap.isHomogeneous_def.2 fun _ _ hx => by
         rw [infinityGrading_piece] at hx ⊢
         exact hi.map_mem hx)

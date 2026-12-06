@@ -45,8 +45,8 @@ integral homologies.
   cycle of degree `q`. On `HF⁻`, `HF^∞` and `HF⁺`, `U` lowers the degree by two
   (`IsMaslovGrading.X_smul_mem_signedMinusHomologyGrading_piece` and its two companions).
 * **The degrees of the maps of the long exact sequences.** In the three integral long exact
-  sequences of `TauCeti.LowDimTopology.Heegaard.Flavor.Signed.LongExactSequence`, setting `U = 0`,
-  `HF⁻ → HF^∞` and `HF^∞ → HF⁺` have degree `0`
+  sequences of `TauCeti.LowDimTopology.Heegaard.Flavor.Signed.LongExactSequence`, the map
+  `HF⁻ → HF̂` (setting `U = 0`), `HF⁻ → HF^∞` and `HF^∞ → HF⁺` have degree `0`
   (`IsMaslovGrading.signedMinusToHat_mem_signedHatHomologyGrading_piece`,
   `IsMaslovGrading.isHomogeneous_signedMinusToInfinity`,
   `IsMaslovGrading.isHomogeneous_signedInfinityToPlus`), the Bockstein map `HF̂ → HF⁻` has degree
@@ -378,7 +378,7 @@ theorem isHomogeneous_signedMinusToInfinity (h : H.IsMaslovGrading χ gr) :
       (h.signedInfinityHomologyGrading ε hm).piece 0 := by
   rw [← homologyMap_mapRange_eq_signedMinusToInfinity]
   exact InternalGrading.isHomogeneous_homologyMap _ _ _ _ _ _ _
-    (by rw [minusGrading_piece, infinityGrading_piece]; exact isHomogeneous_mapRange_toLaurent)
+    isHomogeneous_mapRange_toLaurent_minusGrading
 
 /-- **The map `HF^∞ → HF⁺` on integral homology has degree `0`**: the quotient map `CF^∞ → CF⁺`
 preserves degrees. -/
@@ -387,10 +387,7 @@ theorem isHomogeneous_signedInfinityToPlus (h : H.IsMaslovGrading χ gr) :
       (h.signedInfinityHomologyGrading ε hm).piece (h.signedPlusHomologyGrading ε hm).piece 0 := by
   rw [← homologyMap_mkQ_eq_signedInfinityToPlus]
   exact InternalGrading.isHomogeneous_homologyMap _ _ _ _ _ _ _
-    (LinearMap.isHomogeneous_def.2 fun _ _ hx => by
-      rw [infinityGrading_piece] at hx
-      rw [add_zero]
-      exact mk_mem_plusGrading_piece hx)
+    isHomogeneous_mkQ_plusGrading
 
 /-- **The integral connecting map `HF⁺ → HF⁻` lowers degrees by one**: if the class of `b` in
 `CF⁺` has degree `q` and `∂^∞ b = a` has polynomial coefficients, then `a` has degree `q - 1`. -/
