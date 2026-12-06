@@ -50,6 +50,8 @@ exact sequence defines the Kummer/Tate extension class
   `Multiplicative ℚ →* (ι.obj c)ˣ` sending `ofAdd 1` to `1`.
 * `CategoryTheory.Functor.tateShortComplex_shortExact_iff`: `G.tateShortComplex` is short exact if
   and only if multiplication by every nonzero `n : ℕ` is surjective on every `G.obj c`.
+* `CategoryTheory.Functor.tateShortComplex_shortExact_of_divisibleBy`: `G.tateShortComplex` is
+  short exact whenever every `G.obj c` is `ℕ`-divisible.
 * `CategoryTheory.Functor.kummerShortComplex_shortExact`: for `g : C ⥤ CommRingCat.{w}` taking
   values in absolutely integrally closed rings, `(g ⋙ CommRingCat.additiveUnits).tateShortComplex`
   is short exact.
@@ -60,12 +62,14 @@ exact sequence defines the Kummer/Tate extension class
 
 ## References
 
-* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
+* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean (commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/Cohomology/ProjectiveLine/ChernClass.lean` (declarations `New.Variety.kummerSeq`,
   `New.Variety.tateModule`, `New.Variety.shortExact_kummerSeq`,
-  `New.Variety.tateModule_apply_inv_mem_rootsOfUnity`); Apache 2.0, Copyright 2026 Anthropic, PBC.
-  Adapted and generalized to arbitrary functors to abelian groups and arbitrary functors to
-  absolutely integrally closed commutative rings.
+  `New.Variety.tateModule_apply_inv_mem_rootsOfUnity`, `New.Variety.etaClass`,
+  `New.Variety.map_restrictAlong_etaClass`). Adapted and generalized to arbitrary functors to
+  abelian groups, arbitrary `ℕ`-divisible functors, and arbitrary functors to absolutely integrally
+  closed commutative rings.
 -/
 
 public section
@@ -397,6 +401,14 @@ section KummerClass
 
 open CategoryTheory.Abelian
 
+/-- **Tate short exact sequence for `ℕ`-divisible functors.** If every `G.obj c` is `ℕ`-divisible,
+then `0 → 𝕋(G) → Hom(ℚ, G) → G → 0` is short exact. -/
+theorem tateShortComplex_shortExact_of_divisibleBy (G : C ⥤ AddCommGrpCat.{w})
+    [∀ c, DivisibleBy (G.obj c) ℕ] :
+    G.tateShortComplex.ShortExact :=
+  (tateShortComplex_shortExact_iff G).mpr fun _ n hn x ↦
+    ⟨DivisibleBy.div x n, DivisibleBy.div_cancel x hn⟩
+
 /-- The Kummer extension class `k ∈ Ext¹(G, 𝕋(G))` of the Tate/Kummer short exact sequence
 `0 → 𝕋(G) → Hom(ℚ, G) → G → 0` for a functor `G : C ⥤ AddCommGrpCat` taking values in
 `ℕ`-divisible abelian groups. -/
@@ -404,8 +416,7 @@ noncomputable def kummerClass (G : C ⥤ AddCommGrpCat.{w})
     [∀ c, DivisibleBy (G.obj c) ℕ] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
     Ext.{t} G G.tateFunctor 1 :=
   (Ext.mk₀ (eqToHom (tateShortComplex_X₃ G).symm)).comp
-    ((((tateShortComplex_shortExact_iff G).mpr fun _ n hn x ↦
-        ⟨DivisibleBy.div x n, DivisibleBy.div_cancel x hn⟩)).extClass.comp
+    ((tateShortComplex_shortExact_of_divisibleBy G).extClass.comp
       (Ext.mk₀ (eqToHom (tateShortComplex_X₁ G)))
       (add_zero 1))
     (zero_add 1)
@@ -415,8 +426,7 @@ theorem kummerClass_def (G : C ⥤ AddCommGrpCat.{w})
     [∀ c, DivisibleBy (G.obj c) ℕ] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
     kummerClass.{t} G =
       (Ext.mk₀ (eqToHom (tateShortComplex_X₃ G).symm)).comp
-        ((((tateShortComplex_shortExact_iff G).mpr fun _ n hn x ↦
-            ⟨DivisibleBy.div x n, DivisibleBy.div_cancel x hn⟩)).extClass.comp
+        ((tateShortComplex_shortExact_of_divisibleBy G).extClass.comp
           (Ext.mk₀ (eqToHom (tateShortComplex_X₁ G)))
           (add_zero 1))
         (zero_add 1) := by
@@ -437,12 +447,8 @@ theorem mapExactFunctor_kummerClass_whiskeringLeft {C' : Type*} [Category* C']
   let G' := φ ⋙ G
   have hS : W.mapShortComplex.obj G.tateShortComplex = G'.tateShortComplex :=
     mapShortComplex_whiskeringLeft_tateShortComplex φ G
-  have hse : G.tateShortComplex.ShortExact :=
-    (tateShortComplex_shortExact_iff G).mpr fun _ n hn x ↦
-      ⟨DivisibleBy.div x n, DivisibleBy.div_cancel x hn⟩
-  have hse' : G'.tateShortComplex.ShortExact :=
-    (tateShortComplex_shortExact_iff G').mpr fun _ n hn x ↦
-      ⟨DivisibleBy.div x n, DivisibleBy.div_cancel x hn⟩
+  have hse : G.tateShortComplex.ShortExact := tateShortComplex_shortExact_of_divisibleBy G
+  have hse' : G'.tateShortComplex.ShortExact := tateShortComplex_shortExact_of_divisibleBy G'
   have hnat := (hse.map_of_exact W).extClass_naturality hse' (eqToHom hS)
   have h₁ : (Ext.mk₀ (eqToHom hS).τ₁).comp
       (Ext.mk₀ (eqToHom ((tateShortComplex_X₁ G').trans

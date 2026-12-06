@@ -35,10 +35,12 @@ restriction along `φ : C' ⥤ C`.
 
 ## Provenance
 
-Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
-Copyright 2026 Anthropic, PBC), file `src/Lib/PadicComparison/HodgeTate/ExtCocycles.lean`
-(`New.Variety.Cocycle.cohomClass`, `cohomClass_comp_eq_extClass`, `cohomClass_naturality`,
-`map_cohomClass_restrict`).
+Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
+`src/Lib/PadicComparison/HodgeTate/ExtCocycles.lean` (`New.Variety.Cocycle.cohomClass`,
+`cohomClass_comp_eq_extClass`, `cohomClass_naturality`, `map_cohomClass_restrict`) and
+`src/Lib/Cohomology/ProjectiveLine/ChernClass.lean`
+(`New.Variety.map_etaClass_eq_zero_of_coboundary`).
 -/
 
 public section
