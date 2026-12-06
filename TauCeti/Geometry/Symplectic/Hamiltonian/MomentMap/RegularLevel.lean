@@ -64,6 +64,18 @@ theorem contMDiff_components (h : σ.IsMomentMap a μ) (b : ι → 𝔤) :
     ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ fun y i ↦ μ y (b i) :=
   contMDiff_pi_module_iff.2 fun i ↦ h.contMDiff (b i)
 
+omit [Fintype ι] in
+/-- **A moment map is continuous** into the dual `𝔤*` of a finite-dimensional Lie algebra, with its
+module topology: in a basis `b` of `𝔤`, `μ x = ∑ᵢ μ x (b i) • b^*_i` has smooth coefficients. -/
+protected theorem continuous [FiniteDimensional ℝ 𝔤] [TopologicalSpace (Module.Dual ℝ 𝔤)]
+    [IsModuleTopology ℝ (Module.Dual ℝ 𝔤)] (h : σ.IsMomentMap a μ) : Continuous μ := by
+  have := IsModuleTopology.toContinuousAdd ℝ (Module.Dual ℝ 𝔤)
+  let b := Module.finBasis ℝ 𝔤
+  have hμ : μ = fun x ↦ ∑ i, μ x (b i) • b.coord i :=
+    funext fun x ↦ (b.sum_dual_apply_smul_coord (μ x)).symm
+  rw [hμ]
+  exact continuous_finsetSum _ fun i _ ↦ (h.contMDiff (b i)).continuous.smul continuous_const
+
 /-- The derivative of the components of a moment map along a finite family `b` of elements of
 `𝔤` is the differential `dμ_x` evaluated on that family. -/
 theorem mfderiv_components_apply (h : σ.IsMomentMap a μ) (b : ι → 𝔤) (x : M)

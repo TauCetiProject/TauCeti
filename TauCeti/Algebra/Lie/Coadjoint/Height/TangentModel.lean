@@ -50,6 +50,8 @@ orbit whose differential is the quotient coordinate.
   dimension of the orbit.
 * `TauCeti.IsRootPlaneDecomposition.mem_of_lie_eq_zero`: the centralizer of an element of `t` at
   which no root vanishes is `t`.
+* `TauCeti.IsRootPlaneDecomposition.isCompl_iSup`: when some element of `t` lies on no root
+  hyperplane, the root planes span a complement of `t`.
 * `TauCeti.IsRootPlaneDecomposition.finrank_radical_liftHeightHessian`,
   `TauCeti.IsRootPlaneDecomposition.nondegenerate_liftHeightHessian_iff`: nullity and
   nondegeneracy of the Hessian on the tangent model.
@@ -229,6 +231,20 @@ private theorem isCompl_lieAnnihilator [DecidableEq R] [DecidableEq ι]
   refine ⟨(hD.disjoint_biSup_lieAnnihilator hB hsep p).symm, ?_⟩
   rw [hD.lieAnnihilator_eq hB hsep p]
   exact hD.codisjoint_biSup_compl _
+
+omit [Fintype ι] in
+/-- **The root planes are a complement of `t`.** For a separating invariant form and an element
+`X ∈ t` at which no root vanishes, `L = t ⊕ ⨆ i, E i`: the stabilizer of `B X` is `t`
+(`TauCeti.IsRootPlaneDecomposition.lieAnnihilator_eq`), and the planes whose roots do not vanish
+at `X`, here all of them, span a complement of it. -/
+theorem isCompl_iSup [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) {X : t} (hX : ∀ i, α i X ≠ 0) :
+    IsCompl t (⨆ i, E i) := by
+  classical
+  have := Fintype.ofFinite ι
+  have h := hD.isCompl_lieAnnihilator hB hsep X
+  rw [hD.lieAnnihilator_eq hB hsep X] at h
+  simpa [hX] using h
 
 end Domain
 
