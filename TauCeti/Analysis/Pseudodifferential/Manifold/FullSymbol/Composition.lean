@@ -8,11 +8,9 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.FullSymbol
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
-import TauCeti.Algebra.GroupWithZero.Indicator
-import TauCeti.Algebra.Module.LinearMap.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.Analysis.Pseudodifferential.Composition.Localization
+import TauCeti.Analysis.Pseudodifferential.Composition.Parametrix
 import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 
 /-!
@@ -21,27 +19,30 @@ import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 Let `M` be a manifold modelled on `ℝⁿ` and `e` a chart of its maximal atlas. A classical symbol `a`
 is a full symbol of an operator `P` in `e` (`TauCeti.HasChartFullSymbol`) when every compression
 `φ P ψ` by cutoffs in the chart agrees with the chart quantization `φ Op_e(a) ψ` modulo order
-`-∞`. This file shows that full symbols are multiplicative: if `a` and `b` are full symbols in `e`
-of classical pseudodifferential operators `P` and `Q`, then every classical symbol
-`c ∼ ∑ₖ sharpTerm a b k`, an asymptotic sum of the terms of the composition expansion of `a` and
-`b`, is a full symbol of `P ∘ Q` in `e` (`TauCeti.HasChartFullSymbol.comp`). Since asymptotic sums
-are unique modulo smoothing symbols, taking full symbols in a chart turns the composition of
-operators into the composition `#` of symbols, modulo order `-∞` on both sides. Unlike the
-principal symbol, which is only multiplicative (`TauCeti.classicalPrincipalSymbol_comp`), the full
-symbol keeps all the lower order terms of the composition.
+`-∞`. This file shows that if `a` and `b` are full symbols in `e` of classical pseudodifferential
+operators `P` and `Q`, then every classical symbol `c ∼ ∑ₖ sharpTerm a b k`, an asymptotic sum of
+the terms of the composition expansion of `a` and `b`, is a full symbol of `P ∘ Q` in `e`
+(`TauCeti.HasChartFullSymbol.comp`). Since asymptotic sums are unique modulo smoothing symbols,
+taking full symbols in a chart turns the composition of operators into the composition `#` of
+symbols, modulo order `-∞` on both sides. Unlike
+`TauCeti.classicalPrincipalSymbol_comp`, which only gives the product `σ(P) σ(Q)` of the leading
+terms, this keeps all the lower order terms of the composition.
 
 ## Proof outline
 
 Fix cutoffs `φ`, `ψ` in the chart target, a cutoff `χ` equal to `1` near the support of `φ` and a
 cutoff `χ₂` equal to `1` on the support of `χ`, all read on `M` through the chart. Since `χ₂ χ = χ`,
 `φ P Q ψ = (φ P χ₂) (χ Q ψ) + φ P (1 - χ) Q ψ`, and the second term has order `-∞` by
-pseudolocality. Up to order `-∞` the factors of the first term are the chart quantizations of `a`
-by `φ`, `χ₂` and of `b` by `χ`, `ψ`, whose composition is the chart quantization of `a # (χ b)` by
+pseudolocality
+(`TauCeti.mulLeft_comp_comp_mulLeft_sub_comp_mem_smoothingPseudodifferentialOperators`). Up to
+order `-∞` the factors of the first term are the chart quantizations of `a` by `φ`, `χ₂` and of `b`
+by `χ`, `ψ`, whose composition is the chart quantization of `a # (χ b)` by
 `φ`, `ψ` (`OpenPartialHomeomorph.chartQuantization_comp_chartQuantization`). For a smooth `θ` equal
 to `1` on the support of `φ` and with `χ = 1` near the support of `θ`, the symbol `a # (χ b)` may be
-replaced by `(θ a) # (χ b)` where `φ ≠ 0`, and this is an asymptotic sum of the terms
-`θ · sharpTerm a b k` (`TauCeti.Symbol.isAsymptoticSum_smulLeft_sharp_smulLeft`), as is `θ c`. So
-the two differ by a smoothing symbol, whose chart quantizations have order `-∞`.
+replaced by `(θ a) # (χ b)` where `φ ≠ 0`, and this is `θ c` up to a smoothing symbol
+(`TauCeti.Symbol.isSmoothing_sharp_sub_of_isAsymptoticSum`), since `χ b = b` near the support of
+`θ`. Chart quantizations of smoothing symbols have order `-∞`
+(`OpenPartialHomeomorph.chartQuantization_mem_smoothingPseudodifferentialOperators`).
 
 ## Main results
 
@@ -51,9 +52,6 @@ the two differ by a smoothing symbol, whose chart quantizations have order `-∞
 * `chartQuantization_sharp_smulLeft_sub_mem_smoothingPseudodifferentialOperators`, in the namespace
   `OpenPartialHomeomorph`: for `χ = 1` near the support of `φ` and `c ∼ ∑ₖ sharpTerm a b k`, the
   chart quantizations of `a # (χ b)` and of `c` by `φ`, `ψ` differ by an operator of order `-∞`.
-* `TauCeti.mulLeft_comp_comp_mulLeft_sub_comp_mem_smoothingPseudodifferentialOperators`: for `χ = 1`
-  near the support of `φ` and `χ₂ = 1` on the support of `χ`, `φ P Q ψ` and `(φ P χ₂) (χ Q ψ)`
-  differ by an operator of order `-∞`.
 * `TauCeti.HasChartFullSymbol.comp`: the full symbol of a composition in a chart is an asymptotic
   sum of the terms of the composition expansion of the full symbols of the factors.
 
@@ -79,40 +77,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 include he
 
-/-- **Chart quantizations of smoothing symbols have order `-∞`.** If the full symbol of the
-classical symbol `a` is smoothing, then its chart quantization by cutoffs `φ`, `ψ` has order
-`-∞`. -/
-theorem chartQuantization_mem_smoothingPseudodifferentialOperators
-    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {a : ClassicalSymbol n ℂ ℂ m}
-    (ha : a.toSymbol.IsSmoothing) :
-    e.chartQuantization he φ ψ a ∈ smoothingPseudodifferentialOperators := by
-  refine mem_smoothingPseudodifferentialOperators_iff.2 fun μ ↦ ?_
-  -- In order `μ`, `a` has the full symbol of a classical symbol `b` of order `μ`.
-  obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 ha μ
-  have hb' : b.IsSmoothing := Symbol.isSmoothing_iff.2 fun μ' ↦
-    (Symbol.isSmoothing_iff.1 ha μ').imp fun _ h ↦ h.trans hb.symm
-  rw [e.chartQuantization_congr he φ ψ (b := ClassicalSymbol.ofIsSmoothing b hb')
-    (by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb])]
-  exact e.chartQuantization_mem_classicalPseudodifferentialOperators he _ _ _
-
-/-- **Localizing the symbol of a chart quantization.** If `θ` is equal to `1` on the support of
-`φ`, the chart quantization of `θ a` by `φ` and `ψ` is that of `a`, since `Op(θ a) = θ Op(a)` and
-`φ θ = φ`. -/
-theorem chartQuantization_smulLeft (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-    {θ : CoordinateSpace n → ℂ} (hθ : ContDiff ℝ ∞ θ) (hθφ : ∀ y ∈ tsupport φ, θ y = 1)
-    (a : ClassicalSymbol n ℂ ℂ m) :
-    e.chartQuantization he φ ψ (ClassicalSymbol.smulLeft hθ a) = e.chartQuantization he φ ψ a := by
-  ext u p
-  by_cases hp : p ∈ e.source
-  · rw [chartQuantization_apply_of_mem he φ ψ _ u (cutoffPushforwardSchwartz_apply he ψ u) hp,
-      chartQuantization_apply_of_mem he φ ψ a u (cutoffPushforwardSchwartz_apply he ψ u) hp,
-      ClassicalSymbol.toSymbol_smulLeft, Symbol.quantizeSchwartzValue_smulLeft]
-    by_cases hφp : φ (e p) = 0
-    · simp [hφp]
-    · rw [hθφ _ (subset_tsupport _ hφp), one_smul]
-  · rw [chartQuantization_apply_of_notMem he φ ψ _ u hp,
-      chartQuantization_apply_of_notMem he φ ψ a u hp]
-
 /-- **The composition of two chart quantizations.** Let `χ₂` be equal to `1` on the support of
 `χ`. The composition of the chart quantization of `a` by `φ` and `χ₂` with that of `b` by `χ` and
 `ψ` is the chart quantization by `φ` and `ψ` of the composition symbol `a # (χ b)`, the symbol of
@@ -123,10 +87,8 @@ theorem chartQuantization_comp_chartQuantization {φ ψ χ χ₂ : 𝓓(⟨e.tar
     e.chartQuantization he φ χ₂ a ∘ₗ e.chartQuantization he χ ψ b =
       e.chartQuantization he φ ψ (a.sharp (ClassicalSymbol.smulLeft
           (Complex.ofRealCLM.contDiff.comp χ.contDiff) b)
-        (by
-          rw [ClassicalSymbol.toSymbol_smulLeft]
-          exact Symbol.hasCompactSpatialSupport_smulLeft _
-            (χ.hasCompactSupport.comp_left Complex.ofReal_zero) _)) := by
+        (ClassicalSymbol.hasCompactSpatialSupport_smulLeft _ b
+          (χ.hasCompactSupport.comp_left Complex.ofReal_zero))) := by
   ext u p
   by_cases hp : p ∈ e.source
   · -- Read in the chart, the input of `Op(a)` is `χ₂ · χ Op(b) w = χ Op(b) w = Op(χ b) w`, for the
@@ -171,10 +133,8 @@ theorem chartQuantization_sharp_smulLeft_sub_mem_smoothingPseudodifferentialOper
       (Symbol.inclusion (by simp) c.toSymbol) (a.toSymbol.sharpTerm b.toSymbol)) :
     e.chartQuantization he φ ψ (a.sharp (ClassicalSymbol.smulLeft
         (Complex.ofRealCLM.contDiff.comp χ.contDiff) b)
-        (by
-          rw [ClassicalSymbol.toSymbol_smulLeft]
-          exact Symbol.hasCompactSpatialSupport_smulLeft _
-            (χ.hasCompactSupport.comp_left Complex.ofReal_zero) _)) -
+        (ClassicalSymbol.hasCompactSpatialSupport_smulLeft _ b
+          (χ.hasCompactSupport.comp_left Complex.ofReal_zero))) -
         e.chartQuantization he φ ψ c ∈
       smoothingPseudodifferentialOperators := by
   -- A smooth `θ` equal to `1` near the support of `φ`, with `χ = 1` near the support of `θ`.
@@ -183,10 +143,9 @@ theorem chartQuantization_sharp_smulLeft_sub_mem_smoothingPseudodifferentialOper
     IsCompact.exists_contDiff_cutoff_eventuallyEq_one φ.hasCompactSupport.isCompact hN hφN
   have hθc : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ θ) := Complex.ofRealCLM.contDiff.comp hθ
   have hχc : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ ⇑χ) := Complex.ofRealCLM.contDiff.comp χ.contDiff
-  set d := a.sharp (ClassicalSymbol.smulLeft hχc b) (by
-    rw [ClassicalSymbol.toSymbol_smulLeft]
-    exact Symbol.hasCompactSpatialSupport_smulLeft _
-      (χ.hasCompactSupport.comp_left Complex.ofReal_zero) _)
+  have hcs := ClassicalSymbol.hasCompactSpatialSupport_smulLeft hχc b
+    (χ.hasCompactSupport.comp_left Complex.ofReal_zero)
+  set d := a.sharp (ClassicalSymbol.smulLeft hχc b) hcs
   -- Since `θ = 1` on the support of `φ`, the difference is the chart quantization of `θ (d - c)`.
   rw [show e.chartQuantization he φ ψ d - e.chartQuantization he φ ψ c =
       e.chartQuantization he φ ψ (ClassicalSymbol.smulLeft hθc (d - c)) by
@@ -194,19 +153,16 @@ theorem chartQuantization_sharp_smulLeft_sub_mem_smoothingPseudodifferentialOper
       e.chartQuantization_eq_add he φ ψ (b := c) (c := d - c)
         (by rw [ClassicalSymbol.toSymbol_sub, Symbol.coefficient_sub, add_sub_cancel]),
       add_sub_cancel_left]]
-  refine chartQuantization_mem_smoothingPseudodifferentialOperators he φ ψ ?_
-  -- Both `(θ a) # (χ b)` and `θ c` are asymptotic sums of the terms `θ · sharpTerm a b k`.
-  have hm' : Tendsto (fun k : ℕ ↦ m' + m - k) atTop atBot :=
-    tendsto_atBot_add_const_left atTop _ <|
-      tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop
-  have hθa := Symbol.isAsymptoticSum_smulLeft_sharp_smulLeft hθc hχc
-    (χ.hasCompactSupport.comp_left Complex.ofReal_zero)
-    (mem_nhdsSet_iff_exists.2 ⟨N, hN, (tsupport_comp_subset Complex.ofReal_zero _).trans hθN,
-      fun y hy ↦ by simp [hNχ hy]⟩) a.toSymbol b.toSymbol
-  have hθc' := hc.smulLeft hθc
-  rw [Symbol.smulLeft_inclusion] at hθc'
-  have hs := (hθa.isAsymptoticSum_inclusion_iff_isSmoothing_sub hm' (by simp) (by simp) le_rfl).1
-    hθc'
+  refine e.chartQuantization_mem_smoothingPseudodifferentialOperators he φ ψ ?_
+  -- `(θ a) # (χ b)` is `θ c` up to a smoothing symbol, since `χ b = b` near the support of `θ`.
+  have hχθ : ∀ᶠ y in 𝓝ˢ (tsupport (Complex.ofRealCLM ∘ θ)), (Complex.ofRealCLM ∘ χ) y = 1 :=
+    mem_nhdsSet_iff_exists.2 ⟨N, hN, (tsupport_comp_subset Complex.ofReal_zero _).trans hθN,
+      fun y hy ↦ by simp [hNχ hy]⟩
+  have hs := Symbol.isSmoothing_sharp_sub_of_isAsymptoticSum le_rfl hc hθc
+    (q := Symbol.smulLeft hθc a.toSymbol) (fun x ξ ↦ Symbol.coefficient_smulLeft hθc _ (x, ξ)) hcs
+    (hχθ.mono fun y hy ξ ↦ by
+      rw [ClassicalSymbol.toSymbol_smulLeft, Symbol.coefficient_smulLeft, hy, one_smul])
+    (e := Symbol.smulLeft hθc c.toSymbol) fun x ξ ↦ Symbol.coefficient_smulLeft hθc _ (x, ξ)
   refine Symbol.isSmoothing_iff.2 fun μ ↦ (Symbol.isSmoothing_iff.1 hs μ).imp fun _ h ↦
     h.trans (funext fun ⟨x, ξ⟩ ↦ ?_)
   rw [Symbol.coefficient_sub, Pi.sub_apply, Symbol.inclusion_self,
@@ -224,45 +180,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
   {e : OpenPartialHomeomorph M (CoordinateSpace n)}
   {he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
-
-/-- **Localizing a composition.** Let `χ` be equal to `1` near the support of `φ` and `χ₂` equal to
-`1` on the support of `χ`, all read on `M` through the chart. Then `φ P Q ψ` and
-`(φ P χ₂) (χ Q ψ)` differ by an operator of order `-∞`: their difference is `φ P (1 - χ) Q ψ`, and
-`φ P (1 - χ)` has order `-∞` by pseudolocality. -/
-theorem mulLeft_comp_comp_mulLeft_sub_comp_mem_smoothingPseudodifferentialOperators
-    (hP : P ∈ classicalPseudodifferentialOperators μ')
-    (hQ : Q ∈ classicalPseudodifferentialOperators μ) {φ ψ χ χ₂ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
-    (hχφ : ∀ᶠ y in 𝓝ˢ (tsupport φ), χ y = 1) (hχ₂χ : ∀ y ∈ tsupport χ, χ₂ y = 1) :
-    LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ (P ∘ₗ Q) ∘ₗ
-        LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1) -
-      (LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ P ∘ₗ
-          LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ₂ 1)) ∘ₗ
-        (LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1) ∘ₗ Q ∘ₗ
-          LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1)) ∈
-      smoothingPseudodifferentialOperators := by
-  set X := e.complexCutoffPullback he χ 1
-  -- Since `χ₂ χ = χ`, the difference is `φ P (1 - χ) Q ψ`.
-  have hX (R : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-      LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ₂ 1) ∘ₗ LinearMap.mulLeft ℂ X ∘ₗ R =
-        LinearMap.mulLeft ℂ X ∘ₗ R := by
-    rw [← LinearMap.comp_assoc, ← LinearMap.mulLeft_mul, mul_comm,
-      e.complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he hχ₂χ]
-  set Φ := e.complexCutoffPullback he φ 1
-  set Ψ := e.complexCutoffPullback he ψ 1
-  have hsplit : LinearMap.mulLeft ℂ Φ ∘ₗ (P ∘ₗ Q) ∘ₗ LinearMap.mulLeft ℂ Ψ =
-      (LinearMap.mulLeft ℂ Φ ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ₂ 1)) ∘ₗ
-          (LinearMap.mulLeft ℂ X ∘ₗ Q ∘ₗ LinearMap.mulLeft ℂ Ψ) +
-        (LinearMap.mulLeft ℂ Φ ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (1 - X)) ∘ₗ
-          (Q ∘ₗ LinearMap.mulLeft ℂ Ψ) := by
-    simp only [LinearMap.comp_assoc]
-    rw [LinearMap.comp_eq_comp_mulLeft_comp_add_comp_mulLeft_one_sub_comp P _ X, LinearMap.comp_add]
-    simp only [hX]
-  rw [hsplit, add_sub_cancel_left]
-  exact comp_mem_smoothingPseudodifferentialOperators_of_left
-    (mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hP
-      (e.disjoint_tsupport_complexCutoffPullback_one_sub he hχφ))
-    (comp_mulLeft_mem_classicalPseudodifferentialOperators hQ _)
 
 /-- **The full symbol of a composition.** Let `P` and `Q` be classical pseudodifferential
 operators with full symbols `a` and `b` in the chart `e`. Then every classical symbol `c` with
