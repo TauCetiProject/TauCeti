@@ -50,7 +50,7 @@ slice.
 * `TauCeti.eventually_mdifferentiableAt_family`: a family `Φ : P → M → N` which is jointly `C^n`,
   `n ≠ 0`, at `(p₀, x)` has `Φ p` differentiable at `x` for all `p` near `p₀`.
 * `TauCeti.contMDiff_prodMap_id_prodMap_equivRealProdCLM_symm`: reading the complex factor of
-  `ℝ × ℂ × V` in real coordinates is `C^n` from the self-model of `ℝ × (ℝ × ℝ) × V`.
+  `P × ℂ × V` in real coordinates is `C^n` from the self-model of `P × (ℝ × ℝ) × V`.
 * `TauCeti.contMDiff_prodMk_equivRealProdCLM_symm`: the same on `(P × (ℝ × ℝ)) × M` for a
   manifold `M`, with the factors regrouped as `P × (ℂ × M)`.
 * `TauCeti.contMDiff_uncurry_const_mul_comp_const_mul`: `(t, x) ↦ ε * H (ε * t) x` is `C^n`
@@ -264,14 +264,14 @@ section RealCoords
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- Reading the domain point in real coordinates is smooth: the map `(c, z, x) ↦ (c, z, x)` from
-`ℝ × (ℝ × ℝ) × V` to `ℝ × ℂ × V` is `C^n` from the self-model of the product to the product of the
-self-models. Composing with it turns the smoothness of data on `ℝ × ℂ × V` into smoothness in real
-coordinates. -/
-theorem contMDiff_prodMap_id_prodMap_equivRealProdCLM_symm :
-    ContMDiff 𝓘(ℝ, ℝ × ((ℝ × ℝ) × V)) (𝓘(ℝ, ℝ).prod (𝓘(ℝ, ℂ).prod 𝓘(ℝ, V))) n
+/-- For real normed spaces `P` and `V`, the change of coordinates
+`(p, (a, b), x) ↦ (p, a + b i, x)` is smooth from the self-model of `P × (ℝ × ℝ) × V` to the
+product of the self-models of `P`, `ℂ` and `V`. -/
+theorem contMDiff_prodMap_id_prodMap_equivRealProdCLM_symm {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] :
+    ContMDiff 𝓘(ℝ, P × ((ℝ × ℝ) × V)) (𝓘(ℝ, P).prod (𝓘(ℝ, ℂ).prod 𝓘(ℝ, V))) n
       (Prod.map id (Prod.map Complex.equivRealProdCLM.symm id) :
-        ℝ × ((ℝ × ℝ) × V) → ℝ × (ℂ × V)) :=
+        P × ((ℝ × ℝ) × V) → P × (ℂ × V)) :=
   contDiff_fst.contMDiff.prodMk
     ((Complex.equivRealProdCLM.symm.contDiff.comp (contDiff_fst.comp contDiff_snd)).contMDiff.prodMk
       (contDiff_snd.comp contDiff_snd).contMDiff)

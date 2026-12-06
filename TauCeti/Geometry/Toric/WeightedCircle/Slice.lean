@@ -554,6 +554,13 @@ theorem continuous_weightedSliceFst : Continuous (weightedSliceFst a b ε) := by
   unfold weightedSliceFst
   fun_prop
 
+/-- The slice over `z₁ ≠ 0` depends continuously on the level `ε` and the point `w` together. -/
+theorem continuous_uncurry_weightedSliceFst :
+    Continuous (Function.uncurry (weightedSliceFst a b)) := by
+  simp only [Function.uncurry_def]
+  unfold weightedSliceFst
+  fun_prop
+
 /-- The slice over `z₂ ≠ 0` is continuous. -/
 theorem continuous_weightedSliceSnd : Continuous (weightedSliceSnd a b ε) := by
   unfold weightedSliceSnd

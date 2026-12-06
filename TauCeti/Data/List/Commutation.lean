@@ -37,8 +37,12 @@ Following Lyndon and Schützenberger, call a word *primitive* if it is not a pow
 
 * Every nonempty word is a nonzero power of a primitive word
   (`List.exists_eq_flatten_replicate_forall_ne_flatten_replicate`).
+* Two primitive words that commute are equal (`List.eq_of_append_comm`).
 * If `a` and `b` are primitive and powers of `a` and of `b` have a common prefix of length
   `|a| + |b|`, then `a = b` (`List.eq_of_prefix_flatten_replicate`).
+* Primitive words with a common nonzero power are equal (`List.eq_of_flatten_replicate_eq`).
+  Thus both the primitive root and its exponent are unique
+  (`List.existsUnique_eq_flatten_replicate_forall_ne_flatten_replicate`).
 
 ## References
 
@@ -147,16 +151,13 @@ theorem exists_eq_flatten_replicate_forall_ne_flatten_replicate {w : List α} (h
       exact ⟨r, l * k, Nat.mul_ne_zero (by lia) hk, flatten_replicate_flatten_replicate r l k, hr⟩
     · exact ⟨w, 1, Nat.one_ne_zero, by simp, fun u l hl hu ↦ h ⟨u, l, hl, hu⟩⟩
 
-/-- **Lyndon–Schützenberger, Lemma 5.** If the words `a` and `b` are primitive, that is, neither
-is a power `uˡ` with `l ≥ 2`, and a power of `a` and a power of `b` have a common prefix of length
-at least `|a| + |b|`, then `a = b`. -/
-theorem eq_of_prefix_flatten_replicate {a b x : List α} {m n : ℕ}
+/-- Two primitive words that commute are equal. Here a word is primitive when it is not
+a concatenation of at least two copies of another word. -/
+theorem eq_of_append_comm {a b : List α}
     (ha : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → a ≠ (replicate l u).flatten)
     (hb : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → b ≠ (replicate l u).flatten)
-    (h₁ : x <+: (replicate m a).flatten) (h₂ : x <+: (replicate n b).flatten)
-    (hx : a.length + b.length ≤ x.length) : a = b := by
-  obtain ⟨w, i, j, rfl, rfl⟩ :=
-    exists_eq_flatten_replicate_of_append_comm (append_comm_of_prefix_flatten_replicate h₁ h₂ hx)
+    (h : a ++ b = b ++ a) : a = b := by
+  obtain ⟨w, i, j, rfl, rfl⟩ := exists_eq_flatten_replicate_of_append_comm h
   -- A primitive power `wᵏ` has `k = 1`, since `[] = []²` is not primitive.
   have key (k : ℕ) (hk : ∀ u l, 2 ≤ l → (replicate k w).flatten ≠ (replicate l u).flatten) :
       k = 1 := by
@@ -166,11 +167,45 @@ theorem eq_of_prefix_flatten_replicate {a b x : List α} {m n : ℕ}
     · exact absurd rfl (hk w (k + 2) (by lia))
   rw [key i ha, key j hb]
 
+/-- **Lyndon–Schützenberger, Lemma 5.** If the words `a` and `b` are primitive, that is, neither
+is a power `uˡ` with `l ≥ 2`, and a power of `a` and a power of `b` have a common prefix of length
+at least `|a| + |b|`, then `a = b`. -/
+theorem eq_of_prefix_flatten_replicate {a b x : List α} {m n : ℕ}
+    (ha : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → a ≠ (replicate l u).flatten)
+    (hb : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → b ≠ (replicate l u).flatten)
+    (h₁ : x <+: (replicate m a).flatten) (h₂ : x <+: (replicate n b).flatten)
+    (hx : a.length + b.length ≤ x.length) : a = b :=
+  eq_of_append_comm ha hb (append_comm_of_prefix_flatten_replicate h₁ h₂ hx)
+
 /-- A word that is not a power `uⁿ` of a word `u` with `n ≥ 2` is nonempty, since `[] = []²`. -/
 theorem ne_nil_of_not_exists_eq_flatten_replicate {l : List α}
     (hl : ¬∃ u n, 2 ≤ n ∧ l = (replicate n u).flatten) : l ≠ [] := by
   rintro rfl
   exact hl ⟨[], 2, le_rfl, by simp⟩
+
+/-- Two primitive words with a common nonzero power are equal. Here a word is primitive
+when it is not a concatenation of at least two copies of another word. -/
+theorem eq_of_flatten_replicate_eq {a b : List α} {m n : ℕ}
+    (ha : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → a ≠ (replicate l u).flatten)
+    (hb : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → b ≠ (replicate l u).flatten)
+    (hm : m ≠ 0) (h : (replicate m a).flatten = (replicate n b).flatten) : a = b :=
+  eq_of_append_comm ha hb (append_comm_of_flatten_replicate_eq hm h)
+
+/-- Every nonempty word has a unique decomposition into a primitive word and a nonzero
+number of copies of it. Both the primitive root and the exponent are unique. -/
+theorem existsUnique_eq_flatten_replicate_forall_ne_flatten_replicate {w : List α}
+    (hw : w ≠ []) : ∃! p : List α × ℕ, p.2 ≠ 0 ∧ w = (replicate p.2 p.1).flatten ∧
+      ∀ u : List α, ∀ l : ℕ, 2 ≤ l → p.1 ≠ (replicate l u).flatten := by
+  obtain ⟨r, k, hk, hwk, hr⟩ := exists_eq_flatten_replicate_forall_ne_flatten_replicate hw
+  refine ⟨(r, k), ⟨hk, hwk, hr⟩, ?_⟩
+  rintro ⟨s, l⟩ ⟨hl, hwl, hs⟩
+  have hsr : s = r := eq_of_flatten_replicate_eq hs hr hl (hwl.symm.trans hwk)
+  apply Prod.ext hsr
+  have hr₀ : 0 < r.length := length_pos_iff.mpr <|
+    ne_nil_of_not_exists_eq_flatten_replicate fun ⟨u, l, hl, hu⟩ ↦ hr u l hl hu
+  have hlen : l * r.length = k * r.length := by
+    simpa [hsr] using congrArg length (hwl.symm.trans hwk)
+  exact Nat.eq_of_mul_eq_mul_right hr₀ hlen
 
 /-- **A word that is not a power is fixed by no nontrivial rotation** ([IFT], §7.1, proof of
 Lemma 57). If `l` is not a power `uⁿ` of a word `u` with `n ≥ 2`, then rotating `l` by `k` gives

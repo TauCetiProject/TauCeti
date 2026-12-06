@@ -96,6 +96,22 @@ noncomputable def descentBaseChangeApp {P X Y S : C} (p : P ⟶ X) (q : P ⟶ Y)
     (F.descentPushforward p).map
       (((F.comp Adj.forget₁).map q.op.toLoc).toFunctor.map ((F.descentAdjunction g).counit.app M))
 
+/-- The definition of `descentBaseChangeApp`, for computing it on concrete pseudofunctors. -/
+lemma descentBaseChangeApp_def {P X Y S : C} (p : P ⟶ X) (q : P ⟶ Y) (f : X ⟶ S)
+    (g : Y ⟶ S) (hw : p ≫ f = q ≫ g) (M : (F.comp Adj.forget₁).obj (.mk (op Y))) :
+    F.descentBaseChangeApp p q f g hw M =
+      (F.descentAdjunction p).unit.app _ ≫
+        (F.descentPushforward p).map
+          (((F.comp Adj.forget₁).mapComp' f.op.toLoc p.op.toLoc
+            (p ≫ f).op.toLoc).inv.toNatTrans.app _) ≫
+        (F.descentPushforward p).map
+          (((F.comp Adj.forget₁).mapComp' g.op.toLoc q.op.toLoc (p ≫ f).op.toLoc
+            (op_toLoc_comp_op_toLoc hw.symm)).hom.toNatTrans.app _) ≫
+        (F.descentPushforward p).map
+          (((F.comp Adj.forget₁).map q.op.toLoc).toFunctor.map
+            ((F.descentAdjunction g).counit.app M)) :=
+  (rfl)
+
 /-- The components of `descentBaseChangeMap` are given by `descentBaseChangeApp`. -/
 @[simp]
 lemma descentBaseChangeMap_app {P X Y S : C} (p : P ⟶ X) (q : P ⟶ Y) (f : X ⟶ S)

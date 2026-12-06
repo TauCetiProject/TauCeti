@@ -39,6 +39,9 @@ through chart and frame data whose cutoffs add up to `1` (`TauCeti.sectionChartS
 let `A` be the realization of `L` in `L²(E, dV)` with domain `H²(M; E)`
 (`TauCeti.sectionChartSobolevRealization`).
 
+* The realization of `∇*∇` with domain `H²(M; E)` is self-adjoint
+  (`isSelfAdjoint_sectionChartSobolevRealization_complexSmoothRoughLaplacian`), since `∇*∇` is a
+  formally self-adjoint elliptic operator.
 * `A` is self-adjoint with compact resolvent
   (`isSelfAdjoint_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian`,
   `hasCompactResolvent_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian`),
@@ -177,6 +180,40 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeom
   (b : Module.Basis κ ℂ V)
   (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
   (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+
+include hE hcov in
+/-- The realization of the rough Laplacian `∇*∇` in `L²(E, dV)` with domain `H²(M; E)` is
+symmetric, for a complex-linear connection on a Hermitian bundle over a closed Riemannian manifold
+that is metric for the real part of the Hermitian metric. -/
+theorem isFormalAdjoint_sectionChartSobolevRealization_complexSmoothRoughLaplacian :
+    (sectionChartSobolevRealization hasSmoothPositiveDensity_riemannianVolume he ψ t ρ hρ b hψ hρψ
+      he ψ t ρ hρ b hψ hρψ
+      (cov.complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ)
+      zero_le_two).IsFormalAdjoint
+      (sectionChartSobolevRealization hasSmoothPositiveDensity_riemannianVolume he ψ t ρ hρ b hψ
+        hρψ he ψ t ρ hρ b hψ hρψ
+        (cov.complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ)
+        zero_le_two) :=
+  isFormalAdjoint_sectionChartSobolevRealization _ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _
+    (cov.complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
+    (cov.complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
+    (cov.integral_inner_complexSmoothRoughLaplacian_left_eq_right hJ hE hcov)
+
+include hE hcov in
+/-- **The realization of `∇*∇` is self-adjoint.** On a closed Riemannian manifold, for a
+complex-linear connection on a Hermitian bundle that is metric for the real part of the Hermitian
+metric, the realization of the rough Laplacian `∇*∇` in `L²(E, dV)` with domain the Sobolev space
+`H²(M; E)` is self-adjoint. -/
+theorem isSelfAdjoint_sectionChartSobolevRealization_complexSmoothRoughLaplacian :
+    IsSelfAdjoint (sectionChartSobolevRealization hasSmoothPositiveDensity_riemannianVolume he ψ t
+      ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      (cov.complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ)
+      zero_le_two) := by
+  have hLe := cov.isSectionClassicalElliptic_complexSmoothRoughLaplacian
+    (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ
+  exact hLe.isSelfAdjoint_sectionChartSobolevRealization _ he ψ t ρ hρ b hψ hρψ zero_le_two hE
+    (cov.complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
+    (cov.integral_inner_complexSmoothRoughLaplacian_left_eq_right hJ hE hcov)
 
 include hE hcov in
 /-- **The realization of `1 + ∇*∇` is self-adjoint.** On a closed Riemannian manifold, for a

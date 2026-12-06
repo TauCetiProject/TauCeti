@@ -20,6 +20,7 @@ import TauCeti.Analysis.Distribution.TestFunction.FourierAtom
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
 import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Decay
@@ -229,8 +230,7 @@ theorem exists_cutoff_eq_one_prod_closedBall {K : Set E} (hK : IsCompact K)
   obtain ⟨δ, hδ, χ, hχ1, hχG⟩ := exists_cutoff_eq_one_prod_closedBall_real hK hG hKG
   refine ⟨δ, hδ, postcompCLM (𝕜 := ℝ) ofRealCLM χ, fun x hx y hy ↦ ?_, ?_⟩
   · simp [hχ1 x hx y hy]
-  · rw [postcompCLM_apply]
-    exact (tsupport_comp_subset (map_zero ofRealCLM) χ).trans hχG
+  · exact (tsupport_postcompCLM_subset _ χ).trans hχG
 
 /-- The test function `ψ ⊗ σ` is supported in `supp ψ × closedBall 0 (rOut σ)`. -/
 theorem tsupport_tensorBump_subset [MeasurableSpace D] [BorelSpace D] (ψ : 𝓓(U, ℝ))
@@ -1046,9 +1046,8 @@ private theorem complexPairing_pullbackInl_eq_tsum [MeasurableSpace E] [BorelSpa
   set ψr : 𝓓(U, ℝ) := postcompCLM (𝕜 := ℝ) reCLM ψ
   set ψi : 𝓓(U, ℝ) := postcompCLM (𝕜 := ℝ) imCLM ψ
   have hsupp (g : ℂ →L[ℝ] ℝ) (x : E) (hx : x ∈ tsupport (postcompCLM (𝕜 := ℝ) g ψ)) :
-      x ∈ tsupport ψ := by
-    rw [postcompCLM_apply] at hx
-    exact tsupport_comp_subset (map_zero g) ψ hx
+      x ∈ tsupport ψ :=
+    tsupport_postcompCLM_subset g ψ hx
   have hint (φ : 𝓓(U, ℝ)) : Integrable fun x ↦ (φ x : ℂ) :=
     (continuous_ofReal.comp φ.continuous).integrable_of_hasCompactSupport
       (φ.hasCompactSupport.comp_left ofReal_zero)
@@ -1209,9 +1208,8 @@ theorem isMicrolocallySmoothAt_pullbackInl (T : 𝓓'(W, ℂ))
   obtain ⟨φ, -, hφ1, hφ⟩ := exists_cutoff_tsupport_subset (Ω := U) (n := ⊤)
     (isCompact_singleton (x := x₀)) (isOpen_ball.inter U.isOpen)
     (singleton_subset_iff.2 ⟨mem_ball_self (half_pos hr), hx₀⟩) inter_subset_right
-  have hφK : tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM φ) ⊆ closedBall x₀ (r / 2) := by
-    rw [postcompCLM_apply]
-    exact ((tsupport_comp_subset (map_zero ofRealCLM) φ).trans hφ).trans
+  have hφK : tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM φ) ⊆ closedBall x₀ (r / 2) :=
+    ((tsupport_postcompCLM_subset _ φ).trans hφ).trans
       (inter_subset_left.trans ball_subset_closedBall)
   refine isMicrolocallySmoothAt_iff.2 ⟨postcompCLM (𝕜 := ℝ) ofRealCLM φ,
     by simp [postcompCLM_apply, hφ1.self_of_nhdsSet x₀ rfl], Γ', hΓ', hξ₀Γ', hcone',

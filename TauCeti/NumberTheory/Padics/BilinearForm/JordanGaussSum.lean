@@ -11,7 +11,7 @@ import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.GaussSum
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Submodule.Compl
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.LinearAlgebra.Matrix.GaussSum
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 

@@ -22,7 +22,9 @@ natural-coefficient polynomials in variables `X i`, `i : K`. It is a semifield i
 only when every summand does, and its units form the coefficient semifield `TauCeti.Qsf K` of
 subtraction-free rational functions. These are the universal coefficients of Fomin and
 Zelevinsky: for every family `y` in a coefficient semifield `P` there is exactly one homomorphism
-`TauCeti.Qsf.eval y : Qsf K → P` sending `X i` to `y i` (`TauCeti.Qsf.evalEquiv`).
+`TauCeti.Qsf.eval y : Qsf K → P` sending `X i` to `y i` (`TauCeti.Qsf.eval_X`,
+`TauCeti.Qsf.hom_ext`). In categorical form, `Qsf` is the free coefficient semifield, left adjoint
+to the forgetful functor (`TauCeti.Algebra.Category.CoefficientSemifieldCat.Free`).
 
 Evaluation is constructed on the semiring `QsfZero K`. A nonzero natural-coefficient polynomial,
 evaluated at units of a semifield in which sums vanish only when every summand does, is nonzero
@@ -317,23 +319,6 @@ theorem hom_ext {f g : CoefficientSemifieldHom (Qsf K) P} (h : ∀ i, f (X i) = 
   simpa [RingHom.comp_assoc] using
     congrArg (·.comp (withZeroUnitsRingEquiv (QsfZero K)).toRingHom) this
 
-/-- **Universal property of `Qsf K`.** Homomorphisms from `Qsf K` to a coefficient semifield
-correspond to families of elements, by evaluation. -/
-def evalEquiv : (K → P) ≃ CoefficientSemifieldHom (Qsf K) P where
-  toFun := eval
-  invFun f i := f (X i)
-  left_inv y := funext (eval_X y)
-  right_inv f := by ext; simp
-
-@[simp]
-theorem evalEquiv_apply (y : K → P) : evalEquiv y = eval y :=
-  (rfl)
-
-@[simp]
-theorem evalEquiv_symm_apply (f : CoefficientSemifieldHom (Qsf K) P) (i : K) :
-    evalEquiv.symm f i = f (X i) :=
-  (rfl)
-
 /-- Evaluation at the variables is the identity. -/
 @[simp]
 theorem eval_X_left : eval (X : K → Qsf K) = CoefficientSemifieldHom.id (Qsf K) := by
@@ -346,10 +331,6 @@ theorem map_eval (f : CoefficientSemifieldHom P Q) (y : K → P) (a : Qsf K) :
     f (eval y a) = eval (f ∘ y) a := by
   rw [← CoefficientSemifieldHom.comp_apply]
   exact DFunLike.congr_fun (hom_ext (g := eval _) fun i ↦ by simp) a
-
-theorem comp_eval (f : CoefficientSemifieldHom P Q) (y : K → P) :
-    f.comp (eval y) = eval (f ∘ y) :=
-  CoefficientSemifieldHom.ext fun a ↦ (f.comp_apply _ a).trans (map_eval f y a)
 
 section Semifield
 
@@ -402,10 +383,6 @@ theorem rename_id : rename (id : K → K) = CoefficientSemifieldHom.id (Qsf K) :
 theorem rename_rename (r : K → L) (s : L → M) (a : Qsf K) :
     rename s (rename r a) = rename (s ∘ r) a :=
   Units.ext <| by simp
-
-theorem rename_comp_rename (r : K → L) (s : L → M) :
-    (rename s).comp (rename r) = rename (s ∘ r) :=
-  CoefficientSemifieldHom.ext fun a ↦ ((rename s).comp_apply _ a).trans (rename_rename r s a)
 
 @[simp]
 theorem eval_rename (r : K → L) (y : L → P) (a : Qsf K) :

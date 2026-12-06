@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
@@ -77,13 +78,24 @@ pointwise with members of a finite group on a dense set of rational points.
 * `AlgebraicGeometry.ext_of_dense_iUnion_range_of_isSeparated`: morphisms from a reduced scheme
   agreeing over a separated morphism are equal if they agree on a family of morphisms with dense
   images.
+* `AlgebraicGeometry.ext_of_isSeparated_of_jointly_injective`: morphisms from an affine scheme
+  `Spec R` (not necessarily reduced) agreeing over a separated morphism are equal if they agree
+  after a jointly injective family of ring homomorphisms.
 * `AlgebraicGeometry.exists_mem_eq_of_dense_iUnion_range_of_isSeparated` and its variant `'` over
   a base scheme: rigidity under a finite set of morphisms from a reduced irreducible scheme.
+* `AlgebraicGeometry.Scheme.Hom.exists_ideal_le_ker_iff_points_eq_of_isSeparated` and
+  `AlgebraicGeometry.Scheme.Hom.exists_ideal_le_ker_iff_points_eq`: for a separated morphism
+  `s : X ⟶ S` (or a separated scheme `X`), the equalizer locus of two `A`-valued points agreeing
+  over `S` is cut out by an ideal of `A`.
 
 ## References
 
 * [M. Kisin, K. Madapusi Pera, G. Pappas, S. W. Shin, *Honda–Tate theory for Shimura varieties*]
   (KMPS22), Lemma 2.2.11.
+* `grh-lean` (https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/General/Geometry/PointsOfProperSchemes.lean`
+  (`New.Variety.exists_ideal_le_ker_iff_points_eq`).
 -/
 
 public section
@@ -242,6 +254,29 @@ theorem ext_of_dense_iUnion_range_of_isSeparated [IsReduced X] {f g : X ⟶ Y} (
   rintro _ ⟨_, ⟨i, rfl⟩, t, rfl⟩
   exact ⟨equalizer.lift (γ i) (hfg i) t, by rw [← Scheme.Hom.comp_apply, equalizer.lift_ι]⟩
 
+/-- Morphisms `u, v : Spec R ⟶ X` agreeing over a separated `f : X ⟶ Y` are equal if they agree
+after a jointly injective family of ring homomorphisms `g i : R ⟶ S i`. -/
+theorem ext_of_isSeparated_of_jointly_injective (f : X ⟶ Y) [IsSeparated f]
+    {R : CommRingCat.{u}} {u v : Spec R ⟶ X} (h : u ≫ f = v ≫ f) {ι : Type*}
+    {S : ι → CommRingCat.{u}} (g : ∀ i, R ⟶ S i) (hg : ∀ r : R, (∀ i, g i r = 0) → r = 0)
+    (huv : ∀ i, Spec.map (g i) ≫ u = Spec.map (g i) ≫ v) : u = v := by
+  obtain ⟨I, e, he⟩ := IsClosedImmersion.Spec_iff.mp (isClosedImmersion_equalizer_ι f h)
+  have hI : I = ⊥ := by
+    refine le_bot_iff.mp fun r hr ↦ hg r fun i ↦ ?_
+    let k := equalizer.lift (Spec.map (g i)) (huv i) ≫ e.hom
+    have hk : k ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) = Spec.map (g i) := by
+      rw [Category.assoc, ← he, equalizer.lift_ι]
+    have hpre : CommRingCat.ofHom (Ideal.Quotient.mk I) ≫ Spec.preimage k = g i :=
+      Spec.map_injective (by rw [Spec.map_comp, Spec.map_preimage, hk])
+    simpa [Ideal.Quotient.eq_zero_iff_mem.mpr hr] using (congrArg (fun φ : R ⟶ S i ↦ φ r) hpre).symm
+  subst hI
+  have hmk : CommRingCat.ofHom (Ideal.Quotient.mk (⊥ : Ideal R)) =
+      (RingEquiv.quotientBot R).toCommRingCatIso.inv := by
+    ext r
+    simp [RingEquiv.quotientBot_symm_mk]
+  have : IsIso (equalizer.ι u v) := by rw [he, hmk]; infer_instance
+  rw [← cancel_epi (equalizer.ι u v), equalizer.condition]
+
 /-- **Rigidity under a finite set of morphisms.** Let `X` be reduced and irreducible, `W` a finite
 set of morphisms `X ⟶ Y` agreeing with `f` over some separated `s : Y ⟶ Z`, and `γ i : T i ⟶ X` a
 family of morphisms whose images together are dense. If `f` agrees with some member of `W` on each
@@ -289,5 +324,31 @@ theorem exists_mem_eq_of_dense_iUnion_range_of_isSeparated' [X.Over S] [Y.Over S
     (fun w hw ↦ by have := hWS w hw; simp) γ hγ hfγ
 
 end Rigidity
+
+/-- For two `A`-valued points of `X` agreeing after a separated morphism `s : X ⟶ S`, there is an
+ideal `I` of `A` such that the points agree after `f : A ⟶ B` iff `I ≤ RingHom.ker f.hom`. -/
+theorem Scheme.Hom.exists_ideal_le_ker_iff_points_eq_of_isSeparated {X S : Scheme} (s : X ⟶ S)
+    [IsSeparated s] {A : CommRingCat} (x y : Spec A ⟶ X) (h : x ≫ s = y ≫ s) :
+    ∃ I : Ideal A, ∀ (B : CommRingCat) (f : A ⟶ B),
+      Spec.map f ≫ x = Spec.map f ≫ y ↔ I ≤ RingHom.ker f.hom := by
+  obtain ⟨I, -, hI⟩ :=
+    Scheme.Hom.exists_ideal_le_ker_iff_factors (pullback.diagonal s) (pullback.lift x y h)
+  refine ⟨I, fun B f ↦ Iff.trans ⟨?_, ?_⟩ (hI f.hom).symm⟩
+  · intro hxy
+    exact ⟨Spec.map f ≫ x, by apply pullback.hom_ext <;> simp [hxy]⟩
+  · rintro ⟨l, hl⟩
+    have h1 := congrArg (· ≫ pullback.fst s s) hl
+    have h2 := congrArg (· ≫ pullback.snd s s) hl
+    simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd, pullback.diagonal_fst,
+      pullback.diagonal_snd, Category.comp_id] at h1 h2
+    exact h1.symm.trans h2
+
+/-- For two `A`-valued points of a separated scheme `X`, there is an ideal `I` of `A` such that
+the points agree after `f : A ⟶ B` iff `I ≤ RingHom.ker f.hom`. -/
+theorem Scheme.Hom.exists_ideal_le_ker_iff_points_eq {X : Scheme} [X.IsSeparated]
+    {A : CommRingCat} (x y : Spec A ⟶ X) :
+    ∃ I : Ideal A, ∀ (B : CommRingCat) (f : A ⟶ B),
+      Spec.map f ≫ x = Spec.map f ≫ y ↔ I ≤ RingHom.ker f.hom :=
+  exists_ideal_le_ker_iff_points_eq_of_isSeparated (terminal.from X) x y (terminal.hom_ext _ _)
 
 end AlgebraicGeometry

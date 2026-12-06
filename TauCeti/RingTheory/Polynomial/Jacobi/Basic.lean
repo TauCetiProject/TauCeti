@@ -53,7 +53,8 @@ orthogonality theory consumes.
   by the Chu–Vandermonde identity `Ring.descPochhammer_smeval_add`.
 * `Polynomial.degree_jacobi`: `Pₙ^{(α,β)}` has degree `n` as soon as `(n + α + β + 1)_n ≠ 0`, and
   `Polynomial.degree_jacobi_real`: over `ℝ` this holds for all `n` when `-2 < α + β`, which
-  covers the orthogonality range `-1 < α`, `-1 < β`.
+  covers the orthogonality range `-1 < α`, `-1 < β`, because then `(n + α + β + 1)_n ≠ 0`
+  (`Polynomial.ascPochhammer_smeval_ne_zero_of_neg_two_lt_add`).
 * `Polynomial.jacobi_comp_neg_X`: the reflection symmetry `Pₙ^{(α,β)}(-X) = (-1)ⁿ Pₙ^{(β,α)}(X)`.
 * `Polynomial.eval_one_jacobi`, `Polynomial.eval_neg_one_jacobi`: the values at `±1`.
 
@@ -206,7 +207,8 @@ theorem coeff_jacobi_self (α β : R) (n : ℕ) :
 theorem degree_jacobi_le (α β : R) (n : ℕ) : (jacobi α β n).degree ≤ n :=
   degree_le_of_natDegree_le (natDegree_jacobi_le α β n)
 
-private lemma coeff_jacobi_self_ne_zero {α β : R} {n : ℕ}
+/-- The coefficient of `X^n` in `Pₙ^{(α,β)}` is nonzero as soon as `(n + α + β + 1)_n ≠ 0`. -/
+theorem coeff_jacobi_self_ne_zero {α β : R} {n : ℕ}
     (h : (ascPochhammer R n).smeval (n + α + β + 1) ≠ 0) : (jacobi α β n).coeff n ≠ 0 := by
   rw [coeff_jacobi_self]
   exact smul_ne_zero (by positivity) h
@@ -232,15 +234,20 @@ theorem leadingCoeff_jacobi (α β : R) (n : ℕ)
       ((1 : ℚ) / (2 ^ n * n.factorial)) • (ascPochhammer R n).smeval (n + α + β + 1) := by
   rw [leadingCoeff, natDegree_jacobi α β n h, coeff_jacobi_self]
 
-/-- Over `ℝ`, the Jacobi polynomial `Pₙ^{(α,β)}` has degree `n` for every `n` as soon as
-`-2 < α + β`, in particular on the orthogonality range `-1 < α`, `-1 < β`. -/
-theorem degree_jacobi_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
-    (jacobi α β n).degree = n := by
-  refine degree_jacobi α β n ?_
+/-- Over `ℝ`, the rising factorial `(n + α + β + 1)_n`, the nondegeneracy hypothesis of
+`degree_jacobi`, is nonzero for every `n` as soon as `-2 < α + β`. -/
+theorem ascPochhammer_smeval_ne_zero_of_neg_two_lt_add {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+    (ascPochhammer ℝ n).smeval (n + α + β + 1 : ℝ) ≠ 0 := by
   rw [← eval_eq_smeval]
   rcases n with _ | n
   · simp
   · exact (ascPochhammer_pos _ _ (by push_cast; linarith)).ne'
+
+/-- Over `ℝ`, the Jacobi polynomial `Pₙ^{(α,β)}` has degree `n` for every `n` as soon as
+`-2 < α + β`, in particular on the orthogonality range `-1 < α`, `-1 < β`. -/
+theorem degree_jacobi_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+    (jacobi α β n).degree = n :=
+  degree_jacobi α β n (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add h n)
 
 /-- The Jacobi polynomial of degree `0` is `1`. -/
 @[simp]

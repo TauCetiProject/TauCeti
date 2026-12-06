@@ -49,6 +49,9 @@ restriction. Inflation, the other named instance, is in
 * `TauCeti.NonabelianH1.Cocycle.twist`: the twist `g ↦ a⁻¹ * f g * g • a` of a cocycle by
   `a : A`; two cocycles are cohomologous exactly when one is a twist of the other
   (`TauCeti.NonabelianH1.Cocycle.equiv_iff_exists_twist_eq`).
+* `TauCeti.NonabelianH1.Cocycle.coboundary`: the cocycle `g ↦ u * (g • u)⁻¹`, obtained by
+  twisting the trivial cocycle by `u⁻¹`. Its class is the base point
+  (`TauCeti.NonabelianH1.mk_coboundary`).
 * `TauCeti.NonabelianH1 G A`: the pointed set `H¹(G, A)` of cohomology classes, with
   `TauCeti.NonabelianH1.mk` the class of a cocycle and `TauCeti.NonabelianH1.lift` the descent of
   functions of cocycles constant on classes.
@@ -210,6 +213,19 @@ def twist (f : Cocycle G A) (a : A) : Cocycle G A where
 theorem twist_apply (f : Cocycle G A) (a : A) (g : G) : f.twist a g = a⁻¹ * f g * g • a :=
   (rfl)
 
+/-- The continuous coboundary `g ↦ u * (g • u)⁻¹` of `u : A`, obtained by twisting the
+trivial cocycle by `u⁻¹`. Multiplication on `A` and the action of `G` are continuous. -/
+def coboundary (u : A) : Cocycle G A :=
+  (1 : Cocycle G A).twist u⁻¹
+
+/-- The value of the coboundary of `u` at `g` is `u * (g • u)⁻¹`. -/
+@[simp]
+theorem coboundary_apply (u : A) (g : G) : coboundary u g = u * (g • u)⁻¹ := by
+  calc
+    coboundary u g = (u⁻¹)⁻¹ * (1 : Cocycle G A) g * g • u⁻¹ := by
+      rw [coboundary, twist_apply]
+    _ = u * (g • u)⁻¹ := by simp only [one_apply, inv_inv, mul_one, smul_inv']
+
 /-- The crossed cocycle underlying a twist by `a` is the gauge by `a⁻¹`. -/
 @[simp]
 theorem toCrossedCocycle_twist {α : G →* MulAut A} (hα : ∀ g a, α g a = g • a)
@@ -302,6 +318,12 @@ theorem mk_eq_one_iff {f : Cocycle G A} : mk f = 1 ↔ ∃ a : A, ∀ g, f g = a
 theorem mk_twist [ContinuousMul A] [ContinuousSMul G A] (f : Cocycle G A) (a : A) :
     mk (f.twist a) = mk f :=
   (Quotient.sound (f.equiv_twist a)).symm
+
+/-- The continuous coboundary of `u` represents the base point of `NonabelianH1 G A`. -/
+@[simp]
+theorem mk_coboundary [ContinuousMul A] [ContinuousSMul G A] (u : A) :
+    mk (Cocycle.coboundary u : Cocycle G A) = 1 := by
+  rw [Cocycle.coboundary, mk_twist, mk_one]
 
 section Map
 

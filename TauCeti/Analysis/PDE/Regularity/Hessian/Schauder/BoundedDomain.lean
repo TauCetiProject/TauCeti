@@ -12,7 +12,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.LowerOrder
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Holder.BoundaryInterpolation
 import TauCeti.Analysis.Holder.LipschitzDomain
-import TauCeti.Analysis.InnerProductSpace.GraphPatch
+import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -715,7 +715,7 @@ theorem
   have hD : ∀ z ∈ closure Ω, |u z| ≤ D * F := fun z hz =>
     (abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero_frontier hΩ hint
       hlam (fun _ hx => hEll _ (subset_closure hx)) (fun _ hx => hb _ hx) (fun _ hx => hc0 _ hx)
-      B.coe_nonneg F.coe_nonneg (hu.continuousOn.mono hΩU)
+      (hu.continuousOn.mono hΩU)
       (fun _ hx => hu.contDiffAt (hU.mem_nhds (hΩU (subset_closure hx))))
       (fun _ hx => by simpa only [smul_eq_mul] using hF _ hx) (fun _ hx => hu0 _ hx) hz).trans
       (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal _) F.coe_nonneg)

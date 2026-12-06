@@ -48,6 +48,8 @@ lets them pass to the completion `lim R[q] / (P_N)`.
 ## Main results
 
 * `TauCeti.factorialPoly_succ`: `P_{N + 1} = P_N (1 - X ^ (N + 1))`.
+* `TauCeti.X_mul_sum_X_pow_mul_factorialPoly`: the telescoping identity
+  `X ∑_{n < N} X ^ n P_n = 1 - P_N`.
 * `TauCeti.map_factorialPoly`: coefficient change.
 * `TauCeti.factorialPoly_dvd_factorialPoly`: `P_M ∣ P_N` for `M ≤ N`.
 * `TauCeti.neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic`: the signed cyclotomic factorization
@@ -129,6 +131,13 @@ theorem factorialPoly_one : factorialPoly R 1 = 1 - X := by
 theorem factorialPoly_succ (N : ℕ) :
     factorialPoly R (N + 1) = factorialPoly R N * (1 - X ^ (N + 1)) := by
   simp [factorialPoly_def, prod_range_succ]
+
+/-- The telescoping identity `X ∑_{n < N} X ^ n P_n = 1 - P_N`. In a ring where `P_N` becomes
+negligible it exhibits `∑_{n ≥ 0} X ^ n P_n` as an inverse of `X`. -/
+theorem X_mul_sum_X_pow_mul_factorialPoly (N : ℕ) :
+    X * ∑ n ∈ range N, X ^ n * factorialPoly R n = 1 - factorialPoly R N := by
+  simpa only [mul_sum, mul_assoc, factorialPoly_eq_qPochhammer] using
+    sum_range_mul_pow_mul_qPochhammer (X : R[X]) X N
 
 variable {R}
 

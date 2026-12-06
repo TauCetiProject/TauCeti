@@ -171,7 +171,7 @@ theorem decompose_coarsenGrading [∀ (i) (x : ℳ i), Decidable (x ≠ 0)] (x :
     (decompose (coarsenGrading ℳ f) x k : M) =
       ∑ i ∈ (decompose ℳ x).support with f i = k, (decompose ℳ x i : M) := by
   conv_lhs => rw [← sum_support_decompose ℳ x]
-  rw [decompose_sum, DirectSum.sum_apply, Submodule.coe_sum, Finset.sum_filter]
+  rw [DirectSum.coe_decompose_sum, Finset.sum_filter]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hx := mem_coarsenGrading_of_mem f (decompose ℳ x i).property
   split_ifs with hi

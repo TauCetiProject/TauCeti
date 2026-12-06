@@ -147,6 +147,21 @@ theorem columnHighestWeight_antitone (n : ℕ) (κ : ℕ → ℕ) (e : ℤ) :
   exact add_le_add_right (sum_le_sum_of_subset_of_nonneg (Ioo_subset_Ioo_left hpq)
     fun _ _ _ ↦ Int.natCast_nonneg _) e
 
+/-- Row `q` of `columnHighestWeight n κ e` exceeds row `q + 1` by `κ (q + 1)` for `q + 1 < n`. -/
+theorem columnHighestWeight_eq_columnHighestWeight_succ_add {n q : ℕ} (hq : q + 1 < n)
+    (κ : ℕ → ℕ) (e : ℤ) :
+    columnHighestWeight n κ e q = columnHighestWeight n κ e (q + 1) + κ (q + 1) := by
+  have hIoo : Ioo q n = insert (q + 1) (Ioo (q + 1) n) := by
+    ext h; simp only [mem_Ioo, mem_insert]; omega
+  rw [columnHighestWeight_def, columnHighestWeight_def, hIoo, sum_insert (by simp)]
+  omega
+
+/-- Whenever `n ≤ q + 1`, `Ioo q n` is empty and `columnHighestWeight n κ e q = e`. -/
+theorem columnHighestWeight_eq_of_le_succ {n q : ℕ} (hq : n ≤ q + 1) (κ : ℕ → ℕ) (e : ℤ) :
+    columnHighestWeight n κ e q = e := by
+  have hIoo : Ioo q n = ∅ := eq_empty_of_forall_notMem (by simp; omega)
+  rw [columnHighestWeight_def, hIoo, sum_empty, add_zero]
+
 /-- The doubled parameter `doubledHCParameter n κ e` is strictly decreasing in the position. -/
 theorem doubledHCParameter_strictAnti (n : ℕ) (κ : ℕ → ℕ) (e : ℤ) :
     StrictAnti (doubledHCParameter n κ e) := fun p q hpq ↦ by

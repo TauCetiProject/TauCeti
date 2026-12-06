@@ -113,9 +113,9 @@ variable {C : Type*} [CommRing C] [Algebra K C] [IsDaggerAlgebra K C]
 under `u₁ ∘ π₁` and `u₂ ∘ π₂`. -/
 private noncomputable def liftW (π₁ : W σ₁ →ₐ[K] A₁) (π₂ : W σ₂ →ₐ[K] A₂) (u₁ : A₁ →ₐ[K] C)
     (u₂ : A₂ →ₐ[K] C) : W (σ₁ ⊕ σ₂) →ₐ[K] C :=
-  washnitzerAlgebra.lift (Sum.elim (fun i ↦ u₁ (π₁ (X σ₁ K i))) fun j ↦ u₂ (π₂ (X σ₂ K j))) fun
+  washnitzerAlgebra.lift ⟨Sum.elim (fun i ↦ u₁ (π₁ (X σ₁ K i))) fun j ↦ u₂ (π₂ (X σ₂ K j)), fun
     | .inl i => washnitzerAlgebra.supSeminorm_apply_X_le_one (u₁.comp π₁) i
-    | .inr j => washnitzerAlgebra.supSeminorm_apply_X_le_one (u₂.comp π₂) j
+    | .inr j => washnitzerAlgebra.supSeminorm_apply_X_le_one (u₂.comp π₂) j⟩
 
 private theorem liftW_rename_inl (π₁ : W σ₁ →ₐ[K] A₁) (π₂ : W σ₂ →ₐ[K] A₂) (u₁ : A₁ →ₐ[K] C)
     (u₂ : A₂ →ₐ[K] C) (f : W σ₁) : liftW π₁ π₂ u₁ u₂ (rename Sum.inl f) = u₁ (π₁ f) := by
@@ -381,10 +381,10 @@ noncomputable def washnitzerAlgebraEquiv :
     DaggerTensorProduct K K (W σ₁) (W σ₂) ≃ₐ[K] W (σ₁ ⊕ σ₂) :=
   AlgEquiv.ofAlgHom (lift (rename Sum.inl) (rename Sum.inr) fun c ↦ by simp)
     (washnitzerAlgebra.lift
-      (Sum.elim (fun i ↦ inl K K (W σ₁) (W σ₂) (X σ₁ K i))
-        fun j ↦ inr K K (W σ₁) (W σ₂) (X σ₂ K j)) fun
+      ⟨Sum.elim (fun i ↦ inl K K (W σ₁) (W σ₂) (X σ₁ K i))
+        fun j ↦ inr K K (W σ₁) (W σ₂) (X σ₂ K j), fun
       | .inl i => washnitzerAlgebra.supSeminorm_apply_X_le_one (inl K K (W σ₁) (W σ₂)) i
-      | .inr j => washnitzerAlgebra.supSeminorm_apply_X_le_one (inr K K (W σ₁) (W σ₂)) j)
+      | .inr j => washnitzerAlgebra.supSeminorm_apply_X_le_one (inr K K (W σ₁) (W σ₂)) j⟩)
     (washnitzerAlgebra.algHom_ext fun k ↦ by rcases k with i | j <;> simp)
     (algHom_ext (washnitzerAlgebra.algHom_ext fun i ↦ by simp)
       (washnitzerAlgebra.algHom_ext fun j ↦ by simp))
@@ -405,7 +405,7 @@ theorem washnitzerAlgebraEquiv_symm_X_inl (i : σ₁) :
       inl K K (W σ₁) (W σ₂) (X σ₁ K i) := by
   simp only [washnitzerAlgebraEquiv]
   erw [AlgEquiv.ofAlgHom_symm_apply]
-  rw [washnitzerAlgebra.lift_X, Sum.elim_inl]
+  exact washnitzerAlgebra.lift_X _ _
 
 @[simp]
 theorem washnitzerAlgebraEquiv_symm_X_inr (j : σ₂) :
@@ -413,7 +413,7 @@ theorem washnitzerAlgebraEquiv_symm_X_inr (j : σ₂) :
       inr K K (W σ₁) (W σ₂) (X σ₂ K j) := by
   simp only [washnitzerAlgebraEquiv]
   erw [AlgEquiv.ofAlgHom_symm_apply]
-  rw [washnitzerAlgebra.lift_X, Sum.elim_inr]
+  exact washnitzerAlgebra.lift_X _ _
 
 end WashnitzerAlgebra
 

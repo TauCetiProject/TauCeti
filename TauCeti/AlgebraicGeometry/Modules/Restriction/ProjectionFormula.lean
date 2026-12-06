@@ -72,6 +72,26 @@ lemma extendByZeroProjectionIso_hom_naturality_left {M M' : X.Modules} (f : M �
       (extendByZeroProjectionIso U M).hom.app N ≫ f ▷ (extendByZero U).obj N :=
   (extendByZeroAdjunction U).projectionIso_hom_naturality_left f N
 
+/-- The projection formula for extension by zero as an isomorphism of functors of both module
+sheaves. Its components are those of `extendByZeroProjectionIso`. -/
+def extendByZeroProjectionBifunctorIso :
+    (restrictFunctor U.ι).prod (𝟭 U.toScheme.Modules) ⋙ tensor U.toScheme.Modules ⋙
+        extendByZero U ≅
+      (𝟭 X.Modules).prod (extendByZero U) ⋙ tensor X.Modules :=
+  (extendByZeroAdjunction U).projectionBifunctorIso
+
+@[simp]
+lemma extendByZeroProjectionBifunctorIso_hom_app (P : X.Modules × U.toScheme.Modules) :
+    (extendByZeroProjectionBifunctorIso U).hom.app P =
+      (extendByZeroProjectionIso U P.1).hom.app P.2 :=
+  (extendByZeroAdjunction U).projectionBifunctorIso_hom_app P
+
+@[simp]
+lemma extendByZeroProjectionBifunctorIso_inv_app (P : X.Modules × U.toScheme.Modules) :
+    (extendByZeroProjectionBifunctorIso U).inv.app P =
+      (extendByZeroProjectionIso U P.1).inv.app P.2 :=
+  (extendByZeroAdjunction U).projectionBifunctorIso_inv_app P
+
 end AlgebraicGeometry.Scheme.Modules
 
 end

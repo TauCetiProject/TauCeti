@@ -43,6 +43,19 @@ end PadicAlgCl
 
 namespace TauCeti.PrimePadicIso
 
+/-- At the embedding's prime, the inverse gain factor has norm `p ^ ⌊gain - loss⌋` provided
+that the rounded net gain at this prime is zero if it is outside the product. -/
+theorem norm_iso_inverseGainFactor_of_floor_sub_eq_zero (w : PrimePadicIso)
+    (S : Finset Nat.Primes) (gain loss : Nat.Primes → ℝ)
+    (h : let p : Nat.Primes := ⟨w.prime, w.fact_prime.out⟩; p ∉ S → ⌊gain p - loss p⌋ = 0) :
+    let p : Nat.Primes := ⟨w.prime, w.fact_prime.out⟩
+    ‖w.iso (S.inverseGainFactor gain loss : ℚ)‖ = (w.prime : ℝ) ^ ⌊gain p - loss p⌋ := by
+  intro p
+  rw [map_ratCast, PadicAlgCl.norm_ratCast_inverseGainFactor]
+  split_ifs with hp
+  · rfl
+  · rw [h hp, zpow_zero]
+
 /-- A scaled coefficient is locally integral exactly when its norm lies within the budget
 prescribed by the rounded gain at the given prime. At a prime outside the product, the
 normalization does not change integrality. -/

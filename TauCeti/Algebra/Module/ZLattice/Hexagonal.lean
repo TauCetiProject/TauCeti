@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.Covolume
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # The hexagonal lattice and its reciprocal vectors
@@ -86,10 +87,7 @@ instance instIsZLatticeLattice : IsZLattice ℝ lattice :=
 /-- Membership in the hexagonal lattice is an integer combination of its two generators. -/
 theorem mem_lattice_iff {x : ℝ²} :
     x ∈ lattice ↔ ∃ m n : ℤ, x = m • basis 0 + n • basis 1 := by
-  have hr : Set.range basis = {basis 0, basis 1} := by
-    ext y
-    simp [Fin.exists_fin_two, eq_comm]
-  rw [lattice, hr, Submodule.mem_span_pair]
+  rw [lattice, Fin.range_fin_two, Submodule.mem_span_pair]
   simp only [eq_comm]
 
 /-- The Euclidean covolume of the hexagonal lattice is `√3/2`. -/
@@ -153,10 +151,7 @@ private theorem dualVector_eq_zsmul (m n : ℤ) :
 `m` and `n`. -/
 theorem mem_dual_lattice_iff {x : ℝ²} :
     x ∈ ZLattice.dual lattice ↔ ∃ m n : ℤ, x = dualVector m n := by
-  have hr : Set.range dualBasis = {dualBasis 0, dualBasis 1} := by
-    ext y
-    simp [Fin.exists_fin_two, eq_comm]
-  rw [lattice, ZLattice.dual_span_basis, ← dualBasis, hr, Submodule.mem_span_pair]
+  rw [lattice, ZLattice.dual_span_basis, ← dualBasis, Fin.range_fin_two, Submodule.mem_span_pair]
   simp only [dualVector_eq_zsmul, eq_comm]
 
 /-- Every integer-indexed reciprocal vector belongs to the reciprocal lattice. -/

@@ -12,7 +12,7 @@ import TauCeti.GroupTheory.GroupAlgGeom.ChangeOfCoordinates
 import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.AtomicForm
 import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.CoeffConjugate
 import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Spelling
-import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.StandardForm
+import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Form
 
 /-!
 # Reduction of strictly quadratic words to standard form

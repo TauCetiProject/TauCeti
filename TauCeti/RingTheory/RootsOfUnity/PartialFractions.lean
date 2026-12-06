@@ -100,13 +100,13 @@ end IsPrimitiveRoot
 -- The dyadic root gives the sum of two fractions, with no omitted factor of two.
 example {y : ℚ} (hy : y ^ 2 ≠ 1) :
     (y - 1)⁻¹ + (-y - 1)⁻¹ = 2 / (y ^ 2 - 1) := by
-  have hζ := IsPrimitiveRoot.neg_one_of_two_ne_zero (by norm_num : (2 : ℚ) ≠ 0)
+  have hζ := IsPrimitiveRoot.neg_one_iff.2 (by norm_num : (2 : ℚ) ≠ 0)
   simpa [sum_range_succ] using hζ.sum_inv_pow_mul_sub_one hy
 
 -- For `w / (1 - w)` at `n = 2`, the sum carries the factor `2` in the numerator.
 example {y : ℚ} (hy : y ^ 2 ≠ 1) :
     y / (1 - y) + (-y) / (1 + y) = 2 * y ^ 2 / (1 - y ^ 2) := by
-  have hζ := IsPrimitiveRoot.neg_one_of_two_ne_zero (by norm_num : (2 : ℚ) ≠ 0)
+  have hζ := IsPrimitiveRoot.neg_one_iff.2 (by norm_num : (2 : ℚ) ≠ 0)
   simpa [sum_range_succ, sub_neg_eq_add] using hζ.sum_pow_mul_div_one_sub hy
 
 -- At an excluded pole, totalized inversion does not salvage the identity.

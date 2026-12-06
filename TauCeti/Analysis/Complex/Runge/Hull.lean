@@ -529,7 +529,7 @@ theorem connectedComponentIn_sdiff_subset_holomorphicHull {Ω K : Set ℂ}
 /-- For `K ⊆ Ω` with `Ω` open, the fill-in of `K` in `Ω` (`K` together with all relatively compact
 connected components of `Ω \ K` in `Ω`) lies inside `holomorphicHull Ω K`. -/
 theorem fillIn_subset_holomorphicHull {Ω K : Set ℂ} (hΩ : IsOpen Ω) (hKΩ : K ⊆ Ω) :
-    fillIn K Ω ⊆ holomorphicHull Ω K := fun z hz ↦ by
+    fillIn Ω K ⊆ holomorphicHull Ω K := fun z hz ↦ by
   rcases mem_fillIn_iff.mp hz with hzK | ⟨hz, hcpt, hcl⟩
   · exact subset_holomorphicHull hKΩ hzK
   · exact hΩ.connectedComponentIn_sdiff_subset_holomorphicHull hcpt hcl

@@ -74,6 +74,9 @@ coorientable; see `TauCeti.Geometry.Contact.Coorientation`.
 * `TauCeti.IsContMDiffDistribution.exists_smoothForm_pos_smul`: a continuous nowhere-zero section of
   the annihilator line is a positive multiple of a global smooth one-form, which therefore vanishes
   nowhere and has kernel `D`.
+* `TauCeti.eventually_exists_pos_smul_of_pos_smul`: a covector field locally proportional to
+  another, both continuous at `x₀`, which is a nonzero positive multiple of it at `x₀`, is a
+  positive multiple of it near `x₀`.
 * `TauCeti.IsContMDiffDistribution.exists_smoothForm_ker_eq_iff_exists_continuous`: a hyperplane
   field is the kernel of a global nowhere-zero smooth one-form exactly when its annihilator line
   has a continuous nowhere-zero section.
@@ -140,6 +143,47 @@ theorem finrank_annihilatorSpace_eq_one (h : α.val x ≠ 0) (hker : RoughForm.k
   exact finrank_span_singleton (degreeOneEquiv_ne_zero h)
 
 end SmoothForm
+
+/-- If a covector field `σ` is, near `x₀`, a multiple of a covector field `τ`, both continuous at
+`x₀`, and `σ x₀` is a nonzero positive multiple of `τ x₀`, then `σ` is a positive multiple of `τ`
+near `x₀`. -/
+theorem eventually_exists_pos_smul_of_pos_smul [FiniteDimensional ℝ E]
+    {τ : Π x : M, TangentSpace I x →L[ℝ] ℝ} {x₀ : M}
+    (hσ : ContinuousAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x (σ x)) x₀)
+    (hτ : ContinuousAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x (τ x)) x₀)
+    (hστ : ∀ᶠ y in 𝓝 x₀, ∃ c : ℝ, σ y = c • τ y) {b : ℝ} (hb : 0 < b) (hσb : σ x₀ = b • τ x₀)
+    (hσ₀ : σ x₀ ≠ 0) :
+    ∀ᶠ y in 𝓝 x₀, ∃ c : ℝ, 0 < c ∧ σ y = c • τ y := by
+  have : IsManifold I ((∞ : WithTop ℕ∞) + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  have := TangentBundle.contMDiffVectorBundle (n := ∞) (I := I) (M := M)
+  -- A local frame `F` of the tangent bundle near `x₀`; `σ x₀` does not vanish on some `F j x₀`.
+  let e := trivializationAt E (TangentSpace I : M → Type _) x₀
+  have hx₀e : x₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x₀
+  set F := e.localFrame (Module.finBasis ℝ E)
+  have hF := e.isLocalFrameOn_localFrame_baseSet I ∞ (Module.finBasis ℝ E)
+  obtain ⟨j, hj⟩ : ∃ j, σ x₀ (F j x₀) ≠ 0 := by
+    by_contra! h
+    refine hσ₀ (ContinuousLinearMap.coe_injective ((hF.toBasisAt hx₀e).ext fun i ↦ ?_))
+    simpa [IsLocalFrameOn.toBasisAt_coe] using h i
+  -- Pairing a covector field continuous at `x₀` with `F j` is continuous at `x₀`.
+  have hpair (τ' : Π y : M, TangentSpace I y →L[ℝ] ℝ)
+      (hτ' : ContinuousAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) y (τ' y)) x₀) :
+      ContinuousAt (fun y ↦ τ' y (F j y)) x₀ :=
+    (continuous_snd.comp (Bundle.Trivial.homeomorphProd M ℝ).continuous).continuousAt.comp
+      (hτ'.clm_bundle_apply (E₂ := Bundle.Trivial M ℝ)
+        ((hF.contMDiffOn j).contMDiffAt (e.open_baseSet.mem_nhds hx₀e)).continuousAt)
+  -- `τ (F j) * σ (F j)` is positive at `x₀`, hence near `x₀`, which fixes the sign of the factor.
+  have hpos : 0 < τ x₀ (F j x₀) * σ x₀ (F j x₀) := by
+    rw [hσb, smul_apply, smul_eq_mul] at hj
+    rw [hσb, smul_apply, smul_eq_mul, mul_left_comm]
+    exact mul_pos hb (mul_self_pos.2 (right_ne_zero_of_mul hj))
+  filter_upwards [hστ, ((hpair τ hτ).mul (hpair σ hσ)).eventually (lt_mem_nhds hpos)]
+    with y ⟨c, hc⟩ hy
+  rw [Pi.mul_apply, hc, smul_apply, smul_eq_mul, mul_left_comm] at hy
+  exact ⟨c, pos_of_mul_pos_left hy (mul_self_nonneg _), hc⟩
 
 namespace IsContMDiffDistribution
 

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Deriv
 public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -71,6 +72,13 @@ parametric integral over the whole group of the family of pullbacks `(a •)^* �
 * `TauCeti.continuousOn_pathIntegral_family`, `TauCeti.continuous_pathIntegral_family`: line
   integrals of a jointly continuous family of one-forms along a jointly `C¹` family of curves depend
   continuously on the parameter, on the whole parameter space or on a set of parameters.
+* `TauCeti.intervalIntegrable_pathIntegral_family`,
+  `TauCeti.continuousOn_apply_curveVelocity_family`: the line integrals of a jointly continuous
+  family of one-forms along the curves `w (·, t)` of a `C¹` map are interval integrable in the
+  time, and their integrand is jointly continuous.
+* `TauCeti.hasDerivAt_intervalIntegral_pathIntegral_comp_prodMap_affine`: the flux of a family of
+  one-forms swept by a variation, the counterpart for one-forms of
+  `TauCeti.hasDerivAt_rectangleIntegral_comp_prodMap_affine`.
 -/
 
 public section
@@ -205,6 +213,88 @@ theorem continuous_pathIntegral_family [IsManifold I 1 M] [IsManifold J 1 N]
     (hγ : ContMDiff (J.prod 𝓘(ℝ, ℝ)) I 1 (uncurry γ)) (a b : ℝ) :
     Continuous fun p ↦ pathIntegral (θ p) (γ p) a b :=
   continuousOn_univ.1 <| continuousOn_pathIntegral_family (fun x p _ ↦ hθ p x) hγ a b
+
+omit [IsManifold I ∞ M] in
+/-- **The flux term of a `C¹` map is interval integrable.** For a family of one-forms `θ_t` jointly
+continuous in the time `t ∈ [a, b]` and the point, and a `C¹` map `u`, the line integral of `θ_t`
+along the curve `u (·, t)` is interval integrable in `t` on `[a, b]`. -/
+theorem intervalIntegrable_pathIntegral_family [IsManifold I 1 M] {θ : ℝ → RoughForm I M F 1}
+    {a b : ℝ}
+    (hθ : ∀ x, ∀ t ∈ uIcc a b, ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) 0
+      (fun q : ℝ × M ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
+      (t, x))
+    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (c d : ℝ) :
+    IntervalIntegrable (fun t ↦ pathIntegral (θ t) (fun s ↦ u (s, t)) c d) volume a b :=
+  (continuousOn_pathIntegral_family (γ := fun t s ↦ u (s, t)) hθ
+    (contMDiff_prod_modelWithCornersSelf_iff.2
+      (hu.comp (contDiff_snd.prodMk contDiff_fst).contMDiff)) c d).intervalIntegrable
+
+omit [IsManifold I ∞ M] in
+/-- **The flux integrand is continuous.** For a family of one-forms `θ_t` jointly continuous in the
+time `t ∈ s` and the point, and a `C¹` map `w`, the integrand `(t, r) ↦ θ_t(∂_r w(r, t))` of the
+line integrals along the curves `w (·, t)` is continuous at the times `t ∈ s`. -/
+theorem continuousOn_apply_curveVelocity_family [IsManifold I 1 M] {θ : ℝ → RoughForm I M F 1}
+    {s : Set ℝ}
+    (hθ : ∀ x, ∀ t ∈ s, ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) 0
+      (fun q : ℝ × M ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
+      (t, x))
+    {w : ℝ × ℝ → M} (hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w) :
+    ContinuousOn (uncurry fun t r ↦
+        θ t (w (r, t)) fun _ ↦ Manifold.curveVelocity I (fun r ↦ w (r, t)) r)
+      (s ×ˢ univ) := by
+  rintro ⟨t, r⟩ ⟨ht, -⟩
+  exact ((hθ (w (r, t)) t ht).continuousAt_apply_curveVelocity_family_of_family
+    (γ := fun t r ↦ w (r, t))
+    ((contMDiff_prod_modelWithCornersSelf_iff.2
+      (hw.comp (contDiff_snd.prodMk contDiff_fst).contMDiff)) (t, r))).continuousWithinAt
+
+omit [IsManifold I ∞ M] in
+/-- **The flux swept by a variation.** For a family of one-forms `θ_t` jointly continuous in the
+time `t ∈ [a₂, b₂]` and the point, and a `C¹` map `w`, the flux term
+`∫_{a₂}^{b₂} ∫₀¹ θ_t(∂_r w(s + (s₀ - s) r, t)) dr dt` of the restriction of `w` to
+`[s, s₀] × [a₂, b₂]`, rescaled to `[0, 1]` in the first coordinate, has derivative
+`-∫_{a₂}^{b₂} θ_t(∂_s w) dt` in `s` at `s₀`, the integrand taken at `(s₀, t)`. -/
+theorem hasDerivAt_intervalIntegral_pathIntegral_comp_prodMap_affine [IsManifold I 1 M]
+    [CompleteSpace F] {θ : ℝ → RoughForm I M F 1} {a₂ b₂ : ℝ}
+    (hθ : ∀ x, ∀ t ∈ uIcc a₂ b₂,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) 0
+        (fun q : ℝ × M ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
+        (t, x))
+    {w : ℝ × ℝ → M} (hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w) (s₀ : ℝ) :
+    HasDerivAt
+      (fun s ↦ ∫ t in a₂..b₂, pathIntegral (θ t) (fun r ↦ w (s + (s₀ - s) * r, t)) 0 1)
+      (-∫ t in a₂..b₂, θ t (w (s₀, t)) fun _ ↦ mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0)) s₀ := by
+  set g : ℝ → ℝ → F := fun t r ↦
+    θ t (w (r, t)) fun _ ↦ Manifold.curveVelocity I (fun r ↦ w (r, t)) r with hg
+  have hgc : ContinuousOn (uncurry g) (uIcc a₂ b₂ ×ˢ univ) :=
+    continuousOn_apply_curveVelocity_family hθ hw
+  -- Each line integral is the integral of `g t` from `s` to `s₀`; exchanging the two integrals
+  -- writes the flux term as minus the integral from `s₀` to `s` of `r ↦ ∫_{a₂}^{b₂} g t r dt`.
+  have heq : (fun s ↦ ∫ t in a₂..b₂, pathIntegral (θ t) (fun r ↦ w (s + (s₀ - s) * r, t)) 0 1) =
+      fun s ↦ -∫ r in s₀..s, ∫ t in a₂..b₂, g t r := by
+    funext s
+    have hint : IntegrableOn (uncurry g) (uIoc a₂ b₂ ×ˢ uIoc s s₀) :=
+      ((hgc.mono (prod_mono subset_rfl (subset_univ _))).integrableOn_compact
+        (isCompact_uIcc.prod isCompact_uIcc)).mono_set (prod_mono uIoc_subset_uIcc uIoc_subset_uIcc)
+    rw [← intervalIntegral.integral_symm, ← intervalIntegral_intervalIntegral_swap hint]
+    refine intervalIntegral.integral_congr fun t ht ↦ ?_
+    have h := pathIntegral_comp_of_contDiff (isSmoothForm_of_contMDiffAt_family fun x ↦ hθ x t ht)
+      (γ := fun r ↦ w (r, t)) (hw.comp (contDiff_id.prodMk contDiff_const).contMDiff)
+      (σ := fun r ↦ s + (s₀ - s) * r) (by fun_prop) 0 1
+    simp only [Function.comp_def, mul_zero, add_zero, mul_one, add_sub_cancel] at h
+    rw [h, pathIntegral_def]
+  have hcont : Continuous fun r ↦ ∫ t in a₂..b₂, g t r :=
+    continuousOn_univ.1 (continuousOn_parametric_intervalIntegral_of_continuousOn
+      (hgc.comp continuous_swap.continuousOn fun q hq ↦ ⟨hq.2, mem_univ _⟩))
+  rw [heq]
+  convert (hcont.integral_hasStrictDerivAt s₀ s₀).hasDerivAt.neg using 2
+  refine intervalIntegral.integral_congr fun t _ ↦ ?_
+  simp only [hg]
+  rw [Manifold.curveVelocity_eq_mfderiv_fst (f := fun a b ↦ w (a, b))
+    ((hw (s₀, t)).mdifferentiableAt one_ne_zero)]
 
 variable [MeasurableSpace N] {μ : Measure N} {K : Set N}
 

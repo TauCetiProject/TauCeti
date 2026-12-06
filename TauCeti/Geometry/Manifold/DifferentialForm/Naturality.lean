@@ -229,7 +229,7 @@ theorem IsSmoothForm.mextDeriv_mpullback_eq_zero {θ : RoughForm I' M' F k}
     (hθ : IsSmoothForm I' 1 θ) (hclosed : mextDeriv θ = 0) {f : M → M'} (hf : ContMDiff I I' 2 f) :
     mextDeriv (TauCeti.mpullback I I' f θ) = 0 := by
   rw [← mpullback_mextDeriv hf ((isSmoothBundleForm_def 1 θ).mpr hθ.contMDiff), hclosed,
-    mpullback_zero]
+    map_zero]
 
 section ModelSource
 
