@@ -22,6 +22,9 @@ The least common multiple of two nonzero naturals is nonzero, also as a `NeZero`
 
 For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`.
 
+The gcd of `m` with a square `a ^ 2` is `g * gcd (g, m / g)` for `g = gcd (a, m)`; this is the
+denominator in the width `m / gcd (m, c ^ 2)` of the cusp `a / c` of `Γ₀(m)`.
+
 Every nonzero `n` splits as `a * c` with `a ∣ p ^ n` and `c` prime to `p`, for an arbitrary `p`:
 take `a = gcd n (p ^ n)`.
 
@@ -49,6 +52,7 @@ coprime only to `1`.
 * `Nat.Coprime.eq_one_of_exists_eq_zero`: coprime products and a zero entry in one family force the
   other family to be `1`.
 * `Nat.gcd_mul_right_div_gcd`: `m.gcd (n * k) = m.gcd n * (m / m.gcd n).gcd k`.
+* `Nat.gcd_sq_eq_gcd_mul_gcd_div`: `m.gcd (a ^ 2) = g * g.gcd (m / g)` for `g = a.gcd m`.
 * `Nat.exists_eq_mul_dvd_pow_coprime`: every nonzero `n` is `a * c` with `a ∣ p ^ n` and `c` prime
   to `p`.
 * `Nat.two_le_of_not_dvd`: if a nonzero `m` does not divide `b`, then `2 ≤ m`.
@@ -124,6 +128,24 @@ theorem gcd_mul_right_div_gcd (m n k : ℕ) :
           Nat.gcd_mul_left (m.gcd n) (m / m.gcd n) ((n / m.gcd n) * k)
     _ = m.gcd n * (m / m.gcd n).gcd k := by
           rw [hcop.gcd_mul_left_cancel_right k]
+
+/-- The gcd of `m` with a square: `m.gcd (a ^ 2) = g * g.gcd (m / g)` for `g = a.gcd m`. Writing
+`a = a' g` and `m = m' g` with `a'` prime to `m'`, both sides are `g * g.gcd m'`. -/
+theorem gcd_sq_eq_gcd_mul_gcd_div (m a : ℕ) :
+    m.gcd (a ^ 2) = a.gcd m * (a.gcd m).gcd (m / a.gcd m) := by
+  rcases Nat.eq_zero_or_pos (a.gcd m) with hg | hg
+  · obtain ⟨rfl, rfl⟩ := Nat.gcd_eq_zero_iff.mp hg
+    simp
+  obtain ⟨g, a', m', hg0, hco, rfl, rfl⟩ := Nat.exists_coprime' hg
+  -- the right side: `a' * g` and `m' * g` have gcd `g`, and `(m' * g) / g = m'`
+  have hrhs : (a' * g).gcd (m' * g) = g := by rw [Nat.gcd_mul_right, hco, one_mul]
+  -- the left side: `(a' * g) ^ 2 = g * (g * a' ^ 2)`, and `a' ^ 2` is prime to `m'`
+  have hlhs : (m' * g).gcd ((a' * g) ^ 2) = g * g.gcd m' := by
+    have hsq : (a' * g) ^ 2 = g * (g * a' ^ 2) := by
+      rw [mul_pow, sq g, Nat.mul_comm (a' ^ 2) (g * g), Nat.mul_assoc]
+    rw [hsq, Nat.mul_comm m' g, Nat.gcd_mul_left,
+      Nat.Coprime.gcd_mul_right_cancel_right _ (hco.pow_left 2), Nat.gcd_comm]
+  rw [hlhs, hrhs, Nat.mul_div_cancel _ hg0]
 
 /-- **Splitting off the part of `n` that divides a power of `p`.** Every nonzero `n` is `a * c`
 with `a ∣ p ^ n` and `c` prime to `p`, for every `p`, prime or not. Take `a = gcd n (p ^ n)`: a
