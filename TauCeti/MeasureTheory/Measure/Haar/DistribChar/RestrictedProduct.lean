@@ -169,7 +169,7 @@ theorem hasFiniteMulSupport_distribHaarChar_pi_restrictedProduct
       distribHaarChar (ι → R v) (GeneralLinearGroup.map (evalRingHom R v) g) := by
   apply hasFiniteMulSupport_distribHaarChar
     (fun v ↦ AddSubgroup.pi univ fun _ : ι ↦ AddSubgroup.ofClass (O v))
-    (fun v ↦ isOpen_set_pi finite_univ fun _ _ ↦ hO.out v)
+    (fact_isOpen_addSubgroupPi (n := ι) (B := O)).out
     (fun v ↦ isCompact_univ_pi fun _ ↦
       isCompact_iff_compactSpace.2 (inferInstance : CompactSpace (O v)))
   exact g.eventually_map_evalRingHom_smul_univ_pi_eq_self
@@ -183,8 +183,6 @@ theorem distribHaarChar_pi_restrictedProduct_eq_finprod (g : GL ι (Πʳ v, [R v
   have _ : SecondCountableTopology (Πʳ v, [R v, O v]) :=
     secondCountableTopology_of_cofinite (.of_forall hO.out)
   let B (v : P) : AddSubgroup (ι → R v) := AddSubgroup.pi univ fun _ ↦ AddSubgroup.ofClass (O v)
-  have _ : Fact (∀ v, IsOpen (B v : Set (ι → R v))) :=
-    ⟨fun v ↦ isOpen_set_pi finite_univ fun _ _ ↦ hO.out v⟩
   let Φ : (ι → Πʳ v, [R v, O v]) ≃ₜ+ Πʳ v, [ι → R v, B v] :=
     addPiRestrictedProductContinuousAddEquiv (n := ι) (fun _ ↦ O) (fun _ ↦ hO.out)
   have hBc (v : P) : IsCompact (B v : Set (ι → R v)) :=

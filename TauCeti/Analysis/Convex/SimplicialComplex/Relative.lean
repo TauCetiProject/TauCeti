@@ -100,7 +100,7 @@ theorem IsSubdivision.restrictConvexHull (h : L.IsSubdivision K) (hAK : A ≤ K)
   have hext := (K.indep ht).isExtreme_convexHull_inter (u : Set E)
   have hxcommon := K.inter_subset_convexHull ht (hAK hu) ⟨hst hxs, hxu⟩
   refine ⟨u, hu, convexHull_min ?_ (convex_convexHull 𝕜 _)⟩
-  exact (hext.subset_of_centerMass_mem hst hxcommon).trans
+  exact (hext.subset_of_centerMass_mem (fun _ _ ↦ one_pos) hst hxcommon).trans
     (convexHull_mono inter_subset_right)
 
 end LinearOrderedField
