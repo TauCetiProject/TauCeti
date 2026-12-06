@@ -25,19 +25,19 @@ Hilbert spaces inside `Lᵖ`, be carried out inside the `Lᵖ` space of one fixe
 
 ## Main results
 
-* `ProbabilityTheory.exists_hasLaw_iIndepFun_of_nullSingleton`: on an atomless standard Borel
+* `MeasureTheory.Measure.exists_hasLaw_iIndepFun_of_nullSingleton`: on an atomless standard Borel
   probability space, any countable family of standard Borel probability laws is the family of
   laws of an independent family of measurable random variables.
-* `ProbabilityTheory.exists_hasLaw_iIndepFun_Lp_of_nullSingleton`: the same for a law with
+* `MeasureTheory.Measure.exists_hasLaw_iIndepFun_Lp_of_nullSingleton`: the same for a law with
   finite `p`-th moment on a normed group, with the random variables taken as elements of `Lᵖ`.
 -/
 
 public section
 
-open MeasureTheory
+open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
-namespace ProbabilityTheory
+namespace MeasureTheory.Measure
 
 /-- **Independent families on an atomless space.** On an atomless standard Borel probability space
 `(Ω, P)`, every countable family of probability laws `μ i` on standard Borel spaces is the family
@@ -48,7 +48,7 @@ theorem exists_hasLaw_iIndepFun_of_nullSingleton {Ω ι : Type*} [MeasurableSpac
     [∀ i, StandardBorelSpace (𝓧 i)] (μ : ∀ i, Measure (𝓧 i)) [∀ i, IsProbabilityMeasure (μ i)] :
     ∃ X : ∀ i, Ω → 𝓧 i, (∀ i, Measurable (X i)) ∧ (∀ i, HasLaw (X i) (μ i) P) ∧
       iIndepFun X P := by
-  obtain ⟨T, hT⟩ := Measure.exists_measurePreserving_of_nullSingleton P (Measure.infinitePi μ)
+  obtain ⟨T, hT⟩ := exists_measurePreserving_of_nullSingleton P (infinitePi μ)
   have hX (i : ι) : MeasurePreserving (fun ω ↦ T ω i) P (μ i) :=
     (measurePreserving_eval_infinitePi μ i).comp hT
   refine ⟨fun i ω ↦ T ω i, fun i ↦ (hX i).measurable, fun i ↦ (hX i).hasLaw, ?_⟩
@@ -69,4 +69,4 @@ theorem exists_hasLaw_iIndepFun_Lp_of_nullSingleton {Ω : Type*} [MeasurableSpac
     hind.congr fun i ↦ ((hX i).memLp hγ).coeFn_toLp.symm,
     fun i ↦ (hX i).congr ((hX i).memLp hγ).coeFn_toLp⟩
 
-end ProbabilityTheory
+end MeasureTheory.Measure

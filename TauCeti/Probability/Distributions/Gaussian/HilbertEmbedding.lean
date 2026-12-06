@@ -19,8 +19,8 @@ import TauCeti.Probability.Independence.Atomless
 Let `(Ω, P)` be an atomless standard Borel probability space, for instance the unit interval
 with Lebesgue measure, and let `1 ≤ p < ∞`. Every countable family of independent standard
 Gaussians can be realized in `Lᵖ(P)`
-(`ProbabilityTheory.exists_hasLaw_iIndepFun_Lp_of_nullSingleton`), and its closed linear span is
-isometric to `ℓ²` after scaling by the `Lᵖ` norm of a single Gaussian
+(`MeasureTheory.Measure.exists_hasLaw_iIndepFun_Lp_of_nullSingleton`), and its closed linear span
+is isometric to `ℓ²` after scaling by the `Lᵖ` norm of a single Gaussian
 (`TauCeti.Probability.exists_linearIsometry_lpTwo_gaussianReal` and its complex counterpart).
 Hence `ℓ²(ι)` embeds isometrically into `Lᵖ(P)` for every countable `ι`, over `ℝ` and over `ℂ`.
 
@@ -32,14 +32,14 @@ isometrically into `Lᵖ(P)`, for every finite exponent `p ≥ 1`, including `p 
 
 ## Main results
 
-* `TauCeti.Probability.exists_linearIsometry_lpTwo_Lp_real_of_nullSingleton`,
-  `TauCeti.Probability.exists_linearIsometry_lpTwo_Lp_complex_of_nullSingleton`: `ℓ²(ι)` embeds
+* `MeasureTheory.Measure.exists_linearIsometry_lpTwo_Lp_real_of_nullSingleton`,
+  `MeasureTheory.Measure.exists_linearIsometry_lpTwo_Lp_complex_of_nullSingleton`: `ℓ²(ι)` embeds
   isometrically into `Lᵖ(P)` for countable `ι`.
-* `TauCeti.Probability.exists_linearIsometry_Lp_real_of_nullSingleton`,
-  `TauCeti.Probability.exists_linearIsometry_Lp_complex_of_nullSingleton`: every separable inner
+* `MeasureTheory.Measure.exists_linearIsometry_Lp_real_of_nullSingleton`,
+  `MeasureTheory.Measure.exists_linearIsometry_Lp_complex_of_nullSingleton`: every separable inner
   product space embeds isometrically into `Lᵖ(P)`.
-* `TauCeti.Probability.exists_linearIsometry_Lp_two_Lp_real_of_nullSingleton`,
-  `TauCeti.Probability.exists_linearIsometry_Lp_two_Lp_complex_of_nullSingleton`: in particular
+* `MeasureTheory.Measure.exists_linearIsometry_Lp_two_Lp_real_of_nullSingleton`,
+  `MeasureTheory.Measure.exists_linearIsometry_Lp_two_Lp_complex_of_nullSingleton`: in particular
   `L²(ν)` embeds isometrically into `Lᵖ(P)` for every separable measure `ν`, such as Lebesgue
   measure on the unit interval.
 
@@ -51,10 +51,10 @@ isometrically into `Lᵖ(P)`, for every finite exponent `p ≥ 1`, including `p 
 
 public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory TauCeti TauCeti.Probability
 open scoped ENNReal
 
-namespace TauCeti.Probability
+namespace MeasureTheory.Measure
 
 variable {Ω : Type*} [MeasurableSpace Ω] [StandardBorelSpace Ω] (P : Measure Ω)
   [IsProbabilityMeasure P] [NullSingletonClass P] {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -126,4 +126,4 @@ theorem exists_linearIsometry_Lp_two_Lp_complex_of_nullSingleton {β : Type*}
   have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.ofNat_ne_top⟩
   exists_linearIsometry_Lp_complex_of_nullSingleton P _ hp
 
-end TauCeti.Probability
+end MeasureTheory.Measure
