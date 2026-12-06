@@ -270,7 +270,7 @@ theorem normalDilation_apply_normalDilation_apply {J : E × N → E × N →L[�
 are the normal dilation `TauCeti.normalDilation` of those of `J`
 (`TauCeti.AlmostComplexStructure.toContinuousLinearMap_normalDilation`), and `δ_a` intertwines it
 with `J` (`TauCeti.AlmostComplexStructure.mk_fst_smul_snd_normalDilation_apply`). -/
-@[expose] def AlmostComplexStructure.normalDilation (J : E × N → AlmostComplexStructure (E × N))
+def AlmostComplexStructure.normalDilation (J : E × N → AlmostComplexStructure (E × N))
     {a : ℝ} (ha : a ≠ 0) (p : E × N) : AlmostComplexStructure (E × N) :=
   (J (p.1, a • p.2)).transport
     ((LinearEquiv.refl ℝ E).prodCongr (LinearEquiv.smulOfNeZero ℝ N a ha)).symm
@@ -279,8 +279,8 @@ with `J` (`TauCeti.AlmostComplexStructure.mk_fst_smul_snd_normalDilation_apply`)
 theorem AlmostComplexStructure.normalDilation_apply (J : E × N → AlmostComplexStructure (E × N))
     {a : ℝ} (ha : a ≠ 0) (p v : E × N) :
     normalDilation J ha p v =
-      ((J (p.1, a • p.2) (v.1, a • v.2)).1, a⁻¹ • (J (p.1, a • p.2) (v.1, a • v.2)).2) :=
-  rfl
+      ((J (p.1, a • p.2) (v.1, a • v.2)).1, a⁻¹ • (J (p.1, a • p.2) (v.1, a • v.2)).2) := by
+  simp [normalDilation, Units.smul_def]
 
 /-- The endomorphisms of the normal dilation of a family of almost complex structures are the
 normal dilations of the endomorphisms of the family. -/
@@ -289,8 +289,8 @@ theorem AlmostComplexStructure.toContinuousLinearMap_normalDilation [FiniteDimen
     [FiniteDimensional ℝ N] (J : E × N → AlmostComplexStructure (E × N)) {a : ℝ} (ha : a ≠ 0)
     (p : E × N) :
     LinearMap.toContinuousLinearMap (normalDilation J ha p).toLinearMap =
-      TauCeti.normalDilation (fun q ↦ LinearMap.toContinuousLinearMap (J q).toLinearMap) a p :=
-  ContinuousLinearMap.ext fun _ ↦ rfl
+      TauCeti.normalDilation (fun q ↦ LinearMap.toContinuousLinearMap (J q).toLinearMap) a p := by
+  ext v <;> simp [AlmostComplexStructure.normalDilation_apply, TauCeti.normalDilation_apply]
 
 /-- The normal dilation `δ_a (z, W) = (z, a W)` intertwines the normal dilation `δ_a^* J` of a
 family of almost complex structures with `J`: `δ_a ∘ (δ_a^* J)(p) = J(δ_a p) ∘ δ_a`. -/
