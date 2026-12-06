@@ -34,8 +34,10 @@ convergence to any process agreeing a.e. at each time with `hW.l2Integral T` (su
 limit given by `exists_martingale_l2Integral`).
 
 These identities connect completion in predictable L² with elementary stochastic integrals.
-They concern terminal L² values and almost-everywhere equality at each fixed observation time,
-not simultaneous equality of arbitrarily chosen representatives.
+They concern terminal L² values, square integrability of elementary gains from square
+integrability of the actual predictable holding (`memLp_simpleGains_of_predictableMeasure`), L²
+convergence of elementary gains (`tendsto_l2Integral_simpleGains`), and almost-everywhere equality
+at each fixed observation time, not simultaneous equality of arbitrarily chosen representatives.
 
 ## References
 
@@ -282,6 +284,52 @@ theorem l2Integral_simpleHolding (hW : IsFilteredPreBrownianReal ℱ W P)
     hW.l2Integral T (hH.toLp (Function.uncurry (Finance.simpleHolding τ n a))) =
       hg.toLp (Finance.simpleGains τ n a W T) :=
   Lp.ext ((hW.coeFn_l2Integral_simpleHolding hτ ha T hH).trans hg.coeFn_toLp.symm)
+
+/-- Elementary Brownian gains are square integrable at horizon `T` whenever the actual predictable
+simple holding is square integrable for `ℱ.predictableMeasure P T`, with no moment assumption on
+heights of empty intervals or intervals after `T`. -/
+theorem memLp_simpleGains_of_predictableMeasure (hW : IsFilteredPreBrownianReal ℱ W P)
+    {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → Ω → ℝ}
+    (hτ : MonotoneOn τ (Iic n))
+    (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
+    (T : ℝ≥0)
+    (hH : MemLp (Function.uncurry (Finance.simpleHolding τ n a)) 2 (ℱ.predictableMeasure P T)) :
+    MemLp (Finance.simpleGains τ n a W T) 2 P := by
+  let := hW.toIsPreBrownianReal.hasLaw_eval 0 |>.isProbabilityMeasure
+  exact (Lp.memLp _).ae_eq (hW.coeFn_l2Integral_simpleHolding hτ ha T hH)
+
+/-- Elementary Brownian gains converge in `L²(P)` at horizon `T` to `hW.l2Integral T` of `H`
+whenever the predictable simple holdings are square integrable through `T` and converge to `H` in
+`L²((timeMeasure T).prod P)`. -/
+theorem tendsto_l2Integral_simpleGains (hW : IsFilteredPreBrownianReal ℱ W P)
+    {H : ℝ≥0 → Ω → ℝ} (hH_pred : IsStronglyPredictable ℱ H) {T : ℝ≥0}
+    (hH : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P))
+    {n : ℕ → ℕ} {τ : ℕ → ℕ → ℝ≥0} {a : ℕ → ℕ → Ω → ℝ}
+    (hτ : ∀ m, MonotoneOn (τ m) (Iic (n m)))
+    (ha : ∀ m j, j < n m → StronglyMeasurable[ℱ (τ m j)] (a m j))
+    (ha_mem : ∀ m, MemLp (Function.uncurry (Finance.simpleHolding (τ m) (n m) (a m))) 2
+      (ℱ.predictableMeasure P T))
+    (herr : Tendsto (fun m ↦ eLpNorm
+      (fun p ↦ Finance.simpleHolding (τ m) (n m) (a m) p.1 p.2 - H p.1 p.2) 2
+        ((timeMeasure T).prod P)) atTop (𝓝 0)) :
+    letI := (hW.hasLaw_eval 0).isProbabilityMeasure
+    Tendsto (fun m ↦ (hW.memLp_simpleGains_of_predictableMeasure (hτ m) (ha m) T
+      (ha_mem m)).toLp (Finance.simpleGains (τ m) (n m) (a m) W T)) atTop
+      (𝓝 (hW.l2Integral T
+        (((ℱ.memLp_predictableMeasure_iff P hH_pred T 2).mpr hH).toLp (Function.uncurry H)))) := by
+  let := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hu : Tendsto (fun m ↦ (ha_mem m).toLp
+      (Function.uncurry (Finance.simpleHolding (τ m) (n m) (a m)))) atTop
+      (𝓝 (((ℱ.memLp_predictableMeasure_iff P hH_pred T 2).mpr hH).toLp (Function.uncurry H))) := by
+    refine (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ ha_mem _
+      ((ℱ.memLp_predictableMeasure_iff P hH_pred T 2).mpr hH)).2 ?_
+    refine herr.congr fun m ↦ ?_
+    rw [ℱ.eLpNorm_predictableMeasure P
+      ((Finance.isStronglyPredictable_simpleHolding (ha m)).sub hH_pred) T 2]
+    rfl
+  exact (((hW.l2Integral T).continuous.tendsto _).comp hu).congr fun m ↦
+    hW.l2Integral_simpleHolding (hτ m) (ha m) T (ha_mem m)
+      (hW.memLp_simpleGains_of_predictableMeasure (hτ m) (ha m) T (ha_mem m))
 
 /-- Every `BrownianIntegrable` integrand admits a `SimpleHoldingApprox` sequence of bounded
 elementary integrands on strictly increasing grids starting at zero whose elementary integrals are

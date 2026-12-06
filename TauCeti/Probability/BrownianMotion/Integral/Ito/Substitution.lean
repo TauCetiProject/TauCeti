@@ -22,7 +22,10 @@ elementary integral of `K` against `I` is an Itô integral of `K H` against `W`:
 The heights of `K` need not be bounded or integrable, and `H` need only have an Itô integral;
 no moment condition is imposed. The case of a single interval is the **multiplier rule**
 (`TauCeti.Probability.IsItoIntegral.mul_sub_min`): for `s ≤ u` and `ξ` measurable at time `s`,
-the process `ξ (I_{u ∧ t} - I_{s ∧ t})` is an Itô integral of `1_{(s,u]} ξ H`.
+the process `ξ (I_{u ∧ t} - I_{s ∧ t})` is an Itô integral of `1_{(s,u]} ξ H`, which specializes
+to predictable rectangles (`TauCeti.Probability.IsItoIntegral.indicator_Ioc_prod`) and extends to
+the post-`s` multiplier rule `TauCeti.Probability.IsItoIntegral.indicator_Ioi_mul` (with
+`TauCeti.Probability.IsItoIntegral.indicator_Ioi` as the unit-multiplier special case).
 
 The proof multiplies the simple approximants of `H` by `K` on common grids
 (`TauCeti.Finance.exists_simpleHolding_simpleGains_eq_mul`). Their square errors are multiplied
@@ -134,5 +137,54 @@ theorem IsItoIntegral.mul_sub_min (hW : IsFilteredPreBrownianReal ℱ W P)
     ext t ω
     simp [Finance.simpleGains_def]
   simpa [Finance.simpleHolding_def, hgain] using h
+
+/-- **Unbounded post-`s` multiplier rule.** Multiplying an integrand after a deterministic time
+`s` by an arbitrary `ℱ s`-measurable random variable `ξ` yields `t ↦ ξ * (I t - I (min s t))`.
+Neither boundedness nor moment conditions on `ξ`, nor path continuity of `W`, are needed. -/
+theorem IsItoIntegral.indicator_Ioi_mul (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hI : IsItoIntegral ℱ P W H I) (s : ℝ≥0) {ξ : Ω → ℝ}
+    (hξ : StronglyMeasurable[ℱ s] ξ) :
+    IsItoIntegral ℱ P W (fun t ω ↦ (Ioi s).indicator (fun _ ↦ ξ ω) t * H t ω)
+      (fun t ω ↦ ξ ω * (I t ω - I (min s t) ω)) := by
+  let := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hpred : IsStronglyPredictable ℱ (fun t ω ↦ (Ioi s).indicator (fun _ ↦ ξ ω) t * H t ω) := by
+    convert hI.isStronglyPredictable.indicator_Ioi_mul hξ using 2 with r ω
+    by_cases hr : s < r <;> simp [hr]
+  refine ⟨hpred, hI.ae_continuous.mono fun _ hω ↦ by fun_prop, fun t ↦ ?_⟩
+  obtain ⟨n, τ, b, hτ, hb, he, hg⟩ := (hI.mul_sub_min hW (le_max_left s t) hξ).exists_approx t
+  have h_ae : (fun p : ℝ≥0 × Ω ↦
+      (Ioc s (max s t)).indicator (fun _ ↦ ξ p.2) p.1 * H p.1 p.2) =ᵐ[(timeMeasure t).prod P]
+      fun p : ℝ≥0 × Ω ↦ (Ioi s).indicator (fun _ ↦ ξ p.2) p.1 * H p.1 p.2 :=
+    (Filter.EventuallyEq.symm (ae_mono
+      (Measure.prod_mono (timeMeasure_mono (le_max_right s t)) le_rfl)
+      (indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod (fun _ ω ↦ ξ ω) s (max s t)))).mono
+      fun p hp ↦ by dsimp only at hp ⊢; rw [hp]
+  refine ⟨n, τ, b, hτ, hb, fun ε hε ↦
+    MeasureTheory.tendsto_measure_lintegral_enorm_sub_sq_of_ae_prod h_ae (he ε hε),
+    by simpa only [min_eq_right (le_max_right s t)] using hg⟩
+
+/-- Restricting an integrand to `(u, ∞)` yields the post-`u` Itô integral
+`t ↦ I t - I (min u t)`, without assuming path continuity of `W`. -/
+theorem IsItoIntegral.indicator_Ioi (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hI : IsItoIntegral ℱ P W H I) (u : ℝ≥0) :
+    IsItoIntegral ℱ P W (fun t ω ↦ (Ioi u).indicator (H · ω) t)
+      (fun t ω ↦ I t ω - I (min u t) ω) := by
+  convert hI.indicator_Ioi_mul hW u (ξ := fun _ ↦ 1) stronglyMeasurable_const using 1 <;>
+    ext t ω
+  · by_cases ht : u < t <;> simp [ht]
+  · simp
+
+/-- Restricting an integrand to a predictable rectangle `(s, t] ×ˢ A` (`s ≤ t`, `A ∈ ℱ s`)
+yields the Itô integral `u ω ↦ A.indicator (fun ω ↦ I (min t u) ω - I (min s u) ω) ω`,
+requiring no moment hypothesis on `H` or path continuity of `W`. -/
+theorem IsItoIntegral.indicator_Ioc_prod (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hI : IsItoIntegral ℱ P W H I) {s t : ℝ≥0} (hst : s ≤ t)
+    {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
+    IsItoIntegral ℱ P W (fun u ω ↦ (Ioc s t ×ˢ A).indicator (Function.uncurry H) (u, ω))
+      (fun u ω ↦ A.indicator (fun ω ↦ I (min t u) ω - I (min s u) ω) ω) := by
+  convert hI.mul_sub_min hW hst (ξ := A.indicator fun _ ↦ 1)
+    (stronglyMeasurable_const.indicator hA) using 1 <;> ext u ω
+  · by_cases hu : u ∈ Ioc s t <;> by_cases hω : ω ∈ A <;> simp [hu, hω]
+  · by_cases hω : ω ∈ A <;> simp [hω]
 
 end TauCeti.Probability

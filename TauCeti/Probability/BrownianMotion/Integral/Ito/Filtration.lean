@@ -6,60 +6,98 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
+public import TauCeti.Probability.BrownianMotion.UsualFiltration
 public import TauCeti.Probability.Process.Filtration.Completion
 public import TauCeti.Probability.Process.Filtration.NullAugmentation
 
 /-!
-# Filtration transport for the Itô stochastic integral
+# Usual-augmentation invariance of the Brownian Itô integral
 
-This module records preservation of `TauCeti.Probability.IsItoIntegral` under filtration
-completion and null-set augmentation:
+Completing the ambient probability space and passing to the usual null and right-continuous
+augmentations preserves `TauCeti.Probability.IsItoIntegral`
+(`TauCeti.Probability.IsItoIntegral.mono_completion`,
+`TauCeti.Probability.IsItoIntegral.completion`,
+`TauCeti.Probability.IsItoIntegral.nullAugment`,
+`TauCeti.Probability.IsItoIntegral.rightCont_nullAugment`). Consequently, against a filtered
+pre-Brownian motion whose paths are almost surely right-continuous at each fixed time, any raw
+Itô integral is indistinguishable on the completed space from any Itô integral constructed on
+the usual right-continuous null augmentation
+(`TauCeti.Probability.isItoIntegral_indist_rightCont_nullAugment`).
 
-* `TauCeti.Probability.IsItoIntegral.completion`: ambient completion of the underlying probability
-  space and filtration;
-* `TauCeti.Probability.IsItoIntegral.nullAugment`: adjoining all ambient `P`-null sets;
-* `TauCeti.Probability.IsItoIntegral.rightCont_nullAugment`: the usual right-continuous
-  augmentation `(ℱ.nullAugment P).rightCont` under `P.completion`.
+## References
+
+* I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
+  Springer, 1991, §3.2.D.
 -/
 
 public section
 
-open MeasureTheory
-open scoped NNReal
+noncomputable section
 
-namespace TauCeti.Probability.IsItoIntegral
+open MeasureTheory Filter Set ProbabilityTheory
+open scoped ENNReal NNReal Topology
 
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
-  {P : Measure Ω} {W H I : ℝ≥0 → Ω → ℝ}
+namespace TauCeti.Probability
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
+  {W H I : ℝ≥0 → Ω → ℝ}
+
+/-- Transporting `IsItoIntegral` to a larger filtration on the completed ambient space
+`(NullMeasurableSpace Ω P, P.completion)`. -/
+theorem IsItoIntegral.mono_completion (hI : IsItoIntegral ℱ P W H I)
+    {𝒢 : Filtration ℝ≥0 (eventuallyMeasurableSpace mΩ (ae P))}
+    (hFG : ∀ t, ℱ t ≤ 𝒢 t) :
+    @IsItoIntegral (NullMeasurableSpace Ω P) inferInstance 𝒢 P.completion
+      (fun t (ω : NullMeasurableSpace Ω P) ↦ W t ω)
+      (fun t (ω : NullMeasurableSpace Ω P) ↦ H t ω)
+      (fun t (ω : NullMeasurableSpace Ω P) ↦ I t ω) where
+  isStronglyPredictable := hI.isStronglyPredictable.mono
+    (Filtration.predictable_mono (ℱ := ℱ.monoAmbient le_eventuallyMeasurableSpace) (𝒢 := 𝒢) hFG)
+  ae_continuous := hI.ae_continuous.filter_mono P.ae_completion.le
+  exists_approx t := by
+    obtain ⟨n, τ, a, hτ, ha, hen, hg⟩ := hI.exists_approx t
+    refine ⟨n, τ, a, hτ, fun k j hj ↦ (ha k j hj).mono (hFG _), fun ε hε ↦ ?_, fun ε hε ↦ ?_⟩
+    · exact (hen ε hε).congr fun k ↦ (Measure.completion_apply P _).symm
+    · exact (hg ε hε).congr fun k ↦ (Measure.completion_apply P _).symm
 
 /-- Ambient completion preserves the Itô integral predicate on the raw filtration without changing
 its time slices or approximating strategies. -/
-theorem completion (hI : IsItoIntegral ℱ P W H I) :
+theorem IsItoIntegral.completion (hI : IsItoIntegral ℱ P W H I) :
     @IsItoIntegral (NullMeasurableSpace Ω P) _
-      (ℱ.monoAmbient le_eventuallyMeasurableSpace) P.completion W H I where
-  isStronglyPredictable := (isStronglyPredictable_monoAmbient_iff _).mpr hI.isStronglyPredictable
-  ae_continuous := P.ae_completion.symm ▸ hI.ae_continuous
-  exists_approx t := by
-    obtain ⟨n, τ, a, hτ, ha, henergy, hgains⟩ := hI.exists_approx t
-    exact ⟨n, τ, a, hτ, fun k j hj ↦ by
-      -- `(ℱ.monoAmbient h) t` is `ℱ t` and `NullMeasurableSpace Ω P` is `Ω` definitionally,
-      -- which `simp [Filtration.monoAmbient_apply]` cannot rewrite at implicit transparency.
-      change StronglyMeasurable[ℱ (τ k j)] (a k j)
-      exact ha k j hj,
-      fun ε hε ↦ (henergy ε hε).congr fun _ ↦ Measure.completion_apply _ _,
-      fun ε hε ↦ (hgains ε hε).congr fun _ ↦ Measure.completion_apply _ _⟩
+      (ℱ.monoAmbient le_eventuallyMeasurableSpace) P.completion W H I :=
+  hI.mono_completion (fun _ _ h ↦ h)
 
 /-- Adjoining ambient null sets under `P.completion` preserves the Itô integral predicate. -/
-theorem nullAugment (hI : IsItoIntegral ℱ P W H I) :
+theorem IsItoIntegral.nullAugment (hI : IsItoIntegral ℱ P W H I) :
     @IsItoIntegral (NullMeasurableSpace Ω P) _
       (ℱ.nullAugment P) P.completion W H I :=
   hI.completion.mono_filtration (ℱ.le_nullAugment P)
 
 /-- An Itô integral on a raw filtration remains an Itô integral on the usual right-continuous
 augmentation `(ℱ.nullAugment P).rightCont` under `P.completion`. -/
-theorem rightCont_nullAugment (hI : IsItoIntegral ℱ P W H I) :
+theorem IsItoIntegral.rightCont_nullAugment (hI : IsItoIntegral ℱ P W H I) :
     @IsItoIntegral (NullMeasurableSpace Ω P) _
       (ℱ.nullAugment P).rightCont P.completion W H I :=
   hI.nullAugment.mono_filtration (ℱ.nullAugment P).le_rightCont
 
-end TauCeti.Probability.IsItoIntegral
+/-- Against a filtered pre-Brownian motion with paths almost surely right-continuous at each
+fixed time, any raw Itô integral is indistinguishable from any Itô integral constructed on the
+usual right-continuous null augmentation `(ℱ.nullAugment P).rightCont`. -/
+theorem isItoIntegral_indist_rightCont_nullAugment
+    (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hcont : ∀ s, ∀ᵐ ω ∂P, ContinuousWithinAt (W · ω) (Ioi s) s)
+    (hI : IsItoIntegral ℱ P W H I)
+    {J : ℝ≥0 → NullMeasurableSpace Ω P → ℝ}
+    (hJ : @IsItoIntegral (NullMeasurableSpace Ω P) inferInstance
+      (ℱ.nullAugment P).rightCont P.completion
+      (fun t (ω : NullMeasurableSpace Ω P) ↦ W t ω)
+      (fun t (ω : NullMeasurableSpace Ω P) ↦ H t ω) J) :
+    (fun t (ω : NullMeasurableSpace Ω P) ↦ I t ω) ≡ᵐ[P.completion] J :=
+  @isItoIntegral_unique (NullMeasurableSpace Ω P) inferInstance
+    (ℱ.nullAugment P).rightCont P.completion
+    (fun t (ω : NullMeasurableSpace Ω P) ↦ W t ω)
+    (fun t (ω : NullMeasurableSpace Ω P) ↦ H t ω)
+    (fun t (ω : NullMeasurableSpace Ω P) ↦ I t ω) J
+    (hW.rightCont_nullAugment hcont) hI.rightCont_nullAugment hJ
+
+end TauCeti.Probability
