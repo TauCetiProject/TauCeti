@@ -26,9 +26,9 @@ well, `(V x)_{r+1} = V x_r` and `(V x)_0 = 0`, and satisfies `F V = V F = p`, `F
 classes, is a morphism of Dieudonné complexes, and the construction is functorial in morphisms
 of saturated Dieudonné complexes.
 
-Strict Dieudonné complexes are the saturated `M` for which `ρ_M` is an isomorphism. The
-saturated de Rham–Witt complex of an `𝔽_p`-algebra is the completion of the saturation of its
-de Rham complex.
+Strict Dieudonné complexes are the saturated `M` for which `ρ_M` is an isomorphism. If `B` is a
+`p`-torsion-free ring with a Frobenius lift, then the saturated de Rham–Witt complex of `B/pB` is
+the completion of the saturation of the `p`-completed de Rham complex of `B` (Bhatt–Lurie–Mathew).
 
 ## Main definitions
 
@@ -134,6 +134,8 @@ private lemma restriction_towerAtEval_of_comm {i j : ℤ} {k r : ℕ}
 group of compatible families `(x_r)_r` with `x_r ∈ W_r(M)ⁿ`, with the componentwise differential
 and the Frobenius `(F x)_r = F x_{r+1}`. -/
 noncomputable def completion : DieudonneComplex.{u} p where
+  -- The fields below receive elements of `X i` as compatible families `(hM.towerAt i).lim`,
+  -- which is what `X i` is by this very definition.
   X n := AddCommGrpCat.of (hM.towerAt n).lim
   d i j := AddCommGrpCat.ofHom <| CompactCoefficients.Tower.Hom.limMap
     { app r := ((hM.verschiebungQuotient r).d i j).hom
@@ -149,6 +151,12 @@ noncomputable def completion : DieudonneComplex.{u} p where
   d_F n (x : (hM.towerAt n).lim) := (hM.towerAt (n + 1)).lim_ext fun r ↦ by
     simpa using hM.verschiebungQuotient_d_verschiebungQuotientF_apply r (i := n) (j := n + 1)
       ((x : ∀ s, (hM.towerAt n).obj s) (r + 1))
+
+/-- The degree-`n` term of `W(M)` is the group `(hM.towerAt n).lim` of compatible families. The
+element-level API of `W(M)` below goes through this identification, so that only it and
+`completionEval_f_apply` rely on how `AddCommGrpCat.of` unfolds. -/
+private noncomputable def completionXEquiv (n : ℤ) : hM.completion.X n ≃+ (hM.towerAt n).lim :=
+  AddEquiv.refl _
 
 private lemma towerAtEval_completion_d_apply (r : ℕ) {i j : ℤ} (x : (hM.towerAt i).lim) :
     hM.towerAtEval j r ((hM.completion.d i j).hom x) =
@@ -167,13 +175,19 @@ noncomputable def completionEval (r : ℕ) :
   f n := AddCommGrpCat.ofHom (hM.towerAtEval n r)
   comm' _ _ _ := AddCommGrpCat.ext fun x ↦ (hM.towerAtEval_completion_d_apply r x).symm
 
+/-- `π_r x` is the `r`-th term of the compatible family underlying `x`. -/
+private lemma completionEval_f_apply (r : ℕ) {n : ℤ} (x : hM.completion.X n) :
+    ((hM.completionEval r).f n).hom x = hM.towerAtEval n r (hM.completionXEquiv n x) :=
+  rfl
+
 /-- `R (π_{r+1} x) = π_r x`, on elements. -/
 @[simp]
 lemma verschiebungQuotientRestriction_f_completionEval_f_apply (r : ℕ) {n : ℤ}
     (x : hM.completion.X n) :
     ((hM.verschiebungQuotientRestriction r).f n).hom (((hM.completionEval (r + 1)).f n).hom x) =
-      ((hM.completionEval r).f n).hom x :=
-  (hM.towerAt n).mem_lim.1 x.property r
+      ((hM.completionEval r).f n).hom x := by
+  simpa [completionEval_f_apply] using
+    (hM.towerAt n).mem_lim.1 (hM.completionXEquiv n x).property r
 
 /-- `R ∘ π_{r+1} = π_r`. -/
 @[reassoc (attr := simp)]
@@ -192,7 +206,8 @@ lemma completionEval_f_completion_d_apply (r : ℕ) {i j : ℤ} (x : hM.completi
 /-- Two elements of `W(M)ⁿ` with the same image in every `W_r(M)ⁿ` are equal. -/
 lemma completion_ext {n : ℤ} {x y : hM.completion.X n}
     (h : ∀ r, ((hM.completionEval r).f n).hom x = ((hM.completionEval r).f n).hom y) : x = y :=
-  (hM.towerAt n).lim_ext h
+  (hM.completionXEquiv n).injective <| (hM.towerAt n).lim_ext fun r ↦ by
+    simpa [completionEval_f_apply] using h r
 
 /-- Two elements of `W(M)ⁿ` are equal iff their images in every `W_r(M)ⁿ` are. -/
 lemma completion_ext_iff {n : ℤ} {x y : hM.completion.X n} :
@@ -204,21 +219,21 @@ lemma completion_ext_iff {n : ℤ} {x y : hM.completion.X n} :
 noncomputable def completionMk (n : ℤ) (x : ∀ r, (hM.verschiebungQuotient r).X n)
     (hx : ∀ r, ((hM.verschiebungQuotientRestriction r).f n).hom (x (r + 1)) = x r) :
     hM.completion.X n :=
-  show (hM.towerAt n).lim from ⟨x, (hM.towerAt n).mem_lim.2 hx⟩
+  (hM.completionXEquiv n).symm ⟨x, (hM.towerAt n).mem_lim.2 hx⟩
 
 /-- `π_r (completionMk n x hx) = x_r`. -/
 @[simp]
 lemma completionEval_f_completionMk (r : ℕ) {n : ℤ} (x : ∀ r, (hM.verschiebungQuotient r).X n)
     (hx : ∀ r, ((hM.verschiebungQuotientRestriction r).f n).hom (x (r + 1)) = x r) :
-    ((hM.completionEval r).f n).hom (hM.completionMk n x hx) = x r :=
-  (rfl)
+    ((hM.completionEval r).f n).hom (hM.completionMk n x hx) = x r := by
+  simp [completionMk, completionEval_f_apply]
 
 /-- Every element of `W(M)ⁿ` is the compatible family of its images `π_r y`. -/
 @[simp]
 lemma completionMk_completionEval {n : ℤ} (y : hM.completion.X n) :
     hM.completionMk n (fun r ↦ ((hM.completionEval r).f n).hom y)
       (fun r ↦ hM.verschiebungQuotientRestriction_f_completionEval_f_apply r y) = y :=
-  (rfl)
+  hM.completion_ext fun r ↦ hM.completionEval_f_completionMk r _ _
 
 /-- Cochain maps into `W(M)` are determined by their composites with every projection
 `π_r : W(M) ⟶ W_r(M)`. -/
