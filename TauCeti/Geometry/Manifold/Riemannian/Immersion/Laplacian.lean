@@ -37,7 +37,10 @@ The Hessian identity rests on the flat-ambient form of the Gauss formula: the am
 part `B(v, w)`, by `TauCeti.immersionSecondFundamentalForm_model_space`
 (`TauCeti.immersionSecondFundamentalFormAt_model_space_eq_sub`).
 
-For positive dimension, the mean curvature equation `H = -c f` is equivalent to
+For positive dimension, a prescribed mean curvature vector `V` is characterized by
+`Δ ⟪f, e⟫ = m ⟪V, e⟫` for every ambient vector `e`, both pointwise and for a field `V`.
+The pointwise criteria require metric preservation only near the evaluation point. In particular,
+the mean curvature equation `H = -c f` is equivalent to
 `Δ ⟪f, e⟫ = -(m c) ⟪f, e⟫` for every constant ambient vector `e`, both pointwise and globally.
 In Takahashi's theorem the round-sphere coefficient is `c = 1 / r²` for a sphere of radius `r`
 centered at the origin.
@@ -77,7 +80,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 the second fundamental form in that direction: `Hess ⟪f, e⟫ (v, w) = ⟪B(v, w), e⟫`. -/
 theorem hessian_inner_eq_inner_immersionSecondFundamentalFormAt {x : M}
     (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x)
-    (hg : ∀ y (v w : TangentSpace I y), ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
+    (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
+      ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
     (e : F) (v w : TangentSpace I x) :
     hessian I (fun y ↦ ⟪f y, e⟫_ℝ) x v w =
       ⟪immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x v w, e⟫_ℝ := by
@@ -110,7 +114,8 @@ theorem hessian_inner_eq_inner_immersionSecondFundamentalFormAt {x : M}
 `m = dim M` and `H` the mean curvature vector. -/
 theorem laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector {x : M}
     (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x)
-    (hg : ∀ y (v w : TangentSpace I y), ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
+    (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
+      ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
     (e : F) :
     laplaceBeltrami I (fun y ↦ ⟪f y, e⟫_ℝ) x =
       finrank ℝ E * ⟪immersionMeanCurvatureVector (I := I)
@@ -140,12 +145,49 @@ theorem laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector 
     exact inner_zero_left _
   · exact (mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 h0) _).symm
 
+/-- An isometric immersion of positive dimension `m` into a Euclidean space has prescribed
+mean curvature vector `V` at `x` iff each coordinate Laplacian is `m ⟪V, e⟫` at `x`.
+Metric preservation is required only near `x`. -/
+theorem immersionMeanCurvatureVector_eq_iff_laplaceBeltrami_inner_eq {x : M}
+    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x)
+    (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
+      ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
+    (hm : finrank ℝ E ≠ 0) (V : F) :
+    (immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x : F) = V ↔
+      ∀ e : F, laplaceBeltrami I (fun y ↦ ⟪f y, e⟫_ℝ) x = finrank ℝ E * ⟪V, e⟫_ℝ := by
+  -- Identify the model tangent space of the Euclidean target with the ambient space `F`.
+  set Hf : F := immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x
+  have hcoord (e : F) : laplaceBeltrami I (fun y ↦ ⟪f y, e⟫_ℝ) x =
+      finrank ℝ E * ⟪Hf, e⟫_ℝ :=
+    laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector hf hg e
+  simp_rw [hcoord]
+  constructor
+  · intro h e
+    rw [h]
+  · intro h
+    exact ext_inner_right (E := F) ℝ fun e ↦
+      mul_left_cancel₀ (Nat.cast_ne_zero.2 hm : (finrank ℝ E : ℝ) ≠ 0) (h e)
+
+/-- An isometric immersion of positive dimension `m` into a Euclidean space has prescribed
+mean curvature field `V` iff each coordinate Laplacian is `m ⟪V, e⟫` everywhere. -/
+theorem forall_immersionMeanCurvatureVector_eq_iff_forall_laplaceBeltrami_inner_eq
+    (hf : ContMDiff I 𝓘(ℝ, F) 2 f)
+    (hg : ∀ y (v w : TangentSpace I y), ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
+    (hm : finrank ℝ E ≠ 0) (V : M → F) :
+    (∀ x, (immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x : F) = V x) ↔
+      ∀ (e : F) (x : M), laplaceBeltrami I (fun y ↦ ⟪f y, e⟫_ℝ) x =
+        finrank ℝ E * ⟪V x, e⟫_ℝ := by
+  simp_rw [immersionMeanCurvatureVector_eq_iff_laplaceBeltrami_inner_eq
+    (hf _) (Filter.Eventually.of_forall hg) hm]
+  exact forall_comm
+
 /-- **Minimality in coordinates.** An isometric immersion into a Euclidean space has vanishing
 mean curvature vector at `x` iff every coordinate function `⟪f, e⟫` has vanishing Laplacian
 at `x`. -/
 theorem immersionMeanCurvatureVector_eq_zero_iff_laplaceBeltrami_inner_eq_zero {x : M}
     (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x)
-    (hg : ∀ y (v w : TangentSpace I y), ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ) :
+    (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
+      ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ) :
     immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x = 0 ↔
       ∀ e : F, laplaceBeltrami I (fun y ↦ ⟪f y, e⟫_ℝ) x = 0 := by
   rcases eq_or_ne (finrank ℝ E) 0 with h0 | hm
@@ -155,12 +197,9 @@ theorem immersionMeanCurvatureVector_eq_zero_iff_laplaceBeltrami_inner_eq_zero {
         Nat.cast_zero, inv_zero, zero_smul]
     · rw [laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector hf hg, h0,
         Nat.cast_zero, zero_mul]
-  simp_rw [laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector hf hg,
-    mul_eq_zero, Nat.cast_eq_zero, hm, false_or]
-  refine ⟨fun h e ↦ ?_, fun h ↦ ext_inner_right ℝ fun e ↦ by rw [h e, inner_zero_left]⟩
-  -- The zero of `TangentSpace 𝓘(ℝ, F) (f x)` is the zero of `F`.
-  rw [h]
-  exact inner_zero_left _
+  have h := immersionMeanCurvatureVector_eq_iff_laplaceBeltrami_inner_eq hf hg hm (0 : F)
+  simp only [inner_zero_left, mul_zero] at h
+  exact h
 
 /-- **Minimal immersions are those with harmonic coordinate functions.** An isometric immersion
 into a Euclidean space is minimal everywhere iff all its coordinate functions `⟪f, e⟫` are
@@ -170,7 +209,8 @@ theorem forall_immersionMeanCurvatureVector_eq_zero_iff_forall_laplaceBeltrami_i
     (hg : ∀ y (v w : TangentSpace I y), ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ) :
     (∀ x, immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x = 0) ↔
       ∀ e : F, laplaceBeltrami I (fun y ↦ ⟪f y, e⟫_ℝ) = 0 := by
-  simp_rw [immersionMeanCurvatureVector_eq_zero_iff_laplaceBeltrami_inner_eq_zero (hf _) hg,
+  simp_rw [immersionMeanCurvatureVector_eq_zero_iff_laplaceBeltrami_inner_eq_zero
+    (hf _) (Filter.Eventually.of_forall hg),
     funext_iff, Pi.zero_apply]
   exact forall_comm
 
@@ -179,29 +219,15 @@ theorem forall_immersionMeanCurvatureVector_eq_zero_iff_forall_laplaceBeltrami_i
 `Δ ⟪f, e⟫ x = -(m c) ⟪f x, e⟫` at `x`. -/
 theorem immersionMeanCurvatureVector_eq_neg_smul_iff_laplaceBeltrami_inner_eq_neg_mul {x : M}
     (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x)
-    (hg : ∀ y (v w : TangentSpace I y), ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
+    (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
+      ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
     (hm : finrank ℝ E ≠ 0) (c : ℝ) :
     (immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x : F) =
       -c • f x ↔
       ∀ e : F, laplaceBeltrami I (fun y ↦ ⟪f y, e⟫_ℝ) x =
         -((finrank ℝ E : ℝ) * c) * ⟪f x, e⟫_ℝ := by
-  -- Identify the model tangent space of the Euclidean target with the ambient space `F`.
-  set Hf : F := immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x
-  have hcoord (e : F) : laplaceBeltrami I (fun y ↦ ⟪f y, e⟫_ℝ) x =
-      finrank ℝ E * ⟪Hf, e⟫_ℝ :=
-    laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector hf hg e
-  simp_rw [hcoord]
-  constructor
-  · intro h e
-    rw [h, real_inner_smul_left]
-    ring
-  · intro h
-    apply ext_inner_right (E := F) ℝ
-    intro e
-    rw [real_inner_smul_left]
-    apply mul_left_cancel₀ (Nat.cast_ne_zero.2 hm : (finrank ℝ E : ℝ) ≠ 0)
-    rw [h e]
-    ring
+  simpa only [real_inner_smul_left, mul_neg, neg_mul, mul_assoc] using
+    immersionMeanCurvatureVector_eq_iff_laplaceBeltrami_inner_eq hf hg hm (-c • f x)
 
 /-- An isometric immersion of positive dimension `m` into a Euclidean space satisfies
 `H = -c f` everywhere iff every linear coordinate of `f` satisfies
@@ -214,8 +240,8 @@ theorem forall_immersionMeanCurvatureVector_eq_neg_smul_iff_forall_laplaceBeltra
       -c • f x) ↔
       ∀ (e : F) (x : M), laplaceBeltrami I (fun y ↦ ⟪f y, e⟫_ℝ) x =
         -((finrank ℝ E : ℝ) * c) * ⟪f x, e⟫_ℝ := by
-  simp_rw [immersionMeanCurvatureVector_eq_neg_smul_iff_laplaceBeltrami_inner_eq_neg_mul
-    (hf _) hg hm]
-  exact forall_comm
+  simpa only [real_inner_smul_left, mul_neg, neg_mul, mul_assoc] using
+    forall_immersionMeanCurvatureVector_eq_iff_forall_laplaceBeltrami_inner_eq
+      hf hg hm (fun x ↦ -c • f x)
 
 end TauCeti
