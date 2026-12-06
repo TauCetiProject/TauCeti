@@ -15,7 +15,8 @@ invariance of the range of a group homomorphism under precomposition with a surj
 commutativity of the range as pairwise commutation of values, the compatibility of ranges and
 kernels with a commutative square, the range and kernel of the pointwise inverse of a homomorphism
 into a commutative group, the kernel of a pointwise product of homomorphisms, the kernel of a
-homomorphism into a product, and the homomorphism between the ranges of two homomorphisms out of the
+homomorphism into a product, the kernel of a homomorphism into `Multiplicative A` as an additive
+homomorphism, and the homomorphism between the ranges of two homomorphisms out of the
 same group when the first kernel lies in the second, an isomorphism when the kernels are equal (from
 the codomain of the first when it is surjective).
 
@@ -40,6 +41,8 @@ the codomain of the first when it is surjective).
 * `MonoidHom.ker_inf_ker_le_ker_mul`: the kernel of `f * g` contains the kernels' intersection.
 * `MonoidHom.ker_pi`: the kernel of `MonoidHom.pi f` is the intersection of the kernels of the
   `f i`.
+* `MonoidHom.ker_toAdditiveLeft`: the kernel of `f : G →* Multiplicative A` viewed as an additive
+  homomorphism is its kernel viewed as an additive subgroup.
 * `MonoidHom.rangeHom`: for `f : C →* N` and `g : C →* N'` with `f.ker ≤ g.ker`, the
   homomorphism `f.range →* g.range` sending `f c` to `g c`.
 * `MonoidHom.rangeEquivRange`: for `f.ker = g.ker`, the isomorphism `f.range ≃* g.range` sending
@@ -157,6 +160,14 @@ theorem ker_pi {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)] (f : �
     (MonoidHom.pi f).ker = ⨅ i, (f i).ker := by
   ext x
   simp [mem_ker, Subgroup.mem_iInf, funext_iff]
+
+/-- The kernel of `f : G →* Multiplicative A`, viewed as an additive homomorphism
+`Additive G →+ A`, is the kernel of `f` viewed as an additive subgroup. This is the
+`toAdditiveLeft` version of `MonoidHom.coe_toAdditive_ker`. -/
+@[simp]
+theorem ker_toAdditiveLeft {A : Type*} [AddZeroClass A] (f : G →* Multiplicative A) :
+    (MonoidHom.toAdditiveLeft f).ker = Subgroup.toAddSubgroup f.ker :=
+  rfl
 
 section rangeEquivRange
 
