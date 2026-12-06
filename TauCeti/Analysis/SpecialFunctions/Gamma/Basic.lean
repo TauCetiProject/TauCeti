@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Basic.Complex.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -54,8 +55,18 @@ the second limit is the asymptotic equivalence `(s)ₙ ∼ n^(s - 1) n! / Γ(s)`
 valid for every `s`, gives subexponential bounds for `(s)ₙ / n!` and, off the poles, its inverse.
 These bounds control the growth of hypergeometric coefficients.
 
+The Euler integral bounds `‖Γ(s)‖` by `Γ(Re s)` for `Re s > 0`; together with the reflection
+formula and the exponential sine bound, this gives
+`‖1 / Γ(z)‖ ≤ Γ(1 - Re z) e^{π |Im z|} / π` on `Re z < 1`.
+The latter estimate is adapted from the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Hypergeometric/Identities/CarlsonTools.lean`
+(`CarlsonTheorem.norm_recip_Gamma_le_of_lt_half`).
+
 ## Main results
 
+* `Complex.norm_Gamma_le_Gamma_re`: `‖Γ(s)‖ ≤ Γ(Re s)` for `Re s > 0`.
+* `Complex.norm_inv_Gamma_le_of_re_lt_one`: `‖1 / Γ(z)‖ ≤ Γ(1 - Re z) e^{π |Im z|} / π` for
+  `Re z < 1`.
 * `Complex.analyticAt_Gamma` — Gamma is analytic away from the nonpositive integers.
 * `Real.measurable_Gamma` — `Real.Gamma` is measurable.
 * `Real.continuous_inv_Gamma` — `s ↦ (Real.Gamma s)⁻¹` is continuous.
@@ -315,6 +326,36 @@ theorem tendsto_Gamma_natCast_add_div_Gamma_natCast_add_atTop {a b : ℝ} (hab :
 end Real
 
 namespace Complex
+
+open MeasureTheory Set in
+/-- On the right half-plane the complex Gamma function is bounded by the real Gamma function of
+the real part: `‖Γ(s)‖ ≤ Γ(Re s)`. -/
+theorem norm_Gamma_le_Gamma_re {s : ℂ} (hs : 0 < s.re) : ‖Gamma s‖ ≤ Real.Gamma s.re := by
+  rw [Gamma_eq_integral hs, Real.Gamma_eq_integral hs, GammaIntegral]
+  refine (norm_integral_le_integral_norm _).trans_eq (setIntegral_congr_fun measurableSet_Ioi
+    fun x (hx : 0 < x) ↦ ?_)
+  rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
+    norm_cpow_eq_rpow_re_of_pos hx, sub_re, one_re]
+
+open scoped Real in
+/-- The reciprocal Gamma function on the half-plane `Re z < 1`, by the reflection formula:
+`‖1 / Γ(z)‖ ≤ Γ(1 - Re z) e^{π |Im z|} / π`. -/
+theorem norm_inv_Gamma_le_of_re_lt_one {z : ℂ} (hz : z.re < 1) :
+    ‖(Gamma z)⁻¹‖ ≤ Real.Gamma (1 - z.re) * Real.exp (π * |z.im|) / π := by
+  have hre : 0 < (1 - z).re := by rw [sub_re, one_re]; linarith
+  have hrefl := Gamma_mul_sin_pi_mul (s := 1 - z) (fun n hn => by
+    have := congrArg re hn
+    simp only [neg_re, natCast_re] at this
+    linarith [Nat.cast_nonneg (α := ℝ) n])
+  rw [mul_sub, mul_one, sin_pi_sub] at hrefl
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  have hinv : (Gamma z)⁻¹ = Gamma (1 - z) * sin (π * z) / π := by
+    rw [hrefl, div_div_cancel_left₀ hπ, sub_sub_cancel]
+  rw [hinv, norm_div, norm_mul, norm_real, Real.norm_of_nonneg Real.pi_pos.le]
+  gcongr
+  · simpa using norm_Gamma_le_Gamma_re hre
+  · refine (norm_sin_le_exp_abs_im _).trans_eq ?_
+    simp [abs_mul, abs_of_pos Real.pi_pos]
 
 open scoped Real in
 /-- The complex half-integer value `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`, the complex form of

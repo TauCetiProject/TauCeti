@@ -24,7 +24,7 @@ Growth of `Γ(k + p)` and `1 / Γ(k + p)` along the integers `k`, for complex `p
   `Re(p + q - r - s) < -1`;
 * `Complex.norm_inv_Gamma_add_intCast_le`: comparison of the reciprocal Gamma function along
   integer translates, using `Complex.norm_inv_Gamma_add_natCast_mul_Gamma_le`;
-* `Complex.eventually_Gamma_add_neg_natCast_eq_zero`: sufficiently far negative translates of an
+* `Complex.eventually_Gamma_intCast_sub_natCast_eq_zero`: sufficiently far negative translates of an
   integer have vanishing Gamma value.
 
 The asymptotic argument is adapted from the lean-DLMF project
@@ -136,14 +136,12 @@ theorem norm_inv_Gamma_add_intCast_le {s : ℂ} {x : ℝ} {N n : ℤ} (hx : 0 < 
   rw [← le_div_iff₀ hpos] at hG
   rwa [mul_div_assoc] at hG
 
-/-- If `z` is an integer, then `Γ(z - (k + N))` vanishes for all sufficiently large `k`. -/
-theorem eventually_Gamma_add_neg_natCast_eq_zero {N : ℕ} {z : ℂ}
-    (hz : ∃ j : ℤ, z = j) :
-    ∀ᶠ k : ℕ in atTop, Gamma (z + (-((k + N : ℕ) : ℤ) : ℤ)) = 0 := by
-  obtain ⟨j, rfl⟩ := hz
+/-- The Gamma function vanishes at sufficiently far negative natural translates of an integer. -/
+theorem eventually_Gamma_intCast_sub_natCast_eq_zero (j : ℤ) :
+    ∀ᶠ k : ℕ in atTop, Gamma ((j : ℂ) - k) = 0 := by
   filter_upwards [eventually_ge_atTop j.toNat] with k hk
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, j + -((k + N : ℕ) : ℤ) = -(m : ℤ) :=
-    ⟨(k + N - j).toNat, by omega⟩
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, j - (k : ℤ) = -(m : ℤ) :=
+    ⟨(k - j).toNat, by omega⟩
   exact (Gamma_eq_zero_iff _).2 ⟨m, by exact_mod_cast hm⟩
 
 end Complex

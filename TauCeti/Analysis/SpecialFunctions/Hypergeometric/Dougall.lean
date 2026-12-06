@@ -199,9 +199,10 @@ private theorem summable_norm_mul_invGammaWeight_neg_natCast {x₁ : ℝ}
   by_cases hab : (∃ j : ℤ, a = j) ∨ ∃ j : ℤ, b = j
   · refine summable_zero.congr_cofinite ?_
     rw [Nat.cofinite_eq_atTop]
-    rcases hab with h | h <;>
-      filter_upwards [eventually_Gamma_add_neg_natCast_eq_zero (N := N) h] with k hk <;>
-        rw [hk] <;> simp
+    rcases hab with ⟨j, rfl⟩ | ⟨j, rfl⟩ <;>
+      filter_upwards [(tendsto_add_atTop_nat N).eventually
+        (eventually_Gamma_intCast_sub_natCast_eq_zero j)] with k hk <;>
+        simp only [Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg, hk] <;> simp
   obtain ⟨ha, hb⟩ : a ∈ integerComplement ∧ b ∈ integerComplement := by
     simpa [mem_integerComplement_iff, not_or, eq_comm] using hab
   have hq := ((summable_nat_add_iff N).2 (summable_norm_Gamma_quotient_natCast_add
