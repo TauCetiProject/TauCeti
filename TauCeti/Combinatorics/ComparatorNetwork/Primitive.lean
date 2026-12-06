@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Combinatorics.ComparatorNetwork.Basic
 public import TauCeti.Data.Finset.Inversions
-import Mathlib.Data.Fintype.Fin
 import Mathlib.Order.SuccPred.Nat
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PrefixCount
 
 /-!
 # Primitive comparator networks and their exchanges
@@ -182,44 +181,8 @@ private def onesBelow (x : Fin n → Bool) (j : ℕ) : ℕ :=
 /-- Passing the wire `k` adds its value to the number of ones. -/
 private theorem onesBelow_succ (x : Fin n → Bool) (k : Fin n) :
     onesBelow x (k + 1) = onesBelow x k + (x k).toNat := by
-  have h : onesBelow x (k + 1) = #{s ∈ ({l | x l = true} : Finset (Fin n)) | s.castSucc < k.succ} :=
-    by simp only [onesBelow, Fin.lt_def, Fin.val_castSucc, Fin.val_succ]
-  have h' : onesBelow x k = #{s ∈ ({l | x l = true} : Finset (Fin n)) | s.castSucc < k.castSucc} :=
-    by simp only [onesBelow, Fin.lt_def, Fin.val_castSucc]
-  rw [h, h', card_filter_castSucc_lt_succ]
+  rw [onesBelow, onesBelow, card_filter_val_lt_add_one]
   cases hk : x k <;> simp [hk]
-
-/-- The number of ones below a wire grows with the wire. -/
-private theorem onesBelow_mono (x : Fin n → Bool) {j j' : ℕ} (h : j ≤ j') :
-    onesBelow x j ≤ onesBelow x j' :=
-  card_le_card fun l hl => by
-    simp only [mem_filter, mem_univ, true_and] at hl ⊢
-    exact ⟨hl.1, hl.2.trans_le h⟩
-
-/-- From the wire `j` to the wire `m` the number of ones grows by at most `m - j`. -/
-private theorem onesBelow_le_add (x : Fin n → Bool) {j m : ℕ} (hjm : j ≤ m) (hm : m ≤ n) :
-    onesBelow x m ≤ onesBelow x j + (m - j) := by
-  induction m, hjm using Nat.le_induction with
-  | base => simp
-  | succ m hjm ih =>
-    have := onesBelow_succ x ⟨m, hm⟩
-    have := Bool.toNat_le (x ⟨m, hm⟩)
-    have := ih (by omega)
-    simp only at *
-    omega
-
-/-- An input with ones on all wires from `j` on gains a one at each wire from `j` to `m`. -/
-private theorem onesBelow_eq_add_of_forall_le (x : Fin n → Bool) {j m : ℕ} (hjm : j ≤ m)
-    (hm : m ≤ n) (hx : ∀ l : Fin n, j ≤ l → x l = true) :
-    onesBelow x m = onesBelow x j + (m - j) := by
-  induction m, hjm using Nat.le_induction with
-  | base => simp
-  | succ m hjm ih =>
-    have := onesBelow_succ x ⟨m, hm⟩
-    rw [hx ⟨m, hm⟩ hjm, Bool.toNat_true] at this
-    have := ih (by omega)
-    simp only at *
-    omega
 
 /-- A comparator `(i, i')` with `i ⋖ i'` keeps the number of ones below every `j ≠ i'`. -/
 private theorem onesBelow_comparator_of_ne {i i' : Fin n} (hi : i ⋖ i') (x : Fin n → Bool)
@@ -273,42 +236,17 @@ private theorem IsPrimitive.onesBelow_apply_le {c : ComparatorNetwork n} (hc : c
     rw [apply_cons, apply_cons]
     exact ih hc (onesBelow_comparator_le hp h)
 
+/-- Below the wire `n`, the number of ones is the number of all ones. -/
+private theorem onesBelow_self (x : Fin n → Bool) :
+    onesBelow x n = #({k | x k = true} : Finset (Fin n)) :=
+  congrArg card (filter_true_of_mem fun s _ => s.isLt)
+
 /-- A network keeps the number of ones, since it permutes its input. -/
 private theorem onesBelow_apply (c : ComparatorNetwork n) (x : Fin n → Bool) :
     onesBelow (c.apply x) n = onesBelow x n := by
   obtain ⟨π, hπ⟩ := c.exists_perm_apply x
   rw [hπ]
   exact card_equiv π fun l => by simp
-
-/-- An input of zeros and ones is monotone if it has as many ones as a monotone input and, below
-every wire, at most as many. -/
-private theorem monotone_of_onesBelow_le {y z : Fin n → Bool} (hz : Monotone z)
-    (h : ∀ j, onesBelow y j ≤ onesBelow z j) (hn : onesBelow z n ≤ onesBelow y n) :
-    Monotone y := by
-  intro a b hab
-  refine Bool.le_iff_imp.2 fun ha => ?_
-  by_contra hb
-  rw [Bool.not_eq_true] at hb
-  have hab' : a < b := lt_of_le_of_ne hab (by rintro rfl; simp [ha] at hb)
-  cases hzb : z b
-  · -- `z` has no one up to the wire `b`, while `y` has one on the wire `a`.
-    have hz0 : onesBelow z (b + 1) = 0 := card_eq_zero.2 <| filter_eq_empty_iff.2 fun l hl hlb => by
-      have := Bool.le_iff_imp.1 (hz (show l ≤ b from Fin.le_iff_val_le_val.2 (by omega)))
-        (mem_filter.1 hl).2
-      simp [hzb] at this
-    have hya := onesBelow_succ y a
-    have := onesBelow_mono y (show (a : ℕ) + 1 ≤ b + 1 by omega)
-    have := h (b + 1)
-    simp only [ha, Bool.toNat_true] at hya
-    omega
-  · -- `z` has ones on all wires from `b` on, while `y` has a zero on the wire `b`.
-    have hzn := onesBelow_eq_add_of_forall_le z (le_of_lt b.isLt) le_rfl
-      fun l hl => Bool.le_iff_imp.1 (hz (Fin.le_iff_val_le_val.2 hl)) hzb
-    have hyn := onesBelow_le_add y (show (b : ℕ) + 1 ≤ n from b.isLt) le_rfl
-    have hyb := onesBelow_succ y b
-    have := h b
-    simp only [hb, Bool.toNat_false] at hyb
-    omega
 
 namespace IsPrimitive
 
@@ -333,7 +271,7 @@ theorem sorts_iff_monotone_apply_rev {c : ComparatorNetwork n} (hc : c.IsPrimiti
     simp only [mem_filter, mem_univ, true_and, Function.comp_apply, Fin.val_rev, f,
       decide_eq_true_eq]
     omega
-  refine monotone_of_onesBelow_le (z := c.apply (f ∘ Fin.rev)) ?_
+  refine Fin.monotone_of_card_filter_val_lt_le (z := c.apply (f ∘ Fin.rev)) ?_
     (hc.onesBelow_apply_le fun j => ?_) ?_
   · rw [apply_comp_of_monotone hf]
     exact hf.comp h
@@ -343,7 +281,7 @@ theorem sorts_iff_monotone_apply_rev {c : ComparatorNetwork n} (hc : c.IsPrimiti
       simp only [mem_filter, mem_univ, true_and] at hi ⊢
       exact ⟨hi.1, i.isLt⟩
     omega
-  · rw [onesBelow_apply, onesBelow_apply, hr]
+  · rw [← onesBelow_self, ← onesBelow_self, onesBelow_apply, onesBelow_apply, hr]
     omega
 
 end IsPrimitive
