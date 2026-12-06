@@ -14,6 +14,7 @@ import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Transvection.Basic
+import TauCeti.Data.ZMod.Two
 import TauCeti.GroupTheory.Coxeter.Graph
 import TauCeti.GroupTheory.GroupExtension.Splitting
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
@@ -263,16 +264,18 @@ private theorem polarQuotientBilin_mem_iff_of_adj {i j : Fin 10}
     (hij : reyeDiagram.graph.Adj i j) :
     polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) ∈ S ↔
       polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single j 1)) ∈ S := by
-  -- Adjacent nodes have Gram entry `-1`, which is `1` modulo two.
-  have hgram : ∀ a b : Fin 10, a ≠ b → reyeDiagram a b ≠ 2 →
-      Int.castRingHom (ZMod 2) (reyeDiagram.integralGramMatrix a b) = 1 := by
-    simp only [CoxeterMatrix.integralGramMatrix_apply, reyeDiagram_apply]
-    decide
+  -- Adjacent nodes have Coxeter entry `3`, hence Gram entry `-1`, which is `1` modulo two.
+  have h3 : reyeDiagram i j = 3 := by
+    obtain ⟨hne, h2⟩ := reyeDiagram.graph_adj.mp hij
+    simp only [reyeDiagram_apply, hne, ite_false] at h2 ⊢
+    split_ifs at h2 ⊢
+    · rfl
+    · exact absurd rfl h2
   have h : polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1))
       (Submodule.Quotient.mk (Pi.single j 1)) = 1 := by
-    obtain ⟨hne, h2⟩ := reyeDiagram.graph_adj.mp hij
-    rw [polarQuotientBilin_mk, polar_reyeQuadratic_single_single]
-    exact hgram i j hne h2
+    rw [polarQuotientBilin_mk, polar_reyeQuadratic_single_single,
+      reyeDiagram.integralGramMatrix_of_eq_three h3, map_neg, map_one]
+    decide
   exact ⟨fun hi ↦ polarQuotientBilin_mem_of_apply_eq_one hS hi h,
     fun hj ↦ polarQuotientBilin_mem_of_apply_eq_one hS hj (by rwa [polarQuotientBilin_comm])⟩
 
@@ -285,8 +288,7 @@ theorem eq_top_of_comp_reyeSymplecticAction_simple_mem (hne : S ≠ ⊥) : S = �
   obtain ⟨i₀, hi₀⟩ : ∃ i : Fin 10, ℓ (Submodule.Quotient.mk (Pi.single i 1)) = 1 := by
     by_contra! h
     refine hℓ0 (Submodule.linearMap_qext _ ((Pi.basisFun (ZMod 2) (Fin 10)).ext fun i ↦ ?_))
-    have hz : ∀ a : ZMod 2, a ≠ 1 → a = 0 := by decide
-    simpa using hz _ (h i)
+    simpa using (ZMod.eq_zero_or_eq_one _).resolve_right (h i)
   -- Propagate along the T246 diagram, which is connected, to obtain every `b([eᵢ], ·)`.
   have hreach (i : Fin 10) : reyeDiagram.graph.Reachable i 8 := by
     revert i
