@@ -49,7 +49,8 @@ themselves.
   (`TauCeti.ungradedBimoduleComp_self_zero_left`). In particular, forgetting the left action,
   the box tensor product of the underlying right module with a type `D` structure over `A` is
   available through `TauCeti.TypeDStructure.typeABoxDifferential`; the box tensor product of the
-  bimodule itself, with its residual left action, is not constructed here.
+  bimodule itself, with its residual left action, is in
+  `TauCeti.LowDimTopology.Bordered.TypeAA.BoxTypeD`.
 * **Differential bimodules.** A `(B, A)`-bimodule `M` with a square-zero map `dM` satisfying the
   Leibniz rules `dM (b • m) = b • dM m + dB b • m` and `dM (m • a) = dM m • a + m • dA a` is an
   `A∞` bimodule over a ring of characteristic two, with `m_{0,1,0} = dM`, `m_{1,1,0}` and
@@ -93,6 +94,12 @@ themselves.
   `A∞` bimodule.
 * `TauCeti.IsUngradedDGAlgebra.toUngradedAInfinityBimodule`: a differential algebra as an `A∞`
   bimodule over itself.
+
+## Main results
+
+* `TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.act_zero_one_act_zero` and
+  `TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.act_zero_one_act`: the action of a unit
+  cycle on the output of an operation of a strictly unital bimodule.
 
 ## References
 
@@ -257,6 +264,14 @@ theorem act_zero_zero_act_zero_zero (b b' : Fin 0 → B) (a a' : Fin 0 → A) (m
     ← Mm.toRightModule_act]
   exact Mm.toRightModule.act_zero_act_zero a a' m
 
+/-- Operations with equal numbers of left and of right inputs, and equal inputs, agree. -/
+theorem act_congr {i i' j j' : ℕ} (hi : i = i') (hj : j = j') {b : Fin i → B} {b' : Fin i' → B}
+    {a : Fin j → A} {a' : Fin j' → A} (hb : ∀ l, b l = b' (Fin.cast hi l))
+    (ha : ∀ l, a l = a' (Fin.cast hj l)) : Mm.act i j b a = Mm.act i' j' b' a' := by
+  subst hi hj
+  rw [funext hb, funext ha]
+  rfl
+
 /-! ### Strict units -/
 
 section StrictUnit
@@ -307,10 +322,8 @@ theorem IsStrictlyUnital.toRightModule (hMm : Mm.IsStrictlyUnital ιB ιA) :
 private theorem act_apply_congr {i i' j j' : ℕ} (hi : i = i') (hj : j = j') {b : Fin i → B}
     {b' : Fin i' → B} {a : Fin j → A} {a' : Fin j' → A} (hb : ∀ l, b l = b' (Fin.cast hi l))
     (ha : ∀ l, a l = a' (Fin.cast hj l)) {m m' : M} (hm : m = m') :
-    Mm.act i j b a m = Mm.act i' j' b' a' m' := by
-  subst hi hj hm
-  simp only [Fin.cast_eq_self] at hb ha
-  rw [funext hb, funext ha]
+    Mm.act i j b a m = Mm.act i' j' b' a' m' :=
+  hm ▸ DFunLike.congr_fun (Mm.act_congr hi hj hb ha) m
 
 /-- The differential terms in the left inputs of a relation vanish when one of the right inputs is
 a unit: each of them has the unit among at least two algebra inputs. -/
