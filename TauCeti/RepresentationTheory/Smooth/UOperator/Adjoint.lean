@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
 /-!
@@ -24,6 +25,8 @@ Since the averaging projector `e_C` is self-adjoint for `B`
   for all `x, y ∈ V`.
 * `Representation.apply_uOperator_apply_eq_apply_uOperator_inv_of_mem_invariants`:
   `B (U_t x) y = B x (U_{t⁻¹} y)` for all `x, y ∈ V^C`.
+* `Representation.dualMap_invariantsUOperator_mem_map_domRestrict₁₂`:
+  the dual of `U_g` preserves the image of `W ∩ V^C` under `B`.
 
 ## References
 
@@ -67,5 +70,27 @@ theorem apply_uOperator_apply_eq_apply_uOperator_inv_of_mem_invariants (B : V �
   simp only [LinearMap.flip_apply, LinearMap.comp_apply] at h1 hsa
   rw [h1, smoothAverage_apply_of_mem_invariants (ρ.comp C.subtype) hC hy, uOperator_apply,
     hsa, smoothAverage_apply_of_mem_invariants (ρ.comp C.subtype) hC hx]
+
+/-- The dual of `U_g` preserves the image of `W ∩ V^C` under a `ρ`-invariant sesquilinear form
+`B`, because the adjoint of `U_g` on `V^C` is `U_{g⁻¹}`. -/
+theorem dualMap_invariantsUOperator_mem_map_domRestrict₁₂
+    {ρ : Representation A G V} [IsSmooth ρ] {C : Subgroup G} [CompactSpace C]
+    {hC : TauCeti.HasUnitProOrder A C}
+    {W : Subrepresentation ρ} {B : V →ₗ⋆[A] V →ₗ[A] A}
+    (hB_inv : ∀ g x y, B (ρ g x) (ρ g y) = B x y) (g : G)
+    {φ : Module.Dual A (invariants (ρ.comp C.subtype))}
+    (hφ : φ ∈ (W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype))).map
+      (B.domRestrict₁₂ (invariants (ρ.comp C.subtype)) (invariants (ρ.comp C.subtype)))) :
+    (ρ.invariantsUOperator C hC g).dualMap φ ∈
+      (W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype))).map
+        (B.domRestrict₁₂ (invariants (ρ.comp C.subtype)) (invariants (ρ.comp C.subtype))) := by
+  obtain ⟨w, hw, rfl⟩ := hφ
+  refine ⟨ρ.invariantsUOperator C hC g⁻¹ w,
+    ρ.invariantsUOperator_apply_mem_submoduleOf C hC W g⁻¹ hw, ?_⟩
+  ext z
+  simp only [LinearMap.domRestrict₁₂_apply, LinearMap.dualMap_apply]
+  simpa [coe_invariantsUOperator_apply] using
+    ρ.apply_uOperator_apply_eq_apply_uOperator_inv_of_mem_invariants C hC B hB_inv
+      g⁻¹ w.property z.property
 
 end Representation
