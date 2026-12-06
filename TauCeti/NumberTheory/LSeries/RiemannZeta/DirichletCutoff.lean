@@ -27,7 +27,7 @@ bound the remainder. The estimate includes a zero imaginary part and coincident 
 
 ## Main results
 
-* `TauCeti.dirichletCutoffCorrection`: the contribution at a single endpoint.
+* `TauCeti.dirichletCutoffCorrection`: the cosecant boundary correction at a single endpoint.
 * `TauCeti.dirichletCutoffErrorConstant`: the constant in the finite cutoff remainder bound.
 * `TauCeti.hasSum_cutoffFourier_pair_with_error`: the paired Fourier series and its error bound.
 * `TauCeti.norm_dirichletSum_sub_cutoffIntegral_le`: the finite Dirichlet-sum estimate with
@@ -61,8 +61,9 @@ private def squaredCutoffSum (t : ℝ) : ℝ :=
 private def cubicCutoffBound (t : ℝ) : ℝ :=
   1 / (1 - |t|) ^ 3 + (2 * (riemannZeta 3).re - 1)
 
-/-- The nonzero-mode contribution at the lower cutoff `x`. The contribution at the upper cutoff
-has the opposite sign. The expression is zero when `s.im = 0`. -/
+/-- The cosecant boundary correction from the nonzero Fourier modes at the lower cutoff `x`.
+The correction at the upper cutoff has the opposite sign. The expression is zero when
+`s.im = 0`. -/
 def dirichletCutoffCorrection (s : ℂ) (x : ℝ) : ℂ :=
   let t : ℂ := ((s.im / (2 * Real.pi) / x : ℝ) : ℂ)
   (x : ℂ) ^ (-s) / (2 * I) * (1 / sin ((Real.pi : ℂ) * t) - 1 / ((Real.pi : ℂ) * t))
@@ -105,7 +106,8 @@ private theorem cutoffErrorConstant_eq (σ t : ℝ) :
       dirichletCutoffErrorConstant σ t := by
   by_cases h0 : t = 0
   · subst t
-    simp [squaredCutoffSum]
+    rw [squaredCutoffSum, ite_eq_left rfl]
+    simp only [abs_zero, zero_mul, add_zero, dirichletCutoffErrorConstant_zero]
     field_simp [Real.pi_ne_zero]
     ring
   simp only [squaredCutoffSum, cubicCutoffBound, dirichletCutoffErrorConstant_def, ite_eq_right h0]

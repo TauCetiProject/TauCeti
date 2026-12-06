@@ -296,7 +296,7 @@ theorem hasSum_one_div_sub_sq_add_one_div_add_sq_real {t : ℝ}
     convert h.add h using 1
     · funext n
       simp
-    · simp
+    · rw [ite_eq_left rfl]
       ring
   · have hc := hasSum_one_div_sub_sq_add_one_div_add_sq (ht.resolve_left h0)
     have he (n : ℕ) : ((t : ℂ) - (n + 1)) ^ 2 = (((n : ℂ) + 1) - (t : ℂ)) ^ 2 := by
