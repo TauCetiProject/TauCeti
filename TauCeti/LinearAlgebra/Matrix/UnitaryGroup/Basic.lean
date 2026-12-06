@@ -30,7 +30,8 @@ unitarity along a possibly rectangular matrix whose conjugate transpose is a two
 unitary matrices.
 
 `Matrix.UnitaryGroup.detUnitary` is the determinant of a unitary matrix, as a monoid morphism
-to the unitary scalars.
+to the unitary scalars, and `Matrix.det_toUnits_zpow_mul_star` gives
+`(det u ^ e) * star (det u ^ e) = 1` for every integer `e`.
 
 `Matrix.diagonal_update_one_mem_unitary_iff` says that a diagonal matrix with all diagonal entries
 `1` except one is unitary exactly when that entry is. Multiplying one column `j` of a unitary
@@ -284,5 +285,22 @@ theorem conjStarAlgAut_diagonal_eq_conjStarAlgAut_iff {d : ι → R} (hd : Funct
   exact (Unitary.conjStarAlgAut ℕ (Matrix ι ι R) (star V)).injective.eq_iff.symm
 
 end DiagonalStabilizer
+
+/-- For a unitary matrix `u` over a commutative star ring `R` and any integer `e`,
+`det(u)^e * star (det(u)^e) = 1`. -/
+theorem det_toUnits_zpow_mul_star {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [StarRing R] (u : unitaryGroup n R) (e : ℤ) :
+    ((GeneralLinearGroup.det (Unitary.toUnits u) ^ e : Rˣ) : R) *
+      star ((GeneralLinearGroup.det (Unitary.toUnits u) ^ e : Rˣ) : R) = 1 := by
+  have hinv : star (GeneralLinearGroup.det (Unitary.toUnits u)) =
+      (GeneralLinearGroup.det (Unitary.toUnits u))⁻¹ := by
+    rw [eq_inv_iff_mul_eq_one]
+    ext
+    simpa only [Units.val_mul, Units.coe_star, GeneralLinearGroup.val_det_apply,
+      Unitary.val_toUnits_apply, Units.val_one] using (Matrix.det_of_mem_unitary u.property).1
+  have hz : GeneralLinearGroup.det (Unitary.toUnits u) ^ e *
+      star (GeneralLinearGroup.det (Unitary.toUnits u) ^ e) = 1 := by
+    rw [star_zpow, hinv, _root_.inv_zpow, mul_inv_cancel]
+  exact congrArg Units.val hz
 
 end Matrix

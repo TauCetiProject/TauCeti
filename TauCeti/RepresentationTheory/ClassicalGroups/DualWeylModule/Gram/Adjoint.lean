@@ -6,43 +6,34 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.UnitaryGroup
-public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryCongruence
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # Hermitian adjointness and unitary invariance of the Weyl Gram matrix
 
 Over any commutative star ring `R`, combining `TauCeti.DualWeylModule.conjTranspose_schurMatrix`
 with contravariance (`TauCeti.DualWeylModule.gramMatrix_mul_schurMatrix`) gives the Hermitian
-adjoint identity `S_μ(w)ᴴ * G' * S_μ(z) = G * S_μ(wᴴ * z)`, and with `d` full columns split off
-by `TauCeti.BoundedSSYT.fullColumnsEquiv` it yields the determinant factor `det (wᴴ * z) ^ d`.
+adjoint identity `S_μ(w)ᴴ * G' * S_μ(z) = G * S_μ(wᴴ * z)`, and with `d` full columns split
+off by `TauCeti.BoundedSSYT.fullColumnsEquiv` it yields the determinant factor `det (wᴴ * z) ^ d`.
 Taking `Matrix.kroneckerPi` extends this to a finite family of places.
 
 Specializing to unitary matrices shows that `schurMatrix μ u` and `schurRep μ e u` preserve the
-Hermitian Gram form `star v ⬝ᵥ (G *ᵥ w)`. Over a CM field `E` with complex conjugation
-`NumberField.IsCMField.complexConj E`, every ring homomorphism `E →+* ℂ` sends unitary matrices
-into `Matrix.unitaryGroup (Fin N) ℂ` (`NumberField.IsCMField.map_mem_unitaryGroup`), so their
-actions on `ℂ^{B(κ)}` remain isometric even after applying an arbitrary ring endomorphism of `ℂ`
-to the coordinates.
+Hermitian Gram form `star v ⬝ᵥ (G *ᵥ w)`.
 
 ## Main results
 
 * `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix_mul` and
-  `TauCeti.DualWeylModule.submatrix_conjTranspose_schurMatrix_mul_gramMatrix_mul`: Hermitian
+  `TauCeti.DualWeylModule.conjTranspose_submatrix_schurMatrix_mul_gramMatrix_mul`: Hermitian
   adjointness of rectangular Schur matrices for `gramMatrix`, without and with `d` full columns.
-* `TauCeti.DualWeylModule.kroneckerPi_conjTranspose_schurMatrix_mul_gramMatrix_mul`: multi-place
-  Hermitian adjointness via `Matrix.kroneckerPi`.
+* `TauCeti.DualWeylModule.conjTranspose_kroneckerPi_submatrix_schurMatrix_mul_gramMatrix_mul`:
+  multi-place Hermitian adjointness via `Matrix.kroneckerPi`.
 * `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup` and
-  `TauCeti.DualWeylModule.conjTranspose_schurRep_mul_gramMatrix_mul_of_mem_unitaryGroup`: unitary
-  invariance of `gramMatrix` under `schurMatrix` and `schurRep`.
+  `TauCeti.DualWeylModule.conjTranspose_schurRep_mul_gramMatrix_mul`: unitary invariance of
+  `gramMatrix` under `schurMatrix` and `schurRep`.
 * `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep`: multi-place
   invariance of the Hermitian Gram pairing under `schurRep` of unitary matrices.
-* `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep_of_isCMField` and
-  `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_comp_schurRep_of_isCMField`:
-  embeddings of unitary matrices over a CM field into `ℂ` and arbitrary ring endomorphisms of `ℂ`
-  preserve the Hermitian Gram pairing.
 
 ## References
 
@@ -54,17 +45,16 @@ to the coordinates.
 
 ## Provenance
 
-The Hermitian adjoint identity, unitary invariance, and CM-field coordinate-endomorphism invariance
-follow `New.GL.schur_conjTranspose_weylGram_schur`, `New.gramForm_conjWeylRep`,
-`New.map_weightRep`, and `New.gramForm_map_weightRep` in `src/Lib/GLn/SchurModule/SchurNorm.lean`
-of [grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic PBC) at
-revision `72fead1`, generalized here to arbitrary commutative star rings and formulated in the
-semistandard-tableau basis.
+The Hermitian adjoint identity and unitary invariance follow
+`New.GL.schur_conjTranspose_weylGram_schur` and `New.gramForm_conjWeylRep` in
+`src/Lib/GLn/SchurModule/SchurNorm.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
+(Apache 2.0, Copyright 2026 Anthropic PBC) at revision `72fead1`, generalized here to arbitrary
+commutative star rings and formulated in the semistandard-tableau basis.
 -/
 
 public section
 
-open Matrix NumberField
+open Matrix
 
 namespace TauCeti.DualWeylModule
 
@@ -79,13 +69,14 @@ theorem conjTranspose_schurMatrix_mul_gramMatrix_mul (w z : Matrix (Fin N') (Fin
       gramMatrix R N μ * schurMatrix μ (wᴴ * z) := by
   have hw : (wᴴ)ᵀ = w.map star := by
     rw [Matrix.conjTranspose, Matrix.transpose_map, Matrix.transpose_transpose]
-  rw [conjTranspose_schurMatrix, ← hw, ← gramMatrix_mul_schurMatrix (g := wᴴ), Matrix.mul_assoc,
-    ← schurMatrix_mul]
+  rw [conjTranspose_schurMatrix, ← hw, ← gramMatrix_mul_schurMatrix (g := wᴴ),
+    Matrix.mul_assoc, ← schurMatrix_mul]
 
 /-- **Hermitian adjoint formula with full columns split off:** if `ν` is `μ` with `d` columns of
 full height `N` prepended and `e := BoundedSSYT.fullColumnsEquiv hμ hν h`, then
-`S_ν(w)ᴴ * G' * S_ν(z) = det (wᴴ * z) ^ d • (G * S_μ(wᴴ * z))` on the `μ`-indexed columns. -/
-theorem submatrix_conjTranspose_schurMatrix_mul_gramMatrix_mul
+`S_ν(w)ᴴ * G' * S_ν(z) = det (wᴴ * z) ^ d • (G * S_μ(wᴴ * z))` on the `μ`-indexed
+columns. -/
+theorem conjTranspose_submatrix_schurMatrix_mul_gramMatrix_mul
     {ν : YoungDiagram} {d : ℕ} (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0 ≤ N)
     (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) (w z : Matrix (Fin N') (Fin N) R) :
     ((schurMatrix ν w).submatrix id (BoundedSSYT.fullColumnsEquiv hμ hν h).symm)ᴴ *
@@ -100,11 +91,9 @@ theorem submatrix_conjTranspose_schurMatrix_mul_gramMatrix_mul
       ← Matrix.submatrix_mul_equiv (e₂ := Equiv.refl _),
       ← Matrix.submatrix_mul_equiv (e₂ := Equiv.refl _)]
     simp [Matrix.mul_assoc]
-  have hmul : (gramMatrix R N μ).submatrix e e * (schurMatrix μ (wᴴ * z)).submatrix e e =
-      (gramMatrix R N μ * schurMatrix μ (wᴴ * z)).submatrix e e :=
-    Matrix.submatrix_mul_equiv (gramMatrix R N μ) (schurMatrix μ (wᴴ * z)) e e e
   rw [hsub, conjTranspose_schurMatrix_mul_gramMatrix_mul, gramMatrix_eq_submatrix hμ hν h,
-    schurMatrix_eq_det_pow_smul_submatrix hμ hν h, Matrix.mul_smul, hmul]
+    schurMatrix_eq_det_pow_smul_submatrix hμ hν h, Matrix.mul_smul,
+    Matrix.submatrix_mul_equiv _ _ _ e]
   ext i j
   simp [e]
 
@@ -119,27 +108,15 @@ theorem conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup
 
 /-- **Unitary invariance of `gramMatrix` under `schurRep`:** for every integer twist `e` and every
 unitary matrix `u` over a commutative star ring `R`, `ρ_{μ, e}(u)ᴴ * G * ρ_{μ, e}(u) = G`. -/
-theorem conjTranspose_schurRep_mul_gramMatrix_mul_of_mem_unitaryGroup
+theorem conjTranspose_schurRep_mul_gramMatrix_mul
     [DecidableEq (BoundedSSYT N μ)] (e : ℤ) (u : unitaryGroup (Fin N) R) :
     (schurRep μ e (Unitary.toUnits u) : Matrix _ _ R)ᴴ * gramMatrix R N μ *
         (schurRep μ e (Unitary.toUnits u) : Matrix _ _ R) =
       gramMatrix R N μ := by
-  rw [coe_schurRep_apply, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul,
-    Matrix.smul_mul, smul_smul, Unitary.val_toUnits_apply,
-    conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup u.property]
-  have hinv : star (GeneralLinearGroup.det (Unitary.toUnits u)) =
-      (GeneralLinearGroup.det (Unitary.toUnits u))⁻¹ := by
-    rw [eq_inv_iff_mul_eq_one]
-    ext
-    simpa only [Units.val_mul, Units.coe_star, GeneralLinearGroup.val_det_apply,
-      Unitary.val_toUnits_apply, Units.val_one] using (Matrix.det_of_mem_unitary u.property).1
-  have hpow : ((GeneralLinearGroup.det (Unitary.toUnits u) ^ e : Rˣ) : R) *
-      star ((GeneralLinearGroup.det (Unitary.toUnits u) ^ e : Rˣ) : R) = 1 := by
-    have hz : GeneralLinearGroup.det (Unitary.toUnits u) ^ e *
-        star (GeneralLinearGroup.det (Unitary.toUnits u) ^ e) = 1 := by
-      rw [star_zpow, hinv, _root_.inv_zpow, mul_inv_cancel]
-    exact congrArg Units.val hz
-  rw [hpow, one_smul]
+  simp only [coe_schurRep_apply, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul,
+    smul_smul, Unitary.val_toUnits_apply,
+    conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup u.property,
+    Matrix.det_toUnits_zpow_mul_star, one_smul]
 
 end SinglePlace
 
@@ -150,7 +127,7 @@ variable {R : Type*} [CommRing R] [StarRing R] {Φ : Type*} [Fintype Φ] [Decida
 /-- **Multi-place Hermitian adjoint formula:** for families of rectangular matrices `w τ, z τ` and
 diagrams `ν τ` obtained by prepending `d τ` full columns of height `N τ` to `μ τ`,
 `S(w)ᴴ * G' * S(z) = (∏ τ, det (w τᴴ * z τ) ^ d τ) • (G * S(wᴴ * z))`. -/
-theorem kroneckerPi_conjTranspose_schurMatrix_mul_gramMatrix_mul
+theorem conjTranspose_kroneckerPi_submatrix_schurMatrix_mul_gramMatrix_mul
     {N N' : Φ → ℕ} {μ ν : Φ → YoungDiagram} {d : Φ → ℕ}
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
     (h : ∀ τ i, i < N τ → (ν τ).rowLen i = (μ τ).rowLen i + d τ)
@@ -166,7 +143,8 @@ theorem kroneckerPi_conjTranspose_schurMatrix_mul_gramMatrix_mul
   rw [conjTranspose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul, ← kroneckerPi_mul,
     ← kroneckerPi_smul]
   congr 1; funext τ
-  exact submatrix_conjTranspose_schurMatrix_mul_gramMatrix_mul (hμ τ) (hν τ) (h τ) (w τ) (z τ)
+  exact conjTranspose_submatrix_schurMatrix_mul_gramMatrix_mul
+    (hμ τ) (hν τ) (h τ) (w τ) (z τ)
 
 /-- **Multi-place unitary invariance of the Hermitian Gram pairing:** for every family of unitary
 matrices `u τ` over a commutative star ring `R` and twists `e τ : ℤ`, the product action
@@ -175,72 +153,18 @@ theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep
     {N : Φ → ℕ} {μ : Φ → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
     (e : Φ → ℤ) (u : ∀ τ, unitaryGroup (Fin (N τ)) R)
     (v w : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
-    let ρ := kroneckerPi (fun τ ↦ (schurRep (μ τ) (e τ) (Unitary.toUnits (u τ)) : Matrix _ _ R))
+    let ρ := kroneckerPi fun τ ↦
+      (schurRep (μ τ) (e τ) (Unitary.toUnits (u τ)) : Matrix _ _ R)
     let G := kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ))
     star (ρ *ᵥ v) ⬝ᵥ (G *ᵥ (ρ *ᵥ w)) = star v ⬝ᵥ (G *ᵥ w) := by
   intro ρ G
   have hinv : ρᴴ * G * ρ = G := by
     simp only [ρ, G, conjTranspose_kroneckerPi, ← kroneckerPi_mul]
     congr 1; funext τ
-    exact conjTranspose_schurRep_mul_gramMatrix_mul_of_mem_unitaryGroup (e τ) (u τ)
+    exact conjTranspose_schurRep_mul_gramMatrix_mul (e τ) (u τ)
   rw [Matrix.star_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul, Matrix.dotProduct_mulVec,
     Matrix.vecMul_vecMul, hinv, ← Matrix.dotProduct_mulVec]
 
 end MultiPlace
-
-section CMField
-
-variable {E : Type*} [Field E] [CharZero E] [IsCMField E] [Algebra.IsIntegral ℚ E]
-variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
-
-/-- **CM-field unitary invariance:** for `γ : GL (Fin N) E` with `γᴴ * γ = 1` over a CM field
-`E` and any family of embeddings `σ : Φ → (E →+* ℂ)`, the representation
-`kroneckerPi (fun τ ↦ schurRep (μ τ) (e τ) (γ.map (σ τ)))` preserves the Hermitian Gram pairing. -/
-theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep_of_isCMField {N : ℕ}
-    {μ : Φ → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT N (μ τ))] (e : Φ → ℤ)
-    (σ : Φ → (E →+* ℂ)) {γ : GL (Fin N) E} (hγ : γ.valᴴ * γ.val = 1)
-    (u v : (∀ τ, BoundedSSYT N (μ τ)) → ℂ) :
-    let ρ := kroneckerPi (fun τ ↦
-      (schurRep (μ τ) (e τ) (GeneralLinearGroup.map (σ τ) γ) : Matrix _ _ ℂ))
-    let G := kroneckerPi (fun τ ↦ gramMatrix ℂ N (μ τ))
-    star (ρ *ᵥ u) ⬝ᵥ (G *ᵥ (ρ *ᵥ v)) = star u ⬝ᵥ (G *ᵥ v) := by
-  let uCm (τ : Φ) : unitaryGroup (Fin N) ℂ :=
-    ⟨γ.val.map (σ τ), IsCMField.map_mem_unitaryGroup hγ (σ τ)⟩
-  have hunit (τ : Φ) : Unitary.toUnits (uCm τ) = GeneralLinearGroup.map (σ τ) γ := by
-    ext i j
-    simp [uCm, Unitary.val_toUnits_apply, GeneralLinearGroup.map]
-  simpa only [hunit] using
-    star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep (R := ℂ) e uCm u v
-
-/-- **Coordinate-endomorphism invariance:** for a CM field `E`, embeddings `ι : Φ → (E →+* ℂ)`,
-`γ : GL (Fin N) E` with `γᴴ * γ = 1` acting via `ι τ ∘ complexConj E`, and any ring
-endomorphism `σ : ℂ →+* ℂ` applied to coordinates,
-`⟨σ ∘ (γ · u), σ ∘ (γ · v)⟩_G = ⟨σ ∘ u, σ ∘ v⟩_G`. -/
-theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_comp_schurRep_of_isCMField {N : ℕ}
-    {μ : Φ → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT N (μ τ))] (e : Φ → ℤ)
-    (ι : Φ → (E →+* ℂ)) {γ : GL (Fin N) E} (hγ : γ.valᴴ * γ.val = 1)
-    (σ : ℂ →+* ℂ) (u v : (∀ τ, BoundedSSYT N (μ τ)) → ℂ) :
-    let ρ := kroneckerPi (fun τ ↦
-      (schurRep (μ τ) (e τ)
-        (GeneralLinearGroup.map ((ι τ).comp (IsCMField.complexConj E : E →+* E)) γ) :
-        Matrix _ _ ℂ))
-    let G := kroneckerPi (fun τ ↦ gramMatrix ℂ N (μ τ))
-    star (σ ∘ (ρ *ᵥ u)) ⬝ᵥ (G *ᵥ (σ ∘ (ρ *ᵥ v))) = star (σ ∘ u) ⬝ᵥ (G *ᵥ (σ ∘ v)) := by
-  intro ρ G
-  have hmap (w : (∀ τ, BoundedSSYT N (μ τ)) → ℂ) :
-      σ ∘ (ρ *ᵥ w) = ρ.map σ *ᵥ (σ ∘ w) :=
-    funext (RingHom.map_mulVec σ ρ w)
-  have hρ : ρ.map σ = kroneckerPi (fun τ ↦
-      (schurRep (μ τ) (e τ)
-        (GeneralLinearGroup.map (σ.comp ((ι τ).comp (IsCMField.complexConj E : E →+* E))) γ) :
-        Matrix _ _ ℂ)) := by
-    rw [map_kroneckerPi]
-    congr 1; funext τ
-    simp only [schurRep_map, GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
-  rw [hmap u, hmap v, hρ]
-  exact star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep_of_isCMField e
-    (fun τ ↦ σ.comp ((ι τ).comp (IsCMField.complexConj E : E →+* E))) hγ (σ ∘ u) (σ ∘ v)
-
-end CMField
 
 end TauCeti.DualWeylModule
