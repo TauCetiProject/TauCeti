@@ -96,9 +96,10 @@ instance RingOfIntegers.unitsMulDistribMulAction : MulDistribMulAction (F ≃ₐ
 /-- **Restricting an algebra equivalence to rings of integers forgets to restricting the
 underlying ring isomorphism.** Mathlib builds `RingOfIntegers.mapAlgEquiv e` and
 `RingOfIntegers.mapRingEquiv e` separately; both restrict `e` to `𝓞 K`. -/
+@[simp]
 theorem RingOfIntegers.toRingEquiv_mapAlgEquiv {k L : Type*} [Field k] [Field L] [Algebra k K]
     [Algebra k L] (e : K ≃ₐ[k] L) :
-    (RingOfIntegers.mapAlgEquiv e).toRingEquiv = RingOfIntegers.mapRingEquiv (e : K ≃+* L) :=
+    (RingOfIntegers.mapAlgEquiv e : 𝓞 K ≃+* 𝓞 L) = RingOfIntegers.mapRingEquiv (e : K ≃+* L) :=
   RingEquiv.ext fun _ ↦ rfl
 
 end NumberField
@@ -136,8 +137,10 @@ theorem mapAlgEquiv_symm_autCongr_smul (e : K ≃ₐ[R] L) (σ : K ≃ₐ[R] K)
       σ • (NumberField.RingOfIntegers.mapAlgEquiv e).symm x := by
   have h := RingEquiv.mapRingEquiv_symm_algAutCongr_smul (RingEquiv.refl R) (e : K ≃+* L)
     (fun c ↦ by rw [RingEquiv.refl_apply]; exact e.commutes c) σ x
-  rwa [RingEquiv.algAutCongr_refl_toRingEquiv,
-    ← NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv] at h
+  rw [RingEquiv.algAutCongr_refl_toRingEquiv,
+    ← NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv, AlgEquiv.toRingEquiv_symm,
+    AlgEquiv.coe_toRingEquiv] at h
+  exact h
 
 end AlgEquiv
 

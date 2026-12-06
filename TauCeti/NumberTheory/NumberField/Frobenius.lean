@@ -42,6 +42,8 @@ on every generator of a multiquadratic field.
   a Galois extension of number fields.
 * `NumberField.exists_isArithFrobAt_int_of_liesOver`: a `ℤ`-carrier Frobenius exists at
   every prime above a rational prime.
+* `RingEquiv.isArithFrobAt_algAutCongr`: a commuting square of field isomorphisms transports
+  Frobenius, through the conjugation `RingEquiv.algAutCongr` of automorphisms.
 * `AlgEquiv.isArithFrobAt_autCongr`: an isomorphism of extensions transports Frobenius.
 * `NumberField.isArithFrobAt_eq_of_isUnramifiedAt` and
   `NumberField.subsingleton_isArithFrobAt`: uniqueness at an unramified prime.
@@ -91,6 +93,33 @@ theorem exists_isArithFrobAt_int_of_liesOver [IsGalois ℚ K] {p : ℕ} [Fact p.
 
 end NumberField
 
+namespace RingEquiv
+
+variable {K L K' L' : Type*} [Field K] [Field L] [Algebra K L]
+  [Field K'] [Field L'] [Algebra K' L']
+
+/-- **A Frobenius travels along compatible field isomorphisms.** Let `(eK, eL)` be a commuting
+square of field isomorphisms from `L/K` to `L'/K'`. If `σ` is an arithmetic Frobenius over `K` at a
+prime `Q` of `𝓞 L`, then its conjugate `eL ∘ σ ∘ eL⁻¹` is an arithmetic Frobenius over `K'` at the
+image of `Q` in `𝓞 L'`. The residue rings of the two contractions are identified by `eK`, so the
+two Frobenius exponents agree. -/
+theorem isArithFrobAt_algAutCongr (eK : K ≃+* K') (eL : L ≃+* L')
+    (he : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (eK c)) {Q : Ideal (𝓞 L)}
+    {σ : L ≃ₐ[K] L} (hσ : IsArithFrobAt (𝓞 K) σ Q) :
+    IsArithFrobAt (𝓞 K') (algAutCongr eK eL he σ)
+      (Q.comap (NumberField.RingOfIntegers.mapRingEquiv eL).symm) := by
+  have hcard : Nat.card (𝓞 K' ⧸
+      (Q.comap (NumberField.RingOfIntegers.mapRingEquiv eL).symm).under (𝓞 K')) =
+        Nat.card (𝓞 K ⧸ Q.under (𝓞 K)) := by
+    rw [under_comap_mapRingEquiv_symm eK eL he]
+    exact Nat.card_congr (Ideal.quotientEquiv _ _ _ rfl).toEquiv.symm
+  intro x
+  rw [MulSemiringAction.toAlgHom_apply, hcard, Ideal.mem_comap, map_sub, map_pow,
+    mapRingEquiv_symm_algAutCongr_smul, ← MulSemiringAction.toAlgHom_apply (𝓞 K)]
+  exact hσ _
+
+end RingEquiv
+
 namespace AlgEquiv
 
 variable {K L L' : Type*} [Field K] [Field L] [Algebra K L] [Field L'] [Algebra K L']
@@ -104,8 +133,10 @@ theorem isArithFrobAt_autCongr (e : L ≃ₐ[K] L') {Q : Ideal (𝓞 L)} {σ : L
       (Q.comap (NumberField.RingOfIntegers.mapAlgEquiv e).symm) := by
   have h := RingEquiv.isArithFrobAt_algAutCongr (RingEquiv.refl K) (e : L ≃+* L')
     (fun c ↦ by rw [RingEquiv.refl_apply]; exact e.commutes c) hσ
-  rwa [RingEquiv.algAutCongr_refl_toRingEquiv,
-    ← NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv] at h
+  rw [RingEquiv.algAutCongr_refl_toRingEquiv,
+    ← NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv, AlgEquiv.toRingEquiv_symm,
+    ← Ideal.comap_coe, AlgEquiv.toRingEquiv_toRingHom, Ideal.comap_coe] at h
+  exact h
 
 end AlgEquiv
 
