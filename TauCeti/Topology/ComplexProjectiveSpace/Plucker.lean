@@ -9,7 +9,7 @@ public import TauCeti.Topology.ComplexProjectiveSpace.Conjugation
 public import TauCeti.Topology.ComplexProjectiveSpace.HermitianProjector
 public import TauCeti.Topology.Grassmannian.Plucker
 
-import TauCeti.Order.Hom.PowersetCard
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker.CrossProduct
 
 /-!
 # The Plücker map of the planes of `ℂ³`
@@ -71,35 +71,6 @@ open scoped InnerProductSpace LinearAlgebra.Projectivization
 
 namespace Euclidean.grassmannian
 
-/-- The two-element subset `{i, j}` of `Fin 3`, for `i < j`. -/
-private def pair (i j : Fin 3) (h : i < j) : Set.powersetCard (Fin 3) 2 :=
-  Set.powersetCard.ofLtPair ⟨(i, j), h⟩
-
-/-- The relabelling of the Plücker coordinates `(p₀₁, p₀₂, p₁₂)` of `⋀² ℂ³`, indexed by the
-two-element subsets of `Fin 3`, as the coordinates `(p₁₂, -p₀₂, p₀₁)` in the basis
-`(e₁ ∧ e₂, e₂ ∧ e₀, e₀ ∧ e₁)`. It sends the Plücker coordinates of `(u, v)` to `u ×₃ v`
-(`plucker_crossCoord`). -/
-private def crossCoord : (Set.powersetCard (Fin 3) 2 → ℂ) →ₗ[ℂ] Fin 3 → ℂ :=
-  LinearMap.pi ![LinearMap.proj (pair 1 2 (by decide)), -LinearMap.proj (pair 0 2 (by decide)),
-    LinearMap.proj (pair 0 1 (by decide))]
-
-private theorem plucker_crossCoord (u v : Fin 3 → ℂ) : crossCoord (plucker ![u, v]) = u ⨯₃ v := by
-  ext i
-  fin_cases i <;>
-    simp [crossCoord, pair, plucker_apply, Matrix.det_fin_two, cross_apply]
-
-private theorem crossCoord_injective : Function.Injective crossCoord := by
-  intro c d h
-  funext s
-  obtain ⟨⟨⟨i, j⟩, hij⟩, rfl⟩ := Set.powersetCard.ofLtPair.surjective s
-  have h₀ := congrFun h 0
-  have h₁ := congrFun h 1
-  have h₂ := congrFun h 2
-  simp only [crossCoord, LinearMap.pi_apply, Matrix.cons_val, LinearMap.neg_apply,
-    LinearMap.proj_apply, neg_inj] at h₀ h₁ h₂
-  revert hij
-  fin_cases i <;> fin_cases j <;> intro hij <;> first | exact absurd hij (by decide) | assumption
-
 /-- The point of Tau Ceti's finite Grassmannian of planes of `Fin 3 → ℂ` with the same plane as
 the projector `P`. -/
 private def toFinite (P : grassmannian ℂ (EuclideanSpace ℂ (Fin 3)) 2) :
@@ -116,11 +87,12 @@ private theorem toLp_mem_range_iff (P : grassmannian ℂ (EuclideanSpace ℂ (Fi
 /-- The **Plücker point** of a plane `P` of `ℂ³`: the class in the projective plane
 `ℙ ℂ (Fin 3 → ℂ)` of the Plücker coordinates of `P`, the `2 × 2` minors of a basis `(u, v)` of
 `P`, written in the basis `(e₁ ∧ e₂, e₂ ∧ e₀, e₀ ∧ e₁)` of `⋀² ℂ³`. It is the general Plücker map
-`TauCeti.finiteGrassmannian.pluckerMap` of the plane, with the coordinates so relabelled that they
-are those of the cross product `u ×₃ v` (`Euclidean.grassmannian.pluckerPoint_eq_mk_crossProduct`).
--/
+`TauCeti.finiteGrassmannian.pluckerMap` of the plane, with the coordinates relabelled by
+`TauCeti.pluckerCrossEquiv` so that they are those of the cross product `u ×₃ v`
+(`Euclidean.grassmannian.pluckerPoint_eq_mk_crossProduct`). -/
 def pluckerPoint (P : grassmannian ℂ (EuclideanSpace ℂ (Fin 3)) 2) : ℙ ℂ (Fin 3 → ℂ) :=
-  Projectivization.map crossCoord crossCoord_injective (finiteGrassmannian.pluckerMap (toFinite P))
+  Projectivization.map (pluckerCrossEquiv ℂ).toLinearMap (pluckerCrossEquiv ℂ).injective
+    (finiteGrassmannian.pluckerMap (toFinite P))
 
 /-- **The Plücker point is computed by any basis**: for linearly independent vectors `u` and `v`
 of the plane `P` of `ℂ³`, that is with `u ×₃ v ≠ 0`, the Plücker point of `P` is the class of the
@@ -139,7 +111,7 @@ theorem pluckerPoint_eq_mk_crossProduct (P : grassmannian ℂ (EuclideanSpace �
       exact Fin.forall_fin_two.2 ⟨(toLp_mem_range_iff P u).1 hu, (toLp_mem_range_iff P v).1 hv⟩
     · rw [(finiteGrassmannian.frameSpan _).property, (toFinite P).property]
   simp only [pluckerPoint, ← hspan, finiteGrassmannian.pluckerMap_frameSpan,
-    Projectivization.map_mk, plucker_crossCoord]
+    Projectivization.map_mk, LinearEquiv.coe_toLinearMap, pluckerCrossEquiv_plucker]
 
 /-- **The Plücker point is the conjugate of a unit normal**: if the unit vector `x` is orthogonal
 to the plane `P` of `ℂ³`, the Plücker point of `P` is `[conj x]`. -/
@@ -213,7 +185,7 @@ theorem coe_pluckerHomeomorph : ⇑pluckerHomeomorph = pluckerPoint := by
 
 /-- The Plücker point determines the plane. -/
 theorem pluckerPoint_injective : Function.Injective pluckerPoint :=
-  (Projectivization.map_injective crossCoord crossCoord_injective).comp
+  (Projectivization.map_injective _ (pluckerCrossEquiv ℂ).injective).comp
     (finiteGrassmannian.pluckerMap_injective.comp (Homeomorph.injective _))
 
 /-- Every point of the projective plane is the Plücker point of a plane of `ℂ³`. -/
@@ -222,8 +194,8 @@ theorem pluckerPoint_surjective : Function.Surjective pluckerPoint :=
 
 /-- The Plücker map is continuous. -/
 theorem continuous_pluckerPoint : Continuous pluckerPoint :=
-  (Projectivization.continuous_map crossCoord_injective
-    crossCoord.continuous_of_finiteDimensional).comp
+  (Projectivization.continuous_map (pluckerCrossEquiv ℂ).injective
+    (pluckerCrossEquiv ℂ).toLinearMap.continuous_of_finiteDimensional).comp
     (finiteGrassmannian.continuous_pluckerMap.comp (Homeomorph.continuous _))
 
 end Euclidean.grassmannian
