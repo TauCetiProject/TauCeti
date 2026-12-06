@@ -44,15 +44,26 @@ With no left inputs, `m₁` of `M ⊠ N` is the box tensor differential of the u
 of `M` with `N` (`TauCeti.TypeDStructure.typeAABoxAct_zero`): forgetting the left action of `M ⊠ N`
 is forming the box tensor product of `M` with its left action forgotten.
 
-This file treats the box tensor product on all row vectors `X → M`. The restriction to the
-submodule `M ⊗_I N` over the idempotents (`TauCeti.TypeDStructure.typeABoxTensor` for type `A`
-modules) is not treated here.
+**Strictly unital bimodules.** The operations above act on all row vectors `X → M`. The box
+tensor product proper is the submodule `M ⊗_I N` over the idempotents: the row vectors `φ` with
+`m_{0,1,1}(φ x, ι (idem x)) = φ x`, which is the box tensor product
+`TauCeti.TypeDStructure.typeABoxTensor` of the underlying right module of `M` with `N`. When `M` is
+strictly unital (`TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital`) and the idempotents of `A`
+are cycles, every operation of `M ⊠ N` preserves it
+(`TauCeti.TypeDStructure.typeAABoxAct_mem_typeABoxTensor`), over a ring of characteristic two, so
+`M ⊗_I N` is an `A∞` module over `Bᵐᵒᵖ` (`TauCeti.TypeDStructure.typeAABoxTensorModule`). Its
+operation `m₁` is the box tensor differential `TauCeti.TypeDStructure.typeABoxTensorDifferential` of
+the underlying right module of `M` with `N`, and it is strictly unital for the units of `B`
+(`TauCeti.TypeDStructure.isStrictlyUnital_typeAABoxTensorModule`), as the type `A` module of the
+glued bordered three-manifold must be.
 
 ## Main definitions
 
 * `TauCeti.TypeDStructure.typeAABoxAct`: the operations of `M ⊠ N`, with left inputs in `B`.
 * `TauCeti.TypeDStructure.typeAABoxModule`: `M ⊠ N` as an `A∞` right module over `Bᵐᵒᵖ`, when the
   bimodule or the type `D` structure is bounded.
+* `TauCeti.TypeDStructure.typeAABoxTensorModule`: for a strictly unital bimodule, the box tensor
+  product `M ⊗_I N` over the idempotents as an `A∞` right module over `Bᵐᵒᵖ`.
 
 ## Main results
 
@@ -64,6 +75,11 @@ modules) is not treated here.
 * `TauCeti.TypeDStructure.typeAABoxModule_act`: the operations of the module over `Bᵐᵒᵖ`.
 * `TauCeti.TypeDStructure.typeAABoxAct_zero` and `TauCeti.TypeDStructure.typeAABoxModule_act_zero`:
   the operation `m₁` of `M ⊠ N` is the box tensor differential of the underlying right module.
+* `TauCeti.TypeDStructure.typeAABoxAct_mem_typeABoxTensor`: for a strictly unital bimodule, the
+  operations of `M ⊠ N` preserve `M ⊗_I N`.
+* `TauCeti.TypeDStructure.typeAABoxTensorModule_act_zero`: the operation `m₁` of `M ⊗_I N` is the
+  box tensor differential `TauCeti.TypeDStructure.typeABoxTensorDifferential`.
+* `TauCeti.TypeDStructure.isStrictlyUnital_typeAABoxTensorModule`: `M ⊗_I N` is strictly unital.
 
 ## References
 
@@ -217,6 +233,83 @@ theorem typeAABoxModule_act_zero (N : TypeDStructure dA ι X)
     (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (c : Fin 0 → Bᵐᵒᵖ) :
     (N.typeAABoxModule Mm h).act 0 c = N.typeABoxDifferential Mm.toRightModule := by
   rw [typeAABoxModule_act, typeAABoxAct_zero]
+
+/-! ### Strictly unital bimodules -/
+
+section StrictUnit
+
+variable {S' : Type*} {ιB : S' → B}
+
+/-- **The operations of `M ⊠ N` preserve `M ⊗_I N`.** Let `M` be a strictly unital type `AA`
+bimodule over a ring of characteristic two, whose idempotents `ι s` of `A` are cycles. If a row
+vector `φ` lies in the box tensor product `M ⊗_I N` over the idempotents of the underlying right
+module of `M`, `m_{0,1,1}(φ x, ι (idem x)) = φ x` for every generator `x`, then so does every
+operation `m_{i+1}(b₁, …, bᵢ, φ)` of `M ⊠ N`. -/
+theorem typeAABoxAct_mem_typeABoxTensor [CharP R 2] (N : TypeDStructure dA ι X)
+    {Mm : UngradedAInfinityBimodule dB dA M} (hMm : Mm.IsStrictlyUnital ιB ι)
+    (hι : ∀ s, dA (ι s) = 0) {i : ℕ} (b : Fin i → B) {φ : X → M}
+    (hφ : φ ∈ N.typeABoxTensor Mm.toRightModule) :
+    N.typeAABoxAct Mm i b φ ∈ N.typeABoxTensor Mm.toRightModule :=
+  mem_typeABoxTensor_iff.2 fun z => by
+    rw [UngradedAInfinityBimodule.toRightModule_act, typeAABoxAct_def]
+    exact hMm.act_zero_one_matrix_twistedLeftAct_apply X (hι _) (fun y => N.coeff_mul_idem y z) b
+      (by rw [← UngradedAInfinityBimodule.toRightModule_act]; exact mem_typeABoxTensor_iff.1 hφ z)
+
+/-- **The box tensor product over the idempotents of a strictly unital type `AA` bimodule with a
+type `D` structure.** Let `M` be a strictly unital type `AA` bimodule `_B M_A` over a ring of
+characteristic two, whose idempotents of `A` are cycles, and `N` a type `D` structure over `A`,
+with `N` bounded or, for each number of left inputs, the operations of `M` vanishing from some
+number of right inputs on. Then the box tensor product `M ⊗_I N` over the idempotents
+(`TauCeti.TypeDStructure.typeABoxTensor` of the underlying right module of `M`) is an `A∞` right
+module over `Bᵐᵒᵖ`, with the operations of `TauCeti.TypeDStructure.typeAABoxModule`. -/
+noncomputable def typeAABoxTensorModule [CharP R 2] (N : TypeDStructure dA ι X)
+    (Mm : UngradedAInfinityBimodule dB dA M)
+    (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (hMm : Mm.IsStrictlyUnital ιB ι)
+    (hι : ∀ s, dA (ι s) = 0) :
+    UngradedAInfinityRightModule ((opLinearEquiv R).conj dB) (N.typeABoxTensor Mm.toRightModule) :=
+  (N.typeAABoxModule Mm h).restrict _ fun n c φ hφ => by
+    rw [typeAABoxModule_act]
+    exact N.typeAABoxAct_mem_typeABoxTensor hMm hι _ hφ
+
+/-- The operation `m_{n+1}(·, c₁, …, cₙ)` of `M ⊗_I N` over `Bᵐᵒᵖ` is the operation
+`m_{n+1}(unop cₙ, …, unop c₁, ·)` of `M ⊠ N` with left inputs in `B`. -/
+@[simp]
+theorem coe_typeAABoxTensorModule_act_apply [CharP R 2] (N : TypeDStructure dA ι X)
+    (Mm : UngradedAInfinityBimodule dB dA M)
+    (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (hMm : Mm.IsStrictlyUnital ιB ι)
+    (hι : ∀ s, dA (ι s) = 0) (n : ℕ) (c : Fin n → Bᵐᵒᵖ) (φ : N.typeABoxTensor Mm.toRightModule) :
+    ((N.typeAABoxTensorModule Mm h hMm hι).act n c φ : X → M) =
+      N.typeAABoxAct Mm n (fun l => unop (c (Fin.rev l))) φ := by
+  rw [typeAABoxTensorModule, UngradedAInfinityRightModule.coe_restrict_act_apply,
+    typeAABoxModule_act]
+
+/-- **Forgetting the left action.** The operation `m₁` of `M ⊗_I N` is the box tensor differential
+on the box tensor product over the idempotents of the underlying right module of `M` with `N`. -/
+theorem typeAABoxTensorModule_act_zero [CharP R 2] (N : TypeDStructure dA ι X)
+    (Mm : UngradedAInfinityBimodule dB dA M)
+    (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (hMm : Mm.IsStrictlyUnital ιB ι)
+    (hι : ∀ s, dA (ι s) = 0) (c : Fin 0 → Bᵐᵒᵖ) :
+    (N.typeAABoxTensorModule Mm h hMm hι).act 0 c =
+      N.typeABoxTensorDifferential hMm.toRightModule hι :=
+  LinearMap.ext fun φ => Subtype.ext <| by
+    rw [coe_typeAABoxTensorModule_act_apply, typeAABoxAct_zero,
+      coe_typeABoxTensorDifferential_apply]
+
+/-- **`M ⊗_I N` is strictly unital** for the units `op (ιB s)` of `Bᵐᵒᵖ`: its operations with at
+least two algebra inputs vanish whenever an input is some `op (ιB s)`. -/
+theorem isStrictlyUnital_typeAABoxTensorModule [CharP R 2] (N : TypeDStructure dA ι X)
+    (Mm : UngradedAInfinityBimodule dB dA M)
+    (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (hMm : Mm.IsStrictlyUnital ιB ι)
+    (hι : ∀ s, dA (ι s) = 0) :
+    (N.typeAABoxTensorModule Mm h hMm hι).IsStrictlyUnital fun s => op (ιB s) := by
+  -- The operations of `M` with at least two left inputs vanish on a unit.
+  refine (UngradedAInfinityRightModule.isStrictlyUnital_iff _).2 fun n hn c l s hl =>
+    LinearMap.ext fun φ => Subtype.ext ?_
+  rw [coe_typeAABoxTensorModule_act_apply, typeAABoxAct_def,
+    (hMm.matrix X).twistedLeftAct_eq_zero _ hn (l := Fin.rev l) (s := s) (by simp [hl]),
+    LinearMap.zero_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero]
+
+end StrictUnit
 
 end TypeDStructure
 
