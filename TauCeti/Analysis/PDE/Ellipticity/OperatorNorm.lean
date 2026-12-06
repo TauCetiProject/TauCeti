@@ -15,6 +15,8 @@ with constant `λ` and bounded by `Λ`, by the Cauchy–Schwarz inequality
 (`TauCeti.PDE.mem_ellipticCLMSet_of_le_inner_of_norm_le`). In particular, the conjugate
 `e ∘ T ∘ e⁻¹` of an operator `T` of a real inner product space by a linear isometry `e` onto
 Euclidean space keeps the constants of `T` (`TauCeti.PDE.comp_comp_mem_ellipticCLMSet`).
+Weakening either constant enlarges the set of elliptic operators
+(`TauCeti.PDE.ellipticCLMSet_mono`).
 -/
 
 public section
@@ -24,6 +26,16 @@ open scoped InnerProductSpace
 namespace TauCeti
 
 namespace PDE
+
+/-- Weakening the ellipticity constant `λ` or the bound `Λ` enlarges `ellipticCLMSet λ Λ`. -/
+@[gcongr]
+theorem ellipticCLMSet_mono {ι : Type*} [Fintype ι] {lam lam' Lam Lam' : ℝ} (hlam : lam' ≤ lam)
+    (hLam : Lam ≤ Lam') : ellipticCLMSet (n := ι) lam Lam ⊆ ellipticCLMSet lam' Lam' :=
+  fun M hM => by
+    obtain ⟨h₁, h₂⟩ := mem_ellipticCLMSet_iff.1 hM
+    exact mem_ellipticCLMSet_iff.2
+      ⟨fun ξ => (mul_le_mul_of_nonneg_right hlam (sq_nonneg ‖ξ‖)).trans (h₁ ξ),
+        fun η ξ => (h₂ η ξ).trans (by gcongr)⟩
 
 /-- An operator with `λ ‖ξ‖² ≤ ⟪M ξ, ξ⟫` for every `ξ` and operator norm at most `Λ` is elliptic
 with constant `λ` and bounded by `Λ`. -/

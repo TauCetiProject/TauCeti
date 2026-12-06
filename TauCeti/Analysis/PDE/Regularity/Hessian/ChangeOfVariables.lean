@@ -79,7 +79,10 @@ of variables `Φ` of the whole space that is Lipschitz with `Φ_* μ ≤ K μ`, 
 flattening a graph, and `DΨ ∘ Φ` bounded and uniformly continuous, `A'` has vanishing mean
 oscillation when `A` is bounded and has vanishing mean oscillation
 (`TauCeti.PDE.memVMO_nondivPullbackPrincipal`), as the `W^{2,p}` estimates for coefficients of
-vanishing mean oscillation require.
+vanishing mean oscillation require. Quantitatively, `η_{A'}(r) ≤ 8 N² K L₁ⁿ η_A(L₁ r) + 3 Λ N ε`
+for `L₁ = max L 1`, when `‖DΨ ∘ Φ‖ ≤ N`, `‖A‖ ≤ Λ` and `DΨ ∘ Φ` varies by at most `ε` at scale `2 r`
+(`TauCeti.PDE.vmoModulus_nondivPullbackPrincipal_le`), which keeps the constants of those
+estimates dependent on `A` only through its VMO modulus.
 
 ## The argument
 
@@ -109,7 +112,7 @@ first-order term `⟪∑ᵢ D²Φ(x) eᵢ (A'† eᵢ), ∇u(Φ x)⟫`, and `⟪
 public section
 
 open MeasureTheory Set TopologicalSpace
-open scoped InnerProductSpace NNReal
+open scoped InnerProductSpace NNReal ENNReal
 
 namespace TauCeti.PDE
 
@@ -450,6 +453,66 @@ theorem aestronglyMeasurable_nondivPullbackPrincipal_and_nondivPullbackDrift
     fun_prop
   exact hev.comp_aestronglyMeasurable₂
     (g := fun T A => T ![stdOrthonormalBasis ℝ E i, A.adjoint (stdOrthonormalBasis ℝ E i)]) hD2 hA
+
+/-- **The VMO modulus of the pulled-back principal coefficient.** Let `Φ : E → E` be `L`-Lipschitz
+with `Φ_* μ ≤ K μ`, let `M(x) = DΨ(Φ x)` be continuous and bounded by `N` on `E`, and let `A` be
+essentially bounded by `Λ`. If `M` varies by at most `ε` between points at distance less than
+`2 r`, then the VMO modulus of the pulled-back coefficient `A'(x) = M(x) ∘ A(Φ x) ∘ M(x)†` satisfies
+
+`η_{A'}(r) ≤ 8 N² K L₁ⁿ η_A(L₁ r) + 3 Λ N ε`,
+
+where `L₁ = max L 1` and `n = dim E`. This is the quantitative form of
+`TauCeti.PDE.memVMO_nondivPullbackPrincipal`: a threshold on the modulus of `A` at one radius gives
+a threshold on that of `A'` at a radius depending only on the chart. -/
+theorem vmoModulus_nondivPullbackPrincipal_le {A : E → E →L[ℝ] E} {Λ N L K : ℝ≥0}
+    (hAm : AEStronglyMeasurable A mu) (hAΛ : ∀ᵐ y ∂mu, ‖A y‖ ≤ Λ) (hΦ : LipschitzWith L Φ)
+    (hmap : mu.map Φ ≤ K • mu) (hM : Continuous fun x => fderiv ℝ Ψ (Φ x))
+    (hMN : ∀ x, ‖fderiv ℝ Ψ (Φ x)‖ ≤ N) {r : ℝ} {ε : ℝ≥0∞}
+    (hMε : ∀ x y, dist x y < 2 * r → ‖fderiv ℝ Ψ (Φ x) - fderiv ℝ Ψ (Φ y)‖ₑ ≤ ε) :
+    vmoModulus (nondivPullbackPrincipal Φ Ψ A) mu r ≤
+      8 * N ^ 2 * K * (max L 1 : ℝ≥0) ^ Module.finrank ℝ E * vmoModulus A mu (max L 1 * r) +
+        3 * Λ * N * ε := by
+  have hΦq := QuasiMeasurePreserving.of_map_le_smul hΦ.continuous.measurable.aemeasurable hmap
+  -- The adjoint is an isometry, so `M†` has the same bound and the same variation as `M`.
+  have hadj : Continuous fun x => (fderiv ℝ Ψ (Φ x)).adjoint :=
+    (ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := E) (F := E)).continuous.comp hM
+  have hadjε (x y : E) (hxy : dist x y < 2 * r) :
+      ‖(fderiv ℝ Ψ (Φ x)).adjoint - (fderiv ℝ Ψ (Φ y)).adjoint‖ₑ ≤ ε := by
+    rw [← map_sub, ← ofReal_norm, LinearIsometryEquiv.norm_map, ofReal_norm]
+    exact hMε x y hxy
+  have hconj := vmoModulus_clm_comp_comp_le (a := A ∘ Φ) (hAm.comp_quasiMeasurePreserving hΦq)
+    hM.aestronglyMeasurable hadj.aestronglyMeasurable (hΦq.ae hAΛ) hMN
+    (fun x => by rw [LinearIsometryEquiv.norm_map]; exact hMN x) hMε hadjε
+  have hcomp := (hΦ.weaken (le_max_left L 1)).vmoModulus_comp_le_pow_finrank_of_map_le
+    (by positivity) hmap hAm r
+  rw [show nondivPullbackPrincipal Φ Ψ A = _ from funext (nondivPullbackPrincipal_apply Φ Ψ A)]
+  calc _ ≤ 4 * N ^ 2 * vmoModulus (A ∘ Φ) mu r + 3 * Λ * N * ε := hconj
+    _ ≤ 4 * N ^ 2 * (2 * K * (max L 1 : ℝ≥0) ^ Module.finrank ℝ E *
+          vmoModulus A mu (max L 1 * r)) + 3 * Λ * N * ε := by gcongr
+    _ = _ := by
+        push_cast
+        ring
+
+/-- **The pulled-back principal coefficient is locally integrable.** Let `Φ : E → E` be Lipschitz
+with `Φ_* μ ≤ K μ`, let `x ↦ DΨ(Φ x)` be continuous and bounded by `N` on `E`, and let `A` be
+measurable and essentially bounded by `Λ`. Then `A'(x) = DΨ(Φ x) ∘ A(Φ x) ∘ DΨ(Φ x)†` is
+measurable and essentially bounded by `N² Λ`, hence locally integrable. -/
+theorem locallyIntegrable_nondivPullbackPrincipal {A : E → E →L[ℝ] E} {Λ N L K : ℝ≥0}
+    (hAm : AEStronglyMeasurable A mu) (hAΛ : ∀ᵐ y ∂mu, ‖A y‖ ≤ Λ) (hΦ : LipschitzWith L Φ)
+    (hmap : mu.map Φ ≤ K • mu) (hM : Continuous fun x => fderiv ℝ Ψ (Φ x))
+    (hMN : ∀ x, ‖fderiv ℝ Ψ (Φ x)‖ ≤ N) :
+    LocallyIntegrable (nondivPullbackPrincipal Φ Ψ A) mu := by
+  have hΦq := QuasiMeasurePreserving.of_map_le_smul hΦ.continuous.measurable.aemeasurable hmap
+  have hconj : Continuous fun q : (E →L[ℝ] E) × (E →L[ℝ] E) => q.1 ∘L q.2 ∘L q.1.adjoint := by
+    fun_prop
+  have hm : AEStronglyMeasurable (nondivPullbackPrincipal Φ Ψ A) mu := by
+    rw [show nondivPullbackPrincipal Φ Ψ A = _ from funext (nondivPullbackPrincipal_apply Φ Ψ A)]
+    exact hconj.comp_aestronglyMeasurable₂ (g := fun M A => M ∘L A ∘L M.adjoint)
+      hM.aestronglyMeasurable (hAm.comp_quasiMeasurePreserving hΦq)
+  refine (memLp_top_of_bound hm (N ^ 2 * Λ) ((hΦq.ae hAΛ).mono fun x hx => ?_)).locallyIntegrable
+    le_top
+  exact (norm_nondivPullbackPrincipal_le Φ Ψ A x).trans
+    (mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) (hMN x) 2) hx (norm_nonneg _) (by positivity))
 
 /-- **The pulled-back principal coefficient has vanishing mean oscillation.** Let `Φ : E → E` be
 Lipschitz with `Φ_* μ ≤ K μ`, as for the shear flattening the graph of a Lipschitz function, which
