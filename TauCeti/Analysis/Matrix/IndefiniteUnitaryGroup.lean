@@ -195,11 +195,17 @@ theorem unitaryGroupOf.norm_conj_fromBlocksInl_le {m : Type*} [Fintype m] [Decid
   let Y : Matrix (m ⊕ n) (m ⊕ n) 𝕜 := fromBlocks (((g : GL m 𝕜) : Matrix m m 𝕜) - 1) 0 0 0
   have hinv : ‖(((w⁻¹ : unitaryGroupOf J) : GL (m ⊕ n) 𝕜) : Matrix (m ⊕ n) (m ⊕ n) 𝕜)‖ = ‖W‖ := by
     simpa [W, Subgroup.coe_inv] using norm_val_inv_of_mem_unitaryGroupOf hJ w.property
+  -- The conjugate minus `1` is `W Y w⁻¹`. It is stated with the names `W`, `Y`, which unfold to
+  -- the right side of `conj_fromBlocksInl_sub_one`, so the rewrite below matches syntactically.
+  have hconj : (((w * unitaryGroupOf.fromBlocksInl A D g * w⁻¹ : unitaryGroupOf J) :
+      GL (m ⊕ n) 𝕜) : Matrix (m ⊕ n) (m ⊕ n) 𝕜) - 1 =
+        W * Y * (((w⁻¹ : unitaryGroupOf J) : GL (m ⊕ n) 𝕜) : Matrix (m ⊕ n) (m ⊕ n) 𝕜) :=
+    unitaryGroupOf.conj_fromBlocksInl_sub_one w g
   calc ‖(((w * unitaryGroupOf.fromBlocksInl A D g * w⁻¹ : unitaryGroupOf J) : GL (m ⊕ n) 𝕜) :
           Matrix (m ⊕ n) (m ⊕ n) 𝕜)‖
       = ‖1 + W * Y * (((w⁻¹ : unitaryGroupOf J) : GL (m ⊕ n) 𝕜) :
           Matrix (m ⊕ n) (m ⊕ n) 𝕜)‖ := by
-        rw [← unitaryGroupOf.conj_fromBlocksInl_sub_one w g, add_sub_cancel]
+        rw [← hconj, add_sub_cancel]
     _ ≤ ‖(1 : Matrix (m ⊕ n) (m ⊕ n) 𝕜)‖ + ‖W * Y * (((w⁻¹ : unitaryGroupOf J) :
           GL (m ⊕ n) 𝕜) : Matrix (m ⊕ n) (m ⊕ n) 𝕜)‖ := norm_add_le _ _
     _ ≤ 1 + ‖W‖ * ‖Y‖ * ‖W‖ := by

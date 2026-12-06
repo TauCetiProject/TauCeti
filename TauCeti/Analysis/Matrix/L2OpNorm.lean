@@ -227,8 +227,9 @@ theorem l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂ {m p q : Type*} [F
         Sum.inl Sum.inl = A := by
       ext i j
       simp
-    calc ‖A‖ = _ := by rw [hA]
-      _ ≤ _ := l2_opNorm_submatrix_le _ Sum.inl_injective Sum.inl_injective
+    simpa only [hA] using l2_opNorm_submatrix_le
+      (fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜))
+      Sum.inl_injective Sum.inl_injective
 
 /-- **Norms from powers.** If Hermitian matrices satisfy `‖M ^ k‖ ≤ C * (k + 1) ^ d * s ^ k + δ`
 eventually along a filter, for every `k` and `δ > 0`, then `‖M‖ ≤ t` eventually for every `t > s`,
