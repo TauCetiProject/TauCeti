@@ -245,19 +245,6 @@ theorem lowersFlag_formAdjoint_sub_one (hJu : IsUnit J.det) (g : positionGroup J
 
 variable {m : Type*} [Fintype m] {J' : Matrix m m K} {i₀ : Matrix n m K}
 
-omit [StarRing K] in
-private theorem mul_submatrix_id {α β γ δ : Type*} [Fintype β] (A : Matrix α β K)
-    (B : Matrix β γ K) (f : δ → γ) :
-    A * B.submatrix id f = (A * B).submatrix id f := by
-  conv_lhs => rw [← submatrix_id_id A, ← submatrix_mul _ _ _ _ _ Function.bijective_id]
-
-private theorem conjTranspose_submatrix_id_mul {α β γ δ : Type*} [Fintype α]
-    (A : Matrix α β K) (B : Matrix α γ K) (f : δ → β) :
-    (A.submatrix id f)ᴴ * B = (Aᴴ * B).submatrix f id := by
-  conv_lhs =>
-    rw [conjTranspose_submatrix, ← submatrix_id_id B,
-      ← submatrix_mul _ _ _ _ _ Function.bijective_id]
-
 namespace IsUnitaryPosition
 
 /-- For a unitary position `(v, i₀)` and `g ∈ positionGroup J v`, `(g - 1) * i₀` is `J`-orthogonal
@@ -268,8 +255,10 @@ theorem conjTranspose_mul_mul_sub_one_mul_eq_zero (hP : IsUnitaryPosition J J' d
   set Y : Matrix n n K := ((g.val : GL n K) : Matrix n n K) - 1
   obtain ⟨N, -, hN, -⟩ := lowersFlag_iff.mp (lowersFlag_formAdjoint_sub_one hJu g)
   have h0 : (v.submatrix id Fin.castSucc)ᴴ * J * i₀ = 0 := by
-    rw [Matrix.mul_assoc, conjTranspose_submatrix_id_mul, ← Matrix.mul_assoc,
-      hP.conjTranspose_mul_mul_eq_zero hJ]
+    rw [conjTranspose_submatrix, Matrix.mul_assoc]
+    -- `Equiv.refl` coerces to `id` by `rfl`, so this is `submatrix_mul_equiv` at `id`.
+    refine (submatrix_mul_equiv vᴴ (J * i₀) Fin.castSucc (Equiv.refl n) id).trans ?_
+    rw [← Matrix.mul_assoc, hP.conjTranspose_mul_mul_eq_zero hJ]
     simp
   have hJadj : (formAdjoint J J Y)ᴴ * J = J * Y := by
     have h := congrArg conjTranspose (mul_formAdjoint (J := J) (J' := J) (T := Y) hJu)
@@ -298,7 +287,10 @@ theorem inducesModFlag (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitia
   set Y : Matrix n n K := ((g.val : GL n K) : Matrix n n K) - 1
   have horth : vᴴ * J * (Y * i₀) = 0 := hP.conjTranspose_mul_mul_sub_one_mul_eq_zero hJ hJu g
   have horth' : (v.submatrix id Fin.castSucc)ᴴ * J * (Y * i₀) = 0 := by
-    rw [Matrix.mul_assoc, conjTranspose_submatrix_id_mul, ← Matrix.mul_assoc, horth]
+    rw [conjTranspose_submatrix, Matrix.mul_assoc]
+    -- `Equiv.refl` coerces to `id` by `rfl`, so this is `submatrix_mul_equiv` at `id`.
+    refine (submatrix_mul_equiv vᴴ (J * (Y * i₀)) Fin.castSucc (Equiv.refl n) id).trans ?_
+    rw [← Matrix.mul_assoc, horth]
     simp
   obtain ⟨T, hT_cols⟩ := hP.exists_eq_mul_of_orthogonal hJ hJu hJ' horth'
   have hT : Y * i₀ = i₀ * toRows₁ T + v * toRows₂ T := by
@@ -338,7 +330,14 @@ private theorem formAdjoint_conj_mul (hP : IsUnitaryPosition J J' d v i₀) (hJ 
       v.submatrix id Fin.castSucc * (1 + N.submatrix id Fin.castSucc) := by
     have hsub : (((g₁.val : GL n K) : Matrix n n K) - 1) * v.submatrix id Fin.castSucc =
         v.submatrix id Fin.castSucc * N.submatrix id Fin.castSucc := by
-      rw [mul_submatrix_id, mul_submatrix_id, hN]
+      -- `Equiv.refl` coerces to `id` by `rfl`, so this is `submatrix_mul_equiv` at `id`.
+      calc _ = ((((g₁.val : GL n K) : Matrix n n K) - 1) * v).submatrix id Fin.castSucc :=
+            submatrix_mul_equiv (((g₁.val : GL n K) : Matrix n n K) - 1) v id (Equiv.refl n)
+              Fin.castSucc
+        _ = _ := by
+          rw [hN]
+          exact (submatrix_mul_equiv (v.submatrix id Fin.castSucc) N id (Equiv.refl _)
+            Fin.castSucc).symm
     rw [Matrix.mul_add, ← hsub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one, add_sub_cancel]
   have hzero : formAdjoint J' J i₀ * ((g₁.val : GL n K) : Matrix n n K) *
       v.submatrix id Fin.castSucc = 0 := by
