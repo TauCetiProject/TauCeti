@@ -27,15 +27,11 @@ is solved by Duhamel's formula
 `u(t) = cos (tD) f + D⁻¹ sin (tD) g + ∫₀ᵗ D⁻¹ sin ((t - s)D) G(s) ds`
 
 in terms of the propagators `cos (tD)` (`TauCeti.waveCosPropagator`) and `D⁻¹ sin (tD)`
-(`TauCeti.waveSinPropagator`). A strong solution on an order-connected set of times containing
-`0` and `t`, whose forcing is integrable between `0` and `t`, is given at time `t` by this formula
-(`TauCeti.IsWaveSolutionOn.eq_waveCosPropagator_add_waveSinPropagator_add_integral`), that is by
-`TauCeti.waveDuhamelSolution` with the data `u(0)` and `∂ₜu(0)`
-(`TauCeti.IsWaveSolutionOn.eq_waveDuhamelSolution`). Conversely,
-this file shows that the formula `TauCeti.waveDuhamelSolution f g G` solves the forced problem
-for all data `f, g ∈ L²` and every continuous forcing `G : ℝ → L²`, in the weak sense.
+(`TauCeti.waveSinPropagator`). The formula and the representation of strong solutions are in
+`TauCeti.Analysis.PDE.Wave.Duhamel.Basic`, together with continuity and norm estimates.
 
-The formula, its continuity and its norm estimates are in `TauCeti.Analysis.PDE.Wave.Duhamel.Basic`.
+This file shows that `TauCeti.waveDuhamelSolution f g G` is a weak solution of the forced
+Cauchy problem for all data `f, g ∈ L²` and every continuous forcing `G : ℝ → L²`.
 For continuous forcing and every `φ ∈ L²` whose distributional Laplacian `ψ = Δφ` lies in `L²`, the
 scalar function `t ↦ ⟪φ, u(t)⟫` is twice differentiable, with
 
