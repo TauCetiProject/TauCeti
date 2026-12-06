@@ -575,18 +575,28 @@ theorem periodLattice_eq_closure_developingForm (ha : ContMDiff J 𝓘(ℝ, ι �
 
 omit [DecidableEq ι] [Fact (0 < p)] in
 /-- **Exact period forms force trivial monodromy.** If the period lattice is spanned at every point
-by the exact one-forms `p • da_j` of a smooth map `a : B → ℝ^ι`, then its linear monodromy is
-trivial: the developing forms of `a` are a global continuous frame of the period lattice
-(`periodLattice_eq_closure_developingForm`). -/
+by the exact one-forms `p • da_j` of a `C¹` map `a : B → ℝ^ι`, then its linear monodromy is
+trivial: these are the differentials of the `C¹` functions `p • a_j`
+(`latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv`). -/
 theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv
-    [BoundarylessManifold J B] (ha : ContMDiff J 𝓘(ℝ, ι → ℝ) ∞ a)
+    (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
+      (h.periodLattice hσc)))
+    (ha : ContMDiff J 𝓘(ℝ, ι → ℝ) 1 a)
     (hΛ : ∀ b, h.periodLattice hσc b = AddSubgroup.closure (range fun j ↦
       p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
         (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ))) (x : B) :
-    latticeMonodromyHom (h.isCoveringMap_latticeProj_periodLattice hσc) x = 1 :=
-  latticeMonodromyHom_eq_one _
-    (fun j ↦ (SmoothForm.degreeOneEquiv (developingForm p ⟨a, ha⟩ j)).contMDiff.continuous)
-    (fun b ↦ h.periodLattice_eq_closure_developingForm p hσc ha (hΛ b)) x
+    latticeMonodromyHom hL x = 1 := by
+  refine h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv hσc hL
+    (g := fun j b ↦ p • a b j) (fun j ↦ (contMDiff_pi_module_iff.1 ha j).const_smul p)
+    (fun b ↦ ?_) x
+  have hab := ha.mdifferentiableAt (x := b) one_ne_zero
+  rw [hΛ b]
+  congr 2
+  funext j
+  rw [mvfderiv_const_smul (mdifferentiableAt_pi_space.1 hab j), mvfderiv_apply hab]
+  -- `rfl`: `mvfderiv J a b` is `mfderiv J 𝓘(ℝ, ι → ℝ) a b` read through the definitional
+  -- identifications `TangentSpace J b = F` and `TangentSpace 𝓘(ℝ, ι → ℝ) (a b) = ι → ℝ`.
+  rfl
 
 include h in
 /-- The sufficiency half of Duistermaat's criterion, with `exists_actionAngle_of_lagrangian_section`

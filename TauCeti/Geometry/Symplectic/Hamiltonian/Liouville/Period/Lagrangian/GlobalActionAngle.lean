@@ -125,8 +125,8 @@ theorem exists_actionAngle_iff_exists_periodLattice_eq_closure_and_lagrangianCla
   constructor
   · rintro ⟨a, ha, hAA⟩
     obtain ⟨hΛ, hs⟩ := (h.exists_actionAngle_iff p hσc ha).1 hAA
-    exact ⟨h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv p hσc
-      ha.contMDiff hΛ, ⟨a, ha, hΛ⟩, hs⟩
+    exact ⟨h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv p hσc _
+      (ha.contMDiff.of_le (by simp)) hΛ, ⟨a, ha, hΛ⟩, hs⟩
   · rintro ⟨-, ⟨a, ha, hΛ⟩, hs⟩
     exact ⟨a, ha, (h.exists_actionAngle_iff p hσc ha).2 ⟨hΛ, hs⟩⟩
 
@@ -160,8 +160,8 @@ theorem exists_injective_actionAngle_iff_exists_periodLattice_eq_closure_and_lag
   constructor
   · rintro ⟨a, hAA⟩
     obtain ⟨ha, hinj, hΛ, hs⟩ := (h.exists_injective_actionAngle_iff p hσc hι).1 hAA
-    exact ⟨h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv p hσc ha hΛ,
-      ⟨a, ha, hinj, hΛ⟩, hs⟩
+    exact ⟨h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv p hσc _
+      (ha.of_le (by simp)) hΛ, ⟨a, ha, hinj, hΛ⟩, hs⟩
   · rintro ⟨-, ⟨a, ha, hinj, hΛ⟩, hs⟩
     exact ⟨a, (h.exists_injective_actionAngle_iff p hσc hι).2 ⟨ha, hinj, hΛ, hs⟩⟩
 
