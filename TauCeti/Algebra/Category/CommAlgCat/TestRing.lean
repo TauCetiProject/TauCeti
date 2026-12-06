@@ -35,7 +35,10 @@ colimits computed in `CommAlgCat A`.
 * `TauCeti.TestRingOver.structureHom`, `TauCeti.TestRingOver.structureHom_comp`,
   `TauCeti.TestRingOver.ofHom`, `TauCeti.TestRingOver.algebraMap_ofHom`,
   `TauCeti.TestRingOver.isoRestrictScalars`,
-  `TauCeti.TestRingOver.hom_comp_isoRestrictScalars_hom`, and
+  `TauCeti.TestRingOver.hom_comp_isoRestrictScalars_hom`,
+  `TauCeti.TestRingOver.liftRestrictScalars`,
+  `TauCeti.TestRingOver.isoRestrictScalars_hom_comp_map_liftRestrictScalars`,
+  `TauCeti.TestRingOver.liftRestrictScalars_unique`, and
   `TauCeti.TestRingOver.existsUnique_factor_restrictScalars`: the canonical `B`-algebra structure
   and universal factorization property for restriction of scalars along `algebraMap A B`.
 
@@ -106,6 +109,10 @@ theorem toTestRingCat_comp_ι :
   rfl
 
 /-- Restriction of scalars `TestRingOver B ⥤ TestRingOver A` along `f : A →+* B`. -/
+-- Exposed so that `((restrictScalars f).obj C).obj` is definitionally
+-- `CommAlgCat.restrictScalarsObj f C.obj` in public theorem statements (`restrictScalars_map_hom`,
+-- `structureHom_hom_hom_apply`, `isoRestrictScalars_hom_hom_apply`,
+-- `liftRestrictScalars_hom_hom_apply`).
 @[expose] noncomputable def restrictScalars {B : Type w} [CommRing B] (f : A →+* B) :
     TestRingOver.{v} B ⥤ TestRingOver.{v} A :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ CommAlgCat.restrictScalars.{v} f)
@@ -116,7 +123,7 @@ theorem toTestRingCat_comp_ι :
 @[simp]
 theorem restrictScalars_obj_obj {B : Type w} [CommRing B] (f : A →+* B) (C : TestRingOver.{v} B) :
     ((restrictScalars f).obj C).obj = CommAlgCat.restrictScalarsObj f C.obj :=
-  rfl
+  (rfl)
 
 /-- The underlying `A`-algebra morphism of `(restrictScalars f).map g` is
 `CommAlgCat.restrictScalarsMap f g.hom`. -/
@@ -124,7 +131,7 @@ theorem restrictScalars_obj_obj {B : Type w} [CommRing B] (f : A →+* B) (C : T
 theorem restrictScalars_map_hom {B : Type w} [CommRing B] (f : A →+* B)
     {C D : TestRingOver.{v} B} (g : C ⟶ D) :
     ((restrictScalars f).map g).hom = CommAlgCat.restrictScalarsMap f g.hom :=
-  rfl
+  (rfl)
 
 /-- Composing `restrictScalars f` with the inclusion `TestRingOver A ⥤ CommAlgCat A` agrees with
 `CommAlgCat.restrictScalars f`. -/
@@ -132,7 +139,7 @@ theorem restrictScalars_map_hom {B : Type w} [CommRing B] (f : A →+* B)
 theorem restrictScalars_comp_ι {B : Type w} [CommRing B] (f : A →+* B) :
     restrictScalars.{v} f ⋙ ObjectProperty.ι _ =
       ObjectProperty.ι _ ⋙ CommAlgCat.restrictScalars.{v} f :=
-  rfl
+  (rfl)
 
 /-- A test `A`-algebra `B` viewed as an object of `TestRingOver A`. -/
 abbrev ofAlg (A : Type u) (B : Type v) [CommRing A] [CommRing B] [Algebra A B] [IsTestRing B] :
@@ -222,16 +229,14 @@ theorem hom_comp_isoRestrictScalars_hom {B : Type v} [CommRing B] [Algebra A B] 
   rw [structureHom_hom_hom_apply]
   exact (RingHom.congr_fun (RingHom.algebraMap_toAlgebra y.hom.hom.toRingHom) b).symm
 
-/-- Universal property of restriction of scalars at `y : ofAlg A B ⟶ C` in `TestRingOver A`: any
-morphism `g : C ⟶ (restrictScalars (algebraMap A B)).obj D` with `y ≫ g = structureHom A B D`
-factors uniquely through `(isoRestrictScalars C y).hom` via a morphism `ofHom C y ⟶ D`. -/
-theorem existsUnique_factor_restrictScalars {B : Type v} [CommRing B] [Algebra A B] [IsTestRing B]
+/-- The canonical factoring morphism `ofHom C y ⟶ D` induced by a morphism
+`g : C ⟶ (restrictScalars (algebraMap A B)).obj D` with `y ≫ g = structureHom A B D`. -/
+noncomputable def liftRestrictScalars {B : Type v} [CommRing B] [Algebra A B] [IsTestRing B]
     (C : TestRingOver.{v} A) (y : ofAlg A B ⟶ C) (D : TestRingOver.{v} B)
     (g : C ⟶ (restrictScalars (algebraMap A B)).obj D) (hg : y ≫ g = structureHom A B D) :
-    ∃! g' : ofHom C y ⟶ D,
-      (isoRestrictScalars C y).hom ≫ (restrictScalars (algebraMap A B)).map g' = g := by
+    ofHom C y ⟶ D :=
   let _ : Algebra B C.obj := y.hom.hom.toRingHom.toAlgebra
-  let g₀ : ofHom C y ⟶ D := ObjectProperty.homMk <| CommAlgCat.ofHom
+  ObjectProperty.homMk <| CommAlgCat.ofHom
     { toRingHom := g.hom.hom.toRingHom
       commutes' := fun b ↦ by
         have hb := congrArg (fun φ ↦ φ.hom.hom b) hg
@@ -239,17 +244,54 @@ theorem existsUnique_factor_restrictScalars {B : Type v} [CommRing B] [Algebra A
           structureHom_hom_hom_apply] at hb
         rw [RingHom.algebraMap_toAlgebra]
         exact hb }
-  refine ⟨g₀, ?_, fun g' hg' ↦ by
-    ext x
-    let x' : C.obj := x
-    have hx := congrArg (fun φ ↦ φ.hom.hom x') hg'
-    rw [ObjectProperty.FullSubcategory.comp_hom, CommAlgCat.hom_comp, AlgHom.comp_apply,
-      isoRestrictScalars_hom_hom_apply] at hx
-    exact (CommAlgCat.restrictScalarsMap_hom_apply (algebraMap A B) g'.hom x).symm.trans hx⟩
+
+/-- Evaluating `liftRestrictScalars` on an element `x` agrees with `g`. -/
+@[simp]
+theorem liftRestrictScalars_hom_hom_apply {B : Type v} [CommRing B] [Algebra A B] [IsTestRing B]
+    (C : TestRingOver.{v} A) (y : ofAlg A B ⟶ C) (D : TestRingOver.{v} B)
+    (g : C ⟶ (restrictScalars (algebraMap A B)).obj D) (hg : y ≫ g = structureHom A B D)
+    (x : C.obj) :
+    (liftRestrictScalars C y D g hg).hom.hom x = g.hom.hom x :=
+  (rfl)
+
+/-- `liftRestrictScalars` factors `g` through `(isoRestrictScalars C y).hom`. -/
+@[reassoc (attr := simp)]
+theorem isoRestrictScalars_hom_comp_map_liftRestrictScalars
+    {B : Type v} [CommRing B] [Algebra A B] [IsTestRing B]
+    (C : TestRingOver.{v} A) (y : ofAlg A B ⟶ C) (D : TestRingOver.{v} B)
+    (g : C ⟶ (restrictScalars (algebraMap A B)).obj D) (hg : y ≫ g = structureHom A B D) :
+    (isoRestrictScalars C y).hom ≫
+        (restrictScalars (algebraMap A B)).map (liftRestrictScalars C y D g hg) = g := by
   ext x
   rw [ObjectProperty.FullSubcategory.comp_hom, CommAlgCat.hom_comp, AlgHom.comp_apply,
     isoRestrictScalars_hom_hom_apply]
-  exact CommAlgCat.restrictScalarsMap_hom_apply (algebraMap A B) g₀.hom x
+  exact CommAlgCat.restrictScalarsMap_hom_apply (algebraMap A B)
+    (liftRestrictScalars C y D g hg).hom x
+
+/-- Uniqueness of the factoring morphism through `(isoRestrictScalars C y).hom`. -/
+theorem liftRestrictScalars_unique {B : Type v} [CommRing B] [Algebra A B] [IsTestRing B]
+    (C : TestRingOver.{v} A) (y : ofAlg A B ⟶ C) (D : TestRingOver.{v} B)
+    (g : C ⟶ (restrictScalars (algebraMap A B)).obj D) (hg : y ≫ g = structureHom A B D)
+    (g' : ofHom C y ⟶ D)
+    (hg' : (isoRestrictScalars C y).hom ≫ (restrictScalars (algebraMap A B)).map g' = g) :
+    g' = liftRestrictScalars C y D g hg := by
+  ext x
+  let x' : C.obj := x
+  have hx := congrArg (fun φ ↦ φ.hom.hom x') hg'
+  rw [ObjectProperty.FullSubcategory.comp_hom, CommAlgCat.hom_comp, AlgHom.comp_apply,
+    isoRestrictScalars_hom_hom_apply] at hx
+  exact (CommAlgCat.restrictScalarsMap_hom_apply (algebraMap A B) g'.hom x).symm.trans hx
+
+/-- Universal property of restriction of scalars at `y : ofAlg A B ⟶ C` in `TestRingOver A`: any
+morphism `g : C ⟶ (restrictScalars (algebraMap A B)).obj D` with `y ≫ g = structureHom A B D`
+factors uniquely through `(isoRestrictScalars C y).hom` via a morphism `ofHom C y ⟶ D`. -/
+theorem existsUnique_factor_restrictScalars {B : Type v} [CommRing B] [Algebra A B] [IsTestRing B]
+    (C : TestRingOver.{v} A) (y : ofAlg A B ⟶ C) (D : TestRingOver.{v} B)
+    (g : C ⟶ (restrictScalars (algebraMap A B)).obj D) (hg : y ≫ g = structureHom A B D) :
+    ∃! g' : ofHom C y ⟶ D,
+      (isoRestrictScalars C y).hom ≫ (restrictScalars (algebraMap A B)).map g' = g :=
+  ⟨liftRestrictScalars C y D g hg, isoRestrictScalars_hom_comp_map_liftRestrictScalars C y D g hg,
+    fun g' hg' ↦ liftRestrictScalars_unique C y D g hg g' hg'⟩
 
 end TestRingOver
 
