@@ -365,15 +365,8 @@ theorem transportedTensorCoaction_linearMap_eq_mul'
     (h : E.functor.MarkedTensorColinear ω θ) :
     (E.transportedTensorCoaction ω θ).linearMap = LinearMap.mul' k B := by
   refine (E.transportedTensorCoaction_linearMap_unique ω θ _ fun X Y φ ψ m n => ?_).symm
-  have hc := (Functor.markedTensorColinear_iff _ _ _).mp h X Y
-  rw [Functor.markedTensorIso_hom_hom] at hc
-  let e : Comodule.Hom k B (E.functor.obj X ⊗[k] E.functor.obj Y) (E.functor.obj (X ⊗ Y)) :=
-    ⟨(E.functor.fiberTensorEquiv ω θ X Y).toLinearMap, hc⟩
-  have h' := Comodule.matrixCoefficient_map e
-    ((TensorProduct.dualDistrib k _ _ (φ ⊗ₜ[k] ψ)).comp
-      (E.functor.fiberTensorEquiv ω θ X Y).symm.toLinearMap) (m ⊗ₜ[k] n)
-  rw [LinearMap.comp_assoc, LinearEquiv.symm_comp, LinearMap.comp_id,
-    Comodule.matrixCoefficient_tensor] at h'
-  exact h'.symm
+  rw [LinearMap.mul'_apply]
+  exact ((Functor.markedTensorCoefficientMul_iff _ _ _).mp h.markedTensorCoefficientMul
+    X Y m n φ ψ).symm
 
 end CategoryTheory.Equivalence
