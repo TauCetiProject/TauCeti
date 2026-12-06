@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.SemiFredholm
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 
 /-!
 # The linearized operator along the input-exchange family capped at `0` on `W^{1,2}`
@@ -233,17 +234,7 @@ private theorem exists_forall_comp_positiveEndChart_eventuallyEq_zero_of_ne_zero
     exact exists_forall_comp_positiveEndChart_eventuallyEq_zero hfc fun z hz ↦ by
       rw [endCenter_one]
       exact hfU hz
-  | inf =>
-    -- The height of the output end is bounded above on the support of `f`, which is bounded.
-    obtain ⟨R, hR⟩ := hfc.isCompact.exists_bound_of_continuousOn
-      (f := fun w ↦ Complex.equivRealProdCLM.symm w)
-        Complex.equivRealProdCLM.symm.continuous.continuousOn
-    refine ⟨max 0 R, fun ζ ↦ comp_positiveEndChart_eventuallyEq_zero_of_le fun z hz ↦ ?_⟩
-    rw [fst_positiveEndCoord, endSign_inf, neg_one_mul]
-    refine neg_re_endCoord_inf_le (le_max_left _ _) ((hR z hz).trans ?_)
-    have h := Real.add_one_le_exp (2 * π * max 0 R)
-    have := mul_nonneg Real.two_pi_pos.le (le_max_left 0 R)
-    nlinarith [le_max_right 0 R, Real.two_le_pi, le_max_left 0 R]
+  | inf => exact exists_forall_comp_positiveEndChart_inf_eventuallyEq_zero hfc
 
 /-- For `r < 1`, the truncation `S_T` of the pair of pants and the disc `|w| ≤ r` lie in the capped
 surface `ℂ ∖ {1}`. -/
