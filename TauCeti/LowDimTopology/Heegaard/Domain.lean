@@ -288,6 +288,15 @@ theorem alpha_alphaNext (p : Point) : H.alpha (H.alphaNext p) = H.alpha p :=
 theorem alpha_alphaNext_symm (p : Point) : H.alpha (H.alphaNext.symm p) = H.alpha p := by
   simpa using (H.alpha_alphaNext (H.alphaNext.symm p)).symm
 
+/-- Summing over the points of an `α`-curve is unchanged by precomposing with the predecessor
+along it. -/
+theorem sum_alphaNext_symm {M : Type*} [AddCommMonoid M] [Fintype Point] {p : Point}
+    (g : Point → M) :
+    ∑ q : {q // H.alpha q = H.alpha p}, g (H.alphaNext.symm q) =
+      ∑ q : {q // H.alpha q = H.alpha p}, g q :=
+  Fintype.sum_equiv ((H.alphaNext⁻¹ : Equiv.Perm Point).subtypePerm fun _ => by simp) _ _
+    fun _ => by simp
+
 /-- The successor along a `β`-curve stays on that curve. -/
 @[simp]
 theorem beta_betaNext (p : Point) : H.beta (H.betaNext p) = H.beta p :=

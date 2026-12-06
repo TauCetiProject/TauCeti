@@ -72,23 +72,6 @@ universe u v w
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint} {a c : Point}
 
-/-- Summing over a curve of a diagram is unchanged by the successor along it. -/
-private theorem sum_alphaNext_symm {M : Type*} [AddCommMonoid M] [Fintype Point]
-    (g : Point → M) :
-    ∑ q : {q // H.alpha q = H.alpha c}, g (H.alphaNext.symm q) =
-      ∑ q : {q // H.alpha q = H.alpha c}, g q := by
-  refine Fintype.sum_equiv ((H.alphaNext⁻¹ : Equiv.Perm Point).subtypePerm fun _ => by simp) _ _
-    fun q => ?_
-  simp
-
-/-- The number of corners of a region is the number of corner positions it labels. -/
-private theorem cornerCount_eq_sum_sum {m : ℕ} {P R B : Type*} (K : HeegaardRegionSystem m P R B)
-    [Fintype P] [DecidableEq R] (r : R) :
-    (K.cornerCount r : ℤ) = ∑ p, ∑ k, if K.cornerRegion p k = r then 1 else 0 := by
-  rw [cornerCount_eq_card, Finset.card_filter, Fintype.sum_prod_type]
-  push_cast
-  rfl
-
 /-- The region `R` has corners at `a`, `alphaNext a`, `c` and `alphaNext c`, so at least
 four. -/
 theorem IsHandleSlideArc.four_le_cornerCount [Fintype Point] [DecidableEq Region]
@@ -235,8 +218,8 @@ theorem sum_sum_cornerRegion_handleSlide [Fintype Point]
   rw [Fintype.sum_sum_type]
   simp only [sum_cornerRegion_handleSlide_inl h, hcopy, Finset.sum_add_distrib,
     Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, hsplit, hleft, Finset.sum_sub_distrib]
-  rw [sum_alphaNext_symm (fun q => f (H.handleSlideRightRegion a c q)),
-    sum_alphaNext_symm (fun q => f (Sum.inl (H.alphaRight q)))]
+  rw [H.sum_alphaNext_symm (fun q => f (H.handleSlideRightRegion a c q)),
+    H.sum_alphaNext_symm (fun q => f (Sum.inl (H.alphaRight q)))]
   ring
 
 variable [Fintype Point] [DecidableEq Region]
