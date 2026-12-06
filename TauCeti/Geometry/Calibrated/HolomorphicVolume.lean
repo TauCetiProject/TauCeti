@@ -45,7 +45,7 @@ stays strictly below any positive bound on its comass on orthonormal frames whic
 (`ContinuousAlternatingMap.norm_apply_lt_of_inner_ne_zero`). Hence an orthonormal frame is
 calibrated by `Re (e^(-iθ) Ω)` exactly when it spans a Lagrangian plane, `Im (e^(-iθ) Ω)`
 vanishes on it, and `Re (e^(-iθ) Ω)` is positive on it. For an oriented immersion `f` of an
-`n`-manifold this gives the **special Lagrangian equations**
+`n`-manifold with `n > 0` this gives the **special Lagrangian equations**
 (`TauCeti.isCalibratedImmersion_specialLagrangianForm_iff`): `f` is calibrated by
 `Re (e^(-iθ) Ω)` exactly when `f^* ω = 0` for the Kähler form `ω(u, w) = g(J u, w)`,
 `f^* Im (e^(-iθ) Ω) = 0`, and `f^* Re (e^(-iθ) Ω)` is positive for the orientation. Combined
@@ -85,7 +85,7 @@ equations has volume at most that of every compact oriented competitor with the 
 ## References
 
 * R. Harvey and H. B. Lawson, *Calibrated geometries*, Acta Math. **148** (1982), 47–157,
-  Theorem III.1.10.
+  Theorem III.1.10 and Corollary III.1.11.
 * R. C. McLean, *Deformations of calibrated submanifolds*, Comm. Anal. Geom. **6** (1998),
   705–747, Section 3.
 -/
@@ -243,6 +243,13 @@ private theorem forall_inner_almostComplexStructureAt_eq_zero_iff (x : M)
   simp only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
     ContMDiffRiemannianMetric.inner_riemannianBundle g]
 
+/-- With `g` installed as the bundle metric, a frame is orthonormal for the bundle inner product
+exactly when it is `g_x`-orthonormal. -/
+private theorem orthonormal_iff_forall_inner_eq_ite (x : M) (u : Fin n → TangentSpace I x) :
+    letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+    Orthonormal ℝ u ↔ ∀ i j, g.inner x (u i) (u j) = if i = j then 1 else 0 := by
+  simp only [orthonormal_iff_ite, ContMDiffRiemannianMetric.inner_riemannianBundle g]
+
 /-- A normalized holomorphic volume form is complex-linear in each argument for the pointwise
 structure `J_x`. -/
 private theorem apply_update_almostComplexStructureAt
@@ -263,10 +270,8 @@ theorem opNorm_le_one (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω)
   refine (ContinuousAlternatingMap.opNorm_le_iff_le_unitary
     (inner_almostComplexStructureAt_almostComplexStructureAt hJ x)
     (hΩ.apply_update_almostComplexStructureAt x) zero_le_one).2 fun u hu huJ ↦ ?_
-  refine (hΩ.norm_apply_eq_one x u (fun i j ↦ ?_)
+  exact (hΩ.norm_apply_eq_one x u ((orthonormal_iff_forall_inner_eq_ite x u).1 hu)
     ((forall_inner_almostComplexStructureAt_eq_zero_iff x u).1 huJ)).le
-  rw [← ContMDiffRiemannianMetric.inner_riemannianBundle g]
-  exact orthonormal_iff_ite.1 hu i j
 
 /-- On a `g_x`-orthonormal frame `v`, a normalized holomorphic volume form has modulus one exactly
 when `v` is unitary, `g_x(J vᵢ, vⱼ) = 0` for all `i` and `j`. Together with `opNorm_le_one`, its
@@ -276,16 +281,13 @@ theorem norm_apply_eq_one_iff (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω)
     {v : Fin n → TangentSpace I x} (hv : ∀ i j, g.inner x (v i) (v j) = if i = j then 1 else 0) :
     ‖Ω x v‖ = 1 ↔ ∀ i j, g.inner x (J x (v i)) (v j) = 0 := by
   let : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
-  have horth (u : Fin n → TangentSpace I x) :
-      Orthonormal ℝ u ↔ ∀ i j, g.inner x (u i) (u j) = if i = j then 1 else 0 := by
-    simp only [orthonormal_iff_ite, ContMDiffRiemannianMetric.inner_riemannianBundle g]
   rw [← forall_inner_almostComplexStructureAt_eq_zero_iff x v]
   exact ContinuousAlternatingMap.norm_apply_eq_iff_forall_inner_eq_zero
     (inner_almostComplexStructureAt_almostComplexStructureAt hJ x)
     (hΩ.apply_update_almostComplexStructureAt x) one_pos
-    (fun u hu huJ ↦ hΩ.norm_apply_eq_one x u ((horth u).1 hu)
+    (fun u hu huJ ↦ hΩ.norm_apply_eq_one x u ((orthonormal_iff_forall_inner_eq_ite x u).1 hu)
       ((forall_inner_almostComplexStructureAt_eq_zero_iff x u).1 huJ))
-    ((horth v).2 hv)
+    ((orthonormal_iff_forall_inner_eq_ite x v).2 hv)
 
 /-- **Special Lagrangian frames.** A `g_x`-orthonormal frame `v` of `T_x M` is calibrated by the
 special Lagrangian form `Re (e^(-iθ) Ω)` exactly when it spans a Lagrangian plane,
@@ -302,9 +304,7 @@ theorem specialLagrangianForm_apply_eq_one_iff (hΩ : IsNormalizedHolomorphicVol
   let : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
   have hle : ‖Ω x v‖ ≤ 1 :=
     (ContinuousAlternatingMap.opNorm_le_iff_le_orthonormal zero_le_one).1 (hΩ.opNorm_le_one hJ x)
-      v (orthonormal_iff_ite.2 fun i j ↦ by
-        rw [ContMDiffRiemannianMetric.inner_riemannianBundle g]
-        exact hv i j)
+      v ((orthonormal_iff_forall_inner_eq_ite x v).2 hv)
   rw [specialLagrangianForm_add_pi_div_two_apply, specialLagrangianForm_apply,
     ← hΩ.norm_apply_eq_one_iff hJ x hv]
   -- `z = e^(-iθ) Ω v` has the modulus of `Ω v`, at most one.
