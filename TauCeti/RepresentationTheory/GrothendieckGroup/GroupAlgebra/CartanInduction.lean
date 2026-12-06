@@ -563,4 +563,43 @@ theorem cartanMap_projIndK0 :
 
 end CartanInduction
 
+
+section ProjK0Of
+
+variable (D : Subgroup G)
+
+/-- Restriction of projective modules on `K₀`, evaluated on a generator: it is the class
+of any finitely generated projective `k[D]`-module isomorphic to the restricted module. -/
+theorem resProjK0_of_linearEquiv (Ph : (finiteProjectiveModules k[G]).FullSubcategory)
+    (Q : (finiteProjectiveModules k[↥D]).FullSubcategory)
+    (e : (ModuleCat.restrictScalars (MonoidAlgebra.mapDomainRingHom k D.subtype)).obj
+        Ph.obj ≃ₗ[k[↥D]] Q.obj) :
+    resProjK0 D (ExactK0.of Ph) =
+      (ExactK0.of Q : ExactK0.{u} (finiteProjectiveModulesExactStructure k[↥D])) := by
+  simp only [resProjK0, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom,
+    Function.comp_apply]
+  rw [ExactK0.fromSplitEquiv_symm_of (fun hT ↦ by
+      simpa only [finiteProjectiveModulesExactStructure_eq_split,
+        ExactStructure.split_conflation] using hT),
+    RingHom.finiteProjectiveModulesK0Restrict_of_linearEquiv _ _ _ _ _ e,
+    ExactK0.fromSplitEquiv_apply, ExactK0.fromSplit_of]
+  · exact fun {S₁} hS₁ ↦ by
+      simpa only [finiteProjectiveModulesExactStructure_eq_split,
+        ExactStructure.split_conflation] using hS₁
+
+omit [Finite G] in
+/-- Induction of projective modules on `K₀`, evaluated on a generator: it is the class of
+any finitely generated projective `k[G]`-module isomorphic to the extension of scalars
+of the generator. -/
+theorem projIndK0_of_linearEquiv (Q : (finiteProjectiveModules k[↥D]).FullSubcategory)
+    (Q' : (finiteProjectiveModules k[G]).FullSubcategory)
+    (θ : BalancedExtension (MonoidAlgebra.mapDomainRingHom k D.subtype) Q.obj
+      ≃ₗ[k[G]] Q'.obj) :
+    projIndK0 D (ExactK0.of Q) =
+      (ExactK0.of Q' : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) := by
+  rw [projIndK0]
+  exact RingHom.finiteProjectiveModulesK0Extend_of_linearEquiv _ _ _ θ
+
+end ProjK0Of
+
 end TauCeti
