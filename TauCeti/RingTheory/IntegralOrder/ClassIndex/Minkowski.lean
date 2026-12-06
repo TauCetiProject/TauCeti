@@ -66,7 +66,7 @@ private theorem exists_index_eq_abs_norm_mul {O : Subalgebra ℤ D} {ι : Type*}
   let P := AddSubgroup.closure (Set.range c')
   have hP (x : D) : x ∈ P ↔ ∃ o : O, (o : D) * μ = x := by
     simp only [P, funext hc', ← Submodule.span_int_eq_addSubgroupClosure,
-      Submodule.mem_toAddSubgroup, Subalgebra.mem_span_range_basis_mul_iff b]
+      Submodule.mem_toAddSubgroup, b.mem_span_range_mul_iff]
   have hle : P ≤ M.toAddSubgroup := by
     rw [AddSubgroup.closure_le]
     rintro _ ⟨i, rfl⟩

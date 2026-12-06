@@ -45,7 +45,7 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
   exactly when it contains `t`.
 * `Subalgebra.isSMulRegular_of_coe`: an element of a subalgebra which is regular in the ambient
   algebra is regular in the subalgebra.
-* `Subalgebra.mem_span_range_basis_mul_iff`: for a basis `b` of a subalgebra `O`, the span of the
+* `Module.Basis.mem_span_range_mul_iff`: for a basis `b` of a subalgebra `O`, the span of the
   products `b i * μ` is `O * μ`.
 -/
 
@@ -135,9 +135,13 @@ theorem isSMulRegular_of_coe {R B : Type*} [CommSemiring R] [Semiring B] [Algebr
     {S : Subalgebra R B} {x : S} (hx : IsSMulRegular B (x : B)) : IsSMulRegular S x :=
   fun _ _ h ↦ Subtype.val_injective (hx (congrArg Subtype.val h))
 
+end Subalgebra
+
+namespace Module.Basis
+
 /-- For a basis `b` of a subalgebra `O` and an element `μ`, the span of the products `b i * μ` is
 the set `O * μ` of products `o * μ` with `o ∈ O`. -/
-theorem mem_span_range_basis_mul_iff {S A ι : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
+theorem mem_span_range_mul_iff {S A ι : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
     {O : Subalgebra S A} (b : Module.Basis ι S O) {μ x : A} :
     x ∈ Submodule.span S (Set.range fun i => (b i : A) * μ) ↔ ∃ o : O, (o : A) * μ = x := by
   have h : (Set.range fun i => (b i : A) * μ) =
@@ -149,4 +153,4 @@ theorem mem_span_range_basis_mul_iff {S A ι : Type*} [CommSemiring S] [Semiring
   simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
     LinearMap.mulRight_apply]
 
-end Subalgebra
+end Module.Basis
