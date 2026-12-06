@@ -7,34 +7,24 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
-import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 
 /-!
 # Canonical completion presentation of `BDeRhamPlus`
 
-Given a `ℤ`-algebra homomorphism `f : W(R♭)[1/p] →ₐ[ℤ] B` where
+Given an `A`-algebra homomorphism `f : W(R♭)[1/p] →ₐ[A] B` where
 `ker (fontaineThetaInvertP R p) = (ξ)`, such that `f` is surjective modulo `f ξ` and divisibility
-by `ξ ^ n` descends along `f` for every `n`, the induced quotient maps
-`W(R♭)[1/p] ⧸ (ξ) ^ n →+* B ⧸ (f ξ) ^ n` are bijective by `Ideal.quotientMap_pow_bijective`. This
-identifies Mathlib's `BDeRhamPlus R p` canonically with the `(f ξ)`-adic completion
-`AdicCompletion (Ideal.span {f ξ}) B` (`AlgHom.bDeRhamPlusEquiv`), compatibly with
-`AdicCompletion.of`, `AdicCompletion.evalₐ`, `fontaineThetaBDeRhamPlus`, and commuting
-endomorphisms.
+by `ξ ^ n` descends along `f` for every `n`, the generic isomorphism
+`AdicCompletion.mapEquivOfSpanSingleton` identifies Mathlib's `BDeRhamPlus R p` canonically with
+the `(f ξ)`-adic completion `AdicCompletion (Ideal.span {f ξ}) B` (`AlgHom.bDeRhamPlusEquiv`),
+compatibly with `fontaineThetaBDeRhamPlus` (`AlgHom.bDeRhamPlusEquiv_fontaineThetaBDeRhamPlus`).
 
 ## Main definitions and results
 
-* `AlgHom.ker_fontaineThetaInvertP_le_comap`: `ker (fontaineThetaInvertP R p)` maps into
-  `Ideal.span {f ξ}` under `f`.
-* `AlgHom.span_le_ker_of_comp_eq_fontaineThetaInvertP`: any `θB : B →+* R[1/p]` with
-  `θB.comp f.toRingHom = fontaineThetaInvertP R p` vanishes on `Ideal.span {f ξ}`.
 * `AlgHom.bDeRhamPlusEquiv`: canonical ring isomorphism
-  `BDeRhamPlus R p ≃+* AdicCompletion (Ideal.span {f ξ}) B`, with characteristic lemmas
-  `AlgHom.bDeRhamPlusEquiv_apply`, `AlgHom.evalₐ_bDeRhamPlusEquiv`, `AlgHom.bDeRhamPlusEquiv_of`,
-  and `AlgHom.bDeRhamPlusEquiv_symm_of`.
+  `BDeRhamPlus R p ≃+* AdicCompletion (Ideal.span {f ξ}) B`, specializing
+  `AdicCompletion.mapEquivOfSpanSingleton` to `ker (fontaineThetaInvertP R p) = span {ξ}`.
 * `AlgHom.bDeRhamPlusEquiv_fontaineThetaBDeRhamPlus`: compatibility with
   `fontaineThetaBDeRhamPlus R p`.
-* `AlgHom.bDeRhamPlusEquiv_mapₐ`: compatibility with commuting endomorphisms via
-  `AdicCompletion.mapₐ_comm`.
 
 ## Provenance
 
@@ -58,78 +48,24 @@ namespace AlgHom
 
 section BDeRhamPlusEquiv
 
-variable {R B : Type*} [CommRing R] [CommRing B] {p : ℕ} [Fact p.Prime] [Fact ¬IsUnit (p : R)]
-  [IsAdicComplete (span {(p : R)}) R]
-  (f : Localization.Away (p : WittVector p (PreTilt R p)) →ₐ[ℤ] B)
+variable {A R B : Type*} [CommRing A] [CommRing R] [CommRing B] {p : ℕ} [Fact p.Prime]
+  [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
+  [Algebra A (Localization.Away (p : WittVector p (PreTilt R p)))] [Algebra A B]
+  (f : Localization.Away (p : WittVector p (PreTilt R p)) →ₐ[A] B)
   {ξ : Localization.Away (p : WittVector p (PreTilt R p))}
   (hI : RingHom.ker (fontaineThetaInvertP R p) = span {ξ})
-
-include hI in
-/-- Under `f`, `ker (fontaineThetaInvertP R p) = span {ξ}` maps into `span {f ξ}`. -/
-theorem ker_fontaineThetaInvertP_le_comap :
-    RingHom.ker (fontaineThetaInvertP R p) ≤ (span {f ξ}).comap f := by
-  rw [hI, span_singleton_le_iff_mem, mem_comap]
-  exact subset_span rfl
-
-include hI in
-/-- Any `θB : B →+* R[1/p]` satisfying `θB.comp f.toRingHom = fontaineThetaInvertP R p` vanishes on
-`span {f ξ}`. -/
-theorem span_le_ker_of_comp_eq_fontaineThetaInvertP (θB : B →+* Localization.Away (p : R))
-    (hθ : θB.comp f.toRingHom = fontaineThetaInvertP R p) :
-    span {f ξ} ≤ RingHom.ker θB := by
-  rw [span_singleton_le_iff_mem, RingHom.mem_ker]
-  have h0 : (θB.comp f.toRingHom) ξ = 0 := by
-    rw [hθ, ← RingHom.mem_ker, hI]; exact subset_span rfl
-  simpa [RingHom.comp_apply] using h0
-
-variable (hsurj : ∀ y : B, ∃ x, f ξ ∣ y - f x)
+  (hsurj : ∀ y : B, ∃ x, f ξ ∣ y - f x)
   (hdvd : ∀ (n : ℕ) (x : Localization.Away (p : WittVector p (PreTilt R p))),
     f ξ ^ n ∣ f x → ξ ^ n ∣ x)
 
 include hI hsurj hdvd in
 /-- Canonical ring isomorphism identifying Mathlib's `BDeRhamPlus R p` (which is definitionally
 `AdicCompletion (RingHom.ker (fontaineThetaInvertP R p)) _`) with the `(f ξ)`-adic completion of
-`B` under `f : W(R♭)[1/p] →ₐ[ℤ] B`, assuming `f` is surjective modulo `f ξ` and `ξ ^ n`-divisibility
-descends along `f`. -/
-noncomputable def bDeRhamPlusEquiv : BDeRhamPlus R p ≃+* AdicCompletion (span {f ξ}) B :=
+`B` under `f : W(R♭)[1/p] →ₐ[A] B`. -/
+noncomputable def bDeRhamPlusEquiv :
+    BDeRhamPlus R p ≃+* AdicCompletion (span {f ξ}) B :=
   -- `BDeRhamPlus R p` is definitionally `AdicCompletion (ker (fontaineThetaInvertP R p)) _`.
-  RingEquiv.ofBijective
-      (AdicCompletion.mapₐ f (ker_fontaineThetaInvertP_le_comap f hI)).toRingHom <|
-    AdicCompletion.mapₐ_bijective f (ker_fontaineThetaInvertP_le_comap f hI)
-      fun n ↦ Ideal.quotientMap_pow_bijective f.toRingHom hI hsurj n (hdvd n)
-
-/-- `bDeRhamPlusEquiv` agrees pointwise with `AdicCompletion.mapₐ f`. -/
-theorem bDeRhamPlusEquiv_apply (z : BDeRhamPlus R p) :
-    bDeRhamPlusEquiv f hI hsurj hdvd z =
-      AdicCompletion.mapₐ f (ker_fontaineThetaInvertP_le_comap f hI) z :=
-  -- `bDeRhamPlusEquiv` is `RingEquiv.ofBijective` applied to `(AdicCompletion.mapₐ f _).toRingHom`.
-  RingEquiv.ofBijective_apply _ _ z
-
-/-- `bDeRhamPlusEquiv` intertwines `AdicCompletion.evalₐ` with `Ideal.quotientMap`. -/
-@[simp]
-theorem evalₐ_bDeRhamPlusEquiv (n : ℕ) (z : BDeRhamPlus R p) :
-    AdicCompletion.evalₐ (span {f ξ}) n (bDeRhamPlusEquiv f hI hsurj hdvd z) =
-      Ideal.quotientMap (span {f ξ} ^ n) f.toRingHom
-        ((Ideal.pow_right_mono (ker_fontaineThetaInvertP_le_comap f hI) n).trans
-          (Ideal.le_comap_pow f.toRingHom n))
-        (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n z) :=
-  AdicCompletion.evalₐ_mapₐ f (ker_fontaineThetaInvertP_le_comap f hI) n z
-
-/-- `bDeRhamPlusEquiv` intertwines the canonical maps `AdicCompletion.of` along `f`. -/
-@[simp]
-theorem bDeRhamPlusEquiv_of (x : Localization.Away (p : WittVector p (PreTilt R p))) :
-    bDeRhamPlusEquiv f hI hsurj hdvd
-        (AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ x) =
-      AdicCompletion.of (span {f ξ}) B (f x) :=
-  AdicCompletion.mapₐ_of f (ker_fontaineThetaInvertP_le_comap f hI) x
-
-/-- The inverse of `bDeRhamPlusEquiv` sends `AdicCompletion.of _ B (f x)` back to
-`AdicCompletion.of _ _ x`. -/
-@[simp]
-theorem bDeRhamPlusEquiv_symm_of (x : Localization.Away (p : WittVector p (PreTilt R p))) :
-    (bDeRhamPlusEquiv f hI hsurj hdvd).symm (AdicCompletion.of (span {f ξ}) B (f x)) =
-      AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ x :=
-  (bDeRhamPlusEquiv f hI hsurj hdvd).injective (by simp)
+  (AdicCompletion.mapEquivOfSpanSingleton f hI hsurj hdvd).toRingEquiv
 
 /-- Compatibility of `bDeRhamPlusEquiv` with `fontaineThetaBDeRhamPlus R p`: if `b : B` represents
 `evalOneₐ (span {f ξ}) (bDeRhamPlusEquiv ... z)`, then `θB b = fontaineThetaBDeRhamPlus R p z`. -/
@@ -142,30 +78,20 @@ theorem bDeRhamPlusEquiv_fontaineThetaBDeRhamPlus (θB : B →+* Localization.Aw
     (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) 1 z)
   have hmap : AdicCompletion.evalₐ (span {f ξ}) 1 (bDeRhamPlusEquiv f hI hsurj hdvd z) =
       Ideal.Quotient.mk (span {f ξ} ^ 1) (f x) := by
-    rw [evalₐ_bDeRhamPlusEquiv, ← hx, Ideal.quotientMap_mk, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe]
-  have hbfx : Ideal.Quotient.mk (span {f ξ}) b = Ideal.Quotient.mk (span {f ξ}) (f x) := by
-    rw [← hb, ← AdicCompletion.factorₐ_evalₐ_one, hmap]
-    exact Ideal.Quotient.factor_mk (le_of_eq (pow_one _)) (f x)
-  have hθb : θB b = fontaineThetaInvertP R p x := by
-    have hsub : b - f x ∈ RingHom.ker θB :=
-      span_le_ker_of_comp_eq_fontaineThetaInvertP f hI θB hθ (Ideal.Quotient.eq.mp hbfx)
-    rw [RingHom.mem_ker, map_sub, sub_eq_zero] at hsub
-    exact hsub.trans (RingHom.congr_fun hθ x)
-  exact hθb.trans (fontaineThetaBDeRhamPlus_eq_of_evalₐ_one R p z x hx.symm).symm
-
-/-- Compatibility of `bDeRhamPlusEquiv` with commuting endomorphisms via
-`AdicCompletion.mapₐ_comm`. -/
-theorem bDeRhamPlusEquiv_mapₐ
-    (σ₀ : Localization.Away (p : WittVector p (PreTilt R p)) →ₐ[ℤ]
-      Localization.Away (p : WittVector p (PreTilt R p)))
-    (σB : B →ₐ[ℤ] B) (hcomm : ∀ x, σB (f x) = f (σ₀ x))
-    (hσ₀ : RingHom.ker (fontaineThetaInvertP R p) ≤
-      (RingHom.ker (fontaineThetaInvertP R p)).comap σ₀)
-    (hσB : span {f ξ} ≤ (span {f ξ}).comap σB) (z : BDeRhamPlus R p) :
-    bDeRhamPlusEquiv f hI hsurj hdvd (AdicCompletion.mapₐ σ₀ hσ₀ z) =
-      AdicCompletion.mapₐ σB hσB (bDeRhamPlusEquiv f hI hsurj hdvd z) :=
-  AdicCompletion.mapₐ_comm f (ker_fontaineThetaInvertP_le_comap f hI) σ₀ hσ₀ σB hσB hcomm z
+    refine (AdicCompletion.evalₐ_mapEquivOfSpanSingleton f hI hsurj hdvd 1 z).trans ?_
+    rw [← hx, Ideal.quotientMap_mk, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  have hbfx : Ideal.Quotient.mk (span {f ξ}) b = Ideal.Quotient.mk (span {f ξ}) (f x) :=
+    hb.symm.trans (AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one hmap)
+  have hspan : span {f ξ} ≤ RingHom.ker θB := by
+    rw [span_singleton_le_iff_mem, RingHom.mem_ker]
+    have h0 : (θB.comp f.toRingHom) ξ = 0 := by
+      rw [hθ, ← RingHom.mem_ker, hI]; exact subset_span rfl
+    simpa [RingHom.comp_apply] using h0
+  have hsub : b - f x ∈ RingHom.ker θB := hspan (Ideal.Quotient.eq.mp hbfx)
+  rw [RingHom.mem_ker, map_sub, sub_eq_zero] at hsub
+  exact (hsub.trans (RingHom.congr_fun hθ x)).trans
+    (fontaineThetaBDeRhamPlus_eq_of_evalOneₐ R p z x
+      (AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one hx.symm)).symm
 
 end BDeRhamPlusEquiv
 

@@ -158,20 +158,14 @@ theorem ker_fontaineThetaBDeRhamPlus :
         (RingHom.ker (fontaineThetaInvertP R p))).toRingHom := by
   exact RingHom.ker_comp_of_injective _ (RingHom.kerLift_injective _)
 
-/-- If `evalₐ (ker (fontaineThetaInvertP R p)) 1 z` is represented by `x`, then
+/-- If `evalOneₐ (ker (fontaineThetaInvertP R p)) z` is represented by `x`, then
 `fontaineThetaBDeRhamPlus R p z = fontaineThetaInvertP R p x`. -/
-theorem fontaineThetaBDeRhamPlus_eq_of_evalₐ_one (z : BDeRhamPlus R p)
+theorem fontaineThetaBDeRhamPlus_eq_of_evalOneₐ (z : BDeRhamPlus R p)
     (x : Localization.Away (p : WittVector p (PreTilt R p)))
-    (hx : AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) 1 z =
-      Ideal.Quotient.mk (RingHom.ker (fontaineThetaInvertP R p) ^ 1) x) :
-    fontaineThetaBDeRhamPlus R p z = fontaineThetaInvertP R p x := by
-  -- Unfold `BDeRhamPlus R p = AdicCompletion (ker (fontaineThetaInvertP R p)) _` in one place.
-  unfold BDeRhamPlus at z
-  have h1 : AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p)) z =
-      Ideal.Quotient.mk (RingHom.ker (fontaineThetaInvertP R p)) x := by
-    rw [AdicCompletion.evalOneₐ, AlgHom.comp_apply, hx]
-    exact Ideal.Quotient.factor_mk (le_of_eq (pow_one _)) x
-  exact (congrArg (fontaineThetaInvertP R p).kerLift h1).trans (RingHom.kerLift_mk _ x)
+    (hx : AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p)) z =
+      Ideal.Quotient.mk (RingHom.ker (fontaineThetaInvertP R p)) x) :
+    fontaineThetaBDeRhamPlus R p z = fontaineThetaInvertP R p x :=
+  (congrArg (fontaineThetaInvertP R p).kerLift hx).trans (RingHom.kerLift_mk _ x)
 
 /-- The canonical ring homomorphism `W(R♭) →+* BDeRhamPlus R p`. -/
 noncomputable def toBDeRhamPlus : WittVector p (PreTilt R p) →+* BDeRhamPlus R p :=

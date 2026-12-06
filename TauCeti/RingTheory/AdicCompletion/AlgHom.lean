@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.AdicCompletion.RingHom
 
+import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
+
 /-!
 # Adic completions along algebra homomorphisms
 
@@ -33,6 +35,13 @@ at a prime.
   injective, resp. bijective, when all the maps `S ⧸ I ^ n → S' ⧸ I' ^ n` are. For instance a
   ring whose quotients by the powers of `I` agree with those of an `I'`-adically complete ring
   `S'` has completion `S'`.
+* `AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one`: passes a representative from `evalₐ I 1` to
+  `evalOneₐ I`.
+* `AdicCompletion.mapEquivOfSpanSingleton`: canonical algebra isomorphism
+  `AdicCompletion I S ≃ₐ[R] AdicCompletion (Ideal.span {f ξ}) S'` when `I = Ideal.span {ξ}`, `f`
+  is surjective modulo `f ξ`, and `ξ ^ n`-divisibility descends along `f`, with
+  `mapEquivOfSpanSingleton_apply`, `evalₐ_mapEquivOfSpanSingleton`, `mapEquivOfSpanSingleton_of`,
+  `mapEquivOfSpanSingleton_symm_of`, and `mapEquivOfSpanSingleton_mapₐ`.
 * `AdicCompletion.congrₐ`: the isomorphism of completions induced by an algebra isomorphism,
   with `AdicCompletion.toAlgHom_congrₐ` (it is `mapₐ` of the underlying homomorphism),
   `AdicCompletion.evalₐ_congrₐ`, `AdicCompletion.congrₐ_of`, and the laws
@@ -310,6 +319,70 @@ completions. -/
 theorem congrₐ_symm_of (e : S ≃ₐ[R] S') (he : I.map e = I') (x : S') :
     (congrₐ e he).symm (of I' S' x) = of I S (e.symm x) :=
   mapₐ_of (e.symm : S' →ₐ[R] S) (he ▸ (Ideal.comap_symm (e : S ≃+* S')).ge) x
+
+/-- If `evalₐ I 1 z = Ideal.Quotient.mk (I ^ 1) x`, then `evalOneₐ I z = Ideal.Quotient.mk I x`. -/
+theorem evalOneₐ_eq_mk_of_evalₐ_one {z : AdicCompletion I S} {x : S}
+    (hx : evalₐ I 1 z = Ideal.Quotient.mk (I ^ 1) x) :
+    evalOneₐ I z = Ideal.Quotient.mk I x := by
+  rw [← factorₐ_evalₐ_one, hx]
+  exact Ideal.Quotient.factor_mk (le_of_eq (pow_one _)) x
+
+section MapEquivOfSpanSingleton
+
+variable {I : Ideal S} (f : S →ₐ[R] S') {ξ : S} (hI : I = Ideal.span {ξ})
+  (hsurj : ∀ y : S', ∃ x : S, f ξ ∣ y - f x)
+  (hdvd : ∀ (n : ℕ) (x : S), f ξ ^ n ∣ f x → ξ ^ n ∣ x)
+
+include hI hsurj hdvd in
+/-- If `I = Ideal.span {ξ}`, `f : S →ₐ[R] S'` is surjective modulo `f ξ`, and `ξ ^ n`-divisibility
+descends along `f` for every `n`, then `AdicCompletion.mapₐ f` is an `R`-algebra isomorphism
+`AdicCompletion I S ≃ₐ[R] AdicCompletion (Ideal.span {f ξ}) S'`. -/
+noncomputable def mapEquivOfSpanSingleton :
+    AdicCompletion I S ≃ₐ[R] AdicCompletion (Ideal.span {f ξ}) S' :=
+  AlgEquiv.ofBijective
+    (mapₐ f (hI ▸ (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.subset_span rfl)))
+    (mapₐ_bijective f _ fun n ↦
+      Ideal.quotientMap_pow_bijective f.toRingHom hI hsurj n (hdvd n))
+
+/-- `mapEquivOfSpanSingleton` agrees pointwise with `AdicCompletion.mapₐ f`. -/
+theorem mapEquivOfSpanSingleton_apply (z : AdicCompletion I S) :
+    mapEquivOfSpanSingleton f hI hsurj hdvd z =
+      mapₐ f (hI ▸ (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.subset_span rfl)) z :=
+  AlgEquiv.ofBijective_apply _ _ z
+
+/-- `mapEquivOfSpanSingleton` intertwines `AdicCompletion.evalₐ` with `Ideal.quotientMap`. -/
+@[simp]
+theorem evalₐ_mapEquivOfSpanSingleton (n : ℕ) (z : AdicCompletion I S) :
+    evalₐ (Ideal.span {f ξ}) n (mapEquivOfSpanSingleton f hI hsurj hdvd z) =
+      Ideal.quotientMap (Ideal.span {f ξ} ^ n) f.toRingHom
+        ((Ideal.pow_right_mono
+          (hI ▸ (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.subset_span rfl)) n).trans
+          (Ideal.le_comap_pow f.toRingHom n))
+        (evalₐ I n z) :=
+  evalₐ_mapₐ f (hI ▸ (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.subset_span rfl)) n z
+
+/-- `mapEquivOfSpanSingleton` intertwines the canonical maps `AdicCompletion.of` along `f`. -/
+@[simp]
+theorem mapEquivOfSpanSingleton_of (x : S) :
+    mapEquivOfSpanSingleton f hI hsurj hdvd (of I S x) = of (Ideal.span {f ξ}) S' (f x) :=
+  mapₐ_of f (hI ▸ (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.subset_span rfl)) x
+
+/-- The inverse of `mapEquivOfSpanSingleton` sends `of _ S' (f x)` back to `of I S x`. -/
+@[simp]
+theorem mapEquivOfSpanSingleton_symm_of (x : S) :
+    (mapEquivOfSpanSingleton f hI hsurj hdvd).symm (of (Ideal.span {f ξ}) S' (f x)) = of I S x :=
+  (mapEquivOfSpanSingleton f hI hsurj hdvd).injective (by simp)
+
+/-- Compatibility of `mapEquivOfSpanSingleton` with commuting endomorphisms via `mapₐ_comm`. -/
+theorem mapEquivOfSpanSingleton_mapₐ (σ : S →ₐ[R] S) (σ' : S' →ₐ[R] S')
+    (hcomm : ∀ x, σ' (f x) = f (σ x)) (hσ : I ≤ I.comap σ)
+    (hσ' : Ideal.span {f ξ} ≤ (Ideal.span {f ξ}).comap σ') (z : AdicCompletion I S) :
+    mapEquivOfSpanSingleton f hI hsurj hdvd (mapₐ σ hσ z) =
+      mapₐ σ' hσ' (mapEquivOfSpanSingleton f hI hsurj hdvd z) :=
+  mapₐ_comm f (hI ▸ (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.subset_span rfl))
+    σ hσ σ' hσ' hcomm z
+
+end MapEquivOfSpanSingleton
 
 end AdicCompletion
 
