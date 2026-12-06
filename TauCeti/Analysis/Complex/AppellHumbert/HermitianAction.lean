@@ -316,6 +316,13 @@ theorem finite_quotient [Module.Finite ℤ L] {c : R} (hc : Function.Injective (
       L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) :=
   ZLattice.finite_quotient_comap_of_injective ℂ L (fun _ hl ↦ h.map_mem c hl) hc
 
+/-- When `e : V ≃L[ℂ] V` represents `F (star c)`, the quotient `(star c)⁻¹ L ⧸ L` is finite. -/
+theorem finite_quotient_comap_star [Module.Finite ℤ L] {c : R} {e : V ≃L[ℂ] V}
+    (he : ∀ x, e x = F (star c) x) :
+    Finite (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V))) :=
+  h.finite_quotient fun x y hxy ↦ e.injective (by rw [he, he, hxy])
+
 /-- An entire function `f` with `N_l f = ψ (l) f` for every `l ∈ L` and a unitary character `ψ` of
 `L` is a theta function of the datum of the Hermitian action twisted by `ψ`. -/
 theorem mem_thetaSpace_add_ofAddChar {ψ : AddChar L Circle} {f : V → ℂ}
@@ -363,11 +370,9 @@ theorem normalizedTranslate_eq_of_sub_mem_of_mem_thetaSpace {a y : V}
     {s : V → ℂ} (hs : s ∈ h.appellHumbertData.thetaSpace) :
     h.appellHumbertData.normalizedTranslate (F β) y s =
       h.appellHumbertData.normalizedTranslate (F β) a s := by
-  have hE : h.appellHumbertData.riemannForm (y - a) (F β a) =
-      -h.appellHumbertData.riemannForm a (F (star β) (y - a)) := by
-    simp only [riemannForm_appellHumbertData_apply, h.apply_map, star_star, Complex.sub_im]; ring
   have hphase : Circle.exp (2 * π * h.appellHumbertData.riemannForm (y - a) (F β a)) = 1 := by
-    rw [hE, mul_neg, Circle.exp_neg, inv_eq_one]
+    rw [h.appellHumbertData.riemannForm_swap (F β a) (y - a), h.riemannForm_apply_map,
+      mul_neg, Circle.exp_neg, inv_eq_one]
     exact h.appellHumbertData.exp_riemannForm_eq_one_of_mem_dualSubmodule ha
       (h.map_mem (star β) hy)
   have hcomp := h.appellHumbertData.normalizedTranslate_normalizedTranslate
@@ -404,6 +409,32 @@ theorem pullbackForm (h : IsHermitianAction L F B β) {c : S} (hc : Function.Inj
       ((Commute.all c _).map F).eq]
     simp only [mul_apply_eq_comp, h.apply_map]
   star_eq := h.star_eq
+
+/-- Translating `f ∘ F c ∘ e⁻¹` by `F (star c) w` (where `e` represents `F (star c)`) gives the
+translate of `f` by `F c w`, composed with `F c ∘ e⁻¹`. -/
+theorem normalizedTranslate_comp_equiv (h : IsHermitianAction L F B β) {c : S} {e : V ≃L[ℂ] V}
+    (he : ∀ x, e x = F (star c) x) (w : V) (f : V → ℂ) :
+    h.appellHumbertData.normalizedTranslate (F β) (F (star c) w) (f ∘ F c ∘ e.symm) =
+      h.appellHumbertData.normalizedTranslate (F β) (F c w) f ∘ F c ∘ e.symm := by
+  have he_symm (x : V) : e.symm (F (star c) x) = x := by rw [← he, e.symm_apply_apply]
+  have hcomm (r s : S) (x : V) : F r (F s x) = F s (F r x) := by
+    simpa only [mul_apply_eq_comp] using DFunLike.congr_fun ((Commute.all r s).map F).eq x
+  have hB (u v : V) : B (F (star c) u) (F (star c) v) = B (F c u) (F c v) := by
+    rw [h.apply_map, h.apply_map, star_star, hcomm c (star c)]
+  have hE (u v : V) : h.appellHumbertData.riemannForm (F (star c) u) (F (star c) v) =
+      h.appellHumbertData.riemannForm (F c u) (F c v) := by
+    simp [riemannForm_appellHumbertData_apply, hB]
+  ext z
+  have hadd : F c (e.symm (z + F (star c) w)) = F c (e.symm z) + F c w := by
+    rw [map_add, he_symm, map_add]
+  have hBz : B (F (star c) w) z = B (F c w) (F c (e.symm z)) := by
+    conv_lhs => rw [← e.apply_symm_apply z, he]; exact hB w (e.symm z)
+  have hEβ : h.appellHumbertData.riemannForm (F (star c) w) (F β (F (star c) w)) =
+      h.appellHumbertData.riemannForm (F c w) (F β (F c w)) := by
+    rw [hcomm β (star c), hcomm β c, hE]
+  simp only [AppellHumbertData.normalizedTranslate_apply, Pi.smul_apply, smul_eq_mul,
+    AppellHumbertData.twistedTranslate_apply, form_appellHumbertData, Function.comp_apply,
+    hadd, hBz, hB w w, hEβ]
 
 end IsHermitianAction
 

@@ -47,30 +47,6 @@ include h
 
 local notation "N" => h.appellHumbertData.normalizedTranslate (F β)
 
-/-- Translating `f ∘ F c ∘ e⁻¹` by `F (star c) w` (where `e` represents `F (star c)`) gives the
-translate of `f` by `F c w`, composed with `F c ∘ e⁻¹`. -/
-theorem normalizedTranslate_comp_equiv {c : R} {e : V ≃L[ℂ] V} (he : ∀ x, e x = F (star c) x)
-    (w : V) (f : V → ℂ) :
-    N (F (star c) w) (f ∘ F c ∘ e.symm) = N (F c w) f ∘ F c ∘ e.symm := by
-  have he_symm (x : V) : e.symm (F (star c) x) = x := by rw [← he, e.symm_apply_apply]
-  have hcomm (r s : R) (x : V) : F r (F s x) = F s (F r x) := by
-    simpa only [mul_apply_eq_comp] using DFunLike.congr_fun ((Commute.all r s).map F).eq x
-  have hB (u v : V) : B (F (star c) u) (F (star c) v) = B (F c u) (F c v) := by
-    rw [h.apply_map, h.apply_map, star_star, hcomm c (star c)]
-  have hE (u v : V) : h.appellHumbertData.riemannForm (F (star c) u) (F (star c) v) =
-      h.appellHumbertData.riemannForm (F c u) (F c v) := by
-    simp [riemannForm_appellHumbertData_apply, hB]
-  ext z
-  have hadd : F c (e.symm (z + F (star c) w)) = F c (e.symm z) + F c w := by
-    rw [map_add, he_symm, map_add]
-  have hBz : B (F (star c) w) z = B (F c w) (F c (e.symm z)) := by
-    conv_lhs => rw [← e.apply_symm_apply z, he]; exact hB w (e.symm z)
-  have hEβ : h.appellHumbertData.riemannForm (F (star c) w) (F β (F (star c) w)) =
-      h.appellHumbertData.riemannForm (F c w) (F β (F c w)) := by
-    rw [hcomm β (star c), hcomm β c, hE]
-  simp only [normalizedTranslate_apply, Pi.smul_apply, smul_eq_mul, twistedTranslate_apply,
-    form_appellHumbertData, Function.comp_apply, hadd, hBz, hB w w, hEβ]
-
 /-- The **averaged pull-back** along `c` and `e` (representing `F (star c)`): the linear operator
 sending `t : V → ℂ` to `∑ᶠ z : (star c)⁻¹ L ⧸ L, N_{F (star c) z.out} (t ∘ F c ∘ e⁻¹)`. -/
 def averagedPullback (c : R) (e : V ≃L[ℂ] V) : (V → ℂ) →ₗ[ℂ] V → ℂ :=
@@ -88,13 +64,6 @@ theorem averagedPullback_apply (c : R) (e : V ≃L[ℂ] V)
         N (F (star c) z.out) (t ∘ F c ∘ e.symm) := by
   simp only [averagedPullback, LinearMap.comp_apply, finsum_eq_sum_of_fintype, LinearMap.sum_apply,
     LinearMap.funLeft, LinearMap.coe_mk, AddHom.coe_mk]
-
-/-- When `e : V ≃L[ℂ] V` represents `F (star c)`, the quotient `(star c)⁻¹ L ⧸ L` is finite. -/
-theorem finite_quotient_comap_star [Module.Finite ℤ L] {c : R} {e : V ≃L[ℂ] V}
-    (he : ∀ x, e x = F (star c) x) :
-    Finite (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V))) :=
-  h.finite_quotient fun x y hxy ↦ e.injective (by rw [he, he, hxy])
 
 /-- The averaged pull-back preserves `h.appellHumbertData.thetaSpace`. -/
 theorem averagedPullback_mem_thetaSpace [Module.Finite ℤ L] {c : R} {e : V ≃L[ℂ] V}
@@ -139,10 +108,7 @@ theorem averagedPullback_normalizedTranslate_of_mem_dualSubmodule [Module.Finite
   have hcomm_term (z : M ⧸ L.submoduleOf M) (s : V → ℂ) :
       N (F (star c) z.out) (N (F (star c) a) s) = N (F (star c) a) (N (F (star c) z.out) s) := by
     refine h.appellHumbertData.normalizedTranslate_comm_of_exp_riemannForm_eq_one (F β) ?_ s
-    have hE' : h.appellHumbertData.riemannForm (F (star c) a) (F (star c) z.out) =
-        h.appellHumbertData.riemannForm a (F c (F (star c) z.out)) := by
-      simp only [riemannForm_appellHumbertData_apply, h.apply_map, star_star]
-    rw [hE']
+    rw [h.riemannForm_apply_map, star_star]
     exact h.appellHumbertData.exp_riemannForm_eq_one_of_mem_dualSubmodule ha
       (h.map_mem c z.out.property)
   calc h.averagedPullback c e (N a t)
