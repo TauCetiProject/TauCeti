@@ -146,22 +146,20 @@ theorem val_comp_codRestrict [IsManifold J n N] (f : SmoothEmbedding I J n M N)
     (U : Opens N) (h : ∀ x, f x ∈ U) : Subtype.val ∘ f.codRestrict U h = f :=
   funext (f.val_codRestrict_apply U h)
 
-/-- A smooth embedding restricted to an open subset `U` of its source. Its body is exposed so that
-the restriction applied to `x` is definitionally `f x`, as needed to state facts about tangent
-spaces at its values. -/
-@[expose] def restrictOpens [IsManifold I n M] (f : SmoothEmbedding I J n M N) (U : Opens M) :
-    SmoothEmbedding I J n U N where
-  toContMDiffMap := ⟨f ∘ Subtype.val, (f.isSmoothEmbedding.comp_subtypeVal U).contMDiff⟩
-  isSmoothEmbedding_toFun := f.isSmoothEmbedding.comp_subtypeVal U
+/-- A smooth embedding restricted to an open subset `U` of its source. -/
+def restrictOpens [IsManifold I n M] (f : SmoothEmbedding I J n M N) (U : Opens M) :
+    SmoothEmbedding I J n U N :=
+  ofIsSmoothEmbedding (f ∘ Subtype.val) (f.isSmoothEmbedding.comp_subtypeVal U)
 
 @[simp]
 theorem coe_restrictOpens [IsManifold I n M] (f : SmoothEmbedding I J n M N) (U : Opens M) :
-    ⇑(f.restrictOpens U) = f ∘ Subtype.val :=
-  rfl
+    ⇑(f.restrictOpens U) = f ∘ Subtype.val := by
+  rw [restrictOpens, coe_ofIsSmoothEmbedding]
 
+@[simp]
 theorem restrictOpens_apply [IsManifold I n M] (f : SmoothEmbedding I J n M N) (U : Opens M)
-    (x : U) : f.restrictOpens U x = f x :=
-  rfl
+    (x : U) : f.restrictOpens U x = f x := by
+  rw [coe_restrictOpens, Function.comp_apply]
 
 section InverseFunctionTheorem
 

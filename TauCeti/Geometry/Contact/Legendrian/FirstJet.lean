@@ -486,6 +486,19 @@ private abbrev zeroSectionOpens (W : TopologicalSpace.Opens Λ) :
       (TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) :=
   (zeroSectionSmoothEmbedding (FirstJetBundle I ℝ V) (by simp)).restrictOpens W
 
+omit [∀ q, IsTopologicalAddGroup (V q)] [∀ q, ContinuousSMul ℝ (V q)] in
+/-- The zero section of `J¹V` over `W` is the zero section restricted to `W`. -/
+private theorem coe_zeroSectionOpens (W : TopologicalSpace.Opens Λ) :
+    ⇑(zeroSectionOpens (V := V) W) =
+      zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) ∘ Subtype.val := by
+  rw [coe_restrictOpens, coe_zeroSectionSmoothEmbedding]
+
+omit [∀ q, IsTopologicalAddGroup (V q)] [∀ q, ContinuousSMul ℝ (V q)] in
+/-- The zero section of `J¹V` over `W` sends `p` to the zero jet over `p`. -/
+private theorem zeroSectionOpens_apply (W : TopologicalSpace.Opens Λ) (p : W) :
+    zeroSectionOpens (V := V) W p = zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) p := by
+  rw [coe_zeroSectionOpens, Function.comp_apply]
+
 /-- The zero of the one-jet space `T^* W × ℝ` over `p`. -/
 private abbrev oneJetZero {W : TopologicalSpace.Opens Λ} (p : W) : CotangentBundle I W × ℝ :=
   (zeroSection (E →L[ℝ] ℝ) (fun x : W ↦ TangentSpace I x →L[ℝ] ℝ) p, 0)
@@ -515,12 +528,15 @@ private theorem exists_chart_restrictOpens [T2Space M] [SecondCountableTopology 
         (lam p (mfderiv ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod 𝓘(ℝ)) J φ (oneJetZero p) w)) =
           c * (CotangentBundle.liouvilleForm I W).contactization.val (oneJetZero p) ![w] := by
   set e := trivializationAt ℝ V q₀
-  have hι' : IsLegendrianImmersion I D (ι.restrictOpens W) := hι.comp_subtypeVal W
+  have hι' : IsLegendrianImmersion I D (ι.restrictOpens W) := by
+    rw [coe_restrictOpens]
+    exact hι.comp_subtypeVal W
   let σ : Π p : W, TangentSpace J (ι.restrictOpens W p) →L[ℝ] ℝ := fun p ↦
     e.continuousLinearMapAt ℝ (p : Λ) ∘L lam p
   have hσ : Continuous fun p : W ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace J x →L[ℝ] ℝ) (ι.restrictOpens W p) (σ p) :=
-    continuous_iff_continuousAt.2 fun p ↦
+      (E := fun x : M ↦ TangentSpace J x →L[ℝ] ℝ) (ι.restrictOpens W p) (σ p) := by
+    rw [coe_restrictOpens]
+    exact continuous_iff_continuousAt.2 fun p ↦
       (hlamc.continuousAt (e.open_baseSet.mem_nhds (hW p.property))).comp
         continuous_subtypeVal.continuousAt
   have hσ0 (p : W) : σ p ≠ 0 := by
@@ -534,10 +550,13 @@ private theorem exists_chart_restrictOpens [T2Space M] [SecondCountableTopology 
   have hσD (p : W) : σ p ∈ CotangentBundle.annihilatorSpace J D (ι.restrictOpens W p) := by
     refine CotangentBundle.mem_annihilatorSpace_iff.2 fun v hv ↦ ?_
     -- `ι.restrictOpens W p` is `ι p`, so `v` lies in `D (ι p)`, the kernel of `λ p`.
+    rw [restrictOpens_apply] at hv
     have hv' : lam p v = 0 := LinearMap.mem_ker.1 ((hlam p).ge hv)
     exact (congrArg (e.continuousLinearMapAt ℝ (p : Λ)) hv').trans (map_zero _)
-  exact (ι.restrictOpens W).exists_partialDiffeomorph_kerDistribution_eq_contactization hD hι' hσ
-    hσ0 hσD
+  obtain ⟨φ, hs, hv, hk, hc⟩ :=
+    (ι.restrictOpens W).exists_partialDiffeomorph_kerDistribution_eq_contactization hD hι' hσ
+      hσ0 hσD
+  exact ⟨φ, hs, fun p ↦ (hv p).trans (ι.restrictOpens_apply W p), hk, hc⟩
 
 omit [∀ q, IsTopologicalAddGroup (V q)] [∀ q, ContinuousSMul ℝ (V q)] in
 /-- **The Legendrian chart of the zero section of `J¹V` over a first-jet chart domain.** Over an
@@ -561,22 +580,26 @@ private theorem exists_chart_zeroSectionOpens [T2Space Λ] [SecondCountableTopol
   have heW (p : W) : (p : Λ) ∈ e.baseSet :=
     baseSet_subset_trivializationAt_baseSet ℝ V q₀ (hW p.property)
   have hζ : IsLegendrianImmersion I (cartanDistribution I ℝ V) (zeroSectionOpens (V := V) W) :=
-    (isLegendrianEmbedding_zeroSection (I := I) (V := V)).toIsLegendrianImmersion.comp_subtypeVal W
+    coe_zeroSectionOpens (I := I) (V := V) W ▸
+      isLegendrianEmbedding_zeroSection.toIsLegendrianImmersion.comp_subtypeVal W
   -- The differential of the value coordinate trivializes the contact line along the zero section.
   let f₀ : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) → ℝ := fun z ↦
     (trivializationAt (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q₀ z).2.1
   let σ : Π p : W, TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
       (zeroSectionOpens (V := V) W p) →L[ℝ] ℝ := fun p ↦
     mvfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) f₀ (zeroSectionOpens W p)
-  have hσθ (p : W) :=
-    mvfderiv_trivializationAt_snd_fst_zeroSection (I := I) (V := V) (hW p.property)
+  have hσθ (p : W) (v) : σ p v = e.continuousLinearMapAt ℝ (p : Λ)
+      (cartanForm I ℝ V (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) p) v) := by
+    simp only [σ]
+    rw [zeroSectionOpens_apply]
+    exact mvfderiv_trivializationAt_snd_fst_zeroSection (I := I) (V := V) (hW p.property) v
   have hσ : Continuous fun p : W ↦ TotalSpace.mk' ((E × (ℝ × (E →L[ℝ] ℝ))) →L[ℝ] ℝ)
       (E := fun x : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) ↦
         TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) x →L[ℝ] ℝ) (zeroSectionOpens W p) (σ p) := by
     refine continuous_iff_continuousAt.2 fun p ↦ ?_
     have hmem : zeroSectionOpens (V := V) W p ∈
         (trivializationAt (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q₀).source := by
-      rw [Trivialization.mem_source, baseSet_trivializationAt]
+      rw [zeroSectionOpens_apply, Trivialization.mem_source, baseSet_trivializationAt]
       exact hW p.property
     have hf₀ : ContMDiffAt (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) 𝓘(ℝ) ∞ f₀ (zeroSectionOpens W p) :=
       ((ContinuousLinearMap.fst ℝ ℝ (E →L[ℝ] ℝ)).contMDiff.contMDiffAt.comp _
@@ -589,22 +612,20 @@ private theorem exists_chart_zeroSectionOpens [T2Space Λ] [SecondCountableTopol
     intro h
     obtain ⟨v, hv⟩ := cartanForm_surjective (I := I) (V := V)
       (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) p) (e.symmL ℝ (p : Λ) 1)
-    have h0 : σ p v = 0 := DFunLike.congr_fun h v
-    have := (hσθ p v).symm.trans h0
-    rw [hv, e.continuousLinearMapAt_symmL (R := ℝ) (heW p)] at this
-    exact one_ne_zero this
+    have := (hσθ p v).symm.trans (DFunLike.congr_fun h v)
+    exact one_ne_zero (by rwa [hv, e.continuousLinearMapAt_symmL (R := ℝ) (heW p)] at this)
   have hσD (p : W) : σ p ∈ CotangentBundle.annihilatorSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
       (cartanDistribution I ℝ V) (zeroSectionOpens W p) := by
     refine CotangentBundle.mem_annihilatorSpace_iff.2 fun v hv ↦ ?_
+    rw [zeroSectionOpens_apply] at hv
     exact (hσθ p v).trans ((congrArg (e.continuousLinearMapAt ℝ (p : Λ))
       ((mem_cartanDistribution_iff_cartanForm_eq_zero (I := I) (F := ℝ) (V := V)).1 hv)).trans
         (map_zero _))
   obtain ⟨φ, hs, hv, hk, hc⟩ :=
     (zeroSectionOpens (V := V) W).exists_partialDiffeomorph_kerDistribution_eq_contactization
     (isContactDistribution_cartanDistribution (I := I) (V := V)) hζ hσ hσ0 hσD
-  refine ⟨φ, hs, hv, hk, fun p ↦ ?_⟩
-  obtain ⟨c, hc0, hce⟩ := hc p
-  exact ⟨c, hc0, fun w ↦ (hσθ p _).symm.trans (hce w)⟩
+  refine ⟨φ, hs, fun p ↦ (hv p).trans (zeroSectionOpens_apply W p), hk, fun p ↦ ?_⟩
+  exact (hc p).imp fun c h ↦ ⟨h.1, fun w ↦ (hσθ p _).symm.trans (h.2 w)⟩
 
 omit [J.Boundaryless] in
 /-- **First-order models from partial contactomorphisms.** If a partial diffeomorphism `Φ` from
@@ -748,10 +769,9 @@ private theorem isModel_mfderiv_symm_trans [T2Space M] [SecondCountableTopology 
       ∃ c, IsModel ι lam hlam p (mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) J (φ₁.symm.trans φ₂)
         (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) p)) c := by
   set Φ := φ₁.symm.trans φ₂
-  have hsymm (p : W) : φ₁.symm (zeroSectionOpens (V := V) W p) = oneJetZero p := by
-    rw [show zeroSectionOpens (V := V) W p = _ from (hv₁ p).symm]
-    exact φ₁.left_inv (hs₁ p)
-  have hmem (p : W) : zeroSectionOpens (V := V) W p ∈ Φ.source := by
+  have hsymm (p : W) : φ₁.symm (zeroSection _ _ p) = oneJetZero p :=
+    (congrArg φ₁.symm (hv₁ p)).symm.trans (φ₁.left_inv (hs₁ p))
+  have hmem (p : W) : zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) p ∈ Φ.source := by
     rw [PartialDiffeomorph.trans_source]
     refine ⟨?_, ?_⟩
     · -- The source of `φ₁.symm` is the target of `φ₁`.
@@ -760,14 +780,16 @@ private theorem isModel_mfderiv_symm_trans [T2Space M] [SecondCountableTopology 
       exact φ₁.map_source (hs₁ p)
     · rw [Set.mem_preimage, hsymm]
       exact hs₂ p
-  have hΦζ (p : W) : Φ (zeroSectionOpens (V := V) W p) = ι.restrictOpens W p := by
-    rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hsymm, hv₂, ι.restrictOpens_apply]
+  have hΦζ (p : W) : Φ (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) p) = ι p := by
+    rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hsymm, hv₂]
   -- The differential of `Φ` along the zero section is smooth in tangent coordinates.
   obtain ⟨-, -, hA, -, hAi⟩ :=
     ((zeroSectionOpens (V := V) W).exists_partialDiffeomorph_mfderiv_eq_iff
     (g := ι.restrictOpens W)
     (A := fun p ↦ mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) J Φ (zeroSectionOpens W p))).1
-    ⟨Φ, range_subset_iff.2 hmem, hΦζ, fun _ ↦ rfl⟩
+    ⟨Φ, range_subset_iff.2 fun p ↦ by rw [zeroSectionOpens_apply]; exact hmem p,
+      fun p ↦ by rw [zeroSectionOpens_apply, restrictOpens_apply, hΦζ], fun _ ↦ rfl⟩
+  rw [coe_zeroSectionOpens, coe_restrictOpens] at hA hAi
   refine ⟨(contMDiffAt_subtype_iff (U := W) (x := p)
     (f := inTangentCoordinates (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) J
       (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) ι
@@ -779,12 +801,12 @@ private theorem isModel_mfderiv_symm_trans [T2Space M] [SecondCountableTopology 
         (mfderiv I (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
           (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) p) = mfderiv I J ι p := by
     refine ContinuousLinearMap.ext fun a ↦ ?_
-    have e₁ : mfderiv I (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) (zeroSectionOpens (V := V) W) p a =
+    have e₁ : mfderiv I (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) (zeroSection _ _ ∘ Subtype.val) p a =
         mfderiv I (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
           (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) p a :=
       Manifold.mfderiv_comp_subtype_val_apply
         (f := zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) (x := p) a
-    have e₂ : mfderiv I J (ι.restrictOpens W) p a = mfderiv I J ι p a :=
+    have e₂ : mfderiv I J (ι ∘ Subtype.val) p a = mfderiv I J ι p a :=
       Manifold.mfderiv_comp_subtype_val_apply (f := ι) (x := p) a
     exact (congrArg (fun v ↦ mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) J Φ
       (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) p) v) e₁.symm).trans
@@ -917,10 +939,27 @@ theorem exists_partialDiffeomorph_map_mfderiv_cartanDistribution_eq [T2Space M]
   let ζ : SmoothEmbedding I (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) ∞ Λ
       (TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) :=
     zeroSectionSmoothEmbedding (FirstJetBundle I ℝ V) (by simp)
+  have hζ : ⇑ζ = zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) :=
+    coe_zeroSectionSmoothEmbedding _ _
   have hC := isContactDistribution_cartanDistribution (I := I) (V := V) (n := ∞)
+  -- The first-order models are stated at the zero jet `0_q`, which is `ζ q`.
+  have hAL (q : Λ) : ∀ x, zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q = x →
+      ∀ (hAξ : cartanDistribution I ℝ V x = (D (ι q)).comap (A q).toLinearMap)
+        (u v : cartanDistribution I ℝ V x),
+        distributionLeviForm D (ι q) ((A q).toLinearMap.restrict hAξ.le u)
+            ((A q).toLinearMap.restrict hAξ.le v) =
+          (cartanDistribution I ℝ V x).mapQ (D (ι q)) (A q).toLinearMap hAξ.le
+            (distributionLeviForm (cartanDistribution I ℝ V) x u v) := by
+    rintro x rfl _
+    exact ((hc q).map hι).2.2.choose_spec
+  have hAξ (q : Λ) : cartanDistribution I ℝ V (ζ q) = (D (ι q)).comap (A q).toLinearMap := by
+    rw [hζ]
+    exact ((hc q).map hι).2.2.choose
+  rw [← hζ]
   exact ζ.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hC.isContMDiffDistribution
     hD.isContMDiffDistribution (fun q ↦ hC.bijective_distributionLeviForm _) ι.contMDiff
-    ι.isEmbedding.isInducing hAs (fun q ↦ ((hc q).map hι).2.1) (fun q ↦ ((hc q).map hι).1)
-    (fun q ↦ ((hc q).map hι).2.2.choose) (fun q ↦ ((hc q).map hι).2.2.choose_spec)
+    ι.isEmbedding.isInducing (A := A) (by rw [hζ]; exact hAs) (fun q ↦ ((hc q).map hι).2.1)
+    (by rw [hζ]; exact fun q ↦ ((hc q).map hι).1)
+    hAξ (fun q ↦ hAL q _ (congrFun hζ q).symm (hAξ q))
 
 end TauCeti.SmoothEmbedding
