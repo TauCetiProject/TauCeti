@@ -176,7 +176,8 @@ theorem negIso_hom : (negIso E b).hom = neg E b :=
 theorem negIso_inv : (negIso E b).inv = neg E b :=
   (rfl)
 
-/-- The square root of the point `y ≫ neg` is the negative of the square root of `y`. -/
+/-- The square root of the point `y ≫ neg` is the negative of the square root of `y`. Not a `simp`
+lemma: `simp` rewrites its left-hand side by `coe_homEquiv_apply` and `neg_ι`. -/
 theorem homEquiv_comp_neg {T : Over X} (y : T ⟶ squareRootScheme E b) :
     (homEquiv E b T (y ≫ neg E b) :
         𝟙_ T.left.Modules ⟶ (Scheme.Modules.pullback T.hom).obj E.obj) =
@@ -215,6 +216,7 @@ theorem map_id :
   hom_ext E b (by
     simp only [map_ι, CategoryTheory.Functor.map_id, Category.comp_id, Category.id_comp])
 
+@[reassoc (attr := simp)]
 theorem map_comp (a : E ⟶ F) (a' : F ⟶ G)
     (hb : b ≫ (MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map (a ⊗ₘ a)) = b')
     (hb' : b' ≫ (MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map (a' ⊗ₘ a')) =
