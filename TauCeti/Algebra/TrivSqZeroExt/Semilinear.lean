@@ -108,14 +108,17 @@ theorem trivSqZeroExtMapRingHom_eq_toRingHom_map {R' : Type u₁} {M' : Type v�
     (f : M' →ₗ[R'] N') : f.trivSqZeroExtMapRingHom = (TrivSqZeroExt.map f).toRingHom :=
   RingHom.ext fun _ ↦ TrivSqZeroExt.ext (by simp) (by simp)
 
+/-- As a bare function `R × M → S × N`, `f.trivSqZeroExtMapRingHom` is `Prod.map a f`. -/
+theorem coe_trivSqZeroExtMapRingHom {a : R →+* S} (f : M →ₛₗ[a] N) :
+    (⇑f.trivSqZeroExtMapRingHom : R × M → S × N) = Prod.map a f :=
+  funext fun x ↦ Prod.ext (fst_trivSqZeroExtMapRingHom f x) (snd_trivSqZeroExtMapRingHom f x)
+
 /-- The induced ring homomorphism `f.trivSqZeroExtMapRingHom : R ⊕ M →+* S ⊕ N` is injective if
 and only if both `a` and `f` are injective. -/
 @[simp]
 theorem trivSqZeroExtMapRingHom_injective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
     Function.Injective f.trivSqZeroExtMapRingHom ↔ Function.Injective a ∧ Function.Injective f := by
-  have h : (⇑f.trivSqZeroExtMapRingHom : R × M → S × N) = Prod.map a f :=
-    funext fun x ↦ Prod.ext (fst_trivSqZeroExtMapRingHom f x) (snd_trivSqZeroExtMapRingHom f x)
-  rw [h]
+  rw [coe_trivSqZeroExtMapRingHom]
   exact Prod.map_injective
 
 /-- The induced ring homomorphism `f.trivSqZeroExtMapRingHom : R ⊕ M →+* S ⊕ N` is surjective if
@@ -124,9 +127,7 @@ and only if both `a` and `f` are surjective. -/
 theorem trivSqZeroExtMapRingHom_surjective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
     Function.Surjective f.trivSqZeroExtMapRingHom ↔
       Function.Surjective a ∧ Function.Surjective f := by
-  have h : (⇑f.trivSqZeroExtMapRingHom : R × M → S × N) = Prod.map a f :=
-    funext fun x ↦ Prod.ext (fst_trivSqZeroExtMapRingHom f x) (snd_trivSqZeroExtMapRingHom f x)
-  rw [h]
+  rw [coe_trivSqZeroExtMapRingHom]
   exact Prod.map_surjective
 
 /-- The induced ring homomorphism `f.trivSqZeroExtMapRingHom : R ⊕ M →+* S ⊕ N` is bijective if
@@ -134,9 +135,7 @@ and only if both `a` and `f` are bijective. -/
 @[simp]
 theorem trivSqZeroExtMapRingHom_bijective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
     Function.Bijective f.trivSqZeroExtMapRingHom ↔ Function.Bijective a ∧ Function.Bijective f := by
-  have h : (⇑f.trivSqZeroExtMapRingHom : R × M → S × N) = Prod.map a f :=
-    funext fun x ↦ Prod.ext (fst_trivSqZeroExtMapRingHom f x) (snd_trivSqZeroExtMapRingHom f x)
-  rw [h]
+  rw [coe_trivSqZeroExtMapRingHom]
   exact Prod.map_bijective
 
 end LinearMap
