@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.LinearAlgebra.Lagrange
 
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Topology.Algebra.Polynomial
 
 /-!
@@ -28,6 +29,8 @@ exactness of interpolatory quadrature rules on polynomials of degree `< #s`.
 
 * `Polynomial.integral_eval_eq_sum`: the integral of `p.eval` in terms of the coefficients of `p`.
 * `Polynomial.integral_eval_mul_eval_derivative`: the integral of a polynomial times its derivative.
+* `Polynomial.integral_eval_mul_eval_iterate_derivative`: iterated integration by parts when the
+  boundary terms vanish.
 * `Lagrange.integral_eval_eq_sum_mul_integral_basis`: the integral of `p.eval` in terms of the
   values of `p` at the nodes and the integrals of the Lagrange basis polynomials.
 
@@ -58,6 +61,26 @@ theorem integral_eval_mul_eval_derivative (W : ℝ[X]) (a b : ℝ) :
     (fun x _ ↦ by convert ((W.hasDerivAt x).pow 2).div_const 2 using 1; ring)
     ((by fun_prop : Continuous fun t ↦ W.eval t * W.derivative.eval t).intervalIntegrable a b)]
   ring
+
+/-- **Iterated integration by parts for polynomials.** If `w` and its derivatives of order `< k`
+vanish at `a` and at `b`, then `∫ₐᵇ p · w⁽ᵏ⁾ = (-1)ᵏ ∫ₐᵇ p⁽ᵏ⁾ · w` for every real polynomial `p`. -/
+theorem integral_eval_mul_eval_iterate_derivative {a b : ℝ} (p w : ℝ[X]) {k : ℕ}
+    (ha : ∀ j < k, (derivative^[j] w).eval a = 0) (hb : ∀ j < k, (derivative^[j] w).eval b = 0) :
+    ∫ x in a..b, p.eval x * (derivative^[k] w).eval x =
+      (-1) ^ k * ∫ x in a..b, (derivative^[k] p).eval x * w.eval x := by
+  induction k generalizing p with
+  | zero => simp
+  | succ k ih =>
+    have hibp := intervalIntegral.integral_mul_deriv_eq_deriv_mul (a := a) (b := b)
+      (fun x _ => Polynomial.hasDerivAt p x)
+      (fun x _ => Polynomial.hasDerivAt (derivative^[k] w) x)
+      ((Polynomial.continuous (derivative p)).intervalIntegrable _ _)
+      ((Polynomial.continuous (derivative (derivative^[k] w))).intervalIntegrable _ _)
+    rw [Function.iterate_succ_apply', hibp, ha k k.lt_succ_self, hb k k.lt_succ_self,
+      ih _ (fun j hj => ha j (hj.trans k.lt_succ_self))
+        (fun j hj => hb j (hj.trans k.lt_succ_self)),
+      ← Function.iterate_succ_apply, pow_succ]
+    ring
 
 end Polynomial
 

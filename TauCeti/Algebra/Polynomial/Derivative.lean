@@ -91,6 +91,9 @@ The constant coefficient of `derivative^[k] (X ^ m)` is `m !` when `k = m` and `
 
 Multiplying the derivative of `p` by `X` multiplies its `k`-th coefficient by `k`
 (`Polynomial.coeff_X_mul_derivative`).
+
+Over a commutative semiring, a root of `p` is a root of every derivative of order `j < n` of
+`p ^ n` (`Polynomial.isRoot_iterate_derivative_pow`).
 -/
 
 public section
@@ -529,5 +532,13 @@ theorem coeff_X_mul_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
   | succ m =>
     simp only [coeff_X_mul, coeff_derivative, ← Nat.cast_add_one]
     exact (Nat.cast_comm _ _).symm
+
+/-- A root `t` of `p` is a root of every derivative of order `j < n` of `p ^ n`: such a
+derivative is divisible by `p ^ (n - j)`. -/
+theorem isRoot_iterate_derivative_pow {R : Type*} [CommSemiring R] {p : R[X]} {n j : ℕ}
+    (hj : j < n) {t : R} (ht : p.IsRoot t) : (derivative^[j] (p ^ n)).IsRoot t := by
+  obtain ⟨q, hq⟩ := (dvd_pow_self p (Nat.sub_ne_zero_of_lt hj)).trans
+    (pow_sub_dvd_iterate_derivative_pow p n j)
+  rw [IsRoot, hq, eval_mul, ht.eq_zero, zero_mul]
 
 end Polynomial
