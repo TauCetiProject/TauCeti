@@ -163,8 +163,7 @@ theorem chartQuantization_sharp_smulLeft_sub_mem_smoothingPseudodifferentialOper
     (hχθ.mono fun y hy ξ ↦ by
       rw [ClassicalSymbol.toSymbol_smulLeft, Symbol.coefficient_smulLeft, hy, one_smul])
     (e := Symbol.smulLeft hθc c.toSymbol) fun x ξ ↦ Symbol.coefficient_smulLeft hθc _ (x, ξ)
-  refine Symbol.isSmoothing_iff.2 fun μ ↦ (Symbol.isSmoothing_iff.1 hs μ).imp fun _ h ↦
-    h.trans (funext fun ⟨x, ξ⟩ ↦ ?_)
+  refine hs.of_coefficient_eq (funext fun ⟨x, ξ⟩ ↦ ?_).symm
   rw [Symbol.coefficient_sub, Pi.sub_apply, Symbol.inclusion_self,
     Symbol.coefficient_sharp_of_coefficient_eq_smul (t := (Complex.ofRealCLM ∘ θ) x) _
       fun η ↦ Symbol.coefficient_smulLeft hθc a.toSymbol (x, η)]

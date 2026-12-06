@@ -150,9 +150,7 @@ theorem mem_smoothingPseudodifferentialOperators_iff_isSmoothing (m : ℝ) :
   · refine mem_classicalPseudodifferentialOperators_iff.2 ⟨hP, fun e he φ ψ ↦ ?_⟩
     obtain ⟨r, hr, hop⟩ := h e he φ ψ
     obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 hr m'
-    refine ⟨ClassicalSymbol.ofIsSmoothing b (Symbol.isSmoothing_iff.2 fun m'' ↦
-      (Symbol.isSmoothing_iff.1 hr m'').imp fun _ h ↦ h.trans hb.symm),
-      fun u x ↦ ?_⟩
+    refine ⟨ClassicalSymbol.ofIsSmoothing b (hr.of_coefficient_eq hb), fun u x ↦ ?_⟩
     rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb, hop]
 
 /-- **The chart symbols of an operator of order `-∞` are smoothing.** If `P` has order `-∞`, then
@@ -172,8 +170,7 @@ theorem isSmoothing_of_eq_complexChartCompression (hP : P ∈ smoothingPseudodif
   have hcoeff : r.coefficient = a.coefficient :=
     Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦
       funext fun x ↦ (hrq u x).trans (ha u x).symm
-  exact Symbol.isSmoothing_iff.2 fun m' ↦
-    (Symbol.isSmoothing_iff.1 hr m').imp fun _ h ↦ h.trans hcoeff
+  exact hr.of_coefficient_eq hcoeff.symm
 
 /-- **Chart quantizations of smoothing symbols have order `-∞`.** If the full symbol of the
 classical symbol `a` is smoothing, then its chart quantization by cutoffs `φ`, `ψ` has order
@@ -187,9 +184,8 @@ theorem _root_.OpenPartialHomeomorph.chartQuantization_mem_smoothingPseudodiffer
   refine mem_smoothingPseudodifferentialOperators_iff.2 fun μ ↦ ?_
   -- In order `μ`, `a` has the full symbol of a classical symbol `b` of order `μ`.
   obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 ha μ
-  have hb' : b.IsSmoothing := Symbol.isSmoothing_iff.2 fun μ' ↦
-    (Symbol.isSmoothing_iff.1 ha μ').imp fun _ h ↦ h.trans hb.symm
-  rw [e.chartQuantization_congr he φ ψ (b := ClassicalSymbol.ofIsSmoothing b hb')
+  rw [e.chartQuantization_congr he φ ψ
+    (b := ClassicalSymbol.ofIsSmoothing b (ha.of_coefficient_eq hb))
     (by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb])]
   exact e.chartQuantization_mem_classicalPseudodifferentialOperators he _ _ _
 
