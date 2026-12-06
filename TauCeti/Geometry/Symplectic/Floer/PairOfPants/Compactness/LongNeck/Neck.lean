@@ -128,38 +128,39 @@ theorem isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_negative
         ω.floerEnergyDensity (PSSPlane.negative.endComponent Hq 1)
           (PSSPlane.negative.endComponent Hq Complex.I) g y :=
     ω.floerEnergyDensity_congr_perturbation g (hdata y hy).1.symm (hdata y hy).2.1.symm
-  -- The translation by `(c, 0)` preserves Lebesgue measure and carries the band onto `N`.
+  -- On the band `a ≤ s ≤ -2`, `g` solves the cylindrical equation, with energy at most `E₀` over
+  -- the rectangle `N`.
   set N : Set (ℝ × ℝ) := Icc a (-2) ×ˢ Ico 0 1 with hN
-  have hmp : MeasurePreserving (· + ((c, 0) : ℝ × ℝ)) volume volume :=
-    (measurePreserving_add_right volume c).prod (measurePreserving_add_right volume 0)
-  have hpre : (· + ((c, 0) : ℝ × ℝ)) ⁻¹' N = Icc (a - c) (-2 - c) ×ˢ Ico 0 1 := by
-    ext ⟨s, t⟩
-    simp only [hN, mem_preimage, Prod.mk_add_mk, add_zero, mem_prod, mem_Icc]
-    constructor <;> rintro ⟨⟨h1, h2⟩, h3⟩ <;> exact ⟨⟨by linarith, by linarith⟩, h3⟩
-  have hρ : ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ Hq z.2) (fun z ↦ g (z + (c, 0))) =
-      fun z ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ Hq z.2) g (z + (c, 0)) :=
-    funext (ω.floerEnergyDensity_cylindrical_comp_add_right Hq g c)
   have hNm : MeasurableSet N := measurableSet_Icc.prod measurableSet_Ico
   have hNsub : N ⊆ Ici a ×ˢ Ico 0 1 := prod_mono Icc_subset_Ici_self subset_rfl
-  refine ⟨fun z hz ↦ ?_, ?_, ?_⟩
-  · -- At `z + (c, 0)` the plane equation of `g` is the cylindrical equation.
-    have hy2 : (z + ((c, 0) : ℝ × ℝ)).1 ≤ -2 := by simp only [Prod.fst_add]; linarith [hz.2]
-    have ht : (z + ((c, 0) : ℝ × ℝ)).2 = z.2 := by simp only [Prod.snd_add, add_zero]
-    have h := hfl (z + (c, 0)) (by simp only [Prod.fst_add]; linarith [hz.1])
-    rw [(hdata _ hy2).2.2, ω.perturbedMFDeriv_congr_perturbation (Ks' := fun _ _ ↦ 0)
-      (Kt' := fun z ↦ Hq z.2) _ (hdata _ hy2).1 (hdata _ hy2).2.1, ht] at h
-    exact SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_add_right ω rfl (by simp) h
-  · rw [hρ, ← hpre]
-    exact (hmp.integrableOn_comp_preimage (measurableEmbedding_addRight _)).2
-      ((hint.mono_set hNsub).congr_fun (fun y hy ↦ (hden y hy.1.2).symm) hNm)
-  · rw [hρ, ← hpre]
-    refine (hmp.setIntegral_preimage_emb (measurableEmbedding_addRight _) _ _).trans_le ?_
+  have hflN (y : ℝ × ℝ) (hy : y ∈ {y : ℝ × ℝ | y.1 ∈ Icc a (-2)}) :
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((Jq y.2).almostComplexStructureAt (g y))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ Hq z.2) g y).toLinearMap := by
+    have h := hfl y hy.1
+    rwa [(hdata y hy.2).2.2, ω.perturbedMFDeriv_congr_perturbation (Ks' := fun _ _ ↦ 0)
+      (Kt' := fun z ↦ Hq z.2) _ (hdata y hy.2).1 (hdata y hy.2).2.1] at h
+  have hintN : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ Hq z.2) g) N :=
+    (hint.mono_set hNsub).congr_fun (fun y hy ↦ (hden y hy.1.2).symm) hNm
+  have hEN : ∫ y in N, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ Hq z.2) g y ≤ E₀ := by
     rw [setIntegral_congr_fun hNm fun y hy ↦ hden y hy.1.2]
     refine (setIntegral_mono_set hint (ae_restrict_of_forall_mem
       (measurableSet_Ici.prod measurableSet_Ico) fun y hy ↦ ?_)
       (ae_of_all _ fun _ hy ↦ hNsub hy)).trans hE
     exact floerEnergyDensity_nonneg hω
       (h₀.isNondegenerate.tames_iff.1 (h₀.tames_negativePlaneAlmostComplex _ _ _) _) (hfl y hy.1)
+  -- The translation by `(c, 0)` carries the band `[a - c, -2 - c] × [0, 1)` onto `N`.
+  have hpre : (· + ((c, 0) : ℝ × ℝ)) ⁻¹' N = Icc (a - c) (-2 - c) ×ˢ Ico 0 1 := by
+    ext ⟨s, t⟩
+    simp only [hN, mem_preimage, Prod.mk_add_mk, add_zero, mem_prod, mem_Icc]
+    constructor <;> rintro ⟨⟨h1, h2⟩, h3⟩ <;> exact ⟨⟨by linarith, by linarith⟩, h3⟩
+  obtain ⟨hw, hwint, hwE⟩ :=
+    ω.isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right
+      (J := fun t ↦ (Jq t).almostComplexStructureAt) (c := c) hflN hintN hEN
+  rw [hpre] at hwint hwE
+  refine ⟨fun z hz ↦ hw z ?_, hwint, hwE⟩
+  simp only [mem_preimage, mem_ofPred_eq, Prod.fst_add, mem_Icc]
+  constructor <;> linarith [hz.1, hz.2]
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The necks of the comparison family are Floer bands.** Let `ω` be a nondegenerate two-form on
