@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
+import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 
@@ -109,19 +110,11 @@ private theorem fourier_gaussianAt (a ξ : E) :
     𝓕 (gaussianAt a) ξ = cexp (-(2 * π * I * ⟪a, ξ⟫)) * cexp (-π * ‖ξ‖ ^ 2) := by
   have h0 := fourier_gaussian_innerProductSpace pi_re_pos ξ
   rw [div_self (ofReal_ne_zero.2 pi_ne_zero), one_cpow, one_mul] at h0
-  have ha : gaussianAt a = (fun x : E ↦ cexp (-π * ‖x‖ ^ 2)) ∘ fun x ↦ x + -a := by
-    ext x
-    simp [gaussianAt, sub_eq_add_neg]
-  have h := congrFun (VectorFourier.fourierIntegral_comp_add_right 𝐞 volume (innerₗ E)
-    (fun x : E ↦ cexp (-π * ‖x‖ ^ 2)) (-a)) ξ
-  rw [ha]
-  refine h.trans ?_
-  rw [show VectorFourier.fourierIntegral 𝐞 volume (innerₗ E)
-      (fun x : E ↦ cexp (-π * ‖x‖ ^ 2)) ξ = _ from h0, Circle.smul_def, Real.fourierChar_apply,
-    smul_eq_mul]
+  unfold gaussianAt
+  rw [fourier_comp_sub_const (fun x : E ↦ cexp (-π * ‖x‖ ^ 2)), h0, Circle.smul_def,
+    Real.fourierChar_apply, smul_eq_mul]
   congr 1
   · congr 1
-    simp only [innerₗ_apply_apply, inner_neg_left]
     push_cast
     ring
   · congr 1
@@ -179,11 +172,11 @@ private theorem inner_schrodingerPropagator_gaussianLp (τ : ℝ) (a b : E) :
   refine integral_congr_ae ?_
   filter_upwards [coeFn_fourier_phasePropagator laplacianSymbol τ (gaussianLp a),
     coeFn_fourier_gaussianLp a, coeFn_fourier_gaussianLp b] with ξ h₁ h₂ h₃
-  rw [h₁, h₃, smul_eq_mul, h₂, phaseSymbol_apply, laplacianSymbol_apply, RCLike.inner_apply,
-    map_mul, map_mul, ← exp_conj, ← exp_conj, ← exp_conj]
-  simp only [← Complex.exp_add]
+  rw [h₁, h₃, smul_eq_mul, h₂]
+  simp only [phaseSymbol_apply, laplacianSymbol_apply, RCLike.inner_apply, ← exp_conj,
+    ← Complex.exp_add, map_add, map_neg, map_mul, map_pow, conj_ofReal, conj_I,
+    map_ofNat, inner_sub_left]
   congr 1
-  simp only [map_neg, map_mul, map_pow, conj_ofReal, conj_I, map_ofNat, inner_sub_left]
   push_cast
   ring
 
@@ -324,10 +317,8 @@ private theorem integrableOn_schrodingerPropagator_gaussianLp_walk {N : ℕ} (y 
   · simp only [schrodingerPropagator_def]
     exact (continuous_phasePropagator_uncurry laplacianSymbol).comp_aestronglyMeasurable
       (continuous_neg.aestronglyMeasurable.prodMk (aestronglyMeasurable_gaussianLp_walk y))
-  · rw [schrodingerPropagator_def, norm_phasePropagator_apply]
-    refine le_of_eq ?_
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← inner_self_eq_norm_sq (𝕜 := ℂ),
-      ← inner_self_eq_norm_sq (𝕜 := ℂ), inner_gaussianLp, inner_gaussianLp, sub_self, sub_self]
+  · rw [schrodingerPropagator_def, norm_phasePropagator_apply, gaussianLp_eq_vadd,
+      DomAddAct.norm_vadd_Lp]
 
 private theorem schrodingerPropagator_walkForcing {N : ℕ} (y : Fin N → E) (s : ℝ) :
     schrodingerPropagator ℂ (-s) (walkForcing y s) = (Set.Ico (0 : ℝ) N).indicator
@@ -579,8 +570,7 @@ private theorem eLpNorm_walkForcing {N : ℕ} (y : Fin N → E) :
     eLpNorm (fun s ↦ eLpNorm (walkForcing y s) 1 volume) 2 volume = ENNReal.ofReal √N := by
   have h1 : ∀ a : E, eLpNorm (gaussianLp a) 1 volume = 1 := fun a ↦ by
     rw [gaussianLp, eLpNorm_congr_ae (memLp_gaussianAt a).coeFn_toLp, gaussianAt_eq]
-    rw [show (fun x : E ↦ (SchwartzMap.gaussian pi_re_pos : 𝓢(E, ℂ)) (x - a)) =
-      (SchwartzMap.gaussian pi_re_pos : 𝓢(E, ℂ)) ∘ fun x ↦ x - a from rfl,
+    rw [← Function.comp_def (SchwartzMap.gaussian pi_re_pos : 𝓢(E, ℂ)) fun x ↦ x - a,
       eLpNorm_comp_measurePreserving (SchwartzMap.continuous _).aestronglyMeasurable
         (measurePreserving_sub_right volume a),
       SchwartzMap.eLpNorm_gaussian pi_re_pos one_ne_zero ENNReal.one_ne_top]
@@ -599,6 +589,14 @@ private theorem eLpNorm_walkForcing {N : ℕ} (y : Fin N → E) :
 
 /-! ### The failure of the estimates -/
 
+/-- A bound `‖x‖ₑ ≤ C √N` squares to `‖x‖² ≤ C² N`. -/
+private theorem sq_norm_le_of_enorm_le {F : Type*} [SeminormedAddCommGroup F] {x : F} {C : ℝ≥0}
+    {N : ℕ} (h : ‖x‖ₑ ≤ C * ENNReal.ofReal √N) : ‖x‖ ^ 2 ≤ (C : ℝ) ^ 2 * N := by
+  rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
+  have h2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+  rwa [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)] at h2
+
 /-- **The dual Strichartz estimate fails at the excluded pair `(2, ∞)` in dimension two.** On a
 two-dimensional space there is no constant `C` such that for every almost everywhere strongly
 measurable `F : ℝ → L²(E)`,
@@ -613,11 +611,8 @@ theorem not_exists_enorm_integral_schrodingerPropagator_neg_le_of_finrank_eq_two
   obtain ⟨N, y, hlt⟩ := exists_lt_norm_integral_schrodingerPropagator_walkForcing_sq hE
     ((C : ℝ) ^ 2)
   have h := hC (walkForcing y) (aestronglyMeasurable_walkForcing y)
-  rw [eLpNorm_walkForcing, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
-  have h2 := pow_le_pow_left₀ (norm_nonneg _) h 2
-  rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)] at h2
-  linarith
+  rw [eLpNorm_walkForcing] at h
+  linarith [sq_norm_le_of_enorm_le h]
 
 /-- **The Strichartz estimate fails at the excluded pair `(2, ∞)` in dimension two**, in weak
 form. On a two-dimensional space there is no constant `C` such that for every `f ∈ L²(E)` and
@@ -646,16 +641,11 @@ theorem not_exists_enorm_integral_inner_schrodingerPropagator_le_of_finrank_eq_t
     simp_rw [h]
     exact integral_inner hint f
   have h := hC f (walkForcing y) (aestronglyMeasurable_walkForcing y) hint
-  rw [hpair, eLpNorm_walkForcing, inner_self_eq_norm_sq_to_K, ← ofReal_norm,
-    ← ofReal_norm, norm_pow, RCLike.norm_ofReal, abs_norm, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
-  have hb : 0 ≤ (C : ℝ) * √N := by positivity
-  have hab : ‖f‖ ≤ C * √N := by
-    by_contra! hcon
-    nlinarith [mul_lt_mul_of_pos_right hcon (hb.trans_lt hcon)]
-  have h2 := pow_le_pow_left₀ (norm_nonneg _) hab 2
-  rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)] at h2
-  linarith
+  rw [hpair, eLpNorm_walkForcing, inner_self_eq_norm_sq_to_K, eNorm_pow, ← ofReal_norm,
+    RCLike.norm_ofReal, abs_norm, ofReal_norm, sq, mul_right_comm] at h
+  have hf : ‖f‖ₑ ≠ 0 := eNorm_ne_zero.2 fun h0 ↦ by
+    rw [h0, norm_zero] at hlt
+    linarith [show (0 : ℝ) ≤ (C : ℝ) ^ 2 * N by positivity]
+  linarith [sq_norm_le_of_enorm_le ((ENNReal.mul_le_mul_iff_left hf eNorm_ne_top).1 h)]
 
 end TauCeti
