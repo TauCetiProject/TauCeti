@@ -105,7 +105,6 @@ and extent and a boost of nonzero surface gravity. -/
 lemma clausius_iff (hκ : κ ≠ 0) (hA : A ≠ 0) (hl : l₀ ≠ 0) (hη : η ≠ 0) :
     Clausius η κ Rkk Tkk A l₀ ↔ Rkk = 2 * Real.pi / η * Tkk := by
   have hπ : Real.pi ≠ 0 := Real.pi_ne_zero
-  have hl2 : l₀ ^ 2 ≠ 0 := pow_ne_zero 2 hl
   simp only [Clausius, heat_eq, areaChange_eq, Rindler.unruhTemperature]
   constructor
   · intro h
