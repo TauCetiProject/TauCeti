@@ -44,8 +44,9 @@ classical complex computes the second page of the Serre spectral sequence on cub
 end point map `E' → X` (`TauCeti.brownModelSerreSecondPageXIso`). So for every local system `L` on
 `X` whose fibre at `b` is the homology `H_q(F'_b)`, as a representation of the fundamental group,
 the second page is `E²_{n,q} ≅ H_n(C; L)` for `n ≥ 2`
-(`TauCeti.cubicalSerreSecondPageXIsoTwistedHomology`). This is the classical computation of the
-second page of the Serre spectral sequence with local coefficients, in the columns `n ≥ 2`.
+(`TauCeti.cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology`). This is the classical
+computation of the second page of the Serre spectral sequence with local coefficients, in the
+columns `n ≥ 2`.
 
 ## Main definitions
 
@@ -53,8 +54,8 @@ second page of the Serre spectral sequence with local coefficients, in the colum
   Brown's cocycle on `H^k(ℳ)` is the cellular chain group `H_n(Xⁿ, Xⁿ⁻¹; L)`.
 * `TauCeti.brownModelTwistedCellularHomologyIso`: in degrees `n ≥ 2`, the homology of the
   classical complex is the cellular homology of `C` with coefficients in `L`.
-* `TauCeti.cubicalSerreSecondPageXIsoTwistedHomology`: in the columns `n ≥ 2`, the second page
-  of the Serre spectral sequence on cubical chains of `E' → X` is `H_n(C; L)`.
+* `TauCeti.cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology`: in the columns `n ≥ 2`,
+  the second page of the Serre spectral sequence on cubical chains of `E' → X` is `H_n(C; L)`.
 
 ## Main results
 
@@ -147,7 +148,9 @@ private theorem summandIso_hom_apply (n : ℕ) (j : cell C n) (v : hM.cohomology
     LinearEquiv.trans_apply, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply, Functor.mapIso_hom,
     asIso_hom]
   -- `LinearEquiv.ofInvolutive f` applies `f`, here the scaling by the sign, and the inverse of the
-  -- linear equivalence underlying `e` is `e.symm`, both by definition.
+  -- linear equivalence underlying `e` is `e.symm`, both by definition. Neither `rw` nor `simp` can
+  -- use `LinearEquiv.coe_ofInvolutive` here: the involutivity proof in the goal does not have the
+  -- type `Function.Involutive` at the transparency at which they check the rewritten goal.
   rfl
 
 /-- The degreewise identification of `TauCeti.cellFinsuppIsoTwistedCellularChainGroup`, as a linear
@@ -180,9 +183,16 @@ def cellFinsuppIsoTwistedCellularChainGroup (n : ℕ) (q : ℤ) (h : (n : ℤ) =
         n :=
   (chainsEquiv τ hM e n q h).toModuleIso
 
+/-- `TauCeti.cellFinsuppIsoTwistedCellularChainGroup` applies `chainsEquiv`. -/
+private theorem cellFinsuppIsoTwistedCellularChainGroup_hom_apply (n : ℕ) (q : ℤ)
+    (h : (n : ℤ) = q) (x : {x : Σ n, cell C n // (x.1 : ℤ) = q} →₀ hM.cohomologyGrading k) :
+    (cellFinsuppIsoTwistedCellularChainGroup τ hM k e n q h).hom x = chainsEquiv τ hM e n q h x :=
+  (rfl)
+
 /-- **The degreewise isomorphism on a family supported at one cell**: the value `v ∈ H^k(ℳ)` at the
 `n`-cell `j` goes to the coefficient `(-1) ^ (n k + n (n - 1) / 2) e⁻¹ v`, transported to the
 centre of `j` along `TauCeti.cellCenterTransport`, in the summand of `j` of the cellular chains. -/
+@[simp]
 theorem cellFinsuppIsoTwistedCellularChainGroup_hom_single (n : ℕ) (q : ℤ) (h : (n : ℤ) = q)
     (j : cell C n) (v : hM.cohomologyGrading k) :
     (cellFinsuppIsoTwistedCellularChainGroup τ hM k e n q h).hom
@@ -201,12 +211,11 @@ theorem cellFinsuppIsoTwistedCellularChainGroup_hom_single (n : ℕ) (q : ℤ) (
           (L.map (cellCenterTransport τ n j)
             (negOnePowCast R ((n : ℤ) * k + (n.choose 2 : ℕ)) • e.symm v)) := by
     rw [← ModuleCat.comp_apply, Sigma.ι_mapIso_hom, ModuleCat.comp_apply, summandIso_hom_apply]
-  -- The isomorphism is `chainsEquiv` by definition; its last step identifies the fibres of the
-  -- restriction of `L` to `C` with those of `L`, which agree only up to unfolding the pullback,
-  -- so it is applied with `exact` rather than rewritten.
-  change chainsEquiv τ hM e n q h _ = _
-  rw [chainsEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, hs,
-    ModuleCat.coprodLinearEquivFinsupp_symm_single]
+  -- The last step of `chainsEquiv` identifies the fibres of the restriction of `L` to `C` with
+  -- those of `L`, which agree only up to unfolding the pullback, so it is applied with `exact`
+  -- rather than rewritten.
+  rw [cellFinsuppIsoTwistedCellularChainGroup_hom_apply, chainsEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply, hs, ModuleCat.coprodLinearEquivFinsupp_symm_single]
   exact congrArg (twistedCellularChainGroupIso C ((LocalCoefficientSystem.pullback
     (X := TopCat.of C) (ContinuousMap.subtypeVal C)).obj L) n).inv.hom key
 
@@ -216,6 +225,7 @@ differential.** Through the degreewise isomorphisms
 `TauCeti.RowFiniteTwistingCocycle.indexCohomologyD` of the classical complex of Brown's cocycle on
 `H^k(ℳ)`, from degree `m + 2` to degree `m + 1`, is the cellular differential
 `H_{m+2}(X^{m+2}, X^{m+1}; L|_C) → H_{m+1}(X^{m+1}, X^m; L|_C)`. -/
+@[reassoc]
 theorem ofHom_indexCohomologyD_comp_cellFinsuppIsoTwistedCellularChainGroup_hom (m : ℕ) (q : ℤ)
     (h : ((m + 1 : ℕ) : ℤ) = q) :
     ModuleCat.ofHom (RowFiniteTwistingCocycle.indexCohomologyD hM
@@ -275,8 +285,8 @@ private theorem chainsIsoX_hom_comp_d (m : ℕ) (p : ℤ) (h : ((m + 1 : ℕ) : 
   rw [twistedCellularChainComplex_d]
   simp only [chainsIsoX, Iso.trans_hom, eqToIso.hom, Category.assoc, eqToHom_trans_assoc,
     eqToHom_refl, Category.id_comp]
-  rw [← reassoc_of% (ofHom_indexCohomologyD_comp_cellFinsuppIsoTwistedCellularChainGroup_hom τ H hC
-    hM e m p h), RowFiniteTwistingCocycle.indexCohomologyComplex_d]
+  rw [← ofHom_indexCohomologyD_comp_cellFinsuppIsoTwistedCellularChainGroup_hom_assoc τ H hC hM e m
+    p h, RowFiniteTwistingCocycle.indexCohomologyComplex_d]
   -- The terms of the classical complex are the modules of families by definition
   -- (`RowFiniteTwistingCocycle.indexCohomologyComplex_X`), so the remaining transports are
   -- identities.
@@ -342,7 +352,8 @@ representations of the fundamental group. Then the object at `(i, j)` of the sec
 page `3`) of the Serre spectral sequence on cubical chains of the end point map `E' → B`, in the
 classical position `E²_{n,q}` with `n = j + 1 = m + 2` and `-q = i + 2j + 1`, is the singular
 homology `H_n(C; L|_C)` of `C` with coefficients in the restriction of `L`. -/
-def cubicalSerreSecondPageXIsoTwistedHomology (i j : ℤ) (m : ℕ) (hj : ((m + 1 : ℕ) : ℤ) = j)
+def cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology (i j : ℤ) (m : ℕ)
+    (hj : ((m + 1 : ℕ) : ℤ) = j)
     (e : (L.monodromyRepresentation b).Equiv
       ((cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b)
         R).cohomologyGradingRepresentation (i + 2 * j + 1))) :
@@ -355,16 +366,16 @@ def cubicalSerreSecondPageXIsoTwistedHomology (i j : ℤ) (m : ℕ) (hj : ((m + 
       hj ≪≫
     twistedCellularSingularHomologyIso C _ (m + 1 + 1)
 
-/-- `TauCeti.cubicalSerreSecondPageXIsoTwistedHomology` is the composite of the identification
-`TauCeti.brownModelSerreSecondPageXIso` of the second page with the homology of the classical
-complex of Brown's cocycle, `TauCeti.brownModelTwistedCellularHomologyIso`, and the comparison
-`TauCeti.twistedCellularSingularHomologyIso` of cellular with singular homology. -/
-theorem cubicalSerreSecondPageXIsoTwistedHomology_eq (i j : ℤ) (m : ℕ)
+/-- `TauCeti.cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology` is the composite of the
+identification `TauCeti.brownModelSerreSecondPageXIso` of the second page with the homology of the
+classical complex of Brown's cocycle, `TauCeti.brownModelTwistedCellularHomologyIso`, and the
+comparison `TauCeti.twistedCellularSingularHomologyIso` of cellular with singular homology. -/
+theorem cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology_eq (i j : ℤ) (m : ℕ)
     (hj : ((m + 1 : ℕ) : ℤ) = j)
     (e : (L.monodromyRepresentation b).Equiv
       ((cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b)
         R).cohomologyGradingRepresentation (i + 2 * j + 1))) :
-    cubicalSerreSecondPageXIsoTwistedHomology τ hC p i j m hj e =
+    cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology τ hC p i j m hj e =
       brownModelSerreSecondPageXIso (H := PUnit.{1}) τ hC p i j ≪≫
         brownModelTwistedCellularHomologyIso (X := TopCat.of B) τ PUnit.{1} hC _ (i + 2 * j + 1)
           e m j hj ≪≫
