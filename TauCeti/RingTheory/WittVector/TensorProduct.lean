@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.WittVector.Quotient
 
 import Mathlib.RingTheory.WittVector.Complete
 import Mathlib.RingTheory.WittVector.Teichmuller
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.Perfect.TensorProduct
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
@@ -70,12 +71,6 @@ noncomputable section
 open scoped TensorProduct
 
 namespace WittVector
-
-private theorem charP_tensorProduct {p : ℕ} [hp : Fact p.Prime] {k R B : Type*} [CommRing k]
-    [CommRing R] [CommRing B] [Algebra k R] [Algebra k B] [CharP k p] [Nontrivial (R ⊗[k] B)] :
-    CharP (R ⊗[k] B) p :=
-  (CharP.charP_iff_prime_eq_zero hp.out).mpr <| by
-    rw [← map_natCast (algebraMap k (R ⊗[k] B)), CharP.cast_eq_zero, map_zero]
 
 private theorem exists_sub_eq_p_mul {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
     [PerfectRing A p] {x y : WittVector p A} (h : x.coeff 0 = y.coeff 0) :
@@ -281,7 +276,8 @@ theorem bijective_quotSMulTop_map_tensorProductMap :
     have : Subsingleton (WittVector p (R ⊗[k] B)) :=
       ⟨fun _ _ ↦ WittVector.ext fun _ ↦ Subsingleton.elim _ _⟩
     exact ⟨fun _ _ _ ↦ hQ.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
-  · have : CharP (R ⊗[k] B) p := charP_tensorProduct (k := k) (R := R) (B := B)
+  · have : CharP (R ⊗[k] B) p :=
+      TauCeti.charP_of_ringHom_of_prime (algebraMap k (R ⊗[k] B)) p
     refine ((quotSMulTopPEquiv p (R ⊗[k] B) (WittVector p R)).bijective.of_comp_iff' _).mp ?_
     simpa only [Function.comp_def, quotSMulTopPEquiv_quotSMulTop_map_tensorProductMap] using
       (quotSMulTopTensorEquiv hR hB).bijective
@@ -294,14 +290,11 @@ theorem bijective_adicCompletion_map_tensorProductMap :
   have hreg : IsSMulRegular (WittVector p (R ⊗[k] B)) (p : WittVector p R) := by
     rcases subsingleton_or_nontrivial (R ⊗[k] B) with _ | _
     · exact fun _ _ _ ↦ WittVector.ext fun _ ↦ Subsingleton.elim _ _
-    · have : CharP (R ⊗[k] B) p := charP_tensorProduct (k := k) (R := R) (B := B)
-      have hp0 : (p : WittVector p (R ⊗[k] B)) ∈ nonZeroDivisors (WittVector p (R ⊗[k] B)) :=
-        p_mem_nonZeroDivisors
-      intro x y hxy
-      dsimp only at hxy
-      rw [Algebra.smul_def, Algebra.smul_def, map_natCast] at hxy
-      exact sub_eq_zero.mp (mem_nonZeroDivisors_iff_left.mp hp0 (x - y)
-        (by rw [mul_sub, hxy, sub_self]))
+    · have : CharP (R ⊗[k] B) p :=
+        TauCeti.charP_of_ringHom_of_prime (algebraMap k (R ⊗[k] B)) p
+      exact (isSMulRegular_algebraMap_iff (A := WittVector p (R ⊗[k] B))).mp (by
+        rw [map_natCast]
+        exact (isRegular_iff_mem_nonZeroDivisors.mpr p_mem_nonZeroDivisors).left.isSMulRegular)
   exact hreg.bijective_adicCompletion_map (bijective_quotSMulTop_map_tensorProductMap hR hB hRB)
 
 end Perfect
