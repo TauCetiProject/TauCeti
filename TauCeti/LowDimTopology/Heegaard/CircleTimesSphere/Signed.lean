@@ -285,9 +285,10 @@ theorem circleTimesSphereSignedHatHomologyEquivZMod_mk
     circleTimesSphereSignedHatHomologyEquivCone, LinearEquiv.trans_apply,
     LinearEquiv.homologyEquiv_mk, LinearMap.mappingConeZeroZeroHomologyEquiv_mk,
     LinearEquiv.prodCongr_apply, LinearEquiv.uniqueProd_apply, circleTimesSphereChainEquiv_apply,
-    Submodule.quotEquivOfEq_mk]
-  exact congr($(Int.quotientSpanNatEquivZMod_comp_Quotient_mk 2)
-    ((c : (circleTimesSphere 0).Generator →₀ ℤ) (circleTimesSphereGenerator 0 1)))
+    Submodule.quotEquivOfEq_mk, AddEquiv.coe_toIntLinearEquiv, RingEquiv.toAddEquiv_eq_coe,
+    RingEquiv.coe_toAddEquiv]
+  rw [Ideal.Quotient.mk_eq_mk, ← RingEquiv.coe_toRingHom, ← RingHom.comp_apply,
+    Int.quotientSpanNatEquivZMod_comp_Quotient_mk, eq_intCast]
 
 /-! ### Orientation systems -/
 
