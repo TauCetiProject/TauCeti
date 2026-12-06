@@ -185,6 +185,11 @@ theorem eq_smul_signedMorseAugmentation_circleCosTwo (hδ : 0 < δ)
     rw [LinearMap.comp_apply, LinearMap.zero_apply] at h
     conv_lhs at h => rw [hdec]
     simpa [Fin.sum_univ_two, signedMorseBoundary_single_apply, c, mul_comm] using h
+  -- The key relation `η(q₁) a₁ = η(q₀) a₀`: as `aᵢ² = ε² = 1`, `c₀ = a₀ ε` and `c₁ = -a₁ ε`, so
+  -- `hcyc` reads `ε (b₀ a₀ - b₁ a₁) = 0`.
+  have hkey : b 1 * a 1 = b 0 * a 0 := by
+    linear_combination -(ε 0 : R) * hcyc + ε 0 * b 0 * (a 0 * hc₀ - c 0 * ha 0) +
+      ε 0 * b 1 * (a 1 * hc₁ - c 1 * ha 1) + (b 0 * a 0 - b 1 * a 1) * hε₂
   refine Finsupp.lhom_ext fun x s ↦ ?_
   obtain ⟨j, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r x
   · rw [hlin, hmax, LinearMap.smul_apply, MorseOrientation.signedMorseAugmentation_single,
@@ -197,8 +202,7 @@ theorem eq_smul_signedMorseAugmentation_circleCosTwo (hδ : 0 < δ)
     · change s * b 0 = b 0 * a 0 * (s * a 0)
       linear_combination -(s * b 0) * ha 0
     · change s * b 1 = b 0 * a 0 * (s * a 1)
-      linear_combination s * ((-(ε 0 : R)) * a 1 * hcyc + ε 0 * b 1 * hc₁ +
-        (-b 1 + a 1 * b 0 * a 0) * hε₂ - a 1 * b 0 * ε 0 * c 0 * ha 0 + a 1 * b 0 * ε 0 * a 0 * hc₀)
+      linear_combination s * a 1 * hkey - s * b 1 * ha 1
 
 
 /-- The circle carries a linear form of degree one taking the value `1` on the fundamental chain:
