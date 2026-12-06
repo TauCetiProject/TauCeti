@@ -625,7 +625,9 @@ theorem normalizedTranslate_normalizedTranslate_eq_smul_swap (b : V →L[ℂ] V)
         D.normalizedTranslate b v (D.normalizedTranslate b u f) := by
   simp only [normalizedTranslate_apply, map_smul, smul_smul,
     D.twistedTranslate_twistedTranslate_eq_smul_swap u v f]
-  ring_nf
+  -- Both sides scale the same function; the scalars agree by commutativity.
+  congr 1
+  ring
 
 /-- Two normalised translations commute whenever `exp(2πi E(v, u)) = 1`. -/
 theorem normalizedTranslate_comm_of_exp_riemannForm_eq_one (b : V →L[ℂ] V) {u v : V}
