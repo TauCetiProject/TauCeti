@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Matrix.Grading
-public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.Tactic.Group
 
