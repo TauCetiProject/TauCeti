@@ -105,7 +105,7 @@ theorem roughLaplacian_def :
   (rfl)
 
 /-- The `H¹` inner product is the energy form shifted by the `L²` inner product. -/
-private theorem inner_eq_energyForm_add (w v : cov.SobolevH1) :
+theorem inner_eq_energyForm_add (w v : cov.SobolevH1) :
     innerSL ℝ w v = energyForm w v + 1 * ⟪toLp cov w, toLp cov v⟫_ℝ := by
   rw [energyForm_apply, innerSL_apply_apply]
   ring

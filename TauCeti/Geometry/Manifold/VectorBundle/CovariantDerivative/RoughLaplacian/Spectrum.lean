@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.SelfAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.Rellich
 
@@ -22,7 +21,8 @@ of the energy form on the Sobolev space `H¹(V)`
 
 * it has compact resolvent
   (`CovariantDerivative.SobolevH1.hasCompactResolvent_roughLaplacian`);
-* `L²(V)` has a Hilbert basis of eigensections of `∇*∇`, with nonnegative eigenvalues
+* `L²(V)` has a Hilbert basis of eigensections of `∇*∇`, the values of weak eigensections in
+  `H¹(V)`, with nonnegative eigenvalues, only finitely many below any bound
   (`CovariantDerivative.SobolevH1.exists_hilbertBasis_roughLaplacian_apply_eq_smul`).
 
 These are the bundle versions of `TauCeti.Manifold.SobolevH1.hasCompactResolvent_negLaplacian` and
@@ -76,29 +76,29 @@ theorem hasCompactResolvent_roughLaplacian (hcov : cov.IsMetricCompatible) :
 
 /-- **The eigensection expansion of the rough Laplacian.** For a metric connection on a bundle over
 a closed manifold, `L²(V)` has a Hilbert basis consisting of eigensections of `∇*∇`: every basis
-vector `x` lies in the domain, with `∇*∇ x = μ x • x` for an eigenvalue `μ x ≥ 0`. As in
+vector `x` is the value of a weak eigensection `u x ∈ H¹(V)`, with
+`Q(u x, v) = μ x ⟪x, J v⟫_{L²}` for every `v ∈ H¹(V)`, so it lies in the domain with
+`∇*∇ x = μ x • x`. The eigenvalues `μ x` are nonnegative, and only finitely many basis vectors
+have eigenvalue below any given bound. As in
 `TauCeti.Manifold.SobolevH1.exists_hilbertBasis_mem_weakEigenspace`, `L²(V)` is not assumed
 separable and the basis is indexed by a set of vectors of `L²(V)`. -/
 theorem exists_hilbertBasis_roughLaplacian_apply_eq_smul (hcov : cov.IsMetricCompatible) :
     ∃ (s : Set (LpSection ℝ F V 2 (riemannianVolume I M)))
-      (b : HilbertBasis s ℝ (LpSection ℝ F V 2 (riemannianVolume I M))) (μ : s → ℝ),
+      (b : HilbertBasis s ℝ (LpSection ℝ F V 2 (riemannianVolume I M))) (μ : s → ℝ)
+      (u : s → cov.SobolevH1),
       ⇑b = ((↑) : s → LpSection ℝ F V 2 (riemannianVolume I M)) ∧ (∀ x, 0 ≤ μ x) ∧
-        ∀ x : s,
+        (∀ x, toLp cov (u x) = x) ∧
+        (∀ x v, energyForm (u x) v = μ x * ⟪toLp cov (u x), toLp cov v⟫_ℝ) ∧
+        (∀ x : s,
           ∃ hx : (x : LpSection ℝ F V 2 (riemannianVolume I M)) ∈ (roughLaplacian cov).domain,
-          roughLaplacian cov ⟨x, hx⟩ = μ x • (x : LpSection ℝ F V 2 (riemannianVolume I M)) := by
-  obtain ⟨s, b, κ, u, hb, -, -, hJu, heq, -⟩ :=
-    isCoercive_innerSL.exists_hilbertBasis_forall_apply_eq_smul_inner
-      (isCompactOperator_toLp hcov) denseRange_toLp fun v w ↦ real_inner_comm w v
-  -- A variational eigensection with eigenvalue `κ` of the `H¹` inner product is a weak
-  -- eigensection of `∇*∇` with eigenvalue `κ - 1`.
-  have hQ (x : s) (v : cov.SobolevH1) :
-      energyForm (u x) v = (κ x - 1) * ⟪toLp cov (u x), toLp cov v⟫_ℝ := by
-    have h := heq x v
-    rw [innerSL_apply_apply] at h
-    rw [energyForm_apply]
-    linear_combination h
-  refine ⟨s, b, fun x ↦ κ x - 1, hb, fun x ↦ ?_, fun x ↦
-    exists_roughLaplacian_apply_eq_smul_iff.2 ⟨u x, hJu x, hQ x⟩⟩
+          roughLaplacian cov ⟨x, hx⟩ = μ x • (x : LpSection ℝ F V 2 (riemannianVolume I M))) ∧
+        ∀ C : ℝ, {x : s | μ x ≤ C}.Finite := by
+  rw [roughLaplacian_def]
+  obtain ⟨s, b, μ, u, hb, -, hJu, hQ, hdom, hfin⟩ :=
+    isCoercive_innerSL.exists_hilbertBasis_formOperator (isCompactOperator_toLp hcov)
+      denseRange_toLp inner_eq_energyForm_add energyForm_comm
+  refine ⟨s, b, μ, u, hb, fun x ↦ ?_, hJu, hQ, hdom, hfin⟩
+  -- The eigenvalue is the energy of the unit vector `x`, which is nonnegative.
   have hnorm : ‖toLp cov (u x)‖ = 1 := by
     rw [hJu x, ← congrFun hb x]
     exact b.orthonormal.1 x
