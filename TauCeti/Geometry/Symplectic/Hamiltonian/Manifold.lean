@@ -350,6 +350,18 @@ theorem hamiltonianVectorField_const_smul (c : ℝ) (x : M) :
     σ.hamiltonianVectorField (c • f) x = c • σ.hamiltonianVectorField f x := by
   rw [hamiltonianVectorField_def, hamiltonianVectorField_def, mvfderiv_const_smul_field, map_smul]
 
+/-- A bound on the image of a Hamiltonian vector field under the differential of a map `e` into a
+normed space persists when the Hamiltonian is multiplied by a constant of absolute value at most
+one. -/
+theorem norm_mvfderiv_hamiltonianVectorField_const_mul_le {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {e : M → F} {t B : ℝ} (ht : |t| ≤ 1) {x : M}
+    (h : ‖mvfderiv I e x (σ.hamiltonianVectorField f x)‖ ≤ B) :
+    ‖mvfderiv I e x (σ.hamiltonianVectorField (fun y ↦ t * f y) x)‖ ≤ B := by
+  have hX : σ.hamiltonianVectorField (fun y ↦ t * f y) x = t • σ.hamiltonianVectorField f x :=
+    σ.hamiltonianVectorField_const_smul (f := f) t x
+  rw [hX, map_smul, norm_smul, Real.norm_eq_abs]
+  exact (mul_le_of_le_one_left (norm_nonneg _) ht).trans h
+
 /-- Adding a real multiple of a differentiable Hamiltonian changes its vector field affinely. -/
 theorem hamiltonianVectorField_add_smul {x : M} (hf : MDifferentiableAt I 𝓘(ℝ) f x)
     (hg : MDifferentiableAt I 𝓘(ℝ) g x) (r : ℝ) :
