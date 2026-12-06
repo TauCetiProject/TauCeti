@@ -45,7 +45,8 @@ homomorphism from `G` to a group of exponent dividing `k` factors uniquely throu
 *Which kernels are subgroups of powers?* If the kernel of `f : G →* Q` has order prime to `#Q`,
 it is the subgroup of `#Q`-th powers, since the `#Q`-th power map is a bijection of the kernel.
 In particular a surjection onto a group of order `ordProj[p] #G` is the quotient by the
-`ordProj[p] #G`-th powers, the maximal `p`-quotient of `G`.
+`ordProj[p] #G`-th powers; when `G` is finite and `p` is prime, this is the maximal `p`-quotient
+of `G`.
 
 ## Main results
 
@@ -212,7 +213,7 @@ theorem _root_.MonoidHom.bijective_comp_of_ker_le_range_powMonoidHom {G Q U : Ty
 `f : G →* Q` from a commutative group whose kernel has order prime to the order of `Q`, the kernel
 is the subgroup of `#Q`-th powers of `G`. So when `f` is onto, `Q` is `G ⧸ G^{#Q}`; for
 instance, a surjection of a finite commutative group onto a group of order `ordProj[p] #G` is the
-quotient by the `ordProj[p] #G`-th powers, the maximal `p`-quotient. -/
+quotient by the `ordProj[p] #G`-th powers, which for prime `p` is the maximal `p`-quotient. -/
 @[to_additive /-- **A kernel of order prime to the target is the subgroup of multiples.** For a
 homomorphism `f : G →+ Q` from an additive commutative group whose kernel has order prime to the
 order of `Q`, the kernel is the subgroup of `#Q`-th multiples of `G`. -/]
@@ -226,12 +227,16 @@ theorem _root_.MonoidHom.ker_eq_range_powMonoidHom_of_coprime {G Q : Type*} [Com
   · rintro _ ⟨y, rfl⟩
     rw [MonoidHom.mem_ker, powMonoidHom_apply, map_pow, pow_card_eq_one']
 
-/-- **A surjection onto a group of `p`-primary order is the maximal `p`-quotient.** If
+/-- **A surjection onto the `p`-part of the order is a quotient by powers.** If
 `f : G →* Q` is onto and `#Q = ordProj[p] #G`, then the kernel of `f`, of the complementary order
-`ordCompl[p] #G`, is the subgroup of `ordProj[p] #G`-th powers of `G`. -/
-@[to_additive /-- **A surjection onto a group of `p`-primary order is the maximal `p`-quotient.**
+`ordCompl[p] #G`, is the subgroup of `ordProj[p] #G`-th powers of `G`. When `G` is finite and `p`
+is prime, `Q` is therefore the maximal `p`-quotient of `G`; for infinite `G` (where `#G = 0`) or
+non-prime `p` the hypothesis forces `Q` to be trivial and the statement only says the kernel is
+all of `G`. -/
+@[to_additive /-- **A surjection onto the `p`-part of the order is a quotient by powers.**
 If `f : G →+ Q` is onto and `#Q = ordProj[p] #G`, then the kernel of `f` is the subgroup of
-`ordProj[p] #G`-th multiples of `G`. -/]
+`ordProj[p] #G`-th multiples of `G`. When `G` is finite and `p` is prime, `Q` is therefore the
+maximal `p`-quotient of `G`; otherwise the hypothesis forces `Q` to be trivial. -/]
 theorem _root_.MonoidHom.ker_eq_range_powMonoidHom_ordProj_of_surjective {G Q : Type*}
     [CommGroup G] [Group Q] (f : G →* Q) (hf : Function.Surjective f) {p : ℕ}
     (hQ : Nat.card Q = ordProj[p] (Nat.card G)) :
