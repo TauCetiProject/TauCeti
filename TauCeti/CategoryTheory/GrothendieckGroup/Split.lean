@@ -66,7 +66,7 @@ isomorphism classes, so that it does not depend on the skeleton used to build it
 * `TauCeti.SplitK0.exists_eq_sub`: every split-`K₀` class is a difference of two object classes.
 * `TauCeti.SplitK0.AdditiveInvariant.obj_biproduct` and `TauCeti.SplitK0.of_biproduct`: additive
   invariants, and in particular the class map, are additive on finite biproducts.
-* `TauCeti.SplitK0.liftEquiv`: the universal property. Biproduct-additive invariants with values
+* `TauCeti.SplitK0.lift`: the universal property. Biproduct-additive invariants with values
   in `G` correspond bijectively to homomorphisms `SplitK0 C →+ G`.
 * `TauCeti.SplitK0.BiadditiveInvariant.bilift_of_of` and
   `TauCeti.SplitK0.BiadditiveInvariant.bilift_unique`: the two-variable universal property, and
@@ -253,7 +253,7 @@ variable {G : Type*} [AddCommGroup G]
 variable (C) in
 /-- An additive invariant for split `K₀`: a function on objects of `C`, constant on isomorphism
 classes and additive on binary biproducts. These are exactly the data that factor through
-`TauCeti.SplitK0 C`; see `TauCeti.SplitK0.liftEquiv`. -/
+`TauCeti.SplitK0 C`; see `TauCeti.SplitK0.lift`. -/
 @[ext]
 structure AdditiveInvariant (G : Type*) [AddCommGroup G] where
   /-- The value of the invariant on an object. -/
@@ -285,9 +285,16 @@ private noncomputable def AdditiveInvariant.toPresented (a : AdditiveInvariant C
     a.toPresented.obj = a.obj :=
   (rfl)
 
-/-- The homomorphism out of split `K₀` induced by a biproduct-additive invariant. -/
-noncomputable def lift (a : AdditiveInvariant C G) : SplitK0 C →+ G :=
-  PresentedK0.lift a.toPresented
+/-- The universal property of split `K₀`: biproduct-additive invariants with values in `G`
+correspond bijectively to additive homomorphisms `SplitK0 C →+ G`. -/
+noncomputable def lift : AdditiveInvariant C G ≃ (SplitK0 C →+ G) where
+  toFun a := PresentedK0.lift a.toPresented
+  invFun f :=
+    { obj := fun X => f (of X)
+      map_iso := fun _ _ e => by rw [of_congr e]
+      map_biprod := fun X Y => by rw [of_biprod, map_add] }
+  left_inv a := by ext X; exact PresentedK0.lift_of a.toPresented X
+  right_inv f := hom_ext fun X => PresentedK0.lift_of _ X
 
 @[simp]
 lemma lift_of (a : AdditiveInvariant C G) (X : C) : lift a (of X) = a.obj X :=
@@ -298,23 +305,9 @@ theorem lift_unique (a : AdditiveInvariant C G) (f : SplitK0 C →+ G)
     (hf : ∀ X : C, f (of X) = a.obj X) : f = lift a :=
   hom_ext fun X => by rw [hf, lift_of]
 
-/-- The universal property of split `K₀`: biproduct-additive invariants with values in `G`
-correspond bijectively to additive homomorphisms `SplitK0 C →+ G`. -/
-noncomputable def liftEquiv : AdditiveInvariant C G ≃ (SplitK0 C →+ G) where
-  toFun := lift
-  invFun f :=
-    { obj := fun X => f (of X)
-      map_iso := fun _ _ e => by rw [of_congr e]
-      map_biprod := fun X Y => by rw [of_biprod, map_add] }
-  left_inv a := by ext X; exact lift_of a X
-  right_inv f := (lift_unique _ f fun _ => rfl).symm
-
 @[simp]
-lemma liftEquiv_apply (a : AdditiveInvariant C G) : liftEquiv a = lift a := (rfl)
-
-@[simp]
-lemma liftEquiv_symm_apply_obj (f : SplitK0 C →+ G) (X : C) :
-    ((liftEquiv (C := C) (G := G)).symm f).obj X = f (of X) := (rfl)
+lemma lift_symm_apply_obj (f : SplitK0 C →+ G) (X : C) :
+    ((lift (C := C) (G := G)).symm f).obj X = f (of X) := (rfl)
 
 variable (C) in
 /-- The class map `X ↦ [X]`, as a biproduct-additive invariant valued in split `K₀` itself. -/

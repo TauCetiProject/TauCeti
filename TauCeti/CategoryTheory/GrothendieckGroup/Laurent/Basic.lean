@@ -26,7 +26,7 @@ no relation is added.  The separate type exists only because the module structur
 grading shift, which the underlying exact structure does not remember.  The defining property is
 `TauCeti.LaurentK0.T_smul`, the normalization `[M{n}] = qⁿ [M]`.
 
-The universal property `TauCeti.LaurentK0.liftEquiv` is the `ℤ[q,q⁻¹]`-linear form of the graded
+The universal property `TauCeti.LaurentK0.lift` is the `ℤ[q,q⁻¹]`-linear form of the graded
 one: for a `ℤ[q,q⁻¹]`-module `N`, the `ℤ[q,q⁻¹]`-linear maps out of `LaurentK0 E` are exactly the
 conflation-additive invariants `a` with `a(M{1}) = q · a(M)`, that is, the shift-compatible
 invariants of `TauCeti.GradedExactStructure.ShiftInvariant` for the automorphism
@@ -48,7 +48,6 @@ graded objects with isomorphic images.
 * `TauCeti.LaurentK0`: the graded exact Grothendieck group as a `ℤ[q,q⁻¹]`-module.
 * `TauCeti.LaurentK0.ofExactK0`: the additive equivalence with the underlying exact `K₀`.
 * `TauCeti.LaurentK0.of`: the class `[M]` of an object.
-* `TauCeti.LaurentK0.lift`: the `ℤ[q,q⁻¹]`-linear map induced by a shift-compatible invariant.
 * `TauCeti.LaurentK0.map`: the `ℤ[q,q⁻¹]`-linear map induced by a graded conflation-exact functor.
 * `TauCeti.LaurentK0.mapEquiv`: the isomorphism induced by a graded exact equivalence.
 * `TauCeti.LaurentK0.forgetGrading`: forgetting the grading, as a map out of graded `K₀` specialized
@@ -60,7 +59,7 @@ graded objects with isomorphic images.
 
 * `TauCeti.LaurentK0.T_smul`: `qⁿ · [M] = [M{n}]`, and its generating cases
   `TauCeti.LaurentK0.T_one_smul_of` and `TauCeti.LaurentK0.T_neg_one_smul_of`.
-* `TauCeti.LaurentK0.liftEquiv`: the universal property over the Laurent coefficient ring.
+* `TauCeti.LaurentK0.lift`: the universal property over the Laurent coefficient ring.
 * `TauCeti.LaurentK0.of_conflation`: the defining relation `[M₂] = [M₁] + [M₃]` of a conflation.
 * `TauCeti.LaurentK0.hom_ext`: a `ℤ[q,q⁻¹]`-linear map out of `LaurentK0 E` is determined by its
   values on object classes.
@@ -208,18 +207,6 @@ theorem map_shiftZPow (f : ExactK0 E.toExactStructure →+ N)
       rw [h]
 
 variable (E) in
-/-- **The homomorphism out of graded `K₀` induced by a shift-compatible invariant**, as a map of
-`ℤ[q,q⁻¹]`-modules.  The invariant is compared against multiplication by `q` on the target. -/
-noncomputable def lift (a : GradedExactStructure.ShiftInvariant E (laurentTAut ℤ N)) :
-    LaurentK0 E →ₗ[LaurentPolynomial ℤ] N :=
-  LaurentAEval.lift a.lift fun x => by simpa using a.lift_shiftEquiv x
-
-@[simp]
-lemma lift_of (a : GradedExactStructure.ShiftInvariant E (laurentTAut ℤ N)) (X : C) :
-    lift E a (of E X) = a.obj X :=
-  (LaurentAEval.lift_of _ _ (ExactK0.of X)).trans (a.lift_of X)
-
-variable (E) in
 /-- **The universal property of graded `K₀` over the Laurent coefficient ring.**  For a
 `ℤ[q,q⁻¹]`-module `N`, the `ℤ[q,q⁻¹]`-linear maps out of `LaurentK0 E` correspond bijectively to
 the conflation-additive invariants whose value on `M{1}` is `q` times the value on `M`.
@@ -227,10 +214,10 @@ the conflation-additive invariants whose value on `M{1}` is `q` times the value 
 This is the universal property `TauCeti.GradedExactStructure.ShiftInvariant.liftEquiv` of a
 shift-compatible invariant, with the abstract automorphism of the target replaced by the one the
 coefficient ring supplies. -/
-noncomputable def liftEquiv :
+noncomputable def lift :
     GradedExactStructure.ShiftInvariant E (laurentTAut ℤ N) ≃
       (LaurentK0 E →ₗ[LaurentPolynomial ℤ] N) where
-  toFun := lift E
+  toFun a := LaurentAEval.lift a.lift fun x => by simpa using a.lift_shiftEquiv x
   invFun g :=
     (GradedExactStructure.ShiftInvariant.liftEquiv (laurentTAut ℤ N)).symm
       ⟨g.toAddMonoidHom.comp (ofExactK0 E).toAddMonoidHom, fun x => by
@@ -240,10 +227,15 @@ noncomputable def liftEquiv :
         simp⟩
   left_inv a := by
     ext X
-    simp
-  right_inv g := by
-    refine hom_ext E fun X => ?_
-    simp
+    simp only [GradedExactStructure.ShiftInvariant.liftEquiv_symm_apply_obj,
+      AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
+    exact (LaurentAEval.lift_of _ _ (ExactK0.of X)).trans (a.lift_of X)
+  right_inv g := hom_ext E fun X => (LaurentAEval.lift_of _ _ (ExactK0.of X)).trans (by simp)
+
+@[simp]
+lemma lift_of (a : GradedExactStructure.ShiftInvariant E (laurentTAut ℤ N)) (X : C) :
+    lift E a (of E X) = a.obj X :=
+  (LaurentAEval.lift_of _ _ (ExactK0.of X)).trans (a.lift_of X)
 
 end UniversalProperty
 

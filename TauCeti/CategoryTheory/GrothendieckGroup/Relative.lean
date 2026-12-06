@@ -83,7 +83,7 @@ split, as all short exact sequences of finitely generated projective modules do.
 * `TauCeti.RelativeK0.of_eq_add_of_inl_comp_eq_of_comp_snd_eq`: the relation for triangular
   isomorphisms, with the unipotent case
   `TauCeti.RelativeK0.of_eq_zero_of_inl_comp_eq_of_comp_snd_eq`.
-* `TauCeti.RelativeK0.liftEquiv`: the universal property.
+* `TauCeti.RelativeK0.lift`: the universal property.
 * `TauCeti.RelativeK0.splitK0Map_comp_toSplitK0_eq_zero`: the composite `K₀(T) → K₀(C) → K₀(D)`
   vanishes.
 * `TauCeti.RelativeK0.subsingleton_of_fullyFaithful`: `K₀(T) = 0` for a fully faithful `T`; in
@@ -460,7 +460,7 @@ section Lift
 variable (T) in
 /-- An additive invariant for the relative group: a function on triples, constant on isomorphism
 classes, additive on direct sums and additive under composition. These are exactly the data that
-factor through `TauCeti.RelativeK0 T`; see `TauCeti.RelativeK0.liftEquiv`. -/
+factor through `TauCeti.RelativeK0 T`; see `TauCeti.RelativeK0.lift`. -/
 @[ext]
 structure AdditiveInvariant (G : Type*) [AddCommGroup G] where
   /-- The value of the invariant on a triple. -/
@@ -487,9 +487,17 @@ private noncomputable def AdditiveInvariant.toPresented (a : AdditiveInvariant T
     · rw [transRelation_def, map_sub, map_sub, freeLift_freeOf a.map_iso,
         freeLift_freeOf a.map_iso, freeLift_freeOf a.map_iso, a.map_trans, sub_sub, sub_self]
 
-/-- The homomorphism out of the relative group induced by an additive invariant. -/
-noncomputable def lift (a : AdditiveInvariant T G) : RelativeK0 T →+ G :=
-  PresentedK0.lift a.toPresented
+/-- The universal property of the relative group: additive invariants with values in `G`
+correspond bijectively to additive homomorphisms `RelativeK0 T →+ G`. -/
+noncomputable def lift : AdditiveInvariant T G ≃ (RelativeK0 T →+ G) where
+  toFun a := PresentedK0.lift a.toPresented
+  invFun f :=
+    { obj := fun x ↦ f (of x)
+      map_iso := fun _ _ e ↦ by rw [of_congr e]
+      map_tripleBiprod := fun x y ↦ by rw [of_tripleBiprod, map_add]
+      map_trans := fun α β ↦ by rw [of_trans, map_add] }
+  left_inv a := by ext x; exact PresentedK0.lift_of a.toPresented x
+  right_inv f := hom_ext fun x ↦ PresentedK0.lift_of _ x
 
 @[simp]
 lemma lift_of (a : AdditiveInvariant T G) (x : T ⊡ T) : lift a (of x) = a.obj x :=
@@ -501,24 +509,9 @@ theorem lift_unique (a : AdditiveInvariant T G) (f : RelativeK0 T →+ G)
     (hf : ∀ x : T ⊡ T, f (of x) = a.obj x) : f = lift a :=
   hom_ext fun x ↦ by rw [hf, lift_of]
 
-/-- The universal property of the relative group: additive invariants with values in `G`
-correspond bijectively to additive homomorphisms `RelativeK0 T →+ G`. -/
-noncomputable def liftEquiv : AdditiveInvariant T G ≃ (RelativeK0 T →+ G) where
-  toFun := lift
-  invFun f :=
-    { obj := fun x ↦ f (of x)
-      map_iso := fun _ _ e ↦ by rw [of_congr e]
-      map_tripleBiprod := fun x y ↦ by rw [of_tripleBiprod, map_add]
-      map_trans := fun α β ↦ by rw [of_trans, map_add] }
-  left_inv a := by ext x; exact lift_of a x
-  right_inv f := (lift_unique _ f fun _ ↦ rfl).symm
-
 @[simp]
-lemma liftEquiv_apply (a : AdditiveInvariant T G) : liftEquiv a = lift a := (rfl)
-
-@[simp]
-lemma liftEquiv_symm_apply_obj (f : RelativeK0 T →+ G) (x : T ⊡ T) :
-    ((liftEquiv (T := T) (G := G)).symm f).obj x = f (of x) := (rfl)
+lemma lift_symm_apply_obj (f : RelativeK0 T →+ G) (x : T ⊡ T) :
+    ((lift (T := T) (G := G)).symm f).obj x = f (of x) := (rfl)
 
 end Lift
 
