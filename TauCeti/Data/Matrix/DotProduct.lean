@@ -47,6 +47,8 @@ The dot product of a vector with the characteristic vector of a finset is its su
   characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
 * `Matrix.indicator_one_dotProduct_indicator_one`: the dot product of two characteristic vectors
   is the cardinality of the intersection of their finsets.
+* `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
+  product of the dot products on `m` and `n`.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
   with strictly positive weights vanishes.
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
@@ -145,6 +147,13 @@ theorem indicator_one_dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] 
       #(s ∩ t) := by
   rw [indicator_one_dotProduct]
   simp [Set.indicator_apply]
+
+/-- The dot product of two product vectors on `m × n` factors as the product of the dot products
+on `m` and `n`. -/
+theorem mul_dotProduct_mul {R : Type*} [CommSemiring R] (a c : m → R) (b d : n → R) :
+    (fun p : m × n ↦ a p.1 * b p.2) ⬝ᵥ (fun p ↦ c p.1 * d p.2) = (a ⬝ᵥ c) * (b ⬝ᵥ d) := by
+  simp only [dotProduct, Fintype.sum_prod_type, Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
 
 end Matrix
 
