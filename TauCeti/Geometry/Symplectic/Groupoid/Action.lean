@@ -282,8 +282,8 @@ theorem isMultiplicativeAction_iff_mpullback_graph_eq_zero :
       SmoothForm.mpullback (GroupoidAction.graph (p := μ))
         (IsLieGroupoidAction.contMDiff_graph I J (K := K) (p := μ))
         (prod Ω (twistedProd σ σ)) = 0 := by
-  rw [mpullback_graph_prod_twistedProd, sub_eq_zero, eq_comm]
-  rfl
+  rw [isMultiplicativeAction_iff_mpullback, mpullback_graph_prod_twistedProd, sub_eq_zero,
+    eq_comm]
 
 /-- **The graph of a symplectic action is Lagrangian.** For a nondegenerate multiplicative form
 `Ω` on the arrows and a nondegenerate form `σ` on `X`, the form `σ` is multiplicative for the
@@ -349,10 +349,15 @@ theorem isMultiplicativeAction_totalRight_iff :
       (by simp : (1 : ℕ∞ω) ≤ ∞)
     have hp₂ := (IsLieGroupoid.isSubmersion_snd_composablePairs I J C).contMDiff.of_le
       (by simp : (1 : ℕ∞ω) ≤ ∞)
-    -- The action map `(b, a) ↦ b · a` is `a ≫ b` by definition (`act_totalRight` is `rfl`).
     have key := h.eval₂_mfderiv_groupoidAct hp₂ hp₁
       (fun q : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦ q.property.symm)
       q ξ η
+    -- The action map `(b, a) ↦ b · a` is `a ≫ b`, at the point and as a function.
+    have hc : (fun q : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦
+        GroupoidAction.act q.val.2 q.val.1 q.property.symm) =
+        fun q ↦ q.val.1.comp q.val.2 q.property :=
+      funext fun q ↦ GroupoidAction.act_totalRight _ _ _
+    rw [GroupoidAction.act_totalRight, hc] at key
     exact key.trans (add_comm _ _)
   · -- On the action domain `(g, a)`, the action map is `a ≫ g`.
     have hemb := (IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I J ht).contMDiff
