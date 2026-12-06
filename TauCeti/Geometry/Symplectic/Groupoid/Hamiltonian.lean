@@ -8,8 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.ActionGroupoid.Lie.Action
 public import TauCeti.Geometry.Symplectic.Groupoid.Action
 public import TauCeti.Geometry.Symplectic.Groupoid.Cotangent
-public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Coadjoint
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
+import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ShiftingForm
 
 /-!
 # Hamiltonian actions as symplectic actions of the cotangent groupoid
@@ -48,15 +49,11 @@ equivariance `σ(ξ_X, η_X) = μ(x) ⁅ξ, η⁆`. In the left trivialization, 
 (`TauCeti.CotangentBundle.eval₂_mpullback_leftTrivialization_symplecticForm`), which is the same
 expression for `ν = μ(x)`, `α = dμ(v)` and `β = dμ(w)`. On the action domain, the arrow `(g, ν)`
 has source `ν = μ x`, so its covector is the image of `(g, x)` under `(g, x) ↦ (g, μ x)`, and the
-identity on `G × X` pulls back to multiplicativity. The pointwise computation is the one behind
-the shifting identity on a level of `μ`
+identity on `G × X` pulls back to multiplicativity. The pointwise computation
+(`TauCeti.SmoothTwoForm.IsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField`) is the one
+behind the shifting identity on a level of `μ`
 (`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_smul_eq_prod_leftInvariantKirillovForm`), without
 restricting `x` to a level.
-
-## Main definitions
-
-* `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.toMulActionHom`: an equivariant moment map, as an
-  equivariant map to the coadjoint module `𝔤*`.
 
 ## Main results
 
@@ -102,87 +99,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MulAction G X] [ContMDiffSMul I K ∞ G X]
   {σ : SmoothTwoForm K X} {μ : X → Module.Dual ℝ (GroupLieAlgebra I G)}
 
-/-! ### The moment map with values in the coadjoint module -/
-
-/-- An equivariant moment map, read in the continuous dual `𝔤* = E →L[ℝ] ℝ` of the Lie algebra, as
-an equivariant map to the coadjoint module. -/
-def toMulActionHom [CompleteSpace EX] (h : σ.IsEquivariantMomentMap μ) :
-    X →[G] CoadjointModule I G where
-  toFun x := CoadjointModule.of (LinearMap.toContinuousLinearMap (μ x))
-  map_smul' g x := CoadjointModule.of.symm.injective <| ContinuousLinearMap.ext fun ξ ↦ by
-    rw [id_eq, CoadjointModule.of_symm_smul_apply, ContinuousLinearEquiv.symm_apply_apply,
-      ContinuousLinearEquiv.symm_apply_apply]
-    -- Both sides are values of `LinearMap.toContinuousLinearMap`, which evaluates as `μ`.
-    exact (congrArg (· ξ) (h.apply_smul g x)).trans (coadjointRepresentation_apply g (μ x) ξ)
-
-/-- The moment map read in the continuous dual evaluates as the moment map. -/
-@[simp]
-theorem of_symm_toMulActionHom_apply [CompleteSpace EX] (h : σ.IsEquivariantMomentMap μ) (x : X)
-    (ξ : GroupLieAlgebra I G) : CoadjointModule.of.symm (h.toMulActionHom x) ξ = μ x ξ :=
-  congrArg (fun f : E →L[ℝ] ℝ ↦ f ξ) (CoadjointModule.of.symm_apply_apply _)
-
-/-- The moment map, read in the continuous dual of the Lie algebra, is smooth. -/
-theorem contMDiff_of_symm_toMulActionHom [CompleteSpace EX] (h : σ.IsEquivariantMomentMap μ) :
-    ContMDiff K 𝓘(ℝ, E →L[ℝ] ℝ) ∞ fun x ↦ CoadjointModule.of.symm (h.toMulActionHom x) :=
-  fun x ↦ contMDiffAt_clm_apply.2 fun ξ ↦
-    ((h.contMDiff ξ).contMDiffAt (x := x)).congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun y ↦ h.of_symm_toMulActionHom_apply y ξ)
-
-/-- An equivariant moment map is smooth as a map to the coadjoint module. -/
-theorem contMDiff_toMulActionHom [CompleteSpace EX] (h : σ.IsEquivariantMomentMap μ) :
-    ContMDiff K 𝓘(ℝ, CoadjointModule I G) ∞ h.toMulActionHom := by
-  simpa [Function.comp_def] using
-    (CoadjointModule.of : (E →L[ℝ] ℝ) ≃L[ℝ] CoadjointModule I G).toContinuousLinearMap.contMDiff
-      |>.comp h.contMDiff_of_symm_toMulActionHom
-
-/-- The derivative of the moment map, read in the continuous dual of the Lie algebra, evaluates to
-the differential of the moment map. -/
-theorem mfderiv_of_symm_toMulActionHom_apply [CompleteSpace EX] (h : σ.IsEquivariantMomentMap μ)
-    (x : X) (v : TangentSpace K x) (ξ : E) :
-    DFunLike.coe (F := E →L[ℝ] ℝ) (mfderiv K 𝓘(ℝ, E →L[ℝ] ℝ)
-        (fun x ↦ CoadjointModule.of.symm (h.toMulActionHom x)) x v) ξ =
-      h.toIsMomentMap.differential x v ξ := by
-  have hν := (h.contMDiff_of_symm_toMulActionHom x).mdifferentiableAt (by simp)
-  have hcomp := mfderiv_comp_apply x
-    (ContinuousLinearMap.apply ℝ ℝ ξ).mdifferentiableAt hν v
-  have hfun : (ContinuousLinearMap.apply ℝ ℝ ξ ∘
-      fun x ↦ CoadjointModule.of.symm (h.toMulActionHom x)) = fun y ↦ μ y ξ :=
-    funext fun y ↦ h.of_symm_toMulActionHom_apply y ξ
-  rw [ContinuousLinearMap.mfderiv_eq, hfun] at hcomp
-  -- The differential of `μ` is `mvfderiv` of its components, which is `mfderiv` to `ℝ`.
-  exact hcomp.symm.trans (h.toIsMomentMap.differential_apply x v ξ).symm
-
 /-! ### The action map of `G × X` -/
-
-/-- **A symplectomorphism on orbit and transverse directions.** Let `g` act by a symplectomorphism
-and let `μ` be an equivariant moment map. Then for `ξ, η ∈ 𝔤` and `v, w ∈ T_x X`,
-`σ(d(g •)(ξ_X + v), d(g •)(η_X + w)) = μ(x) ⁅ξ, η⁆ + ⟨dμ(w), ξ⟩ - ⟨dμ(v), η⟩ + σ(v, w)`.
-When `v` and `w` are tangent to the level of `μ`, the cross terms vanish, which is
-`TauCeti.SmoothTwoForm.IsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField`. -/
-theorem eval₂_mfderiv_smul_add_fundamentalVectorField [CompleteSpace EX]
-    (h : σ.IsEquivariantMomentMap μ) {g : G}
-    (hg : SmoothForm.mpullback (fun x : X ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    (x : X) (ξ η : GroupLieAlgebra I G) (v w : TangentSpace K x) :
-    σ.eval₂ (g • x)
-        (mfderiv K K (fun y : X ↦ g • y) x (fundamentalVectorField K ξ x + v))
-        (mfderiv K K (fun y : X ↦ g • y) x (fundamentalVectorField K η x + w)) =
-      μ x ⁅ξ, η⁆ + h.toIsMomentMap.differential x w ξ - h.toIsMomentMap.differential x v η +
-        σ.eval₂ x v w := by
-  -- The moment map equation `σ(ζ_X, u) = ⟨dμ(u), ζ⟩` and infinitesimal equivariance.
-  have hcross (ζ : GroupLieAlgebra I G) (u : TangentSpace K x) :
-      σ.eval₂ x (fundamentalVectorField K ζ x) u = h.toIsMomentMap.differential x u ζ := by
-    rw [← InfinitesimalAction.fundamental_apply, ← h.toIsMomentMap.differential_apply_eq_eval₂]
-  have horbit : σ.eval₂ x (fundamentalVectorField K ξ x) (fundamentalVectorField K η x) =
-      μ x ⁅ξ, η⁆ := by
-    simpa only [InfinitesimalAction.fundamental_apply] using
-      momentCocycle_eq_zero_iff.1 (h.momentCocycle_eq_zero x) ξ η
-  rw [← SmoothForm.eval₂_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) g),
-    hg, SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right,
-    SmoothBundleForm.eval₂_add_right, horbit, SmoothBundleForm.eval₂_swap σ x v,
-    hcross, hcross]
-  ring
-
 
 /-- **The action map of a Hamiltonian action pulls the form back to the canonical form.** Let `G`
 act by symplectomorphisms of `(X, σ)` with equivariant moment map `μ`. On `G × X`, the action map
@@ -193,8 +110,8 @@ theorem mpullback_smul_eq_add [CompleteSpace EX] (h : σ.IsEquivariantMomentMap 
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
     SmoothForm.mpullback (fun p : G × X ↦ p.1 • p.2) (contMDiff_fst.smul contMDiff_snd) σ =
       SmoothForm.mpullback
-          (fun p : G × X ↦ (p.1, CoadjointModule.of.symm (h.toMulActionHom p.2)))
-          (contMDiff_fst.prodMk (h.contMDiff_of_symm_toMulActionHom.comp contMDiff_snd))
+          (Prod.map id fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : E →L[ℝ] ℝ))
+          (contMDiff_id.prodMap h.toIsMomentMap.contMDiff_toContinuousLinearMap)
           (SmoothForm.mpullback (CotangentBundle.leftTrivialization I G)
             (CotangentBundle.leftTrivialization I G).contMDiff
             (CotangentBundle.symplecticForm I G)) +
@@ -214,37 +131,31 @@ theorem mpullback_smul_eq_add [CompleteSpace EX] (h : σ.IsEquivariantMomentMap 
     rw [mfderiv_prod_eq_add_apply ha, map_add]
     dsimp only
     rw [← hξ, mfderiv_smul_mulInvariantVectorField, Manifold.tangentSpaceProdEquiv_apply]
-  -- The map `(g, x) ↦ (g, μ x)` sends `(a, u)` to `(a, dμ u)`.
-  have hν := (h.contMDiff_of_symm_toMulActionHom x).mdifferentiableAt (by simp)
-  have hΨ (u : TangentSpace (I.prod K) (g, x)) :
-      mfderiv (I.prod K) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
-          (fun p : G × X ↦ (p.1, CoadjointModule.of.symm (h.toMulActionHom p.2))) (g, x) u =
-        (u.1, mfderiv K 𝓘(ℝ, E →L[ℝ] ℝ)
-          (fun x ↦ CoadjointModule.of.symm (h.toMulActionHom x)) x u.2) := by
-    have hprod := mfderiv_prodMap (p := (g, x)) (f := id) (mdifferentiableAt_id (I := I)) hν
-    rw [mfderiv_id] at hprod
-    rw [show (fun p : G × X ↦ (p.1, CoadjointModule.of.symm (h.toMulActionHom p.2))) =
-      Prod.map id (fun x ↦ CoadjointModule.of.symm (h.toMulActionHom x)) from rfl, hprod]
-    rfl
+  -- The covector map `x ↦ μ x` has differential `dμ`.
+  have hdμ (u : TangentSpace K x) (ζ : GroupLieAlgebra I G) :
+      mvfderiv K (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : E →L[ℝ] ℝ)) x u ζ =
+        h.toIsMomentMap.differential x u ζ := by
+    rw [mvfderiv_apply_eq_mfderiv_apply, h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply]
+    exact congrFun (LinearMap.coe_toContinuousLinearMap' (h.toIsMomentMap.differential x u)) ζ
+  -- The Kirillov form of the covector `μ x` evaluates as `μ x` on brackets.
+  have hK (ξ η : GroupLieAlgebra I G) :
+      Module.Dual.kirillovForm (L := GroupLieAlgebra I G)
+        ((LinearMap.toContinuousLinearMap (μ x) : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) ξ η =
+        μ x ⁅ξ, η⁆ :=
+    (Module.Dual.kirillovForm_apply (L := GroupLieAlgebra I G) _ ξ η).trans
+      (congrFun (LinearMap.coe_toContinuousLinearMap' (μ x)) _)
   obtain ⟨ξ, hξ⟩ := exists_mulInvariantVectorField_eq (I := I) (g := g) v.1
   obtain ⟨η, hη⟩ := exists_mulInvariantVectorField_eq (I := I) (g := g) w.1
-  have hdv := h.mfderiv_of_symm_toMulActionHom_apply x v.2 η
-  have hdw := h.mfderiv_of_symm_toMulActionHom_apply x w.2 ξ
-  rw [SmoothForm.eval₂_mpullback, SmoothBundleForm.eval₂_add, SmoothForm.eval₂_mpullback,
-    SmoothForm.eval₂_mpullback_snd, hda v hξ, hda w hη, hΨ, hΨ]
+  rw [SmoothForm.eval₂_mpullback, SmoothBundleForm.eval₂_add,
+    CotangentBundle.eval₂_mpullback_prodMap_leftTrivialization_symplecticForm
+      h.toIsMomentMap.contMDiff_toContinuousLinearMap,
+    SmoothForm.eval₂_mpullback_snd, hda v hξ, hda w hη]
   dsimp only
-  -- The differentials of `(g, x) ↦ (g, μ x)` are pairs in `E × (E →L[ℝ] ℝ)`, the tangent space of
-  -- the left trivialization only up to unfolding `TangentSpace`, so `rw` cannot match them.
-  erw [CotangentBundle.eval₂_mpullback_leftTrivialization_symplecticForm (I := I) (G := G)]
-  dsimp only
-  rw [← hξ, ← hη, mfderiv_inv_mul_mulInvariantVectorField, mfderiv_inv_mul_mulInvariantVectorField,
-    hdv, hdw]
-  -- The Kirillov form is stated on `GroupLieAlgebra I G` and the left-trivialized covector on the
-  -- model space `E`; these agree only up to unfolding `GroupLieAlgebra`, so `rw` cannot see it.
-  erw [Module.Dual.kirillovForm_apply, ContinuousLinearMap.coe_coe,
-    h.of_symm_toMulActionHom_apply x ⁅ξ, η⁆]
-  rw [h.eval₂_mfderiv_smul_add_fundamentalVectorField (hG g)]
-  rw [Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply]
+  rw [h.toIsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField (hG g)
+      (h.momentCocycle_eq_zero x),
+    ← hξ, ← hη, mfderiv_inv_mul_mulInvariantVectorField, mfderiv_inv_mul_mulInvariantVectorField,
+    Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply, hdμ w.2 ξ,
+    hdμ v.2 η, hK]
   ring
 
 /-! ### The action of the cotangent groupoid -/
@@ -296,7 +207,10 @@ theorem isMultiplicativeAction (h : σ.IsEquivariantMomentMap μ)
   refine SmoothForm.mpullback_congr _ _ (funext fun q ↦ ?_) _
   have hsrc : q.val.1.left.back = h.toMulActionHom q.val.2 :=
     (congrArg ActionCategory.back q.property).trans (MulActionHom.back_toActionCategory _ _)
-  simp [CotangentGroupoid.arrowDiffeomorph_apply, hsrc]
+  simp only [Function.comp_apply, Prod.map_apply, id_eq, CotangentGroupoid.arrowDiffeomorph_apply,
+    hsrc, of_symm_toMulActionHom]
+  -- Both sides are now the same point of `T*G`, but not syntactically: they agree by unfolding.
+  rfl
 
 /-- **A Hamiltonian action is a symplectic action of the cotangent groupoid** (Mikami–Weinstein).
 Let `G` act by symplectomorphisms of a symplectic manifold `(X, σ)` with equivariant moment map
