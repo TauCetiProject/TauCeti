@@ -16,8 +16,8 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Countable
 # Endpoint moments of probability-generating functions
 
 The left secants of the probability-generating function of a finite law converge at one to
-its extended first moment. Its normalized quadratic remainder approaches half the extended
-second factorial moment.
+its extended first moment. When the first moment is finite, the normalized quadratic remainder
+approaches half the extended second factorial moment.
 
 The endpoint arguments adapt the nonnegative coefficient calculations in Axiom Math's
 [first-order Abel theorem][mean] and [second-order Abel converse][second].

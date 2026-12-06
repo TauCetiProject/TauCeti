@@ -53,12 +53,10 @@ theorem evariance_eq_lintegral_second_factorial_of_offspringMean_eq_one {ν : Me
   rw [evariance_eq_lintegral_ofReal, integral_natCast_eq_one_of_offspringMean_eq_one hmean]
   have he (k : ℕ) : (k.descFactorial 2 : ℝ≥0∞) + 1 =
       ENNReal.ofReal (((k : ℝ) - 1) ^ 2) + (k : ℝ≥0∞) := by
-    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_one,
-      ← ENNReal.ofReal_add (Nat.cast_nonneg _) zero_le_one,
-      ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_add (sq_nonneg _) (Nat.cast_nonneg _),
-      Nat.cast_descFactorial_two]
-    congr 1
-    ring
+    have hreal : (k.descFactorial 2 : ℝ) + 1 = ((k : ℝ) - 1) ^ 2 + k := by
+      rw [Nat.cast_descFactorial_two]
+      ring
+    simpa (disch := positivity) [ENNReal.ofReal_add] using congrArg ENNReal.ofReal hreal
   have h := congrArg (fun f : ℕ → ℝ≥0∞ ↦ ∫⁻ k, f k ∂ν) (funext he)
   rw [lintegral_add_left (by fun_prop), lintegral_const, measure_univ, mul_one,
     lintegral_add_left (by fun_prop), ← Measure.offspringMean_def, hmean] at h

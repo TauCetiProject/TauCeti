@@ -777,10 +777,9 @@ theorem tendsto_ofReal_deriv_pgf_nhdsLT_one (ν : Measure ℕ) [IsFiniteMeasure 
     ENNReal.ofReal_tsum_of_nonneg (fun n => by have := ht.1; positivity) hsum.summable]
   simp only [Nat.cast_zero, zero_mul, zero_add]
   refine tsum_congr fun n ↦ ?_
-  rw [ENNReal.ofReal_mul (by have := ht.1; positivity), ENNReal.ofReal_mul (by positivity),
-    ofReal_measureReal (measure_ne_top ν _), ENNReal.ofReal_add (by positivity) zero_le_one,
-    ENNReal.ofReal_natCast, ENNReal.ofReal_one, Nat.cast_succ, Nat.add_sub_cancel]
-  ac_rfl
+  have ht₀ := ht.1
+  simp (disch := positivity) only [Nat.add_sub_cancel, ← Nat.cast_add_one, ENNReal.ofReal_mul,
+    ENNReal.ofReal_natCast, ofReal_measureReal (measure_ne_top ν {n + 1}), mul_right_comm]
 
 /-- On `[0, 1)` the derivative of the probability-generating function of a finite measure on `ℕ`
 is at most the mean `∫⁻ k, k ∂ν`, taken in `[0, ∞]`. -/
