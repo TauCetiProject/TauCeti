@@ -37,6 +37,8 @@ integrated norms are summable is integrable.
   by a fixed weight, with domination and convergence away from a null point.
 * `TauCeti.tendsto_integral_mul_of_bounded_cutoff`: multiplying an integrable function by bounded
   cutoffs tending pointwise to one preserves the integral in the limit.
+* `TauCeti.tendsto_integral_smul_of_tendsto_ae`: integrals of an integrable function against
+  uniformly bounded scalar multipliers converging almost everywhere converge.
 * `TauCeti.tendsto_integral_smul_of_cutoff`: integrals against cutoffs equal to one on
   `closedBall x r` and vanishing off `ball x (r + h)` tend to the integral over `closedBall x r` as
   `h → 0⁺`.
@@ -195,6 +197,24 @@ theorem tendsto_integral_mul_of_bounded_cutoff {ι : Type*} {l : Filter ι}
   · rw [norm_mul, Real.norm_eq_abs (χ i x)]
     exact mul_le_of_le_one_left (norm_nonneg _) (hbound i x)
   · simpa only [one_mul] using (hlim x).mul_const (f x)
+
+/-- **Dominated convergence against bounded multipliers.** If scalar multipliers `c i`, eventually
+almost everywhere strongly measurable and almost everywhere bounded by a common constant `K`,
+converge almost everywhere to `d`, then `∫ c i • g → ∫ d • g` for every integrable `g`. -/
+theorem tendsto_integral_smul_of_tendsto_ae {𝕜 F ι : Type*} [NormedRing 𝕜]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] {l : Filter ι}
+    [l.IsCountablyGenerated] {c : ι → α → 𝕜} {d : α → 𝕜} {g : α → F} {K : ℝ}
+    (hg : Integrable g μ) (hc : ∀ᶠ i in l, AEStronglyMeasurable (c i) μ)
+    (hK : ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖c i x‖ ≤ K)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun i ↦ c i x) l (𝓝 (d x))) :
+    Tendsto (fun i ↦ ∫ x, c i x • g x ∂μ) l (𝓝 (∫ x, d x • g x ∂μ)) := by
+  refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ K * ‖g x‖)
+    (hc.mono fun i hi ↦ hi.smul hg.aestronglyMeasurable) (hK.mono fun i hi ↦ ?_)
+    (hg.norm.const_mul K) ?_
+  · filter_upwards [hi] with x hx
+    exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
+  · filter_upwards [hlim] with x hx
+    exact hx.smul_const (g x)
 
 /-- Removing a shrinking neighbourhood of zero recovers the integral of an integrable
 function vanishing at zero. The measure may charge zero, and the cutoff parameter approaches
