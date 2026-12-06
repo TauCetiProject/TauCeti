@@ -22,7 +22,9 @@ sequences suffice, and this sequential condition characterises closed partial ma
 containing the graph of the restriction of a partial map to a core contains its
 whole graph, `LinearPMap.HasCore.graph_subset_of_isClosed`, so on first-countable spaces every
 vector of the domain is approached from the core together with its image,
-`LinearPMap.HasCore.exists_seq_tendsto`. For a closed partial map
+`LinearPMap.HasCore.exists_seq_tendsto`. The same approximation follows directly from graph
+density without a core or closedness assumption,
+`LinearPMap.exists_seq_tendsto_of_graph_subset_closure`. For a closed partial map
 this characterises cores: a submodule of its domain is a core exactly when the closure of
 the graph of the restriction contains the whole graph,
 `LinearPMap.IsClosed.hasCore_iff_graph_subset_closure`. A closed partial map is also
@@ -40,6 +42,29 @@ public section
 namespace LinearPMap
 
 open Filter Topology
+
+section GraphDensity
+
+variable {R E F : Type*} [Ring R]
+  [AddCommGroup E] [AddCommGroup F] [Module R E] [Module R F]
+  [TopologicalSpace E] [TopologicalSpace F]
+  [FirstCountableTopology E] [FirstCountableTopology F]
+
+/-- Graph density of a restriction approximates every original-domain vector together
+with its image, without closedness or closability of the original operator. -/
+theorem exists_seq_tendsto_of_graph_subset_closure
+    {A : E →ₗ.[R] F} {S : Submodule R E}
+    (hS : (A.graph : Set (E × F)) ⊆
+      _root_.closure ((A.domRestrict S).graph : Set (E × F))) (x : A.domain) :
+    ∃ z : ℕ → A.domain, (∀ n, (z n : E) ∈ S) ∧ Tendsto (fun n ↦ (z n : E)) atTop (𝓝 x) ∧
+      Tendsto (fun n ↦ A (z n)) atTop (𝓝 (A x)) := by
+  obtain ⟨p, hp, hlim⟩ := mem_closure_iff_seq_limit.1 (hS (A.mem_graph x))
+  choose z hz₁ hz₂ using fun n ↦ (A.domRestrict S).mem_graph_iff.1 (hp n)
+  refine ⟨fun n ↦ ⟨z n, (z n).property.2⟩, fun n ↦ (z n).property.1, ?_, ?_⟩
+  · simpa only [hz₁] using hlim.fst_nhds
+  · exact hlim.snd_nhds.congr fun n ↦ (hz₂ n).symm.trans (domRestrict_apply rfl)
+
+end GraphDensity
 
 variable {R E F : Type*} [CommRing R]
 variable [AddCommGroup E] [AddCommGroup F] [Module R E] [Module R F]
@@ -101,12 +126,8 @@ theorem HasCore.exists_seq_tendsto [FirstCountableTopology E] [FirstCountableTop
     {A : E →ₗ.[R] F} {S : Submodule R E} (hS : A.HasCore S) (x : A.domain) :
     ∃ z : ℕ → A.domain, (∀ n, (z n : E) ∈ S) ∧ Tendsto (fun n ↦ (z n : E)) atTop (𝓝 x) ∧
       Tendsto (fun n ↦ A (z n)) atTop (𝓝 (A x)) := by
-  obtain ⟨p, hp, hlim⟩ := mem_closure_iff_seq_limit.1 <|
-    hS.graph_subset_of_isClosed isClosed_closure subset_closure (A.mem_graph x)
-  choose z hz₁ hz₂ using fun n ↦ (A.domRestrict S).mem_graph_iff.1 (hp n)
-  refine ⟨fun n ↦ ⟨z n, (z n).property.2⟩, fun n ↦ (z n).property.1, ?_, ?_⟩
-  · simpa only [hz₁] using hlim.fst_nhds
-  · exact hlim.snd_nhds.congr fun n ↦ (hz₂ n).symm.trans (domRestrict_apply rfl)
+  exact exists_seq_tendsto_of_graph_subset_closure
+    (hS.graph_subset_of_isClosed isClosed_closure subset_closure) x
 
 /-- A submodule `S` of the domain of a closed partial map `A` is a core for `A` if and only if the
 graph of `A` lies in the closure of the graph of the restriction of `A` to `S`. -/
