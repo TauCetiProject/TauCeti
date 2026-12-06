@@ -140,19 +140,12 @@ theorem IsTransitive.realize_upairFormula (hM : M.IsTransitive) (v : Fin 3 → M
 the transitive set. -/
 theorem IsTransitive.realize_pairFormula (hM : M.IsTransitive) (v : Fin 3 → M) :
     set.pairFormula.Realize v ↔ (v 2 : ZFSet.{u}) = pair (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) := by
-  rw [set.pairFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_inf, BoundedFormula.realize_ex, BoundedFormula.realize_all,
-    BoundedFormula.realize_imp, BoundedFormula.realize_sup, Formula.boundedFormula_realize_relabel,
-    hM.realize_singletonFormula, hM.realize_upairFormula, Matrix.empty_eq (default : Fin 0 → M),
-    Function.comp_apply, Matrix.Fin.snoc_vecEmpty, BoundedFormula.realize_rel₂, Term.realize_var,
-    Sum.elim_inr, Matrix.cons_val_fin_one, Sum.elim_inl, relMap_mem_coe, Matrix.cons_val_one,
-    Matrix.cons_val_zero, Matrix.cons_val, Subtype.exists, Subtype.forall, exists_prop,
-    hM.exists_mem_and_iff_exists_mem (v 2).prop, hM.forall_mem_imp_iff_forall_mem (v 2).prop,
-    exists_eq_right]
-  refine ⟨fun ⟨⟨h₁, h₂⟩, h₃⟩ ↦ ext fun w ↦ ?_, fun h ↦ ?_⟩
-  · rw [pair, mem_pair]
-    exact ⟨h₃ w, by rintro (rfl | rfl) <;> assumption⟩
-  · simp [h, pair]
+  have hv (x : ZFSet.{u}) : x ∈ (v 2 : ZFSet.{u}) ∧ x ∈ M ↔ x ∈ (v 2 : ZFSet.{u}) :=
+    and_iff_left_of_imp (hM.mem_trans · (v 2).prop)
+  rw [set.pairFormula, Formula.Realize, ZFSet.ext_iff]
+  simp [Formula.boundedFormula_realize_relabel, hM.realize_singletonFormula,
+    hM.realize_upairFormula, Matrix.empty_eq (default : Fin 0 → M),
+    hM.forall_mem_imp_iff_forall_mem (v 2).prop, hv, pair, iff_def, forall_and, or_imp, and_comm]
 
 /-- In a transitive set, `⟨x, y⟩ ∈ r` holds exactly when the Kuratowski ordered pair of `x` and
 `y` belongs to `r`. The pair, as an element of `r`, is an element of the transitive set. -/
@@ -160,11 +153,7 @@ theorem IsTransitive.realize_pairMemFormula (hM : M.IsTransitive) (v : Fin 3 →
     set.pairMemFormula.Realize v ↔
       pair (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) ∈ (v 2 : ZFSet.{u}) := by
   rw [set.pairMemFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_inf, BoundedFormula.realize_ex,
-    Formula.boundedFormula_realize_relabel, hM.realize_pairFormula,
-    Matrix.empty_eq (default : Fin 0 → M), Function.comp_apply, Matrix.Fin.snoc_vecEmpty,
-    BoundedFormula.realize_rel₂, Term.realize_var, Sum.elim_inr, Matrix.cons_val_fin_one,
-    Sum.elim_inl, relMap_mem_coe, Matrix.cons_val_one, Matrix.cons_val_zero, Matrix.cons_val,
-    Subtype.exists, exists_prop, hM.exists_mem_and_iff_exists_mem (v 2).prop, exists_eq_right]
+  simpa [Formula.boundedFormula_realize_relabel, hM.realize_pairFormula,
+    Matrix.empty_eq (default : Fin 0 → M)] using fun h ↦ hM.mem_trans h (v 2).prop
 
 end ZFSet

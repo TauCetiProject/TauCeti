@@ -31,8 +31,8 @@ the decoded assertion holds of the condition type. This is proved for being a pr
 for downward directedness and filters, for compatibility of two conditions, for antichains of
 pairwise incompatible conditions, and for predensity. In particular a set of conditions coded in
 `M` that `M` regards as dense is dense, and conversely, and similarly for filters and antichains.
-Genericity over `M` quantifies over the dense sets coded in `M`; by these results it can be stated
-either inside `M` or for the condition type.
+Genericity over `M` quantifies over the dense sets coded in `M`; by these results, which coded sets
+are dense can be decided either inside `M` or in the condition type.
 
 ## Main declarations
 
@@ -43,6 +43,8 @@ either inside `M` or for the condition type.
 * `TauCeti.Forcing.CodedPreorder.realize_preorderFormula`: two elements of a transitive set `M`
   satisfy in `M` the formula saying they code a preorder exactly when they are the codes of a
   `TauCeti.Forcing.CodedPreorder M`.
+* `TauCeti.Forcing.CodedPreorder.realize_compatibleFormula_cond`: absoluteness of compatibility of
+  two conditions.
 * `TauCeti.Forcing.CodedPreorder.realize_denseFormula`,
   `TauCeti.Forcing.CodedPreorder.realize_lowerFormula`,
   `TauCeti.Forcing.CodedPreorder.realize_upperFormula`,
@@ -159,10 +161,23 @@ theorem exists_subset_decode_eq (S : Set P.Cond) :
 
 The formulas below have their free variables indexed by `Fin 2`, `Fin 3` or `Fin 4`: variable `0`
 is the set of conditions, variable `1` the order, and the remaining variables the sets or the
-conditions the assertion is about. Their quantifiers range over the conditions, which keeps them
-absolute for transitive sets. -/
+conditions the assertion is about. Every quantifier is bounded by an element of `M` (the set of
+conditions, the order, or a pair), which keeps the formulas absolute for transitive sets. -/
 
 section Formulas
+
+/-- Unfolds the satisfaction in a set of one of the formulas below: the connectives, the
+relabellings and the variable assignments, down to membership between the coerced sets, with the
+quantifiers over the set written as bounded quantifiers. The listed lemmas are the absoluteness and
+quantifier lemmas that carry the content of each proof. -/
+local macro "simp_realize" " [" args:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
+  `(tactic| simp only [BoundedFormula.realize_all, BoundedFormula.realize_imp,
+    BoundedFormula.realize_ex, BoundedFormula.realize_inf, BoundedFormula.realize_not,
+    realize_bdEqual, Formula.boundedFormula_realize_relabel, Matrix.empty_eq (default : Fin 0 → _),
+    Function.comp_apply, realize_rel₂, Term.realize_var, Sum.elim_inr, Sum.elim_inl,
+    relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+    Matrix.cons_val, Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons, Subtype.exists,
+    Subtype.forall, exists_prop, and_assoc, $args,*])
 
 /-- A quantifier over the elements of the set of conditions is a quantifier over conditions. -/
 private theorem forall_mem_carrier_iff {φ : ZFSet.{u} → Prop} :
@@ -192,13 +207,7 @@ preorder exactly when they are the codes of a preorder coded in `M`. -/
 theorem realize_preorderFormula (hM : M.IsTransitive) (v : Fin 2 → M) :
     preorderFormula.Realize v ↔ ∃ P : CodedPreorder M, P.carrier = v 0 ∧ P.rel = v 1 := by
   rw [preorderFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_ex,
-    BoundedFormula.realize_inf, Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
-    hM.realize_pairFormula, Matrix.empty_eq (default : Fin 0 → M), Function.comp_apply,
-    realize_rel₂, Term.realize_var, Sum.elim_inr, Sum.elim_inl, Matrix.cons_val_zero,
-    relMap_mem_coe, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val,
-    Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons, Subtype.exists, Subtype.forall, exists_prop,
-    and_assoc]
+  simp_realize [hM.realize_pairMemFormula, hM.realize_pairFormula]
   simp only [hM.forall_mem_imp_iff_forall_mem (v 1).prop,
     hM.forall_mem_imp_iff_forall_mem (v 0).prop, hM.exists_mem_and_iff_exists_mem (v 0).prop,
     ← mem_prod, ← subset_def]
@@ -223,13 +232,7 @@ sense of the set exactly when they are dense. -/
 theorem realize_denseFormula (hM : M.IsTransitive) (X : M) :
     denseFormula.Realize ![P.carrier, P.rel, X] ↔ IsCoinitial (P.decode X) := by
   rw [denseFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_ex,
-    BoundedFormula.realize_inf, Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
-    Matrix.empty_eq (default : Fin 0 → M), Function.comp_apply, realize_rel₂, Term.realize_var,
-    Sum.elim_inr, Sum.elim_inl, Matrix.cons_val_zero, relMap_mem_coe, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, Matrix.cons_val, Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons,
-    Subtype.exists, Subtype.forall, exists_prop, and_assoc,
-    hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
+  simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
     hM.exists_mem_and_iff_exists_mem P.carrier.prop, forall_mem_carrier_iff, exists_mem_carrier_iff,
     IsCoinitial, mem_decode, Cond.le_def]
 
@@ -245,13 +248,8 @@ exactly when they form a lower set. -/
 theorem realize_lowerFormula (hM : M.IsTransitive) (X : M) :
     lowerFormula.Realize ![P.carrier, P.rel, X] ↔ IsLowerSet (P.decode X) := by
   rw [lowerFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_all, BoundedFormula.realize_imp,
-    Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
-    Matrix.empty_eq (default : Fin 0 → M), Function.comp_apply, realize_rel₂, Term.realize_var,
-    Sum.elim_inr, Sum.elim_inl, Matrix.cons_val_zero, relMap_mem_coe, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, Matrix.cons_val, Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons,
-    Subtype.forall, hM.forall_mem_imp_iff_forall_mem P.carrier.prop, forall_mem_carrier_iff,
-    IsLowerSet, mem_decode, Cond.le_def]
+  simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
+    forall_mem_carrier_iff, IsLowerSet, mem_decode, Cond.le_def]
 
 /-- The formula saying that the conditions in `X` (variable `2`) form an upper set: a condition
 weaker than a condition in `X` is in `X`. -/
@@ -265,13 +263,8 @@ exactly when they form an upper set. -/
 theorem realize_upperFormula (hM : M.IsTransitive) (X : M) :
     upperFormula.Realize ![P.carrier, P.rel, X] ↔ IsUpperSet (P.decode X) := by
   rw [upperFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_all, BoundedFormula.realize_imp,
-    Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
-    Matrix.empty_eq (default : Fin 0 → M), Function.comp_apply, realize_rel₂, Term.realize_var,
-    Sum.elim_inr, Sum.elim_inl, Matrix.cons_val_zero, relMap_mem_coe, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, Matrix.cons_val, Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons,
-    Subtype.forall, hM.forall_mem_imp_iff_forall_mem P.carrier.prop, forall_mem_carrier_iff,
-    IsUpperSet, mem_decode, Cond.le_def]
+  simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
+    forall_mem_carrier_iff, IsUpperSet, mem_decode, Cond.le_def]
 
 /-- The formula saying that the conditions in `X` (variable `2`) are downward directed: any two
 conditions in `X` have a common strengthening in `X`. -/
@@ -287,13 +280,7 @@ exactly when they are downward directed. -/
 theorem realize_directedFormula (hM : M.IsTransitive) (X : M) :
     directedFormula.Realize ![P.carrier, P.rel, X] ↔ DirectedOn (· ≥ ·) (P.decode X) := by
   rw [directedFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_ex,
-    BoundedFormula.realize_inf, Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
-    Matrix.empty_eq (default : Fin 0 → M), Function.comp_apply, realize_rel₂, Term.realize_var,
-    Sum.elim_inr, Sum.elim_inl, Matrix.cons_val_zero, relMap_mem_coe, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, Matrix.cons_val, Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons,
-    Subtype.exists, Subtype.forall, exists_prop, and_assoc,
-    hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
+  simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
     hM.exists_mem_and_iff_exists_mem P.carrier.prop, forall_mem_carrier_iff, exists_mem_carrier_iff,
     DirectedOn, mem_decode, Cond.le_def, ge_iff_le]
 
@@ -306,12 +293,8 @@ conditions coded by `X` is nonempty. -/
 theorem realize_nonemptyFormula (hM : M.IsTransitive) (X : M) :
     nonemptyFormula.Realize ![P.carrier, P.rel, X] ↔ (P.decode X).Nonempty := by
   rw [nonemptyFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_ex, BoundedFormula.realize_inf,
-    Matrix.empty_eq (default : Fin 0 → M), Function.comp_apply, realize_rel₂, Term.realize_var,
-    Sum.elim_inr, Sum.elim_inl, Matrix.cons_val_zero, relMap_mem_coe, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, Matrix.cons_val, Matrix.Fin.snoc_vecEmpty, Subtype.exists, exists_prop,
-    hM.exists_mem_and_iff_exists_mem P.carrier.prop, exists_mem_carrier_iff, Set.Nonempty,
-    mem_decode]
+  simp_realize [hM.exists_mem_and_iff_exists_mem P.carrier.prop, exists_mem_carrier_iff,
+    Set.Nonempty, mem_decode]
 
 /-- The formula saying that the conditions in `X` (variable `2`) form a filter: they are
 nonempty, downward directed and an upper set. -/
@@ -339,13 +322,16 @@ theorem realize_compatibleFormula (hM : M.IsTransitive) (v : Fin 4 → M) :
       pair r (v 2 : ZFSet.{u}) ∈ (v 1 : ZFSet.{u}) ∧
         pair r (v 3 : ZFSet.{u}) ∈ (v 1 : ZFSet.{u}) := by
   rw [compatibleFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_ex, BoundedFormula.realize_inf,
-    Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
-    Matrix.empty_eq (default : Fin 0 → M), Function.comp_apply, realize_rel₂, Term.realize_var,
-    Sum.elim_inr, Sum.elim_inl, Matrix.cons_val_zero, relMap_mem_coe, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, Matrix.cons_val, Matrix.Fin.snoc_vecEmpty, Subtype.exists, exists_prop,
-    and_assoc]
+  simp_realize [hM.realize_pairMemFormula]
   exact hM.exists_mem_and_iff_exists_mem (v 0).prop
+
+/-- **Absoluteness of compatibility**: in a transitive set, two conditions are compatible in the
+sense of the set exactly when they have a common strengthening. -/
+theorem realize_compatibleFormula_cond (hM : M.IsTransitive) (p q : P.Cond) :
+    compatibleFormula.Realize ![P.carrier, P.rel, ⟨p.val, p.val_mem hM⟩, ⟨q.val, q.val_mem hM⟩] ↔
+      ∃ r : P.Cond, r ≤ p ∧ r ≤ q := by
+  rw [realize_compatibleFormula hM]
+  exact exists_mem_carrier_iff
 
 /-- The formula saying that the conditions in `A` (variable `2`) form an antichain: two distinct
 conditions in `A` are incompatible. -/
@@ -362,15 +348,9 @@ theorem realize_antichainFormula (hM : M.IsTransitive) (A : M) :
     antichainFormula.Realize ![P.carrier, P.rel, A] ↔
       IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) (P.decode A) := by
   rw [antichainFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_not,
-    Formula.boundedFormula_realize_relabel, realize_compatibleFormula hM,
-    Matrix.empty_eq (default : Fin 0 → M), Function.comp_apply, realize_rel₂, realize_bdEqual,
-    Term.realize_var, Sum.elim_inr, Sum.elim_inl, Matrix.cons_val_zero, relMap_mem_coe,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val, Matrix.Fin.snoc_vecEmpty,
-    Matrix.Fin.snoc_vecCons, Subtype.forall, Subtype.mk.injEq,
-    hM.forall_mem_imp_iff_forall_mem P.carrier.prop, forall_mem_carrier_iff, exists_mem_carrier_iff,
-    IsAntichain, Set.Pairwise, mem_decode, Cond.le_def, Cond.ext_iff, ne_eq, Pi.compl_apply,
-    compl_iff_not]
+  simp_realize [realize_compatibleFormula hM, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
+    forall_mem_carrier_iff, exists_mem_carrier_iff, IsAntichain, Set.Pairwise, mem_decode,
+    Cond.le_def, Subtype.mk.injEq, Cond.ext_iff, ne_eq, Pi.compl_apply, compl_iff_not]
 
 /-- The formula saying that the conditions in `A` (variable `2`) are predense: every condition is
 compatible with a condition in `A`. -/
@@ -386,13 +366,7 @@ theorem realize_predenseFormula (hM : M.IsTransitive) (A : M) :
     predenseFormula.Realize ![P.carrier, P.rel, A] ↔
       ∀ p : P.Cond, ∃ q ∈ P.decode A, ∃ r, r ≤ p ∧ r ≤ q := by
   rw [predenseFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_ex,
-    BoundedFormula.realize_inf, Formula.boundedFormula_realize_relabel,
-    realize_compatibleFormula hM, Matrix.empty_eq (default : Fin 0 → M), Function.comp_apply,
-    realize_rel₂, Term.realize_var, Sum.elim_inr, Sum.elim_inl, Matrix.cons_val_zero,
-    relMap_mem_coe, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val,
-    Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons, Subtype.exists, Subtype.forall, exists_prop,
-    and_assoc, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
+  simp_realize [realize_compatibleFormula hM, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
     hM.exists_mem_and_iff_exists_mem P.carrier.prop, forall_mem_carrier_iff, exists_mem_carrier_iff,
     mem_decode, Cond.le_def]
 
