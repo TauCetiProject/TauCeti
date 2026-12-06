@@ -16,9 +16,12 @@ exponent groups rescaling periods by a positive constant, `N' (φ h) = c * N h` 
 pushforward `TauCeti.NovikovSeries.map ρ φ hφ` of `TauCeti.RingTheory.NovikovSeries.Map` sums the
 coefficients of a Novikov series along the fibres of `φ` after applying the coefficient map `ρ`.
 
-When `ρ` is multiplicative, so is the pushforward: the coefficient of `map (a * b)` at `h'` and that
-of `map a * map b` are both the finite sum of `ρ (a.coeff u) * ρ (b.coeff v)` over the pairs of
-support exponents with `φ u + φ v = h'` (`TauCeti.NovikovSeries.finite_setOf_map_add_eq`). For a
+The pushforward is natural for convolution: if coefficient maps intertwine two biadditive maps
+`B` and `B'`, the pushforward of the convolution along `B` is the convolution along `B'` of the
+pushforwards (`TauCeti.NovikovSeries.map_convolution`). The coefficients of both sides at `h'` are
+the finite sum of the images of `B (v.coeff u) (w.coeff u')` over the pairs of support exponents
+with `φ u + φ u' = h'` (`TauCeti.NovikovSeries.finite_setOf_map_add_eq`). In particular, when `ρ`
+is multiplicative, so is the pushforward. For a
 unital ring homomorphism `ρ : R →+* S` this gives the unital ring homomorphism
 `P_(ρ,φ) : Nov(R, H, N) →+* Nov(S, H', N')`, which sends the monomial `r e^g` to `ρ r e^(φ g)`
 (`TauCeti.NovikovSeries.map_single`). It satisfies the identity and composition laws, and for an
@@ -60,6 +63,8 @@ the group ring `R[T]`.
 
 ## Main results
 
+* `TauCeti.NovikovSeries.map_convolution`: the pushforward is natural for the convolution along
+  biadditive maps intertwined by the coefficient maps.
 * `TauCeti.NovikovSeries.map_mul`: the pushforward along a multiplicative coefficient map is
   multiplicative, and `TauCeti.NovikovSeries.map_one`: along a ring homomorphism it preserves `1`.
 * `TauCeti.NovikovSeries.mapRingHom_id` and `TauCeti.NovikovSeries.mapRingHom_comp`: the
@@ -102,6 +107,99 @@ namespace NovikovSeries
 
 variable {R S T H H' H'' : Type*}
 
+section Convolution
+
+variable [AddZeroClass H] [AddZeroClass H'] {N : H →+ ℝ} {N' : H' →+ ℝ}
+  {U V W U' V' W' : Type*} [AddMonoid V] [AddMonoid W] [AddCommMonoid U] [AddCommMonoid U']
+  [AddCommMonoid V'] [AddCommMonoid W'] (φ : H →+ H') (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h)
+
+/-- The coefficient of `map ρ φ hφ (convolution B v w)` at `h'` is the sum of
+`ρ (B (v.coeff u) (w.coeff u'))` over the pairs of support exponents with `φ u + φ u' = h'`. -/
+private theorem coeff_map_convolution_eq_sum (ρ : U →+ U') (B : V →+ W →+ U)
+    (v : NovikovSeries V H N) (w : NovikovSeries W H N) (h' : H') :
+    (map ρ φ hφ (convolution B v w)).coeff h' =
+      ∑ p ∈ (finite_setOf_map_add_eq v w hφ h').toFinset, ρ (B (v.coeff p.1) (w.coeff p.2)) := by
+  classical
+  set T := (finite_setOf_map_add_eq v w hφ h').toFinset
+  have hT (p : H × H) : p ∈ T ↔ φ p.1 + φ p.2 = h' ∧ v.coeff p.1 ≠ 0 ∧ w.coeff p.2 ≠ 0 :=
+    Set.Finite.mem_toFinset _
+  -- Group the pairs `(u, u')` by their sum `u + u'`, the exponent of the convolution.
+  rw [coeff_map_eq_sum _ φ hφ _ (T.image fun p => p.1 + p.2) ?_ ?_,
+    ← sum_fiberwise_of_maps_to (s := T) (g := fun p : H × H => p.1 + p.2)
+      fun p hp => mem_image_of_mem _ hp]
+  · refine sum_congr rfl fun h hh => ?_
+    obtain ⟨p₀, hp₀, rfl⟩ := mem_image.1 hh
+    rw [coeff_convolution_eq_sum (s := T.filter fun p => p.1 + p.2 = p₀.1 + p₀.2)
+      (fun p hp => (mem_filter.1 hp).2) fun u v huv hu hv => mem_filter.2
+        ⟨(hT _).2 ⟨by rw [← map_add, huv, map_add]; exact ((hT p₀).1 hp₀).1, hu, hv⟩, huv⟩,
+      map_sum]
+  · rintro h ⟨hh, rfl : φ h = h'⟩
+    obtain ⟨u, u', rfl, hu, hu'⟩ := exists_add_eq_of_coeff_convolution_ne_zero (mem_support.1 hh)
+    exact mem_image.2 ⟨(u, u'), (hT _).2 ⟨(map_add φ u u').symm, hu, hu'⟩, rfl⟩
+  · intro h hh
+    obtain ⟨p, hp, rfl⟩ := mem_image.1 hh
+    rw [map_add]
+    exact ((hT p).1 hp).1
+
+/-- The coefficient of `convolution B (map ρ φ hφ v) (map σ φ hφ w)` at `h'` is the sum of
+`B (ρ (v.coeff u)) (σ (w.coeff u'))` over the pairs of support exponents with
+`φ u + φ u' = h'`. -/
+private theorem coeff_convolution_map_eq_sum (ρ : V →+ V') (σ : W →+ W') (B : V' →+ W' →+ U')
+    (v : NovikovSeries V H N) (w : NovikovSeries W H N) (h' : H') :
+    (convolution B (map ρ φ hφ v) (map σ φ hφ w)).coeff h' =
+      ∑ p ∈ (finite_setOf_map_add_eq v w hφ h').toFinset,
+        B (ρ (v.coeff p.1)) (σ (w.coeff p.2)) := by
+  classical
+  set T := (finite_setOf_map_add_eq v w hφ h').toFinset
+  have hT (p : H × H) : p ∈ T ↔ φ p.1 + φ p.2 = h' ∧ v.coeff p.1 ≠ 0 ∧ w.coeff p.2 ≠ 0 :=
+    Set.Finite.mem_toFinset _
+  -- Group the pairs `(u, u')` by their image `(φ u, φ u')`, a pair of exponents of the factors.
+  rw [coeff_convolution_eq_sum (s := T.image fun p => (φ p.1, φ p.2)) ?_ ?_,
+    ← sum_fiberwise_of_maps_to (s := T) (g := fun p : H × H => (φ p.1, φ p.2))
+      fun p hp => mem_image_of_mem _ hp]
+  · refine sum_congr rfl fun q hq => ?_
+    obtain ⟨p₀, hp₀, rfl⟩ := mem_image.1 hq
+    obtain ⟨hp₀h', hv₀, hw₀⟩ := (hT p₀).1 hp₀
+    -- Each factor's coefficient is a sum over one coordinate of the fibre through `p₀`.
+    rw [coeff_map_eq_sum _ φ hφ v ((T.image Prod.fst).filter fun u => φ u = φ p₀.1)
+        (fun u hu => mem_filter.2 ⟨mem_image.2 ⟨(u, p₀.2),
+          (hT _).2 ⟨by rw [hu.2]; exact hp₀h', mem_support.1 hu.1, hw₀⟩, rfl⟩, hu.2⟩)
+        fun u hu => (mem_filter.1 hu).2,
+      coeff_map_eq_sum _ φ hφ w ((T.image Prod.snd).filter fun u' => φ u' = φ p₀.2)
+        (fun u' hu' => mem_filter.2 ⟨mem_image.2 ⟨(p₀.1, u'),
+          (hT _).2 ⟨by rw [hu'.2]; exact hp₀h', hv₀, mem_support.1 hu'.1⟩, rfl⟩, hu'.2⟩)
+        fun u' hu' => (mem_filter.1 hu').2]
+    simp only [map_sum, AddMonoidHom.finsetSum_apply]
+    rw [sum_comm, ← sum_product']
+    refine sum_congr (Finset.ext fun p => ?_) fun _ _ => rfl
+    simp only [mem_product, mem_filter, mem_image, Prod.mk.injEq]
+    constructor
+    · rintro ⟨⟨⟨p₁, hp₁, h₁⟩, hu⟩, ⟨p₂, hp₂, h₂⟩, hu'⟩
+      exact ⟨(hT _).2 ⟨by rw [hu, hu']; exact hp₀h', h₁ ▸ ((hT p₁).1 hp₁).2.1,
+        h₂ ▸ ((hT p₂).1 hp₂).2.2⟩, hu, hu'⟩
+    · rintro ⟨hp, hu, hu'⟩
+      exact ⟨⟨⟨p, hp, rfl⟩, hu⟩, ⟨p, hp, rfl⟩, hu'⟩
+  · intro q hq
+    obtain ⟨p, hp, rfl⟩ := mem_image.1 hq
+    exact ((hT p).1 hp).1
+  · intro u' v' huv hu hv
+    obtain ⟨u, hvu, rfl⟩ := support_map_subset _ φ hφ v (mem_support.2 hu)
+    obtain ⟨u'', hwu, rfl⟩ := support_map_subset _ φ hφ w (mem_support.2 hv)
+    exact mem_image.2 ⟨(u, u''), (hT _).2 ⟨huv, mem_support.1 hvu, mem_support.1 hwu⟩, rfl⟩
+
+/-- **Pushforward is natural for convolution.** If the coefficient maps `ρ`, `σ` and `τ`
+intertwine the biadditive maps, `τ (B x y) = B' (ρ x) (σ y)`, then pushing a convolution forward
+along a period-rescaling exponent homomorphism `φ` is the convolution of the pushforwards. -/
+theorem map_convolution {B : V →+ W →+ U} {B' : V' →+ W' →+ U'} {ρ : V →+ V'} {σ : W →+ W'}
+    {τ : U →+ U'} (hB : ∀ x y, τ (B x y) = B' (ρ x) (σ y)) (v : NovikovSeries V H N)
+    (w : NovikovSeries W H N) :
+    map τ φ hφ (convolution B v w) = convolution B' (map ρ φ hφ v) (map σ φ hφ w) := by
+  ext h'
+  rw [coeff_map_convolution_eq_sum, coeff_convolution_map_eq_sum]
+  exact sum_congr rfl fun p _ => hB _ _
+
+end Convolution
+
 section Mul
 
 variable [AddZeroClass H] [AddZeroClass H'] {N : H →+ ℝ} {N' : H' →+ ℝ}
@@ -109,83 +207,11 @@ variable [AddZeroClass H] [AddZeroClass H'] {N : H →+ ℝ} {N' : H' →+ ℝ}
 variable [NonUnitalNonAssocSemiring R] [NonUnitalNonAssocSemiring S] {F : Type*} [FunLike F R S]
   [NonUnitalRingHomClass F R S] (ρ : F) (φ : H →+ H') (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h)
 
-/-- The coefficient of `map ρ φ hφ (a * b)` at `h'` is the sum of `ρ (a.coeff u) * ρ (b.coeff v)`
-over the pairs of support exponents with `φ u + φ v = h'`. -/
-private theorem coeff_map_mul_eq_sum (a b : NovikovSeries R H N) (h' : H') :
-    (map (ρ : R →+ S) φ hφ (a * b)).coeff h' =
-      ∑ p ∈ (finite_setOf_map_add_eq a b hφ h').toFinset, ρ (a.coeff p.1) * ρ (b.coeff p.2) := by
-  classical
-  set T := (finite_setOf_map_add_eq a b hφ h').toFinset
-  have hT (p : H × H) : p ∈ T ↔ φ p.1 + φ p.2 = h' ∧ a.coeff p.1 ≠ 0 ∧ b.coeff p.2 ≠ 0 :=
-    Set.Finite.mem_toFinset _
-  -- Group the pairs `(u, v)` by their sum `u + v`, the exponent of the product.
-  rw [coeff_map_eq_sum _ φ hφ _ (T.image fun p => p.1 + p.2) ?_ ?_,
-    ← sum_fiberwise_of_maps_to (s := T) (g := fun p : H × H => p.1 + p.2)
-      fun p hp => mem_image_of_mem _ hp]
-  · refine sum_congr rfl fun h hh => ?_
-    obtain ⟨p₀, hp₀, rfl⟩ := mem_image.1 hh
-    rw [coeff_mul_eq_sum (s := T.filter fun p => p.1 + p.2 = p₀.1 + p₀.2)
-      (fun p hp => (mem_filter.1 hp).2) fun u v huv hu hv => mem_filter.2
-        ⟨(hT _).2 ⟨by rw [← map_add, huv, map_add]; exact ((hT p₀).1 hp₀).1, hu, hv⟩, huv⟩,
-      AddMonoidHom.coe_ofClass, map_sum]
-    exact sum_congr rfl fun p _ => map_mul ρ _ _
-  · rintro h ⟨hh, rfl : φ h = h'⟩
-    obtain ⟨u, v, rfl, hu, hv⟩ := exists_add_eq_of_coeff_mul_ne_zero (mem_support.1 hh)
-    exact mem_image.2 ⟨(u, v), (hT _).2 ⟨(map_add φ u v).symm, hu, hv⟩, rfl⟩
-  · intro h hh
-    obtain ⟨p, hp, rfl⟩ := mem_image.1 hh
-    rw [map_add]
-    exact ((hT p).1 hp).1
-
-/-- The coefficient of `map ρ φ hφ a * map ρ φ hφ b` at `h'` is the sum of
-`ρ (a.coeff u) * ρ (b.coeff v)` over the pairs of support exponents with `φ u + φ v = h'`. -/
-private theorem coeff_mul_map_eq_sum (a b : NovikovSeries R H N)
-    (h' : H') :
-    (map (ρ : R →+ S) φ hφ a * map (ρ : R →+ S) φ hφ b).coeff h' =
-      ∑ p ∈ (finite_setOf_map_add_eq a b hφ h').toFinset, ρ (a.coeff p.1) * ρ (b.coeff p.2) := by
-  classical
-  set T := (finite_setOf_map_add_eq a b hφ h').toFinset
-  have hT (p : H × H) : p ∈ T ↔ φ p.1 + φ p.2 = h' ∧ a.coeff p.1 ≠ 0 ∧ b.coeff p.2 ≠ 0 :=
-    Set.Finite.mem_toFinset _
-  -- Group the pairs `(u, v)` by their image `(φ u, φ v)`, a pair of exponents of the factors.
-  rw [coeff_mul_eq_sum (s := T.image fun p => (φ p.1, φ p.2)) ?_ ?_,
-    ← sum_fiberwise_of_maps_to (s := T) (g := fun p : H × H => (φ p.1, φ p.2))
-      fun p hp => mem_image_of_mem _ hp]
-  · refine sum_congr rfl fun q hq => ?_
-    obtain ⟨p₀, hp₀, rfl⟩ := mem_image.1 hq
-    obtain ⟨hp₀h', ha₀, hb₀⟩ := (hT p₀).1 hp₀
-    -- Each factor's coefficient is a sum over one coordinate of the fibre through `p₀`.
-    rw [coeff_map_eq_sum _ φ hφ a ((T.image Prod.fst).filter fun u => φ u = φ p₀.1)
-        (fun u hu => mem_filter.2 ⟨mem_image.2 ⟨(u, p₀.2),
-          (hT _).2 ⟨by rw [hu.2]; exact hp₀h', mem_support.1 hu.1, hb₀⟩, rfl⟩, hu.2⟩)
-        fun u hu => (mem_filter.1 hu).2,
-      coeff_map_eq_sum _ φ hφ b ((T.image Prod.snd).filter fun v => φ v = φ p₀.2)
-        (fun v hv => mem_filter.2 ⟨mem_image.2 ⟨(p₀.1, v),
-          (hT _).2 ⟨by rw [hv.2]; exact hp₀h', ha₀, mem_support.1 hv.1⟩, rfl⟩, hv.2⟩)
-        fun v hv => (mem_filter.1 hv).2,
-      sum_mul_sum, ← sum_product']
-    refine sum_congr (Finset.ext fun p => ?_) fun _ _ => by simp only [AddMonoidHom.coe_ofClass]
-    simp only [mem_product, mem_filter, mem_image, Prod.mk.injEq]
-    constructor
-    · rintro ⟨⟨⟨p₁, hp₁, h₁⟩, hu⟩, ⟨p₂, hp₂, h₂⟩, hv⟩
-      exact ⟨(hT _).2 ⟨by rw [hu, hv]; exact hp₀h', h₁ ▸ ((hT p₁).1 hp₁).2.1,
-        h₂ ▸ ((hT p₂).1 hp₂).2.2⟩, hu, hv⟩
-    · rintro ⟨hp, hu, hv⟩
-      exact ⟨⟨⟨p, hp, rfl⟩, hu⟩, ⟨p, hp, rfl⟩, hv⟩
-  · intro q hq
-    obtain ⟨p, hp, rfl⟩ := mem_image.1 hq
-    exact ((hT p).1 hp).1
-  · intro u' v' huv hu hv
-    obtain ⟨u, hua, rfl⟩ := support_map_subset _ φ hφ a (mem_support.2 hu)
-    obtain ⟨v, hvb, rfl⟩ := support_map_subset _ φ hφ b (mem_support.2 hv)
-    exact mem_image.2 ⟨(u, v), (hT _).2 ⟨huv, mem_support.1 hua, mem_support.1 hvb⟩, rfl⟩
-
 /-- The pushforward along a multiplicative coefficient map is multiplicative. -/
 theorem map_mul (a b : NovikovSeries R H N) :
     map (ρ : R →+ S) φ hφ (a * b) = map (ρ : R →+ S) φ hφ a * map (ρ : R →+ S) φ hφ b := by
-  classical
-  ext h'
-  rw [coeff_map_mul_eq_sum, coeff_mul_map_eq_sum]
+  simp only [mul_eq_convolution]
+  exact map_convolution φ hφ (fun x y => by simp) a b
 
 end Mul
 
@@ -469,13 +495,8 @@ theorem algebraMap_comap_subtype_of_support_subset (a : NovikovSeries R H N)
     algebraMap (NovikovSeries R K (N.comp K.subtype)) (NovikovSeries R H N)
       (comap K.subtype (exists_period_rescale_subtype K)
         (by simp [K.subtype.ker_eq_bot K.subtype_injective]) a) = a := by
-  ext h
-  by_cases hh : h ∈ K
-  · exact (coeff_algebraMap_addSubgroup_coe _ ⟨h, hh⟩).trans (coeff_comap _ _ _ _ _)
-  · rw [coeff_algebraMap_addSubgroup_of_notMem _ hh]
-    symm
-    by_contra hc
-    exact hh (ha (mem_support.2 hc))
+  rw [algebraMap_addSubgroup_eq_mapRingHom, mapRingHom_apply, RingHom.toAddMonoidHom_id]
+  exact map_comap_of_support_subset K.subtype _ _ K.subtype_injective (by simpa using ha)
 
 /-- A series comes from the subgroup Novikov ring exactly when its support lies in the subgroup. -/
 -- Rewrite before the generic simp rule that expands membership in a range to an existential.

@@ -178,6 +178,13 @@ def dualEvaluation (ev : F ⟶ L.obj) :
     F ⊗ (ihom L.obj).obj (𝟙_ X.Modules) ⟶ 𝟙_ X.Modules :=
   ev ▷ (ihom L.obj).obj (𝟙_ X.Modules) ≫ (ihom.ev L.obj).app (𝟙_ X.Modules)
 
+/-- The pairing of `ev : F ⟶ L` with the dual line bundle is `ev ⊗ L∨` followed by evaluation. -/
+@[reassoc]
+theorem dualEvaluation_def (ev : F ⟶ L.obj) :
+    L.dualEvaluation ev =
+      ev ▷ (ihom L.obj).obj (𝟙_ X.Modules) ≫ (ihom.ev L.obj).app (𝟙_ X.Modules) :=
+  (rfl)
+
 /-- Pairing with the dual is natural in the source. -/
 @[reassoc]
 theorem dualEvaluation_comp (f : G ⟶ F) (ev : F ⟶ L.obj) :

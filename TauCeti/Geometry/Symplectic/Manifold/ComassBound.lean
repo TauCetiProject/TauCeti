@@ -284,6 +284,35 @@ theorem isCurveClass_iff {A : ((singularChains ℤ).obj (TopCat.of X)).homology 
           closedFormHomologyPeriod β A = integralTopForm o (SmoothForm.mpullback u hu β.val).val :=
   Iff.rfl
 
+/-- **A signed image of a fundamental class is a curve class.** Let `u : (C, j) → (X, J)` be a
+nonconstant smooth `J`-holomorphic map from a closed connected surface, oriented by the frames
+`(e, j e)`, and let `μ` be an integral fundamental class of `C`. If, for a sign `ε = ±1`, the
+period of every closed two-form `β` on `u_* μ` is `ε ∫_C u^* β`, then `ε • u_* μ` is a curve class
+of `J`. -/
+theorem isCurveClass_zsmul_singularHomologyMap [I'.Boundaryless] {C : Type}
+    [TopologicalSpace C] [ChartedSpace H' C] [IsManifold I' ∞ C] [T2Space C] [CompactSpace C]
+    [ConnectedSpace C] {j : SmoothAlmostComplexStructure I' C}
+    {o : Manifold.Orientation I' C (Fin 2)} {u : C → X} (hu : ContMDiff I' I ∞ u)
+    (ho : ∀ c (b : Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    (hhol : ∀ c, IsPseudoholomorphicAt j J u c) (hnc : ∃ c c', u c ≠ u c')
+    {μ : ((singularChains ℤ).obj (TopCat.of C)).homology 2}
+    (hμ : IsFundamentalClass (M := C) (N := ModuleCat.of ℤ ℤ) μ) {ε : ℤ} (hε : ε = 1 ∨ ε = -1)
+    (hper : ∀ β : closedForms I X 2,
+      closedFormHomologyPeriod β (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ) =
+        ε * integralTopForm o (mpullback I' I u β.val.val)) :
+    J.IsCurveClass I' (ε • ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ) := by
+  rcases hε with rfl | rfl
+  · refine ⟨C, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+      inferInstance, inferInstance, j, o, u, hu, μ, ho, hhol, hnc, hμ, one_smul ℤ _, fun β ↦ ?_⟩
+    simpa using hper β
+  · refine ⟨C, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+      inferInstance, inferInstance, j, o, u, hu, -μ, ho, hhol, hnc,
+      isFundamentalClass_neg_iff.2 hμ, by rw [neg_one_zsmul, map_neg], fun β ↦ ?_⟩
+    rw [neg_one_zsmul, map_neg, hper β, SmoothForm.coe_mpullback]
+    push_cast
+    ring
+
 /-- **Every closed curve has a curve class.** Let `u : (C, j) → (X, J)` be a nonconstant smooth
 `J`-holomorphic map from a closed connected surface, oriented by the frames `(e, j e)`. For either
 integral fundamental class `μ` of `C`, one of `u_* μ` and `-u_* μ` is a curve class of `J`. -/
@@ -300,16 +329,10 @@ theorem isCurveClass_or_isCurveClass_neg [I'.Boundaryless] (hW : finrank ℝ W =
       J.IsCurveClass I' (-ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ) := by
   obtain ⟨s, hs, hper⟩ :=
     exists_closedFormHomologyPeriod_singularHomologyMap_eq_mul_integralTopForm hW o hμ hu
+  have h := isCurveClass_zsmul_singularHomologyMap hu ho hhol hnc hμ hs hper
   rcases hs with rfl | rfl
-  · refine .inl ⟨C, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-      inferInstance, inferInstance, j, o, u, hu, μ, ho, hhol, hnc, hμ, rfl, fun β ↦ ?_⟩
-    simpa using hper β
-  · refine .inr ⟨C, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-      inferInstance, inferInstance, j, o, u, hu, -μ, ho, hhol, hnc,
-      isFundamentalClass_neg_iff.2 hμ, (map_neg _ μ).symm, fun β ↦ ?_⟩
-    rw [map_neg, hper β, SmoothForm.coe_mpullback]
-    push_cast
-    ring
+  · exact .inl (by rwa [one_smul] at h)
+  · exact .inr (by rwa [neg_one_zsmul] at h)
 
 /-- **Curve classes have positive area.** If the closed two-form `σ` tames `J`, its period on
 every curve class, the symplectic area of the curve, is positive. -/

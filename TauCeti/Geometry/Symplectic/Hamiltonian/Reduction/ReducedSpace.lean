@@ -13,6 +13,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Submanifold
 
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+import TauCeti.Geometry.Manifold.GroupAction.Quotient.Descent
+import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
@@ -284,8 +286,8 @@ theorem isManifold_orbitRelQuotient :
 regular level `μ⁻¹(c)` commuting with that of `G_c` induces a smooth action `l • [z] = [l • z]` on
 the reduced space `μ⁻¹(c) / G_c`. -/
 theorem contMDiffSMul_orbitRelQuotient {EL HL L : Type*} [NormedAddCommGroup EL]
-    [NormedSpace ℝ EL] [TopologicalSpace HL] {IL : ModelWithCorners ℝ EL HL} [IL.Boundaryless]
-    [TopologicalSpace L] [ChartedSpace HL L] [IsManifold IL ∞ L]
+    [NormedSpace ℝ EL] [TopologicalSpace HL] {IL : ModelWithCorners ℝ EL HL}
+    [TopologicalSpace L] [ChartedSpace HL L]
     [SMul L (h.levelSubMulAction c)]
     [SMulCommClass L ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] :
     letI := h.levelSubMulActionChartedSpace c hreg hn

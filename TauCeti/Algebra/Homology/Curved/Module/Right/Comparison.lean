@@ -83,21 +83,15 @@ instance : (toContraderived R h).IsTriangulated :=
 /-- Localizing absolutely and then comparing with the coderived category agrees naturally with
 localizing directly at the coacyclic objects. -/
 noncomputable def toCoderivedFactors : Q R h ⋙ toCoderived R h ≅ CoderivedCategory.Q R h :=
-  Localization.fac _
-    ((ObjectProperty.trWLocalizerMorphismOfLE (absolutelyAcyclic_le_coacyclic R h)).inverts
-      (CoderivedCategory.Q R h)) (Q R h) ≪≫
-    Functor.isoWhiskerRight (eqToIso (ObjectProperty.trWLocalizerMorphismOfLE_functor _)) _ ≪≫
-    Functor.leftUnitor _
+  ObjectProperty.trWLocalizerMorphismOfLEFac (absolutelyAcyclic_le_coacyclic R h) (Q R h)
+    (CoderivedCategory.Q R h)
 
 /-- Localizing absolutely and then comparing with the contraderived category agrees naturally
 with localizing directly at the contraacyclic objects. -/
 noncomputable def toContraderivedFactors :
     Q R h ⋙ toContraderived R h ≅ ContraderivedCategory.Q R h :=
-  Localization.fac _
-    ((ObjectProperty.trWLocalizerMorphismOfLE (absolutelyAcyclic_le_contraacyclic R h)).inverts
-      (ContraderivedCategory.Q R h)) (Q R h) ≪≫
-    Functor.isoWhiskerRight (eqToIso (ObjectProperty.trWLocalizerMorphismOfLE_functor _)) _ ≪≫
-    Functor.leftUnitor _
+  ObjectProperty.trWLocalizerMorphismOfLEFac (absolutelyAcyclic_le_contraacyclic R h) (Q R h)
+    (ContraderivedCategory.Q R h)
 
 /-- The comparison functor to the coderived category is an equivalence if and only if the
 absolutely acyclic and coacyclic classes coincide. -/
@@ -119,21 +113,15 @@ variable {R h}
 coderived category consists exactly of the coacyclic objects. -/
 @[simp] theorem isZero_toCoderived_obj_Q_obj_iff
     (X : DGHomotopyCategory R (CurvedDGRightModuleCat.{u, u, u} h)) :
-    IsZero ((toCoderived R h).obj ((Q R h).obj X)) ↔ coacyclic R h X := by
-  have e := (toCoderivedFactors R h).app X
-  exact ⟨fun hX ↦ (ObjectProperty.TrWLocalization.isZero_obj_iff _ _ X).1
-    (hX.of_iso e.symm), fun hX ↦
-      (ObjectProperty.TrWLocalization.isZero_obj_iff _ _ X).2 hX |>.of_iso e⟩
+    IsZero ((toCoderived R h).obj ((Q R h).obj X)) ↔ coacyclic R h X :=
+  ObjectProperty.isZero_localizedFunctor_trWLocalizerMorphismOfLE_obj_iff _ _ _ X
 
 /-- On objects represented in the curved homotopy category, the kernel of the comparison to the
 contraderived category consists exactly of the contraacyclic objects. -/
 @[simp] theorem isZero_toContraderived_obj_Q_obj_iff
     (X : DGHomotopyCategory R (CurvedDGRightModuleCat.{u, u, u} h)) :
-    IsZero ((toContraderived R h).obj ((Q R h).obj X)) ↔ contraacyclic R h X := by
-  have e := (toContraderivedFactors R h).app X
-  exact ⟨fun hX ↦ (ObjectProperty.TrWLocalization.isZero_obj_iff _ _ X).1
-    (hX.of_iso e.symm), fun hX ↦
-      (ObjectProperty.TrWLocalization.isZero_obj_iff _ _ X).2 hX |>.of_iso e⟩
+    IsZero ((toContraderived R h).obj ((Q R h).obj X)) ↔ contraacyclic R h X :=
+  ObjectProperty.isZero_localizedFunctor_trWLocalizerMorphismOfLE_obj_iff _ _ _ X
 
 end AbsoluteDerivedCategory
 
