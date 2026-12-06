@@ -13,7 +13,7 @@ import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
+import TauCeti.Analysis.SpecialFunctions.Gamma.Gauss.Series
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!

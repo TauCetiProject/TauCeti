@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
+import TauCeti.Analysis.SpecialFunctions.Gamma.Gauss.Series
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -146,8 +146,7 @@ private theorem hasSum_rieszGammaCorrection_resolvent {a d : ℝ} {s : ℂ}
     have hpos : 0 < (t z).re := by
       simp only [t, div_ofReal_re, add_re, ofReal_re]
       exact div_pos (by linarith) hd
-    rw [digamma_eq_gaussSeries (ne_neg_natCast_of_re_pos hpos), neg_add_cancel_comm]
-    exact (summable_gaussSeries (t z)).hasSum
+    exact hasSum_gaussSeries (ne_neg_natCast_of_re_pos hpos)
   have h_one : -a < (1 : ℂ).re := by rw [one_re]; linarith
   have h := (((hg s hs).sub ((hg 0 (by simpa)).mul_left (1 - s))).sub
     ((hg 1 h_one).mul_left s)).div_const (d : ℂ)

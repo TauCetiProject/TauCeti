@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
+import TauCeti.Analysis.SpecialFunctions.Gamma.Gauss.Series
 import TauCeti.Analysis.SpecialFunctions.Gamma.SpecialValues
 
 /-!

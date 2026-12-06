@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import Mathlib.Data.Nat.ModEq
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Orthogonality of the characters of `ℤ ⧸ m`
@@ -25,6 +27,9 @@ statements for products over several variables.
 * `IsPrimitiveRoot.sum_prod_pow_mul_inv_pow_eq`: in a semifield, for multi-indices `α, β` with
   entries below `m`, summing `∏ᵢ (ζ ^ βᵢ * ζ⁻¹ ^ αᵢ) ^ jᵢ` over `j : ι → Fin m` gives `m ^ card ι`
   when `β = α` and zero otherwise.
+* `IsPrimitiveRoot.natCast_mul_sum_filter_modEq`: the roots-of-unity filter on any finite set.
+* `IsPrimitiveRoot.natCast_mul_sum_range_mul_add`: the roots-of-unity filter of a residue class,
+  `m ∑_{n < N} f (m n + r) = ∑_{k < m} ζ ^ (k (m - r)) ∑_{j < m N} ζ ^ (k j) f j` for `r < m`.
 -/
 
 public section
@@ -105,5 +110,55 @@ theorem sum_prod_pow_mul_inv_pow_eq {K : Type*} [Semifield K] {ι : Type*}
   · simp [hβα]
   · obtain ⟨i, hi⟩ := Function.ne_iff.1 hβα
     exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+
+/-- **Filtering a finite sum by roots of unity.** After interchanging the sums, the sum
+over `k` gives weight `m` to indices congruent to `r` modulo `m`, and zero elsewhere.
+Generalizes B. Braams’s `sum_gaussRoot_block` and `sum_gaussRoot_filtered` in
+`lean-DLMF/DLMF/Gamma/SpecialValues.lean` (https://github.com/bjbraams/lean-DLMF). -/
+theorem natCast_mul_sum_filter_modEq {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot ζ m)
+    (f : ℕ → R) (s : Finset ℕ) {r : ℕ} (hr : r < m) :
+    (m : R) * ∑ j ∈ s.filter (fun j ↦ j ≡ r [MOD m]), f j =
+      ∑ k ∈ Finset.range m, ζ ^ (k * (m - r)) * ∑ j ∈ s, ζ ^ (k * j) * f j := by
+  classical
+  have hdvd (j : ℕ) : m ∣ j + (m - r) ↔ j ≡ r [MOD m] := by
+    rw [← Nat.modEq_zero_iff_dvd]
+    have heq : r + (m - r) = m := Nat.add_sub_of_le hr.le
+    exact ⟨fun h ↦ Nat.ModEq.add_right_cancel
+      (Nat.ModEq.refl (m - r)) (h.trans (by rw [heq]; exact Nat.modulus_modEq_zero.symm)),
+      fun h ↦ (h.add_right (m - r)).trans (by rw [heq]; exact Nat.modulus_modEq_zero)⟩
+  calc _ = ∑ j ∈ s, (if m ∣ j + (m - r) then (m : R) else 0) * f j := by
+        simp only [Finset.mul_sum, Finset.sum_filter, hdvd, ite_mul, zero_mul, mul_ite, mul_zero]
+    _ = ∑ j ∈ s, (∑ k ∈ Finset.range m, (ζ ^ (j + (m - r))) ^ k) * f j := by
+        simp only [← Fin.sum_univ_eq_sum_range, hζ.sum_pow_pow_eq]
+    _ = _ := by
+        simp only [Finset.mul_sum, Finset.sum_mul]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [← mul_assoc, ← pow_add, ← pow_mul]
+        ring_nf
+
+/-- **Filtering a residue class by roots of unity.** For a primitive `m`-th root `ζ`
+and `r < m`, the complete blocks of the finite-sum filter give
+`m ∑_{n < N} f (m n + r) = ∑_{k < m} ζ ^ (k (m - r)) ∑_{j < m N} ζ ^ (k j) f j`.
+Generalizes B. Braams’s `sum_gaussRoot_block` and `sum_gaussRoot_filtered` in
+`lean-DLMF/DLMF/Gamma/SpecialValues.lean` (https://github.com/bjbraams/lean-DLMF). -/
+theorem natCast_mul_sum_range_mul_add {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot ζ m) (f : ℕ → R)
+    {r : ℕ} (hr : r < m) (N : ℕ) :
+    (m : R) * ∑ n ∈ Finset.range N, f (m * n + r) =
+      ∑ k ∈ Finset.range m, ζ ^ (k * (m - r)) *
+        ∑ j ∈ Finset.range (m * N), ζ ^ (k * j) * f j := by
+  classical
+  rw [← hζ.natCast_mul_sum_filter_modEq f _ hr, Finset.sum_filter,
+    Finset.sum_range_mul_eq_sum_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rw [Finset.sum_eq_single_of_mem r (Finset.mem_range.2 hr)]
+  · simp [Nat.ModEq]
+  · intro j hj hjr
+    have hj := Finset.mem_range.1 hj
+    have hne : ¬m * n + j ≡ r [MOD m] := by
+      simpa only [Nat.ModEq, Nat.mul_add_mod, Nat.mod_eq_of_lt hj,
+        Nat.mod_eq_of_lt hr] using hjr
+    simp only [hne, ↓reduceIte]
 
 end IsPrimitiveRoot
