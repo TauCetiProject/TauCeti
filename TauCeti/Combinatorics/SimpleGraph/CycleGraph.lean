@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Combinatorics.SimpleGraph.Trails
 public import TauCeti.Data.Fin.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # Neighbours in a cycle graph
@@ -157,6 +159,20 @@ theorem cycleGraphSubLeftIso_symm (k : Fin m) :
   RelIso.ext fun v ↦ (cycleGraphSubLeftIso k).symm_apply_eq.mpr (by simp)
 
 end TauCeti
+
+namespace SimpleGraph
+
+/-- The canonical walk around a cycle graph traverses every edge exactly once. -/
+theorem cycleGraph.isEulerian_cycle {n : ℕ} : (cycleGraph.cycle n).IsEulerian := by
+  have hreg : (cycleGraph (n + 3)).IsRegularOfDegree 2 := fun _ ↦ cycleGraph_degree_three_le
+  have hcard := hreg.two_mul_card_edgeFinset
+  rw [Fintype.card_fin] at hcard
+  refine Walk.isEulerian_iff_isTrail_and_length_eq_encard_edgeSet.2
+    ⟨cycleGraph.isCycle_cycle.isTrail, ?_⟩
+  rw [cycleGraph.length_cycle, ← coe_edgeFinset, Set.encard_coe_eq_coe_finsetCard]
+  exact_mod_cast (by omega : n + 3 = (cycleGraph (n + 3)).edgeFinset.card)
+
+end SimpleGraph
 
 namespace SimpleGraph.Embedding
 

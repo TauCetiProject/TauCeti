@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Chord
@@ -22,7 +23,8 @@ induced cycle graphs.
   chordless path, and a walk inside a set of vertices can be replaced by a chordless path inside
   the same set.
 * A chordless cycle of length `n` spans an induced copy of `cycleGraph n`: its vertices, in order,
-  give an embedding of `cycleGraph n` that preserves and reflects adjacency.
+  give an embedding of `cycleGraph n` that preserves and reflects adjacency. Conversely, for
+  `n ≥ 3` every induced copy carries a cycle of length `n` whose walk spans an induced subgraph.
 
 These are the two facts that turn chordless cycles built from paths into induced cycle graphs, as
 in the theory of chordal graphs.
@@ -159,5 +161,18 @@ theorem IsChordless.cycleGraph_isIndContained {p : G.Walk u u} (hc : p.IsChordle
     · simpa [hi, hj] using p.adj_getVert_succ (i := i) (by lia)
 
 end Walk
+
+/-- For `n ≥ 3`, an induced copy of the cycle graph is equivalent to a cycle of length `n`
+whose walk spans an induced subgraph. This includes triangles. -/
+theorem cycleGraph_isIndContained_iff {n : ℕ} (hn : 3 ≤ n) :
+    cycleGraph n ⊴ G ↔ ∃ (u : V) (p : G.Walk u u),
+      p.IsCycle ∧ p.toSubgraph.IsInduced ∧ p.length = n := by
+  refine ⟨?_, ?_⟩
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    rintro ⟨f⟩
+    exact ⟨_, (cycleGraph.cycle k).map f.toHom, cycleGraph.isCycle_cycle.map f.injective,
+      Walk.isInduced_toSubgraph.2 (cycleGraph.isEulerian_cycle.isChordless.map f), by simp⟩
+  · rintro ⟨u, p, hp, hind, rfl⟩
+    exact (Walk.isInduced_toSubgraph.1 hind).cycleGraph_isIndContained hp
 
 end SimpleGraph
