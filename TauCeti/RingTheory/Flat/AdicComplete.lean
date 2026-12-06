@@ -10,9 +10,9 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.QuotSMulTop
 import Mathlib.RingTheory.Flat.EquationalCriterion
+import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.Ideal.ArtinRees
-import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Flatness of adically complete modules from flatness modulo one element
@@ -163,13 +163,10 @@ private theorem subst_mem_relSpan {ι : Type*} [Fintype ι] {n N : ℕ} {f : ι 
     -- `∑ i, f i * (∑ t, a t i * c t + x ^ N * c i) = x ^ N * (∑ i, f i * c i + ∑ t, b t * c t)`
     have hfa : ∑ i, f i * (∑ t, a t i * c (Sum.inr t) + x ^ N * c (Sum.inl i)) =
         x ^ N * (∑ i, f i * c (Sum.inl i) + ∑ t, b t * c (Sum.inr t)) := by
-      simp only [mul_add, Finset.sum_add_distrib, Finset.mul_sum]
-      rw [add_comm, Finset.sum_comm]
-      congr 1
-      · exact Finset.sum_congr rfl fun i _ ↦ by ring
-      · refine Finset.sum_congr rfl fun t _ ↦ ?_
-        rw [← mul_assoc, ← hb, Finset.sum_mul]
-        exact Finset.sum_congr rfl fun i _ ↦ by ring
+      simp only [mul_add, Finset.sum_add_distrib, Finset.mul_sum, ← mul_assoc, ← hb,
+        Finset.sum_mul, mul_comm (f _) (x ^ N)]
+      rw [Finset.sum_comm]
+      abel
     rw [hfa, he, pow_succ, mul_assoc]
   simpa [hΛ] using hle hU
 
@@ -186,17 +183,16 @@ private theorem exists_mem_relSpan_pow_of_sum_smul_eq
   obtain ⟨n, a, m, ha, rfl⟩ := exists_eq_sum_of_mem_relSpan hu
   choose b hb using ha
   -- Dividing the relation by `x ^ N` gives a relation with the extra coefficients `b`.
-  have hsum : ∑ i, f i • z i + ∑ t, b t • m t = x • m₀ := by
-    refine (reg.pow N) ?_
-    beta_reduce
-    have hbm (t : Fin n) : x ^ N • b t • m t = ∑ i, f i • a t i • m t := by
-      rw [smul_smul, ← hb, Finset.sum_smul]
-      simp [mul_smul]
-    rw [smul_smul, ← pow_succ, ← hv, smul_add, Finset.smul_sum, Finset.smul_sum]
-    simp only [hbm, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_add,
-      Finset.sum_add_distrib, Finset.smul_sum]
-    rw [add_comm, Finset.sum_comm]
-    simp [smul_comm (x ^ N)]
+  have hbm (t : Fin n) : x ^ N • b t • m t = ∑ i, f i • a t i • m t := by
+    rw [smul_smul, ← hb, Finset.sum_smul]
+    simp only [mul_smul]
+  have hsum' : x ^ N • (∑ i, f i • z i + ∑ t, b t • m t) = x ^ N • (x • m₀) := by
+    rw [smul_smul, ← pow_succ, ← hv]
+    simp only [smul_add, Finset.smul_sum, hbm, Pi.add_apply, Finset.sum_apply, Pi.smul_apply,
+      Finset.sum_add_distrib, smul_comm (x ^ N) (f _)]
+    rw [Finset.sum_comm]
+    abel
+  have hsum : ∑ i, f i • z i + ∑ t, b t • m t = x • m₀ := reg.pow N hsum'
   obtain ⟨U, hU, Z, hUZ⟩ := exists_mem_relSpan_of_sum_smul_eq (Sum.elim f b) (Sum.elim z m)
     (by simpa [Fintype.sum_sum_type] using hsum)
   -- Substitute `z = U ∘ inl + x • Z ∘ inl` and `m = U ∘ inr + x • Z ∘ inr` back.
@@ -258,13 +254,13 @@ private theorem exists_mem_relSpan_zero [IsNoetherianRing R]
     exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
   obtain ⟨u₀, hu₀, w, hw, hsum⟩ := Submodule.mem_sup.mp hv'
   obtain ⟨z', -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hw
-  refine ⟨u₀, hu₀, z', reg ?_, hsum.symm⟩
   have h1 : ∑ i, f i • (u₀ + x • z') i = 0 := by rw [hsum]; exact hv
   simp only [Pi.add_apply, Pi.smul_apply, smul_add, Finset.sum_add_distrib,
     sum_smul_eq_zero_of_mem_relSpan_zero hu₀, zero_add] at h1
-  beta_reduce
-  rw [Finset.smul_sum, smul_zero, ← h1]
-  simp [smul_comm x]
+  have hz' : x • ∑ i, f i • z' i = x • 0 := by
+    rw [Finset.smul_sum, smul_zero, ← h1]
+    exact Finset.sum_congr rfl fun i _ ↦ smul_comm x (f i) (z' i)
+  exact ⟨u₀, hu₀, z', reg hz', hsum.symm⟩
 
 /-- **Successive approximation** in an `x`-adically complete module: if every vector satisfying
 `P` is `fun i ↦ ∑ j, g j i • y j` plus `x` times another vector satisfying `P`, then every vector
@@ -277,33 +273,25 @@ private theorem exists_eq_sum_smul_of_forall [IsAdicComplete (Ideal.span {x}) M]
   let s : ℕ → {w : ι → M // P w} := fun n ↦ (fun w ↦ ⟨Z w.val w.property,
     hZ w.val w.property⟩)^[n] ⟨v, hv⟩
   let y (n : ℕ) : κ → M := Y (s n).val (s n).property
-  let S (N : ℕ) : κ → M := ∑ n ∈ Finset.range N, x ^ n • y n
+  let S (N : ℕ) (j : κ) : M := ∑ n ∈ Finset.range N, x ^ n • y n j
   have hvS (N : ℕ) (i : ι) : v i = ∑ j, g j i • S N j + x ^ N • (s N).val i := by
     induction N with
     | zero => simp [S, s]
     | succ N ih =>
-      rw [ih, congr_fun (hYZ (s N).val (s N).property) i]
-      simp [S, s, y, Finset.sum_range_succ, Function.iterate_succ_apply', smul_add,
-        Finset.sum_add_distrib, Finset.smul_sum, pow_succ, mul_smul, smul_comm (g _ i)]
+      have hs : (s (N + 1)).val = Z (s N).val (s N).property := by
+        simp only [s, Function.iterate_succ_apply']
+      rw [ih, congr_fun (hYZ (s N).val (s N).property) i, ← hs]
+      simp only [S, y, Finset.sum_range_succ, Pi.add_apply, Pi.smul_apply, smul_add,
+        Finset.smul_sum, Finset.sum_add_distrib, pow_succ, mul_smul, smul_comm (g _ i)]
       abel
   -- The partial sums `S N` converge coordinatewise.
-  have hcauchy (j : κ) {m n : ℕ} (hmn : m ≤ n) :
-      S m j ≡ S n j [SMOD (Ideal.span {x} ^ m • ⊤ : Submodule R M)] := by
-    induction n, hmn using Nat.le_induction with
-    | base => rfl
-    | succ n hmn ih =>
-      refine ih.trans (SModEq.sub_mem.mpr ?_)
-      have : S n j - S (n + 1) j = -(x ^ n • y n j) := by
-        simp [S, Finset.sum_range_succ]
-      rw [this, neg_mem_iff]
-      exact Submodule.smul_mem_smul (Ideal.pow_le_pow_right hmn
-        (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self x) n)) trivial
-  choose L hL using fun j ↦ IsPrecomplete.prec inferInstance (hcauchy j)
+  choose L hL using fun j ↦
+    IsAdicComplete.exists_smodEq_sum_range (Ideal.mem_span_singleton_self x) (fun n ↦ y n j)
   refine ⟨L, fun i ↦ sub_eq_zero.mp <| IsHausdorff.haus (I := Ideal.span {x}) inferInstance _
     fun N ↦ SModEq.zero.mpr ?_⟩
   have : v i - ∑ j, g j i • L j = ∑ j, g j i • (S N j - L j) + x ^ N • (s N).val i := by
     rw [hvS N i]
-    simp [smul_sub, Finset.sum_sub_distrib]
+    simp only [smul_sub, Finset.sum_sub_distrib]
     abel
   rw [this]
   refine add_mem (Submodule.sum_mem _ fun j _ ↦ Submodule.smul_of_tower_mem _ _
