@@ -13,9 +13,10 @@ public import TauCeti.CategoryTheory.Elements.TautologicalSection
 # Unit-ideal point loci and Zariski locality for families of ideals
 
 For `X : C ⥤ Type w`, `ι : C ⥤ CommRingCat`, and `I : IdealFamily (Functor.Elements.π X ⋙ ι)`, we
-define `IdealFamily.topPoints` (the open subfunctor of points where `I = ⊤`), section lifts
-`Functor.sectionLift`, `Functor.sectionNatTrans`, and `IdealFamily.pullbackSection`, and prove the
-Zariski-locality comparison criterion `IdealFamily.isZariskiLocallyTop_preimage_topLocus_inf_sup`
+define `IdealFamily.topPoints` (the open subfunctor of points where `I = ⊤`) and
+`IdealFamily.pullbackSection` (pulling `I` back along a section `q : (g ⋙ X).sections`), and prove
+the Zariski-locality comparison criterion
+`IdealFamily.isZariskiLocallyTop_preimage_topLocus_inf_sup`
 (and its specialization `isZariskiLocallyTop_preimage_topLocus_pullbackSection_inf_sup`).
 
 ## Provenance
@@ -34,44 +35,6 @@ open CategoryTheory
 universe w w' v u v' u'
 
 namespace CategoryTheory
-
-section Sections
-
-variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
-  (X : C ⥤ Type w) (g : C' ⥤ C)
-
-/-- Lift a functor `g : C' ⥤ C` equipped with a section `q : (g ⋙ X).sections` to a functor
-`C' ⥤ X.Elements` sending `c' ↦ Functor.elementsMk X (g.obj c') (q.val c')`. -/
-def Functor.sectionLift (q : (g ⋙ X).sections) : C' ⥤ X.Elements where
-  obj c' := Functor.elementsMk X (g.obj c') (q.val c')
-  map f := ⟨g.map f, q.property f⟩
-
-@[simp]
-theorem Functor.sectionLift_obj (q : (g ⋙ X).sections) (c' : C') :
-    (Functor.sectionLift X g q).obj c' = Functor.elementsMk X (g.obj c') (q.val c') :=
-  (rfl)
-
-/-- Composing `Functor.sectionLift X g q` with `Functor.Elements.π X` recovers `g`. -/
-@[simp]
-theorem Functor.sectionLift_comp_π (q : (g ⋙ X).sections) :
-    Functor.sectionLift X g q ⋙ Functor.Elements.π X = g :=
-  Functor.hext (fun _ ↦ rfl) (fun _ _ _ ↦ HEq.rfl)
-
-/-- View a section `q : (g ⋙ X).sections` as a natural transformation
-`(Functor.const C').obj PUnit.{w + 1} ⟶ g ⋙ X`. -/
-def Functor.sectionNatTrans (q : (g ⋙ X).sections) :
-    (Functor.const C').obj PUnit.{w + 1} ⟶ g ⋙ X where
-  app c' := TypeCat.ofHom fun _ ↦ q.val c'
-  naturality _ _ f := by ext; exact (q.property f).symm
-
--- `show` normalizes the domain/codomain to `PUnit ⟶ X.obj (g.obj c')` for `simpNF`.
-@[simp]
-theorem Functor.sectionNatTrans_app_apply (q : (g ⋙ X).sections) (c' : C') (p : PUnit.{w + 1}) :
-    (show PUnit.{w + 1} ⟶ X.obj (g.obj c') from (Functor.sectionNatTrans X g q).app c') p =
-      q.val c' :=
-  (rfl)
-
-end Sections
 
 namespace IdealFamily
 
@@ -116,18 +79,17 @@ theorem pullbackSection_ideal {C' : Type u'} [Category.{v'} C'] (g : C' ⥤ C)
     (I.pullbackSection g q).ideal c' = I.ideal (Functor.elementsMk X (g.obj c') (q.val c')) :=
   (rfl)
 
-/-- The unit-ideal locus of `I.pullbackSection g q` is the preimage of `I.topPoints` along
-`Functor.sectionNatTrans X g q`. -/
+/-- The unit-ideal locus of `I.pullbackSection g q` is the preimage of `I.topPoints` along the
+natural transformation `((g ⋙ X).sectionsEquivHom PUnit.{w + 1}) q`. -/
 theorem topLocus_pullbackSection {C' : Type u'} [Category.{v'} C'] (g : C' ⥤ C)
     (q : (g ⋙ X).sections) :
     (I.pullbackSection g q).topLocus.{w} =
-      (I.topPoints.whiskerLeft g).preimage (Functor.sectionNatTrans X g q) := by
+      (I.topPoints.whiskerLeft g).preimage (((g ⋙ X).sectionsEquivHom PUnit.{w + 1}) q) := by
   ext c' p
   rw [(I.pullbackSection g q).mem_topLocus_iff p, pullbackSection_ideal,
     Subfunctor.preimage_obj, Set.mem_preimage, Subfunctor.mem_whiskerLeft_obj_iff,
     mem_topPoints_iff]
-  exact (congrArg (fun x ↦ I.ideal (Functor.elementsMk X (g.obj c') x) = ⊤)
-    (Functor.sectionNatTrans_app_apply X g q c' p)).to_iff.symm
+  rfl
 
 end TopPoints
 
