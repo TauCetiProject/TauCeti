@@ -101,7 +101,7 @@ theorem mk_single (a : V) (m : ℤ) :
 @[simp]
 theorem generator_add (a b : V) (m : ℤ) :
     generator A (a + b) m = generator A a m + generator A b m := by
-  simp [generator]
+  simp only [generator, Finsupp.single_add, map_add]
 
 /-- A quotient generator is linear in its state. -/
 @[simp]
@@ -112,7 +112,7 @@ theorem generator_smul (r : R) (a : V) (m : ℤ) :
 /-- The zero state gives the zero generator. -/
 @[simp]
 theorem generator_zero (m : ℤ) : generator A (0 : V) m = 0 := by
-  simp [generator]
+  simp only [generator, Finsupp.single_zero, map_zero]
 
 /-- Translation in a generator lowers its loop index by one. -/
 theorem generator_translation (a : V) (m : ℤ) :
