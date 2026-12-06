@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CompactCore
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Breaking
 
 /-!
 # Pairs of pants with core perturbations break off Floer cylinders along their ends
@@ -26,22 +25,21 @@ three ends.
 Read the end `q` in its positive end chart `φ'_q` (`TauCeti.Floer.positiveEndChart`), in which
 `s → ∞` along the end, both on the input ends `0` and `1` and on the output end `∞`. Beyond the
 height `2` of the end the datum `K + δ` is the cylindrical datum `H_q(t) dt`
-(`TauCeti.Floer.pairOfPantsPerturbation_add_eq_smul_endAngularForm`), and the part `s > 0` of the
-end lies in `S` (`TauCeti.Floer.positiveEndChart_mem_thricePuncturedSphereReal`). So if beyond
-the height `T₀` the structures are end structures `J'_q(t)` in the positive end chart, the reading
-`u ∘ φ'_q` is, beyond `max T₀ 2`, a Floer half-cylinder of the datum `H'_q(t) dt` of the positive
-end (`TauCeti.Floer.positiveEndHamiltonian`, which is `H_q` on an input end and the reversed
-Hamiltonian `-H_∞(-t)` on the output end) and of the structures `J'_q(t)`, with energy at most
-that of `u`. The breaking of Floer half-cylinders,
-`TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking`, therefore applies to the readings, with
-a threshold `δ` that depends only on the end data, not on the core perturbations, the height `T₀`
-or the structures over the core.
+(`TauCeti.Floer.exists_eq_pairOfPantsPerturbation_add`), and the part `s > 0` of the end lies in
+`S` (`TauCeti.Floer.positiveEndChart_mem_thricePuncturedSphereReal`). So if beyond the height `T₀`
+the structures are end structures `J'_q(t)` in the positive end chart, the breaking along an end
+lying in the domain beyond a height,
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Breaking`, applies beyond
+`max T₀ 2` with `U = S`: the readings `u ∘ φ'_q` are there Floer half-cylinders of the datum
+`H'_q(t) dt` of the positive end (`TauCeti.Floer.positiveEndHamiltonian`, which is `H_q` on an
+input end and the reversed Hamiltonian `-H_∞(-t)` on the output end) and of the structures
+`J'_q(t)`, with energy at most that of `u`. The threshold `δ` depends only on the end data, not on
+the core perturbations, the height `T₀` or the structures over the core.
 
 The whole image of `φ'_q` does not lie in `S`: for some `s < 0` the positive end chart of every
-end reaches an input puncture other than its own centre. So the breaking along an end where the
-data are cylindrical on a domain containing the whole end,
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Breaking`, does not apply here;
-the readings are half-cylinders only beyond a height.
+end reaches an input puncture other than its own centre. So the readings are half-cylinders only
+beyond a height, and the variant of the breaking for a domain containing the whole end does not
+apply.
 
 ## Main results
 
@@ -79,7 +77,6 @@ public section
 open Complex Filter Function MeasureTheory Metric Set Topology TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped Manifold
-open TauCeti.Complex (realChart realChart_zero_add_one_mul)
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -90,81 +87,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [IsManifold I ⊤ M] [NormedAddCommGroup F] [NormedSpace ℝ F] {ω : SmoothTwoForm I M}
   {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-
-/-- **The end `q` of a pair of pants with a core perturbation is a Floer half-cylinder.** Let
-`δ = δ_s ds + δ_t dt` vanish off a set `D` on which the signed longitudinal coordinate of the end
-`q` is at most `1`, and let `u` be a `Cⁿ` solution, `n ≥ 1`, of the Floer equation of
-`K + δ` and `J(z, x)` on `S = ℂ ∖ {0, 1}`, of energy at most `E₀ ≥ 0` there, where `J` is the end
-structure `J'_q(t, x)`, tamed by `ω`, beyond `T₀` in the positive end chart. Then the reading
-`u ∘ φ'_q` is `Cⁿ` on `s > max T₀ 2` and of period one in `t`, and it solves the Floer equation of
-`H'_q(t) dt` and `J'_q(t)` on `s ≥ max T₀ 2 + 1`, with integrable energy density over the
-half-strip `[max T₀ 2 + 1, ∞) × [0, 1)` and energy at most `E₀` there. -/
-private theorem floer_and_setIntegral_le_positiveEndChart_pairOfPantsPerturbation_add
-    (hω : ω.IsNondegenerate) {q : Puncture} (hH : Periodic (H q) 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry (H q))) {δs δt : ℝ × ℝ → M → ℝ}
-    {D : Set (ℝ × ℝ)} (hcore : ∀ z ∈ D, (positiveEndCoord q z).1 ≤ 1)
-    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
-    (hJe : ∀ s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq t x)
-    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) {n : WithTop ℕ∞} (hn : 1 ≤ n)
-    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal)
-    (hfl : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-        (ω.perturbedMFDeriv
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs z x)
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt z x)
-          u z).toLinearMap)
-    {E₀ : ℝ} (hE0 : 0 ≤ E₀)
-    (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs z x)
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt z x)
-      u z) ≤ ENNReal.ofReal E₀) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (fun z ↦ u (positiveEndChart q z)) (Ioi (max T₀ 2) ×ˢ univ) ∧
-      (∀ s t, u (positiveEndChart q (s, t + 1)) = u (positiveEndChart q (s, t))) ∧
-      (∀ z, max T₀ 2 + 1 ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (Jq z.2 (u (positiveEndChart q z)))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-          (fun z ↦ u (positiveEndChart q z)) z).toLinearMap) ∧
-      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-        (fun z ↦ u (positiveEndChart q z))) (Ici (max T₀ 2 + 1) ×ˢ Ico 0 1) ∧
-      ∫ z in Ici (max T₀ 2 + 1) ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
-        (fun w ↦ positiveEndHamiltonian H q w.2) (fun z ↦ u (positiveEndChart q z)) z ≤ E₀ := by
-  -- The perturbed datum as a one-form on `ℂ`, whose `ds` and `dt` components are those of
-  -- `K + δ`; beyond the height `2` of the end `q` it is `H_q(t) dt`.
-  obtain ⟨K, hK1, hKI, hKH⟩ : ∃ K : ℂ → M → ℂ →L[ℝ] ℝ,
-      ((fun z x ↦ K (equivRealProdCLM.symm z) x 1) =
-        fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs z x) ∧
-      ((fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) =
-        fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt z x) ∧
-      ∀ w x, 2 ≤ q.endSign * (q.endCoord w).re →
-        K w x = H q (q.endCoord w).im x • q.endAngularForm w :=
-    ⟨fun w x ↦ pairOfPantsPerturbation H w x +
-        (δs (equivRealProdCLM w) x • reCLM + δt (equivRealProdCLM w) x • imCLM),
-      by funext z x; simp, by funext z x; simp,
-      fun _ x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm hcore hs ht hw x⟩
-  rw [← hK1, ← hKI] at hfl hE
-  -- Read through the identity `w ↦ 0 + 1 w` and the positive end chart, the end `q` is a
-  -- half-cylinder beyond `max T₀ 2`, where `K + δ` is `H_q(t) dt` and `J` is `J'_q`.
-  have hend := hω.contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart
-    (K := K) (q := q) (c := 0) (a := 1) one_ne_zero (T := max T₀ 2)
-    (fun w x hw ↦ ContinuousLinearMap.ext fun v ↦ by
-      rw [zero_add, one_mul, ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply',
-        one_mul, hKH w x ((le_max_right T₀ 2).trans hw)])
-    hH hHs isOpen_thricePuncturedSphereReal
-    (fun ζ hζ ↦ by
-      rw [realChart_zero_add_one_mul]
-      exact positiveEndChart_mem_thricePuncturedSphereReal
-        ((lt_max_of_lt_right two_pos).trans hζ))
-    hn hu (Jq := Jq)
-    (fun s t x hs' ↦ by
-      rw [realChart_zero_add_one_mul]
-      exact hJe s t x ((le_max_left T₀ 2).trans hs'))
-    hJt hfl hE0 hE (b := max T₀ 2 + 1) (lt_add_one _)
-  have hcomp : (u ∘ realChart fun w ↦ 0 + 1 * w) ∘ positiveEndChart q =
-      fun z ↦ u (positiveEndChart q z) :=
-    funext fun z ↦ by simp only [comp_apply, realChart_zero_add_one_mul]
-  rw [hcomp] at hend
-  exact hend
 
 variable [I.Boundaryless] [CompactSpace M]
 
@@ -246,16 +168,18 @@ theorem
         ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
           (fun w ↦ positiveEndHamiltonian H q w.2) v y ≤ E₀ := by
   -- Breaking of Floer half-cylinders for the data `H'_q(t) dt` and `J'_q(t)` of the positive end.
-  obtain ⟨δ, hδ, h1⟩ := exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici
-    hω (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq
-    hJqt hJqp he he_inj
+  obtain ⟨δ, hδ, h1⟩ :=
+    exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_comp_positiveEndChart_of_lt
+      hω hH hHs hJq hJqt hJqp he he_inj
   refine ⟨δ, hδ, fun T₀ D δs δt u J R E₀ hcore hs ht hJe hR hu hfl hE0 hE ↦ ?_⟩
-  -- The readings are half-cylinders of these data beyond `max T₀ 2`.
-  have h (k : ℕ) := floer_and_setIntegral_le_positiveEndChart_pairOfPantsPerturbation_add hω hH
-    (hHs.of_le (by norm_num)) hcore (hs k) (ht k) (hJe k) hJqt (by simp) (hu k) (hfl k) hE0
-    (hE k)
-  exact h1 hR (lt_add_one (max T₀ 2)) (fun k ↦ (h k).1) (fun k ↦ (h k).2.1)
-    (fun k ↦ (h k).2.2.1) (fun k ↦ (h k).2.2.2.1) fun k ↦ (h k).2.2.2.2
+  -- The perturbed data as one-forms on `ℂ`, equal to `H_q(t) dt` beyond the height `2`; beyond
+  -- `max T₀ 2` the structures are `J'_q`, and the end lies in `S`.
+  choose K hK1 hKI hKH using fun k ↦ exists_eq_pairOfPantsPerturbation_add hcore (hs k) (ht k)
+  exact h1 (fun k w x hw ↦ hKH k w x ((le_max_right T₀ 2).trans hw))
+    (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) isOpen_thricePuncturedSphereReal
+    (fun ζ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal
+      ((lt_max_of_lt_right two_pos).trans hζ))
+    hR hu (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hE0 (fun k ↦ by rw [hK1 k, hKI k]; exact hE k)
 
 /-- **The translated ends of pairs of pants with core perturbations converge to a Floer cylinder
 between two orbits.** Under the hypotheses of
@@ -330,15 +254,17 @@ theorem
           TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x) atTop ∧
             ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (x t)) := by
   -- Breaking of Floer half-cylinders for the data `H'_q(t) dt` and `J'_q(t)` of the positive end.
-  obtain ⟨δ, hδ, h1⟩ := exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_Ici
-    hω (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq
-    hJqt hJqp he he_inj hde hnd
+  obtain ⟨δ, hδ, h1⟩ :=
+    exists_pos_forall_exists_mem_periodicSolutions_off_translates_comp_positiveEndChart_of_lt
+      hω hH hHs hJq hJqt hJqp he he_inj hde hnd
   refine ⟨δ, hδ, fun T₀ D δs δt u J R E₀ hcore hs ht hJe hR hu hfl hE0 hE ↦ ?_⟩
-  -- The readings are half-cylinders of these data beyond `max T₀ 2`.
-  have h (k : ℕ) := floer_and_setIntegral_le_positiveEndChart_pairOfPantsPerturbation_add hω hH
-    (hHs.of_le (by norm_num)) hcore (hs k) (ht k) (hJe k) hJqt (by simp) (hu k) (hfl k) hE0
-    (hE k)
-  exact h1 hR (lt_add_one (max T₀ 2)) (fun k ↦ (h k).1) (fun k ↦ (h k).2.1)
-    (fun k ↦ (h k).2.2.1) (fun k ↦ (h k).2.2.2.1) fun k ↦ (h k).2.2.2.2
+  -- The perturbed data as one-forms on `ℂ`, equal to `H_q(t) dt` beyond the height `2`; beyond
+  -- `max T₀ 2` the structures are `J'_q`, and the end lies in `S`.
+  choose K hK1 hKI hKH using fun k ↦ exists_eq_pairOfPantsPerturbation_add hcore (hs k) (ht k)
+  exact h1 (fun k w x hw ↦ hKH k w x ((le_max_right T₀ 2).trans hw))
+    (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) isOpen_thricePuncturedSphereReal
+    (fun ζ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal
+      ((lt_max_of_lt_right two_pos).trans hζ))
+    hR hu (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hE0 (fun k ↦ by rw [hK1 k, hKI k]; exact hE k)
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

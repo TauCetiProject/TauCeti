@@ -34,6 +34,8 @@ symplectic vector space target is its specialization to the constant form
 * `Floer.pairOfPantsPerturbation_add_eq_smul_endAngularForm`: a perturbation supported in the core
   leaves the datum `H_q(t) dt` beyond the height `2` on an end `q` whose longitudinal coordinate is
   at most `1` on the support.
+* `Floer.exists_eq_pairOfPantsPerturbation_add`: the perturbed datum `K + δ` as a one-form on `ℂ`,
+  equal to `H_q(t) dt` beyond the height `2` on such an end.
 * `SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le`: for a
   single perturbation supported in the core, on any manifold target, the curvature allowance of
   the sum is at most `B₀ + B₁ + B_∞` plus the curvature allowance of the core perturbation.
@@ -77,6 +79,28 @@ theorem pairOfPantsPerturbation_add_eq_smul_endAngularForm {M : Type*}
     linarith
   simp only [congrFun (hs _ hwD) x, congrFun (ht _ hwD) x, Pi.zero_apply, zero_smul, add_zero,
     pairOfPantsPerturbation_eq_smul_endAngularForm hw]
+
+/-- **A core-perturbed datum as a one-form.** If `δ = δ_s ds + δ_t dt` vanishes off a set `D` on
+which the signed longitudinal coordinate of the end `q` is at most `1`, then `K + δ` is a one-form
+on `ℂ` whose `ds` and `dt` components are `K_s + δ_s` and `K_t + δ_t` in the real coordinates of
+`S`, and which beyond the height `2` on the end `q` is `H_q(t) dt`. -/
+theorem exists_eq_pairOfPantsPerturbation_add {M : Type*} {H : Puncture → ℝ → M → ℝ}
+    {δs δt : ℝ × ℝ → M → ℝ} {D : Set (ℝ × ℝ)} {q : Puncture}
+    (hcore : ∀ z ∈ D, (positiveEndCoord q z).1 ≤ 1)
+    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) :
+    ∃ K : ℂ → M → ℂ →L[ℝ] ℝ,
+      ((fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1) =
+        fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x) ∧
+      ((fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) =
+        fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I +
+          δt z x) ∧
+      ∀ w x, 2 ≤ q.endSign * (q.endCoord w).re →
+        K w x = H q (q.endCoord w).im x • q.endAngularForm w :=
+  ⟨fun w x ↦ pairOfPantsPerturbation H w x +
+      (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
+        δt (Complex.equivRealProdCLM w) x • Complex.imCLM),
+    by funext z x; simp, by funext z x; simp,
+    fun _ x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm hcore hs ht hw x⟩
 
 end TauCeti.Floer
 
