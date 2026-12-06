@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Unitary
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Morse.ComplexProjectiveSpace
 import TauCeti.Geometry.Manifold.Projectivization.Map
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ComplexProjectiveSpace
@@ -239,16 +240,12 @@ private theorem projectiveMomentFunction_neg_eq (k : Fin (n + 1) → ℝ) :
       (fun q ↦ -unitaryMomentMap n q (unitaryTorusLieMap (Fin (n + 1)) k)) ∘
         (homeomorphProjectivization n).symm := by
   funext p
-  induction p using Projectivization.ind with | h z hz =>
-  rw [Function.comp_apply, homeomorphProjectivization_symm_mk_eq_mk_inv_norm_smul,
-    unitaryMomentMap_mk_unitaryTorusLieMap, projectiveMomentFunction_mk]
-  have hN : 0 < ‖WithLp.toLp 2 z‖ := norm_pos_iff.2 ((WithLp.toLp_eq_zero 2).not.2 hz)
-  have hsq : ‖WithLp.toLp 2 z‖ ^ 2 = ∑ j, ‖z j‖ ^ 2 := EuclideanSpace.norm_sq_eq _
-  simp only [PiLp.smul_apply, norm_smul, norm_inv, Complex.norm_real,
-    Real.norm_eq_abs, abs_norm, Pi.neg_apply, mul_pow, inv_pow]
-  rw [← hsq, Finset.sum_div, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  field_simp
+  obtain ⟨y, rfl⟩ := (homeomorphProjectivization n).surjective.comp (mk_surjective n) p
+  rw [Function.comp_apply, Function.comp_apply, Homeomorph.symm_apply_apply,
+    unitaryMomentMap_mk_unitaryTorusLieMap,
+    ← Function.comp_apply (f := projectiveMomentFunction ℂ _), ← momentFunction_def,
+    momentFunction_mk, ← Finset.sum_neg_distrib]
+  simp only [Pi.neg_apply, neg_mul]
 
 /-- The orbit of a unit vector under the diagonal unitary matrices, a smooth curve in the sphere
 with velocity `diag(i kⱼ) y` at `t = 0`. -/
