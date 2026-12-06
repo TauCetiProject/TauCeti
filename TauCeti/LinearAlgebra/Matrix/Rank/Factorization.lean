@@ -16,12 +16,16 @@ cardinality equals the rank of `M`. The two left factors differ by multiplicatio
 invertible matrix on the intermediate space, and the two right factors differ by the inverse.
 
 The imported matrix rank results provide existence and rank bounds for factorizations;
-this module proves uniqueness of an exact-rank factorization.
+this module proves uniqueness of an exact-rank factorization. It also shows that a matrix of
+rank at most `r` is fixed by a product `U * W` of matrices through `Fin r`, a projection onto a
+space containing its columns.
 
-## Main result
+## Main results
 
 * `Matrix.exists_unit_eq_mul_of_rank_factorization`: two exact-rank factorizations
   differ by a unit on the intermediate space.
+* `Matrix.exists_mul_mul_eq_self_of_rank_le`: a matrix `M` of rank at most `r` satisfies
+  `U * W * M = M` for some `U` with `r` columns and `W` with `r` rows.
 
 ## Provenance
 
@@ -83,5 +87,30 @@ theorem exists_unit_eq_mul_of_rank_factorization {ι : Type*} [Fintype ι] [Deci
   simp [hG'G]
 
 end Uniqueness
+
+section Projection
+
+/-- A matrix `M` of rank at most `r` is fixed by left multiplication by `U * W` for some matrices
+`U` with `r` columns and `W` with `r` rows: `U * W` is a projection, of rank at most `r`, onto a
+space containing the columns of `M`. -/
+theorem exists_mul_mul_eq_self_of_rank_le [Fintype m] (M : Matrix m n 𝕜) {r : ℕ}
+    (h : M.rank ≤ r) :
+    ∃ (U : Matrix m (Fin r) 𝕜) (W : Matrix (Fin r) m 𝕜), U * W * M = M := by
+  classical
+  have := Fintype.ofFinite n
+  let V := LinearMap.range M.mulVecLin
+  obtain ⟨q, hq⟩ := V.exists_isCompl
+  obtain ⟨J, hJ⟩ : ∃ J : V →ₗ[𝕜] Fin r → 𝕜, Function.Injective J :=
+    finrank_le_iff_exists_linearMap.mp (by rwa [finrank_range_mulVecLin, Module.finrank_fin_fun])
+  obtain ⟨G, hG⟩ := J.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hJ)
+  refine ⟨(V.subtype ∘ₗ G).toMatrix', (J ∘ₗ V.projectionOnto q hq).toMatrix',
+    ext_iff_mulVec.mpr fun x ↦ ?_⟩
+  have hx : M *ᵥ x ∈ V := ⟨x, rfl⟩
+  rw [← mulVec_mulVec, ← mulVec_mulVec, LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec,
+    LinearMap.comp_apply, LinearMap.comp_apply,
+    Submodule.projectionOnto_apply_left hq ⟨_, hx⟩, ← LinearMap.comp_apply G, hG,
+    LinearMap.id_apply, Submodule.subtype_apply]
+
+end Projection
 
 end Matrix
