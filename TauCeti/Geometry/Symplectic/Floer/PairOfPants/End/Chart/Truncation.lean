@@ -21,6 +21,8 @@ how far out along an end they reach.
   truncation `S_T`, in real coordinates.
 * `TauCeti.Floer.fst_le_of_positiveEndChart_mem_truncation`: a point of the truncation `S_T`
   read in the positive end chart of an end lies at most `T` out along it.
+* `TauCeti.Floer.preimage_truncation_sub_one_subset`: the truncation `S_{R - 1}` lies in the
+  interior of the truncation `S_R`, in real coordinates.
 -/
 
 public section
@@ -44,5 +46,13 @@ theorem fst_le_of_positiveEndChart_mem_truncation {q : Puncture} {ζ : ℝ × �
     (h : Complex.equivRealProdCLM.symm (positiveEndChart q ζ) ∈ truncation T) : ζ.1 ≤ T := by
   have h' := (mem_truncation.1 h).2.2 q
   rwa [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart] at h'
+
+/-- The truncation `S_{R - 1}` lies in the interior of the truncation `S_R`, in real
+coordinates. -/
+theorem preimage_truncation_sub_one_subset (R : ℝ) :
+    Complex.equivRealProdCLM.symm ⁻¹' truncation (R - 1) ⊆
+      Complex.equivRealProdCLM.symm ⁻¹' interior (truncation R) := fun z hz ↦ by
+  have h := mem_truncation.1 hz
+  exact mem_interior_truncation ⟨h.1, h.2.1⟩ fun r ↦ (h.2.2 r).trans_lt (by linarith)
 
 end TauCeti.Floer

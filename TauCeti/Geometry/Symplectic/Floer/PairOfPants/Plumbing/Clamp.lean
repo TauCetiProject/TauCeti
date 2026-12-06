@@ -26,14 +26,16 @@ truncations, apply instead to `u` composed with a radial clamp about the center 
 
 * **The inner clamp** `TauCeti.Floer.plumbedInnerClamp q L` is the identity outside the circle
   `s_q = L/2 + 1` and pushes the disc inside the circle `s_q = L - 1`, which contains `ψ(1)`, onto
-  that circle. A map `Cⁿ` on `Σ_L`, composed with it, is `Cⁿ` on `S`
+  that circle. It sends `S` into `Σ_L` (`TauCeti.Floer.plumbedInnerClamp_mem_plumbedSphere`). A
+  map `Cⁿ` on `Σ_L`, composed with it, is `Cⁿ` on `S`
   (`TauCeti.Floer.contMDiffOn_comp_plumbedInnerClamp`), and near every point of `S` at height at
   most `L/2` on the end `q` it is the map itself
   (`TauCeti.Floer.comp_plumbedInnerClamp_eventuallyEq`).
 * **The outer clamp** `TauCeti.Floer.plumbedOuterClamp q L` is `ψ` followed by the radial clamp
   which is the identity inside the circle `s_q = L/2 - 1` and pulls the part of the plane outside
-  the circle `s_q = 1`, which contains the other input of `S`, onto that circle. A map `Cⁿ` on
-  `Σ_L`, composed with it, is `Cⁿ` on the inserted pair of pants
+  the circle `s_q = 1`, which contains the other input of `S`, onto that circle. It sends the
+  inserted pair of pants into `Σ_L` (`TauCeti.Floer.plumbedOuterClamp_mem_plumbedSphere`). A map
+  `Cⁿ` on `Σ_L`, composed with it, is `Cⁿ` on the inserted pair of pants
   (`TauCeti.Floer.contMDiffOn_comp_plumbedOuterClamp`), and near every point of the inserted pair
   of pants at height at most `L/2` on its end at `∞` it is the map read through `ψ`
   (`TauCeti.Floer.comp_plumbedOuterClamp_eventuallyEq`).
@@ -56,7 +58,7 @@ noncomputable def plumbedInnerClamp (q : Puncture) (L : ℝ) : ℝ × ℝ → �
   realChart (radialClamp q.endCenter (q.endRadius (L - 1)) (q.endRadius (L / 2 + 1)))
 
 /-- The inner clamp sends the receiving pair of pants into the plumbed four-punctured sphere. -/
-private theorem plumbedInnerClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : ℝ × ℝ}
+theorem plumbedInnerClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : ℝ × ℝ}
     (hz : z ∈ thricePuncturedSphereReal) :
     (Complex.equivRealProdCLM.symm (plumbedInnerClamp q L z) ≠ 0 ∧
       Complex.equivRealProdCLM.symm (plumbedInnerClamp q L z) ≠ 1) ∧
@@ -100,7 +102,7 @@ noncomputable def plumbedOuterClamp (q : Puncture) (L : ℝ) : ℝ × ℝ → �
   realChart (radialClamp q.endCenter (q.endRadius 1) (q.endRadius (L / 2 - 1)) ∘ q.plumbingMap L)
 
 /-- The outer clamp sends the inserted pair of pants into the plumbed four-punctured sphere. -/
-private theorem plumbedOuterClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : ℝ × ℝ}
+theorem plumbedOuterClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : ℝ × ℝ}
     (hz : z ∈ thricePuncturedSphereReal) :
     (Complex.equivRealProdCLM.symm (plumbedOuterClamp q L z) ≠ 0 ∧
       Complex.equivRealProdCLM.symm (plumbedOuterClamp q L z) ≠ 1) ∧
