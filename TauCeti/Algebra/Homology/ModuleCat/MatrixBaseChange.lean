@@ -67,6 +67,8 @@ a field `F`, the base change along the identity of `F` is acyclic exactly when `
 
 ## Main results
 
+* `HomologicalComplex.toMatrix_map_isoApp_d`: the matrices of the differentials of a complex in
+  bases transported along an isomorphism.
 * `HomologicalComplex.toMatrix_matrixBaseChange_d`: the matrices of the differentials of the
   coordinate base change.
 * `HomologicalComplex.toMatrix_matrixBaseChangeMap_f`: the matrices of the components of the
@@ -99,6 +101,21 @@ theorem toMatrix_d_mul_toMatrix_d (i j k : ι) :
     LinearMap.toMatrix (c j) (c k) (C.d j k).hom * LinearMap.toMatrix (c i) (c j) (C.d i j).hom =
       0 := by
   simp [← LinearMap.toMatrix_comp, ← ModuleCat.hom_comp]
+
+/-- Transporting the bases `c i` of a complex `C` along an isomorphism `e : C ≅ D` gives bases of
+`D` in which the differentials of `D` have the matrices of the differentials of `C`. -/
+theorem toMatrix_map_isoApp_d {D : HomologicalComplex (ModuleCat A) s} (e : C ≅ D) (i j : ι) :
+    LinearMap.toMatrix ((c i).map (Hom.isoApp e i).toLinearEquiv)
+        ((c j).map (Hom.isoApp e j).toLinearEquiv) (D.d i j).hom =
+      LinearMap.toMatrix (c i) (c j) (C.d i j).hom := by
+  have h : e.hom.f i ≫ D.d i j ≫ e.inv.f j = C.d i j := by
+    rw [Hom.comm_assoc, ← comp_f, e.hom_inv_id, id_f, Category.comp_id]
+  ext k l
+  -- The coordinates in the transported bases are the coordinates in `c` after `e⁻¹`.
+  rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply, ← h]
+  simp only [Basis.map_repr, Basis.map_apply, LinearEquiv.trans_apply, Iso.toLinearEquiv_symm,
+    Iso.toLinearEquiv_apply, Iso.symm_hom, Hom.isoApp_hom, Hom.isoApp_inv, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
 
 section CommRing
 

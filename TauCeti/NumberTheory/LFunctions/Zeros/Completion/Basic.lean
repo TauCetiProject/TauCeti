@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LFunctions.Data.Basic
 
 import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
 import TauCeti.Analysis.Meromorphic.Order
+import TauCeti.Analysis.Polynomial.Order
 
 /-!
 # Entire completions of meromorphic L-function records
@@ -84,6 +85,15 @@ theorem meromorphicOrderAt_polarPolynomial (s : ℂ) :
       (pow_ne_zero _ (sub_ne_zero.mpr (Ne.symm hps)))
   · intro hs
     simpa [Finsupp.notMem_support_iff.mp hs] using meromorphicOrderAt_const s (1 : ℂ)
+
+/-- The root multiplicity of the polar polynomial at a point is the recorded polar order there. -/
+@[simp]
+theorem rootMultiplicity_polarPolynomial (s : ℂ) :
+    d.polarPolynomial.rootMultiplicity s = d.polarOrder s := by
+  have h := d.meromorphicOrderAt_polarPolynomial s
+  rw [(AnalyticOnNhd.eval_polynomial (𝕜 := ℂ) d.polarPolynomial s trivial).meromorphicOrderAt_eq,
+    Polynomial.analyticOrderAt_eval d.monic_polarPolynomial.ne_zero, ENat.map_natCast] at h
+  exact_mod_cast h
 
 /-- The roots of the polar polynomial are precisely the recorded poles. -/
 @[simp]

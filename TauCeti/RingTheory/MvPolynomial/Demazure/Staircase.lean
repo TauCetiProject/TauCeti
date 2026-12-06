@@ -17,10 +17,17 @@ by the staircase followed by this divided difference retracts onto symmetric pol
 This normalization is the polynomial calculation underlying the nilHecke divided-power
 idempotent.
 
+The longest divided difference is also alternating: renaming the variables by a permutation
+multiplies it by the sign (`TauCeti.demazurePerm_revPerm_rename`), so it kills every polynomial
+fixed by a transposition (`TauCeti.demazurePerm_revPerm_eq_zero_of_rename_swap`), in particular
+every monomial with a repeated exponent.
+
 ## References
 
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
   §2.2, for the longest divided difference and the nilHecke idempotent.
+* I. G. Macdonald, *Notes on Schubert polynomials*, Chapter II, for the antisymmetry of the
+  longest divided difference.
 -/
 
 public section
@@ -249,5 +256,91 @@ theorem isIdempotentElem_mulLeft_staircase_demazurePerm_revPerm (R : Type*) [Com
   have hn := demazurePerm_revPerm_mul_staircase (isSymmetric_demazurePerm_revPerm f)
   rw [mul_comm (demazurePerm R (Fin.revPerm : Equiv.Perm (Fin n)) f)] at hn
   rw [hn]
+
+/-! ### The longest divided difference is alternating -/
+
+section Alternating
+
+variable {R : Type*} [CommRing R] {n : ℕ}
+
+/-- The longest divided difference factors through each adjacent divided difference, applied
+first: `∂_{w₀} = ∂_{w₀ s_r} ∂_r`. -/
+theorem demazurePerm_revPerm_eq_mul (r : Fin (n - 1)) :
+    demazurePerm R (Fin.revPerm : Equiv.Perm (Fin n)) =
+      demazurePerm R (Fin.revPerm * transposition r) *
+        demazureSymmetric R (strand_ne_strandSucc r) := by
+  have hdesc := (isLongest_permCoxeterSystem_revPerm n).isRightDescent r
+  rw [CoxeterSystem.isRightDescent_iff, permCoxeterSystem_simple] at hdesc
+  have hlen : (permCoxeterSystem n).length (transposition r) = 1 := by
+    simpa using (permCoxeterSystem n).length_simple r
+  -- Right multiplication by the descent `s_r` adds its length `1`.
+  have hadd : (permCoxeterSystem n).length (Fin.revPerm : Equiv.Perm (Fin n)) =
+      (permCoxeterSystem n).length (Fin.revPerm * transposition r) +
+        (permCoxeterSystem n).length (transposition r) := by
+    rw [hlen]
+    omega
+  have hmul := demazurePerm_mul R (Fin.revPerm * transposition r) (transposition r)
+  rw [mul_assoc, transposition_eq_swap, Equiv.swap_mul_self, mul_one, ← transposition_eq_swap,
+    ite_eq_left hadd, demazurePerm_transposition] at hmul
+  exact hmul.symm
+
+/-- Renaming the variables by an adjacent transposition negates the longest divided
+difference. -/
+private theorem demazurePerm_revPerm_rename_swap (r : Fin (n - 1)) (f : MvPolynomial (Fin n) R) :
+    demazurePerm R Fin.revPerm (rename (Equiv.swap (strand r) (strandSucc r)) f) =
+      -demazurePerm R Fin.revPerm f := by
+  rw [demazurePerm_revPerm_eq_mul r, mul_apply_eq_comp, mul_apply_eq_comp,
+    demazureSymmetric_apply, demazureSymmetric_apply, demazure_rename_swap, map_neg]
+
+/-- The longest divided difference is alternating: renaming the variables by a permutation `w`
+multiplies it by the sign of `w`. -/
+theorem demazurePerm_revPerm_rename (w : Equiv.Perm (Fin n)) (f : MvPolynomial (Fin n) R) :
+    demazurePerm R Fin.revPerm (rename w f) =
+      Equiv.Perm.sign w • demazurePerm R Fin.revPerm f := by
+  induction w using (permCoxeterSystem n).simple_induction generalizing f with
+  | simple r =>
+    rw [permCoxeterSystem_simple, transposition_eq_swap, demazurePerm_revPerm_rename_swap,
+      Equiv.Perm.sign_swap (strand_ne_strandSucc r), Units.neg_smul, one_smul]
+  | one => simp
+  | mul u v hu hv =>
+    rw [Equiv.Perm.coe_mul, ← rename_rename, hu, hv, Equiv.Perm.sign_mul, mul_smul]
+
+/-- The longest divided difference kills every polynomial fixed by a transposition of two
+variables. -/
+theorem demazurePerm_revPerm_eq_zero_of_rename_swap {i j : Fin n} (hij : i ≠ j)
+    {f : MvPolynomial (Fin n) R} (hf : rename (Equiv.swap i j) f = f) :
+    demazurePerm R Fin.revPerm f = 0 := by
+  have hn : 0 < n - 1 := by
+    have := Fin.val_ne_of_ne hij
+    omega
+  let r : Fin (n - 1) := ⟨0, hn⟩
+  -- Conjugating `i, j` to adjacent positions, the renamed polynomial is killed by `∂_r`.
+  obtain ⟨σ, hσ⟩ := isConj_iff.1 (Equiv.Perm.isConj_swap hij (strand_ne_strandSucc r))
+  have hconj : Equiv.swap (strand r) (strandSucc r) * σ = σ * Equiv.swap i j := by
+    rw [← hσ, inv_mul_cancel_right]
+  have hfix : rename (Equiv.swap (strand r) (strandSucc r)) (rename σ f) = rename σ f := by
+    rw [rename_rename, ← Equiv.Perm.coe_mul, hconj, Equiv.Perm.coe_mul, ← rename_rename, hf]
+  have hzero : demazurePerm R Fin.revPerm (rename σ f) = 0 := by
+    rw [demazurePerm_revPerm_eq_mul r, mul_apply_eq_comp, demazureSymmetric_apply,
+      (demazure_eq_zero_iff _).2 hfix, map_zero]
+  rwa [demazurePerm_revPerm_rename, smul_eq_zero_iff_eq] at hzero
+
+/-- The longest divided difference kills every monomial with a repeated exponent. -/
+theorem demazurePerm_revPerm_prod_X_pow_eq_zero {e : Fin n → ℕ}
+    (he : ¬Function.Injective e) :
+    demazurePerm R Fin.revPerm (∏ i, (X i : MvPolynomial (Fin n) R) ^ e i) = 0 := by
+  obtain ⟨i, j, hij, hne⟩ : ∃ i j, e i = e j ∧ i ≠ j := by
+    simpa [Function.Injective] using he
+  refine demazurePerm_revPerm_eq_zero_of_rename_swap hne ?_
+  simp only [map_prod, map_pow, rename_X]
+  refine Fintype.prod_equiv (Equiv.swap i j) _ _ fun k ↦ ?_
+  congr 1
+  rw [Equiv.swap_apply_def]
+  split_ifs with h₁ h₂
+  · rw [h₁, hij]
+  · rw [h₂, hij]
+  · rfl
+
+end Alternating
 
 end TauCeti

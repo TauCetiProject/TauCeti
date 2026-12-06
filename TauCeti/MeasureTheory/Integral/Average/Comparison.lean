@@ -27,6 +27,11 @@ The average of a nonnegative function integrable on `t` over a subset `s ⊆ t` 
 `μ t / μ s` times its average over `t` (`TauCeti.setAverage_le_div_mul_setAverage_of_subset`), the
 real-valued form of `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset`.
 
+A function `g` bounded below by `t ≥ 0` almost everywhere on a set `s` of positive finite measure,
+with `g ^ p` integrable on `s`, has `p`-th power mean at least `t`:
+`t ≤ (⨍_s g ^ p) ^ (1 / p)` for every `p > 0` (`TauCeti.le_setAverage_rpow_rpow_inv_of_ae_le`).
+This is the inequality `ess inf_s g ≤ (⨍_s g ^ p) ^ (1 / p)` stated without an essential infimum.
+
 An integral bound `∫_s f ≤ a ∫_t g` between sets with `μ t = k μ s`, `k > 0`, gives
 `⨍_s f ≤ a k ⨍_t g` (`TauCeti.setAverage_le_mul_mul_setAverage_of_setIntegral_le`).
 
@@ -90,6 +95,22 @@ theorem setAverage_le_div_mul_setAverage_of_subset {X : Type*} [MeasurableSpace 
           (inv_nonneg.2 measureReal_nonneg)
     _ = μ.real t / μ.real s * ((μ.real t)⁻¹ * ∫ x in t, g x ∂μ) := by
         field_simp
+
+/-- **A lower bound for a power mean.** If `0 ≤ t ≤ g` almost everywhere on a set `s` of positive
+finite measure and `g ^ p` is integrable on `s` for some `p > 0`, then
+`t ≤ (⨍_s g ^ p) ^ (1 / p)`. -/
+theorem le_setAverage_rpow_rpow_inv_of_ae_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {s : Set X} {g : X → ℝ} {t p : ℝ} (hp : 0 < p) (hs₀ : μ s ≠ 0) (hs : μ s ≠ ∞)
+    (hg : IntegrableOn (fun x => g x ^ p) s μ) (ht : 0 ≤ t) (h : ∀ᵐ x ∂μ.restrict s, t ≤ g x) :
+    t ≤ (⨍ x in s, g x ^ p ∂μ) ^ p⁻¹ := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
+  have hmean : t ^ p ≤ ⨍ x in s, g x ^ p ∂μ :=
+    calc t ^ p = ⨍ _ in s, t ^ p ∂μ := (setAverage_const hs₀ hs _).symm
+      _ ≤ ⨍ x in s, g x ^ p ∂μ := average_mono_ae (integrable_const _) hg
+          (h.mono fun x hx => Real.rpow_le_rpow ht hx hp.le)
+  calc t = (t ^ p) ^ p⁻¹ := (Real.rpow_rpow_inv ht hp.ne').symm
+    _ ≤ (⨍ x in s, g x ^ p ∂μ) ^ p⁻¹ :=
+        Real.rpow_le_rpow (Real.rpow_nonneg ht p) hmean (inv_nonneg.2 hp.le)
 
 /-- **Averages from an integral bound.** If `∫_s f ≤ a ∫_t g` and `μ t = k μ s` with `k > 0` and
 `μ s > 0` (in real measure), then `⨍_s f ≤ a k ⨍_t g`. This turns integral estimates between

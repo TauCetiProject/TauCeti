@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import Mathlib.Topology.Homeomorph.Defs
 public import TauCeti.Geometry.Symplectic.StripShear
+import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -18,6 +21,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.UniformSpace.HeineCantor
+import Mathlib.Topology.UnitInterval
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
@@ -388,13 +392,12 @@ theorem stripTwistChain_orbit_two_mul_self (hK : 0 < K) {z : ℕ → ℝ × ℝ}
     z (2 * K) = φ 1 ((φ 0).symm (z 0)) := by
   rw [stripTwistChain_orbit_two_mul hz K le_rfl, div_self (by exact_mod_cast hK.ne')]
 
-/-- The times `t_j = j / K` and `t_(j+1) = (j + 1) / K` of a factor of the twist chain of
-index `2 j < 2 K` lie in `[0, 1]`. -/
-private theorem div_mem_Icc_of_two_mul_lt {j : ℕ} (hj : 2 * j < 2 * K) :
-    (j : ℝ) / K ∈ Icc (0 : ℝ) 1 ∧ ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 := by
-  have hK : (0 : ℝ) < K := by exact_mod_cast (show 0 < K by omega)
-  have hjK : (j : ℝ) + 1 ≤ K := by exact_mod_cast (show j + 1 ≤ K by omega)
-  exact ⟨⟨by positivity, (div_le_one hK).2 (by linarith)⟩, ⟨by positivity, (div_le_one hK).2 hjK⟩⟩
+/-- For `j < K`, the times `t_j = j / K` and `t_(j+1) = (j + 1) / K` of the factors `2 j` and
+`2 j + 1` of the twist chain lie in `[0, 1]`. -/
+private theorem div_mem_Icc_and_add_one_div_mem_Icc_of_lt {j : ℕ} (hj : j < K) :
+    (j : ℝ) / K ∈ Icc (0 : ℝ) 1 ∧ ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 :=
+  ⟨unitInterval.div_mem (by positivity) (by positivity) (by exact_mod_cast hj.le),
+    unitInterval.div_mem (by positivity) (by positivity) (by exact_mod_cast hj)⟩
 
 /-- **The factors of the twist chain preserve each boundary line** `y = 0` and `y = 1` of the strip,
 when every `φ_t`, `t ∈ [0, 1]`, maps each of them onto itself. -/
@@ -403,13 +406,33 @@ theorem stripTwistChain_apply_snd
     {k : ℕ} (hk : k < 2 * K) {y : ℝ} (hy : y ∈ ({0, 1} : Set ℝ)) (x : ℝ) :
     (stripTwistChain φ c K k (x, y)).2 = y := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hk
+  · obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
     rw [stripTwistChain_two_mul]
     have hp : (φ (j / K)).symm (x, y) ∈ {p : ℝ × ℝ | p.2 = y} := by
       rw [← mem_preimage, Homeomorph.preimage_symm, hline _ hs y hy, mem_ofPred_eq]
     have hq := (hline _ ht y hy).subset (mem_image_of_mem _ hp)
     simpa [stripShear_symm_apply] using hq
   · simp [stripTwistChain_two_mul_add_one, stripShear_apply]
+
+/-- The factors of the twist chain of a path of `Cⁿ` diffeomorphisms of the plane are `Cⁿ`. -/
+theorem contDiff_stripTwistChain {n : WithTop ℕ∞}
+    (hφ : ∀ t ∈ Icc (0 : ℝ) 1, ContDiff ℝ n (φ t))
+    (hφs : ∀ t ∈ Icc (0 : ℝ) 1, ContDiff ℝ n (φ t).symm) {k : ℕ} (hk : k < 2 * K) :
+    ContDiff ℝ n (stripTwistChain φ c K k) := by
+  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
+  · obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
+    rw [stripTwistChain_two_mul]
+    exact (stripShear c).symm.contDiff.comp ((hφ _ ht).comp (hφs _ hs))
+  · rw [stripTwistChain_two_mul_add_one]
+    exact (stripShear c).contDiff
+
+/-- The factors of the twist chain of a path of homeomorphisms of the plane are injective. -/
+theorem stripTwistChain_injective (k : ℕ) : Function.Injective (stripTwistChain φ c K k) := by
+  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
+  · rw [stripTwistChain_two_mul]
+    exact (stripShear c).symm.injective.comp ((φ _).injective.comp (φ _).symm.injective)
+  · rw [stripTwistChain_two_mul_add_one]
+    exact (stripShear c).injective
 
 section Boundary
 
@@ -426,7 +449,7 @@ private theorem symm_mem_strip {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) {p : ℝ �
 theorem stripTwistChain_mem_strip {k : ℕ} (hk : k < 2 * K) {p : ℝ × ℝ}
     (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) : stripTwistChain φ c K k p ∈ univ ×ˢ Icc (0 : ℝ) 1 := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hk
+  · obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
     rw [stripTwistChain_two_mul]
     have hq := (hS _ ht).subset (mem_image_of_mem _ (symm_mem_strip hS hs hp))
     exact ⟨mem_univ _, by simpa [stripShear_symm_apply] using hq.2⟩
@@ -440,7 +463,7 @@ theorem stripTwistChain_add_fst
     {k : ℕ} (hk : k < 2 * K) {p : ℝ × ℝ} (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) :
     stripTwistChain φ c K k (p + (1, 0)) = stripTwistChain φ c K k p + (1, 0) := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hk
+  · obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
     have hq := symm_mem_strip hS hs hp
     have hsymm : (φ (j / K)).symm (p + (1, 0)) = (φ (j / K)).symm p + (1, 0) := by
       rw [Homeomorph.symm_apply_eq, hadd _ hs _ hq, Homeomorph.apply_symm_apply]
@@ -449,6 +472,23 @@ theorem stripTwistChain_add_fst
   · simp only [stripTwistChain_two_mul_add_one, stripShear_add_fst]
 
 end Boundary
+
+/-- **The factors of the twist chain commute with the deck translation** on the whole plane, when
+every `φ_t`, `t ∈ [0, 1]`, does. This is the whole-plane counterpart of
+`TauCeti.stripTwistChain_add_fst`. -/
+theorem stripTwistChain_add_fst_of_forall
+    (hadd : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p : ℝ × ℝ, φ t (p + (1, 0)) = φ t p + (1, 0)) {k : ℕ}
+    (hk : k < 2 * K) (p : ℝ × ℝ) :
+    stripTwistChain φ c K k (p + (1, 0)) = stripTwistChain φ c K k p + (1, 0) := by
+  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
+  · obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
+    -- `φ_(t_j)⁻¹` commutes with the deck translation since `φ_(t_j)` does.
+    have hsymm : (φ (j / K)).symm (p + (1, 0)) = (φ (j / K)).symm p + (1, 0) :=
+      (show Function.Semiconj (φ (j / K)) (· + (1, 0)) (· + (1, 0)) from hadd _ hs).inverse_left
+        (φ _).left_inv (φ _).right_inv p
+    simp only [stripTwistChain_two_mul, Function.comp_apply, hsymm, hadd _ ht, stripShear_symm,
+      stripShear_add_fst]
+  · simp only [stripTwistChain_two_mul_add_one, stripShear_add_fst]
 
 /-! ### Area and twist signs of the factors -/
 
@@ -478,7 +518,7 @@ private theorem det_fderiv_stripTwistChain_two_mul
     (hdet : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (φ t) p).det = 1)
     {j : ℕ} (hj : 2 * j < 2 * K) {q : ℝ × ℝ} (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) :
     (fderiv ℝ (stripTwistChain φ c K (2 * j)) q).det = 1 := by
-  obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hj
+  obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
   have hp := symm_mem_strip hS hs hq
   rw [stripTwistChain_two_mul, det_fderiv_stripShear_symm_comp,
     (hasFDerivAt_comp_symm hS (fun t ht p hp ↦ by simp [hdet t ht p hp]) hs ht hq).fderiv]
@@ -530,7 +570,7 @@ theorem exists_pos_forall_strictMono_stripTwistChain
         DifferentiableAt ℝ (stripTwistChain φ c K (2 * j)) q ∧
           0 < (fderiv ℝ (stripTwistChain φ c K (2 * j)) q (1, 0)).1 ∧
           (fderiv ℝ (stripTwistChain φ c K (2 * j)) q (0, 1)).1 < 0 := by
-      obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hk
+      obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
       have hH := (hasFDerivAt_comp_symm hS hdet hs ht hq).differentiableAt
       have hp := symm_mem_strip hS hs hq
       have := htwist j (by omega) _ hp.2 _ (by rwa [Homeomorph.apply_symm_apply])
@@ -539,17 +579,12 @@ theorem exists_pos_forall_strictMono_stripTwistChain
       rw [stripTwistChain_two_mul]
       exact ⟨(stripShear c).symm.differentiableAt.comp q hH, this⟩
     refine ⟨fun t ht ↦ strictMono_of_deriv_pos fun x ↦ ?_,
-      fun _ x ↦ strictAntiOn_of_deriv_neg (convex_Icc 0 1) (fun t ht ↦ ?_) fun t ht ↦ ?_,
+      fun _ x ↦ strictAntiOn_fst_slice_of_neg ordConnected_Icc fun t ht ↦
+        (hsign (x, t) ⟨mem_univ _, ht⟩).2.2,
       fun h ↦ absurd h (Nat.not_odd_iff_even.2 (even_two_mul j))⟩
-    · obtain ⟨hd, hpos, -⟩ := hsign (x, t) ⟨mem_univ _, ht⟩
-      rw [(hasDerivAt_fst_slice_left hd).deriv]
-      exact hpos
-    · exact ((ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t
-        (hasDerivAt_slice_right (hsign (x, t) ⟨mem_univ _, ht⟩).1)).continuousAt
-        |>.continuousWithinAt
-    · obtain ⟨hd, -, hneg⟩ := hsign (x, t) ⟨mem_univ _, interior_subset ht⟩
-      exact ((ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t
-        (hasDerivAt_slice_right hd)).deriv ▸ hneg
+    obtain ⟨hd, hpos, -⟩ := hsign (x, t) ⟨mem_univ _, ht⟩
+    rw [(hasDerivAt_fst_slice_left hd).deriv]
+    exact hpos
   · simp only [stripTwistChain_two_mul_add_one, stripShear_apply]
     refine ⟨fun t _ x y hxy ↦ by simpa using hxy,
       fun h ↦ absurd h (Nat.not_even_iff_odd.2 (odd_two_mul_add_one j)),

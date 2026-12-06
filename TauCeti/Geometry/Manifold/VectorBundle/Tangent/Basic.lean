@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
-import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
@@ -130,7 +130,9 @@ so its tangent coordinate changes are those of the summands.
   `TauCeti.Manifold.contMDiffAt_restrictOpenTangentSpaceBilinear`: restriction preserves `C^n`
   regularity.
 * `TauCeti.Manifold.tangentSpaceProdEquiv`: the canonical continuous linear equivalence between
-  the tangent space of a product and the product of the tangent spaces.
+  the tangent space of a product and the product of the tangent spaces, and
+  `TauCeti.Manifold.mk_tangentSpaceProdEquiv_symm`: a point of the tangent bundle of a product is
+  the image of the pair of its components under Mathlib's `equivTangentBundleProd`.
 * `TauCeti.Manifold.mfderiv_prodMap_apply`: differentials of product maps act componentwise
   under this equivalence.
 * `TauCeti.Manifold.isInvertible_mfderiv_prodMap`: the differential of a product map is invertible
@@ -1195,6 +1197,17 @@ of the tangent spaces is the identity on vectors. -/
 theorem tangentSpaceProdEquiv_symm_apply (p : M × N)
     (v : TangentSpace I p.1 × TangentSpace J p.2) :
     (tangentSpaceProdEquiv (I := I) (J := J) p).symm v = v := by
+  exact (rfl)
+
+/-- The point of the tangent bundle of a product with base point `p` and vector `(a, b)` is the
+image under Mathlib's `equivTangentBundleProd` of the pair `(⟨p.1, a⟩, ⟨p.2, b⟩)` of points of
+the tangent bundles of the factors. -/
+theorem mk_tangentSpaceProdEquiv_symm (p : M × N) (a : TangentSpace I p.1)
+    (b : TangentSpace J p.2) :
+    (⟨p, (tangentSpaceProdEquiv p).symm (a, b)⟩ : TangentBundle (I.prod J) (M × N)) =
+      (equivTangentBundleProd I M J N).symm (⟨p.1, a⟩, ⟨p.2, b⟩) := by
+  -- Both sides are `⟨(p.1, p.2), (a, b)⟩` once `equivTangentBundleProd` is unfolded; its `simps`
+  -- lemmas only describe the two fields separately.
   exact (rfl)
 
 /-- The differential of a product map acts componentwise under the canonical
