@@ -172,7 +172,7 @@ theorem openSubgroup : IsDemushkin p U.toSubgroup := by
       (DiscreteCoind.toInternalHom_bijective U.toSubgroup (ZMod p) (ZMod p) U.isOpen)).2 c
     -- `α₁` pairs the class of `a` with `c` to the corestriction of `x ⌣ y`, where `y` is the class
     -- of the Shapiro image of `F`; so `x ⌣ y ≠ 0`
-    refine ⟨(cohomFpAddEquivH1 p U.toSubgroup htrivU).symm (H1InternalHomZModEquiv htrivU
+    refine ⟨(cohomFpAddEquivH1 p U.toSubgroup htrivU).symm ((H1InternalHomZModEquiv htrivU)
       (explicitShapiro1 G U.toSubgroup _ hUc F)), fun h0 ↦ hc ?_⟩
     rw [cupFp_eq_zero_iff p U.toSubgroup htrivU, AddEquiv.apply_symm_apply, ← hx] at h0
     rw [dualityMap1_eq_neg_explicitDualityPairing11,
