@@ -27,6 +27,11 @@ The underlying bilinear module is its bilinear orthogonal quotient.
   orthogonal quotients along equal subgroups.
 * `TauCeti.FiniteQuadraticModule.Isometry.orthogonalQuotientEquiv`: transport of an orthogonal
   quotient along an isometry carrying one isotropic subgroup onto another.
+
+## References
+
+* V. V. Nikulin, *Integral symmetric bilinear forms and some of their applications*, §1.4,
+  Proposition 1.4.1.
 -/
 
 public section
