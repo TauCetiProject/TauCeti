@@ -80,17 +80,13 @@ variable {a τ : ℝ}
 
 lemma hasDerivAt_time (ha : a ≠ 0) (τ : ℝ) : HasDerivAt (time a) (Real.cosh (a * τ)) τ := by
   have h := (HasDerivAt.sinh ((hasDerivAt_id τ).const_mul a)).div_const a
-  convert h using 1
-  simp only [id]
-  field_simp
-  rfl
+  simp only [id, mul_one, mul_div_assoc, div_self ha] at h
+  exact h
 
 lemma hasDerivAt_space (ha : a ≠ 0) (τ : ℝ) : HasDerivAt (space a) (Real.sinh (a * τ)) τ := by
   have h := (HasDerivAt.cosh ((hasDerivAt_id τ).const_mul a)).div_const a
-  convert h using 1
-  simp only [id]
-  field_simp
-  rfl
+  simp only [id, mul_one, mul_div_assoc, div_self ha] at h
+  exact h
 
 /-- **The worldline lies on the hyperbola** `x² - t² = 1 / a²`. -/
 lemma sq_sub_sq (τ : ℝ) : space a τ ^ 2 - time a τ ^ 2 = 1 / a ^ 2 := by
