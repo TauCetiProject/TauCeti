@@ -108,6 +108,15 @@ namespace IsLieGroupoid
 
 variable {p : X → C} (hp : ContMDiff K I ∞ p)
 
+omit [FiniteDimensional ℝ EX] [K.Boundaryless] [IsManifold K ∞ X] in
+/-- The source map, a submersion, is transverse to every map `p : X → C`; this is the
+transversality behind the manifold structure on the action domain. -/
+theorem transverse_source_anchor (q : Quiver.Total C × X) :
+    (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) q.1).range ⊔
+      (((tangentSpaceCast I (p q.2) q.1.left).toContinuousLinearMap).comp
+        (mfderiv K I p q.2)).range = ⊤ :=
+  transverse_of_isSubmersion_left (by simp) (isSubmersion_source (I := I) (J := J) (C := C)) q
+
 /-- The smooth manifold atlas on the **action domain** `Γ ×_{s, p} X`, the pairs `(g, x)` of an
 arrow and a point over its source, constructed as the transverse fibre product of the source map,
 a submersion, and the smooth map `p`. -/
@@ -116,8 +125,7 @@ def actionDomainChartedSpace :
     ChartedSpace (Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ)
       {q : Quiver.Total C × X // q.1.left = p q.2} :=
   transverseFiberProductChartedSpace (n := ∞) (by simp) (contMDiff_source I J C) hp
-    (fun q _ ↦ transverse_of_isSubmersion_left (by simp)
-      (isSubmersion_source (I := I) (J := J) (C := C)) q)
+    (fun q _ ↦ transverse_source_anchor I J q)
 
 /-- The action domain is a smooth manifold of dimension `dim Γ + dim X - dim M`. -/
 theorem isManifold_actionDomain :
@@ -125,8 +133,7 @@ theorem isManifold_actionDomain :
     IsManifold 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) ∞
       {q : Quiver.Total C × X // q.1.left = p q.2} :=
   isManifold_transverseFiberProduct (n := ∞) (by simp) (contMDiff_source I J C) hp
-    (fun q _ ↦ transverse_of_isSubmersion_left (by simp)
-      (isSubmersion_source (I := I) (J := J) (C := C)) q)
+    (fun q _ ↦ transverse_source_anchor I J q)
 
 /-- The inclusion of the action domain into `Γ × X` is a smooth embedding. -/
 theorem isSmoothEmbedding_coe_actionDomain :
@@ -135,8 +142,7 @@ theorem isSmoothEmbedding_coe_actionDomain :
       (J.prod K) ∞ (Subtype.val : {q : Quiver.Total C × X // q.1.left = p q.2} →
         Quiver.Total C × X) :=
   isSmoothEmbedding_coe_transverseFiberProduct (n := ∞) (by simp) (contMDiff_source I J C) hp
-    (fun q _ ↦ transverse_of_isSubmersion_left (by simp)
-      (isSubmersion_source (I := I) (J := J) (C := C)) q)
+    (fun q _ ↦ transverse_source_anchor I J q)
 
 /-- The projection from the action domain to `X` is a smooth submersion, since the source map is
 one. -/
@@ -145,8 +151,7 @@ theorem isSubmersion_snd_actionDomain :
     Manifold.IsSubmersion 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) K ∞
       (fun q : {q : Quiver.Total C × X // q.1.left = p q.2} ↦ q.val.2) :=
   isSubmersion_snd_transverseFiberProduct (n := ∞) (by simp) (contMDiff_source I J C) hp
-    (fun q _ ↦ transverse_of_isSubmersion_left (by simp)
-      (isSubmersion_source (I := I) (J := J) (C := C)) q)
+    (fun q _ ↦ transverse_source_anchor I J q)
     (isSubmersion_source (I := I) (J := J) (C := C))
 
 /-- The projection from the action domain to the arrows is a smooth submersion when the anchor
@@ -156,8 +161,7 @@ theorem isSubmersion_fst_actionDomain (hps : Manifold.IsSubmersion K I ∞ p) :
     Manifold.IsSubmersion 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) J ∞
       (fun q : {q : Quiver.Total C × X // q.1.left = p q.2} ↦ q.val.1) :=
   isSubmersion_fst_transverseFiberProduct (n := ∞) (by simp) (contMDiff_source I J C) hp
-    (fun q _ ↦ transverse_of_isSubmersion_left (by simp)
-      (isSubmersion_source (I := I) (J := J) (C := C)) q) hps
+    (fun q _ ↦ transverse_source_anchor I J q) hps
 
 /-- **The universal property of the action domain, on a set.** A map into the action domain is
 `C^n` on a set, for `n ≤ ∞`, exactly when its arrow and its point are `C^n` functions of the
