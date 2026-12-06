@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 
@@ -30,8 +31,8 @@ The translate `vₖ` solves the cylindrical Floer equation on the half-cylinder 
 translation invariance of the data
 (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_add_right`), and its energy
 over the half-strip `[b - Rₖ, ∞) × [0, 1)` is that of `uₖ` over `[b, ∞) × [0, 1)`
-(`TauCeti.SmoothTwoForm.floerEnergyDensity_cylindrical_comp_add_right`, as Lebesgue measure is
-invariant under translations). The half-cylinders `s ≥ b - Rₖ` exhaust the cylinder, so
+(`TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_cylindrical_comp_add_right`, as Lebesgue
+measure is invariant under translations). The half-cylinders `s ≥ b - Rₖ` exhaust the cylinder, so
 compactness, `C¹` convergence and energy accounting for Floer solutions on such half-cylinders
 (`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_of_ends_Ici`)
 give the limit and bound its energy, and the limit orbit theorems for Floer cylinders
@@ -95,26 +96,21 @@ private theorem floer_and_integrableOn_and_setIntegral_le_comp_add {u : ℝ × �
         (Ici (b - R) ×ˢ Ico 0 1) ∧
       ∫ z in Ici (b - R) ×ˢ Ico 0 1,
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (R, 0))) z ≤ E₀ := by
-  -- The translation by `(R, 0)` preserves Lebesgue measure and carries the half-strip
-  -- `[b - R, ∞) × [0, 1)` onto `[b, ∞) × [0, 1)`.
-  have hmp : MeasurePreserving (· + ((R, 0) : ℝ × ℝ)) volume volume :=
-    (measurePreserving_add_right volume R).prod (measurePreserving_add_right volume 0)
+  -- The translation by `(R, 0)` carries the half-strip `[b - R, ∞) × [0, 1)` onto
+  -- `[b, ∞) × [0, 1)`.
   have hpre : (· + ((R, 0) : ℝ × ℝ)) ⁻¹' (Ici b ×ˢ Ico 0 1) = Ici (b - R) ×ˢ Ico 0 1 := by
     ext ⟨s, t⟩
     simp
-  have hρ : (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) fun w ↦ u (w + (R, 0))) =
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u ∘ (· + ((R, 0) : ℝ × ℝ)) :=
-    funext (ω.floerEnergyDensity_cylindrical_comp_add_right H u R)
   refine ⟨fun z hz ↦ ?_, ?_, ?_⟩
   · -- The data take the same value at `z` and at `z + (R, 0)`.
     have ht : (z + ((R, 0) : ℝ × ℝ)).2 = z.2 := by simp
     have h := hfl (z + (R, 0)) (by simp only [Prod.fst_add]; linarith)
     rw [ht] at h
     exact SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_add_right ω rfl (by simp) h
-  · rw [hρ, ← hpre]
-    exact (hmp.integrableOn_comp_preimage (measurableEmbedding_addRight _)).2 hint
-  · rw [hρ, ← hpre]
-    exact (hmp.setIntegral_preimage_emb (measurableEmbedding_addRight _) _ _).trans_le hE
+  · rw [← hpre]
+    exact (ω.integrableOn_floerEnergyDensity_cylindrical_comp_add_right_iff H u R _).2 hint
+  · rw [← hpre]
+    exact (ω.setIntegral_floerEnergyDensity_cylindrical_comp_add_right H u R _).trans_le hE
 
 /-- **The translates of Floer half-cylinders in a closed manifold converge in `C¹` to a Floer
 cylinder of finite energy.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold
