@@ -461,7 +461,7 @@ theorem mapExactFunctor_kummerClass_whiskeringLeft {C' : Type*} [Category* C']
     simp [eqToHom_map]
   simp only [kummerClass_def, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
     Ext.mapExactFunctor_extClass]
-  rw [← h₁, ← Ext.comp_assoc _ _ _ (add_zero 1) (zero_add 0) (add_zero 1), hnat,
+  rw [← h₁, ← Ext.comp_assoc_of_second_deg_zero, hnat,
     Ext.comp_assoc_of_first_deg_zero, ← Ext.comp_assoc_of_first_deg_zero, h₃]
   -- `G'.tateFunctor` is definitionally `W.obj G.tateFunctor` (`tateFunctor_whiskerLeft`).
   rfl

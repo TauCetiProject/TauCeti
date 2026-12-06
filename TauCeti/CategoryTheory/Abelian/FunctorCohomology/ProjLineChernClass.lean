@@ -78,16 +78,33 @@ private noncomputable def cocycleComponent (g : C ⥤ CommRingCat.{w}) {c d : C}
     ((g ⋙ projLine) ⋙ AddCommGrpCat.free).obj c ⟶ (g ⋙ CommRingCat.additiveUnits).obj d :=
   AddCommGrpCat.freeDesc fun q ↦ (Additive.ofMul (rowUnit (g.map f) q) : Additive (g.obj d)ˣ)
 
-private theorem cocycleComponent_freeMk (g : C ⥤ CommRingCat.{w}) {c d : C} (f : c ⟶ d)
-    (q : projLine.obj (g.obj c)) :
-    cocycleComponent g f (AddCommGrpCat.freeMk q) =
-      (Additive.ofMul (rowUnit (g.map f) q) : CommRingCat.additiveUnits.obj (g.obj d)) :=
-  AddCommGrpCat.freeDesc_apply _ q
-
 private theorem additiveUnits_map_ofMul {R S : CommRingCat.{w}} (φ : R ⟶ S) (u : Rˣ) :
     (CommRingCat.additiveUnits.map φ) (Additive.ofMul u : CommRingCat.additiveUnits.obj R) =
-      (Additive.ofMul (Units.map φ.hom.toMonoidHom u) : CommRingCat.additiveUnits.obj S) :=
+      (Additive.ofMul (Units.map φ.hom u) : CommRingCat.additiveUnits.obj S) :=
   Additive.toMul.injective (CommRingCat.additiveUnits_map_apply φ (Additive.ofMul u))
+
+private theorem freeDesc_ofMul_apply {R : CommRingCat.{w}} {α : Type w} (u : α → Rˣ) (a : α) :
+    (AddCommGrpCat.freeDesc (A := CommRingCat.additiveUnits.obj R)
+        fun x ↦ (Additive.ofMul (u x) : Additive Rˣ)) (AddCommGrpCat.freeMk a) =
+      (Additive.ofMul (u a) : CommRingCat.additiveUnits.obj R) :=
+  AddCommGrpCat.freeDesc_apply _ a
+
+private theorem freeDesc_comp_additiveUnits_map {R S : CommRingCat.{w}} {α : Type w}
+    (φ : R ⟶ S) (u : α → Rˣ) (a : α) :
+    ((AddCommGrpCat.freeDesc (A := CommRingCat.additiveUnits.obj R)
+        fun x ↦ (Additive.ofMul (u x) : Additive Rˣ)) ≫ CommRingCat.additiveUnits.map φ)
+      (AddCommGrpCat.freeMk a) =
+      (Additive.ofMul (Units.map φ.hom (u a)) : CommRingCat.additiveUnits.obj S) := by
+  rw [ConcreteCategory.comp_apply, freeDesc_ofMul_apply, additiveUnits_map_ofMul]
+
+private theorem free_map_comp_freeDesc {R : CommRingCat.{w}} {α β : Type w}
+    (f : α ⟶ β) (u : β → Rˣ) (a : α) :
+    (AddCommGrpCat.free.map f ≫
+        AddCommGrpCat.freeDesc (A := CommRingCat.additiveUnits.obj R)
+          fun x ↦ (Additive.ofMul (u x) : Additive Rˣ))
+      (AddCommGrpCat.freeMk a) =
+      (Additive.ofMul (u (f a)) : CommRingCat.additiveUnits.obj R) := by
+  rw [ConcreteCategory.comp_apply, AddCommGrpCat.free_map_apply, freeDesc_ofMul_apply]
 
 /-- The 1-cocycle of `𝒪(1)` along `g : C ⥤ CommRingCat.{w}`: on a morphism `f : c ⟶ d`, it sends a
 generator `q : projLine.obj (g.obj c)` to its row-transition unit `rowUnit (g.map f) q` written
@@ -96,13 +113,12 @@ noncomputable def cocycle (g : C ⥤ CommRingCat.{w}) :
     FunctorCocycle ((g ⋙ projLine) ⋙ AddCommGrpCat.free) (g ⋙ CommRingCat.additiveUnits) where
   component f := cocycleComponent g f
   cocycle_comp {c d e} f h := AddCommGrpCat.free_hom_ext fun q ↦ by
-    rw [AddCommGrpCat.hom_add_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-      Functor.comp_map (g ⋙ projLine) AddCommGrpCat.free, Functor.comp_map g projLine,
-      Functor.comp_map g CommRingCat.additiveUnits, AddCommGrpCat.free_map_apply,
-      cocycleComponent_freeMk, cocycleComponent_freeMk, cocycleComponent_freeMk,
-      additiveUnits_map_ofMul]
-    exact (congrArg Additive.ofMul (by rw [g.map_comp, rowUnit_comp]; rfl)).trans
-      (ofMul_mul (α := (g.obj e)ˣ) _ _)
+    rw [AddCommGrpCat.hom_add_apply, Functor.comp_map g CommRingCat.additiveUnits,
+      Functor.comp_map (g ⋙ projLine) AddCommGrpCat.free, Functor.comp_map g projLine]
+    dsimp only [cocycleComponent]
+    rw [freeDesc_ofMul_apply, freeDesc_comp_additiveUnits_map, free_map_comp_freeDesc,
+      g.map_comp, rowUnit_comp]
+    exact ofMul_mul (α := (g.obj e)ˣ) _ _
 
 /-- On a generator `q`, the component of `projLine.cocycle g` at `f` is `rowUnit (g.map f) q`. -/
 @[simp]
@@ -193,19 +209,13 @@ theorem mk₀_comp_cocycle_extClass_eq_zero_of_mul_rowUnit (g : C ⥤ CommRingCa
       (cocycle g).extClass (zero_add 1) = 0 := by
   let uHom (c : C) : (Y ⋙ AddCommGrpCat.free).obj c ⟶ (g ⋙ CommRingCat.additiveUnits).obj c :=
     AddCommGrpCat.freeDesc fun x ↦ (Additive.ofMul (u c x) : Additive (g.obj c)ˣ)
-  have huHom (c : C) (x : Y.obj c) :
-      uHom c (AddCommGrpCat.freeMk x) =
-        (Additive.ofMul (u c x) : CommRingCat.additiveUnits.obj (g.obj c)) :=
-    AddCommGrpCat.freeDesc_apply _ x
   refine (cocycle g).mk₀_comp_extClass_eq_zero_of_coboundary
     (Functor.whiskerRight b AddCommGrpCat.free) uHom fun {c d} f ↦
       AddCommGrpCat.free_hom_ext fun x ↦ by
-        simp only [cocycle, Functor.whiskerRight_app]
-        rw [AddCommGrpCat.hom_add_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-          ConcreteCategory.comp_apply, Functor.comp_map Y AddCommGrpCat.free,
-          Functor.comp_map g CommRingCat.additiveUnits, AddCommGrpCat.free_map_apply,
-          AddCommGrpCat.free_map_apply, huHom, huHom, cocycleComponent_freeMk,
-          additiveUnits_map_ofMul]
+        rw [AddCommGrpCat.hom_add_apply, Functor.comp_map g CommRingCat.additiveUnits,
+          Functor.comp_map Y AddCommGrpCat.free, Functor.whiskerRight_app]
+        dsimp only [cocycle, cocycleComponent, uHom]
+        rw [freeDesc_comp_additiveUnits_map, free_map_comp_freeDesc, free_map_comp_freeDesc]
         exact (congrArg Additive.ofMul (hu f x)).trans (ofMul_mul (α := (g.obj d)ˣ) _ _)
 
 /-- If a natural transformation `b : Y ⟶ g ⋙ projLine` admits a family of units
