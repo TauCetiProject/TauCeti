@@ -200,22 +200,6 @@ private theorem legendreMap_snd_variationField_eventuallyEq {t₀ : ℝ}
   rw [hvar, hvel]
   exact key
 
-omit [I.Boundaryless] in
-/-- At the base point of the chart, the variation field is the derivative of the chart curve
-`s ↦ ψ (F s t₀)` at `s = 0`, for the extended chart `ψ` at `F 0 t₀`. -/
-private theorem variationField_eq_deriv_extChartAt {t₀ : ℝ}
-    (hF : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun s ↦ F s t₀) 0) :
-    (variationField I F t₀ : E) = deriv (fun s ↦ extChartAt I (F 0 t₀) (F s t₀)) 0 := by
-  set w₀ : TangentBundle I M := ⟨F 0 t₀, 0⟩
-  have h := congrArg Prod.snd
-    (extChartAt_tangent_curveVelocityLift hF w₀ (mem_extChartAt_source (F 0 t₀)))
-  rw [variationField_apply]
-  refine Eq.trans ?_ h
-  simp only [extChartAt_coe, Function.comp_apply, modelWithCorners_prod_coe, Prod.map_snd,
-    modelWithCornersSelf_coe, id_eq, TangentBundle.coe_chartAt_snd, curveVelocityLift_proj,
-    curveVelocityLift_snd]
-  exact (tangentCoordChange_self (I := I) (mem_extChartAt_source (F 0 t₀))).symm
-
 /-- Along a `C²` family `F` of curves, with `L` jointly `C²` at `(t₀, (F 0)'(t₀))`, the family read
 in the extended chart `ψ` at `F 0 t₀` is `C²` at `(0, t₀)`, and the local Lagrangian
 `ℓ(t, y) = L(t, Φ⁻¹ y)`, for the chart `Φ` of `TM` at `F 0 t₀`, is `C²` at the coordinates of
@@ -263,9 +247,10 @@ private theorem hasDerivAt_lagrangian_curveVelocityLift {t₀ : ℝ}
     hℓ).congr_of_eventuallyEq (hP.mono fun s hs ↦ ?_)
   have hsrc : curveVelocityLift I (F s) t₀ ∈ Φ.source := by
     simpa [Φ, extChartAt_source] using hs.2
+  -- Both sides are now `L t₀ (Φ.symm (ψ (F s t₀), (ψ ∘ F s)'(t₀)))`, with `ψ` the chart at
+  -- `w₀.proj = F 0 t₀`.
   beta_reduce
-  rw [← Φ.left_inv hsrc, extChartAt_tangent_curveVelocityLift hs.1 w₀ hs.2]
-  rfl
+  rw [← Φ.left_inv hsrc, extChartAt_tangent_curveVelocityLift hs.1 w₀ hs.2, Function.comp_def]
 
 /-- **The boundary pairing is `C¹`.** Along a `C²` family `F` of curves, the pairing
 `t ↦ FL_t((F 0)'(t))(V(t))` of the Legendre transform of the velocity of `F 0` with the variation
@@ -316,10 +301,11 @@ theorem hasDerivAt_legendreMap_snd_variationField {t₀ : ℝ}
   have hη : ContDiffAt ℝ 1 (fun r ↦ deriv (fun s ↦ Q s r) 0) t₀ :=
     contDiffAt_deriv_slice_left (n := 1) hQ
   -- The variation field at `t₀` is the chart variation field there.
-  have hV : (variationField I F t₀ : E) = deriv (fun s ↦ Q s t₀) 0 :=
-    variationField_eq_deriv_extChartAt
-      ((hF.comp 0 (contDiff_prodMk_left t₀).contMDiff.contMDiffAt).mdifferentiableAt
-        two_ne_zero)
+  have hV : (variationField I F t₀ : E) = deriv (fun s ↦ Q s t₀) 0 := by
+    have hFs : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun s ↦ F s t₀) 0 :=
+      (hF.comp 0 (contDiff_prodMk_left t₀).contMDiff.contMDiffAt).mdifferentiableAt two_ne_zero
+    rw [variationField_apply]
+    exact (hasDerivAt_extChartAt_comp_curve (hasMFDerivAt_curveVelocity hFs)).deriv.symm
   have hEL : eulerLagrangeCovector I L (F 0) t₀ (variationField I F t₀) =
       fderiv ℝ (fun y ↦ ℓ t₀ (y, deriv (Q 0) t₀)) (Q 0 t₀) (deriv (fun s ↦ Q s t₀) 0) -
         deriv (fun r ↦ fderiv ℝ (fun u ↦ ℓ r (Q 0 r, u)) (deriv (Q 0) r)) t₀
