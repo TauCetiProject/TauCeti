@@ -94,6 +94,15 @@ theorem hasCompactResolvent_roughLaplacian (hcov : cov.IsMetricCompatible) :
   exact isCoercive_innerSL.hasCompactResolvent_formOperator (isCompactOperator_toLp hcov)
     denseRange_toLp
 
+omit [I.Boundaryless] [T2Space M] [ContMDiffVectorBundle ∞ F V I] in
+/-- The eigenvalue of a weak eigensection of `∇*∇` with nonzero value in `L²(V)` is nonnegative. -/
+theorem nonneg_of_forall_energyForm_eq {w : cov.SobolevH1} {μ : ℝ}
+    (hw : ∀ v, energyForm w v = μ * ⟪toLp cov w, toLp cov v⟫_ℝ) (hw₀ : toLp cov w ≠ 0) :
+    0 ≤ μ := by
+  have h := energyForm_self_nonneg w
+  rw [hw, real_inner_self_eq_norm_sq] at h
+  exact nonneg_of_mul_nonneg_left h (by positivity)
+
 /-- **The eigensection expansion of the rough Laplacian.** For a metric connection on a bundle over
 a closed manifold, `L²(V)` has a Hilbert basis consisting of eigensections of `∇*∇`: every basis
 vector `x` is the value of a weak eigensection `u x ∈ H¹(V)`, with
@@ -117,14 +126,9 @@ theorem exists_hilbertBasis_roughLaplacian_apply_eq_smul (hcov : cov.IsMetricCom
   obtain ⟨s, b, μ, u, hb, -, hJu, hQ, hdom, hfin⟩ :=
     isCoercive_innerSL.exists_hilbertBasis_formOperator (isCompactOperator_toLp hcov)
       denseRange_toLp inner_eq_energyForm_add energyForm_comm
-  refine ⟨s, b, μ, u, hb, fun x ↦ ?_, hJu, hQ, hdom, hfin⟩
-  -- The eigenvalue is the energy of the unit vector `x`, which is nonnegative.
-  have hnorm : ‖toLp cov (u x)‖ = 1 := by
-    rw [hJu x, ← congrFun hb x]
-    exact b.orthonormal.1 x
-  have h := energyForm_self_nonneg (u x)
-  rw [hQ x, real_inner_self_eq_norm_sq, hnorm] at h
-  simpa using h
+  refine ⟨s, b, μ, u, hb, fun x ↦ nonneg_of_forall_energyForm_eq (hQ x) ?_, hJu, hQ, hdom, hfin⟩
+  rw [hJu x, ← congrFun hb x]
+  exact b.orthonormal.ne_zero x
 
 /-! ### `H¹(V)` in an eigenbasis -/
 
@@ -138,15 +142,6 @@ theorem inner_eq_add_one_mul_inner_toLp {w : cov.SobolevH1} {μ : ℝ}
   have h := hw v
   rw [energyForm_apply] at h
   linear_combination h
-
-omit [I.Boundaryless] [T2Space M] [ContMDiffVectorBundle ∞ F V I] in
-/-- The eigenvalue of a weak eigensection of `∇*∇` with nonzero value in `L²(V)` is nonnegative. -/
-theorem nonneg_of_forall_energyForm_eq {w : cov.SobolevH1} {μ : ℝ}
-    (hw : ∀ v, energyForm w v = μ * ⟪toLp cov w, toLp cov v⟫_ℝ) (hw₀ : toLp cov w ≠ 0) :
-    0 ≤ μ := by
-  have h := energyForm_self_nonneg w
-  rw [hw, real_inner_self_eq_norm_sq] at h
-  exact nonneg_of_mul_nonneg_left h (by positivity)
 
 /-- **Smooth eigensections are weak eigensections.** For a metric connection on a bundle over a
 closed manifold, a smooth section `σ` with `∇*∇ σ = μ σ`, for the rough Laplacian built with the
