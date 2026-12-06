@@ -144,9 +144,8 @@ private theorem norm_logLogInterior_le {x : E} (hx0 : x ≠ 0) (hx : ‖x‖ ≤
   have h1 : 1 ≤ Real.log (4 / ‖x‖) := by
     linarith [Real.log_nonpos ht.le hx]
   -- `-log ‖x‖ ≤ 2 ‖x‖ ^ (-1/2)`, and `‖x‖ ^ (-1/2) ≥ 1`.
-  have hlog := Real.neg_rpow_div_le_log ht.le (by norm_num : (0 : ℝ) < 1 / 2)
-  rw [neg_div, div_eq_mul_inv] at hlog
-  norm_num at hlog
+  have hlog : -(2 * ‖x‖ ^ (-(1 / 2 : ℝ))) ≤ Real.log ‖x‖ := by
+    linarith [Real.neg_rpow_div_le_log ht.le (by norm_num : (0 : ℝ) < 1 / 2)]
   have hone : 1 ≤ ‖x‖ ^ (-(1 / 2 : ℝ)) :=
     Real.one_le_rpow_of_pos_of_le_one_of_nonpos ht hx (by norm_num)
   rw [logLogInterior_def, Real.norm_of_nonneg (Real.log_nonneg h1)]
@@ -235,7 +234,8 @@ theorem memLp_fderiv_logLogInterior {R : ℝ} (hR : R < 4) (hd : 2 ≤ finrank �
   have hmeas := (measurable_fderiv ℝ (logLogInterior : E → ℝ)).aestronglyMeasurable
     (μ := μ.restrict (ball (0 : E) R))
   refine MemLp.mono_exponent ?_ hp
-  rw [← integrable_norm_rpow_iff hmeas (by simp; omega) (by simp), ENNReal.toReal_natCast, hm]
+  rw [← integrable_norm_rpow_iff hmeas (Nat.cast_ne_zero.2 (by omega)) (by simp),
+    ENNReal.toReal_natCast, hm]
   simp_rw [Real.rpow_natCast]
   -- The radial profile of `‖∇u‖ᵈ` is `r ^ (d - 1) (r log (4 / r))⁻ᵈ = (r log (4 / r) ^ d)⁻¹`.
   have hrad : IntegrableOn (fun x : E => ((‖x‖ * Real.log (4 / ‖x‖))⁻¹) ^ (m + 1))
@@ -247,8 +247,9 @@ theorem memLp_fderiv_logLogInterior {R : ℝ} (hR : R < 4) (hd : 2 ≤ finrank �
     have h0 : r ≠ 0 := hr.1.ne'
     have hL : Real.log (4 / r) ≠ 0 := (Real.log_div_pos hr.1 (hr.2.trans hR)).ne'
     dsimp only
-    rw [hm, Nat.add_sub_cancel, smul_eq_mul, Real.rpow_natCast, inv_pow, mul_pow, pow_succ r m]
+    simp only [hm, Nat.add_sub_cancel, smul_eq_mul, Real.rpow_natCast, inv_pow, mul_pow]
     field_simp
+    ring
   refine hrad.congr ?_
   filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (μ.ae_ne 0)] with x hx hx0
   rw [norm_fderiv_logLogInterior (ball_subset_ball hR.le hx) hx0]

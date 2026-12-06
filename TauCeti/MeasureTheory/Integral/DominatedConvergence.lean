@@ -184,20 +184,6 @@ theorem tendsto_integral_mul_of_dominated_away {ι : Type*} {l : Filter ι}
   · filter_upwards [hae] with x hx
     exact (hlim x hx).mul_const _
 
-/-- Cutoffs bounded in absolute value by one and tending pointwise to one recover the integral
-of an integrable real-valued function. -/
-theorem tendsto_integral_mul_of_bounded_cutoff {ι : Type*} {l : Filter ι}
-    [l.IsCountablyGenerated] {χ : ι → α → ℝ} {f : α → ℝ} (hf : Integrable f μ)
-    (hχ : ∀ i, AEStronglyMeasurable (χ i) μ) (hbound : ∀ i x, |χ i x| ≤ 1)
-    (hlim : ∀ x, Tendsto (fun i ↦ χ i x) l (𝓝 1)) :
-    Tendsto (fun i ↦ ∫ x, χ i x * f x ∂μ) l (𝓝 (∫ x, f x ∂μ)) := by
-  refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ ‖f x‖)
-    (.of_forall fun i ↦ (hχ i).mul hf.aestronglyMeasurable)
-    (.of_forall fun i ↦ .of_forall fun x ↦ ?_) hf.norm (.of_forall fun x ↦ ?_)
-  · rw [norm_mul, Real.norm_eq_abs (χ i x)]
-    exact mul_le_of_le_one_left (norm_nonneg _) (hbound i x)
-  · simpa only [one_mul] using (hlim x).mul_const (f x)
-
 /-- **Dominated convergence against bounded multipliers.** If scalar multipliers `c i`, eventually
 almost everywhere strongly measurable and almost everywhere bounded by a common constant `K`,
 converge almost everywhere to `d`, then `∫ c i • g → ∫ d • g` for every integrable `g`. -/
@@ -215,6 +201,16 @@ theorem tendsto_integral_smul_of_tendsto_ae {𝕜 F ι : Type*} [NormedRing 𝕜
     exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
   · filter_upwards [hlim] with x hx
     exact hx.smul_const (g x)
+
+/-- Cutoffs bounded in absolute value by one and tending pointwise to one recover the integral
+of an integrable real-valued function. -/
+theorem tendsto_integral_mul_of_bounded_cutoff {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {χ : ι → α → ℝ} {f : α → ℝ} (hf : Integrable f μ)
+    (hχ : ∀ i, AEStronglyMeasurable (χ i) μ) (hbound : ∀ i x, |χ i x| ≤ 1)
+    (hlim : ∀ x, Tendsto (fun i ↦ χ i x) l (𝓝 1)) :
+    Tendsto (fun i ↦ ∫ x, χ i x * f x ∂μ) l (𝓝 (∫ x, f x ∂μ)) := by
+  simpa only [smul_eq_mul, one_mul] using tendsto_integral_smul_of_tendsto_ae hf (.of_forall hχ)
+    (.of_forall fun i ↦ .of_forall fun x ↦ hbound i x) (.of_forall hlim)
 
 /-- Removing a shrinking neighbourhood of zero recovers the integral of an integrable
 function vanishing at zero. The measure may charge zero, and the cutoff parameter approaches

@@ -171,6 +171,31 @@ private theorem norm_integral_smul_le_of_cutoff {p : E} {u : E → F} {v : E} {�
         rw [integral_indicator measurableSet_ball, integral_const_mul]
         field_simp
 
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [CompleteSpace F] in
+/-- Cutoffs `ρ n` with values in `[0, 1]` that vanish off balls `B(p, 2 r n)` with `r n → 0` do
+not change integrals in the limit: `∫ (1 - ρ n) • g → ∫ g` for every integrable `g`. -/
+private theorem tendsto_integral_one_sub_smul [NullSingletonClass μ] {p : E} {r : ℕ → ℝ}
+    (hr0 : Tendsto r atTop (𝓝 0)) {ρ : ℕ → E → ℝ} (hρm : ∀ n, Continuous (ρ n))
+    (hρ01 : ∀ n x, 0 ≤ ρ n x ∧ ρ n x ≤ 1) (hρ0 : ∀ n x, 2 * r n < dist x p → ρ n x = 0)
+    {g : E → F} (hg : Integrable g μ) :
+    Tendsto (fun n ↦ ∫ x, (1 - ρ n x) • g x ∂μ) atTop (𝓝 (∫ x, g x ∂μ)) := by
+  -- Away from `p`, the cutoffs eventually vanish.
+  have hρlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ ρ n x) atTop (𝓝 0) := by
+    filter_upwards [μ.ae_ne p] with x hx
+    have hev : ∀ᶠ n in atTop, 2 * r n < dist x p :=
+      (hr0.const_mul 2).eventually (gt_mem_nhds (by simpa using dist_pos.2 hx))
+    exact tendsto_const_nhds.congr' (hev.mono fun n hn ↦ (hρ0 n x hn).symm)
+  -- Dominated convergence for the multipliers `1 - ρ n → 1`, bounded by `1`.
+  have hcK (n : ℕ) : ∀ᵐ x ∂μ, ‖1 - ρ n x‖ ≤ 1 := .of_forall fun x ↦ by
+    rw [Real.norm_of_nonneg (by linarith [(hρ01 n x).2])]
+    linarith [(hρ01 n x).1]
+  have hclim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ 1 - ρ n x) atTop (𝓝 (1 : ℝ)) := by
+    filter_upwards [hρlim] with x hx
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hx
+  simpa only [one_smul] using tendsto_integral_smul_of_tendsto_ae (c := fun n x ↦ 1 - ρ n x) hg
+    (.of_forall fun n ↦ (continuous_const.sub (hρm n)).aestronglyMeasurable) (.of_forall hcK)
+    hclim
+
 /-- **A point is removable for weak derivatives of functions that are small near it.** Let `u`
 and `u'` be locally integrable on `Ω`, and let `u'` be the weak derivative of `u` in the direction
 `v` on an open set containing `Ω \ {p}`. If the mean `r⁻¹ ∫_{B(p, r)} ‖u‖` tends to `0` as
@@ -206,29 +231,13 @@ theorem HasWeakLineDerivOn.of_diff_singleton [NullSingletonClass μ] {Ω' : Open
   obtain ⟨C, hC, hcut⟩ := exists_cutoff_fderiv_bound (E := E)
   choose ρ ρ' hρs hρ01 hρ1 hρ0 hρd hρb hρc hρ'0 using fun n ↦ hcut p (r n) (hr n)
   obtain ⟨B, hB⟩ := hφ.continuous.bounded_above_of_compact_support hφc
-  -- Away from `p`, the cutoffs eventually vanish.
-  have hρlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ ρ n x) atTop (𝓝 0) := by
-    filter_upwards [μ.ae_ne p] with x hx
-    have hev : ∀ᶠ n in atTop, 2 * r n < dist x p :=
-      (hr0.const_mul 2).eventually (gt_mem_nhds (by simpa using dist_pos.2 hx))
-    exact tendsto_const_nhds.congr' (hev.mono fun n hn ↦ (hρ0 n x hn).symm)
-  -- Dominated convergence for the multipliers `1 - ρ n → 1`, bounded by `1`.
-  have hcm : ∀ᶠ n in atTop, AEStronglyMeasurable (fun x ↦ 1 - ρ n x) μ :=
-    .of_forall fun n ↦ (continuous_const.sub (hρs n 0).continuous).aestronglyMeasurable
-  have hcK : ∀ᶠ n in atTop, ∀ᵐ x ∂μ, ‖1 - ρ n x‖ ≤ 1 := .of_forall fun n ↦ .of_forall fun x ↦ by
-    rw [Real.norm_of_nonneg (by linarith [(hρ01 n x).2])]
-    linarith [(hρ01 n x).1]
-  have hclim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ 1 - ρ n x) atTop (𝓝 1) := by
-    filter_upwards [hρlim] with x hx
-    simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hx
-  have hA := tendsto_integral_smul_of_tendsto_ae
+  have hρm (n : ℕ) : Continuous (ρ n) := (hρs n 0).continuous
+  have hA := tendsto_integral_one_sub_smul hr0 hρm hρ01 hρ0
     (hu.integrable_smul_left_of_hasCompactSupport
       ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const).continuousOn
-      (hφc.fderiv_apply ℝ v) ((tsupport_fderiv_apply_subset ℝ v).trans hφs)) hcm hcK hclim
-  have hD := tendsto_integral_smul_of_tendsto_ae
+      (hφc.fderiv_apply ℝ v) ((tsupport_fderiv_apply_subset ℝ v).trans hφs))
+  have hD := tendsto_integral_one_sub_smul hr0 hρm hρ01 hρ0
     (hu'.integrable_smul_left_of_hasCompactSupport hφ.continuous.continuousOn hφc hφs)
-    hcm hcK hclim
-  simp only [one_smul] at hA hD
   -- The error term is at most `3 C ‖v‖ B` times the mean of `‖u‖` over `B(p, 3 r n)`.
   have hBn : Tendsto (fun n ↦ ∫ x, (ρ' n x v * φ x) • u x ∂μ) atTop (𝓝 0) := by
     have h3 : Tendsto (fun n ↦ 3 * r n) atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.2
