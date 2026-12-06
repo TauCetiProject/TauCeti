@@ -637,3 +637,28 @@ theorem twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace
   rwa [h_eq] at h1
 
 end TauCeti.AppellHumbertData
+
+namespace TauCeti.AppellHumbertData
+
+/-- Scaling by `a ≠ 0` and twisted translation by `u` preserve simplicity of zeros: if
+`D.twistedTranslate u g (a * z) = 0` and `deriv g (a * z + u) ≠ 0`, then
+`w ↦ D.twistedTranslate u g (a * w)` has a nonzero derivative at `z`. -/
+theorem deriv_twistedTranslate_comp_mul_ne_zero {L : Submodule ℤ ℂ} (D : AppellHumbertData L)
+    (u : ℂ) {g : ℂ → ℂ} {a z : ℂ} (ha : a ≠ 0) (hz : D.twistedTranslate u g (a * z) = 0)
+    (hg' : deriv g (a * z + u) ≠ 0) :
+    deriv (fun w : ℂ ↦ D.twistedTranslate u g (a * w)) z ≠ 0 := by
+  let e : ℂ → ℂ := fun w : ℂ ↦ exp (-(D.form u w + D.form u u / 2))
+  have hT : D.twistedTranslate u g = fun w : ℂ ↦ e w * g (w + u) :=
+    funext fun w ↦ by simp [e, twistedTranslate_apply]
+  have hg0 : g (a * z + u) = 0 := by
+    simpa [hT, e, exp_ne_zero] using hz
+  have he_diff : DifferentiableAt ℂ e (a * z) := by
+    dsimp only [e]
+    fun_prop
+  have hg_diff : DifferentiableAt ℂ (fun w : ℂ ↦ g (w + u)) (a * z) :=
+    (differentiableAt_of_deriv_ne_zero hg').comp (a * z) (differentiableAt_id.add_const u)
+  rw [deriv_comp_mul_left, hT, deriv_fun_mul he_diff hg_diff, hg0, mul_zero, zero_add,
+    deriv_comp_add_const]
+  exact smul_ne_zero ha (mul_ne_zero (exp_ne_zero _) hg')
+
+end TauCeti.AppellHumbertData
