@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 public import Mathlib.Topology.VectorBundle.Basic
+public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetrize
 
 /-!
 # The vector bundle of continuous multilinear maps
@@ -141,6 +142,16 @@ theorem coordChangeL_comp_inCoordinates {x₀ x : B₁} {y₀ y₁ y : B₂}
     ← Trivialization.comp_continuousLinearEquivAt_eq_coord_change _ _ ⟨hy₁, hy₀⟩]
   ext
   simp [Trivialization.symm_apply_apply_mk _ hy₁]
+
+/-- Reading a multilinear map in coordinates commutes with symmetrization: the trivializations
+act by the same map in every variable. -/
+theorem inCoordinates_symmetrize [Fintype ι] [DecidableEq ι]
+    [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousConstSMul 𝕜 (E₂ x)] (x₀ x : B₁)
+    (y₀ y : B₂) (ϕ : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ E₁ x) (E₂ y)) :
+    inCoordinates F₁ F₂ x₀ x y₀ y (symmetrize 𝕜 ι (E₁ x) (E₂ y) ϕ) =
+      symmetrize 𝕜 ι F₁ F₂ (inCoordinates F₁ F₂ x₀ x y₀ y ϕ) := by
+  rw [inCoordinates, inCoordinates, symmetrize_compContinuousLinearMap,
+    symmetrize_compContinuousMultilinearMap]
 
 end ContinuousMultilinearMap
 

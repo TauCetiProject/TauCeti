@@ -39,6 +39,8 @@ Wang for coefficients of small mean oscillation on Reifenberg-flat domains. A do
 graph boundary and compact frontier is `(δ, R)`-Reifenberg flat for every `δ > 0` and some `R > 0`
 (`Set.HasC1GraphBoundary.exists_isReifenbergFlat`), so the estimates apply to such a domain of
 finite measure whenever the coefficients have mean oscillation at most `δ λ` below some radius.
+The mean oscillation hypothesis at level `δ` implies it at every larger level
+(`TauCeti.PDE.forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le`).
 
 ## The argument
 
@@ -96,6 +98,23 @@ private theorem four_pow_mul_ofReal_div_ofReal_mul_lt_one (n : ℕ) {m : ℝ} (h
     ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_lt_one]
   field_simp
   norm_num
+
+/-- **The small mean oscillation hypothesis is monotone in `δ`.** If on every ball of radius at
+most `R₀` some constant matrix `A`, uniformly elliptic on `Ω` with constants `λ, Λ`, has
+`⨍_B 1_Ω ‖a - A‖ ≤ δ λ`, with `0 ≤ λ`, then the same holds with any `δ' ≥ δ` in place of `δ`. -/
+theorem forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {Omega : Set (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {lam Lam R₀ δ δ' : ℝ} (hlam : 0 ≤ lam) (hδ : δ ≤ δ')
+    (hosc : ∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix ι ι ℝ,
+      UniformlyEllipticOn Omega (fun _ => A) lam Lam ∧
+        ⨍ w in ball z ρ, Omega.indicator
+          (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam) :
+    ∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix ι ι ℝ,
+      UniformlyEllipticOn Omega (fun _ => A) lam Lam ∧
+        ⨍ w in ball z ρ, Omega.indicator
+          (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ' * lam :=
+  fun z ρ hρ hρR => (hosc z ρ hρ hρR).imp fun _ hA =>
+    ⟨hA.1, hA.2.trans (mul_le_mul_of_nonneg_right hδ hlam)⟩
 
 /-- **The global `W^{1,p}` estimate on Reifenberg-flat domains, `2 < p < ∞`.** Let `2 < p < ∞` and
 `0 < λ`. There are constants `C` and `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the
@@ -183,8 +202,8 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat {p : ℝ≥0∞
             (le_min hδ.le (by norm_num)) (min_le_right _ _) hx hr.1 (by linarith [hr.2]))
         (mul_ne_zero (ENNReal.ofReal_pos.2 hε).ne' (measure_ball_pos volume _ (by linarith)).ne')
         ENNReal.ofReal_ne_top hIs fun hx hr hy hf hg => hspread ha ham hfin hG2 hu
-          (hflat.mono (min_le_left _ _) le_rfl) (fun z ρ hρ hρR => (hosc z ρ hρ hρR).imp
-            fun A hA => ⟨hA.1, hA.2.trans (mul_le_mul_of_nonneg_right (min_le_left _ _) hlam.le)⟩)
+          (hflat.mono (min_le_left _ _) le_rfl)
+          (forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le hlam.le (min_le_left _ _) hosc)
           hx (by linarith) hy hf hg
   rw [finrank_euclideanSpace_fin, ← ENNReal.coe_toNNReal hC] at hbound
   -- The right side is finite, so `∇u ∈ Lᵖ(Ω)`.
