@@ -5,6 +5,7 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
@@ -29,18 +30,18 @@ imaginary time with period `1 / T` (the Kubo–Martin–Schwinger condition), so
 the temperature `T = a / (2π)`.
 
 The Kubo–Martin–Schwinger condition itself, and the identification of the Minkowski vacuum with
-a state that obeys it for the Rindler observer, are not derived here: they enter as the
-definition `PeriodicInImaginaryTime`, and the lemmas below are the kinematics that fixes `T`.
-This is the Unruh step of Jacobson's derivation of the Einstein equation from the area law.
+a state that obeys it for the Rindler observer, are not derived here; the lemmas below establish
+the kinematics of `timeC` and `spaceC` (via `Function.Antiperiodic` and `Function.Periodic`) that
+fixes `T`.
 
 ## ii. Key results
 
 - `Rindler.sq_sub_sq` : the worldline lies on the hyperbola `x² - t² = 1 / a²`.
 - `Rindler.velocity_norm` : proper time parametrizes the worldline.
 - `Rindler.acceleration_norm` : the proper acceleration is `a`.
-- `Rindler.worldlineC_add_two_pi` : the worldline is periodic in imaginary time `2π / a`.
-- `Rindler.worldlineC_add_pi` : half a period exchanges the two wedges.
-- `Rindler.period_ge` : no imaginary period shorter than `2π / a` exists.
+- `Rindler.worldlineC_antiperiodic_pi` : half a period `π i / a` negates `(timeC, spaceC)`.
+- `Rindler.worldlineC_periodic_two_pi` : the worldline is periodic in imaginary time `2π / a`.
+- `Rindler.period_ge` : no positive imaginary period of `spaceC` is shorter than `2π / a`.
 - `Rindler.unruhTemperature_mul_period` : `T · (2π / a) = 1`.
 
 ## iii. Table of contents
@@ -142,45 +143,35 @@ lemma mul_add_mul_I (τ : ℂ) (β : ℝ) :
   push_cast
   ring
 
-/-- **Half a period exchanges the wedges**: `τ ↦ τ + π i / a` changes the sign of `(t, x)`. -/
-lemma worldlineC_add_pi (ha : a ≠ 0) (τ : ℂ) :
-    timeC a (τ + (π / a : ℝ) * I) = - timeC a τ ∧
-      spaceC a (τ + (π / a : ℝ) * I) = - spaceC a τ := by
-  have h : (a : ℂ) * (τ + (π / a : ℝ) * I) = a * τ + π * I := by
+/-- **Half a period negates the complexified worldline**: `timeC` and `spaceC` are antiperiodic
+with antiperiod `(π / a) * I`. -/
+lemma worldlineC_antiperiodic_pi (ha : a ≠ 0) :
+    Function.Antiperiodic (timeC a) ((π / a : ℝ) * I) ∧
+      Function.Antiperiodic (spaceC a) ((π / a : ℝ) * I) := by
+  have h (τ : ℂ) : (a : ℂ) * (τ + (π / a : ℝ) * I) = a * τ + π * I := by
     rw [mul_add_mul_I]
     congr 2
     field_simp
-  refine ⟨?_, ?_⟩
+  refine ⟨fun τ ↦ ?_, fun τ ↦ ?_⟩
   · rw [timeC, h, Complex.sinh_add_pi_mul_I, timeC, neg_div]
   · rw [spaceC, h, Complex.cosh_add_pi_mul_I, spaceC, neg_div]
 
-/-- **The worldline is periodic in imaginary proper time** with period `2π / a`. -/
-lemma worldlineC_add_two_pi (ha : a ≠ 0) (τ : ℂ) :
-    timeC a (τ + (2 * π / a : ℝ) * I) = timeC a τ ∧
-      spaceC a (τ + (2 * π / a : ℝ) * I) = spaceC a τ := by
-  have h : (a : ℂ) * (τ + (2 * π / a : ℝ) * I) = a * τ + π * I + π * I := by
-    rw [mul_add_mul_I]
-    have : (a * (2 * π / a) : ℝ) = π + π := by field_simp; ring
-    rw [this]
+/-- **The worldline is periodic in imaginary proper time** with period `(2 * π / a) * I`. -/
+lemma worldlineC_periodic_two_pi (ha : a ≠ 0) :
+    Function.Periodic (timeC a) ((2 * π / a : ℝ) * I) ∧
+      Function.Periodic (spaceC a) ((2 * π / a : ℝ) * I) := by
+  have h2 : ((2 * π / a : ℝ) : ℂ) * I = 2 • ((π / a : ℝ) * I) := by
     push_cast
+    rw [two_smul]
     ring
-  refine ⟨?_, ?_⟩
-  · rw [timeC, h, Complex.sinh_add_pi_mul_I, Complex.sinh_add_pi_mul_I, neg_neg, timeC]
-  · rw [spaceC, h, Complex.cosh_add_pi_mul_I, Complex.cosh_add_pi_mul_I, neg_neg, spaceC]
+  rw [h2]
+  exact ⟨(worldlineC_antiperiodic_pi ha).1.periodic, (worldlineC_antiperiodic_pi ha).2.periodic⟩
 
-/-- A shift of the proper time by `β i` is an imaginary period of the worldline when the
-sinh and cosh of `a τ` are unchanged for every `τ`. -/
-def PeriodicInImaginaryTime (a β : ℝ) : Prop :=
-  ∀ τ : ℂ, timeC a (τ + β * I) = timeC a τ ∧ spaceC a (τ + β * I) = spaceC a τ
-
-/-- The period `2π / a` is an imaginary period of the worldline. -/
-lemma periodic_two_pi (ha : a ≠ 0) : PeriodicInImaginaryTime a (2 * π / a) :=
-  fun τ => worldlineC_add_two_pi ha τ
-
-/-- **No imaginary period of the worldline is shorter than `2π / a`.** -/
-lemma period_ge (ha : 0 < a) {β : ℝ} (hβ : 0 < β) (hper : PeriodicInImaginaryTime a β) :
+/-- **No positive imaginary period of `spaceC` is shorter than `2π / a`.** -/
+lemma period_ge (ha : 0 < a) {β : ℝ} (hβ : 0 < β)
+    (hper : Function.Periodic (spaceC a) (β * I)) :
     2 * π / a ≤ β := by
-  obtain ⟨_, h₂⟩ := hper 0
+  have h₂ := hper 0
   simp only [spaceC, zero_add, mul_zero, Complex.cosh_zero] at h₂
   have ha' : (a : ℂ) ≠ 0 := by exact_mod_cast ha.ne'
   have hc : Complex.cosh (a * (β * I)) = 1 := by
