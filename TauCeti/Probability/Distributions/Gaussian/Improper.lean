@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.MarkovRandomField.FullConditional
+import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Analysis.Matrix.PosDef
 
@@ -33,9 +34,9 @@ determinant, the product of the nonzero eigenvalues of `Q`.
 * `TauCeti.pseudoDet_eq_prod_eigenvalues`: for symmetric `Q`, `|Q|*` is the product of the
   nonzero eigenvalues; `TauCeti.pseudoDet_pos`: it is positive for positive semidefinite `Q`;
   `TauCeti.pseudoDet_zero`: `|0|* = 1`.
-* `TauCeti.fullConditional_improperDensity`: for positive semidefinite `Q` with `Q_{ii} > 0`, the
-  full conditional at `i` is the density of
-  `N(μ_i − Q_{ii}⁻¹ ∑_{j ≠ i} Q_{ij}(x_j − μ_j), Q_{ii}⁻¹)`.
+* `TauCeti.fullConditional_improperDensity`: for positive semidefinite `Q`, the full conditional
+  at `i` is the density of `N(μ_i − Q_{ii}⁻¹ ∑_{j ≠ i} Q_{ij}(x_j − μ_j), Q_{ii}⁻¹)` (both sides
+  are `0` if `Q_{ii} = 0`).
 * `TauCeti.improperDensity_add_of_mulVec_eq_zero`: for symmetric `Q` and `Q v = 0`, the improper
   density is invariant under `x ↦ x + v`.
 
@@ -161,14 +162,31 @@ private theorem update_sub_dotProduct_mulVec {Q : Matrix ι ι ℝ} (hQ : Q.IsHe
     MulOpposite.unop_op]
   ring
 
-/-- **Full conditionals of an improper density**: for positive semidefinite `Q` with
-`Q_{ii} > 0`, the full conditional at `i` is the density of
-`N(μ_i − Q_{ii}⁻¹ ∑_{j ≠ i} Q_{ij}(x_j − μ_j), Q_{ii}⁻¹)`. -/
+/-- **Full conditionals of an improper density**: for positive semidefinite `Q`, the full
+conditional at `i` is the density of `N(μ_i − Q_{ii}⁻¹ ∑_{j ≠ i} Q_{ij}(x_j − μ_j), Q_{ii}⁻¹)`.
+If `Q_{ii} = 0`, both sides are `0`: column `i` of `Q` vanishes, the normalizer is `∞`, and
+Mathlib's Gaussian density of variance `0` is `0`. -/
 theorem fullConditional_improperDensity (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : Q.PosSemidef)
-    {i : ι} (hi : 0 < Q i i) (x : ι → ℝ) :
+    {i : ι} (x : ι → ℝ) :
     fullConditional (E := fun _ ↦ ℝ) (fun _ ↦ volume) (improperDensity μ Q) i x =
       gaussianPDF (μ i - (Q i i)⁻¹ * ∑ j ∈ univ.erase i, Q i j * (x j - μ j))
         (Q i i)⁻¹.toNNReal := by
+  rcases (hQ.diag_nonneg (i := i)).eq_or_lt with hi | hi
+  · -- `Q_{ii} = 0`: column `i` vanishes, so the density is constant along the fibre.
+    have hcol (j : ι) : Q j i = 0 := by
+      simpa using congrFun ((hQ.dotProduct_mulVec_zero_iff (x := Pi.single i 1)).1
+        (by simp [← hi])) j
+    have hc (y : ℝ) : improperDensity μ Q (Function.update x i y) = improperDensity μ Q x := by
+      rw [← improperDensity_add_of_mulVec_eq_zero μ hQ.isHermitian (v := Pi.single i (y - x i))
+        (by ext j; simp [mulVec_single, hcol]) x]
+      congr 1
+      ext j
+      by_cases hj : j = i <;> simp [hj]
+    funext y
+    simp_rw [fullConditional_def, siteNormalizer_def, ← hi, hc]
+    rcases eq_or_ne (improperDensity μ Q x : ℝ≥0∞) 0 with h | h
+    · simp [h]
+    · simp [lintegral_const, ENNReal.mul_top h]
   set s := ∑ j ∈ univ.erase i, Q i j * (x j - μ j)
   set m := μ i - (Q i i)⁻¹ * s
   set v : ℝ≥0 := (Q i i)⁻¹.toNNReal
