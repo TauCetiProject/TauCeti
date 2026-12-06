@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.OrderTwoDoubling
 import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.ZMod.Basic
+import Mathlib.Topology.Algebra.Valued.NormedValued
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.ValuationIntegrality
 import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.GoodReduction
 import TauCeti.Analysis.Normed.Ring.Ultra
 
@@ -277,17 +279,27 @@ theorem norm_translatedY_le_one (h : L.IsNormalizedPointed t a₁) (ι : ℂ →
     (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice)
     (hθ : ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0)‖ = 1) :
     ‖ι (L.translatedY t a₁ u)‖ ≤ 1 := by
+  let v := NormedField.valuation (K := K)
   have hut := h.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθ
   have ha₁ : ‖ι a₁‖ ≤ 1 := IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one four_ne_zero
     hdisc.le (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one K 64)
+  let a₁' : v.valuationSubring := ⟨ι a₁, by
+    rw [Valuation.mem_valuationSubring_iff, NormedField.valuation_apply]
+    exact_mod_cast ha₁⟩
+  have : (WeierstrassCurve.orderTwoForm (ι a₁)).IsIntegral v.valuationSubring :=
+    ⟨⟨WeierstrassCurve.orderTwoForm a₁',
+      (WeierstrassCurve.map_orderTwoForm a₁' (algebraMap v.valuationSubring K)).symm⟩⟩
   have hE : (WeierstrassCurve.orderTwoForm (ι a₁)).toAffine.Equation
       (ι (L.translatedX t u)) (ι (L.translatedY t a₁ u)) := by
     rw [WeierstrassCurve.orderTwoForm_equation_iff]
     have heq := congrArg ι ((WeierstrassCurve.orderTwoForm_equation_iff a₁ _ _).mp
       (h.equation_orderTwoForm hut))
     simpa only [map_add, map_mul, map_pow, ← translatedX_apply, ← translatedY_apply] using heq
-  exact WeierstrassCurve.norm_y_le_one_of_orderTwoForm_equation ha₁
-    (h.norm_translatedX_le_one ι hdisc hn hnu hθ) hE
+  have hy := WeierstrassCurve.Affine.valuation_y_le_one_of_valuation_x_le_one v hE
+    (by rw [NormedField.valuation_apply]
+        exact_mod_cast h.norm_translatedX_le_one ι hdisc hn hnu hθ)
+  rw [NormedField.valuation_apply] at hy
+  exact_mod_cast hy
 
 /-- The halving-point `x`-coordinates `x(t / 2 ^ (i + 1))` are pairwise separated by ultrametric
 norm `1` for `i ≠ j`. -/
