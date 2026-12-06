@@ -49,7 +49,6 @@ Hecke eigenforms on unitary groups are read at split places.
   `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlace_of_ne`: the components of `ι_w(g)`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_injective`,
   `TauCeti.finiteAdelicUnitaryGroup.continuous_ofSplitPlace`: `ι_w` is injective and continuous.
-* `TauCeti.finiteAdelicUnitaryGroup.proj_comp_ofSplitPlace`: `proj E ι w` retracts `ι_w`.
 * `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn`, and
   `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn_setOf_liesOver`: the image of
   `ι_w` is `supportedOn E ι {w, conj w}` (and similarly for the unique place above `w`).
@@ -83,8 +82,7 @@ lift `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq`
 `New.exists_reduceFamily_eq` in `src/Lib/Adelic/Unitary/CongruenceLevels.lean` of grh-lean; the
 formalization here, through the factorisation `ι_w(g) = y (y*)⁻¹`, is independent of that code.
 
-`TauCeti.finiteAdelicUnitaryGroup.proj_comp_ofSplitPlace`,
-`TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn`, and
+`TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn` and
 `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn_setOf_liesOver` are adapted
 from `New.isLocalRetraction_ofSplitPlace` in
 `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of grh-lean
@@ -181,12 +179,6 @@ theorem proj_ofSplitPlace_of_ne {u : HeightOneSpectrum (𝓞 E)} (hu : u ≠ w)
 theorem leftInverse_proj_ofSplitPlace :
     Function.LeftInverse (proj E ι w) (ofSplitPlace E ι w hw) :=
   proj_ofSplitPlace_self hw
-
-/-- At a split place `w`, `proj E ι w` is a left inverse to `ofSplitPlace E ι w hw`. -/
-@[simp]
-theorem proj_comp_ofSplitPlace :
-    (proj E ι w).comp (ofSplitPlace E ι w hw) = MonoidHom.id _ :=
-  MonoidHom.ext (proj_ofSplitPlace_self hw)
 
 /-- `ι_w` is injective. -/
 theorem ofSplitPlace_injective : Function.Injective (ofSplitPlace E ι w hw) :=
