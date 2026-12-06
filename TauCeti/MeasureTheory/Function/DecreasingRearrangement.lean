@@ -68,6 +68,8 @@ from it.
   of the representative.
 * `MeasureTheory.Measure.decreasingRearrangement_iSup`: preservation of countable directed
   pointwise suprema.
+* `MeasureTheory.Measure.decreasingRearrangement_comp_measurePreserving`: invariance under pullback
+  by a measure-preserving map.
 * `MeasureTheory.Measure.decreasingRearrangement_indicator`,
   `MeasureTheory.Measure.decreasingRearrangement_const_mul`,
   `MeasureTheory.Measure.decreasingRearrangement_sub_const`,
@@ -103,7 +105,7 @@ from it.
 
 ## References
 
-* P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.rearr_iSup` (Apache-2.0).
+* P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.rearr_iSup` and `GM.rearr_comp` (Apache-2.0).
   <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/tree/d21e468561467f1c8944006c718fea52ce016e4b>
 * T. Fack and H. Kosaki, *Generalized s-numbers of τ-measurable operators*, Pacific J. Math.
   **123** (1986), 269–300, §2 (Definition 2.1, Lemma 2.5).
@@ -245,6 +247,18 @@ theorem decreasingRearrangement_mono (h : f ≤ g) :
 theorem decreasingRearrangement_congr_ae (h : f =ᵐ[μ] g) :
     μ.decreasingRearrangement f = μ.decreasingRearrangement g :=
   (μ.decreasingRearrangement_mono_ae h.le).antisymm (μ.decreasingRearrangement_mono_ae h.symm.le)
+
+/-- The decreasing rearrangement is unchanged by pullback along a measure-preserving map.
+Adapted from `GM.rearr_comp` in P. van den Bosch's formalization. -/
+theorem decreasingRearrangement_comp_measurePreserving {β : Type*} [MeasurableSpace β]
+    {ν : Measure β} {T : α → β} {F : β → ℝ≥0∞} (hT : MeasurePreserving T μ ν)
+    (hF : AEMeasurable F ν) :
+    μ.decreasingRearrangement (F ∘ T) = ν.decreasingRearrangement F := by
+  ext s
+  refine eq_of_forall_lt_iff fun c ↦ ?_
+  rw [lt_decreasingRearrangement_iff, lt_decreasingRearrangement_iff,
+    ← hT.measure_preimage (nullMeasurableSet_lt aemeasurable_const hF)]
+  rfl
 
 /-- The decreasing rearrangement preserves the pointwise supremum of a countable directed
 family. In particular, it commutes with the limit of an increasing sequence.
