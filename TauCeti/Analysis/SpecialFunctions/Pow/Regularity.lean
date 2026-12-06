@@ -25,9 +25,9 @@ import TauCeti.Topology.MetricSpace.Holder
 # The sharp finite regularity of absolute powers
 
 For `k < p < k + 1`, the function `x ↦ |x| ^ p` is not `C^(k+1)` at zero
-(`TauCeti.not_contDiffAt_abs_rpow`); that it is `C^k` is the case `E = ℝ` of
-`TauCeti.contDiff_norm_rpow_of_lt`. This supplies sharp obstructions to finite regularity for
-radial powers and their restrictions to real lines.
+(`TauCeti.not_contDiffAt_abs_rpow`); that it is `C^k` (`TauCeti.contDiff_abs_rpow_of_lt`) is
+the case `E = ℝ` of `TauCeti.contDiff_norm_rpow_of_lt`. This supplies sharp obstructions to
+finite regularity for radial powers and their restrictions to real lines.
 
 The derivatives are computed through the signed powers `|x|^r sgn(x)^j`, which for `r > 1` have
 derivative `r |x|^(r - 1) sgn(x)^(j + 1)` everywhere (`TauCeti.hasDerivAt_abs_rpow_mul_sign_pow`),
@@ -103,6 +103,12 @@ theorem iteratedDeriv_abs_rpow {p : ℝ} {j : ℕ} (hj : (j : ℝ) < p) :
     push_cast
     rw [sub_sub]
     ring
+
+/-- For `p > k`, the function `x ↦ |x| ^ p` is `C^k` on the whole line. This is the case `E = ℝ`
+of `TauCeti.contDiff_norm_rpow_of_lt`. -/
+theorem contDiff_abs_rpow_of_lt {k : ℕ} {p : ℝ} (hp : (k : ℝ) < p) :
+    ContDiff ℝ k fun x : ℝ ↦ |x| ^ p := by
+  simpa only [Real.norm_eq_abs] using contDiff_norm_rpow_of_lt (E := ℝ) hp
 
 /-- For `0 < β ≤ 1`, the `k`-th derivative of `|x|^(k + β)`, which is
 `(k + β) (k + β - 1) ⋯ (1 + β) |x|^β sgn(x)^k`, is `β`-Hölder on `ℝ`. -/

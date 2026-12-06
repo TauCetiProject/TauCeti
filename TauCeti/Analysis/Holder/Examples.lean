@@ -15,7 +15,6 @@ import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Holder.CompLinear
 import TauCeti.Analysis.Holder.MeanValue
-import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -49,10 +48,10 @@ hypotheses of the general theorems are needed.
 * **The supremum bound makes the exponents comparable.** For `β ≤ α` the inclusion
   `C^{k,α} ⊆ C^{k,β}` holds for functions with bounded derivatives on every normed space
   (`TauCeti.CkHolderSpace.inclusionL`). Without the supremum bound it fails on the whole space:
-  for a nonzero continuous linear functional `ℓ`, the `k`-th derivative of `|ℓ x| ^ (k + α)` is
-  `β`-Hölder on the whole space exactly for `β = α`
+  for `0 < α ≤ 1` and a nonzero continuous linear functional `ℓ`, the `k`-th derivative of
+  `|ℓ x| ^ (k + α)` is `β`-Hölder on the whole space exactly for `β = α`
   (`ContinuousLinearMap.exists_holderWith_iteratedFDeriv_abs_apply_rpow_iff`). So on every
-  nontrivial normed space, for instance `ℝⁿ` with `n ≥ 1`, some `Cᵏ` function has `α`-Hölder
+  nontrivial real normed space, for instance `ℝⁿ` with `n ≥ 1`, some `Cᵏ` function has `α`-Hölder
   `k`-th derivative and is `β`-Hölder for no other exponent
   (`TauCeti.exists_contDiff_and_forall_exists_holderWith_iteratedFDeriv_iff`): for `β < α` the
   Hölder bound fails at infinity, for `β > α` at the origin.
@@ -415,9 +414,8 @@ bounds on `k`-th derivatives both ways, so this is the case of the real line,
 theorem ContinuousLinearMap.exists_holderWith_iteratedFDeriv_abs_apply_rpow_iff
     (ℓ : E →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) (k : ℕ) {α β : ℝ≥0} (hα0 : 0 < α) (hα1 : α ≤ 1) :
     (∃ C, HolderWith C β (iteratedFDeriv ℝ k fun x ↦ |ℓ x| ^ ((k : ℝ) + α))) ↔ β = α := by
-  have hg : ContDiff ℝ k fun t : ℝ ↦ |t| ^ ((k : ℝ) + α) := by
-    simpa only [Real.norm_eq_abs] using
-      TauCeti.contDiff_norm_rpow_of_lt (E := ℝ) (lt_add_of_pos_right (k : ℝ) (by positivity))
+  have hg : ContDiff ℝ k fun t : ℝ ↦ |t| ^ ((k : ℝ) + α) :=
+    TauCeti.contDiff_abs_rpow_of_lt (lt_add_of_pos_right (k : ℝ) (by positivity))
   rw [← TauCeti.exists_holderWith_iteratedFDeriv_abs_rpow_iff k (γ := β) hα0 hα1]
   obtain ⟨v, hv⟩ : ∃ v, ℓ v = 1 := by
     obtain ⟨x, hx⟩ : ∃ x, ℓ x ≠ 0 := by
@@ -455,9 +453,8 @@ theorem exists_contDiff_and_forall_exists_holderWith_iteratedFDeriv_iff [Nontriv
   have hℓ : ℓ ≠ 0 := by
     rintro rfl
     exact norm_ne_zero_iff.2 hx (by simpa using hℓx.symm)
-  have hg : ContDiff ℝ k fun t : ℝ ↦ |t| ^ ((k : ℝ) + α) := by
-    simpa only [Real.norm_eq_abs] using
-      contDiff_norm_rpow_of_lt (E := ℝ) (lt_add_of_pos_right (k : ℝ) (by positivity))
+  have hg : ContDiff ℝ k fun t : ℝ ↦ |t| ^ ((k : ℝ) + α) :=
+    contDiff_abs_rpow_of_lt (lt_add_of_pos_right (k : ℝ) (by positivity))
   exact ⟨fun x ↦ |ℓ x| ^ ((k : ℝ) + α), hg.comp ℓ.contDiff,
     fun β ↦ ℓ.exists_holderWith_iteratedFDeriv_abs_apply_rpow_iff hℓ k hα0 hα1⟩
 
