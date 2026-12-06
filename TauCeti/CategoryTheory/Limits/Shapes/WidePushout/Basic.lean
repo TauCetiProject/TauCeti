@@ -132,7 +132,7 @@ noncomputable def widePushoutReindex {J : Type w} {J' : Type w''}
     widePushoutReindex φ (id : J → J) = 𝟙 _ :=
   WidePushout.hom_ext _ _ _ (fun j ↦ by simp) (by simp)
 
-/-- Reindexing a wide pushout is contravariant in the index map:
+/-- Reindexing a wide pushout is covariant in the index map:
 `widePushoutReindex φ (σ ∘ τ) = widePushoutReindex φ τ ≫ widePushoutReindex φ σ`. -/
 @[simp] theorem widePushoutReindex_comp {J : Type w} {J' : Type w''} {J'' : Type w'''}
     [HasWidePushout B (fun _ : J ↦ X) (fun _ ↦ φ)]

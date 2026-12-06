@@ -136,7 +136,7 @@ noncomputable def fiberPower.reindex (p : E ⟶ Y) {J J' : Type w'} (σ : J' →
     fiberPower.reindex p (id : J → J) = 𝟙 (fiberPower p J) :=
   Multiequalizer.hom_ext (fiberPowerIndex p J) _ _ fun (j : J) ↦ by simp
 
-/-- Reindexing a fibre power is covariant in the index map:
+/-- Reindexing a fibre power is contravariant in the index map:
 `fiberPower.reindex p (σ ∘ τ) = fiberPower.reindex p σ ≫ fiberPower.reindex p τ`. -/
 @[simp] theorem fiberPower.reindex_comp (p : E ⟶ Y) {J₁ J₂ J₃ : Type w'}
     (σ : J₂ → J₁) (τ : J₃ → J₂) :
