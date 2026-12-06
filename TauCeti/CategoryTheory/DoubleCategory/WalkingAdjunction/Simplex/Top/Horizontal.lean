@@ -17,9 +17,12 @@ Realizing horizontal composition into the negative-to-positive hom-category `hom
 Schanuel–Street walking adjunction intertwines top-preserving ordinal sum (for positive
 endomorphisms on the right) and both interval gluing and opposite bottom-preserving ordinal action
 (for negative endomorphisms on the left) with horizontal composition in reversed factor order.
-The comparisons hold on the full two-variable composition functors, objects, arbitrary pairs of
-morphisms, and both one-variable whiskering specializations, covering empty positive and negative
-endopaths as well as the one-vertex ordinal `[0]`.
+All three comparisons hold on the full two-variable composition functors, covering empty
+positive and negative endopaths as well as the one-vertex ordinal `[0]`. For top-preserving
+ordinal sum and interval gluing, object formulas, arbitrary pairs of morphisms, and both
+one-variable whiskering specializations are also given. For the opposite bottom-preserving
+action, the existing endpoint-gluing duality lemmas reduce object and morphism calculations
+to the interval-gluing formulas.
 
 ## References
 
@@ -28,8 +31,8 @@ endopaths as well as the one-vertex ordinal `[0]`.
 * E. Riehl and D. Verity, *Homotopy coherent adjunctions and the formal theory
   of monads*, Advances in Mathematics **286** (2016), §3.3.
 
-Reuse Robin Carlier's ordinal sum in Mathlib, Fernando Chu's `IsoCat` cancellation API in Mathlib,
-and Tau Ceti's endpoint gluing, cut duality, and finite-order top/bottom duality.
+Reuse Robin Carlier's ordinal sum in Mathlib and Tau Ceti's strict inverse identity
+`topOrdinal_comp_topSimplex`, endpoint gluing, cut duality, and finite-order top/bottom duality.
 -/
 
 public noncomputable section
