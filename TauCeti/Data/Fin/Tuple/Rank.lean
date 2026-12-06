@@ -200,7 +200,8 @@ theorem strictRank_comp_of_strictMono {β : Type*} [Preorder β] [DecidableLT β
   ext i
   simp only [strictRank_def, comp_apply, hf.lt_iff_lt]
 
-/-- For distinct coordinates exactly `k` coordinates have strict rank below `k`. -/
+/-- For distinct entries in a linear order and `k ≤ Fintype.card ι`, exactly `k` coordinates
+have strict rank below `k`. -/
 theorem card_strictRank_lt_of_injective {x : ι → α} (hx : Injective x) {k : ℕ}
     (hk : k ≤ Fintype.card ι) : #{i | strictRank x i < k} = k := by
   classical
