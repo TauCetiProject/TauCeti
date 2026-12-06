@@ -64,7 +64,7 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
   `PeriodPair.IsNormalizedPointed.deriv_translatedY`, and
   `PeriodPair.IsNormalizedPointed.deriv_translatedY_zero`: `x' = 2 y + a₁ x`,
   `x'² = x (4 x² + a₁² x + 4)`, `y' = 1 + 3 x² - a₁ y` for `z + t ∉ Λ`, and `y'(0) = 1`.
-* `PeriodPair.IsNormalizedPointed.nonsingular_translated` and
+* `PeriodPair.IsNormalizedPointed.nonsingular_orderTwoForm` and
   `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_add`: for `z + t ∉ Λ`,
   `(x(z), y(z))` is nonsingular on `orderTwoForm a₁` and `φ_C(z + t) = (x(z), y(z))`.
 
@@ -280,7 +280,8 @@ theorem deriv_translatedY_zero (h : L.IsNormalizedPointed t a₁) :
   ring
 
 /-- For `z + t ∉ Λ`, the translated point `(x(z), y(z))` is nonsingular on `orderTwoForm a₁`. -/
-theorem nonsingular_translated (h : L.IsNormalizedPointed t a₁) {z : ℂ} (hzt : z + t ∉ L.lattice) :
+theorem nonsingular_orderTwoForm (h : L.IsNormalizedPointed t a₁) {z : ℂ}
+    (hzt : z + t ∉ L.lattice) :
     (orderTwoForm a₁).toAffine.Nonsingular (L.translatedX t z) (L.translatedY t a₁ z) := by
   have := h.isElliptic_orderTwoForm
   simpa only [translatedX_apply, translatedY_apply] using
@@ -290,8 +291,8 @@ theorem nonsingular_translated (h : L.IsNormalizedPointed t a₁) {z : ℂ} (hzt
 theorem weierstrassPointEquiv_mk_add (h : L.IsNormalizedPointed t a₁) {z : ℂ}
     (hzt : z + t ∉ L.lattice) :
     h.weierstrassPointEquiv (QuotientAddGroup.mk (z + t)) =
-      .some (L.translatedX t z) (L.translatedY t a₁ z) (h.nonsingular_translated hzt) := by
-  refine h.weierstrassPointEquiv_mk_of_notMem hzt (h.nonsingular_translated hzt)
+      .some (L.translatedX t z) (L.translatedY t a₁ z) (h.nonsingular_orderTwoForm hzt) := by
+  refine h.weierstrassPointEquiv_mk_of_notMem hzt (h.nonsingular_orderTwoForm hzt)
     (L.translatedX_apply t z) ?_
   simp only [translatedY_apply, translatedX_apply]
   ring
