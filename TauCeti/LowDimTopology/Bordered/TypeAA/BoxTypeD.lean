@@ -382,7 +382,8 @@ variable {M' : Type*} [AddCommGroup M'] [Module R M'] {Mm : UngradedAInfinityBim
 bimodules, on all row vectors `φ : X → M`:
 `f_{i+1}(b₁, …, bᵢ, m ⊗ x) = ∑_k (f_{i,1,k} ⊗ 1)(b₁, …, bᵢ, m ⊗ δ^k (x))`. They are the components
 of the morphism of matrix bimodules of `f` twisted on the right by the coefficient matrix of `N`.
-The sums are finite when `f` or `N` is bounded; otherwise this is `0` by the convention of
+The sums are finite when `f` or `N` is bounded (sufficient, not necessary, conditions); when the
+family of summands, indexed by `k`, has infinite support this is `0` by the convention of
 `TauCeti.UngradedAInfinityBimoduleHom.twistedLeftMap`. -/
 noncomputable def typeAABoxMap (N : TypeDStructure dA ι X) (f : UngradedAInfinityBimoduleHom Mm Mm')
     (i : ℕ) : MultilinearMap (RingHom.id R) (fun _ : Fin i => B) ((X → M) →ₗ[R] X → M') :=
@@ -486,7 +487,8 @@ theorem typeAABoxModuleHom_id [CharP R 2] (N : TypeDStructure dA ι X)
 of type `AA` bimodules, on all row vectors `φ : X → M`:
 `h_{i+1}(b₁, …, bᵢ, m ⊗ x) = ∑_k (h_{i,1,k} ⊗ 1)(b₁, …, bᵢ, m ⊗ δ^k (x))`. They are the components
 of the homotopy of matrix bimodules of `H` twisted on the right by the coefficient matrix of `N`.
-The sums are finite when `H` or `N` is bounded; otherwise this is `0` by the convention of
+The sums are finite when `H` or `N` is bounded (sufficient, not necessary, conditions); when the
+family of summands, indexed by `k`, has infinite support this is `0` by the convention of
 `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.twistedLeftMap`. -/
 noncomputable def typeAABoxHomotopyMap (N : TypeDStructure dA ι X)
     {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : UngradedAInfinityBimoduleHom.Homotopy f g)

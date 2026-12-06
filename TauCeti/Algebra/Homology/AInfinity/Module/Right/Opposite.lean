@@ -40,7 +40,8 @@ product with a type `D` structure is a type `A` module, right over that algebra.
 ## Main results
 
 * `TauCeti.sum_comp_op`: the composite terms over `Bᵐᵒᵖ` of one family after another are those
-  over `B` on the reversed tuple, with the two families exchanged.
+  over `B` on the reversed tuple, still with the first family after the second, the two families
+  exchanging which block of inputs they receive.
 * `TauCeti.ungradedStasheffComp_op`, `TauCeti.ungradedStasheffDiff_op` and
   `TauCeti.ungradedStasheffMul_op`: the terms of the relations of a right module over `Bᵐᵒᵖ` are
   those of a left module over `B` on the reversed tuple.
