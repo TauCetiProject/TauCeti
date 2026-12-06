@@ -252,6 +252,12 @@ end MvPowerSeries
 
 namespace MvPowerSeries
 
+/-- A family `a` with each `a i` divisible by the variable `X i` is substitutable. -/
+theorem HasSubst.of_X_dvd {σ S : Type*} [CommRing S] {a : σ → MvPowerSeries σ S}
+    (ha : ∀ i, X i ∣ a i) : HasSubst a := by
+  choose q hq using ha
+  exact funext hq ▸ HasSubst.X.mul_right q
+
 variable {σ τ R : Type*} [SeminormedCommRing R] [IsUltrametricDist R] {c : τ → ℝ} {ρ : σ → ℝ}
 
 /-- The substitution bound with the bound on `f` asked only at the exponents `d` whose monomial
@@ -319,14 +325,7 @@ theorem norm_coeff_subst_mul_prod_le_of_X_dvd {c : σ → ℝ} (hc : 0 ≤ c)
     {f : MvPowerSeries σ R} (hf : ∀ d ≤ n, ‖coeff d f‖ * d.prod (ρ · ^ ·) ≤ s) :
     ‖coeff n (subst a f)‖ * n.prod (c · ^ ·) ≤ s := by
   classical
-  -- A coefficient of `a i` at an exponent outside the support vanishes.
-  have hsub : HasSubst a :=
-    { const_coeff i := by
-        rw [← coeff_zero_eq_constantCoeff_apply, X_dvd_iff.1 (ha i) 0 rfl]
-        exact IsNilpotent.zero
-      coeff_zero m := m.support.finite_toSet.subset fun i hi ↦
-        Finsupp.mem_support_iff.2 fun hm ↦ hi (X_dvd_iff.1 (ha i) m hm) }
-  refine norm_coeff_subst_mul_prod_le_of_coeff_ne_zero hc hsub
+  refine norm_coeff_subst_mul_prod_le_of_coeff_ne_zero hc (.of_X_dvd ha)
     ((norm_nonneg _).trans (by simpa using hf 0 zero_le)) han fun d hd ↦ hf d ?_
   -- The monomial `∏ᵢ (a i) ^ dᵢ` is divisible by the monomial `∏ᵢ (X i) ^ dᵢ`.
   obtain ⟨q, hq⟩ : monomial d (1 : R) ∣ d.prod fun i e ↦ a i ^ e := by
@@ -365,24 +364,9 @@ weighted coefficient of `f(g)` at `n` is at most `s`. -/
 theorem norm_coeff_subst_mul_prod_le (hc : 0 ≤ c) {g : MvPowerSeries σ R} (hg : HasSubst g)
     {n : σ →₀ ℕ} {ρ s : ℝ} (hgn : ∀ m ≤ n, ‖MvPowerSeries.coeff m g‖ * m.prod (c · ^ ·) ≤ ρ)
     {f : R⟦X⟧} (hf : ∀ j, ‖coeff j f‖ * ρ ^ j ≤ s) :
-    ‖MvPowerSeries.coeff n (f.subst g)‖ * n.prod (c · ^ ·) ≤ s := by
-  classical
-  have hw : 0 ≤ n.prod (c · ^ ·) := Finset.prod_nonneg fun i _ ↦ pow_nonneg (hc i) _
-  have hs : 0 ≤ s := (mul_nonneg (norm_nonneg _) (pow_zero ρ ▸ zero_le_one)).trans (hf 0)
-  rw [coeff_subst hg]
-  -- The bound is preserved by sums, by the ultrametric inequality, and holds for each term.
-  refine finsum_induction (fun x ↦ ‖x‖ * n.prod (c · ^ ·) ≤ s) (by simpa using hs)
-    (fun x y hx hy ↦ ?_) fun j ↦ ?_
-  · grw [IsUltrametricDist.norm_add_le_max, max_mul_of_nonneg _ _ hw]
-    exact max_le hx hy
-  rcases j with _ | j
-  · rw [pow_zero, MvPowerSeries.coeff_one]
-    split_ifs with h
-    · simpa [h] using hf 0
-    · simpa using hs
-  · grw [smul_eq_mul, norm_mul_le, mul_assoc,
-      MvPowerSeries.norm_coeff_pow_succ_mul_prod_le hc hgn j]
-    exact hf (j + 1)
+    ‖MvPowerSeries.coeff n (f.subst g)‖ * n.prod (c · ^ ·) ≤ s :=
+  MvPowerSeries.norm_coeff_subst_mul_prod_le hc hg.const (fun _ ↦ hgn) fun d ↦ by
+    simpa [Finsupp.prod_unique, coeff_def rfl] using hf (d ())
 
 /-- If `g` is substitutable and has a Gauss norm at radii `c`, of size at most `ρ`, and `f` has a
 Gauss norm at radius `ρ`, then `f(g)` has a Gauss norm at `c`. -/
