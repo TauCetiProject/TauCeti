@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Tube
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Pullback
 import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Orbit
 import TauCeti.Topology.Algebra.ProperAction.Basic
@@ -59,7 +58,8 @@ The proof has three steps.
   `μ_Y` have the same differential, so their difference is locally constant
   (`TauCeti.SmoothTwoForm.IsMomentMap.eventually_apply_comp_eq`). They agree on the zero orbit:
   `μ (g • p) = Ad*_g ν = μ_Y [g, 0, 0]`. So they agree on an invariant open neighbourhood of it,
-  to which `Φ` is restricted.
+  to which `Φ` is restricted
+  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_restrOpen_apply_eq`).
 
 Compactness of `G` is used for the invariant neighbourhoods and the averaging in Moser's argument,
 and for the compactness of the orbit. For a proper action of a noncompact group the orbit is
@@ -99,51 +99,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {J : ModelWithCorners ℝ EY HY} {Y : Type*} [TopologicalSpace Y] [ChartedSpace HY Y]
   {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
   {IM : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
-
-/-! ### Restricting to where the moment maps agree -/
-
-/-- Let `Ψ` be an equivariant partial diffeomorphism with invariant source, whose differential
-carries `σ` to `θ` there, and let two equivariant moment maps agree through `Ψ` at a point `y₀` of
-its source. Then `Ψ` restricts to an invariant open neighbourhood of the orbit of `y₀` on which the
-moment maps agree. -/
-private theorem exists_restrOpen_apply_eq [FiniteDimensional ℝ E]
-    [LieGroup I ∞ G] [CompleteSpace EY] [IsManifold J ∞ Y] [MulAction G Y]
-    [ContMDiffSMul I J ∞ G Y] [CompleteSpace EM] [IsManifold IM ∞ M] [MulAction G M]
-    [ContMDiffSMul I IM ∞ G M] {σ : SmoothTwoForm IM M} {θ : SmoothTwoForm J Y}
-    {μ : M → Dual ℝ (GroupLieAlgebra I G)} {μ' : Y → Dual ℝ (GroupLieAlgebra I G)}
-    (hμ : σ.IsEquivariantMomentMap μ) (hμ' : θ.IsEquivariantMomentMap μ')
-    (Ψ : PartialDiffeomorph J IM Y M ∞)
-    (hΨG : ∀ (g : G), ∀ y ∈ Ψ.source, g • y ∈ Ψ.source ∧ Ψ (g • y) = g • Ψ y)
-    (hΨσ : ∀ y ∈ Ψ.source, ∀ v w : TangentSpace J y,
-      σ.eval₂ (Ψ y) (mfderiv J IM Ψ y v) (mfderiv J IM Ψ y w) = θ.eval₂ y v w)
-    {y₀ : Y} (hy₀ : y₀ ∈ Ψ.source) (h₀ : μ (Ψ y₀) = μ' y₀) :
-    ∃ Φ : PartialDiffeomorph J IM Y M ∞, (∀ g : G, g • y₀ ∈ Φ.source) ∧ ⇑Φ = ⇑Ψ ∧
-      Φ.source ⊆ Ψ.source ∧ (∀ (g : G), ∀ y ∈ Φ.source, g • y ∈ Φ.source) ∧
-      ∀ y ∈ Φ.source, μ (Φ y) = μ' y := by
-  -- Where the moment maps agree on the source is invariant, as both are equivariant.
-  have hmem {g : G} {y : Y} (hy : y ∈ Ψ.source ∧ μ (Ψ y) = μ' y) :
-      g • y ∈ Ψ.source ∧ μ (Ψ (g • y)) = μ' (g • y) := by
-    obtain ⟨hgy, hΨg⟩ := hΨG g y hy.1
-    exact ⟨hgy, by rw [hΨg, hμ.apply_smul, hμ'.apply_smul, hy.2]⟩
-  -- It is open: the moment maps agree near each point where they agree.
-  have hS : IsOpen {y | y ∈ Ψ.source ∧ μ (Ψ y) = μ' y} := isOpen_iff_mem_nhds.2 fun y hy ↦
-    (hμ.toIsMomentMap.eventually_apply_comp_eq hμ'.toIsMomentMap Ψ.open_source
-      (Ψ.contMDiffOn.mdifferentiableOn (by simp)) (fun z hz g ↦ (hΨG g z hz).2) hΨσ hy.1 hy.2).and
-      (Ψ.open_source.mem_nhds hy.1) |>.mono fun _ h ↦ ⟨h.2, h.1⟩
-  have hsource : (Ψ.restrOpen _ hS).source = {y | y ∈ Ψ.source ∧ μ (Ψ y) = μ' y} := by
-    rw [PartialDiffeomorph.restrOpen_source]
-    exact inter_eq_right.2 fun y hy ↦ hy.1
-  refine ⟨Ψ.restrOpen _ hS, fun g ↦ ?_, PartialDiffeomorph.coe_restrOpen _ hS, ?_,
-    fun g y hy ↦ ?_, fun y hy ↦ ?_⟩
-  · rw [hsource]
-    exact hmem ⟨hy₀, h₀⟩
-  · rw [hsource]
-    exact fun y hy ↦ hy.1
-  · rw [hsource] at hy ⊢
-    exact hmem hy
-  · rw [hsource] at hy
-    rw [PartialDiffeomorph.coe_restrOpen]
-    exact hy.2
 
 /-! ### The local normal form -/
 
@@ -246,10 +201,7 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_of_compactSpace
   obtain ⟨Ψ', hΨ'0, hΨ'G, hΨ'σ⟩ :=
     SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq (I := I)
       (isClosed_balancedProductInducedForm (isClosed_localModelForm (𝔪 := 𝔪) ωV))
-      (fun a ↦ (SmoothForm.coe_mpullback _ _ _).symm.trans
-        (congrArg Subtype.val (mpullback_smul_balancedProductInducedForm a)))
-      hσc (fun a ↦ (SmoothForm.coe_mpullback _ _ _).symm.trans (congrArg Subtype.val (hσ a)))
-      Ψ hsrc (fun a x _ _ ↦ hΨG a x) hndΩ hΨσ'
+      mpullback_smul_balancedProductInducedForm hσc hσ Ψ hsrc (fun a x _ _ ↦ hΨG a x) hndΩ hΨσ'
   exact ⟨Ψ', fun g ↦ hmk g ▸ ⟨(hΨ'0 g).1, by rw [(hΨ'0 g).2.1, ← hmk, hΨp]⟩, hΨ'G, hΨ'σ⟩
 
 /-- **The local normal form of a Hamiltonian action of a compact group** (Marle,
@@ -312,14 +264,13 @@ theorem exists_partialDiffeomorph_apply_eq_balancedProductInducedMomentMap {σ :
     heK
   -- Restrict `Ψ` to where the moment maps agree, a neighbourhood of the zero orbit: they agree at
   -- `[1, 0, 0]`, where both are `ν`.
-  obtain ⟨Φ, hΦ0, hΦ, hΦs, hΦG, hΦμ⟩ := exists_restrOpen_apply_eq hμM
+  obtain ⟨Φ, hΦ0, hΦ, hΦs, hΦG, hΦμ⟩ := hμM.exists_restrOpen_apply_eq
     (isEquivariantMomentMap_balancedProductInducedForm (hf := hf) (hfK := hfK) (hσK := hσK)
       (hμ := hμ)) Ψ hΨG hΨσ (hΨ0 1).1
     (by
       rw [(hΨ0 1).2, one_smul, hμp, balancedProductInducedMomentMap_localModelMap_mk_zero,
         map_one]
-      -- `Ad*_1 ν = ν`: the identity endomorphism applied to `ν`, read in `Dual ℝ 𝔤`.
-      rfl)
+      exact (one_apply_eq_self _).symm)
   refine ⟨Φ, fun g ↦ ?_, fun g ↦ by rw [hΦ, (hΨ0 g).2], fun g y hy ↦
     ⟨hΦG g y hy, by rw [hΦ]; exact (hΨG g y (hΦs hy)).2⟩, fun y hy v w ↦ by
       rw [hΦ]; exact hΨσ y (hΦs hy) v w, hΦμ⟩

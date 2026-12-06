@@ -246,8 +246,10 @@ orbit, which pulls `σ₂` back to `θ` on its whole source and agrees with `Ψ`
 the orbit. -/
 theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq [SecondCountableTopology Y]
     {θ : SmoothTwoForm J Y} (hθ : θ.IsClosed)
-    (hθG : ∀ g : G, mpullback J J (g • ·) θ.val = θ.val) {σ₂ : SmoothTwoForm I₂ M₂}
-    (hσ₂ : σ₂.IsClosed) (hσ₂G : ∀ g : G, mpullback I₂ I₂ (g • ·) σ₂.val = σ₂.val)
+    (hθG : ∀ g : G, SmoothForm.mpullback (fun y : Y ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) θ = θ) {σ₂ : SmoothTwoForm I₂ M₂}
+    (hσ₂ : σ₂.IsClosed) (hσ₂G : ∀ g : G, SmoothForm.mpullback (fun x : M₂ ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ₂ = σ₂)
     (Ψ : PartialDiffeomorph J I₂ Y M₂ ∞) {y₀ : Y} (hsrc : ∀ g : G, g • y₀ ∈ Ψ.source)
     (hΨG : ∀ (g : G) (y : Y), y ∈ Ψ.source → g • y ∈ Ψ.source → Ψ (g • y) = g • Ψ y)
     (hnd : (θ.bilinFormAt y₀).Nondegenerate)
@@ -261,7 +263,9 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq [SecondCo
       ∀ y ∈ Φ.source, ∀ v w : TangentSpace J y,
         σ₂.eval₂ (Φ y) (mfderiv J I₂ Φ y v) (mfderiv J I₂ Φ y w) = θ.eval₂ y v w := by
   obtain ⟨U₀, U₁, φ, hφ, hφG, hφσ⟩ := exists_equivariant_diffeomorph_opens_of_eval₂_eq (I := I) hθ
-    hθG hσ₂ hσ₂G Ψ hsrc hΨG hnd heq
+    (fun g ↦ (SmoothForm.coe_mpullback _ _ _).symm.trans (congrArg Subtype.val (hθG g))) hσ₂
+    (fun g ↦ (SmoothForm.coe_mpullback _ _ _).symm.trans (congrArg Subtype.val (hσ₂G g))) Ψ hsrc
+    hΨG hnd heq
   -- Read `φ` as a partial diffeomorphism `Φ` of `Y` into `M₂`, with source `U₀`.
   have h0 : y₀ ∈ U₀ := one_smul G y₀ ▸ (hφ 1).1
   set Φ := φ.toPartialDiffeomorph.liftOpens ⟨⟨_, h0⟩⟩ ⟨φ ⟨_, h0⟩⟩
@@ -339,7 +343,8 @@ private theorem exists_partialDiffeomorph_of_eval₂_eq [SecondCountableTopology
         fun a b ↦ by rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback]; exact heq a b)))
   -- Moser's argument on `Y` corrects `Φ₂` to `Ψ` with `Ψ^* σ₂ = Φ₁^* σ₁`.
   obtain ⟨Ψ, hΨ0, hΨG, hΨσ⟩ := exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq (I := I)
-    (hσ₁.mpullback Φ₁ hΦ₁) hθG hσ₂ hσ₂G Φ₂ h₂ (fun a x _ _ ↦ hΦ₂G a x)
+    (hσ₁.mpullback Φ₁ hΦ₁) (fun g ↦ Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans (hθG g)))
+    hσ₂ hG₂ Φ₂ h₂ (fun a x _ _ ↦ hΦ₂G a x)
     ((nondegenerate_bilinFormAt_mpullback_iff hΦ₁ σ₁ ⟨hinv.injective, hinv.surjective⟩).2 hnd)
     fun g v w ↦ by
       rw [← SmoothForm.eval₂_mpullback (⇑Φ₂) hΦ₂, SmoothBundleForm.eval₂_apply,

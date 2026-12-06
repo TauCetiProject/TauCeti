@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -29,7 +30,10 @@ equivariant symplectomorphism between invariant open sets. Moment maps `μ` of `
 of `(Y, θ)` then satisfy `d⟨μ ∘ Φ - μ', ξ⟩ = 0` on `s`
 (`TauCeti.SmoothTwoForm.IsMomentMap.mfderiv_apply_comp_sub_eq_zero`), so if `μ (Φ y) = μ' y` at
 some `y ∈ s` the two agree on a neighbourhood of `y`
-(`TauCeti.SmoothTwoForm.IsMomentMap.eventually_apply_comp_eq`).
+(`TauCeti.SmoothTwoForm.IsMomentMap.eventually_apply_comp_eq`). Equivariance makes the set
+where they agree invariant, so an equivariant partial diffeomorphism restricts to an invariant
+open neighbourhood of an orbit on which they agree
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_restrOpen_apply_eq`).
 
 ## Main results
 
@@ -40,6 +44,9 @@ some `y ∈ s` the two agree on a neighbourhood of `y`
 * `TauCeti.SmoothTwoForm.IsMomentMap.eventually_apply_comp_eq`: moment maps matched by an
   equivariant map whose differential carries one form to the other agree near every point where
   they agree.
+* `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_restrOpen_apply_eq`: an equivariant
+  symplectic partial diffeomorphism restricts to an invariant neighbourhood of an orbit on which
+  two equivariant moment maps agree.
 
 ## References
 
@@ -107,12 +114,12 @@ theorem mpullback {EN HN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [
 
 end IsEquivariantMomentMap
 
-namespace IsMomentMap
-
 variable {EY HY : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY] [CompleteSpace EY]
   [TopologicalSpace HY] {J : ModelWithCorners ℝ EY HY} {Y : Type*} [TopologicalSpace Y]
   [ChartedSpace HY Y] [IsManifold J ∞ Y] [MulAction G Y] [ContMDiffSMul I J ∞ G Y]
   {θ : SmoothTwoForm J Y} {μ' : Y → Module.Dual ℝ (GroupLieAlgebra I G)}
+
+namespace IsMomentMap
 
 /-- **Moment maps matched by an equivariant map have the same differential.** Let `μ` be a moment
 map of `(M, σ)` and `μ'` one of `(Y, θ)` for the actions of `G` by fundamental vector fields, and
@@ -168,6 +175,49 @@ theorem eventually_apply_comp_eq [FiniteDimensional ℝ E]
   exact b.ext fun i ↦ sub_eq_zero.1 (hz i)
 
 end IsMomentMap
+
+namespace IsEquivariantMomentMap
+
+/-- **Restricting to where two equivariant moment maps agree.** Let `Ψ : Y → M` be an equivariant
+partial diffeomorphism with invariant source, whose differential carries `σ` to `θ` there, and let
+equivariant moment maps `μ` of `(M, σ)` and `μ'` of `(Y, θ)` agree through `Ψ` at a point `y₀` of
+its source. Then `Ψ` restricts to an invariant open neighbourhood of the orbit of `y₀` on which
+`μ ∘ Ψ = μ'`. -/
+theorem exists_restrOpen_apply_eq [FiniteDimensional ℝ E] (hμ : σ.IsEquivariantMomentMap μ)
+    (hμ' : θ.IsEquivariantMomentMap μ') (Ψ : PartialDiffeomorph J I' Y M ∞)
+    (hΨG : ∀ (g : G), ∀ y ∈ Ψ.source, g • y ∈ Ψ.source ∧ Ψ (g • y) = g • Ψ y)
+    (hΨσ : ∀ y ∈ Ψ.source, ∀ v w : TangentSpace J y,
+      σ.eval₂ (Ψ y) (mfderiv J I' Ψ y v) (mfderiv J I' Ψ y w) = θ.eval₂ y v w)
+    {y₀ : Y} (hy₀ : y₀ ∈ Ψ.source) (h₀ : μ (Ψ y₀) = μ' y₀) :
+    ∃ Φ : PartialDiffeomorph J I' Y M ∞, (∀ g : G, g • y₀ ∈ Φ.source) ∧ ⇑Φ = ⇑Ψ ∧
+      Φ.source ⊆ Ψ.source ∧ (∀ (g : G), ∀ y ∈ Φ.source, g • y ∈ Φ.source) ∧
+      ∀ y ∈ Φ.source, μ (Φ y) = μ' y := by
+  -- Where the moment maps agree on the source is invariant, as both are equivariant.
+  have hmem {g : G} {y : Y} (hy : y ∈ Ψ.source ∧ μ (Ψ y) = μ' y) :
+      g • y ∈ Ψ.source ∧ μ (Ψ (g • y)) = μ' (g • y) := by
+    obtain ⟨hgy, hΨg⟩ := hΨG g y hy.1
+    exact ⟨hgy, by rw [hΨg, hμ.apply_smul, hμ'.apply_smul, hy.2]⟩
+  -- It is open: the moment maps agree near each point where they agree.
+  have hS : IsOpen {y | y ∈ Ψ.source ∧ μ (Ψ y) = μ' y} := isOpen_iff_mem_nhds.2 fun y hy ↦
+    (hμ.toIsMomentMap.eventually_apply_comp_eq hμ'.toIsMomentMap Ψ.open_source
+      (Ψ.contMDiffOn.mdifferentiableOn (by simp)) (fun z hz g ↦ (hΨG g z hz).2) hΨσ hy.1 hy.2).and
+      (Ψ.open_source.mem_nhds hy.1) |>.mono fun _ h ↦ ⟨h.2, h.1⟩
+  have hsource : (Ψ.restrOpen _ hS).source = {y | y ∈ Ψ.source ∧ μ (Ψ y) = μ' y} := by
+    rw [PartialDiffeomorph.restrOpen_source]
+    exact Set.inter_eq_right.2 fun y hy ↦ hy.1
+  refine ⟨Ψ.restrOpen _ hS, fun g ↦ ?_, PartialDiffeomorph.coe_restrOpen _ hS, ?_,
+    fun g y hy ↦ ?_, fun y hy ↦ ?_⟩
+  · rw [hsource]
+    exact hmem ⟨hy₀, h₀⟩
+  · rw [hsource]
+    exact fun y hy ↦ hy.1
+  · rw [hsource] at hy ⊢
+    exact hmem hy
+  · rw [hsource] at hy
+    rw [PartialDiffeomorph.coe_restrOpen]
+    exact hy.2
+
+end IsEquivariantMomentMap
 
 end SmoothTwoForm
 

@@ -62,18 +62,6 @@ theorem ker_bilinFormAt_mpullback (hp : ContMDiff I J ∞ p) (η : SmoothTwoForm
       LinearMap.zero_apply] at hw ⊢
     exact hw
 
-/-- If the derivative of `p` at `z` is bijective, the pullback `p^* η` is nondegenerate at `z`
-exactly when `η` is nondegenerate at `p z`. -/
-theorem nondegenerate_bilinFormAt_mpullback_iff (hp : ContMDiff I J ∞ p) (η : SmoothTwoForm J Q)
-    {z : Z} (hdp : Bijective (mfderiv I J p z)) :
-    ((SmoothForm.mpullback p hp η).bilinFormAt z).Nondegenerate ↔
-      (η.bilinFormAt (p z)).Nondegenerate := by
-  rw [SmoothForm.nondegenerate_bilinFormAt_iff_ker_eq_bot,
-    SmoothForm.nondegenerate_bilinFormAt_iff_ker_eq_bot, ker_bilinFormAt_mpullback hp η hdp.2,
-    ← LinearMap.ker_eq_bot_of_injective hdp.1,
-    ← Submodule.comap_bot]
-  exact (Submodule.comap_injective_of_surjective hdp.2).eq_iff
-
 /-- If the derivative of `p` at `z` is bijective and carries `η` at `p z` to `θ` at `z`,
 `η (dp_z v) (dp_z w) = θ v w`, then `θ` is nondegenerate at `z` exactly when `η` is nondegenerate
 at `p z`. Only the derivative at `z` enters, so `p` need not be smooth. -/
@@ -91,6 +79,15 @@ theorem nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq {θ : SmoothTwoForm 
       SmoothForm.bilinFormAt_apply, SmoothForm.bilinFormAt_apply]
     exact (h v w).symm
   rw [← LinearMap.BilinForm.nondegenerate_congr_iff L, hL]
+
+/-- If the derivative of `p` at `z` is bijective, the pullback `p^* η` is nondegenerate at `z`
+exactly when `η` is nondegenerate at `p z`. -/
+theorem nondegenerate_bilinFormAt_mpullback_iff (hp : ContMDiff I J ∞ p) (η : SmoothTwoForm J Q)
+    {z : Z} (hdp : Bijective (mfderiv I J p z)) :
+    ((SmoothForm.mpullback p hp η).bilinFormAt z).Nondegenerate ↔
+      (η.bilinFormAt (p z)).Nondegenerate :=
+  nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq hdp fun _ _ ↦
+    (SmoothForm.eval₂_mpullback _ _ _ _ _ _).symm
 
 /-- If a two-form `η` is invariant under the translation by `g` of a group acting by smooth maps,
 then `η` is nondegenerate at `g • y` exactly when it is nondegenerate at `y`. -/
