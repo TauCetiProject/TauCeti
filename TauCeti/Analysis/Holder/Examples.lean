@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Topology.Instances.ENNReal.Lemmas
-import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.Holder.CompLinear
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -446,11 +446,7 @@ theorem exists_contDiff_and_forall_exists_holderWith_iteratedFDeriv_iff [Nontriv
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α ≤ 1) :
     ∃ f : E → ℝ, ContDiff ℝ k f ∧
       ∀ β : ℝ≥0, (∃ C, HolderWith C β (iteratedFDeriv ℝ k f)) ↔ β = α := by
-  obtain ⟨x, hx⟩ := exists_ne (0 : E)
-  obtain ⟨ℓ, -, hℓx⟩ := exists_dual_vector ℝ x (norm_ne_zero_iff.2 hx)
-  have hℓ : ℓ ≠ 0 := by
-    rintro rfl
-    exact norm_ne_zero_iff.2 hx (by simpa using hℓx.symm)
+  obtain ⟨ℓ, hℓ⟩ := exists_ne (0 : E →L[ℝ] ℝ)
   have hg : ContDiff ℝ k fun t : ℝ ↦ |t| ^ ((k : ℝ) + α) :=
     contDiff_abs_rpow_of_lt (lt_add_of_pos_right (k : ℝ) (by positivity))
   exact ⟨fun x ↦ |ℓ x| ^ ((k : ℝ) + α), hg.comp ℓ.contDiff,

@@ -55,18 +55,18 @@ noncomputable section
 `k`-th derivative field of a `Cᵏ` map, multiplying its constant by `‖e‖ ^ k ‖e‖ ^ α`: the
 `k`-th derivative of `f ∘ e` at `x` is that of `f` at `e x` pulled back by `e` in each of its `k`
 arguments, an operation of norm at most `‖e‖ ^ k`, and `e` is `‖e‖`-Lipschitz. -/
-theorem ContinuousLinearMap.holderWith_iteratedFDeriv_comp_right {X Y Z : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z] (e : X →L[ℝ] Y) {f : Y → Z} {k : ℕ}
-    {C α : NNReal} (hf : ContDiff ℝ k f) (h : HolderWith C α (iteratedFDeriv ℝ k f)) :
-    HolderWith (‖e‖₊ ^ k * C * ‖e‖₊ ^ (α : ℝ)) α (iteratedFDeriv ℝ k (f ∘ e)) := by
+theorem ContinuousLinearMap.holderWith_iteratedFDeriv_comp_right {𝕜 X Y Z : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y]
+    [NormedSpace 𝕜 Y] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] (e : X →L[𝕜] Y) {f : Y → Z}
+    {k : ℕ} {C α : NNReal} (hf : ContDiff 𝕜 k f) (h : HolderWith C α (iteratedFDeriv 𝕜 k f)) :
+    HolderWith (‖e‖₊ ^ k * C * ‖e‖₊ ^ (α : ℝ)) α (iteratedFDeriv 𝕜 k (f ∘ e)) := by
   set L := ContinuousMultilinearMap.compContinuousLinearMapL (F := Z) (fun _ : Fin k ↦ e)
   have hL : ‖L‖₊ ≤ ‖e‖₊ ^ k := by
     apply NNReal.coe_le_coe.mp
     simpa using ContinuousMultilinearMap.norm_compContinuousLinearMapL_le Z (fun _ : Fin k ↦ e)
   have hLf := L.lipschitzWith.holderWith.comp (h.comp e.lipschitzWith.holderWith)
   simp only [mul_one, one_mul] at hLf
-  have heq : iteratedFDeriv ℝ k (f ∘ e) = fun x ↦ L (iteratedFDeriv ℝ k f (e x)) :=
+  have heq : iteratedFDeriv 𝕜 k (f ∘ e) = fun x ↦ L (iteratedFDeriv 𝕜 k f (e x)) :=
     funext fun x ↦ e.iteratedFDeriv_comp_right hf x le_rfl
   rw [heq]
   convert hLf.mono (mul_le_mul_of_nonneg_right hL (by positivity)) using 1
