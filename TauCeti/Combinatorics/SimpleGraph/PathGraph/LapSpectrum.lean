@@ -27,7 +27,6 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 
 ## Main results
 
-- `Real.two_mul_cos_sub_cos_sub_cos` : general three-term cosine recurrence.
 - `TauCeti.pathCosVec` : the `j`-th cosine vector of `pathGraph n`.
 - `SimpleGraph.lapMatrix_pathGraph_mulVec_pathCosVec` : the cosine vectors are eigenvectors.
 - `SimpleGraph.lapSpectrum_pathGraph` : `L(Pₙ)` has spectrum `{2 - 2 cos (π j / n) | j < n}`.
@@ -40,17 +39,6 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 public section
 
 open Finset Matrix Real
-
-namespace Real
-
-/-- General three-term cosine recurrence:
-`2 cos a - cos (a - b) - cos (a + b) = (2 - 2 cos b) cos a`. -/
-theorem two_mul_cos_sub_cos_sub_cos (a b : ℝ) :
-    2 * cos a - cos (a - b) - cos (a + b) = (2 - 2 * cos b) * cos a := by
-  have h := two_mul_cos_mul_cos a b
-  linarith
-
-end Real
 
 namespace TauCeti
 
@@ -89,9 +77,10 @@ open TauCeti
 private lemma cos_three_term_recurrence (α t : ℝ) :
     2 * cos (α * (2 * t + 1)) - cos (α * (2 * (t - 1) + 1)) - cos (α * (2 * (t + 1) + 1)) =
       (2 - 2 * cos (2 * α)) * cos (α * (2 * t + 1)) := by
-  rw [show α * (2 * (t - 1) + 1) = α * (2 * t + 1) - 2 * α by ring,
-    show α * (2 * (t + 1) + 1) = α * (2 * t + 1) + 2 * α by ring]
-  exact Real.two_mul_cos_sub_cos_sub_cos (α * (2 * t + 1)) (2 * α)
+  have h := Real.two_mul_cos_mul_cos (α * (2 * t + 1)) (2 * α)
+  rw [show α * (2 * t + 1) - 2 * α = α * (2 * (t - 1) + 1) by ring,
+    show α * (2 * t + 1) + 2 * α = α * (2 * (t + 1) + 1) by ring] at h
+  linarith
 
 private lemma cos_reflect_left (α : ℝ) :
     cos (α * (2 * (-1 : ℝ) + 1)) = cos (α * (2 * (0 : ℝ) + 1)) := by
@@ -155,30 +144,31 @@ theorem lapMatrix_pathGraph_mulVec_pathCosVec (n j : ℕ) :
 simple eigenvalues `2 - 2 cos (π j / n)` for `j = 0, …, n - 1`. -/
 theorem lapSpectrum_pathGraph (n : ℕ) :
     (pathGraph n).lapSpectrum =
-      univ.val.map fun j : Fin n ↦ 2 - 2 * cos (π * j / n) := by
-  set g : Fin n → ℝ := fun j ↦ 2 - 2 * cos (π * j / n) with hg
-  have hmem (j : Fin n) : g j ∈ (pathGraph n).lapSpectrum := by
+      (Multiset.range n).map fun j : ℕ ↦ 2 - 2 * cos (π * j / n) := by
+  set g : ℕ → ℝ := fun j ↦ 2 - 2 * cos (π * j / n) with hg
+  have hmem {j : ℕ} (hj : j < n) : g j ∈ (pathGraph n).lapSpectrum := by
     rw [mem_lapSpectrum_iff]
     exact mem_spectrum_iff_exists_mulVec_eq_smul.2
-      ⟨pathCosVec n j, pathCosVec_ne_zero j.isLt, lapMatrix_pathGraph_mulVec_pathCosVec n j⟩
-  have hinj : Function.Injective g := by
-    intro a b hab
-    have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt a.isLt
-    have hI (k : Fin n) : π * k / n ∈ Set.Icc 0 π := by
+      ⟨pathCosVec n j, pathCosVec_ne_zero hj, lapMatrix_pathGraph_mulVec_pathCosVec n j⟩
+  have hinj : ∀ a ∈ Multiset.range n, ∀ b ∈ Multiset.range n, g a = g b → a = b := by
+    intro a ha b hb hab
+    rw [Multiset.mem_range] at ha hb
+    have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt ha
+    have hI {k : ℕ} (hk : k < n) : π * k / n ∈ Set.Icc 0 π := by
       refine ⟨by positivity, ?_⟩
       rw [div_le_iff₀ hn]
-      have : (k : ℝ) ≤ n := by exact_mod_cast k.isLt.le
+      have : (k : ℝ) ≤ n := by exact_mod_cast hk.le
       nlinarith [pi_pos]
     have hc : cos (π * a / n) = cos (π * b / n) := by
       simp only [hg] at hab; linarith
-    have := injOn_cos (hI a) (hI b) hc
+    have := injOn_cos (hI ha) (hI hb) hc
     rw [div_left_inj₀ hn.ne', mul_right_inj' pi_pos.ne'] at this
-    exact Fin.ext (by exact_mod_cast this)
-  have hnodup : (univ.val.map g).Nodup := (univ.nodup).map hinj
+    exact_mod_cast this
+  have hnodup : ((Multiset.range n).map g).Nodup := (Multiset.nodup_range n).map_on hinj
   symm
   refine Multiset.eq_of_le_of_card_le ((Multiset.le_iff_subset hnodup).2 ?_) (by simp)
   intro μ hμ
-  obtain ⟨j, -, rfl⟩ := Multiset.mem_map.1 hμ
-  exact hmem j
+  obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.1 hμ
+  exact hmem (Multiset.mem_range.1 hj)
 
 end SimpleGraph
