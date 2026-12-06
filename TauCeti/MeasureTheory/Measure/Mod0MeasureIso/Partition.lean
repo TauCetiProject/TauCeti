@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
+public import TauCeti.MeasureTheory.Measure.MeasurePreserving.Partition
 
 /-!
 # Gluing mod-zero measure isomorphisms
@@ -29,37 +30,6 @@ variable {α β ι : Type*} [MeasurableSpace α] [MeasurableSpace β]
   [MeasurableSpace ι] [MeasurableSingletonClass ι] [Countable ι]
   {μ : Measure α} {ν : Measure β} {iα : α → ι} {iβ : β → ι}
 
-private theorem sum_restrict_index (μ : Measure α) (hi : Measurable iα) :
-    Measure.sum (fun i ↦ μ.restrict (iα ⁻¹' {i})) = μ := by
-  have hu : (⋃ i : ι, iα ⁻¹' {i}) = univ := by
-    refine eq_univ_of_forall fun x ↦ mem_iUnion.2 ⟨iα x, rfl⟩
-  rw [← Measure.restrict_iUnion, hu, Measure.restrict_univ]
-  · intro i j hij
-    exact (disjoint_singleton.2 hij).preimage iα
-  · exact fun i ↦ hi (measurableSet_singleton i)
-
-private theorem measurable_indexed (hi : Measurable iα) {f : ι → α → β}
-    (hf : ∀ i, Measurable (f i)) : Measurable (fun x ↦ f (iα x) x) := by
-  intro s hs
-  have he : (fun x ↦ f (iα x) x) ⁻¹' s = ⋃ i, (iα ⁻¹' {i}) ∩ (f i ⁻¹' s) := by
-    ext x
-    simp only [mem_preimage, mem_iUnion, mem_inter_iff, mem_singleton_iff]
-    exact ⟨fun hx ↦ ⟨iα x, rfl, hx⟩, fun ⟨i, hi, hx⟩ ↦ hi.symm ▸ hx⟩
-  rw [he]
-  exact MeasurableSet.iUnion fun i ↦ (hi (measurableSet_singleton i)).inter (hf i hs)
-
-private theorem measurePreserving_indexed (hi : Measurable iα) (hj : Measurable iβ)
-    {f : ι → α → β} (hf : ∀ i, MeasurePreserving (f i) (μ.restrict (iα ⁻¹' {i}))
-      (ν.restrict (iβ ⁻¹' {i}))) : MeasurePreserving (fun x ↦ f (iα x) x) μ ν := by
-  have hm := measurable_indexed hi (fun i ↦ (hf i).measurable)
-  refine ⟨hm, ?_⟩
-  rw [← sum_restrict_index μ hi, Measure.map_sum hm.aemeasurable, ← sum_restrict_index ν hj]
-  congr 1
-  funext i
-  exact ((hf i).congr hm ((ae_restrict_mem (hi (measurableSet_singleton i))).mono fun x hx ↦ by
-    have hxi : iα x = i := hx
-    simp only [hxi])).map_eq
-
 private theorem ae_leftInverse_indexed (hi : Measurable iα) (hj : Measurable iβ)
     (e : ∀ i, Mod0MeasureIso α β (μ.restrict (iα ⁻¹' {i})) (ν.restrict (iβ ⁻¹' {i}))) :
     (fun x ↦ (e (iβ ((e (iα x)).toFun x))).invFun ((e (iα x)).toFun x)) =ᵐ[μ] id := by
@@ -71,33 +41,66 @@ private theorem ae_leftInverse_indexed (hi : Measurable iα) (hj : Measurable i�
         (ae_restrict_mem (hj (measurableSet_singleton i)))
     filter_upwards [ae_restrict_mem (hi (measurableSet_singleton i)), hj', (e i).left_inv_ae]
       with x hx hfx hleft
-    have hxi : iα x = i := hx
+    have hxi : iα x = i := mem_singleton_iff.mp hx
+    -- Name the underlying maps to avoid rewriting the indices of the dependent isomorphisms.
     let F (i : ι) := (e i).toFun
     let G (i : ι) := (e i).invFun
     change G (iβ (F (iα x) x)) (F (iα x) x) = id x
-    have hfx' : iβ (F i x) = i := hfx
+    have hfx' : iβ (F i x) = i := mem_singleton_iff.mp hfx
     rw [hxi, hfx']
     exact hleft
   exact (Measure.ae_sum_iff.2 hsum).filter_mono
-    (le_of_eq (congrArg ae (sum_restrict_index μ hi).symm))
+    (le_of_eq (congrArg ae (μ.sum_restrict_preimage_singleton hi).symm))
 
+
+private theorem ae_rightInverse_indexed (hi : Measurable iα) (hj : Measurable iβ)
+    (e : ∀ i, Mod0MeasureIso α β (μ.restrict (iα ⁻¹' {i})) (ν.restrict (iβ ⁻¹' {i}))) :
+    (fun x ↦ (e (iα x)).toFun x) ∘ (fun y ↦ (e (iβ y)).invFun y) =ᵐ[ν] id :=
+  (ae_leftInverse_indexed hj hi fun i ↦ (e i).symm).mono fun y hy ↦ by
+    -- Rewrite the forward evaluation explicitly since it also determines the inverse map's index.
+    change (e (iα ((e (iβ y)).symm.toFun y))).symm.invFun
+      ((e (iβ y)).symm.toFun y) = id y at hy
+    rw [congrFun (symm_toFun (e (iβ y))) y, symm_invFun] at hy
+    exact hy
 
 /-- Mod-zero isomorphisms on the cells of two countable measurable partitions can be glued. -/
 def ofPartitions (hi : Measurable iα) (hj : Measurable iβ)
     (e : ∀ i, Mod0MeasureIso α β (μ.restrict (iα ⁻¹' {i})) (ν.restrict (iβ ⁻¹' {i}))) :
     Mod0MeasureIso α β μ ν :=
   ofMeasurePreserving
-    (measurePreserving_indexed hi hj fun i ↦ (e i).measurePreserving)
-    (measurePreserving_indexed hj hi fun i ↦ (e i).measurePreserving_invFun)
+    (MeasurePreserving.of_countable_fibres hi hj fun i ↦ (e i).measurePreserving)
+    (MeasurePreserving.of_countable_fibres hj hi fun i ↦ (e i).measurePreserving_invFun)
     (ae_leftInverse_indexed hi hj e)
-    (by
-      have h := ae_leftInverse_indexed hj hi (fun i ↦ (e i).symm)
-      refine h.mono fun x hx ↦ ?_
-      change (e (iα ((e (iβ x)).symm.toFun x))).symm.invFun
-        ((e (iβ x)).symm.toFun x) = id x at hx
-      have hs : (e (iβ x)).symm.toFun x = (e (iβ x)).invFun x :=
-        congrFun (symm_toFun (e (iβ x))) x
-      rw [hs, symm_invFun] at hx
-      exact hx)
+    (ae_rightInverse_indexed hi hj e)
+
+/-- The forward map is the forward map of the isomorphism indexed by the point. -/
+@[simp] theorem ofPartitions_toFun (hi : Measurable iα) (hj : Measurable iβ)
+    (e : ∀ i, Mod0MeasureIso α β (μ.restrict (iα ⁻¹' {i})) (ν.restrict (iβ ⁻¹' {i}))) :
+    (ofPartitions hi hj e).toFun = fun x ↦ (e (iα x)).toFun x := by
+  simp only [ofPartitions, ofMeasurePreserving_toFun]
+
+/-- The inverse map is the inverse map of the isomorphism indexed by the point. -/
+@[simp] theorem ofPartitions_invFun (hi : Measurable iα) (hj : Measurable iβ)
+    (e : ∀ i, Mod0MeasureIso α β (μ.restrict (iα ⁻¹' {i})) (ν.restrict (iβ ⁻¹' {i}))) :
+    (ofPartitions hi hj e).invFun = fun x ↦ (e (iβ x)).invFun x := by
+  simp only [ofPartitions, ofMeasurePreserving_invFun]
+
+/-- The forward map agrees almost everywhere with the chosen isomorphism on a cell. -/
+theorem ofPartitions_toFun_ae_eq (hi : Measurable iα) (hj : Measurable iβ)
+    (e : ∀ i, Mod0MeasureIso α β (μ.restrict (iα ⁻¹' {i})) (ν.restrict (iβ ⁻¹' {i}))) (i : ι) :
+    (ofPartitions hi hj e).toFun =ᵐ[μ.restrict (iα ⁻¹' {i})] (e i).toFun := by
+  filter_upwards [ae_restrict_mem (hi (measurableSet_singleton i))] with x hx
+  have hxi : iα x = i := mem_singleton_iff.mp hx
+  subst i
+  simp only [ofPartitions_toFun]
+
+/-- The inverse map agrees almost everywhere with the chosen isomorphism on a cell. -/
+theorem ofPartitions_invFun_ae_eq (hi : Measurable iα) (hj : Measurable iβ)
+    (e : ∀ i, Mod0MeasureIso α β (μ.restrict (iα ⁻¹' {i})) (ν.restrict (iβ ⁻¹' {i}))) (i : ι) :
+    (ofPartitions hi hj e).invFun =ᵐ[ν.restrict (iβ ⁻¹' {i})] (e i).invFun := by
+  filter_upwards [ae_restrict_mem (hj (measurableSet_singleton i))] with y hy
+  have hyi : iβ y = i := mem_singleton_iff.mp hy
+  subst i
+  simp only [ofPartitions_invFun]
 
 end TauCeti.Mod0MeasureIso

@@ -42,4 +42,17 @@ theorem eq_sum_smul_restrict_add_sum_one_sub_smul_restrict {Z : Type*} [Measurab
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← add_smul, add_tsub_cancel_of_le (hs i), one_smul]
 
+/-- Summing the restrictions to the fibres of a countable-valued measurable map recovers
+the measure. -/
+theorem sum_restrict_preimage_singleton {α ι : Type*}
+    [MeasurableSpace α] [MeasurableSpace ι] [MeasurableSingletonClass ι] [Countable ι]
+    {iα : α → ι} (μ : Measure α) (hi : Measurable iα) :
+    Measure.sum (fun i ↦ μ.restrict (iα ⁻¹' {i})) = μ := by
+  have hu : (⋃ i : ι, iα ⁻¹' {i}) = univ := by
+    refine eq_univ_of_forall fun x ↦ mem_iUnion.2 ⟨iα x, rfl⟩
+  rw [← Measure.restrict_iUnion, hu, Measure.restrict_univ]
+  · intro i j hij
+    exact (disjoint_singleton.2 hij).preimage iα
+  · exact fun i ↦ hi (measurableSet_singleton i)
+
 end MeasureTheory.Measure
