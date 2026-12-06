@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
-import TauCeti.Analysis.SpecialFunctions.Bessel.KIntegral
+import TauCeti.Analysis.SpecialFunctions.Bessel.K.Integral
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import Mathlib.MeasureTheory.Integral.Gamma
@@ -24,7 +24,7 @@ integrand on the real axis (DLMF 9.5.6)
 For `x > 0` the substitution `s = t³/3` turns the integral into `∫₀^∞ s^{-2/3} e^{-s - X/s} ds`
 with `X = x³/9`, which is evaluated as a combination of `₀F₁` series by
 `Complex.integral_cpow_mul_exp_neg_add_div_Ioi`
-(`TauCeti/Analysis/SpecialFunctions/Bessel/KIntegral.lean`); that combination is the defining
+(`TauCeti/Analysis/SpecialFunctions/Bessel/K/Integral.lean`); that combination is the defining
 series of `Ai`. At `x = 0` the integral is a Gamma integral and the
 identity is the reflection formula `Γ(1/3) Γ(2/3) = 2π/√3`. The identity theorem extends the
 formula from the positive axis to the open sector, and dominated convergence to its closure.
