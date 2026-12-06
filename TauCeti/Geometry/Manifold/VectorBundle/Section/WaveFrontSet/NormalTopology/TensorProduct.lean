@@ -38,8 +38,7 @@ The tensor product is moreover **hypocontinuous**, as in the Euclidean case
 (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_tensorProductRightCLM`) are continuous
 into the spaces of continuous linear maps with the topology of uniform convergence on bounded sets.
 So as one factor tends to `0`, the tensor product tends to `0` uniformly for the other factor in a
-bounded set. The tensor product is not jointly continuous in general, so this is the form of
-continuity in both factors that holds.
+bounded set.
 
 ## The argument
 
@@ -254,8 +253,10 @@ def tensorProductRightCLM (v : ScalarWaveFrontSpace Γ₂) :
     ScalarWaveFrontSpace Γ₁ →L[ℝ] ScalarWaveFrontSpace (tensorCone Γ₁ Γ₂) :=
   ⟨tensorProductₗ.flip v, BundleTest.ChartWaveFrontSpace.continuous_iff.2 fun α ↦
     ((chartTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α v).restrictScalars ℝ ∘L
-      readingCLM α.1).continuous.congr fun u ↦
-      (readingCLM_tensorProductₗ_eq_chartRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u v).symm⟩
+      readingCLM α.1).continuous.congr fun u ↦ by
+      simp only [LinearMap.toFun_eq_coe, LinearMap.flip_apply, ContinuousLinearMap.comp_apply,
+        ContinuousLinearMap.coe_restrictScalars']
+      exact (readingCLM_tensorProductₗ_eq_chartRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u v).symm⟩
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 @[simp]
@@ -276,8 +277,10 @@ def tensorProductLeftCLM (u : ScalarWaveFrontSpace Γ₁) :
     ScalarWaveFrontSpace Γ₂ →L[ℝ] ScalarWaveFrontSpace (tensorCone Γ₁ Γ₂) :=
   ⟨tensorProductₗ u, BundleTest.ChartWaveFrontSpace.continuous_iff.2 fun α ↦
     ((chartTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u).restrictScalars ℝ ∘L
-      readingCLM α.2).continuous.congr fun v ↦
-      (readingCLM_tensorProductₗ_eq_chartLeft hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u v).symm⟩
+      readingCLM α.2).continuous.congr fun v ↦ by
+      simp only [LinearMap.toFun_eq_coe, ContinuousLinearMap.comp_apply,
+        ContinuousLinearMap.coe_restrictScalars']
+      exact (readingCLM_tensorProductₗ_eq_chartLeft hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u v).symm⟩
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 @[simp]
@@ -311,8 +314,10 @@ theorem continuous_tensorProductRightCLM :
     ((ContinuousLinearMap.precomp _ (readingCLM α.1)).continuous.comp
       ((ContinuousLinearMap.continuous_restrictScalars ℝ).comp
         (continuous_chartTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α))).congr
-      fun v ↦ ContinuousLinearMap.ext fun u ↦
-        (readingCLM_tensorProductₗ_eq_chartRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u v).symm
+      fun v ↦ ContinuousLinearMap.ext fun u ↦ by
+        simp only [Function.comp_apply, ContinuousLinearMap.precomp, tensorProductRightCLM,
+          ContinuousLinearMap.coe_mk', ContinuousLinearMap.comp_apply, LinearMap.flip_apply]
+        exact (readingCLM_tensorProductₗ_eq_chartRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u v).symm
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 /-- **Hypocontinuity of the tensor product in the normal topology, first factor.** Under the
@@ -331,7 +336,9 @@ theorem continuous_tensorProductLeftCLM :
     ((ContinuousLinearMap.precomp _ (readingCLM α.2)).continuous.comp
       ((ContinuousLinearMap.continuous_restrictScalars ℝ).comp
         (continuous_chartTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α))).congr
-      fun u ↦ ContinuousLinearMap.ext fun v ↦
-        (readingCLM_tensorProductₗ_eq_chartLeft hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u v).symm
+      fun u ↦ ContinuousLinearMap.ext fun v ↦ by
+        simp only [Function.comp_apply, ContinuousLinearMap.precomp, tensorProductLeftCLM,
+          ContinuousLinearMap.coe_mk', ContinuousLinearMap.comp_apply]
+        exact (readingCLM_tensorProductₗ_eq_chartLeft hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u v).symm
 
 end TauCeti.BundleDistribution.ScalarWaveFrontSpace
