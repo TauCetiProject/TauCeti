@@ -354,6 +354,7 @@ theorem signedWeightPiece_natCast
     rw [hw, hp hd]
 
 /-- Negative signed creation-weight pieces vanish. -/
+@[simp]
 theorem signedWeightPiece_eq_bot_of_neg
     (b : Module.Basis ι R H) {q : ℤ} (hq : q < 0) : (signedWeightPiece b) q = ⊥ := by
   rw [signedWeightPiece,
