@@ -113,7 +113,7 @@ theorem IsMathieuSolution.hasDerivAt_deriv (hw : IsMathieuSolution a q w) (z : �
 theorem IsMathieuSolution.add {u : ℂ → ℂ} (hu : IsMathieuSolution a q u)
     (hw : IsMathieuSolution a q w) : IsMathieuSolution a q (u + w) := by
   refine .mk (hu.differentiable.add hw.differentiable) fun z ↦ ?_
-  rw [show u + w = fun y ↦ u y + w y from rfl, deriv_deriv_fun_add
+  rw [Pi.add_def, deriv_deriv_fun_add
     hu.differentiable.contDiff.contDiffAt hw.differentiable.contDiff.contDiffAt]
   linear_combination hu.deriv_deriv_add z + hw.deriv_deriv_add z
 

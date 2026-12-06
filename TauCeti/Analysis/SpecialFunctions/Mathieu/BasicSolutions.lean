@@ -8,13 +8,10 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Basic
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Series
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Complex.Taylor.Basic
 import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
-import TauCeti.Analysis.ODE.Propagator.Holomorphic.FiniteDimensional
+import TauCeti.Analysis.ODE.Complex.ParameterAnalytic
 import TauCeti.Analysis.ODE.Wronskian
 
 /-!
@@ -35,9 +32,10 @@ values and the Mathieu functions are all built from them.
 
 * `TauCeti.existsUnique_isMathieuSolution`: for all `z₀, w₀, w₁ ∈ ℂ` there is a unique entire
   solution with `w(z₀) = w₀`, `w'(z₀) = w₁`.
-* `TauCeti.IsMathieuSolution.eq_add`: every solution is `w(0) w_I + w'(0) w_II`.
+* `TauCeti.IsMathieuSolution.eq_add`: every solution is `w(0) w_I + w'(0) w_II`, and
+  `TauCeti.deriv_mul_mathieuWI_add_mul_mathieuWII` differentiates such combinations.
 * `TauCeti.mathieuWI_neg`, `TauCeti.mathieuWII_neg`: `w_I` is even and `w_II` is odd.
-* `TauCeti.mathieuWI_mul_deriv_mathieuWII_sub`: their Wronskian is `1` (DLMF 28.2.6).
+* `TauCeti.wronskian_mathieuWI_mathieuWII`: their Wronskian is `1` (DLMF 28.2.6).
 * `TauCeti.IsMathieuSolution.hasFPowerSeriesOnBall`: every solution is the sum on all of `ℂ` of
   its Taylor series at any point `z₀`, whose coefficients are the formal solution
   `TauCeti.mathieuTaylorCoeff` of the recurrence; in particular `w_I`, `w_II` are the sums of the
@@ -51,10 +49,9 @@ values and the Mathieu functions are all built from them.
 
 The basic solutions are chosen by the existence and uniqueness theorem for linear equations with
 entire coefficients, `TauCeti.existsUnique_differentiable_deriv_deriv_add_mul_deriv_add_mul_eq`.
-For joint analyticity, `t ↦ (w(tz), w'(tz))` solves on `t ∈ [0, 1]` the linear system
-`v' = z (v₂, -(a - 2q cos 2tz) v₁)`, whose coefficients are entire in `(z, a, q)`; so
-`(w(z), w'(z))` is the value at `t = 1` of a propagator depending analytically on the three
-parameters (`TauCeti.analyticOnNhd_propagator_of_finiteDimensional`).
+Joint analyticity in `(z, a, q)` is the case of Mathieu's coefficient of the analytic dependence
+on parameters of the solutions of second-order linear equations with fixed Cauchy data,
+`TauCeti.analyticOnNhd_prodMk_deriv_of_deriv_deriv_add_mul_deriv_add_mul_eq_zero`.
 
 ## References
 
@@ -144,34 +141,39 @@ theorem eq_mathieuWII (hw : IsMathieuSolution a q w) (h₀ : w 0 = 0) (h₁ : de
   hw.eq_of_eq_of_deriv_eq (z₀ := 0) (isMathieuSolution_mathieuWII a q) (by simp [h₀])
     (by simp [h₁])
 
+/-- The derivative of a combination of the basic solutions:
+`(c₁ w_I + c₂ w_II)'(z) = c₁ w_I'(z) + c₂ w_II'(z)`. -/
+theorem deriv_mul_mathieuWI_add_mul_mathieuWII (a q c₁ c₂ z : ℂ) :
+    deriv (fun y ↦ c₁ * mathieuWI a q y + c₂ * mathieuWII a q y) z =
+      c₁ * deriv (mathieuWI a q) z + c₂ * deriv (mathieuWII a q) z :=
+  ((((isMathieuSolution_mathieuWI a q).differentiable z).hasDerivAt.const_mul c₁).add
+    (((isMathieuSolution_mathieuWII a q).differentiable z).hasDerivAt.const_mul c₂)).deriv
+
 /-- **Basis expansion.** Every solution of Mathieu's equation is `w(0) w_I + w'(0) w_II`. -/
 theorem IsMathieuSolution.eq_add (hw : IsMathieuSolution a q w) (z : ℂ) :
     w z = w 0 * mathieuWI a q z + deriv w 0 * mathieuWII a q z := by
-  have hI := isMathieuSolution_mathieuWI a q
-  have hII := isMathieuSolution_mathieuWII a q
-  have hd : deriv (w 0 • mathieuWI a q + deriv w 0 • mathieuWII a q) 0 = deriv w 0 := by
-    rw [deriv_add ((hI.smul _).differentiable 0) ((hII.smul _).differentiable 0),
-      deriv_const_smul _ (hI.differentiable 0), deriv_const_smul _ (hII.differentiable 0)]
-    simp
-  exact congrFun (hw.eq_of_eq_of_deriv_eq ((hI.smul (w 0)).add (hII.smul (deriv w 0)))
-    (by simp) hd.symm) z
+  have hs := ((isMathieuSolution_mathieuWI a q).smul (w 0)).add
+    ((isMathieuSolution_mathieuWII a q).smul (deriv w 0))
+  simp only [Pi.add_def, Pi.smul_apply, smul_eq_mul] at hs
+  refine congrFun (hw.eq_of_eq_of_deriv_eq (z₀ := 0) hs (by simp) ?_) z
+  simp [deriv_mul_mathieuWI_add_mul_mathieuWII]
 
 /-- The derivative of a solution in terms of the basic solutions:
 `w'(z) = w(0) w_I'(z) + w'(0) w_II'(z)`. -/
 theorem IsMathieuSolution.deriv_eq_add (hw : IsMathieuSolution a q w) (z : ℂ) :
     deriv w z = w 0 * deriv (mathieuWI a q) z + deriv w 0 * deriv (mathieuWII a q) z := by
   conv_lhs => rw [funext hw.eq_add]
-  exact ((((isMathieuSolution_mathieuWI a q).differentiable z).hasDerivAt.const_mul (w 0)).add
-    (((isMathieuSolution_mathieuWII a q).differentiable z).hasDerivAt.const_mul
-      (deriv w 0))).deriv
+  exact deriv_mul_mathieuWI_add_mul_mathieuWII a q _ _ z
 
 /-- `w_I` is even: `w_I(-z) = w_I(z)`. -/
+@[simp]
 theorem mathieuWI_neg (a q z : ℂ) : mathieuWI a q (-z) = mathieuWI a q z := by
   have h₁ : deriv (fun t ↦ mathieuWI a q (-t)) 0 = 0 := by
     rw [deriv_comp_neg, neg_zero, deriv_mathieuWI_zero, neg_zero]
   exact congrFun (eq_mathieuWI (isMathieuSolution_mathieuWI a q).comp_neg (by simp) h₁) z
 
 /-- `w_II` is odd: `w_II(-z) = -w_II(z)`. -/
+@[simp]
 theorem mathieuWII_neg (a q z : ℂ) : mathieuWII a q (-z) = -mathieuWII a q z := by
   have hs := (isMathieuSolution_mathieuWII a q).comp_neg.smul (-1)
   have h₁ : deriv ((-1 : ℂ) • fun t ↦ mathieuWII a q (-t)) 0 = 1 := by
@@ -183,6 +185,7 @@ theorem mathieuWII_neg (a q z : ℂ) : mathieuWII a q (-z) = -mathieuWII a q z :
   exact neg_eq_iff_eq_neg.mp h
 
 /-- `w_I'` is odd: `w_I'(-z) = -w_I'(z)`. -/
+@[simp]
 theorem deriv_mathieuWI_neg (a q z : ℂ) :
     deriv (mathieuWI a q) (-z) = -deriv (mathieuWI a q) z := by
   have h := congrArg (deriv · z) (funext (mathieuWI_neg a q))
@@ -190,13 +193,14 @@ theorem deriv_mathieuWI_neg (a q z : ℂ) :
   exact neg_eq_iff_eq_neg.mp h
 
 /-- `w_II'` is even: `w_II'(-z) = w_II'(z)`. -/
+@[simp]
 theorem deriv_mathieuWII_neg (a q z : ℂ) :
     deriv (mathieuWII a q) (-z) = deriv (mathieuWII a q) z := by
   have h := congrArg (deriv · z) (funext (mathieuWII_neg a q))
   simpa only [deriv_comp_neg, deriv.fun_neg, neg_inj] using h
 
 /-- **Unit Wronskian of the basic solutions** (DLMF 28.2.6): `w_I w_II' - w_I' w_II = 1`. -/
-theorem mathieuWI_mul_deriv_mathieuWII_sub (a q z : ℂ) :
+theorem wronskian_mathieuWI_mathieuWII (a q z : ℂ) :
     mathieuWI a q z * deriv (mathieuWII a q) z - deriv (mathieuWI a q) z * mathieuWII a q z =
       1 := by
   have hI := isMathieuSolution_mathieuWI a q
@@ -263,101 +267,41 @@ end TaylorSeries
 
 section Analytic
 
-/-- The coefficient of the first-order system satisfied by `t ↦ (w(tz), w'(tz))` on `[0, 1]`,
-for a solution `w` of Mathieu's equation with parameters `p = (z, a, q)`. -/
-private noncomputable def mathieuSegmentCoeff (p : ℂ × ℂ × ℂ) (r : ℝ) :
-    (ℂ × ℂ) →L[ℂ] (ℂ × ℂ) :=
-  p.1 • ((ContinuousLinearMap.snd ℂ ℂ ℂ).prod 0 -
-    (p.2.1 - 2 * p.2.2 * Complex.cos (2 * (r * p.1))) •
-      (0 : (ℂ × ℂ) →L[ℂ] ℂ).prod (ContinuousLinearMap.fst ℂ ℂ ℂ))
-
-private lemma mathieuSegmentCoeff_apply (p : ℂ × ℂ × ℂ) (r : ℝ) (v : ℂ × ℂ) :
-    mathieuSegmentCoeff p r v =
-      (p.1 * v.2, -(p.1 * (p.2.1 - 2 * p.2.2 * Complex.cos (2 * (r * p.1))) * v.1)) := by
-  simp [mathieuSegmentCoeff]
-  ring
-
-private lemma continuous_mathieuSegmentCoeff :
-    Continuous fun x : (ℂ × ℂ × ℂ) × ℝ ↦ mathieuSegmentCoeff x.1 x.2 := by
-  unfold mathieuSegmentCoeff
-  fun_prop
-
-/-- `(w(z), w'(z))` is the propagator of `mathieuSegmentCoeff (z, a, q)` from `0` to `1` applied
-to `(w(0), w'(0))`. -/
-private lemma eq_propagator_mathieuSegmentCoeff (hw : IsMathieuSolution a q w) (z : ℂ) :
-    (w z, deriv w z) = propagator (mathieuSegmentCoeff (z, a, q)) 1 0 (w 0, deriv w 0) := by
-  set P := mathieuSegmentCoeff (z, a, q)
-  set x : ℝ → ℂ × ℂ := fun r ↦ (w (r * z), deriv w (r * z))
-  have hPc : Continuous P :=
-    continuous_mathieuSegmentCoeff.comp (Continuous.prodMk_right (Y := ℝ) (z, a, q))
-  have hxc : Continuous x :=
-    (hw.differentiable.continuous.prodMk hw.differentiable.deriv.continuous).comp (by fun_prop)
-  have hx : ∀ r : ℝ, HasDerivAt x (P r (x r)) r := fun r ↦ by
-    have hmul : HasDerivAt (fun ζ : ℂ ↦ ζ * z) z r := by
-      simpa using (hasDerivAt_id (r : ℂ)).mul_const z
-    refine (((hw.differentiable _).hasDerivAt.comp _ hmul).comp_ofReal.prodMk
-      ((hw.hasDerivAt_deriv _).comp _ hmul).comp_ofReal).congr_deriv ?_
-    simp only [P, x, mathieuSegmentCoeff_apply]
-    ext <;> simp <;> ring
-  have h := eq_propagator_apply (a := 0) (b := 1) (s := 0) (t := 1)
-    (hPc.continuousOn.integrableOn_Icc) (by simp) (by simp) hxc.continuousOn fun r _ ↦ by
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hx t)
-        ((hPc.clm_apply hxc).intervalIntegrable 0 r)]
-      abel
-  simpa [x] using h
-
-private lemma analyticOnNhd_propagator_mathieuSegmentCoeff (c : ℂ × ℂ) :
-    AnalyticOnNhd ℂ (fun p ↦ propagator (mathieuSegmentCoeff p) 1 0 c) univ := by
-  have hint (p : ℂ × ℂ × ℂ) : IntegrableOn (mathieuSegmentCoeff p) (Icc 0 1) :=
-    (continuous_mathieuSegmentCoeff.comp
-      (Continuous.prodMk_right (Y := ℝ) p)).continuousOn.integrableOn_Icc
-  refine fun p _ ↦ ((ContinuousLinearMap.apply ℂ (ℂ × ℂ) c).analyticAt _).comp
-    (analyticOnNhd_propagator_of_finiteDimensional isOpen_univ (fun p _ ↦ hint p)
-      (ae_of_all _ fun r _ ↦ ?_) (fun K _ hK ↦ ?_) (a := 0) (b := 1) (s := 0) (t := 1)
-      (by simp) (by simp) p (mem_univ p))
-  · unfold mathieuSegmentCoeff
-    exact Differentiable.differentiableOn (by fun_prop)
-  · obtain ⟨C, hC⟩ := (hK.prod isCompact_Icc).exists_bound_of_continuousOn
-      continuous_mathieuSegmentCoeff.continuousOn
-    exact ⟨fun _ ↦ C, integrableOn_const (by simp), ae_of_all _ fun r hr p hp ↦
-      hC (p, r) ⟨hp, hr⟩⟩
-
-/-- For a family `W a q` of solutions with Cauchy data `c` at `0` independent of `(a, q)`,
+/-- For a family `W a q` of solutions with Cauchy data `(w₀, w₁)` at `0` independent of `(a, q)`,
 `(W a q z, (W a q)' z)` is an entire function of `(z, a, q)`. -/
-private lemma analyticOnNhd_pair_of_isMathieuSolution {W : ℂ → ℂ → ℂ → ℂ}
-    (hW : ∀ a q, IsMathieuSolution a q (W a q)) {c : ℂ × ℂ}
-    (hc : ∀ a q, (W a q 0, deriv (W a q) 0) = c) :
-    AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ ↦ (W p.2.1 p.2.2 p.1, deriv (W p.2.1 p.2.2) p.1)) univ := by
-  convert analyticOnNhd_propagator_mathieuSegmentCoeff c using 2 with p
-  rw [eq_propagator_mathieuSegmentCoeff (hW _ _), hc]
+private lemma analyticOnNhd_pair_of_isMathieuSolution {W : ℂ → ℂ → ℂ → ℂ} {w₀ w₁ : ℂ}
+    (hW : ∀ a q, IsMathieuSolution a q (W a q)) (h₀ : ∀ a q, W a q 0 = w₀)
+    (h₁ : ∀ a q, deriv (W a q) 0 = w₁) :
+    AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ ↦ (W p.2.1 p.2.2 p.1, deriv (W p.2.1 p.2.2) p.1)) univ :=
+  analyticOnNhd_prodMk_deriv_of_deriv_deriv_add_mul_deriv_add_mul_eq_zero (V := ℂ × ℂ) (f := 0)
+    (g := fun x ↦ x.2.1 - 2 * x.2.2 * Complex.cos (2 * x.1)) (differentiable_const 0)
+    (by fun_prop) (W := fun p ↦ W p.1 p.2) (fun p ↦ (hW p.1 p.2).differentiable)
+    (fun p z ↦ by simpa using (hW p.1 p.2).deriv_deriv_add z) (fun p ↦ h₀ p.1 p.2)
+    (fun p ↦ h₁ p.1 p.2)
 
 /-- **Joint analyticity of `w_I`.** `(z, a, q) ↦ w_I(z; a, q)` is entire on `ℂ³`. -/
 theorem analyticOnNhd_mathieuWI :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ ↦ mathieuWI p.2.1 p.2.2 p.1) univ := fun p hp ↦
   analyticAt_fst.comp (analyticOnNhd_pair_of_isMathieuSolution isMathieuSolution_mathieuWI
-    (c := (1, 0))
-    (by simp) p hp)
+    mathieuWI_zero deriv_mathieuWI_zero p hp)
 
 /-- **Joint analyticity of `w_I'`.** `(z, a, q) ↦ w_I'(z; a, q)` is entire on `ℂ³`. -/
 theorem analyticOnNhd_deriv_mathieuWI :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ ↦ deriv (mathieuWI p.2.1 p.2.2) p.1) univ := fun p hp ↦
   analyticAt_snd.comp (analyticOnNhd_pair_of_isMathieuSolution isMathieuSolution_mathieuWI
-    (c := (1, 0))
-    (by simp) p hp)
+    mathieuWI_zero deriv_mathieuWI_zero p hp)
 
 /-- **Joint analyticity of `w_II`.** `(z, a, q) ↦ w_II(z; a, q)` is entire on `ℂ³`. -/
 theorem analyticOnNhd_mathieuWII :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ ↦ mathieuWII p.2.1 p.2.2 p.1) univ := fun p hp ↦
   analyticAt_fst.comp (analyticOnNhd_pair_of_isMathieuSolution isMathieuSolution_mathieuWII
-    (c := (0, 1))
-    (by simp) p hp)
+    mathieuWII_zero deriv_mathieuWII_zero p hp)
 
 /-- **Joint analyticity of `w_II'`.** `(z, a, q) ↦ w_II'(z; a, q)` is entire on `ℂ³`. -/
 theorem analyticOnNhd_deriv_mathieuWII :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ ↦ deriv (mathieuWII p.2.1 p.2.2) p.1) univ := fun p hp ↦
   analyticAt_snd.comp (analyticOnNhd_pair_of_isMathieuSolution isMathieuSolution_mathieuWII
-    (c := (0, 1))
-    (by simp) p hp)
+    mathieuWII_zero deriv_mathieuWII_zero p hp)
 
 /-- **Entire dependence of the general solution on `(z, a, q)`.** For fixed `z₀, w₀, w₁ ∈ ℂ`,
 the solution of Mathieu's equation with `w(z₀) = w₀`, `w'(z₀) = w₁` is an entire function of
@@ -381,11 +325,9 @@ theorem exists_analyticOnNhd_isMathieuSolution (z₀ w₀ w₁ : ℂ) :
       (((analyticOnNhd_const.mul (hcomp analyticOnNhd_mathieuWI)).sub
         (analyticOnNhd_const.mul (hcomp analyticOnNhd_deriv_mathieuWI))).mul
         analyticOnNhd_mathieuWII)
-  · linear_combination w₀ * mathieuWI_mul_deriv_mathieuWII_sub a q z₀
-  · refine ((((isMathieuSolution_mathieuWI a q).differentiable z₀).hasDerivAt.const_mul
-      (c₁ a q)).add (((isMathieuSolution_mathieuWII a q).differentiable z₀).hasDerivAt.const_mul
-      (c₂ a q))).deriv.trans ?_
-    linear_combination w₁ * mathieuWI_mul_deriv_mathieuWII_sub a q z₀
+  · linear_combination w₀ * wronskian_mathieuWI_mathieuWII a q z₀
+  · refine (deriv_mul_mathieuWI_add_mul_mathieuWII a q (c₁ a q) (c₂ a q) z₀).trans ?_
+    linear_combination w₁ * wronskian_mathieuWI_mathieuWII a q z₀
 
 end Analytic
 
