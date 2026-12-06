@@ -20,7 +20,8 @@ parabolic stabilizers with the translations used in cusp coordinates.
 
 ## Main results
 
-* `TauCeti.UpperHalfPlane.upperRightHom_smul`: `upperRightHom x` acts as `z ↦ x + z`.
+* `TauCeti.UpperHalfPlane.upperRightHom_smul`: `upperRightHom x` acts as `z ↦ x + z`, the
+  `PSL(2, ℝ)` form of Mathlib's `UpperHalfPlane.upperRightHom_smul`.
 * `TauCeti.UpperHalfPlane.psl2zToPSL2R_T`: the image of `T` in `PSL(2, ℝ)` is the translation
   `z ↦ z + 1`, and `TauCeti.UpperHalfPlane.sl2zToPSL2R_T_zpow` that of `T ^ n` the translation
   `z ↦ z + n`.
@@ -44,10 +45,10 @@ namespace TauCeti.UpperHalfPlane
 /-- The projective upper unipotent matrix acts by real translation. -/
 @[simp]
 theorem upperRightHom_smul (x : ℝ) (z : ℍ) : upperRightHom x • z = x +ᵥ z := by
-  rw [upperRightHom_apply, pslMk_smul]
-  apply UpperHalfPlane.coe_injective
-  rw [coe_specialLinearGroup_apply]
-  simp [Matrix.SpecialLinearGroup.transvection_coe, coe_vadd, add_comm]
+  rw [upperRightHom_apply, pslMk_smul, ← _root_.UpperHalfPlane.upperRightHom_smul,
+    ← Matrix.SpecialLinearGroup.toGL_transvection_zero_one]
+  -- `SL(2, ℝ)` acts on `ℍ` through its image in `GL(2, ℝ)`
+  rfl
 
 /-- The image of `T` in `PSL(2, ℝ)` is the translation `z ↦ z + 1`. -/
 theorem psl2zToPSL2R_T :
