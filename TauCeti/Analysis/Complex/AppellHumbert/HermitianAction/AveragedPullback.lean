@@ -54,7 +54,7 @@ theorem normalizedTranslate_comp_equiv {c : R} {e : V ≃L[ℂ] V} (he : ∀ x, 
     N (F (star c) w) (f ∘ F c ∘ e.symm) = N (F c w) f ∘ F c ∘ e.symm := by
   have he_symm (x : V) : e.symm (F (star c) x) = x := by rw [← he, e.symm_apply_apply]
   have hcomm (r s : R) (x : V) : F r (F s x) = F s (F r x) := by
-    simpa [mul_apply_eq_comp] using DFunLike.congr_fun (congrArg F (mul_comm r s)) x
+    simpa only [mul_apply_eq_comp] using DFunLike.congr_fun ((Commute.all r s).map F).eq x
   have hB (u v : V) : B (F (star c) u) (F (star c) v) = B (F c u) (F c v) := by
     rw [h.apply_map, h.apply_map, star_star, hcomm c (star c)]
   have hE (u v : V) : h.appellHumbertData.riemannForm (F (star c) u) (F (star c) v) =
@@ -117,10 +117,12 @@ theorem averagedPullback_mem_thetaSpace [Module.Finite ℤ L] {c : R} {e : V ≃
     have hmem : e.symm l ∈ M := by
       rw [← SetLike.mem_coe, ZLattice.coe_comap, Set.mem_preimage]
       simp [hl]
-    simpa [averagedPullback_apply, finsum_eq_sum_of_fintype, hl] using
-      h.normalizedTranslate_finsum_eq_smul hpull_fixed (1 : AddChar _ ℂ)
-        Quotient.out Quotient.out_eq' ⟨e.symm l, hmem⟩
-  simpa using h.mem_thetaSpace_add_ofAddChar (ψ := 1) hdiff (by simpa using hinv)
+    have hfs := h.normalizedTranslate_finsum_eq_smul hpull_fixed (1 : AddChar _ ℂ)
+      Quotient.out Quotient.out_eq' ⟨e.symm l, hmem⟩
+    -- With `ξ = 1`, each `ξ (-z) • _` simplifies by `one_apply` and `one_smul`.
+    simp only [one_apply, one_smul, finsum_eq_sum_of_fintype, hl] at hfs
+    rwa [averagedPullback_apply]
+  exact (h.mem_thetaSpace_appellHumbertData_iff).mpr ⟨hdiff, hinv⟩
 
 /-- When `F c` and `F (star c)` act trivially on `L^⊥ ⧸ L`, the averaged pull-back commutes with
 normalised translations by `a ∈ L^⊥` on `h.appellHumbertData.thetaSpace`. -/
@@ -136,16 +138,13 @@ theorem averagedPullback_normalizedTranslate_of_mem_dualSubmodule [Module.Finite
   let _ : Fintype (M ⧸ L.submoduleOf M) := Fintype.ofFinite _
   have hcomm_term (z : M ⧸ L.submoduleOf M) (s : V → ℂ) :
       N (F (star c) z.out) (N (F (star c) a) s) = N (F (star c) a) (N (F (star c) z.out) s) := by
-    have hE : Circle.exp (2 * π *
-        h.appellHumbertData.riemannForm (F (star c) a) (F (star c) z.out)) = 1 := by
-      have hE' : h.appellHumbertData.riemannForm (F (star c) a) (F (star c) z.out) =
-          h.appellHumbertData.riemannForm a (F c (F (star c) z.out)) := by
-        simp only [riemannForm_appellHumbertData_apply, h.apply_map, star_star]
-      rw [hE']
-      exact h.exp_riemannForm_eq_one_of_mem_dualSubmodule ha (h.map_mem c z.out.property)
-    simp only [normalizedTranslate_apply, map_smul, smul_smul]
-    rw [h.appellHumbertData.twistedTranslate_twistedTranslate_eq_smul_swap (F (star c) z.out)
-      (F (star c) a) s, hE, Circle.coe_one, one_smul, mul_comm]
+    refine h.appellHumbertData.normalizedTranslate_comm_of_exp_riemannForm_eq_one (F β) ?_ s
+    have hE' : h.appellHumbertData.riemannForm (F (star c) a) (F (star c) z.out) =
+        h.appellHumbertData.riemannForm a (F c (F (star c) z.out)) := by
+      simp only [riemannForm_appellHumbertData_apply, h.apply_map, star_star]
+    rw [hE']
+    exact h.appellHumbertData.exp_riemannForm_eq_one_of_mem_dualSubmodule ha
+      (h.map_mem c z.out.property)
   calc h.averagedPullback c e (N a t)
       = h.averagedPullback c e (N (F c a) t) := by
           rw [h.normalizedTranslate_eq_of_sub_mem_of_mem_thetaSpace ha (hc_dual a ha) ht]
@@ -170,12 +169,16 @@ theorem exists_averagedPullback_eq_smul [FiniteDimensional ℂ V] [DiscreteTopol
   have hQ_comm (a : h.appellHumbertData.riemannForm.dualSubmodule L) :
       Commute (h.appellHumbertData.twistedTranslateEnd a) Q := by
     refine LinearMap.ext fun t ↦ Subtype.ext ?_
-    have hnorm := h.averagedPullback_normalizedTranslate_of_mem_dualSubmodule he hc_dual hstar_dual
-      a.property t.property
-    simp only [normalizedTranslate_apply, map_smul] at hnorm
-    simpa [Q, coe_twistedTranslateEnd_apply] using
-      (smul_right_injective (V → ℂ) (inv_ne_zero (Circle.coe_ne_zero _)) hnorm).symm
+    have htw := h.appellHumbertData.twistedTranslate_comp_of_normalizedTranslate_comm (F β) a
+      (h.averagedPullback_normalizedTranslate_of_mem_dualSubmodule he hc_dual hstar_dual
+        a.property t.property)
+    simp only [mul_apply_eq_comp, Q, LinearMap.restrict_apply, coe_twistedTranslateEnd_apply]
+    exact htw
   obtain ⟨μ, hμ⟩ := h.isPositive.exists_eq_smul_one_of_commute hQ_comm
-  exact ⟨μ, fun t ht ↦ by simpa [Q] using congrArg Subtype.val (LinearMap.congr_fun hμ ⟨t, ht⟩)⟩
+  exact ⟨μ, fun t ht ↦ by
+    have hval := congrArg Subtype.val (LinearMap.congr_fun hμ ⟨t, ht⟩)
+    simp only [Q, LinearMap.restrict_apply, LinearMap.smul_apply, one_apply_eq_self,
+      Submodule.coe_smul_of_tower] at hval
+    exact hval⟩
 
 end TauCeti.IsHermitianAction
