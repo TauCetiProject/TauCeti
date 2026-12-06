@@ -26,8 +26,9 @@ out of `AddCommGrpCat.free.obj X`, mirroring `ModuleCat.freeMk`, `ModuleCat.free
   `AddCommGrpCat.free.obj X ⟶ A` induced by a function `X → A`.
 * `AddCommGrpCat.free_map_apply`: `AddCommGrpCat.free.map f (freeMk x) = freeMk (f x)`.
 * `AddCommGrpCat.free_map_comp_freeDesc`, `AddCommGrpCat.freeDesc_comp`,
-  `AddCommGrpCat.freeDesc_naturality`, `AddCommGrpCat.free_natTrans_ext`: composition, naturality,
-  and natural-transformation extensionality laws for `freeDesc`.
+  `AddCommGrpCat.freeDesc_add`, `AddCommGrpCat.freeDesc_naturality`,
+  `AddCommGrpCat.free_natTrans_ext`: composition, additivity, naturality, and
+  natural-transformation extensionality laws for `freeDesc`.
 -/
 
 public section
@@ -82,6 +83,12 @@ theorem freeDesc_comp {X : Type u} {A B : AddCommGrpCat.{u}} (g : X → A) (h : 
     freeDesc g ≫ h = freeDesc (h ∘ g) := by
   ext x
   simp only [AddCommGrpCat.comp_apply, freeDesc_apply, Function.comp_apply]
+
+/-- `freeDesc` is additive in the map on generators. -/
+theorem freeDesc_add {X : Type u} {A : AddCommGrpCat.{u}} (f g : X → A) :
+    freeDesc (f + g) = freeDesc f + freeDesc g := by
+  ext x
+  simp only [Pi.add_apply, hom_add_apply, freeDesc_apply]
 
 /-- Naturality of a family of morphisms `freeDesc (g c)` out of `F ⋙ free` into a functor `H`. -/
 theorem freeDesc_naturality {C : Type v} [Category.{w} C] {F : C ⥤ Type u}
