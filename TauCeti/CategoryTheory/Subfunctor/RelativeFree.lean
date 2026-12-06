@@ -14,7 +14,7 @@ import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Kernels
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
-import TauCeti.CategoryTheory.Subfunctor.Pullback
+import TauCeti.CategoryTheory.Subfunctor.Representable
 
 /-!
 # Relative free abelian functors, algebraic excision, and exact sequences of triples
@@ -60,12 +60,6 @@ namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C]
 
-/-- Inclusion of subfunctors `U' ≤ U` gives `U' ≤ U.preimage (𝟙 V)`. -/
-lemma Subfunctor.le_preimage_id_of_le {V : C ⥤ Type w} {U' U : Subfunctor V} (h : U' ≤ U) :
-    U' ≤ U.preimage (𝟙 V) := by
-  rw [Subfunctor.preimage_id]
-  exact h
-
 /-- For a morphism `u : V' ⟶ V` carrying `U' : Subfunctor V'` into `U : Subfunctor V`, the
 induced morphism `ℤ[V'] / ℤ[U'] ⟶ ℤ[V] / ℤ[U]` on relative free abelian functors. -/
 noncomputable def Subfunctor.relativeFreeMap {V' V : C ⥤ Type w}
@@ -90,12 +84,6 @@ lemma Subfunctor.relativeFreeMap_id {V : C ⥤ Type w} (U : Subfunctor V)
     (h : U ≤ U.preimage (𝟙 V) := (U.preimage_id).ge) :
     Subfunctor.relativeFreeMap (U' := U) (U := U) (𝟙 V) h = 𝟙 _ := by
   apply coequalizer.hom_ext; simp
-
-/-- Preimage of subfunctors along `u : V' ⟶ V` is monotone. -/
-lemma Subfunctor.preimage_mono {V' V : C ⥤ Type w} {U₁ U₂ : Subfunctor V}
-    (h : U₁ ≤ U₂) (u : V' ⟶ V) : U₁.preimage u ≤ U₂.preimage u := fun c ↦ by
-  rw [Subfunctor.preimage_obj, Subfunctor.preimage_obj]
-  exact Set.preimage_mono (h c)
 
 @[simp]
 lemma Subfunctor.relativeFreeMap_comp {V'' V' V : C ⥤ Type w}
@@ -175,7 +163,7 @@ lemma Subfunctor.relativeFreeMap_comp_relativeFreeMap_eq_zero {V' V : C ⥤ Type
     (u : V' ⟶ V) (U : Subfunctor V)
     (h₁ : U.preimage u ≤ U.preimage u := le_rfl)
     (h₂ : U ≤ (Subfunctor.range u ⊔ U).preimage (𝟙 V) :=
-      Subfunctor.le_preimage_id_of_le le_sup_right) :
+      le_sup_right.trans (Subfunctor.range u ⊔ U).preimage_id.ge) :
     Subfunctor.relativeFreeMap u h₁ ≫
       Subfunctor.relativeFreeMap (U' := U) (U := Subfunctor.range u ⊔ U) (𝟙 V) h₂ = 0 := by
   apply coequalizer.hom_ext
@@ -189,8 +177,8 @@ noncomputable def Subfunctor.relativeFreeIsoOfEq {V : C ⥤ Type w} {U₁ U₂ :
     (h : U₁ = U₂) :
     cokernel (Functor.whiskerRight U₁.ι AddCommGrpCat.free) ≅
       cokernel (Functor.whiskerRight U₂.ι AddCommGrpCat.free) where
-  hom := Subfunctor.relativeFreeMap (𝟙 V) (Subfunctor.le_preimage_id_of_le h.le)
-  inv := Subfunctor.relativeFreeMap (𝟙 V) (Subfunctor.le_preimage_id_of_le h.ge)
+  hom := Subfunctor.relativeFreeMap (𝟙 V) (h.le.trans U₂.preimage_id.ge)
+  inv := Subfunctor.relativeFreeMap (𝟙 V) (h.ge.trans U₁.preimage_id.ge)
   hom_inv_id := by simp
   inv_hom_id := by simp
 
@@ -198,7 +186,14 @@ noncomputable def Subfunctor.relativeFreeIsoOfEq {V : C ⥤ Type w} {U₁ U₂ :
 @[simp]
 theorem Subfunctor.relativeFreeIsoOfEq_hom {V : C ⥤ Type w} {U₁ U₂ : Subfunctor V} (h : U₁ = U₂) :
     (Subfunctor.relativeFreeIsoOfEq h).hom =
-      Subfunctor.relativeFreeMap (𝟙 V) (Subfunctor.le_preimage_id_of_le h.le) :=
+      Subfunctor.relativeFreeMap (𝟙 V) (h.le.trans U₂.preimage_id.ge) :=
+  (rfl)
+
+/-- The inverse morphism of `Subfunctor.relativeFreeIsoOfEq h` is `relativeFreeMap (𝟙 V)`. -/
+@[simp]
+theorem Subfunctor.relativeFreeIsoOfEq_inv {V : C ⥤ Type w} {U₁ U₂ : Subfunctor V} (h : U₁ = U₂) :
+    (Subfunctor.relativeFreeIsoOfEq h).inv =
+      Subfunctor.relativeFreeMap (𝟙 V) (h.ge.trans U₁.preimage_id.ge) :=
   (rfl)
 
 /-- Composing the cokernel projection with `(Subfunctor.relativeFreeIsoOfEq h).hom` yields the
@@ -211,6 +206,16 @@ theorem Subfunctor.π_comp_relativeFreeIsoOfEq_hom {V : C ⥤ Type w} {U₁ U₂
       cokernel.π (Functor.whiskerRight U₂.ι AddCommGrpCat.free) := by
   simp [Subfunctor.relativeFreeIsoOfEq]
 
+/-- Composing the cokernel projection with `(Subfunctor.relativeFreeIsoOfEq h).inv` yields the
+cokernel projection for `U₁`. -/
+@[reassoc (attr := simp)]
+theorem Subfunctor.π_comp_relativeFreeIsoOfEq_inv {V : C ⥤ Type w} {U₁ U₂ : Subfunctor V}
+    (h : U₁ = U₂) :
+    cokernel.π (Functor.whiskerRight U₂.ι AddCommGrpCat.free) ≫
+        (Subfunctor.relativeFreeIsoOfEq h).inv =
+      cokernel.π (Functor.whiskerRight U₁.ι AddCommGrpCat.free) := by
+  simp [Subfunctor.relativeFreeIsoOfEq]
+
 /-- For a monomorphism `u : V' ⟶ V` and a subfunctor `U : Subfunctor V`, the sequence of triples
 `0 ⟶ ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U] ⟶ 0` is short exact. -/
 theorem Subfunctor.shortExact_mk_relativeFreeMap {V' V : C ⥤ Type w}
@@ -218,7 +223,7 @@ theorem Subfunctor.shortExact_mk_relativeFreeMap {V' V : C ⥤ Type w}
     (ShortComplex.mk
       (Subfunctor.relativeFreeMap u (le_rfl : U.preimage u ≤ U.preimage u))
       (Subfunctor.relativeFreeMap (U' := U) (U := Subfunctor.range u ⊔ U) (𝟙 V)
-        (Subfunctor.le_preimage_id_of_le le_sup_right))
+        (le_sup_right.trans (Subfunctor.range u ⊔ U).preimage_id.ge))
       (Subfunctor.relativeFreeMap_comp_relativeFreeMap_eq_zero u U)).ShortExact := by
   let W : Subfunctor V := Subfunctor.range u
   let a := Functor.whiskerRight (Subfunctor.homOfLe (le_sup_right : U ≤ W ⊔ U)) AddCommGrpCat.free

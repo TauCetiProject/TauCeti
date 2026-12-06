@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
-import TauCeti.CategoryTheory.Subfunctor.Pullback
 import TauCeti.CategoryTheory.Subfunctor.Representable
 
 /-!
@@ -54,7 +53,7 @@ theorem Subfunctor.isExtEquivFor_relativeFreeMap_of_le [HasExt.{t} (C ⥤ AddCom
     (h_eq : IsExtEquivFor.{t} F
       (Functor.whiskerRight (Subfunctor.homOfLe h_le) AddCommGrpCat.free)) :
     IsExtEquivFor.{t} F (Subfunctor.relativeFreeMap (U' := U') (U := U) (𝟙 V)
-      (Subfunctor.le_preimage_id_of_le h_le)) := by
+      (h_le.trans U.preimage_id.ge)) := by
   have h_pre : IsExtEquivFor.{t} F
       (Functor.whiskerRight (U'.preimage U.ι).ι AddCommGrpCat.free) := by
     let e := Subfunctor.isoOfRangeEq (Subfunctor.homOfLe h_le) (Subfunctor.range_homOfLe h_le)
@@ -70,7 +69,7 @@ theorem Subfunctor.isExtEquivFor_relativeFreeMap_of_le [HasExt.{t} (C ⥤ AddCom
   have hU : Subfunctor.range U.ι ⊔ U' = U := by rw [Subfunctor.range_ι, sup_eq_left]; exact h_le
   have hg : IsExtEquivFor.{t} F
       (Subfunctor.relativeFreeMap (U' := U') (U := Subfunctor.range U.ι ⊔ U') (𝟙 V)
-        (Subfunctor.le_preimage_id_of_le le_sup_right)) :=
+        (le_sup_right.trans (Subfunctor.range U.ι ⊔ U').preimage_id.ge)) :=
     (isExtEquivFor_g_iff_of_shortExact hS).mpr h₁
   simpa using hg.comp (isExtEquivFor_of_isIso (F := F) (Subfunctor.relativeFreeIsoOfEq hU).hom)
 
