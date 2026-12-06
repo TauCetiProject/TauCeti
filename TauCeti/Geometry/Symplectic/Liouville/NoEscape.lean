@@ -330,7 +330,7 @@ Hamiltonian vector fields of Hamiltonians which are constant there
 (`TauCeti.SmoothTwoForm.hamiltonianVectorField_eq_zero_of_eventuallyEq`). Then a chord `γ` from
 `L₀` to `L₁`, with `γ'(t) = X_t(γ(t))` for `t ∈ [0, 1]`, velocities taken within `[0, 1]`, lies
 in `{r ≤ R}`: on entering `{r > R}` it would stop, so it would stay at one point of `{r > R}`
-common to `L₀` and `L₁` (`TauCeti.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero`). -/
+common to `L₀` and `L₁` (`IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero`). -/
 theorem liouvilleRadialCoordinate_le_of_hasMFDerivWithinAt (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {R : ℝ} {L₀ L₁ : Set M}
     {X : ℝ → (x : M) → TangentSpace I x} {γ : ℝ → M}
@@ -340,7 +340,7 @@ theorem liouvilleRadialCoordinate_le_of_hasMFDerivWithinAt (h : IsLiouvilleCompl
       HasMFDerivWithinAt 𝓘(ℝ, ℝ) I γ (Icc 0 1) t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (γ t))))
     (h₀ : γ 0 ∈ L₀) (h₁ : γ 1 ∈ L₁) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     liouvilleRadialCoordinate Z W (γ t) ≤ R :=
-  not_lt.1 <| apply_notMem_of_hasMFDerivWithinAt_of_eq_zero
+  not_lt.1 <| IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero
     (U := {x | R < liouvilleRadialCoordinate Z W x})
     (isOpen_lt continuous_const (h.continuous_liouvilleRadialCoordinate hZ))
     (fun x hx₀ hx₁ ↦ (hL x hx₀ hx₁).not_gt) hX hγ h₀ h₁ ht

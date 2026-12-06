@@ -61,7 +61,7 @@ Comparing with constant curves, a curve on a preconnected parameter set whose ve
 whenever it lies in an open set `U` stays at the point where it first meets `U`
 (`IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero`). Hence a chord of time-dependent vector
 fields vanishing on `U`, from `L₀` to `L₁`, never meets `U` when `L₀` and `L₁` have no common
-point in `U` (`TauCeti.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero`). This is how a Hamiltonian
+point in `U` (`IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero`). This is how a Hamiltonian
 chord is shown to stay out of a region on which its Hamiltonian vector fields vanish.
 
 ## Main declarations
@@ -94,7 +94,7 @@ chord is shown to stay out of a region on which its Hamiltonian vector fields va
   curve through a zero of the field, at which the field is `C¹`, is constant.
 * `IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero`: a curve whose velocity vanishes in an open
   set `U` stays at the point where it meets `U`.
-* `TauCeti.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero`: a chord of vector fields vanishing on an
+* `IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero`: a chord of vector fields vanishing on an
   open set `U`, between two sets without common point in `U`, never meets `U`.
 -/
 
@@ -240,14 +240,12 @@ theorem IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero [IsManifold I 1 M] [T
     ⟨isClosed_eq hγc.domRestrict continuous_const, hopen⟩ ⟨⟨t₀, ht₀⟩, rfl⟩
   exact (Set.eq_univ_iff_forall.mp hall ⟨t, ht⟩ :)
 
-namespace TauCeti
-
 /-- **A chord avoids an open set in which its vector fields vanish.** Let `X_t` be time-dependent
 vector fields vanishing on an open set `U`, and let `γ` be a curve with `γ'(t) = X_t(γ(t))` for
 `t ∈ [a, b]`, velocities taken within `[a, b]`. If `γ` starts in `L₀`, ends in `L₁`, and `L₀` and
 `L₁` have no common point in `U`, then `γ` never meets `U`: on entering `U` it would stop, so it
 would stay at one point of `U` common to `L₀` and `L₁`. -/
-theorem apply_notMem_of_hasMFDerivWithinAt_of_eq_zero [IsManifold I 1 M] [T2Space M]
+theorem IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero [IsManifold I 1 M] [T2Space M]
     {U L₀ L₁ : Set M} {X : ℝ → (x : M) → TangentSpace I x} {a b t : ℝ} (hU : IsOpen U)
     (hL : ∀ x ∈ L₀, x ∈ L₁ → x ∉ U) (hX : ∀ t ∈ Icc a b, ∀ x ∈ U, X t x = 0)
     (hγ : ∀ t ∈ Icc a b,
@@ -265,8 +263,6 @@ theorem apply_notMem_of_hasMFDerivWithinAt_of_eq_zero [IsManifold I 1 M] [T2Spac
           ContinuousLinearMap.toSpanSingleton_zero] at this)
       ht htU ht'
   exact hL _ (hconst a (left_mem_Icc.2 hab) ▸ ha) (hconst b (right_mem_Icc.2 hab) ▸ hb) htU
-
-end TauCeti
 
 namespace IsMIntegralCurveOn
 
