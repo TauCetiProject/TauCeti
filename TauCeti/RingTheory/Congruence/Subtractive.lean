@@ -40,8 +40,8 @@ section Semiring
 
 variable {R : Type*} [Semiring R]
 
-/-- The zero class of a ring congruence is subtractive: if `a + b ~ 0` and `b ~ 0`, then
-`a = a + 0 ~ a + b ~ 0`. -/
+/-- The zero class of a ring congruence is subtractive, so only subtractive ideals arise as zero
+classes (see `RingCon.zeroIdealOrderIso`). -/
 theorem RingCon.isSubtractive_zeroIdeal (c : RingCon R) : c.zeroIdeal.IsSubtractive := by
   refine (Submodule.isSubtractive_iff _).mpr fun a b hb hab ↦ ?_
   rw [RingCon.mem_zeroIdeal] at hb hab ⊢
