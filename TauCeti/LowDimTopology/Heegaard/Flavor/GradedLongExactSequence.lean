@@ -112,14 +112,14 @@ classes of cycles of `CF̂` supported on the generators of degree `q`. -/
 noncomputable def hatHomologyGrading (h : H.IsMaslovGrading χ gr)
     (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) :
     InternalGrading (ZMod 2) (H.hatHomology χ hd) ℚ :=
-  (H.hatGrading gr).homology h.isHomogeneous_hatDifferential hd
+  (H.hatGrading (ZMod 2) gr).homology h.isHomogeneous_hatDifferential hd
 
 /-- A class of `HF̂` has degree `q` exactly when it is the class of a cycle of degree `q`. -/
 theorem mem_hatHomologyGrading_piece_iff (h : H.IsMaslovGrading χ gr)
     {hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0} {q : ℚ} {y : H.hatHomology χ hd} :
     y ∈ (h.hatHomologyGrading hd).piece q ↔
       ∃ c : LinearMap.ker (H.hatDifferential χ),
-        (c : H.Generator →₀ ZMod 2) ∈ (H.hatGrading gr).piece q ∧
+        (c : H.Generator →₀ ZMod 2) ∈ (H.hatGrading (ZMod 2) gr).piece q ∧
           (H.hatDifferential χ).homologyπ hd c = y :=
   InternalGrading.mem_homology_piece_iff _ _ _
 
@@ -151,7 +151,8 @@ theorem isHomogeneous_hatToMinus (h : H.IsMaslovGrading χ gr) :
   refine LinearMap.isHomogeneous_def.2 fun q y hy => ?_
   obtain ⟨⟨z, hz⟩, hzq, rfl⟩ := h.mem_hatHomologyGrading_piece_iff.mp hy
   obtain ⟨b, -, a, ha, rfl, hba, hda⟩ :=
-    (H.minusGrading gr).exists_homogeneous_connecting_lift (H.minusGrading gr) (H.hatGrading gr)
+    (H.minusGrading (ZMod 2) gr).exists_homogeneous_connecting_lift (H.minusGrading (ZMod 2) gr)
+      (H.hatGrading (ZMod 2) gr)
       (f := LinearMap.lsmul (ZMod 2)[X] _ X) (π := H.reduceU) (a := -2) (b := 0) (c := -1)
       (k := 1) (LinearMap.isHomogeneous_def.2 fun _ _ hx => by
         rw [minusGrading_piece] at hx ⊢
@@ -187,7 +188,8 @@ theorem isHomogeneous_plusToHat (h : H.IsMaslovGrading χ gr) :
   refine LinearMap.isHomogeneous_def.2 fun q y hy => ?_
   obtain ⟨⟨z, hz⟩, hzq, rfl⟩ := h.mem_plusHomologyGrading_piece_iff.mp hy
   obtain ⟨b, -, a, ha, rfl, hba, hda⟩ :=
-    (H.hatGrading gr).exists_homogeneous_connecting_lift (H.plusGrading gr) (H.plusGrading gr)
+    (H.hatGrading (ZMod 2) gr).exists_homogeneous_connecting_lift (H.plusGrading (ZMod 2) gr)
+      (H.plusGrading (ZMod 2) gr)
       (π := H.plusXSMul) (a := 2) (b := -2) (c := -1) (k := -1) isHomogeneous_hatToPlus
       (fun _ _ hx => by
         simpa only [plusXSMul_apply, sub_eq_add_neg] using X_smul_mem_plusGrading_piece hx)
@@ -210,8 +212,8 @@ theorem isHomogeneous_plusToMinus (h : H.IsMaslovGrading χ gr) :
   refine LinearMap.isHomogeneous_def.2 fun q y hy => ?_
   obtain ⟨⟨z, hz⟩, hzq, rfl⟩ := h.mem_plusHomologyGrading_piece_iff.mp hy
   obtain ⟨b, -, a, ha, hbz, hba, hda⟩ :=
-    (H.minusGrading gr).exists_homogeneous_connecting_lift (H.infinityGrading gr)
-      (H.plusGrading gr) (π := (H.minusLattice (ZMod 2)).mkQ) (a := 0) (b := 0) (c := -1)
+    (H.minusGrading (ZMod 2) gr).exists_homogeneous_connecting_lift (H.infinityGrading (ZMod 2) gr)
+      (H.plusGrading (ZMod 2) gr) (π := (H.minusLattice (ZMod 2)).mkQ) (a := 0) (b := 0) (c := -1)
       (k := -1)
       (by rw [minusGrading_piece, infinityGrading_piece]; exact isHomogeneous_mapRange_toLaurent)
       (fun _ _ hx => by
