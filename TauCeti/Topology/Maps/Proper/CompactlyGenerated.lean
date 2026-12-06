@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
-public import Mathlib.Topology.Connected.Basic
-public import Mathlib.Topology.LocalAtTarget
 
 /-!
 # Closed images of closed sets under maps that are proper on a larger set
@@ -15,9 +13,6 @@ public import Mathlib.Topology.LocalAtTarget
 The image of a closed set on which a map is continuous is closed, provided the set lies in a set
 whose intersection with every preimage of a compact set is compact. The target is a Hausdorff
 compactly coherent space.
-
-A proper map restricted to a connected component of the preimage of a set `s` is proper as a map
-into `s` (`IsProperMap.codRestrict_connectedComponentIn`).
 -/
 
 public section
@@ -43,21 +38,3 @@ theorem _root_.IsClosed.image_of_isCompact_inter_preimage {X Y : Type*} [Topolog
   have himgclosed := (isProperMap_iff_isCompact_preimage.2
     ⟨hcont.domRestrict, fun K hK ↦ hpre K hK⟩).isClosedMap _ isClosed_univ
   rwa [Set.image_univ, Set.range_domRestrict] at himgclosed
-
-open Set in
-/-- A proper map `f` restricted to a connected component `K` of the preimage `f⁻¹(s)` of a set `s`
-is proper as a map into `s`. -/
-theorem IsProperMap.codRestrict_connectedComponentIn {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] {f : X → Y} (hf : IsProperMap f) (s : Set Y) (x₀ : X) :
-    IsProperMap (s.codRestrict (f ∘ Subtype.val : connectedComponentIn (f ⁻¹' s) x₀ → Y)
-      fun k ↦ connectedComponentIn_subset (f ⁻¹' s) x₀ k.property) := by
-  -- The map is `s.restrictPreimage f` after the inclusion of `K` into `f⁻¹(s)`, a closed
-  -- embedding because `K` is a connected component of `f⁻¹(s)` or empty.
-  have hK : IsClosed (Subtype.val ⁻¹' connectedComponentIn (f ⁻¹' s) x₀ : Set (f ⁻¹' s)) := by
-    by_cases hx₀ : x₀ ∈ f ⁻¹' s
-    · rw [connectedComponentIn_eq_image hx₀, preimage_image_eq _ Subtype.val_injective]
-      exact isClosed_connectedComponent
-    · rw [connectedComponentIn_eq_empty hx₀, preimage_empty]
-      exact isClosed_empty
-  exact (hf.restrictPreimage s).comp
-    (Topology.IsClosedEmbedding.inclusion (connectedComponentIn_subset _ x₀) hK).isProperMap

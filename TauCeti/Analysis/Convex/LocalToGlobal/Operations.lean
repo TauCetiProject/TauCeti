@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Action.Pointwise.Set
 public import TauCeti.Analysis.Convex.LocalToGlobal
-public import TauCeti.Topology.Maps.Proper.CompactlyGenerated
+public import TauCeti.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
