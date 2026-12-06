@@ -13,13 +13,16 @@ public import TauCeti.Analysis.CompletelyMonotone.Integral.Basic
 /-!
 # Chafaï approximating measures
 
-For a completely monotone function `f`, the Chafaï densities define finite measures on the
-positive ray. Rescaling by `t ↦ (n - 1) / t` gives measures on `ℝ≥0` with uniformly bounded
-mass and first moment. These bounds enter the tightness argument for Bernstein's theorem.
+For a completely monotone function `f`, the Chafaï density of every order is integrable on
+`(0, ∞)` and defines a finite measure there. Rescaling by `t ↦ (n - 1) / t` gives measures on
+`ℝ≥0` with uniformly bounded mass and first moment. These bounds enter the tightness argument
+for Bernstein's theorem.
 
 ## Main declarations
 
 * `TauCeti.chafaiDensity`, `TauCeti.chafaiMeasure`: the approximating densities and measures.
+* `TauCeti.IsCompletelyMonotone.integrableOn_chafaiDensity` proves integrability of each density
+  on the positive ray, including at order zero.
 * `TauCeti.chafaiRescaled`, `TauCeti.chafaiRescaled_mass_eq`: the `ℝ≥0`-valued pushed-forward
   measures and mass preservation.
 * `TauCeti.chafaiMeasure_finite_mass`, `TauCeti.chafaiRescaled_finite_mass`: finiteness and the

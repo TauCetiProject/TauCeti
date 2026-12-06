@@ -185,7 +185,7 @@ private lemma kernel_error_lt_of_mul_le (C ε : ℝ) (hε : 0 < ε) :
   rw [hkernel_eq]
   set b := ↑m * u ^ 2 / (1 - u) with hb_def
   have hmu : ↑m * u = x * p := by simp only [hu_def]; field_simp [hm_pos.ne']
-  -- Assemble the two phase estimates: the local error is `≤ b`, and `b < ε/2` on `p ≤ R`.
+  -- The local error is at most `b`, and `b < ε / 2` when `x * p ≤ C`.
   have hstep : Real.exp (-(x * p)) - (1 - u) ^ m ≤ b := by
     rw [hb_def, ← hmu]
     exact Real.exp_neg_mul_sub_one_sub_pow_le hu_nn hu_lt_1 m

@@ -19,8 +19,12 @@ expresses `f x - L` as the Bernstein kernel integral against each rescaled measu
 order at least two. Here `L` is the limit of `f` at infinity. The proof uses integrability
 of the Chafaï densities to show that the boundary terms vanish.
 
-## Main result
+## Main declarations
 
+* `TauCeti.bernsteinKernel_chafaiRescaling_of_nonneg` gives the pointwise formula for the
+  kernel pulled back along the rescaling at a nonnegative source point.
+* `TauCeti.chafaiRescaled_integral_bernsteinKernel` expresses the kernel integral against the
+  rescaled measure as an integral against the original Chafaï measure.
 * `TauCeti.chafaiRescaled_integral_bernsteinKernel_eq_sub_tendsto_atTop`: Chafaï
   reconstruction identity `f x - L = ∫ bernsteinKernel ∂chafaiRescaled`.
 
@@ -441,7 +445,9 @@ private lemma chafai_repeated_ibp (f : ℝ → ℝ) (hcm : IsCompletelyMonotone 
       simp only [show k + 1 - 1 = k by omega]
       exact chafai_repeated_ibp_succ f hcm k hk x hx L (ih hk1)
 
-/-- **Chafaï reconstruction identity** for the nonconstant part. -/
+/-- **Chafaï reconstruction identity.** If `f` is completely monotone with limit `L` at infinity,
+then for every `n ≥ 2` and `x ≥ 0`,
+`∫ p, bernsteinKernel n x (p : ℝ) ∂(chafaiRescaled f n) = f x - L`. -/
 lemma chafaiRescaled_integral_bernsteinKernel_eq_sub_tendsto_atTop
     (f : ℝ → ℝ) (hcm : IsCompletelyMonotone f) (n : ℕ) (hn : 2 ≤ n) (x : ℝ) (hx : 0 ≤ x)
     (L : ℝ) (hL : Tendsto f atTop (nhds L)) :
