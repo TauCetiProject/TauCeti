@@ -361,7 +361,7 @@ theorem exteriorPowerFiltration_range_eq_range (i j : ℕ) :
     rwa [← exteriorPower.ιMulti_apply_coe, TauCeti.exteriorPower.proj_coe] at this
   · rw [LinearMap.range_eq_map, ← TensorProduct.span_tmul_eq_top, map_span_le]
     rintro - ⟨a, b, rfl⟩
-    exact f.exteriorPowerWedge_tmul_mem_exteriorPowerFiltration (k := 0) a (by simp)
+    simpa using f.exteriorPowerWedge_tmul_mem_exteriorPowerFiltration (k := 0) a (by simp)
 
 end range
 
@@ -693,8 +693,8 @@ theorem coe_exteriorPowerGradedEquiv_apply [Module.Projective R M''] (hfg : Func
     (hf : Function.Injective f) (hg : Function.Surjective g) {i j : ℕ}
     (t : ⋀[R]^i M' ⊗[R] ⋀[R]^j M'') :
     (hfg.exteriorPowerGradedEquiv hf hg i j t : ⋀[R]^(i + j) M ⧸ _) =
-      hfg.exteriorPowerGradedMap hg i j t :=
-  (rfl)
+      hfg.exteriorPowerGradedMap hg i j t := by
+  simp [exteriorPowerGradedEquiv]
 
 /-- The component `Fⁱ ⋀ⁱ⁺ʲ M → ⋀ⁱ M' ⊗ ⋀ʲ M''` of the exterior-power extension filtration of a short
 exact sequence `0 → M' → M → M'' → 0` with `M''` projective. It sends `x` to the unique `t` whose
@@ -745,7 +745,7 @@ theorem exteriorPowerGradedComponent_exteriorPowerWedge_tmul [Module.Projective 
 theorem exteriorPowerGradedComponent_surjective [Module.Projective R M'']
     (hfg : Function.Exact f g) (hf : Function.Injective f) (hg : Function.Surjective g)
     (i j : ℕ) : Function.Surjective (hfg.exteriorPowerGradedComponent hf hg i j) := by
-  rw [exteriorPowerGradedComponent, LinearMap.coe_comp]
+  rw [exteriorPowerGradedComponent, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   exact (LinearEquiv.surjective _).comp (LinearMap.submoduleMap_surjective _ _)
 
 /-- The kernel of the component of the extension filtration on `Fⁱ` is `Fⁱ⁺¹`, as a submodule of
