@@ -43,10 +43,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- On the diagonal the Lorentz form is minus the Minkowski square norm. -/
-theorem lorentzForm_self (p : ℝ × E) : lorentzForm p p = -minkowskiNormSq p := by
-  simp [minkowskiNormSq_def, pow_two]
-
 /-- The Lorentz square of any ambient vector is at most its spatial square norm. -/
 theorem lorentzForm_self_le_norm_snd_sq (v : ℝ × E) :
     lorentzForm v v ≤ ‖v.2‖ ^ 2 := by
@@ -71,10 +67,6 @@ theorem hasFDerivAt_minkowskiNormSq (p : ℝ × E) :
 namespace Hyperboloid
 
 variable (p : hyperboloid E)
-
-/-- The position vector on the unit hyperboloid has Lorentz square `-1`. -/
-theorem lorentzForm_self_eq_neg_one : lorentzForm (p : ℝ × E) p = -1 := by
-  rw [lorentzForm_self, (mem_hyperboloid.mp p.property).2]
 
 /-- The tangent hyperplane, Lorentz-orthogonal to the position vector. -/
 def tangent : Submodule ℝ (ℝ × E) := (lorentzForm (p : ℝ × E)).ker
