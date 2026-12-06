@@ -15,26 +15,30 @@ public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 Let `B` be a commutative `F`-algebra, `E` a commutative semiring acting on `B` (for example
 `E = K_0^nr ⊆ B_max`, which need not be fixed by the full Weil group `W`), and `D` an
 `E`-submodule of `B ⊗[F] V`. When `W` acts on `B` and `V` via `ρ : Representation F W V`,
-for any `F`-algebra endomorphism `ψ : B →ₐ[F] B` (such as a power `φ ^ m` or `φ ^ (-deg w)` of
-Frobenius), the composite `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` equals `((s ∘ ψ) ⊗ ρ s)` and commutes with
-`ψ ⊗ 1` whenever `s` commutes with `ψ`.
+for any `F`-algebra endomorphism `ψ : B →ₐ[F] B` (such as a power `φ ^ m` of Frobenius), the
+composite `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` equals `((s ∘ ψ) ⊗ ρ s)` and commutes with `ψ ⊗ 1` whenever `s`
+commutes with `ψ`.
 
 When `s ∘ ψ` fixes `E` pointwise and preserves `D`, restricting it via `Submodule.restrictTensorMap`
 gives Fontaine's `E`-linear operator `Representation.weilDeligneOp` on `D`, whose unique `B`-linear
 extension (via `Submodule.liftBaseChangeEnd`) is characterized by agreement with
-`(s ⊗ ρ s) ∘ (ψ ⊗ 1)` on `D`. For a Frobenius automorphism `φ : B ≃ₐ[F] B` commuting with a group
-`W` equipped with an arithmetic degree `deg : W →* Multiplicative ℤ`, these operators assemble into
-an `E`-linear representation `Representation.weilDeligneRep` of `W` on `D`, agreeing with
-`weilDeligneOp` on every Weil pair `(s, m)` with `(deg s).toAdd = -(m : ℤ)`.
+`(s ⊗ ρ s) ∘ (ψ ⊗ 1)` on `D`. For a Frobenius endomorphism `φ : B →ₐ[F] B` commuting with a group
+`W` equipped with an arithmetic degree `deg : W →* Multiplicative ℤ` — without assuming `φ` is
+invertible on `B` (as in `B_max` and `B_cris`) — once `φ ⊗ 1` restricts to a unit
+`φD : (Module.End ℕ D)ˣ` (an invertible additive endomorphism of `D`) and `W` preserves `D`,
+Fontaine's recipe `w ↦ w̄ ∘ φD ^ (-deg w)` assembles into an `E`-linear representation
+`Representation.weilDeligneRep` of `W` on `D`, agreeing with `weilDeligneOp` on every Weil pair
+`(s, m)` with `(deg s).toAdd = -(m : ℤ)`.
 
 ## Main definitions
 
 * `Representation.weilDeligneOp` (`Representation.weilDeligneOp_apply_coe`): Fontaine's `E`-linear
   operator `s̄ ∘ (ψ ⊗ 1)` on an `E`-submodule `D ⊆ B ⊗[F] V`.
 * `Representation.weilDeligneRep` (`Representation.weilDeligneRep_apply_coe`,
-  `Representation.weilDeligneRep_eq_weilDeligneOp`): when `φ : B ≃ₐ[F] B` is a Frobenius
-  automorphism commuting with `W`, the representation `w ↦ (w ⊗ ρ w) ∘ (φ ^ (-deg w) ⊗ 1)` of `W`
-  on `D`, agreeing with `weilDeligneOp` on every Weil pair `(s, m)` with `(deg s).toAdd = -m`.
+  `Representation.weilDeligneRep_eq_weilDeligneOp`): when `φ : B →ₐ[F] B` is a Frobenius
+  endomorphism commuting with `W` whose action `φ ⊗ 1` restricts to a unit
+  `φD : (Module.End ℕ D)ˣ`, the representation `w ↦ w̄ ∘ φD ^ (-deg w)` of `W` on `D`, agreeing
+  with `weilDeligneOp` for `φ ^ m` on every Weil pair `(s, m)` with `(deg s).toAdd = -m`.
 
 ## Main results
 
@@ -118,82 +122,144 @@ theorem eq_liftBaseChangeEnd_weilDeligneOp_iff (ρ : Representation F W V)
   rw [D.eq_liftBaseChangeEnd_iff hbij]
   simp only [weilDeligneOp_apply_coe]
 
-/-- When `φ : B ≃ₐ[F] B` is a Frobenius automorphism commuting with a group `W`, Fontaine's recipe
-`w ↦ (w ⊗ ρ w) ∘ (φ ^ (-(deg w).toAdd) ⊗ 1)` defines an `E`-linear representation of `W` on any
-`E`-submodule `D ⊆ B ⊗[F] V` preserved by these operators when `w ∘ φ ^ (-(deg w).toAdd)` fixes
-`E` pointwise. -/
+/-- When `φ : B →ₐ[F] B` is a Frobenius endomorphism commuting with a group `W` whose action
+`φ ⊗ 1` restricts to a unit `φD : (Module.End ℕ D)ˣ` (without requiring `φ` to be invertible on
+`B`), and `W` preserves `D`, Fontaine's recipe `w ↦ w̄ ∘ φD ^ (-(deg w).toAdd)` defines an
+`E`-linear representation of `W` on `D` whenever each composite is `E`-linear. -/
 def weilDeligneRep {W : Type*} [Group W] [MulSemiringAction W B] [SMulCommClass W F B]
-    (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (φ : B ≃ₐ[F] B)
-    (deg : W →* Multiplicative ℤ) (hφ : ∀ (w : W) (b : B), w • φ b = φ (w • b))
-    (hE : ∀ (w : W) (e : E),
-      w • (φ ^ (-(deg w).toAdd)) (algebraMap E B e) = algebraMap E B e)
-    (hD : ∀ (w : W), ∀ x ∈ D,
-      ρ.periodAction B w
-        (TensorProduct.map (φ ^ (-(deg w).toAdd)).toAlgHom.toLinearMap LinearMap.id x) ∈ D) :
+    (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (φ : B →ₐ[F] B)
+    (φD : (Module.End ℕ D)ˣ) (deg : W →* Multiplicative ℤ)
+    (hφ : ∀ (w : W) (b : B), w • φ b = φ (w • b))
+    (hφD : ∀ x : D,
+      ((φD : Module.End ℕ D) x : B ⊗[F] V) = TensorProduct.map φ.toLinearMap LinearMap.id x)
+    (hW : ∀ (w : W), ∀ x ∈ D, ρ.periodAction B w x ∈ D)
+    (hE : ∀ (w : W) (e : E) (x : D),
+      ρ.periodAction B w (((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) (e • x)) =
+        e • ρ.periodAction B w
+          (((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) x)) :
     Representation E W D where
-  toFun w := ρ.weilDeligneOp B D (φ ^ (-(deg w).toAdd)).toAlgHom w
-    (fun e ↦ by simpa using hE w e) (hD w)
+  toFun w :=
+    { toFun := fun x ↦
+        ⟨ρ.periodAction B w
+            (((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) x),
+          hW w _ (Subtype.prop _)⟩
+      map_add' := fun x y ↦ Subtype.ext <| by simp
+      map_smul' := fun e x ↦ Subtype.ext <| hE w e x }
   map_one' := by
     ext ⟨x, hx⟩
-    simp only [weilDeligneOp_apply_coe, map_one, toAdd_one, neg_zero, zpow_zero, one_apply_eq_self]
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, map_one, toAdd_one, neg_zero, zpow_zero,
+      Units.val_one, one_apply_eq_self]
     clear hx
     induction x using TensorProduct.inductionOn with
     | tmul b v => simp
     | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
   map_mul' w₁ w₂ := by
-    have hzpow : ∀ (z : ℤ) (w : W) (b : B), w • (φ ^ z) b = (φ ^ z) (w • b) := fun z w ↦ by
-      have hcomm : Commute (MulSemiringAction.toAlgAut W F B w) φ :=
-        AlgEquiv.ext fun b ↦ hφ w b
-      exact fun b ↦ AlgEquiv.congr_fun (hcomm.zpow_right z) b
-    ext ⟨x, hx⟩
-    simp only [mul_apply_eq_comp, map_mul, toAdd_mul, neg_add]
-    rw [weilDeligneOp_apply_coe, weilDeligneOp_apply_coe, weilDeligneOp_apply_coe]
-    dsimp only
-    clear hx
-    induction x using TensorProduct.inductionOn with
-    | tmul b v =>
-      simp only [TensorProduct.map_tmul, AlgHom.coe_toLinearMap, AlgEquiv.coe_toAlgHom,
-        LinearMap.id_apply, periodAction_tmul, mul_smul, map_mul, mul_apply_eq_comp,
-        ← hzpow, zpow_add, AlgEquiv.mul_apply]
-    | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
+    have hact : ∀ (w : W) (z : ℤ) (x : D),
+        ρ.periodAction B w (((φD ^ z : (Module.End ℕ D)ˣ) : Module.End ℕ D) x : B ⊗[F] V) =
+          (((φD ^ z : (Module.End ℕ D)ˣ) : Module.End ℕ D)
+            ⟨ρ.periodAction B w x, hW w _ x.property⟩ : B ⊗[F] V) :=
+      fun w z ↦ by
+        let toEnd (u : W) : Module.End ℕ D :=
+          { toFun := fun x ↦ ⟨ρ.periodAction B u x, hW u _ x.property⟩
+            map_add' := fun _ _ ↦ Subtype.ext <| map_add _ _ _
+            map_smul' := fun n x ↦ Subtype.ext <| by simp }
+        let wD : (Module.End ℕ D)ˣ :=
+          { val := toEnd w
+            inv := toEnd w⁻¹
+            val_inv := LinearMap.ext fun ⟨x, hx⟩ ↦ Subtype.ext <| by
+              simp only [mul_apply_eq_comp, toEnd, LinearMap.coe_mk, AddHom.coe_mk,
+                one_apply_eq_self]
+              clear hx
+              induction x using TensorProduct.inductionOn with
+              | tmul b v => simp
+              | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
+            inv_val := LinearMap.ext fun ⟨x, hx⟩ ↦ Subtype.ext <| by
+              simp only [mul_apply_eq_comp, toEnd, LinearMap.coe_mk, AddHom.coe_mk,
+                one_apply_eq_self]
+              clear hx
+              induction x using TensorProduct.inductionOn with
+              | tmul b v => simp
+              | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂] }
+        have hcomm : Commute wD φD := Units.ext <| LinearMap.ext fun x ↦ Subtype.ext <| by
+          simp only [Units.val_mul, mul_apply_eq_comp, wD, toEnd, LinearMap.coe_mk, AddHom.coe_mk,
+            hφD]
+          exact (ρ.tensorMap_comp_periodAction_eq B φ w (hφ w) x).symm
+        exact fun x ↦ congrArg Subtype.val <|
+          LinearMap.congr_fun (congrArg Units.val (hcomm.zpow_right z)) x
+    ext x
+    simp only [mul_apply_eq_comp, LinearMap.coe_mk, AddHom.coe_mk, map_mul, toAdd_mul, neg_add,
+      zpow_add, Units.val_mul, ← hact w₂]
+    have hmul : ∀ y : B ⊗[F] V,
+        ρ.periodAction B (w₁ * w₂) y = ρ.periodAction B w₁ (ρ.periodAction B w₂ y) := fun y ↦ by
+      induction y using TensorProduct.inductionOn with
+      | tmul b v => simp [mul_smul]
+      | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
+    exact hmul _
 
 /-- Evaluation of `weilDeligneRep` on an element of `D`. -/
 @[simp]
 theorem weilDeligneRep_apply_coe {W : Type*} [Group W] [MulSemiringAction W B]
-    [SMulCommClass W F B] (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (φ : B ≃ₐ[F] B)
-    (deg : W →* Multiplicative ℤ) (hφ : ∀ (w : W) (b : B), w • φ b = φ (w • b))
-    (hE : ∀ (w : W) (e : E),
-      w • (φ ^ (-(deg w).toAdd)) (algebraMap E B e) = algebraMap E B e)
-    (hD : ∀ (w : W), ∀ x ∈ D,
-      ρ.periodAction B w
-        (TensorProduct.map (φ ^ (-(deg w).toAdd)).toAlgHom.toLinearMap LinearMap.id x) ∈ D)
+    [SMulCommClass W F B] (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (φ : B →ₐ[F] B)
+    (φD : (Module.End ℕ D)ˣ) (deg : W →* Multiplicative ℤ)
+    (hφ : ∀ (w : W) (b : B), w • φ b = φ (w • b))
+    (hφD : ∀ x : D,
+      ((φD : Module.End ℕ D) x : B ⊗[F] V) = TensorProduct.map φ.toLinearMap LinearMap.id x)
+    (hW : ∀ (w : W), ∀ x ∈ D, ρ.periodAction B w x ∈ D)
+    (hE : ∀ (w : W) (e : E) (x : D),
+      ρ.periodAction B w (((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) (e • x)) =
+        e • ρ.periodAction B w
+          (((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) x))
     (w : W) (x : D) :
-    (ρ.weilDeligneRep B D φ deg hφ hE hD w x : B ⊗[F] V) =
-      ρ.periodAction B w
-        (TensorProduct.map (φ ^ (-(deg w).toAdd)).toAlgHom.toLinearMap LinearMap.id x) :=
-  ρ.weilDeligneOp_apply_coe B D (φ ^ (-(deg w).toAdd)).toAlgHom w (hE w) (hD w) x
+    (ρ.weilDeligneRep B D φ φD deg hφ hφD hW hE w x : B ⊗[F] V) =
+      ρ.periodAction B w (((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) x) := by
+  simp [weilDeligneRep]
 
 /-- On any Weil pair `(s, m)` with `(deg s).toAdd = -(m : ℤ)`, `weilDeligneRep` agrees with
-`weilDeligneOp` for `φ.toAlgHom ^ m`. -/
+`weilDeligneOp` for `φ ^ m`. -/
 theorem weilDeligneRep_eq_weilDeligneOp {W : Type*} [Group W] [MulSemiringAction W B]
-    [SMulCommClass W F B] (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (φ : B ≃ₐ[F] B)
-    (deg : W →* Multiplicative ℤ) (hφ : ∀ (w : W) (b : B), w • φ b = φ (w • b))
-    (hE : ∀ (w : W) (e : E),
-      w • (φ ^ (-(deg w).toAdd)) (algebraMap E B e) = algebraMap E B e)
-    (hD : ∀ (w : W), ∀ x ∈ D,
-      ρ.periodAction B w
-        (TensorProduct.map (φ ^ (-(deg w).toAdd)).toAlgHom.toLinearMap LinearMap.id x) ∈ D)
+    [SMulCommClass W F B] (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (φ : B →ₐ[F] B)
+    (φD : (Module.End ℕ D)ˣ) (deg : W →* Multiplicative ℤ)
+    (hφ : ∀ (w : W) (b : B), w • φ b = φ (w • b))
+    (hφD : ∀ x : D,
+      ((φD : Module.End ℕ D) x : B ⊗[F] V) = TensorProduct.map φ.toLinearMap LinearMap.id x)
+    (hW : ∀ (w : W), ∀ x ∈ D, ρ.periodAction B w x ∈ D)
+    (hE : ∀ (w : W) (e : E) (x : D),
+      ρ.periodAction B w (((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) (e • x)) =
+        e • ρ.periodAction B w
+          (((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) x))
     (s : W) (m : ℕ) (hsm : (deg s).toAdd = -(m : ℤ))
-    (hEs : ∀ e : E, s • (φ.toAlgHom ^ m) (algebraMap E B e) = algebraMap E B e)
-    (hDs : ∀ x ∈ D,
-      ρ.periodAction B s (TensorProduct.map (φ.toAlgHom ^ m).toLinearMap LinearMap.id x) ∈ D) :
-    ρ.weilDeligneRep B D φ deg hφ hE hD s = ρ.weilDeligneOp B D (φ.toAlgHom ^ m) s hEs hDs := by
-  ext ⟨x, hx⟩
-  simp only [weilDeligneRep_apply_coe, weilDeligneOp_apply_coe, hsm, neg_neg, zpow_natCast]
-  clear hx
-  induction x using TensorProduct.inductionOn with
-  | tmul b v => simp
-  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
+    (hEs : ∀ e : E, s • (φ ^ m) (algebraMap E B e) = algebraMap E B e)
+    (hDs : ∀ x ∈ D, ρ.periodAction B s (TensorProduct.map (φ ^ m).toLinearMap LinearMap.id x) ∈ D) :
+    ρ.weilDeligneRep B D φ φD deg hφ hφD hW hE s = ρ.weilDeligneOp B D (φ ^ m) s hEs hDs := by
+  have hpow : ∀ (k : ℕ) (x : D),
+      (((φD ^ k : (Module.End ℕ D)ˣ) : Module.End ℕ D) x : B ⊗[F] V) =
+        TensorProduct.map (φ ^ k).toLinearMap LinearMap.id x := by
+    intro k
+    induction k with
+    | zero =>
+      intro ⟨x, hx⟩
+      simp only [pow_zero, Units.val_one, one_apply_eq_self]
+      clear hx
+      induction x using TensorProduct.inductionOn with
+      | tmul b v =>
+        rw [TensorProduct.map_tmul, LinearMap.id_apply, AlgHom.coe_toLinearMap, AlgHom.one_apply]
+      | add x₁ x₂ hx₁ hx₂ => rw [map_add, ← hx₁, ← hx₂]
+    | succ k ih =>
+      intro x
+      rw [pow_succ', Units.val_mul, mul_apply_eq_comp, hφD, ih]
+      have hcomp : ∀ y : B ⊗[F] V,
+          TensorProduct.map φ.toLinearMap LinearMap.id
+              (TensorProduct.map (φ ^ k).toLinearMap LinearMap.id y) =
+            TensorProduct.map (φ ^ (k + 1)).toLinearMap LinearMap.id y := fun y ↦ by
+        induction y using TensorProduct.inductionOn with
+        | tmul b v =>
+          rw [TensorProduct.map_tmul, TensorProduct.map_tmul, TensorProduct.map_tmul,
+            LinearMap.id_apply, AlgHom.coe_toLinearMap, AlgHom.coe_toLinearMap,
+            AlgHom.coe_toLinearMap, pow_succ', AlgHom.mul_apply]
+        | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
+      exact hcomp x
+  ext x
+  simp only [weilDeligneRep_apply_coe, weilDeligneOp_apply_coe, hsm, neg_neg, zpow_natCast, hpow]
 
 end WeilDeligneOp
 

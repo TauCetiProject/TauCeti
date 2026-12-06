@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.End.BaseChange
 public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 
-import TauCeti.Algebra.Group.Equiv.TypeTags
+import TauCeti.Algebra.Group.Hom.Ext
 
 /-!
 # Determination of Weil–Deligne parameters by nonpositive-degree elements
@@ -64,13 +64,8 @@ theorem eq_of_liftBaseChangeEnd_eq_on_nonpos_deg {E B M W : Type*} [Field E] [Co
     (q : ℕ) (P₁ P₂ : TauCeti.WeilDeligneParameter E W D deg q) (hN : P₁.N = P₂.N)
     (hweil : ∀ (s : W) (m : ℕ), (deg s).toAdd = -(m : ℤ) →
       D.liftBaseChangeEnd B hbij (P₁.r s) = D.liftBaseChangeEnd B hbij (P₂.r s)) :
-    P₁ = P₂ := by
-  have hr : P₁.r = P₂.r :=
-    Representation.eq_of_liftBaseChangeEnd_eq_on_nonpos_deg D hbij deg P₁.r P₂.r hweil
-  cases P₁
-  cases P₂
-  simp only at hr hN
-  subst hr hN
-  rfl
+    P₁ = P₂ :=
+  WeilDeligneParameter.ext
+    (Representation.eq_of_liftBaseChangeEnd_eq_on_nonpos_deg D hbij deg P₁.r P₂.r hweil) hN
 
 end TauCeti.WeilDeligneParameter

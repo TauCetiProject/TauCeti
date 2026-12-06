@@ -242,11 +242,6 @@ end Functoriality
 def periodComparison : B ⊗[E] ρ.periodInvariants B E →ₗ[B] B ⊗[F] V :=
   (ρ.periodInvariants B E).subtype.liftBaseChange B
 
-/-- `periodComparison` is the base-change lift of the inclusion of `periodInvariants`. -/
-theorem periodComparison_eq_subtype_liftBaseChange :
-    ρ.periodComparison B E = (ρ.periodInvariants B E).subtype.liftBaseChange B :=
-  (rfl)
-
 variable {B E} in
 /-- The comparison map on pure tensors. -/
 @[simp]

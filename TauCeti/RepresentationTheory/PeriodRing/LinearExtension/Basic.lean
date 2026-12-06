@@ -53,16 +53,11 @@ endomorphism of `D_B(V)` by `B`-linearity defines an `E`-algebra homomorphism
 `Module.End E (D_B(V)) →ₐ[E] Module.End B (B ⊗[F] V)`. -/
 noncomputable def periodLinearExt (hbij : Function.Bijective (ρ.periodComparison B E)) :
     Module.End E (ρ.periodInvariants B E) →ₐ[E] Module.End B (B ⊗[F] V) :=
-  (ρ.periodInvariants B E).liftBaseChangeEnd B
-    (ρ.periodComparison_eq_subtype_liftBaseChange B E ▸ hbij)
-
-/-- `periodLinearExt` is `Submodule.liftBaseChangeEnd` applied to `periodInvariants`. -/
-theorem periodLinearExt_eq_liftBaseChangeEnd
-    (hbij : Function.Bijective (ρ.periodComparison B E)) :
-    ρ.periodLinearExt B E hbij =
-      (ρ.periodInvariants B E).liftBaseChangeEnd B
-        (ρ.periodComparison_eq_subtype_liftBaseChange B E ▸ hbij) :=
-  (rfl)
+  (ρ.periodInvariants B E).liftBaseChangeEnd B (by
+    have heq : (ρ.periodInvariants B E).subtype.liftBaseChange B = ρ.periodComparison B E := by
+      ext x
+      simp
+    simpa [heq] using hbij)
 
 variable {B E}
 

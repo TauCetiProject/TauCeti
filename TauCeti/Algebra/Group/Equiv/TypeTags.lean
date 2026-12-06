@@ -23,8 +23,6 @@ families `ofAdd (Pi.single i r)`.
 * `MulEquiv.funMultiplicative_ofAdd_single`: the image of an additive one-point family.
 * `MonoidHom.ext_ofAdd_single`: homomorphisms out of `Multiplicative (ι → M)` agreeing on
   one-point families are equal.
-* `MonoidHom.eq_of_eq_on_nonpos_deg`: homomorphisms out of a group `W` agreeing on all elements of
-  nonpositive degree with respect to `deg : W →* Multiplicative ℤ` are equal.
 -/
 
 public section
@@ -52,14 +50,3 @@ theorem MonoidHom.ext_ofAdd_single [Finite ι] {N : Type*} [Monoid N]
     MonoidHom.pi_ext fun i r ↦ ?_
   obtain ⟨r, rfl⟩ := ofAdd.surjective r
   simpa [← MulEquiv.funMultiplicative_ofAdd_single] using h i r
-
-/-- If two monoid homomorphisms from a group `W` agree on every element of nonpositive degree with
-respect to `deg : W →* Multiplicative ℤ`, then they are equal on all of `W`. -/
-theorem MonoidHom.eq_of_eq_on_nonpos_deg {W N : Type*} [Group W] [Monoid N]
-    (deg : W →* Multiplicative ℤ) (f g : W →* N)
-    (hnonpos : ∀ s : W, toAdd (deg s) ≤ 0 → f s = g s) :
-    f = g := by
-  ext w
-  by_cases hw : toAdd (deg w) ≤ 0
-  · exact hnonpos w hw
-  · simpa using eq_on_inv f g (hnonpos w⁻¹ (by simp; omega))
