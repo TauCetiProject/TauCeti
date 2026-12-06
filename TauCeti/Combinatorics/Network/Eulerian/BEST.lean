@@ -130,21 +130,9 @@ theorem card_head_eq {s t : V} (e : Q s t) :
   classical
   rw [Nat.card_congr (headEquivSigma e), Nat.card_sigma]
   simp_rw [Nat.card_pi, card_localOrders e, prod_mul_distrib]
-  rw [← sum_mul, arborescenceSum_def,
-    sum_subtype (p := IsArborescence s) (F := inferInstance)
-      (univ.filter (IsArborescence s))
-    (by simp)]
+  rw [← sum_mul, arborescenceSum_def]
   congr 1
-  apply sum_congr rfl
-  intro p _
-  rw [prod_ite (s := univ) (p := fun x : V ↦ x = s) (fun _ ↦ 1)
-    (fun x ↦ Fintype.card (Q x (p.val x)))]
-  simp only [prod_const_one, one_mul]
-  apply prod_congr
-  · ext x
-    simp
-  · intro x _
-    rfl
+  simp [← sum_subtype_eq_sum_filter, prod_ite, filter_ne']
 
 /-- With positive out-degree at the root, summing over its possible first departures
 counts all last-exit orders. -/
