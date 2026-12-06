@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FloorWeyl
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 import TauCeti.Algebra.Star.Pi
 
@@ -48,7 +48,6 @@ the unitary group and the invariant measures on `U` are built; that `S` normalis
 ## Main definitions
 
 * `TauCeti.floorHeisenbergElement`: the Heisenberg element `ν_a(v, β)`.
-* `TauCeti.floorWeylElement`: the Weyl element `w_a(c)` of the floor `a`.
 
 ## Main results
 
@@ -69,14 +68,13 @@ the unitary group and the invariant measures on `U` are built; that `S` normalis
   `ν_a(v, β)` with `v ∈ V_{a+1}`.
 * `TauCeti.bijOn_mulVec_eStar_floorUnipotent`: `u ↦ u e*_a` maps `𝒩_a` bijectively onto the
   isotropic `y ∈ V_a` with `h(e_a, y) = 1`.
-* `TauCeti.floorWeylElement_mulVec_single_inl`: the Weyl element `w_a(c)` of one floor
-  (`TauCeti.floorWeylElement`) sends `e_a` to `c e*_a`;
-  `TauCeti.bijOn_smul_mulVec_eStar_floorUnipotent`,
-  `TauCeti.bijOn_inv_floorWeylElement_mul_mulVec_inl`:
-  the maps `(c, u) ↦ c (u e*_a)` and `(c, n) ↦ (w_a(c)⁻¹ n)⁻¹ e_a` are bijections from
-  `Rˣ × 𝒩_a` onto the isotropic `y ∈ V_a` for which `h(e_a, y)` is a unit. This is the change of
-  variables through which the measure of a floor, the image of a measure on `Rˣ × 𝒩_a` under
-  `(c, n) ↦ w_a(c)⁻¹ n`, is read on the isotropic vectors by `σ ↦ σ⁻¹ e_a`.
+* `TauCeti.bijOn_smul_mulVec_eStar_floorUnipotent`,
+  `TauCeti.bijOn_inv_floorWeylElement_mul_inv_mulVec_single_inl`: with the Weyl element `w_a(c)`
+  of one floor (`TauCeti.floorWeylElement`), the maps `(c, u) ↦ c (u e*_a)` and
+  `(c, n) ↦ (w_a(c)⁻¹ n)⁻¹ e_a` are bijections from `Rˣ × 𝒩_a` onto the isotropic `y ∈ V_a`
+  for which `h(e_a, y)` is a unit. This is the change of variables through which the measure of
+  a floor, the image of a measure on `Rˣ × 𝒩_a` under `(c, n) ↦ w_a(c)⁻¹ n`, is read on
+  the isotropic vectors by `σ ↦ σ⁻¹ e_a`.
 * `TauCeti.exists_mem_floorFixingSubgroup_mul_mem_floorUnipotent`,
   `TauCeti.exists_mem_floorFixingSubgroup_mul_mem_unipotentBelow`: an element of `Q_j` is `γ ν`
   with `γ ∈ H_j` and `ν ∈ 𝒩_{<j}`, obtained by peeling off one floor at a time.
@@ -104,9 +102,8 @@ Copyright 2026 Anthropic, PBC), file `src/Lib/DiscreteSeries/Bruhat/FloorMeasure
 `New.Floors.FloorGroups.existsUnique_prod_of_mem_unipotentBelow`,
 `New.Floors.FloorGroups.existsUnique_prod_of_mem_besselU`, `New.mem_besselS`), and file
 `src/Lib/DiscreteSeries/Bruhat/BigCell.lean` (declaration `New.Filling.heisenbergElem_mem_intGL`,
-for the integrality of the elements of `𝒩_a`). The Weyl element of one floor follows
-`New.Floors.FloorGroups.floorWeyl` in `src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean`; the floor
-change of variables is written here from `TauCeti.bijOn_mulVec_eStar_floorUnipotent`.
+for the integrality of the elements of `𝒩_a`). The floor change of variables is written here from
+`TauCeti.bijOn_mulVec_eStar_floorUnipotent`.
 * M. Eichler, *Quadratische Formen und orthogonale Gruppen*, Grundlehren der mathematischen
   Wissenschaften 63, Springer (1952), for Eichler transformations.
 -/
@@ -526,26 +523,6 @@ section FloorWeyl
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
 
-variable (T) in
-/-- The **Weyl element of the floor `a`** with parameter `c`, `w_a(c)`: the isometry with
-`e_a ↦ c e*_a` and `e*_a ↦ (star c)⁻¹ e_a`, fixing the other basis vectors. It is the quotient
-`w_p⁻¹ w'_p` of the Weyl elements of the first `a` and `a + 1` pairs for any parameters `p` with
-`p_a = c`; here `p` is the constant family `c`. -/
-def floorWeylElement (a : Fin ϱ) (c : Rˣ) : unitaryGroupOf (splitGram ϱ T) :=
-  (splitWeylElement a (fun _ ↦ c) T)⁻¹ * splitWeylElement ((a : ℕ) + 1) (fun _ ↦ c) T
-
-/-- The Weyl element `w_a(c)` sends `e_a` to `c e*_a`. -/
-theorem floorWeylElement_mulVec_single_inl (a : Fin ϱ) (c : Rˣ) :
-    ((floorWeylElement T a c : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ Pi.single (.inl a) 1 =
-      (c : R) • Pi.single (.inr (.inr a)) 1 :=
-  inv_splitWeylElement_mul_splitWeylElement_succ_mulVec_single_inl _ a
-
-/-- The Weyl element `w_a(c)` fixes the floors below `a`. -/
-theorem floorWeylElement_mem_floorFixingSubgroup (a : Fin ϱ) (c : Rˣ) :
-    floorWeylElement T a c ∈ floorFixingSubgroup ϱ T a :=
-  inv_splitWeylElement_mul_splitWeylElement_succ_mem_floorFixingSubgroup _ a
-
 /-- **Floor coordinates of the isotropic vectors.** Let `T` be hermitian and `a < ϱ`. The map
 `(c, u) ↦ c (u e*_a)` is a bijection from `Rˣ × 𝒩_a` onto the isotropic vectors `y` supported on
 the floors at least `a` for which `h(e_a, y)` is a unit; `c` is recovered as `h(e_a, y)`. -/
@@ -589,7 +566,7 @@ theorem bijOn_smul_mulVec_eStar_floorUnipotent (hT : T.IsHermitian) (a : Fin ϱ)
 /-- **The floor change of variables.** Let `T` be hermitian and `a < ϱ`. The map
 `(c, n) ↦ (w_a(c)⁻¹ n)⁻¹ e_a = c (n⁻¹ e*_a)` is a bijection from `Rˣ × 𝒩_a` onto the isotropic
 vectors `y` supported on the floors at least `a` for which `h(e_a, y)` is a unit. -/
-theorem bijOn_inv_floorWeylElement_mul_mulVec_inl (hT : T.IsHermitian) (a : Fin ϱ) :
+theorem bijOn_inv_floorWeylElement_mul_inv_mulVec_single_inl (hT : T.IsHermitian) (a : Fin ϱ) :
     Set.BijOn (fun x : Rˣ × unitaryGroupOf (splitGram ϱ T) ↦
         ((((floorWeylElement T a x.1)⁻¹ * x.2)⁻¹ : unitaryGroupOf (splitGram ϱ T)) :
           GL (BesselIndex ϱ κ) R) *ᵥ (Pi.single (.inl a) 1 : BesselIndex ϱ κ → R))
