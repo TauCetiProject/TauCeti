@@ -268,7 +268,10 @@ variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
 theorem dual_apply (g : G) (y : M) (ψ : StrongDual 𝕜 (E (g⁻¹ • y))) :
     Φ.dual g y ψ = ψ.comp ((Φ g y).symm : E y →L[𝕜] E (g⁻¹ • y)) := by
   have := Φ.continuousSMul
+  rw [dual, hom_apply]
   ext v
+  -- The fibres `Trivial M 𝕜 y` of the trivial line are `𝕜` only up to unfolding `Trivial`, so the
+  -- fibre map of the trivial line is evaluated by `trivial_apply` directly rather than by `simp`.
   exact (trivial_apply (M := M) (ContRepresentation.trivial 𝕜 G 𝕜) continuous_snd g y _).trans
     (ContRepresentation.trivial_apply (R := 𝕜) g _)
 
@@ -277,7 +280,10 @@ theorem dual_apply (g : G) (y : M) (ψ : StrongDual 𝕜 (E (g⁻¹ • y))) :
 theorem dual_symm_apply (g : G) (y : M) (ψ : StrongDual 𝕜 (E y)) :
     (Φ.dual g y).symm ψ = ψ.comp (Φ g y : E (g⁻¹ • y) →L[𝕜] E y) := by
   have := Φ.continuousSMul
+  rw [dual, hom_symm_apply]
   ext v
+  -- As in `dual_apply`, the inverse fibre map of the trivial line is evaluated by
+  -- `trivial_symm_apply` directly, as its fibres are `𝕜` only up to unfolding `Trivial`.
   exact (trivial_symm_apply (M := M) (ContRepresentation.trivial 𝕜 G 𝕜) continuous_snd g y _).trans
     (ContRepresentation.trivial_apply (R := 𝕜) g⁻¹ _)
 
