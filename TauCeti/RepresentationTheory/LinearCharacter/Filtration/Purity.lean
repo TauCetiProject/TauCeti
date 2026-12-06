@@ -83,8 +83,10 @@ theorem charFiltration_succ_eq_of_injective {g : G}
   -- `f` maps `U_i` into `U_(i+1)`, and is surjective on the Artinian module `U_(i+1)`
   have hfu : f u ∈ N := by simpa [f] using sub_mem_charFiltration_succ hu g
   obtain ⟨x, hx⟩ := IsArtinian.surjective_of_injective_endomorphism (f.restrict hN)
-    (fun x y hxy ↦ Subtype.ext (hg (congrArg Subtype.val hxy))) ⟨f u, hfu⟩
-  exact hg (congrArg Subtype.val hx) ▸ x.property
+    ((LinearMap.injective_restrict_iff hN).2 (LinearMap.ker_eq_bot.2 hg ▸ disjoint_bot_right))
+    ⟨f u, hfu⟩
+  have hx' : f x = f u := by simpa only [LinearMap.coe_restrict_apply] using congrArg Subtype.val hx
+  exact hg hx' ▸ x.property
 
 end Artinian
 
