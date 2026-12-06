@@ -186,7 +186,7 @@ theorem expU_logU (g : Matrix.unitaryGroupOf J)
   -- product topology.
   refine Subtype.ext (Units.ext ((coe_expU _).trans ?_))
   rw [coe_logU]
-  exact NormedSpace.exp_log_of_norm_sub_one_lt_one (hg.trans (by norm_num))
+  exact NormedSpace.exp_log_of_norm_sub_one_lt_one (𝕂 := ℂ) (hg.trans (by norm_num))
 
 /-- For `X ∈ 𝔲(J)` with Frobenius norm `‖X‖ < log 2` and `‖exp X - 1‖ < 1 / 2`, `logU` inverts
 `expU`. -/
