@@ -28,8 +28,9 @@ statement quantifies over.
   containing `e p`.
 * `U_G` contains `b` or `bᶜ` exactly when `G` meets the dense open set of conditions whose image
   lies below `b` or below `bᶜ`. Hence `U_G` is prime, that is an ultrafilter, exactly when `G`
-  meets each of these sets. This is not automatic: a filter generic for a family of dense sets
-  meets only the decision sets in that family, so `U_G` decides only the corresponding elements.
+  meets each of these sets. This is not automatic: a filter generic for a family of dense sets is
+  only guaranteed to meet the decision sets in that family, so `U_G` is only guaranteed to decide
+  the corresponding elements.
 * A set `D ⊆ B` of Boolean elements meets `U_G` exactly when `G` meets the conditions whose image
   lies below a member of `D`; these conditions are dense when `D` is dense among the nonzero
   elements of `B`.
@@ -160,9 +161,8 @@ theorem isCoinitial_setOf_le_or_le_compl (b : B) : IsCoinitial {p | e p ≤ b �
   fun p ↦ by
   by_cases h : e p ⊓ b = ⊥
   · exact ⟨p, Or.inr (disjoint_iff.2 h).le_compl_right, le_rfl⟩
-  · obtain ⟨q, hq⟩ := e.exists_le h
-    obtain ⟨r, hrq, hrp⟩ := e.le_iff.1 (hq.trans inf_le_left) q le_rfl
-    exact ⟨r, Or.inl ((OrderHomClass.mono e hrq).trans (hq.trans inf_le_right)), hrp⟩
+  · obtain ⟨r, hrp, hr⟩ := e.exists_le_apply_le h inf_le_left
+    exact ⟨r, Or.inl (hr.trans inf_le_right), hrp⟩
 
 /-- The conditions deciding `b` form a lower set. -/
 theorem isLowerSet_setOf_le_or_le_compl (b : B) : IsLowerSet {p | e p ≤ b ∨ e p ≤ bᶜ} :=
@@ -195,9 +195,8 @@ whose image lies below a member of `D` are dense. -/
 theorem isCoinitial_preimage_lowerClosure {D : Set B} (hD : ∀ b ≠ ⊥, ∃ d ∈ D, d ≠ ⊥ ∧ d ≤ b) :
     IsCoinitial (e ⁻¹' lowerClosure D) := fun q ↦ by
   obtain ⟨d, hd, hd₀, hdq⟩ := hD (e q) (e.ne_bot q)
-  obtain ⟨s, hs⟩ := e.exists_le hd₀
-  obtain ⟨r, hrs, hrq⟩ := e.le_iff.1 (hs.trans hdq) s le_rfl
-  exact ⟨r, ⟨d, hd, (OrderHomClass.mono e hrs).trans hs⟩, hrq⟩
+  obtain ⟨r, hrq, hr⟩ := e.exists_le_apply_le hd₀ hdq
+  exact ⟨r, ⟨d, hd, hr⟩, hrq⟩
 
 /-! ### The filters generated over a separative preorder -/
 
