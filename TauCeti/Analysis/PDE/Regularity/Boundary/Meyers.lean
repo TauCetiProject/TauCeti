@@ -132,6 +132,9 @@ This density argument holds for any such estimate on square integrable data and 
   `TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le`: existence of
   solutions tested against `W^{1,q}_0(Ω)`, with the estimate, and their uniqueness, from any
   estimate below `2`.
+* `TauCeti.PDE.existsUnique_forall_setIntegral_matrixBilinearForm_eq_of_eLpNorm_gradient_le`:
+  existence and uniqueness of weak solutions in `W^{1,p}_0(Ω)`, tested against every `v ∈ H¹₀(Ω)`
+  with `∇v ∈ L^q(Ω)`, from any estimate below `2` in that solution class.
 * `TauCeti.PDE.exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence`: existence
   of a weak solution in `W^{1,p}_0(Ω)` below `2`, unique among the solutions tested against every
   `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)`.
@@ -762,6 +765,52 @@ private theorem exists_forall_setIntegral_matrixBilinearForm_eq_of_stability [No
       ENNReal.tendsto_inv_nat_nhds_zero (fun _ => zero_le) fun n => (hgF n).le) hu₀
     fun n => hu n q⟩
 
+/-- **Existence and uniqueness below `2` from the `W^{1,p}` estimate.** Let `p ≤ 2` and `q` be
+Hölder conjugate, let `Ω` have finite measure, and let `a` be measurable and uniformly elliptic on
+`Ω`. Suppose that every `u ∈ W^{1,p}_0(Ω)` with `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every
+`v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` satisfies `‖∇u‖_{Lᵖ(Ω)} ≤ D ‖F‖_{Lᵖ(Ω)}`, with `D < ∞`. Then for
+every `F ∈ Lᵖ(Ω; ℝⁿ)` there is exactly one such `u`.
+
+With the Poincaré inequality the estimate bounds `u` in `W^{1,p}_0(Ω)`; the solution is the limit
+of the `H¹₀(Ω)` solutions for simple data approximating `F`, and two solutions differ by a solution
+with datum `0`, which vanishes by the estimate. -/
+theorem existsUnique_forall_setIntegral_matrixBilinearForm_eq_of_eLpNorm_gradient_le
+    [Nonempty ι] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate q] (hp2 : p ≤ 2)
+    {Omega : Opens (EuclideanSpace ℝ ι)} (hfin : mu Omega ≠ ∞)
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) {D : ℝ≥0∞} (hD : D ≠ ∞)
+    (hest : ∀ (u : W1p0 mu Omega p) (F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
+      (∀ v : W1p0 mu Omega 2,
+        MemLp (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega) →
+        ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Omega 2) x)
+          (W1p.gradient (u : W1p mu Omega p) x) ∂mu =
+            -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
+      eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) ≤
+        D * eLpNorm F p (mu.restrict Omega))
+    {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hF : MemLp F p (mu.restrict Omega)) :
+    ∃! u : W1p0 mu Omega p, ∀ v : W1p0 mu Omega 2,
+      MemLp (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega) →
+      ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Omega 2) x)
+        (W1p.gradient (u : W1p mu Omega p) x) ∂mu =
+          -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
+  have h2 : (2 : ℝ≥0∞) ≤ q := ENNReal.HolderConjugate.two_le hp2
+  have hp : p ≠ ∞ := (ENNReal.HolderConjugate.ne_top_iff_ne_one p q).2
+    (ENNReal.one_lt_two.trans_le h2).ne'
+  obtain ⟨P, hPw⟩ :=
+    W1p.exists_forall_enorm_le_mul_enorm_gradient_of_measure_ne_top (mu := mu) hp hfin
+  -- The estimate and the Poincaré inequality bound every solution by its datum.
+  have hstab (F' : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (w : W1p0 mu Omega p)
+      (hw : IsWeakSolution a F' q w) :
+      ‖(w : W1p mu Omega p)‖ₑ ≤ P * D * eLpNorm F' p (mu.restrict Omega) := by
+    refine (hPw w w.property).trans ?_
+    rw [Lp.eNorm_def, mul_assoc]
+    gcongr
+    exact hest w F' hw
+  obtain ⟨u, hu⟩ := exists_forall_setIntegral_matrixBilinearForm_eq_of_stability hp hp2 h ha hfin
+    (ENNReal.mul_ne_top ENNReal.coe_ne_top hD) hstab hF
+  exact ⟨u, hu, fun w hw => eq_of_forall_setIntegral_matrixBilinearForm_eq h ha hstab hF hw hu⟩
+
 end BelowTwo
 
 /-- **Meyers' global estimate below `2`.** Let `K` bound the ellipticity ratio and let `θ > 0`.
@@ -873,30 +922,15 @@ theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence 
   have h2 : (2 : ℝ≥0∞) ≤ ENNReal.ofReal (2 + ε) := by
     rw [← ENNReal.ofReal_ofNat 2]
     exact ENNReal.ofReal_le_ofReal (by linarith)
-  have hp : p ≠ ∞ := (ENNReal.HolderConjugate.ne_top_iff_ne_one p _).2
-    (ENNReal.one_lt_two.trans_le h2).ne'
-  have hp2 : p ≤ 2 := ENNReal.HolderConjugate.le_two h2
-  obtain ⟨P, hPw⟩ :=
-    W1p.exists_forall_enorm_le_mul_enorm_gradient_of_measure_ne_top (mu := mu) hp hfin
-  -- Meyers' estimate and the Poincaré inequality bound every solution by its datum.
-  set D := (C : ℝ≥0∞) * (1 + (mu Omega / mu (ball 0 r₀)) ^ (ε / 2))
-  have hMtop : (P : ℝ≥0∞) * (D ^ (2 + ε)⁻¹ / ENNReal.ofReal lam) ≠ ∞ :=
-    ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.div_ne_top (ENNReal.rpow_ne_top_of_nonneg
-      (by positivity) (coe_mul_one_add_div_rpow_ne_top C hfin hr₀ hε.le))
-      (ENNReal.ofReal_pos.2 h.pos).ne')
-  have hstab (F' : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (w : W1p0 mu Omega p)
-      (hw : IsWeakSolution a F' (ENNReal.ofReal (2 + ε)) w) :
-      ‖(w : W1p mu Omega p)‖ₑ ≤
-        P * (D ^ (2 + ε)⁻¹ / ENNReal.ofReal lam) * eLpNorm F' p (mu.restrict Omega) := by
-    refine (hPw w w.property).trans ?_
-    rw [Lp.eNorm_def, mul_assoc]
-    gcongr
-    refine (hC h hK ha hw hdens hr₀ hfin).trans_eq ?_
-    simp only [D, div_eq_mul_inv]
-    ring
-  obtain ⟨u, hu⟩ :=
-    exists_forall_setIntegral_matrixBilinearForm_eq_of_stability hp hp2 h ha hfin hMtop hstab hF
-  exact ⟨u, hu, fun w hw => eq_of_forall_setIntegral_matrixBilinearForm_eq h ha hstab hF hw hu⟩
+  -- Meyers' estimate below `2` is the estimate of a solution by its datum.
+  refine existsUnique_forall_setIntegral_matrixBilinearForm_eq_of_eLpNorm_gradient_le
+    (D := (C * (1 + (mu Omega / mu (ball 0 r₀)) ^ (ε / 2))) ^ (2 + ε)⁻¹ / ENNReal.ofReal lam)
+    (ENNReal.HolderConjugate.le_two h2) hfin h ha
+    (ENNReal.div_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity)
+      (coe_mul_one_add_div_rpow_ne_top C hfin hr₀ hε.le)) (ENNReal.ofReal_pos.2 h.pos).ne')
+    (fun w F' hw => (hC h hK ha hw hdens hr₀ hfin).trans_eq ?_) hF
+  simp only [div_eq_mul_inv]
+  ring
 
 /-- **Meyers' `W^{1,p}` solutions of the Dirichlet problem below `2`.** Let `K` bound the
 ellipticity ratio and let `θ > 0`. There is a constant `A`, depending only on the dimension and the

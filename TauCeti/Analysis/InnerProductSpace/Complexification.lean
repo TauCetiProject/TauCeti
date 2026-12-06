@@ -48,6 +48,9 @@ self-adjoint operator, to operators on real Hilbert spaces.
   `WithLp.complexificationOfRealₗᵢ`: the real-linear isometric inclusion
   `X →ₗᵢ[ℝ] WithLp 2 (Complexification X)`, and
   `WithLp.instComplexificationCompleteSpace` as a consequence.
+* `WithLp.complexificationReCLM`, `WithLp.complexificationImCLM`: the real and imaginary parts,
+  continuous real-linear maps of norm at most one, from which
+  `WithLp.complexificationOfRealₗᵢ_re_add_I_smul_im` recovers a vector as `x + i y`.
 * `WithLp.finrank_complexification`: the complexification of a finite-dimensional space has
   complex dimension the real dimension of `X`.
 * `TauCeti.Complexification.exists_norm_eq_one_inner_smul_re_smul_im_eq_zero`: every vector of
@@ -209,6 +212,25 @@ theorem complexificationReCLM_complexificationOfRealₗᵢ (x : X) :
     complexificationReCLM X (complexificationOfRealₗᵢ X x) = x := by
   simp
 
+variable (X) in
+/-- The imaginary part `x + i y ↦ y` of the `L²` complexification, as a continuous real-linear
+map. It vanishes on the image of `WithLp.complexificationOfRealₗᵢ`. -/
+def complexificationImCLM : WithLp 2 (Complexification X) →L[ℝ] X :=
+  ContinuousLinearMap.snd ℝ X X ∘L
+    (WithLp.prodContinuousLinearEquiv 2 ℝ X X).toContinuousLinearMap ∘L
+      (complexificationEquivProd X).toContinuousLinearEquiv.toContinuousLinearMap
+
+/-- The imaginary part of `z` is the imaginary part of the underlying element of the
+complexification. -/
+@[simp]
+theorem complexificationImCLM_apply (z : WithLp 2 (Complexification X)) :
+    complexificationImCLM X z = z.ofLp.im := (rfl)
+
+/-- The imaginary part vanishes on the real embedding `x ↦ x + i 0`. -/
+theorem complexificationImCLM_complexificationOfRealₗᵢ (x : X) :
+    complexificationImCLM X (complexificationOfRealₗᵢ X x) = 0 := by
+  simp
+
 /-- The complex dimension of the complexification of `X` is the real dimension of `X`. -/
 @[simp]
 theorem finrank_complexification [FiniteDimensional ℝ X] :
@@ -278,6 +300,35 @@ complex inner product. -/
 theorem inner_complexificationOfRealₗᵢ (x y : X) :
     ⟪complexificationOfRealₗᵢ X x, complexificationOfRealₗᵢ X y⟫_ℂ = (⟪x, y⟫_ℝ : ℂ) :=
   complexification_inner_toLp_ofReal x y
+
+/-- The real part has norm at most one for the `L²` norm: `‖x‖ ≤ √(‖x‖² + ‖y‖²)`. -/
+theorem norm_complexificationReCLM_le : ‖complexificationReCLM X‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z => by
+    rw [one_mul, complexificationReCLM_apply, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
+      complexification_norm_sq_eq]
+    exact le_add_of_nonneg_right (sq_nonneg _)
+
+/-- The imaginary part has norm at most one for the `L²` norm: `‖y‖ ≤ √(‖x‖² + ‖y‖²)`. -/
+theorem norm_complexificationImCLM_le : ‖complexificationImCLM X‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z => by
+    rw [one_mul, complexificationImCLM_apply, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
+      complexification_norm_sq_eq]
+    exact le_add_of_nonneg_left (sq_nonneg _)
+
+/-- Every vector of the complexification is `x + i y` for its real part `x` and imaginary part
+`y`. -/
+theorem complexificationOfRealₗᵢ_re_add_I_smul_im (z : WithLp 2 (Complexification X)) :
+    complexificationOfRealₗᵢ X (complexificationReCLM X z) +
+      Complex.I • complexificationOfRealₗᵢ X (complexificationImCLM X z) = z := by
+  apply ofLp_injective 2
+  ext <;> simp [Complexification.smul_re, Complexification.smul_im]
+
+/-- The squared `L²` norm of `x + i y` for real vectors `x` and `y` is `‖x‖² + ‖y‖²`. -/
+theorem norm_sq_complexificationOfRealₗᵢ_add_I_smul (x y : X) :
+    ‖complexificationOfRealₗᵢ X x + Complex.I • complexificationOfRealₗᵢ X y‖ ^ 2 =
+      ‖x‖ ^ 2 + ‖y‖ ^ 2 := by
+  rw [complexification_norm_sq_eq]
+  simp [Complexification.smul_re, Complexification.smul_im]
 
 end InnerProductSpace
 

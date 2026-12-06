@@ -17,7 +17,8 @@ On a finite measure space `ν`, `L^q(ν) ⊆ Lᵖ(ν)` for `p ≤ q` (Mathlib's
 `MeasureTheory.Lp.antitone`), with `‖f‖_p ≤ ν(univ) ^ (1/p - 1/q) ‖f‖_q`
 (`MeasureTheory.eLpNorm_le_eLpNorm_mul_rpow_measure_univ`). This file bundles the inclusion as a
 continuous linear map, which does not change the underlying almost everywhere equivalence class,
-and lowers the exponent of uniform `Lᵖ` bounds on families of functions.
+lowers the exponent of uniform `Lᵖ` bounds on families of functions, and reads an `Lᵖ` operator
+that is bounded in the `L^q` norm as an operator on `L^q`.
 
 ## Main definitions
 
@@ -37,6 +38,8 @@ and lowers the exponent of uniform `Lᵖ` bounds on families of functions.
   identity at `p = q` and transitivity.
 * `ContinuousLinearMap.compLpL_ofExponentLEL`: the inclusion commutes with postcomposition by a
   continuous linear map.
+* `ContinuousLinearMap.restrictExponent`: an operator on `Lᵖ(ν)` that is bounded in the `L^q` norm
+  on `Lᵖ ∩ L^q` restricts to an operator on `L^q(ν)` with the same bound.
 * `MeasureTheory.exists_eLpNorm_le_mul_enorm_of_eLpNorm_le`: a bound `‖v u‖_p ≤ K ‖u‖` for every
   `u` gives, for each `q ≤ p`, a constant `C` with `‖v u‖_q ≤ C ‖u‖` for every `u`.
 
@@ -149,6 +152,80 @@ theorem _root_.ContinuousLinearMap.compLpL_ofExponentLEL {𝕜' E : Type*}
   rw [hp, coeFn_ofExponentLEL, coeFn_ofExponentLEL, hq]
 
 end MeasureTheory.Lp
+
+namespace ContinuousLinearMap
+
+open MeasureTheory
+open scoped ENNReal NNReal
+
+variable {α 𝕜 F : Type*} [MeasurableSpace α] {ν : Measure α} [IsFiniteMeasure ν]
+  [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {p q : ℝ≥0∞}
+  [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+
+/-- An operator on `Lᵖ(ν)` that is bounded in the `L^q` norm on `Lᵖ ∩ L^q` maps the image of
+`f ∈ L^q ⊆ Lᵖ` into `L^q`. -/
+private theorem memLp_apply_ofExponentLEL (hpq : p ≤ q) (T : Lp F p ν →L[𝕜] Lp F p ν)
+    {K : ℝ≥0} (hT : ∀ f : Lp F p ν, MemLp f q ν → eLpNorm (T f) q ν ≤ K * eLpNorm f q ν)
+    (g : Lp F q ν) : MemLp (T (Lp.ofExponentLEL 𝕜 F hpq g)) q ν := by
+  have hg : MemLp (Lp.ofExponentLEL 𝕜 F hpq g) q ν := by
+    rw [Lp.coeFn_ofExponentLEL]
+    exact Lp.memLp g
+  exact (hT _ hg).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hg.eLpNorm_lt_top)
+
+/-- **An `Lᵖ` operator bounded in the `L^q` norm, read on `L^q`.** For a finite measure `ν` and
+`p ≤ q`, an operator `T` on `Lᵖ(ν)` with `‖T f‖_q ≤ K ‖f‖_q` for every `f ∈ Lᵖ ∩ L^q` restricts to
+the operator `f ↦ T f` on `L^q(ν) ⊆ Lᵖ(ν)`, of norm at most `K`
+(`ContinuousLinearMap.norm_restrictExponent_le`). It agrees with `T` on common elements
+(`ContinuousLinearMap.coeFn_restrictExponent_ae_eq`). -/
+def restrictExponent (hpq : p ≤ q) (T : Lp F p ν →L[𝕜] Lp F p ν) {K : ℝ≥0}
+    (hT : ∀ f : Lp F p ν, MemLp f q ν → eLpNorm (T f) q ν ≤ K * eLpNorm f q ν) :
+    Lp F q ν →L[𝕜] Lp F q ν :=
+  LinearMap.mkContinuous
+    { toFun := fun g => (memLp_apply_ofExponentLEL hpq T hT g).toLp _
+      map_add' := fun g g' => by
+        refine Lp.ext ?_
+        filter_upwards [(memLp_apply_ofExponentLEL hpq T hT (g + g')).coeFn_toLp,
+          Lp.coeFn_add ((memLp_apply_ofExponentLEL hpq T hT g).toLp _)
+            ((memLp_apply_ofExponentLEL hpq T hT g').toLp _),
+          (memLp_apply_ofExponentLEL hpq T hT g).coeFn_toLp,
+          (memLp_apply_ofExponentLEL hpq T hT g').coeFn_toLp,
+          Lp.coeFn_add (T (Lp.ofExponentLEL 𝕜 F hpq g)) (T (Lp.ofExponentLEL 𝕜 F hpq g'))]
+          with x h1 h2 h3 h4 h5
+        rw [h1, h2, Pi.add_apply, h3, h4, map_add, map_add, h5, Pi.add_apply]
+      map_smul' := fun c g => by
+        rw [RingHom.id_apply]
+        refine Lp.ext ?_
+        filter_upwards [(memLp_apply_ofExponentLEL hpq T hT (c • g)).coeFn_toLp,
+          Lp.coeFn_smul c ((memLp_apply_ofExponentLEL hpq T hT g).toLp _),
+          (memLp_apply_ofExponentLEL hpq T hT g).coeFn_toLp,
+          Lp.coeFn_smul c (T (Lp.ofExponentLEL 𝕜 F hpq g))] with x h1 h2 h3 h4
+        rw [h1, h2, Pi.smul_apply, h3, map_smul, map_smul, h4, Pi.smul_apply] } K fun g => by
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_def,
+      eLpNorm_congr_ae (memLp_apply_ofExponentLEL hpq T hT g).coeFn_toLp]
+    rw [← ENNReal.coe_toReal K, ← ENNReal.toReal_mul]
+    refine ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (Lp.eLpNorm_ne_top g)) ?_
+    simpa only [Lp.coeFn_ofExponentLEL] using
+      hT (Lp.ofExponentLEL 𝕜 F hpq g) (by rw [Lp.coeFn_ofExponentLEL]; exact Lp.memLp g)
+
+/-- The restriction of `T` to `L^q` agrees with `T` on functions in both spaces. -/
+theorem coeFn_restrictExponent_ae_eq (hpq : p ≤ q) (T : Lp F p ν →L[𝕜] Lp F p ν) {K : ℝ≥0}
+    (hT : ∀ f : Lp F p ν, MemLp f q ν → eLpNorm (T f) q ν ≤ K * eLpNorm f q ν)
+    (f₀ : Lp F p ν) (f₁ : Lp F q ν) (h : ⇑f₀ =ᵐ[ν] ⇑f₁) :
+    ⇑(T f₀) =ᵐ[ν] ⇑(T.restrictExponent hpq hT f₁) := by
+  have heq : Lp.ofExponentLEL 𝕜 F hpq f₁ = f₀ :=
+    Lp.ext (by rw [Lp.coeFn_ofExponentLEL]; exact h.symm)
+  have h1 : ⇑(T.restrictExponent hpq hT f₁) =ᵐ[ν] ⇑(T (Lp.ofExponentLEL 𝕜 F hpq f₁)) :=
+    (memLp_apply_ofExponentLEL hpq T hT f₁).coeFn_toLp
+  rw [heq] at h1
+  exact h1.symm
+
+/-- The restriction of `T` to `L^q` has norm at most the `L^q` bound `K`. -/
+theorem norm_restrictExponent_le (hpq : p ≤ q) (T : Lp F p ν →L[𝕜] Lp F p ν) {K : ℝ≥0}
+    (hT : ∀ f : Lp F p ν, MemLp f q ν → eLpNorm (T f) q ν ≤ K * eLpNorm f q ν) :
+    ‖T.restrictExponent hpq hT‖ ≤ K :=
+  LinearMap.mkContinuous_norm_le _ K.coe_nonneg _
+
+end ContinuousLinearMap
 
 namespace MeasureTheory
 
