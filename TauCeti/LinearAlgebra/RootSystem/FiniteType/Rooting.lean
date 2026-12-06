@@ -96,33 +96,6 @@ end IsRooting
 
 namespace IsFiniteType
 
-/-- On an edge of a finite-type diagram, the symmetrizer takes the same value at both ends exactly
-when the edge is single. -/
-private theorem apply_mul_apply_eq_one_iff (h : IsFiniteType A) {d : B → ℚ} (hd : ∀ i, 0 < d i)
-    (hsym : ∀ i j, d i * (A i j : ℚ) = d j * (A j i : ℚ)) {i j : B}
-    (hadj : (diagramGraph A).Adj i j) : A i j * A j i = 1 ↔ d i = d j := by
-  obtain ⟨hij, hi, hj⟩ := diagramGraph_adj.mp hadj
-  have hmem := h.apply_mul_apply_mem_of_ne hij
-  have hi' : A i j ≤ -1 := by have := h.apply_le_zero_of_ne hij; omega
-  have hj' : A j i ≤ -1 := by have := h.apply_le_zero_of_ne hij.symm; omega
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
-  have hs := hsym i j
-  constructor
-  · intro h1
-    have ha : A i j = -1 := by nlinarith [mul_le_mul_of_nonpos_left hj' (by omega : A i j ≤ 0)]
-    have hb : A j i = -1 := by nlinarith [mul_le_mul_of_nonpos_left hi' (by omega : A j i ≤ 0)]
-    rw [ha, hb] at hs
-    push_cast at hs
-    linarith
-  · intro hdij
-    rw [hdij] at hs
-    have heq : A i j = A j i := by exact_mod_cast mul_left_cancel₀ (hd j).ne' hs
-    rw [heq] at hmem ⊢
-    have hle : A j i * A j i ≤ 3 := by rcases hmem with h' | h' | h' | h' <;> linarith
-    rcases (by omega : A j i = -1 ∨ A j i ≤ -2) with h1 | h2
-    · rw [h1]; norm_num
-    · nlinarith
-
 /-- **If the symmetrizer differs at the start and at the penultimate vertex of a path of a
 finite-type diagram, the last edge of the path is single.** The symmetrizer changes only across
 multiple edges, so the path from its last change to the end would otherwise be a chain whose first
@@ -140,7 +113,7 @@ private theorem apply_mul_apply_le_one_of_isPath (h : IsFiniteType A) {d : B →
   have hex : ∃ s < q.length - 1, P s := by
     by_contra! hall
     have hconst : ∀ t ≤ q.length - 1, d u = d (q.getVert t) := by
-      intro t height
+      intro t ht
       induction t with
       | zero => rw [Walk.getVert_zero]
       | succ t ih => rw [ih (by omega), not_not.mp (hall t (by omega))]
@@ -150,7 +123,7 @@ private theorem apply_mul_apply_le_one_of_isPath (h : IsFiniteType A) {d : B →
   have hs_le : s ≤ q.length - 2 := hs ▸ Nat.findGreatest_le _
   have hPs : P s := hs ▸ Nat.findGreatest_spec (P := P) (by omega) hPs₀
   have hadj : ∀ t < q.length, (diagramGraph A).Adj (q.getVert t) (q.getVert (t + 1)) :=
-    fun t height ↦ q.adj_getVert_succ height
+    fun t ht ↦ q.adj_getVert_succ ht
   have hchain := h.apply_mul_apply_le_one_of_chain_of_two_le (m := q.length - s - 2)
     (v := fun t ↦ q.getVert (s + t))
     (fun a ha b hb hab ↦ by
@@ -165,14 +138,15 @@ private theorem apply_mul_apply_le_one_of_isPath (h : IsFiniteType A) {d : B →
       have := hq.getVert_injOn (show s + a ≤ q.length by omega)
         (show s + b ≤ q.length by omega) heq
       omega)
-    (fun t height height' ↦ by
+    (fun t ht ht' ↦ by
       rw [← add_assoc]
       have hgt : Nat.findGreatest P (q.length - 2) < s + t := by omega
-      exact (apply_mul_apply_eq_one_iff h hd hsym (hadj _ (by omega))).mpr
+      exact (h.apply_mul_apply_eq_one_iff_of_symmetrizer hd hsym (hadj _ (by omega))).mpr
         (not_not.mp (Nat.findGreatest_is_greatest hgt (by omega))))
     (by
       have h1 := h.one_le_apply_mul_apply (diagramGraph_adj.mp (hadj s (by omega))).2.1
-      have hne1 := mt (apply_mul_apply_eq_one_iff h hd hsym (hadj s (by omega))).mp hPs
+      have hne1 :=
+        mt (h.apply_mul_apply_eq_one_iff_of_symmetrizer hd hsym (hadj s (by omega))).mp hPs
       simp only [add_zero]
       omega)
   rwa [show s + (q.length - s - 2 + 1) = q.length - 1 by omega,
@@ -263,7 +237,7 @@ theorem exists_isRooting (h : IsFiniteType A) : ∃ height : B → ℕ, IsRootin
     rw [Walk.take_length, min_eq_left (by omega)] at this
     omega
   have hpen : q.getVert (q.length - 1) = i := huniq hadj' hadj (by rwa [hr_adj hadj']) hlt
-  exact apply_eq_neg_one_of_isPath h hd (fun i j ↦ by simpa using hpd.isHermitian.apply j i) hq
+  exact apply_eq_neg_one_of_isPath h hd (fun i j ↦ symmetrization_apply_comm hpd j i) hq
     hpen hadj (hrootmin _ j rfl)
 
 end IsFiniteType

@@ -39,9 +39,10 @@ one-degenerate order by peeling off leaves, and gives a height criterion for acy
   differs from every neighbour of its end.
 * `SimpleGraph.IsAcyclic.not_adj_of_adj_start_of_adj_end`: when both lie off the walk, such a
   neighbour of the start and a neighbour of the end are not adjacent.
-* `SimpleGraph.IsAcyclic.existsUnique_adj_dist_lt`,
-  `SimpleGraph.IsTree.card_filter_neighborFinset_dist_lt`: in a forest every vertex other than a
-  root of its component has exactly one neighbour closer to the root.
+* `SimpleGraph.IsAcyclic.existsUnique_adj_dist_lt`: in a forest every vertex reachable from a
+  root, other than the root itself, has exactly one neighbour closer to the root.
+* `SimpleGraph.IsTree.card_filter_neighborFinset_dist_lt`: in a finite tree a root has no
+  neighbour closer to it, and every other vertex has exactly one.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
   tree is at its distance from a root.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
@@ -272,7 +273,7 @@ theorem _root_.List.exists_perm_isOneDegenerateOrder {α : Type*} {G : SimpleGra
       (by simpa using hsx) ⟨y, hsub (hS.subset hy)⟩ (by simpa using hsy)
 
 
-/-! ### Distances in trees -/
+/-! ### Distances in forests and trees -/
 
 /-- In a forest, every vertex `x` other than a root `r` in its component has exactly one
 neighbour closer to `r`. -/
