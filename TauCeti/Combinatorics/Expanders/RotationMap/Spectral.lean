@@ -162,19 +162,13 @@ theorem abs_le_secondEigenvalue_of_mulVec_eq_smul (R : V × P → V × P) {x : V
   rw [hμ, dotProduct_smul, smul_eq_mul, abs_mul, abs_of_pos hpos] at key
   exact le_of_mul_le_mul_right key hpos
 
-/-- The normalized adjacency matrix of an involution is symmetric as a bilinear form. -/
-private theorem dotProduct_normAdj_mulVec_comm {R : V × P → V × P} (hR : Function.Involutive R)
-    (u w : V → ℝ) : u ⬝ᵥ (normAdj R *ᵥ w) = w ⬝ᵥ (normAdj R *ᵥ u) := by
-  rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, (isSymm_normAdj hR).eq,
-    dotProduct_comm]
-
 /-- On vectors with coordinate sum zero, the normalized adjacency matrix of an involution
 scales the sum of squares by at most `secondEigenvalue R ^ 2`. -/
 theorem normAdj_mulVec_dotProduct_normAdj_mulVec_le {R : V × P → V × P}
     (hR : Function.Involutive R) {x : V → ℝ} (hx : ∑ v, x v = 0) :
     (normAdj R *ᵥ x) ⬝ᵥ (normAdj R *ᵥ x) ≤ secondEigenvalue R ^ 2 * (x ⬝ᵥ x) := by
   have hy : ∑ v, (normAdj R *ᵥ x) v = 0 := sum_normAdj_mulVec_eq_zero hR hx
-  have hxy := dotProduct_normAdj_mulVec_comm hR x (normAdj R *ᵥ x)
+  have hxy := (isSymm_normAdj hR).dotProduct_mulVec_comm (x := x) (y := normAdj R *ᵥ x)
   -- Polarization: compare the quadratic form at `t • y + x` and at `t • y - x`, `y = M x`.
   have hpol (t : ℝ) : 2 * t * ((normAdj R *ᵥ x) ⬝ᵥ (normAdj R *ᵥ x)) ≤
       secondEigenvalue R * (t ^ 2 * ((normAdj R *ᵥ x) ⬝ᵥ (normAdj R *ᵥ x)) + x ⬝ᵥ x) := by
@@ -245,7 +239,7 @@ private theorem normAdj_mulVec_eq_smul_of_dotProduct_eq {R : V × P → V × P}
     have h := hpsd (y := x - t • z) (by simp [Finset.sum_sub_distrib, ← Finset.mul_sum, hx, hz])
     simp only [Matrix.mulVec_sub, Matrix.mulVec_smul, dotProduct_sub, sub_dotProduct,
       dotProduct_smul, smul_dotProduct, smul_eq_mul, dotProduct_comm z x,
-      dotProduct_normAdj_mulVec_comm hR x z] at h
+      (isSymm_normAdj hR).dotProduct_mulVec_comm (x := x) (y := z)] at h
     have e : 2 * t * (z ⬝ᵥ z) =
         2 * t * (secondEigenvalue R * (x ⬝ᵥ z) - ε * (z ⬝ᵥ (normAdj R *ᵥ x))) := by
       rw [hzz]
