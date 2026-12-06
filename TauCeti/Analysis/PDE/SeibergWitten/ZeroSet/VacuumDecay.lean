@@ -72,10 +72,11 @@ elsewhere: the projected Weitzenböck equation is used in the direction opposite
 `TauCeti.SeibergWitten.norm_sq_add_norm_sq_le_one_add_div`, the bound on `β` is the conclusion of
 `TauCeti.SeibergWitten.norm_sq_le_div_mul_max_add_div_sq`, and the lower bound `|α|² ≥ θ` on the
 ball is assumed. The estimates are the decay mechanism behind the off-zero bound taken as a
-hypothesis by `TauCeti.SeibergWitten.exists_forall_exists_dist_le_of_le`, but they do not yet give
-that bound: the hypotheses still have to be derived in a chart from an actual solution on the
-manifold, and the estimate combined with a lower bound on `|α|` at distance at least a fixed
-multiple of `h` from the zeros of `α`. Neither step is carried out here.
+hypothesis by `TauCeti.SeibergWitten.exists_forall_exists_dist_le_of_le`. Combined with a lower
+bound on `|α|` at distance at least a fixed multiple of `h` from the zeros of `α`, they give that
+bound for a family of solutions in a flat chart
+(`TauCeti.SeibergWitten.exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp`); the hypotheses
+still have to be derived in a chart from an actual solution on the manifold.
 
 ## Main results
 

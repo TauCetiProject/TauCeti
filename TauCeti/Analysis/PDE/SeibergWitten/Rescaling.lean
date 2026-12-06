@@ -52,6 +52,9 @@ uniform bounds on the blown-up fields, is in
 
 ## Main results
 
+* `TauCeti.SeibergWitten.mul_sqrt_mul_sqrt_two_eq_one` and
+  `TauCeti.SeibergWitten.tendsto_nhds_zero_of_sq_mul_eq`: the length scale satisfies `h √r √2 = 1`,
+  and `h → 0` as `r → ∞`.
 * `TauCeti.SeibergWitten.smul_add_hodgeStar_smul_eq_iff`: the curvature equation at parameter `r`
   for `F` is the flat curvature equation for `h² F` with forcing `h² η`, when `h² r = 1 / 2`.
 * `TauCeti.SeibergWitten.sum_sum_covariantDeriv_comp_add_smul_eq_zero_iff` and
@@ -89,6 +92,38 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 /-- The dimension `Fact` makes the oriented four-space finite-dimensional. -/
 local instance instFiniteDimensionalRealRescaling : FiniteDimensional ℝ V :=
   .of_fact_finrank_eq_succ 3
+
+/-! ### The length scale -/
+
+/-- The parameter `r` is positive at the length scale `h`, `h ^ 2 * r = 1 / 2`. -/
+theorem pos_of_sq_mul_eq {h r : ℝ} (hr : h ^ 2 * r = 1 / 2) : 0 < r :=
+  pos_of_mul_pos_right (by rw [hr]; norm_num) (sq_nonneg h)
+
+/-- At the length scale `h = (2 r)^(-1/2)` of the parameter `r`, `h √r √2 = 1`. -/
+theorem mul_sqrt_mul_sqrt_two_eq_one {h r : ℝ} (hh : 0 < h) (hr : h ^ 2 * r = 1 / 2) :
+    h * √r * √2 = 1 := by
+  refine (pow_eq_one_iff_of_nonneg (by positivity) two_ne_zero).1 ?_
+  rw [mul_pow, mul_pow, Real.sq_sqrt (pos_of_sq_mul_eq hr).le, Real.sq_sqrt zero_le_two]
+  linarith
+
+/-- At the length scale `h = (2 r)^(-1/2)` of the parameter `r`, a distance `c / √r` is `c √2 h`. -/
+theorem div_sqrt_eq_mul_sqrt_two_mul {h r : ℝ} (hh : 0 < h) (hr : h ^ 2 * r = 1 / 2) (c : ℝ) :
+    c / √r = c * √2 * h := by
+  rw [div_eq_iff (Real.sqrt_pos.2 (pos_of_sq_mul_eq hr)).ne']
+  linear_combination -c * mul_sqrt_mul_sqrt_two_eq_one hh hr
+
+/-- Along a filter on which `r → ∞`, the length scales `h = (2 r)^(-1/2)` tend to zero. -/
+theorem tendsto_nhds_zero_of_sq_mul_eq {I : Type*} {l : Filter I} {h r : I → ℝ}
+    (hh : ∀ᶠ i in l, 0 < h i) (hr : ∀ᶠ i in l, h i ^ 2 * r i = 1 / 2)
+    (hrl : Tendsto r l atTop) : Tendsto h l (𝓝 0) := by
+  have hsq : Tendsto (fun i ↦ h i ^ 2) l (𝓝 0) := by
+    have hlim := (tendsto_inv_atTop_zero.comp hrl).const_mul (1 / 2 : ℝ)
+    rw [mul_zero] at hlim
+    refine hlim.congr' (hr.mono fun i hi ↦ ?_)
+    rw [Function.comp_apply, eq_comm, eq_mul_inv_iff_mul_eq₀ (pos_of_sq_mul_eq hi).ne', hi]
+  have hsqrt := hsq.sqrt
+  rw [Real.sqrt_zero] at hsqrt
+  exact hsqrt.congr' (hh.mono fun i hi ↦ Real.sqrt_sq hi.le)
 
 /-! ### The equations under rescaling -/
 
