@@ -31,11 +31,11 @@ The range of `W1p.intervalRepresentativeL` is exactly the continuous functions w
 by endpoint projection is absolutely continuous and has derivative in `Lᵖ(a,b)`. Likewise an
 absolutely continuous function represents a class of `W^{1,p}(a,b)` exactly when its derivative
 lies in `Lᵖ(a,b)` (`AbsolutelyContinuousOnInterval.exists_w1p_value_ae_eq_iff`). The derivative
-integrability cannot be dropped: every absolutely continuous function on `[a,b]` represents a class
-of `W^{1,p}(a,b)` if and only if `p = 1`
-(`TauCeti.W1p.forall_absolutelyContinuousOnInterval_exists_value_ae_eq_iff`), so `H¹(a,b)` is not
-the class of all absolutely continuous functions. A constant plus the primitive of an `Lᵖ`
-function is such a representative, with weak gradient that function
+integrability cannot be dropped: on a nondegenerate interval (`a < b`), every absolutely continuous
+function on `[a,b]` represents a class of `W^{1,p}(a,b)` if and only if `p = 1`
+(`TauCeti.W1p.forall_absolutelyContinuousOnInterval_exists_value_ae_eq_iff`), so for `a < b`,
+`H¹(a,b)` is not the class of all absolutely continuous functions. A constant plus the primitive
+of an `Lᵖ` function is such a representative, with weak gradient that function
 (`TauCeti.W1p.exists_intervalRepresentativeL_eq_and_gradient_ae_eq`). The class of an absolutely
 continuous function with `Lᵖ` derivative has that function as representative and value, and its
 derivative as weak gradient
