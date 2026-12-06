@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
+import TauCeti.Topology.Algebra.InfiniteSum.UniformOn
 
 /-!
 # Logarithmic derivatives of Jacobi's theta functions
@@ -48,13 +49,22 @@ both series converge absolutely and locally uniformly.
 
 ## Main results
 
-* `TauCeti.hasSum_logDeriv_jacobiThetaOne`, …, `TauCeti.hasSum_logDeriv_jacobiThetaFour`: the
+* `TauCeti.jacobiThetaOne_eq_mul_sin_mul_tprod_cos`,
+  `TauCeti.jacobiThetaTwo_eq_mul_cos_mul_tprod_cos`,
+  `TauCeti.jacobiThetaThree_eq_mul_tprod_cos`, `TauCeti.jacobiThetaFour_eq_mul_tprod_cos`: the
+  cosine products of `θ₁, …, θ₄` (DLMF 20.5.1–20.5.4).
+* `TauCeti.hasSum_logDeriv_jacobiThetaOne_sub_cot`,
+  `TauCeti.hasSum_logDeriv_jacobiThetaTwo_add_tan`,
+  `TauCeti.hasSum_logDeriv_jacobiThetaThree`, `TauCeti.hasSum_logDeriv_jacobiThetaFour`: the
   first series of each logarithmic derivative.
-* `TauCeti.hasSum_logDeriv_jacobiThetaOne_fourier`, …,
+* `TauCeti.hasSum_logDeriv_jacobiThetaOne_sub_cot_fourier`,
+  `TauCeti.hasSum_logDeriv_jacobiThetaTwo_add_tan_fourier`,
+  `TauCeti.hasSum_logDeriv_jacobiThetaThree_fourier`,
   `TauCeti.hasSum_logDeriv_jacobiThetaFour_fourier`: the Fourier series in `sin 2nz`.
-* `TauCeti.hasSumLocallyUniformlyOn_logDeriv_jacobiThetaOne`, …,
-  `TauCeti.hasSumLocallyUniformlyOn_logDeriv_jacobiThetaFour_fourier`: locally uniform convergence
-  of both series in the strips.
+* `TauCeti.hasSumLocallyUniformlyOn_logDeriv_jacobiThetaOne_sub_cot`,
+  `TauCeti.hasSumLocallyUniformlyOn_logDeriv_jacobiThetaOne_sub_cot_fourier`, and the same for
+  `θ₂` (`…Two_add_tan`, `…Two_add_tan_fourier`), `θ₃` and `θ₄` (`…Three`, `…Three_fourier`,
+  `…Four`, `…Four_fourier`): locally uniform convergence of both series in the strips.
 * `TauCeti.summable_norm_logDeriv_jacobiThetaOne_series`, …,
   `TauCeti.summable_norm_logDeriv_jacobiThetaFour_series`: absolute convergence of both series in
   the strips.
@@ -109,6 +119,11 @@ private theorem norm_sq_sub_two_mul_cos_le (hQ : ‖Q‖ ≤ 1) (w : ℂ) (k : �
       ring
     _ ≤ ‖b‖ ^ 2 * ‖Q‖ ^ k + 2 * ‖b‖ * ‖cos (2 * w)‖ * ‖Q‖ ^ k := by gcongr
     _ = (‖b‖ ^ 2 + 2 * ‖b‖ * ‖cos (2 * w)‖) * ‖Q‖ ^ k := by ring
+
+/-- For `‖Q‖ ≤ 1`, `‖b Qᵏ‖ ≤ ‖b‖`. -/
+private theorem norm_mul_pow_le_norm (hQ : ‖Q‖ ≤ 1) (k : ℕ) : ‖b * Q ^ k‖ ≤ ‖b‖ := by
+  rw [norm_mul, norm_pow]
+  exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hQ)
 
 private theorem one_sub_two_mul_cos_add_sq_eq (b Q w : ℂ) (k : ℕ) :
     1 - 2 * (b * Q ^ k) * cos (2 * w) + (b * Q ^ k) ^ 2 =
@@ -179,23 +194,19 @@ private theorem one_sub_two_mul_cos_add_sq_ne_zero (hQ : ‖Q‖ ≤ 1) {z : ℂ
     1 - 2 * (b * Q ^ k) * cos (2 * z) + (b * Q ^ k) ^ 2 ≠ 0 := by
   have hk : ‖b * Q ^ k‖ * Real.exp (2 * |z.im|) ≤ ‖b‖ * Real.exp (2 * |z.im|) := by
     gcongr
-    rw [norm_mul, norm_pow]
-    exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hQ)
+    exact norm_mul_pow_le_norm hQ k
   have h := sq_one_sub_le_norm_one_sub_two_mul_cos_add_sq (hk.trans hz.le)
   refine norm_pos_iff.1 (lt_of_lt_of_le ?_ h)
   have : 0 < 1 - ‖b * Q ^ k‖ * Real.exp (2 * |z.im|) := by linarith
   positivity
 
-/-- `‖sin (2 (m + 1) w)‖ ≤ (e^{2|Im w|})^{m+1}`. -/
+/-- `‖sin (2 (m + 1) w)‖ ≤ (e^{2|Im w|})^{m+1}`, the case `n = m + 1`, `z = 2w` of
+`Complex.norm_sin_natCast_mul_le`. -/
 private theorem norm_sin_two_mul_succ_mul_le (m : ℕ) (w : ℂ) :
     ‖sin (2 * (m + 1) * w)‖ ≤ Real.exp (2 * |w.im|) ^ (m + 1) := by
-  refine (norm_sin_le_exp_abs_im _).trans_eq ?_
-  rw [← Real.exp_natCast_mul]
-  congr 1
-  have : (2 * ((m : ℂ) + 1) * w).im = 2 * ((m : ℝ) + 1) * w.im := by simp
-  rw [this, abs_mul, abs_of_nonneg (by positivity)]
-  push_cast
-  ring
+  have h := norm_sin_natCast_mul_le (m + 1) (2 * w)
+  have him : |(2 * w).im| = 2 * |w.im| := by simp [abs_mul]
+  rwa [him, Nat.cast_succ, ← mul_assoc, mul_comm _ (2 : ℂ)] at h
 
 /-- Bound for the terms of the Fourier series of the logarithmic derivative. -/
 private theorem norm_four_mul_div_mul_sin_le (hQ : ‖Q‖ < 1) (w : ℂ) (m : ℕ) :
@@ -221,10 +232,9 @@ theorem hasSum_logDeriv_tprod_cos_fourier (hQ : ‖Q‖ < 1) {z : ℂ}
     HasSum (fun m : ℕ ↦ 4 * (b ^ (m + 1) / (1 - Q ^ (m + 1))) * sin (2 * (m + 1) * z))
       (logDeriv (fun w ↦ ∏' k : ℕ, (1 - 2 * (b * Q ^ k) * cos (2 * w) + (b * Q ^ k) ^ 2)) z) := by
   set ρ := ‖b‖ * Real.exp (2 * |z.im|)
-  have hck : ∀ k : ℕ, ‖b * Q ^ k‖ * Real.exp (2 * |z.im|) < 1 := fun k ↦ by
-    refine lt_of_le_of_lt (mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le) hz
-    rw [norm_mul, norm_pow]
-    exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hQ.le)
+  have hck : ∀ k : ℕ, ‖b * Q ^ k‖ * Real.exp (2 * |z.im|) < 1 := fun k ↦
+    lt_of_le_of_lt
+      (mul_le_mul_of_nonneg_right (norm_mul_pow_le_norm hQ.le k) (Real.exp_pos _).le) hz
   set G : ℕ × ℕ → ℂ := fun p ↦ 4 * (b * Q ^ p.1) ^ (p.2 + 1) * sin (2 * (p.2 + 1) * z)
   have hG : Summable G := by
     refine Summable.of_norm_bounded ((summable_geometric_of_lt_one (norm_nonneg _) hQ).mul_of_nonneg
@@ -318,8 +328,7 @@ theorem summable_norm_four_mul_div_mul_sin (hQ : ‖Q‖ < 1) {z : ℂ}
 private theorem differentiable_tprod_cos (hQ : ‖Q‖ < 1) :
     Differentiable ℂ fun w ↦ ∏' k : ℕ, (1 - 2 * (b * Q ^ k) * cos (2 * w) + (b * Q ^ k) ^ 2) :=
   differentiableOn_univ.1 <| (hasProdLocallyUniformlyOn_cos hQ).differentiableOn
-    (.of_forall fun _ ↦ by
-      simpa [Finset.prod_fn] using DifferentiableOn.finsetProd fun _ _ ↦ by fun_prop) isOpen_univ
+    (.of_forall fun _ ↦ DifferentiableOn.fun_finsetProd fun _ _ ↦ by fun_prop) isOpen_univ
 
 /-- The cosine product vanishes where one of its factors does. -/
 private theorem tprod_cos_eq_zero {z : ℂ} {k : ℕ}
@@ -333,16 +342,11 @@ end CosProduct
 
 section Theta
 
-/-- `‖e^{iπτ}‖ = e^{-π Im τ}`. -/
-private theorem norm_exp_pi_mul_I_mul (τ : ℂ) :
-    ‖cexp (π * I * τ)‖ = Real.exp (-(π * τ.im)) := by
-  rw [norm_exp]
-  simp
-
 /-- The strip `|Im z| < π Im τ` is the strip `‖q²‖ e^{2|Im z|} < 1` of the cosine product. -/
 private theorem abs_im_lt_iff_norm_sq_mul_exp_lt_one (z τ : ℂ) :
     |z.im| < π * τ.im ↔ ‖cexp (π * I * τ) ^ 2‖ * Real.exp (2 * |z.im|) < 1 := by
-  rw [norm_pow, norm_exp_pi_mul_I_mul, ← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_lt_one_iff]
+  rw [norm_pow, Periodic.norm_exp_pi_mul_I_mul, ← Real.exp_natCast_mul, ← Real.exp_add,
+    Real.exp_lt_one_iff]
   push_cast
   constructor <;> intro h <;> linarith
 
@@ -354,19 +358,13 @@ private theorem abs_im_lt_iff_norm_neg_sq_mul_exp_lt_one (z τ : ℂ) :
 /-- The strip `|Im z| < π Im τ / 2` is the strip `‖q‖ e^{2|Im z|} < 1` of the cosine product. -/
 private theorem abs_im_lt_half_iff_norm_mul_exp_lt_one (z τ : ℂ) :
     |z.im| < π * τ.im / 2 ↔ ‖cexp (π * I * τ)‖ * Real.exp (2 * |z.im|) < 1 := by
-  rw [norm_exp_pi_mul_I_mul, ← Real.exp_add, Real.exp_lt_one_iff]
+  rw [Periodic.norm_exp_pi_mul_I_mul, ← Real.exp_add, Real.exp_lt_one_iff]
   constructor <;> intro h <;> linarith
 
 /-- The strip `|Im z| < π Im τ / 2` is the strip `‖-q‖ e^{2|Im z|} < 1` of the cosine product. -/
 private theorem abs_im_lt_half_iff_norm_neg_mul_exp_lt_one (z τ : ℂ) :
     |z.im| < π * τ.im / 2 ↔ ‖-cexp (π * I * τ)‖ * Real.exp (2 * |z.im|) < 1 := by
   rw [norm_neg, abs_im_lt_half_iff_norm_mul_exp_lt_one]
-
-/-- For `0 < τ.im`, `‖q²‖ < 1` with `q = e^{iπτ}`. -/
-private theorem norm_exp_pi_mul_I_mul_sq_lt_one {τ : ℂ} (hτ : 0 < τ.im) :
-    ‖cexp (π * I * τ) ^ 2‖ < 1 := by
-  rw [norm_pow]
-  exact pow_lt_one₀ (norm_nonneg _) (Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.2 hτ) two_ne_zero
 
 /-- A point of the strip `|Im z| < π Im τ` forces `0 < τ.im`. -/
 private theorem im_pos_of_abs_im_lt {z τ : ℂ} (h : |z.im| < π * τ.im) : 0 < τ.im :=
@@ -380,19 +378,29 @@ private theorem setOf_abs_im_lt_eq_empty {r : ℝ} (hr : r ≤ 0) : {z : ℂ | |
 private theorem tprod_one_sub_exp_pi_mul_I_mul_pow_ne_zero {τ : ℂ} (hτ : 0 < τ.im) :
     ∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 2)) ≠ 0 :=
   (tprod_congr fun n ↦ by ring).trans_ne
-    (tprod_one_sub_pow_ne_zero (norm_exp_pi_mul_I_mul_sq_lt_one hτ))
+    (tprod_one_sub_pow_ne_zero (Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ))
 
-/-- An empty set carries every series locally uniformly. -/
-private theorem hasSumLocallyUniformlyOn_empty {f : ℕ → ℂ → ℂ} {g : ℂ → ℂ} :
-    HasSumLocallyUniformlyOn f g ∅ :=
-  hasSumLocallyUniformlyOn_of_forall_compact isOpen_empty fun K hK _ ↦ by
-    rw [subset_empty_iff.1 hK, hasSumUniformlyOn_iff_tendstoUniformlyOn]
-    exact tendstoUniformlyOn_empty
+/-- For `0 < τ.im`, with `q = e^{iπτ}`, the product
+`∏_{n ≥ 0} (1 - q^{2n+2}) (1 - b q^{2n} e^{2iw}) (1 - b q^{2n} e^{-2iw})` is
+`∏_{n ≥ 1} (1 - q^{2n})` times the cosine product with `Q = q²`. -/
+private theorem hasProd_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (b w : ℂ) :
+    HasProd (fun n : ℕ ↦ (1 - cexp (π * I * τ) ^ (2 * n + 2)) *
+      ((1 - b * (cexp (π * I * τ) ^ 2) ^ n * cexp (2 * I * w)) *
+        (1 - b * (cexp (π * I * τ) ^ 2) ^ n * cexp (-(2 * I * w)))))
+      ((∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 2))) *
+        ∏' k : ℕ, (1 - 2 * (b * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
+          (b * (cexp (π * I * τ) ^ 2) ^ k) ^ 2)) := by
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
+  have hE : Multipliable fun n : ℕ ↦ 1 - cexp (π * I * τ) ^ (2 * n + 2) :=
+    (multipliable_one_sub_pow_mul hq2 1).congr fun n ↦ by ring
+  exact hE.hasProd.mul (((hasProdLocallyUniformlyOn_cos hq2).hasProd (mem_univ w)).congr_fun
+    fun k ↦ one_sub_mul_exp_mul_one_sub_mul_exp_neg _ _)
 
 /-! #### `θ₁` -/
 
-/-- `θ₁(w|τ) = 2 q^{1/4} ∏_{n ≥ 1} (1 - q^{2n}) sin w ∏_{n ≥ 1} (1 - 2 q^{2n} cos 2w + q^{4n})`. -/
-private theorem jacobiThetaOne_eq_mul_sin_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
+/-- **The cosine product of `θ₁`** (DLMF 20.5.1): for `0 < τ.im`, with `q = e^{iπτ}`,
+`θ₁(w|τ) = 2 q^{1/4} ∏_{n ≥ 1} (1 - q^{2n}) sin w ∏_{n ≥ 1} (1 - 2 q^{2n} cos 2w + q^{4n})`. -/
+theorem jacobiThetaOne_eq_mul_sin_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
     jacobiThetaOne w τ = 2 * cexp (π * I * τ / 4) *
       (∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1))) * (sin w * ∏' k : ℕ,
         (1 - 2 * (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
@@ -421,7 +429,7 @@ private theorem logDeriv_jacobiThetaOne_sub_cot {z τ : ℂ} (hτ : 0 < τ.im)
     logDeriv (jacobiThetaOne · τ) z - cot z = logDeriv (fun w ↦ ∏' k : ℕ,
       (1 - 2 * (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
         (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2)) z := by
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
   have hC : 2 * cexp (π * I * τ / 4) * ∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1)) ≠ 0 :=
     mul_ne_zero (mul_ne_zero two_ne_zero (exp_ne_zero _)) (tprod_one_sub_pow_ne_zero hq2)
   rw [funext (jacobiThetaOne_eq_mul_sin_mul_tprod_cos hτ), logDeriv_const_mul _ _ hC]
@@ -459,7 +467,8 @@ private theorem jacobiThetaOne_fourier_term_eq (τ z : ℂ) (n : ℕ) :
 `q = e^{iπτ}`. The hypothesis `θ₁(z|τ) = 0 → sin z = 0` admits the real zeros `z = mπ`, where
 both sides vanish with the conventions `x / 0 = 0`, and forces `0 < τ.im` unless `sin z = 0`;
 it holds in the strip `|Im z| < π Im τ`. -/
-theorem hasSum_logDeriv_jacobiThetaOne {z τ : ℂ} (hz : jacobiThetaOne z τ = 0 → sin z = 0) :
+theorem hasSum_logDeriv_jacobiThetaOne_sub_cot {z τ : ℂ}
+    (hz : jacobiThetaOne z τ = 0 → sin z = 0) :
     HasSum (fun n : ℕ ↦ 4 * sin (2 * z) * (cexp (π * I * τ) ^ (2 * n + 2) /
         (1 - 2 * cexp (π * I * τ) ^ (2 * n + 2) * cos (2 * z) + cexp (π * I * τ) ^ (4 * n + 4))))
       (logDeriv (jacobiThetaOne · τ) z - cot z) := by
@@ -475,63 +484,58 @@ theorem hasSum_logDeriv_jacobiThetaOne {z τ : ℂ} (hz : jacobiThetaOne z τ = 
       (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2 ≠ 0 := fun k hk ↦ hs (hz (by
     rw [jacobiThetaOne_eq_mul_sin_mul_tprod_cos hτ, tprod_cos_eq_zero hk, mul_zero, mul_zero]))
   rw [logDeriv_jacobiThetaOne_sub_cot hτ hk]
-  exact (hasSum_logDeriv_tprod_cos (norm_exp_pi_mul_I_mul_sq_lt_one hτ) hk).congr_fun
+  exact (hasSum_logDeriv_tprod_cos (Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ) hk).congr_fun
     (jacobiThetaOne_term_eq τ z)
 
 /-- **The Fourier series of `θ₁′/θ₁ - cot`** (DLMF 20.5.10): for `|Im z| < π Im τ`,
 `θ₁′(z|τ)/θ₁(z|τ) - cot z = 4 ∑_{n ≥ 1} q^{2n} / (1 - q^{2n}) sin 2nz` with `q = e^{iπτ}`. Both
 sides vanish at the real zeros `z = mπ` of `θ₁`. -/
-theorem hasSum_logDeriv_jacobiThetaOne_fourier {z τ : ℂ} (hz : |z.im| < π * τ.im) :
+theorem hasSum_logDeriv_jacobiThetaOne_sub_cot_fourier {z τ : ℂ} (hz : |z.im| < π * τ.im) :
     HasSum (fun n : ℕ ↦ 4 * (cexp (π * I * τ) ^ (2 * n + 2) /
         (1 - cexp (π * I * τ) ^ (2 * n + 2))) * sin (2 * (n + 1) * z))
       (logDeriv (jacobiThetaOne · τ) z - cot z) := by
   have hτ := im_pos_of_abs_im_lt hz
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
   have hz' := (abs_im_lt_iff_norm_sq_mul_exp_lt_one z τ).1 hz
   rw [logDeriv_jacobiThetaOne_sub_cot hτ (one_sub_two_mul_cos_add_sq_ne_zero hq2.le hz')]
   exact (hasSum_logDeriv_tprod_cos_fourier hq2 hz').congr_fun (jacobiThetaOne_fourier_term_eq τ z)
 
-/-- The series of `TauCeti.hasSum_logDeriv_jacobiThetaOne` converges locally uniformly to
+/-- The series of `TauCeti.hasSum_logDeriv_jacobiThetaOne_sub_cot` converges locally uniformly to
 `θ₁′/θ₁ - cot` on the strip `|Im z| < π Im τ`. -/
-theorem hasSumLocallyUniformlyOn_logDeriv_jacobiThetaOne (τ : ℂ) :
+theorem hasSumLocallyUniformlyOn_logDeriv_jacobiThetaOne_sub_cot (τ : ℂ) :
     HasSumLocallyUniformlyOn (fun (n : ℕ) (z : ℂ) ↦ 4 * sin (2 * z) *
         (cexp (π * I * τ) ^ (2 * n + 2) /
           (1 - 2 * cexp (π * I * τ) ^ (2 * n + 2) * cos (2 * z) + cexp (π * I * τ) ^ (4 * n + 4))))
       (fun z ↦ logDeriv (jacobiThetaOne · τ) z - cot z) {z : ℂ | |z.im| < π * τ.im} := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · rw [setOf_abs_im_lt_eq_empty (by nlinarith [Real.pi_pos])]
-    exact hasSumLocallyUniformlyOn_empty
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
+    exact hasSumLocallyUniformlyOn_empty _ _
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
   have hV : ∀ k : ℕ, ∀ z ∈ {z : ℂ | |z.im| < π * τ.im},
       1 - 2 * (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * z) +
         (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2 ≠ 0 := fun k z hz ↦
     one_sub_two_mul_cos_add_sq_ne_zero hq2.le ((abs_im_lt_iff_norm_sq_mul_exp_lt_one z τ).1 hz) k
-  have h := hasSumLocallyUniformlyOn_logDeriv_tprod_cos hq2 hV
-  rw [hasSumLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn] at h ⊢
-  convert h.congr_right fun z hz ↦ (logDeriv_jacobiThetaOne_sub_cot hτ fun k ↦ hV k z hz).symm
-    using 1
-  funext s z
-  exact Finset.sum_congr rfl fun n _ ↦ jacobiThetaOne_term_eq τ z n
+  exact (hasSumLocallyUniformlyOn_logDeriv_tprod_cos hq2 hV).congr_of_eqOn
+    (fun n z _ ↦ (jacobiThetaOne_term_eq τ z n).symm)
+    fun z hz ↦ (logDeriv_jacobiThetaOne_sub_cot hτ fun k ↦ hV k z hz).symm
 
-/-- The series of `TauCeti.hasSum_logDeriv_jacobiThetaOne_fourier` converges locally uniformly to
-`θ₁′/θ₁ - cot` on the strip `|Im z| < π Im τ`. -/
-theorem hasSumLocallyUniformlyOn_logDeriv_jacobiThetaOne_fourier (τ : ℂ) :
+/-- The series of `TauCeti.hasSum_logDeriv_jacobiThetaOne_sub_cot_fourier` converges locally
+uniformly to `θ₁′/θ₁ - cot` on the strip `|Im z| < π Im τ`. -/
+theorem hasSumLocallyUniformlyOn_logDeriv_jacobiThetaOne_sub_cot_fourier (τ : ℂ) :
     HasSumLocallyUniformlyOn (fun (n : ℕ) (z : ℂ) ↦ 4 * (cexp (π * I * τ) ^ (2 * n + 2) /
         (1 - cexp (π * I * τ) ^ (2 * n + 2))) * sin (2 * (n + 1) * z))
       (fun z ↦ logDeriv (jacobiThetaOne · τ) z - cot z) {z : ℂ | |z.im| < π * τ.im} := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · rw [setOf_abs_im_lt_eq_empty (by nlinarith [Real.pi_pos])]
-    exact hasSumLocallyUniformlyOn_empty
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
+    exact hasSumLocallyUniformlyOn_empty _ _
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
   have h := (hasSumLocallyUniformlyOn_logDeriv_tprod_cos_fourier hq2).mono
     (show {z : ℂ | |z.im| < π * τ.im} ⊆ _ from fun z hz ↦
       (abs_im_lt_iff_norm_sq_mul_exp_lt_one z τ).1 hz)
-  rw [hasSumLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn] at h ⊢
-  convert h.congr_right fun z (hz : |z.im| < π * τ.im) ↦ (logDeriv_jacobiThetaOne_sub_cot hτ
-    (one_sub_two_mul_cos_add_sq_ne_zero hq2.le
-      ((abs_im_lt_iff_norm_sq_mul_exp_lt_one z τ).1 hz))).symm using 1
-  funext s z
-  exact Finset.sum_congr rfl fun n _ ↦ jacobiThetaOne_fourier_term_eq τ z n
+  exact h.congr_of_eqOn (fun n z _ ↦ (jacobiThetaOne_fourier_term_eq τ z n).symm)
+    fun z (hz : |z.im| < π * τ.im) ↦ (logDeriv_jacobiThetaOne_sub_cot hτ
+      (one_sub_two_mul_cos_add_sq_ne_zero hq2.le
+        ((abs_im_lt_iff_norm_sq_mul_exp_lt_one z τ).1 hz))).symm
 
 /-- Both series for `θ₁′/θ₁ - cot` converge absolutely in the strip `|Im z| < π Im τ`. -/
 theorem summable_norm_logDeriv_jacobiThetaOne_series {z τ : ℂ} (hz : |z.im| < π * τ.im) :
@@ -540,15 +544,16 @@ theorem summable_norm_logDeriv_jacobiThetaOne_series {z τ : ℂ} (hz : |z.im| <
           cexp (π * I * τ) ^ (4 * n + 4)))‖) ∧
       Summable fun n : ℕ ↦ ‖4 * (cexp (π * I * τ) ^ (2 * n + 2) /
         (1 - cexp (π * I * τ) ^ (2 * n + 2))) * sin (2 * (n + 1) * z)‖ := by
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one (im_pos_of_abs_im_lt hz)
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one (im_pos_of_abs_im_lt hz)
   have hz' := (abs_im_lt_iff_norm_sq_mul_exp_lt_one z τ).1 hz
   simp only [jacobiThetaOne_term_eq, jacobiThetaOne_fourier_term_eq]
   exact ⟨summable_norm_four_mul_mul_sin_div hq2 z, summable_norm_four_mul_div_mul_sin hq2 hz'⟩
 
 /-! #### `θ₂` -/
 
-/-- `θ₂(w|τ) = 2 q^{1/4} ∏_{n ≥ 1} (1 - q^{2n}) cos w ∏_{n ≥ 1} (1 + 2 q^{2n} cos 2w + q^{4n})`. -/
-private theorem jacobiThetaTwo_eq_mul_cos_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
+/-- **The cosine product of `θ₂`** (DLMF 20.5.2): for `0 < τ.im`, with `q = e^{iπτ}`,
+`θ₂(w|τ) = 2 q^{1/4} ∏_{n ≥ 1} (1 - q^{2n}) cos w ∏_{n ≥ 1} (1 + 2 q^{2n} cos 2w + q^{4n})`. -/
+theorem jacobiThetaTwo_eq_mul_cos_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
     jacobiThetaTwo w τ = 2 * cexp (π * I * τ / 4) *
       (∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1))) * (cos w * ∏' k : ℕ,
         (1 - 2 * (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
@@ -578,7 +583,7 @@ private theorem logDeriv_jacobiThetaTwo_add_tan {z τ : ℂ} (hτ : 0 < τ.im)
     logDeriv (jacobiThetaTwo · τ) z + tan z = logDeriv (fun w ↦ ∏' k : ℕ,
       (1 - 2 * (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
         (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2)) z := by
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
   have hC : 2 * cexp (π * I * τ / 4) * ∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1)) ≠ 0 :=
     mul_ne_zero (mul_ne_zero two_ne_zero (exp_ne_zero _)) (tprod_one_sub_pow_ne_zero hq2)
   rw [funext (jacobiThetaTwo_eq_mul_cos_mul_tprod_cos hτ), logDeriv_const_mul _ _ hC]
@@ -619,7 +624,8 @@ private theorem jacobiThetaTwo_fourier_term_eq (τ z : ℂ) (n : ℕ) :
 where both sides vanish with the conventions `x / 0 = 0`, and forces `0 < τ.im` unless
 `cos z = 0`;
 it holds in the strip `|Im z| < π Im τ`. -/
-theorem hasSum_logDeriv_jacobiThetaTwo {z τ : ℂ} (hz : jacobiThetaTwo z τ = 0 → cos z = 0) :
+theorem hasSum_logDeriv_jacobiThetaTwo_add_tan {z τ : ℂ}
+    (hz : jacobiThetaTwo z τ = 0 → cos z = 0) :
     HasSum (fun n : ℕ ↦ -4 * sin (2 * z) * (cexp (π * I * τ) ^ (2 * n + 2) /
         (1 + 2 * cexp (π * I * τ) ^ (2 * n + 2) * cos (2 * z) + cexp (π * I * τ) ^ (4 * n + 4))))
       (logDeriv (jacobiThetaTwo · τ) z + tan z) := by
@@ -635,67 +641,62 @@ theorem hasSum_logDeriv_jacobiThetaTwo {z τ : ℂ} (hz : jacobiThetaTwo z τ = 
       (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2 ≠ 0 := fun k hk ↦ hs (hz (by
     rw [jacobiThetaTwo_eq_mul_cos_mul_tprod_cos hτ, tprod_cos_eq_zero hk, mul_zero, mul_zero]))
   rw [logDeriv_jacobiThetaTwo_add_tan hτ hk]
-  exact (hasSum_logDeriv_tprod_cos (norm_exp_pi_mul_I_mul_sq_lt_one hτ) hk).congr_fun
+  exact (hasSum_logDeriv_tprod_cos (Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ) hk).congr_fun
     (jacobiThetaTwo_term_eq τ z)
 
 /-- **The Fourier series of `θ₂′/θ₂ + tan`** (DLMF 20.5.11): for `|Im z| < π Im τ`,
 `θ₂′(z|τ)/θ₂(z|τ) + tan z = 4 ∑_{n ≥ 1} (-1)ⁿ q^{2n} / (1 - q^{2n}) sin 2nz` with
 `q = e^{iπτ}`. Both sides vanish at the real zeros `z = (m + ½)π` of `θ₂`. -/
-theorem hasSum_logDeriv_jacobiThetaTwo_fourier {z τ : ℂ} (hz : |z.im| < π * τ.im) :
+theorem hasSum_logDeriv_jacobiThetaTwo_add_tan_fourier {z τ : ℂ} (hz : |z.im| < π * τ.im) :
     HasSum (fun n : ℕ ↦ 4 * (-1) ^ (n + 1) * (cexp (π * I * τ) ^ (2 * n + 2) /
         (1 - cexp (π * I * τ) ^ (2 * n + 2))) * sin (2 * (n + 1) * z))
       (logDeriv (jacobiThetaTwo · τ) z + tan z) := by
   have hτ := im_pos_of_abs_im_lt hz
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
   have hz' := (abs_im_lt_iff_norm_neg_sq_mul_exp_lt_one z τ).1 hz
   rw [logDeriv_jacobiThetaTwo_add_tan hτ (one_sub_two_mul_cos_add_sq_ne_zero hq2.le hz')]
   exact (hasSum_logDeriv_tprod_cos_fourier (b := -cexp (π * I * τ) ^ 2) hq2 hz').congr_fun
     (jacobiThetaTwo_fourier_term_eq τ z)
 
-/-- The series of `TauCeti.hasSum_logDeriv_jacobiThetaTwo` converges locally uniformly to
+/-- The series of `TauCeti.hasSum_logDeriv_jacobiThetaTwo_add_tan` converges locally uniformly to
 `θ₂′/θ₂ + tan` on the strip `|Im z| < π Im τ`. -/
-theorem hasSumLocallyUniformlyOn_logDeriv_jacobiThetaTwo (τ : ℂ) :
+theorem hasSumLocallyUniformlyOn_logDeriv_jacobiThetaTwo_add_tan (τ : ℂ) :
     HasSumLocallyUniformlyOn (fun (n : ℕ) (z : ℂ) ↦ -4 * sin (2 * z) *
         (cexp (π * I * τ) ^ (2 * n + 2) /
           (1 + 2 * cexp (π * I * τ) ^ (2 * n + 2) * cos (2 * z) + cexp (π * I * τ) ^ (4 * n + 4))))
       (fun z ↦ logDeriv (jacobiThetaTwo · τ) z + tan z) {z : ℂ | |z.im| < π * τ.im} := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · rw [setOf_abs_im_lt_eq_empty (by nlinarith [Real.pi_pos])]
-    exact hasSumLocallyUniformlyOn_empty
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
+    exact hasSumLocallyUniformlyOn_empty _ _
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
   have hV : ∀ k : ℕ, ∀ z ∈ {z : ℂ | |z.im| < π * τ.im},
       1 - 2 * (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * z) +
         (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2 ≠ 0 := fun k z hz ↦
     one_sub_two_mul_cos_add_sq_ne_zero hq2.le
       ((abs_im_lt_iff_norm_neg_sq_mul_exp_lt_one z τ).1 hz) k
-  have h := hasSumLocallyUniformlyOn_logDeriv_tprod_cos (b := -cexp (π * I * τ) ^ 2) hq2 hV
-  rw [hasSumLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn] at h ⊢
-  convert h.congr_right fun z hz ↦ (logDeriv_jacobiThetaTwo_add_tan hτ fun k ↦ hV k z hz).symm
-    using 1
-  funext s z
-  exact Finset.sum_congr rfl fun n _ ↦ jacobiThetaTwo_term_eq τ z n
+  exact (hasSumLocallyUniformlyOn_logDeriv_tprod_cos hq2 hV).congr_of_eqOn
+    (fun n z _ ↦ (jacobiThetaTwo_term_eq τ z n).symm)
+    fun z hz ↦ (logDeriv_jacobiThetaTwo_add_tan hτ fun k ↦ hV k z hz).symm
 
-/-- The series of `TauCeti.hasSum_logDeriv_jacobiThetaTwo_fourier` converges locally uniformly to
-`θ₂′/θ₂ + tan` on the strip `|Im z| < π Im τ`. -/
-theorem hasSumLocallyUniformlyOn_logDeriv_jacobiThetaTwo_fourier (τ : ℂ) :
+/-- The series of `TauCeti.hasSum_logDeriv_jacobiThetaTwo_add_tan_fourier` converges locally
+uniformly to `θ₂′/θ₂ + tan` on the strip `|Im z| < π Im τ`. -/
+theorem hasSumLocallyUniformlyOn_logDeriv_jacobiThetaTwo_add_tan_fourier (τ : ℂ) :
     HasSumLocallyUniformlyOn (fun (n : ℕ) (z : ℂ) ↦ 4 * (-1) ^ (n + 1) *
         (cexp (π * I * τ) ^ (2 * n + 2) / (1 - cexp (π * I * τ) ^ (2 * n + 2))) *
           sin (2 * (n + 1) * z))
       (fun z ↦ logDeriv (jacobiThetaTwo · τ) z + tan z) {z : ℂ | |z.im| < π * τ.im} := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · rw [setOf_abs_im_lt_eq_empty (by nlinarith [Real.pi_pos])]
-    exact hasSumLocallyUniformlyOn_empty
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
+    exact hasSumLocallyUniformlyOn_empty _ _
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
   have h := (hasSumLocallyUniformlyOn_logDeriv_tprod_cos_fourier
     (b := -cexp (π * I * τ) ^ 2) hq2).mono
     (show {z : ℂ | |z.im| < π * τ.im} ⊆ _ from fun z hz ↦
       (abs_im_lt_iff_norm_neg_sq_mul_exp_lt_one z τ).1 hz)
-  rw [hasSumLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn] at h ⊢
-  convert h.congr_right fun z (hz : |z.im| < π * τ.im) ↦ (logDeriv_jacobiThetaTwo_add_tan hτ
-    (one_sub_two_mul_cos_add_sq_ne_zero hq2.le
-      ((abs_im_lt_iff_norm_neg_sq_mul_exp_lt_one z τ).1 hz))).symm using 1
-  funext s z
-  exact Finset.sum_congr rfl fun n _ ↦ jacobiThetaTwo_fourier_term_eq τ z n
+  exact h.congr_of_eqOn (fun n z _ ↦ (jacobiThetaTwo_fourier_term_eq τ z n).symm)
+    fun z (hz : |z.im| < π * τ.im) ↦ (logDeriv_jacobiThetaTwo_add_tan hτ
+      (one_sub_two_mul_cos_add_sq_ne_zero hq2.le
+        ((abs_im_lt_iff_norm_neg_sq_mul_exp_lt_one z τ).1 hz))).symm
 
 /-- Both series for `θ₂′/θ₂ + tan` converge absolutely in the strip `|Im z| < π Im τ`. -/
 theorem summable_norm_logDeriv_jacobiThetaTwo_series {z τ : ℂ} (hz : |z.im| < π * τ.im) :
@@ -704,26 +705,29 @@ theorem summable_norm_logDeriv_jacobiThetaTwo_series {z τ : ℂ} (hz : |z.im| <
           cexp (π * I * τ) ^ (4 * n + 4)))‖) ∧
       Summable fun n : ℕ ↦ ‖4 * (-1) ^ (n + 1) * (cexp (π * I * τ) ^ (2 * n + 2) /
         (1 - cexp (π * I * τ) ^ (2 * n + 2))) * sin (2 * (n + 1) * z)‖ := by
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one (im_pos_of_abs_im_lt hz)
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one (im_pos_of_abs_im_lt hz)
   have hz' := (abs_im_lt_iff_norm_neg_sq_mul_exp_lt_one z τ).1 hz
   simp only [jacobiThetaTwo_term_eq, jacobiThetaTwo_fourier_term_eq]
   exact ⟨summable_norm_four_mul_mul_sin_div hq2 z, summable_norm_four_mul_div_mul_sin hq2 hz'⟩
 
 /-! #### `θ₃` -/
 
-/-- `θ₃(w|τ) = ∏_{n ≥ 1} (1 - q^{2n}) ∏_{n ≥ 1} (1 + 2 q^{2n-1} cos 2w + q^{4n-2})`. -/
-private theorem jacobiThetaThree_eq_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
+/-- **The cosine product of `θ₃`** (DLMF 20.5.3): for `0 < τ.im`, with `q = e^{iπτ}`,
+`θ₃(w|τ) = ∏_{n ≥ 1} (1 - q^{2n}) ∏_{n ≥ 1} (1 + 2 q^{2n-1} cos 2w + q^{4n-2})`. -/
+theorem jacobiThetaThree_eq_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
     jacobiThetaThree w τ = (∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 2))) *
       ∏' k : ℕ, (1 - 2 * (-cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
+        (-cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) :=
+  (hasProd_jacobiThetaThree w hτ).unique
+    ((hasProd_mul_tprod_cos hτ (-cexp (π * I * τ)) w).congr_fun fun n ↦ by ring)
+
+/-- `θ₃′/θ₃` is the logarithmic derivative of the cosine product of `θ₃`. -/
+private theorem logDeriv_jacobiThetaThree_eq {τ : ℂ} (hτ : 0 < τ.im) :
+    logDeriv (jacobiThetaThree · τ) = logDeriv fun w ↦ ∏' k : ℕ,
+      (1 - 2 * (-cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
         (-cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) := by
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
-  have hE : Multipliable fun n : ℕ ↦ 1 - cexp (π * I * τ) ^ (2 * n + 2) :=
-    (multipliable_one_sub_pow_mul hq2 1).congr fun n ↦ by ring
-  refine (hasProd_jacobiThetaThree w hτ).unique
-    ((hE.hasProd.mul ((hasProdLocallyUniformlyOn_cos hq2).hasProd (mem_univ w))).congr_fun
-      fun n ↦ ?_)
-  rw [← one_sub_mul_exp_mul_one_sub_mul_exp_neg]
-  ring
+  rw [funext (jacobiThetaThree_eq_mul_tprod_cos hτ)]
+  exact funext fun z ↦ logDeriv_const_mul z _ (tprod_one_sub_exp_pi_mul_I_mul_pow_ne_zero hτ)
 
 /-- The terms of the first series of `θ₃′/θ₃` are those of the cosine product. -/
 private theorem jacobiThetaThree_term_eq (τ z : ℂ) (n : ℕ) :
@@ -756,9 +760,8 @@ theorem hasSum_logDeriv_jacobiThetaThree {z τ : ℂ} (hz : jacobiThetaThree z �
         (1 + 2 * cexp (π * I * τ) ^ (2 * n + 1) * cos (2 * z) + cexp (π * I * τ) ^ (4 * n + 2))))
       (logDeriv (jacobiThetaThree · τ) z) := by
   have hτ : 0 < τ.im := lt_of_not_ge fun h ↦ hz (jacobiThetaThree_undef z h)
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
-  rw [funext (jacobiThetaThree_eq_mul_tprod_cos hτ),
-    logDeriv_const_mul _ _ (tprod_one_sub_exp_pi_mul_I_mul_pow_ne_zero hτ)]
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
+  rw [logDeriv_jacobiThetaThree_eq hτ]
   refine (hasSum_logDeriv_tprod_cos hq2 fun k hk ↦ hz ?_).congr_fun (jacobiThetaThree_term_eq τ z)
   rw [jacobiThetaThree_eq_mul_tprod_cos hτ, tprod_cos_eq_zero hk, mul_zero]
 
@@ -769,10 +772,9 @@ theorem hasSum_logDeriv_jacobiThetaThree_fourier {z τ : ℂ} (hz : |z.im| < π 
         (cexp (π * I * τ) ^ (n + 1) / (1 - cexp (π * I * τ) ^ (2 * n + 2))) * sin (2 * (n + 1) * z))
       (logDeriv (jacobiThetaThree · τ) z) := by
   have hτ := im_pos_of_abs_im_lt (z := z) (τ := τ) (by linarith [abs_nonneg z.im])
-  rw [funext (jacobiThetaThree_eq_mul_tprod_cos hτ),
-    logDeriv_const_mul _ _ (tprod_one_sub_exp_pi_mul_I_mul_pow_ne_zero hτ)]
+  rw [logDeriv_jacobiThetaThree_eq hτ]
   exact (hasSum_logDeriv_tprod_cos_fourier (b := -cexp (π * I * τ))
-    (norm_exp_pi_mul_I_mul_sq_lt_one hτ)
+    (Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ)
     ((abs_im_lt_half_iff_norm_neg_mul_exp_lt_one z τ).1 hz)).congr_fun
       (jacobiThetaThree_fourier_term_eq τ z)
 
@@ -785,11 +787,9 @@ theorem hasSumLocallyUniformlyOn_logDeriv_jacobiThetaThree (τ : ℂ) :
       (logDeriv (jacobiThetaThree · τ)) {z : ℂ | |z.im| < π * τ.im / 2} := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · rw [setOf_abs_im_lt_eq_empty (by nlinarith [Real.pi_pos])]
-    exact hasSumLocallyUniformlyOn_empty
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
-  rw [show logDeriv (jacobiThetaThree · τ) = _ from funext fun z ↦ by
-    rw [funext (jacobiThetaThree_eq_mul_tprod_cos hτ),
-      logDeriv_const_mul _ _ (tprod_one_sub_exp_pi_mul_I_mul_pow_ne_zero hτ)]]
+    exact hasSumLocallyUniformlyOn_empty _ _
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
+  rw [logDeriv_jacobiThetaThree_eq hτ]
   convert hasSumLocallyUniformlyOn_logDeriv_tprod_cos (b := -cexp (π * I * τ)) hq2
     (V := {z : ℂ | |z.im| < π * τ.im / 2}) fun k z hz ↦
     one_sub_two_mul_cos_add_sq_ne_zero hq2.le
@@ -807,12 +807,10 @@ theorem hasSumLocallyUniformlyOn_logDeriv_jacobiThetaThree_fourier (τ : ℂ) :
       (logDeriv (jacobiThetaThree · τ)) {z : ℂ | |z.im| < π * τ.im / 2} := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · rw [setOf_abs_im_lt_eq_empty (by nlinarith [Real.pi_pos])]
-    exact hasSumLocallyUniformlyOn_empty
-  rw [show logDeriv (jacobiThetaThree · τ) = _ from funext fun z ↦ by
-    rw [funext (jacobiThetaThree_eq_mul_tprod_cos hτ),
-      logDeriv_const_mul _ _ (tprod_one_sub_exp_pi_mul_I_mul_pow_ne_zero hτ)]]
+    exact hasSumLocallyUniformlyOn_empty _ _
+  rw [logDeriv_jacobiThetaThree_eq hτ]
   convert (hasSumLocallyUniformlyOn_logDeriv_tprod_cos_fourier (b := -cexp (π * I * τ))
-    (norm_exp_pi_mul_I_mul_sq_lt_one hτ)).mono
+    (Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ)).mono
       (show {z : ℂ | |z.im| < π * τ.im / 2} ⊆ _ from fun z hz ↦
         (abs_im_lt_half_iff_norm_neg_mul_exp_lt_one z τ).1 hz) using 1
   funext n z
@@ -826,26 +824,29 @@ theorem summable_norm_logDeriv_jacobiThetaThree_series {z τ : ℂ} (hz : |z.im|
       Summable fun n : ℕ ↦ ‖4 * (-1) ^ (n + 1) * (cexp (π * I * τ) ^ (n + 1) /
         (1 - cexp (π * I * τ) ^ (2 * n + 2))) * sin (2 * (n + 1) * z)‖ := by
   have hτ := im_pos_of_abs_im_lt (z := z) (τ := τ) (by linarith [abs_nonneg z.im])
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
   have hz' := (abs_im_lt_half_iff_norm_neg_mul_exp_lt_one z τ).1 hz
   simp only [jacobiThetaThree_term_eq, jacobiThetaThree_fourier_term_eq]
   exact ⟨summable_norm_four_mul_mul_sin_div hq2 z, summable_norm_four_mul_div_mul_sin hq2 hz'⟩
 
 /-! #### `θ₄` -/
 
-/-- `θ₄(w|τ) = ∏_{n ≥ 1} (1 - q^{2n}) ∏_{n ≥ 1} (1 - 2 q^{2n-1} cos 2w + q^{4n-2})`. -/
-private theorem jacobiThetaFour_eq_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
+/-- **The cosine product of `θ₄`** (DLMF 20.5.4): for `0 < τ.im`, with `q = e^{iπτ}`,
+`θ₄(w|τ) = ∏_{n ≥ 1} (1 - q^{2n}) ∏_{n ≥ 1} (1 - 2 q^{2n-1} cos 2w + q^{4n-2})`. -/
+theorem jacobiThetaFour_eq_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
     jacobiThetaFour w τ = (∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 2))) *
       ∏' k : ℕ, (1 - 2 * (cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
+        (cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) :=
+  (hasProd_jacobiThetaFour w hτ).unique
+    ((hasProd_mul_tprod_cos hτ (cexp (π * I * τ)) w).congr_fun fun n ↦ by ring)
+
+/-- `θ₄′/θ₄` is the logarithmic derivative of the cosine product of `θ₄`. -/
+private theorem logDeriv_jacobiThetaFour_eq {τ : ℂ} (hτ : 0 < τ.im) :
+    logDeriv (jacobiThetaFour · τ) = logDeriv fun w ↦ ∏' k : ℕ,
+      (1 - 2 * (cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
         (cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) := by
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
-  have hE : Multipliable fun n : ℕ ↦ 1 - cexp (π * I * τ) ^ (2 * n + 2) :=
-    (multipliable_one_sub_pow_mul hq2 1).congr fun n ↦ by ring
-  refine (hasProd_jacobiThetaFour w hτ).unique
-    ((hE.hasProd.mul ((hasProdLocallyUniformlyOn_cos hq2).hasProd (mem_univ w))).congr_fun
-      fun n ↦ ?_)
-  rw [← one_sub_mul_exp_mul_one_sub_mul_exp_neg]
-  ring
+  rw [funext (jacobiThetaFour_eq_mul_tprod_cos hτ)]
+  exact funext fun z ↦ logDeriv_const_mul z _ (tprod_one_sub_exp_pi_mul_I_mul_pow_ne_zero hτ)
 
 /-- The terms of the first series of `θ₄′/θ₄` are those of the cosine product. -/
 private theorem jacobiThetaFour_term_eq (τ z : ℂ) (n : ℕ) :
@@ -875,9 +876,8 @@ theorem hasSum_logDeriv_jacobiThetaFour {z τ : ℂ} (hz : jacobiThetaFour z τ 
         (1 - 2 * cexp (π * I * τ) ^ (2 * n + 1) * cos (2 * z) + cexp (π * I * τ) ^ (4 * n + 2))))
       (logDeriv (jacobiThetaFour · τ) z) := by
   have hτ : 0 < τ.im := lt_of_not_ge fun h ↦ hz (jacobiThetaFour_undef z h)
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
-  rw [funext (jacobiThetaFour_eq_mul_tprod_cos hτ),
-    logDeriv_const_mul _ _ (tprod_one_sub_exp_pi_mul_I_mul_pow_ne_zero hτ)]
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
+  rw [logDeriv_jacobiThetaFour_eq hτ]
   refine (hasSum_logDeriv_tprod_cos hq2 fun k hk ↦ hz ?_).congr_fun (jacobiThetaFour_term_eq τ z)
   rw [jacobiThetaFour_eq_mul_tprod_cos hτ, tprod_cos_eq_zero hk, mul_zero]
 
@@ -888,9 +888,8 @@ theorem hasSum_logDeriv_jacobiThetaFour_fourier {z τ : ℂ} (hz : |z.im| < π *
         sin (2 * (n + 1) * z))
       (logDeriv (jacobiThetaFour · τ) z) := by
   have hτ := im_pos_of_abs_im_lt (z := z) (τ := τ) (by linarith [abs_nonneg z.im])
-  rw [funext (jacobiThetaFour_eq_mul_tprod_cos hτ),
-    logDeriv_const_mul _ _ (tprod_one_sub_exp_pi_mul_I_mul_pow_ne_zero hτ)]
-  exact (hasSum_logDeriv_tprod_cos_fourier (norm_exp_pi_mul_I_mul_sq_lt_one hτ)
+  rw [logDeriv_jacobiThetaFour_eq hτ]
+  exact (hasSum_logDeriv_tprod_cos_fourier (Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ)
     ((abs_im_lt_half_iff_norm_mul_exp_lt_one z τ).1 hz)).congr_fun
       (jacobiThetaFour_fourier_term_eq τ z)
 
@@ -903,11 +902,9 @@ theorem hasSumLocallyUniformlyOn_logDeriv_jacobiThetaFour (τ : ℂ) :
       (logDeriv (jacobiThetaFour · τ)) {z : ℂ | |z.im| < π * τ.im / 2} := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · rw [setOf_abs_im_lt_eq_empty (by nlinarith [Real.pi_pos])]
-    exact hasSumLocallyUniformlyOn_empty
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
-  rw [show logDeriv (jacobiThetaFour · τ) = _ from funext fun z ↦ by
-    rw [funext (jacobiThetaFour_eq_mul_tprod_cos hτ),
-      logDeriv_const_mul _ _ (tprod_one_sub_exp_pi_mul_I_mul_pow_ne_zero hτ)]]
+    exact hasSumLocallyUniformlyOn_empty _ _
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
+  rw [logDeriv_jacobiThetaFour_eq hτ]
   convert hasSumLocallyUniformlyOn_logDeriv_tprod_cos hq2
     (V := {z : ℂ | |z.im| < π * τ.im / 2}) fun k z hz ↦
     one_sub_two_mul_cos_add_sq_ne_zero hq2.le ((abs_im_lt_half_iff_norm_mul_exp_lt_one z τ).1 hz) k
@@ -924,12 +921,10 @@ theorem hasSumLocallyUniformlyOn_logDeriv_jacobiThetaFour_fourier (τ : ℂ) :
       (logDeriv (jacobiThetaFour · τ)) {z : ℂ | |z.im| < π * τ.im / 2} := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · rw [setOf_abs_im_lt_eq_empty (by nlinarith [Real.pi_pos])]
-    exact hasSumLocallyUniformlyOn_empty
-  rw [show logDeriv (jacobiThetaFour · τ) = _ from funext fun z ↦ by
-    rw [funext (jacobiThetaFour_eq_mul_tprod_cos hτ),
-      logDeriv_const_mul _ _ (tprod_one_sub_exp_pi_mul_I_mul_pow_ne_zero hτ)]]
+    exact hasSumLocallyUniformlyOn_empty _ _
+  rw [logDeriv_jacobiThetaFour_eq hτ]
   convert (hasSumLocallyUniformlyOn_logDeriv_tprod_cos_fourier
-    (norm_exp_pi_mul_I_mul_sq_lt_one hτ)).mono
+    (Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ)).mono
       (show {z : ℂ | |z.im| < π * τ.im / 2} ⊆ _ from fun z hz ↦
         (abs_im_lt_half_iff_norm_mul_exp_lt_one z τ).1 hz) using 1
   funext n z
@@ -943,7 +938,7 @@ theorem summable_norm_logDeriv_jacobiThetaFour_series {z τ : ℂ} (hz : |z.im| 
       Summable fun n : ℕ ↦ ‖4 * (cexp (π * I * τ) ^ (n + 1) /
         (1 - cexp (π * I * τ) ^ (2 * n + 2))) * sin (2 * (n + 1) * z)‖ := by
   have hτ := im_pos_of_abs_im_lt (z := z) (τ := τ) (by linarith [abs_nonneg z.im])
-  have hq2 := norm_exp_pi_mul_I_mul_sq_lt_one hτ
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
   have hz' := (abs_im_lt_half_iff_norm_mul_exp_lt_one z τ).1 hz
   simp only [jacobiThetaFour_term_eq, jacobiThetaFour_fourier_term_eq]
   exact ⟨summable_norm_four_mul_mul_sin_div hq2 z, summable_norm_four_mul_div_mul_sin hq2 hz'⟩

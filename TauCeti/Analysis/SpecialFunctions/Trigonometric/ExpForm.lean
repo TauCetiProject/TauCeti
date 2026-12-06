@@ -27,6 +27,8 @@ of `1 ± e^{2iθ}`, and the resulting expressions of `sin(a + z) sin(a − z) / 
   and its cosine counterpart.
 * `Complex.one_sub_mul_exp_mul_one_sub_mul_exp_neg`:
   `(1 − x e^{2iz}) (1 − x e^{−2iz}) = 1 − 2x cos 2z + x²`.
+* `Complex.norm_mul_exp_two_mul_I_mul_le`, `Complex.norm_mul_exp_neg_two_mul_I_mul_le`:
+  `‖x e^{±2iz}‖ ≤ ‖x‖ e^{2|Im z|}`.
 * `Complex.sq_one_sub_le_norm_one_sub_two_mul_cos_add_sq`: for `‖x‖ e^{2|Im z|} ≤ 1`,
   `(1 − ‖x‖ e^{2|Im z|})² ≤ ‖1 − 2x cos 2z + x²‖`.
 * `Complex.hasSum_four_mul_pow_mul_sin`: for `‖x‖ e^{2|Im z|} < 1`, the Fourier series
@@ -133,20 +135,27 @@ theorem one_sub_mul_exp_mul_one_sub_mul_exp_neg (x z : ℂ) :
   rw [cos, show 2 * z * I = 2 * I * z by ring, show -(2 * z) * I = -(2 * I * z) by ring]
   linear_combination x ^ 2 * h
 
-/-- `‖x e^{±2iz}‖ ≤ ‖x‖ e^{2|Im z|}`. -/
-private theorem norm_mul_exp_two_mul_I_mul_le (x z : ℂ) :
-    ‖x * exp (2 * I * z)‖ ≤ ‖x‖ * Real.exp (2 * |z.im|) ∧
-      ‖x * exp (-(2 * I * z))‖ ≤ ‖x‖ * Real.exp (2 * |z.im|) := by
-  simp only [norm_mul, norm_exp]
-  constructor <;> refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg x) <;>
-    simp <;> linarith [neg_abs_le z.im, le_abs_self z.im]
+/-- `‖x e^{2iz}‖ ≤ ‖x‖ e^{2|Im z|}`. -/
+theorem norm_mul_exp_two_mul_I_mul_le (x z : ℂ) :
+    ‖x * exp (2 * I * z)‖ ≤ ‖x‖ * Real.exp (2 * |z.im|) := by
+  have h : (2 * I * z).re = -(2 * z.im) := by simp
+  rw [norm_mul, norm_exp, h]
+  gcongr
+  linarith [neg_abs_le z.im]
+
+/-- `‖x e^{-2iz}‖ ≤ ‖x‖ e^{2|Im z|}`. -/
+theorem norm_mul_exp_neg_two_mul_I_mul_le (x z : ℂ) :
+    ‖x * exp (-(2 * I * z))‖ ≤ ‖x‖ * Real.exp (2 * |z.im|) := by
+  have h := norm_mul_exp_two_mul_I_mul_le x (-z)
+  rwa [mul_neg, neg_im, abs_neg] at h
 
 /-- For `‖x‖ e^{2|Im z|} ≤ 1`, `(1 − ‖x‖ e^{2|Im z|})² ≤ ‖1 − 2x cos 2z + x²‖`; in particular
 `1 − 2x cos 2z + x²` does not vanish when `‖x‖ e^{2|Im z|} < 1`. -/
 theorem sq_one_sub_le_norm_one_sub_two_mul_cos_add_sq {x z : ℂ}
     (h : ‖x‖ * Real.exp (2 * |z.im|) ≤ 1) :
     (1 - ‖x‖ * Real.exp (2 * |z.im|)) ^ 2 ≤ ‖1 - 2 * x * cos (2 * z) + x ^ 2‖ := by
-  obtain ⟨h₁, h₂⟩ := norm_mul_exp_two_mul_I_mul_le x z
+  have h₁ := norm_mul_exp_two_mul_I_mul_le x z
+  have h₂ := norm_mul_exp_neg_two_mul_I_mul_le x z
   have e₁ := norm_sub_norm_le (1 : ℂ) (x * exp (2 * I * z))
   have e₂ := norm_sub_norm_le (1 : ℂ) (x * exp (-(2 * I * z)))
   rw [norm_one] at e₁ e₂
@@ -158,9 +167,8 @@ theorem sq_one_sub_le_norm_one_sub_two_mul_cos_add_sq {x z : ℂ}
 theorem hasSum_four_mul_pow_mul_sin {x z : ℂ} (h : ‖x‖ * Real.exp (2 * |z.im|) < 1) :
     HasSum (fun m : ℕ ↦ 4 * x ^ (m + 1) * sin (2 * (m + 1) * z))
       (4 * x * sin (2 * z) / (1 - 2 * x * cos (2 * z) + x ^ 2)) := by
-  obtain ⟨h₁, h₂⟩ := norm_mul_exp_two_mul_I_mul_le x z
-  replace h₁ := h₁.trans_lt h
-  replace h₂ := h₂.trans_lt h
+  have h₁ := (norm_mul_exp_two_mul_I_mul_le x z).trans_lt h
+  have h₂ := (norm_mul_exp_neg_two_mul_I_mul_le x z).trans_lt h
   have n₁ : 1 - x * exp (2 * I * z) ≠ 0 := sub_ne_zero.2 fun h ↦ by simp [← h] at h₁
   have n₂ : 1 - x * exp (-(2 * I * z)) ≠ 0 := sub_ne_zero.2 fun h ↦ by simp [← h] at h₂
   have hg := (((hasSum_geometric_of_norm_lt_one h₁).mul_left (x * exp (2 * I * z))).sub
