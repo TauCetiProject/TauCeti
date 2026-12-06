@@ -51,7 +51,6 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
   bundle, complex-linear.
 * `ContMDiffSection.complexInnerSection_smul_function_of_normedAlgebra`: it is linear over the
   complex-valued `C^n` functions.
-* `ContMDiffSection.exists_norm_apply_le`: a section over a compact manifold is bounded.
 * `ContMDiffSection.integrable_inner`: the pointwise inner product of two sections, one of which
   has compact support, is integrable; `ContMDiff.integrable_inner_bundle` is its form for sections
   given as functions; `ContMDiffSection.integrable_complexInnerSection` is its form for the complex
@@ -133,11 +132,6 @@ variable [IsContinuousRiemannianBundle F V]
 continuous. -/
 theorem continuous_inner (s t : Cₛ^n⟮I; F, V⟯) : Continuous fun x ↦ ⟪s x, t x⟫ :=
   s.contMDiff.continuous.inner_bundle t.contMDiff.continuous
-
-/-- A `C^n` section of a continuous Riemannian bundle over a compact manifold is bounded. -/
-theorem exists_norm_apply_le [CompactSpace M] (s : Cₛ^n⟮I; F, V⟯) : ∃ A, ∀ x, ‖s x‖ ≤ A :=
-  (isCompact_range s.contMDiff.continuous.norm_bundle).bddAbove.imp fun _ hA x ↦
-    hA (Set.mem_range_self x)
 
 /-- The pointwise inner product of two sections of a continuous Riemannian bundle, one of which has
 compact support, is integrable for a measure that is finite on compact sets. -/

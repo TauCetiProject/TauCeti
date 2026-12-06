@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Norm
+import TauCeti.MeasureTheory.Function.LpSection.LpSMul
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -135,66 +136,23 @@ theorem smulRight_ofSmooth (σ : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ�
 
 variable [SecondCountableTopology M] [FiniteDimensional ℝ F]
 
-omit [IsContMDiffRiemannianBundle I ∞ F V] [IsContinuousRiemannianBundle F V] [CompactSpace M] in
-/-- The product `g • σ` of an `L²` function with a smooth section is a measurable section. -/
-private theorem aestronglyMeasurableSection_smul (σ : Cₛ^∞⟮I; F, V⟯)
-    (g : Lp ℝ 2 (riemannianVolume I M)) :
-    AEStronglyMeasurableSection ℝ F (riemannianVolume I M) fun x ↦ g x • σ x :=
-  AEStronglyMeasurableSection.smul (Lp.aestronglyMeasurable g)
-    (.of_continuous σ.contMDiff.continuous)
-
-omit [IsContMDiffRiemannianBundle I ∞ F V] in
-/-- The product `g • σ` of an `L²` function with a smooth section is square integrable. -/
-private theorem memLp_norm_smul (σ : Cₛ^∞⟮I; F, V⟯) (g : Lp ℝ 2 (riemannianVolume I M)) :
-    MemLp (fun x ↦ ‖g x • σ x‖) 2 (riemannianVolume I M) :=
-  (σ.exists_norm_apply_le).elim fun _ hA ↦ (Lp.memLp g).of_le_mul
-    (aestronglyMeasurableSection_smul σ g).aestronglyMeasurable_norm
-    (.of_forall fun x ↦ by
-      rw [norm_norm, norm_smul, mul_comm]
-      exact mul_le_mul_of_nonneg_right (hA x) (norm_nonneg _))
-
-/-- **Multiplication of `L²` functions with a smooth section.** For a smooth section `σ` of `V`,
-the map `g ↦ g • σ` is a continuous linear map `L²(M) → L²(V)`, since `σ` is bounded on the
-compact manifold. -/
-private def lpSmulRight (σ : Cₛ^∞⟮I; F, V⟯) :
-    Lp ℝ 2 (riemannianVolume I M) →L[ℝ] LpSection ℝ F V 2 (riemannianVolume I M) :=
-  LinearMap.mkContinuousOfExistsBound
-    { toFun g := LpSection.mk (fun x ↦ g x • σ x) (aestronglyMeasurableSection_smul σ g)
-        (memLp_norm_smul σ g)
-      map_add' g h := by
-        rw [LpSection.mk_add]
-        refine LpSection.mk_eq_mk_iff.2 ?_
-        filter_upwards [Lp.coeFn_add g h] with x hx
-        rw [hx, Pi.add_apply, add_smul]
-      map_smul' c g := by
-        rw [RingHom.id_apply, LpSection.mk_smul]
-        refine LpSection.mk_eq_mk_iff.2 ?_
-        filter_upwards [Lp.coeFn_smul c g] with x hx
-        rw [hx, Pi.smul_apply, smul_eq_mul, mul_smul] }
-    ((σ.exists_norm_apply_le).imp fun A hA g ↦ by
-      rw [LinearMap.coe_mk, AddHom.coe_mk, LpSection.norm_mk_eq_norm_toLp]
-      refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-      filter_upwards [(memLp_norm_smul σ g).coeFn_toLp] with x hx
-      rw [hx, norm_norm, norm_smul, mul_comm]
-      exact mul_le_mul_of_nonneg_right (hA x) (norm_nonneg _))
-
-omit [IsContMDiffRiemannianBundle I ∞ F V] in
-/-- The class `lpSmulRight σ g` is represented by `x ↦ g x • σ x`. -/
-private theorem coeFn_lpSmulRight (σ : Cₛ^∞⟮I; F, V⟯) (g : Lp ℝ 2 (riemannianVolume I M)) :
-    ∀ᵐ x ∂riemannianVolume I M, lpSmulRight σ g x = g x • σ x :=
-  LpSection.coeFn_mk _ _
-
 /-- The value in `L²(V)` of `smulRight σ w` is the image of the value of `w` in `L²(M)` under
-multiplication with `σ`. -/
+multiplication with the class of `σ` in `L^∞(V)`. -/
 private theorem toLp_smulRight (σ : Cₛ^∞⟮I; F, V⟯) (w : Manifold.SobolevH1 I M) :
-    toLp cov (smulRight σ w) = lpSmulRight σ (Manifold.SobolevH1.toLp w) := by
+    toLp cov (smulRight σ w) = LpSection.lpSMulRight
+      (LpSection.ofCompactlySupported ℝ I ⊤ (riemannianVolume I M) ⟨σ, by simp⟩)
+      (Manifold.SobolevH1.toLp w) := by
   refine Manifold.SobolevH1.induction_on w (isClosed_eq (by fun_prop) (by fun_prop)) fun f ↦ ?_
   rw [smulRight_ofSmooth]
   refine LpSection.ext _ _ ?_
   filter_upwards [toLp_ofSmooth_ae_eq (cov := cov) (f • σ),
-    coeFn_lpSmulRight σ (Manifold.SobolevH1.toLp (Manifold.SobolevH1.ofSmooth f)),
-    Manifold.SobolevH1.toLp_ofSmooth_ae_eq f] with x h₁ h₂ h₃
-  rw [h₁, h₂, h₃, ContMDiffSection.smul_apply]
+    LpSection.coeFn_lpSMulRight
+      (LpSection.ofCompactlySupported ℝ I ⊤ (riemannianVolume I M) ⟨σ, by simp⟩)
+      (Manifold.SobolevH1.toLp (Manifold.SobolevH1.ofSmooth f)),
+    LpSection.coeFn_ofCompactlySupported (𝕜 := ℝ) (p := ⊤) (μ := riemannianVolume I M)
+      ⟨σ, by simp⟩,
+    Manifold.SobolevH1.toLp_ofSmooth_ae_eq f] with x h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄, ContMDiffSection.smul_apply]
 
 /-- **Compatibility of `smulRight` with `L²`.** The value of `smulRight σ w` is almost everywhere
 equal to `x ↦ w x • σ x`, where `w x` is the value of `w` in `L²(M)`. -/
@@ -202,7 +160,12 @@ theorem toLp_smulRight_ae_eq (σ : Cₛ^∞⟮I; F, V⟯) (w : Manifold.SobolevH
     ∀ᵐ x ∂riemannianVolume I M,
       toLp cov (smulRight σ w) x = Manifold.SobolevH1.toLp w x • σ x := by
   rw [toLp_smulRight]
-  exact coeFn_lpSmulRight σ _
+  filter_upwards [LpSection.coeFn_lpSMulRight
+      (LpSection.ofCompactlySupported ℝ I ⊤ (riemannianVolume I M) ⟨σ, by simp⟩)
+      (Manifold.SobolevH1.toLp w),
+    LpSection.coeFn_ofCompactlySupported (𝕜 := ℝ) (p := ⊤) (μ := riemannianVolume I M)
+      ⟨σ, by simp⟩] with x h₁ h₂
+  rw [h₁, h₂]
 
 end SobolevH1
 
