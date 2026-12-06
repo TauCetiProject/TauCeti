@@ -17,9 +17,8 @@ import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 Every functor `M : C ⥤ AddCommGrpCat` admits an epimorphism `∐_i ℤ[h_{c_i}] ⟶ M` from a
 coproduct of free abelian functors on corepresentable functors `uliftCoyoneda`
-(`CategoryTheory.Abelian.exists_epi_coproduct_free_uliftCoyoneda`). Together with the comparison
-isomorphism `∐_i ℤ[h_{c_i}] ≅ ℤ[∐_i h_{c_i}]`
-(`CategoryTheory.Abelian.sigmaFreeUliftCoyonedaIso`), this yields both:
+(`CategoryTheory.Abelian.exists_epi_coproduct_free_uliftCoyoneda`). Together with
+coproduct preservation of whiskering by `AddCommGrpCat.free`, this yields both:
 
 * `CategoryTheory.Abelian.exists_free_coproduct_uliftCoyoneda_shortExact`: a short exact sequence
   `0 → K → ℤ[∐_i h_{c_i}] → M → 0`;
@@ -41,20 +40,6 @@ open CategoryTheory Limits
 universe w v u
 
 namespace CategoryTheory.Abelian
-
-/-- The canonical isomorphism `∐_i ℤ[h_{c_i}] ≅ ℤ[∐_i h_{c_i}]` witnessing that whiskering on the
-right by `AddCommGrpCat.free` preserves coproducts of corepresentable functors. -/
-noncomputable def sigmaFreeUliftCoyonedaIso {C : Type u} [Category.{v} C]
-    {ι : Type (max u v w)} (c : ι → C) :
-    (∐ fun i : ι ↦ uliftCoyoneda.{max u w}.obj (Opposite.op (c i)) ⋙ AddCommGrpCat.free) ≅
-      (∐ fun i : ι ↦ uliftCoyoneda.{max u w}.obj (Opposite.op (c i))) ⋙ AddCommGrpCat.free :=
-  have := (Adjunction.whiskerRight C AddCommGrpCat.adj).leftAdjoint_preservesColimits
-  -- `((Functor.whiskeringRight C _ AddCommGrpCat).obj AddCommGrpCat.free).obj X` is
-  -- definitionally `X ⋙ AddCommGrpCat.free`.
-  asIso (sigmaComparison
-    ((Functor.whiskeringRight C (Type (max u v w)) AddCommGrpCat.{max u v w}).obj
-      AddCommGrpCat.free)
-    (fun i : ι ↦ uliftCoyoneda.{max u w}.obj (Opposite.op (c i))))
 
 /-- Every functor `M : C ⥤ AddCommGrpCat.{max u v w}` admits an epimorphism from a coproduct of
 free abelian functors on corepresentable functors `uliftCoyoneda`. -/
@@ -92,7 +77,12 @@ theorem exists_free_coproduct_uliftCoyoneda_shortExact {C : Type u} [Category.{v
         S.X₂ = (∐ fun i : ι ↦ uliftCoyoneda.{max u w}.obj (Opposite.op (c i))) ⋙
           AddCommGrpCat.free := by
   obtain ⟨ι, c, pCoprod, hpCoprod⟩ := exists_epi_coproduct_free_uliftCoyoneda M
-  let p := (sigmaFreeUliftCoyonedaIso c).inv ≫ pCoprod
+  have := (Adjunction.whiskerRight C AddCommGrpCat.adj).leftAdjoint_preservesColimits
+  let R (i : ι) : C ⥤ Type (max u v w) := uliftCoyoneda.{max u w}.obj (Opposite.op (c i))
+  let iso := PreservesCoproduct.iso
+    ((Functor.whiskeringRight C (Type (max u v w)) AddCommGrpCat.{max u v w}).obj
+      AddCommGrpCat.free) R
+  let p : (∐ R) ⋙ AddCommGrpCat.free ⟶ M := iso.hom ≫ pCoprod
   have : Epi p := epi_comp _ _
   exact ⟨ι, c, ShortComplex.kernelSequence p, TauCeti.kernelSequence_shortExact p, rfl, rfl⟩
 
@@ -103,12 +93,15 @@ lemma exists_flat_projective_shortExact {C : Type u} [Category.{v} C]
     ∃ (K P : C ⥤ AddCommGrpCat.{max u v w}) (f : K ⟶ P) (p : P ⟶ M) (hfp : f ≫ p = 0),
       (ShortComplex.mk f p hfp).ShortExact ∧ Projective P ∧ P.HasFlatValues ∧ K.HasFlatValues := by
   obtain ⟨ι, c, p, hp⟩ := exists_epi_coproduct_free_uliftCoyoneda M
+  have := (Adjunction.whiskerRight C AddCommGrpCat.adj).leftAdjoint_preservesColimits
   let R (i : ι) : C ⥤ Type (max u v w) := uliftCoyoneda.{max u w}.obj (Opposite.op (c i))
+  let W := (Functor.whiskeringRight C (Type (max u v w)) AddCommGrpCat.{max u v w}).obj
+    AddCommGrpCat.free
   let P : C ⥤ AddCommGrpCat.{max u v w} := ∐ fun i : ι ↦ R i ⋙ AddCommGrpCat.free
-  have hfree_flat : ((∐ R) ⋙ AddCommGrpCat.free).HasFlatValues := ⟨fun c ↦
+  have hfree_flat : (W.obj (∐ R)).HasFlatValues := ⟨fun c ↦
     Module.Flat.of_linearEquiv (FreeAddCommGroup.equivFinsupp ((∐ R).obj c)).toIntLinearEquiv⟩
   have hP_flat : P.HasFlatValues :=
-    Functor.HasFlatValues.of_mono (sigmaFreeUliftCoyonedaIso c).hom
+    Functor.HasFlatValues.of_mono (PreservesCoproduct.iso W R).inv
   exact ⟨kernel p, P, kernel.ι p, p, kernel.condition p,
     TauCeti.kernelSequence_shortExact p,
     inferInstance, hP_flat, Functor.HasFlatValues.of_mono (kernel.ι p)⟩
