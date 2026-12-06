@@ -42,24 +42,29 @@ target point, and a Lipschitz constant `N` of the derivative `G'` of the zeroth-
   Floer section has a right inverse of norm at most `2 ‖Q‖`
   (`TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerConformalSection_of_mul_norm_le`), so
   every zero in that ball is a regular zero.
-* **Weak solutions.** With `c` representing `ρ^(-1/2) F(w)`, the zeros of `c + S` are the weak
-  solutions `w + ξ` of the Floer equation, read in the orthonormal frame
+* **Solutions in jet form.** With `c` representing `ρ^(-1/2) F(w)`, the zeros of `c + S` are the
+  `ξ` for which `w + ξ` solves the Floer equation in jet form, read in the orthonormal frame
   (`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff_ae_floerConformal`):
   `ρ^(-1/2) ∂s w + ξ_s + J(w + ξ) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(w + ξ) = 0` almost everywhere,
-  with `ξ_s`, `ξ_t` the orthonormal jet components of `ξ`. Without any integrability of the defect,
-  these weak solutions are the `ξ` at which the section is `-ρ^(-1/2) F(w)`
-  (`TauCeti.SymplecticForm.floerConformalSection_ae_eq_neg_iff`). If `2 ‖Q‖² Λ ‖ρ^(-1/2) F(w)‖ < 1`,
-  some `ξ` in the range of `Q` of norm at most `2 ‖Q‖ ‖ρ^(-1/2) F(w)‖` makes `w + ξ` a weak
-  solution (`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add`).
-* **All weak solutions near `w`.** Two weak solutions `w + ξ`, `w + η` with `‖ξ‖, ‖η‖ ≤ r`
+  with `∂s w`, `∂t w` the pointwise derivative `fderiv ℝ w` and `ξ_s`, `ξ_t` the orthonormal jet
+  components of `ξ`. Without any integrability of the defect, these are the `ξ` at which the
+  section is `-ρ^(-1/2) F(w)` (`TauCeti.SymplecticForm.floerConformalSection_ae_eq_neg_iff`). If
+  `2 ‖Q‖² Λ ‖ρ^(-1/2) F(w)‖ < 1`, some `ξ` in the range of `Q` of norm at most
+  `2 ‖Q‖ ‖ρ^(-1/2) F(w)‖` makes `w + ξ` a solution in jet form
+  (`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add`). No regularity of `w`
+  beyond measurability is assumed, so the jet form is an identity of these components; it makes
+  `w + ξ` a weak solution of the Floer equation when `fderiv ℝ w` is the weak derivative of `w`,
+  for instance for `w` continuously differentiable on `U`, as for a pre-glued map.
+* **All solutions in jet form near `w`.** Two solutions `w + ξ`, `w + η` with `‖ξ‖, ‖η‖ ≤ r`
   satisfy `(1 - ‖Q‖ Λ r) ‖ξ - η‖ ≤ ‖(ξ - Q (D_w ξ)) - (η - Q (D_w η))‖`, with no smallness of the
   defect
   (`TauCeti.SymplecticForm.one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add`), and
-  every `k ∈ ker D_w` with `‖k‖ ≤ κ` is the kernel component `ξ - Q (D_w ξ)` of a weak solution
+  every `k ∈ ker D_w` with `‖k‖ ≤ κ` is the kernel component `ξ - Q (D_w ξ)` of a solution
   `w + ξ` with `‖ξ - k‖ ≤ r`, as soon as `2 ‖Q‖ Λ (κ + r) ≤ 1` and
   `2 ‖Q‖ ‖ρ^(-1/2) F(w)‖ + ‖Q‖ Λ κ² ≤ r`
   (`TauCeti.SymplecticForm.exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq`). Near an
-  approximate solution the weak solutions thus form a Lipschitz graph over a ball in `ker D_w`.
+  approximate solution the solutions in jet form thus form a Lipschitz graph over a ball in
+  `ker D_w`.
 
 Each statement is the corresponding statement for the quasilinear section of
 `TauCeti.Analysis.Sobolev.QuasilinearSection.Newton` for the coefficients of the conformal Floer
@@ -97,8 +102,8 @@ let the Hamiltonian vector fields be differentiable at the values of `w`. Let `Q
 of the realization `D_w` of the linearized Floer operator on `W^{1,p}_0(U, V)`, and let `c ∈ Lᵖ`
 satisfy `2 ‖Q‖² Λ ‖c‖ < 1`, where `Λ = ‖e‖ (2 K + M B + N)` with `e` the Sobolev embedding. Then
 `c + S` has a zero `x` in the range of `Q` with `‖x‖ ≤ 2 ‖Q‖ ‖c‖`, for the conformal Floer section
-`S` around `w`. For `c` representing `ρ^(-1/2) F(w)`, such a zero is a weak solution of the Floer
-equation near `w`
+`S` around `w`. For `c` representing `ρ^(-1/2) F(w)`, such a zero is a solution of the Floer
+equation in jet form near `w`
 (`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff_ae_floerConformal`). -/
 theorem exists_mem_range_norm_le_add_floerConformalSection_eq_zero (hρ : HasBoundedGeometry U ρ)
     (hp : 2 < p) (hpt : p ≠ ∞) (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
@@ -201,7 +206,7 @@ theorem exists_rightInverse_fderiv_floerConformalSection_of_mul_norm_le
     (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ.isWeight.aemeasurable w _) hwB hJC hJL hJ'K hJ'L
     hG'K hG'L hQ (by rwa [← two_mul])
 
-/-! ### Weak solutions near an approximate solution -/
+/-! ### Solutions in jet form near an approximate solution -/
 
 /-- **Floer solutions near an approximate solution for a conformal metric.** Let `2 < p < ∞`, let
 `ρ` have bounded geometry on `U`, let `ρ^(-1/2) ∂t w` be bounded by `B`, let `J` be bounded, and
@@ -212,9 +217,11 @@ let the Hamiltonian vector fields be differentiable along `w`. Let `Q` be a righ
 realization `D_w` of the linearized Floer operator on `W^{1,p}_0(U, V)`, and let the defect
 `ρ^(-1/2) F(w)` lie in `Lᵖ(U, ρ ds dt)` with `2 ‖Q‖² Λ ‖ρ^(-1/2) F(w)‖ < 1`, where
 `Λ = ‖e‖ (2 K + M B + N)` with `e` the Sobolev embedding. Then some `ξ` in the range of `Q`, of
-norm at most `2 ‖Q‖ ‖ρ^(-1/2) F(w)‖`, makes `w + ξ` a weak solution of the Floer equation: with
-the continuous value of `ξ` and its orthonormal jet components `ξ_s`, `ξ_t`, almost everywhere on
-`U`, `ρ^(-1/2) ∂s w + ξ_s + J(w + ξ) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(w + ξ) = 0`. -/
+norm at most `2 ‖Q‖ ‖ρ^(-1/2) F(w)‖`, makes `w + ξ` a solution of the Floer equation in jet form:
+with the continuous value of `ξ` and its orthonormal jet components `ξ_s`, `ξ_t`, almost everywhere
+on `U`, `ρ^(-1/2) ∂s w + ξ_s + J(w + ξ) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(w + ξ) = 0`, with
+`∂s w`, `∂t w` the pointwise derivative `fderiv ℝ w`. This is a weak solution when `fderiv ℝ w` is
+the weak derivative of `w`, for instance for `w` continuously differentiable on `U`. -/
 theorem exists_mem_range_norm_le_ae_floerConformal_add (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
     (hpt : p ≠ ∞) (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
     (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ univ))
@@ -249,7 +256,7 @@ theorem exists_mem_range_norm_le_ae_floerConformal_add (hρ : HasBoundedGeometry
   obtain ⟨ξ, hξQ, hξn, hξc⟩ := exists_mem_range_norm_le_add_floerConformalSection_eq_zero hρ hp hpt
     hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ (c := hF.toLp)
     (by rwa [Lp.norm_toLp])
-  -- The zero of `ρ^(-1/2) F(w) + S ξ` is the weak Floer equation for `w + ξ`.
+  -- The zero of `ρ^(-1/2) F(w) + S ξ` is the Floer equation for `w + ξ` in jet form.
   exact ⟨ξ, hξQ, by rwa [Lp.norm_toLp] at hξn,
     (add_floerConformalSection_eq_zero_iff_ae_floerConformal (fst_ae_eq_continuousValue hρ hp hpt)
       (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc hGc hρ.isWeight.aemeasurable hw hwB
@@ -259,10 +266,10 @@ theorem exists_mem_range_norm_le_ae_floerConformal_add (hρ : HasBoundedGeometry
 kernel components.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add`, let `Q` be any bounded
 linear map `Lᵖ → W^{1,p}_0(U, V)`, typically a right inverse of `D_w`, and let
-`Λ = ‖e‖ (2 K + M B + N)`. If `w + ξ` and `w + η` are weak solutions of the Floer equation in the
+`Λ = ‖e‖ (2 K + M B + N)`. If `w + ξ` and `w + η` solve the Floer equation in jet form in the
 orthonormal frame with `‖ξ‖, ‖η‖ ≤ r`, then
 `(1 - ‖Q‖ Λ r) ‖ξ - η‖ ≤ ‖(ξ - Q (D_w ξ)) - (η - Q (D_w η))‖`. When `Q` is a right inverse of
-`D_w`, `ξ - Q (D_w ξ)` is the component of `ξ` in the kernel of `D_w`, so for `‖Q‖ Λ r < 1` a weak
+`D_w`, `ξ - Q (D_w ξ)` is the component of `ξ` in the kernel of `D_w`, so for `‖Q‖ Λ r < 1` a
 solution `w + ξ` with `‖ξ‖ ≤ r` is determined by it, Lipschitz in it. No smallness of the defect is
 assumed. -/
 theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add (hρ : HasBoundedGeometry U ρ)
@@ -322,7 +329,7 @@ conformal metric.** Under the hypotheses of
 of `D_w`, let `Λ = ‖e‖ (2 K + M B + N)`, and let `k` lie in the kernel of `D_w` with `‖k‖ ≤ κ`. If
 `2 ‖Q‖ Λ (κ + r) ≤ 1` and `2 ‖Q‖ ‖ρ^(-1/2) F(w)‖ + ‖Q‖ Λ κ² ≤ r`, then some
 `ξ ∈ W^{1,p}_0(U, V)` with `‖ξ - k‖ ≤ r` and kernel component `ξ - Q (D_w ξ) = k` makes `w + ξ` a
-weak solution of the Floer equation in the orthonormal frame. -/
+solution of the Floer equation in jet form in the orthonormal frame. -/
 theorem exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq (hρ : HasBoundedGeometry U ρ)
     (hp : 2 < p) (hpt : p ≠ ∞) (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
     (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ univ))

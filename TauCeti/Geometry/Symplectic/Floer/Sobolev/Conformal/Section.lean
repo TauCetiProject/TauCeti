@@ -43,12 +43,15 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   (`TauCeti.SymplecticForm.floerConformalSection_apply_ae`), and on the orthonormal jet of a
   differentiable section `ξ` it is `ρ^(-1/2) (F(w + ξ) - F(w))`
   (`TauCeti.SymplecticForm.floerConformalSection_ae_eq_of_ae_eq_orthonormalJet`). The zeros of the
-  section plus a class `c` of `ρ^(-1/2) F(w)` are the weak solutions of the Floer equation
+  section plus a class `c` of `ρ^(-1/2) F(w)` are the solutions of the Floer equation in jet form,
+  with the pointwise derivative `fderiv ℝ w` of the reference map and the jet components of `ξ`
   (`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff`), also written with the
   zeroth-order term `ρ^(-1/2) G` in the orthonormal frame
   (`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff_ae_floerConformal`); without any
   integrability of the defect, they are the points where the section is `-ρ^(-1/2) F(w)`
-  (`TauCeti.SymplecticForm.floerConformalSection_ae_eq_neg_iff`).
+  (`TauCeti.SymplecticForm.floerConformalSection_ae_eq_neg_iff`). These are identities in the
+  components only: they make `w + ξ` a weak solution once `fderiv ℝ w` is the weak derivative of
+  `w`, for instance for `w` continuously differentiable on `U`, which is not assumed here.
 * **Regularity.** For coefficients with bounded, uniformly continuous derivatives in the value, the
   section is strictly differentiable, with derivative the linearization
   `TauCeti.quasilinearLinearization` of its coefficients
@@ -256,13 +259,16 @@ theorem floerConformalSection_ae_eq_of_ae_eq_orthonormalJet
     smul_sub]
   abel
 
-/-- **The zeros of the conformal Floer section plus the defect are the weak solutions.** Under the
+/-- **The zeros of the conformal Floer section plus the defect solve the Floer equation in jet
+form.** Under the
 hypotheses of `TauCeti.SymplecticForm.floerConformalSection_apply_ae`, let `c ∈ Lᵖ` represent the
 Floer operator `ρ^(-1/2) F(w)` of the reference map in the orthonormal frame. Then `c + S x = 0`
 for the conformal Floer section `S` around `w` exactly when `u = w + ξ`, with `ξ` the value of
 `x = (ξ, ξ_s, ξ_t)`, solves the Floer equation almost everywhere in the orthonormal frame, with
 `ρ^(-1/2) ∂s w + ξ_s` and `ρ^(-1/2) ∂t w + ξ_t` in place of `ρ^(-1/2) ∂s u` and
-`ρ^(-1/2) ∂t u`. -/
+`ρ^(-1/2) ∂t u`. Here `∂s w`, `∂t w` are the pointwise derivative `fderiv ℝ w`, and no regularity
+of `w` is assumed: this is a weak solution only when `fderiv ℝ w` is the weak derivative of `w`,
+for instance for `w` continuously differentiable on `U`. -/
 theorem add_floerConformalSection_eq_zero_iff
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
     (hU : ∀ᵐ z ∂μ, z ∈ U)
@@ -293,12 +299,15 @@ theorem add_floerConformalSection_eq_zero_iff
   exact ⟨fun h₀ ↦ by filter_upwards [h, h₀] with z h₁ h₂; rwa [← h₁],
     fun h₀ ↦ by filter_upwards [h, h₀] with z h₁ h₂; rwa [h₁]⟩
 
-/-- **The conformal Floer section is `-ρ^(-1/2) F(w)` exactly at the weak solutions.** Under the
+/-- **The conformal Floer section is `-ρ^(-1/2) F(w)` exactly at the solutions in jet form.** Under
+the
 hypotheses of `TauCeti.SymplecticForm.floerConformalSection_apply_ae`, the conformal Floer section
 around `w` at `x = (ξ, ξ_s, ξ_t)` is almost everywhere `-ρ^(-1/2) F(w)` exactly when `u = w + ξ`,
 with `ξ` read through `e x`, solves the Floer equation almost everywhere in the orthonormal frame,
-`ρ^(-1/2) ∂s w + ξ_s + J(u) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(u) = 0`. No integrability of the
-defect `ρ^(-1/2) F(w)` is assumed. -/
+`ρ^(-1/2) ∂s w + ξ_s + J(u) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(u) = 0`, with `∂s w`, `∂t w` the
+pointwise derivative `fderiv ℝ w`. No integrability of the defect `ρ^(-1/2) F(w)` and no regularity
+of `w` are assumed; as for `TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff`, this is a
+weak solution when `fderiv ℝ w` is the weak derivative of `w`. -/
 theorem floerConformalSection_ae_eq_neg_iff
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
     (hU : ∀ᵐ z ∂μ, z ∈ U)
@@ -323,11 +332,13 @@ theorem floerConformalSection_ae_eq_neg_iff
   simp only [smul_add, map_smul]
   abel
 
-/-- **The zeros of the conformal Floer section plus the defect are the weak solutions, with the
-zeroth-order term in the orthonormal frame.** Under the hypotheses of
+/-- **The zeros of the conformal Floer section plus the defect solve the Floer equation in jet
+form, with the zeroth-order term in the orthonormal frame.** Under the hypotheses of
 `TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff`, with `c ∈ Lᵖ` a class of
 `ρ^(-1/2) F(w)`, `c + S x = 0` exactly when `u = w + ξ` solves
-`ρ^(-1/2) ∂s w + ξ_s + J(u) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(u) = 0` almost everywhere. -/
+`ρ^(-1/2) ∂s w + ξ_s + J(u) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(u) = 0` almost everywhere, with
+`∂s w`, `∂t w` the pointwise derivative `fderiv ℝ w`; this is a weak solution when `fderiv ℝ w` is
+the weak derivative of `w`. -/
 theorem add_floerConformalSection_eq_zero_iff_ae_floerConformal
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
     (hU : ∀ᵐ z ∂μ, z ∈ U)
