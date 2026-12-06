@@ -249,7 +249,8 @@ theorem weightPiece_singleton_one_eq_span :
       apply E.injective
       rw [map_smul]
       rw [by simpa only [Finsupp.coe_basisSingleOne] using
-        SymmetricAlgebra.equivMvPolynomial_ι_apply Finsupp.basisSingleOne 0]
+        SymmetricAlgebra.equivMvPolynomial_ι_apply
+          (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R)) 0]
       simpa only [← MvPolynomial.C_mul_X_pow_eq_monomial, pow_one,
         MvPolynomial.smul_eq_C_mul] using he
     rw [hstate]
