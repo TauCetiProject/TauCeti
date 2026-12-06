@@ -547,6 +547,13 @@ def rightPieceRetraction (x : C) :
 
 variable {M}
 
+-- Private: its statement unfolds the unexposed `moduleCatMulOppositeEquivModCatOp`.
+/-- The inclusion of `M e_x` into `M` takes an element of the piece to its underlying element. -/
+private theorem rightPieceSubtype_apply (x : C)
+    (m : ((moduleCatMulOppositeEquivModCatOp C).functor.obj M).obj.obj (op (op x))) :
+    rightPieceSubtype M x m = Subtype.val m :=
+  Submodule.subtype_apply m
+
 /-- The piece `M e_x` is a subgroup of `M`. -/
 theorem rightPieceSubtype_injective (x : C) : Function.Injective (rightPieceSubtype M x) :=
   Subtype.val_injective
@@ -554,11 +561,14 @@ theorem rightPieceSubtype_injective (x : C) : Function.Injective (rightPieceSubt
 /-- The retraction onto `M e_x` followed by the inclusion is right multiplication by `e_x`. -/
 @[simp]
 theorem rightPieceSubtype_rightPieceRetraction (x : C) (m : M) :
-    rightPieceSubtype M x (rightPieceRetraction M x m) = MulOpposite.op (single x x (𝟙 x)) • m :=
-  (coe_smulTopRetraction_apply (S := ℤ)
-    (M := (ModuleCat.restrictScalars (opRingEquiv C).toRingHom).obj M) _ m).trans
-    ((ModuleCat.restrictScalars.smul_def' _ (single (op x) (op x) (𝟙 (op x))) m).trans
-      (congrArg (· • m) (by simp)))
+    rightPieceSubtype M x (rightPieceRetraction M x m) = MulOpposite.op (single x x (𝟙 x)) • m := by
+  rw [rightPieceSubtype_apply]
+  -- `rightPieceRetraction` is `smulTopRetraction` on `M` with scalars restricted along
+  -- `opRingEquiv C`, whose carrier is definitionally that of `M`.
+  refine (coe_smulTopRetraction_apply (S := ℤ)
+    (M := (ModuleCat.restrictScalars (opRingEquiv C).toRingHom).obj M) _ m).trans ?_
+  rw [ModuleCat.restrictScalars.smul_def']
+  exact congrArg (· • m) (by simp)
 
 /-- Right multiplication by `e_x` fixes the piece `M e_x`. -/
 @[simp]
@@ -568,6 +578,17 @@ theorem rightPieceRetraction_rightPieceSubtype (x : C)
   LinearMap.congr_fun ((isIdempotentElem_single_id (op x)).smulTopRetraction_comp_subtype
     (S := ℤ) (M := (ModuleCat.restrictScalars (opRingEquiv C).toRingHom).obj M)) m
 
+/-- Right multiplication by `e_y` kills the piece `M e_x` for `y ≠ x`. -/
+theorem rightPieceRetraction_rightPieceSubtype_of_ne {x y : C} (h : y ≠ x)
+    (m : ((moduleCatMulOppositeEquivModCatOp C).functor.obj M).obj.obj (op (op x))) :
+    rightPieceRetraction M y (rightPieceSubtype M x m) = 0 := by
+  have hm := rightPieceSubtype_rightPieceRetraction x (rightPieceSubtype M x m)
+  rw [rightPieceRetraction_rightPieceSubtype] at hm
+  apply rightPieceSubtype_injective y
+  rw [rightPieceSubtype_rightPieceRetraction, hm, smul_smul, ← MulOpposite.op_mul,
+    single_mul_single_of_ne h.symm]
+  simp
+
 -- Apply this rule before simplifying the functor in its left-hand side.
 /-- A morphism `f : x ⟶ y` acts on the right `C`-module `x ↦ M e_x` by right multiplication by
 the matrix unit of `f`. -/
@@ -576,11 +597,15 @@ theorem rightPieceSubtype_map {x y : C} (f : x ⟶ y)
     (m : ((moduleCatMulOppositeEquivModCatOp C).functor.obj M).obj.obj (op (op x))) :
     rightPieceSubtype M y
         (((moduleCatMulOppositeEquivModCatOp C).functor.obj M).obj.map f.op.op m) =
-      MulOpposite.op (single x y f) • rightPieceSubtype M x m :=
-  (coe_toModCat_obj_map_apply
-    (M := (ModuleCat.restrictScalars (opRingEquiv C).toRingHom).obj M) f.op.op m).trans
-    ((ModuleCat.restrictScalars.smul_def' _ (single (op y) (op x) f.op)
-        (rightPieceSubtype M x m)).trans (congrArg (· • rightPieceSubtype M x m) (by simp)))
+      MulOpposite.op (single x y f) • rightPieceSubtype M x m := by
+  rw [rightPieceSubtype_apply y]
+  -- The functor restricts scalars along `opRingEquiv C`, which keeps the carrier of `M`, and then
+  -- applies `toModCat Cᵒᵖ` (`moduleCatMulOppositeEquivModCatOp_functor`).
+  refine (coe_toModCat_obj_map_apply
+    (M := (ModuleCat.restrictScalars (opRingEquiv C).toRingHom).obj M) f.op.op m).trans ?_
+  refine (ModuleCat.restrictScalars.smul_def' _ (single (op y) (op x) f.op)
+    (rightPieceSubtype M x m)).trans ?_
+  exact congrArg (· • rightPieceSubtype M x m) (by simp)
 
 -- Apply this rule before simplifying the functor in its left-hand side.
 /-- A morphism of right modules acts on the pieces through its restrictions. -/
@@ -590,9 +615,26 @@ theorem rightPieceSubtype_functor_map_app {M' : ModuleCat.{w} (CategoryAlgebra C
     (m : ((moduleCatMulOppositeEquivModCatOp C).functor.obj M).obj.obj (op (op x))) :
     rightPieceSubtype M' x
         (((moduleCatMulOppositeEquivModCatOp C).functor.map φ).hom.app (op (op x)) m) =
-      φ (rightPieceSubtype M x m) :=
-  coe_toModCat_map_app_apply ((ModuleCat.restrictScalars (opRingEquiv C).toRingHom).map φ)
+      φ (rightPieceSubtype M x m) := by
+  rw [rightPieceSubtype_apply, rightPieceSubtype_apply]
+  -- The functor sends `φ` to `toModCat Cᵒᵖ` of its restriction of scalars, which acts on elements
+  -- as `φ` does (`moduleCatMulOppositeEquivModCatOp_functor`).
+  exact coe_toModCat_map_app_apply ((ModuleCat.restrictScalars (opRingEquiv C).toRingHom).map φ)
     (op (op x)) m
+
+/-- Right multiplication by the matrix unit of `f : y ⟶ z` sends `M` into the piece `M e_z`. -/
+theorem rightPieceRetraction_op_single_smul {y z : C} (f : y ⟶ z) (m : M) :
+    rightPieceRetraction M z (MulOpposite.op (single y z f) • m) =
+      ((moduleCatMulOppositeEquivModCatOp C).functor.obj M).obj.map f.op.op
+        (rightPieceRetraction M y m) :=
+  rightPieceSubtype_injective z (by
+    simp [rightPieceSubtype_map, smul_smul, ← MulOpposite.op_mul, single_mul_single_same])
+
+/-- Right multiplication by the matrix unit of `f : y ⟶ z` kills the piece `M e_x` for `z ≠ x`. -/
+theorem rightPieceRetraction_op_single_smul_of_ne {x y z : C} (h : z ≠ x) (f : y ⟶ z) (m : M) :
+    rightPieceRetraction M x (MulOpposite.op (single y z f) • m) = 0 :=
+  rightPieceSubtype_injective x (by
+    simp [smul_smul, ← MulOpposite.op_mul, single_mul_single_of_ne h])
 
 end RightPieces
 

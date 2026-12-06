@@ -87,8 +87,10 @@ private theorem leftVal_injective (x : C) :
 /-- A morphism `f : x ⟶ y` acts on the left `C`-module `x ↦ e_x N` by left multiplication by
 the matrix unit of `f`. -/
 private theorem leftVal_map {x y : C} (f : x ⟶ y) (n : (leftFunctor N).obj.obj (op y)) :
-    leftVal x ((leftFunctor N).obj.map f.op n) = single x y f • leftVal y n :=
-  coe_toModCat_obj_map_apply f.op n
+    leftVal x ((leftFunctor N).obj.map f.op n) = single x y f • leftVal y n := by
+  rw [leftVal_apply, leftVal_apply]
+  -- `leftFunctor N` is definitionally `(toModCat C).obj N` (`moduleCatEquivModCat_functor`).
+  exact coe_toModCat_obj_map_apply f.op n
 
 private theorem leftCorner_leftVal (x : C) (n : (leftFunctor N).obj.obj (op x)) :
     leftCorner x (leftVal x n) = n :=
@@ -98,20 +100,6 @@ private theorem leftCorner_leftVal_of_ne {x y : C} (h : y ≠ x)
     (n : (leftFunctor N).obj.obj (op x)) : leftCorner y (leftVal x n) = 0 :=
   leftVal_injective y ((leftVal_leftCorner y _).trans
     (smul_eq_zero_of_ne_of_mem_smul_top orthogonalIdempotents_single_id h n.property))
-
-/-- Right multiplication by the matrix unit of `f : y ⟶ z` sends `M` into the piece `M e_z`. -/
-private theorem rightPieceRetraction_op_single_smul {y z : C} (f : y ⟶ z) (m : M) :
-    rightPieceRetraction M z (MulOpposite.op (single y z f) • m) =
-      (rightFunctor M).obj.map f.op.op (rightPieceRetraction M y m) :=
-  rightPieceSubtype_injective z (by
-    simp [rightPieceSubtype_map, rightPieceSubtype_rightPieceRetraction, smul_smul,
-      ← MulOpposite.op_mul, single_mul_single_same])
-
-private theorem rightPieceRetraction_op_single_smul_of_ne {x y z : C} (h : z ≠ x) (f : y ⟶ z)
-    (m : M) : rightPieceRetraction M x (MulOpposite.op (single y z f) • m) = 0 :=
-  rightPieceSubtype_injective x (by
-    simp [rightPieceSubtype_rightPieceRetraction, smul_smul, ← MulOpposite.op_mul,
-      single_mul_single_of_ne h])
 
 private theorem map_leftCorner {y z : C} (f : y ⟶ z) (n : N) :
     (leftFunctor N).obj.map f.op (leftCorner z n) = leftCorner y (single y z f • n) :=
@@ -226,7 +214,7 @@ def tensorObjCategoryAlgebraIso :
                 balance, smul_smul, (isIdempotentElem_single_id x).eq]
         _ = _ := by
           rw [← BalancedTensorProduct.tmul_sum, sum_smul_eq_self_of_sum_eq_one one_eq_sum.symm]
-    exact (congrFun (AddMonoidHom.coe_toIntLinearMap _) _).trans h
+    exact h
 
 -- Apply the pure-tensor rules before simplifying the functors in their left-hand sides.
 /-- The comparison sends the class of a pure tensor at `x` to the balanced pure tensor. -/
@@ -264,10 +252,13 @@ theorem tensorObjCategoryAlgebraIso_naturality {M' : ModuleCat.{w} (CategoryAlge
   simp only [CategoryTheory.comp_apply, ModCat.tensor_map_app_tmul, ModCat.tensor_obj_map_tmul]
   rw [tensorObjCategoryAlgebraIso_hom_tmul, tensorObjCategoryAlgebraIso_hom_tmul,
     AddCommGrpCat.ofHom_apply, LinearMap.toAddMonoidHom_coe]
-  -- On the pieces, `f` and `g` act through their restrictions.
-  refine (congrArg₂ (tmul ℤ (CategoryAlgebra C) (M := M') (N := N'))
-    (rightPieceSubtype_functor_map_app f x m) (coe_toModCat_map_app_apply g (op x) n)).trans ?_
+  -- On the pieces, `f` and `g` act through their restrictions; `(moduleCatEquivModCat C).functor`
+  -- is definitionally `toModCat C` (`moduleCatEquivModCat_functor`). Neither `rw` nor `simp` with
+  -- `BalancedTensorProduct.map_tmul` matches this goal up to instances, so it is applied as a term.
+  rw [rightPieceSubtype_functor_map_app]
+  refine (congrArg (tmul ℤ (CategoryAlgebra C) (f (rightPieceSubtype M x m)))
+    (coe_toModCat_map_app_apply g (op x) n)).trans ?_
   exact (BalancedTensorProduct.map_tmul (A := CategoryAlgebra C) (f.hom.restrictScalars ℤ)
-    (g.hom.restrictScalars ℤ) _ _ (rightPieceSubtype M x m) n.val).symm
+    (g.hom.restrictScalars ℤ) _ _ _ _).symm
 
 end ModuleCat
