@@ -18,7 +18,7 @@ repeated factors. These function-level statements complement Mathlib's multiset 
 formulas and support differentiation automation for finite products in normed commutative
 algebras. Pointwise, within-set and on-set forms provide the same automation for
 local differentiability goals. The elementary symmetric functions of a multiset of differentiable
-functions, again with repetitions, are differentiable as well
+functions, again with repetitions, are differentiable as well, in the same four forms
 (`DifferentiableAt.fun_multisetEsymm`).
 -/
 
@@ -89,16 +89,41 @@ theorem Differentiable.multisetProd (hf : ∀ i ∈ m, Differentiable 𝕜 (f i)
     Differentiable 𝕜 (m.map f).prod :=
   fun x ↦ DifferentiableAt.multisetProd (fun i hi ↦ hf i hi x)
 
-/-- The elementary symmetric functions of a multiset of functions differentiable at a point are
-differentiable there, allowing repetitions. -/
-theorem DifferentiableAt.fun_multisetEsymm (hf : ∀ i ∈ m, DifferentiableAt 𝕜 (f i) x) (k : ℕ) :
-    DifferentiableAt 𝕜 (fun y ↦ (m.map fun i ↦ f i y).esymm k) x := by
+/-- The elementary symmetric functions of a multiset of functions differentiable within a set at a
+point are differentiable there, allowing repetitions. -/
+@[fun_prop]
+theorem DifferentiableWithinAt.fun_multisetEsymm
+    (hf : ∀ i ∈ m, DifferentiableWithinAt 𝕜 (f i) s x) (k : ℕ) :
+    DifferentiableWithinAt 𝕜 (fun y ↦ (m.map fun i ↦ f i y).esymm k) s x := by
   induction m using Multiset.induction_on generalizing k with
-  | empty => cases k <;> simp
+  | empty => cases k <;> simp [differentiableWithinAt_const]
   | cons i₁ t ih =>
-    have ht : ∀ i ∈ t, DifferentiableAt 𝕜 (f i) x := fun i hi ↦ hf i (Multiset.mem_cons_of_mem hi)
+    have ht : ∀ i ∈ t, DifferentiableWithinAt 𝕜 (f i) s x :=
+      fun i hi ↦ hf i (Multiset.mem_cons_of_mem hi)
     cases k with
-    | zero => simp
+    | zero => simp [differentiableWithinAt_const]
     | succ k =>
       simp only [Multiset.map_cons, Multiset.esymm_cons]
       exact (ih ht (k + 1)).add ((hf i₁ (Multiset.mem_cons_self _ _)).mul (ih ht k))
+
+/-- The elementary symmetric functions of a multiset of functions differentiable at a point are
+differentiable there, allowing repetitions. -/
+@[fun_prop]
+theorem DifferentiableAt.fun_multisetEsymm (hf : ∀ i ∈ m, DifferentiableAt 𝕜 (f i) x) (k : ℕ) :
+    DifferentiableAt 𝕜 (fun y ↦ (m.map fun i ↦ f i y).esymm k) x :=
+  differentiableWithinAt_univ.1 <|
+    DifferentiableWithinAt.fun_multisetEsymm (fun i hi ↦ (hf i hi).differentiableWithinAt) k
+
+/-- The elementary symmetric functions of a multiset of functions differentiable on a set are
+differentiable on that set, allowing repetitions. -/
+@[fun_prop]
+theorem DifferentiableOn.fun_multisetEsymm (hf : ∀ i ∈ m, DifferentiableOn 𝕜 (f i) s) (k : ℕ) :
+    DifferentiableOn 𝕜 (fun y ↦ (m.map fun i ↦ f i y).esymm k) s :=
+  fun x hx ↦ DifferentiableWithinAt.fun_multisetEsymm (fun i hi ↦ hf i hi x hx) k
+
+/-- The elementary symmetric functions of a multiset of differentiable functions are
+differentiable, allowing repetitions. -/
+@[fun_prop]
+theorem Differentiable.fun_multisetEsymm (hf : ∀ i ∈ m, Differentiable 𝕜 (f i)) (k : ℕ) :
+    Differentiable 𝕜 (fun y ↦ (m.map fun i ↦ f i y).esymm k) :=
+  fun x ↦ DifferentiableAt.fun_multisetEsymm (fun i hi ↦ hf i hi x) k

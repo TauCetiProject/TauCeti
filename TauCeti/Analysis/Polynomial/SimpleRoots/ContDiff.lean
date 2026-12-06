@@ -88,7 +88,8 @@ theorem exists_contDiffAt_isRoot_iff [CompleteSpace 𝕜] [CompleteSpace E] (hn 
   refine ⟨hGc.implicitFunction hn hinv, hGc.implicitFunction_apply_self hn hinv,
     hGc.contDiffAt_implicitFunction hn hinv, ?_⟩
   filter_upwards [hGc.eventually_apply_eq_iff_implicitFunction hn hinv] with p hp
-  rw [IsRoot.def, ← hp, show G (x₀, z₀) = 0 from hz₀]
+  rw [IsRoot.def, ← hp]
+  simp only [G, hz₀.eq_zero]
 
 /-- **A continuous simple root of a `Cⁿ` family of polynomials is `Cⁿ`.** Let `F` be a family of
 polynomials over `𝕜` with coefficients `Cⁿ` at `x₀` over `𝕂`, `n ≠ 0`, and degree at most `d` near

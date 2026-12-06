@@ -26,8 +26,6 @@ families with repeated indices.
 * `Multiset.eq_zero_of_forall_sum_map_esymm_map_erase_smul_eq_zero`: if `a` is injective on `s`,
   the triangular system `∑_{i ∈ s} e_j(a(s ∖ i)) f(i) = 0`, `0 ≤ j < card s`, has only the zero
   solution in a vector space over a field of characteristic zero, repeated indices included.
-* `Multiset.map_erase_cons_of_mem`: the reindexing `(i₁ :: t) ∖ i = i₁ :: (t ∖ i)` for `i ∈ t`,
-  used in inductions over `s`.
 -/
 
 public section
@@ -37,11 +35,6 @@ namespace Multiset
 open Polynomial
 
 variable {ι : Type*} [DecidableEq ι]
-
-/-- Erasing an element `i` of `t` from `i₁ ::ₘ t` keeps `i₁`, also after mapping by `a`. -/
-theorem map_erase_cons_of_mem {β : Type*} (a : ι → β) (i₁ : ι) {i : ι} {t : Multiset ι}
-    (hi : i ∈ t) : ((i₁ ::ₘ t).erase i).map a = a i₁ ::ₘ (t.erase i).map a := by
-  rw [erase_cons_tail_of_mem hi, map_cons]
 
 /-- **Euler's identity for indexed values.** For a multiset `s` of indices and values `a : ι → R`,
 `∑_{i ∈ s} a(i) e_k(a(s ∖ i)) = (k + 1) e_{k+1}(a(s))`. Indices are counted with multiplicity, and
@@ -54,7 +47,7 @@ theorem sum_map_mul_esymm_map_erase {R : Type*} [CommSemiring R] (s : Multiset �
   | cons i₁ t ih =>
     have h (k : ℕ) : (t.map fun i ↦ a i * (((i₁ ::ₘ t).erase i).map a).esymm k) =
         t.map fun i ↦ a i * (a i₁ ::ₘ (t.erase i).map a).esymm k :=
-      map_congr rfl fun i hi ↦ by rw [map_erase_cons_of_mem a i₁ hi]
+      map_congr rfl fun i hi ↦ by rw [erase_cons_tail_of_mem hi, map_cons]
     rw [map_cons, sum_cons, erase_cons_head, h, map_cons]
     cases k with
     | zero =>

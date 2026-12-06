@@ -97,7 +97,8 @@ theorem conjWirtingerDeriv_esymm_map [DecidableEq ι] (s : Multiset ι) {v : ι 
     have herase : (t.map fun i ↦ (((i₁ ::ₘ t).erase i).map fun u ↦ v u x).esymm k •
         conjWirtingerDeriv (v i) x) = t.map fun i ↦
           (v i₁ x ::ₘ (t.erase i).map fun u ↦ v u x).esymm k • conjWirtingerDeriv (v i) x :=
-      Multiset.map_congr rfl fun i hi ↦ by rw [Multiset.map_erase_cons_of_mem _ i₁ hi]
+      Multiset.map_congr rfl fun i hi ↦ by
+        rw [Multiset.erase_cons_tail_of_mem hi, Multiset.map_cons]
     have hsmul (c : ℂ) (g : ι → V →L⋆[ℂ] ℂ) : (t.map fun i ↦ c • g i).sum = c • (t.map g).sum := by
       simp only [Multiset.smul_sum, Multiset.map_map, Function.comp_def]
     have hadd : conjWirtingerDeriv (fun y ↦ (t.map fun i ↦ v i y).esymm (k + 1) +
