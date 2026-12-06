@@ -307,6 +307,9 @@ theorem lintegral_eq_setLIntegral_comp_proj (H : UnitAddTorus d → ℝ≥0∞) 
   have h := setLIntegral_cube_comp_proj_add H 0
   simp only [add_zero] at h
   rw [Measure.restrict_congr_set hae, h, volume_eq_pi_haarAddCircle]
+  -- `setLIntegral_cube_comp_proj_add` is stated for the section-local instance
+  -- `instMeasureSpaceUnitAddCircle`, Mathlib's file-local normalization `volume = haarAddCircle`
+  -- on `UnitAddCircle`, whose product measure is by definition the measure above.
   rfl
 
 end Unfolding
