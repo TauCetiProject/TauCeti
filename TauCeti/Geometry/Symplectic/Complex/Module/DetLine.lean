@@ -209,8 +209,7 @@ complex structures `J` and `J'`, and let `g : V → K` be conditions with values
 finite-dimensional complex vector space, turning `J` into multiplication by `i`. If the augmented
 map `F.prod g` is bijective, the identification `det F ≃ det K`
 (`LinearMap.detLineEquivOfBijectiveProd`) sends complex positive elements of the determinant line
-of `F` to complex positive elements of `det K`. This is the almost complex counterpart of
-`LinearMap.IsComplexPositiveDetLine.isComplexPositive_detLineEquivOfBijectiveProd`. -/
+of `F` to complex positive elements of `det K`. -/
 theorem IsComplexLinearMap.IsComplexPositiveDetLine.isComplexPositive_detLineEquivOfBijectiveProd
     [FiniteDimensional ℝ K] {hF : IsComplexLinearMap J J' F} {g : V →ₗ[ℝ] K}
     (hg : ∀ v, g (J v) = I • g v) (h : Function.Bijective (F.prod g)) {z : F.detLine}

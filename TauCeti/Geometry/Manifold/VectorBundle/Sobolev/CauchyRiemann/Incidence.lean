@@ -82,8 +82,9 @@ theory of operators extended by finitely many constraints
   (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator`). On a line
   bundle of degree `d`, with index at least `2 (d + 1)`, this applies at every `d + 1` distinct
   points (`TauCeti.IsRealCauchyRiemannOperator.`
-  `incidenceSign_of_isComplexLinearOperator_of_le_index`): a line in the complex projective plane,
-  whose normal bundle has degree `1`, is counted through two points with sign `1`.
+  `incidenceSign_of_isComplexLinearOperator_of_le_index`). Once the normal operator of a line in
+  the complex projective plane is identified with such an operator on its normal bundle, of degree
+  `1`, this is the sign `1` with which the line through two points is to be counted.
 
 ## Main definitions
 
@@ -472,6 +473,27 @@ theorem incidenceSign_of_not_bijective (hp : 1 < p) (hp_top : p ≠ ⊤)
     hD.incidenceSign A hDs hp hp_top hc x = 0 := by
   rw [incidenceSign_def, dite_eq_right h]
 
+/-- At points where the incidence operator is bijective, the incidence sign is `1` or `-1`
+according to whether the chosen vector of the canonical orientation is sent to a complex positive
+element. -/
+theorem incidenceSign_of_bijective (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
+    {x : ι → M} (h : Bijective (sobolevLIncidence A hD hDs hc x)) :
+    hD.incidenceSign A hDs hp hp_top hc x =
+      open Classical in
+      if IsComplexPositive (sobolevLDetLineEquivPi A hD hDs hc x h
+        (hD.canonicalDetLineOrientation A hDs hp hp_top).someVector) then 1 else -1 := by
+  rw [incidenceSign_def, dite_eq_left h]
+
+/-- At points where the incidence operator is bijective, the incidence sign is `1` or `-1`. -/
+theorem incidenceSign_eq_one_or_eq_neg_one (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
+    {x : ι → M} (h : Bijective (sobolevLIncidence A hD hDs hc x)) :
+    hD.incidenceSign A hDs hp hp_top hc x = 1 ∨ hD.incidenceSign A hDs hp hp_top hc x = -1 := by
+  rw [hD.incidenceSign_of_bijective A hDs hp hp_top hc h]
+  split_ifs
+  exacts [Or.inl rfl, Or.inr rfl]
+
 /-- **The incidence sign is read off any vector of the canonical orientation.** Let the incidence
 operator be bijective and let `z` be a nonzero element of `det D_p` in the canonical orientation.
 Then the incidence sign is `1` exactly when the incidence orientation map sends `z` to a complex
@@ -487,9 +509,11 @@ theorem incidenceSign_eq_one_iff (hp : 1 < p) (hp_top : p ≠ ⊤)
   let : AddCommGroup (hD.sobolevL A hDs volume p :
       SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0).detLine :=
     TensorProduct.addCommGroup
-  -- The chosen vector of the canonical orientation is a positive multiple of `z`.
+  -- The chosen vector of the canonical orientation is a positive multiple of `z`. The orientation
+  -- is a ray for the additive group structure of the tensor product, which instance search reaches
+  -- only through nested unification (as for `LinearMap.instNegRayDetLine`), so it is named above.
   obtain ⟨r, hr, hrz⟩ := Module.Ray.exists_pos_someVector_eq_smul (R := ℝ) hz hzo
-  rw [incidenceSign_def, dite_eq_left h, hrz, LinearEquiv.map_smul]
+  rw [hD.incidenceSign_of_bijective A hDs hp hp_top hc h, hrz, LinearEquiv.map_smul]
   generalize sobolevLDetLineEquivPi A hD hDs hc x h z = y
   by_cases hpos : IsComplexPositive y
   · rw [ite_eq_left (hpos.smul hr)]
@@ -515,23 +539,12 @@ theorem incidenceSign_eq_neg_one_iff (hp : 1 < p) (hp_top : p ≠ ⊤)
   have hone := hD.incidenceSign_eq_one_iff A hDs hp hp_top hc h hz hzo
   have hne : sobolevLDetLineEquivPi A hD hDs hc x h z ≠ 0 :=
     (LinearEquiv.map_ne_zero_iff _).2 hz
-  -- The sign is `1` or `-1` at a bijective incidence operator.
-  have hs : hD.incidenceSign A hDs hp hp_top hc x = 1 ∨
-      hD.incidenceSign A hDs hp hp_top hc x = -1 := by
-    rw [incidenceSign_def, dite_eq_left h]
-    by_cases hc' : IsComplexPositive (sobolevLDetLineEquivPi A hD hDs hc x h
-      (hD.canonicalDetLineOrientation A hDs hp hp_top).someVector)
-    · exact Or.inl (ite_eq_left hc')
-    · exact Or.inr (ite_eq_right hc')
   generalize sobolevLDetLineEquivPi A hD hDs hc x h z = y at hone hne
-  generalize hD.incidenceSign A hDs hp hp_top hc x = σ at hone hs
-  rcases isComplexPositive_or_isComplexPositive_neg hne with hpos | hneg
-  · have h1 := hone.2 hpos
-    subst h1
-    exact iff_of_false (by decide) hpos.not_neg
-  · rcases hs with rfl | rfl
-    · exact absurd (hone.1 rfl) fun h' ↦ h'.not_neg hneg
-    · exact iff_of_true rfl hneg
+  rcases hD.incidenceSign_eq_one_or_eq_neg_one A hDs hp hp_top hc h with hs | hs <;>
+    rw [hs] at hone ⊢
+  · exact iff_of_false (by decide) (hone.1 rfl).not_neg
+  · refine iff_of_true rfl ((isComplexPositive_or_isComplexPositive_neg hne).resolve_left ?_)
+    exact fun hpos ↦ absurd (hone.2 hpos) (by decide)
 
 /-- **The incidence sign vanishes exactly at degenerate points**: it is `0` if and only if the
 incidence operator is not bijective. -/
@@ -540,11 +553,8 @@ theorem incidenceSign_eq_zero_iff (hp : 1 < p) (hp_top : p ≠ ⊤)
     {x : ι → M} :
     hD.incidenceSign A hDs hp hp_top hc x = 0 ↔ ¬ Bijective (sobolevLIncidence A hD hDs hc x) := by
   refine ⟨fun hs h ↦ ?_, hD.incidenceSign_of_not_bijective A hDs hp hp_top hc⟩
-  rw [incidenceSign_def, dite_eq_left h] at hs
-  generalize IsComplexPositive (sobolevLDetLineEquivPi A hD hDs hc x h _) = P at hs
-  by_cases hP : P
-  · exact absurd ((ite_eq_left hP).symm.trans hs) (by decide)
-  · exact absurd ((ite_eq_right hP).symm.trans hs) (by decide)
+  rcases hD.incidenceSign_eq_one_or_eq_neg_one A hDs hp hp_top hc h with h' | h' <;>
+    exact absurd (h'.symm.trans hs) (by decide)
 
 /-- **The incidence sign does not depend on the labelling of the points.** -/
 @[simp]
@@ -554,7 +564,8 @@ theorem incidenceSign_comp_equiv (hp : 1 < p) (hp_top : p ≠ ⊤)
     hD.incidenceSign A hDs hp hp_top hc (x ∘ σ) = hD.incidenceSign A hDs hp hp_top hc x := by
   by_cases h : Bijective (sobolevLIncidence A hD hDs hc x)
   · have h' := (hD.bijective_sobolevLIncidence_comp_equiv_iff A hDs hc x σ).2 h
-    rw [incidenceSign_def, incidenceSign_def, dite_eq_left h, dite_eq_left h',
+    rw [hD.incidenceSign_of_bijective A hDs hp hp_top hc h,
+      hD.incidenceSign_of_bijective A hDs hp hp_top hc h',
       isComplexPositive_sobolevLDetLineEquivPi_comp_equiv_iff A hD hDs hc x σ h h']
   · rw [hD.incidenceSign_of_not_bijective A hDs hp hp_top hc h,
       hD.incidenceSign_of_not_bijective A hDs hp hp_top hc
@@ -667,9 +678,10 @@ include hd in
 /-- **The incidence sign of a complex-linear operator on a line bundle.** On a compact connected
 Riemann surface, let `D` be a smooth real Cauchy–Riemann operator on a complex line bundle `L` of
 degree `d = c₁(L)[M]`, commuting with multiplication by `i`, whose realization has index at least
-`2 (d + 1)`. Then at `d + 1` distinct points the incidence sign is `1`. For the normal operator of a
-line in the complex projective plane, of degree `1`, this is the sign `1` of the line through two
-points. -/
+`2 (d + 1)`. Then at `d + 1` distinct points the incidence sign is `1`. The intended application is
+a line in the complex projective plane through two points: once its normal operator is identified
+with a complex-linear operator of this form on its normal bundle, of degree `1`, with index at
+least `4`, this gives the line the sign `1`. -/
 theorem incidenceSign_of_isComplexLinearOperator_of_le_index (hDc : IsComplexLinearOperator ℂ D)
     (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
