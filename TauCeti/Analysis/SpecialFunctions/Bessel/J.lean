@@ -28,7 +28,9 @@ This file develops the power series, full-period circle integrals and polar plan
   specializing to natural orders (`Complex.hasSum_besselJ_natCast`) and to order zero
   (`Complex.hasSum_besselJ_zero_left`). Splitting off the power `zᵛ` leaves the entire function
   `E_ν(y) = 2⁻ᵛ ₀𝐅₁(; ν + 1; -y/4)` (`Complex.besselJEntire`, with its power series
-  `Complex.hasSum_besselJEntire` and `Complex.differentiable_besselJEntire`), and
+  `Complex.hasSum_besselJEntire` and `Complex.differentiable_besselJEntire`), with derivative
+  `E_ν' = -E_{ν+1}/2` (`Complex.hasDerivAt_besselJEntire`) and the recurrence
+  `E_ν(y) = 2 (ν + 1) E_{ν+1}(y) - y E_{ν+2}(y)` (`Complex.besselJEntire_eq_mul_sub_mul`), and
   `J_ν(z) = zᵛ E_ν(z²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`).
 * Circle integrals: the full-period Hansen–Bessel representation
   `∫_{-π}^{π} e^{i z cos θ} e^{i n θ} dθ = 2 π i^n J_n(z)` for every `z ∈ ℂ` and `n ∈ ℤ`
@@ -51,6 +53,7 @@ This file develops the power series, full-period circle integrals and polar plan
 
 * `Complex.hasSum_besselJ`, `Complex.hasSum_besselJ_natCast`, `Complex.hasSum_besselJ_zero_left`
 * `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.differentiable_besselJEntire`,
+  `Complex.hasDerivAt_besselJEntire`, `Complex.besselJEntire_eq_mul_sub_mul`,
   `Complex.besselJ_eq_cpow_mul_besselJEntire`
 * `Complex.integral_exp_I_mul_cos_mul_exp`, `Complex.integral_zero_two_pi_exp_I_mul_cos_mul_exp`,
   `Complex.integral_exp_mul_sub_mul_sin_mul_I`
