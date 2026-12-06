@@ -163,6 +163,23 @@ theorem iterate_frobenius_iterate_verschiebung {p : ℕ} [Fact p.Prime] {R : Typ
       frobenius_verschiebung, map_pow, map_natCast]
     ring
 
+/-- Powers of a Verschiebung image satisfy `V(y)^(n + 1) = p^n * V(y^(n + 1))`. -/
+theorem verschiebung_pow_succ {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
+    (y : WittVector p R) (n : ℕ) :
+    verschiebung y ^ (n + 1) = (p : WittVector p R) ^ n * verschiebung (y ^ (n + 1)) := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, ih, mul_assoc]
+    have hmul : verschiebung (y ^ (k + 1)) * verschiebung y =
+        (p : WittVector p R) * verschiebung (y ^ (k + 2)) := by
+      have harg :
+          y ^ (k + 1) * (y * (p : WittVector p R)) = (p : WittVector p R) * y ^ (k + 2) := by
+        ring
+      rw [← verschiebung_mul_frobenius, frobenius_verschiebung, harg, ← nsmul_eq_mul, map_nsmul,
+        nsmul_eq_mul]
+    rw [hmul]; ring
+
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [CharP R p]
 
 /-- In characteristic `p`, the Witt-vector Frobenius sends a Teichmüller representative `[r]` to
