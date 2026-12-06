@@ -22,7 +22,8 @@ excludes them.
 The count `TauCeti.PointMeasure.count ξ A : ℕ∞` of a point measure on a set is its mass read as
 an extended natural number, infinite counts included; cast back to `ℝ≥0∞` it is the mass
 (`TauCeti.PointMeasure.coe_count`). Falling factorials of counts on disjoint windows count
-ordered tuples of distinct points; their products are the factorial count moments
+ordered tuples of points without repetition, a point of mass `m` counting as `m` separate
+points; their products are the factorial count moments
 (`TauCeti.PointMeasure.factorialCountMoment`). On a nonempty standard Borel space with a
 σ-compact topology, every point measure is the sum `∑_{n < κ} δ_{x n}` of the Dirac measures at
 the first `κ` terms of a sequence (`TauCeti.PointMeasure.exists_eq_sum_dirac`).
@@ -354,10 +355,11 @@ theorem measurable_iff_count {Ω : Type*} [MeasurableSpace Ω] {N : Ω → Point
 
 /-- The factorial count moment `∏ⱼ ξ(Bⱼ)^{(nⱼ)}` of an assignment `c` of the indices `i : ι` to
 the windows `B j`, where `nⱼ` is the number of indices assigned to `B j` and `a^{(k)}` is the
-falling factorial `a (a - 1) ⋯ (a - k + 1)`. For disjoint windows it is the number of ordered
-tuples of distinct points of `ξ` whose `i`th point lies in `B (c i)`. A window with infinitely
-many points contributes the junk value `0`; on relatively compact windows every count is finite
-(`TauCeti.PointMeasure.count_lt_top`). -/
+falling factorial `a (a - 1) ⋯ (a - k + 1)`. For disjoint windows it counts the ordered tuples
+of points of `ξ` whose `i`th point lies in `B (c i)`, where a point of mass `m` is counted as `m`
+separate points and no separate point is used twice; for simple `ξ` these are the tuples of
+distinct points. A window with infinitely many points contributes the junk value `0`; on
+relatively compact windows every count is finite (`TauCeti.PointMeasure.count_lt_top`). -/
 def factorialCountMoment (ξ : PointMeasure S) {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq κ] (B : κ → Set S) (c : ι → κ) : ℝ≥0∞ :=
   ∏ j, ((ξ.count (B j)).toNat.descFactorial #{i | c i = j} : ℝ≥0∞)
@@ -400,8 +402,9 @@ theorem factorialCountMoment_of_unique [Unique ι] (ξ : PointMeasure S) (B : κ
         hj (hi ▸ congrArg c (Unique.eq_default i))
     rw [this, Nat.descFactorial_zero, Nat.cast_one]
 
-/-- The factorial count moment vanishes when the disjoint windows together hold fewer points than
-there are indices: there are then no tuples of distinct points to count. -/
+/-- The factorial count moment vanishes when the disjoint windows together hold fewer points,
+counted with multiplicity, than there are indices: some window `B j` then holds fewer points than
+the indices assigned to it, and its falling factorial is `0`. -/
 theorem factorialCountMoment_eq_zero_of_count_iUnion_lt (ξ : PointMeasure S) {B : κ → Set S}
     (hd : Pairwise (Function.onFun Disjoint B)) (hB : ∀ j, MeasurableSet (B j)) (c : ι → κ)
     (h : ξ.count (⋃ j, B j) < Fintype.card ι) : ξ.factorialCountMoment B c = 0 := by
