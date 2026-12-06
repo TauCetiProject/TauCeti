@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.NumberTheory.Chebyshev
@@ -12,7 +13,8 @@ public import Mathlib.NumberTheory.Chebyshev
 /-!
 # Power tails over primes
 
-Chebyshev's bound gives `π(x) ≪ x / log x` for every `x ≥ 2`, and
+Chebyshev's bound gives `π(x) ≪ x / log x` for every `x ≥ 2`, hence `π(n) = o(n)`
+(`Nat.primeCounting_isLittleO_id`), and
 `∑_{p ≥ a} p⁻ˢ ≪ₛ a^(1-s) / log a` for `s > 1` and `a > 1`.
 The finite-set estimate includes a prime at the lower endpoint, so it also bounds
 prime sums over arbitrary bounded intervals. Summability is established before bounding
@@ -51,6 +53,32 @@ theorem primeCounting_floor_le {x : ℝ} (hx : 1 < x) :
       apply (le_div_iff₀ hl).2
       field_simp
       nlinarith
+
+end TauCeti
+
+namespace Nat
+
+/-- The prime counting function is sublinear: `π(n) = o(n)` as `n → ∞`. -/
+theorem primeCounting_isLittleO_id :
+    (fun n : ℕ ↦ (Nat.primeCounting n : ℝ)) =o[Filter.atTop] fun n : ℕ ↦ (n : ℝ) := by
+  rw [Asymptotics.isLittleO_iff]
+  intro c hc
+  have hlim : Filter.Tendsto (fun n : ℕ ↦ (2 * Real.log 4 + 2) / Real.log n)
+      Filter.atTop (nhds 0) :=
+    tendsto_const_nhds.div_atTop (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
+  filter_upwards [Filter.eventually_ge_atTop 2, hlim.eventually (gt_mem_nhds hc)] with n hn hlt
+  have hn1 : (1 : ℝ) < n := by exact_mod_cast hn
+  have hpi := TauCeti.primeCounting_floor_le hn1
+  rw [Nat.floor_natCast] at hpi
+  rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (Nat.cast_nonneg _)]
+  calc
+    (Nat.primeCounting n : ℝ) ≤ (2 * Real.log 4 + 2) * n / Real.log n := hpi
+    _ = ((2 * Real.log 4 + 2) / Real.log n) * n := by ring
+    _ ≤ c * n := mul_le_mul_of_nonneg_right hlt.le (Nat.cast_nonneg n)
+
+end Nat
+
+namespace TauCeti
 
 -- Pointwise domination of the truncated prime kernel before integration.
 private theorem sum_prime_power_kernel_le {P : Finset ℕ} {s t : ℝ}

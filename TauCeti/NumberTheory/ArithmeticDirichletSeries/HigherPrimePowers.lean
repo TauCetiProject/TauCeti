@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.VonMangoldt
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.NumberTheory.NumberField.Ideal.LogNorm
 
 /-!
@@ -319,16 +320,8 @@ theorem higherPrimePowerTheta_isBigO (K : Type*) [Field K] [NumberField K] :
 prime-number-theorem transfer of Layer 10.2. -/
 theorem isLittleO_sqrt_mul_log_sq :
     (fun x : ℝ ↦ Real.sqrt x * Real.log x ^ 2) =o[atTop] fun x : ℝ ↦ x := by
-  have h1 : (fun x : ℝ ↦ Real.log x ^ 2) =o[atTop] fun x : ℝ ↦ Real.sqrt x := by
-    refine (isLittleO_log_rpow_rpow_atTop 2 (by norm_num : (0:ℝ) < 1 / 2)).congr' ?_ ?_
-    · filter_upwards with x
-      rw [show ((2 : ℝ)) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
-    · filter_upwards with x
-      rw [Real.sqrt_eq_rpow]
-  refine ((Asymptotics.isBigO_refl (fun x : ℝ ↦ Real.sqrt x) atTop).mul_isLittleO h1).congr'
-    EventuallyEq.rfl ?_
-  filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
-  exact Real.mul_self_sqrt hx
+  simpa [Real.sqrt_eq_rpow] using
+    TauCeti.Real.isLittleO_rpow_mul_log_pow_rpow_atTop (show (1 / 2 : ℝ) < 1 by norm_num) 2
 
 /-- The higher-prime-power sum is `o(x)`. -/
 theorem higherPrimePowerTheta_isLittleO (K : Type*) [Field K] [NumberField K] :

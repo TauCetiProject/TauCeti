@@ -66,6 +66,8 @@ of a function of `max(a₁, a₂)` is a sum over the primes `a ≤ n`, each coun
 * `Nat.nth_prime_mod_two_eq_one`: the primes at positive indices are odd.
 * `Nat.card_filter_Icc_prime`: the number of primes in `[l, u]` is `π(u) - π'(l)`.
 * `Nat.card_primesLE_subtype`: the primes `p ≤ n`, as elements of `Nat.Primes`, number `π n`.
+* `Nat.card_le_primeCounting_of_subset_primesLE`: a subset of `Nat.primesLE n` has cardinality at
+  most `π n`.
 * `Nat.cast_primeCounting_eq_sum_Ioc_ite`: `π n` is the sum of the prime indicator over
   `0 < k ≤ n`.
 * `Nat.primeCounting_le_self`, `Nat.primeCounting_floor_add_sub_le_add_one`: there are at most
@@ -221,6 +223,11 @@ theorem card_filter_Icc_prime (l u : ℕ) :
 theorem card_primesLE_subtype (n : ℕ) : #((primesLE n).subtype Nat.Prime) = primeCounting n := by
   rw [card_subtype, filter_true_of_mem fun _ ↦ prime_of_mem_primesLE,
     primesLE_card_eq_primeCounting]
+
+/-- Every subset of `Nat.primesLE n` has cardinality at most `Nat.primeCounting n`. -/
+theorem card_le_primeCounting_of_subset_primesLE {s : Finset ℕ} {n : ℕ} (hs : s ⊆ primesLE n) :
+    s.card ≤ primeCounting n :=
+  (Finset.card_le_card hs).trans_eq (primesLE_card_eq_primeCounting n)
 
 /-- In an ordered commutative ring with a floor, an interval `(x, x + y]` of length `y ≥ 0`
 contains at most `y + 1` primes. -/
