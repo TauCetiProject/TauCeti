@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Fin
-public import Mathlib.Order.Interval.Finset.Nat
 
 /-!
 # Counting the elements of a set of indices below a bound
