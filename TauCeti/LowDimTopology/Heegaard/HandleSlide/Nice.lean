@@ -15,15 +15,18 @@ This file counts the corners of the regions of the diagram
 `TauCeti.HeegaardRegionSystem.handleSlide` obtained from a pointed Heegaard diagram by sliding
 the `α`-curve `α₁` through `a` over the `α`-curve `α₂` through `c` along an arc through the region
 `R` to the left of the `α`-arc starting at `a`, and shows that a nice handle slide takes a nice
-diagram to a nice diagram.
+diagram to a nice diagram when `α₁` and `α₂` run the same way along `R`: the same-orientation case
+of Ozsváth–Stipsicz–Szabó, Theorem 3.8. The slide with the two curves oriented oppositely along
+`R` is not covered (see `TauCeti.LowDimTopology.Heegaard.HandleSlide`).
 
 **Corners.** Write `D` for the region to the right of the `α`-arc starting at `a`. Every corner of
-the old diagram is a corner of the new one with the same label, except the two corners of `R` at
-`alphaNext a` and at `alphaNext c`, which pass to the bigon `Sum.inr c` cut off from `R`. A corner
-of a region to the right of `α₂` at a point `q` of `α₂` moves to the copy of `q`. The new corners
-are the four corners of each strip along `α₂`, at the two ends of its arc and at their copies, and
-the strip along the arc starting at `c` belongs to `D`. In one formula, for every weight `f` on the
-new regions (`TauCeti.HeegaardRegionSystem.sum_sum_cornerRegion_handleSlide`),
+the old diagram is a corner of the new one with the same label, except that a corner of a region
+to the right of `α₂` at a point `q` of `α₂` moves to the copy of `q`, and the two corners of `R` at
+`alphaNext a` and at the copy of `alphaNext c` pass to the bigon `Sum.inr c` cut off from `R`. The
+new corners are the four corners of each strip along `α₂`, at the two ends of its arc and at
+their copies, and the strip along the arc starting at `c` belongs to `D`. In one formula, for
+every weight `f` on the new regions
+(`TauCeti.HeegaardRegionSystem.sum_sum_cornerRegion_handleSlide`),
 
 `∑ₓ ∑ₖ f(corner) = ∑ₚ ∑ₖ f(old corner) + 2 (f(Sum.inr c) - f(R)) + 4 ∑_q f(strip q)`,
 
@@ -51,7 +54,8 @@ characteristics, so the new diagram has the Euler characteristics `Sum.elim χ 1
   `TauCeti.HeegaardRegionSystem.cornerCount_handleSlide_inr_of_ne`: the numbers of corners of the
   new regions.
 * `TauCeti.HeegaardRegionSystem.IsNice.handleSlide`: a handle slide of a nice diagram whose band
-  opens into a region containing a basepoint gives a nice diagram.
+  opens into a region containing a basepoint gives a nice diagram, when the two curves run the
+  same way along `R`.
 
 ## References
 
@@ -140,9 +144,9 @@ theorem cornerRegion_handleSlide_inl_of_alpha_eq {p : Point} (hp : H.alpha p = H
   funext k
   fin_cases k <;> simp [cornerRegion_eq, h.ne_alphaNext hp]
 
-/-- At the copy of a point `q` of `α₂`, the corners are the old corners of `q` on the far side of
-`α₂`, which pass to the bigon `Sum.inr c` at `alphaNext c`, and the strips along the two arcs of
-`α₂` at `q`. -/
+/-- At the copy of a point `q` of `α₂`, the corners are the old corners of `q` to the right of
+`α₂`, beyond the copy (except that at the copy of `alphaNext c` the corner of `R` passes to the
+bigon `Sum.inr c`), and the strips along the two arcs of `α₂` at `q`. -/
 theorem cornerRegion_handleSlide_inr (q : {q // H.alpha q = H.alpha c}) :
     (H.handleSlide h).cornerRegion (Sum.inr q) =
       ![Sum.inl (H.alphaRight q), H.handleSlideRightRegion a c q,
@@ -180,8 +184,8 @@ private theorem sum_cornerRegion_handleSlide_inl
 
 /-- **The corners after a handle slide.** Weighting the corners of the new diagram by a function
 `f` of their regions gives the weighted old corners, with the two corners of `R` at
-`alphaNext a` and `alphaNext c` moved to the bigon `Sum.inr c`, plus the four corners of the strip
-along each arc of `α₂`. -/
+`alphaNext a` and at the copy of `alphaNext c` moved to the bigon `Sum.inr c`, plus the four
+corners of the strip along each arc of `α₂`. -/
 theorem sum_sum_cornerRegion_handleSlide [Fintype Point]
     (f : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ) :
     ∑ x, ∑ k, f ((H.handleSlide h).cornerRegion x k) =
@@ -249,7 +253,8 @@ theorem cornerCount_handleSlide_inl_of_ne {r : Region} (hR : r ≠ H.alphaLeft a
   rw [← Nat.cast_inj (R := ℤ), this, cornerCount_eq_sum_sum]
   ring
 
-/-- `R` loses its corners at `alphaNext a` and `alphaNext c` to the bigon `Sum.inr c`. -/
+/-- `R` loses two corners to the bigon `Sum.inr c`, which has them at `alphaNext a` and at the
+copy of `alphaNext c`. -/
 theorem cornerCount_handleSlide_inl_alphaLeft (hRD : H.alphaLeft a ≠ H.alphaRight a) :
     (H.handleSlide h).cornerCount (Sum.inl (H.alphaLeft a)) + 2 =
       H.cornerCount (H.alphaLeft a) := by
@@ -293,9 +298,11 @@ theorem cornerCount_handleSlide_inr_of_ne {q : {q // H.alpha q = H.alpha c}}
 
 end Corner
 
-/-- **Nice handle slides preserve niceness** (Ozsváth–Stipsicz–Szabó, Theorem 3.8). Slide the
-`α`-curve through `a` over the `α`-curve through `c` along an arc through the region `R` to the left
-of the `α`-arc starting at `a`, in a nice diagram. If the band opens into a region `D` containing a
+/-- **Nice handle slides preserve niceness**, when the two curves run the same way along `R`
+(the same-orientation case of Ozsváth–Stipsicz–Szabó, Theorem 3.8; the opposite orientation is
+not covered). Slide the `α`-curve through `a` over the `α`-curve through `c` along an arc through
+the region `R` to the left of the `α`-arc starting at `a`, as described by `IsHandleSlideArc`, in
+a nice diagram. If the band opens into a region `D` containing a
 basepoint, the new diagram is nice: the new labels `Sum.inr q` (the strips and the bigon cut off
 from `R`) receive Euler characteristic one and the old labels `Sum.inl r` keep `χ r`. If `R`
 contains no basepoint, the piece `Sum.inl R` it retains is a bigon. -/
