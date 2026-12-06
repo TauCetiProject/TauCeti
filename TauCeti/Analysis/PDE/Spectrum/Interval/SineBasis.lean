@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Spectrum.Interval
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
 public import TauCeti.Analysis.PDE.Spectrum.MinMax
-import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+import TauCeti.Analysis.InnerProductSpace.Variational.EigenExpansion
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
@@ -15,12 +15,10 @@ import TauCeti.MeasureTheory.Function.Lp.Basic
 
 For `a < b`, the normalized Dirichlet sine modes form an orthonormal basis `(eₖ)` of `L²(a, b)`.
 Orthogonality follows from symmetry of the energy form and distinctness of the eigenvalues.
-Completeness follows from Fourier sine completeness. In `H¹₀(a, b)`, whose inner product is
-`⟪u, v⟫_{L²} + ⟪∇u, ∇v⟫_{L²}` (`TauCeti.W1p.inner_eq_inner_value_add_inner_gradient`),
-the energy-normalized eigenfunctions form an orthonormal basis. An element orthogonal to them in
-`H¹₀(a, b)` is orthogonal to all of them in `L²(a, b)`, by the eigenvalue equation. Comparing the
-two Parseval identities expresses the Dirichlet energy in sine coefficients, and characterizes
-`H¹₀(a, b)` inside `L²(a, b)` by the summability of `κₖ ⟪eₖ, f⟫²`, `κₖ` the eigenvalues. Since
+Completeness follows from Fourier sine completeness.
+The interval Laplacian has a coercive symmetric energy form on `H¹₀(a, b)`. Its expansion in
+the sine basis expresses the Dirichlet energy in sine coefficients and characterizes
+`H¹₀(a, b)` inside `L²(a, b)` by summability of `κₖ ⟪eₖ, f⟫²`, where `κₖ` is the eigenvalue. Since
 `κₖ = ((k + 1) π / (b - a))²` increases with `k`, the Courant–Fischer min–max principle
 (`TauCeti.PDE.dirichletEigenvalue_eq_of_hilbertBasis`) identifies `κₖ` with the `k`-th min–max
 Dirichlet eigenvalue `λₖ(a, b)`.
@@ -198,78 +196,6 @@ theorem dirichletEigenvalue_laplacian_intervalDomain (hab : a ≤ b) (k : ℕ) :
   rw [energyFormH1_one_zero_zero_eq_inner]
   exact real_inner_self_nonneg
 
-/-- The `H¹₀(a, b)` inner product of a sine eigenfunction with `v` is `1 + κ` times their `L²`
-inner product, `κ` the eigenvalue. -/
-private theorem inner_sineEigenfunction (hab : a < b) (k : ℕ)
-    (v : W1p0 volume (intervalDomain a b) 2) :
-    ⟪sineEigenfunction hab k, v⟫_ℝ = (1 + (((k : ℝ) + 1) * π / (b - a)) ^ 2) *
-      ⟪W1p.value (sineEigenfunction hab k : W1p volume (intervalDomain a b) 2),
-        W1p.value (v : W1p volume (intervalDomain a b) 2)⟫_ℝ := by
-  rw [Submodule.coe_inner, W1p.inner_eq_inner_value_add_inner_gradient,
-    inner_gradient_sineEigenfunction hab k v]
-  ring
-
-/-- The sine eigenfunctions normalized in `H¹₀(a, b)`. -/
-private def sineEnergyVector (hab : a < b) (k : ℕ) : W1p0 volume (intervalDomain a b) 2 :=
-  (√(2 / (b - a)) / √(1 + (((k : ℝ) + 1) * π / (b - a)) ^ 2)) • sineEigenfunction hab k
-
-/-- The value of the `k`-th sine eigenfunction normalized in `H¹₀(a, b)` is `(1 + κ)^{-1/2}` times
-the `k`-th vector of the sine basis of `L²(a, b)`, `κ` the eigenvalue. -/
-private theorem value_sineEnergyVector (hab : a < b) (k : ℕ) :
-    W1p.value (sineEnergyVector hab k : W1p volume (intervalDomain a b) 2) =
-      (√(1 + (((k : ℝ) + 1) * π / (b - a)) ^ 2))⁻¹ • sineHilbertBasis hab k := by
-  rw [sineEnergyVector, Submodule.coe_smul, map_smul, sineHilbertBasis_apply, sineVector,
-    smul_smul, div_eq_inv_mul]
-
-private theorem inner_sineEnergyVector (hab : a < b) (k : ℕ)
-    (v : W1p0 volume (intervalDomain a b) 2) :
-    ⟪sineEnergyVector hab k, v⟫_ℝ = √(1 + (((k : ℝ) + 1) * π / (b - a)) ^ 2) *
-      ⟪sineHilbertBasis hab k, W1p.value (v : W1p volume (intervalDomain a b) 2)⟫_ℝ := by
-  have hκ : 0 < 1 + (((k : ℝ) + 1) * π / (b - a)) ^ 2 := by positivity
-  rw [Submodule.coe_inner, sineEnergyVector, Submodule.coe_smul, real_inner_smul_left,
-    ← Submodule.coe_inner, inner_sineEigenfunction, sineHilbertBasis_apply, sineVector,
-    real_inner_smul_left]
-  have hS := Real.mul_self_sqrt hκ.le
-  have hS0 := (Real.sqrt_pos.2 hκ).ne'
-  generalize √(1 + (((k : ℝ) + 1) * π / (b - a)) ^ 2) = S at hS hS0 ⊢
-  rw [← hS]
-  field_simp
-
-private theorem orthonormal_sineEnergyVector (hab : a < b) :
-    Orthonormal ℝ (sineEnergyVector hab) := by
-  classical
-  rw [orthonormal_iff_ite]
-  intro j k
-  rw [inner_sineEnergyVector, value_sineEnergyVector, real_inner_smul_right,
-    orthonormal_iff_ite.1 (sineHilbertBasis hab).orthonormal j k]
-  split_ifs with hjk
-  · subst hjk
-    rw [mul_one, mul_inv_cancel₀ (Real.sqrt_pos.2 (by positivity)).ne']
-  · rw [mul_zero, mul_zero]
-
-private theorem orthogonal_span_sineEnergyVector (hab : a < b) :
-    (Submodule.span ℝ (Set.range (sineEnergyVector hab)))ᗮ = ⊥ := by
-  refine (Submodule.eq_bot_iff _).2 fun v hv => ?_
-  apply Subtype.ext
-  apply W1p.ext_value
-  rw [Submodule.coe_zero, map_zero]
-  apply (sineHilbertBasis hab).eq_zero_of_forall_inner_eq_zero
-  intro k
-  have h := Submodule.inner_right_of_mem_orthogonal
-    (Submodule.subset_span (Set.mem_range_self k)) hv
-  rw [inner_sineEnergyVector, mul_eq_zero] at h
-  rw [real_inner_comm]
-  exact h.resolve_left (by positivity)
-
-/-- The sine eigenfunctions normalized in `H¹₀(a, b)` form an orthonormal basis of `H¹₀(a, b)`. -/
-private def sineEnergyBasis (hab : a < b) : HilbertBasis ℕ ℝ (W1p0 volume (intervalDomain a b) 2) :=
-  HilbertBasis.mkOfOrthogonalEqBot (orthonormal_sineEnergyVector hab)
-    (orthogonal_span_sineEnergyVector hab)
-
-private theorem sineEnergyBasis_apply (hab : a < b) (k : ℕ) :
-    sineEnergyBasis hab k = sineEnergyVector hab k := by
-  rw [sineEnergyBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]
-
 /-- **Parseval's identity for the Dirichlet energy on an interval.** For `v ∈ H¹₀(a, b)` with sine
 coefficients `cₖ = ⟪eₖ, v⟫_{L²(a, b)}` in the sine basis `(eₖ)` of `L²(a, b)`
 (`TauCeti.PDE.sineHilbertBasis`),
@@ -281,20 +207,14 @@ theorem hasSum_energyFormH1_self_intervalDomain (hab : a < b)
         ⟪sineHilbertBasis hab k, W1p.value (v : W1p volume (intervalDomain a b) 2)⟫_ℝ ^ 2)
       (energyFormH1 (fun _ => 1) 0 0 (v : W1p volume (intervalDomain a b) 2)
         (v : W1p volume (intervalDomain a b) 2)) := by
-  have h₁ := (sineEnergyBasis hab).hasSum_inner_mul_inner v v
-  have h₂ := (sineHilbertBasis hab).hasSum_inner_mul_inner
-    (W1p.value (v : W1p volume (intervalDomain a b) 2))
-    (W1p.value (v : W1p volume (intervalDomain a b) 2))
-  rw [Submodule.coe_inner, W1p.inner_eq_inner_value_add_inner_gradient] at h₁
-  rw [energyFormH1_one_zero_zero_eq_inner]
-  convert h₁.sub h₂ using 1
-  · ext k
-    have hκ : 0 ≤ 1 + (((k : ℝ) + 1) * π / (b - a)) ^ 2 := by positivity
-    have h : ⟪v, sineEnergyVector hab k⟫_ℝ = ⟪sineEnergyVector hab k, v⟫_ℝ := real_inner_comm _ _
-    rw [sineEnergyBasis_apply, h, inner_sineEnergyVector, real_inner_comm (W1p.value _), ← sq,
-      ← sq, mul_pow, Real.sq_sqrt hκ]
-    ring
-  · ring
+  obtain ⟨hcoeff, hB⟩ := exists_isCoercive_laplacian_of_isBounded (n := 0)
+    (isBounded_intervalDomain (a := a) (b := b))
+  choose u hu heq using exists_value_eq_sineHilbertBasis hab
+  simp_rw [← W1p0.valueL_apply] at hu heq ⊢
+  simp_rw [← energyFormH1L0_apply hcoeff] at heq ⊢
+  exact hB.hasSum_mul_inner_sq (b := sineHilbertBasis hab)
+    (energyFormH1L0_comm hcoeff fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _)
+    W1p0.valueL_injective hu heq v
 
 /-- **`H¹₀(a, b)` in sine coefficients.** A class `f ∈ L²(a, b)` is the value of some
 `v ∈ H¹₀(a, b)` exactly when its sine coefficients `cₖ = ⟪eₖ, f⟫_{L²(a, b)}` satisfy
@@ -305,27 +225,13 @@ theorem exists_value_eq_iff_summable_intervalDomain (hab : a < b)
         W1p.value (v : W1p volume (intervalDomain a b) 2) = f) ↔
       Summable fun k : ℕ => (((k : ℝ) + 1) * π / (b - a)) ^ 2 *
         ⟪sineHilbertBasis hab k, f⟫_ℝ ^ 2 := by
-  refine ⟨fun ⟨v, hv⟩ => hv ▸ (hasSum_energyFormH1_self_intervalDomain hab v).summable,
-    fun hs => ?_⟩
-  -- The coefficients `√(1 + κₖ) cₖ` are square summable, so they are the coefficients in the
-  -- energy basis of some `v ∈ H¹₀(a, b)`, whose sine coefficients are then those of `f`.
-  set g : ℕ → ℝ := fun k => √(1 + (((k : ℝ) + 1) * π / (b - a)) ^ 2) *
-    ⟪sineHilbertBasis hab k, f⟫_ℝ
-  have hg : Memℓp g 2 := by
-    refine memℓp_gen ?_
-    convert ((sineHilbertBasis hab).summable_inner_mul_inner f f).add hs using 1
-    ext k
-    have hκ : 0 ≤ 1 + (((k : ℝ) + 1) * π / (b - a)) ^ 2 := by positivity
-    simp only [g, Real.norm_eq_abs, ENNReal.toReal_ofNat, Real.rpow_two, sq_abs, mul_pow,
-      Real.sq_sqrt hκ, real_inner_comm f]
-    ring
-  set v := (sineEnergyBasis hab).repr.symm ⟨g, hg⟩
-  refine ⟨v, (sineHilbertBasis hab).repr.injective (lp.ext (funext fun k => ?_))⟩
-  have hv : ⟪sineEnergyBasis hab k, v⟫_ℝ = g k := by
-    rw [← HilbertBasis.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply]
-  have hκ : 0 < √(1 + (((k : ℝ) + 1) * π / (b - a)) ^ 2) := Real.sqrt_pos.2 (by positivity)
-  rw [sineEnergyBasis_apply, inner_sineEnergyVector] at hv
-  rw [HilbertBasis.repr_apply_apply, HilbertBasis.repr_apply_apply]
-  exact mul_left_cancel₀ hκ.ne' hv
+  obtain ⟨hcoeff, hB⟩ := exists_isCoercive_laplacian_of_isBounded (n := 0)
+    (isBounded_intervalDomain (a := a) (b := b))
+  choose u hu heq using exists_value_eq_sineHilbertBasis hab
+  simp_rw [← W1p0.valueL_apply] at hu heq ⊢
+  simp_rw [← energyFormH1L0_apply hcoeff] at heq
+  exact hB.mem_range_iff_summable_mul_inner_sq (J := W1p0.valueL) (b := sineHilbertBasis hab)
+    (energyFormH1L0_comm hcoeff fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _)
+    hu heq
 
 end TauCeti.PDE
