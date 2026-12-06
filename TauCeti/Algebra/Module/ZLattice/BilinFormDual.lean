@@ -39,8 +39,9 @@ This file records the facts about it that follow from Mathlib's dual-basis descr
   (`LinearMap.BilinForm.covolume_dualSubmodule_mul_covolume`). For an inner product and an
   orthonormal `b₀` this is `ZLattice.covolume_dual`.
 
-The dual for `-B` is the dual for `B` (`LinearMap.BilinForm.dualSubmodule_neg`), so for an
-alternating form, whose flip is `-B`, double duality reads `(L^⊥)^⊥ = L`.
+The dual for `-B` is the dual for `B` (`LinearMap.BilinForm.dualSubmodule_neg`, in
+`TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice`), so for an alternating form, whose flip is
+`-B`, double duality reads `(L^⊥)^⊥ = L`.
 
 These are used for the Riemann form of an Appell–Humbert datum in
 `TauCeti.Analysis.Complex.AppellHumbert.Frobenius` and for the alternating dual lattice of
@@ -52,15 +53,6 @@ public section
 open Module Set MeasureTheory
 
 namespace LinearMap.BilinForm
-
-/-- The dual of a submodule for `-B` is its dual for `B`, the submodule `1` of integral scalars
-being closed under negation. -/
-@[simp]
-theorem dualSubmodule_neg {R S M : Type*} [CommRing R] [Field S] [AddCommGroup M] [Algebra R S]
-    [Module R M] [Module S M] [IsScalarTower R S M] (B : LinearMap.BilinForm S M)
-    (N : Submodule R M) : (-B).dualSubmodule N = B.dualSubmodule N := by
-  ext x
-  simp only [mem_dualSubmodule, LinearMap.neg_apply, neg_mem_iff]
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   (B : LinearMap.BilinForm ℝ V) (hB : B.Nondegenerate) (L : Submodule ℤ V)

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 public import TauCeti.NumberTheory.EisensteinKronecker.Series
 
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.FundamentalDomain
 
