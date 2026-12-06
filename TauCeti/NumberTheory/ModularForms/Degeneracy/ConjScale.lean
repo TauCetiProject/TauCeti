@@ -81,7 +81,8 @@ lemma scaleGL_smul_S_smul_scaleGL_smul [NeZero d] (τ : ℍ) :
     scaleGL d • (ModularGroup.S • (scaleGL d • τ)) = ModularGroup.S • τ := by
   ext1
   simp only [coe_scaleGL_smul, UpperHalfPlane.modular_S_smul]
-  field_simp [show (d : ℂ) ≠ 0 from Nat.cast_ne_zero.mpr (NeZero.ne d)]
+  have hd : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
+  field_simp [hd]
 
 /-- Scaling down divides the argument. -/
 @[simp]

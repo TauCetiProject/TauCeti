@@ -48,7 +48,8 @@ theorem eq_mul_of_aevalAeval_X_pow_eq_zero {R : Type*} [CommRing R] {P : R[X][Y]
     (Y - C (X ^ p)) ∣ P)
   have hm : ((X : R[X]) ^ (p * p) - X).Monic := monic_X_pow_sub (by
     simp only [degree_X]
-    exact_mod_cast (show 1 < p * p by nlinarith))
+    have hpp : 1 < p * p := by nlinarith
+    exact_mod_cast hpp)
   have heval : aevalAeval (X ^ p : R[X]) X (Y - C (X ^ p : R[X])) = -(X ^ (p * p) - X) := by
     simp [← pow_mul]
   rw [hQ, map_mul, heval, neg_mul, neg_eq_zero, hm.mul_right_eq_zero_iff] at h₂

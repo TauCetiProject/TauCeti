@@ -46,15 +46,16 @@ private theorem qExpansion_zero_of_modular_relation (n : ℕ+) (P : ℂ[X][Y])
     (h : ∀ τ, aevalAeval (j τ) (j (scaleGL (n : ℕ) • τ)) P = 0) :
     aevalAeval (laurentQExpansion 1 j)
       (LaurentSeries.expand ℂ n (laurentQExpansion 1 j)) P = 0 := by
-  let c : {x : ℝ // 0 < x} := ⟨(n : ℕ), by positivity⟩
+  have hn : 0 < (n : ℝ) := by positivity
+  let c : {x : ℝ // 0 < x} := ⟨n, hn⟩
   have hc (τ : ℍ) : c • τ = scaleGL (n : ℕ) • τ := by
     ext1
     simp [coe_pos_real_smul, coe_scaleGL_smul, c, Complex.real_smul]
   have hper := meromorphicAt_cuspFunction_pnat_mul one_pos periodic_j_comp_ofComplex
     meromorphicAt_cuspFunction_j n
   have hm : MeromorphicAt (cuspFunction ((n : ℕ) : ℝ) j) 0 := by simpa using hper
-  have h1 := meromorphicAt_cuspFunction_pos_real_smul (show 0 < (n : ℝ) by positivity) c hm
-  have h2 := laurentQExpansion_pos_real_smul (show 0 < (n : ℝ) by positivity) c hm
+  have h1 := meromorphicAt_cuspFunction_pos_real_smul hn c hm
+  have h2 := laurentQExpansion_pos_real_smul hn c hm
   have hdiv : (n : ℝ) / c = 1 := div_self (by positivity)
   rw [hdiv] at h1 h2
   have h3 := aevalAeval_laurentQExpansion_eq_zero_of_forall meromorphicAt_cuspFunction_j h1 P
@@ -95,7 +96,7 @@ private theorem polynomial_graph_eq_zero {p : ℕ} [hp : Fact p.Prime] (P : ℤ[
   have horder : (r J).orderTop < 0 :=
     lt_of_le_of_lt (HahnSeries.orderTop_le_of_coeff_ne_zero (g := (-1 : ℤ)) (by
       simp [r, HahnSeries.coeff_mapRingHom, hcoeff]))
-      (by exact_mod_cast (show (-1 : ℤ) < 0 by decide))
+      (WithTop.coe_lt_coe.mpr (by decide : (-1 : ℤ) < 0))
   apply (transcendental_iff.mp (LaurentSeries.transcendental_of_orderTop_lt_zero horder))
   rw [Polynomial.map_aevalAeval, aeval_X, map_pow, aeval_X,
     Polynomial.aevalAeval_map_of_comp_eq (Subsingleton.elim _ _)]
@@ -134,7 +135,7 @@ theorem aevalAeval_self_modularPolynomial_eq_zero_iff (p : ℕ) [Fact p.Prime]
   rw [← Polynomial.aevalAeval_map_of_comp_eq (φ := Int.castRingHom (ZMod p))
     (Subsingleton.elim _ _), modularPolynomial_map_zmod]
   simp only [map_mul, map_sub, map_pow, aevalAeval_X, aevalAeval_Y]
-  rw [show (z ^ p - z) * (z - z ^ p) = -((z ^ p - z) ^ 2) by ring,
-    neg_eq_zero, sq_eq_zero_iff, sub_eq_zero]
+  have hdiag : (z ^ p - z) * (z - z ^ p) = -((z ^ p - z) ^ 2) := by ring
+  rw [hdiag, neg_eq_zero, sq_eq_zero_iff, sub_eq_zero]
 
 end TauCeti.ModularForm
