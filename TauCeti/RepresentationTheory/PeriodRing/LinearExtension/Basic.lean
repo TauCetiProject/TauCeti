@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.LinearAlgebra.End.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
+import TauCeti.Algebra.Polynomial.Eval.Injective
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Linear extensions of operators on Fontaine's period invariants
@@ -53,31 +55,36 @@ endomorphism of `D_B(V)` by `B`-linearity defines an `E`-algebra homomorphism
 `Module.End E (D_B(V)) →ₐ[E] Module.End B (B ⊗[F] V)`. -/
 noncomputable def periodLinearExt (hbij : Function.Bijective (ρ.periodComparison B E)) :
     Module.End E (ρ.periodInvariants B E) →ₐ[E] Module.End B (B ⊗[F] V) :=
-  (ρ.periodInvariants B E).liftBaseChangeEnd B (by
-    have heq : (ρ.periodInvariants B E).subtype.liftBaseChange B = ρ.periodComparison B E := by
-      ext x
-      simp
-    simpa [heq] using hbij)
+  -- `periodComparison` is not `@[expose]` in `Admissible.lean`, so rewrite it via `simp`.
+  ((IsBaseChange.iff_liftBaseChange_bijective (f := (ρ.periodInvariants B E).subtype) (S := B)).2 <|
+    by
+      have heq : (ρ.periodInvariants B E).subtype.liftBaseChange B = ρ.periodComparison B E := by
+        ext x
+        simp
+      simpa [heq] using hbij).endAlgHom
 
 variable {B E}
 
 /-- On elements of `D_B(V)`, `ρ.periodLinearExt` agrees with the original endomorphism `T`. -/
 @[simp] theorem periodLinearExt_apply_coe (hbij : Function.Bijective (ρ.periodComparison B E))
     (T : Module.End E (ρ.periodInvariants B E)) (x : ρ.periodInvariants B E) :
-    ρ.periodLinearExt B E hbij T x = T x :=
-  (ρ.periodInvariants B E).liftBaseChangeEnd_apply_coe _ T x
+    ρ.periodLinearExt B E hbij T x = T x := by
+  rw [periodLinearExt]
+  exact IsBaseChange.endAlgHom_apply_apply _ T x
 
 /-- A `B`-linear endomorphism of `B ⊗[F] V` equals `ρ.periodLinearExt B E hbij T` if and only if
 it agrees with `T` on `D_B(V)`. -/
 theorem eq_periodLinearExt_iff (hbij : Function.Bijective (ρ.periodComparison B E))
     (T : Module.End E (ρ.periodInvariants B E)) (β : Module.End B (B ⊗[F] V)) :
-    β = ρ.periodLinearExt B E hbij T ↔ ∀ x : ρ.periodInvariants B E, β x = T x :=
-  (ρ.periodInvariants B E).eq_liftBaseChangeEnd_iff _ T β
+    β = ρ.periodLinearExt B E hbij T ↔ ∀ x : ρ.periodInvariants B E, β x = T x := by
+  rw [periodLinearExt]
+  exact IsBaseChange.eq_endAlgHom_iff _ T β
 
 /-- The `B`-linear extension homomorphism `ρ.periodLinearExt` is injective. -/
 theorem periodLinearExt_injective (hbij : Function.Bijective (ρ.periodComparison B E)) :
-    Function.Injective (ρ.periodLinearExt B E hbij) :=
-  (ρ.periodInvariants B E).liftBaseChangeEnd_injective _
+    Function.Injective (ρ.periodLinearExt B E hbij) := by
+  rw [periodLinearExt]
+  exact IsBaseChange.endAlgHom_injective _ Subtype.val_injective
 
 /-- The `B`-linear extension of `T` on `B ⊗[F] V` is the identity iff `T = 1`. -/
 @[simp] theorem periodLinearExt_eq_one_iff (hbij : Function.Bijective (ρ.periodComparison B E))
@@ -124,7 +131,7 @@ theorem eval₂_periodLinearExt_eq_zero_iff {R : Type*} [Semiring R]
     (T : Module.End E (ρ.periodInvariants B E)) (P : Polynomial R) :
     Polynomial.eval₂ ((ρ.periodLinearExt B E hbij).toRingHom.comp c)
         (ρ.periodLinearExt B E hbij T) P = 0 ↔ Polynomial.eval₂ c T P = 0 :=
-  (ρ.periodInvariants B E).eval₂_liftBaseChangeEnd_eq_zero_iff _ c T P
+  Polynomial.eval₂_comp_eq_zero_iff_of_injective (ρ.periodLinearExt_injective hbij) c T P
 
 /-- If an `F`-algebra endomorphism `φ : B →ₐ[F] B` and an `F`-linear endomorphism `f` of `V`
 normalize the `G`-actions on `B` and `V` compatibly, then `φ ⊗ f` preserves `D_B(V)`. -/

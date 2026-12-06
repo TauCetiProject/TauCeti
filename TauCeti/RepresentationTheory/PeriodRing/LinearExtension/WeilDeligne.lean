@@ -45,9 +45,9 @@ Fontaine's recipe `w ↦ w̄ ∘ φD ^ (-deg w)` assembles into an `E`-linear re
 * `Representation.periodAction_comp_tensorMap_eq`,
   `Representation.tensorMap_comp_periodAction_eq`: relation and commutativity of the diagonal
   action `s ⊗ ρ s` with `ψ ⊗ 1`.
-* `Representation.eq_liftBaseChangeEnd_weilDeligneOp_iff`: the `B`-linear extension of
-  `weilDeligneOp` is the unique `B`-linear endomorphism of `B ⊗[F] V` agreeing with
-  `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` on `D`.
+* `Representation.eq_endAlgHom_weilDeligneOp_iff`: the `B`-linear extension of
+  `weilDeligneOp` along `h : IsBaseChange B D.subtype` is the unique `B`-linear endomorphism of
+  `B ⊗[F] V` agreeing with `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` on `D`.
 
 ## References
 
@@ -63,25 +63,23 @@ open scoped TensorProduct
 
 namespace Submodule
 
-/-- When `φ ⊗ 1` restricts to `φD : (Module.End ℕ D)ˣ` on an `E`-submodule `D ⊆ B ⊗[F] V`, every
-natural power `φD ^ k` acts on `D` as `(φ ^ k) ⊗ 1`. -/
+/-- When `φ ⊗ 1` restricts to `T : Module.End ℕ D` on an `E`-submodule `D ⊆ B ⊗[F] V`, every
+natural power `T ^ k` acts on `D` as `(φ ^ k) ⊗ 1`. -/
 theorem pow_apply_coe_eq_tensorMap_pow {F B E V : Type*} [CommSemiring F] [CommSemiring B]
     [Algebra F B] [AddCommMonoid V] [Module F V] [CommSemiring E] [Algebra E B]
-    [SMulCommClass F E B] (D : Submodule E (B ⊗[F] V)) (φ : B →ₐ[F] B) (φD : (Module.End ℕ D)ˣ)
-    (hφD : ∀ x : D,
-      ((φD : Module.End ℕ D) x : B ⊗[F] V) = TensorProduct.map φ.toLinearMap LinearMap.id x)
+    [SMulCommClass F E B] (D : Submodule E (B ⊗[F] V)) (φ : B →ₐ[F] B) (T : Module.End ℕ D)
+    (hT : ∀ x : D, (T x : B ⊗[F] V) = TensorProduct.map φ.toLinearMap LinearMap.id x)
     (k : ℕ) (x : D) :
-    (((φD ^ k : (Module.End ℕ D)ˣ) : Module.End ℕ D) x : B ⊗[F] V) =
-      TensorProduct.map (φ ^ k).toLinearMap LinearMap.id x := by
+    ((T ^ k) x : B ⊗[F] V) = TensorProduct.map (φ ^ k).toLinearMap LinearMap.id x := by
   have hiter : ∀ (n : ℕ) (y : D),
-      (((φD ^ n : (Module.End ℕ D)ˣ) : Module.End ℕ D) y : B ⊗[F] V) =
+      ((T ^ n) y : B ⊗[F] V) =
         (TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ n) y := by
     intro n
     induction n with
     | zero => intro y; simp
     | succ n ih =>
       intro y
-      rw [pow_succ', Units.val_mul, mul_apply_eq_comp, hφD, ih, pow_succ', mul_apply_eq_comp]
+      rw [pow_succ', mul_apply_eq_comp, hT, ih, pow_succ', mul_apply_eq_comp]
   have hmap : TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ k =
       TensorProduct.map (φ ^ k).toLinearMap LinearMap.id := by
     rw [TensorProduct.map_pow]
@@ -140,17 +138,18 @@ theorem weilDeligneOp_apply_coe (ρ : Representation F W V) (D : Submodule E (B 
   rw [weilDeligneOp, Submodule.restrictTensorMap_apply_coe, ← ρ.periodAction_comp_tensorMap_eq B]
 
 /-- A `B`-linear endomorphism `β` of `B ⊗[F] V` equals the `B`-linear extension of Fontaine's
-operator `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` iff it agrees with `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` on `D`. -/
-theorem eq_liftBaseChangeEnd_weilDeligneOp_iff (ρ : Representation F W V)
-    (D : Submodule E (B ⊗[F] V)) (hbij : Function.Bijective (D.subtype.liftBaseChange B))
+operator `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` along `h : IsBaseChange B D.subtype` iff it agrees with
+`(s ⊗ ρ s) ∘ (ψ ⊗ 1)` on `D`. -/
+theorem eq_endAlgHom_weilDeligneOp_iff (ρ : Representation F W V)
+    (D : Submodule E (B ⊗[F] V)) (h : IsBaseChange B D.subtype)
     (ψ : B →ₐ[F] B) (s : W)
     (hE : ∀ e : E, s • ψ (algebraMap E B e) = algebraMap E B e)
     (hD : ∀ x ∈ D, ρ.periodAction B s (TensorProduct.map ψ.toLinearMap LinearMap.id x) ∈ D)
     (β : Module.End B (B ⊗[F] V)) :
-    β = D.liftBaseChangeEnd B hbij (ρ.weilDeligneOp B D ψ s hE hD) ↔
+    β = h.endAlgHom (ρ.weilDeligneOp B D ψ s hE hD) ↔
       ∀ x : D, β x = ρ.periodAction B s (TensorProduct.map ψ.toLinearMap LinearMap.id x) := by
-  rw [D.eq_liftBaseChangeEnd_iff hbij]
-  simp only [weilDeligneOp_apply_coe]
+  rw [h.eq_endAlgHom_iff]
+  simp only [Submodule.coe_subtype, weilDeligneOp_apply_coe]
 
 /-- Restricting the period action `ρ.periodAction B` to a `W`-invariant `E`-submodule `D` defines
 a monoid homomorphism `W →* Module.End ℕ D`. -/
@@ -262,7 +261,7 @@ theorem weilDeligneRep_eq_weilDeligneOp {W : Type*} [Group W] [MulSemiringAction
     ρ.weilDeligneRep B D φ φD deg hφ hφD hW hE s = ρ.weilDeligneOp B D (φ ^ m) s hEs hDs := by
   ext x
   simp only [weilDeligneRep_apply_coe, weilDeligneOp_apply_coe, hsm, neg_neg, zpow_natCast,
-    D.pow_apply_coe_eq_tensorMap_pow φ φD hφD]
+    Units.val_pow_eq_pow_val, D.pow_apply_coe_eq_tensorMap_pow φ (φD : Module.End ℕ D) hφD]
 
 end WeilDeligneOp
 
