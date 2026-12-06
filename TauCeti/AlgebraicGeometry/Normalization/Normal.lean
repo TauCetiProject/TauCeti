@@ -37,6 +37,9 @@ normalization is an isomorphism over each affine open with integrally closed rin
 * The Stacks Project, Definition 29.54.3 (035H), relative normalization.
 * The Stacks Project, Lemma 10.37.16 (030C), normal rings and total quotient rings.
 * The Stacks Project, Lemma 10.157.4 (031S), Serre's criterion for normality.
+* `AlgebraicGeometry.Scheme.isIso_fromNormalization_fromSpecStalk_genericPoint` adapts
+  `QPainleve/AlgebraicGeometry/Normalization/Lift.lean` of
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section

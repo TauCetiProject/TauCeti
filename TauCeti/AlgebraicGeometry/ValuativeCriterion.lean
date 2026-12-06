@@ -26,22 +26,21 @@ valuative criterion).
 This reduces the valuative criterion for a scheme covered by affine charts to a statement about
 ring maps out of the chart rings, as in the proof that the projective line is universally closed.
 
-In the other direction, the existence part of the criterion extends sections. Let `f : X ⟶ Y` be
-universally closed and locally of finite type, with `Y` integral, and let `s` be a section of `f`
-over the generic point of `Y`. At a point `y` of `Y` whose local ring is a valuation ring, `s`
-extends to a section over `Spec 𝒪_{Y,y}`, and then, `f` being locally of finite type, over an open
-neighbourhood of `y`. For a modification this shows that it is an isomorphism near every such
-point, for instance near every codimension-one point of a normal Noetherian target.
+In the other direction, let `f : X ⟶ Y` be universally closed and locally of finite type, with `Y`
+integral. A dominant section over the generic point gives a dominant section over an open
+neighbourhood of each point `y` whose local ring is a valuation ring. The proof uses the existence
+part of the criterion over `Spec 𝒪_{Y,y}` and then spreads out the lift. For a modification this
+shows that it is an isomorphism near every such point, for instance near every codimension-one
+point of a normal Noetherian target.
 
 ## Main results
 
 * `AlgebraicGeometry.ValuativeCommSq.hasLift_of_specMap_comp`: a valuative square over a morphism
   to a separated scheme has a lift as soon as its `K`-point factors through some `Spec A` by a
   ring map `A → K` with image in `R`.
-* `AlgebraicGeometry.Scheme.Hom.exists_isDominant_section_of_valuationRing`: a dominant section of
-  a universally closed morphism locally of finite type over the generic point of its integral
-  target extends to a dominant section over a neighbourhood of each point whose local ring is a
-  valuation ring.
+* `AlgebraicGeometry.Scheme.Hom.exists_isDominant_section_of_valuationRing`: if a universally closed
+  morphism locally of finite type has a dominant section over the generic point of its integral
+  target, it has a dominant section near every point whose local ring is a valuation ring.
 
 ## References
 
@@ -92,10 +91,10 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
-/-- **Sections extend over valuation-ring points.** Let `f : X ⟶ Y` be universally closed and
+/-- **Dominant sections near valuation-ring points.** Let `f : X ⟶ Y` be universally closed and
 locally of finite type with `Y` integral, and let `s` be a dominant section of `f` over the generic
-point of `Y`. At each point `y` of `Y` whose local ring is a valuation ring, `s` extends to a
-dominant section of `f` over an open neighbourhood of `y`. -/
+point of `Y`. At each point `y` of `Y` whose local ring is a valuation ring, `f` has a dominant
+section over an open neighbourhood of `y`. -/
 theorem exists_isDominant_section_of_valuationRing {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIntegral Y]
     [UniversallyClosed f] [LocallyOfFiniteType f] (y : Y) [ValuationRing (Y.presheaf.stalk y)]
     (s : Spec Y.functionField ⟶ X) [IsDominant s]
@@ -103,8 +102,8 @@ theorem exists_isDominant_section_of_valuationRing {X Y : Scheme.{u}} (f : X ⟶
     ∃ (U : Y.Opens) (_ : y ∈ U) (g : U.toScheme ⟶ X), g ≫ f = U.ι ∧ IsDominant g := by
   have hsq : s ≫ f = Spec.map (CommRingCat.ofHom
       (algebraMap (Y.presheaf.stalk y) Y.functionField)) ≫ Y.fromSpecStalk y := by
-    rw [hs, ← SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes y)]
-    rfl
+    rw [hs, ← SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes y),
+      RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
   -- The valuative criterion extends `s` over `Spec 𝒪_{Y,y}`.
   let sq : ValuativeCommSq f :=
     { R := Y.presheaf.stalk y

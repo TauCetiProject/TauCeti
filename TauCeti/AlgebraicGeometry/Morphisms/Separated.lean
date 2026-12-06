@@ -90,6 +90,9 @@ pointwise with members of a finite group on a dense set of rational points.
 
 * [M. Kisin, K. Madapusi Pera, G. Pappas, S. W. Shin, *Honda–Tate theory for Shimura varieties*]
   (KMPS22), Lemma 2.2.11.
+* `AlgebraicGeometry.isIso_of_isDominant_of_comp_eq_id` adapts
+  `QPainleve/AlgebraicGeometry/Morphisms/Separated.lean` of
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section

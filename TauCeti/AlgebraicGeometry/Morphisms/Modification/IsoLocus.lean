@@ -57,6 +57,8 @@ closed points, at each of which one shows it factors through the blowup.
   an isomorphism near every point with finite fibre.
 * `AlgebraicGeometry.Scheme.Hom.mem_isoLocus_of_coheight_eq_one`: over a locally Noetherian
   normal integral target, it is an isomorphism near every point of codimension one.
+* `AlgebraicGeometry.Scheme.Hom.two_le_coheight_of_mem_centre`: under the same hypotheses, each
+  point of the centre has codimension at least two.
 * `AlgebraicGeometry.Scheme.Hom.centre_subset_closedPoints` and
   `AlgebraicGeometry.Scheme.Hom.finite_centre`: over a normal Noetherian integral scheme of
   dimension at most two, its centre is a finite set of closed points.
@@ -178,12 +180,10 @@ theorem mem_isoLocus_of_coheight_eq_one [IsLocallyNoetherian Y] {y : Y} (hy : co
   have := IsNormalScheme.isDiscreteValuationRing_stalk y hy
   f.mem_isoLocus_of_valuationRing y
 
-/-- **The centre of a modification of a normal surface consists of closed points.** On a normal,
-locally Noetherian, integral scheme of dimension at most two, the points over which a modification
-with reduced source is not an isomorphism are closed. -/
-theorem centre_subset_closedPoints [IsLocallyNoetherian Y] (hY : topologicalKrullDim Y ≤ 2) :
-    f.centre ⊆ closedPoints Y := by
-  intro y hy
+/-- For a modification with reduced source and normal, locally Noetherian, integral target,
+every point of its centre has codimension at least two. -/
+theorem two_le_coheight_of_mem_centre [IsLocallyNoetherian Y] {y : Y} (hy : y ∈ f.centre) :
+    2 ≤ coheight y := by
   have hnot : y ∉ f.isoLocus := by
     simpa only [f.centre_def, Set.mem_compl_iff, SetLike.mem_coe] using hy
   -- The generic point and the codimension-one points lie in the iso locus.
@@ -193,37 +193,26 @@ theorem centre_subset_closedPoints [IsLocallyNoetherian Y] (hY : topologicalKrul
     obtain ⟨z, hz⟩ := (IsModification.dense_isoLocus f).nonempty
     exact hnot (he ▸ (genericPoint_specializes z).mem_open f.isoLocus.isOpen hz)
   have hcodim1 : coheight y ≠ 1 := fun h ↦ hnot (f.mem_isoLocus_of_coheight_eq_one h)
-  have hy2 : 2 ≤ coheight y := by
-    contrapose! hcodim1
-    have h1 : coheight y ≤ 1 := Order.le_of_lt_add_one hcodim1
-    exact le_antisymm h1 (Order.one_le_iff_ne_zero.mpr hcodim0)
-  have hdim : ∀ z : Y, coheight z ≤ 2 := fun z ↦ by
-    have h := (coheight_le_topologicalKrullDim z).trans hY
-    rw [← WithBot.coe_ofNat, WithBot.coe_le_coe] at h
-    exact_mod_cast h
-  -- A proper specialization `z` of `y` would have codimension above two.
-  refine mem_closedPoints_iff.mpr (closure_eq_iff_isClosed.mp
-    (Set.Subset.antisymm (fun z hz ↦ Set.mem_singleton_iff.mpr ?_) subset_closure))
-  have hzy : z ≤ y := Scheme.le_iff_specializes.mpr (specializes_iff_mem_closure.mpr hz)
-  by_contra hne
-  have hlt := coheight_strictAnti (lt_of_le_not_ge hzy fun hyz ↦ hne
-    ((Scheme.le_iff_specializes.mp hzy).antisymm (Scheme.le_iff_specializes.mp hyz)).eq.symm)
-    ((hdim y).trans_lt (by decide : (2 : ℕ∞) < ⊤))
-  exact absurd (hdim z) (not_le.mpr (hy2.trans_lt hlt))
+  contrapose! hcodim1
+  have h1 : coheight y ≤ 1 := Order.le_of_lt_add_one hcodim1
+  exact le_antisymm h1 (Order.one_le_iff_ne_zero.mpr hcodim0)
+
+/-- **The centre of a modification of a normal surface consists of closed points.** On a normal,
+locally Noetherian, integral scheme of dimension at most two, the points over which a modification
+with reduced source is not an isomorphism are closed. -/
+theorem centre_subset_closedPoints [IsLocallyNoetherian Y] (hY : topologicalKrullDim Y ≤ 2) :
+    f.centre ⊆ closedPoints Y := by
+  intro y hy
+  have hdim (z : Y) : coheight z ≤ (2 : ℕ) :=
+    WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim z).trans hY)
+  exact isClosed_singleton_of_forall_coheight_le_of_coheight_eq hdim
+    (le_antisymm (hdim y) (f.two_le_coheight_of_mem_centre hy))
 
 /-- **The centre of a modification of a normal surface is finite.** On a normal Noetherian integral
 scheme of dimension at most two, a modification with reduced source is an isomorphism away from
 finitely many closed points. -/
-theorem finite_centre [IsNoetherian Y] (hY : topologicalKrullDim Y ≤ 2) : f.centre.Finite := by
-  -- As a subspace, the centre is Noetherian, quasi-sober and `T₁`, hence finite.
-  have hcl := f.centre_subset_closedPoints hY
-  have : QuasiSober f.centre := f.isClosed_centre.isClosedEmbedding_subtypeVal.quasiSober
-  have : T1Space f.centre := by
-    refine ⟨fun z ↦ ?_⟩
-    have h := (hcl z.property).preimage (continuous_subtypeVal (p := (· ∈ f.centre)))
-    rwa [← Set.image_singleton, Set.preimage_image_eq _ Subtype.val_injective] at h
-  have : Finite f.centre := NoetherianSpace.finite_of_t1Space
-  exact Set.toFinite _
+theorem finite_centre [IsNoetherian Y] (hY : topologicalKrullDim Y ≤ 2) : f.centre.Finite :=
+  f.isClosed_centre.finite_of_subset_closedPoints (f.centre_subset_closedPoints hY)
 
 end Normal
 
