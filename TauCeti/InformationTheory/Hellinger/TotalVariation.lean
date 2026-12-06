@@ -124,16 +124,11 @@ theorem sqHellinger_le_tvDist_le :
     refine integral_mono_of_nonneg (ae_of_all _ fun x ↦ sq_nonneg _)
       (Measure.integrable_toReal_rnDeriv.sub Measure.integrable_toReal_rnDeriv).abs
       (ae_of_all _ fun x ↦ ?_)
-    -- `(√a - √b)² ≤ |√a - √b| (√a + √b) = |a - b|` for `a, b ≥ 0`.
+    -- Square the Hölder bound for the square root.
     set a := (P.rnDeriv (P + Q) x).toReal
     set b := (Q.rnDeriv (P + Q) x).toReal
-    have hs := sqrt_nonneg a
-    have ht := sqrt_nonneg b
-    calc (√a - √b) ^ 2 = |√a - √b| * |√a - √b| := by rw [abs_mul_abs_self, sq]
-      _ ≤ |√a - √b| * (√a + √b) := by
-          gcongr; exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
-      _ = |a - b| :=
-          Real.abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt a b ENNReal.toReal_nonneg ENNReal.toReal_nonneg
+    simpa [sq_abs, Real.sq_sqrt (abs_nonneg _)] using
+      pow_le_pow_left₀ (abs_nonneg _) (Real.abs_sqrt_sub_sqrt_le a b) 2
   · have h := sq_hellingerAffinity_add_sq_tvDist_div_two_le_one (P := P) (Q := Q)
     refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
     rw [sqHellinger_def]
