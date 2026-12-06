@@ -50,10 +50,14 @@ The proof rests on two facts about homotopy K-sheaves.
   in degrees `≤ n` on every compact set. A compact set is a finite union of compact sets inside
   such neighbourhoods, and the Mayer–Vietoris axiom glues the vanishing.
 
-For a pure `F`, the first fact, applied near a point from its local lower bound `N` up to degree
-`-1`, gives vanishing in negative degrees near every point, and the second makes it global. Then
-Pardon's Lemma A.2.12 (`TopCat.KPresheaf.IsHomotopyKSheaf.isKSheaf_homology`) applies in degree
-`0`.
+Together they show that a homotopy K-sheaf whose cohomology is locally bounded below, and whose
+stalks have no cohomology in degrees `≤ n`, has no cohomology in degrees `≤ n` on any compact set
+(`TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton_of_le`): the first fact,
+applied near a point from its local lower bound `N` up to degree `n`, gives vanishing near every
+point, and the second makes it global. In particular such a homotopy K-sheaf with acyclic stalks is
+acyclic (`TopCat.KPresheaf.IsHomotopyKSheaf.acyclic_of_forall_acyclic_singleton`). For a pure `F`
+this applies with `n = -1`, and then Pardon's Lemma A.2.12
+(`TopCat.KPresheaf.IsHomotopyKSheaf.isKSheaf_homology`) applies in degree `0`.
 
 Purity can be checked on the two pieces of a decomposition `X = U ∪ Z` into a locally closed set
 `U` (for instance an open one) and a closed set `Z`: this is how a homotopy K-sheaf on a one-point
@@ -83,6 +87,10 @@ object mapping to zero in a filtered colimit need not already map to zero at som
   propagates one degree up.
 * `TopCat.KPresheaf.IsKSheaf.isZero_obj_of_forall_isZero_singleton`: a K-sheaf of modules with
   zero stalks is zero.
+* `TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton_of_le`,
+  `TopCat.KPresheaf.IsHomotopyKSheaf.acyclic_of_forall_acyclic_singleton`: for locally bounded below
+  cohomology, vanishing on the stalks up to a degree, or in all degrees, implies vanishing on every
+  compact set.
 * `TopCat.KPresheaf.IsPure.exactAt_of_neg`, `TopCat.KPresheaf.IsPure.isKSheaf_homology_zero`:
   Pardon's Lemma A.5.3.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_subset_or_disjoint`: vanishing of
@@ -252,26 +260,50 @@ theorem IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton
   · obtain ⟨_, hc, _⟩ := hF.exists_isColimit_quasiIso_desc K
     exact F.nonempty_isColimit_coconeOfCompacts_homology K hc j
 
-/-- **Pardon, Lemma A.5.3.** A pure homotopy K-sheaf of complexes of modules on a locally compact
-Hausdorff space has no cohomology in negative degrees on any compact set. -/
-theorem IsPure.exactAt_of_neg {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X}
-    (hF : F.IsPure) (K : Compacts X) {i : ℤ} (hi : i < 0) : (F.obj (op K)).ExactAt i := by
-  refine hF.exactAt_of_forall_mem_nhds (n := -1) (fun x ↦ ?_) K (by omega)
-  obtain ⟨U, hU, N, hN⟩ := hF.exists_mem_nhds_exactAt x
+/-- **Stalkwise vanishing up to a degree.** Let `F` be a homotopy K-sheaf of complexes of modules
+on a locally compact Hausdorff space whose cohomology is locally bounded below: every point has a
+neighbourhood `U` and an integer `N` such that the cohomology of `F(K)` vanishes in degrees `≤ N`
+for every compact `K ⊆ U`. If the cohomology of every stalk `F({x})` vanishes in degrees `≤ n`,
+then the cohomology of `F(K)` vanishes in degrees `≤ n` for every compact `K`. -/
+theorem IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton_of_le
+    {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X} (hF : F.IsHomotopyKSheaf)
+    (hlb : ∀ x : X, ∃ U ∈ 𝓝 x, ∃ N : ℤ, ∀ K : Compacts X, (K : Set X) ⊆ U → ∀ i ≤ N,
+      (F.obj (op K)).ExactAt i)
+    {n : ℤ} (hn : ∀ x : X, ∀ i ≤ n, (F.obj (op {x})).ExactAt i) (K : Compacts X) {i : ℤ}
+    (hi : i ≤ n) : (F.obj (op K)).ExactAt i := by
+  refine hF.exactAt_of_forall_mem_nhds (n := n) (fun x ↦ ?_) K hi
+  obtain ⟨U, hU, N, hN⟩ := hlb x
   refine ⟨U, hU, fun K' hK' i' hi' ↦ ?_⟩
-  -- near `x`, the vanishing propagates from degree `N` up to degree `-1` through the stalks
-  have step (k : ℕ) : ∀ i ≤ N + k, i < 0 → ∀ K : Compacts X, (K : Set X) ⊆ U →
+  -- near `x`, the vanishing propagates from degree `N` up to degree `n` through the stalks
+  have step (k : ℕ) : ∀ i ≤ N + k, i ≤ n → ∀ K : Compacts X, (K : Set X) ⊆ U →
       (F.obj (op K)).ExactAt i := by
     induction k with
     | zero => exact fun i hi _ K hK ↦ hN K hK i (by omega)
     | succ k ih =>
-      intro i hi hi0 K hK
+      intro i hi hin K hK
       by_cases hik : i ≤ N + k
-      · exact ih i hik hi0 K hK
+      · exact ih i hik hin K hK
       · exact hF.exactAt_of_forall_exactAt_singleton (sub_add_cancel i 1)
           (fun K hK ↦ ih (i - 1) (by omega) (by omega) K hK)
-          (fun x _ ↦ hF.exactAt_singleton x hi0.ne) K hK
-  exact step (i' - N).toNat i' (by omega) (by omega) K' hK'
+          (fun x _ ↦ hn x i hin) K hK
+  exact step (i' - N).toNat i' (by omega) hi' K' hK'
+
+/-- **Acyclic stalks.** A homotopy K-sheaf of complexes of modules on a locally compact Hausdorff
+space whose cohomology is locally bounded below, and whose stalks `F({x})` are all acyclic, is
+acyclic on every compact set. -/
+theorem IsHomotopyKSheaf.acyclic_of_forall_acyclic_singleton
+    {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X} (hF : F.IsHomotopyKSheaf)
+    (hlb : ∀ x : X, ∃ U ∈ 𝓝 x, ∃ N : ℤ, ∀ K : Compacts X, (K : Set X) ⊆ U → ∀ i ≤ N,
+      (F.obj (op K)).ExactAt i)
+    (h : ∀ x : X, (F.obj (op {x})).Acyclic) (K : Compacts X) : (F.obj (op K)).Acyclic :=
+  fun i ↦ hF.exactAt_of_forall_exactAt_singleton_of_le hlb (n := i) (fun x j _ ↦ h x j) K le_rfl
+
+/-- **Pardon, Lemma A.5.3.** A pure homotopy K-sheaf of complexes of modules on a locally compact
+Hausdorff space has no cohomology in negative degrees on any compact set. -/
+theorem IsPure.exactAt_of_neg {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X}
+    (hF : F.IsPure) (K : Compacts X) {i : ℤ} (hi : i < 0) : (F.obj (op K)).ExactAt i :=
+  hF.exactAt_of_forall_exactAt_singleton_of_le hF.exists_mem_nhds_exactAt (n := -1)
+    (fun x _ hj ↦ hF.exactAt_singleton x (by omega)) K (by omega)
 
 /-- **Pardon, Lemma A.5.3.** The cohomology in degree `0` of a pure homotopy K-sheaf of complexes
 of modules on a locally compact Hausdorff space, `K ↦ H^0(F(K))`, is a K-sheaf. -/
