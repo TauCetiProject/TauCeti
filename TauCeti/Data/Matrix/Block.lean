@@ -666,15 +666,22 @@ public theorem toCols₂_eq_fromRows_iff {M : Matrix (m ⊕ n) (l ⊕ p) α} {B 
   have hM : M.toCols₂ = fromRows M.toBlocks₁₂ M.toBlocks₂₂ := by ext (i | i) j <;> rfl
   rw [hM, fromRows_ext_iff]
 
-section BlockDiagOne
+section FromBlocksOne
 
 variable {R : Type*} [Zero R] [One R] {q M n : ℕ}
 
 /-- The `(q + M) × (q + n)` block-diagonal matrix `diag(1_q, y)`. -/
 public def fromBlocksOne (q : ℕ) (y : Matrix (Fin M) (Fin n) R) :
     Matrix (Fin (q + M)) (Fin (q + n)) R :=
-  (Matrix.fromBlocks (1 : Matrix (Fin q) (Fin q) R) 0 0 y).submatrix
-    finSumFinEquiv.symm finSumFinEquiv.symm
+  Matrix.reindex finSumFinEquiv finSumFinEquiv
+    (Matrix.fromBlocks (1 : Matrix (Fin q) (Fin q) R) 0 0 y)
+
+/-- Defining equation of `Matrix.fromBlocksOne` as a reindexed `Matrix.fromBlocks`. -/
+public theorem fromBlocksOne_def (q : ℕ) (y : Matrix (Fin M) (Fin n) R) :
+    fromBlocksOne q y =
+      Matrix.reindex finSumFinEquiv finSumFinEquiv
+        (Matrix.fromBlocks (1 : Matrix (Fin q) (Fin q) R) 0 0 y) :=
+  (rfl)
 
 @[simp]
 public theorem fromBlocksOne_castAdd_castAdd (y : Matrix (Fin M) (Fin n) R) (a b : Fin q) :
@@ -708,6 +715,6 @@ public theorem fromBlocksOne_apply_castAdd (y : Matrix (Fin M) (Fin n) R)
       omega
     simp [hne]
 
-end BlockDiagOne
+end FromBlocksOne
 
 end Matrix
