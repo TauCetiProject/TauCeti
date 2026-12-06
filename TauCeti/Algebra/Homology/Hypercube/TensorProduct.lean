@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Hypercube.Hom
-public import TauCeti.LinearAlgebra.Pi.TensorProduct
+public import TauCeti.LinearAlgebra.TensorProduct.PiTensorPi
 public import Mathlib.Algebra.CharP.Two
 public import Mathlib.Data.Finset.Sum
 
@@ -40,9 +40,9 @@ Surgery hypercubes of link Floer theory are combined this way: the connected sum
 starts from the tensor product of the surgery hypercubes of two links and then applies a merge map
 in the directions of the two components being joined.
 
-Maps of hypercubes `F` and `G` whose components commute with the sign operators tensor to a map
-of the tensor products with components `F_{U_L,V_L} ⊗ G_{U_R,V_R}` and total map `F ⊗ G`
-(`TauCeti.ChainHypercube.Hom.tensor`); this is compatible with identities and composition. A
+Maps of hypercubes `F` and `G`, where the components of `F` commute with the sign operators,
+tensor to a map of the tensor products with components `F_{U_L,V_L} ⊗ G_{U_R,V_R}` and total map
+`F ⊗ G` (`TauCeti.ChainHypercube.Hom.tensor`); this is compatible with identities and composition. A
 homotopy `K` from `F₁` to `F₂` whose components anticommute with the sign operators tensors with
 `G` to a homotopy from `F₁ ⊗ G` to `F₂ ⊗ G` (`TauCeti.ChainHypercube.Hom.Homotopy.tensorHom`).
 
@@ -91,11 +91,9 @@ variable {C : Finset ι → Type*} [∀ S, AddCommMonoid (C S)] [∀ S, Module R
 theorem piMap_comp_total_add_total_comp_piMap
     (hσ : ∀ S T, σ T ∘ₗ H.arrow S T + H.arrow S T ∘ₗ σ S = 0) :
     LinearMap.piMap σ ∘ₗ H.total + H.total ∘ₗ LinearMap.piMap σ = 0 := by
-  refine LinearMap.ext fun x ↦ funext fun T ↦ ?_
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.coe_piMap, Pi.map_apply,
-    total_apply, map_sum, Pi.add_apply, ← Finset.sum_add_distrib, LinearMap.zero_apply,
-    Pi.zero_apply]
-  exact Finset.sum_eq_zero fun S _ ↦ LinearMap.congr_fun (hσ S T) (x S)
+  rw [total_def, LinearMap.piMap_comp_ofBlocks, LinearMap.ofBlocks_comp_piMap,
+    ← LinearMap.ofBlocks_add, ← LinearMap.ofBlocks_zero]
+  exact congrArg LinearMap.ofBlocks (funext₂ hσ)
 
 /-- **Over a semiring of characteristic two the identity is a sign operator**: every arrow
 anticommutes with the identity, since `D + D = 0`. -/
@@ -120,20 +118,21 @@ two hypercubes with the product over the vertices `U` of the cube of `ι ⊕ ι'
 noncomputable def totalTensorEquiv :
     ((S : Finset ι) → C S) ⊗[R] ((S : Finset ι') → C' S) ≃ₗ[R]
       (U : Finset (ι ⊕ ι')) → C U.toLeft ⊗[R] C' U.toRight :=
-  piTensorPi R C C' (l := Finset.toLeft) (r := Finset.toRight) Finset.sumEquiv.bijective
+  TensorProduct.piTensorPi R C C' (l := Finset.toLeft) (r := Finset.toRight)
+    Finset.sumEquiv.bijective
 
 @[simp]
 theorem totalTensorEquiv_tmul (x : (S : Finset ι) → C S) (y : (S : Finset ι') → C' S)
     (U : Finset (ι ⊕ ι')) :
     totalTensorEquiv R C C' (x ⊗ₜ y) U = x U.toLeft ⊗ₜ y U.toRight :=
-  piTensorPi_tmul ..
+  TensorProduct.piTensorPi_tmul ..
 
 @[simp]
 theorem totalTensorEquiv_symm_single_tmul (U : Finset (ι ⊕ ι')) (a : C U.toLeft)
     (b : C' U.toRight) :
     (totalTensorEquiv R C C').symm (Pi.single U (a ⊗ₜ b)) =
       Pi.single U.toLeft a ⊗ₜ Pi.single U.toRight b :=
-  piTensorPi_symm_single_tmul ..
+  TensorProduct.piTensorPi_symm_single_tmul ..
 
 /-- **Components of a tensor product of maps of total spaces**: for linear maps `f` and `g` between
 the total spaces, the component from `U` to `V` of `f ⊗ g`, read through
@@ -265,6 +264,7 @@ theorem arrow_tensor_eq_zero_of_ne_of_ne {U V : Finset (ι ⊕ ι')} (hl : U.toL
 
 /-- The total differential of the tensor product is `D ⊗ 1 + σ ⊗ D'`, read through
 `TauCeti.ChainHypercube.totalTensorEquiv`. -/
+@[simp]
 theorem total_tensor :
     (H.tensor H' σ hσ).total = (totalTensorEquiv R C C').arrowCongr (totalTensorEquiv R C C')
       (map H.total LinearMap.id + map (LinearMap.piMap σ) H'.total) :=
@@ -272,13 +272,14 @@ theorem total_tensor :
 
 /-- **The total complex of a tensor product of hypercubes is the tensor product of their total
 complexes**: through `TauCeti.ChainHypercube.totalTensorEquiv`, the total differential of the
-tensor product is `D ⊗ 1 + σ ⊗ D'`, the Koszul-signed tensor product of the total differentials. -/
+tensor product is `D ⊗ 1 + σ ⊗ D'`, the tensor product of the total differentials twisted by the
+sign operator `σ`. -/
 theorem totalTensorEquiv_symm_comp_total_tensor :
     (totalTensorEquiv R C C').symm.toLinearMap ∘ₗ (H.tensor H' σ hσ).total =
       (map H.total LinearMap.id + map (LinearMap.piMap σ) H'.total) ∘ₗ
         (totalTensorEquiv R C C').symm.toLinearMap := by
   refine LinearMap.ext fun x ↦ ?_
-  simp [total_tensor]
+  simp
 
 /-! ### Tensor products of maps -/
 
@@ -303,9 +304,8 @@ total spaces. -/
 theorem piMap_comp_total_eq_total_comp_piMap (F : Hom H₁ H₂)
     (hF : ∀ S T, σ₂ T ∘ₗ F.arrow S T = F.arrow S T ∘ₗ σ₁ S) :
     LinearMap.piMap σ₂ ∘ₗ F.total = F.total ∘ₗ LinearMap.piMap σ₁ := by
-  refine LinearMap.ext fun x ↦ funext fun T ↦ ?_
-  simp only [LinearMap.comp_apply, LinearMap.coe_piMap, Pi.map_apply, total_apply, map_sum]
-  exact Finset.sum_congr rfl fun S _ ↦ LinearMap.congr_fun (hF S T) (x S)
+  rw [total_def, LinearMap.piMap_comp_ofBlocks, LinearMap.ofBlocks_comp_piMap]
+  exact congrArg LinearMap.ofBlocks (funext₂ hF)
 
 omit [DecidableEq ι'] in
 /-- The components of the identity map commute with every family of endomorphisms of the
@@ -376,6 +376,7 @@ theorem arrow_tensor (U V : Finset (ι ⊕ ι')) :
 
 /-- The total map of the tensor product of two maps of hypercubes is `F ⊗ G`, read through
 `TauCeti.ChainHypercube.totalTensorEquiv`. -/
+@[simp]
 theorem total_tensor :
     (F.tensor G hF (hσ₁ := hσ₁) (hσ₂ := hσ₂)).total =
       (totalTensorEquiv R C₁ C₁').arrowCongr (totalTensorEquiv R C₂ C₂') (map F.total G.total) :=
@@ -385,7 +386,7 @@ theorem total_tensor :
 @[simp]
 theorem tensor_id (h : ∀ S T, σ₁ T ∘ₗ (id H₁).arrow S T = (id H₁).arrow S T ∘ₗ σ₁ S) :
     (id H₁).tensor (id H₁') h = id (H₁.tensor H₁' σ₁ hσ₁) :=
-  total_injective <| LinearMap.ext fun x ↦ by simp [total_tensor]
+  total_injective <| LinearMap.ext fun x ↦ by simp
 
 /-- **The tensor product of maps is compatible with composition**:
 `(F₂ ∘ F₁) ⊗ (G₂ ∘ G₁) = (F₂ ⊗ G₂) ∘ (F₁ ⊗ G₁)`. -/
@@ -402,11 +403,10 @@ theorem tensor_comp (F₂ : Hom H₂ H₃) (G₂ : Hom H₂' H₃')
 
 section Homotopy
 
-variable {R : Type*} [CommRing R]
-  {C₁ C₂ : Finset ι → Type*} [∀ S, AddCommGroup (C₁ S)] [∀ S, Module R (C₁ S)]
+variable {C₁ C₂ : Finset ι → Type*} [∀ S, AddCommGroup (C₁ S)] [∀ S, Module R (C₁ S)]
   [∀ S, AddCommGroup (C₂ S)] [∀ S, Module R (C₂ S)]
-  {C₁' C₂' : Finset ι' → Type*} [∀ S, AddCommGroup (C₁' S)] [∀ S, Module R (C₁' S)]
-  [∀ S, AddCommGroup (C₂' S)] [∀ S, Module R (C₂' S)]
+  {C₁' C₂' : Finset ι' → Type*} [∀ S, AddCommMonoid (C₁' S)] [∀ S, Module R (C₁' S)]
+  [∀ S, AddCommMonoid (C₂' S)] [∀ S, Module R (C₂' S)]
   {H₁ : ChainHypercube R C₁} {H₂ : ChainHypercube R C₂}
   {H₁' : ChainHypercube R C₁'} {H₂' : ChainHypercube R C₂'}
   {σ₁ : ∀ S, Module.End R (C₁ S)} {σ₂ : ∀ S, Module.End R (C₂ S)}
@@ -421,11 +421,9 @@ total spaces. -/
 theorem Homotopy.piMap_comp_total_add_total_comp_piMap (K : Homotopy F₁ F₂)
     (hK : ∀ S T, σ₂ T ∘ₗ K.arrow S T + K.arrow S T ∘ₗ σ₁ S = 0) :
     LinearMap.piMap σ₂ ∘ₗ K.total + K.total ∘ₗ LinearMap.piMap σ₁ = 0 := by
-  refine LinearMap.ext fun x ↦ funext fun T ↦ ?_
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.coe_piMap, Pi.map_apply,
-    Homotopy.total_apply, map_sum, Pi.add_apply, ← Finset.sum_add_distrib, LinearMap.zero_apply,
-    Pi.zero_apply]
-  exact Finset.sum_eq_zero fun S _ ↦ LinearMap.congr_fun (hK S T) (x S)
+  rw [Homotopy.total_def, LinearMap.piMap_comp_ofBlocks, LinearMap.ofBlocks_comp_piMap,
+    ← LinearMap.ofBlocks_add, ← LinearMap.ofBlocks_zero]
+  exact congrArg LinearMap.ofBlocks (funext₂ hK)
 
 omit [DecidableEq ι] [DecidableEq ι'] in
 /-- `K ⊗ G` is a chain homotopy from `F₁ ⊗ G` to `F₂ ⊗ G` for the tensor differentials
@@ -477,6 +475,7 @@ theorem Homotopy.arrow_tensorHom (K : Homotopy F₁ F₂) (G : Hom H₁' H₂')
 
 /-- The total map of the tensor product of a homotopy with a map is `K ⊗ G`, read through
 `TauCeti.ChainHypercube.totalTensorEquiv`. -/
+@[simp]
 theorem Homotopy.total_tensorHom (K : Homotopy F₁ F₂) (G : Hom H₁' H₂')
     (hK : ∀ S T, σ₂ T ∘ₗ K.arrow S T + K.arrow S T ∘ₗ σ₁ S = 0) :
     (K.tensorHom G hK (hσ₁ := hσ₁) (hσ₂ := hσ₂) (hF₁ := hF₁) (hF₂ := hF₂)).total =
