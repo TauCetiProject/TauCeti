@@ -12,6 +12,7 @@ public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Category.TopPair.ContinuousLinearEquiv
 public import TauCeti.Topology.FiberBundle.ModelFiber
 public import TauCeti.Topology.VectorBundle.ZeroSection
+import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!
@@ -74,7 +75,13 @@ of the Euler class maps, the pullback along the restriction `π₀ : E₀ → B`
 (`TauCeti.zeroSectionComplProjHom`) and the connecting morphisms of the pair
 (`TauCeti.exact_eulerClass_singularCohomologyMap_zeroSectionComplProjHom`,
 `TauCeti.exact_singularCohomologyMap_zeroSectionComplProjHom_singularCohomologyδ`,
-`TauCeti.exact_singularCohomologyδ_eulerClass`), the start of the Gysin sequence.
+`TauCeti.exact_singularCohomologyδ_eulerClass`), the start of the Gysin sequence. So the Euler
+class map `Hˡ⁺¹(E, E₀) ⟶ Hˡ⁺¹(B)` is injective as soon as `π₀^*` is onto `Hˡ(E₀)`
+(`TauCeti.injective_eulerClass_of_surjective`). For a line bundle whose nonzero vectors form a
+path-connected space this holds in degree `0`, so a nonzero class of `H¹(E, E₀)` has nonzero Euler
+class (`TauCeti.injective_eulerClass_of_pathConnectedSpace`). The nonzero vectors of the trivial
+line `B × ℝ` form two components, and its Euler class vanishes
+(`TauCeti.eulerClass_trivial_eq_zero`).
 
 Cohomology is the singular cohomology of `TauCeti/AlgebraicTopology/Cohomology/`, with the same
 general coefficients: `Hom(C(X; R), M)` in a `k`-linear abelian category `C`. Integral cohomology
@@ -1077,6 +1084,31 @@ theorem singularCohomologyδ_comp_eulerClass (l m : ℕ) (hl : l + 1 = m) :
     (thomPair F E).singularCohomologyδ R k M l m hl ≫ eulerClass R k M F E m = 0 := by
   ext y
   exact (exact_singularCohomologyδ_eulerClass R k M F E l m hl).apply_apply_eq_zero y
+
+/-- **The Euler class map is injective when `π₀^*` is onto.** If the pullback
+`Hˡ(B) ⟶ Hˡ(E₀)` along `π₀ : E₀ → B` is surjective, then the Euler class map
+`Hᵐ(E, E₀) ⟶ Hᵐ(B)`, `l + 1 = m`, is injective: by exactness a class with vanishing Euler class is
+the coboundary of a class of `Hˡ(E₀)`, which comes from `Hˡ(B)` and so has zero coboundary. -/
+theorem injective_eulerClass_of_surjective (l m : ℕ) (hl : l + 1 = m)
+    (h : Function.Surjective
+      (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (zeroSectionComplProjHom F E) l)) :
+    Function.Injective (eulerClass R k M F E m) := by
+  refine (injective_iff_map_eq_zero (eulerClass R k M F E m).hom).2 fun u hu ↦ ?_
+  obtain ⟨y, rfl⟩ := (exact_singularCohomologyδ_eulerClass R k M F E l m hl u).1 hu
+  obtain ⟨x, rfl⟩ := h y
+  exact (exact_singularCohomologyMap_zeroSectionComplProjHom_singularCohomologyδ R k M F E l m
+    hl).apply_apply_eq_zero x
+
+/-- **The Euler class map of a line bundle with path-connected nonzero vectors is injective** in
+the degree `finrank ℝ F = 1` of Thom classes: `π₀^*` is onto `H⁰(E₀)`, since `E₀` is
+path-connected. -/
+theorem injective_eulerClass_of_pathConnectedSpace (hF : finrank ℝ F = 1)
+    [PathConnectedSpace (zeroSectionCompl F E)] :
+    Function.Injective (eulerClass R k M F E (finrank ℝ F)) :=
+  have : PathConnectedSpace (thomPair F E).snd :=
+    inferInstanceAs (PathConnectedSpace (zeroSectionCompl F E))
+  injective_eulerClass_of_surjective R k M F E 0 _ hF.symm
+    (TopCat.surjective_singularCohomologyMap_zero_of_pathConnectedSpace _ k)
 
 /-- Pulling the Euler class of a relative class `u ∈ Hⁿ(E, E₀)` back along the projection gives
 the image of `u` in `Hⁿ(E)`. -/
