@@ -56,6 +56,8 @@ point to point.
   inverse of `g` vanishes at `g • x` whenever it vanishes at `x`.
 * `TauCeti.SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq`: pointwise form of the invariance
   of a two-form under the action.
+* `TauCeti.SmoothForm.eval₂_mfderiv_smul_eq_of_eval₂_mfderiv_eq`: an equivariant map pulling one
+  invariant two-form back to another at a point does so along its orbit.
 * `TauCeti.SmoothForm.mpullback_smul_mpullback_of_map_smul`: an equivariant smooth map pulls an
   invariant form back to an invariant form.
 * `TauCeti.RoughForm.mpullback_eq_of_eventually_smul_eq`: maps related by a varying group element
@@ -150,6 +152,60 @@ theorem SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq {F : Type*} [Normed
     (a : G) (x : M) (u v : TangentSpace I' x) :
     σ.eval₂ (a • x) (mfderiv I' I' (a • ·) x u) (mfderiv I' I' (a • ·) x v) = σ.eval₂ x u v := by
   rw [← SmoothForm.eval₂_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) a), hG a]
+
+omit [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
+  [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] in
+/-- **Equivariant maps match invariant two-forms along orbits.** Let `f : M → N` be
+`G`-equivariant, and let `σ` on `N` and `τ` on `M` be `G`-invariant two-forms. If `f` pulls `σ`
+back to `τ` at `x`, as tensors on `T_x M`, and is differentiable at `x`, then it does so at every
+point `a • x` of the orbit. -/
+theorem SmoothForm.eval₂_mfderiv_smul_eq_of_eval₂_mfderiv_eq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    [TopologicalSpace H''] {J : ModelWithCorners ℝ E'' H''} {N : Type*} [TopologicalSpace N]
+    [ChartedSpace H'' N] [IsManifold J ∞ N] [MulAction G N] [ContMDiffSMul I J ∞ G N]
+    {σ : SmoothForm J N F 2} {τ : SmoothForm I' M F 2}
+    (hσ : ∀ g : G, SmoothForm.mpullback (fun y : N ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hτ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) τ = τ)
+    {f : M → N} (hf : ∀ (g : G) x, f (g • x) = g • f x) {x : M} (a : G)
+    (hfx : MDifferentiableAt I' J f x)
+    (h : ∀ u v : TangentSpace I' x,
+      σ.eval₂ (f x) (mfderiv I' J f x u) (mfderiv I' J f x v) = τ.eval₂ x u v)
+    (u v : TangentSpace I' (a • x)) :
+    σ.eval₂ (f (a • x)) (mfderiv I' J f (a • x) u) (mfderiv I' J f (a • x) v) =
+      τ.eval₂ (a • x) u v := by
+  -- Translate back to `x` by `a⁻¹`; `f` intertwines the two translations, hence so do their
+  -- differentials.
+  have hx : a⁻¹ • a • x = x := inv_smul_smul a x
+  have hinv : MDifferentiableAt I' I' (a⁻¹ • ·) (a • x) :=
+    (ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) a⁻¹ (a • x)).mdifferentiableAt
+      (by simp)
+  -- `f = (a • ·) ∘ f ∘ (a⁻¹ • ·)` by equivariance, so `f` is differentiable at `a • x`.
+  have hfax : MDifferentiableAt I' J f (a • x) := by
+    have hcomp := ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) a
+      (f (a⁻¹ • a • x))).mdifferentiableAt (by simp)).comp (a • x)
+      (((by rwa [hx]) : MDifferentiableAt I' J f (a⁻¹ • a • x)).comp (a • x) hinv)
+    convert hcomp using 1
+    funext y
+    simp [hf]
+  have hd (w : TangentSpace I' (a • x)) :
+      mfderiv I' J f (a⁻¹ • a • x) (mfderiv I' I' (a⁻¹ • ·) (a • x) w) =
+        mfderiv J J (a⁻¹ • ·) (f (a • x)) (mfderiv I' J f (a • x) w) := by
+    have h₁ := mfderiv_comp_apply (f := (a⁻¹ • ·)) (x := a • x) (hx ▸ hfx) hinv w
+    have h₂ := mfderiv_comp_apply (g := (a⁻¹ • ·)) (x := a • x)
+      ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) a⁻¹ (f (a • x))).mdifferentiableAt
+        (by simp)) hfax w
+    rw [show f ∘ (a⁻¹ • ·) = (a⁻¹ • ·) ∘ f from funext (hf a⁻¹)] at h₁
+    exact h₁.symm.trans h₂
+  -- The hypothesis at `x`, stated at any point equal to `x`.
+  have h' (y : M) (hy : y = x) (u' v' : TangentSpace I' y) :
+      σ.eval₂ (f y) (mfderiv I' J f y u') (mfderiv I' J f y v') = τ.eval₂ y u' v' := by
+    subst hy
+    exact h u' v'
+  rw [← SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq (I := I) hσ a⁻¹, ← hd, ← hd,
+    ← SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq (I := I) hτ a⁻¹ (a • x), ← hf]
+  exact h' _ hx _ _
 
 omit [T2Space G] [BoundarylessManifold I G] [FiniteDimensional ℝ E'] [I'.Boundaryless]
   [T2Space M] in
