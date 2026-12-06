@@ -12,7 +12,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.BesselPotential.Algebra
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
-import TauCeti.Analysis.Sobolev.BesselPotential.InterpolatedMultiplication
+import TauCeti.Analysis.Sobolev.BesselPotential.FractionalMultiplication
 import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
 
 /-!
@@ -31,7 +31,7 @@ family of bilinear forms smooth on `Ω`. If the components of `a` are `L^p` near
 (`Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero`, Hölder's inequality). If `s ≥ 1` is a
 real order with `s p > n` and the components of `a` and `b` are `H^{s,p}` near `x`, then so is
 `y ↦ g y (a y) (b y)` (`Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_one_le`): these spaces
-are algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin_of_one_le`). This covers
+are algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_complexBilin`). This covers
 every integer order `k` with `k p > n`, and when `p ≤ n` every order `s > n / p`. On the `L²`
 scale every real order `s > n / 2` is allowed: if `n < 2 s` and the components of `a` and `b` are
 `H^s` near `x`, then so is `y ↦ g y (a y) (b y)`
@@ -194,7 +194,7 @@ theorem isLocallyMemSobolevAt_ofFun_bilin_of_one_le {p : ℝ≥0} [Fact (1 ≤ (
     (ofFun Ω (fun y ↦ (g y (a y) (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s p x :=
   isLocallyMemSobolevAt_ofFun_bilin_of (zero_le_one.trans hs)
     (fun α β hα hβ ↦
-      hα.exists_memSobolev_bilin_of_one_le hp hs hsp (ContinuousLinearMap.mul ℂ ℂ) hβ)
+      hα.exists_memSobolev_complexBilin hp hsp (ContinuousLinearMap.mul ℂ ℂ) hβ)
     (fun φ w v hw hv ↦ hv ▸ hw.smulLeftCLM_schwartzMap (by exact_mod_cast hp) ENNReal.coe_ne_top φ)
     ha hb hg ha' hb'
 
