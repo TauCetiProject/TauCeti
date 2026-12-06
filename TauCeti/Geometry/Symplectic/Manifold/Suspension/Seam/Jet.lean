@@ -111,7 +111,7 @@ theorem mfderiv_symm_iteratedFDeriv_apply_of_eventually {q : ℝ × ℝ} {x : M}
     (k : ℕ) (m : Fin k → ℝ × ℝ) (v : TangentSpace I x) :
     mfderiv I I φ.symm x (iteratedFDeriv ℝ k (fun q' ↦ A q' x) q m v) =
       iteratedFDeriv ℝ k (fun q' ↦ A q' (φ.symm x)) (q + (0, 1)) m (mfderiv I I φ.symm x v) :=
-  φ.symm.mfderiv_iteratedFDeriv_apply_of_eventually h k m v
+  φ.symm.mfderiv_iteratedFDeriv_apply_of_eventually (by simp) h k m v
 
 /-- **The seam identity to every order, everywhere.** For a family satisfying the seam identity
 at all points, the jets of every order satisfy it at all points. -/
@@ -160,7 +160,8 @@ theorem mfderiv_symm_iteratedDeriv_apply_of_eventually {s t : ℝ} {x : M}
     mfderiv I I φ.symm x (iteratedDeriv k (fun t' ↦ A (s, t') x) t v) =
       iteratedDeriv k (fun t' ↦ A (s, t') (φ.symm x)) (t + 1) (mfderiv I I φ.symm x v) := by
   rw [iteratedDeriv_eq_iteratedFDeriv, iteratedDeriv_eq_iteratedFDeriv]
-  exact φ.symm.mfderiv_iteratedFDeriv_apply_of_eventually (A := fun t' y ↦ A (s, t') y) h k _ v
+  exact φ.symm.mfderiv_iteratedFDeriv_apply_of_eventually (by simp)
+    (A := fun t' y ↦ A (s, t') y) h k _ v
 
 end Seam
 
@@ -183,7 +184,7 @@ theorem mfderiv_inv_pow_iteratedFDeriv_apply_of_seam (hs : ∀ q x, A (q + (1, 0
     mfderiv I I (⇑(φ⁻¹ ^ k)) x (iteratedFDeriv ℝ j (fun q' ↦ A q' x) q m v) =
       iteratedFDeriv ℝ j (fun q' ↦ A q' ((φ⁻¹ ^ k) x)) (q + ((n : ℝ), (k : ℝ))) m
         (mfderiv I I (⇑(φ⁻¹ ^ k)) x v) := by
-  refine (φ⁻¹ ^ k).mfderiv_iteratedFDeriv_apply_of_eventually
+  refine (φ⁻¹ ^ k).mfderiv_iteratedFDeriv_apply_of_eventually (by simp)
     (Eventually.of_forall fun q' w ↦ ?_) j m v
   have hper : Function.Periodic (fun q'' ↦ A q'' ((φ⁻¹ ^ k) x)) ((1 : ℝ), (0 : ℝ)) :=
     fun q'' ↦ hs q'' _
