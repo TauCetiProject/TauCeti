@@ -97,7 +97,7 @@ theorem demazurePerm_schubertPolynomial (u w : Equiv.Perm (Fin n)) :
   · rw [schubertPolynomial_def, mul_inv_rev, inv_inv]
   · omega
   · omega
-  · rfl
+  · exact LinearMap.zero_apply _
 
 /-- **Adjacent divided differences of Schubert polynomials.** `∂_r 𝔖_w = 𝔖_{w s_r}` when `r` is
 a descent of `w`, that is `w (r + 1) < w r`, and `∂_r 𝔖_w = 0` otherwise. -/
