@@ -181,6 +181,14 @@ theorem hasDerivAt_div_log_rpow (k : ℝ) {t : ℝ} (ht : 0 < log t) :
 
 end TauCeti.Real
 
+/-- The derivative of `(log (f t) + 1) * g t` at a point where `f` takes the value one. -/
+theorem HasDerivAt.log_add_one_mul_of_eq_one {f g : ℝ → ℝ} {a b t : ℝ}
+    (hf : HasDerivAt f a t) (hg : HasDerivAt g b t) (ht : f t = 1) :
+    HasDerivAt (fun s => (Real.log (f s) + 1) * g s) (a * g t + b) t := by
+  have hn : f t ≠ 0 := by simp [ht]
+  simpa only [ht, Real.log_one, zero_add, div_one, one_mul] using
+    ((hf.log hn).add_const 1).fun_mul hg
+
 namespace Real
 
 /-- The derivative of `r ↦ log (c / r)` is `-r⁻¹`, for `c ≠ 0` and `r ≠ 0`. -/

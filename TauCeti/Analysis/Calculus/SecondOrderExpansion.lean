@@ -108,6 +108,34 @@ theorem isLittleO_sub_taylor_two_of_hasFDerivAt {f : E → F} {f' : E → E →L
   rw [Metric.isOpen_ball.nhdsWithin_eq (Metric.mem_ball_self hr)] at h
   simpa using h
 
+/-- If a real function and its derivative vanish at zero, the quotient by the square tends
+to half the second derivative as the argument tends to zero through nonzero values. -/
+theorem _root_.HasDerivAt.tendsto_div_sq_nhdsNE {f d : ℝ → ℝ} {a : ℝ}
+    (hd : HasDerivAt d (2 * a) 0) (hf : ∀ᶠ t in 𝓝 0, HasDerivAt f (d t) t)
+    (hf0 : f 0 = 0) (hd0 : d 0 = 0) :
+    Tendsto (fun t => f t / t ^ 2) (𝓝[≠] 0) (𝓝 a) := by
+  let L := (ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).toLinearIsometry.toContinuousLinearMap
+  have hL_apply (s t : ℝ) : L s t = t * s := by
+    simp [L, ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul]
+  have hL : HasFDerivAt (fun t => L (d t))
+      (L.comp (ContinuousLinearMap.toSpanSingleton ℝ (2 * a))) 0 :=
+    L.hasFDerivAt.comp 0 hd.hasFDerivAt
+  have h := isLittleO_sub_taylor_two_of_hasFDerivAt
+    (hf.mono fun _ ht => ht.hasFDerivAt) hL
+  have hquad (t : ℝ) : 2⁻¹ * (t * (t * (2 * a))) = a * t ^ 2 := by ring
+  have hrem : (fun t => f t - a * t ^ 2) =o[𝓝 0] fun t => t ^ 2 := by
+    simpa only [hf0, hd0, sub_zero, hL_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, mul_zero, hquad,
+      Real.norm_eq_abs, sq_abs] using h
+  have hlim : Tendsto (fun t => a + (f t - a * t ^ 2) / t ^ 2) (𝓝[≠] 0) (𝓝 a) := by
+    simpa only [add_zero] using
+      (hrem.tendsto_div_nhds_zero.const_add a).mono_left nhdsWithin_le_nhds
+  refine hlim.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  have ht0 : t ≠ 0 := by simpa using ht
+  rw [sub_div, mul_div_cancel_right₀ _ (pow_ne_zero _ ht0)]
+  ring
+
 /-- **The second-order Taylor expansion with cubic remainder.** If `f` has derivative `f'` and
 `f'` has derivative `f''` near `x`, and `f''` is Lipschitz at `x` in the sense that
 `f'' y - f'' x = O(‖y - x‖)`, then
