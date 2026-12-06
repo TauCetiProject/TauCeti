@@ -88,7 +88,7 @@ theorem mul_sq_mul_integral_coupledMetric_le_coupledGaugeFixedAdjoint_dilateFiel
   have hη' : dilateField t η' = η := by
     rw [dilateField_dilateField, mul_inv_cancel₀ ht, dilateField_one]
   have h₁ := integral_coupledMetric_dilateField (μ := μ) 1 ht η' η'
-  have h₂ := integral_coupledMetric_coupledGaugeFixedAdjoint_dilateField (μ := μ) 1 ht x η' η'
+  have h₂ := integral_coupledMetric_coupledGaugeFixedAdjoint_dilateField (μ := μ) 1 t x η' η'
   simp only [mul_one, coupledGaugeFixedAdjoint_one, coupledMetric_one, real_inner_self_eq_norm_sq,
     hη'] at h₁ h₂
   rw [h₁, h₂, mul_comm κ, mul_assoc]

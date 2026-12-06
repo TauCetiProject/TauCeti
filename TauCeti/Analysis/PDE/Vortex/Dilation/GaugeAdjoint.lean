@@ -380,20 +380,21 @@ theorem integral_coupledMetric_dilateField (c : ℝ) {t : ℝ} (ht : t ≠ 0)
     Measure.integral_comp_real_smul_complex μ (fun z ↦ coupledMetric c (u z) (v z)) t, smul_eq_mul,
     ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero 2 ht), one_mul]
 
-/-- **The `L²` pullback factor in row-weight form.** For `t ≠ 0`, scaling both dilated variations
-by `t` (the row weights `(t², t², t, t)` of `smul_dilateField_apply`) multiplies the pairing of
-`integral_coupledMetric_dilateField` by `t²`. -/
-theorem integral_coupledMetric_smul_dilateField (c : ℝ) {t : ℝ} (ht : t ≠ 0)
-    (u v : ℂ → EuclideanSpace ℝ (Fin 4)) :
+/-- **The `L²` pullback factor in row-weight form.** Scaling both dilated variations by `t` (the
+row weights `(t², t², t, t)` of `smul_dilateField_apply`) multiplies the pairing of
+`integral_coupledMetric_dilateField` by `t²`; at `t = 0` both sides vanish. -/
+theorem integral_coupledMetric_smul_dilateField (c t : ℝ) (u v : ℂ → EuclideanSpace ℝ (Fin 4)) :
     ∫ z, coupledMetric (t ^ 2 * c) (t • dilateField t u z) (t • dilateField t v z) ∂μ =
       t ^ 2 * ∫ z, coupledMetric c (u z) (v z) ∂μ := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
   simp_rw [map_smul, LinearMap.smul_apply, smul_eq_mul, ← mul_assoc, ← sq]
   rw [integral_const_mul, integral_coupledMetric_dilateField c ht]
 
-/-- **The `L²` pullback factor of the coupled gauge-fixed operator.** For `t ≠ 0` the `L²` pairing
-for the coefficient metric at coupling `t² c` of the coupled operator at the dilated field, applied
-to dilated variations, is `t²` times the pairing at coupling `c` before dilation. -/
-theorem integral_coupledMetric_coupledGaugeFixedOperator_dilateField (c : ℝ) {t : ℝ} (ht : t ≠ 0)
+/-- **The `L²` pullback factor of the coupled gauge-fixed operator.** The `L²` pairing for the
+coefficient metric at coupling `t² c` of the coupled operator at the dilated field, applied to
+dilated variations, is `t²` times the pairing at coupling `c` before dilation. -/
+theorem integral_coupledMetric_coupledGaugeFixedOperator_dilateField (c t : ℝ)
     (x y w : ℂ → EuclideanSpace ℝ (Fin 4)) :
     ∫ z, coupledMetric (t ^ 2 * c)
         (coupledGaugeFixedOperator (t ^ 2 * c) (dilateField t x) (dilateField t y) z)
@@ -402,12 +403,12 @@ theorem integral_coupledMetric_coupledGaugeFixedOperator_dilateField (c : ℝ) {
         (coupledGaugeFixedOperator c x w z) ∂μ := by
   -- Fold the row weights `(t², t², t, t)` of the dilation law back into `t • dilateField t _ z`.
   simp_rw [coupledGaugeFixedOperator_dilateField, ← smul_dilateField_apply]
-  exact integral_coupledMetric_smul_dilateField c ht _ _
+  exact integral_coupledMetric_smul_dilateField c t _ _
 
-/-- **The `L²` pullback factor of the coupled adjoint.** For `t ≠ 0` the `L²` pairing for the
-coefficient metric at coupling `t² c` of the coupled adjoint at the dilated field, applied to
-dilated variations, is `t²` times the pairing at coupling `c` before dilation. -/
-theorem integral_coupledMetric_coupledGaugeFixedAdjoint_dilateField (c : ℝ) {t : ℝ} (ht : t ≠ 0)
+/-- **The `L²` pullback factor of the coupled adjoint.** The `L²` pairing for the coefficient
+metric at coupling `t² c` of the coupled adjoint at the dilated field, applied to dilated
+variations, is `t²` times the pairing at coupling `c` before dilation. -/
+theorem integral_coupledMetric_coupledGaugeFixedAdjoint_dilateField (c t : ℝ)
     (x η ζ : ℂ → EuclideanSpace ℝ (Fin 4)) :
     ∫ z, coupledMetric (t ^ 2 * c)
         (coupledGaugeFixedAdjoint (t ^ 2 * c) (dilateField t x) (dilateField t η) z)
@@ -416,6 +417,6 @@ theorem integral_coupledMetric_coupledGaugeFixedAdjoint_dilateField (c : ℝ) {t
         (coupledGaugeFixedAdjoint c x ζ z) ∂μ := by
   -- Fold the row weights `(t², t², t, t)` of the dilation law back into `t • dilateField t _ z`.
   simp_rw [coupledGaugeFixedAdjoint_dilateField, ← smul_dilateField_apply]
-  exact integral_coupledMetric_smul_dilateField c ht _ _
+  exact integral_coupledMetric_smul_dilateField c t _ _
 
 end TauCeti.Vortex
