@@ -67,7 +67,10 @@ by `YoungDiagram.mem_iff_of_colLen_le_one` and counted by
 Finally, `YoungDiagram.cellContent` is the *content* `j - i` of the cell `(i, j)`, its column index
 minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`), and
 `YoungDiagram.transposeCellsEquiv` identifies the cells of the transpose `μᵗ` with those of `μ` by
-the same swap of coordinates.
+the same swap of coordinates.  Deleting the first `q` rows gives `YoungDiagram.dropRows μ q`,
+whose membership, row lengths, and column lengths are described by `YoungDiagram.mem_dropRows`,
+`YoungDiagram.mem_dropRows_sub`, `YoungDiagram.rowLen_dropRows`, and
+`YoungDiagram.colLen_dropRows`.
 -/
 
 public section
@@ -497,6 +500,10 @@ theorem mem_dropRows {μ : YoungDiagram} {q i j : ℕ} :
   have h2 : c.snd = j := congrArg Prod.snd hce
   have hc_eq : (q + i, j) = c := Prod.ext (by omega) h2.symm
   rwa [hc_eq]
+
+theorem mem_dropRows_sub {μ : YoungDiagram} {q i j : ℕ} (h : (i, j) ∈ μ) (hi : q ≤ i) :
+    (i - q, j) ∈ μ.dropRows q :=
+  mem_dropRows.mpr (by rwa [Nat.add_sub_of_le hi])
 
 @[simp]
 theorem rowLen_dropRows (μ : YoungDiagram) (q i : ℕ) :

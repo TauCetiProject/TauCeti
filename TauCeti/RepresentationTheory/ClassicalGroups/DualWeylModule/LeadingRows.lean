@@ -14,9 +14,9 @@ import Mathlib.Data.Rat.Init
 
 Removing the first `q` rows from a Young diagram `μ` produces `μ.dropRows q`
 (`YoungDiagram.dropRows`). Given a column-strict filling `T₀` of `μ.dropRows q` in `M` letters,
-`ColumnStrictFilling.leadingWedge q T₀` prepends the `q` leading letters `0, …, q - 1` to each
-column and shifts the entries of `T₀` by `q`, giving a column-strict filling of `μ` in `q + M`
-letters.
+`ColumnStrictFilling.leadingWedge q T₀` prepends the leading letters `0, …, q - 1` (truncated to
+`0, …, μ.colLen j - 1` in columns of height `< q`) and shifts the entries of `T₀` by `q`, giving
+a column-strict filling of `μ` in `q + M` letters.
 
 The matrix `leadingWedgeMatrix R q M μ` sends each basis tensor `T₀` to
 `ColumnStrictFilling.leadingWedge q T₀`. Evaluated on block-diagonal matrices
@@ -35,7 +35,7 @@ commutative ring `R`.
 ## Main results
 
 * `TauCeti.DualWeylModule.leadingWedgeMatrix_mulVec_leadingWedge` and
-  `TauCeti.DualWeylModule.leadingWedgeMatrix_mulVec_of_not_mem_range`: action of
+  `TauCeti.DualWeylModule.leadingWedgeMatrix_mulVec_of_notMem_range`: action of
   `leadingWedgeMatrix` on vectors.
 * `TauCeti.DualWeylModule.eval_bideterminant_blockDiagOne_leadingWedge` and
   `TauCeti.DualWeylModule.eval_bideterminant_blockDiagOne_eq_zero`: evaluation of column-strict
@@ -106,7 +106,7 @@ theorem leadingWedgeMatrix_mulVec_leadingWedge [DecidableEq (ColumnStrictFilling
   simp
 
 @[simp]
-theorem leadingWedgeMatrix_mulVec_of_not_mem_range [DecidableEq (ColumnStrictFilling (q + M) μ)]
+theorem leadingWedgeMatrix_mulVec_of_notMem_range [DecidableEq (ColumnStrictFilling (q + M) μ)]
     (v : ColumnStrictFilling M (μ.dropRows q) → R) {S : ColumnStrictFilling (q + M) μ}
     (hS : S ∉ Set.range (leadingWedge (M := M) (μ := μ) q)) :
     (leadingWedgeMatrix R q M μ *ᵥ v) S = 0 := by
@@ -273,7 +273,7 @@ theorem leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector
   · rcases hS with ⟨T₀, rfl⟩
     rw [leadingWedgeMatrix_mulVec_leadingWedge, tensorEmbedding_mulVec_evalVector_apply]
     exact (eval_bideterminant_blockDiagOne_leadingWedge hμ y T₀).symm
-  · rw [leadingWedgeMatrix_mulVec_of_not_mem_range _ hS,
+  · rw [leadingWedgeMatrix_mulVec_of_notMem_range _ hS,
       eval_bideterminant_blockDiagOne_eq_zero hμ y hS]
 
 /-- **Tensor-image preservation:** over every commutative ring `R`, `leadingWedgeMatrix R q M μ`
@@ -298,8 +298,7 @@ theorem exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix
         (leadingWedgeMatrix ℚ q M μ * tensorEmbedding ℚ M (μ.dropRows q)).submatrix
           ofBoundedSSYT id := by
       rw [← leadingWedgeMatrix_map (Int.castRingHom ℚ),
-        ← tensorEmbedding_map (Int.castRingHom ℚ), ← Matrix.map_mul]
-      rfl
+        ← tensorEmbedding_map (Int.castRingHom ℚ), ← Matrix.map_mul, ← Matrix.submatrix_map]
     have h1 := Matrix.submatrix_mulVec_equiv
       (leadingWedgeMatrix ℚ q M μ * tensorEmbedding ℚ M (μ.dropRows q))
       (evalVector (μ.dropRows q) (by rw [YoungDiagram.colLen_dropRows]; omega)

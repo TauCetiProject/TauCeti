@@ -26,8 +26,9 @@ basis tensors of the tensor product over the columns `j` of the exterior powers
 * `TauCeti.ColumnStrictFilling.ofFilling`: the column-strict filling with given cell values.
 * `TauCeti.ColumnStrictFilling.ofBoundedSSYT`: the column-strict filling of a semistandard
   tableau.
-* `TauCeti.ColumnStrictFilling.leadingWedge`: prepending `q` leading letters to each column of a
-  column-strict filling of `μ.dropRows q`.
+* `TauCeti.ColumnStrictFilling.leadingWedge`: prepending the leading letters `0, …, q - 1`
+  (truncated to `0, …, μ.colLen j - 1` in columns of height `< q`) to a column-strict filling of
+  `μ.dropRows q`.
 
 ## Main results
 
@@ -143,16 +144,15 @@ theorem le_val_filling (S : ColumnStrictFilling N μ) {i j : ℕ} (h : (i, j) �
     exact Nat.succ_le_of_lt
       (lt_of_le_of_lt (ih hk) (S.filling_col_strict hk h (Nat.lt_succ_self k)))
 
+private def leadingWedgeFn {q M : ℕ} (T₀ : ColumnStrictFilling M (μ.dropRows q))
+    (i j : ℕ) (hij : (i, j) ∈ μ) : Fin (q + M) :=
+  if hi : i < q then Fin.castAdd M ⟨i, hi⟩
+  else Fin.natAdd q (T₀.filling (i - q) j (YoungDiagram.mem_dropRows_sub hij (Nat.le_of_not_lt hi)))
+
 private theorem leadingWedge_strict {q M : ℕ} (T₀ : ColumnStrictFilling M (μ.dropRows q))
     {i₁ i₂ j : ℕ} (h₁ : (i₁, j) ∈ μ) (h₂ : (i₂, j) ∈ μ) (hlt : i₁ < i₂) :
-    (if hi : i₁ < q then Fin.castAdd M ⟨i₁, hi⟩
-      else Fin.natAdd q
-        (T₀.filling (i₁ - q) j
-          (YoungDiagram.mem_dropRows.mpr (by rwa [Nat.add_sub_of_le (by omega)])))) <
-      (if hi : i₂ < q then Fin.castAdd M ⟨i₂, hi⟩
-        else Fin.natAdd q
-          (T₀.filling (i₂ - q) j
-            (YoungDiagram.mem_dropRows.mpr (by rwa [Nat.add_sub_of_le (by omega)])))) := by
+    leadingWedgeFn T₀ i₁ j h₁ < leadingWedgeFn T₀ i₂ j h₂ := by
+  unfold leadingWedgeFn
   by_cases hi₁ : i₁ < q <;> by_cases hi₂ : i₂ < q
   · simp [hi₁, hi₂, Fin.lt_def, hlt]
   · simp only [hi₁, ↓reduceDIte, hi₂, Fin.lt_def, Fin.val_castAdd, Fin.val_natAdd]; omega
@@ -160,27 +160,20 @@ private theorem leadingWedge_strict {q M : ℕ} (T₀ : ColumnStrictFilling M (�
   · simp only [hi₁, ↓reduceDIte, hi₂, Fin.lt_def, Fin.val_natAdd, add_lt_add_iff_left]
     exact T₀.filling_col_strict _ _ (by omega)
 
-/-- Prepending the `q` leading letters `0, …, q - 1` to each column of a column-strict filling
-`T₀` of `μ.dropRows q` in `M` letters, and shifting the letters of `T₀` by `q`, gives a
-column-strict filling of `μ` in `q + M` letters. -/
+/-- Prepending the leading letters `0, …, q - 1` (truncated to `0, …, μ.colLen j - 1` in columns
+of height `< q`) to a column-strict filling `T₀` of `μ.dropRows q` in `M` letters, and shifting
+the entries of `T₀` by `q`, gives a column-strict filling of `μ` in `q + M` letters. -/
 def leadingWedge {M : ℕ} (q : ℕ) (T₀ : ColumnStrictFilling M (μ.dropRows q)) :
     ColumnStrictFilling (q + M) μ :=
-  ofFilling
-    (fun i j hij ↦
-      if hi : i < q then Fin.castAdd M ⟨i, hi⟩
-      else Fin.natAdd q
-        (T₀.filling (i - q) j
-          (YoungDiagram.mem_dropRows.mpr (by rwa [Nat.add_sub_of_le (by omega)]))))
-    (leadingWedge_strict T₀)
+  ofFilling (leadingWedgeFn T₀) (leadingWedge_strict T₀)
 
 theorem filling_leadingWedge {q M : ℕ} (T₀ : ColumnStrictFilling M (μ.dropRows q)) {i j : ℕ}
     (hij : (i, j) ∈ μ) :
     (leadingWedge q T₀).filling i j hij =
       if hi : i < q then Fin.castAdd M ⟨i, hi⟩
       else Fin.natAdd q
-        (T₀.filling (i - q) j
-          (YoungDiagram.mem_dropRows.mpr (by rwa [Nat.add_sub_of_le (by omega)]))) :=
-  filling_ofFilling _ (leadingWedge_strict T₀) i j hij
+        (T₀.filling (i - q) j (YoungDiagram.mem_dropRows_sub hij (Nat.le_of_not_lt hi))) :=
+  filling_ofFilling (leadingWedgeFn T₀) (leadingWedge_strict T₀) i j hij
 
 @[simp]
 theorem filling_leadingWedge_of_lt {q M : ℕ} (T₀ : ColumnStrictFilling M (μ.dropRows q)) {i j : ℕ}
@@ -232,7 +225,7 @@ theorem mem_range_leadingWedge_iff {q M : ℕ} {S : ColumnStrictFilling (q + M) 
     · rw [filling_leadingWedge_of_lt _ _ hi]
       exact Fin.ext (hall i j hij hi).symm
     · have hsub : (i - q, j) ∈ μ.dropRows q :=
-        YoungDiagram.mem_dropRows.mpr (by rwa [Nat.add_sub_of_le (by omega)])
+        YoungDiagram.mem_dropRows_sub hij (Nat.le_of_not_lt hi)
       have heq : q + (i - q) = i := Nat.add_sub_of_le (by omega)
       have h1 := filling_leadingWedge_add T₀ hsub
       simp only [heq] at h1
