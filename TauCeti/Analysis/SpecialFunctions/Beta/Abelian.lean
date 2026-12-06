@@ -10,9 +10,10 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
-import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -64,24 +65,6 @@ open Filter MeasureTheory Set Topology Asymptotics
 
 namespace TauCeti
 
-/-- On `[0, c]` with `c < 1`, the weight `(1 - x)^μ` is bounded by `(1 - c)^(Re μ) + 1`. -/
-private lemma norm_one_sub_cpow_le {x c : ℝ} (μ : ℂ) (hx₀ : 0 ≤ x) (hx : x ≤ c) (hc : c < 1) :
-    ‖(1 - (x : ℂ)) ^ μ‖ ≤ (1 - c) ^ μ.re + 1 := by
-  have h1 : 0 < 1 - x := by linarith
-  rw [show (1 : ℂ) - x = ((1 - x : ℝ) : ℂ) by push_cast; ring,
-    Complex.norm_cpow_eq_rpow_re_of_pos h1]
-  rcases le_or_gt 0 μ.re with h | h
-  · exact (Real.rpow_le_one h1.le (by linarith) h).trans
-      (le_add_of_nonneg_left (Real.rpow_nonneg (by linarith) _))
-  · exact (Real.rpow_le_rpow_of_nonpos (by linarith) (by linarith) h.le).trans
-      (le_add_of_nonneg_right zero_le_one)
-
-/-- For `0 ≤ x ≤ c` and `σ ≥ 0`, `|x^σ| ≤ c^σ`. -/
-private lemma norm_ofReal_cpow_ofReal_le {x c σ : ℝ} (hx : 0 ≤ x) (hxc : x ≤ c) (hσ : 0 ≤ σ) :
-    ‖(x : ℂ) ^ (σ : ℂ)‖ ≤ c ^ σ := by
-  rw [← Complex.ofReal_cpow hx, Complex.norm_of_nonneg (Real.rpow_nonneg hx _)]
-  exact Real.rpow_le_rpow hx hxc hσ
-
 /-- **Integrability of the Beta-type integrand.** For `σ ≥ 0` and `Re μ > -1`, if `g` is
 integrable on `(0, 1)` and bounded near `1` from the left, then `x^σ (1 - x)^μ g(x)` is integrable
 on `[0, 1]`. -/
@@ -98,17 +81,15 @@ theorem intervalIntegrable_cpow_mul_one_sub_cpow_mul {g : ℝ → ℂ} {σ : ℝ
   -- On `(0, c]` the factor `x^σ (1 - x)^μ` is bounded and `g` is integrable.
   have h₁ : IntegrableOn (fun x : ℝ => (x : ℂ) ^ (σ : ℂ) * (1 - (x : ℂ)) ^ μ * g x)
       (Ioc 0 c) := by
-    refine (hg.mono_set (Ioc_subset_Ioo_right hc₁)).bdd_mul (c := 1 * ((1 - c) ^ μ.re + 1))
+    refine (hg.mono_set (Ioc_subset_Ioo_right hc₁)).bdd_mul (c := 1 * max 1 ((1 - c) ^ μ.re))
       hmeas.aestronglyMeasurable (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx => ?_)
     rw [norm_mul]
-    exact mul_le_mul (norm_ofReal_cpow_ofReal_le hx.1.le (hx.2.trans hc₁.le) hσ |>.trans_eq
-      (Real.one_rpow σ)) (norm_one_sub_cpow_le μ hx.1.le hx.2 hc₁) (norm_nonneg _) zero_le_one
+    exact mul_le_mul (Complex.norm_ofReal_cpow_ofReal_le hx.1.le (hx.2.trans hc₁.le) hσ
+      |>.trans_eq (Real.one_rpow σ)) (Complex.norm_one_sub_ofReal_cpow_le_max μ hx.1.le hx.2 hc₁)
+      (norm_nonneg _) zero_le_one
   -- On `(c, 1)` the factor `x^σ g(x)` is bounded and `(1 - x)^μ` is integrable.
-  have hpow : IntegrableOn (fun x : ℝ => (1 - (x : ℂ)) ^ μ) (Ioo c 1) := by
-    have h := ((intervalIntegral.intervalIntegrable_cpow' hμ (a := 0) (b := 1 - c)).comp_sub_left
-      1).symm
-    simp only [sub_zero, sub_sub_cancel, Complex.ofReal_sub, Complex.ofReal_one] at h
-    exact h.1.mono_set Ioo_subset_Ioc_self
+  have hpow : IntegrableOn (fun x : ℝ => (1 - (x : ℂ)) ^ μ) (Ioo c 1) :=
+    (intervalIntegrable_one_sub_ofReal_cpow hμ c).1.mono_set Ioo_subset_Ioc_self
   have h₂ : IntegrableOn (fun x : ℝ => (x : ℂ) ^ (σ : ℂ) * (1 - (x : ℂ)) ^ μ * g x)
       (Ioo c 1) := by
     refine (hpow.bdd_mul (c := 1 * M) ((by fun_prop : Measurable fun x : ℝ =>
@@ -117,7 +98,7 @@ theorem intervalIntegrable_cpow_mul_one_sub_cpow_mul {g : ℝ → ℂ} {σ : ℝ
       (ae_restrict_of_forall_mem measurableSet_Ioo fun x hx => ?_)).congr
       (ae_of_all _ fun x => by simp only [Pi.mul_apply]; ring)
     rw [Pi.mul_apply, norm_mul]
-    exact mul_le_mul (norm_ofReal_cpow_ofReal_le (hc₀.trans hx.1).le hx.2.le hσ |>.trans_eq
+    exact mul_le_mul (Complex.norm_ofReal_cpow_ofReal_le (hc₀.trans hx.1).le hx.2.le hσ |>.trans_eq
       (Real.one_rpow σ)) (hbM ⟨(le_max_left b _).trans_lt hx.1, hx.2⟩) (norm_nonneg _)
       zero_le_one
   refine (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2 <|
@@ -253,7 +234,7 @@ private lemma tendsto_cpow_mul_integral_of_eq_zero {g : ℝ → ℂ} {μ : ℂ} 
     (hb₁ : b < 1) (hg : IntegrableOn g (Ioo 0 1)) (hgb : ∀ x, b < x → g x = 0) :
     Tendsto (fun σ : ℝ => (σ : ℂ) ^ (μ + 1) *
       ∫ x in (0 : ℝ)..1, (x : ℂ) ^ (σ : ℂ) * (1 - (x : ℂ)) ^ μ * g x) atTop (𝓝 0) := by
-  set C := (1 - b) ^ μ.re + 1
+  set C := max 1 ((1 - b) ^ μ.re)
   set G := ∫ x in (0 : ℝ)..1, ‖g x‖
   have hgI : IntervalIntegrable g volume 0 1 :=
     (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2 hg
@@ -274,8 +255,8 @@ private lemma tendsto_cpow_mul_integral_of_eq_zero {g : ℝ → ℂ} {μ : ℂ} 
   rcases le_or_gt x b with hxb | hxb
   · rw [norm_mul, norm_mul]
     gcongr
-    · exact norm_ofReal_cpow_ofReal_le hx.1.le hxb hσ.le
-    · exact norm_one_sub_cpow_le μ hx.1.le hxb hb₁
+    · exact Complex.norm_ofReal_cpow_ofReal_le hx.1.le hxb hσ.le
+    · exact Complex.norm_one_sub_ofReal_cpow_le_max μ hx.1.le hxb hb₁
   · simp [hgb x hxb]
 
 /-- **The Abelian estimate.** Let `Re μ > -1`, and let `g : ℝ → ℂ` be integrable on `(0, 1)` with
