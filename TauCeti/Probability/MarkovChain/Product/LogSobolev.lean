@@ -169,7 +169,9 @@ theorem mul_entropy_sq_le_dirichletForm_coordinateKernel (w : ι → ℝ≥0)
   · have h := (Measure.pi π).entropy_nonneg hnonneg Integrable.of_finite Integrable.of_finite
     exact (mul_nonpos_of_nonpos_of_nonneg hc.le h).trans (dirichletForm_nonneg _ _ _)
 
-private theorem dirichletForm_coordinateKernel_eval (w : ι → ℝ≥0)
+/-- For a function of coordinate `i` alone, the product Dirichlet form equals the marginal
+Dirichlet form multiplied by the update rate `w i`. -/
+theorem dirichletForm_coordinateKernel_comp_eval (w : ι → ℝ≥0)
     (κ : ∀ i, Kernel (T i) (T i)) [∀ i, IsFiniteKernel (κ i)]
     (π : ∀ i, Measure (T i)) [∀ i, IsProbabilityMeasure (π i)] (i : ι) (g : T i → ℝ) :
     (coordinateKernel w κ).dirichletForm (Measure.pi π) (fun x ↦ g (x i)) =
@@ -195,7 +197,7 @@ theorem forall_mul_entropy_sq_le_dirichletForm_coordinateKernel_iff (w : ι → 
   have he := (measurePreserving_eval π i).entropy_comp
     (measurable_of_finite (fun a ↦ g a ^ 2)).aemeasurable
   have hg := h (fun x ↦ g (x i))
-  rw [he, dirichletForm_coordinateKernel_eval] at hg
+  rw [he, dirichletForm_coordinateKernel_comp_eval] at hg
   exact hg
 
 end ProbabilityTheory.Kernel
