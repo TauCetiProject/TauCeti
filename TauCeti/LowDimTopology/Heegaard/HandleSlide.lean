@@ -291,6 +291,7 @@ theorem handleSlideBetaNext_inr_of_isPositiveCrossing {q : {q // H.alpha q = H.a
 
 /-- Away from the negative crossings on `α₂`, an old point is followed along its `β`-curve by the
 copy of its old successor when that successor is a positive crossing on `α₂`. -/
+@[simp]
 theorem handleSlideBetaNext_inl_eq_inr {p : Point}
     (hp : ¬(H.alpha p = H.alpha c ∧ ¬H.IsPositiveCrossing p))
     (hτ : H.alpha (H.betaNext p) = H.alpha c) (hτp : H.IsPositiveCrossing (H.betaNext p)) :
@@ -302,6 +303,7 @@ theorem handleSlideBetaNext_inl_eq_inr {p : Point}
 
 /-- Away from the negative crossings on `α₂`, an old point is followed along its `β`-curve by its
 old successor unless that successor is a positive crossing on `α₂`. -/
+@[simp]
 theorem handleSlideBetaNext_inl_eq_inl {p : Point}
     (hp : ¬(H.alpha p = H.alpha c ∧ ¬H.IsPositiveCrossing p))
     (hτ : ¬(H.alpha (H.betaNext p) = H.alpha c ∧ H.IsPositiveCrossing (H.betaNext p))) :
@@ -313,6 +315,7 @@ theorem handleSlideBetaNext_inl_eq_inl {p : Point}
 
 /-- At a negative crossing on `α₂`, the copy is followed along the `β`-curve by the copy of the old
 successor when that successor is a positive crossing on `α₂`. -/
+@[simp]
 theorem handleSlideBetaNext_inr_eq_inr {q : {q // H.alpha q = H.alpha c}}
     (hq : ¬H.IsPositiveCrossing q) (hτ : H.alpha (H.betaNext q) = H.alpha c)
     (hτp : H.IsPositiveCrossing (H.betaNext q)) :
@@ -325,6 +328,7 @@ theorem handleSlideBetaNext_inr_eq_inr {q : {q // H.alpha q = H.alpha c}}
 
 /-- At a negative crossing on `α₂`, the copy is followed along the `β`-curve by the old successor
 unless that successor is a positive crossing on `α₂`. -/
+@[simp]
 theorem handleSlideBetaNext_inr_eq_inl
     {q : {q // H.alpha q = H.alpha c}} (hq : ¬H.IsPositiveCrossing q)
     (hτ : ¬(H.alpha (H.betaNext q) = H.alpha c ∧ H.IsPositiveCrossing (H.betaNext q))) :
@@ -351,6 +355,7 @@ theorem handleSlideBetaNext_symm_inr_of_not_isPositiveCrossing
 
 /-- The predecessor along its `β`-curve of an old point other than a positive crossing on `α₂` is
 the copy of its old predecessor when that is a negative crossing on `α₂`. -/
+@[simp]
 theorem handleSlideBetaNext_symm_inl_eq_inr {p : Point}
     (hp : ¬(H.alpha p = H.alpha c ∧ H.IsPositiveCrossing p))
     (hτ : H.alpha (H.betaNext.symm p) = H.alpha c)
@@ -362,6 +367,7 @@ theorem handleSlideBetaNext_symm_inl_eq_inr {p : Point}
 
 /-- The predecessor along its `β`-curve of an old point other than a positive crossing on `α₂` is
 its old predecessor unless that is a negative crossing on `α₂`. -/
+@[simp]
 theorem handleSlideBetaNext_symm_inl_eq_inl {p : Point}
     (hp : ¬(H.alpha p = H.alpha c ∧ H.IsPositiveCrossing p))
     (hτ : ¬(H.alpha (H.betaNext.symm p) = H.alpha c ∧
@@ -373,6 +379,7 @@ theorem handleSlideBetaNext_symm_inl_eq_inl {p : Point}
 
 /-- The predecessor along its `β`-curve of the copy of a positive crossing on `α₂` is the copy of
 the old predecessor when that is a negative crossing on `α₂`. -/
+@[simp]
 theorem handleSlideBetaNext_symm_inr_eq_inr
     {q : {q // H.alpha q = H.alpha c}} (hq : H.IsPositiveCrossing q)
     (hτ : H.alpha (H.betaNext.symm q) = H.alpha c)
@@ -384,6 +391,7 @@ theorem handleSlideBetaNext_symm_inr_eq_inr
 
 /-- The predecessor along its `β`-curve of the copy of a positive crossing on `α₂` is the old
 predecessor unless that is a negative crossing on `α₂`. -/
+@[simp]
 theorem handleSlideBetaNext_symm_inr_eq_inl
     {q : {q // H.alpha q = H.alpha c}} (hq : H.IsPositiveCrossing q)
     (hτ : ¬(H.alpha (H.betaNext.symm q) = H.alpha c ∧
@@ -633,11 +641,13 @@ theorem handleSlideAlphaRight_inr (q : {q // H.alpha q = H.alpha c}) :
 
 variable {a c}
 
+@[simp]
 theorem handleSlideBetaLeft_inl_of_not_isPositiveCrossing {p : Point}
     (hp : H.alpha p = H.alpha c) (hn : ¬H.IsPositiveCrossing p) :
     H.handleSlideBetaLeft a c (Sum.inl p) = H.handleSlideRightRegion a c p := by
   simp [handleSlideBetaLeft, hp, hn]
 
+@[simp]
 theorem handleSlideBetaLeft_inl {p : Point}
     (hp : ¬(H.alpha p = H.alpha c ∧ ¬H.IsPositiveCrossing p)) (hpa : p ≠ H.alphaNext a) :
     H.handleSlideBetaLeft a c (Sum.inl p) = Sum.inl (H.betaLeft p) := by
@@ -645,36 +655,43 @@ theorem handleSlideBetaLeft_inl {p : Point}
   simp only [handleSlideBetaLeft, Sum.elim_inl, hp, hpa, ↓reduceIte]
 
 /-- The bigon cut off from `R` lies to the left of the `β`-arc starting at `alphaNext a`. -/
+@[simp]
 theorem handleSlideBetaLeft_inl_alphaNext (ha : H.alpha a ≠ H.alpha c) :
     H.handleSlideBetaLeft a c (Sum.inl (H.alphaNext a)) = Sum.inr ⟨c, rfl⟩ := by
   simp [handleSlideBetaLeft, ha]
 
+@[simp]
 theorem handleSlideBetaLeft_inr_of_isPositiveCrossing {q : {q // H.alpha q = H.alpha c}}
     (hq : H.IsPositiveCrossing q) :
     H.handleSlideBetaLeft a c (Sum.inr q) = H.handleSlideRightRegion a c (H.alphaNext.symm q) := by
   simp [handleSlideBetaLeft, hq]
 
+@[simp]
 theorem handleSlideBetaLeft_inr_of_not_isPositiveCrossing {q : {q // H.alpha q = H.alpha c}}
     (hq : ¬H.IsPositiveCrossing q) :
     H.handleSlideBetaLeft a c (Sum.inr q) = Sum.inl (H.betaLeft q) := by
   simp [handleSlideBetaLeft, hq]
 
+@[simp]
 theorem handleSlideBetaRight_inl_of_not_isPositiveCrossing {p : Point}
     (hp : H.alpha p = H.alpha c) (hn : ¬H.IsPositiveCrossing p) :
     H.handleSlideBetaRight a c (Sum.inl p) = H.handleSlideRightRegion a c (H.alphaNext.symm p) := by
   simp [handleSlideBetaRight, hp, hn]
 
+@[simp]
 theorem handleSlideBetaRight_inl {p : Point}
     (hp : ¬(H.alpha p = H.alpha c ∧ ¬H.IsPositiveCrossing p)) :
     H.handleSlideBetaRight a c (Sum.inl p) = Sum.inl (H.betaRight p) := by
   classical
   simp only [handleSlideBetaRight, Sum.elim_inl, hp, ↓reduceIte]
 
+@[simp]
 theorem handleSlideBetaRight_inr_of_isPositiveCrossing {q : {q // H.alpha q = H.alpha c}}
     (hq : H.IsPositiveCrossing q) :
     H.handleSlideBetaRight a c (Sum.inr q) = H.handleSlideRightRegion a c q := by
   simp [handleSlideBetaRight, hq]
 
+@[simp]
 theorem handleSlideBetaRight_inr_of_not_isPositiveCrossing {q : {q // H.alpha q = H.alpha c}}
     (hq : ¬H.IsPositiveCrossing q) :
     H.handleSlideBetaRight a c (Sum.inr q) = Sum.inl (H.betaRight q) := by
