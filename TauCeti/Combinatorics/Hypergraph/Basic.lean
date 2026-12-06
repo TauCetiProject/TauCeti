@@ -204,6 +204,19 @@ theorem map_map (f : V ↪ W) (g : W ↪ X) (H : UniformHypergraph r V) :
   ext e
   simp [edges_map, Finset.map_map]
 
+/-- Relabelling along an equivalence and then back along its inverse gives the hypergraph back. -/
+@[simp 1100]
+theorem map_symm_map (e : V ≃ W) (H : UniformHypergraph r V) :
+    (H.map e.toEmbedding).map e.symm.toEmbedding = H := by
+  rw [map_map, Function.Embedding.equiv_toEmbedding_trans_symm_toEmbedding, map_refl]
+
+/-- Relabelling along the inverse of an equivalence and then along the equivalence gives the
+hypergraph back. -/
+@[simp 1100]
+theorem map_map_symm (e : V ≃ W) (H : UniformHypergraph r W) :
+    (H.map e.symm.toEmbedding).map e.toEmbedding = H := by
+  rw [map_map, Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding, map_refl]
+
 /-- The image of the empty hypergraph is empty. -/
 @[simp]
 theorem map_empty (f : V ↪ W) : (empty r V).map f = empty r W := by
