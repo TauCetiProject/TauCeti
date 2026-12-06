@@ -27,12 +27,15 @@ the resulting parabolic-index factorization of its degree.
   `(P a).natDegree`, the restriction of `Ξ_{∏ a ∈ s, P a}` to `GL n k` is the class function
   induced from the block upper triangular parabolic subgroup `blockTriangularGroup k b` of the
   product of the restrictions of `Ξ_{P a}` on the diagonal blocks.
-* `TauCeti.HallAlgebra.toClassFunction_labelChar_prod_greenTau_eq_indClassFun`: when each `P a`
+* `TauCeti.HallAlgebra.toClassFunction_labelChar_prod_eq_indClassFun_greenTau`: when each `P a`
   is irreducible, `Ξ_{∏ a ∈ s, P a}` on `GL n k` is the Harish-Chandra induction from
   `blockTriangularGroup k b` of the product of Green's cuspidal functions `τ_{P a}` on the
   diagonal blocks.
-* `TauCeti.HallAlgebra.toClassFunction_labelChar_prod_one_eq_index_mul_prod_greenTau`: evaluating
-  at `1 ∈ GL n k` expresses the degree of `Ξ_{∏ a ∈ s, P a}` as the parabolic index
+* `TauCeti.HallAlgebra.toClassFunction_labelChar_prod_one`: evaluating at `1 ∈ GL n k` expresses
+  `Ξ_{∏ a ∈ s, P a}(1)` as the parabolic index `[GL n k : blockTriangularGroup k b]` times
+  `∏ a ∈ s, Ξ_{P a}(1)`.
+* `TauCeti.HallAlgebra.toClassFunction_labelChar_prod_one_eq_index_mul_prod_greenTau`: for
+  irreducible factors `P a`, evaluates `Ξ_{∏ a ∈ s, P a}(1)` as
   `[GL n k : blockTriangularGroup k b]` times the product of the cuspidal degrees `τ_{P a}(1)`.
 
 ## References
@@ -97,7 +100,7 @@ theorem toClassFunction_labelChar_prod_eq_indClassFun (T : MulChar K ℂ)
 the block sizes of `b : n → ι`, the restriction of `Ξ_{∏ a ∈ s, P a}` is the Harish-Chandra
 induction from `blockTriangularGroup k b` of the product of Green's cuspidal functions `τ_{P a}`
 on the diagonal blocks. -/
-theorem toClassFunction_labelChar_prod_greenTau_eq_indClassFun (T : MulChar K ℂ)
+theorem toClassFunction_labelChar_prod_eq_indClassFun_greenTau (T : MulChar K ℂ)
     {ι : Type*} [LinearOrder ι] {n : Type*} [Fintype n] [DecidableEq n]
     (b : n → ι) (P : ι → k[X]) {s : Finset ι} (hs : ∀ i, b i ∈ s)
     (hirr : ∀ a ∈ s, Irreducible (P a))
@@ -111,8 +114,24 @@ theorem toClassFunction_labelChar_prod_greenTau_eq_indClassFun (T : MulChar K �
   funext p
   exact Finset.prod_congr rfl fun a ha ↦ by rw [labelChar_eq_greenTau T (hirr a ha)]
 
-/-- Evaluating `Ξ_{∏ a ∈ s, P a}` at `1 ∈ GL n k` gives the parabolic index
-`[GL n k : blockTriangularGroup k b]` times the product of the cuspidal degrees `τ_{P a}(1)`. -/
+/-- For any family of polynomials `P : ι → k[X]` whose degrees match the block sizes of
+`b : n → ι` (with `b i ∈ s` for all `i`), evaluating `Ξ_{∏ a ∈ s, P a}` at `1 ∈ GL n k` gives
+the parabolic index `[GL n k : blockTriangularGroup k b]` times `∏ a ∈ s, Ξ_{P a}(1)`. -/
+theorem toClassFunction_labelChar_prod_one (T : MulChar K ℂ)
+    {ι : Type*} [LinearOrder ι] {n : Type*} [Fintype n] [DecidableEq n]
+    (b : n → ι) (P : ι → k[X]) {s : Finset ι} (hs : ∀ i, b i ∈ s)
+    (hdeg : ∀ a ∈ s, Fintype.card {i // b i = a} = (P a).natDegree) :
+    ((labelChar T (∏ a ∈ s, P a)).toClassFunction n).val 1 =
+      ((blockTriangularGroup k b).index : ℂ) *
+        ∏ a ∈ s, ((labelChar T (P a)).toClassFunction {i // b i = a}).val 1 := by
+  rw [congrFun (toClassFunction_labelChar_prod_eq_indClassFun T b P hs hdeg) 1,
+    Subgroup.indClassFun_apply_one, nsmul_eq_mul]
+  simp only [map_one]
+
+/-- When `P : ι → k[X]` is a family of irreducible polynomials whose degrees match the block sizes
+of `b : n → ι` (with `b i ∈ s` for all `i`), evaluating `Ξ_{∏ a ∈ s, P a}` at `1 ∈ GL n k` gives
+the parabolic index `[GL n k : blockTriangularGroup k b]` times the product of the cuspidal
+degrees `τ_{P a}(1)`. -/
 theorem toClassFunction_labelChar_prod_one_eq_index_mul_prod_greenTau (T : MulChar K ℂ)
     {ι : Type*} [LinearOrder ι] {n : Type*} [Fintype n] [DecidableEq n]
     (b : n → ι) (P : ι → k[X]) {s : Finset ι} (hs : ∀ i, b i ∈ s)
@@ -121,9 +140,8 @@ theorem toClassFunction_labelChar_prod_one_eq_index_mul_prod_greenTau (T : MulCh
     ((labelChar T (∏ a ∈ s, P a)).toClassFunction n).val 1 =
       ((blockTriangularGroup k b).index : ℂ) *
         ∏ a ∈ s, ((greenTau T (P a)).toClassFunction {i // b i = a}).val 1 := by
-  rw [congrFun (toClassFunction_labelChar_prod_greenTau_eq_indClassFun T b P hs hirr hdeg) 1]
-  classical
-  let _ := Fintype.ofFinite (GL n k ⧸ blockTriangularGroup k b)
-  simp [Subgroup.indClassFun_apply, Subgroup.index_eq_card, ← Nat.card_eq_fintype_card]
+  rw [toClassFunction_labelChar_prod_one T b P hs hdeg]
+  congr 1
+  exact Finset.prod_congr rfl fun a ha ↦ by rw [labelChar_eq_greenTau T (hirr a ha)]
 
 end TauCeti.HallAlgebra
