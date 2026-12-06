@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Evaluation
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology.Map
 
 /-!
 # Chart quantizations between vector bundles on the Sobolev scale
@@ -15,24 +14,26 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology.Map
 Let `M` be a manifold modelled on `ℝⁿ` and `E`, `F` smooth complex vector bundles over `M` with
 finite-dimensional model fibres `V` and `W`, with Sobolev spaces `H^r(M; E)` and `H^q(M; F)` defined
 through chart and frame data with bases `(b_k)` of `V` and `(b'_l)` of `W`
-(`TauCeti.sectionChartSobolevSpace`). Take finitely many charts `cᵢ`, cutoffs `θᵢ`, `ψᵢ` in their
-targets, trivializations `sᵢ` of `E` and `s'ᵢ` of `F` with cut-off frames, and symbols `Tᵢ` of order
-`m` with values in `V →L[ℂ] W` and compact spatial support. This file assembles from them a
-continuous linear map `H^r(M; E) → H^{r - m}(M; F)` for every real `r`
-(`TauCeti.sectionChartSobolevQuantization`), entry by entry: in the chart `cᵢ`, the frame
-coefficient `b_k*(sᵢ u)` of a section is read through `ψᵢ` (`TauCeti.sectionChartSobolevReading`),
-the scalar entry `b'_l* ∘ Tᵢ ∘ b_k` of the symbol acts by `Op : H^r(ℝⁿ) → H^{r - m}(ℝⁿ)`
-(`TauCeti.Symbol.quantizeSobolev`), and the result is pulled back through `θᵢ` along the cut-off
-frame section `s'ᵢ⁻¹ b'_l` (`TauCeti.sectionChartSobolevPullback`). For classical symbols it
-extends the operator
+(`TauCeti.sectionChartSobolevSpace`). Take finitely many charts `cᵢ`, cutoffs `θᵢ`, `ψ₀ᵢ` in their
+targets, trivializations `sᵢ` of `E` and `s'ᵢ` of `F` with cutoffs `ρ₀ᵢ` and `χ₀ᵢ` supported in
+their base sets, and symbols `Tᵢ` of order `m` with values in `V →L[ℂ] W` and compact spatial
+support. This file assembles from them a continuous linear map `H^r(M; E) → H^{r - m}(M; F)` for
+every real `r` (`TauCeti.sectionChartSobolevQuantization`), entry by entry: in the chart `cᵢ`, the
+cut-off frame coefficient `ρ₀ᵢ b_k*(sᵢ u)` of a section is read through `ψ₀ᵢ`
+(`TauCeti.sectionChartSobolevReading`), the scalar entry `b'_l* ∘ Tᵢ ∘ b_k` of the symbol acts by
+`Op : H^r(ℝⁿ) → H^{r - m}(ℝⁿ)` (`TauCeti.Symbol.quantizeSobolev`), and the result is pulled back
+through `θᵢ` along the cut-off frame section `χ₀ᵢ s'ᵢ⁻¹ b'_l`
+(`TauCeti.sectionChartSobolevPullback`). For classical symbols, when the data defining
+`H^r(M; E)` form a chart partition, `cᵢ⁻¹(supp ψ₀ᵢ)` lies in the base set of `sᵢ` and
+`cᵢ⁻¹(supp θᵢ)` in that of `s'ᵢ`, and `ρ₀ᵢ`, `χ₀ᵢ` equal `1` there, it extends the operator
 
-`u ↦ ∑ᵢ s'ᵢ⁻¹ ((θᵢ · Op(Tᵢ) (ψᵢ · sᵢ(u ∘ cᵢ⁻¹))) ∘ cᵢ)`
+`u ↦ ∑ᵢ s'ᵢ⁻¹ ((θᵢ · Op(Tᵢ) (ψ₀ᵢ · sᵢ(u ∘ cᵢ⁻¹))) ∘ cᵢ)`
 
 on smooth sections. This is the bundle form of the chart quantization
 `TauCeti.chartSobolevQuantization` of functions.
 
-* For classical symbols, on smooth sections it is the sum of the chart quantizations
-  `OpenPartialHomeomorph.sectionChartQuantization`
+* For classical symbols, under these conditions, on smooth sections it is the sum of the chart
+  quantizations `OpenPartialHomeomorph.sectionChartQuantization`
   (`TauCeti.sectionChartSobolevQuantization_toSectionChartSobolevSpace_toSymbol`), so it is the
   extension to the Sobolev scale of that classical pseudodifferential operator
   (`TauCeti.sectionChartSobolevQuantization_toSymbol_eq_sectionChartSobolevExtension`).
@@ -54,7 +55,9 @@ on smooth sections. This is the bundle form of the chart quantization
 * `TauCeti.sectionChartSobolevQuantization_toSectionChartSobolevSpace`: its value on a smooth
   section, entry by entry.
 * `TauCeti.sectionChartSobolevQuantization_toSymbol_eq_sectionChartSobolevExtension`: for
-  classical symbols it is the extension of the sum of the chart quantizations.
+  classical symbols, when the data defining `H^r(M; E)` form a chart partition and `ρ₀ᵢ`, `χ₀ᵢ`
+  equal `1` on the cutoff supports read in the base sets of `sᵢ`, `s'ᵢ`, it is the extension of
+  the sum of the chart quantizations.
 * `TauCeti.sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization`: raising the order of
   the symbols is following the quantization by an inclusion of Sobolev spaces.
 * `TauCeti.exists_forall_norm_sectionChartSobolevQuantization_le`,
@@ -179,26 +182,6 @@ theorem sectionChartSobolevQuantization_toSectionChartSobolevSpace
       (ContMDiffMap.ext fun x ↦ ?_)))
   simp only [ContMDiffMap.coe_ofContDiff, HasCompactSupport.toSchwartzMap_toFun]
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
-/-- The scalar chart quantization of an entry of a classical symbol, as a pullback through the
-cutoff `θ` of the left quantization of the entry of its symbol. -/
-private theorem chartQuantization_map_entryMap {c : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (θ ψ₀ : 𝓓(⟨c.target, c.open_target⟩, ℝ)) (a : ClassicalSymbol n V W m) (ℓ : W →L[ℂ] ℂ)
-    (v : V) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    c.chartQuantization hc θ ψ₀ (a.map (Symbol.entryMap ℓ v)) f =
-      c.complexCutoffPullback hc θ (ContMDiffMap.ofContDiff
-        (quantizeSchwartzValue (a.toSymbol.map (Symbol.entryMap ℓ v)).coefficient
-          (c.cutoffPushforwardSchwartz hc ψ₀ f))
-        (Symbol.contDiff_quantizeSchwartzValue _ _)) := by
-  ext x
-  by_cases hx : x ∈ c.source
-  · rw [c.chartQuantization_apply_of_mem hc θ ψ₀ _ f (cutoffPushforwardSchwartz_apply hc ψ₀ f) hx,
-      complexCutoffPullback_apply_of_mem hc _ _ hx, ContMDiffMap.coe_ofContDiff,
-      ClassicalSymbol.toSymbol_map, Complex.real_smul]
-  · rw [c.chartQuantization_apply_of_notMem hc θ ψ₀ _ f hx,
-      complexCutoffPullback_apply_of_notMem hc _ _ hx]
-
 /-- **On smooth sections, for classical symbols.** When the data defining `H^r(M; E)` form a chart
 partition, `cᵢ⁻¹(supp ψ₀ᵢ)` lies in the base set of `sᵢ` and `cᵢ⁻¹(supp θᵢ)` in that of `s'ᵢ`, and
 `ρ₀ᵢ`, `χ₀ᵢ` equal `1` there, the chart quantization on the Sobolev scale of classical symbols `aᵢ`
@@ -226,7 +209,8 @@ theorem sectionChartSobolevQuantization_toSectionChartSobolevSpace_toSymbol
   rw [(c i).sectionChartQuantization_eq_sum (hc i) (s i) (s' i) (θ i) (ψ₀ i) (hθ i) (hψ₀ i) (a i) b
     b' (hρ₀ i) (hρ₀ψ₀ i) (hχ₀ i) (hχ₀θ i), Finset.sum_comm]
   simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearMap.toSpanSingleton_apply, chartQuantization_map_entryMap]
+    LinearMap.toSpanSingleton_apply, chartQuantization_eq_complexCutoffPullback,
+    ClassicalSymbol.toSymbol_map]
 
 /-- **Classical symbols quantize to extensions of pseudodifferential operators.** When the data
 defining `H^r(M; E)` form a chart partition, `cᵢ⁻¹(supp ψ₀ᵢ)` lies in the base set of `sᵢ` and
@@ -306,7 +290,7 @@ chart quantization on the Sobolev scale depends continuously on `a ∈ S` in ope
 theorem continuousOn_sectionChartSobolevQuantization {X : Type*} [TopologicalSpace X]
     {T : X → γ → Symbol n V W m} (hT : ∀ a i, (T a i).HasCompactSpatialSupport)
     (K : γ → Compacts (CoordinateSpace n))
-    (hTK : ∀ a i, ∀ x ∉ K i, ∀ ξ, (T a i).coefficient (x, ξ) = 0) {S : Set X}
+    {S : Set X} (hTK : ∀ a ∈ S, ∀ i, ∀ x ∉ K i, ∀ ξ, (T a i).coefficient (x, ξ) = 0)
     (hcont : ∀ i, ContinuousOn (fun a ↦ T a i) S) (r : ℝ) :
     ContinuousOn (fun a ↦ sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s
       ρ₀ hρ₀ s' χ₀ hχ₀ (T a) (hT a) r) S := by
@@ -314,15 +298,13 @@ theorem continuousOn_sectionChartSobolevQuantization {X : Type*} [TopologicalSpa
   refine continuousOn_finsetSum _ fun i _ ↦ continuousOn_finsetSum _ fun l _ ↦
     continuousOn_finsetSum _ fun k _ ↦ continuousOn_const.clm_comp (ContinuousOn.clm_comp ?_
       continuousOn_const)
-  -- The entries `b'_l* ∘ Tᵢ(a) ∘ b_k` vanish outside `Kᵢ` and depend continuously on `a`.
+  -- The entries `b'_l* ∘ Tᵢ(a) ∘ b_k` vanish outside `Kᵢ` and depend continuously on `a ∈ S`.
   set Φ := Symbol.entryMap (b'.coord l).toContinuousLinearMap (b k)
-  have hΦK (a : X) (x : CoordinateSpace n) (hx : x ∉ K i) (ξ : CoordinateSpace n) :
-      ((T a i).map Φ).coefficient (x, ξ) = 0 := by
-    rw [Symbol.coefficient_map, hTK a i x hx ξ, map_zero]
   rw [continuousOn_iff_continuous_domRestrict]
   exact Symbol.continuous_quantizeSobolev (a := fun a : S ↦ (T a i).map Φ)
     ((Symbol.continuous_map Φ).comp (continuousOn_iff_continuous_domRestrict.1 (hcont i)))
-    (fun a ↦ hΦK a) r
+    (fun a x hx ξ ↦ Symbol.coefficient_map_eq_zero_of_coefficient_eq_zero Φ
+      (hTK a a.property i x hx ξ)) r
 
 /-- **Raising the order of the symbols.** Viewing the symbols `Tᵢ` of order `m` as symbols of a
 larger order `m'` gives the chart quantization `H^r(M; E) → H^{r - m'}(M; F)`, which is the one of
@@ -338,19 +320,11 @@ theorem sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization {m' : 
   simp only [sectionChartSobolevQuantization_def, ContinuousLinearMap.comp_finsetSum]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun l _ ↦
     Finset.sum_congr rfl fun k _ ↦ ?_
-  -- Taking an entry of a symbol commutes with raising its order.
-  have hmap : (Symbol.inclusion h (T i)).map
-      (Symbol.entryMap (b'.coord l).toContinuousLinearMap (b k)) =
-      Symbol.inclusion h
-        ((T i).map (Symbol.entryMap (b'.coord l).toContinuousLinearMap (b k))) := by
-    ext1
-    funext p
-    simp [Symbol.coefficient_inclusion]
   ext1 v
   simp only [ContinuousLinearMap.comp_apply,
     sectionChartSobolevInclusion_sectionChartSobolevPullback]
   congr 1
-  simp only [hmap]
+  simp only [Symbol.map_inclusion]
   rw [Symbol.quantizeSobolev_inclusion h ((hT i).map _), ContinuousLinearMap.comp_apply]
 
 /-- **Uniform bounds.** If symbols `Tᵢ(a)` all vanish at the positions outside a compact set `Kᵢ`
@@ -370,11 +344,11 @@ theorem exists_forall_norm_sectionChartSobolevQuantization_le {α : Type*}
     obtain ⟨u, C, hC, hop⟩ :=
       Symbol.exists_norm_quantizeSobolev_le_sum_seminorm (V := ℂ) (W := ℂ) (m := m) (K i) r
     choose B hB using hTb i
-    refine ⟨C * ∑ β ∈ u, ‖Φ‖ * B β, fun a ha ↦ (hop _ _ fun x hx ξ ↦ ?_).trans
+    exact ⟨C * ∑ β ∈ u, ‖Φ‖ * B β, fun a ha ↦ (hop _ _ fun x hx ξ ↦
+      Symbol.coefficient_map_eq_zero_of_coefficient_eq_zero Φ (hTK a ha i x hx ξ)).trans
       (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun β _ ↦
         (Symbol.seminorm_map_le Φ (K i) β [] (T a i)).trans
           (mul_le_mul_of_nonneg_left (hB β ⟨a, ha, rfl⟩) Φ.opNorm_nonneg)) hC)⟩
-    rw [Symbol.coefficient_map, hTK a ha i x hx ξ, map_zero]
   choose C hC using hop
   refine ⟨∑ i, ∑ l, ∑ k, ‖sectionChartSobolevPullback he' φ t' χ hχ b' (hc i) (θ i)
       ((s' i).cutoffFrameSection (χ₀ i) (hχ₀ i) (b' l)) (r - m)‖ * C i l k *
@@ -406,7 +380,8 @@ theorem continuousOn_sectionChartSobolevInclusion_comp_sectionChartSobolevQuanti
     Symbol.hasCompactSpatialSupport_iff.2 ⟨_, (K i).isCompact, hBK' z i⟩
   -- Viewed as symbols of order `m'`, the `Bᵢ(z)` depend continuously on `z ∈ Λ`.
   exact (continuousOn_sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀
-    hρ₀ s' χ₀ hχ₀ hB' K hBK' (fun i ↦ (B i).continuousOn_inclusion_toSymbol h) r).congr
+    hρ₀ s' χ₀ hχ₀ hB' K (fun z _ ↦ hBK' z) (fun i ↦ (B i).continuousOn_inclusion_toSymbol h)
+      r).congr
       fun z _ ↦ sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization he ψ t ρ hρ b he'
         φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ h.le _ (hB z) (hB' z) r
 
