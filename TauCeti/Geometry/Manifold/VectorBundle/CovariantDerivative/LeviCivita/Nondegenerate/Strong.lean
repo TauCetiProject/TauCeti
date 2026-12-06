@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Chart
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Within
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # The Levi-Civita connection of a strong metric on a Banach manifold
@@ -18,7 +19,8 @@ is strong: each flat map `g x : T_x M →L[ℝ] (T_x M →L[ℝ] ℝ)` is a cont
 This file constructs a torsion-free covariant derivative on `TM` compatible with `g`. Together with
 `TauCeti.Manifold.ContMDiffNondegenerateMetric.leviCivitaConnection_unique` this is the
 fundamental theorem of semi-Riemannian geometry on Banach manifolds, without the regularity of
-the connection.
+the connection. Completeness of the model is never used, so the results hold on any real normed
+model space.
 
 The finite-dimensional construction of
 `TauCeti.Manifold.ContMDiffNondegenerateMetric.leviCivitaConnection` raises an index of the Koszul
@@ -56,7 +58,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `isMetricCompatible_chartLeviCivitaConnection`: it is compatible with a strong metric of class
   `C^k`, `k ≥ 1`.
 * `exists_isMetricCompatible_and_isTorsionFree`: a strong metric of class `C^k`, `k ≥ 1`, on a
-  manifold modelled on a Banach space has a torsion-free compatible connection.
+  manifold modelled on a normed space has a torsion-free compatible connection.
 * `chartLeviCivitaConnection_apply_eq_leviCivitaConnection`: on a finite-dimensional model it
   agrees with the Levi-Civita connection constructed from the Koszul formula.
 
@@ -138,28 +140,17 @@ theorem apply_eventuallyEq_chartMetric (Y Z : Π x : M, TangentSpace I x) (x : M
   filter_upwards [(isOpen_extChartAt_source (I := I) x).mem_nhds (mem_extChartAt_source x)]
     with y hy
   have hbase : y ∈ (trivializationAt E (TangentSpace I) x).baseSet := by simpa using hy
-  have hinv := isInvertible_mfderivWithin_extChartAt_symm ((extChartAt I x).map_source hy)
-  -- The inverse trivialization at `y` is the derivative of the inverse chart at the image of `y`,
-  -- which inverts the chart representative.
-  have hsymm (u : E) : (trivializationAt E (TangentSpace I) x).symm y u =
-      mfderiv[range I] (extChartAt I x).symm (extChartAt I x y) u := by
-    rw [← Trivialization.symmL_apply (R := ℝ) _ hbase,
-      TangentBundle.symmL_trivializationAt (by simpa using hy)]
-    rfl
+  -- The chart representative at the image of `y` is the trivialization coordinate of the field.
   have hrep (W : Π x : M, TangentSpace I x) :
       (trivializationAt E (TangentSpace I) x).symm y
         (mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm W (range I) (extChartAt I x y)) =
         W y := by
-    refine (hsymm _).trans ?_
-    rw [mpullbackWithin_apply, (extChartAt I x).left_inv hy]
-    exact hinv.self_apply_inverse _
+    rw [mpullbackWithin_extChartAt_symm_apply W hy, Trivialization.symm_apply_apply_mk _ hbase]
   rw [Function.comp_apply]
   exact ((g.chartMetric_extChartAt_apply hy _ _).trans
     (congrArg₂ (fun a b ↦ g y a b) (hrep Y) (hrep Z))).symm
 
 /-! ### The connection -/
-
-variable [CompleteSpace E]
 
 /-- The covariant derivative `∇_v Y = D Yₓ(v) + Γ(v, Y x)` of the metric `g`: the derivative of
 the representative `Yₓ` of `Y` in the chart at `x` (`TauCeti.Manifold.chartCovariantDerivative`),
@@ -185,7 +176,7 @@ theorem isTorsionFree_chartLeviCivitaConnection : g.chartLeviCivitaConnection.Is
 variable {g}
 
 /-- **The connection `chartLeviCivitaConnection` is compatible with a strong metric** of class
-`C^k`, `k ≥ 1`, on a manifold modelled on a Banach space: in the chart at `x`, the derivative of
+`C^k`, `k ≥ 1`, on a manifold modelled on a normed space: in the chart at `x`, the derivative of
 `g(Y, Z)` is `D(Yₓ, Zₓ) + G(D Yₓ, Zₓ) + G(Yₓ, D Zₓ)` for the chart representatives `Yₓ` and
 `Zₓ`, and the derivative `D` of the chart metric `G` is absorbed by the Christoffel map. -/
 theorem isMetricCompatible_chartLeviCivitaConnection (hk : 1 ≤ k) (hg : g.IsStrong) :
@@ -198,8 +189,11 @@ theorem isMetricCompatible_chartLeviCivitaConnection (hk : 1 ≤ k) (hg : g.IsSt
   have hG : DifferentiableWithinAt ℝ (g.chartMetric x) (range I) (extChartAt I x x) :=
     hof ▸ (((g.ofLE hk).contDiffOn_chartMetric x _ (mem_extChartAt_target x)).differentiableWithinAt
       one_ne_zero).mono_of_mem_nhdsWithin (extChartAt_target_mem_nhdsWithin x)
-  have hY' := differentiableWithinAt_mpullbackWithin_extChartAt_symm hY
-  have hZ' := differentiableWithinAt_mpullbackWithin_extChartAt_symm hZ
+  have hY' :=
+    (hY.mdifferentiableWithinAt (s := univ)).differentiableWithinAt_mpullbackWithin_extChartAt_symm
+  have hZ' :=
+    (hZ.mdifferentiableWithinAt (s := univ)).differentiableWithinAt_mpullbackWithin_extChartAt_symm
+  rw [preimage_univ, univ_inter] at hY' hZ'
   -- The product rule for `z ↦ G z (Yₓ z) (Zₓ z)` within `range I`, composed with the chart.
   have hderiv := ((((hG.hasFDerivWithinAt.clm_apply hY'.hasFDerivWithinAt).clm_apply
       hZ'.hasFDerivWithinAt).hasMFDerivWithinAt.comp x
@@ -215,7 +209,7 @@ theorem isMetricCompatible_chartLeviCivitaConnection (hk : 1 ≤ k) (hg : g.IsSt
   rw [mvfderiv, hderiv, mfderiv_extChartAt_self, g.chartLeviCivitaConnection_apply,
     g.chartLeviCivitaConnection_apply, chartCovariantDerivative_apply,
     chartCovariantDerivative_apply]
-  simp only [hG₀, mpullbackWithin_extChartAt_symm_apply_self]
+  simp only [hG₀, mpullbackWithin_extChartAt_symm_self]
   -- The identifications of the tangent spaces of `ℝ` with `ℝ` and of `T_x M` with the model
   -- space are definitionally identities, so the derivative is the sum of the three terms of the
   -- product rule.
@@ -229,9 +223,9 @@ theorem isMetricCompatible_chartLeviCivitaConnection (hk : 1 ≤ k) (hg : g.IsSt
   ac_rfl
 
 /-- **Existence of the Levi-Civita connection** of a strong symmetric nondegenerate metric of
-class `C^k`, `k ≥ 1`, of any signature, on a manifold modelled on a real Banach space, possibly
-with boundary or corners: there is a covariant derivative on `TM` which is compatible with `g` and
-torsion free, `∇_X Y - ∇_Y X = [X, Y]`. By
+class `C^k`, `k ≥ 1`, of any signature, on a manifold modelled on a real normed space, such as a
+Banach space, possibly with boundary or corners: there is a covariant derivative on `TM` which is
+compatible with `g` and torsion free, `∇_X Y - ∇_Y X = [X, Y]`. By
 `TauCeti.Manifold.ContMDiffNondegenerateMetric.leviCivitaConnection_unique` it is unique on
 vector fields differentiable at the base point. -/
 theorem exists_isMetricCompatible_and_isTorsionFree (hk : 1 ≤ k) (hg : g.IsStrong) :

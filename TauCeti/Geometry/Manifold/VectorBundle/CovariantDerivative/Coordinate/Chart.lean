@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
+import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # The covariant derivative read in the chart at the base point
 
-On a manifold modelled on a complete normed space, a vector field `Y` has a coordinate
+On a manifold modelled on a normed space, a vector field `Y` has a coordinate
 representative `Yₓ = mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm Y (range I)` in the extended
 chart at any point `x`, and this is the representative with which Mathlib defines the Lie bracket
 `mlieBracket I X Y x`. Differentiating `Yₓ` within `range I` at the chart image of `x`, separately
@@ -27,16 +29,14 @@ so on a Banach manifold, where the finite-dimensional tensoriality criterion is 
 is the reference connection from which connections with prescribed Christoffel maps in the chart at
 each point are built, such as the Levi-Civita connection of a strong nondegenerate metric.
 
-No finite dimensionality is assumed, and the model may have boundary or corners: all derivatives
-are taken within `range I`, as in `mlieBracketWithin`.
+Neither completeness nor finite dimensionality is assumed, and the model may have boundary or
+corners: all derivatives are taken within `range I`, as in `mlieBracketWithin`.
 
 ## Main definitions and results
 
 * `TauCeti.Manifold.chartCovariantDerivative`: the derivative of the chart representative of a
   vector field in the chart at the base point.
 * `TauCeti.Manifold.chartCovariantDerivative_apply`: its defining formula.
-* `TauCeti.Manifold.mpullbackWithin_extChartAt_symm_apply_self`: at the chart image of the base
-  point, the chart representative of a vector field is its value.
 * `TauCeti.Manifold.isTorsionFree_chartCovariantDerivative`: the derivative is torsion free.
 -/
 
@@ -54,31 +54,13 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- At the chart image of the base point, the representative of a vector field in the extended
-chart at that point is the value of the field. -/
-theorem mpullbackWithin_extChartAt_symm_apply_self [IsManifold I 1 M]
-    (Y : Π x : M, TangentSpace I x) (x : M) :
-    mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm Y (range I) (extChartAt I x x) = Y x := by
-  rw [mpullbackWithin_apply, extChartAt_to_inv]
-  exact mfderivWithin_extChartAt_symm_inverse_apply (Y x)
-
-variable [CompleteSpace E] [IsManifold I 2 M]
-
-/-- A vector field differentiable at `x` has a chart representative differentiable within
-`range I` at the chart image of `x`. -/
-theorem differentiableWithinAt_mpullbackWithin_extChartAt_symm
-    {Y : Π x : M, TangentSpace I x} {x : M} (hY : MDiffAt (T% Y) x) :
-    DifferentiableWithinAt 𝕜 (mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm Y (range I))
-      (range I) (extChartAt I x x) := by
-  simpa only [preimage_univ, univ_inter] using
-    (mdifferentiableWithinAt_univ.2 hY).differentiableWithinAt_mpullbackWithin_vectorField
+variable [IsManifold I 1 M]
 
 variable (I M) in
 /-- **The covariant derivative in the chart at the base point.** At each point `x`, `∇Y x` is the
 derivative within `range I`, at the chart image of `x`, of the representative of `Y` in the
 extended chart at `x`. It is a covariant derivative on the tangent bundle of any manifold modelled
-on a complete normed space, and it is torsion free; it need not depend continuously on the base
-point. -/
+on a normed space, and it is torsion free; it need not depend continuously on the base point. -/
 def chartCovariantDerivative : CovariantDerivative I E (fun x : M ↦ TangentSpace I x) where
   toFun Y x := (fderivWithin 𝕜
     (mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm Y (range I) : E → E)
@@ -88,15 +70,21 @@ def chartCovariantDerivative : CovariantDerivative I E (fun x : M ↦ TangentSpa
       intro σ σ' x hσ hσ' _
       rw [mpullbackWithin_add]
       exact fderivWithin_add (I.uniqueDiffWithinAt_image)
-        (differentiableWithinAt_mpullbackWithin_extChartAt_symm hσ)
-        (differentiableWithinAt_mpullbackWithin_extChartAt_symm hσ')
+        (by simpa only [preimage_univ, univ_inter] using (hσ.mdifferentiableWithinAt
+          (s := univ)).differentiableWithinAt_mpullbackWithin_extChartAt_symm)
+        (by simpa only [preimage_univ, univ_inter] using (hσ'.mdifferentiableWithinAt
+          (s := univ)).differentiableWithinAt_mpullbackWithin_extChartAt_symm)
     leibniz := by
       intro σ f x hσ hf _
       have hc : DifferentiableWithinAt 𝕜 (f ∘ (extChartAt I x).symm) (range I)
           (extChartAt I x x) := by
         simpa [writtenInExtChartAt, extChartAt_model_space_eq_id] using
           hf.differentiableWithinAt_writtenInExtChartAt
-      have hV := differentiableWithinAt_mpullbackWithin_extChartAt_symm hσ
+      have hV : DifferentiableWithinAt 𝕜
+          (mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm σ (range I)) (range I)
+          (extChartAt I x x) := by
+        simpa only [preimage_univ, univ_inter] using (hσ.mdifferentiableWithinAt
+          (s := univ)).differentiableWithinAt_mpullbackWithin_extChartAt_symm
       have hfun : (mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm (f • σ) (range I) : E → E) =
           fun z ↦ f ((extChartAt I x).symm z) •
             (mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm σ (range I) z : E) :=
@@ -104,7 +92,7 @@ def chartCovariantDerivative : CovariantDerivative I E (fun x : M ↦ TangentSpa
       rw [hfun]
       refine ((hc.hasFDerivWithinAt.smul hV.hasFDerivWithinAt).fderivWithin
         I.uniqueDiffWithinAt_image).trans ?_
-      simp only [Function.comp_apply, extChartAt_to_inv, mpullbackWithin_extChartAt_symm_apply_self]
+      simp only [Function.comp_apply, extChartAt_to_inv, mpullbackWithin_extChartAt_symm_self]
       congr 2
       ext v
       simp only [mvfderiv, hf.mfderiv]
@@ -124,11 +112,10 @@ and `Y` in the chart at `x`. -/
 theorem isTorsionFree_chartCovariantDerivative :
     (chartCovariantDerivative I M).IsTorsionFree := by
   refine (CovariantDerivative.isTorsionFree_iff _).2 fun {X Y x} _ _ ↦ ?_
-  rw [← mlieBracketWithin_univ, mlieBracketWithin_apply, preimage_univ, univ_inter]
-  refine ((isInvertible_mfderiv_extChartAt (mem_extChartAt_source x)).inverse_apply_eq.2 ?_).symm
-  rw [mfderiv_extChartAt_self]
+  rw [← mlieBracketWithin_univ, ← lieBracketWithin_mpullbackWithin_extChartAt_symm X Y univ x,
+    preimage_univ, univ_inter]
   simp only [lieBracketWithin, chartCovariantDerivative_apply,
-    mpullbackWithin_extChartAt_symm_apply_self]
+    mpullbackWithin_extChartAt_symm_self]
   rfl
 
 end TauCeti.Manifold
