@@ -579,7 +579,8 @@ theorem twistedCellularDifferential_zero_twistedCellularChainGroupIso_inv_ι (x 
       (restrictSystem L) (0 + 1 + 1))).normalizedTwistedCubicalChainComplex).iCycles 0 z = w₀ :=
     ⟨_, (((skeletonPair C (0 + 1)).subspaceSystem (skeletonSystem C (restrictSystem L)
       (0 + 1 + 1))).normalizedTwistedCubicalChainComplex).iCycles_moduleCatCyclesMk (n := 0) w₀ 0
-        ChainComplex.next_nat_zero (by rw [HomologicalComplex.shape _ 0 0 (by simp)]; rfl)⟩
+        ChainComplex.next_nat_zero
+          (by rw [HomologicalComplex.shape _ 0 0 (by simp)]; exact LinearMap.zero_apply w₀)⟩
   have hδ := twistedCubicalHomologyδ_eq_homologyπ τ hC 0 x a c₁ w₀ hc₁ hw₀ z hz
   -- The coefficient at the centre of `x` is that of its characteristic cube, transported.
   have key := twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube (m := 0)
@@ -591,10 +592,15 @@ theorem twistedCellularDifferential_zero_twistedCellularChainGroupIso_inv_ι (x 
   have h₁ := elementwise_of% ((skeletonPair C (0 + 1))
     |>.twistedCubicalHomologyδ_comp_homologyMap_twistedCubicalToSingularMap
       (skeletonSystem C (restrictSystem L) (0 + 1 + 1)) (0 + 1) 0 rfl)
-  erw [← key, twistedCellularDifferential_eq_twistedHomologyδ_comp_twistedHomologyπ,
-    ConcreteCategory.comp_apply, ← h₁, hδ, ConcreteCategory.comp_apply]
-  refine (twistedHomologyπ_homologyMap_homologyπ_zero _ _ z ((congrArg _ hz).trans
-    (coefficientMap_eq_sum_one τ hC x a c₁ w₀ hc₁ hw₀))).trans ?_
+  -- The goal names the cell index `1` and the pullback of `L`, which `key` writes as `0 + 1` and
+  -- `restrictSystem L`; these agree only up to unfolding, so `key` is rewritten by `erw`.
+  erw [← key]
+  rw [twistedCellularDifferential_eq_twistedHomologyδ_comp_twistedHomologyπ]
+  -- The ambient spaces of the skeletal pairs are the skeleta only up to unfolding `skeletonPair`,
+  -- so the composites are matched by `erw`.
+  erw [ConcreteCategory.comp_apply, ← h₁, hδ, ConcreteCategory.comp_apply]
+  refine (twistedHomologyCoefficientMap_twistedHomologyπ_zero_eq_sum_twistedZeroCellChain _ _ z
+    ((congrArg _ hz).trans (coefficientMap_eq_sum_one τ hC x a c₁ w₀ hc₁ hw₀))).trans ?_
   exact Finset.sum_congr rfl fun y _ ↦ twistedZeroCellChain_characteristicCube τ y _
 
 end Brown

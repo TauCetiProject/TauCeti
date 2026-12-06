@@ -54,9 +54,9 @@ coefficients summand by summand.
 
 * `TauCeti.twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube`:
   the characteristic cube with a coefficient is a signed cellular chain with local coefficients.
-* `TauCeti.twistedHomologyπ_homologyMap_homologyπ_zero`: in degree `0`, a combination of the
-  characteristic cubes of the `0`-cells with coefficients has, in `H₀(X⁰, X⁻¹; L)`, the sum of the
-  classes `TauCeti.twistedZeroCellChain` of its coefficients.
+* `TauCeti.twistedHomologyCoefficientMap_twistedHomologyπ_zero_eq_sum_twistedZeroCellChain`:
+  in degree `0`, a combination of the characteristic cubes of the `0`-cells with coefficients has,
+  in `H₀(X⁰, X⁻¹; L)`, the sum of the classes `TauCeti.twistedZeroCellChain` of its coefficients.
 
 ## References
 
@@ -319,7 +319,8 @@ is the combination of the characteristic cubes of the `0`-cells with coefficient
 class in singular homology, followed by the projection to `H₀(X⁰, X⁻¹)` and the coefficient
 identification, is the sum of the classes `TauCeti.twistedZeroCellChain` of the `c y` at the
 points of these cubes. -/
-theorem twistedHomologyπ_homologyMap_homologyπ_zero (s : Finset (cell C 0))
+theorem twistedHomologyCoefficientMap_twistedHomologyπ_zero_eq_sum_twistedZeroCellChain
+    (s : Finset (cell C 0))
     (c : ∀ y : cell C 0, (skeletonSystem C L (0 + 1)).obj
       (FundamentalGroupoid.mk (characteristicCube C 0 y 0)))
     (z : ((skeletonPair C (0 + 1)).subspaceSystem (skeletonSystem C L
