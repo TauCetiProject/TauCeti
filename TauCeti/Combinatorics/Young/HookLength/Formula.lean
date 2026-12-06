@@ -314,7 +314,9 @@ private theorem two_mul_sum_cellContent_eq_sum_betaNumber (μ : YoungDiagram) {r
       omega
     rw [hβ, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
     linear_combination sum_range_natCast_mul_two (R := ℤ) (μ.rowLen i)
-  rw [sum_cellContent_eq_sum_range μ hr, Finset.mul_sum, Finset.sum_congr rfl hrow]
+  rw [sum_cells_eq_sum_range μ hr cellContent]
+  simp only [cellContent_mk]
+  rw [Finset.mul_sum, Finset.sum_congr rfl hrow]
   simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const,
     Finset.card_range, nsmul_eq_mul]
   ring
