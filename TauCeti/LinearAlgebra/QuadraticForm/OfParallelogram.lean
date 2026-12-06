@@ -35,7 +35,9 @@ The elementary helpers need less: evenness holds without any condition on doubli
 zero and evenness need only a left-cancellative additive monoid as target. Natural quadratic
 scaling needs only a right-cancellative additive monoid as target, while integer scaling needs
 an additive group. Both scaling results allow arbitrary additive groups as sources and assume
-`f 0 = 0`. Thus scaling also applies to targets with `2`-torsion.
+`f 0 = 0`. Thus scaling also applies to targets with `2`-torsion, and so does homogeneity of the
+polarisation in its left argument for a function between abelian groups. This is the form that
+applies to Picard groups, which may have `2`-torsion.
 
 ## The quadratic-map construction requires absence of `2`-torsion
 
@@ -61,8 +63,15 @@ For a torsion-free codomain it is one term: `smul_right_injective N two_ne_zero`
 * `TauCeti.QuadraticMap.map_add_add_add_map_of_parallelogram`: the three-variable identity
   `f (x + y + z) + (f x + f y + f z) = f (x + y) + f (y + z) + f (z + x)`, stated exactly as
   `QuadraticMap.map_add_add_add_map`.
-* `TauCeti.QuadraticMap.polar_add_left_of_parallelogram` and
-  `polar_zsmul_left_of_parallelogram`: the polarisation is additive and `ℤ`-linear on the left.
+* `TauCeti.QuadraticMap.polar_add_left_of_parallelogram`: the polarisation is additive on the
+  left.
+* `TauCeti.QuadraticMap.polar_add_add_polar_sub_of_parallelogram`: the parallelogram law
+  `polar f (x + y) z + polar f (x - y) z = 2 • polar f x z` for the polarisation, for any abelian
+  target.
+* `TauCeti.QuadraticMap.polar_nsmul_left_of_parallelogram` and
+  `polar_zsmul_left_of_parallelogram`: `polar f (n • x) y = n • polar f x y`, assuming `f 0 = 0`,
+  for any abelian target. Homogeneity thus survives `2`-torsion in the target, although
+  additivity does not.
 * `TauCeti.QuadraticMap.map_nsmul_of_parallelogram`: `f (n • x) = (n * n) • f x` for `n : ℕ`,
   assuming `f 0 = 0`, for an additive group `M` and right-cancellative additive monoid `N`.
 * `TauCeti.QuadraticMap.map_zsmul_of_parallelogram`: `f (n • x) = (n * n) • f x` for `n : ℤ`,
@@ -174,6 +183,57 @@ theorem map_zsmul_of_parallelogram (n : ℤ) (x : M) : f (n • x) = (n * n) •
 
 end IntSmul
 
+section PolarSmul
+
+variable {M N : Type*} [AddCommGroup M] [AddCommGroup N] {f : M → N}
+  (hf : ∀ x y : M, f (x + y) + f (x - y) = 2 • f x + 2 • f y)
+
+include hf
+
+-- The parallelogram laws at `(x + z, y)` and at `(x, y)`; no cancellation of doubling.
+/-- **The parallelogram law for the polarisation** in its left argument, which holds without any
+condition on doubling. -/
+theorem polar_add_add_polar_sub_of_parallelogram (x y z : M) :
+    polar f (x + y) z + polar f (x - y) z = 2 • polar f x z := by
+  have p1 := hf (x + z) y
+  have p2 := hf x y
+  rw [show x + z + y = x + y + z by abel, show x + z - y = x - y + z by abel] at p1
+  simp only [polar]
+  linear_combination (norm := module) p1 - p2
+
+variable (hzero : f 0 = 0)
+
+include hzero
+
+/-- **The polarisation is homogeneous for natural multiples in its left argument**:
+`polar f (n • x) y = n • polar f x y`, without any condition on doubling. -/
+theorem polar_nsmul_left_of_parallelogram (n : ℕ) (x y : M) :
+    polar f (n • x) y = n • polar f x y := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp [polar, hzero]
+  | one => simp
+  | more n ih ih' =>
+    -- The parallelogram law for the polarisation at `((n + 1) • x, x)`.
+    have h := polar_add_add_polar_sub_of_parallelogram hf ((n + 1) • x) x y
+    rw [← succ_nsmul x (n + 1), show (n + 1) • x - x = n • x by
+      rw [succ_nsmul, add_sub_cancel_right], ih, ih'] at h
+    linear_combination (norm := module) h
+
+/-- **The polarisation is homogeneous for integer multiples in its left argument**:
+`polar f (a • x) y = a • polar f x y`, without any condition on doubling. -/
+theorem polar_zsmul_left_of_parallelogram (a : ℤ) (x y : M) :
+    polar f (a • x) y = a • polar f x y := by
+  -- The parallelogram law for the polarisation at `(0, x)` makes it odd in `x`.
+  have hneg (x : M) : polar f (-x) y = -polar f x y := by
+    have h := polar_add_add_polar_sub_of_parallelogram hf 0 x y
+    have h₀ : polar f 0 y = 0 := by simp [polar, hzero]
+    rw [zero_add, zero_sub, h₀, smul_zero] at h
+    linear_combination (norm := module) h
+  obtain ⟨m, rfl | rfl⟩ := a.eq_nat_or_neg <;>
+    simp only [neg_zsmul, hneg, natCast_zsmul, polar_nsmul_left_of_parallelogram hf hzero]
+
+end PolarSmul
+
 variable {M N : Type*} [AddCommGroup M] [AddCommGroup N] {f : M → N}
   (htwo : IsSMulRegular N (2 : ℕ))
   (hf : ∀ x y : M, f (x + y) + f (x - y) = 2 • f x + 2 • f y)
@@ -212,23 +272,14 @@ theorem polar_add_left_of_parallelogram (x x' y : M) :
     polar f (x + x') y = polar f x y + polar f x' y :=
   polar_add_left_iff.mpr <| map_add_add_add_map_of_parallelogram htwo hf x x' y
 
--- No new content: an additive map between abelian groups is automatically `ℤ`-linear, so this is
--- `polar_add_left_of_parallelogram` transported. It is the last input `QuadraticMap.ofPolar` asks
--- for. Additivity on the *right* is not stated separately — it is `QuadraticMap.polar_add_right`
--- of the packaged `ofParallelogram` below.
-/-- **The polarisation is `ℤ`-linear in its left argument.** -/
-theorem polar_zsmul_left_of_parallelogram (a : ℤ) (x y : M) :
-    polar f (a • x) y = a • polar f x y :=
-  AddMonoidHom.map_zsmul
-    (AddMonoidHom.mk' (polar f · y) fun p q ↦ polar_add_left_of_parallelogram htwo hf p q y) a x
-
 -- Built with `QuadraticMap.ofPolar`, which asks for exactly the three facts above and assembles
 -- the companion bilinear map itself, so no bilinear map is defined here.
 /-- **A function satisfying the parallelogram law is a quadratic form.** Its companion bilinear
 map is `QuadraticMap.polarBilin` of it, which is the polarisation. -/
 def ofParallelogram : _root_.QuadraticMap ℤ M N :=
   .ofPolar f (map_zsmul_of_parallelogram (map_zero_of_parallelogram htwo hf) hf)
-    (polar_add_left_of_parallelogram htwo hf) (polar_zsmul_left_of_parallelogram htwo hf)
+    (polar_add_left_of_parallelogram htwo hf)
+    (polar_zsmul_left_of_parallelogram hf (map_zero_of_parallelogram htwo hf))
 
 -- Stated at the level of functions rather than only pointwise because `QuadraticMap.polar` takes
 -- the function as its argument: this is the form that rewrites `polar ⇑(ofParallelogram htwo hf)`
