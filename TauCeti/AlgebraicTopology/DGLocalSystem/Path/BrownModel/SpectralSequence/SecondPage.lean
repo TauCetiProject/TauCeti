@@ -36,8 +36,8 @@ differential to the cellular differential
 (`TauCeti.ofHom_indexCohomologyD_comp_cellFinsuppIsoTwistedCellularChainGroup_hom`). The homology
 in a degree `n ≥ 2` only involves the differentials out of the cells of dimensions `n` and `n + 1`,
 so the homology of the classical complex in degree `n` is the cellular homology of `C` with
-coefficients in `L` (`TauCeti.brownModelCellularHomologyIso`), and hence the singular homology
-`H_n(C; L)`.
+coefficients in `L` (`TauCeti.brownModelTwistedCellularHomologyIso`), and hence the singular
+homology `H_n(C; L)`.
 
 For `ℳ` the chains on the fibre `F'_b` of the Moore-path replacement of a map `p : E → X`, the
 classical complex computes the second page of the Serre spectral sequence on cubical chains of the
@@ -51,8 +51,8 @@ second page of the Serre spectral sequence with local coefficients, in the colum
 
 * `TauCeti.cellFinsuppIsoTwistedCellularChainGroup`: in degree `n`, the classical complex of
   Brown's cocycle on `H^k(ℳ)` is the cellular chain group `H_n(Xⁿ, Xⁿ⁻¹; L)`.
-* `TauCeti.brownModelCellularHomologyIso`: in degrees `n ≥ 2`, the homology of the classical complex
-  is the cellular homology of `C` with coefficients in `L`.
+* `TauCeti.brownModelTwistedCellularHomologyIso`: in degrees `n ≥ 2`, the homology of the
+  classical complex is the cellular homology of `C` with coefficients in `L`.
 * `TauCeti.cubicalSerreSecondPageXIsoTwistedHomology`: in the columns `n ≥ 2`, the second page
   of the Serre spectral sequence on cubical chains of `E' → X` is `H_n(C; L)`.
 
@@ -63,6 +63,8 @@ second page of the Serre spectral sequence with local coefficients, in the colum
 * `TauCeti.ofHom_indexCohomologyD_comp_cellFinsuppIsoTwistedCellularChainGroup_hom`: out of the
   cells of dimension at least `2`, the degreewise isomorphisms carry the classical differential to
   the cellular differential.
+* `TauCeti.homologyπ_brownModelTwistedCellularHomologyIso_hom_homologyι`: the isomorphism of
+  homology is induced by the degreewise isomorphism.
 
 ## References
 
@@ -120,24 +122,33 @@ variable {X : TopCat.{0}} [T2Space X] {b : X} {C : Set X} [CWComplex C]
 `TauCeti.cellFinsuppIsoTwistedCellularChainGroup` scales the degree `n`; it reconciles the sign
 `(-1) ^ k` of the classical differential on `H^k(ℳ)` with the sign `(-1) ^ n` of the cellular
 differential into the `n`-cells. -/
-private abbrev chainsSign (n : ℕ) (k : ℤ) : Rˣ :=
-  (-1) ^ ((n : ℤ) * k + (n.choose 2 : ℕ))
+private abbrev chainsSign (n : ℕ) (k : ℤ) : R :=
+  negOnePowCast R ((n : ℤ) * k + (n.choose 2 : ℕ))
 
 private theorem chainsSign_succ (n : ℕ) (k : ℤ) :
-    chainsSign (R := R) n k * (-1) ^ k = chainsSign (n + 1) k * (-1) ^ (n : ℤ) := by
-  have h2 (a : ℤ) : (-1 : Rˣ) ^ (a + 2 * n) = (-1) ^ a := by
-    rw [zpow_add, Even.neg_one_zpow (even_two_mul _), mul_one]
-  rw [chainsSign, chainsSign, ← zpow_add, ← zpow_add,
-    show ((n + 1 : ℕ) : ℤ) * k + ((n + 1).choose 2 : ℕ) + n =
-      (n * k + (n.choose 2 : ℕ) + k) + 2 * n by
-        rw [Nat.choose_succ_succ', Nat.choose_one_right]; push_cast; ring, h2]
+    chainsSign (R := R) n k * negOnePowCast R k = (-1 : R) ^ n * chainsSign (n + 1) k := by
+  rw [← Int.cast_negOnePow_natCast, ← negOnePowCast_eq_intCast, mul_comm (negOnePowCast R n),
+    chainsSign, chainsSign, ← negOnePowCast_add, ← negOnePowCast_add]
+  exact negOnePowCast_eq_of_even_sub ⟨-n, by
+    rw [Nat.choose_succ_succ', Nat.choose_one_right]; push_cast; ring⟩
 
 /-- On the summand of an `n`-cell `j`: a value `v ∈ H^k(ℳ)` goes to the sign of the degree times
 `e⁻¹ v ∈ L_b`, transported from `b` to the centre of `j`. -/
 private def summandIso (n : ℕ) (j : cell C n) :
     ModuleCat.of R (hM.cohomologyGrading k) ≅ L.obj (FundamentalGroupoid.mk (map n j 0 : X)) :=
-  (e.toLinearEquiv.symm.trans ((LinearEquiv.smulOfUnit (chainsSign n k)).trans
+  (e.toLinearEquiv.symm.trans ((LinearEquiv.ofInvolutive (chainsSign (R := R) n k • LinearMap.id)
+    fun _ ↦ by simp).trans
     (L.mapIso (asIso (cellCenterTransport τ n j))).toLinearEquiv)).toModuleIso
+
+private theorem summandIso_hom_apply (n : ℕ) (j : cell C n) (v : hM.cohomologyGrading k) :
+    (summandIso τ hM e n j).hom v =
+      L.map (cellCenterTransport τ n j) (chainsSign (R := R) n k • e.symm v) := by
+  rw [summandIso, LinearEquiv.toModuleIso_hom, ModuleCat.ofHom_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply, Functor.mapIso_hom,
+    asIso_hom]
+  -- `LinearEquiv.ofInvolutive f` applies `f`, here the scaling by the sign, and the inverse of the
+  -- linear equivalence underlying `e` is `e.symm`, both by definition.
+  rfl
 
 /-- The degreewise identification of `TauCeti.cellFinsuppIsoTwistedCellularChainGroup`, as a linear
 equivalence: families indexed by the `n`-cells go to the coproduct of copies of `H^k(ℳ)`, each
@@ -180,7 +191,7 @@ theorem cellFinsuppIsoTwistedCellularChainGroup_hom_single (n : ℕ) (q : ℤ) (
           (ContinuousMap.subtypeVal C)).obj L) n).inv
         (Sigma.ι (fun j : cell C n ↦ L.obj (FundamentalGroupoid.mk (map n j 0 : X))) j
           (L.map (cellCenterTransport τ n j)
-            (((-1 : Rˣ) ^ ((n : ℤ) * k + (n.choose 2 : ℕ))) • e.symm v))) := by
+            (negOnePowCast R ((n : ℤ) * k + (n.choose 2 : ℕ)) • e.symm v))) := by
   have hs : (Finsupp.domLCongr (R := R) (M := hM.cohomologyGrading k)
       (cellEquivIndex n q h).symm) (Finsupp.single ⟨⟨n, j⟩, h⟩ v) = Finsupp.single j v := by
     rw [Finsupp.domLCongr_single, ← cellEquivIndex_apply n q h j, Equiv.symm_apply_apply]
@@ -188,12 +199,8 @@ theorem cellFinsuppIsoTwistedCellularChainGroup_hom_single (n : ℕ) (q : ℤ) (
       (Sigma.ι (fun _ : cell C n ↦ ModuleCat.of R (hM.cohomologyGrading k)) j v) =
         Sigma.ι (fun j : cell C n ↦ L.obj (FundamentalGroupoid.mk (map n j 0 : X))) j
           (L.map (cellCenterTransport τ n j)
-            (((-1 : Rˣ) ^ ((n : ℤ) * k + (n.choose 2 : ℕ))) • e.symm v)) := by
-    rw [← ModuleCat.comp_apply, Sigma.ι_mapIso_hom, ModuleCat.comp_apply, summandIso,
-      LinearEquiv.toModuleIso_hom, ModuleCat.ofHom_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.smulOfUnit,
-      DistribMulAction.toLinearEquiv_apply, Iso.toLinearEquiv_apply, Functor.mapIso_hom, asIso_hom]
-    rfl
+            (negOnePowCast R ((n : ℤ) * k + (n.choose 2 : ℕ)) • e.symm v)) := by
+    rw [← ModuleCat.comp_apply, Sigma.ι_mapIso_hom, ModuleCat.comp_apply, summandIso_hom_apply]
   -- The isomorphism is `chainsEquiv` by definition; its last step identifies the fibres of the
   -- restriction of `L` to `C` with those of `L`, which agree only up to unfolding the pullback,
   -- so it is applied with `exact` rather than rewritten.
@@ -229,18 +236,6 @@ theorem ofHom_indexCohomologyD_comp_cellFinsuppIsoTwistedCellularChainGroup_hom 
     obtain ⟨y, rfl⟩ := (cellEquivIndex (m + 1) q h).surjective y
     by_contra hne
     exact hy (Finset.mem_map_of_mem _ (Finset.mem_preimage.2 (Finsupp.mem_support_iff.2 hne)))
-  have hs : (((-1 : Rˣ) ^ (((m + 1 : ℕ) : ℤ) * k + ((m + 1).choose 2 : ℕ)) : Rˣ) : R) *
-      (((-1 : Rˣ) ^ k : Rˣ) : R) = (-1 : R) ^ (m + 1) *
-        (((-1 : Rˣ) ^ (((m + 1 + 1 : ℕ) : ℤ) * k + ((m + 1 + 1).choose 2 : ℕ)) : Rˣ) : R) := by
-    have := congrArg Units.val (chainsSign_succ (R := R) (m + 1) k)
-    rw [Units.val_mul, Units.val_mul] at this
-    rw [this, mul_comm, zpow_natCast, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
-  -- The sign `(-1) ^ k` of the classical differential acts on `L_b` through `ℤˣ`.
-  have hk (w : L.obj (FundamentalGroupoid.mk b)) : k.negOnePow • w = ((-1 : Rˣ) ^ k) • w := by
-    rcases k.even_or_odd with hk | hk
-    · rw [Int.negOnePow_even _ hk, hk.neg_one_zpow, one_smul, one_smul]
-    · rw [Int.negOnePow_odd _ hk, hk.neg_one_zpow, Units.neg_smul, Units.neg_smul, one_smul,
-        one_smul]
   rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
     ModuleCat.hom_ofHom, cellEquivIndex_apply, cellFinsuppIsoTwistedCellularChainGroup_hom_single,
     twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι (H := H) τ hC m x,
@@ -249,10 +244,10 @@ theorem ofHom_indexCohomologyD_comp_cellFinsuppIsoTwistedCellularChainGroup_hom 
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   rw [Equiv.coe_toEmbedding, cellEquivIndex_apply,
     cellFinsuppIsoTwistedCellularChainGroup_hom_single,
-    RowFiniteTwistingCocycle.symm_indexCohomologyEntry_apply hM _ e, hk,
-    op_smul_eq_classicalAction]
-  simp only [Units.smul_def, map_smul, smul_smul]
-  rw [hs, ← smul_smul]
+    RowFiniteTwistingCocycle.symm_indexCohomologyEntry_apply hM _ e,
+    negOnePow_smul_eq_negOnePowCast_smul (R := R) k, op_smul_eq_classicalAction]
+  simp only [map_smul, smul_smul]
+  rw [chainsSign_succ, ← smul_smul]
   -- The fibres of the restriction of `L` to `C` are those of `L` only up to unfolding the pullback,
   -- so the linearity of the last map is applied with `exact` rather than rewritten.
   exact map_smul (twistedCellularChainGroupIso C ((LocalCoefficientSystem.pullback
@@ -295,7 +290,7 @@ In degree `n = m + 2`, the homology of the classical complex of Brown's cocycle 
 cellular homology of `C` with coefficients in the restriction of `L` to `C`. It is induced by the
 degreewise isomorphisms `TauCeti.cellFinsuppIsoTwistedCellularChainGroup` in the degrees `n + 1`,
 `n` and `n - 1`, between which the differentials leave cells of dimension at least `2`. -/
-def brownModelCellularHomologyIso (m : ℕ) (p : ℤ) (h : ((m + 1 : ℕ) : ℤ) = p) :
+def brownModelTwistedCellularHomologyIso (m : ℕ) (p : ℤ) (h : ((m + 1 : ℕ) : ℤ) = p) :
     (RowFiniteTwistingCocycle.indexCohomologyComplex hM
         (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h) k).homology (p + 1) ≅
       (twistedCellularChainComplex C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
@@ -309,6 +304,26 @@ def brownModelCellularHomologyIso (m : ℕ) (p : ℤ) (h : ((m + 1 : ℕ) : ℤ)
       (chainsIsoX_hom_comp_d τ H hC hM e m p h)) ≪≫
     (HomologicalComplex.homologyIsoSc' _ (m + 1 + 1 + 1) (m + 1 + 1) (m + 1) (by simp)
       (by simp)).symm
+
+/-- **`TauCeti.brownModelTwistedCellularHomologyIso` is induced by the degreewise isomorphism.**
+The homology class of a cycle of the classical complex in degree `n = m + 2` goes to the homology
+class of its image under `TauCeti.cellFinsuppIsoTwistedCellularChainGroup`, read through the
+inclusion of the cycles and the projection to the opcycles. -/
+theorem homologyπ_brownModelTwistedCellularHomologyIso_hom_homologyι (m : ℕ) (p : ℤ)
+    (h : ((m + 1 : ℕ) : ℤ) = p) :
+    (RowFiniteTwistingCocycle.indexCohomologyComplex hM
+        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h) k).homologyπ (p + 1) ≫
+        (brownModelTwistedCellularHomologyIso τ H hC hM k e m p h).hom ≫
+        (twistedCellularChainComplex C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
+          (ContinuousMap.subtypeVal C)).obj L)).homologyι (m + 1 + 1) =
+      (RowFiniteTwistingCocycle.indexCohomologyComplex hM
+          (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h) k).iCycles (p + 1) ≫
+        eqToHom (RowFiniteTwistingCocycle.indexCohomologyComplex_X hM _ k (p + 1)) ≫
+        (cellFinsuppIsoTwistedCellularChainGroup τ hM k e (m + 1 + 1) (p + 1) (by omega)).hom ≫
+        eqToHom (twistedCellularChainComplex_X C _ (m + 1 + 1)).symm ≫
+        (twistedCellularChainComplex C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
+          (ContinuousMap.subtypeVal C)).obj L)).pOpcycles (m + 1 + 1) := by
+  simp [brownModelTwistedCellularHomologyIso, chainsIsoX]
 
 end Brown
 
@@ -336,8 +351,25 @@ def cubicalSerreSecondPageXIsoTwistedHomology (i j : ℤ) (m : ℕ) (hj : ((m + 
         ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).obj L)
         (m + 1 + 1) :=
   brownModelSerreSecondPageXIso (H := PUnit.{1}) τ hC p i j ≪≫
-    brownModelCellularHomologyIso (X := TopCat.of B) τ PUnit.{1} hC _ (i + 2 * j + 1) e m j hj ≪≫
+    brownModelTwistedCellularHomologyIso (X := TopCat.of B) τ PUnit.{1} hC _ (i + 2 * j + 1) e m j
+      hj ≪≫
     twistedCellularSingularHomologyIso C _ (m + 1 + 1)
+
+/-- `TauCeti.cubicalSerreSecondPageXIsoTwistedHomology` is the composite of the identification
+`TauCeti.brownModelSerreSecondPageXIso` of the second page with the homology of the classical
+complex of Brown's cocycle, `TauCeti.brownModelTwistedCellularHomologyIso`, and the comparison
+`TauCeti.twistedCellularSingularHomologyIso` of cellular with singular homology. -/
+theorem cubicalSerreSecondPageXIsoTwistedHomology_eq (i j : ℤ) (m : ℕ)
+    (hj : ((m + 1 : ℕ) : ℤ) = j)
+    (e : (L.monodromyRepresentation b).Equiv
+      ((cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b)
+        R).cohomologyGradingRepresentation (i + 2 * j + 1))) :
+    cubicalSerreSecondPageXIsoTwistedHomology τ hC p i j m hj e =
+      brownModelSerreSecondPageXIso (H := PUnit.{1}) τ hC p i j ≪≫
+        brownModelTwistedCellularHomologyIso (X := TopCat.of B) τ PUnit.{1} hC _ (i + 2 * j + 1)
+          e m j hj ≪≫
+        twistedCellularSingularHomologyIso C _ (m + 1 + 1) :=
+  (rfl)
 
 end Serre
 
