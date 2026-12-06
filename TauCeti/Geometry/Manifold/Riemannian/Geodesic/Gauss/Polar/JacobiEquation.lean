@@ -139,10 +139,6 @@ theorem deriv_deriv_polarJacobian_add_scalarCurvature_div_two_mul
     (hvel ▸ hunit) (hvel ▸ hn) (hvel ▸ hdn)
   simpa only [← polarJacobian_eq_norm] using hODE
 
-local instance :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-
 /-- In a normal domain on a surface, the radial derivative of the polar Jacobian at a positive
 radius is its initial angular speed minus the radial integral of Gaussian curvature times the
 Jacobian. -/
@@ -153,6 +149,8 @@ theorem IsNormalDomain.deriv_polarJacobian_eq_norm_sub_integral_scalarCurvature
     deriv (polarJacobian (I := I) p v w) r = ‖w‖ -
       ∫ t in 0..r, ((leviCivitaConnection I M).scalarCurvature
         (riemannianExp I M p (t • v)) / 2) * polarJacobian (I := I) p v w t := by
+  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   rcases eq_or_ne w 0 with rfl | hw
   · have hj : polarJacobian (I := I) p v 0 = 0 := by
       ext t
@@ -200,7 +198,6 @@ theorem IsNormalDomain.deriv_polarJacobian_eq_norm_sub_integral_scalarCurvature
     (hj' r ⟨hr, le_rfl⟩).continuousAt.continuousWithinAt
   have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto hr hd hKi.neg hlim₀ hlimr
   rw [intervalIntegral.integral_neg] at hint
-  change deriv j r = ‖w‖ - ∫ t in 0..r, K t * j t
   linarith only [hint]
 
 end TauCeti.Manifold
