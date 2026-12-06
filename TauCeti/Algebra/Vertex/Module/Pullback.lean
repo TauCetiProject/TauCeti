@@ -58,6 +58,7 @@ theorem pullback_id (B : C.WeakModule M) :
   simp
 
 /-- Successive restrictions are restriction along the composite vertex morphism. -/
+@[simp]
 theorem pullback_comp (B : D.WeakModule M) (g : C.Hom D) (f : A.Hom C) :
     (B.pullback g).pullback f = B.pullback (g.comp f) := by
   ext a
@@ -71,6 +72,11 @@ variable {B : C.WeakModule M} {E : C.WeakModule N} {F : C.WeakModule P}
 def pullback (g : Hom B E) (f : A.Hom C) : Hom (B.pullback f) (E.pullback f) where
   toLinearMap := g.toLinearMap
   map_ncoeff_field_apply' a n x := g.map_ncoeff_field_apply (f a) n x
+
+/-- The underlying linear map of a restricted morphism is unchanged. -/
+@[simp]
+theorem toLinearMap_pullback (g : Hom B E) (f : A.Hom C) :
+    (g.pullback f).toLinearMap = g.toLinearMap := (rfl)
 
 /-- A restricted morphism acts on vectors by the original morphism. -/
 @[simp]
