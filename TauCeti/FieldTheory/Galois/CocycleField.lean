@@ -129,8 +129,8 @@ theorem restrictH1Hom_apply_eq_smul (x : H1 Gal(Ω/F) V) (σ : Gal(Ω/F)) {τ τ
     have hc := groupCohomology.smul_apply_inv_mul_mul_of_isCocycle₁
       (mem_Z1_iff.1 z.property).2 σ⁻¹ (τ.restrictScalars F)
     -- `τ` acts trivially on `V`, so the coboundary correction vanishes.
-    have hτ (v : V) : τ.restrictScalars F • v = v := by
-      simpa [Subgroup.smul_def] using hV (K.fixingSubgroupEquiv.symm τ) v
+    have hτ (v : V) : τ.restrictScalars F • v = v :=
+      hV ⟨_, K.restrictScalars_mem_fixingSubgroup τ⟩ v
     rw [inv_inv, hτ, sub_self, zero_add] at hc
     rw [← hc, smul_inv_smul]
 
@@ -140,10 +140,8 @@ theorem smul_mem_range_restrictH1Hom [Normal F K] (x : H1 Gal(Ω/F) V) (σ : Gal
     {v : Multiplicative V} (hv : v ∈ (K.restrictH1Hom hV x).range) :
     Multiplicative.ofAdd (σ • Multiplicative.toAdd v) ∈ (K.restrictH1Hom hV x).range := by
   obtain ⟨τ, rfl⟩ := hv
-  have hτ : τ.restrictScalars F ∈ K.fixingSubgroup :=
-    K.coe_fixingSubgroupEquiv_symm τ ▸ (K.fixingSubgroupEquiv.symm τ).property
   have hn : σ * τ.restrictScalars F * σ⁻¹ ∈ K.fixingSubgroup :=
-    K.fixingSubgroup_normal.conj_mem _ hτ σ
+    K.fixingSubgroup_normal.conj_mem _ (K.restrictScalars_mem_fixingSubgroup τ) σ
   exact ⟨K.fixingSubgroupEquiv ⟨_, hn⟩, K.restrictH1Hom_apply_eq_smul hV x σ
     (K.restrictScalars_fixingSubgroupEquiv ⟨_, hn⟩)⟩
 
@@ -160,48 +158,50 @@ theorem mem_cocycleField_iff (x : H1 Gal(Ω/F) V) (y : Ω) :
     y ∈ K.cocycleField hV x ↔ ∀ τ : Gal(Ω/K), K.restrictH1Hom hV x τ = 1 → τ y = y := by
   simp [cocycleField, mem_fixedField_iff]
 
-/-- **The cocycle field is cut out by the kernel**: for a normal extension `Ω / F` and a
-`T1Space` `V`, the automorphisms of `Ω / K` fixing `K_x` are exactly those at which the
-restriction of `x` vanishes. The kernel is closed, being cut out by a continuous cocycle in the
-closed subgroup `Gal(Ω/K)` of `Gal(Ω/F)`. -/
-theorem fixingSubgroup_cocycleField [Normal F Ω] [T1Space V] (x : H1 Gal(Ω/F) V) :
-    (K.cocycleField hV x).fixingSubgroup = (K.restrictH1Hom hV x).ker := by
+/-- An automorphism of `Ω / K`, viewed in `Gal(Ω/F)`, lies in the image of the kernel of the
+restriction homomorphism exactly when the restriction of `x` vanishes at it. -/
+theorem restrictScalars_mem_map_ker_iff (x : H1 Gal(Ω/F) V) (τ : Gal(Ω/K)) :
+    τ.restrictScalars F ∈ (K.restrictH1Hom hV x).ker.map (AlgEquiv.restrictScalarsHom F) ↔
+      K.restrictH1Hom hV x τ = 1 :=
+  (Subgroup.mem_map_iff_mem (AlgEquiv.restrictScalarsHom_injective F)).trans MonoidHom.mem_ker
+
+/-- For an algebraic extension `Ω / F` and a `T1Space` `V`, the kernel of the restriction
+homomorphism, viewed as a subgroup of `Gal(Ω/F)`, is closed: it is cut out by a continuous cocycle
+in the closed subgroup `Gal(Ω/K)`. -/
+theorem isClosed_map_ker_restrictH1Hom [Algebra.IsAlgebraic F Ω] [T1Space V]
+    (x : H1 Gal(Ω/F) V) :
+    IsClosed ((K.restrictH1Hom hV x).ker.map (AlgEquiv.restrictScalarsHom F) : Set Gal(Ω/F)) := by
   set χ : K.fixingSubgroup →ₜ* Multiplicative V :=
     Additive.toMul (H1EquivOfSmulEqSelf hV (explicitRes1 Gal(Ω/F) V K.fixingSubgroup x))
-  have hχ (σ : K.fixingSubgroup) : (χ : K.fixingSubgroup →* Multiplicative V) σ =
-      K.restrictH1Hom hV x (K.fixingSubgroupEquiv σ) :=
-    (K.restrictH1Hom_fixingSubgroupEquiv hV x σ).symm
-  -- The kernel, viewed as a subgroup of `Gal(Ω/F)`, is closed.
-  set H : Subgroup Gal(Ω/F) := (χ : K.fixingSubgroup →* Multiplicative V).ker.map
-    K.fixingSubgroup.subtype
   have hK : IsClosed (K.fixingSubgroup : Set Gal(Ω/F)) :=
     have : Algebra.IsAlgebraic F K := Algebra.IsAlgebraic.tower_bot F K Ω
     fixingSubgroup_isClosed_of_isAlgebraic K
-  have hH : IsClosed (H : Set Gal(Ω/F)) := by
-    -- Mathlib has no `T1Space (Multiplicative _)` instance; `Multiplicative V` is
-    -- definitionally `V` as a topological space.
-    have : T1Space (Multiplicative V) := ‹T1Space V›
-    simp only [H, Subgroup.coe_map, Subgroup.coe_subtype, MonoidHom.coe_ker]
-    exact hK.isClosedMap_subtypeVal _ (isClosed_singleton.preimage χ.continuous)
+  -- Mathlib has no `T1Space (Multiplicative _)` instance; `Multiplicative V` is
+  -- definitionally `V` as a topological space.
+  have : T1Space (Multiplicative V) := ‹T1Space V›
+  convert hK.isClosedMap_subtypeVal _ ((isClosed_singleton (x := 1)).preimage χ.continuous) using 1
+  ext σ
+  refine ⟨fun ⟨τ, hτ, h⟩ ↦ ⟨K.fixingSubgroupEquiv.symm τ, ?_, ?_⟩, fun ⟨n, hn, h⟩ ↦ ?_⟩
+  · simpa [χ, ← K.restrictH1Hom_fixingSubgroupEquiv hV x] using hτ
+  · simpa using h
+  · subst h
+    refine ⟨K.fixingSubgroupEquiv n, ?_, K.restrictScalars_fixingSubgroupEquiv n⟩
+    simpa [χ] using hn
+
+/-- **The cocycle field is cut out by the kernel**: for a normal extension `Ω / F` and a
+`T1Space` `V`, the automorphisms of `Ω / K` fixing `K_x` are exactly those at which the
+restriction of `x` vanishes. -/
+theorem fixingSubgroup_cocycleField [Normal F Ω] [T1Space V] (x : H1 Gal(Ω/F) V) :
+    (K.cocycleField hV x).fixingSubgroup = (K.restrictH1Hom hV x).ker := by
+  set H := (K.restrictH1Hom hV x).ker.map (AlgEquiv.restrictScalarsHom F)
   -- An element of `Ω` lies in `K_x` exactly when it is fixed by `H`.
-  have hfix : ∀ y : Ω, y ∈ K.cocycleField hV x ↔ y ∈ fixedField H := by
-    intro y
-    simp only [mem_cocycleField_iff, mem_fixedField_iff, H, Subgroup.mem_map, MonoidHom.mem_ker,
-      Subgroup.coe_subtype, forall_exists_index, and_imp]
-    refine ⟨fun h σ n hn hσ ↦ ?_, fun h τ hτ ↦ by simpa using h _ _ hτ rfl⟩
-    rw [← hσ, ← coe_fixingSubgroupEquiv_apply]
-    exact h _ (by rwa [← hχ])
+  have hfix (y : Ω) : y ∈ K.cocycleField hV x ↔ y ∈ fixedField H := by
+    simp [H, mem_cocycleField_iff, mem_fixedField_iff]
   ext τ
-  rw [mem_fixingSubgroup_iff, MonoidHom.mem_ker]
-  have hτ : τ.restrictScalars F ∈ H ↔ K.restrictH1Hom hV x τ = 1 := by
-    simp only [H, Subgroup.mem_map, MonoidHom.mem_ker]
-    refine ⟨fun ⟨n, hn, h⟩ ↦ ?_, fun h ↦ ⟨K.fixingSubgroupEquiv.symm τ, by
-      rwa [hχ, MulEquiv.apply_symm_apply], K.coe_fixingSubgroupEquiv_symm τ⟩⟩
-    obtain rfl : n = K.fixingSubgroupEquiv.symm τ :=
-      Subtype.ext (h.trans (K.coe_fixingSubgroupEquiv_symm τ).symm)
-    rwa [hχ, MulEquiv.apply_symm_apply] at hn
-  rw [← hτ, ← TauCeti.fixingSubgroup_fixedField hH, mem_fixingSubgroup_iff]
-  exact ⟨fun h y hy ↦ h y ((hfix y).2 hy), fun h y hy ↦ h y ((hfix y).1 hy)⟩
+  rw [mem_fixingSubgroup_iff, MonoidHom.mem_ker, ← K.restrictScalars_mem_map_ker_iff hV x,
+    ← TauCeti.fixingSubgroup_fixedField (K.isClosed_map_ker_restrictH1Hom hV x),
+    mem_fixingSubgroup_iff]
+  exact forall_congr' fun y ↦ imp_congr (hfix y) Iff.rfl
 
 /-- `K_x / K` is normal when `Ω / K` is normal. -/
 instance normal_cocycleField [Normal K Ω] (x : H1 Gal(Ω/F) V) :

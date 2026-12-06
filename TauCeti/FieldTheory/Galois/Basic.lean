@@ -16,7 +16,8 @@ This file collects extensions to `Mathlib/FieldTheory/Galois/Basic.lean`:
   `L / K` is Galois.
 * `IntermediateField.coe_fixingSubgroupEquiv_symm`,
   `IntermediateField.restrictScalars_fixingSubgroupEquiv`: `IntermediateField.fixingSubgroupEquiv`
-  matches `Gal(E/K)` with the fixing subgroup of `K` in `Gal(E/F)` by restriction of scalars.
+  matches `Gal(E/K)` with the fixing subgroup of `K` in `Gal(E/F)` by restriction of scalars;
+  in particular `IntermediateField.restrictScalars_mem_fixingSubgroup`.
 * `AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow`: an automorphism `τ` of a finite extension
   `L / K` is a power of `g` if and only if it is `g ^ p` for some `p < [L : K]`, since
   `orderOf g ≤ #Aut(L/K) ≤ [L : K]`.
@@ -47,7 +48,7 @@ Adapted from the FLT project (`ImperialCollegeLondon/FLT`,
 Apache 2.0). That file's own header reads `Authors: Kevin Buzzard, Claude`; following this
 repository's convention for adapted material, the upstream authorship is credited here rather
 than in the copyright header. Only the results consumed downstream are adapted here;
-`AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow` and the two `fixingSubgroupEquiv` lemmas are
+`AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow` and the three fixing-subgroup lemmas are
 not part of the adapted material.
 -/
 
@@ -76,6 +77,11 @@ itself, viewed as an automorphism of `E / F`. -/
 theorem coe_fixingSubgroupEquiv_symm (τ : Gal(E/K)) :
     (K.fixingSubgroupEquiv.symm τ : Gal(E/F)) = τ.restrictScalars F :=
   AlgEquiv.ext fun y ↦ congrFun (coe_fixingSubgroupEquiv_symm_apply K τ) y
+
+/-- An automorphism of `E / K`, viewed as an automorphism of `E / F`, fixes `K`. -/
+theorem restrictScalars_mem_fixingSubgroup (τ : Gal(E/K)) :
+    τ.restrictScalars F ∈ K.fixingSubgroup :=
+  K.coe_fixingSubgroupEquiv_symm τ ▸ (K.fixingSubgroupEquiv.symm τ).property
 
 /-- An element of the fixing subgroup of `K` is recovered from the automorphism of `E / K` it
 defines by restricting scalars to `F`. -/
