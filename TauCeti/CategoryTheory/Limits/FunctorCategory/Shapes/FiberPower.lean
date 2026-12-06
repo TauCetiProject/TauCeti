@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Multiequalizer
 public import Mathlib.CategoryTheory.Limits.Shapes.Multiequalizer
 public import Mathlib.CategoryTheory.Limits.Types.Limits
-import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Multiequalizer
 import Mathlib.CategoryTheory.Limits.Types.Multiequalizer
 
 /-!
@@ -58,13 +58,18 @@ def fiberPowerIndex (p : E ⟶ Y) (J : Type w') :
 noncomputable abbrev fiberPower (p : E ⟶ Y) (J : Type w') : C ⥤ Type (max w w') :=
   multiequalizer (fiberPowerIndex p J)
 
+/-- The evaluated multifork of `fiberPower p J` at `A : C` is a limit multifork. -/
+noncomputable def fiberPowerEvalIsLimit (p : E ⟶ Y) (J : Type w') (A : C) :
+    IsLimit (Multifork.map (Multiequalizer.multifork (fiberPowerIndex p J))
+      ((evaluation C (Type (max w w'))).obj A)) :=
+  Multifork.isLimitMapOfPreserves (Multiequalizer.multifork (fiberPowerIndex p J))
+    ((evaluation C (Type (max w w'))).obj A) (limit.isLimit (fiberPowerIndex p J).multicospan)
+
 /-- Evaluation of `(fiberPower p J).obj A` identifies sections with families `e : J → E.obj A`
 whose entries have a common image under `p.app A`, via `Multifork.IsLimit.sectionsEquiv`. -/
 noncomputable def fiberPowerObjEquiv (p : E ⟶ Y) (J : Type w') (A : C) :
     (fiberPower p J).obj A ≃ { e : J → E.obj A // ∀ i j : J, p.app A (e i) = p.app A (e j) } :=
-  let hc := Multifork.isLimitMapOfPreserves (Multiequalizer.multifork (fiberPowerIndex p J))
-    ((evaluation C (Type (max w w'))).obj A) (limit.isLimit (fiberPowerIndex p J).multicospan)
-  (Multifork.IsLimit.sectionsEquiv hc).symm.trans
+  (Multifork.IsLimit.sectionsEquiv (fiberPowerEvalIsLimit p J A)).symm.trans
     { toFun s := ⟨fun j ↦ (s.val j).down, fun i j ↦ congr_arg ULift.down (s.property (i, j))⟩
       invFun e := ⟨fun j ↦ ULift.up (e.val j), fun r ↦ congr_arg ULift.up (e.property r.fst r.snd)⟩
       left_inv s := by cases s; rfl
@@ -75,12 +80,9 @@ evaluated at `e`, unlifted. -/
 @[simp] theorem fiberPowerObjEquiv_apply_val (p : E ⟶ Y) (J : Type w') (A : C)
     (e : (fiberPower p J).obj A) (j : J) :
     (fiberPowerObjEquiv p J A e).val j =
-      ((Multiequalizer.ι (fiberPowerIndex p J) j).app A e).down := by
-  have h := Multifork.IsLimit.sectionsEquiv_symm_apply_val
-    (Multifork.isLimitMapOfPreserves (Multiequalizer.multifork (fiberPowerIndex p J))
-      ((evaluation C (Type (max w w'))).obj A) (limit.isLimit (fiberPowerIndex p J).multicospan))
-    e j
-  exact congr_arg ULift.down h
+      ((Multiequalizer.ι (fiberPowerIndex p J) j).app A e).down :=
+  congr_arg ULift.down (Multifork.IsLimit.sectionsEquiv_symm_apply_val
+    (fiberPowerEvalIsLimit p J A) e j)
 
 /-- Evaluating the `j`-th multiequalizer projection on `(fiberPowerObjEquiv p J A).symm e` recovers
 `ULift.up (e.val j)`. -/
@@ -115,18 +117,32 @@ noncomputable def fiberPower.reindex (p : E ⟶ Y) {J J' : Type w'} (σ : J' →
       Multiequalizer.ι (fiberPowerIndex p J) (σ j') :=
   Multiequalizer.lift_ι ..
 
+/-- Pointwise action of `fiberPower.reindex` under the `j'`-th multiequalizer projection. -/
+@[simp] theorem fiberPower.reindex_app_ι (p : E ⟶ Y) {J J' : Type w'} (σ : J' → J) (A : C)
+    (e : (fiberPower p J).obj A) (j' : J') :
+    (Multiequalizer.ι (fiberPowerIndex p J') j').app A ((fiberPower.reindex p σ).app A e) =
+      (Multiequalizer.ι (fiberPowerIndex p J) (σ j')).app A e :=
+  ConcreteCategory.congr_hom (congr_app (fiberPower.reindex_ι p σ j') A) e
+
+/-- Pointwise action of `fiberPower.reindex` under `fiberPowerObjEquiv`. -/
+@[simp] theorem fiberPowerObjEquiv_reindex_app_val (p : E ⟶ Y) {J J' : Type w'} (σ : J' → J)
+    (A : C) (e : (fiberPower p J).obj A) (j' : J') :
+    (fiberPowerObjEquiv p J' A ((fiberPower.reindex p σ).app A e)).val j' =
+      (fiberPowerObjEquiv p J A e).val (σ j') := by
+  simp [fiberPowerObjEquiv_apply_val]
+
+/-- Reindexing a fibre power along the identity index map is the identity morphism. -/
 @[simp] theorem fiberPower.reindex_id (p : E ⟶ Y) (J : Type w') :
     fiberPower.reindex p (id : J → J) = 𝟙 (fiberPower p J) :=
-  Multiequalizer.hom_ext (fiberPowerIndex p J) _ _ fun j ↦ by
-    rw [Category.id_comp]; exact fiberPower.reindex_ι p id j
+  Multiequalizer.hom_ext (fiberPowerIndex p J) _ _ fun (j : J) ↦ by simp
 
+/-- Reindexing a fibre power is covariant in the index map:
+`fiberPower.reindex p (σ ∘ τ) = fiberPower.reindex p σ ≫ fiberPower.reindex p τ`. -/
 @[simp] theorem fiberPower.reindex_comp (p : E ⟶ Y) {J₁ J₂ J₃ : Type w'}
     (σ : J₂ → J₁) (τ : J₃ → J₂) :
     fiberPower.reindex p (σ ∘ τ) = fiberPower.reindex p σ ≫ fiberPower.reindex p τ :=
   Multiequalizer.hom_ext (fiberPowerIndex p J₃) _ _ fun (j : J₃) ↦ by
-    rw [Category.assoc]
-    exact (fiberPower.reindex_ι p (σ ∘ τ) j).trans
-      ((fiberPower.reindex_ι p σ (τ j)).symm.trans
-        (congr_arg (fiberPower.reindex p σ ≫ ·) (fiberPower.reindex_ι p τ j).symm))
+    rw [fiberPower.reindex_ι, Category.assoc, fiberPower.reindex_ι]
+    exact (fiberPower.reindex_ι p σ (τ j)).symm
 
 end TauCeti.CategoryTheory.Limits

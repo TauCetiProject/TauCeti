@@ -27,7 +27,8 @@ map `σ : J' → J` induces a functorial reindexing morphism
 
 ## Main results
 
-* `TauCeti.CategoryTheory.Limits.ι_widePushoutHomEquiv_symm`,
+* `TauCeti.CategoryTheory.Limits.widePushoutHomEquiv_apply_coe`,
+  `TauCeti.CategoryTheory.Limits.ι_widePushoutHomEquiv_symm`,
   `TauCeti.CategoryTheory.Limits.head_widePushoutHomEquiv_symm`: action of `widePushoutHomEquiv`
   and its inverse on legs and head.
 * `TauCeti.CategoryTheory.Limits.ι_widePushoutReindex`,
@@ -77,11 +78,6 @@ noncomputable def widePushoutHomEquiv {B : C} {J : Type w} [Nonempty J] {X : J �
         | some j => rfl
       right_inv e := Subtype.ext (funext fun _ ↦ rfl) }
 
-@[simp] theorem widePushoutHomEquiv_apply_coe {B : C} {J : Type w} [Nonempty J] {X : J → C}
-    (f : ∀ j : J, B ⟶ X j) [HasWidePushout B X f] {A : C} (g : widePushout B X f ⟶ A) (j : J) :
-    (widePushoutHomEquiv f A g).val j = WidePushout.ι f j ≫ g := by
-  simp [widePushoutHomEquiv, IsColimit.homEquiv, WidePushout.ι]
-
 /-- The inverse of `widePushoutHomEquiv` restricts along `WidePushout.ι f j` to `e.val j`. -/
 @[reassoc (attr := simp)] theorem ι_widePushoutHomEquiv_symm {B : C} {J : Type w} [Nonempty J]
     {X : J → C} (f : ∀ j : J, B ⟶ X j) [HasWidePushout B X f] {A : C}
@@ -89,9 +85,15 @@ noncomputable def widePushoutHomEquiv {B : C} {J : Type w} [Nonempty J] {X : J �
     WidePushout.ι f j ≫ (widePushoutHomEquiv f A).symm e = e.val j :=
   (colimit.isColimit (WidePushoutShape.wideSpan B X f)).fac _ (some j)
 
+/-- The `j`-th leg of `widePushoutHomEquiv f A g` is `WidePushout.ι f j ≫ g`. -/
+@[simp] theorem widePushoutHomEquiv_apply_coe {B : C} {J : Type w} [Nonempty J] {X : J → C}
+    (f : ∀ j : J, B ⟶ X j) [HasWidePushout B X f] {A : C} (g : widePushout B X f ⟶ A) (j : J) :
+    (widePushoutHomEquiv f A g).val j = WidePushout.ι f j ≫ g := by
+  rw [← ι_widePushoutHomEquiv_symm f (widePushoutHomEquiv f A g) j, Equiv.symm_apply_apply]
+
 /-- The inverse of `widePushoutHomEquiv` restricts along `WidePushout.head f` to `f j ≫ e.val j`
 for any `j : J`. -/
-@[reassoc (attr := simp)] theorem head_widePushoutHomEquiv_symm {B : C} {J : Type w} [Nonempty J]
+@[reassoc] theorem head_widePushoutHomEquiv_symm {B : C} {J : Type w} [Nonempty J]
     {X : J → C} (f : ∀ j : J, B ⟶ X j) [HasWidePushout B X f] {A : C}
     (e : { e : ∀ j : J, X j ⟶ A // ∀ i j : J, f i ≫ e i = f j ≫ e j }) (j : J) :
     WidePushout.head f ≫ (widePushoutHomEquiv f A).symm e = f j ≫ e.val j := by
@@ -124,11 +126,14 @@ noncomputable def widePushoutReindex {J : Type w} {J' : Type w''}
     WidePushout.head (fun _ : J' ↦ φ) ≫ widePushoutReindex φ σ =
       WidePushout.head (fun _ : J ↦ φ) := WidePushout.head_desc ..
 
+/-- Reindexing a wide pushout along the identity index map is the identity morphism. -/
 @[simp] theorem widePushoutReindex_id {J : Type w}
     [HasWidePushout B (fun _ : J ↦ X) (fun _ ↦ φ)] :
     widePushoutReindex φ (id : J → J) = 𝟙 _ :=
   WidePushout.hom_ext _ _ _ (fun j ↦ by simp) (by simp)
 
+/-- Reindexing a wide pushout is contravariant in the index map:
+`widePushoutReindex φ (σ ∘ τ) = widePushoutReindex φ τ ≫ widePushoutReindex φ σ`. -/
 @[simp] theorem widePushoutReindex_comp {J : Type w} {J' : Type w''} {J'' : Type w'''}
     [HasWidePushout B (fun _ : J ↦ X) (fun _ ↦ φ)]
     [HasWidePushout B (fun _ : J' ↦ X) (fun _ ↦ φ)]
