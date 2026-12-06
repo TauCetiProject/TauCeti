@@ -439,6 +439,11 @@ theorem ascPochhammer_add_eval [Semiring R] (x : R) (k m : ℕ) :
     rw [← add_assoc, ascPochhammer_succ_eval, ih, ascPochhammer_succ_eval, mul_assoc,
       Nat.cast_add, add_assoc]
 
+/-- `(x)ₙ₊₁ = x (x + 1)ₙ`, splitting off the first factor of the rising factorial. -/
+theorem ascPochhammer_succ_eval_left [Semiring R] (x : R) (n : ℕ) :
+    (ascPochhammer R (n + 1)).eval x = x * (ascPochhammer R n).eval (x + 1) := by
+  rw [ascPochhammer_succ_eval, ascPochhammer_eval_succ]
+
 /-- The rising factorial `(x)ₙ` is the product `x (x + 1) ⋯ (x + n - 1)` over
 `Finset.range n`, the ascending counterpart of `descPochhammer_eval_eq_prod_range`. -/
 theorem ascPochhammer_eval_eq_prod_range [CommSemiring R] (n : ℕ) (x : R) :

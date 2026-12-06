@@ -21,7 +21,8 @@ well-poised* if moreover `a₁ = b₁ + 1`, and *`k`-balanced* if some `aⱼ` is
 (so that the series terminates) and `a₁ + ⋯ + a_{q+1} + k = b₁ + ⋯ + b_q` (DLMF 16.4.1–16.4.2;
 Andrews–Askey–Roy, Defs. 3.3.1–3.3.2). Well-poisedness depends on the order of the two lists: the
 last upper parameter is the unpaired one, and the others are paired with the lower parameters in
-order. Balance does not depend on the order (`List.Perm.isBalanced_iff`).
+order. Over a commutative parameter type, balance does not depend on the order
+(`List.Perm.isBalanced_iff`).
 
 Lerch's sum (DLMF 16.4.2_5) is the telescoping evaluation
 
@@ -119,7 +120,7 @@ theorem isWellPoised_iff_exists_append (a b : List K) :
 
 /-- The empty list of upper parameters is never well-poised. -/
 @[simp]
-theorem not_isWellPoised_nil (b : List K) : ¬IsWellPoised [] b := by
+theorem not_isWellPoised_nil_left (b : List K) : ¬IsWellPoised [] b := by
   simp [isWellPoised_def]
 
 /-- A well-poised pair has one more upper than lower parameter. -/
@@ -150,9 +151,14 @@ theorem IsVeryWellPoised.isWellPoised {a b : List K} (h : IsVeryWellPoised a b) 
     IsWellPoised a b :=
   h.1
 
-/-- An empty list of lower parameters is never very well-poised. -/
+/-- The empty list of upper parameters is never very well-poised. -/
 @[simp]
-theorem not_isVeryWellPoised_nil (a : List K) : ¬IsVeryWellPoised a [] := by
+theorem not_isVeryWellPoised_nil_left (b : List K) : ¬IsVeryWellPoised [] b :=
+  fun h => not_isWellPoised_nil_left b h.isWellPoised
+
+/-- The empty list of lower parameters is never very well-poised. -/
+@[simp]
+theorem not_isVeryWellPoised_nil_right (a : List K) : ¬IsVeryWellPoised a [] := by
   rintro ⟨h, h'⟩
   have := h.length_eq
   cases a with
@@ -184,8 +190,8 @@ section Balanced
 variable {K : Type*} [AddGroupWithOne K]
 
 /-- The upper parameters `a` and the lower parameters `b` are *`k`-balanced* (DLMF 16.4.2) if some
-upper parameter is a nonpositive integer `−n` and `∑ a + k = ∑ b`. The property does not depend on
-the order of the lists (`List.Perm.isBalanced_iff`). -/
+upper parameter is a nonpositive integer `−n` and `∑ a + k = ∑ b`. When `K` is commutative, the
+property does not depend on the order of the lists (`List.Perm.isBalanced_iff`). -/
 def IsBalanced (k : K) (a b : List K) : Prop :=
   (∃ n : ℕ, -(n : K) ∈ a) ∧ a.sum + k = b.sum
 
@@ -247,8 +253,7 @@ theorem sum_range_ascPochhammer_eval_div_eq {a c : K} (n : ℕ) (hca : c - a - 1
   -- `(c − 1)_{n+1} = (c − 1) (c)ₙ`
   have hsplit : (ascPochhammer K (n + 1)).eval (c - 1) =
       (c - 1) * (ascPochhammer K n).eval c := by
-    rw [add_comm n, ascPochhammer_add_eval, ascPochhammer_one, eval_X, Nat.cast_one,
-      sub_add_cancel]
+    rw [ascPochhammer_succ_eval_left, sub_add_cancel]
   rw [hsplit, mul_ne_zero_iff] at hc
   have h := sub_sub_one_mul_sum_range_ascPochhammer_eval_div a c n hc.2
   rw [hsplit]
@@ -271,22 +276,29 @@ theorem sum_range_ascPochhammer_eval_div_add_one {a : K} {n : ℕ}
   rw [mul_sum]
   refine sum_congr rfl fun k hk => ?_
   -- `(a)ₖ (a + k) = (a)_{k+1} = a (a + 1)ₖ`, and `(a)_{k+1}` divides `(a)_{n+1}`
-  have key : (ascPochhammer K k).eval a * (a + k) = a * (ascPochhammer K k).eval (a + 1) := by
-    rw [← ascPochhammer_succ_eval, add_comm k, ascPochhammer_add_eval, ascPochhammer_one,
-      eval_X, Nat.cast_one]
-  have hk : (ascPochhammer K (k + 1)).eval a ≠ 0 := by
+  have key : (ascPochhammer K k).eval a * (a + k) = a * (ascPochhammer K k).eval (a + 1) :=
+    (ascPochhammer_eval_succ k a).symm
+  have hpoch : (ascPochhammer K (k + 1)).eval a ≠ 0 := by
     obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le (mem_range.1 hk)
     rw [hm, ascPochhammer_add_eval] at ha
     exact left_ne_zero_of_mul ha
-  rw [ascPochhammer_succ_eval] at hk
-  have hk1 := right_ne_zero_of_mul (key ▸ hk)
+  rw [ascPochhammer_succ_eval] at hpoch
+  have hak : a + k ≠ 0 := right_ne_zero_of_mul hpoch
+  have hk1 : (ascPochhammer K k).eval (a + 1) ≠ 0 := right_ne_zero_of_mul (key ▸ hpoch)
+  -- `(a + 1)ₖ` is a polynomial in `a`, so it commutes with `a + k`
   have hc : Commute ((ascPochhammer K k).eval (a + 1)) (a + k) := by
     rw [← ascPochhammer_smeval_eq_eval]
     exact smeval_commute_left _ _
       (((Commute.refl a).add_left (Commute.one_left a)).add_right (Nat.cast_commute k _).symm)
-  rw [div_eq_mul_inv, ← mul_inv_cancel_right₀ (right_ne_zero_of_mul hk)
-    ((ascPochhammer K k).eval a), key, mul_assoc a, hc.inv_right₀.eq, mul_assoc, mul_assoc,
-    mul_inv_cancel₀ hk1, mul_one]
+  -- solve `key` for `(a)ₖ`, then move `(a + k)⁻¹` past `(a + 1)ₖ` and cancel `(a + 1)ₖ`
+  calc (ascPochhammer K k).eval a / (ascPochhammer K k).eval (a + 1)
+      = a * (ascPochhammer K k).eval (a + 1) * (a + k)⁻¹ *
+          ((ascPochhammer K k).eval (a + 1))⁻¹ := by
+        rw [div_eq_mul_inv, (eq_mul_inv_iff_mul_eq₀ hak).2 key]
+    _ = a * (a + k)⁻¹ * (ascPochhammer K k).eval (a + 1) *
+          ((ascPochhammer K k).eval (a + 1))⁻¹ := by
+        rw [mul_assoc a, hc.inv_right₀.eq, ← mul_assoc]
+    _ = a * (a + k)⁻¹ := mul_inv_cancel_right₀ hk1 _
 
 end DivisionRing
 
