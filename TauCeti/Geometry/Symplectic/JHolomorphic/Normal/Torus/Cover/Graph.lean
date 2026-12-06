@@ -36,9 +36,9 @@ nondegeneracy of the normal operator on the finite covers of `C` excludes it.
   (`TauCeti.FlatLine.forall_isPseudoholomorphicAt_iff_fiberCoord_mem`).
 * **Periodicity becomes twisted periodicity.** Moving the lift by a lattice vector `γ` multiplies
   the fibre coordinate by the holonomy `ψ γ`, so `u` is periodic along `Λ'` exactly when
-  `v (z + γ) = ψ γ v z` for `γ ∈ Λ'` (`TauCeti.FlatLine.fiberCoord_self_add_of_apply_add_eq`,
-  `TauCeti.FlatLine.mk_add_eq_mk_of_eq_mul`): `v` is a section of the normal line pulled back to
-  the cover `ℂ / Λ'`, in the kernel of the normal operator of that cover.
+  `v (z + γ) = ψ γ v z` for `γ ∈ Λ'` (`TauCeti.FlatLine.fiberCoord_add`,
+  `TauCeti.FlatLine.mk_add_mul`): `v` is a section of the normal line pulled back to the cover
+  `ℂ / Λ'`, in the kernel of the normal operator of that cover.
 * **The torus branch.** If the normal operator of the cover `ℂ / Λ'` is nondegenerate, that is if
   every `C¹` solution `v` with `v (z + γ) = ψ γ v z` for `γ ∈ Λ'` vanishes, then every such curve
   lies on the zero section: `u z = [(z, 0)]`
@@ -113,7 +113,7 @@ theorem isPseudoholomorphicAt_mk_graph_iff {v : ℂ → ℂ} {z : ℂ} (hv : Dif
 /-- **The graph of a solution is a `J_N`-curve.** For a `C¹` solution `v` of
 `∂bar v + ν v + μ conj v = 0`, the graph `z ↦ [(z, v z)]` in the flat line is pseudoholomorphic
 everywhere; it lies over the projection `ℂ → ℂ / L`, and is periodic along every lattice vector
-`γ` with `v (z + γ) = ψ γ v z` (`TauCeti.FlatLine.mk_add_eq_mk_of_eq_mul`). -/
+`γ` with `v (z + γ) = ψ γ v z` (`TauCeti.FlatLine.mk_add_mul`). -/
 theorem isPseudoholomorphicAt_mk_graph_of_mem {v : ℂ → ℂ}
     (hv : v ∈ contDiffCauchyRiemannKernel ν μ) (z : ℂ) :
     IsPseudoholomorphicAt (AlmostComplexStructure.ofComplexModule ℂ).constSmooth
@@ -162,7 +162,7 @@ theorem apply_eq_mk_zero_of_isPseudoholomorphicAt {Λ' : Submodule ℤ ℂ} (hΛ
       (∀ γ (hγ : γ ∈ Λ'), ∀ z, v (z + γ) = ψ ⟨γ, hΛ hγ⟩ * v z) → v = 0) (z : ℂ) :
     u z = Quotient.mk _ (z, 0) := by
   have h0 := hgap _ ((forall_isPseudoholomorphicAt_iff_fiberCoord_mem hν hμ hνL hμL hu hb).1 hhol)
-    fun γ hγ z ↦ fiberCoord_self_add_of_apply_add_eq (hb z) (γ := ⟨γ, hΛ hγ⟩) (hper γ hγ z)
+    fun γ hγ z ↦ (congrArg (fiberCoord _) (hper γ hγ z)).trans (fiberCoord_add (hb z) ⟨γ, hΛ hγ⟩)
   rw [← mk_fiberCoord (hb z), congrFun h0 z, Pi.zero_apply]
 
 end FlatLine

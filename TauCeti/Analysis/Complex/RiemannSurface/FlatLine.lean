@@ -265,23 +265,6 @@ theorem fiberCoord_add {z : ℂ} {x : FlatLine ψ}
   conv_lhs => rw [← mk_fiberCoord hx]
   rw [fiberCoord_add_mk]
 
-omit [DiscreteTopology L] in
-/-- If `u (z + γ) = u z` for a lattice vector `γ`, moving the lift by `γ` multiplies the fibre
-coordinate by the holonomy: `v (z + γ) = ψ γ v z` for `v z = fiberCoord z (u z)`. -/
-theorem fiberCoord_self_add_of_apply_add_eq {u : ℂ → FlatLine ψ} {z : ℂ}
-    (hb : proj (u z) = Quotient.mk (AddAction.orbitRel L ℂ) z) {γ : L}
-    (hγ : u (z + γ) = u z) :
-    fiberCoord (z + γ) (u (z + γ)) = ψ γ * fiberCoord z (u z) := by
-  rw [hγ]
-  exact fiberCoord_add hb γ
-
-omit [DiscreteTopology L] in
-/-- Conversely, if `v (z + γ) = ψ γ v z`, the graph of `v` takes the same value at `z + γ` and at
-`z`. -/
-theorem mk_add_eq_mk_of_eq_mul {v : ℂ → ℂ} {z : ℂ} {γ : L} (hγ : v (z + γ) = ψ γ * v z) :
-    (Quotient.mk _ (z + γ, v (z + γ)) : FlatLine ψ) = Quotient.mk _ (z, v z) := by
-  rw [hγ, mk_add_mul]
-
 /-- **Locally, the fibre coordinate is a holonomy multiple of a chart coordinate.** Let `u` be a map
 into the flat line, continuous at `x`, and `z` a lift of its base point near `x`, continuous at `x`.
 Then for one lattice vector `ω`, near `x` the fibre coordinate of `u x'` over `z x'` is `ψ ω` times
