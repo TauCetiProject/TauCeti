@@ -94,119 +94,6 @@ variable {ι : Type*} [Fintype ι]
 
 local notation "E" => EuclideanSpace ℝ ι
 
-/-! ### The case `k = 0` -/
-
-/-- The hypotheses of the interior `H²` estimate on a set `V` at distance `δ` from the boundary,
-as in `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_norm_le_of_thickening`,
-give `U ∈ W^{2,2}(V)` restricting `u` whose top seminorm satisfies
-`δ² |U|_{2,2} ≤ C (δ² ‖f‖ / λ + ‖u‖)`, with norms on `Ω` on the right. -/
-private theorem exists_lowerOrder_eq_restrictL_and_seminorm_two_le_of_thickening [DecidableEq ι]
-    (M : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (mu : Measure E) [mu.IsAddHaarMeasure] ⦃Omega V : Opens E⦄
-      ⦃a : E → Matrix ι ι ℝ⦄ ⦃b : E → E⦄ ⦃c : E → ℝ⦄ ⦃δ lam Lam β γ : ℝ⦄ ⦃K : ℝ≥0⦄
-      ⦃f : Lp ℝ 2 (mu.restrict Omega)⦄ ⦃u : W1p mu Omega 2⦄ (hδ : 0 < δ)
-      (hΩ : Metric.thickening δ (V : Set E) ⊆ Omega),
-      UniformlyEllipticOn (Metric.thickening δ (V : Set E)) a lam Lam →
-      LipschitzOnWith K (fun x => matrixBilinearForm (a x)) (Metric.thickening δ (V : Set E)) →
-      MemLp b ⊤ (mu.restrict Omega) → MemLp c ⊤ (mu.restrict Omega) →
-      (∀ᵐ x ∂mu.restrict (Metric.thickening δ (V : Set E)), ‖b x‖ ≤ β) →
-      (∀ᵐ x ∂mu.restrict (Metric.thickening δ (V : Set E)), |c x| ≤ γ) →
-      Lam ≤ M * lam → δ * β ≤ M * lam → δ * K ≤ M * lam → δ ^ 2 * γ ≤ M * lam →
-      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
-        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
-      ∃ U : Wkp mu V 2 2, Wkp.lowerOrder 1 U = W1p.restrictL (SetLike.coe_subset_coe.mp
-          ((Metric.self_subset_thickening hδ _).trans hΩ)) u ∧
-        δ ^ 2 * Wkp.seminorm 2 2 le_rfl U ≤ C * (δ ^ 2 * ‖f‖ / lam + ‖W1p.value u‖) := by
-  obtain ⟨C₁, hC₁, hsecond⟩ :=
-    UniformlyEllipticOn.exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening
-      (ι := ι) M
-  refine ⟨Fintype.card ι ^ 2 * C₁, by positivity, ?_⟩
-  intro mu _ Omega V a b c δ lam Lam β γ K f u hδ hΩ ha hK hb hc hβ hγ hMΛ hMβ hMK hMγ hu
-  set e := EuclideanSpace.basisFun ι ℝ
-  set hVΩ : V ≤ Omega := SetLike.coe_subset_coe.mp ((Metric.self_subset_thickening hδ _).trans hΩ)
-  -- The second derivatives `∂ᵢ ⟪∇u, eⱼ⟫` on `V` give `U ∈ W^{2,2}(V)`.
-  choose G hGle hG using fun i j => hsecond mu hδ hΩ ha hK hb hc hβ hγ hMΛ hMβ hMK hMγ hu
-    (e j) (e i)
-  have hG' : ∀ i j, HasWeakLineDerivOn mu V
-      (fun x => ⟪W1p.gradient (W1p.restrictL hVΩ u) x, e j⟫_ℝ) (G i j) (e i) := fun i j =>
-    (hG i j).congr_ae ((W1p.gradient_restrictL_ae hVΩ u).mono fun x hx => by simp only [hx])
-  obtain ⟨U, hU⟩ :=
-    W1p.exists_lowerOrder_eq_of_forall_hasWeakLineDerivOn (W1p.restrictL hVΩ u) e
-      fun i j => ⟨G i j, hG' i j⟩
-  refine ⟨U, hU, ?_⟩
-  have hHess := Wkp.norm_iteratedGradient_one_le_sum U e (g := G) (by rw [hU]; exact hG')
-  -- Each entry is bounded by the norms of `f` and `u` on `V_δ`, hence on `Ω`.
-  have hlam := ha.pos
-  have hentry : ∀ i j, ‖G i j‖ ≤ C₁ * (‖f‖ / lam + ‖W1p.value u‖ / δ ^ 2) := fun i j => by
-    refine (hGle i j).trans ?_
-    rw [e.orthonormal.1 i, e.orthonormal.1 j, mul_one, mul_one]
-    gcongr <;> exact Lp.toReal_eLpNorm_restrict_le_norm _ hΩ
-  rw [Wkp.seminorm_succ_self_apply]
-  calc δ ^ 2 * ‖Wkp.iteratedGradient 1 U‖
-      ≤ δ ^ 2 * ∑ _i : ι, ∑ _j : ι, C₁ * (‖f‖ / lam + ‖W1p.value u‖ / δ ^ 2) := by
-        gcongr
-        exact hHess.trans (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hentry i j)
-    _ = Fintype.card ι ^ 2 * C₁ * (δ ^ 2 * ‖f‖ / lam + ‖W1p.value u‖) := by
-        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-        field_simp
-
-/-- The interior `H²` estimate on a set at distance `δ` from the boundary, seminorm by seminorm:
-`δ ^ l |u|_{l,2; V} ≤ C (δ² ‖f‖ / λ + ‖u‖)` for `l ≤ 2`, with norms on `Ω` on the right. -/
-private theorem exists_lowerOrder_eq_restrictL_and_seminorm_le_of_thickening [DecidableEq ι]
-    (M : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (mu : Measure E) [mu.IsAddHaarMeasure] ⦃Omega V : Opens E⦄
-      ⦃a : E → Matrix ι ι ℝ⦄ ⦃b : E → E⦄ ⦃c : E → ℝ⦄ ⦃δ lam Lam β γ : ℝ⦄ ⦃K : ℝ≥0⦄
-      ⦃f : Lp ℝ 2 (mu.restrict Omega)⦄ ⦃u : W1p mu Omega 2⦄ (hδ : 0 < δ)
-      (hΩ : Metric.thickening δ (V : Set E) ⊆ Omega),
-      UniformlyEllipticOn (Metric.thickening δ (V : Set E)) a lam Lam →
-      LipschitzOnWith K (fun x => matrixBilinearForm (a x)) (Metric.thickening δ (V : Set E)) →
-      MemLp b ⊤ (mu.restrict Omega) → MemLp c ⊤ (mu.restrict Omega) →
-      (∀ᵐ x ∂mu.restrict (Metric.thickening δ (V : Set E)), ‖b x‖ ≤ β) →
-      (∀ᵐ x ∂mu.restrict (Metric.thickening δ (V : Set E)), |c x| ≤ γ) →
-      Lam ≤ M * lam → δ * β ≤ M * lam → δ * K ≤ M * lam → δ ^ 2 * γ ≤ M * lam →
-      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
-        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
-      ∃ U : Wkp mu V 2 2, Wkp.lowerOrder 1 U = W1p.restrictL (SetLike.coe_subset_coe.mp
-          ((Metric.self_subset_thickening hδ _).trans hΩ)) u ∧
-        ∀ l (hl : l ≤ 2), δ ^ l * Wkp.seminorm 2 l hl U ≤
-          C * (δ ^ 2 * ‖f‖ / lam + ‖W1p.value u‖) := by
-  obtain ⟨C₁, hC₁, hU⟩ :=
-    exists_lowerOrder_eq_restrictL_and_seminorm_two_le_of_thickening (ι := ι) M
-  obtain ⟨C₂, hC₂, hgrad⟩ := exists_toReal_eLpNorm_gradient_le_of_thickening (ι := ι) M
-  refine ⟨1 + C₂ + C₁, by positivity, ?_⟩
-  intro mu _ Omega V a b c δ lam Lam β γ K f u hδ hΩ ha hK hb hc hβ hγ hMΛ hMβ hMK hMγ hu
-  obtain ⟨U, hUu, hU2⟩ := hU mu hδ hΩ ha hK hb hc hβ hγ hMΛ hMβ hMK hMγ hu
-  refine ⟨U, hUu, fun l hl => ?_⟩
-  set hVΩ : V ≤ Omega := SetLike.coe_subset_coe.mp ((Metric.self_subset_thickening hδ _).trans hΩ)
-  have hlam := ha.pos
-  set P := δ ^ 2 * ‖f‖ / lam + ‖W1p.value u‖ with hPdef
-  have hP : 0 ≤ P := by positivity
-  interval_cases l
-  · -- The value: `|U|_{0,2} = ‖u‖_{L²(V)}`.
-    rw [pow_zero, one_mul, Wkp.seminorm_zero_apply, ← Wkp.value_lowerOrder_one, hUu]
-    refine (W1p.norm_value_restrictL_le hVΩ u).trans ((le_add_of_nonneg_left (by positivity)).trans
-      (le_mul_of_one_le_left hP (by linarith)))
-  · -- The gradient, by Caccioppoli's inequality on `V_δ`.
-    have hg := hgrad mu hδ hΩ ha
-      ((continuousOn_of_continuousOn_matrixBilinearForm hK.continuousOn).aestronglyMeasurable
-        Metric.isOpen_thickening.measurableSet)
-      (hb.aestronglyMeasurable.mono_measure (Measure.restrict_mono hΩ le_rfl))
-      (hc.aestronglyMeasurable.mono_measure (Measure.restrict_mono hΩ le_rfl)) hβ hγ hMΛ hMβ hMγ
-      hu
-    have h1 : Wkp.seminorm 2 1 hl U = (eLpNorm (W1p.gradient u) 2 (mu.restrict V)).toReal := by
-      rw [Wkp.seminorm_succ_apply, Wkp.toOrderL_le_succ, Wkp.lowerOrderL_apply, hUu]
-      refine (congrArg norm (Wkp.iteratedGradient_zero _)).trans ?_
-      rw [Lp.norm_def, eLpNorm_congr_ae (W1p.gradient_restrictL_ae hVΩ u)]
-    rw [h1, pow_one]
-    calc δ * (eLpNorm (W1p.gradient u) 2 (mu.restrict V)).toReal
-        ≤ δ * (C₂ * (δ * ‖f‖ / lam + ‖W1p.value u‖ / δ)) := by
-          gcongr
-          exact hg.trans (by gcongr <;> exact Lp.toReal_eLpNorm_restrict_le_norm _ hΩ)
-      _ = C₂ * P := by rw [hPdef]; field_simp
-      _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith) hP
-  · -- The Hessian.
-    exact hU2.trans (mul_le_mul_of_nonneg_right (by linarith) hP)
-
 /-! ### The two forcings of the induction, in scaled form -/
 
 /-- The power identity behind the scaled forcing bounds: for `l ≤ m` and `δ ≠ 0`,
@@ -420,7 +307,7 @@ order-zero seminorms of their representatives in `L∞`. -/
 private theorem higherOrderEstimate_zero [DecidableEq ι] (M : ℝ) :
     ∃ C, 0 ≤ C ∧ HigherOrderEstimate (ι := ι) 0 M C := by
   obtain ⟨C₀, hC₀, hbase⟩ :=
-    exists_lowerOrder_eq_restrictL_and_seminorm_le_of_thickening (ι := ι)
+    UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_seminorm_le_of_thickening (ι := ι)
       ((Fintype.card ι + 1) * M)
   refine ⟨C₀, hC₀, ?_⟩
   intro mu _ Omega V a b c δ lam Lam D K A B C' F u hδ hΩ ha hK _ hB hC hMΛ hMK _ hBb hCb hFb hu
@@ -458,8 +345,12 @@ private theorem higherOrderEstimate_zero [DecidableEq ι] (M : ℝ) :
     (hMΛ.trans hMn) (by field_simp; nlinarith) (hMK.trans hMn) (by field_simp; nlinarith)
     (f := Wkp.value 0 F) hu
   refine ⟨U, by rw [← Wkp.value_lowerOrder_one, hUu], fun l hl => (hUb l hl).trans ?_⟩
+  -- The norms on `V_δ` are at most those on `Ω`.
   gcongr
-  rwa [div_le_iff₀ hlam]
+  · rw [div_le_iff₀ hlam]
+    exact (mul_le_mul_of_nonneg_left (Lp.toReal_eLpNorm_restrict_le_norm _ hΩ)
+      (by positivity)).trans hF0
+  · exact Lp.toReal_eLpNorm_restrict_le_norm _ hΩ
 
 /-- Passing a forcing bound of the differentiated equation from the scale `δ` to `δ / 2`: if
 `δ ^ (l + 3) s ≤ X λ` and `s ≥ 0`, then `(δ / 2) ^ (l + 2) s ≤ (X / δ) λ`. -/
@@ -573,29 +464,21 @@ private theorem exists_hasWeakLineDerivOn_and_seminorm_le_of_higherOrderEstimate
   rw [hZd]
   exact (W1p.value_restrictL_ae hVΩ d).symm
 
-/-- The arithmetic of the induction step: with `Q = 2 ^ (k + 2) C (D + N)` and `j ≤ k + 2`, the
-bound `n 2 ^ j C ((D + c₁ Q) + c₂ Q + Q)` on the derivatives is at most
-`(1 + n 2 ^ (k + 2) C (1 + (|c₁| + |c₂| + 1) 2 ^ (k + 2) C)) (D + N)`. -/
-private theorem mul_pow_mul_add_le {n C D N c₁ c₂ : ℝ} {j k : ℕ} (hn : 0 ≤ n) (hC : 0 ≤ C)
-    (hD : 0 ≤ D) (hN : 0 ≤ N) (hj : j ≤ k + 2) :
-    n * (2 ^ j * C * (D + c₁ * (2 ^ (k + 2) * C * (D + N)) + c₂ * (2 ^ (k + 2) * C * (D + N)) +
-      2 ^ (k + 2) * C * (D + N))) ≤
-      (1 + n * 2 ^ (k + 2) * C * (1 + (|c₁| + |c₂| + 1) * 2 ^ (k + 2) * C)) * (D + N) := by
+/-- The arithmetic of the induction step: with `Q = 2 ^ (k + 2) C (D + N)`, the bound
+`n 2 ^ (k + 2) C ((D + c₁ Q) + c₂ Q + Q)` on the derivatives is at most
+`(1 + n 2 ^ (k + 2) C (1 + (c₁ + c₂ + 1) 2 ^ (k + 2) C)) (D + N)`. -/
+private theorem mul_pow_mul_add_le {n C D N c₁ c₂ : ℝ} {k : ℕ} (hn : 0 ≤ n) (hC : 0 ≤ C)
+    (hD : 0 ≤ D) (hN : 0 ≤ N) :
+    n * (2 ^ (k + 2) * C * (D + c₁ * (2 ^ (k + 2) * C * (D + N)) +
+      c₂ * (2 ^ (k + 2) * C * (D + N)) + 2 ^ (k + 2) * C * (D + N))) ≤
+      (1 + n * 2 ^ (k + 2) * C * (1 + (c₁ + c₂ + 1) * 2 ^ (k + 2) * C)) * (D + N) := by
   set Q := 2 ^ (k + 2) * C * (D + N)
-  have hQ : 0 ≤ Q := by positivity
-  have h2 : (2 : ℝ) ^ j ≤ 2 ^ (k + 2) := pow_le_pow_right₀ one_le_two hj
-  have hc : D + c₁ * Q + c₂ * Q + Q ≤ (D + N) + (|c₁| + |c₂| + 1) * Q := by
-    nlinarith [le_abs_self c₁, le_abs_self c₂]
-  calc n * (2 ^ j * C * (D + c₁ * Q + c₂ * Q + Q))
-      ≤ n * (2 ^ (k + 2) * C * ((D + N) + (|c₁| + |c₂| + 1) * Q)) := by
-        have h0 : 0 ≤ D + c₁ * Q + c₂ * Q + Q ∨ D + c₁ * Q + c₂ * Q + Q < 0 := le_or_gt _ _
-        rcases h0 with h0 | h0
-        · gcongr
-        · have : 0 ≤ (D + N) + (|c₁| + |c₂| + 1) * Q := by positivity
-          nlinarith [mul_nonneg hn (mul_nonneg (pow_nonneg zero_le_two j) hC),
-            mul_nonneg hn (mul_nonneg (pow_nonneg zero_le_two (k + 2)) hC)]
-    _ = n * 2 ^ (k + 2) * C * (1 + (|c₁| + |c₂| + 1) * 2 ^ (k + 2) * C) * (D + N) := by ring
-    _ ≤ _ := by nlinarith [mul_nonneg hD hN]
+  calc n * (2 ^ (k + 2) * C * (D + c₁ * Q + c₂ * Q + Q))
+      ≤ n * (2 ^ (k + 2) * C * ((D + N) + (c₁ + c₂ + 1) * Q)) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (by linarith) (by positivity)) hn
+    _ ≤ (D + N) + n * (2 ^ (k + 2) * C * ((D + N) + (c₁ + c₂ + 1) * Q)) :=
+        le_add_of_nonneg_left (add_nonneg hD hN)
+    _ = _ := by ring
 
 /-- The forcing of the principal equation on an open subset `W ⊆ Ω`, in scaled form: the data are
 those on `Ω`, restricted to `W`, and the solution is represented on `W` by `w` with
@@ -770,10 +653,13 @@ private theorem higherOrderEstimate_succ [DecidableEq ι] {k : ℕ} {M C : ℝ} 
     (EuclideanSpace.basisFun ι ℝ) _ (k + 2) Z fun i => by
       simpa only [W1p.restrictL_restrictL] using hZ i
   have hc : 0 ≤ D + c₁ * Q + c₂ * Q + Q := by positivity
+  have hc₁ : 0 ≤ c₁ := by positivity
+  have hc₂ : 0 ≤ c₂ := by positivity
+  rw [abs_of_nonneg hc₁, abs_of_nonneg hc₂]
   refine ⟨U, hUu, pow_mul_seminorm_le_of_lineDerivL_eq hVΩ hδ U hUu Z hUZ
     (fun i j hj => (hZb i j hj).trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
       (pow_le_pow_right₀ one_le_two hj) hC) hc)) ?_ (mul_pow_mul_add_le (by positivity) hC hD
-        (norm_nonneg _) le_rfl)⟩
+        (norm_nonneg _))⟩
   exact (le_add_of_nonneg_left hD).trans (le_mul_of_one_le_left (by positivity)
     (le_add_of_nonneg_right (by positivity)))
 
