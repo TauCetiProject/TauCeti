@@ -44,7 +44,6 @@ namespace MeasureTheory.Lp
 variable {α β 𝕜 : Type*} [MeasurableSpace α] [MeasurableSpace β] [RCLike 𝕜]
 
 /-- The row integral of a kernel against the canonical representative of an L² class. -/
-@[expose]
 def kernelIntegral (ν : Measure β) (K : α × β → 𝕜) (f : Lp 𝕜 2 ν) : α → 𝕜 :=
   fun x ↦ ∫ y, K (x, y) * f y ∂ν
 
@@ -61,6 +60,7 @@ omit [MeasurableSpace α] in
 theorem kernelIntegral_zero (ν : Measure β) (K : α × β → 𝕜) :
     kernelIntegral ν K 0 = 0 := by
   funext x
+  rw [kernelIntegral_apply]
   change (∫ y, K (x, y) * (0 : Lp 𝕜 2 ν) y ∂ν) = 0
   calc
     _ = ∫ _, (0 : 𝕜) ∂ν := integral_congr_ae
@@ -74,7 +74,7 @@ theorem kernelIntegral_add {μ : Measure α} {ν : Measure β} (K : α × β →
     (hg : ∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * g y) ν) :
     kernelIntegral ν K (f + g) =ᵐ[μ] kernelIntegral ν K f + kernelIntegral ν K g := by
   filter_upwards [hf, hg] with x hfx hgx
-  simp only [kernelIntegral, Pi.add_apply]
+  simp only [kernelIntegral_apply, Pi.add_apply]
   rw [← integral_add hfx hgx]
   apply integral_congr_ae
   filter_upwards [Lp.coeFn_add f g] with y hy
@@ -82,105 +82,123 @@ theorem kernelIntegral_add {μ : Measure α} {ν : Measure β} (K : α × β →
 
 omit [MeasurableSpace α] in
 /-- Scalar multiplication of an L² class commutes with each total row integral. -/
+@[simp]
 theorem kernelIntegral_smul (ν : Measure β) (K : α × β → 𝕜) (c : 𝕜) (f : Lp 𝕜 2 ν) :
     kernelIntegral ν K (c • f) = c • kernelIntegral ν K f := by
   funext x
-  simp only [kernelIntegral, Pi.smul_apply]
+  simp only [kernelIntegral_apply, Pi.smul_apply]
   rw [← integral_smul c]
   apply integral_congr_ae
   filter_upwards [Lp.coeFn_smul c f] with y hy
   simp only [hy, Pi.smul_apply, smul_eq_mul]
   ring
 
+private theorem ae_integrable_kernel_mul_zero (μ : Measure α) (ν : Measure β)
+    (K : α × β → 𝕜) : ∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * (0 : Lp 𝕜 2 ν) y) ν := by
+  refine Eventually.of_forall fun x ↦ ?_
+  refine (MeasureTheory.integrable_zero β 𝕜 ν).congr ?_
+  filter_upwards [Lp.coeFn_zero 𝕜 2 ν] with y hy
+  simp only [hy, Pi.zero_apply, mul_zero]
+
+private theorem ae_integrable_kernel_mul_add {μ : Measure α} {ν : Measure β}
+    (K : α × β → 𝕜) (f g : Lp 𝕜 2 ν)
+    (hf : ∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * f y) ν)
+    (hg : ∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * g y) ν) :
+    ∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * (f + g) y) ν := by
+  filter_upwards [hf, hg] with x hx hy
+  refine (hx.add hy).congr ?_
+  filter_upwards [Lp.coeFn_add f g] with y hy
+  simp only [hy, Pi.add_apply, mul_add]
+
+private theorem ae_integrable_kernel_mul_smul {μ : Measure α} {ν : Measure β}
+    (K : α × β → 𝕜) (c : 𝕜) (f : Lp 𝕜 2 ν)
+    (hf : ∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * f y) ν) :
+    ∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * (c • f) y) ν := by
+  filter_upwards [hf] with x hx
+  refine (hx.smul c).congr ?_
+  filter_upwards [Lp.coeFn_smul c f] with y hy
+  simp only [hy, Pi.smul_apply, smul_eq_mul]
+  ring
+
+end MeasureTheory.Lp
+
+namespace TauCeti
+
+open MeasureTheory.Lp
+
+variable {α β 𝕜 : Type*} [MeasurableSpace α] [MeasurableSpace β] [RCLike 𝕜]
+
 /-- The graph specified by almost-everywhere row integrability and the L² output class. -/
-def maximalKernelGraph (μ : Measure α) (ν : Measure β) (K : α × β → 𝕜) :
+private def maximalIntegralOperatorL2Graph (μ : Measure α) (ν : Measure β) (K : α × β → 𝕜) :
     Submodule 𝕜 (Lp 𝕜 2 ν × Lp 𝕜 2 μ) where
   carrier := {w | (∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * w.1 y) ν) ∧
     w.2 =ᵐ[μ] kernelIntegral ν K w.1}
   zero_mem' := by
-    change (∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * (0 : Lp 𝕜 2 ν) y) ν) ∧
-      (0 : Lp 𝕜 2 μ) =ᵐ[μ] kernelIntegral ν K (0 : Lp 𝕜 2 ν)
     constructor
-    · refine Eventually.of_forall fun x ↦ ?_
-      refine (MeasureTheory.integrable_zero β 𝕜 ν).congr ?_
-      filter_upwards [Lp.coeFn_zero 𝕜 2 ν] with y hy
-      simp only [hy, Pi.zero_apply, mul_zero]
+    · exact ae_integrable_kernel_mul_zero μ ν K
     · simpa only [kernelIntegral_zero] using Lp.coeFn_zero 𝕜 2 μ
   add_mem' {u v} hu hv := by
-    change (∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * (u.1 + v.1) y) ν) ∧
-      (u.2 + v.2) =ᵐ[μ] kernelIntegral ν K (u.1 + v.1)
     constructor
-    · filter_upwards [hu.1, hv.1] with x hx hy
-      refine (hx.add hy).congr ?_
-      filter_upwards [Lp.coeFn_add u.1 v.1] with y hy
-      simp only [hy, Pi.add_apply, mul_add]
+    · exact ae_integrable_kernel_mul_add K u.1 v.1 hu.1 hv.1
     · exact ((Lp.coeFn_add u.2 v.2).trans (hu.2.add hv.2)).trans
         (kernelIntegral_add K u.1 v.1 hu.1 hv.1).symm
   smul_mem' c {u} hu := by
-    change (∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * (c • u.1) y) ν) ∧
-      (c • u.2) =ᵐ[μ] kernelIntegral ν K (c • u.1)
     constructor
-    · filter_upwards [hu.1] with x hx
-      refine (hx.smul c).congr ?_
-      filter_upwards [Lp.coeFn_smul c u.1] with y hy
-      simp only [hy, Pi.smul_apply, smul_eq_mul]
-      ring
+    · exact ae_integrable_kernel_mul_smul K c u.1 hu.1
     · rw [kernelIntegral_smul]
       exact (Lp.coeFn_smul c u.2).trans (hu.2.fun_comp fun z ↦ c • z)
 
 /-- The maximal partial kernel operator, requiring integrable rows and an L² output. -/
-def maximalKernel (μ : Measure α) (ν : Measure β) (K : α × β → 𝕜) :
+def maximalIntegralOperatorL2 (μ : Measure α) (ν : Measure β) (K : α × β → 𝕜) :
     Lp 𝕜 2 ν →ₗ.[𝕜] Lp 𝕜 2 μ :=
-  (maximalKernelGraph μ ν K).toLinearPMap
+  (maximalIntegralOperatorL2Graph μ ν K).toLinearPMap
 
 /-- The graph-to-partial-map construction has exactly the specified kernel graph. -/
-theorem graph_maximalKernel (μ : Measure α) (ν : Measure β) (K : α × β → 𝕜) :
-    (maximalKernel μ ν K).graph = maximalKernelGraph μ ν K := by
-  rw [maximalKernel]
+private theorem graph_maximalIntegralOperatorL2 (μ : Measure α) (ν : Measure β) (K : α × β → 𝕜) :
+    (maximalIntegralOperatorL2 μ ν K).graph = maximalIntegralOperatorL2Graph μ ν K := by
+  rw [maximalIntegralOperatorL2]
   apply Submodule.toLinearPMap_graph_eq
   intro w hw hz
-  change (∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * w.1 y) ν) ∧
-    w.2 =ᵐ[μ] kernelIntegral ν K w.1 at hw
   have hq : kernelIntegral ν K w.1 = 0 := hz ▸ kernelIntegral_zero ν K
   exact Lp.ext (hw.2.trans (by rw [hq]; exact (Lp.coeFn_zero 𝕜 2 μ).symm))
 
 /-- Membership in the maximal graph includes row integrability, not only the integral formula. -/
-theorem mem_graph_maximalKernel_iff {μ : Measure α} {ν : Measure β} {K : α × β → 𝕜}
+theorem mem_graph_maximalIntegralOperatorL2_iff {μ : Measure α} {ν : Measure β} {K : α × β → 𝕜}
     {w : Lp 𝕜 2 ν × Lp 𝕜 2 μ} :
-    w ∈ (maximalKernel μ ν K).graph ↔
+    w ∈ (maximalIntegralOperatorL2 μ ν K).graph ↔
       (∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * w.1 y) ν) ∧
       w.2 =ᵐ[μ] kernelIntegral ν K w.1 := by
-  rw [graph_maximalKernel]
+  rw [graph_maximalIntegralOperatorL2]
   rfl
 
 /-- The maximal domain is precisely the integrable-row, square-integrable-output domain. -/
-theorem mem_domain_maximalKernel_iff {μ : Measure α} {ν : Measure β} {K : α × β → 𝕜}
+theorem mem_domain_maximalIntegralOperatorL2_iff {μ : Measure α} {ν : Measure β} {K : α × β → 𝕜}
     {f : Lp 𝕜 2 ν} :
-    f ∈ (maximalKernel μ ν K).domain ↔
+    f ∈ (maximalIntegralOperatorL2 μ ν K).domain ↔
       (∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * f y) ν) ∧
       MemLp (kernelIntegral ν K f) 2 μ := by
   rw [LinearPMap.mem_domain_iff]
   constructor
   · rintro ⟨g, hg⟩
-    have h := mem_graph_maximalKernel_iff.mp hg
+    have h := mem_graph_maximalIntegralOperatorL2_iff.mp hg
     exact ⟨h.1, (Lp.memLp g).ae_eq h.2⟩
   · rintro ⟨hf, hq⟩
-    exact ⟨hq.toLp _, mem_graph_maximalKernel_iff.mpr ⟨hf, hq.coeFn_toLp⟩⟩
+    exact ⟨hq.toLp _, mem_graph_maximalIntegralOperatorL2_iff.mpr ⟨hf, hq.coeFn_toLp⟩⟩
 
 /-- On its actual domain, the maximal kernel operator acts by the row integral almost everywhere. -/
-theorem coeFn_maximalKernel {μ : Measure α} {ν : Measure β} {K : α × β → 𝕜}
-    (f : (maximalKernel μ ν K).domain) :
-    maximalKernel μ ν K f =ᵐ[μ] kernelIntegral ν K (f : Lp 𝕜 2 ν) :=
-  (mem_graph_maximalKernel_iff.mp ((maximalKernel μ ν K).mem_graph f)).2
+theorem coeFn_maximalIntegralOperatorL2 {μ : Measure α} {ν : Measure β} {K : α × β → 𝕜}
+    (f : (maximalIntegralOperatorL2 μ ν K).domain) :
+    maximalIntegralOperatorL2 μ ν K f =ᵐ[μ] kernelIntegral ν K (f : Lp 𝕜 2 ν) :=
+  (mem_graph_maximalIntegralOperatorL2_iff.mp ((maximalIntegralOperatorL2 μ ν K).mem_graph f)).2
 
 /-- Changing the kernel on a product null set preserves the maximal domain and action.
 Only the second measure is required to be s-finite. -/
-theorem maximalKernel_congr_ae {μ : Measure α} {ν : Measure β} [SFinite ν]
+theorem maximalIntegralOperatorL2_congr_ae {μ : Measure α} {ν : Measure β} [SFinite ν]
     {K L : α × β → 𝕜} (hKL : K =ᵐ[μ.prod ν] L) :
-    maximalKernel μ ν K = maximalKernel μ ν L := by
+    maximalIntegralOperatorL2 μ ν K = maximalIntegralOperatorL2 μ ν L := by
   apply LinearPMap.eq_of_eq_graph
   ext w
-  rw [mem_graph_maximalKernel_iff, mem_graph_maximalKernel_iff]
+  rw [mem_graph_maximalIntegralOperatorL2_iff, mem_graph_maximalIntegralOperatorL2_iff]
   have hrow : ∀ᵐ x ∂μ,
       (fun y ↦ K (x, y) * w.1 y) =ᵐ[ν] fun y ↦ L (x, y) * w.1 y := by
     filter_upwards [Measure.ae_ae_of_ae_prod hKL] with x hx
@@ -195,36 +213,36 @@ theorem maximalKernel_congr_ae {μ : Measure α} {ν : Measure β} [SFinite ν]
   · intro h
     exact ⟨(h.1.and hrow).mono fun _ hx ↦ hx.1.congr hx.2.symm, h.2.trans hq.symm⟩
 
-/-- Fubini identifies the formal adjoint with the conjugate transpose kernel under
-explicit integrability of the scalar product function for each pair of domain vectors. -/
-theorem isFormalAdjoint_maximalKernel {μ : Measure α} {ν : Measure β}
+/-- Under product integrability for each pair of domain vectors, the conjugate-transpose
+maximal integral operator is a formal adjoint of the forward operator. -/
+theorem isFormalAdjoint_maximalIntegralOperatorL2 {μ : Measure α} {ν : Measure β}
     [SFinite μ] [SFinite ν] (K : α × β → 𝕜)
-    (hprod : ∀ (f : (maximalKernel μ ν K).domain)
-      (g : (maximalKernel ν μ (fun p ↦ conj (K p.swap))).domain),
+    (hprod : ∀ (f : (maximalIntegralOperatorL2 μ ν K).domain)
+      (g : (maximalIntegralOperatorL2 ν μ (fun p ↦ conj (K p.swap))).domain),
       Integrable (fun p : α × β ↦ conj ((g : Lp 𝕜 2 μ) p.1) *
         (K p * (f : Lp 𝕜 2 ν) p.2)) (μ.prod ν)) :
-    (maximalKernel μ ν K).IsFormalAdjoint
-      (maximalKernel ν μ (fun p ↦ conj (K p.swap))) := by
+    (maximalIntegralOperatorL2 μ ν K).IsFormalAdjoint
+      (maximalIntegralOperatorL2 ν μ (fun p ↦ conj (K p.swap))) := by
   intro f g
   rw [← inner_conj_symm, ← inner_conj_symm (f : Lp 𝕜 2 ν)]
   congr 1
   rw [L2.inner_def, L2.inner_def]
   calc
-    (∫ x, ⟪(g : Lp 𝕜 2 μ) x, maximalKernel μ ν K f x⟫_𝕜 ∂μ)
+    (∫ x, ⟪(g : Lp 𝕜 2 μ) x, maximalIntegralOperatorL2 μ ν K f x⟫_𝕜 ∂μ)
         = ∫ x, ∫ y, conj ((g : Lp 𝕜 2 μ) x) *
             (K (x, y) * (f : Lp 𝕜 2 ν) y) ∂ν ∂μ := by
       apply integral_congr_ae
-      filter_upwards [coeFn_maximalKernel f] with x hx
-      rw [hx, RCLike.inner_apply, kernelIntegral, ← integral_mul_const]
+      filter_upwards [coeFn_maximalIntegralOperatorL2 f] with x hx
+      rw [hx, RCLike.inner_apply, kernelIntegral_apply, ← integral_mul_const]
       apply integral_congr_ae
       exact Eventually.of_forall fun y ↦ by ring
     _ = ∫ y, ∫ x, conj ((g : Lp 𝕜 2 μ) x) *
         (K (x, y) * (f : Lp 𝕜 2 ν) y) ∂μ ∂ν := integral_integral_swap (hprod f g)
-    _ = ∫ y, ⟪maximalKernel ν μ (fun p ↦ conj (K p.swap)) g y,
+    _ = ∫ y, ⟪maximalIntegralOperatorL2 ν μ (fun p ↦ conj (K p.swap)) g y,
         (f : Lp 𝕜 2 ν) y⟫_𝕜 ∂ν := by
       apply integral_congr_ae
-      filter_upwards [coeFn_maximalKernel g] with y hy
-      rw [hy, RCLike.inner_apply, kernelIntegral, ← integral_conj, ← integral_const_mul]
+      filter_upwards [coeFn_maximalIntegralOperatorL2 g] with y hy
+      rw [hy, RCLike.inner_apply, kernelIntegral_apply, ← integral_conj, ← integral_const_mul]
       apply integral_congr_ae
       exact Eventually.of_forall fun x ↦ by
         simp only [Prod.swap_prod_mk, map_mul, RCLike.conj_conj]
@@ -232,14 +250,14 @@ theorem isFormalAdjoint_maximalKernel {μ : Measure α} {ν : Measure β}
 
 /-- With a dense forward domain, the conjugate-transpose maximal kernel operator
 is contained in the Hilbert adjoint, including both its domain and its action. -/
-theorem maximalKernel_le_adjoint {μ : Measure α} {ν : Measure β}
+theorem maximalIntegralOperatorL2_le_adjoint {μ : Measure α} {ν : Measure β}
     [SFinite μ] [SFinite ν] (K : α × β → 𝕜)
-    (hdense : Dense ((maximalKernel μ ν K).domain : Set (Lp 𝕜 2 ν)))
-    (hprod : ∀ (f : (maximalKernel μ ν K).domain)
-      (g : (maximalKernel ν μ (fun p ↦ conj (K p.swap))).domain),
+    (hdense : Dense ((maximalIntegralOperatorL2 μ ν K).domain : Set (Lp 𝕜 2 ν)))
+    (hprod : ∀ (f : (maximalIntegralOperatorL2 μ ν K).domain)
+      (g : (maximalIntegralOperatorL2 ν μ (fun p ↦ conj (K p.swap))).domain),
       Integrable (fun p : α × β ↦ conj ((g : Lp 𝕜 2 μ) p.1) *
         (K p * (f : Lp 𝕜 2 ν) p.2)) (μ.prod ν)) :
-    maximalKernel ν μ (fun p ↦ conj (K p.swap)) ≤ (maximalKernel μ ν K).adjoint :=
-  (isFormalAdjoint_maximalKernel K hprod).le_adjoint hdense
+    maximalIntegralOperatorL2 ν μ (fun p ↦ conj (K p.swap)) ≤ (maximalIntegralOperatorL2 μ ν K).adjoint :=
+  (isFormalAdjoint_maximalIntegralOperatorL2 K hprod).le_adjoint hdense
 
-end MeasureTheory.Lp
+end TauCeti
