@@ -73,19 +73,12 @@ lemma ModularGroup.mapGL_T_pow_eq_upperRightHom {S : Type*} [CommRing S] (n : �
       Matrix.GeneralLinearGroup.upperRightHom (n : S) := by
   rw [← zpow_natCast, ModularGroup.mapGL_T_zpow_eq_upperRightHom, Int.cast_natCast]
 
-/-- The Möbius action of `upperRightHom x = [1, x; 0, 1]` on `ℍ` is the shift `x +ᵥ ·`. -/
-lemma Matrix.GeneralLinearGroup.upperRightHom_smul (x : ℝ) (τ : ℍ) :
-    _root_.Matrix.GeneralLinearGroup.upperRightHom x • τ = x +ᵥ τ := by
-  ext1
-  rw [coe_smul_of_det_pos (by simp)]
-  simp [num, denom, _root_.Matrix.GeneralLinearGroup.upperRightHom_apply, add_comm]
-
 /-- Slashing a function `g : ℍ → ℂ` by the shift matrix `[1, x; 0, 1]` is the shift
 `τ ↦ g (x +ᵥ τ)`. -/
 lemma ModularForm.slash_upperRightHom_apply (k : ℤ) (x : ℝ) (g : ℍ → ℂ) (τ : ℍ) :
     (g ∣[k] (_root_.Matrix.GeneralLinearGroup.upperRightHom x : GL (Fin 2) ℝ)) τ =
       g (x +ᵥ τ) := by
-  rw [_root_.ModularForm.slash_apply, Matrix.GeneralLinearGroup.upperRightHom_smul]
+  rw [_root_.ModularForm.slash_apply, _root_.UpperHalfPlane.upperRightHom_smul]
   simp [σ, denom, _root_.Matrix.GeneralLinearGroup.val_det_apply,
     _root_.Matrix.GeneralLinearGroup.upperRightHom_apply]
 
