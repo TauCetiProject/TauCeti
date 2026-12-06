@@ -24,10 +24,11 @@ commutative ring:
   `(f, g) ↦ ∂_{w₀}(f g)` of the polynomial ring over `Λ`;
 * the class of the descending staircase monomial `x^δ = x₀^(n-1) x₁^(n-2) ⋯ xₙ₋₂` has `∫ x^δ = 1`
   and is killed by every variable, since `∂_{w₀}` lowers degree by `n(n-1)/2`, the degree of `x^δ`;
-* a class `t` is killed by every variable exactly when `t = (∫ t) • x^δ`, so the socle of `C` is
-  free of rank one on the class of `x^δ`.
+* a class `t` is killed by every variable exactly when `t = (∫ t) • x^δ`, so the annihilator of
+  the variables in `C` is free of rank one on the class of `x^δ`.
 
-Over a field `K`, the coinvariant algebra is a local artinian ring, so its socle is essential.
+Over a field `K`, the coinvariant algebra is a local artinian ring whose maximal ideal is generated
+by the variables, so this annihilator is its socle, and the socle is essential.
 Hence every nonzero ideal of `C`, equivalently every nonzero `K`-subspace stable under
 multiplication by the variables, contains the class of `x^δ`; and every proper one lies in the
 kernel of the augmentation. Through the nilHecke action on `C`, whose dots act by multiplication
@@ -179,9 +180,10 @@ private theorem mul_eq_augmentation_smul {t : PolynomialCoinvariant R (Fin n)}
     rw [map_mul, mul_assoc, ht, mul_zero, ← map_mul, augmentation_mk]
     simp
 
-/-- **The socle of the coinvariant algebra is free of rank one.** Over every commutative ring, a
-coinvariant class is killed by every variable exactly when it is a multiple of the class of the
-descending staircase monomial; the coefficient is then its value under `∫`. -/
+/-- **The annihilator of the variables in the coinvariant algebra is free of rank one.** Over
+every commutative ring, a coinvariant class is killed by every variable exactly when it is a
+multiple of the class of the descending staircase monomial; the coefficient is then its value
+under `∫`. Over a field this annihilator is the socle of the coinvariant algebra. -/
 theorem forall_mk_X_mul_eq_zero_iff {t : PolynomialCoinvariant R (Fin n)} :
     (∀ r, mk R (Fin n) (X r) * t = 0) ↔
       t = longestDemazure R n t • mk R (Fin n) (∏ i : Fin n, X i ^ (n - (i.val + 1))) := by

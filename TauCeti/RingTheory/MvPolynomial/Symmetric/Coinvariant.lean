@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Polynomial.Vieta
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # The symmetric coinvariant algebra
@@ -325,10 +326,8 @@ theorem isNilpotent_of_augmentation_eq_zero {q : PolynomialCoinvariant R σ}
     (hq : augmentation q = 0) : IsNilpotent q := by
   obtain ⟨p, rfl⟩ := mk_surjective q
   have hp : p ∈ idealOfVars σ R := by
-    rw [← pow_one (idealOfVars σ R), mem_pow_idealOfVars_iff']
-    intro x hx
-    rw [Nat.lt_one_iff, Finsupp.degree_eq_zero_iff] at hx
-    rw [hx, ← constantCoeff_eq, ← augmentation_mk, hq]
+    rw [← ker_constantCoeff, RingHom.mem_ker]
+    simpa only [augmentation_mk] using hq
   have hle : (idealOfVars σ R).map (mk R σ) ≤ nilradical (PolynomialCoinvariant R σ) := by
     rw [idealOfVars, Ideal.map_span, Ideal.span_le]
     rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
