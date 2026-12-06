@@ -446,8 +446,8 @@ theorem map_empiricalMeasureOfFintype_of_measurableSingletonClass [MeasurableSin
   rw [empiricalMeasureOfFintype_toMeasure, Measure.map_finset_sum hf]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   -- `f` agrees with the constant `f (x i)` almost everywhere for `δ_{x i}`
-  rw [Measure.map_smul (R := ℝ≥0∞) _ aemeasurable_dirac, Measure.map_congr (ae_eq_dirac f),
-    ← Function.const_def, Measure.map_const, measure_univ, one_smul, Function.comp_apply]
+  rw [Measure.map_smul (R := ℝ≥0∞) _ aemeasurable_dirac, Measure.map_congr (ae_eq_dirac f)]
+  simp [← Function.const_def]
 
 end FinitePopulation
 

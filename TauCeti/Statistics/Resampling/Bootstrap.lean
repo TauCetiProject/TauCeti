@@ -126,6 +126,7 @@ theorem bootstrapKernel_eq_empiricalMeasureOfFintype {n : ℕ} [NeZero n] (m : �
 
 /-- When `E` has measurable singletons, every map of the resample is almost everywhere measurable
 for the resampling law, which is carried by finitely many points. -/
+@[fun_prop]
 theorem aemeasurable_bootstrapKernel [MeasurableSingletonClass E] [MeasurableSpace Y] (n m : ℕ)
     (x : Fin n → E) (F : (Fin m → E) → Y) : AEMeasurable F (bootstrapKernel n m x) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
@@ -163,7 +164,7 @@ theorem bootstrapLaw_eq_empiricalMeasureOfFintype {n : ℕ} [NeZero n] (m : ℕ)
 
 /-- When `E` has measurable singletons, the bootstrap law of every statistic at a sample of size
 `n ≠ 0` is a probability measure. -/
-theorem isProbabilityMeasure_bootstrapLaw {n : ℕ} [NeZero n] (m : ℕ)
+instance isProbabilityMeasure_bootstrapLaw {n : ℕ} [NeZero n] (m : ℕ)
     (R : (Fin n → E) → (Fin m → E) → Y) (x : Fin n → E) :
     IsProbabilityMeasure (bootstrapLaw n m R x) := by
   rw [bootstrapLaw_eq_empiricalMeasureOfFintype]
@@ -178,7 +179,8 @@ theorem bootstrapLaw_eq_sum_dirac {n : ℕ} (hn : n ≠ 0) (m : ℕ)
       ((n : ℝ≥0∞) ^ m)⁻¹ • ∑ k : Fin m → Fin n, Measure.dirac (R x (x ∘ k)) := by
   have : NeZero n := ⟨hn⟩
   rw [bootstrapLaw_eq_empiricalMeasureOfFintype, empiricalMeasureOfFintype_toMeasure,
-    Finset.smul_sum, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin, Nat.cast_pow]
+    Finset.smul_sum]
+  simp
 
 /-- When `E` and `Y` have measurable singletons, the integral of any function `h` against the
 bootstrap law at a sample of size `n ≠ 0` is the finite average `n^{-m} ∑_k h (R x (x ∘ k))`; no
@@ -190,8 +192,8 @@ theorem integral_bootstrapLaw [MeasurableSingletonClass Y] {G : Type*} [NormedAd
   have : NeZero n := ⟨hn⟩
   rw [bootstrapLaw_eq_empiricalMeasureOfFintype,
     empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
-    integral_empiricalFiniteMeasure_of_measurableSingletonClass, Fintype.card_fun,
-    Fintype.card_fin, Fintype.card_fin, Nat.cast_pow]
+    integral_empiricalFiniteMeasure_of_measurableSingletonClass]
+  simp
 
 /-- **Index form and resampling formulas.** For a sample `x` of size `n ≠ 0`, the resampling law
 at `x` is the image of the uniform law on the index maps `Fin m → Fin n` under `k ↦ x ∘ k`. When
@@ -228,7 +230,8 @@ theorem condDistrib_snd_fst_bootstrap [StandardBorelSpace E] [Nonempty E] (n m :
     rw [← Measure.fst, Measure.fst_compProd]
   have h := condDistrib_ae_eq_of_measure_eq_compProd (μ := J) (X := Prod.fst) (Y := Prod.snd)
     measurable_fst.aemeasurable measurable_snd.aemeasurable (κ := bootstrapKernel n m)
-    (by rw [hfst]; exact Measure.map_id)
+    -- `fun x ↦ (x.1, x.2)` is the identity, and `J` is `Pⁿ ⊗ₘ bootstrapKernel n m`
+    (by simp only [Prod.mk.eta, Measure.map_id', hfst, J])
   rwa [hfst] at h
 
 end TauCeti
