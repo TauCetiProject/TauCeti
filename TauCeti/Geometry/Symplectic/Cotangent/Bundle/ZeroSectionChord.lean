@@ -133,6 +133,29 @@ theorem hasMFDerivAt_const_zeroSection_of_mem_criticalPoints
     ContinuousLinearMap.smulRight_zero]
   exact hasMFDerivAt_const _ _
 
+omit [FiniteDimensional ℝ E] in
+/-- `-λ` is a primitive of the canonical symplectic form `ω = -dλ`. -/
+private theorem mextDeriv_neg_liouvilleForm :
+    mextDeriv (-liouvilleForm I M).val = (symplecticForm I M).val := by
+  rw [NegMemClass.coe_neg, mextDeriv_neg, symplecticForm_eq_neg_mextDeriv]
+
+/-- `-λ` pulls back to `0 = d0` along the zero section. -/
+private theorem mpullback_zeroSection_neg_liouvilleForm :
+    mpullback I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
+      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
+      (-liouvilleForm I M).val = mextDeriv (RoughForm.ofFunction I (0 : M → ℝ)) := by
+  rw [NegMemClass.coe_neg, map_neg, isExactLagrangianMap_zeroSection.mpullback_eq,
+    mextDeriv_ofFunction_zero, neg_zero]
+
+omit [FiniteDimensional ℝ E] in
+/-- The time-independent Hamiltonian `g ∘ π` of a `C²` function `g` on `M` is `C¹` in time and
+space. -/
+private theorem contMDiff_uncurry_const_comp_proj (hg : ContMDiff I 𝓘(ℝ) 2 g) :
+    ContMDiff (𝓘(ℝ, ℝ).prod (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) 𝓘(ℝ) 1
+      (uncurry fun (_ : ℝ) ↦ g ∘ (TotalSpace.proj : CotangentBundle I M → M)) :=
+  ((hg.of_le one_le_two).comp
+    (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))).comp contMDiff_snd
+
 variable [T2Space M]
 
 /-- **Chords from the zero section to itself sit over critical points.** Let `g` be a `C²`
@@ -249,23 +272,14 @@ theorem lintegral_floerEnergyDensity_eq_sub_of_forall_hasMFDerivAt (hg : ContMDi
           (fun _ ↦ g ∘ TotalSpace.proj) u z) =
       ENNReal.ofReal (g q₀ - g p₀) := by
   have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
-  have hH : ContMDiff (𝓘(ℝ, ℝ).prod (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) 𝓘(ℝ) 1
-      (uncurry fun (_ : ℝ) ↦ g ∘ TotalSpace.proj) :=
-    ((hg.of_le one_le_two).comp
-      (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))).comp contMDiff_snd
   have hi : MDifferentiable I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
       (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) :=
-    (contMDiff_zeroSection ℝ _ (n := 1)).mdifferentiable one_ne_zero
+    mdifferentiable_zeroSection ℝ _
   have hf : ContMDiff I 𝓘(ℝ) 1 (0 : M → ℝ) := contMDiff_const
-  have hα : mextDeriv (-liouvilleForm I M).val = (symplecticForm I M).val := by
-    rw [NegMemClass.coe_neg, mextDeriv_neg, symplecticForm_eq_neg_mextDeriv]
-  have hL : mpullback I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
-      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
-      (-liouvilleForm I M).val = mextDeriv (RoughForm.ofFunction I (0 : M → ℝ)) := by
-    rw [NegMemClass.coe_neg, map_neg, isExactLagrangianMap_zeroSection.mpullback_eq,
-      mextDeriv_ofFunction_zero, neg_zero]
-  rw [hσ.lintegral_floerEnergyDensity_eq_lagrangianPathAction_sub hα hH hu hi hf hL hc₀ hi hf hL
-    hc₁ hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁,
+  have hL := mpullback_zeroSection_neg_liouvilleForm (I := I) (M := M)
+  rw [hσ.lintegral_floerEnergyDensity_eq_lagrangianPathAction_sub mextDeriv_neg_liouvilleForm
+    (contMDiff_uncurry_const_comp_proj hg) hu hi hf hL hc₀ hi hf hL hc₁
+    hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁,
     lagrangianPathAction_eq_neg_of_forall_hasMFDerivAt hg hx₀₀ hx₀₁ hx₀,
     lagrangianPathAction_eq_neg_of_forall_hasMFDerivAt hg hx₁₀ hx₁₁ hx₁, neg_sub_neg]
 
@@ -311,23 +325,14 @@ theorem apply_lt_apply_of_ne_of_forall_hasMFDerivAt (hg : ContMDiff I 𝓘(ℝ) 
         ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj) (x₁ t))))
     (hne : p₀ ≠ q₀) : g p₀ < g q₀ := by
   have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
-  have hH : ContMDiff (𝓘(ℝ, ℝ).prod (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) 𝓘(ℝ) 1
-      (uncurry fun (_ : ℝ) ↦ g ∘ TotalSpace.proj) :=
-    ((hg.of_le one_le_two).comp
-      (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))).comp contMDiff_snd
   have hi : MDifferentiable I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
       (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) :=
-    (contMDiff_zeroSection ℝ _ (n := 1)).mdifferentiable one_ne_zero
+    mdifferentiable_zeroSection ℝ _
   have hf : ContMDiff I 𝓘(ℝ) 1 (0 : M → ℝ) := contMDiff_const
-  have hα : mextDeriv (-liouvilleForm I M).val = (symplecticForm I M).val := by
-    rw [NegMemClass.coe_neg, mextDeriv_neg, symplecticForm_eq_neg_mextDeriv]
-  have hL : mpullback I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
-      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
-      (-liouvilleForm I M).val = mextDeriv (RoughForm.ofFunction I (0 : M → ℝ)) := by
-    rw [NegMemClass.coe_neg, map_neg, isExactLagrangianMap_zeroSection.mpullback_eq,
-      mextDeriv_ofFunction_zero, neg_zero]
-  have h := hσ.lagrangianPathAction_lt_lagrangianPathAction hα hH hu hi hf hL hc₀ hi hf hL hc₁ hu₀
-    hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁
+  have hL := mpullback_zeroSection_neg_liouvilleForm (I := I) (M := M)
+  have h := hσ.lagrangianPathAction_lt_lagrangianPathAction mextDeriv_neg_liouvilleForm
+    (contMDiff_uncurry_const_comp_proj hg) hu hi hf hL hc₀ hi hf hL hc₁
+    hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁
     ⟨0, left_mem_Icc.2 zero_le_one, by
       rw [hx₀₀, hx₁₀]
       exact fun h ↦ hne (congrArg TotalSpace.proj h)⟩
@@ -354,23 +359,13 @@ theorem isLagrangianPathActionCritical_zeroSection_iff (hg : ContMDiff I 𝓘(�
         EqOn γ (fun _ ↦ zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x)
           (Icc 0 1) := by
   have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
-  have hH : ContMDiff (𝓘(ℝ, ℝ).prod (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) 𝓘(ℝ) 1
-      (uncurry fun (_ : ℝ) ↦ g ∘ TotalSpace.proj) :=
-    ((hg.of_le one_le_two).comp
-      (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))).comp contMDiff_snd
   have hi : MDifferentiable I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
       (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) :=
-    (contMDiff_zeroSection ℝ _ (n := 1)).mdifferentiable one_ne_zero
+    mdifferentiable_zeroSection ℝ _
   have hf : ContMDiff I 𝓘(ℝ) 1 (0 : M → ℝ) := contMDiff_const
-  -- `-λ` is a primitive of `ω = -dλ`, and it pulls back to `0 = d0` along the zero section.
-  have hα : mextDeriv (-liouvilleForm I M).val = (symplecticForm I M).val := by
-    rw [NegMemClass.coe_neg, mextDeriv_neg, symplecticForm_eq_neg_mextDeriv]
-  have hL : mpullback I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
-      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
-      (-liouvilleForm I M).val = mextDeriv (RoughForm.ofFunction I (0 : M → ℝ)) := by
-    rw [NegMemClass.coe_neg, map_neg, isExactLagrangianMap_zeroSection.mpullback_eq,
-      mextDeriv_ofFunction_zero, neg_zero]
-  rw [hσ.isLagrangianPathActionCritical_iff hα hH hi hf hL hi hf hL hγ h₀ h₁]
+  have hL := mpullback_zeroSection_neg_liouvilleForm (I := I) (M := M)
+  rw [hσ.isLagrangianPathActionCritical_iff mextDeriv_neg_liouvilleForm
+    (contMDiff_uncurry_const_comp_proj hg) hi hf hL hi hf hL hγ h₀ h₁]
   refine ⟨mem_criticalPoints_and_eqOn_of_forall_hasMFDerivAt hg h₀ h₁, ?_⟩
   rintro ⟨hx, -, hγx⟩ t ht
   -- On `[0, 1]` the path is constant at `0_x`, where the Hamiltonian vector field vanishes, so its
@@ -384,21 +379,6 @@ theorem isLagrangianPathActionCritical_zeroSection_iff (hg : ContMDiff I 𝓘(�
       (fun s hs ↦ hγx hs) (hγx ht) subset_rfl).congr_mfderiv (ContinuousLinearMap.comp_zero _)
   rwa [(uniqueMDiffWithinAt_iff_uniqueDiffWithinAt.2 (uniqueDiffOn_Icc zero_lt_one t ht)).eq
     hd.hasMFDerivWithinAt hconst] at hd
-
-variable (g) in
-/-- **The time-one map of `g ∘ π` carries the zero section to the graph of `d(-g)`.** For a `C²`
-function `g` on `M`, the time-one map of the Hamiltonian flow of `g ∘ π` sends the zero covector
-`0_x` to `(x, -dg_x)`. -/
-theorem flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection
-    (hg : ContMDiff I 𝓘(ℝ) 2 g) :
-    flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) 1 ∘
-        zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) =
-      fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) y
-        (mvfderiv I (-g) y) := by
-  ext1 y
-  rw [comp_apply, flowOf_hamiltonianVectorField_comp_proj hg, mvfderiv_neg]
-  -- The zero covector moves to `0 - 1 • dg_y = -dg_y` in the fibre over `y`.
-  exact congrArg (TotalSpace.mk y) ((zero_sub _).trans (congrArg Neg.neg (one_smul ℝ _)))
 
 /-- **The chord over a critical point is nondegenerate exactly at nondegenerate critical points.**
 Let `g` be a `C²` function on a manifold without boundary modelled on a finite-dimensional space,
@@ -414,7 +394,7 @@ theorem isCompl_range_mfderiv_flowOf_one_comp_zeroSection_iff (hg : ContMDiff I 
           (flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) 1 ∘
             zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ)) x).toLinearMap) ↔
       IsManifoldNondegenerateCriticalPoint I g x := by
-  rw [flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection g hg,
+  rw [flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection hg,
     isCompl_range_mfderiv_zeroSection_iff_isManifoldNondegenerateCriticalPoint (g := -g) (hg x).neg
       (by rwa [criticalPoints_neg]),
     isManifoldNondegenerateCriticalPoint_neg_iff]
@@ -434,7 +414,7 @@ theorem isMorse_iff_forall_mem_criticalPoints_isCompl_range_mfderiv_flowOf
           (flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) 1 ∘
             zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ)) x).toLinearMap) := by
   have hg2 : ContMDiff I 𝓘(ℝ) 2 g := hg.of_le (by norm_num)
-  rw [flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection g hg2, ← isMorse_neg_iff,
+  rw [flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection hg2, ← isMorse_neg_iff,
     isMorse_iff_forall_mem_criticalPoints_isCompl_range_mfderiv_zeroSection (g := -g) hg.neg,
     criticalPoints_neg]
 
