@@ -50,7 +50,7 @@ its explicit `f 0` term and hence the Hansen–Pedersen inequality.
 * `TauCeti.IsOperatorConvexOn.cfc_sum_conjTranspose_mul_mul_le`: finite Kraus Jensen.
 * `TauCeti.IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le_add_of_conjTranspose_mul_self_le_one`
   gives the inequality with its correction term.
-* `TauCeti.isOperatorConvexOn_and_apply_zero_nonpos_iff_forall_conjTranspose_mul_self_le_one`
+* `TauCeti.isOperatorConvexOn_and_apply_zero_nonpos_iff_forall_cfc_conjTranspose_mul_mul_le`
   gives the contraction criterion.
 
 ## The argument
@@ -251,8 +251,7 @@ theorem IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le_add_of_conjTranspose_mul
     {K : Matrix m n ℂ} (hK : Kᴴ * K ≤ 1) :
     cfc f (Kᴴ * A * K) ≤ Kᴴ * cfc f A * K + f 0 • (1 - Kᴴ * K) := by
   let D := CFC.sqrt (1 - Kᴴ * K)
-  have hDs : Dᴴ = D := by
-    exact (CFC.sqrt_nonneg (1 - Kᴴ * K)).isSelfAdjoint.star_eq
+  have hDs : Dᴴ = D := (CFC.sqrt_nonneg (1 - Kᴴ * K)).isSelfAdjoint.isHermitian.eq
   have hDD : Dᴴ * D = 1 - Kᴴ * K := by
     rw [hDs]
     exact CFC.sqrt_mul_sqrt_self _ (sub_nonneg.mpr hK)
@@ -287,9 +286,10 @@ theorem IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le_of_conjTranspose_mul_sel
   exact (hf.cfc_conjTranspose_mul_mul_le_add_of_conjTranspose_mul_self_le_one h0 hA hAI hK).trans
     (add_le_of_nonpos_right (smul_nonpos_of_nonpos_of_nonneg hf0 (sub_nonneg.mpr hK)))
 
-/-- The contraction inequality for all finite complex matrices characterizes operator
-convexity with `f 0 ≤ 0` on a spectral set containing zero. -/
-theorem isOperatorConvexOn_and_apply_zero_nonpos_iff_forall_conjTranspose_mul_self_le_one
+/-- For a spectral set containing zero, operator convexity with `f 0 ≤ 0` is equivalent to
+`cfc f (Kᴴ * A * K) ≤ Kᴴ * cfc f A * K` for all rectangular `K` with `Kᴴ * K ≤ 1` and
+finite Hermitian `A` with spectrum in the set. -/
+theorem isOperatorConvexOn_and_apply_zero_nonpos_iff_forall_cfc_conjTranspose_mul_mul_le
     {f : ℝ → ℝ} {I : Set ℝ} (h0 : 0 ∈ I) :
     IsOperatorConvexOn f I ∧ f 0 ≤ 0 ↔
       ∀ {m n : Type} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
