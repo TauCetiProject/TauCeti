@@ -119,6 +119,10 @@ theorem rowEntry_monotone (T : BoundedSSYT N μ) : Monotone (rowEntry T) := by
 def rowMultiset (T : BoundedSSYT N μ) : Multiset (Fin N) :=
   Finset.univ.val.map (rowEntry T)
 
+theorem rowMultiset_def (T : BoundedSSYT N μ) :
+    rowMultiset T = Finset.univ.val.map (rowEntry T) :=
+  (rfl)
+
 /-- A letter is used by the first row of a bounded tableau exactly when some column carries it. -/
 @[simp]
 theorem mem_rowMultiset {T : BoundedSSYT N μ} {x : Fin N} :

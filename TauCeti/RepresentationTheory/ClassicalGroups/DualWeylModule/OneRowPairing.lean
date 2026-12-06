@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
 import Mathlib.Algebra.Group.Torsion
 import Mathlib.Data.Nat.Choose.Sum
-import TauCeti.Order.Monotone.FiberCard
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Complete
 
 /-!
 # One-row bideterminants, Gram matrix, hook number, and multinomial span
@@ -99,17 +99,9 @@ theorem sum_rowEntryCount (μ : YoungDiagram) (T : ∀ i j : ℕ, (i, j) ∈ μ 
 theorem rowEntryCount_ssytFilling {μ : YoungDiagram} (hrow : μ.colLen 0 ≤ 1)
     (U : BoundedSSYT N μ) (a : Fin N) :
     rowEntryCount μ (ssytFilling U) a = SemistandardYoungTableau.content U.val a := by
-  rw [SemistandardYoungTableau.content_apply, rowEntryCount]
-  refine Finset.card_bij (fun j _ ↦ (0, (j : ℕ))) (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ ?_)
-    (fun ⟨i, j⟩ h ↦ ?_)
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and, YoungDiagram.mem_cells] at hj ⊢
-    exact ⟨YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt, by simpa [Fin.ext_iff] using hj⟩
-  · exact Fin.ext (by simpa using h)
-  · simp only [Finset.mem_filter, YoungDiagram.mem_cells] at h
-    have hi : i = 0 := by have := YoungDiagram.lt_colLen_zero_of_mem h.left; omega
-    subst hi
-    refine ⟨⟨j, YoungDiagram.mem_iff_lt_rowLen.mp h.left⟩, ?_, rfl⟩
-    simp [Fin.ext_iff, h.right]
+  rw [← BoundedSSYT.weight_apply, BoundedSSYT.weight_apply_eq_count hrow,
+    BoundedSSYT.rowMultiset_def, Multiset.count_map]
+  simp [rowEntryCount, Finset.card, Finset.filter_val, Fin.ext_iff, eq_comm]
 
 /-- Every column `j < μ.rowLen 0` of a Young diagram with `μ.colLen 0 ≤ 1` has height `1`. -/
 theorem colLen_eq_one_of_colLen_le_one {μ : YoungDiagram} (hrow : μ.colLen 0 ≤ 1)
@@ -150,10 +142,13 @@ theorem bideterminant_of_colLen_le_one [CommRing R] {μ : YoungDiagram} (hrow : 
 /-- For a one-row Young diagram, a bounded semistandard tableau is uniquely determined by its
 first-row entry multiplicities. -/
 theorem rowEntryCount_ssytFilling_injective {μ : YoungDiagram} (hrow : μ.colLen 0 ≤ 1) :
-    Function.Injective fun U : BoundedSSYT N μ ↦ rowEntryCount μ (ssytFilling U) := fun _ _ h ↦
-  (linearIndependent_bideterminant_ssytFilling ℤ N μ hrow).injective (by
-    dsimp only at h
-    rw [bideterminant_of_colLen_le_one ℤ hrow hrow, bideterminant_of_colLen_le_one ℤ hrow hrow, h])
+    Function.Injective fun U : BoundedSSYT N μ ↦ rowEntryCount μ (ssytFilling U) := by
+  intro U V h
+  refine (BoundedSSYT.rowMultisetEquiv hrow).injective (Sym.ext (Multiset.ext.mpr fun a ↦ ?_))
+  have h' := congrFun h a
+  simp only [rowEntryCount_ssytFilling hrow, ← BoundedSSYT.weight_apply,
+    BoundedSSYT.weight_apply_eq_count hrow] at h'
+  simpa only [BoundedSSYT.rowMultisetEquiv_apply_coe] using h'
 
 variable (R) in
 /-- Exact Fock pairing of two one-row bideterminants: `∏ a, (rowEntryCount μ T a)!` when their
@@ -226,31 +221,12 @@ entry counts of a bounded semistandard Young tableau when `μ.colLen 0 ≤ 1`. -
 theorem exists_boundedSSYT_rowEntryCount_eq {μ : YoungDiagram} (hrow : μ.colLen 0 ≤ 1)
     {c : Fin N → ℕ} (hc : ∑ a : Fin N, c a = μ.rowLen 0) :
     ∃ U : BoundedSSYT N μ, rowEntryCount μ (ssytFilling U) = c := by
-  have hsum : ∑ a : Fin N, c a = Fintype.card (Fin (μ.rowLen 0)) := by simpa using hc
-  obtain ⟨b, hb, hfib⟩ := (TauCeti.existsUnique_monotone_card_fiber hsum).exists
-  let T : _root_.SemistandardYoungTableau μ :=
-    { entry := fun i j ↦ if h : i = 0 ∧ j < μ.rowLen 0 then (b ⟨j, h.right⟩ : ℕ) else 0
-      row_weak' := fun {i j₁ j₂} hj hmem ↦ by
-        have hi : i = 0 := by have := YoungDiagram.lt_colLen_zero_of_mem hmem; omega
-        subst hi
-        have h2 : j₂ < μ.rowLen 0 := YoungDiagram.mem_iff_lt_rowLen.mp hmem
-        simp only [true_and, hj.trans h2, h2, ↓reduceDIte]
-        exact hb (Fin.mk_le_mk.mpr hj.le)
-      col_strict' := fun {i₁ i₂ j} hi hmem ↦ by
-        have := YoungDiagram.lt_colLen_zero_of_mem hmem; omega
-      zeros' := fun {i j} hnot ↦ by
-        by_cases h : i = 0 ∧ j < μ.rowLen 0
-        · exact absurd (h.left ▸ YoungDiagram.mem_iff_lt_rowLen.mpr h.right) hnot
-        · simp [h] }
-  refine ⟨⟨T, fun i j hmem ↦ ?_⟩, funext fun a ↦ ?_⟩
-  · have hi : i = 0 := by have := YoungDiagram.lt_colLen_zero_of_mem hmem; omega
-    subst hi
-    have hj : j < μ.rowLen 0 := YoungDiagram.mem_iff_lt_rowLen.mp hmem
-    have hTe : T 0 j = (b ⟨j, hj⟩ : ℕ) := dite_eq_left ⟨rfl, hj⟩
-    rw [hTe]
-    exact (b ⟨j, hj⟩).isLt
-  · have hTe (x : Fin (μ.rowLen 0)) : T 0 x = (b x : ℕ) := dite_eq_left ⟨rfl, x.isLt⟩
-    simpa [rowEntryCount, Fin.ext_iff, hTe] using hfib a
+  let s : Multiset (Fin N) := ∑ a : Fin N, c a • ({a} : Multiset (Fin N))
+  have hs : Multiset.card s = μ.rowLen 0 := by simp [s, hc]
+  refine ⟨BoundedSSYT.ofRowMultiset hrow s hs, funext fun a ↦ ?_⟩
+  rw [rowEntryCount_ssytFilling hrow, ← BoundedSSYT.weight_apply,
+    BoundedSSYT.weight_apply_eq_count hrow, BoundedSSYT.rowMultiset_ofRowMultiset]
+  simp [s, Multiset.count_sum', Multiset.count_nsmul, Multiset.count_singleton]
 
 variable (R) in
 /-- **One-row Gram matrix.** For a Young diagram `μ` with at most one row (`μ.colLen 0 ≤ 1`),
