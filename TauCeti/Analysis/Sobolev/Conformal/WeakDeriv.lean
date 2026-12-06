@@ -124,8 +124,8 @@ private theorem integral_smul_add_integral_smul_orthonormalJet_eq_zero (hρ : Is
     (∫ z, ((ρ z)⁻¹ * fderiv ℝ (φ : ℝ × ℝ → ℝ) z e) • ξ z ∂areaMeasure U ρ) +
       ∫ z, ((√(ρ z))⁻¹ * (φ : ℝ × ℝ → ℝ) z) • P (orthonormalJet ρ ξ z) ∂areaMeasure U ρ = 0 := by
   have hKU : tsupport (φ : ℝ × ℝ → ℝ) ⊆ U := φ.tsupport_subset
-  have hφ0 (z : ℝ × ℝ) (hz : z ∉ tsupport (φ : ℝ × ℝ → ℝ)) : (φ : ℝ × ℝ → ℝ) z = 0 :=
-    image_eq_zero_of_notMem_tsupport hz
+  have hφU (z : ℝ × ℝ) (hz : z ∉ U) : (φ : ℝ × ℝ → ℝ) z = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦ hz (hKU h)
   have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
     rw [Measure.volume_eq_prod]
     infer_instance
@@ -134,25 +134,15 @@ private theorem integral_smul_add_integral_smul_orthonormalJet_eq_zero (hρ : Is
     (by norm_num)).contDiffOn (s := U)).hasWeakFDerivOn_fderiv (μ := volume)
       (Ω := opens hρ)) e).integral_lineDeriv_smul_eq_neg_integral_smul φ
   simp_rw [((φ.contDiff.differentiable (by simp)) _).lineDeriv_eq_fderiv] at hibp
-  have e₁ : ∫ z, ((ρ z)⁻¹ * fderiv ℝ (φ : ℝ × ℝ → ℝ) z e) • ξ z ∂areaMeasure U ρ =
-      ∫ z, fderiv ℝ (φ : ℝ × ℝ → ℝ) z e • ξ z := by
-    simp_rw [mul_smul]
-    exact integral_inv_smul_areaMeasure hρ fun z hz ↦ by
-      rw [fderiv_of_notMem_tsupport ℝ fun h ↦ hz (hKU h), zero_apply, zero_smul]
   have e₂ : ∫ z, ((√(ρ z))⁻¹ * (φ : ℝ × ℝ → ℝ) z) • P (orthonormalJet ρ ξ z) ∂areaMeasure U ρ =
       ∫ z, (φ : ℝ × ℝ → ℝ) z • fderiv ℝ ξ z e := by
-    rw [← integral_inv_smul_areaMeasure hρ fun z hz ↦ by rw [hφ0 z fun h ↦ hz (hKU h), zero_smul]]
+    rw [integral_inv_sqrt_mul_smul_areaMeasure hρ hφU]
     refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
-    dsimp only
-    by_cases hz : z ∈ tsupport (φ : ℝ × ℝ → ℝ)
-    · have hρz := hρ.pos z (hKU hz)
-      have hs : (√(ρ z))⁻¹ * (√(ρ z))⁻¹ = (ρ z)⁻¹ := by
-        rw [← mul_inv, Real.mul_self_sqrt hρz.le]
-      rw [hP, smul_smul, smul_smul, ← hs]
-      congr 1
-      ring
-    · simp [hφ0 z hz]
-  rw [e₁, e₂, hibp, neg_add_cancel]
+    by_cases hz : z ∈ U
+    · simp only [hP, smul_inv_smul₀ (Real.sqrt_pos.2 (hρ.pos z hz)).ne']
+    · simp [hφU z hz]
+  rw [integral_inv_mul_smul_areaMeasure hρ (fun z hz ↦ by
+    rw [fderiv_of_notMem_tsupport ℝ fun h ↦ hz (hKU h), zero_apply]), e₂, hibp, neg_add_cancel]
 
 /-- **Integration by parts passes to the closure of the jets.** For an element
 `x = (ξ, ξ_s, ξ_t)` of `W^{1,p}_0(U, V)`, a test function `φ` supported in `U`, a coordinate
@@ -184,27 +174,8 @@ private theorem integral_fderiv_smul_eq_neg_of_mem_W1p (hρ : IsWeight U ρ) (x 
   have h := integral_smul_add_integral_smul_eq_zero_of_mem_W1p hρ hg₁ hg₂
     (fun _ hξ ↦ integral_smul_add_integral_smul_orthonormalJet_eq_zero hρ φ e hP hξ) x
   -- Read the two pairings back as Lebesgue integrals.
-  have e₁ : ∫ z, ((ρ z)⁻¹ * fderiv ℝ (φ : ℝ × ℝ → ℝ) z e) •
-      ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1 ∂areaMeasure U ρ =
-      ∫ z, fderiv ℝ (φ : ℝ × ℝ → ℝ) z e • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1 := by
-    simp_rw [mul_smul]
-    exact integral_inv_smul_areaMeasure hρ fun z hz ↦ by
-      rw [hdφ0 z fun h ↦ hz (hKU h), zero_apply, zero_smul]
-  have e₂ : ∫ z, ((√(ρ z))⁻¹ * (φ : ℝ × ℝ → ℝ) z) •
-      P ((x : Lp (V × V × V) p (areaMeasure U ρ)) z) ∂areaMeasure U ρ =
-      ∫ z, (φ : ℝ × ℝ → ℝ) z • (√(ρ z) • P ((x : Lp (V × V × V) p (areaMeasure U ρ)) z)) := by
-    rw [← integral_inv_smul_areaMeasure hρ fun z hz ↦ by rw [hφ0 z fun h ↦ hz (hKU h), zero_smul]]
-    refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
-    dsimp only
-    by_cases hz : z ∈ K
-    · have hρz := hρ.pos z (hKU hz)
-      have hs : (√(ρ z))⁻¹ * (√(ρ z))⁻¹ = (ρ z)⁻¹ := by
-        rw [← mul_inv, Real.mul_self_sqrt hρz.le]
-      rw [smul_smul, smul_smul, ← hs]
-      congr 1
-      field_simp [(Real.sqrt_pos.2 hρz).ne']
-    · simp [hφ0 z hz]
-  rw [e₁, e₂] at h
+  rw [integral_inv_mul_smul_areaMeasure hρ (fun z hz ↦ by simp [hdφ0 z fun h ↦ hz (hKU h)]),
+    integral_inv_sqrt_mul_smul_areaMeasure hρ fun z hz ↦ hφ0 z fun h ↦ hz (hKU h)] at h
   exact eq_neg_of_add_eq_zero_left h
 
 /-- **Weak derivatives of an element of `W^{1,p}` of a conformal metric.** For `1 ≤ p`,

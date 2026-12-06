@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.ZeroSet
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap.RealCoordinates
 import TauCeti.Analysis.Sobolev.Conformal.WeakDeriv
-import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
 # Zeros of the conformal Floer section are classical solutions
@@ -71,7 +70,7 @@ variable {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {ω : SymplecticForm V
 statement of `TauCeti.SymplecticForm.floerConformalSection_eq_zero_iff` for data regular on `U`. -/
 private theorem ae_floer_of_floerConformalSection_eq_zero
     (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞) {ℓ : ℕ∞}
-    (hJ : ContDiffOn ℝ ℓ (fun y : (ℝ × ℝ) × V ↦ J y.1 y.2) (U ×ˢ Set.univ))
+    (hJ : ContDiffOn ℝ ℓ (uncurry J) (U ×ˢ Set.univ))
     (hKs : ContDiffOn ℝ (ℓ + 1) (uncurry Ks) (U ×ˢ Set.univ))
     (hKt : ContDiffOn ℝ (ℓ + 1) (uncurry Kt) (U ×ˢ Set.univ)) (hw : ContinuousOn w U)
     {B C : ℝ} {K L : ℝ≥0} (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
@@ -91,10 +90,8 @@ private theorem ae_floer_of_floerConformalSection_eq_zero
   have hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ) :=
     ω.continuousOn_floerConformalZerothOrder hρ.isWeight.continuousOn hρ.isWeight.pos
       (ω.contDiffOn_uncurry_floerZerothOrder hρ.isWeight.isOpen hJ hKs hKt).continuousOn
-  have hwm : AEStronglyMeasurable w (areaMeasure U ρ) := by
-    refine (hw.aestronglyMeasurable (μ := volume) hUm).mono_ac ?_
-    rw [areaMeasure_def]
-    exact withDensity_absolutelyContinuous _ _
+  have hwm : AEStronglyMeasurable w (areaMeasure U ρ) :=
+    (hw.aestronglyMeasurable hUm).mono_ac areaMeasure_absolutelyContinuous
   exact hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le
     ((floerConformalSection_eq_zero_iff (fst_ae_eq_continuousValue hρ hp hpt) hU
       hJ.continuousOn hGc hρ.isWeight.aemeasurable (hU.mono fun z hz ↦ hρ.isWeight.pos z hz)
@@ -109,7 +106,7 @@ on `W^{1,p}_0(U, V)` around `w` vanishes at `x = (ξ, ξ_s, ξ_t)` and `J(z, u z
 `u = w + ξ`, with `ξ` its continuous representative, then `u` is of class `C^ℓ` on `U`. -/
 theorem contDiffOn_add_continuousValue_of_floerConformalSection_eq_zero
     (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ)
-    (hJ : ContDiffOn ℝ ℓ (fun y : (ℝ × ℝ) × V ↦ J y.1 y.2) (U ×ˢ Set.univ))
+    (hJ : ContDiffOn ℝ ℓ (uncurry J) (U ×ˢ Set.univ))
     (hKs : ContDiffOn ℝ (ℓ + 1) (uncurry Ks) (U ×ˢ Set.univ))
     (hKt : ContDiffOn ℝ (ℓ + 1) (uncurry Kt) (U ×ˢ Set.univ)) (hw : ContDiffOn ℝ ℓ w U)
     {B C : ℝ} {K L : ℝ≥0} (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
@@ -132,9 +129,12 @@ theorem contDiffOn_add_continuousValue_of_floerConformalSection_eq_zero
     (ConformalSobolev.hasWeakFDerivOn_continuousValue hρ hp hpt x)
   have hDuloc := (hw1.continuousOn_fderiv_of_isOpen hUo le_rfl).memLpLoc.add
     (ConformalSobolev.memLpLoc_weakDeriv_of_mem_W1p hρ.isWeight x)
+  -- The bootstrap takes the coefficient `J` in the unfolded form `fun y ↦ J y.1 y.2`.
+  have hJ' : ContDiffOn ℝ ℓ (fun y : (ℝ × ℝ) × V ↦ J y.1 y.2) (U ×ˢ Set.univ) := by
+    rwa [uncurry_def] at hJ
   -- `u` solves `∂s u + J(z, u) ∂t u + G(z, u) = 0` weakly on `U`.
   refine contDiffOn_of_hasWeakFDerivOn_of_ae_add_eq_zero hp (Ω := ⟨U, hUo⟩)
-    (hUo.prod isOpen_univ) hJ (ω.contDiffOn_uncurry_floerZerothOrder hUo hJ hKs hKt)
+    (hUo.prod isOpen_univ) hJ' (ω.contDiffOn_uncurry_floerZerothOrder hUo hJ hKs hKt)
     (hw.continuousOn.add (continuousValue p hρ x).continuous.continuousOn)
     (fun z hz ↦ ⟨hz, Set.mem_univ _⟩) hDu hDuloc
     (hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le hJ2) ?_
@@ -152,7 +152,7 @@ theorem contDiffOn_add_continuousValue_of_floerConformalSection_eq_zero
 `∂s u - X_{K_s}(u) + J(z, u) (∂t u - X_{K_t}(u)) = 0` at every point of `U`. -/
 theorem floerOperator_add_continuousValue_eq_zero_of_floerConformalSection_eq_zero
     (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ)
-    (hJ : ContDiffOn ℝ ℓ (fun y : (ℝ × ℝ) × V ↦ J y.1 y.2) (U ×ˢ Set.univ))
+    (hJ : ContDiffOn ℝ ℓ (uncurry J) (U ×ˢ Set.univ))
     (hKs : ContDiffOn ℝ (ℓ + 1) (uncurry Ks) (U ×ˢ Set.univ))
     (hKt : ContDiffOn ℝ (ℓ + 1) (uncurry Kt) (U ×ˢ Set.univ)) (hw : ContDiffOn ℝ ℓ w U)
     {B C : ℝ} {K L : ℝ≥0} (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
