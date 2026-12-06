@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Tactic.Ring
 
 /-!
 # Maximal kernel operators on L²
@@ -118,6 +119,7 @@ def maximalKernel (μ : Measure α) (ν : Measure β) (K : α × β → 𝕜) :
 /-- The graph-to-partial-map construction has exactly the specified kernel graph. -/
 theorem graph_maximalKernel (μ : Measure α) (ν : Measure β) (K : α × β → 𝕜) :
     (maximalKernel μ ν K).graph = maximalKernelGraph μ ν K := by
+  rw [maximalKernel]
   apply Submodule.toLinearPMap_graph_eq
   intro w hw hz
   change (∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * w.1 y) ν) ∧
