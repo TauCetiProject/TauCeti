@@ -134,9 +134,8 @@ theorem mulAddChar_ofStage {t : R} (ht : ‖t‖ < 1) {h k : ℕ} (hhk : h ≤ k
     mulAddChar t ht (ofStage R h c) =
       ofStage R k (smulLeft R (addCharExpansion p k t hk) (transitionLE R hhk c)) :=
   eval_injective R PadicInt.isSMulRegular_natCast_p_of_module_padic <| ContinuousMap.ext fun x ↦ by
-    rw [eval_mulAddChar ht, eval_ofStage,
-      eval_ofStage, ← ContinuousLinearMap.comp_apply (smulLeft R _), ← stageMulAddChar,
-      eval_stageMulAddChar ht]
+    rw [eval_mulAddChar ht, eval_ofStage, eval_ofStage, eval_smulLeft, eval_transitionLE,
+      eval_addCharExpansion ℤ_[p] hk (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht), smul_eq_mul]
 
 /-- Multiplication by the trivial character `χ_0 = 1` is the identity. -/
 @[simp]

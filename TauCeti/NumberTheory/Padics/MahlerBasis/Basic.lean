@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.Topology.ContinuousMap.Polynomial
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import Mathlib.RingTheory.PowerSeries.Binomial
+import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.PowerSeries.Order
 
@@ -177,26 +178,14 @@ theorem mahlerEquiv_eq_choose_smul_of_coe_eq_mahler_smul {t : R}
     exact squeeze_zero_norm (fun m ↦ IsUltrametricDist.norm_nsmul_le _ _)
       (tendsto_zero_iff_norm_tendsto_zero.mp h0)
   -- At a natural number `k`, the Mahler series is a finite sum, equal to `(k choose n) (1 + t) ^ k`
-  -- by the binomial theorem: only the indices `n + j` with `j ≤ k - n` contribute, and
-  -- `(n + d choose n + j) (n + j choose n) = (n + d choose n) (d choose j)`.
+  -- by the binomial expansion of `(1 + t) ^ (k - n)` around `1`.
   have hsum (k : ℕ) : ∑ i ∈ Finset.range (k + 1),
       k.choose i • (i.choose n • ((1 + t) ^ n * t ^ (i - n))) = k.choose n • (1 + t) ^ k := by
+    simp_rw [smul_smul, ← mul_smul_comm, ← Finset.mul_sum,
+      Finset.sum_range_choose_mul_choose_nsmul_pow]
     rcases lt_or_ge k n with hkn | hnk
-    · rw [Nat.choose_eq_zero_of_lt hkn, zero_smul]
-      refine Finset.sum_eq_zero fun i hi ↦ ?_
-      rw [Nat.choose_eq_zero_of_lt ((Finset.mem_range_succ_iff.mp hi).trans_lt hkn), zero_smul,
-        smul_zero]
-    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hnk
-    have hd : (1 + t) ^ d = ∑ j ∈ Finset.range (d + 1), t ^ j * (d.choose j : R) := by
-      simp [add_comm (1 : R) t, (Commute.one_right t).add_pow]
-    rw [show n + d + 1 = n + (d + 1) by omega, Finset.sum_range_add,
-      Finset.sum_eq_zero fun i hi ↦ by
-        rw [Nat.choose_eq_zero_of_lt (Finset.mem_range.mp hi), zero_smul, smul_zero],
-      zero_add, pow_add, hd, Finset.mul_sum, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [smul_smul, Nat.choose_mul (by omega)]
-    simp only [Nat.add_sub_cancel_left]
-    rw [mul_smul, nsmul_eq_mul' ((1 + t) ^ n * t ^ j), mul_assoc]
+    · simp [Nat.choose_eq_zero_of_lt hkn]
+    · rw [mul_smul_comm, ← pow_add, Nat.add_sub_cancel' hnk]
   -- Both functions are continuous, so they agree once they agree at the natural numbers.
   have hfa : ⇑f = mahlerSeries (fun m ↦ m.choose n • ((1 + t) ^ n * t ^ (m - n))) := by
     refine denseRange_natCast.equalizer f.continuous (mahlerSeries _).continuous

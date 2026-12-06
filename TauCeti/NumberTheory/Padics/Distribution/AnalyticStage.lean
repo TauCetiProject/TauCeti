@@ -1032,7 +1032,7 @@ theorem eval_smulLeft [Module ℤ_[p] R] [IsBoundedSMul ℤ_[p] R] [Module ℤ_[
   rw [smulLeft_apply, Finset.smul_sum]
   refine Finset.sum_congr rfl fun ij hij ↦ ?_
   rw [← Finset.mem_antidiagonal.mp hij, pow_add, smul_assoc, ← smul_comm _ (g (a, ij.1)),
-    smul_smul, mul_comm]
+    smul_smul]
 
 end SMulLeft
 
