@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Tensor
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 
+import TauCeti.CategoryTheory.Linear.FullSubcategory
+
 /-!
 # The Eilenberg–Watts theorem for modules over a preadditive category
 
@@ -84,10 +86,10 @@ private def eilenbergWattsPairing (F : ModCat.{v} C) (d : Dᵒᵖ) (c : C) :
   LinearMap.mk₂ ℤ (fun m y ↦ (E.map (yonedaHomEquiv.symm y)).hom.app d m)
     (fun m m' y ↦ map_add _ m m') (fun n m y ↦ map_zsmul _ n m)
     (fun m y y' ↦ by
-      rw [_root_.map_add, E.map_add, add_hom_app]
+      rw [_root_.map_add, E.map_add, ObjectProperty.add_hom, NatTrans.app_add]
       exact AddCommGrpCat.hom_add_apply _ _ m)
     (fun n m y ↦ by
-      rw [_root_.map_zsmul, E.map_zsmul, zsmul_hom_app]
+      rw [_root_.map_zsmul, E.map_zsmul, ObjectProperty.zsmul_hom, NatTrans.app_zsmul]
       exact AddMonoidHom.smul_apply n _ m)
 
 private theorem eilenbergWattsPairing_apply (F : ModCat.{v} C) (d : Dᵒᵖ) (c : C)
@@ -187,6 +189,11 @@ instance (c : C) :
       (AddEquiv.symm_apply_eq _).2 (yonedaHomEquiv_yoneda_map g).symm
     rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
       ofLeftSlicesSliceLeftIso_hom_hom_app, tensorLeftYonedaIso_hom_hom_app]
+    -- Drop the identities from the right side: the cast `eqToHom (tensorLeft_obj_obj_obj ..)`
+    -- from `tensorLeftYonedaIso_hom_hom_app` is definitionally the identity, since `tensorLeft`
+    -- evaluates to the coend tensor of the right slice on the nose, and the trailing `𝟙` comes
+    -- from `ofLeftSlicesSliceLeftIso_hom_hom_app`.
+    change _ = (tensorObjYonedaIso ((eilenbergWatts E).sliceRight d.unop) c).hom (ModCat.tmul X m g)
     refine (tensorLeftEilenbergWattsHom_app_hom_app_tmul E ((ModCat.yoneda C).obj c) d X m
       g).trans ?_
     rw [hg]

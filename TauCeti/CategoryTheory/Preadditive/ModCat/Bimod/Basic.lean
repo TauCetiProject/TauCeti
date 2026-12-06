@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Linear.DeligneProduct.Currying
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import TauCeti.CategoryTheory.Linear.FullSubcategory
 
 /-!
 # Bimodules over preadditive categories
@@ -275,7 +276,8 @@ def ofLeftSlicesBifunctor : D ⥤ Cᵒᵖ ⥤ AddCommGrpCat.{w}ᵒᵖ where
 
 instance (d : D) : ((ofLeftSlicesBifunctor Φ).obj d).Additive where
   map_add {c c' f g} := Quiver.Hom.unop_inj (by
-    simp only [ofLeftSlicesBifunctor, unop_add, Φ.map_add, ModCat.add_hom_app, Quiver.Hom.unop_op]
+    simp only [ofLeftSlicesBifunctor, unop_add, Φ.map_add, ObjectProperty.add_hom, NatTrans.app_add,
+      Quiver.Hom.unop_op]
     -- `unop_add` applies only after unfolding the objects of `ofLeftSlicesBifunctor Φ`.
     exact (unop_add _ _ _).symm)
 
