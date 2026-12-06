@@ -103,8 +103,8 @@ variable {M : Type*} {G H : Puncture → ℝ → M → ℝ} {L : Puncture → �
 /-- In real coordinates, read in the positive end chart `φ'_q` of the end `q` at a point `ζ` with
 `2 ≤ ζ.1 ≤ L_q`, the components of the datum with continuation necks are those of the
 pair-of-pants datum of the inner Hamiltonians. -/
-theorem pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_le {q : Puncture}
-    {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) (hζL : ζ.1 ≤ L q) (v : ℂ) :
+theorem pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_two_le_of_le
+    {q : Puncture} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) (hζL : ζ.1 ≤ L q) (v : ℂ) :
     (fun x ↦ pairOfPantsContinuationPerturbation G H L
         (equivRealProdCLM.symm (positiveEndChart q ζ)) x v) =
       fun x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm (positiveEndChart q ζ)) x v := by
@@ -187,8 +187,8 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_pantsConti
     Prod.snd_add, add_zero, σ.perturbedMFDeriv_congr_perturbation u
       (Ks' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
       (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_le h2' hL' 1)
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_le h2' hL'
+      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_two_le_of_le h2' hL' 1)
+      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_two_le_of_le h2' hL'
         Complex.I)] at hfl
   exact SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add
     (K := pairOfPantsPerturbation G) (T₀ := 2)
@@ -267,9 +267,9 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_pantsContinuat
     exact (σ.floerEnergyDensity_congr_perturbation u
       (Ks' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
       (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_le
+      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_two_le_of_le
         (hband z hz).1.le (hband z hz).2.le 1)
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_le
+      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_two_le_of_le
         (hband z hz).1.le (hband z hz).2.le Complex.I)).symm
   -- The energy identity of the family bounds the energy over `Ω`.
   rw [hlin, setLIntegral_congr_fun hΩo.measurableSet fun y hy ↦ by rw [hden y hy],
