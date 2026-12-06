@@ -143,8 +143,8 @@ private theorem exists_parahoric_descent_step {m j : n} (hmj : m < j) {T : V →
         hvan_gt i hji, smul_zero, sub_self]
   · have hm := hT_shift z hz m le_rfl
     have hhy := hy_sum.symm.trans (h_van y hy); have h := hz_sum m le_rfl
-    simp only [apply_permutationGL_swap_self, ← Nat.cast_smul_eq_nsmul R, Nat.cast_pow]
-      at h hhy hm
+    simp only [TauCeti.permutationGL_swap_self, map_one, one_apply_eq_self,
+      ← Nat.cast_smul_eq_nsmul R, Nat.cast_pow] at h hhy hm
     have hqz_m : (q : R) • φ z = (((q - 1) * q ^ #{r : n | r < m} : ℕ) : R) • φ x := by
       have hq1 : 1 ≤ q := Finite.one_lt_card.le
       push_cast [Nat.cast_sub hq1] at h hhy ⊢
@@ -208,7 +208,7 @@ theorem map_eq_zero_of_minCol_invariants_of_min_invariants_eq_zero {m : n} {T : 
           (fun i hi ↦ hc_ne hmj_lt hi) (hc_nonres j hmj_lt) hφ h_van hT_mem hT_shift hv hvan_gt
         refine h_imp ?_
         by_cases h_all : ∀ i : n, m ≤ i → φ (ρ (TauCeti.permutationGL (Equiv.swap m i)) x') = 0
-        · simpa only [apply_permutationGL_swap_self] using
+        · simpa only [TauCeti.permutationGL_swap_self, map_one, one_apply_eq_self] using
             h_all m le_rfl
         · push Not at h_all
           let S : Finset n := univ.filter fun i : n ↦

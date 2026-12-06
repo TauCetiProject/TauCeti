@@ -43,8 +43,6 @@ trivially.
 
 * `Representation.exists_parahoric_invariant_and_swap_sum`: existence of the `P_m`-invariant vector
   `y` and `P'_m`-invariant vector `z` with the swap-sum formulas above.
-* `Representation.apply_permutationGL_swap_self`: the trivial transposition `Equiv.swap m m` acts
-  as the identity on any `GL_n(A)`-representation.
 * `Representation.exists_parahoric_invariant_and_swap_sum_split`: variant taking
   `TauCeti.parahoricSubgroupMinCol`-invariance and splitting the `j = m` term out of `φ y`.
 
@@ -295,14 +293,6 @@ theorem exists_parahoric_invariant_and_swap_sum {R A n V W : Type*} [CommRing R]
     · simp only [hfilt, insert_eq_of_mem (mem_singleton_self i), card_singleton, pow_one,
         Nat.card_eq_fintype_card, k]
 
-/-- The trivial transposition `Equiv.swap m m` acts as the identity on any
-`GL_n(A)`-representation. -/
-theorem apply_permutationGL_swap_self {R A n V : Type*} [Semiring R] [CommRing A] [Fintype n]
-    [DecidableEq n] [AddCommMonoid V] [Module R V] (ρ : Representation R (GL n A) V) (m : n)
-    (v : V) :
-    ρ (TauCeti.permutationGL (Equiv.swap m m)) v = v := by
-  rw [TauCeti.permutationGL_swap_self, map_one, one_apply_eq_self]
-
 /-- Variant of `exists_parahoric_invariant_and_swap_sum` taking invariance under
 `TauCeti.parahoricSubgroupMinCol` and splitting the `j = m` term out of the sum for `φ y`. -/
 theorem exists_parahoric_invariant_and_swap_sum_split {R A n V W : Type*} [CommRing R]
@@ -330,6 +320,6 @@ theorem exists_parahoric_invariant_and_swap_sum_split {R A n V W : Type*} [CommR
   have herase : (univ.filter (m ≤ ·)).erase m = univ.filter (m < ·) := by
     ext i; simp [lt_iff_le_and_ne, ne_comm, and_comm]
   rw [hy_sum, ← add_sum_erase _ _ (by simp : m ∈ univ.filter (m ≤ ·)), herase,
-    apply_permutationGL_swap_self]
+    TauCeti.permutationGL_swap_self, map_one, one_apply_eq_self]
 
 end Representation
