@@ -7,10 +7,12 @@ module
 
 public import TauCeti.RepresentationTheory.PeriodRing.Filter
 import Mathlib.RingTheory.Finiteness.Basic
-import TauCeti.RepresentationTheory.PeriodRing.Restrict
 
 /-!
 # Filter-invariant periods and admissibility over a subgroup basis
+
+For any subgroup `K : Subgroup G`, the period invariants of the restriction `ρ.comp K.subtype`
+equal the principal-filter invariants `ρ.periodInvariantsFilter B E (𝓟 (K : Set G))`.
 
 When a filter `l` on a group `G` has a basis `hl : l.HasBasis p (fun i ↦ (H i : Set G))` of
 subgroups (such as the neighbourhood filter of `1` in a profinite Galois group `G_K` with the
@@ -31,6 +33,8 @@ fixed by some `H i` with `p i`. Consequently:
 
 ## Main results
 
+* `Representation.periodInvariants_comp_subtype`: subgroup-restricted period invariants equal
+  principal-filter invariants `periodInvariantsFilter B E (𝓟 (K : Set G))`.
 * `Representation.mem_periodInvariantsFilter_iff_exists_subgroup`: membership in
   `periodInvariantsFilter B E l` equals membership in `(ρ.comp (H i).subtype).periodInvariants B E`
   for some `i` with `p i`.
@@ -57,14 +61,24 @@ subgroup-reduction characterization of potential admissibility along a subgroup-
 public section
 
 open Filter Module TensorProduct
-open scoped TensorProduct
+open scoped Filter TensorProduct
 
 namespace Representation
 
-variable {F G V ι : Type*} [Field F] [Group G] [AddCommGroup V] [Module F V]
+variable {F G V : Type*} [Field F] [Group G] [AddCommGroup V] [Module F V]
   (B E : Type*) [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
   [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
-  {l : Filter G} {p : ι → Prop} {H : ι → Subgroup G}
+
+/-- Period invariants of the restriction `ρ.comp K.subtype` equal the principal-filter invariants
+along `𝓟 (K : Set G)`. -/
+theorem periodInvariants_comp_subtype (ρ : Representation F G V) (K : Subgroup G) :
+    periodInvariants B (ρ.comp K.subtype) E = ρ.periodInvariantsFilter B E (𝓟 (K : Set G)) := by
+  rw [← periodInvariantsFilter_top, periodInvariantsFilter_comp ρ K.subtype (fun _ _ ↦ rfl),
+    Filter.map_top, Subgroup.coe_subtype, Subtype.range_coe]
+
+section Basis
+
+variable {ι : Type*} {l : Filter G} {p : ι → Prop} {H : ι → Subgroup G}
 
 /-- When `l` has a basis of subgroups `H i` (`p i`), an element of `B ⊗[F] V` is fixed along `l`
 iff it is fixed by `H i` for some `i` with `p i`. -/
@@ -72,15 +86,8 @@ theorem mem_periodInvariantsFilter_iff_exists_subgroup
     (hl : l.HasBasis p (fun i ↦ (H i : Set G))) (ρ : Representation F G V) (x : B ⊗[F] V) :
     x ∈ ρ.periodInvariantsFilter B E l ↔
       ∃ i, p i ∧ x ∈ periodInvariants B (ρ.comp (H i).subtype) E := by
-  rw [mem_periodInvariantsFilter_iff, hl.eventually_iff]
-  refine exists_congr fun i ↦ and_congr_right fun _ ↦ ?_
-  rw [mem_periodInvariants_iff]
-  exact ⟨fun h g ↦ by
-      rw [periodAction_comp ρ (H i).subtype (fun _ _ ↦ rfl)]
-      exact h g.prop,
-    fun h g hg ↦ by
-      have := h ⟨g, hg⟩
-      rwa [periodAction_comp ρ (H i).subtype (fun _ _ ↦ rfl)] at this⟩
+  simp only [periodInvariants_comp_subtype, mem_periodInvariantsFilter_iff, hl.eventually_iff,
+    Filter.eventually_principal]
 
 /-- When `l` has a basis of subgroups `H i` (`p i`), `periodInvariantsFilter B E l` is the
 supremum of the subgroup period invariants over `p i`. -/
@@ -115,8 +122,7 @@ theorem periodComparisonFilter_surjective_iff_exists_subgroup [Module.Finite B (
     Function.Surjective (ρ.periodComparisonFilter B E l) ↔
       ∃ i, p i ∧ Function.Surjective (periodComparison B (ρ.comp (H i).subtype) E) := by
   simp only [← LinearMap.range_eq_top, range_periodComparisonFilter_eq_biSup B E hl ρ]
-  refine ⟨fun h ↦ ?_, fun ⟨i, hi, h⟩ ↦ eq_top_iff.mpr (h ▸ le_iSup₂ (α := Submodule B (B ⊗[F] V))
-    (f := fun i _ ↦ LinearMap.range (periodComparison B (ρ.comp (H i).subtype) E)) i hi)⟩
+  refine ⟨fun h ↦ ?_, fun ⟨i, hi, h⟩ ↦ eq_top_iff.mpr (h.ge.trans (le_iSup₂_of_le i hi le_rfl))⟩
   let S : Set (Submodule B (B ⊗[F] V)) :=
     {M | ∃ i, p i ∧ M = LinearMap.range (periodComparison B (ρ.comp (H i).subtype) E)}
   have hne : S.Nonempty := by
@@ -125,17 +131,13 @@ theorem periodComparisonFilter_surjective_iff_exists_subgroup [Module.Finite B (
   have hdir : DirectedOn (· ≤ ·) S := by
     rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩
     obtain ⟨k, hk, hsub⟩ := hl.mem_iff.mp (Filter.inter_mem (hl.mem_of_mem hi) (hl.mem_of_mem hj))
-    refine ⟨_, ⟨k, hk, rfl⟩, ?_, ?_⟩ <;>
-      simp only [range_periodComparison] <;>
-      refine Submodule.span_mono fun x hx ↦ ?_ <;>
-      simp only [SetLike.mem_coe, mem_periodInvariants_iff] at hx ⊢ <;>
-      intro g
-    · have := hx ⟨g.val, (hsub g.prop).left⟩
-      rw [periodAction_comp ρ (H k).subtype (fun _ _ ↦ rfl)]
-      rwa [periodAction_comp ρ (H i).subtype (fun _ _ ↦ rfl)] at this
-    · have := hx ⟨g.val, (hsub g.prop).right⟩
-      rw [periodAction_comp ρ (H k).subtype (fun _ _ ↦ rfl)]
-      rwa [periodAction_comp ρ (H j).subtype (fun _ _ ↦ rfl)] at this
+    refine ⟨_, ⟨k, hk, rfl⟩, ?_, ?_⟩
+    · simp only [range_periodComparison, periodInvariants_comp_subtype]
+      exact Submodule.span_mono (ρ.periodInvariantsFilter_antitone
+        (Filter.principal_mono.mpr (hsub.trans Set.inter_subset_left)))
+    · simp only [range_periodComparison, periodInvariants_comp_subtype]
+      exact Submodule.span_mono (ρ.periodInvariantsFilter_antitone
+        (Filter.principal_mono.mpr (hsub.trans Set.inter_subset_right)))
   have hsSup : ⊤ ≤ sSup S := by
     rw [← h]
     exact iSup₂_le fun i hi ↦ le_sSup ⟨i, hi, rfl⟩
@@ -158,5 +160,7 @@ theorem periodComparisonFilter_surjective_iff_exists_subgroup_bijective {E : Typ
   exact exists_congr fun i ↦ and_congr_right fun hi ↦
     ⟨fun h ↦ ⟨periodComparison_injective (ρ.comp (H i).subtype) (hreg i hi), h⟩,
       Function.Bijective.surjective⟩
+
+end Basis
 
 end Representation
