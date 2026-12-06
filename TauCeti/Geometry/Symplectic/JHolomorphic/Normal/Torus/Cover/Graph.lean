@@ -46,8 +46,9 @@ nondegeneracy of the normal operator on the finite covers of `C` excludes it.
   twisted solution is a `J_N`-holomorphic map over the projection, periodic along `Λ'`
   (`TauCeti.FlatLine.isPseudoholomorphicAt_mk_graph_of_mem`).
 
-The nondegeneracy of the normal operators of the relevant finite covers is the cover condition of
-count-admissibility; for the untwisted realizations `W^{1,p} → Lᵖ` on a torus, the kernel is the
+This nondegeneracy of the normal operators of the finite covers of `C` is Taubes's nondegeneracy
+condition on tori in the Gromov count (Taubes, *Counting pseudo-holomorphic submanifolds in
+dimension 4*, below); for the untwisted realizations `W^{1,p} → Lᵖ` on a torus, the kernel is the
 space of `C¹` periodic solutions (`TauCeti.kerTorusCauchyRiemannSobolevLEquiv`). The reduction of
 an arbitrary unbranched cover of `C` to the quotient `ℂ / Λ'` by a sublattice is not treated here.
 
