@@ -32,7 +32,7 @@ and it lies in the fixer `H_a` (`TauCeti.floorFixingSubgroup`) of the floors bel
 
 The Weyl element of one floor follows the Lean project grh-lean
 (https://github.com/lsernau/grh-lean, `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
-Copyright (c) 2026 Lorenzo Sernau), declaration `New.Floors.FloorGroups.floorWeyl` in
+Copyright 2026 Anthropic, PBC), declaration `New.Floors.FloorGroups.floorWeyl` in
 `src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean`.
 -/
 
