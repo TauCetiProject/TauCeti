@@ -135,26 +135,6 @@ private theorem exists_eventually_norm_le_preglueEnd_comp {Je : ℝ → V → V 
   simpa using hM (ζ.2, _ - x ζ.2) ⟨hζ.2, by simpa using hξ⟩
 
 omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- **A function supported on the image of the neck is measurable.** Let `F` be continuous on the
-part `‖w‖ > exp (2π r)` of the plane and vanish off the image under the end lift `φ` of the neck
-`[R - 1, R + 1] × [0, 1)`, with `r < R - 1`. Then `F` is almost everywhere strongly measurable: it
-vanishes off the part `‖w‖ > exp (2π r)`, which contains the image of the neck. -/
-private theorem aestronglyMeasurable_of_eq_zero_of_notMem_image {F : ℝ × ℝ → V} {r R : ℝ}
-    (hrR : r < R - 1)
-    (hF : ContinuousOn F {z | Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖})
-    (hvan : ∀ z ∉ realChart positive.cylindricalEndLift '' (Icc (R - 1) (R + 1) ×ˢ Ico (0 : ℝ) 1),
-      F z = 0) :
-    AEStronglyMeasurable F volume := by
-  set O := {z : ℝ × ℝ | Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖}
-  have hO : IsOpen O := isOpen_lt continuous_const (by fun_prop)
-  have hFO : O.indicator F = F := indicator_eq_self.2 fun z hz ↦ by
-    obtain ⟨ζ, hζ, rfl⟩ := not_not.1 fun h ↦ hz (hvan z h)
-    exact exp_lt_norm_realChart_positive (by linarith [hζ.1.1])
-  rw [← hFO]
-  exact (aestronglyMeasurable_indicator_iff hO.measurableSet).2
-    (hF.aestronglyMeasurable hO.measurableSet)
-
-omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
 /-- **A function supported on the image of the neck.** Let `F` be continuous on the part
 `‖w‖ > exp (2π r)` of the plane and vanish off the image under the end lift `φ` of the neck
 `N = [R - 1, R + 1] × [0, 1)`, with `r < R - 1`, and let the Jacobian of `φ` times `‖F ∘ φ‖²` be at
@@ -170,7 +150,16 @@ private theorem memLp_and_eLpNorm_le_of_eq_zero_of_notMem_image {F : ℝ × ℝ 
         ‖F (realChart positive.cylindricalEndLift ζ)‖ ^ 2 ≤ c ^ 2) :
     MemLp F 2 ∧ (eLpNorm F 2).toReal ≤ 2 * c := by
   set N := Icc (R - 1) (R + 1) ×ˢ Ico (0 : ℝ) 1
-  have hFm := aestronglyMeasurable_of_eq_zero_of_notMem_image hrR hF hvan
+  -- `F` vanishes off the part `‖w‖ > exp (2π r)`, which contains the image of the neck.
+  have hFm : AEStronglyMeasurable F volume := by
+    set O := {z : ℝ × ℝ | Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖}
+    have hO : IsOpen O := isOpen_lt continuous_const (by fun_prop)
+    have hFO : O.indicator F = F := indicator_eq_self.2 fun z hz ↦ by
+      obtain ⟨ζ, hζ, rfl⟩ := not_not.1 fun h ↦ hz (hvan z h)
+      exact exp_lt_norm_realChart_positive (by linarith [hζ.1.1])
+    rw [← hFO]
+    exact (aestronglyMeasurable_indicator_iff hO.measurableSet).2
+      (hF.aestronglyMeasurable hO.measurableSet)
   have hN : MeasurableSet N := measurableSet_Icc.prod measurableSet_Ico
   have hvolN : volume N = 2 := by
     rw [Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Ico]
@@ -491,7 +480,8 @@ theorem exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueE
   filter_upwards [hc₀, eventually_ge_atTop 1] with R ⟨hc, hrR, hF, hvan, hbd⟩ hR1
   have h := endLiftBandChart.memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le
     continuous_cylindricalWeight.measurable.aemeasurable hp hp'
-    (aestronglyMeasurable_of_eq_zero_of_notMem_image hrR hF hvan).restrict (a := R - 1)
+    (memLp_and_eLpNorm_le_of_eq_zero_of_notMem_image hc hrR hF hvan
+      hbd).1.aestronglyMeasurable.restrict (a := R - 1)
     (b := R + 1) (c := c₀ * Real.exp (-(κ * R))) (m := 2 * π ^ 2) (by linarith) (by positivity)
     (.of_forall fun z hz ↦ hvan z ?_) (fun ζ hζ ↦ ?_) (fun ζ hζ ↦ ?_)
   · refine ⟨h.1, h.2.trans_eq ?_⟩

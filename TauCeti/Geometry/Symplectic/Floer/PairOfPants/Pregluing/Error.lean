@@ -435,25 +435,6 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le (ω : Sy
     (ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet hF)
   exact ⟨h₁, h₂.trans_eq (by ring)⟩
 
-/-- A function on `S` which is almost everywhere `λ⁻¹ 1_N Φ` read in the band coordinates of the
-end `q`, for `Φ` continuous on the neck `N = [R - 1, R + 1] × [0, 1]`, is almost everywhere strongly
-measurable. -/
-private theorem aestronglyMeasurable_of_ae_eq_inv_smul_indicator {Φ : ℝ × ℝ → V} {R : ℝ}
-    (hΦ : ContinuousOn Φ (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1)) {g : ℝ × ℝ → V}
-    (hg : g =ᵐ[volume.restrict thricePuncturedSphereReal] fun z ↦
-      (positiveEndChartScale q (endBandCoord q z))⁻¹ •
-        (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1).indicator Φ (endBandCoord q z)) :
-    AEStronglyMeasurable g (volume.restrict thricePuncturedSphereReal) := by
-  have hN : MeasurableSet (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1) :=
-    measurableSet_Icc.prod measurableSet_Icc
-  have hbm := (positiveEndBandChart q).measurable_bandCoord
-  have hbq := (positiveEndBandChart q).quasiMeasurePreserving_bandCoord
-  rw [positiveEndBandChart_bandCoord] at hbm hbq
-  refine AEStronglyMeasurable.congr ?_ hg.symm
-  exact ((continuous_positiveEndChartScale q).measurable.comp hbm).inv.aestronglyMeasurable.smul
-    (((aestronglyMeasurable_indicator_iff hN).2
-      (hΦ.aestronglyMeasurable hN)).comp_quasiMeasurePreserving hbq)
-
 /-- **The pre-gluing error of a Floer pair of pants in `Lᵖ`, `2 ≤ p < ∞`.** Under the hypotheses of
 `exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le`, for every large `R` the defect
 `ρ^(-1/2) F(w_R)` of the pre-glued pair of pants `w_R = preglueEnd q x u v R`, for the cylindrical
@@ -506,8 +487,8 @@ theorem exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueE
   set N := Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
   have hS := isOpen_thricePuncturedSphereReal.measurableSet
   -- The pre-gluing error is `λ⁻¹ 1_N Φ_R` read in the band coordinates, which is measurable.
-  have hFm := aestronglyMeasurable_of_ae_eq_inv_smul_indicator hΦ
-    (ae_restrict_of_forall_mem hS hF)
+  have hFm := (memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator q hΦ hΦc
+    (ae_restrict_of_forall_mem hS hF)).1.aestronglyMeasurable
   have h := (positiveEndBandChart q).memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le
     measurable_cylindricalWeight.aemeasurable hp hp' hFm (a := R - 1) (b := R + 1)
     (c := c₀ * Real.exp (-(κ * R))) (m := 4 * Real.pi ^ 2) (by linarith) (by positivity)
