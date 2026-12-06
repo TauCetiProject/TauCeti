@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
+public import TauCeti.Geometry.Symplectic.Transport
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.NormalSegment
 import TauCeti.Analysis.Calculus.IteratedFDeriv.SliceLimit
@@ -34,9 +35,11 @@ in the dilated coordinates is the pullback
 
 (`TauCeti.normalDilation J a`; for `a ≠ 0` it is `OpenPartialHomeomorph.pullbackEnd` along the
 dilation, `TauCeti.normalDilation_eq_pullbackEnd`, and the dilations compose,
-`TauCeti.normalDilation_normalDilation`). Writing `J` in blocks along `E × N`, the dilation
-multiplies the block `N → E` by `a` and divides the block `E → N` by `a`. The latter vanishes on
-the zero section, so its quotient by `a` converges to its normal derivative, and the limit is the
+`TauCeti.normalDilation_normalDilation`). For `a ≠ 0` the pullback of a family of almost complex
+structures is again one (`TauCeti.AlmostComplexStructure.normalDilation`). Writing `J` in blocks
+along `E × N`, the dilation multiplies the block `N → E` by `a` and divides the block `E → N` by
+`a`. The latter vanishes on the zero section, so its quotient by `a` converges to its normal
+derivative, and the limit is the
 **normal linearization** of `J` along the zero section (`TauCeti.normalLinearization J`):
 
 `J_N(z, W) (v, n) = (J_EE(z, 0) v,  ∂_W J_NE(z, 0)[W] v + J_NN(z, 0) n)`.
@@ -259,6 +262,43 @@ theorem normalDilation_apply_normalDilation_apply {J : E × N → E × N →L[�
   simp only [normalDilation_apply, hw, hJ, Prod.fst_neg, Prod.snd_neg, smul_neg,
     inv_smul_smul₀ ha]
   rfl
+
+/-- **The normal dilation of a family of almost complex structures.** For `a ≠ 0`, the pullback
+`δ_a^* J` of a family `J` of almost complex structures of `E × N` along the normal dilation
+`δ_a (z, W) = (z, a W)`: at `p` it is `S_a⁻¹ ∘ J(p.1, a p.2) ∘ S_a`, the transport
+(`TauCeti.AlmostComplexStructure.transport`) of `J(p.1, a p.2)` along `S_a⁻¹`. Its endomorphisms
+are the normal dilation `TauCeti.normalDilation` of those of `J`
+(`TauCeti.AlmostComplexStructure.toContinuousLinearMap_normalDilation`), and `δ_a` intertwines it
+with `J` (`TauCeti.AlmostComplexStructure.mk_fst_smul_snd_normalDilation_apply`). -/
+@[expose] def AlmostComplexStructure.normalDilation (J : E × N → AlmostComplexStructure (E × N))
+    {a : ℝ} (ha : a ≠ 0) (p : E × N) : AlmostComplexStructure (E × N) :=
+  (J (p.1, a • p.2)).transport
+    ((LinearEquiv.refl ℝ E).prodCongr (LinearEquiv.smulOfNeZero ℝ N a ha)).symm
+
+@[simp]
+theorem AlmostComplexStructure.normalDilation_apply (J : E × N → AlmostComplexStructure (E × N))
+    {a : ℝ} (ha : a ≠ 0) (p v : E × N) :
+    normalDilation J ha p v =
+      ((J (p.1, a • p.2) (v.1, a • v.2)).1, a⁻¹ • (J (p.1, a • p.2) (v.1, a • v.2)).2) :=
+  rfl
+
+/-- The endomorphisms of the normal dilation of a family of almost complex structures are the
+normal dilations of the endomorphisms of the family. -/
+@[simp]
+theorem AlmostComplexStructure.toContinuousLinearMap_normalDilation [FiniteDimensional ℝ E]
+    [FiniteDimensional ℝ N] (J : E × N → AlmostComplexStructure (E × N)) {a : ℝ} (ha : a ≠ 0)
+    (p : E × N) :
+    LinearMap.toContinuousLinearMap (normalDilation J ha p).toLinearMap =
+      TauCeti.normalDilation (fun q ↦ LinearMap.toContinuousLinearMap (J q).toLinearMap) a p :=
+  ContinuousLinearMap.ext fun _ ↦ rfl
+
+/-- The normal dilation `δ_a (z, W) = (z, a W)` intertwines the normal dilation `δ_a^* J` of a
+family of almost complex structures with `J`: `δ_a ∘ (δ_a^* J)(p) = J(δ_a p) ∘ δ_a`. -/
+theorem AlmostComplexStructure.mk_fst_smul_snd_normalDilation_apply
+    (J : E × N → AlmostComplexStructure (E × N)) {a : ℝ} (ha : a ≠ 0) (p v : E × N) :
+    ((normalDilation J ha p v).1, a • (normalDilation J ha p v).2) =
+      J (p.1, a • p.2) (v.1, a • v.2) := by
+  rw [normalDilation_apply, smul_inv_smul₀ ha]
 
 /-- **The normal linearization is invariant under nonzero normal dilations**: its block `E → N`
 is linear in the normal coordinate and its other blocks do not depend on it. -/

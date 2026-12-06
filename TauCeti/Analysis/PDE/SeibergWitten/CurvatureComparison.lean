@@ -11,12 +11,14 @@ public import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Algebra.Order.Ring.MaxOneMul
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
+import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Rescaling
 import TauCeti.LinearAlgebra.Basis.Fin
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
@@ -383,14 +385,10 @@ theorem exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le
     (fun _ _ ↦ le_rfl) (fun _ _ ↦ by simp) hA₁ hA₂).trans ?_
   simp only [mul_zero, zero_mul, add_zero, mul_assoc C]
   gcongr C * ?_
-  calc ‖J'‖ ^ (n + 1) * A₂ / c * ∫ x in K, |normSq (α x) - 1| ∂e.addHaar +
-        A₁ / √c * ∫ x in K, ‖covariantDBar J b α x‖ ∂e.addHaar
-      ≤ max 1 (‖J'‖ ^ (n + 1)) * A₂ / c * ∫ x in K, |normSq (α x) - 1| ∂e.addHaar +
-        max 1 (‖J'‖ ^ (n + 1)) * (A₁ / √c * ∫ x in K, ‖covariantDBar J b α x‖ ∂e.addHaar) := by
-        gcongr ?_ * _ / _ * _ + ?_
-        · exact le_max_right _ _
-        · exact le_mul_of_one_le_left (by positivity) (le_max_left _ _)
-    _ = _ := by ring
+  have hP : 0 ≤ A₂ / c * ∫ x in K, |normSq (α x) - 1| ∂e.addHaar := by positivity
+  have hQ : 0 ≤ A₁ / √c * ∫ x in K, ‖covariantDBar J b α x‖ ∂e.addHaar := by positivity
+  exact ((add_mul_le_max_one_mul_add (c := ‖J'‖ ^ (n + 1)) hQ hP).trans_eq (by ring)).trans_eq'
+    (by ring)
 
 /-! ### The comparison at large parameter -/
 
@@ -727,25 +725,6 @@ private theorem contDiff_and_compContinuousLinearMap_cutoffCurrent_add_extDeriv 
   ext v
   simp
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- If an invertible linear map `L` carries a continuous family `J'` of almost complex structures
-to the family `J`, in the sense that `L ∘ J'(x) = J(L x) ∘ L`, then `J` is continuous. -/
-private theorem continuous_toContinuousLinearMap_of_apply_eq {J J' : E → AlmostComplexStructure E}
-    {L : E →L[ℝ] E} (hL : LinearMap.det (L : E →ₗ[ℝ] E) ≠ 0)
-    (hLJ : ∀ x v, L (J' x v) = J (L x) (L v))
-    (hJ' : Continuous fun x ↦ LinearMap.toContinuousLinearMap (J' x).toLinearMap) :
-    Continuous fun y ↦ LinearMap.toContinuousLinearMap (J y).toLinearMap := by
-  set L' := L.toContinuousLinearEquivOfDetNeZero hL
-  have hLL' (y : E) : L (L'.symm y) = y := L'.apply_symm_apply y
-  -- `J(y) = L ∘ J'(L⁻¹ y) ∘ L⁻¹`.
-  have h (y : E) : LinearMap.toContinuousLinearMap (J y).toLinearMap =
-      L ∘L LinearMap.toContinuousLinearMap (J' (L'.symm y)).toLinearMap ∘L
-        (L'.symm : E →L[ℝ] E) := by
-    ext v
-    simpa [hLL'] using (hLJ (L'.symm y) (L'.symm v)).symm
-  simp_rw [h]
-  exact continuous_const.clm_comp ((hJ'.comp L'.symm.continuous).clm_comp continuous_const)
-
 /-- **The comparison for a pulled-back pair and a varying almost complex structure.** There is a
 constant `C`, depending only on the basis `e`, with the following property. Let `L` be an
 invertible linear map of `E`, let `J` be a family of almost complex structures, and let `J'` be a
@@ -795,7 +774,8 @@ theorem exists_abs_integral_compContinuousLinearMap_cutoffCurrent_add_extDeriv_w
     have h := LinearMap.integral_image_affine (L : E →ₗ[ℝ] E) 0 f K e.addHaar
     simp only [zero_add, ContinuousLinearMap.coe_coe, smul_eq_mul, integral_const_mul] at h
     rw [h, ← mul_assoc, inv_mul_cancel₀ (abs_pos.2 hL).ne', one_mul]
-  have hJc := continuous_toContinuousLinearMap_of_apply_eq hL hLJ hJ'.continuous
+  have hJc := AlmostComplexStructure.continuous_toContinuousLinearMap_of_apply_eq hL hLJ
+    hJ'.continuous
   -- `∂bar` of the pulled-back pair is `∂bar_(a, J) α ∘ L`, of norm at most `‖L‖ |∂bar_(a, J) α|`.
   have h₂ : ∫ x in K, ‖covariantDBar (J' x) b' (α ∘ L) x‖ ∂e.addHaar ≤
       ‖L‖ * (d⁻¹ * ∫ y in L '' K, ‖covariantDBar (J y) b α y‖ ∂e.addHaar) := by
@@ -864,15 +844,10 @@ theorem exists_abs_integral_compContinuousLinearMap_cutoffCurrent_add_extDeriv_w
   gcongr C * ?_
   rw [mul_comm (max 1 (‖J'‖ ^ (n + 1))), mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  calc ‖J'‖ ^ (n + 1) * A₂ / c * ∫ y in L '' K, |normSq (α y) - 1| ∂e.addHaar +
-        ‖L‖ * A₁ / √c * ∫ y in L '' K, ‖covariantDBar J b α y‖ ∂e.addHaar
-      ≤ max 1 (‖J'‖ ^ (n + 1)) * A₂ / c * ∫ y in L '' K, |normSq (α y) - 1| ∂e.addHaar +
-        max 1 (‖J'‖ ^ (n + 1)) *
-          (‖L‖ * A₁ / √c * ∫ y in L '' K, ‖covariantDBar J b α y‖ ∂e.addHaar) := by
-        gcongr ?_ * _ / _ * _ + ?_
-        · exact le_max_right _ _
-        · exact le_mul_of_one_le_left (by positivity) (le_max_left _ _)
-    _ = _ := by ring
+  have hP : 0 ≤ A₂ / c * ∫ y in L '' K, |normSq (α y) - 1| ∂e.addHaar := by positivity
+  have hQ : 0 ≤ ‖L‖ * A₁ / √c * ∫ y in L '' K, ‖covariantDBar J b α y‖ ∂e.addHaar := by positivity
+  exact ((add_mul_le_max_one_mul_add (c := ‖J'‖ ^ (n + 1)) hQ hP).trans_eq (by ring)).trans_eq'
+    (by ring)
 
 /-! ### The normal dilation
 
@@ -992,8 +967,8 @@ theorem exists_abs_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_le_of_
   have hVL : e.addHaar.real (L '' K) = a ^ 2 * V := by
     simp [V, measureReal_def, Measure.addHaar_image_continuousLinearMap, hdet, sq_nonneg]
   obtain ⟨h₁', h₂'⟩ := setIntegral_image_le_and_setIntegral_image_le
-    (continuous_toContinuousLinearMap_of_apply_eq hdet₀ hLJ hJ'.continuous) ha ha₁ hVL hα hb hK hr
-    hCr hδ hL1 hβ hgrad hDbar
+    (AlmostComplexStructure.continuous_toContinuousLinearMap_of_apply_eq hdet₀ hLJ hJ'.continuous)
+    ha ha₁ hVL hα hb hK hr hCr hδ hL1 hβ hgrad hDbar
   have hA₂0 : 0 ≤ A₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hA₂ 0)
   have hmain := hcmp hdet₀ hLJ hc hχc hχ₁ hχ hα hb hζ hK hζK hJ' hJM hJM' hA₁ hA₂
   rw [hdet, abs_of_pos (pow_pos ha 2)] at hmain
@@ -1070,14 +1045,43 @@ theorem exists_abs_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_le
   simp only [mul_zero, zero_mul, add_zero, mul_assoc C₀]
   refine mul_le_mul_of_nonneg_left ?_ hC₀
   set V := e.addHaar.real K
-  calc ‖J'‖ ^ (n + 1) * A₂ / c * (2 * C + V) / (a ^ 2 * r) +
-        A₁ / √c * √V * (C * (√(2 * C * (C + V)) + 1)) / (a * √r)
-      ≤ max 1 (‖J'‖ ^ (n + 1)) * A₂ / c * (2 * C + V) / (a ^ 2 * r) +
-        max 1 (‖J'‖ ^ (n + 1)) * (A₁ / √c * √V * (C * (√(2 * C * (C + V)) + 1)) / (a * √r)) := by
-        gcongr ?_ * _ / _ * _ / _ + ?_
-        · exact le_max_right _ _
-        · exact le_mul_of_one_le_left (by positivity) (le_max_left _ _)
-    _ = _ := by ring
+  have hP : 0 ≤ A₂ / c * (2 * C + V) / (a ^ 2 * r) := by positivity
+  have hQ : 0 ≤ A₁ / √c * √V * (C * (√(2 * C * (C + V)) + 1)) / (a * √r) := by positivity
+  exact ((add_mul_le_max_one_mul_add (c := ‖J'‖ ^ (n + 1)) hQ hP).trans_eq (by ring)).trans_eq'
+    (by ring)
+
+omit [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] in
+/-- **Dilated pairings with vanishing bounds tend to zero.** Let `0 < a_i ≤ 1` eventually and
+`a_i² r_i → ∞`, and let `ζ` be a `C²` form supported in a compact set. Suppose that for all bounds
+`A₁` of `|dζ|` and `A₂` of `|D(dζ)|` there are constants `X` and `Y` such that eventually, whenever
+`r_i > 0` and `2 C ≤ r_i`, `|f_i| ≤ C₀ (X / (a_i² r_i) + Y / (a_i √r_i))`. Then `f_i → 0`. -/
+private theorem tendsto_nhds_zero_of_forall_eventually_abs_le {ι : Type*} {l : Filter ι}
+    {a r f : ι → ℝ} {ζ : F × ℂ → (F × ℂ) [⋀^Fin n]→L[ℝ] ℝ} {K : Set (F × ℂ)} {C C₀ : ℝ}
+    (hζ : ContDiff ℝ 2 ζ) (hK : IsCompact K) (hζK : tsupport ζ ⊆ K)
+    (ha : ∀ᶠ i in l, 0 < a i ∧ a i ≤ 1) (har : Tendsto (fun i ↦ a i ^ 2 * r i) l atTop)
+    (hbd : ∀ A₁ A₂, (∀ x, ‖extDeriv ζ x‖ ≤ A₁) → (∀ x, ‖fderiv ℝ (extDeriv ζ) x‖ ≤ A₂) →
+      ∃ X Y, ∀ᶠ i in l, 0 < r i → 2 * C ≤ r i →
+        |f i| ≤ C₀ * (X / (a i ^ 2 * r i) + Y / (a i * √(r i)))) :
+    Tendsto f l (𝓝 0) := by
+  -- Uniform bounds on `dζ` and its derivative.
+  have hcζ : HasCompactSupport ζ := hK.of_isClosed_subset (isClosed_tsupport ζ) hζK
+  have hη : ContDiff ℝ 1 (extDeriv ζ) := contDiff_extDeriv hζ (by norm_num)
+  obtain ⟨A₁, hA₁⟩ := hη.continuous.bounded_above_of_compact_support hcζ.extDeriv
+  obtain ⟨A₂, hA₂⟩ := (hη.continuous_fderiv one_ne_zero).bounded_above_of_compact_support
+    (hcζ.extDeriv.fderiv (𝕜 := ℝ))
+  obtain ⟨X, Y, hXY⟩ := hbd A₁ A₂ hA₁ hA₂
+  -- The bound tends to zero as `a_i² r_i → ∞`.
+  have hg : Tendsto (fun i ↦ C₀ * (X / (a i ^ 2 * r i) + Y / √(a i ^ 2 * r i))) l (𝓝 0) := by
+    simpa using ((tendsto_const_nhds.div_atTop har).add
+      (tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp har))).const_mul C₀
+  refine squeeze_zero_norm' ?_ hg
+  filter_upwards [hXY, ha, har.eventually_gt_atTop 0, har.eventually_ge_atTop (2 * C)]
+    with i hXYi ⟨hai, hai₁⟩ hpos h2C
+  -- Since `0 < a_i ≤ 1`, `r_i ≥ a_i² r_i`, so `r_i > 0` and `2 C ≤ r_i`.
+  have hri : 0 < r i := pos_of_mul_pos_right hpos (sq_nonneg _)
+  have hCri : 2 * C ≤ r i := h2C.trans (mul_le_of_le_one_left hri.le (pow_le_one₀ hai.le hai₁))
+  rw [Real.norm_eq_abs, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hai.le]
+  exact hXYi hri hCri
 
 /-- **The dilated cutoff current and the dilated curvature current: the difference.** Let `J` be
 an almost complex structure of `F × ℂ` preserving both factors, and let `(α_i, β_i)`, with
@@ -1116,25 +1120,11 @@ theorem tendsto_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_nhds_zero
         ∂e.addHaar) l (𝓝 0) := by
   obtain ⟨C₀, -, hbd⟩ :=
     exists_abs_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_le (B := B) J hJF hJN e
-  -- Uniform bounds on `dζ` and its derivative.
-  have hcζ : HasCompactSupport ζ := hK.of_isClosed_subset (isClosed_tsupport ζ) hζK
-  have hη : ContDiff ℝ 1 (extDeriv ζ) := contDiff_extDeriv hζ (by norm_num)
-  obtain ⟨A₁, hA₁⟩ := hη.continuous.bounded_above_of_compact_support hcζ.extDeriv
-  obtain ⟨A₂, hA₂⟩ := (hη.continuous_fderiv one_ne_zero).bounded_above_of_compact_support
-    (hcζ.extDeriv.fderiv (𝕜 := ℝ))
   set V := e.addHaar.real K
-  -- The bound of the previous theorem tends to zero as `a_i² r_i → ∞`.
-  have hg : Tendsto (fun i ↦ C₀ * (A₂ / c * (2 * C + V) / (a i ^ 2 * r i) + A₁ / √c * √V *
-      (C * (√(2 * C * (C + V)) + 1)) / √(a i ^ 2 * r i))) l (𝓝 0) := by
-    simpa using ((tendsto_const_nhds.div_atTop har).add
-      (tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp har))).const_mul C₀
-  refine squeeze_zero_norm' ?_ hg
-  filter_upwards [hα, hb, ha, hδ, hL1, hβ, hgrad, hDbar, har.eventually_gt_atTop 0,
-    har.eventually_ge_atTop (2 * C)] with i hαi hbi ⟨hai, hai₁⟩ hδi hL1i hβi hgradi hDbari hpos h2C
-  -- Since `0 < a_i ≤ 1`, `r_i ≥ a_i² r_i`, so `r_i > 0` and `2 C ≤ r_i`.
-  have hri : 0 < r i := pos_of_mul_pos_right hpos (sq_nonneg _)
-  have hCri : 2 * C ≤ r i := h2C.trans (mul_le_of_le_one_left hri.le (pow_le_one₀ hai.le hai₁))
-  rw [Real.norm_eq_abs, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hai.le]
+  refine tendsto_nhds_zero_of_forall_eventually_abs_le (C := C) (C₀ := C₀) hζ hK hζK ha har
+    fun A₁ A₂ hA₁ hA₂ ↦ ⟨A₂ / c * (2 * C + V), A₁ / √c * √V * (C * (√(2 * C * (C + V)) + 1)), ?_⟩
+  filter_upwards [hα, hb, ha, hδ, hL1, hβ, hgrad, hDbar] with i hαi hbi ⟨hai, hai₁⟩ hδi hL1i hβi
+    hgradi hDbari hri hCri
   exact hbd hai hai₁ hc hχc hχ₁ hχ hαi hbi hζ hK hζK hA₁ hA₂ hri hCri hδi hL1i hβi hgradi hDbari
 
 omit [FiniteDimensional ℝ F] in
@@ -1233,26 +1223,6 @@ its `C¹` norms on a compact set are bounded uniformly in small `a`
 the comparison `exists_abs_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_le_of_contDiff`
 needs to be uniform in `a`. -/
 
-omit [MeasurableSpace F] [BorelSpace F] in
-/-- For `a ≠ 0`, the pullback `δ_a^* J` of a family of almost complex structures along the normal
-dilation `δ_a (z, W) = (z, a W)` is again a family of almost complex structures: its endomorphisms
-are `TauCeti.normalDilation J a`, and `δ_a ∘ (δ_a^* J)(x) = J(δ_a x) ∘ δ_a`. -/
-private theorem exists_toContinuousLinearMap_eq_normalDilation
-    (J : F × ℂ → AlmostComplexStructure (F × ℂ)) {a : ℝ} (ha : a ≠ 0) :
-    ∃ J' : F × ℂ → AlmostComplexStructure (F × ℂ),
-      (∀ x, LinearMap.toContinuousLinearMap (J' x).toLinearMap =
-        normalDilation (fun p ↦ LinearMap.toContinuousLinearMap (J p).toLinearMap) a x) ∧
-      ∀ x v, ((J' x v).1, a • (J' x v).2) = J (x.1, a • x.2) (v.1, a • v.2) := by
-  set JL := fun p ↦ LinearMap.toContinuousLinearMap (J p).toLinearMap
-  refine ⟨fun x ↦
-    { toLinearMap := (normalDilation JL a x : F × ℂ →ₗ[ℝ] F × ℂ)
-      square_neg := LinearMap.ext fun v ↦
-        normalDilation_apply_normalDilation_apply ha (fun w ↦ (J (x.1, a • x.2)).apply_apply w)
-          v }, fun _ ↦ rfl, fun x v ↦ ?_⟩
-  change ((normalDilation JL a x v).1, a • (normalDilation JL a x v).2) = _
-  rw [normalDilation_apply, smul_inv_smul₀ ha]
-  simp [JL]
-
 /-- **The comparison after the normal dilation of a curved tube, at large parameter.** Let `J` be
 a `C²` family of almost complex structures of `F × ℂ` for which the zero section `F × {0}` is
 `J`-holomorphic, as for the structure of a four-manifold read in a tubular chart of an embedded
@@ -1316,11 +1286,12 @@ theorem exists_eventually_abs_integral_prodMap_smul_cutoffCurrent_add_extDeriv_w
   intro χ b α β ζ c A₁ A₂ C r hc hχc hχ₁ hχ hα hb hζ hζK hA₁ hA₂ hr hCr hδ hL1 hβ hgrad hDbar
   have ha₀ : a ≠ 0 := ha.ne'
   -- The pullback `δ_a^* J`, as a family of almost complex structures.
-  obtain ⟨J', hJ', hJJ'⟩ := exists_toContinuousLinearMap_eq_normalDilation J ha₀
+  have hJ' := AlmostComplexStructure.toContinuousLinearMap_normalDilation J ha₀
   have hA₁0 : 0 ≤ A₁ := (norm_nonneg _).trans (hA₁ 0)
   have hA₂0 : 0 ≤ A₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hA₂ 0)
-  have h := hcmp (J := J) (J' := J') (M := M₀) (M' := M₀') ha ha₁.le hJJ' hc hχc hχ₁ hχ hα hb hζ
-    hK hζK (by simpa only [hJ'] using contDiff_normalDilation (hJ.of_le one_le_two) a)
+  have h := hcmp (J := J) (J' := AlmostComplexStructure.normalDilation J ha₀) (M := M₀) (M' := M₀')
+    ha ha₁.le (AlmostComplexStructure.mk_fst_smul_snd_normalDilation_apply J ha₀) hc hχc hχ₁ hχ hα
+    hb hζ hK hζK (by simpa only [hJ'] using contDiff_normalDilation (hJ.of_le one_le_two) a)
     (le_max_right _ _) (le_max_right _ _)
     (fun x hx ↦ by simpa only [hJ', norm_iteratedFDeriv_zero] using
       (hMa x hx).trans (le_max_left _ _))
@@ -1385,28 +1356,13 @@ theorem tendsto_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_nhds_zero
   obtain ⟨C₀, -, hbd⟩ :=
     exists_eventually_abs_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_le (B := B) hJ
       hJ₀ e hK
-  -- Uniform bounds on `dζ` and its derivative.
-  have hcζ : HasCompactSupport ζ := hK.of_isClosed_subset (isClosed_tsupport ζ) hζK
-  have hη : ContDiff ℝ 1 (extDeriv ζ) := contDiff_extDeriv hζ (by norm_num)
-  obtain ⟨A₁, hA₁⟩ := hη.continuous.bounded_above_of_compact_support hcζ.extDeriv
-  obtain ⟨A₂, hA₂⟩ := (hη.continuous_fderiv one_ne_zero).bounded_above_of_compact_support
-    (hcζ.extDeriv.fderiv (𝕜 := ℝ))
   set V := e.addHaar.real K
-  -- The bound of the previous theorem tends to zero as `a_i² r_i → ∞`.
-  have hg : Tendsto (fun i ↦ C₀ * ((A₁ + A₂) / c * (2 * C + V) / (a i ^ 2 * r i) + A₁ / √c * √V *
-      (C * (√(2 * C * (C + V)) + 1)) / √(a i ^ 2 * r i))) l (𝓝 0) := by
-    simpa using ((tendsto_const_nhds.div_atTop har).add
-      (tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp har))).const_mul C₀
-  refine squeeze_zero_norm' ?_ hg
-  filter_upwards [ha.eventually hbd, ha.eventually self_mem_nhdsWithin, hα, hb, hδ, hL1, hβ, hgrad,
-    hDbar, har.eventually_gt_atTop 0, har.eventually_ge_atTop (2 * C),
-    ha.eventually (Ioo_mem_nhdsGT one_pos)] with i hbdi (hai : 0 < a i) hαi hbi hδi hL1i hβi
-    hgradi hDbari hpos h2C hai₁
-  -- Since `0 < a_i < 1`, `r_i ≥ a_i² r_i`, so `r_i > 0` and `2 C ≤ r_i`.
-  have hri : 0 < r i := pos_of_mul_pos_right hpos (sq_nonneg _)
-  have hCri : 2 * C ≤ r i :=
-    h2C.trans (mul_le_of_le_one_left hri.le (pow_le_one₀ hai.le hai₁.2.le))
-  rw [Real.norm_eq_abs, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hai.le]
+  refine tendsto_nhds_zero_of_forall_eventually_abs_le (C := C) (C₀ := C₀) hζ hK hζK
+    ((ha.eventually (Ioo_mem_nhdsGT one_pos)).mono fun _ h ↦ ⟨h.1, h.2.le⟩) har
+    fun A₁ A₂ hA₁ hA₂ ↦
+      ⟨(A₁ + A₂) / c * (2 * C + V), A₁ / √c * √V * (C * (√(2 * C * (C + V)) + 1)), ?_⟩
+  filter_upwards [ha.eventually hbd, hα, hb, hδ, hL1, hβ, hgrad, hDbar] with i hbdi hαi hbi hδi
+    hL1i hβi hgradi hDbari hri hCri
   exact hbdi hc hχc hχ₁ hχ hαi hbi hζ hζK hA₁ hA₂ hri hCri hδi hL1i hβi hgradi hDbari
 
 /-- **The dilated currents of a curved tube have the same limits.** Under the hypotheses of
