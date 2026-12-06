@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Pullback
+public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FreeLoop
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.NonTorsionKernel
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Basic
 public import TauCeti.Topology.MappingSpace.Sphere.Moore.Replacement
@@ -53,6 +54,10 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
   The space `Q` is aspherical exactly when `i_{Q*}` is injective over `ℤ` in every degree
   (`isAspherical_iff_forall_injective_homologyMap_directMap_constContractibleLoop` in the namespace
   `TauCeti.BrownModel`), and for aspherical `Q` it is injective over every ring.
+* For an aspherical `Q`, such as a torus `ι → S¹` (`Circle.isAspherical_pi`), `i_Q` is a weak
+  homotopy equivalence, so `i_{Q*}` is an isomorphism for every DG local system on `𝓛₀Q`, not only
+  for `𝓕` (`TauCeti.BrownModel.quasiIso_directMap_constContractibleLoop`): no choice of DG
+  coefficients makes its kernel nonzero.
 
 ## Main definitions
 
@@ -78,6 +83,8 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
   mod-two kernel of `i_{Q*}` is nonzero.
 * `isAspherical_iff_forall_injective_homologyMap_directMap_constContractibleLoop` in the namespace
   `TauCeti.BrownModel`: `Q` is aspherical exactly when `i_{Q*}` is injective.
+* `TauCeti.BrownModel.quasiIso_directMap_constContractibleLoop`: for aspherical `Q`, `i_{Q*}` is an
+  isomorphism with coefficients in every DG local system.
 
 ## References
 
@@ -95,6 +102,8 @@ namespace TauCeti
 
 open AlgebraicTopology CategoryTheory HomologicalComplex Limits MooreReplacement
 open scoped Topology Topology.Homotopy
+
+universe uM
 
 variable (Q : Type) [TopologicalSpace Q] (x : Q)
 
@@ -558,6 +567,39 @@ theorem exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two
     (LinearEquiv.map_ne_zero_iff _).2 hw0⟩
   rwa [homologyMap_directMap_constContractibleLoop_eq_zero_iff Q x M N ν hk_mem hk,
     ← Iso.toLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+omit [PathConnectedSpace Q] in
+/-- **For an aspherical space the direct map of the constant loops is an isomorphism, for every DG
+local system.** Let `Q` be aspherical, `x` a point of `Q`, `M` and `N` Brown models at `x` and at
+the constant loop `⋆` in `𝓛₀Q`, and `ν` a continuation cocycle lifting the constant loops
+`i_Q : Q → 𝓛₀Q` up to a homotopy `k`, as given by
+`TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`. Then `i_Q` is a weak homotopy
+equivalence, and the direct map `i_{Q*} : H(Q; i_Q^* 𝓕) → H(𝓛₀Q; 𝓕)` is an isomorphism for every
+DG local system `𝓕` on `(𝓛₀Q, ⋆)`. For the DG local system `C_*(Ω𝓛₀Q)` of the inclusion of `⋆`,
+whose `i_{Q*}` is the map `H_*(Ω²Q) → H_*(pt)`
+(`TauCeti.BrownModel.homologyMap_directMap_constContractibleLoop`), this reflects that `Ω²Q` is
+weakly contractible. -/
+theorem quasiIso_directMap_constContractibleLoop (hQ : IsAspherical Q x)
+    (ν : RowFiniteContinuationCocycle
+      (M.cocycle.map (loopChainMap R constContractibleLoop rfl)) N.cocycle)
+    {k : P → cubicalChainModule (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) H R}
+    (hk_mem : ∀ y, k y ∈ cubicalChainModuleGrading
+      (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) H R (-ind y - 1))
+    (hk : ∀ y, cubicalChainModuleDifferential
+        (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) H R (k y) +
+        rowFiniteSignedMap (R := R)
+          (A := loopChainAlgebra (contractibleLoops Q) (constContractibleLoop x) R)
+          (𝒜 := cubicalChainGrading
+            (MooreLoopSpace (contractibleLoops Q) (constContractibleLoop x)) R) k
+          ((M.cocycle.map (loopChainMap R constContractibleLoop rfl)).m y) =
+      cubicalChainModuleLinearMap R (MoorePathFrom.map constContractibleLoop rfl)
+          (M.comparison y) -
+        Finsupp.linearCombination
+          (loopChainAlgebra (contractibleLoops Q) (constContractibleLoop x) R) N.comparison (ν.ν y))
+    (𝓕 : DGLocalSystem.{uM} (contractibleLoops Q) (constContractibleLoop x) R) :
+    QuasiIso (ν.directMap 𝓕) :=
+  M.quasiIso_directMap N
+    (hQ.isWeakHomotopyEquivalence_constContractibleLoop.mooreLoopSpaceMap rfl) ν hk_mem hk 𝓕
 
 end BrownModel
 
