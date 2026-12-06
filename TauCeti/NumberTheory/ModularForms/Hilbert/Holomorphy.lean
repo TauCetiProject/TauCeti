@@ -114,24 +114,16 @@ theorem IsHolomorphic.const_smul {f : UpperHalfSpace F → ℂ} (hf : IsHolomorp
 /-- A finite sum of holomorphic functions is holomorphic. -/
 theorem isHolomorphic_sum {ι : Type*} (s : Finset ι) {f : ι → UpperHalfSpace F → ℂ}
     (hf : ∀ i ∈ s, IsHolomorphic (f i)) : IsHolomorphic (∑ i ∈ s, f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa only [Finset.sum_empty] using isHolomorphic_zero (F := F)
-  | @insert i s hi hs =>
-    rw [Finset.sum_insert hi]
-    exact (hf i (Finset.mem_insert_self i s)).add
-      (hs fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
+  let := Fintype.ofFinite (InfinitePlace F)
+  rw [isHolomorphic_iff_mdifferentiable]
+  exact MDifferentiable.sum fun i hi ↦ isHolomorphic_iff_mdifferentiable.mp (hf i hi)
 
 /-- A finite product of holomorphic functions is holomorphic. -/
 theorem isHolomorphic_prod {ι : Type*} (s : Finset ι) {f : ι → UpperHalfSpace F → ℂ}
     (hf : ∀ i ∈ s, IsHolomorphic (f i)) : IsHolomorphic (∏ i ∈ s, f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa only [Finset.prod_empty] using isHolomorphic_one (F := F)
-  | @insert i s hi hs =>
-    rw [Finset.prod_insert hi]
-    exact (hf i (Finset.mem_insert_self i s)).mul
-      (hs fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
+  let := Fintype.ofFinite (InfinitePlace F)
+  rw [isHolomorphic_iff_mdifferentiable]
+  exact MDifferentiable.prod fun i hi ↦ isHolomorphic_iff_mdifferentiable.mp (hf i hi)
 
 variable [IsTotallyReal F]
 
