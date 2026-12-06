@@ -21,9 +21,9 @@ the smooth structures to be dense in the `Cⁿ` ones. This file proves it for th
 by `σ`: every `Cⁿ` almost complex structure tamed by `σ` is a limit, in the `Cⁿ` topology
 `TauCeti.ContMDiffAlmostComplexStructure.frameTopology` of any covering frame system of `End(TM)`,
 of smooth almost complex structures tamed by `σ` (`TauCeti.ContMDiffAlmostComplexStructure.`
-`mem_closure_setOf_exists_toContMDiff_eq_and_tames`). Equivalently, the smooth tame structures are
-dense in the space of `Cⁿ` tame structures
-(`TauCeti.ContMDiffAlmostComplexStructure.dense_setOf_exists_toContMDiff_eq`).
+`mem_closure_setOf_exists_toContMDiff_eq_and_tames_frameTopology`). Equivalently, the smooth tame
+structures are dense in the space of `Cⁿ` tame structures
+(`TauCeti.ContMDiffAlmostComplexStructure.dense_setOf_exists_toContMDiff_eq_tames_frameTopology`).
 
 The proof reads the structures in a Cayley chart. Choose a smooth almost complex structure `J₀`
 compatible with `σ` (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_compatible`). A `Cⁿ` structure
@@ -40,7 +40,8 @@ compatible with `σ` (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_compatible`)
   parametrization is continuous
   (`TauCeti.ContMDiffAlmostComplexStructure.continuous_cayleyParam_frameTopology`). It takes
   values in the almost complex structures for every such `η'`, antilinear for `J₀` or not, and it
-  sends a smooth section to a smooth structure, since `J₀` is smooth.
+  sends a smooth section to a smooth structure, since `J₀` is smooth
+  (`TauCeti.ContMDiffAlmostComplexStructure.toContMDiff_toSmooth_cayleyParam`).
 * **Tameness is open.** On a compact manifold, the structures tamed by `σ` form an open set in the
   `Cⁿ` topology (`TauCeti.SmoothTwoForm.IsNondegenerate.isOpen_setOf_tames_frameTopology`).
 
@@ -49,11 +50,11 @@ tamed by `σ` once they are close enough to `J`.
 
 ## Main results
 
-* `TauCeti.ContMDiffAlmostComplexStructure.mem_closure_setOf_exists_toContMDiff_eq_and_tames`:
-  every `Cⁿ` almost complex structure tamed by `σ` is a limit of smooth almost complex structures
-  tamed by `σ`.
-* `TauCeti.ContMDiffAlmostComplexStructure.dense_setOf_exists_toContMDiff_eq`: the smooth
-  structures tamed by `σ` are dense in the space of `Cⁿ` structures tamed by `σ`.
+* `TauCeti.ContMDiffAlmostComplexStructure.`
+  `mem_closure_setOf_exists_toContMDiff_eq_and_tames_frameTopology`: every `Cⁿ` almost complex
+  structure tamed by `σ` is a limit of smooth almost complex structures tamed by `σ`.
+* `TauCeti.ContMDiffAlmostComplexStructure.dense_setOf_exists_toContMDiff_eq_tames_frameTopology`:
+  the smooth structures tamed by `σ` are dense in the space of `Cⁿ` structures tamed by `σ`.
 
 ## References
 
@@ -84,25 +85,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
   {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
 
-/-- The Cayley parametrization relative to a smooth structure `J₀`, viewed at regularity `n`, of a
-`Cⁿ` section `η` of `End(TM)` that is smooth is the smooth structure obtained by the Cayley
-parametrization at regularity `∞`. -/
-private theorem exists_toContMDiff_eq_cayleyParam (J₀ : SmoothAlmostComplexStructure I M)
-    {η : ContMDiffSection I (E →L[ℝ] E) n fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x}
-    (hη : ∀ x, IsUnit (1 + η x))
-    (hs : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ fun x ↦
-      TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x
-        (η x)) :
-    ∃ J : SmoothAlmostComplexStructure I M,
-      J.toContMDiff n = (J₀.toContMDiff n).cayleyParam η hη := by
-  let η' : ContMDiffSection I (E →L[ℝ] E) (⊤ : ℕ∞)
-      fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x := ⟨fun x ↦ η x, hs⟩
-  refine ⟨((J₀.toContMDiff ⊤).cayleyParam η' hη).toSmooth, ?_⟩
-  ext x v
-  simp only [SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply,
-    toSmooth_toEndomorphism, cayleyParam_toEndomorphism_apply]
-  rfl
-
 variable [I.Boundaryless] [T2Space M] [CompactSpace M]
 
 /-- **Smooth tame structures approximate every tame structure of finite regularity.** On a compact
@@ -110,8 +92,8 @@ manifold without boundary with finite-dimensional model, let `σ` be a nondegene
 two-form. Every `Cⁿ` almost complex structure tamed by `σ` lies in the closure, for the `Cⁿ`
 topology of a covering frame system of `End(TM)`, of the smooth almost complex structures tamed by
 `σ`. -/
-theorem mem_closure_setOf_exists_toContMDiff_eq_and_tames (hcover : ∀ x, ∃ i, x ∈ U i)
-    {J : ContMDiffAlmostComplexStructure I n M}
+theorem mem_closure_setOf_exists_toContMDiff_eq_and_tames_frameTopology
+    (hcover : ∀ x, ∃ i, x ∈ U i) {J : ContMDiffAlmostComplexStructure I n M}
     (hJ : ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)) :
     let _ := frameTopology (n := n) e U hU
     J ∈ closure {J' : ContMDiffAlmostComplexStructure I n M |
@@ -150,21 +132,20 @@ theorem mem_closure_setOf_exists_toContMDiff_eq_and_tames (hcover : ∀ x, ∃ i
   obtain ⟨s, ⟨t, htW, rfl⟩, hs⟩ :=
     (ContMDiffSection.dense_setOf_contMDiff (N := n) e U hU).inter_open_nonempty _ hA
       ⟨η, ⟨⟨η, hηO⟩, by simpa only [mem_preimage, hΦη] using hJW, rfl⟩⟩
-  obtain ⟨J'', hJ''⟩ := exists_toContMDiff_eq_cayleyParam J₀ t.property hs
-  exact ⟨Φ t, hWN htW |>.1, ⟨J'', hJ''⟩, (hWN htW).2⟩
+  exact ⟨Φ t, hWN htW |>.1, ⟨_, toContMDiff_toSmooth_cayleyParam t.property hs⟩, (hWN htW).2⟩
 
 /-- **Smooth tame structures are dense.** On a compact manifold without boundary with
 finite-dimensional model, let `σ` be a nondegenerate smooth two-form. In the space of `Cⁿ` almost
 complex structures tamed by `σ`, with the `Cⁿ` topology of a covering frame system of `End(TM)`,
 the smooth structures form a dense set. -/
-theorem dense_setOf_exists_toContMDiff_eq (hcover : ∀ x, ∃ i, x ∈ U i) :
+theorem dense_setOf_exists_toContMDiff_eq_tames_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i) :
     let _ := frameTopology (n := n) e U hU
     Dense {J : {J : ContMDiffAlmostComplexStructure I n M //
         ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)} |
       ∃ J' : SmoothAlmostComplexStructure I M, J'.toContMDiff n = J.val} := by
   intro _ J
   refine closure_subtype.mpr (closure_mono ?_
-    (mem_closure_setOf_exists_toContMDiff_eq_and_tames e U hU hσ hcover J.property))
+    (mem_closure_setOf_exists_toContMDiff_eq_and_tames_frameTopology e U hU hσ hcover J.property))
   rintro _ ⟨⟨J'', rfl⟩, hJ'⟩
   exact ⟨⟨J''.toContMDiff n, hJ'⟩, ⟨J'', rfl⟩, rfl⟩
 
