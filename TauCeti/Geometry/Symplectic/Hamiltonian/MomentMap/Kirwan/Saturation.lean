@@ -131,9 +131,7 @@ theorem exists_opens_forall_mem_crossSection_iff (hD : IsRootPlaneDecomposition 
     obtain ⟨H, hH, hne⟩ := hD.exists_mem_apply_ne_zero hB' hsep hα p.property
       (by simpa using hp0)
     exact hne congr($hp ⟨H, hH⟩)
-  let e : t ≃ₗ[ℝ] Dual ℝ t := LinearEquiv.ofBijective β
-    ⟨hβ, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      Subspace.dual_finrank_eq.symm).1 hβ⟩
+  let e : t ≃ₗ[ℝ] Dual ℝ t := β.linearEquivOfInjective hβ Subspace.dual_finrank_eq.symm
   -- The torus component `τ ν ∈ t` of a covector, with `(B (τ ν))|_t = ν|_t`.
   let τ : Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] t := e.symm.toLinearMap ∘ₗ t.dualRestrict
   have hτ (p : t) : τ (B p) = p := e.symm_apply_apply p
