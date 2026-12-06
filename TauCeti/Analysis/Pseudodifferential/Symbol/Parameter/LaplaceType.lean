@@ -688,7 +688,8 @@ private theorem coefficient_eq_rpow_smul_of_two_lt_norm
   have hne : t ^ (-2 - 2 * σ + 2) ≠ 0 := (Real.rpow_pos_of_pos ht _).ne'
   simpa [inv_smul_smul₀ hne] using (congrArg (fun A ↦ (t ^ (-2 - 2 * σ + 2))⁻¹ • A) h).symm
 
-/-- **Seeley's truncated parametrices give the negative power up to any order.** In the setting of
+/-- **The Balakrishnan integrals of Seeley's truncated parametrices are classical up to any
+order.** In the setting of
 `TauCeti.ParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion`, there is a
 classical symbol `c` of order `-2 σ`, with principal symbol `q(x, ξ) ^ (-σ) • id` at every nonzero
 frequency, such that for every `N` the Balakrishnan integral
@@ -713,7 +714,9 @@ theorem exists_classicalSymbol_forall_balakrishnanIntegral_expansionRightParamet
     exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion s v b hb hk hΛ hσ hm he hq hprin
   refine ⟨c, fun x ξ hξ ↦
     coefficient_eq_rpow_smul_of_two_lt_norm s v b hq hprin _ hprincipal hξ, fun N ↦ ?_⟩
-  -- `Bₙ` is the partial sum of the asymptotic sum `B` of the terms of the parametrix.
+  -- `Bₙ` is the partial sum of the asymptotic sum `B` of the terms of the parametrix. This is its
+  -- definition, but the body of `expansionRightParametrix` is not exposed outside its module, so
+  -- we compare coefficients instead.
   have hBN : expansionRightParametrix (cutoffExpansion s v b hb hk) he N =
       ∑ j ∈ Finset.range N, inclusion (sub_le_self (-2) (Nat.cast_nonneg j))
         (expansionRightInverseTerms (cutoffExpansion s v b hb hk) he j) :=

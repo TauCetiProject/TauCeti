@@ -518,10 +518,7 @@ theorem IsAsymptoticSum.exists_balakrishnanIntegral_sum_eq_sub {b : ParameterSym
   -- The partial sum is `b - r`, for the remainder `r` of order `m - N` of the asymptotic sum.
   have hbr : ∑ j ∈ Finset.range N, inclusion (sub_le_self m (Nat.cast_nonneg j)) (bs j) =
       b - inclusion (sub_le_self m (Nat.cast_nonneg N)) r :=
-    coefficient_injective (by
-      rw [coefficient_sum, coefficient_sub, coefficient_inclusion, ← hr, coefficient_inclusion,
-        sub_sub_cancel]
-      simp only [coefficient_inclusion])
+    coefficient_injective (by simp [coefficient_sum, ← hr])
   rw [hbr, balakrishnanIntegral_sub, balakrishnanIntegral_inclusion]
 
 /-- **The Balakrishnan integral of a quasi-homogeneous expansion is classical.** Let `b` be a
