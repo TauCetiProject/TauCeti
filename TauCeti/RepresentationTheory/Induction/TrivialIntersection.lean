@@ -114,8 +114,9 @@ theorem _root_.Subgroup.indClassFun_apply_coe {R : Type*} [Semiring R] (H : Subg
 
 /-- **Restriction undoes induction, for a class function on a trivial-intersection subgroup that
 vanishes at the identity.**  This is the bundled form of `Subgroup.indClassFun_apply_coe`. -/
-theorem _root_.Subgroup.comap_subtype_indClassFunction_eq_self (H : Subgroup G) [H.FiniteIndex]
-    (hH : IsTISubgroup H) (f : ClassFunction k H) (hf1 : f.val 1 = 0) :
+theorem _root_.Subgroup.comap_subtype_indClassFunction_eq_self {R : Type*} [Semiring R]
+    (H : Subgroup G) [H.FiniteIndex] (hH : IsTISubgroup H) (f : ClassFunction R H)
+    (hf1 : f.val 1 = 0) :
     ClassFunction.comap H.subtype (Subgroup.indClassFunction H f) = f := by
   refine Subtype.ext (funext fun x => ?_)
   simp only [ClassFunction.comap_apply, Subgroup.indClassFunction_apply, Subgroup.coe_subtype]
