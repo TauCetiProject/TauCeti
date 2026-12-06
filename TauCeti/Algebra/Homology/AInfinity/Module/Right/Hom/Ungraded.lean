@@ -633,8 +633,9 @@ private theorem stasheff_seg (f : UngradedAInfinityRightModuleHom Mm Mm') (b : �
       ∑ l ∈ range s, segOp f.map (Function.update b (i + l) (d (b (i + l)))) i s m +
       ∑ l ∈ range (s - 1), segOp f.map (seqContract b (i + l)) i (s - 1) m = 0 := by
   have h := f.stasheff s (seqBlock b i s) m
-  rwa [sum_comp_seg, sum_comp_seg, ungradedStasheffDiff_seqBlock, ungradedStasheffMul_seqBlock,
+  rw [sum_comp_seg, sum_comp_seg, ungradedStasheffDiff_seqBlock, ungradedStasheffMul_seqBlock,
     LinearMap.sum_apply, LinearMap.sum_apply] at h
+  simpa only [← segOp.eq_1] using h
 
 variable (g : UngradedAInfinityRightModuleHom Mm' Mm'') (f : UngradedAInfinityRightModuleHom Mm Mm')
 

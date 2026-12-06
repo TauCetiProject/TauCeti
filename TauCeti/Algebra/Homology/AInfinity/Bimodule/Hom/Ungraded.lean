@@ -418,8 +418,7 @@ private theorem stasheff_seqBlock (f : UngradedAInfinityBimoduleHom Mm Mm') (b :
   have h := f.stasheff s t (seqBlock b i s) (seqBlock a k t) m
   rw [ungradedBimoduleComp_seqBlock, ungradedBimoduleComp_seqBlock, ungradedStasheffDiff_seqBlock,
     ungradedStasheffMul_seqBlock, ungradedStasheffDiff_seqBlock, ungradedStasheffMul_seqBlock] at h
-  simp only [LinearMap.sum_apply, ungradedBimoduleLeftFamily_apply] at h
-  exact h
+  simpa only [LinearMap.sum_apply, ungradedBimoduleLeftFamily_apply, ← blockOp.eq_1] using h
 
 /-- The components of a composite: `(g ∘ f)_{i,1,j}` is the sum over the splits of the left inputs
 after the `p`-th and of the right inputs after the `q`-th of
