@@ -26,6 +26,36 @@ public section
 open CategoryTheory MonoidalCategory Simplicial AugmentedSimplexCategory
 open scoped CategoryTheory.Prod
 
+namespace SimplexCategory.Hom
+
+/-- Whiskering an included simplex map by the empty left ordinal leaves it unchanged. -/
+@[simp]
+theorem star_whiskerLeft_inclusion_map {X Y : SimplexCategory} (f : X ⟶ Y) :
+    (.star : AugmentedSimplexCategory) ◁ inclusion.map f = inclusion.map f := rfl
+
+/-- Whiskering an included simplex map by the empty right ordinal leaves it unchanged. -/
+@[simp]
+theorem inclusion_map_whiskerRight_star {X Y : SimplexCategory} (f : X ⟶ Y) :
+    inclusion.map f ▷ (.star : AugmentedSimplexCategory) = inclusion.map f := rfl
+
+end SimplexCategory.Hom
+
+namespace SimplexCategory
+
+/-- Left whiskering an included simplex map is ordinal sum with an identity map. -/
+@[simp]
+theorem of_whiskerLeft_inclusion_map (A : SimplexCategory) {X Y : SimplexCategory}
+    (f : X ⟶ Y) :
+    WithInitial.of A ◁ inclusion.map f = inclusion.map (tensorHomOf (𝟙 A) f) := rfl
+
+/-- Right whiskering an included simplex map is ordinal sum with an identity map. -/
+@[simp]
+theorem inclusion_map_whiskerRight_of (A : SimplexCategory) {X Y : SimplexCategory}
+    (f : X ⟶ Y) :
+    inclusion.map f ▷ WithInitial.of A = inclusion.map (tensorHomOf f (𝟙 A)) := rfl
+
+end SimplexCategory
+
 namespace AugmentedSimplexCategory
 
 /-- On the first vertex block, ordinal sum applies the first map. -/
