@@ -22,7 +22,7 @@ coordinate, together with the unchanged remaining coordinates. They again define
 to affine space.
 
 The square with the original map to affine space is cartesian whenever the original map is flat.
-Its lower horizontal morphism is the spectrum of the polynomial substitution
+Its right vertical morphism is the spectrum of the polynomial substitution
 `TauCeti.coordinateBlowupSubst`.
 
 ## References
