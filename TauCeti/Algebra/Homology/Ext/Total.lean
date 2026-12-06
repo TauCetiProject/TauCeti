@@ -114,8 +114,7 @@ lemma mk₀_comp_mk₀ (f : X ⟶ Y) (g : Y ⟶ Z) : comp (mk₀ f) (mk₀ g) = 
 /-- `TotalExt.mk₀` respects `ℕ`-scalar multiplication. -/
 @[simp]
 lemma mk₀_nsmul (n : ℕ) (f : X ⟶ Y) : mk₀.{w} (n • f) = n • mk₀.{w} f := by
-  rw [mk₀, show Ext.mk₀.{w} (n • f) = n • Ext.mk₀.{w} f from
-    map_nsmul (Ext.addEquiv₀ (X := X) (Y := Y)).symm n f, map_nsmul]
+  rw [mk₀, Ext.mk₀_nsmul, map_nsmul]
 
 /-- The class of the identity is a right unit for the product. -/
 @[simp]
