@@ -79,6 +79,9 @@ object stabilizes after finitely many pages to the corresponding graded piece of
   `HomologicalComplex₂.isZero_rowFiltrationSpectralObject_H_bot`,
   `HomologicalComplex₂.isIso_rowFiltration_abutmentFiltrationι`: convergence to the homology of the
   total complex.
+* `HomologicalComplex₂.isIso_rowFiltrationSpectralSequencePageXToEInfty_of_isZero`,
+  `HomologicalComplex₂.isIso_rowFiltration_abutmentFiltrationι_of_isZero`: degeneration when a
+  page vanishes in the rows `≥ s`.
 
 ## References
 
@@ -862,6 +865,53 @@ lemma isIso_rowFiltration_abutmentFiltrationι (b n : ℤ) (h : -b < n) :
   Abelian.SpectralObject.isIso_abutmentFiltrationι _
     (CochainComplex.isZero_spectralObject_H_top _ _ b n
       (K.isZero_homology_cokernel_rowFiltration_arrow b n h))
+
+/-- A page `r₁ ≥ r` from which the object at `pq` of the spectral sequence of the row filtration
+is its limit object (`HomologicalComplex₂.rowFiltrationSpectralSequencePageXIsoEInfty`). -/
+private lemma exists_rowFiltration_stable_page (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) :
+    ∃ r₁ : ℤ, r ≤ r₁ ∧ pq.2 + 2 ≤ r₁ ∧ 2 < pq.1 + 2 * pq.2 + r₁ :=
+  ⟨r + 1 + pq.1.natAbs + 2 * pq.2.natAbs, by omega, by omega, by omega⟩
+
+/-- An object of the page `r ≥ 2` of the spectral sequence of the row filtration which vanishes
+has vanishing limit object: the limit object is a subquotient of it. -/
+lemma isZero_rowFiltrationSpectralObject_EInfty_of_isZero (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (h : IsZero ((K.rowFiltrationSpectralSequence.page r).X pq)) :
+    IsZero (K.rowFiltrationSpectralObject.EInfty pq.2 (pq.1 + pq.2)) := by
+  obtain ⟨r₁, h₁, h₂, h₃⟩ := exists_rowFiltration_stable_page r hr pq
+  exact (K.rowFiltrationSpectralSequence.isZero_page_X_of_le hr h r₁ h₁).of_iso
+    (K.rowFiltrationSpectralSequencePageXIsoEInfty r₁ (by omega) pq _ rfl h₂ h₃).symm
+
+/-- **Degeneration in the rows `< s`.** If the page `r ≥ s + 1` of the spectral sequence of the
+row filtration vanishes in the rows `≥ s`, then no differential from the page `r` on reaches or
+leaves the rows `0 ≤ q < s`, so their objects on the page `r` are the limit objects: the map
+`spectralSequencePageXToEInfty` from the page `r` is an isomorphism. -/
+lemma isIso_rowFiltrationSpectralSequencePageXToEInfty_of_isZero (r s : ℤ) (hr : s + 1 ≤ r)
+    (pq : ℤ × ℤ) (n : ℤ) (hn : n = pq.1 + pq.2) (hpq₀ : 0 ≤ pq.2) (hpq₁ : pq.2 < s)
+    (h : ∀ pq' : ℤ × ℤ, s ≤ pq'.2 → IsZero ((K.rowFiltrationSpectralSequence.page r).X pq')) :
+    IsIso (K.rowFiltrationSpectralObject.spectralSequencePageXToEInfty r (by omega) pq n hn
+      (K.isZero_rowFiltrationSpectralObject_H_bot _ _ (by omega))) := by
+  obtain ⟨r₁, h₁, -, h₃⟩ := exists_rowFiltration_stable_page r (by omega) pq
+  exact K.rowFiltrationSpectralObject.isIso_spectralSequencePageXToEInfty_of_isZero
+    r₁ pq n hn r (by omega) h₁
+    (fun r' _ _ ↦ K.isZero_rowFiltrationSpectralObject_H_bot _ _ (by omega))
+    (CochainComplex.isZero_spectralObject_H_top _ _ _ _
+      (K.isZero_homology_cokernel_rowFiltration_arrow _ _ (by omega)))
+    (fun r' hr' _ ↦ ⟨h _ (by dsimp; omega),
+      K.isZero_rowFiltrationSpectralSequence_page_X r (by omega) _ _ (Or.inl (by omega))⟩)
+
+/-- If the page `r ≥ 2` of the spectral sequence of the row filtration vanishes in the rows `≥ s`,
+then the piece `F_s H^n` of the filtration of the abutment coming from the rows `< s` is
+everything. -/
+lemma isIso_rowFiltration_abutmentFiltrationι_of_isZero (r : ℤ) (hr : 2 ≤ r) (s n : ℤ)
+    (h : ∀ pq' : ℤ × ℤ, s ≤ pq'.2 → IsZero ((K.rowFiltrationSpectralSequence.page r).X pq')) :
+    IsIso (K.rowFiltrationSpectralObject.abutmentFiltrationι s n) :=
+  K.rowFiltrationSpectralObject.isIso_abutmentFiltrationι_of_isZero_EInfty
+    (b := s.natAbs + n.natAbs + 1) (by omega)
+    (K.isIso_rowFiltration_abutmentFiltrationι _ _ (by omega))
+    (fun s' h₁ _ ↦ by
+      simpa using
+        K.isZero_rowFiltrationSpectralObject_EInfty_of_isZero r hr (n - s', s')
+          (h _ (by simpa using h₁)))
 
 end Abelian
 
