@@ -53,13 +53,6 @@ private lemma hobj_f (p : minus ⟶ minus) :
   have h := congrArg WideSubcategory.obj (botOrdinal_obj_comp_negative f p)
   simpa [botOrdinal_obj_f] using h
 
-private lemma dualCell_whisker_heq {a b c d : WalkingAdjunction}
-    (l : a ⟶ b) {p q : b ⟶ c} (α : p ⟶ q) (r : c ⟶ d) :
-    HEq (dualCell ((l ◁ α) ▷ r)) ((swapPath l ◁ dualCell α) ▷ swapPath r) := by
-  rw [dualCell_whiskerRight, dualCell_whiskerLeft, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  exact (Bicategory.postcomp _ (swapPath r)).map_heq (swapPath_comp l q) (swapPath_comp l p)
-    (by simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]; rfl)
-
 private lemma unit_whiskerRight_of_heq (a : ℕ) :
     HEq (plusOrdinal.map unit ▷ (.of ⦋a⦌))
       (inclusion.map (SimplexCategory.δ (0 : Fin (a + 2)))) := by
@@ -291,7 +284,8 @@ private lemma whiskerLeft_f_unit_dual_heq (l : minus ⟶ plus) (r : plus ⟶ min
       omega
     exact WalkingAdjunctionQuiver.length_injective _ _ hlen
   have hd := plusOrdinal.map_heq hs ht
-    ((dualCell_whisker_heq l unit r).trans (by rw [dualCell_unit]; exact hreassoc))
+    ((dualCell_whiskerLeft_whiskerRight_heq l unit r).trans
+      (by rw [dualCell_unit]; exact hreassoc))
   exact hd.trans (plusOrdinal_map_whisker_counit_heq (l.length / 2) (r.length / 2))
 
 private lemma whiskerLeft_f_unit_RHS_heq (l : minus ⟶ plus) (r : plus ⟶ minus) :
@@ -454,7 +448,8 @@ private lemma whiskerLeft_f_counit_dual_heq (l r : minus ⟶ minus)
       omega
     exact WalkingAdjunctionQuiver.length_injective _ _ hlen
   have hd := plusOrdinal.map_heq hs ht
-    ((dualCell_whisker_heq l counit r).trans (by rw [dualCell_counit, hswl, hswr]; rfl))
+    ((dualCell_whiskerLeft_whiskerRight_heq l counit r).trans
+      (by rw [dualCell_counit, hswl, hswr]; rfl))
   exact hd.trans (plusOrdinal_map_whisker_unit_heq (l.length / 2) (r.length / 2) hpos)
 
 private lemma whiskerLeft_f_counit_RHS_heq (l r : minus ⟶ minus)
