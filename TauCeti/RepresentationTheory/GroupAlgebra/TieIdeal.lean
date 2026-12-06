@@ -56,6 +56,8 @@ the augmentation ideal.
 * `TauCeti.tieIdeal_le_iff`: the universal property of the tie ideal, with its four introduction
   rules `TauCeti.iInf_ker_le_tieIdeal`, `TauCeti.smul_mem_tieIdeal`, `TauCeti.tie_mem_tieIdeal`
   and `TauCeti.mul_mem_tieIdeal`, and `TauCeti.mem_tieIdeal_of_forall_eq_zero`.
+* `TauCeti.linearCombination_mem_tieIdeal`: the scalar relations among the `u_x(g) - 1` give
+  elements of the tie ideal.
 * `TauCeti.mem_tieIdeal_iff`: an element lies in the tie ideal for `ρ₀` exactly when it differs
   by some `r ρ₀`, `r ∈ I`, from an element of the tie ideal for `0`.
 * `TauCeti.smul_mem_tiedRows_tieIdeal`, `TauCeti.sub_X_smul_mem_tiedRows_tieIdeal`: `p` times any
@@ -225,6 +227,26 @@ theorem sub_X_smul_mem_tiedRows_tieIdeal {k : K}
   simpa [smul_assoc] using h
 
 end TieIdeal
+
+section ScalarRelation
+
+variable {O G J K Y A : Type*} [CommRing O] [Monoid G] [Ring A] [Algebra (MvPolynomial J O) A]
+  [Module O A] [IsScalarTower O (MvPolynomial J O) A]
+  {u : Y → (MvPolynomial J O)[G] →ₐ[MvPolynomial J O] A} {p : O} {κ : K → J} {τ φ : K → G}
+  {ε : J → Polynomial O} {ρ₀ : (MvPolynomial J O)[G]}
+
+/-- A scalar relation `∑_g θ_g (u x g - 1) = 0`, holding for every `x`, puts `∑_g θ_g (g - 1)` in
+the tie ideal. -/
+theorem linearCombination_mem_tieIdeal {θ : G →₀ O}
+    (hθ : Finsupp.linearCombination O
+      (fun g x ↦ u x (single g (1 : MvPolynomial J O)) - 1 : G → Y → A) θ = 0) :
+    Finsupp.linearCombination O (fun g ↦ single g (1 : MvPolynomial J O) - 1) θ ∈
+      tieIdeal u p κ τ φ ε ρ₀ :=
+  mem_tieIdeal_of_forall_eq_zero fun x ↦ by
+    simpa [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, AlgHom.map_smul_of_tower]
+      using congrFun hθ x
+
+end ScalarRelation
 
 /-! ### The tied normalizer -/
 
