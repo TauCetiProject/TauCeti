@@ -60,56 +60,27 @@ The sign-normalized charts and their Hamiltonians are developed in
   longitudinal coordinate is at most `R` lies in `S_R`.
 * `TauCeti.Floer.setIntegral_thricePuncturedSphereReal_eq_setIntegral_truncation`: the integral over
   `S` of a function vanishing beyond `R` on every end is its integral over `S_R`.
-* `TauCeti.Floer.contDiffAt_uncurry_pairOfPantsPerturbation`,
-  `TauCeti.Floer.contDiffOn_uncurry_pairOfPantsPerturbation`,
-  `TauCeti.Floer.differentiableAt_pairOfPantsPerturbation_target`: in real coordinates, the
-  components of the perturbation are `Cⁿ` on `S × V` for `Cⁿ` Hamiltonians, and in particular
-  differentiable in the target point for `C¹` Hamiltonians.
-* `TauCeti.Floer.contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt`: a datum
-  which is `C¹` on `S × M` has `C¹` components in the real coordinates of `S`.
-* `TauCeti.Floer.contMDiffAt_uncurry_pairOfPantsPerturbation`: in real coordinates, the components
-  of the perturbation are `Cⁿ` on `S × M` for `Cⁿ` Hamiltonians on a manifold.
-* `TauCeti.Floer.differentiableAt_pairOfPantsPerturbation_domain`,
-  `TauCeti.Floer.mdifferentiableAt_pairOfPantsPerturbation_target`: for `C¹` Hamiltonians on a
-  manifold, the components of the perturbation are differentiable at points of `S` in the domain
-  and in the target point separately.
-* `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal`, `TauCeti.Floer.re_endCoord_endChart`:
-  the end chart sends the part `±s ≥ 0` of the end into `S` and preserves the longitudinal
-  coordinate.
-* `TauCeti.Floer.injOn_endChart`, `TauCeti.Floer.det_fderiv_endChart_nonneg`,
-  `TauCeti.Floer.det_fderiv_endChart_pos`: the end chart is injective on the strip, preserves
-  orientation and is a local diffeomorphism.
-* `TauCeti.Floer.det_fderiv_endChart`: the Jacobian of the end chart `φ_q` is
-  `4π² |φ_q - c_q|²`, for the center `c_q` of the end.
-* `TauCeti.Floer.pairwise_disjoint_image_endChart`: the images of the three strips are disjoint.
-* `TauCeti.Floer.mem_image_endChart`: they contain every point of `S` with signed longitudinal
-  coordinate greater than `1/2` on some end.
-* `TauCeti.Floer.injOn_endChart_univ_prod_Ico`: the end chart is injective on every band of
-  angular width one.
-* `TauCeti.Floer.image_endChart_prod_Ico`: the image of `P × [0, 1)` under the end chart is the
-  set of points of `S` whose longitudinal coordinate lies in `P`, for any set `P` of positive
-  signed longitudinal coordinates.
-* `TauCeti.Floer.equivRealProdCLM_symm_endChart_ne_endCenter`,
-  `TauCeti.Floer.equivRealProdCLM_symm_endChart_zero_ne_zero`,
-  `TauCeti.Floer.endChart_re_endCoord_fract_im_endCoord`: the end chart avoids the center of the
-  end, and every other point is its image at the point `(s, t)` with `t ∈ [0, 1)` given by the end
-  coordinate.
-* `TauCeti.Floer.image_endChart_prod_Icc_zero_one`,
-  `TauCeti.Floer.exists_subset_image_endChart_Icc_prod_Ico`: closing a band `P × [0, 1)` does not
-  change its image, and a compact set avoiding the center of the end lies in the image of a finite
-  band `[-N, N] × [0, 1)`.
-* `TauCeti.Floer.preimage_truncation_inter_eq_image_endChart`: the part `±s > c` of the end `q`
-  in the truncation `S_R` is the image under the end chart of `c < ±s ≤ R`, `t ∈ [0, 1)`.
-* `TauCeti.Floer.perturbationPullback_endChart_eq_cylindricalEndLift`: the pullback of a
-  perturbation along the end chart is the perturbation evaluated on the image of a tangent vector
-  under the end lift.
-* `TauCeti.Floer.perturbationPullback_endChart`: the pullback of the pair-of-pants perturbation
-  along the end chart is its component in the end coordinates.
-* `TauCeti.Floer.isComplexLinearMap_fderiv_endChart`: the end chart is holomorphic.
-* `TauCeti.Floer.perturbationPullback_endChart_stdComplexLineImag_of_le`,
-  `TauCeti.Floer.perturbationPullback_endChart_stdComplexLineReal_of_le`: where a perturbation is
-  `H_q(t) dt` on the end `q`, its pullback along the end chart sends `∂_t` to `H_q(t)` and `∂_s`
-  to `0`.
+* `TauCeti.Floer.contDiffOn_uncurry_pairOfPantsPerturbation` and
+  `TauCeti.Floer.contMDiffAt_uncurry_pairOfPantsPerturbation`: in real coordinates the
+  perturbation has the regularity of the end Hamiltonians on vector-space and manifold targets.
+* `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal`, `TauCeti.Floer.re_endCoord_endChart`,
+  and `TauCeti.Floer.fst_positiveEndCoord_endChart_nonpos_of_ne`: the closed end maps into `S`,
+  preserves its longitudinal coordinate, and has nonpositive height in each other end.
+* `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter` and
+  `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_le`: the circle at height zero has
+  radius `‖p.endScale‖` about its end center and lies in the closed disc of radius two about zero.
+* `TauCeti.Floer.injOn_endChart_univ_prod_Ico` and `TauCeti.Floer.det_fderiv_endChart`: the chart
+  is injective on bands of angular width one and has Jacobian `4π² |φ_q - c_q|²`.
+* `TauCeti.Floer.pairwise_disjoint_image_endChart` and `TauCeti.Floer.mem_image_endChart`:
+  the three strip images are disjoint and cover the part of `S` beyond signed height `1/2`.
+* `TauCeti.Floer.preimage_truncation_inter_eq_image_endChart` identifies the part of the end
+  between heights `c` and `R` with the image of the corresponding cylindrical band.
+* `TauCeti.Floer.perturbationPullback_endChart`: the standard perturbation pulls back to
+  `TauCeti.Floer.pairOfPantsEndComponent`. Where the datum is `H_q(t) dt`, its pullback sends
+  the longitudinal direction to zero
+  (`TauCeti.Floer.perturbationPullback_endChart_stdComplexLineReal_of_le`)
+  and the angular direction to `H_q(t)` for periodic `H_q`
+  (`TauCeti.Floer.perturbationPullback_endChart_stdComplexLineImag_of_le`).
 * `TauCeti.Floer.contDiffAt_comp_positiveEndCoord`: a `Cⁿ` function on the cylinder of period one
   in `t`, read in the positive end coordinates, is `Cⁿ` away from the center of the end.
 * `TauCeti.Floer.contDiffAt_fst_positiveEndCoord`,
@@ -128,8 +99,10 @@ The sign-normalized charts and their Hamiltonians are developed in
 
 public section
 
-open Set Real Function MeasureTheory Manifold TauCeti.ThricePuncturedSphere
+open Set Real Filter Function MeasureTheory Manifold TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
+
+open scoped Topology
 
 namespace TauCeti
 
@@ -545,6 +518,23 @@ theorem equivRealProdCLM_symm_endChart (q : Puncture) (z : ℝ × ℝ) :
       q.cylindricalEndLift (Complex.equivRealProdCLM.symm z) := by
   rw [endChart_apply, ContinuousLinearEquiv.symm_apply_apply]
 
+/-- The circle at height `0` of the end `p` is the circle of radius `‖p.endScale‖` about its
+center. -/
+theorem norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter (p : Puncture) (t : ℝ) :
+    ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ = ‖p.endScale‖ := by
+  rw [endChart_mk, ContinuousLinearEquiv.symm_apply_apply, norm_cylindricalEndLift_sub_endCenter]
+  simp [endRadius_def]
+
+/-- The circles at height `0` of the three ends lie in the disc `‖w‖ ≤ 2`. -/
+theorem norm_equivRealProdCLM_symm_endChart_zero_le (p : Puncture) (t : ℝ) :
+    ‖Complex.equivRealProdCLM.symm (endChart p (0, t))‖ ≤ 2 := by
+  calc ‖Complex.equivRealProdCLM.symm (endChart p (0, t))‖
+      ≤ ‖p.endCenter‖ + ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ :=
+        norm_le_norm_add_norm_sub' _ _
+    _ = ‖p.endCenter‖ + ‖p.endScale‖ := by
+        rw [norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter]
+    _ ≤ 2 := by cases p <;> norm_num
+
 /-- The end chart of `q` avoids the center of the end. -/
 theorem equivRealProdCLM_symm_endChart_ne_endCenter (q : Puncture) (z : ℝ × ℝ) :
     Complex.equivRealProdCLM.symm (endChart q z) ≠ q.endCenter :=
@@ -631,6 +621,25 @@ theorem contDiff_endChart (q : Puncture) (n : WithTop ℕ∞) : ContDiff ℝ n (
   exact Complex.equivRealProdCLM.contDiff.comp
     (((q.contDiff_cylindricalEndLift n).restrict_scalars ℝ).comp
       Complex.equivRealProdCLM.symm.contDiff)
+
+/-- On the closed half-cylinder `±s ≥ 0` of an end `q`, the signed longitudinal coordinate of every
+other end `r ≠ q` is nonpositive. -/
+theorem fst_positiveEndCoord_endChart_nonpos_of_ne {q r : Puncture} (hr : r ≠ q)
+    {ζ : ℝ × ℝ} (hζ : 0 ≤ q.endSign * ζ.1) : (positiveEndCoord r (endChart q ζ)).1 ≤ 0 := by
+  have hcont : ContinuousAt (fun w ↦ (positiveEndCoord r (endChart q w)).1) ζ :=
+    (contDiffAt_fst_positiveEndCoord_of_mem r
+      (endChart_mem_thricePuncturedSphereReal hζ) (n := 0)).continuousAt.comp
+        (contDiff_endChart q 1).continuous.continuousAt
+  -- Approach the closed end through larger signed heights, where distinct ends are separated.
+  have hpath : Tendsto (fun s : ℝ ↦ (q.endSign * s, ζ.2)) (𝓝[>] (q.endSign * ζ.1)) (𝓝 ζ) := by
+    have hc : Continuous (fun s : ℝ ↦ (q.endSign * s, ζ.2)) :=
+      (continuous_const.mul continuous_id).prodMk continuous_const
+    simpa only [← mul_assoc, q.endSign_mul_self, one_mul] using
+      (hc.continuousAt (x := q.endSign * ζ.1)).tendsto.mono_left nhdsWithin_le_nhds
+  refine le_of_tendsto (hcont.tendsto.comp hpath) (eventually_nhdsWithin_of_forall fun s hs ↦ ?_)
+  apply fst_positiveEndCoord_nonpos_of_ne hr.symm
+  rw [fst_positiveEndCoord_endChart]
+  simpa only [← mul_assoc, q.endSign_mul_self, one_mul] using! hζ.trans_lt hs
 
 /-- **Perturbation data in end coordinates.** Let `K` be a perturbation one-form on `ℂ`, with
 `ds` and `dt` components `K(z)(1)` and `K(z)(i)` in the global coordinate `z = s + i t`. Its
