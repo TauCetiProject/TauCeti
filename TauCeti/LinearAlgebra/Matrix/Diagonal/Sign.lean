@@ -40,6 +40,30 @@ public section
 
 noncomputable section
 
+namespace Matrix
+
+/-- A matrix skew-adjoint for a diagonal sign form is skew-conjugate within each sign block
+and conjugate across opposite signs. -/
+theorem apply_eq_ite_of_conjTranspose_mul_diagonal_add_eq_zero
+    {n R : Type*} [Fintype n] [DecidableEq n] [NonAssocRing R] [Star R]
+    {ε : n → ℤˣ} (Z : Matrix n n R)
+    (hZ : Zᴴ * diagonal (fun i ↦ (ε i : R)) + diagonal (fun i ↦ (ε i : R)) * Z = 0)
+    (i j : n) : Z i j = if ε i = ε j then -star (Z j i) else star (Z j i) := by
+  have h : star (Z j i) * (ε j : R) + (ε i : R) * Z i j = 0 := by
+    simpa only [Matrix.add_apply, mul_diagonal, diagonal_mul, conjTranspose_apply,
+      Matrix.zero_apply] using congrArg (fun M : Matrix n n R ↦ M i j) hZ
+  rcases Int.units_eq_one_or (ε i) with hi | hi <;> rcases Int.units_eq_one_or (ε j) with hj | hj
+  · simpa [hi, hj, eq_neg_iff_add_eq_zero, add_comm] using h
+  · simpa [hi, hj, neg_add_eq_sub, sub_eq_zero] using h
+  · have h' : star (Z j i) = Z i j := by
+      simpa [hi, hj, ← sub_eq_add_neg, sub_eq_zero] using h
+    simpa [hi, hj] using h'.symm
+  · have h' : -star (Z j i) + -Z i j = 0 := by simpa [hi, hj] using h
+    rw [← neg_add, neg_eq_zero] at h'
+    simpa [hi, hj, eq_neg_iff_add_eq_zero, add_comm] using h'
+
+end Matrix
+
 open Matrix Fintype
 
 namespace TauCeti
