@@ -389,6 +389,20 @@ section KummerClass
 
 open CategoryTheory.Abelian
 
+/-- The `X₁` component of an `eqToHom` morphism of short complexes is `eqToHom`. -/
+@[simp]
+theorem _root_.CategoryTheory.ShortComplex.eqToHom_τ₁ {𝒜 : Type*} [Category* 𝒜]
+    [Limits.HasZeroMorphisms 𝒜] {S₁ S₂ : ShortComplex 𝒜} (h : S₁ = S₂) :
+    (eqToHom h).τ₁ = eqToHom (congrArg ShortComplex.X₁ h) := by
+  subst h; simp
+
+/-- The `X₃` component of an `eqToHom` morphism of short complexes is `eqToHom`. -/
+@[simp]
+theorem _root_.CategoryTheory.ShortComplex.eqToHom_τ₃ {𝒜 : Type*} [Category* 𝒜]
+    [Limits.HasZeroMorphisms 𝒜] {S₁ S₂ : ShortComplex 𝒜} (h : S₁ = S₂) :
+    (eqToHom h).τ₃ = eqToHom (congrArg ShortComplex.X₃ h) := by
+  subst h; simp
+
 /-- The Kummer extension class `k ∈ Ext¹(g ⋙ G_m, 𝕋)` of the Kummer short exact sequence
 `0 → 𝕋 → Hom(ℚ, G_m) → G_m → 0` for a functor `g : C ⥤ CommRingCat` taking values in absolutely
 integrally closed rings. -/
@@ -433,25 +447,19 @@ theorem mapExactFunctor_kummerClass_whiskeringLeft {C' : Type*} [Category* C']
     mapShortComplex_whiskeringLeft_tateShortComplex φ G
   have hnat := ((kummerShortComplex_shortExact g).map_of_exact W).extClass_naturality
     (kummerShortComplex_shortExact (φ ⋙ g)) (eqToHom hS)
-  have hτ₁ : ∀ {S₁ S₂ : ShortComplex (C' ⥤ AddCommGrpCat.{w})} (h : S₁ = S₂),
-      (eqToHom h).τ₁ = eqToHom (congrArg ShortComplex.X₁ h) := by rintro S _ rfl; simp
-  have hτ₃ : ∀ {S₁ S₂ : ShortComplex (C' ⥤ AddCommGrpCat.{w})} (h : S₁ = S₂),
-      (eqToHom h).τ₃ = eqToHom (congrArg ShortComplex.X₃ h) := by rintro S _ rfl; simp
   have h₁ : (Ext.mk₀ (eqToHom hS).τ₁).comp
       (Ext.mk₀ (eqToHom ((tateShortComplex_X₁ G').trans
         (tateFunctor_whiskerLeft φ G).symm))) (zero_add 0) =
       Ext.mk₀ (W.map (eqToHom (tateShortComplex_X₁ G))) := by
-    rw [Ext.mk₀_comp_mk₀, hτ₁ hS, eqToHom_trans, eqToHom_map]
+    rw [Ext.mk₀_comp_mk₀, ShortComplex.eqToHom_τ₁, eqToHom_trans, eqToHom_map]
   have h₃ : (Ext.mk₀ (W.map (eqToHom (tateShortComplex_X₃ G).symm))).comp
       (Ext.mk₀ (eqToHom hS).τ₃) (zero_add 0) =
       Ext.mk₀ (eqToHom (tateShortComplex_X₃ G').symm) := by
-    rw [Ext.mk₀_comp_mk₀, hτ₃ hS, eqToHom_map, eqToHom_trans]
-  rw [kummerClass_def, kummerClass_def, Ext.mapExactFunctor_comp,
-    Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
-    Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_extClass,
-    ← h₁, ← Ext.comp_assoc _ _ _ (add_zero 1) (zero_add 0) (add_zero 1), hnat,
-    Ext.comp_assoc _ _ _ (zero_add 1) (add_zero 1) (zero_add 1),
-    ← Ext.comp_assoc _ _ _ (zero_add 0) (zero_add 1) (zero_add 1), h₃]
+    rw [Ext.mk₀_comp_mk₀, ShortComplex.eqToHom_τ₃, eqToHom_map, eqToHom_trans]
+  rw [kummerClass_def, kummerClass_def, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_comp,
+    Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_extClass, ← h₁,
+    ← Ext.comp_assoc _ _ _ (add_zero 1) (zero_add 0) (add_zero 1), hnat,
+    Ext.comp_assoc_of_first_deg_zero, ← Ext.comp_assoc_of_first_deg_zero, h₃]
   -- `G'.tateFunctor` is definitionally `W.obj G.tateFunctor` (`tateFunctor_whiskerLeft`).
   rfl
 
