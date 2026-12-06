@@ -32,13 +32,13 @@ marking is part of the data. Its derived structure:
 
 * `TauCeti.GenusOneFibration.isCurveOver_base`: the base is a curve over `k`;
 * `TauCeti.GenusOneFibration.surjective_toBase`: the fibration is surjective;
-* `TauCeti.GenusOneFibration.isProper_generic`: the generic curve is proper over `K`;
+* `TauCeti.MarkedModel.isProper_toK`: the generic curve is proper over `K`;
 * `TauCeti.GenusOneFibration.isDiscreteValuationRing_stalk`: the local ring of the base at any
   point other than the generic point, in particular at every closed point, is a discrete valuation
   ring;
-* `TauCeti.GenusOneFibration.isProper_localizeToModel`: the localization `F.localizeToModel b` at
-  such a point `b` (`TauCeti.MarkedModel.localizeToModel`) is a proper `TauCeti.Model` of `C` over
-  `𝒪_{B,b}`, with the given generic-fibre identification;
+* `TauCeti.MarkedModel.isProper_localizeToModel`: the localization `F.localizeToModel b` at such a
+  point `b` is a proper `TauCeti.Model` of `C` over `𝒪_{B,b}`, with the given generic-fibre
+  identification;
 * `TauCeti.GenusOneFibration.genus_eq_one`, `TauCeti.GenusOneFibration.eulerCharBelow_eq_zero`:
   the generic curve has genus one and `χ(𝒪_C) = 0`.
 
@@ -158,24 +158,10 @@ theorem isIntegral_generic : IsIntegral C :=
   have := F.geometricallyIntegral_generic
   GeometricallyIntegral.isIntegral_of_subsingleton (C ↘ Spec (.of B.functionField))
 
-include F in
-/-- The generic curve of a genus-one fibration is proper over the function field of the base. -/
-theorem isProper_generic : IsProper (C ↘ Spec (.of B.functionField)) :=
-  F.toMarkedModel.isProper_toK
-
 /-- The structure morphism of a genus-one fibration is surjective. -/
 instance surjective_toBase : Surjective F.toBase :=
   have := F.isIntegral_generic
   F.toMarkedModel.surjective_toBase
-
-/-! ### Localization at a point of the base -/
-
-/-- The localization `F.localizeToModel b` of a genus-one fibration at a point `b` of the base
-whose local ring is a discrete valuation ring (by `isDiscreteValuationRing_stalk`, any point
-other than the generic point) is a proper model of the generic curve over `𝒪_{B,b}`. -/
-instance isProper_localizeToModel (b : B) [IsDiscreteValuationRing (B.presheaf.stalk b)] :
-    (F.localizeToModel b).IsProper :=
-  (F.isProper_localizeToModel_iff b).mpr ((F.isProper_localize_iff b).mpr inferInstance)
 
 /-! ### Cohomology of the generic curve -/
 
