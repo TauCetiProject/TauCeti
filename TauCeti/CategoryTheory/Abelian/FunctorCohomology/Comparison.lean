@@ -366,6 +366,21 @@ lemma extComparisonLinearMap_toExt_symm {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ')
   apply (TauCeti.Abelian.ExtWithAction.toExt _).injective
   rw [extComparisonLinearMap_apply, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
 
+/-- The `S`-linear comparison map on `ExtWithAction` is bijective if and only if the underlying
+Ext comparison map on `AddCommGrpCat`-valued coefficients is bijective. -/
+lemma bijective_extComparisonLinearMap_iff {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (α : N' ⟶ φ ⋙ N)
+    (n : ℕ) :
+    Function.Bijective (extComparisonLinearMap.{t, t'} β α n) ↔
+      Function.Bijective (extComparison.{t, t'} φ (moduleCoeffMap β) α n) := by
+  have hcomp :
+      ⇑(TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ')) ∘
+        ⇑(extComparisonLinearMap.{t, t'} β α n) =
+      ⇑(extComparison.{t, t'} φ (moduleCoeffMap β) α n) ∘
+        ⇑(TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ)) :=
+    funext (extComparisonLinearMap_apply β α n)
+  rw [← (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ')).bijective.of_comp_iff',
+    hcomp, (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ)).bijective.of_comp_iff]
+
 /-- Comparison maps commute with the connecting homomorphisms of the long exact sequences
 of two short exact sequences of coefficients related by a ladder `(β₁, β₂, γ)`. -/
 lemma extComparison_comp_extClass {φ : C' ⥤ C}
