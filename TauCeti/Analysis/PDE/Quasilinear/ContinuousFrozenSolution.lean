@@ -480,8 +480,7 @@ theorem continuous_continuousFrozenSolution
   -- The values of the frozen solutions converge in `L²(Ω)`, by dominated convergence.
   have hL2 : Tendsto (fun w => W1p.value (frozenSolution A g ℓ (extendClosure w))) (𝓝 v)
       (𝓝 (W1p.value (frozenSolution A g ℓ (extendClosure v)))) := by
-    simp only [← W1p.valueL_apply]
-    refine (W1p.valueL.continuous.tendsto _).comp (tendsto_frozenSolution (A' := fun _ => A)
+    refine (W1p.value.continuous.tendsto _).comp (tendsto_frozenSolution (A' := fun _ => A)
       (g' := fun _ => g) (ℓ' := fun _ => ℓ) hA hAm hAc (fun _ => hA) (fun _ => hAm)
       (fun _ => hAc) hb (aestronglyMeasurable_extendClosure v)
       (fun w => aestronglyMeasurable_extendClosure w) ?_ tendsto_const_nhds tendsto_const_nhds)
@@ -967,7 +966,7 @@ theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_tend
     exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_tendsto_subseq hA hAn hAnm
       hAnc hAlim hb hg hℓ hun
   have hL2 : Tendsto (fun j => W1p.value (un (ψ j))) atTop (𝓝 (W1p.value u)) := by
-    simpa only [comp_def, W1p.valueL_apply] using (W1p.valueL.continuous.tendsto u).comp hlim
+    simpa only [comp_def] using (W1p.value.continuous.tendsto u).comp hlim
   have hmeas : TendstoInMeasure (volume.restrict Omega)
       (fun j => extendClosure (vn (ψ j))) atTop (W1p.value u) :=
     (tendstoInMeasure_of_tendsto_Lp hL2).congr'

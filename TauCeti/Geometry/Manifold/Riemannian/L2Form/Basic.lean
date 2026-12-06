@@ -40,7 +40,9 @@ volume charges every nonempty open set. The `L²` adjointness of the codifferent
 ## Main results
 
 * `TauCeti.compactlySupportedForms.inner_toL2Form`: the `L²` inner product of compactly supported
-  smooth forms is `∫ ⟨α x, β x⟩ d(vol_g)`.
+  smooth forms is `∫ ⟨α x, β x⟩ d(vol_g)`, and
+  `TauCeti.compactlySupportedForms.inner_toL2Form_ofCompactSpace` is the same for all smooth forms
+  on a compact manifold.
 * `TauCeti.compactlySupportedForms.toL2Form_injective`: distinct compactly supported smooth forms
   have distinct classes.
 
@@ -168,6 +170,20 @@ theorem inner_toL2Form (α β : compactlySupportedForms I M k) :
       ∫ x, alternatingFormInner (TangentSpace I x) k (α.val.val x) (β.val.val x) ∂riemannianVolume I
           M := by
   simp [toL2Form_apply, LpSection.ofCompactlySupported_apply]
+
+/-- On a compact manifold, the `L²` inner product of smooth forms is the integral of their
+pointwise Gram inner product against the Riemannian volume. -/
+@[simp]
+theorem inner_toL2Form_ofCompactSpace [CompactSpace M] (α β : SmoothForm I M ℝ k) :
+    ⟪toL2Form I M k (ofCompactSpace I M k α), toL2Form I M k (ofCompactSpace I M k β)⟫_ℝ =
+      ∫ x, alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) ∂riemannianVolume I M := by
+  simpa using inner_toL2Form (ofCompactSpace I M k α) (ofCompactSpace I M k β)
+
+/-- On a compact manifold, taking `L²` classes of smooth forms commutes with subtraction. -/
+theorem toL2Form_ofCompactSpace_sub [CompactSpace M] (α β : SmoothForm I M ℝ k) :
+    toL2Form I M k (ofCompactSpace I M k (α - β)) =
+      toL2Form I M k (ofCompactSpace I M k α) - toL2Form I M k (ofCompactSpace I M k β) :=
+  (toL2Form I M k ∘ₗ (ofCompactSpace I M k).toLinearMap).map_sub α β
 
 /-- Distinct compactly supported smooth forms have distinct classes in `L²Ωᵏ(M)`, because the
 Riemannian volume charges every nonempty open set. -/

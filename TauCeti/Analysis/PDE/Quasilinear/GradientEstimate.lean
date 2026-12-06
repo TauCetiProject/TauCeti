@@ -437,8 +437,8 @@ theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear
   refine ⟨C, hC, fun {u A G f KG} hA hAx hAs hG hKG hf hfD huD huM hu => ?_⟩
   exact H (g := 0) (w := 0) (Dg := 0) (Kg := 0) hA hAx hAs hG hKG hf hfD
     (by rw [sub_zero]; exact u.property) (by rwa [sub_zero])
-    (by rw [W1p.value_zero]; exact Lp.coeFn_zero ..) continuousOn_const (fun _ _ => by simp)
-    (by rw [W1p.gradient_zero]; exact Lp.coeFn_zero ..) (fun _ _ _ _ => by simp) zero_le
+    (by rw [map_zero]; exact Lp.coeFn_zero ..) continuousOn_const (fun _ _ => by simp)
+    (by rw [map_zero]; exact Lp.coeFn_zero ..) (fun _ _ _ _ => by simp) zero_le
     (fun _ _ => by simp) huM hu
 
 end PDE
