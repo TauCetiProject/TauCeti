@@ -100,24 +100,24 @@ theorem youngPermutationModuleForm_youngPolytabloid_self
 
 end Norm
 
-/-! ### Simplicity in the semisimple case -/
+/-! ### The polytabloid is not isotropic in the semisimple case -/
 
-section Simple
+section Anisotropic
 
-variable {K : Type*} [Field K] {q : Kˣ} {μ : YoungDiagram}
+variable {R : Type*} [CommRing R] [Nontrivial R] {q : Rˣ} {μ : YoungDiagram}
 
 /-- In a semisimple Hecke algebra the quasi-idempotence scalar of the column antisymmetrizer of
 the column-reading tableau is nonzero. -/
 private theorem sum_pow_length_colSuperstandard_ne_zero
-    [IsSemisimpleRing (TypeAHeckeAlgebra K q μ.card)]
+    [IsSemisimpleRing (TypeAHeckeAlgebra R q μ.card)]
     [Fintype ((permCoxeterSystem μ.card).parabolic
       (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)))] :
     ∑ w : (permCoxeterSystem μ.card).parabolic
         (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)),
-      (↑q⁻¹ : K) ^ (2 * (permCoxeterSystem μ.card).length w) ≠ 0 := by
+      (↑q⁻¹ : R) ^ (2 * (permCoxeterSystem μ.card).length w) ≠ 0 := by
   have h := isUnit_sum_pow_length_parabolic_of_isSemisimpleRing
     (cs := permCoxeterSystem μ.card) (q := q)
-    (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (a := -(↑q⁻¹ : K))
+    (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (a := -(↑q⁻¹ : R))
     (by simp [sub_mul])
   simp_rw [pow_mul, neg_sq] at h
   simp_rw [pow_mul]
@@ -125,12 +125,20 @@ private theorem sum_pow_length_colSuperstandard_ne_zero
 
 /-- In a semisimple Hecke algebra the polytabloid is not isotropic for the integral form. -/
 theorem youngPermutationModuleForm_youngPolytabloid_self_ne_zero
-    [IsSemisimpleRing (TypeAHeckeAlgebra K q μ.card)] :
+    [IsSemisimpleRing (TypeAHeckeAlgebra R q μ.card)] :
     youngPermutationModuleForm q μ (youngPolytabloid q μ) (youngPolytabloid q μ) ≠ 0 := by
   let := Fintype.ofFinite ((permCoxeterSystem μ.card).parabolic
     (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)))
   rw [youngPermutationModuleForm_youngPolytabloid_self]
   exact sum_pow_length_colSuperstandard_ne_zero
+
+end Anisotropic
+
+/-! ### Simplicity in the semisimple case -/
+
+section Simple
+
+variable {K : Type*} [Field K] {q : Kˣ} {μ : YoungDiagram}
 
 /-- **The form is nondegenerate on the Specht module.** In a semisimple Hecke algebra the
 polytabloid submodule meets its orthogonal complement only in zero. A complement of the
@@ -208,6 +216,13 @@ section Seminormal
 
 variable {K : Type*} [Field K] {q : Kˣ} {μ : YoungDiagram}
 
+/-- Under the split-semisimplicity criterion the Hecke algebra is semisimple, being a product of
+matrix algebras. -/
+private theorem isSemisimpleRing_of_additiveContent_ne_zero
+    (hn : ∀ d : ℕ, 0 < d → d ≤ μ.card → additiveContent ((q : K) ^ 2) d ≠ 0) :
+    IsSemisimpleRing (TypeAHeckeAlgebra K q μ.card) := by
+  classical exact (seminormalPiEquiv hn).symm.toRingEquiv.isSemisimpleRing
+
 /-- The seminormal representation as a module structure, for the universal property of the
 permutation module. -/
 private noncomputable abbrev seminormalModule
@@ -255,6 +270,7 @@ variable (hμ : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent ((q : K) 
 
 /-- The map to the seminormal module intertwines the Hecke action with the seminormal
 representation. -/
+@[simp]
 theorem youngPermutationModuleToSeminormal_smul (a : TypeAHeckeAlgebra K q μ.card)
     (x : youngPermutationModule (R := K) q (shapePartition μ)) :
     youngPermutationModuleToSeminormal hμ (a • x) =
@@ -265,6 +281,7 @@ theorem youngPermutationModuleToSeminormal_smul (a : TypeAHeckeAlgebra K q μ.ca
 
 /-- The map to the seminormal module sends the row symmetrizer `x_μ` to the vector of the
 row-reading tableau. -/
+@[simp]
 theorem youngPermutationModuleToSeminormal_youngRowSymmetrizer :
     youngPermutationModuleToSeminormal hμ
         ⟨youngRowSymmetrizer q (shapePartition μ),
@@ -284,19 +301,21 @@ theorem youngPermutationModuleToSeminormal_youngRowSymmetrizer :
     youngPermutationModuleToSeminormalHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hx,
     permutationModuleLift_mk, one_smul]
 
-/-- The map to the seminormal module is surjective: its range is invariant and contains the
-vector of the row-reading tableau, and the seminormal representation is irreducible. -/
+/-- The map to the seminormal module is surjective, by Schur's lemma: it is a nonzero map of
+Hecke modules, sending `x_μ` to the vector of the row-reading tableau, into a simple module. -/
 theorem youngPermutationModuleToSeminormal_surjective
     (hn : ∀ d : ℕ, 0 < d → d ≤ μ.card → additiveContent ((q : K) ^ 2) d ≠ 0) :
     Function.Surjective (youngPermutationModuleToSeminormal fun d hd hdn => hn d hd hdn.le) := by
-  rw [← LinearMap.range_eq_top]
-  refine (eq_bot_or_eq_top_of_seminormalRep_mem hn _ ?_).resolve_left fun h => ?_
-  · rintro a _ ⟨x, rfl⟩
-    exact ⟨a • x, youngPermutationModuleToSeminormal_smul _ a x⟩
-  · have hv := LinearMap.mem_range_self (youngPermutationModuleToSeminormal
-      fun d hd hdn => hn d hd hdn.le) ⟨_, youngRowSymmetrizer_mem_youngPermutationModule q _⟩
-    rw [h, youngPermutationModuleToSeminormal_youngRowSymmetrizer, Submodule.mem_bot] at hv
-    exact one_ne_zero ((Pi.single_eq_same _ _).symm.trans (congrFun hv (rowSuperstandard μ)))
+  let := seminormalModule (q := q) (μ := μ) fun d hd hdn => hn d hd hdn.le
+  have := isSimpleModule_seminormalRep hn
+  refine LinearMap.surjective_of_ne_zero
+    (f := youngPermutationModuleToSeminormalHom (q := q) fun d hd hdn => hn d hd hdn.le)
+    fun h => ?_
+  have hv : youngPermutationModuleToSeminormal (fun d hd hdn => hn d hd hdn.le)
+      ⟨_, youngRowSymmetrizer_mem_youngPermutationModule q _⟩ = 0 :=
+    LinearMap.congr_fun h _
+  rw [youngPermutationModuleToSeminormal_youngRowSymmetrizer] at hv
+  exact one_ne_zero ((Pi.single_eq_same _ _).symm.trans (congrFun hv (rowSuperstandard μ)))
 
 /-- **The map to the seminormal module does not vanish on the polytabloid.** The column
 antisymmetrizer `y` multiplies the vector of the column-reading tableau by its nonzero
@@ -307,8 +326,7 @@ theorem youngPermutationModuleToSeminormal_youngPolytabloid_ne_zero
     youngPermutationModuleToSeminormal (fun d hd hdn => hn d hd hdn.le)
       (youngPolytabloid q μ) ≠ 0 := by
   set f := youngPermutationModuleToSeminormal (q := q) (μ := μ) fun d hd hdn => hn d hd hdn.le
-  have : IsSemisimpleRing (TypeAHeckeAlgebra K q μ.card) := by
-    classical exact (seminormalPiEquiv hn).symm.toRingEquiv.isSemisimpleRing
+  have := isSemisimpleRing_of_additiveContent_ne_zero hn
   let := Fintype.ofFinite ((permCoxeterSystem μ.card).parabolic
     (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)))
   set y := parabolicEigenSum (q := q) (permCoxeterSystem μ.card)
@@ -339,41 +357,18 @@ theorem youngPermutationModuleToSeminormal_youngPolytabloid_ne_zero
 variable (hn : ∀ d : ℕ, 0 < d → d ≤ μ.card → additiveContent ((q : K) ^ 2) d ≠ 0)
 
 /-- The restriction of the map to the seminormal module to the polytabloid submodule is
-bijective: its kernel is a proper submodule of a simple module and its range is a nonzero
-invariant subspace of an irreducible representation. -/
+bijective, by Schur's lemma: it is a nonzero map between simple Hecke modules. -/
 theorem youngPermutationModuleToSeminormal_comp_subtype_bijective :
     Function.Bijective ((youngPermutationModuleToSeminormal fun d hd hdn => hn d hd hdn.le).comp
       ((youngPolytabloidSubmodule q μ).subtype.restrictScalars K)) := by
-  set f := youngPermutationModuleToSeminormal (q := q) (μ := μ) fun d hd hdn => hn d hd hdn.le
-  set S := youngPolytabloidSubmodule q μ
-  have : IsSemisimpleRing (TypeAHeckeAlgebra K q μ.card) := by
-    classical exact (seminormalPiEquiv hn).symm.toRingEquiv.isSemisimpleRing
-  have hS := (isSimpleModule_iff_isAtom.mp (isSimpleModule_youngPolytabloidSubmodule (q := q)
-    (μ := μ)))
-  have he := youngPermutationModuleToSeminormal_youngPolytabloid_ne_zero hn
-  constructor
-  · -- the vectors of `S` killed by `f` form a Hecke submodule not containing the polytabloid
-    let N : Submodule (TypeAHeckeAlgebra K q μ.card)
-        (youngPermutationModule (R := K) q (shapePartition μ)) :=
-      { carrier := {x | x ∈ S ∧ f x = 0}
-        add_mem' := fun ha hb => ⟨S.add_mem ha.1 hb.1, by rw [map_add, ha.2, hb.2, add_zero]⟩
-        zero_mem' := ⟨S.zero_mem, map_zero f⟩
-        smul_mem' := fun a x hx => ⟨S.smul_mem a hx.1,
-          by rw [youngPermutationModuleToSeminormal_smul, hx.2, map_zero]⟩ }
-    have hN : N = ⊥ := hS.2 N (lt_of_le_of_ne (fun x hx => hx.1) fun h => he
-      ((h ▸ youngPolytabloid_mem_youngPolytabloidSubmodule q μ : youngPolytabloid q μ ∈ N).2))
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro x hx
-    have hxN : (x : youngPermutationModule (R := K) q (shapePartition μ)) ∈ N := ⟨x.property, hx⟩
-    rw [hN, Submodule.mem_bot] at hxN
-    exact Subtype.ext hxN
-  · rw [← LinearMap.range_eq_top]
-    refine (eq_bot_or_eq_top_of_seminormalRep_mem hn _ ?_).resolve_left fun h => he ?_
-    · rintro a _ ⟨x, rfl⟩
-      exact ⟨a • x, youngPermutationModuleToSeminormal_smul _ a x⟩
-    · have hv := LinearMap.mem_range_self (f.comp (S.subtype.restrictScalars K))
-        ⟨_, youngPolytabloid_mem_youngPolytabloidSubmodule q μ⟩
-      rwa [h, Submodule.mem_bot] at hv
+  let := seminormalModule (q := q) (μ := μ) fun d hd hdn => hn d hd hdn.le
+  have := isSemisimpleRing_of_additiveContent_ne_zero hn
+  have := isSimpleModule_youngPolytabloidSubmodule (q := q) (μ := μ)
+  have := isSimpleModule_seminormalRep hn
+  exact LinearMap.bijective_of_ne_zero (f := (youngPermutationModuleToSeminormalHom (q := q)
+      fun d hd hdn => hn d hd hdn.le).comp (youngPolytabloidSubmodule q μ).subtype) fun h =>
+    youngPermutationModuleToSeminormal_youngPolytabloid_ne_zero hn
+      (LinearMap.congr_fun h ⟨_, youngPolytabloid_mem_youngPolytabloidSubmodule q μ⟩)
 
 /-- **The Hecke Specht module is the seminormal module.** Under the split-semisimplicity
 criterion, the map to the seminormal module restricts to a linear equivalence from the

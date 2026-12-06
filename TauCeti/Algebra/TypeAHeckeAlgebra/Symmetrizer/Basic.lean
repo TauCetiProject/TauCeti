@@ -43,6 +43,28 @@ variable {R : Type*} [CommRing R] {q : Rˣ} {n : ℕ}
 variable {W : Type*} [Group W] (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)
 variable (J : Set (Fin (n - 1)))
 
+section Module
+
+variable {V : Type*} [AddCommMonoid V] [Module (TypeAHeckeAlgebra R q n) V] [Module R V]
+  [IsScalarTower R (TypeAHeckeAlgebra R q n) V]
+
+/-- If every generator indexed by `J` acts on a vector of a Hecke module by `b`, then every
+PBW element of the parabolic subgroup acts on it by `b ^ length w`. No quadratic relation for
+`b` is assumed. -/
+theorem Tw_smul_of_forall_T_smul_eq {b : R} {v : V} (hv : ∀ i ∈ J, T q i • v = b • v)
+    {w : W} (hw : w ∈ cs.parabolic J) :
+    Tw q cs w • v = b ^ cs.length w • v := by
+  obtain ⟨ω, hω, hωJ, rfl⟩ := cs.exists_isReduced_wordProd_eq_of_mem_parabolic hw
+  rw [Tw_wordProd cs hω, hω.eq]
+  clear hω hw
+  induction ω with
+  | nil => simp
+  | cons i ω ih =>
+    rw [List.map_cons, List.prod_cons, mul_smul, ih fun j hj ↦ hωJ j (by simp [hj]),
+      smul_comm, hv i (hωJ i (by simp)), smul_smul, List.length_cons, pow_succ]
+
+end Module
+
 section Finite
 
 variable [Finite (cs.parabolic J)]
@@ -176,18 +198,9 @@ theorem parabolicEigenSum_mul_T {a : R} (ha : a * a = ((q : R) - ↑q⁻¹) * a 
 theorem Tw_mul_parabolicEigenSum {a : R} (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1)
     {w : W} (hw : w ∈ cs.parabolic J) :
     Tw q cs w * parabolicEigenSum cs J a = a ^ cs.length w • parabolicEigenSum cs J a := by
-  obtain ⟨ω, hω, hωJ, rfl⟩ := cs.exists_isReduced_wordProd_eq_of_mem_parabolic hw
-  rw [Tw_wordProd cs hω, hω.eq]
-  suffices ∀ ω : List (Fin (n - 1)), (∀ i ∈ ω, i ∈ J) →
-      (ω.map (T q)).prod * parabolicEigenSum cs J a =
-        a ^ ω.length • parabolicEigenSum cs J a from this ω hωJ
-  intro ω hJ
-  induction ω with
-  | nil => simp
-  | cons i ω ih =>
-    simp only [List.map_cons, List.prod_cons, List.length_cons, mul_assoc]
-    rw [ih (fun j hj ↦ hJ j (by simp [hj])), mul_smul_comm,
-      T_mul_parabolicEigenSum cs J ha (hJ i (by simp)), smul_smul, pow_succ]
+  rw [← smul_eq_mul]
+  exact Tw_smul_of_forall_T_smul_eq cs J
+    (fun _ hi ↦ (smul_eq_mul ..).trans (T_mul_parabolicEigenSum cs J ha hi)) hw
 
 /-- An arbitrary PBW translate of a parabolic eigen-sum reduces to its minimal coset
 representative. The removed parabolic factor contributes exactly the indicated power of the
@@ -275,21 +288,6 @@ section Module
 
 variable {V : Type*} [AddCommMonoid V] [Module (TypeAHeckeAlgebra R q n) V] [Module R V]
   [IsScalarTower R (TypeAHeckeAlgebra R q n) V]
-
-/-- If every generator indexed by `J` acts on a vector of a Hecke module by `b`, then every
-PBW element of the parabolic subgroup acts on it by `b ^ length w`. No quadratic relation for
-`b` is assumed. -/
-theorem Tw_smul_of_forall_T_smul_eq {b : R} {v : V} (hv : ∀ i ∈ J, T q i • v = b • v)
-    {w : W} (hw : w ∈ cs.parabolic J) :
-    Tw q cs w • v = b ^ cs.length w • v := by
-  obtain ⟨ω, hω, hωJ, rfl⟩ := cs.exists_isReduced_wordProd_eq_of_mem_parabolic hw
-  rw [Tw_wordProd cs hω, hω.eq]
-  clear hω hw
-  induction ω with
-  | nil => simp
-  | cons i ω ih =>
-    rw [List.map_cons, List.prod_cons, mul_smul, ih fun j hj ↦ hωJ j (by simp [hj]),
-      smul_comm, hv i (hωJ i (by simp)), smul_smul, List.length_cons, pow_succ]
 
 /-- A parabolic weighted sum with weight `a` acts on a simultaneous `b`-eigenvector of the
 generators indexed by `J` by the scalar `∑ w ∈ W_J, (a * b) ^ length w`. With `a = b` a root of
