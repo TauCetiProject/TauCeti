@@ -37,8 +37,10 @@ comparisons of powers of two comparable quantities, such as a time and a time st
   `x ^ s ≤ max (a ^ s) (b ^ s) y ^ s`. For `0 < y`, so that `a ≤ b`, the factor is `b ^ s` for
   `s ≥ 0` and `a ^ s` for `s ≤ 0`; for `y = 0` the hypotheses force `x = 0`, and `b` is
   unconstrained. At `y = 1` this bounds a power on an interval `[a, b]` by its larger endpoint
-  value. For `a = 1 / 2` and `b = 2` it gives `TauCeti.rpow_le_two_rpow_abs_mul`:
-  `y ^ p ≤ 2 ^ |p| x ^ p` for `x / 2 ≤ y ≤ 2 x` and every real `p`.
+  value; so for `t ∈ [a, b]` a nonnegative `y` is at most `max (a ^ c) (b ^ c) t ^ (-c) y`
+  (`Real.le_max_rpow_mul_rpow_neg_mul`). For `a = 1 / 2` and `b = 2` it gives
+  `TauCeti.rpow_le_two_rpow_abs_mul`: `y ^ p ≤ 2 ^ |p| x ^ p` for `x / 2 ≤ y ≤ 2 x` and every
+  real `p`.
 * If `δ ^ β` is bounded for `0 < δ ≤ 1`, then `0 ≤ β` (`Real.nonneg_of_forall_rpow_le`): a
   scaling argument that only has small scales bounds an exponent from one side.
 -/
@@ -172,6 +174,19 @@ theorem rpow_le_max_mul_rpow {a b x y : ℝ} (ha : 0 < a) (hy : 0 ≤ y) (hax : 
       _ ≤ max (a ^ s) (b ^ s) * y ^ s := by
           gcongr
           exact le_max_left _ _
+
+/-- For `t ∈ [a, b]` with `0 < a`, a nonnegative `y` is at most
+`max (a ^ c) (b ^ c) * (t ^ (-c) * y)` for every real exponent `c`, by bounding the factor
+`t ^ c` of `y = t ^ c * (t ^ (-c) * y)` with `Real.rpow_le_max_mul_rpow`. -/
+theorem le_max_rpow_mul_rpow_neg_mul {a b t : ℝ} (ha : 0 < a) (ht : t ∈ Set.Icc a b) (c : ℝ)
+    {y : ℝ} (hy : 0 ≤ y) : y ≤ max (a ^ c) (b ^ c) * (t ^ (-c) * y) := by
+  have htpos := ha.trans_le ht.1
+  calc y = t ^ c * (t ^ (-c) * y) := by
+        rw [← mul_assoc, ← rpow_add htpos, add_neg_cancel, rpow_zero, one_mul]
+    _ ≤ max (a ^ c) (b ^ c) * (t ^ (-c) * y) := by
+        gcongr
+        simpa using rpow_le_max_mul_rpow ha zero_le_one (by simpa using ht.1)
+          (by simpa using ht.2) c
 
 /-- If `δ ^ β` is bounded for `0 < δ ≤ 1`, then `0 ≤ β`: otherwise `δ = (|M| + 1) ^ β⁻¹ ≤ 1` gives
 `δ ^ β = |M| + 1 > M`. This is how a scaling argument at small scales bounds an exponent. -/
