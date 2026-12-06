@@ -9,6 +9,9 @@ public import Mathlib.MeasureTheory.Function.LpOrder
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Order.PartialSups
 import Mathlib.Analysis.Convex.Integral
+import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
@@ -218,5 +221,156 @@ theorem posPartAbove_integral_le [Fact (1 ≤ p)] {β : Type*} [MeasurableSpace 
   rw [h₄, Pi.sub_apply] at h₂
   rw [h₁]
   exact max_le (by linarith) h₃
+
+/-! ### Suprema of directed families -/
+
+section DirectedSup
+
+open Filter Topology
+
+variable [Fact (1 ≤ p)]
+
+/-- For `0 ≤ f ≤ g` in real `Lᵖ`, `1 ≤ p < ∞`, the `p`-th powers of the norms are superadditive:
+`‖g - f‖ ^ p + ‖f‖ ^ p ≤ ‖g‖ ^ p`. -/
+theorem norm_sub_rpow_add_norm_rpow_le (hp : p ≠ ∞) {f g : Lp ℝ p μ} (hf : 0 ≤ f)
+    (hfg : f ≤ g) : ‖g - f‖ ^ p.toReal + ‖f‖ ^ p.toReal ≤ ‖g‖ ^ p.toReal := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have hr : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p)
+  have hint (h : Lp ℝ p μ) : Integrable (fun x ↦ ‖h x‖ ^ p.toReal) μ :=
+    (Lp.memLp h).integrable_norm_rpow hp0 hp
+  rw [← Lp.integral_norm_rpow_eq_norm_rpow hp0 hp, ← Lp.integral_norm_rpow_eq_norm_rpow hp0 hp,
+    ← Lp.integral_norm_rpow_eq_norm_rpow hp0 hp, ← integral_add (hint _) (hint _)]
+  refine integral_mono_ae ((hint _).add (hint _)) (hint _) ?_
+  filter_upwards [(coeFn_nonneg f).2 hf, (coeFn_le f g).2 hfg, coeFn_sub g f] with x h₀ h₁ h₂
+  simp only [h₂, Pi.sub_apply, Pi.zero_apply, Real.norm_eq_abs] at h₀ h₁ ⊢
+  rw [abs_of_nonneg (sub_nonneg.2 h₁), abs_of_nonneg h₀, abs_of_nonneg (h₀.trans h₁)]
+  simpa using Real.add_rpow_le_rpow_add (sub_nonneg.2 h₁) h₀ hr
+
+/-- If `0 ≤ y ≤ x` and `‖x‖ ≤ s` in real `Lᵖ`, `1 ≤ p < ∞`, then
+`‖x - y‖ ≤ (s ^ p - ‖y‖ ^ p) ^ (1 / p)`. -/
+private theorem norm_sub_le_rpow_sub_rpow (hp : p ≠ ∞) {x y : Lp ℝ p μ} {s : ℝ} (hy : 0 ≤ y)
+    (hyx : y ≤ x) (hx : ‖x‖ ≤ s) :
+    ‖x - y‖ ≤ (s ^ p.toReal - ‖y‖ ^ p.toReal) ^ (1 / p.toReal) := by
+  have hr : 0 < p.toReal :=
+    ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
+  have hsub := norm_sub_rpow_add_norm_rpow_le hp hy hyx
+  have hxs : ‖x‖ ^ p.toReal ≤ s ^ p.toReal := Real.rpow_le_rpow (norm_nonneg _) hx hr.le
+  rw [← Real.rpow_rpow_inv (norm_nonneg (x - y)) hr.ne', one_div]
+  exact Real.rpow_le_rpow (by positivity) (by linarith) (inv_nonneg.2 hr.le)
+
+/-- **Directed suprema in `Lᵖ`.** For `1 ≤ p < ∞`, a nonempty upward directed family of
+nonnegative real `Lᵖ` classes with bounded norms has a least upper bound, and this supremum lies
+in the closure of the family: it is the limit in `Lᵖ` of an increasing sequence of members. -/
+theorem exists_isLUB_mem_closure_of_directedOn (hp : p ≠ ∞) {F : Set (Lp ℝ p μ)}
+    (hne : F.Nonempty) (hdir : DirectedOn (· ≤ ·) F) (hnn : ∀ f ∈ F, 0 ≤ f)
+    (hbdd : BddAbove (norm '' F)) : ∃ g, IsLUB F g ∧ g ∈ closure F := by
+  have hr : 0 < p.toReal :=
+    ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
+  set s := sSup (norm '' F)
+  have hs : ∀ f ∈ F, ‖f‖ ≤ s := fun f hf ↦ le_csSup hbdd ⟨f, hf, rfl⟩
+  -- A sequence in `F` whose norms tend to `s`, made increasing by directedness.
+  obtain ⟨u, -, ha, hu⟩ := exists_seq_tendsto_sSup (hne.image norm) hbdd
+  choose a haF haeq using hu
+  choose! up hupF hup₁ hup₂ using hdir
+  obtain ⟨b, hb0, hbsucc⟩ : ∃ b : ℕ → Lp ℝ p μ, b 0 = a 0 ∧ ∀ n, b (n + 1) = up (b n) (a (n + 1)) :=
+    ⟨fun n ↦ Nat.rec (a 0) (fun n bn ↦ up bn (a (n + 1))) n, rfl, fun _ ↦ rfl⟩
+  have hbF : ∀ n, b n ∈ F := fun n ↦ by
+    induction n with
+    | zero => exact hb0 ▸ haF 0
+    | succ n ih => exact hbsucc n ▸ hupF _ ih _ (haF _)
+  have hab : ∀ n, a n ≤ b n := fun n ↦ by
+    cases n with
+    | zero => exact hb0.ge
+    | succ n => exact hbsucc n ▸ hup₂ _ (hbF n) _ (haF _)
+  have hbmono : Monotone b :=
+    monotone_nat_of_le_succ fun n ↦ hbsucc n ▸ hup₁ _ (hbF n) _ (haF _)
+  have hbs : Tendsto (fun n ↦ ‖b n‖) atTop (𝓝 s) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le (ha.congr fun n ↦ (haeq n).symm)
+      tendsto_const_nhds (fun n ↦ ?_) fun n ↦ hs _ (hbF n)
+    exact norm_le_norm_of_abs_le_abs (by
+      rw [abs_of_nonneg (hnn _ (haF n)), abs_of_nonneg (hnn _ (hbF n))]
+      exact hab n)
+  -- Members above `b n` are within `c n` of `b n`, and `c n → 0`.
+  obtain ⟨c, hcdef⟩ : ∃ c : ℕ → ℝ,
+      ∀ n, c n = (s ^ p.toReal - ‖b n‖ ^ p.toReal) ^ (1 / p.toReal) := ⟨_, fun _ ↦ rfl⟩
+  have hnear : ∀ n, ∀ x ∈ F, b n ≤ x → ‖x - b n‖ ≤ c n := fun n x hx hbx ↦ by
+    rw [hcdef]
+    exact norm_sub_le_rpow_sub_rpow hp (hnn _ (hbF n)) hbx (hs x hx)
+  have hc : Tendsto c atTop (𝓝 0) := by
+    have h0 := (tendsto_const_nhds (x := s ^ p.toReal)).sub (hbs.rpow_const (Or.inr hr.le))
+    rw [sub_self] at h0
+    have h1 := h0.rpow_const (p := 1 / p.toReal) (Or.inr (one_div_pos.2 hr).le)
+    rwa [Real.zero_rpow (one_div_pos.2 hr).ne', ← funext hcdef] at h1
+  have hdist : ∀ n m, n ≤ m → dist (b n) (b m) ≤ c n := fun n m hnm ↦ by
+    rw [dist_comm, dist_eq_norm_sub]
+    exact hnear n _ (hbF m) (hbmono hnm)
+  obtain ⟨g, hg⟩ := cauchySeq_tendsto_of_complete (cauchySeq_of_le_tendsto_0' c hdist hc)
+  refine ⟨g, ⟨fun x hx ↦ ?_, fun u hu ↦ le_of_tendsto' hg fun n ↦ hu (hbF n)⟩,
+    mem_closure_of_tendsto hg (Eventually.of_forall hbF)⟩
+  -- `up (b n) x` lies above `x` and converges to `g`.
+  have hz : Tendsto (fun n ↦ up (b n) x) atTop (𝓝 g) := by
+    have hd : Tendsto (fun n ↦ up (b n) x - b n) atTop (𝓝 0) :=
+      squeeze_zero_norm (fun n ↦ hnear n _ (hupF _ (hbF n) _ hx) (hup₁ _ (hbF n) _ hx)) hc
+    simpa using hd.add hg
+  exact ge_of_tendsto' hz fun n ↦ hup₂ _ (hbF n) _ hx
+
+omit [Fact (1 ≤ p)] in
+/-- **Common refinements in `Lᵖ`.** Two decompositions `∑ i, u i = ∑ k, w k` of a real `Lᵖ` class
+into finitely many nonnegative parts have a common nonnegative refinement `x i k`, with
+`∑ k, x i k = u i` and `∑ i, x i k = w k`. -/
+theorem exists_nonneg_sum_eq_of_sum_eq {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {u : ι → Lp ℝ p μ} {w : κ → Lp ℝ p μ} (hu : ∀ i, 0 ≤ u i) (hw : ∀ k, 0 ≤ w k)
+    (h : ∑ i, u i = ∑ k, w k) :
+    ∃ x : ι → κ → Lp ℝ p μ, (∀ i k, 0 ≤ x i k) ∧ (∀ i, ∑ k, x i k = u i) ∧
+      ∀ k, ∑ i, x i k = w k := by
+  -- The refinement is `x i k = u i * w k / V` with `V = ∑ i, u i`, computed pointwise.
+  set V := ⇑(∑ i, u i)
+  have hpt : ∀ᵐ a ∂μ, (∀ i, 0 ≤ u i a) ∧ (∀ k, 0 ≤ w k a) ∧ V a = ∑ i, u i a ∧
+      V a = ∑ k, w k a := by
+    filter_upwards [ae_all_iff.2 fun i ↦ (coeFn_nonneg (u i)).2 (hu i),
+      ae_all_iff.2 fun k ↦ (coeFn_nonneg (w k)).2 (hw k), coeFn_finsetSum Finset.univ u,
+      h ▸ coeFn_finsetSum Finset.univ w] with a h₁ h₂ h₃ h₄
+    exact ⟨h₁, h₂, h₃.trans (Finset.sum_apply _ _ _), h₄.trans (Finset.sum_apply _ _ _)⟩
+  have hle : ∀ᵐ a ∂μ, ∀ i k, ‖u i a * w k a / V a‖ ≤ ‖w k a‖ := by
+    filter_upwards [hpt] with a ha i k
+    obtain ⟨hu₀, hw₀, hV, -⟩ := ha
+    have hui : u i a ≤ V a := hV ▸ Finset.single_le_sum (fun j _ ↦ hu₀ j) (Finset.mem_univ i)
+    rw [Real.norm_of_nonneg (div_nonneg (mul_nonneg (hu₀ i) (hw₀ k)) ((hu₀ i).trans hui)),
+      Real.norm_of_nonneg (hw₀ k), mul_comm (u i a), mul_div_assoc]
+    exact mul_le_of_le_one_right (hw₀ k) (div_le_one_of_le₀ hui ((hu₀ i).trans hui))
+  have hmem (i : ι) (k : κ) : MemLp (fun a ↦ u i a * w k a / V a) p μ :=
+    (Lp.memLp (w k)).of_le (((Lp.aestronglyMeasurable (u i)).mul
+      (Lp.aestronglyMeasurable (w k))).div₀ (Lp.aestronglyMeasurable _))
+      (hle.mono fun a ha ↦ ha i k)
+  have hx : ∀ᵐ a ∂μ, ∀ i k, (hmem i k).toLp _ a = u i a * w k a / V a :=
+    ae_all_iff.2 fun i ↦ ae_all_iff.2 fun k ↦ (hmem i k).coeFn_toLp
+  refine ⟨fun i k ↦ (hmem i k).toLp _, fun i k ↦ ?_, fun i ↦ Lp.ext ?_, fun k ↦ Lp.ext ?_⟩
+  · rw [← coeFn_nonneg]
+    filter_upwards [hx, hpt] with a hxa ha
+    obtain ⟨hu₀, hw₀, hV, -⟩ := ha
+    rw [hxa, Pi.zero_apply, hV]
+    exact div_nonneg (mul_nonneg (hu₀ i) (hw₀ k)) (Finset.sum_nonneg fun j _ ↦ hu₀ j)
+  · filter_upwards [coeFn_finsetSum Finset.univ fun k ↦ (hmem i k).toLp _, hx, hpt]
+      with a hs hxa ha
+    obtain ⟨hu₀, -, hV, hW⟩ := ha
+    rw [hs, Finset.sum_apply]
+    simp only [hxa]
+    rw [← Finset.sum_div, ← Finset.mul_sum, ← hW]
+    rcases eq_or_ne (V a) 0 with hV0 | hV0
+    · rw [hV0, div_zero, (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hu₀ j).1 (hV.symm.trans hV0) i
+        (Finset.mem_univ i)]
+    · exact mul_div_cancel_right₀ _ hV0
+  · filter_upwards [coeFn_finsetSum Finset.univ fun i ↦ (hmem i k).toLp _, hx, hpt]
+      with a hs hxa ha
+    obtain ⟨-, hw₀, hV, hW⟩ := ha
+    rw [hs, Finset.sum_apply]
+    simp only [hxa]
+    rw [← Finset.sum_div, ← Finset.sum_mul, ← hV]
+    rcases eq_or_ne (V a) 0 with hV0 | hV0
+    · rw [hV0, div_zero, (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hw₀ j).1 (hW.symm.trans hV0) k
+        (Finset.mem_univ k)]
+    · exact mul_div_cancel_left₀ _ hV0
+
+end DirectedSup
 
 end MeasureTheory.Lp
