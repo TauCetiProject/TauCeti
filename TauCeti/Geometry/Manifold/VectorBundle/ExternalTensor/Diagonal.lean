@@ -126,12 +126,12 @@ private theorem eventually_snd_trivializationAt_eq (x₀ : M) :
         ProjectiveTensor.mk ((trivializationAt F V x₀ ⟨x, v⟩).2 ⊗ₜ[ℝ]
           (trivializationAt F' W x₀ ⟨x, w⟩).2) :=
     ExternalTensor.trivializationAt_apply_mk_tmul hxp v w
-  rw [← congrFun hT z, ← congrFun hS z]
-  induction z using TensorProduct.inductionOn with
-  | tmul v w => exact (congrFun hT _).trans ((hL v w).trans ((hR v w).symm.trans
-      (congrFun hS _).symm))
-  | add z z' hz hz' => exact (map_add _ z z').trans ((congrArg₂ (· + ·) hz hz').trans
-      (map_add _ z z').symm)
+  have key := TensorProduct.ext' (R := ℝ)
+    (g := (trivializationAt (ProjectiveTensor ℝ F F') (fun x ↦ V x ⊗[ℝ] W x) x₀).linearMapAt ℝ x)
+    (h := (trivializationAt (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) (x₀, x₀)).linearMapAt
+      ℝ (x, x)) fun v w ↦
+    (congrFun hT _).trans ((hL v w).trans ((hR v w).symm.trans (congrFun hS _).symm))
+  exact (congrFun hT z).symm.trans ((LinearMap.congr_fun key z).trans (congrFun hS z))
 
 variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [ContMDiffVectorBundle ∞ F V I]
   [ContMDiffVectorBundle ∞ F' W I]

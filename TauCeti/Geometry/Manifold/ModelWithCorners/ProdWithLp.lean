@@ -206,13 +206,17 @@ theorem diagonalWithLp_apply (x : M) : diagonalWithLp I M x = (x, x) :=
   (rfl)
 
 /-- The derivative of the diagonal `x ↦ (x, x)` sends a tangent vector `v` to `(v, v)`. -/
+@[simp]
 theorem mfderiv_diagonalWithLp_apply (x : M) (v : TangentSpace I x) :
     mfderiv I (I.prodWithLp I) (diagonalWithLp I M) x v = toLp 2 (v, v) := by
   have hid : MDifferentiableAt I I (id : M → M) x := mdifferentiableAt_id
   -- `Δ` is `x ↦ (id x, id x)` for the model `I.prod I`, read in the Euclidean product model.
   rw [show ⇑(diagonalWithLp I M) = fun y ↦ (id y, id y) from rfl,
     ModelWithCorners.mfderiv_transContinuousLinearEquiv_right, mfderiv_prodMk hid hid, mfderiv_id]
-  -- What is left is `(prodContinuousLinearEquiv 2 𝕜 E E).symm (v, v) = toLp 2 (v, v)`.
+  -- What is left is `(prodContinuousLinearEquiv 2 𝕜 E E).symm (v, v) = toLp 2 (v, v)`. The goal
+  -- mixes `TangentSpace I x` with `E`, so it is not type-correct at reducible transparency and
+  -- `rw`/`simp` with `ContinuousLinearMap.comp_apply` and `prodContinuousLinearEquiv_symm_apply`
+  -- cannot match it; it holds by unfolding.
   rfl
 
 section Projections
