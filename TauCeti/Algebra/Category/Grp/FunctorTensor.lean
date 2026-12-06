@@ -168,15 +168,12 @@ lemma assoc_naturality {K' : C ⥤ AddCommGrpCat.{w}} (α : M ⟶ M') (β : N �
         ((objectwiseTensor C).obj M').map (((objectwiseTensor C).map β).app K ≫
           ((objectwiseTensor C).obj N').map γ) :=
   hom_ext₃ fun c m n k ↦ by
-    conv_lhs =>
-      rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-        ConcreteCategory.comp_apply, map_app_app_tmul, NatTrans.comp_app,
-        ConcreteCategory.comp_apply, map_app_app_tmul, obj_map_app_tmul, obj_map_app_tmul,
-        assoc_hom_app_tmul]
-    conv_rhs =>
-      rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-        ConcreteCategory.comp_apply, assoc_hom_app_tmul, map_app_app_tmul, obj_map_app_tmul,
-        NatTrans.comp_app, ConcreteCategory.comp_apply, map_app_app_tmul, obj_map_app_tmul]
+    repeat first
+      | rw [NatTrans.comp_app]
+      | rw [ConcreteCategory.comp_apply]
+      | rw [map_app_app_tmul]
+      | rw [obj_map_app_tmul]
+      | rw [assoc_hom_app_tmul]
 
 /-- The symmetry isomorphism `M ⊗ N ≅ N ⊗ M` for objectwise tensor products. -/
 noncomputable def comm (M N : C ⥤ AddCommGrpCat.{w}) :
@@ -217,12 +214,12 @@ lemma comm_naturality (α : M ⟶ M') (β : N ⟶ N') :
       (comm M N).hom ≫ ((objectwiseTensor C).map β).app M ≫
         ((objectwiseTensor C).obj N').map α :=
   hom_ext fun c m n ↦ by
-    conv_lhs =>
-      rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-        ConcreteCategory.comp_apply, map_app_app_tmul, obj_map_app_tmul, comm_hom_app_tmul]
-    conv_rhs =>
-      rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-        ConcreteCategory.comp_apply, comm_hom_app_tmul, map_app_app_tmul, obj_map_app_tmul]
+    repeat first
+      | rw [NatTrans.comp_app]
+      | rw [ConcreteCategory.comp_apply]
+      | rw [map_app_app_tmul]
+      | rw [obj_map_app_tmul]
+      | rw [comm_hom_app_tmul]
 
 /-- The two ways of tensoring a pair of maps agree. -/
 lemma map_app_comp_map (α : M ⟶ M') (β : N ⟶ N') :

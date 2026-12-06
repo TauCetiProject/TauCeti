@@ -67,12 +67,13 @@ lemma mulPairing_naturality {Φ Ψ : C ⥤ RingCat.{w}} (η : Φ ⟶ Ψ) :
       ((T).obj (Ψ ⋙ U)).map (Functor.whiskerRight η U) ≫ Ψ.mulPairing =
       Φ.mulPairing ≫ Functor.whiskerRight η U :=
   objectwiseTensor.hom_ext fun c (a b : Φ.obj c) ↦ by
-    conv_lhs =>
-      rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-        ConcreteCategory.comp_apply, objectwiseTensor.map_app_app_tmul,
-        objectwiseTensor.obj_map_app_tmul, mulPairing_app_tmul]
-    exact (map_mul (η.app c).hom a b).symm.trans
-      (congrArg ((Functor.whiskerRight η U).app c) (mulPairing_app_tmul Φ c a b).symm)
+    repeat first
+      | rw [NatTrans.comp_app]
+      | rw [ConcreteCategory.comp_apply]
+      | rw [objectwiseTensor.map_app_app_tmul]
+      | rw [objectwiseTensor.obj_map_app_tmul]
+      | rw [mulPairing_app_tmul]
+    exact (map_mul (η.app c).hom a b).symm
 
 /-- Restricting `mulPairing` along a functor `φ : C' ⥤ C` gives `mulPairing` of `φ ⋙ Φ`. -/
 @[simp]
@@ -88,13 +89,13 @@ lemma mulPairing_assoc (Φ : C ⥤ RingCat.{w}) :
       (objectwiseTensor.assoc (Φ ⋙ U) (Φ ⋙ U) (Φ ⋙ U)).hom ≫
         ((T).obj (Φ ⋙ U)).map Φ.mulPairing ≫ Φ.mulPairing :=
   objectwiseTensor.hom_ext₃ fun _ (a b d : Φ.obj _) ↦ by
-    conv_lhs =>
-      rw [NatTrans.comp_app, ConcreteCategory.comp_apply, objectwiseTensor.map_app_app_tmul,
-        mulPairing_app_tmul, mulPairing_app_tmul]
-    conv_rhs =>
-      rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-        ConcreteCategory.comp_apply, objectwiseTensor.assoc_hom_app_tmul,
-        objectwiseTensor.obj_map_app_tmul, mulPairing_app_tmul, mulPairing_app_tmul]
+    repeat first
+      | rw [NatTrans.comp_app]
+      | rw [ConcreteCategory.comp_apply]
+      | rw [objectwiseTensor.map_app_app_tmul]
+      | rw [objectwiseTensor.obj_map_app_tmul]
+      | rw [objectwiseTensor.assoc_hom_app_tmul]
+      | rw [mulPairing_app_tmul]
     exact mul_assoc a b d
 
 /-- For `Φ : C ⥤ CommRingCat`, `mulPairing` is symmetric with respect to `objectwiseTensor.comm`. -/
