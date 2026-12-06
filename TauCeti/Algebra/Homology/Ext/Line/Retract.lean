@@ -27,7 +27,7 @@ products with `ℙ¹`.
   `IsFiniteLerayHirsch` from `N'` to `N` when a finite sum `∑ j ∈ t, r j (s j x)` equals
   `P(x) · (η + P(ξ))` and the line formula holds at `N`.
 * `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_of_lineRetract`: single-operation Thom
-  retraction specialization with `r (s x) = P(x) · η`.
+  retraction specialization with `r (s x) = P(x) · η` when the line formula holds at `N`.
 
 ## References
 
@@ -105,9 +105,11 @@ theorem lerayHirsch_lineBaseCoeff {N : C}
         (fun a b ↦ by simpa [lineMap_apply] using hg i a b) x
   | add w₁ w₂ h₁ h₂ => simp [h₁, h₂]
 
-/-- Descent of `IsFiniteLerayHirsch` via a finite-sum line retraction: if
-`∑ j ∈ t, r j (s j x) = P(x) · (ηL + P(ξL))` and `∑ j ∈ t, r' j (s' j y) = Q(y) · (ηF + Q(ξF))`
-compatibly with `lerayHirsch`, then `IsFiniteLerayHirsch Φ θ N'` implies
+/-- Descent of `IsFiniteLerayHirsch` via a finite-sum line retraction: assuming the line formulas
+`hL`, `hF` hold at `N` and each `g' i` intertwines the line maps (`hg`), if
+`∑ j ∈ t, r j (s j x) = P(x) · (ηL + P(ξL))` and `∑ j ∈ t, r' j (s' j y) = Q(y) · (ηF + Q(ξF))`,
+with each `s' j` compatible with `lerayHirsch` and each `r' j` compatible with `lerayHirsch`
+through `DirectSum.toAddMonoid g'`, then `IsFiniteLerayHirsch Φ θ N'` implies
 `IsFiniteLerayHirsch Φ θ N`. -/
 theorem isFiniteLerayHirsch_of_sum_lineRetract {J : Type uJ} (t : Finset J) {N N' : C}
     (hL : Function.Bijective (lineMap P ηL N))
@@ -140,8 +142,10 @@ theorem isFiniteLerayHirsch_of_sum_lineRetract {J : Type uJ} (t : Finset J) {N N
       congr 1; ext i; simp)
     hs hN'
 
-/-- **Abstract Thom retraction for `IsFiniteLerayHirsch`.** If a single pair `(r, s)` compatible
-with `lerayHirsch` satisfies `r (s x) = P(x) · ηL` and `r' (s' y) = Q(y) · ηF`, then
+/-- **Abstract Thom retraction for `IsFiniteLerayHirsch`.** Assuming the line formulas `hL`, `hF`
+hold at `N` and each `g' i` intertwines the line maps (`hg`), if a single pair `(r, s)` and
+`(r', s')` satisfies `r (s x) = P(x) · ηL` and `r' (s' y) = Q(y) · ηF`, with `s'` compatible with
+`lerayHirsch` and `r'` compatible with `lerayHirsch` through `DirectSum.toAddMonoid g'`, then
 `IsFiniteLerayHirsch Φ θ N'` implies `IsFiniteLerayHirsch Φ θ N`. -/
 theorem isFiniteLerayHirsch_of_lineRetract {N N' : C}
     (hL : Function.Bijective (lineMap P ηL N))
