@@ -40,9 +40,8 @@ basis vectors.
   `genericAddCommGrp_map_apply`): the generic-ring functor `(S, M) ↦ T = S[1/p]` into
   `AddCommGrpCat`, built by composing `forgetTest` with `PadicTest.genericFunctor` and the
   forgetful functors.
-* `TauCeti.PadicTest.HodgeTatePair.exteriorProj` (`exteriorProj_app_apply`,
-  `exteriorProj_app_algebraMap`, `exteriorProj_app_ι`): the degree-zero projection
-  `exteriorAlg p R ⟶ genericAddCommGrp p R` via `ExteriorAlgebra.algebraMapInv`.
+* `TauCeti.PadicTest.HodgeTatePair.exteriorProj` (`exteriorProj_app_apply`): the degree-zero
+  projection `exteriorAlg p R ⟶ genericAddCommGrp p R` via `ExteriorAlgebra.algebraMapInv`.
 * `TauCeti.PadicTest.HodgeTatePair.genericScalarEnd` (`genericScalarEnd_app_apply`,
   `genericScalarEnd_pow`), `TauCeti.PadicTest.HodgeTatePair.exteriorScalarEnd`
   (`exteriorScalarEnd_app_apply`, `exteriorScalarEnd_comp_exteriorProj`),
@@ -257,19 +256,6 @@ theorem exteriorProj_app_apply (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R
     (P : HodgeTatePair p R) (x : ExteriorAlgebra P.GenericRing P.FreeModule) :
     (exteriorProj p R).app P x = ExteriorAlgebra.algebraMapInv x :=
   (rfl)
-
-/-- `exteriorProj p R` is the identity on degree-zero elements `algebraMap r`. -/
-theorem exteriorProj_app_algebraMap (P : HodgeTatePair p R) (r : P.GenericRing) :
-    (exteriorProj p R).app P
-      (algebraMap P.GenericRing (ExteriorAlgebra P.GenericRing P.FreeModule) r) = r := by
-  rw [exteriorProj_app_apply]
-  exact ExteriorAlgebra.algebraMap_leftInverse P.FreeModule r
-
-/-- `exteriorProj p R` annihilates degree-one generators `ι m`. -/
-theorem exteriorProj_app_ι (P : HodgeTatePair p R) (m : P.FreeModule) :
-    (exteriorProj p R).app P (ι P.GenericRing m) = (0 : P.GenericRing) := by
-  rw [exteriorProj_app_apply]
-  exact ExteriorAlgebra.algebraMapInv_ι (R := P.GenericRing) m
 
 /-- Multiplication by a natural family of scalars `a P : P.GenericRing` on
 `genericAddCommGrp p R`. -/
