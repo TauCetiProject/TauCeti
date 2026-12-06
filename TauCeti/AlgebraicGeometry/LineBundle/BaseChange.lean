@@ -9,9 +9,11 @@ public import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 
 /-!
-# Line-bundle Euler characteristics and degree under extension of the base field
+# Base change of line-bundle Euler characteristics and fibre degrees
 
 The truncated Euler characteristics and the Euler-characteristic degree of a line bundle are
 unchanged by extension of the ground field when the source is quasi-compact and quasi-separated,
@@ -29,6 +31,14 @@ characteristics and the degree on every scheme, with no quasi-compactness or qua
 hypothesis (`TauCeti.AlgebraicGeometry.LineBundleClass.eulerCharBelow_pullback_of_isIso` and
 `TauCeti.AlgebraicGeometry.LineBundleClass.eulerDegree_pullback_of_isIso`).
 
+Across a cartesian square of proper families, the degree on a fibre equals the degree on the
+corresponding fibre of the pulled-back line bundle.
+
+## Main results
+
+* `CategoryTheory.IsPullback.eulerDegree_fiber_pullback`: fibre degree is preserved under
+  arbitrary base change of a proper family.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition III.9.3 (flat base change).
@@ -38,9 +48,9 @@ public section
 
 open CategoryTheory Limits AlgebraicGeometry
 
-namespace TauCeti.AlgebraicGeometry
-
 universe u
+
+namespace TauCeti.AlgebraicGeometry
 
 noncomputable section
 
@@ -115,3 +125,29 @@ end InvertibleSheaf
 end
 
 end TauCeti.AlgebraicGeometry
+
+namespace CategoryTheory.IsPullback
+
+open TauCeti.AlgebraicGeometry
+
+variable {X X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'}
+  {g : S' ⟶ S} {g' : X' ⟶ X}
+
+/-- The Euler-characteristic degree of the fibre line bundle is preserved by arbitrary base
+change of a proper family. -/
+theorem eulerDegree_fiber_pullback [IsProper f] (H : IsPullback g' f' f g)
+    (L : InvertibleSheaf X) (s' : S') :
+    letI := f.fiberOverSpecResidueField (g s')
+    letI := f'.fiberOverSpecResidueField s'
+    InvertibleSheaf.eulerDegree (S'.residueField s')
+      ((InvertibleSheaf.pullback (f'.fiberι s')).obj ((InvertibleSheaf.pullback g').obj L)) =
+    ((InvertibleSheaf.pullback (f.fiberι (g s'))).obj L).eulerDegree (S.residueField (g s')) := by
+  let := f.fiberOverSpecResidueField (g s')
+  let := f'.fiberOverSpecResidueField s'
+  let : Algebra (S.residueField (g s')) (S'.residueField s') :=
+    (g.residueFieldMap s').hom.toAlgebra
+  exact (InvertibleSheaf.eulerDegree_congr (S'.residueField s')
+    (H.toCommSq.fiberBaseChangeCoefficientIso L.obj s').symm).trans
+    (InvertibleSheaf.eulerDegree_pullback (H.fiberBaseChangeMap_isPullback s') _)
+
+end CategoryTheory.IsPullback
