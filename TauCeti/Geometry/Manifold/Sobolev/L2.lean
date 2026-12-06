@@ -104,8 +104,9 @@ variable [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (Coordin
 include hμ he in
 /-- **Functions on a chart dominated by a function on `M` are bounded in `Lᵖ`.** For a measure `μ`
 with smooth positive density, a compact subset `K` of the target of a chart `e` and a constant `D`,
-there is a constant `C` such that every continuous function `F` on `ℝⁿ` supported in `K` with
-`‖F (e x)‖ ≤ D ‖G x‖` on the chart source satisfies `‖F‖_{Lᵖ} ≤ C ‖G‖_{Lᵖ(μ)}`. -/
+there is a constant `C` such that every continuous function `f` on `ℝⁿ` supported in `K` with
+`‖f (e x)‖ ≤ D ‖g x‖` on the chart source, for a function `g` on `M`, satisfies
+`‖f‖_{Lᵖ} ≤ C ‖g‖_{Lᵖ(μ)}`. -/
 theorem exists_eLpNorm_le_mul_eLpNorm_of_norm_apply_le {F G : Type*} [NormedAddCommGroup F]
     [NormedAddCommGroup G] {K : Set (CoordinateSpace n)} (hK : IsCompact K) (hKe : K ⊆ e.target)
     (D : ℝ) (p : ℝ≥0∞) :
