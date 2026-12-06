@@ -11,7 +11,7 @@ public import TauCeti.Statistics.Experiments.Tests
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.MeasureTheory.Measure.TotalVariation.RNDeriv
-import TauCeti.Probability.Kernel.Integral
+import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # The testing affinity
@@ -29,6 +29,8 @@ indicator of `{dP/dν < dQ/dν}`. The same number is the least value of
 * `TauCeti.one_sub_tvDist_div_two_le_integral_add_integral`: every test has total error at least
   `1 - tvDist P Q / 2`.
 * `TauCeti.iInf_test_eq_one_sub_tvDist`: the testing affinity over randomized tests.
+* `ProbabilityTheory.Kernel.measureReal_comp_true_add_measureReal_comp_false`: the total error
+  of a Boolean Markov kernel equals the integral form of its associated test.
 * `TauCeti.iInf_kernel_test_eq_one_sub_tvDist`: the testing affinity over Markov kernels to
   `Bool`.
 
@@ -41,6 +43,31 @@ indicator of `{dP/dν < dQ/dν}`. The same number is the least value of
 public section
 
 open MeasureTheory ProbabilityTheory Set
+
+namespace ProbabilityTheory.Kernel
+
+/-- For a Markov kernel `ψ : Kernel α Bool` and measures `P`, `Q`, the sum
+`(ψ ∘ₘ P).real {true} + (ψ ∘ₘ Q).real {false}` is
+`∫ (ψ x {true}).toReal dP + ∫ (1 - (ψ x {true}).toReal) dQ`. -/
+theorem measureReal_comp_true_add_measureReal_comp_false {α : Type*} [MeasurableSpace α]
+    {ψ : Kernel α Bool} [IsMarkovKernel ψ]
+    {P Q : Measure α} :
+    (ψ ∘ₘ P).real {true} + (ψ ∘ₘ Q).real {false} =
+      ∫ x, (ψ x {true}).toReal ∂P + ∫ x, (1 - (ψ x {true}).toReal) ∂Q := by
+  rw [Measure.bind_apply_real ψ.aemeasurable (measurableSet_singleton true)
+    (ae_of_all _ fun _ ↦ measure_ne_top _ _),
+    Measure.bind_apply_real ψ.aemeasurable (measurableSet_singleton false)
+      (ae_of_all _ fun _ ↦ measure_ne_top _ _)]
+  simp only [measureReal_def]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  -- `{true}ᶜ = {false}`, so `ψ x {false} = 1 - ψ x {true}`.
+  have h := probReal_compl_eq_one_sub (μ := ψ x) (measurableSet_singleton true)
+  rw [Bool.compl_singleton, Bool.not_true] at h
+  simpa [measureReal_def] using h
+
+
+end ProbabilityTheory.Kernel
 
 namespace TauCeti
 
