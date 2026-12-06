@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
-import Mathlib.Tactic.Ring
 
 /-!
 # Placing a square matrix in the upper-left block of the next size
@@ -46,8 +44,6 @@ the last basis vector.
 * `Matrix.conjTranspose_blockSucc`: the same for the conjugate transpose.
 * `Matrix.trace_blockSucc` and `Matrix.det_blockSucc`: the trace grows by one and the determinant
   is unchanged.
-* `Matrix.exists_lowerTriangular_upperTriangular_decomp`: infinitesimal triangular decomposition
-  for `Matrix.blockSucc`.
 -/
 
 public section
@@ -237,58 +233,5 @@ theorem det_blockSucc (M : Matrix (Fin n) (Fin n) k) : (blockSucc M).det = M.det
     simp
 
 end CommRing
-
-/-- Over any commutative ring `R`, there exist a matrix `u` and an `R`-linear map `U` on
-`(n + 1) × (n + 1)` matrices such that for every `M`, `1 + U M` is upper triangular and
-`u + (M - u * U M) = blockSucc ((1 + M - U M).submatrix Fin.castSucc Fin.castSucc) * u`, where
-`(1 + M - U M).submatrix Fin.castSucc Fin.castSucc` is lower triangular. -/
-theorem exists_lowerTriangular_upperTriangular_decomp (R : Type*) [CommRing R] (n : ℕ) :
-    ∃ (u : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
-      (U : Matrix (Fin (n + 1)) (Fin (n + 1)) R →ₗ[R] Matrix (Fin (n + 1)) (Fin (n + 1)) R),
-      (∀ M, ((1 + M - U M).submatrix Fin.castSucc Fin.castSucc)ᵀ.BlockTriangular id ∧
-        u + (M - u * U M) =
-          blockSucc ((1 + M - U M).submatrix Fin.castSucc Fin.castSucc) * u) ∧
-      ∀ M, (1 + U M).BlockTriangular id := by
-  let u : Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
-    Matrix.of fun a c ↦ if a = Fin.last n ∨ a = c then 1 else 0
-  let U₀ (M : Matrix (Fin (n + 1)) (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
-    Matrix.of fun a c ↦
-      (if a < c then M a c else 0) +
-        if a = c then M (Fin.last n) c - ∑ d with d < c, M d c else 0
-  let U : Matrix (Fin (n + 1)) (Fin (n + 1)) R →ₗ[R] Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
-    { toFun := U₀
-      map_add' := fun M₁ M₂ ↦ by
-        ext a c; simp only [U₀, of_apply, Matrix.add_apply, Finset.sum_add_distrib]
-        by_cases h1 : a < c <;> by_cases h2 : a = c <;> simp [h1, h2] <;> ring
-      map_smul' := fun r M ↦ by
-        ext a c
-        simp only [U₀, of_apply, Matrix.smul_apply, smul_eq_mul, ← Finset.mul_sum, RingHom.id_apply]
-        by_cases h1 : a < c <;> by_cases h2 : a = c <;> simp [h1, h2] <;> ring }
-  refine ⟨u, U, fun M ↦ ⟨fun i j hlt ↦ ?_, ?_⟩, fun M a c hlt ↦ ?_⟩
-  · have hlt' : j < i := hlt
-    simp [U, U₀, hlt', ne_of_lt hlt']
-  · ext a c
-    have huU : (u * U M) a c = if a = Fin.last n then M (Fin.last n) c else U M a c := by
-      rw [Matrix.mul_apply]
-      by_cases ha : a = Fin.last n
-      · subst ha
-        have hsum : ∑ d : Fin (n + 1), U M d c = M (Fin.last n) c := by
-          simp only [U, LinearMap.coe_mk, AddHom.coe_mk, U₀, of_apply, Finset.sum_add_distrib,
-            Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, ← Finset.sum_filter]; ring
-        simpa [u] using hsum
-      · simp [u, ha]
-    simp only [Matrix.add_apply, Matrix.sub_apply, huU]
-    rw [Matrix.mul_apply, Fin.sum_univ_castSucc]
-    induction a using Fin.lastCases with
-    | last => simp [u]
-    | cast i =>
-      simp only [Fin.castSucc_ne_last, ↓reduceIte, blockSucc_castSucc_castSucc,
-        blockSucc_castSucc_last, zero_mul, add_zero, submatrix_apply, Matrix.sub_apply,
-        Matrix.add_apply, Matrix.one_apply]
-      induction c using Fin.lastCases with
-      | last => simp [u, U, U₀, Fin.castSucc_lt_last i, Fin.castSucc_ne_last]
-      | cast j => simp [u, Fin.castSucc_ne_last]; ring
-  · have hlt' : c < a := hlt
-    simp [U, U₀, ne_of_gt hlt', not_lt_of_gt hlt']
 
 end Matrix

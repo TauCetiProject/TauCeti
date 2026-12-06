@@ -286,14 +286,6 @@ theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin
     map_sum]
   simp [mulVec, dotProduct, smul_eval]
 
-/-- The Schur matrix of an upper triangular matrix `B` scales `evalVector μ hμ 1` by
-`∏ a, B a a ^ μ.rowLen a`. -/
-theorem schurMatrix_mulVec_evalVector_one_of_blockTriangular (hμ : μ.colLen 0 ≤ N)
-    {B : Matrix (Fin N) (Fin N) R} (hB : B.BlockTriangular id) :
-    schurMatrix μ B *ᵥ evalVector μ hμ 1 =
-      (∏ a : Fin N, B a a ^ μ.rowLen a) • evalVector μ hμ 1 := by
-  rw [schurMatrix_mulVec_evalVector, Matrix.mul_one, evalVector_of_blockTriangular hμ hB]
-
 /-! ### Diagonal matrices and the character -/
 
 /-- **Diagonal matrices act diagonally.** The Schur matrix of `diagonal x` is diagonal, with entry
