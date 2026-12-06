@@ -16,8 +16,9 @@ import TauCeti.RepresentationTheory.Subrepresentation.GenEigenspace
 
 For a representation `ρ` of a monoid `G` on an `R`-module `V`, we define
 `Representation.HasNonzeroTraceAround ρ T Y f` requiring `T` to have nonzero trace on `Y ⊓ W` for
-every subrepresentation `W ∋ f` with `Y ⊓ W` finitely generated and `T`-invariant, and show that
-when `Y ⊓ V₀` is Noetherian, `T` has nonzero trace on
+every subrepresentation `W ∋ f` with `Y ⊓ W` finitely generated and `T`-invariant. Assuming
+`HasNonzeroTraceAround ρ T Y f`, a subrepresentation `V₀ ∋ f` with `Y ⊓ V₀` Noetherian, and
+`T`-invariance of the resulting intersection, we deduce that `T` has nonzero trace on
 `Y ⊓ V₀ ⊓ ⨅ i, (S i).genEigenspace (ev i) (k i)` for any family `S` of `ρ`-commuting operators
 with `f ∈ (S i).genEigenspace (ev i) (k i)`.
 
@@ -26,9 +27,10 @@ with `f ∈ (S i).genEigenspace (ev i) (k i)`.
 * `Representation.HasNonzeroTraceAround`, `Representation.hasNonzeroTraceAround_iff`,
   `Representation.HasNonzeroTraceAround.trace_restrict_ne_zero`: nonzero-trace hypothesis around
   `f` on `Y` and its characterizing lemmas.
-* `Representation.HasNonzeroTraceAround.trace_restrict_inf_iInf_genEigenspace_ne_zero`: deduces
-  nonzero trace of `T` on `Y ⊓ V₀ ⊓ ⨅ i, (S i).genEigenspace (ev i) (k i)` when `Y ⊓ V₀` is
-  Noetherian.
+* `Representation.HasNonzeroTraceAround.trace_restrict_inf_iInf_genEigenspace_ne_zero`: assuming
+  `HasNonzeroTraceAround ρ T Y f`, a subrepresentation `V₀ ∋ f` with `Y ⊓ V₀` Noetherian, and
+  `T`-invariance of `Y ⊓ V₀ ⊓ ⨅ i, (S i).genEigenspace (ev i) (k i)`, deduces nonzero trace of `T`
+  on that intersection.
 
 ## Provenance
 
