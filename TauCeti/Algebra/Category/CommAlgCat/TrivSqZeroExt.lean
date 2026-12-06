@@ -131,8 +131,7 @@ noncomputable def sqZeroExtMapₛₗ (φ : A ⟶ A') (g : M →ₛₗ[φ.hom.toR
 @[simp]
 lemma sqZeroExtMapₛₗ_apply (φ : A ⟶ A') (g : M →ₛₗ[φ.hom.toRingHom] M') (z : sqZeroExt A M) :
     (sqZeroExtMapₛₗ φ g).hom z = inl (φ.hom (fst z)) + inr (g (snd z)) :=
-  TrivSqZeroExt.ext (by simpa [sqZeroExtMapₛₗ] using g.fst_trivSqZeroExtMapRingHom z)
-    (by simpa [sqZeroExtMapₛₗ] using g.snd_trivSqZeroExtMapRingHom z)
+  AlgHom.trivSqZeroExtMapAlgHom_apply φ.hom g z
 
 /-- `sqZeroExtMapₛₗ φ g` lies over `φ`. -/
 @[simp]
@@ -156,7 +155,7 @@ lemma sqZeroExtMap_comp_mapₛₗ (φ : A ⟶ A') {f : M →ₗ[A] N} {f' : M' �
   CommAlgCat.hom_ext <| AlgHom.ext fun z ↦ by
     simp only [CommAlgCat.hom_comp, AlgHom.comp_apply, sqZeroExtMap, CommAlgCat.hom_ofHom]
     rw [sqZeroExtMapₛₗ_apply, sqZeroExtMapₛₗ_apply]
-    simp [-AlgHom.toRingHom_eq_coe, h]
+    simp only [AlgHom.coe_restrictScalars', fst_map, snd_map, map_add, map_inl, map_inr, h]
 
 /-- `sqZeroExtMapₛₗ` along the identities is the identity. -/
 @[simp]

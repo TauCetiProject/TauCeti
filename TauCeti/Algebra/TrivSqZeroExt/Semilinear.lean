@@ -225,12 +225,18 @@ def trivSqZeroExtMapAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N) 
 
 @[simp] theorem fst_trivSqZeroExtMapAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N)
     (x : tsze A M) : (a.trivSqZeroExtMapAlgHom f x).fst = a x.fst := by
-  rw [coe_trivSqZeroExtMapAlgHom, LinearMap.fst_trivSqZeroExtMapRingHom, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe]
+  simpa [coe_trivSqZeroExtMapAlgHom] using f.fst_trivSqZeroExtMapRingHom x
 
 @[simp] theorem snd_trivSqZeroExtMapAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N)
     (x : tsze A M) : (a.trivSqZeroExtMapAlgHom f x).snd = f x.snd := by
   rw [coe_trivSqZeroExtMapAlgHom, LinearMap.snd_trivSqZeroExtMapRingHom]
+
+/-- Evaluating `trivSqZeroExtMapAlgHom` on `x` gives `inl (a x.fst) + inr (f x.snd)`. -/
+theorem trivSqZeroExtMapAlgHom_apply (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N)
+    (x : tsze A M) : a.trivSqZeroExtMapAlgHom f x = inl (a x.fst) + inr (f x.snd) :=
+  TrivSqZeroExt.ext
+    (by rw [fst_trivSqZeroExtMapAlgHom, fst_add, fst_inl, fst_inr, add_zero])
+    (by rw [snd_trivSqZeroExtMapAlgHom, snd_add, snd_inl, snd_inr, zero_add])
 
 @[simp] theorem trivSqZeroExtMapAlgHom_id :
     (AlgHom.id k A).trivSqZeroExtMapAlgHom (LinearMap.id : M →ₗ[A] M) =
