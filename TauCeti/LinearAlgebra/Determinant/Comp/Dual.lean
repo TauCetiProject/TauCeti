@@ -58,12 +58,14 @@ variable {K : Type*} [Field K] {M N P : Type*} [AddCommGroup M] [Module K M] [Ad
   [Module K N] [AddCommGroup P] [Module K P] (f : M →ₗ[K] N) (g : N →ₗ[K] P)
 
 /-- `ker (g ∘ f)^* ≃ (coker (g ∘ f))^*`, written on `ker (f^* ∘ g^*)`, the second term of the
-kernel–cokernel sequence of `f^* ∘ g^*`. -/
+kernel–cokernel sequence of `f^* ∘ g^*`. The body typechecks because `(g ∘ f)^*` and `f^* ∘ g^*`
+are definitionally equal (`LinearMap.dualMap_comp_dualMap` is proved by `rfl`). -/
 private noncomputable def kerDualMapCompEquiv :
     ker (f.dualMap ∘ₗ g.dualMap) ≃ₗ[K] Dual K (P ⧸ range (g ∘ₗ f)) :=
   (g ∘ₗ f).kerDualMapEquiv
 
-/-- `coker (g ∘ f)^* ≃ (ker (g ∘ f))^*`, written on `coker (f^* ∘ g^*)`. -/
+/-- `coker (g ∘ f)^* ≃ (ker (g ∘ f))^*`, written on `coker (f^* ∘ g^*)`, again through the
+definitional equality `(g ∘ f)^* = f^* ∘ g^*` (`LinearMap.dualMap_comp_dualMap`). -/
 private noncomputable def cokerDualMapCompEquiv :
     (Dual K M ⧸ range (f.dualMap ∘ₗ g.dualMap)) ≃ₗ[K] Dual K (ker (g ∘ₗ f)) :=
   (g ∘ₗ f).cokerDualMapEquiv
@@ -139,8 +141,9 @@ theorem detLineCompEquiv_detLineDualMapEquiv [FiniteDimensional K (ker (g ∘ₗ
     c₁ c₂ c₃ c₄ c₅ z
   rw [detLineCompEquiv_def, detLineCompEquiv_def g.dualMap f.dualMap, detLineDualMapEquiv_def,
     detLineDualMapEquiv_def g, detLineDualMapEquiv_def f]
-  -- The two sides differ only in how the determinant lines `det f` and `det g` are spelled:
-  -- `LinearMap.detLine` is an abbreviation for `det (ker h) ⊗ (det (coker h))^*`.
+  -- The two sides differ only in spelling: `LinearMap.detLine` is an abbreviation for
+  -- `det (ker h) ⊗ (det (coker h))^*`, and `z` lies in the determinant line of `(g ∘ f)^*`, which
+  -- is that of `f^* ∘ g^*` by the definitional equality `LinearMap.dualMap_comp_dualMap` (`rfl`).
   exact key
 
 end LinearMap

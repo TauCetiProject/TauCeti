@@ -317,9 +317,8 @@ theorem detLineDualMapEquiv_tmul [FiniteDimensional K (ker f)]
     f.detLineDualMapEquiv (a ⊗ₜ β) =
       (evalEquiv K _).symm (f.detLineCokerDualMapEquiv.symm.dualMap β) ⊗ₜ
         f.detLineKerDualMapEquiv a := by
-  rw [detLineDualMapEquiv_def, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
-    detLineDualTMulDualEquiv_tmul, detLineKerDualMapEquiv_apply, detLineCokerDualMapEquiv,
-    LinearEquiv.trans_symm, ← LinearEquiv.dualMap_trans, LinearEquiv.trans_apply]
+  simp [detLineDualMapEquiv_def, detLineDualTMulDualEquiv_tmul, detLineKerDualMapEquiv_apply,
+    detLineCokerDualMapEquiv, ← LinearEquiv.dualMap_trans]
 
 variable {f}
 
