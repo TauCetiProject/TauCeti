@@ -10,6 +10,7 @@ public import Mathlib.SetTheory.Cardinal.Regular
 import Mathlib.Order.Preorder.PairwiseChain
 import Mathlib.Order.Zorn
 import TauCeti.SetTheory.Cardinal.AlephOne
+import TauCeti.SetTheory.Cardinal.Arithmetic
 import TauCeti.SetTheory.Cardinal.Partition.Pigeonhole
 
 /-!

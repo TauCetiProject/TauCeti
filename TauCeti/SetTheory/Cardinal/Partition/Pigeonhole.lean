@@ -28,13 +28,11 @@ coherently along `ω₁`.
 * `Cardinal.partitionRel_one_of_lt_cof`: `κ → (κ)¹_μ` for infinite `κ` and `μ < cf κ`.
 * `Cardinal.partitionRel_one_of_isRegular`: `κ → (κ)¹_μ` for regular `κ` and `μ < κ`.
 * `Cardinal.partitionRel_succ_one`: `κ⁺ → (κ⁺)¹_κ` for infinite `κ`.
-* `Cardinal.infinite_pigeonhole_set_lift`: a map from a set of cardinality at least `θ` to a type,
+* `TauCeti.infinite_pigeonhole_set_lift`: a map from a set of cardinality at least `θ` to a type,
   in any universe, of cardinality less than `cf θ` has a fibre meeting the set in at least `θ`
   points.
-* `Cardinal.exists_subset_le_mk_forall_apply_eq`: the same for finitely many coordinates of a
+* `TauCeti.exists_subset_le_mk_forall_apply_eq`: the same for finitely many coordinates of a
   family of functions at once.
-* `Set.Finite.mk_biUnion_lt`: a finite union of sets of cardinality less than an infinite cardinal
-  `c` has cardinality less than `c`.
 * `TauCeti.exists_isCofinal_fiber`: a map from a linear order to a type of cardinality less than
   its cofinality has a cofinal fibre.
 * `TauCeti.exists_isCofinal_fiber_Iio_omega_one`: a map from `Set.Iio ω₁` to a countable type has a
@@ -78,6 +76,10 @@ theorem partitionRel_succ_one {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) :
     PartitionRel (Order.succ κ) (Order.succ κ) 1 κ :=
   partitionRel_one_of_isRegular (isRegular_succ hκ) (Order.lt_succ κ)
 
+end Cardinal
+
+namespace TauCeti
+
 /-- **The pigeonhole principle inside a set, for a codomain in any universe.** If `θ` is infinite,
 `s` has cardinality at least `θ`, and the codomain of `f` has cardinality less than the cofinality
 of `θ`, then some fibre of `f` meets `s` in a set of cardinality at least `θ`. -/
@@ -115,22 +117,6 @@ theorem exists_subset_le_mk_forall_apply_eq {β : Type u} {α : Type v} {γ : α
     obtain rfl | hb := mem_insert_iff.1 hb
     · exact hx.2.trans hy.2.symm
     · exact htg x hx.1 y hy.1 b hb
-
-/-- **A finite union of small sets is small.** If `c` is infinite, a union of finitely many sets of
-cardinality less than `c` has cardinality less than `c`. -/
-theorem _root_.Set.Finite.mk_biUnion_lt {α : Type u} {β : Type v} {s : Set β} (hs : s.Finite)
-    {t : β → Set α} {c : Cardinal.{u}} (hc : ℵ₀ ≤ c) (h : ∀ b ∈ s, #(t b) < c) :
-    #(⋃ b ∈ s, t b : Set α) < c := by
-  induction s, hs using Set.Finite.induction_on with
-  | empty => simpa using aleph0_pos.trans_le hc
-  | @insert b s _ _ ih =>
-    rw [biUnion_insert]
-    exact (mk_union_le _ _).trans_lt <| add_lt_of_lt hc (h b (mem_insert b s))
-      (ih fun b' hb' ↦ h b' (mem_insert_of_mem b hb'))
-
-end Cardinal
-
-namespace TauCeti
 
 /-- **The pigeonhole principle for cofinal sets.** A map from a linear order to a type of
 cardinality less than the cofinality of the order takes some value on a cofinal set. -/
