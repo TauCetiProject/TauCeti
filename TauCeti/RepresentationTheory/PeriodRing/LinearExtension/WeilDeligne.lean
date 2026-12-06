@@ -129,7 +129,8 @@ theorem weilDeligneOp_apply_coe (ρ : Representation F W V) (D : Submodule E (B 
     (x : D) :
     (ρ.weilDeligneOp B D ψ s hE hD x : B ⊗[F] V) =
       ρ.periodAction B s (TensorProduct.map ψ.toLinearMap LinearMap.id x) := by
-  rw [weilDeligneOp, Submodule.restrictTensorMap_apply_coe, ← ρ.periodAction_tensorMap_eq_tensorMap_comp B]
+  rw [weilDeligneOp, Submodule.restrictTensorMap_apply_coe,
+    ← ρ.periodAction_tensorMap_eq_tensorMap_comp B]
 
 /-- A `B`-linear endomorphism `β` of `B ⊗[F] V` equals the `B`-linear extension of Fontaine's
 operator `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` along `h : IsBaseChange B D.subtype` iff it agrees with
