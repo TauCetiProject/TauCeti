@@ -39,9 +39,9 @@ of a graph and by the traces of the powers of its Hashimoto matrix.
   when it does not backtrack.
 * `SimpleGraph.Walk.isNonBacktrackingCycle_iff`: a closed walk is a non-backtracking cycle exactly
   when it does not backtrack and its first dart is not the reverse of its last one.
-* `SimpleGraph.Walk.IsCycle.isNonBacktrackingCycle`: every simple cycle is non-backtracking.
 * `SimpleGraph.Walk.isNonBacktrackingCycle_iff_chain`: equivalently, its darts form a chain as a
   cycle (`Cycle.Chain`).
+* `SimpleGraph.Walk.IsCycle.isNonBacktrackingCycle`: every simple cycle is non-backtracking.
 
 ## References
 

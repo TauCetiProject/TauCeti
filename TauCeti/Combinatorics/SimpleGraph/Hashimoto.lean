@@ -35,6 +35,7 @@ the determinant formula `ζ(u) = det(1 - u B)⁻¹`.
 
 * `SimpleGraph.hashimotoMatrix_map`: the Hashimoto matrix is preserved by maps of the entries that
   send `0` to `0` and `1` to `1`.
+* `SimpleGraph.hashimotoMatrix_pow_map`: ring homomorphisms preserve Hashimoto matrix powers.
 * `SimpleGraph.sum_row_hashimotoMatrix`, `SimpleGraph.sum_col_hashimotoMatrix`: the row of a dart
   `a` sums to `deg a.snd - 1` and the column of a dart `b` sums to `deg b.fst - 1`.
 * `SimpleGraph.hashimotoMatrix_add_dartSymmMatrix`: `B + J = Tᵀ S` for the dart start, end and
@@ -110,10 +111,10 @@ theorem closedNonBacktrackingCount_pos_iff (G : SimpleGraph V) [Finite G.Dart]
     have hd : p.darts = q.darts := congrArg Subtype.val he
     have hp' : ¬p.Nil := p.not_nil_iff_lt_length.mpr (hp.1.symm ▸ hm)
     have hq' : ¬q.Nil := q.not_nil_iff_lt_length.mpr (hq.1.symm ▸ hm)
-    have hh : p.firstDart hp' = q.firstDart hq' := by
-      rw [Walk.firstDart_eq_head_darts, Walk.firstDart_eq_head_darts, ← Option.some_inj,
-        ← List.head?_eq_some_head, ← List.head?_eq_some_head, hd]
-    have huv : u = v := by simpa using congrArg (fun d => d.toProd.1) hh
+    have huv : u = v := by
+      simpa [List.head?_eq_some_head (Walk.darts_eq_nil.not.mpr hp'),
+        List.head?_eq_some_head (Walk.darts_eq_nil.not.mpr hq')] using
+        congrArg (fun darts : List G.Dart ↦ darts.head?.map (·.fst)) hd
     subst v
     exact Subtype.ext (congrArg (Sigma.mk u) (Walk.darts_injective hd))
   rw [closedNonBacktrackingCount, Nat.card_pos_iff]
@@ -190,6 +191,28 @@ theorem hashimotoMatrix_map [Zero R] [One R] {S : Type*} [Zero S] [One S] (f : R
   ext a b
   simp only [map_apply, hashimotoMatrix_apply]
   split_ifs <;> assumption
+
+/-- Applying a ring homomorphism entrywise to a Hashimoto matrix power changes its coefficients
+to the target semiring. -/
+@[simp]
+theorem hashimotoMatrix_pow_map (G : SimpleGraph V) [Fintype G.Dart]
+    {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S) (m : ℕ) :
+    (G.hashimotoMatrix R ^ m).map f = G.hashimotoMatrix S ^ m := by
+  rw [Matrix.map_pow, hashimotoMatrix_map f (map_zero f) (map_one f)]
+
+/-- A zero power of the natural-number Hashimoto matrix gives a zero power over any semiring. -/
+theorem hashimotoMatrix_pow_eq_zero_of_nat (G : SimpleGraph V) [Fintype G.Dart]
+    {R : Type*} [Semiring R] {m : ℕ} (h : G.hashimotoMatrix ℕ ^ m = 0) :
+    G.hashimotoMatrix R ^ m = 0 := by
+  simpa only [hashimotoMatrix_pow_map, Matrix.map_zero _ (map_zero _)] using
+    congrArg (fun M ↦ M.map (Nat.castRingHom R)) h
+
+/-- Vanishing of a Hashimoto matrix power is unchanged by an injective change of coefficients. -/
+theorem hashimotoMatrix_pow_eq_zero_iff_of_injective (G : SimpleGraph V) [Fintype G.Dart]
+    {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S) (hf : Function.Injective f) (m : ℕ) :
+    G.hashimotoMatrix S ^ m = 0 ↔ G.hashimotoMatrix R ^ m = 0 := by
+  simpa only [hashimotoMatrix_pow_map, Matrix.map_zero _ (map_zero _)] using
+    (Matrix.map_injective (f := f) hf).eq_iff (a := G.hashimotoMatrix R ^ m) (b := 0)
 
 /-- Adding the backtracking steps back to the Hashimoto matrix gives all steps between adjacent
 darts: `B + J = Tᵀ S`, for `S`, `T` the dart start and end matrices and `J` the reversal matrix. -/

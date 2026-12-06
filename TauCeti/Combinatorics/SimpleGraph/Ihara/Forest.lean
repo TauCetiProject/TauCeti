@@ -7,10 +7,6 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Ihara.Zeta
 
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
-import TauCeti.RingTheory.PowerSeries.Log.Basic
-import TauCeti.RingTheory.PowerSeries.Substitution
-
 /-!
 # Forest criteria for Ihara zeta and the Hashimoto matrix
 
@@ -28,27 +24,10 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-private theorem coeff_logOf_iharaZeta_mul (G : SimpleGraph V) {m : ℕ} (hm : 0 < m) :
-    coeff m (logOf G.iharaZeta) * (m : ℚ) = G.closedNonBacktrackingCount m := by
-  rw [logOf_iharaZeta, coeff_mk, div_mul_cancel₀ _ (by exact_mod_cast hm.ne')]
-
-private theorem iharaZeta_eq_one_iff_count_eq_zero :
-    G.iharaZeta = 1 ↔ ∀ m : ℕ, 0 < m → G.closedNonBacktrackingCount m = 0 := by
-  constructor
-  · intro h m hm
-    apply Nat.cast_injective (R := ℚ)
-    rw [← coeff_logOf_iharaZeta_mul G hm, h, logOf_one, map_zero, zero_mul, Nat.cast_zero]
-  · intro h
-    have hexp : (PowerSeries.mk fun m ↦ (G.closedNonBacktrackingCount m : ℚ) / m) = 0 := by
-      ext m
-      by_cases hm : m = 0
-      · simp [hm]
-      · simp [h m (Nat.pos_of_ne_zero hm)]
-    simp [iharaZeta_def, hexp, subst_zero_eq_C_constantCoeff]
-
 /-- The Ihara zeta function is one precisely for a forest. -/
 theorem iharaZeta_eq_one_iff_isAcyclic [Finite G.Dart] : G.iharaZeta = 1 ↔ G.IsAcyclic :=
-  iharaZeta_eq_one_iff_count_eq_zero.trans G.isAcyclic_iff_closedNonBacktrackingCount_eq_zero.symm
+  G.iharaZeta_eq_one_iff_closedNonBacktrackingCount_eq_zero.trans
+    G.isAcyclic_iff_closedNonBacktrackingCount_eq_zero.symm
 
 section Hashimoto
 
@@ -65,11 +44,6 @@ theorem charpolyRev_hashimotoMatrix_eq_one_iff_isAcyclic :
     apply Polynomial.coe_injective
     simpa [h] using G.iharaZeta_mul_charpolyRev
 
-private theorem hashimotoMatrix_pow_map {R S : Type*} [Semiring R] [Semiring S]
-    (f : R →+* S) (m : ℕ) :
-    (G.hashimotoMatrix R ^ m).map f = G.hashimotoMatrix S ^ m := by
-  rw [Matrix.map_pow, hashimotoMatrix_map f (map_zero f) (map_one f)]
-
 /-- For a forest the dart-cardinality power of its Hashimoto matrix is zero over every semiring. -/
 theorem IsAcyclic.hashimotoMatrix_pow_card_eq_zero {R : Type*} [Semiring R]
     (hG : G.IsAcyclic) :
@@ -77,11 +51,9 @@ theorem IsAcyclic.hashimotoMatrix_pow_card_eq_zero {R : Type*} [Semiring R]
   have hz : G.hashimotoMatrix ℤ ^ Fintype.card G.Dart = 0 :=
     Matrix.pow_card_eq_zero_of_trace_pow_eq_zero fun j hj _ ↦ by
       rw [trace_hashimotoMatrix_pow hj.ne', hG.closedNonBacktrackingCount_eq_zero hj, Nat.cast_zero]
-  have hN : G.hashimotoMatrix ℕ ^ Fintype.card G.Dart = 0 := by
-    apply Matrix.map_injective (f := Nat.castRingHom ℤ) (Nat.cast_injective (R := ℤ))
-    simpa only [hashimotoMatrix_pow_map, Matrix.map_zero _ (map_zero _)] using hz
-  simpa only [hashimotoMatrix_pow_map, Matrix.map_zero _ (map_zero _)] using
-    congrArg (fun M : Matrix G.Dart G.Dart ℕ ↦ M.map (Nat.castRingHom R)) hN
+  exact G.hashimotoMatrix_pow_eq_zero_of_nat
+    ((G.hashimotoMatrix_pow_eq_zero_iff_of_injective (Nat.castRingHom ℤ)
+      (Nat.cast_injective (R := ℤ)) _).mp hz)
 
 /-- Over a characteristic-zero semiring, Hashimoto nilpotence characterizes forests. -/
 theorem isNilpotent_hashimotoMatrix_iff_isAcyclic {R : Type*} [Semiring R] [CharZero R] :
@@ -89,13 +61,9 @@ theorem isNilpotent_hashimotoMatrix_iff_isAcyclic {R : Type*} [Semiring R] [Char
   refine ⟨?_, fun hG ↦ ⟨Fintype.card G.Dart,
     hG.hashimotoMatrix_pow_card_eq_zero⟩⟩
   rintro ⟨m, hm⟩
-  have hN : G.hashimotoMatrix ℕ ^ m = 0 := by
-    apply Matrix.map_injective (f := Nat.castRingHom R) (Nat.cast_injective (R := R))
-    simpa only [hashimotoMatrix_pow_map, Matrix.map_zero _ (map_zero _)] using hm
-  have hZ : IsNilpotent (G.hashimotoMatrix ℤ) := by
-    refine ⟨m, ?_⟩
-    simpa only [hashimotoMatrix_pow_map, Matrix.map_zero _ (map_zero _)] using
-      congrArg (fun M : Matrix G.Dart G.Dart ℕ ↦ M.map (Nat.castRingHom ℤ)) hN
+  have hN := (G.hashimotoMatrix_pow_eq_zero_iff_of_injective (Nat.castRingHom R)
+    (Nat.cast_injective (R := R)) m).mp hm
+  have hZ : IsNilpotent (G.hashimotoMatrix ℤ) := ⟨m, G.hashimotoMatrix_pow_eq_zero_of_nat hN⟩
   refine G.isAcyclic_iff_closedNonBacktrackingCount_eq_zero.mpr fun k hk ↦ ?_
   apply Nat.cast_injective (R := ℤ)
   rw [← trace_hashimotoMatrix_pow hk.ne', Nat.cast_zero]
