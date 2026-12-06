@@ -115,6 +115,16 @@ instance isTrivial_coadjointRepresentation [IsMulCommutative G] :
     (coadjointRepresentation 𝕜 I G).IsTrivial where
   out g := coadjointRepresentation_eq_one g
 
+omit [LieGroup I 1 G] in
+/-- A linear form on the Lie algebra `𝔤`, read as a continuous linear form on the model space `E`,
+takes the same values. `LinearMap.coe_toContinuousLinearMap'` does not fire on this form, since
+`Module.Dual 𝕜 (GroupLieAlgebra I G)` is not syntactically `E →ₗ[𝕜] 𝕜`. -/
+@[simp]
+theorem toContinuousLinearMap_dual_apply [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E]
+    (φ : Module.Dual 𝕜 (GroupLieAlgebra I G)) (Z : GroupLieAlgebra I G) :
+    (LinearMap.toContinuousLinearMap φ : E →L[𝕜] 𝕜) Z = φ Z :=
+  rfl
+
 section TangentAd
 
 variable [CompleteSpace E] [LieGroup I (minSmoothness 𝕜 3) G]

@@ -93,15 +93,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {P : Type*} [MulAction G P] {μ : P → Module.Dual ℝ (GroupLieAlgebra I G)}
 
-omit [LieGroup I ∞ G] in
-/-- A linear form on the Lie algebra `𝔤`, read as a continuous linear form on the model space `E`,
-takes the same values. `LinearMap.coe_toContinuousLinearMap'` does not fire on this form, since
-`Module.Dual ℝ (GroupLieAlgebra I G)` is not syntactically `E →ₗ[ℝ] ℝ`. -/
-@[simp]
-theorem toContinuousLinearMap_dual_apply (φ : Module.Dual ℝ (GroupLieAlgebra I G))
-    (Z : GroupLieAlgebra I G) : (LinearMap.toContinuousLinearMap φ : E →L[ℝ] ℝ) Z = φ Z :=
-  rfl
-
 namespace CotangentGroupoid
 
 variable (μ) in
