@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.WeightedComparison
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Weighted.Basic
 
 import TauCeti.Algebra.Homology.Ext.YonedaPower
 
 /-!
 # Endofunctor twists of weighted Ext comparison maps
 
-In `TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.WeightedComparison`, a comparison
+In `TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Weighted.Basic`, a comparison
 `(φ, β)` with `φ : C' ⥤ C` and `β : φ ⋙ F ⟶ F'`, a source map `α : N' ⟶ φ ⋙ N`, a degree-`d`
 class `κ : Ext F' F' d`, and `π : F' ⟶ S` define the weighted comparison map
 `weightedExtComparison φ β κ π α h q : Ext N F q →+ TotalExt N' S`.
