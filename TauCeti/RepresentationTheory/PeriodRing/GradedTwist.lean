@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.RepresentationTheory.WeightSpace
 
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -30,18 +31,20 @@ the `G`-module structure.
 
 Here `K(r)` denotes `K` equipped with the `r`-twisted `G`-action `c ↦ (χ g ^ r : Fˣ) • g • c`.
 A vector `w : ⨁ a : ℤ, K ⊗[F] V a` is called a **weight-`h` vector** (following the negative
-exponent convention of Hodge–Tate weights) if
+exponent convention of Hodge–Tate weights) if it lies in the weight space
+`(χ.twistedDirectSumRep V).weightSpace ((Units.coeHom F).comp (χ ^ (-h)))`, i.e.,
 `χ.twistedDirectSumRep V g w = (χ g ^ (-h) : Fˣ) • w` for all `g : G`.
 
 When each `V a` is free over `F`, we establish:
-* `MonoidHom.apply_eq_zero_of_forall_twistedDirectSumRep_eq`: under `K(r) ^ G = 0` for `r ≠ 0`,
-  every weight-`h` vector vanishes in degrees `a ≠ h`.
-* `MonoidHom.forall_twistedDirectSumRep_eq_iff`: under `K ^ G ⊆ F` and `K(r) ^ G = 0` for `r ≠ 0`,
-  a vector `w` has weight `h` if and only if `w = DirectSum.of _ h (1 ⊗ₜ[F] v)` for some `v : V h`.
-* `MonoidHom.span_twistedDirectSumRep_weight_eq_range_lof`: under `K(r) ^ G = 0` for `r ≠ 0`,
-  the `K`-span of the weight-`h` vectors equals the `h`-th summand.
-* `MonoidHom.eq_zero_of_forall_twistedDirectSumRep_eq_of_subsingleton`: under `K(r) ^ G = 0` for
-  `r ≠ 0`, if `V h` is a subsingleton then every weight-`h` vector is zero.
+* `MonoidHom.apply_eq_zero_of_mem_weightSpace_twistedDirectSumRep`: under `K(r) ^ G = 0` for
+  `r ≠ 0`, every weight-`h` vector vanishes in degrees `a ≠ h`.
+* `MonoidHom.mem_weightSpace_twistedDirectSumRep_iff`: under `K ^ G ⊆ F` and `K(r) ^ G = 0` for
+  `r ≠ 0`, a vector `w` has weight `h` if and only if `w = DirectSum.of _ h (1 ⊗ₜ[F] v)` for some
+  `v : V h`.
+* `MonoidHom.span_weightSpace_twistedDirectSumRep_eq_range_lof`: under `K(r) ^ G = 0` for `r ≠ 0`,
+  the `K`-span of the weight-`h` space equals the `h`-th summand.
+* `MonoidHom.eq_zero_of_mem_weightSpace_twistedDirectSumRep_of_subsingleton`: under `K(r) ^ G = 0`
+  for `r ≠ 0`, if `V h` is a subsingleton then every weight-`h` vector is zero.
 
 ## References
 
@@ -114,22 +117,26 @@ theorem twistedDirectSumRep_smul (g : G) (b : K) (w : ⨁ a : ℤ, K ⊗[F] V a)
   ext a
   simp [DirectSum.smul_apply, twistedTensorRep_smul]
 
-/-- Every element `DirectSum.of _ h (1 ⊗ₜ[F] v)` has weight `h` under `χ.twistedDirectSumRep V`. -/
-theorem twistedDirectSumRep_of_one_tmul (g : G) (h : ℤ) (v : V h) :
-    χ.twistedDirectSumRep V g (DirectSum.of (fun a ↦ K ⊗[F] V a) h ((1 : K) ⊗ₜ[F] v)) =
-      (χ g ^ (-h) : Fˣ) • DirectSum.of (fun a ↦ K ⊗[F] V a) h ((1 : K) ⊗ₜ[F] v) := by
+/-- Every element `DirectSum.of _ h (1 ⊗ₜ[F] v)` lies in the weight-`h` space of
+`χ.twistedDirectSumRep V`. -/
+theorem of_one_tmul_mem_weightSpace_twistedDirectSumRep (h : ℤ) (v : V h) :
+    DirectSum.of (fun a ↦ K ⊗[F] V a) h ((1 : K) ⊗ₜ[F] v) ∈
+      (χ.twistedDirectSumRep V).weightSpace ((Units.coeHom F).comp (χ ^ (-h))) := by
+  rw [Representation.mem_weightSpace]
+  intro g
   simp [← DirectSum.lof_eq_of F, twistedTensorRep_tmul, Units.smul_def,
     ← TensorProduct.smul_tmul']
 
-/-- Coordinates of a weight-`h` vector (`χ.twistedDirectSumRep V g w = (χ g ^ (-h) : Fˣ) • w`) in a
-base-changed `F`-basis of `V a` are invariant under the `(h - a)`-twisted `G`-action. -/
-theorem baseChange_repr_smul_eq_of_twistedDirectSumRep_eq {h : ℤ} {w : ⨁ a : ℤ, K ⊗[F] V a}
-    (hw : ∀ g : G, χ.twistedDirectSumRep V g w = (χ g ^ (-h) : Fˣ) • w)
+/-- Coordinates of a weight-`h` vector in a base-changed `F`-basis of `V a` are invariant under
+the `(h - a)`-twisted `G`-action. -/
+theorem baseChange_repr_smul_eq_of_mem_weightSpace_twistedDirectSumRep {h : ℤ}
+    {w : ⨁ a : ℤ, K ⊗[F] V a}
+    (hw : w ∈ (χ.twistedDirectSumRep V).weightSpace ((Units.coeHom F).comp (χ ^ (-h))))
     (a : ℤ) {ι : Type*} (b : Module.Basis ι F (V a)) (s : ι) (g : G) :
     (χ g ^ (h - a) : Fˣ) • g • (b.baseChange K).repr (w a) s = (b.baseChange K).repr (w a) s := by
   have hwa : χ.twistedTensorRep a g (w a) = ((χ g ^ (-h) : Fˣ) : F) • w a := by
-    simpa [Units.smul_def, DirectSum.smul_apply] using
-      congrArg (fun x : ⨁ a : ℤ, K ⊗[F] V a ↦ x a) (hw g)
+    simpa using Representation.mem_weightSpace.mp
+      ((Representation.mem_weightSpace_directSum (fun i ↦ χ.twistedTensorRep i)).mp hw a) g
   have heq := congrArg (fun t ↦ (b.baseChange K).repr.toLinearMap t s) hwa
   rw [LinearMap.map_smul_of_tower, LinearEquiv.coe_toLinearMap,
     baseChange_repr_twistedTensorRep] at heq
@@ -146,35 +153,34 @@ variable {G F K : Type*} [Monoid G] [CommSemiring F] [CommSemiring K] [Algebra F
   [∀ a, Module.Free F (V a)]
 
 /-- For free `F`-modules `V a` and under `K(r) ^ G = 0` for `r ≠ 0`, a weight-`h` vector
-(`χ.twistedDirectSumRep V g w = (χ g ^ (-h) : Fˣ) • w` for all `g`) vanishes in every degree
-`a ≠ h`. -/
-theorem apply_eq_zero_of_forall_twistedDirectSumRep_eq
+(`w ∈ (χ.twistedDirectSumRep V).weightSpace ((Units.coeHom F).comp (χ ^ (-h)))`) vanishes in every
+degree `a ≠ h`. -/
+theorem apply_eq_zero_of_mem_weightSpace_twistedDirectSumRep
     (hinv : ∀ r : ℤ, r ≠ 0 → ∀ c : K, (∀ g : G, (χ g ^ r : Fˣ) • g • c = c) → c = 0)
     {h : ℤ} {w : ⨁ a : ℤ, K ⊗[F] V a}
-    (hw : ∀ g : G, χ.twistedDirectSumRep V g w = (χ g ^ (-h) : Fˣ) • w) {a : ℤ} (ha : a ≠ h) :
-    w a = 0 := by
+    (hw : w ∈ (χ.twistedDirectSumRep V).weightSpace ((Units.coeHom F).comp (χ ^ (-h))))
+    {a : ℤ} (ha : a ≠ h) : w a = 0 := by
   have b := Module.Free.chooseBasis F (V a)
   apply (b.baseChange K).repr.injective; ext s
   simpa using hinv (h - a) (sub_ne_zero.mpr ha.symm) _
-    (χ.baseChange_repr_smul_eq_of_twistedDirectSumRep_eq V hw a b s)
+    (χ.baseChange_repr_smul_eq_of_mem_weightSpace_twistedDirectSumRep V hw a b s)
 
 /-- For free `F`-modules `V a` and under the Tate–Sen invariants hypotheses (`K ^ G ⊆ F` and
-`K(r) ^ G = 0` for `r ≠ 0`), a vector `w : ⨁ a : ℤ, K ⊗[F] V a` has weight `h`
-(`χ.twistedDirectSumRep V g w = (χ g ^ (-h) : Fˣ) • w` for all `g`) if and only if
-`w = DirectSum.of _ h (1 ⊗ₜ[F] v)` for some `v : V h`. -/
-theorem forall_twistedDirectSumRep_eq_iff
+`K(r) ^ G = 0` for `r ≠ 0`), a vector `w : ⨁ a : ℤ, K ⊗[F] V a` lies in the weight-`h` space of
+`χ.twistedDirectSumRep V` if and only if `w = DirectSum.of _ h (1 ⊗ₜ[F] v)` for some `v : V h`. -/
+theorem mem_weightSpace_twistedDirectSumRep_iff
     (hinv0 : ∀ c : K, (∀ g : G, g • c = c) → c ∈ Set.range (algebraMap F K))
     (hinv : ∀ r : ℤ, r ≠ 0 → ∀ c : K, (∀ g : G, (χ g ^ r : Fˣ) • g • c = c) → c = 0)
     (h : ℤ) (w : ⨁ a : ℤ, K ⊗[F] V a) :
-    (∀ g : G, χ.twistedDirectSumRep V g w = (χ g ^ (-h) : Fˣ) • w) ↔
+    w ∈ (χ.twistedDirectSumRep V).weightSpace ((Units.coeHom F).comp (χ ^ (-h))) ↔
       ∃ v : V h, w = DirectSum.of (fun a ↦ K ⊗[F] V a) h ((1 : K) ⊗ₜ[F] v) := by
-  refine ⟨fun hw ↦ ?_, fun ⟨v, hv⟩ g ↦ hv ▸ χ.twistedDirectSumRep_of_one_tmul V g h v⟩
+  refine ⟨fun hw ↦ ?_, fun ⟨v, hv⟩ ↦ hv ▸ χ.of_one_tmul_mem_weightSpace_twistedDirectSumRep V h v⟩
   have bh := Module.Free.chooseBasis F (V h)
   have hmem : (bh.baseChange K).repr (w h) ∈
       Set.range (Finsupp.mapRange (algebraMap F K) (map_zero _)) := by
     rw [Finsupp.range_mapRange]
     exact fun s ↦ hinv0 _ (by simpa using
-      χ.baseChange_repr_smul_eq_of_twistedDirectSumRep_eq V hw h bh s)
+      χ.baseChange_repr_smul_eq_of_mem_weightSpace_twistedDirectSumRep V hw h bh s)
   obtain ⟨c, hc⟩ := hmem
   refine ⟨bh.repr.symm c, ?_⟩
   ext a
@@ -182,16 +188,15 @@ theorem forall_twistedDirectSumRep_eq_iff
   · subst hah
     apply (bh.baseChange K).repr.injective
     rw [DirectSum.of_eq_same, bh.baseChange_repr_one_tmul, LinearEquiv.apply_symm_apply, hc]
-  · rw [χ.apply_eq_zero_of_forall_twistedDirectSumRep_eq V hinv hw hah,
+  · rw [χ.apply_eq_zero_of_mem_weightSpace_twistedDirectSumRep V hinv hw hah,
       DirectSum.of_eq_of_ne _ _ _ hah]
 
 /-- For free `F`-modules `V a` and under `K(r) ^ G = 0` for `r ≠ 0`, the `K`-span of the
-weight-`h` vectors (`χ.twistedDirectSumRep V g w = (χ g ^ (-h) : Fˣ) • w`) in
-`⨁ a : ℤ, K ⊗[F] V a` equals the `h`-th summand. -/
-theorem span_twistedDirectSumRep_weight_eq_range_lof
+weight-`h` space of `χ.twistedDirectSumRep V` equals the `h`-th summand. -/
+theorem span_weightSpace_twistedDirectSumRep_eq_range_lof
     (hinv : ∀ r : ℤ, r ≠ 0 → ∀ c : K, (∀ g : G, (χ g ^ r : Fˣ) • g • c = c) → c = 0) (h : ℤ) :
-    Submodule.span K {w : ⨁ a : ℤ, K ⊗[F] V a |
-        ∀ g : G, χ.twistedDirectSumRep V g w = (χ g ^ (-h) : Fˣ) • w} =
+    Submodule.span K (((χ.twistedDirectSumRep (K := K) V).weightSpace
+        ((Units.coeHom F).comp (χ ^ (-h))) : Set (⨁ a : ℤ, K ⊗[F] V a))) =
       LinearMap.range (DirectSum.lof K ℤ (fun a ↦ K ⊗[F] V a) h) := by
   refine le_antisymm (Submodule.span_le.mpr fun w hw ↦ ?_) ?_
   · refine ⟨w h, ?_⟩
@@ -199,33 +204,35 @@ theorem span_twistedDirectSumRep_weight_eq_range_lof
     by_cases ha : a = h
     · subst ha; simp [DirectSum.lof_eq_of]
     · simp [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ ha,
-        χ.apply_eq_zero_of_forall_twistedDirectSumRep_eq V hinv hw ha]
+        χ.apply_eq_zero_of_mem_weightSpace_twistedDirectSumRep V hinv hw ha]
   · rintro _ ⟨t, rfl⟩
     induction t using TensorProduct.inductionOn with
     | tmul c v =>
       have hmem : DirectSum.lof K ℤ (fun a ↦ K ⊗[F] V a) h ((1 : K) ⊗ₜ[F] v) ∈
-          Submodule.span K {w : ⨁ a : ℤ, K ⊗[F] V a |
-            ∀ g : G, χ.twistedDirectSumRep V g w = (χ g ^ (-h) : Fˣ) • w} :=
-        Submodule.subset_span fun g ↦ by
-          simpa only [DirectSum.lof_eq_of] using χ.twistedDirectSumRep_of_one_tmul V g h v
+          Submodule.span K (((χ.twistedDirectSumRep (K := K) V).weightSpace
+            ((Units.coeHom F).comp (χ ^ (-h))) : Set (⨁ a : ℤ, K ⊗[F] V a))) :=
+        Submodule.subset_span (by
+          simpa only [SetLike.mem_coe, DirectSum.lof_eq_of] using
+            χ.of_one_tmul_mem_weightSpace_twistedDirectSumRep V h v)
       simpa only [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one] using
         Submodule.smul_mem _ c hmem
     | add t₁ t₂ h₁ h₂ =>
       rw [map_add]; exact Submodule.add_mem _ h₁ h₂
 
 /-- For free `F`-modules `V a` and under `K(r) ^ G = 0` for `r ≠ 0`, if `V h` is a subsingleton,
-then every weight-`h` vector in `⨁ a : ℤ, K ⊗[F] V a` is zero. -/
-theorem eq_zero_of_forall_twistedDirectSumRep_eq_of_subsingleton
+then every weight-`h` vector of `χ.twistedDirectSumRep V` is zero. -/
+theorem eq_zero_of_mem_weightSpace_twistedDirectSumRep_of_subsingleton
     (hinv : ∀ r : ℤ, r ≠ 0 → ∀ c : K, (∀ g : G, (χ g ^ r : Fˣ) • g • c = c) → c = 0)
     (h : ℤ) [Subsingleton (V h)] {w : ⨁ a : ℤ, K ⊗[F] V a}
-    (hw : ∀ g : G, χ.twistedDirectSumRep V g w = (χ g ^ (-h) : Fˣ) • w) : w = 0 := by
+    (hw : w ∈ (χ.twistedDirectSumRep V).weightSpace ((Units.coeHom F).comp (χ ^ (-h)))) :
+    w = 0 := by
   ext a
   by_cases ha : a = h
   · subst ha
     induction w a using TensorProduct.inductionOn with
     | tmul c v => simp [Subsingleton.elim v 0]
     | add x y hx hy => simp [hx, hy]
-  · exact χ.apply_eq_zero_of_forall_twistedDirectSumRep_eq V hinv hw ha
+  · exact χ.apply_eq_zero_of_mem_weightSpace_twistedDirectSumRep V hinv hw ha
 
 end Free
 
