@@ -431,6 +431,8 @@ private theorem twistedCellularDifferential_zero_twistedCubicalCycleOfCube (x : 
     |>.twistedCubicalHomologyδ_comp_homologyMap_twistedCubicalToSingularMap
       (skeletonSystem C (restrictSystem L) (0 + 1 + 1)) (0 + 1) 0 rfl)
   rw [twistedCellularDifferential_eq_twistedHomologyδ_comp_twistedHomologyπ]
+  -- The ambient spaces of the skeletal pairs are the skeleta only up to unfolding `skeletonPair`,
+  -- so the composites are matched by `erw`.
   erw [ConcreteCategory.comp_apply, ← h₁, hδ, ConcreteCategory.comp_apply]
   -- In degree zero, the class of the cycle `z` is read off its underlying chain `w₀`.
   have hπ := ConcreteCategory.congr_hom (((Iso.eq_comp_inv (ChainComplex.isoHomologyι₀
@@ -440,8 +442,18 @@ private theorem twistedCellularDifferential_zero_twistedCubicalCycleOfCube (x : 
   rw [ConcreteCategory.comp_apply, hz] at hπ
   rw [hπ, ← coefficientMap_hom_inv_apply
     (skeletonPairSubspaceSystemIso C (restrictSystem L) (0 + 1)) w₀, hw]
-  erw [map_sum, map_sum, map_sum, map_sum, map_sum]
+  -- Each of the five maps distributes over the sum. Their domains are the chains and homology of
+  -- the skeleta only up to unfolding `skeletonPair` and `skeletonPairSubspaceSystemIso`, so
+  -- `map_sum` is matched by `erw`, one named map at a time from the innermost out.
+  erw [map_sum (coefficientMap _ 0),
+    map_sum (ConcreteCategory.hom (C := ModuleCat R) (HomologicalComplex.pOpcycles _ 0 ≫ _)),
+    map_sum (ConcreteCategory.hom (C := ModuleCat R) (HomologicalComplex.homologyMap _ 0)),
+    map_sum (ConcreteCategory.hom ((skeletonPair C 0).twistedHomologyπ _ 0)),
+    map_sum (ConcreteCategory.hom ((skeletonPair C 0).twistedHomologyCoefficientMap _ 0))]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
+  -- For the same reason, the class of each characteristic point is computed by `erw`: undo the
+  -- change of coefficients, which is the identity on the fibres, then read the degree-zero class of
+  -- the point in cubical and then in singular homology.
   erw [coefficientMap_ofCube, skeletonPairSubspaceSystemIso_inv_app, ConcreteCategory.id_apply,
     pOpcycles_comp_isoHomologyι₀_inv_ofCube]
   erw [ConcreteCategory.congr_hom
