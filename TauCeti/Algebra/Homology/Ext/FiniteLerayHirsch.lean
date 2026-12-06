@@ -25,8 +25,7 @@ if `lerayHirsch Φ θ N` is bijective and `TotalExt N L` is finite.
 
 Using the exact triangle on `TotalExt` (`TotalExt.exact_triangle`), we establish two-out-of-three
 closure on short exact sequences (hence `ObjectProperty.IsClosedClass`), invariance under
-`TotalExt`-equivalences, and stability under retracts compatible with `lerayHirsch` (the final
-retract step for roadmap §4.1(c)).
+`TotalExt`-equivalences, and stability under retracts compatible with `lerayHirsch`.
 
 ## Main results
 
@@ -271,8 +270,8 @@ theorem isFiniteLerayHirsch_iff_of_bijective {N N' : C} (u : TotalExt.{w} N' N)
     exact ⟨(huF.of_comp_iff' _).mp (hcomm ▸ hbij.comp hmap),
       Finite.of_equiv _ (Equiv.ofBijective _ huL).symm⟩
 
-/-- Stability of `IsFiniteLerayHirsch` under retracts on `TotalExt` compatible with `lerayHirsch`
-(the retract reduction step used for roadmap §4.1(c)). -/
+/-- Stability of `IsFiniteLerayHirsch` under retracts on `TotalExt` compatible with
+`lerayHirsch`. -/
 theorem isFiniteLerayHirsch_of_retract {N N' : C}
     (r : TotalExt.{w} N' L →+ TotalExt.{w} N L) (s : TotalExt.{w} N L →+ TotalExt.{w} N' L)
     (r' : TotalExt.{w'} (Φ.obj N') F →+ TotalExt.{w'} (Φ.obj N) F)
