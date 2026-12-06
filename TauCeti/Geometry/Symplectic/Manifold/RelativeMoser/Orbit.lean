@@ -178,10 +178,11 @@ omit [FiniteDimensional ℝ E] [TopologicalSpace G] [I.Boundaryless] [LieGroup I
   [FiniteDimensional ℝ EY] [J.Boundaryless] [T2Space Y] [ContMDiffSMul I J ∞ G Y]
   [FiniteDimensional ℝ E₂] [I₂.Boundaryless] [T2Space M₂] [ContMDiffSMul I I₂ ∞ G M₂] in
 /-- **An equivariant symplectic diffeomorphism of invariant open sets, as a partial
-diffeomorphism.** A diffeomorphism `φ` from an open set `U₀` of `Y` onto an open set `U₁` of `M₂`,
-equivariant on the invariant set `U₀` and pulling `σ₂` back to `θ`, is a partial diffeomorphism
-`Φ` from `Y` to `M₂` with invariant source `U₀`, equivariant there, which pulls `σ₂` back to `θ` on
-its source and agrees with `φ` to first order at every point of `U₀`. -/
+diffeomorphism.** Let `φ` be a diffeomorphism from an open set `U₀` of `Y` onto an open set `U₁` of
+`M₂`, equivariant on the invariant set `U₀` and pulling `σ₂` back to `θ`, and let `y₀ ∈ U₀`. Then
+there is a partial diffeomorphism `Φ` from `Y` to `M₂` with `G`-invariant source containing `y₀`,
+equivariant there, which pulls `σ₂` back to `θ` on its source and agrees with `φ` in value and
+differential at `y₀`. -/
 private theorem exists_partialDiffeomorph_of_diffeomorph_opens {θ : SmoothTwoForm J Y}
     {σ₂ : SmoothTwoForm I₂ M₂} {U₀ : Opens Y} {U₁ : Opens M₂} (φ : U₀ ≃ₘ⟮J, I₂⟯ U₁)
     (hφG : ∀ (a : G) (x : U₀), ∃ h : a • (x : Y) ∈ U₀, (φ ⟨a • (x : Y), h⟩ : M₂) = a • (φ x : M₂))
@@ -227,7 +228,8 @@ from `Y` to `M₂`, with invariant source containing `y₀` and equivariant ther
 to `θ` on its whole source and agrees with `Ψ` to first order at `y₀`. -/
 theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq [SecondCountableTopology Y]
     {θ : SmoothTwoForm J Y} (hθ : θ.IsClosed)
-    (hθG : ∀ g : G, mpullback J J (g • ·) θ.val = θ.val) {σ₂ : SmoothTwoForm I₂ M₂}
+    (hθG : ∀ g : G, SmoothForm.mpullback (fun y : Y ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) θ = θ) {σ₂ : SmoothTwoForm I₂ M₂}
     (hσ₂ : σ₂.IsClosed) (hG₂ : ∀ g : G, SmoothForm.mpullback (fun x : M₂ ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ₂ = σ₂)
     (Ψ : PartialDiffeomorph J I₂ Y M₂ ∞) (hΨG : ∀ (g : G) (y : Y), Ψ (g • y) = g • Ψ y) {y₀ : Y}
@@ -257,19 +259,17 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq [SecondCo
     induction q using QuotientGroup.induction_on with
     | H a => exact ⟨a, hfa a⟩
   -- By invariance, `Ψ^* σ₂` and `θ` agree, and `θ` is nondegenerate, along the orbit.
-  have hθG' (a : G) : SmoothForm.mpullback (fun y : Y ↦ a • y)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) a) θ = θ :=
-    Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans (hθG a))
   have hnd' (q : G ⧸ stabilizer G y₀) : (θ.bilinFormAt (f q)).Nondegenerate :=
-    (hfq q).elim fun a ha ↦ ha ▸ (nondegenerate_bilinFormAt_smul_iff (hθG' a) y₀).2 hnd
+    (hfq q).elim fun a ha ↦ ha ▸ (nondegenerate_bilinFormAt_smul_iff (hθG a) y₀).2 hnd
   obtain ⟨U₀, U₁, φ, hφ, hφG, hφσ⟩ := exists_equivariant_diffeomorph_opens_mfderiv_eq_of_eval₂_eq G
     I f (fun a q ↦ (hfq q).elim fun b hb ↦ ⟨((a * b : G) : G ⧸ stabilizer G y₀), by
-      rw [hfa, hb, mul_smul]⟩) hθ hθG hnd' hσ₂
+      rw [hfa, hb, mul_smul]⟩) hθ
+    (fun g ↦ (SmoothForm.coe_mpullback _ _ _).symm.trans (congrArg Subtype.val (hθG g))) hnd' hσ₂
     (fun g ↦ (SmoothForm.coe_mpullback _ _ _).symm.trans (congrArg Subtype.val (hG₂ g))) Ψ
     (fun q ↦ (hfq q).elim fun a ha ↦ ha ▸ h₂ a) (fun a x _ _ ↦ hΨG a x) fun q ↦
       (hfq q).elim fun a ha ↦ by
         rw [ha]
-        exact SmoothForm.eval₂_mfderiv_smul_eq_of_eval₂_mfderiv_eq (I := I) hG₂ hθG' hΨG a
+        exact SmoothForm.eval₂_mfderiv_smul_eq_of_eval₂_mfderiv_eq (I := I) hG₂ hθG hΨG a
           (Ψ.mdifferentiableAt (by simp) (by simpa using h₂ 1)) heq
   have h0 := hφ ((1 : G) : G ⧸ stabilizer G y₀)
   rw [hfa, one_smul] at h0
@@ -315,8 +315,9 @@ private theorem exists_partialDiffeomorph_of_eval₂_eq [SecondCountableTopology
   -- Moser's argument on `Y` corrects `Φ₂` to `Ψ`, with `Ψ^* σ₂ = Φ₁^* σ₁` on its source.
   obtain ⟨Ψ, hy₀Ψ, hΨ0, hdΨ0, hΨG, hΨσ⟩ :=
     exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq (I := I) (hσ₁.mpullback Φ₁ hΦ₁)
-    (fun g ↦ SmoothForm.mpullback_smul_mpullback_of_map_smul hΦ₁ (hΦ₁G g)
-      ((SmoothForm.coe_mpullback _ _ _).symm.trans (congrArg Subtype.val (hG₁ g))))
+    (fun g ↦ Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans
+      (SmoothForm.mpullback_smul_mpullback_of_map_smul hΦ₁ (hΦ₁G g)
+        ((SmoothForm.coe_mpullback _ _ _).symm.trans (congrArg Subtype.val (hG₁ g))))))
     hσ₂ hG₂ Φ₂ hΦ₂G h₂
     ((nondegenerate_bilinFormAt_mpullback_iff hΦ₁ σ₁ ⟨hinv.injective, hinv.surjective⟩).2 hnd)
     fun a b ↦ by rw [SmoothForm.eval₂_mpullback]; exact heq a b

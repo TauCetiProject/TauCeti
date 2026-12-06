@@ -128,7 +128,7 @@ private theorem mfderiv_sub_comp_partialDiffeomorph_eq_zero
   -- `dΦ` carries `ξ_N(y)` to `ξ_M(Φ y)`, and `Φ` pulls `σ` back to `τ` at `y`.
   have hξ := mfderiv_fundamentalVectorField_of_map_smul hΦ
     ((ContMDiffSMul.contMDiff_smul_const (n := 1) y).mdifferentiableAt one_ne_zero) hΦG ξ
-  rw [show (fun z ↦ μ (Φ z) ξ) = (fun x ↦ μ x ξ) ∘ Φ from rfl,
+  rw [← Function.comp_def (fun x ↦ μ x ξ) Φ,
     mvfderiv_comp_apply y (h.mdifferentiableAt ξ (Φ y)) hΦ, ← h.eval₂_apply, ← h'.eval₂_apply,
     InfinitesimalAction.fundamental_apply, InfinitesimalAction.fundamental_apply, ← hξ, hΦσ]
 

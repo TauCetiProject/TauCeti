@@ -198,8 +198,7 @@ theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm_
   obtain ⟨Φ, hy₀Φ, hΦ₀, -, hΦG, hΦσ⟩ :=
     SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq (I := I)
       (isClosed_balancedProductInducedForm (isClosed_localModelForm ωV))
-      (fun g ↦ (SmoothForm.coe_mpullback _ _ _).symm.trans
-        (congrArg Subtype.val (mpullback_smul_balancedProductInducedForm g)))
+      mpullback_smul_balancedProductInducedForm
       hσc hσ Ψ hΨG hmem hnd₀ (hΨσ 1)
   refine ⟨Φ, fun g ↦ hmk g ▸ (hΦG g y₀ hy₀Φ).1, hΦG, fun g ↦ ?_, hΦσ⟩
   rw [hmk, (hΦG g y₀ hy₀Φ).2, hΦ₀, hΨ₀]
