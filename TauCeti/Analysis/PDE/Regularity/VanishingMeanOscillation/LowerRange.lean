@@ -58,7 +58,8 @@ The estimate is the dual of the estimate above `2` for the adjoint problem
 (`TauCeti.PDE.eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose`). For a bounded field `g`
 vanishing off a set of finite measure, the solution `v ∈ H¹₀(Ω)` of `-∂ⱼ(aⁱʲ ∂ᵢv) = ∂ᵢgⁱ` has
 `‖∇v‖_{L^q} ≤ C (1 + (|Ω| / |B(0, R₀)|)^(1/2)) ‖g‖_{L^q}`: for `q = 2` this is the energy estimate,
-and for `q > 2` it is the estimate above `2` for the coefficient `aᵀ`. That coefficient is
+and for `q > 2` it is the estimate above `2` for the coefficient `aᵀ`, the two cases being combined
+by `TauCeti.PDE.memLp_gradient_and_eLpNorm_le_transpose_of_two_le`. That coefficient is
 uniformly elliptic with the constants of `a`, and its mean oscillation is that of `a`, since the
 bilinear form of a transposed matrix is the flip of the original one
 (`TauCeti.PDE.norm_matrixBilinearForm_transpose`). Existence follows by density
@@ -133,27 +134,16 @@ private theorem exists_memLp_gradient_and_eLpNorm_le_transpose {q : ℝ≥0∞} 
           eLpNorm (W1p.gradient (v : W1p volume Omega 2)) q (volume.restrict (Omega : Set E)) ≤
             C * (1 + (volume (Omega : Set E) / volume (ball (0 : E) R₀)) ^ (2⁻¹ : ℝ)) *
               eLpNorm g q (volume.restrict (Omega : Set E)) := by
-  -- The adjoint equation with datum `-div (-g)`, in the form the estimates take.
-  have hneg {Omega : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-      {v : W1p0 volume Omega 2} {g : E → E}
-      (hv : ∀ w : W1p0 volume Omega 2, energyFormH1 (fun x => (a x)ᵀ) 0 0
-        (v : W1p volume Omega 2) (w : W1p volume Omega 2) =
-          -∫ x in Omega, ⟪g x, W1p.gradient (w : W1p volume Omega 2) x⟫_ℝ)
-      (w : W1p0 volume Omega 2) : energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p volume Omega 2)
-        (w : W1p volume Omega 2) =
-          ∫ x in Omega, ⟪(-g) x, W1p.gradient (w : W1p volume Omega 2) x⟫_ℝ := by
-    simp only [hv w, Pi.neg_apply, inner_neg_left, integral_neg]
+  have hlam' : (ENNReal.ofReal lam)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hlam).ne'
   rcases hq.eq_or_lt with rfl | hq2
   · -- For `q = 2` this is the energy estimate `‖∇v‖_{L²} ≤ ‖g‖_{L²} / λ`.
-    have hlam' : (ENNReal.ofReal lam)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hlam).ne'
     refine ⟨(ENNReal.ofReal lam)⁻¹.toNNReal, 1 / 2, by norm_num, by norm_num,
-      fun {Omega a R₀} ha ham _ _ _ _ v g hg2 _ hv => ⟨Lp.memLp _, ?_⟩⟩
-    have hE := ha.transpose.eLpNorm_gradient_two_le_of_mem_w1p0Submodule
-      (continuous_id.matrix_transpose.comp_aestronglyMeasurable ham) v.property
-      (energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_of_forall_w1p0 (hneg hv)) hg2.neg
-    rw [eLpNorm_neg, div_eq_mul_inv, mul_comm] at hE
-    refine hE.trans (mul_le_mul_left ?_ _)
-    rw [ENNReal.coe_toNNReal hlam']
+      fun ha ham _ _ _ _ v g hg2 hgq hv => ?_⟩
+    obtain ⟨hmem, hle⟩ := memLp_gradient_and_eLpNorm_le_transpose_of_two_le le_rfl ha ham (D := 0)
+      (fun h => (lt_irrefl _ h).elim) v g hg2 hgq hv
+    refine ⟨hmem, hle.trans ?_⟩
+    rw [max_eq_left zero_le, ENNReal.coe_toNNReal hlam']
+    gcongr
     exact le_mul_of_one_le_right' le_self_add
   · -- For `q > 2` this is the estimate above `2` for the transposed coefficient, whose mean
     -- oscillation is that of `a`.
@@ -165,14 +155,22 @@ private theorem exists_memLp_gradient_and_eLpNorm_le_transpose {q : ℝ≥0∞} 
           ‖matrixBilinearForm B - matrixBilinearForm A‖ := by
       rw [← matrixBilinearForm_sub, ← transpose_sub, norm_matrixBilinearForm_transpose,
         matrixBilinearForm_sub]
-    refine ⟨C, min δ (1 / 2), lt_min hδ (by norm_num), (min_le_right _ _).trans_lt (by norm_num),
-      fun {Omega a R₀} ha ham hfin hR₀ hflat hosc v g _ hgq hv => ?_⟩
-    have h := hreg ha.transpose (continuous_id.matrix_transpose.comp_aestronglyMeasurable ham) hfin
-      (hneg hv) hR₀ (hflat.mono (min_le_left _ _) le_rfl) (fun z ρ hρ hρR => by
-        obtain ⟨A, hA, hAosc⟩ :=
-          forall_setAverage_le_of_le (min_le_left _ _) hlam.le hosc z ρ hρ hρR
-        exact ⟨Aᵀ, hA.transpose, by simpa only [hT] using hAosc⟩) hgq.neg
-    rwa [eLpNorm_neg] at h
+    refine ⟨max (ENNReal.ofReal lam)⁻¹.toNNReal C, min δ (1 / 2), lt_min hδ (by norm_num),
+      (min_le_right _ _).trans_lt (by norm_num),
+      fun {Omega a R₀} ha ham hfin hR₀ hflat hosc v g hg2 hgq hv => ?_⟩
+    obtain ⟨hmem, hle⟩ := memLp_gradient_and_eLpNorm_le_transpose_of_two_le hq ha ham
+      (fun _ _ _ hw hG => hreg ha.transpose
+        (continuous_id.matrix_transpose.comp_aestronglyMeasurable ham) hfin hw hR₀
+        (hflat.mono (min_le_left _ _) le_rfl) (fun z ρ hρ hρR => by
+          obtain ⟨A, hA, hAosc⟩ :=
+            forall_setAverage_le_of_le (min_le_left _ _) hlam.le hosc z ρ hρ hρR
+          exact ⟨Aᵀ, hA.transpose, by simpa only [hT] using hAosc⟩) hG) v g hg2 hgq hv
+    refine ⟨hmem, hle.trans ?_⟩
+    -- `max (1 / λ) (C (1 + r)) ≤ max (1 / λ) C (1 + r)`, since `1 + r ≥ 1`.
+    rw [ENNReal.coe_max, ENNReal.coe_toNNReal hlam']
+    gcongr
+    exact max_le ((le_max_left _ _).trans (le_mul_of_one_le_right' le_self_add))
+      (by gcongr; exact le_max_right _ _)
 
 /-- **The global `W^{1,p}` estimate on Reifenberg-flat domains, `1 < p ≤ 2`.** Let `1 < p ≤ 2`
 with conjugate exponent `q`, and let `0 < λ`. There are constants `C` and `δ > 0`, depending only
@@ -208,8 +206,7 @@ theorem exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two {p q : ℝ≥0�
       eLpNorm (W1p.gradient (u : W1p volume Omega p)) p (volume.restrict (Omega : Set E)) ≤
         C * (1 + (volume (Omega : Set E) / volume (ball (0 : E) R₀)) ^ (2⁻¹ : ℝ)) *
           eLpNorm F p (volume.restrict (Omega : Set E)) := by
-  have hq : 2 ≤ q :=
-    not_lt.1 fun h => (ENNReal.HolderConjugate.two_lt (p := q) (q := p) h).not_ge hp2
+  have hq : 2 ≤ q := ENNReal.HolderConjugate.two_le hp2
   have hq_top : q ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
   obtain ⟨C, δ, hδ, -, hadj⟩ :=
     exists_memLp_gradient_and_eLpNorm_le_transpose (n := n) hq hq_top (Lam := Lam) hlam
@@ -286,8 +283,7 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbe
       eLpNorm (W1p.gradient (u : W1p volume Omega p)) p (volume.restrict (Omega : Set E)) ≤
         C * (1 + (volume (Omega : Set E) / volume (ball (0 : E) R₀)) ^ (2⁻¹ : ℝ)) *
           eLpNorm F p (volume.restrict (Omega : Set E)) := by
-  have hq : 2 ≤ q :=
-    not_lt.1 fun h => (ENNReal.HolderConjugate.two_lt (p := q) (q := p) h).not_ge hp2
+  have hq : 2 ≤ q := ENNReal.HolderConjugate.two_le hp2
   have hq_top : q ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
   obtain ⟨C, δ, hδ, hδ1, hadj⟩ :=
     exists_memLp_gradient_and_eLpNorm_le_transpose (n := n) hq hq_top (Lam := Lam) hlam
