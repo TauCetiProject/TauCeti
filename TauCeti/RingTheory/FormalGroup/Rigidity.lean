@@ -241,12 +241,8 @@ theorem eq_of_map_residue_eq {p : ℕ} [Fact p.Prime] [CharP (ResidueField A) p]
     [G.IsComm] (f g : FormalGroupHom F G) {h : ℕ}
     (hF : (F.map (residue A)).height p = h)
     (hfg : f.toPowerSeries.map (residue A) = g.toPowerSeries.map (residue A)) : f = g := by
-  have hcomm (k : FormalGroupHom F G) : k.comp (F.nsmulHom p) = (G.nsmulHom p).comp k := by
-    ext : 1
-    simpa only [comp_toPowerSeries, FormalGroup.nsmulHom_toPowerSeries] using
-      k.subst_nsmulSeries p
   refine f.eq_of_comp_eq_comp_of_map_residue_eq p g (F.nsmulHom p) (G.nsmulHom p) ?_ ?_
-    (hcomm f) (hcomm g) hfg
+    (f.comp_nsmulHom p) (g.comp_nsmulHom p) hfg
   · rw [FormalGroup.nsmulHom_toPowerSeries, FormalGroup.map_nsmulSeries]
     exact (FormalGroup.height_eq_top_iff _).not.mp (hF ▸ ENat.natCast_ne_top h)
   · rw [FormalGroup.nsmulHom_toPowerSeries, FormalGroup.coeff_one_nsmulSeries,

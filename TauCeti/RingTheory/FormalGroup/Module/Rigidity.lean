@@ -26,7 +26,8 @@ the reduction of `[π]` is nonzero. The rigidity of homomorphisms intertwining t
 (`TauCeti.FormalGroupHom.eq_of_comp_eq_comp_of_map_residue_eq`) then applies. Its input, that
 the residue field of `R` has prime characteristic, follows from finite height: the reduction of
 `[π]` has order a power of the residue cardinality `q` of `O`, and this order is at least one,
-so the residue field of `O` is finite.
+so the residue field of `O` is finite
+(`TauCeti.FormalModule.finite_residueField_of_height_ne_top`).
 
 The rigidity of formal group laws through multiplication by `p`
 (`TauCeti.FormalGroupHom.eq_of_map_residue_eq`) asks for the underlying law to have finite height.
@@ -55,29 +56,8 @@ open IsLocalRing
 namespace TauCeti.FormalModule
 
 variable {O R : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [CommRing R]
-  [IsLocalRing R] [Algebra O R] [IsLocalHom (algebraMap O R)] {F G : FormalGroup R}
-
-/-- A formal module of finite height over a local algebra of a discrete valuation ring `O` has
-residue field of prime characteristic: the residue field of `O` is then finite, and its
-characteristic passes to the residue field of the algebra. -/
-private theorem exists_charP_residueField_of_height_ne_top (ρ : FormalModule O F)
-    (hρ : ρ.height ≠ ⊤) : ∃ p : ℕ, p.Prime ∧ CharP (ResidueField R) p := by
-  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
-  obtain ⟨h, hh⟩ := ENat.ne_top_iff_exists.mp hρ
-  have hord := (ρ.height_eq_natCast_iff hπ).mp hh.symm
-  have h1 : 1 ≤ h := by exact_mod_cast hh ▸ ρ.one_le_height
-  -- With an infinite residue field the residue cardinality is zero, so the reduction of `[π]`
-  -- would have order `0 ^ h = 0`, which its zero constant coefficient rules out.
-  have : Finite (ResidueField O) := by
-    by_contra hinf
-    rw [not_finite_iff_infinite] at hinf
-    rw [Nat.card_eq_zero_of_infinite, zero_pow (by omega), Nat.cast_zero] at hord
-    exact PowerSeries.order_ne_zero_iff_constCoeff_eq_zero.mpr
-      (ρ.specialFiber.act π).zero_constantCoeff hord
-  exact ⟨ringChar (ResidueField O), CharP.char_is_prime (ResidueField O) _,
-    charP_of_injective_ringHom (ResidueField.map (algebraMap O R)).injective _⟩
-
-variable [IsHausdorff (maximalIdeal R) R] {ρ : FormalModule O F} {τ : FormalModule O G}
+  [IsLocalRing R] [Algebra O R] [IsLocalHom (algebraMap O R)] [IsHausdorff (maximalIdeal R) R]
+  {F G : FormalGroup R} {ρ : FormalModule O F} {τ : FormalModule O G}
 
 /-- **Rigidity of homomorphisms of formal modules.** Let `O` be a discrete valuation ring and `R`
 an `𝔪`-adically Hausdorff local `O`-algebra with local structure map. A homomorphism of formal
@@ -86,10 +66,13 @@ the residue field. -/
 theorem Hom.eq_of_map_residue_eq (f g : ρ.Hom τ) (hρ : ρ.height ≠ ⊤)
     (hfg : f.toPowerSeries.map (residue R) = g.toPowerSeries.map (residue R)) : f = g := by
   obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
-  obtain ⟨p, hp, _⟩ := ρ.exists_charP_residueField_of_height_ne_top hρ
-  have : Fact p.Prime := ⟨hp⟩
+  -- The residue field of `O` is finite, and its characteristic passes to that of `R`.
+  have := ρ.finite_residueField_of_height_ne_top hρ
+  have : Fact (ringChar (ResidueField O)).Prime := ⟨CharP.char_is_prime (ResidueField O) _⟩
+  have : CharP (ResidueField R) (ringChar (ResidueField O)) :=
+    charP_of_injective_ringHom (ResidueField.map (algebraMap O R)).injective _
   refine Hom.ext (congrArg FormalGroupHom.toPowerSeries
-    (f.toFormalGroupHom.eq_of_comp_eq_comp_of_map_residue_eq p g.toFormalGroupHom
+    (f.toFormalGroupHom.eq_of_comp_eq_comp_of_map_residue_eq _ g.toFormalGroupHom
       (ρ.act π) (τ.act π) ?_ ?_ (f.comp_act π) (g.comp_act π) hfg))
   · rw [← FormalGroupHom.map_toPowerSeries, ← specialFiber_act]
     exact (ρ.height_eq_top_iff hπ).not.mp hρ
