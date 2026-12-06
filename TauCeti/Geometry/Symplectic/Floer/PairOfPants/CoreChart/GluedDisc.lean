@@ -39,13 +39,13 @@ For a map `u` of the pair of pants into a manifold `M`:
   Since the output cylinder runs in a circle, its integral vanishes for every two-form
   (`TauCeti.Floer.rectangleIntegral_comp_pairOfPantsOutputCylinder`, an instance of
   `TauCeti.rectangleIntegral_comp_real`).
-* **The glued disc of the output end loop.** Placing two maps `D₀`, `D₁` ending at the two input
-  loops of `u` at height `0` and sharing their seam side by side, and following them by the core of
-  `u` and by the output cylinder of `u`, gives the glued disc `TauCeti.Floer.pairOfPantsGluedDisc`.
-  For discs `D₀`, `D₁` with a common centre and a common seam it is a disc with the same centre
-  bounding the loop of `u` along the output end at height `0`
-  (`TauCeti.Floer.isLoopCylinder_pairOfPantsGluedDisc`), and its integral is that over `D₀` plus
-  that over `D₁` minus the integral of `u^* φ` over `S₀`
+* **The glued disc of the output end loop.** Place the input maps side by side, then attach the
+  core and its output cylinder to obtain `TauCeti.Floer.pairOfPantsGluedDisc`. If `u` is `C²`
+  on `S` and the input caps have a common centre and seam, the glued disc caps the height-zero
+  output end loop with that centre (`TauCeti.Floer.isLoopCylinder_pairOfPantsGluedDisc`).
+  The area identity requires `u` to be `C¹` on `S` and the input maps to be `C¹`, share their seam
+  and match the input loops at `s = 1` for `t ∈ [0, 1]`. For a continuous two-form `φ`, the area
+  is the sum of the two input areas minus the integral of `u^* φ` over `S₀`
   (`TauCeti.Floer.rectangleIntegral_pairOfPantsGluedDisc`).
 
 This is the form in which the topological term `∫ u^* ω` of the energy identity of a Floer pair of
@@ -71,9 +71,9 @@ namespace TauCeti.Floer
 
 /-! ### From the output loop of the core chart to the output end loop -/
 
-private theorem contDiff_pairOfPantsOutputRayPoint_one {n : ℕ∞} :
-    ContDiff ℝ n (pairOfPantsOutputRayPoint 1) :=
-  contDiff_pairOfPantsOutputRayPoint contDiff_const contDiff_id fun θ ↦ by
+private theorem contDiff_pairOfPantsOutputLinePoint_one {n : ℕ∞} :
+    ContDiff ℝ n (pairOfPantsOutputLinePoint 1) :=
+  contDiff_pairOfPantsOutputLinePoint contDiff_const contDiff_id fun θ ↦ by
     nlinarith [sq_nonneg (Real.cos θ)]
 
 /-- The angle about `1/2` of the output loop of the core chart: a smooth lift, decreasing by `2π`
@@ -107,10 +107,9 @@ private theorem contDiff_endOutputOffset {n : ℕ∞} : ContDiff ℝ n endOutput
   fun_prop
 
 private theorem endOutputOffset_add_one (t : ℝ) : endOutputOffset (t + 1) = endOutputOffset t := by
-  rw [endOutputOffset, endOutputOffset,
-    show (↑(2 * π * (t + 1)) : ℂ) * Complex.I =
-      ↑(2 * π * t) * Complex.I + 2 * π * Complex.I by push_cast; ring,
-    Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
+  have hshift : (↑(2 * π * (t + 1)) : ℂ) * Complex.I =
+      ↑(2 * π * t) * Complex.I + 2 * π * Complex.I := by push_cast; ring
+  rw [endOutputOffset, endOutputOffset, hshift, Complex.exp_periodic]
 
 /-- The angle about `1/2` of the output end loop `t ↦ 2e^{-2πit}` at height `0`: a smooth lift,
 decreasing by `2π` over each period. -/
@@ -131,8 +130,8 @@ private theorem endOutputAngle_add_one (t : ℝ) :
 
 /-- The output end loop at height `0` is the output circle at the angle `endOutputAngle t` about
 `1/2`. -/
-private theorem pairOfPantsOutputRayPoint_endOutputAngle (t : ℝ) :
-    pairOfPantsOutputRayPoint 1 (endOutputAngle t) = endChart Puncture.inf (0, t) := by
+private theorem pairOfPantsOutputLinePoint_endOutputAngle (t : ℝ) :
+    pairOfPantsOutputLinePoint 1 (endOutputAngle t) = endChart Puncture.inf (0, t) := by
   have he : Complex.exp (↑(2 * π * t) * Complex.I) ≠ 0 := Complex.exp_ne_zero _
   -- The end loop is `2 e⁻¹` for `e = e^{2πit}`, and `2 e⁻¹ - 1/2 = e⁻¹ (2 - e/2)`.
   have hend : Puncture.inf.cylindricalEndLift (↑(0 : ℝ) + ↑t * Complex.I) =
@@ -158,7 +157,7 @@ private theorem pairOfPantsOutputRayPoint_endOutputAngle (t : ℝ) :
     pairOfPantsOuterRadius_eq_of_norm_circleMap (norm_nonneg _) <| by
       rw [hcirc, norm_mul, norm_inv, Complex.norm_exp_ofReal_mul_I]
       norm_num
-  rw [pairOfPantsOutputRayPoint_one, hr, hcirc, endChart_mk, hend]
+  rw [pairOfPantsOutputLinePoint_one, hr, hcirc, endChart_mk, hend]
 
 /-- The angle about `1/2` along the output cylinder: the affine interpolation between the angles
 of the output loop of the core chart and of the output end loop. -/
@@ -178,7 +177,7 @@ once clockwise around the circle: the end loop is uniform in the angle about `0`
 loop of the core chart moves through the angle about `1/2` along smooth transitions. The output
 cylinder interpolates the angles about `1/2` of their points. -/
 def pairOfPantsOutputCylinder (z : ℝ × ℝ) : ℝ × ℝ :=
-  pairOfPantsOutputRayPoint 1 (outputCylinderAngle z)
+  pairOfPantsOutputLinePoint 1 (outputCylinderAngle z)
 
 /-- The output cylinder is `1`-periodic in its second variable. -/
 @[simp]
@@ -188,17 +187,17 @@ theorem pairOfPantsOutputCylinder_apply_add_one (s t : ℝ) :
       (1 - s) * coreOutputAngle t + s * endOutputAngle t := by ring
   rw [pairOfPantsOutputCylinder, pairOfPantsOutputCylinder, outputCylinderAngle,
     outputCylinderAngle, coreOutputAngle_add_one, endOutputAngle_add_one, ← h,
-    (periodic_pairOfPantsOutputRayPoint 1) _]
+    (periodic_pairOfPantsOutputLinePoint 1) _]
 
 /-- The output cylinder is smooth. -/
 theorem contDiff_pairOfPantsOutputCylinder {n : ℕ∞} : ContDiff ℝ n pairOfPantsOutputCylinder :=
-  contDiff_pairOfPantsOutputRayPoint_one.comp contDiff_outputCylinderAngle
+  contDiff_pairOfPantsOutputLinePoint_one.comp contDiff_outputCylinderAngle
 
 /-- The output cylinder runs in the output circle `‖w‖ = 2`. -/
 theorem norm_symm_pairOfPantsOutputCylinder (z : ℝ × ℝ) :
     ‖Complex.equivRealProdCLM.symm (pairOfPantsOutputCylinder z)‖ = 2 := by
-  rw [pairOfPantsOutputCylinder, pairOfPantsOutputRayPoint_one,
-    ContinuousLinearEquiv.symm_apply_apply, norm_circleMap_half_pairOfPantsOuterRadius]
+  apply norm_symm_pairOfPantsOutputLinePoint (k := 1) (θ := outputCylinderAngle z)
+  nlinarith [sq_nonneg (Real.cos (outputCylinderAngle z))]
 
 /-- The output cylinder takes values in the pair of pants. -/
 theorem pairOfPantsOutputCylinder_mem_thricePuncturedSphereReal (z : ℝ × ℝ) :
@@ -224,13 +223,13 @@ theorem fst_positiveEndCoord_pairOfPantsOutputCylinder_nonpos (p : Puncture) (z 
 theorem pairOfPantsOutputCylinder_mk_zero (t : ℝ) :
     pairOfPantsOutputCylinder (0, t) = pairOfPantsCoreChart (1, t) := by
   simp only [pairOfPantsOutputCylinder, outputCylinderAngle, sub_zero, one_mul, zero_mul, add_zero,
-    coreOutputAngle, pairOfPantsCoreChart_mk_one_eq_pairOfPantsOutputRayPoint]
+    coreOutputAngle, pairOfPantsCoreChart_mk_one_eq_pairOfPantsOutputLinePoint]
 
 /-- **The output cylinder ends at the output end loop at height `0`.** -/
 theorem pairOfPantsOutputCylinder_mk_one (t : ℝ) :
     pairOfPantsOutputCylinder (1, t) = endChart Puncture.inf (0, t) := by
   simp only [pairOfPantsOutputCylinder, outputCylinderAngle, sub_self, zero_mul, one_mul,
-    zero_add, pairOfPantsOutputRayPoint_endOutputAngle]
+    zero_add, pairOfPantsOutputLinePoint_endOutputAngle]
 
 section Manifold
 
@@ -245,11 +244,11 @@ theorem rectangleIntegral_comp_pairOfPantsOutputCylinder {φ : RoughForm I M F 2
     {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
     (a b : ℝ × ℝ) :
     rectangleIntegral φ (u ∘ pairOfPantsOutputCylinder) a b = 0 := by
-  have hγ : ContMDiff 𝓘(ℝ) I 1 (u ∘ pairOfPantsOutputRayPoint 1) :=
-    hu.comp_contMDiff contDiff_pairOfPantsOutputRayPoint_one.contMDiff fun θ ↦
-      mem_thricePuncturedSphereReal_of_two_le_norm (by
-        rw [pairOfPantsOutputRayPoint_one, ContinuousLinearEquiv.symm_apply_apply,
-          norm_circleMap_half_pairOfPantsOuterRadius])
+  have hγ : ContMDiff 𝓘(ℝ) I 1 (u ∘ pairOfPantsOutputLinePoint 1) :=
+    hu.comp_contMDiff contDiff_pairOfPantsOutputLinePoint_one.contMDiff fun θ ↦
+      mem_thricePuncturedSphereReal_of_two_le_norm
+        (norm_symm_pairOfPantsOutputLinePoint (k := 1) (θ := θ) (by
+          nlinarith [sq_nonneg (Real.cos θ)])).ge
   exact rectangleIntegral_comp_real φ (hγ.mdifferentiable one_ne_zero)
     (contDiff_outputCylinderAngle.differentiable one_ne_zero) a b
 
@@ -286,8 +285,8 @@ private theorem rectangleTrans_comp_pairOfPantsCoreChart_mk_one (w u : ℝ × �
 /-- The **disc of the output end loop glued from discs of the input end loops** along a map `u`
 of the pair of pants: the maps `D₀` and `D₁`, discs bounding the loops of `u` along the input ends
 `0` and `1` at height `0`, placed side by side, followed by the core of `u` and by its output
-cylinder. When `D₀` and `D₁` are discs with a common centre that share their seam, it is a disc
-with that centre bounding the loop of `u` along the output end at height `0`
+cylinder. If `u` is `C²` on the pair of pants and the input discs have a common centre and seam,
+the glued disc has that centre and bounds the loop of `u` along the output end at height `0`
 (`TauCeti.Floer.isLoopCylinder_pairOfPantsGluedDisc`). -/
 def pairOfPantsGluedDisc (D₀ D₁ u : ℝ × ℝ → M) : ℝ × ℝ → M :=
   rectangleTrans (rectangleTrans (loopwiseTrans D₀ D₁) (u ∘ pairOfPantsCoreChart))
@@ -309,8 +308,8 @@ theorem pairOfPantsGluedDisc_mk_one (D₀ D₁ u : ℝ × ℝ → M) (t : ℝ) :
     pairOfPantsOutputCylinder_mk_one]
 
 /-- **The glued disc is `Cⁿ`.** Let `u` be a map of the pair of pants into a manifold `M`, `Cⁿ` on
-`S`, and let `D₀` and `D₁` be `Cⁿ` maps of the plane which end at `s = 1` at the loops of `u` along
-the input ends `0` and `1` at height `0` and share their seam. Then the glued disc is `Cⁿ`. -/
+`S`, and let `D₀` and `D₁` be `Cⁿ` maps sharing their seam. If at `s = 1` the maps match the
+height-zero input loops of `u` for `t ∈ [0, 1]`, the glued disc is `Cⁿ`. -/
 theorem contMDiff_pairOfPantsGluedDisc {n : ℕ∞} {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) {D₀ D₁ : ℝ × ℝ → M}
     (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n D₀) (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n D₁)
@@ -327,27 +326,28 @@ theorem contMDiff_pairOfPantsGluedDisc {n : ℕ∞} {u : ℝ × ℝ → M}
 /-- **The glued disc is a disc of the output end loop.** Let `u` be a map of the pair of pants
 into a manifold `M`, `C²` on `S`, and let `D₀` and `D₁` be discs centred at a common point `x`
 bounding the loops of `u` along the input ends `0` and `1` at height `0`, which share their seam,
-`D₀ (s, 1) = D₁ (s, 0)` and `D₁ (s, 1) = D₀ (s, 0)`. Then the glued disc is a disc centred at `x`
+`D₀ (s, 1) = D₁ (s, 0)` for all `s`. Then the glued disc is a disc centred at `x`
 bounding the loop of `u` along the output end at height `0`. -/
 theorem isLoopCylinder_pairOfPantsGluedDisc {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 2 u thricePuncturedSphereReal) {D₀ D₁ : ℝ × ℝ → M} {x : M}
     (hD₀ : IsLoopCylinder I D₀ (fun _ ↦ x) fun t ↦ u (endChart Puncture.zero (0, t)))
     (hD₁ : IsLoopCylinder I D₁ (fun _ ↦ x) fun t ↦ u (endChart Puncture.one (0, t)))
-    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0)) :
+    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) :
     IsLoopCylinder I (pairOfPantsGluedDisc D₀ D₁ u) (fun _ ↦ x)
       fun t ↦ u (endChart Puncture.inf (0, t)) := by
   -- The loopwise concatenation of the two constant loops at `x` is the constant loop at `x`.
   have hx : (fun t ↦ loopwiseTrans (fun _ : ℝ × ℝ ↦ x) (fun _ ↦ x) (0, t)) = fun _ ↦ x :=
     funext fun _ ↦ Set.mem_singleton_iff.1 <|
       loopwiseTrans_mem (fun _ _ ↦ Set.mem_singleton x) (fun _ _ ↦ Set.mem_singleton x)
-  have hloop := hD₀.loopwiseTrans hD₁ h₀₁ h₁₀
+  have hloop := hD₀.loopwiseTrans hD₁ h₀₁ fun s ↦ by
+    grind [hD₀.apply_add_one (s, 0), hD₁.apply_add_one (s, 0)]
   rw [hx] at hloop
   exact (hloop.trans (isLoopCylinder_comp_pairOfPantsCoreChart hu)).trans
     (isLoopCylinder_comp_pairOfPantsOutputCylinder hu)
 
 /-- **The area of the glued disc.** Let `u` be a map of the pair of pants into a manifold `M`,
-`C¹` on `S`, and let `D₀` and `D₁` be `C¹` maps of the plane which end at `s = 1` at the loops of
-`u` along the input ends `0` and `1` at height `0` and share their seam. Then for every continuous
+`C¹` on `S`, and let `D₀` and `D₁` be `C¹` maps sharing their seam. At `s = 1` they match the
+height-zero input loops of `u` for `t ∈ [0, 1]`. Then for every continuous
 two-form `φ` the integral of `φ` over the glued disc is the sum of the integrals over `D₀` and
 `D₁` minus the integral of `u^* φ` over the truncation `S₀` at height `0`. With
 `TauCeti.Floer.isLoopCylinder_pairOfPantsGluedDisc`, this is the area of the cap of the output

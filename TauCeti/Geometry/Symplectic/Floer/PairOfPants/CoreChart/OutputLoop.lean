@@ -40,11 +40,11 @@ For a map `u` of the pair of pants into a manifold `M`:
   cylinder (`TauCeti.IsLoopCylinder`) from the loop of `u` along the output loop of the core chart
   to the loop of `u` along the end chart of the output end at height `0`
   (`TauCeti.Floer.isLoopCylinder_comp_pairOfPantsOutputRotation`).
-* **Gluing discs of the inputs.** Two maps `D₀`, `D₁` ending at the two input loops of `u` at
-  height `0` and sharing their seam, placed side by side, followed by the core of `u` and then by
-  the rotation of its output loop, give a map ending at the loop of `u` along the end chart of the
-  output end at height `0`, whose integral is that over `D₀` plus that over `D₁` minus the
-  integral of `u^* φ` over the truncation `S₀`
+* **Gluing discs of the inputs.** Suppose `u` is `C¹` on `S` and the `C¹` maps `D₀`, `D₁` share
+  their seam. At `s = 1` they match the height-zero input loops for `t ∈ [0, 1]`. Placing them
+  side by side and following them by the core and the rotation gives a map ending at the
+  height-zero output end loop. For a continuous two-form `φ`, its integral is the sum of the
+  integrals over `D₀` and `D₁` minus the integral of `u^* φ` over the truncation `S₀`
   (`TauCeti.Floer.rectangleIntegral_rectangleTrans_comp_pairOfPantsOutputRotation`).
 
 So the area identity of the core chart holds with the output loop of the core replaced by the
@@ -83,7 +83,7 @@ the end chart of the output end at height `0`
 (`TauCeti.Floer.pairOfPantsOutputRotation_mk_of_one_le`). In between it moves the point from
 which the circle is seen from `1/2` to `0`, and the angle from that of the core chart to `-2π t`. -/
 def pairOfPantsOutputRotation (z : ℝ × ℝ) : ℝ × ℝ :=
-  pairOfPantsOutputRayPoint (1 - smoothTransition z.1) (outputRotationAngle z)
+  pairOfPantsOutputLinePoint (1 - smoothTransition z.1) (outputRotationAngle z)
 
 /-- The ray through the moving centre meets the output circle transversely. -/
 private theorem outputRotation_discriminant_pos (z : ℝ × ℝ) :
@@ -98,7 +98,7 @@ private theorem outputRotation_discriminant_pos (z : ℝ × ℝ) :
 /-- The rotation of the output loop runs through the circle `x² + y² = 4`. -/
 private theorem pairOfPantsOutputRotation_sq_add_sq (z : ℝ × ℝ) :
     (pairOfPantsOutputRotation z).1 ^ 2 + (pairOfPantsOutputRotation z).2 ^ 2 = 4 :=
-  pairOfPantsOutputRayPoint_sq_add_sq (outputRotation_discriminant_pos z).le
+  pairOfPantsOutputLinePoint_sq_add_sq (outputRotation_discriminant_pos z).le
 
 /-- The rotation of the output loop is `1`-periodic in its second variable. -/
 @[simp]
@@ -108,22 +108,20 @@ theorem pairOfPantsOutputRotation_apply_add_one (s t : ℝ) :
     simp only [outputRotationAngle, pairOfPantsCoreLoopParam_add_one]
     ring
   rw [pairOfPantsOutputRotation, pairOfPantsOutputRotation, h]
-  exact (periodic_pairOfPantsOutputRayPoint _).sub_eq _
+  exact (periodic_pairOfPantsOutputLinePoint _).sub_eq _
 
 /-- The rotation of the output loop is smooth. -/
 theorem contDiff_pairOfPantsOutputRotation {n : ℕ∞} :
     ContDiff ℝ n pairOfPantsOutputRotation := by
   have hτ := contDiff_pairOfPantsCoreLoopParam (m := n)
   have hθ : ContDiff ℝ n outputRotationAngle := by unfold outputRotationAngle; fun_prop
-  exact contDiff_pairOfPantsOutputRayPoint (by fun_prop) hθ fun z ↦
+  exact contDiff_pairOfPantsOutputLinePoint (by fun_prop) hθ fun z ↦
     (outputRotation_discriminant_pos z).ne'
 
 /-- The rotation of the output loop runs through the circle `‖w‖ = 2`. -/
 theorem norm_symm_pairOfPantsOutputRotation (z : ℝ × ℝ) :
-    ‖Complex.equivRealProdCLM.symm (pairOfPantsOutputRotation z)‖ = 2 := by
-  rw [Complex.norm_def, Complex.normSq_apply, Complex.equivRealProdCLM_symm_apply_re,
-    Complex.equivRealProdCLM_symm_apply_im, ← sq, ← sq, pairOfPantsOutputRotation_sq_add_sq,
-    show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
+    ‖Complex.equivRealProdCLM.symm (pairOfPantsOutputRotation z)‖ = 2 :=
+  norm_symm_pairOfPantsOutputLinePoint (outputRotation_discriminant_pos z).le
 
 /-- The rotation of the output loop takes values in the pair of pants. -/
 theorem pairOfPantsOutputRotation_mem_thricePuncturedSphereReal (z : ℝ × ℝ) :
@@ -134,7 +132,7 @@ theorem pairOfPantsOutputRotation_mem_thricePuncturedSphereReal (z : ℝ × ℝ)
 output loop of the core chart. -/
 theorem pairOfPantsOutputRotation_mk_of_nonpos {s : ℝ} (hs : s ≤ 0) (t : ℝ) :
     pairOfPantsOutputRotation (s, t) = pairOfPantsCoreChart (1, t) := by
-  rw [pairOfPantsCoreChart_mk_one_eq_pairOfPantsOutputRayPoint, pairOfPantsOutputRotation,
+  rw [pairOfPantsCoreChart_mk_one_eq_pairOfPantsOutputLinePoint, pairOfPantsOutputRotation,
     outputRotationAngle]
   simp only [smoothTransition.zero_of_nonpos hs, sub_zero, one_mul, zero_mul, add_zero]
 
@@ -143,7 +141,7 @@ chart of the output end at height `0`, the loop `t ↦ 2 e^{-2π i t}`. -/
 theorem pairOfPantsOutputRotation_mk_of_one_le {s : ℝ} (hs : 1 ≤ s) (t : ℝ) :
     pairOfPantsOutputRotation (s, t) = endChart Puncture.inf (0, t) := by
   rw [pairOfPantsOutputRotation, outputRotationAngle, smoothTransition.one_of_one_le hs, sub_self,
-    pairOfPantsOutputRayPoint_zero, endChart_mk, Puncture.cylindricalEndLift_inf]
+    pairOfPantsOutputLinePoint_zero, endChart_mk, Puncture.cylindricalEndLift_inf]
   congr 3
   push_cast
   ring
@@ -185,8 +183,8 @@ theorem isLoopCylinder_comp_pairOfPantsOutputRotation {u : ℝ × ℝ → M}
 
 /-- **Gluing discs of the inputs to the core, up to the output end loop.** Let `u` be a map of the
 pair of pants `S` into a manifold `M`, `C¹` on `S`, and let `D₀` and `D₁` be `C¹` maps of the
-plane which end at `s = 1` at the loops of `u` along the circles of the input ends `0` and `1` at
-height `0`, and share their seam. Placing them side by side, following them by the core of `u`
+plane sharing their seam. For `t ∈ [0, 1]` their values at `(1, t)` match the height-zero input
+loops of `u`. Placing them side by side, following them by the core of `u`
 and then by the rotation of its output loop gives a map ending at the loop of `u` along the end
 chart of the output end at height `0`, and for every continuous two-form `φ` its integral is the
 sum of the integrals over `D₀` and `D₁` minus the integral of `u^* φ` over the truncation `S₀`
