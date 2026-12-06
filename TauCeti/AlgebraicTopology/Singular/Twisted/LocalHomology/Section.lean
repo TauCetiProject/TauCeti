@@ -162,7 +162,9 @@ theorem IsLocallyRepresentedSection.twistedLocalHomologyTransport_eq {k : ℕ} {
     have h := twistedHomologyComplRestriction_comp_twistedLocalHomologyTransport_apply L _
       (convex_closedBall _ _) (isCompact_closedBall _ _) (hrt z) γ' hγ k (β z)
     rw [hβ z a (γ.source ▸ hγ 0), hβ z b (γ.target ▸ hγ 1)] at h
-    exact h
+    -- The image of the class of `γ` in `M` is the class of `γ'`; then `h` is the goal, with
+    -- `σ` unfolded (a local definition) and the points of `V` written as subtype pairs.
+    rwa [Functor.comp_map, FundamentalGroupoid.map_map, ← Path.Homotopic.Quotient.mk_map]
 
 /-- **Transport-compatible sections are represented on coordinate balls.** Let `V` be open and
 let `s` be a family of local classes `s x ∈ Hₖ(M, M ∖ {x}; L)`, `x ∈ V`, compatible with the
@@ -194,8 +196,10 @@ theorem exists_twistedHomologyComplRestriction_eq_of_transport {k : ℕ} {V : Se
   have hmap : (FundamentalGroupoid.map (ContinuousMap.subtypeVal V)).map
       (Path.Homotopic.Quotient.mk γV :
         FundamentalGroupoid.mk _ ⟶ FundamentalGroupoid.mk _) =
-      Path.Homotopic.Quotient.mk γ :=
-    congrArg Path.Homotopic.Quotient.mk (Path.map_codRestrict _ hγ)
+      Path.Homotopic.Quotient.mk γ := by
+    rw [FundamentalGroupoid.map_map, ← Path.Homotopic.Quotient.mk_map]
+    exact congrArg _ (Path.map_codRestrict (x := ⟨a, γ.source ▸ hγ 0⟩) (y := ⟨b, γ.target ▸ hγ 1⟩)
+      γ hγ)
   have hst := hs (Path.Homotopic.Quotient.mk γV :
     FundamentalGroupoid.mk _ ⟶ FundamentalGroupoid.mk _)
   rwa [hmap] at hst
@@ -237,14 +241,26 @@ def locallyRepresentedSectionEquivHom (k : ℕ) {V : Set M} (hV : IsOpen V) :
   toFun s :=
     { app x := ModuleCat.ofHom
         (LinearMap.toSpanSingleton R (L.twistedLocalHomology {x.as.val} k) (s.val x.as))
+      -- The components are typed into `L.twistedLocalHomology {x.as.val} k`, which is the object
+      -- `(FundamentalGroupoid.map _ ⋙ L.twistedLocalHomologySystem E k).obj x` only after
+      -- unfolding that functor, so rewriting the composites with `Category.id_comp` or
+      -- `ModuleCat.hom_comp` fails to unify. We compare them pointwise instead: applied to `r`,
+      -- the left side is by definition `r • s y` (the constant functor maps `f` to `𝟙`), and
+      -- the right side is the transport along `f` of `r • s x`.
       naturality x y f := ModuleCat.hom_ext <| LinearMap.ext fun (r : R) ↦
         ((map_smul (L.twistedLocalHomologyTransport E k
           ((FundamentalGroupoid.map (ContinuousMap.subtypeVal V)).map f)).hom r (s.val x.as)).trans
           (congrArg (r • ·) (s.property.twistedLocalHomologyTransport_eq L f))).symm }
   invFun η := ⟨fun x ↦ η.app (FundamentalGroupoid.mk x) (1 : R), by
     refine (isLocallyRepresentedSection_iff (E := E) L hV).2 fun {x y} f ↦ ?_
-    exact (ConcreteCategory.congr_hom (η.naturality f) (1 : R)).symm⟩
-  left_inv s := Subtype.ext <| funext fun x ↦ one_smul R (s.val x)
+    have h := ConcreteCategory.congr_hom (η.naturality f) (1 : R)
+    simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp,
+      Functor.comp_map, twistedLocalHomologySystem_map] at h
+    exact h.symm⟩
+  -- For the same reason as in `naturality`, `ModuleCat.hom_ofHom` does not rewrite the
+  -- components here; applied to `r`, the component of `s` is by definition
+  -- `LinearMap.toSpanSingleton _ _ (s x) r = r • s x`.
+  left_inv s := Subtype.ext <| funext fun x ↦ LinearMap.toSpanSingleton_apply_one R _ (s.val x)
   right_inv η := NatTrans.ext <| funext fun x ↦ ModuleCat.hom_ext <| LinearMap.ext fun (r : R) ↦
     (map_smul (η.app x).hom r (1 : R)).symm.trans (congrArg (η.app x).hom (mul_one r))
 
