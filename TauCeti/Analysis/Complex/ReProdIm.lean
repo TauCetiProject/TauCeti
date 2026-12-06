@@ -19,6 +19,10 @@ periodic under `z ↦ z + 1` or `z ↦ z + i`.
   interval onto the product with the reflected height interval.
 * `Complex.sub_floor_mem_reProdIm`: subtracting the lattice vector `⌊z.re⌋ + ⌊z.im⌋ i` moves `z`
   into the unit square `[0, 1) ×ℂ [0, 1)`.
+* `Complex.re_sub_floor_re_mem_Ico`: subtracting `⌊z.re⌋` moves `z` into the strip
+  `0 ≤ Re z < 1`.
+* `Function.Periodic.le_of_le_on_strip`: a bound on the strip `0 ≤ Re z ≤ 1` bounds a
+  `1`-periodic real function everywhere.
 * `Function.Periodic.exists_re_eq_and_im_mem_Ico_and_apply_eq`: a map periodic under
   `z ↦ z + i` takes each of its values at a point with the same real part and imaginary part in
   `[0, 1)`.
@@ -55,11 +59,23 @@ theorem sub_floor_mem_reProdIm (z : ℂ) :
   exact ⟨⟨Int.floor_le _, by linarith [Int.lt_floor_add_one z.re]⟩,
     Int.floor_le _, by linarith [Int.lt_floor_add_one z.im]⟩
 
+/-- Subtracting `⌊z.re⌋` moves `z` into the strip `0 ≤ Re z < 1`. -/
+theorem re_sub_floor_re_mem_Ico (z : ℂ) : (z - ⌊z.re⌋).re ∈ Ico 0 1 := by
+  rw [sub_re, intCast_re]
+  exact ⟨Int.fract_nonneg z.re, Int.fract_lt_one z.re⟩
+
 end Complex
 
 namespace Function
 
 open Complex
+
+/-- A `1`-periodic real function on `ℂ` that is bounded by `M` on the strip `0 ≤ Re z ≤ 1` is
+bounded by `M` everywhere. -/
+theorem Periodic.le_of_le_on_strip {q : ℂ → ℝ} (hq : Function.Periodic q 1) {M : ℝ}
+    (hM : ∀ z : ℂ, z.re ∈ Icc 0 1 → q z ≤ M) (z : ℂ) : q z ≤ M := by
+  rw [← hq.sub_int_mul_eq ⌊z.re⌋, mul_one]
+  exact hM _ (Ico_subset_Icc_self (re_sub_floor_re_mem_Ico z))
 
 /-- A map periodic under `z ↦ z + i` takes each of its values at a point with the same real part
 and imaginary part in `[0, 1)`. -/

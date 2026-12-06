@@ -17,8 +17,8 @@ As `Im τ → ∞` on the upper half-plane, with no restriction on `Re τ`, the 
 
 The identities and norm formulas for `q = e^{2π i τ}` that hold for every complex `τ` are in
 `TauCeti.Analysis.SpecialFunctions.Exp.Periodic`, and the norm criteria characterising the upper
-half-plane by `|q| < 1` are in `TauCeti.Analysis.Complex.Periodic`, beside the `q`-parameter
-of positive width.
+half-plane by `|q| < 1` are in `TauCeti.Analysis.Complex.Periodic.Basic`, beside the
+`q`-parameter of positive width.
 
 ## Main results
 

@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.AutomorphyExtension
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.ChangeScaling
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Conj
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation

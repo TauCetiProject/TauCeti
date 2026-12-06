@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
 public import TauCeti.Analysis.Analytic.Order
-public import TauCeti.Analysis.Complex.Periodic
+public import TauCeti.Analysis.Complex.Periodic.Basic
 public import Mathlib.RingTheory.PowerSeries.Expand
 
 import TauCeti.Analysis.Analytic.OfScalars
