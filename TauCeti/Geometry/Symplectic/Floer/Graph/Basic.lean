@@ -506,7 +506,7 @@ end TauCeti.Floer
 
 namespace TauCeti.Floer
 
-open Complex
+open Complex Filter Topology
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {ω : SymplecticForm V}
   {J₀ : AlmostComplexStructure V}
@@ -570,5 +570,36 @@ theorem mul_norm_sq_le_prodL2_graphStructure (hg : ∀ v w, ω v (J₀ w) = inne
     nlinarith [sq_nonneg (‖a‖ - η * ‖ζ.fst‖)]
   rw [hζ]
   nlinarith [norm_nonneg ζ.fst, norm_nonneg a]
+
+/-- **Choosing the scale of the graph.** Given a taming constant `c > 0` and bounds `B` for `J`
+and `M` for `X`, there is a scale `μ > 0` such that at every point `(z, x)` where these hold, the
+split form `σ ⊕ ω` tames Gromov's structure of the rescaled data `J(μ⁻¹ ζ, x)`, `μ⁻¹ X(μ⁻¹ ζ, x)`
+at `(μ z, x)`, with constant `min 1 c / 4`. This is the scale at which the rescaled graph
+`w ↦ (μ w, u w)` of a Floer solution is a pseudoholomorphic curve for a tamed structure
+(`TauCeti.Floer.fderiv_toLp_smul_prodMk_I_eq_graphStructure_iff`). -/
+theorem exists_pos_forall_mul_norm_sq_le_prodL2_graphStructure
+    (hg : ∀ v w, ω v (J₀ w) = inner ℝ v w) {J : ℂ × V → V →L[ℝ] V} {X : ℂ × V → ℂ →L[ℝ] V}
+    {c : ℝ} (hc : 0 < c) (B M : ℝ) :
+    ∃ μ : ℝ, 0 < μ ∧ ∀ ⦃z : ℂ⦄ ⦃x : V⦄, (∀ v, c * ‖v‖ ^ 2 ≤ ω v (J (z, x) v)) →
+      ‖J (z, x)‖ ≤ B →
+      ‖X (z, x)‖ ≤ M → ∀ ζ, min 1 c / 4 * ‖ζ‖ ^ 2 ≤ stdComplexSymplecticForm.prodL2 ω ζ
+        (graphStructure (fun q ↦ J (μ⁻¹ • q.1, q.2)) (fun q ↦ μ⁻¹ • X (μ⁻¹ • q.1, q.2))
+          (WithLp.toLp 2 (μ • z, x)) ζ) := by
+  have hlim : Tendsto (fun μ : ℝ ↦ μ⁻¹ * |M|) atTop (𝓝 0) := by
+    simpa using tendsto_inv_atTop_zero.mul_const |M|
+  have hlim2 : Tendsto (fun μ : ℝ ↦ 2 * (μ⁻¹ * |M| * (B + 1)) ^ 2) atTop (𝓝 0) := by
+    simpa using ((hlim.mul_const (B + 1)).pow 2).const_mul 2
+  obtain ⟨μ, hμ, hμ1, hμ2⟩ : ∃ μ : ℝ, 0 < μ ∧ μ⁻¹ * |M| ≤ 1 / 2 ∧
+      2 * (μ⁻¹ * |M| * (B + 1)) ^ 2 ≤ c :=
+    (((eventually_gt_atTop 0).and (hlim.eventually (ge_mem_nhds (by norm_num)))).and
+      (hlim2.eventually (ge_mem_nhds hc))).exists.imp fun _ h ↦ ⟨h.1.1, h.1.2, h.2⟩
+  refine ⟨μ, hμ, fun z x htame hJ hX ζ ↦ ?_⟩
+  have hp : (μ⁻¹ • (WithLp.toLp 2 (μ • z, x)).ofLp.1, (WithLp.toLp 2 (μ • z, x)).ofLp.2) =
+      (z, x) := by simp only [inv_smul_smul₀ hμ.ne']
+  refine mul_norm_sq_le_prodL2_graphStructure hg hc (by positivity) hμ1 hμ2
+    (fun v ↦ by simpa only [hp] using htame v) (by simpa only [hp] using hJ) ?_ ζ
+  simp only [hp]
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hμ.le)]
+  exact mul_le_mul_of_nonneg_left (hX.trans (le_abs_self M)) (inv_nonneg.2 hμ.le)
 
 end TauCeti.Floer

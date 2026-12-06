@@ -89,35 +89,6 @@ variable [FiniteDimensional ℝ V] {J : ℂ × V → V →L[ℝ] V} {X : ℂ × 
   {W : Set (ℂ × V)} {K : Set V} {u : ℂ → V} {z₀ : ℂ} {R c : ℝ}
 
 omit [FiniteDimensional ℝ V] in
-/-- **Choosing the scale of the graph.** Given a taming constant `c > 0` and bounds `B` for `J`
-and `M` for `X`, there is a scale `μ > 0` such that at every point `(z, x)` where these hold, the
-split form `σ ⊕ ω` tames Gromov's structure of the rescaled data `J(μ⁻¹ ζ, x)`, `μ⁻¹ X(μ⁻¹ ζ, x)`
-at `(μ z, x)`, with constant `min 1 c / 4`. -/
-private theorem exists_pos_forall_mul_norm_sq_le_prodL2 (hg : ∀ v w, ω v (J₀ w) = inner ℝ v w)
-    (hc : 0 < c) (B M : ℝ) :
-    ∃ μ : ℝ, 0 < μ ∧ ∀ ⦃z : ℂ⦄ ⦃x : V⦄, (∀ v, c * ‖v‖ ^ 2 ≤ ω v (J (z, x) v)) →
-      ‖J (z, x)‖ ≤ B →
-      ‖X (z, x)‖ ≤ M → ∀ ζ, min 1 c / 4 * ‖ζ‖ ^ 2 ≤ stdComplexSymplecticForm.prodL2 ω ζ
-        (graphStructure (fun q ↦ J (μ⁻¹ • q.1, q.2)) (fun q ↦ μ⁻¹ • X (μ⁻¹ • q.1, q.2))
-          (WithLp.toLp 2 (μ • z, x)) ζ) := by
-  have hlim : Tendsto (fun μ : ℝ ↦ μ⁻¹ * |M|) atTop (𝓝 0) := by
-    simpa using tendsto_inv_atTop_zero.mul_const |M|
-  have hlim2 : Tendsto (fun μ : ℝ ↦ 2 * (μ⁻¹ * |M| * (B + 1)) ^ 2) atTop (𝓝 0) := by
-    simpa using ((hlim.mul_const (B + 1)).pow 2).const_mul 2
-  obtain ⟨μ, hμ, hμ1, hμ2⟩ : ∃ μ : ℝ, 0 < μ ∧ μ⁻¹ * |M| ≤ 1 / 2 ∧
-      2 * (μ⁻¹ * |M| * (B + 1)) ^ 2 ≤ c :=
-    (((eventually_gt_atTop 0).and (hlim.eventually (ge_mem_nhds (by norm_num)))).and
-      (hlim2.eventually (ge_mem_nhds hc))).exists.imp fun _ h ↦ ⟨h.1.1, h.1.2, h.2⟩
-  refine ⟨μ, hμ, fun z x htame hJ hX ζ ↦ ?_⟩
-  have hp : (μ⁻¹ • (WithLp.toLp 2 (μ • z, x)).ofLp.1, (WithLp.toLp 2 (μ • z, x)).ofLp.2) =
-      (z, x) := by simp only [inv_smul_smul₀ hμ.ne']
-  refine mul_norm_sq_le_prodL2_graphStructure hg hc (by positivity) hμ1 hμ2
-    (fun v ↦ by simpa only [hp] using htame v) (by simpa only [hp] using hJ) ?_ ζ
-  simp only [hp]
-  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hμ.le)]
-  exact mul_le_mul_of_nonneg_left (hX.trans (le_abs_self M)) (inv_nonneg.2 hμ.le)
-
-omit [FiniteDimensional ℝ V] in
 /-- The graph `w ↦ (μ w, u w)` has energy density `‖∂ₛ(μ w, u w)‖² = μ² + ‖∂ₛu‖²`, so it has finite
 energy on a disc wherever `u` does. -/
 private theorem integrableOn_norm_fderiv_toLp_smul_prodMk_sq (μ : ℝ)
@@ -169,7 +140,8 @@ private theorem exists_graph (hg : ∀ v w, ω v (J₀ w) = inner ℝ v w) (hc :
   have hBK : IsCompact (closedBall z₀ (R / 2) ×ˢ K) := (isCompact_closedBall z₀ _).prod hK
   obtain ⟨B, hBd⟩ := hBK.exists_bound_of_continuousOn (hJ.continuousOn.mono (hrK.trans hKW))
   obtain ⟨M, hMd⟩ := hBK.exists_bound_of_continuousOn (hX.continuousOn.mono (hrK.trans hKW))
-  obtain ⟨μ, hμ, htameμ⟩ := exists_pos_forall_mul_norm_sq_le_prodL2 (J := J) (X := X) hg hc B M
+  obtain ⟨μ, hμ, htameμ⟩ :=
+    exists_pos_forall_mul_norm_sq_le_prodL2_graphStructure (J := J) (X := X) hg hc B M
   set g : ℂ × V → ℂ × V := fun q ↦ (μ⁻¹ • q.1, q.2)
   set e : ℂ × V → WithLp 2 (ℂ × V) := fun q ↦ WithLp.toLp 2 (μ • q.1, q.2)
   have hgc : ContDiff ℝ ⊤ g := (contDiff_fst.const_smul _).prodMk contDiff_snd
