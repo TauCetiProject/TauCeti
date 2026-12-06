@@ -7,16 +7,24 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
+import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
-# Integrals along the positive end chart
+# Integrals along cylindrical end charts
 
-The positive end chart `φ'_q` (`TauCeti.Floer.positiveEndChart`) of the end `q` of the pair of
-pants `S = ℂ ∖ {0, 1}` is injective on the band `ℝ × [0, 1)` with positive Jacobian determinant.
-This file records the facts used to move integral estimates from the half-cylinder to `S`.
+On the pair of pants `S = ℂ ∖ {0, 1}`, the signed end chart `endChart q` maps its fundamental
+half-strip `endStrip q` to a measurable set. Change of variables on that strip expresses a plane
+integral as an iterated integral in the angular and longitudinal coordinates. The positive end chart
+`TauCeti.Floer.positiveEndChart` is injective on bands of angular width one and has positive
+Jacobian determinant. Its change of variables transfers integral estimates from a finite band to
+the plane.
 
 ## Main results
 
+* `TauCeti.Floer.measurableSet_image_endChart_endStrip`: the end chart maps its fundamental
+  half-strip to a measurable subset of the plane.
+* `TauCeti.Floer.integral_image_endChart_eq_of_aeEq`: change of variables and angular integration
+  on a single end strip, with almost-everywhere hypotheses.
 * `TauCeti.Floer.injOn_positiveEndChart_add`: the positive end chart translated along the end is
   injective on every band `ℝ × [t₀, t₀ + 1)` of angular width one.
 * `TauCeti.Floer.setIntegral_det_mul_comp_positiveEndChart_le_integral`: changing variables along
@@ -79,5 +87,43 @@ theorem exists_forall_comp_positiveEndChart_eq_zero {q : Puncture} {R : ℝ}
   · refine (hN (s, t) ?_).eq_of_nhds
     have : max N R + 1 ≤ s := not_lt.1 fun h' ↦ hs ⟨h, h'⟩
     linarith [le_max_left N R]
+
+/-- The image of the fundamental half-strip of an end under its chart is measurable. -/
+theorem measurableSet_image_endChart_endStrip (q : Puncture) :
+    MeasurableSet (endChart q '' endStrip q) :=
+  measurable_image_of_fderivWithin (measurableSet_endStrip q)
+    (fun ζ _ ↦ (hasFDerivAt_endChart q ζ).hasFDerivWithinAt) (injOn_endChart q)
+
+/-- Integrate over the image of an end strip by pulling back the density and integrating first
+in the angular coordinate. The Jacobian-weighted pullback agrees with `F` almost everywhere on
+the strip. Its angular integral is `-(±1) * A s` for almost every `s` in the longitudinal
+half-line, and `A` vanishes almost everywhere on the complement. -/
+theorem integral_image_endChart_eq_of_aeEq {q : Puncture} {B : ℝ × ℝ → ℝ}
+    (F : ℝ × ℝ → ℝ) {A : ℝ → ℝ} (hB : IntegrableOn B (endChart q '' endStrip q))
+    (hcongr : (fun ζ ↦ |(fderiv ℝ (endChart q) ζ).det| • B (endChart q ζ)) =ᵐ[volume.restrict
+      (endStrip q)] F)
+    (hinner : ∀ᵐ s ∂volume.restrict {s : ℝ | 1 / 2 < q.endSign * s},
+      ∫ t in Ico (-1 / 2 : ℝ) (1 / 2), F (s, t) = -(q.endSign * A s))
+    (hzero : ∀ᵐ s ∂volume, s ∉ {s : ℝ | 1 / 2 < q.endSign * s} → A s = 0) :
+    ∫ z in endChart q '' endStrip q, B z = -(q.endSign * ∫ s, A s) ∧ Integrable A := by
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  have hfd (ζ : ℝ × ℝ) : HasFDerivWithinAt (endChart q) (fderiv ℝ (endChart q) ζ) (endStrip q) ζ :=
+    (hasFDerivAt_endChart q ζ).differentiableAt.hasFDerivAt.hasFDerivWithinAt
+  have hint : IntegrableOn F (endStrip q) :=
+    ((integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume (measurableSet_endStrip q)
+      (fun ζ _ ↦ hfd ζ) (injOn_endChart q) _).1 hB).congr_fun_ae hcongr
+  rw [endStrip_def, Measure.volume_eq_prod, IntegrableOn, ← Measure.prod_restrict] at hint
+  have hA : IntegrableOn A {s : ℝ | 1 / 2 < q.endSign * s} :=
+    (hint.integral_prod_left.const_mul (-q.endSign)).congr (by
+      filter_upwards [hinner] with s hs
+      rw [hs]
+      linear_combination (A s) * q.endSign_mul_self)
+  refine ⟨?_, hA.integrable_of_ae_notMem_eq_zero hzero⟩
+  rw [integral_image_eq_integral_abs_det_fderiv_smul volume (measurableSet_endStrip q)
+    (fun ζ _ ↦ hfd ζ) (injOn_endChart q),
+    integral_congr_ae hcongr, endStrip_def,
+    Measure.volume_eq_prod, setIntegral_prod _ (by rwa [IntegrableOn, ← Measure.prod_restrict]),
+    integral_congr_ae hinner, integral_neg, integral_const_mul,
+    setIntegral_eq_integral_of_ae_compl_eq_zero hzero]
 
 end TauCeti.Floer

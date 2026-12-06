@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.AdicCompletion.Basic
-public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import Mathlib.Algebra.Polynomial.Monic
 import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.Tactic.Ring

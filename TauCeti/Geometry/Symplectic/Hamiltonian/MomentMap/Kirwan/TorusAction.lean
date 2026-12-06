@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.TorusAction
-import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 
 /-!
 # The symplectic cross-section `{x ∈ U | μ x ∈ 𝔪°}` over the open Weyl chamber
@@ -30,8 +29,12 @@ which no root vanishes, with open Weyl chamber `C°`, and let `μ₊` be the cha
   (`TauCeti.IsRootPlaneDecomposition.exists_eq_and_forall_apply_ne_zero_of_chamberMap`, in
   `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection`), so `Y` is regular
   (`forall_surjective_dualRestrict_comp_differential_of_chamberMap`, in the namespace
-  `TauCeti.IsRootPlaneDecomposition`), so a symplectic submanifold and, under the hypotheses
-  above, carries Hamiltonian torus data.
+  `TauCeti.IsRootPlaneDecomposition`, a case of the regularity over regular covectors in
+  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.TorusAction`), so a symplectic
+  submanifold and, under the hypotheses above, carries Hamiltonian torus data.
+  Likewise, when every point of `Y` has `μ(y) = B p` with `p ∈ C°`, as on the principal
+  cross-section, `Y` is regular
+  (`forall_surjective_dualRestrict_comp_differential_of_mem_openChamber`, in the same namespace).
 * **The stabilizer comparison.** At every point `y` of `Y` with `μ₊(y) ∈ C°`, the stabilizer of
   `y` in `G` lies in `T` (`TauCeti.IsRootPlaneDecomposition.stabilizer_le_of_apply_eq`, in
   `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection`). So it is the
@@ -50,6 +53,8 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
 * `forall_surjective_dualRestrict_comp_differential_of_chamberMap`: over the open chamber the
   cross-section is regular, hence a symplectic submanifold carrying Hamiltonian torus data.
+* `forall_surjective_dualRestrict_comp_differential_of_mem_openChamber`: the principal
+  cross-section `μ⁻¹(B(C°))` is regular.
 * `map_subtype_stabilizer_crossSection`: the stabilizer comparison.
 
 ## References
@@ -141,6 +146,21 @@ variable [CompactSpace G] [ConnectedSpace G] [CompleteSpace E] {E' H' : Type*}
   (hUc : ∀ x ∈ U,
     ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ∈ openChamber α X)
 
+omit [I.Boundaryless] [T2Space G] [CompactSpace G] [ConnectedSpace G] [I'.Boundaryless] in
+include hD hB hσn in
+/-- **The principal cross-section is regular.** If `σ` is nondegenerate and every point of the
+cross-section `{x ∈ U | μ x ∈ 𝔪°}` has `μ x = B p` for a point `p` of the open Weyl chamber of `X`,
+then `v ↦ dμ_x(v)|_𝔪` is surjective at every point of the cross-section, so that it carries the
+submanifold structure `TauCeti.SmoothTwoForm.IsMomentMap.crossSectionChartedSpace`. This is
+`forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero`, in the same namespace,
+since no root vanishes on the open Weyl chamber. -/
+theorem forall_surjective_dualRestrict_comp_differential_of_mem_openChamber
+    (hUY : ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator → ∃ p ∈ openChamber α X, μ x = B p) :
+    ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator →
+      Function.Surjective ((⨆ i, F i).dualRestrict ∘ₗ h.differential x) :=
+  hD.forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero h hB hσn U
+    fun x hx hxμ ↦ (hUY x hx hxμ).imp fun _ hp ↦ ⟨hp.2, apply_ne_zero_of_mem_openChamber hp.1⟩
+
 omit [I'.Boundaryless] in
 include hD hT hB hsep hF ht hX hσn hUc in
 /-- **The cross-section over the open chamber is regular.** If the chamber map sends the open set
@@ -156,10 +176,9 @@ and `T` has a Lie group structure with smooth inclusion into `G`, carries Hamilt
 theorem forall_surjective_dualRestrict_comp_differential_of_chamberMap :
     ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator →
       Function.Surjective ((⨆ i, F i).dualRestrict ∘ₗ h.differential x) :=
-  h.forall_surjective_dualRestrict_comp_differential hσn (fun x _ _ ↦ h.momentCocycle_eq_zero x)
-    (hD.forall_eq_zero_of_forall_apply_lie_eq_zero
-      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) fun x hx hxμ ↦
-        hD.exists_eq_and_forall_apply_ne_zero_of_chamberMap hT hB hsep hF ht hX (hUc x hx) hxμ)
+  hD.forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero h hB hσn U
+    fun x hx hxμ ↦
+      hD.exists_eq_and_forall_apply_ne_zero_of_chamberMap hT hB hsep hF ht hX (hUc x hx) hxμ
 
 end ChamberRegular
 
