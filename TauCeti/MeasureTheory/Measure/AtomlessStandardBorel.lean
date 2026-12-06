@@ -80,7 +80,7 @@ modulo null sets. -/
 theorem exists_mod0MeasureIso_of_measure_univ_eq
     {α β : Type*} [MeasurableSpace α] [StandardBorelSpace α]
     [MeasurableSpace β] [StandardBorelSpace β]
-    (μ : Measure α) (ν : Measure β) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (μ : Measure α) (ν : Measure β) [IsFiniteMeasure μ]
     [NullSingletonClass μ] [NullSingletonClass ν] (hμ : μ univ ≠ 0)
     (h : μ univ = ν univ) : Nonempty (TauCeti.Mod0MeasureIso α β μ ν) := by
   let c := μ univ
