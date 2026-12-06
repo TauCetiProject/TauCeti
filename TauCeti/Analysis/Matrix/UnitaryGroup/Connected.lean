@@ -66,12 +66,12 @@ namespace Matrix
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- Every unitary matrix `A ∈ Matrix.unitaryGroup n ℂ` is `NormedSpace.exp L` for a
-skew-Hermitian matrix `L` (`Lᴴ = -L`) that commutes with every matrix `B` commuting with `A`
-and `star A`. -/
+skew-Hermitian matrix `L` (`Lᴴ = -L`) that commutes with every matrix `B` commuting
+with `A`. -/
 theorem exists_skewHermitian_exp_eq_of_mem_unitaryGroup
     {A : Matrix n n ℂ} (hA : A ∈ Matrix.unitaryGroup n ℂ) :
     ∃ L : Matrix n n ℂ, Lᴴ = -L ∧ NormedSpace.exp L = A ∧
-      ∀ B : Matrix n n ℂ, Commute A B → Commute (star A) B → Commute L B := by
+      ∀ B : Matrix n n ℂ, Commute A B → Commute L B := by
   let L : Matrix n n ℂ := cfc (fun z : ℂ ↦ (z.arg : ℂ) * Complex.I) A
   have h_skew : Lᴴ = -L := by
     simp [L, ← Matrix.star_eq_conjTranspose, ← cfc_star, cfc_neg]
@@ -82,7 +82,9 @@ theorem exists_skewHermitian_exp_eq_of_mem_unitaryGroup
     rw [← CFC.complex_exp_eq_normedSpace_exp,
       ← cfc_comp' (hf := (Matrix.finite_spectrum A).continuousOn _) Complex.exp,
       cfc_congr h_exp, cfc_id' ℂ A]
-  exact ⟨L, h_skew, h_exp_log, fun B hAB hAstarB ↦ hAB.cfc hAstarB _⟩
+  refine ⟨L, h_skew, h_exp_log, fun B hAB ↦ hAB.cfc ?_ _⟩
+  -- `star A` is the inverse of `A`, so it commutes with everything `A` commutes with.
+  exact (hAB.units_inv_left (u := Unitary.toUnits ⟨A, hA⟩) :)
 
 end Matrix
 

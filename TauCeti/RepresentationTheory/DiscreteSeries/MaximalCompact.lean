@@ -120,17 +120,13 @@ theorem exists_expU_eq_maxCompact {ε : ι → ℤˣ} (k : maxCompact ε) :
     TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hk.2
   obtain ⟨L, h_skew, h_exp_log, h_comm_all⟩ :=
     Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup h_unitary
-  have h_comm_sign (ε' : ι → ℤˣ) (h : Commute (k.val : Matrix ι ι ℂ) (signMatrix ε')) :
-      Commute L (signMatrix ε') :=
-    h_comm_all _ h (by simpa [Matrix.star_eq_conjTranspose, conjTranspose_signMatrix] using
-      h.star_star)
   have h_comm_ε : Commute (k.val : Matrix ι ι ℂ) (signMatrix ε) :=
     (commute_unitary_iff_star_left_conjugate h_unitary).2 (Matrix.mem_unitaryGroupOf_iff.1 hk.1)
   have h_lie : L ∈ Matrix.unitaryLieAlgebraOf (signMatrix ε) := by
-    rw [Matrix.mem_unitaryLieAlgebraOf_iff, h_skew, Matrix.neg_mul, (h_comm_sign ε h_comm_ε).eq]
+    rw [Matrix.mem_unitaryLieAlgebraOf_iff, h_skew, Matrix.neg_mul, (h_comm_all _ h_comm_ε).eq]
   exact ⟨⟨L, h_lie⟩, Subtype.ext (Units.ext (by simpa [TauCeti.coe_expU] using h_exp_log)),
     fun ε' hε' ↦ mem_blockDiagonalSubalgebra.2
-      (h_comm_sign ε' (mem_blockDiagonalSubalgebra.1 hε'))⟩
+      (h_comm_all _ (mem_blockDiagonalSubalgebra.1 hε'))⟩
 
 /-! ### The diagonal torus of `K_ε` -/
 
