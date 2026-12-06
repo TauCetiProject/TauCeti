@@ -98,7 +98,8 @@ theorem youngIntegral_add {X : ℝ → E} {Y Z : ℝ → E →L[𝕜] F} {s t : 
     (hZ : Tendsto (dyadicSum (fun u v ↦ Z u (X v - X u)) s t) atTop
       (𝓝 (youngIntegral X Z s t))) :
     youngIntegral X (Y + Z) s t = youngIntegral X Y s t + youngIntegral X Z s t := by
-  simpa only [youngIntegral_def, Pi.add_def, add_apply] using sewing_add hY hZ
+  simp only [youngIntegral_def] at hY hZ ⊢
+  simpa only [Pi.add_def, add_apply] using sewing_add hY hZ
 
 /-- The Young integral of `c • Y` is `c` times the Young integral of `Y` when the dyadic
 Riemann–Stieltjes sums of `Y` converge on the given endpoints. -/
@@ -106,7 +107,8 @@ theorem youngIntegral_smul {X : ℝ → E} {Y : ℝ → E →L[𝕜] F} {s t : �
     (hY : Tendsto (dyadicSum (fun u v ↦ Y u (X v - X u)) s t) atTop
       (𝓝 (youngIntegral X Y s t))) :
     youngIntegral X (c • Y) s t = c • youngIntegral X Y s t := by
-  simpa only [youngIntegral_def, Pi.smul_def, smul_apply] using sewing_smul c hY
+  simp only [youngIntegral_def] at hY ⊢
+  simpa only [Pi.smul_def, smul_apply] using sewing_smul c hY
 
 /-- The defect of the Young increments of an `α`-Hölder `X` and a `β`-Hölder `Y` on `[a, b]` is
 at most `Cx Cy (t - s) ^ (α + β)`. -/
