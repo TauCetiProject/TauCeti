@@ -44,6 +44,8 @@ element `g` of `Matrix.unitaryGroupOf J` is `formAdjoint J J g` (`Matrix.val_inv
   its form adjoint `formAdjoint J J g`.
 * `Matrix.formAdjoint_val_sub_one`: for invertible `J` and `g ∈ unitaryGroupOf J`, the form
   adjoint of `g - 1` is `g⁻¹ - 1`.
+* `Matrix.star_mul_mul_eq_of_formAdjoint_mul_self`: a matrix `T` with
+  `formAdjoint J J T * T = 1` satisfies `star T * J * T = J`.
 
 ## References
 
@@ -169,5 +171,19 @@ theorem val_inv_eq_formAdjoint (hJ : IsUnit J.det) {g : GL n R} (hg : g ∈ unit
 theorem formAdjoint_val_sub_one (hJ : IsUnit J.det) {g : GL n R} (hg : g ∈ unitaryGroupOf J) :
     formAdjoint J J ((g : Matrix n n R) - 1) = (↑g⁻¹ : Matrix n n R) - 1 := by
   rw [formAdjoint_sub, formAdjoint_one hJ, val_inv_eq_formAdjoint hJ hg]
+
+/-- **A matrix whose form adjoint is a left inverse is an isometry**: if
+`formAdjoint J J T * T = 1` then `star T * J * T = J`, i.e. `T` preserves the form of `J`. This is
+the converse of `Matrix.val_inv_eq_formAdjoint`. -/
+theorem star_mul_mul_eq_of_formAdjoint_mul_self {T : Matrix n n R}
+    (hT : formAdjoint J J T * T = 1) : star T * J * T = J := by
+  by_cases hJ : IsUnit J.det
+  · rw [star_eq_conjTranspose, ← mul_formAdjoint hJ, Matrix.mul_assoc, hT, Matrix.mul_one]
+  · -- Otherwise `J⁻¹ = 0`, so `hT` reads `0 = 1` and every matrix over `n` is equal.
+    simp only [formAdjoint_def, nonsing_inv_apply_not_isUnit J hJ, Matrix.zero_mul] at hT
+    ext i j
+    have h01 : (0 : R) = 1 := by simpa using congr_fun (congr_fun hT i) i
+    have := subsingleton_of_zero_eq_one h01
+    exact Subsingleton.elim _ _
 
 end Matrix

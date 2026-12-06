@@ -282,8 +282,8 @@ variable [DecidableEq m]
 
 namespace IsUnitaryPosition
 
-/-- Every `g ∈ positionGroup J v` induces `i₀† * g * i₀ - 1` on the image of `i₀` modulo
-`v₁, …, v_d`. -/
+/-- For every `g ∈ positionGroup J v`, `g - 1` induces `i₀† * g * i₀ - 1` on the image of `i₀`
+modulo `v₁, …, v_d`. -/
 theorem inducesModFlag (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitian)
     (hJu : IsUnit J.det) (hJ' : IsUnit J'.det) (g : positionGroup J v) :
     InducesModFlag v i₀ (((g.val : GL n K) : Matrix n n K) - 1)
@@ -359,11 +359,6 @@ private theorem formAdjoint_formAdjoint_conj_mul_self (hP : IsUnitaryPosition J 
   rw [hadj, ← hP.formAdjoint_conj_mul hJ hJu hJ'u g⁻¹ g]
   simp [hP.formAdjoint_mul_self hJ'u]
 
-private theorem star_mul_mul_eq_of_formAdjoint_mul_self {p : Type*} [Fintype p] [DecidableEq p]
-    {G : Matrix p p K} (hGu : IsUnit G.det) {T : Matrix p p K} (hT : formAdjoint G G T * T = 1) :
-    star T * G * T = G := by
-  rw [star_eq_conjTranspose, ← mul_formAdjoint hGu, Matrix.mul_assoc, hT, Matrix.mul_one]
-
 /-- The induced group homomorphism `g ↦ i₀† * g * i₀` from `positionGroup J v` to
 `Matrix.unitaryGroupOf J'`. -/
 noncomputable def inducedHom (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitian)
@@ -371,7 +366,7 @@ noncomputable def inducedHom (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHe
     positionGroup J v →* unitaryGroupOf J' :=
   MonoidHom.mk'
     (fun g ↦ unitaryGroupOf.ofMatrix ((isUnit_iff_isUnit_det J').2 hJ'u) _
-      (star_mul_mul_eq_of_formAdjoint_mul_self hJ'u
+      (Matrix.star_mul_mul_eq_of_formAdjoint_mul_self
         (hP.formAdjoint_formAdjoint_conj_mul_self hJ hJu hJ' hJ'u g)))
     fun g₁ g₂ ↦ Subtype.ext (Units.ext (by
       simpa [unitaryGroupOf.val_ofMatrix] using hP.formAdjoint_conj_mul hJ hJu hJ'u g₁ g₂))
@@ -432,7 +427,7 @@ theorem exists_inducedHom_eq (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHe
     simp [A, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc, hP.formAdjoint_mul_self hJ'u,
       hcancel]
   exact ⟨⟨unitaryGroupOf.ofMatrix ((isUnit_iff_isUnit_det J).2 hJu) (A y)
-      (star_mul_mul_eq_of_formAdjoint_mul_self hJu hmul),
+      (Matrix.star_mul_mul_eq_of_formAdjoint_mul_self hmul),
       mem_positionGroup_iff.mpr ⟨0, by simpa [unitaryGroupOf.val_ofMatrix] using hlowers⟩⟩,
     Subtype.ext (Units.ext (by simpa [unitaryGroupOf.val_ofMatrix] using hind)),
     by simpa [unitaryGroupOf.val_ofMatrix] using hsub⟩
