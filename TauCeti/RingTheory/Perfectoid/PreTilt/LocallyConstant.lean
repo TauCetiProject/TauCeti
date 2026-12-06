@@ -63,7 +63,7 @@ theorem locallyConstantToModP_eq (S : Type*) [CommRing S] [Fact ¬IsUnit (p : S)
         (x.comap
           ⟨PrimeSpectrum.comap (Ideal.Quotient.mk _), PrimeSpectrum.continuous_comap _⟩) := by
   have hinst : (ZMod.algebra (ModP S p) p) = ‹Algebra (ZMod p) (ModP S p)› :=
-    Algebra.algebra_ext _ _ fun a ↦ RingHom.congr_fun (RingHom.ext_zmod _ _) a
+    Subsingleton.elim _ _
   cases hinst
   rfl
 

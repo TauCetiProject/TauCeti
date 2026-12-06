@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.Perfectoid.PadicTest.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.LocallyConstant
 import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt
 import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Comap
+import TauCeti.RingTheory.Spectrum.Prime.Topology
+import TauCeti.Topology.LocallyConstant.Comap
 
 /-!
 # Locally constant functions and the primitive map on `p`-adic tests
@@ -123,8 +125,8 @@ theorem locallyConstant_comap_genericRing_bijective (c : PadicTest p R) (α : Ty
           C(PrimeSpectrum c.GenericRing, PrimeSpectrum c.ProdRing)) :
         LocallyConstant (PrimeSpectrum c.ProdRing) α →
           LocallyConstant (PrimeSpectrum c.GenericRing) α) := by
-  refine ⟨PrimeSpectrum.locallyConstant_comap_injective_of_injective _
-    c.algebraMap_genericRing_injective, ?_⟩
+  refine ⟨LocallyConstant.comap_injective_of_denseRange _
+    (RingHom.denseRange_comap_of_injective _ c.algebraMap_genericRing_injective), ?_⟩
   rcases isEmpty_or_nonempty α with hα | hα
   · intro f
     have : Nontrivial c.GenericRing := c.algebraMap_genericRing_injective.nontrivial
@@ -253,6 +255,7 @@ theorem tiltAlgHom_primitiveMap [Fact ¬IsUnit (p : R)] [Algebra (ZMod p) (PreTi
     simp only [primitiveMap_tmul, map_mul, AlgHom.commutes, Algebra.TensorProduct.map_tmul,
       AlgHom.id_apply]
     rw [← AlgHom.coe_toRingHom, coe_tiltAlgHom, map_locallyConstantToTiltRing]
+    -- `LocallyConstant.comapₐ (ZMod p) φ x` is definitionally `x.comap φ`.
     rfl
   | add z₁ z₂ ih₁ ih₂ => simp [map_add, ih₁, ih₂]
 
