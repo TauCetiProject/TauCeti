@@ -93,6 +93,15 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {P : Type*} [MulAction G P] {μ : P → Module.Dual ℝ (GroupLieAlgebra I G)}
 
+omit [LieGroup I ∞ G] in
+/-- A linear form on the Lie algebra `𝔤`, read as a continuous linear form on the model space `E`,
+takes the same values. `LinearMap.coe_toContinuousLinearMap'` does not fire on this form, since
+`Module.Dual ℝ (GroupLieAlgebra I G)` is not syntactically `E →ₗ[ℝ] ℝ`. -/
+@[simp]
+theorem toContinuousLinearMap_dual_apply (φ : Module.Dual ℝ (GroupLieAlgebra I G))
+    (Z : GroupLieAlgebra I G) : (LinearMap.toContinuousLinearMap φ : E →L[ℝ] ℝ) Z = φ Z :=
+  rfl
+
 namespace CotangentGroupoid
 
 variable (μ) in
@@ -108,11 +117,9 @@ def momentHom (hμ : ∀ (g : G) (x : P), μ (g • x) = coadjointRepresentation
     -- Both sides are `μ x (Ad_{g⁻¹} X)`.
     rw [id_eq, CoadjointModule.of_symm_smul_apply, ContinuousLinearEquiv.symm_apply_apply,
       ContinuousLinearEquiv.symm_apply_apply]
-    -- `μ x` lives in `Module.Dual ℝ (GroupLieAlgebra I G)`, not syntactically `E →ₗ[ℝ] ℝ`, so
-    -- `LinearMap.coe_toContinuousLinearMap'` is applied through `congrFun`.
-    exact (congrFun (LinearMap.coe_toContinuousLinearMap' (μ (g • x))) X).trans
+    exact (toContinuousLinearMap_dual_apply (μ (g • x)) X).trans
       ((congrArg (· X) (hμ g x)).trans ((coadjointRepresentation_apply g (μ x) X).trans
-        (congrFun (LinearMap.coe_toContinuousLinearMap' (μ x)) _).symm))
+        (toContinuousLinearMap_dual_apply (μ x) _).symm))
 
 @[simp]
 theorem momentHom_apply
@@ -169,7 +176,7 @@ theorem mpullback_smul_eq_mpullback_prodMap_add (h : σ.IsEquivariantMomentMap �
         mvfderiv IP (fun y ↦ μ y Z) x u :=
     (congrArg (fun φ : E →L[ℝ] ℝ ↦ φ Z)
       (h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply x u)).trans
-      ((congrFun (LinearMap.coe_toContinuousLinearMap' (h.toIsMomentMap.differential x u)) Z).trans
+      ((toContinuousLinearMap_dual_apply (h.toIsMomentMap.differential x u) Z).trans
         (h.toIsMomentMap.differential_apply x u Z))
   rw [SmoothForm.eval₂_mpullback]
   dsimp only
@@ -185,8 +192,7 @@ theorem mpullback_smul_eq_mpullback_prodMap_add (h : σ.IsEquivariantMomentMap �
   set YP := fundamentalVectorField (I := I) (G := G) IP Y x
   have hk : Module.Dual.kirillovForm (L := GroupLieAlgebra I G)
       ((LinearMap.toContinuousLinearMap (μ x) : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) X Y = μ x ⁅X, Y⁆ :=
-    (Module.Dual.kirillovForm_apply _ X Y).trans
-      (congrFun (LinearMap.coe_toContinuousLinearMap' (μ x)) _)
+    (Module.Dual.kirillovForm_apply _ X Y).trans (toContinuousLinearMap_dual_apply (μ x) _)
   linear_combination hinv XP YP + hinv XP w.2 + hinv v.2 YP + hinv v.2 w.2 + hXY + hXw +
     SmoothBundleForm.eval₂_swap σ x v.2 YP - hYv - hdμ w.2 X + hdμ v.2 Y - hk
 
@@ -250,10 +256,7 @@ theorem isMultiplicativeAction (h : σ.IsEquivariantMomentMap μ)
     have hback (b : CoadjointModule I G) :
         (ActionCategory.objEquiv G (CoadjointModule I G) b).back = b :=
       ActionCategory.coe_back b
-    simp [j, f, CotangentGroupoid.arrowDiffeomorph_apply, hback]
-    -- `Prod.map id g q` is `(q.1, g q.2)`. `Prod.map_apply` cannot rewrite it here, because `μ q.2`
-    -- lives in `Module.Dual ℝ (GroupLieAlgebra I G)`, which is not syntactically `E →ₗ[ℝ] ℝ`.
-    rfl
+    simp [j, f, CotangentGroupoid.arrowDiffeomorph_apply, hback, Prod.map]
   have hsnd : (fun q : {q : Quiver.Total (ActionCategory G (CoadjointModule I G)) × P //
       q.1.left = ActionCategory.objEquiv G (CoadjointModule I G) (f q.2)} ↦ q.val.2) ∘ j =
       Prod.snd :=
