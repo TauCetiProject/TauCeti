@@ -466,9 +466,9 @@ of `X_ρ` on these levels of `U` with `T ≤ μ`, where `μ` bounds `φ'` on `[c
 outer half of the separation of the orbits of a step Hamiltonian, which rises steeply across the
 collar of the boundary of a Liouville subdomain and then levels off. With
 `TauCeti.SmoothTwoForm.IsNondegenerate.neg_pathIntegral_sub_integral_eq_or_gt_of_convexOn` for the
-lower bend `[a, c₀]`, a threshold `l` with `-φ(b) < l < -φ(a)` separates the orbits meeting the
-levels in `[a, b]`: those on `[a, c₀]` have action greater than `l`, and those on `[c₀, b]` have
-action less than `l`. -/
+lower bend `[a, c₀]`, a threshold `l` with `-φ(b) < l < -φ(a)` that also satisfies the period
+hypotheses of both bends separates the orbits meeting the levels in `[a, b]`: those on `[a, c₀]`
+have action greater than `l`, and those on `[c₀, b]` have action less than `l`. -/
 theorem neg_pathIntegral_sub_integral_eq_or_lt_of_concaveOn
     (hω : ω.IsNondegenerate) (hU : IsOpen U) (hρ : ∀ y ∈ U, MDifferentiableAt I 𝓘(ℝ) ρ y)
     (hρZ : ∀ y ∈ U, mvfderiv I ρ y (Z y) = ρ y) (hF : EqOn F (φ ∘ ρ) U)
