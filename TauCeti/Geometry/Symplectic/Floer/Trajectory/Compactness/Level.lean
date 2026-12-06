@@ -48,14 +48,14 @@ of the loop is the regular value, this gives a nonstationary level of the sequen
   `g` of period one in `t` does not depend on `s`, then `t ↦ g(0, t)` is a one-periodic orbit of
   `X_H` (`TauCeti.SmoothTwoForm.mem_periodicSolutions_of_forall_apply_eq`): `∂ₛ g = 0`, so the
   Floer equation `∂ₛ g + J (∂ₜ g - X_H(g)) = 0` gives `∂ₜ g = X_H(g)`.
-* **The loops converge in `C¹`.** The hypotheses give the convergence of the points `u_k(0, t)`
-  with the velocities `∂ₜ u_k(0, t)` in the tangent bundle, jointly as `k → ∞` and `t → t₀`
-  (`TauCeti.tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformly`). This is the
-  convergence along which the actions of loops converge
+* **The loops converge in `C¹`.** At any height `s`, the hypotheses give the convergence of the
+  points `u_k(s, t)` with the velocities `∂ₜ u_k(s, t)` in the tangent bundle, jointly as `k → ∞`
+  and `t → t₀` (`TauCeti.tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformly`). This is
+  the convergence along which the actions of loops converge
   (`TauCeti.IsWeaklyExact.tendsto_contractibleLoopAction_of_isCap`) and their caps pass to the limit
   (`TauCeti.exists_isCap_of_tendsto`).
-  So the limit loop `g(0, ·)` has a cap and the actions of the loops at `s = 0` tend to its action
-  (in the namespace `TauCeti.SmoothTwoForm`,
+  So if the loops `u_k(s, ·)` have caps, then the limit loop `g(s, ·)` has a cap and the actions of
+  the loops `u_k(s, ·)` tend to its action (in the namespace `TauCeti.SmoothTwoForm`,
   `exists_isCap_and_tendsto_contractibleLoopAction_of_tendstoLocallyUniformly`).
 * **The level is not stationary.** If the limit `g` were stationary, the loop `x = g(0, ·)` would be
   a one-periodic orbit with a cap, and the actions of the loops at `s = 0` would tend to its action,
