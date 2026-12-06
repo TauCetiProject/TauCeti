@@ -272,4 +272,34 @@ theorem Functor.extComparison_externalProduct {C' : Type u'} [Category.{v'} C']
   -- `objectwiseTensor`, so `h₂` and `h₄` are applied under it by `congrArg` rather than `rw`.
   exact (congrArg (fun z ↦ (mk₀ _).comp z (zero_add n)) (h₂.trans h₄)).trans h₃
 
+open Abelian.Ext in
+/-- **Comparison maps respect external products along right-whiskered natural transformations.**
+For `η : Θ' ⟶ φ ⋙ Θ` and `N, N' : A ⥤ AddCommGrpCat` with `N` of flat values, pulling back
+`Ext.externalProduct μ x y h` along `(φ, βK)` and `η ◫ (N ⊗ N')` equals the `μ'`-product of the
+pull-backs along `η ◫ N` and `η ◫ N'`. -/
+theorem Functor.extComparison_externalProduct_whiskerRight {C' : Type u'} [Category.{v'} C']
+    {A : Type*} [Category* A] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+    [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
+    {F G K : C ⥤ AddCommGrpCat.{w}} {F' G' K' : C' ⥤ AddCommGrpCat.{w}}
+    [G.HasFlatValues] [G'.HasFlatValues] {N N' : A ⥤ AddCommGrpCat.{w}} [N.HasFlatValues]
+    (φ : C' ⥤ C) (βF : φ ⋙ F ⟶ F') (βG : φ ⋙ G ⟶ G') (βK : φ ⋙ K ⟶ K')
+    {μ : ((objectwiseTensor C).obj F).obj G ⟶ K}
+    {μ' : ((objectwiseTensor C').obj F').obj G' ⟶ K'}
+    (hμ : ((objectwiseTensor C').map βF).app (φ ⋙ G) ≫ ((objectwiseTensor C').obj F').map βG ≫
+      μ' = φ.whiskerLeft μ ≫ βK)
+    {Θ : C ⥤ A} {Θ' : C' ⥤ A} (η : Θ' ⟶ φ ⋙ Θ) {a b n : ℕ}
+    (x : Ext.{t} (Θ ⋙ N) F a) (y : Ext.{t} (Θ ⋙ N') G b) (h : a + b = n) :
+    extComparison φ βK (whiskerRight η (((objectwiseTensor A).obj N).obj N')) n
+        (externalProduct μ x y h) =
+      externalProduct μ' (extComparison φ βF (whiskerRight η N) a x)
+        (extComparison φ βG (whiskerRight η N') b y) h := by
+  have hη : whiskerRight η (((objectwiseTensor A).obj N).obj N') =
+      (((objectwiseTensor C').map (whiskerRight η N)).app (Θ' ⋙ N') ≫
+        ((objectwiseTensor C').obj (φ ⋙ Θ ⋙ N)).map (whiskerRight η N') :
+          _ ⟶ φ ⋙ ((objectwiseTensor C).obj (Θ ⋙ N)).obj (Θ ⋙ N')) :=
+    objectwiseTensor.whiskerRight_obj_obj η N N'
+  rw [hη]
+  exact extComparison_externalProduct φ βF βG βK hμ x y
+    (whiskerRight η N) (whiskerRight η N') h
+
 end CategoryTheory

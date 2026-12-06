@@ -163,6 +163,16 @@ lemma flip_obj_comp_whiskeringLeft (N : C ⥤ AddCommGrpCat.{w}) :
 
 end Restriction
 
+/-- Right whiskering a natural transformation `η : Θ₁ ⟶ Θ₂` with an objectwise tensor product
+`N ⊗ N'` agrees with the tensor product of the right whiskerings `η ◫ N` and `η ◫ N'`. -/
+lemma whiskerRight_obj_obj {C' : Type u'} [Category.{v'} C'] {Θ₁ Θ₂ : C' ⥤ C} (η : Θ₁ ⟶ Θ₂)
+    (N N' : C ⥤ AddCommGrpCat.{w}) :
+    Functor.whiskerRight η (((objectwiseTensor C).obj N).obj N') =
+      (((objectwiseTensor C').map (Functor.whiskerRight η N)).app (Θ₁ ⋙ N') ≫
+        ((objectwiseTensor C').obj (Θ₂ ⋙ N)).map (Functor.whiskerRight η N') :
+          Θ₁ ⋙ ((objectwiseTensor C).obj N).obj N' ⟶ _) :=
+  NatTrans.ext (funext fun _ ↦ AddCommGrpCat.tensor_hom_ext fun _ _ ↦ rfl)
+
 -- In both instances `change` unfolds `objectwiseTensor` on a pure tensor to `TensorProduct.map`,
 -- that is, to the form of `obj_map_app_tmul` and `map_app_app_tmul`; `simp` does not rewrite with
 -- these lemmas here because the sum of maps is applied before the tensor is evaluated.
