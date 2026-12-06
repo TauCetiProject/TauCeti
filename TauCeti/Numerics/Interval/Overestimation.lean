@@ -37,6 +37,8 @@ the operation is `C¹` there and hence Lipschitz.
 
 * `TauCeti.IntervalExpr.exists_enclosure_width_le`: any two values of the extension over a
   sub-box `Y ≤ X` differ by at most `L ‖w(Y)‖_∞`.
+* `TauCeti.IntervalExpr.exists_diam_enclosure_le`: the diameter of the extension over a
+  sub-box `Y ≤ X` is at most `L ‖w(Y)‖_∞`.
 * `TauCeti.IntervalExpr.exists_diam_enclosure_sub_diam_image_le`: the excess width of the
   extension over the range is at most `L ‖w(Y)‖_∞`.
 
@@ -202,6 +204,18 @@ theorem exists_enclosure_width_le (e : IntervalExpr ι) (X : ι → NonemptyInte
     gcongr
     exact hCa Y hY x hx y hy
 
+/-- Under the hypotheses of `exists_enclosure_width_le`, there is `L ≥ 0` such that, on every
+sub-box `Y ≤ X`, the diameter of the natural extension is at most `L` times the largest width
+of the intervals of `Y`. -/
+theorem exists_diam_enclosure_le (e : IntervalExpr ι) (X : ι → NonemptyInterval ℝ)
+    (h : e.Admissible X) (hL : e.LipschitzOnEnclosures X) :
+    ∃ L : ℝ, 0 ≤ L ∧ ∀ Y : ι → NonemptyInterval ℝ, (∀ i, Y i ≤ X i) →
+      Metric.diam (e.enclosure Y) ≤ L * ‖fun i ↦ (Y i).length‖ := by
+  obtain ⟨L, hL0, hLe⟩ := e.exists_enclosure_width_le X h hL
+  refine ⟨L, hL0, fun Y hY ↦ ?_⟩
+  exact Metric.diam_le_of_forall_dist_le (by positivity) fun s hs t ht ↦
+    (Real.dist_eq s t).symm ▸ hLe Y hY s hs t ht
+
 /-- **Excess width of the natural extension.** Under the hypotheses of
 `exists_enclosure_width_le`, there is `L ≥ 0` such that, on every sub-box `Y ≤ X`, the diameter
 of the natural extension exceeds the diameter of the range of `e` on `Y` by at most `L` times
@@ -211,12 +225,8 @@ theorem exists_diam_enclosure_sub_diam_image_le (e : IntervalExpr ι)
     ∃ L : ℝ, 0 ≤ L ∧ ∀ Y : ι → NonemptyInterval ℝ, (∀ i, Y i ≤ X i) →
       Metric.diam (e.enclosure Y) - Metric.diam (e.eval '' box Y) ≤
         L * ‖fun i ↦ (Y i).length‖ := by
-  obtain ⟨L, hL0, hLe⟩ := e.exists_enclosure_width_le X h hL
-  refine ⟨L, hL0, fun Y hY ↦ ?_⟩
-  have hd : Metric.diam (e.enclosure Y) ≤ L * ‖fun i ↦ (Y i).length‖ :=
-    Metric.diam_le_of_forall_dist_le (by positivity) fun s hs t ht ↦
-      (Real.dist_eq s t).symm ▸ hLe Y hY s hs t ht
-  linarith [Metric.diam_nonneg (s := e.eval '' box Y)]
+  obtain ⟨L, hL0, hLe⟩ := e.exists_diam_enclosure_le X h hL
+  exact ⟨L, hL0, fun Y hY ↦ (sub_le_self _ Metric.diam_nonneg).trans (hLe Y hY)⟩
 
 end IntervalExpr
 
