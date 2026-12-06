@@ -39,13 +39,19 @@ def hasEulerianExteriorWeights (w : Fin m → ℤ) (k n d : ℕ) (s : ℤ) : Pro
   ∀ q : ℤ, wedgeMultiplicity w k (s + q) =
     if 0 ≤ q ∧ q < (n : ℤ) then d * eulerianNumber n q.toNat else 0
 
+/-- The Eulerian exterior-weight condition is the all-integer row equation. -/
+theorem hasEulerianExteriorWeights_iff :
+    hasEulerianExteriorWeights w k n d s ↔
+      ∀ q : ℤ, wedgeMultiplicity w k (s + q) =
+        if 0 ≤ q ∧ q < (n : ℤ) then d * eulerianNumber n q.toNat else 0 := Iff.rfl
+
 namespace hasEulerianExteriorWeights
 
 /-- The multiplicity at any integer weight, without choosing a row index. -/
 theorem multiplicity (h : hasEulerianExteriorWeights w k n d s) (t : ℤ) :
     wedgeMultiplicity w k t =
       if s ≤ t ∧ t < s + (n : ℤ) then d * eulerianNumber n (t - s).toNat else 0 := by
-  have ht := h (t - s)
+  have ht := hasEulerianExteriorWeights_iff.mp h (t - s)
   have hsum : s + (t - s) = t := by omega
   rw [hsum] at ht
   simpa only [sub_nonneg, sub_lt_iff_lt_add, add_comm (n : ℤ) s] using ht
@@ -53,7 +59,7 @@ theorem multiplicity (h : hasEulerianExteriorWeights w k n d s) (t : ℤ) :
 /-- Within the row the multiplicity is `d` times the Eulerian number. -/
 theorem multiplicity_nat (h : hasEulerianExteriorWeights w k n d s) {q : ℕ} (hq : q < n) :
     wedgeMultiplicity w k (s + q) = d * eulerianNumber n q := by
-  simpa [hq] using h (q : ℤ)
+  simpa [hq] using hasEulerianExteriorWeights_iff.mp h (q : ℤ)
 
 /-- The left endpoint of a nonempty Eulerian row has multiplicity `d`. -/
 theorem multiplicity_left (h : hasEulerianExteriorWeights w k n d s) (hn : 0 < n) :
@@ -110,7 +116,7 @@ theorem choose_eq (h : hasEulerianExteriorWeights w k n d s) (hn : 0 < n) :
 /-- Adding `b` to each standard weight adds `k * b` to the Eulerian shift. -/
 theorem add (h : hasEulerianExteriorWeights w k n d s) (b : ℤ) :
     hasEulerianExteriorWeights (fun i => w i + b) k n d (s + (k : ℤ) * b) := by
-  unfold hasEulerianExteriorWeights at h ⊢
+  rw [hasEulerianExteriorWeights_iff] at h ⊢
   intro q
   have hshift : s + (k : ℤ) * b + q = (s + q) + (k : ℤ) * b := by omega
   rw [hshift, wedgeMultiplicity_add]
@@ -120,7 +126,7 @@ theorem add (h : hasEulerianExteriorWeights w k n d s) (b : ℤ) :
 minus the old right endpoint `s + n - 1`. -/
 theorem compl (h : hasEulerianExteriorWeights w k n d s) (hk : k ≤ m) :
     hasEulerianExteriorWeights w (m - k) n d ((∑ i, w i) - s - (n : ℤ) + 1) := by
-  unfold hasEulerianExteriorWeights
+  rw [hasEulerianExteriorWeights_iff]
   intro q
   rw [wedgeMultiplicity_compl w hk, h.multiplicity]
   have hrange : s ≤ (∑ i, w i) - ((∑ i, w i) - s - (n : ℤ) + 1 + q) ∧
@@ -161,7 +167,7 @@ theorem hasEulerianExteriorWeights_compl_iff (hk : k ≤ m) :
 /-- The exterior square of weights `0, 0, 1, 1` realizes the threefold row `1, 4, 1`. -/
 theorem hasEulerianExteriorWeights_threefold :
     hasEulerianExteriorWeights ![0, 0, 1, 1] 2 3 1 0 := by
-  unfold hasEulerianExteriorWeights
+  rw [hasEulerianExteriorWeights_iff]
   intro q
   have hs : wedgeWeightSupport ![0, 0, 1, 1] 2 = {0, 1, 2} := by
     rw [wedgeWeightSupport_def]
