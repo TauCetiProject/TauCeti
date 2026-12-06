@@ -105,7 +105,7 @@ theorem boundedPartGenFun_mul_qPochhammer {R : Type*} [CommRing R] (a : R) (k : 
     intro n
     rw [coeff_boundedPartGenFun, sum_restricted_eq_sum_weightedFinsuppAntidiag, coeff_prod_expand]
     simp only [coeff_mk, prod_pow_eq_pow_sum]
-  rw [hseries, TauCeti.qPochhammer_mul_self_eq_prod_Icc, ← prod_mul_distrib]
+  rw [hseries, TauCeti.qPochhammer_mul_eq_prod_Icc, ← prod_mul_distrib]
   refine prod_eq_one fun i hi ↦ ?_
   have hfactor : (1 - C a * X ^ i : R⟦X⟧) = 1 - C a * X ^ (i.toPNat' : ℕ) :=
     congrArg (fun p ↦ 1 - C a * X ^ p) (PNat.toPNat'_coe (mem_Icc.1 hi).1).symm
@@ -117,7 +117,7 @@ the finite q-Pochhammer product. -/
 theorem boundedPartGenFun_eq_invOfUnit_qPochhammer {R : Type*} [CommRing R] (a : R) (k : ℕ) :
     boundedPartGenFun a k = (TauCeti.qPochhammer (C a * X) X k).invOfUnit 1 := by
   refine left_inv_eq_right_inv (boundedPartGenFun_mul_qPochhammer a k) (mul_invOfUnit _ _ ?_)
-  rw [TauCeti.qPochhammer_mul_self_eq_prod_Icc, map_prod]
+  rw [TauCeti.qPochhammer_mul_eq_prod_Icc, map_prod]
   refine prod_eq_one fun i hi ↦ ?_
   have hi0 : i ≠ 0 := by have := (mem_Icc.1 hi).1; omega
   simp [hi0]

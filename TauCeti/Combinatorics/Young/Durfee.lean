@@ -127,12 +127,12 @@ private theorem isLowerSet_glueCells {d : ℕ} {a b : YoungDiagram}
   simp only [Finset.mem_coe, mem_glueCells] at hc ⊢
   rcases hc with hSq | ⟨_, haMem⟩ | ⟨_, hbMem⟩
   · exact Or.inl ⟨hi.trans_lt hSq.1, hj.trans_lt hSq.2⟩
-  · have hk := hi.trans_lt (snd_lt_of_mem_of_rowLen_zero_le ha haMem)
+  · have hk := hi.trans_lt (snd_lt_of_rowLen_zero_le_of_mem ha haMem)
     by_cases hl : l < d
     · exact Or.inl ⟨hk, hl⟩
     · exact Or.inr (Or.inl ⟨Nat.le_of_not_gt hl,
         a.up_left_mem (Nat.sub_le_sub_right hj d) hi haMem⟩)
-  · have hl := hj.trans_lt (snd_lt_of_mem_of_rowLen_zero_le hb hbMem)
+  · have hl := hj.trans_lt (snd_lt_of_rowLen_zero_le_of_mem hb hbMem)
     by_cases hk : k < d
     · exact Or.inl ⟨hk, hl⟩
     · exact Or.inr (Or.inr ⟨Nat.le_of_not_gt hk,
@@ -158,8 +158,8 @@ private theorem durfeeSize_glue {d : ℕ} {a b : YoungDiagram}
     refine ⟨fun h ↦ ?_, fun hk ↦ Or.inl ⟨hk, hk⟩⟩
     rcases h with h | ⟨_, h⟩ | ⟨_, h⟩
     · exact h.1
-    · exact snd_lt_of_mem_of_rowLen_zero_le ha h
-    · exact snd_lt_of_mem_of_rowLen_zero_le hb h
+    · exact snd_lt_of_rowLen_zero_le_of_mem ha h
+    · exact snd_lt_of_rowLen_zero_le_of_mem hb h
   exact eq_of_forall_lt_iff fun k ↦
     ((durfeeGlue d a b ha hb).mk_mem_iff_lt_durfeeSize k).symm.trans (he k)
 
@@ -170,7 +170,7 @@ private theorem add_mem_durfeeGlue_iff {d : ℕ} {a b : YoungDiagram}
   refine ⟨fun h ↦ ?_, fun h ↦ Or.inr (Or.inr ⟨Nat.le_add_right _ _, by simpa using h⟩)⟩
   rcases h with ⟨h, _⟩ | ⟨_, h⟩ | ⟨_, h⟩
   · omega
-  · have := snd_lt_of_mem_of_rowLen_zero_le ha h
+  · have := snd_lt_of_rowLen_zero_le_of_mem ha h
     omega
   · simpa using h
 
@@ -182,7 +182,7 @@ private theorem mem_add_durfeeGlue_iff {d : ℕ} {a b : YoungDiagram}
   rcases h with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩
   · omega
   · simpa using h
-  · have := snd_lt_of_mem_of_rowLen_zero_le hb h
+  · have := snd_lt_of_rowLen_zero_le_of_mem hb h
     omega
 
 /-- A square size together with two diagrams whose row lengths are bounded by that size. -/
@@ -304,7 +304,7 @@ private theorem card_durfeeGlue {d : ℕ} {a b : YoungDiagram}
   have h₃ : Disjoint (a.cells.map (rightShift d)) (b.cells.map (rowShift d)) := by
     refine Finset.disjoint_left.mpr fun ⟨i, j⟩ hRight hBelow ↦ ?_
     have haMem := (mem_cells _).mp (mem_map_rightShift.mp hRight).2
-    have hi : i < d := snd_lt_of_mem_of_rowLen_zero_le ha haMem
+    have hi : i < d := snd_lt_of_rowLen_zero_le_of_mem ha haMem
     exact (not_lt_of_ge (mem_map_rowShift.mp hBelow).1) hi
   rw [cells_durfeeGlue, glueCells, card_union_of_disjoint (disjoint_union_right.mpr ⟨h₁, h₂⟩),
     card_union_of_disjoint h₃, card_map, card_map, cells_rect, card_product, card_range,
@@ -337,7 +337,7 @@ private theorem rowLen_zero_durfeeGlue {d : ℕ} {a b : YoungDiagram}
     · exact hj.trans_le (Nat.le_add_right _ _)
     · have hlt := mem_iff_lt_colLen.mp haMem
       omega
-    · have hlt := snd_lt_of_mem_of_rowLen_zero_le hb hbMem
+    · have hlt := snd_lt_of_rowLen_zero_le_of_mem hb hbMem
       omega
   · intro hj
     by_cases hjD : j < d
