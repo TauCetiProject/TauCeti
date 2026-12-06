@@ -34,8 +34,8 @@ and `q - 1` nonzero in `R`), a torsion-free `R`-module `W`, and an Iwahori-invar
 `j > m` where `φ ∘ ρ s_{m,i}` vanishes for `i > j`), and iterates it along the chain of parahoric
 subgroups from `GL_n(A)` down to `iwahori n A`:
 
-* `Representation.map_eq_zero_of_parahoric_min_invariants_eq_zero`: full single-step descent from
-  `V^{P_m}` to `V^{Q_m}`.
+* `Representation.map_eq_zero_of_minCol_invariants_of_min_invariants_eq_zero`: full single-step
+  descent from `V^{P_m}` to `V^{Q_m}`.
 * `Representation.map_eq_zero_of_iwahori_invariants_of_invariants_eq_zero`: if `φ` vanishes on
   `V^{GL_n(A)}` and shift operators exist for all non-maximal `m : n` with `c k ≠ 0` whenever
   `i < j < k` and `c j ≠ q * c i` whenever `i < j`, then `φ` vanishes on `V^{iwahori n A}`.
@@ -164,7 +164,7 @@ private theorem exists_parahoric_descent_step {m j : n} (hmj : m < j) {T : V →
 `φ : V →ₗ[R] W` vanishes on `V^{P_m}` and admits a shift operator `T` at `m` with `c i ≠ 0`
 whenever `m < j < i` and `c j ≠ q * c m` whenever `m < j`, then `φ x = 0` for every
 `x ∈ V^{Q_m}`. -/
-theorem map_eq_zero_of_parahoric_min_invariants_eq_zero {m : n} {T : V → V} {c : n → R}
+theorem map_eq_zero_of_minCol_invariants_of_min_invariants_eq_zero {m : n} {T : V → V} {c : n → R}
     (hq : (Nat.card (IsLocalRing.ResidueField A) : R) ≠ 0)
     (hq_sub : ((Nat.card (IsLocalRing.ResidueField A) - 1 : ℕ) : R) ≠ 0)
     (hc_ne : ∀ ⦃j i : n⦄, m < j → j < i → c i ≠ 0)
@@ -268,7 +268,7 @@ theorem map_eq_zero_of_iwahori_invariants_of_invariants_eq_zero {T : n → V →
           let m₀ : n := below.max' hbelow
           have hm₀_lt : m₀ < m := (mem_filter.mp (max'_mem below hbelow)).right
           have hm₀_not_max : ¬IsMax m₀ := fun h ↦ not_le_of_gt hm₀_lt (h hm₀_lt.le)
-          refine map_eq_zero_of_parahoric_min_invariants_eq_zero ρ φ hq hq_sub
+          refine map_eq_zero_of_minCol_invariants_of_min_invariants_eq_zero ρ φ hq hq_sub
             (fun _ _ hij hjk ↦ hc_ne hij hjk) (fun j hj ↦ hc_nonres hj) hφ (ih m₀ hm₀_lt)
             (hT_mem m₀ hm₀_not_max) (hT_shift m₀ hm₀_not_max) fun p ↦ ?_
           have hp := (TauCeti.mem_parahoricSubgroupMinCol _ _ _).mp p.property
