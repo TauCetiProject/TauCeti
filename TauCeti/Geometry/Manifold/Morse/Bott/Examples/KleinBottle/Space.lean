@@ -222,14 +222,10 @@ theorem exists_height_heightFlow_eq_zero {x : KleinBottle} (hx : height x ∈ Io
     heven hhp hn (isMIntegralCurve_heightFlow hh hpos heven hhp hn x)
     (by rwa [Flow.map_zero_apply])
   have hcont := contMDiff_height.continuous
-  have h0 : (0 : ℝ) ∈ Ioo (height (criticalCircle (-1) (.inr rfl) t))
-      (height (criticalCircle 1 (.inl rfl) t)) := by
-    norm_num [height_criticalCircle]
-  obtain ⟨σ, -, hσ⟩ := isPreconnected_univ.intermediate_value_Ioo (l₁ := atTop) (l₂ := atBot)
-    (by simp) (by simp) (hcont.comp
-      ((heightFlow hh hpos heven hhp hn).continuous continuous_id continuous_const)).continuousOn
-    ((hcont.tendsto _).comp htop) ((hcont.tendsto _).comp hbot) h0
-  exact ⟨σ, hσ⟩
+  exact Flow.exists_apply_flow_eq_of_mem_unstableSet_inter_stableSet
+    (hcont.comp ((heightFlow hh hpos heven hhp hn).continuous continuous_id continuous_const))
+    hcont.continuousAt hcont.continuousAt ⟨Flow.mem_unstableSet.2 hbot, Flow.mem_stableSet.2 htop⟩
+    (by norm_num [height_criticalCircle])
 
 /-! ### The trajectory space -/
 
