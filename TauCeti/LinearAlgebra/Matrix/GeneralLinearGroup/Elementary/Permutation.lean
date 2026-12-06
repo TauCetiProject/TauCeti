@@ -49,7 +49,7 @@ matrix to the lower right.
   `-1 ≠ 1`, a permutation matrix is elementary exactly when the permutation is even.
 * `TauCeti.coe_signedCycleGL_apply`, `TauCeti.coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply`:
   the entries of the signed cyclic permutation matrix and of its conjugates.
-* `TauCeti.signedCycleGL_succ_mul_transvectionWeylElement`,
+* `TauCeti.signedCycleGL_zero`, `TauCeti.signedCycleGL_succ_mul_transvectionWeylElement`,
   `TauCeti.signedCycleGL_mem_elementarySubgroup`: the recursion for the signed cyclic permutation
   matrix, and hence that it is elementary.
 
@@ -211,18 +211,22 @@ theorem signedCycleGL_succ_mul_transvectionWeylElement (m : ℕ) :
         rw [hE, coe_signedCycleGL_apply]
         simp [-Fin.cycleRange_last, Equiv.swap_apply_of_ne_of_ne h0' h1, h1]
 
+/-- The signed cyclic permutation matrix of size one is the identity. -/
+@[simp]
+theorem signedCycleGL_zero : signedCycleGL (A := A) 0 = 1 := by
+  ext a b
+  obtain rfl : a = 0 := Fin.fin_one_eq_zero a
+  obtain rfl : b = 0 := Fin.fin_one_eq_zero b
+  rw [coe_signedCycleGL_apply, Fin.cycleRange_symm_zero]
+  simp
+
 /-- **The signed cyclic permutation matrix is elementary.** -/
 theorem signedCycleGL_mem_elementarySubgroup (m : ℕ) :
     signedCycleGL m ∈ elementarySubgroup (Fin (m + 1)) A := by
   induction m with
   | zero =>
-    have h : signedCycleGL 0 = (1 : GL (Fin 1) A) := by
-      ext a b
-      obtain rfl : a = 0 := Fin.fin_one_eq_zero a
-      obtain rfl : b = 0 := Fin.fin_one_eq_zero b
-      rw [coe_signedCycleGL_apply, Fin.cycleRange_symm_zero]
-      simp
-    exact h ▸ one_mem _
+    rw [signedCycleGL_zero]
+    exact one_mem _
   | succ m ih =>
     rw [eq_mul_inv_of_mul_eq (signedCycleGL_succ_mul_transvectionWeylElement m)]
     exact mul_mem (Function.Embedding.map_extendGL_elementarySubgroup_le _ A ⟨_, ih, rfl⟩)
