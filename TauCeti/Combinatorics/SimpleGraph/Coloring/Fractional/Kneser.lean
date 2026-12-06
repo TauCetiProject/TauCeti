@@ -63,24 +63,20 @@ section KneserGraph
 
 variable {α : Type*} [Fintype α] [DecidableEq α] {r : ℕ}
 
-/-- **The stars of a Kneser graph** (Godsil–Royle, p. 136). For `r ≥ 1`, weight `1/r` on each of
-the stars `TauCeti.kneserStar r a` of `K(α, r)` gives a fractional colouring of total weight
-`|α|/r`: every `r`-subset lies in exactly `r` stars. -/
+/-- **A fractional colouring of a Kneser graph** (Godsil–Royle, p. 136). For `r ≥ 1`, the
+Kneser graph `K(α, r)` has a fractional colouring of total weight `|α|/r` (it comes from the stars
+`TauCeti.kneserStar r a`, each of weight `1/r`). -/
 theorem exists_isFractionalColoring_kneserGraph_sum_eq (hr : 0 < r) :
     ∃ w, (kneserGraph α r).IsFractionalColoring w ∧ ∑ s, w s = Fintype.card α / r := by
   have hr' : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hr.ne'
   have hcover (x : {s : Finset α | s.card = r}) :
       1 ≤ ∑ a with x ∈ kneserStar r a, (r : ℝ)⁻¹ := by
-    have hx : ({a | x ∈ kneserStar r a} : Finset α) = (x : Finset α) := by
-      ext a
-      simp only [mem_filter, mem_univ, true_and, mem_kneserStar]
-    rw [hx, sum_const, nsmul_eq_mul, show (x : Finset α).card = r from x.property,
-      mul_inv_cancel₀ hr']
+    simp [Set.mem_ofPred_eq.mp x.property, hr']
   obtain ⟨w, hw, hsum⟩ := exists_isFractionalColoring_sum_eq_of_cover (kneserStar r)
     (fun _ ↦ (r : ℝ)⁻¹) (fun _ ↦ inv_nonneg.mpr r.cast_nonneg)
     (fun a _ ↦ isIndepSet_kneserStar a) hcover
   refine ⟨w, hw, ?_⟩
-  rw [hsum, sum_const, card_univ, nsmul_eq_mul, div_eq_mul_inv]
+  simp [hsum, div_eq_mul_inv]
 
 /-- For `r ≥ 1`, the fractional chromatic number of the Kneser graph `K(α, r)` is at most
 `|α|/r` (Godsil–Royle, p. 136). -/
@@ -93,8 +89,7 @@ end KneserGraph
 
 /-- **Homomorphisms to Kneser graphs from fractional colourings** (Godsil–Royle, p. 140). For a
 fractional colouring `w` of `G` and `r ≥ 1` there is a homomorphism from `G` to a Kneser graph
-`K(v, r)` with `v/r ≤ ∑ₛ w(s) + 2^|V|/r`: list each vertex set `s` with multiplicity
-`⌈r w(s)⌉` and send each vertex to `r` of the copies of the cocliques containing it. -/
+`K(v, r)` with `v/r ≤ ∑ₛ w(s) + 2^|V|/r`, where `2^|V| = Fintype.card (Finset V)`. -/
 theorem exists_hom_kneserGraph_of_isFractionalColoring {w : Finset V → ℝ}
     (hw : G.IsFractionalColoring w) {r : ℕ} (hr : 0 < r) :
     ∃ v : ℕ, Nonempty (G →g kneserGraph (Fin v) r) ∧
@@ -129,13 +124,14 @@ theorem exists_hom_kneserGraph_of_isFractionalColoring {w : Finset V → ℝ}
         hxy.ne hxy
     refine (kneserGraph_adj_iff_disjoint hr).mpr ?_
     exact (disjoint_map e.toEmbedding).mpr hdis
-  · rw [div_le_iff₀ hr', add_mul, div_mul_cancel₀ _ hr'.ne']
-    have hc : (Fintype.card L : ℝ) ≤ ∑ s : Finset V, ((r : ℝ) * w s + 1) := by
+  · have hc : (Fintype.card L : ℝ) ≤ ∑ s : Finset V, ((r : ℝ) * w s + 1) := by
       rw [Fintype.card_sigma, Nat.cast_sum]
       refine sum_le_sum fun s _ ↦ ?_
       rw [Fintype.card_fin]
       exact (Nat.ceil_lt_add_one (mul_nonneg hr'.le (hw.nonneg s))).le
-    rw [sum_add_distrib, ← mul_sum, sum_const, card_univ, nsmul_one] at hc
+    simp only [sum_add_distrib, ← mul_sum, sum_const, card_univ, nsmul_one] at hc
+    rw [div_le_iff₀ hr']
+    field_simp
     linarith
 
 /-- **The fractional chromatic number through Kneser graphs** (Godsil–Royle, Theorem 7.4.5):
