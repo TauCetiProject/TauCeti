@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Node.MatrixFactorization
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 
 /-!
 # The cokernel presentation of the section ideal of a pointed node
@@ -203,9 +204,8 @@ def sectionIdealCokernelRTensorEquiv :
 @[simp]
 theorem sectionIdealCokernelRTensorEquiv_mk (z : (Fin 2 → PointedNodeRing γ δ s t) ⊗[A] N) :
     sectionIdealCokernelRTensorEquiv γ δ s t N (Submodule.Quotient.mk z) =
-      ((sectionIdealPresentation γ δ s t).restrictScalars A).rTensor N z := by
-  simp [sectionIdealCokernelRTensorEquiv, rTensor.equiv, rTensor.linearEquiv_of_rightInverse,
-    rTensor.toFun]
+      ((sectionIdealPresentation γ δ s t).restrictScalars A).rTensor N z :=
+  LinearMap.rTensor.equiv_mk _ _ _ z
 
 @[simp]
 theorem sectionIdealCokernelRTensorEquiv_symm_apply
