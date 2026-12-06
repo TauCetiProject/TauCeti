@@ -68,6 +68,8 @@ directions, through the chains that the successive composites count.
 * `TauCeti.ChainHyperbox.arrow_comp_arrow_self`: the vertices of a hyperbox are chain complexes.
 * `TauCeti.ChainHyperbox.compositeArrow_eq_zero`: a composite across `k + 1` layers vanishes
   unless it goes up by exactly `k + 1` in its direction and ends in the box.
+* `TauCeti.ChainHyperbox.sum_compositeArrow_arrow_add_zsmul_sum_arrow_compositeArrow`: the
+  compression identity, the relation between the composites across `k + 1` layers and the arrows.
 * `TauCeti.ChainHyperbox.sizeList_eq_one`, `TauCeti.ChainHyperbox.stretchList_cubeVertex_zero`: the
   compression along every direction has size one, and its vertices are the corners of the box.
 * `TauCeti.ChainHyperbox.arrow_compress_of_eq_zero`,
@@ -163,6 +165,16 @@ theorem exists_cubeVertex_eq [Finite ι] {v u : ι → ℕ} (hvu : v ≤ u) (hu 
   simp only [cubeVertex_apply, mem_filter, mem_univ, true_and]
   split_ifs <;> omega
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- A lattice point `w` lies below `v + 1` if it does so in a direction `i` and in every other
+direction. -/
+private theorem le_add_one_of_forall_ne {i : ι} {v w : ι → ℕ} (hw : ∀ j, j ≠ i → w j ≤ v j + 1)
+    (hi : w i ≤ v i + 1) : w ≤ v + 1 := fun j ↦ by
+  by_cases hj : j = i
+  · subst hj
+    simpa using hi
+  · simpa using hw j hj
+
 section Semiring
 
 variable {R : Type*} {C : (ι → ℕ) → Type*} [Semiring R] [∀ v, AddCommMonoid (C v)]
@@ -184,7 +196,7 @@ theorem sum_Icc_arrow_comp_arrow {v w : ι → ℕ} (hw : w ≤ v + 1) :
   · rw [Icc_eq_empty hvw, sum_empty]
 
 /-- Elementwise form of `TauCeti.ChainHyperbox.sum_Icc_arrow_comp_arrow`. -/
-theorem sum_Icc_arrow_arrow {v w : ι → ℕ} (hw : w ≤ v + 1) (x : C v) :
+theorem sum_Icc_arrow_comp_arrow_apply {v w : ι → ℕ} (hw : w ≤ v + 1) (x : C v) :
     ∑ u ∈ Icc v w, H.arrow u w (H.arrow v u x) = 0 := by
   simpa using LinearMap.congr_fun (H.sum_Icc_arrow_comp_arrow hw) x
 
@@ -303,15 +315,11 @@ private theorem sum_crossingArrow_arrow_add_sum_arrow_crossingArrow {v w : ι �
     (hw : ∀ j, j ≠ i → w j ≤ v j + 1) (hwi : w i = v i + 1) (x : C v) :
     ∑ u ∈ Icc v w, H.crossingArrow i u w (H.arrow v u x) +
       ∑ u ∈ Icc v w, H.arrow u w (H.crossingArrow i v u x) = 0 := by
-  rw [← sum_add_distrib, ← H.sum_Icc_arrow_arrow (fun j ↦ ?_) x]
-  · exact sum_congr rfl fun u hu ↦
-      (H.arrow_arrow_eq_crossingArrow_add_crossingArrow (mem_Icc.1 hu).1 (mem_Icc.1 hu).2 hwi
-        x).symm
-  · by_cases hj : j = i
-    · subst hj
-      simp only [Pi.add_apply, Pi.one_apply]
-      omega
-    · simpa using hw j hj
+  rw [← sum_add_distrib,
+    ← H.sum_Icc_arrow_comp_arrow_apply (le_add_one_of_forall_ne hw hwi.le) x]
+  exact sum_congr rfl fun u hu ↦
+    (H.arrow_arrow_eq_crossingArrow_add_crossingArrow (mem_Icc.1 hu).1 (mem_Icc.1 hu).2 hwi
+      x).symm
 
 /-- A sum over the lattice points between `a` and `c` of a function vanishing at the points not
 above `b ≥ a` is the sum over the lattice points between `b` and `c`. -/
@@ -366,7 +374,7 @@ direction other than `i`, and `w i = v i + k + 1`. Then the composites across th
 from `v` to `w` satisfy
 `∑_u P_{u,w} ∘ D_{v,u} + (-1)^k ∑_u D_{u,w} ∘ P_{v,u} = 0`.
 For `k = 0` this is the hyperbox relation on the unit cube from `v` to `w`. -/
-private theorem sum_compositeArrow_arrow_add_zsmul_sum_arrow_compositeArrow (k : ℕ)
+theorem sum_compositeArrow_arrow_add_zsmul_sum_arrow_compositeArrow (k : ℕ)
     {v w : ι → ℕ} (hvw : v ≤ w) (hw : ∀ j, j ≠ i → w j ≤ v j + 1) (hwd : w ≤ d)
     (hk : w i = v i + k + 1) (x : C v) :
     ∑ u ∈ Icc v w, H.compositeArrow i k u w (H.arrow v u x) +
@@ -441,21 +449,16 @@ private theorem sum_Icc_compressArrow_compressArrow (hi : 0 < d i) {a b : ι →
   have hai : a i ≤ b i := hab i
   by_cases hab' : a i = b i
   · -- Within a layer, both arrows carry the same sign, which squares to one.
-    rw [← H.sum_Icc_arrow_arrow (fun j ↦ ?_) x]
-    · refine sum_congr rfl fun u hu ↦ ?_
-      have hu₁ : a i ≤ u i := (mem_Icc.1 hu).1 i
-      have hu₂ : u i ≤ b i := (mem_Icc.1 hu).2 i
-      have hub : u i = b i := by omega
-      by_cases hb₀ : b i = 0
-      · simp [compressArrow, hab', hub, hb₀]
-      · have hsq : (-1 : ℤ) ^ (d i - 1) * (-1) ^ (d i - 1) = 1 := by
-          rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-        simp [compressArrow, hab', hub, hb₀, smul_smul, hsq]
-    · by_cases hj : j = i
-      · subst hj
-        simp only [Pi.add_apply, Pi.one_apply]
-        omega
-      · simpa using hb j hj
+    rw [← H.sum_Icc_arrow_comp_arrow_apply (le_add_one_of_forall_ne hb (by omega)) x]
+    refine sum_congr rfl fun u hu ↦ ?_
+    have hu₁ : a i ≤ u i := (mem_Icc.1 hu).1 i
+    have hu₂ : u i ≤ b i := (mem_Icc.1 hu).2 i
+    have hub : u i = b i := by omega
+    by_cases hb₀ : b i = 0
+    · simp [compressArrow, hab', hub, hb₀]
+    · have hsq : (-1 : ℤ) ^ (d i - 1) * (-1) ^ (d i - 1) = 1 := by
+        rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+      simp [compressArrow, hab', hub, hb₀, smul_smul, hsq]
   · -- Across the layers, this is the compression identity across `d i` layers.
     have ha₀ : a i = 0 := by omega
     have hbd' : b i = d i := by omega
@@ -475,6 +478,20 @@ private theorem sum_Icc_compressArrow_compressArrow (hi : 0 < d i) {a b : ι →
       · simp [compressArrow, ha₀, hud, hbd', hd₀, hd₀', hP₁ hu₀]
       · simp [compressArrow, ha₀, hu₀, hud, hbd', hP₁ hu₀, hP₂ hud]
 
+omit [Fintype ι] in
+/-- Stretching by `d i` in direction `i` is monotone. -/
+private theorem update_mul_le_update_mul {u u' : ι → ℕ} (h : u ≤ u') :
+    Function.update u i (u i * d i) ≤ Function.update u' i (u' i * d i) :=
+  update_le_update_iff.2 ⟨Nat.mul_le_mul_right _ (h i), fun j _ ↦ h j⟩
+
+omit [Fintype ι] in
+/-- Stretching by `d i` in direction `i` maps the box of size `d` with `d i` replaced by `1` into
+the box of size `d`. -/
+private theorem update_mul_le_of_le_update_one {w : ι → ℕ} (h : w ≤ Function.update d i 1) :
+    Function.update w i (w i * d i) ≤ d :=
+  update_le_iff.2 ⟨by simpa using Nat.mul_le_mul_right (d i) (by simpa using h i : w i ≤ 1),
+    fun j hj ↦ by simpa [hj] using h j⟩
+
 /-- Summing over the lattice points between `v` and `w` the values of a function at their
 stretches by `d i` in direction `i` is summing it over the lattice points between the stretches of
 `v` and `w`, if it vanishes at the points whose `i`-th coordinate is not a multiple of `d i`. -/
@@ -483,16 +500,11 @@ private theorem sum_Icc_update_mul {M : Type*} [AddCommMonoid M] (hi : 0 < d i) 
       (Function.update w i (w i * d i)), ¬d i ∣ u i → f u = 0) :
     ∑ u ∈ Icc v w, f (Function.update u i (u i * d i)) =
       ∑ u ∈ Icc (Function.update v i (v i * d i)) (Function.update w i (w i * d i)), f u := by
-  have hmono : ∀ {u u' : ι → ℕ}, u ≤ u' →
-      Function.update u i (u i * d i) ≤ Function.update u' i (u' i * d i) := fun {u u'} h j ↦ by
-    by_cases hj : j = i
-    · subst hj
-      simpa using Nat.mul_le_mul_right _ (h j)
-    · simpa [Function.update_of_ne hj] using h j
   rw [← sum_image fun u _ u' _ h ↦ ?_]
   · refine sum_subset (fun u hu ↦ ?_) fun u hu hu' ↦ hf u hu fun hdvd ↦ hu' ?_
     · obtain ⟨u', hu', rfl⟩ := mem_image.1 hu
-      exact mem_Icc.2 ⟨hmono (mem_Icc.1 hu').1, hmono (mem_Icc.1 hu').2⟩
+      exact mem_Icc.2 ⟨update_mul_le_update_mul (mem_Icc.1 hu').1,
+        update_mul_le_update_mul (mem_Icc.1 hu').2⟩
     · obtain ⟨hvu, huw⟩ := mem_Icc.1 hu
       refine mem_image.2 ⟨Function.update u i (u i / d i), mem_Icc.2 ⟨fun j ↦ ?_, fun j ↦ ?_⟩, ?_⟩
       · by_cases hj : j = i
@@ -542,17 +554,9 @@ def compress (hi : 0 < d i) :
     rw [sum_congr rfl (g := fun u ↦ f (Function.update u i (u i * d i))) fun u hu ↦ by
       simp only [LinearMap.comp_apply, (hstep u hu).1, (hstep u hu).2, and_self, ↓reduceIte, f]]
     rw [sum_Icc_update_mul hi v w fun u _ hdvd ↦ ?_]
-    · refine H.sum_Icc_compressArrow_compressArrow hi (fun j ↦ ?_) (fun j hj ↦ ?_) (fun j ↦ ?_)
-        ?_ ?_ x
-      · by_cases hj : j = i
-        · subst hj
-          simpa using Nat.mul_le_mul_right _ (hvw j)
-        · simpa [Function.update_of_ne hj] using hvw j
+    · refine H.sum_Icc_compressArrow_compressArrow hi (update_mul_le_update_mul hvw)
+        (fun j hj ↦ ?_) (update_mul_le_of_le_update_one hwd) ?_ ?_ x
       · simpa [Function.update_of_ne hj] using hwv j
-      · by_cases hj : j = i
-        · subst hj
-          simpa using Nat.mul_le_mul_right (d j) hwi
-        · simpa [Function.update_of_ne hj] using hwd j
       · have : v i ≤ w i := hvw i
         rcases (show v i = 0 ∨ v i = 1 by omega) with h | h <;> simp [h]
       · rcases (show w i = 0 ∨ w i = 1 by omega) with h | h <;> simp [h]
@@ -585,7 +589,9 @@ private theorem le_add_one_of_update_mul_le (hi : 0 < d i) {v w : ι → ℕ}
   · subst hj
     have h₁ : w j * d j ≤ v j * d j + 1 := by simpa using h j
     by_contra h₂
-    have h₃ : (v j + 2) * d j ≤ w j * d j := Nat.mul_le_mul_right _ (by simp at h₂; omega)
+    have h₃ : (v j + 2) * d j ≤ w j * d j := Nat.mul_le_mul_right _ (by
+      simp only [Pi.add_apply, Pi.one_apply, not_le] at h₂
+      omega)
     rw [add_mul] at h₃
     omega
   · simpa [Function.update_of_ne hj] using h j
@@ -653,6 +659,7 @@ same reason as that of `TauCeti.ChainHyperbox.stretchList`. -/
   | i :: l, d => sizeList l (Function.update d i 1)
 
 omit [Fintype ι] in
+@[simp]
 theorem sizeList_apply (l : List ι) (d : ι → ℕ) (j : ι) :
     sizeList l d j = if j ∈ l then 1 else d j := by
   induction l generalizing d with
@@ -667,9 +674,10 @@ theorem sizeList_apply (l : List ι) (d : ι → ℕ) (j : ι) :
 omit [Fintype ι] in
 /-- When `l` lists every direction, the compression along `l` has size `1` in every direction. -/
 theorem sizeList_eq_one {l : List ι} (hl : ∀ i, i ∈ l) (d : ι → ℕ) : sizeList l d = 1 :=
-  funext fun j ↦ by simp [sizeList_apply, hl j]
+  funext fun j ↦ by simp [hl j]
 
 omit [Fintype ι] in
+@[simp]
 theorem stretchList_apply (l : List ι) (d v : ι → ℕ) (j : ι) :
     stretchList l d v j = if j ∈ l then v j * d j else v j := by
   induction l generalizing d with
@@ -710,11 +718,16 @@ theorem compressList_cons (i : ι) (l : List ι) (hd : ∀ j ∈ i :: l, 0 < d j
     H.compressList (i :: l) hd = (H.compress i hi).compressList l hd' :=
   (rfl)
 
-/-- **The compression of a hyperbox into a hypercube**, along the directions of `l` in order: the
-unit cube at the origin of `H.compressList l`. When `l` lists every direction, the compression
-along `l` has size `1` in every direction (`TauCeti.ChainHyperbox.sizeList_eq_one`), so this
-hypercube is all of it. Its vertex at `S ⊆ ι` is the corner of the box of `H` with the coordinates
-`d j` for `j ∈ S` and `0` for `j ∉ S` (`TauCeti.ChainHyperbox.stretchList_cubeVertex_zero`). -/
+/-- The unit cube at the origin of the compression `H.compressList l` along the directions of a
+list `l`, in order. Its vertex at `S ⊆ ι` is the vertex `stretchList l d (cubeVertex 0 S)` of `H`:
+in a direction `j ∈ l` its coordinate is `d j` if `j ∈ S` and `0` otherwise, while in a direction
+`j ∉ l`, which is not compressed, it is `1` if `j ∈ S` and `0` otherwise.
+
+When `l` lists every direction, this is **the compression of `H` into a hypercube**: the
+compression along `l` then has size `1` in every direction
+(`TauCeti.ChainHyperbox.sizeList_eq_one`), so this hypercube is all of it, and its vertex at
+`S ⊆ ι` is the corner of the box of `H` with the coordinates `d j` for `j ∈ S` and `0` for `j ∉ S`
+(`TauCeti.ChainHyperbox.stretchList_cubeVertex_zero`). -/
 def compression (l : List ι) (hd : ∀ i ∈ l, 0 < d i) :
     ChainHypercube R (fun S ↦ C (stretchList l d (cubeVertex 0 S))) :=
   (H.compressList l hd).cube 0
@@ -730,7 +743,7 @@ omit [Fintype ι] in
 corner of the box with the coordinates `d j` for `j ∈ S` and `0` for `j ∉ S`. -/
 theorem stretchList_cubeVertex_zero {l : List ι} (hl : ∀ i, i ∈ l) (S : Finset ι) :
     stretchList l d (cubeVertex 0 S) = fun j ↦ if j ∈ S then d j else 0 :=
-  funext fun j ↦ by by_cases hj : j ∈ S <;> simp [stretchList_apply, hl j, hj]
+  funext fun j ↦ by by_cases hj : j ∈ S <;> simp [hl j, hj]
 
 end ChainHyperbox
 
