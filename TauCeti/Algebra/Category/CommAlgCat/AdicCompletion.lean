@@ -368,7 +368,7 @@ theorem AdicCompleteAlg.completedExtendRestrictScalarsAdj_homEquiv_symm_apply_of
     (((AdicCompleteAlg.completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).homEquiv A B).symm
       g).hom.hom
       (AdicCompletion.of ((I.map (algebraMap R S)).map (algebraMap S (S ⊗[R] A.obj)))
-        (S ⊗[R] A.obj) (s ⊗ₜ[R] x)) = SMul.smul (α := B.obj) s (g.hom.hom x) := by
+        (S ⊗[R] A.obj) (s ⊗ₜ[R] x)) = HSMul.hSMul (β := B.obj) s (g.hom.hom x) := by
   simp only [AdicCompleteAlg.completedExtendRestrictScalarsAdj,
     Adjunction.mkOfHomEquiv_homEquiv, Equiv.coe_fn_symm_mk]
   exact CommAlgCat.completedExtendRestrictScalarsAdj_homEquiv_symm_apply_of R S I hI A.obj B
