@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.PointProcess.Finite.PoissonConfigLaw
 public import TauCeti.Probability.PointProcess.Finite.Stability
-import TauCeti.Analysis.SpecialFunctions.Exp.ENNRealSeries
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Series
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Pi
 
