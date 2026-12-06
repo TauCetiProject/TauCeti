@@ -193,6 +193,13 @@ theorem monomialSection_apply (L : PeriodPair) (t a₁ : ℂ) (a b c : ℕ) (z :
   -- definitional unfolding of `monomialSection`
   rfl
 
+/-- `PeriodPair.monomialSection` as a product of powers of functions. -/
+theorem monomialSection_eq_mul_pow (L : PeriodPair) (t a₁ : ℂ) (a b c : ℕ) :
+    L.monomialSection t a₁ a b c =
+      L.translatedTheta t ^ a * (L.reducedSigma ^ 2) ^ b * L.cubicSection t a₁ ^ c := by
+  funext z
+  simp [Pi.pow_apply]
+
 /-- Every `PeriodPair.monomialSection` is entire on `ℂ`. -/
 @[fun_prop]
 theorem differentiable_monomialSection (L : PeriodPair) (t a₁ : ℂ) (a b c : ℕ) :
@@ -249,7 +256,7 @@ theorem monomialSection_mem_thetaSpace (h : L.IsNormalizedPointed t a₁) (a b c
   set Dθ := D + TauCeti.AppellHumbertData.ofAddChar (D.riemannChar t)
   have h2D : 2 • Dθ = 2 • D :=
     L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h.two_mul_mem
-  have hσ2 : (fun z ↦ L.reducedSigma z ^ 2) ∈ (2 • Dθ).thetaSpace := by
+  have hσ2 : L.reducedSigma ^ 2 ∈ (2 • Dθ).thetaSpace := by
     rw [h2D]
     exact TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul
       L.reducedSigma_mem_thetaSpace_sigmaSignData 2
@@ -263,8 +270,8 @@ theorem monomialSection_mem_thetaSpace (h : L.IsNormalizedPointed t a₁) (a b c
     simp only [smul_smul, ← add_smul]
     congr 1
     ring
-  rw [hdeg] at hmul
-  exact hmul
+  rw [monomialSection_eq_mul_pow]
+  exact hdeg ▸ hmul
 
 /-- For a polynomial `P` whose supported exponents `i` satisfy `2 i + 3 e ≤ m`,
 `θ(z)^m y(z)^e P(x(z))` expands as
