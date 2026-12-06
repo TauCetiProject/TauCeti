@@ -299,8 +299,9 @@ theorem kerClassMapPrimaryArtinEquiv_mk_apply (x : (classMap h).ker)
       rayClassArtinMap 𝔫 (isAdmissibleModulus_primaryRayClassField 𝔫 p) x y := by
   rw [← AlgEquiv.restrictScalars_apply K, restrictScalars_kerClassMapPrimaryArtinEquiv_mk]
 
+include h in
 /-- For `𝔪 ∣ 𝔫`, `Gal(K(𝔫)/K(𝔪))` is a `p`-group. -/
-theorem isPGroup_gal_primaryRayClassField_primaryRayClassField (h : 𝔪 ∣ 𝔫) :
+theorem isPGroup_gal_primaryRayClassField_primaryRayClassField :
     IsPGroup p Gal(primaryRayClassField 𝔫 p/primaryRayClassField 𝔪 p) :=
   IsPGroup.of_card (card_gal_primaryRayClassField_primaryRayClassField h p)
 
