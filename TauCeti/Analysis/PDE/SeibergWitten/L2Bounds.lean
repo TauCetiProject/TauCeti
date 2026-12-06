@@ -335,23 +335,6 @@ theorem integral_norm_sq_add_mul_integral_norm_sq_le_of_laplaceBeltrami
     hα.integrable_of_compactSpace hDα.integrable_of_compactSpace
     (Filter.Eventually.of_forall hW)
 
-/-- **Integrating a differential inequality on a closed manifold.** On a compact Riemannian
-manifold without boundary, with a `C¹` Riemannian metric, if a `C²` function `u` and continuous
-functions `D` and `f` satisfy `-Δu / 2 + D ≤ f` everywhere, with the Laplace–Beltrami operator
-`Δ = div ∘ grad`, then `∫ D ≤ ∫ f` for the Riemannian volume: the Laplacian integrates to zero. -/
-theorem integral_le_integral_of_neg_laplaceBeltrami_div_two_add_le {u D f : M → ℝ}
-    (hu : ContMDiff I 𝓘(ℝ) 2 u) (hD : Continuous D) (hf : Continuous f)
-    (h : ∀ x, -laplaceBeltrami I u x / 2 + D x ≤ f x) :
-    ∫ x, D x ∂riemannianVolume I M ≤ ∫ x, f x ∂riemannianVolume I M := by
-  have hΔ := integral_laplaceBeltrami_eq_zero hu (HasCompactSupport.of_compactSpace _)
-  have hΔc := continuous_laplaceBeltrami hu
-  have hint {g : M → ℝ} (hg : Continuous g) : Integrable g (riemannianVolume I M) :=
-    hg.integrable_of_compactSpace
-  have hle := integral_mono (hint hD)
-    (hint (g := fun x ↦ f x + laplaceBeltrami I u x / 2) (by fun_prop)) fun x ↦ by linarith [h x]
-  rwa [integral_add (hint hf) (hint (hΔc.div_const 2)), integral_div, hΔ, zero_div,
-    add_zero] at hle
-
 /-- **The integrated Weitzenböck inequality for `α`.** On a compact Riemannian manifold without
 boundary, with a `C¹` Riemannian metric, let `α` and `Dα` be sections of families of seminormed
 groups, standing for `α` and `∇_a α`, such that `|α|²` is of class `C²` and `|∇_a α|²` is
@@ -371,9 +354,10 @@ theorem integral_norm_sq_le_mul_add_mul_integral_of_laplaceBeltrami {α : (x : M
       K₁ * riemannianTotalVolume I M +
         r / 4 * ∫ x, (1 - ‖α x‖ ^ 2) * ‖α x‖ ^ 2 ∂riemannianVolume I M := by
   have hs : Continuous fun x ↦ ‖α x‖ ^ 2 := hα.continuous
-  have hle := integral_le_integral_of_neg_laplaceBeltrami_div_two_add_le hα hDα
-    (f := fun x ↦ K₁ + r / 4 * ((1 - ‖α x‖ ^ 2) * ‖α x‖ ^ 2)) (by fun_prop)
-    fun x ↦ by linarith [hW x]
+  have hle := integral_le_integral_of_neg_laplaceBeltrami_div_two_add_le hα
+    (HasCompactSupport.of_compactSpace _) hDα.integrable_of_compactSpace
+    (f := fun x ↦ K₁ + r / 4 * ((1 - ‖α x‖ ^ 2) * ‖α x‖ ^ 2))
+    (Continuous.integrable_of_compactSpace (by fun_prop)) fun x ↦ by linarith [hW x]
   rwa [integral_add (integrable_const K₁) (Continuous.integrable_of_compactSpace (by fun_prop)),
     integral_const_riemannianVolume, integral_const_mul] at hle
 

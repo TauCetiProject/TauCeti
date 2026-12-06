@@ -124,12 +124,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceEnergyBound :
 
 /-! ### Real-variable inequalities -/
 
-/-- The defect `1 - s` of a value `0 ≤ s ≤ 2` satisfies `(1 - s)² ≤ |1 - s|`. -/
-private theorem one_sub_sq_le_abs {s : ℝ} (hs : 0 ≤ s) (hs₂ : s ≤ 2) : (1 - s) ^ 2 ≤ |1 - s| := by
-  have h : |1 - s| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
-  rw [← sq_abs]
-  nlinarith [abs_nonneg (1 - s)]
-
 /-- The coupling term of the integrated Weitzenböck inequality for `φ` at a point, with `p = |φ|`,
 `q = |β|` and `h = |∇'β|`: if `p² + q² ≤ 2` and `r ≥ 1`, then
 `C p (h + p + q) ≤ 8 C² (C² + 1) + r h² / (16 (C² + 1)) + 3 (C + 1)²`. -/
@@ -153,26 +147,6 @@ private theorem mul_mul_add_add_le {C p q h r : ℝ} (hr : 1 ≤ r) (hp : 0 ≤ 
   have h₄ : C * (p * (p + q)) ≤ 3 * (C + 1) ^ 2 := by
     nlinarith [mul_nonneg hp (add_nonneg hp hq), sq_nonneg (C + 1 / 2)]
   nlinarith
-
-/-- The positive part `w₊ = max (1 - p²) 0` of the defect of `|φ| = p` satisfies
-`w₊² ≤ |1 - (p² + q²)| + q²`. -/
-private theorem max_sq_le_abs_add {p q : ℝ} :
-    max (1 - p ^ 2) 0 ^ 2 ≤ |1 - (p ^ 2 + q ^ 2)| + q ^ 2 := by
-  have hw0 : 0 ≤ max (1 - p ^ 2) 0 := le_max_right _ _
-  have hw1 : max (1 - p ^ 2) 0 ≤ 1 := max_le (by nlinarith [sq_nonneg p]) zero_le_one
-  have hw : max (1 - p ^ 2) 0 ≤ |1 - (p ^ 2 + q ^ 2)| + q ^ 2 :=
-    max_le (by linarith [le_abs_self (1 - (p ^ 2 + q ^ 2))])
-      (add_nonneg (abs_nonneg _) (sq_nonneg q))
-  nlinarith
-
-/-- The orthogonal splitting `|v|² = |P v|² + |v - P v|²` along a symmetric projection `P`. -/
-private theorem norm_sq_add_norm_sq_eq {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
-    {P : X →L[ℝ] X} (hPadj : ∀ u v, ⟪P u, v⟫ = ⟪u, P v⟫) (hPP : ∀ s, P (P s) = P s) (v : X) :
-    ‖P v‖ ^ 2 + ‖v - P v‖ ^ 2 = ‖v‖ ^ 2 := by
-  have hp : (P : X →ₗ[ℝ] X).IsSymmetricProjection :=
-    ⟨LinearMap.ext fun s ↦ hPP s, fun u v ↦ hPadj u v⟩
-  rw [hp.norm_sq_eq_add_norm_sq v]
-  simp
 
 /-! ### Integrated inequalities on a closed manifold -/
 
@@ -300,7 +274,8 @@ omit [MeasurableSpace M] [BorelSpace M] hΩ hΩ₂ hδ hΩω in
 private theorem norm_sq_add_norm_sq_le_two {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r) (hrK : C ^ 2 + 8 * C ≤ r)
     (x : M) : ‖P x (σ x)‖ ^ 2 + ‖σ x - P x (σ x)‖ ^ 2 ≤ 2 := by
-  rw [norm_sq_add_norm_sq_eq (hPadj x) (hPP x) (σ x)]
+  have hp : (P x : V x →ₗ[ℝ] V x).IsSymmetricProjection := ⟨LinearMap.ext (hPP x), hPadj x⟩
+  rw [← ContinuousLinearMap.coe_coe (P x), hp.norm_sq_add_norm_sq_sub_eq_norm_sq (σ x)]
   have := norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
     hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr x
   have : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
@@ -345,7 +320,10 @@ theorem integral_innerCovariantDerivative_le_of_diracOperator_eq_zero {C : ℝ}
     hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ oM
     hδ hΩω hC
     hr0
-  simp only [← norm_sq_add_norm_sq_eq (hPadj _) (hPP _) (σ _)] at hL
+  have hsplit (y : M) : ‖P y (σ y)‖ ^ 2 + ‖σ y - P y (σ y)‖ ^ 2 = ‖σ y‖ ^ 2 := by
+    have hp : (P y : V y →ₗ[ℝ] V y).IsSymmetricProjection := ⟨LinearMap.ext (hPP y), hPadj y⟩
+    rw [← ContinuousLinearMap.coe_coe (P y), hp.norm_sq_add_norm_sq_sub_eq_norm_sq (σ y)]
+  simp only [← hsplit] at hL
   -- The two terms of the integrated inequality for `φ`, and `∫ |φ|² ≤ 2 Vol(M)`.
   have h₁ := mul_integral_one_sub_sub_mul_le (I := I) hr0.le (hn hφ) (hn hβ) hχ
   have h₂ := mul_integral_mul_add_add_le (I := I) (C := C) hr1 (hn hφ) (hn hβ)
@@ -382,7 +360,8 @@ theorem mul_integral_one_sub_norm_sq_sq_le_of_diracOperator_eq_zero {C : ℝ}
   have := norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
     hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr y
   have : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
-  exact one_sub_sq_le_abs (by positivity) (by linarith)
+  rw [← sq_abs]
+  exact sq_le (abs_nonneg _) (abs_le.2 ⟨by linarith, by linarith [sq_nonneg ‖σ y‖]⟩)
 
 /-- **Taubes's `L²` bound on the self-dual curvature for solutions.** Under the hypotheses of
 `TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`, for
@@ -422,8 +401,13 @@ theorem inv_mul_integral_norm_smul_add_hodgeStar_sq_le_of_diracOperator_eq_zero 
       hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ hC hr1
       hr32 hrK y
     set w := max (1 - ‖P y (σ y)‖ ^ 2) 0
-    have hw := max_sq_le_abs_add (p := ‖P y (σ y)‖) (q := ‖σ y - P y (σ y)‖)
-    rw [norm_sq_add_norm_sq_eq (hPadj y) (hPP y) (σ y)] at hw
+    -- `w² ≤ w ≤ |1 - |χ|²| + |β|²`, since `0 ≤ w ≤ 1` and `|χ|² = |φ|² + |β|²`.
+    have hw : w ^ 2 ≤ |1 - ‖σ y‖ ^ 2| + ‖σ y - P y (σ y)‖ ^ 2 := by
+      rw [← (⟨LinearMap.ext (hPP y), hPadj y⟩ : (P y : V y →ₗ[ℝ] V y).IsSymmetricProjection)
+        |>.norm_sq_add_norm_sq_sub_eq_norm_sq (σ y), ContinuousLinearMap.coe_coe]
+      refine (sq_le (le_max_right _ _) (max_le (by linarith [sq_nonneg ‖P y (σ y)‖])
+        zero_le_one)).trans (max_le ?_ (by positivity))
+      linarith [le_abs_self (1 - (‖P y (σ y)‖ ^ 2 + ‖σ y - P y (σ y)‖ ^ 2))]
     -- `|G⁺|² ≤ (r w / (4 √2) + k)² ≤ r² w² / 16 + 2 k²`.
     have h₁ : ‖(2⁻¹ : ℝ) • (G y + o.hodgeStar hkl (G y))‖ ^ 2 ≤ r ^ 2 * w ^ 2 / 16 + 2 * k ^ 2 := by
       have hGk : ‖(2⁻¹ : ℝ) • (G y + o.hodgeStar hkl (G y))‖ ≤ r / (4 * √2) * w + k := by

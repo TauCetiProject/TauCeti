@@ -621,7 +621,9 @@ theorem integral_innerCovariantDerivative_le_mul_integral_add_mul_integral_of_di
   rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hint (by fun_prop))
     (hint (by fun_prop))]
   refine integral_le_integral_of_neg_laplaceBeltrami_div_two_add_le hα₂
-    (cov'.contMDiff_innerCovariantDerivative hφ hφ).continuous (by fun_prop) fun y ↦ ?_
+    (HasCompactSupport.of_compactSpace _)
+    (hint (cov'.contMDiff_innerCovariantDerivative hφ hφ).continuous) (hint (by fun_prop))
+    fun y ↦ ?_
   -- The projected Weitzenböck inequality for `φ`, with `|∇'β|` bounded by its Hilbert–Schmidt
   -- norm.
   have hle := mul_le_mul_of_nonneg_left (add_le_add_right (add_le_add_right
