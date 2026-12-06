@@ -10,10 +10,12 @@ public import Mathlib.Order.Interval.Set.Basic
 public import TauCeti.Algebra.Group.Irreducible.Defs
 
 /-!
-# Irreducible polynomials over a nontrivial ring
+# Irreducible polynomials: nontriviality and degree bounds
 
 If the polynomial ring `D[X]` has an irreducible element, then `D` is not the zero ring, since
-over the zero ring every polynomial is a unit.
+over the zero ring every polynomial is a unit (`Irreducible.nontrivial_coeff`). Over a field `k`,
+any irreducible factor of a nonzero polynomial of degree `≤ r` has degree in `Set.Icc 1 r`
+(`Irreducible.natDegree_mem_Icc`).
 -/
 
 public section

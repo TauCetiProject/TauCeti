@@ -8,9 +8,10 @@ module
 public import Mathlib.FieldTheory.Finite.Extension
 public import Mathlib.FieldTheory.Minpoly.Field
 public import TauCeti.Algebra.Group.FrobeniusOrbit
-public import TauCeti.Algebra.Polynomial.DivX
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import Mathlib.Data.Nat.ModEq
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # The Frobenius orbit of an element algebraic over a finite field
@@ -178,13 +179,6 @@ end Ring
 section RootOfUnity
 
 omit [Fintype k]
-
-/-- If a unit `x` in a monoid satisfies `x ^ m = x`, then `x ^ (m - 1) = 1`. -/
-theorem _root_.IsUnit.pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [Monoid M] {x : M}
-    (hu : IsUnit x) {m : ℕ} (h : x ^ m = x) : x ^ (m - 1) = 1 := by
-  rcases m with _ | m
-  · simp
-  · exact hu.mul_right_cancel (by simpa [pow_succ] using h)
 
 variable [Ring K] [Algebra k K] [Finite k]
 

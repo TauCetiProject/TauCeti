@@ -6,41 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
-public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.SetTheory.Cardinal.Finite
-import TauCeti.Algebra.Polynomial.DivX
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.Irreducible
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
-import TauCeti.FieldTheory.Finite.MinpolyOrbit
-import TauCeti.FieldTheory.Finite.Polynomial.Basic
-import TauCeti.NumberTheory.LcmUpto
 
 /-!
-# Frobenius exponents and annihilating polynomials for roots over finite fields
+# Frobenius exponents for polynomial roots over finite fields
 
 Degree-bounded Frobenius fixed-point and root-of-unity bounds for roots of polynomials over a
-finite field `k` with `q = Nat.card k` elements, together with universal `Nat.lcmUpto`-exponent
-annihilating polynomials for squarefree `p : k[X]`:
+finite field `k` with `q = Nat.card k` elements, in any reduced `k`-algebra `K`:
 
 * `TauCeti.FiniteField.pow_natCard_pow_eq_self_of_forall_dvd`,
-  `TauCeti.FiniteField.pow_natCard_pow_sub_one_eq_one_of_forall_dvd`: in any reduced `k`-algebra
-  `K`, every root `x` of a nonzero `p : k[X]` of degree `≤ r` satisfies `x ^ q ^ n = x` (and
-  `x ^ (q ^ n - 1) = 1` when `p.coeff 0 ≠ 0`) for any `n` divisible by every `d ∈ Set.Icc 1 r`.
-* `TauCeti.FiniteField.pow_natCard_pow_lcmUpto_eq_self`,
-  `TauCeti.FiniteField.pow_natCard_pow_lcmUpto_sub_one_eq_one`, and
-  `TauCeti.FiniteField.pow_natCard_pow_factorial_sub_one_eq_one`: specializations to
-  `n = Nat.lcmUpto r` and `n = r!`.
-* `TauCeti.FiniteField.exists_mem_Icc_pow_natCard_pow_eq_self` and
-  `TauCeti.FiniteField.exists_mem_Icc_pow_natCard_pow_sub_one_eq_one`: in a domain `k`-algebra `K`,
-  there exists `d ∈ Set.Icc 1 r` with `x ^ q ^ d = x` (and `x ^ (q ^ d - 1) = 1` when
-  `p.coeff 0 ≠ 0`).
-* `Squarefree.dvd_X_pow_natCard_pow_sub_X_of_forall_dvd`,
-  `Squarefree.dvd_X_pow_natCard_pow_lcmUpto_sub_X`, and
-  `Squarefree.dvd_X_pow_natCard_pow_lcmUpto_sub_one_sub_one`: every squarefree `p : k[X]` of
-  degree `≤ r` divides `X ^ q ^ n - X` (in particular for `n = Nat.lcmUpto r`) and
-  `X ^ (q ^ Nat.lcmUpto r - 1) - 1` when `p.coeff 0 ≠ 0`.
+  `TauCeti.FiniteField.pow_natCard_pow_sub_one_eq_one_of_forall_dvd`: every root `x` of a nonzero
+  `p : k[X]` of degree `≤ r` satisfies `x ^ q ^ n = x` (and `x ^ (q ^ n - 1) = 1` when
+  `p.coeff 0 ≠ 0`) for any `n` divisible by every `d ∈ Set.Icc 1 r`.
+* `TauCeti.FiniteField.pow_natCard_pow_factorial_sub_one_eq_one`: specialization to `n = r!`,
+  showing `x ^ (q ^ r! - 1) = 1`.
 
 ## Attribution
 
@@ -77,19 +61,6 @@ theorem pow_natCard_pow_sub_one_eq_one_of_forall_dvd {p : k[X]} (hp0 : p.coeff 0
     |>.pow_sub_one_eq_one_of_pow_eq_self
       (pow_natCard_pow_eq_self_of_forall_dvd (by rintro rfl; simp at hp0) hx hr hn)
 
-/-- A root `x` in a reduced `k`-algebra of a nonzero `p : k[X]` of degree `≤ r` is fixed by
-`q ^ Nat.lcmUpto r`. -/
-theorem pow_natCard_pow_lcmUpto_eq_self {p : k[X]} (hp : p ≠ 0) {x : K} (hx : aeval x p = 0)
-    {r : ℕ} (hr : p.natDegree ≤ r) : x ^ Nat.card k ^ Nat.lcmUpto r = x :=
-  pow_natCard_pow_eq_self_of_forall_dvd hp hx hr fun _ hd ↦ Nat.dvd_lcmUpto hd.1 hd.2
-
-/-- A root `x` in a reduced `k`-algebra of `p : k[X]` (`p.coeff 0 ≠ 0`, `deg ≤ r`) satisfies
-`x ^ (q ^ Nat.lcmUpto r - 1) = 1`. -/
-theorem pow_natCard_pow_lcmUpto_sub_one_eq_one {p : k[X]} (hp0 : p.coeff 0 ≠ 0) {x : K}
-    (hx : aeval x p = 0) {r : ℕ} (hr : p.natDegree ≤ r) :
-    x ^ (Nat.card k ^ Nat.lcmUpto r - 1) = 1 :=
-  pow_natCard_pow_sub_one_eq_one_of_forall_dvd hp0 hx hr fun _ hd ↦ Nat.dvd_lcmUpto hd.1 hd.2
-
 /-- A root `x` in a reduced `k`-algebra of `p : k[X]` (`p.coeff 0 ≠ 0`, `deg ≤ r`) satisfies
 `x ^ (q ^ r! - 1) = 1`. -/
 theorem pow_natCard_pow_factorial_sub_one_eq_one {p : k[X]} (hp0 : p.coeff 0 ≠ 0) {x : K}
@@ -98,59 +69,5 @@ theorem pow_natCard_pow_factorial_sub_one_eq_one {p : k[X]} (hp0 : p.coeff 0 ≠
   pow_natCard_pow_sub_one_eq_one_of_forall_dvd hp0 hx hr fun _ hd ↦ Nat.dvd_factorial hd.1 hd.2
 
 end Reduced
-
-section Domain
-
-variable {k K : Type*} [Field k] [Finite k] [Ring K] [IsDomain K] [Algebra k K]
-
-/-- Every root `x` in a domain `k`-algebra of a nonzero `p : k[X]` of degree `≤ r` satisfies
-`x ^ q ^ d = x` for some `d ∈ Set.Icc 1 r`. -/
-theorem exists_mem_Icc_pow_natCard_pow_eq_self {p : k[X]} (hp : p ≠ 0) {x : K} (hx : aeval x p = 0)
-    {r : ℕ} (hr : p.natDegree ≤ r) : ∃ d ∈ Set.Icc 1 r, x ^ Nat.card k ^ d = x := by
-  have hint : IsIntegral k x := IsAlgebraic.isIntegral ⟨p, hp, hx⟩
-  exact ⟨(minpoly k x).natDegree,
-    (minpoly.irreducible hint).natDegree_mem_Icc (minpoly.dvd k x hx) hp hr,
-    by have := Fintype.ofFinite k; simpa [Nat.card_eq_fintype_card] using
-      pow_card_pow_natDegree_minpoly k hint⟩
-
-/-- Every root `x` in a domain `k`-algebra of `p : k[X]` (`p.coeff 0 ≠ 0`, `deg ≤ r`) satisfies
-`x ^ (q ^ d - 1) = 1` for some `d ∈ Set.Icc 1 r`. -/
-theorem exists_mem_Icc_pow_natCard_pow_sub_one_eq_one {p : k[X]} (hp0 : p.coeff 0 ≠ 0) {x : K}
-    (hx : aeval x p = 0) {r : ℕ} (hr : p.natDegree ≤ r) :
-    ∃ d ∈ Set.Icc 1 r, x ^ (Nat.card k ^ d - 1) = 1 := by
-  obtain ⟨d, hd, hfix⟩ := exists_mem_Icc_pow_natCard_pow_eq_self (by rintro rfl; simp at hp0) hx hr
-  exact ⟨d, hd,
-    (isUnit_of_aeval_eq_zero_of_isUnit_coeff_zero (isUnit_iff_ne_zero.mpr hp0) hx)
-      |>.pow_sub_one_eq_one_of_pow_eq_self hfix⟩
-
-end Domain
-
-section SquarefreeDivisibility
-
-variable {k : Type*} [Field k] [Finite k]
-
-/-- Squarefree `p : k[X]` of degree `≤ r` divides `X ^ q ^ n - X` for any `n` divisible by every
-`d ∈ Set.Icc 1 r`. -/
-theorem _root_.Squarefree.dvd_X_pow_natCard_pow_sub_X_of_forall_dvd {p : k[X]} (hp : Squarefree p)
-    {r n : ℕ} (hr : p.natDegree ≤ r) (hn : ∀ d ∈ Set.Icc 1 r, d ∣ n) :
-    p ∣ X ^ Nat.card k ^ n - X :=
-  hp.dvd_X_pow_card_pow_sub_X_iff.mpr fun _ hf hfp ↦
-    hn _ (hf.natDegree_mem_Icc hfp hp.ne_zero hr)
-
-/-- Squarefree `p : k[X]` of degree `≤ r` divides `X ^ q ^ Nat.lcmUpto r - X`. -/
-theorem _root_.Squarefree.dvd_X_pow_natCard_pow_lcmUpto_sub_X {p : k[X]} (hp : Squarefree p)
-    {r : ℕ} (hr : p.natDegree ≤ r) : p ∣ X ^ Nat.card k ^ Nat.lcmUpto r - X :=
-  hp.dvd_X_pow_natCard_pow_sub_X_of_forall_dvd hr fun _ hd ↦
-    Nat.dvd_lcmUpto hd.1 hd.2
-
-/-- Squarefree `p : k[X]` (`p.coeff 0 ≠ 0`, `deg ≤ r`) divides `X ^ (q ^ Nat.lcmUpto r - 1) - 1`. -/
-theorem _root_.Squarefree.dvd_X_pow_natCard_pow_lcmUpto_sub_one_sub_one {p : k[X]}
-    (hp : Squarefree p) (hp0 : p.coeff 0 ≠ 0) {r : ℕ} (hr : p.natDegree ≤ r) :
-    p ∣ X ^ (Nat.card k ^ Nat.lcmUpto r - 1) - 1 :=
-  (hp.dvd_X_pow_card_pow_sub_one_sub_one_iff hp0).mpr fun _ hf hfp ↦
-    have h := hf.natDegree_mem_Icc hfp hp.ne_zero hr
-    Nat.dvd_lcmUpto h.1 h.2
-
-end SquarefreeDivisibility
 
 end TauCeti.FiniteField

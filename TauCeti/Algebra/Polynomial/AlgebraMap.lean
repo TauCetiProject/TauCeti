@@ -17,6 +17,7 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Polynomial.RingDivision
 import TauCeti.Algebra.Ring.SpectralIdempotent
 
 /-!
@@ -44,7 +45,9 @@ and evaluating `(1 - C a * X) ^ n` at `w` gives `(1 - a • w) ^ n`
 (`Polynomial.aeval_one_sub_C_mul_X_pow`).
 
 If `q(x) = 0` and `q` is coprime to `p`, a Bézout relation `a * q + b * p = 1` evaluated at `x`
-shows that `p(x)` is a unit (`Polynomial.isUnit_aeval_of_isCoprime`), and a product evaluation
+shows that `p(x)` is a unit (`Polynomial.isUnit_aeval_of_isCoprime`); in particular, any root of a
+polynomial whose constant term is a unit is itself a unit
+(`Polynomial.isUnit_of_aeval_eq_zero_of_isUnit_coeff_zero`), and a product evaluation
 `aeval x (p * q)` is a unit if and only if both factor evaluations are units
 (`Polynomial.isUnit_aeval_mul_iff`). If `(A * B)(x) = 0` and
 `u * A + v * B = 1`, then `(v * B)(x)` is idempotent
@@ -217,6 +220,15 @@ theorem isIdempotentElem_aeval_mul_of_add_eq_one {A B u v : R[X]} (huv : u * A +
   · rw [← map_add, add_comm, huv, map_one]
 
 end Bezout
+
+/-- A root `x` of a polynomial `p : R[X]` whose constant term `p.coeff 0` is a unit is a unit. -/
+theorem isUnit_of_aeval_eq_zero_of_isUnit_coeff_zero {R K : Type*} [CommRing R] [Ring K]
+    [Algebra R K] {p : R[X]} (hp0 : IsUnit (p.coeff 0)) {x : K} (hx : aeval x p = 0) :
+    IsUnit x := by
+  have hcop : IsCoprime p X := by
+    simpa using ((isCoprime_X_sub_C_iff_isUnit_eval p (a := 0)).mpr
+      (by rwa [← coeff_zero_eq_eval_zero])).symm
+  simpa using isUnit_aeval_of_isCoprime hx hcop
 
 end Polynomial
 

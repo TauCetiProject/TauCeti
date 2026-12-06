@@ -39,6 +39,12 @@ so `(X - a) ^ q` divides `A(X, X ^ q) - A(X, a)` for `A ∈ K[X][Y]`
 For any polynomial `c ∈ K[X]` over a finite field `K`, the real product
 `∏_{P ∈ normalizedFactors c} (|K| ^ deg P - 1)` is strictly positive
 (`Polynomial.prod_map_pow_natDegree_sub_one_pos`).
+
+Finally, for a squarefree polynomial `p ∈ k[X]` over a finite field `k`, `p` divides
+`X ^ q ^ n - X` (and, when `p.coeff 0 ≠ 0`, `X ^ (q ^ n - 1) - 1`) if and only if every
+irreducible factor of `p` has degree dividing `n`
+(`Squarefree.dvd_X_pow_card_pow_sub_X_iff`,
+`Squarefree.dvd_X_pow_card_pow_sub_one_sub_one_iff`).
 -/
 
 public section

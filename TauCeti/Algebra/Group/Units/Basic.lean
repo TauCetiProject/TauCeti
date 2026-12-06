@@ -39,6 +39,8 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
 * `Units.mul_unit_mul_eq_iff_mul_inv_mul_eq`: in a Dedekind-finite monoid, for any unit `K : Mˣ`,
   `B * K * A = K ↔ A * K⁻¹ * B = K⁻¹`.
 * `IsUnit.mul_zpow_neg_natCast_succ_mul`: negative product powers give inverse monomials.
+* `IsUnit.pow_sub_one_eq_one_of_pow_eq_self`: in a monoid, a unit `x` with `x ^ m = x` satisfies
+  `x ^ (m - 1) = 1`.
 -/
 
 public section
@@ -138,5 +140,12 @@ theorem mul_zpow_neg_natCast_succ_mul {M : Type*} [DivisionCommMonoid M] {a : M}
   have h : (a * b) ^ (n + 1) = b ^ (n + 1) * a ^ n * a := by
     rw [mul_pow, pow_succ a, mul_comm, mul_assoc]
   rw [← Int.negSucc_eq, zpow_negSucc, h, mul_inv, ha.inv_mul_cancel_right]
+
+/-- If a unit `x` in a monoid satisfies `x ^ m = x`, then `x ^ (m - 1) = 1`. -/
+theorem pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [Monoid M] {x : M}
+    (hu : IsUnit x) {m : ℕ} (h : x ^ m = x) : x ^ (m - 1) = 1 := by
+  rcases m with _ | m
+  · simp
+  · exact hu.mul_right_cancel (by simpa [pow_succ] using h)
 
 end IsUnit
