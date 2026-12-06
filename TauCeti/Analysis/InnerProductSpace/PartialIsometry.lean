@@ -34,6 +34,13 @@ orthogonal projection onto `(ker u)ᗮ`, or merely some star projection.
 * `ContinuousLinearMap.isPartialIsometry_iff_norm_map`,
   `LinearMap.isPartialIsometry_iff_norm_map`: a map is a partial isometry iff it preserves norms on
   the orthogonal complement of its kernel.
+* `ContinuousLinearMap.IsPartialIsometry.norm_apply_eq_norm_adjoint_comp_self_apply`: a bounded
+  partial isometry has the pointwise norms of its initial projection, so it is a contraction
+  (`ContinuousLinearMap.IsPartialIsometry.norm_apply_le`,
+  `ContinuousLinearMap.IsPartialIsometry.opNorm_le_one`).
+* `ContinuousLinearMap.exists_tendsto_apply_of_extends`: a directed family of bounded partial
+  isometries, each extending the earlier ones, whose initial projections converge pointwise,
+  converges pointwise.
 * `ContinuousLinearMap.IsPartialIsometry.adjoint_comp_self_eq_starProjection`: the initial
   projection `u† u` of a bounded partial isometry is the orthogonal projection onto `(ker u)ᗮ`.
 * `ContinuousLinearMap.IsPartialIsometry.comp_adjoint_eq_starProjection`: the final projection
@@ -215,6 +222,49 @@ theorem isPartialIsometry_iff_norm_map :
 theorem IsPartialIsometry.norm_map (hu : u.IsPartialIsometry) {x : E} (hx : x ∈ u.kerᗮ) :
     ‖u x‖ = ‖x‖ :=
   isPartialIsometry_iff_norm_map.mp hu x hx
+
+/-- A bounded partial isometry has the pointwise norms of its initial projection:
+`‖u x‖ = ‖u† u x‖`. -/
+theorem IsPartialIsometry.norm_apply_eq_norm_adjoint_comp_self_apply (hu : u.IsPartialIsometry)
+    (x : E) : ‖u x‖ = ‖(u† ∘L u) x‖ := by
+  rw [hu.adjoint_comp_self_eq_starProjection,
+    ← hu.norm_map (Submodule.starProjection_apply_mem _ x), ← comp_apply,
+    u.comp_starProjection_orthogonal_ker]
+
+/-- A bounded partial isometry is a contraction: `‖u x‖ ≤ ‖x‖`. -/
+theorem IsPartialIsometry.norm_apply_le (hu : u.IsPartialIsometry) (x : E) : ‖u x‖ ≤ ‖x‖ := by
+  rw [hu.norm_apply_eq_norm_adjoint_comp_self_apply, hu.adjoint_comp_self_eq_starProjection]
+  exact Submodule.norm_starProjection_apply_le _ x
+
+/-- A bounded partial isometry has operator norm at most `1`. -/
+theorem IsPartialIsometry.opNorm_le_one (hu : u.IsPartialIsometry) : ‖u‖ ≤ 1 :=
+  opNorm_le_bound _ zero_le_one fun x => by simpa only [one_mul] using hu.norm_apply_le x
+
+open Filter Topology in
+/-- Let `v i` be a directed family of bounded partial isometries, each extending the earlier ones
+(`v j ∘L ((v i)† ∘L v i) = v i` for `i ≤ j`), whose initial projections converge pointwise to an
+operator `P` with `v i ∘L P = v i`. Then every net `v i x` converges. -/
+theorem exists_tendsto_apply_of_extends {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [Nonempty ι] {v : ι → E →L[𝕜] F} (hv : ∀ i, (v i).IsPartialIsometry)
+    (hext : ∀ ⦃i j⦄, i ≤ j → v j ∘L ((v i)† ∘L v i) = v i) {P : E →L[𝕜] E}
+    (hlim : ∀ x, Tendsto (fun i => ((v i)† ∘L v i) x) atTop (𝓝 (P x)))
+    (hvP : ∀ i, v i ∘L P = v i) (x : E) : ∃ y, Tendsto (fun i => v i x) atTop (𝓝 y) := by
+  refine cauchySeq_tendsto_of_complete (Metric.cauchy_iff.2 ⟨inferInstance, fun ε hε => ?_⟩)
+  obtain ⟨N, hN⟩ := ((hlim x).eventually (Metric.ball_mem_nhds _ (half_pos hε))).exists
+  -- For `N ≤ n`, `v n x - v N x = v n (P x - (v N)† v N x)`, and `v n` is a contraction.
+  have hball : ∀ n, N ≤ n → dist (v n x) (v N x) < ε / 2 := fun n hn => by
+    have hsub : v n x - v N x = v n (P x - ((v N)† ∘L v N) x) := by
+      rw [map_sub, ← comp_apply, hvP, ← comp_apply, hext hn]
+    rw [dist_eq_norm, hsub]
+    refine ((hv n).norm_apply_le _).trans_lt ?_
+    rw [← dist_eq_norm, dist_comm]
+    exact hN
+  refine ⟨(fun i => v i x) '' Set.Ici N, image_mem_map (Ici_mem_atTop N), ?_⟩
+  rintro _ ⟨n, hn, rfl⟩ _ ⟨m, hm, rfl⟩
+  calc dist (v n x) (v m x) ≤ dist (v n x) (v N x) + dist (v m x) (v N x) :=
+        dist_triangle_right _ _ _
+    _ < ε / 2 + ε / 2 := add_lt_add (hball n hn) (hball m hm)
+    _ = ε := add_halves ε
 
 /-- The final projection `u u†` of a bounded partial isometry is the orthogonal projection onto
 its final space, the closure of its range. -/

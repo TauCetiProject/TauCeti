@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Uniform
 public import TauCeti.MeasureTheory.Function.Lp.Duality
 public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Convex.Uniform.Basic
+import TauCeti.Analysis.Normed.Module.Dual.ClusterPt
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
@@ -67,6 +68,10 @@ For a real inner product space `E` with a finite orthonormal basis `b`, the dual
 `(Lᵠ)ᶥ` is represented by `Lᵖ(α; E)`: a functional `Λ` is `g ↦ ∑ᵢ ∫ ⟪H, bᵢ⟫ gᵢ` for a field
 `H ∈ Lᵖ` with `‖H‖_{Lᵖ} ≤ |ι| ‖Λ‖` (`MeasureTheory.Lp.exists_memLp_forall_dual_pi_apply_eq`).
 
+Combined with the Banach–Alaoglu theorem, the representation `(Lᵠ)⋆ = Lᵖ` gives weak-* limits of
+bounded families in `Lᵖ`, `1 < p ≤ ∞`, along ultrafilters
+(`MeasureTheory.Lp.exists_tendsto_integral_mul_of_eventually_eLpNorm_le`).
+
 ## Main declarations
 
 * `MeasureTheory.Lp.strongDualEquiv`: the isometric isomorphism `Lᵖ(μ; H⋆) ≃ (Lᵠ(μ; H))⋆` for a
@@ -83,6 +88,8 @@ For a real inner product space `E` with a finite orthonormal basis `b`, the dual
   `(Lᵠ)ᶥ` by `Lᵖ(α; E)`.
 * `MeasureTheory.Lp.exists_memLp_forall_integral_re_inner_eq`: the representation of real
   functionals on `Lᵠ(μ; F)`, for a complex inner product space `F`, by `Lᵖ(μ; F)`.
+* `MeasureTheory.Lp.exists_tendsto_integral_mul_of_eventually_eLpNorm_le`: weak-* limits of
+  bounded families in `Lᵖ` along ultrafilters, for `1 < p ≤ ∞`.
 
 ## References
 
@@ -355,6 +362,43 @@ theorem dualEquiv_apply (hq_top : q ≠ ∞) (g : Lp 𝕜 p μ) (f : Lp 𝕜 q �
 theorem integral_dualEquiv_symm_mul (hq_top : q ≠ ∞) (Λ : StrongDual 𝕜 (Lp 𝕜 q μ))
     (f : Lp 𝕜 q μ) : ∫ x, (dualEquiv 𝕜 μ p q hq_top).symm Λ x * f x ∂μ = Λ f := by
   rw [← dualEquiv_apply hq_top, LinearIsometryEquiv.apply_symm_apply]
+
+open Filter Topology NNReal in
+/-- Bounded families in `Lᵖ`, `1 < p ≤ ∞`, have weak-* limits along ultrafilters: if
+`‖u i‖_p ≤ C` eventually along an ultrafilter `U`, there is `H ∈ Lᵖ` with `‖H‖_p ≤ C` and
+`∫ u i ψ → ∫ H ψ` along `U` for every `ψ` in the conjugate space `Lᵠ`, `q < ∞`. This is the
+Banach–Alaoglu theorem for `(Lᵠ)⋆ = Lᵖ`. -/
+theorem exists_tendsto_integral_mul_of_eventually_eLpNorm_le {ι : Type*} (hq_top : q ≠ ∞)
+    (U : Ultrafilter ι) {u : ι → α → ℝ} (C : ℝ≥0)
+    (hu : ∀ᶠ i in (U : Filter ι), eLpNorm (u i) p μ ≤ C) :
+    ∃ H : Lp ℝ p μ, eLpNorm H p μ ≤ C ∧ ∀ ψ : Lp ℝ q μ,
+      Tendsto (fun i => ∫ x, u i x * ψ x ∂μ) U (𝓝 (∫ x, H x * ψ x ∂μ)) := by
+  -- The functionals `ψ ↦ ∫ u i ψ` lie in the ball of radius `C` of `(Lᵠ)⋆`.
+  let Λ : ι → StrongDual ℝ (Lp ℝ q μ) := fun i =>
+    if hi : eLpNorm (u i) p μ ≤ C then
+      dualEquiv ℝ μ p q hq_top (MemLp.toLp (u i) (memLp_iff.2 (hi.trans_lt ENNReal.coe_lt_top)))
+    else 0
+  have hΛnorm (i : ι) : ‖Λ i‖ ≤ C := by
+    by_cases hi : eLpNorm (u i) p μ ≤ C
+    · simp only [Λ, hi, ↓reduceDIte, LinearIsometryEquiv.norm_map]
+      rw [Lp.norm_toLp]
+      exact ENNReal.toReal_le_of_le_ofReal C.coe_nonneg (by rwa [ENNReal.ofReal_coe_nnreal])
+    · simp [Λ, hi]
+  have hΛ : ∀ᶠ i in (U : Filter ι), ∀ ψ : Lp ℝ q μ, Λ i ψ = ∫ x, u i x * ψ x ∂μ := by
+    filter_upwards [hu] with i hi ψ
+    simp only [Λ, hi, ↓reduceDIte, dualEquiv_apply]
+    exact integral_congr_ae ((memLp_iff.2 (hi.trans_lt ENNReal.coe_lt_top)).coeFn_toLp.mono
+      fun x hx => by simp only [hx])
+  -- A weak-* limit, by Banach–Alaoglu, is integration against some `H ∈ Lᵖ`.
+  obtain ⟨Λ₀, hΛ₀, hUΛ₀⟩ := U.exists_tendsto_toWeakDual Λ (Eventually.of_forall hΛnorm)
+  set H : Lp ℝ p μ := (dualEquiv ℝ μ p q hq_top).symm Λ₀
+  refine ⟨H, ?_, fun ψ => ?_⟩
+  · have h₁ : ‖H‖ ≤ C := by simpa [H] using hΛ₀
+    rw [← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top H), ← Lp.norm_def, ← ENNReal.ofReal_coe_nnreal]
+    exact ENNReal.ofReal_le_ofReal h₁
+  · rw [integral_dualEquiv_symm_mul hq_top]
+    exact (((WeakDual.continuous_eval continuous_id ψ).tendsto _).comp hUΛ₀).congr'
+      (hΛ.mono fun i hi => hi ψ)
 
 /-- **Representation of functionals on `(Lᵠ)ᶥ`.** Let `b` be a finite orthonormal basis of a real
 inner product space `E`. A continuous functional `Λ` on `(Lᵠ)ᶥ` is `g ↦ ∑ᵢ ∫ ⟪H, bᵢ⟫ gᵢ` for a
