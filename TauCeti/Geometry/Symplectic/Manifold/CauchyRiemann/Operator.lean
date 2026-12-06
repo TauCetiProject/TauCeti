@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Linearization
 public import TauCeti.Topology.VectorBundle.Complex.Pullback
+public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
@@ -50,10 +51,23 @@ pulled-back structure is a differentiable section of the endomorphism bundle
 The target `J` need not be integrable, and `S` need not be compact. For a pseudoholomorphic `f`
 this is the operator `D_u` of McDuff–Salamon, Proposition 3.1.1, the map-direction derivative of
 the Cauchy–Riemann section whose surjectivity is the regularity of the curve in transversality
-arguments. This file proves only the axioms of a real Cauchy–Riemann operator; the Fredholm theory
-of real Cauchy–Riemann operators on a closed Riemann surface
-(`TauCeti.IsRealCauchyRiemannOperator.isFredholm_sobolevSuccL`) applies to `D_f` once `D_f` is
-also shown to be smooth (`ContMDiffCovariantDerivativeOn`), which is not done here.
+arguments.
+
+For a pseudoholomorphic `f`, the operator `D_f` is moreover **smooth**: it sends smooth sections
+of `f^*(TN, J)` to smooth one-forms
+(`TauCeti.contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator`). Read in `f *ᵖ TN`,
+this is the smoothness of the linearization along a pseudoholomorphic curve
+(`TauCeti.contMDiff_normalizedManifoldCauchyRiemannLinearization`); the identity of the fibres
+carries it to the complex bundle, because the pulled-back structure is a smooth section of the
+endomorphism bundle of `f *ᵖ TN`
+(`TauCeti.SmoothAlmostComplexStructure.contMDiffAt_pullbackComplexStructure`,
+`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_totalSpace_fiberEquiv_symm`). For the
+same reason `f^*(TN, J)` is a smooth vector bundle
+(`TauCeti.SmoothAlmostComplexStructure.contMDiffVectorBundle_pullbackComplexStructure`). So on a
+closed Riemann surface the Fredholm theory of smooth real Cauchy–Riemann operators applies to
+`D_f`: its Sobolev realizations `W^{k+1,p} → W^{k,p}`, `1 < p < ∞`, are Fredholm
+(`TauCeti.IsRealCauchyRiemannOperator.isFredholm_sobolevSuccL`), with an index independent of `k`
+and `p` (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevSuccL_eq`).
 
 ## Main definitions
 
@@ -68,6 +82,11 @@ also shown to be smooth (`ContMDiffCovariantDerivativeOn`), which is not done he
   linearization of `f` in the direction of `ξ`, read in the real bundle `f *ᵖ TN`.
 * `TauCeti.isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator`: for a pseudoholomorphic
   curve into a boundaryless target, `D_f` is a real Cauchy–Riemann operator on `f^*(TN, J)`.
+* `TauCeti.contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator`: for a
+  pseudoholomorphic curve into a boundaryless target, `D_f` sends smooth sections to smooth
+  one-forms.
+* `TauCeti.SmoothAlmostComplexStructure.contMDiffVectorBundle_pullbackComplexStructure`: along a
+  `C^n` map, `f^*(TN, J)` is a `C^n` vector bundle.
 
 ## References
 
@@ -110,10 +129,33 @@ variable {EX HX : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [Topologic
   (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (Module.finrank ℝ E = 2 * Module.finrank ℂ G)]
 
+omit [FiniteDimensional ℝ E] in
+/-- The pulled-back structure `x ↦ J (f x)` is a `C^n` section of the endomorphism bundle of
+`f *ᵖ TN` at every point where `f` is `C^n`. -/
+theorem contMDiffAt_pullbackComplexStructure (J : SmoothAlmostComplexStructure I N) {f : K}
+    {n : ℕ∞} {x : X} (hf : ContMDiffAt IX I n f x) :
+    ContMDiffAt IX (IX.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y ↦ ((f : X → N) *ᵖ (TangentSpace I)) y →L[ℝ]
+          ((f : X → N) *ᵖ (TangentSpace I)) y) y (J.pullbackComplexStructure f y)) x := by
+  have h := (Bundle.Pullback.contMDiffAt_hom_section_iff f hf
+    (fun x ↦ J.toEndomorphism (f x))).2
+      ((J.toEndomorphism.contMDiff (f x)).of_le (mod_cast le_top) |>.comp x hf)
+  simpa only [pullbackComplexStructure_apply] using h
+
+/-- Along a `C^n` map `f`, the complex bundle `f^*(TN, J)`, viewed as a real vector bundle, is a
+`C^n` vector bundle. -/
+instance contMDiffVectorBundle_pullbackComplexStructure (J : SmoothAlmostComplexStructure I N)
+    {n : ℕ∞} (f : C^n⟮IX, X; I, N⟯) :
+    letI := VectorBundle.restrictScalars ℝ ℂ G (J.pullbackComplexStructure f).Fiber
+    ContMDiffVectorBundle n G (J.pullbackComplexStructure f).Fiber IX :=
+  (J.pullbackComplexStructure f).contMDiffVectorBundle_fiber G
+    fun x ↦ J.contMDiffAt_pullbackComplexStructure (f.contMDiff x)
+
 /-- A section of `f^*(TN, J)` differentiable at `x` in its complex charts is differentiable at `x`
 as a section of `f *ᵖ TN`, when `f` is `C¹` at `x`: the pulled-back structure is then a
 differentiable section of the endomorphism bundle of `f *ᵖ TN`
-(`Bundle.Pullback.contMDiffAt_hom_section_iff`). -/
+(`TauCeti.SmoothAlmostComplexStructure.contMDiffAt_pullbackComplexStructure`). -/
 theorem mdifferentiableAt_pullbackComplexStructure_section_fiberEquiv
     (J : SmoothAlmostComplexStructure I N) {f : K} {x : X} (hf : ContMDiffAt IX I 1 f x)
     {ξ : Π x : X, (J.pullbackComplexStructure f).Fiber x}
@@ -121,13 +163,8 @@ theorem mdifferentiableAt_pullbackComplexStructure_section_fiberEquiv
     MDifferentiableAt IX (IX.prod 𝓘(ℝ, E))
       (fun y ↦ TotalSpace.mk' E (E := (f : X → N) *ᵖ (TangentSpace I)) y
         ((J.pullbackComplexStructure f).fiberEquiv y (ξ y))) x :=
-  (J.pullbackComplexStructure f).mdifferentiableAt_section_fiberEquiv G (by
-    -- `x ↦ J (f x)` is `C¹` at `x` as a map along `f` into the endomorphism bundle of `TN`.
-    have h := (Bundle.Pullback.contMDiffAt_hom_section_iff f hf
-      (fun x ↦ J.toEndomorphism (f x))).2
-        ((J.toEndomorphism.contMDiff (f x)).of_le (by simp) |>.comp x hf)
-    convert h.mdifferentiableAt (by simp) using 3 with y
-    rw [pullbackComplexStructure_apply]) hξ
+  (J.pullbackComplexStructure f).mdifferentiableAt_section_fiberEquiv G
+    ((J.contMDiffAt_pullbackComplexStructure (n := 1) hf).mdifferentiableAt one_ne_zero) hξ
 
 end SmoothAlmostComplexStructure
 
@@ -236,5 +273,32 @@ theorem isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator
       rw [map_smul, map_smul, hT]
       module
     exact key _ ((Jf).apply_apply x) _ _ _
+
+/-- `f^*(TN, J)` as a real vector bundle, by restriction of scalars. -/
+local instance : VectorBundle ℝ G (Jf).Fiber := VectorBundle.restrictScalars ℝ ℂ G (Jf).Fiber
+
+variable (G) in
+/-- **The linearized operator of a pseudoholomorphic curve is smooth.** For a smooth
+pseudoholomorphic curve `f` from a Riemann surface into a boundaryless manifold with a smooth almost
+complex structure `J`, the linearized operator `D_f` sends smooth sections of the complex bundle
+`f^*(TN, J)` to smooth `f^*(TN, J)`-valued one-forms. Together with
+`TauCeti.isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator`, this is what the Fredholm
+theory of smooth real Cauchy–Riemann operators on closed surfaces asks of `D_f`. -/
+theorem contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator
+    (hf : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f) :
+    ContMDiffCovariantDerivativeOn G ∞ (linearizedCauchyRiemannOperator f J) univ where
+  contMDiff {ξ} hξ := by
+    have hJ (x : S) := J.contMDiffAt_pullbackComplexStructure (f.contMDiff x)
+    -- Read in `f *ᵖ TN`, the section `ξ` is smooth, hence so is its linearization.
+    have hL := contMDiff_normalizedManifoldCauchyRiemannLinearization f J hf
+      ((Jf).contMDiff_section_fiberEquiv G hJ
+        ((contMDiffOn_univ.1 hξ).of_le (mod_cast le_self_add)))
+    -- The identity of the fibres `f *ᵖ TN → f^*(TN, J)` is a smooth bundle map, so composing
+    -- with it reads the linearization in the complex bundle without losing smoothness.
+    have hI (x : S) : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E →L[ℝ] G)) ∞
+        (fun y ↦ TotalSpace.mk' (E →L[ℝ] G) (E := fun y ↦ V y →L[ℝ] (Jf).Fiber y) y
+          (((Jf).fiberEquiv y).symm : V y →L[ℝ] (Jf).Fiber y)) x :=
+      (contMDiffAt_hom_bundle_iff _ x).2 fun _ ↦ (Jf).contMDiff_totalSpace_fiberEquiv_symm G hJ _
+    exact fun x _ ↦ ((hI x).clm_bundle_comp (V₁ := TangentSpace 𝓘(ℝ, ℂ)) (hL x)).contMDiffWithinAt
 
 end TauCeti
