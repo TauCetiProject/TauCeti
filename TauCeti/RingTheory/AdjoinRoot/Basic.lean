@@ -271,7 +271,54 @@ theorem algHomEquiv_symm_apply_root {f : R[X]} (x : {x : S // aeval x f = 0}) :
     (algHomEquiv S f).symm x (root f) = x :=
   congrArg Subtype.val ((algHomEquiv S f).apply_symm_apply x)
 
+/-- Evaluating `(algHomEquiv S f).symm x` at `mk f q` gives `aeval x.val q`. -/
+@[simp]
+theorem algHomEquiv_symm_apply_mk {f : R[X]} (x : {x : S // aeval x f = 0}) (q : R[X]) :
+    (algHomEquiv S f).symm x (mk f q) = aeval x.val q := by
+  rw [algHom_mk, algHomEquiv_symm_apply_root]
+
 end AlgHomEquiv
+
+/-- A Bézout relation `a * f + w * v = 1` makes `mk f w` and `mk f v` inverses in
+`AdjoinRoot f`. -/
+theorem mk_mul_mk_eq_one_of_add_mul_eq_one {f a w v : R[X]} (hw : a * f + w * v = 1) :
+    mk f w * mk f v = 1 := by
+  simpa using congrArg (mk f) hw
+
+/-- Lift a ring endomorphism `σ : R →+* R` and a polynomial `r : R[X]` with
+`f ∣ (f.map σ).comp r` to the ring endomorphism of `AdjoinRoot f` acting by `σ` on `R` and sending
+`root f` to `mk f r`. -/
+noncomputable def liftMap {σ : R →+* R} {f r : R[X]} (hf : f ∣ (f.map σ).comp r) :
+    AdjoinRoot f →+* AdjoinRoot f :=
+  lift ((of f).comp σ) (mk f r) <| by
+    rw [← Polynomial.eval₂_map]
+    exact (aeval_mk f (f.map σ) r).trans (mk_eq_zero.mpr hf)
+
+/-- `liftMap` acts on scalars via `σ`. -/
+@[simp]
+theorem liftMap_of {σ : R →+* R} {f r : R[X]} (hf : f ∣ (f.map σ).comp r) (x : R) :
+    liftMap hf (of f x) = of f (σ x) := by
+  simp [liftMap]
+
+/-- `liftMap` sends `root f` to `mk f r`. -/
+@[simp]
+theorem liftMap_root {σ : R →+* R} {f r : R[X]} (hf : f ∣ (f.map σ).comp r) :
+    liftMap hf (root f) = mk f r := by
+  simp [liftMap]
+
+/-- `liftMap` intertwines `of f` with `σ`. -/
+theorem liftMap_comp_of {σ : R →+* R} {f r : R[X]} (hf : f ∣ (f.map σ).comp r) :
+    (liftMap hf).comp (of f) = (of f).comp σ :=
+  RingHom.ext fun x ↦ by simp
+
+/-- Action of `liftMap` on `mk f q`. -/
+@[simp]
+theorem liftMap_mk {σ : R →+* R} {f r : R[X]} (hf : f ∣ (f.map σ).comp r) (q : R[X]) :
+    liftMap hf (mk f q) = mk f ((q.map σ).comp r) := by
+  have h : (liftMap hf).comp (mk f) =
+      (mk f).comp ((Polynomial.eval₂RingHom Polynomial.C r).comp (Polynomial.mapRingHom σ)) :=
+    Polynomial.ringHom_ext (fun x ↦ by simp [mk_C]) (by simp [mk_X])
+  exact RingHom.congr_fun h q
 
 /-- The class of `X` in `R[X]/(X ^ n - 1)` is an `n`th root of unity. -/
 @[simp]
@@ -781,20 +828,5 @@ theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_adjoinRoot_C_mul_X_sub
   rw [hf, map_mul, AdjoinRoot.mk_self, zero_mul]
 
 end IsWeaklyRegular
-
-/-- A Bézout relation `a * Q + w * (1 + m • X) = 1` makes `AdjoinRoot.mk Q w` a left inverse of
-`1 + AdjoinRoot.of Q m * AdjoinRoot.root Q` in `AdjoinRoot Q`. -/
-theorem AdjoinRoot.mk_mul_one_add_of_mul_root_eq_one_of_add_mul_eq_one {O : Type*}
-    [CommRing O] {m : O} {Q a w : O[X]} (hw : a * Q + w * (1 + m • X) = 1) :
-    AdjoinRoot.mk Q w * (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q) = 1 := by
-  simpa [smul_eq_C_mul] using congrArg (AdjoinRoot.mk Q) hw
-
-/-- Evaluating `(AdjoinRoot.algHomEquiv A f).symm a` at `AdjoinRoot.mk f q` gives
-`Polynomial.aeval a.1 q`. -/
-@[simp]
-theorem AdjoinRoot.algHomEquiv_symm_apply_mk {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
-    {f : R[X]} (a : {x : A // Polynomial.aeval x f = 0}) (q : R[X]) :
-    (AdjoinRoot.algHomEquiv A f).symm a (AdjoinRoot.mk f q) = Polynomial.aeval a.val q := by
-  rw [AdjoinRoot.algHom_mk, AdjoinRoot.algHomEquiv_symm_apply_root]
 
 end
