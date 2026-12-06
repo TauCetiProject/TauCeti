@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Orthogonality
 public import TauCeti.Analysis.Polynomial.RootMeasure
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Measure
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Moments
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Moments.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Roots
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Moments.WeakConvergence
