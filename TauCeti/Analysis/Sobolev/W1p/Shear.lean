@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 public import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.InnerProductSpace.ProdL2
-import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
 
