@@ -37,7 +37,12 @@ finite place of the extension.
   transferred to absolute values through `WithAbs`. Consequently an absolute value on a field lying
   over another is nonarchimedean if and only if the base absolute value is
   (`AbsoluteValue.isNonarchimedean_of_liesOver`, `AbsoluteValue.isNonarchimedean_under_of_liesOver`,
-  `AbsoluteValue.isNonarchimedean_iff_of_liesOver`).
+  `AbsoluteValue.isNonarchimedean_iff_of_liesOver`). Being bounded by `1` on the natural numbers is
+  the same as being bounded there (`AbsoluteValue.isNonarchimedean_iff_bddAbove_range_natCast`), it
+  is preserved by equivalence (`AbsoluteValue.IsEquiv.isNonarchimedean_iff`), and it holds for every
+  absolute value on a field of positive characteristic (`AbsoluteValue.isNonarchimedean_of_charP`),
+  so a field with an archimedean absolute value has characteristic zero
+  (`AbsoluteValue.charZero_of_not_isNonarchimedean`).
 * `IsNonarchimedean.isUltrametricDist_withAbs`: equipping a ring with a nonarchimedean real
   absolute value through `WithAbs` produces an ultrametric distance.
 * `IsNonarchimedean.apply_le_one_of_isIntegral`: a nonarchimedean absolute value on an
@@ -148,6 +153,37 @@ theorem isNonarchimedean_of_liesOver {K : Type*} [CommSemiring K] [Algebra K F] 
     have : Nontrivial K := (algebraMap K F).domain_nontrivial
     rw [← map_natCast (algebraMap K F), LiesOver.apply_algebraMap u]
     exact hu.apply_natCast_le_one (by simp) (map_one _)
+
+/-- An absolute value on a field is nonarchimedean if and only if it is bounded on the natural
+numbers. A value `v n > 1` would make `v (n ^ k) = v n ^ k` unbounded. -/
+theorem isNonarchimedean_iff_bddAbove_range_natCast :
+    IsNonarchimedean v ↔ BddAbove (Set.range fun n : ℕ ↦ v n) := by
+  refine ⟨fun hv ↦ ⟨1, Set.forall_mem_range.2 fun n ↦ ?_⟩, fun ⟨B, hB⟩ ↦ ?_⟩
+  · exact isNonarchimedean_iff_forall_natCast_le_one.1 hv n
+  refine isNonarchimedean_of_forall_natCast_le_one fun n ↦ not_lt.1 fun hn ↦ ?_
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt B hn
+  exact hk.not_ge <| by simpa using hB (Set.mem_range_self (n ^ k))
+
+/-- Equivalent absolute values on a field are both nonarchimedean or both archimedean. -/
+theorem IsEquiv.isNonarchimedean_iff {w : AbsoluteValue F ℝ} (h : v.IsEquiv w) :
+    IsNonarchimedean v ↔ IsNonarchimedean w := by
+  simp only [isNonarchimedean_iff_forall_natCast_le_one, h.le_one_iff]
+
+/-- Every absolute value on a field of positive characteristic is nonarchimedean: its values on
+the natural numbers are among the finitely many values `v 0, …, v (p - 1)`. -/
+theorem isNonarchimedean_of_charP (p : ℕ) [CharP F p] [NeZero p] (v : AbsoluteValue F ℝ) :
+    IsNonarchimedean v := by
+  refine isNonarchimedean_iff_bddAbove_range_natCast.2 <|
+    ((Set.finite_range fun m : Fin p ↦ v (m : ℕ)).bddAbove).mono ?_
+  rintro _ ⟨n, rfl⟩
+  exact ⟨⟨n % p, Nat.mod_lt n (NeZero.pos p)⟩, by simp [← CharP.cast_eq_mod]⟩
+
+/-- A field carrying an archimedean absolute value has characteristic zero. -/
+theorem charZero_of_not_isNonarchimedean (hv : ¬ IsNonarchimedean v) : CharZero F := by
+  obtain h | ⟨p, hp, _⟩ := CharP.exists' F
+  · exact h
+  · have : NeZero p := ⟨hp.out.ne_zero⟩
+    exact absurd (isNonarchimedean_of_charP p v) hv
 
 end Field
 
