@@ -26,7 +26,7 @@ pseudoholomorphic on `Y` (`TauCeti.isPseudoholomorphicAt_extChartAt_symm_comp`).
 
 When `Z` is closed, the disc restricted to `𝔻` is a continuous disc `σ : 𝔻 → Y` with compact
 preimage `σ⁻¹(Z)`, nonconstant, pseudoholomorphic and meeting `Z` at `σ 0 = y`
-(`TauCeti.exists_isCompact_preimage_and_isPseudoholomorphicOn_of_mem`): exactly the kind of disc
+(`TauCeti.exists_isCompact_preimage_and_isPseudoholomorphicOn`): exactly the kind of disc
 on which a positive cohomology assignment (`TauCeti.PositiveCohomologyAssignment`) to `Z` must
 be positive. So a positive cohomology assignment to a closed set `Z` of locally finite area has a
 disc of positive charge through every point of `Z`
@@ -40,7 +40,7 @@ support.
 
 * `TauCeti.exists_isPseudoholomorphicOn_and_norm_le_of_mem`: a nonconstant `J`-holomorphic disc
   through `y` whose preimage of `Z` lies in a closed disc of radius less than `1`.
-* `TauCeti.exists_isCompact_preimage_and_isPseudoholomorphicOn_of_mem`: for closed `Z`, a
+* `TauCeti.exists_isCompact_preimage_and_isPseudoholomorphicOn`: for closed `Z`, a
   nonconstant pseudoholomorphic disc `σ : 𝔻 → Y` through `y` with compact preimage of `Z`.
 * `TauCeti.PositiveCohomologyAssignment.exists_charge_pos_of_mem`: a disc of positive charge
   through every point of the support.
@@ -120,7 +120,7 @@ continuous disc `σ : 𝔻 → Y` with `σ 0 = y` has compact preimage `σ⁻¹(
 is the restriction of a map `u : ℂ → Y` pseudoholomorphic on the unit disc for multiplication by
 `i`. These are the discs on which a positive cohomology assignment to `Z` is positive when
 `y ∈ Z`. -/
-theorem exists_isCompact_preimage_and_isPseudoholomorphicOn_of_mem (hE : 4 ≤ finrank ℝ E)
+theorem exists_isCompact_preimage_and_isPseudoholomorphicOn (hE : 4 ≤ finrank ℝ E)
     (J : SmoothAlmostComplexStructure I Y) (hZc : IsClosed Z) {y : Y} {U : Set Y} (hU : U ∈ 𝓝 y)
     (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
     ∃ σ : C(𝔻, Y), IsCompact (σ ⁻¹' Z) ∧ σ 0 = y ∧ (∃ z w, σ z ≠ σ w) ∧
@@ -152,7 +152,7 @@ theorem exists_charge_pos_of_mem (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z) {
     {U : Set Y} (hU : U ∈ 𝓝 y) (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
     ∃ (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)), σ 0 = y ∧ 0 < A.charge σ h := by
   obtain ⟨σ, hσ, hσ0, hnc, u, hu, hhol⟩ :=
-    exists_isCompact_preimage_and_isPseudoholomorphicOn_of_mem hE J hZc hU hZ
+    exists_isCompact_preimage_and_isPseudoholomorphicOn hE J hZc hU hZ
   exact ⟨σ, hσ, hσ0, A.charge_pos σ hσ u hu hhol hnc ⟨0, hσ0 ▸ hy⟩⟩
 
 /-- **The charges vanish exactly on the empty set.** The charges of a positive cohomology

@@ -43,7 +43,10 @@ convention of McDuff–Salamon; the operator `du + J ∘ du ∘ j` used by Wendl
   (`TauCeti.IsPseudoholomorphicAt.cauchyRiemannOperator_writtenInExtChartAt_eq_zero`). For a map
   pseudoholomorphic near `x`, it solves it near the chart centre, with the source structure read
   in the chart at each point
-  (`TauCeti.eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero`).
+  (`TauCeti.eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero`). Conversely, when the
+  target has no boundary, a coordinate solution `v : ℂ → E'` of `∂ₛv + J_y(v) ∂ₜv = 0` in the
+  chart at `y` gives a pseudoholomorphic map `(extChartAt I' y).symm ∘ v`
+  (`TauCeti.isPseudoholomorphicAt_extChartAt_symm_comp`).
 * **Naturality.** Precomposing with a map pseudoholomorphic for the source structures, such as a
   biholomorphism of Riemann surfaces or a holomorphic chart, precomposes the section with its
   derivative (`TauCeti.cauchyRiemannSection_comp_of_isPseudoholomorphicAt_right`), and
@@ -259,21 +262,13 @@ theorem IsPseudoholomorphicAt.cauchyRiemannOperator_writtenInExtChartAt_eq_zero_
   have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I x).symm z :=
     (mdifferentiableWithinAt_extChartAt_symm hz).mdifferentiableAt
       (by simp [I.range_eq_univ])
-  -- The inverse chart carries the source structure read in the chart to `j`.
-  have hj (v : E) : mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm z (j.inChart x z v) =
-      j ((extChartAt I x).symm z) (mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm z v) := by
-    have hinv := congr($(mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt hz)
-      (j ((extChartAt I x).symm z)
-        (mfderivWithin 𝓘(ℝ, E) I (extChartAt I x).symm (Set.range I) z v)))
-    rw [I.range_eq_univ, mfderivWithin_univ] at hinv
-    rw [j.inChart_apply_eq_mfderiv x hz, I.range_eq_univ, mfderivWithin_univ]
-    exact hinv
   ext v
   rw [cauchyRiemannOperator_apply, zero_apply, sub_eq_zero]
   refine J.fderiv_extChartAt_comp_apply_eq_inChart (u x) (u := u ∘ (extChartAt I x).symm)
     (hu.mdifferentiableAt.continuousAt.comp (continuousAt_extChartAt_symm'' hz)) hw ?_
   rw [mfderiv_comp z hu.mdifferentiableAt hsymm]
-  exact (congrArg (mfderiv I I' u _) (hj v)).trans (hu.mfderiv_apply_commute _)
+  exact (congrArg (mfderiv I I' u _) (j.mfderiv_extChartAt_symm_inChart_apply x hz v)).trans
+    (hu.mfderiv_apply_commute _)
 
 /-- If `u` is pseudoholomorphic near `x`, its coordinate expression in the charts at `x` and at
 `u x` solves the Cauchy–Riemann equation near the chart centre, for the source structure read in
@@ -305,14 +300,6 @@ theorem isPseudoholomorphicAt_extChartAt_symm_comp [I'.Boundaryless]
   set φ := extChartAt I' y
   have hsymm : MDifferentiableAt 𝓘(ℝ, E') I' φ.symm (v z) :=
     (mdifferentiableWithinAt_extChartAt_symm hz).mdifferentiableAt (by simp [I'.range_eq_univ])
-  -- The inverse chart carries the structure read in the chart to `J`.
-  have hJ (w : E') : mfderiv 𝓘(ℝ, E') I' φ.symm (v z) (J.inChart y (v z) w) =
-      J (φ.symm (v z)) (mfderiv 𝓘(ℝ, E') I' φ.symm (v z) w) := by
-    have hinv := congr($(mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt hz)
-      (J (φ.symm (v z)) (mfderivWithin 𝓘(ℝ, E') I' φ.symm (Set.range I') (v z) w)))
-    rw [I'.range_eq_univ, mfderivWithin_univ] at hinv
-    rw [J.inChart_apply_eq_mfderiv y hz, I'.range_eq_univ, mfderivWithin_univ]
-    exact hinv
   -- In the chart, the derivative of `v` intertwines multiplication by `i` with `J_y`.
   have hlin := ((fderiv ℝ v z : ℂ →ₗ[ℝ] E').forall_apply_I_mul_eq_iff
     (A := (J.inChart y (v z) : E' →ₗ[ℝ] E')) (J.inChart_inChart y hz)).2 hCR
@@ -322,7 +309,8 @@ theorem isPseudoholomorphicAt_extChartAt_symm_comp [I'.Boundaryless]
     rw [AlmostComplexStructure.constSmooth_apply, AlmostComplexStructure.ofComplexModule_apply,
       smul_eq_mul]
   exact (congrArg (mfderiv 𝓘(ℝ, E') I' φ.symm (v z) ∘L fderiv ℝ v z) hstd).trans
-    ((congrArg (mfderiv 𝓘(ℝ, E') I' φ.symm (v z)) (hlin w)).trans (hJ _))
+    ((congrArg (mfderiv 𝓘(ℝ, E') I' φ.symm (v z)) (hlin w)).trans
+      (J.mfderiv_extChartAt_symm_inChart_apply y hz _))
 
 end Chart
 

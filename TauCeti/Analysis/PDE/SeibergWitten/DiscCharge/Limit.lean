@@ -72,7 +72,7 @@ limit zero charges are positive on nonconstant pseudoholomorphic discs meeting `
 of `TauCeti.PositiveCohomologyAssignment.ofIsZeroChargeLimit`, then no such disc with compact
 preimage of `Z` meets `Z`. In a chart of dimension at least `4` such a disc passes through every
 point of a closed set `Z` of locally finite two-dimensional Hausdorff measure
-(`TauCeti.exists_isCompact_preimage_and_isPseudoholomorphicOn_of_mem`), so `Z` is then empty
+(`TauCeti.exists_isCompact_preimage_and_isPseudoholomorphicOn`), so `Z` is then empty
 (`TauCeti.SeibergWitten.eq_empty_of_tendsto_setIntegral_norm`).
 
 ## Main results
@@ -298,7 +298,7 @@ theorem eq_empty_of_tendsto_setIntegral_norm [FiniteDimensional ℝ E] [Measurab
     rw [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, image_id, inter_comm]
     exact ne_top_of_le_ne_top hUZ.ne (Measure.le_restrict_apply _ _)
   obtain ⟨σ, hσ, hσ0, hnc, u, hu, hhol⟩ :=
-    exists_isCompact_preimage_and_isPseudoholomorphicOn_of_mem hE J hZc hU hZU
+    exists_isCompact_preimage_and_isPseudoholomorphicOn hE J hZc hU hZU
   have h := hpos σ hσ u hu hhol hnc ⟨0, hσ0 ▸ hy⟩
   rw [limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm (μ := μ) hα hb hχ hχ₀ hvac hmass σ] at h
   exact lt_irrefl _ h
