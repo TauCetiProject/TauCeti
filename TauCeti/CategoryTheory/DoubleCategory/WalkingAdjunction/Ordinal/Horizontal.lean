@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Whiskering
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Faithful
+public import Mathlib.CategoryTheory.Functor.Currying
 
 /-!
 # Horizontal composition of positive walking-adjunction cells
@@ -174,5 +175,16 @@ theorem plusOrdinal_map_whiskerRight_comp_whiskerLeft {p q r s : plus ⟶ plus}
   rw [Functor.map_comp, plusOrdinal_map_whiskerRight, plusOrdinal_map_whiskerLeft,
     MonoidalCategory.tensorHom_def']
   simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+
+/-- Positive ordinal interpretation identifies the full horizontal-composition
+functor with ordinal sum, with the two factors reversed. Empty paths are included. -/
+theorem uncurry_precomposing_comp_plusOrdinal :
+    Functor.uncurry.obj (precomposing plus plus plus) ⋙ plusOrdinal =
+      (plusOrdinal.prod plusOrdinal) ⋙
+        CategoryTheory.Prod.swap AugmentedSimplexCategory AugmentedSimplexCategory ⋙
+          MonoidalCategory.tensor AugmentedSimplexCategory := by
+  refine CategoryTheory.Functor.ext (fun p ↦ plusOrdinal_obj_comp p.1 p.2) ?_
+  intro p q α
+  exact plusOrdinal_map_whiskerRight_comp_whiskerLeft α.1 α.2
 
 end TauCeti.WalkingAdjunction
