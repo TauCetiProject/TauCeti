@@ -10,6 +10,8 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
 
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+
 /-!
 # The cotangent bundle of a normed space
 
@@ -200,13 +202,10 @@ variable (𝕜) in
 theorem mfderiv_lineDiffeomorph_symm_apply (w v : 𝕜 × 𝕜) :
     mfderiv 𝓘(𝕜, 𝕜 × 𝕜) (𝓘(𝕜).prod 𝓘(𝕜, 𝕜 →L[𝕜] 𝕜)) (lineDiffeomorph 𝕜).symm w v =
       ((v.1, ContinuousLinearMap.toSpanSingleton 𝕜 v.2) : 𝕜 × (𝕜 →L[𝕜] 𝕜)) := by
-  have h := (mfderiv_lineDiffeomorph_apply 𝕜 _ (mfderiv 𝓘(𝕜, 𝕜 × 𝕜)
-    (𝓘(𝕜).prod 𝓘(𝕜, 𝕜 →L[𝕜] 𝕜)) (lineDiffeomorph 𝕜).symm w v)).symm.trans
-      (mfderiv_comp_apply w ((lineDiffeomorph 𝕜).mdifferentiable (by simp) _)
-        ((lineDiffeomorph 𝕜).symm.mdifferentiable (by simp) w) v).symm
-  have hc : lineDiffeomorph 𝕜 ∘ (lineDiffeomorph 𝕜).symm = id :=
-    funext (lineDiffeomorph 𝕜).apply_symm_apply
-  rw [hc, mfderiv_id] at h
+  obtain ⟨z, rfl⟩ := (lineDiffeomorph 𝕜).surjective w
+  have h := (mfderiv_lineDiffeomorph_apply 𝕜 z (mfderiv 𝓘(𝕜, 𝕜 × 𝕜)
+    (𝓘(𝕜).prod 𝓘(𝕜, 𝕜 →L[𝕜] 𝕜)) (lineDiffeomorph 𝕜).symm (lineDiffeomorph 𝕜 z) v)).symm.trans
+      ((lineDiffeomorph 𝕜).mfderiv_apply_mfderiv_symm_apply (by simp) z v)
   -- `h` says that the image `(δq, δp)` of `v` satisfies `(δq, δp 1) = v`.
   obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
   exact Prod.ext h₁ (ContinuousLinearMap.ext_ring (by simpa using h₂))

@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
 public import TauCeti.Geometry.Manifold.Instances.PUnit
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Examples: excess and transverse composition through `T*ℝ`
@@ -219,18 +220,13 @@ theorem isSmoothEmbedding_zeroSectionIn :
       isSmoothEmbedding_zeroSectionOut.isImmersion,
     (isEmbedding_prodMkRight _).comp isSmoothEmbedding_zeroSectionLine.isEmbedding⟩
 
-/-- The covectors `ℝ* = ℝ →L[ℝ] ℝ` on the line form a line. -/
-private theorem finrank_dual_line : finrank ℝ (ℝ →L[ℝ] ℝ) = 1 := by
-  rw [← (ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).toLinearEquiv.finrank_eq]
-  simp
-
 /-- **The zero section is a correspondence from the point to `T*ℝ`.** -/
 theorem isLagrangianEmbedding_zeroSectionIn :
     (isNondegenerate_zero_punit.twistedProd
       isNondegenerate_symplecticForm_line).IsLagrangianEmbedding 𝓘(ℝ) zeroSectionIn :=
   SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_of_finrank_eq_one
     isSmoothEmbedding_zeroSectionIn (by simp)
-    (by simp [finrank_dual_line, finrank_zero_of_subsingleton (M := PUnit.{1})])
+    (by simp [ContinuousLinearMap.dual_finrank_eq, finrank_zero_of_subsingleton (M := PUnit.{1})])
 
 /-- **The zero section is a correspondence from `T*ℝ` to the point.** -/
 theorem isLagrangianEmbedding_zeroSectionOut :
@@ -238,7 +234,7 @@ theorem isLagrangianEmbedding_zeroSectionOut :
       isNondegenerate_zero_punit).IsLagrangianEmbedding 𝓘(ℝ) zeroSectionOut :=
   SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_of_finrank_eq_one
     isSmoothEmbedding_zeroSectionOut (by simp)
-    (by simp [finrank_dual_line, finrank_zero_of_subsingleton (M := PUnit.{1})])
+    (by simp [ContinuousLinearMap.dual_finrank_eq, finrank_zero_of_subsingleton (M := PUnit.{1})])
 
 /-- **The cotangent fibre is a correspondence from `T*ℝ` to the point.** -/
 theorem isLagrangianEmbedding_fiberOut :
@@ -246,7 +242,7 @@ theorem isLagrangianEmbedding_fiberOut :
       isNondegenerate_zero_punit).IsLagrangianEmbedding 𝓘(ℝ) fiberOut :=
   SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_of_finrank_eq_one
     isSmoothEmbedding_fiberOut (by simp)
-    (by simp [finrank_dual_line, finrank_zero_of_subsingleton (M := PUnit.{1})])
+    (by simp [ContinuousLinearMap.dual_finrank_eq, finrank_zero_of_subsingleton (M := PUnit.{1})])
 
 /-! ### Excess: the zero section composed with itself -/
 
