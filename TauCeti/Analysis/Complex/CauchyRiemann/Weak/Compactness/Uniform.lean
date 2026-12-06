@@ -248,33 +248,6 @@ private theorem exists_eLpNormWkp_add_two_le {p : ℝ≥0} (hp : 2 < p) {m : ℕ
   gcongr
   exact eLpNorm_le_eLpNormWkp.trans ((eLpNormWkp_mono_set hW₁le).trans (hR n))
 
-/-- On a set `W` of finite measure, one constant bounds the `Lᵖ(W)` norms of all maps whose norm
-is at most `r` almost everywhere on `W`: `volume W ^ (1 / p) * r` will do. -/
-theorem exists_eLpNorm_le_of_ae_norm_le {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
-    {W : Set ℂ} (hW : volume W ≠ ∞) (r : ℝ) :
-    ∃ c : ℝ≥0, ∀ f : ℂ → E, AEStronglyMeasurable f (volume.restrict W) →
-      (∀ᵐ z ∂volume.restrict W, ‖f z‖ ≤ r) → eLpNorm f p (volume.restrict W) ≤ c := by
-  have hA : volume W ^ p.toReal⁻¹ * ENNReal.ofReal r ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) hW) ENNReal.ofReal_ne_top
-  refine ⟨(volume W ^ p.toReal⁻¹ * ENNReal.ofReal r).toNNReal, fun f hf hfr => ?_⟩
-  rw [ENNReal.coe_toNNReal hA]
-  simpa [Measure.restrict_apply_univ] using eLpNorm_le_of_ae_bound (p := p) hf hfr
-
-omit [FiniteDimensional ℝ V] in
-/-- On an open set `W` of finite measure, a bound in `Lᵖ(W)` for weak derivatives of the `u n`
-gives one in `Lᵠ(W)` for every `q ≤ p`. -/
-theorem exists_forall_hasWeakFDerivOn_eLpNorm_le_of_le {p q : ℝ≥0∞} (hqp : q ≤ p) {W : Opens ℂ}
-    (hW : volume (W : Set ℂ) ≠ ∞) {u : ℕ → ℂ → V} {c : ℝ≥0}
-    (hc : ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧ eLpNorm D p (volume.restrict W) ≤ c) :
-    ∃ c' : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧
-      eLpNorm D q (volume.restrict W) ≤ c' := by
-  have : IsFiniteMeasure (volume.restrict (W : Set ℂ)) := isFiniteMeasure_restrict.2 hW
-  obtain ⟨c', hc'⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le
-    (μ := volume.restrict (W : Set ℂ)) (E := ℂ →L[ℝ] V) hqp
-  refine ⟨c' * c, fun n => ?_⟩
-  obtain ⟨D, hD, hDc⟩ := hc n
-  exact ⟨D, hD, (hc' D).trans (by push_cast; gcongr)⟩
-
 omit [FiniteDimensional ℝ V] in
 /-- The base of the uniform estimates: images of compact sets in one compact set and bounds for
 the weak derivatives in `Lᵖ` give bounds in `W^{1,p}(U)` for `U` with compact closure in `Ω`. -/
@@ -289,7 +262,7 @@ private theorem exists_eLpNormWkp_one_le {p : ℝ≥0∞} {u : ℕ → ℂ → V
   obtain ⟨K', hK', hK'u⟩ := hK _ hWΩ hWc
   obtain ⟨r, hr⟩ := hK'.isBounded.exists_norm_le
   obtain ⟨c, hc⟩ := hd W hWc hWΩ
-  obtain ⟨c₀, hc₀⟩ := exists_eLpNorm_le_of_ae_norm_le (E := V) (p := p)
+  obtain ⟨c₀, hc₀⟩ := exists_eLpNorm_le_of_ae_norm_le (μ := volume) (F := V) (p := p)
     ((measure_mono subset_closure).trans_lt hWc.measure_lt_top).ne r
   refine ⟨c₀ + c, fun n => ?_⟩
   obtain ⟨D, hD, hDc⟩ := hc n
@@ -580,7 +553,7 @@ theorem exists_forall_hasWeakFDerivOn_eLpNorm_le_of_norm_fderiv_le [CompleteSpac
     ∃ c : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧
       eLpNorm D p (volume.restrict W) ≤ c := by
   obtain ⟨C, hC⟩ := hC _ hWΩ hWc
-  obtain ⟨c, hc⟩ := exists_eLpNorm_le_of_ae_norm_le (E := ℂ →L[ℝ] V) (p := p)
+  obtain ⟨c, hc⟩ := exists_eLpNorm_le_of_ae_norm_le (μ := volume) (F := ℂ →L[ℝ] V) (p := p)
     ((measure_mono subset_closure).trans_lt hWc.measure_lt_top).ne C
   have huW (n : ℕ) : ContDiffOn ℝ 1 (u n) W := (hu n).mono (subset_closure.trans hWΩ)
   exact ⟨c, fun n => ⟨fderiv ℝ (u n), (huW n).hasWeakFDerivOn_fderiv, hc _

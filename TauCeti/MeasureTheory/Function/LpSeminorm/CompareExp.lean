@@ -43,6 +43,8 @@ function to a set of finite measure on which it is bounded
   `‖f‖ ^ r` and `‖g‖ ^ r` is a bound between seminorms of `f` and `g` at `r` times the exponents.
 * `MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le`: on a finite measure space,
   `‖f‖_p ≤ c ‖f‖_q` for `p ≤ q`, with `c` independent of `f`.
+* `MeasureTheory.exists_eLpNorm_le_of_ae_norm_le`: on a set of finite measure, one constant
+  bounds the `Lᵖ` seminorms of all functions with a common almost-everywhere norm bound.
 * `TauCeti.memLp_fun_prod_of_memLp_mul_card`: a product over a nonempty finset `s` of functions
   in `L^(p * s.card)` lies in `Lᵖ`.
 * `TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm`: convergence to zero in `Lᵖ`
@@ -364,6 +366,18 @@ theorem exists_eLpNorm_le_mul_eLpNorm_of_le [IsFiniteMeasure μ] (hpq : p ≤ q)
   rw [ENNReal.coe_toNNReal (ENNReal.rpow_ne_top_of_ne_zero (NeZero.ne _)
     (measure_ne_top μ _)), mul_comm]
   exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hpq (pos_iff_ne_zero.2 hp0)
+
+/-- On a set `s` of finite measure, one constant bounds the `Lᵖ(s)` seminorms of all functions
+whose norm is at most `r` almost everywhere on `s`: `μ s ^ (1 / p) * r` will do. -/
+theorem exists_eLpNorm_le_of_ae_norm_le {F : Type*} [NormedAddCommGroup F] {s : Set α}
+    (hs : μ s ≠ ∞) (r : ℝ) :
+    ∃ c : NNReal, ∀ f : α → F, AEStronglyMeasurable f (μ.restrict s) →
+      (∀ᵐ x ∂μ.restrict s, ‖f x‖ ≤ r) → eLpNorm f p (μ.restrict s) ≤ c := by
+  have hA : μ s ^ p.toReal⁻¹ * ENNReal.ofReal r ≠ ∞ :=
+    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) hs) ENNReal.ofReal_ne_top
+  refine ⟨(μ s ^ p.toReal⁻¹ * ENNReal.ofReal r).toNNReal, fun f hf hfr => ?_⟩
+  rw [ENNReal.coe_toNNReal hA]
+  simpa [Measure.restrict_apply_univ] using eLpNorm_le_of_ae_bound (p := p) hf hfr
 
 /-- A function bounded almost everywhere and vanishing off a set of finite measure lies in every
 `Lᵖ`. -/

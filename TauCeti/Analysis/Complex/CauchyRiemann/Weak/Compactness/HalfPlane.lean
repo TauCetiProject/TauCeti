@@ -123,7 +123,7 @@ private theorem exists_eLpNormWkp_one_le_halfPlane {p : ℝ≥0∞} {Ω : Opens 
   obtain ⟨K', hK', hK'u⟩ := hK (closure (W : Set ℂ) ∩ {z | 0 ≤ z.im})
     (inter_subset_inter_left _ hWΩ) (hWc.inter_right (Complex.isClosed_setOfPred_le_im 0))
   obtain ⟨r, hr⟩ := hK'.isBounded.exists_norm_le
-  obtain ⟨c₀, hc₀⟩ := exists_eLpNorm_le_of_ae_norm_le (E := V) (p := p) hSfin r
+  obtain ⟨c₀, hc₀⟩ := exists_eLpNorm_le_of_ae_norm_le (F := V) (p := p) hSfin r
   obtain ⟨c, hc⟩ := hd W hWc hWΩ
   refine ⟨c₀ + c, fun n => ?_⟩
   obtain ⟨D, hD, hDc⟩ := hc n
