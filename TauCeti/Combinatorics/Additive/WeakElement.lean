@@ -27,14 +27,14 @@ for instance the plane `ℂ`, and let `d` be the dimension of the span of its ge
 `Q`: `D(Q') ≤ l D(Q)` for a small `l`.
 
 This file proves Tao and Vu's Lemma 9.1: the weak elements have small metric entropy. In a space
-of finite dimension `d` they have a `24`-net of at most
-`1 + 2 · 4 ^ (d + 1) · 21 ^ d · 11 ^ r · (2 · 24 ^ r · 17 ^ d · l) ^ (d + 2) · D(Q) / (2 k + 1)`
-points, provided `0 ≤ l` and `8 · 24 ^ r · 17 ^ d · l ≤ 2 k + 1`; in the plane this is their bound
-`1 + O_r(l ^ 4 k⁻¹ D(Q))`. The factor `k⁻¹` is what makes the inverse Littlewood–Offord theorem
-behind the polynomial lower bound for the least singular value of a random matrix give a net of
-size `n ^ ((-1 / 2 + ε) n) p ^ (-n)` for the unit vectors whose random walks are concentrated with
-probability at least `p`: there each coordinate outside a few exceptional ones is weak for a
-progression of bounded rank and dimension `k = n ^ (1 / 2 - ε)`.
+of finite dimension `e` (the ambient dimension, so `d ≤ e`) they have a `24`-net of at most
+`1 + 2 · 4 ^ (e + 1) · 21 ^ e · 11 ^ r · (2 · 24 ^ r · 17 ^ e · l) ^ (e + 2) · D(Q) / (2 k + 1)`
+points, provided `0 ≤ l` and `8 · 24 ^ r · 17 ^ e · l ≤ 2 k + 1`; in the plane, where `e = 2`, this
+is their bound `1 + O_r(l ^ 4 k⁻¹ D(Q))`. The factor `k⁻¹` is what makes the inverse
+Littlewood–Offord theorem behind the polynomial lower bound for the least singular value of a
+random matrix give a net of size `n ^ ((-1 / 2 + ε) n) p ^ (-n)` for the unit vectors whose random
+walks are concentrated with probability at least `p`: there each coordinate outside a few
+exceptional ones is weak for a progression of bounded rank and dimension `k = n ^ (1 / 2 - ε)`.
 
 The first step, which needs no finite dimensionality, is that a weak element has many multiples
 near `Q`: at least `(2 k + 1) / (2 · 24 ^ r · 17 ^ d · l) - 1` of the integers `j` with
@@ -52,9 +52,10 @@ many multiples near `Q` have small metric entropy, is
   `D(Q') ≤ l D(Q)`, then `2 k + 1 ≤ 2 · 24 ^ r · 17 ^ d · l · (#L + 1)`, where
   `L = {j ∈ [-2 k, 2 k] | ‖j z - q‖ ≤ 2 for some q ∈ Q}`.
 * `TauCeti.exists_finset_isCover_setOf_symmetricGAP_card_div_le`: in a space of finite
-  dimension `d`, if `0 ≤ l` and `8 · 24 ^ r · 17 ^ d · l ≤ 2 k + 1`, the weak elements have a
-  `24`-net `Y` with `#Y ≤ 1 + 2 · 4 ^ (d + 1) · 21 ^ d · 11 ^ r · a ^ (d + 2) · D(Q) / (2 k + 1)`,
-  where `a = 2 · 24 ^ r · 17 ^ d · l`.
+  dimension `e` (the ambient dimension, so `d ≤ e`), if `0 ≤ l` and
+  `8 · 24 ^ r · 17 ^ e · l ≤ 2 k + 1`, the weak elements have a `24`-net `Y` with
+  `#Y ≤ 1 + 2 · 4 ^ (e + 1) · 21 ^ e · 11 ^ r · a ^ (e + 2) · D(Q) / (2 k + 1)`, where
+  `a = 2 · 24 ^ r · 17 ^ e · l`.
 
 ## Implementation notes
 
@@ -72,12 +73,12 @@ avoid `L`. The sums `j z + y` with `j ∈ J` and `y ∈ H + S` are then pairwise
 `Q' + Q'`, whose cardinality is at most `2 ^ (r + 1) #Q'` by the doubling property. Comparing the
 two bounds with `D(Q') ≤ l D(Q)` gives `#J ≤ 2 · 24 ^ r · 17 ^ d · l`.
 
-For the metric entropy, when `l = 0` no element is weak, since every dispersion is positive, so
-the empty set is a net. When `l > 0`, the first step shows that every weak element has at least
-`m = ⌈(2 k + 1) / a⌉ - 1` multiples near `Q`, where `a = 2 · 24 ^ r · 17 ^ d · l` and
-`m ≥ 3` by the hypothesis on `l`. The second step then gives a `24`-net of at most
-`1 + 21 ^ d 11 ^ r I ^ (d + 1) D(Q) / m` points with `I = ⌊4 k / (m - 1)⌋`, and both `m` and
-`m - 1` are at least `(2 k + 1) / (2 a)`, so `I ≤ 4 a`.
+For the metric entropy, let `e ≥ d` be the dimension of the ambient space. When `l = 0` no element
+is weak, since every dispersion is positive, so the empty set is a net. When `l > 0`, the first
+step and `17 ^ d ≤ 17 ^ e` show that every weak element has at least `m = ⌈(2 k + 1) / a⌉ - 1`
+multiples near `Q`, where `a = 2 · 24 ^ r · 17 ^ e · l` and `m ≥ 3` by the hypothesis on `l`. The
+second step then gives a `24`-net of at most `1 + 21 ^ e 11 ^ r I ^ (e + 1) D(Q) / m` points with
+`I = ⌊4 k / (m - 1)⌋`, and both `m` and `m - 1` are at least `(2 k + 1) / (2 a)`, so `I ≤ 4 a`.
 
 ## References
 
@@ -282,8 +283,8 @@ theorem two_mul_add_one_le_mul_card_filter_add_one_of_symmetricGAP_card_div_le [
     _ ≤ 2 * 24 ^ Fintype.card ι * 17 ^ d * l * (#L + 1) := by gcongr
 
 /-- A weak element `z`, with `D(Q + {-k z, …, k z}) ≤ l D(Q)`, has at least `⌈(2 k + 1) / a⌉ - 1`
-multiples `j z` with `|j| ≤ 2 k` within distance `2` of `Q`, where `a = 2 · 24 ^ r · 17 ^ d · l`
-and `d` is the dimension of the ambient space. -/
+multiples `j z` with `|j| ≤ 2 k` within distance `2` of `Q`, where `a = 2 · 24 ^ r · 17 ^ e · l`
+and `e` is the dimension of the ambient space. -/
 private theorem natCeil_div_sub_one_le_card_filter [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     (v : ι → E) (N : ι → ℕ) (z : E) (k : ℕ) {l : ℝ}
     (hz : (#(symmetricGAP v N + symmetricGAP (fun _ : Unit ↦ z) fun _ ↦ k) : ℝ) /
@@ -304,12 +305,12 @@ private theorem natCeil_div_sub_one_le_card_filter [NormedSpace ℝ E] [FiniteDi
   exact h.trans (by gcongr)
 
 /-- **Weak elements of a progression have small metric entropy** (Tao–Vu, Lemma 9.1). Let `Q` be a
-symmetric progression of rank `r` in a real seminormed space of finite dimension `d`, let `k` be a
-natural number and let `0 ≤ l` with `8 · 24 ^ r · 17 ^ d · l ≤ 2 k + 1`. Call `z` *weak* if the
+symmetric progression of rank `r` in a real seminormed space of finite dimension `e`, let `k` be a
+natural number and let `0 ≤ l` with `8 · 24 ^ r · 17 ^ e · l ≤ 2 k + 1`. Call `z` *weak* if the
 dispersion `#Q' / #(Q' ∩ B(0, 1))` of `Q' = Q + {-k z, …, k z}` is at most `l` times the dispersion
 `D(Q) = #Q / #(Q ∩ B(0, 1))`, where `B(0, 1)` is the closed unit ball. The weak elements have a
-`24`-net `Y` with `#Y ≤ 1 + 2 · 4 ^ (d + 1) · 21 ^ d · 11 ^ r · a ^ (d + 2) · D(Q) / (2 k + 1)`,
-where `a = 2 · 24 ^ r · 17 ^ d · l`. In the plane, where `d = 2`, this is Tao and Vu's bound
+`24`-net `Y` with `#Y ≤ 1 + 2 · 4 ^ (e + 1) · 21 ^ e · 11 ^ r · a ^ (e + 2) · D(Q) / (2 k + 1)`,
+where `a = 2 · 24 ^ r · 17 ^ e · l`. In the plane, where `e = 2`, this is Tao and Vu's bound
 `1 + O_r(l ^ 4 k⁻¹ D(Q))`. -/
 theorem exists_finset_isCover_setOf_symmetricGAP_card_div_le [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] (v : ι → E) (N : ι → ℕ) (k : ℕ) {l : ℝ} (hl₀ : 0 ≤ l)
