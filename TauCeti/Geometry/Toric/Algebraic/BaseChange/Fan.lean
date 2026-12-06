@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.RelativeGluing
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
@@ -43,6 +44,7 @@ square chart by chart, where it is the base change of an affine semigroup scheme
 * `TauCeti.Toric.Fan.affineChartOpenCover`: the locally directed affine open cover by the charts.
 * `TauCeti.Toric.Fan.finiteFanSchemeToSpec`: the structure morphism to `Spec R`, which makes
   `X_{Φ,R}` a scheme over `Spec R` (`TauCeti.Toric.Fan.finiteFanSchemeOver`).
+* `TauCeti.Toric.Fan.isOver_affineChartι`: the chart inclusions lie over `Spec R`.
 * `TauCeti.Toric.Fan.finiteFanSchemeMap`: the coefficient change morphism `X_{Φ,S} ⟶ X_{Φ,R}`.
 * `TauCeti.Toric.Fan.isPullback_finiteFanSchemeMap`: `X_{Φ,S}` is the base change of `X_{Φ,R}`
   along `Spec S ⟶ Spec R`.
@@ -306,6 +308,11 @@ noncomputable instance finiteFanSchemeOver : (Φ.finiteFanScheme R).Over (Spec (
 @[simp]
 theorem finiteFanScheme_over : Φ.finiteFanScheme R ↘ Spec (.of R) = Φ.finiteFanSchemeToSpec R :=
   (rfl)
+
+/-- The inclusions of the affine charts of a fan into its toric scheme are morphisms over
+`Spec R`. -/
+instance isOver_affineChartι (σ : Φ.cones) : (Φ.affineChartι R σ).IsOver (Spec (.of R)) where
+  comp_over := Φ.affineChartι_finiteFanSchemeToSpec R σ
 
 /-- The structure morphism of a finite fan scheme is locally of finite type. -/
 instance locallyOfFiniteType_finiteFanSchemeToSpec :

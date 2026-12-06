@@ -89,6 +89,13 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
   Cartesian squares (`TauCeti.isPullback_specFractionRingIsoFunctionField`).
 * `TauCeti.isIso_fromSpecStalk_genericPoint_spec`: the generic point of the spectrum of a field is
   an isomorphism.
+
+## References
+
+The formulas for germs of global functions on `Spec R` and pullback along `Spec.map` follow
+`QPainleve/AlgebraicGeometry/OrderOfVanishing/Base.lean` and
+`QPainleve/AlgebraicGeometry/Scheme/FunctionField.lean`, respectively, from QPainleve
+(https://github.com/q-painleve-lean/QPainleve, Apache-2.0).
 -/
 
 public section
@@ -431,8 +438,7 @@ lemma germToFunctionField_ΓSpecIso_inv (r : R) :
     (Spec (.of R)).germToFunctionField ⊤ ((Scheme.ΓSpecIso (.of R)).inv r) =
       algebraMap R (Spec (.of R)).functionField r := by
   rw [Scheme.ΓSpecIso_inv]
-  -- Both sides are the image of `r` in the stalk of the structure sheaf at the generic point.
-  rfl
+  exact StructureSheaf.algebraMap_germ_apply ⊤ (genericPoint (Spec (.of R))) trivial r
 
 /-- For a ring homomorphism `φ : R →+* R'` of domains with `Spec φ` dominant, the pullback of
 rational functions along `Spec φ` extends `φ` to the fraction fields: it sends the image of `r`

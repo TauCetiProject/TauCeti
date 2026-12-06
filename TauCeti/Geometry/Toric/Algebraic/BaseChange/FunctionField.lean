@@ -71,19 +71,6 @@ universe u
 variable (R : Type u) [CommRing R] {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V]
   [Module ℝ V] {i : N →+ V} (Φ : Fan i)
 
-/-- The inclusions of the affine charts of a fan into its toric scheme are morphisms over
-`Spec R`. -/
-instance isOver_affineChartι (σ : Φ.cones) : (Φ.affineChartι R σ).IsOver (Spec (.of R)) where
-  comp_over := Φ.affineChartι_finiteFanSchemeToSpec R σ
-
-/-- A monomial with coefficient one on the torus is a unit. -/
-private theorem isUnit_single_denseTorusDualEquiv_symm (m : N →+ ℤ) :
-    IsUnit (AddMonoidAlgebra.single ((denseTorusDualEquiv Φ.lattice).symm m) (1 : R)) := by
-  refine IsUnit.of_mul_eq_one
-    (AddMonoidAlgebra.single ((denseTorusDualEquiv Φ.lattice).symm (-m)) (1 : R)) ?_
-  rw [AddMonoidAlgebra.single_mul_single, ← map_add, add_neg_cancel, map_zero, mul_one,
-    AddMonoidAlgebra.one_def]
-
 variable [IsDomain R] [Nonempty Φ.cones]
 
 /-- The **rational character** `χ^m` of a character `m : N →+ ℤ` on the toric scheme of a
@@ -129,9 +116,12 @@ theorem functionFieldMap_affineChartι_functionFieldCharacter (σ : Φ.cones)
   apply (Spec.map (CommRingCat.ofHom φ)).functionFieldMap.hom.injective
   rw [← CommRingCat.comp_apply, ← Scheme.Hom.functionFieldMap_comp, hcomp,
     functionFieldMap_affineChartι_bot_functionFieldCharacter, functionFieldMap_specMap_algebraMap]
-  simp only [φ, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, faceAffineChartRingMap_single,
-    denseTorusDualEquiv_symm_apply]
-  congr 2
+  simp only [φ, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, faceAffineChartRingMap_single]
+  have hm : AddSubmonoid.inclusion (dualSemigroup_anti Φ.lattice hface.le) m =
+      (denseTorusDualEquiv Φ.lattice).symm m.val := by
+    apply Subtype.ext
+    rw [AddSubmonoid.coe_inclusion, denseTorusDualEquiv_symm_apply]
+  rw [hm]
 
 /-- Distinct characters give distinct rational characters. -/
 theorem functionFieldCharacter_injective : Function.Injective (Φ.functionFieldCharacter R) := by
@@ -171,8 +161,11 @@ theorem ord_algebraMap_mul_functionFieldCharacter (h₀ : (⊥ : PointedCone ℝ
     (hx : x ∈ Set.range (Φ.affineChartι R ⟨⊥, h₀⟩)) :
     (Φ.finiteFanScheme R).ord
       (algebraMap R _ (c : R) * Φ.functionFieldCharacter R (ofAdd m)) x = 0 := by
+  have hm : IsUnit (AddMonoidAlgebra.single ((denseTorusDualEquiv Φ.lattice).symm m) (1 : R)) :=
+    (Group.isUnit (ofAdd m)).map <| (AddMonoidAlgebra.of R _).comp
+      (denseTorusDualEquiv Φ.lattice).symm.toMultiplicative.toMonoidHom
   refine Φ.ord_eq_zero_of_functionFieldMap_eq_algebraMap R h₀
-    ((c.isUnit.map (algebraMap R _)).mul (isUnit_single_denseTorusDualEquiv_symm R Φ m)) ?_ hx
+    ((c.isUnit.map (algebraMap R _)).mul hm) ?_ hx
   rw [map_mul, Scheme.Hom.functionFieldMap_algebraMap,
     functionFieldMap_affineChartι_bot_functionFieldCharacter, map_mul,
     ← IsScalarTower.algebraMap_apply]

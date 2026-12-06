@@ -32,6 +32,12 @@ instance search for `Scheme.Hom.IsOver` in importers of that file.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.isScalarTower_functionField_Spec`: for a `k`-algebra
   `A` that is a domain, the `k`-algebra structure of the function field of `Spec A` factors
   through `A`.
+
+## References
+
+The scalar tower follows the computation of base scalars in
+`QPainleve/AlgebraicGeometry/OrderOfVanishing/Base.lean` from QPainleve
+(https://github.com/q-painleve-lean/QPainleve, Apache-2.0).
 -/
 
 public section
@@ -81,9 +87,8 @@ instance isScalarTower_functionField_Spec (A : Type u) [CommRing A] [IsDomain A]
   refine IsScalarTower.of_algebraMap_eq fun c ↦ ?_
   rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
     Scheme.baseRingToFunctionField_apply, Scheme.Modules.baseRingToGlobalSections_Spec_apply]
-  -- The germ at the generic point of the image of `a ∈ A` in `Γ(Spec A, ⊤)` is, by definition,
-  -- the image of `a` in the stalk at the generic point, which is the function field.
-  rfl
+  exact StructureSheaf.algebraMap_germ_apply ⊤ (genericPoint (Spec (.of A))) trivial
+    (algebraMap k A c)
 
 end TauCeti.AlgebraicGeometry.StructureSheaf
 
