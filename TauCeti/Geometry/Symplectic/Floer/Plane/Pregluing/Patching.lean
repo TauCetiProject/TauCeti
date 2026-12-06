@@ -182,107 +182,41 @@ private theorem endCutoff_comp_realChart (a b : ℝ) :
 
 /-! ### The error of the cutoff -/
 
-omit [FiniteDimensional ℝ V] in
-/-- **The error of the cutoff, pointwise in the end lift.** If `e = -(β' / det dφ) θ` is the
-error of the cutoff at `φ(ζ)` with `ζ.1 ≥ 0`
-(`TauCeti.SymplecticForm.floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition`), then
-`det dφ · ρ⁻¹ ‖e‖² ≤ (M / (b - a))² ‖θ‖²` there, for the cylindrical weight `ρ` and the supremum
-`M` of `ψ'`: one factor of the Jacobian is absorbed by the weight, since
-`ρ⁻¹ = 1 + ‖z‖² ≤ (2π ‖z‖)² = det dφ` where `‖z‖ ≥ 1`. -/
-private theorem det_mul_inv_cylindricalWeight_mul_norm_sq_le {a b : ℝ} (hab : a < b)
-    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) (θ : V →L[ℝ] ℝ) :
-    (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det *
-        ((PSSPlane.cylindricalWeight (realChart positive.cylindricalEndLift ζ))⁻¹ *
-          ‖-(((fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det)⁻¹ *
-            (deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹)) • θ‖ ^ 2) ≤
-      ((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2 * ‖θ‖ ^ 2 := by
+/-- Off the image of the neck `[a, b] × [0, 1)` under the end lift, the cutoff has derivative
+zero. -/
+private theorem fderiv_endCutoff_eq_zero_of_notMem_image {a b : ℝ} (ha : 0 < a) (hab : a < b)
+    {z : ℝ × ℝ} (hz : z ∉ realChart positive.cylindricalEndLift '' (Icc a b ×ˢ Ico 0 1)) :
+    fderiv ℝ (endCutoff a b) z = 0 := by
+  refine fderiv_endCutoff_eq_zero ha hab fun hs ↦ ?_
+  -- A point of height in `(a, b)` is the image of a point of the neck.
+  have hz1 : Real.exp (2 * π * 0) < ‖Complex.equivRealProdCLM.symm z‖ :=
+    lt_of_not_ge fun h ↦ by linarith [re_endCoord_positive_le_of_norm_le le_rfl h, hs.1]
+  obtain ⟨ζ, -, hζ2, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz1
+  rw [re_endCoord_realChart_cylindricalEndLift] at hs
+  exact hz ⟨ζ, ⟨⟨hs.1.le, hs.2.le⟩, hζ2⟩, rfl⟩
+
+/-- In the end lift, the inverse of the cylindrical weight is at most the Jacobian where `s ≥ 0`:
+`ρ⁻¹ = 1 + ‖z‖² ≤ 2 ‖z‖² ≤ (2π ‖z‖)² = det dφ`, since `‖z‖ ≥ 1` there. -/
+private theorem inv_cylindricalWeight_le_det_fderiv_realChart_cylindricalEndLift {ζ : ℝ × ℝ}
+    (hζ : 0 ≤ ζ.1) :
+    (PSSPlane.cylindricalWeight (realChart positive.cylindricalEndLift ζ))⁻¹ ≤
+      (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det := by
   have hc : 1 ≤ ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖ := by
     rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul]
     exact Real.one_le_exp (mul_nonneg Real.two_pi_pos.le hζ)
-  set D := (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det
   set c := ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖
-  have hD : D = (2 * π * c) ^ 2 := det_fderiv_realChart_cylindricalEndLift positive ζ
-  have hD0 : 0 < D := det_fderiv_realChart_cylindricalEndLift_pos positive ζ
-  -- The weight: `ρ⁻¹ = 1 + c² ≤ 2 c² ≤ (2π c)² = D`.
-  have hρ : (PSSPlane.cylindricalWeight (realChart positive.cylindricalEndLift ζ))⁻¹ ≤ D := by
-    rw [inv_cylindricalWeight, hD, mul_pow, mul_pow]
-    have hπ : (2 : ℝ) ≤ 2 ^ 2 * π ^ 2 := by nlinarith [Real.two_le_pi]
-    nlinarith [mul_le_mul_of_nonneg_right hπ (sq_nonneg c)]
-  exact Real.smoothTransition.mul_mul_norm_neg_inv_mul_deriv_smul_sq_le hab hD0 hρ θ
-
-/-- **The error of the cutoff, integrated.** For a `C¹` covector field `η` and `0 < a < b`, the
-`ρ⁻¹`-weighted square norm of `D^*(f η) - f D^* η`, for the cutoff `f` of the neck `a ≤ s ≤ b`, is
-at most `(M / (b - a))²` times the `L²` norm of `η` read in the end lift over the neck: the error
-only lives on the neck, and is the derivative of the cutoff times `η'`. -/
-private theorem lintegral_inv_cylindricalWeight_mul_norm_sq_le (ω : SymplecticForm V)
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
-    (hJ : ∀ z, ContDiffAt ℝ 1 (uncurry J) (z, w z)) (hw : ContDiff ℝ 1 w) {a b : ℝ}
-    (ha : 0 < a) (hab : a < b) {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) :
-    ∫⁻ z, ENNReal.ofReal ((PSSPlane.cylindricalWeight z)⁻¹ *
-        ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ endCutoff a b z • η z) z -
-          endCutoff a b z • ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2) ≤
-      ENNReal.ofReal (((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2 *
-        ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1,
-          ‖covectorPullback (realChart positive.cylindricalEndLift) J w η ζ‖ ^ 2) := by
-  set φ := realChart positive.cylindricalEndLift
-  have hJw (z : ℝ × ℝ) : DifferentiableAt ℝ (fun z ↦ J z (w z)) z :=
-    ((hJ z).comp₂ contDiffAt_id hw.contDiffAt).differentiableAt one_ne_zero
-  have hS : MeasurableSet (Icc a b ×ˢ Ico (0 : ℝ) 1) := measurableSet_Icc.prod measurableSet_Ico
-  -- The error vanishes off the image of the neck `[a, b] × [0, 1)` under the end lift.
-  have hsupp : support (fun z ↦ ENNReal.ofReal ((PSSPlane.cylindricalWeight z)⁻¹ *
-      ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ endCutoff a b z • η z) z -
-        endCutoff a b z • ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2)) ⊆
-      φ '' (Icc a b ×ˢ Ico 0 1) := by
-    intro z hz
-    by_contra hz'
-    refine hz ?_
-    suffices h : ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ endCutoff a b z • η z) z -
-        endCutoff a b z • ω.floerLinearizationAdjoint J Ks Kt w η z = 0 by
-      simp [h]
-    have hs : (positive.endCoord (Complex.equivRealProdCLM.symm z)).re ∉ Ioo a b := by
-      intro hs
-      -- A point of height in `(a, b)` is the image of a point of the neck.
-      have hz1 : Real.exp (2 * π * 0) < ‖Complex.equivRealProdCLM.symm z‖ :=
-        lt_of_not_ge fun h ↦ by linarith [re_endCoord_positive_le_of_norm_le le_rfl h, hs.1]
-      obtain ⟨ζ, -, hζ2, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz1
-      rw [re_endCoord_realChart_cylindricalEndLift] at hs
-      exact hz' ⟨ζ, ⟨⟨hs.1.le, hs.2.le⟩, hζ2⟩, rfl⟩
-    rw [floerLinearizationAdjoint_fun_smul
-      ((contDiff_endCutoff ha hab (n := 1)).differentiable one_ne_zero z)
-      (hη.differentiable one_ne_zero z) (hJw z), fderiv_endCutoff_eq_zero ha hab hs]
-    simp
-  -- `η'` is continuous, so its square norm is integrable over the neck.
-  have hη' : Continuous (covectorPullback φ J w η) :=
-    (contDiff_covectorPullback (n := 1) (contDiff_realChart positive.contDiff_cylindricalEndLift)
-      (fun z _ ↦ hJ z) (fun z _ ↦ hw.contDiffAt) hη (subset_univ _)).continuous
-  have hint : IntegrableOn (fun ζ ↦ ‖covectorPullback φ J w η ζ‖ ^ 2)
-      (Icc a b ×ˢ Ico (0 : ℝ) 1) :=
-    ((hη'.norm.pow 2).continuousOn.integrableOn_compact
-      (isCompact_Icc.prod isCompact_Icc)).mono_set (prod_mono subset_rfl Ico_subset_Icc_self)
-  rw [← setLIntegral_eq_of_support_subset hsupp,
-    ← positive.setLIntegral_ofReal_comp_realChart_cylindricalEndLift_eq (t₀ := 0) hS
-      (fun ζ hζ ↦ by rw [zero_add]; exact hζ.2) (fun _ _ ↦ rfl), ← integral_const_mul,
-    ofReal_integral_eq_lintegral_ofReal (hint.const_mul _)
-      (ae_of_all _ fun _ ↦ by positivity)]
-  refine setLIntegral_mono' hS fun ζ hζ ↦ ?_
-  have hφ : ContDiff ℝ 1 φ := contDiff_realChart positive.contDiff_cylindricalEndLift
-  rw [floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition ω
-    (hφ.differentiable one_ne_zero ζ)
-    ((contDiff_endCutoff ha hab (n := 1)).differentiable one_ne_zero _)
-    (endCutoff_comp_realChart a b)
-    (isComplexLinearMap_fderiv_realChart
-      (positive.hasDerivAt_cylindricalEndLift (Complex.equivRealProdCLM.symm ζ)))
-    (det_fderiv_realChart_cylindricalEndLift_pos positive ζ).ne' (hη.differentiable one_ne_zero _)
-    (hJw _)]
-  exact ENNReal.ofReal_le_ofReal
-    (det_mul_inv_cylindricalWeight_mul_norm_sq_le hab (ha.le.trans hζ.1.1) _)
+  rw [inv_cylindricalWeight, det_fderiv_realChart_cylindricalEndLift positive ζ, mul_pow, mul_pow]
+  have hπ : (2 : ℝ) ≤ 2 ^ 2 * π ^ 2 := by nlinarith [Real.two_le_pi]
+  nlinarith [mul_le_mul_of_nonneg_right hπ (sq_nonneg c)]
 
 /-! ### The adjoint on the two cut pieces -/
 
 /-- **The adjoint on the two pieces of a cut covector field.** For a `C²` covector field `η` with
 compact support and `0 < a < b`, cut by the cutoff `f` of the neck `a ≤ s ≤ b` into `f η` and
 `(1 - f) η`, the `ρ⁻¹`-weighted `L²` norm of the formal adjoint on each piece is at most
-`2 ∫ ρ⁻¹ ‖D^* η‖² + 2 (M / (b - a))² ∫ ‖η'‖²`, the last integral over the neck in the end lift. -/
+`2 ∫ ρ⁻¹ ‖D^* η‖² + 2 (M / (b - a))² ∫ ‖η'‖²`, the last integral over the neck in the end lift:
+the error of the cutoff only lives on the neck
+(`TauCeti.SymplecticForm.lintegral_mul_norm_floerLinearizationAdjoint_fun_smul_sub_sq_le`). -/
 private theorem integral_floerLinearizationAdjoint_cut_le (ω : SymplecticForm V)
     {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
     (hJ : ∀ z, ContDiffAt ℝ 1 (uncurry J) (z, w z))
@@ -302,9 +236,20 @@ private theorem integral_floerLinearizationAdjoint_cut_le (ω : SymplecticForm V
     (fun z _ ↦ hJ z) (fun z _ ↦ hKs z) (fun z _ ↦ hKt z) (fun z _ ↦ hw.contDiffAt)
     continuous_inv_cylindricalWeight.continuousOn
     (fun z ↦ by rw [inv_cylindricalWeight]; positivity) (contDiff_endCutoff ha hab).contDiffOn
-    (fun z _ ↦ endCutoff_mem_Icc a b z) hg hη hηc (subset_univ _)
+    (fun z _ ↦ endCutoff_mem_Icc a b z) hg (hη.of_le one_le_two) hηc (subset_univ _)
     (mul_nonneg (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _))
-    (lintegral_inv_cylindricalWeight_mul_norm_sq_le ω hJ hw ha hab (hη.of_le one_le_two))
+    (ω.lintegral_mul_norm_floerLinearizationAdjoint_fun_smul_sub_sq_le (fun z _ ↦ hJ z)
+      (fun z _ ↦ hw.contDiffAt) hab (contDiff_realChart positive.contDiff_cylindricalEndLift)
+      ((positive.injOn_realChart_cylindricalEndLift 0).mono
+        (prod_mono (subset_univ _) (by rw [zero_add])))
+      (fun _ _ ↦ mem_univ _)
+      (fun _ _ ↦ isComplexLinearMap_fderiv_realChart (positive.hasDerivAt_cylindricalEndLift _))
+      (fun _ _ ↦ by rw [inv_cylindricalWeight]; positivity)
+      (fun ζ hζ ↦ inv_cylindricalWeight_le_det_fderiv_realChart_cylindricalEndLift
+        (ha.le.trans hζ.1.1))
+      (fun z _ ↦ (contDiff_endCutoff ha hab (n := 1)).differentiable one_ne_zero z)
+      (endCutoff_comp_realChart a b) (fun _ _ ↦ fderiv_endCutoff_eq_zero_of_notMem_image ha hab)
+      (hη.of_le one_le_two) (subset_univ _))
 
 /-! ### The energy of the two cut pieces -/
 
