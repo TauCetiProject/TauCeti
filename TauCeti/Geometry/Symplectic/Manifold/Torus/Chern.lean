@@ -49,6 +49,9 @@ whereas it is `⟨c₁(TS²), [S²]⟩ = 2` for `S²`.
   symplectic torus vanishes on every map of the torus.
 * `TauCeti.SmoothMappingTorus.chernTransgression_refl_torusSymplecticForm`: the Chern
   transgression of the identity of the torus vanishes.
+* `TauCeti.finrank_sum_eq_two_mul_finrank_complex`: the real dimension of the torus is twice the
+  complex dimension of `ι → ℂ`, with `Fact` instances for the dimension conditions of the Chern
+  number API with model fibre `ι → ℂ`.
 
 ## References
 
@@ -72,11 +75,26 @@ variable {ι : Type*} [Fintype ι] (p : ι ⊕ ι → ℝ) [∀ i, Fact (0 < p i
 omit [Fintype ι] in
 /-- The real dimension of the torus `∀ i : ι ⊕ ι, AddCircle (p i)` is twice the complex dimension
 of `ι → ℂ`. -/
-private theorem finrank_sum_eq_two_mul_finrank_complex [Finite ι] :
+theorem finrank_sum_eq_two_mul_finrank_complex [Finite ι] :
     finrank ℝ (ι ⊕ ι → ℝ) = 2 * finrank ℂ (ι → ℂ) := by
   cases nonempty_fintype ι
   simp only [finrank_fintype_fun_eq_card, Fintype.card_sum]
   ring
+
+omit [Fintype ι] in
+/-- The dimension condition of `TauCeti.torusClutchingNumber` for the standard torus with model
+fibre `ι → ℂ`. -/
+instance fact_finrank_sum_eq_two_mul_finrank_complex [Finite ι] :
+    Fact (finrank ℝ (ι ⊕ ι → ℝ) = 2 * finrank ℂ (ι → ℂ)) :=
+  ⟨finrank_sum_eq_two_mul_finrank_complex⟩
+
+omit [Fintype ι] in
+/-- The dimension condition of the vertical bundle of a mapping torus of the standard torus, with
+model fibre `ι → ℂ`, as required by
+`TauCeti.SmoothMappingTorus.chernTransgression_refl_torusSymplecticForm`. -/
+instance fact_finrank_fin_finrank_sum_eq_two_mul_finrank_complex [Finite ι] :
+    Fact (finrank ℝ (Fin (finrank ℝ (ι ⊕ ι → ℝ)) → ℝ) = 2 * finrank ℂ (ι → ℂ)) :=
+  ⟨by rw [finrank_fin_fun]; exact finrank_sum_eq_two_mul_finrank_complex⟩
 
 /-- **The tangent bundle of the standard torus has torus clutching number `0`.** For the standard
 almost complex structure `J_T`, with model fibre `ι → ℂ`, the isomorphism `(ι → ℂ) ≃ T_x T` given
@@ -85,12 +103,8 @@ monodromy across the edges of the square. -/
 private theorem torusClutchingNumber_torusAlmostComplexStructure_eq_zero
     (u : C(Fin 2 → unitInterval, ∀ i, AddCircle (p i))) (hR : ∀ t, u ![1, t] = u ![0, t])
     (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
-    have : Fact (finrank ℝ (ι ⊕ ι → ℝ) = 2 * finrank ℂ (ι → ℂ)) :=
-      ⟨finrank_sum_eq_two_mul_finrank_complex⟩
     torusClutchingNumber (ι → ℂ)
       ((torusAlmostComplexStructure p).toContMDiff ⊤).toContinuousComplexStructure.Fiber u = 0 := by
-  have : Fact (finrank ℝ (ι ⊕ ι → ℝ) = 2 * finrank ℂ (ι → ℂ)) :=
-    ⟨finrank_sum_eq_two_mul_finrank_complex⟩
   -- The constant real frame `complexToRealPi`, which is complex linear for `J_T` everywhere.
   let χ : ∀ y, (ι → ℂ) ≃L[ℝ]
       TangentSpace (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ)) (u y) := fun _ ↦ complexToRealPi ι
@@ -111,9 +125,11 @@ private theorem torusClutchingNumber_torusAlmostComplexStructure_eq_zero
       ((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, ι → ℂ)).symm.continuous.comp
         ((F.continuous.comp continuous_fst).prodMk continuous_snd))).congr fun q ↦ ?_
     refine TotalSpace.ext (congrFun hF q.1) ?_
-    -- Both tangent vectors are `complexToRealPi ι q.2` in the common model space `ι ⊕ ι → ℝ`.
-    simp [tangentMap, mfderiv_complexPiTorusCover, χ]
-    rfl
+    simp only [tangentBundleModelSpaceHomeomorph_coe_symm, Function.comp_apply, tangentMap,
+      mfderiv_complexPiTorusCover, χ]
+    -- Both sides are the vector `complexToRealPi ι q.2`: the tangent spaces at `π (F q.1)` and at
+    -- `u q.1` are both, by definition of `TangentSpace`, the model space `ι ⊕ ι → ℝ`.
+    exact HEq.rfl
   -- Across opposite edges the frame does not change, so the torus clutching number is `0`.
   have hframe (y y' : Fin 2 → unitInterval) (hy : u y = u y') (v : ι → ℂ) :
       TotalSpace.mk' (ι → ℂ) (u y)
@@ -138,9 +154,7 @@ theorem torusChernNumber_torusSymplecticForm_eq_zero
     (u : C(Fin 2 → unitInterval, ∀ i, AddCircle (p i))) :
     (isSymplectic_torusSymplecticForm p).isNondegenerate.torusChernNumber u = 0 := by
   by_cases hu : (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]
-  · have : Fact (finrank ℝ (ι ⊕ ι → ℝ) = 2 * finrank ℂ (ι → ℂ)) :=
-      ⟨finrank_sum_eq_two_mul_finrank_complex⟩
-    rw [(isSymplectic_torusSymplecticForm p).isNondegenerate
+  · rw [(isSymplectic_torusSymplecticForm p).isNondegenerate
       |>.torusChernNumber_eq_torusClutchingNumber (ι → ℂ)
         (compatible_torusAlmostComplexStructure p).tames ⊤ u]
     exact torusClutchingNumber_torusAlmostComplexStructure_eq_zero p u hu.1 hu.2
@@ -160,8 +174,6 @@ theorem chernTransgression_refl_torusSymplecticForm (G : Type*) [NormedAddCommGr
       (∀ i, AddCircle (p i)) ∞).toHomeomorph.symm) :
     chernTransgression (SmoothForm.mpullback_refl (torusSymplecticForm p))
       (isSymplectic_torusSymplecticForm p).isNondegenerate G γ = 0 := by
-  have : Fact (finrank ℝ (ι ⊕ ι → ℝ) = 2 * finrank ℂ (ι → ℂ)) :=
-    ⟨finrank_sum_eq_two_mul_finrank_complex⟩
   refine AddMonoidHom.ext fun a ↦ ?_
   obtain ⟨q, hq⟩ := Quotient.exists_rep a.toMul
   -- The torus swept out by the loop of free loops `q`.
