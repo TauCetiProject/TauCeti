@@ -76,7 +76,7 @@ theorem johnsonRel_self (A : Set.powersetCard α k) : johnsonRel A A = 0 :=
 /-- A Johnson class determines the intersection cardinality. -/
 theorem johnsonRel_eq_iff_card_inter (A B : Set.powersetCard α k) (i : Fin (k + 1)) :
     johnsonRel A B = i ↔ #(A.val ∩ B.val) = k - i.val := by
-  have h := card_le_card (inter_subset_left (s₁ := A.val) (s₂ := B.val))
+  have h : #(A.val ∩ B.val) ≤ #A.val := card_le_card inter_subset_left
   rw [A.property] at h
   rw [Fin.ext_iff, johnsonRel_val]
   have hi := i.isLt
@@ -99,7 +99,7 @@ theorem exists_perm_map_eq_of_johnsonRel_eq
     have h₁ := (johnsonRel_eq_iff_card_inter A B (johnsonRel A' B')).mp h
     have h₂ := (johnsonRel_eq_iff_card_inter A' B' (johnsonRel A' B')).mp rfl
     omega
-  obtain ⟨σ, hA, hB⟩ := exists_perm_map_eq_pair
+  obtain ⟨σ, hA, hB⟩ := exists_perm_map_eq_and_map_eq
     (A.property.trans A'.property.symm) (B.property.trans B'.property.symm) hinter
   exact ⟨σ, Subtype.ext hA, Subtype.ext hB⟩
 
@@ -149,7 +149,8 @@ theorem card_filter_johnsonRel_and_eq_of_johnsonRel_eq (i j : Fin (k + 1))
   let e : Set.powersetCard α k ≃ Set.powersetCard α k :=
     σ.finsetCongr.subtypeEquiv (by intro s; simp)
   have he (C : Set.powersetCard α k) : e C = Set.powersetCard.map k σ.toEmbedding C :=
-    Subtype.ext (Equiv.finsetCongr_apply σ C.val)
+    Subtype.ext (by simp only [e, Equiv.subtypeEquiv_apply, Equiv.finsetCongr_apply,
+      Set.powersetCard.val_map])
   apply card_equiv e
   intro C
   rw [mem_filter, mem_filter]

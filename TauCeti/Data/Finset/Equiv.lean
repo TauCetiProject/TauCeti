@@ -25,9 +25,11 @@ variable {α : Type*} [DecidableEq α]
 
 /-- Pairs of subsets with the same cardinalities and intersection cardinality are carried
 to one another by a permutation of the ground type. -/
-theorem exists_perm_map_eq_pair {s t s' t' : Finset α}
+theorem exists_perm_map_eq_and_map_eq {s t s' t' : Finset α}
     (hs : #s = #s') (ht : #t = #t') (hst : #(s ∩ t) = #(s' ∩ t')) :
     ∃ σ : Equiv.Perm α, s.map σ.toEmbedding = s' ∧ t.map σ.toEmbedding = t' := by
+  -- Match the four membership fibers by cardinality, glue with ofFiberEquiv,
+  -- then extend the resulting equivalence of unions to the ground type with extendSubtype.
   classical
   let f (u v : Finset α) (a : ↥(u ∪ v)) := (decide (a.val ∈ u), decide (a.val ∈ v))
   have hf (u v : Finset α) (b : Bool × Bool) :
