@@ -12,9 +12,10 @@ public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
-import TauCeti.AlgebraicTopology.ExtraDegeneracy
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Shapes.Kernels
+import TauCeti.Algebra.Category.Grp.Preadditive
+import TauCeti.AlgebraicTopology.ExtraDegeneracy
 
 /-!
 # Witnessed chains and cocycle classes in functor cohomology
@@ -244,7 +245,6 @@ lemma boundary_zero :
 
 /-- In positive degrees, `boundary R (m + 1)` is `AlternatingFaceMapComplex.objD` of
 `(augmentedFree R).left`. -/
-@[simp]
 lemma boundary_succ (m : ℕ) :
     boundary R (m + 1) = AlternatingFaceMapComplex.objD (augmentedFree R).left m :=
   (rfl)
@@ -448,20 +448,13 @@ private lemma alternatingFaceMapComplex_pointwise_d (A : C) (k : ℕ) :
 
 variable {R}
 
-private lemma addCommGrpCat_sum_apply {ι : Type*} {P Q : AddCommGrpCat.{w}} (s : Finset ι)
-    (f : ι → (P ⟶ Q)) (x : P) : (∑ i ∈ s, f i) x = ∑ i ∈ s, f i x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => simp [Finset.sum_insert ha, ih]
-
 /-- Evaluating the boundary map on a generator `FreeAddCommGroup.of t`. -/
 lemma boundary_app_of {m : ℕ} {A : C} (t : (functor R (m + 1)).obj A) :
     (boundary R m).app A (FreeAddCommGroup.of t) =
       ∑ j : Fin (m + 1), (-1 : ℤ) ^ j.val •
         FreeAddCommGroup.of ((reindex R j.succAbove).app A t) := by
   rw [boundary_eq_sum, NatTrans.app_sum]
-  refine (addCommGrpCat_sum_apply Finset.univ _ _).trans (Finset.sum_congr rfl fun j _ ↦ ?_)
+  refine (AddCommGrpCat.sum_apply Finset.univ _ _).trans (Finset.sum_congr rfl fun j _ ↦ ?_)
   rw [NatTrans.app_zsmul, Functor.whiskerRight_app]
   exact congrArg ((-1 : ℤ) ^ j.val • ·) (FreeAddCommGroup.map_of_apply t)
 
