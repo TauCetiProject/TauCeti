@@ -240,6 +240,11 @@ theorem norm_linearPhase (z : ℂ) : ‖linearPhase c z‖ = 1 := by
 theorem linearPhase_add (z w : ℂ) : linearPhase c (z + w) = linearPhase c z * linearPhase c w := by
   simp only [linearPhase_apply, map_add, ofReal_add, mul_add, Complex.exp_add]
 
+/-- The phase of a sum of linear forms is the product of their phases: `e_(c + c') = e_c e_c'`. -/
+theorem linearPhase_add_left (c' : ℂ →L[ℝ] ℝ) (z : ℂ) :
+    linearPhase (c + c') z = linearPhase c z * linearPhase c' z := by
+  simp only [linearPhase_apply, add_apply, ofReal_add, mul_add, Complex.exp_add]
+
 /-- `e_c e_(-c) = 1`. -/
 @[simp]
 theorem linearPhase_mul_linearPhase_neg (z : ℂ) : linearPhase c z * linearPhase (-c) z = 1 := by

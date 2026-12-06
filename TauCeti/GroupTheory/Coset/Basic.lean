@@ -85,7 +85,9 @@ element `m` of an additive commutative monoid on which `G` acts, fixed by `H`, t
 `G ⧸ L` when congruence modulo `K` on the set implies congruence modulo `L`.
 `Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto; for normal subgroups it
 is multiplicative (`Subgroup.quotientMapOfLE_mul`) and the right multiplications by `K` act
-transitively on its fibres (`Subgroup.exists_mul_eq_of_quotientMapOfLE_eq`).
+transitively on its fibres (`Subgroup.exists_mul_eq_of_quotientMapOfLE_eq`); when `H` is the
+kernel of a sign character `K →+ ZMod 2`, each fibre is `{x, x + ω₀}` for any `ω₀` with
+character value `1` (`AddSubgroup.eq_or_eq_add_of_quotientMapOfLE_eq`).
 `Subgroup.card_fiber_quotientMapOfLE` counts every fibre of `G / H → G / K` as `[K : H]`, and
 `Subgroup.sum_comp_quotientMapOfLE` sums a function on `G / K` along that map.
 `Subgroup.index_eq_of_equiv`, `Subgroup.ne_zero_of_equiv`, and `Subgroup.finiteIndex_of_equiv`
@@ -270,6 +272,24 @@ theorem exists_mul_eq_of_quotientMapOfLE_eq {G : Type*} [Group G] {H K : Subgrou
   rw [quotientMapOfLE_apply_mk, quotientMapOfLE_apply_mk] at hxy
   refine ⟨⟨g⁻¹ * g', QuotientGroup.eq.1 hxy⟩, ?_⟩
   rw [← QuotientGroup.mk_mul, mul_inv_cancel_left]
+
+/-- **The fibres of a double cover.** Let `ι` be a sign character of an additive subgroup `K`,
+a homomorphism `K →+ ZMod 2`, and `H` the image in `G` of its kernel. If `ι ω₀ = 1`, then the
+fibre of the map `G / H → G / K` through `x` is `{x, x + ω₀}`. -/
+theorem _root_.AddSubgroup.eq_or_eq_add_of_quotientMapOfLE_eq {G : Type*} [AddGroup G]
+    {H K : AddSubgroup G} [H.Normal] (hHK : H ≤ K) {ι : K →+ ZMod 2}
+    (hH : H = ι.ker.map K.subtype) {ω₀ : K} (hω₀ : ι ω₀ = 1) {x x' : G ⧸ H}
+    (h : AddSubgroup.quotientMapOfLE hHK x = AddSubgroup.quotientMapOfLE hHK x') :
+    x' = x ∨ x' = x + ((ω₀ : G) : G ⧸ H) := by
+  -- `x'` is `x` translated by a vector `g` of `K`, which lies in `H` or differs from `ω₀` by an
+  -- element of `H`.
+  obtain ⟨g, rfl⟩ := AddSubgroup.exists_add_eq_of_quotientMapOfLE_eq hHK h
+  have hmem {k : K} (hk : ι k = 0) : (k : G) ∈ H := hH ▸ AddSubgroup.mem_map.2 ⟨k, hk, rfl⟩
+  have h01 : ∀ a : ZMod 2, a = 0 ∨ a = 1 := by decide
+  refine (h01 (ι g)).imp (fun hg ↦ ?_) fun hg ↦ ?_
+  · rw [(QuotientAddGroup.eq_zero_iff _).2 (hmem hg), add_zero]
+  · rw [QuotientAddGroup.eq.2 (hmem (k := -g + ω₀) (by rw [map_add, map_neg, hg, hω₀,
+      neg_add_cancel]))]
 
 /-- Each fibre of the map `G / H → G / K`, for `H ≤ K`, has cardinality `[K : H]`.
 No finiteness or normality assumption on either subgroup is needed. -/

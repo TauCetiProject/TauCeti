@@ -288,22 +288,6 @@ private theorem mem_of_apply_eq_zero {ι : Λ →+ ZMod 2} (hΛ' : Λ' = ι.ker.
     (hg : ι g = 0) : (g : ℂ) ∈ Λ' :=
   hΛ' ▸ AddSubgroup.mem_map.2 ⟨g, hg, rfl⟩
 
-omit [DiscreteTopology Λ] [DiscreteTopology Λ'] in
-/-- The fibres of the double cover `ℂ ⧸ ker ι → ℂ ⧸ Λ` are the orbits of the translation by the
-class of a vector `ω₀` with `ι ω₀ = 1`. -/
-private theorem eq_or_eq_add_of_quotientMapOfLE_eq {ι : Λ →+ ZMod 2}
-    (hΛ' : Λ' = ι.ker.map Λ.subtype) (hΛ : Λ' ≤ Λ) {ω₀ : Λ} (hω₀ : ι ω₀ = 1) {x x' : ℂ ⧸ Λ'}
-    (h : AddSubgroup.quotientMapOfLE hΛ x = AddSubgroup.quotientMapOfLE hΛ x') :
-    x' = x ∨ x' = ((ω₀ : ℂ) : ℂ ⧸ Λ') + x := by
-  -- `x'` is the translate of `x` by a vector `g` of `Λ`, which lies in `Λ'` or differs from `ω₀`
-  -- by an element of `Λ'`.
-  obtain ⟨g, rfl⟩ := AddSubgroup.exists_add_eq_of_quotientMapOfLE_eq hΛ h
-  rw [add_comm x]
-  refine (ι g).eq_zero_or_eq_one.imp (fun hg ↦ ?_) fun hg ↦ ?_
-  · rw [(QuotientAddGroup.eq_zero_iff _).2 (mem_of_apply_eq_zero hΛ' hg), zero_add]
-  · rw [QuotientAddGroup.eq_iff_sub_mem.2
-      (mem_of_apply_eq_zero hΛ' (g := g - ω₀) (by rw [map_sub, hg, hω₀, sub_self]))]
-
 omit [DiscreteTopology Λ'] in
 /-- The phase of the chosen lift of `ι` is periodic along `Λ' = ker ι`, so it is a function on the
 double cover. -/
@@ -424,7 +408,8 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker
   have hqa := add_apply_eq_of_eq (f := id) (AddSubgroup.quotientMapOfLE_apply_mk hΛ) ω₀
   have hfib (x x' : ℂ ⧸ Λ') (h : AddSubgroup.quotientMapOfLE hΛ x =
       AddSubgroup.quotientMapOfLE hΛ x') : x' = x ∨ x' = ((ω₀ : ℂ) : ℂ ⧸ Λ') + x :=
-    eq_or_eq_add_of_quotientMapOfLE_eq hΛ' hΛ hω₀ h
+    (AddSubgroup.eq_or_eq_add_of_quotientMapOfLE_eq hΛ hΛ' hω₀ h).imp_right
+      (·.trans (add_comm _ _))
   -- The phase frame `e` of the lift of `ι` is a function on `ℂ ⧸ ker ι` changing sign under the
   -- deck translation.
   have hd := cexp_signCharacterLift_eq_one hΛ'
@@ -505,13 +490,7 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestric
       (fun z ↦ ?_) (fun z ↦ ?_)).symm
     · simp only [add_apply, Complex.ofReal_add]
       ring
-    · rw [torusLinearPhase_mk, torusLinearPhase_mk, mul_assoc]
-      congr 1
-      simp only [linearPhase_apply, ← Complex.exp_add]
-      congr 1
-      simp only [smul_apply, add_apply]
-      push_cast
-      ring
+    · rw [torusLinearPhase_mk, torusLinearPhase_mk, mul_assoc, smul_add, linearPhase_add_left]
 
 end DeterminantSign
 
