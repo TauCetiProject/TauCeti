@@ -253,14 +253,20 @@ followed by its insertion. It does not depend on the chosen factorial multiple o
 (`TauCeti.factorialRootChart.ofRootChart_eq_comp`), and at the factorial exponents it is the
 insertion `ιᵢ` (`TauCeti.factorialRootChart.ofRootChart_factorial`). -/
 noncomputable def ofRootChart (n : ℕ) [NeZero n] : rootChart A f n →ₐ[A] factorialRootChart A f :=
-  (of A f (n - 1)).comp (rootChartTransition A f (Nat.dvd_factorial (NeZero.pos n) (by omega)))
+  (of A f (n - 1)).comp (rootChartTransition A f (Nat.dvd_factorial_sub_one_add_one n))
 
 /-- For `n ∣ (i + 1)!`, the extension `eₙ` sends the root of `A[t]/(tⁿ - f)` to
 `uᵢ ^ ((i + 1)! / n)`. -/
 theorem ofRootChart_root {n : ℕ} [NeZero n] (i : ℕ) (h : n ∣ (i + 1)!) :
     ofRootChart A f n (AdjoinRoot.root _) = root A f i ^ ((i + 1)! / n) := by
   rw [ofRootChart, AlgHom.comp_apply, rootChartTransition_root, map_pow, of_root,
-    root_pow_factorial_div_eq (Nat.dvd_factorial (NeZero.pos n) (by omega)) h]
+    root_pow_factorial_div_eq (Nat.dvd_factorial_sub_one_add_one n) h]
+
+/-- The extension `eₙ` fixes constants: `eₙ a = a` for `a ∈ A`. -/
+@[simp]
+theorem ofRootChart_of (n : ℕ) [NeZero n] (a : A) :
+    ofRootChart A f n (AdjoinRoot.of _ a) = algebraMap A _ a :=
+  (ofRootChart A f n).commutes a
 
 /-- The extension `eₙ` is the insertion of any factorial chart of exponent divisible by `n`:
 `eₙ = ιᵢ ∘ jₙ,₍ᵢ₊₁₎!` whenever `n ∣ (i + 1)!`. -/
@@ -278,7 +284,7 @@ theorem ofRootChart_factorial (i : ℕ) : ofRootChart A f (i + 1)! = of A f i :=
 `n ∣ N`. -/
 theorem ofRootChart_comp_rootChartTransition {n N : ℕ} [NeZero n] [NeZero N] (h : n ∣ N) :
     (ofRootChart A f N).comp (rootChartTransition A f h) = ofRootChart A f n := by
-  rw [ofRootChart_eq_comp (N - 1) (Nat.dvd_factorial (NeZero.pos N) (by omega)),
+  rw [ofRootChart_eq_comp (N - 1) (Nat.dvd_factorial_sub_one_add_one N),
     AlgHom.comp_assoc, rootChartTransition_comp_rootChartTransition, ← ofRootChart_eq_comp]
 
 /-- The extensions are compatible with the divisibility transitions, elementwise. -/

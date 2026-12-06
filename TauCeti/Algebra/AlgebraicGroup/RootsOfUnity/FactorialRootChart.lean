@@ -64,6 +64,13 @@ namespace TauCeti.factorialRootChart
 
 variable (A : Type*) [CommRing A]
 
+/-- In `A[ℚ/ℤ]`, `e_[1/m] ^ k = e_[k/m]`. -/
+private theorem single_one_div_pow (m : ℚ) (k : ℕ) :
+    MonoidAlgebra.single (Multiplicative.ofAdd (((1 / m : ℚ)) : AddCircle (1 : ℚ))) (1 : A) ^ k =
+      MonoidAlgebra.single (Multiplicative.ofAdd (((k / m : ℚ)) : AddCircle (1 : ℚ))) 1 := by
+  rw [MonoidAlgebra.single_pow, one_pow, ← ofAdd_nsmul, ← AddCircle.coe_nsmul, nsmul_eq_mul,
+    mul_one_div]
+
 /-- The character map `F : C_A(1) → A[ℚ/ℤ]` of the unity-root colimit: the `A`-algebra map
 sending the root `hᵢ` to the basis element `e_[1/(i + 1)!]`. It restricts to the character maps
 `F_n : A[h]/(hⁿ - 1) → A[ℚ/ℤ]`, `h ↦ e_[1/n]`, of the finite charts
@@ -75,8 +82,7 @@ noncomputable def ratCharacter :
       (Multiplicative.ofAdd (((1 / (i + 1)! : ℚ)) : AddCircle (1 : ℚ))) 1)
     (by simp [AddCircle.coe_period]) fun i => by
       -- `(i + 2) • [1/(i + 2)!] = [1/(i + 1)!]` in `ℚ/ℤ`.
-      rw [MonoidAlgebra.single_pow, one_pow, ← ofAdd_nsmul, ← AddCircle.coe_nsmul, nsmul_eq_mul,
-        Nat.factorial_succ (i + 1)]
+      rw [single_one_div_pow, Nat.factorial_succ (i + 1)]
       congr 3
       push_cast
       field_simp
@@ -93,8 +99,7 @@ theorem ratCharacter_root (i : ℕ) :
 theorem ratCharacter_root_pow (i k : ℕ) :
     ratCharacter A (root A 1 i ^ k) =
       MonoidAlgebra.single (Multiplicative.ofAdd (((k / (i + 1)! : ℚ)) : AddCircle (1 : ℚ))) 1 := by
-  rw [map_pow, ratCharacter_root, MonoidAlgebra.single_pow, one_pow, ← ofAdd_nsmul,
-    ← AddCircle.coe_nsmul, nsmul_eq_mul, mul_one_div]
+  rw [map_pow, ratCharacter_root, single_one_div_pow]
 
 /-- On the `i`th finite chart, the character map is the finite character map:
 `F ∘ ιᵢ = F_{(i + 1)!}`. -/
@@ -113,9 +118,8 @@ theorem ratCharacter_of (i : ℕ) (x : rootChart A 1 (i + 1)!) :
 `eₙ : A[h]/(hⁿ - 1) → C_A(1)` to the finite character map: `F ∘ eₙ = F_n`. -/
 theorem ratCharacter_comp_ofRootChart (n : ℕ) [NeZero n] :
     (ratCharacter A).comp (ofRootChart A 1 n) = RootsOfUnityGroup.rootChartRatCharacter A n := by
-  have h : n ∣ (n - 1 + 1)! := Nat.dvd_factorial (NeZero.pos n) (by omega)
-  rw [ofRootChart_eq_comp (n - 1) h, ← AlgHom.comp_assoc, ratCharacter_comp_of,
-    RootsOfUnityGroup.rootChartRatCharacter_comp_rootChartTransition]
+  rw [ofRootChart_eq_comp (n - 1) (Nat.dvd_factorial_sub_one_add_one n), ← AlgHom.comp_assoc,
+    ratCharacter_comp_of, RootsOfUnityGroup.rootChartRatCharacter_comp_rootChartTransition]
 
 /-- For `n ≠ 0`, the character map restricts along the extension `eₙ` to the finite character
 map, elementwise: `F(eₙ x) = F_n(x)`. -/
