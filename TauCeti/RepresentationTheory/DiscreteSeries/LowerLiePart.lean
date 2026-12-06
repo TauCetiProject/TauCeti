@@ -36,9 +36,9 @@ diagonal contribute to the derivative of that coefficient.
   `lowerMask ε' o X` plus `c` times the diagonal of `X`; its values lie in the unitary
   Lie algebra `Matrix.unitaryLieAlgebraOf J`
   (`TauCeti.DiscreteSeries.lowerLiePart_mem_unitaryLieAlgebraOf`).
-* `TauCeti.DiscreteSeries.exists_borel_chart`: local inverse-function-theorem factorization chart
-  `y = E (L (ψ y)) * b` near `1` adapted to `TauCeti.blockTriangularGroup ℂ o` and
-  `TauCeti.Fock.blockDiagonalSubalgebra ε`.
+* `TauCeti.DiscreteSeries.exists_eventually_eq_mul_blockTriangularGroup`: local
+  inverse-function-theorem factorization `y = E (L (ψ y)) * b` near `1`
+  adapted to `TauCeti.blockTriangularGroup ℂ o` and `TauCeti.Fock.blockDiagonalSubalgebra ε`.
 
 ## Provenance
 
@@ -100,13 +100,14 @@ theorem lowerLiePart_mem_unitaryLieAlgebraOf (ε ε' : n → ℤˣ) (o : n → �
   lowerLiePart_apply ε ε' o c Z ▸ sub_mul_conjTranspose_mul_mem_unitaryLieAlgebraOf
     TauCeti.Fock.conjTranspose_signMatrix TauCeti.Fock.signMatrix_mul_signMatrix _
 
-/-! ### Local Borel chart at the identity -/
+/-! ### Local block-triangular factorization at the identity -/
 
 /-- If `y = E (L x) * (1 + (1 - L) x)` is invertible and lies in `blockDiagonalSubalgebra ε`,
 with `E (L x) ∈ blockDiagonalSubalgebra ε` and `lowerMask ε o (L x) = lowerMask ε o x`, then the
 right factor `1 + (1 - L) x` is a unit in `blockTriangularGroup ℂ o` and in
 `blockDiagonalSubalgebra ε`. -/
-private theorem borel_factor_mem (ε : n → ℤˣ) (o : n → ℤ) (L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ)
+private theorem mem_blockTriangularGroup_of_mul_eq (ε : n → ℤˣ) (o : n → ℤ)
+    (L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ)
     {E : Matrix n n ℂ → Matrix n n ℂ} {x y : Matrix n n ℂ}
     (hmul : E (L x) * (1 + (1 - L) x) = y) (h_unit : IsUnit y)
     (h_mem : y ∈ TauCeti.Fock.blockDiagonalSubalgebra ε)
@@ -140,14 +141,15 @@ private theorem borel_factor_mem (ε : n → ℤˣ) (o : n → ℤ) (L : Matrix 
     simp [hb, h_ne, hEntry]
   · exact TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hb_mem i j h_sign
 
-/-- A local factorization chart at `1` adapted to `TauCeti.blockTriangularGroup ℂ o` and
+/-- A local factorization at `1` adapted to `TauCeti.blockTriangularGroup ℂ o` and
 `TauCeti.Fock.blockDiagonalSubalgebra ε`. Given `E` with `E 0 = 1` and strict derivative `id` at
 `0`, and a real-linear map `L` such that `E (L Z) ∈ blockDiagonalSubalgebra ε` and `L Z` agrees
 with `Z` strictly below the diagonal inside the blocks of `ε`, there is a local map `ψ` with
 `ψ 1 = 0` and derivative `id` at `1` such that every `y ∈ blockDiagonalSubalgebra ε` near `1`
 factors as `y = E (L (ψ y)) * b` with `b ∈ blockTriangularGroup ℂ o` and both factors in
 `blockDiagonalSubalgebra ε`. -/
-theorem exists_borel_chart (ε : n → ℤˣ) (o : n → ℤ) (L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ)
+theorem exists_eventually_eq_mul_blockTriangularGroup (ε : n → ℤˣ) (o : n → ℤ)
+    (L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ)
     {E : Matrix n n ℂ → Matrix n n ℂ}
     (E_deriv : HasStrictFDerivAt E (ContinuousLinearMap.id ℝ (Matrix n n ℂ)) 0)
     (E_zero : E 0 = 1)
@@ -178,6 +180,6 @@ theorem exists_borel_chart (ε : n → ℤˣ) (o : n → ℤ) (L : Matrix n n �
     simpa [f_zero] using f_deriv.eventually_right_inverse
   refine ⟨ψ, ⟨ψ_deriv, ψ_one⟩, ?_⟩
   filter_upwards [right_inverse, Units.nhds 1] with y hy h_unit h_mem
-  exact borel_factor_mem ε o L hy h_unit h_mem (hL_mem (ψ y)) (hL_lower (ψ y))
+  exact mem_blockTriangularGroup_of_mul_eq ε o L hy h_unit h_mem (hL_mem (ψ y)) (hL_lower (ψ y))
 
 end TauCeti.DiscreteSeries
