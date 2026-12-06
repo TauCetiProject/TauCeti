@@ -8,41 +8,32 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Denominator
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.LeadingRows.Basic
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 
 /-!
 # Polynomial lifting of leading-row fillings via Schur complements
 
-For a Young diagram `μ` and a row cutoff `q`, `ColumnStrictFilling.leadingWedge q` lifts a
-column-strict filling `T₀` of `μ.dropRows q` in `M` letters to a column-strict filling of `μ` in
-`q + M` letters. At any `(q + M) × (q + n)` block matrix `fromBlocks A B C D` whose leading
-`q × q` block `A` is invertible, the block determinant formula (`Matrix.det_fromBlocks₁₁`) expresses
-the bideterminant of `leadingWedge q T₀` as the bideterminant of `T₀` evaluated at the Schur
-complement `D - C * ⅟A * B`, multiplied by a product of leading minors of `A` that is independent
-of `T₀` (`TauCeti.DualWeylModule.eval_bideterminant_fromBlocks_leadingWedge`).
+Applying the Schur-complement evaluation formula
+(`TauCeti.DualWeylModule.eval_bideterminant_fromBlocks_leadingWedge`) in the localization of the
+polynomial ring away from the leading `q × q` minor (a non-zero-divisor by
+`Matrix.mvPolynomialMinor_mem_nonZeroDivisors`) shows that every `R`-linear identity among
+bideterminants of `μ.dropRows q` lifts to the same identity among the lifted bideterminants
+`leadingWedge q T₀` (`TauCeti.DualWeylModule.sum_smul_bideterminant_leadingWedge_eq`).
 
-Applying this evaluation identity in the localization of the polynomial ring away from the leading
-`q × q` minor (a non-zero-divisor by `Matrix.mvPolynomialMinor_mem_nonZeroDivisors`) shows that
-every `R`-linear identity among bideterminants of `μ.dropRows q` lifts to the same identity among
-the lifted bideterminants `leadingWedge q T₀`
-(`TauCeti.DualWeylModule.sum_smul_bideterminant_leadingWedge_eq`). Combining this with tensor-image
-preservation (`TauCeti.DualWeylModule.exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix`) and a
-cleared Gram inverse `gramMatrix R M (μ.dropRows q) * F = c • 1` yields a Weyl coordinate vector
-`η` whose Gram polynomial equals `c • bideterminant R μ hμ (leadingWedge q T₀).filling`, both at a
-single place and for a finite family of places `Φ`.
+Combining this polynomial lift with tensor-image preservation
+(`TauCeti.DualWeylModule.exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix`) and a cleared Gram
+inverse `gramMatrix R M (μ.dropRows q) * F = c • 1` yields a Weyl coordinate vector `η` whose Gram
+polynomial equals `c • bideterminant R μ hμ (leadingWedge q T₀).filling`, both at a single place
+and for a finite family of places `Φ`.
 
 ## Main results
 
-* `TauCeti.DualWeylModule.eval_columnMinor_fromBlocks_leadingWedge` and
-  `TauCeti.DualWeylModule.eval_bideterminant_fromBlocks_leadingWedge`: Schur-complement evaluation
-  of column minors and bideterminants of `leadingWedge q T₀` at `fromBlocks A B C D`.
 * `TauCeti.DualWeylModule.sum_smul_bideterminant_leadingWedge_eq`: any `R`-linear polynomial
   identity among column-strict bideterminants of `μ.dropRows q` lifts to `leadingWedge q`.
-* `TauCeti.DualWeylModule.exists_gramPoly_eq_smul_bideterminant_leadingWedge`: given a cleared Gram
-  inverse `gramMatrix R M (μ.dropRows q) * F = c • 1`, every `c • Π_{T₀⁺}` lies in the image of
-  `gramPoly R (q + M) μ hμ`.
+* `TauCeti.DualWeylModule.exists_gramPoly_eq_smul_bideterminant_leadingWedge`: conditional on a
+  cleared Gram inverse `gramMatrix R M (μ.dropRows q) * F = c • 1`, every `c • Π_{T₀⁺}` lies in the
+  image of `gramPoly R (q + M) μ hμ`.
 * `exists_kroneckerPi_gramMatrix_mulVec_smul_prod_bideterminant_leadingWedge` (in
   `TauCeti.DualWeylModule`): multi-place version over any finite family of places `Φ`.
 
@@ -52,7 +43,8 @@ Adapted and generalized from `New.exists_toPoly_eq_hookNumber_smul_leadingWedge`
 `src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), revision `72fead1`,
 where it was stated over `ℤ` for multi-colour Borel semi-invariants with the hook number
-denominator; here it is proved over every commutative ring `R` for any cleared Gram inverse.
+denominator; here it is proved over every commutative ring `R` conditional on any cleared Gram
+inverse.
 -/
 
 public section
@@ -64,90 +56,6 @@ open MvPolynomial Matrix Finset ColumnStrictFilling
 section SinglePlace
 
 variable {R : Type*} [CommRing R] {q M n : ℕ} {μ : YoungDiagram}
-
-/-- **Per-column Schur-complement evaluation of `leadingWedge q T₀`.** At a block matrix
-`X = (fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm` with `[Invertible A]`,
-the `j`-th column minor of `leadingWedge q T₀` evaluates to the leading minor of `A` (when
-`μ.colLen j ≤ q`) or `A.det` times the `j`-th column minor of `T₀` at `D - C * ⅟A * B`. -/
-theorem eval_columnMinor_fromBlocks_leadingWedge (hμ : μ.colLen 0 ≤ q + n)
-    (A : Matrix (Fin q) (Fin q) R) [Invertible A] (B : Matrix (Fin q) (Fin n) R)
-    (C : Matrix (Fin M) (Fin q) R) (D : Matrix (Fin M) (Fin n) R)
-    (T₀ : ColumnStrictFilling M (μ.dropRows q)) (j : ℕ) :
-    eval (fun p ↦ (fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
-          p.fst p.snd)
-        (columnMinor R μ hμ (leadingWedge q T₀).filling j) =
-      (if h : μ.colLen j ≤ q then (A.submatrix (Fin.castLE h) (Fin.castLE h)).det else A.det) *
-      eval (fun p ↦ (D - C * ⅟A * B) p.fst p.snd)
-        (columnMinor R (μ.dropRows q) (YoungDiagram.colLen_dropRows_le hμ) T₀.filling j) := by
-  let X := (fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
-  have hμq := YoungDiagram.colLen_dropRows_le hμ
-  have hjμ := (μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ
-  by_cases hqj : μ.colLen j ≤ q
-  · have h0 : (μ.dropRows q).colLen j = 0 := by rw [YoungDiagram.colLen_dropRows]; omega
-    have : IsEmpty (Fin ((μ.dropRows q).colLen j)) := by rw [h0]; infer_instance
-    have hdet0 : eval (fun p ↦ (D - C * ⅟A * B) p.fst p.snd)
-        (columnMinor R (μ.dropRows q) hμq T₀.filling j) = 1 := by
-      rw [eval_columnMinor]; exact Matrix.det_isEmpty
-    simp only [hqj, ↓reduceDIte, hdet0, mul_one, eval_columnMinor]
-    congr 1; ext a b
-    have hcol : Fin.castLE hjμ b = Fin.castAdd n (Fin.castLE hqj b) := Fin.ext rfl
-    have hrow : (⟨(a : ℕ), lt_of_lt_of_le (lt_of_lt_of_le a.isLt hqj) (Nat.le_add_right q M)⟩ :
-        Fin (q + M)) = Fin.castAdd M (Fin.castLE hqj a) := Fin.ext rfl
-    simp [filling_leadingWedge_of_lt _ _ (lt_of_lt_of_le a.isLt hqj), hcol, hrow]
-  · simp only [hqj, ↓reduceDIte, eval_columnMinor]
-    let e : Fin (μ.colLen j) ≃ Fin q ⊕ Fin ((μ.dropRows q).colLen j) :=
-      (finCongr (by rw [YoungDiagram.colLen_dropRows]; omega)).trans finSumFinEquiv.symm
-    rw [← Matrix.det_reindex_self e]
-    let r (i : Fin ((μ.dropRows q).colLen j)) : Fin M :=
-      T₀.filling i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)
-    let c := Fin.castLE (((μ.dropRows q).colLen_anti 0 j (Nat.zero_le j)).trans hμq)
-    have hblk : Matrix.reindex e e (X.submatrix
-        (fun i : Fin (μ.colLen j) ↦ (leadingWedge q T₀).filling i j
-          (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)) (Fin.castLE hjμ)) =
-        Matrix.fromBlocks A (B.submatrix id c) (C.submatrix r id) (D.submatrix r c) := by
-      have hrow_inl (a : Fin q) : (leadingWedge q T₀).filling (e.symm (Sum.inl a)).val j
-          (YoungDiagram.mem_iff_lt_colLen.mpr (e.symm (Sum.inl a)).isLt) = Fin.castAdd M a := by
-        rw [filling_leadingWedge_of_lt _ _ (by simp [e])]; exact Fin.ext (by simp [e])
-      have hrow_inr (a : Fin ((μ.dropRows q).colLen j)) :
-          (leadingWedge q T₀).filling (e.symm (Sum.inr a)).val j
-            (YoungDiagram.mem_iff_lt_colLen.mpr (e.symm (Sum.inr a)).isLt) =
-            Fin.natAdd q (r a) := by
-        have h1 : (e.symm (Sum.inr a)).val = q + a.val := by simp [e]
-        simp [h1, filling_leadingWedge_add T₀ (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt), r]
-      have hc_inl (b : Fin q) : Fin.castLE hjμ (e.symm (Sum.inl b)) = Fin.castAdd n b :=
-        Fin.ext (by simp [e])
-      have hc_inr (b : Fin ((μ.dropRows q).colLen j)) :
-          Fin.castLE hjμ (e.symm (Sum.inr b)) = Fin.natAdd q (c b) := Fin.ext (by simp [e, c])
-      ext (a | a) (b | b)
-      · simp [X, hrow_inl, hc_inl]
-      · simp [X, hrow_inl, hc_inr]
-      · simp [X, hrow_inr, hc_inl]
-      · simp [X, hrow_inr, hc_inr]
-    rw [hblk, Matrix.det_fromBlocks₁₁]; congr 2
-
-/-- **Schur-complement evaluation of `leadingWedge q T₀`.** At a block matrix
-`X = (fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm` with `[Invertible A]`,
-evaluating `bideterminant R μ hμ (leadingWedge q T₀).filling` yields the bideterminant of `T₀` at
-the Schur complement `D - C * ⅟A * B`, multiplied by a product of leading minors of `A` independent
-of `T₀`. -/
-theorem eval_bideterminant_fromBlocks_leadingWedge (hμ : μ.colLen 0 ≤ q + n)
-    (A : Matrix (Fin q) (Fin q) R) [Invertible A] (B : Matrix (Fin q) (Fin n) R)
-    (C : Matrix (Fin M) (Fin q) R) (D : Matrix (Fin M) (Fin n) R)
-    (T₀ : ColumnStrictFilling M (μ.dropRows q)) :
-    eval (fun p ↦ (fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
-          p.fst p.snd)
-        (bideterminant R μ hμ (leadingWedge q T₀).filling) =
-      (∏ j ∈ range (μ.rowLen 0),
-        if h : μ.colLen j ≤ q then (A.submatrix (Fin.castLE h) (Fin.castLE h)).det else A.det) *
-      eval (fun p ↦ (D - C * ⅟A * B) p.fst p.snd)
-        (bideterminant R (μ.dropRows q) (YoungDiagram.colLen_dropRows_le hμ) T₀.filling) := by
-  have hle : (μ.dropRows q).rowLen 0 ≤ μ.rowLen 0 := by
-    rw [YoungDiagram.rowLen_dropRows]; exact μ.rowLen_anti 0 q (Nat.zero_le q)
-  rw [bideterminant_eq_prod_range R μ hμ _ le_rfl,
-    bideterminant_eq_prod_range R (μ.dropRows q) (YoungDiagram.colLen_dropRows_le hμ) _ hle,
-    map_prod, map_prod, ← Finset.prod_mul_distrib]
-  exact Finset.prod_congr rfl fun j _ ↦
-    eval_columnMinor_fromBlocks_leadingWedge hμ A B C D T₀ j
 
 /-- **Polynomial lifting along `leadingWedge q`.** Over every commutative ring `R`, any `R`-linear
 identity among column-strict bideterminants of `μ.dropRows q` lifts to the corresponding identity
@@ -223,15 +131,16 @@ theorem exists_gramPoly_eq_smul_bideterminant_leadingWedge
   obtain ⟨η, hη⟩ := exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix (R := R) (q := q) (M := M)
     (μ := μ) ζ
   refine ⟨η, ?_⟩
+  have hsingle {σ : Type} (G : ColumnStrictFilling M (μ.dropRows q) → MvPolynomial σ R) :
+      ∑ S, (Pi.single T₀ c : ColumnStrictFilling M (μ.dropRows q) → R) S • G S = c • G T₀ := by
+    rw [Finset.sum_eq_single T₀ (fun S _ hS ↦ by simp [Pi.single_eq_of_ne hS]) (by simp),
+      Pi.single_eq_same]
   have hζ_sum : ∑ S : ColumnStrictFilling M (μ.dropRows q),
       (tensorEmbedding R M (μ.dropRows q) *ᵥ ζ) S • bideterminant R (μ.dropRows q) hμq S.filling =
       ∑ S : ColumnStrictFilling M (μ.dropRows q),
         (Pi.single T₀ c : ColumnStrictFilling M (μ.dropRows q) → R) S •
           bideterminant R (μ.dropRows q) hμq S.filling := by
-    rw [← gramPoly_eq_sum_tensorEmbedding_mulVec, gramPoly_apply, hζ, Finset.sum_eq_single T₀]
-    · simp
-    · intro S _ hS; simp [Pi.single_eq_of_ne hS]
-    · simp
+    rw [← gramPoly_eq_sum_tensorEmbedding_mulVec, gramPoly_apply, hζ, hsingle]
   rw [gramPoly_eq_sum_tensorEmbedding_mulVec, hη]
   calc ∑ S : ColumnStrictFilling (q + M) μ,
         (leadingWedgeMatrix R q M μ *ᵥ (tensorEmbedding R M (μ.dropRows q) *ᵥ ζ)) S •
@@ -250,11 +159,7 @@ theorem exists_gramPoly_eq_smul_bideterminant_leadingWedge
           (Pi.single T₀ c : ColumnStrictFilling M (μ.dropRows q) → R) S •
             bideterminant R μ hμ (leadingWedge q S).filling :=
         sum_smul_bideterminant_leadingWedge_eq hμ hζ_sum
-    _ = c • bideterminant R μ hμ (leadingWedge q T₀).filling := by
-        rw [Finset.sum_eq_single T₀]
-        · simp
-        · intro S _ hS; simp [Pi.single_eq_of_ne hS]
-        · simp
+    _ = c • bideterminant R μ hμ (leadingWedge q T₀).filling := hsingle _
 
 end SinglePlace
 

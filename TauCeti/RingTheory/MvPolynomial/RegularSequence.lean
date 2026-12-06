@@ -10,7 +10,9 @@ public import Mathlib.Data.PNat.Defs
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.Data.PNat.Basic
+import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.RingTheory.MvPolynomial.Flat
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -70,19 +72,15 @@ ring. -/
 theorem rename_mem_nonZeroDivisors {τ : Type*} {f : σ → τ} (hf : Function.Injective f)
     {p : MvPolynomial σ R} (hp : p ∈ nonZeroDivisors (MvPolynomial σ R)) :
     rename f p ∈ nonZeroDivisors (MvPolynomial τ R) := by
-  classical
-  let eqv : {y // y ∉ Set.range f} ⊕ σ ≃ τ :=
-    (Equiv.sumComm _ _).trans (((Equiv.ofInjective f hf).sumCongr (Equiv.refl _)).trans
-      (Equiv.Set.sumCompl (Set.range f)))
-  let e : MvPolynomial τ R ≃ₐ[R] MvPolynomial {y // y ∉ Set.range f} (MvPolynomial σ R) :=
-    (renameEquiv R eqv.symm).trans (sumAlgEquiv R _ _)
-  have he : e (rename f p) = C p := by
-    have hcomp : eqv.symm ∘ f = Sum.inr := funext fun x ↦ eqv.symm_apply_eq.mpr rfl
-    have hstep : e (rename f p) = sumAlgEquiv R _ _ (rename Sum.inr p) := by
-      simp [e, rename_rename, hcomp]
-    rw [hstep]
-    exact AlgHom.congr_fun (sumAlgEquiv_comp_rename_inr R {y // y ∉ Set.range f} σ) p
-  exact mem_nonZeroDivisors_of_injective e.injective (he ▸ C_mem_nonZeroDivisors hp)
+  algebraize [(rename (R := R) f).toRingHom]
+  have : Module.Flat (MvPolynomial σ R) (MvPolynomial τ R) := flat_rename hf
+  have hreg : IsSMulRegular (MvPolynomial τ R) p :=
+    Module.Flat.isSMulRegular_of_nonZeroDivisors (R := MvPolynomial σ R) hp
+  exact isRegular_iff_mem_nonZeroDivisors.1 (isLeftRegular_iff_isRegular.1 fun a b hab ↦
+    hreg (by
+      dsimp only
+      rw [Algebra.smul_def, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
+      exact hab))
 
 /-- For a nonzero exponent `d` and any constant `c`, `X ^ d - c` is a nonzerodivisor of
 `R[X_i]`. -/
