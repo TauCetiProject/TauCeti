@@ -243,6 +243,9 @@ by its uniformizer `T - t`. -/
 theorem ker_regularEval (t : K) :
     RingHom.ker (regularEval t) =
       Ideal.span {⟨algebraMap K[X] (RatFunc K) (X - C t), algebraMap_mem_regularSubring t _⟩} :=
+  -- `regularSubring t` is defined as the valuation ring's `toSubring`, so its ideals are those of
+  -- the discrete valuation ring `(Place.adicOfIrreducible _).integers`; the uniformizer
+  -- statement below is about the latter and is accepted for `regularSubring t` by unfolding.
   (maximalIdeal_regularSubring t).symm.trans <|
     (IsDiscreteValuationRing.irreducible_iff_uniformizer
       (R := (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers) _).mp <|

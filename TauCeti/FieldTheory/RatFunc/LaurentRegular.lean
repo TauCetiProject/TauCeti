@@ -213,9 +213,7 @@ theorem RatFunc.map_branchPointAut_swap_zero_two_range_laurentToRatFunc_comp_map
   · rintro _ ⟨_, ⟨p, rfl⟩, rfl⟩
     exact ⟨LaurentPolynomial.invert p, (key p).symm⟩
   · simp only [← hp, RingHom.coe_comp, Function.comp_apply, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe, key]
-    nth_rw 1 [← LaurentPolynomial.invert_symm]
-    rw [AlgEquiv.symm_apply_apply]
+      RingHom.coe_coe, key, LaurentPolynomial.involutive_invert p]
 
 /-- **`A₀ ∩ A_∞` is larger than the constants.** The constants form a proper subring of the
 functions regular at both `T = 0` and `T = ∞`: `T / (1 + T²)` is regular at both without being
