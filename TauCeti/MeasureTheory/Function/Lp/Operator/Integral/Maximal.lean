@@ -136,7 +136,7 @@ private def maximalIntegralOperatorL2Graph (μ : Measure α) (ν : Measure β) (
   zero_mem' := by
     constructor
     · exact ae_integrable_kernel_mul_zero μ ν K
-    · dsimp only
+    · change (0 : Lp 𝕜 2 μ) =ᵐ[μ] kernelIntegral ν K (0 : Lp 𝕜 2 ν)
       simpa only [kernelIntegral_zero] using Lp.coeFn_zero 𝕜 2 μ
   add_mem' {u v} hu hv := by
     constructor
@@ -146,7 +146,7 @@ private def maximalIntegralOperatorL2Graph (μ : Measure α) (ν : Measure β) (
   smul_mem' c {u} hu := by
     constructor
     · exact ae_integrable_kernel_mul_smul K c u.1 hu.1
-    · dsimp only
+    · change (c • u.2) =ᵐ[μ] kernelIntegral ν K (c • u.1)
       rw [kernelIntegral_smul]
       exact (Lp.coeFn_smul c u.2).trans (hu.2.fun_comp fun z ↦ c • z)
 
@@ -260,7 +260,8 @@ theorem maximalIntegralOperatorL2_le_adjoint {μ : Measure α} {ν : Measure β}
       (g : (maximalIntegralOperatorL2 ν μ (fun p ↦ conj (K p.swap))).domain),
       Integrable (fun p : α × β ↦ conj ((g : Lp 𝕜 2 μ) p.1) *
         (K p * (f : Lp 𝕜 2 ν) p.2)) (μ.prod ν)) :
-    maximalIntegralOperatorL2 ν μ (fun p ↦ conj (K p.swap)) ≤ (maximalIntegralOperatorL2 μ ν K).adjoint :=
+    maximalIntegralOperatorL2 ν μ (fun p ↦ conj (K p.swap)) ≤
+      (maximalIntegralOperatorL2 μ ν K).adjoint :=
   (isFormalAdjoint_maximalIntegralOperatorL2 K hprod).le_adjoint hdense
 
 end TauCeti
