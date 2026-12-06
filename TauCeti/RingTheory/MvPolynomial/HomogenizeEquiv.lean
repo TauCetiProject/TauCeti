@@ -291,13 +291,6 @@ theorem aeval_coneChartHomogenize_of_eq_one {w : ι → A} {i : ι} (hw : w i = 
     _ = aeval w P := by
           rw [aeval_homogenizeEquiv_one_X]
 
-/-- Setting `X i = 1` in `coneChartHomogenize i P` agrees with setting `X i = 1` in `P`. -/
-theorem aeval_update_one_coneChartHomogenize [DecidableEq ι] (i : ι) (P : MvPolynomial ι k) :
-    aeval (Function.update (X (R := k)) i 1) (coneChartHomogenize i P) =
-      aeval (Function.update (X (R := k)) i 1) P :=
-  aeval_coneChartHomogenize_of_eq_one (A := MvPolynomial ι k) (i := i)
-    (Function.update_self i 1 _) P
-
 /-- Evaluating `coneChartHomogenize i P` at `w` (with `w i` a unit) is associated to evaluating `P`
 at `(w i)⁻¹ • w`. -/
 theorem associated_aeval_coneChartHomogenize {w : ι → A} {i : ι} (hwi : IsUnit (w i))
