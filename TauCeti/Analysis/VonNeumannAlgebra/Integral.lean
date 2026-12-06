@@ -40,12 +40,12 @@ theorem orbitIntegralCLM_mem (M : VonNeumannAlgebra H) (Q : X → H →L[ℂ] H)
   apply mem_commutant_iff.mpr
   intro C hC
   ext v
-  rw [ContinuousLinearMap.mul_apply, ContinuousLinearMap.mul_apply,
+  rw [mul_apply_eq_comp, mul_apply_eq_comp,
     TauCeti.orbitIntegralCLM_apply, TauCeti.orbitIntegralCLM_apply,
     ← C.integral_comp_comm (hQ v)]
   apply integral_congr_ae
   filter_upwards [hmem] with x hx
-  simpa only [ContinuousLinearMap.mul_apply] using
+  simpa only [mul_apply_eq_comp] using
     congrArg (fun T : H →L[ℂ] H ↦ T v) ((mem_commutant_iff.mp hC) (Q x) hx).symm
 
 end VonNeumannAlgebra
