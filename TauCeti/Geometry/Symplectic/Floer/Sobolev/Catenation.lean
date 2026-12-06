@@ -253,7 +253,7 @@ private theorem tendstoUniformlyOn_curry_floerJetCoeff_loopInterpolation_atTop (
   (tendstoUniformlyOn_const _ atTop _).congr <| (eventually_ge_atTop 1).mono fun s hs t _ ↦
     floerJetCoeff_const_congr ω J₀ rfl
       (funext (Floer.continuationHomotopy_of_one_le (z := (s, t)) hs)).symm
-      ((loopInterpolation_apply x y s t).trans (smoothSegmentPath_of_one_le _ _ hs)).symm
+      (loopInterpolation_of_one_le x y hs t).symm
 
 /-- The coefficient field of the comparison operator from `y` to `x'` converges at `-∞`, uniformly
 in time, to that of the stationary cylinder over `y` with the data `(J₀, 0, H₀)`. -/
@@ -266,7 +266,7 @@ private theorem tendstoUniformlyOn_curry_floerJetCoeff_loopInterpolation_atBot (
   (tendstoUniformlyOn_const _ atBot _).congr <| (eventually_le_atBot 0).mono fun s hs t _ ↦
     floerJetCoeff_const_congr ω J₀ rfl
       (funext (Floer.continuationHomotopy_of_nonpos (z := (s, t)) hs)).symm
-      ((loopInterpolation_apply y x' s t).trans (smoothSegmentPath_of_nonpos _ _ hs)).symm
+      (loopInterpolation_of_nonpos y x' hs t).symm
 
 /-- **The glued coefficient field.** For `R ≥ 1`, gluing the coefficient fields of the comparison
 operators from `x₋` to `y` and from `y` to `x₊` along a neck of length `2 R` gives the coefficient

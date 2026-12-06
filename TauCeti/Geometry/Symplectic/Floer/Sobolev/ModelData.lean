@@ -24,16 +24,14 @@ only through its asymptotic orbits
 (`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_of_cylindrical`). This file fixes one
 representative of each class.
 
-* `TauCeti.tendstoUniformlyOn_loopInterpolation`: the interpolating cylinder
-  `TauCeti.loopInterpolation x x'`, `x(t) + β(s) (x'(t) - x(t))` with `β` the smooth transition
-  `Real.smoothTransition` from `0` on `s ≤ 0` to `1` on `s ≥ 1`, has asymptotic orbits `x` and
-  `x'`.
 * `TauCeti.SymplecticForm.index_floerSobolevOperator_eq_loopInterpolation`: the operator of any
   Floer data cylindrical near the ends, with compatible almost complex structures, along a map
   between nondegenerate orbits `x₋` and `x₊`, has the index of the operator of the model data
   `(i, 0, H_{(s, t)})`, with the complex structure `i` and the continuation homotopy
-  `TauCeti.Floer.continuationHomotopy` from `H₋` to `H₊`, along the interpolating cylinder from
-  `x₋` to `x₊`.
+  `TauCeti.Floer.continuationHomotopy` from `H₋` to `H₊`, along the interpolating cylinder
+  `TauCeti.loopInterpolation x₋ x₊`, `x₋(t) + β(s) (x₊(t) - x₋(t))` with `β` the smooth transition
+  `Real.smoothTransition` from `0` on `s ≤ 0` to `1` on `s ≥ 1`. Its asymptotic orbits are `x₋`
+  and `x₊` (`TauCeti.tendstoUniformlyOn_loopInterpolation`).
 
 ## References
 
@@ -48,32 +46,6 @@ open Filter Function Set Topology Real
 open scoped NNReal Manifold
 
 namespace TauCeti
-
-section Interpolation
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- The interpolating cylinder from `x` to `x'` has loops converging uniformly to `x` at `-∞` and
-to `x'` at `+∞`, with slice defects for the vector fields of `x` and `x'` tending uniformly to
-zero there. -/
-theorem tendstoUniformlyOn_loopInterpolation {X X' : ℝ → V → V} {x x' : ℝ → V}
-    (hx : ∀ t, HasDerivAt x (X t (x t)) t) (hx' : ∀ t, HasDerivAt x' (X' t (x' t)) t) :
-    (TendstoUniformlyOn (fun s t ↦ loopInterpolation x x' (s, t)) x atBot (Icc 0 1) ∧
-      TendstoUniformlyOn (fun s t ↦ sliceDefect X (loopInterpolation x x') (s, t)) 0 atBot
-        (Icc 0 1)) ∧
-    (TendstoUniformlyOn (fun s t ↦ loopInterpolation x x' (s, t)) x' atTop (Icc 0 1) ∧
-      TendstoUniformlyOn (fun s t ↦ sliceDefect X' (loopInterpolation x x') (s, t)) 0 atTop
-        (Icc 0 1)) :=
-  have hbot := tendstoUniformly_and_sliceDefect_of_eventuallyEq (u := loopInterpolation x x') hx
-    ((eventually_lt_atBot 0).mono fun s hs t ↦
-      eventuallyEq_loopInterpolation_of_fst_neg x x' (z := (s, t)) hs)
-  have htop := tendstoUniformly_and_sliceDefect_of_eventuallyEq (u := loopInterpolation x x') hx'
-    ((eventually_gt_atTop 1).mono fun s hs t ↦
-      eventuallyEq_loopInterpolation_of_one_lt_fst x x' (z := (s, t)) hs)
-  ⟨⟨hbot.1.tendstoUniformlyOn, hbot.2.tendstoUniformlyOn⟩,
-    ⟨htop.1.tendstoUniformlyOn, htop.2.tendstoUniformlyOn⟩⟩
-
-end Interpolation
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 

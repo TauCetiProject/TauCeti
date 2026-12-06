@@ -29,8 +29,9 @@ with prescribed limits at `±∞`.
   `TauCeti.eventuallyEq_smoothSegmentPath_atTop`: it is eventually constant at `±∞`.
 * `TauCeti.loopInterpolation x x'`: the cylinder `x(t) + ψ(s) (x'(t) - x(t))` from the loop `x` to
   the loop `x'`, which is `Cⁿ` when the loops are (`TauCeti.contDiff_loopInterpolation`), of the
-  same period as the loops (`TauCeti.periodic_loopInterpolation`), and equal to `x` near `s < 0`
-  and to `x'` near `s > 1`.
+  same period as the loops (`TauCeti.periodic_loopInterpolation`), equal to `x` for `s ≤ 0` and to
+  `x'` for `s ≥ 1` (`TauCeti.loopInterpolation_of_nonpos` and
+  `TauCeti.loopInterpolation_of_one_le`), hence near `s < 0` and near `s > 1`.
 -/
 
 public section
@@ -84,6 +85,7 @@ def loopInterpolation (x x' : ℝ → E) (z : ℝ × ℝ) : E :=
   smoothSegmentPath (x z.2) (x' z.2) z.1
 
 /-- The interpolating cylinder at `(s, t)` is the smooth path from `x(t)` to `x'(t)` at `s`. -/
+@[simp]
 theorem loopInterpolation_apply (x x' : ℝ → E) (s t : ℝ) :
     loopInterpolation x x' (s, t) = smoothSegmentPath (x t) (x' t) s :=
   (rfl)
@@ -104,18 +106,28 @@ theorem periodic_loopInterpolation {x x' : ℝ → E} {c : ℝ} (hx : Function.P
     Function.Periodic (fun t ↦ loopInterpolation x x' (s, t)) c := fun t ↦ by
   simp only [loopInterpolation_apply, hx t, hx' t]
 
+/-- The interpolating cylinder from `x` to `x'` equals `x(t)` at `(s, t)` for `s ≤ 0`. -/
+theorem loopInterpolation_of_nonpos (x x' : ℝ → E) {s : ℝ} (hs : s ≤ 0) (t : ℝ) :
+    loopInterpolation x x' (s, t) = x t :=
+  smoothSegmentPath_of_nonpos _ _ hs
+
+/-- The interpolating cylinder from `x` to `x'` equals `x'(t)` at `(s, t)` for `s ≥ 1`. -/
+theorem loopInterpolation_of_one_le (x x' : ℝ → E) {s : ℝ} (hs : 1 ≤ s) (t : ℝ) :
+    loopInterpolation x x' (s, t) = x' t :=
+  smoothSegmentPath_of_one_le _ _ hs
+
 /-- Near every point with `s < 0`, the interpolating cylinder from `x` to `x'` is the cylinder
 `(s, t) ↦ x(t)`. -/
 theorem eventuallyEq_loopInterpolation_of_fst_neg (x x' : ℝ → E) {z : ℝ × ℝ} (hz : z.1 < 0) :
     loopInterpolation x x' =ᶠ[𝓝 z] fun w ↦ x w.2 :=
-  eventually_of_mem ((isOpen_lt continuous_fst continuous_const).mem_nhds hz) fun _ hw ↦
-    smoothSegmentPath_of_nonpos _ _ (le_of_lt hw)
+  eventually_of_mem ((isOpen_lt continuous_fst continuous_const).mem_nhds hz) fun w hw ↦
+    loopInterpolation_of_nonpos x x' (s := w.1) (le_of_lt hw) w.2
 
 /-- Near every point with `s > 1`, the interpolating cylinder from `x` to `x'` is the cylinder
 `(s, t) ↦ x'(t)`. -/
 theorem eventuallyEq_loopInterpolation_of_one_lt_fst (x x' : ℝ → E) {z : ℝ × ℝ}
     (hz : 1 < z.1) : loopInterpolation x x' =ᶠ[𝓝 z] fun w ↦ x' w.2 :=
-  eventually_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz) fun _ hw ↦
-    smoothSegmentPath_of_one_le _ _ (le_of_lt hw)
+  eventually_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz) fun w hw ↦
+    loopInterpolation_of_one_le x x' (s := w.1) (le_of_lt hw) w.2
 
 end TauCeti
