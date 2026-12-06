@@ -202,6 +202,7 @@ theorem mapKernelOfMatrix_zero :
   simp
 
 /-- The kernel of a sum of matrices is the sum of their kernels. -/
+@[simp]
 theorem mapKernelOfMatrix_add (A B : Matrix ι₁ ι₀ (NovikovSeries R H N)) :
     mapKernelOfMatrix r₁ r₀ (A + B) = mapKernelOfMatrix r₁ r₀ A + mapKernelOfMatrix r₁ r₀ B := by
   funext ⟨i, p₁⟩ ⟨k, p₀⟩
@@ -283,6 +284,7 @@ end Semiring
 section Ring
 
 /-- The kernel of a difference of matrices is the difference of their kernels. -/
+@[simp]
 theorem mapKernelOfMatrix_sub [Ring R] (A B : Matrix ι₁ ι₀ (NovikovSeries R H N)) :
     mapKernelOfMatrix r₁ r₀ (A - B) = mapKernelOfMatrix r₁ r₀ A - mapKernelOfMatrix r₁ r₀ B := by
   funext ⟨i, p₁⟩ ⟨k, p₀⟩
