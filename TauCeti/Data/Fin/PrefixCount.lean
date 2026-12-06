@@ -141,12 +141,12 @@ theorem monotone_of_card_filter_val_lt_le {n : ℕ} {y z : Fin n → Bool} (hz :
   · -- `z` has no `true` entry up to `b`, while `y` has one at `a`.
     have hz0 : #{s ∈ ({k | z k = true} : Finset (Fin n)) | s.val < (b : ℕ) + 1} = 0 :=
       card_eq_zero.2 <| filter_eq_empty_iff.2 fun l hl hlb => by
-        have := Bool.le_iff_imp.1 (hz (show l ≤ b from Fin.le_iff_val_le_val.2 (by omega)))
-          (mem_filter.1 hl).2
+        have hlb' : l ≤ b := Fin.le_iff_val_le_val.2 (by omega)
+        have := Bool.le_iff_imp.1 (hz hlb') (mem_filter.1 hl).2
         simp [hzb] at this
     have hya := hstep y a
-    have hmono : _ ≤ _ := card_filter_val_lt_mono {k | y k = true}
-      (show (a : ℕ) + 1 ≤ b + 1 by omega)
+    have hab1 : (a : ℕ) + 1 ≤ b + 1 := by omega
+    have hmono : _ ≤ _ := card_filter_val_lt_mono {k | y k = true} hab1
     have := h ((b : ℕ) + 1)
     simp only [ha, Bool.toNat_true] at hya hmono
     omega
