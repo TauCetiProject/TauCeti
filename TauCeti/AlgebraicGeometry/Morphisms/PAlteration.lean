@@ -166,10 +166,17 @@ theorem isPAlteration_iff_of_irreducibleSpace [IrreducibleSpace X] (f : X ⟶ Y)
       f.IsNoetherianAlteration ∧ IsPNumber P (f.residueDegree (genericPoint X)) := by
   simp only [isPAlteration_iff, genericPoints_eq_singleton, mem_singleton_iff, forall_eq]
 
-/-- An isomorphism is a `P`-alteration for every `P`: its residue degrees are one. -/
-theorem isPAlteration_of_isIso (f : X ⟶ Y) [IsIso f] (P : Set ℕ) : f.IsPAlteration P :=
-  ⟨isNoetherianAlteration_of_isFinite f (isMaximallyDominating_of_isOpenImmersion f),
+/-- A thickening, that is a surjective closed immersion, is a `P`-alteration for every `P`: it is
+finite and a homeomorphism, and its residue field maps are isomorphisms. -/
+theorem isPAlteration_of_isThickening (f : X ⟶ Y) [TauCeti.AlgebraicGeometry.IsThickening f]
+    (P : Set ℕ) :
+    f.IsPAlteration P :=
+  ⟨isNoetherianAlteration_of_isFinite f f.isMaximallyDominating_of_isThickening,
     fun x _ ↦ by simp⟩
+
+/-- An isomorphism is a `P`-alteration for every `P`: it is a thickening. -/
+theorem isPAlteration_of_isIso (f : X ⟶ Y) [IsIso f] (P : Set ℕ) : f.IsPAlteration P :=
+  isPAlteration_of_isThickening f P
 
 /-- The identity of a scheme is a `P`-alteration for every `P`. -/
 theorem _root_.AlgebraicGeometry.Scheme.isPAlteration_id (X : Scheme.{u}) (P : Set ℕ) :
@@ -230,14 +237,6 @@ one, exactly when it is a modification. -/
 theorem isPAlteration_empty_iff_isModification [IsIntegral X] [IsReduced Y] (f : X ⟶ Y) :
     f.IsPAlteration ∅ ↔ TauCeti.AlgebraicGeometry.IsModification f :=
   ⟨isModification_of_isPAlteration_empty, fun _ ↦ f.isPAlteration_empty_of_isModification⟩
-
-/-- A thickening, that is a surjective closed immersion, is a `P`-alteration for every `P`: it is
-finite and a homeomorphism, and its residue field maps are isomorphisms. -/
-theorem isPAlteration_of_isThickening (f : X ⟶ Y) [TauCeti.AlgebraicGeometry.IsThickening f]
-    (P : Set ℕ) :
-    f.IsPAlteration P :=
-  ⟨isNoetherianAlteration_of_isFinite f f.isMaximallyDominating_of_isThickening,
-    fun x _ ↦ by simp⟩
 
 /-- The inclusion `X_red ⟶ X` of the reduced closed subscheme, cut out by the nilradical, is a
 `P`-alteration for every `P`, in particular an `∅`-alteration. -/
