@@ -173,10 +173,12 @@ exponential family is the zero measure outside it. -/
 theorem frequently_exponentialFamilyMeasure_eq_zero {T : X → ℝ} {η₀ : ℝ}
     (h : η₀ ∉ interior (naturalParameterSpace ν T)) :
     ∃ᶠ η in 𝓝[≠] η₀, exponentialFamilyMeasure ν T η = 0 := by
-  refine Frequently.mono (fun hS ↦ h ?_) fun η (hη : η ∉ naturalParameterSpace ν T) ↦ by
+  refine Frequently.mono ?_ fun η (hη : η ∉ naturalParameterSpace ν T) ↦ by
     rw [mem_naturalParameterSpace] at hη
     rw [exponentialFamilyMeasure_def, tilted_of_not_integrable hη]
-  simp only [not_not] at hS
+  by_contra hS
+  simp only [not_frequently, not_not] at hS
+  refine h ?_
   obtain ⟨a, haS, ha⟩ := ((hS.filter_mono (nhdsLT_le_nhdsNE η₀)).and self_mem_nhdsWithin).exists
   obtain ⟨b, hbS, hb⟩ := ((hS.filter_mono (nhdsGT_le_nhdsNE η₀)).and self_mem_nhdsWithin).exists
   exact mem_interior_iff_mem_nhds.2 (mem_of_superset (Icc_mem_nhds ha hb)
