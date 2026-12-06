@@ -35,6 +35,7 @@ on parameter-dependent symbols, viewed as symbols of any larger order
   through ψᵢ)`.
 * `TauCeti.chartSobolevQuantization_toChartSobolevSpace`: on smooth functions it is
   `u ↦ ∑ᵢ (θᵢ · Op(Tᵢ) (ψᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ`.
+* `TauCeti.chartSobolevQuantization_add`: it is additive in the symbols.
 * `TauCeti.chartSobolevInclusion_comp_chartSobolevQuantization`: raising the order of the symbols
   is following the quantization by an inclusion of Sobolev spaces.
 * `TauCeti.exists_forall_norm_chartSobolevQuantization_le`,
@@ -104,6 +105,15 @@ theorem chartSobolevQuantization_toChartSobolevSpace
   -- `Op(Tᵢ) (ψᵢ · (u ∘ eᵢ⁻¹))`.
   refine Finset.sum_congr rfl fun i _ ↦ congrArg _ (congrArg _ (ContMDiffMap.ext fun x ↦ ?_))
   simp only [ContMDiffMap.coe_ofContDiff, HasCompactSupport.toSchwartzMap_toFun]
+
+/-- The chart quantization on the Sobolev scale is additive in the symbols. -/
+theorem chartSobolevQuantization_add (T T' : ι → Symbol n ℂ ℂ m)
+    (hT : ∀ i, (T i).HasCompactSpatialSupport) (hT' : ∀ i, (T' i).HasCompactSpatialSupport)
+    (hTT' : ∀ i, (T i + T' i).HasCompactSpatialSupport) (r : ℝ) :
+    chartSobolevQuantization he φ θ ψ (fun i ↦ T i + T' i) hTT' r =
+      chartSobolevQuantization he φ θ ψ T hT r + chartSobolevQuantization he φ θ ψ T' hT' r := by
+  simp only [chartSobolevQuantization_def, Symbol.quantizeSobolev_add (hT _) (hT' _),
+    ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add, Finset.sum_add_distrib]
 
 /-- The operator norm of the chart quantization on the Sobolev scale is at most the sum over the
 charts of the norms of the readings, of the operators `Op(Tᵢ)` and of the pullbacks. -/
