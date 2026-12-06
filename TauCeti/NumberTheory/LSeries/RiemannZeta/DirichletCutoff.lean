@@ -222,7 +222,7 @@ theorem norm_dirichletSum_sub_cutoffIntegral_le {s : ℂ} {a b : ℝ}
   obtain ⟨E, hsum, hE⟩ := hasSum_cutoffFourier_pair_with_error hσ hab haHalf hbHalf ha
   have ha0 : 0 < a := (abs_nonneg _).trans_lt ha
   have hpoisson := tendsto_sum_fourier_indicator_Icc_cpow_integral (s := s) ha0 hab
-    (not_mem_range_intCast_of_halfInteger haHalf) (not_mem_range_intCast_of_halfInteger hbHalf)
+    (notMem_range_intCast_of_halfInteger haHalf) (notMem_range_intCast_of_halfInteger hbHalf)
   dsimp only at hpoisson
   simp_rw [← Finset.Ico_succ_right_eq_Icc, Finset.sum_Ico_eq_sum_range] at hpoisson
   simp only [Order.succ_eq_add_one, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one,

@@ -37,7 +37,7 @@ end Int
 namespace TauCeti
 
 /-- An integer translated by one half is outside the range of the integer cast. -/
-theorem not_mem_range_intCast_of_halfInteger {K : Type*} [Field K] [LinearOrder K]
+theorem notMem_range_intCast_of_halfInteger {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] {x : K}
     (hx : ∃ k : ℤ, x = (k : K) + 1 / 2) : x ∉ Set.range (Int.cast : ℤ → K) := by
   rintro ⟨m, hm⟩

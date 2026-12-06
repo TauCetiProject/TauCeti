@@ -309,7 +309,7 @@ private theorem paired_boundary_eq (s : ℂ) (n : ℕ) {x : ℝ}
     cutoffBoundary s ((n : ℝ) + 1) x + cutoffBoundary s (-((n : ℝ) + 1)) x =
       -((x : ℂ) ^ (-s) / cutoffK) * ((-1 : ℂ) ^ (n + 1) *
         cotTerm (((s.im / (2 * Real.pi)) / x : ℝ) : ℂ) n) := by
-  have hx0 : x ≠ 0 := fun h ↦ not_mem_range_intCast_of_halfInteger hx ⟨0, by simpa using h.symm⟩
+  have hx0 : x ≠ 0 := fun h ↦ notMem_range_intCast_of_halfInteger hx ⟨0, by simpa using h.symm⟩
   have hcast : (((n + 1 : ℕ) : ℤ) : ℝ) = (n : ℝ) + 1 := by simp
   have hpos := fourierChar_halfInteger ((n + 1 : ℕ) : ℤ) hx
   have hneg := fourierChar_halfInteger (-((n + 1 : ℕ) : ℤ)) hx
