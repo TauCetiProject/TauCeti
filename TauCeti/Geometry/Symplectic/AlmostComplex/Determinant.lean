@@ -31,9 +31,9 @@ namespace TauCeti.AlmostComplexStructure
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
-/-- **The determinant of an almost complex structure is one.** Its square is
-`det (J ∘ J) = det (-1) = (-1) ^ dim V = 1`, the dimension of `V` being even, and it is
-nonnegative, since `2 ^ dim V * det J = det (2 J) = det ((1 + J) ∘ (1 + J)) = det (1 + J) ^ 2`. -/
+/-- **The determinant of an almost complex structure is one.** For every almost complex
+structure `J` of a real vector space `V`, of any dimension, `det J = 1`. No finiteness hypothesis
+is needed: in infinite dimension `LinearMap.det` is `1` by definition. -/
 @[simp]
 theorem det_toLinearMap (J : AlmostComplexStructure V) : LinearMap.det J.toLinearMap = 1 := by
   have hev := J.even_finrank_real

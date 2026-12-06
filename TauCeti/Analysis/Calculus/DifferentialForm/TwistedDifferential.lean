@@ -209,8 +209,7 @@ supported `C¹` form `η` of degree `m` on a space of dimension `1 + m`,
 `∫ d^c_(J x) g ∧ η = (1 / 2) ∫ g d((-J)^* η)`, the top-degree coefficients being taken on a
 basis `b` and integrated against its Haar measure. Here `(-J)^* η` is the form
 `x ↦ η(x)(-J(x) v₁, …, -J(x) vₘ)`, which precomposes each value of `η` with the inverse `-J(x)` of
-`J(x)` and keeps the base point fixed. Precomposing with `J(x)` in each fibre costs the factor
-`det J(x) = 1` (`TauCeti.AlmostComplexStructure.det_toLinearMap`). -/
+`J(x)` and keeps the base point fixed. -/
 theorem integral_twistedDifferential_wedge_eq_of_contDiff [MeasurableSpace E] [BorelSpace E]
     {m : ℕ} (b : Module.Basis (Fin (1 + m)) ℝ E) {J : E → AlmostComplexStructure E}
     (hJ : ContDiff ℝ 1 fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap) {g : E → ℝ}
