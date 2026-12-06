@@ -554,12 +554,12 @@ theorem frobeniusOrbit_eq_of_aeval_eq_zero {P : k[X]} (hP : Irreducible P) {x y 
     (frobeniusOrbit_eq_aroots_toFinset hP hy).symm
 
 /-- For an irreducible polynomial `P ∈ k[X]` and a unit root `x : Lˣ` of `P`, the image of the
-Frobenius orbit of `x` in `Lˣ` under `Units.coeHom L` equals `(P.aroots L).toFinset`. -/
+Frobenius orbit of `x` in `Lˣ` under `Units.val` equals `(P.aroots L).toFinset`. -/
 theorem image_val_frobeniusOrbit_eq_aroots_toFinset [DecidableEq L] {P : k[X]} (hP : Irreducible P)
     {x : Lˣ} (hx : aeval (x : L) P = 0) :
-    (TauCeti.frobeniusOrbit (Nat.card k) P.natDegree x).image (Units.coeHom L) =
+    (TauCeti.frobeniusOrbit (Nat.card k) P.natDegree x).image (Units.val : Lˣ → L) =
       (P.aroots L).toFinset := by
-  rw [MonoidHom.image_frobeniusOrbit, Units.coeHom_apply, frobeniusOrbit_eq_aroots_toFinset hP hx]
+  rw [TauCeti.image_val_frobeniusOrbit, frobeniusOrbit_eq_aroots_toFinset hP hx]
 
 end FrobeniusOrbitBridge
 
@@ -608,12 +608,8 @@ unit root `x : Lˣ` of `P`, the Frobenius orbit of `f x` of length `P.natDegree`
 `P.natDegree`. -/
 theorem card_frobeniusOrbit_map (f : Lˣ →* M) (hf : Function.Injective f) {P : k[X]}
     (hP : Irreducible P) {x : Lˣ} (hx : aeval (x : L) P = 0) :
-    (TauCeti.frobeniusOrbit (Nat.card k) P.natDegree (f x)).card = P.natDegree := by
-  classical
-  rw [← f.image_frobeniusOrbit, Finset.card_image_of_injective _ hf,
-    ← Finset.card_image_of_injective (f := Units.coeHom L) _ Units.val_injective,
-    (Units.coeHom L).image_frobeniusOrbit, Units.coeHom_apply]
-  exact TauCeti.FiniteField.card_frobeniusOrbit_of_aeval_eq_zero hP hx
+    (TauCeti.frobeniusOrbit (Nat.card k) P.natDegree (f x)).card = P.natDegree :=
+  TauCeti.card_frobeniusOrbit_of_injOn (f.pow_card_pow_injOn_map hf hP hx)
 
 end RingOrbit
 
@@ -629,19 +625,15 @@ theorem disjoint_frobeniusOrbit_map (f : Lˣ →* M) (hf : Function.Injective f)
     Disjoint (TauCeti.frobeniusOrbit (Nat.card k) P.natDegree (f x))
       (TauCeti.frobeniusOrbit (Nat.card k) Q.natDegree (f y)) := by
   classical
-  refine Finset.disjoint_left.mpr fun z hzP hzQ ↦ ?_
-  rw [← f.image_frobeniusOrbit, Finset.mem_image] at hzP hzQ
-  obtain ⟨u, huP, rfl⟩ := hzP
-  obtain ⟨v, hvQ, hfv⟩ := hzQ
-  cases hf hfv
-  have huP' : (u : L) ∈ TauCeti.frobeniusOrbit (Nat.card k) P.natDegree (x : L) := by
-    rw [← Units.coeHom_apply, ← (Units.coeHom L).image_frobeniusOrbit]
-    exact Finset.mem_image_of_mem (Units.coeHom L) huP
-  have huQ' : (u : L) ∈ TauCeti.frobeniusOrbit (Nat.card k) Q.natDegree (y : L) := by
-    rw [← Units.coeHom_apply, ← (Units.coeHom L).image_frobeniusOrbit]
-    exact Finset.mem_image_of_mem (Units.coeHom L) hvQ
-  exact Finset.disjoint_left.mp
-    (TauCeti.FiniteField.disjoint_frobeniusOrbit hPm hP hQm hQ hx hy hPQ) huP' huQ'
+  have hdisj : Disjoint (TauCeti.frobeniusOrbit (Nat.card k) P.natDegree x)
+      (TauCeti.frobeniusOrbit (Nat.card k) Q.natDegree y) := by
+    rw [← Finset.disjoint_coe, ← Set.disjoint_image_iff Units.val_injective,
+      ← Finset.coe_image, ← Finset.coe_image, TauCeti.image_val_frobeniusOrbit,
+      TauCeti.image_val_frobeniusOrbit, Finset.disjoint_coe]
+    exact TauCeti.FiniteField.disjoint_frobeniusOrbit hPm hP hQm hQ hx hy hPQ
+  rw [← f.image_frobeniusOrbit, ← f.image_frobeniusOrbit, ← Finset.disjoint_coe,
+    Finset.coe_image, Finset.coe_image, Set.disjoint_image_iff hf, Finset.disjoint_coe]
+  exact hdisj
 
 /-- If `f : Lˣ →* M` is injective and `f y` lies in the Frobenius orbit of `f x` for unit roots
 `x, y : Lˣ` of monic irreducible polynomials `P, Q ∈ k[X]`, then `P = Q`. -/

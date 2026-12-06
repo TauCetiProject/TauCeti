@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Hom.Defs
+public import Mathlib.Algebra.Group.Units.Hom
 public import Mathlib.Data.Finset.Card
 
 /-!
@@ -24,7 +24,8 @@ functoriality lemmas.
   `TauCeti.card_frobeniusOrbit_le`, `TauCeti.card_frobeniusOrbit_of_injOn`: basic membership,
   nonemptiness, and cardinality lemmas.
 * `TauCeti.pow_mem_frobeniusOrbit`: stability under `· ^ q` when `a ^ (q ^ d) = a`.
-* `MonoidHom.image_frobeniusOrbit`: compatibility with monoid homomorphisms `f : M →* N`.
+* `MonoidHom.image_frobeniusOrbit`, `TauCeti.image_val_frobeniusOrbit`: compatibility with monoid
+  homomorphisms `f : M →* N` and unit coercion `Units.val : Mˣ → M`.
 -/
 
 public section
@@ -115,3 +116,13 @@ theorem image_frobeniusOrbit {M N : Type*} [Monoid M] [Monoid N] [DecidableEq N]
     exact ⟨a ^ (q ^ i), ⟨i, hi, rfl⟩, map_pow f a (q ^ i)⟩
 
 end MonoidHom
+
+namespace TauCeti
+
+/-- Coercing units maps a Frobenius orbit in `Mˣ` to the corresponding Frobenius orbit in `M`. -/
+@[simp]
+theorem image_val_frobeniusOrbit {M : Type*} [Monoid M] [DecidableEq M] (q d : ℕ) (x : Mˣ) :
+    (frobeniusOrbit q d x).image (Units.val : Mˣ → M) = frobeniusOrbit q d (x : M) :=
+  (Units.coeHom M).image_frobeniusOrbit q d x
+
+end TauCeti
