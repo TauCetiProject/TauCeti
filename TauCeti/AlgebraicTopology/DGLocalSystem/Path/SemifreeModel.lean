@@ -133,8 +133,8 @@ theorem cellPathChain_succ (m : ℕ) (j : cell C (m + 1)) :
     cellPathChain H R τ (m + 1) j = cellSectionPathChain (H := H) (R := R) (τ (m + 1)) j := (rfl)
 
 /-- The chosen path to the centre of a `0`-cell, as a path to the point of the cell. -/
-def zeroCellPath (q : cell C 0) : MoorePathBetween B b (zeroCellPoint C q) :=
-  (τ 0 q).cast rfl (by rw [coe_zeroCellPoint, Subsingleton.elim (0 : Fin 0 → ℝ) ![]])
+def zeroCellPath (q : cell C 0) : MoorePathBetween B b (zeroCellCenter C q) :=
+  (τ 0 q).cast rfl (by rw [coe_zeroCellCenter, Subsingleton.elim (0 : Fin 0 → ℝ) ![]])
 
 /-- The chosen path to a `0`-cell is the chosen path to its centre. -/
 @[simp]

@@ -15,7 +15,7 @@ public import TauCeti.Topology.CWComplex.Classical.Zero
 Let `C` be a CW complex in a space `X` and `f : Y → X` a continuous map. The chains of `Y`
 supported over the zero-skeleton, in the preimage `TauCeti.preimageSkeleton C f 0`, split over the
 zero-cells: a cube of `Y` over the zero-skeleton lies over a single zero-cell, since the cube is
-connected and the zero-skeleton is discrete (`TauCeti.exists_forall_eq_zeroCellPoint`). So these
+connected and the zero-skeleton is discrete (`TauCeti.exists_forall_eq_zeroCellCenter`). So these
 chains are the sums of the chains supported over the points of the zero-cells, and the sum is
 direct, since the preimages of distinct points are disjoint.
 
@@ -38,7 +38,7 @@ filtration, whose stage below it is the chains over `D`.
   chains over the points of the zero-cells.
 * `TauCeti.cubicalChainModuleSupportedIn_preimageSkeleton_zero`: for an absolute CW complex, the
   chains over the zero-skeleton are the sums of the chains over the points of the zero-cells.
-* `TauCeti.iSupIndep_cubicalChainModuleSupportedIn_preimage_zeroCellPoint`: chains over distinct
+* `TauCeti.iSupIndep_cubicalChainModuleSupportedIn_preimage_zeroCellCenter`: chains over distinct
   zero-cells are independent.
 * `TauCeti.exists_eq_sum_cubicalChainModuleLinearMap_of_mem_preimageSkeleton_zero`,
   `TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_subset`: the same for the
@@ -64,25 +64,24 @@ variable {X : Type*} [TopologicalSpace X] [T2Space X] {C D : Set X} [RelCWComple
 
 omit [TopologicalSpace Y] in
 /-- The preimage of the point of a zero-cell lies in the preimage of the zero-skeleton. -/
-theorem preimage_zeroCellPoint_subset_preimageSkeleton_zero (f : Y → X) (q : cell C 0) :
-    f ⁻¹' {(zeroCellPoint C q : X)} ⊆ preimageSkeleton C f 0 := fun y hy ↦ by
+theorem preimage_zeroCellCenter_subset_preimageSkeleton_zero (f : Y → X) (q : cell C 0) :
+    f ⁻¹' {(zeroCellCenter C q : X)} ⊆ preimageSkeleton C f 0 := fun y hy ↦ by
   rw [mem_preimage, mem_singleton_iff] at hy
   refine (mem_preimageSkeleton_iff _ _ _).2 ?_
-  simpa [hy] using (zeroCellPoint C q).property
+  simpa [hy] using (zeroCellCenter C q).property
 
 omit [TopologicalSpace Y] in
 /-- The preimages of the points of distinct zero-cells are disjoint. -/
-theorem pairwise_disjoint_preimage_zeroCellPoint (f : Y → X) :
-    Pairwise (Function.onFun Disjoint fun q : cell C 0 ↦ f ⁻¹' {(zeroCellPoint C q : X)}) :=
+theorem pairwise_disjoint_preimage_zeroCellCenter (f : Y → X) :
+    Pairwise (Function.onFun Disjoint fun q : cell C 0 ↦ f ⁻¹' {(zeroCellCenter C q : X)}) :=
   fun _ _ hqq' ↦ Disjoint.preimage _
-    (disjoint_singleton.2 fun h ↦ hqq' (zeroCellPoint_injective C (Subtype.ext h)))
+    (disjoint_singleton.2 fun h ↦ hqq' (zeroCellCenter_injective C (Subtype.ext h)))
 
 omit [TopologicalSpace Y] in
 /-- The preimage of the base lies in the preimage of the zero-skeleton. -/
 theorem preimage_base_subset_preimageSkeleton_zero (f : Y → X) :
     f ⁻¹' D ⊆ preimageSkeleton C f 0 := fun _ hy ↦
-  (mem_preimageSkeleton_iff _ _ _).2 <| skeletonLT_monotone (C := C) zero_le_one
-    (by rw [← SetLike.mem_coe, skeletonLT_zero_eq_base]; exact hy)
+  (mem_preimageSkeleton_iff _ _ _).2 (base_subset_skeletonLT _ hy)
 
 variable (C H R) in
 /-- **The chains over the zero-skeleton of a relative CW complex split** into the chains over the
@@ -92,13 +91,14 @@ of the zero-cells are open and closed in the zero-skeleton. -/
 theorem cubicalChainModuleSupportedIn_preimageSkeleton_zero_eq_sup_iSup (f : C(Y, X)) :
     cubicalChainModuleSupportedIn H R (preimageSkeleton C f 0) =
       cubicalChainModuleSupportedIn H R (f ⁻¹' D) ⊔
-        ⨆ q : cell C 0, cubicalChainModuleSupportedIn H R (f ⁻¹' {(zeroCellPoint C q : X)}) := by
+        ⨆ q : cell C 0, cubicalChainModuleSupportedIn H R (f ⁻¹' {(zeroCellCenter C q : X)}) := by
   refine le_antisymm ?_ (sup_le (cubicalChainModuleSupportedIn_mono
     (preimage_base_subset_preimageSkeleton_zero f)) (iSup_le fun q ↦
-      cubicalChainModuleSupportedIn_mono (preimage_zeroCellPoint_subset_preimageSkeleton_zero f q)))
+      cubicalChainModuleSupportedIn_mono
+        (preimage_zeroCellCenter_subset_preimageSkeleton_zero f q)))
   rw [cubicalChainModuleSupportedIn_eq_span, Submodule.span_le]
   rintro _ ⟨n, σ, hσ, rfl⟩
-  obtain hD | ⟨q, hq⟩ := forall_mem_base_or_exists_forall_eq_zeroCellPoint (C := C)
+  obtain hD | ⟨q, hq⟩ := forall_mem_base_or_exists_forall_eq_zeroCellCenter (C := C)
     (f.comp σ) fun t ↦ by simpa using (mem_preimageSkeleton_iff _ _ _).1 (hσ ⟨t, rfl⟩)
   · exact Submodule.mem_sup_left (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn
       (by rintro _ ⟨t, rfl⟩; exact hD t))
@@ -112,26 +112,27 @@ they are the sums of the chains supported over the points of the zero-cells. -/
 theorem cubicalChainModuleSupportedIn_preimageSkeleton_zero (C : Set X) [CWComplex C]
     (f : C(Y, X)) :
     cubicalChainModuleSupportedIn H R (preimageSkeleton C f 0) =
-      ⨆ q : cell C 0, cubicalChainModuleSupportedIn H R (f ⁻¹' {(zeroCellPoint C q : X)}) := by
+      ⨆ q : cell C 0, cubicalChainModuleSupportedIn H R (f ⁻¹' {(zeroCellCenter C q : X)}) := by
   rw [cubicalChainModuleSupportedIn_preimageSkeleton_zero_eq_sup_iSup, Set.preimage_empty,
     cubicalChainModuleSupportedIn_empty, bot_sup_eq]
 
 variable (C H R) in
 /-- **Chains over distinct zero-cells are independent.** -/
-theorem iSupIndep_cubicalChainModuleSupportedIn_preimage_zeroCellPoint (f : Y → X) :
+theorem iSupIndep_cubicalChainModuleSupportedIn_preimage_zeroCellCenter (f : Y → X) :
     iSupIndep fun q : cell C 0 ↦
-      cubicalChainModuleSupportedIn H R (f ⁻¹' {(zeroCellPoint C q : X)}) :=
-  iSupIndep_cubicalChainModuleSupportedIn (pairwise_disjoint_preimage_zeroCellPoint f)
+      cubicalChainModuleSupportedIn H R (f ⁻¹' {(zeroCellCenter C q : X)}) :=
+  iSupIndep_cubicalChainModuleSupportedIn (pairwise_disjoint_preimage_zeroCellCenter f)
 
 /-- The chains of a space mapped into the preimage of the point of a zero-cell lie over the
 zero-skeleton. -/
 theorem cubicalChainModuleLinearMap_mem_preimageSkeleton_zero {f : C(Y, X)} {Z : Type u}
     [TopologicalSpace Z] {G : Type*} {g : C(Z, Y)} {q : cell C 0}
-    (hgf : range g ⊆ f ⁻¹' {(zeroCellPoint C q : X)}) (x : cubicalChainModule Z G R) :
+    (hgf : range g ⊆ f ⁻¹' {(zeroCellCenter C q : X)}) (x : cubicalChainModule Z G R) :
     cubicalChainModuleLinearMap (G' := H) R g x ∈
       cubicalChainModuleSupportedIn H R (preimageSkeleton C f 0) := by
   rw [← g.comp_id, ← cubicalChainModuleLinearMap_linearMap (G' := H)]
-  exact cubicalChainModuleSupportedIn_mono (preimage_zeroCellPoint_subset_preimageSkeleton_zero f q)
+  exact cubicalChainModuleSupportedIn_mono
+    (preimage_zeroCellCenter_subset_preimageSkeleton_zero f q)
     (cubicalChainModuleLinearMap_mem_cubicalChainModuleSupportedIn (S := univ)
       (fun z _ ↦ hgf ⟨z, rfl⟩) (by simp))
 
@@ -147,7 +148,7 @@ into the preimages of the points of the zero-cells, if a finite sum of push-forw
 the `Z q` over distinct zero-cells vanishes, every term vanishes. -/
 theorem eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_subset
     (hg : ∀ q, Function.Injective (g q))
-    (hgf : ∀ q, range (g q) ⊆ f ⁻¹' {(zeroCellPoint C q : X)})
+    (hgf : ∀ q, range (g q) ⊆ f ⁻¹' {(zeroCellCenter C q : X)})
     {s : Finset (cell C 0)} {x : ∀ q, cubicalChainModule (Z q) (G q) R}
     (hx : ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R (g q) (x q) = 0)
     {q : cell C 0} (hq : q ∈ s) :
@@ -155,7 +156,7 @@ theorem eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_subset
   cubicalChainModuleLinearMap_injective (H := H) (hg q) <| by
     rw [map_zero]
     refine (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).1
-      (iSupIndep_cubicalChainModuleSupportedIn_preimage_zeroCellPoint C H R f) s _
+      (iSupIndep_cubicalChainModuleSupportedIn_preimage_zeroCellCenter C H R f) s _
       (fun q _ ↦ ?_) hx q hq
     rw [← (g q).comp_id, ← cubicalChainModuleLinearMap_linearMap (G' := H)]
     exact cubicalChainModuleLinearMap_mem_cubicalChainModuleSupportedIn (S := univ)
@@ -166,7 +167,7 @@ injectively into the preimages of the points of the zero-cells, if a finite sum 
 chains of the `Z q` over distinct zero-cells is supported over the base, every term vanishes. -/
 theorem eq_zero_of_sum_cubicalChainModuleLinearMap_mem_preimage_base_of_range_subset
     (hg : ∀ q, Function.Injective (g q))
-    (hgf : ∀ q, range (g q) ⊆ f ⁻¹' {(zeroCellPoint C q : X)})
+    (hgf : ∀ q, range (g q) ⊆ f ⁻¹' {(zeroCellCenter C q : X)})
     {s : Finset (cell C 0)} {x : ∀ q, cubicalChainModule (Z q) (G q) R}
     (hx : ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R (g q) (x q) ∈
       cubicalChainModuleSupportedIn H R (f ⁻¹' D))
@@ -175,10 +176,10 @@ theorem eq_zero_of_sum_cubicalChainModuleLinearMap_mem_preimage_base_of_range_su
   refine eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_subset (H := H) hg hgf ?_ hq
   -- The sum is also supported over the points of the zero-cells, which miss the base.
   refine Submodule.disjoint_def.1 (disjoint_cubicalChainModuleSupportedIn (H := H) (R := R)
-    (S := f ⁻¹' D) (S' := ⋃ q : cell C 0, f ⁻¹' {(zeroCellPoint C q : X)}) ?_) _ hx
+    (S := f ⁻¹' D) (S' := ⋃ q : cell C 0, f ⁻¹' {(zeroCellCenter C q : X)}) ?_) _ hx
     (Submodule.sum_mem _ fun q _ ↦ ?_)
   · refine Set.disjoint_iUnion_right.2 fun q ↦ Disjoint.preimage _ ?_
-    exact Set.disjoint_singleton_right.2 (coe_zeroCellPoint_notMem_base C q)
+    exact Set.disjoint_singleton_right.2 (coe_zeroCellCenter_notMem_base C q)
   · rw [← (g q).comp_id, ← cubicalChainModuleLinearMap_linearMap (G' := H)]
     exact cubicalChainModuleLinearMap_mem_cubicalChainModuleSupportedIn (S := univ)
       (fun z _ ↦ Set.mem_iUnion_of_mem q (hgf q ⟨z, rfl⟩)) (by simp)
@@ -187,7 +188,7 @@ theorem eq_zero_of_sum_cubicalChainModuleLinearMap_mem_preimage_base_of_range_su
 finite sum of push-forwards of chains of spaces `Z q` embedded as the preimages of the points of
 the zero-cells, and the chains of the `Z q` vanish off the finite set. -/
 theorem exists_eq_add_sum_cubicalChainModuleLinearMap_of_mem_preimageSkeleton_zero
-    (hg : ∀ q, IsEmbedding (g q)) (hgf : ∀ q, range (g q) = f ⁻¹' {(zeroCellPoint C q : X)})
+    (hg : ∀ q, IsEmbedding (g q)) (hgf : ∀ q, range (g q) = f ⁻¹' {(zeroCellCenter C q : X)})
     {w : cubicalChainModule Y H R}
     (hw : w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C f 0)) :
     ∃ w₀ ∈ cubicalChainModuleSupportedIn H R (f ⁻¹' D),
@@ -212,7 +213,7 @@ chains of the `Z q` vanish off the finite set. -/
 theorem exists_eq_sum_cubicalChainModuleLinearMap_of_mem_preimageSkeleton_zero {C : Set X}
     [CWComplex C] {Z : cell C 0 → Type u} [∀ q, TopologicalSpace (Z q)] {G : cell C 0 → Type*}
     {g : ∀ q, C(Z q, Y)}
-    (hg : ∀ q, IsEmbedding (g q)) (hgf : ∀ q, range (g q) = f ⁻¹' {(zeroCellPoint C q : X)})
+    (hg : ∀ q, IsEmbedding (g q)) (hgf : ∀ q, range (g q) = f ⁻¹' {(zeroCellCenter C q : X)})
     {w : cubicalChainModule Y H R}
     (hw : w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C f 0)) :
     ∃ (W : ∀ q, cubicalChainModule (Z q) (G q) R) (t : Finset (cell C 0)),

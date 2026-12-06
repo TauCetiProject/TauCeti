@@ -39,7 +39,8 @@ over `D` plus the sums of chains over the fibres `P_{b→x_q} B` of the end poin
 (`TauCeti.restrictScalars_pathFromChainSkeleton` with
 `TauCeti.cubicalChainModuleSupportedIn_preimageSkeleton_zero_eq_sup_iSup`), and the sum is direct
 modulo the chains over `D`, since the fibres are disjoint from each other and from the paths ending
-in `D` (`TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_mem`).
+in `D`
+(`TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_toMoorePathFrom_mem_pathFromChainSkeleton`).
 Over the fibre of a single zero-cell, appending `τ_q` is a quasi-isomorphism
 `C_*(Ω_b B) → C_*(P_{b→x_q} B)` of left modules
 (`TauCeti.exists_cubicalChainDifferential_eq_and_smul_pathChainPoint_add_eq`).
@@ -48,8 +49,8 @@ Over the fibre of a single zero-cell, appending `τ_q` is a quasi-isomorphism
 
 * `TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_eq_zero`:
   chains over distinct fibres are independent.
-* `TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_mem`: they are
-  also independent of the chains on the paths ending in the base.
+* `TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_toMoorePathFrom_mem_pathFromChainSkeleton`:
+  they are also independent of the chains on the paths ending in the base.
 * `TauCeti.exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFromChainSkeleton`:
   the free module on the zero-cells is quasi-isomorphic to the chains over the zero-skeleton, modulo
   the chains on the paths ending in the base.
@@ -79,8 +80,8 @@ variable {B : Type u} [TopologicalSpace B] [T2Space B] {b : B} {C D : Set B} [Re
 /-- The chains over the fibre of a zero-cell lie over the zero-skeleton. -/
 theorem cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_mem_pathFromChainSkeleton_zero
     (q : cell C 0)
-    (x : cubicalChainModule (MoorePathBetween B b (zeroCellPoint C q))
-      (MooreLoopSpace B (zeroCellPoint C q)) R) :
+    (x : cubicalChainModule (MoorePathBetween B b (zeroCellCenter C q))
+      (MooreLoopSpace B (zeroCellCenter C q)) R) :
     cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _) x ∈
       pathFromChainSkeleton b C H R 0 :=
   mem_pathFromChainSkeleton.2 <| cubicalChainModuleLinearMap_mem_preimageSkeleton_zero
@@ -90,30 +91,30 @@ theorem cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_mem_pathFrom
 of distinct zero-cells vanishes, every term vanishes. -/
 theorem eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_eq_zero
     {s : Finset (cell C 0)}
-    {x : ∀ q : cell C 0, cubicalChainModule (MoorePathBetween B b (zeroCellPoint C q))
-      (MooreLoopSpace B (zeroCellPoint C q)) R}
+    {x : ∀ q : cell C 0, cubicalChainModule (MoorePathBetween B b (zeroCellCenter C q))
+      (MooreLoopSpace B (zeroCellCenter C q)) R}
     (hx : ∑ q ∈ s,
       cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _) (x q) = 0)
     {q : cell C 0} (hq : q ∈ s) :
     x q = 0 :=
   eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_subset
-    (g := fun q ↦ toMoorePathFrom b (zeroCellPoint C q : B))
+    (g := fun q ↦ toMoorePathFrom b (zeroCellCenter C q : B))
     (fun _ ↦ isEmbedding_toMoorePathFrom.injective)
     (fun _ ↦ MoorePathBetween.range_toMoorePathFrom.le) hx hq
 
 /-- **Chains over the zero-cells are independent of the chains over the base**: if a finite sum
 of chains over the fibres of distinct zero-cells lies over the base, every term vanishes. -/
-theorem eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_mem
+theorem eq_zero_of_sum_cubicalChainModuleLinearMap_toMoorePathFrom_mem_pathFromChainSkeleton
     {s : Finset (cell C 0)}
-    {x : ∀ q : cell C 0, cubicalChainModule (MoorePathBetween B b (zeroCellPoint C q))
-      (MooreLoopSpace B (zeroCellPoint C q)) R}
+    {x : ∀ q : cell C 0, cubicalChainModule (MoorePathBetween B b (zeroCellCenter C q))
+      (MooreLoopSpace B (zeroCellCenter C q)) R}
     (hx : ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _) (x q) ∈
       pathFromChainSkeleton b C H R (-1))
     {q : cell C 0} (hq : q ∈ s) :
     x q = 0 :=
   eq_zero_of_sum_cubicalChainModuleLinearMap_mem_preimage_base_of_range_subset
     (f := MoorePathFrom.endpoint B b)
-    (g := fun q ↦ toMoorePathFrom b (zeroCellPoint C q : B))
+    (g := fun q ↦ toMoorePathFrom b (zeroCellCenter C q : B))
     (fun _ ↦ isEmbedding_toMoorePathFrom.injective)
     (fun _ ↦ MoorePathBetween.range_toMoorePathFrom.le)
     ((mem_pathFromChainSkeleton_of_neg (by norm_num)).1 hx) hq
@@ -123,7 +124,7 @@ base splits over the zero-cells: `w` is a chain `w₀` over the base plus chains
 of the zero-cells `q` of a finite set `s` carrying `y`, and `y q · [τ q]` bounds `W q` for each of
 them. -/
 private theorem exists_eq_add_sum_and_smul_pathChainPoint_eq
-    (τ : ∀ q : cell C 0, MoorePathBetween B b (zeroCellPoint C q))
+    (τ : ∀ q : cell C 0, MoorePathBetween B b (zeroCellCenter C q))
     (y : cell C 0 →₀ loopChainAlgebra B b R) (w : cubicalChainModule (MoorePathFrom B b) H R)
     (hw : w ∈ pathFromChainSkeleton b C H R 0)
     (hyw : linearCombination (loopChainAlgebra B b R)
@@ -132,15 +133,15 @@ private theorem exists_eq_add_sum_and_smul_pathChainPoint_eq
       cubicalChainModuleDifferential (MoorePathFrom B b) H R w ∈
         pathFromChainSkeleton b C H R (-1)) :
     ∃ w₀ ∈ pathFromChainSkeleton b C H R (-1),
-      ∃ (W : ∀ q : cell C 0, cubicalChainModule (MoorePathBetween B b (zeroCellPoint C q))
-        (MooreLoopSpace B (zeroCellPoint C q)) R) (s : Finset (cell C 0)), y.support ⊆ s ∧
+      ∃ (W : ∀ q : cell C 0, cubicalChainModule (MoorePathBetween B b (zeroCellCenter C q))
+        (MooreLoopSpace B (zeroCellCenter C q)) R) (s : Finset (cell C 0)), y.support ⊆ s ∧
         w = w₀ + ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _) (W q) ∧
           ∀ q ∈ s, y q • pathChainPoint R (τ q) = cubicalChainModuleDifferential _ _ R (W q) := by
   classical
   obtain ⟨w₀, hw₀, W, t, hWt, rfl⟩ :=
     exists_eq_add_sum_cubicalChainModuleLinearMap_of_mem_preimageSkeleton_zero
-      (G := fun q ↦ MooreLoopSpace B (zeroCellPoint C q))
-      (g := fun q ↦ toMoorePathFrom b (zeroCellPoint C q : B))
+      (G := fun q ↦ MooreLoopSpace B (zeroCellCenter C q))
+      (g := fun q ↦ toMoorePathFrom b (zeroCellCenter C q : B))
       (fun _ ↦ isEmbedding_toMoorePathFrom) (fun _ ↦ MoorePathBetween.range_toMoorePathFrom)
       (mem_pathFromChainSkeleton.1 hw)
   have hw₀' : w₀ ∈ pathFromChainSkeleton b C H R (-1) :=
@@ -161,7 +162,8 @@ private theorem exists_eq_add_sum_and_smul_pathChainPoint_eq
   -- Over each zero-cell, `y q · [τ q]` bounds `W q`, since chains over distinct fibres are
   -- independent of each other and of the chains over the base.
   refine sub_eq_zero.1
-    (eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_mem (H := H)
+    (eq_zero_of_sum_cubicalChainModuleLinearMap_toMoorePathFrom_mem_pathFromChainSkeleton
+      (H := H)
       (x := fun q ↦ y q • pathChainPoint R (τ q) - cubicalChainModuleDifferential _ _ R (W q))
       ?_ hq)
   have h := Submodule.add_mem _ hyw (cubicalChainModuleDifferential_mem_pathFromChainSkeleton hw₀')
@@ -181,7 +183,7 @@ This is the hypothesis on the new generators in
 `TauCeti.RowFiniteTwistingCocycle.exists_attach_of_forall_exists` for the zero-cells, with the
 stages `-1` and `0` of `TauCeti.pathFromChainSkeleton`. -/
 theorem exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFromChainSkeleton
-    (τ : ∀ q : cell C 0, MoorePathBetween B b (zeroCellPoint C q))
+    (τ : ∀ q : cell C 0, MoorePathBetween B b (zeroCellCenter C q))
     (y : cell C 0 →₀ loopChainAlgebra B b R) (w : cubicalChainModule (MoorePathFrom B b) H R)
     (hy : mapRange.linearMap (cubicalChainDifferential (MooreLoopSpace B b) R) y = 0)
     (hw : w ∈ pathFromChainSkeleton b C H R 0)
