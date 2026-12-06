@@ -39,7 +39,10 @@ points of the paths from the constant path at `b` to the path at the origin of t
   transported to the origin of `χ_y`
   (`TauCeti.brownModel_boundary_twistedBaseChain_sub_mem_supportedIn`). Only the `n`-cells
   contribute: a cell of lower dimension has no twisted base chain in dimension `n`, and the push
-  forward of its chain lies over the `(n - 1)`-skeleton.
+  forward of its chain lies over the `(n - 1)`-skeleton;
+* for a `1`-cell `x`, since the `(-1)`-skeleton is empty, the boundary of `e_x^a` is exactly the
+  combination `∑_y [χ_y, a · m_{x,y}]` of the `0`-cubes of the `0`-cells `y` in the row of `x`
+  (`TauCeti.brownModel_boundary_twistedBaseChain_one`).
 
 Read in the relative cubical homology of the pairs of skeleta with coefficients in `L`, these
 congruences say that `e_x^a` represents the class of `χ_x` with the transported coefficient, and
@@ -47,9 +50,11 @@ that the cellular boundary of that class is the combination of the classes of th
 coefficients `a · m_{x,y}`, where `m_{x,y}` acts on `L_b` through its degree-zero part, by
 monodromy. This is the cellular reduction of Brown's twisting cocycle with local coefficients. Its
 reading in relative homology, and the comparison of the transported classes with the cellular
-chains with local coefficients `TauCeti.twistedCellularChainGroup`, are made for cells of
-dimension at least `2` in `TauCeti.AlgebraicTopology.DGLocalSystem.Path.TwistedCellularComparison`
-(`TauCeti.twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι`).
+chains with local coefficients `TauCeti.twistedCellularChainGroup`, are made for cells of every
+positive dimension in `TauCeti.AlgebraicTopology.DGLocalSystem.Path.TwistedCellularComparison`:
+for cells of dimension at least `2` in
+`TauCeti.twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι`, and for `1`-cells in
+`TauCeti.twistedCellularDifferential_zero_twistedCellularChainGroupIso_inv_ι`.
 
 ## Main definitions
 
@@ -70,6 +75,9 @@ dimension at least `2` in `TauCeti.AlgebraicTopology.DGLocalSystem.Path.TwistedC
   `(n - 1)`-skeleton, the boundary of the twisted base chain of an `(n + 1)`-cell is the
   combination of the characteristic cubes of the `n`-cells with the transported coefficients
   `a · m_{x,y}`.
+* `TauCeti.brownModel_boundary_twistedBaseChain_one`: the boundary of the twisted base chain of a
+  `1`-cell is exactly the combination of the `0`-cubes of the `0`-cells with the transported
+  coefficients `a · m_{x,y}`.
 
 ## References
 
