@@ -6,24 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Normed
-public import Mathlib.Analysis.Normed.Algebra.Logarithm
-public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
-public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.RCLike.Basic
 
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.Matrix.Logarithm
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
-import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
 # Second-order expansion of a projected minor near the identity
 
-For an orthogonal projection `Q` (`IsStarProjection Q`) and a small complex square matrix `Y` with
-a second-order expansion `Y = L + S + ⋯` (`TauCeti.IsMinorExpansion Q Y L S ρ`), we expand the
-projected determinant `det (1 + Q * Y)` to second order in Frobenius norm:
+For an orthogonal projection `Q` (`IsStarProjection Q`) and a small square matrix `Y` over an
+`RCLike` field with a second-order expansion `Y = L + S + ⋯` (`TauCeti.IsMinorExpansion Q Y L S ρ`),
+we expand the projected determinant `det (1 + Q * Y)` to second order in Frobenius norm:
 
 `det (1 + Q * Y) = exp (tr (Q * L) + tr (Q * S) - tr ((Q * L) ^ 2) / 2 + r)`
 
@@ -42,73 +39,45 @@ the identity.
 
 ## Main results
 
-* `TauCeti.norm_trace_log_one_add_sub_le`: `‖tr (log (1 + M)) - (tr M - tr (M^2) / 2)‖ ≤ 2 ‖M‖ ^ 3`
-  for `‖M‖ ≤ 1 / 2`.
 * `IsStarProjection.isMinorExpansion_exp`: `exp A - 1` is an expansion of scale `ρ` when
   `‖A‖ ≤ ρ ≤ 1 / 2`.
 * `TauCeti.IsMinorExpansion.mul`: products of expansions of scales `ρ, ρ' ≤ 1 / 3` form an
   expansion of scale `ρ + ρ'`.
 * `TauCeti.IsMinorExpansion.exists_det_one_add_mul_eq_exp`: second-order exponential formula for
-  `det (1 + Q * Y)` with error at most `8 * ρ ^ 3`.
+  `det (1 + Q * Y)` with error at most `8 * ρ ^ 3`, from the trace-logarithm estimates of
+  `TauCeti.Analysis.Matrix.Logarithm`.
 
 ## Provenance
 
-Adapted from `New.DiscreteSeries.norm_trace_logOneAdd_sub_le`, `IsExpansion`, `isExpansion_exp`,
+Adapted from `IsExpansion`, `isExpansion_exp`,
 `IsExpansion.mul`, and `IsExpansion.exists_det_one_add_mul_eq_exp` in
 [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh)
 (commit `72fead1`, `src/New/Appendix/DiscreteSeries/MinorSecondOrder.lean`, Apache 2.0, Copyright
-2026 Anthropic, PBC), expressed directly via Mathlib's `NormedSpace.log` and the general
-Banach-algebra remainder factorizations in `TauCeti.Analysis.Normed.Algebra.Exponential` and
-`TauCeti.Analysis.Normed.Algebra.Logarithm`.
+2026 Anthropic, PBC), generalized from complex to `RCLike` scalars and expressed via the general
+Banach-algebra remainder factorization in `TauCeti.Analysis.Normed.Algebra.Exponential`.
 -/
 
 public section
 
 noncomputable section
 
-open Matrix Complex
+open Matrix
 open scoped Matrix.Norms.Frobenius
 
 namespace TauCeti
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
-variable {n : Type*} [Fintype n] [DecidableEq n]
+variable {n : Type*} [Fintype n]
 
-private local instance : CompleteSpace (Matrix n n ℂ) :=
-  FiniteDimensional.completeSpace ℂ (Matrix n n ℂ)
+section SeminormedRing
 
-/-- For a matrix `M` of Frobenius norm at most `1 / 2`, the trace of `NormedSpace.log (1 + M)`
-is `tr M - tr (M ^ 2) / 2` up to an error of at most `2 * ‖M‖ ^ 3`. -/
-theorem norm_trace_log_one_add_sub_le {M : Matrix n n ℂ} (hM : ‖M‖ ≤ 2⁻¹) :
-    ‖(NormedSpace.log (1 + M)).trace - (M.trace - (M * M).trace / 2)‖ ≤ 2 * ‖M‖ ^ 3 := by
-  obtain ⟨R, h_log, hR⟩ := NormedSpace.exists_log_one_add_eq_add_mul hM
-  have hlog_eq : NormedSpace.log (1 + M) = M - (2⁻¹ : ℝ) • (M * M) + M * R := by
-    have hsub : ‖(1 + M) - 1‖ < 1 := by rw [add_sub_cancel_left]; linarith
-    have h1 := NormedSpace.hasSum_log_of_norm_sub_one_lt_one ℝ hsub
-    have hcont : @Continuous (Matrix n n ℂ) (Matrix n n ℂ)
-        PseudoMetricSpace.toUniformSpace.toTopologicalSpace instTopologicalSpaceMatrix id :=
-      continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_id.matrix_elem i j
-    have h2 : HasSum (fun k : ℕ ↦ ((-1 : ℝ) ^ (k + 1) / k) • ((1 + M) - 1) ^ k)
-        (NormedSpace.log (1 + M)) := by
-      rw [NormedSpace.log_eq_tsum ℝ]
-      exact (h1.map (AddMonoidHom.id _) hcont).summable.hasSum
-    exact ((h1.map (AddMonoidHom.id _) hcont).unique h2).symm.trans h_log
-  have htr : ‖(M * R).trace‖ ≤ ‖M‖ * ‖R‖ := by
-    have h := norm_inner_le_norm (𝕜 := ℂ) Mᴴ R
-    rwa [Matrix.frobenius_inner_eq_trace_conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
-      Matrix.frobenius_norm_conjTranspose] at h
-  calc ‖(NormedSpace.log (1 + M)).trace - (M.trace - (M * M).trace / 2)‖
-      = ‖(M * R).trace‖ := by
-        rw [hlog_eq, trace_add, trace_sub, trace_smul, Complex.real_smul]
-        congr 1; push_cast; ring
-    _ ≤ ‖M‖ * (2 * ‖M‖ ^ 2) := htr.trans (mul_le_mul_of_nonneg_left hR (norm_nonneg _))
-    _ = 2 * ‖M‖ ^ 3 := by ring
+variable {R : Type*} [NonUnitalSeminormedRing R]
 
 /-- `IsMinorExpansion Q Y L S ρ` records a second-order expansion `Y = L + S + ⋯` at scale `ρ`
 relative to `Q`: `L` is of order `ρ`, `Y - L` is of order `ρ ^ 2`, and `tr (Q * (Y - L - S))` is
 of order `ρ ^ 3` (dimension-free). -/
-structure IsMinorExpansion (Q Y L S : Matrix n n ℂ) (ρ : ℝ) : Prop where
+structure IsMinorExpansion (Q Y L S : Matrix n n R) (ρ : ℝ) : Prop where
   /-- The linear term `L` has Frobenius norm at most `ρ`. -/
   norm_linear_le : ‖L‖ ≤ ρ
   /-- The remainder `Y - L` has Frobenius norm at most `ρ ^ 2`. -/
@@ -117,64 +86,57 @@ structure IsMinorExpansion (Q Y L S : Matrix n n ℂ) (ρ : ℝ) : Prop where
   norm_trace_rest_le : ‖(Q * (Y - L - S)).trace‖ ≤ ρ ^ 3
 
 /-- The scale parameter `ρ` of a minor expansion is nonnegative. -/
-theorem IsMinorExpansion.nonneg {Q Y L S : Matrix n n ℂ} {ρ : ℝ}
+theorem IsMinorExpansion.nonneg {Q Y L S : Matrix n n R} {ρ : ℝ}
     (h : IsMinorExpansion Q Y L S ρ) : 0 ≤ ρ :=
   (norm_nonneg L).trans h.norm_linear_le
 
 /-- If `Y = L + S + ⋯` is a minor expansion at scale `ρ ≤ 1 / 3`, then `‖Y‖ ≤ 4 / 3 * ρ`. -/
-theorem IsMinorExpansion.norm_le {Q Y L S : Matrix n n ℂ} {ρ : ℝ}
+theorem IsMinorExpansion.norm_le {Q Y L S : Matrix n n R} {ρ : ℝ}
     (h : IsMinorExpansion Q Y L S ρ) (hρ : ρ ≤ 1 / 3) : ‖Y‖ ≤ 4 / 3 * ρ :=
   calc ‖Y‖ ≤ ‖L‖ + ‖Y - L‖ := norm_le_norm_add_norm_sub' Y L
     _ ≤ ρ + ρ ^ 2 := add_le_add h.norm_linear_le h.norm_sub_linear_le
     _ ≤ 4 / 3 * ρ := by nlinarith [h.nonneg]
 
+end SeminormedRing
+
+variable [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜]
+
 /-- For an orthogonal projection `Q` and `‖A‖ ≤ ρ ≤ 1 / 2` in Frobenius norm, `exp A - 1` has
 the second-order expansion `A + A^2 / 2 + ⋯` at scale `ρ`. -/
-theorem _root_.IsStarProjection.isMinorExpansion_exp {Q A : Matrix n n ℂ} {ρ : ℝ}
+theorem _root_.IsStarProjection.isMinorExpansion_exp {Q A : Matrix n n 𝕜} {ρ : ℝ}
     (hQ : IsStarProjection Q) (hA : ‖A‖ ≤ ρ) (hρ : ρ ≤ 1 / 2) :
-    IsMinorExpansion Q (NormedSpace.exp A - 1) A ((2 : ℂ)⁻¹ • (A * A)) ρ := by
+    IsMinorExpansion Q (NormedSpace.exp A - 1) A ((2 : 𝕜)⁻¹ • (A * A)) ρ := by
   obtain ⟨R, h_exp, hR_norm⟩ := TauCeti.exists_exp_eq_add_mul (hA.trans hρ)
   have hR : ‖R‖ ≤ ρ ^ 2 := hR_norm.trans (by gcongr)
-  have hsmul : (2⁻¹ : ℝ) • (A * A) = (2 : ℂ)⁻¹ • (A * A) := by
-    ext i j
-    simp [Complex.real_smul]
-  rw [hsmul] at h_exp
-  have hexp_eq : NormedSpace.exp A = 1 + A + (2 : ℂ)⁻¹ • (A * A) + A * R := by
-    have hcont : @Continuous (Matrix n n ℂ) (Matrix n n ℂ)
-        PseudoMetricSpace.toUniformSpace.toTopologicalSpace instTopologicalSpaceMatrix id :=
-      continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_id.matrix_elem i j
-    have hmap : @NormedSpace.exp (Matrix n n ℂ) _
-        PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ A = NormedSpace.exp A :=
-      NormedSpace.map_exp (RingHom.id (Matrix n n ℂ)) hcont A
-    exact hmap.symm.trans h_exp
-  have h_rest : NormedSpace.exp A - 1 - A - (2 : ℂ)⁻¹ • (A * A) = A * R := by
+  have hsmul : (2⁻¹ : ℝ) • (A * A) = (2 : 𝕜)⁻¹ • (A * A) := by
+    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜)]
+    push_cast; rfl
+  -- `h_exp` uses the Frobenius topology, which is definitionally the entrywise one.
+  have hexp_eq : NormedSpace.exp A = 1 + A + (2 : 𝕜)⁻¹ • (A * A) + A * R := hsmul ▸ h_exp
+  have h_rest : NormedSpace.exp A - 1 - A - (2 : 𝕜)⁻¹ • (A * A) = A * R := by
     rw [hexp_eq]
     abel
-  have htr : ‖(Q * A * R).trace‖ ≤ ‖Q * A‖ * ‖R‖ := by
-    have h := norm_inner_le_norm (𝕜 := ℂ) (Q * A)ᴴ R
-    rwa [Matrix.frobenius_inner_eq_trace_conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
-      Matrix.frobenius_norm_conjTranspose] at h
   refine ⟨hA, ?_, ?_⟩
   · calc ‖NormedSpace.exp A - 1 - A‖
-        = ‖(2 : ℂ)⁻¹ • (A * A) + A * R‖ := by rw [← h_rest, add_sub_cancel]
+        = ‖(2 : 𝕜)⁻¹ • (A * A) + A * R‖ := by rw [← h_rest, add_sub_cancel]
       _ ≤ (2 : ℝ)⁻¹ * (ρ * ρ) + 1 / 2 * ρ ^ 2 := by
           refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-          · rw [norm_smul, norm_inv, Complex.norm_ofNat]
+          · rw [norm_smul, norm_inv, RCLike.norm_ofNat]
             exact mul_le_mul_of_nonneg_left ((norm_mul_le A A).trans (mul_le_mul hA hA
               (norm_nonneg _) ((norm_nonneg _).trans hA))) (by positivity)
           · exact (norm_mul_le A R).trans
               (mul_le_mul (hA.trans hρ) hR (norm_nonneg _) (by norm_num))
       _ = ρ ^ 2 := by ring
-  · calc ‖(Q * (NormedSpace.exp A - 1 - A - (2 : ℂ)⁻¹ • (A * A))).trace‖
+  · calc ‖(Q * (NormedSpace.exp A - 1 - A - (2 : 𝕜)⁻¹ • (A * A))).trace‖
         = ‖(Q * A * R).trace‖ := by rw [h_rest, Matrix.mul_assoc]
-      _ ≤ ‖Q * A‖ * ‖R‖ := htr
+      _ ≤ ‖Q * A‖ * ‖R‖ := norm_trace_mul_le_frobenius_norm_mul _ _
       _ ≤ ρ * ρ ^ 2 := mul_le_mul ((hQ.frobenius_norm_mul_le_left A).trans hA) hR
           (norm_nonneg _) ((norm_nonneg _).trans hA)
       _ = ρ ^ 3 := by ring
 
 /-- Products of minor expansions at scales `ρ, ρ' ≤ 1 / 3` form a minor expansion at scale
 `ρ + ρ'`. -/
-theorem IsMinorExpansion.mul {Q Y Y' L L' S S' : Matrix n n ℂ} {ρ ρ' : ℝ}
+theorem IsMinorExpansion.mul {Q Y Y' L L' S S' : Matrix n n 𝕜} {ρ ρ' : ℝ}
     (h : IsMinorExpansion Q (Y - 1) L S ρ) (h' : IsMinorExpansion Q (Y' - 1) L' S' ρ')
     (hQ : IsStarProjection Q) (hρ : ρ ≤ 1 / 3) (hρ' : ρ' ≤ 1 / 3) :
     IsMinorExpansion Q (Y * Y' - 1) (L + L') (S + S' + L * L') (ρ + ρ') := by
@@ -192,10 +154,7 @@ theorem IsMinorExpansion.mul {Q Y Y' L L' S S' : Matrix n n ℂ} {ρ ρ' : ℝ}
     have hm := (norm_mul_le (Y - 1) (Y' - 1)).trans (mul_le_mul (h.norm_le hρ) (h'.norm_le hρ')
       (norm_nonneg _) (by linarith [h.nonneg]))
     nlinarith [h.norm_sub_linear_le, h'.norm_sub_linear_le, mul_nonneg h.nonneg h'.nonneg]
-  · have htr (A B : Matrix n n ℂ) : ‖(A * B).trace‖ ≤ ‖A‖ * ‖B‖ := by
-      have hi := norm_inner_le_norm (𝕜 := ℂ) Aᴴ B
-      rwa [Matrix.frobenius_inner_eq_trace_conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
-        Matrix.frobenius_norm_conjTranspose] at hi
+  · have htr := norm_trace_mul_le_frobenius_norm_mul (R := 𝕜) (m := n) (n := n)
     have ht1 : ‖(Q * (Y - 1 - L) * (Y' - 1)).trace‖ ≤ ρ ^ 2 * (4 / 3 * ρ') :=
       (htr _ _).trans (mul_le_mul ((hQ.frobenius_norm_mul_le_left _).trans h.norm_sub_linear_le)
         (h'.norm_le hρ') (norm_nonneg _) (sq_nonneg ρ))
@@ -214,52 +173,19 @@ theorem IsMinorExpansion.mul {Q Y Y' L L' S S' : Matrix n n ℂ} {ρ ρ' : ℝ}
     nlinarith [h.norm_trace_rest_le, h'.norm_trace_rest_le,
       mul_nonneg (sq_nonneg ρ) h'.nonneg, mul_nonneg h.nonneg (sq_nonneg ρ')]
 
-/-- For a complex square matrix `M` with Frobenius norm `‖M‖ < 1`,
-`det (1 + M) = exp (tr (log (1 + M)))`. -/
-theorem det_one_add_eq_exp_trace_log {M : Matrix n n ℂ} (hM : ‖M‖ < 1) :
-    (1 + M).det = Complex.exp (NormedSpace.log (1 + M)).trace := by
-  have hsub : ‖(1 + M) - 1‖ < 1 := by simpa only [add_sub_cancel_left] using hM
-  have hcont : @Continuous (Matrix n n ℂ) (Matrix n n ℂ)
-      PseudoMetricSpace.toUniformSpace.toTopologicalSpace instTopologicalSpaceMatrix id :=
-    continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_id.matrix_elem i j
-  have hlog_eq : @NormedSpace.log (Matrix n n ℂ) _
-      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ (1 + M) =
-      NormedSpace.log (1 + M) := by
-    have h1 := NormedSpace.hasSum_log_of_norm_sub_one_lt_one ℝ hsub
-    have h2 : HasSum (fun k : ℕ ↦ ((-1 : ℝ) ^ (k + 1) / k) • ((1 + M) - 1) ^ k)
-        (NormedSpace.log (1 + M)) := by
-      rw [NormedSpace.log_eq_tsum ℝ]; exact (h1.map (AddMonoidHom.id _) hcont).summable.hasSum
-    exact (h1.map (AddMonoidHom.id _) hcont).unique h2
-  have hcont_op : @Continuous (Matrix n n ℂ) (Matrix n n ℂ)
-      PseudoMetricSpace.toUniformSpace.toTopologicalSpace
-      (let _ := Matrix.linftyOpNormedRing (n := n) (α := ℂ); inferInstance) id := by
-    let _ := Matrix.linftyOpNormedRing (n := n) (α := ℂ); exact continuous_id
-  have hmap : @NormedSpace.exp (Matrix n n ℂ) _
-      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _
-      (@NormedSpace.log (Matrix n n ℂ) _ PseudoMetricSpace.toUniformSpace.toTopologicalSpace _
-        (1 + M)) =
-      @NormedSpace.exp (Matrix n n ℂ) _
-        (let _ := Matrix.linftyOpNormedRing (n := n) (α := ℂ); inferInstance) _
-        (@NormedSpace.log (Matrix n n ℂ) _ PseudoMetricSpace.toUniformSpace.toTopologicalSpace _
-          (1 + M)) :=
-    NormedSpace.map_exp (RingHom.id (Matrix n n ℂ)) hcont_op _
-  rw [NormedSpace.exp_log_of_norm_sub_one_lt_one hsub, hlog_eq] at hmap
-  conv_lhs => rw [hmap]
-  rw [Matrix.det_exp, Complex.exp_eq_exp_ℂ]
-
 /-- For an orthogonal projection `Q` and a minor expansion `Y = L + S + ⋯` at scale `ρ ≤ 1 / 3`,
 `det (1 + Q * Y) = exp (tr (Q * L) + tr (Q * S) - tr ((Q * L) ^ 2) / 2 + r)` with
 `‖r‖ ≤ 8 * ρ ^ 3`. -/
-theorem IsMinorExpansion.exists_det_one_add_mul_eq_exp {Q Y L S : Matrix n n ℂ} {ρ : ℝ}
+theorem IsMinorExpansion.exists_det_one_add_mul_eq_exp {Q Y L S : Matrix n n 𝕜} {ρ : ℝ}
     (h : IsMinorExpansion Q Y L S ρ) (hQ : IsStarProjection Q) (hρ : ρ ≤ 1 / 3) :
-    ∃ r : ℂ, (1 + Q * Y).det =
-        Complex.exp ((Q * L).trace + ((Q * S).trace - (Q * L * (Q * L)).trace / 2) + r) ∧
+    ∃ r : 𝕜, (1 + Q * Y).det =
+        NormedSpace.exp ((Q * L).trace + ((Q * S).trace - (Q * L * (Q * L)).trace / 2) + r) ∧
       ‖r‖ ≤ 8 * ρ ^ 3 := by
   have hQY : ‖Q * Y‖ ≤ 4 / 3 * ρ := (hQ.frobenius_norm_mul_le_left Y).trans (h.norm_le hρ)
   have h_small : ‖Q * Y‖ ≤ 2⁻¹ := by linarith
-  let rLog : ℂ :=
+  let rLog : 𝕜 :=
     (NormedSpace.log (1 + Q * Y)).trace - ((Q * Y).trace - (Q * Y * (Q * Y)).trace / 2)
-  let rSquare : ℂ := (Q * (Y - L) * (Q * Y)).trace + (Q * L * (Q * (Y - L))).trace
+  let rSquare : 𝕜 := (Q * (Y - L) * (Q * Y)).trace + (Q * L * (Q * (Y - L))).trace
   have h_square : (Q * Y * (Q * Y)).trace = (Q * L * (Q * L)).trace + rSquare := by
     simp only [rSquare, mul_sub, sub_mul, trace_sub]
     ring
@@ -270,22 +196,15 @@ theorem IsMinorExpansion.exists_det_one_add_mul_eq_exp {Q Y L S : Matrix n n ℂ
       (hQ.frobenius_norm_mul_le_left _).trans h.norm_sub_linear_le
     have h_log : ‖rLog‖ ≤ 2 * (4 / 3 * ρ) ^ 3 :=
       (norm_trace_log_one_add_sub_le h_small).trans (by gcongr)
-    have htr1 : ‖(Q * (Y - L) * (Q * Y)).trace‖ ≤ ‖Q * (Y - L)‖ * ‖Q * Y‖ := by
-      have hi := norm_inner_le_norm (𝕜 := ℂ) (Q * (Y - L))ᴴ (Q * Y)
-      rwa [Matrix.frobenius_inner_eq_trace_conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
-        Matrix.frobenius_norm_conjTranspose] at hi
-    have htr2 : ‖(Q * L * (Q * (Y - L))).trace‖ ≤ ‖Q * L‖ * ‖Q * (Y - L)‖ := by
-      have hi := norm_inner_le_norm (𝕜 := ℂ) (Q * L)ᴴ (Q * (Y - L))
-      rwa [Matrix.frobenius_inner_eq_trace_conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
-        Matrix.frobenius_norm_conjTranspose] at hi
+    have htr := norm_trace_mul_le_frobenius_norm_mul (R := 𝕜) (m := n) (n := n)
     have h_rSquare : ‖rSquare‖ ≤ ρ ^ 2 * (4 / 3 * ρ) + ρ * ρ ^ 2 :=
       (norm_add_le _ _).trans (add_le_add
-        (htr1.trans (mul_le_mul hQ_sub hQY (norm_nonneg _) (sq_nonneg ρ)))
-        (htr2.trans (mul_le_mul ((hQ.frobenius_norm_mul_le_left _).trans h.norm_linear_le) hQ_sub
-          (norm_nonneg _) h.nonneg)))
+        ((htr _ _).trans (mul_le_mul hQ_sub hQY (norm_nonneg _) (sq_nonneg ρ)))
+        ((htr _ _).trans (mul_le_mul ((hQ.frobenius_norm_mul_le_left _).trans h.norm_linear_le)
+          hQ_sub (norm_nonneg _) h.nonneg)))
     have h_tri : ‖rLog + (Q * (Y - L - S)).trace - rSquare / 2‖ ≤
         ‖rLog‖ + ‖(Q * (Y - L - S)).trace‖ + ‖rSquare‖ / 2 :=
-      (norm_sub_le _ _).trans (add_le_add (norm_add_le _ _) (by rw [norm_div, Complex.norm_ofNat]))
+      (norm_sub_le _ _).trans (add_le_add (norm_add_le _ _) (by rw [norm_div, RCLike.norm_ofNat]))
     have h_rest := h.norm_trace_rest_le
     nlinarith [pow_nonneg h.nonneg 3]
 
