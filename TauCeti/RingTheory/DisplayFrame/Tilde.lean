@@ -25,11 +25,13 @@ The definition involves no decomposition of `M`. It is therefore functorial in t
 carrying `M₁` into `M₁'` (`TauCeti.DisplayFrame.Tilde.map`), and on normal pairs it is a functor
 (`TauCeti.DisplayFrame.tildeFunctor`). For a normal decomposition `M = L ⊕ T`, `M₁ = L ⊕ I T` and
 finite bases `(lᵢ)` of `L` and `(tₖ)` of `T`, the elements `[lᵢ]₁` and `[tₖ]` form a basis of
-`τ M₁` (`TauCeti.DisplayFrame.tildeBasis`). In these bases, a linear map with block matrix
-`[[A, B], [C, D]]`, whose block `C` has entries in `I` by the block criterion, induces the map with
-block matrix `[[φ(A), θ φ(B)], [φ₁(C), φ(D)]]`
-(`TauCeti.DisplayFrame.Tilde.toMatrix_map`). So this four-block formula describes one map in every
-normal decomposition, and `τ M₁` is finite free of the rank of `M`.
+`τ M₁` (`TauCeti.DisplayFrame.tildeBasis`). So for `L` and `T` finite free, `[l]₁ ↦ (1 ⊗ l, 0)` and
+`[t] ↦ (0, 1 ⊗ t)` identify `τ M₁` with `φ^* L × φ^* T` (`TauCeti.DisplayFrame.tildeEquivProd`).
+In the bases `[lᵢ]₁, [tₖ]`, a linear map with block matrix `[[A, B], [C, D]]`, whose block `C` has
+entries in `I` by the block criterion, induces the map with block matrix
+`[[φ(A), θ φ(B)], [φ₁(C), φ(D)]]` (`TauCeti.DisplayFrame.Tilde.toMatrix_map`). So this four-block
+formula describes one map in every normal decomposition, and `τ M₁` is finite free of the rank of
+`M`.
 
 Scalar extension `φ^* N` is Mathlib's `ModuleCat.extendScalars`. Its adjunction with restriction
 of scalars, which gives the universal property of `τ M₁`, needs the modules in the universe of `S`;
@@ -42,6 +44,8 @@ accordingly the tilde functor is defined on `NormalPair.{u, u}`.
 * `TauCeti.DisplayFrame.Tilde.lift`: its universal property.
 * `TauCeti.DisplayFrame.Tilde.map`: the map induced by a linear map preserving the submodules.
 * `TauCeti.DisplayFrame.tildeBasis`: the basis `[lᵢ]₁, [tₖ]` given by a normal decomposition.
+* `TauCeti.DisplayFrame.tildeEquivProd`: the identification `τ M₁ ≃ φ^* L × φ^* T` in normal
+  coordinates.
 * `TauCeti.DisplayFrame.tildeFunctor`: the tilde functor on normal pairs.
 
 ## Main results
@@ -441,6 +445,78 @@ theorem finrank_tilde [Module.Free S D.L] [Module.Finite S D.L] [Module.Free S D
   let bT := Module.Free.chooseBasis S D.T
   let bM := (bL.prod bT).map (D.L.prodEquivOfIsCompl D.T D.isCompl)
   exact ((F.tildeBasis D bL bT).equivFun.trans bM.equivFun.symm).finrank_eq
+
+/-- The basis `1 ⊗ bᵢ` of `φ^* N` attached to a basis `(bᵢ)` of `N`. -/
+private def frobeniusBasis {N : Type u} [AddCommGroup N] [Module S N] {ι : Type*}
+    (b : Basis ι S N) : Basis ι S ((extendScalars F.frobenius).obj (of S N)) :=
+  -- With `S` an `S`-algebra through `φ`, the base change `S ⊗[S] N` is `φ^* N`.
+  letI := F.frobenius.toAlgebra
+  b.baseChange S
+
+private theorem frobeniusBasis_apply {N : Type u} [AddCommGroup N] [Module S N] {ι : Type*}
+    (b : Basis ι S N) (i : ι) :
+    F.frobeniusBasis b i = ExtendScalars.oneTmul F.frobenius (of S N) (b i) := by
+  let := F.frobenius.toAlgebra
+  rw [ExtendScalars.oneTmul_apply]
+  exact b.baseChange_apply S i
+
+/-- The map `φ^* L × φ^* T → τ M₁`, `(1 ⊗ l, 1 ⊗ t) ↦ [l]₁ + [t]`. -/
+private def prodToTilde :
+    ((extendScalars F.frobenius).obj (of S D.L) × (extendScalars F.frobenius).obj (of S D.T)) →ₗ[S]
+      F.Tilde M₁ :=
+  ((extendScalarsHomEquivSemilinearMap F.frobenius (of S D.L) (of S (F.Tilde M₁))).symm
+      (mk₁ F M₁ ∘ₛₗ Submodule.inclusion D.L_le)).hom.coprod
+    ((extendScalarsHomEquivSemilinearMap F.frobenius (of S D.T) (of S (F.Tilde M₁))).symm
+      (Tilde.mk F M₁ ∘ₛₗ D.T.subtype)).hom
+
+private theorem prodToTilde_inl (l : D.L) :
+    F.prodToTilde D (ExtendScalars.oneTmul F.frobenius (of S D.L) l, 0) =
+      mk₁ F M₁ ⟨l, D.L_le l.property⟩ := by
+  rw [prodToTilde, LinearMap.coprod_apply, map_zero, add_zero,
+    extendScalarsHomEquivSemilinearMap_symm_apply_oneTmul, LinearMap.comp_apply,
+    Submodule.inclusion_apply]
+
+private theorem prodToTilde_inr (t : D.T) :
+    F.prodToTilde D (0, ExtendScalars.oneTmul F.frobenius (of S D.T) t) = Tilde.mk F M₁ t := by
+  rw [prodToTilde, LinearMap.coprod_apply, map_zero, zero_add,
+    extendScalarsHomEquivSemilinearMap_symm_apply_oneTmul, LinearMap.comp_apply,
+    Submodule.subtype_apply]
+
+private theorem prodToTilde_bijective [Module.Free S D.L] [Module.Finite S D.L]
+    [Module.Free S D.T] [Module.Finite S D.T] : Function.Bijective (F.prodToTilde D) := by
+  let bL := Module.Free.chooseBasis S D.L
+  let bT := Module.Free.chooseBasis S D.T
+  have h : F.prodToTilde D = (((F.frobeniusBasis bL).prod (F.frobeniusBasis bT)).equiv
+      (F.tildeBasis D bL bT) (Equiv.refl _)).toLinearMap :=
+    ((F.frobeniusBasis bL).prod (F.frobeniusBasis bT)).ext fun j ↦ by
+      rw [LinearEquiv.coe_toLinearMap, Basis.equiv_apply, Equiv.refl_apply, Basis.prod_apply]
+      rcases j with i | k
+      · rw [Sum.elim_inl, Function.comp_apply, LinearMap.inl_apply, frobeniusBasis_apply,
+          prodToTilde_inl, tildeBasis_inl]
+      · rw [Sum.elim_inr, Function.comp_apply, LinearMap.inr_apply, frobeniusBasis_apply,
+          prodToTilde_inr, tildeBasis_inr]
+  exact h ▸ LinearEquiv.bijective _
+
+/-- **Normal coordinates.** For a normal decomposition `M = L ⊕ T`, `M₁ = L ⊕ I T` with `L` and
+`T` finite free, `τ M₁` is identified with `φ^* L × φ^* T` by `[l]₁ ↦ (1 ⊗ l, 0)` for `l ∈ L`
+and `[t] ↦ (0, 1 ⊗ t)` for `t ∈ T`. -/
+def tildeEquivProd [Module.Free S D.L] [Module.Finite S D.L] [Module.Free S D.T]
+    [Module.Finite S D.T] : F.Tilde M₁ ≃ₗ[S]
+      (extendScalars F.frobenius).obj (of S D.L) × (extendScalars F.frobenius).obj (of S D.T) :=
+  (LinearEquiv.ofBijective (F.prodToTilde D) (F.prodToTilde_bijective D)).symm
+
+@[simp]
+theorem tildeEquivProd_mk₁ [Module.Free S D.L] [Module.Finite S D.L] [Module.Free S D.T]
+    [Module.Finite S D.T] (l : D.L) :
+    F.tildeEquivProd D (mk₁ F M₁ ⟨l, D.L_le l.property⟩) =
+      (ExtendScalars.oneTmul F.frobenius (of S D.L) l, 0) := by
+  rw [tildeEquivProd, LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply, prodToTilde_inl]
+
+@[simp]
+theorem tildeEquivProd_mk [Module.Free S D.L] [Module.Finite S D.L] [Module.Free S D.T]
+    [Module.Finite S D.T] (t : D.T) :
+    F.tildeEquivProd D (Tilde.mk F M₁ t) = (0, ExtendScalars.oneTmul F.frobenius (of S D.T) t) := by
+  rw [tildeEquivProd, LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply, prodToTilde_inr]
 
 end DisplayFrame
 
