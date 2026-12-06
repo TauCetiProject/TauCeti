@@ -19,7 +19,10 @@ continuous linear equivalence `e : V ≃L[ℂ] V` representing `F (star c)`, the
 (`averagedPullback_mem_thetaSpace`) and, when `F c` and `F (star c)` act trivially on `L^⊥ ⧸ L`,
 commutes with `N_a` for `a ∈ L^⊥` (`averagedPullback_normalizedTranslate_of_mem_dualSubmodule`),
 so Schur's lemma (`IsPositive.exists_eq_smul_one_of_commute`) forces it to act as a scalar on
-`D.thetaSpace` (`exists_averagedPullback_eq_smul`).
+`D.thetaSpace` (`exists_averagedPullback_eq_smul`). For coprime `c` and `star c`, off-diagonal
+double sums vanish (`mem_dualSubmodule_of_sum_normalizedTranslate_ne_zero`,
+`sum_normalizedTranslate_eq_zero`), and a scalar averaged pull-back satisfies the difference
+identity `mul_normalizedTranslate_eq_mul_normalizedTranslate_sub_sum`.
 
 ## Provenance
 
@@ -169,5 +172,145 @@ theorem exists_averagedPullback_eq_smul [FiniteDimensional ℂ V] [DiscreteTopol
     simp only [Q, LinearMap.restrict_apply, LinearMap.smul_apply, one_apply_eq_self,
       Submodule.coe_smul_of_tower] at hval
     exact hval⟩
+
+/-- On `t ∈ h.appellHumbertData.thetaSpace`, averaging `N_{F c k.out}` over `k ∈ c⁻¹ L ⧸ L`
+applied to `N_w t` scales `N_w t` by the character sum `∑ k, exp (2πi E (w, F c k.out))`. -/
+theorem sum_normalizedTranslate_eq_smul (c : R) (w : V)
+    {t : V → ℂ} (ht : t ∈ h.appellHumbertData.thetaSpace)
+    [Fintype (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)))] :
+    ∑ k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)), N (F c k.out) (N w t) =
+      (∑ k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)),
+        (Circle.exp (2 * π * h.appellHumbertData.riemannForm w (F c k.out)) : ℂ)) • N w t := by
+  rw [Finset.sum_smul]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [h.appellHumbertData.normalizedTranslate_normalizedTranslate_eq_smul_swap,
+    (h.mem_thetaSpace_appellHumbertData_iff.mp ht).2 ⟨F c k.out, k.out.property⟩]
+
+/-- If `e : V ≃L[ℂ] V` represents `F c`, `F (star c) w ∈ L`, and the character sum
+`∑ k : c⁻¹ L ⧸ L, N_{F c k.out} (N_w t) x` is nonzero for some `t ∈ h.appellHumbertData.thetaSpace`
+and `x : V`, then `w` lies in the dual lattice `L^⊥`. -/
+theorem mem_dualSubmodule_of_sum_normalizedTranslate_ne_zero {c : R} {e : V ≃L[ℂ] V}
+    (he : ∀ x, e x = F c x) {w : V} (hkilled : F (star c) w ∈ L)
+    {t : V → ℂ} (ht : t ∈ h.appellHumbertData.thetaSpace)
+    [Fintype (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)))]
+    {x : V}
+    (hne : ∑ k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)),
+      N (F c k.out) (N w t) x ≠ 0) :
+    w ∈ h.appellHumbertData.riemannForm.dualSubmodule L := by
+  have hfixed (l : V) (hl : l ∈ L) : N (F c l) (N w t) = N w t := by
+    have hE : h.appellHumbertData.riemannForm w (F c l) =
+        h.appellHumbertData.riemannForm (F (star c) w) l := by
+      simp only [riemannForm_appellHumbertData_apply, h.apply_map, star_star]
+    obtain ⟨n, hn⟩ := h.appellHumbertData.exists_riemannForm_eq_intCast ⟨_, hkilled⟩ ⟨l, hl⟩
+    have hph : Circle.exp (2 * π * h.appellHumbertData.riemannForm w (F c l)) = 1 := by
+      rw [hE, hn, Circle.exp_eq_one]; exact ⟨n, by ring⟩
+    rw [h.appellHumbertData.normalizedTranslate_comm_of_exp_riemannForm_eq_one (F β) hph,
+      (h.mem_thetaSpace_appellHumbertData_iff.mp ht).2 ⟨F c l, h.map_mem c hl⟩]
+  have hsum_eq := h.sum_normalizedTranslate_eq_smul c w ht
+  rw [← h.appellHumbertData.riemannChar_eq_one_iff]
+  ext ⟨l, hl⟩
+  have hl_eq : F c (e.symm l) = l := by rw [← he, e.apply_symm_apply]
+  have hmem : e.symm l ∈ ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) := by
+    rw [← SetLike.mem_coe, ZLattice.coe_comap, Set.mem_preimage]; simp [hl_eq, hl]
+  have hfs := h.normalizedTranslate_finsum_eq_smul hfixed (1 : AddChar _ ℂ)
+    Quotient.out Quotient.out_eq' ⟨e.symm l, hmem⟩
+  simp only [one_apply, one_smul, finsum_eq_sum_of_fintype, hl_eq] at hfs
+  rw [hsum_eq, map_smul, h.appellHumbertData.normalizedTranslate_normalizedTranslate_eq_smul_swap,
+    (h.mem_thetaSpace_appellHumbertData_iff.mp ht).2 ⟨l, hl⟩] at hfs
+  have hval := congrFun hfs x
+  have hne' : (∑ k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)),
+      (Circle.exp (2 * π * h.appellHumbertData.riemannForm w (F c k.out)) : ℂ)) * N w t x ≠ 0 := by
+    have hx := congrFun hsum_eq x
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hx; exact hx ▸ hne
+  simp only [Pi.smul_apply, smul_eq_mul] at hval
+  have hcoe : (Circle.exp (2 * π * h.appellHumbertData.riemannForm w l) : ℂ) = 1 :=
+    (mul_eq_right₀ hne').mp (by linear_combination hval)
+  rw [AppellHumbertData.riemannChar_apply, one_apply]
+  exact hcoe.trans Circle.coe_one.symm
+
+/-- **Vanishing of off-diagonal double sums**: when `c` and `star c` are coprime, `e : V ≃L[ℂ] V`
+represents `F c`, `F (star c)` acts trivially on `L^⊥ ⧸ L`, and `z ≠ 0` lies in
+`(star c)⁻¹ L ⧸ L`, the sum over `k ∈ c⁻¹ L ⧸ L` of `N_{F c k.out} (N_{F c z.out} t) x` vanishes
+for every `t ∈ h.appellHumbertData.thetaSpace` and `x : V`. -/
+theorem sum_normalizedTranslate_eq_zero {c : R} {e : V ≃L[ℂ] V}
+    (he : ∀ x, e x = F c x)
+    (hstar_dual : ∀ a ∈ h.appellHumbertData.riemannForm.dualSubmodule L, F (star c) a - a ∈ L)
+    (hc : IsCoprime c (star c)) {t : V → ℂ} (ht : t ∈ h.appellHumbertData.thetaSpace)
+    [Fintype (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)))]
+    {z : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V))}
+    (hz : z ≠ 0) (x : V) :
+    ∑ k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)),
+      N (F c k.out) (N (F c z.out) t) x = 0 := by
+  by_contra hne
+  have hkilled : F (star c) (F c z.out) ∈ L := by
+    have hcomm : F (star c) (F c z.out) = F c (F (star c) z.out) := by
+      simpa only [mul_apply_eq_comp] using DFunLike.congr_fun ((Commute.all (star c) c).map F).eq _
+    rw [hcomm]; exact h.map_mem c z.out.property
+  have hdual := h.mem_dualSubmodule_of_sum_normalizedTranslate_ne_zero he hkilled ht hne
+  have hcz : F c z.out ∈ L := (L.sub_mem_iff_right hkilled).mp (hstar_dual _ hdual)
+  obtain ⟨a, b, hab⟩ := hc
+  have hz_mem : (z.out : V) ∈ L := by
+    have hcomb : F (a * c + b * star c) z.out ∈ L := by
+      simp only [map_add, map_mul, add_apply, mul_apply_eq_comp]
+      exact add_mem (h.map_mem a hcz) (h.map_mem b z.out.property)
+    simpa only [hab, map_one, one_apply_eq_self] using hcomb
+  exact hz (by
+    rw [← Submodule.Quotient.mk_out z]
+    exact (Submodule.Quotient.mk_eq_zero _).mpr hz_mem)
+
+/-- **Difference formula for a scalar averaged pull-back**: given
+`h.averagedPullback c e f = μ • f` on `f ∈ h.appellHumbertData.thetaSpace` (with `e` representing
+`F (star c)`), for any `g` with `F c g ∈ L` and any `q : V`,
+`μ * N_{F (star c) q} f 0` differs from `μ * N_{F (star c) q} (N_{F (star c) g} f) 0` by the
+sum over `z ∈ (star c)⁻¹ L ⧸ L` of
+`(exp (2πi E (F c g, F c z.out)) - 1) * N_{F c q} (N_{F c z.out} f) 0`. -/
+theorem mul_normalizedTranslate_eq_mul_normalizedTranslate_sub_sum {c : R} {e : V ≃L[ℂ] V}
+    (he : ∀ x, e x = F (star c) x)
+    [Fintype (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)))]
+    {μ : ℂ} {f : V → ℂ} (hf : f ∈ h.appellHumbertData.thetaSpace)
+    (hid : h.averagedPullback c e f = μ • f) {g : V} (hg : F c g ∈ L) (q : V) :
+    μ * N (F (star c) q) f 0 =
+      μ * N (F (star c) q) (N (F (star c) g) f) 0 -
+        ∑ z : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+            L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)),
+          ((Circle.exp (2 * π *
+              h.appellHumbertData.riemannForm (F c z.out) (F c g)) : ℂ) - 1) *
+            N (F c q) (N (F c z.out) f) 0 := by
+  have hplain : ∑ z : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)),
+      N (F c q) (N (F c z.out) f) 0 = μ * N (F (star c) q) f 0 := by
+    have h0 := congrArg (fun s : V → ℂ ↦ N (F (star c) q) s 0) hid
+    rw [averagedPullback_apply, map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+      at h0
+    rw [← h0]
+    refine Finset.sum_congr rfl fun z _ ↦ ?_
+    rw [h.normalizedTranslate_comp_equiv he z.out f, h.normalizedTranslate_comp_equiv he q,
+      Function.comp_apply, Function.comp_apply, map_zero, map_zero]
+  have hmoved : ∑ z : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)),
+      (Circle.exp (2 * π * h.appellHumbertData.riemannForm (F c z.out) (F c g)) : ℂ) *
+        N (F c q) (N (F c z.out) f) 0 =
+      μ * N (F (star c) q) (N (F (star c) g) f) 0 := by
+    have h0 := congrArg (fun s : V → ℂ ↦ N (F (star c) q) (N (F (star c) g) s) 0) hid
+    rw [averagedPullback_apply, map_sum, map_sum, map_smul, map_smul, Finset.sum_apply,
+      Pi.smul_apply, smul_eq_mul] at h0
+    rw [← h0]
+    refine Finset.sum_congr rfl fun z _ ↦ ?_
+    rw [h.normalizedTranslate_comp_equiv he z.out f, h.normalizedTranslate_comp_equiv he g,
+      h.normalizedTranslate_comp_equiv he q,
+      h.appellHumbertData.normalizedTranslate_normalizedTranslate_eq_smul_swap (F β) (F c g),
+      (h.mem_thetaSpace_appellHumbertData_iff.mp hf).2 ⟨F c g, hg⟩, map_smul, Function.comp_apply,
+      Function.comp_apply, map_zero, map_zero, Pi.smul_apply, smul_eq_mul]
+  simp only [sub_mul, one_mul, Finset.sum_sub_distrib, hmoved, hplain, sub_sub_cancel]
 
 end TauCeti.IsHermitianAction
