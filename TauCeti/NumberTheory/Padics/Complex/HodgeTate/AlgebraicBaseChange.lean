@@ -92,6 +92,7 @@ theorem hodgeTateMaps.equivOfLinearEquiv_apply (u : ℤ) (e : T' ≃ₗ[R] T)
     (f : hodgeTateMaps j ρ γ u) (x : T') :
     ((hodgeTateMaps.equivOfLinearEquiv u e he f : hodgeTateMaps j ρ' γ u) : T' →ₛₗ[γ] ℂ_[p]) x =
       f.val (e x) := by
+  -- By definition of `LinearEquiv.ofLinearMap`, the forward map is `hodgeTateMaps.pull`.
   have h : hodgeTateMaps.equivOfLinearEquiv u e he f = hodgeTateMaps.pull u e.toLinearMap he f :=
     rfl
   rw [h]
@@ -104,16 +105,9 @@ theorem hodgeTateMaps.equivOfLinearEquiv_symm_apply (u : ℤ) (e : T' ≃ₗ[R] 
     (f : hodgeTateMaps j ρ' γ u) (y : T) :
     (((hodgeTateMaps.equivOfLinearEquiv u e he).symm f : hodgeTateMaps j ρ γ u) :
       T →ₛₗ[γ] ℂ_[p]) y = f.val (e.symm y) := by
-  have he_symm : ∀ z : T, ∀ᶠ g in comap j (𝓝 1), e.symm (ρ g z) = ρ' g (e.symm z) := fun z ↦ by
-    filter_upwards [he (e.symm z)] with g hg
-    simpa only [LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply] using
-      (congrArg e.symm hg).symm
-  have h : (hodgeTateMaps.equivOfLinearEquiv u e he).symm f =
-      hodgeTateMaps.pull u e.symm.toLinearMap he_symm f :=
-    rfl
-  rw [h]
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
-    LinearMap.congr_fun (hodgeTateMaps.pull_apply u e.symm.toLinearMap he_symm f) y
+  have happly := hodgeTateMaps.equivOfLinearEquiv_apply u e he
+    ((hodgeTateMaps.equivOfLinearEquiv u e he).symm f) (e.symm y)
+  simpa only [LinearEquiv.apply_symm_apply] using happly.symm
 
 /-- An eventually equivariant `R`-linear equivalence preserves Hodge–Tate jumps. -/
 theorem hodgeTateJump_of_linearEquiv (u : ℤ) (e : T' ≃ₗ[R] T)
@@ -165,12 +159,7 @@ theorem hodgeTateMaps.baseChangeRepEquiv_apply (u : ℤ) (γ' : R' →ₐ[ℚ_[p
   simpa only [hodgeTateMaps.baseChangeRepEquiv, TensorProduct.mk_apply] using
     hodgeTateMaps.baseChangeEquiv_apply (j := j) (ρ := ρ) (ρ' := ρ.baseChange R')
       (γ' := (γ' : R' →+* ℂ_[p])) (γ := (γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) u
-      (TensorProduct.mk R R' T 1) (TensorProduct.isBaseChange R T R')
-      (fun r ↦ (eventually_smul_algHom_apply γ' r).comap j)
-      (fun x ↦ Eventually.of_forall fun g ↦ by
-        simp only [Representation.baseChange_apply, TensorProduct.mk_apply,
-          LinearMap.baseChange_tmul])
-      f x
+      (TensorProduct.mk R R' T 1) (TensorProduct.isBaseChange R T R') _ _ f x
 
 @[simp]
 theorem hodgeTateMaps.baseChangeRepEquiv_symm_apply (u : ℤ) (γ' : R' →ₐ[ℚ_[p]] ℂ_[p])
@@ -178,17 +167,9 @@ theorem hodgeTateMaps.baseChangeRepEquiv_symm_apply (u : ℤ) (γ' : R' →ₐ[�
     (((hodgeTateMaps.baseChangeRepEquiv u γ').symm f :
         hodgeTateMaps j (ρ.baseChange R') (γ' : R' →+* ℂ_[p]) u) :
       R' ⊗[R] T →ₛₗ[(γ' : R' →+* ℂ_[p])] ℂ_[p]) (1 ⊗ₜ[R] x) = f.val x := by
-  have : RingHomCompTriple (algebraMap R R') (γ' : R' →+* ℂ_[p])
-      ((γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) := ⟨rfl⟩
-  simpa only [hodgeTateMaps.baseChangeRepEquiv, TensorProduct.mk_apply] using
-    hodgeTateMaps.baseChangeEquiv_symm_apply (j := j) (ρ := ρ) (ρ' := ρ.baseChange R')
-      (γ' := (γ' : R' →+* ℂ_[p])) (γ := (γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) u
-      (TensorProduct.mk R R' T 1) (TensorProduct.isBaseChange R T R')
-      (fun r ↦ (eventually_smul_algHom_apply γ' r).comap j)
-      (fun x ↦ Eventually.of_forall fun g ↦ by
-        simp only [Representation.baseChange_apply, TensorProduct.mk_apply,
-          LinearMap.baseChange_tmul])
-      f x
+  have happly := hodgeTateMaps.baseChangeRepEquiv_apply u γ'
+    ((hodgeTateMaps.baseChangeRepEquiv u γ').symm f) x
+  simpa only [LinearEquiv.apply_symm_apply] using happly.symm
 
 /-- Extension of scalars of a representation `ρ` to an algebraic `ℚ_p`-algebra `R'` preserves
 Hodge–Tate jumps at every `γ' : R' →ₐ[ℚ_p] ℂ_p`. -/

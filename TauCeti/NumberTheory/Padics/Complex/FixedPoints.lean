@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Infinite
-public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 
 import TauCeti.FieldTheory.Galois.AxSen
@@ -55,13 +54,8 @@ conjugates are close to them, hence by elements of `L`.
   commutes with the Galois action on `ℂ_p` near `1`.
 * `PadicComplex.exists_mem_fixedField_of_forall_smul_eq`: every element of `ℂ_p` fixed by an open
   subgroup `H ≤ Gal(PadicAlgCl p / ℚ_p)` lies in `IntermediateField.fixedField H`.
-* `PadicComplex.mem_range_coe_algHom`, `PadicComplex.eventually_smul_algHom_apply`: every
-  `ℚ_p`-algebra homomorphism from an algebraic `ℚ_p`-algebra into `ℂ_p` lands in `PadicAlgCl p`,
-  so each value is fixed by `Gal(PadicAlgCl p / ℚ_p)` near `1`.
-* `PadicComplex.algHomOfPadicInt`: every `ℤ_p`-algebra map from a `ℚ_p`-algebra to `ℂ_p` is
-  automatically a `ℚ_p`-algebra map.
-* `PadicComplex.algHomEquivGal`: `ℚ_p`-algebra homomorphisms `PadicAlgCl p →ₐ[ℚ_p] ℂ_p`
-  correspond bijectively to automorphisms in `Gal(PadicAlgCl p / ℚ_p)`.
+* `PadicComplex.eventually_smul_algHom_apply`: every value of a `ℚ_p`-algebra homomorphism from an
+  algebraic `ℚ_p`-algebra into `ℂ_p` is fixed by `Gal(PadicAlgCl p / ℚ_p)` near `1`.
 
 ## References
 
@@ -153,104 +147,11 @@ theorem exists_mem_fixedField_of_forall_smul_eq
         (UniformSpace.Completion.algEquiv_smul_coe σ a).symm
     _ = ((a : PadicAlgCl p) : ℂ_[p]) := hx σ hσ
 
-/-- Every `ℚ_p`-algebra homomorphism from an algebraic `ℚ_p`-algebra into `ℂ_p` takes values in
-`PadicAlgCl p`. -/
-theorem mem_range_coe_algHom {R : Type*} [Ring R] [Algebra ℚ_[p] R] [Algebra.IsAlgebraic ℚ_[p] R]
-    (γ : R →ₐ[ℚ_[p]] ℂ_[p]) (r : R) :
-    γ r ∈ Set.range ((↑) : PadicAlgCl p → ℂ_[p]) :=
-  mem_range_coe_of_isIntegral ((Algebra.IsAlgebraic.isAlgebraic r).isIntegral.map γ)
-
 /-- Every value of a `ℚ_p`-algebra homomorphism from an algebraic `ℚ_p`-algebra into `ℂ_p` is fixed
 by all elements of `Gal(PadicAlgCl p / ℚ_p)` near `1`. -/
 theorem eventually_smul_algHom_apply {R : Type*} [Ring R] [Algebra ℚ_[p] R]
     [Algebra.IsAlgebraic ℚ_[p] R] (γ : R →ₐ[ℚ_[p]] ℂ_[p]) (r : R) :
     ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p), σ • γ r = γ r :=
   mem_range_coe_iff_eventually_smul_eq.mp (mem_range_coe_algHom γ r)
-
-/-- Any ring homomorphism `γ : R →+* ℂ_p` from a `ℚ_p`-algebra that agrees with
-`ℤ_p → ℚ_p → ℂ_p` on `ℤ_p` is automatically a `ℚ_p`-algebra homomorphism, because `ℚ_p` is the
-fraction field of `ℤ_p`. -/
-def algHomOfPadicInt {R : Type*} [Ring R] [Algebra ℤ_[p] R] [Algebra ℚ_[p] R]
-    [IsScalarTower ℤ_[p] ℚ_[p] R] (γ : R →+* ℂ_[p])
-    (hγ : ∀ z : ℤ_[p],
-      γ (algebraMap ℤ_[p] R z) = algebraMap ℚ_[p] ℂ_[p] (algebraMap ℤ_[p] ℚ_[p] z)) :
-    R →ₐ[ℚ_[p]] ℂ_[p] where
-  toRingHom := γ
-  commutes' q := by
-    have h : γ.comp (algebraMap ℚ_[p] R) = algebraMap ℚ_[p] ℂ_[p] :=
-      IsLocalization.ringHom_ext (nonZeroDivisors ℤ_[p]) <| RingHom.ext fun z ↦ by
-        simp only [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply, hγ z]
-    exact DFunLike.congr_fun h q
-
-@[simp]
-theorem algHomOfPadicInt_apply {R : Type*} [Ring R] [Algebra ℤ_[p] R] [Algebra ℚ_[p] R]
-    [IsScalarTower ℤ_[p] ℚ_[p] R] (γ : R →+* ℂ_[p])
-    (hγ : ∀ z : ℤ_[p],
-      γ (algebraMap ℤ_[p] R z) = algebraMap ℚ_[p] ℂ_[p] (algebraMap ℤ_[p] ℚ_[p] z))
-    (r : R) :
-    algHomOfPadicInt γ hγ r = γ r := by
-  rfl
-
-@[simp]
-theorem toRingHom_algHomOfPadicInt {R : Type*} [Ring R] [Algebra ℤ_[p] R] [Algebra ℚ_[p] R]
-    [IsScalarTower ℤ_[p] ℚ_[p] R] (γ : R →+* ℂ_[p])
-    (hγ : ∀ z : ℤ_[p],
-      γ (algebraMap ℤ_[p] R z) = algebraMap ℚ_[p] ℂ_[p] (algebraMap ℤ_[p] ℚ_[p] z)) :
-    (algHomOfPadicInt γ hγ : R →+* ℂ_[p]) = γ := by
-  rfl
-
-/-- Every `ℚ_p`-algebra homomorphism `PadicAlgCl p →ₐ[ℚ_p] ℂ_p` factors uniquely through the
-inclusion `PadicAlgCl p → ℂ_p` via an automorphism in `Gal(PadicAlgCl p / ℚ_p)`. -/
-noncomputable def algHomEquivGal :
-    (PadicAlgCl p →ₐ[ℚ_[p]] ℂ_[p]) ≃ (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :=
-  let lift (γ : PadicAlgCl p →ₐ[ℚ_[p]] ℂ_[p]) : PadicAlgCl p →ₐ[ℚ_[p]] PadicAlgCl p :=
-    { toFun := fun x ↦ (mem_range_coe_algHom γ x).choose
-      map_one' := UniformSpace.Completion.coe_injective (α := PadicAlgCl p) <| by
-        rw [(mem_range_coe_algHom γ 1).choose_spec, map_one, PadicComplex.coe_eq, map_one]
-      map_mul' := fun x y ↦ UniformSpace.Completion.coe_injective (α := PadicAlgCl p) <| by
-        rw [(mem_range_coe_algHom γ (x * y)).choose_spec, map_mul, PadicComplex.coe_eq, map_mul,
-          ← PadicComplex.coe_eq, ← PadicComplex.coe_eq, (mem_range_coe_algHom γ x).choose_spec,
-          (mem_range_coe_algHom γ y).choose_spec]
-      map_zero' := UniformSpace.Completion.coe_injective (α := PadicAlgCl p) <| by
-        rw [(mem_range_coe_algHom γ 0).choose_spec, map_zero, PadicComplex.coe_eq, map_zero]
-      map_add' := fun x y ↦ UniformSpace.Completion.coe_injective (α := PadicAlgCl p) <| by
-        rw [(mem_range_coe_algHom γ (x + y)).choose_spec, map_add, PadicComplex.coe_eq, map_add,
-          ← PadicComplex.coe_eq, ← PadicComplex.coe_eq, (mem_range_coe_algHom γ x).choose_spec,
-          (mem_range_coe_algHom γ y).choose_spec]
-      commutes' := fun q ↦ UniformSpace.Completion.coe_injective (α := PadicAlgCl p) <| by
-        rw [(mem_range_coe_algHom γ (algebraMap ℚ_[p] (PadicAlgCl p) q)).choose_spec,
-          AlgHom.commutes, PadicComplex.coe_eq, ← IsScalarTower.algebraMap_apply] }
-  have hlift (γ : PadicAlgCl p →ₐ[ℚ_[p]] ℂ_[p]) (x : PadicAlgCl p) :
-      ((lift γ x : PadicAlgCl p) : ℂ_[p]) = γ x :=
-    (mem_range_coe_algHom γ x).choose_spec
-  let e := Algebra.IsAlgebraic.algEquivEquivAlgHom ℚ_[p] (PadicAlgCl p)
-  have he (γ : PadicAlgCl p →ₐ[ℚ_[p]] ℂ_[p]) (x : PadicAlgCl p) :
-      ((e.symm (lift γ) x : PadicAlgCl p) : ℂ_[p]) = γ x := by
-    have h1 : (e.symm (lift γ)) x = lift γ x := by
-      have h2 := AlgHom.congr_fun (e.apply_symm_apply (lift γ)) x
-      simpa only [e, Algebra.IsAlgebraic.algEquivEquivAlgHom_apply, AlgEquiv.coe_toAlgHom] using h2
-    rw [h1]
-    exact hlift γ x
-  { toFun := fun γ ↦ e.symm (lift γ)
-    invFun := fun σ ↦ (IsScalarTower.toAlgHom ℚ_[p] (PadicAlgCl p) ℂ_[p]).comp σ.toAlgHom
-    left_inv := fun γ ↦ AlgHom.ext fun x ↦ by
-      simp only [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', AlgEquiv.coe_toAlgHom,
-        ← PadicComplex.coe_eq, he]
-    right_inv := fun σ ↦ AlgEquiv.ext fun x ↦
-      UniformSpace.Completion.coe_injective (α := PadicAlgCl p) <| by
-        simpa only [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', AlgEquiv.coe_toAlgHom,
-          ← PadicComplex.coe_eq] using
-          he ((IsScalarTower.toAlgHom ℚ_[p] (PadicAlgCl p) ℂ_[p]).comp σ.toAlgHom) x }
-
-@[simp]
-theorem algHomEquivGal_symm_apply (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (x : PadicAlgCl p) :
-    algHomEquivGal.symm σ x = (σ x : ℂ_[p]) :=
-  (PadicComplex.coe_eq (p := p) (σ x)).symm
-
-@[simp]
-theorem coe_algHomEquivGal_apply (γ : PadicAlgCl p →ₐ[ℚ_[p]] ℂ_[p]) (x : PadicAlgCl p) :
-    ((algHomEquivGal γ x : PadicAlgCl p) : ℂ_[p]) = γ x := by
-  have h := AlgHom.congr_fun (algHomEquivGal.symm_apply_apply γ) x
-  rwa [algHomEquivGal_symm_apply] at h
 
 end PadicComplex
