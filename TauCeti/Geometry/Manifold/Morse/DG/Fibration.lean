@@ -313,11 +313,7 @@ zero. If every cycle `u` of the DG Morse complex with coefficients in the loop c
 `C_*(Ω_{y₀} Y)` whose coefficient of `q` has augmentation zero is a boundary, then the augmentation
 `u ↦ ε(g(u))` of the evaluated Latour cells is a quasi-isomorphism from that complex onto the
 ground ring: every relative cycle `(u, w)` is a relative boundary. This is the hypothesis `hε` of
-`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`.
-
-The augmentation of `g(u)` only sees the coefficient of `u` at `q`, since the evaluated cells of the
-other critical points have positive degree; it vanishes on boundaries because the entries ending at
-`q` have augmentation zero, and the cycle `1 ⊗ q` corrects it. -/
+`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`. -/
 theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_augmentation
     {q : criticalPoints 𝓘(ℝ, E) f}
     (hq : ∀ x, x ≠ q → ind q < ind x)
