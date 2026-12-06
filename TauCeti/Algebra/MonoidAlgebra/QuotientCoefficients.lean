@@ -90,7 +90,6 @@ theorem Ideal.coefficientFieldLiftHom_single_one_apply {R Δ S : Type*} [CommRin
     map_one (TauCeti.quotientScalarIntRingHom R (MonoidAlgebra R Δ) S I hann), one_mul]
   exact TauCeti.monoidAlgebraOfIntMonoidHom_apply m s
 
-@[simp]
 theorem Ideal.coefficientFieldLiftHom_single_one_mk_apply {R Δ S : Type*} [CommRing R]
     [Monoid Δ] [AddCommGroup S] [Module (MonoidAlgebra R Δ) S] (I : Ideal R)
     (hann : ∀ r ∈ I, ∀ s : S, (algebraMap R (MonoidAlgebra R Δ) r) • s = 0) (r : R) (s : S) :
