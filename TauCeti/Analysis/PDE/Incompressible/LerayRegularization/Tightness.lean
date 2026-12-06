@@ -99,14 +99,14 @@ variable [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
 
 /-- The weak derivative `ψ ∇v + ∇ψ ⊗ v` of the weighted field `ψ v`, for `v ∈ H¹_σ(E)`, as a
 bounded operator into `L²(μ; E →L[ℝ] E)`. -/
-def gradL : SolenoidalW1p E 2 μ →L[ℝ] Lp (E →L[ℝ] E) 2 μ :=
+def weakFDerivSmulL : SolenoidalW1p E 2 μ →L[ℝ] Lp (E →L[ℝ] E) 2 μ :=
   (hψ.smulL μ (E →L[ℝ] E)).comp (weakFDerivL E 2 μ) +
     ((smulRightL ℝ ℝ ℝ E E).holderL μ ∞ 2 2 ((hψ.memLp_top_fderiv μ).toLp (fderiv ℝ ψ))).comp
       ((solenoidalLp E 2 μ).toSubmodule.subtypeL.comp (toLpL E 2 μ))
 
-/-- `TauCeti.IsTailWeight.gradL` is `ψ ∇v + ∇ψ ⊗ v` almost everywhere. -/
-theorem coeFn_gradL (v : SolenoidalW1p E 2 μ) :
-    hψ.gradL μ v =ᵐ[μ] fun x ↦
+/-- `TauCeti.IsTailWeight.weakFDerivSmulL` is `ψ ∇v + ∇ψ ⊗ v` almost everywhere. -/
+theorem coeFn_weakFDerivSmulL (v : SolenoidalW1p E 2 μ) :
+    hψ.weakFDerivSmulL μ v =ᵐ[μ] fun x ↦
       ψ x • weakFDerivL E 2 μ v x + (fderiv ℝ ψ x).smulRight ((toLpL E 2 μ v : Lp E 2 μ) x) := by
   filter_upwards [Lp.coeFn_add ((hψ.smulL μ (E →L[ℝ] E)) (weakFDerivL E 2 μ v))
       ((smulRightL ℝ ℝ ℝ E E).holder 2 ((hψ.memLp_top_fderiv μ).toLp (fderiv ℝ ψ))
@@ -114,15 +114,16 @@ theorem coeFn_gradL (v : SolenoidalW1p E 2 μ) :
     hψ.coeFn_smulL μ (weakFDerivL E 2 μ v),
     (smulRightL ℝ ℝ ℝ E E).coeFn_holder (r := 2) ((hψ.memLp_top_fderiv μ).toLp (fderiv ℝ ψ))
       (toLpL E 2 μ v : Lp E 2 μ), (hψ.memLp_top_fderiv μ).coeFn_toLp] with x h₁ h₂ h₃ h₄
-  simp only [gradL, add_apply, comp_apply, holderL_apply_apply, Submodule.subtypeL_apply] at h₁ ⊢
+  simp only [weakFDerivSmulL, add_apply, comp_apply, holderL_apply_apply,
+    Submodule.subtypeL_apply] at h₁ ⊢
   rw [h₁, Pi.add_apply, h₂, h₃, h₄, smulRightL_apply_apply]
 
 /-- **The Leibniz rule for the weighted field:** `ψ v` has weak derivative `ψ ∇v + ∇ψ ⊗ v`. -/
 theorem hasWeakFDerivOn_smulL (v : SolenoidalW1p E 2 μ) :
-    HasWeakFDerivOn μ ⊤ (hψ.smulL μ E (toLpL E 2 μ v)) (hψ.gradL μ v) :=
+    HasWeakFDerivOn μ ⊤ (hψ.smulL μ E (toLpL E 2 μ v)) (hψ.weakFDerivSmulL μ v) :=
   ((hasWeakFDerivOn v).contDiff_smul hψ.contDiff |>.congr_ae
     (ae_restrict_of_ae (hψ.coeFn_smulL μ _).symm)).congr_ae_deriv
-    (ae_restrict_of_ae (hψ.coeFn_gradL μ v).symm)
+    (ae_restrict_of_ae (hψ.coeFn_weakFDerivSmulL μ v).symm)
 
 /-- The Leray projection of the weighted field `ψ v` is the field of an element of `H¹_σ(E)`. -/
 private theorem range_lerayProjection_comp_smulL_le :
@@ -185,7 +186,7 @@ def correction (v : SolenoidalW1p E 2 μ) : Lp E 2 μ :=
 
 /-- The weak derivative of `TauCeti.IsTailWeight.correction`. -/
 def correctionDeriv (v : SolenoidalW1p E 2 μ) : Lp (E →L[ℝ] E) 2 μ :=
-  hψ.gradL μ v - weakFDerivL E 2 μ (hψ.cutoffL μ v)
+  hψ.weakFDerivSmulL μ v - weakFDerivL E 2 μ (hψ.cutoffL μ v)
 
 /-- The correction is `ψ v - ℙ (ψ v)`. -/
 theorem correction_def (v : SolenoidalW1p E 2 μ) :
@@ -194,7 +195,7 @@ theorem correction_def (v : SolenoidalW1p E 2 μ) :
 
 /-- The derivative of the correction is `∇(ψ v) - ∇ℙ (ψ v)`. -/
 theorem correctionDeriv_def (v : SolenoidalW1p E 2 μ) :
-    hψ.correctionDeriv μ v = hψ.gradL μ v - weakFDerivL E 2 μ (hψ.cutoffL μ v) := by
+    hψ.correctionDeriv μ v = hψ.weakFDerivSmulL μ v - weakFDerivL E 2 μ (hψ.cutoffL μ v) := by
   rw [correctionDeriv]
 
 /-- The correction has the weak derivative `TauCeti.IsTailWeight.correctionDeriv`. -/
@@ -230,12 +231,11 @@ theorem ae_trace_correctionDeriv (v : SolenoidalW1p E 2 μ) :
   have h₁ := mem_solenoidalW1pSubmodule_iff_trace_ae_eq_zero.1 v.subtypeₗᵢ_mem
   have h₂ := mem_solenoidalW1pSubmodule_iff_trace_ae_eq_zero.1 (hψ.cutoffL μ v).subtypeₗᵢ_mem
   rw [coeFn_weakFDeriv_subtypeₗᵢ] at h₁ h₂
-  filter_upwards [h₁, h₂, Lp.coeFn_sub (hψ.gradL μ v) (weakFDerivL E 2 μ (hψ.cutoffL μ v)),
-    hψ.coeFn_gradL μ v] with x h₁ h₂ h₃ h₄
-  rw [correctionDeriv_def, h₃, Pi.sub_apply, h₄, ContinuousLinearMap.toLinearMap_sub, map_sub, h₂,
-    sub_zero, ContinuousLinearMap.toLinearMap_add, map_add, ContinuousLinearMap.toLinearMap_smul,
-    map_smul, h₁, smul_zero, zero_add]
-  exact LinearMap.trace_smulRight _ _
+  filter_upwards [h₁, h₂,
+    Lp.coeFn_sub (hψ.weakFDerivSmulL μ v) (weakFDerivL E 2 μ (hψ.cutoffL μ v)),
+    hψ.coeFn_weakFDerivSmulL μ v] with x h₁ h₂ h₃ h₄
+  rw [correctionDeriv_def, h₃, Pi.sub_apply, h₄]
+  simp [h₁, h₂, LinearMap.trace_smulRight, -weakFDerivL_apply]
 
 /-- **The derivative of the correction is small:** `∫ ‖∇(ψ v - ℙ (ψ v))‖_HS² ≤ L² ‖v‖₂²`, because
 the correction is curl free, so its gradient energy is that of its divergence `∇ψ · v`. -/
@@ -280,7 +280,7 @@ theorem norm_correctionDeriv_le (v : SolenoidalW1p E 2 μ) :
 against `ψ w`: `∫ ⟪∇v, ∇ℙ (ψ w)⟫ = ∫ ⟪∇v, ∇(ψ w)⟫` for `v ∈ H¹_σ(E)`. -/
 theorem gradientForm_cutoffL (v w : SolenoidalW1p E 2 μ) :
     gradientForm μ v (hψ.cutoffL μ w) =
-      ∫ x, (weakFDerivL E 2 μ v x).hilbertSchmidtInner (hψ.gradL μ w x) ∂μ := by
+      ∫ x, (weakFDerivL E 2 μ v x).hilbertSchmidtInner (hψ.weakFDerivSmulL μ w x) ∂μ := by
   let b := stdOrthonormalBasis ℝ E
   rw [gradientForm_apply_apply, Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b,
     Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
@@ -306,16 +306,16 @@ theorem neg_gradientForm_cutoffL_le (v : SolenoidalW1p E 2 μ) :
       (fun x ↦ ⟪weakFDerivL E 2 μ v x (g x), (toLpL E 2 μ v : Lp E 2 μ) x⟫_ℝ) μ :=
     hDg.integrable_inner_of_holderConjugate (Lp.memLp _)
   have hHS : Integrable
-      (fun x ↦ (weakFDerivL E 2 μ v x).hilbertSchmidtInner (hψ.gradL μ v x)) μ := by
+      (fun x ↦ (weakFDerivL E 2 μ v x).hilbertSchmidtInner (hψ.weakFDerivSmulL μ v x)) μ := by
     have h := (hilbertSchmidtInnerSL (W := E) (V := E)).memLp_of_bilin (p := 2) (q := 2) 1
-      (Lp.memLp (weakFDerivL E 2 μ v)) (Lp.memLp (hψ.gradL μ v))
+      (Lp.memLp (weakFDerivL E 2 μ v)) (Lp.memLp (hψ.weakFDerivSmulL μ v))
     simpa only [hilbertSchmidtInnerSL_apply, hilbertSchmidtInnerL_apply,
       memLp_one_iff_integrable] using h
   have hle : ∫ x, ⟪weakFDerivL E 2 μ v x (g x), (toLpL E 2 μ v : Lp E 2 μ) x⟫_ℝ ∂μ ≤
       gradientForm μ v (hψ.cutoffL μ v) := by
     rw [hψ.gradientForm_cutoffL]
     refine integral_mono_ae hint hHS ?_
-    filter_upwards [hψ.coeFn_gradL μ v] with x hx
+    filter_upwards [hψ.coeFn_weakFDerivSmulL μ v] with x hx
     -- `∇ψ ⊗ v` is the rank-one map `v ⟪g, ·⟫`, where `g` represents `∇ψ`.
     have hr : (fderiv ℝ ψ x).smulRight ((toLpL E 2 μ v : Lp E 2 μ) x) =
         InnerProductSpace.rankOne ℝ ((toLpL E 2 μ v : Lp E 2 μ) x) (g x) := by
@@ -349,7 +349,7 @@ theorem gelfandDual_solenoidalProjection_cutoffL_le (f : Lp E 2 μ) (v : Solenoi
 convective form gives `∫ ⟪v, ∇(ψ v) b⟫ = ½ ∫ (∇ψ · b) ‖v‖²`. -/
 private theorem integral_inner_gradL_apply_eq (v : SolenoidalW1p E 2 μ) {b : Lp E ∞ μ}
     (hb : IsSolenoidalOn μ ⊤ b) :
-    ∫ x, ⟪(toLpL E 2 μ v : Lp E 2 μ) x, hψ.gradL μ v x (b x)⟫_ℝ ∂μ =
+    ∫ x, ⟪(toLpL E 2 μ v : Lp E 2 μ) x, hψ.weakFDerivSmulL μ v x (b x)⟫_ℝ ∂μ =
       (∫ x, fderiv ℝ ψ x (b x) * ‖(toLpL E 2 μ v : Lp E 2 μ) x‖ ^ 2 ∂μ) / 2 := by
   set u : Lp E 2 μ := (toLpL E 2 μ v).val
   have hmem (A : Lp (E →L[ℝ] E) 2 μ) : MemLp (fun x ↦ A x (b x)) 2 μ :=
@@ -358,13 +358,13 @@ private theorem integral_inner_gradL_apply_eq (v : SolenoidalW1p E 2 μ) {b : Lp
   have hanti := hb.integral_inner_apply_eq_neg_integral_inner_apply_of_memLp_top
     (hasWeakFDerivOn v) (hψ.hasWeakFDerivOn_smulL μ v) (Lp.memLp b) (Lp.memLp _) (Lp.memLp _)
     (Lp.memLp _) (Lp.memLp _)
-  have hsplit : ∫ x, ⟪u x, hψ.gradL μ v x (b x)⟫_ℝ ∂μ -
+  have hsplit : ∫ x, ⟪u x, hψ.weakFDerivSmulL μ v x (b x)⟫_ℝ ∂μ -
       ∫ x, ⟪weakFDerivL E 2 μ v x (b x), hψ.smulL μ E u x⟫_ℝ ∂μ =
       ∫ x, fderiv ℝ ψ x (b x) * ‖u x‖ ^ 2 ∂μ := by
     rw [← integral_sub ((Lp.memLp u).integrable_inner_of_holderConjugate (hmem _))
       ((hmem _).integrable_inner_of_holderConjugate (Lp.memLp _))]
     refine integral_congr_ae ?_
-    filter_upwards [hψ.coeFn_gradL μ v, hψ.coeFn_smulL μ u] with x h₁ h₂
+    filter_upwards [hψ.coeFn_weakFDerivSmulL μ v, hψ.coeFn_smulL μ u] with x h₁ h₂
     rw [h₁, h₂, add_apply, smul_apply, smulRight_apply, inner_add_right, real_inner_smul_right,
       real_inner_smul_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
       real_inner_comm (u x)]
@@ -419,10 +419,10 @@ theorem neg_lerayConvectiveL_cutoffL_le (ρ : Lp ℝ 2 μ) (hρ : MemLp (ρ : E 
     exact (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).memLp_of_bilin (p := 2) (q := ∞) 2
       (Lp.memLp A) (Lp.memLp b)
   -- The derivative of `ℙ (ψ v)` is that of `ψ v` minus that of the correction.
-  have hD : weakFDerivL E 2 μ (hψ.cutoffL μ v) = hψ.gradL μ v - Q := by
+  have hD : weakFDerivL E 2 μ (hψ.cutoffL μ v) = hψ.weakFDerivSmulL μ v - Q := by
     simp only [Q, correctionDeriv_def, sub_sub_cancel]
   -- The part along `ψ v`: antisymmetry of the convective form.
-  have hI₁ : ∫ x, ⟪u x, hψ.gradL μ v x (b x)⟫_ℝ ∂μ =
+  have hI₁ : ∫ x, ⟪u x, hψ.weakFDerivSmulL μ v x (b x)⟫_ℝ ∂μ =
       (∫ x, fderiv ℝ ψ x (b x) * ‖u x‖ ^ 2 ∂μ) / 2 :=
     hψ.integral_inner_gradL_apply_eq μ v hb
   -- The part along the correction.
@@ -434,12 +434,12 @@ theorem neg_lerayConvectiveL_cutoffL_le (ρ : Lp ℝ 2 μ) (hρ : MemLp (ρ : E 
       L * ((eLpNorm u 4 μ).toReal * (‖u‖ * (eLpNorm b 4 μ).toReal)) :=
     hψ.integral_fderiv_apply_mul_norm_sq_le μ hv hb4
   rw [lerayConvectiveL_apply_apply, convectiveL_apply_apply_apply, neg_neg, hD]
-  have hsub : ∫ x, ⟪u x, (hψ.gradL μ v - Q : Lp (E →L[ℝ] E) 2 μ) x (b x)⟫_ℝ ∂μ =
-      ∫ x, ⟪u x, hψ.gradL μ v x (b x)⟫_ℝ ∂μ - ∫ x, ⟪Q x (b x), u x⟫_ℝ ∂μ := by
+  have hsub : ∫ x, ⟪u x, (hψ.weakFDerivSmulL μ v - Q : Lp (E →L[ℝ] E) 2 μ) x (b x)⟫_ℝ ∂μ =
+      ∫ x, ⟪u x, hψ.weakFDerivSmulL μ v x (b x)⟫_ℝ ∂μ - ∫ x, ⟪Q x (b x), u x⟫_ℝ ∂μ := by
     rw [← integral_sub ((Lp.memLp u).integrable_inner_of_holderConjugate (hmem _))
       ((hmem _).integrable_inner_of_holderConjugate (Lp.memLp _))]
     refine integral_congr_ae ?_
-    filter_upwards [Lp.coeFn_sub (hψ.gradL μ v) Q] with x hx
+    filter_upwards [Lp.coeFn_sub (hψ.weakFDerivSmulL μ v) Q] with x hx
     rw [hx, Pi.sub_apply, sub_apply, inner_sub_right, real_inner_comm (u x)]
   rw [hsub, hI₁]
   have h₂ := neg_abs_le (∫ x, ⟪Q x (b x), u x⟫_ℝ ∂μ)

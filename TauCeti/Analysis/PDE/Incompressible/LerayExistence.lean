@@ -18,7 +18,6 @@ import TauCeti.MeasureTheory.Function.Lp.WeakConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Order.Filter.AtTopBot
-import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Leray's existence theorem for the Navier–Stokes equations
@@ -332,7 +331,7 @@ private theorem tendsto_intervalIntegral_inner_deriv
       (fun n ↦ (hu n).memLp) hv hweak (memLp_const z) (Ioo a t)
   simp only [hI] at hBl
   have hLl := tendsto_intervalIntegral_of_tendsto_eLpNorm hL (g₀ := fun r ↦ -C r)
-    (hLC.congr fun n ↦ by simp only [sub_neg_eq_add]; rfl) ht
+    (by simpa only [sub_neg_eq_add] using hLC) ht
   have hCn : IntervalIntegrable (fun r ↦ -C r) volume a t := (hii hC).neg
   rw [intervalIntegral.integral_congr (g := fun r ↦ ⟪f r, (toLpL E 2 μ z : Lp E 2 μ)⟫_ℝ -
     ν * gradientForm μ (v r) z - -C r) fun r _ ↦ by simp only [sub_neg_eq_add],
@@ -635,65 +634,6 @@ theorem exists_subseq_tendsto_eLpNorm_sub (hd : finrank ℝ E ∈ Icc 2 3) (hν 
     hweak₂.comp hφ₃.tendsto_atTop, hglob.comp hφ₃.tendsto_atTop, hae₃⟩
 
 end Compactness
-
-/-! ### Changing solutions on null sets of times -/
-
-section Congr
-
-variable {μ : Measure E} [μ.IsAddHaarMeasure] {ν a b : ℝ} {f : ℝ → Lp E 2 μ}
-  {u₀ : (solenoidalLp E 2 μ).toSubmodule} {u v : ℝ → SolenoidalW1p E 2 μ}
-
-/-- The energy inequality from the initial time only sees a function of time almost everywhere. -/
-private theorem energy_le_congr (huv : u =ᵐ[volume.restrict (Ioo a b)] v)
-    (h : ∀ᵐ t ∂volume.restrict (Ioo a b),
-      ‖toLpL E 2 μ (u t)‖ ^ 2 + 2 * ν * ∫ s in a..t, gradientForm μ (u s) (u s) ≤
-        ‖u₀‖ ^ 2 + 2 * ∫ s in a..t, ⟪f s, (toLpL E 2 μ (u s) : Lp E 2 μ)⟫_ℝ) :
-    ∀ᵐ t ∂volume.restrict (Ioo a b),
-      ‖toLpL E 2 μ (v t)‖ ^ 2 + 2 * ν * ∫ s in a..t, gradientForm μ (v s) (v s) ≤
-        ‖u₀‖ ^ 2 + 2 * ∫ s in a..t, ⟪f s, (toLpL E 2 μ (v s) : Lp E 2 μ)⟫_ℝ := by
-  filter_upwards [h, huv, ae_restrict_mem measurableSet_Ioo] with t ht htv htI
-  rwa [htv, intervalIntegral_congr_of_ae_eq huv (fun _ x ↦ gradientForm μ x x) le_rfl htI.1.le
-    htI.2.le, intervalIntegral_congr_of_ae_eq huv
-    (fun r x ↦ ⟪f r, (toLpL E 2 μ x : Lp E 2 μ)⟫_ℝ) le_rfl htI.1.le htI.2.le] at ht
-
-/-- **Changing a weak solution on a null set of times.** If `a < b`, a function of time equal almost
-everywhere on `(a, b)` to a weak solution of the Navier–Stokes equations is a weak solution. -/
-theorem IsNavierStokesWeakSolution.congr_ae (h : IsNavierStokesWeakSolution ν f u₀ a b u)
-    (hab : a < b) (huv : u =ᵐ[volume.restrict (Ioo a b)] v) :
-    IsNavierStokesWeakSolution ν f u₀ a b v where
-  memLp := h.memLp.ae_eq huv
-  memLp_top := h.memLp_top.ae_eq <| by
-    filter_upwards [huv] with t ht
-    rw [ht]
-  hasWeakLineDerivOn φ hφ := by
-    refine ((h.hasWeakLineDerivOn φ hφ).congr_ae ?_).congr_ae_deriv ?_ <;>
-    · filter_upwards [huv] with t ht
-      simp only [ht]
-  tendsto φ hφ := (h.tendsto φ hφ).congr' <| by
-    refine EventuallyEq.filter_mono ?_ (nhdsGT_inf_ae_le_ae_restrict_Ioo hab)
-    filter_upwards [huv] with t ht
-    rw [ht]
-
-/-- **Changing a Leray–Hopf solution on a null set of times.** If `a < b`, a function of time equal
-almost everywhere on `(a, b)` to a Leray–Hopf solution is a Leray–Hopf solution. -/
-theorem IsLerayHopfSolution.congr_ae (h : IsLerayHopfSolution ν f u₀ a b u) (hab : a < b)
-    (huv : u =ᵐ[volume.restrict (Ioo a b)] v) : IsLerayHopfSolution ν f u₀ a b v where
-  toIsNavierStokesWeakSolution := h.toIsNavierStokesWeakSolution.congr_ae hab huv
-  energy_le := energy_le_congr huv h.energy_le
-
-/-- **Changing a function of time on a null set keeps the strong energy inequality.** -/
-theorem SatisfiesStrongEnergyInequality.congr_ae (hS : SatisfiesStrongEnergyInequality ν f u₀ a b u)
-    (huv : u =ᵐ[volume.restrict (Ioo a b)] v) : SatisfiesStrongEnergyInequality ν f u₀ a b v where
-  energy_le := energy_le_congr huv hS.energy_le
-  ae_energy_le := by
-    filter_upwards [hS.ae_energy_le, huv, ae_restrict_mem measurableSet_Ioo] with s hs hsv hsI
-    filter_upwards [hs, ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_left hsI.1.le) huv,
-      ae_restrict_mem measurableSet_Ioo] with t ht htv htI
-    rwa [htv, hsv, intervalIntegral_congr_of_ae_eq huv (fun _ x ↦ gradientForm μ x x) hsI.1.le
-      htI.1.le htI.2.le, intervalIntegral_congr_of_ae_eq huv
-      (fun r x ↦ ⟪f r, (toLpL E 2 μ x : Lp E 2 μ)⟫_ℝ) hsI.1.le htI.1.le htI.2.le] at ht
-
-end Congr
 
 /-! ### Leray's existence theorem -/
 

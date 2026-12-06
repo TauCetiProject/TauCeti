@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.WeakSolution
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 
 /-!
 # The strong energy inequality for the Navier–Stokes equations
@@ -107,6 +108,32 @@ theorem mono (hS : SatisfiesStrongEnergyInequality ν f u₀ a b u) {b' : ℝ} (
   ae_energy_le := (ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right hb)
     hS.ae_energy_le).mono fun _ hs ↦ ae_restrict_of_ae_restrict_of_subset
       (Ioo_subset_Ioo_right hb) hs
+
+/-- The energy inequality from a time `s ≥ a`, with initial energy `e`, only sees a function of
+time almost everywhere on `(a, b)`. -/
+private theorem energy_le_congr {v : ℝ → SolenoidalW1p E 2 μ} {s e : ℝ} (hs : a ≤ s)
+    (huv : u =ᵐ[volume.restrict (Ioo a b)] v)
+    (h : ∀ᵐ t ∂volume.restrict (Ioo s b),
+      ‖toLpL E 2 μ (u t)‖ ^ 2 + 2 * ν * ∫ r in s..t, gradientForm μ (u r) (u r) ≤
+        e + 2 * ∫ r in s..t, ⟪f r, (toLpL E 2 μ (u r) : Lp E 2 μ)⟫_ℝ) :
+    ∀ᵐ t ∂volume.restrict (Ioo s b),
+      ‖toLpL E 2 μ (v t)‖ ^ 2 + 2 * ν * ∫ r in s..t, gradientForm μ (v r) (v r) ≤
+        e + 2 * ∫ r in s..t, ⟪f r, (toLpL E 2 μ (v r) : Lp E 2 μ)⟫_ℝ := by
+  filter_upwards [h, ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_left hs) huv,
+    ae_restrict_mem measurableSet_Ioo] with t ht htv htI
+  rwa [htv, intervalIntegral_congr_of_ae_eq huv (fun _ x ↦ gradientForm μ x x) hs htI.1.le
+    htI.2.le, intervalIntegral_congr_of_ae_eq huv
+    (fun r x ↦ ⟪f r, (toLpL E 2 μ x : Lp E 2 μ)⟫_ℝ) hs htI.1.le htI.2.le] at ht
+
+/-- **Changing a function of time on a null set keeps the strong energy inequality.** -/
+theorem congr_ae (hS : SatisfiesStrongEnergyInequality ν f u₀ a b u)
+    {v : ℝ → SolenoidalW1p E 2 μ} (huv : u =ᵐ[volume.restrict (Ioo a b)] v) :
+    SatisfiesStrongEnergyInequality ν f u₀ a b v where
+  energy_le := energy_le_congr le_rfl huv hS.energy_le
+  ae_energy_le := by
+    filter_upwards [hS.ae_energy_le, huv, ae_restrict_mem measurableSet_Ioo] with s hs hsv hsI
+    rw [← hsv]
+    exact energy_le_congr hsI.1.le huv hs
 
 /-- **The strong energy inequality survives restarting.** If `u` satisfies the strong energy
 inequality on `(a, b)`, then for almost every `s ∈ (a, b)` it satisfies the strong energy

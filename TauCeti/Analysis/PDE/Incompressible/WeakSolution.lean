@@ -22,6 +22,7 @@ import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.WeaklyContinuousRepresentative
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -384,7 +385,39 @@ theorem mono_left (h : IsNavierStokesWeakSolution ν f u₀ a b u)
       le_rfl))).filter_mono (nhdsGT_inf_ae_le_ae_restrict_Ioo hs.2)] with t ht
     rw [← TestFunction.inner_ambientToLp, ← ht]
 
+/-- **Changing a weak solution on a null set of times.** If `a < b`, a function of time equal almost
+everywhere on `(a, b)` to a weak solution of the Navier–Stokes equations is a weak solution. -/
+theorem congr_ae (h : IsNavierStokesWeakSolution ν f u₀ a b u) (hab : a < b)
+    {v : ℝ → SolenoidalW1p E 2 μ} (huv : u =ᵐ[volume.restrict (Ioo a b)] v) :
+    IsNavierStokesWeakSolution ν f u₀ a b v where
+  memLp := h.memLp.ae_eq huv
+  memLp_top := h.memLp_top.ae_eq <| by
+    filter_upwards [huv] with t ht
+    rw [ht]
+  hasWeakLineDerivOn φ hφ := by
+    refine ((h.hasWeakLineDerivOn φ hφ).congr_ae ?_).congr_ae_deriv ?_ <;>
+    · filter_upwards [huv] with t ht
+      simp only [ht]
+  tendsto φ hφ := (h.tendsto φ hφ).congr' <| by
+    refine EventuallyEq.filter_mono ?_ (nhdsGT_inf_ae_le_ae_restrict_Ioo hab)
+    filter_upwards [huv] with t ht
+    rw [ht]
+
 end IsNavierStokesWeakSolution
+
+/-- The energy inequality from the initial time only sees a function of time almost everywhere. -/
+private theorem energy_le_congr {v : ℝ → SolenoidalW1p E 2 μ}
+    (huv : u =ᵐ[volume.restrict (Ioo a b)] v)
+    (h : ∀ᵐ t ∂volume.restrict (Ioo a b),
+      ‖toLpL E 2 μ (u t)‖ ^ 2 + 2 * ν * ∫ s in a..t, gradientForm μ (u s) (u s) ≤
+        ‖u₀‖ ^ 2 + 2 * ∫ s in a..t, ⟪f s, (toLpL E 2 μ (u s) : Lp E 2 μ)⟫_ℝ) :
+    ∀ᵐ t ∂volume.restrict (Ioo a b),
+      ‖toLpL E 2 μ (v t)‖ ^ 2 + 2 * ν * ∫ s in a..t, gradientForm μ (v s) (v s) ≤
+        ‖u₀‖ ^ 2 + 2 * ∫ s in a..t, ⟪f s, (toLpL E 2 μ (v s) : Lp E 2 μ)⟫_ℝ := by
+  filter_upwards [h, huv, ae_restrict_mem measurableSet_Ioo] with t ht htv htI
+  rwa [htv, intervalIntegral_congr_of_ae_eq huv (fun _ x ↦ gradientForm μ x x) le_rfl htI.1.le
+    htI.2.le, intervalIntegral_congr_of_ae_eq huv
+    (fun r x ↦ ⟪f r, (toLpL E 2 μ x : Lp E 2 μ)⟫_ℝ) le_rfl htI.1.le htI.2.le] at ht
 
 namespace IsLerayHopfSolution
 
@@ -394,6 +427,14 @@ theorem mono (h : IsLerayHopfSolution ν f u₀ a b u) {b' : ℝ} (hb : b' ≤ b
     IsLerayHopfSolution ν f u₀ a b' u where
   toIsNavierStokesWeakSolution := h.toIsNavierStokesWeakSolution.mono hb
   energy_le := ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right hb) h.energy_le
+
+/-- **Changing a Leray–Hopf solution on a null set of times.** If `a < b`, a function of time equal
+almost everywhere on `(a, b)` to a Leray–Hopf solution is a Leray–Hopf solution. -/
+theorem congr_ae (h : IsLerayHopfSolution ν f u₀ a b u) (hab : a < b)
+    {v : ℝ → SolenoidalW1p E 2 μ} (huv : u =ᵐ[volume.restrict (Ioo a b)] v) :
+    IsLerayHopfSolution ν f u₀ a b v where
+  toIsNavierStokesWeakSolution := h.toIsNavierStokesWeakSolution.congr_ae hab huv
+  energy_le := energy_le_congr huv h.energy_le
 
 /-- The pairing of the force with a Leray–Hopf solution is integrable in time. -/
 private theorem integrableOn_inner (h : IsLerayHopfSolution ν f u₀ a b u)
