@@ -103,6 +103,8 @@ cocycle acting through the representation of the fundamental group
 * `TauCeti.TwistingCocycle.symm_indexCohomologyEntry_apply`,
   `TauCeti.TwistingCocycle.symm_indexCohomologyD_apply`: the entries and the differential of
   `indexCohomologyComplex`, read on the fibre of such a local system.
+* `TauCeti.RowFiniteTwistingCocycle.symm_indexCohomologyEntry_apply`: the same statement for the
+  entries of row-finite cocycles.
 * `TauCeti.DGRightModuleCat.cohomologyLocalSystem`,
   `TauCeti.DGRightModuleCat.cohomologyLocalSystemMonodromyEquiv`: the classical local system
   `H^k(𝓕)` and the identification of its fibre with `H^k(𝓕)` as a representation.
@@ -376,6 +378,39 @@ theorem TwistingCocycle.symm_indexCohomologyD_apply
   exact Finset.sum_congr rfl fun x _ ↦ m.symm_indexCohomologyEntry_apply hM e _ (c x)
 
 end LocalSystem
+
+section RowFiniteLocalSystem
+
+variable {B : TopCat.{u}} {b : B} {R : Type u} [CommRing R]
+  {M : Type uM} [AddCommGroup M] [Module R M] [Module (loopChainAlgebra B b R)ᵐᵒᵖ M]
+  [IsScalarTower R (loopChainAlgebra B b R)ᵐᵒᵖ M] {ℳ : ℤ → Submodule R M}
+  [DirectSum.Decomposition ℳ]
+  [SetLike.GradedSMul
+    (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece ℳ]
+  {dM : M →ₗ[R] M} (hM : IsDGRightModule (loopChain_isDGAlgebra B b R) ℳ dM) {k : ℤ}
+  {L : LocalCoefficientSystem.{u, u, uM} R B} {P : Type uP} {ind : P → ℤ}
+  {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+    (cubicalChainGrading (MooreLoopSpace B b) R)
+    (cubicalChainDifferential (MooreLoopSpace B b) R) P ind}
+  (hm : ∀ x y, ind x ≤ ind y → m.m x y = 0)
+
+/-- **The entries of the row-finite classical complex on a classical local system with fibre
+`H^k(𝓕)`**: under an identification `e` of the fibre at `b` of a local system `L` with `H^k(𝓕)` as
+representations of the fundamental group, the entry of `indexCohomologyComplex` between generators
+`x` and `y` whose indices differ by one, read through `e⁻¹`, is `(-1)^k` times the action of
+`m x y` on the fibre of `L` (`TauCeti.classicalAction`). This is the row-finite form of
+`TauCeti.TwistingCocycle.symm_indexCohomologyEntry_apply`. -/
+theorem RowFiniteTwistingCocycle.symm_indexCohomologyEntry_apply
+    (e : (L.monodromyRepresentation b).Equiv (hM.cohomologyGradingRepresentation k)) {x y : P}
+    (hxy : ind x = ind y + 1) (v : hM.cohomologyGrading k) :
+    e.symm (indexCohomologyEntry hM hm k hxy v) =
+      k.negOnePow • classicalAction L (op (m.m x y)) (e.symm v) := by
+  refine (LinearEquiv.symm_apply_eq e.toLinearEquiv).2 (Subtype.ext ?_)
+  simp [coe_indexCohomologyEntry_apply_eq_smul_linearCombination hM hm k hxy,
+    hM.coe_apply_classicalAction_op e, map_m_apply, Representation.Equiv.toLinearEquiv_apply,
+    loopChainToGroupAlgebraDGAlgHom_apply]
+
+end RowFiniteLocalSystem
 
 /-! ### The local systems of homology -/
 

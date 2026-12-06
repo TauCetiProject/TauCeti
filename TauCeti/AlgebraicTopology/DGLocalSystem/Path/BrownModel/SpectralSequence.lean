@@ -59,10 +59,10 @@ cocycle on the cohomology of `C_*(F'_b)`
 are the truncations of the entries of Brown's cocycle in the group ring of `π₁(B, b)`, acting
 through the representation of the fundamental group on the homology of the fibre. So the second
 page of the Serre spectral sequence of `E' → B` is the homology of that classical complex
-(`TauCeti.brownModelSerreSecondPageXIso`). Identifying this complex with the cellular chains of
-`C` with coefficients in the local system of fibre homology needs the comparison of the truncated
-entries of Brown's cocycle with the cellular boundary with local coefficients, which is not made
-here.
+(`TauCeti.brownModelSerreSecondPageXIso`). That complex is identified with the cellular chains of
+`C` with coefficients in the local system of fibre homology, through the comparison of the
+truncated entries of Brown's cocycle with the cellular boundary with local coefficients, in
+`TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.SecondPage`.
 
 ## Main definitions
 
