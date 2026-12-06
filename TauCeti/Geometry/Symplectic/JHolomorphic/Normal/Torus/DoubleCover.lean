@@ -69,8 +69,8 @@ changes sign under the deck translation (`TauCeti.torusDeckDetLineSign`,
 (`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.CoverPullback`), on which the operator of
 `C'` is that of `C` and the operator in the phase frame is that of `C` twisted by `ι`
 (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_one_eq`).
-The twisted case is the untwisted one applied to the operator of `C` twisted by `χ`, whose own twist by
-`ι` is its twist by `χ + ι`.
+The twisted case is the untwisted one applied to the operator of `C` twisted by `χ`, whose own
+twist by `ι` is its twist by `χ + ι`.
 
 The coefficients are given on each torus, with the relations between their lifts to the plane as
 hypotheses, so the statements apply to any choice of realization of the coefficients.
