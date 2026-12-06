@@ -259,30 +259,49 @@ private def tailMap (Φ : M → E') (R : E' → M) (w : ℝ × ℝ → M) (g : �
 variable {Φ : M → E'} {R : E' → M} {V : Set E'} {U : Set M} {w : ℝ × ℝ → M} {g : ℝ → M}
   {b δ : ℝ}
 
-/-- Below the height `b`, the points of the segments defining `tailMap` are `δ`-close to
-`Φ (g t)`. -/
-private theorem IsTube.dist_lineMap_lt (h : IsTube Φ R V U w g b δ) {s μ ν : ℝ} (hs : s ≤ b)
-    (hμ : μ ∈ Icc (0 : ℝ) 1) (hν : ν ∈ Icc (0 : ℝ) 1) (t : ℝ) :
-    dist (AffineMap.lineMap (Φ (w (s + ν * (tailHeight b s - s), t))) (Φ (g t))
-      (μ * smoothTransition (b - 1 - s))) (Φ (g t)) < δ := by
-  have hc₀ : 0 ≤ μ * smoothTransition (b - 1 - s) := mul_nonneg hμ.1 (smoothTransition.nonneg _)
-  have hc₁ : μ * smoothTransition (b - 1 - s) ≤ 1 :=
-    (mul_le_of_le_one_right hμ.1 (smoothTransition.le_one _)).trans hμ.2
-  have hle : s + ν * (tailHeight b s - s) ≤ b :=
-    (add_mul_tailHeight_sub_le hν).trans (max_le hs (by linarith))
+/-- The points of the segments from `Φ (w (b', t))` to `Φ (g t)`, at a height `b' ≤ b` of a tube,
+are `δ`-close to `Φ (g t)`. -/
+private theorem IsTube.dist_lineMap_lt (h : IsTube Φ R V U w g b δ) {b' : ℝ} (hb' : b' ≤ b)
+    (t : ℝ) {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) :
+    dist (AffineMap.lineMap (Φ (w (b', t))) (Φ (g t)) c) (Φ (g t)) < δ := by
   rw [dist_lineMap_right, Real.norm_of_nonneg (by linarith)]
-  exact (mul_le_of_le_one_left dist_nonneg (by linarith)).trans_lt (h.close _ hle t).2
+  exact (mul_le_of_le_one_left dist_nonneg (by linarith)).trans_lt (h.close b' hb' t).2
+
+/-- The points of the segments from `Φ (w (b', t))` to `Φ (g t)`, at a height `b' ≤ b` of a tube,
+lie in `V`. -/
+private theorem IsTube.lineMap_mem (h : IsTube Φ R V U w g b δ) {b' : ℝ} (hb' : b' ≤ b) (t : ℝ)
+    {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) :
+    AffineMap.lineMap (Φ (w (b', t))) (Φ (g t)) c ∈ V :=
+  h.mem_of_dist_lt t _ (h.dist_lineMap_lt hb' t hc₀ hc₁)
+
+/-- Below the height `b`, the points of the segments defining `tailMap` lie in `V`. -/
+private theorem IsTube.lineMap_tailHeight_mem (h : IsTube Φ R V U w g b δ) {s μ ν : ℝ}
+    (hs : s ≤ b) (hμ : μ ∈ Icc (0 : ℝ) 1) (hν : ν ∈ Icc (0 : ℝ) 1) (t : ℝ) :
+    AffineMap.lineMap (Φ (w (s + ν * (tailHeight b s - s), t))) (Φ (g t))
+      (μ * smoothTransition (b - 1 - s)) ∈ V :=
+  h.lineMap_mem ((add_mul_tailHeight_sub_le hν).trans (max_le hs (by linarith))) t
+    (mul_nonneg hμ.1 (smoothTransition.nonneg _))
+    ((mul_le_of_le_one_right hμ.1 (smoothTransition.le_one _)).trans hμ.2)
+
+/-- Between the heights `b - 1` and `b`, the members of the deformation are `w` at the height
+`s + ν (tailHeight b s - s)`, provided this height lies below `b`. -/
+private theorem IsTube.tailMap_of_le_of_ge (h : IsTube Φ R V U w g b δ) (μ : ℝ) {ν s : ℝ}
+    (t : ℝ) (hs : s ≤ b) (hs' : b - 1 ≤ s) (hle : s + ν * (tailHeight b s - s) ≤ b) :
+    tailMap Φ R w g b μ ν (s, t) = w (s + ν * (tailHeight b s - s), t) := by
+  simp only [tailMap, hs, ↓reduceIte]
+  rw [smoothTransition.zero_of_nonpos (by linarith), mul_zero, AffineMap.lineMap_apply_zero,
+    h.apply_apply _ (h.close _ hle t).1]
 
 /-- Above the height `b - 1/2` every member of the deformation is the cylinder `w`. -/
 private theorem IsTube.tailMap_of_lt (h : IsTube Φ R V U w g b δ) (μ ν : ℝ) {z : ℝ × ℝ}
     (hz : b - 1 / 2 < z.1) : tailMap Φ R w g b μ ν z = w z := by
   obtain ⟨s, t⟩ := z
-  unfold tailMap
-  split_ifs with hs
-  · dsimp only at hs hz ⊢
-    rw [smoothTransition.zero_of_nonpos (by linarith), mul_zero, AffineMap.lineMap_apply_zero,
-      tailHeight_of_ge hz.le, sub_self, mul_zero, add_zero, h.apply_apply _ (h.close s hs t).1]
-  · rfl
+  dsimp only at hz
+  by_cases hs : s ≤ b
+  · have hH : s + ν * (tailHeight b s - s) = s := by
+      rw [tailHeight_of_ge hz.le, sub_self, mul_zero, add_zero]
+    rw [h.tailMap_of_le_of_ge μ t hs (by linarith) (hH.trans_le hs), hH]
+  · simp only [tailMap, hs, ↓reduceIte]
 
 /-- The first member of the deformation is the cylinder `w`. -/
 private theorem IsTube.tailMap_zero_zero (h : IsTube Φ R V U w g b δ) :
@@ -318,12 +337,11 @@ private theorem IsTube.tailMap_one_one_of_ge (h : IsTube Φ R V U w g b δ) {z :
     (hz : b - 1 ≤ z.1) : tailMap Φ R w g b 1 1 z = w (tailHeight b z.1, z.2) := by
   obtain ⟨s, t⟩ := z
   dsimp only at hz ⊢
-  unfold tailMap
-  split_ifs with hs
-  · have hle : tailHeight b s ≤ b := (tailHeight_le_max b s).trans (max_le hs (by linarith))
-    rw [smoothTransition.zero_of_nonpos (by linarith), mul_zero, AffineMap.lineMap_apply_zero,
-      one_mul, add_sub_cancel, h.apply_apply _ (h.close _ hle t).1]
-  · rw [tailHeight_of_ge (by linarith)]
+  by_cases hs : s ≤ b
+  · have hH : s + 1 * (tailHeight b s - s) = tailHeight b s := by rw [one_mul, add_sub_cancel]
+    rw [h.tailMap_of_le_of_ge 1 t hs hz
+      (hH.trans_le ((tailHeight_le_max b s).trans (max_le hs (by linarith)))), hH]
+  · rw [tailHeight_of_ge (by linarith), h.tailMap_of_lt 1 1 (by dsimp only; linarith)]
 
 /-- The last member of the deformation does not see heights below `b - 2`. -/
 private theorem IsTube.tailMap_one_one_max (h : IsTube Φ R V U w g b δ) (m t : ℝ) :
@@ -340,20 +358,18 @@ private theorem IsTube.continuous_tailMap (h : IsTube Φ R V U w g b δ) (hw : C
     Continuous fun x ↦ tailMap Φ R w g b (μ x) (ν x) (z x) := by
   refine continuous_if_le (continuous_fst.comp hz) continuous_const ?_ (hw.comp hz).continuousOn ?_
   · refine h.continuousOn.comp (Continuous.continuousOn ?_) fun x hx ↦
-      h.mem_of_dist_lt _ _ (h.dist_lineMap_lt hx (hμ₁ x) (hν₁ x) _)
+      h.lineMap_tailHeight_mem hx (hμ₁ x) (hν₁ x) _
     refine Continuous.lineMap (h.continuous.comp (hw.comp ?_))
       (h.continuous.comp (hg.comp (continuous_snd.comp hz))) ?_
     · exact ((continuous_fst.comp hz).add (hν.mul (((contDiff_tailHeight b).continuous.comp
         (continuous_fst.comp hz)).sub (continuous_fst.comp hz)))).prodMk (continuous_snd.comp hz)
     · exact hμ.mul (smoothTransition.continuous.comp (continuous_const.sub
         (continuous_fst.comp hz)))
-  · intro x hx
-    have hzx : z x = (b, (z x).2) := Prod.ext hx rfl
-    rw [hzx]
-    dsimp only
-    rw [tailHeight_of_ge (by linarith), sub_self, mul_zero, add_zero,
-      smoothTransition.zero_of_nonpos (by linarith), mul_zero, AffineMap.lineMap_apply_zero,
-      h.apply_apply _ (h.close _ le_rfl _).1]
+  · -- At the height `b` the member is `w`, as it is above `b - 1/2`.
+    intro x hx
+    have hwx := h.tailMap_of_lt (μ x) (ν x) (z := z x) (by rw [hx]; linarith)
+    simp only [tailMap, hx.le, ↓reduceIte] at hwx
+    exact hwx
 
 omit [TopologicalSpace M] in
 /-- The members of the deformation are `1`-periodic in the angular coordinate. -/
@@ -375,16 +391,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {Φ : M → E'} {R : E' → M} {V : Set E'} {U : Set M} {w : ℝ × ℝ → M} {g : ℝ → M} {b δ : ℝ}
 
-omit [ChartedSpace H M] in
-/-- The points of the segments from `Φ (w (b', t))` to `Φ (g t)`, at a height `b' ≤ b` of a tube,
-lie in `V`. -/
-private theorem IsTube.lineMap_mem (h : IsTube Φ R V U w g b δ) {b' : ℝ} (hb' : b' ≤ b) (t : ℝ)
-    {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) :
-    AffineMap.lineMap (Φ (w (b', t))) (Φ (g t)) c ∈ V := by
-  refine h.mem_of_dist_lt t _ ?_
-  rw [dist_lineMap_right, Real.norm_of_nonneg (by linarith)]
-  exact (mul_le_of_le_one_left dist_nonneg (by linarith)).trans_lt (h.close b' hb' t).2
-
 /-- The straight cylinder `(s, t) ↦ R (Φ (w (b', t)) + p(s) (Φ (g t) - Φ (w (b', t))))` of a tube,
 at a height `b' ≤ b`, is smooth. -/
 private theorem IsTube.contMDiff_comp_lineMap (h : IsTube Φ R V U w g b δ)
@@ -392,11 +398,8 @@ private theorem IsTube.contMDiff_comp_lineMap (h : IsTube Φ R V U w g b δ)
     (hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ w) (hg : ContMDiff 𝓘(ℝ) I ∞ g) {b' : ℝ} (hb' : b' ≤ b) :
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ fun z : ℝ × ℝ ↦
       R (AffineMap.lineMap (Φ (w (b', z.2))) (Φ (g z.2)) (smoothTransition z.1)) :=
-  hR.comp_contMDiff (contMDiff_iff_contDiff.2 (ContDiff.lineMap
-    (contMDiff_iff_contDiff.1 (hΦ.comp (hw.comp (contDiff_const.prodMk contDiff_snd).contMDiff)))
-    (contMDiff_iff_contDiff.1 ((hΦ.comp hg).comp contDiff_snd.contMDiff))
-    (smoothTransition.contDiff.comp contDiff_fst))) fun z ↦
-    h.lineMap_mem hb' z.2 (smoothTransition.nonneg z.1) (smoothTransition.le_one z.1)
+  TauCeti.contMDiff_comp_lineMap hΦ hR (hw.comp (contDiff_const.prodMk contDiff_id).contMDiff) hg
+    fun z ↦ h.lineMap_mem hb' z.2 (smoothTransition.nonneg z.1) (smoothTransition.le_one z.1)
 
 /-- The last member of the deformation is smooth: below the height `b` it is a smooth map
 retracted into the manifold, and above `b - 1/2` it is `w`. -/
@@ -414,8 +417,8 @@ private theorem IsTube.contMDiff_tailMap (h : IsTube Φ R V U w g b δ)
             contDiff_fst))).prodMk contDiff_snd).contMDiff)))
         (contMDiff_iff_contDiff.1 ((hΦ.comp hg).comp contDiff_snd.contMDiff))
         (contDiff_const.mul (smoothTransition.contDiff.comp (contDiff_const.sub contDiff_fst)))
-    refine ((hR.contMDiffAt (h.isOpen.mem_nhds (h.mem_of_dist_lt _ _
-      (h.dist_lineMap_lt hz.le ⟨zero_le_one, le_rfl⟩ ⟨zero_le_one, le_rfl⟩ z.2)))).comp z
+    refine ((hR.contMDiffAt (h.isOpen.mem_nhds (h.lineMap_tailHeight_mem hz.le
+      ⟨zero_le_one, le_rfl⟩ ⟨zero_le_one, le_rfl⟩ z.2))).comp z
         hin.contMDiff.contMDiffAt).congr_of_eventuallyEq ?_
     filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds hz] with z' hz'
     simp only [tailMap, hz'.le, ↓reduceIte, Function.comp_apply]

@@ -61,6 +61,8 @@ when only the loops `γ i` are known to be contractible.
 * `TauCeti.tendsto_rectangleIntegral_comp_lineMap`: the same for the retracted straight cylinders
   of any map `Φ` into a normed space and any retraction `R`, which lets a caller who needs the
   explicit cylinders, for instance to deform other cylinders into them, control their areas.
+* `TauCeti.contMDiff_comp_lineMap`: these retracted straight cylinders are as smooth as `Φ`, `R`
+  and the two loops.
 * `TauCeti.exists_isCap_of_tendsto`: a `C¹` limit of loops with caps has a cap.
 * `TauCeti.IsWeaklyExact.tendsto_capArea_of_isCap`: for a continuous weakly exact form, the cap
   areas of loops converging in `C¹` to a loop with a cap converge to its cap area.
@@ -101,6 +103,17 @@ private def segmentPoint (Φ : M → E') (γ x : ℝ → M) (z : ℝ × ℝ) : E
   AffineMap.lineMap (Φ (γ z.2)) (Φ (x z.2)) (smoothTransition z.1)
 
 omit [TopologicalSpace M] [T2Space M] in
+private theorem segmentPoint_apply (Φ : M → E') (γ x : ℝ → M) (z : ℝ × ℝ) :
+    segmentPoint Φ γ x z = AffineMap.lineMap (Φ (γ z.2)) (Φ (x z.2)) (smoothTransition z.1) :=
+  rfl
+
+omit [TopologicalSpace M] [T2Space M] in
+private theorem comp_segmentPoint (R : E' → M) (Φ : M → E') (γ x : ℝ → M) :
+    R ∘ segmentPoint Φ γ x =
+      fun z ↦ R (AffineMap.lineMap (Φ (γ z.2)) (Φ (x z.2)) (smoothTransition z.1)) :=
+  rfl
+
+omit [TopologicalSpace M] [T2Space M] in
 private theorem segmentPoint_eq_add (Φ : M → E') (γ x : ℝ → M) :
     segmentPoint Φ γ x = fun z ↦ Φ (γ z.2) + smoothTransition z.1 • (Φ (x z.2) - Φ (γ z.2)) :=
   funext fun z ↦ by rw [segmentPoint, AffineMap.lineMap_apply_module', add_comm]
@@ -119,20 +132,32 @@ private def segmentDerivT (Φ : M → E') (γ x : ℝ → M) (z : ℝ × ℝ) : 
       mvfderiv I Φ (γ z.2) (Manifold.curveVelocity I γ z.2))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
-/-- The straight cylinder, retracted to `M` by a `C^n` map `R` on a set `V` containing it, is
-`C^n` for `C^n` maps `Φ`, `γ` and `x`. -/
+/-- **Retracted straight cylinders are smooth.** Let `Φ : M → E'` be a `C^n` map into a normed
+space, `R : E' → M` a map which is `C^n` on a set `V`, and `γ`, `x` two `C^n` curves in `M`. If
+the straight cylinder `(s, t) ↦ Φ (γ t) + p(s) (Φ (x t) - Φ (γ t))` from `Φ ∘ γ` to `Φ ∘ x`, with
+the profile `p = Real.smoothTransition`, lies in `V`, then its image under `R` is `C^n`. -/
+theorem contMDiff_comp_lineMap {n : ℕ∞} {Φ : M → E'} {R : E' → M} {V : Set E'}
+    (hΦ : ContMDiff I 𝓘(ℝ, E') n Φ) (hR : ContMDiffOn 𝓘(ℝ, E') I n R V) {γ x : ℝ → M}
+    (hγ : ContMDiff 𝓘(ℝ) I n γ) (hx : ContMDiff 𝓘(ℝ) I n x)
+    (hV : ∀ z : ℝ × ℝ, AffineMap.lineMap (Φ (γ z.2)) (Φ (x z.2)) (smoothTransition z.1) ∈ V) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n fun z : ℝ × ℝ ↦
+      R (AffineMap.lineMap (Φ (γ z.2)) (Φ (x z.2)) (smoothTransition z.1)) :=
+  hR.comp_contMDiff (contMDiff_iff_contDiff.2 (ContDiff.lineMap
+    ((contMDiff_iff_contDiff.1 (hΦ.comp hγ)).comp contDiff_snd)
+    ((contMDiff_iff_contDiff.1 (hΦ.comp hx)).comp contDiff_snd)
+    (smoothTransition.contDiff.comp contDiff_fst))) hV
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
+/-- `TauCeti.contMDiff_comp_lineMap`, for the straight cylinder written with `segmentPoint`. -/
 private theorem contMDiff_comp_segmentPoint {n : ℕ∞} {Φ : M → E'} {R : E' → M} {V : Set E'}
     (hΦ : ContMDiff I 𝓘(ℝ, E') n Φ) (hR : ContMDiffOn 𝓘(ℝ, E') I n R V) {γ x : ℝ → M}
     (hγ : ContMDiff 𝓘(ℝ) I n γ) (hx : ContMDiff 𝓘(ℝ) I n x)
     (hV : ∀ z, segmentPoint Φ γ x z ∈ V) :
-    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (R ∘ segmentPoint Φ γ x) :=
-  hR.comp_contMDiff (by
-    rw [segmentPoint_eq_add]
-    exact contMDiff_iff_contDiff.2
-      ((contMDiff_iff_contDiff.1 (hΦ.comp hγ)).comp contDiff_snd |>.add
-        ((smoothTransition.contDiff.comp contDiff_fst).smul
-          (((contMDiff_iff_contDiff.1 (hΦ.comp hx)).comp contDiff_snd).sub
-            ((contMDiff_iff_contDiff.1 (hΦ.comp hγ)).comp contDiff_snd))))) hV
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (R ∘ segmentPoint Φ γ x) := by
+  rw [comp_segmentPoint]
+  exact contMDiff_comp_lineMap hΦ hR hγ hx fun z ↦ by
+    rw [← segmentPoint_apply]
+    exact hV z
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
 /-- The straight cylinder, retracted to `M` by a `C²` map `R` on a set `V` containing it, is a
@@ -388,23 +413,28 @@ theorem tendsto_rectangleIntegral_comp_lineMap [IsManifold I 1 M] {φ : RoughFor
     Tendsto (fun i ↦ rectangleIntegral φ
       (fun z ↦ R (AffineMap.lineMap (Φ (γ i z.2)) (Φ (x z.2)) (smoothTransition z.1)))
       (0, 0) (1, 1)) l (𝓝 0) := by
+  -- The cylinders are the retracted straight cylinders `R ∘ segmentPoint Φ (γ i) x`.
+  have hseg : ∀ᶠ i in l, ContMDiff 𝓘(ℝ) I 1 (γ i) ∧ ∀ z, segmentPoint Φ (γ i) x z ∈ V :=
+    hγ.mono fun i hi ↦ ⟨hi.1, fun z ↦ by
+      rw [segmentPoint_apply]
+      exact hi.2 z⟩
   -- The integrands of the areas tend to `0` jointly on the square.
   have hI : [[(0 : ℝ), 1]] = Icc 0 1 := uIcc_of_le zero_le_one
   have h := tendsto_intervalIntegral_intervalIntegral_of_tendsto_prod (l := l) (a := 0) (b := 1)
     (c := 0) (d := 1) (g := fun _ ↦ (0 : F))
     (G := fun i z ↦ mpullback 𝓘(ℝ, ℝ × ℝ) I (R ∘ segmentPoint Φ (γ i) x) φ z ![(1, 0), (0, 1)])
-    (hγ.mono fun i hi ↦ hφ.continuous_mpullback_apply
+    (hseg.mono fun i hi ↦ hφ.continuous_mpullback_apply
       (contMDiff_comp_segmentPoint (n := 1) hΦ hR hi.1 hx hi.2) ![(1, 0), (0, 1)])
     fun z hz ↦ by
       rw [hI] at hz ⊢
       obtain ⟨s₀, t₀⟩ := z
       rw [nhdsWithin_prod_eq]
       refine (tendsto_apply_segmentPoint hφ hΦ hR hVo hx (hΦV t₀) (hlim t₀ hz.2)).congr' ?_
-      filter_upwards [prod_mem_prod hγ univ_mem] with q hq
+      filter_upwards [prod_mem_prod hseg univ_mem] with q hq
       exact (mpullback_comp_segmentPoint_apply hΦ hq.1.1 hx q.2
         ((hR.contMDiffAt (hVo.mem_nhds (hq.1.2 q.2))).mdifferentiableAt (by simp))).symm
   simp only [intervalIntegral.integral_zero] at h
-  exact h.congr fun i ↦ (rectangleIntegral_def _ _ _ _).symm
+  exact h.congr fun i ↦ by rw [rectangleIntegral_def, comp_segmentPoint]
 
 /-- **Loops converging in `C¹` are joined to their limit by cylinders of vanishing area.** Let
 `M` be a Hausdorff boundaryless manifold modelled on a finite-dimensional space, `φ` a continuous
