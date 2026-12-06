@@ -236,17 +236,18 @@ def homeomorphProjectivization (hw : ∀ i, w i = 1) :
       ⟨Units.mk0 t ht, (weightedScale_of_forall_eq_one w hw _ _).trans h.symm⟩
   left_inv p := by
     induction p using WeightedProjectiveSpace.inductionOn with | h z hz =>
-    rfl
+    simp only [lift_mk, Projectivization.mk'_eq_mk, Projectivization.lift_mk, mk'_eq_mk]
   right_inv p := by
     induction p using Projectivization.ind with | h z hz =>
-    rfl
+    simp only [Projectivization.lift_mk, mk'_eq_mk, lift_mk, Projectivization.mk'_eq_mk]
   continuous_toFun := continuous_lift w _ Projectivization.continuous_mk'
   continuous_invFun := Projectivization.continuous_iff.2 (continuous_mk' w)
 
 @[simp]
 theorem homeomorphProjectivization_mk (hw : ∀ i, w i = 1) {z : ι → K} (hz : z ≠ 0) :
-    homeomorphProjectivization w hw (mk w z hz) = Projectivization.mk K z hz :=
-  (rfl)
+    homeomorphProjectivization w hw (mk w z hz) = Projectivization.mk K z hz := by
+  simp only [homeomorphProjectivization, Homeomorph.homeomorph_mk_coe, Equiv.coe_fn_mk, lift_mk,
+    Projectivization.mk'_eq_mk]
 
 @[simp]
 theorem homeomorphProjectivization_symm_mk (hw : ∀ i, w i = 1) {z : ι → K} (hz : z ≠ 0) :
