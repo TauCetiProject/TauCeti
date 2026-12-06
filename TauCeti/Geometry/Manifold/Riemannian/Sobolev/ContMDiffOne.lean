@@ -30,7 +30,7 @@ noncomputable section
 
 namespace TauCeti.Manifold.SobolevH1
 
-attribute [local instance] IsContMDiffRiemannianBundle.toContinuousTangentOfInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]

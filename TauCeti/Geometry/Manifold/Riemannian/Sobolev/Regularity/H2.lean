@@ -63,7 +63,6 @@ in charts:
 public section
 
 open Bundle Filter MeasureTheory Metric Module Riemannian.Tensor Set TopologicalSpace
-open TauCeti.EuclideanSpace (coordEquiv)
 open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace Manifold Matrix NNReal
   Topology
 
@@ -82,7 +81,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-attribute [local instance] IsContMDiffRiemannianBundle.toContinuousTangentOfInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **`H²` in a chart for `Δ⁺ + V`.** If `w ∈ H¹(M)` weakly solves `Δ⁺w + V w = f` with continuous
@@ -138,7 +137,8 @@ private theorem IsChartPDEData.exists_abs_dirichletForm_le_of_wkp {p : M}
       |dirichletForm w (ofSmooth Φ)| ≤ C * ‖toLp (ofSmooth Φ)‖ := by
   obtain ⟨m, hm, hρ_min⟩ := d.exists_pos_le_density
   have hUΩ' : U ≤ Ω := SetLike.coe_subset_coe.mp (subset_closure.trans hUΩ)
-  have hUt : MapsTo (coordEquiv E).symm U (extChartAt I p).target := d.mapsTo_target.mono_left hUΩ'
+  have hUt : MapsTo (finBasis ℝ E).euclideanEquivL.symm U (extChartAt I p).target :=
+    d.mapsTo_target.mono_left hUΩ'
   -- The entries of `a = chartMatrix p` and their derivatives are bounded on compact `closure U`.
   have hcd := contDiffOn_chartMatrix p d.mapsTo_target
   choose K hK using fun i j ↦ hU.exists_bound_of_continuousOn (((hcd i j).continuousOn.prodMk
@@ -202,7 +202,7 @@ theorem exists_wkp_ae_eq_of_dirichletForm_add_eq {V f : M → ℝ} (hV : Continu
   obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
   obtain ⟨U, hpU, hUc, hUΩ, -, hUt⟩ := d.exists_isCompact_closure_subset
   obtain ⟨u, hu⟩ := d.exists_wkp_ae_eq_of_dirichletForm_add_eq hV hf hw hUc hUΩ
-  exact ⟨coordEquiv E, U, hpU, hUt, u, hu.mono fun y hy ↦ by
+  exact ⟨(finBasis ℝ E).euclideanEquivL, U, hpU, hUt, u, hu.mono fun y hy ↦ by
     dsimp only at hy ⊢
     rwa [chartInvMap_apply] at hy⟩
 
@@ -275,7 +275,7 @@ theorem exists_norm_wkp_le_of_dirichletForm_add_eq {V : M → ℝ} (hV : Continu
   obtain ⟨C, hC⟩ := Wkp.exists_norm_le_of_forall_exists_value_ae_eq (k := 2) F fun q ↦
     (d.exists_wkp_ae_eq_of_dirichletForm_add_eq hV (Lp.memLp q.val.2) ((hmem _).1 q.property) hUc
       hUΩ).elim fun u hu ↦ ⟨u, hu.trans (hF q).symm⟩
-  refine ⟨coordEquiv E, U, hpU, hUt, max C 0, le_max_right _ _, fun f w hw ↦ ?_⟩
+  refine ⟨(finBasis ℝ E).euclideanEquivL, U, hpU, hUt, max C 0, le_max_right _ _, fun f w hw ↦ ?_⟩
   obtain ⟨u, hu, hCu⟩ := hC ⟨(w, f), (hmem _).2 hw⟩
   refine ⟨u, (hu.trans (hF _)).mono fun y hy ↦ by
       dsimp only at hy ⊢
@@ -299,8 +299,8 @@ theorem exists_mem_nhds_abs_dirichletForm_le_of_wkp_ae_eq {w : SobolevH1 I M} {p
       fun y ↦ toLp w ((extChartAt I p).symm (L.symm y))) :
     ∃ N ∈ 𝓝 p, ∃ C, 0 ≤ C ∧ ∀ Φ : C^∞⟮I, M; ℝ⟯, tsupport (Φ : M → ℝ) ⊆ N →
       |dirichletForm w (ofSmooth Φ)| ≤ C * ‖toLp (ofSmooth Φ)‖ := by
-  -- Move the reading to the coordinates `coordEquiv E ∘ φ` of the chart data.
-  let e := (coordEquiv E).symm.trans L
+  -- Move the reading to the coordinates `(finBasis ℝ E).euclideanEquivL ∘ φ` of the chart data.
+  let e := (finBasis ℝ E).euclideanEquivL.symm.trans L
   let Ω' : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))) := ⟨e ⁻¹' Ω, Ω.isOpen.preimage e.continuous⟩
   obtain ⟨u', hu', -, -⟩ :=
     Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (U := Ω') e rfl u
@@ -312,12 +312,14 @@ theorem exists_mem_nhds_abs_dirichletForm_le_of_wkp_ae_eq {w : SobolevH1 I M} {p
     simp only [e, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_apply,
       chartInvMap_apply]
   obtain ⟨Ω₀, T, d⟩ := exists_isChartPDEData (I := I) p
-  have hp' : coordEquiv E (extChartAt I p p) ∈ Ω₀ ⊓ Ω' := ⟨d.mem_domain, by simpa [Ω', e] using hpΩ⟩
+  have hp' : (finBasis ℝ E).euclideanEquivL (extChartAt I p p) ∈ Ω₀ ⊓ Ω' :=
+    ⟨d.mem_domain, by simpa [Ω', e] using hpΩ⟩
   obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 ((Ω₀ ⊓ Ω').isOpen.mem_nhds hp')
   let B : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))) :=
-    ⟨ball (coordEquiv E (extChartAt I p p)) r, isOpen_ball⟩
+    ⟨ball ((finBasis ℝ E).euclideanEquivL (extChartAt I p p)) r, isOpen_ball⟩
   have hBK : closure (B : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))) ⊆
-      closedBall (coordEquiv E (extChartAt I p p)) r := closure_ball_subset_closedBall
+      closedBall ((finBasis ℝ E).euclideanEquivL (extChartAt I p p)) r :=
+    closure_ball_subset_closedBall
   have hBΩ' : B ≤ Ω' := fun y hy ↦ (hrΩ (hBK (subset_closure hy))).2
   obtain ⟨C, hC, hCΦ⟩ := d.exists_abs_dirichletForm_le_of_wkp
     ((isCompact_closedBall _ r).of_isClosed_subset isClosed_closure hBK)

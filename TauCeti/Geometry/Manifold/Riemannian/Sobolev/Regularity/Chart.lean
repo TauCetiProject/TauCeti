@@ -29,7 +29,7 @@ This file packages the local coordinate bridge turning the Dirichlet form `D(w, 
 elliptic equations `Δ⁺w + V w = f` into uniformly elliptic divergence-form equations on open
 coordinate domains `Ω ⊂ ℝⁿ`.
 
-In the basis-adapted coordinates `TauCeti.EuclideanSpace.coordEquiv E ∘ extChartAt I p`:
+In the basis-adapted coordinates `(Module.finBasis ℝ E).euclideanEquivL ∘ extChartAt I p`:
 
 * The Dirichlet form becomes the divergence-form energy form with principal coefficient matrix
   `a(y) = √(det g(ψ(y))) g⁻¹(ψ(y))` (`TauCeti.Manifold.SobolevH1.chartMatrix`), where `g` is the
@@ -39,17 +39,19 @@ In the basis-adapted coordinates `TauCeti.EuclideanSpace.coordEquiv E ∘ extCha
   (`TauCeti.PDE.exists_uniformlyEllipticOn_of_isCompact_of_posDef`), and the chart volume density
   `ρ` is bounded above and below by positive constants.
 * Test functions `φ ∈ 𝓓(Ω, ℝ)` transplant to smooth functions `Φ ∈ C^∞(M)` turning `D(w, Φ)` into
-  `PDE.energyFormH1 a 0 0 (T w) φ` and `∫_M f Φ dV` into `∫_Ω (chartWeighted p f) φ`, and
-  conversely compactly supported smooth functions supported in the open chart set `chartSet p U`
-  read back as test functions in `𝓓(U, ℝ)`.
+  `PDE.energyFormH1 a 0 0 (T w) φ` and `∫_M f Φ dV` into `∫_Ω (chartWeighted p f) φ`.
 * Weak solutions `w ∈ H¹(M)` of `Δ⁺w + V w = f` with continuous `V` and `f ∈ L²(M)` solve the
   corresponding Euclidean divergence-form equation against all of `H¹₀(Ω)`
   (`TauCeti.Manifold.SobolevH1.IsChartPDEData.energyFormH1_eq_setIntegral_of_dirichletForm_add_eq`).
-* When the Riemannian metric is smooth, the chart volume density, weighted coordinate readings of
-  smooth functions, and the coefficient matrix `chartMatrix p` are smooth on the coordinate domain
-  (`TauCeti.contDiffOn_chartVolumeDensity_chartInvMap`,
-  `TauCeti.contDiffOn_chartWeighted`,
-  `TauCeti.Manifold.SobolevH1.contDiffOn_chartMatrix`).
+* When the metric is smooth, the coefficient matrix is smooth on the coordinate domain
+  (`TauCeti.Manifold.SobolevH1.contDiffOn_chartMatrix`).
+
+The imported module `TauCeti.Geometry.Manifold.ExtChartAt.EuclideanCoordinates` supplies
+`exists_testFunction_eq_chartInvMap`, which reads a smooth function with compact support in
+`chartSet p U` back as a test function on `U`.
+`TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.EuclideanCoordinates` supplies
+smoothness of the chart density and weighted readings through
+`TauCeti.contDiffOn_chartVolumeDensity_chartInvMap` and `TauCeti.contDiffOn_chartWeighted`.
 
 ## Main definitions
 
@@ -84,7 +86,6 @@ Adapted from the chart bridge of
 public section
 
 open Bundle Filter MeasureTheory Metric Module Riemannian.Tensor Set TopologicalSpace
-open TauCeti.EuclideanSpace (coordEquiv)
 open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace Manifold Matrix NNReal
   Topology
 
@@ -128,7 +129,7 @@ variable [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 /-- The coefficient field `chartMatrix p` is continuous on any set mapped into the chart target. -/
 theorem continuousOn_chartMatrix (p : M)
     {K : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    (hKt : MapsTo (coordEquiv E).symm K (extChartAt I p).target) :
+    (hKt : MapsTo (finBasis ℝ E).euclideanEquivL.symm K (extChartAt I p).target) :
     ContinuousOn (chartMatrix (I := I) p) K := by
   have : IsManifold I ((0 : ℕ∞ω) + 1) M := IsManifold.of_le (n := 1) (by simp)
   have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
@@ -143,7 +144,7 @@ omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
 /-- The coefficient field `chartMatrix p` is positive definite at every point of the chart
 target. -/
 theorem posDef_chartMatrix (p : M) {y : EuclideanSpace ℝ (Fin (finrank ℝ E))}
-    (hy : (coordEquiv E).symm y ∈ (extChartAt I p).target) :
+    (hy : (finBasis ℝ E).euclideanEquivL.symm y ∈ (extChartAt I p).target) :
     (chartMatrix (I := I) p y).PosDef := by
   have hyb := mapsTo_chartInvMap_baseSet (I := I) p (s := {y}) (by simpa using hy) rfl
   rw [chartMatrix, chartInvGramMatrix_def]
@@ -160,7 +161,7 @@ variable [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)
 smooth. -/
 theorem contDiffOn_chartMatrix (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    (hΩt : MapsTo (coordEquiv E).symm Ω (extChartAt I p).target)
+    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
     (i j : Fin (finrank ℝ E)) :
     ContDiffOn ℝ ∞ (fun y ↦ chartMatrix (I := I) p y i j) Ω := by
   have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
@@ -183,7 +184,7 @@ variable [CompactSpace M] [IsManifold I ∞ M] [MeasurableSpace M] [BorelSpace M
 smooth function supported in `chartSet p Ω` that agrees with `φ ∈ 𝓓(Ω, ℝ)` in coordinates. -/
 theorem dirichletForm_eq_energyFormH1_of_eq [I.Boundaryless] (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    (hΩt : MapsTo (coordEquiv E).symm Ω (extChartAt I p).target)
+    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
     (hcoeff : MemLp (fun y ↦ PDE.energyIntegrand (chartMatrix (I := I) p y) 0 0) ⊤
       (volume.restrict (Ω : Set _)))
     (T : SobolevH1 I M →L[ℝ] W1p volume Ω 2)
@@ -216,7 +217,7 @@ theorem dirichletForm_eq_energyFormH1_of_eq [I.Boundaryless] (p : M)
       rw [mgradient_eq_zero_iff, hev.mvfderiv_eq, mvfderiv_eq_zero_iff]
       exact mfderiv_const
     rw [hm0, inner_zero_right]
-  rw [integral_riemannianVolume_eq_setIntegral_coord p hΩt hgrad_supp]
+  rw [integral_riemannianVolume_eq_setIntegral_chartWeighted p hΩt hgrad_supp]
   refine integral_congr_ae ?_
   filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet, hTg u,
     gradientTestFunctionLp_apply_ae (mu := volume) 2 φ] with y hy hgu hgφ
@@ -228,11 +229,11 @@ theorem dirichletForm_eq_energyFormH1_of_eq [I.Boundaryless] (p : M)
     inner_mgradient_eq_matrixBilinearForm p (hΩt hy), hgradΦ]
   simp [chartMatrix, PDE.matrixBilinearForm_apply, smul_eq_mul]
 
-/-- Transplant a Euclidean test function `φ ∈ 𝓓(Ω, ℝ)` along `coordEquiv E ∘ extChartAt I p` to
+/-- Transplant a Euclidean test function `φ ∈ 𝓓(Ω, ℝ)` in basis-adapted coordinates to
 `Φ ∈ C^∞(M)`, transforming both `dirichletForm` and `L²(M)` pairings into coordinates. -/
 private theorem exists_contMDiff_of_testFunction [I.Boundaryless] [T2Space M] (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    (hΩt : MapsTo (coordEquiv E).symm Ω (extChartAt I p).target)
+    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
     (hcoeff : MemLp (fun y ↦ PDE.energyIntegrand (chartMatrix (I := I) p y) 0 0) ⊤
       (volume.restrict (Ω : Set _)))
     (T : SobolevH1 I M →L[ℝ] W1p volume Ω 2)
@@ -247,7 +248,8 @@ private theorem exists_contMDiff_of_testFunction [I.Boundaryless] [T2Space M] (p
         ∫ y in (Ω : Set _), chartWeighted (I := I) p f y * φ y := by
   have hφΩ : tsupport (φ : _ → ℝ) ⊆ (Ω : Set _) := φ.tsupport_subset
   obtain ⟨Φ₀, hΦ₀, -, hΦ₀supp, hΦ₀eq⟩ :=
-    exists_contMDiff_comp_extChartAt_symm_comp_symm_eq (I := I) (n := ∞) (c := p) (coordEquiv E)
+    exists_contMDiff_comp_extChartAt_symm_comp_symm_eq (I := I) (n := ∞) (c := p)
+      (finBasis ℝ E).euclideanEquivL
       φ.contDiff φ.hasCompactSupport fun y hy ↦ hΩt (hφΩ hy)
   let Φ : C^∞⟮I, M; ℝ⟯ := ⟨Φ₀, hΦ₀⟩
   have hΦ_coe (x : M) : Φ x = Φ₀ x := congrFun (ContMDiffMap.coeFn_mk Φ₀ hΦ₀) x
@@ -261,7 +263,7 @@ private theorem exists_contMDiff_of_testFunction [I.Boundaryless] [T2Space M] (p
   refine ⟨Φ, dirichletForm_eq_energyFormH1_of_eq p hΩt hcoeff T hTg φ Φ hΦ_ψ hΦ_U, fun f ↦ ?_⟩
   have hf_supp : ∀ x, x ∉ chartSet (I := I) p Ω → f x * Φ x = 0 := fun x hxU ↦ by
     rw [image_eq_zero_of_notMem_tsupport fun h ↦ hxU (hΦ_U h), mul_zero]
-  rw [integral_riemannianVolume_eq_setIntegral_coord p hΩt hf_supp]
+  rw [integral_riemannianVolume_eq_setIntegral_chartWeighted p hΩt hf_supp]
   refine setIntegral_congr_fun Ω.isOpen.measurableSet fun y hy ↦ ?_
   rw [chartWeighted_apply, chartWeighted_apply, hΦ_ψ y hy, mul_assoc]
 
@@ -271,9 +273,9 @@ private theorem exists_contMDiff_of_testFunction [I.Boundaryless] [T2Space M] (p
 structure IsChartPDEData (p : M) (Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))))
     (T : SobolevH1 I M →L[ℝ] W1p volume Ω 2) : Prop where
   /-- The coordinate image of `p` lies in `Ω`. -/
-  mem_domain : coordEquiv E (extChartAt I p p) ∈ Ω
-  /-- `(coordEquiv E).symm` maps `Ω` into the chart target at `p`. -/
-  mapsTo_target : MapsTo (coordEquiv E).symm Ω (extChartAt I p).target
+  mem_domain : (finBasis ℝ E).euclideanEquivL (extChartAt I p p) ∈ Ω
+  /-- `(finBasis ℝ E).euclideanEquivL.symm` maps `Ω` into the chart target at `p`. -/
+  mapsTo_target : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target
   /-- The chart volume density read in coordinates is continuous on `Ω`. -/
   continuousOn_density : ContinuousOn
     (fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)) Ω
@@ -314,8 +316,8 @@ theorem exists_isChartPDEData [I.Boundaryless] [T2Space M] (p : M) :
       (T : SobolevH1 I M →L[ℝ] W1p volume Ω 2),
       IsChartPDEData (I := I) p Ω T := by
   obtain ⟨Ω₀, hpΩ₀, hΩ₀t, T₀, hT₀s, hT₀v⟩ :=
-    exists_continuousLinearMap_w1p_extChartAt (I := I) (M := M) p (coordEquiv E)
-  let z₀ := coordEquiv E (extChartAt I p p)
+    exists_continuousLinearMap_w1p_extChartAt (I := I) (M := M) p (finBasis ℝ E).euclideanEquivL
+  let z₀ := (finBasis ℝ E).euclideanEquivL (extChartAt I p p)
   obtain ⟨δ, hδ, hKΩ₀⟩ := nhds_basis_closedBall.mem_iff.1 (Ω₀.isOpen.mem_nhds hpΩ₀)
   let K : Set (EuclideanSpace ℝ (Fin (finrank ℝ E))) := closedBall z₀ δ
   let Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))) := ⟨ball z₀ δ, isOpen_ball⟩
@@ -323,8 +325,10 @@ theorem exists_isChartPDEData [I.Boundaryless] [T2Space M] (p : M) :
   have hKne : K.Nonempty := ⟨z₀, mem_closedBall_self hδ.le⟩
   have hΩK : (Ω : Set _) ⊆ K := ball_subset_closedBall
   have hΩΩ₀ : Ω ≤ Ω₀ := hΩK.trans hKΩ₀
-  have hKt : MapsTo (coordEquiv E).symm K (extChartAt I p).target := hΩ₀t.mono_left hKΩ₀
-  have hΩt : MapsTo (coordEquiv E).symm Ω (extChartAt I p).target := hKt.mono_left hΩK
+  have hKt : MapsTo (finBasis ℝ E).euclideanEquivL.symm K (extChartAt I p).target :=
+    hΩ₀t.mono_left hKΩ₀
+  have hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target :=
+    hKt.mono_left hΩK
   -- On the compact ball `K` the density is bounded above and below, and `a = chartMatrix p` is
   -- continuous and positive definite, hence uniformly elliptic.
   have hρ_contK := continuousOn_chartVolumeDensity_chartInvMap p hKt
@@ -385,20 +389,22 @@ theorem IsChartPDEData.value_restrictL_ae {p : M}
     (ae_restrict_of_ae_restrict_of_subset hUΩ (d.value_ae_eq w))
 
 /-- An open set `U` containing the chart point whose closure is compact and contained in the
-coordinate domain `Ω` of the chart data `d`; in particular `U ≤ Ω` and `(coordEquiv E).symm` maps
-`U` into the chart target. -/
+coordinate domain `Ω` of the chart data `d`; in particular `U ≤ Ω` and
+`(finBasis ℝ E).euclideanEquivL.symm` maps `U` into the chart target. -/
 theorem IsChartPDEData.exists_isCompact_closure_subset {p : M}
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     {T : SobolevH1 I M →L[ℝ] W1p volume Ω 2} (d : IsChartPDEData (I := I) p Ω T) :
-    ∃ U : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))), coordEquiv E (extChartAt I p p) ∈ U ∧
+    ∃ U : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))),
+      (finBasis ℝ E).euclideanEquivL (extChartAt I p p) ∈ U ∧
       IsCompact (closure (U : Set (EuclideanSpace ℝ (Fin (finrank ℝ E))))) ∧
       closure (U : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))) ⊆ Ω ∧ U ≤ Ω ∧
-      MapsTo (coordEquiv E).symm U (extChartAt I p).target := by
+      MapsTo (finBasis ℝ E).euclideanEquivL.symm U (extChartAt I p).target := by
   obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds d.mem_domain)
-  have hUK : closure (ball (coordEquiv E (extChartAt I p p)) r) ⊆
-      closedBall (coordEquiv E (extChartAt I p p)) r :=
+  have hUK : closure (ball ((finBasis ℝ E).euclideanEquivL (extChartAt I p p)) r) ⊆
+      closedBall ((finBasis ℝ E).euclideanEquivL (extChartAt I p p)) r :=
     closure_ball_subset_closedBall
-  have hUΩ : closure (ball (coordEquiv E (extChartAt I p p)) r) ⊆ Ω := hUK.trans hrΩ
+  have hUΩ : closure (ball ((finBasis ℝ E).euclideanEquivL (extChartAt I p p)) r) ⊆ Ω :=
+    hUK.trans hrΩ
   exact ⟨⟨ball _ r, isOpen_ball⟩, mem_ball_self hr,
     (isCompact_closedBall _ r).of_isClosed_subset isClosed_closure hUK, hUΩ,
     SetLike.coe_subset_coe.mp (subset_closure.trans hUΩ),

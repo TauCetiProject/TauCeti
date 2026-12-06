@@ -23,7 +23,6 @@ The coordinate identity is adapted from
 public section
 
 open Bundle Module Riemannian.Tensor
-open TauCeti.EuclideanSpace (coordEquiv)
 open scoped Gradient InnerProductSpace Manifold Matrix
 
 namespace TauCeti.Manifold
@@ -37,7 +36,7 @@ bilinear form in coordinates. -/
 theorem inner_mgradient_eq_matrixBilinearForm [I.Boundaryless] [IsManifold I 1 M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (p : M) {u v : M → ℝ}
     {y : EuclideanSpace ℝ (Fin (finrank ℝ E))}
-    (hy : (coordEquiv E).symm y ∈ (extChartAt I p).target) :
+    (hy : (finBasis ℝ E).euclideanEquivL.symm y ∈ (extChartAt I p).target) :
     ⟪mgradient I u (chartInvMap (I := I) p y),
         mgradient I v (chartInvMap (I := I) p y)⟫_ℝ =
       PDE.matrixBilinearForm

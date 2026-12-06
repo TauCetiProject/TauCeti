@@ -56,7 +56,6 @@ Adapted from the semilinear bootstrap of
 public section
 
 open Bundle Filter MeasureTheory Metric Module Riemannian.Tensor Set TopologicalSpace
-open TauCeti.EuclideanSpace (coordEquiv)
 open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace Manifold Matrix NNReal
   Topology
 
@@ -75,7 +74,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-attribute [local instance] IsContMDiffRiemannianBundle.toContinuousTangentOfInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **Semilinear smooth bootstrap in a chart.** In dimension at most three, a continuous
@@ -148,9 +147,9 @@ private theorem contMDiff_and_eq_ofSmooth_of_dirichletForm_eq_semilinear (hE : f
   have hu_smooth : ContMDiff I 𝓘(ℝ) ∞ u := fun p ↦ by
     obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
     have hcoord := d.contDiffOn_comp_chartInvMap_of_dirichletForm_eq hE hA hC hΦ hu_cont hwu hw
-    refine ((contMDiffOn_comp_coordEquiv_extChartAt p hcoord).congr fun x hx ↦ ?_).contMDiffAt
+    refine ((contMDiffOn_comp_euclideanEquivL_extChartAt p hcoord).congr fun x hx ↦ ?_).contMDiffAt
       ((isOpen_chartSet p Ω).mem_nhds (mem_chartSet_self p d.mem_domain))
-    rw [chartInvMap_coordEquiv_extChartAt (chartSet_subset_source p Ω hx)]
+    rw [chartInvMap_euclideanEquivL_extChartAt (chartSet_subset_source p Ω hx)]
   have hcl := eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq (u := ⟨u, hu_smooth⟩)
     ((hA.continuous.mul (hΦ.continuous.comp hu_cont)).add hC.continuous) hwu hw
   exact ⟨hu_smooth, hcl.1, hcl.2⟩

@@ -201,14 +201,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [VectorBundle ℝ E (TangentSpace I : M → Type _)]
 
 /-- Local instance passing from a `C¹` tangent metric to a continuous one. -/
-local instance toContinuousTangentOfOne
+local instance toIsContinuousRiemannianBundleTangentOfOne
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] :
     IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
   toIsContinuousRiemannianBundle
     (IB := I) (n := 1) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
 /-- Local instance passing from a smooth tangent metric to a continuous one. -/
-local instance toContinuousTangentOfInfty
+local instance toIsContinuousRiemannianBundleTangentOfInfty
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
     IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
   toIsContinuousRiemannianBundle
