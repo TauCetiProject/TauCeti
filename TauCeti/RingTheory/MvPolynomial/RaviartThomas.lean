@@ -9,8 +9,6 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Algebra.MvPolynomial.PDeriv
-import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
@@ -32,8 +30,8 @@ hold for `d ≥ 1`).
   divergence `TauCeti.polyDivergence` maps `RT_k` onto `P_k`, and a divergence-free field of
   `RT_k` lies in `P_k^d` (Ern and Guermond, Lemma 14.9, p. 164).
 
-Along the way: `TauCeti.mem_raviartThomas`, `P_k^d ≤ RT_k ≤ P_{k+1}^d`, the directness of the sum
-(`TauCeti.disjoint_polyFieldsTotalDegreeLE_map_xMul`) and the injectivity of `q ↦ x q`.
+Along the way: `TauCeti.mem_raviartThomas`, `P_k^d ≤ RT_k ≤ P_{k+1}^d` and the directness of the
+sum (`TauCeti.disjoint_polyFieldsTotalDegreeLE_map_xMul`).
 
 ## Implementation notes
 
@@ -85,11 +83,6 @@ theorem mem_raviartThomas {k : ℕ} {v : σ → MvPolynomial σ R} :
   · rintro ⟨p, hp, q, hq, rfl⟩
     exact ⟨p, hp, _, ⟨q, hq, rfl⟩, rfl⟩
 
-/-- The total-degree bound on polynomial vector fields is monotone in the degree. -/
-theorem polyFieldsTotalDegreeLE_mono {k l : ℕ} (h : k ≤ l) :
-    polyFieldsTotalDegreeLE σ R k ≤ polyFieldsTotalDegreeLE σ R l :=
-  fun _ hv ↦ mem_polyFieldsTotalDegreeLE.2 fun i ↦ (mem_polyFieldsTotalDegreeLE.1 hv i).trans h
-
 theorem polyFieldsTotalDegreeLE_le_raviartThomas (k : ℕ) :
     polyFieldsTotalDegreeLE σ R k ≤ raviartThomas σ R k :=
   le_sup_left
@@ -98,7 +91,8 @@ theorem xMul_mem_raviartThomas {k : ℕ} {q : MvPolynomial σ R} (hq : q.IsHomog
     xMul q ∈ raviartThomas σ R k :=
   Submodule.mem_sup_right (Submodule.mem_map_of_mem ((mem_homogeneousSubmodule k q).2 hq))
 
-/-- `P_k^d ⊆ RT_k ⊆ P_{k+1}^d`: the Raviart–Thomas space has total degree at most `k + 1`. -/
+/-- `RT_k ⊆ P_{k+1}^d`: the Raviart–Thomas space has total degree at most `k + 1` (the other
+inclusion `P_k^d ⊆ RT_k` is `TauCeti.polyFieldsTotalDegreeLE_le_raviartThomas`). -/
 theorem raviartThomas_le_polyFieldsTotalDegreeLE_succ (k : ℕ) :
     raviartThomas σ R k ≤ polyFieldsTotalDegreeLE σ R (k + 1) := by
   refine sup_le (polyFieldsTotalDegreeLE_mono k.le_succ) ?_
@@ -118,71 +112,38 @@ theorem disjoint_polyFieldsTotalDegreeLE_map_xMul (k : ℕ) :
   have := mem_polyFieldsTotalDegreeLE.1 hp i
   omega
 
-/-- With at least one variable, `q ↦ x q` is injective: each `X i` is a non-zero-divisor. -/
-theorem xMul_injective [Nonempty σ] :
-    Function.Injective (xMul : MvPolynomial σ R →ₗ[R] σ → MvPolynomial σ R) := by
-  intro p q h
-  obtain ⟨i⟩ := ‹Nonempty σ›
-  have := congrFun h i
-  rwa [xMul_apply, xMul_apply, X_mul_cancel_left_iff] at this
-
 /-- **Dimension of the Raviart–Thomas space**: with `d ≥ 1` variables over a field,
 `dim RT_k = d C(k + d, d) + C(k + d - 1, d - 1)`, the dimension of `P_k^d` plus that of `H_k`. -/
 theorem finrank_raviartThomas {K : Type*} [Field K] [Fintype σ] [Nonempty σ] (k : ℕ) :
     Module.finrank K (raviartThomas σ K k) = Fintype.card σ * (k + Fintype.card σ).choose
       (Fintype.card σ) + (k + Fintype.card σ - 1).choose (Fintype.card σ - 1) := by
-  have h₁ : Module.finrank K (polyFieldsTotalDegreeLE σ K k) =
-      Fintype.card σ * (k + Fintype.card σ).choose (Fintype.card σ) := by
-    rw [polyFieldsTotalDegreeLE_def, Submodule.finrank_pi_univ, Finset.sum_const, Finset.card_univ,
-      finrank_restrictTotalDegree, smul_eq_mul]
+  obtain ⟨d, hd⟩ : ∃ d, Fintype.card σ = d + 1 :=
+    Nat.exists_eq_succ_of_ne_zero Fintype.card_ne_zero
   have h₂ : Module.finrank K ((homogeneousSubmodule σ K k).map xMul) =
       (k + Fintype.card σ - 1).choose (Fintype.card σ - 1) := by
     rw [← (Submodule.equivMapOfInjective _ xMul_injective _).finrank_eq,
-      finrank_homogeneousSubmodule_eq_multichoose, Nat.multichoose_eq,
-      show Fintype.card σ + k - 1 = (Fintype.card σ - 1) + k by
-        have := Fintype.card_pos (α := σ); omega,
-      ← Nat.choose_symm_add, show Fintype.card σ - 1 + k = k + Fintype.card σ - 1 by
-        have := Fintype.card_pos (α := σ); omega]
-  have : FiniteDimensional K (polyFieldsTotalDegreeLE σ K k) := by
-    rw [polyFieldsTotalDegreeLE_def]
-    exact Module.Finite.equiv (Submodule.piEquiv _).symm
+      finrank_homogeneousSubmodule_eq_multichoose, hd]
+    simpa [Nat.multichoose_eq, add_comm k] using (Nat.choose_symm_add (a := d) (b := k)).symm
   have h := Submodule.finrank_sup_add_finrank_inf_eq (polyFieldsTotalDegreeLE σ K k)
     ((homogeneousSubmodule σ K k).map xMul)
-  rw [(disjoint_polyFieldsTotalDegreeLE_map_xMul k).eq_bot, finrank_bot, add_zero, h₁, h₂] at h
+  rw [(disjoint_polyFieldsTotalDegreeLE_map_xMul k).eq_bot, finrank_bot, add_zero,
+    finrank_polyFieldsTotalDegreeLE, h₂] at h
   rw [raviartThomas_def, h]
-
-/-- The divergence of a field of total degree at most `k` has no homogeneous component of degree
-`k`: differentiation lowers the degree of every monomial. -/
-theorem homogeneousComponent_polyDivergence_eq_zero [Fintype σ] {k : ℕ}
-    {p : σ → MvPolynomial σ R} (hp : p ∈ polyFieldsTotalDegreeLE σ R k) :
-    homogeneousComponent k (polyDivergence p) = 0 := by
-  ext m
-  rw [coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero]
-  split_ifs with hm
-  · rw [polyDivergence_apply, coeff_sum]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [coeff_pderiv, coeff_eq_zero_of_totalDegree_lt, zero_mul]
-    rw [← Finsupp.degree_apply, map_add, Finsupp.degree_single, hm]
-    exact Nat.lt_succ_of_le (mem_polyFieldsTotalDegreeLE.1 hp i)
-  · rfl
 
 /-- The divergence maps `RT_k` into `P_k`. -/
 theorem map_polyDivergence_raviartThomas_le [Fintype σ] (k : ℕ) :
     (raviartThomas σ R k).map polyDivergence ≤ restrictTotalDegree σ R k := by
   rw [Submodule.map_le_iff_le_comap, raviartThomas_def]
-  refine sup_le (fun v hv ↦ ?_) ?_
-  · rw [Submodule.mem_comap, polyDivergence_apply]
-    refine Submodule.sum_mem _ fun i _ ↦ (mem_restrictTotalDegree σ k _).2 ?_
-    exact (totalDegree_pderiv_le i (v i)).trans
-      ((Nat.sub_le _ 1).trans (mem_polyFieldsTotalDegreeLE.1 hv i))
+  refine sup_le (fun v hv ↦ Submodule.map_le_iff_le_comap.1
+    (map_polyDivergence_polyFieldsTotalDegreeLE k) (polyFieldsTotalDegreeLE_mono k.le_succ hv)) ?_
   · rintro _ ⟨q, hq, rfl⟩
     rw [Submodule.mem_comap, ((mem_homogeneousSubmodule k q).1 hq).polyDivergence_xMul]
     exact Submodule.smul_of_tower_mem _ _
       ((mem_restrictTotalDegree σ k q).2 ((mem_homogeneousSubmodule k q).1 hq).totalDegree_le)
 
 /-- Over a field of characteristic zero with `d ≥ 1` variables, every polynomial of total degree
-at most `k` is the divergence of a field of `RT_k`: its homogeneous component of degree `j ≤ k` is
-the divergence of `x q / (j + d)`. -/
+at most `k` is the divergence of a field of `RT_k`: its homogeneous component `r_j` of degree
+`j ≤ k` is the divergence of `x r_j / (j + d)`. -/
 theorem restrictTotalDegree_le_map_polyDivergence_raviartThomas {K : Type*} [Field K]
     [CharZero K] [Fintype σ] [Nonempty σ] (k : ℕ) :
     restrictTotalDegree σ K k ≤ (raviartThomas σ K k).map polyDivergence := by
