@@ -57,14 +57,21 @@ notation class `Laplacian`, so that this file stays purely algebraic.
 ## Main results
 
 * `MvPolynomial.laplacian_mul`: the product rule `Δ (p q) = Δ p q + 2 ∑ᵢ ∂ᵢp ∂ᵢq + p Δ q`.
+* `MvPolynomial.laplacian_rename`: renaming the variables injectively commutes with `Δ`.
+* `MvPolynomial.laplacian_X_pow_mul`: `Δ (Xᵢʲ h) = j (j - 1) Xᵢ^(j-2) h` for `h` harmonic and
+  independent of `Xᵢ`.
 * `MvPolynomial.laplacian_addMonoidAlgebra_map`,
   `MvPolynomial.addMonoidAlgebra_map_mem_harmonicSubmodule`, `MvPolynomial.map_laplacian`,
   `MvPolynomial.map_normSq`, and `MvPolynomial.map_mem_harmonicSubmodule`: additive monoid
   homomorphisms commute with `Δ` and preserve `H_d`, and ring homomorphisms also preserve `r²`.
 * `MvPolynomial.IsHomogeneous.laplacian`: the Laplacian lowers the degree by two.
 * `MvPolynomial.laplacian_normSq_mul`: `Δ (r² q) = r² Δ q + (2n + 4e) q` for `q ∈ P_e`.
-* `MvPolynomial.laplacian_normSq_pow_mul`: `Δ (r^(2(k+1)) h) = 2(k+1)(2l + n + 2k) r^(2k) h`
+* `MvPolynomial.IsHomogeneous.laplacian_normSq_pow_mul`:
+  `Δ (r^(2a) q) = r^(2a) Δ q + 2a(2e + n + 2(a - 1)) r^(2(a-1)) q` for `q ∈ P_e`, and
+  `MvPolynomial.laplacian_normSq_pow_mul`: `Δ (r^(2(k+1)) h) = 2(k+1)(2l + n + 2k) r^(2k) h`
   for `h ∈ H_l`.
+* `MvPolynomial.IsHomogeneous.laplacian_normSq_pow_mul_X_pow_mul`: the Laplacian of
+  `r^(2a) Xᵢʲ h` for `h ∈ H_k` independent of `Xᵢ`.
 * `MvPolynomial.eq_zero_of_normSq_mul_eq_zero`,
   `MvPolynomial.eq_zero_of_laplacian_normSq_mul_eq_zero`, and
   `MvPolynomial.exists_laplacian_normSq_mul_eq`: with at least one variable, `r² q = 0 → q = 0`
@@ -87,6 +94,8 @@ notation class `Laplacian`, so that this file stays purely algebraic.
   multichoose numbers and binomial coefficients `C(m + d, d) - C(m + d - 2, d - 2)`.
 * `MvPolynomial.finrank_harmonicSubmodule_mul`: the factorial formula for the dimension of
   `H_d` in at least three variables, after clearing denominators.
+* `MvPolynomial.finrank_harmonicSubmodule_succ`: the branching of dimensions
+  `dim H_l(m + 1) = ∑_{k ≤ l} dim H_k(m)` for `m ≥ 1` variables.
 
 ## References
 
@@ -166,6 +175,50 @@ theorem map_laplacian {S : Type*} [CommSemiring S] (f : R →+* S) (p : MvPolyno
     map f (laplacian p) = laplacian (map f p) := by
   rw [map, AddMonoidAlgebra.coe_mapRingHom, laplacian_addMonoidAlgebra_map]
 
+omit [Fintype σ] in
+/-- A renamed polynomial does not depend on the variables outside the range of the renaming. -/
+theorem pderiv_rename_eq_zero_of_notMem_range {τ : Type*} {f : σ → τ} {t : τ}
+    (ht : t ∉ Set.range f) (p : MvPolynomial σ R) : pderiv t (rename f p) = 0 := by
+  classical
+  refine pderiv_eq_zero_of_notMem_vars fun hmem ↦ ?_
+  obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp (vars_rename f p hmem)
+  exact ht ⟨i, rfl⟩
+
+/-- Renaming the variables along an injective map commutes with the Laplacian: the variables
+outside the range do not occur in `rename f p`. -/
+theorem laplacian_rename {τ : Type*} [Fintype τ] {f : σ → τ} (hf : Function.Injective f)
+    (p : MvPolynomial σ R) : laplacian (rename f p) = rename f (laplacian p) := by
+  rw [laplacian_apply, laplacian_apply, map_sum]
+  refine (Fintype.sum_of_injective f hf _ _ (fun t ht ↦ ?_) fun i ↦ ?_).symm
+  · rw [pderiv_rename_eq_zero_of_notMem_range ht, map_zero]
+  · rw [pderiv_rename hf, pderiv_rename hf]
+
+/-- The Laplacian of `Xᵢʲ h` for a harmonic `h` that does not depend on `Xᵢ`:
+`Δ (Xᵢʲ h) = j (j - 1) Xᵢ^(j-2) h`. -/
+theorem laplacian_X_pow_mul (i : σ) {h : MvPolynomial σ R} (hh : laplacian h = 0)
+    (hi : pderiv i h = 0) (j : ℕ) :
+    laplacian (X i ^ j * h) = (j * (j - 1)) • (X i ^ (j - 2) * h) := by
+  classical
+  have hderiv (x : σ) : pderiv x (X i ^ j : MvPolynomial σ R) =
+      if x = i then (j : MvPolynomial σ R) * X i ^ (j - 1) else 0 := by
+    rw [pderiv_pow]
+    split_ifs with hx
+    · rw [hx, pderiv_X_self, mul_one]
+    · rw [pderiv_X_of_ne (Ne.symm hx), mul_zero]
+  have cross : ∑ x, pderiv x (X i ^ j) * pderiv x h = 0 :=
+    Finset.sum_eq_zero fun x _ ↦ by
+      rw [hderiv]
+      split_ifs with hx
+      · rw [hx, hi, mul_zero]
+      · rw [zero_mul]
+  rw [laplacian_mul, hh, mul_zero, add_zero, cross, mul_zero, add_zero, laplacian_apply,
+    Finset.sum_eq_single i (fun x _ hx ↦ by rw [hderiv, ite_eq_right hx, map_zero]) (by simp),
+    hderiv, ite_eq_left rfl, pderiv_mul, (pderiv i).map_natCast, zero_mul, zero_add, pderiv_pow,
+    pderiv_X_self, mul_one, Nat.sub_sub, nsmul_eq_mul]
+  push_cast
+  rcases j with _ | _ | j <;> simp
+  ring
+
 end Laplacian
 
 section NormSq
@@ -235,25 +288,50 @@ theorem laplacian_normSq_mul {q : MvPolynomial σ R} {e : ℕ} (hq : q.IsHomogen
   simp only [nsmul_eq_mul, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
   ring
 
+/-- **The Laplacian of `r^(2a) q`**: for `q` homogeneous of degree `e` in `n` variables,
+`Δ (r^(2a) q) = r^(2a) Δ q + 2a(2e + n + 2(a - 1)) r^(2(a-1)) q`. For `a = 0` the second term
+vanishes. -/
+theorem IsHomogeneous.laplacian_normSq_pow_mul {q : MvPolynomial σ R} {e : ℕ}
+    (hq : q.IsHomogeneous e) (a : ℕ) :
+    laplacian (normSq σ R ^ a * q) = normSq σ R ^ a * laplacian q +
+      (2 * a * (2 * e + Fintype.card σ + 2 * (a - 1))) • (normSq σ R ^ (a - 1) * q) := by
+  induction a with
+  | zero => simp
+  | succ a ih =>
+    have hdeg : (normSq σ R ^ a * q).IsHomogeneous (2 * a + e) :=
+      ((isHomogeneous_normSq σ R).pow a).mul hq
+    rw [pow_succ', mul_assoc, laplacian_normSq_mul hdeg, ih]
+    rcases a with _ | a
+    · simp only [nsmul_eq_mul]
+      push_cast
+      ring
+    · simp only [nsmul_eq_mul, Nat.add_sub_cancel, pow_succ' (normSq σ R) a]
+      push_cast
+      ring
+
+/-- **The Laplacian of `r^(2a) Xᵢʲ h`**: for `h` harmonic and homogeneous of degree `k` in `n`
+variables and independent of `Xᵢ`,
+`Δ (r^(2a) Xᵢʲ h) = 2a(2(j + k) + n + 2(a - 1)) r^(2(a-1)) Xᵢʲ h + j(j - 1) r^(2a) Xᵢ^(j-2) h`.
+-/
+theorem IsHomogeneous.laplacian_normSq_pow_mul_X_pow_mul {h : MvPolynomial σ R} {k : ℕ}
+    (hh : h.IsHomogeneous k) (hΔ : laplacian h = 0) {i : σ} (hi : pderiv i h = 0) (a j : ℕ) :
+    laplacian (normSq σ R ^ a * X i ^ j * h) =
+      (2 * a * (2 * (j + k) + Fintype.card σ + 2 * (a - 1))) •
+          (normSq σ R ^ (a - 1) * X i ^ j * h) +
+        (j * (j - 1)) • (normSq σ R ^ a * X i ^ (j - 2) * h) := by
+  have hdeg : (X i ^ j * h).IsHomogeneous (j + k) := by
+    simpa using ((isHomogeneous_X R i).pow j).mul hh
+  rw [mul_assoc, hdeg.laplacian_normSq_pow_mul, laplacian_X_pow_mul i hΔ hi, mul_smul_comm,
+    add_comm]
+  simp only [mul_assoc]
+
 /-- **The Laplacian of `r^(2(k+1)) h`**: for `h` harmonic and homogeneous of degree `l` in `n`
 variables, `Δ (r^(2(k+1)) h) = 2(k+1)(2l + n + 2k) r^(2k) h`. -/
 theorem laplacian_normSq_pow_mul {h : MvPolynomial σ R} {l : ℕ} (hh : h.IsHomogeneous l)
     (hΔ : laplacian h = 0) (k : ℕ) :
     laplacian (normSq σ R ^ (k + 1) * h) =
       (2 * (k + 1) * (2 * l + Fintype.card σ + 2 * k)) • (normSq σ R ^ k * h) := by
-  induction k with
-  | zero =>
-    rw [zero_add, pow_one, laplacian_normSq_mul hh, hΔ]
-    simp only [pow_zero, one_mul, nsmul_eq_mul]
-    push_cast
-    ring
-  | succ k ih =>
-    have hdeg : (normSq σ R ^ (k + 1) * h).IsHomogeneous (2 * (k + 1) + l) :=
-      ((isHomogeneous_normSq σ R).pow (k + 1)).mul hh
-    rw [pow_succ', mul_assoc, laplacian_normSq_mul hdeg, ih]
-    simp only [nsmul_eq_mul]
-    push_cast
-    ring
+  rw [hh.laplacian_normSq_pow_mul, hΔ, mul_zero, zero_add, Nat.add_sub_cancel]
 
 /-- With at least one variable, `r² = ∑ᵢ Xᵢ²` is a non-zero-divisor over any commutative semiring:
 if `r² q = 0`, then `q = 0`. -/
@@ -720,6 +798,28 @@ theorem finrank_harmonicSubmodule_mul
         have hcoeff : 2 * (d + 1) + (m + 3) - 2 = 2 * (d + 1) + (m + 1) := by omega
         rw [hsucc, Nat.factorial_succ, hfactorial, hcoeff]
         ring
+
+/-- **Branching of the dimension**: in `m + 1 ≥ 2` variables over a field of characteristic
+zero, `dim H_l(m + 1) = ∑_{k ≤ l} dim H_k(m)`, where `H_d(n)` is the space of harmonic
+homogeneous polynomials of degree `d` in `n` variables. -/
+theorem finrank_harmonicSubmodule_succ {m : ℕ} (hm : 1 ≤ m) (l : ℕ) :
+    Module.finrank K (harmonicSubmodule (Fin (m + 1)) K l) =
+      ∑ k ∈ Finset.range (l + 1), Module.finrank K (harmonicSubmodule (Fin m) K k) := by
+  obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+  induction l with
+  | zero => simp [finrank_harmonicSubmodule_of_le_one]
+  | succ l ih =>
+    rw [Finset.sum_range_succ, ← ih,
+      finrank_harmonicSubmodule_succ_eq_multichoose_add (Fintype.card_fin _),
+      finrank_harmonicSubmodule (σ := Fin (n + 1)) (l + 1), Fintype.card_fin]
+    rcases l with _ | l
+    · simp [finrank_harmonicSubmodule_of_le_one]
+      omega
+    · rw [finrank_harmonicSubmodule_succ_eq_multichoose_add (Fintype.card_fin _)]
+      simp only [show 2 ≤ l + 1 + 1 by omega, show l + 1 + 1 - 2 = l by omega, ↓reduceIte]
+      have h1 := Nat.multichoose_succ_succ n (l + 1)
+      have h2 := Nat.multichoose_succ_succ n l
+      omega
 
 end Fischer
 
