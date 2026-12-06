@@ -38,8 +38,9 @@ two components `ℓ > 0` and `ℓ < 0`.
 * **Regularity and connected fibres.** Above the circular energy, `dH` and `dL` are independent
   (`TauCeti.isRegularPoint_centralForceEnergyMomentum_kepler`), so every value with nonzero angular
   momentum above the circular energy, in particular every regular bound value, is a regular value
-  of `F` (`TauCeti.isRegularValue_centralForceEnergyMomentum_kepler`). The level of a regular bound
-  value is a nonempty connected set
+  of `F` (`TauCeti.isRegularValue_centralForceEnergyMomentum_kepler`). The level of a value with
+  nonzero angular momentum and negative energy at least the circular energy, in particular of a
+  regular bound value, is a nonempty connected set
   (`TauCeti.isConnected_preimage_centralForceEnergyMomentum_kepler`, from
   `TauCeti.isConnected_setOf_centralForceHamiltonian_kepler_eq`).
 
@@ -136,17 +137,17 @@ theorem isRegularValue_centralForceEnergyMomentum_kepler (hm : m ≠ 0) {c : Fin
     (mem_puncturedPhaseSpace.1 x.property) hℓ hE).comp
     (isRegularPoint_subtype_val x)
 
-/-- **The levels over the regular bound values are connected.** For `m, κ > 0`, the states off the
-collision set with the energy and angular momentum of a regular bound value form a nonempty
-connected subset of the punctured phase space. -/
+/-- **The bound levels are connected.** For `m, κ > 0` and a value `c = (E, ℓ)` with `ℓ ≠ 0` and
+`-m κ² / (2 ℓ²) ≤ E < 0`, in particular a regular bound value or a circular-orbit value, the states
+off the collision set with energy `E` and angular momentum `ℓ` form a nonempty connected subset of
+the punctured phase space. -/
 theorem isConnected_preimage_centralForceEnergyMomentum_kepler (hm : 0 < m) (hκ : 0 < κ)
-    {c : Fin 2 → ℝ} (hc : c ∈ keplerBoundRegularValues m κ) :
+    {c : Fin 2 → ℝ} (hℓ : c 1 ≠ 0) (hmin : -(m * κ ^ 2) / (2 * c 1 ^ 2) ≤ c 0) (hE : c 0 < 0) :
     IsConnected ((centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
       (Subtype.val : puncturedPhaseSpace V → V × V)) ⁻¹' {c}) := by
-  obtain ⟨hℓ, hE, hE₀⟩ := mem_keplerBoundRegularValues.1 hc
   rw [← Topology.IsInducing.subtypeVal.isConnected_image, image_val_preimage_comp_val]
   simpa only [mem_singleton_iff, centralForceEnergyMomentum_eq_iff_apply] using
-    isConnected_setOf_centralForceHamiltonian_kepler_eq b hm hκ hℓ hE.le hE₀
+    isConnected_setOf_centralForceHamiltonian_kepler_eq b hm hκ hℓ hmin hE
 
 /-! ### Properness -/
 
@@ -194,7 +195,8 @@ theorem isLagrangianTorusFibration_centralForceEnergyMomentum_kepler (hm : 0 < m
     ((SymplecticForm.isNondegenerate_constSmooth _).mpullback_subtype_val (puncturedPhaseSpace V)) U
     (fun c hc ↦ have h := mem_keplerBoundRegularValues.1 (hU hc)
       isRegularValue_centralForceEnergyMomentum_kepler b hm.ne' h.1 h.2.1)
-    (fun c hc ↦ isConnected_preimage_centralForceEnergyMomentum_kepler b hm hκ (hU hc))
+    (fun c hc ↦ have h := mem_keplerBoundRegularValues.1 (hU hc)
+      isConnected_preimage_centralForceEnergyMomentum_kepler b hm hκ h.1 h.2.1.le h.2.2)
     (isProperMap_restrictPreimage_centralForceEnergyMomentum_kepler b hm hκ fun c hc ↦
       have h := mem_keplerBoundRegularValues.1 (hU hc)
       ⟨h.2.2, h.1⟩)
