@@ -104,10 +104,8 @@ private theorem equivFinsuppOfBasisLeft_intertwiningMapBaseChangeHom_one_tmul {�
   induction x using TensorProduct.inductionOn with
   | tmul a f =>
     rw [← IntertwiningMap.toLinearMap_apply, toLinearMap_intertwiningMapBaseChangeHom,
-      intertwiningMapBaseChangeLinearMap_tmul, LinearMap.smul_apply, LinearMap.baseChange_tmul,
-      smul_tmul', smul_eq_mul, mul_one, equivFinsuppOfBasisLeft_apply_tmul_apply,
-      equivFinsuppOfBasisLeft_apply_tmul_apply, IntertwiningMap.smul_apply,
-      IntertwiningMap.coe_toLinearMap]
+      intertwiningMapBaseChangeLinearMap_tmul]
+    simp [smul_tmul']
   | add x y hx hy => simp [hx, hy]
 
 /-- The `i`-th coordinate, in a `K`-basis `b` of `L`, of an intertwiner `F : L ⊗ V → L ⊗ W`
@@ -139,14 +137,18 @@ private theorem finite_support_coordIntertwiningMap {ι : Type*} [DecidableEq ι
     [Module.Finite K[G] ρ.asModule] (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) :
     (Function.support (coordIntertwiningMap b F)).Finite := by
   obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := K[G]) (M := ρ.asModule)
+  -- `ρ.asModule` is `V`, so the generators `s j` are read in `V` as in
+  -- `IntertwiningMap.equivLinearMapAsModule_apply`.
   refine (Finset.univ.biUnion fun j ↦
-    (equivFinsuppOfBasisLeft b (F (1 ⊗ₜ[K] ρ.asModuleEquiv (s j)))).support).finite_toSet.subset
+    (equivFinsuppOfBasisLeft b (F (1 ⊗ₜ[K] (s j : V)))).support).finite_toSet.subset
     fun i hi ↦ ?_
   contrapose hi
   simp only [Finset.coe_biUnion, Finset.coe_univ, Set.mem_univ, Set.iUnion_true, Set.mem_iUnion,
     Finset.mem_coe, Finsupp.mem_support_iff, not_exists, not_not] at hi
   rw [Function.notMem_support, ← (IntertwiningMap.equivLinearMapAsModule ρ σ).map_eq_zero_iff]
-  exact LinearMap.ext_on_range hs fun j ↦ hi j
+  refine LinearMap.ext_on_range hs fun j ↦ ?_
+  rw [IntertwiningMap.equivLinearMapAsModule_apply, LinearMap.zero_apply]
+  exact (coordIntertwiningMap_apply b F i (s j)).trans (hi j)
 
 private theorem intertwiningMapBaseChangeHom_bijective [Module.Free K L]
     (ρ : Representation K G V) (σ : Representation K G W) [Module.Finite K[G] ρ.asModule] :
@@ -163,9 +165,9 @@ private theorem intertwiningMapBaseChangeHom_bijective [Module.Free K L]
       TensorProduct.AlgebraTensorModule.ext fun a v ↦ ?_⟩
     rw [← mul_one a, ← smul_eq_mul, ← smul_tmul', map_smul, map_smul]
     refine congrArg (a • ·) ((equivFinsuppOfBasisLeft b).injective <| Finsupp.ext fun i ↦ ?_)
-    rw [IntertwiningMap.coe_toLinearMap, IntertwiningMap.coe_toLinearMap,
-      equivFinsuppOfBasisLeft_intertwiningMapBaseChangeHom_one_tmul, LinearEquiv.apply_symm_apply,
-      Finsupp.ofSupportFinite_coe, coordIntertwiningMap_apply]
+    simp only [IntertwiningMap.coe_toLinearMap,
+      equivFinsuppOfBasisLeft_intertwiningMapBaseChangeHom_one_tmul, LinearEquiv.apply_symm_apply]
+    simp [c, coordIntertwiningMap_apply]
 
 /-- **Free scalar extension commutes with intertwiner spaces.** For representations `ρ` and `σ`
 of a monoid over a commutative ring `K`, with `ρ` finitely generated over the group algebra
@@ -184,9 +186,8 @@ theorem intertwiningMapBaseChangeEquivOfFree_tmul [Module.Free K L] (ρ : Repres
     (σ : Representation K G W) [Module.Finite K[G] ρ.asModule] (a : L) (f : IntertwiningMap ρ σ) :
     intertwiningMapBaseChangeEquivOfFree ρ σ (a ⊗ₜ[K] f) = a • f.baseChange L :=
   IntertwiningMap.ext <| by
-    rw [intertwiningMapBaseChangeEquivOfFree, LinearEquiv.ofBijective_apply,
-      toLinearMap_intertwiningMapBaseChangeHom, intertwiningMapBaseChangeLinearMap_tmul,
-      IntertwiningMap.toLinearMap_smul, IntertwiningMap.toLinearMap_baseChange]
+    simp [intertwiningMapBaseChangeEquivOfFree, toLinearMap_intertwiningMapBaseChangeHom,
+      intertwiningMapBaseChangeLinearMap_tmul]
 
 /-- The inverse of the scalar extension of the intertwiner space sends a base-changed intertwining
 map to its canonical pure tensor. -/
