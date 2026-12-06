@@ -33,15 +33,13 @@ For an injective index map `e : κ → ι` and a point `p` of `ℝ^ι`, the map
   `C¹` function, in a direction of the plane, is integrable over the plane
   (`TauCeti.integrable_fderiv_add_extendByZero_apply_single`) and integrates to zero
   (`TauCeti.integral_fderiv_add_extendByZero_apply_single_eq_zero`).
-* A point of the plane outside the ball of radius `ρ > 0` around `p` has a plane coordinate of
-  modulus at least `ρ` (`TauCeti.exists_le_abs_of_add_extendByZero_notMem_ball`).
 -/
 
 public section
 
 namespace TauCeti
 
-open Filter Function MeasureTheory Metric Topology
+open Filter Function MeasureTheory Topology
 
 variable {ι κ : Type*} {e : κ → ι}
 
@@ -109,20 +107,5 @@ theorem integral_fderiv_add_extendByZero_apply_single_eq_zero [DecidableEq ι] (
   rw [← integral_fderiv_apply_eq_zero_of_hasCompactSupport (μ := volume) hh hhc (Pi.single i 1)]
   exact integral_congr_ae (Eventually.of_forall fun y ↦
     (fderiv_comp_add_extendByZero_apply_single he p i (hg.differentiable one_ne_zero _)).symm)
-
-omit [Fintype κ] in
-/-- A point of the affine coordinate plane `p + ℝ^κ` outside the ball of radius `ρ > 0` around `p`
-has a coordinate `i` with `ρ ≤ |yᵢ|`. -/
-theorem exists_le_abs_of_add_extendByZero_notMem_ball (he : Injective e) {p : ι → ℝ} {ρ : ℝ}
-    (hρ : 0 < ρ) {y : κ → ℝ} (hy : p + ExtendByZero.linearMap ℝ ℝ e y ∉ ball p ρ) :
-    ∃ i, ρ ≤ |y i| := by
-  rw [mem_ball, dist_eq_norm, add_sub_cancel_left, pi_norm_lt_iff hρ] at hy
-  simp only [not_forall, not_lt] at hy
-  obtain ⟨j, hj⟩ := hy
-  by_cases hs : j ∈ Set.range e
-  · obtain ⟨i, rfl⟩ := hs
-    exact ⟨i, by rwa [ExtendByZero.linearMap_apply_of_injective ℝ he, Real.norm_eq_abs] at hj⟩
-  · rw [ExtendByZero.linearMap_apply_of_notMem_range ℝ y hs, norm_zero] at hj
-    exact absurd hj (not_le.2 hρ)
 
 end TauCeti
