@@ -31,6 +31,9 @@ map sends `τ` to `ζ - 1`, where `ζ` is the sharp of `ε^(1/p)`; this is nonze
 ## Main results
 
 * `TauCeti.Perfectoid.mu_eq_xi_mul_frobeniusEquiv_symm`: `μ = ξ * φ^(-1)(μ)`.
+* `TauCeti.Perfectoid.frobeniusEquiv_symm_mu_eq` and
+  `TauCeti.Perfectoid.frobeniusEquiv_symm_mu_dvd_xi_sub_natCast`: `φ^(-1)(μ) = [ε^(1/p)] - 1`
+  and `φ^(-1)(μ) ∣ ξ - p`.
 * `TauCeti.Perfectoid.iterate_frobeniusEquiv_mu`: `φ^j(μ(ε)) = μ(ε ^ p ^ j)`.
 * `TauCeti.Perfectoid.iterate_frobeniusEquiv_xiTilde`: `φ^j(xiTilde(ε)) = xiTilde(ε ^ p ^ j)`.
 * `TauCeti.Perfectoid.coeff_zero_mu`: the zeroth Witt coordinate of `μ` is `ε - 1`.
@@ -108,6 +111,22 @@ theorem mu_eq_xi_mul_frobeniusEquiv_symm (ε : S) :
   rw [← map_pow]
   congr 1
   exact (frobenius_apply_frobeniusEquiv_symm S p ε).symm
+
+/-- `φ⁻¹(μ) = [ε^(1/p)] - 1` in `W(S)`. -/
+theorem frobeniusEquiv_symm_mu_eq (ε : S) :
+    (frobeniusEquiv p S).symm (mu p ε) =
+      teichmuller p ((_root_.frobeniusEquiv S p).symm ε) - 1 := by
+  rw [mu_eq, map_sub, frobeniusEquiv_symm_teichmuller, map_one]
+
+/-- In `W(S)` for a perfect `𝔽_p`-algebra `S`, `φ⁻¹(μ) = [ε^(1/p)] - 1` divides `ξ - p`. -/
+theorem frobeniusEquiv_symm_mu_dvd_xi_sub_natCast (ε : S) :
+    (frobeniusEquiv p S).symm (mu p ε) ∣ xi p ε - (p : WittVector p S) := by
+  have hsub : xi p ε - (p : WittVector p S) =
+      ∑ j ∈ Finset.range p,
+        (teichmuller p ((_root_.frobeniusEquiv S p).symm ε) ^ j - 1) := by
+    simp [xi_eq, Finset.sum_sub_distrib]
+  rw [frobeniusEquiv_symm_mu_eq, hsub]
+  exact Finset.dvd_sum fun j _ ↦ sub_one_dvd_pow_sub_one _ j
 
 /-- Applying Frobenius gives the second cyclotomic factorization. -/
 theorem frobeniusEquiv_mu_eq_xiTilde_mul (ε : S) :
