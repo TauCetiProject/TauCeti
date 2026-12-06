@@ -169,13 +169,14 @@ theorem kisinMap_comp {k' : Type*} [CommRing k'] (τ : k →+* k') (σ' : k' →
     simp [kisinMap_C, _root_.WittVector.map_comp]
   · simp [kisinMap_X]
 
-/-- Precomposing with a ring isomorphism `e : k ≃+* k'` preserves the range of `kisinMap`. -/
-theorem range_kisinMap_comp_equiv {k' : Type*} [CommRing k'] (e : k ≃+* k') (σ' : k' →+* R)
-    (ϖ : R) [IsAdicComplete (span {ϖ}) R] :
-    Set.range (kisinMap p (σ'.comp e.toRingHom) ϖ) = Set.range (kisinMap p σ' ϖ) := by
+/-- Precomposing with a surjective ring homomorphism `τ : k →+* k'` preserves the range of
+`kisinMap`. -/
+theorem range_kisinMap_comp_of_surjective {k' : Type*} [CommRing k'] {τ : k →+* k'}
+    (hτ : Function.Surjective τ) (σ' : k' →+* R) (ϖ : R) [IsAdicComplete (span {ϖ}) R] :
+    Set.range (kisinMap p (σ'.comp τ) ϖ) = Set.range (kisinMap p σ' ϖ) := by
   rw [kisinMap_comp]
   exact (PowerSeries.map_surjective _
-    (_root_.WittVector.map_surjective _ e.surjective)).range_comp (kisinMap p σ' ϖ)
+    (_root_.WittVector.map_surjective _ hτ)).range_comp (kisinMap p σ' ϖ)
 
 end General
 

@@ -201,6 +201,15 @@ theorem perfectRing_frobeniusFixedSubring (A : Type*) [CommRing A] (p n : ℕ) [
     fun x ↦ by dsimp only; rw [← pow_mul, ← pow_succ', hne, hpow],
     fun x ↦ by dsimp only; rw [← pow_mul, ← pow_succ, hne, hpow]⟩⟩
 
+/-- Any ring homomorphism `σ : k →+* A` from a finite field `k` of cardinality `p ^ n` into a
+commutative ring `A` of exponential characteristic `p` lands in `frobeniusFixedSubring A p n`. -/
+theorem map_mem_frobeniusFixedSubring_of_natCard_eq {A : Type*} [CommRing A] {p n : ℕ}
+    [ExpChar A p] {k : Type*} [Field k] [Finite k] (σ : k →+* A) (hcard : Nat.card k = p ^ n)
+    (x : k) : σ x ∈ frobeniusFixedSubring A p n := by
+  rw [mem_frobeniusFixedSubring, ← map_pow, ← hcard]
+  let _ : Fintype k := Fintype.ofFinite k
+  rw [Nat.card_eq_fintype_card, FiniteField.pow_card]
+
 section Domain
 
 open Polynomial
@@ -257,39 +266,41 @@ theorem natCard_frobeniusFixedSubring_of_splits (hn : n ≠ 0)
     ← hs.natDegree_eq_card_roots,
     natDegree_X_pow_sub_X (Nat.one_lt_pow hn (Fact.out : p.Prime).one_lt)]
 
+/-- The corestriction of a ring homomorphism `σ : k →+* A` from a finite field `k` of cardinality
+`p ^ n` into a domain `A` of characteristic `p` to `frobeniusFixedSubring A p n` is bijective. -/
+theorem bijective_codRestrict_frobeniusFixedSubring {k : Type*} [Field k] [Finite k] (σ : k →+* A)
+    (hcard : Nat.card k = p ^ n) :
+    Function.Bijective
+      (σ.codRestrict (frobeniusFixedSubring A p n)
+        (map_mem_frobeniusFixedSubring_of_natCard_eq σ hcard)) := by
+  have hn : n ≠ 0 := by
+    rintro rfl
+    rw [pow_zero] at hcard
+    have : 1 < Nat.card k := Finite.one_lt_card
+    omega
+  have _ : Finite ↥(frobeniusFixedSubring A p n) := finite_frobeniusFixedSubring A p n hn
+  have hinj : Function.Injective
+      (σ.codRestrict (frobeniusFixedSubring A p n)
+        (map_mem_frobeniusFixedSubring_of_natCard_eq σ hcard)) :=
+    fun _ _ hxy ↦ σ.injective (congrArg Subtype.val hxy)
+  exact hinj.bijective_of_nat_card_le (hcard.symm ▸ natCard_frobeniusFixedSubring_le A p hn)
+
 /-- Any ring homomorphism `σ : k →+* A` from a finite field `k` of cardinality `p ^ n` into a
 domain `A` of characteristic `p` corestricts to a ring isomorphism
 `k ≃+* frobeniusFixedSubring A p n`. -/
 noncomputable def ringEquivFrobeniusFixedSubring {k : Type*} [Field k] [Finite k] (σ : k →+* A)
-    (hcard : Nat.card k = p ^ n) : k ≃+* frobeniusFixedSubring A p n := by
-  have hn : n ≠ 0 := by
-    rintro rfl
-    rw [pow_zero] at hcard
-    have h1 : 1 < Nat.card k := Finite.one_lt_card
-    omega
-  have hmem : ∀ x : k, σ x ∈ frobeniusFixedSubring A p n := fun x ↦ by
-    rw [mem_frobeniusFixedSubring, ← map_pow, ← hcard]
-    let _ : Fintype k := Fintype.ofFinite k
-    rw [Nat.card_eq_fintype_card, FiniteField.pow_card]
-  let φ : k →+* frobeniusFixedSubring A p n := σ.codRestrict (frobeniusFixedSubring A p n) hmem
-  have hbij : Function.Bijective φ := by
-    have hinj : Function.Injective φ := fun _ _ hxy ↦ σ.injective (congrArg Subtype.val hxy)
-    have hfin : Finite ↥(frobeniusFixedSubring A p n) := finite_frobeniusFixedSubring A p n hn
-    let _ : Fintype k := Fintype.ofFinite k
-    let _ : Fintype ↥(frobeniusFixedSubring A p n) := Fintype.ofFinite _
-    have hle : Fintype.card ↥(frobeniusFixedSubring A p n) ≤ Fintype.card k := by
-      simpa only [← Nat.card_eq_fintype_card, hcard] using
-        natCard_frobeniusFixedSubring_le A p hn
-    exact (Fintype.bijective_iff_injective_and_card φ).mpr
-      ⟨hinj, le_antisymm (Fintype.card_le_of_injective φ hinj) hle⟩
-  exact RingEquiv.ofBijective φ hbij
+    (hcard : Nat.card k = p ^ n) : k ≃+* frobeniusFixedSubring A p n :=
+  RingEquiv.ofBijective
+    (σ.codRestrict (frobeniusFixedSubring A p n)
+      (map_mem_frobeniusFixedSubring_of_natCard_eq σ hcard))
+    (bijective_codRestrict_frobeniusFixedSubring A p σ hcard)
 
 /-- Coercing `ringEquivFrobeniusFixedSubring A p σ hcard x` to `A` gives `σ x`. -/
 @[simp]
 theorem ringEquivFrobeniusFixedSubring_apply {k : Type*} [Field k] [Finite k] (σ : k →+* A)
     (hcard : Nat.card k = p ^ n) (x : k) :
-    (ringEquivFrobeniusFixedSubring A p σ hcard x : A) = σ x := by
-  simp [ringEquivFrobeniusFixedSubring]
+    (ringEquivFrobeniusFixedSubring A p σ hcard x : A) = σ x :=
+  congrArg Subtype.val (RingEquiv.ofBijective_apply _ _ x)
 
 /-- Applying `σ` to the inverse of `ringEquivFrobeniusFixedSubring` recovers the subring element. -/
 @[simp]
