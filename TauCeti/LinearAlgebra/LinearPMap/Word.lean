@@ -97,6 +97,12 @@ def wordDomain (S : I → E →ₗ.[R] E) (w : List I) : Submodule R E where
     rintro c x ⟨u, hu⟩
     exact ⟨c • u, by simpa using applyWord_linear hu (applyWord_zero S w) c 0⟩
 
+/-- A vector belongs to the word domain exactly when evaluation returns a value. -/
+@[simp]
+theorem mem_wordDomain {S : I → E →ₗ.[R] E} {w : List I} {x : E} :
+    x ∈ wordDomain S w ↔ ∃ y, applyWord S w x = some y := by
+  rfl
+
 /-- A common invariant submodule contained in all generator domains admits every
 word, and the word value remains in that submodule. -/
 theorem exists_applyWord_mem {S : I → E →ₗ.[R] E} {D : Submodule R E}
