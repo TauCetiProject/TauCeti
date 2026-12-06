@@ -84,18 +84,17 @@ variable [CommSemiring R] (Q : ι → τ → R) (d : ℕ)
 
 /-- The homogeneous first-jet map of the points `Q i` in degree `d`: a homogeneous polynomial `F`
 of degree `d` is sent to the family whose `(i, v)` entry is the partial derivative `∂ᵥ F (Q i)`.
-Its kernel consists of the forms singular at every point `Q i`. It is `MvPolynomial.jetEval` on
-the exponents of degree `d` with the Hasse derivative orders `eᵥ`, curried in the row index. -/
+Its kernel consists of the forms singular at every point `Q i`. It is
+`MvPolynomial.ordinaryJetAeval` with first derivatives in every variable, restricted to the forms
+of degree `d` and curried in the row index. -/
 noncomputable def homogeneousJetMap : homogeneousSubmodule τ R d →ₗ[R] ι → τ → R :=
-  (LinearEquiv.curry R R ι τ).toLinearMap ∘ₗ
-    jetEval {s : τ →₀ ℕ | s.degree = d} (fun z ↦ Q z.1) (fun z ↦ Finsupp.single z.2 1) ∘ₗ
-      (LinearEquiv.ofEq _ _ (homogeneousSubmodule_eq_restrictSupport τ R d)).toLinearMap
+  (LinearEquiv.curry R R ι τ).toLinearMap ∘ₗ ordinaryJetAeval (fun z ↦ Q z.1) Prod.snd 1 ∘ₗ
+    (homogeneousSubmodule τ R d).subtype
 
 @[simp]
 theorem homogeneousJetMap_apply (F : homogeneousSubmodule τ R d) (i : ι) (v : τ) :
     homogeneousJetMap Q d F i v = eval (Q i) (pderiv v (F : MvPolynomial τ R)) := by
-  simpa [homogeneousJetMap] using
-    congrArg (eval (Q i)) (factorial_smul_hasseDeriv_single v 1 (F : MvPolynomial τ R))
+  simp [homogeneousJetMap]
 
 /-- A form lies in the kernel of the homogeneous first-jet map iff all of its partial derivatives
 vanish at every point. -/

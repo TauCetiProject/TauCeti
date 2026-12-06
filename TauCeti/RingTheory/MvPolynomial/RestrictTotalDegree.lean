@@ -44,8 +44,6 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
   `n` without terms of degree below `n` is homogeneous of degree `n`; in degree two,
   `MvPolynomial.isHomogeneous_two_of_mem_restrictTotalDegree` says that a polynomial of total
   degree at most two without constant and linear terms is a quadratic form.
-* `MvPolynomial.homogeneousSubmodule_eq_restrictSupport`: the forms of degree `d` are the
-  polynomials supported on the exponents of degree `d`.
 * `MvPolynomial.restrictTotalDegree_eq_span`: the monomials of degree at most `m` span the
   polynomials of total degree at most `m`.
 * `MvPolynomial.map_aeval_restrictTotalDegree_eq_span`: the values at a point of the polynomials of
@@ -145,14 +143,6 @@ most `m`. -/
 theorem restrictTotalDegree_eq_restrictSupport (m : ℕ) :
     restrictTotalDegree σ R m = restrictSupport R {s : σ →₀ ℕ | s.degree ≤ m} := by
   simp only [restrictTotalDegree, Finsupp.sum, Finsupp.degree_apply]
-
-variable (σ R) in
-/-- The homogeneous polynomials of degree `d` are those supported on exponents of degree `d`. This
-is `MvPolynomial.homogeneousSubmodule_eq_finsupp_supported` stated with
-`MvPolynomial.restrictSupport`, so that the API of `restrictSupport` applies to forms. -/
-theorem homogeneousSubmodule_eq_restrictSupport (d : ℕ) :
-    homogeneousSubmodule σ R d = restrictSupport R {s : σ →₀ ℕ | s.degree = d} :=
-  homogeneousSubmodule_eq_finsupp_supported σ R d
 
 variable (σ R) in
 /-- The polynomials of total degree at most `m` are spanned by the monomials of degree at most
