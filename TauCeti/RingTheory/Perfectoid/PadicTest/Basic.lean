@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
 public import TauCeti.RingTheory.TestRing
 
+import Mathlib.Algebra.Regular.Pi
 import TauCeti.RingTheory.AdicCompletion.Principal
 
 /-!
@@ -316,10 +317,10 @@ omit [Fact ¬IsUnit (p : R)] in
 domain in which `p ≠ 0`. -/
 theorem natCast_mem_nonZeroDivisors_prodRing :
     (p : c.ProdRing) ∈ nonZeroDivisors c.ProdRing := by
-  refine mem_nonZeroDivisors_iff_left.mpr fun x hx ↦ funext fun i ↦ ?_
+  rw [← isRegular_iff_mem_nonZeroDivisors, Pi.isRegular_iff]
+  intro i
   have : IsDomain (c.Cell i) := IsCell.toIsDomain (p := p)
-  have hi : (p : c.Cell i) * x i = 0 := congrFun hx i
-  exact (mul_eq_zero.mp hi).resolve_left (IsCell.p_ne_zero (p := p) (V := c.Cell i))
+  exact IsRegular.of_ne_zero (IsCell.p_ne_zero (p := p) (V := c.Cell i))
 
 omit [Fact ¬IsUnit (p : R)] in
 /-- A map of tests sends `p` to `p`, so the generic ring of the target is also the

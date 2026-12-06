@@ -29,8 +29,10 @@ natural isomorphism whenever `X` is separated and universally closed (in particu
 ## Main definitions and results
 
 * `TauCeti.PadicTest.toGenericRingPoints` (`toGenericRingPoints_app`,
-  `toGenericRingPoints_app_apply`): the natural transformation of scheme-point functors on `p`-adic
-  tests from `c.ProdRing`-points to `c.GenericRing`-points induced by `algToGeneric`.
+  `toGenericRingPoints_app_apply_left`): the natural transformation of scheme-point functors on
+  `p`-adic tests from `c.ProdRing`-points to `c.GenericRing`-points induced by `algToGeneric`.
+* `TauCeti.PadicTest.algSpec_genericRing_hom`: the structure morphism of `Spec c.GenericRing` over
+  `Spec S` factors through `Spec c.ProdRing`.
 * `TauCeti.PadicTest.isIso_toGenericRingPoints`: `toGenericRingPoints φ X` is a natural isomorphism
   when `X` is separated and universally closed over `Spec S`.
 
@@ -71,18 +73,35 @@ theorem toGenericRingPoints_app {p : ℕ} [Fact p.Prime] {S R : Type u} [CommRin
           ((algToGeneric (p := p) (R := R)).app c)).op.op :=
   (rfl)
 
-/-- Pointwise action of `toGenericRingPoints φ X` at a `p`-adic test `c`. Not `@[simp]`: the
-unsimplified functor composition in the domain type puts the left-hand side out of `simp`-normal
-form; `simp` reduces `(toGenericRingPoints φ X).app c` via `toGenericRingPoints_app`. -/
-theorem toGenericRingPoints_app_apply {p : ℕ} [Fact p.Prime] {S R : Type u} [CommRing S]
+/-- On underlying scheme morphisms, `toGenericRingPoints φ X` precomposes a `c.ProdRing`-point of
+`X` with `Spec.map (algebraMap c.ProdRing c.GenericRing)`. Not `@[simp]`: `simp` already unfolds the
+left-hand side via `toGenericRingPoints_app`, `pointsFunctor_obj_map_apply`, and
+`algSpec_map_left`. -/
+theorem toGenericRingPoints_app_apply_left {p : ℕ} [Fact p.Prime] {S R : Type u} [CommRing S]
     [CommRing R] (φ : S →+* R) (X : Over (Spec (CommRingCat.of S))) (c : PadicTest p R)
-    (x : (algSpec (CommRingCat.of S)).obj
+    (y : (algSpec (CommRingCat.of S)).obj
       (op (CommAlgCat.restrictScalarsObj φ (algFunctor.obj c))) ⟶ X) :
-    (toGenericRingPoints (p := p) φ X).app c x =
-      (algSpec (CommRingCat.of S)).map
-        (CommAlgCat.restrictScalars.{u} φ |>.map ((algToGeneric (p := p) (R := R)).app c)).op ≫
-          x :=
-  (rfl)
+    ((toGenericRingPoints (p := p) φ X).app c y).left =
+      Spec.map (CommRingCat.ofHom (algebraMap c.ProdRing c.GenericRing)) ≫ y.left := by
+  rw [toGenericRingPoints_app, TauCeti.CommAlgCat.pointsFunctor_obj_map_apply, Over.comp_left,
+    algToGeneric_app, algSpec_map_left]
+  -- `algSpec_map_left` leaves the ring map as `Under.Hom.right` of the restricted `CommAlgCat`
+  -- morphism, which is definitionally `CommRingCat.ofHom (algebraMap c.ProdRing c.GenericRing)`.
+  rfl
+
+/-- The structure morphism of `Spec c.GenericRing` over `Spec S` (along `φ : S →+* R`) factors as
+`Spec.map (algebraMap c.ProdRing c.GenericRing)` followed by `Spec.map (c.structureMap.comp φ)`. -/
+theorem algSpec_genericRing_hom {p : ℕ} [Fact p.Prime] {S R : Type u} [CommRing S] [CommRing R]
+    (φ : S →+* R) (c : PadicTest p R) :
+    ((algSpec (CommRingCat.of S)).obj
+      (op (CommAlgCat.restrictScalarsObj φ (CommAlgCat.of R c.GenericRing)))).hom =
+      Spec.map (CommRingCat.ofHom (algebraMap c.ProdRing c.GenericRing)) ≫
+        Spec.map (CommRingCat.ofHom (c.structureMap.comp φ)) := by
+  rw [algSpec_obj_hom, ← Spec.map_comp]
+  refine congrArg Spec.map (CommRingCat.hom_ext <| RingHom.ext fun s ↦ ?_)
+  simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply]
+  rw [CommAlgCat.algebraMap_restrictScalarsObj φ (CommAlgCat.of R c.GenericRing),
+    IsScalarTower.algebraMap_apply R c.ProdRing c.GenericRing, algebraMap_prodRing]
 
 /-- For a separated, universally closed `S`-scheme `X` (in particular, any proper `S`-scheme) and
 `φ : S →+* R`, the natural map `toGenericRingPoints φ X` from `c.ProdRing`-points to
@@ -95,35 +114,29 @@ instance isIso_toGenericRingPoints {p : ℕ} [Fact p.Prime] {S R : Type u} [Comm
     refine (isIso_iff_bijective _).mpr ((Function.bijective_iff_existsUnique _).mpr fun z ↦ ?_)
     have (i : c.Index) : IsDomain (c.Cell i) := IsCell.toIsDomain (p := p)
     have (i : c.Index) : ValuationRing (c.Cell i) := IsCell.toValuationRing (p := p)
+    -- Unfold the functor composition on `z` to expose `z : algSpec (restrictScalarsObj ...) ⟶ X`.
+    dsimp only [Functor.comp_obj, opOp_obj, CommAlgCat.restrictScalars_obj, genericFunctor_obj,
+      TauCeti.CommAlgCat.pointsFunctor] at z
     let b : Spec (.of c.ProdRing) ⟶ Spec (.of S) :=
       Spec.map (CommRingCat.ofHom (c.structureMap.comp φ))
+    -- `z.left` has domain `(algSpec _).obj (op (restrictScalarsObj φ (.of R c.GenericRing)))`,
+    -- which is definitionally `Spec (.of c.GenericRing)`.
     let z' : Spec (.of c.GenericRing) ⟶ X.left := z.left
     have hz : z' ≫ X.hom =
-        Spec.map (CommRingCat.ofHom (algebraMap c.ProdRing c.GenericRing)) ≫ b := by
-      have hw : z' ≫ X.hom =
-          ((algSpec (CommRingCat.of S)).obj
-            (op (CommAlgCat.restrictScalarsObj φ (CommAlgCat.of R c.GenericRing)))).hom := z.w
-      refine hw.trans ((algSpec_obj_hom _).trans ?_)
-      rw [← Spec.map_comp]
-      refine congrArg Spec.map (CommRingCat.hom_ext <| RingHom.ext fun s ↦ ?_)
-      simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply]
-      rw [CommAlgCat.algebraMap_restrictScalarsObj φ (CommAlgCat.of R c.GenericRing),
-        IsScalarTower.algebraMap_apply R c.ProdRing c.GenericRing, algebraMap_prodRing]
+        Spec.map (CommRingCat.ofHom (algebraMap c.ProdRing c.GenericRing)) ≫ b :=
+      z.w.trans (algSpec_genericRing_hom φ c)
     obtain ⟨x, ⟨hx_z, hx_f⟩, huniq⟩ : ∃! x : Spec (.of c.ProdRing) ⟶ X.left,
         Spec.map (CommRingCat.ofHom (algebraMap c.ProdRing c.GenericRing)) ≫ x = z' ∧
           x ≫ X.hom = b :=
       existsUnique_lift_isLocalization_pi X.hom (Submonoid.powers (p : c.ProdRing))
         (Submonoid.powers_le.mpr c.natCast_mem_nonZeroDivisors_prodRing)
         c.GenericRing b z' hz
-    have hleft (y : (algSpec (CommRingCat.of S)).obj
-        (op (CommAlgCat.restrictScalarsObj φ (algFunctor.obj c))) ⟶ X) :
-        ((toGenericRingPoints (p := p) φ X).app c y).left =
-          Spec.map (CommRingCat.ofHom (algebraMap c.ProdRing c.GenericRing)) ≫ y.left := by
-      rw [toGenericRingPoints_app_apply, Over.comp_left, algToGeneric_app]
-      rfl
-    refine ⟨Over.homMk x hx_f, Over.OverMorphism.ext ((hleft _).trans hx_z),
+    refine ⟨Over.homMk x hx_f,
+      Over.OverMorphism.ext ((toGenericRingPoints_app_apply_left φ X c _).trans hx_z),
       fun y hy ↦ Over.OverMorphism.ext ?_⟩
-    exact huniq y.left ⟨(hleft y).symm.trans (congrArg CommaMorphism.left hy), y.w⟩
+    exact huniq y.left
+      ⟨(toGenericRingPoints_app_apply_left φ X c y).symm.trans (congrArg CommaMorphism.left hy),
+        y.w⟩
   exact NatIso.isIso_of_isIso_app _
 
 end TauCeti.PadicTest
