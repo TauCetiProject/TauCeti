@@ -209,28 +209,14 @@ theorem frobenius_toAMaxPre (x : D) :
 /-- Canonical `p`-adically completed `W(S)`-algebra comparison map
 `toAMax : periodPDEnvelopeCompletion p (WittVector p S) (xi p ε) →ₐ[W(S)] AMax p ε`. -/
 noncomputable def toAMax : Dhat →ₐ[W] AMax p ε :=
-  let f : Dhat →+* AMax p ε :=
-    AdicCompletion.liftOfComplete (J := Ideal.span {(p : AMax p ε)})
-      ((algebraMap (AMaxPre p ε) (AMax p ε)).comp (toAMaxPre p ε).toRingHom)
-      (Ideal.map_span_natCast _ p).le
-  { toFun := f
-    map_one' := f.map_one
-    map_mul' := f.map_mul
-    map_zero' := f.map_zero
-    map_add' := f.map_add
-    commutes' := fun a ↦ by
-      have hf : f (algebraMap D Dhat (algebraMap W D a)) =
-          algebraMap (AMaxPre p ε) (AMax p ε) (toAMaxPre p ε (algebraMap W D a)) :=
-        AdicCompletion.liftOfComplete_algebraMap _ _ (algebraMap W D a)
-      simpa only [← IsScalarTower.algebraMap_apply W D Dhat, AlgHom.commutes,
-        ← IsScalarTower.algebraMap_apply W (AMaxPre p ε) (AMax p ε)] using hf }
+  AdicCompletion.mapₐ (toAMaxPre p ε) Ideal.span_natCast_le_comap
 
 /-- `toAMax` agrees with `toAMaxPre` on the uncompleted envelope. -/
 @[simp]
 theorem toAMax_of (x : D) :
     toAMax p ε (algebraMap D Dhat x) =
       algebraMap (AMaxPre p ε) (AMax p ε) (toAMaxPre p ε x) :=
-  AdicCompletion.liftOfComplete_algebraMap _ _ x
+  AdicCompletion.mapₐ_of (toAMaxPre p ε) Ideal.span_natCast_le_comap x
 
 /-- Explicit formula `toAMax (ξ ^ n / n!) = (p ^ n / n!) * (ξ / p) ^ n` in `A_max`. -/
 theorem toAMax_dp (n : ℕ) :
