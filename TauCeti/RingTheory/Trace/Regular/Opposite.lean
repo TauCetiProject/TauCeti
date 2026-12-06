@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.RingTheory.Trace.Regular
 import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.LinearAlgebra.Basis.MulOpposite
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
 # Regular traces on the opposite algebra
@@ -35,10 +36,13 @@ theorem regularTraceForm_toDual_conj_mulRight (hB : (regularTraceForm K A).Nonde
     (a : A) :
     ((regularTraceForm K A).toDual hB).conj (mulRight K a) =
       Module.Dual.transpose (lmul K A a) := by
-  ext f y
-  obtain ⟨x, rfl⟩ := ((regularTraceForm K A).toDual hB).surjective f
-  -- The regular trace pairs right multiplication with left multiplication by associativity.
-  simp [BilinForm.toDual_def hB, LinearEquiv.conj_apply, Module.Dual.transpose_apply, mul_assoc]
+  -- The regular trace pairs left multiplication with right multiplication by associativity.
+  have h : IsAdjointPair (regularTraceForm K A).flip (regularTraceForm K A).flip (lmul K A a)
+      (mulRight K a) := fun x y => by simp [mul_assoc]
+  rw [← dualMap_def]
+  -- `conj_toDual_flip` is stated for the double flip of `(regularTraceForm K A).flip`.
+  convert h.conj_toDual_flip hB.flip using 4
+  exact (flip_flip (regularTraceForm K A)).symm
 
 /-- Left multiplication on the opposite algebra has the same trace as left multiplication on the
 original algebra when the regular trace form is nondegenerate. -/

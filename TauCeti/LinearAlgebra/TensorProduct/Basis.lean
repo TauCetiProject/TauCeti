@@ -299,6 +299,7 @@ theorem baseChange_equivFun_one_tmul [Finite ι] (b : Basis ι R M) (m : M) (i :
 
 /-- In a base-changed basis, the vector with coordinates `algebraMap R S (x i)` is `1 ⊗ₜ v`, where
 `v` has coordinates `x` in the original basis. -/
+@[simp]
 theorem baseChange_equivFun_symm_algebraMap [Finite ι] (b : Basis ι R M) (x : ι → R) :
     (b.baseChange S).equivFun.symm (fun i => algebraMap R S (x i)) =
       (1 : S) ⊗ₜ[R] b.equivFun.symm x := by
