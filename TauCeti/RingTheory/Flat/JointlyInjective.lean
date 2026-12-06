@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Polynomial.Eval.Intertwine
 import TauCeti.LinearAlgebra.TensorProduct.Pi
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Flat base change of jointly injective families and polynomial annihilation
@@ -58,13 +57,9 @@ variable {R₀ M T κ : Type*} {S : κ → Type*} [CommSemiring R₀] [AddCommMo
 for any finite family of `R₀`-linear maps `f i : T →ₗ[R₀] S i`. -/
 theorem Module.Flat.lTensor_pi_injective (f : ∀ i : κ, T →ₗ[R₀] S i)
     (hf : Function.Injective (LinearMap.pi f)) :
-    Function.Injective (LinearMap.pi fun i ↦ (f i).lTensor M) := by
-  classical
-  cases nonempty_fintype κ
-  intro x y h
-  apply Module.Flat.lTensor_preserves_injective_linearMap _ hf
-  apply (TensorProduct.piRight R₀ R₀ M S).injective
-  simpa [TensorProduct.piRight_apply, TensorProduct.piRightHom_lTensor_pi, funext_iff] using h
+    Function.Injective (LinearMap.pi fun i ↦ (f i).lTensor M) :=
+  (TensorProduct.injective_pi_lTensor_iff f).mpr
+    (Module.Flat.lTensor_preserves_injective_linearMap _ hf)
 
 end FlatLTensor
 
@@ -117,7 +112,11 @@ theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*
     hβ (fun i a y ↦ ?_) hQ
   induction y with
   | tmul b t =>
-    simp [LinearMap.baseChange_tmul, hφ]
+    calc (f i).baseChange B (Module.End.baseChangeHom R₀ B T (c' a) (b ⊗ₜ[R₀] t))
+        = (f i).baseChange B (b ⊗ₜ[R₀] c' a t) := congrArg _ (LinearMap.baseChange_tmul (c' a) b t)
+      _ = b ⊗ₜ[R₀] c i (φ a) (f i t) := by rw [LinearMap.baseChange_tmul, hφ]
+      _ = Module.End.baseChangeHom R₀ B (S i) (c i (φ a)) (b ⊗ₜ[R₀] f i t) :=
+          (LinearMap.baseChange_tmul (c i (φ a)) b (f i t)).symm
   | add y₁ y₂ hy₁ hy₂ =>
     simp only [LinearMap.toAddMonoidHom_coe, map_add] at hy₁ hy₂ ⊢; rw [hy₁, hy₂]
 
