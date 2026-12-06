@@ -18,14 +18,14 @@ polynomial is reciprocal, while the minus polynomial is anti-reciprocal because 
 the factor `X - 1`. Evaluating at a unit and its inverse therefore changes either control
 element by an explicit unit. No inversion of the residue characteristic is needed.
 
-This gives the ideal and annihilator comparisons needed when duality replaces the action of
+This gives the ideal comparisons needed when duality replaces the action of
 a generator by that of its inverse. In particular, the quotient by an involuted signed
 control element is the same quotient as that by the original element, even over ramified
 coefficient rings.
 
 The signed factors follow A. Agboola and B. Howard, *Anticyclotomic Iwasawa theory of CM
 elliptic curves II*, Math. Res. Lett. 12 (2005), §5, pp.618–619. The proofs use cyclotomic
-palindromicity (`Polynomial.reflect_cyclotomic`) and polynomial reversal.
+palindromicity (`Polynomial.reverse_prod_cyclotomic`) and polynomial reversal.
 -/
 
 public section
@@ -40,13 +40,9 @@ none of its cyclotomic factors is `X - 1`. -/
 theorem reverse_signedControlPlus (hp : p ≠ 1) (n : ℕ) :
     (signedControlPlus R p n).reverse = signedControlPlus R p n := by
   classical
-  nontriviality R
-  rw [reverse, natDegree_signedControlPlus, signedControlPlus_eq_prod,
-    reflect_prod _ _ _ (fun _ _ ↦ natDegree_cyclotomic_le)]
-  apply Finset.prod_congr rfl
-  intro k hk
-  exact reflect_cyclotomic (fun h ↦ hp ((pow_eq_one_iff_left
-    (by have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hk).1).1; omega)).mp h))
+  rw [signedControlPlus_eq_prod]
+  exact reverse_prod_cyclotomic _ _ fun k hk h ↦ hp <|
+    (pow_eq_one_iff_left (by simp only [Finset.mem_filter, Finset.mem_Icc] at hk; omega)).mp h
 
 /-- The minus signed control polynomial is anti-reciprocal, including at level zero. -/
 @[simp]
@@ -55,14 +51,9 @@ theorem reverse_signedControlMinus (hp : p ≠ 1) (n : ℕ) :
   classical
   nontriviality R
   have hprod : (∏ k ∈ (Finset.Icc 1 n).filter Odd, cyclotomic (p ^ k) R).reverse =
-      ∏ k ∈ (Finset.Icc 1 n).filter Odd, cyclotomic (p ^ k) R := by
-    rw [reverse, natDegree_prod_of_monic _ _ (fun _ _ ↦ cyclotomic.monic _ R)]
-    simp only [natDegree_cyclotomic]
-    rw [reflect_prod _ _ _ (fun _ _ ↦ natDegree_cyclotomic_le)]
-    apply Finset.prod_congr rfl
-    intro k hk
-    exact reflect_cyclotomic (fun h ↦ hp ((pow_eq_one_iff_left
-      (by have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hk).1).1; omega)).mp h))
+      ∏ k ∈ (Finset.Icc 1 n).filter Odd, cyclotomic (p ^ k) R :=
+    reverse_prod_cyclotomic _ _ fun k hk h ↦ hp <|
+      (pow_eq_one_iff_left (by simp only [Finset.mem_filter, Finset.mem_Icc] at hk; omega)).mp h
   have hmonic : (∏ k ∈ (Finset.Icc 1 n).filter Odd, cyclotomic (p ^ k) R).Monic :=
     monic_prod_of_monic _ _ (fun _ _ ↦ cyclotomic.monic _ R)
   have hlc : (X - 1 : R[X]).leadingCoeff = 1 := by
