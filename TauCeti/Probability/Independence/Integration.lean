@@ -538,25 +538,23 @@ theorem setIntegral_eq_smul_of_aestronglyMeasurable (h : Indep m₁ m₂ μ) (h�
     (h₂ : m₂ ≤ mΩ) {A : Set Ω} (hA : MeasurableSet[m₁] A) {f : Ω → E}
     (hf : AEStronglyMeasurable[m₂] f μ) : ∫ x in A, f x ∂μ = μ.real A • ∫ x, f x ∂μ := by
   rw [integral_congr_ae (ae_restrict_of_ae hf.ae_eq_mk), integral_congr_ae hf.ae_eq_mk]
-  -- The target `(Ω, m₂)` of the identity map is not the ambient instance, hence the `@`.
-  exact @Indep.setIntegral_eq_smul _ _ _ _ _ m₂ id _ _ _ _ h₁ _
-    (by rwa [MeasurableSpace.comap_id]) ⟨id, measurable_id'' h₂, .rfl⟩ hA
-    hf.stronglyMeasurable_mk.aestronglyMeasurable
+  -- The target `(Ω, m₂)` of the identity map is not the ambient instance, so it is named.
+  exact Indep.setIntegral_eq_smul (m𝓧 := m₂) (X := id) h₁ (by rwa [MeasurableSpace.comap_id])
+    ⟨id, measurable_id'' h₂, .rfl⟩ hA hf.stronglyMeasurable_mk.aestronglyMeasurable
 
 /-- Let `m₁` and `m₂` be sub-σ-algebras of the ambient σ-algebra that are independent under `μ`,
 and let `m ≤ m₁`. Two integrable functions that are almost everywhere strongly `m₁`-measurable and
 have the same integral over every `m`-measurable set have the same integral over every
-`m ⊔ m₂`-measurable set. The integral of their difference over an intersection `t ∩ u` with `t` in
-`m` and `u` in `m₂` factorises
-(`ProbabilityTheory.Indep.setIntegral_eq_smul_of_aestronglyMeasurable`) and so vanishes. These
-intersections form a π-system generating `m ⊔ m₂`
-(`MeasurableSpace.sup_eq_generateFrom_inter_measurableSet`), so the Dynkin argument
-`TauCeti.setIntegral_eq_zero_of_isPiSystem` extends the vanishing to all of `m ⊔ m₂`. -/
+`m ⊔ m₂`-measurable set. -/
 theorem setIntegral_eq_of_measurableSet_sup (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (h₁ : m₁ ≤ mΩ)
     (h₂ : m₂ ≤ mΩ) {f g : Ω → E} (hf : Integrable f μ) (hg : Integrable g μ)
     (hfm : AEStronglyMeasurable[m₁] f μ) (hgm : AEStronglyMeasurable[m₁] g μ)
     (hfg : ∀ s, MeasurableSet[m] s → ∫ x in s, f x ∂μ = ∫ x in s, g x ∂μ) {s : Set Ω}
     (hs : MeasurableSet[m ⊔ m₂] s) : ∫ x in s, f x ∂μ = ∫ x in s, g x ∂μ := by
+  -- The integral of `f - g` over an intersection `t ∩ u` with `t` in `m` and `u` in `m₂`
+  -- factorises (`setIntegral_eq_smul_of_aestronglyMeasurable`) and so vanishes. These
+  -- intersections form a π-system generating `m ⊔ m₂`, so the Dynkin argument
+  -- `TauCeti.setIntegral_eq_zero_of_isPiSystem` extends the vanishing to all of `m ⊔ m₂`.
   -- The difference `f - g` has vanishing integral over every event of `m`.
   have hm0 (t : Set Ω) (ht : MeasurableSet[m] t) : ∫ x in t, (f - g) x ∂μ = 0 := by
     simp only [Pi.sub_apply, integral_sub hf.integrableOn hg.integrableOn, hfg t ht, sub_self]
