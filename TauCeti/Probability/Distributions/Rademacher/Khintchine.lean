@@ -168,11 +168,9 @@ theorem integral_norm_sum_smul_pow_le_doubleFactorial_mul [IsProbabilityMeasure 
     exact sum_congr rfl fun i hi ↦ hnorm _ (hzK i hi)
   simp_rw [hpt]
   rw [hA]
-  refine integral_sum_sq_pow_le hm (fun k ↦ sum_nonneg fun i _ ↦ sq_nonneg _) (fun k hk ω ↦ ?_)
+  exact integral_sum_sq_pow_le hm (fun k ↦ sum_nonneg fun i _ ↦ sq_nonneg _)
     (fun k ↦ integrable_sum_mul_pow s hlaw _ _)
     (fun k ↦ integral_sum_mul_pow_le hindep _ s hlaw m)
-  have h0 := (sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg _).1 hk
-  exact sum_eq_zero fun i hi ↦ by rw [pow_eq_zero_iff two_ne_zero |>.1 (h0 i hi), mul_zero]
 
 /-- **Khintchine's inequality** for even moments, with constant `m ^ m`: for independent signs
 `ε i` with law `rademacherMeasure` and vectors `z i` of a real inner product space,
