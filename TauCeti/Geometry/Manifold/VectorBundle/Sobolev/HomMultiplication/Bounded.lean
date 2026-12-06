@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.ContinuousMultilinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
-public import TauCeti.Topology.Algebra.Module.Multilinear.FiniteDimensional
+public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.BigOperators.Option
 import TauCeti.Analysis.Sobolev.Wkp.Algebra.Bounded
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Interior
