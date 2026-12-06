@@ -33,8 +33,8 @@ expands the Cauchy element in the power sums: `Cₙ = ∑_μ z_μ⁻¹ p_μ ⊗ 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  Section 4, (4.7): the orthogonality of the power sums, and the power-sum form of the Cauchy
-  kernel.
+  Section 4: the orthogonality (4.7) of the power sums, and the power-sum form (4.1) of the
+  Cauchy kernel.
 -/
 
 public section
@@ -66,8 +66,8 @@ theorem stableCauchy_eq_sum_smul_stablePsumPart_tmul [Algebra ℚ R] :
       algebraMap ℚ R (zPart μ : ℚ)⁻¹ • (stablePsumPart R μ ⊗ₜ[R] stablePsumPart R μ) := by
   simp_rw [smul_tmul']
   refine ((sum_tmul_eq_stableCauchy_iff_stableHallInner _ _).mpr fun μ ν => ?_).symm
-  rw [LinearMap.map_smul₂, stableHallInner_stablePsumPart, smul_eq_mul, mul_ite, mul_zero,
-    ← map_natCast (algebraMap ℚ R), ← map_mul,
-    inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (zPart_pos μ).ne'), map_one]
+  rw [LinearMap.map_smul₂, stableHallInner_stablePsumPart]
+  split_ifs <;>
+    simp [← Algebra.smul_def, inv_smul_eq_iff₀, Nat.cast_smul_eq_nsmul, (zPart_pos μ).ne']
 
 end TauCeti

@@ -61,8 +61,8 @@ The **dual Cauchy element** `C′ₙ = ∑_λ s_λ ⊗ s_(λᵗ)` is the image o
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  Section 4: the Cauchy identity (4.3), the dual-basis criterion (4.6) and the power-sum form
-  (4.7) of the Cauchy kernel.
+  Section 4: the power-sum form (4.1) of the Cauchy kernel, the Cauchy identity (4.3) and the
+  dual-basis criterion (4.6).
 * D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, Proposition 2.5.15.
 -/
 
@@ -88,10 +88,20 @@ noncomputable def stableDualCauchy :
 
 variable {R n}
 
+/-- The Cauchy element is `∑_λ s_λ ⊗ s_λ`. -/
+theorem stableCauchy_def :
+    stableCauchy R n = ∑ μ : n.Partition, stableSchur R μ ⊗ₜ[R] stableSchur R μ :=
+  (rfl)
+
+/-- The dual Cauchy element is `∑_λ s_λ ⊗ s_(λᵗ)`. -/
+theorem stableDualCauchy_def :
+    stableDualCauchy R n = ∑ μ : n.Partition, stableSchur R μ ⊗ₜ[R] stableSchur R μ.conjugate :=
+  (rfl)
+
 /-- The Cauchy element is the tensor `∑ μ, b μ ⊗ b μ` of the Schur basis `b`. -/
 theorem stableCauchy_eq_sum_stableSchurBasis :
     stableCauchy R n = ∑ μ, stableSchurBasis R n μ ⊗ₜ[R] stableSchurBasis R n μ := by
-  simp [stableCauchy, stableSchurBasis_apply]
+  simp [stableCauchy_def, stableSchurBasis_apply]
 
 /-- **The Cauchy element reproduces**: contracting the first factor of `Cₙ` against the Hall
 inner product with `f` returns `f`, that is `(⟨f, ·⟩ ⊗ id)(Cₙ) = f`. -/
@@ -113,7 +123,7 @@ theorem forall_lid_rTensor_stableHallInner_eq_iff
 /-- **The Cauchy element is symmetric**: it is fixed by the swap of the two tensor factors. -/
 @[simp]
 theorem comm_stableCauchy : TensorProduct.comm R _ _ (stableCauchy R n) = stableCauchy R n := by
-  simp [stableCauchy]
+  simp [stableCauchy_def]
 
 /-- **The dual-basis criterion**: for families `u` and `v` of symmetric functions of degree `n`
 indexed by the partitions of `n`, `∑_λ u_λ ⊗ v_λ = Cₙ` exactly when `⟨u_λ, v_μ⟩ = δ_(λμ)` for the
@@ -158,13 +168,14 @@ theorem splitSpecialization_map_lof_stableCauchy (d e : ℕ) :
         MvPolynomial (Fin d ⊕ Fin e) R)) (hsymm (Fin d × Fin e) R n) := by
   rw [← sum_aeval_schurPoly_mul_aeval_schurPoly (R := R)
     (fun i : Fin d => (X (Sum.inl i) : MvPolynomial (Fin d ⊕ Fin e) R)) (fun j => X (Sum.inr j))]
-  simp [stableCauchy, DirectSum.lof_eq_of, SymmetricFunction.specialization_of, rename_eq_aeval,
+  simp [stableCauchy_def, DirectSum.lof_eq_of, SymmetricFunction.specialization_of, rename_eq_aeval,
     Function.comp_def]
 
 /-- **The dual Cauchy element is the image of the Cauchy element under `id ⊗ ω`**:
 `C′ₙ = (id ⊗ ω)(Cₙ)`, since `ω(s_λ) = s_(λᵗ)`. -/
+@[simp]
 theorem lTensor_stableOmega_stableCauchy :
     (stableOmega R n).toLinearMap.lTensor _ (stableCauchy R n) = stableDualCauchy R n := by
-  simp [stableCauchy, stableDualCauchy]
+  simp [stableCauchy_def, stableDualCauchy_def]
 
 end TauCeti

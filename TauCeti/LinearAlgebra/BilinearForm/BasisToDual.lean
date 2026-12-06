@@ -38,7 +38,9 @@ of the symmetric functions.
   `M ⊗ M` whose contraction against `b.toDual f` is `f` for every `f`.
 * `Module.Basis.sum_tmul_eq_sum_tmul_self_iff`: `∑ i, u i ⊗ v i = ∑ i, b i ⊗ b i` exactly when
   `b.toDual (u i) (v j) = δ_ij`.
-* `Module.Basis.dualBases_of_toDual_eq`: two families dual for `b.toDual` are both bases.
+* `Module.Basis.dualBases_of_toDual_eq`: if `b.toDual (u i) (v j) = δ_ij`, then `v` and the
+  functionals `b.toDual (u i)` are dual bases; in particular `v` is a basis (and so is `u`, by
+  symmetry).
 -/
 
 public section
