@@ -41,6 +41,10 @@ determine a `TauCeti.WeilDeligneParameter` on `D` with zero monodromy (`N = 0`).
   bijective.
 * `Representation.weilDeligneOp` (`Representation.weilDeligneOp_apply_coe`): Fontaine's `E`-linear
   operator `s̄ ∘ (φ ^ m ⊗ 1)` on an `E`-submodule `D ⊆ B ⊗[F] V`.
+* `Representation.weilDeligneRep` (`Representation.weilDeligneRep_apply_coe`,
+  `Representation.weilDeligneRep_eq_weilDeligneOp`): when `φ : B ≃ₐ[F] B` is a Frobenius
+  automorphism commuting with `W`, the representation `w ↦ (w ⊗ ρ w) ∘ (φ ^ (-deg w) ⊗ 1)` of `W`
+  on `D`, agreeing with `weilDeligneOp` on every Weil pair `(s, m)` with `(deg s).toAdd = -m`.
 
 ## Main results
 
@@ -236,6 +240,100 @@ theorem eq_liftBaseChangeEnd_weilDeligneOp_iff (ρ : Representation F W V)
       ∀ x : D, β x = ρ.periodAction B s (TensorProduct.map (φ ^ m).toLinearMap LinearMap.id x) := by
   rw [D.eq_liftBaseChangeEnd_iff hbij]
   simp only [weilDeligneOp_apply_coe]
+
+/-- When `φ : B ≃ₐ[F] B` is a Frobenius automorphism commuting with a group `W`, Fontaine's recipe
+`w ↦ (w ⊗ ρ w) ∘ (φ ^ (-(deg w).toAdd) ⊗ 1)` defines an `E`-linear representation of `W` on any
+`E`-submodule `D ⊆ B ⊗[F] V` preserved by these operators when `w ∘ φ ^ (-(deg w).toAdd)` fixes
+`E` pointwise. -/
+def weilDeligneRep {W : Type*} [Group W] [MulSemiringAction W B] [SMulCommClass W F B]
+    (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (φ : B ≃ₐ[F] B)
+    (deg : W →* Multiplicative ℤ) (hφ : ∀ (w : W) (b : B), w • φ b = φ (w • b))
+    (hE : ∀ (w : W) (e : E),
+      w • (φ ^ (-(deg w).toAdd)) (algebraMap E B e) = algebraMap E B e)
+    (hD : ∀ (w : W), ∀ x ∈ D,
+      ρ.periodAction B w
+        (TensorProduct.map (φ ^ (-(deg w).toAdd)).toAlgHom.toLinearMap LinearMap.id x) ∈ D) :
+    Representation E W D where
+  toFun w := LinearMap.restrict
+    { toFun := fun x ↦ ρ.periodAction B w
+        (TensorProduct.map (φ ^ (-(deg w).toAdd)).toAlgHom.toLinearMap LinearMap.id x)
+      map_add' := fun x y ↦ by simp
+      map_smul' := fun e x ↦ by
+        rw [RingHom.id_apply, ← algebraMap_smul B e, ← algebraMap_smul B e]
+        have hcomp : ∀ y : B ⊗[F] V, ρ.periodAction B w
+              (TensorProduct.map (φ ^ (-(deg w).toAdd)).toAlgHom.toLinearMap LinearMap.id y) =
+            TensorProduct.map
+              ((MulSemiringAction.toAlgHom F B w).comp (φ ^ (-(deg w).toAdd)).toAlgHom).toLinearMap
+              (ρ w) y := fun y ↦ by
+          induction y using TensorProduct.inductionOn with
+          | tmul b v => simp
+          | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
+        rw [hcomp, hcomp, AlgHom.tensorProduct_map_smul, AlgHom.comp_apply,
+          MulSemiringAction.toAlgHom_apply, AlgEquiv.coe_toAlgHom, hE w e] }
+    (hD w)
+  map_one' := by
+    ext ⟨x, hx⟩
+    simp only [LinearMap.coe_restrict_apply, LinearMap.coe_mk, AddHom.coe_mk, map_one,
+      toAdd_one, neg_zero, zpow_zero, one_apply_eq_self]
+    clear hx
+    induction x using TensorProduct.inductionOn with
+    | tmul b v => simp
+    | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
+  map_mul' w₁ w₂ := by
+    have hzpow : ∀ (z : ℤ) (w : W) (b : B), w • (φ ^ z) b = (φ ^ z) (w • b) := fun z w ↦ by
+      have hinv : ∀ b : B, w • (φ⁻¹ : B ≃ₐ[F] B) b = (φ⁻¹ : B ≃ₐ[F] B) (w • b) := fun b ↦
+        φ.injective (by simp [← hφ])
+      refine Int.induction_on z (fun b ↦ by simp) (fun n ih b ↦ ?_) (fun n ih b ↦ ?_)
+      · rw [zpow_add_one, AlgEquiv.mul_apply, ih, hφ, AlgEquiv.mul_apply]
+      · rw [zpow_sub_one, AlgEquiv.mul_apply, ih, hinv, AlgEquiv.mul_apply]
+    ext ⟨x, hx⟩
+    simp only [mul_apply_eq_comp, LinearMap.coe_restrict_apply, LinearMap.coe_mk, AddHom.coe_mk,
+      map_mul, toAdd_mul, neg_add]
+    clear hx
+    induction x using TensorProduct.inductionOn with
+    | tmul b v =>
+      simp only [TensorProduct.map_tmul, AlgHom.coe_toLinearMap, AlgEquiv.coe_toAlgHom,
+        LinearMap.id_apply, periodAction_tmul, mul_smul, map_mul, mul_apply_eq_comp,
+        ← hzpow, zpow_add, AlgEquiv.mul_apply]
+    | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
+
+/-- Evaluation of `weilDeligneRep` on an element of `D`. -/
+@[simp]
+theorem weilDeligneRep_apply_coe {W : Type*} [Group W] [MulSemiringAction W B]
+    [SMulCommClass W F B] (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (φ : B ≃ₐ[F] B)
+    (deg : W →* Multiplicative ℤ) (hφ : ∀ (w : W) (b : B), w • φ b = φ (w • b))
+    (hE : ∀ (w : W) (e : E),
+      w • (φ ^ (-(deg w).toAdd)) (algebraMap E B e) = algebraMap E B e)
+    (hD : ∀ (w : W), ∀ x ∈ D,
+      ρ.periodAction B w
+        (TensorProduct.map (φ ^ (-(deg w).toAdd)).toAlgHom.toLinearMap LinearMap.id x) ∈ D)
+    (w : W) (x : D) :
+    (ρ.weilDeligneRep B D φ deg hφ hE hD w x : B ⊗[F] V) =
+      ρ.periodAction B w
+        (TensorProduct.map (φ ^ (-(deg w).toAdd)).toAlgHom.toLinearMap LinearMap.id x) :=
+  LinearMap.coe_restrict_apply (hD w) x
+
+/-- On any Weil pair `(s, m)` with `(deg s).toAdd = -(m : ℤ)`, `weilDeligneRep` agrees with
+`weilDeligneOp`. -/
+theorem weilDeligneRep_eq_weilDeligneOp {W : Type*} [Group W] [MulSemiringAction W B]
+    [SMulCommClass W F B] (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (φ : B ≃ₐ[F] B)
+    (deg : W →* Multiplicative ℤ) (hφ : ∀ (w : W) (b : B), w • φ b = φ (w • b))
+    (hE : ∀ (w : W) (e : E),
+      w • (φ ^ (-(deg w).toAdd)) (algebraMap E B e) = algebraMap E B e)
+    (hD : ∀ (w : W), ∀ x ∈ D,
+      ρ.periodAction B w
+        (TensorProduct.map (φ ^ (-(deg w).toAdd)).toAlgHom.toLinearMap LinearMap.id x) ∈ D)
+    (s : W) (m : ℕ) (hsm : (deg s).toAdd = -(m : ℤ))
+    (hEs : ∀ e : E, s • (φ.toAlgHom ^ m) (algebraMap E B e) = algebraMap E B e)
+    (hDs : ∀ x ∈ D,
+      ρ.periodAction B s (TensorProduct.map (φ.toAlgHom ^ m).toLinearMap LinearMap.id x) ∈ D) :
+    ρ.weilDeligneRep B D φ deg hφ hE hD s = ρ.weilDeligneOp B D φ.toAlgHom s m hEs hDs := by
+  ext ⟨x, hx⟩
+  simp only [weilDeligneRep_apply_coe, weilDeligneOp_apply_coe, hsm, neg_neg, zpow_natCast]
+  clear hx
+  induction x using TensorProduct.inductionOn with
+  | tmul b v => simp
+  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
 
 end WeilDeligneOp
 
