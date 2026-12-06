@@ -131,6 +131,33 @@ private theorem continuous_floerEnergyDensity_of_contDiffOn_inChartAt {u : ℝ �
   continuousOn_univ.1 (ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt isOpen_univ
     hu.contMDiffOn (fun α ↦ (hXs α).continuousOn) fun α ↦ (hXt α).continuousOn)
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- The Floer energy density of a solution on the half-cylinder `s ≥ σ`, of period one in `t` for
+data of period one in `t`, restricted to that half-cylinder, is of period one in `t`, and
+integrable over the strip `ℝ × [0, 1)` with integral at most `E₀` when the density is integrable
+over the half-strip `[σ, ∞) × [0, 1)` with integral at most `E₀`. These are the hypotheses on the
+densities of the assembly of windows on the cylinder. -/
+theorem periodic_and_integrableOn_and_setIntegral_indicator_le {u : ℝ × ℝ → M} {σ E₀ : ℝ}
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (Ici σ ×ˢ Ico 0 1))
+    (hE : ∫ z in Ici σ ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt u z ≤ E₀) :
+    (∀ s t, (Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u) (s, t + 1) =
+      (Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u) (s, t)) ∧
+    IntegrableOn ((Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u)) (univ ×ˢ Ico 0 1) ∧
+    ∫ z in univ ×ˢ Ico 0 1, (Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u) z ≤ E₀ := by
+  have hSm : MeasurableSet (Ici σ ×ˢ (univ : Set ℝ)) := measurableSet_Ici.prod MeasurableSet.univ
+  have hstrip : univ ×ˢ Ico (0 : ℝ) 1 ∩ Ici σ ×ˢ univ = Ici σ ×ˢ Ico 0 1 := by
+    rw [prod_inter_prod, univ_inter, inter_univ]
+  -- The energy density is `1`-periodic in `t`.
+  have hρ := ω.floerEnergyDensity_add_one_of_periodic hKsper hKtper hper
+  refine ⟨fun s t ↦ by simp only [indicator, mem_prod, mem_Ici, mem_univ, and_true, hρ],
+    (integrable_indicator_iff hSm).2 ?_, ?_⟩
+  · rw [IntegrableOn, Measure.restrict_restrict hSm, inter_comm, hstrip]
+    exact hint
+  · rw [setIntegral_indicator hSm, hstrip]
+    exact hE
+
 namespace IsNondegenerate
 
 /-- The compactness theorem on the closed unit disc about the origin for the data translated by
@@ -211,40 +238,13 @@ private theorem exists_pos_forall_subseq_ball_of_eqOn_comp_add (hω : ω.IsNonde
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- The Floer energy density of a solution on the half-cylinder `s ≥ σ`, restricted to that
 half-cylinder, is nonnegative everywhere. -/
-private theorem indicator_floerEnergyDensity_nonneg (hω : ω.IsNondegenerate)
+theorem indicator_floerEnergyDensity_nonneg (hω : ω.IsNondegenerate)
     (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {u : ℝ × ℝ → M} {σ : ℝ}
     (hfl : ∀ z, σ ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
       (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) (y : ℝ × ℝ) :
     0 ≤ (Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u) y :=
   indicator_nonneg (fun y (hy : y ∈ Ici σ ×ˢ (univ : Set ℝ)) ↦
     floerEnergyDensity_nonneg hω (hJt _ _) (hfl y hy.1)) y
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- The Floer energy density of a solution on the half-cylinder `s ≥ σ`, of period one in `t` for
-data of period one in `t`, restricted to that half-cylinder, is of period one in `t`, and
-integrable over the strip `ℝ × [0, 1)` with integral at most `E₀` when the density is integrable
-over the half-strip `[σ, ∞) × [0, 1)` with integral at most `E₀`. These are the hypotheses on the
-densities of the assembly of windows on the cylinder. -/
-private theorem periodic_and_integrableOn_and_setIntegral_indicator_le {u : ℝ × ℝ → M} {σ E₀ : ℝ}
-    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
-    (hper : ∀ s t, u (s, t + 1) = u (s, t))
-    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (Ici σ ×ˢ Ico 0 1))
-    (hE : ∫ z in Ici σ ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt u z ≤ E₀) :
-    (∀ s t, (Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u) (s, t + 1) =
-      (Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u) (s, t)) ∧
-    IntegrableOn ((Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u)) (univ ×ˢ Ico 0 1) ∧
-    ∫ z in univ ×ˢ Ico 0 1, (Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u) z ≤ E₀ := by
-  have hSm : MeasurableSet (Ici σ ×ˢ (univ : Set ℝ)) := measurableSet_Ici.prod MeasurableSet.univ
-  have hstrip : univ ×ˢ Ico (0 : ℝ) 1 ∩ Ici σ ×ˢ univ = Ici σ ×ˢ Ico 0 1 := by
-    rw [prod_inter_prod, univ_inter, inter_univ]
-  -- The energy density is `1`-periodic in `t`.
-  have hρ := ω.floerEnergyDensity_add_one_of_periodic hKsper hKtper hper
-  refine ⟨fun s t ↦ by simp only [indicator, mem_prod, mem_Ici, mem_univ, and_true, hρ],
-    (integrable_indicator_iff hSm).2 ?_, ?_⟩
-  · rw [IntegrableOn, Measure.restrict_restrict hSm, inter_comm, hstrip]
-    exact hint
-  · rw [setIntegral_indicator hSm, hstrip]
-    exact hE
 
 /-- The windows of the compactness theorems on the cylinder. Let `R` be a finite set of integer
 points such that on the unit disc about every integer point `c = (m, n)` the data `K_s`, `K_t` and
@@ -370,9 +370,8 @@ private theorem exists_pos_forall_subseq_ball_add_int_Ici (hω : ω.IsNondegener
   refine ⟨δ, hδ, fun a u E₀ ha hu hfl hE m ↦ ?_⟩
   set c : ℝ × ℝ := ((m.1 : ℝ), (m.2 : ℝ))
   -- From some index `N` on, the unit disc about `c` lies in the half-cylinders `s ≥ aₖ`.
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (ha.eventually_le_atBot ((m.1 : ℝ) - 1))
-  have hball (k : ℕ) : ball c 1 ⊆ Ici (a (k + N)) ×ˢ univ :=
-    Prod.ball_subset_Ici_prod (hN _ (Nat.le_add_left N k))
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (ha.eventually_ball_subset_Ici_prod c 1)
+  have hball (k : ℕ) : ball c 1 ⊆ Ici (a (k + N)) ×ˢ univ := hN _ (Nat.le_add_left N k)
   obtain ⟨ψ, Z, v, hψ, hconc, hbd, hlim⟩ := hwin m (u := fun k ↦ u (k + N)) (fun k ↦ hu _)
     (fun k z hz ↦ hfl _ z (hball k hz).1) fun k ↦ hE _ m (hball k)
   refine ⟨fun k ↦ ψ k + N, Z, v, fun _ _ h ↦ Nat.add_lt_add_right (hψ h) N,
@@ -480,17 +479,17 @@ private theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_fins
     fun z hz ε hε ↦ ?_, hbd, hv.congr hvv, fun s t ↦ by simp only [hper],
     hlim.congr_right fun y hy ↦ ?_, fun y hy ↦ hvv hy ▸ hpt y hy⟩
   · -- Eventually the disc lies in the half-cylinder, where the restricted density is the density.
-    filter_upwards [hconc z hz ε hε, (ha.comp hφ.tendsto_atTop).eventually_le_atBot (z.1 - ε)]
+    filter_upwards [hconc z hz ε hε, (ha.comp hφ.tendsto_atTop).eventually_ball_subset_Ici_prod z ε]
       with n hn han
     exact (half_le_self hδ.le).trans (hn.trans_eq (setIntegral_congr_fun measurableSet_ball
-      fun y hy ↦ indicator_of_mem (Prod.ball_subset_Ici_prod han hy) _))
+      fun y hy ↦ indicator_of_mem (han hy) _))
   · simp only [comp_apply, hvv hy]
     exact (hev hy).symm
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- A solution on the whole cylinder is a solution on every half-cylinder `s ≥ a`, with energy at
 most its energy over the strip `ℝ × [0, 1)` on the half-strip `[a, ∞) × [0, 1)`. -/
-private theorem integrableOn_and_setIntegral_Ici_prod_le (hω : ω.IsNondegenerate)
+theorem integrableOn_and_setIntegral_Ici_prod_le (hω : ω.IsNondegenerate)
     (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {u : ℝ × ℝ → M} {E₀ : ℝ}
     (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
       (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)

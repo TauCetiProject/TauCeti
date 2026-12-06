@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.TwistSign
 import TauCeti.Analysis.Fredholm.DeterminantLine.Involution.Complex
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DeckEigenspace
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Pullback
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.CoverPullback
 
 /-!
 # The realizations of the normal operator of a torus on its double covers
@@ -61,18 +61,15 @@ by the restriction of `χ` is `s χ * s (χ + ι)`, where `s` are the twisted de
 untwisted case `s' 0 = s 0 * s ι` as
 `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker`. So the signs that
 `TauCeti.coverTwistSign` prescribes to the restricted characters of the double cover are its
-determinant signs. The proof splits the realizations of `C'` along the eigenspaces of the deck
-translation, which multiplies canonical determinant signs
-(`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul`). The invariant
-sections and `(0,1)`-forms are the pullbacks from `C`
-(`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Pullback`), on which the operator of `C'` is
-that of `C`
+determinant signs. The proof splits the sign of the operator of `C'` into the signs of the
+deck-invariant parts of the operator and of the operator in the phase frame of a lift of `ι`, which
+changes sign under the deck translation (`TauCeti.torusDeckDetLineSign`,
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_mul`). The invariant sections and
+`(0,1)`-forms are the pullbacks from `C`
+(`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.CoverPullback`), on which the operator of
+`C'` is that of `C` and the operator in the phase frame is that of `C` twisted by `ι`
 (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_one_eq`).
-Multiplication by the phase frame of a lift of `ι`, which changes sign under the deck translation,
-exchanges the two eigenspaces
-(`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DeckEigenspace`) and turns the
-anti-invariant part into the invariant part of the pullback of the operator twisted by `ι`. The
-twisted case is the untwisted one applied to the operator of `C` twisted by `χ`, whose own twist by
+The twisted case is the untwisted one applied to the operator of `C` twisted by `χ`, whose own twist by
 `ι` is its twist by `χ + ι`.
 
 The coefficients are given on each torus, with the relations between their lifts to the plane as
@@ -281,9 +278,8 @@ private theorem eq_or_eq_add_of_quotientMapOfLE_eq {ι : Λ →+ ZMod 2}
     x' = x ∨ x' = ((ω₀ : ℂ) : ℂ ⧸ Λ') + x := by
   -- `x'` is the translate of `x` by a vector `g` of `Λ`, which lies in `Λ'` or differs from `ω₀`
   -- by an element of `Λ'`.
-  obtain ⟨g, rfl⟩ := (AddSubgroup.quotientMapOfLE_eq_quotientMapOfLE_iff hΛ).1 h
-  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-  rw [AddAction.Quotient.vadd_mk, vadd_eq_add, QuotientAddGroup.mk_add]
+  obtain ⟨g, rfl⟩ := AddSubgroup.exists_add_eq_of_quotientMapOfLE_eq hΛ h
+  rw [add_comm x]
   refine (ι g).eq_zero_or_eq_one.imp (fun hg ↦ ?_) fun hg ↦ ?_
   · rw [(QuotientAddGroup.eq_zero_iff _).2 (mem_of_apply_eq_zero hΛ' hg), zero_add]
   · rw [QuotientAddGroup.eq_iff_sub_mem.2
@@ -311,230 +307,76 @@ private theorem cexp_signCharacterLift_eq_neg_one [IsZLattice ℝ Λ.toIntSubmod
 
 include hν hμ in
 /-- **The invariant part on a double cover.** Let `ℂ ⧸ Λ' → ℂ ⧸ Λ` be a cover whose fibres are the
-orbits of the translation by `a`, and let the coefficients `ν'`, `μ'` on `ℂ ⧸ Λ'` lift to the same
-functions on `ℂ` as `ν`, `μ` on `ℂ ⧸ Λ`. The restriction of the realization of
-`∂bar + ν' + μ' conj` to the sections and forms invariant under the deck translation has the
-determinant sign of the realization of `∂bar + ν + μ conj` on `ℂ ⧸ Λ`: the pullbacks are
-isomorphisms onto the invariant sections and forms that intertwine the operators. -/
-private theorem detLineSign_restrictEigenspace_one_eq (hΛ : Λ' ≤ Λ) {a : ℂ ⧸ Λ'}
+orbits of the translation by `a`, with `a + a = 0`, and let the coefficients `ν'`, `μ'` on
+`ℂ ⧸ Λ'` lift to the same functions on `ℂ` as `ν`, `μ` on `ℂ ⧸ Λ`. The determinant sign of the
+deck-invariant part of the realization of `∂bar + ν' + μ' conj` (`TauCeti.torusDeckDetLineSign`)
+is that of the realization of `∂bar + ν + μ conj` on `ℂ ⧸ Λ`: the pullbacks are isomorphisms onto
+the invariant sections and forms that intertwine the operators. -/
+private theorem torusDeckDetLineSign_eq_of_quotientMapOfLE (hΛ : Λ' ≤ Λ) {a : ℂ ⧸ Λ'}
+    (ha : a + a = 0) (hν'a : ∀ x, ν' (a + x) = ν' x) (hμ'a : ∀ x, μ' (a + x) = μ' x)
     (hqa : ∀ x, AddSubgroup.quotientMapOfLE hΛ (a + x) = AddSubgroup.quotientMapOfLE hΛ x)
     (hfib : ∀ x x', AddSubgroup.quotientMapOfLE hΛ x = AddSubgroup.quotientMapOfLE hΛ x' →
       x' = x ∨ x' = a + x)
-    (hν'_eq : ∀ z : ℂ, ν' z = ν z) (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤)
-    {σE : SobolevSection A' volume p 1 →L[ℝ] SobolevSection A' volume p 1}
-    {σF : zeroOneSobolevSections A' volume p 0 →L[ℝ] zeroOneSobolevSections A' volume p 0}
-    (hσE_def : σE = SobolevSection.compDiffeomorphL A' A' (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a)
-      volume p 1) (hσF_def : σF = torusZeroOneTranslateL A' p 0 a)
-    (hσE : Function.Involutive σE) (hσF : Function.Involutive σF)
-    (hJE : ∀ x, σE (SobolevSection.almostComplexStructure A' volume p 1 x) =
-      SobolevSection.almostComplexStructure A' volume p 1 (σE x))
-    (hJF : ∀ y, σF (zeroOneSobolevSections.almostComplexStructure A' volume p 0 y) =
-      zeroOneSobolevSections.almostComplexStructure A' volume p 0 (σF y))
-    (hAσ : (torusCauchyRiemannSobolevL A' hν' (μ := fun _ ↦ 0) contMDiff_const p).comp σE =
-      σF.comp (torusCauchyRiemannSobolevL A' hν' (μ := fun _ ↦ 0) contMDiff_const p))
-    (hBσ : (torusCauchyRiemannSobolevL A' hν' hμ' p).comp σE =
-      σF.comp (torusCauchyRiemannSobolevL A' hν' hμ' p)) :
-    (((isComplexLinearMap_torusCauchyRiemannSobolevL A' hν' p).restrictEigenspace hJE hJF hAσ
-        1).canonicalDetLineOrientation
-        ((isFredholm_torusCauchyRiemannSobolevL A' hν' contMDiff_const p hp
-          hp_top).restrictEigenspace_one hσE hσF hAσ)
-        ((isCompactOperator_torusCauchyRiemannSobolevL_sub A' hν' p hμ'
-          hp_top).restrictEigenspace_sub hAσ hBσ 1)).detLineSign =
+    (hν'_eq : ∀ z : ℂ, ν' z = ν z) (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    torusDeckDetLineSign A' hν' hμ' ha hν'a hμ'a hp hp_top =
       (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign := by
   have hq := AddSubgroup.isLocalDiffeomorph_quotientMapOfLE Λ' hΛ (I := 𝓘(ℝ, ℂ)) (n := ∞)
   have hqs := AddSubgroup.quotientMapOfLE_surjective hΛ
-  have hqa' (x : ℂ ⧸ Λ') : AddSubgroup.quotientMapOfLE hΛ
-      (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a x) = AddSubgroup.quotientMapOfLE hΛ x := by
-    rw [Diffeomorph.constVAdd_apply, vadd_eq_add]
-    exact hqa x
-  have hfib' (x x' : ℂ ⧸ Λ') (h : AddSubgroup.quotientMapOfLE hΛ x =
-      AddSubgroup.quotientMapOfLE hΛ x') :
-      x' = x ∨ x' = Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a x := by
-    rw [Diffeomorph.constVAdd_apply, vadd_eq_add]
-    exact hfib x x' h
+  have hq0 : AddSubgroup.quotientMapOfLE hΛ (0 : ℂ ⧸ Λ') = 0 :=
+    AddSubgroup.quotientMapOfLE_apply_mk hΛ 0
   -- The pullbacks are injective, complex linear and onto the invariant sections and forms, and
   -- they intertwine the operators.
   have hE := SobolevSection.range_compLocalDiffeomorphL_eq_eigenspace (A := A') (B := A)
-    (μ := volume) (p := p) (k := 1) hq hqs hqa' hfib'
-  have hF := range_torusZeroOnePullbackL_eq_eigenspace (hΛ := hΛ) (A := A) (A' := A') (p := p)
-    (k := 0) hqa hfib
-  rw [← hσE_def] at hE
-  rw [← hσF_def] at hF
-  have hAP : (torusCauchyRiemannSobolevL A' hν' (μ := fun _ ↦ 0) contMDiff_const p).comp
-      (SobolevSection.compLocalDiffeomorphL A' A (AddSubgroup.quotientMapOfLE hΛ) hq hqs volume p
-        1) = (torusZeroOnePullbackL hΛ A A' p 0).comp
-          (torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p) :=
-    torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL hΛ hν contMDiff_const hν'
-      contMDiff_const hν'_eq (fun _ ↦ rfl) hp_top
-  have hBP : (torusCauchyRiemannSobolevL A' hν' hμ' p).comp
-      (SobolevSection.compLocalDiffeomorphL A' A (AddSubgroup.quotientMapOfLE hΛ) hq hqs volume p
-        1) = (torusZeroOnePullbackL hΛ A A' p 0).comp (torusCauchyRiemannSobolevL A hν hμ p) :=
-    torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL hΛ hν hμ hν' hμ' hν'_eq hμ'_eq hp_top
-  have key := IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_one_eq
+    (μ := volume) (p := p) (k := 1) hq hqs
+    (τ := Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a)
+    (fun x ↦ by rw [Diffeomorph.constVAdd_apply, vadd_eq_add]; exact hqa x)
+    fun x x' h ↦ by rw [Diffeomorph.constVAdd_apply, vadd_eq_add]; exact hfib x x' h
+  have hF := range_torusZeroOneCoverL_eq_eigenspace (h := hΛ) (A := A) (A' := A') (p := p)
+    (k := 0) (by simpa [hq0] using hqa 0) fun x hx ↦ by simpa using hfib 0 x (hq0.trans hx.symm)
+  have hqν (x : ℂ ⧸ Λ') : ν' x = ν (AddSubgroup.quotientMapOfLE hΛ x) := by
+    induction x using QuotientAddGroup.induction_on with | H z => ?_
+    rw [AddSubgroup.quotientMapOfLE_apply_mk]
+    exact hν'_eq z
+  have hqμ (x : ℂ ⧸ Λ') : μ' x = μ (AddSubgroup.quotientMapOfLE hΛ x) := by
+    induction x using QuotientAddGroup.induction_on with | H z => ?_
+    rw [AddSubgroup.quotientMapOfLE_apply_mk]
+    exact hμ'_eq z
+  -- The two sides are those of the abstract statement, by `torusCanonicalDetLineOrientation_def`
+  -- and the definitions of `torusDeckDetLineSign` and of the sign of the invariant part.
+  rw [torusDeckDetLineSign_def, IsComplexLinearMap.restrictEigenspaceOneDetLineSign_def]
+  refine Eq.trans ?_ (congrArg Module.Ray.detLineSign
+    (torusCanonicalDetLineOrientation_def A hν hμ hp hp_top).symm)
+  exact IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_one_eq
+    (J := SobolevSection.almostComplexStructure A' volume p 1)
+    (J' := zeroOneSobolevSections.almostComplexStructure A' volume p 0)
+    (σE := SobolevSection.compDiffeomorphL A' A' (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p 1)
+    (σF := torusZeroOneTranslateL A' p 0 a)
+    (A := torusCauchyRiemannSobolevL A' hν' (μ := fun _ ↦ 0) contMDiff_const p)
+    (B := torusCauchyRiemannSobolevL A' hν' hμ' p)
     (A₀ := torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p)
     (B₀ := torusCauchyRiemannSobolevL A hν hμ p)
     (J₀ := SobolevSection.almostComplexStructure A volume p 1)
     (J₀' := zeroOneSobolevSections.almostComplexStructure A volume p 0)
-    hσE hσF hJE hJF (isComplexLinearMap_torusCauchyRiemannSobolevL A' hν' p)
+    (SobolevSection.compDiffeomorphL_constVAdd_involutive A' volume p 1 ha)
+    (torusZeroOneTranslateL_involutive A' p 0 ha)
+    (fun _ ↦ SobolevSection.compDiffeomorphL_almostComplexStructure _)
+    (torusZeroOneTranslateL_almostComplexStructure a)
+    (isComplexLinearMap_torusCauchyRiemannSobolevL A' hν' p)
     (isFredholm_torusCauchyRiemannSobolevL A' hν' contMDiff_const p hp hp_top)
-    (isCompactOperator_torusCauchyRiemannSobolevL_sub A' hν' p hμ' hp_top) hAσ hBσ
+    (isCompactOperator_torusCauchyRiemannSobolevL_sub A' hν' p hμ' hp_top)
+    (torusCauchyRiemannSobolevL_comp_compDiffeomorphL hν' contMDiff_const hν'a (fun _ ↦ rfl)
+      hp_top)
+    (torusCauchyRiemannSobolevL_comp_compDiffeomorphL hν' hμ' hν'a hμ'a hp_top)
     (isComplexLinearMap_torusCauchyRiemannSobolevL A hν p)
     (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
     (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
     (SobolevSection.compLocalDiffeomorphL_injective (A := A') (B := A) (hf := hq) (hfs := hqs))
-    (torusZeroOnePullbackL_injective hΛ A A' p 0) hE hF
+    (torusZeroOneCoverL_injective hΛ A A' p 0) hE hF
     (SobolevSection.compLocalDiffeomorphL_almostComplexStructure hq hqs)
-    (torusZeroOnePullbackL_almostComplexStructure (hΛ := hΛ)) hAP hBP
-  exact key.trans (congrArg Module.Ray.detLineSign
-    (torusCanonicalDetLineOrientation_def A hν hμ hp hp_top).symm)
-
-/-- **Exchanging the eigenspaces by an anti-invariant frame.** On a cover with deck translation
-by `a`, let `e` be a smooth nowhere vanishing function changing sign under the translation, and
-let `ν''`, `μ''` be the coefficients of `∂bar + ν' + μ' conj` in the frame changed by `e`. The
-restriction of the realization of `∂bar + ν' + μ' conj` to the anti-invariant sections and forms
-has the determinant sign of the restriction of the realization of `∂bar + ν'' + μ'' conj` to the
-invariant ones: multiplication by `e` exchanges the eigenspaces and conjugates the operators. -/
-private theorem detLineSign_restrictEigenspace_neg_one_eq_of_frame {a : ℂ ⧸ Λ'}
-    {ν'' μ'' e : ℂ ⧸ Λ' → ℂ} (hν''s : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν'')
-    (hμ''s : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ'') (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e)
-    (he₀ : ∀ x, e x ≠ 0) (hea : ∀ x, e (a + x) = -e x)
-    (hν''e : ∀ x, ν'' x = ν' x + (ofComplexManifold ℂ (ℂ ⧸ Λ')).dbarFunction e x (1 : ℂ) / e x)
-    (hμ''e : ∀ x, μ'' x = μ' x * conj (e x) / e x) (hp : 1 < p) (hp_top : p ≠ ⊤)
-    {σE : SobolevSection A' volume p 1 →L[ℝ] SobolevSection A' volume p 1}
-    {σF : zeroOneSobolevSections A' volume p 0 →L[ℝ] zeroOneSobolevSections A' volume p 0}
-    (hσE_def : σE = SobolevSection.compDiffeomorphL A' A' (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a)
-      volume p 1) (hσF_def : σF = torusZeroOneTranslateL A' p 0 a)
-    (hσE : Function.Involutive σE) (hσF : Function.Involutive σF)
-    (hJE : ∀ x, σE (SobolevSection.almostComplexStructure A' volume p 1 x) =
-      SobolevSection.almostComplexStructure A' volume p 1 (σE x))
-    (hJF : ∀ y, σF (zeroOneSobolevSections.almostComplexStructure A' volume p 0 y) =
-      zeroOneSobolevSections.almostComplexStructure A' volume p 0 (σF y))
-    (hAσ : (torusCauchyRiemannSobolevL A' hν' (μ := fun _ ↦ 0) contMDiff_const p).comp σE =
-      σF.comp (torusCauchyRiemannSobolevL A' hν' (μ := fun _ ↦ 0) contMDiff_const p))
-    (hBσ : (torusCauchyRiemannSobolevL A' hν' hμ' p).comp σE =
-      σF.comp (torusCauchyRiemannSobolevL A' hν' hμ' p))
-    (hA'σ : (torusCauchyRiemannSobolevL A' hν''s (μ := fun _ ↦ 0) contMDiff_const p).comp σE =
-      σF.comp (torusCauchyRiemannSobolevL A' hν''s (μ := fun _ ↦ 0) contMDiff_const p))
-    (hB'σ : (torusCauchyRiemannSobolevL A' hν''s hμ''s p).comp σE =
-      σF.comp (torusCauchyRiemannSobolevL A' hν''s hμ''s p)) :
-    (((isComplexLinearMap_torusCauchyRiemannSobolevL A' hν' p).restrictEigenspace hJE hJF hAσ
-        (-1)).canonicalDetLineOrientation
-        ((isFredholm_torusCauchyRiemannSobolevL A' hν' contMDiff_const p hp
-          hp_top).restrictEigenspace_neg_one hσE hσF hAσ)
-        ((isCompactOperator_torusCauchyRiemannSobolevL_sub A' hν' p hμ'
-          hp_top).restrictEigenspace_sub hAσ hBσ (-1))).detLineSign =
-      (((isComplexLinearMap_torusCauchyRiemannSobolevL A' hν''s p).restrictEigenspace hJE hJF
-        hA'σ 1).canonicalDetLineOrientation
-        ((isFredholm_torusCauchyRiemannSobolevL A' hν''s contMDiff_const p hp
-          hp_top).restrictEigenspace_one hσE hσF hA'σ)
-        ((isCompactOperator_torusCauchyRiemannSobolevL_sub A' hν''s p hμ''s
-          hp_top).restrictEigenspace_sub hA'σ hB'σ 1)).detLineSign := by
-  have h0e (x : ℂ ⧸ Λ') : (0 : ℂ) = 0 * conj (e x) / e x := by
-    rw [zero_mul, zero_div]
-  have hg : σE.comp (torusFrameSobolevEquiv A' p he he₀ : SobolevSection A' volume p 1 →L[ℝ] _) =
-      -(torusFrameSobolevEquiv A' p he he₀ : SobolevSection A' volume p 1 →L[ℝ] _).comp σE := by
-    rw [hσE_def]
-    exact compDiffeomorphL_constVAdd_comp_torusFrameSobolevEquiv A' p he he₀ hea
-  have hg' : σF.comp (torusFrameZeroOneEquiv A' p he he₀ :
-      zeroOneSobolevSections A' volume p 0 →L[ℝ] _) =
-        -(torusFrameZeroOneEquiv A' p he he₀ :
-          zeroOneSobolevSections A' volume p 0 →L[ℝ] _).comp σF := by
-    rw [hσF_def]
-    exact torusZeroOneTranslateL_comp_torusFrameZeroOneEquiv A' p he he₀ hea
-  exact IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq
-    (A' := torusCauchyRiemannSobolevL A' hν''s (μ := fun _ ↦ 0) contMDiff_const p)
-    (B' := torusCauchyRiemannSobolevL A' hν''s hμ''s p)
-    hσE hσF hJE hJF (isComplexLinearMap_torusCauchyRiemannSobolevL A' hν' p)
-    (isFredholm_torusCauchyRiemannSobolevL A' hν' contMDiff_const p hp hp_top)
-    (isCompactOperator_torusCauchyRiemannSobolevL_sub A' hν' p hμ' hp_top) hAσ hBσ
-    (isComplexLinearMap_torusCauchyRiemannSobolevL A' hν''s p)
-    (isFredholm_torusCauchyRiemannSobolevL A' hν''s contMDiff_const p hp hp_top)
-    (isCompactOperator_torusCauchyRiemannSobolevL_sub A' hν''s p hμ''s hp_top) hA'σ hB'σ hg hg'
-    (torusFrameSobolevEquiv_almostComplexStructure he he₀ hp_top)
-    (torusFrameZeroOneEquiv_almostComplexStructure he he₀ hp_top)
-    (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A' hν' contMDiff_const hν''s
-      contMDiff_const he he₀ hν''e h0e hp_top)
-    (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A' hν' hμ' hν''s hμ''s he he₀ hν''e
-      hμ''e hp_top)
-
-include hν hμ in
-/-- **The anti-invariant part on a double cover.** On the double cover `ℂ ⧸ ker ι` of `ℂ ⧸ Λ`,
-with deck translation by the class of `ω₀`, `ι ω₀ = 1`, the restriction of the realization of the
-pulled-back operator to the sections and forms changing sign under the deck translation has the
-determinant sign of the operator of `ℂ ⧸ Λ` twisted by `ι`: multiplication by the phase frame of a
-lift of `ι`, which changes sign under the deck translation, exchanges the two eigenspaces and turns
-the operator into the pullback of the operator twisted by `ι`. -/
-private theorem detLineSign_restrictEigenspace_neg_one_eq [IsZLattice ℝ Λ.toIntSubmodule]
-    {ι : Λ →+ ZMod 2} (hΛ' : Λ' = ι.ker.map Λ.subtype) {ω₀ : Λ} (hω₀ : ι ω₀ = 1)
-    (hν'_eq : ∀ z : ℂ, ν' z = ν z) (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤)
-    {σE : SobolevSection A' volume p 1 →L[ℝ] SobolevSection A' volume p 1}
-    {σF : zeroOneSobolevSections A' volume p 0 →L[ℝ] zeroOneSobolevSections A' volume p 0}
-    (hσE_def : σE = SobolevSection.compDiffeomorphL A' A'
-      (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ ((ω₀ : ℂ) : ℂ ⧸ Λ')) volume p 1)
-    (hσF_def : σF = torusZeroOneTranslateL A' p 0 ((ω₀ : ℂ) : ℂ ⧸ Λ'))
-    (hσE : Function.Involutive σE) (hσF : Function.Involutive σF)
-    (hJE : ∀ x, σE (SobolevSection.almostComplexStructure A' volume p 1 x) =
-      SobolevSection.almostComplexStructure A' volume p 1 (σE x))
-    (hJF : ∀ y, σF (zeroOneSobolevSections.almostComplexStructure A' volume p 0 y) =
-      zeroOneSobolevSections.almostComplexStructure A' volume p 0 (σF y))
-    (hAσ : (torusCauchyRiemannSobolevL A' hν' (μ := fun _ ↦ 0) contMDiff_const p).comp σE =
-      σF.comp (torusCauchyRiemannSobolevL A' hν' (μ := fun _ ↦ 0) contMDiff_const p))
-    (hBσ : (torusCauchyRiemannSobolevL A' hν' hμ' p).comp σE =
-      σF.comp (torusCauchyRiemannSobolevL A' hν' hμ' p)) :
-    (((isComplexLinearMap_torusCauchyRiemannSobolevL A' hν' p).restrictEigenspace hJE hJF hAσ
-        (-1)).canonicalDetLineOrientation
-        ((isFredholm_torusCauchyRiemannSobolevL A' hν' contMDiff_const p hp
-          hp_top).restrictEigenspace_neg_one hσE hσF hAσ)
-        ((isCompactOperator_torusCauchyRiemannSobolevL_sub A' hν' p hμ'
-          hp_top).restrictEigenspace_sub hAσ hBσ (-1))).detLineSign =
-      torusTwistSign A hν hμ hp hp_top ι := by
-  have hΛ : Λ' ≤ Λ := hΛ' ▸ AddSubgroup.map_subtype_le _
-  -- The phase frame `e` of the lift of `ι` is a function on `ℂ ⧸ ker ι` changing sign under the
-  -- deck translation.
-  have hd := cexp_signCharacterLift_eq_one hΛ'
-  have hd₂ : ∀ g : Λ', cexp (2 * π * I * (-2 • signCharacterLift ι) g) = 1 := fun g ↦
-    cexp_neg_two_smul_signCharacterLift ι ⟨g, hΛ g.property⟩
-  have he := contMDiff_torusLinearPhase hd
-  have he₀ := torusLinearPhase_ne_zero hd
-  have hea := torusLinearPhase_add_eq_neg hd (cexp_signCharacterLift_eq_neg_one hω₀)
-  -- The coefficients of the operator in the frame `e` are those of the twist by `ι`, pulled back.
-  have hν''s : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦
-      ν' x + π * I * (signCharacterLift ι 1 + I * signCharacterLift ι I) :=
-    hν'.add contMDiff_const
-  have hμ''s : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦
-      μ' x * torusLinearPhase Λ' (-2 • signCharacterLift ι) hd₂ x :=
-    contDiff_mul.comp_contMDiff (hμ'.prodMk_space (contMDiff_torusLinearPhase hd₂))
-  have hν''e (x : ℂ ⧸ Λ') : ν' x + π * I * (signCharacterLift ι 1 + I * signCharacterLift ι I) =
-      ν' x + (ofComplexManifold ℂ (ℂ ⧸ Λ')).dbarFunction (torusLinearPhase Λ' _ hd) x (1 : ℂ) /
-        torusLinearPhase Λ' _ hd x := by
-    rw [dbarFunction_torusLinearPhase, mul_div_cancel_right₀ _ (he₀ x)]
-  have hμ''e (x : ℂ ⧸ Λ') : μ' x * torusLinearPhase Λ' (-2 • signCharacterLift ι) hd₂ x =
-      μ' x * conj (torusLinearPhase Λ' _ hd x) / torusLinearPhase Λ' _ hd x := by
-    obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-    rw [torusLinearPhase_mk, torusLinearPhase_mk, mul_div_assoc, conj_linearPhase_div]
-  -- The operators in the frame `e` commute with the deck translation.
-  have hν'a := add_apply_eq_of_eq hν'_eq ω₀
-  have hA'σ : (torusCauchyRiemannSobolevL A' hν''s (μ := fun _ ↦ 0) contMDiff_const p).comp σE =
-      σF.comp (torusCauchyRiemannSobolevL A' hν''s (μ := fun _ ↦ 0) contMDiff_const p) := by
-    rw [hσE_def, hσF_def]
-    exact torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_frame hν' contMDiff_const hν''s
-      contMDiff_const he he₀ hν'a (fun _ ↦ rfl) hea hν''e (fun _ ↦ by rw [zero_mul, zero_div])
-      hp_top
-  have hB'σ : (torusCauchyRiemannSobolevL A' hν''s hμ''s p).comp σE =
-      σF.comp (torusCauchyRiemannSobolevL A' hν''s hμ''s p) := by
-    rw [hσE_def, hσF_def]
-    exact torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_frame hν' hμ' hν''s hμ''s he he₀
-      hν'a (add_apply_eq_of_eq hμ'_eq ω₀) hea hν''e hμ''e hp_top
-  -- The sign on the anti-invariant part is the sign on the invariant part in the frame `e`, which
-  -- is the sign of the operator of `ℂ ⧸ Λ` twisted by `ι`.
-  refine Eq.trans ?_ (torusTwistSign_def A hν hμ hp hp_top ι).symm
-  exact (detLineSign_restrictEigenspace_neg_one_eq_of_frame A' hν' hμ' hν''s hμ''s he he₀ hea
-    hν''e hμ''e hp hp_top hσE_def hσF_def hσE hσF hJE hJF hAσ hBσ hA'σ hB'σ).trans
-    (detLineSign_restrictEigenspace_one_eq A A' _ _ hν''s hμ''s hΛ
-      (add_apply_eq_of_eq (f := id) (AddSubgroup.quotientMapOfLE_apply_mk hΛ) ω₀)
-      (fun _ _ h ↦ eq_or_eq_add_of_quotientMapOfLE_eq hΛ' hΛ hω₀ h) (fun z ↦ by simp only [hν'_eq])
-      (fun z ↦ by rw [hμ'_eq, torusLinearPhase_mk, torusLinearPhase_mk]) hp hp_top hσE_def
-      hσF_def hσE hσF hJE hJF hA'σ hB'σ)
+    (torusZeroOneCoverL_almostComplexStructure (h := hΛ))
+    (torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL hΛ hν contMDiff_const hν'
+      contMDiff_const hqν (fun _ ↦ rfl) hp_top)
+    (torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL hΛ hν hμ hν' hμ' hqν hqμ hp_top)
 
 include hν hμ in
 /-- **The determinant sign of the double cover of a torus.** Let `ι` be a nonzero sign character of
@@ -562,34 +404,50 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker
   obtain ⟨ω₀, hω₀⟩ : ∃ ω₀ : Λ, ι ω₀ = 1 := by
     obtain ⟨g, hg⟩ := DFunLike.ne_iff.1 hι
     exact ⟨g, ZMod.ne_zero_iff_eq_one.1 hg⟩
-  -- The deck translation by the class `a` of `ω₀` is an involution commuting with the operators.
+  -- The class `a` of `ω₀` is the deck translation of the double cover, an involution.
   have ha : ((ω₀ : ℂ) : ℂ ⧸ Λ') + ((ω₀ : ℂ) : ℂ ⧸ Λ') = 0 := by
     rw [← QuotientAddGroup.mk_add, QuotientAddGroup.eq_zero_iff]
     exact mem_of_apply_eq_zero hΛ' (g := ω₀ + ω₀) (by rw [map_add, hω₀]; decide)
-  have hν'a := add_apply_eq_of_eq hν'_eq ω₀
-  have hμ'a := add_apply_eq_of_eq hμ'_eq ω₀
-  have hσE := SobolevSection.compDiffeomorphL_constVAdd_involutive A' volume p 1 ha
-  have hσF := torusZeroOneTranslateL_involutive A' p 0 ha
-  have hAσ := torusCauchyRiemannSobolevL_comp_compDiffeomorphL (A := A') (μ := fun _ ↦ 0)
-    (a := ((ω₀ : ℂ) : ℂ ⧸ Λ')) hν' contMDiff_const hν'a (fun _ ↦ rfl) hp_top
-  have hBσ := torusCauchyRiemannSobolevL_comp_compDiffeomorphL (A := A')
-    (a := ((ω₀ : ℂ) : ℂ ⧸ Λ')) hν' hμ' hν'a hμ'a hp_top
-  have hJE := SobolevSection.compDiffeomorphL_almostComplexStructure (A := A') (B := A')
-    (φ := Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ ((ω₀ : ℂ) : ℂ ⧸ Λ')) (μ := volume) (p := p) (k := 1)
-  have hJF := torusZeroOneTranslateL_almostComplexStructure (A := A') (p := p) (k := 0)
-    ((ω₀ : ℂ) : ℂ ⧸ Λ')
-  rw [torusTwistSign_zero, torusCanonicalDetLineOrientation_def,
-    IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul hσE hσF hJE hJF
-      (isComplexLinearMap_torusCauchyRiemannSobolevL A' hν' p)
-      (isFredholm_torusCauchyRiemannSobolevL A' hν' contMDiff_const p hp hp_top)
-      (isCompactOperator_torusCauchyRiemannSobolevL_sub A' hν' p hμ' hp_top) hAσ hBσ]
-  exact congrArg₂ (· * ·)
-    (detLineSign_restrictEigenspace_one_eq A A' hν hμ hν' hμ' hΛ
-      (add_apply_eq_of_eq (f := id) (AddSubgroup.quotientMapOfLE_apply_mk hΛ) ω₀)
-      (fun _ _ h ↦ eq_or_eq_add_of_quotientMapOfLE_eq hΛ' hΛ hω₀ h) hν'_eq hμ'_eq hp hp_top rfl
-      rfl hσE hσF hJE hJF hAσ hBσ)
-    (detLineSign_restrictEigenspace_neg_one_eq A A' hν hμ hν' hμ' hΛ' hω₀ hν'_eq hμ'_eq hp
-      hp_top rfl rfl hσE hσF hJE hJF hAσ hBσ)
+  have hqa := add_apply_eq_of_eq (f := id) (AddSubgroup.quotientMapOfLE_apply_mk hΛ) ω₀
+  have hfib (x x' : ℂ ⧸ Λ') (h : AddSubgroup.quotientMapOfLE hΛ x =
+      AddSubgroup.quotientMapOfLE hΛ x') : x' = x ∨ x' = ((ω₀ : ℂ) : ℂ ⧸ Λ') + x :=
+    eq_or_eq_add_of_quotientMapOfLE_eq hΛ' hΛ hω₀ h
+  -- The phase frame `e` of the lift of `ι` is a function on `ℂ ⧸ ker ι` changing sign under the
+  -- deck translation.
+  have hd := cexp_signCharacterLift_eq_one hΛ'
+  have hd₂ : ∀ g : Λ', cexp (2 * π * I * (-2 • signCharacterLift ι) g) = 1 := fun g ↦
+    cexp_neg_two_smul_signCharacterLift ι ⟨g, hΛ g.property⟩
+  have he := contMDiff_torusLinearPhase hd
+  have he₀ := torusLinearPhase_ne_zero hd
+  have hea := torusLinearPhase_add_eq_neg hd (cexp_signCharacterLift_eq_neg_one hω₀)
+  -- The coefficients of the operator in the frame `e` are those of the twist by `ι`, pulled back.
+  have hν''s : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦
+      ν' x + π * I * (signCharacterLift ι 1 + I * signCharacterLift ι I) :=
+    hν'.add contMDiff_const
+  have hμ''s : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦
+      μ' x * torusLinearPhase Λ' (-2 • signCharacterLift ι) hd₂ x :=
+    contDiff_mul.comp_contMDiff (hμ'.prodMk_space (contMDiff_torusLinearPhase hd₂))
+  have hν''e (x : ℂ ⧸ Λ') : ν' x + π * I * (signCharacterLift ι 1 + I * signCharacterLift ι I) =
+      ν' x + (ofComplexManifold ℂ (ℂ ⧸ Λ')).dbarFunction (torusLinearPhase Λ' _ hd) x (1 : ℂ) /
+        torusLinearPhase Λ' _ hd x := by
+    rw [dbarFunction_torusLinearPhase, mul_div_cancel_right₀ _ (he₀ x)]
+  have hμ''e (x : ℂ ⧸ Λ') : μ' x * torusLinearPhase Λ' (-2 • signCharacterLift ι) hd₂ x =
+      μ' x * conj (torusLinearPhase Λ' _ hd x) / torusLinearPhase Λ' _ hd x := by
+    obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
+    rw [torusLinearPhase_mk, torusLinearPhase_mk, mul_div_assoc, conj_linearPhase_div]
+  -- The sign on the double cover is the product of the signs of the deck-invariant parts of the
+  -- operator and of the operator in the frame `e`, which are the untwisted and the `ι`-twisted
+  -- signs of `ℂ ⧸ Λ`.
+  refine (detLineSign_torusCanonicalDetLineOrientation_eq_mul A' hν' hμ' hν''s hμ''s he he₀ ha
+    (add_apply_eq_of_eq hν'_eq ω₀) (add_apply_eq_of_eq hμ'_eq ω₀) hea hν''e hμ''e hp
+    hp_top).trans ?_
+  rw [torusTwistSign_zero]
+  refine congrArg₂ (· * ·) (torusDeckDetLineSign_eq_of_quotientMapOfLE A A' hν hμ hν' hμ' hΛ ha _ _
+    hqa hfib hν'_eq hμ'_eq hp hp_top) ?_
+  refine Eq.trans ?_ (torusTwistSign_def A hν hμ hp hp_top ι).symm
+  exact torusDeckDetLineSign_eq_of_quotientMapOfLE A A' _ _ hν''s hμ''s hΛ ha _ _ hqa hfib
+    (fun z ↦ by simp only [hν'_eq])
+    (fun z ↦ by rw [hμ'_eq, torusLinearPhase_mk, torusLinearPhase_mk]) hp hp_top
 
 include hν hμ in
 /-- **The twisted determinant signs of the double cover of a torus.** Let `ι` be a nonzero sign

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.Normed.Module.Basic

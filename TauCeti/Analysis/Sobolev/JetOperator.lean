@@ -61,10 +61,12 @@ and `‖C‖` (`TauCeti.norm_le_norm_firstOrderJetCoeff_left`,
 (`TauCeti.norm_firstOrderJetCoeff_sub_le`; for `A = A'`,
 `TauCeti.norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le`; conversely `‖A - A'‖` is at most
 the change of the field, `TauCeti.norm_sub_le_norm_firstOrderJetCoeff_sub`), and which depends
-continuously on `A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). Composed with bounded
-coefficients, continuous on a set carrying almost all of the measure, along an almost everywhere
-strongly measurable map, the field `(J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞` for
-essentially bounded `b` (`TauCeti.memLp_top_firstOrderJetCoeff_flip_add`).
+continuously on `A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). For an essentially
+bounded `C(z)`, the field of `∂s + A ∂t + C(z)` is in `L^∞`
+(`TauCeti.memLp_top_firstOrderJetCoeff`). Composed with bounded coefficients, continuous on a set
+carrying almost all of the measure, along an almost everywhere strongly measurable map, the field
+`(J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞` for essentially bounded `b`
+(`TauCeti.memLp_top_firstOrderJetCoeff_flip_add`).
 
 The Sobolev spaces on the cylinder (with the strip measure) and on conformally weighted domains
 of the plane (with Lebesgue measure restricted to the domain) both realize first-order operators
@@ -550,6 +552,24 @@ theorem continuousAt_firstOrderJetCoeff {X : Type*} [TopologicalSpace X] {A C : 
     {x : X} (hA : ContinuousAt A x) (hC : ContinuousAt C x) :
     ContinuousAt (fun x ↦ firstOrderJetCoeff (A x) (C x)) x :=
   (continuousAt_const.add (hA.clm_comp continuousAt_const)).add (hC.clm_comp continuousAt_const)
+
+/-- For essentially bounded coefficients `A` and `C`, the coefficient field of `∂s + A ∂t + C` on
+jets is essentially bounded. -/
+theorem memLp_top_firstOrderJetCoeff {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {A C : α → V →L[ℝ] V} (hA : MemLp A ∞ μ) (hC : MemLp C ∞ μ) :
+    MemLp (fun z ↦ firstOrderJetCoeff (A z) (C z)) ∞ μ := by
+  have hc : Continuous fun p : (V →L[ℝ] V) × (V →L[ℝ] V) ↦ firstOrderJetCoeff p.1 p.2 :=
+    continuous_iff_continuousAt.2 fun _ ↦
+      continuousAt_firstOrderJetCoeff continuousAt_fst continuousAt_snd
+  have hm := hc.comp_aestronglyMeasurable
+    (hA.aestronglyMeasurable.prodMk hC.aestronglyMeasurable)
+  -- Reduce the projections of `(A z, C z)` before matching the goal: unifying them through the
+  -- composite unfolds `firstOrderJetCoeff` and is very slow.
+  dsimp only at hm
+  have hB : MemLp (fun z ↦ 1 + ‖A z‖ + ‖C z‖) ∞ μ :=
+    ((memLp_top_const (1 : ℝ)).add hA.norm).add hC.norm
+  exact hB.of_le hm (.of_forall fun z ↦
+    (norm_firstOrderJetCoeff_le (A z) (C z)).trans (Real.le_norm_self _))
 
 /-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `U` carry
 almost all of `μ`, let `J` be bounded, and `J'`, `G'` bounded, all three continuous in `(z, y)` on

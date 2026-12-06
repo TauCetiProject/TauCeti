@@ -99,9 +99,12 @@ weights are unchanged because of the identities `TauCeti.torusWeightSeries_castS
 the signs `s'` of `C` before the flip (`TauCeti.torusWeightSeries_eq_mul_expand_coverTwistSign`).
 This identity of power series is consistent with the torus born in twice the class carrying the
 label of this double cover. That it does carry it needs the cover signs to be the determinant
-signs of the cover: for the restricted characters this is
-`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`, while the
-sign `+` of the other characters is not proved here. Since changing `s ι` reverses the untwisted
+signs of the twisted normal operators of the new torus, which is not proved here. For the model
+operator on the double cover with coefficients pulled back from `C`, the signs of the restricted
+characters are the cover signs
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`); identifying
+the new torus's operators with that model operator, and the sign `+` of the other characters,
+remain open. Since changing `s ι` reverses the untwisted
 sign of the double cover (`TauCeti.coverTwistSign_ker_update`), the signs `s'` are those of the
 double cover of `C` after the flip with the untwisted sign reversed.
 The resulting invariance of the weighted count is

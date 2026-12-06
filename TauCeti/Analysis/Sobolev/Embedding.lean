@@ -225,8 +225,8 @@ theorem W1p.isClosed_setOf_eLpNorm_value_le (q : ENNReal) {Φ : W1p mu Omega p �
       eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega) ≤ Φ u} := by
   refine IsSeqClosed.isClosed fun v u hv hvu => ?_
   have hvalue : Tendsto (fun k => W1p.value (v k)) atTop (𝓝 (W1p.value u)) := by
-    simpa only [W1p.valueL_apply, Function.comp_def] using
-      ((map_continuous (W1p.valueL (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
+    simpa only [Function.comp_def] using
+      ((map_continuous (W1p.value (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
   obtain ⟨ns, hns, hae⟩ :=
     (tendstoInMeasure_of_tendsto_Lp hvalue).exists_seq_tendsto_ae
   calc eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega)
@@ -263,11 +263,11 @@ theorem W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction {q : ENNRe
   have hΦ : Continuous fun u : W1p mu Omega p =>
       (C : ℝ≥0∞) * ‖W1p.value u‖ₑ ^ a * ‖W1p.gradient u‖ₑ ^ b := by
     have hv : Continuous fun u : W1p mu Omega p => ‖W1p.value u‖ₑ ^ a := by
-      simpa only [W1p.valueL_apply, Function.comp_def] using ENNReal.continuous_rpow_const.comp
-        (W1p.valueL (mu := mu) (Omega := Omega) (p := p)).continuous.eNorm
+      simpa only [Function.comp_def] using ENNReal.continuous_rpow_const.comp
+        (W1p.value (mu := mu) (Omega := Omega) (p := p)).continuous.eNorm
     have hg : Continuous fun u : W1p mu Omega p => ‖W1p.gradient u‖ₑ ^ b := by
-      simpa only [W1p.gradientL_apply, Function.comp_def] using ENNReal.continuous_rpow_const.comp
-        (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).continuous.eNorm
+      simpa only [Function.comp_def] using ENNReal.continuous_rpow_const.comp
+        (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).continuous.eNorm
     exact ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp hv).ennreal_mul hg
       (fun _ => .inr (ENNReal.rpow_ne_top_of_nonneg hb eNorm_ne_top))
       (fun _ => .inr (ENNReal.mul_ne_top ENNReal.coe_ne_top
@@ -589,14 +589,14 @@ private def W1p0.toLpₗ {r : ℝ≥0∞}
     refine MemLp.toLp_congr _ _ ?_
     have hvalue : W1p.value ((u : W1p mu Omega p) + (v : W1p mu Omega p)) =
         W1p.value (u : W1p mu Omega p) + W1p.value (v : W1p mu Omega p) := by
-      simp only [← W1p.valueL_apply, map_add]
+      simp only [map_add]
     simp only [Submodule.coe_add, hvalue]
     exact Lp.coeFn_add _ _
   map_smul' c u := by
     rw [← MemLp.toLp_const_smul]
     refine MemLp.toLp_congr _ _ ?_
     have hvalue : W1p.value (c • (u : W1p mu Omega p)) = c • W1p.value (u : W1p mu Omega p) := by
-      simp only [← W1p.valueL_apply, map_smul]
+      simp only [map_smul]
     simp only [RingHom.id_apply, Submodule.coe_smul, hvalue]
     exact Lp.coeFn_smul _ _
 

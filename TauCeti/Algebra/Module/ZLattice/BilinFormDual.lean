@@ -23,7 +23,9 @@ This file records the facts about it that follow from Mathlib's dual-basis descr
 * `L^⊥` is the `ℤ`-span of the basis dual, for `B`, to a basis of `L`
   (`LinearMap.BilinForm.dualSubmodule_eq_span_dualBasis_ofZLatticeBasis`), hence a full lattice
   (`LinearMap.BilinForm.discreteTopology_dualSubmodule`,
-  `LinearMap.BilinForm.isZLattice_dualSubmodule`);
+  `LinearMap.BilinForm.isZLattice_dualSubmodule`). Discreteness only needs `L` to span `V` over
+  `ℝ`: the dual of any such subgroup lies in the dual of the `ℤ`-span of a real basis taken from
+  `L` (`LinearMap.BilinForm.discreteTopology_dualSubmodule_of_span_eq_top`);
 * **double duality**: `L` is the dual of `L^⊥` for the flipped form
   (`LinearMap.BilinForm.dualSubmodule_flip_dualSubmodule_of_isZLattice`);
 * if `B` is integral on `L`, that is `L ≤ L^⊥`, then `L` has finite index in `L^⊥`
@@ -42,9 +44,28 @@ namespace LinearMap.BilinForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   (B : LinearMap.BilinForm ℝ V) (hB : B.Nondegenerate) (L : Submodule ℤ V)
-  [DiscreteTopology L] [IsZLattice ℝ L]
 
 include hB
+
+/-- The dual `L^⊥` of a subgroup `L` spanning `V` over `ℝ`, for a nondegenerate form `B`, is
+discrete: it lies in the dual of the `ℤ`-span of a real basis of `V` taken from `L`, which is the
+`ℤ`-span of the basis dual to it for `B`. -/
+theorem discreteTopology_dualSubmodule_of_span_eq_top
+    (hL : Submodule.span ℝ (L : Set V) = ⊤) : DiscreteTopology (B.dualSubmodule L) := by
+  classical
+  obtain ⟨s, hsL, hs, hli⟩ := exists_linearIndependent ℝ (L : Set V)
+  have : Finite s := hli.finite
+  let b : Basis s ℝ V := Basis.mk hli (by rw [Subtype.range_coe, hs, hL])
+  have hle : Submodule.span ℤ (Set.range b) ≤ L := by
+    rw [Submodule.span_le, Basis.coe_mk, Subtype.range_coe]
+    exact hsL
+  have hdual : B.dualSubmodule L ≤ Submodule.span ℤ (Set.range (B.dualBasis hB b)) := by
+    rw [← B.dualSubmodule_span_of_basis hB b]
+    exact fun _ hv w hw ↦ hv w (hle hw)
+  have : DiscreteTopology (Submodule.span ℤ (Set.range (B.dualBasis hB b))) := inferInstance
+  exact DiscreteTopology.of_subset this hdual
+
+variable [DiscreteTopology L] [IsZLattice ℝ L]
 
 /-- The dual of a full lattice `L` for a nondegenerate form `B` is the `ℤ`-span of the basis dual,
 for `B`, to a basis of `L`. -/
@@ -54,12 +75,10 @@ theorem dualSubmodule_eq_span_dualBasis_ofZLatticeBasis {ι : Type*} [Finite ι]
   have h := B.dualSubmodule_span_of_basis (R := ℤ) hB (b.ofZLatticeBasis ℝ L)
   rwa [Basis.ofZLatticeBasis_span] at h
 
-/-- The dual `L^⊥` of a full lattice `L` for a nondegenerate form `B` is discrete, as the `ℤ`-span
-of a real basis. -/
-theorem discreteTopology_dualSubmodule : DiscreteTopology (B.dualSubmodule L) := by
-  classical
-  rw [B.dualSubmodule_eq_span_dualBasis_ofZLatticeBasis hB L (Free.chooseBasis ℤ L)]
-  infer_instance
+/-- The dual `L^⊥` of a full lattice `L` for a nondegenerate form `B` is discrete, since `L` spans
+`V` over `ℝ`. -/
+theorem discreteTopology_dualSubmodule : DiscreteTopology (B.dualSubmodule L) :=
+  B.discreteTopology_dualSubmodule_of_span_eq_top hB L IsZLattice.span_top
 
 /-- The dual `L^⊥` of a full lattice `L` for a nondegenerate form `B` is a full lattice; it is
 discrete by `LinearMap.BilinForm.discreteTopology_dualSubmodule`. -/

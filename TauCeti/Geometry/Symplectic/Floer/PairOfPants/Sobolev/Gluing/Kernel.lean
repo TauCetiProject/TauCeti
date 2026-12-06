@@ -58,7 +58,9 @@ This is the analogue, for a cylinder glued into an end of the pair of pants, of 
 of the kernel comparison for two cylinder operators glued along a long neck
 (`TauCeti.StripSobolev.gluingKerMap`). The reverse inequality, which would make the gluing map an
 isomorphism and the index additive, needs the cutting of the kernel of the glued operator into
-pieces on the pair of pants and on the cylinder; it is not treated here.
+pieces on the pair of pants and on the cylinder; it is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Cut`
+(`TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`).
 
 ## Main definitions
 

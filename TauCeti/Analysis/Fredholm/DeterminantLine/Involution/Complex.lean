@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fredholm.DeterminantLine.AlmostComplex
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Involution.Basic
 public import TauCeti.LinearAlgebra.Determinant.Complex.Prod
 public import TauCeti.LinearAlgebra.Complex.Finrank
+import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 
 /-!
 # Canonical orientations of operators commuting with involutions
@@ -55,6 +56,9 @@ orientations split in the same way.
   (`ContinuousLinearEquiv.restrictEigenspaceNeg`) and conjugate `A'₊` to `A₋` and `B'₊` to `B₋`. By
   naturality of canonical orientations, the determinant sign of `B₋` is that of `B'₊`
   (`IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq`).
+  So the determinant sign of `B` is the product of the determinant signs of the invariant parts
+  `B₊` and `B'₊` (`TauCeti.IsComplexLinearMap.restrictEigenspaceOneDetLineSign`,
+  `IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul_of_anticomm`).
 * **Identifying the invariant part.** Injective maps `P` and `Q` from other spaces onto the
   `1`-eigenspaces, commuting with the almost complex structures and conjugating `A₀` to `A` and
   `B₀` to `B`, are isomorphisms onto the eigenspaces by the open mapping theorem and identify
@@ -76,6 +80,11 @@ on the cover with the product of the two twisted determinant signs on `C`, and m
 the phase frame of the covering sign character, which changes sign under the deck transformation,
 exchanges the two eigenspaces.
 
+## Main definitions
+
+* `TauCeti.IsComplexLinearMap.restrictEigenspaceOneDetLineSign`: the determinant sign of the
+  canonical orientation of the restriction of an operator to the `1`-eigenspaces.
+
 ## Main results
 
 * `TauCeti.IsComplexLinearMap.isComplexPositiveDetLine_detLineEigenspaceEquiv_symm_tmul`: complex
@@ -88,6 +97,8 @@ exchanges the two eigenspaces.
   isomorphisms commuting with the complex structures and anticommuting with the involutions
   identify the sign on the `-1`-eigenspaces of one operator with the sign on the `1`-eigenspaces of
   the conjugate operator.
+* `IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul_of_anticomm`: the determinant
+  sign is the product of the signs of the invariant parts of the operator and of its conjugate.
 * `IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_one_eq`: injective
   maps onto the `1`-eigenspaces identify the sign on them with the sign of the conjugate operator.
 
@@ -381,24 +392,60 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigen
     (restrictEigenspace_comp_restrictEigenspaceNeg hB'σ hBσ hg hg' hBg 1)
   rw [← key, Module.Ray.detLineSign_map_detLineCongr]
 
-/-- An injective operator `P` with range `S` is an isomorphism onto `S`. -/
-private def equivOfRangeEq {E₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀]
-    [CompleteSpace E₀] {S : Submodule ℝ E} [CompleteSpace S] {P : E₀ →L[ℝ] E}
-    (hP : Function.Injective P) (hS : LinearMap.range (P : E₀ →ₗ[ℝ] E) = S) : E₀ ≃L[ℝ] S :=
-  .ofBijective (P.codRestrict S fun x ↦ hS.le (LinearMap.mem_range_self _ x))
-    (LinearMap.ker_eq_bot.2 fun _ _ h ↦ hP (congrArg Subtype.val h))
-    (LinearMap.range_eq_top.2 fun y ↦ by
-      obtain ⟨x, hx⟩ := hS.ge y.property
-      exact ⟨x, Subtype.ext hx⟩)
+/-- The **determinant sign of the invariant part** of an operator commuting with involutions. Let
+`A` be a Fredholm operator intertwining the almost complex structures `J` and `J'`, and `B` an
+operator with `B - A` compact, both intertwining the involutions `σE` and `σF`, which commute with
+`J` and `J'`. This is the determinant sign (`Module.Ray.detLineSign`) of the canonical orientation
+of the restriction `B₊` of `B` to the `1`-eigenspaces, built from the restriction `A₊` of `A`. -/
+def IsComplexLinearMap.restrictEigenspaceOneDetLineSign {A B : E →L[ℝ] F}
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hAσ : A.comp σE = σF.comp A)
+    (hBσ : B.comp σE = σF.comp B) : SignType :=
+  ((hA.restrictEigenspace hJE hJF hAσ 1).canonicalDetLineOrientation
+    (hAF.restrictEigenspace_one hσE hσF hAσ) (hK.restrictEigenspace_sub hAσ hBσ 1)).detLineSign
 
-omit [CompleteSpace E] in
-private theorem coe_equivOfRangeEq_apply {E₀ : Type*} [NormedAddCommGroup E₀]
-    [NormedSpace ℝ E₀] [CompleteSpace E₀] {S : Submodule ℝ E} [CompleteSpace S]
-    {P : E₀ →L[ℝ] E} (hP : Function.Injective P) (hS : LinearMap.range (P : E₀ →ₗ[ℝ] E) = S)
-    (x : E₀) : (equivOfRangeEq hP hS x : E) = P x := by
-  rw [equivOfRangeEq, ContinuousLinearEquiv.coeFn_ofBijective,
-    ContinuousLinearMap.coe_codRestrict_apply]
+theorem IsComplexLinearMap.restrictEigenspaceOneDetLineSign_def {A B : E →L[ℝ] F}
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hAσ : A.comp σE = σF.comp A)
+    (hBσ : B.comp σE = σF.comp B) :
+    hA.restrictEigenspaceOneDetLineSign hσE hσF hJE hJF hAF hK hAσ hBσ =
+      ((hA.restrictEigenspace hJE hJF hAσ 1).canonicalDetLineOrientation
+        (hAF.restrictEigenspace_one hσE hσF hAσ)
+        (hK.restrictEigenspace_sub hAσ hBσ 1)).detLineSign :=
+  (rfl)
 
+/-- **Determinant signs on a double cover.** Let `A` and `A'` be Fredholm operators intertwining
+the almost complex structures `J` and `J'`, and `B`, `B'` operators with `B - A` and `B' - A'`
+compact, all four intertwining the involutions `σE` and `σF`, which commute with `J` and `J'`. Let
+`g` and `g'` be isomorphisms commuting with `J` and `J'` and anticommuting with the involutions,
+which conjugate `A'` to `A` and `B'` to `B`. Then the determinant sign of the canonical orientation
+of `B` is the product of the determinant signs of the invariant parts `B₊` and `B'₊`
+(`TauCeti.IsComplexLinearMap.restrictEigenspaceOneDetLineSign`).
+
+This combines the splitting of the sign along the eigenspaces
+(`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul`) with the
+identification of the `-1`-eigenspace factor of `B` with the `1`-eigenspace factor of `B'`
+(`IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq`). On a
+double cover with deck involution `σ`, and `g`, `g'` multiplication by a frame that changes sign
+under `σ`, the invariant parts are operators on the base. -/
+theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul_of_anticomm
+    {A B A' B' : E →L[ℝ] F} (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hAσ : A.comp σE = σF.comp A)
+    (hBσ : B.comp σE = σF.comp B) (hA' : IsComplexLinearMap J J' (A' : E →ₗ[ℝ] F))
+    (hA'F : A'.IsFredholm) (hK' : IsCompactOperator ⇑(B' - A')) (hA'σ : A'.comp σE = σF.comp A')
+    (hB'σ : B'.comp σE = σF.comp B') {g : E ≃L[ℝ] E} {g' : F ≃L[ℝ] F}
+    (hg : σE.comp (g : E →L[ℝ] E) = -(g : E →L[ℝ] E).comp σE)
+    (hg' : σF.comp (g' : F →L[ℝ] F) = -(g' : F →L[ℝ] F).comp σF)
+    (hgJ : ∀ x, g (J x) = J (g x)) (hg'J : ∀ y, g' (J' y) = J' (g' y))
+    (hAg : A.comp (g : E →L[ℝ] E) = (g' : F →L[ℝ] F).comp A')
+    (hBg : B.comp (g : E →L[ℝ] E) = (g' : F →L[ℝ] F).comp B') :
+    (hA.canonicalDetLineOrientation hAF hK).detLineSign =
+      hA.restrictEigenspaceOneDetLineSign hσE hσF hJE hJF hAF hK hAσ hBσ *
+        hA'.restrictEigenspaceOneDetLineSign hσE hσF hJE hJF hA'F hK' hA'σ hB'σ := by
+  rw [hA.restrictEigenspaceOneDetLineSign_def, hA'.restrictEigenspaceOneDetLineSign_def,
+    hA.detLineSign_canonicalDetLineOrientation_eq_mul hσE hσF hJE hJF hAF hK hAσ hBσ,
+    hA.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq hσE hσF hJE hJF hAF
+      hK hAσ hBσ hA' hA'F hK' hA'σ hB'σ hg hg' hgJ hg'J hAg hBg]
 /-- **The sign on the `1`-eigenspaces as the sign of a conjugate operator.** Let `A` be a Fredholm
 operator intertwining the almost complex structures `J` and `J'`, and `B` an operator with `B - A`
 compact, both intertwining the involutions `σE` and `σF`, which commute with `J` and `J'`. Let
@@ -428,11 +475,21 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigen
         (hAF.restrictEigenspace_one hσE hσF hAσ)
         (hK.restrictEigenspace_sub hAσ hBσ 1)).detLineSign =
       (hA₀.canonicalDetLineOrientation hA₀F hK₀).detLineSign := by
-  -- `P` and `Q` are isomorphisms onto the `1`-eigenspaces.
-  let e₁ := equivOfRangeEq hP hPr
-  let e₂ := equivOfRangeEq hQ hQr
-  have he₁ (x : E₀) : (e₁ x : E) = P x := coe_equivOfRangeEq_apply hP hPr x
-  have he₂ (y : F₀) : (e₂ y : F) = Q y := coe_equivOfRangeEq_apply hQ hQr y
+  -- `P` and `Q` are isomorphisms onto their ranges, the `1`-eigenspaces, which are closed.
+  have hPc : IsClosed (Set.range P) := by
+    change IsClosed (LinearMap.range (P : E₀ →ₗ[ℝ] E) : Set E)
+    rw [hPr]
+    exact (completeSpace_coe_iff_isComplete.1 inferInstance).isClosed
+  have hQc : IsClosed (Set.range Q) := by
+    change IsClosed (LinearMap.range (Q : F₀ →ₗ[ℝ] F) : Set F)
+    rw [hQr]
+    exact (completeSpace_coe_iff_isComplete.1 inferInstance).isClosed
+  let e₁ := (P.equivRange hP hPc).trans (ContinuousLinearEquiv.ofEq _ _ hPr)
+  let e₂ := (Q.equivRange hQ hQc).trans (ContinuousLinearEquiv.ofEq _ _ hQr)
+  -- `equivRange` is the corestriction of `P` to its range and `ofEq` the identity on elements,
+  -- both by definition.
+  have he₁ (x : E₀) : (e₁ x : E) = P x := rfl
+  have he₂ (y : F₀) : (e₂ y : F) = Q y := rfl
   have key := IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation hA₀ hA₀F hK₀
     (hA.restrictEigenspace hJE hJF hAσ 1) (hAF.restrictEigenspace_one hσE hσF hAσ)
     (hK.restrictEigenspace_sub hAσ hBσ 1) e₁ e₂

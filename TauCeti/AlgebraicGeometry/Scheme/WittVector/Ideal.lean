@@ -38,6 +38,9 @@ sequences of sheaves of abelian groups.
   and `WₙI`, with their inclusions `wittIdealSheafι` and `truncatedWittIdealSheafι` and their
   universal properties `isLimitWittIdealSheafKernelFork` and
   `isLimitTruncatedWittIdealSheafKernelFork`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.wittIdealSheafInclusion`: for `I ≤ J`, the
+  monomorphism `WI ⟶ WJ` of Witt ideal sheaves over `WO_X`, compatible with identities and
+  composition.
 
 ## Main results
 
@@ -45,6 +48,9 @@ sequences of sheaves of abelian groups.
   `AlgebraicGeometry.Scheme.IdealSheafData.mem_range_truncatedWittIdealSheafι_app_iff`: over every
   open `U`, the sections of `WI` (resp. `WₙI`) form the Witt ideal of the kernel of
   `Γ(X, U) → Γ(V(I), ι⁻¹ U)`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.comp_wittVectorSheafRestrict_eq_zero_iff`: a map into
+  `WO_X` vanishes on `V(I)` exactly when its sections over every open are sections of `WI`, the
+  sectionwise way to lift a map through `WI`.
 * `IdealSheafData.mem_range_wittIdealSheafι_app_iff_forall_coeff_mem`,
   `IdealSheafData.mem_range_truncatedWittIdealSheafι_app_iff_forall_coeff_mem`: over an affine
   open `U`, a Witt vector is a section of `WI` (resp. `WₙI`) exactly when all of its Witt
@@ -211,6 +217,18 @@ theorem mem_range_wittIdealSheafι_app_iff_forall_coeff_mem (U : X.affineOpens)
       ∀ n, x.coeff n ∈ I.ideal U := by
   rw [mem_range_wittIdealSheafι_app_iff, ker_subschemeι_app, WittVector.mem_ideal_iff]
 
+/-- A map into `WO_X` vanishes after restriction to `V(I)` exactly when, over every open, its
+sections are sections of the Witt ideal sheaf `WI`. -/
+theorem comp_wittVectorSheafRestrict_eq_zero_iff {F : TopCat.Sheaf AddCommGrpCat.{u} X}
+    (f : F ⟶ X.wittVectorAddCommGrpSheaf p) :
+    f ≫ I.wittVectorSheafRestrict p = 0 ↔
+      ∀ U : X.Opens, (f.hom.app (op U)).hom.range ≤ ((I.wittIdealSheafι p).hom.app (op U)).hom.range
+    := by
+  simp_rw [TopCat.Sheaf.range_app_eq_ker_app (I.shortExact_wittIdealSheaf p).exact]
+  refine ⟨fun h U _ ⟨x, hx⟩ ↦ hx ▸ congr(($h).hom.app (op U) x), fun h ↦ ?_⟩
+  ext ⟨U⟩ x
+  exact h U ⟨x, rfl⟩
+
 /-- Over every open `U`, a Witt vector of length `n` over `U` is a section of `WₙI` exactly when
 all of its Witt coordinates lie in the kernel of `Γ(X, U) → Γ(V(I), ι⁻¹ U)`. -/
 @[simp]
@@ -233,6 +251,45 @@ theorem mem_range_truncatedWittIdealSheafι_app_iff_forall_coeff_mem (n : ℕ) (
       ∀ i, x.coeff i ∈ I.ideal U := by
   rw [mem_range_truncatedWittIdealSheafι_app_iff, ker_subschemeι_app,
     TruncatedWittVector.mem_ideal_iff]
+
+/-! ### Inclusions of Witt ideal sheaves -/
+
+/-- The inclusion `WI ⟶ WJ` of Witt ideal sheaves for ideal sheaves `I ≤ J`: both are subsheaves
+of `WO_X`, and a Witt vector with coordinates vanishing on `V(I)` vanishes on `V(J) ⊆ V(I)`. -/
+noncomputable def wittIdealSheafInclusion {I J : X.IdealSheafData} (h : I ≤ J) :
+    I.wittIdealSheaf p ⟶ J.wittIdealSheaf p :=
+  (KernelFork.IsLimit.lift' (J.isLimitWittIdealSheafKernelFork p) (I.wittIdealSheafι p) <|
+    (J.comp_wittVectorSheafRestrict_eq_zero_iff p _).2 fun U y hy ↦
+      (J.mem_range_wittIdealSheafι_app_iff p U y).2 <| WittVector.ideal_mono
+        (by
+          -- `V(J) ⟶ X` factors through `V(I) ⟶ X`, so on sections over `U` it is
+          -- `I.subschemeι.app U` followed by `(inclusion h).app _` (`Scheme.Hom.comp_app`, which
+          -- holds by `rfl`), and it kills every section that `I.subschemeι.app U` kills
+          rw [← inclusion_subschemeι h]
+          exact fun a ha ↦ (congrArg ((inclusion h).app _).hom ha).trans (map_zero _))
+        ((I.mem_range_wittIdealSheafι_app_iff p U y).1 hy)).val
+
+@[reassoc (attr := simp)]
+theorem wittIdealSheafInclusion_wittIdealSheafι {I J : X.IdealSheafData} (h : I ≤ J) :
+    wittIdealSheafInclusion p h ≫ J.wittIdealSheafι p = I.wittIdealSheafι p :=
+  (KernelFork.IsLimit.lift' _ _ _).property
+
+instance {I J : X.IdealSheafData} (h : I ≤ J) : Mono (wittIdealSheafInclusion p h) :=
+  mono_of_mono_fac (wittIdealSheafInclusion_wittIdealSheafι p h)
+
+/-- The inclusion `WI ⟶ WI` is the identity. -/
+@[simp]
+theorem wittIdealSheafInclusion_refl : wittIdealSheafInclusion p (le_refl I) = 𝟙 _ := by
+  rw [← cancel_mono (I.wittIdealSheafι p), wittIdealSheafInclusion_wittIdealSheafι,
+    Category.id_comp]
+
+/-- The inclusions `WI ⟶ WJ ⟶ WK` compose to the inclusion `WI ⟶ WK`. -/
+@[reassoc (attr := simp)]
+theorem wittIdealSheafInclusion_comp {I J K : X.IdealSheafData} (h₁ : I ≤ J) (h₂ : J ≤ K) :
+    wittIdealSheafInclusion p h₁ ≫ wittIdealSheafInclusion p h₂ =
+      wittIdealSheafInclusion p (h₁.trans h₂) := by
+  rw [← cancel_mono (K.wittIdealSheafι p), Category.assoc]
+  simp only [wittIdealSheafInclusion_wittIdealSheafι]
 
 /-! ### The zero and the unit ideal sheaf -/
 
