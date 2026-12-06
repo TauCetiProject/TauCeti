@@ -245,7 +245,7 @@ theorem wordPMap_cons_apply_mem (S : I → E →ₗ.[R] E) (i : I) (w : List I)
   obtain ⟨y, hy, hyD⟩ := mem_wordDomain_cons.mp x.property.1
   have hv : applyWord S w x =
       some ((wordPMap S w).domRestrict (wordDomain S (i :: w)) x) := by
-    rw [domRestrict_apply (f := wordPMap S w) (S := wordDomain S (i :: w))
+    rw [domRestrict_apply (f := wordPMap S w)
       (x := x) (y := ⟨(x : E), x.property.2⟩) rfl]
     exact applyWord_eq_some_wordPMap S w ⟨x, x.property.2⟩
   rw [Option.some.inj (hv.symm.trans hy)]
@@ -269,7 +269,7 @@ theorem wordPMap_cons (S : I → E →ₗ.[R] E) (i : I) (w : List I) :
   apply applyWord_cons_eq_some_iff.mpr
   refine ⟨(wordPMap S w).domRestrict (wordDomain S (i :: w)) ⟨x, hy⟩,
     ?_, wordPMap_cons_apply_mem S i w ⟨x, hy⟩, rfl⟩
-  rw [domRestrict_apply (f := wordPMap S w) (S := wordDomain S (i :: w))
+  rw [domRestrict_apply (f := wordPMap S w)
     (x := ⟨x, hy⟩) (y := ⟨x, hy.2⟩) rfl]
   exact applyWord_eq_some_wordPMap S w ⟨x, hy.2⟩
 
