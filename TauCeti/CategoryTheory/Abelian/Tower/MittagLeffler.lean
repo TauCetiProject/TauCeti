@@ -94,10 +94,8 @@ abelian category with countable products, a short exact sequence of towers
 `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` with `F₁` Mittag–Leffler gives a short exact sequence
 `0 ⟶ lim F₁ ⟶ lim F₂ ⟶ lim F₃ ⟶ 0`. -/
 theorem towerLim_shortExact_of_isMittagLefflerTower (h : S.X₁.IsMittagLefflerTower) :
-    S.towerLim.ShortExact where
-  exact := hS.towerLim_exact
-  mono_f := hS.mono_towerLimMap
-  epi_g := hS.epi_towerLimMap_of_isZero_towerLimOne h.isZero_towerLimOne
+    S.towerLim.ShortExact :=
+  hS.towerLim_shortExact_of_isZero_towerLimOne h.isZero_towerLimOne
 
 end ShortComplex.ShortExact
 
