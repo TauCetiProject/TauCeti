@@ -14,12 +14,12 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 /-!
 # Operations on convexity charts
 
-A convexity chart `U` of a map `f : X → E` (`TauCeti.IsConvexChart`) is an open set on whose
-image `f` is open onto a convex set, with preconnected fibres. These are the local data of the
-local-to-global principle for convexity. This file records how convexity charts behave under the
-operations that move them between spaces, as in the proof of Kirwan's convexity theorem, where
-charts of the torus moment map of a symplectic cross-section become charts of the moment map of
-the whole group.
+A convexity chart of a map `f : X → E` (`TauCeti.IsConvexChart`) is an open set `U` on which `f`
+is open onto its image, the image `f '' U` being convex, with preconnected fibres. These are the
+local data of the local-to-global principle for convexity. This file records how convexity charts
+behave under the operations that move them between spaces, as in the proof of Kirwan's convexity
+theorem, where charts of the torus moment map of a symplectic cross-section become charts of the
+moment map of the whole group.
 
 * **Congruence and shrinking.** A convexity chart of `f` is one of every map agreeing with `f` on
   it (`TauCeti.IsConvexChart.congr`), and when `f` is continuous on it, its trace `U ∩ f ⁻¹' O` on

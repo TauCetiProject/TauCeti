@@ -57,6 +57,8 @@ the action of `T` are those of `G`; these results need the Weyl chamber and are 
 
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
+* `apply_coe_smul_crossSection`: the action of `T` on the cross-section preserves `μ`.
+* `continuousSMul_crossSection`: `T` acts continuously on the cross-section.
 * `contMDiffSMul_crossSection`: `T` acts smoothly on the cross-section.
 * `hamiltonianTorusData_crossSection`: the cross-section carries Hamiltonian torus data.
 
@@ -126,6 +128,24 @@ theorem coe_smul_crossSection (g : T)
     letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
     ((g • y : {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}) : M) = (g : G) • (y : M) :=
   (rfl)
+
+/-- The torus action on the cross-section preserves the values of `μ`. -/
+theorem apply_coe_smul_crossSection (g : T)
+    (y : {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}) :
+    letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
+    μ ((g • y : {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}) : M) = μ y := by
+  rw [coe_smul_crossSection, hμ]
+  exact Representation.mem_stabilizer.mp
+    (le_stabilizer_coadjointRepresentation_of_mem_dualAnnihilator ht hD hB hsep hα
+      y.property.2 g.property)
+
+/-- If `G` acts continuously on `M`, then the torus acts continuously on the cross-section. -/
+theorem continuousSMul_crossSection [TopologicalSpace M] [ContinuousSMul G M] :
+    letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
+    ContinuousSMul T {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} :=
+  letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
+  ⟨continuous_induced_rng.mpr <| (continuous_subtypeVal.comp continuous_fst).smul
+    (continuous_subtypeVal.comp continuous_snd)⟩
 
 end Action
 
