@@ -187,9 +187,8 @@ theorem weightedStrongIntegralL1_of_not_completeSpace (μ : Measure X)
 /-- Any operator-family bound controls the norm of each weighted strong integral. -/
 theorem norm_weightedStrongIntegralL1_le (μ : Measure X)
     (hint : ∀ (f : X →₁[μ] 𝕜) (v : E), Integrable (fun x => f x • K x v) μ)
-    (hbdd : ∃ C : ℝ, ∀ᵐ x ∂μ, ‖K x‖ ≤ C)
     {C : ℝ} (hC : ∀ᵐ x ∂μ, ‖K x‖ ≤ C) (f : X →₁[μ] 𝕜) :
-    ‖weightedStrongIntegralL1 K μ hint hbdd f‖ ≤ C * ‖f‖ := by
+    ‖weightedStrongIntegralL1 K μ hint ⟨C, hC⟩ f‖ ≤ C * ‖f‖ := by
   by_cases hμ : μ = 0
   · subst μ
     have hf : f = 0 := by

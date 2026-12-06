@@ -176,7 +176,7 @@ theorem _root_.ContRepresentation.norm_integratedOperatorL1_le {C : ℝ} (hC : �
     (f : G →₁[μ] 𝕜) :
     ‖π.integratedOperatorL1 hcont hbdd μ f‖ ≤ C * ‖f‖ := by
   rw [ContRepresentation.integratedOperatorL1]
-  exact TauCeti.norm_weightedStrongIntegralL1_le _ _ _ _
+  exact TauCeti.norm_weightedStrongIntegralL1_le _ _ _
     (.of_forall fun g => hC (.ofAdd g)) f
 
 end Normed
