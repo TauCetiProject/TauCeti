@@ -11,7 +11,6 @@ public import TauCeti.GroupTheory.Perm.Poincare
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Basic
 public import TauCeti.RepresentationTheory.Symmetric.Relabel
 public import TauCeti.Combinatorics.Young.Partitions
-public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 public import TauCeti.Combinatorics.Young.StandardTableau.Order
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.RepresentationTheory.Symmetric.TableauSubgroupConjugacy

@@ -25,7 +25,9 @@ smaller list of the same length makes long prefixes smaller in the shortlex orde
 Increasing the next letter after a prefix gives a strict upper bound for the original list
 and every smaller list (`List.lt_take_append_singleton_of_le`). A comparison with a shorter
 list survives truncation beyond that list's length and subsequent extension
-(`List.take_append_lt_of_lt_of_length_le`).
+(`List.take_append_lt_of_lt_of_length_le`). A list of positive natural numbers lying above
+`B ++ [b]` with the same sum lies above `B ++ [b + 1]` once an entry `1` is appended to it
+(`List.append_lt_append_one`).
 
 For a linear order `α`, the lexicographic order on `List α` has least element `[]`
 (`List.instOrderBot`), and it is dense as soon as `α` has no least element
@@ -102,6 +104,42 @@ theorem lt_append_of_ne_nil {α : Type*} [LT α] (l : List α) {m : List α} (hm
 theorem dropLast_lt {α : Type*} [LT α] {l : List α} (hl : l ≠ []) : l.dropLast < l := by
   conv_rhs => rw [← dropLast_append_getLast hl]
   exact lt_append_of_ne_nil _ (by simp)
+
+/-- Let `N` be a list of positive natural numbers with sum `B.sum + b` that is lexicographically
+larger than `B ++ [b]` (with an entry `0` dropped). Then appending an entry `1` to `N` gives a list
+lexicographically larger than `B ++ [b + 1]`. -/
+theorem append_lt_append_one {B N : List ℕ} {b : ℕ} (hN : ∀ x ∈ N, 0 < x)
+    (hsum : N.sum = B.sum + b) (hlt : B ++ (if b = 0 then [] else [b]) < N) :
+    B ++ [b + 1] < N ++ [1] := by
+  induction B generalizing N with
+  | nil =>
+    exfalso
+    rcases N with _ | ⟨y, N₀⟩
+    · split_ifs at hlt <;> simp at hlt
+    · have hy := hN y List.mem_cons_self
+      have hN₀ : 0 < N₀.sum ∨ N₀ = [] := by
+        rcases N₀ with _ | ⟨z, N₁⟩
+        · exact Or.inr rfl
+        · exact Or.inl (lt_of_lt_of_le (hN z (by simp)) (by simp))
+      simp only [List.sum_cons, List.sum_nil, zero_add] at hsum
+      split_ifs at hlt with hb
+      · omega
+      · rw [List.nil_append, List.cons_lt_cons_iff] at hlt
+        rcases hlt with hlt | ⟨rfl, hlt⟩
+        · omega
+        · rcases hN₀ with hN₀ | rfl
+          · omega
+          · simp at hlt
+  | cons x B ih =>
+    rcases N with _ | ⟨y, N₀⟩
+    · simp at hlt
+    · rw [List.cons_append, List.cons_lt_cons_iff] at hlt
+      rw [List.cons_append, List.cons_append, List.cons_lt_cons_iff]
+      rcases hlt with hlt | ⟨rfl, hlt⟩
+      · exact Or.inl hlt
+      · refine Or.inr ⟨rfl, ih (fun z hz ↦ hN z (List.mem_cons_of_mem _ hz)) ?_ hlt⟩
+        simp only [List.sum_cons] at hsum
+        omega
 
 section LinearOrder
 
