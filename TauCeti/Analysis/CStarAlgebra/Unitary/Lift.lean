@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Exponential
 import TauCeti.Analysis.CStarAlgebra.Unitary.Connected
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Lifting unitaries of the identity component along surjections
@@ -143,17 +144,15 @@ theorem Unitary.exists_mem_unitary_matrix_map_eq_fromBlocks {n : Type*} [Fintype
     [DecidableEq n] (φ : F) (hφ : Function.Surjective φ) {u : Matrix n n B}
     (hu : u ∈ unitary (Matrix n n B)) :
     ∃ W ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) A), W.map φ = fromBlocks u 0 0 (star u) := by
+  have hSa : IsSelfAdjoint (fromBlocks 0 u (star u) 0) :=
+    (isHermitian_zero.fromBlocks (star_eq_conjTranspose u).symm isHermitian_zero).isSelfAdjoint
   have hS : fromBlocks 0 u (star u) 0 ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) B) := by
-    rw [Unitary.mem_iff, star_eq_conjTranspose, fromBlocks_conjTranspose]
-    simp [fromBlocks_multiply, ← star_eq_conjTranspose, Unitary.star_mul_self_of_mem hu,
-      Unitary.mul_star_self_of_mem hu, fromBlocks_one]
-  have hSa : IsSelfAdjoint (fromBlocks 0 u (star u) 0) := by
-    rw [IsSelfAdjoint, star_eq_conjTranspose, fromBlocks_conjTranspose]
-    simp [← star_eq_conjTranspose]
+    rw [Unitary.mem_iff, hSa.star_eq]
+    simp [fromBlocks_multiply, Unitary.star_mul_self_of_mem hu, Unitary.mul_star_self_of_mem hu,
+      fromBlocks_one]
   obtain ⟨V, hV, hVS⟩ := hSa.exists_mem_unitary_matrix_map_eq φ hφ hS
   have hT : fromBlocks 0 1 1 0 ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) A) := by
-    rw [Unitary.mem_iff, star_eq_conjTranspose, fromBlocks_conjTranspose]
-    simp [fromBlocks_multiply, fromBlocks_one]
+    simp [Unitary.mem_iff, star_fromBlocks, fromBlocks_multiply, fromBlocks_one]
   refine ⟨V * fromBlocks 0 1 1 0, mul_mem hV hT, ?_⟩
   rw [Matrix.map_mul, hVS]
   simp [fromBlocks_map, fromBlocks_multiply, Matrix.map_one]

@@ -101,10 +101,8 @@ private theorem map_mul_fromBlocks_mul_star {u : Matrix n n (Unitization ℂ Q)}
     {W : Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ A)}
     (hWu : W.map (Unitization.starMap π) = fromBlocks u 0 0 (star u)) :
     (W * fromBlocks 1 0 0 0 * star W).map (Unitization.starMap π) = fromBlocks 1 0 0 0 := by
-  have hu' : u * uᴴ = 1 := Unitary.mul_star_self_of_mem hu
   rw [Matrix.map_mul, Matrix.map_mul, star_map, hWu]
-  simp [star_eq_conjTranspose, fromBlocks_conjTranspose, fromBlocks_map, Matrix.map_one,
-    fromBlocks_multiply, hu']
+  simp [star_fromBlocks, fromBlocks_map, fromBlocks_multiply, Unitary.mul_star_self_of_mem hu]
 
 /-- **The projection of the index.** If `W` is a unitary over `A⁺` lifting `diag(u, u⋆)`, then
 `W diag(1, 0) W⋆` is the image of a projection over `J⁺`, since it lifts the scalar projection
@@ -126,11 +124,11 @@ theorem exists_isStarProjection_map_eq (hι : Function.Injective ι) (h : Functi
     (IsStarProjection.one _).fromBlocks_zero₁₂_zero₂₁ (.zero _)
   refine (hp.isMurrayVonNeumannEquivalent_mul_mul_star hW).isStarProjection_right
     |>.exists_isStarProjection_matrix_map_eq (Unitization.starMap_injective hι)
-      fun i j ↦ Unitization.mem_range_starMap_iff.2 ((h _).1 ?_)
-  -- The entries of `W diag(1, 0) W⋆` are scalars modulo `ker π = range ι`.
-  have hij := congrArg (fun x : Unitization ℂ Q ↦ x.snd)
-    (congr_fun₂ (map_mul_fromBlocks_mul_star hu hWu) i j)
-  rcases i with i | i <;> rcases j with j | j <;> simpa [Matrix.one_apply, apply_ite] using hij
+      (mem_range_starMap_of_map_starMap_eq_map_algebraMap (fun _ ↦ (h _).1)
+        (N := fromBlocks 1 0 0 0) ?_)
+  -- `W diag(1, 0) W⋆` lifts the scalar matrix `diag(1, 0)`.
+  rw [map_mul_fromBlocks_mul_star hu hWu]
+  simp [fromBlocks_map]
 
 omit [DecidableEq n] in
 /-- A projection over `A⁺` that vanishes modulo `J` is the image of a projection over `J⁺`; for
@@ -140,10 +138,10 @@ theorem exists_isStarProjection_map_eq_of_map_eq_zero (hι : Function.Injective 
     (h : Function.Exact ι π) {p : Matrix n n (Unitization ℂ A)} (hp : IsStarProjection p)
     (hpπ : p.map (Unitization.starMap π) = 0) :
     ∃ f : Matrix n n (Unitization ℂ J), IsStarProjection f ∧
-      f.map (Unitization.starMap ι) = p := by
-  refine hp.exists_isStarProjection_matrix_map_eq (Unitization.starMap_injective hι)
-    fun i j ↦ Unitization.mem_range_starMap_iff.2 ((h _).1 ?_)
-  simpa using congrArg (fun x : Unitization ℂ Q ↦ x.snd) (congr_fun₂ hpπ i j)
+      f.map (Unitization.starMap ι) = p :=
+  hp.exists_isStarProjection_matrix_map_eq (Unitization.starMap_injective hι)
+    (mem_range_starMap_of_map_starMap_eq_map_algebraMap (fun _ ↦ (h _).1) (N := 0)
+      (by rw [hpπ, Matrix.map_zero _ (map_zero _)]))
 
 variable [StarModule ℂ J] in
 /-- Two unitary lifts of `diag(u, u⋆)` give Murray–von Neumann equivalent projections over `J⁺`:
@@ -160,24 +158,21 @@ private theorem isMurrayVonNeumannEquivalent_of_lift (hι : Function.Injective �
   have hX : (W' * star W).map (Unitization.starMap π) = 1 := by
     rw [Matrix.map_mul, hW'u, ← hWu, ← Matrix.map_mul, Unitary.mul_star_self_of_mem hW,
       Matrix.map_one _ (map_zero _) (map_one _)]
-  have hXι (i j : n ⊕ n) : (W' * star W) i j ∈ Set.range (Unitization.starMap ι) := by
-    refine Unitization.mem_range_starMap_iff.2 ((h _).1 ?_)
-    have hij := congrArg (fun x : Unitization ℂ Q ↦ x.snd) (congr_fun₂ hX i j)
-    rcases i with i | i <;> rcases j with j | j <;> simpa [Matrix.one_apply, apply_ite] using hij
-  choose z hz using hXι
+  choose z hz using mem_range_starMap_of_map_starMap_eq_map_algebraMap (fun _ ↦ (h _).1)
+    (N := 1) (by rw [hX, Matrix.map_one _ (map_zero _) (map_one _)])
   have hinj := Matrix.map_injective (m := n ⊕ n) (n := n ⊕ n) (Unitization.starMap_injective hι)
   -- `e` is a projection, as `ι⁺` is injective and `W diag(1, 0) W⋆` is one.
   obtain ⟨e₀, he₀, he₀W⟩ := exists_isStarProjection_map_eq hι h hW hWu
   have he : IsStarProjection e := hinj (heW.trans he₀W.symm) ▸ he₀
   have hZ : (Matrix.of z).map (Unitization.starMap ι) = W' * star W := Matrix.ext hz
+  -- `Z` is unitary, as `ι⁺` is injective and `W' W⋆` is unitary.
+  have hWW : W' * star W ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ A)) :=
+    mul_mem hW' (Unitary.star_mem hW)
   have hZu : Matrix.of z ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ J)) := by
     rw [Unitary.mem_iff]
     constructor <;> apply hinj <;> dsimp only <;>
       rw [Matrix.map_mul, star_map, hZ, Matrix.map_one _ (map_zero _) (map_one _)]
-    · rw [star_mul, star_star, mul_assoc, ← mul_assoc (star W'), Unitary.star_mul_self_of_mem hW',
-        one_mul, Unitary.mul_star_self_of_mem hW]
-    · rw [star_mul, star_star, mul_assoc, ← mul_assoc (star W), Unitary.star_mul_self_of_mem hW,
-        one_mul, Unitary.mul_star_self_of_mem hW']
+    exacts [Unitary.star_mul_self_of_mem hWW, Unitary.mul_star_self_of_mem hWW]
   have he' : e' = Matrix.of z * e * star (Matrix.of z) := by
     apply hinj
     dsimp only
@@ -199,12 +194,14 @@ private theorem sub_mem_unitizationKZero {u : Matrix n n (Unitization ℂ Q)}
     GrothendieckAddGroup.of (ProjectionMonoid.mk e he) -
       GrothendieckAddGroup.of (ProjectionMonoid.mk (1 : Matrix n n (Unitization ℂ J)) (.one _)) ∈
         UnitizationKZero ℂ J := by
+  -- The augmentation of `J⁺` factors through `ι⁺` and `π⁺`.
   have hfst : e.map (Unitization.fstStarAlgHom ℂ J) = fromBlocks 1 0 0 0 := by
-    ext i j
-    have hij := congrArg (fun x : Unitization ℂ Q ↦ x.fst)
-      (congr_fun₂ (map_mul_fromBlocks_mul_star hu hWu) i j)
-    simp only [← heW, Matrix.map_apply, Unitization.fst_starMap] at hij
-    rcases i with i | i <;> rcases j with j | j <;> simpa [Matrix.one_apply, apply_ite] using hij
+    have hfst' : ⇑(Unitization.fstStarAlgHom ℂ J) = ⇑(Unitization.fstStarAlgHom ℂ Q) ∘
+        ⇑(Unitization.starMap π) ∘ ⇑(Unitization.starMap ι) := by
+      ext x
+      simp
+    rw [hfst', ← Matrix.map_map, ← Matrix.map_map, heW, map_mul_fromBlocks_mul_star hu hWu]
+    simp [fromBlocks_map]
   rw [UnitizationKZero.mem_iff, map_sub, sub_eq_zero, UnitizationKZero.augmentation_def,
     ProjectionKZero.map_of_mk, ProjectionKZero.map_of_mk]
   congr 1
@@ -221,33 +218,18 @@ private theorem map_one_sub_star_mul_self {u : Matrix n n (Unitization ℂ Q)}
   rw [Matrix.map_sub _ (map_sub _), Matrix.map_mul, star_map, hvu,
     Matrix.map_one _ (map_zero _) (map_one _), Unitary.star_mul_self_of_mem hu, sub_self]
 
-/-- For a partial isometry `v` over `A⁺` lifting a unitary `u` over `Q⁺`, the unitary
-`[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` lifts `diag(u, u⋆)` and conjugates `diag(1, 0)` to
-`diag(vv⋆, 1 - v⋆v)`. -/
-private theorem exists_mem_unitary_map_eq_fromBlocks_of_isPartialIsometry
-    {u : Matrix n n (Unitization ℂ Q)} (hu : u ∈ unitary (Matrix n n (Unitization ℂ Q)))
-    {v : Matrix n n (Unitization ℂ A)} (hv : IsPartialIsometry v)
+omit [StarModule ℂ A] in
+/-- For a lift `v` over `A⁺` of a unitary `u` over `Q⁺`, the dilation
+`[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` lifts `diag(u, u⋆)`: both defects vanish modulo `J`. -/
+private theorem map_fromBlocks_one_sub_eq {u : Matrix n n (Unitization ℂ Q)}
+    (hu : u ∈ unitary (Matrix n n (Unitization ℂ Q))) {v : Matrix n n (Unitization ℂ A)}
     (hvu : v.map (Unitization.starMap π) = u) :
-    ∃ W ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ A)),
-      W.map (Unitization.starMap π) = fromBlocks u 0 0 (star u) ∧
-        W * fromBlocks 1 0 0 0 * star W = fromBlocks (v * star v) 0 0 (1 - star v * v) := by
-  have h₁ : v * star v * v = v := hv.mul_star_mul_self
-  have h₂ : star v * v * star v = star v := by simpa using hv.star.mul_star_mul_self
-  have hWs : star (fromBlocks v (1 - v * star v) (1 - star v * v) (star v)) =
-      fromBlocks (star v) (1 - star v * v) (1 - v * star v) v := by
-    rw [star_eq_conjTranspose, fromBlocks_conjTranspose]
-    simp [← star_eq_conjTranspose]
-  refine ⟨fromBlocks v (1 - v * star v) (1 - star v * v) (star v), ?_, ?_, ?_⟩
-  · rw [Unitary.mem_iff, hWs, fromBlocks_multiply, fromBlocks_multiply, ← fromBlocks_one]
-    simp only [mul_sub, sub_mul, mul_one, one_mul, ← mul_assoc, h₁, h₂, fromBlocks_inj]
-    refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩ <;> abel
-  · have hu' := map_one_sub_star_mul_self (Unitary.star_mem hu) (v := star v)
-      (by rw [star_map, hvu])
-    rw [star_star] at hu'
-    rw [fromBlocks_map, hu', map_one_sub_star_mul_self hu hvu, star_map, hvu]
-  · rw [hWs, fromBlocks_multiply, fromBlocks_multiply]
-    simp only [mul_sub, sub_mul, mul_one, one_mul, ← mul_assoc, h₁, h₂, Matrix.mul_zero,
-      Matrix.zero_mul, add_zero, sub_self, sub_zero]
+    (fromBlocks v (1 - v * star v) (1 - star v * v) (star v)).map (Unitization.starMap π) =
+      fromBlocks u 0 0 (star u) := by
+  have hu' := map_one_sub_star_mul_self (Unitary.star_mem hu) (v := star v)
+    (by rw [star_map, hvu])
+  rw [star_star] at hu'
+  rw [fromBlocks_map, hu', map_one_sub_star_mul_self hu hvu, star_map, hvu]
 
 end Lift
 
@@ -326,7 +308,7 @@ theorem unitaryIndex_reindex (hι : Function.Injective ι) (hπ : Function.Surje
   have hWu' : (reindex τ τ W).map (Unitization.starMap π) =
       fromBlocks (reindex σ σ u) 0 0 (star (reindex σ σ u)) := by
     rw [reindex_apply, ← submatrix_map, hWu, hτ, fromBlocks_submatrix_sumMap]
-    simp [star_eq_conjTranspose, conjTranspose_submatrix, reindex_apply]
+    simp
   have hD : reindex τ τ (fromBlocks (1 : Matrix n n (Unitization ℂ A)) 0 0 0) =
       fromBlocks 1 0 0 0 := by
     rw [reindex_apply, hτ, fromBlocks_submatrix_sumMap]
@@ -334,7 +316,7 @@ theorem unitaryIndex_reindex (hι : Function.Injective ι) (hπ : Function.Surje
   have heW' : (reindex τ τ e).map (Unitization.starMap ι) =
       reindex τ τ W * fromBlocks 1 0 0 0 * star (reindex τ τ W) := by
     rw [← hD, reindex_apply, ← submatrix_map, heW]
-    simp only [reindex_apply, submatrix_mul_equiv, star_eq_conjTranspose, conjTranspose_submatrix]
+    simp only [reindex_apply, star_submatrix, submatrix_mul_equiv]
   have hu' : reindex σ σ u ∈ unitary (Matrix m m (Unitization ℂ Q)) :=
     submatrix_equiv_mem_unitary.2 hu
   apply Subtype.ext
@@ -364,8 +346,8 @@ theorem unitaryIndex_fromBlocks (hι : Function.Injective ι) (hπ : Function.Su
       fromBlocks (fromBlocks u 0 0 v) 0 0 (star (fromBlocks u 0 0 v)) := by
     rw [reindex_apply, ← submatrix_map, fromBlocks_map, hWu, hVv, Matrix.map_zero _ (map_zero _),
       Matrix.map_zero _ (map_zero _), ← reindex_apply, reindex_sumSumSumComm_fromBlocks,
-      star_eq_conjTranspose (fromBlocks u 0 0 v), fromBlocks_conjTranspose]
-    simp [star_eq_conjTranspose]
+      star_fromBlocks]
+    simp
   have hD : (fromBlocks (1 : Matrix (n ⊕ m) (n ⊕ m) (Unitization ℂ A)) 0 0 0) =
       reindex τ τ (fromBlocks (fromBlocks 1 0 0 0) 0 0 (fromBlocks 1 0 0 0)) := by
     rw [reindex_sumSumSumComm_fromBlocks, fromBlocks_one]
@@ -375,12 +357,11 @@ theorem unitaryIndex_fromBlocks (hι : Function.Injective ι) (hπ : Function.Su
       reindex τ τ (fromBlocks W 0 0 V) * fromBlocks 1 0 0 0 *
         star (reindex τ τ (fromBlocks W 0 0 V)) := by
     rw [hD]
-    simp only [reindex_apply, ← submatrix_map, star_eq_conjTranspose, conjTranspose_submatrix,
-      submatrix_mul_equiv]
-    rw [fromBlocks_map, heW, hfV, Matrix.map_zero _ (map_zero _), Matrix.map_zero _ (map_zero _)]
+    simp only [reindex_apply, ← submatrix_map, star_submatrix, submatrix_mul_equiv]
+    rw [star_fromBlocks, fromBlocks_map, heW, hfV, Matrix.map_zero _ (map_zero _),
+      Matrix.map_zero _ (map_zero _)]
     congr 1
-    rw [fromBlocks_conjTranspose]
-    simp [fromBlocks_multiply, star_eq_conjTranspose]
+    simp [fromBlocks_multiply]
   apply Subtype.ext
   rw [AddSubgroup.coe_add, coe_unitaryIndex_eq hι hπ h huv hX hXu
       (hef.isMurrayVonNeumannEquivalent_reindex τ).isStarProjection_right hefX,
@@ -406,11 +387,9 @@ theorem unitaryIndex_eq_zero_of_map_eq (hι : Function.Injective ι)
   have he : IsStarProjection
       (fromBlocks (1 : Matrix n n (Unitization ℂ J)) 0 0 (0 : Matrix n n (Unitization ℂ J))) :=
     (IsStarProjection.one _).fromBlocks_zero₁₂_zero₂₁ (.zero _)
-  have hv' : v * vᴴ = 1 := Unitary.mul_star_self_of_mem hv
   have heW : (fromBlocks (1 : Matrix n n (Unitization ℂ J)) 0 0 0).map (Unitization.starMap ι) =
       fromBlocks v 0 0 (star v) * fromBlocks 1 0 0 0 * star (fromBlocks v 0 0 (star v)) := by
-    rw [star_eq_conjTranspose (fromBlocks v 0 0 (star v)), fromBlocks_conjTranspose]
-    simp [fromBlocks_map, fromBlocks_multiply, Matrix.map_one, star_eq_conjTranspose, hv']
+    simp [star_fromBlocks, fromBlocks_map, fromBlocks_multiply, Unitary.mul_star_self_of_mem hv]
   apply Subtype.ext
   rw [coe_unitaryIndex_eq hι hπ h hu hW hWu he heW,
     ProjectionMonoid.mk_fromBlocks_zero (IsStarProjection.one _), sub_self, ZeroMemClass.coe_zero]
@@ -457,9 +436,7 @@ theorem unitaryIndex_eq_of_joined (hι : Function.Injective ι) (hπ : Function.
     simp [← mul_assoc, Unitary.mul_star_self_of_mem hu, Unitary.star_mul_self_of_mem hu]
   have hVD : fromBlocks V₁ 0 0 V₂ * fromBlocks 1 0 0 0 * star (fromBlocks V₁ 0 0 V₂) =
       (fromBlocks 1 0 0 0 : Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ A)) := by
-    have hV₁' : V₁ * V₁ᴴ = 1 := Unitary.mul_star_self_of_mem hV₁
-    rw [star_eq_conjTranspose (fromBlocks V₁ 0 0 V₂), fromBlocks_conjTranspose]
-    simp [fromBlocks_multiply, hV₁']
+    simp [star_fromBlocks, fromBlocks_multiply, Unitary.mul_star_self_of_mem hV₁]
   have heW' : e.map (Unitization.starMap ι) =
       W * fromBlocks V₁ 0 0 V₂ * fromBlocks 1 0 0 0 * star (W * fromBlocks V₁ 0 0 V₂) := by
     rw [heW, star_mul]
@@ -633,9 +610,9 @@ theorem indexMap_comp_map_eq_zero (hι : Function.Injective ι) (hπ : Function.
 defects `1 - v⋆v` and `1 - vv⋆` are the images of projections `f` and `f'` over `J⁺`, then the index
 of `u` is `[f] - [f']`, that is `[1 - v⋆v] - [1 - vv⋆]`. Such a `v` is a partial isometry, and for a
 partial isometry lift the defects vanish modulo `J`, so that `f` and `f'` exist
-(`TauCeti.UnitizationKOne.exists_isStarProjection_map_eq_of_map_eq_zero`). The unitary
-`[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` lifts `diag(u, u⋆)` and conjugates `diag(1, 0)` to
-`diag(vv⋆, 1 - v⋆v)`. -/
+(`TauCeti.UnitizationKOne.exists_isStarProjection_map_eq_of_map_eq_zero`). The unitary dilation
+`[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` of `v` (`TauCeti.IsPartialIsometry.fromBlocks_mem_unitary`) lifts
+`diag(u, u⋆)` and conjugates `diag(1, 0)` to `diag(vv⋆, 1 - v⋆v)`. -/
 theorem coe_unitaryIndex_eq_of_map_eq_one_sub (hι : Function.Injective ι)
     (hπ : Function.Surjective π) (h : Function.Exact ι π) {u : Matrix n n (Unitization ℂ Q)}
     (hu : u ∈ unitary (Matrix n n (Unitization ℂ Q))) {v : Matrix n n (Unitization ℂ A)}
@@ -648,18 +625,26 @@ theorem coe_unitaryIndex_eq_of_map_eq_one_sub (hι : Function.Injective ι)
         GrothendieckAddGroup.of (ProjectionMonoid.mk f' hf') := by
   -- `v⋆v = 1 - ι⁺(f)` is a projection, so `v` is a partial isometry.
   have hv : IsPartialIsometry v := by
+    -- Mathlib's proof that the star of `Mₙ(A⁺)` is proper needs a star order on `A⁺`: we use the
+    -- spectral order of the C⋆-algebra `A⁺`.
     let _ := CStarAlgebra.spectralOrder (Unitization ℂ A)
     let _ := CStarAlgebra.spectralOrderedRing (Unitization ℂ A)
     exact .of_star_mul_self_eq (hfv ▸ hf.matrix_map (Unitization.starMap ι)).one_sub
       (sub_sub_cancel _ _).symm
-  obtain ⟨W, hW, hWu, hP⟩ := exists_mem_unitary_map_eq_fromBlocks_of_isPartialIsometry hu hv hvu
+  -- The unitary dilation of `v` lifts `diag(u, u⋆)` and conjugates `diag(1, 0)` to
+  -- `diag(vv⋆, 1 - v⋆v)`.
+  obtain ⟨W, hW, hWu, hP⟩ : ∃ W ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ A)),
+      W.map (Unitization.starMap π) = fromBlocks u 0 0 (star u) ∧
+        W * fromBlocks 1 0 0 0 * star W = fromBlocks (v * star v) 0 0 (1 - star v * v) :=
+    ⟨_, hv.fromBlocks_mem_unitary, map_fromBlocks_one_sub_eq hu hvu,
+      hv.fromBlocks_mul_fromBlocks_mul_star⟩
   -- The final projection `vv⋆` lifts `uu⋆ = 1`, so it is the image of a projection `g` over `J⁺`.
   have hvv : (v * star v).map (Unitization.starMap π) = 1 := by
     rw [Matrix.map_mul, star_map, hvu, Unitary.mul_star_self_of_mem hu]
   obtain ⟨g, hg, hgv⟩ := hv.isStarProjection_mul_star_self.exists_isStarProjection_matrix_map_eq
-    (Unitization.starMap_injective hι) fun i j ↦ Unitization.mem_range_starMap_iff.2 ((h _).1 (by
-      simpa [Matrix.one_apply, apply_ite] using
-        congrArg (fun x : Unitization ℂ Q ↦ x.snd) (congr_fun₂ hvv i j)))
+    (Unitization.starMap_injective hι)
+    (mem_range_starMap_of_map_starMap_eq_map_algebraMap (fun _ ↦ (h _).1) (N := 1)
+      (by rw [hvv, Matrix.map_one _ (map_zero _) (map_one _)]))
   -- `g` and `f'` are orthogonal with sum `1`, so `[g] + [f'] = [1ₙ]`.
   have hinj := Matrix.map_injective (m := n) (n := n) (Unitization.starMap_injective hι)
   have hgf' : g * f' = 0 := hinj <| by
