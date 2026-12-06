@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import Mathlib.RingTheory.Noetherian.Defs
 
 import Mathlib.Algebra.Category.ModuleCat.Subobject
+import TauCeti.CategoryTheory.Subobject.Equivalence
 
 /-!
 # Noetherian modules as Noetherian objects of `ModuleCat`
@@ -33,12 +34,9 @@ variable {R : Type v} [Ring R]
 
 /-- A bundled `R`-module is a Noetherian object of `ModuleCat R` iff it is a Noetherian
 `R`-module. -/
+@[simp]
 theorem isNoetherianObject_iff (M : ModuleCat.{u} R) :
     IsNoetherianObject M ↔ IsNoetherian R M := by
-  refine (isNoetherianObject.is_iff M).trans (Iff.trans ?_ isNoetherian_iff.symm)
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have : WellFoundedGT (Subobject M) := h
-    exact (subobjectModule M).symm.strictMono.wellFoundedGT
-  · exact (subobjectModule M).strictMono.wellFoundedGT
+  rw [isNoetherianObject_iff_of_orderIso (subobjectModule M), isNoetherian_iff]
 
 end ModuleCat

@@ -25,6 +25,8 @@ transported along equivalences.
 
 ## Main results
 
+* `CategoryTheory.isNoetherianObject_iff_of_orderIso`: an object is Noetherian iff any partial
+  order isomorphic to its subobject lattice satisfies the ascending chain condition.
 * `CategoryTheory.Equivalence.subobjectOrderIso_mk`: it sends the subobject represented by a
   monomorphism `f` to the one represented by `e.functor.map f`.
 * `CategoryTheory.Equivalence.isNoetherianObject_functor_obj_iff`: an equivalence preserves and
@@ -33,9 +35,19 @@ transported along equivalences.
 
 public section
 
-namespace CategoryTheory.Equivalence
+namespace CategoryTheory
 
-universe v₁ v₂ u₁ u₂
+universe v₁ v₂ u₁ u₂ w
+
+/-- An object is Noetherian iff any partial order isomorphic to its subobject lattice satisfies the
+ascending chain condition. -/
+theorem isNoetherianObject_iff_of_orderIso {C : Type u₁} [Category.{v₁} C] {X : C}
+    {α : Type w} [PartialOrder α] (e : Subobject X ≃o α) :
+    IsNoetherianObject X ↔ WellFoundedGT α := by
+  rw [IsNoetherianObject, ObjectProperty.is_iff, isNoetherianObject]
+  exact ⟨fun _ ↦ e.symm.strictMono.wellFoundedGT, fun _ ↦ e.strictMono.wellFoundedGT⟩
+
+namespace Equivalence
 
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] (e : C ≌ D) (X : C)
 
@@ -62,11 +74,9 @@ theorem subobjectOrderIso_mk {Y : C} (f : Y ⟶ X) [Mono f] :
 their subobject lattices. -/
 theorem isNoetherianObject_functor_obj_iff :
     IsNoetherianObject (e.functor.obj X) ↔ IsNoetherianObject X := by
-  refine (isNoetherianObject.is_iff _).trans (Iff.trans ?_ (isNoetherianObject.is_iff X).symm)
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have : WellFoundedGT (Subobject (e.functor.obj X)) := h
-    exact (e.subobjectOrderIso X).strictMono.wellFoundedGT
-  · have : WellFoundedGT (Subobject X) := h
-    exact (e.subobjectOrderIso X).symm.strictMono.wellFoundedGT
+  rw [isNoetherianObject_iff_of_orderIso (e.subobjectOrderIso X).symm,
+    isNoetherianObject_iff_of_orderIso (OrderIso.refl (Subobject X))]
 
-end CategoryTheory.Equivalence
+end Equivalence
+
+end CategoryTheory
