@@ -48,8 +48,9 @@ regularity of the cones is needed. The coefficients are kept with their multipli
 * `TauCeti.Toric.Fan.invariantWeilDivisor`: the homomorphism `a ↦ ∑_ρ a_ρ D_ρ` from integer ray
   coefficients to Weil divisors, with `TauCeti.Toric.Fan.invariantWeilDivisor_apply_rayGenericPoint`
   and `TauCeti.Toric.Fan.invariantWeilDivisor_injective`.
-* `TauCeti.Toric.Fan.mem_range_invariantWeilDivisor_iff`: a Weil divisor is invariant exactly
-  when its coefficients vanish at the codimension-one points of the dense torus.
+* `TauCeti.Toric.Fan.mem_range_invariantWeilDivisor_iff`: a Weil divisor is an integer combination
+  of the `D_ρ` exactly when its coefficients vanish at the codimension-one points of the dense
+  torus.
 
 ## References
 
@@ -205,10 +206,12 @@ theorem exists_rayGenericPoint_eq_of_notMem_range_affineChartι_bot
         (affineChartRing R Φ.lattice ⊥))) := by
       rw [PrimeSpectrum.localization_away_comap_range _ (single m (1 : R))]
       exact hmy
-    -- On points, `Spec.map f` is `PrimeSpectrum.comap f` by definition (`Spec.map_apply`).
     have hy' : y ∈ Set.range (faceAffineChartMap R Φ.lattice hface) := by
+      rw [RingHom.algebraMap_toAlgebra] at hyr
+      obtain ⟨z, hz⟩ := hyr
       rw [faceAffineChartMap_def]
-      exact hyr
+      exact ⟨z, (Spec.map_apply
+        (CommRingCat.ofHom (faceAffineChartRingMap R Φ.lattice hface).toRingHom) z).trans hz⟩
     obtain ⟨z', rfl⟩ := hy'
     refine hx ⟨z', ?_⟩
     rw [← hy, ← Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨⊥, h₀⟩) hface,
