@@ -131,10 +131,10 @@ theorem integral_inner_gaugeFixedAdjoint_add_pairedBaseCoupling (hx : Continuous
     (hΗc.comp_prodMk_right w)
   have hL := Vortex.integral_inner_gaugeFixedAdjoint_eq_zero (μ := ν) hκ hΗw
     (.inr (hΗc.comp_prodMk_right w)) hLκ
-  have hint₁ := integrable_inner_fderiv_apply_of_contDiff_of_hasCompactSupport (ν := ν) hΞ hΞc
-    hκ.continuous w 1
-  have hintI := integrable_inner_fderiv_apply_of_contDiff_of_hasCompactSupport (ν := ν) hΞ hΞc
-    hJκ.continuous w I
+  have hκl := hκ.continuous.locallyIntegrable (μ := ν)
+  have hJκl := hJκ.continuous.locallyIntegrable (μ := ν)
+  have hint₁ := integrable_inner_fderiv_apply_of_contDiff_of_hasCompactSupport hΞ hΞc hκl w 1
+  have hintI := integrable_inner_fderiv_apply_of_contDiff_of_hasCompactSupport hΞ hΞc hJκl w I
   -- `pairedBaseCoupling D = D 1 + J (D i)` and `⟪κ, J u⟫ = -⟪J κ, u⟫`.
   have hpt (z : ℂ) : ⟪κ z, Vortex.gaugeFixedAdjoint x (fun z' ↦ Η (w, z')) z +
       pairedBaseCoupling (fderiv ℝ (fun w' ↦ Ξ (w', z)) w)⟫ =
@@ -146,8 +146,8 @@ theorem integral_inner_gaugeFixedAdjoint_add_pairedBaseCoupling (hx : Continuous
     ring
   simp_rw [hpt]
   rw [integral_add hintL (hint₁.sub' hintI), integral_sub hint₁ hintI, hL, zero_add,
-    fderiv_integral_inner_apply_of_contDiff_of_hasCompactSupport hΞ hΞc hκ.continuous,
-    fderiv_integral_inner_apply_of_contDiff_of_hasCompactSupport hΞ hΞc hJκ.continuous]
+    fderiv_integral_inner_apply_of_contDiff_of_hasCompactSupport hΞ hΞc hκl,
+    fderiv_integral_inner_apply_of_contDiff_of_hasCompactSupport hΞ hΞc hJκl]
 
 end KernelComponent
 

@@ -28,7 +28,10 @@ restricted line bundle on its integral curve
 distinct prime divisors meet nonnegatively
 (`TauCeti.AlgebraicGeometry.Chow.classIntersectionNumber_primeDivisorClass_nonneg_of_ne`), and the
 intersection with the class of a Weil divisor `Σ nᵢ Cᵢ` is `Σ nᵢ (Cᵢ · -)`
-(`TauCeti.AlgebraicGeometry.Chow.classIntersectionNumber_weilToLineBundleClassHom_left`).
+(`TauCeti.AlgebraicGeometry.Chow.classIntersectionNumber_weilToLineBundleClassHom_left`, and
+`TauCeti.AlgebraicGeometry.Chow.classIntersectionNumber_weilToLineBundleClassHom_right` on the
+other side). A class of finite order in the Picard group is numerically trivial
+(`TauCeti.AlgebraicGeometry.Chow.numericallyEquivalent_one_of_isOfFinOrder`).
 
 ## References
 
@@ -238,6 +241,18 @@ theorem classIntersectionNumber_inv_inv (hdim : topologicalKrullDim X ≤ 2)
     classIntersectionNumber k X a⁻¹ b⁻¹ = classIntersectionNumber k X a b := by
   rw [classIntersectionNumber_inv_left k hdim, classIntersectionNumber_inv_right k hdim, neg_neg]
 
+/-- **Torsion classes are numerically trivial.** On an integral projective scheme of dimension at
+most two with factorial local rings, a line-bundle class of finite order, such as the canonical
+class of an Enriques surface, has intersection number zero with every class. -/
+theorem numericallyEquivalent_one_of_isOfFinOrder (hdim : topologicalKrullDim X ≤ 2)
+    {a : LineBundleClass X} (ha : IsOfFinOrder a) : NumericallyEquivalent k X a 1 := by
+  obtain ⟨n, hn, hpow⟩ := ha.exists_pow_eq_one
+  refine numericallyEquivalent_one_right.2 fun b ↦ ?_
+  -- By bilinearity, `n (a · b) = aⁿ · b = 1 · b = 0`.
+  have h := classIntersectionNumber_zpow_left k hdim a b n
+  rw [zpow_natCast, hpow, classIntersectionNumber_one_left] at h
+  exact (mul_eq_zero.mp h.symm).resolve_left (by exact_mod_cast hn.ne')
+
 /-- **Distinct prime divisors meet nonnegatively.** On an integral projective scheme of dimension
 at most two with factorial local rings, the surface intersection of the classes of two distinct
 prime divisors is nonnegative: it is the length over `k` of their scheme-theoretic intersection. -/
@@ -267,5 +282,15 @@ theorem classIntersectionNumber_weilToLineBundleClassHom_left [IsNoetherian X]
   refine Finsupp.sum_congr fun η _ ↦ ?_
   rw [hf, Scheme.CartierDivisor.weilToLineBundleClassHom_single, toMul_zsmul, toMul_ofMul,
     ← LineBundleClass.primeDivisorClass_def, classIntersectionNumber_zpow_left k hdim]
+
+/-- **Intersection with a Weil divisor, on the right.** On an integral projective scheme of
+dimension at most two with factorial local rings, the surface intersection of a line-bundle class
+`a` with the class of a Weil divisor `D = Σ nᵢ Cᵢ` is `Σ nᵢ (a · Cᵢ)`. -/
+theorem classIntersectionNumber_weilToLineBundleClassHom_right [IsNoetherian X]
+    (hdim : topologicalKrullDim X ≤ 2) (a : LineBundleClass X) (D : SchemeWeilDivisor X) :
+    classIntersectionNumber k X a (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul =
+      D.sum fun η n ↦ n * classIntersectionNumber k X a (LineBundleClass.primeDivisorClass η) := by
+  rw [classIntersectionNumber_comm, classIntersectionNumber_weilToLineBundleClassHom_left k hdim]
+  exact Finsupp.sum_congr fun η _ ↦ by rw [classIntersectionNumber_comm]
 
 end TauCeti.AlgebraicGeometry.Chow

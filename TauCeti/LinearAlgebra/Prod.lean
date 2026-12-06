@@ -58,7 +58,8 @@ quadratic forms with the subgroup preserving both summands.
 * `LinearMap.coprod_comp_prodComm`: precomposing `f.coprod g` with the exchange of factors gives
   `g.coprod f`, the linear version of `ContinuousLinearMap.coprod_comp_prodComm`.
 * `LinearMap.surjective_coprod_iff`, `LinearMap.surjective_coprod_neg_iff`: `f.coprod g` and
-  `f.coprod (-g)` are surjective if and only if `range f ⊔ range g = ⊤`.
+  `f.coprod (-g)` are surjective if and only if `range f ⊔ range g = ⊤`;
+  `LinearMap.surjective_coprod_of_surjective_left`: `f.coprod g` is onto when `f` is.
 * `LinearMap.injective_prodMap`, `LinearMap.surjective_prodMap`: a product of injective, resp.
   surjective, linear maps is injective, resp. surjective, stated for the coercion of
   `f.prodMap g`.
@@ -70,6 +71,8 @@ quadratic forms with the subgroup preserving both summands.
   rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`,
   `f.prodMap g` and `g`.
 * `LinearMap.kerProdMapEquiv`: the kernel of `f.prodMap g` is `ker f × ker g`.
+* `LinearMap.kerProdMapEquivOfInjective`: for injective `f`, the kernel of `f.prodMap g` is the
+  kernel of `g`.
 * `LinearMap.finite_ker_prodMap`, `LinearMap.finrank_ker_prodMap`: the kernel of `f.prodMap g` is
   finite when those of `f` and `g` are, with the summed rank.
 * `LinearMap.surjective_coprod_of_comp_left`, `LinearMap.surjective_coprod_of_comp_right`:
@@ -372,6 +375,13 @@ theorem surjective_coprod_iff (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₃
     Function.Surjective (f.coprod g) ↔ range f ⊔ range g = ⊤ := by
   rw [← range_eq_top, range_coprod]
 
+/-- If `f` is onto, so is the coproduct `(x, y) ↦ f x + g y` for every `g`. -/
+theorem surjective_coprod_of_surjective_left (g : M₂ →ₗ[R] M₃) {f : M₁ →ₗ[R] M₃}
+    (hf : Function.Surjective f) : Function.Surjective (f.coprod g) := by
+  intro z
+  obtain ⟨x, rfl⟩ := hf z
+  exact ⟨(x, 0), by simp⟩
+
 variable {M₄ : Type*} [AddCommMonoid M₄] [Module R M₄]
 
 /-- A product of injective linear maps is injective, stated for the coercion of `f.prodMap g`. -/
@@ -424,6 +434,27 @@ theorem coe_kerProdMapEquiv_apply_snd (x : ker (f.prodMap g)) :
 @[simp]
 theorem coe_kerProdMapEquiv_symm_apply (x : ker f × ker g) :
     ((kerProdMapEquiv f g).symm x : M₁ × M₂) = ((x.1 : M₁), (x.2 : M₂)) := (rfl)
+
+variable {f} in
+/-- When `f` is injective, the kernel of `f.prodMap g` is the kernel of `g`, through the second
+component, with inverse `x ↦ (0, x)`. -/
+def kerProdMapEquivOfInjective (hf : Function.Injective f) : ker (f.prodMap g) ≃ₗ[R] ker g :=
+  letI : Unique (ker f) :=
+    { default := 0
+      uniq := fun x ↦ Subtype.ext (hf ((mem_ker.1 x.property).trans (map_zero f).symm)) }
+  (kerProdMapEquiv f g).trans LinearEquiv.uniqueProd
+
+variable {f} in
+@[simp]
+theorem coe_kerProdMapEquivOfInjective_apply (hf : Function.Injective f) (x : ker (f.prodMap g)) :
+    (kerProdMapEquivOfInjective g hf x : M₂) = (x : M₁ × M₂).2 :=
+  (rfl)
+
+variable {f} in
+@[simp]
+theorem coe_kerProdMapEquivOfInjective_symm_apply (hf : Function.Injective f) (x : ker g) :
+    ((kerProdMapEquivOfInjective g hf).symm x : M₁ × M₂) = (0, (x : M₂)) :=
+  (rfl)
 
 variable {f g} in
 /-- The kernel of `f.prodMap g` is `ker f × ker g`, so it is finite when they are. -/
