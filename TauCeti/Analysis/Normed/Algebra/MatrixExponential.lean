@@ -77,7 +77,8 @@ exponential.
 * `Matrix.mul_eq_mul_iff_eventuallyEq_exp_smul_mul`: an intertwining identity near zero
   characterizes intertwining of the generators.
 * `Matrix.mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul` characterizes generator intertwining
-  by intertwining the exponential lines at every time when the series converge everywhere.
+  by intertwining the exponential lines at every time over a field with continuous rational
+  scalar multiplication.
 * `Matrix.vecMul_exp_eq_self_of_vecMul_eq_zero`: a row vector killed by a matrix is fixed by its
   exponential.
 * `Matrix.vecMul_eq_zero_iff_forall_vecMul_exp_smul`: generator stationarity is equivalent to
@@ -95,8 +96,8 @@ exponential.
   `t • X` lies in the convergence ball.
 * `Matrix.hasDerivAt_exp_smul_apply_zero` gives the entry of `X` as the derivative at zero
   when the convergence radius is positive.
-* `Matrix.hasDerivAt_exp_smul_apply` gives the entrywise derivative at any `t` when the
-  convergence radius is infinite.
+* `Matrix.hasDerivAt_exp_smul_apply` gives the entrywise derivative at any `t` over a field
+  with continuous rational scalar multiplication.
 * `Matrix.apply_eq_zero_of_forall_exp_smul_apply_eq_zero`: an entry of `X` vanishes if that entry
   of `exp (t • X)` vanishes for every scalar `t`.
 * `Matrix.exp_mul_exp_neg`, `Matrix.exp_neg_mul_exp`, `Matrix.exp_mul_exp_neg_mul`,
@@ -375,8 +376,9 @@ theorem hasDerivAt_exp_smul_apply_zero (X : Matrix m m A) (i j : m)
     hasDerivAt_exp_smul_apply_of_mem_ball X i j (0 : 𝕂)
       (by simpa only [zero_smul, Metric.mem_eball, edist_self] using hr)
 
-/-- When the exponential series has infinite radius, the derivative of an entry of the matrix
-exponential line is the corresponding entry of the product of the exponential and the matrix. -/
+/-- Over a field with continuous rational scalar multiplication, the exponential series has
+infinite convergence radius. At any time, the derivative of an entry of the matrix exponential
+line is the corresponding entry of the product of the exponential and the matrix. -/
 theorem hasDerivAt_exp_smul_apply [ContinuousSMul ℚ 𝕂]
     (X : Matrix m m A) (i j : m) (t : 𝕂) :
     HasDerivAt (fun u : 𝕂 ↦ exp (u • X) i j) ((exp (t • X) * X) i j) t :=
@@ -462,8 +464,8 @@ theorem mul_eq_mul_iff_eventuallyEq_exp_smul_mul
   have hb := expSeries_hasSum_exp_of_mem_ball' (𝕂 := 𝕜) (t • B) htB
   exact exp_mul_eq_mul_exp_of_hasSum (by rw [Matrix.smul_mul, Matrix.mul_smul, h]) ha hb
 
-/-- Generator intertwining is equivalent to intertwining the exponential lines at every time
-when the exponential series converge everywhere. -/
+/-- Over a field with continuous rational scalar multiplication, generator intertwining is
+equivalent to intertwining the exponential lines at every time. -/
 theorem mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul [ContinuousSMul ℚ 𝕜]
     {A : Matrix m m R} {B : Matrix n n R} {X : Matrix m n R} :
     A * X = X * B ↔ ∀ t : 𝕜, exp (t • A) * X = X * exp (t • B) := by
