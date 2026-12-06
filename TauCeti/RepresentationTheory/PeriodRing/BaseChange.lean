@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.PeriodRing.Filter
 public import TauCeti.RepresentationTheory.RestrictScalars
 import Mathlib.LinearAlgebra.DirectSum.Finsupp
 import Mathlib.LinearAlgebra.FreeModule.Basic
+import TauCeti.Data.Finsupp.MapRange
 
 /-!
 # Scalar extension of period invariants and admissibility
@@ -36,10 +37,12 @@ and reflected by scalar extension from `R` to `S`.
   `periodBaseChangeEquiv_symm_single`).
 * `Representation.periodInvariantsFilterBaseChangeEquiv`:
   `D_{B,l}(S ⊗[R] V) ≃ₗ[E] (ι →₀ D_{B,l}(V))` for any filter `l` on `G` (with
-  `coe_periodInvariantsFilterBaseChangeEquiv_apply`).
+  `coe_periodInvariantsFilterBaseChangeEquiv_apply` and
+  `coe_periodInvariantsFilterBaseChangeEquiv_symm_apply`).
 * `Representation.periodInvariantsBaseChangeEquiv`:
   `D_B(S ⊗[R] V) ≃ₗ[E] (ι →₀ D_B(V))` for global period invariants (with
-  `coe_periodInvariantsBaseChangeEquiv_apply`).
+  `coe_periodInvariantsBaseChangeEquiv_apply` and
+  `coe_periodInvariantsBaseChangeEquiv_symm_apply`).
 * `Representation.periodComparisonFilterBaseChangeDomainEquiv`:
   `B ⊗[E] D_{B,l}(S ⊗[R] V) ≃ₗ[B] (ι →₀ (B ⊗[E] D_{B,l}(V)))` (with
   `periodComparisonFilterBaseChangeDomainEquiv_tmul`).
@@ -49,7 +52,8 @@ and reflected by scalar extension from `R` to `S`.
 * `Representation.periodBaseChangeEquiv_periodAction`,
   `Representation.mem_periodInvariantsFilter_baseChange_iff`: equivariance and coordinatewise
   characterization of `l`-invariant periods under scalar extension.
-* `Representation.periodBaseChangeEquiv_periodComparisonFilter_apply`: compatibility of
+* `Representation.periodBaseChangeEquiv_periodComparisonFilter_apply`,
+  `Representation.periodBaseChangeEquiv_comp_periodComparisonFilter`: compatibility of
   `periodComparisonFilter` with `periodBaseChangeEquiv` and `Finsupp.mapRange.linearMap`.
 * `Representation.periodComparisonFilter_baseChange_injective_iff`,
   `Representation.periodComparisonFilter_baseChange_surjective_iff`,
@@ -137,10 +141,9 @@ theorem periodBaseChangeEquiv_periodAction (bS : Module.Basis ι R S) (ρ : Repr
     induction w using TensorProduct.inductionOn with
     | tmul s v => simp [periodAction_tmul, map_smul]
     | add w₁ w₂ hw₁ hw₂ =>
-      rw [TensorProduct.tmul_add, map_add, map_add, map_add, Finsupp.add_apply, Finsupp.add_apply,
-        map_add, hw₁, hw₂]
+      simp only [TensorProduct.tmul_add, map_add, Finsupp.add_apply, hw₁, hw₂]
   | add x y hx hy =>
-    rw [map_add, map_add, Finsupp.add_apply, map_add, Finsupp.add_apply, map_add, hx, hy]
+    simp only [map_add, Finsupp.add_apply, hx, hy]
 
 variable (E : Type*) [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
 
@@ -195,6 +198,16 @@ theorem coe_periodInvariantsFilterBaseChangeEquiv_apply (bS : Module.Basis ι R 
       periodBaseChangeEquiv B bS x.val i := by
   rfl
 
+/-- Evaluation of `(periodInvariantsFilterBaseChangeEquiv B E bS ρ l).symm` as an element of
+`B ⊗[F] (S ⊗[R] V)`. -/
+@[simp]
+theorem coe_periodInvariantsFilterBaseChangeEquiv_symm_apply (bS : Module.Basis ι R S)
+    (ρ : Representation R G V) (l : Filter G)
+    (y : ι →₀ (ρ.restrictScalars F).periodInvariantsFilter B E l) :
+    ((periodInvariantsFilterBaseChangeEquiv B E bS ρ l).symm y : B ⊗[F] (S ⊗[R] V)) =
+      (periodBaseChangeEquiv B bS).symm (y.mapRange Subtype.val rfl) := by
+  rfl
+
 /-- `periodBaseChangeEquiv` restricts to an `E`-linear equivalence between global period invariants
 of `S ⊗[R] V` and finitely supported families of global period invariants of `V`. -/
 noncomputable def periodInvariantsBaseChangeEquiv (bS : Module.Basis ι R S)
@@ -213,6 +226,17 @@ theorem coe_periodInvariantsBaseChangeEquiv_apply (bS : Module.Basis ι R S)
     (periodInvariantsBaseChangeEquiv B E bS ρ x i : B ⊗[F] V) =
       periodBaseChangeEquiv B bS x.val i := by
   simp [periodInvariantsBaseChangeEquiv]
+
+/-- Evaluation of `(periodInvariantsBaseChangeEquiv B E bS ρ).symm` as an element of
+`B ⊗[F] (S ⊗[R] V)`. -/
+@[simp]
+theorem coe_periodInvariantsBaseChangeEquiv_symm_apply (bS : Module.Basis ι R S)
+    (ρ : Representation R G V)
+    (y : ι →₀ (ρ.restrictScalars F).periodInvariants B E) :
+    ((periodInvariantsBaseChangeEquiv B E bS ρ).symm y : B ⊗[F] (S ⊗[R] V)) =
+      (periodBaseChangeEquiv B bS).symm (y.mapRange Subtype.val rfl) := by
+  refine (periodBaseChangeEquiv B bS).injective (Finsupp.ext fun i ↦ ?_)
+  simp [← coe_periodInvariantsBaseChangeEquiv_apply B E bS ρ]
 
 /-- The `B`-linear equivalence on the domain of `periodComparisonFilter` induced by an `R`-basis
 of `S`. -/
@@ -237,6 +261,7 @@ theorem periodComparisonFilterBaseChangeDomainEquiv_tmul (bS : Module.Basis ι R
 
 /-- `periodComparisonFilter` on `S ⊗[R] V` corresponds under `periodBaseChangeEquiv` to the
 coordinatewise `periodComparisonFilter` on `V`. -/
+@[simp]
 theorem periodBaseChangeEquiv_periodComparisonFilter_apply (bS : Module.Basis ι R S)
     (ρ : Representation R G V) (l : Filter G)
     (a : B ⊗[E] ((ρ.baseChange S).restrictScalars F).periodInvariantsFilter B E l) :
@@ -248,7 +273,18 @@ theorem periodBaseChangeEquiv_periodComparisonFilter_apply (bS : Module.Basis ι
   | tmul b x =>
     ext i
     simp [periodComparisonFilter_tmul, map_smul]
-  | add x y hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Function-level factorization of `periodComparisonFilter` on `S ⊗[R] V` through
+`periodBaseChangeEquiv` and `Finsupp.mapRange.linearMap`. -/
+theorem periodBaseChangeEquiv_comp_periodComparisonFilter (bS : Module.Basis ι R S)
+    (ρ : Representation R G V) (l : Filter G) :
+    ⇑(periodBaseChangeEquiv B bS) ∘
+        ⇑(((ρ.baseChange S).restrictScalars F).periodComparisonFilter B E l) =
+      ⇑(Finsupp.mapRange.linearMap (α := ι)
+          ((ρ.restrictScalars F).periodComparisonFilter B E l)) ∘
+        ⇑(periodComparisonFilterBaseChangeDomainEquiv (F := F) B E bS ρ l) :=
+  funext (periodBaseChangeEquiv_periodComparisonFilter_apply B E bS ρ l)
 
 end InvariantsAndComparison
 
@@ -267,33 +303,10 @@ theorem periodComparisonFilter_baseChange_injective_iff (ρ : Representation R G
     Function.Injective (((ρ.baseChange S).restrictScalars F).periodComparisonFilter B E l) ↔
       Function.Injective ((ρ.restrictScalars F).periodComparisonFilter B E l) := by
   let bS := Module.Free.chooseBasis R S
-  let eD := periodComparisonFilterBaseChangeDomainEquiv (F := F) B E bS ρ l
-  have hcomp : Function.Injective
-      (Finsupp.mapRange.linearMap (α := Module.Free.ChooseBasisIndex R S)
-        ((ρ.restrictScalars F).periodComparisonFilter B E l)) ↔
-      Function.Injective (((ρ.baseChange S).restrictScalars F).periodComparisonFilter B E l) := by
-    have hfun : ⇑(periodBaseChangeEquiv B bS) ∘
-        ⇑(((ρ.baseChange S).restrictScalars F).periodComparisonFilter B E l) =
-        ⇑(Finsupp.mapRange.linearMap (α := Module.Free.ChooseBasisIndex R S)
-          ((ρ.restrictScalars F).periodComparisonFilter B E l)) ∘ ⇑eD :=
-      funext (periodBaseChangeEquiv_periodComparisonFilter_apply B E bS ρ l)
-    rw [← (periodBaseChangeEquiv B bS).injective.of_comp_iff, hfun]
-    exact ⟨fun h ↦ h.comp eD.injective, fun h x y hxy ↦ by
-      simpa using congrArg eD (h (by simpa using hxy :
-        Finsupp.mapRange.linearMap (α := Module.Free.ChooseBasisIndex R S)
-          ((ρ.restrictScalars F).periodComparisonFilter B E l) (eD (eD.symm x)) =
-        Finsupp.mapRange.linearMap (α := Module.Free.ChooseBasisIndex R S)
-          ((ρ.restrictScalars F).periodComparisonFilter B E l) (eD (eD.symm y))))⟩
-  rw [← hcomp]
-  refine ⟨fun h x y hxy ↦ ?_, fun h ↦ Finsupp.mapRange_injective _ (map_zero _) h⟩
-  obtain ⟨i⟩ := bS.index_nonempty
-  exact Finsupp.single_injective i (h (by simp [Finsupp.mapRange_single, hxy] :
-    Finsupp.mapRange.linearMap (α := Module.Free.ChooseBasisIndex R S)
-        ((ρ.restrictScalars F).periodComparisonFilter B E l)
-        (Finsupp.single i x) =
-      Finsupp.mapRange.linearMap (α := Module.Free.ChooseBasisIndex R S)
-        ((ρ.restrictScalars F).periodComparisonFilter B E l)
-        (Finsupp.single i y)))
+  have : Nonempty (Module.Free.ChooseBasisIndex R S) := bS.index_nonempty
+  rw [← EquivLike.comp_injective _ (periodBaseChangeEquiv B bS),
+    periodBaseChangeEquiv_comp_periodComparisonFilter B E bS ρ l, EquivLike.injective_comp]
+  exact Finsupp.mapRange_injective_iff (map_zero _)
 
 /-- For a nontrivial free `R`-algebra `S`, surjectivity of `periodComparisonFilter B E l` is
 preserved and reflected by scalar extension from `R` to `S`. -/
@@ -301,29 +314,10 @@ theorem periodComparisonFilter_baseChange_surjective_iff (ρ : Representation R 
     Function.Surjective (((ρ.baseChange S).restrictScalars F).periodComparisonFilter B E l) ↔
       Function.Surjective ((ρ.restrictScalars F).periodComparisonFilter B E l) := by
   let bS := Module.Free.chooseBasis R S
-  let eD := periodComparisonFilterBaseChangeDomainEquiv (F := F) B E bS ρ l
-  have hcomp : Function.Surjective
-      (Finsupp.mapRange.linearMap (α := Module.Free.ChooseBasisIndex R S)
-        ((ρ.restrictScalars F).periodComparisonFilter B E l)) ↔
-      Function.Surjective (((ρ.baseChange S).restrictScalars F).periodComparisonFilter B E l) := by
-    have hfun : ⇑(periodBaseChangeEquiv B bS) ∘
-        ⇑(((ρ.baseChange S).restrictScalars F).periodComparisonFilter B E l) =
-        ⇑(Finsupp.mapRange.linearMap (α := Module.Free.ChooseBasisIndex R S)
-          ((ρ.restrictScalars F).periodComparisonFilter B E l)) ∘ ⇑eD :=
-      funext (periodBaseChangeEquiv_periodComparisonFilter_apply B E bS ρ l)
-    have hsurj : Function.Surjective (⇑(periodBaseChangeEquiv B bS) ∘
-        ⇑(((ρ.baseChange S).restrictScalars F).periodComparisonFilter B E l)) ↔
-        Function.Surjective (((ρ.baseChange S).restrictScalars F).periodComparisonFilter B E l) :=
-      ⟨fun h y ↦ let ⟨x, hx⟩ := h (periodBaseChangeEquiv B bS y)
-        ⟨x, (periodBaseChangeEquiv B bS).injective hx⟩,
-       fun h ↦ (periodBaseChangeEquiv B bS).surjective.comp h⟩
-    rw [← hsurj, hfun]
-    exact ⟨fun h ↦ h.comp eD.surjective, fun h y ↦ let ⟨x, hx⟩ := h y; ⟨eD x, hx⟩⟩
-  rw [← hcomp]
-  refine ⟨fun h y ↦ ?_, fun h ↦ Finsupp.mapRange_surjective _ (map_zero _) h⟩
-  obtain ⟨i⟩ := bS.index_nonempty
-  obtain ⟨x, hx⟩ := h (Finsupp.single i y)
-  exact ⟨x i, by simpa using congrArg (fun f ↦ f i) hx⟩
+  have : Nonempty (Module.Free.ChooseBasisIndex R S) := bS.index_nonempty
+  rw [← EquivLike.comp_surjective _ (periodBaseChangeEquiv B bS),
+    periodBaseChangeEquiv_comp_periodComparisonFilter B E bS ρ l, EquivLike.surjective_comp]
+  exact Finsupp.mapRange_surjective_iff (map_zero _)
 
 /-- For a nontrivial free `R`-algebra `S`, bijectivity of `periodComparisonFilter B E l` is
 preserved and reflected by scalar extension from `R` to `S`. -/
@@ -338,34 +332,8 @@ reflected by scalar extension from `R` to `S`. -/
 theorem periodComparison_baseChange_injective_iff (ρ : Representation R G V) :
     Function.Injective (((ρ.baseChange S).restrictScalars F).periodComparison B E) ↔
       Function.Injective ((ρ.restrictScalars F).periodComparison B E) := by
-  let e₁ := AlgebraTensorModule.congr (LinearEquiv.refl B B)
-    (LinearEquiv.ofEq _ _
-      (periodInvariantsFilter_top (B := B) (E := E) ((ρ.baseChange S).restrictScalars F)))
-  let e₂ := AlgebraTensorModule.congr (LinearEquiv.refl B B)
-    (LinearEquiv.ofEq _ _
-      (periodInvariantsFilter_top (B := B) (E := E) (ρ.restrictScalars F)))
-  have h₁ : ∀ a, ((ρ.baseChange S).restrictScalars F).periodComparisonFilter B E ⊤ a =
-      ((ρ.baseChange S).restrictScalars F).periodComparison B E (e₁ a) := fun a ↦ by
-    induction a using TensorProduct.inductionOn with
-    | tmul b x => simp [e₁, periodComparisonFilter_tmul, periodComparison_tmul]
-    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-  have h₂ : ∀ a, (ρ.restrictScalars F).periodComparisonFilter B E ⊤ a =
-      (ρ.restrictScalars F).periodComparison B E (e₂ a) := fun a ↦ by
-    induction a using TensorProduct.inductionOn with
-    | tmul b x => simp [e₂, periodComparisonFilter_tmul, periodComparison_tmul]
-    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-  have hi₁ : Function.Injective (((ρ.baseChange S).restrictScalars F).periodComparison B E) ↔
-      Function.Injective (((ρ.baseChange S).restrictScalars F).periodComparisonFilter B E ⊤) :=
-    ⟨fun h x y hxy ↦ e₁.injective (h (by rw [← h₁, ← h₁, hxy])), fun h x y hxy ↦ by
-      simpa using congrArg e₁
-        (h (a₁ := e₁.symm x) (a₂ := e₁.symm y) (by rw [h₁, h₁]; simpa using hxy))⟩
-  have hi₂ : Function.Injective ((ρ.restrictScalars F).periodComparison B E) ↔
-      Function.Injective ((ρ.restrictScalars F).periodComparisonFilter B E ⊤) :=
-    ⟨fun h x y hxy ↦ e₂.injective (h (by rw [← h₂, ← h₂, hxy])), fun h x y hxy ↦ by
-      simpa using congrArg e₂
-        (h (a₁ := e₂.symm x) (a₂ := e₂.symm y) (by rw [h₂, h₂]; simpa using hxy))⟩
-  rw [hi₁, hi₂]
-  exact periodComparisonFilter_baseChange_injective_iff B E ρ ⊤
+  rw [← periodComparisonFilter_injective_top_iff, ← periodComparisonFilter_injective_top_iff,
+    periodComparisonFilter_baseChange_injective_iff]
 
 /-- For a nontrivial free `R`-algebra `S`, surjectivity of `periodComparison B E` is preserved and
 reflected by scalar extension from `R` to `S`. -/
