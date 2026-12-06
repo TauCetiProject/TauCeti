@@ -37,7 +37,7 @@ and with pullbacks of morphisms of the modules themselves.
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 universe u
 
@@ -85,6 +85,20 @@ lemma pullHom_comp_pullback_map {X X' Y Y' : Scheme.{u}} {M : X.Modules} {N N' :
   (Pseudofunctor.pullHom_comp (F := modulesPseudofunctor) (M₁ := M) (M₂ := N) (M₃ := N')
     (f₁ := f) (f₂ := f') (f₃ := f') φ ((pullback f').map ψ) g gf gf' gf' hgf hgf' hgf').trans
       (congrArg (_ ≫ ·) (Pseudofunctor.pullHom_map (F := modulesPseudofunctor) ψ f' g gf' hgf'))
+
+/-- Restrict a morphism from the structure sheaf using the unit comparisons for pullback. -/
+lemma pullHom_unit_frame {S U Y : Scheme.{u}} {M : S.Modules}
+    (a : U ⟶ S) (f : Y ⟶ U) (b : 𝟙_ U.Modules ⟶ (pullback a).obj M) :
+    pullHom (F := modulesPseudofunctor) (M₁ := 𝟙_ S.Modules) (M₂ := M)
+      (f₁ := a) (f₂ := a) ((pullbackObjUnitIso a).hom ≫ b) f (f ≫ a) (f ≫ a) =
+      (pullbackObjUnitIso (f ≫ a)).hom ≫ (pullbackObjUnitIso f).inv ≫
+        (pullback f).map b ≫ (pullbackComp f a).hom.app M := by
+  refine (modulesPseudofunctor_pullHom (M₁ := 𝟙_ S.Modules) (M₂ := M)
+    (f₁ := a) (f₂ := a) ((pullbackObjUnitIso a).hom ≫ b)
+    f (f ≫ a) (f ≫ a) rfl rfl).trans ?_
+  simp only [pullbackCongr, eqToIso_refl, Iso.refl_inv, Iso.refl_hom, NatTrans.id_app,
+    Category.id_comp, Category.comp_id, Functor.map_comp, Category.assoc]
+  rw [← pullbackObjUnitIso_comp_assoc f a, Iso.hom_inv_id_assoc]
 
 end AlgebraicGeometry.Scheme.Modules
 

@@ -60,6 +60,13 @@ def restrict :
 lemma restrict_mk (Q : Torsor G) : restrict J u (mk Q) = mk (Q.restrict J u) :=
   lift_mk _ _ Q
 
+/-- Restricting the trivial torsor gives the trivial class. -/
+@[simp]
+lemma restrict_one : restrict J u (1 : NonabelianH1 G) = 1 := by
+  rw [one_def, restrict_mk, mk_eq_one_iff]
+  refine ⟨fun U ↦ (1 : G.obj.obj (u.op.obj U)), fun i ↦ ?_⟩
+  exact _root_.map_one (G.obj.map (u.op.map i)).hom
+
 variable [RepresentablyFlat u] [HasWeakSheafify K (Type w)] [K.WEqualsLocallyBijective (Type w)]
 
 /-- Pulling back the restriction of a `G`-torsor `Q` along the identity of `u_* G` gives back the

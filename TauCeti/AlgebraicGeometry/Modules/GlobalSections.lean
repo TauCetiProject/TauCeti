@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 
 /-!
 # Global-functions actions on sheaves of modules
@@ -50,7 +51,8 @@ These constructions are independent of sheaf cohomology. They supply the scalar 
 
 public section
 
-open CategoryTheory Limits TopologicalSpace AlgebraicGeometry Scheme.Modules Opposite
+open CategoryTheory Limits MonoidalCategory TopologicalSpace AlgebraicGeometry Scheme.Modules
+  Opposite
 
 universe u
 
@@ -145,6 +147,25 @@ lemma globalSectionsSmul_mul
     X.presheaf.map U.leTop.op r •
       X.presheaf.map U.leTop.op s • x
   rw [map_mul, mul_smul]
+
+/-- Whiskering scalar multiplication on the structure sheaf agrees with scalar multiplication
+under the tensor unitor. -/
+@[reassoc]
+lemma globalSectionsSmul_whiskerRight_comp_leftUnitor_hom (Y : Scheme.{u}) (r : Γ(Y, ⊤)) :
+    (globalSectionsSmul (𝟙_ Y.Modules) r ▷ 𝟙_ Y.Modules) ≫ (λ_ (𝟙_ Y.Modules)).hom =
+      (λ_ (𝟙_ Y.Modules)).hom ≫ globalSectionsSmul (𝟙_ Y.Modules) r := by
+  rw [unitors_equal, rightUnitor_naturality]
+
+/-- The tensor product of two scalar multiplications on the structure sheaf acts by their
+product under the tensor unitor. -/
+lemma globalSectionsSmul_tensorHom_globalSectionsSmul_comp_leftUnitor_hom
+    (Y : Scheme.{u}) (r s : Γ(Y, ⊤)) :
+    (globalSectionsSmul (𝟙_ Y.Modules) r ⊗ₘ globalSectionsSmul (𝟙_ Y.Modules) s) ≫
+      (λ_ (𝟙_ Y.Modules)).hom =
+        (λ_ (𝟙_ Y.Modules)).hom ≫ globalSectionsSmul (𝟙_ Y.Modules) (r * s) := by
+  simp only [tensorHom_def, Category.assoc, leftUnitor_naturality,
+    globalSectionsSmul_whiskerRight_comp_leftUnitor_hom_assoc]
+  rw [mul_comm, globalSectionsSmul_mul]
 
 /-- If multiplication by a global function is injective, so is multiplication by each of its
 powers. -/
