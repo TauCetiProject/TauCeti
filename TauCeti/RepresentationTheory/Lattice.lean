@@ -52,18 +52,6 @@ form of `Submodule.rationalizationEquiv`).
   `K ⊗_O L ≃ ρ` as representations.
 * `TauCeti.exists_isFullLattice_subrepresentation`: a finite-dimensional representation of a
   finite group over the fraction field contains a `G`-stable full lattice.
-* `Representation.exists_stableLattice_of_finiteDimensional`: the bundled form of the
-  existence theorem, packaging the full lattice with its finiteness, freeness and
-  rationalization equivalence.
-
-## Attribution
-
-`Representation.exists_stableLattice_of_finiteDimensional` is ported from PaperLib:
-`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
-google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
-licensed under the Apache License 2.0. The statement is at the generality
-the argument gives: a principal ideal ring and a monoid rather than a discrete
-valuation ring and a group.
 
 ## References
 
@@ -229,34 +217,5 @@ theorem TauCeti.exists_isFullLattice_subrepresentation (K : Type*) [Field K] [Al
     (top_le_iff.mp (b.span_eq ▸ Submodule.span_mono ?_))
   rintro _ ⟨i, rfl⟩
   exact ⟨(1, i), by simp⟩
-
-/-- **Existence of full `G`-stable `O`-lattices (bundled form).** Every finite-dimensional
-`K`-representation of a finite monoid `G` contains a `G`-stable full `O`-lattice, which is
-finitely generated and free over `O` and whose `K`-scalar extension is equivariantly
-isomorphic to the original representation.
-
-The lattice is the one of `TauCeti.exists_isFullLattice_subrepresentation`; the statement is
-at the generality the argument gives: a principal ideal ring (a discrete valuation ring is
-one) and a monoid, since a lattice over a principal ideal ring is finitely generated and free
-and recovers its ambient representation by `Subrepresentation.rationalizationEquiv`.
-
-Ported from PaperLib:
-`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
-google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
-licensed under the Apache License 2.0. -/
-theorem _root_.Representation.exists_stableLattice_of_finiteDimensional
-    [IsDomain O] [IsPrincipalIdealRing O] [Finite G]
-    {K : Type*} [Field K] [Algebra O K] [IsFractionRing O K]
-    {V : Type*} [AddCommGroup V] [Module O V] [Module K V] [IsScalarTower O K V]
-    [FiniteDimensional K V] (ρ : Representation K G V) :
-    ∃ L : Subrepresentation (Representation.restrictScalars O ρ),
-      L.toSubmodule.IsFullLattice K ∧ Module.Finite O L.toSubmodule ∧
-      Module.Free O L.toSubmodule ∧
-      Nonempty ((Representation.baseChange K L.toRepresentation).Equiv ρ) := by
-  obtain ⟨L, hL⟩ := TauCeti.exists_isFullLattice_subrepresentation (O := O) (G := G) K ρ
-  have hfull : L.toSubmodule.IsFullLattice K := hL
-  have hfin : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K L.toSubmodule
-  have hfree : Module.Free O L.toSubmodule := Submodule.IsLattice.free K L.toSubmodule
-  exact ⟨L, hfull, hfin, hfree, ⟨L.rationalizationEquiv⟩⟩
 
 end StableLattice

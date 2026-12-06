@@ -63,16 +63,14 @@ integral models `TauCeti.GaloisLattice.IntegralModel`; the lattices here carry n
 * `TauCeti.reductionK0_residueField_eq_of_nonempty_equiv_baseChange`: over a discrete valuation
   ring, lattices with equivalent scalar extensions to the fraction field have reductions to the
   residue field with the same class.
-* `TauCeti.exactK0_of_asModuleFG_baseChange_eq_of_equiv_baseChange`: the same invariance in
-  the bundled `FGModuleCat` interface form of the PaperLib chain.
 * `TauCeti.reductionK0_residueField_eq_of_isFullLattice`: two `G`-stable full lattices in the
   same representation have reductions with the same class.
 
 ## Attribution
 
 The general-residue-field invariance theorem
-`TauCeti.reductionK0_eq_of_nonempty_equiv_baseChange_of_ker_eq_maximalIdeal` and its
-`asModuleFG` corollary are ported from PaperLib:
+`TauCeti.reductionK0_eq_of_nonempty_equiv_baseChange_of_ker_eq_maximalIdeal`
+is ported from PaperLib:
 `PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
 google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
 licensed under the Apache License 2.0.
@@ -258,33 +256,6 @@ theorem reductionK0_residueField_eq_of_nonempty_equiv_baseChange [IsDomain O]
     reductionK0 (IsLocalRing.ResidueField O) ρ = reductionK0 (IsLocalRing.ResidueField O) σ :=
   reductionK0_eq_of_nonempty_equiv_baseChange_of_ker_eq_maximalIdeal K
     IsLocalRing.residue_surjective IsLocalRing.ker_residue h
-
-/-- **Brauer–Nesbitt lattice invariance, in the bundled `FGModuleCat` interface form.**
-Under the hypotheses of
-`TauCeti.reductionK0_eq_of_nonempty_equiv_baseChange_of_ker_eq_maximalIdeal`, the classes of
-the bundled modules `Representation.asModuleFG (Representation.baseChange k ρ)` and
-`Representation.asModuleFG (Representation.baseChange k σ)` agree in
-`ExactK0 (finiteModulesExactStructure k[G])`; the two forms agree by `TauCeti.reductionK0_def`
-and `TauCeti.exactK0_of_asModuleFG_baseChange`.
-
-Ported from PaperLib:
-`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
-google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
-licensed under the Apache License 2.0. -/
-theorem exactK0_of_asModuleFG_baseChange_eq_of_equiv_baseChange
-    [IsDomain O] [IsDiscreteValuationRing O] (K : Type*) [Field K] [Algebra O K]
-    [IsFractionRing O K] {k : Type u} [Field k] [Algebra O k]
-    [Module.Finite O M] [Module.IsTorsionFree O M] [Module.Finite O N]
-    [Module.IsTorsionFree O N]
-    (hk : Function.Surjective (algebraMap O k))
-    (hker_max : RingHom.ker (algebraMap O k) = IsLocalRing.maximalIdeal O)
-    (e : (ρ.baseChange K).Equiv (σ.baseChange K)) :
-    (ExactK0.of (Representation.asModuleFG (Representation.baseChange k ρ)) :
-        ExactK0 (finiteModulesExactStructure k[G])) =
-      ExactK0.of (Representation.asModuleFG (Representation.baseChange k σ)) := by
-  have key := reductionK0_eq_of_nonempty_equiv_baseChange_of_ker_eq_maximalIdeal K hk
-    hker_max ⟨e⟩
-  rwa [reductionK0_def, reductionK0_def] at key
 
 variable {K : Type*} [Field K] [Algebra O K] [IsFractionRing O K] [IsDomain O]
 
