@@ -132,23 +132,29 @@ instance (γ : RelCurve f) : γ.ideal.subscheme.Over (Spec (.of (S.residueField 
   letI := f.fiberOverSpecResidueField γ.point
   exact γ.ideal.instOverSubscheme
 
+/-- The structure morphism of a curve over `S` to the spectrum of the residue field is its
+inclusion into the fibre followed by the fibre's structure morphism. -/
+theorem over_eq (γ : RelCurve f) :
+    γ.ideal.subscheme ↘ Spec (.of (S.residueField γ.point)) =
+      γ.ideal.subschemeι ≫ f.fiberToSpecResidueField γ.point :=
+  -- Definitionally equal by unfolding the `Over` instance above,
+  -- `Scheme.IdealSheafData.instOverSubscheme`, and `Scheme.Hom.fiberOverSpecResidueField`.
+  rfl
+
 variable [IsProper f]
 
 /-- A curve over `S` is proper over the residue field of its point, as a closed subscheme of a
 fibre of the proper morphism `f`. -/
 instance (γ : RelCurve f) :
-    IsProper (γ.ideal.subscheme ↘ Spec (.of (S.residueField γ.point))) :=
-  inferInstanceAs (IsProper (γ.ideal.subschemeι ≫ f.fiberToSpecResidueField γ.point))
+    IsProper (γ.ideal.subscheme ↘ Spec (.of (S.residueField γ.point))) := by
+  rw [γ.over_eq]
+  infer_instance
 
 /-- The **degree** `α ↦ (α · C)` of real relative numerical classes on a curve `C` over `S`: the
 real-linear extension of the intersection number over `κ(s)` with `C` of the restriction of a
 class to the fibre `X_s`. -/
-def degree (γ : RelCurve f) : Module.Dual ℝ (RelRealNumericalClasses f) := by
-  letI := f.fiberOverSpecResidueField γ.point
-  have h : γ.ideal.subscheme ↘ Spec (.of (S.residueField γ.point)) =
-      γ.ideal.subschemeι ≫ f.fiberToSpecResidueField γ.point :=
-    γ.ideal.over_eq_subschemeι_comp.trans rfl
-  exact relNumericalIntersectionNumberBaseChange h γ.dim_eq ℝ
+def degree (γ : RelCurve f) : Module.Dual ℝ (RelRealNumericalClasses f) :=
+  relNumericalIntersectionNumberBaseChange γ.over_eq γ.dim_eq ℝ
 
 /-- The degree of `r ⊗ [a]` on a curve `C` over `S` is `r` times the intersection number of the
 pullback of `a` to the fibre with `C`. -/
@@ -172,8 +178,10 @@ theorem degree_ofClosedImmersion_tmul {s : S} (hs : IsClosed ({s} : Set S)) {C :
   let := f.fiberOverSpecResidueField s
   have he : i.toImage ≫ (i.ker.subscheme ↘ Spec (.of (S.residueField s))) =
       C ↘ Spec (.of (S.residueField s)) := by
-    rw [i.ker.over_eq_subschemeι_comp, ← Scheme.Hom.imageι, i.toImage_imageι_assoc]
-    exact hi.symm
+    have hover : i.ker.subscheme ↘ Spec (.of (S.residueField s)) =
+        i.ker.subschemeι ≫ f.fiberToSpecResidueField s :=
+      (ofClosedImmersion hs i hC).over_eq
+    rw [hover, ← Scheme.Hom.imageι, i.toImage_imageι_assoc, hi]
   have h := intersectionNumber_comp_of_isIso (ι := i.imageι) i.toImage he
     (pullback (f.fiberι s) a)
   rw [i.toImage_imageι] at h
@@ -327,9 +335,8 @@ theorem forall_isClosed_isNef_iff_forall_relCurvePairing_nonneg (a : LineBundleC
   rw [forall_relCurvePairing_nonneg_iff]
   refine ⟨fun ha γ ↦ ?_, fun h s hs ↦ (isNef_iff _ _ _).mpr fun C _ _ _ i _ hi hC ↦ ?_⟩
   · rw [RelCurve.degree_tmul, one_mul]
-    let := f.fiberOverSpecResidueField γ.point
     exact_mod_cast (ha γ.point γ.isClosed_point).intersectionNumber_nonneg
-      γ.ideal.subschemeι γ.ideal.over_eq_subschemeι_comp γ.dim_eq
+      γ.ideal.subschemeι γ.over_eq γ.dim_eq
   · have hγ := h (RelCurve.ofClosedImmersion hs i hC)
     rw [RelCurve.degree_ofClosedImmersion_tmul _ _ hi, one_mul] at hγ
     exact_mod_cast hγ
