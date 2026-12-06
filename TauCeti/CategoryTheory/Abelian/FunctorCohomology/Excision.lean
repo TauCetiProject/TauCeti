@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
+import TauCeti.CategoryTheory.Subfunctor.Pullback
 import TauCeti.CategoryTheory.Subfunctor.Representable
 
 /-!
@@ -56,26 +57,34 @@ theorem Subfunctor.isExtEquivFor_relativeFreeMap_of_le [HasExt.{t} (C ⥤ AddCom
       (by rw [Subfunctor.preimage_id]; exact h_le)) := by
   have h_pre : IsExtEquivFor.{t} F
       (Functor.whiskerRight (U'.preimage U.ι).ι AddCommGrpCat.free) := by
-    have hrange : Subfunctor.range (Subfunctor.homOfLe h_le) = U'.preimage U.ι := by
-      apply le_antisymm
-      · rw [← Subfunctor.image_le_iff, ← Subfunctor.range_comp, Subfunctor.homOfLe_ι,
-          Subfunctor.range_ι]
-      · rintro c ⟨x, hx⟩ hx'
-        exact ⟨⟨x, hx'⟩, Subtype.ext rfl⟩
-    let e := Subfunctor.isoOfRangeEq (Subfunctor.homOfLe h_le) hrange
+    let e := Subfunctor.isoOfRangeEq (Subfunctor.homOfLe h_le) (Subfunctor.range_homOfLe h_le)
     have hcomp : Functor.whiskerRight e.hom AddCommGrpCat.free ≫
         Functor.whiskerRight (U'.preimage U.ι).ι AddCommGrpCat.free =
         Functor.whiskerRight (Subfunctor.homOfLe h_le) AddCommGrpCat.free := by
       rw [← Functor.whiskerRight_comp, Subfunctor.isoOfRangeEq_hom_ι]
+    rw [← hcomp] at h_eq
     exact ((isExtEquivFor_of_isIso (F := F)
-      (Functor.whiskerRight e.hom AddCommGrpCat.free)).comp_iff_right _).mp (hcomp.symm ▸ h_eq)
+      (Functor.whiskerRight e.hom AddCommGrpCat.free)).comp_iff_right _).mp h_eq
   have hS := Subfunctor.shortExact_mk_relativeFreeMap U.ι U'
   have h₁ := (isExtEquivFor_iff_of_shortExact (U'.preimage U.ι).shortExact_free).mp h_pre
   have hU : Subfunctor.range U.ι ⊔ U' = U := by rw [Subfunctor.range_ι, sup_eq_left]; exact h_le
-  clear h_eq
-  revert h_le
-  rw [← hU]
-  exact fun _ ↦ (isExtEquivFor_g_iff_of_shortExact hS).mpr h₁
+  have hg : IsExtEquivFor.{t} F
+      (Subfunctor.relativeFreeMap (U' := U') (U := Subfunctor.range U.ι ⊔ U') (𝟙 V)
+        (by rw [Subfunctor.preimage_id]; exact le_sup_right)) :=
+    (isExtEquivFor_g_iff_of_shortExact hS).mpr h₁
+  let isoU : cokernel (Functor.whiskerRight (Subfunctor.range U.ι ⊔ U').ι AddCommGrpCat.free) ≅
+      cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free) :=
+    { hom := Subfunctor.relativeFreeMap (𝟙 V) (by rw [Subfunctor.preimage_id]; exact hU.le)
+      inv := Subfunctor.relativeFreeMap (𝟙 V) (by rw [Subfunctor.preimage_id]; exact hU.ge)
+      hom_inv_id := by simp
+      inv_hom_id := by simp }
+  have hfac : Subfunctor.relativeFreeMap (U' := U') (U := Subfunctor.range U.ι ⊔ U') (𝟙 V)
+      (by rw [Subfunctor.preimage_id]; exact le_sup_right) ≫ isoU.hom =
+      Subfunctor.relativeFreeMap (U' := U') (U := U) (𝟙 V)
+        (by rw [Subfunctor.preimage_id]; exact h_le) := by
+    simp [isoU]
+  rw [← hfac]
+  exact hg.comp (@isExtEquivFor_of_isIso _ _ _ _ _ _ _ isoU.hom (Iso.isIso_hom isoU))
 
 /-- **Excision** for relative free abelian functors: if `u : V' ⟶ V` is a monomorphism and
 `ℤ[range u ⊔ U] ⟶ ℤ[V]` is an Ext-equivalence for `F`, then `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]`
