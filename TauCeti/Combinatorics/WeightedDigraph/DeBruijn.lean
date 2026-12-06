@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Digraph.DeBruijn
 public import TauCeti.Combinatorics.WeightedDigraph.MatrixTree
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Combinatorics.WeightedDigraph.Balanced
-import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
+import TauCeti.LinearAlgebra.Matrix.Determinant.AllOnes
 
 /-!
 # Spanning arborescences of de Bruijn graphs
@@ -28,13 +27,14 @@ count gives the number of de Bruijn sequences.
 
 The proof is linear algebra over `ℚ`. Write `A` for the adjacency matrix, `J` for the all-ones
 matrix and `N = k ^ n`. Every row and every column of `A` sums to `k`, and `A ^ n = J`
-(`TauCeti.DeBruijn.adjacency_pow_length`). So `B = A - (k / N) • J` satisfies `J * B = 0` and
-`B ^ (n + 1) = A ^ n * B = 0`, and the Laplacian `k • 1 - A` plus `J` factors as
-`(k • 1 - B) * (1 + (1 / k - 1 / N) • J)`. As `B` is nilpotent, the first factor has determinant
-`k ^ N`, and the second has determinant `N / k` by the matrix determinant lemma. On the other
-hand, the determinant of the Laplacian plus `J` is `N` times the sum of the arborescence sums over
-all roots (`TauCeti.det_outLaplacian_add_const`), and these all agree, since the de Bruijn graph
-is balanced. Hence `N ^ 2` times the arborescence sum is `N * k ^ (N - 1)`.
+(`TauCeti.DeBruijn.adjacency_pow_length`). So `B = A - (k / N) • J` is nilpotent
+(`Matrix.isNilpotent_sub_div_smul`), and the Laplacian `k • 1 - A` plus `J` factors as
+`(k • 1 - B) * (1 + (1 / k - 1 / N) • J)`. The first factor has determinant `k ^ N`, and the
+second has determinant `N / k` by the matrix determinant lemma, so the Laplacian plus `J` has
+determinant `N * k ^ (N - 1)` (`Matrix.det_smul_one_sub_add_of_one`). On the other hand, the
+determinant of the Laplacian plus `J` is `N` times the sum of the arborescence sums over all
+roots (`TauCeti.det_outLaplacian_add_const`), and these all agree, since the de Bruijn graph is
+balanced. Hence `N ^ 2` times the arborescence sum is `N * k ^ (N - 1)`.
 
 ## References
 
@@ -48,66 +48,6 @@ public section
 open Finset Matrix
 
 namespace TauCeti.DeBruijn
-
-section LinearAlgebra
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A J : Matrix ι ι ℚ} {k N : ℚ}
-
-/-- If `J * A = k • J`, `J * J = N • J` and `A ^ n = J`, then removing from `A` its component
-`(k / N) • J` leaves a nilpotent matrix. -/
-private theorem isNilpotent_sub_smul {n : ℕ} (hN : N ≠ 0) (hJA : J * A = k • J)
-    (hJJ : J * J = N • J) (hpow : A ^ n = J) : IsNilpotent (A - (k / N) • J) := by
-  have hJB : J * (A - (k / N) • J) = 0 := by
-    rw [Matrix.mul_sub, Matrix.mul_smul, hJA, hJJ, smul_smul, div_mul_cancel₀ _ hN, sub_self]
-  -- `B * B = A * B`, so `B ^ (m + 1) = A ^ m * B`, and `A ^ n * B = J * B = 0`.
-  have hBB : (A - (k / N) • J) * (A - (k / N) • J) = A * (A - (k / N) • J) := by
-    rw [Matrix.sub_mul _ _ (A - (k / N) • J), Matrix.smul_mul, hJB, smul_zero, sub_zero]
-  have hpowB (m : ℕ) : (A - (k / N) • J) ^ (m + 1) = A ^ m * (A - (k / N) • J) := by
-    induction m with
-    | zero => simp
-    | succ m ih => rw [pow_succ, ih, Matrix.mul_assoc, hBB, ← Matrix.mul_assoc, ← pow_succ]
-  exact ⟨n + 1, by rw [hpowB, hpow, hJB]⟩
-
-/-- If `A * J = J * A = k • J`, `J * J = N • J` and `A ^ n = J` for the all-ones matrix `J` on
-`N` indices, with `k ≠ 0`, then `det (k • 1 - A + J) = N * k ^ (N - 1)`. -/
-private theorem det_smul_one_sub_add_of_one {n : ℕ} (hk : k ≠ 0)
-    (hN : (Fintype.card ι : ℚ) ≠ 0)
-    (hAJ : A * of (fun _ _ ↦ 1) = k • of (fun _ _ ↦ 1))
-    (hJA : of (fun _ _ ↦ 1) * A = k • of (fun _ _ ↦ 1)) (hpow : A ^ n = of fun _ _ ↦ 1) :
-    (k • 1 - A + of fun _ _ ↦ 1).det = Fintype.card ι * k ^ (Fintype.card ι - 1) := by
-  set N : ℚ := ((Fintype.card ι : ℕ) : ℚ)
-  have hJJ : (of fun _ _ ↦ 1 : Matrix ι ι ℚ) * of (fun _ _ ↦ 1) = N • of fun _ _ ↦ 1 := by
-    ext
-    simp [Matrix.mul_apply, N]
-  set B := A - (k / N) • of fun _ _ ↦ (1 : ℚ)
-  -- Factor `k • 1 - A + J` through the nilpotent matrix `B`.
-  have hfactor : k • 1 - A + of (fun _ _ ↦ 1) =
-      (k • 1 - B) * (1 + vecMulVec ((1 / k - 1 / N) • fun _ ↦ 1) fun _ : ι ↦ 1) := by
-    have hJ : vecMulVec ((1 / k - 1 / N) • fun _ : ι ↦ (1 : ℚ)) (fun _ : ι ↦ 1) =
-        (1 / k - 1 / N) • of fun _ _ ↦ 1 := by
-      ext
-      simp [vecMulVec_apply]
-    rw [hJ, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, Matrix.sub_mul, Matrix.smul_mul,
-      Matrix.one_mul, Matrix.sub_mul, Matrix.smul_mul, hAJ, hJJ]
-    simp only [B, smul_smul, smul_sub]
-    match_scalars <;> field_simp
-    ring
-  -- A nilpotent matrix has characteristic polynomial `X ^ N`.
-  have hchar : B.charpoly = Polynomial.X ^ Fintype.card ι :=
-    sub_eq_zero.mp <| isNilpotent_iff_eq_zero.mp <|
-      isNilpotent_charpoly_sub_pow_of_isNilpotent (isNilpotent_sub_smul hN hJA hJJ hpow)
-  have hdetB : (k • 1 - B).det = k ^ Fintype.card ι := by
-    have := eval_charpoly B k
-    rw [hchar, scalar_apply, ← smul_one_eq_diagonal] at this
-    simpa using this.symm
-  rw [hfactor, det_mul, hdetB, det_add_vecMulVec, adjugate_one, det_one, Matrix.one_mulVec]
-  simp only [dotProduct, Pi.smul_apply, smul_eq_mul, mul_one, sum_const, card_univ, nsmul_eq_mul]
-  obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.cast_ne_zero.mp hN)
-  simp only [N, hm, pow_succ, Nat.succ_sub_one] at hN ⊢
-  field_simp
-  ring
-
-end LinearAlgebra
 
 variable {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ}
 
@@ -125,7 +65,7 @@ private theorem card_pow_mul_arborescenceSum_adjacency (hα : Fintype.card α �
     congr 1
     simp [w, ← Nat.cast_sum]
   have hdet := det_smul_one_sub_add_of_one (n := n) (A := (adjacency (α := α) n).map Nat.cast)
-    (k := Fintype.card α) (by exact_mod_cast hα) (by simp [hcard, hα])
+    (k := (Fintype.card α : ℚ)) (by exact_mod_cast hα) (by simp [hcard, hα])
     (by ext; simp [Matrix.mul_apply, ← Nat.cast_sum])
     (by ext; simp [Matrix.mul_apply, ← Nat.cast_sum])
     (by rw [← Nat.coe_castRingHom, ← Matrix.map_pow, adjacency_pow_length]; ext; simp)

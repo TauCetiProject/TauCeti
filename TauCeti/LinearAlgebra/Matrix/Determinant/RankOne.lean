@@ -52,6 +52,8 @@ theorem det_add_vecMulVec (A : Matrix ι ι R) (u v : ι → R) :
   -- Expand by the subsets `s` of rows supplied by the rank-one perturbation. Those rows are
   -- multiples of `v`, so each term is a scalar multiple of `e s`.
   let D : (ι → R) [⋀^ι]→ₗ[R] R := detRowAlternating
+  -- `Matrix.det` is `D` evaluated on the rows of the matrix.
+  have hD (M : Matrix ι ι R) : D (fun i ↦ M i) = M.det := rfl
   let e (s : Finset ι) := D (s.piecewise (fun _ => v) (fun i => A i))
   have hexpand : (A + vecMulVec u v).det = ∑ s : Finset ι, (∏ i ∈ s, u i) * e s := by
     have hm : (fun i => (A + vecMulVec u v) i) = (fun i => u i • v) + (fun i => A i) := by
@@ -68,16 +70,15 @@ theorem det_add_vecMulVec (A : Matrix ι ι R) (u v : ι → R) :
         ∑ i, if s = {i} then u i * ((A.adjugate · i) ⬝ᵥ v) else 0 := by
     obtain rfl | hs := s.eq_empty_or_nonempty
     · have hne (i : ι) : (∅ : Finset ι) ≠ {i} := (Finset.singleton_nonempty i).ne_empty.symm
-      simp only [Finset.prod_empty, one_mul, e, Finset.piecewise_empty]
+      simp only [Finset.prod_empty, one_mul, e, Finset.piecewise_empty, hD]
       simp [hne]
-      -- `Matrix.det` is `Matrix.detRowAlternating` evaluated on the rows of the matrix.
-      rfl
     obtain ⟨i, rfl⟩ | ⟨i, hi, j, hj, hij⟩ := hs.exists_eq_singleton_or_nontrivial
     · simp only [Finset.prod_singleton, e, Finset.piecewise_singleton,
-        ← det_updateRow_eq_dotProduct_adjugate]
-      simp
-      -- `Matrix.updateRow` is `Function.update` on the rows, and `Matrix.det` is `D` on rows.
-      rfl
+        ← det_updateRow_eq_dotProduct_adjugate, ← hD]
+      have hrows : (fun j ↦ A.updateRow i v j) = Function.update (fun j ↦ A j) i v := by
+        ext j : 1
+        by_cases hj : j = i <;> simp [hj]
+      simp [hrows]
     have hzero : e s = 0 :=
       D.map_eq_zero_of_eq _ (by simp [Finset.mem_coe.mp hi, Finset.mem_coe.mp hj]) hij
     have hnt : s.Nontrivial := ⟨i, hi, j, hj, hij⟩
