@@ -113,6 +113,15 @@ theorem TauCeti.nonneg_of_finrank_lt_two_mul {s : ℝ} (hs : Module.finrank ℝ 
     0 ≤ s := by
   linarith [(Module.finrank ℝ E).cast_nonneg (α := ℝ)]
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- An order `s` with `s p > n`, where `n` is the dimension of `E`, is positive, so that
+`H^{s,p}(E, F)` embeds in `Lᵖ` (`BesselPotentialSpace.inclusionLp`). -/
+theorem TauCeti.pos_of_finrank_lt_mul {s : ℝ} {p : NNReal}
+    (hsp : (Module.finrank ℝ E : ℝ) < s * p) : 0 < s := by
+  by_contra hs
+  have : s * p ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hs) p.coe_nonneg
+  linarith [(Module.finrank ℝ E).cast_nonneg (α := ℝ)]
+
 namespace SchwartzMap
 
 /-- The inclusion of Schwartz functions into the Bessel-potential space `H^{s,p}`, as a continuous
@@ -150,6 +159,15 @@ theorem norm_toBesselPotentialSpaceCLM_eq_eLpNorm (u : 𝓢(E, F)) :
       (eLpNorm (fourierMultiplierCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) u) p
         volume).toReal := by
   rw [← BesselPotentialSpace.norm_toLp_eq, toLp_toBesselPotentialSpaceCLM, norm_toLp]
+
+/-- The `H^{s,p}` norm of a Schwartz function `u`, as an extended norm, is the `Lᵖ` norm of the
+Schwartz function `J^s u`. -/
+theorem enorm_toBesselPotentialSpaceCLM_eq_eLpNorm (u : 𝓢(E, F)) :
+    ‖toBesselPotentialSpaceCLM s p u‖ₑ =
+      eLpNorm (fourierMultiplierCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) u) p
+        volume := by
+  rw [← ofReal_norm, norm_toBesselPotentialSpaceCLM_eq_eLpNorm,
+    ENNReal.ofReal_toReal ((fourierMultiplierCLM F _ u).memLp p volume).eLpNorm_ne_top]
 
 @[simp]
 theorem toDistr_toBesselPotentialSpaceCLM (u : 𝓢(E, F)) :
