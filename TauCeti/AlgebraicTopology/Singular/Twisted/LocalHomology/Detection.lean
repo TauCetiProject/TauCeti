@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Compact
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Restriction
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Top local homology of a compact set with local coefficients is detected at points

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Neighborhood
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Union
 public import TauCeti.Topology.OpenPartialHomeomorph.ClosedBall
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Local homology of a compact subset of a manifold

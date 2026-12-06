@@ -36,11 +36,7 @@ set above a degree and passes to `S ∪ T` from `S`, `T` and, one degree up, `S 
 and `T`, then it holds above that degree along finite unions of members of a family of closed sets
 closed under intersections along which it holds (`TauCeti.mayerVietoris_induction_biUnion`). In a
 Hausdorff space it then holds along every compact set once it holds along the compact subsets of
-small enough neighbourhoods of each point (`TauCeti.mayerVietoris_induction_isCompact`). The
-gluing of local data along a compact set uses a degree-free variant: a property of sets that holds
-for the empty set and passes to unions of two compact sets holds for a compact set `A` once each
-point of `A` has a compact neighbourhood within `A` with the property
-(`IsCompact.induction_on_isCompact`).
+small enough neighbourhoods of each point (`TauCeti.mayerVietoris_induction_isCompact`).
 
 ## References
 
@@ -305,27 +301,6 @@ theorem mayerVietoris_induction_isCompact [T2Space X] (hempty : ∀ k, n < k →
     exact ⟨hB.1.inter_right hB'.1.isClosed, x, inter_subset_left.trans hx⟩
   · obtain ⟨x, hx⟩ := hB.2
     exact hUz x B hx hB.1
-
-/-- **Induction over a compact set along compact pieces.** Let `P` be a property of sets that
-holds for the empty set and passes from compact sets `S` and `T` to `S ∪ T`. If every point of a
-compact set `A` has a neighbourhood within `A` which is a compact subset of `A` with property `P`,
-then `A` has property `P`. Unlike `IsCompact.induction_on`, `P` need not pass to subsets, and it is
-only used along compact sets. -/
-theorem _root_.IsCompact.induction_on_isCompact {A : Set X} (hA : IsCompact A) {P : Set X → Prop}
-    (hempty : P ∅) (hunion : ∀ S T : Set X, IsCompact S → IsCompact T → P S → P T → P (S ∪ T))
-    (hloc : ∀ x ∈ A, ∃ K ∈ 𝓝[A] x, K ⊆ A ∧ IsCompact K ∧ P K) : P A := by
-  -- Induct over `A`: the part of `A` in `t` lies in a compact `K ⊆ A` with property `P`.
-  obtain ⟨K, -, hAK, hKA, hK⟩ : ∃ K, IsCompact K ∧ A ∩ A ⊆ K ∧ K ⊆ A ∧ P K := by
-    refine hA.induction_on (p := fun t ↦ ∃ K, IsCompact K ∧ t ∩ A ⊆ K ∧ K ⊆ A ∧ P K)
-      ⟨∅, isCompact_empty, by simp, empty_subset _, hempty⟩
-      (fun s t hst ⟨K, hKc, htK, hKA, hK⟩ ↦
-        ⟨K, hKc, (inter_subset_inter_left _ hst).trans htK, hKA, hK⟩)
-      (fun s t ⟨K, hKc, hsK, hKA, hK⟩ ⟨K', hK'c, htK', hK'A, hK'⟩ ↦
-        ⟨K ∪ K', hKc.union hK'c, union_inter_distrib_right s t A ▸ union_subset_union hsK htK',
-          union_subset hKA hK'A, hunion K K' hKc hK'c hK hK'⟩) fun x hx ↦ ?_
-    obtain ⟨K, hK, hKA, hKc, hPK⟩ := hloc x hx
-    exact ⟨K, hK, K, hKc, inter_subset_left, hKA, hPK⟩
-  rwa [subset_antisymm hKA (inter_self A ▸ hAK)] at hK
 
 end Closed
 
