@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.GroupTheory.Torsion
@@ -20,7 +21,9 @@ import TauCeti.Algebra.BigOperators.Finset.Periodic
 For an additive monoid `M`, the sequences `ℕ → M` with a positive period form an additive
 submonoid `TauCeti.periodicSequencesAddSubmonoid M` of `ℕ → M`, stable under the shift
 `(σ f) k = f (k + 1)` (`TauCeti.periodicSequencesAddSubmonoid.shift`), whose fixed points are the
-constant sequences (`TauCeti.periodicSequencesAddSubmonoid.shift_eq_self_iff`).
+constant sequences (`TauCeti.periodicSequencesAddSubmonoid.shift_eq_self_iff`). When `M` is a
+torsion additive commutative monoid (`IsAddTorsion M`), partial sums of periodic sequences remain
+periodic (`TauCeti.periodicSequencesAddSubmonoid.partialSum_mem`).
 
 For an additive group `M`, the same carrier is an additive subgroup
 `TauCeti.periodicSequencesAddSubgroup M` with shift endomorphism
@@ -31,9 +34,9 @@ For an additive group `M`, the same carrier is an additive subgroup
 
 For a commutative semiring `R` and an `R`-algebra `S`, the same carrier forms an `R`-subalgebra
 `TauCeti.periodicSequences R S` of `ℕ → S` with `R`-algebra shift endomorphism
-`TauCeti.periodicSequences.shift R S`; when `S` is a ring with `(p : S) = 0` (`p > 0`),
-surjectivity of `σ - 1` (`TauCeti.periodicSequences.exists_shift_sub_eq`) follows from the
-additive-group statement.
+`TauCeti.periodicSequences.shift R S`; when `S` is a ring with torsion underlying additive group
+(`IsAddTorsion S`), surjectivity of `σ - 1` (`TauCeti.periodicSequences.exists_shift_sub_eq`)
+follows from the additive-group statement.
 
 ## Main definitions
 
@@ -44,8 +47,9 @@ additive-group statement.
   `TauCeti.periodicSequencesAddSubgroup.shift M`: the additive subgroup of periodic sequences
   `ℕ → M`, its inclusion of constant sequences, and its additive shift endomorphism.
 * `TauCeti.periodicSequences R S`, `TauCeti.periodicSequences.const R S`,
-  `TauCeti.periodicSequences.shift R S`: the `R`-subalgebra of periodic sequences `ℕ → S`, its
-  `R`-algebra inclusion of constant sequences, and its `R`-algebra shift endomorphism.
+  `TauCeti.periodicSequences.ofFin R S`, `TauCeti.periodicSequences.shift R S`: the
+  `R`-subalgebra of periodic sequences `ℕ → S`, its `R`-algebra inclusion of constant sequences,
+  the periodic-extension homomorphism from `Fin N → S`, and its `R`-algebra shift endomorphism.
 
 ## Main results
 
@@ -57,9 +61,10 @@ additive-group statement.
   `TauCeti.periodicSequencesAddSubmonoid.shift_apply_val`,
   `TauCeti.periodicSequencesAddSubmonoid.shift_const`,
   `TauCeti.periodicSequencesAddSubmonoid.shift_comp_const`,
-  `TauCeti.periodicSequencesAddSubmonoid.shift_eq_self_iff`: membership, constant-sequence
-  inclusion, shift closure, shift evaluation, and fixed-point characterization for
-  `periodicSequencesAddSubmonoid M`.
+  `TauCeti.periodicSequencesAddSubmonoid.shift_eq_self_iff`,
+  `TauCeti.periodicSequencesAddSubmonoid.partialSum_mem`: membership, constant-sequence inclusion,
+  shift closure, shift evaluation, fixed-point characterization, and periodicity of partial sums
+  in a torsion `AddCommMonoid` for `periodicSequencesAddSubmonoid M`.
 * `TauCeti.mem_periodicSequencesAddSubgroup_iff`,
   `TauCeti.periodicSequencesAddSubgroup_toAddSubmonoid`,
   `TauCeti.periodicSequencesAddSubgroup.const_mem`,
@@ -174,6 +179,17 @@ theorem shift_eq_self_iff {f : periodicSequencesAddSubmonoid M} :
     simpa only [shift_apply_val] using congr_fun (congr_arg Subtype.val h) i
   simpa [Nat.mod_one] using (h1.map_mod_nat k).symm
 
+/-- If `M` is a torsion additive commutative monoid, the partial sums of a periodic sequence
+`ℕ → M` form a periodic sequence. -/
+theorem partialSum_mem {M : Type*} [AddCommMonoid M] (hM : IsAddTorsion M) {f : ℕ → M}
+    (hf : f ∈ periodicSequencesAddSubmonoid M) :
+    (fun k ↦ ∑ i ∈ range k, f i) ∈ periodicSequencesAddSubmonoid M := by
+  obtain ⟨n, hn, hf⟩ := mem_periodicSequencesAddSubmonoid_iff.mp hf
+  let d := addOrderOf (∑ i ∈ range n, f i)
+  refine mem_periodicSequencesAddSubmonoid_iff.mpr
+    ⟨d * n, Nat.mul_pos (hM _).addOrderOf_pos hn, fun k ↦ ?_⟩
+  simp [d, add_comm k, sum_range_mul_add_of_periodic hf d k]
+
 end periodicSequencesAddSubmonoid
 
 end AddSubmonoid
@@ -256,14 +272,10 @@ theorem shift_eq_self_iff {f : periodicSequencesAddSubgroup M} :
 theorem exists_shift_sub_eq {M : Type*} [AddCommGroup M] (hM : IsAddTorsion M)
     (f : periodicSequencesAddSubgroup M) :
     ∃ g : periodicSequencesAddSubgroup M, shift M g - g = f := by
-  obtain ⟨n, hn, hf⟩ := mem_periodicSequencesAddSubgroup_iff.mp f.property
-  let s (k : ℕ) : M := ∑ i ∈ range k, f.val i
-  let d := addOrderOf (s n)
-  have hd : 0 < d := (hM (s n)).addOrderOf_pos
-  refine ⟨⟨s, mem_periodicSequencesAddSubgroup_iff.mpr
-    ⟨d * n, Nat.mul_pos hd hn, fun k ↦ ?_⟩⟩, Subtype.ext (funext fun k ↦ ?_)⟩
-  · simp [s, d, add_comm k, sum_range_mul_add_of_periodic hf d k]
-  · simp [s, sum_range_succ]
+  refine ⟨⟨fun k ↦ ∑ i ∈ range k, f.val i,
+    periodicSequencesAddSubmonoid.partialSum_mem hM f.property⟩,
+    Subtype.ext (funext fun k ↦ ?_)⟩
+  simp [sum_range_succ]
 
 end periodicSequencesAddSubgroup
 
@@ -316,6 +328,27 @@ theorem const_injective : Function.Injective (const R S) :=
   fun _ _ h ↦ congr_fun (congr_arg Subtype.val h) 0
 
 variable (R S) in
+/-- For `N > 0`, the `R`-algebra homomorphism sending a finite tuple `g : Fin N → S` to the
+`N`-periodic sequence `k ↦ g (k % N)`. -/
+def ofFin (N : ℕ) (hN : 0 < N) : (Fin N → S) →ₐ[R] periodicSequences R S where
+  toFun g := ⟨fun k ↦ g ⟨k % N, Nat.mod_lt k hN⟩,
+    mem_periodicSequences_iff.mpr ⟨N, hN, fun k ↦ by simp [Nat.add_mod_right]⟩⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  map_zero' := rfl
+  map_add' _ _ := rfl
+  commutes' _ := rfl
+
+@[simp]
+theorem ofFin_apply_val (N : ℕ) (hN : 0 < N) (g : Fin N → S) (k : ℕ) :
+    (ofFin R S N hN g).val k = g ⟨k % N, Nat.mod_lt k hN⟩ := (rfl)
+
+@[simp]
+theorem ofFin_const (N : ℕ) (hN : 0 < N) (c : S) :
+    ofFin R S N hN (Function.const (Fin N) c) = const R S c :=
+  Subtype.ext (funext fun _ ↦ rfl)
+
+variable (R S) in
 /-- The shift `f ↦ (k ↦ f (k + 1))` of periodic sequences, as an `R`-algebra endomorphism. -/
 def shift : periodicSequences R S →ₐ[R] periodicSequences R S where
   toFun f := ⟨fun k ↦ f.val (k + 1), periodicSequencesAddSubmonoid.shift_mem f.property⟩
@@ -359,13 +392,11 @@ theorem shift_eq_self_iff {f : periodicSequences R S} :
   simpa only [Subtype.ext_iff] using
     periodicSequencesAddSubmonoid.shift_eq_self_iff (f := ⟨f.val, f.property⟩)
 
-/-- If `p = 0` in `S` for a positive integer `p`, every periodic sequence is `σ g - g` for a
+/-- If `S` has torsion underlying additive group, every periodic sequence is `σ g - g` for a
 periodic sequence `g`. -/
 theorem exists_shift_sub_eq {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
-    {p : ℕ} [NeZero p] (hp : (p : S) = 0) (f : periodicSequences R S) :
+    (hS : IsAddTorsion S) (f : periodicSequences R S) :
     ∃ g : periodicSequences R S, shift R S g - g = f := by
-  have hS : IsAddTorsion S := fun x ↦
-    isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨p, NeZero.pos p, by rw [nsmul_eq_mul, hp, zero_mul]⟩
   obtain ⟨g, hg⟩ := periodicSequencesAddSubgroup.exists_shift_sub_eq hS ⟨f.val, f.property⟩
   refine ⟨⟨g.val, g.property⟩, Subtype.ext ?_⟩
   simpa only [Subalgebra.coe_sub, AddSubgroup.coe_sub, shift_val_eq_addSubgroup] using
