@@ -124,7 +124,7 @@ omit [T2Space M] in
 /-- **The Dirichlet form of a function which is `H²` in a chart.** If the reading of `w ∈ H¹(M)` in
 the coordinates of the chart data `d` is the value of an element of `W^{2,2}(U)`, for an open `U`
 whose closure is compact and contained in the coordinate domain, then `|D(w, Φ)| ≤ C ‖Φ‖_{L²(M)}`
-for every smooth `Φ` supported in the open chart set `chartNbhd p U`: in coordinates `D(w, Φ)` is
+for every smooth `Φ` supported in the open chart set `chartSet p U`: in coordinates `D(w, Φ)` is
 the pairing of the reading of `Φ` with `-div(a ∇(w ∘ ψ)) ∈ L²(U)`. -/
 private theorem IsChartPDEData.exists_abs_dirichletForm_le_of_wkp {p : M}
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
@@ -134,7 +134,7 @@ private theorem IsChartPDEData.exists_abs_dirichletForm_le_of_wkp {p : M}
     (hUΩ : closure (U : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))) ⊆ Ω) {w : SobolevH1 I M}
     {u : Wkp volume U 2 2} (hu : (Wkp.value 2 u : _ → ℝ) =ᵐ[volume.restrict (U : Set _)]
       fun y ↦ toLp w (chartInvMap (I := I) p y)) :
-    ∃ C, 0 ≤ C ∧ ∀ Φ : C^∞⟮I, M; ℝ⟯, tsupport (Φ : M → ℝ) ⊆ chartNbhd (I := I) p U →
+    ∃ C, 0 ≤ C ∧ ∀ Φ : C^∞⟮I, M; ℝ⟯, tsupport (Φ : M → ℝ) ⊆ chartSet (I := I) p U →
       |dirichletForm w (ofSmooth Φ)| ≤ C * ‖toLp (ofSmooth Φ)‖ := by
   obtain ⟨m, hm, hρ_min⟩ := d.exists_pos_le_density
   have hUΩ' : U ≤ Ω := SetLike.coe_subset_coe.mp (subset_closure.trans hUΩ)
@@ -323,7 +323,7 @@ theorem exists_mem_nhds_abs_dirichletForm_le_of_wkp_ae_eq {w : SobolevH1 I M} {p
     ((isCompact_closedBall _ r).of_isClosed_subset isClosed_closure hBK)
     (fun y hy ↦ (hrΩ (hBK hy)).1) ((Wkp.value_restrictL_ae hBΩ' 2 u').trans
       (ae_restrict_of_ae_restrict_of_subset hBΩ' hu''))
-  exact ⟨_, (isOpen_chartNbhd p B).mem_nhds (mem_chartNbhd_self p (mem_ball_self hr)), C, hC, hCΦ⟩
+  exact ⟨_, (isOpen_chartSet p B).mem_nhds (mem_chartSet_self p (mem_ball_self hr)), C, hC, hCΦ⟩
 
 end InteriorH2
 

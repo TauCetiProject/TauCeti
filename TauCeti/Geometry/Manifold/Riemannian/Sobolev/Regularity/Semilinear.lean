@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.Semilinear
-import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Chart
 
 /-!
@@ -17,7 +17,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Chart
 Let `M` be a closed smooth Riemannian manifold of dimension at most three, with Riemannian volume
 `dV` and Sobolev space `H¹(M)` (`TauCeti.Manifold.SobolevH1`). Using the local coordinate
 divergence-form representation of `TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Chart`
-and De Giorgi continuity from `TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity`, this
+and De Giorgi continuity from `TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic`, this
 file proves the semilinear `C^∞` bootstrap:
 
 * **Semilinear `C^∞` bootstrap**
@@ -126,7 +126,7 @@ private theorem IsChartPDEData.contDiffOn_comp_chartInvMap_of_dirichletForm_eq {
   rw [h_id] at hu_H10
   have hTv_u : W1p.value (T w) =ᵐ[volume.restrict (Ω : Set _)]
       fun y ↦ u (chartInvMap (I := I) p y) :=
-    (d.value_ae_eq w).trans ((ae_eq_restrict_chartNbhd_iff p d.mapsTo_target).1
+    (d.value_ae_eq w).trans ((ae_eq_restrict_chartSet_iff p d.mapsTo_target).1
       (ae_restrict_of_ae hwu))
   exact hell.contDiffOn_of_energyFormH1_eq (by simpa using hE)
     (contDiffOn_chartMatrix p d.mapsTo_target) hA₀ hC₀ hΦ
@@ -149,9 +149,9 @@ private theorem contMDiff_and_eq_ofSmooth_of_dirichletForm_eq_semilinear (hE : f
     obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
     have hcoord := d.contDiffOn_comp_chartInvMap_of_dirichletForm_eq hE hA hC hΦ hu_cont hwu hw
     refine ((contMDiffOn_comp_coordEquiv_extChartAt p hcoord).congr fun x hx ↦ ?_).contMDiffAt
-      ((isOpen_chartNbhd p Ω).mem_nhds (mem_chartNbhd_self p d.mem_domain))
+      ((isOpen_chartSet p Ω).mem_nhds (mem_chartSet_self p d.mem_domain))
     rw [chartInvMap_apply, (coordEquiv E).symm_apply_apply,
-      (extChartAt I p).left_inv (chartNbhd_subset_source p Ω hx)]
+      (extChartAt I p).left_inv (chartSet_subset_source p Ω hx)]
   have hcl := eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq (u := ⟨u, hu_smooth⟩)
     ((hA.continuous.mul (hΦ.continuous.comp hu_cont)).add hC.continuous) hwu hw
   exact ⟨hu_smooth, hcl.1, hcl.2⟩

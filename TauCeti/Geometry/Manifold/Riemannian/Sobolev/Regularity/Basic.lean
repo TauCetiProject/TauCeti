@@ -122,8 +122,8 @@ private theorem IsChartPDEData.exists_continuousOn_ae_eq [Nonempty (Fin (finrank
     {f : M → ℝ} (hf : MemLp f r (riemannianVolume I M)) {w : SobolevH1 I M}
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯,
       dirichletForm w (ofSmooth φ) = ∫ x, f x * φ x ∂riemannianVolume I M) :
-    ∃ g : M → ℝ, ContinuousOn g (chartNbhd (I := I) p Ω) ∧
-      toLp w =ᵐ[(riemannianVolume I M).restrict (chartNbhd (I := I) p Ω)] g := by
+    ∃ g : M → ℝ, ContinuousOn g (chartSet (I := I) p Ω) ∧
+      toLp w =ᵐ[(riemannianVolume I M).restrict (chartSet (I := I) p Ω)] g := by
   -- In coordinates `w` solves a divergence-form equation with forcing `ρ · (f ∘ ψ) ∈ Lʳ`.
   obtain ⟨_, _, hell⟩ := d.exists_uniformlyEllipticOn
   have hF_memLp := d.memLp_chartWeighted hf
@@ -137,10 +137,10 @@ private theorem IsChartPDEData.exists_continuousOn_ae_eq [Nonempty (Fin (finrank
   -- The precise representative, read back on `M`, is the continuous representative.
   let g : M → ℝ := fun x ↦ preciseRepresentative volume (W1p.value (T w))
     (coordEquiv E (extChartAt I p x))
-  refine ⟨g, ?_, (ae_eq_restrict_chartNbhd_iff p d.mapsTo_target).2 ?_⟩
+  refine ⟨g, ?_, (ae_eq_restrict_chartSet_iff p d.mapsTo_target).2 ?_⟩
   · exact hcont_rep.comp ((coordEquiv E).continuous.continuousOn.comp
-      ((continuousOn_extChartAt p).mono (chartNbhd_subset_source p Ω)) (mapsTo_univ _ _))
-      (mapsTo_coordEquiv_extChartAt_chartNbhd p Ω)
+      ((continuousOn_extChartAt p).mono (chartSet_subset_source p Ω)) (mapsTo_univ _ _))
+      (mapsTo_coordEquiv_extChartAt_chartSet p Ω)
   · filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet,
       (d.value_ae_eq w).symm, W1p.ae_eq_preciseRepresentative (T w)] with y hy h1 h2
     have hψg : g (chartInvMap (I := I) p y) =
@@ -172,7 +172,7 @@ theorem exists_continuous_ae_eq_of_dirichletForm_eq {r : ℝ≥0} (hr : 2 ≤ r)
     (μ := riemannianVolume I M) (u := (toLp w : M → ℝ)) fun p ↦ by
       obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
       obtain ⟨g, hg, hwg⟩ := d.exists_continuousOn_ae_eq hr hrn hf hw
-      exact ⟨_, (isOpen_chartNbhd p Ω).mem_nhds (mem_chartNbhd_self p d.mem_domain), g,
+      exact ⟨_, (isOpen_chartSet p Ω).mem_nhds (mem_chartSet_self p d.mem_domain), g,
         contMDiffOn_zero_iff.2 hg, hwg⟩
   exact ⟨u, contMDiff_zero_iff.1 hu, hwu⟩
 
@@ -286,9 +286,9 @@ theorem exists_eq_ofSmooth_and_neg_laplaceBeltrami_add_mul_eq_of_dirichletForm_a
     (μ := riemannianVolume I M) (u := (toLp w : M → ℝ)) fun p ↦ by
       obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
       obtain ⟨g, hg, hwg⟩ := d.exists_contDiffOn_ae_eq_of_dirichletForm_add_eq hV hf hw
-      refine ⟨_, (isOpen_chartNbhd p Ω).mem_nhds (mem_chartNbhd_self p d.mem_domain),
+      refine ⟨_, (isOpen_chartSet p Ω).mem_nhds (mem_chartSet_self p d.mem_domain),
         fun x ↦ g (coordEquiv E (extChartAt I p x)), contMDiffOn_comp_coordEquiv_extChartAt p hg,
-        (ae_eq_restrict_chartNbhd_iff p d.mapsTo_target).2 ?_⟩
+        (ae_eq_restrict_chartSet_iff p d.mapsTo_target).2 ?_⟩
       filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet, hwg] with y hy hgy
       rw [chartInvMap_apply] at hgy ⊢
       rw [(extChartAt I p).right_inv (d.mapsTo_target hy), (coordEquiv E).apply_symm_apply]
