@@ -39,6 +39,10 @@ word the state stays empty, but different inputs still specify different arrows.
 def step (u : Fin n → α) (a : α) : Fin n → α :=
   Fin.tail (Fin.snoc u a : Fin (n + 1) → α)
 
+/-- The defining shift-register formula: append the input and drop the first entry. -/
+theorem step_def (u : Fin n → α) (a : α) :
+    step u a = Fin.tail (Fin.snoc u a : Fin (n + 1) → α) := (rfl)
+
 /-- Shifting the empty register leaves its state unchanged. -/
 @[simp] theorem step_zero (u : Fin 0 → α) (a : α) : step u a = u :=
   Subsingleton.elim _ _
