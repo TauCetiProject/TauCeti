@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.Ultra
-public import TauCeti.NumberTheory.HeckeRing.GLn.Adjoint
+public import TauCeti.NumberTheory.HeckeRing.GLn.Adjoint.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.Padic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Convolution
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
@@ -31,6 +30,10 @@ where `f* g = conj (f g⁻¹)` is the adjoint function (`HeckeRing.GLn.heckeStar
 also stated for the Haar measure normalised to give `K` volume `1`.
 
 The subgroup `K` is packaged as an open subgroup (`HeckeRing.GLn.padicOpenSubgroup`).
+The valuation subring of `ℚ_[p]`, this open subgroup, and the related compactness
+and integrality infrastructure live in `TauCeti/NumberTheory/HeckeRing/GLn/Padic.lean`,
+earlier in the dependency graph; this file keeps the Hecke-function packaging and the
+adjoint formulas built on them.
 The adjoint formula for Hecke operators at this level is proved from Gelfand's
 double-coset condition for `GL n ℚ_[p]` over `ℤ_[p]`
 (`HeckeRing.GLn.exists_inverseTranspose_inv_mem_doubleCoset_padic`), which is
@@ -51,42 +54,6 @@ open Matrix Matrix.GeneralLinearGroup HeckeRing.GLn
 
 universe u
 
-/-- The ring of integers of `ℚ_[p]` as a valuation subring: the elements of norm
-at most `1`. -/
-def HeckeRing.GLn.padicValuationSubring (p : ℕ) [Fact p.Prime] : ValuationSubring ℚ_[p] where
-  carrier := {x | ‖x‖ ≤ 1}
-  mul_mem' := fun hx hy ↦ (norm_mul _ _).le.trans
-    (by simpa using mul_le_mul hx hy (norm_nonneg _) zero_le_one)
-  one_mem' := by simp
-  add_mem' := fun hx hy ↦ (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hx hy)
-  zero_mem' := by simp
-  neg_mem' := fun hx ↦ by simpa using hx
-  mem_or_inv_mem' := fun x ↦ by
-    rcases le_total ‖x‖ 1 with h | h
-    · exact Or.inl h
-    -- Membership in the carrier is the norm bound by definition; the `show`
-    -- restates it so that `norm_inv` can be rewritten.
-    · exact Or.inr (show ‖x⁻¹‖ ≤ 1 by rw [norm_inv]; exact inv_le_one_of_one_le₀ h)
-
-/-- An element of `ℚ_[p]` lies in `padicValuationSubring p` exactly when its norm
-is at most `1`. -/
-theorem HeckeRing.GLn.mem_padicValuationSubring {p : ℕ} [Fact p.Prime] {x : ℚ_[p]} :
-    x ∈ padicValuationSubring p ↔ ‖x‖ ≤ 1 :=
-  ⟨fun h ↦ h, fun h ↦ h⟩
-
-/-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, packaged as an open subgroup. -/
-noncomputable def HeckeRing.GLn.padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
-    (p : ℕ) [Fact p.Prime] : OpenSubgroup (GL n ℚ_[p]) where
-  toSubgroup := TauCeti.GLPadicInt n p
-  isOpen' := TauCeti.GLPadicInt.isOpen n p
-
-/-- The subgroup underlying `padicOpenSubgroup p` is `integralGL ℤ_[p] ℚ_[p] n`. -/
-@[simp]
-theorem HeckeRing.GLn.coe_padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
-    (p : ℕ) [Fact p.Prime] :
-    (padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p])) = integralGL ℤ_[p] ℚ_[p] n :=
-  HeckeRing.GLn.glPadicInt_eq_integralGL
-
 /-- A Hecke function for `integralGL ℤ_[p] ℚ_[p] n`, as an element of the Hecke
 function algebra at the level of the open subgroup `padicOpenSubgroup p`. -/
 abbrev HeckeRing.GLn.padicHeckeFunction {n : Type u} [Fintype n] [DecidableEq n]
@@ -102,34 +69,6 @@ theorem HeckeRing.GLn.coe_padicHeckeFunction {n : Type u} [Fintype n] [Decidable
     (hf : (integralGL ℤ_[p] ℚ_[p] n).IsHeckeFunction f) :
     ⇑(padicHeckeFunction p hf) = f :=
   rfl
-
-/-- The open subgroup `padicOpenSubgroup p` is compact. -/
-theorem HeckeRing.GLn.isCompact_padicOpenSubgroup {n : Type u} [Fintype n]
-    [DecidableEq n] (p : ℕ) [Fact p.Prime] :
-    IsCompact (padicOpenSubgroup (n := n) p : Set (GL n ℚ_[p])) :=
-  TauCeti.GLPadicInt.isCompact n p
-
-/-- The subtype of `padicOpenSubgroup p` is a compact space. -/
-instance HeckeRing.GLn.instCompactSpacePadicOpenSubgroup {n : Type u} [Fintype n]
-    [DecidableEq n] (p : ℕ) [Fact p.Prime] :
-    CompactSpace ↥(padicOpenSubgroup (n := n) p) :=
-  isCompact_iff_compactSpace.mp (isCompact_padicOpenSubgroup p)
-
-/-- The image of an invertible matrix over `padicValuationSubring p` in
-`GL n ℚ_[p]` lies in `integralGL ℤ_[p] ℚ_[p] n`: its entries and the entries of
-its inverse have norm at most `1`. -/
-theorem HeckeRing.GLn.map_algebraMap_padicValuationSubring_mem {n : Type u} [Fintype n]
-    [DecidableEq n] (p : ℕ) [Fact p.Prime] (γ : GL n ↥(padicValuationSubring p)) :
-    GeneralLinearGroup.map (algebraMap ↥(padicValuationSubring p) ℚ_[p]) γ ∈
-      integralGL ℤ_[p] ℚ_[p] n := by
-  rw [← HeckeRing.GLn.glPadicInt_eq_integralGL, TauCeti.GLPadicInt.mem_iff_inv]
-  constructor
-  · intro i j
-    rw [GeneralLinearGroup.map_apply, ValuationSubring.algebraMap_apply]
-    exact mem_padicValuationSubring.mp (γ.val i j).property
-  · intro i j
-    rw [← map_inv, GeneralLinearGroup.map_apply, ValuationSubring.algebraMap_apply]
-    exact mem_padicValuationSubring.mp ((γ⁻¹).val i j).property
 
 /-- **Gelfand's double-coset condition for `GL_n(ℚ_[p])` over `ℤ_[p]`.** For every
 `g ∈ GL n ℚ_[p]`, `inverseTranspose g⁻¹` lies in the double coset

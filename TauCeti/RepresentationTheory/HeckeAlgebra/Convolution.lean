@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Complex.Basic
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Integral
 public import TauCeti.GroupTheory.Coset.Basic
@@ -351,35 +350,38 @@ theorem integratedAction_toCompactlySupported_of_volume_one
 end Subgroup.HeckeFunctionAlgebra
 
 /-- **Adjointness of convolution operators at a compact open level.** Let `U` be a
-compact open subgroup of a Hausdorff topological group `G`, `π` a smooth
-representation of `G` over `ℂ`, `B` a `π`-invariant sesquilinear form on its
-space, conjugate-linear in the first variable, and `f` a Hecke function at the
-level of the subgroup underlying `U`. Suppose an automorphism `τ` of `G` sends
-every `g⁻¹` into the double coset of `g` at that level. For a `ℂ`-valued Haar
-measure `μ` with `μ(U) = 1` and `U`-fixed vectors `v, v'`, the integrated action
-of the test function of the dual function `g ↦ conj (f g⁻¹)` is the adjoint of
-the integrated action of the test function of `f`:
-`B (π(f) v) v' = B v (π(f*) v')`. -/
+compact open subgroup of a Hausdorff topological group `G`, `π` and `π'` smooth
+representations of `G` over a commutative semiring `A` on modules `W` and `W'`, `B`
+a pairing `W →ₛₗ[σ] W' →ₗ[A] Z` invariant under the diagonal action of `π` and `π'`,
+and `f` a Hecke function at the level of the subgroup underlying `U`. Suppose an
+automorphism `τ` of `G` sends every `g⁻¹` into the double coset of `g` at that level.
+For an `A`-valued Haar measure `μ` with `μ(U) = 1` and `U`-fixed vectors `v, v'`, the
+integrated action of the test function of the dual function `g ↦ σ (f g⁻¹)` is the
+adjoint of the integrated action of the test function of `f`:
+`B (π(f) v) v' = B v (π'(f*) v')`. The complex sesquilinear statements are the
+specialization to `A = ℂ`, `σ = starRingEnd ℂ`, `W' = W` and `Z = ℂ`. -/
 theorem Subgroup.IsHeckeFunction.integratedAction_adjoint_of_doubleCoset
-    {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [ContinuousConstSMul G G] (U : OpenSubgroup G) (hU : IsCompact (U : Set G))
-    (μ : TauCeti.HaarMeasureWithValues ℂ G) (hμ : μ (U.toCompactOpens hU) = 1)
+    {G A W W' Z : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    [ContinuousConstSMul G G] [CommSemiring A]
+    (U : OpenSubgroup G) (hU : IsCompact (U : Set G))
+    (μ : TauCeti.HaarMeasureWithValues A G) (hμ : μ (U.toCompactOpens hU) = 1)
     (τ : G ≃* G)
     (hτg : ∀ g : G, ∃ a ∈ (U : Subgroup G), ∃ b ∈ (U : Subgroup G), τ g⁻¹ = a * g * b)
-    {V : Type*} [AddCommMonoid V] [Module ℂ V]
-    {f : G → ℂ} (hf : ((U : Subgroup G)).IsHeckeFunction f)
-    {π : Representation ℂ G V} [π.IsSmooth]
-    (B : V →ₛₗ[starRingEnd ℂ] V →ₗ[ℂ] ℂ) {v v' : V}
-    (hv : ∀ u ∈ U, π u v = v) (hv' : ∀ u ∈ U, π u v' = v')
-    (hB : ∀ (g : G) (x y : V), B (π g x) (π g y) = B x y) :
+    {σ : A →+* A}
+    [AddCommMonoid W] [Module A W] [AddCommMonoid W'] [Module A W']
+    [AddCommMonoid Z] [Module A Z]
+    {f : G → A} (hf : ((U : Subgroup G)).IsHeckeFunction f)
+    {π : Representation A G W} [π.IsSmooth] {π' : Representation A G W'} [π'.IsSmooth]
+    (B : W →ₛₗ[σ] W' →ₗ[A] Z) {v : W} {v' : W'}
+    (hv : ∀ u ∈ U, π u v = v) (hv' : ∀ u ∈ U, π' u v' = v')
+    (hB : ∀ (g : G) (x : W) (y : W'), B (π g x) (π' g y) = B x y) :
     B (μ.integratedAction π
         (Subgroup.HeckeFunctionAlgebra.toCompactlySupported U hU ⟨f, hf⟩) v) v' =
-      B v (μ.integratedAction π
+      B v (μ.integratedAction π'
         (Subgroup.HeckeFunctionAlgebra.toCompactlySupported U hU
-          ⟨fun g ↦ (starRingEnd ℂ) (f g⁻¹), hf.dual (starRingEnd ℂ) τ hτg⟩) v') := by
+          ⟨fun g ↦ σ (f g⁻¹), hf.dual σ τ hτg⟩) v') := by
   rw [Subgroup.HeckeFunctionAlgebra.integratedAction_toCompactlySupported_of_volume_one
       U hU μ hμ π ⟨f, hf⟩ hv,
     Subgroup.HeckeFunctionAlgebra.integratedAction_toCompactlySupported_of_volume_one
-      U hU μ hμ π ⟨fun g ↦ (starRingEnd ℂ) (f g⁻¹), hf.dual (starRingEnd ℂ) τ hτg⟩ hv']
+      U hU μ hμ π' ⟨fun g ↦ σ (f g⁻¹), hf.dual σ τ hτg⟩ hv']
   exact hf.heckeOp_adjoint τ hτg B hv hv' hB
-

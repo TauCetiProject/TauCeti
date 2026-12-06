@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
@@ -54,6 +55,13 @@ every conjugate `g GL_n(ℤ_p) g⁻¹` contains the principal congruence subgrou
   over any coefficient semiring.
 * `HeckeRing.GLn.padicScalarElem`: the central coset `[K (p I) K]` in the integral local Hecke
   ring, over any coefficient semiring.
+* `HeckeRing.GLn.padicValuationSubring p`: the ring of integers of `ℚ_[p]` as a valuation
+  subring, built from `PadicInt.subring p`; membership is the norm bound
+  `HeckeRing.GLn.mem_padicValuationSubring`.
+* `HeckeRing.GLn.padicOpenSubgroup p`: the subgroup `GL_n(ℤ_p)` of `GL_n(ℚ_[p])`, packaged
+  as an open subgroup; it is compact (`HeckeRing.GLn.isCompact_padicOpenSubgroup`), and the
+  image of an integral matrix lies in it
+  (`HeckeRing.GLn.map_algebraMap_padicValuationSubring_mem`).
 
 ## Main results
 
@@ -349,5 +357,67 @@ theorem isUnit_padicIntegralToRationalRingHom_padicScalarElem :
   val_padicScalarUnit n p S ▸ (padicScalarUnit n p S).isUnit
 
 end Scalar
+
+universe u
+
+noncomputable section PadicInfrastructure
+
+/-- The ring of integers of `ℚ_[p]` as a valuation subring: the elements of norm
+at most `1`. -/
+def padicValuationSubring (p : ℕ) [Fact p.Prime] : ValuationSubring ℚ_[p] :=
+  ValuationSubring.ofSubring (PadicInt.subring p) (fun x ↦ by
+    rcases le_total ‖x‖ 1 with h | h
+    · exact Or.inl h
+    · exact Or.inr (show ‖x⁻¹‖ ≤ 1 by rw [norm_inv]; exact inv_le_one_of_one_le₀ h))
+
+/-- An element of `ℚ_[p]` lies in `padicValuationSubring p` exactly when its norm
+is at most `1`. -/
+@[simp]
+theorem mem_padicValuationSubring {p : ℕ} [Fact p.Prime] {x : ℚ_[p]} :
+    x ∈ padicValuationSubring p ↔ ‖x‖ ≤ 1 :=
+  ⟨fun h ↦ h, fun h ↦ h⟩
+
+/-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, packaged as an open subgroup. -/
+noncomputable def padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] : OpenSubgroup (GL n ℚ_[p]) where
+  toSubgroup := TauCeti.GLPadicInt n p
+  isOpen' := TauCeti.GLPadicInt.isOpen n p
+
+/-- The subgroup underlying `padicOpenSubgroup p` is `integralGL ℤ_[p] ℚ_[p] n`. -/
+@[simp]
+theorem coe_padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] :
+    (padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p])) = integralGL ℤ_[p] ℚ_[p] n :=
+  glPadicInt_eq_integralGL
+
+/-- The open subgroup `padicOpenSubgroup p` is compact. -/
+theorem isCompact_padicOpenSubgroup {n : Type u} [Fintype n]
+    [DecidableEq n] (p : ℕ) [Fact p.Prime] :
+    IsCompact (padicOpenSubgroup (n := n) p : Set (GL n ℚ_[p])) :=
+  TauCeti.GLPadicInt.isCompact n p
+
+/-- The subtype of `padicOpenSubgroup p` is a compact space. -/
+instance instCompactSpacePadicOpenSubgroup {n : Type u} [Fintype n]
+    [DecidableEq n] (p : ℕ) [Fact p.Prime] :
+    CompactSpace ↥(padicOpenSubgroup (n := n) p) :=
+  isCompact_iff_compactSpace.mp (isCompact_padicOpenSubgroup p)
+
+/-- The image of an invertible matrix over `padicValuationSubring p` in
+`GL n ℚ_[p]` lies in `integralGL ℤ_[p] ℚ_[p] n`: its entries and the entries of
+its inverse have norm at most `1`. -/
+theorem map_algebraMap_padicValuationSubring_mem {n : Type u} [Fintype n]
+    [DecidableEq n] (p : ℕ) [Fact p.Prime] (γ : GL n ↥(padicValuationSubring p)) :
+    GeneralLinearGroup.map (algebraMap ↥(padicValuationSubring p) ℚ_[p]) γ ∈
+      integralGL ℤ_[p] ℚ_[p] n := by
+  rw [← glPadicInt_eq_integralGL, TauCeti.GLPadicInt.mem_iff_inv]
+  constructor
+  · intro i j
+    rw [GeneralLinearGroup.map_apply, ValuationSubring.algebraMap_apply]
+    exact mem_padicValuationSubring.mp (γ.val i j).property
+  · intro i j
+    rw [← map_inv, GeneralLinearGroup.map_apply, ValuationSubring.algebraMap_apply]
+    exact mem_padicValuationSubring.mp ((γ⁻¹).val i j).property
+
+end PadicInfrastructure
 
 end HeckeRing.GLn
