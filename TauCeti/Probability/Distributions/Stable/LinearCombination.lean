@@ -40,10 +40,6 @@ the isometric embeddings of `L^α` into `Lᵖ`. At `α = 2` the laws are centere
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_stableMeasure`: its `Lᵖ` norm, for every `p`.
 * `TauCeti.Probability.norm_sum_smul_stableMeasure`: the same identity for finite combinations
   of elements of `Lᵖ`.
-* `TauCeti.Probability.eLpNorm_id_stableMeasure_lt_top`,
-  `TauCeti.Probability.eLpNorm_id_stableMeasure_ne_zero` and
-  `TauCeti.Probability.toReal_eLpNorm_id_stableMeasure_pos`: the constant `c` is finite for
-  `p < α` and nonzero for every `p ≠ 0`.
 
 ## References
 
@@ -57,53 +53,6 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
-
-namespace TauCeti.Probability
-
-variable {α : ℝ}
-
-/-! ### The `Lᵖ` norm of the standard law -/
-
-/-- The `Lᵖ` norm of a centered symmetric stable law is finite for `p < α`, `p ≠ ∞`. -/
-theorem eLpNorm_id_stableMeasure_lt_top (hα : α ∈ Ioc 0 2) (s : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞)
-    (hpα : p.toReal < α) : eLpNorm id p (stableMeasure α 0 s 0) < ∞ := by
-  rcases eq_or_ne p 0 with rfl | hp₀
-  · rw [eLpNorm_exponent_zero aestronglyMeasurable_id]
-    exact ENNReal.zero_lt_top
-  · rw [eLpNorm_id_stableMeasure hα s hp₀ hp hpα]
-    exact ENNReal.ofReal_lt_top
-
-/-- A centered symmetric stable law of nonzero scale has nonzero `Lᵖ` norm, for every
-`p ≠ 0`: otherwise it would be the Dirac mass at the origin, whose characteristic function is
-identically one. -/
-theorem eLpNorm_id_stableMeasure_ne_zero (hα : α ∈ Ioc 0 2) {s : ℝ≥0} (hs : s ≠ 0)
-    {p : ℝ≥0∞} (hp₀ : p ≠ 0) : eLpNorm id p (stableMeasure α 0 s 0) ≠ 0 := by
-  have := isProbabilityMeasure_stableMeasure hα (by simp : |(0 : ℝ)| ≤ 1) s 0
-  rw [Ne, eLpNorm_eq_zero_iff hp₀]
-  intro h
-  have hae : (fun x : ℝ ↦ Complex.exp ((1 : ℝ) * x * Complex.I)) =ᵐ[stableMeasure α 0 s 0]
-      fun _ ↦ 1 := h.mono fun x hx ↦ by
-    simp only [id, Pi.zero_apply] at hx
-    simp [hx]
-  have hone : charFun (stableMeasure α 0 s 0) 1 = 1 := by
-    rw [charFun_apply_real, integral_congr_ae hae]
-    simp
-  have hlt : Real.exp (-|(s : ℝ) * 1| ^ α) < 1 := by
-    rw [Real.exp_lt_one_iff, neg_lt_zero, mul_one, abs_of_nonneg s.coe_nonneg]
-    exact Real.rpow_pos_of_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hs)) α
-  rw [charFun_stableMeasure_zero_skew_zero_location hα, ← Complex.ofReal_one,
-    Complex.ofReal_inj] at hone
-  exact hlt.ne hone
-
-/-- For `0 < p < α`, `p ≠ ∞`, a centered symmetric stable law of nonzero scale has positive
-finite `Lᵖ` norm. -/
-theorem toReal_eLpNorm_id_stableMeasure_pos (hα : α ∈ Ioc 0 2) {s : ℝ≥0} (hs : s ≠ 0)
-    {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp : p ≠ ∞) (hpα : p.toReal < α) :
-    0 < (eLpNorm id p (stableMeasure α 0 s 0)).toReal :=
-  ENNReal.toReal_pos (eLpNorm_id_stableMeasure_ne_zero hα hs hp₀)
-    (eLpNorm_id_stableMeasure_lt_top hα s hp hpα).ne
-
-end TauCeti.Probability
 
 namespace ProbabilityTheory.iIndepFun
 

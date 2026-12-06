@@ -10,6 +10,7 @@ public import Mathlib.Probability.HasLaw
 import TauCeti.Probability.Distributions.Stable.LargeJumps
 import TauCeti.Probability.Distributions.Stable.SmallJump.Limit
 import TauCeti.Probability.Distributions.Stable.Operations
+import TauCeti.Probability.Distributions.Stable.PDF
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Moments.Fractional
@@ -43,7 +44,10 @@ power-weighted integral of `1 - exp (-|s t| ^ α)`, which is a Gamma value. Eule
 and Legendre's duplication formulas then bring the cosine-kernel coefficient into the
 conventional form above. The formula covers shape two, where the law is Gaussian with variance
 `2 * s ^ 2`. Taking the `p`-th root gives the `Lᵖ` norm of a centered symmetric stable law
-(`TauCeti.Probability.eLpNorm_id_stableMeasure`), which is linear in the scale.
+(`TauCeti.Probability.eLpNorm_id_stableMeasure`), which is linear in the scale. The `Lᵖ` norm of
+every valid stable law is finite for `p < α`
+(`TauCeti.Probability.eLpNorm_id_stableMeasure_lt_top`) and nonzero at nonzero scale
+(`TauCeti.Probability.eLpNorm_id_stableMeasure_ne_zero`).
 
 ## References
 
@@ -195,9 +199,39 @@ theorem eLpNorm_id_stableMeasure (hα : α ∈ Ioc 0 2) (s : ℝ≥0) {p : ℝ�
   simp only [id, Real.norm_eq_abs]
   have hmom := integral_abs_sub_rpow_stableMeasure hα hp' hpα s 0
   simp only [sub_zero] at hmom
-  rw [hmom, mul_assoc, mul_assoc, mul_div_assoc, ← mul_assoc (2 ^ p.toReal),
-    Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul s.coe_nonneg,
-    mul_inv_cancel₀ hp'.ne', Real.rpow_one]
+  have hsplit : (s : ℝ) ^ p.toReal * 2 ^ p.toReal * Gamma ((p.toReal + 1) / 2) *
+      Gamma (1 - p.toReal / α) / (√π * Gamma (1 - p.toReal / 2)) =
+      (s : ℝ) ^ p.toReal * (2 ^ p.toReal * Gamma ((p.toReal + 1) / 2) *
+        Gamma (1 - p.toReal / α) / (√π * Gamma (1 - p.toReal / 2))) := by ring
+  rw [hmom, hsplit, Real.mul_rpow (by positivity) (by positivity),
+    ← Real.rpow_mul s.coe_nonneg, mul_inv_cancel₀ hp'.ne', Real.rpow_one]
+
+/-- The `Lᵖ` norm of a valid scalar stable law is finite for `p < α`, `p ≠ ∞`. -/
+theorem eLpNorm_id_stableMeasure_lt_top (hα : α ∈ Ioc 0 2) (hβ : |β| ≤ 1) (s : ℝ≥0) (m : ℝ)
+    {p : ℝ≥0∞} (hp : p ≠ ∞) (hpα : p.toReal < α) : eLpNorm id p (stableMeasure α β s m) < ∞ := by
+  rcases eq_or_ne p 0 with rfl | hp₀
+  · rw [eLpNorm_exponent_zero aestronglyMeasurable_id]
+    exact ENNReal.zero_lt_top
+  · exact ((memLp_id_stableMeasure_iff hα hβ hp₀ hp).2 (Or.inr (Or.inr hpα))).eLpNorm_lt_top
+
+/-- A valid scalar stable law of nonzero scale has nonzero `Lᵖ` norm, for every `p ≠ 0`: it gives
+the singleton `{0}` zero mass, so it is not the Dirac mass at the origin. -/
+theorem eLpNorm_id_stableMeasure_ne_zero (hα : α ∈ Ioc 0 2) (hβ : |β| ≤ 1) (m : ℝ) {s : ℝ≥0}
+    (hs : s ≠ 0) {p : ℝ≥0∞} (hp₀ : p ≠ 0) : eLpNorm id p (stableMeasure α β s m) ≠ 0 := by
+  have := isProbabilityMeasure_stableMeasure hα hβ s m
+  rw [Ne, eLpNorm_eq_zero_iff hp₀]
+  intro h
+  have hcompl : stableMeasure α β s m {0}ᶜ = 0 := ae_iff.1 h
+  have huniv := measure_union_le (μ := stableMeasure α β s m) {0} {0}ᶜ
+  simp [hcompl, stableMeasure_singleton (pos_iff_ne_zero.2 hs)] at huniv
+
+/-- For `0 < p < α`, `p ≠ ∞`, a valid scalar stable law of nonzero scale has positive finite
+`Lᵖ` norm. -/
+theorem toReal_eLpNorm_id_stableMeasure_pos (hα : α ∈ Ioc 0 2) (hβ : |β| ≤ 1) (m : ℝ)
+    {s : ℝ≥0} (hs : s ≠ 0) {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp : p ≠ ∞) (hpα : p.toReal < α) :
+    0 < (eLpNorm id p (stableMeasure α β s m)).toReal :=
+  ENNReal.toReal_pos (eLpNorm_id_stableMeasure_ne_zero hα hβ m hs hp₀)
+    (eLpNorm_id_stableMeasure_lt_top hα hβ s m hp hpα).ne
 
 end TauCeti.Probability
 
