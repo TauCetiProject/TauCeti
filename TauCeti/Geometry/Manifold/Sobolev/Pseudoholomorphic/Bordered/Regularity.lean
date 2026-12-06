@@ -161,7 +161,7 @@ with extended chart `φ`, and let `ι` be a `C^k` totally real embedding for `J(
 `φ x₀`, the structures `J(φ⁻¹ r, ·)` have adapted charts `ψ r` for `ι (N)`, whose sources contain
 one open neighbourhood `O` of `ι y₀`. Read in the extended chart `χ` at `ι y₀`, their inverses are
 the slices `e_r` of one `C^ℓ` partial homeomorphism `e` of `ℝ × (F × F)` with `C^ℓ` inverse which
-preserves the parameter: `ψ r x = e_r⁻¹ (χ x)`. -/
+preserves the parameter: `ψ r x = e_r⁻¹ (χ x)` and `(ψ r)⁻¹ p = χ⁻¹ (e_r p)`. -/
 private theorem exists_parametricAdaptedChart_extChartAt [IsManifold I' k N] (hℓ : 1 ≤ ℓ)
     (hk : (ℓ : ℕ∞ω) + 1 ≤ k) {x₀ : X} (hx₀ : x₀ ∈ closedUpperHalfPlaneModel.boundary X) (y₀ : N)
     (hι : IsTotallyRealEmbedding I' I k (J.freeze x₀).almostComplexStructureAt ι) :
@@ -172,18 +172,18 @@ private theorem exists_parametricAdaptedChart_extChartAt [IsManifold I' k N] (h�
       ContDiffOn ℝ ℓ e.symm e.target ∧
       ∀ r ∈ S', IsAdaptedChart (J.freeze ((extChartAt closedUpperHalfPlaneModel x₀).symm r))
           (range ι) (ψ r) ∧ O ⊆ (ψ r).source ∧ (∀ x ∈ O, (r, extChartAt I (ι y₀) x) ∈ e.target) ∧
-        ∀ x, ψ r x = (e.symm (r, extChartAt I (ι y₀) x)).2 := by
+        (∀ x, ψ r x = (e.symm (r, extChartAt I (ι y₀) x)).2) ∧
+        ∀ p ∈ (ψ r).target, (ψ r).symm p = (extChartAt I (ι y₀)).symm (e (r, p)).2 := by
   set φ := chartAt ClosedUpperHalfPlane x₀
   set φe := extChartAt closedUpperHalfPlaneModel x₀
+  -- `extChartAt` is `φ.extend` by definition; the bordered chart API is stated for the latter.
+  have hφe : φe = φ.extend closedUpperHalfPlaneModel := rfl
   -- The structures at the real points of the chart, as a family over `ℝ`.
   set Jr : ℝ → ContMDiffAlmostComplexStructure I ℓ M := fun r ↦ J.freeze (φe.symm r)
   obtain ⟨Ω₁, hΩ₁, hD₁⟩ := φ.exists_isOpen_extend_target_inter_preimage isOpen_univ
+  rw [← hφe] at hD₁
   set S := {r : ℝ | (r : ℂ) ∈ Ω₁}
-  have hD₁' : φe.target ∩ φe.symm ⁻¹' univ = Ω₁ ∩ {z | 0 ≤ z.im} := hD₁
-  have hSt : ∀ r ∈ S, (r : ℂ) ∈ φe.target := fun r hr ↦ by
-    have h' : (r : ℂ) ∈ Ω₁ ∩ {z | 0 ≤ z.im} := ⟨hr, by simp⟩
-    rw [← hD₁'] at h'
-    exact h'.1
+  have hSt : ∀ r ∈ S, (r : ℂ) ∈ φe.target := fun r hr ↦ (hD₁.symm.subset ⟨hr, by simp⟩).1
   have hJr : ContDiffOn ℝ ℓ (fun q : ℝ × E ↦ (Jr q.1).inChart (ι y₀) q.2)
       (S ×ˢ (extChartAt I (ι y₀)).target) := by
     refine ((J.contDiffOn_inChart (x₀, ι y₀)).comp
@@ -194,105 +194,86 @@ private theorem exists_parametricAdaptedChart_extChartAt [IsManifold I' k N] (h�
     · exact (J.inChart_mk (x₀, ι y₀) (q.1 : ℂ) q.2).symm
   -- The chart coordinate of the boundary point `x₀` is real.
   have hx₀φ : x₀ ∈ φe.source := mem_extChartAt_source x₀
-  have hr₀ : (((φe x₀).re : ℝ) : ℂ) = φe x₀ := by
-    refine Complex.ext (by simp) ?_
-    have h' := (φ.isBoundaryPoint_extend_symm_iff (φe.map_source hx₀φ)).1
-      (by rwa [show (φ.extend closedUpperHalfPlaneModel).symm (φe x₀) = x₀ from φe.left_inv hx₀φ])
-    simpa using h'.symm
+  have hr₀ : (((φe x₀).re : ℝ) : ℂ) = φe x₀ := Complex.ext (by simp) <| by
+    simpa using ((φ.isBoundaryPoint_extend_symm_iff (hφe ▸ φe.map_source hx₀φ)).1
+      (by rwa [← hφe, φe.left_inv hx₀φ]) : (φe x₀).im = 0).symm
   have hr₀S : (φe x₀).re ∈ S := by
-    have h' : φe x₀ ∈ φe.target ∩ φe.symm ⁻¹' univ := ⟨φe.map_source hx₀φ, mem_univ _⟩
-    rw [hD₁', ← hr₀] at h'
-    exact h'.1
+    have h' := (hD₁.subset ⟨φe.map_source hx₀φ, mem_univ _⟩).1
+    rwa [← hr₀] at h'
   have hι' : IsTotallyRealEmbedding I' I k (Jr (φe x₀).re).almostComplexStructureAt ι := by
     simpa only [Jr, hr₀, φe.left_inv hx₀φ] using hι
   obtain ⟨S', O, e, ψ, hS', hr₀S', -, hO, hy₀O, he, -, hec, hesc, hψ⟩ :=
     hι'.exists_parametricAdaptedChart hℓ hk (hΩ₁.preimage Complex.continuous_ofReal) hr₀S hJr
   -- Regroup the source of `e` as `ℝ × (F × F)`.
   set A := (Homeomorph.prodAssoc ℝ F F).symm
+  have hAe : ∀ q, A.transOpenPartialHomeomorph e q = e ((q.1, q.2.1), q.2.2) := fun q ↦ by
+    rw [Homeomorph.transOpenPartialHomeomorph_apply, Function.comp_apply,
+      ← Homeomorph.coe_symm_toEquiv, Homeomorph.prodAssoc_toEquiv, Equiv.prodAssoc_symm_apply]
+  have hAes : ∀ q, (A.transOpenPartialHomeomorph e).symm q =
+      ((e.symm q).1.1, (e.symm q).1.2, (e.symm q).2) := fun q ↦ by
+    rw [Homeomorph.transOpenPartialHomeomorph_symm_apply, Function.comp_apply, Homeomorph.symm_symm,
+      ← Homeomorph.coe_toEquiv, Homeomorph.prodAssoc_toEquiv, Equiv.prodAssoc_apply]
   refine ⟨S', O, A.transOpenPartialHomeomorph e, ψ, hS', hr₀S', hO, hy₀O, fun q _ ↦ ?_,
     (hec.comp ((contDiff_fst.prodMk (contDiff_fst.comp contDiff_snd)).prodMk
       (contDiff_snd.comp contDiff_snd)).contDiffOn fun q hq ↦ hq).congr fun q _ ↦ ?_,
     (((contDiff_fst.comp contDiff_fst).prodMk ((contDiff_snd.comp contDiff_fst).prodMk
       contDiff_snd)).comp_contDiffOn hesc).congr fun q _ ↦ ?_, fun r hr ↦ ?_⟩
-  · simp [A, Homeomorph.prodAssoc, he, parametricAdaptedNormalExtension_apply]
-  · simp [A, Homeomorph.prodAssoc]
-  · simp [A, Homeomorph.prodAssoc]
-  · obtain ⟨hψa, hOψ, hOe, hψe, -⟩ := hψ r hr
-    exact ⟨hψa, hOψ, hOe, fun x ↦ by simp [A, Homeomorph.prodAssoc, hψe]⟩
+  · simp only [hAe, he, parametricAdaptedNormalExtension_apply]
+  · simp only [hAe, Function.comp_apply]
+  · simp only [hAes, Function.comp_apply]
+  · obtain ⟨hψa, hOψ, hOe, hψe, hψs⟩ := hψ r hr
+    exact ⟨hψa, hOψ, hOe, fun x ↦ by simp only [hψe, hAes],
+      fun p hp ↦ by simp only [(hψs p hp).2, hAe]⟩
 
 omit [HasGroupoid X borderedHolomorphicGroupoid] [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
   [TopologicalSpace N] in
 /-- **The adapted charts straighten the structure read in a bordered chart.** Let `r` be a real
-point of a bordered chart `φ`, `χ` the extended chart at `y`, and `e` a `C¹` partial homeomorphism
-of `ℝ × (F × F)` with `C¹` inverse which preserves the parameter, whose slice `e_r` gives an
-adapted chart `ψ' = e_r⁻¹ ∘ χ` for `ι (N)` and the structure `J(φ⁻¹ r, ·)`. At a point `x` of
-`ι (N)` in the sources of `χ` and `ψ'`, the point `e_r⁻¹ (χ x)` lies on the zero section, and the
-structure read in `φ` and `χ`, pulled back by `e_r`, is the standard structure `(v, w) ↦ (-w, v)`
-there. -/
-private theorem snd_eq_zero_and_pullbackEnd_eq_std (hℓ : 1 ≤ ℓ)
-    {φ : OpenPartialHomeomorph X ClosedUpperHalfPlane} {r : ℝ}
+point of the preferred bordered chart `φ` at `x₀`, `χ` the extended chart at `y`, and `e` a `C¹`
+partial homeomorphism of `ℝ × (F × F)` with `C¹` inverse which preserves the parameter, whose
+slice `e_r` gives an adapted chart `ψ' = e_r⁻¹ ∘ χ`, with inverse `χ⁻¹ ∘ e_r`, for `ι (N)` and the
+structure `J(φ⁻¹ r, ·)`. At a point `x` of `ι (N)` in the sources of `χ` and `ψ'`, the point
+`e_r⁻¹ (χ x)` lies on the zero section, and the structure read in `φ` and `χ`, pulled back by
+`e_r`, is the standard structure `(v, w) ↦ (-w, v)` there. -/
+private theorem snd_eq_zero_and_pullbackEnd_eq_std (hℓ : 1 ≤ ℓ) {x₀ : X} {r : ℝ}
     {ψ' : OpenPartialHomeomorph M (F × F)}
-    (hψ' : IsAdaptedChart (J.freeze ((φ.extend closedUpperHalfPlaneModel).symm r)) (range ι) ψ')
+    (hψ' : IsAdaptedChart (J.freeze ((extChartAt closedUpperHalfPlaneModel x₀).symm r))
+      (range ι) ψ')
     {y : M} {e : OpenPartialHomeomorph (ℝ × (F × F)) (ℝ × E)}
     (hfst : ∀ q ∈ e.source, (e q).1 = q.1) (he : ContDiffOn ℝ ℓ e e.source)
     (hes : ContDiffOn ℝ ℓ e.symm e.target)
-    (hψe : ∀ x, ψ' x = (e.symm (r, extChartAt I y x)).2) {x : M} (hx : x ∈ (chartAt H y).source)
-    (hxψ : x ∈ ψ'.source) (hxe : (r, extChartAt I y x) ∈ e.target) (hxι : x ∈ range ι) :
+    (hψe : ∀ x, ψ' x = (e.symm (r, extChartAt I y x)).2)
+    (hψs : ∀ p ∈ ψ'.target, ψ'.symm p = (extChartAt I y).symm (e (r, p)).2)
+    {x : M} (hx : x ∈ (chartAt H y).source) (hxψ : x ∈ ψ'.source)
+    (hxe : (r, extChartAt I y x) ∈ e.target) (hxι : x ∈ range ι) :
     (e.symm (r, extChartAt I y x)).2.2 = 0 ∧
-      (e.slice hfst r).pullbackEnd ((J.chartField φ ((chartAt H y).extendTrans I
-          (Homeomorph.refl E)) ∘ closedUpperHalfPlaneModel.symm) r)
+      (e.slice hfst r).pullbackEnd ((J.chartField (chartAt ClosedUpperHalfPlane x₀)
+          ((chartAt H y).extendTrans I (Homeomorph.refl E)) ∘ closedUpperHalfPlaneModel.symm) r)
           (e.symm (r, extChartAt I y x)).2 =
         (-ContinuousLinearMap.snd ℝ F F).prod (ContinuousLinearMap.fst ℝ F F) := by
-  have hψ0 : (ψ' x).2 = 0 := (hψ'.isImage hxψ).2 hxι
-  refine ⟨by rwa [hψe] at hψ0, ?_⟩
   set σ := e.slice hfst r
-  set χ' := (chartAt H y).extendTrans I (Homeomorph.refl E)
-  have hχ'c : ⇑χ' = extChartAt I y := (chartAt H y).coe_extendTrans_refl I
-  have hχ's : ⇑χ'.symm = (extChartAt I y).symm := (chartAt H y).coe_extendTrans_refl_symm I
-  have hχ't : χ'.target = (extChartAt I y).target := by
-    rw [OpenPartialHomeomorph.extendTrans_target']
-    rfl
-  have hx' : x ∈ χ'.source := by rwa [OpenPartialHomeomorph.extendTrans_source]
-  have hvt : extChartAt I y x ∈ χ'.target := hχ'c ▸ χ'.map_source hx'
-  have hχ'v : χ'.symm (extChartAt I y x) = x := hχ'c ▸ χ'.left_inv hx'
+  set v := extChartAt I y x
+  have hψσ : ψ' x = σ.symm v := by rw [hψe, e.slice_symm_apply]
+  have hψ0 : (ψ' x).2 = 0 := (hψ'.isImage hxψ).2 hxι
+  refine ⟨by rwa [hψσ, e.slice_symm_apply] at hψ0, ?_⟩
+  have hv : v ∈ (extChartAt I y).target :=
+    (extChartAt I y).map_source (by rwa [extChartAt_source])
+  have hvσ : v ∈ σ.target := (e.mem_slice_target hfst r).2 hxe
+  have hpt : σ.symm v ∈ ψ'.target := hψσ ▸ ψ'.map_source hxψ
   -- The slice `e_r` is a diffeomorphism near `e_r⁻¹ (χ x)`.
-  have hvσ : extChartAt I y x ∈ σ.target := (e.mem_slice_target hfst r).2 hxe
   obtain ⟨hd, hds⟩ := σ.differentiableAt_and_differentiableAt_symm_of_contDiffOn
     (e.contDiffOn_slice he hfst r) (e.contDiffOn_slice_symm hes hfst r)
     (by exact_mod_cast (zero_lt_one.trans_le hℓ).ne') (σ.map_target hvσ)
-  rw [σ.right_inv hvσ] at hds
-  -- Near `χ x`, the transition `Θ' = ψ' ∘ χ⁻¹` is `e_r⁻¹`.
-  set Θ' := χ'.symm.trans ψ'
-  have hvΘ : extChartAt I y x ∈ Θ'.source := by
-    rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source]
-    exact ⟨hvt, by rwa [mem_preimage, hχ'v]⟩
-  have hΘ'v : Θ' (extChartAt I y x) = ψ' x := by
-    rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, hχ'v]
-  have hΘt : Θ' (extChartAt I y x) ∈ ψ'.target := (Θ'.map_source hvΘ).1
-  have hΘeq : Θ' =ᶠ[𝓝 (extChartAt I y x)] σ.symm :=
-    Filter.eventually_of_mem (χ'.open_target.mem_nhds hvt) fun v hv ↦ by
-      rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, hψe, hχ's,
-        (extChartAt I y).right_inv (hχ't ▸ hv), OpenPartialHomeomorph.slice_symm_apply]
-  have hχ'sm : ContMDiffOn I 𝓘(ℝ, E) ∞ χ' χ'.source :=
-    (chartAt H y).contMDiffOn_extendTrans (IsManifold.chart_mem_maximalAtlas y)
-      contDiff_id.contDiffOn
-  have hint := (J.freeze ((φ.extend closedUpperHalfPlaneModel).symm r)
-    ).chartPushforward_symm_trans_comp_fderiv hvΘ
-      ((hχ'sm.mdifferentiableOn (by simp)).mdifferentiableAt
-        (χ'.open_source.mem_nhds (χ'.map_target hvt)))
-      (((hψ'.mdifferentiable hℓ).2).mdifferentiableAt (ψ'.open_target.mem_nhds hΘt))
-      (hds.congr_of_eventuallyEq hΘeq)
-  rw [hΘ'v, hψ'.chartPushforward_of_snd_eq_zero _ (hΘ'v ▸ hΘt) hψ0, hΘeq.fderiv_eq,
-    OpenPartialHomeomorph.extend_coe_symm, Function.comp_apply] at hint
-  refine ContinuousLinearMap.ext fun w ↦ ?_
-  have hw := DFunLike.congr_fun hint (fderiv ℝ σ (σ.symm (extChartAt I y x)) w)
-  simp only [ContinuousLinearMap.comp_apply] at hw
-  have hid := σ.fderiv_symm_apply_fderiv_apply_of_mem_source (σ.map_target hvσ) hd
-    (by rwa [σ.right_inv hvσ]) w
-  rw [σ.right_inv hvσ] at hid
-  rw [← e.slice_symm_apply hfst r, OpenPartialHomeomorph.pullbackEnd_apply,
-    σ.right_inv hvσ, Function.comp_apply, ContMDiffAlmostComplexStructureFamily.chartField_apply,
-    ← hw, hid]
+  -- `ψ'` makes the structure standard on the zero section, and its pushforward is the pullback
+  -- by `e_r` of the structure read in `χ`.
+  rw [← e.slice_symm_apply hfst r v, ← hψ'.chartPushforward_of_snd_eq_zero _ hpt (hψσ ▸ hψ0),
+    ContMDiffAlmostComplexStructure.chartPushforward_eq_pullbackEnd_inChart _ y ψ' σ
+      (by rwa [σ.right_inv hvσ])
+      (Eventually.of_forall fun x' ↦ by rw [hψe, Function.comp_apply, e.slice_symm_apply])
+      (eventually_of_mem (ψ'.open_target.mem_nhds hpt) fun p hp ↦ by
+        rw [hψs p hp, Function.comp_apply, e.slice_apply])
+      hd hds,
+    OpenPartialHomeomorph.pullbackEnd_def, OpenPartialHomeomorph.pullbackEnd_def, σ.right_inv hvσ,
+    J.chartField_comp_symm_chartAt x₀ y r hv, ContMDiffAlmostComplexStructureFamily.inChart_mk]
 
 /-- **Regularity near a boundary point.** For `2 < p < ∞` and `m + 1 ≤ ℓ`, near a boundary point
 `x₀ ∈ s` of `X` such that `ι` is a `C^k` totally real embedding for the structure `J(x₀, ·)`, a
@@ -313,6 +294,8 @@ private theorem IsWeakPseudoholomorphicOnBordered.exists_memWkpLocMapOnBordered_
   set φ := chartAt ClosedUpperHalfPlane x₀
   set φe := extChartAt closedUpperHalfPlaneModel x₀
   set χe := extChartAt I (ι y₀)
+  -- `extChartAt` is `φ.extend` by definition; the bordered chart API is stated for the latter.
+  have hφe : φe = φ.extend closedUpperHalfPlaneModel := rfl
   obtain ⟨S', O, e, ψ, hS', hr₀S', hO, hy₀O, hfst, hec, hesc, hψ⟩ :=
     exists_parametricAdaptedChart_extChartAt (J := J) hℓ hk hx₀b y₀ hι
   set t := (s ∩ (φe.source ∩ φe ⁻¹' {z | z.re ∈ S'})) ∩ u ⁻¹' (O ∩ (chartAt H (ι y₀)).source)
@@ -332,31 +315,29 @@ private theorem IsWeakPseudoholomorphicOnBordered.exists_memWkpLocMapOnBordered_
     (IsManifold.chart_mem_maximalAtlas (ι y₀)) (fun x hx ↦ hx.2.2)
     (h.continuousOn.mono fun x hx ↦ hx.1.1) ?_
   rw [hD]
-  have hmem : ∀ z ∈ Ω ∩ {z | 0 ≤ z.im}, z ∈ φe.target ∧ φe.symm z ∈ t := fun z hz ↦
-    (Set.ext_iff.1 hD z).2 hz
+  have hmem : Ω ∩ {z | 0 ≤ z.im} ⊆ φe.target ∩ φe.symm ⁻¹' t := hφe ▸ hD.symm.subset
   have hwt : ∀ z ∈ Ω ∩ {z | 0 ≤ z.im}, (χe ∘ u ∘ φe.symm) z ∈ χe.target := fun z hz ↦
-    χe.map_source (by rw [extChartAt_source]; exact (hmem z hz).2.2.2)
+    χe.map_source (by rw [extChartAt_source]; exact (hmem hz).2.2.2)
   have hre : ∀ z ∈ Ω ∩ {z | 0 ≤ z.im}, z.re ∈ S' := fun z hz ↦ by
-    simpa [φe.right_inv (hmem z hz).1] using (hmem z hz).2.1.2.2
-  have hm1 : ((m : WithTop ℕ∞) + 1) ≤ ℓ := by exact_mod_cast hm
-  have hm' : (m : WithTop ℕ∞) ≤ ℓ := le_trans (by exact_mod_cast Nat.le_succ m) hm1
+    simpa [φe.right_inv (hmem hz).1] using (hmem hz).2.1.2.2
+  replace hm : (m : WithTop ℕ∞) + 1 ≤ ℓ := by exact_mod_cast hm
   have hsub : (Ω ×ˢ χe.target) ∩ {q : ℂ × E | 0 ≤ q.1.im} ⊆ φe.target ×ˢ χe.target :=
-    fun q hq ↦ ⟨(hmem q.1 ⟨hq.1.1, hq.2⟩).1, hq.1.2⟩
+    fun q hq ↦ ⟨(hmem ⟨hq.1.1, hq.2⟩).1, hq.1.2⟩
   refine memWkpLoc_of_isWeakCauchyRiemannOn_halfPlane_slice (Ω := ⟨Ω, hΩ⟩) hp hp'
     (hΩ.prod (isOpen_extChartAt_target _))
-    (((J.contDiffOn_chartField_comp_symm_chartAt x₀ (ι y₀)).of_le hm').mono hsub)
-    (((ν.contDiffOn_chartTermExtend_chartAt x₀ (ι y₀)).of_le hm').mono hsub)
+    (((J.contDiffOn_chartField_comp_symm_chartAt x₀ (ι y₀)).of_le (le_self_add.trans hm)).mono hsub)
+    (((ν.contDiffOn_chartTermExtend_chartAt x₀ (ι y₀)).of_le (le_self_add.trans hm)).mono hsub)
     (fun z hz ↦ ⟨hz.1, hwt z hz⟩) (ae_restrict_of_forall_mem (hΩ.measurableSet.inter
       (measurableSet_le measurable_const Complex.measurable_im)) fun z hz ↦ by
         ext v; exact J.chartField_comp_symm_chartAt_apply_apply x₀ _ z (hwt z hz) v)
-    hfst (hec.of_le hm1) (hesc.of_le hm1)
-    (fun z hz ↦ (hψ z.re (hre z hz)).2.2.1 _ (hmem z hz).2.2.1) (fun r hr ↦ ?_) (fun r hr ↦ ?_) hw
+    hfst (hec.of_le hm) (hesc.of_le hm)
+    (fun z hz ↦ (hψ z.re (hre z hz)).2.2.1 _ (hmem hz).2.2.1) (fun r hr ↦ ?_) (fun r hr ↦ ?_) hw
   all_goals
     have hz : (r : ℂ) ∈ Ω ∩ {z | 0 ≤ z.im} := ⟨hr, by simp⟩
-    obtain ⟨hψa, hOψ, hOe, hψe⟩ := hψ r (by simpa using hre _ hz)
-    have h' := snd_eq_zero_and_pullbackEnd_eq_std hℓ hψa hfst hec hesc hψe (hmem _ hz).2.2.2
-      (hOψ (hmem _ hz).2.2.1) (hOe _ (hmem _ hz).2.2.1) (hb ⟨(hmem _ hz).2.1.1,
-        (φ.isBoundaryPoint_extend_symm_iff (hmem _ hz).1).2 (Complex.ofReal_im r)⟩)
+    obtain ⟨hψa, hOψ, hOe, hψe, hψs⟩ := hψ r (by simpa using hre _ hz)
+    have h' := snd_eq_zero_and_pullbackEnd_eq_std hℓ hψa hfst hec hesc hψe hψs (hmem hz).2.2.2
+      (hOψ (hmem hz).2.2.1) (hOe _ (hmem hz).2.2.1) (hb ⟨(hmem hz).2.1.1,
+        hφe ▸ (φ.isBoundaryPoint_extend_symm_iff (hφe ▸ (hmem hz).1)).2 (Complex.ofReal_im r)⟩)
   exacts [h'.1, h'.2]
 
 /-- **Regularity up to a totally real boundary** (McDuff–Salamon, Theorem B.4.1 and
