@@ -28,11 +28,11 @@ Appell–Humbert data whose theta space contains `L.translatedTheta t`
 
 * `PeriodPair.deriv_translatedTheta_ne_zero`: `deriv (L.translatedTheta t) z ≠ 0` whenever
   `t ∉ L.lattice` and `z + t ∈ L.lattice`.
-* `PeriodPair.deriv_twistedTranslate_translatedTheta_comp_mul_ne_zero`: for `t ∉ L.lattice` and
-  `a ≠ 0`, every zero of `z ↦ (T_u (L.translatedTheta t)) (a * z)` is simple.
-* `PeriodPair.exists_mul_translatedTheta_eq_of_mem_thetaSpace`: any section
-  `f ∈ ((m + 1) • D_θ).thetaSpace` vanishing at `-t` factors as `c * L.translatedTheta t` with
-  `c ∈ (m • D_θ).thetaSpace`.
+* `PeriodPair.deriv_twistedTranslate_translatedTheta_comp_mul_ne_zero`: for `t ∉ L.lattice`,
+  `a ≠ 0` and any Appell–Humbert data used for the twist, every zero of
+  `z ↦ (T_u (L.translatedTheta t)) (a * z)` is simple.
+* `PeriodPair.exists_mul_translatedTheta_eq_of_mem_thetaSpace`: any section `f ∈ D'.thetaSpace`
+  vanishing at `-t` factors as `c * L.translatedTheta t` with `c ∈ (D' - D_θ).thetaSpace`.
 
 ## Provenance
 
@@ -62,44 +62,38 @@ theorem deriv_translatedTheta_ne_zero (L : PeriodPair) {t z : ℂ} (ht : t ∉ L
   rw [← hana.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero]
   simpa [h0, hz] using L.analyticOrderAt_translatedTheta ht z
 
-/-- For `t ∉ L.lattice` and `a ≠ 0`, every zero of the scaled twisted translate
-`z ↦ (T_u (L.translatedTheta t)) (a * z)` is simple. -/
+/-- For `t ∉ L.lattice`, `a ≠ 0` and any Appell–Humbert data `D` (on any lattice), every zero
+of the scaled twisted translate `z ↦ (T_u (L.translatedTheta t)) (a * z)` is simple. -/
 theorem deriv_twistedTranslate_translatedTheta_comp_mul_ne_zero (L : PeriodPair) {t : ℂ}
-    (ht : t ∉ L.lattice) (u : ℂ) {a z : ℂ} (ha : a ≠ 0)
-    (hz : (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) (a * z) = 0) :
-    deriv (fun w : ℂ ↦
-      (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) (a * w)) z ≠
-      0 := by
+    (ht : t ∉ L.lattice) {M : Submodule ℤ ℂ} (D : AppellHumbertData M) (u : ℂ) {a z : ℂ}
+    (ha : a ≠ 0) (hz : D.twistedTranslate u (L.translatedTheta t) (a * z) = 0) :
+    deriv (fun w : ℂ ↦ D.twistedTranslate u (L.translatedTheta t) (a * w)) z ≠ 0 := by
   have hθ : L.translatedTheta t (a * z + u) = 0 := by
     simpa [AppellHumbertData.twistedTranslate_apply, exp_ne_zero] using hz
-  exact (ZLattice.sigmaSignData L.lattice).deriv_twistedTranslate_comp_mul_ne_zero u ha hz
+  exact D.deriv_twistedTranslate_comp_mul_ne_zero u ha hz
     (L.deriv_translatedTheta_ne_zero ht ((L.translatedTheta_eq_zero_iff ht).mp hθ))
 
-/-- Any section `f ∈ ((m + 1) • D_θ).thetaSpace` vanishing at `-t` (`t ∉ L.lattice`) factors as
-`c * L.translatedTheta t` with `c ∈ (m • D_θ).thetaSpace`, where
+/-- Any section `f ∈ D'.thetaSpace` vanishing at `-t` (`t ∉ L.lattice`) factors as
+`c * L.translatedTheta t` with `c ∈ (D' - D_θ).thetaSpace`, where
 `D_θ = ZLattice.sigmaSignData L.lattice +
 AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)` is the
-Appell–Humbert data whose theta space contains `L.translatedTheta t`. -/
+Appell–Humbert data whose theta space contains `L.translatedTheta t`. For
+`D' = (m + 1) • D_θ`, `D' - D_θ = m • D_θ` by `add_smul`, `one_smul` and
+`add_sub_cancel_right`. -/
 theorem exists_mul_translatedTheta_eq_of_mem_thetaSpace (L : PeriodPair) {t : ℂ}
-    (ht : t ∉ L.lattice) {m : ℕ} {f : ℂ → ℂ}
-    (hf : f ∈ ((m + 1) • (ZLattice.sigmaSignData L.lattice +
-      AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace)
-    (hf_neg : f (-t) = 0) :
-    ∃ c ∈ (m • (ZLattice.sigmaSignData L.lattice +
+    (ht : t ∉ L.lattice) {D' : AppellHumbertData L.lattice} {f : ℂ → ℂ}
+    (hf : f ∈ D'.thetaSpace) (hf_neg : f (-t) = 0) :
+    ∃ c ∈ (D' - (ZLattice.sigmaSignData L.lattice +
       AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace,
       c * L.translatedTheta t = f := by
-  set Dθ := ZLattice.sigmaSignData L.lattice +
-    AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)
   have h_zero (z : ℂ) (hz : L.translatedTheta t z = 0) : f z = 0 := by
     have hl : z + t ∈ L.lattice := (L.translatedTheta_eq_zero_iff ht).mp hz
     have hlaw := AppellHumbertData.apply_add_of_mem_thetaSpace hf ⟨z + t, hl⟩ (-t)
     have hadd : -t + (z + t) = z := by ring
     simpa [hadd, hf_neg] using hlaw
-  obtain ⟨c, hc, hcg⟩ := AppellHumbertData.exists_mul_eq_of_mem_thetaSpace (D := Dθ) hf
+  exact AppellHumbertData.exists_mul_eq_of_mem_thetaSpace hf
     (L.translatedTheta_mem_thetaSpace t)
     (fun z hz ↦ L.deriv_translatedTheta_ne_zero ht ((L.translatedTheta_eq_zero_iff ht).mp hz))
     h_zero
-  have hsub : (m + 1) • Dθ - Dθ = m • Dθ := by rw [add_smul, one_smul, add_sub_cancel_right]
-  exact ⟨c, hsub ▸ hc, hcg⟩
 
 end PeriodPair
