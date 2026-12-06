@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
+import Mathlib.Data.Fintype.Card
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Prime
 
@@ -37,11 +38,13 @@ and scalar extension.
   roots `α`.
 * `Polynomial.Splits.eq_prod_roots_of_coeff_zero_eq_one`: the case of constant coefficient `1`,
   where the polynomial is the product of the factors `1 - α⁻¹ X` alone.
-* `Polynomial.Splits.exists_eq_prod_X_sub_C_units` and
-  `Polynomial.Splits.exists_injective_eq_prod_X_sub_C_units`: over a commutative ring `R`, a split
-  monic polynomial with unit constant term factors as a product of `natDegree` linear factors
-  `X - C (a i)` indexed by units `a : Fin f.natDegree → Rˣ`, with `a` injective when `f` is
-  squarefree.
+* `Polynomial.Splits.exists_eq_prod_X_sub_C`, `Polynomial.Splits.exists_eq_prod_X_sub_C_units`,
+  and `Polynomial.Splits.exists_injective_eq_prod_X_sub_C_units`: over a commutative ring `R`, a
+  split monic polynomial factors as a product of `natDegree` linear factors `X - C (a i)` indexed
+  by `a : Fin f.natDegree → R`, with `a` taking values in `Rˣ` when `f.coeff 0` is a unit and
+  injective when `f` is squarefree.
+* `Polynomial.exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C`: over an integral domain `R`, the root
+  tuple of a finite product `∏ i, (X - C (y i))` is unique up to permutation.
 * `Polynomial.Splits.eval_nonpos_of_forall_mem_erase_le`: over an ordered domain, a split
   polynomial with nonnegative leading coefficient is nonpositive between its largest root and the
   remaining ones.
@@ -118,30 +121,60 @@ theorem Splits.eq_prod_roots_of_coeff_zero_eq_one {f : K[X]} (hf : f.Splits)
     (h0 : f.coeff 0 = 1) : f = (f.roots.map fun α ↦ 1 - C α⁻¹ * X).prod := by
   simpa [h0] using hf.eq_C_mul_prod_roots_of_coeff_zero_ne_zero (by simp [h0])
 
-/-- **A split monic polynomial with unit constant term** over a commutative ring factors as a
-product of `f.natDegree` linear factors `X - C (a i : R)` indexed by units
-`a : Fin f.natDegree → Rˣ`. -/
-theorem Splits.exists_eq_prod_X_sub_C_units {R : Type*} [CommRing R] {f : R[X]}
-    (hf_splits : f.Splits) (hf_monic : f.Monic) (hf_coeff : IsUnit (f.coeff 0)) :
-    ∃ a : Fin f.natDegree → Rˣ, f = ∏ i : Fin f.natDegree, (X - C (a i : R)) := by
+/-- **A split monic polynomial** over a commutative ring factors as a product of `f.natDegree`
+linear factors `X - C (a i)` indexed by `a : Fin f.natDegree → R`. -/
+theorem Splits.exists_eq_prod_X_sub_C {R : Type*} [CommRing R] {f : R[X]}
+    (hf_splits : f.Splits) (hf_monic : f.Monic) :
+    ∃ a : Fin f.natDegree → R, f = ∏ i : Fin f.natDegree, (X - C (a i)) := by
   rcases subsingleton_or_nontrivial R with _ | _
-  · exact ⟨fun _ ↦ 1, Subsingleton.elim _ _⟩
+  · exact ⟨fun _ ↦ 0, Subsingleton.elim _ _⟩
   obtain ⟨s, hs⟩ := splits_iff_exists_multiset.mp hf_splits
   have hf_prod : f = (s.map fun r ↦ X - C r).prod := by
     simpa [hf_monic.leadingCoeff] using hs
   have hlen : s.toList.length = f.natDegree := by
     rw [hf_prod, natDegree_multiset_prod_X_sub_C_eq_card, Multiset.length_toList]
   let r : Fin f.natDegree → R := fun i ↦ s.toList.get (i.cast hlen.symm)
-  have hfac : f = ∏ i : Fin f.natDegree, (X - C (r i)) := by
-    conv_lhs => rw [hf_prod]
-    rw [← Multiset.coe_toList s, Multiset.map_coe, Multiset.prod_coe, ← List.prod_ofFn]
-    exact congrArg List.prod (List.ext_getElem (by simp [hlen]) fun n hn _ ↦ by simp [r])
+  refine ⟨r, ?_⟩
+  conv_lhs => rw [hf_prod]
+  rw [← Multiset.coe_toList s, Multiset.map_coe, Multiset.prod_coe, ← List.prod_ofFn]
+  exact congrArg List.prod (List.ext_getElem (by simp [hlen]) fun n hn _ ↦ by simp [r])
+
+/-- **A split monic polynomial with unit constant term** over a commutative ring factors as a
+product of `f.natDegree` linear factors `X - C (a i : R)` indexed by units
+`a : Fin f.natDegree → Rˣ`. -/
+theorem Splits.exists_eq_prod_X_sub_C_units {R : Type*} [CommRing R] {f : R[X]}
+    (hf_splits : f.Splits) (hf_monic : f.Monic) (hf_coeff : IsUnit (f.coeff 0)) :
+    ∃ a : Fin f.natDegree → Rˣ, f = ∏ i : Fin f.natDegree, (X - C (a i : R)) := by
+  obtain ⟨r, hfac⟩ := hf_splits.exists_eq_prod_X_sub_C hf_monic
   have hunit (i : Fin f.natDegree) : IsUnit (r i) := by
     have hroot : f.IsRoot (r i) := by
       rw [IsRoot, hfac, eval_prod]
       exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
     exact isUnit_of_dvd_unit hroot.dvd_coeff_zero hf_coeff
   exact ⟨fun i ↦ (hunit i).unit, by simpa only [IsUnit.unit_spec] using hfac⟩
+
+/-- **Uniqueness of linear factorization up to permutation.** Over an integral domain `R`, if two
+finite products `∏ i, (X - C (y i))` and `∏ i, (X - C (y' i))` are equal, then `y'` is a
+permutation of `y`. -/
+theorem exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C
+    {R : Type*} [CommRing R] [IsDomain R] {ι : Type*} [Fintype ι]
+    {y y' : ι → R}
+    (h : ∏ i : ι, (X - C (y i)) = ∏ i : ι, (X - C (y' i))) :
+    ∃ σ : Equiv.Perm ι, ∀ i : ι, y' i = y (σ i) := by
+  classical
+  have hroots : Finset.univ.val.map y' = Finset.univ.val.map y := by
+    have hprod (f : ι → R) :
+        ∏ i : ι, (X - C (f i)) = ((Finset.univ.val.map f).map fun t ↦ X - C t).prod := by
+      simp only [Multiset.map_map, Function.comp_def, Finset.prod_map_val]
+    rw [← roots_multiset_prod_X_sub_C (Finset.univ.val.map y'),
+      ← roots_multiset_prod_X_sub_C (Finset.univ.val.map y),
+      ← hprod y', ← hprod y, h]
+  have hfib (a : R) :
+      Fintype.card {i : ι // y' i = a} = Fintype.card {i : ι // y i = a} := by
+    have hc := congrArg (Multiset.count a) hroots
+    simpa [Multiset.count_map, Fintype.card_subtype, eq_comm, Finset.card_def] using hc
+  exact ⟨Equiv.ofFiberEquiv (fun a ↦ Fintype.equivOfCardEq (hfib a)), fun i ↦
+    (Equiv.ofFiberEquiv_map (fun a ↦ Fintype.equivOfCardEq (hfib a)) i).symm⟩
 
 /-- **A split monic squarefree polynomial with unit constant term** over a commutative ring factors
 as a product of distinct linear factors `X - C (a i : R)` indexed by units
