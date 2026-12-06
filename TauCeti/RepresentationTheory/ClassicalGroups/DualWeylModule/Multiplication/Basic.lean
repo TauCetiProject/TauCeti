@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Multiplication of dual Weyl vectors
@@ -26,6 +27,9 @@ Read on the Weyl modules `W(μ) = R^{BoundedSSYT N μ}`, the duals of the dual W
 the integral embedding of `W(ν)` into `W(μ) ⊗ W(μ')`, the Cartan component of the tensor product,
 dual to the multiplication of semi-invariants. This file proves:
 
+* it multiplies linear combinations of standard bideterminants: the product of the combinations
+  with coefficients `a` and `b` has coordinates `(a ⊗ b) ᵥ* C`
+  (`TauCeti.DualWeylModule.sum_vecMul_mulMatrix_smul_bideterminant`);
 * its entries are integers: it commutes with every change of coefficients
   (`TauCeti.DualWeylModule.mulMatrix_map`);
 * it sends the evaluation vector of a matrix `y` for `ν` to the tensor product of the evaluation
@@ -135,6 +139,29 @@ theorem bideterminant_mul_bideterminant_eq_sum (hν : ν.colLen 0 ≤ n)
     (bideterminant_mul_bideterminant_eq_sum_colLen (R := R) h p)
   simpa only [map_mul, map_sum, map_smul, rename_bideterminant] using hren
 
+/-- **Multiplication of linear combinations of standard bideterminants.** Over every commutative
+ring `R`, multiplying the bideterminant combinations with coefficients `a` (shape `μ`) and `b`
+(shape `μ'`) produces the combination of shape `ν` with coordinates `(a ⊗ b) ᵥ* mulMatrix R N h`. -/
+theorem sum_vecMul_mulMatrix_smul_bideterminant (hν : ν.colLen 0 ≤ n)
+    (a : BoundedSSYT N μ → R) (b : BoundedSSYT N μ' → R) :
+    ∑ U, ((fun p : BoundedSSYT N μ × BoundedSSYT N μ' ↦ a p.fst * b p.snd) ᵥ*
+        mulMatrix R N h) U • bideterminant R ν hν (ssytFilling U) =
+      (∑ p, a p • bideterminant R μ
+          ((YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0).trans hν) (ssytFilling p)) *
+        (∑ q, b q • bideterminant R μ'
+          ((YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0).trans hν) (ssytFilling q)) := by
+  rw [Finset.sum_mul_sum]
+  calc _ = ∑ p : BoundedSSYT N μ × BoundedSSYT N μ', (a p.fst * b p.snd) •
+          ∑ U, mulMatrix R N h p U • bideterminant R ν hν (ssytFilling U) := by
+        simp_rw [Finset.smul_sum, smul_smul]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun U _ ↦ ?_
+        rw [← Finset.sum_smul]
+        simp only [vecMul, dotProduct]
+    _ = _ := by
+        simp_rw [← bideterminant_mul_bideterminant_eq_sum (R := R) h hν, ← smul_mul_smul_comm]
+        exact Fintype.sum_prod_type _
+
 /-- **Uniqueness of the multiplication matrix.** For any number `n ≥ ν.colLen 0` of columns of the
 matrix of variables, the multiplication matrix is the only matrix `A` with
 `b_p * b_{p'} = ∑ U, A (p, p') U • b_U` for all tableaux `p` and `p'`. -/
@@ -161,6 +188,14 @@ theorem mulMatrix_map {S : Type*} [CommRing S] (φ : R →+* S) :
     le_rfl p)
   simpa only [map_mul, map_bideterminant, map_sum, smul_eq_C_mul, map_C, Matrix.map_apply]
     using hmap
+
+/-- The multiplication matrix has integer entries, so its conjugate transpose equals its transpose
+over every commutative star ring. -/
+@[simp]
+theorem conjTranspose_mulMatrix [StarRing R] :
+    (mulMatrix R N h)ᴴ = (mulMatrix R N h)ᵀ := by
+  rw [← mulMatrix_map h (Int.castRingHom R)]
+  exact Matrix.conjTranspose_map_intCast _
 
 /-- **The multiplication matrix on evaluation vectors.** For a matrix `y` with `n ≥ ν.colLen 0`
 columns, the multiplication matrix sends the evaluation vector of `y` for `ν` to the tensor

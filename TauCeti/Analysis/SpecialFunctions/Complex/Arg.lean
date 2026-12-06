@@ -119,6 +119,9 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.im_zpow`: `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.sin_arg_sub_arg_one_sub`: `sin (arg ξ - arg (1 - ξ)) = Im ξ / (|ξ| |1 - ξ|)`; for `ξ`
   in the upper half-plane, the sine of the angle at `ξ` of the triangle `0, 1, ξ`.
+* `Complex.arg_sub_arg_neg_mul_im`, `Complex.arg_sub_arg_neg_mul_abs_im`: off the real axis the
+  branches `arg z` and `arg (-z)` differ by `π` with the sign of `im z`, written without a case
+  split as `(arg z - arg (-z)) im z = π |im z|` and `(arg z - arg (-z)) |im z| = π im z`.
 * `Complex.toLex_norm_arg_injective`, `Complex.polarLt`, `Complex.instIsStrictTotalOrderPolarLt`:
   the lexicographic norm–argument key `z ↦ toLex (‖z‖, arg z)` is injective on `ℂ` and induces the
   polar-lexicographic strict total order `Complex.polarLt` on `ℂ`.
@@ -662,6 +665,26 @@ theorem sin_arg_sub_arg_one_sub (ξ : ℂ) :
   field_simp
   simp
   ring
+
+/-- The branches `arg z` and `arg (-z)` of the argument differ by `π` off the real axis, with the
+sign of `im z`: `(arg z - arg (-z)) im z = π |im z|`, with no case split. -/
+theorem arg_sub_arg_neg_mul_im (z : ℂ) : (arg z - arg (-z)) * z.im = π * |z.im| := by
+  rcases lt_trichotomy z.im 0 with h | h | h
+  · rw [arg_neg_eq_arg_add_pi_of_im_neg h, abs_of_neg h]
+    ring
+  · simp [h]
+  · rw [arg_neg_eq_arg_sub_pi_of_im_pos h, abs_of_pos h]
+    ring
+
+/-- The branches `arg z` and `arg (-z)` of the argument differ by `π` off the real axis, with the
+sign of `im z`: `(arg z - arg (-z)) |im z| = π im z`, with no case split. -/
+theorem arg_sub_arg_neg_mul_abs_im (z : ℂ) : (arg z - arg (-z)) * |z.im| = π * z.im := by
+  rcases lt_trichotomy z.im 0 with h | h | h
+  · rw [arg_neg_eq_arg_add_pi_of_im_neg h, abs_of_neg h]
+    ring
+  · simp [h]
+  · rw [arg_neg_eq_arg_sub_pi_of_im_pos h, abs_of_pos h]
+    ring
 
 /-- Injectivity of the lexicographic norm–argument key `z ↦ toLex (‖z‖, arg z)` on `ℂ`. -/
 theorem toLex_norm_arg_injective : Function.Injective fun z : ℂ ↦ toLex (‖z‖, arg z) :=
