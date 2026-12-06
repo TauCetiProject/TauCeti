@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
+import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
 import TauCeti.Order.Interval.Finite
 
@@ -55,6 +56,13 @@ The theorem itself needs no closedness of `Z`; closedness only enters in deducin
 preimage of `Z` is compact. The disc stays inside any prescribed ball about `0` in which `Z` has
 finite measure.
 
+The same holds through any point `p` of a finite-dimensional real normed space of dimension at
+least `4`, for a structure of class `C²` near `p` that need not be standard there
+(`TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_le_finrank`):
+a real-linear frame `Φ : ℂⁿ → E` with `J(p) Φ = Φ i` reads `J` near `p` as a structure on `ℂⁿ`
+standard at `0`, and the affine map `x ↦ p + Φ x` carries the disc found there back. This is the
+form in which the disc is read in a chart of an almost complex manifold.
+
 ## Main results
 
 * `TauCeti.IsNearLinearDiscFamily`: a family of maps `u_ξ` through `0`, indexed by first jets
@@ -65,6 +73,8 @@ finite measure.
 * `TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem`: a nonconstant
   `J`-holomorphic disc through `0` whose preimage of a set `Z` of finite two-dimensional Hausdorff
   measure near `0` lies in a closed disc of radius less than `1`.
+* `TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_le_finrank`:
+  the same through any point of a real chart of dimension at least `4`.
 
 ## References
 
@@ -367,5 +377,79 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem [FiniteD
       nlinarith [mem_ball_zero_iff.1 hw]) hwZ
     rw [le_div_iff₀ hρ₂, mul_comm]
     rwa [norm_smul, Real.norm_of_nonneg hρ₂.le] at hz
+
+
+/-- **A pseudoholomorphic disc through any point of a real chart.** Let `E` be a finite-dimensional
+real normed space of dimension at least `4`, such as a chart of an almost complex four-manifold,
+and let `J : E → (E →L[ℝ] E)` be of class `C²` near `p`, with `J(x)² = -1` near `p`. Let `Z ⊆ E`
+have finite two-dimensional Hausdorff measure in the ball of radius `r > 0` about `p`. Then there
+are `R > 1` and a map `u : ℂ → E`, `C¹` on the disc of radius `R`, with `u(0) = p` and nonzero
+first jet `∂ₛu(0)`, solving `∂ₛu + J(u) ∂ₜu = 0` on that disc and mapping it into the ball of
+radius `r` about `p`, together with `ρ < 1` such that every `z` in the unit disc with `u(z) ∈ Z`
+has `‖z‖ ≤ ρ`. Unlike `TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem`,
+the structure need not be standard at `p`: a real-linear frame `ℂⁿ → E` carrying `i` to `J(p)`
+(`ContinuousLinearMap.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul`) reduces
+to that case. -/
+theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_le_finrank
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (hE : 4 ≤ finrank ℝ E) {J : E → E →L[ℝ] E} {p : E}
+    (hJ : ContDiffAt ℝ 2 J p) (hJJ : ∀ᶠ x in 𝓝 p, ∀ v, J x (J x v) = -v) {Z : Set E} {r : ℝ}
+    (hr : 0 < r) (hZ : μH[2] (Z ∩ ball p r) ≠ ∞) :
+    ∃ R > 1, ∃ u : ℂ → E, ContDiffOn ℝ 1 u (ball 0 R) ∧ u 0 = p ∧ fderiv ℝ u 0 1 ≠ 0 ∧
+      (∀ z ∈ ball (0 : ℂ) R, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) ∧
+      MapsTo u (ball 0 R) (ball p r) ∧ ∃ ρ < 1, ∀ z ∈ ball (0 : ℂ) 1, u z ∈ Z → ‖z‖ ≤ ρ := by
+  -- A complex frame `Φ : ℂⁿ → E` with `J(p) Φ = Φ i`, and `J` read through `x ↦ p + Φ x`.
+  obtain ⟨n, Φ, hΦ⟩ := (J p).exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul
+    (ContinuousLinearMap.ext hJJ.self_of_nhds)
+  set F := EuclideanSpace ℂ (Fin n)
+  have hF : 2 ≤ finrank ℂ F := by
+    have h := Φ.toLinearEquiv.finrank_eq
+    rw [finrank_real_of_complex, finrank_euclideanSpace_fin] at h
+    rw [finrank_euclideanSpace_fin]
+    omega
+  set A : F → E := fun x ↦ p + Φ x
+  set J' : F → F →L[ℝ] F := fun x ↦ (Φ.symm : E →L[ℝ] F) ∘L J (A x) ∘L (Φ : F →L[ℝ] E)
+  have hA : ContDiff ℝ 2 A := contDiff_const.add Φ.contDiff
+  have hA0 : A 0 = p := by simp [A]
+  have hΦJ (x : F) (v : F) : Φ (J' x v) = J (A x) (Φ v) := by simp [J']
+  have hJ' : ContDiffAt ℝ 2 J' 0 :=
+    contDiffAt_const.clm_comp (((hA0 ▸ hJ : ContDiffAt ℝ 2 J (A 0)).comp 0 hA.contDiffAt).clm_comp
+      contDiffAt_const)
+  have hJ'0 (v : F) : J' 0 v = I • v :=
+    Φ.injective (by rw [hΦJ, hA0]; simpa using congr($hΦ v))
+  have hJJ' : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J' x (J' x v) = -v := by
+    filter_upwards [(hA.continuous.tendsto' 0 p hA0).eventually hJJ] with x hx v
+    exact Φ.injective (by rw [hΦJ, hΦJ, hx, map_neg])
+  -- The preimage of `Z` has finite measure in a ball that `A` maps into the ball about `p`.
+  set r' := r / (‖(Φ : F →L[ℝ] E)‖ + 1)
+  have hr' : 0 < r' := div_pos hr (by positivity)
+  have hAball : MapsTo A (ball 0 r') (ball p r) := fun x hx ↦ by
+    rw [mem_ball_zero_iff] at hx
+    rw [mem_ball_iff_norm, add_sub_cancel_left]
+    calc ‖Φ x‖ ≤ ‖(Φ : F →L[ℝ] E)‖ * ‖x‖ := (Φ : F →L[ℝ] E).le_opNorm x
+      _ < (‖(Φ : F →L[ℝ] E)‖ + 1) * r' := by nlinarith [norm_nonneg (Φ : F →L[ℝ] E)]
+      _ = r := mul_div_cancel₀ r (by positivity)
+  have hZ' : μH[2] (A ⁻¹' Z ∩ ball 0 r') ≠ ∞ := by
+    have hlip : LipschitzWith ‖(Φ.symm : E →L[ℝ] F)‖₊ fun w ↦ Φ.symm (w - p) :=
+      ((Φ.symm : E →L[ℝ] F).lipschitzWith.comp
+        (LipschitzWith.id.sub (LipschitzWith.const p))).weaken (by simp)
+    have hsub : A ⁻¹' Z ∩ ball 0 r' ⊆ (fun w ↦ Φ.symm (w - p)) '' (Z ∩ ball p r) :=
+      fun x hx ↦ ⟨A x, ⟨hx.1, hAball hx.2⟩, by simp [A]⟩
+    exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) hZ)
+      ((measure_mono hsub).trans (hlip.hausdorffMeasure_image_le zero_le_two _))
+  obtain ⟨R, hR, u, huC, hu0, hu1, hCR, hmaps, ρ, hρ, hT⟩ :=
+    exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem hF hJ' hJ'0 hJJ' hr' hZ'
+  -- The disc `A ∘ u`, whose derivative is `Φ` applied to that of `u`.
+  have hfd (z : ℂ) (hz : z ∈ ball (0 : ℂ) R) :
+      fderiv ℝ (A ∘ u) z = (Φ : F →L[ℝ] E) ∘L fderiv ℝ u z :=
+    (((Φ : F →L[ℝ] E).hasFDerivAt.comp z ((huC.differentiableOn one_ne_zero z hz).differentiableAt
+      (isOpen_ball.mem_nhds hz)).hasFDerivAt).const_add p).fderiv
+  refine ⟨R, hR, A ∘ u, (hA.of_le one_le_two).comp_contDiffOn huC, by simp [hu0, hA0], ?_,
+    fun z hz ↦ ?_, hAball.comp hmaps, ρ, hρ, hT⟩
+  · rw [hfd 0 (mem_ball_self (by linarith)), ContinuousLinearMap.comp_apply]
+    exact fun h ↦ hu1 (Φ.injective (by simpa using h))
+  · have h := congrArg Φ (hCR z hz)
+    rw [map_add, hΦJ, map_zero] at h
+    simpa [hfd z hz] using h
 
 end TauCeti
