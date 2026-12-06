@@ -115,12 +115,9 @@ theorem commute_periodActionRestrictHom (ρ : Representation F W V) (D : Submodu
     (hφ : ∀ b : B, w • φ b = φ (w • b)) :
     Commute (ρ.periodActionRestrictHom B D hW w) T :=
   LinearMap.ext fun x ↦ Subtype.ext <| by
-    simp only [mul_apply_eq_comp, periodActionRestrictHom_apply_coe, hT, periodAction_apply,
-      TensorProduct.map_map, LinearMap.comp_id, LinearMap.id_comp]
-    have h₁ : (MulSemiringAction.toAlgHom F B w).toLinearMap ∘ₗ φ.toLinearMap =
-        φ.toLinearMap ∘ₗ (MulSemiringAction.toAlgHom F B w).toLinearMap :=
-      LinearMap.ext fun b ↦ by simp [hφ b]
-    rw [h₁]
+    simp only [mul_apply_eq_comp, periodActionRestrictHom_apply_coe, hT]
+    exact ρ.periodAction_tensorMap_eq_tensorMap_periodAction B φ LinearMap.id w w hφ
+      (fun _ ↦ rfl) x
 
 /-- When `φ : B →ₐ[F] B` is a Frobenius endomorphism commuting with a group `W` whose action
 `φ ⊗ 1` restricts to a unit `φD : (Module.End ℕ D)ˣ` (without requiring `φ` to be invertible on

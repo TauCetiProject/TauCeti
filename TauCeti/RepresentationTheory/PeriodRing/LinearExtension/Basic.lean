@@ -142,15 +142,7 @@ theorem tensorMap_mem_periodInvariants (φ : B →ₐ[F] B) (f : Module.End F V)
   rw [mem_periodInvariants_iff] at hx ⊢
   intro g
   obtain ⟨g', hφ, hf⟩ := hnorm g
-  have hcomm : ∀ y : B ⊗[F] V, ρ.periodAction B g (TensorProduct.map φ.toLinearMap f y) =
-      TensorProduct.map φ.toLinearMap f (ρ.periodAction B g' y) := fun y ↦ by
-    rw [periodAction_apply, periodAction_apply, TensorProduct.map_map, TensorProduct.map_map]
-    have h₁ : (MulSemiringAction.toAlgHom F B g).toLinearMap ∘ₗ φ.toLinearMap =
-        φ.toLinearMap ∘ₗ (MulSemiringAction.toAlgHom F B g').toLinearMap :=
-      LinearMap.ext fun b ↦ by simp [hφ b]
-    have h₂ : ρ g ∘ₗ f = f ∘ₗ ρ g' := LinearMap.ext hf
-    rw [h₁, h₂]
-  rw [hcomm x, hx g']
+  rw [ρ.periodAction_tensorMap_eq_tensorMap_periodAction B φ f g g' hφ hf x, hx g']
 
 /-- For a normal subgroup `H ⊴ Γ` and `s : Γ`, the diagonal operator `s ⊗ ρ s` preserves the
 `H`-period invariants `D_B(ρ|_H)`. -/

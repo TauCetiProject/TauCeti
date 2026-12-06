@@ -161,6 +161,21 @@ theorem periodAction_tensorMap_eq_tensorMap_comp (ψ : B →ₐ[F] B) (g : G) (x
   rw [periodAction_apply, TensorProduct.map_map, LinearMap.comp_id, AlgHom.comp_toLinearMap]
 
 variable (B) in
+/-- If `φ : B →ₐ[F] B` and `f : Module.End F V` intertwine `g` and `g'`, then `φ ⊗ f` intertwines
+`ρ.periodAction B g` and `ρ.periodAction B g'`. -/
+theorem periodAction_tensorMap_eq_tensorMap_periodAction (φ : B →ₐ[F] B) (f : Module.End F V)
+    (g g' : G) (hφ : ∀ b : B, g • φ b = φ (g' • b)) (hf : ∀ v : V, ρ g (f v) = f (ρ g' v))
+    (x : B ⊗[F] V) :
+    ρ.periodAction B g (TensorProduct.map φ.toLinearMap f x) =
+      TensorProduct.map φ.toLinearMap f (ρ.periodAction B g' x) := by
+  rw [periodAction_apply, periodAction_apply, TensorProduct.map_map, TensorProduct.map_map]
+  have h₁ : (MulSemiringAction.toAlgHom F B g).toLinearMap ∘ₗ φ.toLinearMap =
+      φ.toLinearMap ∘ₗ (MulSemiringAction.toAlgHom F B g').toLinearMap :=
+    LinearMap.ext fun b ↦ by simp [hφ b]
+  have h₂ : ρ g ∘ₗ f = f ∘ₗ ρ g' := LinearMap.ext hf
+  rw [h₁, h₂]
+
+variable (B) in
 /-- Restricting the period action `ρ.periodAction B` to a `G`-invariant `E`-submodule `D` defines
 a monoid homomorphism `G →* Module.End ℕ D`. -/
 def periodActionRestrictHom {E : Type*} [CommSemiring E] [Algebra E B] [SMulCommClass F E B]
