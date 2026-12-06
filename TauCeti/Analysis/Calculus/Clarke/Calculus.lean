@@ -26,9 +26,8 @@ Optimal Control*, GTM 264, Springer 2013, §10.1.
   `f y - f x = ζ (y - x)` for some `ζ ∈ ∂f(z)` at a point `z` of the open segment.
 
 Along the way we record that adding a linear function `ℓ` shifts `f°(x; v)` by `ℓ v`, that the
-restriction of `f` to a line has generalized directional derivatives bounded by those of `f`, and,
-for `f` Lipschitz near `x`, that the values `ζ w` over `ζ ∈ ∂f(x)` fill the interval
-`[-f°(x; -w), f°(x; w)]`.
+restriction of `f` to a line has generalized directional derivatives bounded by those of `f`, and
+that `(f + g)°(x; v) ≤ f°(x; v) + g°(x; v)` for `f` Lipschitz near `x`.
 
 The sum rule compares support functions: a functional below `(f + g)°(x; ·) ≤ f°(x; ·) + g°(x; ·)`
 is split by the Hahn–Banach theorem (`TauCeti.exists_linearMap_le_sublinear_add_eq`). Lebourg's
@@ -42,8 +41,6 @@ values at `0` and `1` and so has an interior extremum.
   restriction of `f` to a line, and of a sum;
 * `IsLocalMin.zero_mem_clarkeSubdiff`, `IsLocalMax.zero_mem_clarkeSubdiff`,
   `IsLocalExtr.zero_mem_clarkeSubdiff`: Fermat's rule;
-* `TauCeti.exists_mem_clarkeSubdiff_apply_eq`: the values of generalized gradients at `w` fill
-  `[-f°(x; -w), f°(x; w)]`;
 * `TauCeti.clarkeSubdiff_add_subset`: the sum rule;
 * `TauCeti.exists_mem_clarkeSubdiff_eq_sub_of_continuousOn`,
   `TauCeti.exists_mem_clarkeSubdiff_eq_sub`: Lebourg's mean value theorem.
@@ -161,23 +158,6 @@ theorem clarkeDirDeriv_add_le_add (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f 
   exact EReal.limsup_add_le
     (.inl (by rw [← clarkeDirDeriv_def]; exact clarkeDirDeriv_ne_bot hU hf v))
     (.inl (by rw [← clarkeDirDeriv_def]; exact clarkeDirDeriv_ne_top hU hf v))
-
-/-- For `f` Lipschitz near `x`, every value between `-f°(x; -w)` and `f°(x; w)` is the value at `w`
-of some generalized gradient: the values `ζ w` over `ζ ∈ ∂f(x)` form the whole interval
-`[-f°(x; -w), f°(x; w)]`. -/
-theorem exists_mem_clarkeSubdiff_apply_eq (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) {w : E}
-    {a : ℝ} (ha : ((a : ℝ) : EReal) ≤ clarkeDirDeriv f x w)
-    (ha' : ((-a : ℝ) : EReal) ≤ clarkeDirDeriv f x (-w)) :
-    ∃ ζ ∈ clarkeSubdiff f x, ζ w = a := by
-  obtain ⟨ζ₁, hζ₁, hζ₁w⟩ := exists_mem_clarkeSubdiff_coe_apply_eq hU hf w
-  obtain ⟨ζ₂, hζ₂, hζ₂w⟩ := exists_mem_clarkeSubdiff_coe_apply_eq hU hf (-w)
-  rw [← hζ₁w, EReal.coe_le_coe_iff] at ha
-  rw [← hζ₂w, EReal.coe_le_coe_iff, map_neg] at ha'
-  have hconv := ((convex_clarkeSubdiff f x).is_linear_image (f := fun ζ : StrongDual ℝ E => ζ w)
-    ⟨fun ζ η => add_apply ζ η w, fun c ζ => by simp⟩).ordConnected
-  have hmem : a ∈ Icc (ζ₂ w) (ζ₁ w) := ⟨by linarith, ha⟩
-  obtain ⟨ζ, hζ, hζw⟩ := hconv.out (mem_image_of_mem _ hζ₂) (mem_image_of_mem _ hζ₁) hmem
-  exact ⟨ζ, hζ, hζw⟩
 
 /-- **The sum rule** (Clarke, Theorem 10.13, p. 200): for `f`, `g` Lipschitz near `x`, every
 generalized gradient of `f + g` at `x` is the sum of a generalized gradient of `f` and one of `g`.
