@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.Riemannian.Invariant
+import TauCeti.Geometry.Manifold.ContMDiff.ContinuousLinearEquiv
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
@@ -257,11 +258,9 @@ private theorem isSmoothForm_connectionFormValue
       (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E' _ x₀))
   -- The inverse of the Gram form is smooth near `x₀`, where the Gram form is invertible.
   have hinv : ContMDiffAt I' 𝓘(ℝ, (E →L[ℝ] ℝ) →L[ℝ] E) ∞
-      (fun y ↦ (orbitGram I G g y).inverse) x₀ := by
-    have hΓ := contMDiffAt_orbitGram g (I := I) (G := G) x₀
-    have hc := contDiffAt_map_inverse (𝕜 := ℝ) (n := ∞) (orbitGramEquiv g (h x₀))
-    rw [coe_orbitGramEquiv] at hc
-    exact hc.comp_contMDiffAt hΓ
+      (fun y ↦ (orbitGram I G g y).inverse) x₀ :=
+    (contMDiffAt_orbitGram g (I := I) (G := G) x₀).clm_inverse
+      ⟨orbitGramEquiv g (h x₀), coe_orbitGramEquiv g (h x₀)⟩
   have hP := contMDiffAt_orbitPairing g (I := I) (G := G) hV
   exact ((hinv.clm_apply hP).neg).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦
     (connectionFormValue_apply g y _).trans
@@ -335,10 +334,7 @@ theorem mpullback_smul_locallyFreeConnectionForm (a : G)
   refine (locallyFreeConnectionForm_apply_eq_iff (h := h) (a • x) _
     (Lie.adjointContinuousLinearMap (I := I) a ξ)).2 fun η ↦ ?_
   -- Write `η = Ad_a (Ad_{a⁻¹} η)` and move both fundamental vector fields back to `x`.
-  have hη : η = Lie.adjointContinuousLinearMap (I := I) a
-      (Lie.adjointContinuousLinearMap (I := I) a⁻¹ η) := by
-    rw [← ContinuousLinearMap.comp_apply, ← Lie.adjointContinuousLinearMap_mul, mul_inv_cancel,
-      Lie.adjointContinuousLinearMap_one, ContinuousLinearMap.id_apply]
+  have hη := (Lie.adjointContinuousLinearMap_adjointContinuousLinearMap_inv (I := I) a η).symm
   rw [hη, ← mfderiv_smul_fundamentalVectorField, ← mfderiv_smul_fundamentalVectorField, ← map_add,
     hg]
   exact (locallyFreeConnectionForm_apply_eq_iff x (v 0) ξ).1 hξ.symm _
