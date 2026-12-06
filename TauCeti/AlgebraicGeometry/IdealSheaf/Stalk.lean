@@ -157,6 +157,7 @@ theorem stalkIdeal_mono {I J : X.IdealSheafData} (h : I ≤ J) (x : X) :
 
 /-- Specializing from a point `x` to a generization `η` carries the stalk ideal at `x` onto the
 stalk ideal at `η`. -/
+@[simp]
 theorem map_stalkSpecializes_stalkIdeal (I : X.IdealSheafData) {x η : X} (h : η ⤳ x) :
     (I.stalkIdeal x).map (X.presheaf.stalkSpecializes h).hom = I.stalkIdeal η := by
   obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
@@ -276,6 +277,7 @@ variable [IsIntegral X]
 
 /-- **On an integral scheme an ideal sheaf vanishes once one of its stalks does**, since every
 stalk ideal embeds in the stalk ideal at the generic point. -/
+@[simp]
 theorem stalkIdeal_eq_bot_iff {I : X.IdealSheafData} {x : X} : I.stalkIdeal x = ⊥ ↔ I = ⊥ := by
   refine ⟨fun hx ↦ le_bot_iff.mp (le_iff_forall_stalkIdeal_le.mpr fun y a ha ↦ ?_),
     fun h ↦ h ▸ stalkIdeal_bot x⟩
