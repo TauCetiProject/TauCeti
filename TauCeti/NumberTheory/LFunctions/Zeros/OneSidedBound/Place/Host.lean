@@ -64,6 +64,14 @@ theorem hostEmbedding_bijective : Function.Bijective (P.hostEmbedding s) :=
   intro x
   simp [hostEmbedding]
 
+/-- Multiplying the label on the right precomposes its embedding by the corresponding
+cyclotomic automorphism. -/
+theorem hostEmbedding_mul_apply (u v : (ZMod (P.q₁ s))ˣ) (x : P.hostField s) :
+    P.hostEmbedding s (u * v) x =
+      P.hostEmbedding s u
+        ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm v x) := by
+  simp [hostEmbedding, map_mul, AlgEquiv.mul_apply]
+
 /-- The embedding for a label raises the image of the cyclotomic generator to that power. -/
 @[simp] theorem hostEmbedding_hostRoot (u : (ZMod (P.q₁ s))ˣ) :
     P.hostEmbedding s u (P.hostRoot s) = (P.hostRoot s : ℂ) ^ (u : ZMod (P.q₁ s)).val := by
