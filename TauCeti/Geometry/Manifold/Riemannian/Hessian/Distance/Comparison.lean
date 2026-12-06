@@ -187,10 +187,7 @@ theorem curvatureCotangent_mul_norm_sq_le_hessian_dist
     simp only [w, smul_smul, mul_inv_cancel₀ ht.ne', one_smul]
   have hi : mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) u a = X := by
     have hh := DFunLike.congr_fun (h.mfderiv_riemannianExp_comp_mfderiv_riemannianLog (hU hu)) X
-    -- Unfold composition and the identity across the definitionally equal tangent model spaces.
-    change mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) u
-      (mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p U)
-        (riemannianExp I M p u) X) = X at hh
+    dsimp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] at hh
     exact hh
   have hrad : ⟪mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) u u, X⟫_ℝ = 0 := by
     rw [h.mgradient_dist_riemannianExp hU hu, real_inner_smul_left] at hX
