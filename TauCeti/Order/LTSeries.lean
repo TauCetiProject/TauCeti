@@ -21,7 +21,7 @@ terms of homological perturbation along a triangular perturbation, are computed.
 
 ## Main results
 
-* `LTSeries.eq_singleton_last`: a series of length zero is the singleton of its last element.
+* `RelSeries.eq_singleton_last`: a series of length zero is the singleton of its last element.
 * `LTSeries.sum_toList_eq_sum_cons`: the recursion for sums over the chains from `a` to `b`.
 -/
 
@@ -29,20 +29,25 @@ public section
 
 open Finset
 
-namespace LTSeries
+namespace RelSeries
 
-variable {α : Type*} [Preorder α]
+variable {α : Type*} {r : SetRel α α}
 
 /-- A series of length zero is the singleton series of its last element. -/
-theorem eq_singleton_last (p : LTSeries α) (hp : p.length = 0) :
-    p = RelSeries.singleton _ p.last := by
+theorem eq_singleton_last (p : RelSeries r) (hp : p.length = 0) :
+    p = RelSeries.singleton r p.last := by
   apply RelSeries.toList_injective
   obtain ⟨a, ha⟩ := List.length_eq_one_iff.1 (show p.toList.length = 1 by simp [hp])
   have hlast := p.getLast_toList
   simp only [ha, List.getLast_singleton] at hlast
   rw [ha, RelSeries.toList_singleton, hlast]
 
-variable [Fintype α] [DecidableLT α] [DecidableEq α] {M : Type*} [AddCommMonoid M]
+end RelSeries
+
+namespace LTSeries
+
+variable {α : Type*} [Preorder α] [Fintype α] [DecidableLT α] [DecidableEq α]
+  {M : Type*} [AddCommMonoid M]
 
 /-- **Sums over strictly increasing chains, recursing from the start.** Let `F` be a function of
 lists vanishing on the lists with one entry, that is, on the vertex lists of the chains of length

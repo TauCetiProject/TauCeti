@@ -244,13 +244,13 @@ theorem mul_perturbationSeries_mul_eq_sub_sum_mul [LocallyFiniteOrder I] (i j : 
     eM j * c.perturbationSeries δ * eM i =
       eM j * δ * eM i -
         ∑ k ∈ Ioo i j, eM j * c.perturbationSeries δ * eM k * c.homotopy * (eM k * δ * eM i) := by
-  rw [c.mul_perturbationSeries_mul_eq_sub_sum_univ δ he hh hδ]
-  refine congrArg _ (Finset.sum_subset (Finset.subset_univ _) fun k _ hk ↦ ?_).symm
-  rw [Finset.mem_Ioo, not_and_or] at hk
-  rcases hk with hik | hkj
-  · rw [hδ.mul_mul_eq_zero hik, mul_zero]
-  · rw [(c.isStrictlyTriangular_perturbationSeries δ he hh hδ).mul_mul_eq_zero hkj, zero_mul,
-      zero_mul]
+  have hX := c.isStrictlyTriangular_perturbationSeries δ he hh hδ
+  conv_lhs => rw [c.perturbationSeries_eq_sub_mul δ he hh hδ]
+  rw [mul_sub, sub_mul, hX.mul_mul_mul_eq_sum_Ioo he (hδ.mul_of_forall_commute_left hh) i j]
+  congr 1
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [← mul_assoc (eM k), (hh k).eq]
+  simp only [mul_assoc]
 
 /-- **The perturbation operator as a sum over strictly increasing chains.** The component
 `X_{ji} = eM j * X * eM i` of the perturbation operator is the sum, over the strictly increasing
@@ -285,7 +285,7 @@ theorem mul_perturbationSeries_mul_eq_sum_chainProduct [DecidableEq I] [Decidabl
     · simp
     · intro q hq hqj
       split_ifs with hq0
-      · exact (hqj (by rw [LTSeries.eq_singleton_last q hq0, (Finset.mem_filter.1 hq).2.2])).elim
+      · exact (hqj (by rw [RelSeries.eq_singleton_last q hq0, (Finset.mem_filter.1 hq).2.2])).elim
       · rfl
     · intro hj
       simp only [Finset.mem_filter, Finset.mem_univ, RelSeries.head_singleton,

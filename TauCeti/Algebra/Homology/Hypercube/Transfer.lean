@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.Contraction.Linear.Pi
 public import TauCeti.Algebra.Homology.Contraction.Perturbation.Triangular
 public import TauCeti.Algebra.Homology.Hypercube.Hom
 import Mathlib.Data.Finset.Grade
+import TauCeti.Algebra.Module.LinearMap.BigOperators
 
 /-!
 # Transferring a hypercube of chain complexes along contractions of its vertices
@@ -139,16 +140,6 @@ private theorem isUnit_one_add_mul_pi_homotopy :
 
 /-! ### The components of the perturbation operator -/
 
-omit [Fintype ι] in
-/-- The component from `S` to `T` of a finite sum of endomorphisms of `Π U, C U` is the sum of
-their components. -/
-private theorem proj_comp_sum_comp_single {κ : Type*} (s : Finset κ)
-    (F : κ → Module.End R ((U : Finset ι) → C U)) (S T : Finset ι) :
-    LinearMap.proj T ∘ₗ (∑ x ∈ s, F x) ∘ₗ LinearMap.single R C S =
-      ∑ x ∈ s, LinearMap.proj T ∘ₗ F x ∘ₗ LinearMap.single R C S := by
-  ext x
-  simp [LinearMap.sum_apply]
-
 /-- The component `X_{S,T} : C S → C T` of the perturbation operator `X = (1 + δ h)⁻¹ δ`, where `δ`
 is the sum of the arrows of `H` between distinct vertices and `h` is the direct sum of the
 homotopies of the vertex contractions. It is the sum over the strictly increasing chains
@@ -178,30 +169,53 @@ theorem transferSeries_eq_zero_of_not_ssubset {S T : Finset ι} (h : ¬S ⊂ T) 
 theorem transferSeries_self (S : Finset ι) : H.transferSeries c S S = 0 :=
   H.transferSeries_eq_zero_of_not_ssubset c (ssubset_irrefl S)
 
+/-- A recursion in the ring of endomorphisms of `Π U, C U`, read off at the coordinates. If the
+component from `S` to `T` of `Y` is that of `δ` minus a sum of products `A_{T,U} h_U B_{U,S}` of
+components, then the component `C S → C T` of `Y` is `D_{S,T}` minus the sum of the composites of
+the components of `A` and `B` through `h_U`. -/
+private theorem proj_comp_comp_single_eq_sub_sum {S T : Finset ι} (h : S ≠ T)
+    (s : Finset (Finset ι)) (Y : Module.End R ((U : Finset ι) → C U))
+    (A B : Finset ι → Module.End R ((U : Finset ι) → C U))
+    (hY : (LinearMap.single R C T ∘ₗ LinearMap.proj T) * Y *
+        (LinearMap.single R C S ∘ₗ LinearMap.proj S) =
+      (LinearMap.single R C T ∘ₗ LinearMap.proj T) * (H.total - H.vertexDifferential) *
+          (LinearMap.single R C S ∘ₗ LinearMap.proj S) -
+        ∑ U ∈ s, (LinearMap.single R C T ∘ₗ LinearMap.proj T) * A U *
+          (LinearMap.single R C U ∘ₗ LinearMap.proj U) * (LinearSpecialContraction.pi c).homotopy *
+            ((LinearMap.single R C U ∘ₗ LinearMap.proj U) * B U *
+              (LinearMap.single R C S ∘ₗ LinearMap.proj S))) :
+    LinearMap.proj T ∘ₗ Y ∘ₗ LinearMap.single R C S =
+      H.arrow S T - ∑ U ∈ s, (LinearMap.proj T ∘ₗ A U ∘ₗ LinearMap.single R C U) ∘ₗ
+        (c U).homotopy ∘ₗ LinearMap.proj U ∘ₗ B U ∘ₗ LinearMap.single R C S := by
+  have key := congr(LinearMap.proj T ∘ₗ $hY ∘ₗ LinearMap.single R C S)
+  have hps (U : Finset ι) (g : C S →ₗ[R] C U) :
+      LinearMap.proj U ∘ₗ LinearMap.single R C U ∘ₗ g = g := by
+    rw [← LinearMap.comp_assoc, LinearMap.proj_comp_single_same, LinearMap.id_comp]
+  rw [LinearMap.sub_comp, LinearMap.comp_sub, LinearMap.finsetSum_comp,
+    LinearMap.comp_finsetSum] at key
+  simp only [Module.End.mul_eq_comp, LinearMap.comp_assoc, hps, LinearMap.proj_comp_single_same,
+    LinearMap.comp_id] at key
+  rw [key, H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne h]
+  refine congrArg _ (sum_congr rfl fun U _ ↦ ?_)
+  rw [← LinearMap.proj_comp_piMap_comp_single_same (fun U ↦ (c U).homotopy) U,
+    ← LinearSpecialContraction.pi_homotopy]
+  simp only [LinearMap.comp_assoc]
+
 /-- **The transfer recursion along strictly increasing paths.** Between distinct vertices,
 `X_{S,T} = D_{S,T} - ∑_{S ⊂ U ⊂ T} D_{U,T} h_U X_{S,U}`. -/
 theorem transferSeries_eq_sub_sum {S T : Finset ι} (h : S ≠ T) :
     H.transferSeries c S T =
       H.arrow S T - ∑ U ∈ Ioo S T, H.arrow U T ∘ₗ (c U).homotopy ∘ₗ H.transferSeries c S U := by
   -- The recursion for strictly triangular perturbations, read off at the coordinates.
-  have key := congr(LinearMap.proj T ∘ₗ
-    $((LinearSpecialContraction.pi c).mul_perturbationSeries_mul_eq_sub_sum
+  rw [transferSeries_def, H.proj_comp_comp_single_eq_sub_sum c h _ _ _ _
+    ((LinearSpecialContraction.pi c).mul_perturbationSeries_mul_eq_sub_sum
       (H.total - H.vertexDifferential)
       (LinearMap.completeOrthogonalIdempotents_single_comp_proj R C)
       (LinearSpecialContraction.commute_single_comp_proj_pi_homotopy c)
-      H.isStrictlyTriangular_total_sub_vertexDifferential S T) ∘ₗ LinearMap.single R C S)
-  have hps (U : Finset ι) (g : C S →ₗ[R] C U) :
-      LinearMap.proj U ∘ₗ LinearMap.single R C U ∘ₗ g = g := by
-    rw [← LinearMap.comp_assoc, LinearMap.proj_comp_single_same, LinearMap.id_comp]
-  rw [LinearMap.sub_comp, LinearMap.comp_sub, proj_comp_sum_comp_single] at key
-  simp only [Module.End.mul_eq_comp, LinearMap.comp_assoc, hps, LinearMap.proj_comp_single_same,
-    LinearMap.comp_id] at key
-  rw [transferSeries_def, key, H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne h]
+      H.isStrictlyTriangular_total_sub_vertexDifferential S T)]
   refine congrArg _ (sum_congr rfl fun U hU ↦ ?_)
-  rw [← H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne (mem_Ioo.1 hU).2.ne,
-    ← LinearMap.proj_comp_piMap_comp_single_same (fun U ↦ (c U).homotopy) U,
-    ← LinearSpecialContraction.pi_homotopy, transferSeries_def]
-  simp only [LinearMap.comp_assoc]
+  rw [H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne (mem_Ioo.1 hU).2.ne,
+    transferSeries_def]
 
 /-- Along an edge `S ⋖ T` of the cube there is no intermediate vertex, and `X_{S,T} = D_{S,T}`. -/
 theorem transferSeries_of_covBy {S T : Finset ι} (h : S ⋖ T) :
@@ -214,25 +228,16 @@ vertices, `X_{S,T} = D_{S,T} - ∑_{S ⊂ U ⊂ T} X_{U,T} h_U D_{S,U}`. -/
 theorem transferSeries_eq_sub_sum_comp {S T : Finset ι} (h : S ≠ T) :
     H.transferSeries c S T =
       H.arrow S T - ∑ U ∈ Ioo S T, H.transferSeries c U T ∘ₗ (c U).homotopy ∘ₗ H.arrow S U := by
-  -- The recursion for strictly triangular perturbations, read off at the coordinates.
-  have key := congr(LinearMap.proj T ∘ₗ
-    $((LinearSpecialContraction.pi c).mul_perturbationSeries_mul_eq_sub_sum_mul
+  -- The mirrored recursion for strictly triangular perturbations, read off at the coordinates.
+  rw [transferSeries_def, H.proj_comp_comp_single_eq_sub_sum c h _ _ _ _
+    ((LinearSpecialContraction.pi c).mul_perturbationSeries_mul_eq_sub_sum_mul
       (H.total - H.vertexDifferential)
       (LinearMap.completeOrthogonalIdempotents_single_comp_proj R C)
       (LinearSpecialContraction.commute_single_comp_proj_pi_homotopy c)
-      H.isStrictlyTriangular_total_sub_vertexDifferential S T) ∘ₗ LinearMap.single R C S)
-  have hps (U : Finset ι) (g : C S →ₗ[R] C U) :
-      LinearMap.proj U ∘ₗ LinearMap.single R C U ∘ₗ g = g := by
-    rw [← LinearMap.comp_assoc, LinearMap.proj_comp_single_same, LinearMap.id_comp]
-  rw [LinearMap.sub_comp, LinearMap.comp_sub, proj_comp_sum_comp_single] at key
-  simp only [Module.End.mul_eq_comp, LinearMap.comp_assoc, hps, LinearMap.proj_comp_single_same,
-    LinearMap.comp_id] at key
-  rw [transferSeries_def, key, H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne h]
+      H.isStrictlyTriangular_total_sub_vertexDifferential S T)]
   refine congrArg _ (sum_congr rfl fun U hU ↦ ?_)
-  rw [← H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne (mem_Ioo.1 hU).1.ne,
-    ← LinearMap.proj_comp_piMap_comp_single_same (fun U ↦ (c U).homotopy) U,
-    ← LinearSpecialContraction.pi_homotopy, transferSeries_def]
-  simp only [LinearMap.comp_assoc]
+  rw [H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne (mem_Ioo.1 hU).1.ne,
+    transferSeries_def]
 
 /-- On a square face of the cube, where `T` has exactly two more elements than `S`, the component
 `X_{S,T}` is `D_{S,T} - ∑ D_{U,T} h_U D_{S,U}`, the sum running over the two intermediate vertices
@@ -353,10 +358,11 @@ theorem transferSeries_eq_sum_chainComp (S T : Finset ι) :
       LinearMap.proj T ∘ₗ chainProduct (fun U ↦ LinearMap.single R C U ∘ₗ LinearMap.proj U)
         (H.total - H.vertexDifferential) (LinearSpecialContraction.pi c).homotopy p.toList ∘ₗ
           LinearMap.single R C S = 0 := by
-    rw [LTSeries.eq_singleton_last p h0, RelSeries.toList_singleton, chainProduct_singleton,
+    rw [RelSeries.eq_singleton_last p h0, RelSeries.toList_singleton, chainProduct_singleton,
       LinearMap.zero_comp, LinearMap.comp_zero]
-  rw [proj_comp_sum_comp_single, ← sum_filter_of_ne (p := fun p : LTSeries (Finset ι) ↦
-    p.length ≠ 0) fun p _ hp hp0 ↦ hp (h0 p hp0), filter_filter]
+  rw [LinearMap.finsetSum_comp, LinearMap.comp_finsetSum,
+    ← sum_filter_of_ne (p := fun p : LTSeries (Finset ι) ↦ p.length ≠ 0)
+      fun p _ hp hp0 ↦ hp (h0 p hp0), filter_filter]
   simp only [and_assoc]
   refine sum_congr rfl fun p hp ↦ ?_
   obtain ⟨hS, hT, h0⟩ := (mem_filter.1 hp).2
@@ -504,8 +510,9 @@ theorem arrow_transfer_eq_of_homotopy_comp_arrow_comp_incl_eq_zero {S T : Finset
   simp only [LinearMap.comp_apply, LinearMap.sum_apply, map_sum,
     LinearMap.zero_apply]
   refine sum_eq_zero fun U hU ↦ ?_
-  rw [show (c U).homotopy (H.arrow S U ((c S).incl x)) = 0 from LinearMap.congr_fun (hv U hU) x,
-    map_zero, map_zero]
+  have hx := LinearMap.congr_fun (hv U hU) x
+  simp only [LinearMap.comp_apply, LinearMap.zero_apply] at hx
+  rw [hx, map_zero, map_zero]
 
 /-! ### The contraction onto the transferred hypercube -/
 
