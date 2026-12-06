@@ -87,15 +87,14 @@ theorem HasFlatBaseChange.isExtComparisonBijective_of_isSMulReductionMod
         have h : (fun x ↦ (moduleCoeffMap (j ≫ q)).app A x) =
             fun x ↦ (π • (⊤ : Submodule W (Ψ.obj A))).mkQ (j.app A x) :=
           funext fun x ↦ by
-            simp [q, moduleCoeffMap, Submodule.mkQ_apply]
-            -- `(j.app A).hom` and `ConcreteCategory.hom (j.app A)` agree definitionally.
-            rfl
+            rw [moduleCoeffMap_app_apply, NatTrans.comp_app, ModuleCat.comp_apply,
+              Functor.whiskerLeft_app, TauCeti.ModuleCat.quotSMulTopNatTrans_app_apply]
         exact h.symm ▸ hj A
   have h_tgt : ModShortExact π (moduleCoeffMap q) :=
     modShortExact_of_isSMulRegular_of_isSMulReductionMod hregΨ fun A ↦
       TauCeti.ModuleCat.isSMulReductionMod_quotSMulTopNatTrans_app W π (Ψ.obj A)
   refine IsExtComparisonBijective.of_mod (q := moduleCoeffMap (j ≫ q)) (q' := moduleCoeffMap q)
-    (γ := 𝟙 _) h_src h_tgt (by ext A x; simp [moduleCoeffMap]) (fun n hdiv ↦ ?_)
+    (γ := 𝟙 _) h_src h_tgt (by ext A x; simp) (fun n hdiv ↦ ?_)
     (fun n ↦ isDerivedComplete_extWithAction hΨ N n)
     (isExtComparisonBijective_id_of_isIso (𝟙 _) (𝟙 N))
   have hmap : (Ideal.span {π}).map (algebraMap W S) = Ideal.span {algebraMap W S π} := by
