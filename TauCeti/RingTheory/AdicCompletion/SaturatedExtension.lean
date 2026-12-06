@@ -189,8 +189,11 @@ theorem eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense {r : S} (lM :
     rw [Submonoid.smul_def, ← hH_pow, hx, ← hH₀_map, hH₀, AddMonoidHom.zero_apply, map_zero]
   exact smul_injective (S := .powers r) lC _ (h0.trans (smul_zero _).symm)
 
-/-- Additive density vanishing for a natural-number localization scalar `n : ℕ`: every additive map
-`H : Mᵣ →+ Cᵣ` preserving `Set.range lM → Set.range lC` and vanishing on `lM ∘ i` is zero. -/
+/-- Additive density vanishing for a natural-number localization scalar `n : ℕ`: if `C` is
+`(n)`-adically separated and `n`-torsion-free and the `n`-saturation of `i(A)` is dense in `M`
+modulo `n`, then every additive map `H : Mᵣ →+ Cᵣ` preserving `Set.range lM → Set.range lC` and
+vanishing on `lM ∘ i` is zero; the `n • ·`-commutation hypothesis of
+`eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense` holds automatically. -/
 theorem eq_zero_of_mapsTo_range_of_comp_eq_zero_of_natCast {n : ℕ} (lM : M →ₗ[S] Mᵣ)
     (lC : C →ₗ[S] Cᵣ) [IsLocalizedModule (.powers (n : S)) lM]
     [IsLocalizedModule (.powers (n : S)) lC] [IsHausdorff (Ideal.span {(n : S)}) C]
