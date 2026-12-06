@@ -259,8 +259,9 @@ theorem reducedSigma_smul (c : ℂˣ) (z : ℂ) :
   rw [harg]
   ring
 
-/-- The Hermitian form of `ZLattice.sigmaSignData` is invariant under complex homothety
-`L ↦ c • L`. -/
+/-- The Hermitian form of `ZLattice.sigmaSignData` satisfies
+`form_{c • L}(c u, c z) = form_L(u, z)` for `c : ℂˣ`, i.e. it is invariant under
+`(L, u, z) ↦ (c • L, c u, c z)`. -/
 theorem form_sigmaSignData_smul (c : ℂˣ) (u z : ℂ) :
     (ZLattice.sigmaSignData (c • L).lattice).form ((c : ℂ) * u) ((c : ℂ) * z) =
       (ZLattice.sigmaSignData L.lattice).form u z := by

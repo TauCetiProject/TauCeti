@@ -58,6 +58,8 @@ complex torus.
   the quasi-periodicity of `σ`.
 * `PeriodPair.weierstrassSigma_eq_of_lattice_eq`: `σ` depends only on the lattice, not on the
   chosen basis.
+* `PeriodPair.weierstrassSigma_smul`: `σ_{c • Λ}(c z) = c σ_Λ(z)` for `c : ℂˣ`
+  (lattice-homothety scaling).
 
 ## References
 
