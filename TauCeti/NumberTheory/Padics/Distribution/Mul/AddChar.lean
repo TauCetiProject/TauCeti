@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Character
 public import TauCeti.NumberTheory.Padics.Distribution.Convolution
 public import TauCeti.NumberTheory.Padics.Measure.Weight
+import TauCeti.NumberTheory.Padics.AddChar
 
 /-!
 # Twisting locally analytic functions and distributions by additive characters
