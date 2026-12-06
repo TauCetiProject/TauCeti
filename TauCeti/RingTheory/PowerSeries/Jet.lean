@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
-import TauCeti.RingTheory.PowerSeries.CoeffProd
+public import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.RingTheory.PowerSeries.Jacobson
 
 /-!
@@ -45,8 +45,8 @@ the presentation of the positive loop group `G(R⟦X⟧)` as the limit of the je
 * `PowerSeries.jetConstantCoeff` takes the constant coefficient of a positive jet, and
   `PowerSeries.jetOneUnits` is the subgroup of units with constant coefficient one.
 * `PowerSeries.exists_prodOneSubCMulXPow` represents a constant-one series through degree `N`
-  as a finite Euler denominator product, using the coefficient computation in
-  `PowerSeries.coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one`.
+  as a finite Euler denominator product, using `PowerSeries.coeff_prodOneSubCMulXPow`
+  from the finite product API.
 
 ## References
 
@@ -172,49 +172,12 @@ section EulerProduct
 
 open Finset
 
-/-- The product of the Euler denominators `1 - C (a d) * X ^ d` for `1 ≤ d ≤ N`. -/
-noncomputable def prodOneSubCMulXPow (N : ℕ) (a : ℕ → R) : R⟦X⟧ :=
-  ∏ d ∈ Ioc 0 N, (1 - C (a d) * X ^ d)
-
 /-- Taking a jet of an Euler denominator product gives the product of the jets of its factors. -/
 @[simp] theorem jet_prodOneSubCMulXPow (M N : ℕ) (a : ℕ → R) :
     jet R M (prodOneSubCMulXPow N a) =
       ∏ d ∈ Ioc 0 N, (1 - jet R M (C (a d)) * AdjoinRoot.root _ ^ d) := by
-  rw [prodOneSubCMulXPow, map_prod]
+  rw [map_prodOneSubCMulXPow]
   simp only [map_sub, map_one, map_mul, map_pow, jet_X]
-
-/-- The Euler denominator product `prodOneSubCMulXPow N a` has constant coefficient one. -/
-@[simp] theorem constantCoeff_prodOneSubCMulXPow (N : ℕ) (a : ℕ → R) :
-    constantCoeff (prodOneSubCMulXPow N a) = 1 := by
-  rw [prodOneSubCMulXPow, map_prod]
-  exact prod_eq_one fun d hd ↦ by simp [(mem_Ioc.mp hd).1.ne']
-
-/-- At a positive index `n ≤ N`, the coefficient of `prodOneSubCMulXPow N a` is the contribution
-from indices strictly below `n` minus the coordinate `a n`. -/
-theorem coeff_prodOneSubCMulXPow (N n : ℕ) (hn : 0 < n) (hN : n ≤ N) (a : ℕ → R) :
-    coeff n (prodOneSubCMulXPow N a) = coeff n (prodOneSubCMulXPow (n - 1) a) - a n := by
-  have hc : coeff n (prodOneSubCMulXPow N a) = coeff n (prodOneSubCMulXPow n a) := by
-    apply coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one
-    · exact Ioc_subset_Ioc_right hN
-    · intro d hd
-      have hd' : n + 1 ≤ d := by grind
-      simpa using (pow_dvd_pow (X : R⟦X⟧) hd').mul_left (C (a d))
-  rw [hc]
-  have hs : Ioc 0 n = insert n (Ioc 0 (n - 1)) := (insert_Ioc_sub_one_right_eq_Ioc hn).symm
-  have hprod : prodOneSubCMulXPow n a =
-      (1 - C (a n) * X ^ n) * prodOneSubCMulXPow (n - 1) a := by
-    unfold prodOneSubCMulXPow
-    rw [hs, prod_insert (by simp [mem_Ioc, hn])]
-  rw [hprod, sub_mul, map_sub]
-  have hterm : C (a n) * X ^ n * prodOneSubCMulXPow (n - 1) a =
-      (C (a n) * prodOneSubCMulXPow (n - 1) a) * X ^ n := by ac_rfl
-  rw [hterm]
-  simp [coeff_mul_X_pow', coeff_zero_eq_constantCoeff]
-
-/-- The Euler denominator product depends only on the coordinates in `Finset.Ioc 0 N`. -/
-theorem prodOneSubCMulXPow_congr (N : ℕ) {a b : ℕ → R}
-    (h : ∀ d ∈ Ioc 0 N, a d = b d) : prodOneSubCMulXPow N a = prodOneSubCMulXPow N b :=
-  prod_congr rfl fun d hd ↦ by rw [h d hd]
 
 /-- Every series with constant coefficient one agrees with an Euler denominator product
 through degree `N`. -/
