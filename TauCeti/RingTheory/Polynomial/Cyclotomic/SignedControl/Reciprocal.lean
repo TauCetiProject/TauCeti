@@ -34,26 +34,27 @@ namespace Polynomial
 
 variable {R S : Type*} [CommRing R] [CommRing S] {p : ℕ}
 
+/-- Any filtered product of `Φ_{p ^ k}` over `1 ≤ k ≤ n` is reciprocal when `p ≠ 1`. -/
+private theorem reverse_prod_filter_Icc_cyclotomic_pow (hp : p ≠ 1) (P : ℕ → Prop)
+    [DecidablePred P] (n : ℕ) :
+    (∏ k ∈ (Finset.Icc 1 n).filter P, cyclotomic (p ^ k) R).reverse =
+      ∏ k ∈ (Finset.Icc 1 n).filter P, cyclotomic (p ^ k) R :=
+  reverse_prod_cyclotomic _ _ fun k hk h ↦ hp <|
+    (pow_eq_one_iff_left (by simp only [Finset.mem_filter, Finset.mem_Icc] at hk; omega)).mp h
+
 /-- The plus signed control polynomial is reciprocal. The condition `p ≠ 1` ensures that
 none of its cyclotomic factors is `X - 1`. -/
 @[simp]
 theorem reverse_signedControlPlus (hp : p ≠ 1) (n : ℕ) :
     (signedControlPlus R p n).reverse = signedControlPlus R p n := by
-  classical
   rw [signedControlPlus_eq_prod]
-  exact reverse_prod_cyclotomic _ _ fun k hk h ↦ hp <|
-    (pow_eq_one_iff_left (by simp only [Finset.mem_filter, Finset.mem_Icc] at hk; omega)).mp h
+  exact reverse_prod_filter_Icc_cyclotomic_pow hp Even n
 
 /-- The minus signed control polynomial is anti-reciprocal, including at level zero. -/
 @[simp]
 theorem reverse_signedControlMinus (hp : p ≠ 1) (n : ℕ) :
     (signedControlMinus R p n).reverse = -signedControlMinus R p n := by
-  classical
   nontriviality R
-  have hprod : (∏ k ∈ (Finset.Icc 1 n).filter Odd, cyclotomic (p ^ k) R).reverse =
-      ∏ k ∈ (Finset.Icc 1 n).filter Odd, cyclotomic (p ^ k) R :=
-    reverse_prod_cyclotomic _ _ fun k hk h ↦ hp <|
-      (pow_eq_one_iff_left (by simp only [Finset.mem_filter, Finset.mem_Icc] at hk; omega)).mp h
   have hmonic : (∏ k ∈ (Finset.Icc 1 n).filter Odd, cyclotomic (p ^ k) R).Monic :=
     monic_prod_of_monic _ _ (fun _ _ ↦ cyclotomic.monic _ R)
   have hlc : (X - 1 : R[X]).leadingCoeff = 1 := by
@@ -61,7 +62,8 @@ theorem reverse_signedControlMinus (hp : p ≠ 1) (n : ℕ) :
   have hX : (X - 1 : R[X]).reverse = 1 - X := by
     simpa only [pow_one] using reverse_X_sub_one_pow (R := R) 1
   rw [signedControlMinus_eq_X_sub_one_mul, reverse_mul (by
-    rw [hlc, hmonic.leadingCoeff, one_mul]; exact one_ne_zero), hprod, hX]
+    rw [hlc, hmonic.leadingCoeff, one_mul]; exact one_ne_zero),
+    reverse_prod_filter_Icc_cyclotomic_pow hp Odd n, hX]
   ring
 
 /-- Inverting the evaluation point multiplies the plus control element by the inverse point
