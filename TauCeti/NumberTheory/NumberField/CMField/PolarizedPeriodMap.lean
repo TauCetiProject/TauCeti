@@ -325,6 +325,12 @@ theorem span_periodLattice : Submodule.span ℝ (x.periodLattice : Set V) = ⊤ 
     LinearEquiv.range]
 
 variable (x) in
+/-- The period points `Q y`, `y ∈ Eⁿ`, span `V` over `ℝ`, as they contain the period lattice. -/
+theorem span_range_periodPoint : Submodule.span ℝ (Set.range x.periodPoint) = ⊤ :=
+  eq_top_iff.mpr (x.span_periodLattice.ge.trans (Submodule.span_mono fun _ hu ↦
+    let ⟨y, _, hy⟩ := mem_latticeOver.mp hu; ⟨y, hy⟩))
+
+variable (x) in
 /-- For `S ⊆ T` the lattice `Λ_S` is discrete: it lies in the dual of the period lattice, which is
 discrete as the period lattice spans `V` and the Riemann form of `B` is nondegenerate. -/
 theorem discreteTopology_latticeOver (hS : S ≤ D.dualTorsion) :
@@ -439,14 +445,12 @@ Riemann form `E_B` of `B`: `E_B (c u, w) = E_B (u, conj c w)`. -/
 theorem riemannForm_scalarAction_left (c : E) (u w : V) :
     x.form.riemannForm (x.scalarAction c u) w =
       x.form.riemannForm u (x.scalarAction (star c) w) := by
-  have hspan : Submodule.span ℝ (Set.range x.periodPoint) = ⊤ :=
-    eq_top_iff.mpr (x.span_periodLattice.ge.trans (Submodule.span_mono fun _ hu ↦
-      let ⟨y, _, hy⟩ := mem_latticeOver.mp hu; ⟨y, hy⟩))
   -- both sides are real bilinear in `(u, w)`, so it suffices to compare them on period points
   have h : x.form.riemannForm.compl₁₂ ((x.scalarAction c : V →ₗ[ℂ] V).restrictScalars ℝ)
       LinearMap.id = x.form.riemannForm.compl₂
         ((x.scalarAction (star c) : V →ₗ[ℂ] V).restrictScalars ℝ) := by
-    refine LinearMap.ext_on_range hspan fun y ↦ LinearMap.ext_on_range hspan fun z ↦ ?_
+    refine LinearMap.ext_on_range x.span_range_periodPoint fun y ↦
+      LinearMap.ext_on_range x.span_range_periodPoint fun z ↦ ?_
     simp only [LinearMap.compl₁₂_apply, LinearMap.compl₂_apply, LinearMap.id_apply,
       LinearMap.coe_restrictScalars, ContinuousLinearMap.coe_coe, scalarAction_periodPoint]
     simp only [periodPoint_apply, x.riemannForm_periodMap_vecEmbedding, Matrix.mulVec_smul,
@@ -539,6 +543,7 @@ theorem riemannForm_appellHumbertData :
 
 /-- The semicharacter of `(B, χ_D)` is `χ_D (l) = exp (πi E_B (β₁ l, l))`. By definition it is the
 canonical multiplier `exp (πi E_B (l, β₁ l))`; the two agree, as `E_B (β₁ l, l)` is an integer. -/
+@[simp]
 theorem semichar_appellHumbertData_apply (l : L) :
     (x.appellHumbertData L hL).semichar l = Circle.exp
       (π * x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) l) l) := by

@@ -189,6 +189,18 @@ theorem matrixAction_one [DecidableEq n] : Φ.matrixAction (1 : Matrix n n E) = 
   ext y φ i
   simp
 
+/-- The zero matrix acts on `Φ → n → ℂ` as zero. -/
+@[simp]
+theorem matrixAction_zero : Φ.matrixAction (0 : Matrix n n E) = 0 := by
+  ext y φ i
+  simp
+
+/-- The action of `Mₙ(E)` on `Φ → n → ℂ` is additive in the matrix. -/
+theorem matrixAction_add (z z' : Matrix n n E) :
+    Φ.matrixAction (z + z') = Φ.matrixAction z + Φ.matrixAction z' := by
+  ext y φ i
+  simp [Matrix.map_add, Matrix.add_mulVec]
+
 /-- The action of `Mₙ(E)` on `Φ → n → ℂ` is multiplicative. -/
 theorem matrixAction_mul (z z' : Matrix n n E) :
     Φ.matrixAction (z * z') = Φ.matrixAction z ∘ₗ Φ.matrixAction z' := by
@@ -343,20 +355,10 @@ def IsPeriodMap.scalarAction (hQ : IsPeriodMap Φ φ₀ J Q) : E →+* Module.En
     simp [-Matrix.scalar_apply, matrixAction_mul_apply]
   map_zero' := by
     ext v
-    have h : Φ.matrixAction (0 : Matrix n n E) = 0 := by
-      ext y φ i
-      simp
-    simp [h]
+    simp
   map_add' c c' := by
     ext v
-    have h : Φ.matrixAction (scalar n (c + c')) (Q.symm v) =
-        Φ.matrixAction (scalar n c) (Q.symm v) + Φ.matrixAction (scalar n c') (Q.symm v) := by
-      funext φ
-      rw [Pi.add_apply, matrixAction_scalar_apply, matrixAction_scalar_apply,
-        matrixAction_scalar_apply, map_add, add_smul]
-    simp only [LinearMap.add_apply, LinearMap.coe_complexOfMapISmul, LinearMap.coe_comp,
-      Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_restrictScalars]
-    rw [h, map_add]
+    simp [-Matrix.scalar_apply, matrixAction_add]
 
 /-- Multiplication by `c ∈ E` on `V` corresponds under `Q` to the action of the scalar matrix `c`
 on `Φ → n → ℂ`. -/
