@@ -591,29 +591,30 @@ theorem exists_subtypeCongr_eq_of_mem_fiberSubgroup {g : Equiv.Perm α}
 
 variable (f y) in
 /-- A fiber-preserving permutation is the same as a permutation of the fiber over `y` together
-with a fiber-preserving permutation of its complement. -/
-noncomputable def subtypeCongrEquivFiberSubgroup :
+with a fiber-preserving permutation of its complement. The inverse restricts a fiber-preserving
+permutation to the fiber over `y` and to its complement. -/
+def subtypeCongrEquivFiberSubgroup :
     Equiv.Perm {a // f a = y} × (fiberSubgroup fun a : {a // ¬f a = y} => f a) ≃
-      fiberSubgroup f :=
-  Equiv.ofBijective
-    (fun g => ⟨g.fst.subtypeCongr g.snd, subtypeCongr_mem_fiberSubgroup g.fst g.snd.property⟩)
-    ⟨fun g h hgh => by
-      have := Equiv.Perm.subtypeCongrHom_injective (fun a => f a = y)
-        (a₁ := (g.fst, g.snd)) (a₂ := (h.fst, h.snd)) (congrArg Subtype.val hgh)
-      simp only [Prod.mk.injEq] at this
-      exact Prod.ext this.left (Subtype.ext this.right),
-    fun g => by
-      obtain ⟨gA, gB, hgB, h⟩ := exists_subtypeCongr_eq_of_mem_fiberSubgroup (y := y) g.property
-      exact ⟨(gA, ⟨gB, hgB⟩), Subtype.ext h⟩⟩
+      fiberSubgroup f where
+  toFun g := ⟨g.fst.subtypeCongr g.snd, subtypeCongr_mem_fiberSubgroup g.fst g.snd.property⟩
+  invFun g := ((g : Equiv.Perm α).subtypePerm fun a => by rw [g.property a],
+    ⟨(g : Equiv.Perm α).subtypePerm fun a => not_congr (by rw [g.property a]),
+      fun a => g.property a⟩)
+  left_inv g := by
+    refine Prod.ext ?_ (Subtype.ext ?_) <;> ext a <;> simp
+  right_inv g := by
+    ext a
+    by_cases h : f a = y <;> simp [h]
 
 /-- The permutation underlying `subtypeCongrEquivFiberSubgroup f y g` combines the two
 components of `g`. -/
+-- This and the two `symm_apply` lemmas below are the defining equations of the `toFun` and
+-- `invFun` fields; the definition is not exposed, so `(rfl)` checks them inside this module.
 @[simp]
 theorem coe_subtypeCongrEquivFiberSubgroup_apply
     (g : Equiv.Perm {a // f a = y} × (fiberSubgroup fun a : {a // ¬f a = y} => f a)) :
-    (subtypeCongrEquivFiberSubgroup f y g : Equiv.Perm α) = g.fst.subtypeCongr g.snd := by
-  unfold subtypeCongrEquivFiberSubgroup
-  exact congrArg Subtype.val (Equiv.ofBijective_apply _ _ g)
+    (subtypeCongrEquivFiberSubgroup f y g : Equiv.Perm α) = g.fst.subtypeCongr g.snd :=
+  (rfl)
 
 /-- The two components of `(subtypeCongrEquivFiberSubgroup f y).symm g` recombine to `g`. -/
 theorem subtypeCongr_subtypeCongrEquivFiberSubgroup_symm (g : fiberSubgroup f) :
@@ -626,26 +627,16 @@ theorem subtypeCongr_subtypeCongrEquivFiberSubgroup_symm (g : fiberSubgroup f) :
 @[simp]
 theorem subtypeCongrEquivFiberSubgroup_symm_apply_fst (g : fiberSubgroup f) :
     ((subtypeCongrEquivFiberSubgroup f y).symm g).fst =
-      (g : Equiv.Perm α).subtypePerm fun a => by rw [g.property a] := by
-  ext a
-  set g' := (subtypeCongrEquivFiberSubgroup f y).symm g
-  have h := congrArg (· (a : α)) (subtypeCongr_subtypeCongrEquivFiberSubgroup_symm (y := y) g)
-  rw [Equiv.Perm.subtypeCongr.left_apply g'.fst (g'.snd : Equiv.Perm {a // ¬f a = y})
-    a.property] at h
-  simpa using h
+      (g : Equiv.Perm α).subtypePerm fun a => by rw [g.property a] :=
+  (rfl)
 
 /-- The second component of `(subtypeCongrEquivFiberSubgroup f y).symm g` is the restriction of
 `g` to the complement of the fiber over `y`. -/
 @[simp]
 theorem subtypeCongrEquivFiberSubgroup_symm_apply_snd_coe (g : fiberSubgroup f) :
     (((subtypeCongrEquivFiberSubgroup f y).symm g).snd : Equiv.Perm {a // ¬f a = y}) =
-      (g : Equiv.Perm α).subtypePerm fun a => not_congr (by rw [g.property a]) := by
-  ext a
-  set g' := (subtypeCongrEquivFiberSubgroup f y).symm g
-  have h := congrArg (· (a : α)) (subtypeCongr_subtypeCongrEquivFiberSubgroup_symm (y := y) g)
-  rw [Equiv.Perm.subtypeCongr.right_apply g'.fst (g'.snd : Equiv.Perm {a // ¬f a = y})
-    a.property] at h
-  simpa using h
+      (g : Equiv.Perm α).subtypePerm fun a => not_congr (by rw [g.property a]) :=
+  (rfl)
 
 omit [DecidableEq ι] in
 /-- The order of the fiber subgroup is the factorial of the size of the fiber over `y` times the
