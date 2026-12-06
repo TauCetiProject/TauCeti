@@ -17,8 +17,9 @@ Let `f` be holomorphic on `U ∖ S`, for `U` open and `S` finite. At each point 
 to `0` at infinity, and `f - ∑_{s ∈ T} q s` has a removable singularity at each point of `T`, with
 the residues of `f` redistributed accordingly (`DifferentiableOn.exists_sum_singularParts`).
 
-Splitting off the singular parts at the points of `S` in `U` off a set `K`, at whose points of `S`
-the function is meromorphic, leaves a function meromorphic at every point of `S` in `U`, with the
+Splitting off the singular parts at the points of `S` in `U` off a set `K`, for a function
+meromorphic at the points of `S` in `U ∩ K`, leaves a function meromorphic at every point of `S` in
+`U`, with the
 singular parts analytic on `K`, and splits every weighted residue sum over `S` whose weights vanish
 off `U` (`DifferentiableOn.exists_sum_singularParts_off`). With `K` the trace of a curve or a cycle,
 this reduces the Hungerbühler–Wasem residue theorem for isolated singularities off the trace to the
@@ -66,7 +67,7 @@ theorem _root_.DifferentiableOn.exists_sum_singularParts {E : Type*} [NormedAddC
   classical
   choose! q hq hq_lim g hg hfq using fun s (hs : s ∈ T) ↦
     exists_analyticOnNhd_compl_singleton_tendsto_cocompact_sub_analyticAt
-      (hf.eventually_differentiableAt_nhdsNE_of_finite hU S.finite_toSet (hT s hs))
+      (hf.eventually_differentiableAt_nhdsNE_of_finite (hU.mem_nhds (hT s hs)) S.finite_toSet)
   -- Near a point `s ∈ T`, `f` minus the singular parts is analytic.
   have hrem : ∀ s ∈ T, (fun z ↦ f z - ∑ s' ∈ T, q s' z) =ᶠ[𝓝[≠] s]
       fun z ↦ g s z - ∑ s' ∈ T.erase s, q s' z := fun s hs ↦ by
@@ -84,7 +85,7 @@ theorem _root_.DifferentiableOn.exists_sum_singularParts {E : Type*} [NormedAddC
     subset_union_left)).sub fun z hz ↦ (hQ z fun h ↦ hz.2 (Or.inr h)).differentiableAt
       |>.differentiableWithinAt,
     fun s hs ↦ ⟨_, hremA s hs, hrem s hs⟩, fun s hsU ↦ ?_⟩
-  have hfs := hf.eventually_differentiableAt_nhdsNE_of_finite hU S.finite_toSet hsU
+  have hfs := hf.eventually_differentiableAt_nhdsNE_of_finite (hU.mem_nhds hsU) S.finite_toSet
   by_cases hsT : s ∈ T
   · have hqs : ∀ᶠ z in 𝓝[≠] s, DifferentiableAt ℂ (q s) z :=
       eventually_mem_nhdsWithin.mono fun z hz ↦ (hq s hsT z hz).differentiableAt
@@ -102,7 +103,7 @@ theorem _root_.DifferentiableOn.exists_sum_singularParts {E : Type*} [NormedAddC
     exact h3.symm
 
 /-- **Splitting off the singular parts off a set.** Let `f` be differentiable on `U ∖ S`, for `U`
-open and `S` finite, and meromorphic at the points of `S` in a set `K`, and let `T` consist of the
+open and `S` finite, and meromorphic at the points of `S` in `U ∩ K`, and let `T` consist of the
 points of `S` in `U` off `K`. Then there are functions `q s`, for `s ∈ T`, each analytic off `s`,
 such that `F = f - ∑_{s ∈ T} q s` is differentiable on `U ∖ S` and meromorphic at every point of
 `S` in `U`, the sum of the `q s` is analytic at every point of `K`, and, for weights `w` vanishing
@@ -110,7 +111,8 @@ off `U`, `∑_{s ∈ S} w s • Res_s f = ∑_{s ∈ S} w s • Res_s F + ∑_{s
 theorem _root_.DifferentiableOn.exists_sum_singularParts_off {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] [CompleteSpace E] {f : ℂ → E} {U K : Set ℂ} {S T : Finset ℂ}
     (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ))) (hU : IsOpen U)
-    (hT : ∀ s, s ∈ T ↔ s ∈ S ∧ s ∈ U ∧ s ∉ K) (hmero : ∀ s ∈ S, s ∈ K → MeromorphicAt f s) :
+    (hT : ∀ s, s ∈ T ↔ s ∈ S ∧ s ∈ U ∧ s ∉ K)
+    (hmero : ∀ s ∈ S, s ∈ U → s ∈ K → MeromorphicAt f s) :
     ∃ q : ℂ → ℂ → E, (∀ s ∈ T, AnalyticOnNhd ℂ (q s) {s}ᶜ) ∧
       DifferentiableOn ℂ (fun z ↦ f z - ∑ s ∈ T, q s z) (U \ (S : Set ℂ)) ∧
       (∀ s ∈ S, s ∈ U → MeromorphicAt (fun z ↦ f z - ∑ s' ∈ T, q s' z) s) ∧
@@ -132,7 +134,7 @@ theorem _root_.DifferentiableOn.exists_sum_singularParts_off {E : Type*} [Normed
     · have hsK : s ∈ K := by
         by_contra hcon
         exact hsT ((hT s).2 ⟨hs, hsU, hcon⟩)
-      exact (hmero s hs hsK).sub (hQ s hsK).meromorphicAt
+      exact (hmero s hs hsU hsK).sub (hQ s hsK).meromorphicAt
   · have hterm (s : ℂ) (_ : s ∈ S) : w s • residue f s =
         w s • residue (fun z ↦ f z - ∑ s' ∈ T, q s' z) s +
           if s ∈ T then w s • residue (q s) s else 0 := by

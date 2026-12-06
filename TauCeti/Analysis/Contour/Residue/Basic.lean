@@ -110,9 +110,8 @@ differentiable on the punctured closed disc of radius `r > 0` about `z₀`, its 
 theorem residue_eq_circleLaurentCoeff {f : ℂ → E} {z₀ : ℂ} {r : ℝ} (hr : 0 < r)
     (hf : DifferentiableOn ℂ f (closedBall z₀ r \ {z₀})) :
     residue f z₀ = circleLaurentCoeff f z₀ r (-1) := by
-  rw [residue, ite_eq_left ((hf.mono (sdiff_subset_sdiff_left ball_subset_closedBall)
-    ).eventually_differentiableAt_nhdsNE_of_finite isOpen_ball (finite_singleton z₀)
-    (mem_ball_self hr))]
+  rw [residue, ite_eq_left (hf.eventually_differentiableAt_nhdsNE_of_finite
+    (closedBall_mem_nhds z₀ hr) (finite_singleton z₀))]
   refine Tendsto.limUnder_eq (tendsto_const_nhds.congr' ?_)
   filter_upwards [Ioc_mem_nhdsGT hr] with ρ hρ
   have hz₀ : z₀ ∈ ball z₀ ρ := mem_ball_self hρ.1

@@ -219,12 +219,12 @@ theorem hungerbuhlerWasem_residueTheorem {f : ℂ → ℂ} {U : Set ℂ} (hU : I
   -- Split off the singular parts of `f` at the points of `S` in `U` off the curve.
   set T := S.filter fun s ↦ s ∈ U ∧ s ∉ γ '' uIcc a b
   obtain ⟨q, hq, hFd, hFm, hQ, hres⟩ :=
-    hf.exists_sum_singularParts_off hU (T := T) (fun s ↦ by simp [T]) hmero
+    hf.exists_sum_singularParts_off hU (T := T) (fun s ↦ by simp [T]) fun s hs _ ↦ hmero s hs
   have hQγ (t : ℝ) (ht : t ∈ uIcc a b) : AnalyticAt ℂ (fun z ↦ ∑ s ∈ T, q s z) (γ t) :=
     hQ _ ⟨t, ht, rfl⟩
   -- The theorem for meromorphic integrands applies to `f` minus those singular parts.
   have hF := hungerbuhlerWasem_residueTheorem_of_meromorphicAt hU S γ a b hγ_imm hclosed hγa hγU
-    hFd hFm hnull (hA.sub_analyticAt hQγ) (hB.sub_analyticAt hQγ)
+    hFd hFm hnull (hA.sub_analyticAt fun t ht _ ↦ hQγ t ht) (hB.sub_analyticAt hQγ)
   -- Each singular part integrates along `γ` to its winding-weighted residue.
   have hsing := HasCauchyPV.sum fun s (hs : s ∈ T) ↦
     hasCauchyPV_of_analyticOnNhd_compl_singleton hγ hclosed (Finset.mem_filter.1 hs).2.2 (hq s hs)

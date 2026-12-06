@@ -199,13 +199,13 @@ theorem hungerbuhlerWasem_residueTheorem (hU : IsOpen U) (S : Finset ℂ)
   -- Split off the singular parts of `f` at the points of `S` in `U` off the trace.
   set T := S.filter fun s ↦ s ∈ U ∧ s ∉ trace C
   obtain ⟨q, hq, hFd, hFm, hQ, hres⟩ :=
-    hf.exists_sum_singularParts_off hU (T := T) (fun s ↦ by simp [T]) hmero
+    hf.exists_sum_singularParts_off hU (T := T) (fun s ↦ by simp [T]) fun s hs _ ↦ hmero s hs
   have hQγ : ∀ γ ∈ FreeAddCommGroup.support C, ∀ t ∈ uIcc γ.a γ.b,
       AnalyticAt ℂ (fun z ↦ ∑ s ∈ T, q s z) (γ t) :=
     fun γ hγ t ht ↦ hQ _ (mem_trace_iff.mpr ⟨γ, hγ, t, ht, rfl⟩)
   -- The theorem for meromorphic integrands applies to `f` minus those singular parts.
   have hF := hungerbuhlerWasem_residueTheorem_of_meromorphicAt hU S hFd hFm hCU h_imm hbase hnull
-    (fun γ hγ ↦ (hA γ hγ).sub_analyticAt (hQγ γ hγ))
+    (fun γ hγ ↦ (hA γ hγ).sub_analyticAt fun t ht _ ↦ hQγ γ hγ t ht)
     (fun γ hγ ↦ (hB γ hγ).sub_analyticAt (hQγ γ hγ))
   -- The singular parts have no singularity on `C`, so their principal value is their integral.
   have hQint := hasCauchyPV_integral (C := C) (f := fun z ↦ ∑ s ∈ T, q s z) fun γ hγ ↦
