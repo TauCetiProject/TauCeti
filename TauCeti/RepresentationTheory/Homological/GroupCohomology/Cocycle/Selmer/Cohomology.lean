@@ -37,6 +37,9 @@ the cohomology image in terms of unramifiedness and `L`.
   is the submodule of `G`-invariants.
 * `TauCeti.range_coboundaryToCocycleSelmerModule`: image of `coboundaryToCocycleSelmerModule` equals
   the kernel of `cocycleSelmerModuleToH1`.
+* `TauCeti.mem_cocycleSelmerModule_of_mem_range_cocycleSelmerModuleToH1`: when coboundaries lie
+  in the Selmer module, every `1`-cocycle representing a class in the image of
+  `cocycleSelmerModuleToH1` lies in the Selmer module.
 * `TauCeti.length_cocycleSelmerModule_eq_length_range_add` and
   `TauCeti.length_add_le_length_cocycleSelmerModule`: exact length identity and submodule bound.
 * `TauCeti.H1pi_mem_range_cocycleSelmerModuleToH1_iff`: characterization of the image in `H¹(G, V)`
@@ -184,6 +187,25 @@ theorem range_coboundaryToCocycleSelmerModule {ρ : G → A} {X : Set G} {L : Se
   · rw [← d0_apply, ← coe_coboundaryToCocycleSelmerModule O hρ hX hL v, hv]
   · rw [coe_coboundaryToCocycleSelmerModule, d0_apply, hv g]
 
+/-- When `X` acts trivially on `V` and every relation in `L` vanishes on coboundaries, any
+`1`-cocycle whose cohomology class lies in the image of `cocycleSelmerModuleToH1` belongs to
+`cocycleSelmerModule O V ρ X L`. -/
+theorem mem_cocycleSelmerModule_of_mem_range_cocycleSelmerModuleToH1 {O : Type*} [CommSemiring O]
+    [Algebra O A] [Module O V] [IsScalarTower O A V] [SMulCommClass G O V]
+    [ContinuousConstSMul O V] {ρ : G → A} {X : Set G} {L : Set (G →₀ A)}
+    (hρ : ∀ (g : G) (v : V), ρ g • v = g • v) (hX : ∀ g ∈ X, ∀ v : V, g • v = v)
+    (hL : ∀ R ∈ L, ∀ v : V, Finsupp.linearCombination A (d0 G V v) R = 0) {z : Z1 G V}
+    (hz : (z : H1 G V) ∈ LinearMap.range (cocycleSelmerModuleToH1 O V ρ X L hρ)) :
+    (z : G → V) ∈ cocycleSelmerModule O V ρ X L := by
+  obtain ⟨c, hc⟩ := hz
+  obtain ⟨v, hv⟩ := mem_B1_iff.mp (H1pi_eq_iff.mp hc)
+  have hz_eq : (z : G → V) = (c : G → V) + d0 G V (-v) := by
+    ext g
+    simp [d0_apply, hv g]
+  have hd : d0 G V (-v) ∈ cocycleSelmerModule O V ρ X L :=
+    d0_mem_cocycleSelmerModule O hρ (fun g hg ↦ hX g hg (-v)) (fun R hR ↦ hL R hR (-v))
+  exact hz_eq ▸ add_mem c.property hd
+
 end Coboundary
 
 section Length
@@ -251,20 +273,13 @@ theorem H1pi_mem_range_cocycleSelmerModuleToH1_iff {ι : Type*} (I : ι → Subg
       (∀ i, explicitRes1 G V (I i) (z : H1 G V) = 0) ∧
         ∀ R ∈ L, Finsupp.linearCombination A (z : G → V) R = 0 := by
   constructor
-  · rintro ⟨c, hc⟩
-    obtain ⟨v, hv⟩ := mem_B1_iff.mp (H1pi_eq_iff.mp hc)
-    have hz_eq : (z : G → V) = (c : G → V) + d0 G V (-v) := funext fun g ↦ by
-      rw [Pi.add_apply, map_neg, Pi.neg_apply, d0_apply, hv g, Pi.sub_apply, ← sub_eq_add_neg,
-        sub_sub_cancel]
-    have hd : d0 G V (-v) ∈ cocycleSelmerModule O V ρ (⋃ i, (I i : Set G)) L :=
-      d0_mem_cocycleSelmerModule O hρ
-        (fun g hg ↦ by obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hg; exact hI i ⟨g, hi⟩ (-v))
-        (fun R hR ↦ hL R hR (-v))
-    have hz : (z : G → V) ∈ cocycleSelmerModule O V ρ (⋃ i, (I i : Set G)) L :=
-      hz_eq ▸ add_mem c.property hd
+  · intro hz
+    have hmem : (z : G → V) ∈ cocycleSelmerModule O V ρ (⋃ i, (I i : Set G)) L :=
+      mem_cocycleSelmerModule_of_mem_range_cocycleSelmerModuleToH1 hρ
+        (fun g hg v ↦ by obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hg; exact hI i ⟨g, hi⟩ v) hL hz
     exact ⟨fun i ↦ ((I i).explicitRes1_mk_eq_zero_iff_of_smul_eq_self (hI i) z).mpr fun g ↦
-        apply_eq_zero_of_mem_cocycleSelmerModule hz (Set.mem_iUnion.mpr ⟨i, g.property⟩),
-      fun R hR ↦ linearCombination_eq_zero_of_mem_cocycleSelmerModule hz hR⟩
+        apply_eq_zero_of_mem_cocycleSelmerModule hmem (Set.mem_iUnion.mpr ⟨i, g.property⟩),
+      fun R hR ↦ linearCombination_eq_zero_of_mem_cocycleSelmerModule hmem hR⟩
   · rintro ⟨hunram, hrel⟩
     refine ⟨⟨z.val, mem_cocycleSelmerModule_of_mem_Z1 O hρ z.property (fun g hg ↦ ?_) hrel⟩,
       cocycleSelmerModuleToH1_apply hρ _⟩
