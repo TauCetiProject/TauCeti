@@ -49,6 +49,12 @@ algebra.
 C. Couture, *Skew-Zigzag Algebras*, Section 4, https://arxiv.org/abs/1509.08405, for the first
 cohomology of a graph with coefficients in the units of a field, and the integration of a cochain
 along paths from a root of every connected component.
+
+The proof of `SimpleGraph.FirstCohomology.mk_eq_one_of_forall_isPath` restates for graph cochains
+the integration of transition factors along the paths `SimpleGraph.componentPath` that Tau Ceti
+first gave for skew-zigzag parameters, as `isGaugeEquivalent_one_of_walkTransition_eq` in
+`TauCeti/RepresentationTheory/Quiver/Zigzag/Potential.lean`; that file now derives its results
+from this one.
 -/
 
 public section
@@ -99,9 +105,7 @@ theorem holonomy_reverse {u v : V} (p : G.Walk u v) (σ : G.oneCochains A) :
   induction p with
   | nil => simp
   | cons h p ih =>
-    rw [reverse_cons, holonomy_append, ih, holonomy_toWalk, holonomy_cons, mul_inv, mul_comm]
-    congr 1
-    exact oneCochains_apply_symm σ ⟨(_, _), h⟩
+    simp [ih, mul_comm, ← oneCochains_apply_symm σ ⟨(_, _), h⟩]
 
 /-- **The holonomy of a coboundary telescopes**: along a walk from `u` to `v` it is the quotient of
 the values at `v` and at `u`. -/
@@ -136,15 +140,10 @@ theorem mk_eq_one_of_forall_isPath {σ : G.oneCochains A}
   -- The path to `v` runs through `w`, and its part after `w` is the reversed edge.
   · have hsplit := congrArg (fun p ↦ p.holonomy σ) ((componentPath G v).take_spec hw)
     rw [Walk.holonomy_append, ← hpot hroot _ ((isPath_componentPath G v).takeUntil hw),
-      hσ _ h.symm.toWalk ((isPath_componentPath G v).dropUntil hw) h.symm.isPath_toWalk,
-      Walk.holonomy_toWalk] at hsplit
-    have hedge : (σ : G.Dart → A) ⟨(w, v), h.symm⟩ = ((σ : G.Dart → A) ⟨(v, w), h⟩)⁻¹ :=
-      oneCochains_apply_symm σ ⟨(v, w), h⟩
-    rw [hedge] at hsplit
-    rw [← hsplit, div_mul_eq_div_div, div_self', one_div, inv_inv]
+      hσ _ h.symm.toWalk ((isPath_componentPath G v).dropUntil hw) h.symm.isPath_toWalk] at hsplit
+    simp [← hsplit, ← oneCochains_apply_symm σ ⟨(w, v), h.symm⟩]
   -- Otherwise the path to `v` extended by the edge is a path to `w`.
-  · rw [hpot hroot _ ((isPath_componentPath G v).concat hw h), Walk.holonomy_concat,
-      mul_div_cancel_left]
+  · simp [hpot hroot _ ((isPath_componentPath G v).concat hw h)]
 
 /-- **A cochain is a coboundary exactly when its holonomy along every closed walk is trivial.** -/
 theorem mk_eq_one_iff_forall_holonomy {σ : G.oneCochains A} :

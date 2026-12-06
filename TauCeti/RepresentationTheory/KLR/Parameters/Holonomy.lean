@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.OffDiagonal
 public import TauCeti.Combinatorics.SimpleGraph.Cohomology.Map
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 public import TauCeti.RepresentationTheory.KLR.Parameters.Homogeneous
@@ -44,8 +45,6 @@ generators. Everything holds over an arbitrary commutative ring.
   coefficient ring.
 * `TauCeti.KLR.Parameters.exists_rescale_ofUnits_eq_iff`: families without lower coefficients are
   rescalings of one another exactly when their leading ratios differ by dot scale factors.
-* `TauCeti.KLR.Parameters.IsHomogeneous.eq_ofUnits`: when each pair of colours has a Cartan entry
-  at least `-1`, as in finite type, homogeneous families have no lower coefficients.
 * `TauCeti.KLR.Parameters.ratioClass_rescale`: for a simply laced datum, rescaling preserves the
   class of the leading ratios.
 * `TauCeti.KLR.Parameters.exists_rescale_eq_iff_ratioClass_eq`: for a simply laced datum, two
@@ -114,17 +113,6 @@ theorem leadingRatio_rescale (P : Parameters A k) (μ : I → kˣ) (κ : ∀ i j
 
 /-! ### Families without lower coefficients -/
 
-/-- Crossing scales with a prescribed symmetric product on every pair of distinct colours. -/
-private theorem exists_mul_eq (c : ∀ i j : I, i ≠ j → kˣ)
-    (hc : ∀ i j (h : i ≠ j), c i j h = c j i h.symm) :
-    ∃ κ : ∀ i j : I, i ≠ j → kˣ, ∀ i j (h : i ≠ j), κ i j h * κ j i h.symm = c i j h := by
-  classical
-  refine ⟨fun i j h ↦ if WellOrderingRel i j then c i j h else 1, fun i j h ↦ ?_⟩
-  rcases trichotomous_of WellOrderingRel i j with hij | hij | hij
-  · simp [hij, asymm hij]
-  · exact absurd hij h
-  · simp [hij, asymm hij, hc j i h.symm]
-
 /-- **Families without lower coefficients are rescalings of one another exactly when their leading
 ratios differ by dot scale factors** `μ j ^ (-a j i) / μ i ^ (-a i j)`, for one choice of dot
 scales `μ`. -/
@@ -137,8 +125,8 @@ theorem exists_rescale_ofUnits_eq_iff (t t' : ∀ i j : I, i ≠ j → kˣ) (ht 
   · rintro ⟨μ, κ, hμκ⟩
     exact ⟨μ, fun i j h ↦ by rw [← hμκ, leadingRatio_rescale]⟩
   · rintro ⟨μ, hμ⟩
-    obtain ⟨κ, hκ⟩ := exists_mul_eq (fun i j h ↦ t' i j h * μ i ^ edgeDegree A i j / t i j h)
-      fun i j h ↦ by
+    obtain ⟨κ, hκ⟩ := exists_mul_swap_eq_of_symm
+      (fun i j h ↦ t' i j h * μ i ^ edgeDegree A i j / t i j h) fun i j h ↦ by
         have hij := hμ i j h
         simp only [leadingRatio_def, ofUnits_t] at hij
         rw [← div_eq_one]
@@ -157,40 +145,6 @@ theorem exists_rescale_ofUnits_eq_iff (t t' : ∀ i j : I, i ≠ j → kˣ) (ht 
       abel
     · funext i j h p q
       simp
-
-/-! ### Homogeneous families without lower coefficients -/
-
-/-- **Homogeneous families have no lower coefficients when each pair of distinct colours has a
-Cartan entry at least `-1`**, as in finite type: a lower monomial then involves only one of the
-two variables, below its leading exponent, so its weight is smaller than the leading weight. -/
-theorem IsHomogeneous.eq_ofUnits
-    (hA : ∀ i j : I, i ≠ j → -1 ≤ A.cartan i j ∨ -1 ≤ A.cartan j i)
-    {P : Parameters A k} (hP : P.IsHomogeneous) : P = ofUnits P.t P.t_symm := by
-  refine Parameters.ext (funext fun i ↦ funext fun j ↦ funext fun h ↦ (ofUnits_t _ _ i j h).symm)
-    (funext fun i ↦ funext fun j ↦ funext fun h ↦ funext fun p ↦ funext fun q ↦ ?_)
-  rw [ofUnits_s]
-  refine hP.s_eq_zero i j h p q ?_
-  have hdi := A.symmetrizer_pos i
-  have hdj := A.symmetrizer_pos j
-  have hsym := symmetrizer_mul_edgeDegree A i j
-  have hp := p.isLt
-  have hq := q.isLt
-  rcases hA i j h with hij | hji
-  · -- The first leading exponent is at most one, so the lower monomial is a power of `v`.
-    have he : edgeDegree A i j ≤ 1 := by have := natCast_edgeDegree A h; omega
-    have hp0 : (p : ℕ) = 0 := by omega
-    rw [hp0, zero_mul, zero_add, hsym, mul_comm (q : ℕ)]
-    exact (Nat.mul_lt_mul_of_pos_left hq hdj).ne
-  · -- The second leading exponent is at most one, so the lower monomial is a power of `u`.
-    have he : edgeDegree A j i ≤ 1 := by have := natCast_edgeDegree A (Ne.symm h); omega
-    have hq0 : (q : ℕ) = 0 := by omega
-    rw [hq0, zero_mul, add_zero, mul_comm]
-    exact (Nat.mul_lt_mul_of_pos_left hp hdi).ne
-
-/-- For a simply laced datum, homogeneous families have no lower coefficients. -/
-theorem IsHomogeneous.eq_ofUnits_of_isSimplyLaced (hA : A.cartan.IsSimplyLaced)
-    {P : Parameters A k} (hP : P.IsHomogeneous) : P = ofUnits P.t P.t_symm :=
-  hP.eq_ofUnits fun i j h ↦ Or.inl (by rcases hA h with hz | hz <;> omega)
 
 /-! ### The class of the leading ratios -/
 
@@ -223,15 +177,6 @@ theorem ratioClass_map {k' : Type*} [CommRing k'] (P : Parameters A k) (f : k �
   exact Subtype.ext (funext fun d ↦ by
     simp only [ratioCochain_apply, oneCochainsMap_apply, leadingRatio_map])
 
-/-- On an edge of a simply laced Dynkin diagram both leading exponents are one. -/
-private theorem edgeDegree_eq_one (hA : A.cartan.IsSimplyLaced) {i j : I}
-    (h : (diagramGraph A.cartan).Adj i j) : edgeDegree A i j = 1 := by
-  rw [diagramGraph_adj] at h
-  have := natCast_edgeDegree A h.1
-  rcases hA h.1 with hz | hz
-  · exact absurd hz h.2.1
-  · omega
-
 /-- **For a simply laced datum, rescaling multiplies the leading ratios by the coboundary of the dot
 scales.** -/
 theorem ratioCochain_rescale (hA : A.cartan.IsSimplyLaced) (P : Parameters A k) (μ : I → kˣ)
@@ -239,8 +184,10 @@ theorem ratioCochain_rescale (hA : A.cartan.IsSimplyLaced) (P : Parameters A k) 
     (P.rescale μ κ).ratioCochain =
       P.ratioCochain * (diagramGraph A.cartan).coboundary kˣ μ := by
   refine Subtype.ext (funext fun d ↦ ?_)
+  have hd := diagramGraph_adj.mp d.adj
   simp only [ratioCochain_apply, leadingRatio_rescale, Subgroup.coe_mul, Pi.mul_apply,
-    coboundary_apply, edgeDegree_eq_one hA d.adj, edgeDegree_eq_one hA d.adj.symm, pow_one]
+    coboundary_apply, edgeDegree_eq_one A hA hd.1 hd.2.1, edgeDegree_eq_one A hA hd.1.symm hd.2.2,
+    pow_one]
 
 /-- **For a simply laced datum, rescaling preserves the class of the leading ratios.** -/
 @[simp]
@@ -269,7 +216,8 @@ theorem exists_rescale_ofUnits_eq_iff_ratioClass_eq (hA : A.cartan.IsSimplyLaced
     · have hadj : (diagramGraph A.cartan).Adj i j :=
         diagramGraph_adj.mpr ⟨h, hz, fun hz' ↦ hz ((A.zero_comm i j).mpr hz')⟩
       have := congrFun (congrArg Subtype.val hφ) ⟨(i, j), hadj⟩
-      simpa [edgeDegree_eq_one hA hadj, edgeDegree_eq_one hA hadj.symm] using this
+      simpa [edgeDegree_eq_one A hA h hz,
+        edgeDegree_eq_one A hA (Ne.symm h) fun hz' ↦ hz ((A.zero_comm i j).mpr hz')] using this
 
 /-- **For a simply laced datum, two homogeneous families are rescalings of one another exactly
 when their leading ratios have the same class** in the first cohomology of the Dynkin diagram. -/
