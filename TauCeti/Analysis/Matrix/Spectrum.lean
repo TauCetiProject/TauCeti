@@ -84,6 +84,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
 * `Matrix.IsHermitian.eigenvalues_eq_zero_of_inner_ne_zero` — if the kernel of `B` lies in the
   kernel of a Hermitian `A`, an eigenvector of `B` with eigenvalue zero is orthogonal to every
   eigenvector of `A` with nonzero eigenvalue.
+* `Matrix.IsHermitian.eq_of_eigenvalues_eq` — two Hermitian matrices are equal if every pair of
+  their eigenvectors with a nonzero overlap has equal eigenvalues;
 * `Matrix.PosSemidef.eigenvalues_mul_sum_inv_mul_le_one` — if `0 ≤ A ≤ B`, a unit eigenvector `u`
   of `A` with eigenvalue `a` satisfies `a ⟪u, B⁻¹ u⟫ ≤ 1` for the pseudo-inverse of `B`;
 * `Matrix.IsHermitian.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary` — `Uᴴ B U` is the
@@ -388,6 +390,22 @@ theorem eigenvalues_eq_zero_of_inner_ne_zero (hA : A.IsHermitian) (hB : B.IsHerm
     (hB.eigenvectorBasis j)
   rw [hA.toEuclideanLin_eigenvectorBasis, inner_smul_left] at hsymm
   simpa [toLpLin_apply, hker, hij] using hsymm
+
+/-- Two Hermitian matrices are equal if every pair of their eigenvectors with a nonzero overlap
+has equal eigenvalues. -/
+theorem eq_of_eigenvalues_eq (hA : A.IsHermitian) (hB : B.IsHermitian)
+    (h : ∀ i j, ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 ≠ 0 →
+      hA.eigenvalues i = hB.eigenvalues j) : A = B := by
+  refine toEuclideanLin.injective (hB.eigenvectorBasis.toBasis.ext fun j ↦ ?_)
+  simp only [OrthonormalBasis.coe_toBasis]
+  rw [hB.toEuclideanLin_eigenvectorBasis]
+  refine hA.eigenvectorBasis.repr.injective (PiLp.ext fun i ↦ ?_)
+  rw [OrthonormalBasis.repr_apply_apply, OrthonormalBasis.repr_apply_apply, inner_smul_right,
+    ← isSymmetric_toEuclideanLin_iff.mpr hA, hA.toEuclideanLin_eigenvectorBasis,
+    inner_smul_left, RCLike.conj_ofReal]
+  by_cases hij : ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 = 0
+  · simp [hij]
+  · rw [h i j hij]
 
 end Matrix.IsHermitian
 
