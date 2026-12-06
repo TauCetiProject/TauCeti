@@ -309,28 +309,6 @@ theorem sub_mem_sectionSmoothingPseudodifferentialOperators_iff_hasSectionChartF
 
 section CoordinateChange
 
-omit [FiniteDimensional ℂ V] in
-/-- A cutoff `τ₀` equal to `1` on the support of `τ` is absorbed by `τ`:
-`τ · t₂⁻¹ ((τ₀ u) ∘ e') = t₂⁻¹ ((τ u) ∘ e')`, with `τ` read on `M` through the chart. -/
-private theorem complexCutoffPullback_smul_chartCutoffSection
-    {τ τ₀ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hτ₀ : ∀ y ∈ tsupport τ, τ₀ y = 1)
-    (u : 𝓢(CoordinateSpace n, V)) :
-    e'.complexCutoffPullback he' τ 1 • t₂.chartCutoffSection he' hE₂ τ₀ u =
-      t₂.chartCutoffSection he' hE₂ τ u := by
-  ext p
-  rw [ContMDiffSection.smul_apply_of_normedAlgebra]
-  by_cases hp : p ∈ e'.source
-  · rw [t₂.chartCutoffSection_apply_of_mem he' hE₂ _ _ hp,
-      t₂.chartCutoffSection_apply_of_mem he' hE₂ _ _ hp,
-      e'.complexCutoffPullback_apply_of_mem he' _ _ hp, ← t₂.symmL_apply (R := ℂ) (hE₂ hp),
-      ← t₂.symmL_apply (R := ℂ) (hE₂ hp)]
-    by_cases hτ : τ (e' p) = 0
-    · simp [hτ]
-    rw [hτ₀ _ (subset_tsupport _ hτ), one_smul, ← Complex.coe_smul (τ (e' p)) (u (e' p)),
-      map_smul]
-    simp
-  · simp [t₂.chartCutoffSection_apply_of_notMem he' hE₂ _ _ hp]
-
 omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
 /-- The compression to the chart `e'` and the frames `t₂`, `t₂'` of the localization `ρ Q τ` of an
@@ -347,8 +325,8 @@ private theorem smul_continuousLinearMapAt_smul_comp_smul_apply
       ρ y • t₂'.continuousLinearMapAt ℂ (e'.symm y) (Q (t₂.chartCutoffSection he' hE₂ τ u)
         (e'.symm y)) := by
   rw [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,
-    complexCutoffPullback_smul_chartCutoffSection hτ₀, ContMDiffSection.smul_apply_of_normedAlgebra,
-    map_smul]
+    t₂.complexCutoffPullback_smul_chartCutoffSection he' hE₂ hτ₀,
+    ContMDiffSection.smul_apply_of_normedAlgebra, map_smul]
   by_cases hy : y ∈ e'.target
   · rw [e'.complexCutoffPullback_apply_of_mem he' _ _ (e'.map_target hy), e'.right_inv hy]
     by_cases hρ : ρ y = 0

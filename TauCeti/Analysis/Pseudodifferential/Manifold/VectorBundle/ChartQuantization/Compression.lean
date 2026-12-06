@@ -87,20 +87,6 @@ variable {e e' : OpenPartialHomeomorph M (CoordinateSpace n)}
   (hE : e.source ⊆ t.baseSet) (hF : e.source ⊆ t'.baseSet)
   (hE₂ : e'.source ⊆ t₂.baseSet) (hF₂ : e'.source ⊆ t₂'.baseSet)
 
-include he he' in
-/-- **Cutoffs over the chart overlap.** For cutoffs `φ` in `e` and `ρ` in `e'`, there is a cutoff
-`χ` in `e'` with `e'⁻¹(supp χ)` in the source of `e`, equal to `1` on the support of the overlap
-cutoff `ρ · (φ ∘ e ∘ e'⁻¹)`. -/
-theorem exists_symm_image_tsupport_subset_eq_one_overlapCutoff
-    (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ρ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) :
-    ∃ χ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ), e'.symm '' tsupport χ ⊆ e.source ∧
-      ∀ y ∈ tsupport (overlapCutoff he he' ρ φ), χ y = 1 := by
-  obtain ⟨-, hΦc, hΦs⟩ := overlapCutoff_spec he he' ρ φ
-  obtain ⟨χ, -, hχ1, hχs⟩ := TestFunction.exists_cutoff_tsupport_subset
-    (Ω := ⟨e'.target, e'.open_target⟩) (n := ⊤) hΦc.isCompact (e'.symm.trans e).open_source hΦs
-    fun y hy ↦ hy.1
-  exact ⟨χ, by rintro _ ⟨y, hy, rfl⟩; exact (hχs hy).2, fun y hy ↦ hχ1.self_of_nhdsSet y hy⟩
-
 include he he' hE hE₂
 
 /-- The reading `ψ · t(s ∘ e⁻¹)` in the chart `e` and the frame `t` of the section
@@ -244,7 +230,8 @@ theorem exists_isAsymptoticSum_quantizeSchwartzValue_eq_sectionChartQuantization
     (f := fun y ↦ e'.cutoffCoordChange t₂ t χ' y (u y))
     (hGc.mono fun y hy h ↦ hy (by simp [h]))
     (((ContinuousLinearMap.restrictScalarsL ℂ V V ℝ ℝ).contDiff.comp hG).clm_apply (u.smooth ⊤))
-  have hv₀ (y : CoordinateSpace n) : v₀ y = e'.cutoffCoordChange t₂ t χ' y (u y) := (rfl)
+  have hv₀ (y : CoordinateSpace n) : v₀ y = e'.cutoffCoordChange t₂ t χ' y (u y) :=
+    HasCompactSupport.toSchwartzMap_toFun _ _ y
   have hvκ : ∀ y ∈ (e'.symm.trans e).source,
       e.sectionCutoffPushforwardSchwartz he t ψ ((e.symm_image_tsupport_subset_source ψ).trans hE)
           (t₂.chartCutoffSection he' hE₂ τ u) ((e'.symm.trans e) y) =

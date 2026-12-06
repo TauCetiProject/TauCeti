@@ -76,9 +76,11 @@ and a cutoff `ψ` with compact support in the chart target give the **chart cut-
 `x ↦ t⁻¹ₓ (ψ(e x) u(e x))` (`Bundle.Trivialization.chartCutoffSection`), on which chart
 compressions of operators between bundles are evaluated. In terms of cut-off frames, it is the sum
 of the cut-off frame sections `ρ t⁻¹ bᵢ` with the pulled back coefficients `(ψ bᵢ*(u)) ∘ e`
-(`Bundle.Trivialization.chartCutoffSection_eq_sum`). The extension of a real test function `φ`
-times a vector `v` is the chart cut-off section, by a cutoff equal to `1` on the support of `φ`, of
-any Schwartz function agreeing with `φ v` on the chart target
+(`Bundle.Trivialization.chartCutoffSection_eq_sum`). A cutoff `τ` read on `M` absorbs the chart
+cut-off section by a cutoff equal to `1` on the support of `τ`
+(`Bundle.Trivialization.complexCutoffPullback_smul_chartCutoffSection`). The extension of a real
+test function `φ` times a vector `v` is the chart cut-off section, by a cutoff equal to `1` on
+the support of `φ`, of any Schwartz function agreeing with `φ v` on the chart target
 (`Bundle.Trivialization.chartCutoffSection_eq_val_chartTestSection`), and it is the complex
 pullback of `φ` times the cut-off frame section `ρ t⁻¹ v`
 (`Bundle.Trivialization.chartTestSection_postcompCLM_toSpanSingleton`). Likewise, a section `u`
@@ -574,6 +576,28 @@ theorem chartCutoffSection_smulLeftCLM {χ φ : 𝓓(⟨e.target, e.open_target�
     · simp [hφ]
     · rw [hχφ _ (subset_tsupport _ hφ), one_smul]
   · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx]
+
+/-- **Absorbing a cutoff into a chart cut-off section.** A cutoff `τ₀` equal to `1` on the support
+of `τ` is absorbed by `τ`: `τ · t⁻¹ ((τ₀ u) ∘ e) = t⁻¹ ((τ u) ∘ e)`, with `τ` read on `M` through
+the chart. -/
+theorem complexCutoffPullback_smul_chartCutoffSection
+    {τ τ₀ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hτ₀ : ∀ y ∈ tsupport τ, τ₀ y = 1)
+    (u : 𝓢(EM, F)) :
+    e.complexCutoffPullback he τ 1 • t.chartCutoffSection he hE τ₀ u =
+      t.chartCutoffSection he hE τ u := by
+  ext p
+  rw [ContMDiffSection.smul_apply_of_normedAlgebra]
+  by_cases hp : p ∈ e.source
+  · rw [t.chartCutoffSection_apply_of_mem he hE _ _ hp,
+      t.chartCutoffSection_apply_of_mem he hE _ _ hp,
+      e.complexCutoffPullback_apply_of_mem he _ _ hp, ← t.symmL_apply (R := ℂ) (hE hp),
+      ← t.symmL_apply (R := ℂ) (hE hp)]
+    by_cases hτ : τ (e p) = 0
+    · simp [hτ]
+    rw [hτ₀ _ (subset_tsupport _ hτ), one_smul, ← Complex.coe_smul (τ (e p)) (u (e p)),
+      map_smul]
+    simp
+  · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hp]
 
 /-- **A chart cut-off section in a frame.** Let `ρ` be a real smooth function on `M`, supported in
 the base set of `t`, which equals `1` on `e⁻¹(supp ψ)`, and `(bᵢ)` a basis of the model fibre `F`
