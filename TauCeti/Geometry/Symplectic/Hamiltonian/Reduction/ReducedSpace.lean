@@ -617,9 +617,10 @@ theorem mpullback_smul_mpullback_coe_levelSubMulAction
     ⟨fun k ↦ ContMDiffSMul.contMDiff_const_smul (I := I) (k : G)⟩
   -- The inclusion `i` is equivariant, so it pulls the `G`-invariant `σ` back to an invariant form.
   simpa only [SmoothForm.coe_mpullback] using
-    SmoothForm.mpullback_smul_mpullback_of_map_smul hemb.contMDiff (g := k) (fun _ ↦ rfl)
-      (by rw [← SmoothForm.coe_mpullback _ (ContMDiffConstSMul.contMDiff_const_smul k)]
-          exact congrArg Subtype.val (hG k))
+    SmoothForm.mpullback_smul_mpullback_of_map_smul hemb.contMDiff (g := k)
+      (fun x ↦ SubMulAction.val_smul k x)
+      (by simpa only [Subgroup.smul_def, SmoothForm.coe_mpullback] using
+        congrArg Subtype.val (hG k))
 
 omit [ProperSMul G M] [FiniteDimensional ℝ F]
   [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
