@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.UniformLocalization
 import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.Equicontinuity
+import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
 import TauCeti.Topology.Order.Squeeze
 
 /-!
@@ -106,10 +107,6 @@ private theorem eventually_lt_norm_sq_of_add_lt_norm_normalCoord {h : ℕ → �
       ‖normalCoord e (w - x n)‖ ≤ K₀ * h n)
     {z : V} (hz : K₀ + L < ‖normalCoord e z‖) :
     ∀ᶠ n in atTop, σ < ‖α n (x n + h n • z)‖ ^ 2 := by
-  -- The normal coordinate is a coordinate projection, of norm at most one.
-  have hnc (v : V) : ‖normalCoord e v‖ ≤ ‖v‖ :=
-    (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 <| by
-      nlinarith [norm_baseCoord_sq_add_norm_normalCoord_sq (e := e) v, sq_nonneg ‖baseCoord e v‖]
   filter_upwards [hloc (‖z‖ + 1), hconf (‖z‖ + L + 1)] with n hl hc
   by_contra! hle
   have hhn := hh n
@@ -128,7 +125,8 @@ private theorem eventually_lt_norm_sq_of_add_lt_norm_normalCoord {h : ℕ → �
           rw [← map_add, hsum, map_smul, norm_smul, Real.norm_of_nonneg hhn.le]
       _ ≤ ‖normalCoord e (w - x n)‖ + ‖normalCoord e (x n + h n • z - w)‖ := norm_add_le _ _
       _ ≤ K₀ * h n + L * h n :=
-          add_le_add (hc w hwx hw) ((hnc _).trans (by rw [← dist_eq_norm]; exact hdist))
+          add_le_add (hc w hwx hw)
+            ((norm_normalCoord_le _).trans (by rw [← dist_eq_norm]; exact hdist))
       _ = h n * (K₀ + L) := by ring
   linarith [le_of_mul_le_mul_left key hhn]
 
@@ -237,17 +235,10 @@ private theorem forall_tendsto_sq_smul_and_forall_eventually_norm_sq_le {I : Typ
   · refine (hup _ _).trans ?_
     rw [mul_div_assoc]
     linarith [div_nonneg hC (hr₀ (ι n)).le]
-  · -- Since `max (1 - |α|²) 0 ≤ 1` and `r ≥ 1` eventually, `|β|² ≤ C / r + C / r`.
+  · -- Since `max (1 - |α|²) 0 ≤ 1` and `r ≥ 1` eventually, `|β|² ≤ 2 C / r`.
     filter_upwards [hι.eventually_ge_atTop 1] with n hn
-    have hr' := hr₀ (ι n)
-    refine (hβ₁ _ _).trans ?_
-    have h₁ : C / r (ι n) * max (1 - ‖α (ι n) (x n + h (ι n) • y)‖ ^ 2) 0 ≤ C / r (ι n) :=
-      mul_le_of_le_one_right (div_nonneg hC hr'.le)
-        (max_le (by linarith [sq_nonneg ‖α (ι n) (x n + h (ι n) • y)‖]) zero_le_one)
-    have h₂ : C / r (ι n) ^ 2 ≤ C / r (ι n) :=
-      div_le_div_of_nonneg_left hC hr' (by nlinarith)
-    calc _ ≤ C / r (ι n) + C / r (ι n) := add_le_add h₁ h₂
-      _ = 2 * C / r (ι n) := by ring
+    exact sq_le_two_mul_div hn hC
+      (max_le (by linarith [sq_nonneg ‖α (ι n) (x n + h (ι n) • y)‖]) zero_le_one) (hβ₁ _ _)
   · -- The curvature blown up about `x n + h • y` is `h² F` at the origin.
     have hA' := hA (ι n) (x n + h (ι n) • y)
     rw [norm_extDeriv_comp_add_smul, Real.norm_eq_abs, sq_abs, smul_zero, add_zero] at hA'

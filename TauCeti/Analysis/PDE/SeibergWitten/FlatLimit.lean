@@ -372,6 +372,16 @@ theorem norm_baseCoord_sq_add_norm_normalCoord_sq (y : V) :
     baseCoord_im, normalCoord_re, normalCoord_im]
   ring
 
+/-- The base coordinate of a vector has norm at most that of the vector. -/
+theorem norm_baseCoord_le (y : V) : ‖baseCoord e y‖ ≤ ‖y‖ :=
+  (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 <| by
+    nlinarith [norm_baseCoord_sq_add_norm_normalCoord_sq (e := e) y, sq_nonneg ‖normalCoord e y‖]
+
+/-- The normal coordinate of a vector has norm at most that of the vector. -/
+theorem norm_normalCoord_le (y : V) : ‖normalCoord e y‖ ≤ ‖y‖ :=
+  (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 <| by
+    nlinarith [norm_baseCoord_sq_add_norm_normalCoord_sq (e := e) y, sq_nonneg ‖baseCoord e y‖]
+
 variable (e) in
 /-- The **frame coordinates** `y ↦ (w(y), z(y))`, the base and normal coordinates of the frame
 `e`, as a linear isometric equivalence of `V` with the `L²` product `ℂ × ℂ`: the coordinates of `y`

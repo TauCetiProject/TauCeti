@@ -606,14 +606,10 @@ coordinate is dilated by `h⁻¹` and the base coordinate is not. -/
 private theorem norm_scaledCoord_le {h : ℝ} (hh : 0 < h) (hh₁ : h ≤ 1) :
     ‖scaledCoord e h‖ ≤ h⁻¹ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.2 hh.le) fun y ↦ ?_
-  have hy := norm_baseCoord_sq_add_norm_normalCoord_sq (e := e) y
-  have hb : ‖baseCoord e y‖ ≤ ‖y‖ := (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _)
-    two_ne_zero).1 (by nlinarith [sq_nonneg ‖normalCoord e y‖])
-  have hz : ‖normalCoord e y‖ ≤ ‖y‖ := (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _)
-    two_ne_zero).1 (by nlinarith [sq_nonneg ‖baseCoord e y‖])
   rw [scaledCoord_apply, Prod.norm_def, norm_smul, norm_inv, Real.norm_of_nonneg hh.le]
-  exact max_le (hb.trans (le_mul_of_one_le_left (norm_nonneg _) ((one_le_inv₀ hh).2 hh₁)))
-    (mul_le_mul_of_nonneg_left hz (inv_nonneg.2 hh.le))
+  exact max_le ((norm_baseCoord_le y).trans
+      (le_mul_of_one_le_left (norm_nonneg _) ((one_le_inv₀ hh).2 hh₁)))
+    (mul_le_mul_of_nonneg_left (norm_normalCoord_le y) (inv_nonneg.2 hh.le))
 
 /-- The covector `x₀ ⟪e₂, ·⟫ + x₁ ⟪e₃, ·⟫` of the connection coefficients of a plane field value
 `x`, as a one-form. -/
