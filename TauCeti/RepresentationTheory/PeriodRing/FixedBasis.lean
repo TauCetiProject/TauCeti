@@ -79,13 +79,12 @@ theorem exists_basis_mem_periodInvariants (h : TauCeti.IsRegularPeriodRing F E G
     (hsurj : Function.Surjective (ρ.periodComparison B E)) :
     ∃ (s : Set (B ⊗[F] V)) (b : Basis s B (B ⊗[F] V)), ∀ i, b i ∈ ρ.periodInvariants B E := by
   have := h.isDomain
-  have hfrac : ∀ ⦃b c : B⦄, c ≠ 0 → (∀ᶠ g in (⊤ : Filter G), (g • b) * c = b * (g • c)) →
-      c ∣ b := fun b c hc hbc ↦ by
-    obtain ⟨e, he⟩ := h.exists_algebraMap_mul_eq hc (Filter.eventually_top.mp hbc)
-    exact ⟨algebraMap E B e, by rw [← he, mul_comm]⟩
-  obtain ⟨s, b, hb⟩ := ρ.exists_basis_mem_periodInvariantsFilter ⊤ hfrac
-    ((ρ.periodComparisonFilter_surjective_top_iff (B := B) (E := E)).mpr hsurj)
-  exact ⟨s, b, fun i ↦ (ρ.periodInvariantsFilter_top (B := B) (E := E)) ▸ hb i⟩
+  have hset : (ρ.periodInvariants B E : Set (B ⊗[F] V)) =
+      {x | ∀ g : G, ρ.periodAction B g x = x} :=
+    Set.ext fun _ ↦ mem_periodInvariants_iff ρ
+  obtain ⟨s, b, hb⟩ := h.exists_basis_forall_apply_eq (ρ.periodAction B)
+    (hset ▸ (ρ.periodComparison_surjective_iff_span_eq_top B E).mp hsurj)
+  exact ⟨s, b, fun i ↦ (mem_periodInvariants_iff ρ).mpr (hb i)⟩
 
 /-- For a regular period ring `B`, `periodComparison B E` is surjective if and only if `B ⊗[F] V`
 admits a `B`-basis of elements of `periodInvariants B E`. -/
