@@ -45,6 +45,10 @@ section `u`, `θ` is the difference of the phase forms of `u` for the two connec
 curvature forms differ by an exact form, `f_∇' = f_∇ + dθ`
 (`CovariantDerivative.IsHermitianLine.lineCurvatureForm_eq_add_mextDeriv`).
 
+**Change of unit section.** If `e` and `u` are sections of unit length and `u = z₀ e + z₁ J e`,
+their phase forms differ by the angle form of `(z₀, z₁)`: `θ_u = θ_e + z₀ dz₁ - z₁ dz₀`
+(`CovariantDerivative.IsHermitianLine.phaseForm_apply_eq_add`).
+
 In Taubes's passage from solutions of the Seiberg–Witten equations on a symplectic four-manifold
 to pseudoholomorphic curves, `V` is the twisting line `E` and `i F_∇ = -f` is compared with the
 current of the limiting curve through the cutoff current built from `f`, which lives in
@@ -127,6 +131,70 @@ theorem finrank_fiber (hL : cov.IsHermitianLine J) (x : M) : Module.finrank ℝ 
 /-- Multiplication by `J` is an isometry. -/
 theorem norm_apply (hL : cov.IsHermitianLine J) (x : M) (a : V x) : ‖J x a‖ = ‖a‖ :=
   norm_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x) (hL.apply_apply x) a
+
+/-- In a fibre of a Hermitian line, the coordinates of `w` in the orthonormal frame `(a, J a)` of
+a unit vector `a` satisfy `⟪a, w⟫² + ⟪J a, w⟫² = ‖w‖²`. -/
+theorem inner_sq_add_inner_apply_sq_eq_norm_sq (hL : cov.IsHermitianLine J) {x : M} {a : V x}
+    (ha : ‖a‖ = 1) (w : V x) : inner ℝ a w ^ 2 + inner ℝ (J x a) w ^ 2 = ‖w‖ ^ 2 :=
+  (orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x) (hL.apply_apply x)
+    ha).inner_sq_add_inner_sq_eq_norm_sq (hL.finrank_fiber x) w
+
+/-- **The phase form under a change of unit section.** Let `e` and `u` be sections of a
+Hermitian line, differentiable at `x`, with `e` of length one near `x` and `u` of length one at
+`x`. Write `u = z₀ e + z₁ J e` with `z₀ = ⟪e, u⟫` and `z₁ = ⟪J e, u⟫`. Then the phase forms differ
+by the angle form of `(z₀, z₁)`: `θ_u = θ_e + z₀ dz₁ - z₁ dz₀` at `x`. -/
+theorem phaseForm_apply_eq_add (hL : cov.IsHermitianLine J) {e u : Π x : M, V x} {x : M}
+    (he : MDiffAt (T% e) x) (hu : MDiffAt (T% u) x) (he₁ : ∀ᶠ y in 𝓝 x, ‖e y‖ = 1)
+    (hu₁ : ‖u x‖ = 1) (v : TangentSpace I x) :
+    cov.phaseForm J u x v = cov.phaseForm J e x v +
+      (inner ℝ (e x) (u x) *
+          mextDeriv (RoughForm.ofFunction I fun y ↦ inner ℝ (J y (e y)) (u y)) x ![v] -
+        inner ℝ (J x (e x)) (u x) *
+          mextDeriv (RoughForm.ofFunction I fun y ↦ inner ℝ (e y) (u y)) x ![v]) := by
+  set z₀ : M → ℝ := fun y ↦ inner ℝ (e y) (u y)
+  set z₁ : M → ℝ := fun y ↦ inner ℝ (J y (e y)) (u y)
+  have hJe : MDiffAt (T% (fun y ↦ J y (e y))) x :=
+    ((hL.contMDiff x).mdifferentiableAt (by simp)).clm_bundle_apply he
+  have hz₀ : MDiffAt z₀ x := he.inner_bundle hu
+  have hz₁ : MDiffAt z₁ x := hJe.inner_bundle hu
+  -- Near `x`, `(e, J e)` is an orthonormal frame, so `u = z₀ e + z₁ J e`.
+  have hframe : ∀ᶠ y in 𝓝 x, u y = (z₀ • e + z₁ • fun y ↦ J y (e y)) y := by
+    filter_upwards [he₁] with y hy
+    exact (orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left y)
+      (hL.apply_apply y) hy).eq_inner_smul_add_inner_smul (hL.finrank_fiber y) (u y)
+  have hcov := cov.isCovariantDerivativeOnUniv
+  have hcu : cov u x v = (z₀ x • cov e x v + d% z₀ x v • e x) +
+      (z₁ x • J x (cov e x v) + d% z₁ x v • J x (e x)) := by
+    rw [hcov.congr_of_eventuallyEq_of_mem hu hframe, hcov.add (hz₀.smul_section he)
+      (hz₁.smul_section hJe), add_apply, hcov.leibniz_apply he hz₀,
+      hcov.leibniz_apply hJe hz₁, hL.apply_comm he]
+  have he1 : ‖e x‖ = 1 := he₁.self_of_nhds
+  have hee : inner ℝ (e x) (e x) = (1 : ℝ) := by rw [real_inner_self_eq_norm_sq, he1]; norm_num
+  have hJeJe : inner ℝ (J x (e x)) (J x (e x)) = (1 : ℝ) := by
+    rw [real_inner_self_eq_norm_sq, hL.norm_apply, he1]; norm_num
+  have hJee : inner ℝ (J x (e x)) (e x) = (0 : ℝ) :=
+    TauCeti.inner_apply_self_eq_zero_of_skew (hL.inner_apply_left x) (e x)
+  have heJe : inner ℝ (e x) (J x (e x)) = (0 : ℝ) := by rw [real_inner_comm, hJee]
+  have hde : inner ℝ (e x) (cov e x v) = (0 : ℝ) := by
+    have h := hL.isMetricCompatible.inner_apply_self_eq_zero_of_eventuallyEq_const he (c := 1)
+      (he₁.mono fun y hy ↦ by simp [hy]) v
+    rwa [real_inner_comm]
+  have hJeJde : inner ℝ (J x (e x)) (J x (cov e x v)) = (0 : ℝ) := by
+    rw [hL.inner_apply_left, hL.apply_apply, inner_neg_right, hde]
+    norm_num
+  have heJde : inner ℝ (e x) (J x (cov e x v)) = -cov.phaseForm J e x v := by
+    rw [phaseForm_apply, hL.inner_apply_left, neg_neg]
+  have hJu : J x (u x) = z₀ x • J x (e x) - z₁ x • e x := by
+    rw [hframe.self_of_nhds]
+    simp [map_add, map_smul, hL.apply_apply, sub_eq_add_neg]
+  have hz : z₀ x ^ 2 + z₁ x ^ 2 = 1 := by
+    rw [hL.inner_sq_add_inner_apply_sq_eq_norm_sq he1, hu₁, one_pow]
+  have hd (z : M → ℝ) : d% z x v = mextDeriv (RoughForm.ofFunction I z) x ![v] :=
+    (mextDeriv_ofFunction_apply z x v).symm
+  rw [phaseForm_apply, hJu, hcu, hd z₀, hd z₁]
+  simp only [inner_add_right, inner_sub_left, inner_smul_left, inner_smul_right, hee, hJeJe,
+    hJee, heJe, hde, hJeJde, heJde, RCLike.conj_to_real, phaseForm_apply]
+  linear_combination (inner ℝ (J x (e x)) (cov e x v)) * hz
 
 end IsHermitianLine
 
