@@ -33,7 +33,8 @@ needs nothing beyond the definition of `gaussianReal`.
 * `TauCeti.Probability.exp_neg_sq_div_two_eq_mul_gaussianPDFReal` — the same closed form solved
   for the weight: `e^{-x²/2} = √(2π) · gaussianPDFReal 0 1 x`.
 * `TauCeti.Probability.exp_neg_sq_mul_one_add_sq_div_two_eq_mul_gaussianPDFReal` — the
-  factorization `e^{-h² (1 + t²) / 2} = 2π φ(h) φ(h t)` of the integrand of Owen's T function.
+  factorization `e^{-h² (1 + t²) / 2} = 2π φ(h) φ(h t)` of the numerator of the integrand
+  `e^{-h² (1 + t²) / 2} / (1 + t²)` of Owen's T function.
 * `TauCeti.Probability.exp_sq_div_two_mul_sqrt_eq_inv_gaussianPDFReal` — the reciprocal-density
   form `e^{x²/2} √(2π) = (gaussianPDFReal 0 1 x)⁻¹`.
 * `TauCeti.Probability.gaussianPDFReal_eq_gaussianPDFReal_zero_one` — standardization:
@@ -92,7 +93,8 @@ theorem exp_neg_sq_div_two_eq_mul_gaussianPDFReal (x : ℝ) :
   field_simp
 
 /-- The weight `e^{-h² (1 + t²) / 2}` is `2π φ(h) φ(h t)`, where `φ = gaussianPDFReal 0 1` is the
-standard Gaussian density. It is the integrand of Owen's T function. -/
+standard Gaussian density. It is the numerator of the integrand `e^{-h² (1 + t²) / 2} / (1 + t²)`
+of Owen's T function. -/
 theorem exp_neg_sq_mul_one_add_sq_div_two_eq_mul_gaussianPDFReal (h t : ℝ) :
     Real.exp (-h ^ 2 * (1 + t ^ 2) / 2) =
       2 * π * gaussianPDFReal 0 1 h * gaussianPDFReal 0 1 (h * t) := by
