@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Data.Int.SumSquares
 
 /-!
 # The bilinear form of a basis
@@ -195,31 +195,11 @@ nonzero square is at least `1`, so a sum of squares equal to `1` has exactly one
 and that term is `1`. The analogue for a basis over `ℚ` fails: for `i ≠ j`, the vector
 `x = (3 b i + 4 b j) / 5` has `b.toDual x x = 1`. -/
 theorem toDual_self_eq_one_iff (x : M) : b.toDual x x = 1 ↔ ∃ i, x = b i ∨ x = -b i := by
-  refine ⟨fun h => ?_, ?_⟩
-  · rw [toDual_apply_eq_finsuppSum, Finsupp.sum] at h
-    obtain ⟨i, hi⟩ : (b.repr x).support.Nonempty := by
-      by_contra! he
-      simp [he] at h
-    rw [← Finset.add_sum_erase _ _ hi] at h
-    -- The square of the coordinate at `i` is at least `1` and the other squares are nonnegative,
-    -- so the square at `i` is `1` and every other coordinate is `0`.
-    have hle : 1 ≤ b.repr x i * b.repr x i := mul_self_pos.mpr (Finsupp.mem_support_iff.mp hi)
-    have hrest : 0 ≤ ∑ j ∈ (b.repr x).support.erase i, b.repr x j * b.repr x j :=
-      Finset.sum_nonneg fun j _ => mul_self_nonneg _
-    have hzero := (Finset.sum_mul_self_eq_zero_iff ((b.repr x).support.erase i) (b.repr x)).mp
-      (by linarith)
-    have hx : x = b.repr x i • b i := by
-      rw [← b.repr_symm_single, ← b.repr.symm_apply_apply x]
-      congr 1
-      ext j
-      by_cases hj : j = i
-      · simp [hj]
-      · rw [Finsupp.single_eq_of_ne hj]
-        by_contra hj'
-        exact hj' (hzero j (Finset.mem_erase.mpr ⟨hj, Finsupp.mem_support_iff.mpr hj'⟩))
-    rcases mul_self_eq_one_iff.mp (by linarith : b.repr x i * b.repr x i = 1) with h1 | h1
-    · exact ⟨i, .inl (by rw [hx, h1, one_smul])⟩
-    · exact ⟨i, .inr (by rw [hx, h1, neg_one_smul])⟩
-  · rintro ⟨i, rfl | rfl⟩ <;> simp [toDual_apply]
+  have hx : b.toDual x x = (b.repr x).sum fun _ c => c ^ 2 := by
+    simp [toDual_apply_eq_finsuppSum, Finsupp.sum, sq]
+  rw [hx, TauCeti.finsuppSum_sq_eq_one_iff]
+  refine exists_congr fun i => or_congr ?_ ?_
+  · rw [← b.repr_self, b.repr.injective.eq_iff]
+  · rw [← b.repr_self, ← map_neg, b.repr.injective.eq_iff]
 
 end Module.Basis
