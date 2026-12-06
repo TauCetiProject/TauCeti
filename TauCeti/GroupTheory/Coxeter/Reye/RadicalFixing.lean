@@ -275,7 +275,7 @@ private theorem polarQuotientBilin_mem_iff_of_adj {i j : Fin 10}
       (Submodule.Quotient.mk (Pi.single j 1)) = 1 := by
     rw [polarQuotientBilin_mk, polar_reyeQuadratic_single_single,
       reyeDiagram.integralGramMatrix_of_eq_three h3, map_neg, map_one]
-    decide
+    exact CharTwo.neg_one_eq_one
   exact ⟨fun hi ↦ polarQuotientBilin_mem_of_apply_eq_one hS hi h,
     fun hj ↦ polarQuotientBilin_mem_of_apply_eq_one hS hj (by rwa [polarQuotientBilin_comm])⟩
 
@@ -300,18 +300,15 @@ theorem eq_top_of_comp_reyeSymplecticAction_simple_mem (hne : S ≠ ⊥) : S = �
     | refl => exact polarQuotientBilin_mem_of_apply_eq_one hS hℓ hi₀
     | tail _ hadj ih => exact (polarQuotientBilin_mem_iff_of_adj hS hadj).mp ih
   -- These forms span the dual, since the induced polar form is nondegenerate.
-  have hrange : LinearMap.range ((LinearMap.BilinForm.toDual _
-      (nondegenerate_polarQuotientBilin reyeQuadratic)).toLinearMap ∘ₗ
-        (LinearMap.ker (polarBilin reyeQuadratic)).mkQ) = ⊤ := by
+  have hrange : LinearMap.range (polarQuotientBilin reyeQuadratic ∘ₗ
+      (LinearMap.ker (polarBilin reyeQuadratic)).mkQ) = ⊤ := by
+    change LinearMap.range ((LinearMap.BilinForm.toDual _
+      (nondegenerate_polarQuotientBilin reyeQuadratic)).toLinearMap ∘ₗ _) = ⊤
     rw [LinearMap.range_comp_of_range_eq_top _ (Submodule.range_mkQ _), LinearEquiv.range]
   rw [eq_top_iff, ← hrange, LinearMap.range_le_iff_comap,
     Submodule.eq_top_iff_forall_basis_mem (Pi.basisFun (ZMod 2) (Fin 10))]
   intro i
-  have h : LinearMap.BilinForm.toDual _ (nondegenerate_polarQuotientBilin reyeQuadratic)
-      (Submodule.Quotient.mk (Pi.single i 1)) =
-        polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) :=
-    LinearMap.ext fun _ ↦ LinearMap.BilinForm.toDual_def _
-  simpa [h] using hall i
+  simpa using hall i
 
 end Stable
 
