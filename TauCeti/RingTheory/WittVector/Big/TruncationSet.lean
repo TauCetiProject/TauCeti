@@ -130,6 +130,26 @@ instance : OrderTop TruncationSet where
 theorem eq_bot_iff_one_notMem : S = ⊥ ↔ 1 ∉ S := by
   rw [one_mem_iff_nonempty, Set.not_nonempty_iff_eq_empty, ← coe_bot, SetLike.coe_set_eq]
 
+/-- The truncation set of positive indices at most `N`. -/
+def Ioc (N : ℕ) : TruncationSet where
+  carrier := Set.Ioc 0 N
+  positive _ h := h.1
+  divisor_closed hn hd h := ⟨hd, (Nat.le_of_dvd hn.1 h).trans hn.2⟩
+
+/-- Membership in `Ioc N` is bounded positivity. -/
+@[simp] theorem mem_Ioc {N : ℕ} : n ∈ Ioc N ↔ 0 < n ∧ n ≤ N := Iff.rfl
+
+/-- The carrier of `Ioc N` is the interval `(0, N]`. -/
+@[simp] theorem coe_Ioc (N : ℕ) : (Ioc N : Set ℕ) = Set.Ioc 0 N :=
+  Set.ext fun _ ↦ mem_Ioc.trans Set.mem_Ioc.symm
+
+/-- The interval `Ioc 0` is empty. -/
+@[simp] theorem Ioc_zero : Ioc 0 = ⊥ := SetLike.coe_injective (by simp)
+
+/-- Increasing the upper bound enlarges `Ioc`. -/
+theorem monotone_Ioc : Monotone Ioc := fun _ _ h _ hn ↦
+  mem_Ioc.mpr ⟨(mem_Ioc.mp hn).1, (mem_Ioc.mp hn).2.trans h⟩
+
 /-! ### Divisors -/
 
 /-- The finite truncation set `Div(m)` of divisors of `m`. Following `Nat.divisors`, it is empty
