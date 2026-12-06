@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.HermitianBundle.BaseChange.ExteriorPower
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.BaseChange
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.Det.Basic
 
