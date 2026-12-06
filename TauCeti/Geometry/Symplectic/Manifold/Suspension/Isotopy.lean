@@ -157,8 +157,8 @@ theorem isClosed_suspensionIsotopyForm_iff (s : ℝ) :
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · -- On the fibre over `0`, both `σ_v` and `G^* σ_v` restrict to `σ`.
     have h₀ := h.mpullback (mk φ 0) (contMDiff_mk φ 0)
-    rwa [map_add, map_smul, map_sub, mpullback_mk_zero_mpullback_congrDiffeotopy,
-      mpullback_mk_fiberForm, mpullback_mk_fiberForm, sub_self, smul_zero, add_zero] at h₀
+    simpa only [map_add, map_smul, map_sub, mpullback_mk_zero_mpullback_congrDiffeotopy,
+      mpullback_mk_fiberForm, sub_self, smul_zero, add_zero] using h₀
   · have hφv : (fiberForm φ σ hφ).IsClosed := isClosed_fiberForm_iff.2 h
     exact hφv.add ((((isClosed_fiberForm_iff.2 h).mpullback _ _).sub hφv).smul s)
 
