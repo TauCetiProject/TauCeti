@@ -780,22 +780,14 @@ theorem compound_mul_revPerm_eq_sign_mul_topBlock {R : Type*} [CommRing R] {N a 
       (ofFinEmbEquiv.symm S) (Fin.castLEOrderEmb (by omega : a ≤ N)) =
       (A.submatrix (ofFinEmbEquiv.symm S)
         (ofFinEmbEquiv.symm (TauCeti.topBlock hab))).submatrix id Fin.revPerm := by
+    rw [PEquiv.mul_toMatrix_toPEquiv]
     ext i k
-    simp only [Matrix.submatrix_apply, id_eq, Matrix.mul_apply, PEquiv.toMatrix_apply,
-      Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq]
-    rw [Finset.sum_eq_single (Fin.revPerm (Fin.castLEOrderEmb (by omega : a ≤ N) k))]
-    · simp only [Fin.revPerm_apply, Fin.rev_rev, ↓reduceIte, mul_one]
-      congr 1
-      ext
-      simp only [Fin.val_rev, Fin.castLEOrderEmb_apply, Fin.val_castLE,
-        TauCeti.val_ofFinEmbEquiv_symm_topBlock]
-      omega
-    · intro x _ hx
-      have hne : Fin.revPerm x ≠ Fin.castLEOrderEmb (by omega : a ≤ N) k := fun heq ↦
-        hx (by simpa [Fin.revPerm_apply] using congrArg Fin.rev heq)
-      simp only [Fin.revPerm_apply, Fin.castLEOrderEmb_apply] at hne
-      simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    simp only [Matrix.submatrix_apply, id_eq]
+    congr 1
+    ext
+    simp only [Fin.revPerm_symm, Fin.revPerm_apply, Fin.val_rev,
+      Fin.castLEOrderEmb_apply, Fin.val_castLE, TauCeti.val_ofFinEmbEquiv_symm_topBlock]
+    omega
   rw [hsub, ← Matrix.det_transpose, Matrix.transpose_submatrix, Matrix.det_permute,
     Matrix.det_transpose]
 
