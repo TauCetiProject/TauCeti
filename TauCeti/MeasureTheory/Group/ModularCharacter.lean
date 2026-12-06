@@ -293,24 +293,22 @@ theorem integral_inv_eq_integral_modularCharacter_smul {f : G → E} (hf : Conti
 omit [LocallyCompactSpace G] in
 /-- The real-valued case of `integral_comp_eq_self_of_involutive_antiHom`. -/
 private theorem integral_comp_eq_self_of_involutive_antiHom_real [μ.IsMulRightInvariant]
-    {σ : G → G} (hσc : Continuous σ) (hσmul : ∀ x y, σ (x * y) = σ y * σ x)
+    (σ : G ≃ₜ G) (hσmul : ∀ x y, σ (x * y) = σ y * σ x)
     (hσσ : Function.Involutive σ) {F : G → ℝ} (hF : Continuous F) (hFc : HasCompactSupport F) :
     ∫ x, F (σ x) ∂μ = ∫ x, F x ∂μ := by
   -- Without local compactness every continuous compactly supported function vanishes.
   rcases hFc.eq_zero_or_locallyCompactSpace_of_group hF with rfl | _
   · simp
-  let e : G ≃ₜ G := ⟨hσσ.toPerm σ, hσc, hσc⟩
   -- The image `ν` of `μ` under `σ` is left invariant because `μ` is right invariant.
   set ν := μ.map σ
-  -- `⇑e` is `σ` by definition
-  have : IsFiniteMeasureOnCompacts ν := Measure.IsFiniteMeasureOnCompacts.map μ e
+  have : IsFiniteMeasureOnCompacts ν := Measure.IsFiniteMeasureOnCompacts.map μ σ
   have : ν.IsMulLeftInvariant := ⟨fun g => by
     have h : (g * ·) ∘ σ = σ ∘ (· * σ g) := funext fun x => by
       rw [Function.comp_apply, Function.comp_apply, hσmul, hσσ g]
-    rw [Measure.map_map (measurable_const_mul g) hσc.measurable, h,
-      ← Measure.map_map hσc.measurable (measurable_mul_const _), map_mul_right_eq_self]⟩
+    rw [Measure.map_map (measurable_const_mul g) σ.continuous.measurable, h,
+      ← Measure.map_map σ.continuous.measurable (measurable_mul_const _), map_mul_right_eq_self]⟩
   have hmap {H : G → ℝ} : ∫ x, H (σ x) ∂μ = ∫ x, H x ∂ν :=
-    (integral_map_equiv e.toMeasurableEquiv H).symm
+    (integral_map_equiv σ.toMeasurableEquiv H).symm
   -- Both `ν` and `μ` are multiples `a` and `b` of a Haar measure on compactly supported
   -- continuous functions; testing against `g` and `g ∘ σ` gives `a = b`.
   have hscale (κ : Measure G) [IsFiniteMeasureOnCompacts κ] [κ.IsMulLeftInvariant]
@@ -319,14 +317,14 @@ private theorem integral_comp_eq_self_of_involutive_antiHom_real [μ.IsMulRightI
     rw [Measure.integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport κ Measure.haar hH hHc,
       integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
   obtain ⟨g, hgc, hgn, hg1⟩ := exists_continuous_nonneg_pos (1 : G)
-  have hgσc : HasCompactSupport (g ∘ σ) := hgc.comp_homeomorph e
+  have hgσc : HasCompactSupport (g ∘ σ) := hgc.comp_homeomorph σ
   have hI : 0 < ∫ x, g x ∂Measure.haar :=
     g.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hgc hgn hg1
   have hJ : 0 ≤ ∫ x, g (σ x) ∂Measure.haar := integral_nonneg fun x => hgn (σ x)
   have h₁ := hscale μ g.continuous hgc
-  have h₂ := hscale ν (g.continuous.comp hσc) hgσc
+  have h₂ := hscale ν (g.continuous.comp σ.continuous) hgσc
   have h₃ := hscale ν g.continuous hgc
-  have h₄ := hscale μ (g.continuous.comp hσc) hgσc
+  have h₄ := hscale μ (g.continuous.comp σ.continuous) hgσc
   rw [← hmap] at h₂ h₃
   simp only [Function.comp_apply, hσσ _] at h₂ h₄
   have hab : (Measure.haarScalarFactor ν Measure.haar : ℝ) =
@@ -355,11 +353,14 @@ theorem integral_comp_eq_self_of_involutive_antiHom [μ.IsMulRightInvariant] {σ
   by_cases hE : CompleteSpace E
   · refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun φ => ?_
     let e : G ≃ₜ G := ⟨hσσ.toPerm σ, hσc, hσc⟩
+    have he : ⇑e = σ := rfl
     have hfi : Integrable f μ := hf.integrable_of_hasCompactSupport hfc
     have hgi : Integrable (fun x => f (σ x)) μ :=
-      (hf.comp hσc).integrable_of_hasCompactSupport (hfc.comp_homeomorph e)
+      (hf.comp hσc).integrable_of_hasCompactSupport (by
+        simpa only [he] using hfc.comp_homeomorph e)
     rw [← φ.integral_comp_comm hfi, ← φ.integral_comp_comm hgi]
-    exact integral_comp_eq_self_of_involutive_antiHom_real hσc hσmul hσσ
+    simpa only [he, Function.comp_apply] using integral_comp_eq_self_of_involutive_antiHom_real e
+      (by simpa only [he] using hσmul) (by simpa only [he] using hσσ)
       (φ.continuous.comp hf) (hfc.comp_left φ.map_zero)
   · simp [integral_of_not_completeSpace hE]
 
