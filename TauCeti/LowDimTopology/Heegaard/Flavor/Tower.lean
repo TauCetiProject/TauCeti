@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.GradedModule.Homology
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Homology
 public import TauCeti.LowDimTopology.Heegaard.Grading
 
@@ -199,28 +198,20 @@ theorem mem_plusHomologyGrading_piece_iff (h : H.IsMaslovGrading χ gr) {q : ℚ
 /-- **`U` lowers the degree of `HF⁻` by two.** -/
 theorem X_smul_mem_minusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
     {y : H.minusHomology χ hd} (hy : y ∈ (h.minusHomologyGrading hd).piece q) :
-    (X : (ZMod 2)[X]) • y ∈ (h.minusHomologyGrading hd).piece (q - 2) := by
-  rw [sub_eq_add_neg]
-  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
-  rw [minusGrading_piece] at hc ⊢
-  simpa [sub_eq_add_neg] using X_smul_mem_minusGradedPiece hc
+    (X : (ZMod 2)[X]) • y ∈ (h.minusHomologyGrading hd).piece (q - 2) :=
+  X_smul_mem_minusGrading_homology_piece _ _ hy
 
 /-- **`U` lowers the degree of `HF^∞` by two.** -/
 theorem X_smul_mem_infinityHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
     {y : H.infinityHomology χ hd} (hy : y ∈ (h.infinityHomologyGrading hd).piece q) :
-    (X : (ZMod 2)[X]) • y ∈ (h.infinityHomologyGrading hd).piece (q - 2) := by
-  rw [sub_eq_add_neg]
-  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
-  rw [infinityGrading_piece] at hc ⊢
-  simpa [sub_eq_add_neg] using X_smul_mem_infinityGradedPiece hc
+    (X : (ZMod 2)[X]) • y ∈ (h.infinityHomologyGrading hd).piece (q - 2) :=
+  X_smul_mem_infinityGrading_homology_piece _ _ hy
 
 /-- **`U` lowers the degree of `HF⁺` by two.** -/
 theorem X_smul_mem_plusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
     {y : H.plusHomology χ hd} (hy : y ∈ (h.plusHomologyGrading hd).piece q) :
-    (X : (ZMod 2)[X]) • y ∈ (h.plusHomologyGrading hd).piece (q - 2) := by
-  rw [sub_eq_add_neg]
-  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
-  simpa [sub_eq_add_neg] using X_smul_mem_plusGrading_piece hc
+    (X : (ZMod 2)[X]) • y ∈ (h.plusHomologyGrading hd).piece (q - 2) :=
+  X_smul_mem_plusGrading_homology_piece _ _ hy
 
 /-- **The map `HF⁻ → HF^∞` has degree `0`**: the inclusion `CF⁻ → CF^∞` preserves degrees. -/
 theorem isHomogeneous_minusToInfinity (h : H.IsMaslovGrading χ gr) :

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Finsupp
+public import TauCeti.Algebra.Module.GradedModule.Homology
 public import TauCeti.Algebra.Module.GradedModule.Monomial.Finsupp
 public import TauCeti.Algebra.Module.GradedModule.Quotient
 public import TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence
@@ -163,6 +164,10 @@ statements for Maslov gradings are the case `Λ = ⊥`, in which coarsening merg
   `TauCeti.HeegaardRegionSystem.X_smul_mem_plusGrading_piece`: `U` has degree `-2`, and
   `TauCeti.HeegaardRegionSystem.X_smul_mem_coarsenGrading_minusGradedPiece` and its two companions
   after coarsening.
+* `TauCeti.HeegaardRegionSystem.X_smul_mem_minusGrading_homology_piece`,
+  `TauCeti.HeegaardRegionSystem.X_smul_mem_infinityGrading_homology_piece` and
+  `TauCeti.HeegaardRegionSystem.X_smul_mem_plusGrading_homology_piece`: `U` lowers the degree of
+  the homology of any homogeneous square-zero differential by two.
 
 ## References
 
@@ -823,6 +828,49 @@ theorem X_smul_mem_plusGrading_piece {q : ℚ}
   obtain ⟨c, hc, rfl⟩ := mem_plusGrading_piece_iff.mp hy
   rw [← Submodule.Quotient.mk_smul]
   exact mk_mem_plusGrading_piece (X_smul_mem_infinityGradedPiece hc)
+
+/-- **`U` lowers the degree of the homology of `CF⁻` by two**, for any homogeneous square-zero
+`R[U]`-linear differential `d`. -/
+theorem X_smul_mem_minusGrading_homology_piece {r : ℚ}
+    {d : (H.Generator →₀ R[X]) →ₗ[R[X]] H.Generator →₀ R[X]}
+    (hhom : LinearMap.IsHomogeneous d (H.minusGrading R gr).piece (H.minusGrading R gr).piece r)
+    (hd : d ∘ₗ d = 0) {q : ℚ} {y : d.homology hd}
+    (hy : y ∈ ((H.minusGrading R gr).homology hhom hd).piece q) :
+    (X : R[X]) • y ∈ ((H.minusGrading R gr).homology hhom hd).piece (q - 2) := by
+  rw [sub_eq_add_neg]
+  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
+  rw [minusGrading_piece] at hc ⊢
+  rw [← sub_eq_add_neg]
+  exact X_smul_mem_minusGradedPiece hc
+
+/-- **`U` lowers the degree of the homology of `CF^∞` by two**, for any homogeneous square-zero
+`R[U]`-linear differential `d`. -/
+theorem X_smul_mem_infinityGrading_homology_piece {r : ℚ}
+    {d : (H.Generator →₀ R[T;T⁻¹]) →ₗ[R[X]] H.Generator →₀ R[T;T⁻¹]}
+    (hhom : LinearMap.IsHomogeneous d (H.infinityGrading R gr).piece
+      (H.infinityGrading R gr).piece r)
+    (hd : d ∘ₗ d = 0) {q : ℚ} {y : d.homology hd}
+    (hy : y ∈ ((H.infinityGrading R gr).homology hhom hd).piece q) :
+    (X : R[X]) • y ∈ ((H.infinityGrading R gr).homology hhom hd).piece (q - 2) := by
+  rw [sub_eq_add_neg]
+  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
+  rw [infinityGrading_piece] at hc ⊢
+  rw [← sub_eq_add_neg]
+  exact X_smul_mem_infinityGradedPiece hc
+
+/-- **`U` lowers the degree of the homology of `CF⁺` by two**, for any homogeneous square-zero
+`R[U]`-linear differential `d`. -/
+theorem X_smul_mem_plusGrading_homology_piece {r : ℚ}
+    {d : ((H.Generator →₀ R[T;T⁻¹]) ⧸ H.minusLattice R) →ₗ[R[X]]
+      (H.Generator →₀ R[T;T⁻¹]) ⧸ H.minusLattice R}
+    (hhom : LinearMap.IsHomogeneous d (H.plusGrading R gr).piece (H.plusGrading R gr).piece r)
+    (hd : d ∘ₗ d = 0) {q : ℚ} {y : d.homology hd}
+    (hy : y ∈ ((H.plusGrading R gr).homology hhom hd).piece q) :
+    (X : R[X]) • y ∈ ((H.plusGrading R gr).homology hhom hd).piece (q - 2) := by
+  rw [sub_eq_add_neg]
+  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
+  rw [← sub_eq_add_neg]
+  exact X_smul_mem_plusGrading_piece hc
 
 /-- **The inclusion of `CF̂` into `CF⁺` raises the degree by two.** It sends a generator `x` to the
 class of `U⁻¹ x`, of degree `gr(x) + 2`. -/

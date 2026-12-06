@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.GradedModule.Homology
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Signed.LongExactSequence
 public import TauCeti.LowDimTopology.Heegaard.Grading
 import TauCeti.GroupTheory.QuotientGroup.Basic
@@ -279,29 +278,21 @@ theorem mem_signedPlusHomologyGrading_piece_iff (h : H.IsMaslovGrading χ gr) {q
 /-- **`U` lowers the degree of the integral `HF⁻` by two.** -/
 theorem X_smul_mem_signedMinusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
     {y : H.signedMinusHomology ε χ hm} (hy : y ∈ (h.signedMinusHomologyGrading ε hm).piece q) :
-    (X : ℤ[X]) • y ∈ (h.signedMinusHomologyGrading ε hm).piece (q - 2) := by
-  rw [sub_eq_add_neg]
-  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
-  rw [minusGrading_piece] at hc ⊢
-  simpa [sub_eq_add_neg] using X_smul_mem_minusGradedPiece hc
+    (X : ℤ[X]) • y ∈ (h.signedMinusHomologyGrading ε hm).piece (q - 2) :=
+  X_smul_mem_minusGrading_homology_piece _ _ hy
 
 /-- **`U` lowers the degree of the integral `HF^∞` by two.** -/
 theorem X_smul_mem_signedInfinityHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
     {y : H.signedInfinityHomology ε χ hm}
     (hy : y ∈ (h.signedInfinityHomologyGrading ε hm).piece q) :
-    (X : ℤ[X]) • y ∈ (h.signedInfinityHomologyGrading ε hm).piece (q - 2) := by
-  rw [sub_eq_add_neg]
-  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
-  rw [infinityGrading_piece] at hc ⊢
-  simpa [sub_eq_add_neg] using X_smul_mem_infinityGradedPiece hc
+    (X : ℤ[X]) • y ∈ (h.signedInfinityHomologyGrading ε hm).piece (q - 2) :=
+  X_smul_mem_infinityGrading_homology_piece _ _ hy
 
 /-- **`U` lowers the degree of the integral `HF⁺` by two.** -/
 theorem X_smul_mem_signedPlusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
     {y : H.signedPlusHomology ε χ hm} (hy : y ∈ (h.signedPlusHomologyGrading ε hm).piece q) :
-    (X : ℤ[X]) • y ∈ (h.signedPlusHomologyGrading ε hm).piece (q - 2) := by
-  rw [sub_eq_add_neg]
-  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
-  simpa [sub_eq_add_neg] using X_smul_mem_plusGrading_piece hc
+    (X : ℤ[X]) • y ∈ (h.signedPlusHomologyGrading ε hm).piece (q - 2) :=
+  X_smul_mem_plusGrading_homology_piece _ _ hy
 
 end HomologyGrading
 
