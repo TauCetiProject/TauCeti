@@ -255,7 +255,7 @@ private theorem conjDiscFraming_eq {X : Type*} (Φ : SolidTorus → X) :
   apply Prod.ext
   · exact Subtype.ext (coe_conjDiscBall p.2).symm
   · simp only [conjDiscTube, Homeomorph.coe_prodCongr, Prod.map_fst,
-      Homeomorph.refl_apply]
+      Homeomorph.refl_apply, id]
 
 -- The homeomorphism and its underlying equivalence are the same tube function; this
 -- normalizes only that coercion before applying the existing pointwise framing equality.
@@ -378,7 +378,7 @@ theorem reparametrizeConjDiscToDehnFilling_solidTorusEmbedding
       apply congrArg S.ballSphereEmbedding
       apply Prod.ext
       · simp only [conjDiscReplacement, Homeomorph.coe_prodCongr, Prod.map_fst,
-          Homeomorph.refl_apply]
+          Homeomorph.refl_apply, id]
       · exact Subtype.ext (coe_conjDiscSphere (Circle.homeomorphSphere p.2))
 
 end SphereSurgery
