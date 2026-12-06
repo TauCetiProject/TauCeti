@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.Cluster
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Basic
+public import TauCeti.Analysis.PDE.Vortex.Product
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Gradient
