@@ -125,9 +125,7 @@ variable {r₀} in
 the old diagram. -/
 theorem addBasepointChain_mem_arcCycles_iff {c : (Point → ℤ) × (Point → ℤ)} :
     addBasepointChain c ∈ (H.addBasepoint r₀).arcCycles ↔ c ∈ H.arcCycles := by
-  rw [mem_arcCycles_iff, mem_arcCycles_iff, ← arcBoundary_apply, ← arcBoundary_apply,
-    arcBoundary_addBasepoint_addBasepointChain, ← Sum.elim_zero_zero, Sum.elim_eq_iff]
-  simp
+  simp [funext_iff, Sum.forall]
 
 variable {r₀} in
 /-- A `1`-chain of the diagram with an added basepoint that is a combination of whole curves
@@ -205,8 +203,8 @@ theorem sub_addBasepointChain_mem_arcRelations
       (H.addBasepoint r₀).arcRelations := by
   rw [mem_arcCycles_iff] at he
   -- The cycle condition at the new point `Sum.inr 0`.
-  have h0 := congrFun he (Sum.inr 0)
-  simp at h0
+  have h0 : e.1 (Sum.inr 1) - e.1 (Sum.inr 0) + (e.2 (Sum.inr 1) - e.2 (Sum.inr 0)) = 0 := by
+    simpa using congrFun he (Sum.inr 0)
   rw [mem_arcRelations_iff]
   refine ⟨Sum.elim 0 (Pi.single 0 (e.1 (Sum.inr 0) - e.1 (Sum.inr 1))), ?_⟩
   refine mem_curveCycles_iff_exists.mpr
@@ -230,21 +228,16 @@ diagram in which the classes `ε` live with that of the diagram with an added ba
 noncomputable def addBasepointCurveHomologyEquiv :
     H.CurveHomology ≃+ (H.addBasepoint r₀).CurveHomology :=
   AddEquiv.ofBijective
-    (CurveHomology.lift H ((CurveHomology.mk (H.addBasepoint r₀)).comp
-      (((addBasepointChain (Point := Point)).comp H.arcCycles.subtype).codRestrict _ fun c =>
-        (H.addBasepointChain_mem_arcCycles_iff).mpr c.property)) fun _ hc =>
-      (CurveHomology.mk_eq_zero_iff _).mpr ((H.addBasepointChain_mem_arcRelations_iff).mpr hc))
-    ⟨by
-      rw [injective_iff_map_eq_zero]
-      intro a ha
-      obtain ⟨c, rfl⟩ := CurveHomology.mk_surjective H a
-      rw [CurveHomology.lift_mk, AddMonoidHom.comp_apply, CurveHomology.mk_eq_zero_iff] at ha
-      exact (CurveHomology.mk_eq_zero_iff H).mpr ((H.addBasepointChain_mem_arcRelations_iff).mp ha),
+    (CurveHomology.map H (H.addBasepoint r₀) addBasepointChain
+      (fun _ hc => (H.addBasepointChain_mem_arcCycles_iff).mpr hc)
+      (fun _ hc => (H.addBasepointChain_mem_arcRelations_iff).mpr hc))
+    ⟨CurveHomology.map_injective _ _ _ _ _ fun _ _ h =>
+      (H.addBasepointChain_mem_arcRelations_iff).mp h,
     fun a => by
       obtain ⟨e, rfl⟩ := CurveHomology.mk_surjective _ a
       refine ⟨CurveHomology.mk H ⟨_, H.comp_inl_mem_arcCycles_of_mem_arcCycles_addBasepoint
         e.property⟩, ?_⟩
-      rw [CurveHomology.lift_mk, AddMonoidHom.comp_apply, CurveHomology.mk_eq_mk_iff]
+      rw [CurveHomology.map_mk, CurveHomology.mk_eq_mk_iff]
       simpa using neg_mem (H.sub_addBasepointChain_mem_arcRelations e.property)⟩
 
 /-- The identification sends the class of a cycle to the class of its extension by zero. -/
@@ -253,7 +246,18 @@ theorem addBasepointCurveHomologyEquiv_mk (c : H.arcCycles) :
     H.addBasepointCurveHomologyEquiv r₀ (CurveHomology.mk H c) =
       CurveHomology.mk (H.addBasepoint r₀)
         ⟨addBasepointChain c, (H.addBasepointChain_mem_arcCycles_iff).mpr c.property⟩ :=
-  CurveHomology.lift_mk _ _ _ c
+  CurveHomology.map_mk _ _ _ _ _ c
+
+/-- The inverse identification sends the class of a cycle of the diagram with an added basepoint
+to the class of its restriction to the old arcs. -/
+@[simp]
+theorem addBasepointCurveHomologyEquiv_symm_mk (e : (H.addBasepoint r₀).arcCycles) :
+    (H.addBasepointCurveHomologyEquiv r₀).symm (CurveHomology.mk _ e) =
+      CurveHomology.mk H
+        ⟨(e.val.1 ∘ Sum.inl, e.val.2 ∘ Sum.inl),
+          H.comp_inl_mem_arcCycles_of_mem_arcCycles_addBasepoint e.property⟩ := by
+  rw [AddEquiv.symm_apply_eq, addBasepointCurveHomologyEquiv_mk, CurveHomology.mk_eq_mk_iff]
+  exact H.sub_addBasepointChain_mem_arcRelations e.property
 
 variable {H r₀} in
 /-- A chain connecting two old generators, extended by zero on the new circles, connects them in
