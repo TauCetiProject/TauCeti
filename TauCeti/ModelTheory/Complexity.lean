@@ -37,7 +37,11 @@ formula (`FirstOrder.Language.BoundedFormula.alls`) gives a universal formula. T
 sentences of a language be read in an extension by constants. Substituting terms for the free
 variables (`FirstOrder.Language.BoundedFormula.subst`), or turning its bound positions into free
 variables (`FirstOrder.Language.BoundedFormula.toFormula`), keeps a formula atomic or
-quantifier-free.
+quantifier-free. So does mapping its terms and relation symbols
+(`FirstOrder.Language.BoundedFormula.mapTermRel`); in particular a formula of `L[[γ]]` is
+quantifier-free exactly when the formula of `L` obtained by turning its constants from `γ` into
+free variables is (`FirstOrder.Language.BoundedFormula.isQF_constantsVarsEquiv_iff`). This is how
+formulas with parameters are reduced to formulas of the base language.
 
 Along an embedding, universal sentences pass from the target to the source and existential
 sentences from the source to the target. Universal sentences are moreover local: one holds in a
@@ -330,6 +334,44 @@ theorem IsQF.toFormula (h : φ.IsQF) : φ.toFormula.IsQF := by
   | falsum => exact IsQF.falsum
   | of_isAtomic h => exact h.toFormula.isQF
   | imp _ _ ih₁ ih₂ => exact ih₁.imp ih₂
+
+/-- Mapping the terms and relation symbols of an atomic formula gives an atomic formula. -/
+theorem IsAtomic.mapTermRel {β : Type*} {g : ℕ → ℕ}
+    {ft : ∀ n, L.Term (α ⊕ Fin n) → L'.Term (β ⊕ Fin (g n))}
+    {fr : ∀ n, L.Relations n → L'.Relations n}
+    {h : ∀ n, L'.BoundedFormula β (g (n + 1)) → L'.BoundedFormula β (g n + 1)}
+    (hφ : φ.IsAtomic) : (φ.mapTermRel ft fr h).IsAtomic := by
+  cases hφ with
+  | equal t₁ t₂ => exact IsAtomic.equal _ _
+  | rel R ts => exact IsAtomic.rel _ _
+
+/-- Mapping the terms and relation symbols of a quantifier-free formula gives a quantifier-free
+formula. The map `h` applied under quantifiers plays no role, as there are none. -/
+theorem IsQF.mapTermRel {β : Type*} {g : ℕ → ℕ}
+    {ft : ∀ n, L.Term (α ⊕ Fin n) → L'.Term (β ⊕ Fin (g n))}
+    {fr : ∀ n, L.Relations n → L'.Relations n}
+    {h : ∀ n, L'.BoundedFormula β (g (n + 1)) → L'.BoundedFormula β (g n + 1)}
+    (hφ : φ.IsQF) : (φ.mapTermRel ft fr h).IsQF := by
+  induction hφ with
+  | falsum => exact IsQF.falsum
+  | of_isAtomic h => exact h.mapTermRel.isQF
+  | imp _ _ ih₁ ih₂ => exact ih₁.imp ih₂
+
+/-- Turning the constants named from `γ` into free variables keeps a formula quantifier-free,
+and only quantifier-free formulas become quantifier-free. -/
+@[simp]
+theorem isQF_constantsVarsEquiv_iff {γ : Type*} {φ : L[[γ]].BoundedFormula α n} :
+    (constantsVarsEquiv φ).IsQF ↔ φ.IsQF := by
+  refine ⟨fun h => ?_, IsQF.mapTermRel⟩
+  rw [← constantsVarsEquiv.symm_apply_apply φ]
+  exact h.mapTermRel
+
+/-- Turning free variables from `γ` into named constants keeps a formula quantifier-free, and
+only quantifier-free formulas become quantifier-free. -/
+@[simp]
+theorem isQF_constantsVarsEquiv_symm_iff {γ : Type*} {φ : L.BoundedFormula (γ ⊕ α) n} :
+    (constantsVarsEquiv.symm φ).IsQF ↔ φ.IsQF := by
+  rw [← isQF_constantsVarsEquiv_iff, constantsVarsEquiv.apply_symm_apply]
 
 /-- Translating a universal formula along a language homomorphism gives a universal formula. -/
 theorem IsUniversal.onBoundedFormula (h : φ.IsUniversal) (ϕ : L →ᴸ L') :
