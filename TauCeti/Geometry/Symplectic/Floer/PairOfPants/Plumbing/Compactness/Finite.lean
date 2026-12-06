@@ -26,10 +26,10 @@ converge on the whole of both pieces off sets of bubbling points meeting every c
 `S` in finitely many points
 (`exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_plumbedPerturbation` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`), but the energy thresholds of that exhaustion argument
-depend on the compact set, so it does not bound the number of bubbling points. This file shows that
-both sets of bubbling points are finite, with at most `E / δ` points each for a threshold `δ > 0`
-depending only on the data, for solutions of Floer energy at most `E`, when the structures on both
-pieces are cylindrical on their three ends.
+depend on the compact set, so it does not bound the number of bubbling points. This file gives a
+separate theorem, for structures cylindrical on the three ends of both pieces: for solutions of
+Floer energy at most `E`, its own subsequence converges on each whole piece off finite bubbling
+sets of at most `E / δ` points each, for a threshold `δ > 0` depending only on the data.
 
 The theorem for Floer pairs of pants on exhausting truncations
 (`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pairOfPants_of_truncation`
