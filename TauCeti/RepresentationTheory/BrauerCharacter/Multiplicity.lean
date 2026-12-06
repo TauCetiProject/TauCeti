@@ -60,6 +60,8 @@ private theorem brauerCharacter_eq_sum_of_subsingleton [hsubV : Subsingleton V]
     ρ.brauerCharacter p τ g =
       ∑ i, (TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) ρ.asModule
         (σ i).asModule : L) * (σ i).brauerCharacter p τ g := by
+  -- `ρ.asModule` is definitionally the type `V` itself (only the module structure
+  -- differs), so the subsingleton hypothesis on `V` serves as one on `ρ.asModule`.
   have : Subsingleton ρ.asModule := hsubV
   have hsum0 : (∑ i, (TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) ρ.asModule
       (σ i).asModule : L) * (σ i).brauerCharacter p τ g) = 0 := by
@@ -161,7 +163,7 @@ private theorem brauerCharacter_eq_sum_of_not_subsingleton_of_not_isSimpleModule
       (σ i).asModule = TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G)
         U.toRepresentation.asModule (σ i).asModule + TauCeti.jordanHolderMultiplicity
         (MonoidAlgebra k G) U.quotient.asModule (σ i).asModule := fun i ↦
-    Subrepresentation.jordanHolderMultiplicity_eq_add_toRepresentation_quotient (σ := U)
+    Subrepresentation.jordanHolderMultiplicity_eq_toRepresentation_add_quotient (σ := U)
   rw [hchar, ih1, ih2, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [hadd i]; push_cast; ring

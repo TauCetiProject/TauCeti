@@ -22,7 +22,7 @@ and its quotient, stated at the level of representations.
 
 ## Main results
 
-* `Subrepresentation.jordanHolderMultiplicity_eq_add_toRepresentation_quotient`:
+* `Subrepresentation.jordanHolderMultiplicity_eq_toRepresentation_add_quotient`:
   additivity of Jordan–Hölder multiplicities over a subrepresentation/quotient pair.
 -/
 
@@ -39,10 +39,15 @@ variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
 /-- The Jordan–Hölder multiplicity of `ρ.asModule` is the sum of the multiplicities of the
 module carried by a subrepresentation and of the module carried by the quotient
 representation. -/
-theorem jordanHolderMultiplicity_eq_add_toRepresentation_quotient :
+theorem jordanHolderMultiplicity_eq_toRepresentation_add_quotient :
     TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) ρ.asModule S =
       TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) σ.toRepresentation.asModule S +
         TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) σ.quotient.asModule S :=
+  -- The injectivity, surjectivity and exactness arguments below are stated for
+  -- `σ.subtype` and `σ.mkQ` themselves, while `jordanHolderMultiplicity_eq_add_of_exact`
+  -- expects them for the two transported linear maps; this typechecks because the
+  -- coercion `⇑(Representation.IntertwiningMap.equivLinearMapAsModule _ _ f)` is
+  -- definitionally `⇑f`, so the facts about `f` serve as facts about its transport.
   TauCeti.jordanHolderMultiplicity_eq_add_of_exact
     (Representation.IntertwiningMap.equivLinearMapAsModule σ.toRepresentation ρ σ.subtype)
     (Representation.IntertwiningMap.equivLinearMapAsModule ρ σ.quotient σ.mkQ)
