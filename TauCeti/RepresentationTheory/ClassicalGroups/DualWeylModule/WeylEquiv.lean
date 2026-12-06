@@ -64,6 +64,7 @@ variable (N : ℕ) (μ : YoungDiagram) [DecidableEq (BoundedSSYT N μ)]
 
 /-- Over `ℂ`, the untwisted Schur representation `Representation.ofGL (schurRep μ 0)` is
 polynomial. -/
+@[simp]
 theorem isPolynomialRep_ofGL_schurRep_zero :
     IsPolynomialRep (Representation.ofGL (schurRep (R := ℂ) (N := N) μ 0)) := by
   rw [isPolynomialRep_iff_forall_mem_polynomialFunctions (Pi.basisFun ℂ (BoundedSSYT N μ))]
@@ -76,6 +77,7 @@ theorem isPolynomialRep_ofGL_schurRep_zero :
 
 /-- Over `ℂ`, the determinant-twisted Schur representation `Representation.ofGL (schurRep μ e)` is
 rational for every `e : ℤ`. -/
+@[simp]
 theorem isRationalRep_ofGL_schurRep (e : ℤ) :
     IsRationalRep (Representation.ofGL (schurRep (R := ℂ) (N := N) μ e)) := by
   rw [isRationalRep_iff_forall_mem_rationalFunctions (Pi.basisFun ℂ (BoundedSSYT N μ))]
