@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Topology.Algebra.Projectivization
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.Connected
+import TauCeti.LinearAlgebra.FiniteDimensional.Extension
 
 /-!
 # Projective transformations of complex projective space are homotopic to the identity
@@ -27,8 +28,11 @@ transformation of `ℙ ℂ V` induced by `g` is homotopic to the identity
 (`ContinuousLinearEquiv.homotopic_id_mapProjectivization`). Over `ℝ` this fails: the reflection
 of `ℝ²` induces a map of degree `-1` on the circle `ℙ ℝ ℝ²`.
 
-For instance, every two maps `ℂℙ¹ → ℂℙⁿ` induced by injective linear maps `ℂ² → ℂⁿ⁺¹` differ by
-such a transformation, so all lines of `ℂℙⁿ` are homotopic and carry the same homology class.
+Two injective linear maps `f f' : V → W` between finite-dimensional complex normed spaces differ
+by an automorphism of `W` (`TauCeti.exists_linearEquiv_comp_eq_of_injective`), so the maps
+`ℙ ℂ V → ℙ ℂ W` they induce are homotopic (`Projectivization.homotopic_map`). For instance, all
+lines `ℂℙ¹ → ℂℙⁿ`, induced by injective linear maps `ℂ² → ℂⁿ⁺¹`, are homotopic and carry the same
+homology class.
 
 ## Main results
 
@@ -36,6 +40,8 @@ such a transformation, so all lines of `ℂℙⁿ` are homotopic and carry the s
   injective linear maps depend jointly continuously on the parameter and the point.
 * `ContinuousLinearEquiv.homotopic_id_mapProjectivization`: the homeomorphism of `ℙ ℂ V` induced
   by an automorphism of a finite-dimensional complex normed space `V` is homotopic to the identity.
+* `Projectivization.homotopic_map`: the maps of complex projective spaces induced by any two
+  injective linear maps `V → W` of finite-dimensional complex normed spaces are homotopic.
 
 ## References
 
@@ -90,3 +96,31 @@ theorem homotopic_id_mapProjectivization (g : V ≃L[ℂ] V) :
   induction p using Projectivization.ind with | h v hv => simp [hP₀, hP₁, Projectivization.map_mk]
 
 end ContinuousLinearEquiv
+
+namespace Projectivization
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+
+/-- **Injective linear maps induce homotopic maps of complex projective spaces.** For injective
+linear maps `f f' : V → W` of finite-dimensional complex normed spaces, the maps `[v] ↦ [f v]` and
+`[v] ↦ [f' v]` from `ℙ ℂ V` to `ℙ ℂ W` are homotopic. -/
+theorem homotopic_map {f f' : V →ₗ[ℂ] W} (hf : Injective f) (hf' : Injective f') :
+    (⟨map f hf, continuous_map hf f.continuous_of_finiteDimensional⟩ : C(ℙ ℂ V, ℙ ℂ W)).Homotopic
+      ⟨map f' hf', continuous_map hf' f'.continuous_of_finiteDimensional⟩ := by
+  -- An automorphism `g` of `W` carries `f` to `f'`; follow a path `P` of automorphisms from the
+  -- identity to `g`, composed with `f`.
+  obtain ⟨g, hg⟩ := TauCeti.exists_linearEquiv_comp_eq_of_injective hf hf'
+  obtain ⟨P, hP, hP₀, hP₁⟩ :=
+    ContinuousLinearEquiv.exists_continuous_path_refl g.toContinuousLinearEquiv
+  refine ⟨{ toFun := fun p : I × ℙ ℂ V ↦
+              map (((P p.1 : W →L[ℂ] W) : W →ₗ[ℂ] W) ∘ₗ f) ((P p.1).injective.comp hf) p.2
+            continuous_toFun := continuous_map_family
+              (f := fun t ↦ ((P t : W →L[ℂ] W) : W →ₗ[ℂ] W) ∘ₗ f) (fun t ↦ (P t).injective.comp hf)
+              ((hP.comp continuous_fst).clm_apply
+                (f.continuous_of_finiteDimensional.comp continuous_snd))
+            map_zero_left := fun p ↦ ?_
+            map_one_left := fun p ↦ ?_ }⟩ <;>
+  induction p using ind with | h v hv => simp [hP₀, hP₁, map_mk, ← hg]
+
+end Projectivization

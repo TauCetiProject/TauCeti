@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.HolomorphicSphere
 public import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.Area
 
-import TauCeti.LinearAlgebra.FiniteDimensional.Extension
+import TauCeti.Geometry.Manifold.Instances.OnePoint.Projectivization
 import TauCeti.Topology.Algebra.Projectivization.Homotopy
 
 /-!
@@ -53,18 +53,17 @@ automorphisms is then the rigidity of maps injective on one component of a tree 
 components (`TauCeti.NodalGluing.AuxiliaryAut.ordered_inf_isotropy_eq_bot_of_isTree`).
 
 **The converse.** All lines of `CPⁿ⁺¹` are homotopic
-(`TauCeti.ComplexProjectiveSpace.homotopic_of_eq_map`): two injective linear maps `ℂ² → ℂⁿ⁺²`
-differ by an automorphism of `ℂⁿ⁺²` (`TauCeti.exists_linearEquiv_comp_eq_of_injective`), whose
-projective transformation is homotopic to the identity because the complex general linear group
-is path connected (`ContinuousLinearEquiv.homotopic_id_mapProjectivization`). So all lines carry
-the same class `L` (`TauCeti.ComplexProjectiveSpace.mapFundamentalClass_eq_of_eq_map`), and a map
-which is a line on one component and constant on the others has the class `L`
+(`TauCeti.ComplexProjectiveSpace.homotopic_of_eq_map`), since any two injective linear maps
+`ℂ² → ℂⁿ⁺²` induce homotopic maps of projective spaces (`Projectivization.homotopic_map`): they
+differ by an automorphism of `ℂⁿ⁺²`, and the complex general linear group is path connected. So
+all lines carry the same class `L`
+(`TauCeti.ComplexProjectiveSpace.mapFundamentalClass_eq_of_eq_map`), and a map which is a line on
+one component and constant on the others has the class `L`
 (`TauCeti.ComplexProjectiveSpace.normalizationClass_eq_of_eq_map`), holomorphic or not. For
 holomorphic maps this gives the characterization: a genus-zero holomorphic map is in the line class
 exactly when it is a line on one component and constant on all the others
 (`TauCeti.ComplexProjectiveSpace.normalizationClass_eq_iff_exists_eq_map`). In particular every
-line, on a curve with a single component, is in the line class, so every marked line of `CPⁿ⁺¹`
-is a three-pointed map in the class `L`.
+line, on a curve with a single component, is in the line class.
 
 ## Main results
 
@@ -153,26 +152,21 @@ include hv hv'
 `A A' : ℂ² → ℂⁿ⁺²`, read through `OnePoint.equivProjectivization` and
 `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`, are homotopic. -/
 theorem homotopic_of_eq_map : v.Homotopic v' := by
-  -- An automorphism `g` of `ℂⁿ⁺²` carries `A` to `A'`, so `v'` is `v` followed by the projective
-  -- transformation of `g`, which is homotopic to the identity.
-  obtain ⟨g, hg⟩ := exists_linearEquiv_comp_eq_of_injective hA hA'
-  let φ := (homeomorphProjectivization (n + 1)).toContinuousMap
+  -- Read through `homeomorphProjectivization`, `v` and `v'` are the maps of projective spaces
+  -- induced by `A` and `A'`, which are homotopic.
+  let E : C(OnePoint ℂ, Projectivization ℂ (Fin 2 → ℂ)) :=
+    ⟨OnePoint.equivProjectivization ℂ, OnePoint.continuous_equivProjectivization⟩
   let ψ := (homeomorphProjectivization (n + 1)).symm.toContinuousMap
-  have hφ : ψ.comp ((ContinuousMap.id _).comp φ) = ContinuousMap.id _ := by
+  have h {w : C(OnePoint ℂ, ComplexProjectiveSpace (n + 1))} {B : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ}
+      (hB : Function.Injective B) (hw : ∀ x, homeomorphProjectivization (n + 1) (w x) =
+        Projectivization.map B hB (OnePoint.equivProjectivization ℂ x)) :
+      ψ.comp ((⟨Projectivization.map B hB, Projectivization.continuous_map hB
+        B.continuous_of_finiteDimensional⟩ : C(_, _)).comp E) = w := by
     ext x
-    simp [φ, ψ]
-  have hg' : (ψ.comp (g.toContinuousLinearEquiv.mapProjectivization.toContinuousMap.comp φ)).comp
-      v = v' := by
-    ext x
-    refine (homeomorphProjectivization (n + 1)).injective ?_
-    simp only [φ, ψ, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
-      Homeomorph.apply_symm_apply, hv, hv']
-    induction OnePoint.equivProjectivization ℂ x using Projectivization.ind with | h w hw =>
-    simp [Projectivization.map_mk, ← hg]
-  have key := ((ContinuousMap.Homotopic.refl ψ).comp
-    ((ContinuousLinearEquiv.homotopic_id_mapProjectivization g.toContinuousLinearEquiv).comp
-      (ContinuousMap.Homotopic.refl φ))).comp (ContinuousMap.Homotopic.refl v)
-  rwa [hφ, ContinuousMap.id_comp, hg'] at key
+    simp [ψ, E, ← hw]
+  simpa only [h hA hv, h hA' hv'] using
+    ((ContinuousMap.Homotopic.refl ψ).comp ((Projectivization.homotopic_map hA hA').comp
+      (ContinuousMap.Homotopic.refl E)))
 
 /-- **All lines of `CPⁿ⁺¹` have the same class.** Two lines `v` and `v'` of `CPⁿ⁺¹`, as in
 `TauCeti.ComplexProjectiveSpace.homotopic_of_eq_map`, carry the fundamental class of the Riemann
@@ -331,9 +325,7 @@ theorem normalizationClass_eq_of_eq_map {i₀ : ι} {A : (Fin 2 → ℂ) →ₗ[
     have hc : u.comp ⟨Sigma.mk j, continuous_sigmaMk⟩ =
         ContinuousMap.const (C j) (u ⟨j, e j OnePoint.infty⟩) :=
       ContinuousMap.ext fun z ↦ hconst j hj z _
-    rw [hc, HomologicalOrientation.mapFundamentalClass_def,
-      singularHomologyFunctor_map_const_eq_zero _ _ two_ne_zero]
-    exact LinearMap.zero_apply _
+    rw [hc, HomologicalOrientation.mapFundamentalClass_const _ _ two_ne_zero]
 
 include e hu in
 /-- **The genus-zero holomorphic maps in the line class of `CPⁿ⁺¹`.** Let `u` be a map from the
