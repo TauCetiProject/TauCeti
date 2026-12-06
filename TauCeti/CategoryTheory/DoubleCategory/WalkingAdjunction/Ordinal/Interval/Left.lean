@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.BotLeft
-public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.IntervalAction
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Interval.Action
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Negative
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Gluing
 public import TauCeti.AlgebraicTopology.SimplexCategory.CutDuality
 import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.BotAction
 import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Generation
 import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Gluing.OrdinalSum
+import TauCeti.CategoryTheory.Bicategory.Strict.Basic
 import TauCeti.CategoryTheory.EqToHom
 import TauCeti.CategoryTheory.Functor.Const
 
@@ -51,30 +52,6 @@ private lemma hobj_f (p : minus ⟶ minus) :
     (botOrdinal.obj (f ≫ p)).obj = (cut.obj (minusOrdinal.obj p)).obj := by
   have h := congrArg WideSubcategory.obj (botOrdinal_obj_comp_negative f p)
   simpa [botOrdinal_obj_f] using h
-
-private lemma whisker_assoc_heq {a b c d : WalkingAdjunction}
-    (p : a ⟶ b) {q₁ q₂ : b ⟶ c} (α : q₁ ⟶ q₂) (r : c ⟶ d) :
-    HEq ((p ◁ α) ▷ r) (p ◁ (α ▷ r)) := by
-  rw [Bicategory.whisker_assoc]
-  simp only [Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  rfl
-
-private lemma whiskerRight_comp_heq {a b c d : WalkingAdjunction}
-    {p₁ p₂ : a ⟶ b} (α : p₁ ⟶ p₂) (q : b ⟶ c) (r : c ⟶ d) :
-    HEq ((α ▷ q) ▷ r) (α ▷ (q ≫ r)) := by
-  rw [Bicategory.whiskerRight_comp]
-  simp only [Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv,
-    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  rfl
-
-private lemma comp_whiskerLeft_heq {a b c d : WalkingAdjunction}
-    (p : a ⟶ b) (q : b ⟶ c) {r₁ r₂ : c ⟶ d} (α : r₁ ⟶ r₂) :
-    HEq (p ◁ (q ◁ α)) ((p ≫ q) ◁ α) := by
-  rw [Bicategory.comp_whiskerLeft]
-  simp only [Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv,
-    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  rfl
 
 private lemma dualCell_whisker_heq {a b c d : WalkingAdjunction}
     (l : a ⟶ b) {p q : b ⟶ c} (α : p ⟶ q) (r : c ⟶ d) :
@@ -592,14 +569,6 @@ private theorem precomp_f_comp_botOrdinal :
   erw [← Category.assoc]
   refine (heq_comp_eqToHom_iff (C := SimplexCategory) _ _ _).mpr ?_
   exact (heq_comp_eqToHom_iff (C := SimplexCategory) _ _ _).mpr HEq.rfl
-
-private lemma precomp_comp_eq {a b c : WalkingAdjunction} (r' : a ⟶ b) (s : b ⟶ c) :
-    precomp c (r' ≫ s) = precomp c s ⋙ precomp c r' := by
-  refine CategoryTheory.Functor.ext (fun p ↦ Strict.assoc r' s p) fun p q α ↦ ?_
-  apply eq_of_heq
-  dsimp only [Functor.comp_map, Bicategory.precomp_map]
-  erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  exact (comp_whiskerLeft_heq r' s α).symm
 
 /-- Precomposition by a mixed path intertwines `botOrdinal` with left endpoint gluing
 of the negative cut functor against `botOrdinal.obj r`. -/
