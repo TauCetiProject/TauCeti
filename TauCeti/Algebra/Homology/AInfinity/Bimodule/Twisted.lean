@@ -55,6 +55,8 @@ vectors `X → M` (`TauCeti.UngradedAInfinityBimodule.matrix`).
   `A∞` relations of a left module.
 * `TauCeti.UngradedAInfinityBimodule.twistedLeftModule_act`: the operations of the module over
   `Bᵐᵒᵖ` are the twisted operations on the reversed, unopposed inputs.
+* `TauCeti.UngradedAInfinityBimodule.twistedLeftAct_zero`: with no left input, the twisted
+  operation is the twisted differential of the underlying right module.
 * `TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.twistedLeftAct_eq_zero`: for a strictly
   unital bimodule, the twisted operations with at least two left inputs vanish on a left unit.
 * `TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.act_zero_one_matrix_twistedLeftAct_apply`:
@@ -258,6 +260,26 @@ theorem twistedLeftModule_act (hβ : dA β + β * β = 0) {U : Set A} (hβU : β
     (Mm.twistedLeftModule β hβ hβU hdβU hU).act n c =
       Mm.twistedLeftAct β n fun l => unop (c (Fin.rev l)) := by
   rw [twistedLeftModule, UngradedAInfinityRightModule.ofLeft_act]
+
+variable (β) in
+/-- **Forgetting the left action.** With no left input, the twisted operation `m^β_1` is the
+twisted differential of the underlying right module, `∑ₙ m_{0,1,n}(m, β, …, β)`. No finiteness is
+needed: the two sides are the same sum, finite or not. -/
+@[simp]
+theorem twistedLeftAct_zero (b : Fin 0 → B) :
+    Mm.twistedLeftAct β 0 b = Mm.toRightModule.twistedDifferential β := by
+  set e := MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R) (fun _ : Fin 0 => B)
+    (M →ₗ[R] M)
+  have h (n : ℕ) : ungradedBimoduleLeftFamily Mm.act n (fun _ => β) 0 =
+      e (Mm.toRightModule.act n fun _ => β) :=
+    MultilinearMap.ext fun b' => by
+      simp only [e, ungradedBimoduleLeftFamily_apply, toRightModule_act,
+        MultilinearMap.constLinearEquivOfIsEmpty_apply, MultilinearMap.constOfIsEmpty_apply,
+        Function.const_apply, Subsingleton.elim b' Fin.elim0]
+  rw [twistedLeftAct_def, finsum_congr h, ← AddEquivClass.map_finsum e,
+    UngradedAInfinityRightModule.twistedDifferential_def]
+  simp only [e, MultilinearMap.constLinearEquivOfIsEmpty_apply,
+    MultilinearMap.constOfIsEmpty_apply, Function.const_apply]
 
 end Twisted
 
