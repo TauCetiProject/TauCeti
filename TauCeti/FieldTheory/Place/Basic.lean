@@ -141,7 +141,8 @@ theorem exists_mk_eq (v : Place K) : ∃ (w : AbsoluteValue K ℝ) (hw : w.IsNon
 /-- **Induction on places**: to prove a statement for every place it suffices to prove it for the
 place of every nontrivial absolute value. -/
 @[elab_as_elim]
-theorem ind {motive : Place K → Prop} (h : ∀ v hv, motive (mk v hv)) (w : Place K) : motive w :=
+theorem induction {motive : Place K → Prop} (h : ∀ v hv, motive (mk v hv)) (w : Place K) :
+    motive w :=
   Quotient.ind (fun v ↦ h v.val v.property) w
 
 /-- A positive real power `x ↦ v x ^ t` of a nontrivial absolute value, when it is an absolute
@@ -335,7 +336,7 @@ theorem isArchimedean_under_iff {w : Place L} : (w.under K).IsArchimedean ↔ w.
 theorem under_under (M : Type*) [Field M] [Algebra K M] [Algebra M L] [IsScalarTower K M L]
     [Algebra.IsAlgebraic K M] [Algebra.IsAlgebraic M L] (w : Place L) :
     (w.under M).under K = w.under K := by
-  induction w using ind with
+  induction w using induction with
   | h w hw => simp only [under_mk, AbsoluteValue.under_under K M w]
 
 end Under

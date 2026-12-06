@@ -164,11 +164,6 @@ theorem isNonarchimedean_iff_bddAbove_range_natCast :
   obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt B hn
   exact hk.not_ge <| by simpa using hB (Set.mem_range_self (n ^ k))
 
-/-- Equivalent absolute values on a field are both nonarchimedean or both archimedean. -/
-theorem IsEquiv.isNonarchimedean_iff {w : AbsoluteValue F ℝ} (h : v.IsEquiv w) :
-    IsNonarchimedean v ↔ IsNonarchimedean w := by
-  simp only [isNonarchimedean_iff_forall_natCast_le_one, h.le_one_iff]
-
 /-- Every absolute value on a field of positive characteristic is nonarchimedean. -/
 theorem isNonarchimedean_of_charP (p : ℕ) [CharP F p] [NeZero p] (v : AbsoluteValue F ℝ) :
     IsNonarchimedean v := by
@@ -192,6 +187,11 @@ theorem isNonarchimedean_iff_of_liesOver {K F : Type*} [CommSemiring K] [Field F
     [FaithfulSMul K F] (v : AbsoluteValue F ℝ) (u : AbsoluteValue K ℝ) [v.LiesOver u] :
     IsNonarchimedean v ↔ IsNonarchimedean u :=
   ⟨isNonarchimedean_under_of_liesOver u, isNonarchimedean_of_liesOver⟩
+
+/-- Equivalent absolute values are both nonarchimedean or both archimedean. -/
+theorem IsEquiv.isNonarchimedean_iff {R S : Type*} [Semiring R] [Semiring S] [LinearOrder S]
+    {v w : AbsoluteValue R S} (h : v.IsEquiv w) : IsNonarchimedean v ↔ IsNonarchimedean w := by
+  simp only [IsNonarchimedean, le_max_iff, h.le_iff_le]
 
 end AbsoluteValue
 
