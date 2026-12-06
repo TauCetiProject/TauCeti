@@ -19,8 +19,7 @@ This gives the realization-direction counterpart of the finite-ordinal interpret
 
 The comparisons hold as an equality of the full two-variable functors, on objects, on arbitrary
 pairs of morphisms with explicit boundary transports, and in both one-variable whiskering,
-postcomposition, and precomposition specializations, including the one-vertex ordinals `[0]`
-realizing to the generating left and right adjoints `f` and `g`.
+postcomposition, and precomposition specializations.
 
 ## References
 
@@ -29,8 +28,8 @@ realizing to the generating left and right adjoints `f` and `g`.
 * E. Riehl and D. Verity, *Homotopy coherent adjunctions and the formal theory
   of monads*, Advances in Mathematics **286** (2016), §3.3.
 
-Reuse Fernando Chu's `IsoCat` cancellation API in Mathlib together with Tau Ceti's
-mixed-to-positive ordinal interpretation and strict inverse hom-category isomorphisms.
+The hom-category comparisons use Fernando Chu's `IsoCat` API in Mathlib and Tau Ceti's
+mixed-to-positive ordinal interpretation.
 -/
 
 public noncomputable section
@@ -52,7 +51,8 @@ theorem endpointGluing_comp_plusSimplex :
   simp only [IsoCat.symm_functor, plusSimplexIso_inverse_eq_plusOrdinal]
   rw [Functor.assoc, Functor.assoc, plusSimplex_comp_plusOrdinal, Functor.comp_id,
     Functor.assoc, Functor.assoc, uncurry_precomposing_comp_plusOrdinal_mixed]
-  -- The two swaps cancel, leaving the product of the two strict inverse laws.
+  -- Unfolding Functor.prod and Prod.swap cancels the swaps and identifies the product of
+  -- identity functors with the identity, leaving the two strict inverse laws below.
   exact (congrArg₂ (fun H J ↦ H.prod J ⋙ EndpointGluing.functor ⋙
       _root_.AugmentedSimplexCategory.inclusion)
     topSimplex_comp_topOrdinal botSimplex_comp_botOrdinal).symm
@@ -68,7 +68,6 @@ theorem plusSimplex_obj_endpointGluing (X : TopPreserving) (Y : BotPreserving) :
 
 /-- Realizing an endpoint gluing of maps is horizontal pasting of the realized mixed
 cells in reversed factor order, with explicit boundary transports. -/
-@[simp]
 theorem plusSimplex_map_endpointGluing {X X' : TopPreserving} {Y Y' : BotPreserving}
     (α : X ⟶ X') (β : Y ⟶ Y') :
     plusSimplex.map (X := .of ⦋X.obj.len + Y.obj.len⦌) (Y := .of ⦋X'.obj.len + Y'.obj.len⦌)
