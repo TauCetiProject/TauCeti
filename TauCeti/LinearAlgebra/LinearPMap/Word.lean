@@ -198,7 +198,6 @@ theorem mem_wordDomain_append {S : I → E →ₗ.[R] E} {u v : List I} {x : E} 
   | some y => simp [mem_wordDomain]
 
 /-- The partial linear map with the actual word domain and the uniquely determined word value. -/
-@[expose]
 def wordPMap (S : I → E →ₗ.[R] E) (w : List I) : E →ₗ.[R] E where
   domain := wordDomain S w
   toFun :=
@@ -222,12 +221,40 @@ def wordPMap (S : I → E →ₗ.[R] E) (w : List I) : E →ₗ.[R] E where
 /-- The bundled word map has precisely the domain of successful word evaluations. -/
 @[simp]
 theorem domain_wordPMap (S : I → E →ₗ.[R] E) (w : List I) :
-    (wordPMap S w).domain = wordDomain S w := rfl
+    (wordPMap S w).domain = wordDomain S w := (rfl)
 
 /-- Successful evaluation at a domain vector returns the bundled word-map action. -/
 theorem applyWord_eq_some_wordPMap (S : I → E →ₗ.[R] E) (w : List I)
     (x : (wordPMap S w).domain) : applyWord S w x = some (wordPMap S w x) :=
   Classical.choose_spec (mem_wordDomain.mp x.property)
+
+/-- A successful word evaluation is exactly its bundled action at a vector in the word domain. -/
+theorem applyWord_eq_some_iff {S : I → E →ₗ.[R] E} {w : List I} {x y : E} :
+    applyWord S w x = some y ↔ ∃ hx : x ∈ wordDomain S w,
+      wordPMap S w ⟨x, (domain_wordPMap S w).symm ▸ hx⟩ = y := by
+  constructor
+  · intro h
+    have hx := mem_wordDomain.mpr ⟨y, h⟩
+    refine ⟨hx, ?_⟩
+    exact Option.some.inj
+      ((applyWord_eq_some_wordPMap S w ⟨x, (domain_wordPMap S w).symm ▸ hx⟩).symm.trans h)
+  · rintro ⟨hx, hxy⟩
+    exact (applyWord_eq_some_wordPMap S w ⟨x, (domain_wordPMap S w).symm ▸ hx⟩).trans
+      (congrArg some hxy)
+
+/-- A word evaluation fails exactly outside its actual word domain. -/
+@[simp]
+theorem applyWord_eq_none_iff {S : I → E →ₗ.[R] E} {w : List I} {x : E} :
+    applyWord S w x = none ↔ x ∉ wordDomain S w := by
+  constructor
+  · intro h hx
+    obtain ⟨y, hy⟩ := mem_wordDomain.mp hx
+    rw [h] at hy
+    exact Option.noConfusion hy
+  · intro hx
+    cases h : applyWord S w x with
+    | none => rfl
+    | some y => exact (hx (mem_wordDomain.mpr ⟨y, h⟩)).elim
 
 /-- The empty bundled word is the identity on the entire module. -/
 @[simp]
@@ -303,7 +330,9 @@ theorem isInvariant_wordPMap {S : I → E →ₗ.[R] E} {D : Submodule R E}
   rw [isInvariant_iff]
   intro x hx
   obtain ⟨y, hy, hyD⟩ := exists_applyWord_mem hD hinv hx w
-  rw [Option.some.inj ((applyWord_eq_some_wordPMap S w x).symm.trans hy)]
+  obtain ⟨hx, hxy⟩ := applyWord_eq_some_iff.mp hy
+  have hvalue : wordPMap S w x = y := hxy
+  rw [hvalue]
   exact hyD
 
 /-- The native restriction of a word to a common invariant submodule is everywhere defined. -/
