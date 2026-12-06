@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.VonNeumannAlgebra.Affiliated
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Conj
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Conj
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SpectralIntegral
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
 
 /-!
 # Spectral affiliation of self-adjoint partial operators
@@ -38,7 +37,7 @@ variable {X H : Type*} [MeasurableSpace X]
 
 /-- A measurable spectral integral is affiliated with any von Neumann algebra containing
 all projections of its PVM, on its complete second-moment domain. -/
-theorem spectralIntegral_isAffiliated (P : ProjValMeasure X H) (M : VonNeumannAlgebra H)
+theorem isAffiliated_spectralIntegral (P : ProjValMeasure X H) (M : VonNeumannAlgebra H)
     (hP : ∀ B hB, P.proj B hB ∈ M) {f : X → ℂ} (hf : Measurable f) :
     LinearPMap.IsAffiliated (P.spectralIntegral f hf) M := by
   refine (LinearPMap.isAffiliated_iff_forall_unitary_conj _ M).2
@@ -64,31 +63,20 @@ all of its canonical spectral projections belong to that algebra. -/
 theorem isAffiliated_iff_spectralPVM_proj_mem (hA : IsSelfAdjoint A)
     (M : VonNeumannAlgebra H) :
     IsAffiliated A M ↔ ∀ B hB, (A.spectralPVM hA).proj B hB ∈ M := by
+  rw [isAffiliated_iff_forall_mem_commutant]
   constructor
-  · intro h B hB
-    apply VonNeumannAlgebra.mem_iff_forall_commutant_unitary_conj.mpr
-    intro u hu huunitary
-    let U : H ≃ₗᵢ[ℂ] H := Unitary.linearIsometryEquiv ⟨u, huunitary⟩
-    have he : ((U : H ≃L[ℂ] H) : H ≃ₗ[ℂ] H) = U.toLinearEquiv := by
-      apply LinearEquiv.ext
-      intro x
-      exact congrFun ((ContinuousLinearEquiv.coe_toLinearEquiv U.toContinuousLinearEquiv).trans
-        ((LinearIsometryEquiv.coe_toContinuousLinearEquiv U).trans
-          (LinearIsometryEquiv.coe_toLinearEquiv U).symm)) x
-    have hAU : A.conj ((U : H ≃L[ℂ] H) : H ≃ₗ[ℂ] H) = A := by
-      rw [he]
-      exact h.conj_eq ⟨u, huunitary⟩ hu
-    have hpair : (⟨A.conj ((U : H ≃L[ℂ] H) : H ≃ₗ[ℂ] H), hA.conj U⟩ :
-        {T : H →ₗ.[ℂ] H // IsSelfAdjoint T}) = ⟨A, hA⟩ := Subtype.ext hAU
-    have hpvm := congrArg
-      (fun T : {T : H →ₗ.[ℂ] H // IsSelfAdjoint T} => T.val.spectralPVM T.property) hpair
-    have htransport := spectralPVM_proj_conj hA U B hB
-    rw [hpvm] at htransport
-    simpa only [U, Unitary.conjStarAlgEquiv_unitaryLinearIsometryEquiv,
-      Unitary.conjStarAlgAut_apply] using htransport.symm
+  · rintro ⟨_, h⟩ B hB
+    have hcomm : (A.spectralPVM hA).proj B hB ∈ M.commutant.commutant := by
+      apply VonNeumannAlgebra.mem_commutant_iff.mpr
+      intro b hb
+      exact ((hA.intertwines_iff_forall_commute_spectralPVM_proj b).mp (h b hb) B hB).eq.symm
+    simpa only [VonNeumannAlgebra.commutant_commutant] using hcomm
   · intro hP
-    have h := (A.spectralPVM hA).spectralIntegral_isAffiliated M hP
-      Complex.continuous_ofReal.measurable
-    simpa only [hA.spectralIntegral_ofReal_spectralPVM] using h
+    refine ⟨hA.dense_domain, fun b hb => ?_⟩
+    apply (hA.intertwines_iff_forall_commute_spectralPVM_proj b).mpr
+    intro B hB
+    have hcomm : (A.spectralPVM hA).proj B hB ∈ M.commutant.commutant := by
+      simpa only [VonNeumannAlgebra.commutant_commutant] using hP B hB
+    exact (commute_iff_eq _ _).mpr ((VonNeumannAlgebra.mem_commutant_iff.mp hcomm b hb).symm)
 
 end LinearPMap
