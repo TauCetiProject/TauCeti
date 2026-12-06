@@ -115,6 +115,7 @@ theorem ordinaryProjection_comp_ordinaryProjection (T : C ⟶ C) :
 
 /-- Naturality of the ordinary projector: a chain map intertwining chain endomorphisms of two
 complexes of finite modules intertwines their ordinary projectors. -/
+@[reassoc]
 theorem ordinaryProjection_comp_eq_comp_ordinaryProjection [∀ i, Finite (D.X i)] {T : C ⟶ C}
     {T' : D ⟶ D} {f : C ⟶ D} (h : T ≫ f = f ≫ T') :
     ordinaryProjection T ≫ f = f ≫ ordinaryProjection T' := by
@@ -124,12 +125,14 @@ theorem ordinaryProjection_comp_eq_comp_ordinaryProjection [∀ i, Finite (D.X i
     (congrArg ModuleCat.Hom.hom (congrArg (fun φ ↦ φ.f i) h)).symm).symm
 
 /-- The ordinary projector of a chain endomorphism commutes with it. -/
+@[reassoc]
 theorem ordinaryProjection_comm (T : C ⟶ C) :
     ordinaryProjection T ≫ T = T ≫ ordinaryProjection T :=
   ordinaryProjection_comp_eq_comp_ordinaryProjection rfl
 
 /-- The map induced on homology by the ordinary projector of `T` is the ordinary projector of
 the map induced by `T`. -/
+@[simp]
 theorem homologyMap_ordinaryProjection (T : C ⟶ C) (i : ι) :
     (homologyMap (ordinaryProjection T) i).hom =
       Module.End.ordinaryProjection (homologyMap T i).hom := by
@@ -173,8 +176,7 @@ endomorphism `H_i(T)`, through the map induced by the inclusion. -/
 noncomputable def homologyOrdinaryEquiv {T : C ⟶ C} (h : Retract D C)
     (he : h.r ≫ h.i = ordinaryProjection T) (i : ι) :
     D.homology i ≃ₗ[R] LinearMap.range (Module.End.ordinaryProjection (homologyMap T i).hom) :=
-  (LinearEquiv.ofInjective _ ((ModuleCat.mono_iff_injective _).1
-      (inferInstanceAs (Mono (h.map (homologyFunctor _ c i)).i)))).trans
+  (LinearEquiv.ofInjective _ (h.homologyMap_i_injective i)).trans
     (LinearEquiv.ofEq _ _ (range_homologyMap_eq_range_ordinaryProjection h he i))
 
 /-- The identification `homologyOrdinaryEquiv` is the map induced on homology by the inclusion of
@@ -191,8 +193,7 @@ of `C` cut out by `𝟙 - e_T`, is the non-ordinary part of the homology of `C` 
 noncomputable def homologyNonOrdinaryEquiv {T : C ⟶ C} (h : Retract D C)
     (he : h.r ≫ h.i = 𝟙 C - ordinaryProjection T) (i : ι) :
     D.homology i ≃ₗ[R] LinearMap.ker (Module.End.ordinaryProjection (homologyMap T i).hom) :=
-  (LinearEquiv.ofInjective _ ((ModuleCat.mono_iff_injective _).1
-      (inferInstanceAs (Mono (h.map (homologyFunctor _ c i)).i)))).trans
+  (LinearEquiv.ofInjective _ (h.homologyMap_i_injective i)).trans
     (LinearEquiv.ofEq _ _ (range_homologyMap_eq_ker_ordinaryProjection h he i))
 
 /-- The identification `homologyNonOrdinaryEquiv` is the map induced on homology by the inclusion
