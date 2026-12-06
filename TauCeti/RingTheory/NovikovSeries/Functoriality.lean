@@ -209,8 +209,9 @@ variable [NonUnitalNonAssocSemiring R] [NonUnitalNonAssocSemiring S] {F : Type*}
 
 /-- The pushforward along a multiplicative coefficient map is multiplicative. -/
 theorem map_mul (a b : NovikovSeries R H N) :
-    map (ρ : R →+ S) φ hφ (a * b) = map (ρ : R →+ S) φ hφ a * map (ρ : R →+ S) φ hφ b :=
-  map_convolution φ hφ (fun x y => by simp) a b
+    map (ρ : R →+ S) φ hφ (a * b) = map (ρ : R →+ S) φ hφ a * map (ρ : R →+ S) φ hφ b := by
+  simp only [mul_eq_convolution]
+  exact map_convolution φ hφ (fun x y => by simp) a b
 
 end Mul
 
