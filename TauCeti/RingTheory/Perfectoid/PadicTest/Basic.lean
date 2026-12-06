@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
 public import TauCeti.RingTheory.TestRing
 
+import Mathlib.Algebra.Regular.Pi
 import TauCeti.RingTheory.AdicCompletion.Principal
 
 /-!
@@ -312,6 +313,16 @@ from `p`. -/
 abbrev GenericRing : Type u := Localization.Away (p : c.ProdRing)
 
 omit [Fact ¬IsUnit (p : R)] in
+/-- `p` is a non-zero-divisor on the ring of a `p`-adic test: each cell is a
+domain in which `p ≠ 0`. -/
+theorem natCast_mem_nonZeroDivisors_prodRing :
+    (p : c.ProdRing) ∈ nonZeroDivisors c.ProdRing := by
+  rw [← isRegular_iff_mem_nonZeroDivisors, Pi.isRegular_iff]
+  intro i
+  have : IsDomain (c.Cell i) := IsCell.toIsDomain (p := p)
+  exact IsRegular.of_ne_zero (IsCell.p_ne_zero (p := p) (V := c.Cell i))
+
+omit [Fact ¬IsUnit (p : R)] in
 /-- A map of tests sends `p` to `p`, so the generic ring of the target is also the
 localization of its ring away from the image of `p`. -/
 private theorem isLocalizationAway_map {d : PadicTest p R}
@@ -381,6 +392,27 @@ omit [Fact ¬IsUnit (p : R)] in
 theorem genericFunctor_map {d : PadicTest p R} (f : c ⟶ d) :
     genericFunctor.map f = CommAlgCat.ofHom (genericRingMap (c := c) f) :=
   (rfl)
+
+omit [Fact ¬IsUnit (p : R)] in
+/-- The natural transformation `algFunctor ⟶ genericFunctor` sending each `p`-adic test `c` to the
+localization map `c.ProdRing →ₐ[R] c.GenericRing`. -/
+noncomputable def algToGeneric :
+    algFunctor (p := p) (R := R) ⟶ genericFunctor (p := p) (R := R) where
+  app c := CommAlgCat.ofHom (IsScalarTower.toAlgHom R c.ProdRing c.GenericRing)
+  naturality _ _ f := CommAlgCat.hom_ext <| AlgHom.ext fun x ↦
+    (genericRingMap_algebraMap (c := _) f x).symm
+
+omit [Fact ¬IsUnit (p : R)] in
+@[simp]
+theorem algToGeneric_app :
+    (algToGeneric (p := p) (R := R)).app c =
+      CommAlgCat.ofHom (IsScalarTower.toAlgHom R c.ProdRing c.GenericRing) := by
+  rfl
+
+omit [Fact ¬IsUnit (p : R)] in
+theorem algToGeneric_app_apply (x : c.ProdRing) :
+    (algToGeneric (p := p) (R := R)).app c x = algebraMap c.ProdRing c.GenericRing x := by
+  rfl
 
 end PadicTest
 
