@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.Lp
-import TauCeti.Analysis.Normed.Module.Dual.ClusterPt
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
 import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.L1Operator
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
@@ -41,7 +39,9 @@ bounded by `∫ |φ| ‖δ_t f‖`, where `δ_t f` is the difference quotient wi
 functions `‖δ_t f‖` lie in the ball of radius `C` of `Lᵖ`, so, viewed as functionals on `L^q` for
 the conjugate exponent `q < ∞`, they have a weak-* limit point along an ultrafilter by the
 Banach–Alaoglu theorem. The integral representation of `(L^q)⋆` turns this limit point into a
-function `h ∈ Lᵖ` with `‖h‖_p ≤ C`, and then `‖T φ‖ ≤ ∫ |h| |φ|` for every test function `φ`.
+function `h ∈ Lᵖ` with `‖h‖_p ≤ C`
+(`MeasureTheory.Lp.exists_tendsto_integral_mul_of_eventually_eLpNorm_le`), and then
+`‖T φ‖ ≤ ∫ |h| |φ|` for every test function `φ`.
 
 The second step needs no exponent. If the distributional derivative of `f` is dominated by a
 nonnegative locally integrable `h` in this sense, then `T` extends from the test functions, which
@@ -51,9 +51,6 @@ operator by a density `k` with `‖k‖ ≤ 1`, and `g = h • k` is a weak deri
 
 ## Main declarations
 
-* `TauCeti.integral_smul_inv_smul_sub_tendsto_neg_integral_lineDeriv_smul`: paired with a
-  compactly supported `C¹` function, the difference quotients of a locally integrable function
-  converge to its distributional derivative.
 * `TauCeti.HasRNP.exists_hasWeakLineDerivOn_of_norm_integral_le`: a distributional derivative
   dominated by a locally integrable majorant is a weak derivative bounded by the majorant.
 * `TauCeti.HasRNP.exists_hasWeakLineDerivOn_of_frequently_eLpNorm_inv_smul_sub_le`: bounded `Lᵖ`
@@ -79,81 +76,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-
-omit [FiniteDimensional ℝ E] in
-/-- Translation invariance moves the step of a difference quotient onto the test function:
-`∫ φ • t⁻¹ • (f (· + t • v) - f) = ∫ t⁻¹ (φ (· - t • v) - φ) • f`. -/
-private theorem integral_smul_inv_smul_sub_eq [μ.IsAddRightInvariant] {φ : E → ℝ}
-    (hφ : Continuous φ) (hφc : HasCompactSupport φ) {f : E → X} (hf : LocallyIntegrable f μ)
-    (v : E) (t : ℝ) :
-    ∫ x, φ x • (t⁻¹ • (f (x + t • v) - f x)) ∂μ =
-      ∫ y, (t⁻¹ * (φ (y - t • v) - φ y)) • f y ∂μ := by
-  have h₀ : Integrable (fun y => φ y • f y) μ :=
-    hf.integrable_smul_left_of_hasCompactSupport hφ hφc
-  have h₁ : Integrable (fun y => φ (y - t • v) • f y) μ :=
-    hf.integrable_smul_left_of_hasCompactSupport (hφ.comp (continuous_sub_right _))
-      (hφc.comp_homeomorph (Homeomorph.subRight (t • v)))
-  have h₂ : Integrable (fun x => φ x • f (x + t • v)) μ := by
-    simpa using h₁.comp_add_right (t • v)
-  have h₃ : ∫ x, φ x • f (x + t • v) ∂μ = ∫ y, φ (y - t • v) • f y ∂μ := by
-    rw [← integral_add_right_eq_self (fun y => φ (y - t • v) • f y) (t • v)]
-    simp
-  calc ∫ x, φ x • (t⁻¹ • (f (x + t • v) - f x)) ∂μ
-      = t⁻¹ • (∫ x, φ x • f (x + t • v) ∂μ - ∫ x, φ x • f x ∂μ) := by
-        rw [← integral_sub h₂ h₀, ← integral_smul]
-        simp_rw [smul_comm (φ _) t⁻¹, smul_sub]
-    _ = ∫ y, (t⁻¹ * (φ (y - t • v) - φ y)) • f y ∂μ := by
-        rw [h₃, ← integral_sub h₁ h₀, ← integral_smul]
-        simp_rw [mul_smul, sub_smul]
-
-/-- **Difference quotients converge to the distributional derivative.** If `f` is locally
-integrable and `φ` is a compactly supported `C¹` function, then as `t → 0` with `t ≠ 0`,
-
-`∫ φ • t⁻¹ • (f (· + t • v) - f) → -∫ ∂_v φ • f`.
-
-No differentiability of `f` is assumed. -/
-theorem integral_smul_inv_smul_sub_tendsto_neg_integral_lineDeriv_smul [μ.IsAddRightInvariant]
-    {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) {f : E → X}
-    (hf : LocallyIntegrable f μ) (v : E) :
-    Tendsto (fun t : ℝ => ∫ x, φ x • (t⁻¹ • (f (x + t • v) - f x)) ∂μ) (𝓝[≠] 0)
-      (𝓝 (-∫ x, lineDeriv ℝ φ x v • f x ∂μ)) := by
-  obtain ⟨L, hL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hφc hφ one_ne_zero
-  set K := cthickening ‖v‖ (tsupport φ)
-  have hK : IsCompact K := hφc.isCompact.cthickening
-  simp_rw [integral_smul_inv_smul_sub_eq hφ.continuous hφc hf, ← integral_neg, ← neg_smul]
-  refine tendsto_integral_filter_of_dominated_convergence (K.indicator fun y => L * ‖v‖ * ‖f y‖)
-    (Eventually.of_forall fun t => ?_) ?_ ?_ (Eventually.of_forall fun y => ?_)
-  · exact ((continuous_const.mul ((hφ.continuous.comp (continuous_sub_right _)).sub
-      hφ.continuous)).aestronglyMeasurable).smul hf.aestronglyMeasurable
-  · -- For `0 < |t| ≤ 1` the integrand is bounded by `L ‖v‖ ‖f‖` and vanishes off `K`.
-    filter_upwards [nhdsWithin_le_nhds (Icc_mem_nhds (neg_one_lt_zero : (-1 : ℝ) < 0) one_pos),
-      self_mem_nhdsWithin] with t ht ht0
-    refine Eventually.of_forall fun y => ?_
-    by_cases hy : y ∈ K
-    · rw [indicator_of_mem hy, norm_smul, Real.norm_eq_abs, abs_mul, abs_inv]
-      have hlip := hL.dist_le_mul (y - t • v) y
-      rw [Real.dist_eq, dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul,
-        Real.norm_eq_abs] at hlip
-      have ht0' : |t| ≠ 0 := abs_ne_zero.2 ht0
-      calc |t|⁻¹ * |φ (y - t • v) - φ y| * ‖f y‖
-          ≤ |t|⁻¹ * (L * (|t| * ‖v‖)) * ‖f y‖ := by gcongr
-        _ = L * ‖v‖ * ‖f y‖ := by field_simp
-    · have hy₀ : y ∉ tsupport φ := fun h => hy (self_subset_cthickening _ h)
-      have hy₁ : y - t • v ∉ tsupport φ := fun h => hy <|
-        mem_cthickening_of_dist_le y _ _ _ h (by
-          rw [dist_eq_norm, sub_sub_cancel, norm_smul, Real.norm_eq_abs]
-          exact mul_le_of_le_one_left (norm_nonneg v) (abs_le.2 ht))
-      simp [image_eq_zero_of_notMem_tsupport hy₀, image_eq_zero_of_notMem_tsupport hy₁,
-        indicator_of_notMem hy]
-  · exact IntegrableOn.integrable_indicator ((hf.integrableOn_isCompact hK).norm.const_mul _)
-      hK.isClosed.measurableSet
-  · -- The scalar difference quotients of `φ` converge to `-∂_v φ`.
-    have hd : HasDerivAt (fun s : ℝ => φ (y + s • -v)) (lineDeriv ℝ φ y (-v)) 0 :=
-      ((hφ.differentiable one_ne_zero y).lineDifferentiableAt).hasLineDerivAt
-    have := (hd.tendsto_slope_zero).smul_const (f y)
-    simp only [zero_add, zero_smul, sub_zero, smul_neg, ← sub_eq_add_neg, smul_eq_mul,
-      lineDeriv_neg] at this
-    exact this
 
 /-- A distributional derivative dominated by `∫ w |φ|` extends from the test functions to a
 contraction on `L¹(w μ)`. -/
@@ -255,43 +177,6 @@ theorem HasRNP.exists_hasWeakLineDerivOn_of_norm_integral_le (hX : HasRNP X) {f 
   filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 1) φ, hkk'] with x h₁ h₂
   rw [h₁, h₂]
 
-/-- Bounded families in `Lᵖ`, `1 < p ≤ ∞`, have weak-* limits along ultrafilters: if
-`‖u i‖_p ≤ C` eventually along an ultrafilter `U`, there is `H ∈ Lᵖ` with `‖H‖_p ≤ C` and
-`∫ u i ψ → ∫ H ψ` along `U` for every `ψ` in the conjugate space `L^q`, `q < ∞`. This is the
-Banach–Alaoglu theorem for `(L^q)⋆ = Lᵖ`. -/
-private theorem exists_tendsto_integral_mul_of_eventually_eLpNorm_le {α ι : Type*}
-    [MeasurableSpace α] {ν : Measure α} [SigmaFinite ν] {p q : ℝ≥0∞} [Fact (1 ≤ p)]
-    [Fact (1 ≤ q)] [p.HolderConjugate q] (hq : q ≠ ∞) (U : Ultrafilter ι) {u : ι → α → ℝ}
-    (C : ℝ≥0) (hu : ∀ᶠ i in (U : Filter ι), eLpNorm (u i) p ν ≤ C) :
-    ∃ H : Lp ℝ p ν, eLpNorm H p ν ≤ C ∧ ∀ ψ : Lp ℝ q ν,
-      Tendsto (fun i => ∫ x, u i x * ψ x ∂ν) U (𝓝 (∫ x, H x * ψ x ∂ν)) := by
-  -- The functionals `ψ ↦ ∫ u i ψ` lie in the ball of radius `C` of `(L^q)⋆`.
-  let Λ : ι → StrongDual ℝ (Lp ℝ q ν) := fun i =>
-    if hi : eLpNorm (u i) p ν ≤ C then
-      Lp.dualEquiv ℝ ν p q hq (MemLp.toLp (u i) (memLp_iff.2 (hi.trans_lt ENNReal.coe_lt_top)))
-    else 0
-  have hΛnorm (i : ι) : ‖Λ i‖ ≤ C := by
-    by_cases hi : eLpNorm (u i) p ν ≤ C
-    · simp only [Λ, hi, ↓reduceDIte, LinearIsometryEquiv.norm_map]
-      rw [Lp.norm_toLp]
-      exact ENNReal.toReal_le_of_le_ofReal C.coe_nonneg (by rwa [ENNReal.ofReal_coe_nnreal])
-    · simp [Λ, hi]
-  have hΛ : ∀ᶠ i in (U : Filter ι), ∀ ψ : Lp ℝ q ν, Λ i ψ = ∫ x, u i x * ψ x ∂ν := by
-    filter_upwards [hu] with i hi ψ
-    simp only [Λ, hi, ↓reduceDIte, Lp.dualEquiv_apply]
-    exact integral_congr_ae ((memLp_iff.2 (hi.trans_lt ENNReal.coe_lt_top)).coeFn_toLp.mono
-      fun x hx => by simp only [hx])
-  -- A weak-* limit, by Banach–Alaoglu, is integration against some `H ∈ Lᵖ`.
-  obtain ⟨Λ₀, hΛ₀, hUΛ₀⟩ := U.exists_tendsto_toWeakDual Λ (Eventually.of_forall hΛnorm)
-  set H : Lp ℝ p ν := (Lp.dualEquiv ℝ ν p q hq).symm Λ₀
-  refine ⟨H, ?_, fun ψ => ?_⟩
-  · have h₁ : ‖H‖ ≤ C := by simpa [H] using hΛ₀
-    rw [← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top H), ← Lp.norm_def, ← ENNReal.ofReal_coe_nnreal]
-    exact ENNReal.ofReal_le_ofReal h₁
-  · rw [Lp.integral_dualEquiv_symm_mul hq]
-    exact (((WeakDual.continuous_eval continuous_id ψ).tendsto _).comp hUΛ₀).congr'
-      (hΛ.mono fun i hi => hi ψ)
-
 /-- **Bounded difference quotients give weak derivatives.** Let `X` have the Radon–Nikodým property,
 let `1 < p ≤ ∞` and let `f : E → X` be locally integrable. If, for arbitrarily small `t ≠ 0`, the
 difference quotients of `f` in the direction `v` satisfy
@@ -321,7 +206,7 @@ theorem HasRNP.exists_hasWeakLineDerivOn_of_frequently_eLpNorm_inv_smul_sub_le
   have : (𝓝[≠] (0 : ℝ) ⊓ 𝓟 {t | eLpNorm (δ t) p μ ≤ C}).NeBot := frequently_iff_neBot.1 hC
   set U := Ultrafilter.of (𝓝[≠] (0 : ℝ) ⊓ 𝓟 {t | eLpNorm (δ t) p μ ≤ C})
   have hU : ↑U ≤ 𝓝[≠] (0 : ℝ) ⊓ 𝓟 {t | eLpNorm (δ t) p μ ≤ C} := Ultrafilter.of_le _
-  obtain ⟨H, hH, hHlim⟩ := exists_tendsto_integral_mul_of_eventually_eLpNorm_le hq U
+  obtain ⟨H, hH, hHlim⟩ := Lp.exists_tendsto_integral_mul_of_eventually_eLpNorm_le hq U
     (u := fun t x => ‖δ t x‖) C <| by
       filter_upwards [(hU.trans inf_le_right) (mem_principal_self _)] with t ht
       rwa [eLpNorm_norm _ (hδm t)]
