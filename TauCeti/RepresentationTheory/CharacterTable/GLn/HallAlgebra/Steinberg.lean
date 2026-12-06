@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.ParabolicInduction
 
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Basic
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The Möbius inverse of the constant function and the Steinberg alternating sum
@@ -66,7 +66,7 @@ theorem rankPart_moebius_succ (n : ℕ) :
     have hrec : rankPart (n + 1) (moebius : HallAlgebra k) = -rankPart (n + 1) constOne -
         ∑ j : Fin n, rankPart (j.val + 1) moebius * rankPart (n - j.val) constOne := by
       rw [eq_neg_of_add_eq_zero_right hzero]; abel
-    rw [hrec, Finset.sum_fin_eq_add_sum_insert_max]
+    rw [hrec, Nat.sum_fin_eq_add_sum_insert_max]
     have hempty : (-1 : ℂ) ^ ((∅ : Finset (Fin n)).card + 1) •
         ∏ a ∈ Finset.range ((∅ : Finset (Fin n)).card + 1),
           rankPart (Fintype.card {i : Fin (n + 1) //
@@ -77,8 +77,8 @@ theorem rankPart_moebius_succ (n : ℕ) :
     rw [ih j.val j.isLt, Finset.sum_mul, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
     rw [smul_mul_assoc, ← neg_smul,
-      Finset.prod_card_filter_castSucc_lt_insert_max n j t (fun d ↦ rankPart d constOne),
-      Finset.card_insert_map_castLEEmb]
+      j.prod_card_filter_castSucc_lt_insert_max t (fun d ↦ rankPart d constOne),
+      j.card_insert_map_castLEEmb]
     congr 1; ring
 
 /-- **Steinberg alternating sum for `moebius` on `GL (Fin (n + 1)) k`.** The restriction of
