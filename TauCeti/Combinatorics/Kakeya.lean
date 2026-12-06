@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Pi.Basic
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Combinatorics.Nullstellensatz
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
@@ -32,9 +31,9 @@ every variable it is zero, a contradiction.
 
 ## Main results
 
-* `TauCeti.choose_le_card_of_isKakeya`: a Kakeya set in `F^σ` has at least
+* `Finset.choose_le_card_of_isKakeya`: a Kakeya set in `F^σ` has at least
   `(q + n - 1 choose n)` points.
-* `TauCeti.pow_le_factorial_mul_card_of_isKakeya`: a Kakeya set in `F^σ` has at least
+* `Finset.pow_le_factorial_mul_card_of_isKakeya`: a Kakeya set in `F^σ` has at least
   `qⁿ / n!` points, stated as `qⁿ ≤ n! * #K`.
 
 ## References
@@ -46,9 +45,9 @@ every variable it is zero, a contradiction.
 
 public section
 
-namespace TauCeti
+namespace Finset
 
-open MvPolynomial Finset
+open MvPolynomial
 
 variable {σ F : Type*} [Fintype σ] [Field F] [Finite F]
 
@@ -62,8 +61,9 @@ theorem choose_le_card_of_isKakeya (K : Finset (σ → F))
   have := Fintype.ofFinite F
   have hq : 0 < Nat.card F := Nat.card_pos
   by_contra! hK_lt
-  obtain ⟨P, hP0, hdeg, hzero⟩ := exists_ne_zero_totalDegree_le_eval_eq_zero K (Nat.card F - 1)
-    (by rwa [show Nat.card F - 1 + Fintype.card σ = Nat.card F + Fintype.card σ - 1 by omega])
+  have hb : Nat.card F - 1 + Fintype.card σ = Nat.card F + Fintype.card σ - 1 := by omega
+  obtain ⟨P, hP0, hdeg, hzero⟩ := K.exists_ne_zero_totalDegree_le_eval_eq_zero (Nat.card F - 1)
+    (by rwa [hb])
   have hdeg_lt : P.totalDegree < #(univ : Finset F) := by
     rw [card_univ, ← Nat.card_eq_fintype_card]
     omega
@@ -93,4 +93,4 @@ theorem pow_le_factorial_mul_card_of_isKakeya (K : Finset (σ → F))
     _ ≤ (Fintype.card σ).factorial * #K :=
         Nat.mul_le_mul_left _ (choose_le_card_of_isKakeya K hK)
 
-end TauCeti
+end Finset

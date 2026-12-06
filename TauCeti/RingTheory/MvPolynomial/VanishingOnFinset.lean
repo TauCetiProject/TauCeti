@@ -23,9 +23,9 @@ finite fields and in the proof of the joints theorem.
 
 ## Main results
 
-* `TauCeti.exists_ne_zero_mem_eval_eq_zero`: a space of polynomials of finite dimension larger
+* `Submodule.exists_ne_zero_mem_eval_eq_zero`: a space of polynomials of finite dimension larger
   than `#S` contains a nonzero polynomial vanishing on `S`.
-* `TauCeti.exists_ne_zero_totalDegree_le_eval_eq_zero`: if `#S < (b + n choose n)`, a nonzero
+* `Finset.exists_ne_zero_totalDegree_le_eval_eq_zero`: if `#S < (b + n choose n)`, a nonzero
   polynomial of total degree at most `b` vanishes on `S`.
 * `TauCeti.exists_isHomogeneous_ne_zero_eval_eq_zero`: if `n ≥ 1` and
   `#S < (b + n - 1 choose n - 1)`, a nonzero homogeneous polynomial of degree `b` vanishes on `S`.
@@ -40,11 +40,11 @@ finite fields and in the proof of the joints theorem.
 
 public section
 
-namespace TauCeti
-
 open MvPolynomial Finset
 
 variable {σ K : Type*} [Field K]
+
+namespace Submodule
 
 /-- A space `V` of polynomials whose dimension exceeds the size of a finite set
 `S` of points contains a nonzero polynomial vanishing at every point of `S`. -/
@@ -61,16 +61,24 @@ theorem exists_ne_zero_mem_eval_eq_zero (V : Submodule K (MvPolynomial σ K))
   refine ⟨P, hPV, fun h ↦ hP0 (Subtype.ext h), fun x hx ↦ ?_⟩
   simpa [f, aeval_eq_eval] using congrFun (LinearMap.mem_ker.mp hP) ⟨x, hx⟩
 
+end Submodule
+
 variable [Fintype σ]
+
+namespace Finset
 
 /-- Fewer than `(b + n choose n)` points of `Kⁿ`, where `n = card σ`, are common zeros of a
 nonzero polynomial of total degree at most `b`. -/
 theorem exists_ne_zero_totalDegree_le_eval_eq_zero (S : Finset (σ → K)) (b : ℕ)
     (hS : #S < (b + Fintype.card σ).choose (Fintype.card σ)) :
     ∃ P : MvPolynomial σ K, P ≠ 0 ∧ P.totalDegree ≤ b ∧ ∀ x ∈ S, eval x P = 0 := by
-  obtain ⟨P, hPV, hP0, hPS⟩ := exists_ne_zero_mem_eval_eq_zero (restrictTotalDegree σ K b) S
-    (by rwa [finrank_restrictTotalDegree])
+  obtain ⟨P, hPV, hP0, hPS⟩ := (restrictTotalDegree σ K b).exists_ne_zero_mem_eval_eq_zero S
+    (by rwa [TauCeti.finrank_restrictTotalDegree])
   exact ⟨P, hP0, (mem_restrictTotalDegree σ b P).mp hPV, hPS⟩
+
+end Finset
+
+namespace TauCeti
 
 /-- For `n = card σ ≥ 1`, fewer than `(b + n - 1 choose n - 1)` points of `Kⁿ` are common zeros
 of a nonzero polynomial homogeneous of degree `b`. -/
@@ -78,12 +86,14 @@ theorem exists_isHomogeneous_ne_zero_eval_eq_zero (hσ : 1 ≤ Fintype.card σ)
     (S : Finset (σ → K)) (b : ℕ)
     (hS : #S < (b + Fintype.card σ - 1).choose (Fintype.card σ - 1)) :
     ∃ P : MvPolynomial σ K, P ≠ 0 ∧ P.IsHomogeneous b ∧ ∀ x ∈ S, eval x P = 0 := by
-  obtain ⟨P, hPV, hP0, hPS⟩ := exists_ne_zero_mem_eval_eq_zero (homogeneousSubmodule σ K b) S
+  obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le' hσ
+  have hdim : n + 1 + b - 1 = b + n := by omega
+  have hbound : b + (n + 1) - 1 = b + n := by omega
+  obtain ⟨P, hPV, hP0, hPS⟩ := (homogeneousSubmodule σ K b).exists_ne_zero_mem_eval_eq_zero S
     (by
-      obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le' hσ
-      rw [finrank_homogeneousSubmodule_eq_multichoose, Nat.multichoose_eq, hn,
-        show n + 1 + b - 1 = b + n by omega, Nat.choose_symm_add]
-      rwa [hn, show b + (n + 1) - 1 = b + n by omega, Nat.add_sub_cancel] at hS)
+      rw [finrank_homogeneousSubmodule_eq_multichoose, Nat.multichoose_eq, hn, hdim,
+        Nat.choose_symm_add]
+      rwa [hn, hbound, Nat.add_sub_cancel] at hS)
   exact ⟨P, hP0, (mem_homogeneousSubmodule b P).mp hPV, hPS⟩
 
 end TauCeti
