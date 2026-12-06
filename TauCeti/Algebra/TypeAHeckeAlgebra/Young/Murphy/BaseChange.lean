@@ -165,16 +165,23 @@ theorem map_smul_murphyCellModuleBaseChangeEquiv_tmul (p : (n.Partition)ᵒᵈ)
     (a : TypeAHeckeAlgebra R q n) (s : S) (x : (murphyCellularBasis q n).CellModule p) :
     map n h a • murphyCellModuleBaseChangeEquiv h n p (s ⊗ₜ x) =
       murphyCellModuleBaseChangeEquiv h n p (s ⊗ₜ (a • x)) := by
-  have hsmul := (murphyCellularBasis q n).tmul_smul_baseChangeCellModuleEquiv_tmul S p 1 s a x
-  rw [one_mul] at hsmul
   have hrep : (murphyCellularBasis q' n).cellRep p =
       (((murphyCellularBasis q n).baseChange S).map (algebraTensorAlgEquiv n h)).cellRep p := by
     rw [map_baseChange_murphyCellularBasis]
+  have he : algebraTensorAlgEquiv n h (1 ⊗ₜ a) = map n h a := by simp
   apply ((murphyCellularBasis q' n).cellModuleEquiv p).injective
-  rw [CellularBasis.cellModuleEquiv_smul, cellModuleEquiv_murphyCellModuleBaseChangeEquiv,
-    cellModuleEquiv_murphyCellModuleBaseChangeEquiv, ← hsmul,
-    CellularBasis.mapCellModuleEquiv_smul,
-    CellularBasis.cellModuleEquiv_smul, algebraTensorAlgEquiv_tmul, one_smul, hrep]
+  -- In coordinates, `map h a` acts as `1 ⊗ a` on the extended Specht module.
+  calc _ =
+        (((murphyCellularBasis q n).baseChange S).map (algebraTensorAlgEquiv n h)).cellModuleEquiv p
+          (algebraTensorAlgEquiv n h (1 ⊗ₜ a) •
+            ((murphyCellularBasis q n).baseChange S).mapCellModuleEquiv (algebraTensorAlgEquiv n h)
+              p ((murphyCellularBasis q n).baseChangeCellModuleEquiv S p (s ⊗ₜ x))) := by
+        simp only [CellularBasis.cellModuleEquiv_smul,
+          cellModuleEquiv_murphyCellModuleBaseChangeEquiv, hrep, he]
+    _ = _ := by
+        simp only [← CellularBasis.mapCellModuleEquiv_smul,
+          CellularBasis.tmul_smul_baseChangeCellModuleEquiv_tmul, one_mul,
+          cellModuleEquiv_murphyCellModuleBaseChangeEquiv]
 
 /-- **The specialized cell form is the extended integral cell form.**
 `murphyCellModuleBaseChangeEquiv` carries the extension of scalars of the bilinear form of `S^p`
@@ -185,9 +192,20 @@ theorem cellForm_murphyCellModuleBaseChangeEquiv (p : (n.Partition)ᵒᵈ)
     (murphyCellularBasis q' n).cellForm p (murphyCellModuleBaseChangeEquiv h n p x)
         (murphyCellModuleBaseChangeEquiv h n p y) =
       ((murphyCellularBasis q n).cellForm p).baseChange S x y := by
-  rw [CellularBasis.cellForm_apply, cellModuleEquiv_murphyCellModuleBaseChangeEquiv,
-    cellModuleEquiv_murphyCellModuleBaseChangeEquiv, ← map_baseChange_murphyCellularBasis h,
-    ← CellularBasis.cellForm_apply, CellularBasis.cellForm_mapCellModuleEquiv,
-    CellularBasis.cellForm_baseChangeCellModuleEquiv]
+  have hgram : (murphyCellularBasis q' n).gramMatrix p =
+      (((murphyCellularBasis q n).baseChange S).map (algebraTensorAlgEquiv n h)).gramMatrix p := by
+    rw [map_baseChange_murphyCellularBasis]
+  -- Both cell forms have the same Gram matrix, so the left side is the form of the transported
+  -- basis on the transported vectors.
+  calc _ = (((murphyCellularBasis q n).baseChange S).map (algebraTensorAlgEquiv n h)).cellForm p
+          (((murphyCellularBasis q n).baseChange S).mapCellModuleEquiv (algebraTensorAlgEquiv n h) p
+            ((murphyCellularBasis q n).baseChangeCellModuleEquiv S p x))
+          (((murphyCellularBasis q n).baseChange S).mapCellModuleEquiv (algebraTensorAlgEquiv n h) p
+            ((murphyCellularBasis q n).baseChangeCellModuleEquiv S p y)) := by
+        simp only [CellularBasis.cellForm_apply, cellModuleEquiv_murphyCellModuleBaseChangeEquiv,
+          hgram]
+    _ = _ := by
+        rw [CellularBasis.cellForm_mapCellModuleEquiv,
+          CellularBasis.cellForm_baseChangeCellModuleEquiv]
 
 end TauCeti.TypeAHeckeAlgebra
