@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Monoidal.TensorLeftSMul
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ScalarUnitIso
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 
@@ -21,9 +21,9 @@ from mod-`p`/almost coefficients to completed period coefficients:
   is bijective on source and target.
 * `CategoryTheory.Functor.IsExtComparisonBijective.tensorLeft_of_comp_eq_smul_id`: combining base
   change with `ModuleCat.tensorLeftIsoOfCompEqSmul`, if `u : P ⟶ B` admits componentwise maps
-  `v b` composing with `u.app b` to `τ • 𝟙` in both orders, then `Ext` comparison bijectivity
-  transports from `P ⋙ Q` to `B ⋙ Q ⋙ tensorLeft (ModuleCat.of S K)` whenever `algebraMap S K τ`
-  is a unit.
+  `v b` composing with `u.app b` to `τ • 𝟙` in both orders, `algebraMap S K τ` is a unit, and
+  `extBaseChange K` is bijective on source and target for `P ⋙ Q`, then `Ext` comparison
+  bijectivity transports from `P ⋙ Q` to `B ⋙ Q ⋙ tensorLeft (ModuleCat.of S K)`.
 
 ## References
 
