@@ -30,7 +30,6 @@ and `K₀`-invariant vector `v`, `[K₀ η_j K₀]` for `ρ ∘ θ` equals `ρ(�
 
 ## Main results
 
-* `HeckeRing.GLn.inverseTranspose_minusculeDiag`: `θ(η_j) = η_j⁻¹`.
 * `HeckeRing.GLn.minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff`: action of
   `g ↦ η_n · θ(g)` on minuscule double cosets.
 * `HeckeRing.GLn.inverseTransposeCosetEquiv_apply_mk`,
@@ -61,13 +60,6 @@ namespace HeckeRing.GLn
 section MatrixDuality
 
 variable {K : Type*} [Field K] {n : ℕ}
-
-/-- Inverse transpose acts on the minuscule diagonal matrix `η_j` by inversion. -/
-@[simp]
-theorem inverseTranspose_minusculeDiag (π : Kˣ) (n j : ℕ) :
-    GeneralLinearGroup.inverseTranspose (minusculeDiag π n j) = (minusculeDiag π n j)⁻¹ := by
-  rw [minusculeDiag_def, inverseTranspose_diagGL, ← map_inv, Pi.inv_def]
-
 variable {R : Type*} [CommRing R] [Algebra R K]
 
 /-- **Duality of minuscule double cosets.** `g ↦ η_n · θ(g)` carries `K₀ η_j K₀` bijectively onto
