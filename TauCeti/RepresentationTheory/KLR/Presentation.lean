@@ -254,6 +254,37 @@ theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) 
   simpa [AlgHom.map_orderedProdEval_vec3, apply_ite]
     using mkAlgHom_rel (Rel.braid (P := P) h i)
 
+/-- Sequence idempotents commute. -/
+theorem commute_e (i j : Fin n → I) : Commute (e (P := P) i) (e j) := by
+  rw [commute_iff_eq, e_mul_e, e_mul_e]
+  by_cases h : i = j
+  · subst h; rfl
+  · rw [ite_eq_right h, ite_eq_right (Ne.symm h)]
+
+/-- An element of the quiver Hecke algebra is determined by its products with all sequence
+idempotents on the left. -/
+theorem eq_of_forall_e_mul_eq {z w : QuiverHeckeAlgebra P n} (h : ∀ l, e l * z = e l * w) :
+    z = w := by
+  rw [← one_mul z, ← one_mul w, ← sum_e (P := P), Finset.sum_mul, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun l _ ↦ h l
+
+/-- A crossing moves past a sum of sequence idempotents by permuting the summation set, as soon
+as the swap of the two crossed colours carries one set onto the other. -/
+theorem psi_mul_sum_e (r : Fin (n - 1)) {s t : Finset (Fin n → I)}
+    (hst : ∀ j, j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ ∈ s ↔ j ∈ t) :
+    psi (P := P) r * ∑ j ∈ s, e j = (∑ j ∈ t, e j) * psi r := by
+  set σ : Equiv.Perm (Fin n) := Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩
+  have hσ (j : Fin n → I) : j ∘ σ ∘ σ = j := by
+    funext x
+    simp [σ, Equiv.swap_apply_self]
+  rw [Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_nbij' (· ∘ σ) (· ∘ σ) (fun j hj ↦ ?_) (fun j hj ↦ ?_)
+    (fun j _ ↦ hσ j) (fun j _ ↦ hσ j) (fun j _ ↦ psi_mul_e r j)
+  · refine (hst _).mp ?_
+    rw [Function.comp_assoc, hσ]
+    exact_mod_cast hj
+  · exact (hst j).mpr hj
+
 section UniversalProperty
 
 variable {B : Type*} [Ring B] [Algebra k B]
