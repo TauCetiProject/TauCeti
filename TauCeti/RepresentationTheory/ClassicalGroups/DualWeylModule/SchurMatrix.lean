@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Character
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
@@ -67,8 +65,6 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 * `TauCeti.DualWeylModule.schurMatrixHom μ` and `TauCeti.DualWeylModule.schurRep μ e`: the Schur
   matrices of square matrices as a monoid homomorphism, and the representation
   `g ↦ det g ^ e • schurMatrix μ g` of `GL_N(R)`.
-* `TauCeti.DualWeylModule.schurRepresentation R N μ e`: `schurRep μ e` packaged as a
-  `Representation R (GL (Fin N) R) (BoundedSSYT N μ → R)`.
 
 ## Main results
 
@@ -95,11 +91,6 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
   `TauCeti.DualWeylModule.trace_schurMatrix_mul_det_of_mul_eq_mul_diagonal`: the same two formulas
   at a conjugate `P * diagonal x * P⁻¹` of a diagonal matrix, the second for `μ` with at most `N`
   rows.
-* `TauCeti.DualWeylModule.schurRepresentation_apply`,
-  `TauCeti.DualWeylModule.toMatrix'_schurRepresentation`,
-  `TauCeti.DualWeylModule.toMatrix_schurRepresentation` and
-  `TauCeti.DualWeylModule.char_schurRepresentation_diagonal`: action, standard-basis matrix,
-  and diagonal character of `schurRepresentation`.
 * `TauCeti.DualWeylModule.schurMatrix_eq_det_pow_smul_submatrix`,
   `TauCeti.DualWeylModule.submatrix_schurMatrix_eq_iff`,
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_bideterminant_eq_pow_mul`,
@@ -477,54 +468,6 @@ theorem submatrix_schurMatrix_mul_eq_det_pow_smul (z : Matrix (Fin N') (Fin N) R
   ring
 
 end FullColumns
-
-/-! ### Representation on `BoundedSSYT N μ → R` -/
-
-section Representation
-
-variable (R : Type*) [CommRing R] (N : ℕ) (μ : YoungDiagram) [DecidableEq (BoundedSSYT N μ)]
-
-/-- The representation of `GL (Fin N) R` on `BoundedSSYT N μ → R` given by the determinant-twisted
-Schur matrices `schurRep μ e`. -/
-noncomputable def schurRepresentation (e : ℤ) :
-    Representation R (GL (Fin N) R) (BoundedSSYT N μ → R) :=
-  ((LinearMap.toMatrixAlgEquiv' (R := R) (n := BoundedSSYT N μ)).symm.toMonoidHom.comp
-    (Units.coeHom (Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R))).comp (schurRep μ e)
-
-/-- Action of `schurRepresentation R N μ e g` as a matrix linear map. -/
-theorem schurRepresentation_apply (e : ℤ) (g : GL (Fin N) R) :
-    schurRepresentation R N μ e g =
-      Matrix.mulVecLin (schurRep μ e g : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R) := by
-  rfl
-
-/-- The matrix of `schurRepresentation R N μ e g` in the standard basis (`LinearMap.toMatrix'`) is
-`det g ^ e • schurMatrix μ g`. -/
-@[simp]
-theorem toMatrix'_schurRepresentation (e : ℤ) (g : GL (Fin N) R) :
-    LinearMap.toMatrix' (schurRepresentation R N μ e g) =
-      ((Matrix.GeneralLinearGroup.det g ^ e : Rˣ) : R) •
-        schurMatrix μ (g : Matrix (Fin N) (Fin N) R) := by
-  simp [schurRepresentation_apply]
-
-/-- In the standard basis `Pi.basisFun R (BoundedSSYT N μ)`, the matrix of
-`schurRepresentation R N μ e g` is `det g ^ e • schurMatrix μ g`. -/
-theorem toMatrix_schurRepresentation (e : ℤ) (g : GL (Fin N) R) :
-    LinearMap.toMatrix (Pi.basisFun R (BoundedSSYT N μ)) (Pi.basisFun R (BoundedSSYT N μ))
-        (schurRepresentation R N μ e g) =
-      ((Matrix.GeneralLinearGroup.det g ^ e : Rˣ) : R) •
-        schurMatrix μ (g : Matrix (Fin N) (Fin N) R) := by
-  simp
-
-/-- On a diagonal matrix `diagGL t`, the character of `schurRepresentation K N μ e` is
-`(∏ i, t i) ^ e` times the Schur polynomial of `μ` evaluated at `t`. -/
-theorem char_schurRepresentation_diagonal {K : Type*} [Field K] (e : ℤ) (t : Fin N → Kˣ) :
-    Representation.character (schurRepresentation K N μ e) (diagGL t) =
-      (((∏ i, t i) ^ e : Kˣ) : K) * eval (fun i ↦ (t i : K)) (diagramSchurPoly N K μ) := by
-  rw [Representation.character,
-    LinearMap.trace_eq_matrix_trace K (Pi.basisFun K (BoundedSSYT N μ))]
-  simp [trace_schurMatrix_diagonal]
-
-end Representation
 
 end DualWeylModule
 
