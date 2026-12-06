@@ -17,6 +17,10 @@ public import Mathlib.Tactic.IntervalCases
 The coherence constant `C_N(d)`, in closed form in `π/(d+1)`, and its gap
 `geometricGap d = C_N(d) − 1`.
 
+Here `d` is the number of positions, and every system in the family is finite. The same constant
+governs each axis of a cube with `d` positions per side. The limit `d → ∞` means `d` large: a
+limit of finite systems, never an infinite or unbounded system at `d = ∞`.
+
 1. **Positivity** (`geometricGap_pos_of_four_le`): `geometricGap d > 0` for `d ≥ 4`; `d = 4, 5`
    in closed form, `d ≥ 6` by certified Taylor bounds and `Real.pi_gt_d2`, `Real.pi_lt_d2`.
 2. **Szegő limit** (`tendsto_CoherenceConstant`): `C_N(d) → C_N^∞ = √(π²/3 − 2)` along
