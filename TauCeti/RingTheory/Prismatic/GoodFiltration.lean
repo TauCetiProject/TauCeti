@@ -17,9 +17,8 @@ injective exactly when `Mⁱ ∩ Fil_Nⁱ⁺¹ ⊆ Mⁱ⁺¹`, and a family with
 filtration exactly when these maps are injective in every degree. No monotonicity, completeness
 or separatedness assumption is needed.
 
-The intended application is Bhatt–Scholze's proof of Proposition 12.8: once good filtrations are
-formalized, identifying their graded pieces with conjugate pieces supplies this injectivity and
-so shows that they are Nygaard.
+In Bhatt–Scholze's proof of Proposition 12.8, this is the recognition step: identifying the
+graded pieces of a good filtration with conjugate pieces supplies the required injectivity.
 
 ## References
 
