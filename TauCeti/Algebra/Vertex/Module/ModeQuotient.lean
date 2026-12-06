@@ -177,13 +177,13 @@ def lift : ModeQuotient A →ₗ[R] X := by
 /-- The extension on a projected vector is the canonical finite linear sum of its modes. -/
 @[simp]
 theorem lift_projection (x : ℤ →₀ V) :
-    lift A f hf ((LinearMap.range A.modeDerivation).mkQ x) = Finsupp.lsum R f x := by
+    lift A f hf (Submodule.Quotient.mk x) = Finsupp.lsum R f x := by
   simp [lift]
 
 /-- The extension has exactly the prescribed values on generators. -/
 @[simp]
 theorem lift_generator (a : V) (m : ℤ) : lift A f hf (generator A a m) = f m a := by
-  rw [generator, lift_projection, Finsupp.lsum_single]
+  rw [generator, Submodule.mkQ_apply, lift_projection, Finsupp.lsum_single]
 
 include hf in
 /-- A relation-compatible linear mode family has a unique extension to the quotient. -/
@@ -217,7 +217,7 @@ theorem action_generator (B : A.WeakModule M) (a : V) (m : ℤ) :
 /-- On a projected mode vector, the action is the finite linear sum of its state modes. -/
 @[simp]
 theorem action_projection (B : A.WeakModule M) (y : ℤ →₀ V) :
-    action A B ((LinearMap.range A.modeDerivation).mkQ y) =
+    action A B (Submodule.Quotient.mk y) =
       Finsupp.lsum R (fun m ↦ (LinearMap.proj m).comp
         (VertexOperator.ncoeff.comp B.field)) y := by
   unfold action
