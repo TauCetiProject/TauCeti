@@ -26,14 +26,16 @@ All declarations are in the namespace
   diffeomorphism exactly when the linear monodromy is trivial at every point, the period lattice
   is spanned at every point by the exact one-forms `p • da_j` for some local diffeomorphism `a`,
   and the Lagrangian class vanishes
-  (`exists_actionAngle_iff_monodromy_eq_one_and_exactPeriods_and_lagrangianClass_eq_zero`).
+  (`exists_actionAngle_iff_exists_periodLattice_eq_closure_and_lagrangianClass_eq_zero`).
 * Over a base of dimension `n`, there are global action–angle coordinates, an injective
   symplectic local diffeomorphism `M → T*Tⁿ` with actions pulled back from `B`, exactly when the
   linear monodromy is trivial at every point, the period lattice is spanned by the exact one-forms
   `p • da_j` for some smooth injective `a : B → ℝⁿ`, and the Lagrangian class vanishes; see
-  `exists_injective_actionAngle_iff_monodromy_eq_one_and_exactPeriods_and_lagrangianClass_eq_zero`.
+  `exists_injective_actionAngle_iff_exists_periodLattice_eq_closure_and_lagrangianClass_eq_zero`.
 
-In the names, `exactPeriods` stands for the existence of such an `a` with exact period forms.
+The names leave out the monodromy condition, which the period condition already implies (see
+below); `exists_periodLattice_eq_closure` stands for the existence of such an `a` with exact period
+forms.
 
 Over a connected base, trivial monodromy is equivalent to a global frame `α_1, …, α_n` of closed
 one-forms spanning the period lattice
@@ -56,9 +58,9 @@ give an injective developing map on the polar rectangle
 
 All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`.
 
-* `exists_actionAngle_iff_monodromy_eq_one_and_exactPeriods_and_lagrangianClass_eq_zero`:
+* `exists_actionAngle_iff_exists_periodLattice_eq_closure_and_lagrangianClass_eq_zero`:
   Duistermaat's criterion for action–angle coordinates on `B × Tⁿ`.
-* `exists_injective_actionAngle_iff_monodromy_eq_one_and_exactPeriods_and_lagrangianClass_eq_zero`:
+* `exists_injective_actionAngle_iff_exists_periodLattice_eq_closure_and_lagrangianClass_eq_zero`:
   Duistermaat's criterion for global action–angle coordinates.
 
 ## References
@@ -103,7 +105,7 @@ coordinates on `B × Tⁿ`, which give a diffeomorphism `M ≃ B × Tⁿ` over `
 * the period forms can be chosen exact: the period lattice is spanned at every point by the
   one-forms `p • da_j` of a local diffeomorphism `a`, and
 * the Lagrangian class of `π` in `H¹(B; Z¹/Λ)` vanishes. -/
-theorem exists_actionAngle_iff_monodromy_eq_one_and_exactPeriods_and_lagrangianClass_eq_zero :
+theorem exists_actionAngle_iff_exists_periodLattice_eq_closure_and_lagrangianClass_eq_zero :
     (∃ (a : B → ι → ℝ) (_ : IsLocalDiffeomorph J 𝓘(ℝ, ι → ℝ) ∞ a)
       (Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))
       (hΦ : IsLocalDiffeomorph I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
@@ -137,8 +139,7 @@ diffeomorphism `Φ : M → T*Tⁿ` with actions `a ∘ π` (global action–angl
 * the period forms can be chosen exact with an injective global action map: the period lattice is
   spanned at every point by the one-forms `p • da_j` of a smooth injective map `a`, and
 * the Lagrangian class of `π` in `H¹(B; Z¹/Λ)` vanishes. -/
-theorem
-    exists_injective_actionAngle_iff_monodromy_eq_one_and_exactPeriods_and_lagrangianClass_eq_zero
+theorem exists_injective_actionAngle_iff_exists_periodLattice_eq_closure_and_lagrangianClass_eq_zero
     (hι : Fintype.card ι = Module.finrank ℝ F) :
     (∃ (a : B → ι → ℝ)
       (Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))
