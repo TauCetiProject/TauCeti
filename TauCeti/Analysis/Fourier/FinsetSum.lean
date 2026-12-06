@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
+import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.Continuous
 
 /-!
 # The Fourier transform of a finite sum
@@ -18,6 +21,8 @@ pairing `L`, the transform of `∑ i ∈ s, g i` is `∑ i ∈ s, 𝓕 (g i)` wh
 
 * `VectorFourier.fourierIntegral_finsetSum`: the transform of a finite sum of integrable functions
   is the sum of their transforms.
+* `Finset.fourier_sum_smul_comp_sub_const`: the transform of a finite weighted sum of
+  translates factors into a character sum acting on the transform of the original function.
 -/
 
 public section
@@ -46,3 +51,31 @@ theorem fourierIntegral_finsetSum (he : Continuous e)
       (hg i (Finset.mem_insert_self i s)) (integrable_finsetSum' s hs), ih hs]
 
 end VectorFourier
+
+open scoped FourierTransform RealInnerProductSpace
+
+namespace Finset
+
+/-- The Fourier transform of a finite weighted sum of translates of an integrable function
+is the transform of the original function multiplied by the corresponding character sum. -/
+theorem fourier_sum_smul_comp_sub_const {ι D F : Type*} [NormedAddCommGroup D]
+    [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] (s : Finset ι) (a : ι → ℂ) (freq : ι → D)
+    {g : D → F} (hg : Integrable g) (t : D) :
+    𝓕 (∑ j ∈ s, fun x ↦ a j • g (x - freq j)) t =
+      (∑ j ∈ s, a j * (Real.fourierChar (-⟪freq j, t⟫) : ℂ)) • 𝓕 g t := by
+  have hsum : 𝓕 (∑ j ∈ s, fun x ↦ a j • g (x - freq j)) =
+      ∑ j ∈ s, 𝓕 (fun x ↦ a j • g (x - freq j)) := by
+    exact VectorFourier.fourierIntegral_finsetSum Real.continuous_fourierChar
+      (by simpa only [innerₗ_apply_apply] using continuous_inner (𝕜 := ℝ)) s
+      fun j _ ↦ (hg.smul (a j)).comp_sub_right (freq j)
+  rw [hsum, Finset.sum_apply, Finset.sum_smul]
+  refine sum_congr rfl fun j _ ↦ ?_
+  calc
+    _ = Real.fourierChar (-⟪freq j, t⟫) • 𝓕 (a j • g) t :=
+      TauCeti.fourier_comp_sub_const (a j • g) (freq j) t
+    _ = _ := by
+      rw [Real.fourier_const_smul]
+      simp only [Pi.smul_apply, Circle.smul_def, smul_smul, mul_comm]
+
+end Finset
