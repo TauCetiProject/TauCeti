@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Composition.Basic
+public import TauCeti.Analysis.Pseudodifferential.Composition.Differential
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Differential
-import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
 import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 
 /-!
@@ -25,10 +25,6 @@ quantization of `c` is exactly the chart quantization of the composition symbol 
 
 ## Main results
 
-* `TauCeti.ClassicalSymbol.coefficient_ofDifferentialSymbol_sharp_eq_zero_of_notMem`: if `c`
-  vanishes at the positions outside a closed set `K`, then so does `p' # c`, for the symbol `p'` of
-  a differential operator of any order; with `K` compact, `p' # c` has compact spatial support
-  (`TauCeti.ClassicalSymbol.hasCompactSpatialSupport_ofDifferentialSymbol_sharp`).
 * `TauCeti.complexifyLinearMap_complexCutoffPullback_quantizeSchwartzValue_eq_sharp`: in one chart,
   `P ((θ · Op(c) f) ∘ e) = (θ · Op(p' # c) f) ∘ e`.
 * `TauCeti.chartSobolevExtension_comp_chartSobolevInclusion_comp_chartSobolevQuantization`: on the
@@ -48,43 +44,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
 
 variable {m : ℕ} {κ : Type*}
-
-namespace ClassicalSymbol
-
-variable {V W U : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
-  [NormedSpace ℂ W] [CompleteSpace W] [NormedAddCommGroup U] [NormedSpace ℂ U] [CompleteSpace U]
-  {k' : κ → ℕ} {s' : Finset κ}
-  {v' : ∀ α, Fin (k' α) → CoordinateSpace n} {b' : κ → CoordinateSpace n → W →L[ℂ] U}
-  (hb' : ∀ α ∈ s', ContDiff ℝ ∞ (b' α)) (hk' : ∀ α ∈ s', k' α ≤ m)
-  {K : Set (CoordinateSpace n)} {a : ℝ} {c : Symbol n V W a} (hc : c.HasCompactSpatialSupport)
-
-/-- **A differential operator preserves position supports of symbols.** Let `p'` be the symbol of
-a differential operator of order at most `m` on `ℝⁿ`. If the symbol `c` vanishes at the positions
-outside a closed set `K`, then so does the composition `p' # c`: it is the finite sum of the terms
-of the composition expansion, each made of position derivatives of `c`. -/
-theorem coefficient_ofDifferentialSymbol_sharp_eq_zero_of_notMem (hK : IsClosed K)
-    (hcK : ∀ x ∉ K, ∀ ξ, c.coefficient (x, ξ) = 0) {x : CoordinateSpace n} (hx : x ∉ K)
-    (ξ : CoordinateSpace n) :
-    ((ofDifferentialSymbol m s' v' b' hb' hk').toSymbol.sharp c hc).coefficient (x, ξ) = 0 := by
-  have hcx : c.coefficient =ᶠ[𝓝 (x, ξ)] 0 := by
-    filter_upwards [(hK.isOpen_compl.preimage continuous_fst).mem_nhds hx] with p hp
-    exact hcK p.1 hp p.2
-  rw [Symbol.sharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero (N := m + 1) (fun β hβ x ξ ↦
-    mixedDeriv_nil_coefficient_toSymbol_ofDifferentialSymbol_eq_zero _ _ _ _ _ _
-      (by rw [hβ]; exact m.lt_succ_self) x ξ) hc]
-  simp only [Symbol.coefficient_sum, Finset.sum_apply, Symbol.coefficient_inclusion]
-  exact sum_eq_zero fun k _ ↦
-    Symbol.coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_right hcx _ k
-
-/-- If the symbol `c` vanishes at the positions outside a compact set, then the composition
-`p' # c` with the symbol `p'` of a differential operator has compact spatial support. -/
-theorem hasCompactSpatialSupport_ofDifferentialSymbol_sharp (hK : IsCompact K)
-    (hcK : ∀ x ∉ K, ∀ ξ, c.coefficient (x, ξ) = 0) :
-    ((ofDifferentialSymbol m s' v' b' hb' hk').toSymbol.sharp c hc).HasCompactSpatialSupport :=
-  Symbol.hasCompactSpatialSupport_iff.2 ⟨K, hK, fun _ hx ↦
-    coefficient_ofDifferentialSymbol_sharp_eq_zero_of_notMem hb' hk' hc hK.isClosed hcK hx⟩
-
-end ClassicalSymbol
 
 variable {D : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ m}

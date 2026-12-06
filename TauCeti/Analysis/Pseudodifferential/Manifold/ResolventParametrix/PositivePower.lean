@@ -246,7 +246,7 @@ private theorem posPow_chartSobolevRealization_eq_chartSobolevQuantization_sub
     push_cast
     linarith [s.coe_nonneg]
   have hd₀ (i : ι) := ClassicalSymbol.hasCompactSpatialSupport_ofDifferentialSymbol_sharp
-    (v' := v' i) (hb' i) (hk' i) (hc i) (ψ i).hasCompactSupport.isCompact (hcψ i)
+    (v := v' i) (hb' i) (hk' i) (hc i) (ψ i).hasCompactSupport.isCompact (hcψ i)
   -- `A^{-(1 - σ)} x` is the image of `y = ∑ᵢ θᵢ Op(cᵢ) φᵢ x - S x ∈ H²(M)`.
   have hy := chartSobolevToLp_sub_eq_negPow_chartSobolevRealization hμ he hφ hA h hσ1 hc hS x
   have hdom := hy ▸ chartSobolevToLp_mem_domain_chartSobolevRealization hμ he φ hφ
