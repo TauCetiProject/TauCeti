@@ -89,7 +89,8 @@ theorem algEquiv_smul_coe_intermediateField {L : IntermediateField ℚ_[p] (Padi
     (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (a : L) :
     g • ((a : PadicAlgCl p) : ℂ_[p]) = ((a : PadicAlgCl p) : ℂ_[p]) := by
   rw [algEquiv_smul_coe]
-  exact congrArg ((↑) : PadicAlgCl p → ℂ_[p]) (g.commutes a)
+  simpa [IntermediateField.algebraMap_apply] using
+    congrArg ((↑) : PadicAlgCl p → ℂ_[p]) (g.commutes a)
 
 /-- **The Ax–Sen–Tate theorem.** For every field `L` between `ℚ_p` and `PadicAlgCl p`, the
 elements of `ℂ_p` fixed by `Gal(PadicAlgCl p / L)` are the closure of `L` in `ℂ_p`. -/
