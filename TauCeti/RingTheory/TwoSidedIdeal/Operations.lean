@@ -121,7 +121,7 @@ theorem unop_sup (I J : TwoSidedIdeal Aᵐᵒᵖ) : (I ⊔ J).unop = I.unop ⊔ 
 by `MulOpposite.unop '' s`. -/
 theorem unop_span (s : Set Aᵐᵒᵖ) : (span s).unop = span (MulOpposite.unop '' s) := by
   refine le_antisymm ?_ (span_le.mpr ?_)
-  · rw [← op_le_op_iff, op_unop, span_le]
+  · rw [← op_le_op, op_unop, span_le]
     intro y hy
     rw [SetLike.mem_coe, mem_op_iff]
     exact subset_span ⟨y, hy, rfl⟩
