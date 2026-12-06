@@ -22,18 +22,26 @@ exponential and logarithm series.
 
 ## Main results
 
-* `TauCeti.exists_hasSum_eq_sum_range_three_add_mul`: `s = ∑ i < 3, c i • x ^ i + x * r` with
+* `HasSum.exists_eq_sum_range_three_add_mul`: `s = ∑ i < 3, c i • x ^ i + x * r` with
   `‖r‖ ≤ 2 * C * ‖x‖ ^ 2`.
+
+## Provenance
+
+The tail estimate is extracted from the proof of `New.DiscreteSeries.exists_exp_eq_add_mul` in
+[grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh)
+(commit `72fead1`, `src/New/Appendix/DiscreteSeries/MinorSecondOrder.lean`, Apache 2.0, Copyright
+2026 Anthropic, PBC), generalized from the exponential series of complex matrices to any power
+series in a complete normed algebra with bounded coefficients.
 -/
 
 public section
 
-namespace TauCeti
+namespace HasSum
 
 /-- If `∑ c k • x ^ k` sums to `s` in a complete normed algebra, `‖c (k + 3)‖ ≤ C` for all `k`
 and `‖x‖ ≤ 1 / 2`, then `s` minus the quadratic truncation `∑ i < 3, c i • x ^ i` factors as
 `x * r` with `‖r‖ ≤ 2 * C * ‖x‖ ^ 2`. -/
-theorem exists_hasSum_eq_sum_range_three_add_mul {𝕂 A : Type*} [NormedField 𝕂] [NormedRing A]
+theorem exists_eq_sum_range_three_add_mul {𝕂 A : Type*} [NormedField 𝕂] [NormedRing A]
     [NormedAlgebra 𝕂 A] [CompleteSpace A] {c : ℕ → 𝕂} {x s : A} {C : ℝ}
     (hs : HasSum (fun k ↦ c k • x ^ k) s) (hc : ∀ k, ‖c (k + 3)‖ ≤ C) (hx : ‖x‖ ≤ 2⁻¹) :
     ∃ r : A, s = ∑ i ∈ Finset.range 3, c i • x ^ i + x * r ∧ ‖r‖ ≤ 2 * C * ‖x‖ ^ 2 := by
@@ -54,4 +62,4 @@ theorem exists_hasSum_eq_sum_range_three_add_mul {𝕂 A : Type*} [NormedField �
   exact ((Summable.of_norm_bounded h_geom.summable h_term).hasSum.mul_left x).congr_fun fun k ↦ by
     simp only [term, mul_smul_comm, ← pow_succ']
 
-end TauCeti
+end HasSum

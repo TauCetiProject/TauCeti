@@ -60,6 +60,15 @@ Baker--Campbell--Hausdorff expansion.
 * `TauCeti.norm_exp_smul_one_le`: `‖exp (c • 1)‖ ≤ Real.exp c` for real `c` when `‖1‖ ≤ 1`.
 * `TauCeti.exists_exp_eq_add_mul`: quadratic truncation remainder `exp x = 1 + x + x^2/2 + x * r`
   with `‖r‖ ≤ ‖x‖ ^ 2` for `‖x‖ ≤ 1 / 2`.
+
+## Provenance
+
+`TauCeti.exists_exp_eq_add_mul` is adapted from `New.DiscreteSeries.exists_exp_eq_add_mul` in
+[grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh)
+(commit `72fead1`, `src/New/Appendix/DiscreteSeries/MinorSecondOrder.lean`, Apache 2.0, Copyright
+2026 Anthropic, PBC), generalized from complex matrices to complete normed algebras over an
+`RCLike` field, with its series-tail estimate factored out as
+`HasSum.exists_eq_sum_range_three_add_mul`.
 -/
 
 public section
@@ -307,7 +316,7 @@ theorem exists_exp_eq_add_mul {𝕂 : Type*} [RCLike 𝕂] [NormedAlgebra 𝕂 �
   have hc (k : ℕ) : ‖(((k + 3)! : 𝕂))⁻¹‖ ≤ 2⁻¹ := by
     rw [norm_inv, RCLike.norm_natCast]
     exact inv_anti₀ two_pos (by exact_mod_cast Nat.factorial_le (show 2 ≤ k + 3 by omega))
-  obtain ⟨r, h_eq, hr⟩ := exists_hasSum_eq_sum_range_three_add_mul
+  obtain ⟨r, h_eq, hr⟩ := HasSum.exists_eq_sum_range_three_add_mul
     (NormedSpace.exp_series_hasSum_exp' (𝕂 := 𝕂) x) hc (by rwa [one_div] at hx)
   have h_sum3 : ∑ i ∈ Finset.range 3, ((i ! : 𝕂)⁻¹ • x ^ i) = 1 + x + (2⁻¹ : 𝕂) • (x * x) := by
     simpa only [FormalMultilinearSeries.partialSum, expSeries_apply_eq, pow_two] using

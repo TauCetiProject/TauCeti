@@ -154,7 +154,7 @@ theorem exists_log_one_add_eq_add_mul {𝕂 B : Type*} [RCLike 𝕂] [NormedRing
   have hc (k : ℕ) : ‖((-1) ^ (k + 3 + 1) / ((k + 3 : ℕ) : 𝕂))‖ ≤ 1 := by
     rw [norm_div, norm_pow, norm_neg, norm_one, one_pow, RCLike.norm_natCast]
     exact div_le_one_of_le₀ (by exact_mod_cast (show 1 ≤ k + 3 by omega)) (Nat.cast_nonneg _)
-  obtain ⟨r, h_eq, hr⟩ := TauCeti.exists_hasSum_eq_sum_range_three_add_mul h_log hc hu
+  obtain ⟨r, h_eq, hr⟩ := h_log.exists_eq_sum_range_three_add_mul hc hu
   have h_sum3 : ∑ i ∈ Finset.range 3, (((-1 : 𝕂) ^ (i + 1) / (i : 𝕂)) • u ^ i) =
       u - (2⁻¹ : 𝕂) • (u * u) := by
     simpa only [FormalMultilinearSeries.partialSum, logSeries_apply_eq, pow_two] using
