@@ -103,14 +103,6 @@ private theorem crownBound_fst_dotProduct_add_snd_eq_sum (x : n → 𝕜) :
   congr 1
   exact Finset.sum_congr rfl fun p _ => by ring
 
-omit [LinearOrder 𝕜] in
-/-- The specification of the output of the network is the specification `c ᵥ* W₂` of the hidden
-layer plus the contribution `c ⬝ᵥ b₂` of the output bias. -/
-private theorem dotProduct_mulVec_add_eq_sum (z : m → 𝕜) :
-    c ⬝ᵥ (W₂ *ᵥ z + b₂) = ∑ p, (c ᵥ* W₂) p * z p + c ⬝ᵥ b₂ := by
-  rw [dotProduct_add, dotProduct_mulVec]
-  rfl
-
 /-- **Soundness of the CROWN lower bound.** If the pre-activation `W₁ *ᵥ x + b₁` lies between
 `l` and `u`, then the affine function `x ↦ Λ ⬝ᵥ x + κ` given by `crownBound` is at most the
 specification `c ⬝ᵥ f x` of the network `f x = W₂ *ᵥ relu (W₁ *ᵥ x + b₁) + b₂`. The slope `α p`
@@ -121,7 +113,7 @@ theorem crownBound_fst_dotProduct_add_snd_le [IsStrictOrderedRing 𝕜]
     (hx : W₁ *ᵥ x + b₁ ∈ Icc l u) :
     (crownBound W₁ b₁ W₂ b₂ c l u α).1 ⬝ᵥ x + (crownBound W₁ b₁ W₂ b₂ c l u α).2 ≤
       c ⬝ᵥ (W₂ *ᵥ (fun p => max 0 ((W₁ *ᵥ x + b₁) p)) + b₂) := by
-  rw [crownBound_fst_dotProduct_add_snd_eq_sum, dotProduct_mulVec_add_eq_sum]
+  rw [crownBound_fst_dotProduct_add_snd_eq_sum, dotProduct_add, dotProduct_mulVec]
   exact add_le_add_left
     (Finset.sum_le_sum fun p _ => mul_crownRelax_le (hα p) ⟨hx.1 p, hx.2 p⟩) _
 
@@ -132,11 +124,11 @@ theorem crownBound_fst_dotProduct_add_snd_eq (hl : 0 ≤ l)
     (hx : l ≤ W₁ *ᵥ x + b₁) :
     (crownBound W₁ b₁ W₂ b₂ c l u α).1 ⬝ᵥ x + (crownBound W₁ b₁ W₂ b₂ c l u α).2 =
       c ⬝ᵥ (W₂ *ᵥ (fun p => max 0 ((W₁ *ᵥ x + b₁) p)) + b₂) := by
-  rw [crownBound_fst_dotProduct_add_snd_eq_sum, dotProduct_mulVec_add_eq_sum]
+  rw [crownBound_fst_dotProduct_add_snd_eq_sum, dotProduct_add, dotProduct_mulVec]
   congr 1
   refine Finset.sum_congr rfl fun p _ => ?_
   have hlp : 0 ≤ l p := hl p
-  rw [crownRelax_of_nonneg hlp, max_eq_right (hlp.trans (hx p))]
+  simp only [crownRelax_of_nonneg hlp, max_eq_right (hlp.trans (hx p))]
   ring
 
 /-! ### Margin certificates -/
