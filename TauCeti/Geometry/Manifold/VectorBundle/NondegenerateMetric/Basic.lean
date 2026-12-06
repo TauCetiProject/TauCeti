@@ -367,6 +367,19 @@ theorem chartMetric_extChartAt_self_apply (x₀ : M) (u w : E) :
     ← Trivialization.symmL_apply (R := ℝ) _ hbase, ← Trivialization.symmL_apply (R := ℝ) _ hbase,
     symmL_trivializationAt_self, symmL_trivializationAt_self]
 
+/-- At the centre of its chart, the chart metric is the metric itself, as a bilinear form. -/
+theorem chartMetric_extChartAt_self (x₀ : M) :
+    g.chartMetric x₀ (extChartAt I x₀ x₀) = g x₀ :=
+  ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun w ↦
+    g.chartMetric_extChartAt_self_apply x₀ u w
+
+/-- Lowering the regularity of a metric does not change its chart metric. -/
+@[simp]
+theorem chartMetric_ofLE {l : ℕ∞ω} (hlk : l ≤ k) (x₀ : M) :
+    (g.ofLE hlk).chartMetric x₀ = g.chartMetric x₀ := by
+  funext z
+  simp only [chartMetric_def, inCoordinates_eq_tangentBilinFormInCoordinates, ofLE_apply]
+
 /-- At the centre of its chart, the Gram matrix of the chart metric in a basis `b` of the model
 space is the Gram matrix of the metric. -/
 theorem toMatrix₂_chartMetric_extChartAt_self {ι : Type*} [Fintype ι] [DecidableEq ι]

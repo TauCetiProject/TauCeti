@@ -69,11 +69,9 @@ def chartCovariantDerivative : CovariantDerivative I E (fun x : M ↦ TangentSpa
     add := by
       intro σ σ' x hσ hσ' _
       rw [mpullbackWithin_add]
-      exact fderivWithin_add (I.uniqueDiffWithinAt_image)
-        (by simpa only [preimage_univ, univ_inter] using (hσ.mdifferentiableWithinAt
-          (s := univ)).differentiableWithinAt_mpullbackWithin_extChartAt_symm)
-        (by simpa only [preimage_univ, univ_inter] using (hσ'.mdifferentiableWithinAt
-          (s := univ)).differentiableWithinAt_mpullbackWithin_extChartAt_symm)
+      exact fderivWithin_add I.uniqueDiffWithinAt_image
+        hσ.differentiableWithinAt_mpullbackWithin_extChartAt_symm
+        hσ'.differentiableWithinAt_mpullbackWithin_extChartAt_symm
     leibniz := by
       intro σ f x hσ hf _
       have hc : DifferentiableWithinAt 𝕜 (f ∘ (extChartAt I x).symm) (range I)
@@ -82,9 +80,8 @@ def chartCovariantDerivative : CovariantDerivative I E (fun x : M ↦ TangentSpa
           hf.differentiableWithinAt_writtenInExtChartAt
       have hV : DifferentiableWithinAt 𝕜
           (mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm σ (range I)) (range I)
-          (extChartAt I x x) := by
-        simpa only [preimage_univ, univ_inter] using (hσ.mdifferentiableWithinAt
-          (s := univ)).differentiableWithinAt_mpullbackWithin_extChartAt_symm
+          (extChartAt I x x) :=
+        hσ.differentiableWithinAt_mpullbackWithin_extChartAt_symm
       have hfun : (mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm (f • σ) (range I) : E → E) =
           fun z ↦ f ((extChartAt I x).symm z) •
             (mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm σ (range I) z : E) :=
@@ -95,7 +92,11 @@ def chartCovariantDerivative : CovariantDerivative I E (fun x : M ↦ TangentSpa
       simp only [Function.comp_apply, extChartAt_to_inv, mpullbackWithin_extChartAt_symm_self]
       congr 2
       ext v
-      simp only [mvfderiv, hf.mfderiv]
+      simp only [mvfderiv, hf.mfderiv, writtenInExtChartAt, extChartAt_model_space_eq_id,
+        PartialEquiv.refl_coe, Function.id_comp]
+      -- `NormedSpace.fromTangentSpace` and `tangentSpaceCastModel` are Mathlib's definitional
+      -- identifications of tangent spaces with the model space; their underlying maps are the
+      -- identity, so both sides are the same derivative of `f` read in the chart.
       rfl }
 
 /-- The covariant derivative in the chart at the base point differentiates the chart
@@ -116,6 +117,8 @@ theorem isTorsionFree_chartCovariantDerivative :
     preimage_univ, univ_inter]
   simp only [lieBracketWithin, chartCovariantDerivative_apply,
     mpullbackWithin_extChartAt_symm_self]
+  -- The two sides differ only in that the difference is taken in `TangentSpace I x` on one side
+  -- and in the model space `E` on the other, which are definitionally the same normed space.
   rfl
 
 end TauCeti.Manifold

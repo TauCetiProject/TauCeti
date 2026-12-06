@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Chart
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Within
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -123,13 +124,10 @@ theorem fderivWithin_chartMetric_apply_eq_chartChristoffel_add (hx : (g x).IsInv
     (u v w : E) :
     fderivWithin ℝ (g.chartMetric x) (range I) (extChartAt I x x) u v w =
       g x (g.chartChristoffel x u v) w + g x v (g.chartChristoffel x u w) := by
-  have hG : g.chartMetric x (extChartAt I x x) = g x :=
-    ContinuousLinearMap.ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦
-      g.chartMetric_extChartAt_self_apply x _ _
   have h := fderivWithin_apply_eq_christoffelSecondKindWithin_add (x := extChartAt I x x)
-    I.uniqueDiffWithinAt_image
-    (mem_range_self _) (g.eventually_isSymm_chartMetric x) (hG ▸ hx) u v w
-  rwa [hG] at h
+    I.uniqueDiffWithinAt_image (mem_range_self _) (g.eventually_isSymm_chartMetric x)
+    (g.chartMetric_extChartAt_self x ▸ hx) u v w
+  rwa [g.chartMetric_extChartAt_self x] at h
 
 /-- The pairing of two vector fields with `g` near `x` is the chart metric at `x` evaluated on
 their chart representatives, composed with the chart. -/
@@ -164,8 +162,9 @@ the field plus the Christoffel map applied to the direction and the value of the
 theorem chartLeviCivitaConnection_apply (Y : Π x : M, TangentSpace I x) (x : M)
     (v : TangentSpace I x) :
     g.chartLeviCivitaConnection Y x v =
-      chartCovariantDerivative I M Y x v + g.chartChristoffel x v (Y x) :=
-  congrArg (chartCovariantDerivative I M Y x v + ·) (g.chartChristoffel_comm x (Y x) v)
+      chartCovariantDerivative I M Y x v + g.chartChristoffel x v (Y x) := by
+  rw [chartLeviCivitaConnection, CovariantDerivative.addOneForm_apply, add_apply,
+    g.chartChristoffel_comm x (Y x) v]
 
 /-- The connection `chartLeviCivitaConnection` is torsion free, since the Christoffel map is
 symmetric. -/
@@ -183,17 +182,12 @@ theorem isMetricCompatible_chartLeviCivitaConnection (hk : 1 ≤ k) (hg : g.IsSt
     g.IsMetricCompatible g.chartLeviCivitaConnection := by
   refine (isMetricCompatible_def g).2 fun x Y Z hY hZ v ↦ ?_
   -- Lowering the regularity to `C¹` does not change the chart metric, which is then `C¹`.
-  have hof : (g.ofLE hk).chartMetric x = g.chartMetric x := by
-    funext z
-    simp only [chartMetric_def, inCoordinates_eq_tangentBilinFormInCoordinates, ofLE_apply]
   have hG : DifferentiableWithinAt ℝ (g.chartMetric x) (range I) (extChartAt I x x) :=
-    hof ▸ (((g.ofLE hk).contDiffOn_chartMetric x _ (mem_extChartAt_target x)).differentiableWithinAt
-      one_ne_zero).mono_of_mem_nhdsWithin (extChartAt_target_mem_nhdsWithin x)
-  have hY' :=
-    (hY.mdifferentiableWithinAt (s := univ)).differentiableWithinAt_mpullbackWithin_extChartAt_symm
-  have hZ' :=
-    (hZ.mdifferentiableWithinAt (s := univ)).differentiableWithinAt_mpullbackWithin_extChartAt_symm
-  rw [preimage_univ, univ_inter] at hY' hZ'
+    g.chartMetric_ofLE hk x ▸ (((g.ofLE hk).contDiffOn_chartMetric x _
+      (mem_extChartAt_target x)).differentiableWithinAt one_ne_zero).mono_of_mem_nhdsWithin
+      (extChartAt_target_mem_nhdsWithin x)
+  have hY' := hY.differentiableWithinAt_mpullbackWithin_extChartAt_symm
+  have hZ' := hZ.differentiableWithinAt_mpullbackWithin_extChartAt_symm
   -- The product rule for `z ↦ G z (Yₓ z) (Zₓ z)` within `range I`, composed with the chart.
   have hderiv := ((((hG.hasFDerivWithinAt.clm_apply hY'.hasFDerivWithinAt).clm_apply
       hZ'.hasFDerivWithinAt).hasMFDerivWithinAt.comp x
@@ -203,13 +197,10 @@ theorem isMetricCompatible_chartLeviCivitaConnection (hk : 1 ≤ k) (hg : g.IsSt
       |>.congr_of_eventuallyEq (g.apply_eventuallyEq_chartMetric Y Z x)).mfderiv
   have hcomp := g.fderivWithin_chartMetric_apply_eq_chartChristoffel_add
     (hg.isInvertible x) v (Y x) (Z x)
-  have hG₀ : g.chartMetric x (extChartAt I x x) = g x :=
-    ContinuousLinearMap.ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦
-      g.chartMetric_extChartAt_self_apply x _ _
   rw [mvfderiv, hderiv, mfderiv_extChartAt_self, g.chartLeviCivitaConnection_apply,
     g.chartLeviCivitaConnection_apply, chartCovariantDerivative_apply,
     chartCovariantDerivative_apply]
-  simp only [hG₀, mpullbackWithin_extChartAt_symm_self]
+  simp only [g.chartMetric_extChartAt_self, mpullbackWithin_extChartAt_symm_self]
   -- The identifications of the tangent spaces of `ℝ` with `ℝ` and of `T_x M` with the model
   -- space are definitionally identities, so the derivative is the sum of the three terms of the
   -- product rule.
