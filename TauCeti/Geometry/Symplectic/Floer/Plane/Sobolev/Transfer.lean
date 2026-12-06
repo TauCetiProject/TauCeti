@@ -290,6 +290,35 @@ theorem endLiftBandChart_bandCoord : endLiftBandChart.bandCoord = endBandCoord :
 theorem endLiftBandChart_center : endLiftBandChart.center = 0 :=
   (rfl)
 
+/-- The end lift of the positive plane is smooth. -/
+theorem contDiff_endLiftBandChart_chart {n : WithTop ℕ∞} :
+    ContDiff ℝ n endLiftBandChart.chart := by
+  rw [endLiftBandChart_chart]
+  exact contDiff_realChart positive.contDiff_cylindricalEndLift
+
+/-- **The end lift leaves every compact set.** Since `|φ(s, t)| = exp (2π s)`, for every compact
+subset `K` of the plane there is a height beyond which the end lift misses `K`. -/
+theorem exists_forall_le_fst_endLiftBandChart_chart_notMem (K : Set (ℝ × ℝ))
+    (hK : IsCompact K) : ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → endLiftBandChart.chart ζ ∉ K := by
+  obtain ⟨M, hM⟩ := (hK.image Complex.equivRealProdCLM.symm.continuous).isBounded.exists_norm_le
+  refine ⟨|M| + 1, fun ζ hζ hmem ↦ ?_⟩
+  have hlt : Real.exp (2 * π * |M|) <
+      ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖ := by
+    rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul, Real.exp_lt_exp]
+    nlinarith [Real.pi_pos]
+  have hmem' : realChart positive.cylindricalEndLift ζ ∈ K := by
+    rwa [endLiftBandChart_chart] at hmem
+  have hle := hM _ (mem_image_of_mem _ hmem')
+  have hexp : |M| < Real.exp (2 * π * |M|) := by
+    nlinarith [Real.add_one_le_exp (2 * π * |M|), abs_nonneg M, Real.two_le_pi]
+  linarith [le_abs_self M]
+
+/-- Beyond the height `0` of the end lift, its weighted conformal scale is at least `1`. -/
+theorem one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    1 ≤ endLiftBandChart.scale ζ * √(cylindricalWeight (endLiftBandChart.chart ζ)) := by
+  rw [endLiftBandChart_scale, endLiftBandChart_chart]
+  exact one_le_endLiftScale_mul_sqrt_cylindricalWeight hζ
+
 /-! ### The end cutoff -/
 
 section EndCutoff

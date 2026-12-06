@@ -19,14 +19,16 @@ file constructs a map in the other direction: a section `ξ` of `U` is read alon
 off in the longitudinal coordinate `s` of the cylinder, giving the section
 `ζ ↦ χ(s) ξ(φ(ζ))` of the cylinder for a cutoff `χ : ℝ → ℝ`.
 
-The cutoff is what makes this work near the center. The chart sends `s → -∞` to the center, which
-may lie in `U`, as the pole of a PSS plane does: there a section of `U` read along the chart does
-not decay as `s → -∞`, and the conformal factor `r √ρ` of the weight read along the chart tends to
-`0`, so reading the value of a section costs the unbounded factor `1 / (r √ρ)`. A cutoff `χ`
-supported in `[a, ∞)` removes the part `s < a`, and the factor is bounded once `r √ρ ≥ c > 0` over
-the support of `χ`. When the center is not in `U`, as for the end charts of the pair of pants, the
-constant cutoff `χ = 1` is allowed. This is the cutting operation of linear gluing at the end of
-a domain: an element of the kernel of an operator glued from an operator on `U` and a cylinder
+The cutoff is what makes this work near the center. The chart may send one end of the band to the
+center, and the center may lie in `U`: the end lift of a PSS plane sends `s → -∞` to the pole. Near
+that end a section of `U` read along the chart does not decay, and the conformal factor `r √ρ` of
+the weight read along the chart tends to `0`, so reading the value of a section costs the unbounded
+factor `1 / (r √ρ)`. A cutoff `χ` vanishing on that side, for the end lift one supported in
+`[a, ∞)`, removes it, and the factor is bounded once `r √ρ ≥ c > 0` over the support of `χ`. The
+constant cutoff `χ = 1` is admissible only when `r √ρ` is bounded below on the whole cylinder and
+the chart leaves every compact subset of `U` as `|s| → ∞`, as for the end charts of the pair of
+pants, whose centers are punctures. This is the cutting operation of linear gluing at the end of a
+domain: an element of the kernel of an operator glued from an operator on `U` and a cylinder
 operator along a long neck is cut into a piece on `U` and the piece on the cylinder read along the
 chart and cut off by a slowly varying cutoff.
 
@@ -50,19 +52,20 @@ chart and cut off by a slowly varying cutoff.
   section `ξ` of `U` to the jet of `χ(s) (ξ ∘ φ)`
   (`TauCeti.ConformalBandChart.restrict_jet_ae_eq`). Hence it maps `W^{1,2}_0(U, V)` into
   `W^{1,2}(ℝ × S¹, V)` (`TauCeti.ConformalBandChart.restrict_mem_H1`), giving the bounded operator
-  `TauCeti.ConformalBandChart.restrictL` of norm at most `B (1 / c + 2)`
-  (`TauCeti.ConformalBandChart.norm_restrictL_apply_le`).
+  `TauCeti.ConformalBandChart.restrictH1` of norm at most `B (1 / c + 2)`
+  (`TauCeti.ConformalBandChart.norm_restrictH1_apply_le`).
 * **Transfer after restriction.** On jets, transferring back with the cutoff `1`
   (`TauCeti.ConformalBandChart.transferCoeff`) inverts the reading along the chart up to the
   cutoff: it gives `χ(s) v` plus `χ'(s)` times the transfer of the value of the read jet placed in
   the `s`-derivative slot
-  (`TauCeti.ConformalBandChart.transferCoeff_one_restrictCoeff_apply`).
+  (`TauCeti.ConformalBandChart.transferCoeff_one_restrictCoeff_apply`). For `χ = 1` this is the
+  jet itself (`TauCeti.ConformalBandChart.transferCoeff_one_restrictCoeff_one_apply`).
 
 ## Main definitions
 
 * `TauCeti.ConformalBandChart.restrictCoeff`: the coefficient field of the restriction.
 * `TauCeti.ConformalBandChart.restrict`: the restriction of `L²` jets along the chart.
-* `TauCeti.ConformalBandChart.restrictL`: the restriction as an operator from `W^{1,2}_0(U)` to
+* `TauCeti.ConformalBandChart.restrictH1`: the restriction as an operator from `W^{1,2}_0(U)` to
   `W^{1,2}` of the cylinder.
 
 ## References
@@ -303,6 +306,15 @@ theorem transferCoeff_one_restrictCoeff_apply {ρ : ℝ × ℝ → ℝ} (χ : �
   · simp only [Prod.snd_add, Prod.smul_snd, smul_add, smul_sub, smul_smul]
     match_scalars <;> field_simp <;> rw [hab] <;> ring
 
+/-- **The transfer inverts the restriction on jets** for the cutoff `1`: where `r √ρ ≠ 0`, a
+conformal jet read along the chart and transferred back, both with the cutoff `1`, is the jet
+itself. -/
+theorem transferCoeff_one_restrictCoeff_one_apply {ρ : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ}
+    (hk : Φ.scale ζ * √(ρ (Φ.chart ζ)) ≠ 0) (v : V × V × V) :
+    Φ.transferCoeff ρ (fun _ ↦ 1) ζ (Φ.restrictCoeff ρ (fun _ ↦ 1) ζ v) = v := by
+  rw [Φ.transferCoeff_one_restrictCoeff_apply _ hk]
+  simp
+
 end Coeff
 
 /-! ### Test sections read along a band chart and cut off -/
@@ -403,7 +415,7 @@ theorem restrict_mem_H1 (hρ : Measurable ρ) (hφ : ContDiff ℝ 2 Φ.chart) (h
 `W^{1,2}_0(U, V)` to `W^{1,2}(ℝ × S¹, V)`: an element of `W^{1,2}_0(U, V)` read along the chart and
 multiplied by the cutoff `χ(s)`. On the conformal jet of a test section `ξ` of `U` it is the jet
 of `χ(s) (ξ ∘ φ)` (`TauCeti.ConformalBandChart.restrict_jet_ae_eq`). -/
-def restrictL (hρ : Measurable ρ) (hφ : ContDiff ℝ 2 Φ.chart) (hχ : ContDiff ℝ 2 χ)
+def restrictH1 (hρ : Measurable ρ) (hφ : ContDiff ℝ 2 Φ.chart) (hχ : ContDiff ℝ 2 χ)
     (hend : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → χ ζ.1 = 0 ∨ Φ.chart ζ ∉ K)
     (hc : 0 < c) (hrc : ∀ ζ : ℝ × ℝ, ζ.1 ∈ tsupport χ → c ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
     (hB : ∀ s, |χ s| ≤ B) (hB' : ∀ s, |deriv χ s| ≤ B) :
@@ -411,30 +423,30 @@ def restrictL (hρ : Measurable ρ) (hφ : ContDiff ℝ 2 Φ.chart) (hχ : ContD
   ((Φ.restrict ρ χ).comp (ConformalSobolev.H1 V U ρ).subtypeL).codRestrict _ fun x ↦
     Φ.restrict_mem_H1 hρ hφ hχ hend hc hrc hB hB' x.property
 
-/-- As an `L²` jet, `restrictL` is `restrict`. -/
+/-- As an `L²` jet, `restrictH1` is `restrict`. -/
 @[simp]
-theorem coe_restrictL (hρ : Measurable ρ) (hφ : ContDiff ℝ 2 Φ.chart) (hχ : ContDiff ℝ 2 χ)
+theorem coe_restrictH1 (hρ : Measurable ρ) (hφ : ContDiff ℝ 2 Φ.chart) (hχ : ContDiff ℝ 2 χ)
     (hend : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → χ ζ.1 = 0 ∨ Φ.chart ζ ∉ K)
     (hc : 0 < c) (hrc : ∀ ζ : ℝ × ℝ, ζ.1 ∈ tsupport χ → c ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
     (hB : ∀ s, |χ s| ≤ B) (hB' : ∀ s, |deriv χ s| ≤ B) (x : ConformalSobolev.H1 V U ρ) :
-    (Φ.restrictL hρ hφ hχ hend hc hrc hB hB' x :
+    (Φ.restrictH1 hρ hφ hχ hend hc hrc hB hB' x :
         Lp (V × V × V) 2 StripSobolev.stripMeasure) =
       Φ.restrict ρ χ (x : Lp (V × V × V) 2 (volume.restrict U)) :=
   (rfl)
 
 /-- The restriction along a band chart with a cutoff has norm at most `B (1 / c + 2)`. -/
-theorem norm_restrictL_apply_le (hρ : Measurable ρ) (hφ : ContDiff ℝ 2 Φ.chart)
+theorem norm_restrictH1_apply_le (hρ : Measurable ρ) (hφ : ContDiff ℝ 2 Φ.chart)
     (hχ : ContDiff ℝ 2 χ)
     (hend : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → χ ζ.1 = 0 ∨ Φ.chart ζ ∉ K)
     (hc : 0 < c) (hrc : ∀ ζ : ℝ × ℝ, ζ.1 ∈ tsupport χ → c ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
     (hB : ∀ s, |χ s| ≤ B) (hB' : ∀ s, |deriv χ s| ≤ B) (x : ConformalSobolev.H1 V U ρ) :
-    ‖Φ.restrictL hρ hφ hχ hend hc hrc hB hB' x‖ ≤ B * (c⁻¹ + 2) * ‖x‖ := by
+    ‖Φ.restrictH1 hρ hφ hχ hend hc hrc hB hB' x‖ ≤ B * (c⁻¹ + 2) * ‖x‖ := by
   have h := norm_jetOperator_apply_le
     (Φ.memLp_restrictCoeff (V := V) hρ (hχ.of_le one_le_two) hc hrc hB hB')
     (ae_of_all _ (Φ.norm_restrictCoeff_le hc hrc hB hB'))
     (Φ.lpEquiv.symm (x : Lp (V × V × V) 2 (volume.restrict U)))
   rw [LinearIsometryEquiv.norm_map] at h
-  rw [← Submodule.norm_coe, coe_restrictL, restrict_apply, ← Submodule.norm_coe x]
+  rw [← Submodule.norm_coe, coe_restrictH1, restrict_apply, ← Submodule.norm_coe x]
   exact h
 
 end Restriction

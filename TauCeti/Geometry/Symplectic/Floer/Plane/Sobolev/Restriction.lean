@@ -28,7 +28,7 @@ the end lift does not decay as `s → -∞`, and the weighted conformal scale `r
 there. The cutoff removes the part `s < 0`, which covers the open unit disc, and beyond the
 height `0` the weighted conformal scale is at least `1`
 (`TauCeti.Floer.PSSPlane.one_le_endLiftScale_mul_sqrt_cylindricalWeight`). So the restriction
-along a conformal band chart with a cutoff (`TauCeti.ConformalBandChart.restrictL`) applies with
+along a conformal band chart with a cutoff (`TauCeti.ConformalBandChart.restrictH1`) applies with
 the constant `c = 1`. Its remaining hypotheses are that the end lift is smooth
 (`TauCeti.Floer.PSSPlane.contDiff_endLiftBandChart_chart`) and leaves every compact subset of the
 plane as `s → +∞`, since `|φ(s, t)| = exp (2π s)`
@@ -78,36 +78,7 @@ open TauCeti.Complex (realChart contDiff_realChart)
 
 namespace TauCeti.Floer.PSSPlane
 
-/-! ### The end lift as a chart for the restriction -/
-
-/-- The end lift of the positive plane is smooth. -/
-theorem contDiff_endLiftBandChart_chart {n : WithTop ℕ∞} :
-    ContDiff ℝ n endLiftBandChart.chart := by
-  rw [endLiftBandChart_chart]
-  exact contDiff_realChart positive.contDiff_cylindricalEndLift
-
-/-- **The end lift leaves every compact set.** Since `|φ(s, t)| = exp (2π s)`, for every compact
-subset `K` of the plane there is a height beyond which the end lift misses `K`. -/
-theorem exists_forall_le_fst_endLiftBandChart_chart_notMem (K : Set (ℝ × ℝ))
-    (hK : IsCompact K) : ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → endLiftBandChart.chart ζ ∉ K := by
-  obtain ⟨M, hM⟩ := (hK.image Complex.equivRealProdCLM.symm.continuous).isBounded.exists_norm_le
-  refine ⟨|M| + 1, fun ζ hζ hmem ↦ ?_⟩
-  have hlt : Real.exp (2 * π * |M|) <
-      ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖ := by
-    rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul, Real.exp_lt_exp]
-    nlinarith [Real.pi_pos]
-  have hmem' : realChart positive.cylindricalEndLift ζ ∈ K := by
-    rwa [endLiftBandChart_chart] at hmem
-  have hle := hM _ (mem_image_of_mem _ hmem')
-  have hexp : |M| < Real.exp (2 * π * |M|) := by
-    nlinarith [Real.add_one_le_exp (2 * π * |M|), abs_nonneg M, Real.two_le_pi]
-  linarith [le_abs_self M]
-
-/-- Beyond the height `0` of the end lift, its weighted conformal scale is at least `1`. -/
-theorem one_le_scale_mul_sqrt_endLiftBandChart {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
-    1 ≤ endLiftBandChart.scale ζ * √(cylindricalWeight (endLiftBandChart.chart ζ)) := by
-  rw [endLiftBandChart_scale, endLiftBandChart_chart]
-  exact one_le_endLiftScale_mul_sqrt_cylindricalWeight hζ
+/-! ### The end lift and the cutoff -/
 
 /-- For a cutoff `χ` supported in `[0, ∞)`, far out on the cylinder either `χ(s)` vanishes or the
 end lift misses a given compact subset of the plane: for `s < 0` the cutoff vanishes, and for `s`
@@ -134,10 +105,10 @@ supported in `[0, ∞)`, with `|χ|, |χ'| ≤ B`, an element of `W^{1,2}(ℂ, V
 def endRestrictL (hχ : ContDiff ℝ 2 χ) (hχ0 : tsupport χ ⊆ Ici 0) (hB : ∀ s, |χ s| ≤ B)
     (hB' : ∀ s, |deriv χ s| ≤ B) :
     ConformalSobolev.H1 V univ cylindricalWeight →L[ℝ] CylinderSobolev.H1 V :=
-  endLiftBandChart.restrictL continuous_cylindricalWeight.measurable
+  endLiftBandChart.restrictH1 continuous_cylindricalWeight.measurable
     contDiff_endLiftBandChart_chart hχ
     (fun K _ hK ↦ exists_forall_le_abs_eq_zero_or_endLiftBandChart_chart_notMem hχ0 K hK) one_pos
-    (fun _ hζ ↦ one_le_scale_mul_sqrt_endLiftBandChart (hχ0 hζ)) hB hB'
+    (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (hχ0 hζ)) hB hB'
 
 /-- As an `L²` jet, `endRestrictL` is the restriction along the end lift with the cutoff `χ`. -/
 @[simp]
@@ -146,7 +117,7 @@ theorem coe_endRestrictL (hχ : ContDiff ℝ 2 χ) (hχ0 : tsupport χ ⊆ Ici 0
     (endRestrictL hχ hχ0 hB hB' x : Lp (V × V × V) 2 StripSobolev.stripMeasure) =
       endLiftBandChart.restrict cylindricalWeight χ
         (x : Lp (V × V × V) 2 (volume.restrict (univ : Set (ℝ × ℝ)))) :=
-  endLiftBandChart.coe_restrictL _ _ _ _ _ _ _ _ x
+  endLiftBandChart.coe_restrictH1 _ _ _ _ _ _ _ _ x
 
 /-- **The restriction of the jet of a test section** of the plane along the end lift is the jet of
 the test section read along the end lift and cut off. -/
@@ -161,18 +132,18 @@ theorem endRestrictL_jet_ae_eq (hχ : ContDiff ℝ 2 χ) (hχ0 : tsupport χ ⊆
         ξ (realChart positive.cylindricalEndLift ζ) := by
   rw [coe_endRestrictL, ← endLiftBandChart_chart]
   exact endLiftBandChart.restrict_jet_ae_eq continuous_cylindricalWeight.measurable
-    (hχ.of_le one_le_two) one_pos (fun _ hζ ↦ one_le_scale_mul_sqrt_endLiftBandChart (hχ0 hζ))
-    hB hB' hξ hx
+    (hχ.of_le one_le_two) one_pos
+    (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (hχ0 hζ)) hB hB' hξ hx
 
 /-- The restriction along the end lift with the cutoff `χ` has norm at most `3 B`. -/
 theorem norm_endRestrictL_apply_le (hχ : ContDiff ℝ 2 χ) (hχ0 : tsupport χ ⊆ Ici 0)
     (hB : ∀ s, |χ s| ≤ B) (hB' : ∀ s, |deriv χ s| ≤ B)
     (x : ConformalSobolev.H1 V univ cylindricalWeight) :
     ‖endRestrictL hχ hχ0 hB hB' x‖ ≤ 3 * B * ‖x‖ := by
-  have h := endLiftBandChart.norm_restrictL_apply_le continuous_cylindricalWeight.measurable
+  have h := endLiftBandChart.norm_restrictH1_apply_le continuous_cylindricalWeight.measurable
     contDiff_endLiftBandChart_chart hχ
     (fun K _ hK ↦ exists_forall_le_abs_eq_zero_or_endLiftBandChart_chart_notMem hχ0 K hK) one_pos
-    (fun _ hζ ↦ one_le_scale_mul_sqrt_endLiftBandChart (hχ0 hζ)) hB hB' x
+    (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (hχ0 hζ)) hB hB' x
   rw [inv_one, show B * (1 + 2) = 3 * B by ring] at h
   exact h
 
