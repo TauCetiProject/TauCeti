@@ -116,20 +116,16 @@ private theorem leftCorner_single_smul_of_ne {x y z : C} (h : x ≠ y) (f : y �
 /-- The bilinear maps `(m, n) ↦ m ⊗ n` on the pieces `M e_x` and `e_x N`. -/
 private def fromCoendBilinear (x : C) : (rightFunctor M).obj.obj (op (op x)) →ₗ[ℤ]
     (leftFunctor N).obj.obj (op x) →ₗ[ℤ] BalancedTensorProduct ℤ (CategoryAlgebra C) M N :=
-  LinearMap.mk₂ ℤ (fun m n ↦ tmul ℤ (CategoryAlgebra C) (rightPieceSubtype M x m) (leftVal x n))
-    (fun _ _ _ ↦ by rw [map_add, BalancedTensorProduct.add_tmul])
-    (fun c m n ↦ by
-      rw [map_zsmul]
-      exact BalancedTensorProduct.smul_tmul ℤ _ c _ _)
-    (fun _ _ _ ↦ by rw [map_add, BalancedTensorProduct.tmul_add])
-    (fun c m n ↦ by
-      rw [map_zsmul]
-      exact BalancedTensorProduct.tmul_smul ℤ _ c _ _)
+  -- `(BalancedTensorProduct.mk ℤ _).compl₁₂` needs `SMulCommClass ℤ ℤ` for the quotient's own
+  -- `ℤ`-module structure, which instance search does not find (it is not reducibly
+  -- `AddCommGroup.toIntModule`), so precompose on `M ⊗[ℤ] N` and then take the quotient.
+  ((TensorProduct.mk ℤ M N).compl₁₂ (rightPieceSubtype M x) (leftVal x)).compr₂
+    (BalancedTensorProduct.mkQ ℤ (CategoryAlgebra C))
 
 private theorem fromCoendBilinear_apply (x : C) (m : (rightFunctor M).obj.obj (op (op x)))
     (n : (leftFunctor N).obj.obj (op x)) :
     fromCoendBilinear x m n = tmul ℤ (CategoryAlgebra C) (rightPieceSubtype M x m) (leftVal x n) :=
-  rfl
+  BalancedTensorProduct.mkQ_tmul ..
 
 variable [EssentiallySmall.{w} C]
 
@@ -145,7 +141,7 @@ private theorem fromCoend_tmul (x : C) (m : (rightFunctor M).obj.obj (op (op x))
     fromCoend (ModCat.tmul x m n) =
       tmul ℤ (CategoryAlgebra C) (rightPieceSubtype M x m) (leftVal x n) := by
   unfold fromCoend
-  exact ModCat.tensorDesc_tmul _ _ x m n
+  exact (ModCat.tensorDesc_tmul _ _ x m n).trans (fromCoendBilinear_apply x m n)
 
 /-- The bilinear map `(m, n) ↦ ∑_x (m e_x) ⊗ (e_x n)` into the coend tensor product. -/
 private def toCoendBilinear :
