@@ -30,7 +30,7 @@ multiplicities; for `μ W = ∞`, the measure is zero.
 
 ## Main statements
 
-* `MeasureTheory.Measure.lintegral_poissonConfigLaw_eq_tsum` expands the lower integral
+* `TauCeti.lintegral_poissonConfigLaw_eq_tsum` expands the lower integral
   into a sum over mapped tuple measures without measurability of the integrand.
 * `TauCeti.lintegral_poissonConfigLaw`: integrals against the Poisson law are Poisson sums of
   integrals over tuples.
@@ -244,7 +244,7 @@ theorem poissonConfigLaw_singleton_empty (μ : Measure S) (W : Set S) :
 
 /-- The lower integral against the Poisson law is a weighted sum of lower integrals against
 the pushed-forward tuple measures, without a measurability assumption on `f`. -/
-theorem _root_.MeasureTheory.Measure.lintegral_poissonConfigLaw_eq_tsum
+theorem lintegral_poissonConfigLaw_eq_tsum
     (μ : Measure S) (W : Set S) (f : Finset S → ℝ≥0∞) :
     ∫⁻ x, f x ∂poissonConfigLaw μ W =
       ∑' n : ℕ, ((ENNReal.expNeg (μ W) : ℝ≥0∞) / n.factorial) *
@@ -258,7 +258,7 @@ theorem lintegral_poissonConfigLaw (μ : Measure S) (W : Set S) {f : Finset S �
     ∫⁻ x, f x ∂poissonConfigLaw μ W =
       ∑' n : ℕ, ((ENNReal.expNeg (μ W) : ℝ≥0∞) / n.factorial) *
         ∫⁻ x, f (toConfig x) ∂Measure.pi fun _ : Fin n => μ.restrict W := by
-  rw [Measure.lintegral_poissonConfigLaw_eq_tsum]
+  rw [lintegral_poissonConfigLaw_eq_tsum]
   simp only [lintegral_map hf (measurable_toConfig _)]
 
 /-- **Normalisation.** On a window of finite measure the Poisson law is a probability measure,

@@ -99,7 +99,7 @@ theorem lintegral_poissonConfigLaw_lt_top_of_isRuelleStable {S : Type*} [Measura
           simpa only [ENNReal.coe_add, ENNReal.coe_one] using ENNReal.coe_le_coe.2 hx
       _ = _ := by rw [lintegral_add_left measurable_const]; simp
   have hbfin : b < ∞ := hb.trans_lt (ENNReal.add_lt_top.mpr ⟨lt_top_iff_ne_top.mpr hμ, hφ⟩)
-  rw [Measure.lintegral_poissonConfigLaw_eq_tsum]
+  rw [lintegral_poissonConfigLaw_eq_tsum]
   let c : ℝ≥0∞ := (a * ENNReal.expNeg (μ W) : ℝ≥0)
   calc
     _ ≤ c * ∑' n : ℕ, b ^ n / n.factorial := by
