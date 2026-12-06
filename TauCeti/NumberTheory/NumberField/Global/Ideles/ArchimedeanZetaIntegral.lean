@@ -1,0 +1,151 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteHaar
+public import Mathlib.Analysis.Analytic.Basic
+import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+
+/-!
+# The archimedean zeta integral of a tent
+
+A small tent at `1` in the Minkowski mixed space, weighted by the infinite component
+of a Hecke character, has an entire zeta integral with positive real part on the real axis.
+This gives the nonvanishing archimedean factor that can be divided out of the adelic
+zeta integral near `s = 1`.
+
+The tent test and the application to Hecke continuation follow the argument of
+`New.IsHeckeOfType.exists_analyticAt_one_mul_eulerProd` and the preceding
+`exists_radius_tent_integral_ne_zero` in [lsernau/grh-lean, `ContinuationAtOne.lean`][source],
+using the archimedean zeta integral of Tate's thesis (§4).
+
+[source]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/ClassField/HeckeL/ContinuationAtOne.lean
+-/
+
+public section
+
+open Complex MeasureTheory NumberField NumberField.mixedEmbedding Set Topology
+
+namespace TauCeti.GlobalNumberFields
+
+variable {K : Type*} [Field K] [NumberField K]
+
+local notation "ι∞" => fun x : (InfiniteAdeleRing K)ˣ ↦ InfiniteAdeleRing.ringEquiv_mixedSpace K x
+
+open scoped Classical in
+/-- The archimedean zeta integral on the infinite ideles with the tent
+`max (ρ - dist (ι∞ x) 1) 0` and the weight `χ`. The Mellin variable is the complex
+exponent of the absolute algebra norm, not of the metric norm on the mixed space. -/
+noncomputable def archimedeanTentZeta (χ : (InfiniteAdeleRing K)ˣ → ℂ) (ρ : ℝ) (s : ℂ) : ℂ :=
+  ∫ x, (max (ρ - dist (ι∞ x) 1) 0 : ℝ) * χ x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ s
+    ∂infiniteIdeleHaar K
+
+open scoped Classical in
+/-- The archimedean zeta integral in mixed-embedding coordinates. -/
+theorem archimedeanTentZeta_def (χ : (InfiniteAdeleRing K)ˣ → ℂ) (ρ : ℝ) (s : ℂ) :
+    archimedeanTentZeta χ ρ s =
+      ∫ x, (max (ρ - dist (ι∞ x) 1) 0 : ℝ) * χ x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ s
+        ∂infiniteIdeleHaar K := (rfl)
+
+open scoped Classical in
+/-- At a real argument, the zeta integral uses the real power of the absolute algebra norm. -/
+theorem archimedeanTentZeta_ofReal (χ : (InfiniteAdeleRing K)ˣ → ℂ) (ρ s : ℝ) :
+    archimedeanTentZeta χ ρ (s : ℂ) =
+      ∫ x, (max (ρ - dist (ι∞ x) 1) 0 : ℝ) * χ x * (mixedEmbedding.norm (ι∞ x) ^ s : ℝ)
+        ∂infiniteIdeleHaar K := by
+  rw [archimedeanTentZeta_def]
+  exact integral_congr_ae <| .of_forall fun x ↦ by
+    simp only [ofReal_cpow (mixedEmbedding.norm_nonneg (ι∞ x))]
+
+open scoped Classical in
+/-- The pullback of a sufficiently small closed ball around `1` is compact and the weight
+has positive real part throughout it. -/
+private theorem exists_tent_ball {χ : (InfiniteAdeleRing K)ˣ → ℂ}
+    (hχ : ContinuousAt χ 1) (hχ₁ : 0 < (χ 1).re) :
+    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ IsCompact (ι∞ ⁻¹' Metric.closedBall (1 : mixedSpace K) r) ∧
+      ∀ x : (InfiniteAdeleRing K)ˣ, dist (ι∞ x) 1 ≤ r → 0 < (χ x).re := by
+  have he : IsOpenEmbedding (ι∞) := by
+    simpa only [Function.comp_def, InfiniteAdeleRing.homeomorphMixedSpace_apply] using
+      (InfiniteAdeleRing.homeomorphMixedSpace K).isOpenEmbedding.comp
+        (IsOpenUnits.isOpenEmbedding_unitsVal (M := InfiniteAdeleRing K))
+  have hU : {x | 0 < (χ x).re} ∈ nhds (1 : (InfiniteAdeleRing K)ˣ) :=
+    (continuous_re.continuousAt.comp hχ) (isOpen_Ioi.mem_nhds hχ₁)
+  have hI : (ι∞) '' {x | 0 < (χ x).re} ∈ nhds (1 : mixedSpace K) := by
+    simpa only [Units.val_one, map_one] using he.isOpenMap.image_mem_nhds hU
+  obtain ⟨R, hR, hball⟩ := Metric.nhds_basis_closedBall.mem_iff.mp hI
+  let r := min R (1 / 2)
+  have hr : r < 1 := (min_le_right R (1 / 2)).trans_lt (by norm_num)
+  have hsub := (Metric.closedBall_subset_closedBall (min_le_left R (1 / 2))).trans hball
+  refine ⟨r, lt_min hR (by norm_num), hr, he.isCompact_preimage' (isCompact_closedBall _ _)
+    (hsub.trans (image_subset_range _ _)), fun x hx ↦ ?_⟩
+  obtain ⟨y, hy, hyx⟩ := hsub hx
+  exact he.injective hyx ▸ hy
+
+open scoped Classical in
+/-- For sufficiently small widths `ρ`, the archimedean tent gives an absolutely convergent
+entire zeta integral. At positive widths its real part is positive at every real exponent.
+In particular, one can use two radii `r` and `r / 3` in a theta-sum comparison and divide
+by the integral for the smaller radius near `1`. -/
+theorem exists_radius_archimedeanTentZeta {χ : (InfiniteAdeleRing K)ˣ → ℂ}
+    (hχ : Continuous χ) (hχ₁ : 0 < (χ 1).re) :
+    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∀ ρ ≤ r,
+      (∀ s : ℂ, Integrable (fun x ↦ (max (ρ - dist (ι∞ x) 1) 0 : ℝ) * χ x *
+        (mixedEmbedding.norm (ι∞ x) : ℂ) ^ s) (infiniteIdeleHaar K)) ∧
+      (∀ s : ℂ, AnalyticAt ℂ (archimedeanTentZeta χ ρ) s) ∧
+      (0 < ρ → ∀ s : ℝ, 0 < (archimedeanTentZeta χ ρ s).re) := by
+  obtain ⟨r, hr, hr₁, hK, hball⟩ := exists_tent_ball hχ.continuousAt hχ₁
+  have hι : Continuous (ι∞) :=
+    (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K).comp Units.continuous_val
+  have hn := (mixedEmbedding.continuous_norm (K := K)).comp hι
+  have hpos (x : (InfiniteAdeleRing K)ˣ) : 0 < mixedEmbedding.norm (ι∞ x) :=
+    (mixedEmbedding.norm_nonneg _).lt_of_ne' <|
+      (x.isUnit.map (InfiniteAdeleRing.ringEquiv_mixedSpace K)).map mixedEmbedding.norm |>.ne_zero
+  refine ⟨r, hr, hr₁, fun ρ hρ ↦ ?_⟩
+  let F : (InfiniteAdeleRing K)ˣ → ℂ := fun x ↦ (max (ρ - dist (ι∞ x) 1) 0 : ℝ) * χ x
+  have hF : Continuous F :=
+    (continuous_ofReal.comp ((continuous_const.sub (hι.dist continuous_const)).max
+      continuous_const)).mul hχ
+  have hFs : HasCompactSupport F := .intro hK fun x hx ↦ by
+    have hx' : ρ ≤ dist (ι∞ x) 1 := hρ.trans (not_le.mp hx).le
+    simp only [F, max_eq_right (sub_nonpos.mpr hx'), Complex.ofReal_zero, zero_mul]
+  have hcont (s : ℂ) : Continuous (fun x ↦ F x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ s) :=
+    hF.mul ((continuous_ofReal.comp hn).cpow continuous_const fun x ↦
+      ofReal_mem_slitPlane.mpr (hpos x))
+  have hint (s : ℂ) : Integrable (fun x ↦ F x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ s)
+      (infiniteIdeleHaar K) := (hcont s).integrable_of_hasCompactSupport hFs.mul_right
+  refine ⟨hint, fun s ↦ ?_, fun hρ₀ s ↦ ?_⟩
+  · have hdiff : Differentiable ℂ (archimedeanTentZeta χ ρ) := fun z ↦ by
+      refine (differentiableOn_integral_mul_cpow (infiniteIdeleHaar K) hpos
+        hF.aestronglyMeasurable hn.measurable (α := z.re - 1) (fun σ _ ↦ ?_)).differentiableAt ?_
+      · simpa only [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos (hpos _), Complex.ofReal_re]
+          using (hint (σ : ℂ)).norm
+      · exact (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by simp)
+    exact hdiff.analyticAt s
+  · have hre (x : (InfiniteAdeleRing K)ˣ) :
+        (F x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ (s : ℂ)).re =
+          max (ρ - dist (ι∞ x) 1) 0 * (χ x).re * mixedEmbedding.norm (ι∞ x) ^ s := by
+      rw [← Complex.ofReal_cpow (hpos x).le]
+      simp [F, Complex.mul_re]
+    have hp : 0 < ∫ x, (F x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ (s : ℂ)).re
+        ∂infiniteIdeleHaar K := by
+      refine integral_pos_of_integrable_nonneg_ne_zero (x := 1) (f := fun x ↦
+        (F x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ (s : ℂ)).re)
+        (continuous_re.comp (hcont s)) (hint s).re ?_ ?_
+      · intro x
+        simp only [Pi.zero_apply, hre x]
+        by_cases hx : ρ ≤ dist (ι∞ x) 1
+        · simp only [max_eq_right (sub_nonpos.mpr hx), zero_mul, le_rfl]
+        have hχx := hball x ((lt_of_not_ge hx).le.trans hρ)
+        positivity [Real.rpow_pos_of_pos (hpos x) s]
+      · rw [hre]
+        simpa only [Units.val_one, map_one, dist_self, sub_zero, max_eq_left hρ₀.le,
+          Real.one_rpow, mul_one] using (mul_pos hρ₀ hχ₁).ne'
+    have heq := reCLM.integral_comp_comm (hint (s : ℂ))
+    rw [archimedeanTentZeta_def]
+    exact hp.trans_eq heq
+
+end TauCeti.GlobalNumberFields
