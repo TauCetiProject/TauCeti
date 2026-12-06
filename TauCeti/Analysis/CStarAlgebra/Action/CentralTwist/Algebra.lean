@@ -33,8 +33,8 @@ invariance. No unit, separability, or σ-finiteness is assumed.
 
 The identity of `C_c(G, A)` is a complex linear equivalence
 `ConvolutionAlgebra.untwistLinearEquiv` from `ω.ConvolutionAlgebra μ` onto the untwisted algebra
-`α.ConvolutionAlgebra μ`. It is multiplicative only for the trivial cocycle, where it is the
-⋆-isomorphism `ConvolutionAlgebra.oneStarAlgEquiv`.
+`α.ConvolutionAlgebra μ`. It is multiplicative for the trivial cocycle, where it is the
+⋆-isomorphism `ConvolutionAlgebra.oneStarAlgEquiv`; in general it is only a linear equivalence.
 
 ## Main definitions
 
@@ -202,8 +202,9 @@ theorem linearEquiv_symm_apply (f : C_c(G, A)) : (linearEquiv ω μ).symm f = to
 
 variable (ω μ) in
 /-- The identity of `C_c(G, A)`, as a complex linear equivalence from the convolution algebra of
-`ω` to the untwisted convolution algebra `α.ConvolutionAlgebra μ`. It is multiplicative only when
-the cocycle is trivial, see `ConvolutionAlgebra.oneStarAlgEquiv`. -/
+`ω` to the untwisted convolution algebra `α.ConvolutionAlgebra μ`. It is multiplicative for the
+trivial cocycle, see `ConvolutionAlgebra.oneStarAlgEquiv`; in general it is only a linear
+equivalence. -/
 def untwistLinearEquiv : ω.ConvolutionAlgebra μ ≃ₗ[ℂ] α.ConvolutionAlgebra μ where
   toFun f := CStarAction.ConvolutionAlgebra.toConv f.ofConv
   invFun f := toConv f.ofConv
