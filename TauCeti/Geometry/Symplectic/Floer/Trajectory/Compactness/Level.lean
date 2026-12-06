@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.WeaklyExact
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve.Convergence
 import TauCeti.Geometry.Symplectic.Floer.Stationary
+import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.NearbyLoops
 
 /-!
 # Levels of Floer cylinders at regular action values in a weakly exact manifold
