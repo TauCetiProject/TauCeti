@@ -72,6 +72,8 @@ coefficient identity for each half.
 
 public section
 
+open scoped Nat
+
 open Finset
 
 namespace Polynomial
@@ -115,6 +117,30 @@ theorem derivative_jacobi (α β : R) (n : ℕ) :
   have hexp : m + k + 1 - k = m + 1 := by omega
   simp only [hexp, Nat.add_sub_add_right, Nat.add_sub_cancel, smul_smul]
   rw [← derivative_jacobi_coeff]
+
+/-- The iterated derivative of the Legendre polynomial: for `n ≤ l`,
+`P_l^{(n)} = ((l + n)! / (2ⁿ l!)) P_{l-n}^{(n,n)}`. -/
+theorem iterate_derivative_jacobi_zero_zero {l n : ℕ} (hn : n ≤ l) :
+    derivative^[n] (jacobi (0 : ℝ) 0 l) =
+      C (((l + n)! : ℝ) / (2 ^ n * l !)) * jacobi (n : ℝ) n (l - n) := by
+  induction n with
+  | zero => simp [div_self (by positivity : (l ! : ℝ) ≠ 0)]
+  | succ n ih =>
+    obtain ⟨m, rfl⟩ : ∃ m, l = n + 1 + m := ⟨l - (n + 1), by omega⟩
+    -- Reindex the polynomial before and after the derivative step.
+    have hdegree : n + 1 + m - n = m + 1 := by omega
+    have hdegree' : n + 1 + m - (n + 1) = m := by omega
+    have hfactorial : n + 1 + m + (n + 1) = (n + 1 + m + n) + 1 := by omega
+    rw [Function.iterate_succ_apply', ih (by omega), derivative_C_mul,
+      hdegree, derivative_jacobi, hdegree',
+      ← Rat.cast_smul_eq_qsmul ℝ, smul_eq_C_mul, ← mul_assoc, ← mul_assoc, ← C_mul, ← C_mul]
+    congr 2
+    · rw [hfactorial, Nat.factorial_succ]
+      push_cast
+      field_simp
+      ring
+    · push_cast; ring
+    · push_cast; ring
 
 /-! ### The raising relation -/
 
