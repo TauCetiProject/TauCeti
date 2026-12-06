@@ -42,44 +42,6 @@ variable {F G B₀ B V : Type*} [Field F] [Monoid G]
   [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
   [AddCommGroup V] [Module F V]
 
-section TwoWay
-variable (ι : B₀ →ₐ[F] B) (hι : ∀ (g : G) (b₀ : B₀), g • ι b₀ = ι (g • b₀))
-  (ψ : B →ₐ[F] B₀) (hψ : ∀ (g : G) (b : B), g • ψ b = ψ (g • b)) (ρ : Representation F G V)
-include hι hψ
-
-/-- Surjectivity of `periodComparison` is equivalent for two period rings linked by
-`G`-equivariant `F`-algebra homomorphisms in both directions. -/
-theorem periodComparison_surjective_iff_of_algHom (E₀ E : Type*) [CommSemiring E₀]
-    [Algebra E₀ B₀] [SMulCommClass F E₀ B₀] [SMulCommClass G E₀ B₀]
-    [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B] :
-    Function.Surjective (ρ.periodComparison B₀ E₀) ↔
-      Function.Surjective (ρ.periodComparison B E) :=
-  ⟨periodComparison_surjective_of_algHom ρ ι hι E₀ E,
-    periodComparison_surjective_of_algHom ρ ψ hψ E E₀⟩
-
-/-- For regular `B₀`, bijectivity of `ρ.periodComparison B₀ E₀` is equivalent to surjectivity of
-`ρ.periodComparison B E` under `G`-equivariant maps in both directions. -/
-theorem periodComparison_bijective_iff_surjective_of_algHom (E₀ E : Type*) [Field E₀]
-    [Algebra E₀ B₀] [SMulCommClass F E₀ B₀] [SMulCommClass G E₀ B₀]
-    [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
-    (h₀ : TauCeti.IsRegularPeriodRing F E₀ G B₀) :
-    Function.Bijective (ρ.periodComparison B₀ E₀) ↔ Function.Surjective (ρ.periodComparison B E) :=
-  ⟨fun h ↦ (periodComparison_surjective_iff_of_algHom ι hι ψ hψ ρ E₀ E).mp h.surjective,
-    fun h ↦ ⟨ρ.periodComparison_injective h₀,
-      (periodComparison_surjective_iff_of_algHom ι hι ψ hψ ρ E₀ E).mpr h⟩⟩
-
-/-- For regular `B₀` and `B`, admissibility is equivalent under `G`-equivariant maps in both
-directions. -/
-theorem periodComparison_bijective_iff_of_algHom (E₀ E : Type*) [Field E₀]
-    [Algebra E₀ B₀] [SMulCommClass F E₀ B₀] [SMulCommClass G E₀ B₀]
-    [Field E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
-    (h₀ : TauCeti.IsRegularPeriodRing F E₀ G B₀) (h : TauCeti.IsRegularPeriodRing F E G B) :
-    Function.Bijective (ρ.periodComparison B₀ E₀) ↔ Function.Bijective (ρ.periodComparison B E) :=
-  (periodComparison_bijective_iff_surjective_of_algHom ι hι ψ hψ ρ E₀ E h₀).trans
-    ⟨fun hs ↦ ⟨ρ.periodComparison_injective h, hs⟩, fun hb ↦ hb.surjective⟩
-
-end TwoWay
-
 section RangeSubset
 variable (ι : B₀ →ₐ[F] B) (hι_inj : Function.Injective ι)
   (hι : ∀ (g : G) (b₀ : B₀), g • ι b₀ = ι (g • b₀))
@@ -96,7 +58,7 @@ theorem periodComparison_surjective_iff_of_range_subset (E₀ E : Type*) [CommSe
     Function.Surjective (ρ.periodComparison B₀ E₀) ↔
       Function.Surjective (ρ.periodComparison B E) := by
   obtain ⟨ψ, -, hψ⟩ := AlgHom.exists_comp_eq_of_range_subset ι hι_inj hι φ hφ hrange
-  exact periodComparison_surjective_iff_of_algHom ι hι ψ hψ ρ E₀ E
+  exact periodComparison_surjective_iff_of_algHom ρ ι hι E₀ E ψ hψ
 
 /-- For regular `B₀`, bijectivity of `ρ.periodComparison B₀ E₀` is equivalent to surjectivity of
 `ρ.periodComparison B E` under a range-factoring endomorphism `φ`. -/
@@ -107,7 +69,7 @@ theorem periodComparison_bijective_iff_surjective_of_range_subset (E₀ E : Type
     Function.Bijective (ρ.periodComparison B₀ E₀) ↔
       Function.Surjective (ρ.periodComparison B E) := by
   obtain ⟨ψ, -, hψ⟩ := AlgHom.exists_comp_eq_of_range_subset ι hι_inj hι φ hφ hrange
-  exact periodComparison_bijective_iff_surjective_of_algHom ι hι ψ hψ ρ E₀ E h₀
+  exact periodComparison_bijective_iff_surjective_of_algHom ρ ι hι E h₀ ψ hψ
 
 /-- For regular `B₀` and `B`, admissibility is equivalent under a range-factoring `φ`. -/
 theorem periodComparison_bijective_iff_of_range_subset (E₀ E : Type*) [Field E₀]
@@ -117,7 +79,7 @@ theorem periodComparison_bijective_iff_of_range_subset (E₀ E : Type*) [Field E
     Function.Bijective (ρ.periodComparison B₀ E₀) ↔
       Function.Bijective (ρ.periodComparison B E) := by
   obtain ⟨ψ, -, hψ⟩ := AlgHom.exists_comp_eq_of_range_subset ι hι_inj hι φ hφ hrange
-  exact periodComparison_bijective_iff_of_algHom ι hι ψ hψ ρ E₀ E h₀ h
+  exact periodComparison_bijective_iff_of_algHom ρ ι hι h₀ h ψ hψ
 
 end RangeSubset
 

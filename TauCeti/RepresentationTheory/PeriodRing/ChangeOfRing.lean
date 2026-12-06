@@ -125,6 +125,38 @@ theorem periodComparison_bijective_of_algHom {E' : Type*} [Field E'] [Algebra E'
     (hsurj : Function.Surjective (ρ.periodComparison B E)) :
     Function.Bijective (ρ.periodComparison B' E') :=
   ⟨ρ.periodComparison_injective h', periodComparison_surjective_of_algHom ρ φ hφ E E' hsurj⟩
+
+/-- Surjectivity of `periodComparison` is equivalent for two period rings linked by
+`G`-equivariant `F`-algebra homomorphisms in both directions. -/
+theorem periodComparison_surjective_iff_of_algHom (ψ : B' →ₐ[F] B)
+    (hψ : ∀ (g : G) (b' : B'), g • ψ b' = ψ (g • b')) :
+    Function.Surjective (ρ.periodComparison B E) ↔
+      Function.Surjective (ρ.periodComparison B' E') :=
+  ⟨periodComparison_surjective_of_algHom ρ φ hφ E E',
+    periodComparison_surjective_of_algHom ρ ψ hψ E' E⟩
+
+/-- For regular `B`, bijectivity of `ρ.periodComparison B E` is equivalent to surjectivity of
+`ρ.periodComparison B' E'` under `G`-equivariant maps in both directions. -/
+theorem periodComparison_bijective_iff_surjective_of_algHom {E : Type*} [Field E] [Algebra E B]
+    [SMulCommClass F E B] [SMulCommClass G E B] (h₀ : TauCeti.IsRegularPeriodRing F E G B)
+    (ψ : B' →ₐ[F] B) (hψ : ∀ (g : G) (b' : B'), g • ψ b' = ψ (g • b')) :
+    Function.Bijective (ρ.periodComparison B E) ↔
+      Function.Surjective (ρ.periodComparison B' E') :=
+  ⟨fun h ↦ (periodComparison_surjective_iff_of_algHom ρ φ hφ E E' ψ hψ).mp h.surjective,
+    fun h ↦ ⟨ρ.periodComparison_injective h₀,
+      (periodComparison_surjective_iff_of_algHom ρ φ hφ E E' ψ hψ).mpr h⟩⟩
+
+/-- For regular `B` and `B'`, admissibility is equivalent under `G`-equivariant maps in both
+directions. -/
+theorem periodComparison_bijective_iff_of_algHom {E E' : Type*} [Field E] [Algebra E B]
+    [SMulCommClass F E B] [SMulCommClass G E B] [Field E'] [Algebra E' B']
+    [SMulCommClass F E' B'] [SMulCommClass G E' B']
+    (h₀ : TauCeti.IsRegularPeriodRing F E G B) (h' : TauCeti.IsRegularPeriodRing F E' G B')
+    (ψ : B' →ₐ[F] B) (hψ : ∀ (g : G) (b' : B'), g • ψ b' = ψ (g • b')) :
+    Function.Bijective (ρ.periodComparison B E) ↔
+      Function.Bijective (ρ.periodComparison B' E') :=
+  (periodComparison_bijective_iff_surjective_of_algHom ρ φ hφ E' h₀ ψ hψ).trans
+    ⟨fun hs ↦ ⟨ρ.periodComparison_injective h', hs⟩, fun hb ↦ hb.surjective⟩
 variable {E E'} in
 /-- The `σ`-semilinear map `D_B(ρ) →ₛₗ[σ] D_{B'}(ρ)` induced by `φ ⊗ id`. -/
 def periodInvariantsMap (σ : E →+* E')
