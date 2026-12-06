@@ -71,26 +71,26 @@ Ported from PaperLib:
 google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
 licensed under the Apache License 2.0. -/
 noncomputable abbrev _root_.Representation.asModuleFG {F M W : Type u} [CommRing F] [Monoid M]
-    [AddCommGroup W] [Module F W] [Module.Finite F W] (ρ : Representation F M W) :
+    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
+    [Module.Finite F[M] ρ.asModule] :
     FGModuleCat.{u} F[M] :=
-  let _ : Module.Finite F[M] ρ.asModule :=
-    Module.Finite.of_restrictScalars_finite F F[M] ρ.asModule
   FGModuleCat.of F[M] ρ.asModule
+
+/-- The bundled module `Representation.asModuleFG ρ` is the finitely generated module
+bundling of `ρ.asModule`. -/
+theorem _root_.Representation.asModuleFG_def {F M W : Type u} [CommRing F] [Monoid M]
+    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
+    [Module.Finite F[M] ρ.asModule] :
+    Representation.asModuleFG ρ = FGModuleCat.of F[M] ρ.asModule :=
+  rfl
 
 /-- The bundled module underlying `Representation.asModuleFG ρ` is the `ModuleCat` bundling
 of `ρ.asModule`. -/
 @[simp]
 theorem _root_.Representation.asModuleFG_obj {F M W : Type u} [CommRing F] [Monoid M]
-    [AddCommGroup W] [Module F W] [Module.Finite F W] (ρ : Representation F M W) :
+    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
+    [Module.Finite F[M] ρ.asModule] :
     (Representation.asModuleFG ρ).obj = ModuleCat.of F[M] ρ.asModule :=
-  rfl
-
-/-- The carrier of the bundled module underlying `Representation.asModuleFG ρ` is
-`ρ.asModule`. -/
-@[simp]
-theorem _root_.Representation.asModuleFG_obj_carrier {F M W : Type u} [CommRing F] [Monoid M]
-    [AddCommGroup W] [Module F W] [Module.Finite F W] (ρ : Representation F M W) :
-    (Representation.asModuleFG ρ).obj.carrier = ρ.asModule :=
   rfl
 
 /-- **The reduction class** of a representation `ρ` of `G` on an `O`-module `W` whose reduction
@@ -99,7 +99,7 @@ the class in `G₀(k[G])` of its scalar extension `k ⊗_O W`, with `G` acting o
 For `O = ℤ`, `W` is an abelian group. -/
 noncomputable def reductionK0 (ρ : Representation O G W) :
     ExactK0 (finiteModulesExactStructure k[G]) :=
-  ExactK0.of (FGModuleCat.of k[G] (Representation.baseChange k ρ).asModule)
+  ExactK0.of (Representation.asModuleFG (Representation.baseChange k ρ))
 
 /-- The reduction class is the class of the `k[G]`-module of the base-changed representation. -/
 theorem reductionK0_def (ρ : Representation O G W) :
@@ -111,8 +111,8 @@ representation. -/
 @[simp]
 theorem exactK0_of_asModuleFG_baseChange (ρ : Representation O G W) :
     ExactK0.of (Representation.asModuleFG (Representation.baseChange k ρ)) =
-      reductionK0 k ρ := by
-  rw [reductionK0_def]
+      reductionK0 k ρ :=
+  (rfl)
 
 /-- Equivalent scalar extensions have equal reduction classes. -/
 theorem reductionK0_congr_baseChange {W' : Type u} [AddCommGroup W'] [Module O W']

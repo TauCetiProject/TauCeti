@@ -58,8 +58,8 @@ integral models `TauCeti.GaloisLattice.IntegralModel`; the lattices here carry n
   reductions with the same class.
 * `TauCeti.reductionK0_eq_of_nonempty_equiv_baseChange_of_ker_eq_maximalIdeal`: over a
   discrete valuation ring, lattices with equivalent scalar extensions to the fraction field
-  have reductions to any field `k` receiving a surjection from `O` with kernel the maximal
-  ideal with the same class.
+  have reductions to any commutative `O`-algebra `k` whose structure map is surjective
+  with kernel the maximal ideal with the same class.
 * `TauCeti.reductionK0_residueField_eq_of_nonempty_equiv_baseChange`: over a discrete valuation
   ring, lattices with equivalent scalar extensions to the fraction field have reductions to the
   residue field with the same class.
@@ -68,7 +68,7 @@ integral models `TauCeti.GaloisLattice.IntegralModel`; the lattices here carry n
 
 ## Attribution
 
-The general-residue-field invariance theorem
+The general-residue-ring invariance theorem
 `TauCeti.reductionK0_eq_of_nonempty_equiv_baseChange_of_ker_eq_maximalIdeal`
 is ported from PaperLib:
 `PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
@@ -207,8 +207,8 @@ theorem reductionK0_eq_of_nonempty_equiv_baseChange_of_ker_eq_maximalIdeal
     [Module.Finite O M] [Module.IsTorsionFree O M] [Module.Finite O N]
     [Module.IsTorsionFree O N]
     (hk : Function.Surjective (algebraMap O k))
-    (hker_max : RingHom.ker (algebraMap O k) = IsLocalRing.maximalIdeal O)
-    (h : Nonempty ((ρ.baseChange K).Equiv (σ.baseChange K))) :
+    (h : Nonempty ((ρ.baseChange K).Equiv (σ.baseChange K)))
+    (hker_max : RingHom.ker (algebraMap O k) = IsLocalRing.maximalIdeal O) :
     reductionK0 k ρ = reductionK0 k σ := by
   obtain ⟨e⟩ := h
   -- Clear denominators: `f' ∘ f` and `f ∘ f'` are multiplication by some `s ≠ 0`.
@@ -255,7 +255,7 @@ theorem reductionK0_residueField_eq_of_nonempty_equiv_baseChange [IsDomain O]
     (h : Nonempty ((ρ.baseChange K).Equiv (σ.baseChange K))) :
     reductionK0 (IsLocalRing.ResidueField O) ρ = reductionK0 (IsLocalRing.ResidueField O) σ :=
   reductionK0_eq_of_nonempty_equiv_baseChange_of_ker_eq_maximalIdeal K
-    IsLocalRing.residue_surjective IsLocalRing.ker_residue h
+    IsLocalRing.residue_surjective h IsLocalRing.ker_residue
 
 variable {K : Type*} [Field K] [Algebra O K] [IsFractionRing O K] [IsDomain O]
 
