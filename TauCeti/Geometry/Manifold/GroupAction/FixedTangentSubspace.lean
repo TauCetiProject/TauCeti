@@ -75,10 +75,9 @@ maps each part `M^K_d` onto itself (`TauCeti.smul_mem_fixedPointsOfFinrank_iff`)
 
 * `TauCeti.mem_fixedTangentSubspace_iff_of_mem_fixedPoints`: at a point of the fixed set, the
   fixed tangent subspace consists of the vectors fixed by the differential of every element of `K`.
-* `TauCeti.mem_fixedPoints_iff_of_coe_eq_image`,
-  `TauCeti.mem_fixedTangentSubspace_iff_of_coe_eq_image`: for a subgroup `K` given as an image
-  `f '' S`, such as the exponential of a subspace of a Lie algebra, fixed points and fixed tangent
-  vectors only need to be tested against the elements `f a` with `a ∈ S`.
+* `TauCeti.mem_fixedTangentSubspace_iff_of_coe_eq_image`: for a subgroup `K` given as an image
+  `f '' S`, such as the exponential of a subspace of a Lie algebra, fixed tangent vectors only need
+  to be tested against the differentials of the elements `f a` with `a ∈ S`.
 * `TauCeti.invariants_tangentRepresentation_eq_fixedTangentSubspace`: it is the space of invariant
   vectors of the tangent representation.
 * `TauCeti.iUnion_fixedPointsOfFinrank`, `TauCeti.pairwise_disjoint_fixedPointsOfFinrank`: the
@@ -202,20 +201,6 @@ section Image
 
 variable {G : Type*} [Group G] {M : Type*} [MulAction G M] {K : Subgroup G}
   {α : Type*} {f : α → G} {S : Set α}
-
-/-- A point is fixed by a subgroup `K` whose elements are the values `f a` for `a ∈ S`, such as the
-exponentials of the elements of a subspace of a Lie algebra, exactly when it is fixed by `f a` for
-every `a ∈ S`. -/
-theorem mem_fixedPoints_iff_of_coe_eq_image (hK : (K : Set G) = f '' S) {y : M} :
-    y ∈ MulAction.fixedPoints K M ↔ ∀ a ∈ S, f a • y = y := by
-  refine ⟨fun hy a ha ↦ ?_, fun hy ⟨g, hg⟩ ↦ ?_⟩
-  · have hmem : f a ∈ K := by
-      rw [← SetLike.mem_coe, hK]
-      exact mem_image_of_mem f ha
-    exact hy ⟨_, hmem⟩
-  · rw [← SetLike.mem_coe, hK] at hg
-    obtain ⟨a, ha, rfl⟩ := hg
-    exact hy a ha
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
