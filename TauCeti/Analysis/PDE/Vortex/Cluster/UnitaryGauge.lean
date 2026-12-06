@@ -9,10 +9,13 @@ public import TauCeti.Analysis.PDE.Vortex.Cluster
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Basic
 public import TauCeti.Analysis.PDE.Vortex.Product
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.PDE.Regularity.PlanarGradientEstimate
+import TauCeti.Analysis.PDE.Vortex.UniformDerivativeDecay
+import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 
@@ -71,7 +74,28 @@ most `2 (1 - |h|²)` in absolute value, and its Laplacian, by the pointwise over
 `(1 - s₁) (1 - s₂) ≤ K exp (-(c δ))`, are at most a constant times `exp (-(c δ))` at every point,
 so the interior gradient estimate for Poisson's equation in the plane
 (`TauCeti.norm_fderiv_le_of_abs_le_of_abs_laplacian_le`) bounds the derivative by the same rate.
-Pointwise bounds on higher derivatives of the difference are not proved here.
+
+**Second derivatives.** If moreover `|∇ |α_{y₁}|²| ≤ B` and `|∇ |α_{y₂}|²| ≤ B` everywhere, then
+for `δ` beyond a threshold and a `C⁵` factor `h` the second derivative of `log |h|²` is at most
+`K exp (-(c δ))` at every point, with `K` depending only on `m₁`, `m₂`, `c` and `B`
+(`TauCeti.Vortex.exists_norm_iteratedFDeriv_two_log_norm_sq_le_mul_exp`). Since the connection
+difference is `a - a' = i ⋆d log |h|`
+(`TauCeti.Vortex.connectionDifferenceCLM_gaugeTransform_mulField_eq`), its derivative obeys the
+same bound
+(`TauCeti.Vortex.exists_norm_fderiv_connectionDifferenceCLM_gaugeTransform_mulField_le_mul_exp`),
+so the connections are exponentially close in the separation in `C¹`. Differentiating the scalar
+equation gives
+
+`4 D(Δ log |h|²) = D|h|² s₁ s₂ + (|h|² - 1) D(s₁ s₂) - (1 - s₂) D s₁ - (1 - s₁) D s₂`.
+
+The first two terms are small by the first-order bound and the bound `B`. In the last two, `D s₁`
+decays exponentially away from the zeros of `D₁`
+(`TauCeti.Vortex.exists_norm_fderiv_normSq_le_mul_exp_of_forall_le_norm_sub`) while `1 - s₂`
+decays away from those of `D₂`, and the two zero sets are at distance at least `δ`. The interior
+estimate for the derivatives of a solution of Poisson's equation
+(`TauCeti.norm_iteratedFDeriv_succ_le_of_norm_iteratedFDeriv_laplacian_le`) then bounds
+`D² log |h|²`. Derivatives of the section difference, which involve the covariant derivatives of
+the cluster sections, are not treated here.
 
 ## References
 
@@ -650,5 +674,353 @@ theorem exists_norm_gaugeTransform_sub_mulField_le_mul_exp (m₁ m₂ : ℕ) {c 
       ≤ 4 * (2 * (max KD 0 * ε) ^ 2) + (K₁ * ε) ^ 2 := by linarith
     _ ≤ ((3 * max KD 0 + K₁) * ε) ^ 2 := by
         nlinarith [mul_nonneg hKDε hK₁ε, sq_nonneg (max KD 0 * ε)]
+
+/-! ### Second derivatives -/
+
+/-- **Overlap of a gradient with a defect.** For all degrees `m₁` and `m₂`, every rate
+`0 ≤ c < 1 / 2` and every bound `B` there is a constant `K` with the following property. Let `y₁`
+and `y₂` be smooth plane vortices with the degree-`m₁` and degree-`m₂` end framings and zero
+divisors `D₁` and `D₂`, with `|∇ |α_{y₁}|²| ≤ B` everywhere. If every zero of `D₁` is at distance
+at least `δ` from every zero of `D₂`, then `|∇ |α_{y₁}|²| (1 - |α_{y₂}|²) ≤ K exp (-(c δ))` at
+every point. -/
+private theorem exists_norm_fderiv_mul_one_sub_sq_norm_sectionValue_le_mul_exp (m₁ m₂ : ℕ)
+    {c : ℝ} (B : ℝ) (hc₀ : 0 ≤ c) (hc : c < 1 / 2) :
+    ∃ K, ∀ (y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ),
+      ContDiff ℝ ∞ y₁ → ContDiff ℝ ∞ y₂ → (∀ z, equation y₁ z = 0) → (∀ z, equation y₂ z = 0) →
+      Tendsto (fun z ↦ sectionValue y₁ z * ((z / (‖z‖ : ℂ)) ^ m₁)⁻¹) (cocompact ℂ) (𝓝 1) →
+      Tendsto (fun z ↦ sectionValue y₂ z * ((z / (‖z‖ : ℂ)) ^ m₂)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁) →
+      IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂) →
+      (∀ z, ‖fderiv ℝ (fun w ↦ ‖sectionValue y₁ w‖ ^ 2) z‖ ≤ B) →
+      ∀ δ, (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) → ∀ z,
+        ‖fderiv ℝ (fun w ↦ ‖sectionValue y₁ w‖ ^ 2) z‖ * (1 - ‖sectionValue y₂ z‖ ^ 2) ≤
+          K * Real.exp (-(c * δ)) := by
+  -- A rate `b` strictly between `c` and `1 / 2`, at which both factors decay.
+  set b : ℝ := (2 * c + 1) / 4
+  have hcb : c < b := by simp only [b]; linarith
+  have hb₀ : 0 ≤ b := by simp only [b]; linarith
+  have hb : b < 1 / 2 := by simp only [b]; linarith
+  obtain ⟨K₁, R, hK₁₀, hK₁⟩ := exists_norm_fderiv_normSq_le_mul_exp_of_forall_le_norm_sub m₁ hb₀ hb
+  obtain ⟨K₂, -, hK₂⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m₂ hb₀ hb
+  set L := K₁ + max B 0 * Real.exp (b * R)
+  refine ⟨L * K₂ * m₁,
+    fun y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ hB δ hδ z ↦ ?_⟩
+  -- The gradient is at most `L exp (-(b ρ))` wherever every zero of `D₁` is at distance at least
+  -- `ρ`: beyond `R` by the uniform decay away from the zeros, and below `R` by the bound `B`.
+  have hf (z : ℂ) (ρ : ℝ) (hρ : ∀ a ∈ D₁, ρ ≤ ‖z - a‖) :
+      ‖fderiv ℝ (fun w ↦ ‖sectionValue y₁ w‖ ^ 2) z‖ ≤ L * Real.exp (-(b * ρ)) := by
+    rcases le_or_gt R ρ with hRρ | hρR
+    · rw [funext (sq_norm_sectionValue y₁)]
+      exact (hK₁ y₁ D₁ hy₁ hy₁sol hframe₁ hD₁ z ρ hRρ hρ).trans
+        (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (by positivity)) (Real.exp_pos _).le)
+    · calc _ ≤ max B 0 := (hB z).trans (le_max_left B 0)
+        _ ≤ max B 0 * Real.exp (b * (R - ρ)) :=
+          le_mul_of_one_le_right (le_max_right B 0)
+            (Real.one_le_exp (mul_nonneg hb₀ (by linarith)))
+        _ = max B 0 * Real.exp (b * R) * Real.exp (-(b * ρ)) := by
+          rw [mul_assoc, ← Real.exp_add]
+          congr 2
+          ring
+        _ ≤ L * Real.exp (-(b * ρ)) :=
+          mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hK₁₀) (Real.exp_pos _).le
+  have hg (z : ℂ) (ρ : ℝ) (hρ : ∀ a ∈ D₂, ρ ≤ ‖z - a‖) :
+      1 - ‖sectionValue y₂ z‖ ^ 2 ≤ K₂ * Real.exp (-(b * ρ)) := by
+    simpa only [sq_norm_sectionValue] using hK₂ y₂ D₂ hy₂ hy₂sol hframe₂ hD₂ z ρ hρ
+  have h := mul_le_mul_exp_mul_sum_exp_of_forall_le_norm_sub hc₀ hcb (fun _ ↦ norm_nonneg _)
+    (one_sub_sq_norm_sectionValue_nonneg (hy₂.of_le (by simp)) hy₂sol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂)) hf hg hδ z
+  -- Each of the `m₁` exponentials about the zeros of `D₁` is at most one.
+  have hsum : (D₁.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))).sum ≤ m₁ := by
+    have h₁ := Multiset.sum_le_card_nsmul (D₁.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))) 1
+      fun r hr ↦ by
+        obtain ⟨a, -, rfl⟩ := Multiset.mem_map.1 hr
+        exact Real.exp_le_one_iff.2
+          (neg_nonpos.2 (mul_nonneg (sub_nonneg.2 hcb.le) (norm_nonneg _)))
+    rwa [Multiset.card_map, hD₁.card_eq_of_tendsto_mul_inv_pow hframe₁, nsmul_one] at h₁
+  have hK₂₀ : 0 ≤ K₂ := by
+    simpa using (one_sub_sq_norm_sectionValue_nonneg (hy₂.of_le (by simp)) hy₂sol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) z).trans
+        (hg z 0 fun a _ ↦ norm_nonneg _)
+  calc _ ≤ _ := h
+    _ ≤ L * K₂ * Real.exp (-(c * δ)) * m₁ := by gcongr
+    _ = L * K₂ * m₁ * Real.exp (-(c * δ)) := by ring
+
+/-- The squared modulus `|α|²` of the section of a `C¹` field is differentiable, in the form
+`‖sectionValue y w‖ ^ 2` of the cluster estimates (`TauCeti.Vortex.contDiff_normSq`). -/
+private theorem differentiable_sq_norm_sectionValue {y : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hy : ContDiff ℝ 1 y) : Differentiable ℝ fun w ↦ ‖sectionValue y w‖ ^ 2 := by
+  simpa only [sq_norm_sectionValue] using
+    (contDiff_normSq ((contDiff_piLp 2).1 hy 2) ((contDiff_piLp 2).1 hy 3)).differentiable
+      one_ne_zero
+
+/-- The product rule for the right side `(g s₁ s₂ - s₁ - s₂ + 1) / 4` of the scalar equation of the
+ratio, at a point where `0 ≤ s₁, s₂ ≤ 1`: writing it as `((g - 1) s₁ s₂ + (1 - s₁) (1 - s₂)) / 4`,
+its derivative is at most a quarter of
+`|g - 1| (‖D s₁‖ + ‖D s₂‖) + ‖D g‖ + (1 - s₁) ‖D s₂‖ + (1 - s₂) ‖D s₁‖`. -/
+private theorem norm_fderiv_mul_mul_sub_sub_add_one_div_four_le {g s₁ s₂ : ℂ → ℝ} {z : ℂ}
+    (hg : DifferentiableAt ℝ g z) (hs₁ : DifferentiableAt ℝ s₁ z) (hs₂ : DifferentiableAt ℝ s₂ z)
+    (hs₁₀ : 0 ≤ s₁ z) (hs₂₀ : 0 ≤ s₂ z) (hs₁₁ : s₁ z ≤ 1) (hs₂₁ : s₂ z ≤ 1) :
+    ‖fderiv ℝ (fun w ↦ (g w * (s₁ w * s₂ w) - s₁ w - s₂ w + 1) / 4) z‖ ≤
+      4⁻¹ * (|g z - 1| * (‖fderiv ℝ s₁ z‖ + ‖fderiv ℝ s₂ z‖) + ‖fderiv ℝ g z‖ +
+        ((1 - s₁ z) * ‖fderiv ℝ s₂ z‖ + (1 - s₂ z) * ‖fderiv ℝ s₁ z‖)) := by
+  rw [show (fun w ↦ (g w * (s₁ w * s₂ w) - s₁ w - s₂ w + 1) / 4) =
+      fun w ↦ 4⁻¹ * ((g w - 1) * (s₁ w * s₂ w) + (1 - s₁ w) * (1 - s₂ w)) from
+    funext fun w ↦ by ring]
+  have hd : HasFDerivAt
+      (fun w ↦ 4⁻¹ * ((g w - 1) * (s₁ w * s₂ w) + (1 - s₁ w) * (1 - s₂ w))) _ z :=
+    (((hg.hasFDerivAt.sub_const 1).mul (hs₁.hasFDerivAt.mul hs₂.hasFDerivAt)).add
+      ((hs₁.hasFDerivAt.const_sub 1).mul (hs₂.hasFDerivAt.const_sub 1))).const_mul (4⁻¹ : ℝ)
+  rw [hd.fderiv, norm_smul, Real.norm_of_nonneg (by norm_num)]
+  gcongr
+  refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add ?_ ?_)) ?_)
+  · rw [norm_smul, Real.norm_eq_abs]
+    gcongr
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, Real.norm_of_nonneg hs₁₀, Real.norm_of_nonneg hs₂₀]
+    nlinarith [norm_nonneg (fderiv ℝ s₁ z), norm_nonneg (fderiv ℝ s₂ z)]
+  · rw [norm_smul, Pi.mul_apply, Real.norm_of_nonneg (mul_nonneg hs₁₀ hs₂₀)]
+    exact mul_le_of_le_one_left (norm_nonneg _)
+      ((mul_le_mul hs₁₁ hs₂₁ hs₂₀ zero_le_one).trans_eq (one_mul 1))
+  · refine (norm_add_le _ _).trans_eq ?_
+    rw [norm_smul, norm_smul, norm_neg, norm_neg, Real.norm_of_nonneg (by linarith),
+      Real.norm_of_nonneg (by linarith)]
+
+/-- **The derivative of the Laplacian of the ratio.** For all degrees `m₁` and `m₂`, every rate
+`0 < c < 1 / 2` and every bound `B` there are constants `K` and `δ₀` with the following property,
+in the setting of `exists_norm_fderiv_log_norm_sq_le_mul_exp`, when moreover
+`|∇ |α_{y₁}|²| ≤ B` and `|∇ |α_{y₂}|²| ≤ B` everywhere: at every point
+`‖D (Δ log |h|²)‖ ≤ K exp (-(c δ))`. -/
+private theorem exists_norm_fderiv_laplacian_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ) {c : ℝ} (B : ℝ)
+    (hc₀ : 0 < c) (hc : c < 1 / 2) :
+    ∃ K δ₀, ∀ (x y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ) (h : ℂ → ℂ),
+      ContDiff ℝ 2 x → ContDiff ℝ ∞ y₁ → ContDiff ℝ ∞ y₂ → (∀ z, equation x z = 0) →
+      (∀ z, equation y₁ z = 0) → (∀ z, equation y₂ z = 0) →
+      Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1) →
+      Tendsto (fun z ↦ sectionValue y₁ z * ((z / (‖z‖ : ℂ)) ^ m₁)⁻¹) (cocompact ℂ) (𝓝 1) →
+      Tendsto (fun z ↦ sectionValue y₂ z * ((z / (‖z‖ : ℂ)) ^ m₂)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁) →
+      IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂) →
+      (∀ z, ‖fderiv ℝ (fun w ↦ ‖sectionValue y₁ w‖ ^ 2) z‖ ≤ B) →
+      (∀ z, ‖fderiv ℝ (fun w ↦ ‖sectionValue y₂ w‖ ^ 2) z‖ ≤ B) →
+      ContDiff ℝ 4 h → (∀ z, h z ≠ 0) →
+      (∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z)) →
+      ∀ δ, δ₀ ≤ δ → (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) → ∀ z,
+        ‖fderiv ℝ (Δ fun w ↦ Real.log (‖h w‖ ^ 2)) z‖ ≤ K * Real.exp (-(c * δ)) := by
+  obtain ⟨KD, δD, hKD⟩ := exists_norm_fderiv_log_norm_sq_le_mul_exp m₁ m₂ hc₀ hc
+  obtain ⟨K₁, δ₁, hK₁₀, hK₁⟩ :=
+    exists_mul_exp_le_half_and_one_sub_mul_exp_le_sq_norm_le_one m₁ m₂ hc₀ hc
+  obtain ⟨Ko₁, hKo₁⟩ :=
+    exists_norm_fderiv_mul_one_sub_sq_norm_sectionValue_le_mul_exp m₁ m₂ B hc₀.le hc
+  obtain ⟨Ko₂, hKo₂⟩ :=
+    exists_norm_fderiv_mul_one_sub_sq_norm_sectionValue_le_mul_exp m₂ m₁ B hc₀.le hc
+  refine ⟨(2 * max B 0 * K₁ + max KD 0 + max Ko₁ 0 + max Ko₂ 0) / 4, max δD δ₁,
+    fun x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hB₁ hB₂ hh
+      hh₀ hα δ hδ₀δ hδ z ↦ ?_⟩
+  have hy₁' : ContDiff ℝ 2 y₁ := hy₁.of_le (by simp)
+  have hy₂' : ContDiff ℝ 2 y₂ := hy₂.of_le (by simp)
+  have hh' : ContDiff ℝ 2 h := hh.of_le (by norm_num)
+  set ε := Real.exp (-(c * δ))
+  have hε : 0 ≤ ε := (Real.exp_pos _).le
+  obtain ⟨hglow, hgup⟩ := (hK₁ x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁
+    hframe₂ hD₁ hD₂ hh' hh₀ hα δ (le_of_max_le_right hδ₀δ) hδ).2 z
+  set g := fun w ↦ ‖h w‖ ^ 2
+  set s₁ := fun w ↦ ‖sectionValue y₁ w‖ ^ 2
+  set s₂ := fun w ↦ ‖sectionValue y₂ w‖ ^ 2
+  have hdg : DifferentiableAt ℝ g z := (hh.differentiable (by norm_num) z).norm_sq ℝ
+  -- By the scalar equation, `4 Δ log |h|² = (|h|² - 1) s₁ s₂ + (1 - s₁) (1 - s₂)`.
+  rw [laplacian_log_norm_sq_eq_of_sectionValue_eq_mul hx hy₁' hy₂' hxsol hy₁sol hy₂sol hh' hh₀ hα
+    (dense_setOf_sectionValue_mul_ne_zero hD₁ hD₂)]
+  refine (norm_fderiv_mul_mul_sub_sub_add_one_div_four_le hdg
+    (differentiable_sq_norm_sectionValue (hy₁.of_le (by simp)) z)
+    (differentiable_sq_norm_sectionValue (hy₂.of_le (by simp)) z) (by positivity) (by positivity)
+    (sq_norm_sectionValue_le_one hy₁' hy₁sol (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow
+      hframe₁) z) (sq_norm_sectionValue_le_one hy₂' hy₂sol
+        (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) z)).trans ?_
+  -- `|D |h|²| ≤ |D log |h|²|`, as `|h|² ≤ 1`.
+  have hDg : ‖fderiv ℝ g z‖ ≤ max KD 0 * ε :=
+    (norm_fderiv_le_norm_fderiv_log hdg (pow_pos (norm_pos_iff.2 (hh₀ z)) 2) hgup).trans <|
+      (hKD x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hh hh₀ hα
+        δ (le_of_max_le_left hδ₀δ) hδ z).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hε)
+  -- The two overlap terms, the second with the roles of the clusters exchanged.
+  have ho₁ : ‖fderiv ℝ s₁ z‖ * (1 - s₂ z) ≤ max Ko₁ 0 * ε :=
+    (hKo₁ y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ hB₁ δ hδ z).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) hε)
+  have ho₂ : ‖fderiv ℝ s₂ z‖ * (1 - s₁ z) ≤ max Ko₂ 0 * ε :=
+    (hKo₂ y₂ y₁ D₂ D₁ hy₂ hy₁ hy₂sol hy₁sol hframe₂ hframe₁ hD₂ hD₁ hB₂ δ
+      (fun a ha a' ha' ↦ by rw [norm_sub_rev]; exact hδ a' ha' a ha) z).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) hε)
+  -- `|g - 1| ≤ K₁ ε` and `‖D s₁‖ + ‖D s₂‖ ≤ 2 B`.
+  have hg₁ : |g z - 1| * (‖fderiv ℝ s₁ z‖ + ‖fderiv ℝ s₂ z‖) ≤ K₁ * ε * (2 * max B 0) := by
+    rw [abs_of_nonpos (by linarith)]
+    exact mul_le_mul (by linarith) (by linarith [hB₁ z, hB₂ z, le_max_left B 0])
+      (by positivity) (by positivity)
+  calc _ ≤ 4⁻¹ * (K₁ * ε * (2 * max B 0) + max KD 0 * ε + (max Ko₂ 0 * ε + max Ko₁ 0 * ε)) := by
+        gcongr 4⁻¹ * (?_ + ?_ + (?_ + ?_))
+        · linarith
+        · linarith
+    _ = _ := by ring
+
+/-- **Uniform pointwise bound on the second derivative of the ratio.** For all degrees `m₁` and
+`m₂`, every rate `0 < c < 1 / 2` and every bound `B` there are constants `K` and `δ₀` with the
+following property. Let `y₁` and `y₂` be smooth plane vortices with the degree-`m₁` and
+degree-`m₂` end framings and zero divisors `D₁` and `D₂`, with `|∇ |α_{y₁}|²| ≤ B` and
+`|∇ |α_{y₂}|²| ≤ B` everywhere, let `x` be a `C²` vortex with `|α| → 1` at infinity, and let
+`α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C⁵` factor `h`. If every zero of `D₁` is at
+distance at least `δ ≥ δ₀` from every zero of `D₂`, then at every point
+
+`‖D² (log |h|²)‖ ≤ K exp (-(c δ))`.
+
+The constants depend only on `m₁`, `m₂`, `c` and `B`. The gradient `|∇ |α|²|` of a smooth plane
+vortex with an end framing is continuous and decays away from its zeros
+(`TauCeti.Vortex.exists_norm_fderiv_normSq_le_mul_exp_of_forall_le_norm_sub`), hence bounded, so
+the estimate applies to every pair of clusters, with a constant uniform over every family of
+cluster vortices sharing a bound `B`. -/
+theorem exists_norm_iteratedFDeriv_two_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ) {c : ℝ} (B : ℝ)
+    (hc₀ : 0 < c) (hc : c < 1 / 2) :
+    ∃ K δ₀, ∀ (x y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ) (h : ℂ → ℂ),
+      ContDiff ℝ 2 x → ContDiff ℝ ∞ y₁ → ContDiff ℝ ∞ y₂ → (∀ z, equation x z = 0) →
+      (∀ z, equation y₁ z = 0) → (∀ z, equation y₂ z = 0) →
+      Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1) →
+      Tendsto (fun z ↦ sectionValue y₁ z * ((z / (‖z‖ : ℂ)) ^ m₁)⁻¹) (cocompact ℂ) (𝓝 1) →
+      Tendsto (fun z ↦ sectionValue y₂ z * ((z / (‖z‖ : ℂ)) ^ m₂)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁) →
+      IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂) →
+      (∀ z, ‖fderiv ℝ (fun w ↦ ‖sectionValue y₁ w‖ ^ 2) z‖ ≤ B) →
+      (∀ z, ‖fderiv ℝ (fun w ↦ ‖sectionValue y₂ w‖ ^ 2) z‖ ≤ B) →
+      ContDiff ℝ 5 h → (∀ z, h z ≠ 0) →
+      (∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z)) →
+      ∀ δ, δ₀ ≤ δ → (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) → ∀ z,
+        ‖iteratedFDeriv ℝ 2 (fun w ↦ Real.log (‖h w‖ ^ 2)) z‖ ≤ K * Real.exp (-(c * δ)) := by
+  obtain ⟨KD, δD, hKD⟩ := exists_norm_fderiv_log_norm_sq_le_mul_exp m₁ m₂ hc₀ hc
+  obtain ⟨KL, δL, hKL⟩ := exists_norm_fderiv_laplacian_log_norm_sq_le_mul_exp m₁ m₂ B hc₀ hc
+  refine ⟨8 * max KD 0 + 340 * max KL 0, max δD δL, fun x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol
+    hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hB₁ hB₂ hh hh₀ hα δ hδ₀δ hδ z ↦ ?_⟩
+  have hh₄ : ContDiff ℝ 4 h := hh.of_le (by norm_num)
+  set ε := Real.exp (-(c * δ))
+  have hε : 0 ≤ ε := (Real.exp_pos _).le
+  have hw : ContDiff ℝ 5 fun w ↦ Real.log (‖h w‖ ^ 2) :=
+    (hh.norm_sq ℝ).log fun w ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ w))
+  -- The interior estimate for `D log |h|²`, whose Laplacian is `D (Δ log |h|²)`.
+  calc ‖iteratedFDeriv ℝ (1 + 1) (fun w ↦ Real.log (‖h w‖ ^ 2)) z‖
+      ≤ 8 * (max KD 0 * ε) / 1 + 340 * (max KL 0 * ε) * 1 :=
+        norm_iteratedFDeriv_succ_le_of_norm_iteratedFDeriv_laplacian_le
+          (fun y _ ↦ hw.contDiffAt.of_le (by norm_num)) one_pos
+          (fun y _ ↦ by
+            rw [norm_iteratedFDeriv_one]
+            exact (hKD x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁
+              hD₂ hh₄ hh₀ hα δ (le_of_max_le_left hδ₀δ) hδ y).trans
+                (mul_le_mul_of_nonneg_right (le_max_left _ _) hε))
+          (fun y _ ↦ by
+            rw [norm_iteratedFDeriv_one]
+            exact (hKL x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁
+              hD₂ hB₁ hB₂ hh₄ hh₀ hα δ (le_of_max_le_right hδ₀δ) hδ y).trans
+                (mul_le_mul_of_nonneg_right (le_max_left _ _) hε))
+    _ = (8 * max KD 0 + 340 * max KL 0) * ε := by ring
+
+/-- **The connection in the unitary gauge, through `log |h|²`.** In the setting of
+`norm_smul_connectionDifferenceCLM_gaugeTransform_mulField_eq`, the connection difference of
+`u · x` and the product field `mulField y₁ y₂` is `a - a' = i ⋆d log |h|`, that is
+
+`(b₁ - b₁') ds + (b₂ - b₂') dt = (∂₁ log |h|² dt - ∂₂ log |h|² ds) / 2`
+
+at every point. -/
+theorem connectionDifferenceCLM_gaugeTransform_mulField_eq {D₁ D₂ : Multiset ℂ}
+    {h : ℂ → ℂ} {u : ℂ → Circle}
+    (hx : ContDiff ℝ 1 x) (hy₁ : ContDiff ℝ 1 y₁) (hy₂ : ContDiff ℝ 1 y₂)
+    (hxhol : ∀ z, equation x z 1 = 0 ∧ equation x z 2 = 0)
+    (hy₁hol : ∀ z, equation y₁ z 1 = 0 ∧ equation y₁ z 2 = 0)
+    (hy₂hol : ∀ z, equation y₂ z 1 = 0 ∧ equation y₂ z 2 = 0)
+    (hD₁ : IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁))
+    (hD₂ : IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂))
+    (hh : ContDiff ℝ 2 h) (hh₀ : ∀ z, h z ≠ 0)
+    (hα : ∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z))
+    (hu : ∀ z, (u z : ℂ) * h z = ‖h z‖) (z : ℂ) :
+    connectionDifferenceCLM (gaugeTransform u x z, mulField y₁ y₂ z) =
+      (2⁻¹ : ℝ) • (fderiv ℝ (fun w ↦ Real.log (‖h w‖ ^ 2)) z 1 • imCLM -
+        fderiv ℝ (fun w ↦ Real.log (‖h w‖ ^ 2)) z I • reCLM) := by
+  have hcl := norm_smul_connectionDifferenceCLM_gaugeTransform_mulField_eq hx hy₁ hy₂ hxhol
+    hy₁hol hy₂hol hD₁ hD₂ hh hh₀ hα hu z
+  have hr : 0 < ‖h z‖ := norm_pos_iff.2 (hh₀ z)
+  have hdr : HasFDerivAt (fun w ↦ ‖h w‖) (fderiv ℝ (fun w ↦ ‖h w‖) z) z :=
+    ((hh.norm ℝ hh₀).differentiable (by norm_num) z).hasFDerivAt
+  rw [((hdr.pow 2).log (pow_ne_zero 2 hr.ne')).fderiv,
+    ← inv_smul_smul₀ hr.ne' (connectionDifferenceCLM _), hcl]
+  ext v
+  simp
+  field_simp
+
+/-- **Uniform pointwise bound on the derivative of the connection difference.** For all degrees
+`m₁` and `m₂`, every rate `0 < c < 1 / 2` and every bound `B` there are constants `K` and `δ₀` with
+the following property. In the setting of `exists_norm_iteratedFDeriv_two_log_norm_sq_le_mul_exp`,
+let `u h = |h|`. Then the connection difference `a - a'` of `u · x` and the product field
+`mulField y₁ y₂` (`TauCeti.Vortex.connectionDifferenceCLM`) has derivative
+
+`‖D (a - a')‖ ≤ K exp (-(c δ))`
+
+at every point. Together with `exists_norm_gaugeTransform_sub_mulField_le_mul_exp`, the
+connections of `u · x` and of the product field are exponentially close in the separation in
+`C¹`. The constants depend only on `m₁`, `m₂`, `c` and `B`. -/
+theorem exists_norm_fderiv_connectionDifferenceCLM_gaugeTransform_mulField_le_mul_exp
+    (m₁ m₂ : ℕ) {c : ℝ} (B : ℝ) (hc₀ : 0 < c) (hc : c < 1 / 2) :
+    ∃ K δ₀, ∀ (x y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ) (h : ℂ → ℂ)
+      (u : ℂ → Circle),
+      ContDiff ℝ 2 x → ContDiff ℝ ∞ y₁ → ContDiff ℝ ∞ y₂ → (∀ z, equation x z = 0) →
+      (∀ z, equation y₁ z = 0) → (∀ z, equation y₂ z = 0) →
+      Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1) →
+      Tendsto (fun z ↦ sectionValue y₁ z * ((z / (‖z‖ : ℂ)) ^ m₁)⁻¹) (cocompact ℂ) (𝓝 1) →
+      Tendsto (fun z ↦ sectionValue y₂ z * ((z / (‖z‖ : ℂ)) ^ m₂)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁) →
+      IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂) →
+      (∀ z, ‖fderiv ℝ (fun w ↦ ‖sectionValue y₁ w‖ ^ 2) z‖ ≤ B) →
+      (∀ z, ‖fderiv ℝ (fun w ↦ ‖sectionValue y₂ w‖ ^ 2) z‖ ≤ B) →
+      ContDiff ℝ 5 h → (∀ z, h z ≠ 0) →
+      (∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z)) →
+      (∀ z, (u z : ℂ) * h z = ‖h z‖) →
+      ∀ δ, δ₀ ≤ δ → (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) → ∀ z,
+        ‖fderiv ℝ (fun w ↦ connectionDifferenceCLM (gaugeTransform u x w, mulField y₁ y₂ w)) z‖ ≤
+          K * Real.exp (-(c * δ)) := by
+  obtain ⟨K, δ₀, hK⟩ := exists_norm_iteratedFDeriv_two_log_norm_sq_le_mul_exp m₁ m₂ B hc₀ hc
+  refine ⟨K, δ₀, fun x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁
+    hD₂ hB₁ hB₂ hh hh₀ hα hu δ hδ₀δ hδ z ↦ ?_⟩
+  set f := fun w ↦ Real.log (‖h w‖ ^ 2)
+  -- The connection difference is the image of `D log |h|²` under a fixed linear map of norm at
+  -- most one.
+  set L : (ℂ →L[ℝ] ℝ) →L[ℝ] (ℂ →L[ℝ] ℝ) := (2⁻¹ : ℝ) •
+    ((ContinuousLinearMap.apply ℝ ℝ (1 : ℂ)).smulRight imCLM -
+      (ContinuousLinearMap.apply ℝ ℝ I).smulRight reCLM)
+  have hfun : (fun w ↦ connectionDifferenceCLM (gaugeTransform u x w, mulField y₁ y₂ w)) =
+      fun w ↦ L (fderiv ℝ f w) := funext fun w ↦ by
+    rw [connectionDifferenceCLM_gaugeTransform_mulField_eq (hx.of_le (by norm_num))
+      (hy₁.of_le (by simp)) (hy₂.of_le (by simp)) (fun w ↦ by simp [hxsol w])
+      (fun w ↦ by simp [hy₁sol w]) (fun w ↦ by simp [hy₂sol w]) hD₁ hD₂ (hh.of_le (by norm_num))
+      hh₀ hα hu w]
+    simp [L, f]
+  have hL : ‖L‖ ≤ 1 := by
+    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun φ ↦ ?_
+    have h₁ : ‖φ 1‖ ≤ ‖φ‖ := by simpa using φ.le_opNorm 1
+    have hI : ‖φ I‖ ≤ ‖φ‖ := by simpa using φ.le_opNorm I
+    calc ‖L φ‖ = ‖(2⁻¹ : ℝ) • (φ 1 • imCLM - φ I • reCLM)‖ := by simp [L]
+      _ ≤ 2⁻¹ * (‖φ 1‖ * ‖imCLM‖ + ‖φ I‖ * ‖reCLM‖) := by
+        rw [norm_smul, Real.norm_of_nonneg (by norm_num), ← norm_smul, ← norm_smul]
+        gcongr
+        exact norm_sub_le _ _
+      _ ≤ 1 * ‖φ‖ := by
+        rw [imCLM_norm, reCLM_norm]
+        linarith
+  have hf : ContDiff ℝ 5 f :=
+    (hh.norm_sq ℝ).log fun w ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ w))
+  have hdf : DifferentiableAt ℝ (fderiv ℝ f) z :=
+    ((hf.fderiv_right (m := 4) (by norm_num)).differentiable (by norm_num)) z
+  have hd : HasFDerivAt (fun w ↦ L (fderiv ℝ f w)) (L.comp (fderiv ℝ (fderiv ℝ f) z)) z :=
+    L.hasFDerivAt.comp z hdf.hasFDerivAt
+  rw [hfun, hd.fderiv]
+  calc ‖L.comp (fderiv ℝ (fderiv ℝ f) z)‖ ≤ ‖L‖ * ‖fderiv ℝ (fderiv ℝ f) z‖ := L.opNorm_comp_le _
+    _ ≤ 1 * ‖iteratedFDeriv ℝ 2 f z‖ := by
+        rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
+        gcongr
+    _ ≤ K * Real.exp (-(c * δ)) := by
+        rw [one_mul]
+        exact hK x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hB₁
+          hB₂ hh hh₀ hα δ hδ₀δ hδ z
 
 end TauCeti.Vortex
