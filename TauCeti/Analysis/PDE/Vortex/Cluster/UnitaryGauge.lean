@@ -1097,6 +1097,15 @@ theorem exists_norm_fderiv_connectionDifferenceCLM_gaugeTransform_mulField_le_mu
 
 /-! ### First derivatives of the section and of the whole field -/
 
+/-- A `C²` plane vortex with a degree-`m` end framing has `|α| ≤ 1`. -/
+private theorem norm_sectionValue_le_one_of_tendsto_mul_inv_pow {m : ℕ} (hy : ContDiff ℝ 2 y)
+    (hysol : ∀ z, equation y z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+    (z : ℂ) : ‖sectionValue y z‖ ≤ 1 := by
+  have := sq_norm_sectionValue_le_one hy hysol
+    (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) z
+  nlinarith [norm_nonneg (sectionValue y z)]
+
 /-- **The derivative of the section difference at a point.** Let `α_x = h α_{y₁} α_{y₂}` for a
 nowhere-vanishing `C¹` factor `h`, and let `u h = |h|`. At a point where the cluster sections are
 differentiable with `|α_{y_i}| ≤ 1` and `|D α_{y_i}| ≤ B`, and where `1 - ε ≤ |h|² ≤ 1`,
@@ -1205,19 +1214,14 @@ theorem exists_norm_fderiv_sectionValue_gaugeTransform_sub_mulField_le_mul_exp (
     hD₁ hD₂ (hh.of_le (by norm_num)) hh₀ hα δ (le_of_max_le_right hδ₀δ) hδ
   obtain ⟨hlow, hup⟩ := hbd z
   -- The cluster sections are differentiable, of modulus at most one.
-  have hn {y : ℂ → EuclideanSpace ℝ (Fin 4)} {m : ℕ} (hy : ContDiff ℝ ∞ y)
-      (hysol : ∀ z, equation y z = 0)
-      (hframe : Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1)) :
-      ‖sectionValue y z‖ ≤ 1 := by
-    have := sq_norm_sectionValue_le_one (hy.of_le (by simp)) hysol
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) z
-    nlinarith [norm_nonneg (sectionValue y z)]
   have hdy {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : ContDiff ℝ ∞ y) :
       DifferentiableAt ℝ (sectionValue y) z :=
     differentiableAt_sectionValue_of_differentiableAt (hy.differentiable (by simp) z)
   have hpt := norm_fderiv_sectionValue_gaugeTransform_sub_mulField_le (hdy hy₁) (hdy hy₂)
-    (hn hy₁ hy₁sol hframe₁) (hn hy₂ hy₂sol hframe₂) ((hB₁ z).trans (le_max_left B 0))
-    ((hB₂ z).trans (le_max_left B 0)) (hh.of_le (by norm_num)) hh₀ hα hu hlow hup
+    (norm_sectionValue_le_one_of_tendsto_mul_inv_pow (hy₁.of_le (by simp)) hy₁sol hframe₁ z)
+    (norm_sectionValue_le_one_of_tendsto_mul_inv_pow (hy₂.of_le (by simp)) hy₂sol hframe₂ z)
+    ((hB₁ z).trans (le_max_left B 0)) ((hB₂ z).trans (le_max_left B 0))
+    (hh.of_le (by norm_num)) hh₀ hα hu hlow hup
   have hKDz := (hKD x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hh
     hh₀ hα δ (le_of_max_le_left hδ₀δ) hδ z).trans
       (mul_le_mul_of_nonneg_right (le_max_left KD 0) hε)
@@ -1269,9 +1273,7 @@ theorem exists_norm_fderiv_gaugeTransform_sub_mulField_le_mul_exp (m₁ m₂ : �
       (hframe : Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
       (hB : ∀ z, ‖fderiv ℝ (sectionValue y) z‖ ≤ B) (w : ℂ) :
       ‖fderiv ℝ (fun w ↦ ‖sectionValue y w‖ ^ 2) w‖ ≤ 2 * B := by
-    have := sq_norm_sectionValue_le_one (hy.of_le (by simp)) hysol
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) w
-    have h₁ : ‖sectionValue y w‖ ≤ 1 := by nlinarith [norm_nonneg (sectionValue y w)]
+    have h₁ := norm_sectionValue_le_one_of_tendsto_mul_inv_pow (hy.of_le (by simp)) hysol hframe w
     refine (norm_fderiv_norm_sq_le
       (differentiableAt_sectionValue_of_differentiableAt (hy.differentiable (by simp) w))).trans ?_
     nlinarith [norm_nonneg (sectionValue y w), norm_nonneg (fderiv ℝ (sectionValue y) w), hB w]
