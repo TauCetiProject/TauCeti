@@ -131,6 +131,14 @@ theorem exists_eventually_flowOf_mem_level_and_tendsto [CompleteSpace E] {g : M 
 
 variable [FiniteDimensional ℝ E]
 
+omit hv in
+/-- The pair `y = (t, x)` lies in the flow domain of `w`, and if `x` returns to itself at time `t`
+under the flow of `w`, then the closed orbit through `x` is nondegenerate at return time `t` for
+some transverse section. This is the window predicate of the persistence statements below. -/
+private abbrev ReturnsNondegenerately (w : (x : M) → TangentSpace I x) (y : ℝ × M) : Prop :=
+  y ∈ flowDomain w ∧ (flowOf w y.1 y.2 = y.2 → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g y.2 ∧
+    mvfderiv I g y.2 (w y.2) ≠ 0 ∧ ¬(returnDerivative w g y.1 y.2).HasEigenvalue 1)
+
 /-- **Closed orbits near a nondegenerate closed orbit are nondegenerate.** Let `v` be a jointly
 `C¹` family of vector fields, and let `p` return to itself at time `T₀` under the flow of `v a₀`.
 Suppose that `g` is `C¹` at `p` with `dg_p (v a₀ p) ≠ 0`, and that `1` is not an eigenvalue of the
@@ -174,6 +182,31 @@ theorem eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq {g : M → �
   refine ⟨hgx, hgvx, ?_⟩
   rwa [hasEigenvalue_returnDerivative_iff (hv.apply_param a) hσdom rfl htx hper hgx hgvx hgx' hgvx']
 
+/-- The per-point step of the persistence statements: if the pair `y` satisfies the window
+predicate for `v a₀`, either because `y.2` does not return at time `y.1` or because its closed
+orbit is nondegenerate, then the predicate holds for `v a` at every pair near `y`, for every `a`
+near `a₀`. -/
+private theorem eventually_returnsNondegenerately {y : ℝ × M}
+    (hy : ReturnsNondegenerately (v a₀) y) :
+    ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, y), ReturnsNondegenerately (v z.1) z.2 := by
+  obtain ⟨t, x⟩ := y
+  obtain ⟨hD, hnd⟩ := hy
+  have hdom := eventually_mem_flowDomain_param hv hD
+  by_cases hper : flowOf (v a₀) t x = x
+  · -- A closed orbit of `v a₀`: the nearby closed orbits are nondegenerate.
+    obtain ⟨g, hg, hgv, hndg⟩ := hnd hper
+    filter_upwards [hdom,
+      eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq hv hD hper hg hgv hndg]
+      with z hz hzg
+    exact ⟨hz, fun hzper ↦ ⟨g, hzg hzper⟩⟩
+  · -- Not a closed orbit of `v a₀`: by continuity of the flow, nor of the nearby fields.
+    have hcont : ContinuousAt (fun z : N × (ℝ × M) ↦ (flowOf (v z.1) z.2.1 z.2.2, z.2.2))
+        (a₀, (t, x)) :=
+      (contMDiffAt_flowOf_param le_rfl hv hD).continuousAt.prodMk continuous_snd.snd.continuousAt
+    filter_upwards [hdom, hcont.eventually ((isClosed_diagonal (X := M)).isOpen_compl.mem_nhds
+      (mt mem_diagonal_iff.1 hper))] with z hz hzper
+    exact ⟨hz, fun h ↦ absurd h hzper⟩
+
 variable {S : Set (ℝ × M)}
 
 /-- **Nondegeneracy of the closed orbits in a compact window is an open condition.** Let `v` be a
@@ -189,33 +222,10 @@ theorem eventually_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivati
       mvfderiv I g x.2 (v a₀ x.2) ≠ 0 ∧ ¬(returnDerivative (v a₀) g x.1 x.2).HasEigenvalue 1) :
     ∀ᶠ a in 𝓝 a₀, S ⊆ flowDomain (v a) ∧ ∀ x ∈ S, flowOf (v a) x.1 x.2 = x.2 →
       ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x.2 ∧ mvfderiv I g x.2 (v a x.2) ≠ 0 ∧
-        ¬(returnDerivative (v a) g x.1 x.2).HasEigenvalue 1 := by
-  suffices h : ∀ y ∈ S, ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, y), z.2 ∈ flowDomain (v z.1) ∧
-      (flowOf (v z.1) z.2.1 z.2.2 = z.2.2 → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z.2.2 ∧
-        mvfderiv I g z.2.2 (v z.1 z.2.2) ≠ 0 ∧
-          ¬(returnDerivative (v z.1) g z.2.1 z.2.2).HasEigenvalue 1) by
-    filter_upwards [hS.eventually_forall_of_forall_eventually (P := fun a y ↦
-      y ∈ flowDomain (v a) ∧ (flowOf (v a) y.1 y.2 = y.2 → ∃ g : M → ℝ,
-        ContMDiffAt I 𝓘(ℝ) 1 g y.2 ∧ mvfderiv I g y.2 (v a y.2) ≠ 0 ∧
-          ¬(returnDerivative (v a) g y.1 y.2).HasEigenvalue 1)) h] with a ha
-    exact ⟨fun y hy ↦ (ha y hy).1, fun y hy ↦ (ha y hy).2⟩
-  rintro ⟨t, x⟩ hy
-  have hdom := eventually_mem_flowDomain_param hv (hSD hy)
-  by_cases hper : flowOf (v a₀) t x = x
-  · -- A closed orbit of `v a₀`: the nearby closed orbits are nondegenerate.
-    obtain ⟨g, hg, hgv, hndg⟩ := hnd (t, x) hy hper
-    filter_upwards [hdom,
-      eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq hv (hSD hy) hper hg hgv hndg]
-      with z hz hzg
-    exact ⟨hz, fun hzper ↦ ⟨g, hzg hzper⟩⟩
-  · -- Not a closed orbit of `v a₀`: by continuity of the flow, nor of the nearby fields.
-    have hcont : ContinuousAt (fun z : N × (ℝ × M) ↦ (flowOf (v z.1) z.2.1 z.2.2, z.2.2))
-        (a₀, (t, x)) :=
-      (contMDiffAt_flowOf_param le_rfl hv (hSD hy)).continuousAt.prodMk
-        continuous_snd.snd.continuousAt
-    filter_upwards [hdom, hcont.eventually ((isClosed_diagonal (X := M)).isOpen_compl.mem_nhds
-      (mt mem_diagonal_iff.1 hper))] with z hz hzper
-    exact ⟨hz, fun h ↦ absurd h hzper⟩
+        ¬(returnDerivative (v a) g x.1 x.2).HasEigenvalue 1 :=
+  (hS.eventually_forall_of_forall_eventually (P := fun a y ↦ ReturnsNondegenerately (v a) y)
+    fun y hy ↦ eventually_returnsNondegenerately hv ⟨hSD hy, hnd y hy⟩).mono
+    fun _ ha ↦ ⟨fun y hy ↦ (ha y hy).1, fun y hy ↦ (ha y hy).2⟩
 
 /-- **The parameters with nondegenerate closed orbits in a compact window form an open set.** For
 a jointly `C¹` family of vector fields and a compact set `S` of pairs `(t, x)`, the parameters `a`
@@ -275,50 +285,28 @@ theorem eventually_forall_velocity_mem_not_hasEigenvalue_returnDerivative
     ∀ᶠ a in 𝓝 a₀, ∀ x ∈ S, 0 < x.1 → flowOf (v a) x.1 x.2 = x.2 →
       (⟨x.2, v a x.2⟩ : TangentBundle I M) ∈ L → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x.2 ∧
         mvfderiv I g x.2 (v a x.2) ≠ 0 ∧ ¬(returnDerivative (v a) g x.1 x.2).HasEigenvalue 1 := by
-  suffices h : ∀ y ∈ S, ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, y), z.2 ∈ flowDomain (v z.1) ∧
-      (0 < z.2.1 → flowOf (v z.1) z.2.1 z.2.2 = z.2.2 →
-        (⟨z.2.2, v z.1 z.2.2⟩ : TangentBundle I M) ∈ L → ∃ g : M → ℝ,
-          ContMDiffAt I 𝓘(ℝ) 1 g z.2.2 ∧ mvfderiv I g z.2.2 (v z.1 z.2.2) ≠ 0 ∧
-            ¬(returnDerivative (v z.1) g z.2.1 z.2.2).HasEigenvalue 1) by
-    filter_upwards [hS.eventually_forall_of_forall_eventually (P := fun a y ↦
-      y ∈ flowDomain (v a) ∧ (0 < y.1 → flowOf (v a) y.1 y.2 = y.2 →
-        (⟨y.2, v a y.2⟩ : TangentBundle I M) ∈ L → ∃ g : M → ℝ,
-          ContMDiffAt I 𝓘(ℝ) 1 g y.2 ∧ mvfderiv I g y.2 (v a y.2) ≠ 0 ∧
-            ¬(returnDerivative (v a) g y.1 y.2).HasEigenvalue 1)) h] with a ha y hy
-    exact (ha y hy).2
-  rintro ⟨t, x⟩ hy
+  refine (hS.eventually_forall_of_forall_eventually (P := fun a y ↦ 0 < y.1 →
+    (⟨y.2, v a y.2⟩ : TangentBundle I M) ∈ L → ReturnsNondegenerately (v a) y) fun y hy ↦ ?_).mono
+    fun _ ha y hy hpos hper hyL ↦ (ha y hy hpos hyL).2 hper
+  obtain ⟨t, x⟩ := y
   have hdom := eventually_mem_flowDomain_param hv (hSD hy)
-  have htime : Tendsto (fun z : N × (ℝ × M) ↦ z.2.1) (𝓝 (a₀, (t, x))) (𝓝 t) :=
-    continuous_snd.fst.tendsto _
   by_cases hxL : (⟨x, v a₀ x⟩ : TangentBundle I M) ∈ L
   swap
   · -- The velocity stays outside the closed set `L`.
     have hvel : ContinuousAt (fun z : N × (ℝ × M) ↦ (⟨z.2.2, v z.1 z.2.2⟩ : TangentBundle I M))
         (a₀, (t, x)) :=
       (hv.continuous.comp (continuous_fst.prodMk continuous_snd.snd)).continuousAt
-    filter_upwards [hdom, hvel.eventually (hL.isOpen_compl.mem_nhds hxL)] with z hz hzL
-    exact ⟨hz, fun _ _ h ↦ absurd h hzL⟩
+    filter_upwards [hvel.eventually (hL.isOpen_compl.mem_nhds hxL)] with z hzL
+    exact fun _ h ↦ absurd h hzL
   rcases lt_trichotomy t 0 with ht | rfl | ht
   · -- Negative times stay negative.
-    filter_upwards [hdom, htime.eventually (gt_mem_nhds ht)] with z hz hzt
-    exact ⟨hz, fun hpos ↦ absurd hzt hpos.not_gt⟩
+    filter_upwards [(continuous_snd.fst.tendsto _).eventually (gt_mem_nhds ht)] with z hzt
+    exact fun hpos ↦ absurd hzt hpos.not_gt
   · -- At time `0` the velocity is nonzero, so short positive return times do not occur nearby.
     filter_upwards [hdom, eventually_flowOf_ne_self_of_ne_zero hv (h0 _ hy rfl hxL)] with z hz hzne
-    exact ⟨hz, fun hpos hper _ ↦ absurd hper (hzne hpos hz)⟩
-  · by_cases hper : flowOf (v a₀) t x = x
-    · -- A closed orbit of `v a₀`: the nearby closed orbits are nondegenerate.
-      obtain ⟨g, hg, hgv, hndg⟩ := hnd (t, x) hy ht hper hxL
-      filter_upwards [hdom,
-        eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq hv (hSD hy) hper hg hgv hndg]
-        with z hz hzg
-      exact ⟨hz, fun _ hzper _ ↦ ⟨g, hzg hzper⟩⟩
-    · -- Not a closed orbit of `v a₀`: by continuity of the flow, nor of the nearby fields.
-      have hcont : ContinuousAt (fun z : N × (ℝ × M) ↦ (flowOf (v z.1) z.2.1 z.2.2, z.2.2))
-          (a₀, (t, x)) :=
-        (contMDiffAt_flowOf_param le_rfl hv (hSD hy)).continuousAt.prodMk
-          continuous_snd.snd.continuousAt
-      filter_upwards [hdom, hcont.eventually ((isClosed_diagonal (X := M)).isOpen_compl.mem_nhds
-        (mt mem_diagonal_iff.1 hper))] with z hz hzper
-      exact ⟨hz, fun _ h ↦ absurd h hzper⟩
+    exact fun hpos _ ↦ ⟨hz, fun hper ↦ absurd hper (hzne hpos hz)⟩
+  · -- Positive times: the per-point persistence step.
+    exact (eventually_returnsNondegenerately hv
+      ⟨hSD hy, fun hper ↦ hnd _ hy ht hper hxL⟩).mono fun _ hz _ _ ↦ hz
 
 end TauCeti

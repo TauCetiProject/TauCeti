@@ -86,7 +86,8 @@ perturbations.
 * `TauCeti.isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative`: the `C^k` vector fields
   whose nonstationary closed orbits are all nondegenerate form a `Gδ` set.
 * `TauCeti.setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual_iff`: that set is
-  residual if and only if every velocity window is dense.
+  residual if and only if every velocity window of a closed set of nonzero tangent vectors is
+  dense.
 
 ## References
 
