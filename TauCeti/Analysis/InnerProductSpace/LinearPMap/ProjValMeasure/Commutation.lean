@@ -20,8 +20,8 @@ No separability or common invariant core is assumed.
 ## References
 
 G. Teschl, Mathematical Methods in Quantum Mechanics (2009), Lemma 4.5,
-p.116, equations (4.24)--(4.25), and Lemma 4.9, p.117. The native spectral commutant criterion supplies the conjugate-resolvent
-implication needed for arbitrary resolvent points.
+p.116, equations (4.24)--(4.25), and Lemma 4.9, p.117. A single actual
+resolvent pair suffices, including real resolvent points.
 -/
 
 public section
@@ -42,12 +42,10 @@ theorem commute_resolvent_iff_forall_commute_spectralPVM_proj
   constructor
   · intro h E hE F hF
     have hAR : A.Intertwines A (B.resolvent w) :=
-      (LinearPMap.intertwines_iff_comp_resolvent_eq hz hz).mpr
-        (by simpa only [ContinuousLinearMap.mul_def] using h.symm.eq)
+      (LinearPMap.intertwines_self_iff_commute_resolvent hz).mpr h.symm
     have hPA := (hA.intertwines_iff_forall_commute_spectralPVM_proj _).mp hAR E hE
     have hBPA : B.Intertwines B ((A.spectralPVM hA).proj E hE) :=
-      (LinearPMap.intertwines_iff_comp_resolvent_eq hw hw).mpr
-        (by simpa only [ContinuousLinearMap.mul_def] using hPA.eq)
+      (LinearPMap.intertwines_self_iff_commute_resolvent hw).mpr hPA
     exact ((hB.intertwines_iff_forall_commute_spectralPVM_proj _).mp hBPA F hF).symm
   · intro h
     have hAR : A.Intertwines A (B.resolvent w) := by
@@ -56,9 +54,7 @@ theorem commute_resolvent_iff_forall_commute_spectralPVM_proj
       have hBPA : B.Intertwines B ((A.spectralPVM hA).proj E hE) :=
         (hB.intertwines_iff_forall_commute_spectralPVM_proj _).mpr
           (fun F hF ↦ (h E hE F hF).symm)
-      simpa only [Commute, SemiconjBy, ContinuousLinearMap.mul_def] using
-        (LinearPMap.intertwines_iff_comp_resolvent_eq hw hw).mp hBPA
-    simpa only [Commute, SemiconjBy, ContinuousLinearMap.mul_def] using
-      ((LinearPMap.intertwines_iff_comp_resolvent_eq hz hz).mp hAR).symm
+      exact (LinearPMap.intertwines_self_iff_commute_resolvent hw).mp hBPA
+    exact ((LinearPMap.intertwines_self_iff_commute_resolvent hz).mp hAR).symm
 
 end IsSelfAdjoint
