@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.Rayleigh
 public import TauCeti.Analysis.PDE.FredholmAlternative
+import TauCeti.Analysis.PDE.EnergyForm.Poincare
 import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
