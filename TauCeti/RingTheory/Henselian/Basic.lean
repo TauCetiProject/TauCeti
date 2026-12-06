@@ -12,7 +12,9 @@ import Mathlib.Data.Nat.Prime.Infinite
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.RingTheory.Jacobson.Polynomial
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 
 /-!
 # Henselian rings
@@ -64,6 +66,9 @@ zero divisors, commutative or not, already lie in the ring.
   `J`.
 * `TauCeti.HenselianLocalRing.exists_conic_eq`: a smooth conic perturbed by a cubic in the
   maximal ideal lifts each solution of its residue equation to a solution over the ring.
+* `TauCeti.HenselianLocalRing.exists_cubic_root_of_not_dvd_discrim`: when the maximal ideal is
+  `(ϖ)`, a root modulo `ϖ` of a quadratic with discriminant prime to `ϖ` lifts to a root of the
+  quadratic plus `ϖ e T³`, with unit derivative there.
 * `TauCeti.HenselianRing.exists_pow_eq_and_sub_one_mem_of_sub_one_mem`: if `n` is invertible,
   `I ≤ J` and `w ≡ 1 mod I`, then `w = a ^ n` for some `a ≡ 1 mod I`.
 * `TauCeti.HenselianRing.exists_le_pow_eq_one_add`: in a local ring Henselian at its maximal
@@ -90,7 +95,7 @@ open Polynomial
 
 namespace TauCeti
 
-open IsLocalRing
+open _root_.IsLocalRing
 
 /-- A local ring that is Henselian at its maximal ideal is a Henselian local ring. The two
 hypotheses differ only in their simplicity condition, which asks the derivative to be a unit in the
@@ -246,7 +251,7 @@ end Polynomial
 
 namespace TauCeti.HenselianLocalRing
 
-open IsLocalRing
+open _root_.IsLocalRing
 
 /-- Over a Henselian local ring, suppose `a₁² + 4 a₂` and `A` are units and `z ∈ 𝔪`.
 Every solution of `Y² + a₁ X Y − a₂ X² − z X³ = A` modulo `𝔪` lifts to a solution in the ring
@@ -292,6 +297,43 @@ theorem exists_conic_eq {R : Type*} [CommRing R] [HenselianLocalRing R]
     refine ⟨X', Y₀, ?_, hXX₀, by simp⟩
     linear_combination (by simpa using hX'.eq_zero :
       -(z * X' ^ 3) - a₂ * X' ^ 2 + a₁ * Y₀ * X' + (Y₀ ^ 2 - A) = 0)
+
+open TauCeti.IsLocalRing (isUnit_add_of_dvd isUnit_iff_not_dvd mem_maximalIdeal_iff_dvd) in
+/-- Over a Henselian local ring with maximal ideal `(ϖ)`, a root `z₀` modulo `ϖ` of a quadratic
+`A₂ T² + A₄ T + A₆` whose discriminant `A₄² − 4 A₂ A₆` is prime to `ϖ` lifts to a root `z ≡ z₀`
+modulo `ϖ` of the cubic `ϖ e T³ + A₂ T² + A₄ T + A₆`, at which the derivative
+`2 A₂ z + A₄ + 3 ϖ e z²` is a unit. -/
+theorem exists_cubic_root_of_not_dvd_discrim {R : Type*} [CommRing R] [HenselianLocalRing R]
+    {ϖ : R} (hϖ : maximalIdeal R = Ideal.span {ϖ}) (e : R) {A₂ A₄ A₆ : R}
+    (hD : ¬ ϖ ∣ A₄ ^ 2 - 4 * A₂ * A₆) {z₀ : R} (hz₀ : ϖ ∣ A₂ * z₀ ^ 2 + A₄ * z₀ + A₆) :
+    ∃ z : R, ϖ * (e * z ^ 3) + (A₂ * z ^ 2 + A₄ * z + A₆) = 0 ∧ z - z₀ ∈ maximalIdeal R ∧
+      IsUnit (2 * A₂ * z + A₄ + ϖ * (3 * e * z ^ 2)) := by
+  -- the discriminant is prime to `ϖ`, so `2 A₂ z + A₄` is a unit at a root `z` modulo `ϖ`
+  have hsimple (z : R) (hz : ϖ ∣ A₂ * z ^ 2 + A₄ * z + A₆) : IsUnit (2 * A₂ * z + A₄) :=
+    (isUnit_iff_not_dvd hϖ).2 (TauCeti.not_dvd_two_mul_mul_add_of_not_dvd_discrim
+      (by rwa [discrim]) (by rwa [← sq]))
+  -- the cubic and its derivative
+  set f : R[X] := C (ϖ * e) * X ^ 3 + C A₂ * X ^ 2 + C A₄ * X + C A₆ with hf
+  have heval (z : R) :
+      f.eval z = ϖ * (e * z ^ 3) + (A₂ * z ^ 2 + A₄ * z + A₆) := by
+    simp only [hf, eval_add, eval_mul, eval_pow, eval_C, eval_X]
+    ring
+  have hder (z : R) :
+      f.derivative.eval z = 2 * A₂ * z + A₄ + ϖ * (3 * e * z ^ 2) := by
+    simp only [hf, derivative_add, derivative_C_mul_X_pow, derivative_C_mul_X, derivative_C,
+      eval_add, eval_mul, eval_C, eval_pow, eval_X, eval_zero]
+    push_cast
+    ring
+  have hderUnit : IsUnit (f.derivative.eval z₀) := by
+    rw [hder]
+    exact isUnit_add_of_dvd hϖ (hsimple z₀ hz₀) (dvd_mul_right _ _)
+  obtain ⟨z, hz, hzz₀⟩ := Polynomial.exists_isRoot_sub_mem f
+    (a₀ := z₀) (by rw [heval, mem_maximalIdeal_iff_dvd hϖ]; exact dvd_add (dvd_mul_right _ _) hz₀)
+    (hderUnit.map _)
+  have hroot := hz.eq_zero
+  rw [heval] at hroot
+  exact ⟨z, hroot, hzz₀, isUnit_add_of_dvd hϖ
+    (hsimple z ⟨-(e * z ^ 3), by linear_combination hroot⟩) (dvd_mul_right _ _)⟩
 
 end TauCeti.HenselianLocalRing
 
