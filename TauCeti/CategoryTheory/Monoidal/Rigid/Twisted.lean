@@ -45,8 +45,9 @@ and the corresponding sewing map starts from that line.
   coevaluation expands `V` into `X ⊗ Y`, and then `F ⊗ G` is applied. This is how counts of
   configurations broken at an intermediate end are composed when the two halves are glued
   through the orientation line `V` of that end, rather than through the ground ring: the sewing
-  map is the coevaluation. For `V = 𝟙` it is the sewing `TauCeti.ExactPairing.sewing` along an
-  exact pairing (`TauCeti.TwistedPairing.sewing_ofExactPairing`). Sewing is natural in `A`, `Z`
+  map is the coevaluation. For the twisted pairing of an exact pairing and for maps into the
+  unit, it agrees with the sewing `TauCeti.ExactPairing.sewing` along the exact pairing up to the
+  unitors (`TauCeti.TwistedPairing.sewing_ofExactPairing`). Sewing is natural in `A`, `Z`
   and the values of `F` and `G`, and associative by the interchange law alone
   (`TauCeti.TwistedPairing.sewing_assoc`). The zigzags of the pairing say that the evaluation
   `Y ⊗ X ⟶ V` is a unit for sewing on either side up to the braiding with `V`
@@ -69,8 +70,9 @@ and the corresponding sewing map starts from that line.
 * `TauCeti.TwistedPairing.sewing_evaluation_left`, `TauCeti.TwistedPairing.sewing_evaluation_right`:
   the twisted snake identities of sewing.
 * `TauCeti.TwistedPairing.sewing_assoc`: sewing is associative.
-* `TauCeti.TwistedPairing.sewing_ofExactPairing`: for `V = 𝟙` it is the sewing along an exact
-  pairing.
+* `TauCeti.TwistedPairing.sewing_ofExactPairing`: for the twisted pairing of an exact pairing
+  and for maps into the unit, sewing agrees with the sewing along the exact pairing up to the
+  unitors.
 
 ## References
 
@@ -188,8 +190,8 @@ variable {A A' Z Z' W W' W₁ W₂ : C}
 pairing `P` of `X` and `Y` twisted by `V`: the morphism out of `A ⊗ V ⊗ Z` that expands `V` into
 `X ⊗ Y` by the coevaluation of `P` and applies `F ⊗ G`:
 `A ⊗ V ⊗ Z ⟶ A ⊗ (X ⊗ Y) ⊗ Z ≅ (A ⊗ X) ⊗ (Y ⊗ Z) ⟶ W ⊗ W'`.
-For `V = 𝟙` and functionals, with values in the unit, this is the sewing
-`TauCeti.ExactPairing.sewing` along an exact pairing
+For the twisted pairing of an exact pairing and for maps into the unit, this agrees with the
+sewing `TauCeti.ExactPairing.sewing` along the exact pairing up to the unitors
 (`TauCeti.TwistedPairing.sewing_ofExactPairing`). -/
 def sewing (P : TwistedPairing X Y V) (F : A ⊗ X ⟶ W) (G : Y ⊗ Z ⟶ W') :
     A ⊗ V ⊗ Z ⟶ W ⊗ W' :=
@@ -232,8 +234,9 @@ theorem sewing_comp_tensorHom (P : TwistedPairing X Y V) (F : A ⊗ X ⟶ W) (G 
   simp only [sewing_def, monoidalComp, Category.assoc, tensorHom_comp_tensorHom]
 
 /-- **The twisted snake identity on the left.** Sewing the evaluation `Y ⊗ X ⟶ V` of `P` with a
-morphism `G` out of `Y ⊗ Z` braids `Y` past `V` and applies `G`. For `V = 𝟙` the braiding is
-trivial, and the evaluation is a left unit for sewing. -/
+morphism `G` out of `Y ⊗ Z` braids `Y` past `V` and applies `G`. For `V = 𝟙` the braiding is a
+composite of unitors (`CategoryTheory.braiding_tensorUnit_right`), so the evaluation is a left
+unit for sewing up to unitors. -/
 @[simp]
 theorem sewing_evaluation_left (P : TwistedPairing X Y V) (G : Y ⊗ Z ⟶ W') :
     P.sewing P.evaluation G =
@@ -249,7 +252,8 @@ theorem sewing_evaluation_left (P : TwistedPairing X Y V) (G : Y ⊗ Z ⟶ W') :
 
 /-- **The twisted snake identity on the right.** Sewing a morphism `F` out of `A ⊗ X` with the
 evaluation `Y ⊗ X ⟶ V` of `P` braids `V` past `X` and applies `F`. For `V = 𝟙` the braiding is
-trivial, and the evaluation is a right unit for sewing. -/
+a composite of unitors (`CategoryTheory.braiding_tensorUnit_left`), so the evaluation is a right
+unit for sewing up to unitors. -/
 @[simp]
 theorem sewing_evaluation_right (P : TwistedPairing X Y V) (F : A ⊗ X ⟶ W) :
     P.sewing F P.evaluation = A ◁ (β_ V X).hom ≫ (α_ A X V).inv ≫ F ▷ V := by
