@@ -202,6 +202,16 @@ theorem frobeniusEquiv_symm_teichmuller [PerfectRing R p] (r : R) :
       teichmuller p ((_root_.frobeniusEquiv R p).symm r) := by
   simp [frobeniusEquiv_symm_apply, map_teichmuller]
 
+/-- In characteristic `p`, the `k`-th iterate of `WittVector.frobenius` sends a Teichmüller
+representative `[r]` to `[r] ^ p ^ k`. -/
+@[simp]
+theorem iterate_frobenius_teichmuller (r : R) (k : ℕ) :
+    (frobenius (p := p) (R := R)^[k]) (teichmuller p r) = teichmuller p r ^ p ^ k := by
+  induction k with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, map_pow, frobenius_teichmuller, ← pow_mul, ← pow_succ']
+
 -- The next two lemmas are not `@[simp]`: simp first rewrites `(frobeniusEquiv p R).symm` to
 -- `map (_root_.frobeniusEquiv R p).symm` by `WittVector.frobeniusEquiv_symm_apply`.
 
