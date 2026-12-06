@@ -41,6 +41,8 @@ identity.
 * `Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive`: over a field in which `2` is
   invertible, a nonzero functional `φ` with `φ ∘ g = -φ` takes the value `1` on the
   `-1`-eigenspace of `g`.
+* `Module.End.isIdempotentElem_halfOneAdd_of_involutive`: `½ (1 + g)` is idempotent for an
+  involution `g`.
 * `Module.End.range_halfOneAdd_of_involutive`, `Module.End.ker_halfOneAdd`: `½ (1 + g)` has range
   the `1`-eigenspace and kernel the `-1`-eigenspace of `g`.
 * `Module.End.finrank_centralizer_of_involutive`,
@@ -186,7 +188,9 @@ section Centralizer
 variable {k Y : Type*} [CommRing k] [Invertible (2 : k)] [AddCommGroup Y] [Module k Y]
   {g : Module.End k Y}
 
-private theorem isIdempotentElem_halfOneAdd_of_involutive (hg : Function.Involutive g) :
+/-- For an involution `g`, the endomorphism `½ (1 + g)` is idempotent: it is the projection onto
+the `1`-eigenspace of `g` along its `-1`-eigenspace. -/
+theorem isIdempotentElem_halfOneAdd_of_involutive (hg : Function.Involutive g) :
     IsIdempotentElem (halfOneAdd k g) :=
   isIdempotentElem_halfOneAdd k (LinearMap.ext fun y ↦ hg y)
 
@@ -199,6 +203,7 @@ theorem range_halfOneAdd_of_involutive (hg : Function.Involutive g) :
     Module.End.smul_def]
 
 /-- The kernel of `½ (1 + g)` is the `-1`-eigenspace of `g`. -/
+@[simp]
 theorem ker_halfOneAdd : LinearMap.ker (halfOneAdd k g) = g.eigenspace (-1) := by
   ext y
   rw [LinearMap.mem_ker, mem_eigenspace_iff, neg_one_smul, ← Module.End.smul_def,

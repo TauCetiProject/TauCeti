@@ -9,6 +9,8 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.LinearAlgebra.Eigenspace.Involution
 public import TauCeti.RepresentationTheory.OfGL
 
+import TauCeti.LinearAlgebra.Trace.Basic
+
 /-!
 # Adjoint invariants of an involution
 
@@ -95,17 +97,6 @@ private theorem invariants_adRepresentation_zpowers_eq_comap (ρ : G →* GL n K
     ← commute_map_iff (toLinAlgEquiv' (R := K) (n := n)).injective, hc]
   simp only [Set.mem_singleton_iff, forall_eq, commute_iff_eq]
 
-/-- The trace of a matrix is the trace of the endomorphism of `n → K` it defines. -/
-private theorem ker_traceLinearMap_eq_comap :
-    LinearMap.ker (traceLinearMap n K K) =
-      (LinearMap.ker (LinearMap.trace K (n → K))).comap
-        (toLinAlgEquiv' (R := K) (n := n)).toLinearMap := by
-  ext X
-  have hX : toLinAlgEquiv' X = X.mulVecLin :=
-    LinearMap.ext fun v ↦ by simp [toLinAlgEquiv'_apply]
-  rw [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.mem_ker, traceLinearMap_apply,
-    AlgEquiv.toLinearMap_apply, hX, Matrix.trace_mulVecLin_eq]
-
 variable [Invertible (2 : K)]
 
 /-- **`h⁰(⟨c⟩, ad ρ)` for an involution.** If `c` acts on `n → K` by an involution whose
@@ -132,7 +123,7 @@ theorem finrank_invariants_adRepresentation_zpowers_inf_ker_trace (ρ : G →* G
       finrank K (Module.End.eigenspace (ofGL ρ c) 1) ^ 2 +
         finrank K (Module.End.eigenspace (ofGL ρ c) (-1)) ^ 2 - 1 := by
   have hg := involutive_ofGL hc
-  rw [invariants_adRepresentation_zpowers_eq_comap, ker_traceLinearMap_eq_comap,
+  rw [invariants_adRepresentation_zpowers_eq_comap, ker_traceLinearMap_eq_comap_toLinAlgEquiv',
     ← Submodule.comap_inf, Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq,
     ← Module.End.finrank_centralizer_inf_ker_trace_of_involutive hg]
 

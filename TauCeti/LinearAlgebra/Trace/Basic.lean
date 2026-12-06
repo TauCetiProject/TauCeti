@@ -45,6 +45,8 @@ endomorphism mapping a basis into itself, as the number of basis vectors it fixe
   to a basis vector `b (π i)` has trace the number of fixed points of `π`.
 * `LinearMap.trace_eq_neg_of_toMatrix_eq_neg_transpose`: endomorphisms with matrices `A` and
   `-Aᵀ` have opposite traces.
+* `Matrix.ker_traceLinearMap_eq_comap_toLinAlgEquiv'`: the trace-zero matrices are those whose
+  endomorphism of `n → R` has trace zero.
 -/
 
 public section
@@ -195,3 +197,20 @@ theorem trace_eq_neg_of_toMatrix_eq_neg_transpose {R M N ι : Type*} [CommRing R
   simp [trace_eq_matrix_trace R b, trace_eq_matrix_trace R b', h]
 
 end LinearMap
+
+namespace Matrix
+
+/-- The trace-zero matrices are those whose endomorphism of `n → R` has trace zero: the trace of
+a matrix is the trace of the endomorphism `Matrix.toLinAlgEquiv'` attaches to it. -/
+theorem ker_traceLinearMap_eq_comap_toLinAlgEquiv' {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommSemiring R] :
+    LinearMap.ker (traceLinearMap n R R) =
+      (LinearMap.ker (LinearMap.trace R (n → R))).comap
+        (toLinAlgEquiv' (R := R) (n := n)).toLinearMap := by
+  ext X
+  have hX : toLinAlgEquiv' X = X.mulVecLin :=
+    LinearMap.ext fun v ↦ by simp [toLinAlgEquiv'_apply]
+  rw [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.mem_ker, traceLinearMap_apply,
+    AlgEquiv.toLinearMap_apply, hX, trace_mulVecLin_eq]
+
+end Matrix

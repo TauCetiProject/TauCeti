@@ -196,12 +196,14 @@ theorem commute_halfOneAdd {x : A} (h : Commute ω x) : Commute (halfOneAdd R ω
 /-- **`½ (1 + ω)` commutes with the same elements as `ω`**: the converse of
 `TauCeti.commute_halfOneAdd` holds because `ω` is the difference `½ (1 + ω) - ½ (1 - ω)` and the
 companion is `1 - ½ (1 + ω)`. -/
+@[simp]
 theorem commute_halfOneAdd_iff {x : A} : Commute (halfOneAdd R ω) x ↔ Commute ω x := by
   refine ⟨fun h ↦ ?_, commute_halfOneAdd R⟩
   rw [← halfOneAdd_sub_halfOneAdd_neg R ω, halfOneAdd_neg_eq_one_sub]
   exact h.sub_left ((Commute.one_left x).sub_left h)
 
 /-- **`½ (1 + ω)` and `ω` have the same centralizer.** -/
+@[simp]
 theorem centralizer_halfOneAdd :
     Subalgebra.centralizer R {halfOneAdd R ω} = Subalgebra.centralizer R {ω} := by
   ext x

@@ -44,6 +44,8 @@ dimension count for the centralizer of an involution with eigenspaces of dimensi
   commuting with `f` is the sum of the traces of its restrictions.
 * `LinearMap.IsIdempotentElem.finrank_centralizer`: the centralizer has rank
   `rank (range f) ^ 2 + rank (ker f) ^ 2`.
+* `LinearMap.IsIdempotentElem.range_trace_comp_subtype_centralizer`: over a field, the trace is
+  onto on the centralizer of an idempotent of a nonzero finite-dimensional space.
 * `LinearMap.IsIdempotentElem.finrank_centralizer_inf_ker_trace`: over a field, the trace-zero part
   of the centralizer has dimension `a ^ 2 + b ^ 2 - 1`, where `a` and `b` are the dimensions of
   `range f` and `ker f`.
@@ -206,7 +208,7 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensiona
 /-- The trace takes every value on the centralizer of an idempotent of a nonzero
 finite-dimensional vector space: some block of a block-diagonal endomorphism lives on a nonzero
 summand, where the trace is onto. -/
-private theorem range_trace_comp_subtype_centralizer [Nontrivial V] (hf : IsIdempotentElem f) :
+theorem range_trace_comp_subtype_centralizer [Nontrivial V] (hf : IsIdempotentElem f) :
     range (trace K V ∘ₗ (Subalgebra.toSubmodule (Subalgebra.centralizer K {f})).subtype) = ⊤ := by
   refine range_eq_top.2 fun r ↦ ?_
   rcases subsingleton_or_nontrivial (range f) with hr | hr
