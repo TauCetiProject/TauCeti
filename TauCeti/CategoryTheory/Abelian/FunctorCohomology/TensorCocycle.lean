@@ -56,6 +56,8 @@ private instance (A : AddCommGrpCat.{w}) : (tensorLeft A).Additive where
   map_add := tensorLeft_hom_ext fun _ _ ↦ by
     rw [AddCommGrpCat.hom_add_apply, tensorLeft_map_tmul, tensorLeft_map_tmul, tensorLeft_map_tmul,
       AddCommGrpCat.hom_add_apply, tmul_add]
+    -- `AddCommGrpCat.hom_add_apply` and `TensorProduct` addition agree definitionally across
+    -- `AddCommGrpCat.ofHom` and `AddMonoidHom.toIntLinearMap`.
     rfl
 
 /-- Evaluating a short complex after objectwise left-tensoring with `K` agrees with applying
@@ -207,16 +209,9 @@ theorem tensor_extClass_comp_fst [F₂.HasFlatValues] :
       exact (objectwiseTensor.map_app_app_tmul D₁.extensionSnd F₂ c _ b).trans
         (congrArg (· ⊗ₜ[ℤ] b) (ConcreteCategory.congr_hom (D₁.extensionInr_comp_extensionSnd c) a)))
     (fun {c d} f ↦ by
-      rw [← Category.assoc]
-      dsimp only [tensor, ShortComplex.map, Functor.flip_obj_obj, Functor.flip_obj_map]
-      rw [add_inl_inr_app_comp_fst]
-      exact objectwiseTensor_obj_hom_ext fun a b ↦ by
-        rw [AddCommGrpCat.hom_add_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-          ConcreteCategory.comp_apply, objectwiseTensorMap_tmul, objectwiseTensorMap_tmul,
-          objectwiseTensor.obj_obj_map_tmul, objectwiseTensor.obj_obj_map_tmul,
-          objectwiseTensorMap_tmul, objectwiseTensor.map_app_app_tmul]
-        simp only [ConcreteCategory.id_apply]
-        exact (congrArg (· ⊗ₜ[ℤ] F₂.map f b)
+      rw [← Category.assoc, tensor_component_comp_fst]
+      exact objectwiseTensor_obj_hom_ext fun a b ↦
+        (congrArg (· ⊗ₜ[ℤ] F₂.map f b)
           (ConcreteCategory.congr_hom (D₁.extensionInr_comp_map f) a)).trans (add_tmul _ _ _))
   simpa only [Ext.mk₀_id_comp, extClass_def, Ext.mapExactFunctor_extClass] using h
 
@@ -243,16 +238,9 @@ theorem tensor_extClass_comp_snd :
       exact (objectwiseTensor.obj_map_app_tmul F₁ D₂.extensionSnd c a _).trans
         (congrArg (a ⊗ₜ[ℤ] ·) (ConcreteCategory.congr_hom (D₂.extensionInr_comp_extensionSnd c) b)))
     (fun {c d} f ↦ by
-      rw [← Category.assoc]
-      dsimp only [tensor, ShortComplex.map]
-      rw [add_inl_inr_app_comp_snd]
-      exact objectwiseTensor_obj_hom_ext fun a b ↦ by
-        rw [AddCommGrpCat.hom_add_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-          ConcreteCategory.comp_apply, objectwiseTensorMap_tmul, objectwiseTensorMap_tmul,
-          objectwiseTensor.obj_obj_map_tmul, objectwiseTensor.obj_obj_map_tmul,
-          objectwiseTensorMap_tmul, objectwiseTensor.obj_map_app_tmul]
-        simp only [ConcreteCategory.id_apply]
-        exact (congrArg (F₁.map f a ⊗ₜ[ℤ] ·)
+      rw [← Category.assoc, tensor_component_comp_snd]
+      exact objectwiseTensor_obj_hom_ext fun a b ↦
+        (congrArg (F₁.map f a ⊗ₜ[ℤ] ·)
           (ConcreteCategory.congr_hom (D₂.extensionInr_comp_map f) b)).trans (tmul_add _ _ _))
   simpa only [Ext.mk₀_id_comp] using h
 
