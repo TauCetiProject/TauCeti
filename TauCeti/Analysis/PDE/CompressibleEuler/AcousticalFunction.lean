@@ -10,7 +10,9 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Algebra.GroupWithZero.Action.Basic
 import TauCeti.Analysis.Calculus.Gradient.Prod
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
@@ -76,17 +78,6 @@ structure IsAcousticalFunction (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E))
 
 variable {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {u : ℝ × E → ℝ}
 
-/-- The vector `(1, a − r g)` splits as `(1, a) − r (0, g)`. -/
-private theorem prod_one_sub_smul (a g : E) (r : ℝ) :
-    ((1 : ℝ), a - r • g) = (1, a) - r • ((0 : ℝ), g) := by
-  ext <;> simp
-
-/-- The gradient of the spatial part `φ ∘ ι` of a linear form `φ` on `ℝ × E` represents `φ` on
-spatial vectors: `⟪∇, w⟫ = φ (0, w)`. -/
-private theorem inner_toDual_symm_comp_inr [CompleteSpace E] (φ : ℝ × E →L[ℝ] ℝ) (w : E) :
-    ⟪(toDual ℝ E).symm (φ.comp (ContinuousLinearMap.inr ℝ ℝ E)), w⟫ = φ (0, w) := by
-  simp [toDual_symm_apply]
-
 /-- The spatial gradient `(toDual ℝ E).symm (du ∘ ι)` of an acoustical function is nonzero. -/
 private theorem IsAcousticalFunction.toDual_symm_ne_zero [CompleteSpace E]
     (hu : IsAcousticalFunction κ W u) {p : ℝ × E} (hp : p ∈ W) :
@@ -110,7 +101,7 @@ theorem IsAcousticalFunction.fderivWithin_apply_generator_eq_zero [CompleteSpace
   have hnorm : ‖grad‖ = ‖du.comp (ContinuousLinearMap.inr ℝ ℝ E)‖ :=
     LinearIsometryEquiv.norm_map _ _
   have : ‖grad‖ ≠ 0 := norm_ne_zero_iff.2 (hu.toDual_symm_ne_zero hp)
-  rw [prod_one_sub_smul, map_sub, map_smul, hgrad, hu.fderivWithin_apply_eq p hp, ← hnorm,
+  rw [Prod.mk_sub_smul, map_sub, map_smul, hgrad, hu.fderivWithin_apply_eq p hp, ← hnorm,
     smul_eq_mul]
   field_simp
   ring
@@ -181,7 +172,7 @@ theorem IsAcousticalFunction.transport_kappa {c : ℝ × E → ℝ} {v : ℝ × 
   generalize gradient (fun x ↦ u (p.1, x)) p.2 = g at hg hinner key ⊢
   simp only [smul_apply, ContinuousLinearMap.flip_apply, smul_eq_mul] at key ⊢
   have hL : ((1 : ℝ), v p - c p • ‖g‖⁻¹ • g) = (1, v p) - (c p * ‖g‖⁻¹) • ((0 : ℝ), g) := by
-    rw [smul_smul, prod_one_sub_smul]
+    rw [smul_smul, Prod.mk_sub_smul]
   have hT : ((0 : ℝ), ‖g‖⁻¹ • ‖g‖⁻¹ • g) = (‖g‖⁻¹ ^ 2) • ((0 : ℝ), g) := by
     ext <;> simp [smul_smul, sq]
   rw [← hinner] at key
@@ -244,7 +235,7 @@ theorem IsAcousticalFunction.transport_kappa_polytropic {n : ℕ} {k γ : ℝ} (
     rw [hv.fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
     simpa only [c, v, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd'] using h
   have hT : T = kappa p • ((0 : ℝ), That) := by ext <;> simp [T]
-  have hL : L = (1, v p) - c p • ((0 : ℝ), That) := prod_one_sub_smul _ _ _
+  have hL : L = (1, v p) - c p • ((0 : ℝ), That) := Prod.mk_sub_smul _ _ _ _
   -- `key` is stated for the unfolded value of the local definition `L`.
   rw [show fderiv ℝ kappa p L = ⟪That, fderiv ℝ v p T⟫ - fderiv ℝ c p T from key, hT, hL]
   simp only [map_sub, map_smul, inner_sub_right, real_inner_smul_right, smul_eq_mul]

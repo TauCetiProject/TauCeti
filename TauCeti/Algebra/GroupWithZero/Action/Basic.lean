@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Algebra.Notation.Prod
 public import Mathlib.Data.Set.Operations
@@ -22,7 +23,8 @@ If `t` is the preimage of `s` under scaling by a nonzero `r`, then `s` is the pr
 scaling by `r⁻¹` (`TauCeti.eq_preimage_inv_smul_of_eq_preimage_smul₀`).
 
 Rescaling a pair `(d, v)` by a nonzero factor does not change its velocity `d⁻¹ • v`
-(`Prod.inv_fst_smul_snd_smul`).
+(`Prod.inv_fst_smul_snd_smul`). Subtracting `r • b` in the second component of a pair is
+subtracting `r • (0, b)` (`Prod.mk_sub_smul`).
 -/
 
 public section
@@ -49,3 +51,9 @@ end TauCeti
 theorem Prod.inv_fst_smul_snd_smul {R M : Type*} [GroupWithZero R] [MulAction R M] {a : R}
     (ha : a ≠ 0) (z : R × M) : (a • z).1⁻¹ • (a • z).2 = z.1⁻¹ • z.2 := by
   rw [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_inv_rev, mul_smul, inv_smul_smul₀ ha]
+
+/-- Subtracting `r • b` in the second component of the pair `(x, a)` is subtracting `r • (0, b)`:
+`(x, a − r • b) = (x, a) − r • (0, b)`. -/
+theorem Prod.mk_sub_smul {R M N : Type*} [AddGroup M] [AddGroup N] [SMulZeroClass R M]
+    [SMul R N] (x : M) (a b : N) (r : R) : (x, a - r • b) = (x, a) - r • ((0 : M), b) := by
+  ext <;> simp

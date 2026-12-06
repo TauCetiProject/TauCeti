@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
 # Gradients of slices of a function on a product
@@ -82,8 +83,7 @@ theorem hasFDerivAt_norm_gradient_slice_right {D E : Type*} [NormedAddCommGroup 
   set g := ∇ (fun y ↦ f (p.1, y)) p.2
   have hX : ⟪g, (toDual ℝ E).symm ((f'' X).comp (ContinuousLinearMap.inr ℝ D E))⟫_ℝ =
       f'' X (0, g) := by
-    rw [real_inner_comm, toDual_symm_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.inr_apply]
+    rw [real_inner_comm, inner_toDual_symm_comp_inr]
   simp [hX, mul_assoc]
 
 end TauCeti
