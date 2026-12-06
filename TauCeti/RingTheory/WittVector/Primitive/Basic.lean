@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.Topology
 public import TauCeti.RingTheory.WittVector.Complete
+public import TauCeti.RingTheory.WittVector.MapEquiv
 public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 public import TauCeti.RingTheory.WittVector.Units
 
@@ -64,6 +65,8 @@ to construct the untilt `𝕎 R⁺ ⧸ (ξ)`.
   over a nonzero ring no element of `(p ^ 2)` and no Teichmüller representative is.
 * `WittVector.isDistinguished_sum_teichmuller_pow_of_pow_eq_one`: a Teichmüller geometric sum
   for a `p`-th root of one is distinguished.
+* `WittVector.isDistinguished_mapEquiv_iff`: ring isomorphisms preserve and reflect
+  distinguished elements.
 * `WittVector.IsPrimitive.map`, `WittVector.IsPrimitive.frobenius`: functoriality and Frobenius;
   `WittVector.isDistinguished_frobenius_iff`, `WittVector.isDistinguished_frobeniusEquiv_pow_iff`:
   Frobenius and its iterates preserve and reflect distinguishedness.
@@ -176,6 +179,12 @@ theorem IsDistinguished.map {S' : Type*} [CommRing S'] {ξ : 𝕎 S} (h : ξ.IsD
     (f : S →+* S') : (map f ξ).IsDistinguished := by
   rw [isDistinguished_iff, map_coeff]
   exact IsUnit.map f h
+
+/-- A ring isomorphism `e` preserves and reflects distinguished Witt vectors: `W(e) ξ` is
+distinguished exactly when `ξ` is. -/
+theorem isDistinguished_mapEquiv_iff {S' : Type*} [CommRing S'] (e : S ≃+* S') (ξ : 𝕎 S) :
+    (mapEquiv e ξ).IsDistinguished ↔ ξ.IsDistinguished := by
+  simp [isDistinguished_iff, map_coeff]
 
 /-- A continuous ring homomorphism carries primitive Witt vectors to primitive Witt vectors. -/
 theorem IsPrimitive.map [TopologicalSpace S] {S' : Type*} [CommRing S'] [TopologicalSpace S']
