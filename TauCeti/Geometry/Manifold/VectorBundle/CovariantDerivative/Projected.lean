@@ -95,15 +95,19 @@ namespace CovariantDerivative
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
 section Algebraic
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [FiberBundle F V] [VectorBundle ℝ F V]
   (cov : _root_.CovariantDerivative I F V) {P : Π x : M, V x →L[ℝ] V x}
+
+section FirstOrder
+
+variable [IsManifold I 1 M] [ContMDiffVectorBundle 1 F V I]
 
 /-- The endomorphism-valued one-form `(∇P)(1 - 2P)` of the projected connection, with the
 tangent direction in the last argument. -/
@@ -130,21 +134,6 @@ theorem projected_apply (σ : Π x : M, V x) (x : M) (v : TangentSpace I x) :
       cov σ x v + cov.hom cov P x v (σ x) - (2 : ℝ) • cov.hom cov P x v (P x (σ x)) := by
   rw [projected, addOneForm_apply, add_apply, projectedForm_apply]
   abel
-
-/-- The projected connection of a smooth field of endomorphisms and a smooth connection is
-smooth. -/
-theorem ContMDiffCovariantDerivative.projected [FiniteDimensional ℝ E] [T2Space M]
-    [ContMDiffCovariantDerivative cov ∞]
-    (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y))) :
-    ContMDiffCovariantDerivative (cov.projected P) ∞ := by
-  let _ (x : M) : IsNormableSpace ℝ (TangentSpace I x) := instIsNormableSpaceTangentSpace I x
-  refine ContMDiffCovariantDerivative.addOneForm inferInstance ?_
-  have hflip : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] E →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] E →L[ℝ] F)
-        (E := fun y ↦ V y →L[ℝ] TangentSpace I y →L[ℝ] V y) x (cov.hom cov P x).flip) :=
-    (contMDiff_hom cov cov hP).clm_bundle_flip
-  exact hflip.sub_section ((hflip.clm_bundle_comp hP).const_smul_section)
 
 /-- The covariant derivative of the complementary field `1 - P` is `-∇P`. -/
 private theorem hom_one_sub (x : M) : cov.hom cov (1 - P) x = -cov.hom cov P x := by
@@ -221,7 +210,28 @@ theorem projected_apply_of_apply_eq_zero {σ : Π x : M, V x} (hPσ : ∀ y, P y
     (mdifferentiableAt_sub_section h1 hP) hσ]
   simp
 
-/-! ### Second covariant derivatives on the two summands -/
+end FirstOrder
+
+/-! ### Smoothness and second covariant derivatives on the two summands -/
+
+section Smooth
+
+variable [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I]
+
+/-- The projected connection of a smooth field of endomorphisms and a smooth connection is
+smooth. -/
+theorem ContMDiffCovariantDerivative.projected [FiniteDimensional ℝ E] [T2Space M]
+    [ContMDiffCovariantDerivative cov ∞]
+    (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y))) :
+    ContMDiffCovariantDerivative (cov.projected P) ∞ := by
+  let _ (x : M) : IsNormableSpace ℝ (TangentSpace I x) := instIsNormableSpaceTangentSpace I x
+  refine ContMDiffCovariantDerivative.addOneForm inferInstance ?_
+  have hflip : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] E →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] E →L[ℝ] F)
+        (E := fun y ↦ V y →L[ℝ] TangentSpace I y →L[ℝ] V y) x (cov.hom cov P x).flip) :=
+    (contMDiff_hom cov cov hP).clm_bundle_flip
+  exact hflip.sub_section ((hflip.clm_bundle_comp hP).const_smul_section)
 
 section Second
 
@@ -316,17 +326,20 @@ theorem roughLaplacian_projected_of_apply_eq_zero [RiemannianBundle (fun x : M �
 
 end Second
 
+end Smooth
+
 end Algebraic
 
 /-! ### Metric compatibility -/
 
 section Metric
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+variable [IsManifold I 1 M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-  [IsContMDiffRiemannianBundle I ∞ F V]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
+  [IsContMDiffRiemannianBundle I 1 F V]
   {cov : _root_.CovariantDerivative I F V} {P : Π x : M, V x →L[ℝ] V x}
 
 /-- **The projected connection of a field of orthogonal projections is metric.** If `∇` is
