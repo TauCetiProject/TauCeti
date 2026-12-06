@@ -72,9 +72,6 @@ private theorem cosAddHalfSq_eq_sumAddProd :
   funext z
   simp
 
-private theorem contDiff_half_sq {n : WithTop ℕ∞} : ContDiff ℝ n fun y : ℝ ↦ y ^ 2 / 2 := by
-  fun_prop
-
 /-- The first coordinate of the gradient is `-sin x`. -/
 @[simp]
 theorem gradient_cosAddHalfSq_apply_zero (z : EuclideanSpace ℝ (Fin 2)) :
@@ -95,7 +92,7 @@ theorem gradient_cosAddHalfSq_apply_one (z : EuclideanSpace ℝ (Fin 2)) :
 theorem lipschitzWith_gradient_cosAddHalfSq : LipschitzWith 1 (∇ cosAddHalfSq) := by
   rw [cosAddHalfSq_eq_sumAddProd]
   simpa using lipschitzWith_gradient_sumAddProd (Ma := 1) (Mb := 0) (Md := 1) Real.contDiff_cos
-    contDiff_half_sq contDiff_const contDiff_const
+    (by fun_prop) contDiff_const contDiff_const
     (fun x _ ↦ by simpa using Real.abs_cos_le_one x) (fun _ _ ↦ by simp)
     (fun _ _ ↦ by simp [deriv_sq_div_two])
 
@@ -103,7 +100,7 @@ theorem lipschitzWith_gradient_cosAddHalfSq : LipschitzWith 1 (∇ cosAddHalfSq)
 theorem hessianQuadraticForm_cosAddHalfSq (z u : EuclideanSpace ℝ (Fin 2)) :
     hessianQuadraticForm cosAddHalfSq z u = -Real.cos (z 0) * u 0 ^ 2 + u 1 ^ 2 := by
   rw [cosAddHalfSq_eq_sumAddProd, hessianQuadraticForm_sumAddProd z Real.contDiff_cos.contDiffAt
-    contDiff_half_sq.contDiffAt contDiff_const.contDiffAt contDiff_const.contDiffAt]
+    (by fun_prop) contDiff_const.contDiffAt contDiff_const.contDiffAt]
   simp [deriv_sq_div_two]
 
 /-- The critical points of `cos x + y² / 2` are the points with `sin x = 0` and `y = 0`. -/
@@ -122,7 +119,7 @@ theorem isNondegenerateCriticalPoint_cosAddHalfSq {z : EuclideanSpace ℝ (Fin 2
       rw [h] <;> norm_num
   rw [cosAddHalfSq_eq_sumAddProd] at hz ⊢
   exact (isNondegenerateCriticalPoint_sumAddProd_iff Real.contDiff_cos.contDiffAt
-    contDiff_half_sq.contDiffAt contDiff_const.contDiffAt contDiff_const.contDiffAt).2
+    (by fun_prop) contDiff_const.contDiffAt contDiff_const.contDiffAt).2
     ⟨hz, by simp [deriv_sq_div_two, hc]⟩
 
 /-- **`cos x + y² / 2` is a Morse function**: every critical point is nondegenerate. -/
@@ -134,7 +131,7 @@ theorem hasNondegenerateCriticalPointsOn_cosAddHalfSq :
 theorem morseIndex_cosAddHalfSq_of_cos_eq_neg_one {z : EuclideanSpace ℝ (Fin 2)}
     (hc : Real.cos (z 0) = -1) : morseIndex cosAddHalfSq z = 0 := by
   rw [cosAddHalfSq_eq_sumAddProd]
-  exact morseIndex_sumAddProd_eq_zero Real.contDiff_cos.contDiffAt contDiff_half_sq.contDiffAt
+  exact morseIndex_sumAddProd_eq_zero Real.contDiff_cos.contDiffAt (by fun_prop)
       contDiff_const.contDiffAt
     contDiff_const.contDiffAt (by simp [hc]) (by simp [hc, deriv_sq_div_two])
 
@@ -142,7 +139,7 @@ theorem morseIndex_cosAddHalfSq_of_cos_eq_neg_one {z : EuclideanSpace ℝ (Fin 2
 theorem morseIndex_cosAddHalfSq_of_cos_eq_one {z : EuclideanSpace ℝ (Fin 2)}
     (hc : Real.cos (z 0) = 1) : morseIndex cosAddHalfSq z = 1 := by
   rw [cosAddHalfSq_eq_sumAddProd]
-  exact morseIndex_sumAddProd_eq_one Real.contDiff_cos.contDiffAt contDiff_half_sq.contDiffAt
+  exact morseIndex_sumAddProd_eq_one Real.contDiff_cos.contDiffAt (by fun_prop)
       contDiff_const.contDiffAt contDiff_const.contDiffAt (by simp [deriv_sq_div_two, hc])
 
 /-- The negative-gradient flow of `cos x + y² / 2`. -/

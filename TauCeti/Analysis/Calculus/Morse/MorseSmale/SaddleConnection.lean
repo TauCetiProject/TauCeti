@@ -99,35 +99,13 @@ private theorem tiltedTorusHeight_eq_sumAddProd (ε : ℝ) :
   rw [tiltedTorusHeight_apply, sumAddProd_apply]
   ring
 
-private theorem contDiff_two_mul_cos {n : WithTop ℕ∞} : ContDiff ℝ n fun x ↦ 2 * Real.cos x :=
-  contDiff_const.mul Real.contDiff_cos
-
-private theorem contDiff_mul_sin {n : WithTop ℕ∞} (ε : ℝ) : ContDiff ℝ n fun y ↦ ε * Real.sin y :=
-  contDiff_const.mul Real.contDiff_sin
-
-private theorem deriv_two_mul_cos : deriv (fun x ↦ 2 * Real.cos x) = fun x ↦ -(2 * Real.sin x) :=
-  funext fun x ↦ ((Real.hasDerivAt_cos x).const_mul 2).deriv.trans (by ring)
-
-private theorem deriv_deriv_two_mul_cos :
-    deriv (deriv fun x ↦ 2 * Real.cos x) = fun x ↦ -(2 * Real.cos x) := by
-  rw [deriv_two_mul_cos]
-  exact funext fun x ↦ ((Real.hasDerivAt_sin x).const_mul 2).neg.deriv
-
-private theorem deriv_mul_sin (ε : ℝ) :
-    deriv (fun y ↦ ε * Real.sin y) = fun y ↦ ε * Real.cos y :=
-  funext fun y ↦ ((Real.hasDerivAt_sin y).const_mul ε).deriv
-
-private theorem deriv_deriv_mul_sin (ε : ℝ) :
-    deriv (deriv fun y ↦ ε * Real.sin y) = fun y ↦ -(ε * Real.sin y) := by
-  rw [deriv_mul_sin]
-  exact funext fun y ↦ ((Real.hasDerivAt_cos y).const_mul ε).deriv.trans (by ring)
-
 /-- The first coordinate of the gradient is `-(2 + cos y) sin x`. -/
 @[simp]
 theorem gradient_tiltedTorusHeight_apply_zero (z : EuclideanSpace ℝ (Fin 2)) :
     ∇ (tiltedTorusHeight ε) z 0 = -((2 + Real.cos (z 1)) * Real.sin (z 0)) := by
   rw [tiltedTorusHeight_eq_sumAddProd, gradient_sumAddProd_apply_zero z (by fun_prop)
-    (by fun_prop) (by fun_prop) (by fun_prop), deriv_two_mul_cos, Real.deriv_cos']
+    (by fun_prop) (by fun_prop) (by fun_prop)]
+  simp only [deriv_const_mul_field', Real.deriv_cos']
   ring
 
 /-- The second coordinate of the gradient is `-sin y cos x + ε cos y`. -/
@@ -135,7 +113,8 @@ theorem gradient_tiltedTorusHeight_apply_zero (z : EuclideanSpace ℝ (Fin 2)) :
 theorem gradient_tiltedTorusHeight_apply_one (z : EuclideanSpace ℝ (Fin 2)) :
     ∇ (tiltedTorusHeight ε) z 1 = -(Real.sin (z 1) * Real.cos (z 0)) + ε * Real.cos (z 1) := by
   rw [tiltedTorusHeight_eq_sumAddProd, gradient_sumAddProd_apply_one z (by fun_prop)
-    (by fun_prop) (by fun_prop) (by fun_prop), deriv_mul_sin, Real.deriv_cos']
+    (by fun_prop) (by fun_prop) (by fun_prop)]
+  simp only [deriv_const_mul_field', Real.deriv_sin, Real.deriv_cos']
   ring
 
 /-- The entries `a = -(2 + cos y) cos x`, `b = sin x sin y` and `d = -(cos y cos x + ε sin y)` of
@@ -152,7 +131,7 @@ private noncomputable def hessD (ε : ℝ) (z : EuclideanSpace ℝ (Fin 2)) : �
 private theorem hessA_eq (z : EuclideanSpace ℝ (Fin 2)) :
     deriv (deriv fun x ↦ 2 * Real.cos x) (z 0) + deriv (deriv Real.cos) (z 0) * Real.cos (z 1) =
       hessA z := by
-  simp only [deriv_deriv_two_mul_cos, Real.deriv_cos', deriv.fun_neg', Real.deriv_sin, hessA]
+  simp only [deriv_const_mul_field', Real.deriv_cos', deriv.fun_neg', Real.deriv_sin, hessA]
   ring
 
 private theorem hessB_eq (z : EuclideanSpace ℝ (Fin 2)) :
@@ -163,7 +142,7 @@ private theorem hessB_eq (z : EuclideanSpace ℝ (Fin 2)) :
 private theorem hessD_eq (ε : ℝ) (z : EuclideanSpace ℝ (Fin 2)) :
     deriv (deriv fun y ↦ ε * Real.sin y) (z 1) + Real.cos (z 0) * deriv (deriv Real.cos) (z 1) =
       hessD ε z := by
-  simp only [deriv_deriv_mul_sin, Real.deriv_cos', deriv.fun_neg', Real.deriv_sin, hessD]
+  simp only [deriv_const_mul_field', Real.deriv_sin, Real.deriv_cos', deriv.fun_neg', hessD]
   ring
 
 private theorem abs_hessA_le (z : EuclideanSpace ℝ (Fin 2)) : |hessA z| ≤ 3 := by
@@ -189,7 +168,7 @@ theorem lipschitzWith_gradient_tiltedTorusHeight (ε : ℝ) :
     LipschitzWith (4 + ‖ε‖₊) (∇ (tiltedTorusHeight ε)) := by
   rw [tiltedTorusHeight_eq_sumAddProd]
   refine (lipschitzWith_gradient_sumAddProd (Ma := 3) (Mb := 1) (Md := 1 + ‖ε‖₊)
-    contDiff_two_mul_cos (contDiff_mul_sin ε) Real.contDiff_cos Real.contDiff_cos
+    (by fun_prop) (by fun_prop) Real.contDiff_cos Real.contDiff_cos
     (fun x y ↦ ?_) (fun x y ↦ ?_) fun x y ↦ ?_).weaken ?_
   · have h := abs_hessA_le !₂[x, y]
     rw [← hessA_eq] at h
@@ -202,8 +181,9 @@ theorem lipschitzWith_gradient_tiltedTorusHeight (ε : ℝ) :
     simpa using h
   · rw [← NNReal.coe_le_coe]
     push_cast
-    linarith [max_le (show (3 : ℝ) ≤ 3 + ‖ε‖ by linarith [norm_nonneg ε])
-      (show 1 + ‖ε‖ ≤ 3 + ‖ε‖ by linarith)]
+    have hmax : max (3 : ℝ) (1 + ‖ε‖) ≤ 3 + ‖ε‖ :=
+      max_le (by linarith [norm_nonneg ε]) (by linarith)
+    linarith
 
 /-! ### Critical points and their Morse indices -/
 
@@ -214,9 +194,8 @@ theorem fderiv_tiltedTorusHeight_eq_zero_iff {z : EuclideanSpace ℝ (Fin 2)} :
     fderiv ℝ (tiltedTorusHeight ε) z = 0 ↔
       Real.sin (z 0) = 0 ∧ Real.sin (z 1) * Real.cos (z 0) = ε * Real.cos (z 1) := by
   rw [tiltedTorusHeight_eq_sumAddProd, fderiv_sumAddProd_eq_zero_iff z (by fun_prop)
-    (by fun_prop) (by fun_prop) (by fun_prop), deriv_two_mul_cos, deriv_mul_sin,
-    Real.deriv_cos']
-  beta_reduce
+    (by fun_prop) (by fun_prop) (by fun_prop)]
+  simp only [deriv_const_mul_field', Real.deriv_cos', Real.deriv_sin]
   refine and_congr ⟨fun h ↦ ?_, fun h ↦ by rw [h]; ring⟩ ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
   have h' : (2 + Real.cos (z 1)) * Real.sin (z 0) = 0 := by linarith
   exact (mul_eq_zero.1 h').resolve_left (two_add_cos_pos (z 1)).ne'
@@ -283,8 +262,8 @@ theorem isNondegenerateCriticalPoint_tiltedTorusHeight
   have hdet := hessDet_eq_of_fderiv_eq_zero hz
   have hne := mul_ne_zero (hessA_ne_zero hz) (hessD_ne_zero hz)
   rw [tiltedTorusHeight_eq_sumAddProd] at hz ⊢
-  refine (isNondegenerateCriticalPoint_sumAddProd_iff contDiff_two_mul_cos.contDiffAt
-    (contDiff_mul_sin ε).contDiffAt Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt).2
+  refine (isNondegenerateCriticalPoint_sumAddProd_iff (by fun_prop)
+    (by fun_prop) Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt).2
     ⟨hz, ?_⟩
   rwa [hdet]
 
@@ -311,8 +290,8 @@ theorem morseIndex_tiltedTorusHeight_of_cos_lt_zero (hz : fderiv ℝ (tiltedToru
     rw [heq]
     exact hprod
   rw [tiltedTorusHeight_eq_sumAddProd]
-  exact morseIndex_sumAddProd_eq_one contDiff_two_mul_cos.contDiffAt
-    (contDiff_mul_sin ε).contDiffAt Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
+  exact morseIndex_sumAddProd_eq_one (by fun_prop)
+    (by fun_prop) Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
     (by rw [hessDet_eq_of_fderiv_eq_zero hz]; linarith)
 
 /-- **The maxima.** A critical point with `cos x = 1` and `cos y > 0` has Morse index `2`. -/
@@ -324,8 +303,8 @@ theorem morseIndex_tiltedTorusHeight_of_cos_eq_one_of_cos_pos
   have hd' : hessD ε z < 0 := by rw [hd]; nlinarith [sq_nonneg ε]
   have ha' : hessA z < 0 := by rw [ha]; linarith
   rw [tiltedTorusHeight_eq_sumAddProd]
-  exact morseIndex_sumAddProd_eq_two contDiff_two_mul_cos.contDiffAt
-    (contDiff_mul_sin ε).contDiffAt Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
+  exact morseIndex_sumAddProd_eq_two (by fun_prop)
+    (by fun_prop) Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
     (by rwa [hessA_eq])
     (by rw [hessDet_eq_of_fderiv_eq_zero hz]; nlinarith [mul_pos_of_neg_of_neg ha' hd'])
 
@@ -338,8 +317,8 @@ theorem morseIndex_tiltedTorusHeight_of_cos_eq_neg_one_of_cos_pos
   have hd' : 0 < hessD ε z := by rw [hd]; positivity
   have ha' : 0 < hessA z := by rw [ha]; linarith
   rw [tiltedTorusHeight_eq_sumAddProd]
-  exact morseIndex_sumAddProd_eq_zero contDiff_two_mul_cos.contDiffAt
-    (contDiff_mul_sin ε).contDiffAt Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
+  exact morseIndex_sumAddProd_eq_zero (by fun_prop)
+    (by fun_prop) Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
     (by rwa [hessA_eq])
     (by rw [hessDet_eq_of_fderiv_eq_zero hz]; nlinarith [mul_pos ha' hd'])
 
