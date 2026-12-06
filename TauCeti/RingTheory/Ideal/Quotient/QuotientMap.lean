@@ -19,6 +19,10 @@ For example, if `p` is a unit of `R`, then `R → R[t] ⧸ (tp - 1)` is bijectiv
 `R ⧸ I ≅ R[t] ⧸ (I, tp - 1)`. The analytic counterpart of this example, on stalks of holomorphic
 functions at a point where `p` does not vanish, identifies the stalks of the affine analytic models
 of a basic open subset.
+
+We also record `Ideal.quotientMap_pow_bijective`: for a principal ideal `I = (ξ)` of `R`, if
+`f : R →+* S` is surjective modulo `f ξ` and divisibility by `ξ ^ n` descends along `f`, then
+`R ⧸ I ^ n →+* S ⧸ (f ξ) ^ n` is bijective.
 -/
 
 public section
@@ -42,5 +46,37 @@ theorem quotientMap_sup_bijective (hf : Function.Bijective ((Ideal.Quotient.mk K
     refine ⟨Ideal.Quotient.mk I a, ?_⟩
     rw [quotientMap_mk, Ideal.Quotient.eq]
     exact mem_sup_right (Ideal.Quotient.eq.mp ha)
+
+/-- If `f : R →+* S` is surjective modulo `f ξ`, `I = (ξ)`, and divisibility by `ξ ^ n` descends
+along `f`, then the induced quotient map `R ⧸ I ^ n →+* S ⧸ (f ξ) ^ n` is bijective. -/
+theorem quotientMap_pow_bijective (f : R →+* S) {I : Ideal R} {ξ : R} (hI : I = span {ξ})
+    (hsurj : ∀ y : S, ∃ x : R, f ξ ∣ y - f x) (n : ℕ)
+    (hdvd : ∀ x : R, f ξ ^ n ∣ f x → ξ ^ n ∣ x) :
+    Function.Bijective (Ideal.quotientMap (I := I ^ n) (span {f ξ} ^ n) f (by
+      rw [hI, span_singleton_pow, span_singleton_pow, span_singleton_le_iff_mem, mem_comap,
+        mem_span_singleton, map_pow])) := by
+  subst hI
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun q hq ↦ ?_, fun q ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q
+    rw [Ideal.quotientMap_mk, Ideal.Quotient.eq_zero_iff_mem, span_singleton_pow,
+      mem_span_singleton] at hq
+    rw [Ideal.Quotient.eq_zero_iff_mem, span_singleton_pow, mem_span_singleton]
+    exact hdvd x hq
+  · obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective q
+    suffices ∀ m : ℕ, ∃ x : R, f ξ ^ m ∣ y - f x by
+      obtain ⟨x, hx⟩ := this n
+      refine ⟨Ideal.Quotient.mk _ x, ?_⟩
+      rw [Ideal.quotientMap_mk, eq_comm, Ideal.Quotient.eq, span_singleton_pow, mem_span_singleton]
+      exact hx
+    intro m
+    induction m with
+    | zero => exact ⟨0, by simp⟩
+    | succ m ih =>
+      obtain ⟨x, z, hz⟩ := ih
+      obtain ⟨a, w, hw⟩ := hsurj z
+      refine ⟨x + ξ ^ m * a, w, ?_⟩
+      have h1 : y - f (x + ξ ^ m * a) = (y - f x) - f ξ ^ m * f a := by
+        rw [map_add, map_mul, map_pow, sub_sub]
+      rw [h1, hz, ← mul_sub, hw, pow_succ, mul_assoc]
 
 end Ideal

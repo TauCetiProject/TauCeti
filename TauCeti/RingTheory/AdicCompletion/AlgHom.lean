@@ -26,8 +26,9 @@ at a prime.
 * `AdicCompletion.toQuotient`: the projection to a quotient by an ideal containing a power
   of the completion ideal, computed using `AdicCompletion.factor_evalₐ`.
 * `AdicCompletion.mapₐ`: the map of completions induced by an algebra homomorphism, with
-  `AdicCompletion.evalₐ_mapₐ`, `AdicCompletion.mapₐ_of`, `AdicCompletion.mapₐ_congr`, and the
-  functoriality laws `AdicCompletion.mapₐ_id` and `AdicCompletion.mapₐ_comp`.
+  `AdicCompletion.evalₐ_mapₐ`, `AdicCompletion.mapₐ_of`, `AdicCompletion.mapₐ_congr`, the
+  functoriality laws `AdicCompletion.mapₐ_id`, `AdicCompletion.mapₐ_comp`, and
+  `AdicCompletion.mapₐ_comm`.
 * `AdicCompletion.mapₐ_injective` and `AdicCompletion.mapₐ_bijective`: the map of completions is
   injective, resp. bijective, when all the maps `S ⧸ I ^ n → S' ⧸ I' ^ n` are. For instance a
   ring whose quotients by the powers of `I` agree with those of an `I'`-adically complete ring
@@ -217,6 +218,14 @@ theorem mapₐ_mapₐ (g : S' →ₐ[R] S'') (hg : I' ≤ I''.comap g) (f : S �
     (hf : I ≤ I'.comap f) (x : AdicCompletion I S) :
     mapₐ g hg (mapₐ f hf x) = mapₐ (g.comp f) (hf.trans (Ideal.comap_mono hg)) x :=
   DFunLike.congr_fun (mapₐ_comp g hg f hf) x
+
+/-- `AdicCompletion.mapₐ` respects a commuting square of algebra homomorphisms. -/
+theorem mapₐ_comm (g : S →ₐ[R] S') (hg : I ≤ I'.comap g) (σ : S →ₐ[R] S) (hσ : I ≤ I.comap σ)
+    (τ : S' →ₐ[R] S') (hτ : I' ≤ I'.comap τ) (h : ∀ x, τ (g x) = g (σ x))
+    (z : AdicCompletion I S) :
+    mapₐ g hg (mapₐ σ hσ z) = mapₐ τ hτ (mapₐ g hg z) :=
+  (mapₐ_mapₐ g hg σ hσ z).trans
+    ((mapₐ_congr (fun x ↦ (h x).symm) z).trans (mapₐ_mapₐ τ hτ g hg z).symm)
 
 /-- An `R`-algebra isomorphism `e : S ≃ₐ[R] S'` carrying `I` onto `I'` induces an `R`-algebra
 isomorphism `AdicCompletion I S ≃ₐ[R] AdicCompletion I' S'`. -/
