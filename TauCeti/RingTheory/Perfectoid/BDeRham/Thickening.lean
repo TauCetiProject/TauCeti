@@ -131,17 +131,23 @@ theorem fontaineThetaInvertP_natural_comp (f : R →+* S) :
   apply IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p (PreTilt R p)))
   ext w; simp [WittVector.theta_natural]
 
+/-- The kernel of `fontaineThetaInvertP R p` maps into the kernel of `fontaineThetaInvertP S p`
+under `Localization.awayNatCastMap p (WittVector.map (PreTilt.map p f))`. -/
+theorem ker_fontaineThetaInvertP_le_comap (f : R →+* S) :
+    RingHom.ker (fontaineThetaInvertP R p) ≤
+      (RingHom.ker (fontaineThetaInvertP S p)).comap
+        (Localization.awayNatCastMap p (WittVector.map (PreTilt.map p f))) := fun x hx ↦ by
+  have h := RingHom.congr_fun (fontaineThetaInvertP_natural_comp p f) x
+  simp only [RingHom.comp_apply] at h
+  rw [Ideal.mem_comap, RingHom.mem_ker, h, RingHom.mem_ker.mp hx, map_zero]
+
 /-- The ring homomorphism `fontaineThickening R p n →+* fontaineThickening S p n` induced by `f`. -/
 noncomputable def fontaineThickeningMap (n : ℕ) (f : R →+* S) :
     fontaineThickening R p n →+* fontaineThickening S p n :=
   Ideal.quotientMap (RingHom.ker (fontaineThetaInvertP S p) ^ n)
     (Localization.awayNatCastMap p (WittVector.map (PreTilt.map p f)))
-    (by
-      rw [← Ideal.map_le_iff_le_comap, Ideal.map_pow]
-      refine Ideal.pow_right_mono (Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_) n
-      have h := RingHom.congr_fun (fontaineThetaInvertP_natural_comp p f) x
-      simp only [RingHom.comp_apply] at h
-      rw [Ideal.mem_comap, RingHom.mem_ker, h, RingHom.mem_ker.mp hx, map_zero])
+    ((Ideal.pow_right_mono (ker_fontaineThetaInvertP_le_comap p f) n).trans
+      (Ideal.le_comap_pow _ n))
 
 @[simp]
 theorem fontaineThickeningMap_mk (n : ℕ) (f : R →+* S)

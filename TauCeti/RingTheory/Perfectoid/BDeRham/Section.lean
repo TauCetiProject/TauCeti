@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Filtration
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Thickening
 
@@ -16,8 +17,9 @@ structural properties of Mathlib's native de Rham period rings `BDeRhamPlus R p`
 
 1. `bDeRham_isFractionRing`: for a `p`-adically complete valuation subring `R` of an algebraically
    closed characteristic-zero field `C`, `BDeRham R p` is a fraction field of `BDeRhamPlus R p`.
-2. `bDeRhamPlusMap`: functoriality of `BDeRhamPlus` in `f : R →+* S`, compatible with composition,
-   `toBDeRhamPlus`, and `fontaineThetaBDeRhamPlus`.
+2. `bDeRhamPlusMap`: functoriality of `BDeRhamPlus` in `f : R →+* S`, defined via
+   `AdicCompletion.mapₐ`, compatible with composition, `toBDeRhamPlus`, and
+   `fontaineThetaBDeRhamPlus`.
 3. `existsUnique_lift_bDeRhamPlus`, `bDeRhamPlusMap_apply_eq_of_formallyUnramified`, and
    `algebraMap_mem_bDeRhamFil_zero_and_not_mem_one`: unique natural (hence Galois-equivariant)
    sections of `θ` from formally étale algebras into `BDeRhamPlus R p`, landing in `Fil⁰ \ Fil¹`.
@@ -55,11 +57,8 @@ theorem bDeRham_isFractionRing_of_isField (R : Type*) [CommRing R] (p : ℕ) [Fa
     simp only [hm0, map_zero, isUnit_zero_iff] at hu
     exact zero_ne_one hu
   have hinj := IsLocalization.injective (M := M) (BDeRham R p) hM
-  refine ⟨fun a ↦ ?_, fun z ↦ ?_, fun hx ↦ ⟨1, by simp [hinj hx]⟩⟩
-  · exact isUnit_iff_exists_inv.mpr <| hF.mul_inv_cancel fun h0 ↦
-      nonZeroDivisors.ne_zero a.property (hinj (h0.trans (map_zero _).symm))
-  · obtain ⟨⟨r, m⟩, hm⟩ := IsLocalization.surj M z
-    exact ⟨⟨r, ⟨m, hM m.property⟩⟩, hm⟩
+  exact IsLocalization.of_le M _ hM fun a ha ↦ isUnit_iff_exists_inv.mpr <|
+    hF.mul_inv_cancel fun h0 ↦ nonZeroDivisors.ne_zero ha (hinj (h0.trans (map_zero _).symm))
 
 /-- For a `p`-adically complete valuation subring `R` of an algebraically closed
 characteristic-zero field `C`, Mathlib's `BDeRham R p` is a fraction field of `BDeRhamPlus R p`. -/
@@ -78,19 +77,6 @@ variable {R S : Type*} [CommRing R] [CommRing S] (p : ℕ) [Fact p.Prime]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
   [Fact ¬IsUnit (p : S)] [IsAdicComplete (span {(p : S)}) S]
 
-/-- Reducing `AdicCompletion.evalₐ` from level `n` to level `m ≤ n` along `Ideal.Quotient.factorPow`
-recovers `AdicCompletion.evalₐ` at level `m`. -/
-@[simp]
-theorem factorPow_evalₐ_bDeRhamPlus {m n : ℕ} (hle : m ≤ n) (x : BDeRhamPlus R p) :
-    Ideal.Quotient.factorPow (RingHom.ker (fontaineThetaInvertP R p)) hle
-      (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n x) =
-      AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) m x := by
-  unfold BDeRhamPlus at x
-  rw [← AdicCompletion.factor_eval_eq_evalₐ _ x (le_of_eq (Ideal.mul_top _)),
-    ← AdicCompletion.factor_eval_eq_evalₐ _ x (le_of_eq (Ideal.mul_top _))]
-  obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (x.val n)
-  rw [AdicCompletion.eval_apply, AdicCompletion.eval_apply, ← x.property hle, ← hy]; rfl
-
 /-- Projecting an element of `BDeRhamPlus R p` to the `n`-th Fontaine thickening (`n ≠ 0`) and then
 to `R[1/p]` recovers `fontaineThetaBDeRhamPlus R p`. -/
 @[simp]
@@ -100,70 +86,93 @@ theorem fontaineThickeningProj_evalₐ (n : ℕ) (hn : n ≠ 0) (x : BDeRhamPlus
       fontaineThetaBDeRhamPlus R p x := by
   obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective
     (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n x)
-  rw [← hy, fontaineThickeningProj_mk]
+  have h1 := AdicCompletion.evalₐ_eq_mk_of_le (Nat.one_le_iff_ne_zero.mpr hn) hy.symm
   let x' : AdicCompletion (RingHom.ker (fontaineThetaInvertP R p))
-    (Localization.Away (p : WittVector p (PreTilt R p))) := x
+      (Localization.Away (p : WittVector p (PreTilt R p))) := x
   let oy : AdicCompletion (RingHom.ker (fontaineThetaInvertP R p))
-    (Localization.Away (p : WittVector p (PreTilt R p))) :=
+      (Localization.Away (p : WittVector p (PreTilt R p))) :=
     AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ y
   let oyB : BDeRhamPlus R p := oy
   have hker : x - oyB ∈ RingHom.ker (fontaineThetaBDeRhamPlus R p) := by
     rw [ker_fontaineThetaBDeRhamPlus]
-    have h1 : AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) 1 (x' - oy) = 0 := by
-      rw [map_sub, ← factorPow_evalₐ_bDeRhamPlus p (Nat.one_le_iff_ne_zero.mpr hn) x, ← hy,
-        AdicCompletion.evalₐ_of]; simp [Ideal.Quotient.factorPow]
-    exact (AdicCompletion.factorₐ_evalₐ_one _ (x' - oy)).symm.trans (by rw [h1, map_zero])
+    have hsub : AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) 1 (x' - oy) = 0 := by
+      rw [map_sub, h1, AdicCompletion.evalₐ_of, sub_self]
+    exact (AdicCompletion.factorₐ_evalₐ_one _ (x' - oy)).symm.trans (by rw [hsub, map_zero])
   rw [RingHom.mem_ker, map_sub, fontaineThetaBDeRhamPlus_of, sub_eq_zero] at hker
-  exact hker.symm
-
-/-- `fontaineThickeningMap` commutes with `Ideal.Quotient.factorPow`. -/
-theorem factorPow_comp_fontaineThickeningMap (f : R →+* S) {m n : ℕ} (hle : m ≤ n) :
-    (Ideal.Quotient.factorPow (RingHom.ker (fontaineThetaInvertP S p)) hle).comp
-        (fontaineThickeningMap p n f) =
-      (fontaineThickeningMap p m f).comp
-        (Ideal.Quotient.factorPow (RingHom.ker (fontaineThetaInvertP R p)) hle) :=
-  Ideal.Quotient.ringHom_ext (by ext y; simp [Ideal.Quotient.factorPow])
+  rw [← hy, fontaineThickeningProj_mk, hker]
 
 /-- The functorial ring homomorphism `BDeRhamPlus R p →+* BDeRhamPlus S p` induced by
 `f : R →+* S`. -/
 noncomputable def bDeRhamPlusMap (f : R →+* S) : BDeRhamPlus R p →+* BDeRhamPlus S p :=
-  AdicCompletion.liftRingHom (RingHom.ker (fontaineThetaInvertP S p))
-    (fun n ↦ (fontaineThickeningMap p n f).comp
-      (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n).toRingHom)
-    fun hle ↦ RingHom.ext fun x ↦
-      (RingHom.congr_fun (factorPow_comp_fontaineThickeningMap p f hle) _).trans
-        (congrArg _ (factorPow_evalₐ_bDeRhamPlus p hle x))
+  (AdicCompletion.mapₐ
+    (R := ℤ)
+    { Localization.awayNatCastMap p (WittVector.map (PreTilt.map p f)) with
+      commutes' := fun z ↦ by simp }
+    (ker_fontaineThetaInvertP_le_comap p f)).toRingHom
 
 @[simp]
 theorem evalₐ_bDeRhamPlusMap (f : R →+* S) (n : ℕ) (x : BDeRhamPlus R p) :
     AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP S p)) n (bDeRhamPlusMap p f x) =
       fontaineThickeningMap p n f
-        (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n x) :=
-  AdicCompletion.evalₐ_liftRingHom (RingHom.ker (fontaineThetaInvertP S p))
-    (fun k ↦ (fontaineThickeningMap p k f).comp
-      (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) k).toRingHom)
-    (fun hle ↦ RingHom.ext fun u ↦
-      (RingHom.congr_fun (factorPow_comp_fontaineThickeningMap p f hle) _).trans
-        (congrArg _ (factorPow_evalₐ_bDeRhamPlus p hle u))) n x
+        (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n x) := by
+  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective
+    (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n x)
+  exact (AdicCompletion.evalₐ_mapₐ _ _ n x).trans (by
+    rw [← hy, Ideal.quotientMap_mk, fontaineThickeningMap_mk])
 
 @[simp]
 theorem bDeRhamPlusMap_toBDeRhamPlus (f : R →+* S) (w : WittVector p (PreTilt R p)) :
     bDeRhamPlusMap p f (toBDeRhamPlus R p w) =
-      toBDeRhamPlus S p (WittVector.map (PreTilt.map p f) w) :=
-  AdicCompletion.ext_evalₐ fun n ↦ by
-    rw [evalₐ_bDeRhamPlusMap, toBDeRhamPlus_eq_of, toBDeRhamPlus_eq_of, AdicCompletion.evalₐ_of,
-      AdicCompletion.evalₐ_of, fontaineThickeningMap_mk, Localization.awayNatCastMap_algebraMap]
+      toBDeRhamPlus S p (WittVector.map (PreTilt.map p f) w) := by
+  rw [toBDeRhamPlus_eq_of, toBDeRhamPlus_eq_of]
+  exact (AdicCompletion.mapₐ_of _ _ _).trans (by simp)
 
 @[simp]
 theorem bDeRhamPlusMap_id :
     bDeRhamPlusMap p (RingHom.id R) = RingHom.id (BDeRhamPlus R p) :=
-  RingHom.ext fun _ ↦ AdicCompletion.ext_evalₐ fun _ ↦ by simp
+  RingHom.ext fun x ↦ by
+    let φ : Localization.Away (p : WittVector p (PreTilt R p)) →ₐ[ℤ]
+        Localization.Away (p : WittVector p (PreTilt R p)) :=
+      { Localization.awayNatCastMap p (WittVector.map (PreTilt.map p (RingHom.id R))) with
+        commutes' := fun z ↦ by simp }
+    have hφ : RingHom.ker (fontaineThetaInvertP R p) ≤
+        (RingHom.ker (fontaineThetaInvertP R p)).comap φ :=
+      ker_fontaineThetaInvertP_le_comap p (RingHom.id R)
+    exact (AdicCompletion.mapₐ_congr (f₁ := φ) (hf₁ := hφ)
+      (f₂ := AlgHom.id ℤ _) (hf₂ := le_rfl) (fun s ↦ by simp [φ]) x).trans
+      (AlgHom.congr_fun (AdicCompletion.mapₐ_id (R := ℤ) le_rfl) x)
 
 /-- `bDeRhamPlusMap` respects composition of ring homomorphisms. -/
 theorem bDeRhamPlusMap_comp {T : Type*} [CommRing T] [Fact ¬IsUnit (p : T)]
     [IsAdicComplete (span {(p : T)}) T] (g : S →+* T) (f : R →+* S) :
     bDeRhamPlusMap p (g.comp f) = (bDeRhamPlusMap p g).comp (bDeRhamPlusMap p f) :=
-  RingHom.ext fun _ ↦ AdicCompletion.ext_evalₐ fun _ ↦ by simp [fontaineThickeningMap_comp]
+  RingHom.ext fun x ↦ by
+    let φf : Localization.Away (p : WittVector p (PreTilt R p)) →ₐ[ℤ]
+        Localization.Away (p : WittVector p (PreTilt S p)) :=
+      { Localization.awayNatCastMap p (WittVector.map (PreTilt.map p f)) with
+        commutes' := fun z ↦ by simp }
+    let φg : Localization.Away (p : WittVector p (PreTilt S p)) →ₐ[ℤ]
+        Localization.Away (p : WittVector p (PreTilt T p)) :=
+      { Localization.awayNatCastMap p (WittVector.map (PreTilt.map p g)) with
+        commutes' := fun z ↦ by simp }
+    let φgf : Localization.Away (p : WittVector p (PreTilt R p)) →ₐ[ℤ]
+        Localization.Away (p : WittVector p (PreTilt T p)) :=
+      { Localization.awayNatCastMap p (WittVector.map (PreTilt.map p (g.comp f))) with
+        commutes' := fun z ↦ by simp }
+    have hφf : RingHom.ker (fontaineThetaInvertP R p) ≤
+        (RingHom.ker (fontaineThetaInvertP S p)).comap φf :=
+      ker_fontaineThetaInvertP_le_comap p f
+    have hφg : RingHom.ker (fontaineThetaInvertP S p) ≤
+        (RingHom.ker (fontaineThetaInvertP T p)).comap φg :=
+      ker_fontaineThetaInvertP_le_comap p g
+    have hφgf : RingHom.ker (fontaineThetaInvertP R p) ≤
+        (RingHom.ker (fontaineThetaInvertP T p)).comap φgf :=
+      ker_fontaineThetaInvertP_le_comap p (g.comp f)
+    exact (AdicCompletion.mapₐ_congr (f₁ := φgf) (hf₁ := hφgf) (f₂ := φg.comp φf)
+      (hf₂ := hφf.trans (Ideal.comap_mono hφg))
+      (fun s ↦ by
+        simp [φf, φg, φgf, PreTilt.map_comp, WittVector.map_comp, Localization.awayNatCastMap_comp])
+      x).trans (AdicCompletion.mapₐ_mapₐ φg hφg φf hφf x).symm
 
 /-- `fontaineThetaBDeRhamPlus` is natural with respect to `bDeRhamPlusMap`. -/
 theorem fontaineThetaBDeRhamPlus_bDeRhamPlusMap (f : R →+* S) (x : BDeRhamPlus R p) :
@@ -230,8 +239,7 @@ theorem bDeRhamPlusMap_apply_eq_of_formallyUnramified {S : Type*} [CommRing S]
           hfA])
       ((bDeRhamPlusEvalₐ p A (n + 1)).comp ρR) ((bDeRhamPlusEvalₐ p A (n + 1)).comp ρS)
       (fun w ↦ by
-        rw [AlgHom.comp_apply, AlgHom.comp_apply, bDeRhamPlusEvalₐ_apply, bDeRhamPlusEvalₐ_apply,
-          fontaineThickeningProj_evalₐ, fontaineThickeningProj_evalₐ]
+        simp only [AlgHom.comp_apply, bDeRhamPlusEvalₐ_apply, fontaineThickeningProj_evalₐ]
         exact hproj w) z
 
 /-- When `θ[1/p]` is surjective and compatible with `A`, every `A`-algebra map from a formally
