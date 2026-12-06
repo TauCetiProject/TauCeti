@@ -345,6 +345,22 @@ def sobolevLDetLineEquivPi (hc : SobolevSection.HasContinuousRepresentatives A v
       SobolevSection A volume p 1 →ₗ[ℝ] Π i, V (x i))
     (by rwa [← coe_sobolevLIncidence, ContinuousLinearMap.coe_coe])
 
+/-- The incidence orientation map, unfolded: it is the identification of determinant lines of
+`D_p` augmented by the evaluation at the points (`LinearMap.detLineEquivOfBijectiveProd`), for
+any proof that this augmented map is bijective. -/
+theorem sobolevLDetLineEquivPi_eq (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
+    {ι : Type*} [Finite ι] (x : ι → M) (h : Bijective (sobolevLIncidence A hD hDs hc x))
+    [FiniteDimensional ℝ (Π i, V (x i))]
+    (h' : Bijective ((hD.sobolevL A hDs volume p :
+        SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0).prod
+      (ContinuousLinearMap.pi fun i ↦ SobolevSection.evalL hc (x i) :
+        SobolevSection A volume p 1 →ₗ[ℝ] Π i, V (x i)))) :
+    sobolevLDetLineEquivPi A hD hDs hc x h =
+      LinearMap.detLineEquivOfBijectiveProd _
+        (ContinuousLinearMap.pi fun i ↦ SobolevSection.evalL hc (x i) :
+          SobolevSection A volume p 1 →ₗ[ℝ] Π i, V (x i)) h' := by
+  rw [sobolevLDetLineEquivPi]
+
 /-- **The value of the incidence orientation map.** For a family `u` of `dim (ker D_p)` kernel
 elements, the exterior product of `u` tensored with `φ` goes to the exterior product of the values
 `kerSobolevLEval x ∘ u` of the smooth kernel sections at the points, multiplied by the value of `φ`
@@ -448,7 +464,9 @@ theorem isComplexPositive_sobolevLDetLineEquivPi_of_isComplexLinearOperator
     (hz : (isComplexLinearMap_sobolevL A volume p hD hDs hDc).IsComplexPositiveDetLine z) :
     IsComplexPositive (sobolevLDetLineEquivPi A hD hDs hc x h z) := by
   have := VectorBundle.finiteDimensional_pi ℝ F V x
-  refine hz.isComplexPositive_detLineEquivOfBijectiveProd (fun w ↦ funext fun i ↦ ?_) _
+  have hb := (bijective_prod_evalL_iff A hD hDs hc x).2 h
+  rw [sobolevLDetLineEquivPi_eq A hD hDs hc x h hb]
+  refine hz.isComplexPositive_detLineEquivOfBijectiveProd (fun w ↦ funext fun i ↦ ?_) hb
   simp [SobolevSection.toSection_complexStructureL hc]
 
 /-- The **incidence sign** of a smooth real Cauchy–Riemann operator `D` at finitely many points
@@ -500,10 +518,9 @@ theorem incidenceSign_of_bijective (hp : 1 < p) (hp_top : p ≠ ⊤)
       if IsComplexPositive (sobolevLDetLineEquivPi A hD hDs hc x h
         (hD.canonicalDetLineOrientation A hDs hp hp_top).someVector) then 1 else -1 := by
   have := VectorBundle.finiteDimensional_pi ℝ F V x
-  rw [incidenceSign_def]
-  -- `sobolevLDetLineEquivPi` is by definition `LinearMap.detLineEquivOfBijectiveProd`.
-  exact Module.Ray.complexAugmentationSign_of_bijective
-    ((bijective_prod_evalL_iff A hD hDs hc x).2 h) _
+  have hb := (bijective_prod_evalL_iff A hD hDs hc x).2 h
+  rw [incidenceSign_def, sobolevLDetLineEquivPi_eq A hD hDs hc x h hb]
+  exact Module.Ray.complexAugmentationSign_of_bijective hb _
 
 /-- At points where the incidence operator is bijective, the incidence sign is `1` or `-1`. -/
 theorem incidenceSign_eq_one_or_eq_neg_one (hp : 1 < p) (hp_top : p ≠ ⊤)
@@ -528,9 +545,9 @@ theorem incidenceSign_eq_one_iff (hp : 1 < p) (hp_top : p ≠ ⊤)
     hD.incidenceSign A hDs hp hp_top hc x = 1 ↔
       IsComplexPositive (sobolevLDetLineEquivPi A hD hDs hc x h z) := by
   have := VectorBundle.finiteDimensional_pi ℝ F V x
-  rw [incidenceSign_def, ← hzo]
-  exact Module.Ray.complexAugmentationSign_rayOfNeZero_eq_one_iff
-    ((bijective_prod_evalL_iff A hD hDs hc x).2 h) hz
+  have hb := (bijective_prod_evalL_iff A hD hDs hc x).2 h
+  rw [incidenceSign_def, ← hzo, sobolevLDetLineEquivPi_eq A hD hDs hc x h hb]
+  exact Module.Ray.complexAugmentationSign_rayOfNeZero_eq_one_iff hb hz
 
 /-- At a bijective incidence operator, the incidence sign is `-1` exactly when the incidence
 orientation map sends a nonzero element `z` of the canonical orientation of `det D_p` to the
@@ -544,9 +561,9 @@ theorem incidenceSign_eq_neg_one_iff (hp : 1 < p) (hp_top : p ≠ ⊤)
     hD.incidenceSign A hDs hp hp_top hc x = -1 ↔
       IsComplexPositive (-sobolevLDetLineEquivPi A hD hDs hc x h z) := by
   have := VectorBundle.finiteDimensional_pi ℝ F V x
-  rw [incidenceSign_def, ← hzo]
-  exact Module.Ray.complexAugmentationSign_rayOfNeZero_eq_neg_one_iff
-    ((bijective_prod_evalL_iff A hD hDs hc x).2 h) hz
+  have hb := (bijective_prod_evalL_iff A hD hDs hc x).2 h
+  rw [incidenceSign_def, ← hzo, sobolevLDetLineEquivPi_eq A hD hDs hc x h hb]
+  exact Module.Ray.complexAugmentationSign_rayOfNeZero_eq_neg_one_iff hb hz
 
 /-- **The incidence sign vanishes exactly at degenerate points**: it is `0` if and only if the
 incidence operator is not bijective. -/
