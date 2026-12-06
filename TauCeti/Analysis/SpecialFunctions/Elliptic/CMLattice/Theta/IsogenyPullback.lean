@@ -17,16 +17,17 @@ Appell–Humbert datum `D_θ = D + ofAddChar (D.riemannChar t)`, where
 `D = ZLattice.sigmaSignData L.lattice`.
 
 This file computes the semicharacter of `D_θ` on `Λ` and proves that pulling back a degree-`k`
-theta section along a multiplication map `z ↦ a z` carrying `Λ` into `Λ'` with covolume ratio
-`‖a‖² area(Λ) = N area(Λ')` produces a degree-`(k * N)` theta section for `D_θ`:
+theta section along an isogeny `z ↦ a z` of degree `N` from `Λ` to `Λ'`
+(`ZLattice.IsIsogeny`: `a Λ ⊆ Λ'` and `‖a‖² area(Λ) = N area(Λ')`) produces a degree-`(k * N)`
+theta section for `D_θ`:
 
 * `PeriodPair.IsCMPoint.semichar_translatedTheta_cmOmega_mul`: for `d ≡ 7 mod 8` and
   `a ∈ {ω, conj(ω)}`, the semicharacter of `D_θ` equals `1` on `a * l` for every `l ∈ Λ`.
 * `PeriodPair.IsCMPoint.exists_int_semichar_translatedTheta_eq_neg_one_zpow`: for `d ≡ 7 mod 8`
   and `l ∈ Λ`, `n = ‖l‖² √d / (2 area(Λ))` is an integer and `χ_θ(l) = (-1) ^ n`.
-* `PeriodPair.IsCMPoint.semichar_translatedTheta_mul_of_covolume_eq`: under a CM isogeny of
+* `PeriodPair.IsCMPoint.semichar_translatedTheta_mul_of_isIsogeny`: under a CM isogeny of
   degree `N`, `χ'_{θ'}(a * l) = χ_θ(l) ^ N`.
-* `PeriodPair.IsCMPoint.comp_mul_mem_thetaSpace_of_covolume_eq`: pulling back a section in
+* `PeriodPair.IsCMPoint.comp_mul_mem_thetaSpace_of_isIsogeny`: pulling back a section in
   `(k • D'_{θ'}).thetaSpace` along `z ↦ a * z` yields a section in `((k * N) • D_θ).thetaSpace`.
 
 ## Provenance
@@ -122,19 +123,18 @@ theorem exists_int_semichar_translatedTheta_eq_neg_one_zpow (h : L.IsCMPoint d t
 
 /-- Under a CM isogeny `a : ℂ` of degree `N` between two CM points for `d ≡ 7 mod 8`, the
 translated-theta semicharacters satisfy `χ'_{θ'}(a * l) = χ_θ(l) ^ N`. -/
-theorem semichar_translatedTheta_mul_of_covolume_eq (h : L.IsCMPoint d t) (h' : L'.IsCMPoint d t')
-    (hd : d % 8 = 7) {a : ℂ} {N : ℕ} (hmap : ∀ l ∈ L.lattice, a * l ∈ L'.lattice)
-    (hcov : ‖a‖ ^ 2 * ZLattice.covolume L.lattice = N * ZLattice.covolume L'.lattice)
+theorem semichar_translatedTheta_mul_of_isIsogeny (h : L.IsCMPoint d t) (h' : L'.IsCMPoint d t')
+    (hd : d % 8 = 7) {a : ℂ} {N : ℕ} (hiso : ZLattice.IsIsogeny L.lattice L'.lattice a N)
     (l : L.lattice) :
     (ZLattice.sigmaSignData L'.lattice +
       AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L'.lattice).riemannChar t')).semichar
-        ⟨a * l, hmap l l.property⟩ =
+        ⟨a * l, hiso.mul_mem l.property⟩ =
       ((ZLattice.sigmaSignData L.lattice +
         AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)).semichar
           l) ^ N := by
   obtain ⟨n, hn, hχ⟩ := h.exists_int_semichar_translatedTheta_eq_neg_one_zpow hd l
   obtain ⟨n', hn', hχ'⟩ :=
-    h'.exists_int_semichar_translatedTheta_eq_neg_one_zpow hd ⟨a * l, hmap l l.property⟩
+    h'.exists_int_semichar_translatedTheta_eq_neg_one_zpow hd ⟨a * l, hiso.mul_mem l.property⟩
   have hA : ZLattice.covolume L.lattice MeasureTheory.volume ≠ 0 :=
     (ZLattice.covolume_pos L.lattice MeasureTheory.volume).ne'
   have hA' : ZLattice.covolume L'.lattice MeasureTheory.volume ≠ 0 :=
@@ -143,16 +143,15 @@ theorem semichar_translatedTheta_mul_of_covolume_eq (h : L.IsCMPoint d t) (h' : 
     rw [hn, hn']
     simp only [norm_mul, mul_pow]
     field_simp [hA, hA']
-    linear_combination ‖(l : ℂ)‖ ^ 2 * √(d : ℝ) * hcov
+    linear_combination ‖(l : ℂ)‖ ^ 2 * √(d : ℝ) * hiso.norm_sq_mul_covolume
   have hneq : n' = n * N := by exact_mod_cast hexp
   apply Subtype.ext
   rw [hχ', Circle.coe_pow, hχ, hneq, zpow_mul, zpow_natCast]
 
 /-- Pulling back a degree-`k` theta section for `L'` along a CM isogeny `z ↦ a * z` of degree `N`
 yields a degree-`(k * N)` theta section for `L`. -/
-theorem comp_mul_mem_thetaSpace_of_covolume_eq (h : L.IsCMPoint d t) (h' : L'.IsCMPoint d t')
-    (hd : d % 8 = 7) {a : ℂ} {N k : ℕ} (hmap : ∀ l ∈ L.lattice, a * l ∈ L'.lattice)
-    (hcov : ‖a‖ ^ 2 * ZLattice.covolume L.lattice = N * ZLattice.covolume L'.lattice)
+theorem comp_mul_mem_thetaSpace_of_isIsogeny (h : L.IsCMPoint d t) (h' : L'.IsCMPoint d t')
+    (hd : d % 8 = 7) {a : ℂ} {N k : ℕ} (hiso : ZLattice.IsIsogeny L.lattice L'.lattice a N)
     {g : ℂ → ℂ}
     (hg : g ∈ (k • (ZLattice.sigmaSignData L'.lattice +
       AppellHumbertData.ofAddChar
@@ -167,14 +166,15 @@ theorem comp_mul_mem_thetaSpace_of_covolume_eq (h : L.IsCMPoint d t) (h' : L'.Is
     AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L'.lattice).riemannChar t')
   have hg_diff := AppellHumbertData.differentiable_of_mem_thetaSpace hg
   refine (AppellHumbertData.mem_thetaSpace_iff _).mpr ⟨by fun_prop, fun l z ↦ ?_⟩
-  have hlaw := AppellHumbertData.apply_add_of_mem_thetaSpace hg ⟨a * l, hmap l l.property⟩ (a * z)
-  have hsem := h.semichar_translatedTheta_mul_of_covolume_eq h' hd hmap hcov l
+  have hlaw :=
+    AppellHumbertData.apply_add_of_mem_thetaSpace hg ⟨a * l, hiso.mul_mem l.property⟩ (a * z)
+  have hsem := h.semichar_translatedTheta_mul_of_isIsogeny h' hd hiso l
   have hform (v w : ℂ) :
       ((k * N) • Dθ).form v w = (k • Dθ').form (a * v) (a * w) := by
     have hDθ : Dθ.form = (ZLattice.sigmaSignData L.lattice).form := by simp [Dθ]
     have hDθ' : Dθ'.form = (ZLattice.sigmaSignData L'.lattice).form := by simp [Dθ']
     simpa only [AppellHumbertData.form_nsmul, hDθ, hDθ'] using
-      ZLattice.form_nsmul_sigmaSignData_mul_of_covolume_eq hcov k v w
+      ZLattice.form_nsmul_sigmaSignData_mul_of_covolume_eq hiso.norm_sq_mul_covolume k v w
   rw [mul_add, hlaw]
   congr 1
   simp only [AppellHumbertData.factor_def, AppellHumbertData.semichar_nsmul, Pi.pow_apply, hform]
