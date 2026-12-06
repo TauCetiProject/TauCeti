@@ -169,9 +169,8 @@ of `d` is `∏ₓ φ (d x)`, each letter not occurring in `d` contributing `φ 0
 theorem prod_map_weightPartition_parts {M : Type*} [CommMonoid M] {φ : ℕ → M} (hφ : φ 0 = 1)
     (d : σ →₀ ℕ) (h : d.degree = n) :
     ((weightPartition d h).parts.map φ).prod = ∏ x, φ (d x) := by
-  rw [weightPartition_parts, Multiset.map_map, ← Function.comp_def, ← Finset.prod_eq_multiset_prod]
-  exact Finset.prod_subset (Finset.subset_univ _) fun x _ hx => by
-    rw [Function.comp_apply, Finsupp.notMem_support_iff.mp hx, hφ]
+  rw [weightPartition_parts, Multiset.map_map]
+  exact Finsupp.prod_fintype d (fun _ k => φ k) fun _ => hφ
 
 omit [Fintype σ] in
 /-- **Renaming the letters injectively does not change the partition of the exponents** of a

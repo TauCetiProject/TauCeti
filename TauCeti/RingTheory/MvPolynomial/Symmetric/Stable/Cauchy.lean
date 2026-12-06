@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.JacobiTrudi
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 
+import Mathlib.RingTheory.MvPolynomial.Tower
+
 /-!
 # The Cauchy element and the dual-basis criterion
 
@@ -251,28 +253,47 @@ theorem splitSpecialization_map_lof_stableDualCauchy (d e : ℕ) :
     Function.comp_def]
 
 /-- **The dual Cauchy identity in degree `n`**: for families `f : σ → S` and `g : τ → S` in a
-commutative `R`-algebra `S`,
+commutative `R`-algebra `S`, `R` being any commutative semiring,
 
 `∑_{λ ⊢ n} s_λ(f) s_(λᵗ)(g) = eₙ(fᵢ gⱼ)`,
 
 the elementary symmetric polynomial `eₙ` in the alphabet `σ × τ` being evaluated at the products
 `fᵢ gⱼ`. This is the coefficient of `tⁿ` in `∏_{i,j} (1 + fᵢ gⱼ t)`. -/
-theorem sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate {σ τ S : Type*} [Fintype σ] [Fintype τ]
-    [CommSemiring S] [Algebra R S] (f : σ → S) (g : τ → S) :
+theorem sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate {R σ τ S : Type*} [CommSemiring R]
+    [Fintype σ] [Fintype τ] [CommSemiring S] [Algebra R S] (f : σ → S) (g : τ → S) :
     ∑ μ : n.Partition, aeval f (schurPoly σ R μ) * aeval g (schurPoly τ R μ.conjugate) =
       aeval (fun p : σ × τ => f p.1 * g p.2) (esymm (σ × τ) R n) := by
   classical
-  -- Rename both alphabets to `Fin`, and evaluate the specialization of `C′ₙ` to two alphabets.
-  let eσ := (Fintype.equivFin σ).symm
-  let eτ := (Fintype.equivFin τ).symm
-  have h := congrArg (aeval (Sum.elim (f ∘ eσ) (g ∘ eτ)))
-    (splitSpecialization_map_lof_stableDualCauchy (R := R) (n := n) _ _)
-  simp only [stableDualCauchy_def, map_sum, TensorProduct.map_tmul, DirectSum.lof_eq_of,
-    SymmetricFunction.splitSpecialization_tmul, SymmetricFunction.specialization_of,
-    coe_stableSymmetricProj_stableSchur, map_mul, aeval_rename, comp_aeval_apply, aeval_X,
-    Sum.elim_comp_inl, Sum.elim_comp_inr, Sum.elim_inl, Sum.elim_inr] at h
-  rw [← rename_esymm (R := R) (n := n) (e := eσ.prodCongr eτ), aeval_rename]
-  simpa only [← rename_schurPoly (R := R) _ eσ, ← rename_schurPoly (R := R) _ eτ, aeval_rename,
-    Function.comp_def, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd] using h
+  -- Over `ℤ`, in the letters of `σ ⊕ τ`: rename both alphabets to `Fin`, and evaluate the
+  -- specialization of `C′ₙ` to two alphabets.
+  let x : σ ⊕ τ → MvPolynomial (σ ⊕ τ) ℤ := X
+  have hℤ : ∑ μ : n.Partition, aeval (x ∘ Sum.inl) (schurPoly σ ℤ μ) *
+      aeval (x ∘ Sum.inr) (schurPoly τ ℤ μ.conjugate) =
+      aeval (fun p : σ × τ => x (Sum.inl p.1) * x (Sum.inr p.2)) (esymm (σ × τ) ℤ n) := by
+    let eσ := (Fintype.equivFin σ).symm
+    let eτ := (Fintype.equivFin τ).symm
+    have h := congrArg (aeval (Sum.elim ((x ∘ Sum.inl) ∘ eσ) ((x ∘ Sum.inr) ∘ eτ)))
+      (splitSpecialization_map_lof_stableDualCauchy (R := ℤ) (n := n) _ _)
+    simp only [stableDualCauchy_def, map_sum, TensorProduct.map_tmul, DirectSum.lof_eq_of,
+      SymmetricFunction.splitSpecialization_tmul, SymmetricFunction.specialization_of,
+      coe_stableSymmetricProj_stableSchur, map_mul, aeval_rename, comp_aeval_apply, aeval_X,
+      Sum.elim_comp_inl, Sum.elim_comp_inr, Sum.elim_inl, Sum.elim_inr] at h
+    rw [← rename_esymm (R := ℤ) (n := n) (e := eσ.prodCongr eτ), aeval_rename]
+    simpa only [← rename_schurPoly (R := ℤ) _ eσ, ← rename_schurPoly (R := ℤ) _ eτ, aeval_rename,
+      Function.comp_def, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd] using h
+  -- The identity has coefficients in `ℕ`, so it descends to `ℕ`, and then holds over any `R`.
+  have hℕ : ∑ μ : n.Partition, aeval (X ∘ Sum.inl) (schurPoly σ ℕ μ) *
+      aeval (X ∘ Sum.inr) (schurPoly τ ℕ μ.conjugate) =
+      aeval (fun p : σ × τ => (X (Sum.inl p.1) * X (Sum.inr p.2) : MvPolynomial (σ ⊕ τ) ℕ))
+        (esymm (σ × τ) ℕ n) := by
+    refine map_injective (Nat.castRingHom ℤ) Nat.cast_injective ?_
+    simp only [map_sum, map_mul, map_aeval_eq_aeval_map_map, Function.comp_apply, map_X,
+      map_schurPoly, map_esymm]
+    simpa only [x, Function.comp_def] using hℤ
+  have := congrArg (aeval (Sum.elim f g)) hℕ
+  simp only [map_sum, map_mul, comp_aeval_apply, Function.comp_def, aeval_X, Sum.elim_inl,
+    Sum.elim_inr] at this
+  simpa only [← map_schurPoly (f := algebraMap ℕ R), ← map_esymm (σ := σ × τ) (f := algebraMap ℕ R),
+    aeval_map_algebraMap] using this
 
 end TauCeti
