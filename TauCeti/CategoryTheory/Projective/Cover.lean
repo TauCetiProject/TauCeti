@@ -224,6 +224,7 @@ variable {D : Type*} [Category D] (F : C ⥤ D) [F.IsEquivalence]
 
 /-- **Essential epimorphisms are invariant under equivalences of categories**: an equivalence
 preserves and reflects them. -/
+@[simp]
 theorem _root_.CategoryTheory.Functor.isEssentialEpi_map_iff {P M : C} (π : P ⟶ M) :
     IsEssentialEpi (F.map π) ↔ IsEssentialEpi π := by
   refine ⟨fun h ↦ ⟨(F.epi_map_iff_epi π).1 h.epi, fun g hg ↦ ?_⟩,
@@ -245,6 +246,7 @@ theorem HasProjectiveCover.map {M : C} (h : HasProjectiveCover M) : HasProjectiv
   ⟨F.obj P, F.map p, (F.asEquivalence.map_projective_iff P).2 hP, (F.isEssentialEpi_map_iff p).2 hp⟩
 
 /-- **Existence of projective covers is invariant under equivalences of categories.** -/
+@[simp]
 theorem _root_.CategoryTheory.Functor.hasProjectiveCover_obj_iff (M : C) :
     HasProjectiveCover (F.obj M) ↔ HasProjectiveCover M :=
   ⟨fun h ↦ (h.map F.inv).of_isEssentialEpi (isEssentialEpi_of_isIso (F.asEquivalence.unit.app M)),
