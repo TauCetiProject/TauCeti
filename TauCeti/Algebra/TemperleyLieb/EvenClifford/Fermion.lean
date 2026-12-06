@@ -15,18 +15,21 @@ On `2 * N` Majorana generators `c_0, …, c_{2N-1}` of `CliffordAlgebra (cliffor
 site `j : Fin N` carries the pair `c_{2j}`, `c_{2j+1}`, indexed as
 `finSumFinInterleaveEquiv N (.inl j)` and `finSumFinInterleaveEquiv N (.inr j)`. The annihilation
 and creation operators of the site are
-`a_j = (c_{2j} + i c_{2j+1}) / 2` and `a_j† = (c_{2j} - i c_{2j+1}) / 2`.
+`a_j = (c_{2j} + i c_{2j+1}) / 2` and `a_j† = (c_{2j} - i c_{2j+1}) / 2`, following the Majorana
+convention of [Kit, (1)–(2)].
 
 These operators give the fermion (canonical anticommutation relation) presentation of the Majorana
 Clifford algebra. They are what is needed to rewrite a quadratic Majorana Hamiltonian in the
 fermion form `∑ h_jk a_j† a_k + …`, and to express the parity of site `j` as `1 - 2 a_j† a_j`.
-The inverse relations are `c_{2j} = a_j + a_j†` and `c_{2j+1} = (a_j - a_j†) / i`.
+The inverse relations are `c_{2j} = a_j + a_j†` and `c_{2j+1} = (a_j - a_j†) / i` [Kit, (1)–(2)].
 
 ## Main results
 
 * `TauCeti.TemperleyLieb.annihilation_mul_creation_add_swap`: `a_j a_k† + a_k† a_j = δ_jk`.
 * `TauCeti.TemperleyLieb.annihilation_mul_annihilation_add_swap`: `a_j a_k + a_k a_j = 0`.
 * `TauCeti.TemperleyLieb.creation_mul_creation_add_swap`: `a_j† a_k† + a_k† a_j† = 0`.
+* `TauCeti.TemperleyLieb.annihilation_mul_self`, `TauCeti.TemperleyLieb.creation_mul_self`:
+  `a_j a_j = 0` and `a_j† a_j† = 0`.
 * `TauCeti.TemperleyLieb.cliffordAdjoint_annihilation`: `a_j†` is the analytic adjoint of `a_j`.
 * `TauCeti.TemperleyLieb.annihilation_add_creation`,
   `TauCeti.TemperleyLieb.annihilation_sub_creation`: the Majorana generators in terms of
@@ -36,6 +39,8 @@ These are the canonical anticommutation relations [LSM, (2.8)].
 
 ## References
 
+* [Kit] A. Yu. Kitaev, *Unpaired Majorana fermions in quantum wires*, Physics-Uspekhi 44 (2001),
+  suppl., 131–136, arXiv:cond-mat/0010440.
 * [LSM] E. H. Lieb, T. Schultz and D. Mattis, *Two soluble models of an antiferromagnetic chain*,
   Ann. Physics 16 (1961), 407–466.
 -/
@@ -46,12 +51,12 @@ open scoped ComplexConjugate
 
 namespace TauCeti.TemperleyLieb
 
-/-- The annihilation operator `a_j = (c_{2j} + i c_{2j+1}) / 2` of site `j`. -/
+/-- The annihilation operator `a_j = (c_{2j} + i c_{2j+1}) / 2` of site `j` [Kit, (1)–(2)]. -/
 noncomputable def annihilation (N : ℕ) (j : Fin N) : CliffordAlgebra (cliffordForm (2 * N)) :=
   (1 / 2 : ℂ) • (majorana (2 * N) (finSumFinInterleaveEquiv N (.inl j)) +
     Complex.I • majorana (2 * N) (finSumFinInterleaveEquiv N (.inr j)))
 
-/-- The creation operator `a_j† = (c_{2j} - i c_{2j+1}) / 2` of site `j`. -/
+/-- The creation operator `a_j† = (c_{2j} - i c_{2j+1}) / 2` of site `j` [Kit, (1)–(2)]. -/
 noncomputable def creation (N : ℕ) (j : Fin N) : CliffordAlgebra (cliffordForm (2 * N)) :=
   (1 / 2 : ℂ) • (majorana (2 * N) (finSumFinInterleaveEquiv N (.inl j)) -
     Complex.I • majorana (2 * N) (finSumFinInterleaveEquiv N (.inr j)))
@@ -80,13 +85,13 @@ theorem cliffordAdjoint_creation (N : ℕ) (j : Fin N) :
     cliffordAdjoint (2 * N) (creation N j) = annihilation N j := by
   rw [← cliffordAdjoint_annihilation, cliffordAdjoint_cliffordAdjoint]
 
-/-- The even Majorana generator of site `j` is `a_j + a_j†`. -/
+/-- The even Majorana generator of site `j` is `a_j + a_j†` [Kit, (1)–(2)]. -/
 theorem annihilation_add_creation (N : ℕ) (j : Fin N) :
     annihilation N j + creation N j = majorana (2 * N) (finSumFinInterleaveEquiv N (.inl j)) := by
   simp only [annihilation_def, creation_def]
   module
 
-/-- The odd Majorana generator of site `j` satisfies `a_j - a_j† = i c_{2j+1}`. -/
+/-- The odd Majorana generator of site `j` satisfies `a_j - a_j† = i c_{2j+1}` [Kit, (1)–(2)]. -/
 theorem annihilation_sub_creation (N : ℕ) (j : Fin N) :
     annihilation N j - creation N j =
       Complex.I • majorana (2 * N) (finSumFinInterleaveEquiv N (.inr j)) := by
@@ -155,5 +160,19 @@ theorem creation_mul_creation_add_swap (N : ℕ) (j k : Fin N) :
     creation N j * creation N k + creation N k * creation N j = 0 := by
   have h := congrArg (cliffordAdjoint (2 * N)) (annihilation_mul_annihilation_add_swap N k j)
   simpa [map_add, cliffordAdjoint_mul] using h
+
+/-- The annihilation operator is nilpotent: `a_j a_j = 0`. -/
+@[simp]
+theorem annihilation_mul_self (N : ℕ) (j : Fin N) : annihilation N j * annihilation N j = 0 := by
+  have h := annihilation_mul_annihilation_add_swap N j j
+  rw [← two_smul ℂ] at h
+  exact (smul_eq_zero.mp h).resolve_left two_ne_zero
+
+/-- The creation operator is nilpotent: `a_j† a_j† = 0`. -/
+@[simp]
+theorem creation_mul_self (N : ℕ) (j : Fin N) : creation N j * creation N j = 0 := by
+  have h := creation_mul_creation_add_swap N j j
+  rw [← two_smul ℂ] at h
+  exact (smul_eq_zero.mp h).resolve_left two_ne_zero
 
 end TauCeti.TemperleyLieb
