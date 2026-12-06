@@ -35,11 +35,12 @@ private theorem fourier_star_schwartz (φ : 𝓢(E, ℂ)) :
       (Measure.measurePreserving_neg (volume : Measure E)) (star (𝓕 (φ.toLp 2))) := by
   let μ : Measure E := volume
   have hneg : MeasurePreserving (Neg.neg : E → E) μ μ := Measure.measurePreserving_neg μ
-  have hm : MemLp (star (φ : E → ℂ)) 2 μ := (φ.memLp 2 μ).star
+  have hm : MemLp (star (φ : E → ℂ)) 2 μ := (φ.memLp 2 two_ne_zero μ).star
   have hi : Integrable (star (φ : E → ℂ)) μ := integrable_star_iff.mpr φ.integrable
   have he : star (φ.toLp 2 : Lp ℂ 2 μ) = hm.toLp _ := by
     apply Lp.ext
-    filter_upwards [Lp.coeFn_star (φ.toLp 2 : Lp ℂ 2 μ), φ.coeFn_toLp 2 μ, hm.coeFn_toLp]
+    filter_upwards [Lp.coeFn_star (φ.toLp 2 : Lp ℂ 2 μ), φ.coeFn_toLp two_ne_zero μ,
+      hm.coeFn_toLp]
       with x h₁ h₂ h₃
     rw [h₁, h₃, Pi.star_apply, Pi.star_apply, h₂]
   refine Lp.ext ?_
@@ -47,7 +48,7 @@ private theorem fourier_star_schwartz (φ : 𝓢(E, ℂ)) :
   filter_upwards [hi.coeFn_fourier_toLp hm,
     Lp.coeFn_compMeasurePreserving (star ((𝓕 φ).toLp 2)) hneg,
     hneg.quasiMeasurePreserving.ae (Lp.coeFn_star ((𝓕 φ).toLp 2 : Lp ℂ 2 μ)),
-    hneg.quasiMeasurePreserving.ae ((𝓕 φ).coeFn_toLp 2 μ)] with x h₁ h₂ h₃ h₄
+    hneg.quasiMeasurePreserving.ae ((𝓕 φ).coeFn_toLp two_ne_zero μ)] with x h₁ h₂ h₃ h₄
   rw [h₁, h₂, Function.comp_apply, h₃, Pi.star_apply, h₄]
   exact Real.fourier_star_apply φ x
 

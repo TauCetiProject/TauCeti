@@ -233,7 +233,8 @@ private theorem exists_bochnerDualMap_eq_of_isFiniteMeasure {ν : Measure α} [I
           exact integral_congr_ae (hg₁.coeFn_toLp.mono fun x hx => by simp only [hx])
         rw [hpair, ← eNorm_toLp hg₁]
         exact φ.le_opENorm _
-  have hu_top : MemLp u ∞ ν := memLp_iff.2 (hbound.trans_lt eNorm_lt_top)
+  have hu_top : MemLp u ∞ ν :=
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 (hbound.trans_lt eNorm_lt_top)
   set G : α → StrongDual 𝕜 H := fun x ↦ InnerProductSpace.toDual 𝕜 H (u x)
   have hG : MemLp G ∞ ν :=
     (InnerProductSpace.toDualMap 𝕜 H).toContinuousLinearMap.comp_memLp' hu_top

@@ -285,20 +285,37 @@ private theorem coe_le_iInf_apply (hR : R ∈ lowerBounds S) (n : ℕ) :
   · simp
   · exact le_ciInf fun P => hR P.property n
 
+/-- A nonempty set of polygons has its pointwise supremum as least upper bound. -/
+protected theorem isLUB_sSup_of_nonempty {S : Set ConvexSeq} (hS : S.Nonempty) :
+    IsLUB S (sSup S) := by
+  have := hS.to_subtype
+  exact ⟨fun P hP n => le_ciSup (f := fun P : S => (P : ConvexSeq) n) (OrderTop.bddAbove _)
+    ⟨P, hP⟩, fun Q hQ n => ciSup_le fun P => hQ P.property n⟩
+
+/-- A set of polygons bounded below has the envelope of its pointwise infimum as greatest lower
+bound. -/
+protected theorem isGLB_sInf_of_bddBelow {S : Set ConvexSeq} (hS : BddBelow S) :
+    IsGLB S (sInf S) := by
+  obtain ⟨R, hR⟩ := hS
+  have ha : IsAdmissible fun n => ⨅ P : S, (P : ConvexSeq) n :=
+    R.isConvexSeq.isAdmissible.mono (coe_le_iInf_apply hR)
+  refine ⟨fun P hP n => (lowerConvexEnvelope_le ha n).trans ?_,
+    fun Q hQ => le_envelope (coe_le_iInf_apply hQ)⟩
+  exact ciInf_le ⟨R n, forall_mem_range.mpr fun P => hR P.property n⟩ (⟨P, hP⟩ : S)
+
 /-- Nonempty sets of polygons have the pointwise supremum as least upper bound, and sets bounded
 below have the envelope of the pointwise infimum as greatest lower bound. -/
 noncomputable instance : ConditionallyCompleteLattice ConvexSeq where
-  isLUB_csSup S hS _ := by
-    have := hS.to_subtype
-    exact ⟨fun P hP n => le_ciSup (f := fun P : S => (P : ConvexSeq) n) (OrderTop.bddAbove _)
-      ⟨P, hP⟩, fun Q hQ n => ciSup_le fun P => hQ P.property n⟩
-  isGLB_csInf S _ hS := by
-    obtain ⟨R, hR⟩ := hS
-    have ha : IsAdmissible fun n => ⨅ P : S, (P : ConvexSeq) n :=
-      R.isConvexSeq.isAdmissible.mono (coe_le_iInf_apply hR)
-    refine ⟨fun P hP n => (lowerConvexEnvelope_le ha n).trans ?_,
-      fun Q hQ => le_envelope (coe_le_iInf_apply hQ)⟩
-    exact ciInf_le ⟨R n, forall_mem_range.mpr fun P => hR P.property n⟩ (⟨P, hP⟩ : S)
+  isLUB_sSup_of_isLUB S a ha := by
+    rcases S.eq_empty_or_nonempty with rfl | hS
+    · -- `ConvexSeq` has no least element, so `∅` has no least upper bound.
+      obtain ⟨b, hb⟩ := exists_lt a
+      exact absurd (ha.2 (show b ∈ upperBounds (∅ : Set ConvexSeq) from fun _ h => h.elim))
+        (not_le_of_gt hb)
+    · exact ConvexSeq.isLUB_sSup_of_nonempty hS
+  isGLB_sInf_of_isGLB S a ha := ConvexSeq.isGLB_sInf_of_bddBelow ⟨a, ha.1⟩
+  exists_isLUB_of_nonempty_bddAbove S hS _ := ⟨_, ConvexSeq.isLUB_sSup_of_nonempty hS⟩
+  exists_isGLB_of_nonempty_bddBelow S _ hS := ⟨_, ConvexSeq.isGLB_sInf_of_bddBelow hS⟩
 
 end ConvexSeq
 

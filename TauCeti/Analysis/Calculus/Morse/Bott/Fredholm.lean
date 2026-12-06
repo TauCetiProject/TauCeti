@@ -342,8 +342,9 @@ theorem exists_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOpe
   intro w c χ δ C b₀ b₁ δminus δplus hw hwδ hδ hc hcbot hctop hδminus' hδminus hδplus hδplus'
     hχ hχ' hχ₁ hχ₀ hχ₁'
   exact ⟨Fin.forall_fin_two.2 ⟨fun v hv ↦ hmemp hw (hχ 0) (hχ' 0) (hχ₁ 0) hχ₀ (hwδ 0)
-    (hδ.trans_le h₁) (LinearMap.mem_ker.1 hv) 2, fun v hv ↦ hmemq hw (hχ 1) (hχ' 1) (hχ₁ 1) hχ₁'
-    (hwδ 1) (hδ.trans_le h₂) (LinearMap.mem_ker.1 hv) 2⟩,
+    (hδ.trans_le h₁) (LinearMap.mem_ker.1 hv) 2 two_ne_zero,
+    fun v hv ↦ hmemq hw (hχ 1) (hχ' 1) (hχ₁ 1) hχ₁'
+    (hwδ 1) (hδ.trans_le h₂) (LinearMap.mem_ker.1 hv) 2 two_ne_zero⟩,
     hgap hc hcbot hctop ((neg_le_neg h₃).trans_lt hδminus') hδminus hδplus (hδplus'.trans_le h₃)⟩
 
 /-- **The weights `δ log (cosh s)`.** Under the hypotheses of

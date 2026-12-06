@@ -109,7 +109,7 @@ theorem kernelComp_smul_right (c : 𝕜) (a b : C(X × X, 𝕜)) :
 theorem kernelComp_add_left (a b c : C(X × X, 𝕜)) :
     kernelComp μ (a + b) c = kernelComp μ a c + kernelComp μ b c := by
   ext p
-  simp only [kernelComp_apply, ContinuousMap.add_apply, add_mul]
+  simp only [kernelComp_apply, add_apply, add_mul]
   exact integral_add (Continuous.integrable_of_compactSpace (by fun_prop))
     (Continuous.integrable_of_compactSpace (by fun_prop))
 
@@ -117,7 +117,7 @@ theorem kernelComp_add_left (a b c : C(X × X, 𝕜)) :
 theorem kernelComp_add_right (a b c : C(X × X, 𝕜)) :
     kernelComp μ a (b + c) = kernelComp μ a b + kernelComp μ a c := by
   ext p
-  simp only [kernelComp_apply, ContinuousMap.add_apply, mul_add]
+  simp only [kernelComp_apply, add_apply, mul_add]
   exact integral_add (Continuous.integrable_of_compactSpace (by fun_prop))
     (Continuous.integrable_of_compactSpace (by fun_prop))
 
@@ -125,7 +125,7 @@ theorem kernelComp_add_right (a b c : C(X × X, 𝕜)) :
 theorem kernelComp_sub_left (a b c : C(X × X, 𝕜)) :
     kernelComp μ (a - b) c = kernelComp μ a c - kernelComp μ b c := by
   ext p
-  simp only [kernelComp_apply, ContinuousMap.sub_apply, sub_mul]
+  simp only [kernelComp_apply, sub_apply, sub_mul]
   exact integral_sub (Continuous.integrable_of_compactSpace (by fun_prop))
     (Continuous.integrable_of_compactSpace (by fun_prop))
 
@@ -133,7 +133,7 @@ theorem kernelComp_sub_left (a b c : C(X × X, 𝕜)) :
 theorem kernelComp_sub_right (a b c : C(X × X, 𝕜)) :
     kernelComp μ a (b - c) = kernelComp μ a b - kernelComp μ a c := by
   ext p
-  simp only [kernelComp_apply, ContinuousMap.sub_apply, mul_sub]
+  simp only [kernelComp_apply, sub_apply, mul_sub]
   exact integral_sub (Continuous.integrable_of_compactSpace (by fun_prop))
     (Continuous.integrable_of_compactSpace (by fun_prop))
 

@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
 
 /-!
 # The cubic integral for `Ai` and its consequences on `[0, ∞)`

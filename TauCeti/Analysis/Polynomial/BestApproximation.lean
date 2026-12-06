@@ -175,7 +175,7 @@ theorem inf'_abs_le_bestApproxError (f : C(Icc a b, ℝ)) {p : ℝ[X]}
     have := mul_pos (hpos i.castSucc) (hpos i.succ)
     nlinarith [hsign i]
   have hdeg := (q - p).le_natDegree_of_eval_mul_eval_neg
-    (Subtype.strictMono_coe _ |>.comp hx) halt
+    (Subtype.val_strictMono _ |>.comp hx) halt
   have := natDegree_sub_le q p
   omega
 
@@ -327,7 +327,7 @@ private theorem exists_separating_midpoints {e : C(Icc a b, ℝ)} (he : 0 < ‖e
     exact ⟨by dsimp [z]; linarith, by dsimp [z]; linarith⟩
   have hz_mono : StrictMono z := fun i j hij ↦ by
     have hle : (c.y i.succ : ℝ) ≤ (u j : ℝ) :=
-      (Subtype.mono_coe _ (c.strictMono.monotone (Fin.succ_le_castSucc_iff.mpr hij))).trans
+      (Subtype.val_monotone _ (c.strictMono.monotone (Fin.succ_le_castSucc_iff.mpr hij))).trans
         (hu j).1.1.1
     exact (hz_bounds i).2.trans_le (hle.trans (hz_bounds j).1.le)
   have hdisj : ∀ (j : Fin m) (w : Icc a b), u j < w → w < c.y j.succ →

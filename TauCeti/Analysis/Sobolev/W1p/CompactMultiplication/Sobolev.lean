@@ -116,7 +116,9 @@ theorem W1p.exists_isCompactOperator_value_smul_of_w1p_of_isLipschitzDomainWith
       hps hΩ hb
   exact W1p.exists_isCompactOperator_value_smul_of_memLp_of_isLipschitzDomainWith hΩ hb
     ((lt_add_one _).trans_le (le_max_left _ _)) (le_max_right _ _)
-    ((hC α).trans_lt (by finiteness))
+    ((memLp_iff_eLpNorm_of_ne_zero (ENNReal.coe_ne_zero.2
+      ((add_pos_of_nonneg_of_pos zero_le one_pos).trans_le (le_max_left _ _)).ne')).2
+      ((hC α).trans_lt (by finiteness)))
 
 /-- **Compact multiplication by `W^{m+1,p}` coefficients on bounded Lipschitz domains, every
 finite `q`.** Let `Ω ⊆ ℝ × E` be a bounded Lipschitz domain, `n = dim (ℝ × E)`, `1 ≤ p ≤ ∞` with

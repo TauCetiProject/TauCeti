@@ -115,7 +115,7 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
     (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
     MDiffAt (fun y ↦ g y (Y y) (Z y)) x := by
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
-  simpa [mdifferentiableAt_section] using h
+  simpa [mdifferentiableAt_section_iff] using h
 
 /-- Evaluation of a nondegenerate metric is symmetric in its tangent arguments. -/
 theorem apply_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)

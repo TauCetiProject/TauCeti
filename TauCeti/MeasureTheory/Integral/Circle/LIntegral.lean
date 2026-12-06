@@ -14,6 +14,8 @@ import TauCeti.MeasureTheory.Integral.PolarCoord
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.MeasureTheory.Integral.CircleAverage
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
+public import Mathlib.Analysis.Analytic.IsolatedZeros
+public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Fourier.Wirtinger
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow

@@ -466,10 +466,23 @@ private theorem memLp_comp_coordEquiv_of_memLp (p : M)
     {m : ℝ} (hm : 0 < m)
     (hρ : ∀ y ∈ Ω, m ≤ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y))
     {r : ℝ≥0∞} {f : M → ℝ} (hf : MemLp f r (riemannianVolume I M)) :
-    MemLp (fun y ↦ f (chartInvMap (I := I) p y)) r (volume.restrict (Ω : Set _)) :=
-  memLp_iff.2 ((eLpNorm_comp_chartInvMap_le p hΩt hm hρ r f).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-      ENNReal.ofReal_ne_top) (memLp_iff.1 hf)))
+    MemLp (fun y ↦ f (chartInvMap (I := I) p y)) r (volume.restrict (Ω : Set _)) := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · have hone := (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
+      ((eLpNorm_comp_chartInvMap_le p hΩt hm hρ 1 fun _ ↦ (1 : ℝ)).trans_lt
+        (ENNReal.mul_lt_top (by finiteness) (memLp_const (1 : ℝ)).eLpNorm_lt_top))
+    have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (finrank ℝ E))))) :=
+      ⟨((memLp_const_iff ENNReal.one_ne_top).1 hone).resolve_left one_ne_zero⟩
+    have hfm := hf.aestronglyMeasurable
+    have hae : (fun y ↦ f (chartInvMap (I := I) p y)) =ᵐ[volume.restrict (Ω : Set _)]
+        fun y ↦ hfm.mk f (chartInvMap (I := I) p y) :=
+      (ae_eq_restrict_chart_iff p hΩt).1 (ae_restrict_of_ae hfm.ae_eq_mk)
+    exact (memLp_exponent_zero ((hfm.stronglyMeasurable_mk.aestronglyMeasurable.comp_aemeasurable
+      ((contMDiffOn_chartInvMap p hΩt).continuousOn.aemeasurable Ω.isOpen.measurableSet)).congr
+      hae.symm)).2 (measure_lt_top _ _)
+  · exact (memLp_iff_eLpNorm_of_ne_zero hr).2
+      ((eLpNorm_comp_chartInvMap_le p hΩt hm hρ r f).trans_lt
+        (ENNReal.mul_lt_top (by finiteness) ((memLp_iff_eLpNorm_of_ne_zero hr).1 hf)))
 
 /-- `eLpNorm_comp_chartInvMap_le` for `L²` classes `v`, `F` of `f ∘ chartInvMap p` and `f`. -/
 private theorem norm_le_sqrt_inv_mul_of_ae_eq_comp_chartInvMap (p : M)
@@ -1245,10 +1258,7 @@ private theorem ChartPDEData.exists_abs_dirichletForm_le_of_wkp {p : M}
     hg ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩] at hD
   let v := W1p.value (W1p.ofTestFunctionₗ volume U 2 φ)
   have hinner : ∫ y in (U : Set _), g y * v y = ⟪g, v⟫_ℝ := by
-    rw [L2.inner_def]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
-    simp only [RCLike.inner_apply, conj_trivial]
-    ring
+    rw [L2.inner_def]; exact integral_congr_ae (.of_forall fun _ => by simp [mul_comm])
   rw [hD, hinner, mul_assoc]
   refine (abs_real_inner_le_norm g v).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg g))
   -- `‖φ‖_{L²(U)} ≤ m^(-1/2) ‖Φ‖_{L²(M)}`, as the chart density is at least `m`.

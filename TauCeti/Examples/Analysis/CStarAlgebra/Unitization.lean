@@ -199,7 +199,7 @@ theorem norm_coord_mul_truncInvSqrt_sub_sqrtCoord_le {n : ℕ} (hn : 1 ≤ n) :
   have hs_sq : s * s = (t : ℝ) := Real.mul_self_sqrt t.property.1
   have hval : (coord * truncInvSqrt n - sqrtCoord) t =
       (((s * s * ((n : ℝ) / max 1 ((n : ℝ) * s)) - s) : ℝ) : ℂ) := by
-    rw [ContinuousMap.sub_apply, ContinuousMap.mul_apply, coord_apply, truncInvSqrt_apply,
+    rw [sub_apply, mul_apply, coord_apply, truncInvSqrt_apply,
       sqrtCoord_apply, ← hs_def, ← hs_sq]
     push_cast
     ring

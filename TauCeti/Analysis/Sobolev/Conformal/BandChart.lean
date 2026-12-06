@@ -298,15 +298,17 @@ theorem eLpNorm_inv_smul_comp_bandCoord {h : ℝ × ℝ → W}
 `L²` function on the strip. -/
 theorem memLp_smul_comp_chart {g : ℝ × ℝ → W} (hg : MemLp g 2 (volume.restrict U)) :
     MemLp (fun ζ ↦ Φ.scale ζ • g (Φ.chart ζ)) 2 StripSobolev.stripMeasure := by
-  rw [memLp_iff, Φ.eLpNorm_smul_comp_chart hg.aestronglyMeasurable]
-  exact hg
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+    Φ.eLpNorm_smul_comp_chart hg.aestronglyMeasurable]
+  exact hg.eLpNorm_lt_top
 
 /-- Reading an `L²` function on the strip in the band coordinates and dividing by the conformal
 scale gives an `L²` function on `U`. -/
 theorem memLp_inv_smul_comp_bandCoord {h : ℝ × ℝ → W} (hh : MemLp h 2 StripSobolev.stripMeasure) :
     MemLp (fun z ↦ (Φ.scale (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z)) 2 (volume.restrict U) := by
-  rw [memLp_iff, Φ.eLpNorm_inv_smul_comp_bandCoord hh.aestronglyMeasurable]
-  exact hh
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+    Φ.eLpNorm_inv_smul_comp_bandCoord hh.aestronglyMeasurable]
+  exact hh.eLpNorm_lt_top
 
 /-- Reading an `L²` function on `U` in the chart, multiplied by the conformal scale, as a linear
 isometry into `L²` of the strip. Its inverse is `ConformalBandChart.lpEquiv`. -/

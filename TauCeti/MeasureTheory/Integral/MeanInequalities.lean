@@ -305,7 +305,8 @@ theorem integral_rpow_mul_norm_rpow_le_of_ae_le {E : Type*} [NormedAddCommGroup 
     exact hx.2)
   -- Hölder's inequality with exponents `q'` and `q`.
   have hgγ : MemLp (fun x => ‖g x‖ ^ γ) (ENNReal.ofReal q) ν := by
-    have h := hg.norm_rpow_div (ENNReal.ofReal γ)
+    have h := hg.norm_rpow_div (q := ENNReal.ofReal γ) (Or.inr (by simpa using hγ0))
+      ENNReal.ofReal_ne_top
     rwa [← ENNReal.ofReal_div_of_pos hγ0, ENNReal.toReal_ofReal hγ0.le,
       show γ * q / γ = q by field_simp] at h
   have hθγ : MemLp (fun x => θ x ^ γ) (ENNReal.ofReal q') ν :=

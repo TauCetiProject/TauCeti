@@ -233,7 +233,7 @@ theorem twistedHomologyπ_comp_twistedHomologyComplRestriction {S T : Set E} (h 
 `q : E → M'` over `c` lies in the fibre of `p : E → M` over `b`, for instance a point of the fibre
 of `p` with `q` the identity, then the localization at the fibre of `p` followed by the restriction
 `Hₖ(E, E ∖ p⁻¹(b); K) → Hₖ(E, E ∖ q⁻¹(c); K)` is the localization at the fibre of `q`. -/
-@[reassoc (attr := simp), elementwise (attr := simp)]
+@[reassoc (attr := simp), elementwise nosimp (attr := simp)]
 theorem fiberLocalization_comp_twistedHomologyComplRestriction {M' : Type*} {p : E → M}
     {q : E → M'} {b : M} {c : M'} (h : q ⁻¹' {c} ⊆ p ⁻¹' {b}) (k : ℕ) :
     K.fiberLocalization p b k ≫ K.twistedHomologyComplRestriction h k =

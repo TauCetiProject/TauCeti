@@ -182,7 +182,7 @@ theorem forcingEquivalent_of_dense (f : P →o Q)
 
 /-- Order-isomorphic preorders are forcing equivalent. -/
 theorem _root_.OrderIso.forcingEquivalent (φ : P ≃o Q) : ForcingEquivalent P Q :=
-  forcingEquivalent_of_dense φ
+  forcingEquivalent_of_dense φ.toOrderHom
     (fun _ _ ⟨s, hsp, hsp'⟩ ↦ ⟨φ.symm s, φ.symm_apply_le.2 hsp, φ.symm_apply_le.2 hsp'⟩)
     fun q ↦ ⟨φ.symm q, (φ.apply_symm_apply q).le⟩
 
