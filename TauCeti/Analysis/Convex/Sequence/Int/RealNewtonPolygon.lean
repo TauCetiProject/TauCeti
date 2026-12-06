@@ -63,9 +63,11 @@ of the polygons of `a` and `b`: the source slopes of the two polygons are put to
 * `TauCeti.realNewtonPolygon_update_top`: a single point `(n, v)` has polygon `⊤` on `x < n`
   and `v` on `x ≥ n`.
 * `TauCeti.realNewtonPolygon_linear`, `TauCeti.infLegendre_realNewtonPolygon_linear`: the two
-  points `(0, s)` and `(1, 0)` have polygon `s (1 - x)` on `[0, 1]` and transform `min s r`.
+  points `(0, s)` and `(1, 0)` have polygon `s (1 - x)` on `[0, 1]` when `0 ≤ s`, and transform
+  `min s r`.
 * `TauCeti.infLegendre_infConv_realNewtonPolygon_linear`: the infimal convolution of the polygons
-  of two linear factors of slopes `s` and `t` has transform `min s r + min t r`.
+  of two linear factors `(0, s), (1, 0)` and `(0, t), (1, 0)` has transform `min s r + min t r`;
+  when `0 ≤ s` and `0 ≤ t` these are the two slopes `s` and `t`.
 
 ## References
 
@@ -442,7 +444,7 @@ theorem infLegendre_realNewtonPolygon_linear (s : ℝ) {r : ℝ} (hr : 0 ≤ r) 
 
 /-- The infimal convolution of the real Newton polygons of two linear factors `π - [b₁]` and
 `π - [b₂]` with `v(b₁) = s` and `v(b₂) = t` has transform `min s r + min t r` at every source
-slope `r ≥ 0`: it has the two slopes `s` and `t`. -/
+slope `r ≥ 0`. When `0 ≤ s` and `0 ≤ t`, this says that it has the two slopes `s` and `t`. -/
 theorem infLegendre_infConv_realNewtonPolygon_linear (s t : ℝ) {r : ℝ} (hr : 0 ≤ r) :
     infLegendre (infConv
         (realNewtonPolygon
