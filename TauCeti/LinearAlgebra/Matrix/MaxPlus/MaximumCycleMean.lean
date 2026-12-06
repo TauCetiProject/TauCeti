@@ -69,6 +69,34 @@ theorem exists_injective_cycleWeight_nonneg (A : Matrix n n R) {k : ℕ}
 
 end Extraction
 
+section Power
+
+variable [Fintype n] [DecidableEq n] [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R]
+
+/-- A closed walk weighs at most the diagonal entry, at its first vertex, of the max-plus power
+of its length. -/
+theorem cycleWeight_le_mpPow_apply_self (A : Matrix n n (WithBot R)) {k : ℕ}
+    (c : Fin (k + 1) → n) : A.cycleWeight c ≤ A.mpPow (k + 1) (c 0) (c 0) := by
+  rw [cycleWeight_eq_walkWeight, mpPow_apply]
+  exact Finset.le_sup (by
+    simp only [Finset.mem_filter, Finset.mem_univ, Fin.snoc_apply_zero (α := fun _ ↦ n),
+      Fin.snoc_last, and_self])
+
+omit [IsOrderedAddMonoid R] in
+/-- If every diagonal entry of each positive max-plus power is at most the exponent times `μ`,
+then `μ` bounds every cycle mean. -/
+theorem mem_upperBounds_cycleMeans_of_mpPow_apply_self_le [IsOrderedCancelAddMonoid R]
+    (A : Matrix n n (WithBot R)) {μ : R}
+    (h : ∀ (k : ℕ) (i : n), A.mpPow (k + 1) i i ≤ ↑((k + 1) • μ)) :
+    μ ∈ upperBounds A.cycleMeans := by
+  intro ν hν
+  obtain ⟨k, c, hc⟩ := (A.mem_cycleMeans_iff ν).mp hν
+  have hle := (A.cycleWeight_le_mpPow_apply_self c).trans (h k (c 0))
+  rw [hc, WithBot.coe_le_coe] at hle
+  exact (nsmul_le_nsmul_iff_right (Nat.succ_ne_zero k)).mp hle
+
+end Power
+
 variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- Every cycle mean is at most the mean of a cycle without repeated vertices.
@@ -173,6 +201,25 @@ theorem mpPow_apply_self_le_nsmul [Fintype n] [DecidableEq n]
   rw [← A.cycleWeight_init w (hlast.trans hfirst.symm)]
   exact (A.mem_upperBounds_cycleMeans_iff μ).mp hμ k _
 
+/-- A max-plus matrix has a cycle mean exactly when some diagonal entry of a positive max-plus
+power is finite. -/
+theorem cycleMeans_nonempty_iff [Fintype n] [DecidableEq n] (A : Matrix n n (WithBot R)) :
+    A.cycleMeans.Nonempty ↔ ∃ (k : ℕ) (i : n), A.mpPow (k + 1) i i ≠ ⊥ := by
+  constructor
+  · rintro ⟨μ, hμ⟩
+    obtain ⟨k, c, hc⟩ := (A.mem_cycleMeans_iff μ).mp hμ
+    exact ⟨k, c 0, ne_bot_of_le_ne_bot (hc ▸ WithBot.coe_ne_bot)
+      (A.cycleWeight_le_mpPow_apply_self c)⟩
+  · rintro ⟨k, i, h⟩
+    obtain ⟨v, hv⟩ := WithBot.ne_bot_iff_exists.mp h
+    let s := Finset.univ.filter fun w : Fin (k + 2) → n ↦ w 0 = i ∧ w (Fin.last (k + 1)) = i
+    obtain ⟨w, hw, hweight⟩ := s.exists_mem_eq_sup ⟨fun _ ↦ i, by simp [s]⟩ A.walkWeight
+    obtain ⟨-, hfirst, hlast⟩ := Finset.mem_filter.mp hw
+    have hpos : (0 : R) < k + 1 := by exact_mod_cast Nat.succ_pos k
+    refine ⟨v / (k + 1), (A.mem_cycleMeans_iff _).mpr ⟨k, Fin.init w, ?_⟩⟩
+    rw [A.cycleWeight_init w (hlast.trans hfirst.symm), ← hweight, ← mpPow_apply, ← hv,
+      nsmul_eq_mul, Nat.cast_add, Nat.cast_one, mul_div_cancel₀ _ hpos.ne']
+
 /-- The maximum cycle mean is attained by a diagonal entry divided by the exponent of a
 positive max-plus power, with exponent at most the number of indices. The equality is
 expressed without division by multiplying the mean by that positive exponent. -/
@@ -182,12 +229,8 @@ theorem exists_mpPow_apply_self_eq_of_isGreatest_cycleMeans [Fintype n] [Decidab
       A.mpPow (k + 1) i i = ↑((k + 1) • μ) := by
   obtain ⟨ν, hν, k, c, hcard, -, hc⟩ := A.exists_isGreatest_cycleMeans ⟨μ, hμ.1⟩
   obtain rfl : ν = μ := le_antisymm (hμ.2 hν.1) (hν.2 hμ.1)
-  refine ⟨k, c 0, hcard, le_antisymm (A.mpPow_apply_self_le_nsmul hμ.2 k (c 0)) ?_⟩
-  rw [mpPow_apply]
-  apply Finset.le_sup_of_le (b := Fin.snoc c (c 0)) (by
-    simp only [Finset.mem_filter, Finset.mem_univ, Fin.snoc_apply_zero (α := fun _ ↦ n),
-      Fin.snoc_last, and_self])
-  exact hc ▸ (A.cycleWeight_eq_walkWeight c).le
+  exact ⟨k, c 0, hcard, le_antisymm (A.mpPow_apply_self_le_nsmul hμ.2 k (c 0))
+    (hc ▸ A.cycleWeight_le_mpPow_apply_self c)⟩
 
 /-- The maximum cycle mean is the greatest normalized diagonal entry among the positive
 max-plus powers with exponent at most the number of indices. Normalization is expressed

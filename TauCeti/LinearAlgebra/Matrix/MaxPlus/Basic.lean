@@ -176,6 +176,18 @@ theorem mpMul_map_add (A : Matrix l m (WithBot R)) (B : Matrix m o (WithBot R))
   ext i j
   simp only [mpMul_apply, map_apply, WithBot.finset_sup_add, add_add_add_comm]
 
+/-- Adding `a` to every entry of `A` adds `a` to every coordinate of the max-plus action. -/
+theorem mpMulVec_map_add (A : Matrix l m (WithBot R)) (x : m → WithBot R) (a : WithBot R) :
+    mpMulVec (A.map (· + a)) x = fun i ↦ mpMulVec A x i + a := by
+  ext i
+  simp only [mpMulVec_apply, map_apply, WithBot.finset_sup_add, add_right_comm]
+
+/-- Adding `a` to every coordinate of `x` adds `a` to every coordinate of the max-plus action. -/
+theorem mpMulVec_const_add (A : Matrix l m (WithBot R)) (x : m → WithBot R) (a : WithBot R) :
+    mpMulVec A (fun j ↦ a + x j) = fun i ↦ a + mpMulVec A x i := by
+  ext i
+  simp only [mpMulVec_apply, WithBot.add_finset_sup, add_left_comm]
+
 variable [Fintype o]
 
 /-- The max-plus product is associative. -/

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Combinatorics.Quiver.Path.Weight
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.LinearAlgebra.Matrix.MaxPlus.Basic
 public import TauCeti.LinearAlgebra.Matrix.PathWeight
@@ -44,6 +45,8 @@ apply to max-plus matrices.
   length `k` from `i` to `j` uses only finite entries of `A`.
 * `Matrix.mpPow_ne_bot_iff_pow_mpPattern_pos`: `mpPow A k i j` is finite if and only if
   `0 < (mpPattern A ^ k) i j`.
+* `Matrix.isIrreducible_mpPattern_iff`: `mpPattern A` is irreducible if and only if every index
+  reaches every index by a walk of positive length along finite entries.
 
 ## References
 
@@ -209,6 +212,13 @@ theorem mpPow_ne_bot_iff_pow_mpPattern_pos (A : Matrix n n (WithBot R)) (k : ℕ
     rw [← Ne, ← Ne, ih, ← mpPattern_apply_pos_iff A l j]
     exact ⟨fun h ↦ mul_pos h.1 h.2, fun h ↦ (pos_and_pos_or_neg_and_neg_of_mul_pos h).resolve_right
       fun h' ↦ (hnonneg i l).not_gt h'.1⟩
+
+/-- The pattern of a max-plus matrix is irreducible if and only if every index, itself included,
+reaches every index by a walk of positive length along finite entries. -/
+theorem isIrreducible_mpPattern_iff (A : Matrix n n (WithBot R)) :
+    (mpPattern A).IsIrreducible ↔ ∀ i j, ∃ k, 0 < k ∧ mpPow A k i j ≠ ⊥ := by
+  simp only [isIrreducible_iff_exists_pow_pos (mpPattern_apply_nonneg A),
+    mpPow_ne_bot_iff_pow_mpPattern_pos, gt_iff_lt]
 
 end Pattern
 
