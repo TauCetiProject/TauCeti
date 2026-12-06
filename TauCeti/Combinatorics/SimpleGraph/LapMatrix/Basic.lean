@@ -116,7 +116,14 @@ theorem IsRegularOfDegree.lapMatrix_eq (R : Type*) [AddGroupWithOne R]
     G.lapMatrix R = (d : Matrix V V R) - G.adjMatrix R := by
   rw [lapMatrix, hd.degMatrix_eq R]
 
+/-- Each diagonal entry of the Laplacian is the degree of its vertex. -/
+@[simp]
+theorem lapMatrix_apply_self (G : SimpleGraph V) [DecidableRel G.Adj] {R : Type*}
+    [AddGroupWithOne R] (i : V) : G.lapMatrix R i i = G.degree i := by
+  simp [lapMatrix, degMatrix]
+
 /-- Off the diagonal, the Laplacian is the negated adjacency matrix. -/
+@[simp]
 theorem lapMatrix_apply_of_ne (G : SimpleGraph V) [DecidableRel G.Adj] {R : Type*}
     [AddGroupWithOne R] {i j : V} (h : i ≠ j) : G.lapMatrix R i j = -G.adjMatrix R i j := by
   simp [lapMatrix, degMatrix, h]

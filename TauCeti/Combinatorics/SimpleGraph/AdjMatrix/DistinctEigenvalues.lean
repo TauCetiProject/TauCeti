@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Combinatorics.SimpleGraph.Walk.Counting
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 
@@ -74,8 +73,8 @@ theorem adjMatrix_pow_apply_eq_zero_of_lt_dist {α : Type*} [Semiring α] {x y :
 
 /-- Let `M` be a matrix whose off-diagonal entries are `a` on the edges of `G` and `0` elsewhere.
 For `k ≤ dist x y`, the entry of `Mᵏ` at `(x, y)` is `aᵏ` times the number of walks of length `k`
-from `x` to `y`, the entry of `Aᵏ`: no walk that shorter can pause at a vertex, so the diagonal
-entries of `M` do not contribute. -/
+from `x` to `y`, the entry of `Aᵏ`. In particular, the diagonal of `M` does not affect these
+entries. -/
 theorem pow_apply_eq_pow_mul_adjMatrix_pow_apply_of_le_dist {R : Type*} [CommSemiring R]
     {M : Matrix V V R} {a : R} (hoff : ∀ x y, x ≠ y → M x y = if G.Adj x y then a else 0)
     (k : ℕ) {x y : V} (hk : k ≤ G.dist x y) :
@@ -95,9 +94,8 @@ theorem pow_apply_eq_pow_mul_adjMatrix_pow_apply_of_le_dist {R : Type*} [CommSem
           (Reachable.of_dist_ne_zero (by omega : G.dist x y ≠ 0))).exists_walk_length_eq_dist
         have hdist := G.dist_le (Walk.cons he p)
         rw [Walk.length_cons, hp] at hdist
-        rw [hoff x z hxz, ite_eq_left he, ih (by omega), adjMatrix_apply, ite_eq_left he, one_mul,
-          pow_succ]
-        ring
+        rw [ih (by omega)]
+        simp [hoff x z hxz, he, adjMatrix_apply, pow_succ, mul_assoc, mul_comm]
       · simp [hoff x z hxz, he, adjMatrix_apply]
 
 /-- Let `M` be a matrix over a commutative semiring of characteristic zero without zero divisors,
@@ -208,8 +206,8 @@ theorem card_lapSpectrum_toFinset_eq_one_iff [Nonempty V] :
     (G.lapSpectrum.toFinset.card = 1 ↔ G = ⊥) ∧
       (G.signlessLapSpectrum.toFinset.card = 1 ↔ G = ⊥) := by
   have h0 (M : Matrix V V ℝ) (hM : M = 0) : M.charpoly.roots.toFinset.card = 1 := by
-    rw [hM, charpoly_zero, roots_X_pow, Multiset.nsmul_singleton, Multiset.toFinset_replicate,
-      ite_eq_right Fintype.card_ne_zero, Finset.card_singleton]
+    subst M
+    simp [charpoly_zero, Multiset.toFinset_nsmul, Fintype.card_ne_zero]
   rw [lapSpectrum_eq_roots_charpoly, signlessLapSpectrum_eq_roots_charpoly]
   refine ⟨⟨G.eq_bot_of_card_roots_toFinset_charpoly_eq_one (G.isHermitian_lapMatrix ℝ)
       fun x y h => by simp [G.lapMatrix_apply_of_ne h.ne, h], fun h => h0 _ ?_⟩,

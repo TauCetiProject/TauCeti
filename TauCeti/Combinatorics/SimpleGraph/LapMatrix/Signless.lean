@@ -236,7 +236,7 @@ theorem signlessLapMatrix_apply_nonneg {R : Type*} [AddMonoidWithOne R] [Preorde
     |G.lapMatrix R i j| = G.signlessLapMatrix R i j := by
   by_cases h : i = j
   · subst j
-    simp [lapMatrix, degMatrix, abs_of_nonneg (Nat.cast_nonneg' (α := R) (G.degree i))]
+    simp [abs_of_nonneg (Nat.cast_nonneg' (α := R) (G.degree i))]
   · rw [G.lapMatrix_apply_of_ne h, abs_neg, abs_of_nonneg (G.adjMatrix_apply_nonneg i j),
       signlessLapMatrix_apply_of_ne _ h]
 
@@ -389,8 +389,7 @@ theorem signDiagonal_mul_lapMatrix_mul_signDiagonal (R : Type*) [NonAssocRing R]
   ext i j
   rw [mul_diagonal, diagonal_mul]
   rcases eq_or_ne i j with rfl | hij
-  · have hL : G.lapMatrix R i i = G.degree i := by simp [lapMatrix, degMatrix]
-    rw [hL, signlessLapMatrix_apply_self]
+  · rw [lapMatrix_apply_self, signlessLapMatrix_apply_self]
     cases c i <;> simp
   · rw [G.lapMatrix_apply_of_ne hij, signlessLapMatrix_apply_of_ne _ hij]
     by_cases ha : G.Adj i j
