@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.FieldTheory.SeparableDegree
 public import TauCeti.AlgebraicGeometry.Morphisms.NoetherianAlteration
+public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 public import TauCeti.NumberTheory.PNumber
 
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Birational
@@ -171,7 +172,7 @@ finite and a homeomorphism, and its residue field maps are isomorphisms. -/
 theorem isPAlteration_of_isThickening (f : X ⟶ Y) [TauCeti.AlgebraicGeometry.IsThickening f]
     (P : Set ℕ) :
     f.IsPAlteration P :=
-  ⟨isNoetherianAlteration_of_isFinite f f.isMaximallyDominating_of_isThickening,
+  ⟨isNoetherianAlteration_of_isFinite f f.isMaximallyDominating_of_isUniversalHomeomorphism,
     fun x _ ↦ by simp⟩
 
 /-- An isomorphism is a `P`-alteration for every `P`: it is a thickening. -/

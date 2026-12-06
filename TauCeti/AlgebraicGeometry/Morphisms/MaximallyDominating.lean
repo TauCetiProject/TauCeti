@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Noetherian
-public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Coproduct
 
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
@@ -145,12 +145,12 @@ theorem isMaximallyDominating_of_isOpenImmersion (f : X ⟶ Y) [IsOpenImmersion 
     IsMaximallyDominating f :=
   f.isMaximallyDominating_of_generalizingMap f.isOpenEmbedding.generalizingMap
 
-/-- Every thickening, such as the inclusion `X_red ⟶ X` of the reduction, is maximally
-dominating: a surjective closed immersion is a homeomorphism. -/
-theorem isMaximallyDominating_of_isThickening (f : X ⟶ Y)
-    [TauCeti.AlgebraicGeometry.IsThickening f] : IsMaximallyDominating f :=
-  f.isMaximallyDominating_of_generalizingMap
-    (f.isClosedEmbedding.isEmbedding.isOpenEmbedding_of_surjective f.surjective).generalizingMap
+/-- Every universal homeomorphism is maximally dominating, since it is a homeomorphism. This
+covers thickenings, such as the inclusion `X_red ⟶ X` of the reduction. -/
+theorem isMaximallyDominating_of_isUniversalHomeomorphism (f : X ⟶ Y)
+    [TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism f] : IsMaximallyDominating f :=
+  have hf := TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isHomeomorph f
+  f.isMaximallyDominating_of_generalizingMap hf.isOpenEmbedding.generalizingMap
 
 /-- Restricting the source of a maximally dominating morphism to an open preserves the property. -/
 theorem IsMaximallyDominating.restrictSource {f : X ⟶ Y} (hf : IsMaximallyDominating f)
