@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Polynomial.Module.Basic
 
 /-!
 # Evaluations of elements of a symmetric algebra
@@ -158,13 +159,7 @@ theorem exists_polynomial_eval_eq_lift_eval (p : SymmetricAlgebra R M)
     -- the coefficients of `γ`, evaluated at `x`
     refine ⟨PolynomialModule.equivPolynomial
       (PolynomialModule.map R (LinearMap.applyₗ x) γ), fun t ↦ ?_⟩
-    have hev (q : PolynomialModule R R) :
-        (PolynomialModule.equivPolynomial q).eval t = PolynomialModule.eval t q := by
-      induction q using PolynomialModule.induction_linear with
-      | zero => simp
-      | add q₁ q₂ h₁ h₂ => simp [h₁, h₂]
-      | single n r => simp [mul_comm]
-    simpa [hev] using PolynomialModule.eval_map R (LinearMap.applyₗ x) γ t
+    simpa using PolynomialModule.eval_map R (LinearMap.applyₗ x) γ t
   | mul a b ha hb =>
     obtain ⟨qa, hqa⟩ := ha
     obtain ⟨qb, hqb⟩ := hb

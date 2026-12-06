@@ -46,19 +46,41 @@ namespace TauCeti
 
 open LieAlgebra LinearMap.GeneralLinearGroup Polynomial
 
-variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [LieAlgebra ℚ L]
+variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [LieAlgebra ℚ L]
+
+/-- `g` lies on a polynomial path of inner automorphisms from the identity: there is a family
+`Γ : K → GL(L)` of elements of `Int L` with `Γ 0 = 1` and `Γ 1 = g` such that, for every polynomial
+`a : K[X]` and every polynomial curve `γ` in `L`, the curve `t ↦ Γ (a t) • γ t` is again
+polynomial. -/
+private def OnPolynomialPath (g : LinearMap.GeneralLinearGroup K L) : Prop :=
+  ∃ Γ : K → LinearMap.GeneralLinearGroup K L, Γ 0 = 1 ∧ Γ 1 = g ∧
+    (∀ s, Γ s ∈ intLieAlgebra K L) ∧
+    ∀ (a : K[X]) (γ : PolynomialModule K L), ∃ γ' : PolynomialModule K L,
+      ∀ t : K, Γ (a.eval t) • PolynomialModule.eval t γ = PolynomialModule.eval t γ'
+
+/-- The identity lies on the constant polynomial path. -/
+private theorem onPolynomialPath_one : OnPolynomialPath (1 : LinearMap.GeneralLinearGroup K L) :=
+  ⟨1, rfl, rfl, fun _ ↦ one_mem _, fun _ γ ↦ ⟨γ, fun _ ↦ one_smul _ _⟩⟩
+
+/-- Polynomial paths multiply pointwise. -/
+private theorem OnPolynomialPath.mul {g₁ g₂ : LinearMap.GeneralLinearGroup K L}
+    (h₁ : OnPolynomialPath g₁) (h₂ : OnPolynomialPath g₂) : OnPolynomialPath (g₁ * g₂) := by
+  obtain ⟨Γ₁, h₁0, h₁1, hΓ₁, hpoly₁⟩ := h₁
+  obtain ⟨Γ₂, h₂0, h₂1, hΓ₂, hpoly₂⟩ := h₂
+  refine ⟨fun s ↦ Γ₁ s * Γ₂ s, by simp [h₁0, h₂0], by simp [h₁1, h₂1],
+    fun s ↦ mul_mem (hΓ₁ s) (hΓ₂ s), fun a γ ↦ ?_⟩
+  obtain ⟨γ₂, hγ₂⟩ := hpoly₂ a γ
+  obtain ⟨γ₁, hγ₁⟩ := hpoly₁ a γ₂
+  exact ⟨γ₁, fun t ↦ by rw [mul_smul, hγ₂, hγ₁]⟩
+
+variable [CharZero K]
 
 /-- **A generator of `Int L` lies on a polynomial path from the identity.** For `x` with `ad x`
 nilpotent, the family `s ↦ exp (ad (s • x))` of inner automorphisms runs from the identity to
 `exp (ad x)`, and for every polynomial `a : K[X]` and every polynomial curve `γ` in `L` the curve
 `t ↦ exp (ad (a t • x)) • γ t` is again polynomial. -/
-private theorem exists_polynomial_path_ofLinearEquiv_expAd {x : L}
-    (hx : IsNilpotent (ad K L x)) :
-    ∃ Γ : K → LinearMap.GeneralLinearGroup K L, Γ 0 = 1 ∧
-      Γ 1 = ofLinearEquiv (expAd x hx.exists_pow_apply_eq_zero).toLinearEquiv ∧
-      (∀ s, Γ s ∈ intLieAlgebra K L) ∧
-      ∀ (a : K[X]) (γ : PolynomialModule K L), ∃ γ' : PolynomialModule K L,
-        ∀ t : K, Γ (a.eval t) • PolynomialModule.eval t γ = PolynomialModule.eval t γ' := by
+private theorem onPolynomialPath_ofLinearEquiv_expAd {x : L} (hx : IsNilpotent (ad K L x)) :
+    OnPolynomialPath (ofLinearEquiv (expAd x hx.exists_pow_apply_eq_zero).toLinearEquiv) := by
   have hxs (s : K) : IsNilpotent (ad K L (s • x)) := by simpa using hx.smul s
   have hcoe (s : K) :
       ((ofLinearEquiv (expAd (s • x) (hxs s).exists_pow_apply_eq_zero).toLinearEquiv :
@@ -82,39 +104,16 @@ theorem exists_polynomial_path_of_mem_intLieAlgebra {g : LinearMap.GeneralLinear
       (∀ s, Γ s ∈ intLieAlgebra K L) ∧
       ∀ (a : K[X]) (γ : PolynomialModule K L), ∃ γ' : PolynomialModule K L,
         ∀ t : K, Γ (a.eval t) • PolynomialModule.eval t γ = PolynomialModule.eval t γ' := by
-  -- `P g`: the element `g` lies on a polynomial path of inner automorphisms
-  let P (g : LinearMap.GeneralLinearGroup K L) : Prop :=
-    ∃ Γ : K → LinearMap.GeneralLinearGroup K L, Γ 0 = 1 ∧ Γ 1 = g ∧
-      (∀ s, Γ s ∈ intLieAlgebra K L) ∧
-      ∀ (a : K[X]) (γ : PolynomialModule K L), ∃ γ' : PolynomialModule K L,
-        ∀ t : K, Γ (a.eval t) • PolynomialModule.eval t γ = PolynomialModule.eval t γ'
-  have hone : P 1 := ⟨1, rfl, rfl, fun _ ↦ one_mem _, fun _ γ ↦ ⟨γ, fun _ ↦ one_smul _ _⟩⟩
-  -- paths multiply pointwise
-  have hmul {g₁ g₂} (h₁ : P g₁) (h₂ : P g₂) : P (g₁ * g₂) := by
-    obtain ⟨Γ₁, h₁0, h₁1, hΓ₁, hpoly₁⟩ := h₁
-    obtain ⟨Γ₂, h₂0, h₂1, hΓ₂, hpoly₂⟩ := h₂
-    refine ⟨fun s ↦ Γ₁ s * Γ₂ s, by simp [h₁0, h₂0], by simp [h₁1, h₂1],
-      fun s ↦ mul_mem (hΓ₁ s) (hΓ₂ s), fun a γ ↦ ?_⟩
-    obtain ⟨γ₂, hγ₂⟩ := hpoly₂ a γ
-    obtain ⟨γ₁, hγ₁⟩ := hpoly₁ a γ₂
-    exact ⟨γ₁, fun t ↦ by rw [mul_smul, hγ₂, hγ₁]⟩
-  -- the inverse of the generator `exp (ad x)` is the generator `exp (ad (-x))`
-  have hinv (x : L) (hx : IsNilpotent (ad K L x)) (hx' : IsNilpotent (ad K L (-x))) :
-      (ofLinearEquiv (expAd x hx.exists_pow_apply_eq_zero).toLinearEquiv)⁻¹ =
-        ofLinearEquiv (expAd (-x) hx'.exists_pow_apply_eq_zero).toLinearEquiv := by
-    refine inv_eq_of_mul_eq_one_right (Units.ext ?_)
-    rw [Units.val_mul, coe_ofLinearEquiv_expAd _ hx, coe_ofLinearEquiv_expAd _ hx', map_neg,
-      IsNilpotent.exp_mul_exp_neg_self hx, Units.val_one]
   -- the elements `g` with `g` and `g⁻¹` on polynomial paths form a subgroup containing `Int L`
   let S : Subgroup (LinearMap.GeneralLinearGroup K L) :=
-    { carrier := {g | P g ∧ P g⁻¹}
-      mul_mem' := fun ⟨ha, ha'⟩ ⟨hb, hb'⟩ ↦ ⟨hmul ha hb, by rw [mul_inv_rev]; exact hmul hb' ha'⟩
-      one_mem' := ⟨hone, by rw [inv_one]; exact hone⟩
+    { carrier := {g | OnPolynomialPath g ∧ OnPolynomialPath g⁻¹}
+      mul_mem' := fun ⟨ha, ha'⟩ ⟨hb, hb'⟩ ↦ ⟨ha.mul hb, by rw [mul_inv_rev]; exact hb'.mul ha'⟩
+      one_mem' := ⟨onPolynomialPath_one, by rw [inv_one]; exact onPolynomialPath_one⟩
       inv_mem' := fun ⟨ha, ha'⟩ ↦ ⟨ha', by rw [inv_inv]; exact ha⟩ }
   have hS : intLieAlgebra K L ≤ S := intLieAlgebra_le_iff.2 fun x hx ↦ by
     have hx' : IsNilpotent (ad K L (-x)) := by simpa using hx
-    exact ⟨exists_polynomial_path_ofLinearEquiv_expAd hx, by
-      rw [hinv x hx hx']; exact exists_polynomial_path_ofLinearEquiv_expAd hx'⟩
+    exact ⟨onPolynomialPath_ofLinearEquiv_expAd hx, by
+      rw [inv_ofLinearEquiv_expAd x hx hx']; exact onPolynomialPath_ofLinearEquiv_expAd hx'⟩
   exact (hS hg).1
 
 end TauCeti

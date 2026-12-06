@@ -46,8 +46,6 @@ theorem exists_polynomialModule_eval_eq_exp_smul_apply {A : Module.End K M} (hA 
   have hsN : (a.eval t • A) ^ N = 0 := by rw [smul_pow, hN, smul_zero]
   rw [exp_eq_sum hsN, LinearMap.sum_apply, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [PolynomialModule.eval_smul, PolynomialModule.eval_map', eval_mul, eval_C, eval_pow,
-    smul_pow, LinearMap.smul_apply, LinearMap.smul_apply, hq, mul_smul, Rat.cast_inv,
-    Rat.cast_natCast]
+  simp [smul_pow, mul_smul, hq]
 
 end IsNilpotent
