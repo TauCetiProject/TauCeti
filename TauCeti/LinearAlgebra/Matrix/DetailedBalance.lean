@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 
 /-!
 # Detailed balance of matrices
@@ -40,7 +42,7 @@ theorem HasDetailedBalance.smul {S : Type*} [Mul R] [SMul S R] [SMulCommClass S 
     (t • Q).HasDetailedBalance π := by
   rw [hasDetailedBalance_iff]
   intro i j
-  change π i * (t • Q i j) = π j * (t • Q j i)
+  simp only [Matrix.smul_apply]
   rw [mul_smul_comm, mul_smul_comm, hasDetailedBalance_iff.mp h i j]
 
 /-- Detailed balance says that the diagonal matrix of the weights intertwines the
@@ -58,6 +60,22 @@ theorem hasDetailedBalance_iff_diagonal_mul_eq_transpose_mul [Fintype n] [Decida
     have hij := congrArg (fun M : Matrix n n R ↦ M i j) h
     rw [diagonal_mul, mul_diagonal, transpose_apply] at hij
     exact hij.trans (mul_comm _ _)
+
+/-- Detailed balance is equivalent to symmetry of the matrix weighted on the left.
+The entries need no commutativity assumption. -/
+theorem hasDetailedBalance_iff_isSymm_diagonal_mul [Fintype n] [DecidableEq n]
+    [NonUnitalNonAssocSemiring R] {Q : Matrix n n R} {π : n → R} :
+    Q.HasDetailedBalance π ↔ (diagonal π * Q).IsSymm := by
+  simp only [hasDetailedBalance_iff, IsSymm.ext_iff, diagonal_mul]
+  exact ⟨fun h i j ↦ h j i, fun h i j ↦ h j i⟩
+
+/-- Natural powers preserve the detailed-balance weights. -/
+theorem HasDetailedBalance.pow [Fintype n] [DecidableEq n] [CommSemiring R]
+    {Q : Matrix n n R} {π : n → R} (h : Q.HasDetailedBalance π) (k : ℕ) :
+    (Q ^ k).HasDetailedBalance π := by
+  rw [hasDetailedBalance_iff_diagonal_mul_eq_transpose_mul, transpose_pow]
+  exact (pow_mul_eq_mul_pow_of_mul_eq_mul
+    (hasDetailedBalance_iff_diagonal_mul_eq_transpose_mul.mp h).symm k).symm
 
 /-- When the row sums vanish, detailed-balance weights form a stationary row vector. -/
 theorem HasDetailedBalance.vecMul_eq_zero_of_mulVec_one_eq_zero [Fintype n] [NonAssocSemiring R]

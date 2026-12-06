@@ -11,6 +11,9 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.Analysis.Calculus.TangentCone.Defs
+import Mathlib.LinearAlgebra.Matrix.Bilinear
+import Mathlib.LinearAlgebra.Matrix.RowCol
 import Mathlib.Order.Interval.Set.OrdConnected
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
@@ -20,6 +23,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.Exponential.UpperTriangular
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 
 /-!
 # The matrix exponential
@@ -55,14 +59,21 @@ constant `1`. Evaluating at `t = 1` gives the identity.
 
 The rational exponential series converges entrywise over any complete normed rational-algebra
 coefficient ring. In particular, two matrices have the same indicated entry in their
-exponentials whenever all their powers agree at those entries, and a column vector killed by a
-matrix is fixed by its exponential.
+exponentials whenever all their powers agree at those entries. A rectangular intertwiner also
+intertwines the exponentials, and a row or column vector killed by a matrix is fixed by its
+exponential.
 
 ## Main results
 
 * `Matrix.exp_series_hasSum_exp_apply`: the rational exponential series at a matrix entry.
 * `Matrix.IsUpperTriangular.exp_submatrix`: restriction to order-connected index sets.
 * `Matrix.exp_apply_eq_of_forall_pow_apply_eq`: comparison of exponential entries through powers.
+* `Matrix.exp_mul_eq_mul_exp_of_mul_eq_mul`: a rectangular intertwiner also intertwines the
+  exponentials.
+* `Matrix.mul_eq_mul_iff_eventuallyEq_exp_smul_mul`: an intertwining identity near zero
+  characterizes intertwining of the generators.
+* `Matrix.vecMul_exp_eq_self_of_vecMul_eq_zero`: a row vector killed by a matrix is fixed by its
+  exponential.
 * `Matrix.exp_mulVec_eq_self_of_mulVec_eq_zero`: a column vector killed by a matrix is fixed by its
   exponential.
 * `Matrix.IsUpperTriangular.exp_apply_diag`: diagonal entries of a triangular exponential.
@@ -91,6 +102,9 @@ matrix is fixed by its exponential.
 
 ## References
 
+* Axiom Math's [CycleCutoff](https://github.com/AxiomMath/CycleCutoff/blob/4e849131d4de455192aaae9ef510b90a1e81fb2b/CycleCutoff/Generator/Lumping.lean#L33-L70)
+  (Apache 2.0): the rectangular intertwining proof adapts its exponential-series argument
+  for pullback intertwiners.
 * Bratteli--Robinson, *Operator Algebras and Quantum Statistical Mechanics 2*, second edition,
   Section 5.3.1, for the exponential of a Hamiltonian as an unnormalised Gibbs weight.
 * B. C. Hall, *Lie Groups, Lie Algebras, and Representations*, 2nd ed., Springer GTM 222 (2015),
@@ -108,10 +122,31 @@ matrix is fixed by its exponential.
 
 public section
 
-open NormedSpace
-open scoped ComplexOrder Matrix Matrix.Norms.Operator MatrixOrder
+open Filter NormedSpace
+open scoped ComplexOrder Matrix Matrix.Norms.Operator MatrixOrder Topology
 
 namespace Matrix
+
+section IntertwiningSeries
+
+variable {m n 𝕜 R : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+  [Field 𝕜] [Ring R] [Algebra 𝕜 R] [TopologicalSpace R] [IsTopologicalRing R] [T2Space R]
+
+private theorem exp_mul_eq_mul_exp_of_hasSum
+    {A : Matrix m m R} {B : Matrix n n R} {X : Matrix m n R} (h : A * X = X * B)
+    (ha : HasSum (fun k : ℕ ↦ (k.factorial⁻¹ : 𝕜) • A ^ k) (exp A))
+    (hb : HasSum (fun k : ℕ ↦ (k.factorial⁻¹ : 𝕜) • B ^ k) (exp B)) :
+    exp A * X = X * exp B := by
+  have ha' := ha.map (mulRightLinearMap m 𝕜 X).toAddMonoidHom
+    (continuous_id.matrix_mul continuous_const)
+  have hb' := hb.map (mulLeftLinearMap n 𝕜 X).toAddMonoidHom
+    (continuous_const.matrix_mul continuous_id)
+  refine ha'.unique (hb'.congr_fun fun k ↦ ?_)
+  simpa only [Function.comp_apply, LinearMap.toAddMonoidHom_coe, mulRightLinearMap_apply,
+    mulLeftLinearMap_apply, Matrix.smul_mul, Matrix.mul_smul] using
+    congrArg ((k.factorial⁻¹ : 𝕜) • ·) (pow_mul_eq_mul_pow_of_mul_eq_mul h k)
+
+end IntertwiningSeries
 
 section EntrySeries
 
@@ -136,22 +171,49 @@ theorem exp_apply_eq_of_forall_pow_apply_eq {p q : Type*}
   simp only [hp] at h
   exact h.unique (exp_series_hasSum_exp_apply N u v)
 
+/-- A rectangular intertwiner between two matrices also intertwines their exponentials. -/
+theorem exp_mul_eq_mul_exp_of_mul_eq_mul {m n : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+    {A : Matrix m m R} {B : Matrix n n R} {X : Matrix m n R} (h : A * X = X * B) :
+    exp A * X = X * exp B :=
+  exp_mul_eq_mul_exp_of_hasSum h (exp_series_hasSum_exp' (𝕂 := ℚ) A)
+    (exp_series_hasSum_exp' (𝕂 := ℚ) B)
+
 /-- A column vector killed by a matrix is fixed by its exponential. -/
 theorem exp_mulVec_eq_self_of_mulVec_eq_zero {l : Type*} [Fintype l] [DecidableEq l]
     {M : Matrix l l R} {v : l → R} (hM : M *ᵥ v = 0) : exp M *ᵥ v = v := by
-  ext i
-  have h := hasSum_sum fun j (_ : j ∈ Finset.univ) ↦
-    (exp_series_hasSum_exp_apply M i j).mul_right (v j)
-  simp only [smul_mul_assoc, ← Finset.smul_sum] at h
-  simp only [mulVec, dotProduct]
-  refine h.unique ((hasSum_ite_eq 0 (v i)).congr_fun fun k ↦ ?_)
-  cases k with
-  | zero => simpa [mulVec, dotProduct] using congrFun (one_mulVec v) i
-  | succ k =>
-    have hk : (M ^ (k + 1) *ᵥ v) i = 0 := by
-      rw [pow_succ, ← mulVec_mulVec, hM, mulVec_zero, Pi.zero_apply]
-    simp only [mulVec, dotProduct] at hk
-    simp [hk]
+  have h : M * replicateCol (Fin 1) v =
+      replicateCol (Fin 1) v * (0 : Matrix (Fin 1) (Fin 1) R) := by
+    rw [Matrix.mul_zero, ← replicateCol_mulVec, hM, replicateCol_zero]
+  simpa only [exp_zero, Matrix.mul_one, ← replicateCol_mulVec, replicateCol_inj] using
+    exp_mul_eq_mul_exp_of_mul_eq_mul h
+
+/-- A row vector killed by a matrix on its right is fixed by its exponential on the right. -/
+theorem vecMul_exp_eq_self_of_vecMul_eq_zero {n : Type*} [Fintype n] [DecidableEq n]
+    {Q : Matrix n n R} {π : n → R} (h : π ᵥ* Q = 0) : π ᵥ* exp Q = π := by
+  have he : (0 : Matrix (Fin 1) (Fin 1) R) * replicateRow (Fin 1) π =
+      replicateRow (Fin 1) π * Q := by
+    rw [Matrix.zero_mul, ← replicateRow_vecMul, h, replicateRow_zero]
+  simpa only [exp_zero, Matrix.one_mul, ← replicateRow_vecMul, replicateRow_inj] using
+    (exp_mul_eq_mul_exp_of_mul_eq_mul he).symm
+
+/-- Intertwining two matrices intertwines their exponential lines at every time. -/
+theorem exp_smul_mul_eq_mul_exp_smul_of_mul_eq_mul {m n S : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+    [DistribSMul S R] [IsScalarTower S R R] [SMulCommClass S R R]
+    {A : Matrix m m R} {B : Matrix n n R} {X : Matrix m n R} (h : A * X = X * B) (t : S) :
+    exp (t • A) * X = X * exp (t • B) := by
+  apply exp_mul_eq_mul_exp_of_mul_eq_mul
+  ext i j
+  simp only [Matrix.mul_apply, Matrix.smul_apply, smul_mul_assoc, mul_smul_comm, ← Finset.smul_sum]
+  exact congrArg (fun M : Matrix m n R ↦ t • M i j) h
+
+/-- A row vector killed by a matrix on its right is fixed by the exponential line on its right. -/
+theorem vecMul_exp_smul_eq_self_of_vecMul_eq_zero {n S : Type*} [Fintype n] [DecidableEq n]
+    [DistribSMul S R] [SMulCommClass S R R] {Q : Matrix n n R} {π : n → R}
+    (h : π ᵥ* Q = 0) (t : S) : π ᵥ* exp (t • Q) = π := by
+  apply vecMul_exp_eq_self_of_vecMul_eq_zero
+  rw [vecMul_smul, h, smul_zero]
 
 /-- On the diagonal, exponentiating an upper-triangular matrix exponentiates each entry. -/
 @[simp]
@@ -276,31 +338,130 @@ theorem det_exp (A : Matrix n n 𝕂) : det (exp A) = exp (trace A) := by
 
 section EntryDerivative
 
-variable {m 𝕂 A : Type*} [Fintype m] [DecidableEq m] [RCLike 𝕂] [NormedRing A] [NormedAlgebra 𝕂 A]
-  [CompleteSpace A]
+variable {m 𝕂 A : Type*} [Fintype m] [DecidableEq m] [NontriviallyNormedField 𝕂] [CharZero 𝕂]
+  [NormedRing A] [NormedAlgebra 𝕂 A] [CompleteSpace A]
 
-/-- **Entries of the exponential line.** At every `t : 𝕂`, the `(i, j)` entry of the exponential
-line `u ↦ exp (u • X)` of a matrix over a Banach `𝕂`-algebra has derivative the `(i, j)` entry of
-`exp (t • X) * X`. -/
-theorem hasDerivAt_exp_smul_apply (X : Matrix m m A) (i j : m) (t : 𝕂) :
+/-- Inside the convergence ball, the derivative of an entry of the matrix exponential line
+is the corresponding entry of the product of the exponential and the matrix. -/
+theorem hasDerivAt_exp_smul_apply_of_mem_ball (X : Matrix m m A) (i j : m) (t : 𝕂)
+    (ht : t • X ∈ Metric.eball (0 : Matrix m m A) (expSeries 𝕂 (Matrix m m A)).radius) :
     HasDerivAt (fun u : 𝕂 ↦ exp (u • X) i j) ((exp (t • X) * X) i j) t := by
-  -- Entry evaluation is a continuous linear map, since the operator topology on matrices is the
-  -- entrywise topology.
+  -- Entry evaluation is continuous because the operator topology is the entrywise topology.
   let e : Matrix m m A →L[𝕂] A := ⟨entryLinearMap 𝕂 A i j, continuous_id.matrix_elem i j⟩
   have he (M : Matrix m m A) : e M = M i j :=
     (congrFun (ContinuousLinearMap.coe_mk' _ _) M).trans (entryLinearMap_apply 𝕂 A i j M)
-  have h := e.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_exp_smul_const X t)
+  have h := e.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_exp_smul_const_of_mem_ball X t ht)
   exact (h.congr_deriv (he _)).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun u ↦ (he (exp (u • X))).symm)
+    (Eventually.of_forall fun u ↦ (he (exp (u • X))).symm)
+
+/-- At zero the derivative of each entry of the exponential line is the corresponding entry of
+the matrix, provided the series has positive convergence radius. -/
+theorem hasDerivAt_exp_smul_apply_zero (X : Matrix m m A) (i j : m)
+    (hr : 0 < (expSeries 𝕂 (Matrix m m A)).radius) :
+    HasDerivAt (fun u : 𝕂 ↦ exp (u • X) i j) (X i j) 0 := by
+  simpa only [zero_smul, exp_zero, Matrix.one_mul] using
+    hasDerivAt_exp_smul_apply_of_mem_ball X i j (0 : 𝕂)
+      (by simpa only [zero_smul, Metric.mem_eball, edist_self] using hr)
+
+/-- When the exponential series has infinite radius, the derivative of an entry of the matrix
+exponential line is the corresponding entry of the product of the exponential and the matrix. -/
+theorem hasDerivAt_exp_smul_apply [ContinuousSMul ℚ 𝕂]
+    (X : Matrix m m A) (i j : m) (t : 𝕂) :
+    HasDerivAt (fun u : 𝕂 ↦ exp (u • X) i j) ((exp (t • X) * X) i j) t :=
+  hasDerivAt_exp_smul_apply_of_mem_ball X i j t
+    ((expSeries_radius_eq_top 𝕂 (Matrix m m A)).symm ▸ edist_lt_top _ _)
 
 /-- An entry of `X` vanishes if that entry of `exp (t • X)` vanishes for every `t : 𝕂`. -/
-theorem apply_eq_zero_of_forall_exp_smul_apply_eq_zero {X : Matrix m m A} {i j : m}
-    (h : ∀ t : 𝕂, exp (t • X) i j = 0) : X i j = 0 := by
-  have hX := hasDerivAt_exp_smul_apply X i j (0 : 𝕂)
-  simp only [h, zero_smul, exp_zero, one_mul] at hX
+theorem apply_eq_zero_of_forall_exp_smul_apply_eq_zero [ContinuousSMul ℚ 𝕂]
+    {X : Matrix m m A} {i j : m} (h : ∀ t : 𝕂, exp (t • X) i j = 0) : X i j = 0 := by
+  have hX := hasDerivAt_exp_smul_apply_zero X i j (expSeries_radius_pos 𝕂 (Matrix m m A))
+  simp only [h] at hX
   exact hX.unique (hasDerivAt_const 0 0)
 
 end EntryDerivative
+
+section IntertwiningDerivative
+
+variable {m n 𝕜 R : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+  [NontriviallyNormedField 𝕜] [CharZero 𝕜] [NormedRing R] [NormedAlgebra 𝕜 R] [CompleteSpace R]
+
+omit [Fintype n] [DecidableEq n] in
+/-- The derivative at zero of an entry of the exponential line multiplied on the right by
+a rectangular matrix. -/
+theorem hasDerivAt_exp_smul_mul_apply_zero
+    (A : Matrix m m R) (X : Matrix m n R) (i : m) (j : n)
+    (hr : 0 < (expSeries 𝕜 (Matrix m m R)).radius) :
+    HasDerivAt (fun t : 𝕜 ↦ (exp (t • A) * X) i j) ((A * X) i j) 0 := by
+  simp only [Matrix.mul_apply]
+  exact HasDerivAt.fun_sum fun k _ ↦ (hasDerivAt_exp_smul_apply_zero A i k hr).mul_const (X k j)
+
+omit [Fintype m] [DecidableEq m] in
+/-- The derivative at zero of an entry of the exponential line multiplied on the left by
+a rectangular matrix. -/
+theorem hasDerivAt_mul_exp_smul_apply_zero
+    (X : Matrix m n R) (B : Matrix n n R) (i : m) (j : n)
+    (hr : 0 < (expSeries 𝕜 (Matrix n n R)).radius) :
+    HasDerivAt (fun t : 𝕜 ↦ (X * exp (t • B)) i j) ((X * B) i j) 0 := by
+  simp only [Matrix.mul_apply]
+  exact HasDerivAt.fun_sum fun k _ ↦ (hasDerivAt_exp_smul_apply_zero B k j hr).const_mul (X i k)
+
+/-- An intertwining identity on a germ of the two exponential lines determines the
+intertwiner of the generators when both exponential series have positive radius. -/
+theorem mul_eq_mul_of_eventuallyEq_exp_smul_mul
+    {A : Matrix m m R} {B : Matrix n n R} {X : Matrix m n R} {s : Set 𝕜}
+    (hrA : 0 < (expSeries 𝕜 (Matrix m m R)).radius)
+    (hrB : 0 < (expSeries 𝕜 (Matrix n n R)).radius) (hs : UniqueDiffWithinAt 𝕜 s 0)
+    (h : (fun t : 𝕜 ↦ exp (t • A) * X) =ᶠ[𝓝[s] 0] fun t ↦ X * exp (t • B)) :
+    A * X = X * B := by
+  ext i j
+  have hL := (hasDerivAt_exp_smul_mul_apply_zero A X i j hrA).hasDerivWithinAt (s := s)
+  have hR := (hasDerivAt_mul_exp_smul_apply_zero X B i j hrB).hasDerivWithinAt (s := s)
+  have he : (fun t : 𝕜 ↦ (exp (t • A) * X) i j) =ᶠ[𝓝[s] 0]
+      fun t ↦ (X * exp (t • B)) i j :=
+    h.mono fun _ ht ↦ congrArg (fun M : Matrix m n R ↦ M i j) ht
+  have hR' := hR.congr_of_eventuallyEq he (by
+    simp only [zero_smul, exp_zero, Matrix.one_mul, Matrix.mul_one])
+  exact (hL.derivWithin hs).symm.trans (hR'.derivWithin hs)
+
+omit [Fintype n] [DecidableEq n] [CharZero 𝕜] [CompleteSpace R] in
+private theorem eventually_smul_mem_expSeries_eball (C : Matrix m m R) {s : Set 𝕜}
+    (hr : 0 < (expSeries 𝕜 (Matrix m m R)).radius) :
+    ∀ᶠ t : 𝕜 in 𝓝[s] 0, t • C ∈ Metric.eball 0 (expSeries 𝕜 (Matrix m m R)).radius := by
+  apply nhdsWithin_le_nhds
+  have hc : Continuous (fun t : 𝕜 ↦ t • C) := continuous_id.smul continuous_const
+  have h₀ : Tendsto (fun t : 𝕜 ↦ t • C) (𝓝 0) (𝓝 0) := by
+    simpa only [zero_smul] using hc.tendsto (0 : 𝕜)
+  exact h₀.eventually (Metric.eball_mem_nhds _ hr)
+
+/-- Generator intertwining is equivalent to intertwining the exponential lines
+on any germ along which differentiation at zero is unique, when both exponential
+series have positive convergence radius. -/
+theorem mul_eq_mul_iff_eventuallyEq_exp_smul_mul
+    {A : Matrix m m R} {B : Matrix n n R} {X : Matrix m n R} {s : Set 𝕜}
+    (hrA : 0 < (expSeries 𝕜 (Matrix m m R)).radius)
+    (hrB : 0 < (expSeries 𝕜 (Matrix n n R)).radius) (hs : UniqueDiffWithinAt 𝕜 s 0) :
+    A * X = X * B ↔
+      (fun t : 𝕜 ↦ exp (t • A) * X) =ᶠ[𝓝[s] 0] fun t ↦ X * exp (t • B) := by
+  refine ⟨fun h ↦ ?_, mul_eq_mul_of_eventuallyEq_exp_smul_mul hrA hrB hs⟩
+  have hA := eventually_smul_mem_expSeries_eball (s := s) A hrA
+  have hB := eventually_smul_mem_expSeries_eball (s := s) B hrB
+  filter_upwards [hA, hB] with t htA htB
+  have ha := expSeries_hasSum_exp_of_mem_ball' (𝕂 := 𝕜) (t • A) htA
+  have hb := expSeries_hasSum_exp_of_mem_ball' (𝕂 := 𝕜) (t • B) htB
+  exact exp_mul_eq_mul_exp_of_hasSum (by rw [Matrix.smul_mul, Matrix.mul_smul, h]) ha hb
+
+/-- Generator intertwining is equivalent to intertwining the exponential lines at every time
+when the exponential series converge everywhere. -/
+theorem mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul [ContinuousSMul ℚ 𝕜]
+    {A : Matrix m m R} {B : Matrix n n R} {X : Matrix m n R} :
+    A * X = X * B ↔ ∀ t : 𝕜, exp (t • A) * X = X * exp (t • B) := by
+  refine ⟨fun h t ↦ exp_mul_eq_mul_exp_of_hasSum (by rw [Matrix.smul_mul, Matrix.mul_smul, h])
+    (exp_series_hasSum_exp' (𝕂 := 𝕜) (t • A)) (exp_series_hasSum_exp' (𝕂 := 𝕜) (t • B)), ?_⟩
+  exact fun h ↦ mul_eq_mul_of_eventuallyEq_exp_smul_mul
+    (expSeries_radius_pos 𝕜 _) (expSeries_radius_pos 𝕜 _)
+    (uniqueDiffWithinAt_univ (𝕜 := 𝕜)) (Eventually.of_forall h)
+
+end IntertwiningDerivative
 
 end Matrix
 
