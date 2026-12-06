@@ -51,8 +51,7 @@ theorem HasCore.exists_mem_domain_norm_eq {A : E →ₗ.[R] F} {B : E →ₗ.[R]
     have hnorm_sub := hnorm (z m - z n) (D.sub_mem (hzD m) (hzD n))
     have hdist : dist (B (w m)) (B (w n)) = dist (A (z m)) (A (z n)) := by
       rw [dist_eq_norm, dist_eq_norm]
-      change ‖B.toFun (w m) - B.toFun (w n)‖ = ‖A.toFun (z m) - A.toFun (z n)‖
-      rw [← map_sub, ← map_sub]
+      rw [← B.map_sub (w m) (w n), ← A.map_sub (z m) (z n)]
       exact hnorm_sub
     rw [hdist]
     exact hN m hm n hn
