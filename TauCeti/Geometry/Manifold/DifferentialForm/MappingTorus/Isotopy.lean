@@ -19,8 +19,8 @@ This file records how `G` acts on the time form and on fiber forms.
 
 * `G` lies over the circle, so it pulls the time form of `Y_ψ` back to the time form of `Y_φ`
   (`TauCeti.SmoothMappingTorus.mpullback_congrDiffeotopy_timeForm`).
-* If `ψ` and every time slice `Φ_s` preserve a form `σ`, then so do `φ = ψ ∘ Φ₁` and every member
-  `g_t` of the family (`TauCeti.SmoothMappingTorus.mpullback_diffeotopyFamily_eq_self`).
+* If `ψ` and every time slice `Φ_s` preserve a form `σ`, then so does every member `g_t` of the
+  family (`TauCeti.SmoothMappingTorus.mpullback_diffeotopyFamily_eq_self`).
   Since `G` maps the fibre over `t` to the fibre over `t` by `g_t`, the pullback `G^* σ_v` of the
   fiber form of `σ` on `Y_ψ` restricts to `σ` on every fibre `x ↦ [t, x]` of `Y_φ`
   (`TauCeti.SmoothMappingTorus.mpullback_mk_mpullback_congrDiffeotopy_fiberForm`), like the fiber
@@ -67,7 +67,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [Top
 
 /-- If `ψ` and every time slice `Φ_s` of a diffeotopy `Φ` with `ψ ∘ Φ₁ = φ` preserve a form `σ`,
 then every member `g_t = ψ ^ (-⌊t⌋) ∘ Φ_(c (t - ⌊t⌋)) ∘ φ ^ ⌊t⌋` of the family built from `Φ`
-preserves `σ`. In particular `φ = ψ ∘ Φ₁` preserves `σ`. -/
+preserves `σ`. -/
 theorem mpullback_diffeotopyFamily_eq_self (hΦ : ψ * Φ.final = φ)
     (hψ : SmoothForm.mpullback ψ ψ.contMDiff σ = σ)
     (hΦσ : ∀ s, SmoothForm.mpullback (Φ.timeSlice s) (Φ.timeSlice s).contMDiff σ = σ) (t : ℝ) :

@@ -181,7 +181,7 @@ theorem eval₂_wedge_timeForm_add_mpullback_snd_mk
         ((Manifold.tangentSpaceProdEquiv _).symm
           (a', mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
             ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b', v')))) =
-      a * b' - a' * b + SmoothBundleForm.eval₂ τ (mk φ t x)
+      a * b' - a' * b + SmoothBundleForm.eval₂ τ (uncurry (mk φ) (t, x))
         (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
           ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b, v)))
         (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
@@ -207,8 +207,8 @@ theorem eval₂_suspensionForm_mk (θ : UnitAddCircle) (t : ℝ) (x : M) (a a' b
           (a', mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
             ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b', v')))) =
       a * b' - a' * b + SmoothBundleForm.eval₂ σ x v v' := by
-  rw [suspensionForm_def, eval₂_wedge_timeForm_add_mpullback_snd_mk,
-    eval₂_fiberForm_mfderiv_uncurry_mk]
+  rw [suspensionForm_def, eval₂_wedge_timeForm_add_mpullback_snd_mk]
+  refine congrArg (a * b' - a' * b + ·) ((eval₂_fiberForm_mfderiv_uncurry_mk t x _ _).trans ?_)
   simp only [ContinuousLinearEquiv.apply_symm_apply]
 
 omit [T2Space M] [LocallyCompactSpace M] in
@@ -286,7 +286,7 @@ vectors `0 ∂_t + v`. -/
 private theorem eval₂_mpullback_mk_eq (τ : SmoothTwoForm (𝓘(ℝ).prod I) (SmoothMappingTorus φ))
     (t : ℝ) (x : M) (v v' : TangentSpace I x) :
     SmoothBundleForm.eval₂ (SmoothForm.mpullback (mk φ t) (contMDiff_mk φ t) τ) x v v' =
-      SmoothBundleForm.eval₂ τ (mk φ t x)
+      SmoothBundleForm.eval₂ τ (uncurry (mk φ) (t, x))
         (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
           ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v)))
         (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
@@ -304,8 +304,8 @@ private theorem mfderiv_uncurry_mk_symm_zero (t : ℝ) (x : M) :
 
 private theorem eval₂_mfderiv_uncurry_mk_symm_zero_left
     (τ : SmoothTwoForm (𝓘(ℝ).prod I) (SmoothMappingTorus φ)) (t : ℝ) (x : M)
-    (w : TangentSpace (𝓘(ℝ).prod I) (mk φ t x)) :
-    SmoothBundleForm.eval₂ τ (mk φ t x)
+    (w : TangentSpace (𝓘(ℝ).prod I) (uncurry (mk φ) (t, x))) :
+    SmoothBundleForm.eval₂ τ (uncurry (mk φ) (t, x))
       (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
         ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), 0))) w = 0 := by
   rw [mfderiv_uncurry_mk_symm_zero]
@@ -313,8 +313,8 @@ private theorem eval₂_mfderiv_uncurry_mk_symm_zero_left
 
 private theorem eval₂_mfderiv_uncurry_mk_symm_zero_right
     (τ : SmoothTwoForm (𝓘(ℝ).prod I) (SmoothMappingTorus φ)) (t : ℝ) (x : M)
-    (v : TangentSpace (𝓘(ℝ).prod I) (mk φ t x)) :
-    SmoothBundleForm.eval₂ τ (mk φ t x) v
+    (v : TangentSpace (𝓘(ℝ).prod I) (uncurry (mk φ) (t, x))) :
+    SmoothBundleForm.eval₂ τ (uncurry (mk φ) (t, x)) v
       (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
         ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), 0))) = 0 := by
   rw [mfderiv_uncurry_mk_symm_zero]
@@ -333,7 +333,7 @@ private theorem isNondegenerate_mpullback_mk_of_isNondegenerate
     SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback (mk φ t) (contMDiff_mk φ t) τ) := by
   rw [SmoothTwoForm.isNondegenerate_iff_separatingLeft] at h ⊢
   intro x v hv
-  set β : ℝ := SmoothBundleForm.eval₂ τ (mk φ t x)
+  set β : ℝ := SmoothBundleForm.eval₂ τ (uncurry (mk φ) (t, x))
     (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
       ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v)))
     (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
@@ -355,10 +355,8 @@ private theorem isNondegenerate_mpullback_mk_of_isNondegenerate
     have hv' := hv v'
     rw [eval₂_mpullback_mk_eq] at hv'
     rw [eval₂_wedge_timeForm_add_mpullback_snd_mk, hsplit, map_add, map_smul]
-    -- The tangent spaces at `uncurry (mk φ) (t, x)` and at `mk φ t x` agree only up to
-    -- unfolding, so the additivity of `τ` is rewritten with `erw`.
-    erw [SmoothBundleForm.eval₂_add_right, SmoothBundleForm.eval₂_smul_right]
-    rw [← hβ, hv', smul_eq_mul]
+    rw [SmoothBundleForm.eval₂_add_right, SmoothBundleForm.eval₂_smul_right, ← hβ, hv',
+      smul_eq_mul]
     ring
   exact ((symm_tangentSpaceProdEquiv_eq_zero_iff _ _ _ _ _ _).1 hW).2.2
 
@@ -384,8 +382,7 @@ private theorem isNondegenerate_of_forall_isNondegenerate_mpullback_mk
       ((1 : ℝ), mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
         ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), 0))))
     rw [eval₂_wedge_timeForm_add_mpullback_snd_mk] at h₁
-    -- As above, the tangent spaces agree only up to unfolding.
-    erw [eval₂_mfderiv_uncurry_mk_symm_zero_right] at h₁
+    rw [eval₂_mfderiv_uncurry_mk_symm_zero_right] at h₁
     linarith
   subst hb
   have hv : v = 0 := h t x v fun v' ↦ by
@@ -401,7 +398,7 @@ private theorem isNondegenerate_of_forall_isNondegenerate_mpullback_mk
       ((0 : ℝ), mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
         ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((1 : ℝ), 0))))
     rw [eval₂_wedge_timeForm_add_mpullback_snd_mk] at h₁
-    erw [eval₂_mfderiv_uncurry_mk_symm_zero_left] at h₁
+    rw [eval₂_mfderiv_uncurry_mk_symm_zero_left] at h₁
     linarith
   exact (symm_tangentSpaceProdEquiv_eq_zero_iff _ _ _ _ _ _).2 ⟨ha, rfl, rfl⟩
 
