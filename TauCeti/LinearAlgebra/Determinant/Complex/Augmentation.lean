@@ -37,6 +37,7 @@ points, this is the sign with which a curve through the points is counted.
 * `Module.Ray.complexAugmentationSign_rayOfNeZero_eq_one_iff`,
   `Module.Ray.complexAugmentationSign_rayOfNeZero_eq_neg_one_iff`: the sign is read off any vector
   of the orientation.
+* `Module.Ray.complexAugmentationSign_neg`: the opposite orientation has the opposite sign.
 
 ## References
 
@@ -140,5 +141,29 @@ theorem complexAugmentationSign_rayOfNeZero_eq_neg_one_iff [IsScalarTower ℝ �
   · exact iff_of_false (by decide) (hone.1 rfl).not_neg
   · refine iff_of_true rfl ((isComplexPositive_or_isComplexPositive_neg hne).resolve_left ?_)
     exact fun hpos ↦ absurd (hone.2 hpos) (by decide)
+
+/-- **The opposite orientation has the opposite complex sign.** -/
+@[simp]
+theorem complexAugmentationSign_neg [IsScalarTower ℝ ℂ V] {g : M →ₗ[ℝ] V}
+    (o : Module.Ray ℝ f.detLine) :
+    (-o).complexAugmentationSign g = -o.complexAugmentationSign g := by
+  by_cases h : Function.Bijective (f.prod g)
+  · induction o using Module.Ray.ind with | h x hx => ?_
+    -- Negation of orientations of determinant lines is negation of representatives
+    -- (`LinearMap.instNegRayDetLine`).
+    let : AddCommGroup f.detLine := TensorProduct.addCommGroup
+    have key : (rayOfNeZero ℝ (-x) (neg_ne_zero.2 hx)).complexAugmentationSign g = 1 ↔
+        (rayOfNeZero ℝ x hx).complexAugmentationSign g = -1 := by
+      rw [complexAugmentationSign_rayOfNeZero_eq_one_iff h,
+        complexAugmentationSign_rayOfNeZero_eq_neg_one_iff h, map_neg]
+    rw [neg_rayOfNeZero]
+    rcases complexAugmentationSign_eq_one_or_eq_neg_one h (rayOfNeZero ℝ x hx) with hs | hs
+    · rw [hs]
+      refine (complexAugmentationSign_eq_one_or_eq_neg_one h _).resolve_left fun ht ↦ ?_
+      exact absurd (hs.symm.trans (key.1 ht)) (by decide)
+    · rw [hs, key.2 hs]
+      rfl
+  · rw [complexAugmentationSign_of_not_bijective h, complexAugmentationSign_of_not_bijective h,
+      neg_zero]
 
 end Module.Ray
