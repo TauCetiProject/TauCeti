@@ -546,14 +546,10 @@ theorem map_orderLeftIdeal_levelEnvelopingEquiv (h : Ψ = k • Φ) {N : ℤ} :
       (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).toLinearMap =
         (orderLeftIdeal Φ hΦ hΦs k N).restrictScalars R := by
   ext x
-  constructor
-  · rintro ⟨y, hy, rfl⟩
-    exact (levelEnvelopingEquiv_mem_orderLeftIdeal_iff h).2 hy
-  · intro hx
-    refine ⟨(levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).symm x, ?_, ?_⟩
-    · apply (levelEnvelopingEquiv_mem_orderLeftIdeal_iff h).1
-      simpa using hx
-    · exact (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).apply_symm_apply x
+  rw [Submodule.mem_map_equiv]
+  simpa only [AlgEquiv.apply_symm_apply] using
+    (levelEnvelopingEquiv_mem_orderLeftIdeal_iff
+      (x := (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).symm x) h).symm
 
 end LevelComparisonMap
 
