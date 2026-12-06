@@ -70,7 +70,15 @@ Each statement is the corresponding statement for the quasilinear section of
 `TauCeti.Analysis.Sobolev.QuasilinearSection.Newton` for the coefficients of the conformal Floer
 section, whose linearization at `0` is `D_w`
 (`TauCeti.SymplecticForm.quasilinearLinearization_zero_eq_floerConformalW1pOperator`). For the flat
-cylinder they are the statements of `TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton`.
+cylinder, the three results on the zeros of the section and their regularity are those of
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Section`
+(`TauCeti.SymplecticForm.exists_mem_range_norm_le_add_floerSection_eq_zero`,
+`TauCeti.SymplecticForm.eq_of_add_floerSection_eq_zero`,
+`TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerSection_of_mul_norm_le`), and the three
+results on solutions in jet form are those of `TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton`
+(`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floer_add`,
+`TauCeti.SymplecticForm.one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add`,
+`TauCeti.SymplecticForm.exists_norm_sub_le_ae_floer_add_and_sub_apply_eq`).
 
 ## References
 
