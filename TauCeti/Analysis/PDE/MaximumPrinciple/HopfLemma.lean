@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 import Mathlib.Analysis.Normed.Affine.AddTorsor
-import Mathlib.Geometry.Euclidean.Triangle
 import TauCeti.Analysis.Normed.Module.Ball.Touching
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.Geometry.Euclidean.MidpointBall
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
@@ -32,7 +32,8 @@ particular a left derivative of `t ↦ u (x₀ + t ν)` at `0`, if it exists, is
 
 The rate depends on `u` only through its margin below `u x₀` away from `x₀`. There is a constant
 `κ > 0` depending only on `λ`, `Λ`, `β`, `γ` and `R` such that `ε = κ (u x₀ - M)` works for
-`0 < t < R / 4` whenever `u ≤ M` on the concentric ball of radius `3 R / 4`; explicitly
+`0 < t < R / 4` whenever `u ≤ M` on the concentric ball of radius `3 R / 4`, and for this bound
+`u ≤ u x₀` in `B` suffices in place of the strict inequality; explicitly
 `κ = α (R / 2) exp (-α (R / 2)²)` with `α = 1 + (2 |Λ| + R |β| + |γ|) / (λ R² / 4)`. The constant
 sees the dimension only through the trace bound `Λ`, and does not depend on the centre of the ball,
 the boundary point, the coefficients beyond these bounds, or `u`.
@@ -187,47 +188,17 @@ variable {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace �
   {c u : EuclideanSpace ℝ ι → ℝ} {y x₀ : EuclideanSpace ℝ ι} {R lam Λ β γ : ℝ}
 
 omit [DecidableEq ι] in
-/-- The closed ball of radius `R / 2` about the midpoint of `y` and a point `x₀` at distance `R`
-from `y` lies in `ball y R`, except for the point `x₀`: by Apollonius's theorem,
-`dist x y ^ 2 + dist x x₀ ^ 2 ≤ R ^ 2` on it. -/
-private theorem mem_ball_of_dist_midpoint_le (hx₀ : dist x₀ y = R) {x : EuclideanSpace ℝ ι}
-    (hx : dist x (midpoint ℝ y x₀) ≤ R / 2) (hxx₀ : x ≠ x₀) : x ∈ ball y R := by
-  have h := EuclideanGeometry.dist_sq_add_dist_sq_eq_two_mul_dist_midpoint_sq_add_half_dist_sq
-    x y x₀
-  rw [dist_comm y x₀, hx₀] at h
-  have hpos : 0 < dist x x₀ := dist_pos.mpr hxx₀
-  have hR : 0 ≤ R := hx₀ ▸ dist_nonneg
-  rw [mem_ball]
-  nlinarith [dist_nonneg (x := x) (y := y), dist_nonneg (x := x) (y := midpoint ℝ y x₀)]
-
-omit [DecidableEq ι] in
 /-- A function that is `C²` in `ball y R` and continuous at `x₀` relative to it is continuous on the
-closed ball of radius `R / 2` about the midpoint of `y` and `x₀`. -/
+closed ball of radius `R / 2` about the midpoint of `y` and `x₀`, which lies in `ball y R` except
+for the point `x₀`. -/
 private theorem continuousOn_closedBall_midpoint (hx₀ : dist x₀ y = R)
     (hcd : ∀ x ∈ ball y R, ContDiffAt ℝ 2 u x) (hcont : ContinuousWithinAt u (ball y R) x₀) :
     ContinuousOn u (closedBall (midpoint ℝ y x₀) (R / 2)) := by
-  intro x hx
-  by_cases hxx₀ : x = x₀
-  · subst hxx₀
-    refine (continuousWithinAt_insert_self.mpr hcont).mono fun z hz ↦ ?_
-    by_cases hzx : z = x
-    · exact hzx ▸ mem_insert _ _
-    · exact mem_insert_of_mem _ (mem_ball_of_dist_midpoint_le hx₀ hz hzx)
-  · exact (hcd x (mem_ball_of_dist_midpoint_le hx₀ hx hxx₀)).continuousAt.continuousWithinAt
-
-omit [DecidableEq ι] in
-/-- The interior of the annulus `R / 4 ≤ ‖x - y'‖ ≤ R / 2` about the midpoint `y'` of `y` and `x₀`
-lies in `ball y R`. -/
-private theorem mem_ball_of_mem_interior_closedBall_sdiff_ball (hR : 0 < R)
-    (hx₀ : dist x₀ y = R) {x : EuclideanSpace ℝ ι}
-    (hx : x ∈ interior (closedBall (midpoint ℝ y x₀) (R / 2) \ ball (midpoint ℝ y x₀) (R / 4))) :
-    x ∈ ball y R := by
-  have hxB : x ∈ ball (midpoint ℝ y x₀) (R / 2) := by
-    rw [← interior_closedBall _ (by positivity : R / 2 ≠ 0)]
-    exact interior_mono sdiff_subset hx
-  refine mem_ball_of_dist_midpoint_le hx₀ (interior_subset hx).1 fun h ↦ ?_
-  rw [h, mem_ball, dist_comm, dist_midpoint_right, Real.norm_two, dist_comm, hx₀] at hxB
-  linarith
+  have h := closedBall_midpoint_subset_insert_ball y x₀
+  rw [dist_comm y x₀, hx₀] at h
+  refine fun x hx ↦ (continuousWithinAt_insert.mpr ?_).mono h
+  rcases h hx with rfl | hxB
+  exacts [hcont, (hcd x hxB).continuousAt.continuousWithinAt]
 
 /-- **The maximum principle step of Hopf's lemma**, under the sign conditions `c ≥ 0` and
 `u x₀ ≥ 0`. Let `y'` be the midpoint of `y` and `x₀`, and let `α ≥ 1` be large compared with
@@ -244,7 +215,7 @@ private theorem add_mul_le_of_mem_closedBall_sdiff_ball (hR : 0 < R) (hx₀ : x�
     (hsub : ∀ x ∈ ball y R, c x * u x ≤
       ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1)
         (EuclideanSpace.single j 1) + fderiv ℝ u x (b x))
-    (hlt : ∀ x ∈ ball y R, u x < u x₀) (hnonneg : 0 ≤ u x₀) {m α : ℝ} (hm : 0 ≤ m)
+    (hle : ∀ x ∈ ball y R, u x ≤ u x₀) (hnonneg : 0 ≤ u x₀) {m α : ℝ} (hm : 0 ≤ m)
     (hSm : ∀ x ∈ sphere (midpoint ℝ y x₀) (R / 4), u x ≤ u x₀ - m) (hα1 : 1 ≤ α)
     (hαbig : 2 * |Λ| + 2 * (R / 2) * |β| + |γ| ≤ 4 * lam * (R / 4) ^ 2 * α)
     {x : EuclideanSpace ℝ ι}
@@ -254,16 +225,18 @@ private theorem add_mul_le_of_mem_closedBall_sdiff_ball (hR : 0 < R) (hx₀ : x�
   rw [mem_sphere] at hx₀
   have hne : x₀ ≠ y := fun h ↦ by rw [h, dist_self] at hx₀; exact hR.ne hx₀
   have : Nonempty ι := not_isEmpty_iff.mp fun h ↦ hne (PiLp.ext fun i ↦ isEmptyElim i)
-  -- The interior of the annulus lies in `B`.
+  -- The ball about the midpoint lies in `B`, and so does its closure except for `x₀`.
+  have hBB := ball_midpoint_subset_ball y x₀
+  have hCB := closedBall_midpoint_subset_insert_ball y x₀
+  rw [dist_comm y x₀, hx₀] at hBB hCB
   have hint : ∀ ⦃x⦄, x ∈ interior (closedBall (midpoint ℝ y x₀) (R / 2) \
       ball (midpoint ℝ y x₀) (R / 4)) → x ∈ ball y R ∧ R / 4 ≤ dist x (midpoint ℝ y x₀) ∧
       dist x (midpoint ℝ y x₀) ≤ R / 2 := fun x hx ↦
-    ⟨mem_ball_of_mem_interior_closedBall_sdiff_ball hR hx₀ hx, not_lt.mp (interior_subset hx).2,
-      (interior_subset hx).1⟩
+    ⟨hBB (interior_closedBall (midpoint ℝ y x₀) (by positivity : R / 2 ≠ 0) ▸
+      interior_mono sdiff_subset hx), not_lt.mp (interior_subset hx).2, (interior_subset hx).1⟩
   set y' := midpoint ℝ y x₀
   set r := R / 2
   set ρ := R / 4
-  have hρ0 : 0 < ρ := by positivity
   set v : EuclideanSpace ℝ ι → ℝ := fun x ↦
     Real.exp (-α * ‖x - y'‖ ^ 2) - Real.exp (-α * r ^ 2) with hv
   have hvcd : ContDiff ℝ 2 v :=
@@ -285,7 +258,7 @@ private theorem add_mul_le_of_mem_closedBall_sdiff_ball (hR : 0 < R) (hx₀ : x�
     rw [sum_mul_fderiv_fderiv_add_fderiv_add_smul (hcd x hxB) hvcd.contDiffAt]
     have hbar := mul_le_sum_mul_fderiv_fderiv_add_fderiv_exp_neg_mul_norm_sub_sq_sub
       (A := a x) (v := b x) (y := y') hlam.le (ha x hxB) (htr x hxB) (hb x hxB) (hc x hxB)
-      (hcγ x hxB) hρ0.le (by rwa [← dist_eq_norm]) (by rwa [← dist_eq_norm]) hα1 hαbig
+      (hcγ x hxB) (by positivity) (by rwa [← dist_eq_norm]) (by rwa [← dist_eq_norm]) hα1 hαbig
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     nlinarith [hsub x hxB, mul_le_mul_of_nonneg_left hbar hm]
   · intro x hx
@@ -295,9 +268,8 @@ private theorem add_mul_le_of_mem_closedBall_sdiff_ball (hR : 0 < R) (hx₀ : x�
       rw [mem_sphere] at hxr
       have hv0 : v x = 0 := by simp only [hv, ← dist_eq_norm, hxr, sub_self]
       rw [hv0, mul_zero, add_zero]
-      by_cases hxx₀ : x = x₀
-      · rw [hxx₀]
-      · exact (hlt x (mem_ball_of_dist_midpoint_le hx₀ hxr.le hxx₀)).le
+      rcases hCB (mem_closedBall.mpr hxr.le) with rfl | hxB
+      exacts [le_rfl, hle x hxB]
     · -- Otherwise `x` lies on the inner sphere, where the margin absorbs the barrier.
       nlinarith [hSm x hxρ, mul_le_mul_of_nonneg_left (hvle x) hm]
 
@@ -315,7 +287,7 @@ private theorem mul_sub_mul_le_sub_of_mul_le_of_nonneg (hR : 0 < R) (hx₀ : x�
     (hsub : ∀ x ∈ ball y R, c x * u x ≤
       ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1)
         (EuclideanSpace.single j 1) + fderiv ℝ u x (b x))
-    (hlt : ∀ x ∈ ball y R, u x < u x₀) (hnonneg : 0 ≤ u x₀) {M α : ℝ}
+    (hle : ∀ x ∈ ball y R, u x ≤ u x₀) (hnonneg : 0 ≤ u x₀) {M α : ℝ}
     (hM : ∀ x ∈ sphere (midpoint ℝ y x₀) (R / 4), u x ≤ M) (hα1 : 1 ≤ α)
     (hαbig : 2 * |Λ| + 2 * (R / 2) * |β| + |γ| ≤ 4 * lam * (R / 4) ^ 2 * α) {t : ℝ}
     (ht : t ∈ Ioo 0 (R / 4)) :
@@ -326,15 +298,15 @@ private theorem mul_sub_mul_le_sub_of_mul_le_of_nonneg (hR : 0 < R) (hx₀ : x�
   -- which lies in `B`.
   have hSm₀ : ∀ x ∈ sphere (midpoint ℝ y x₀) (R / 4), u x ≤ u x₀ - max (u x₀ - M) 0 := by
     intro x hx
-    have hxB : x ∈ ball y R := mem_ball_of_dist_midpoint_le hdist
-      (by rw [mem_sphere.mp hx]; linarith) fun h ↦ by
-        rw [h, mem_sphere, dist_comm, dist_midpoint_right, Real.norm_two, dist_comm, hdist] at hx
-        linarith
+    have hxB : x ∈ ball y R := by
+      have h := ball_midpoint_subset_ball y x₀
+      rw [dist_comm y x₀, hdist] at h
+      exact h (by rw [mem_ball, mem_sphere.mp hx]; linarith)
     rcases max_cases (u x₀ - M) 0 with ⟨h, -⟩ | ⟨h, -⟩
     · rw [h]
       linarith [hM x hx]
     · rw [h, sub_zero]
-      exact (hlt x hxB).le
+      exact hle x hxB
   -- The point `x = x₀ - t ν` lies on the annulus, at distance `R / 2 - t` from the midpoint.
   set x := x₀ - t • (R⁻¹ • (x₀ - y)) with hxdef
   have hxy' : dist x (midpoint ℝ y x₀) = R / 2 - t := by
@@ -345,7 +317,7 @@ private theorem mul_sub_mul_le_sub_of_mul_le_of_nonneg (hR : 0 < R) (hx₀ : x�
       abs_of_nonneg (by rw [sub_nonneg, ← div_eq_mul_inv, div_le_iff₀ hR]; linarith [ht.2])]
     field_simp
   have hw := add_mul_le_of_mem_closedBall_sdiff_ball hR hx₀ hlam ha htr hb hc hcγ hcd hcont hsub
-    hlt hnonneg (le_max_right _ 0) hSm₀ hα1 hαbig (x := x)
+    hle hnonneg (le_max_right _ 0) hSm₀ hα1 hαbig (x := x)
     ⟨mem_closedBall.mpr (by linarith [ht.1]), fun h ↦ by rw [mem_ball] at h; linarith [ht.2]⟩
   -- Along the inward normal, the barrier grows at least linearly.
   have hvx : α * (R / 2) * Real.exp (-α * (R / 2) ^ 2) * t ≤
@@ -366,8 +338,8 @@ constant `κ > 0` depending only on the ellipticity constant `λ`, the bound `Λ
 the bound `β` on `b`, the upper bound `γ` on `c` and the radius `R`, such that the following holds.
 Let `B = ball y R`, let `x₀` lie on its bounding sphere, and on `B` let `a` be elliptic,
 `λ ‖ξ‖² ≤ ξᵀ a ξ`, with trace at most `Λ`, let `‖b‖ ≤ β` and `c ≤ γ`. Let `u` be `C²` in `B`,
-continuous at `x₀` relative to `B`, a subsolution `c u ≤ L u` there, and strictly below `u x₀` in
-`B`, and suppose `c = 0`, or `c ≥ 0` and `u x₀ ≥ 0`, or `u x₀ = 0`. If `u ≤ M` on the concentric
+continuous at `x₀` relative to `B`, a subsolution `c u ≤ L u` there, and at most `u x₀` in `B`,
+and suppose `c = 0`, or `c ≥ 0` and `u x₀ ≥ 0`, or `u x₀ = 0`. If `u ≤ M` on the concentric
 ball of radius `3 R / 4`, then with `ν = (x₀ - y) / R` the outer unit normal at `x₀`,
 
 `κ (u x₀ - M) t ≤ u x₀ - u (x₀ - t ν)` for `0 < t < R / 4`.
@@ -387,7 +359,7 @@ theorem exists_pos_forall_mul_sub_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add
       (∀ x ∈ ball y R, c x * u x ≤
         ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1)
           (EuclideanSpace.single j 1) + fderiv ℝ u x (b x)) →
-      (∀ x ∈ ball y R, u x < u x₀) →
+      (∀ x ∈ ball y R, u x ≤ u x₀) →
       ((∀ x ∈ ball y R, c x = 0) ∨ ((∀ x ∈ ball y R, 0 ≤ c x) ∧ 0 ≤ u x₀) ∨ u x₀ = 0) →
       (∀ x ∈ closedBall y (3 * R / 4), u x ≤ M) →
       ∀ t ∈ Ioo 0 (R / 4), κ * (u x₀ - M) * t ≤ u x₀ - u (x₀ - t • (R⁻¹ • (x₀ - y))) := by
@@ -405,7 +377,7 @@ theorem exists_pos_forall_mul_sub_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add
     rw [hα, mul_add, mul_one, mul_div_cancel₀ _ hpos.ne']
     linarith
   refine ⟨α * (R / 2) * Real.exp (-α * (R / 2) ^ 2), by positivity,
-    fun a b c u y x₀ M hx₀ ha htr hb hcγ hcd hcont hsub hlt hsign hM t ht ↦ ?_⟩
+    fun a b c u y x₀ M hx₀ ha htr hb hcγ hcd hcont hsub hle hsign hM t ht ↦ ?_⟩
   -- The sphere of radius `R / 4` about the midpoint of `y` and `x₀` lies in the ball of radius
   -- `3 R / 4` about `y`.
   have hM' : ∀ x ∈ sphere (midpoint ℝ y x₀) (R / 4), u x ≤ M := fun x hx ↦ by
@@ -424,16 +396,16 @@ theorem exists_pos_forall_mul_sub_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add
       (fun x hx ↦ by
         rw [hD, hc0 x hx, zero_mul]
         simpa only [hc0 x hx, zero_mul] using hsub x hx)
-      (fun x hx ↦ sub_lt_sub_right (hlt x hx) _) (sub_self _).ge
+      (fun x hx ↦ sub_le_sub_right (hle x hx) _) (sub_self _).ge
       (fun x hx ↦ sub_le_sub_right (hM' x hx) _) hα1 hαbig ht
     simpa only [sub_sub_sub_cancel_right] using h
   · exact mul_sub_mul_le_sub_of_mul_le_of_nonneg hR hx₀ hlam ha htr hb hc hcγ' hcd hcont hsub
-      hlt hnonneg hM' hα1 hαbig ht
+      hle hnonneg hM' hα1 hαbig ht
   · -- For `u x₀ = 0`, `u ≤ 0` on `B`, so replacing `c` by `max c 0` keeps `u` a subsolution.
     refine mul_sub_mul_le_sub_of_mul_le_of_nonneg (c := fun x ↦ max (c x) 0) hR hx₀ hlam ha htr
       hb (fun _ _ ↦ le_max_right _ _) (fun x hx ↦ max_le_max_right 0 (hcγ x hx)) hcd hcont
-      (fun x hx ↦ ?_) hlt hzero.ge hM' hα1 hαbig ht
-    have hu : u x ≤ 0 := hzero ▸ (hlt x hx).le
+      (fun x hx ↦ ?_) hle hzero.ge hM' hα1 hαbig ht
+    have hu : u x ≤ 0 := hzero ▸ hle x hx
     exact (mul_le_mul_of_nonpos_right (le_max_left _ _) hu).trans (hsub x hx)
 
 omit [DecidableEq ι] in
@@ -479,7 +451,7 @@ theorem exists_pos_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv (hR : 0
       hlam Λ β γ
   obtain ⟨M, hMu, hM⟩ := exists_lt_forall_le_closedBall hR hcd hlt
   exact ⟨κ * (u x₀ - M), mul_pos hκ (sub_pos.mpr hMu), R / 4, by positivity,
-    h a b c u y x₀ M hx₀ ha htr hb hcγ hcd hcont hsub hlt hsign hM⟩
+    h a b c u y x₀ M hx₀ ha htr hb hcγ hcd hcont hsub (fun x hx ↦ (hlt x hx).le) hsign hM⟩
 
 /-- **Hopf's boundary-point lemma with explicit constants, derivative form.** With the constant
 `κ > 0` of `exists_pos_forall_mul_sub_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv`,
@@ -498,7 +470,7 @@ theorem exists_pos_forall_mul_sub_le_of_hasDerivWithinAt_of_mul_le_sum_mul_fderi
       (∀ x ∈ ball y R, c x * u x ≤
         ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1)
           (EuclideanSpace.single j 1) + fderiv ℝ u x (b x)) →
-      (∀ x ∈ ball y R, u x < u x₀) →
+      (∀ x ∈ ball y R, u x ≤ u x₀) →
       ((∀ x ∈ ball y R, c x = 0) ∨ ((∀ x ∈ ball y R, 0 ≤ c x) ∧ 0 ≤ u x₀) ∨ u x₀ = 0) →
       (∀ x ∈ closedBall y (3 * R / 4), u x ≤ M) →
       HasDerivWithinAt (fun t : ℝ ↦ u (x₀ + t • (R⁻¹ • (x₀ - y)))) d (Iic 0) 0 →
@@ -506,13 +478,13 @@ theorem exists_pos_forall_mul_sub_le_of_hasDerivWithinAt_of_mul_le_sum_mul_fderi
   obtain ⟨κ, hκ, h⟩ :=
     exists_pos_forall_mul_sub_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv (ι := ι) hR
       hlam Λ β γ
-  refine ⟨κ, hκ, fun a b c u y x₀ M d hx₀ ha htr hb hcγ hcd hcont hsub hlt hsign hM hd ↦ ?_⟩
+  refine ⟨κ, hκ, fun a b c u y x₀ M d hx₀ ha htr hb hcγ hcd hcont hsub hle hsign hM hd ↦ ?_⟩
   have hslope := hasDerivWithinAt_iff_tendsto_slope.mp hd
   rw [Iic_sdiff_right] at hslope
   refine ge_of_tendsto hslope ?_
   -- For `-R / 4 < t < 0` the slope at `0` is the inward difference quotient at `-t`.
   filter_upwards [Ioo_mem_nhdsLT (neg_lt_zero.mpr (by positivity : 0 < R / 4))] with t ht
-  have h' := h a b c u y x₀ M hx₀ ha htr hb hcγ hcd hcont hsub hlt hsign hM (-t)
+  have h' := h a b c u y x₀ M hx₀ ha htr hb hcγ hcd hcont hsub hle hsign hM (-t)
     ⟨neg_pos.mpr ht.2, by linarith [ht.1]⟩
   rw [neg_smul, sub_neg_eq_add] at h'
   rw [slope_def_field, zero_smul, add_zero, sub_zero, le_div_iff_of_neg ht.2]
@@ -540,7 +512,7 @@ theorem pos_of_hasDerivWithinAt_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv (hR :
       (ι := ι) hR hlam Λ β γ
   obtain ⟨M, hMu, hM⟩ := exists_lt_forall_le_closedBall hR hcd hlt
   exact (mul_pos hκ (sub_pos.mpr hMu)).trans_le
-    (h a b c u y x₀ M d hx₀ ha htr hb hcγ hcd hcont hsub hlt hsign hM hd)
+    (h a b c u y x₀ M d hx₀ ha htr hb hcγ hcd hcont hsub (fun x hx ↦ (hlt x hx).le) hsign hM hd)
 
 /-- **Hopf's boundary-point lemma, full derivative form.** For a subsolution satisfying
 `pos_of_hasDerivWithinAt_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv` and differentiable at the
