@@ -112,6 +112,21 @@ theorem apply_mem_carrier_iff (hf : IsPrimitiveEmbedding L M f) (x : V) :
 
 end IsPrimitiveEmbedding
 
+/-- An injective form-preserving rational linear map is a primitive embedding exactly when the
+source carrier is the preimage of the target carrier. -/
+theorem isPrimitiveEmbedding_iff_forall_apply_mem_carrier_iff (f : V →ₗ[ℚ] W)
+    (hi : Function.Injective f) (hB : ∀ x y, M.form (f x) (f y) = L.form x y) :
+    IsPrimitiveEmbedding L M f ↔ ∀ x, f x ∈ M.carrier ↔ x ∈ L.carrier := by
+  refine ⟨fun hf ↦ hf.apply_mem_carrier_iff, fun h ↦ ⟨hi, hB, ?_, ?_⟩⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    exact (h x).2 hx
+  · rintro y hy k hk ⟨x, -, hxy⟩
+    -- Over `ℚ`, `y` is the image of `k⁻¹ • x`, which is integral because `y` is.
+    have hk' : (k : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hk
+    have hfy : f ((k : ℚ)⁻¹ • x) = y := by
+      rw [map_smul, show f x = k • y from hxy, ← Int.cast_smul_eq_zsmul ℚ, inv_smul_smul₀ hk']
+    exact ⟨(k : ℚ)⁻¹ • x, (h _).1 (hfy ▸ hy), hfy⟩
+
 /-- Postcomposition with a lattice isometry preserves and reflects primitivity. -/
 @[simp]
 theorem Isometry.isPrimitiveEmbedding_comp_iff (e : Isometry M N) (f : V →ₗ[ℚ] W) :
