@@ -34,9 +34,10 @@ is the Gauss valuation at radius `q ^ (-r)`, and at `r = 0` the coefficient infi
 different from the `π`-adic valuation.
 
 Multiplying series adds their Gauss valuations, and the transform turns the infimal convolution
-`TauCeti.infConv` into addition. So when the coefficient formulas of `c` are the sums of those of
-`a` and `b`, the real Newton polygon of `c` is the closure of the infimal convolution of the
-polygons of `a` and `b`: the source slopes of the two polygons are put together.
+`TauCeti.infConv` into addition. So when some line of nonpositive slope lies below the points of
+`c`, neither `a` nor `b` has all heights infinite, and the coefficient formulas of `c` are the sums
+of those of `a` and `b`, the real Newton polygon of `c` is the closure of the infimal convolution
+of the polygons of `a` and `b`: the source slopes of the two polygons are put together.
 
 ## Main definitions
 
@@ -53,10 +54,12 @@ polygons of `a` and `b`: the source slopes of the two polygons are put together.
   the same hypothesis it is `⊤` at `x` exactly when all heights at `n ≤ x` are infinite, and it
   passes through every point `(k, a k)` whose heights at `n < k` are all infinite.
 * `TauCeti.infLegendre_infConv_realNewtonPolygon`: the transform of the infimal convolution of
-  two real Newton polygons is the sum of the coefficient formulas at every `r ≥ 0`.
-* `TauCeti.isGreatest_realNewtonPolygon_of_intSupportingValue_eq_add`: if the coefficient formulas
-  of `c` are the sums of those of `a` and `b`, the real Newton polygon of `c` is the closure of
-  the infimal convolution of the polygons of `a` and `b`.
+  two real Newton polygons, neither with all heights infinite, is the sum of the coefficient
+  formulas at every `r ≥ 0`.
+* `TauCeti.isGreatest_realNewtonPolygon_of_intSupportingValue_eq_add`: if some line of
+  nonpositive slope lies below the points of `c`, neither `a` nor `b` has all heights infinite,
+  and the coefficient formulas of `c` are the sums of those of `a` and `b`, the real Newton
+  polygon of `c` is the closure of the infimal convolution of the polygons of `a` and `b`.
 * `TauCeti.realNewtonPolygon_update_top`: a single point `(n, v)` has polygon `⊤` on `x < n`
   and `v` on `x ≥ n`.
 * `TauCeti.realNewtonPolygon_linear`, `TauCeti.infLegendre_realNewtonPolygon_linear`: the two
@@ -255,18 +258,17 @@ theorem infLegendre_realNewtonPolygon {r : ℝ} (hr : 0 ≤ r) :
   · rw [← sub_coe_le_iff]
     exact intSupportingValue_sub_le_realNewtonPolygon hr y
 
-/-- At negative source slopes the Legendre transform of the real Newton polygon is `⊥`, unless
-all heights are infinite. -/
-theorem infLegendre_realNewtonPolygon_of_neg (ha : a ≠ ⊤) {r : ℝ} (hr : r < 0) :
-    infLegendre (realNewtonPolygon a) r = ⊥ := by
-  obtain ⟨n, hn⟩ := Function.ne_iff.1 ha
-  exact infLegendre_eq_bot_of_neg (antitone_realNewtonPolygon a)
-    (ne_top_of_le_ne_top (by simpa using hn) (realNewtonPolygon_le a n)) hr
-
 /-- The real Newton polygon of data that are not all infinite is finite somewhere. -/
 theorem exists_realNewtonPolygon_ne_top (ha : a ≠ ⊤) : ∃ x, realNewtonPolygon a x ≠ ⊤ := by
   obtain ⟨n, hn⟩ := Function.ne_iff.1 ha
   exact ⟨n, ne_top_of_le_ne_top (by simpa using hn) (realNewtonPolygon_le a n)⟩
+
+/-- At negative source slopes the Legendre transform of the real Newton polygon is `⊥`, unless
+all heights are infinite. -/
+theorem infLegendre_realNewtonPolygon_of_neg (ha : a ≠ ⊤) {r : ℝ} (hr : r < 0) :
+    infLegendre (realNewtonPolygon a) r = ⊥ :=
+  let ⟨_, hn⟩ := exists_realNewtonPolygon_ne_top ha
+  infLegendre_eq_bot_of_neg (antitone_realNewtonPolygon a) hn hr
 
 /-! ### Products as infimal convolutions -/
 

@@ -16,7 +16,8 @@ import TauCeti.Data.EReal.Quantale
 
 The *infimal convolution* of `f g : E → EReal` is `infConv f g x = ⨅ y, f y + g (x - y)`. Its
 real epigraph is, up to boundary points, the Minkowski sum of the epigraphs of `f` and `g`, and
-conjugation turns it into addition: `(f □ g)⋆ = f⋆ + g⋆` for every pairing. This is the operation
+conjugation turns it into addition: `(f □ g)⋆ = f⋆ + g⋆` for every pairing, when `f` and `g`
+never take the value `⊥`. This is the operation
 that the Legendre transform of Newton polygons turns into addition, so that the slopes of a
 product of power series are those of its factors put together.
 
@@ -112,7 +113,7 @@ theorem fenchelConjugate_infConv [Module ℝ E] [AddCommMonoid F] [Module ℝ F]
     (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (hfb : ∀ x, f x ≠ ⊥) (hgb : ∀ x, g x ≠ ⊥) :
     fenchelConjugate B (infConv f g) = fenchelConjugate B f + fenchelConjugate B g := by
   funext u
-  simp only [Pi.add_apply, fenchelConjugate_apply, infConv_def, EReal.coe_sub_iInf,
+  simp only [Pi.add_apply, fenchelConjugate_apply, infConv_def, EReal.sub_iInf,
     AddQuantale.iSup_add_distrib, AddQuantale.add_iSup_distrib]
   -- Substitute `x = y + z` and split each term.
   conv_lhs => rw [iSup_comm]
