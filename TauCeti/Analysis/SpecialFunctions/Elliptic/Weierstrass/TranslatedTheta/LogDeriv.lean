@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedC
 public import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
 import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.Analysis.Calculus.LogDeriv
 
 /-!
 # Logarithmic derivatives of translated theta
@@ -105,8 +106,7 @@ theorem derivative_taylorSeries_logDeriv_translatedTheta {t : ℂ} (ht : t ∉ L
   have hθ_an : AnalyticAt ℂ (L.translatedTheta t) 0 :=
     (L.differentiable_translatedTheta t).analyticAt 0
   have hθ0 : L.translatedTheta t 0 ≠ 0 := by rw [L.translatedTheta_zero ht]; exact one_ne_zero
-  have hld_an : AnalyticAt ℂ (logDeriv (L.translatedTheta t)) 0 := by
-    simpa only [logDeriv] using hθ_an.deriv.div hθ_an hθ0
+  have hld_an : AnalyticAt ℂ (logDeriv (L.translatedTheta t)) 0 := hθ_an.logDeriv hθ0
   have hx_an : AnalyticAt ℂ (L.translatedX t) 0 := L.analyticAt_translatedX (by simpa using ht)
   have hev : deriv (logDeriv (L.translatedTheta t)) =ᶠ[𝓝 0]
       (fun _ ↦ -℘[L] t - L.sigmaCorrection) - L.translatedX t := by
