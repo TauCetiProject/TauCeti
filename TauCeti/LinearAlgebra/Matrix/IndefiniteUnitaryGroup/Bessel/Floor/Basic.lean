@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import TauCeti.Data.Matrix.Basic
 import TauCeti.Data.Matrix.Commute
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
@@ -687,7 +688,7 @@ exchanged hyperbolic pair belong to it. -/
 theorem splitWeylMatrix_mem_matrix {𝒪 : Subring R}
     (hp : ∀ a : Fin ϱ, (a : ℕ) < l → (p a : R) ∈ 𝒪 ∧ (((star (p a))⁻¹ : Rˣ) : R) ∈ 𝒪) :
     splitWeylMatrix (μ := μ) ϱ l p ∈ 𝒪.matrix := by
-  intro i j
+  refine Subring.mem_matrix.2 fun i j ↦ ?_
   rcases i with a | i | a <;> rcases j with b | j | b <;>
     simp [diagonal_apply, Matrix.one_apply] <;> split_ifs <;> simp_all
 
