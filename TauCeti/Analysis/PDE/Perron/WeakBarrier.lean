@@ -137,9 +137,7 @@ private lemma le_two_pow_mul_toSphere_of_le_indicator [Nontrivial E] {c : E} {r 
     by_cases hθ : φ θ ∈ O
     · simpa [indicator_of_mem hθ, indicator_of_mem (show θ ∈ φ ⁻¹' O from hθ)] using this
     · simpa [indicator_of_notMem hθ, indicator_of_notMem (show θ ∉ φ ⁻¹' O from hθ)] using this
-  have hN : 0 < μS.real univ := by
-    have : NeZero μS := ⟨(volume : Measure E).toSphere_ne_zero⟩
-    exact measureReal_univ_pos
+  have hN : 0 < μS.real univ := (volume : Measure E).toSphere_real_univ_pos
   have hc : u c ≤ μS.real (φ ⁻¹' O) / μS.real univ := by
     rw [le_div_iff₀ hN]
     linarith
@@ -269,7 +267,7 @@ private lemma le_add_mul_of_mem_perronFamily [Nontrivial E] (hΩ : IsOpen Ω)
   intro x hx
   have h := SubharmonicOn.le_of_forall_frontier_eventually_le hD (hb.subset inter_subset_left)
     hV hW (fun z hz δ hδ ↦ eventually_le_of_mem_frontier hΩ hb hv hrR ht
-      (by simpa using hsub.continuousOn.neg) hpos hM0 hM hcM hfr huc hu0 hu1 hz hδ) x hx
+      hsub.continuousOn_of_neg hpos hM0 hM hcM hfr huc hu0 hu1 hz hδ) x hx
   linear_combination h
 
 /-- Where `s` is positive and continuous on an open set `V`, the part of the sphere `sphere c r`
@@ -314,10 +312,8 @@ private lemma le_add_mul_of_mem_perronFamily_of_toSphere_real_lt [Nontrivial E] 
     ∀ x ∈ Ω ∩ ball ξ (r / 4), v x ≤ c + 2 * M * (ε' + min 1 (s x / t)) := by
   intro x hx
   have hv' := mem_perronFamily.1 hv
-  have hsc : ContinuousOn s (Ω ∩ ball ξ R) := by simpa using hsub.continuousOn.neg
-  have hN : 0 < (volume : Measure E).toSphere.real univ := by
-    have : NeZero (volume : Measure E).toSphere := ⟨(volume : Measure E).toSphere_ne_zero⟩
-    exact measureReal_univ_pos
+  have hsc := hsub.continuousOn_of_neg
+  have hN := (volume : Measure E).toSphere_real_univ_pos
   have hO : IsOpen ((Ω ∩ ball ξ R) ∩ s ⁻¹' Iio (2 * t)) :=
     hsc.isOpen_inter_preimage (hΩ.inter isOpen_ball) isOpen_Iio
   -- The compact set `C₂` of points of the sphere where `c ≤ v` and `s ≤ t`; it lies in `Ω`.
@@ -380,11 +376,9 @@ theorem IsWeakBarrier.eventually_perronSolution_le (hΩ : IsOpen Ω) (hb : Borno
     linarith [(abs_lt.1 this).2]
   -- Choose `t` so that the cutoffs contribute at most `ε / (8 (M + 1))` on `ball ξ (r / 4)`.
   set ε' := ε / (8 * (M + 1)) with hε'_def
-  have hN : 0 < (volume : Measure E).toSphere.real univ := by
-    have : NeZero (volume : Measure E).toSphere := ⟨(volume : Measure E).toSphere_ne_zero⟩
-    exact measureReal_univ_pos
+  have hN := (volume : Measure E).toSphere_real_univ_pos
   obtain ⟨t₂, ht₂, hmeas⟩ := exists_toSphere_real_lt (hΩ.inter isOpen_ball)
-    (by simpa using hsub.continuousOn.neg) hpos ξ r
+    hsub.continuousOn_of_neg hpos ξ r
     (η := ε' * (volume : Measure E).toSphere.real univ / 2 ^ Module.finrank ℝ E) (by positivity)
   set t := t₂ / 2
   have ht : 0 < t := half_pos ht₂

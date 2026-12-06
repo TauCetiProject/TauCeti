@@ -94,6 +94,10 @@ structure SubharmonicOn (u : E → ℝ) (U : Set E) : Prop where
 theorem SubharmonicOn.mono (hu : SubharmonicOn u U) (hVU : V ⊆ U) : SubharmonicOn u V :=
   ⟨hu.continuousOn.mono hVU, fun x hx ↦ hu.frequently_le_setAverage x (hVU hx)⟩
 
+/-- A superharmonic function, one whose negation is subharmonic, is continuous. -/
+theorem SubharmonicOn.continuousOn_of_neg (hw : SubharmonicOn (-w) U) : ContinuousOn w U := by
+  simpa using hw.continuousOn.neg
+
 /-- A harmonic function is subharmonic. -/
 theorem _root_.InnerProductSpace.HarmonicOnNhd.subharmonicOn (hu : HarmonicOnNhd u U) :
     SubharmonicOn u U := by
@@ -393,7 +397,7 @@ theorem SubharmonicOn.le_of_forall_frontier_eventually_le (hU : IsOpen U)
   by_contra! hlt
   set δ := (u x₀ - w x₀) / 2 with hδ
   have hδpos : 0 < δ := by rw [hδ]; linarith
-  have hwc : ContinuousOn w U := by simpa using hw.continuousOn.neg
+  have hwc := hw.continuousOn_of_neg
   -- The superlevel set `V = {u - w > δ}` contains `x₀`, and its closure stays inside `U`.
   set V := U ∩ (fun x ↦ u x - w x) ⁻¹' Ioi δ
   have hVo : IsOpen V := (hu.continuousOn.sub hwc).isOpen_inter_preimage hU isOpen_Ioi

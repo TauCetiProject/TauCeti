@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Perron.WeakBarrier
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Reciprocal
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Complex.ContinuousLog.Complement
 import TauCeti.Analysis.Convex.Topology
@@ -23,15 +23,17 @@ In the plane a single boundary point is too small to be seen by harmonic functio
 boundary point is irregular (`TauCeti.not_isBarrier_of_mem_nhdsNE`). This file proves that any
 nondegenerate connected set is large enough. In a two-dimensional real inner product space `E`,
 let `K` be a bounded preconnected set missing the open set `Ω`, and let `ξ ∈ K` with some other
-point `η ∈ K`. Then `ξ` is a regular boundary point of `Ω`
+point `η ∈ K`. Then `ξ` admits a barrier relative to `Ω`
 (`TauCeti.exists_isBarrier_of_isPreconnected`): every boundary point that is the end of a
-nondegenerate continuum outside `Ω` is regular. A segment is the case treated by an explicit
-barrier in `TauCeti.Analysis.PDE.Perron.Slit`; a general continuum need contain no arc at all.
+nondegenerate continuum outside `Ω` is regular. For a segment there is also an explicit barrier
+(`TauCeti.isBarrier_neg_inv_log_re`); a general continuum need contain no arc at all.
 
 Consequently the Dirichlet problem for harmonic functions is solvable for continuous data on
 every bounded open subset of the plane each of whose boundary points lies on a nondegenerate
 connected set outside it
-(`TauCeti.exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier_of_isPreconnected`).
+(`TauCeti.exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier_of_isPreconnected`), for
+instance on a disc with a nondegenerate segment removed, such as a slit disc
+(`TauCeti.exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier_ball_sdiff_segment`).
 
 ## The argument
 
@@ -262,20 +264,7 @@ theorem exists_isWeakBarrier_compl_closure (hE : Module.finrank ℝ E = 2) {K : 
       rw [hcl]
       exact fun h ↦ hx (L.injective.mem_set_image.1 h)
 
-open scoped Classical in
-/-- At a point outside `closure Ω`, the function equal to `0` there and to `1` elsewhere is a
-barrier relative to `Ω`. -/
-private lemma isBarrier_ite_of_notMem_closure (hΩ : IsOpen Ω)
-    (hξ : ξ ∉ closure Ω) : IsBarrier Ω ξ fun x ↦ if x = ξ then 0 else 1 := by
-  have hne : ∀ x ∈ closure Ω, x ≠ ξ := fun x hx h ↦ hξ (h ▸ hx)
-  have h1 : SubharmonicOn (fun _ : E ↦ (-1 : ℝ)) Ω := (harmonicOnNhd_const (-1 : ℝ)).subharmonicOn
-  have h2 : ContinuousOn (fun _ : E ↦ (1 : ℝ)) (closure Ω) := continuousOn_const
-  refine ⟨h1.congr hΩ fun x hx ↦ ?_, h2.congr fun x hx ↦ ?_, by simp, fun x hx _ ↦ ?_⟩
-  · simp [hne x (subset_closure hx)]
-  · simp [hne x hx]
-  · simp [hne x hx]
-
-/-- **A point of a nondegenerate continuum outside `Ω` is a regular boundary point.** In a
+/-- **A point of a nondegenerate continuum outside `Ω` admits a barrier.** In a
 two-dimensional real inner product space, let `Ω` be open, and let `K` be a bounded preconnected
 set missing `Ω` that contains `ξ` and another point `η`. Then `ξ` admits a barrier relative to
 `Ω`. -/
@@ -332,5 +321,49 @@ theorem exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier_of_isPreconnecte
   refine exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier hΩ hb (fun ξ hξ ↦ ?_) hg
   obtain ⟨K, hKc, hKb, hξK, ⟨η, hηK, hηξ⟩, hKΩ⟩ := hK ξ hξ
   exact exists_isBarrier_of_isPreconnected hE hΩ hKc hKb hξK hηK hηξ hKΩ
+
+/-- **The Dirichlet problem on a disc with a segment removed.** In a two-dimensional real inner
+product space, let `[a, b]`, `a ≠ b`, be a nondegenerate segment, for instance a radius of the
+disc, which gives the slit disc. For boundary data `g` continuous on the frontier of
+`ball c R \ [a, b]`, there is a function harmonic there, continuous on the closure and equal to
+`g` on the frontier. -/
+theorem exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier_ball_sdiff_segment
+    (hE : Module.finrank ℝ E = 2) {c a b : E} {R : ℝ} (hab : a ≠ b) {g : E → ℝ}
+    (hg : ContinuousOn g (frontier (ball c R \ segment ℝ a b))) :
+    ∃ u, HarmonicOnNhd u (ball c R \ segment ℝ a b) ∧
+      ContinuousOn u (closure (ball c R \ segment ℝ a b)) ∧
+      EqOn u g (frontier (ball c R \ segment ℝ a b)) := by
+  have hΩ : IsOpen (ball c R \ segment ℝ a b) :=
+    isOpen_ball.sdiff (isCompact_segment ℝ a b).isClosed
+  refine exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier_of_isPreconnected hE hΩ
+    (isBounded_ball.subset sdiff_subset) (fun ξ hξ ↦ ?_) hg
+  rw [hΩ.frontier_eq] at hξ
+  obtain ⟨hξcl, hξΩ⟩ := hξ
+  by_cases hξR : ξ ∈ ball c R
+  · -- On the segment: `[a, b]` itself is the continuum, with an endpoint other than `ξ`.
+    have hξab : ξ ∈ segment ℝ a b := by_contra fun h ↦ hξΩ ⟨hξR, h⟩
+    refine ⟨segment ℝ a b, (convex_segment a b).isPreconnected,
+      (isCompact_segment ℝ a b).isBounded, hξab, ?_, disjoint_sdiff_self_right⟩
+    by_cases hξa : ξ = a
+    · exact ⟨b, right_mem_segment ℝ a b, hξa ▸ hab.symm⟩
+    · exact ⟨a, left_mem_segment ℝ a b, Ne.symm hξa⟩
+  -- On the circle: continue radially outwards, away from the disc.
+  have hR : dist ξ c = R := le_antisymm
+    (mem_closedBall.1 (closure_mono sdiff_subset |>.trans closure_ball_subset_closedBall <| hξcl))
+    (not_lt.1 hξR)
+  have hξc : ξ ≠ c := by
+    rintro rfl
+    obtain ⟨x, hx⟩ := (closure_nonempty_iff.1 ⟨ξ, hξcl⟩)
+    exact (dist_nonneg.trans_lt (mem_ball.1 hx.1)).ne' (by simpa using hR.symm)
+  refine ⟨segment ℝ ξ (ξ + (ξ - c)), (convex_segment _ _).isPreconnected,
+    (isCompact_segment ℝ _ _).isBounded, left_mem_segment ℝ _ _,
+    ⟨_, right_mem_segment ℝ _ _, by simpa [sub_eq_zero] using hξc⟩,
+    disjoint_left.2 fun y hy hyΩ ↦ ?_⟩
+  rw [segment_eq_image'] at hy
+  obtain ⟨θ, ⟨hθ0, -⟩, rfl⟩ := hy
+  refine (not_lt.2 ?_) (mem_ball.1 hyΩ.1)
+  have : ξ + θ • (ξ + (ξ - c) - ξ) - c = (1 + θ) • (ξ - c) := by module
+  rw [dist_eq_norm, this, norm_smul, Real.norm_of_nonneg (by positivity), ← dist_eq_norm, hR]
+  nlinarith [dist_nonneg.trans_eq hR]
 
 end TauCeti

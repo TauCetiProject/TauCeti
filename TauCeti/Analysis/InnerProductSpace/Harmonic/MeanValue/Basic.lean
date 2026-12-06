@@ -189,6 +189,13 @@ private lemma exists_integral_smul_laplacian_eq_two_smul_integral_deriv_smul [No
     rw [MeasureTheory.integral_smul]
   · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hs (hψs (tsupport_deriv_subset h)).1]
 
+variable (μ) in
+/-- In a nontrivial space, the unit sphere has positive surface measure. -/
+theorem _root_.MeasureTheory.Measure.toSphere_real_univ_pos [Nontrivial E] :
+    0 < μ.toSphere.real univ := by
+  have : NeZero μ.toSphere := ⟨μ.toSphere_ne_zero⟩
+  exact measureReal_univ_pos
+
 /-! ### The mean-value property -/
 
 section MeanValue
@@ -238,8 +245,7 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq {x₀ : E}
 /-- **The mean-value property on the boundary sphere.** If `u` is harmonic on the open ball
 `ball x₀ R`, `0 < R`, and continuous on the closed ball, then the integral of `u` over the sphere
 of radius `R` about `x₀`, parametrized by the unit sphere with the surface measure `μ.toSphere`,
-is the total surface measure times `u x₀`. It is the limit of the mean-value property on the
-spheres of radius `ρ < R`, by dominated convergence. -/
+is the total surface measure times `u x₀`. -/
 theorem _root_.InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq_of_continuousOn {x₀ : E}
     (hu : HarmonicOnNhd u (ball x₀ R)) (huc : ContinuousOn u (closedBall x₀ R)) (hR : 0 < R) :
     ∫ θ : sphere (0 : E) 1, u (x₀ + R • (θ : E)) ∂μ.toSphere = μ.toSphere.real univ • u x₀ := by

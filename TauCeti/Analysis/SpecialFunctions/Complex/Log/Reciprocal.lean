@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -60,17 +61,6 @@ theorem inv_log_re (z : ℂ) :
     (log z)⁻¹.re = Real.log ‖z‖ / (Real.log ‖z‖ ^ 2 + arg z ^ 2) := by
   rw [inv_re, normSq_apply, log_re, log_im]
   ring
-
-/-- `|Re (1 / w)| ≤ 1 / |Re w|` for every complex number `w`: the real part of a reciprocal is
-small where the real part is large. -/
-theorem abs_inv_re_le (w : ℂ) : |(w⁻¹).re| ≤ |w.re|⁻¹ := by
-  rcases eq_or_ne w.re 0 with h | h
-  · simp [inv_re, h]
-  rw [inv_re, abs_div, abs_of_nonneg (normSq_nonneg w)]
-  have hpos : 0 < |w.re| := abs_pos.2 h
-  rw [div_le_iff₀ (normSq_pos.2 fun hw ↦ h (by simp [hw])), inv_mul_eq_div, le_div_iff₀ hpos,
-    normSq_apply]
-  nlinarith [sq_abs w.re, mul_self_nonneg w.im]
 
 /-- `|Re (1 / log z)| ≤ 1 / |log ‖z‖|`: the reciprocal of the logarithm is small near `0`. -/
 theorem abs_inv_log_re_le (z : ℂ) : |(log z)⁻¹.re| ≤ |Real.log ‖z‖|⁻¹ := by
