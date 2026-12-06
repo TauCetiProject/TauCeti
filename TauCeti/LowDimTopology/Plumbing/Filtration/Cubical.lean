@@ -151,19 +151,26 @@ theorem sublevelCubeChains_mono {n m : ℤ} (h : n ≤ m) :
 
 variable {P k} in
 /-- **Induction on the chains of `S_n`.** A property holds for every chain of `S_n` when it holds
-for zero and for the single cubes of weight at most `n`, and is preserved by sums and scalar
-multiples. -/
+for zero and for the single cubes of weight at most `n`, and is preserved by sums: over `𝔽₂` every
+chain is a sum of cubes. -/
 @[elab_as_elim]
 theorem sublevelCubeChains_induction {n : ℤ}
     {motive : (c : PlumbingCube V →₀ ZMod 2) → c ∈ P.sublevelCubeChains k n → Prop}
     (zero : motive 0 (zero_mem _))
     (add : ∀ c d hc hd, motive c hc → motive d hd → motive (c + d) (add_mem hc hd))
-    (smul : ∀ (a : ZMod 2) c hc, motive c hc → motive (a • c) (Submodule.smul_mem _ a hc))
     (single : ∀ (C : PlumbingCube V) (hC : C.characteristicWeight P k ≤ n),
       motive (Finsupp.single C 1) (single_mem_sublevelCubeChains hC 1))
-    {c : PlumbingCube V →₀ ZMod 2} (hc : c ∈ P.sublevelCubeChains k n) : motive c hc :=
-  Finsupp.supported_induction zero add smul
-    (fun C hC => single C ((P.mem_characteristicCubeWeightSublevel k n C).mp hC)) hc
+    {c : PlumbingCube V →₀ ZMod 2} (hc : c ∈ P.sublevelCubeChains k n) : motive c hc := by
+  have hzero : ∀ c hc, c = 0 → motive c hc := by
+    rintro _ _ rfl
+    exact zero
+  induction hc using Finsupp.supported_induction with
+  | zero => exact zero
+  | add c d hc hd ihc ihd => exact add c d hc hd ihc ihd
+  | single C hC a =>
+    rcases (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) a with rfl | rfl
+    · exact hzero _ _ (Finsupp.single_zero C)
+    · exact single C ((P.mem_characteristicCubeWeightSublevel k n C).mp hC)
 
 /-- The faces of a cube of `S_n` lie in `S_n`. -/
 theorem faceSum_mem_sublevelCubeChains {n : ℤ} {C : PlumbingCube V}
@@ -183,7 +190,6 @@ theorem cubicalBoundary_mem_sublevelCubeChains {n : ℤ} {c : PlumbingCube V →
   induction hc using sublevelCubeChains_induction with
   | zero => simp
   | add c d _ _ hc hd => simpa using Submodule.add_mem _ hc hd
-  | smul a c _ hc => simpa using Submodule.smul_mem _ a hc
   | single C hC => simpa using P.faceSum_mem_sublevelCubeChains k hC
 
 /-! ### The weight-`n` part of the lattice complex -/
@@ -357,7 +363,6 @@ theorem latticeDifferential_characteristicWeightEmbedding {n : ℤ} {c : Plumbin
   induction hc using sublevelCubeChains_induction with
   | zero => simp
   | add c d _ _ hc hd => simp [hc, hd]
-  | smul a c _ hc => simp [LinearMap.map_smul_of_tower, hc]
   | single C hCn =>
     simp only [characteristicWeightEmbedding_single, latticeDifferential_single,
       PlumbingCube.cubicalBoundary_single, one_smul, latticeDifferentialOnGenerator_def,
