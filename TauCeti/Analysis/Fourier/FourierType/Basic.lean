@@ -234,6 +234,19 @@ section Tensor
 variable [CompleteSpace X] {T : Lp ℂ p (volume : Measure V) →L[ℂ] Lp ℂ q (volume : Measure V)}
   {U : Lp X p (volume : Measure V) →L[ℂ] Lp X q (volume : Measure V)}
 
+/-- If `T` agrees with the scalar Fourier integral on `L¹ ∩ Lᵖ`, then for integrable `φ` the
+elementary tensor `T φ ⊗ x` is the `X`-valued Fourier integral of `φ ⊗ x` almost everywhere. -/
+theorem toSpanSingleton_compLp_ae_eq_fourier
+    (hT : ∀ φ : Lp ℂ p (volume : Measure V), Integrable (φ : V → ℂ) →
+      (T φ : V → ℂ) =ᵐ[volume] 𝓕 (φ : V → ℂ))
+    (x : X) {φ : Lp ℂ p (volume : Measure V)} (hφ : Integrable (φ : V → ℂ)) :
+    ((toSpanSingleton ℂ x).compLp (T φ) : V → X) =ᵐ[volume]
+      𝓕 ((toSpanSingleton ℂ x).compLp φ : V → X) := by
+  filter_upwards [(toSpanSingleton ℂ x).coeFn_compLp (T φ), hT φ hφ] with ξ h₁ h₂
+  rw [h₁, toSpanSingleton_apply, h₂, Real.fourier_congr_ae ((toSpanSingleton ℂ x).coeFn_compLp φ),
+    ← fourier_smul_const]
+  simp only [toSpanSingleton_apply]
+
 /-- On the simple functions of `Lᵖ(V; X)`, an operator acting on elementary tensors through an
 extension `T` of the scalar Fourier integral is the `X`-valued Fourier integral. -/
 private theorem apply_ae_eq_fourier_simpleFunc (hp : p ≠ ∞)
@@ -252,10 +265,7 @@ private theorem apply_ae_eq_fourier_simpleFunc (hp : p ≠ ∞)
     have hc : (toSpanSingleton ℂ c).compLp φ = indicatorConstLp p hs hμs.ne c := by
       rw [compLp_indicatorConstLp, toSpanSingleton_apply, one_smul]
     rw [Lp.simpleFunc.coe_indicatorConst, ← hc, hU]
-    filter_upwards [(toSpanSingleton ℂ c).coeFn_compLp (T φ), hT φ hφ] with ξ h₁ h₂
-    rw [h₁, toSpanSingleton_apply, h₂, Real.fourier_congr_ae ((toSpanSingleton ℂ c).coeFn_compLp φ),
-      ← fourier_smul_const]
-    simp only [toSpanSingleton_apply]
+    exact toSpanSingleton_compLp_ae_eq_fourier hT c hφ
   | add hf hg _ hF hG =>
     have hi₁ : Integrable (hf.toLp _ : V → X) := SimpleFunc.integrable_toLp hp0 hp hf
     have hi₂ : Integrable (hg.toLp _ : V → X) := SimpleFunc.integrable_toLp hp0 hp hg
@@ -323,11 +333,7 @@ theorem fourierBound_iff_hasTensorExtension (hp : p ≠ ∞)
       ((toSpanSingleton ℂ x).integrable_comp hφ₁).congr
         (EventuallyEq.symm ((toSpanSingleton ℂ x).coeFn_compLp φ))
     simp only [comp_apply, compLpL_apply]
-    filter_upwards [hU _ hi, (toSpanSingleton ℂ x).coeFn_compLp (T φ), hT φ hφ₁] with ξ h₁ h₂ h₃
-    rw [h₁, h₂, Real.fourier_congr_ae ((toSpanSingleton ℂ x).coeFn_compLp φ),
-      toSpanSingleton_apply, h₃]
-    simp only [toSpanSingleton_apply]
-    exact fourier_smul_const _ _ _
+    exact (hU _ hi).trans (toSpanSingleton_compLp_ae_eq_fourier hT x hφ₁).symm
   have hUT (φ : Lp ℂ p (volume : Measure V)) (x : X) :
       U ((toSpanSingleton ℂ x).compLp φ) = (toSpanSingleton ℂ x).compLp (T φ) :=
     congr($(htensor x) φ)
