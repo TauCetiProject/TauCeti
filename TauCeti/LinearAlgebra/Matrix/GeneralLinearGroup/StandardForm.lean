@@ -262,13 +262,18 @@ theorem apply_last_zero (s : I.StandardForm g) :
 /-- A matrix with a standard form at level `I` is congruent to the identity modulo `I`. -/
 theorem mem_ker (s : I.StandardForm g) :
     g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker := by
+  have ha := MonoidHom.mem_ker.1 s.a.property
+  have hb := MonoidHom.mem_ker.1 s.b.property
+  -- the congruence conditions on corner matrices are stated for `Units.map f.mapMatrix`, the
+  -- definition of `GeneralLinearGroup.map f`
+  simp only [GeneralLinearGroup.map] at ha hb ⊢
   rw [← s.mul_eq]
   refine mul_mem (MonoidHom.mem_ker.2
     ((unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff _ _ _ _ _).2
-      ⟨MonoidHom.mem_ker.1 s.a.property, fun i ↦ Ideal.Quotient.eq_zero_iff_mem.2 (s.y_mem i),
+      ⟨ha, fun i ↦ Ideal.Quotient.eq_zero_iff_mem.2 (s.y_mem i),
         Ideal.Quotient.eq_zero_iff_mem.2 s.t_mem⟩)) ?_
   exact MonoidHom.mem_ker.2 ((unitsMap_mapMatrix_rightCornerGL_eq_one_iff _ _ _).2
-    ⟨MonoidHom.mem_ker.1 s.b.property, fun j ↦ Ideal.Quotient.eq_zero_iff_mem.2 (s.p_mem j)⟩)
+    ⟨hb, fun j ↦ Ideal.Quotient.eq_zero_iff_mem.2 (s.p_mem j)⟩)
 
 variable (I) in
 /-- The standard form `1 = L(1, 0) e_{n,0}(0) R(1, 0)` of the identity matrix. -/
@@ -319,7 +324,9 @@ def leftCornerGLMul (a' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.m
   t := s.t
   b := s.b
   p := s.p
-  y_mem i := I.add_mem (I.map_pi _ s.y_mem (mulVecLin _) i) (hy' i)
+  y_mem i := by
+    rw [Pi.add_apply, ← mulVecLin_apply]
+    exact I.add_mem (I.map_pi _ s.y_mem _ i) (hy' i)
   t_mem := s.t_mem
   p_mem := s.p_mem
   mul_eq := by
@@ -339,7 +346,9 @@ def mulRightCornerGL (s : I.StandardForm g)
   p := p' + s.p ᵥ* ((b' : GL (Fin n) A) : Matrix (Fin n) (Fin n) A)
   y_mem := s.y_mem
   t_mem := s.t_mem
-  p_mem j := I.add_mem (hp' j) (I.map_pi _ s.p_mem (vecMulLinear _) j)
+  p_mem j := by
+    rw [Pi.add_apply, ← vecMulLinear_apply]
+    exact I.add_mem (hp' j) (I.map_pi _ s.p_mem _ j)
   mul_eq := by
     conv_rhs => rw [← s.mul_eq]
     simp only [mul_assoc, rightCornerGL_mul_rightCornerGL, Subgroup.coe_mul]
@@ -354,7 +363,7 @@ def ofLE {J : Ideal A} (hIJ : I ≤ J) (s : I.StandardForm g) : J.StandardForm g
   y_mem i := hIJ (s.y_mem i)
   t_mem := hIJ s.t_mem
   p_mem j := hIJ (s.p_mem j)
-  mul_eq := s.mul_eq
+  mul_eq := by simpa only [Subgroup.coe_inclusion] using s.mul_eq
 
 /-! ### Fields of the standard forms constructed above -/
 
@@ -609,14 +618,21 @@ theorem value_eq_value
       _ = _ := by rw [h₁]; group
   rw [leftCornerGL_inv, leftCornerGL_mul_leftCornerGL, rightCornerGL_inv,
     rightCornerGL_mul_rightCornerGL] at h
-  have hor := orientedRel_signedCycleGL h (I.add_mem (I.map_pi _ s.y_mem (mulVecLin _) 0)
-    (I.neg_mem (I.map_pi _ s'.y_mem (mulVecLin _) 0)))
   have hβ : (signedCycleGL m)⁻¹ * ((s'.b * s.b⁻¹ : _) : GL (Fin (m + 1)) A) * signedCycleGL m ∈
       (GeneralLinearGroup.map (n := Fin (m + 1)) (Ideal.Quotient.mk I)).ker :=
     (MonoidHom.normal_ker _).conj_mem' _ (s'.b * s.b⁻¹).property _
+  -- `a'⁻¹ a` is in oriented relation with the conjugate `⟨_, hβ⟩` of `b' b⁻¹`, in `GL_n(A, I)`
+  have hor : I.OrientedRel 0 s.t
+      (((s'.a⁻¹ * s.a : _) : GL (Fin (m + 1)) A) : Matrix (Fin (m + 1)) (Fin (m + 1)) A)
+      (((⟨_, hβ⟩ : (GeneralLinearGroup.map (n := Fin (m + 1)) (Ideal.Quotient.mk I)).ker) :
+        GL (Fin (m + 1)) A) : Matrix (Fin (m + 1)) (Fin (m + 1)) A) := by
+    simpa only [Subgroup.coe_mk, Subgroup.coe_mul, Subgroup.coe_inv] using
+      orientedRel_signedCycleGL h (by
+        rw [Pi.add_apply, Pi.neg_apply, ← mulVecLin_apply, ← mulVecLin_apply]
+        exact I.add_mem (I.map_pi _ s.y_mem _ 0) (I.neg_mem (I.map_pi _ s'.y_mem _ 0)))
   have hκ : κ (s'.a⁻¹ * s.a) = κ (s'.b * s.b⁻¹) :=
-    (hrel s.t s.t_mem _ ⟨_, hβ⟩ hor).trans
-      (hconj _ (inv_mem (signedCycleGL_mem_elementarySubgroup m)) _ _ (by rw [inv_inv]))
+    (hrel s.t s.t_mem _ _ hor).trans (hconj _ (inv_mem (signedCycleGL_mem_elementarySubgroup m)) _ _
+      (by rw [Subgroup.coe_mk, inv_inv]))
   rw [value_def, value_def]
   calc κ s.a * κ s.b = κ s'.a * (κ (s'.a⁻¹ * s.a) * κ s.b) := by
         rw [← map_mul, ← map_mul, ← map_mul, ← mul_assoc, mul_inv_cancel_left]
@@ -642,8 +658,9 @@ variable {I} {g : GL (Fin (n + 1)) A}
 /-- The value function is `1` at the matrices without a standard form. -/
 @[simp]
 theorem standardFormValue_of_isEmpty (h : IsEmpty (I.StandardForm g)) :
-    I.standardFormValue κ g = 1 :=
-  dite_eq_right (not_nonempty_iff.2 h)
+    I.standardFormValue κ g = 1 := by
+  rw [standardFormValue]
+  exact dite_eq_right (not_nonempty_iff.2 h)
 
 /-- The value function is natural under postcomposition with a monoid homomorphism. -/
 @[simp]
@@ -777,21 +794,27 @@ theorem HasStableRangeLE.nonempty_standardForm (hA : HasStableRangeLE A n)
         simpa [ht] using congrFun hac k
       rw [coe_leftCornerGL_mul_transvectionUnit_castSucc_zero, hk, Pi.neg_apply]
       ring
-  -- so `M⁻¹ g = R(b, p)`, and `R(b, p)` is congruent to the identity
+  -- so `M⁻¹ g = R(b, p)`, and `R(b, p)` is congruent to the identity; the congruence conditions
+  -- on corner matrices are stated for `Units.map f.mapMatrix`, the definition of
+  -- `GeneralLinearGroup.map f`
   obtain ⟨⟨b, p⟩, hbp⟩ := inv_mul_mem_range_uncurry_rightCornerGL_iff.2 hcol
   rw [Function.uncurry_apply_pair] at hbp
+  have ha' := MonoidHom.mem_ker.1 ha
+  rw [GeneralLinearGroup.map] at ha'
   have hR : rightCornerGL b p ∈
       (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker := by
     rw [hbp]
-    exact mul_mem (inv_mem (MonoidHom.mem_ker.2
-      ((unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff _ _ _ _ _).2
-        ⟨MonoidHom.mem_ker.1 ha, fun i ↦ Ideal.Quotient.eq_zero_iff_mem.2 (I.neg_mem (hcI i)),
-          Ideal.Quotient.eq_zero_iff_mem.2 htI⟩))) hg
-  obtain ⟨hb, hp⟩ := (unitsMap_mapMatrix_rightCornerGL_eq_one_iff (Ideal.Quotient.mk I) b p).1
-    (MonoidHom.mem_ker.1 hR)
-  refine ⟨⟨⟨a, ha⟩, -c, t, ⟨b, MonoidHom.mem_ker.2 hb⟩, p, fun i ↦ I.neg_mem (hcI i), htI,
+    refine mul_mem (inv_mem ?_) hg
+    rw [MonoidHom.mem_ker, GeneralLinearGroup.map]
+    exact (unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff _ _ _ _ _).2
+      ⟨ha', fun i ↦ Ideal.Quotient.eq_zero_iff_mem.2 (I.neg_mem (hcI i)),
+        Ideal.Quotient.eq_zero_iff_mem.2 htI⟩
+  rw [MonoidHom.mem_ker, GeneralLinearGroup.map] at hR
+  obtain ⟨hb, hp⟩ := (unitsMap_mapMatrix_rightCornerGL_eq_one_iff (Ideal.Quotient.mk I) b p).1 hR
+  refine ⟨⟨⟨a, ha⟩, -c, t, ⟨b, ?_⟩, p, fun i ↦ I.neg_mem (hcI i), htI,
     fun j ↦ Ideal.Quotient.eq_zero_iff_mem.1 (hp j), ?_⟩⟩
-  rw [Subgroup.coe_mk, Subgroup.coe_mk, hbp, mul_inv_cancel_left]
+  · rwa [MonoidHom.mem_ker, GeneralLinearGroup.map]
+  · rw [Subgroup.coe_mk, Subgroup.coe_mk, hbp, mul_inv_cancel_left]
 
 /-- **Existence of standard forms in rank three**: over a commutative ring of stable range at most
 two, every matrix of `GL_3(A, I)` has a standard form at level `I`. The transitivity hypothesis of
@@ -801,7 +824,10 @@ theorem HasStableRangeLE.nonempty_standardForm_fin_three (hA : HasStableRangeLE 
     Nonempty (I.StandardForm g) := by
   refine hA.nonempty_standardForm (fun v hv ↦ ?_) hg
   obtain ⟨γ, hγ, hγv⟩ := Ideal.exists_specialLinearGroup_mulVec_single_eq hv
-  exact ⟨γ, (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).2
-    (SpecialLinearGroup.mem_ker_map_quotientMk_iff.1 (MonoidHom.mem_ker.2 hγ)), hγv⟩
+  -- the matrix of `γ` as an element of `GL_2(A)` is its matrix as an element of `SL_2(A)`
+  refine ⟨γ, (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).2 ?_, ?_⟩ <;>
+    rw [SpecialLinearGroup.coe_GL_coe_matrix]
+  · exact SpecialLinearGroup.mem_ker_map_quotientMk_iff.1 (MonoidHom.mem_ker.2 hγ)
+  · exact hγv
 
 end TauCeti

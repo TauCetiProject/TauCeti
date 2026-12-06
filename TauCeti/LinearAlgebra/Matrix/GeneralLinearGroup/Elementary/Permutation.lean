@@ -173,11 +173,13 @@ theorem signedCycleGL_succ_mul_transvectionWeylElement (m : ℕ) :
   rw [transvectionWeylElement_eq_diagGL_mul_permutationGL, ← mul_assoc]
   have h0 : (0 : Fin (m + 2)) ∉ Set.range (Fin.succEmb (m + 1)) := by
     rintro ⟨i, hi⟩
+    rw [Fin.coe_succEmb] at hi
     exact Fin.succ_ne_zero i hi
   have hE (i j : Fin (m + 1)) : ((Fin.succEmb (m + 1)).extendGL A (signedCycleGL m) :
       Matrix (Fin (m + 2)) (Fin (m + 2)) A) i.succ j.succ =
-        (signedCycleGL (A := A) m : Matrix (Fin (m + 1)) (Fin (m + 1)) A) i j :=
-    Function.Embedding.coe_extendGL_apply_apply (e := Fin.succEmb (m + 1)) _ i j
+        (signedCycleGL (A := A) m : Matrix (Fin (m + 1)) (Fin (m + 1)) A) i j := by
+    simpa only [Fin.coe_succEmb] using
+      Function.Embedding.coe_extendGL_apply_apply (e := Fin.succEmb (m + 1)) _ i j
   have hσ1 : (Fin.last (m + 1)).cycleRange.symm 1 = 0 := Fin.cycleRange_symm_succ _ 0
   ext a b
   rw [coe_mul_permutationGL_apply, Units.val_mul, diagGL_coe, mul_diagonal, coe_signedCycleGL_apply]
