@@ -150,6 +150,32 @@ theorem exists_contMDiff_eq_inv_norm {α : Π b, E b} (hα : CMDiff ∞ (T% α))
   dsimp only
   rw [unitScale_of_le (half_pos ha) (by linarith), Real.sqrt_sq (norm_nonneg _)]
 
+/-- **The normalization of a section is smooth near a point where it does not vanish.** For a
+smooth section `σ` of a smooth Riemannian bundle with `σ x ≠ 0`, some smooth section `u` equals
+`‖σ‖⁻¹ • σ` on an open neighbourhood of `x`, on which `σ` has no zero. -/
+theorem exists_contMDiff_eqOn_inv_norm_smul {σ : Π b, E b} (hσ : CMDiff ∞ (T% σ)) {x : B}
+    (hx : σ x ≠ 0) : ∃ u : Π b, E b, CMDiff ∞ (T% u) ∧ ∃ N : Set B, IsOpen N ∧
+      x ∈ N ∧ ∀ y ∈ N, σ y ≠ 0 ∧ u y = ‖σ y‖⁻¹ • σ y := by
+  have ha : 0 < ‖σ x‖ ^ 2 / 2 := by positivity
+  obtain ⟨g, hg, hgσ⟩ := exists_contMDiff_eq_inv_norm hσ ha
+  refine ⟨g • σ, hg.smul_section hσ, {y | ‖σ x‖ ^ 2 / 2 < ‖σ y‖ ^ 2},
+    isOpen_lt continuous_const
+      ((contMDiff_norm_sq_bundle IB ∞ F E).comp hσ).continuous, ?_, fun y hy ↦ ?_⟩
+  · simp only [Set.mem_ofPred_eq]
+    have : 0 < ‖σ x‖ ^ 2 := by positivity
+    linarith
+  · refine ⟨fun h ↦ ?_, by rw [Pi.smul_apply', hgσ y (le_of_lt hy)]⟩
+    simp only [Set.mem_ofPred_eq, h, norm_zero] at hy
+    linarith
+
+/-- The normalization `‖σ‖⁻¹ • σ` of a smooth section of a smooth Riemannian bundle is smooth at
+every point where `σ` does not vanish. -/
+theorem contMDiffAt_inv_norm_smul {σ : Π b, E b} (hσ : CMDiff ∞ (T% σ)) {x : B} (hx : σ x ≠ 0) :
+    ContMDiffAt IB (IB.prod 𝓘(ℝ, F)) ∞ (T% fun y ↦ ‖σ y‖⁻¹ • σ y) x := by
+  obtain ⟨u, hu, N, hN, hxN, hNu⟩ := exists_contMDiff_eqOn_inv_norm_smul hσ hx
+  exact (hu x).congr_of_eventuallyEq
+    (Filter.eventually_of_mem (hN.mem_nhds hxN) fun y hy ↦ by simp only [(hNu y hy).2])
+
 variable [IsManifold IB ∞ B] [FiniteDimensional ℝ EB] [T2Space B] [FiniteDimensional ℝ F]
   [ContMDiffVectorBundle ∞ F E IB]
 
