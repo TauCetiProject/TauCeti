@@ -13,18 +13,19 @@ import TauCeti.Algebra.BrauerGroup.Splitting
 # Index of a Brauer class
 
 Matrix invariance of `TauCeti.Algebra.index` lets it descend to Mathlib’s `BrauerGroup` as
-`TauCeti.BrauerGroup.index`. The rule `TauCeti.BrauerGroup.index_mk` computes the index from any
-representative, in particular the central division representative.
-`TauCeti.BrauerGroup.index_eq_one_iff` uses splitting over the base field to characterize the
-identity class, and `TauCeti.BrauerGroup.index_pos` and `TauCeti.BrauerGroup.index_ne_zero` record
-positivity and nonvanishing.
+`BrauerGroup.index`. The rule `BrauerGroup.index_mk` computes the index from any representative,
+in particular the central division representative. The lemmas `BrauerGroup.index_one` and
+`BrauerGroup.index_eq_one_iff` describe the identity class using the index, and
+`BrauerGroup.index_pos` and `BrauerGroup.index_ne_zero` record positivity and nonvanishing.
 -/
 
 public section
 
 universe u v
 
-namespace TauCeti.BrauerGroup
+namespace BrauerGroup
+
+open TauCeti.BrauerGroup (mk mk_base mk_eq_one_iff_isSplittingField)
 
 variable {K : Type u} [Field K]
 
@@ -55,14 +56,14 @@ theorem index_one : index (1 : BrauerGroup.{u, u} K) = 1 := by
 /-- A Brauer class has index one exactly when it is the identity class. -/
 @[simp]
 theorem index_eq_one_iff {x : BrauerGroup.{u, u} K} : index x = 1 ↔ x = 1 := by
-  induction x using BrauerGroup.inductionOn with
+  induction x using TauCeti.BrauerGroup.inductionOn with
   | h A =>
     rw [index_mk, ← TauCeti.Algebra.isSplittingField_self_iff_index_eq_one]
     exact (mk_eq_one_iff_isSplittingField K A).symm
 
 /-- The index of a Brauer class is positive. -/
 theorem index_pos (x : BrauerGroup.{u, v} K) : 0 < index x := by
-  induction x using BrauerGroup.inductionOn with
+  induction x using TauCeti.BrauerGroup.inductionOn with
   | h A =>
     rw [index_mk]
     exact TauCeti.Algebra.index_pos K A
@@ -72,4 +73,4 @@ theorem index_pos (x : BrauerGroup.{u, v} K) : 0 < index x := by
 theorem index_ne_zero (x : BrauerGroup.{u, v} K) : index x ≠ 0 :=
   (index_pos x).ne'
 
-end TauCeti.BrauerGroup
+end BrauerGroup
