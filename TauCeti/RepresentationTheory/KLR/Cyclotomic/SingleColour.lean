@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
 public import TauCeti.RepresentationTheory.KLR.SingleColour
 public import TauCeti.Algebra.NilHecke.Cyclotomic
-public import TauCeti.RingTheory.Idempotents.Corner.Basic
 
 /-!
 # Single-colour cyclotomic quiver Hecke algebras
@@ -169,6 +168,12 @@ def nilHeckeEquiv :
     ⟨(RingHom.injective_iff_ker_eq_bot _).mpr (by simp [ker_toNilHecke]),
       toNilHecke_surjective P n Λ default⟩
 
+/-- The isomorphism `nilHeckeEquiv` is `toNilHecke` at the unique colour. -/
+theorem nilHeckeEquiv_apply (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
+    nilHeckeEquiv P n Λ x = toNilHecke P n Λ default x := by
+  rw [nilHeckeEquiv]
+  exact AlgEquiv.ofBijective_apply _ _ x
+
 @[simp]
 theorem nilHeckeEquiv_mkAlgHom (a : QuiverHeckeAlgebra P n) :
     nilHeckeEquiv P n Λ (mkAlgHom a) =
@@ -176,7 +181,7 @@ theorem nilHeckeEquiv_mkAlgHom (a : QuiverHeckeAlgebra P n) :
   have h : QuiverHeckeAlgebra.toNilHecke P n default =
       (QuiverHeckeAlgebra.nilHeckeEquiv P n).toAlgHom :=
     QuiverHeckeAlgebra.hom_ext (fun i => by simp) (fun r => by simp) (fun r => by simp)
-  change toNilHecke P n Λ default (mkAlgHom a) = _
+  rw [nilHeckeEquiv_apply]
   simp [h]
 
 @[simp]
