@@ -52,10 +52,8 @@ theorem IsTameAtLevel.exists_unit_map_prod_range_pow_eq_of_semiconj {O K : Type*
     ∃ z : Oˣ, a ∣ (z : O) - 1 ∧ a ∣ ((z⁻¹ : Oˣ) : O) - 1 ∧
       ∏ i ∈ range p, (σ ^ i) (ev z) = ev x := by
   obtain ⟨z, hz1, hzinv, hzprod⟩ := h_tame.exists_prod_range_pow_eq_of_isProfiniteRing hτx hx
-  have hpow (i : ℕ) : ev ((τ ^ i) (z : O)) = (σ ^ i) (ev z) := by
-    simpa only [RingHom.coe_pow] using (h.iterate_right i).eq (z : O)
   refine ⟨z, hz1, hzinv, ?_⟩
-  simpa only [map_prod, hpow] using congrArg ev hzprod
+  simpa only [map_prod, h.ringHom_pow_apply] using congrArg ev hzprod
 
 /-- When `τ` is tame at level `a` on a profinite ring `O`, `x : Oˣ` is `τ`-fixed with `a ∣ x - 1`,
 and `ev : O →+* K` semiconjugates `τ` to `σ`, `ev x` is the `σ`-norm of a unit `y : Kˣ` with
@@ -68,14 +66,10 @@ theorem IsTameAtLevel.exists_unit_dvd_sub_one_prod_range_pow_eq_of_semiconj {O K
       ∏ i ∈ range p, (σ ^ i) (y : K) = ev x := by
   obtain ⟨z, hz1, hzinv, hzprod⟩ :=
     h_tame.exists_unit_map_prod_range_pow_eq_of_semiconj hτx hx h
-  have hcoe (w : Oˣ) : ((Units.map ev.toMonoidHom w : Kˣ) : K) = ev w := by
-    rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-  refine ⟨Units.map ev.toMonoidHom z, ?_, ?_, ?_⟩
-  · rw [hcoe, ← map_one ev, ← map_sub]
-    exact map_dvd ev hz1
-  · rw [← map_inv, hcoe, ← map_one ev, ← map_sub]
-    exact map_dvd ev hzinv
-  · simpa only [hcoe] using hzprod
+  refine ⟨Units.map (ev : O →* K) z, ?_, ?_, ?_⟩
+  · simpa [Units.coe_map] using map_dvd ev hz1
+  · simpa [Units.coe_map, ← map_inv] using map_dvd ev hzinv
+  · simpa [Units.coe_map] using hzprod
 
 /-- Valuation-bounded form: when `τ` is tame at level `a` on a profinite ring `O`, `x : Oˣ` is
 `τ`-fixed with `a ∣ x - 1`, `ev : O →+* K` semiconjugates `τ` to `σ`, and `v : Valuation K Γ₀`
@@ -90,18 +84,14 @@ theorem IsTameAtLevel.exists_unit_valuation_sub_one_le_prod_range_pow_eq_of_semi
       ∏ i ∈ range p, (σ ^ i) (y : K) = ev x := by
   obtain ⟨z, hz1, hzinv, hzprod⟩ :=
     h_tame.exists_unit_map_prod_range_pow_eq_of_semiconj hτx hx h
-  have hcoe (w : Oˣ) : ((Units.map ev.toMonoidHom w : Kˣ) : K) = ev w := by
-    rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
   have hbound (w : Oˣ) (hw : a ∣ (w : O) - 1) : v (ev (w : O) - 1) ≤ v (ev a) := by
     obtain ⟨b, hb⟩ := hw
     have hsub : ev (w : O) - 1 = ev a * ev b := by rw [← map_one ev, ← map_sub, hb, map_mul]
     rw [hsub, map_mul]
     simpa only [mul_one] using mul_le_mul_right (hev b) (v (ev a))
-  refine ⟨Units.map ev.toMonoidHom z, ?_, ?_, ?_⟩
-  · rw [hcoe]
-    exact hbound z hz1
-  · rw [← map_inv, hcoe]
-    exact hbound z⁻¹ hzinv
-  · simpa only [hcoe] using hzprod
+  refine ⟨Units.map (ev : O →* K) z, ?_, ?_, ?_⟩
+  · simpa [Units.coe_map] using hbound z hz1
+  · simpa [Units.coe_map, ← map_inv] using hbound z⁻¹ hzinv
+  · simpa [Units.coe_map] using hzprod
 
 end TauCeti.TameHilbert90
