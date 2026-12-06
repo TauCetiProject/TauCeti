@@ -1,0 +1,218 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Cohomology.IntLinear
+public import TauCeti.AlgebraicTopology.Cohomology.Slant
+public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Additive
+
+/-!
+# Slant products of first Chern classes on a product
+
+Let `D` be a complex vector bundle over a product `X × Y`. The slant products of its first Chern
+class `c₁(D) ∈ H²(X × Y; ℤ)` by the homology classes of `X` are the classes
+`c₁(D) / x ∈ H^q(Y; ℤ)`, `x ∈ Hₚ(X)`, `p + q = 2`: the slant by the class `[x₀]` of a point has
+degree two, the slant by a loop degree one. For a universal line bundle over `X` times a parameter
+space, such as a moduli space of solutions of an equation on `X`, these are the point and loop
+classes of the parameter space.
+
+This file computes these slant products.
+
+* **A line twisted by a pulled-back line.** If `D ≃ g^* E ⊗ U` for lines `E` over `X`, `U` over
+  `B` and a continuous map `g : B → X`, then `c₁(D) = g^* c₁(E) + c₁(U)`
+  (`TauCeti.firstChernClass_eq_singularCohomologyMap_add`). On `B = X × Y` with `g` the first
+  projection, the class `pr₁^* c₁(E)` contributes nothing to the slant products of degree `q ≠ 0`,
+  so `c₁(D) / x = c₁(U) / x` for every class `x` of degree `0` or `1`
+  (`TauCeti.singularSlant_firstChernClass_eq_of_fiberwise`). Twisting a universal line by a fixed
+  line `E` over `X` changes neither its point class nor its loop classes, with no factor of two or
+  division by a multiplicity; by contrast `c₁(U ⊗ U) = 2 c₁(U)` doubles them.
+* **Points.** The slant product of `c₁(D)` by the class of a point `x₀` of `X` is the first Chern
+  class of the restriction of `D` to the slice `{x₀} × Y`, the pullback of `D` along
+  `y ↦ (x₀, y)` (`TauCeti.singularSlant_singularHomology₀Section_firstChernClass`).
+* **Naturality.** For continuous maps `f : X' → X` and `g : Y' → Y`,
+  `c₁((f × g)^* D) / x = g^* (c₁(D) / f_* x)`
+  (`TauCeti.singularSlant_firstChernClass_pullback_prodMap`): the slant products of a family pulled
+  back along a change of parameter space are pulled back.
+
+Slant products are stated over an arbitrary commutative ring and so, for `ℤ`, are taken with the
+`ℤ`-linear structure `ModuleCat.instLinear` of a category of modules, while first Chern classes
+carry the structure `Linear.preadditiveIntLinear` of a preadditive category. The first Chern
+classes are carried to the former by the comparison `TopCat.singularCohomologyIntLinearIso`.
+
+## Main results
+
+* `TauCeti.firstChernClass_eq_singularCohomologyMap_add`: `c₁(D) = g^* c₁(E) + c₁(U)` for
+  `D ≃ g^* E ⊗ U`.
+* `TauCeti.singularSlant_firstChernClass_eq_of_fiberwise`: `c₁(D) / x = c₁(U) / x` for
+  `D ≃ pr₁^* E ⊗ U` and `x` of degree `0` or `1`.
+* `TauCeti.singularSlant_singularHomology₀Section_firstChernClass`: `c₁(D) / [x₀]` is the first
+  Chern class of the restriction of `D` to `{x₀} × Y`.
+* `TauCeti.singularSlant_firstChernClass_pullback_prodMap`: naturality in both factors.
+
+## References
+
+* E. H. Spanier, *Algebraic Topology*, McGraw–Hill, 1966, Chapter 6 (the slant product).
+* R. Bott, L. W. Tu, *Differential Forms in Algebraic Topology*, Graduate Texts in Mathematics 82,
+  Springer (1982), §20 (the first Chern class of a tensor product of line bundles).
+* C. H. Taubes, *GR = SW: counting curves and connections*, J. Differential Geom. 52 (1999),
+  453–609 (the universal line bundles of vortex and Seiberg–Witten moduli spaces).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle CategoryTheory MonoidalCategory Module AlgebraicTopology
+open scoped TensorProduct
+
+namespace TauCeti
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
+  {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] [FiniteDimensional ℂ F₂]
+
+section Twist
+
+variable {X B : Type} [TopologicalSpace X] [TopologicalSpace B]
+  {E : X → Type} [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)]
+  [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace F₁ E)] [FiberBundle F₁ E]
+  [VectorBundle ℂ F₁ E]
+  {U : B → Type} [∀ b, AddCommGroup (U b)] [∀ b, Module ℂ (U b)]
+  [∀ b, TopologicalSpace (U b)] [TopologicalSpace (TotalSpace F₂ U)] [FiberBundle F₂ U]
+  [VectorBundle ℂ F₂ U]
+  {D : B → Type} [∀ b, AddCommGroup (D b)] [∀ b, Module ℂ (D b)]
+  [∀ b, TopologicalSpace (D b)] [TopologicalSpace (TotalSpace F D)] [FiberBundle F D]
+  [VectorBundle ℂ F D]
+  {g : C(B, X)} [∀ b, TopologicalSpace ((⇑g *ᵖ E) b ⊗[ℂ] U b)]
+  [∀ b, IsModuleTopology ℂ ((⇑g *ᵖ E) b ⊗[ℂ] U b)] {φ : ∀ b, D b ≃L[ℂ] (⇑g *ᵖ E) b ⊗[ℂ] U b}
+
+/-- **The first Chern class of a line twisted by a pulled-back line.** For complex line bundles
+`E` over `X` and `U` over `B`, a continuous map `g : B → X`, and a fibrewise complex-linear
+isomorphism `φ b : D b ≃ E (g b) ⊗ U b`, continuous on total spaces,
+`c₁(D) = g^* c₁(E) + c₁(U)`. -/
+theorem firstChernClass_eq_singularCohomologyMap_add (hF₁ : finrank ℂ F₁ = 1)
+    (hF₂ : finrank ℂ F₂ = 1)
+    (hφ : Continuous fun v : TotalSpace F D ↦ TotalSpace.mk' (ProjectiveTensor ℂ F₁ F₂)
+      (E := fun b ↦ (⇑g *ᵖ E) b ⊗[ℂ] U b) v.proj (φ v.proj v.snd)) :
+    firstChernClass F D =
+      TopCat.singularCohomologyMap (TopCat.ofHom g) 2 (firstChernClass F₁ E) +
+        firstChernClass F₂ U := by
+  rw [firstChernClass_eq_of_fiberwise hφ, firstChernClass_tensorProduct_eq_add hF₁ hF₂,
+    firstChernClass_pullback]
+
+end Twist
+
+variable {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y]
+  {D : X × Y → Type} [∀ p, AddCommGroup (D p)] [∀ p, Module ℂ (D p)]
+  [∀ p, TopologicalSpace (D p)] [TopologicalSpace (TotalSpace F D)] [FiberBundle F D]
+  [VectorBundle ℂ F D]
+  {R S : ModuleCat.{0} ℤ}
+
+/- Slant products are stated over an arbitrary commutative ring, so for `ℤ` they carry the
+`ℤ`-linear structure `ModuleCat.instLinear` of a category of modules; instance search would
+otherwise find the structure `Linear.preadditiveIntLinear` of a preadditive category, which first
+Chern classes carry. -/
+attribute [local instance 1100] ModuleCat.instLinear
+
+section Twist
+
+variable {E : X → Type} [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)]
+  [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace F₁ E)] [FiberBundle F₁ E]
+  [VectorBundle ℂ F₁ E]
+  {U : X × Y → Type} [∀ p, AddCommGroup (U p)] [∀ p, Module ℂ (U p)]
+  [∀ p, TopologicalSpace (U p)] [TopologicalSpace (TotalSpace F₂ U)] [FiberBundle F₂ U]
+  [VectorBundle ℂ F₂ U]
+  [∀ p, TopologicalSpace ((⇑(ContinuousMap.fst : C(X × Y, X)) *ᵖ E) p ⊗[ℂ] U p)]
+  [∀ p, IsModuleTopology ℂ ((⇑(ContinuousMap.fst : C(X × Y, X)) *ᵖ E) p ⊗[ℂ] U p)]
+  {φ : ∀ p, D p ≃L[ℂ] (⇑(ContinuousMap.fst : C(X × Y, X)) *ᵖ E) p ⊗[ℂ] U p}
+
+/-- **Twisting by a line pulled back from the first factor does not change the slant products of
+degree zero and one.** For complex line bundles `E` over `X` and `U` over `X × Y`, and a fibrewise
+complex-linear isomorphism `φ p : D p ≃ E p.1 ⊗ U p`, continuous on total spaces, the slant
+products of `c₁(D)` and `c₁(U)` by every homology class `x ∈ Hₚ(X; R)` with `p + q = 2` and
+`q ≠ 0` agree: `c₁(D) / x = c₁(U) / x`. For the class of a point (`p = 0`) these are classes of
+degree two on `Y`, for a loop (`p = 1`) classes of degree one. -/
+theorem singularSlant_firstChernClass_eq_of_fiberwise (hF₁ : finrank ℂ F₁ = 1)
+    (hF₂ : finrank ℂ F₂ = 1)
+    (hφ : Continuous fun v : TotalSpace F D ↦ TotalSpace.mk' (ProjectiveTensor ℂ F₁ F₂)
+      (E := fun p ↦ (⇑(ContinuousMap.fst : C(X × Y, X)) *ᵖ E) p ⊗[ℂ] U p) v.proj
+      (φ v.proj v.snd))
+    (u : R ⊗ S ⟶ ModuleCat.of ℤ (ULift.{0} ℤ)) {p q : ℕ} (h : p + q = 2) (hq : q ≠ 0)
+    (x : ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj R).obj (TopCat.of X)) :
+    TopCat.singularSlant ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X) (TopCat.of Y) u p q 2 h x
+        ((TopCat.singularCohomologyIntLinearIso Linear.preadditiveIntLinear ModuleCat.instLinear
+          (TopCat.of X ⊗ TopCat.of Y) 2).hom (firstChernClass F D)) =
+      TopCat.singularSlant ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X) (TopCat.of Y) u p q 2
+        h x ((TopCat.singularCohomologyIntLinearIso Linear.preadditiveIntLinear
+          ModuleCat.instLinear (TopCat.of X ⊗ TopCat.of Y) 2).hom (firstChernClass F₂ U)) := by
+  -- Carry `c₁(D) = pr₁^* c₁(E) + c₁(U)` to the `ℤ`-linear structure of the slant product.
+  have nat := ConcreteCategory.congr_hom
+    (TopCat.singularCohomologyMap_comp_singularCohomologyIntLinearIso_hom _ ModuleCat.instLinear
+      (CartesianMonoidalCategory.fst (TopCat.of X) (TopCat.of Y)) 2) (firstChernClass F₁ E)
+  simp only [ConcreteCategory.comp_apply] at nat
+  have key : (TopCat.singularCohomologyIntLinearIso Linear.preadditiveIntLinear
+        ModuleCat.instLinear (TopCat.of X ⊗ TopCat.of Y) 2).hom (firstChernClass F D) =
+      TopCat.singularCohomologyMap (CartesianMonoidalCategory.fst (TopCat.of X) (TopCat.of Y)) 2
+          ((TopCat.singularCohomologyIntLinearIso Linear.preadditiveIntLinear
+            ModuleCat.instLinear (TopCat.of X) 2).hom (firstChernClass F₁ E)) +
+        (TopCat.singularCohomologyIntLinearIso Linear.preadditiveIntLinear
+          ModuleCat.instLinear (TopCat.of X ⊗ TopCat.of Y) 2).hom (firstChernClass F₂ U) := by
+    rw [← nat]
+    -- `TopCat.of X ⊗ TopCat.of Y` is `TopCat.of (X × Y)`, and its first projection
+    -- `CartesianMonoidalCategory.fst` is `TopCat.ofHom ContinuousMap.fst`.
+    exact (congrArg _ (firstChernClass_eq_singularCohomologyMap_add hF₁ hF₂ hφ)).trans
+      (map_add _ _ _)
+  -- The class pulled back from `X` has no slant products in positive codegree.
+  rw [key, map_add, TopCat.singularSlant_singularCohomologyMap_fst_eq_zero (hq := hq), zero_add]
+
+end Twist
+
+/-- **The slant product of `c₁(D)` by a point is the first Chern class of the slice.** For a
+complex vector bundle `D` over `X × Y` and the class `[x₀] ∈ H₀(X; R)` of a point `x₀` with
+coefficient `r`, along a coefficient map `u` with `u (r ⊗ s) = s`, the slant product
+`c₁(D) / [x₀]` is the first Chern class of the restriction of `D` to the slice `{x₀} × Y`, its
+pullback along `y ↦ (x₀, y)`. -/
+theorem singularSlant_singularHomology₀Section_firstChernClass
+    (u : R ⊗ ModuleCat.of ℤ (ULift.{0} ℤ) ⟶ ModuleCat.of ℤ (ULift.{0} ℤ)) (x₀ : X) (r : R)
+    (hu : ∀ s, u (r ⊗ₜ s) = s) :
+    TopCat.singularSlant ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X) (TopCat.of Y) u 0 2 2
+        (zero_add 2) (singularHomology₀Section R x₀ r)
+        ((TopCat.singularCohomologyIntLinearIso Linear.preadditiveIntLinear ModuleCat.instLinear
+          (TopCat.of X ⊗ TopCat.of Y) 2).hom (firstChernClass F D)) =
+      (TopCat.singularCohomologyIntLinearIso Linear.preadditiveIntLinear ModuleCat.instLinear
+          (TopCat.of Y) 2).hom
+        (firstChernClass F (⇑((ContinuousMap.const Y x₀).prodMk (ContinuousMap.id Y)) *ᵖ D)) := by
+  rw [TopCat.singularSlant_singularHomology₀Section (hu := hu), firstChernClass_pullback]
+  -- The slice inclusion `y ↦ (x₀, y)` is `CartesianMonoidalCategory.lift` of the constant map
+  -- and the identity.
+  exact (ConcreteCategory.congr_hom
+    (TopCat.singularCohomologyMap_comp_singularCohomologyIntLinearIso_hom _ ModuleCat.instLinear
+      (CartesianMonoidalCategory.lift (TopCat.ofHom (ContinuousMap.const (TopCat.of Y) x₀))
+        (𝟙 (TopCat.of Y))) 2) (firstChernClass F D)).symm
+
+/-- **Naturality of the slant products of `c₁`.** For a complex vector bundle `D` over `X × Y`,
+continuous maps `f : X' → X` and `g : Y' → Y`, and `x ∈ Hₚ(X'; R)`,
+`c₁((f × g)^* D) / x = g^* (c₁(D) / f_* x)`. In particular the slant products of a family pulled
+back along a change `g` of parameter space are the pullbacks of those of the family. -/
+theorem singularSlant_firstChernClass_pullback_prodMap
+    {X' Y' : Type} [TopologicalSpace X'] [TopologicalSpace Y'] (f : C(X', X)) (g : C(Y', Y))
+    (u : R ⊗ S ⟶ ModuleCat.of ℤ (ULift.{0} ℤ)) {p q : ℕ} (h : p + q = 2)
+    (x : ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj R).obj (TopCat.of X')) :
+    TopCat.singularSlant ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X') (TopCat.of Y') u p q 2 h
+        x ((TopCat.singularCohomologyIntLinearIso Linear.preadditiveIntLinear ModuleCat.instLinear
+          (TopCat.of X' ⊗ TopCat.of Y') 2).hom (firstChernClass F (⇑(f.prodMap g) *ᵖ D))) =
+      TopCat.singularCohomologyMap (TopCat.ofHom g) q
+        (TopCat.singularSlant ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X) (TopCat.of Y) u p q
+          2 h (((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj R).map (TopCat.ofHom f) x)
+          ((TopCat.singularCohomologyIntLinearIso Linear.preadditiveIntLinear ModuleCat.instLinear
+            (TopCat.of X ⊗ TopCat.of Y) 2).hom (firstChernClass F D))) := by
+  rw [firstChernClass_pullback, ← TopCat.singularSlant_naturality]
+  -- `f × g` is the tensor product `TopCat.ofHom f ⊗ₘ TopCat.ofHom g` of `TopCat`.
+  exact congrArg _ (ConcreteCategory.congr_hom
+    (TopCat.singularCohomologyMap_comp_singularCohomologyIntLinearIso_hom _ ModuleCat.instLinear
+      (TopCat.ofHom f ⊗ₘ TopCat.ofHom g) 2) (firstChernClass F D))
+
+end TauCeti
