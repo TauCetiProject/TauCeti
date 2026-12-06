@@ -29,8 +29,8 @@ Such a lift `g` is uniquely determined by `σ` and `g (AdjoinRoot.root q)`, its 
   `AdjoinRoot.orderOf_ringHom_eq_of_semiconj_of_degree_ne_zero`,
   `AdjoinRoot.orderOf_ringHom_eq_prime_of_semiconj`: iterates, power-triviality, and order equality
   for semiconjugate ring endomorphisms.
-* `AdjoinRoot.map_pow_eq_one_of_pow_eq_one`, `AdjoinRoot.sum_map_pow_of`: for `q.map σ = q`,
-  `AdjoinRoot.map σ q q _` has period dividing that of `σ`, and trace sums of its iterates on
+* `AdjoinRoot.map_pow_eq_one_of_pow_eq_one`, `AdjoinRoot.sum_map_pow_of`: for `q ∣ q.map σ`,
+  `AdjoinRoot.map σ q q h` has period dividing that of `σ`, and trace sums of its iterates on
   `of q a` come from those of `σ`.
 * `AdjoinRoot.algEquiv_pow_apply_of`, `AdjoinRoot.algEquiv_pow_eq_one_of_pow_eq_one`,
   `AdjoinRoot.algEquiv_pow_eq_one_iff`, `AdjoinRoot.orderOf_algEquiv_eq_of_semiconj`,
@@ -80,18 +80,17 @@ theorem ringHom_pow_eq_one_of_pow_eq_one {σ : R →+* R} {g : AdjoinRoot q →+
     (by simp only [RingHom.coe_pow, Function.iterate_fixed hroot, RingHom.one_def,
       RingHom.id_apply])
 
-/-- If `σ ^ n = 1` and `q.map σ = q`, then the lifted endomorphism
-`AdjoinRoot.map σ q q (dvd_of_eq hq.symm)` satisfies `map σ q q _ ^ n = 1`. -/
-theorem map_pow_eq_one_of_pow_eq_one {σ : R →+* R} {n : ℕ} (hσ : σ ^ n = 1) (hq : q.map σ = q) :
-    map σ q q (dvd_of_eq hq.symm) ^ n = 1 :=
-  ringHom_pow_eq_one_of_pow_eq_one (fun a ↦ (map_of σ q q _ a).symm) (map_root _ _ _ _) hσ
+/-- If `σ ^ n = 1` and `q ∣ q.map σ`, then the lifted endomorphism
+`AdjoinRoot.map σ q q h` satisfies `map σ q q h ^ n = 1`. -/
+theorem map_pow_eq_one_of_pow_eq_one {σ : R →+* R} {n : ℕ} (hσ : σ ^ n = 1) (h : q ∣ q.map σ) :
+    map σ q q h ^ n = 1 :=
+  ringHom_pow_eq_one_of_pow_eq_one (fun a ↦ (map_of σ q q h a).symm) (map_root _ _ _ _) hσ
 
-/-- For `q.map σ = q`, summing the iterates `(AdjoinRoot.map σ q q _) ^ i` applied to `of q a`
+/-- For `q ∣ q.map σ`, summing the iterates `(AdjoinRoot.map σ q q h) ^ i` applied to `of q a`
 equals `of q` applied to the corresponding sum of iterates of `σ`. -/
-theorem sum_map_pow_of {σ : R →+* R} (hq : q.map σ = q) (s : Finset ℕ) (a : R) :
-    ∑ i ∈ s, (map σ q q (dvd_of_eq hq.symm) ^ i) (of q a) = of q (∑ i ∈ s, (σ ^ i) a) := by
-  have hsemi : Function.Semiconj (of q) σ (map σ q q (dvd_of_eq hq.symm)) := fun x ↦
-    (map_of σ q q _ x).symm
+theorem sum_map_pow_of {σ : R →+* R} (h : q ∣ q.map σ) (s : Finset ℕ) (a : R) :
+    ∑ i ∈ s, (map σ q q h ^ i) (of q a) = of q (∑ i ∈ s, (σ ^ i) a) := by
+  have hsemi : Function.Semiconj (of q) σ (map σ q q h) := fun x ↦ (map_of σ q q h x).symm
   simp only [ringHom_pow_apply_of hsemi, map_sum]
 
 /-- When `of q` is injective, a ring endomorphism `g` semiconjugate along `of q` to `σ` and fixing

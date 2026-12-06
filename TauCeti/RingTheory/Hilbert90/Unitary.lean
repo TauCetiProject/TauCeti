@@ -81,8 +81,10 @@ private theorem exists_polynomial_mul_mul_conjTranspose_eq_one [IsProfiniteRing 
   have : IsProfiniteRing (AdjoinRoot Q) := (charpoly_monic h).isProfiniteRing_adjoinRoot
   let ρ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map (starRingEnd O) Q Q (by rw [hQ_star])
   obtain ⟨g, y₀, hθg, rfl, hg⟩ :=
-    exists_fixed_mul_mul_map_eq_one (ρ := ρ) (AdjoinRoot.map_pow_eq_one_of_pow_eq_one hτ hQτ)
-      (e := AdjoinRoot.of Q e) (by rw [AdjoinRoot.sum_map_pow_of hQτ, he, map_one])
+    exists_fixed_mul_mul_map_eq_one (ρ := ρ)
+      (AdjoinRoot.map_pow_eq_one_of_pow_eq_one hτ (dvd_of_eq hQτ.symm))
+      (e := AdjoinRoot.of Q e)
+      (by rw [AdjoinRoot.sum_map_pow_of (dvd_of_eq hQτ.symm), he, map_one])
     (AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ by simp [ρ]) (by simp [ρ]))
     (AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ by simp [ρ, hτ_star, starRingEnd_apply])
       (by simp [ρ]))

@@ -107,14 +107,16 @@ theorem exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq {O : Type*} [CommRing
   let θ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map τ Q Q (dvd_of_eq hQτ.symm)
   have hθ_of : θ.comp (AdjoinRoot.of Q) = (AdjoinRoot.of Q).comp τ :=
     RingHom.ext fun _ ↦ by simp [θ]
-  have hθ_pow : θ ^ p = 1 := AdjoinRoot.map_pow_eq_one_of_pow_eq_one h_tame.pow_eq_one hQτ
+  have hθ_pow : θ ^ p = 1 :=
+    AdjoinRoot.map_pow_eq_one_of_pow_eq_one h_tame.pow_eq_one (dvd_of_eq hQτ.symm)
   have hw_mk := AdjoinRoot.mk_mul_one_add_of_mul_root_eq_one hw
   have hθw : θ (AdjoinRoot.mk Q w) = AdjoinRoot.mk Q w := left_inv_eq_right_inv
     (by simpa [θ, h_tame.map_level] using congrArg θ hw_mk) ((mul_comm _ _).trans hw_mk)
   let ξ : (AdjoinRoot Q)ˣ := Units.mkOfMulEqOne (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q)
     (AdjoinRoot.mk Q w) (by rw [mul_comm, hw_mk])
   obtain ⟨g, hθg, hg_one, hg_rel⟩ := exists_fixed_unit_mul_map_eq_self hθ_pow
-    (e := AdjoinRoot.of Q e) (by rw [AdjoinRoot.sum_map_pow_of hQτ, he, map_one])
+    (e := AdjoinRoot.of Q e)
+    (by rw [AdjoinRoot.sum_map_pow_of (dvd_of_eq hQτ.symm), he, map_one])
     (AdjoinRoot.liftMap_starRingEnd_neg_mul_comp_self hm_star hw hQ_dvd)
     (AdjoinRoot.ringHom_ext (RingHom.ext fun x ↦ by simp [θ, starRingEnd_apply, hτ_star])
       (by simp [θ, hθw]))
