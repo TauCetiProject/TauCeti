@@ -207,8 +207,7 @@ theorem coe_prodSchurRep_eq_kroneckerPi [DecidableEq Φ] (μ : Φ → YoungDiagr
       kroneckerPi fun τ ↦
         (schurRep (μ τ) (e τ) (g τ) : Matrix (BoundedSSYT (N τ) (μ τ))
           (BoundedSSYT (N τ) (μ τ)) R) := by
-  unfold prodSchurRep
-  rfl
+  simp only [prodSchurRep, MonoidHom.coe_toHomUnits, MonoidHom.coe_mk, OneHom.coe_mk]
 
 /-- `prodSchurRep μ e g` equals `(∏ τ, det (g τ) ^ e τ) • prodSchurMatrix μ g`. -/
 @[simp]
