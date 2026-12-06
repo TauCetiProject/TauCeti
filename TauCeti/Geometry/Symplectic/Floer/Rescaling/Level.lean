@@ -50,13 +50,14 @@ of the rescaled maps off finitely many points is
 the limit extends across its bubbling points by the removal of singularities
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy`).
 
-Taking `a = m - δ / 2` when `δ < 2 m`, every bubbling point of the next level carries at least
-`δ` and at most `m - δ / 2`: the masses drop by at least `δ / 2` from one level to the next, which
-bounds the number of levels by `2 m / δ` once the construction is iterated at the new bubbling
-points. A rescaling of the rescaled maps at such a point is again a rescaling of `uₙ`, with
-centres `sₙ + εₙ s'ₙ → z₀` and scales `εₙ ε'ₙ → 0`. This file does not carry out that iteration,
-join the windows `B_R(0)` into the whole rescaled plane or extend the limit across infinity, prove
-the no-energy-loss estimate on the necks between levels, or assemble the levels into a tree.
+Taking `a = m - δ / 2` when `δ < 2 m`, every bubbling point of this level carries at least `δ`
+and at most `m - δ / 2`, so its mass is at least `δ / 2` below `m`. The threshold `δ` depends on
+the data of this level and on the window `B_R(0)`; bounding the number of levels needs a
+threshold uniform across levels, which this file does not provide. A rescaling of the rescaled
+maps at such a point is again a rescaling of `uₙ`, with centres `sₙ + εₙ s'ₙ → z₀` and scales
+`εₙ ε'ₙ → 0`. This file does not carry out that iteration, join the windows `B_R(0)` into the
+whole rescaled plane or extend the limit across infinity, prove the no-energy-loss estimate on the
+necks between levels, or assemble the levels into a tree.
 
 ## References
 
@@ -208,8 +209,9 @@ theorem exists_pos_forall_exists_rescale_of_tendsto_setIntegral_ball
   have hφt := hφ.tendsto_atTop
   -- The limit extends across its bubbling points.
   obtain ⟨w, hwv, hwC, hwhol, hintw, hwR, hwz⟩ :=
-    hω.exists_eventuallyEq_and_contMDiffOn_ball_sdiff_finset J₀ (fun x ↦ hJ₀ x ▸ hJt z₀ hz₀ x) he
-      he_inj hc (fun x ↦ hJ₀ x ▸ hJc z₀ hz₀ x) hZ hvC1 (fun y hy ↦ hJ₀ (v y) ▸ hveq y hy) hintv
+    hω.exists_eventuallyEq_and_contMDiffOn_ball_of_finite_energy J₀
+      (fun x ↦ hJ₀ x ▸ hJt z₀ hz₀ x) he he_inj hc (fun x ↦ hJ₀ x ▸ hJc z₀ hz₀ x) hZ hvC1
+      (fun y hy ↦ hJ₀ (v y) ▸ hveq y hy) hintv
   -- Every bubbling point of the rescaled maps carries at most `a`.
   have hma (z : ℝ × ℝ) (hz : z ∈ Z) : m' z ≤ a :=
     le_of_tendsto_setIntegral_ball_add_smul_of_setIntegral_ball_inter_le (μ := volume)

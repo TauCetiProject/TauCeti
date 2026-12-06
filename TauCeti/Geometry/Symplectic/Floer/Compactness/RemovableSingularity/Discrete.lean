@@ -24,7 +24,7 @@ of `u` is integrable on `U`, then `u` extends across the points of `Z` in `U` to
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy`). For a
 finite set `Z` in a disc `B_R(0)`, the extension also has the area of `u` over `B_R(0)`, and over
 small discs about the points of `Z` it has the area of `u` over the punctured discs
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_ball_sdiff_finset`).
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_ball_of_finite_energy`).
 
 This is the form in which the removal of singularities is applied to the limits of Gromov–Floer
 compactness, which converge off the finitely many bubbling points: the limit of rescaled Floer
@@ -140,7 +140,7 @@ Then `v` has the germ, off `Z`, of a map `w` which is smooth and `J₀`-holomorp
 The area density of `w` is integrable on `B_R(0)`, its area there is that of `v` on `B_R(0) \ Z`,
 and for small `r > 0` its area over `B_r(z)`, `z ∈ Z`, is nonnegative and is that of `v` over the
 punctured disc `B_r(z) \ {z}`. -/
-theorem IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_ball_sdiff_finset
+theorem IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_ball_of_finite_energy
     (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
     (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
