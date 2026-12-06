@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensityFinite
 public import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
@@ -43,6 +44,12 @@ Only the second measure needs to be s-finite.
   convergence of section square integrals.
 * `TauCeti.eLpNorm_prod_smul` — the `Lᵖ(μ ⊗ ν)` seminorm of `(x, y) ↦ f x • g y` is the product
   of the `Lᵖ(μ)` seminorm of `f` and the `Lᵖ(ν)` seminorm of `g`.
+* `MeasureTheory.eLpNorm_integral_prod_right_le` — averaging over a probability factor
+  contracts the `Lᵖ` seminorm for `1 ≤ p`.
+* `MeasureTheory.eLpNorm_integral_prod_right_one_le` — integrating over an s-finite factor
+  contracts the `L¹` seminorm.
+* `MeasureTheory.MemLp.ae_integrable_prodMk_left_of_top` — an `L∞` function has integrable
+  slices almost everywhere when the second measure is finite.
 * `MeasureTheory.MemLp.ae_memLp_prod_right` — for `f ∈ Lᵖ(μ ⊗ ν)`, almost every section is in
   `Lᵖ(ν)`.
 -/
@@ -315,3 +322,63 @@ theorem MeasureTheory.MemLp.ae_memLp_prod_right [SFinite ν] {f : α × β → �
   · filter_upwards [hf.aestronglyMeasurable.prodMk_left] with x hx
     simp [hg, eLpNorm_exponent_zero hx]
   · exact TauCeti.ae_lt_top_of_eLpNorm_ne_top hp0 h.ne
+
+
+namespace MeasureTheory
+
+variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
+  [NormedAddCommGroup E] {μ : Measure α} {ν : Measure β} {f : α × β → E}
+
+/-- A function in `L∞` on a product with a finite second measure has integrable slices a.e. -/
+theorem MemLp.ae_integrable_prodMk_left_of_top [IsFiniteMeasure ν] (hf : MemLp f ∞ (μ.prod ν)) :
+    ∀ᵐ x ∂μ, Integrable (fun y ↦ f (x, y)) ν := by
+  have hfin : eLpNormEssSup f (μ.prod ν) ≠ ∞ :=
+    (eLpNormEssSup_le_eLpNorm_top.trans_lt hf.eLpNorm_lt_top).ne
+  have hb : ∀ᵐ z ∂(μ.prod ν), ‖f z‖ₑ ≤ eLpNormEssSup f (μ.prod ν) :=
+    ae_le_eLpNormEssSup
+  have hb' : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, ‖f (x, y)‖ₑ ≤ eLpNormEssSup f (μ.prod ν) :=
+    Measure.ae_ae_of_ae_prod hb
+  filter_upwards [hf.aestronglyMeasurable.prodMk_left, hb'] with x hx hbd
+  have hy : ∀ᵐ y ∂ν, ‖f (x, y)‖ₑ ≤ ↑(eLpNormEssSup f (μ.prod ν)).toNNReal := by
+    rwa [ENNReal.coe_toNNReal hfin]
+  exact (memLp_top_of_bound_eNorm hx _ hy).integrable le_top
+
+/-- Integrating in the second coordinate contracts the `L¹` seminorm. -/
+theorem eLpNorm_integral_prod_right_one_le [SFinite ν] [NormedSpace ℝ E]
+    (hf : AEStronglyMeasurable f (μ.prod ν)) :
+    eLpNorm (fun x ↦ ∫ y, f (x, y) ∂ν) 1 μ ≤ eLpNorm f 1 (μ.prod ν) := by
+  rw [eLpNorm_one_eq_lintegral_eNorm hf.integral_prod_right',
+    eLpNorm_one_eq_lintegral_eNorm hf, lintegral_prod _ hf.eNorm]
+  exact lintegral_mono fun x ↦ eNorm_integral_le_lintegral_eNorm _
+
+/-- Averaging in the second coordinate of a probability product contracts every `Lᵖ`
+seminorm for `1 ≤ p`, including `p = ∞`. -/
+theorem eLpNorm_integral_prod_right_le [IsProbabilityMeasure ν] [NormedSpace ℝ E]
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hf : AEStronglyMeasurable f (μ.prod ν)) :
+    eLpNorm (fun x ↦ ∫ y, f (x, y) ∂ν) p μ ≤ eLpNorm f p (μ.prod ν) := by
+  rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hf]
+  refine eLpNorm_mono_eNorm_ae hf.integral_prod_right' ?_
+  filter_upwards [hf.prodMk_left] with x hx
+  simp only [eNorm_eq_self]
+  calc
+    ‖∫ y, f (x, y) ∂ν‖ₑ ≤ ∫⁻ y, ‖f (x, y)‖ₑ ∂ν :=
+      eNorm_integral_le_lintegral_eNorm _
+    _ = eLpNorm (fun y ↦ f (x, y)) 1 ν := (eLpNorm_one_eq_lintegral_eNorm hx).symm
+    _ ≤ eLpNorm (fun y ↦ f (x, y)) p ν := eLpNorm_le_eLpNorm_of_exponent_le hp
+
+/-- Almost-everywhere equality on a product gives almost-everywhere equality of slice
+integrals. -/
+theorem _root_.Filter.EventuallyEq.integral_prod_right [SFinite ν] [NormedSpace ℝ E]
+    {g : α × β → E} (h : f =ᵐ[μ.prod ν] g) :
+    (fun x ↦ ∫ y, f (x, y) ∂ν) =ᵐ[μ] fun x ↦ ∫ y, g (x, y) ∂ν :=
+  (Measure.ae_ae_eq_curry_of_prod h).mono fun _ h' ↦ integral_congr_ae h'
+
+/-- The probability-factor slice integrals of an `Lᵖ` function lie in `Lᵖ` on the first factor
+for `1 ≤ p`. -/
+theorem MemLp.integral_prod_right [IsProbabilityMeasure ν] [NormedSpace ℝ E]
+    {p : ℝ≥0∞} (hf : MemLp f p (μ.prod ν)) (hp : 1 ≤ p) :
+    MemLp (fun x ↦ ∫ y, f (x, y) ∂ν) p μ :=
+  memLp_iff.2 ((eLpNorm_integral_prod_right_le hp hf.aestronglyMeasurable).trans_lt
+    hf.eLpNorm_lt_top)
+
+end MeasureTheory
