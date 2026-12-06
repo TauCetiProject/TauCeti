@@ -368,6 +368,24 @@ theorem coefficientMap_comp (η : L ⟶ K) (θ : K ⟶ J) (n : ℕ) :
     coefficientMap (η ≫ θ) n = coefficientMap θ n ∘ₗ coefficientMap η n :=
   hom_ext fun c ↦ LinearMap.ext fun a ↦ by simp
 
+/-- The maps induced by an isomorphism of local systems and by its inverse are inverse: the map of
+the inverse is undone by the map of the isomorphism. -/
+@[simp]
+theorem coefficientMap_inv_hom_apply (η : L ≅ K) {n : ℕ}
+    (x : K.NormalizedTwistedCubicalChain n) :
+    coefficientMap η.hom n (coefficientMap η.inv n x) = x := by
+  rw [← LinearMap.comp_apply, ← coefficientMap_comp, η.inv_hom_id, coefficientMap_id,
+    LinearMap.id_apply]
+
+/-- The maps induced by an isomorphism of local systems and by its inverse are inverse: the map of
+the isomorphism is undone by the map of the inverse. -/
+@[simp]
+theorem coefficientMap_hom_inv_apply (η : L ≅ K) {n : ℕ}
+    (x : L.NormalizedTwistedCubicalChain n) :
+    coefficientMap η.inv n (coefficientMap η.hom n x) = x := by
+  rw [← LinearMap.comp_apply, ← coefficientMap_comp, η.hom_inv_id, coefficientMap_id,
+    LinearMap.id_apply]
+
 /-- The boundary commutes with the maps induced by a morphism of local systems. -/
 theorem coefficientMap_boundary (η : L ⟶ K) (n : ℕ) :
     coefficientMap η n ∘ₗ boundary L n = boundary K n ∘ₗ coefficientMap η (n + 1) := by
