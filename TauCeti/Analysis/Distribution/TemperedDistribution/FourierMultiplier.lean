@@ -175,8 +175,8 @@ theorem fourierMultiplierCLM_two_pi_I_pow_mul_prod_inner {k : ℕ} (m : Fin k �
   induction k with
   | zero =>
     simp only [pow_zero, Finset.univ_eq_empty, Finset.prod_empty, mul_one,
-      fourierMultiplierCLM_const, one_smul, ContinuousLinearMap.id_apply]
-    rfl
+      fourierMultiplierCLM_const, one_smul, ContinuousLinearMap.id_apply,
+      LineDeriv.iteratedLineDerivOp_fin_zero]
   | succ k ih =>
     have htail :
         (fun ξ : E ↦ (2 * π * I) ^ k * ∏ i, (inner ℝ ξ (Fin.tail m i) : ℂ)).HasTemperateGrowth :=

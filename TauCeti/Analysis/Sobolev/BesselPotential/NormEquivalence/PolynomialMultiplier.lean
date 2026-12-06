@@ -75,7 +75,10 @@ theorem toDistr_toBesselPotentialSpace_iteratedLineDerivL (k j : ℕ) (m : Fin j
       ∂^{m} (toBesselPotentialSpace hp hp_top (k + j) u).toDistr := by
   induction j with
   | zero =>
-    rw [iteratedLineDerivL_zero]
+    rw [iteratedLineDerivL_zero, LineDeriv.iteratedLineDerivOp_fin_zero]
+    -- `k + 0` reduces definitionally to `k`, so both sides apply `toBesselPotentialSpace` at
+    -- order `k` to `u`. (`ContinuousLinearMap.id_apply` does not rewrite this goal, whose argument
+    -- `u` is indexed by `k + 0` rather than `k`.)
     rfl
   | succ j ih =>
     -- `iteratedLineDerivL` differentiates along `m 0` first, while `∂^{m}` applies `∂_{m 0}` last;
