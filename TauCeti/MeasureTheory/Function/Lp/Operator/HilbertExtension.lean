@@ -12,9 +12,9 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.InnerProductSpace.TensorProduct
 import TauCeti.Analysis.Normed.Operator.Extend
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Probability.Distributions.Gaussian.LpSpan
@@ -131,17 +131,8 @@ combinations `∑ i, z i • φ i`. -/
 private theorem eLpNorm_sum_mul_eq_eNorm {X : Type*} [MeasurableSpace X] {m : Measure X}
     {r : ℝ≥0∞} [Fintype ι] (φ : ι → Lp 𝕜 r m) (z : ι → 𝕜) :
     eLpNorm (fun s ↦ ∑ i, φ i s * z i) r m = ‖∑ i, z i • φ i‖ₑ := by
-  rw [Lp.eNorm_def, eLpNorm_congr_ae ((Lp.coeFn_finsetSum _ _).trans
-    (eventuallyEq_sum fun _ _ ↦ Lp.coeFn_smul _ _))]
-  simp only [Finset.sum_fn, Pi.smul_apply, smul_eq_mul, mul_comm]
-
-/-- The square function `(∑ i, |φᵢ|²)^{1/2}` of a finite family in `Lʳ(m)`, `0 < r < ∞`, is
-measurable. -/
-private theorem aestronglyMeasurable_sqrt_sum_sq {X : Type*} [MeasurableSpace X]
-    {m : Measure X} {r : ℝ≥0∞} [Fintype ι] (φ : ι → Lp 𝕜 r m) :
-    AEStronglyMeasurable (fun s ↦ √(∑ i, ‖φ i s‖ ^ 2)) m :=
-  Real.continuous_sqrt.comp_aestronglyMeasurable
-    (Finset.aestronglyMeasurable_fun_sum _ fun _ _ ↦ (Lp.aestronglyMeasurable _).norm.pow 2)
+  rw [Lp.eNorm_sum_smul_eq_eLpNorm]
+  simp only [smul_eq_mul, mul_comm]
 
 /-- The Gaussian average in `L^q` of the linear combinations `∑ i, z i • φ i` of a finite family
 in `L^q(ν)` dominates `c_q` times the `L^q` norm of its square function. -/
@@ -161,7 +152,7 @@ private theorem mul_eLpNorm_sqrt_sum_sq_le [Fintype ι]
     eLpNorm_sum_mul_eq_eNorm] at hswap
   simp only [mul_comm _ (eLpNorm id q γ)] at hswap
   rwa [eLpNorm_const_mul_ennreal_of_pos (pos_iff_ne_zero.2 hq₀),
-    eLpNorm_eNorm _ (aestronglyMeasurable_sqrt_sum_sq φ)] at hswap
+    eLpNorm_eNorm _ (Lp.aestronglyMeasurable_sqrt_sum_sq φ)] at hswap
 
 /-- For `p ≤ r < ∞`, the Gaussian average in `Lʳ` of the `Lᵖ` norms of the linear combinations
 `∑ i, z i • ψ i` of a finite family in `Lᵖ(μ)` is at most `c_r` times the `Lᵖ` norm of its square
@@ -180,7 +171,7 @@ private theorem eLpNorm_eNorm_sum_smul_le [Fintype ι]
   simp only [eLpNorm_sum_mul_pi hγ, eLpNorm_sum_mul_eq_eNorm] at hswap
   simp only [mul_comm _ (eLpNorm id r γ)] at hswap
   rwa [eLpNorm_const_mul_ennreal_of_pos (pos_iff_ne_zero.2 hp₀),
-    eLpNorm_eNorm _ (aestronglyMeasurable_sqrt_sum_sq ψ)] at hswap
+    eLpNorm_eNorm _ (Lp.aestronglyMeasurable_sqrt_sum_sq ψ)] at hswap
 
 /-- **The square function estimate of Marcinkiewicz and Zygmund.** Let `γ` be a probability
 measure on `𝕜` such that a linear combination `∑ i, a i * z i` of independent coordinates with
@@ -225,24 +216,6 @@ variable {𝕜 S R H : Type*} [RCLike 𝕜] [MeasurableSpace S] [MeasurableSpace
   {μ : Measure S} {ν : Measure R} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {γ : Measure 𝕜} [IsProbabilityMeasure γ]
 
-omit [IsProbabilityMeasure γ] in
-/-- On a finite sum of elementary tensors with orthonormal second factors, the norm of
-`MeasureTheory.Lp.tensorToLp` is the norm of the square function of the first factors. -/
-private theorem eNorm_tensorToLp_sum_tmul {r : ℝ≥0∞} {n : ℕ} (ψ : Fin n → Lp 𝕜 r μ)
-    {e : Fin n → H} (he : Orthonormal 𝕜 e) :
-    ‖Lp.tensorToLp 𝕜 H r μ (∑ i, ψ i ⊗ₜ e i)‖ₑ = eLpNorm (fun s ↦ √(∑ i, ‖ψ i s‖ ^ 2)) r μ := by
-  have hnorm (c : Fin n → 𝕜) : ‖∑ i, c i • e i‖ = √(∑ i, ‖c i‖ ^ 2) := by
-    have h := he.synthesisMapIsometry.norm_map (WithLp.toLp 2 c : EuclideanSpace 𝕜 (Fin n))
-    rw [Orthonormal.synthesisMapIsometry_apply, EuclideanSpace.norm_eq] at h
-    simpa using h
-  rw [Lp.eNorm_def, map_sum]
-  simp only [Lp.tensorToLp_tmul]
-  refine eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _) (aestronglyMeasurable_sqrt_sum_sq ψ) ?_
-  filter_upwards [Lp.coeFn_finsetSum Finset.univ fun i ↦ (toSpanSingleton 𝕜 (e i)).compLp (ψ i),
-    ae_all_iff.2 fun i ↦ (toSpanSingleton 𝕜 (e i)).coeFn_compLp (ψ i)] with s hs hc
-  rw [hs, Finset.sum_apply]
-  simp only [hc, toSpanSingleton_apply, hnorm, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-
 /-- On finite tensors, the termwise action of `T` is bounded by `(c_{max p q} / c_q) ‖T‖`. -/
 private theorem norm_tensorToLp_rTensor_le
     (hγ : ∀ (n : ℕ) (a : Fin n → 𝕜), (Measure.pi fun _ : Fin n ↦ γ).map
@@ -257,13 +230,14 @@ private theorem norm_tensorToLp_rTensor_le
       ∑ i, T (ψ i) ⊗ₜ e i := by
     simp [map_sum]
   rw [hrT, ← toReal_eNorm (Lp.tensorToLp 𝕜 H q ν _), ← toReal_eNorm (Lp.tensorToLp 𝕜 H p μ _),
-    eNorm_tensorToLp_sum_tmul _ he, eNorm_tensorToLp_sum_tmul _ he]
+    Lp.eNorm_tensorToLp_sum_tmul_of_orthonormal _ he,
+    Lp.eNorm_tensorToLp_sum_tmul_of_orthonormal _ he]
   set c := eLpNorm id (max p q) γ / eLpNorm id q γ
   set X := eLpNorm (fun t ↦ √(∑ i, ‖T (ψ i) t‖ ^ 2)) q ν
   set Y := eLpNorm (fun s ↦ √(∑ i, ‖ψ i s‖ ^ 2)) p μ
   have hY : Y ≠ ∞ := by
     have h : ‖Lp.tensorToLp 𝕜 H p μ (∑ i, ψ i ⊗ₜ e i)‖ₑ ≠ ∞ := eNorm_ne_top
-    rwa [eNorm_tensorToLp_sum_tmul ψ he] at h
+    rwa [Lp.eNorm_tensorToLp_sum_tmul_of_orthonormal ψ he] at h
   -- Divide the square function estimate by `c_q`.
   have hX : X ≤ c * ‖T‖ₑ * Y := by
     have key := eLpNorm_mul_eLpNorm_sqrt_sum_sq_le (hγ n) hp hq T ψ
@@ -354,22 +328,6 @@ variable {S R H : Type*} [MeasurableSpace S] [MeasurableSpace R]
   {μ : Measure S} {ν : Measure R} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   [NormedAddCommGroup H]
 
-/-- A finite exponent `r ≥ 1` has a nonzero finite standard real Gaussian moment. -/
-private theorem eLpNorm_id_gaussianReal_ne_zero_and_ne_top {r : ℝ≥0∞} [Fact (1 ≤ r)]
-    (hr : r ≠ ∞) : eLpNorm id r (gaussianReal 0 1) ≠ 0 ∧ eLpNorm id r (gaussianReal 0 1) ≠ ∞ := by
-  have h := toReal_eLpNorm_id_gaussianReal_pos one_ne_zero
-    (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne' hr
-  exact ⟨fun h0 ↦ by simp [h0] at h, fun ht ↦ by simp [ht] at h⟩
-
-/-- A finite exponent `r ≥ 1` has a nonzero finite standard complex Gaussian moment. -/
-private theorem eLpNorm_id_properComplexGaussianScalar_ne_zero_and_ne_top {r : ℝ≥0∞}
-    [Fact (1 ≤ r)] (hr : r ≠ ∞) :
-    eLpNorm id r properComplexGaussianScalar ≠ 0 ∧
-      eLpNorm id r properComplexGaussianScalar ≠ ∞ := by
-  have h := toReal_eLpNorm_id_properComplexGaussianScalar_pos
-    (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne' hr
-  exact ⟨fun h0 ↦ by simp [h0] at h, fun ht ↦ by simp [ht] at h⟩
-
 section Real
 
 variable [InnerProductSpace ℝ H] [CompleteSpace H]
@@ -380,9 +338,9 @@ operator `T : Lᵖ(μ; ℝ) → L^q(ν; ℝ)` has a tensor extension to every re
 theorem hasTensorExtension_real (hp : p ≠ ∞) (hq : q ≠ ∞) (T : Lp ℝ p μ →L[ℝ] Lp ℝ q ν) :
     T.HasTensorExtension H :=
   hasTensorExtension_of_map_sum_mul_pi H (fun _ a ↦ map_sum_mul_pi_gaussianReal a)
-    hp hq (eLpNorm_id_gaussianReal_ne_zero_and_ne_top hq).1
-    (eLpNorm_id_gaussianReal_ne_zero_and_ne_top hp).2
-    (eLpNorm_id_gaussianReal_ne_zero_and_ne_top hq).2 T
+    hp hq (eLpNorm_id_gaussianReal_ne_zero one_ne_zero (one_pos.trans_le Fact.out).ne' hq)
+    (memLp_id_gaussianReal' p hp).eLpNorm_ne_top
+    (memLp_id_gaussianReal' q hq).eLpNorm_ne_top T
 
 /-- **The norm of a real Hilbert-valued extension.** For `1 ≤ p, q < ∞`, the extension of a bounded
 operator `T : Lᵖ(μ; ℝ) → L^q(ν; ℝ)` to a real Hilbert space `H` has norm at most
@@ -392,9 +350,9 @@ theorem norm_tensorExtension_le_real (hp : p ≠ ∞) (hq : q ≠ ∞) (T : Lp �
     ‖T.tensorExtension H‖ ≤ max 1 ((eLpNorm id p (gaussianReal 0 1)).toReal /
       (eLpNorm id q (gaussianReal 0 1)).toReal) * ‖T‖ :=
   norm_tensorExtension_le_of_map_sum_mul_pi (fun _ a ↦ map_sum_mul_pi_gaussianReal a)
-    hp hq (eLpNorm_id_gaussianReal_ne_zero_and_ne_top hq).1
-    (eLpNorm_id_gaussianReal_ne_zero_and_ne_top hp).2
-    (eLpNorm_id_gaussianReal_ne_zero_and_ne_top hq).2 T
+    hp hq (eLpNorm_id_gaussianReal_ne_zero one_ne_zero (one_pos.trans_le Fact.out).ne' hq)
+    (memLp_id_gaussianReal' p hp).eLpNorm_ne_top
+    (memLp_id_gaussianReal' q hq).eLpNorm_ne_top T
 
 /-- **Real Hilbert-valued extensions are isometric for `p ≤ q`.** For `1 ≤ p ≤ q < ∞` and a
 nonzero real Hilbert space `H`, the extension of a bounded operator `T : Lᵖ(μ; ℝ) → L^q(ν; ℝ)` to
@@ -402,8 +360,8 @@ nonzero real Hilbert space `H`, the extension of a bounded operator `T : Lᵖ(μ
 theorem norm_tensorExtension_real [Nontrivial H] (hq : q ≠ ∞) (hpq : p ≤ q)
     (T : Lp ℝ p μ →L[ℝ] Lp ℝ q ν) : ‖T.tensorExtension H‖ = ‖T‖ :=
   norm_tensorExtension_eq_of_map_sum_mul_pi (fun _ a ↦ map_sum_mul_pi_gaussianReal a)
-    hq hpq (eLpNorm_id_gaussianReal_ne_zero_and_ne_top hq).1
-    (eLpNorm_id_gaussianReal_ne_zero_and_ne_top hq).2 T
+    hq hpq (eLpNorm_id_gaussianReal_ne_zero one_ne_zero (one_pos.trans_le Fact.out).ne' hq)
+    (memLp_id_gaussianReal' q hq).eLpNorm_ne_top T
 
 end Real
 
@@ -419,9 +377,9 @@ theorem hasTensorExtension_complex (hp : p ≠ ∞) (hq : q ≠ ∞) (T : Lp ℂ
     T.HasTensorExtension H :=
   hasTensorExtension_of_map_sum_mul_pi H
     (fun _ a ↦ map_sum_mul_pi_properComplexGaussianScalar a)
-    hp hq (eLpNorm_id_properComplexGaussianScalar_ne_zero_and_ne_top hq).1
-    (eLpNorm_id_properComplexGaussianScalar_ne_zero_and_ne_top hp).2
-    (eLpNorm_id_properComplexGaussianScalar_ne_zero_and_ne_top hq).2 T
+    hp hq (eLpNorm_id_properComplexGaussianScalar_ne_zero (one_pos.trans_le Fact.out).ne' hq)
+    (eLpNorm_id_properComplexGaussianScalar_ne_top hp)
+    (eLpNorm_id_properComplexGaussianScalar_ne_top hq) T
 
 /-- **The norm of a complex Hilbert-valued extension.** For `1 ≤ p, q < ∞`, the extension of a
 bounded operator `T : Lᵖ(μ; ℂ) → L^q(ν; ℂ)` to a complex Hilbert space `H` has norm at most
@@ -433,9 +391,9 @@ theorem norm_tensorExtension_le_complex (hp : p ≠ ∞) (hq : q ≠ ∞)
       (eLpNorm id q properComplexGaussianScalar).toReal) * ‖T‖ :=
   norm_tensorExtension_le_of_map_sum_mul_pi
     (fun _ a ↦ map_sum_mul_pi_properComplexGaussianScalar a)
-    hp hq (eLpNorm_id_properComplexGaussianScalar_ne_zero_and_ne_top hq).1
-    (eLpNorm_id_properComplexGaussianScalar_ne_zero_and_ne_top hp).2
-    (eLpNorm_id_properComplexGaussianScalar_ne_zero_and_ne_top hq).2 T
+    hp hq (eLpNorm_id_properComplexGaussianScalar_ne_zero (one_pos.trans_le Fact.out).ne' hq)
+    (eLpNorm_id_properComplexGaussianScalar_ne_top hp)
+    (eLpNorm_id_properComplexGaussianScalar_ne_top hq) T
 
 /-- **Complex Hilbert-valued extensions are isometric for `p ≤ q`.** For `1 ≤ p ≤ q < ∞` and a
 nonzero complex Hilbert space `H`, the extension of a bounded operator
@@ -444,8 +402,8 @@ theorem norm_tensorExtension_complex [Nontrivial H] (hq : q ≠ ∞) (hpq : p �
     (T : Lp ℂ p μ →L[ℂ] Lp ℂ q ν) : ‖T.tensorExtension H‖ = ‖T‖ :=
   norm_tensorExtension_eq_of_map_sum_mul_pi
     (fun _ a ↦ map_sum_mul_pi_properComplexGaussianScalar a)
-    hq hpq (eLpNorm_id_properComplexGaussianScalar_ne_zero_and_ne_top hq).1
-    (eLpNorm_id_properComplexGaussianScalar_ne_zero_and_ne_top hq).2 T
+    hq hpq (eLpNorm_id_properComplexGaussianScalar_ne_zero (one_pos.trans_le Fact.out).ne' hq)
+    (eLpNorm_id_properComplexGaussianScalar_ne_top hq) T
 
 end Complex
 

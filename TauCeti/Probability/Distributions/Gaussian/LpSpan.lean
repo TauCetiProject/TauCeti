@@ -45,7 +45,10 @@ functions.
 * `TauCeti.Probability.eLpNorm_id_gaussianReal` and
   `TauCeti.Probability.eLpNorm_id_properComplexGaussianScalar`: the `Lᵖ` norms of the laws,
   positive and finite (`TauCeti.Probability.toReal_eLpNorm_id_gaussianReal_pos`,
-  `TauCeti.Probability.toReal_eLpNorm_id_properComplexGaussianScalar_pos`).
+  `TauCeti.Probability.toReal_eLpNorm_id_properComplexGaussianScalar_pos`, and in `ℝ≥0∞`
+  `TauCeti.Probability.eLpNorm_id_gaussianReal_ne_zero`,
+  `TauCeti.Probability.eLpNorm_id_properComplexGaussianScalar_ne_zero`,
+  `TauCeti.Probability.eLpNorm_id_properComplexGaussianScalar_ne_top`).
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_gaussianReal` and
   `ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_properComplexGaussianScalar`: the `Lᵖ` norm of a
   linear combination of random variables.
@@ -119,6 +122,24 @@ theorem toReal_eLpNorm_id_properComplexGaussianScalar_pos {p : ℝ≥0∞} (hp�
   rw [eLpNorm_id_properComplexGaussianScalar hp₀ hp, ENNReal.toReal_ofReal (by positivity)]
   have : 0 < Real.Gamma (1 + p.toReal / 2) := Real.Gamma_pos_of_pos (by positivity)
   positivity
+
+/-- For `0 < p < ∞`, a centered real Gaussian of nonzero variance has nonzero `Lᵖ` norm. -/
+theorem eLpNorm_id_gaussianReal_ne_zero {v : ℝ≥0} (hv : v ≠ 0) {p : ℝ≥0∞} (hp₀ : p ≠ 0)
+    (hp : p ≠ ∞) : eLpNorm id p (gaussianReal 0 v) ≠ 0 :=
+  (ENNReal.toReal_pos_iff.1 (toReal_eLpNorm_id_gaussianReal_pos hv hp₀ hp)).1.ne'
+
+/-- For `0 < p < ∞`, a standard proper complex Gaussian has nonzero `Lᵖ` norm. -/
+theorem eLpNorm_id_properComplexGaussianScalar_ne_zero {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp : p ≠ ∞) :
+    eLpNorm id p properComplexGaussianScalar ≠ 0 :=
+  (ENNReal.toReal_pos_iff.1 (toReal_eLpNorm_id_properComplexGaussianScalar_pos hp₀ hp)).1.ne'
+
+/-- For `p < ∞`, a standard proper complex Gaussian has finite `Lᵖ` norm. -/
+theorem eLpNorm_id_properComplexGaussianScalar_ne_top {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    eLpNorm id p properComplexGaussianScalar ≠ ∞ := by
+  rcases eq_or_ne p 0 with rfl | hp₀
+  · exact (eLpNorm_exponent_zero aestronglyMeasurable_id).trans_ne ENNReal.zero_ne_top
+  · exact (ENNReal.toReal_pos_iff.1
+      (toReal_eLpNorm_id_properComplexGaussianScalar_pos hp₀ hp)).2.ne
 
 end TauCeti.Probability
 

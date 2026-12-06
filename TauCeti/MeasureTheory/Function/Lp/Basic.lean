@@ -48,8 +48,11 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   `⇑u =ᵐ[μ] g` and `⇑v =ᵐ[μ] h`, then `⇑(u + v) =ᵐ[μ] g + h`, and similarly for `-` and `•`.
 * `MeasureTheory.Lp.coeFn_finsetSum_smul_toLp`: the finite linear combination
   `∑ i ∈ s, c i • (hf i).toLp (f i)` is almost everywhere `fun x ↦ ∑ i ∈ s, c i • f i x`.
-* `MeasureTheory.Lp.norm_sum_smul_eq_toReal_eLpNorm`: the norm of `∑ i ∈ s, c i • g i` in `Lᵖ` is
-  the `Lᵖ` seminorm of the pointwise linear combination.
+* `MeasureTheory.Lp.eNorm_sum_smul_eq_eLpNorm`, `MeasureTheory.Lp.norm_sum_smul_eq_toReal_eLpNorm`:
+  the norm of `∑ i ∈ s, c i • g i` in `Lᵖ` is the `Lᵖ` seminorm of the pointwise linear
+  combination.
+* `MeasureTheory.Lp.aestronglyMeasurable_sqrt_sum_sq`: the square function
+  `(∑ i, ‖φ i‖ ^ 2)^{1/2}` of a finite family in `Lᵖ` is almost everywhere strongly measurable.
 * `MeasureTheory.Lp.coeFn_sub_ae_eq_zero_iff`: `⇑(u - v)` vanishes almost everywhere on `s`
   exactly when `⇑u` and `⇑v` agree almost everywhere on `s`.
 * `ContinuousLinearMap.compLp_comp_linear`, `ContinuousLinearMap.compLp_comp_toSpanSingleton`:
@@ -158,14 +161,28 @@ theorem coeFn_finsetSum_smul_toLp [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSM
     (eventuallyEq_sum fun i _ ↦ coeFn_smul_ae_eq_of_ae_eq (c i) (hf i).coeFn_toLp).trans
       (.of_forall fun x ↦ by simp [Finset.sum_apply])
 
+/-- The extended norm of a finite linear combination of elements of `Lᵖ` is the `Lᵖ` seminorm of
+the pointwise linear combination of their representatives. -/
+theorem eNorm_sum_smul_eq_eLpNorm [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {ι : Type*} (g : ι → Lp E p μ) (s : Finset ι) (c : ι → 𝕜) :
+    ‖∑ i ∈ s, c i • g i‖ₑ = eLpNorm (fun x ↦ ∑ i ∈ s, c i • g i x) p μ := by
+  rw [eNorm_def, eLpNorm_congr_ae ((coeFn_finsetSum _ _).trans
+    (eventuallyEq_sum fun i _ ↦ coeFn_smul _ _))]
+  simp only [Finset.sum_fn, Pi.smul_apply]
+
 /-- The norm of a finite linear combination of elements of `Lᵖ` is the `Lᵖ` seminorm of the
 pointwise linear combination of their representatives. -/
 theorem norm_sum_smul_eq_toReal_eLpNorm [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
     {ι : Type*} (g : ι → Lp E p μ) (s : Finset ι) (c : ι → 𝕜) :
     ‖∑ i ∈ s, c i • g i‖ = (eLpNorm (fun x ↦ ∑ i ∈ s, c i • g i x) p μ).toReal := by
-  rw [norm_def, eLpNorm_congr_ae ((coeFn_finsetSum _ _).trans
-    (eventuallyEq_sum fun i _ ↦ coeFn_smul _ _))]
-  simp only [Finset.sum_fn, Pi.smul_apply]
+  rw [norm_def, ← eNorm_def, eNorm_sum_smul_eq_eLpNorm]
+
+/-- The square function `s ↦ (∑ i, ‖φ i s‖ ^ 2)^{1/2}` of a finite family in `Lᵖ` is almost
+everywhere strongly measurable. -/
+theorem aestronglyMeasurable_sqrt_sum_sq {ι : Type*} [Fintype ι] (φ : ι → Lp E p μ) :
+    AEStronglyMeasurable (fun s ↦ √(∑ i, ‖φ i s‖ ^ 2)) μ :=
+  Real.continuous_sqrt.comp_aestronglyMeasurable
+    (Finset.aestronglyMeasurable_fun_sum _ fun _ _ ↦ (Lp.aestronglyMeasurable _).norm.pow 2)
 
 end MeasureTheory.Lp
 

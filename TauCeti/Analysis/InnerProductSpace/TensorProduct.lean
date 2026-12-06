@@ -50,7 +50,7 @@ theorem Module.Basis.gram_tensorProduct
 
 /-- Every element of `M ⊗[𝕜] V` is a finite sum of elementary tensors `m i ⊗ₜ e i` whose second
 factors `e i` form an orthonormal family. -/
-theorem TensorProduct.exists_orthonormal_sum_tmul_eq {M : Type*} [AddCommGroup M] [Module 𝕜 M]
+theorem TensorProduct.exists_orthonormal_sum_tmul_eq {M : Type*} [AddCommMonoid M] [Module 𝕜 M]
     (x : M ⊗[𝕜] V) :
     ∃ (n : ℕ) (m : Fin n → M) (e : Fin n → V), Orthonormal 𝕜 e ∧ x = ∑ i, m i ⊗ₜ[𝕜] e i := by
   classical
