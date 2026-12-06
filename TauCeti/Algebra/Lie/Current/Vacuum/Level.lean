@@ -79,6 +79,7 @@ theorem levelVacuumEquiv_mk (h : Ψ = k • Φ) (u : UΨ) :
   rfl
 
 /-- The vacuum comparison intertwines the enveloping actions along the level comparison. -/
+@[simp]
 theorem levelVacuumEquiv_smul (h : Ψ = k • Φ) (u : UΨ)
     (v : VacuumModule Ψ hΨ hΨs 1) :
     levelVacuumEquiv hΦ hΦs hΨ hΨs h (u • v) =
@@ -102,6 +103,31 @@ local notation "JΨ" => currentField
   (Iff.mpr (isSmooth_envelopingAction_iff Ψ hΨ hΨs 1)
     (smoothModules_quotient_orderLeftIdeal Ψ hΨ hΨs 1 0))
 
+/-- Inverse level comparison sends a quotient class to the class of its inverse image. -/
+theorem levelVacuumEquiv_symm_mk (h : Ψ = k • Φ) (u : UΦ) :
+    (levelVacuumEquiv hΦ hΦs hΨ hΨs h).symm (Submodule.Quotient.mk u) =
+      Submodule.Quotient.mk ((levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).symm u) := by
+  apply (levelVacuumEquiv hΦ hΦs hΨ hΨs h).injective
+  simp only [LinearEquiv.apply_symm_apply, levelVacuumEquiv_mk, AlgEquiv.apply_symm_apply]
+
+/-- Inverse level comparison intertwines the enveloping actions along the inverse algebra map. -/
+@[simp]
+theorem levelVacuumEquiv_symm_smul (h : Ψ = k • Φ) (u : UΦ)
+    (v : VacuumModule Φ hΦ hΦs k) :
+    (levelVacuumEquiv hΦ hΦs hΨ hΨs h).symm (u • v) =
+      (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).symm u •
+        (levelVacuumEquiv hΦ hΦs hΨ hΨs h).symm v := by
+  apply (levelVacuumEquiv hΦ hΦs hΨ hΨs h).injective
+  simp only [LinearEquiv.apply_symm_apply, levelVacuumEquiv_smul, AlgEquiv.apply_symm_apply]
+
+/-- Inverse level comparison preserves the vacuum vector. -/
+@[simp]
+theorem levelVacuumEquiv_symm_vacuum (h : Ψ = k • Φ) :
+    (levelVacuumEquiv hΦ hΦs hΨ hΨs h).symm (vacuum Φ hΦ hΦs k) =
+      vacuum Ψ hΨ hΨs 1 := by
+  apply (levelVacuumEquiv hΦ hΦs hΨ hΨs h).injective
+  simp
+
 /-- Every current mode is preserved by level comparison, including negative modes. -/
 theorem levelVacuumEquiv_ncoeff_currentField (h : Ψ = k • Φ) (x : L) (n : ℤ)
     (v : VacuumModule Ψ hΨ hΨs 1) :
@@ -110,25 +136,13 @@ theorem levelVacuumEquiv_ncoeff_currentField (h : Ψ = k • Φ) (x : L) (n : �
   simp only [ncoeff_currentField, envelopingAction_apply]
   rw [levelVacuumEquiv_smul, levelEnvelopingEquiv_envelopingι]
 
-section Adjoin
-
-variable [HasUniqueDiv (VacuumModule Ψ hΨ hΨs 1)]
-
-private theorem adjoin_current_vacuum_eq_top :
-    adjoin (vacuumFormalVertexAxioms Ψ hΨ hΨs 1)
-      (Set.range fun x : L ↦ ((JΨ x)[[-1]]) (vacuum Ψ hΨ hΨs 1)) = ⊤ := by
-  let S := adjoin (vacuumFormalVertexAxioms Ψ hΨ hΨs 1)
-    (Set.range fun x : L ↦ ((JΨ x)[[-1]]) (vacuum Ψ hΨ hΨs 1))
-  have hS : S.toSubmodule = ⊤ :=
-    eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem
-      (by simpa using S.vacuum_mem)
-      (fun x n v hv ↦ by
-        rw [← vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum Ψ hΨ hΨs 1 x]
-        exact S.ncoeff_field_apply_mem n (subset_adjoin _ ⟨x, rfl⟩) hv)
-  apply FormalVertexAxioms.VertexSubalgebra.toSubmodule_injective
-  simpa [S] using hS
-
-end Adjoin
+/-- Inverse level comparison preserves every current mode, including negative modes. -/
+theorem levelVacuumEquiv_symm_ncoeff_currentField (h : Ψ = k • Φ) (x : L) (n : ℤ)
+    (v : VacuumModule Φ hΦ hΦs k) :
+    (levelVacuumEquiv hΦ hΦs hΨ hΨs h).symm (((JΦ x)[[n]]) v) =
+      ((JΨ x)[[n]]) ((levelVacuumEquiv hΦ hΦs hΨ hΨs h).symm v) := by
+  apply (levelVacuumEquiv hΦ hΦs hΨ hΨs h).injective
+  simp only [LinearEquiv.apply_symm_apply, levelVacuumEquiv_ncoeff_currentField]
 
 section Vertex
 
@@ -136,13 +150,7 @@ variable [HasUniqueDiv (VacuumModule Φ hΦ hΦs k)]
 
 /-- Scaled-form and central-value normalization give equivalent affine vacuum vertex algebras.
 The equivalence preserves every state product, not just the generating current fields. -/
-def levelVacuumVertexEquiv (h : Ψ = k • Φ) :
-    letI : HasUniqueDiv (VacuumModule Ψ hΨ hΨs 1) :=
-      Function.Injective.hasUniqueDiv
-        (levelVacuumEquiv hΦ hΦs hΨ hΨs h).toAddMonoidHom
-        (levelVacuumEquiv hΦ hΦs hΨ hΨs h).injective;
-    (vacuumFormalVertexAxioms Ψ hΨ hΨs 1).Equiv
-      (vacuumFormalVertexAxioms Φ hΦ hΦs k) :=
+def levelVacuumVertexEquiv (h : Ψ = k • Φ) :=
   letI : HasUniqueDiv (VacuumModule Ψ hΨ hΨs 1) :=
     Function.Injective.hasUniqueDiv
         (levelVacuumEquiv hΦ hΦs hΨ hΨs h).toAddMonoidHom
@@ -152,20 +160,13 @@ def levelVacuumVertexEquiv (h : Ψ = k • Φ) :
       (A := vacuumFormalVertexAxioms Ψ hΨ hΨs 1)
       (B := vacuumFormalVertexAxioms Φ hΦ hΦs k)
       (levelVacuumEquiv hΦ hΦs hΨ hΨs h).toLinearMap
-      (adjoin_current_vacuum_eq_top hΨ hΨs)
+      (adjoin_current_vacuum_eq_top Ψ hΨ hΨs 1)
       (by simp)
       (by
         rintro a ⟨x, rfl⟩ n v
-        change levelVacuumEquiv hΦ hΦs hΨ hΨs h
-          ((VertexOperator.ncoeff ((vacuumFormalVertexAxioms Ψ hΨ hΨs 1).field
-            (((JΨ x)[[-1]]) (vacuum Ψ hΨ hΨs 1))) n) v) =
-          (VertexOperator.ncoeff ((vacuumFormalVertexAxioms Φ hΦ hΦs k).field
-            (levelVacuumEquiv hΦ hΦs hΨ hΨs h
-              (((JΨ x)[[-1]]) (vacuum Ψ hΨ hΨs 1)))) n)
-              (levelVacuumEquiv hΦ hΦs hΨ hΨs h v)
-        rw [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum,
-          levelVacuumEquiv_ncoeff_currentField, levelVacuumEquiv_ncoeff_currentField,
-          levelVacuumEquiv_vacuum, vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum]))
+        simp only [LinearEquiv.coe_toLinearMap,
+          vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum,
+          levelVacuumEquiv_ncoeff_currentField, levelVacuumEquiv_vacuum]))
     (by simpa using
       (levelVacuumEquiv hΦ hΦs hΨ hΨs h).bijective)
 
