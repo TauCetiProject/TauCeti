@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.MappingTorus.SeamedTorusClass
+public import TauCeti.AlgebraicTopology.Singular.MappingTorus.Seamed.TorusClass
 public import TauCeti.Dynamics.Flow.Translation
 
 /-!
