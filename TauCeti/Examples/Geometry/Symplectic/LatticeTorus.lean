@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Instances.AddCircle.LatticeQuotient
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 public import TauCeti.Geometry.Symplectic.Manifold.Quotient
 public import TauCeti.Geometry.Symplectic.StandardCompatible
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure.Integral
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Torus
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Translation
 
@@ -38,8 +37,8 @@ a symplectic form `ω` on the orbit space `ℝ² / ℤ²`
 * **The descended form has area one.** The Liouville measure of `ω`, its symplectic area measure,
   gives the whole quotient mass `1`
   (`TauCeti.Examples.LatticeTorus.liouvilleMeasure_areaForm_univ`). Under the diffeomorphism above
-  it is the measure of `dt₀ ∧ dt₁`, whose total mass is its integral over the torus, the product
-  of the periods (`TauCeti.integralTopForm_torusVolumeForm`).
+  it is the measure of `dt₀ ∧ dt₁`, whose total mass is the product of the periods
+  (`TauCeti.measureReal_univ_torusVolumeForm`).
 
 The freeness hypothesis cannot be dropped. The group `ℤˣ = {±1} ≅ ℤ/2` acts on the plane by
 `x ↦ ±x`, again by symplectomorphisms, but `-1` fixes the origin, so the action is not free
@@ -176,16 +175,6 @@ theorem mpullback_torusDiffeomorph_torusVolumeForm :
 theorem liouvilleMeasure_areaForm_univ : areaForm.liouvilleMeasure 1 univ = 1 := by
   have : Fact (finrank ℝ (Fin 2 → ℝ) = 2) := ⟨finrank_fin_fun ℝ⟩
   have : Fact (finrank ℝ (ℝ × ℝ) = 2) := ⟨by simp⟩
-  -- On the torus, the measure of `dt₀ ∧ dt₁` has total mass the integral of `dt₀ ∧ dt₁`, the
-  -- product of the periods, since the density of the form for the orientation of the torus is
-  -- nonnegative: on the positive coordinate basis the form is `1`.
-  have hτ : (RoughForm.measure (torusVolumeForm fun _ : Fin 2 ↦ (1 : ℝ)).val).real univ = 1 := by
-    rw [← RoughForm.integralTopForm_eq_measureReal_univ (torusOrientation fun _ : Fin 2 ↦ (1 : ℝ))
-      ((torusVolumeForm fun _ : Fin 2 ↦ (1 : ℝ)).isSmoothForm.of_le zero_le) fun x v ↦ ?_,
-      integralTopForm_torusVolumeForm]
-    · simp
-    rw [RoughForm.toDensity_apply_eq_abs_det_mul _ (orientationAt_torusOrientation _ x).symm v]
-    exact mul_nonneg (abs_nonneg _) (zero_le_one.trans (torusVolumeForm_apply_basisFun _ x).ge)
   -- The diffeomorphism carries the measure of `ω`, the pullback of `dt₀ ∧ dt₁`, to the measure of
   -- `dt₀ ∧ dt₁`.
   have hmp := (torusDiffeomorph.toHomeomorph.measurePreserving_measure_mpullback
@@ -195,7 +184,8 @@ theorem liouvilleMeasure_areaForm_univ : areaForm.liouvilleMeasure 1 univ = 1 :=
   rw [preimage_univ] at hmp
   rw [SmoothTwoForm.liouvilleMeasure_one, ← mpullback_torusDiffeomorph_torusVolumeForm,
     SmoothForm.coe_mpullback]
-  exact hmp.trans ((ENNReal.toReal_eq_one_iff _).1 hτ)
+  exact hmp.trans ((ENNReal.toReal_eq_one_iff _).1
+    ((measureReal_univ_torusVolumeForm _).trans Finset.prod_const_one))
 
 /-! ### A non-free action: the reflection through the origin -/
 
