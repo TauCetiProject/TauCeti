@@ -45,6 +45,8 @@ matrices whose entries above the diagonal are supported on a prescribed set of p
   `i < j`, through `TauCeti.upperUnitriangularEntries` and `TauCeti.upperUnitriangularOfEntries`.
 * `TauCeti.exists_mem_upperUnitriangularGroup_mul_row_bot_eq_zero`: clearing the `⊥`-row of
   `u * g` off `(⊥, ⊥)` by some `u ∈ Uₙ(R)` when `g⁻¹ ⊥ ⊥` is a unit.
+* `TauCeti.isLowerTriangular_and_diag_eq_one_inv`: the inverse of a lower-unitriangular matrix in
+  `GLₘ(R)` is lower unitriangular.
 
 ## References
 
@@ -507,5 +509,30 @@ theorem exists_mem_upperUnitriangularGroup_mul_row_bot_eq_zero {m R : Type*}
   refine ⟨huM.toGL, by simpa [UpperUnitriangularGroup.mem_iff] using huM, fun j hj ↦ ?_⟩
   rw [Units.val_mul, Matrix.IsUpperUnitriangular.coe_toGL]
   simp [uM, Matrix.updateRow_mul, Matrix.smul_vecMul, ← Matrix.mul_apply_eq_vecMul, hj.symm]
+
+/-- The inverse in `GL m R` of a lower-unitriangular matrix (lower triangular with `1`s on the
+diagonal) is again lower triangular with `1`s on the diagonal. -/
+theorem isLowerTriangular_and_diag_eq_one_inv {m R : Type*} [Fintype m] [LinearOrder m]
+    [CommRing R] {l : GL m R} (hl_low : (l : Matrix m m R).IsLowerTriangular)
+    (hl_diag : ∀ i, (l : Matrix m m R) i i = 1) :
+    ((l⁻¹ : GL m R) : Matrix m m R).IsLowerTriangular ∧
+      ∀ i, ((l⁻¹ : GL m R) : Matrix m m R) i i = 1 := by
+  have hlT_mem : (Matrix.GeneralLinearGroup.transposeMulEquiv m l).unop ∈
+      upperUnitriangularGroup m R := by
+    rw [UpperUnitriangularGroup.mem_iff, Matrix.isUpperUnitriangular_iff]
+    refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
+    · simpa [Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv] using hl_low hij
+    · simpa [Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv] using hl_diag i
+  have hinv_eq_t : ((Matrix.GeneralLinearGroup.transposeMulEquiv m l).unop)⁻¹ =
+      (Matrix.GeneralLinearGroup.transposeMulEquiv m l⁻¹).unop := by
+    rw [map_inv, MulOpposite.unop_inv]
+  have hinv_ut := (Matrix.isUpperUnitriangular_iff _).mp
+    (UpperUnitriangularGroup.mem_iff.mp (hinv_eq_t ▸ inv_mem hlT_mem))
+  have htrans : (((Matrix.GeneralLinearGroup.transposeMulEquiv m l⁻¹).unop : GL m R) :
+      Matrix m m R) = Matrix.transpose ((l⁻¹ : GL m R) : Matrix m m R) :=
+    Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv m l⁻¹
+  exact ⟨fun i j hij ↦ by
+      simpa only [htrans, Matrix.transpose_apply] using hinv_ut.left (i := j) (j := i) hij,
+    fun i ↦ by simpa only [htrans, Matrix.transpose_apply] using hinv_ut.right i⟩
 
 end TauCeti

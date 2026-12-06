@@ -56,9 +56,8 @@ transvection membership properties:
   multiplicatively Archimedean valuation subring `A` and `s : m → Kˣ` with strictly increasing
   entry valuations, conjugating an upper-triangular `u : GL m K` with diagonal entries congruent
   to `1` modulo the maximal ideal by `diagGL (s ^ k)` eventually lands in `I₁`.
-* `TauCeti.diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne`,
-  `TauCeti.diagGL_mulSingle_mul_mulSingle_neg_inv_mem_normalizer_map_iwahoriOne`: unit two-entry
-  diagonal matrices `diag(-u⁻¹, u)` and `diag(u, -u⁻¹)` normalise `I₁`.
+* `TauCeti.diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne`: unit two-entry
+  diagonal matrices `diag(-u⁻¹, u)` normalise `I₁`.
 * `TauCeti.exists_iwahoriOne_factor_upper_diag_lower`: Iwahori factorisation of `g ∈ I₁` into an
   upper unitriangular matrix, a diagonal matrix in `I₁`, and a lower unitriangular matrix in `I₁`.
 
@@ -440,19 +439,6 @@ theorem diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne
   intro p q
   rw [A.valuation_mulSingle_neg_inv_mul_mulSingle_eq_one a b hu p,
     A.valuation_mulSingle_neg_inv_mul_mulSingle_eq_one a b hu q]
-
-/-- A unit diagonal matrix `diagGL (Pi.mulSingle a u * Pi.mulSingle b (-u⁻¹))` with
-`A.valuation u = 1` normalises the pro-`p` Iwahori subgroup `I₁`. -/
-theorem diagGL_mulSingle_mul_mulSingle_neg_inv_mem_normalizer_map_iwahoriOne
-    {A : ValuationSubring K} {a b : m} {u : Kˣ} (hu : A.valuation (u : K) = 1) :
-    diagGL (Pi.mulSingle a u * Pi.mulSingle b (-u⁻¹)) ∈
-      Subgroup.normalizer (((iwahoriOne m A).map
-        (GeneralLinearGroup.map (algebraMap A K)) : Subgroup (GL m K)) : Set (GL m K)) := by
-  have h : (Pi.mulSingle (M := fun _ : m ↦ Kˣ) a u * Pi.mulSingle (M := fun _ : m ↦ Kˣ) b (-u⁻¹)) =
-      Pi.mulSingle (M := fun _ : m ↦ Kˣ) b (-u⁻¹) * Pi.mulSingle (M := fun _ : m ↦ Kˣ) a u :=
-    mul_comm _ _
-  rw [h]
-  exact diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne hu
 
 /-- Iwahori factorization of an element `c ∈ I₁` into upper-unitriangular, diagonal, and
 lower-unitriangular factors all lying in `I₁`. -/

@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 import Mathlib.Topology.Algebra.Valued.ValuedField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.BaseChange
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
@@ -36,8 +37,9 @@ openness and compactness of both `I₁` and the full Iwahori subgroup `TauCeti.i
   implies finiteness of the residue field of `𝒪` whenever `m` has `a < b`.
 * `TauCeti.isOpen_map_iwahori`: the full Iwahori subgroup `iwahori m 𝒪` is open in `GL_m(K)`.
 * `TauCeti.isCompact_map_iwahori`: when `𝒪` is compact, `iwahori m 𝒪` is compact in `GL_m(K)`.
-* `TauCeti.exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one`: every neighbourhood of `1` in
-  `GL_m(K)` contains an entrywise valuation ball around `1`.
+* `TauCeti.exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one`: for every neighbourhood `U` of
+  `1` in `GL_m(K)` there is `γ : Γ₀ˣ` such that `U` contains every `g` whose entries of `g - 1`
+  and `g⁻¹ - 1` have valuation `< γ`.
 * `TauCeti.eventually_diagGL_pow_inv_mul_mul_mem_of_mem_nhds_one`: inverse conjugation by powers
   of a strictly dominant diagonal matrix contracts lower unitriangular matrices into any
   neighbourhood of `1` in `GL_m(K)`.
@@ -144,8 +146,8 @@ theorem isCompact_map_iwahori [CompactSpace (Valued.v (R := K)).valuationSubring
   rw [← comap_generalLinearGroupMap_residue_upperTriangularGroup]
   exact isCompact_map_comap_residue (upperTriangularGroup m _)
 
-/-- Every neighborhood `U` of `1` in `GL m K` contains all `g` such that `g - 1` and `g⁻¹ - 1`
-have every entry of valuation `< γ` for some `γ : Γ₀ˣ`. -/
+/-- For every neighbourhood `U` of `1` in `GL m K` there is `γ : Γ₀ˣ` such that `U` contains every
+`g : GL m K` for which all entries of `g - 1` and `g⁻¹ - 1` have valuation `< γ`. -/
 theorem exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one
     {U : Set (GL m K)} (hU : U ∈ nhds (1 : GL m K)) :
     ∃ γ : Γ₀ˣ, ∀ g : GL m K,
@@ -231,27 +233,10 @@ theorem eventually_diagGL_pow_inv_mul_mul_mem_of_mem_nhds_one [MulArchimedean Γ
           ≤ Valued.v ((((t i)⁻¹ * t j : Kˣ) : K) ^ k) * 1 := mul_le_mul_of_nonneg_left hle zero_le
         _ = Valued.v (((t i)⁻¹ * t j : Kˣ) : K) ^ k := by rw [mul_one, map_pow]
         _ < γ := hk hji
-  have hlT_inv_ut : (((Matrix.GeneralLinearGroup.transposeMulEquiv m l⁻¹).unop : GL m K) :
-      Matrix m m K).IsUpperUnitriangular := by
-    have hlT_mem : (Matrix.GeneralLinearGroup.transposeMulEquiv m l).unop ∈
-        upperUnitriangularGroup m K := by
-      rw [UpperUnitriangularGroup.mem_iff, Matrix.isUpperUnitriangular_iff]
-      refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
-      · simpa [Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv] using hl_low hij
-      · simpa [Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv] using hl_diag i
-    have hinv_eq_t : ((Matrix.GeneralLinearGroup.transposeMulEquiv m l).unop)⁻¹ =
-        (Matrix.GeneralLinearGroup.transposeMulEquiv m l⁻¹).unop := by
-      rw [map_inv, MulOpposite.unop_inv]
-    exact UpperUnitriangularGroup.mem_iff.mp (hinv_eq_t ▸ inv_mem hlT_mem)
-  have hinv_ut := (Matrix.isUpperUnitriangular_iff _).mp hlT_inv_ut
-  have htrans : (((Matrix.GeneralLinearGroup.transposeMulEquiv m l⁻¹).unop : GL m K) :
-      Matrix m m K) = ((l⁻¹ : GL m K) : Matrix m m K)ᵀ :=
-    Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv m l⁻¹
+  obtain ⟨hinv_low, hinv_diag⟩ := isLowerTriangular_and_diag_eq_one_inv hl_low hl_diag
   have hinv_eq : (((diagGL (t ^ k))⁻¹ * l * diagGL (t ^ k))⁻¹ : GL m K) =
       (diagGL (t ^ k))⁻¹ * l⁻¹ * diagGL (t ^ k) := by group
-  refine hγ _ (hbound l hl_mem hl_low hl_diag) (hinv_eq ▸ hbound l⁻¹ (inv_mem hl_mem)
-    (fun i j hij ↦ by
-      simpa only [htrans, Matrix.transpose_apply] using hinv_ut.left (i := j) (j := i) hij)
-    (fun i ↦ by simpa only [htrans, Matrix.transpose_apply] using hinv_ut.right i))
+  exact hγ _ (hbound l hl_mem hl_low hl_diag)
+    (hinv_eq ▸ hbound l⁻¹ (inv_mem hl_mem) hinv_low hinv_diag)
 
 end TauCeti

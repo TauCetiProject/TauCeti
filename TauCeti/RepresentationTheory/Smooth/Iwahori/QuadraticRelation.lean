@@ -75,7 +75,7 @@ variable {K Γ₀ m : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] [V
 on the residue class of `u ∈ 𝒪ˣ`. -/
 theorem apply_diagGL_mulSingle_neg_inv_mul_mulSingle_eq_of_sub_lt_one {R V : Type*}
     [CommRing R] [AddCommGroup V] [Module R V] (ρ : Representation R (GL m K) V)
-    {a b : m} (hab : a ≠ b) {v : V}
+    {a b : m} {v : V}
     (hv : v ∈ invariants (ρ.comp
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype))
@@ -83,6 +83,12 @@ theorem apply_diagGL_mulSingle_neg_inv_mul_mulSingle_eq_of_sub_lt_one {R V : Typ
     (hsub : Valued.v ((u : K) - (u' : K)) < 1) :
     ρ (TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) v =
       ρ (TauCeti.diagGL (Pi.mulSingle a (-u'⁻¹) * Pi.mulSingle b u')) v := by
+  by_cases hab : a = b
+  · subst hab
+    have hmul (x : Kˣ) : Pi.mulSingle (M := fun _ : m ↦ Kˣ) a (-x⁻¹) * Pi.mulSingle a x =
+        Pi.mulSingle a (-1) := by
+      ext i; by_cases hi : i = a <;> simp [hi]
+    rw [hmul u, hmul u']
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   let I₁ := (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
@@ -105,7 +111,7 @@ theorem apply_diagGL_mulSingle_neg_inv_mul_mulSingle_eq_of_sub_lt_one {R V : Typ
     · by_cases hib : i = b
       · subst hib
         simp only [Pi.mul_apply, Pi.inv_apply, Pi.mulSingle_eq_same,
-          Pi.mulSingle_eq_of_ne hab.symm, one_mul, Units.val_mul, Units.val_inv_eq_inv_val]
+          Pi.mulSingle_eq_of_ne (Ne.symm hab), one_mul, Units.val_mul, Units.val_inv_eq_inv_val]
         have hne : (u' : K) ≠ 0 := u'.ne_zero
         have hsub_eq : (u' : K)⁻¹ * (u : K) - 1 = (u' : K)⁻¹ * ((u : K) - (u' : K)) := by field_simp
         rw [hsub_eq, map_mul, map_inv₀, hu', inv_one, one_mul]; exact hsub
@@ -342,7 +348,7 @@ theorem card_residueField_nsmul_smoothAverage_permutationGL_swap_sq {R V : Type*
     have hsub : Valued.v ((u : K) - (uLift r : K)) < 1 :=
       (Valuation.residue_eq_residue_iff_sub_lt_one (Valued.v (R := K))).mp
         (hr.trans (huLift_res r).symm)
-    exact apply_diagGL_mulSingle_neg_inv_mul_mulSingle_eq_of_sub_lt_one ρ hab.ne
+    exact apply_diagGL_mulSingle_neg_inv_mul_mulSingle_eq_of_sub_lt_one ρ
       (σ.smoothAverage_apply_mem_invariants hI _) hu (huLift_val r) hsub
   have h := card_residueField_nsmul_apply_permutationGL_swap_smoothAverage_sum ρ hI hab
     (σ.smoothAverage hI)

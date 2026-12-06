@@ -749,21 +749,13 @@ theorem finrank_invariants_tprod_of_comp {f : G →* H} (hf : Function.Surjectiv
   rw [← invariants_comp_of_surjective (X.tprod Y) f hf]
   exact (e₁.tprod e₂).invariantsLinearEquiv.finrank_eq
 
-/-- If `g` normalises a subgroup `C`, then `ρ g` preserves `C`-invariants. -/
-theorem invariants_le_comap_of_mem_normalizer (ρ : Representation k G V) {C : Subgroup G} {g : G}
-    (hg : g ∈ Subgroup.normalizer (C : Set G)) :
+/-- If `g⁻¹ * c * g ∈ C` for every `c ∈ C`, then `ρ g` maps `C`-invariants into `C`-invariants. -/
+theorem invariants_le_comap_of_forall_conj_mem (ρ : Representation k G V) {C : Subgroup G} {g : G}
+    (hg : ∀ c ∈ C, g⁻¹ * c * g ∈ C) :
     invariants (ρ.comp C.subtype) ≤ (invariants (ρ.comp C.subtype)).comap (ρ g) := fun v hv c ↦ by
-  have hc' : g⁻¹ * c.val * g ∈ C := by
-    simpa only [inv_inv] using (Subgroup.mem_normalizer_iff.mp (inv_mem hg) c.val).mp c.prop
-  have hfix : ρ (g⁻¹ * c.val * g) v = v := hv ⟨_, hc'⟩
+  have hfix : ρ (g⁻¹ * c.val * g) v = v := hv ⟨_, hg c.val c.prop⟩
   calc (ρ.comp C.subtype) c (ρ g v) = ρ (g * (g⁻¹ * c.val * g)) v := by simp [map_mul, mul_assoc]
     _ = ρ g v := by rw [map_mul, mul_apply_eq_comp, hfix]
-
-/-- If `g` normalises a subgroup `C`, then `ρ g` maps `C`-invariants into `C`-invariants. -/
-theorem apply_mem_invariants_of_mem_normalizer (ρ : Representation k G V) {C : Subgroup G} {g : G}
-    (hg : g ∈ Subgroup.normalizer (C : Set G)) {v : V} (hv : v ∈ invariants (ρ.comp C.subtype)) :
-    ρ g v ∈ invariants (ρ.comp C.subtype) :=
-  ρ.invariants_le_comap_of_mem_normalizer hg hv
 
 end Representation
 

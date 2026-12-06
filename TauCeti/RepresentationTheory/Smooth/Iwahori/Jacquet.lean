@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Coinvariants
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorBijective
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Localization
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
-import TauCeti.RepresentationTheory.Coinvariants
-import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
@@ -255,22 +254,8 @@ theorem eventually_smoothAverage_diagGL_pow_eq_zero_of_mem_coinvariantsKer
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   let I₁ := (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
   let σ : Representation R I₁ V := ρ.comp I₁.subtype
-  have harch : MulArchimedean 𝒪.ValueGroupˣ := by
-    refine ⟨fun x y hy ↦ ?_⟩
-    obtain ⟨a, ha⟩ := 𝒪.valuation_surjective x
-    obtain ⟨b, hb⟩ := 𝒪.valuation_surjective y
-    have heqv := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-    have ha0 : Valued.v a ≠ 0 := fun h0 ↦ by
-      have := heqv.eq_zero.mp h0; rw [ha] at this; exact Units.ne_zero x this
-    have hb0 : Valued.v b ≠ 0 := fun h0 ↦ by
-      have := heqv.eq_zero.mp h0; rw [hb] at this; exact Units.ne_zero y this
-    have hb1 : (1 : Γ₀ˣ) < Units.mk0 (Valued.v b) hb0 := by
-      rw [← Units.val_lt_val, Units.val_one, Units.val_mk0, ← map_one (Valued.v (R := K))]
-      exact heqv.lt_iff_lt.mpr (by rw [map_one, hb]; exact Units.val_lt_val.mpr hy)
-    obtain ⟨n, hn⟩ := MulArchimedean.arch (Units.mk0 (Valued.v a) ha0) hb1
-    refine ⟨n, Units.val_le_val.mp ?_⟩
-    rw [Units.val_pow_eq_pow_val, ← ha, ← hb, ← map_pow]
-    exact heqv.le_iff_le.mp (by simpa [← Units.val_le_val, map_pow] using hn)
+  have : MulArchimedean 𝒪.ValueGroupˣ :=
+    (Valued.v (R := K)).mulArchimedean_valueGroup_units_valuationSubring
   rw [Coinvariants.ker] at hy
   refine Submodule.span_induction (p := fun y _ ↦ ∀ᶠ k : ℕ in Filter.atTop,
       σ.smoothAverage hI (ρ (TauCeti.diagGL (t ^ k)) y) = 0)
