@@ -127,30 +127,31 @@ variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
 of the `𝒪(1)` 1-cocycle extension class in `Ext¹(ℤ[g ⋙ ℙ¹], G_m)` with the Kummer class
 `CategoryTheory.Functor.kummerClass g ∈ Ext¹(G_m, 𝕋)`. -/
 noncomputable def firstChernClass (g : C ⥤ CommRingCat.{w})
-    [∀ c, DivisibleBy (_root_.Additive ((g.obj c : Type w)ˣ)) ℕ]
+    [∀ c, DivisibleBy ((g ⋙ CommRingCat.additiveUnits).obj c) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
     Ext.{t} ((g ⋙ projLine) ⋙ AddCommGrpCat.free)
       (g ⋙ CommRingCat.additiveUnits).tateFunctor 2 :=
-  (cocycle g).extClass.comp (Functor.kummerClass.{t} g) rfl
+  (cocycle g).extClass.comp (Functor.kummerClass.{t} (g ⋙ CommRingCat.additiveUnits)) rfl
 
 /-- Defining equation of `projLine.firstChernClass`. -/
 theorem firstChernClass_def (g : C ⥤ CommRingCat.{w})
-    [∀ c, DivisibleBy (_root_.Additive ((g.obj c : Type w)ˣ)) ℕ]
+    [∀ c, DivisibleBy ((g ⋙ CommRingCat.additiveUnits).obj c) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
-    firstChernClass.{t} g = (cocycle g).extClass.comp (Functor.kummerClass.{t} g) rfl := by
+    firstChernClass.{t} g =
+      (cocycle g).extClass.comp (Functor.kummerClass.{t} (g ⋙ CommRingCat.additiveUnits)) rfl := by
   unfold firstChernClass; rfl
 
 /-- Restricting `projLine.firstChernClass g` along a functor `φ : C' ⥤ C` yields
 `projLine.firstChernClass (φ ⋙ g)`. -/
 theorem mapExactFunctor_firstChernClass_whiskeringLeft (φ : C' ⥤ C) (g : C ⥤ CommRingCat.{w})
-    [hg : ∀ c, DivisibleBy (_root_.Additive ((g.obj c : Type w)ˣ)) ℕ]
+    [hg : ∀ c, DivisibleBy ((g ⋙ CommRingCat.additiveUnits).obj c) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})] :
-    letI : ∀ c, DivisibleBy (_root_.Additive (((φ ⋙ g).obj c : Type w)ˣ)) ℕ := fun c ↦ hg (φ.obj c)
+    letI : ∀ c, DivisibleBy (((φ ⋙ g) ⋙ CommRingCat.additiveUnits).obj c) ℕ := fun c ↦ hg (φ.obj c)
     (firstChernClass.{t} g).mapExactFunctor
         ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) =
       firstChernClass.{t'} (φ ⋙ g) := by
-  let _ : ∀ c, DivisibleBy (_root_.Additive (((φ ⋙ g).obj c : Type w)ˣ)) ℕ := fun c ↦ hg (φ.obj c)
+  let _ : ∀ c, DivisibleBy (((φ ⋙ g) ⋙ CommRingCat.additiveUnits).obj c) ℕ := fun c ↦ hg (φ.obj c)
   rw [firstChernClass_def, firstChernClass_def, Ext.mapExactFunctor_comp,
     FunctorCocycle.mapExactFunctor_extClass_whiskeringLeft, cocycle_whiskerLeft,
     Functor.mapExactFunctor_kummerClass_whiskeringLeft]
@@ -168,7 +169,7 @@ variable {C : Type u} [Category.{v} C]
 /-- Any morphism `α : F' ⟶ ℤ[g ⋙ ℙ¹]` killing the `𝒪(1)` 1-cocycle class also kills
 `projLine.firstChernClass g`. -/
 theorem mk₀_comp_firstChernClass_eq_zero_of_mk₀_comp_cocycle_extClass (g : C ⥤ CommRingCat.{w})
-    [∀ c, DivisibleBy (_root_.Additive ((g.obj c : Type w)ˣ)) ℕ]
+    [∀ c, DivisibleBy ((g ⋙ CommRingCat.additiveUnits).obj c) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     {F' : C ⥤ AddCommGrpCat.{w}} (α : F' ⟶ (g ⋙ projLine) ⋙ AddCommGrpCat.free)
     (h : (Ext.mk₀ α).comp (cocycle g).extClass (zero_add 1) = 0) :
@@ -208,7 +209,7 @@ theorem mk₀_comp_cocycle_extClass_eq_zero_of_mul_rowUnit (g : C ⥤ CommRingCa
 `u c x : (g.obj c)ˣ` trivializing `rowUnit` along every morphism `f : c ⟶ d`, then pulling back
 `firstChernClass g` along `ℤ[b]` gives zero in `Ext²(ℤ[Y], 𝕋)`. -/
 theorem mk₀_comp_firstChernClass_eq_zero_of_mul_rowUnit (g : C ⥤ CommRingCat.{w})
-    [∀ c, DivisibleBy (_root_.Additive ((g.obj c : Type w)ˣ)) ℕ]
+    [∀ c, DivisibleBy ((g ⋙ CommRingCat.additiveUnits).obj c) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     {Y : C ⥤ Type w} (b : Y ⟶ g ⋙ projLine) (u : ∀ c : C, Y.obj c → (g.obj c)ˣ)
     (hu : ∀ {c d : C} (f : c ⟶ d) (x : Y.obj c),
@@ -258,7 +259,7 @@ theorem mk₀_comp_cocycle_extClass_eq_zero_of_isUnit_snd (g : C ⥤ CommRingCat
 `b : Y ⟶ g ⋙ projLine` landing in the affine chart (where the first coordinate of `unimodularRow`
 is a unit). -/
 theorem mk₀_comp_firstChernClass_eq_zero_of_isUnit_fst (g : C ⥤ CommRingCat.{w})
-    [∀ c, DivisibleBy (_root_.Additive ((g.obj c : Type w)ˣ)) ℕ]
+    [∀ c, DivisibleBy ((g ⋙ CommRingCat.additiveUnits).obj c) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     {Y : C ⥤ Type w} (b : Y ⟶ g ⋙ projLine)
     (hb : ∀ (c : C) (x : Y.obj c), IsUnit (unimodularRow (b.app c x)).fst) :
@@ -271,7 +272,7 @@ theorem mk₀_comp_firstChernClass_eq_zero_of_isUnit_fst (g : C ⥤ CommRingCat.
 `b : Y ⟶ g ⋙ projLine` landing in the infinity chart (where the second coordinate of
 `unimodularRow` is a unit). -/
 theorem mk₀_comp_firstChernClass_eq_zero_of_isUnit_snd (g : C ⥤ CommRingCat.{w})
-    [∀ c, DivisibleBy (_root_.Additive ((g.obj c : Type w)ˣ)) ℕ]
+    [∀ c, DivisibleBy ((g ⋙ CommRingCat.additiveUnits).obj c) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     {Y : C ⥤ Type w} (b : Y ⟶ g ⋙ projLine)
     (hb : ∀ (c : C) (x : Y.obj c), IsUnit (unimodularRow (b.app c x)).snd) :
