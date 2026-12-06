@@ -105,6 +105,20 @@ theorem signedReversalEquiv_symm_single (e : ιᵒᵈ ≃o κ) (w : Fin n → ι
   rw [LinearEquiv.symm_apply_eq, signedReversalEquiv_single, smul_smul, ← Units.val_mul,
     Int.units_mul_self, Units.val_one, one_smul]
 
+/-- The coefficient of the relabelled word `e ∘ toDual ∘ w` in the word-sign twisted colour
+reversal of `v` is the word sign of `w` times the coefficient of `w` in `v`. -/
+@[simp]
+theorem signedReversalEquiv_apply (e : ιᵒᵈ ≃o κ) (v : (Fin n → ι) →₀ R) (w : Fin n → ι) :
+    signedReversalEquiv e v (fun i ↦ e (toDual (w i))) =
+      (Equiv.Perm.sign (Tuple.sort w) : ℤ) • v w := by
+  -- `Equiv.arrowCongr` relabels the word by composing with the change of letters.
+  have hw : (Equiv.arrowCongr (Equiv.refl (Fin n)) (toDual.trans e.toEquiv)).symm
+      (fun i ↦ e (toDual (w i))) = w := by
+    ext i
+    simp
+  rw [signedReversalEquiv, LinearEquiv.trans_apply, Finsupp.domLCongr_apply,
+    Finsupp.domCongr_apply, equivMapDomain_apply, hw, signEquiv_apply]
+
 variable (pos : ι → Prop) [DecidablePred pos]
 
 /-- The word-sign twisted colour reversal on a basis word, with the word sign as a scalar. -/
@@ -241,7 +255,9 @@ theorem atomicTrace_jimboWeight_inv_eq_jimboWeightedTrace (N : ℕ) (q : Rˣ)
   have hw : KnotTheory.jimboWeight (N := N) q⁻¹ =
       fun a ↦ KnotTheory.jimboWeight q (Fin.revOrderIso (toDual a)) := by
     ext a
-    exact (KnotTheory.jimboWeight_rev q a).symm
+    simp
+  -- The definition of `TauCeti.KnotTheory.jimboEnhancement` is not exposed to importers, so
+  -- its identification with the product density is read off coefficientwise.
   have hD : KnotTheory.jimboEnhancement (N := N) (n := n) q =
       productDensity (KnotTheory.jimboWeight q) :=
     LinearMap.ext fun v ↦ Finsupp.ext fun w ↦ by simp
