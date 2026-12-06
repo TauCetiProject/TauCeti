@@ -40,7 +40,7 @@ kills `I` with `(PreTilt R p)`-algebra homomorphisms `S♭ ⧸ c.tiltNearZeros I
   kernel contained in the near-zero submodule of the tensored tilt kernels.
 * `TauCeti.PadicTest.homTiltQuotientTiltNearZerosEquiv`,
   `homTiltQuotientTiltNearZerosEquiv_symm_apply`,
-  `homTiltQuotientTiltNearZerosEquiv_apply_comp_mkₐ`: when `R` is integral perfectoid, maps
+  `tiltAlgHom_homTiltQuotientTiltNearZerosEquiv_apply`: when `R` is integral perfectoid, maps
   `c.TiltRing ⧸ c.tiltNearZeros I →ₐ[PreTilt R p] d.TiltRing` correspond bijectively to morphisms
   `f : c ⟶ d` whose generic-fibre map kills `I`.
 
@@ -86,16 +86,10 @@ theorem tiltNearZeros_mono {I J : Ideal c.GenericRing} (hIJ : I ≤ J) :
 
 @[simp]
 theorem tiltNearZeros_bot : c.tiltNearZeros ⊥ = ⊥ := by
-  refine le_antisymm ?_ bot_le
-  intro y hy
-  obtain ⟨a, ha, hy⟩ := c.mem_tiltNearZeros.mp hy
-  have h1 : IsUnit (c.genericRingMap (𝟙 c) (1 - a)) := by
-    rw [Ideal.mem_bot.mp ha, sub_zero, map_one]
-    exact isUnit_one
-  have h0 := hy c (𝟙 c) h1
-  have hid : (𝟙 c : c ⟶ c).toRingHom = RingHom.id c.ProdRing := rfl
-  rw [hid, PreTilt.map_id] at h0
-  exact Ideal.mem_bot.mpr h0
+  rw [tiltNearZeros, Ideal.nearZeros_bot, eq_bot_iff]
+  refine (iInf_le _ (⟨c, 𝟙 c⟩ : Σ d : PadicTest p R, c ⟶ d)).trans ?_
+  simp [id_def, PreTilt.map_id,
+    (RingHom.injective_iff_ker_eq_bot (RingHom.id c.TiltRing)).mp Function.injective_id]
 
 /-- A morphism `f : c ⟶ d` of `p`-adic tests has `c.genericRingMap f` killing `I` if and only if
 its tilt `PreTilt.map p f.toRingHom` kills `c.tiltNearZeros I`. -/
@@ -148,35 +142,24 @@ of `p`-adic tests `f : c ⟶ d` whose generic-fibre map kills `I`. -/
 noncomputable def homTiltQuotientTiltNearZerosEquiv [Perfectoid.IsIntegralPerfectoid p R]
     (I : Ideal c.GenericRing) (d : PadicTest p R) :
     ((c.TiltRing ⧸ c.tiltNearZeros I) →ₐ[PreTilt R p] d.TiltRing) ≃
-      { f : c ⟶ d // I ≤ RingHom.ker (c.genericRingMap f : c.GenericRing →+* d.GenericRing) } where
-  toFun φ :=
-    ⟨(tilt (p := p) (R := R)).preimage
-      (CommAlgCat.ofHom (φ.comp (Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I)))), by
-      set f : c ⟶ d := (tilt (p := p) (R := R)).preimage
-        (CommAlgCat.ofHom (φ.comp (Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I))))
-      refine (c.tiltNearZeros_le_ker_iff I f).mp fun y hy ↦ ?_
-      have hf : c.tiltAlgHom f = φ.comp (Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I)) :=
-        congrArg CommAlgCat.Hom.hom ((tilt (p := p) (R := R)).map_preimage _)
-      have hval : PreTilt.map p f.toRingHom y = c.tiltAlgHom f y :=
-        RingHom.congr_fun (c.coe_tiltAlgHom f).symm y
-      rw [RingHom.mem_ker, hval, hf, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
-        Ideal.Quotient.eq_zero_iff_mem.mpr hy, map_zero]⟩
-  invFun f :=
-    Ideal.Quotient.liftₐ (c.tiltNearZeros I) (c.tiltAlgHom f.val) fun y hy ↦ by
-      have hval : c.tiltAlgHom f.val y = PreTilt.map p f.val.toRingHom y :=
-        RingHom.congr_fun (c.coe_tiltAlgHom f.val) y
-      rw [hval]
-      exact (c.tiltNearZeros_le_ker_iff I f.val).mpr f.property hy
-  left_inv φ := by
-    refine Ideal.Quotient.algHom_ext (PreTilt R p) ?_
-    have h : c.tiltAlgHom ((tilt (p := p) (R := R)).preimage
-        (CommAlgCat.ofHom (φ.comp (Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I))))) =
-        φ.comp (Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I)) :=
-      congrArg CommAlgCat.Hom.hom ((tilt (p := p) (R := R)).map_preimage _)
-    rw [Ideal.Quotient.liftₐ_comp, h]
-  right_inv f := Subtype.ext <| (tilt (p := p) (R := R)).map_injective <|
-    ((tilt (p := p) (R := R)).map_preimage _).trans
-      (CommAlgCat.hom_ext (Ideal.Quotient.liftₐ_comp _ _ _))
+      { f : c ⟶ d // I ≤ RingHom.ker (c.genericRingMap f : c.GenericRing →+* d.GenericRing) } :=
+  let eTilt : (c ⟶ d) ≃ (c.TiltRing →ₐ[PreTilt R p] d.TiltRing) :=
+    (Functor.FullyFaithful.ofFullyFaithful (tilt (p := p) (R := R))).homEquiv.trans
+      { toFun := CommAlgCat.Hom.hom
+        invFun := CommAlgCat.ofHom
+        left_inv _ := rfl
+        right_inv _ := rfl }
+  let eQuot : ((c.TiltRing ⧸ c.tiltNearZeros I) →ₐ[PreTilt R p] d.TiltRing) ≃
+      { ψ : c.TiltRing →ₐ[PreTilt R p] d.TiltRing //
+        c.tiltNearZeros I ≤ RingHom.ker (ψ : c.TiltRing →+* d.TiltRing) } :=
+    { toFun φ := ⟨φ.comp (Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I)), fun y hy ↦ by
+        simp [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hy]⟩
+      invFun ψ := Ideal.Quotient.liftₐ (c.tiltNearZeros I) ψ.val fun y hy ↦ ψ.property hy
+      left_inv φ := Ideal.Quotient.algHom_ext (PreTilt R p) (Ideal.Quotient.liftₐ_comp _ _ _)
+      right_inv ψ := Subtype.ext (Ideal.Quotient.liftₐ_comp _ _ _) }
+  eQuot.trans <| eTilt.symm.subtypeEquiv fun ψ ↦ by
+    have hψ : c.tiltAlgHom (eTilt.symm ψ) = ψ := eTilt.apply_symm_apply ψ
+    rw [← c.tiltNearZeros_le_ker_iff I (eTilt.symm ψ), ← coe_tiltAlgHom, hψ]
 
 @[simp]
 theorem homTiltQuotientTiltNearZerosEquiv_symm_apply [Perfectoid.IsIntegralPerfectoid p R]
@@ -188,12 +171,15 @@ theorem homTiltQuotientTiltNearZerosEquiv_symm_apply [Perfectoid.IsIntegralPerfe
   rfl
 
 @[simp]
-theorem homTiltQuotientTiltNearZerosEquiv_apply_comp_mkₐ [Perfectoid.IsIntegralPerfectoid p R]
+theorem tiltAlgHom_homTiltQuotientTiltNearZerosEquiv_apply [Perfectoid.IsIntegralPerfectoid p R]
     (I : Ideal c.GenericRing) {d : PadicTest p R}
     (φ : (c.TiltRing ⧸ c.tiltNearZeros I) →ₐ[PreTilt R p] d.TiltRing) :
     c.tiltAlgHom (c.homTiltQuotientTiltNearZerosEquiv I d φ).val =
-      φ.comp (Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I)) :=
-  congrArg CommAlgCat.Hom.hom ((tilt (p := p) (R := R)).map_preimage _)
+      φ.comp (Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I)) := by
+  have h :=
+    (Functor.FullyFaithful.ofFullyFaithful (tilt (p := p) (R := R))).homEquiv.apply_symm_apply
+      (CommAlgCat.ofHom (φ.comp (Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I))))
+  exact congrArg CommAlgCat.Hom.hom h
 
 end Algebra
 
