@@ -124,27 +124,6 @@ variable {T : Subgroup G} [IsMulCommutative T]
 
 /-! ### The root reflections in the Weyl group -/
 
-omit [CompactSpace G] [IsMulCommutative T] in
-/-- A reflection along a vector `c` with `α_i(c) = 2` that is `B`-orthogonal to `ker α_i` is the
-coreflection of the root pairing in `±α_i`: such a `c` is the coroot of `α_i`. -/
-private theorem coreflection_eq_reflection {i : ι} {γ : ↥(range α ∪ -range α)}
-    (hi : (γ : Dual ℝ _) = α i ∨ (γ : Dual ℝ _) = -α i)
-    {c : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule} (hc : α i c = 2)
-    (hcB : ∀ X, α i X = 0 → B (X : LeftInvariantDerivation I G) c = 0) :
-    ((hD.rootPairing hBs hBp hB hV hα).coreflection γ).toLinearMap =
-      (Module.reflection hc).toLinearMap := by
-  have hBt := B.anisotropic_toQuadraticMap_restrict hBp.anisotropic
-    (lieSubalgebraOfSubgroup (I := I) T).toSubmodule
-  have hcr : B.coroot hBt (α i) = c :=
-    LinearMap.BilinForm.eq_of_apply_eq_of_forall_ker_orthogonal hBp.anisotropic
-      ((LinearMap.BilinForm.apply_coroot (hα i)).trans hc.symm)
-      (fun _ hX ↦ LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero hBs hX) hcB
-  refine LinearMap.ext fun X ↦ ?_
-  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, Module.reflection_apply,
-    RootPairing.coreflection_apply]
-  rcases hi with hi | hi <;>
-    simp [RootPairing.root', IsRootPlaneDecomposition.rootPairing_coroot, hi, hcr]
-
 section Reflection
 
 include hT hBs hBp hB hD hV hα
@@ -164,7 +143,7 @@ theorem IsMaximalTorus.exists_weylAdjointRepresentation_eq_coreflection
     · exact ⟨i, Or.inr (by rw [hi, neg_neg])⟩
   obtain ⟨c, hc, hcB, -, n, hn, -⟩ :=
     hT.exists_weylAdjointRepresentation_eq_reflection hBs hBp hB (hD.isRootPlane i) (hα i) (hV i)
-  exact ⟨n, hn.trans (coreflection_eq_reflection hBs hBp hB hD hV hα hi hc hcB).symm⟩
+  exact ⟨n, hn.trans (hD.coreflection_rootPairing_eq_reflection hBs hBp hB hV hα hi hc hcB).symm⟩
 
 end Reflection
 
@@ -234,7 +213,8 @@ theorem IsMaximalTorus.closure_setOf_weylAdjointRepresentation_eq_coreflection_e
   · -- A reflection along a coroot orthogonal to `ker α_i` is the coreflection of `α_i`.
     rintro w ⟨i, c, hc, hcB, hw⟩
     exact ⟨⟨α i, Or.inl (mem_range_self i)⟩,
-      hw.trans (coreflection_eq_reflection hBs hBp hB hD hV hα (Or.inl rfl) hc hcB).symm⟩
+      hw.trans
+        (hD.coreflection_rootPairing_eq_reflection hBs hBp hB hV hα (Or.inl rfl) hc hcB).symm⟩
 
 end Generation
 

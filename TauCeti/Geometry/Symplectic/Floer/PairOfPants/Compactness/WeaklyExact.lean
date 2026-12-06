@@ -168,10 +168,9 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_of_recentered_of_isWeaklyEx
   -- manifold.
   have hZ : Z = ∅ := Finset.eq_empty_of_forall_notMem fun z hz ↦ by
     obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub z hz
-    rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hωW (hJt (p₀, z) (hCW ⟨hp₀, hZS hz⟩))
-      (hJ₀ p₀ hp₀ z (hZS hz)) (hw.of_le (by simp)) hwhol (hwm.trans_lt ENNReal.ofReal_lt_top).ne,
-      nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hκw
-    exact (hκ p₀ hp₀ z (hZS hz)).not_ge hκw
+    exact (hκ p₀ hp₀ z (hZS hz)).not_ge (hω.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact hωW
+      (hJt (p₀, z) (hCW ⟨hp₀, hZS hz⟩)) (hJ₀ p₀ hp₀ z (hZS hz)) (hw.of_le (by simp)) hwhol
+      (hwm.trans_lt ENNReal.ofReal_lt_top).ne hκw)
   subst hZ
   simp only [Finset.coe_empty, sdiff_empty] at hbd hv hconv hpt hdconv hvfl hint_v
   simp only [Finset.coe_empty, sdiff_empty, Finset.sum_empty, add_zero] at hvE

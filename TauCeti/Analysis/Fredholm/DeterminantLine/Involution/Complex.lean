@@ -55,6 +55,9 @@ orientations split in the same way.
   (`ContinuousLinearEquiv.restrictEigenspaceNeg`) and conjugate `A'₊` to `A₋` and `B'₊` to `B₋`. By
   naturality of canonical orientations, the determinant sign of `B₋` is that of `B'₊`
   (`IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq`).
+  So the determinant sign of `B` is the product of the determinant signs of the invariant parts
+  `B₊` and `B'₊` (`TauCeti.IsComplexLinearMap.restrictEigenspaceOneDetLineSign`,
+  `IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul_of_anticomm`).
 
 In Taubes's count of pseudoholomorphic curves a square-zero torus `C` is labelled by the
 determinant signs of its normal operator twisted by the sign characters of `C`, each sign being
@@ -66,6 +69,11 @@ as the involution, the product formula is the algebraic input for comparing the 
 on the cover with the product of the two twisted determinant signs on `C`, and multiplication by
 the phase frame of the covering sign character, which changes sign under the deck transformation,
 exchanges the two eigenspaces.
+
+## Main definitions
+
+* `TauCeti.IsComplexLinearMap.restrictEigenspaceOneDetLineSign`: the determinant sign of the
+  canonical orientation of the restriction of an operator to the `1`-eigenspaces.
 
 ## Main results
 
@@ -79,6 +87,8 @@ exchanges the two eigenspaces.
   isomorphisms commuting with the complex structures and anticommuting with the involutions
   identify the sign on the `-1`-eigenspaces of one operator with the sign on the `1`-eigenspaces of
   the conjugate operator.
+* `IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul_of_anticomm`: the determinant
+  sign is the product of the signs of the invariant parts of the operator and of its conjugate.
 
 ## References
 
@@ -369,6 +379,61 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigen
     (restrictEigenspace_comp_restrictEigenspaceNeg hA'σ hAσ hg hg' hAg 1)
     (restrictEigenspace_comp_restrictEigenspaceNeg hB'σ hBσ hg hg' hBg 1)
   rw [← key, Module.Ray.detLineSign_map_detLineCongr]
+
+/-- The **determinant sign of the invariant part** of an operator commuting with involutions. Let
+`A` be a Fredholm operator intertwining the almost complex structures `J` and `J'`, and `B` an
+operator with `B - A` compact, both intertwining the involutions `σE` and `σF`, which commute with
+`J` and `J'`. This is the determinant sign (`Module.Ray.detLineSign`) of the canonical orientation
+of the restriction `B₊` of `B` to the `1`-eigenspaces, built from the restriction `A₊` of `A`. -/
+def IsComplexLinearMap.restrictEigenspaceOneDetLineSign {A B : E →L[ℝ] F}
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hAσ : A.comp σE = σF.comp A)
+    (hBσ : B.comp σE = σF.comp B) : SignType :=
+  ((hA.restrictEigenspace hJE hJF hAσ 1).canonicalDetLineOrientation
+    (hAF.restrictEigenspace_one hσE hσF hAσ) (hK.restrictEigenspace_sub hAσ hBσ 1)).detLineSign
+
+theorem IsComplexLinearMap.restrictEigenspaceOneDetLineSign_def {A B : E →L[ℝ] F}
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hAσ : A.comp σE = σF.comp A)
+    (hBσ : B.comp σE = σF.comp B) :
+    hA.restrictEigenspaceOneDetLineSign hσE hσF hJE hJF hAF hK hAσ hBσ =
+      ((hA.restrictEigenspace hJE hJF hAσ 1).canonicalDetLineOrientation
+        (hAF.restrictEigenspace_one hσE hσF hAσ)
+        (hK.restrictEigenspace_sub hAσ hBσ 1)).detLineSign :=
+  (rfl)
+
+/-- **Determinant signs on a double cover.** Let `A` and `A'` be Fredholm operators intertwining
+the almost complex structures `J` and `J'`, and `B`, `B'` operators with `B - A` and `B' - A'`
+compact, all four intertwining the involutions `σE` and `σF`, which commute with `J` and `J'`. Let
+`g` and `g'` be isomorphisms commuting with `J` and `J'` and anticommuting with the involutions,
+which conjugate `A'` to `A` and `B'` to `B`. Then the determinant sign of the canonical orientation
+of `B` is the product of the determinant signs of the invariant parts `B₊` and `B'₊`
+(`TauCeti.IsComplexLinearMap.restrictEigenspaceOneDetLineSign`).
+
+This combines the splitting of the sign along the eigenspaces
+(`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul`) with the
+identification of the `-1`-eigenspace factor of `B` with the `1`-eigenspace factor of `B'`
+(`IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq`). On a
+double cover with deck involution `σ`, and `g`, `g'` multiplication by a frame that changes sign
+under `σ`, the invariant parts are operators on the base. -/
+theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul_of_anticomm
+    {A B A' B' : E →L[ℝ] F} (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hAσ : A.comp σE = σF.comp A)
+    (hBσ : B.comp σE = σF.comp B) (hA' : IsComplexLinearMap J J' (A' : E →ₗ[ℝ] F))
+    (hA'F : A'.IsFredholm) (hK' : IsCompactOperator ⇑(B' - A')) (hA'σ : A'.comp σE = σF.comp A')
+    (hB'σ : B'.comp σE = σF.comp B') {g : E ≃L[ℝ] E} {g' : F ≃L[ℝ] F}
+    (hg : σE.comp (g : E →L[ℝ] E) = -(g : E →L[ℝ] E).comp σE)
+    (hg' : σF.comp (g' : F →L[ℝ] F) = -(g' : F →L[ℝ] F).comp σF)
+    (hgJ : ∀ x, g (J x) = J (g x)) (hg'J : ∀ y, g' (J' y) = J' (g' y))
+    (hAg : A.comp (g : E →L[ℝ] E) = (g' : F →L[ℝ] F).comp A')
+    (hBg : B.comp (g : E →L[ℝ] E) = (g' : F →L[ℝ] F).comp B') :
+    (hA.canonicalDetLineOrientation hAF hK).detLineSign =
+      hA.restrictEigenspaceOneDetLineSign hσE hσF hJE hJF hAF hK hAσ hBσ *
+        hA'.restrictEigenspaceOneDetLineSign hσE hσF hJE hJF hA'F hK' hA'σ hB'σ := by
+  rw [hA.restrictEigenspaceOneDetLineSign_def, hA'.restrictEigenspaceOneDetLineSign_def,
+    hA.detLineSign_canonicalDetLineOrientation_eq_mul hσE hσF hJE hJF hAF hK hAσ hBσ,
+    hA.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq hσE hσF hJE hJF hAF
+      hK hAσ hBσ hA' hA'F hK' hA'σ hB'σ hg hg' hgJ hg'J hAg hBg]
 
 end Complex
 

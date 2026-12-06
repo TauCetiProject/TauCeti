@@ -196,6 +196,12 @@ theorem qPochhammer_add (x q : R) (m n : ℕ) :
     qPochhammer x q (m + n) = qPochhammer x q m * qPochhammer (x * q ^ m) q n := by
   simp [qPochhammer_def, prod_range_add, pow_add, mul_assoc]
 
+/-- Cancelling a unit prefix of a q-Pochhammer product leaves the shifted tail. -/
+theorem qPochhammer_add_mul_inv (x q : R) (m n : ℕ) (u : Rˣ)
+    (hu : (u : R) = qPochhammer x q m) :
+    qPochhammer x q (m + n) * ↑(u⁻¹) = qPochhammer (x * q ^ m) q n := by
+  rw [Units.mul_inv_eq_iff_eq_mul, hu, qPochhammer_add, mul_comm]
+
 /-- The shift law, splitting off the first factor: `(x; q)_{n + 1} = (1 - x) (x q; q)_n`. -/
 theorem qPochhammer_succ' (x q : R) (n : ℕ) :
     qPochhammer x q (n + 1) = (1 - x) * qPochhammer (x * q) q n := by

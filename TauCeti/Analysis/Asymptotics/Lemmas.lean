@@ -504,6 +504,16 @@ theorem isBigO_const_div_pow_rpow_neg_atTop (c : ℂ) {β : ℝ} {n : ℕ} (hβn
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hx (neg_le_neg hβn))
     (by positivity)
 
+/-- **Inverting a polynomial lower bound.** If `s⁻ⁿ = O(g s)` as `s → +∞`, then
+`(g s)⁻¹ = O(sⁿ)`: a function decaying no faster than `s⁻ⁿ` has an inverse growing no faster than
+`sⁿ`. -/
+theorem IsBigO.inv_rev_pow {𝕜 : Type*} [NormedDivisionRing 𝕜] {g : ℝ → 𝕜} {n : ℕ}
+    (h : (fun s : ℝ ↦ (s ^ n)⁻¹) =O[atTop] g) :
+    (fun s ↦ (g s)⁻¹) =O[atTop] fun s : ℝ ↦ s ^ n := by
+  simpa using h.inv_rev (by
+    filter_upwards [eventually_gt_atTop 0] with s hs h
+    exact absurd h (inv_ne_zero (pow_ne_zero n hs.ne')))
+
 end Asymptotics
 
 namespace TauCeti
