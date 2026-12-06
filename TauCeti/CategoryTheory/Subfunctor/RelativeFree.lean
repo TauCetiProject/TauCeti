@@ -64,11 +64,10 @@ noncomputable def Subfunctor.relativeFreeMap {V' V : C ⥤ Type w}
     {U' : Subfunctor V'} {U : Subfunctor V} (u : V' ⟶ V) (h : U' ≤ U.preimage u) :
     cokernel (Functor.whiskerRight U'.ι AddCommGrpCat.free) ⟶
       cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free) :=
-  cokernel.desc _ (Functor.whiskerRight u AddCommGrpCat.free ≫ cokernel.π _) (by
-    have hfac : U'.ι ≫ u = Subfunctor.homOfLe h ≫ U.fromPreimage u ≫ U.ι := by
-      rw [Subfunctor.fromPreimage_ι, Subfunctor.homOfLe_ι_assoc]
-    rw [← Functor.whiskerRight_comp_assoc, hfac]
-    simp [Functor.whiskerRight_comp])
+  cokernel.map _ _ (Functor.whiskerRight (Subfunctor.homOfLe h ≫ U.fromPreimage u)
+    AddCommGrpCat.free) (Functor.whiskerRight u AddCommGrpCat.free) (by
+      rw [← Functor.whiskerRight_comp, ← Functor.whiskerRight_comp, Category.assoc,
+        Subfunctor.fromPreimage_ι, Subfunctor.homOfLe_ι_assoc])
 
 @[reassoc (attr := simp)]
 lemma Subfunctor.π_comp_relativeFreeMap {V' V : C ⥤ Type w}

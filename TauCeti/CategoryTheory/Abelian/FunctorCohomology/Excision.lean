@@ -56,7 +56,6 @@ theorem Subfunctor.isExtEquivFor_relativeFreeMap_of_le [HasExt.{t} (C ⥤ AddCom
       (by rw [Subfunctor.preimage_id]; exact h_le)) := by
   have h_pre : IsExtEquivFor.{t} F
       (Functor.whiskerRight (U'.preimage U.ι).ι AddCommGrpCat.free) := by
-    have : Mono (Subfunctor.homOfLe h_le) := mono_of_mono_fac (Subfunctor.homOfLe_ι h_le)
     have hrange : Subfunctor.range (Subfunctor.homOfLe h_le) = U'.preimage U.ι := by
       apply le_antisymm
       · rw [← Subfunctor.image_le_iff, ← Subfunctor.range_comp, Subfunctor.homOfLe_ι,
