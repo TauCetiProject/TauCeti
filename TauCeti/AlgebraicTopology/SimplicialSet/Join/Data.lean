@@ -10,13 +10,26 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 /-!
 # Data for maps into a simplicial join
 
-`SSet.JoinData X K L` consists of a map from `X` to the standard 1-simplex and maps to `K` and `L`
-from its vertex fibres. Restriction along a map into `X` makes these data a presheaf
-(`SSet.JoinData.functor`). Its restriction to standard simplices defines the simplicial join.
+Maps into the join of `K` and `L` are described by maps to the standard 1-simplex together with
+maps from its two vertex fibres to the respective factors.
 
-When `K` and `L` are quasicategories, join data on an inner horn extend to the simplex
-(`SSet.JoinData.exists_precomp_horn_ι_eq`). If all vertices lie over one endpoint, this reduces to
-horn filling in that factor. Otherwise each vertex fibre is already contained in the horn.
+## Main definitions
+
+* `SSet.joinFiber p e` is the subcomplex over the vertex `e` of any standard simplex `Δ[n]`.
+  `SSet.mem_joinFiber_iff` tests membership on vertices, and `SSet.hom_ext_joinFiber_stdSimplex`
+  tests equality of maps to a standard simplex by restricting to the fibres.
+* `SSet.joinFiberZeroRetraction` retracts `Δ[m]` onto its fibre over zero along a map
+  `q : Δ[m] ⟶ Δ[r]` sending vertex zero to zero.
+* `SSet.JoinData X K L` bundles the map to `Δ[1]` and the two maps from its fibres.
+  `SSet.JoinData.precomp` restricts along a map into `X`, and `SSet.JoinData.postcomp` acts on
+  the two factors. The presheaf `SSet.JoinData.functor` restricts to the simplicial join on
+  standard simplices.
+
+## Main results
+
+* `SSet.JoinData.exists_precomp_horn_ι_eq` extends join data on an inner horn to the simplex
+  when both factors are quasicategories. If all vertices lie over one endpoint, the extension
+  uses horn filling in that factor. Otherwise each vertex fibre is already contained in the horn.
 
 ## References
 
@@ -201,8 +214,7 @@ end retraction
 lemma joinFiber_one_eq_top {m : ℕ} {q : Δ[m] ⟶ Δ[1]} (h : yonedaEquiv q 0 ≠ 0) :
     joinFiber q 1 = ⊤ := by
   have hq : q = const (stdSimplex.const 1 1 _) := by
-    apply yonedaEquiv.injective
-    refine stdSimplex.ext _ _ fun j ↦ le_antisymm (Fin.le_last _) ?_
+    refine stdSimplex.eq_const_of_forall_yonedaEquiv_apply fun j ↦ le_antisymm (Fin.le_last _) ?_
     exact Fin.eq_one_of_ne_zero _ h ▸ stdSimplex.monotone_apply _ (Fin.zero_le j)
   rw [hq, joinFiber_const_self]
 
@@ -463,12 +475,12 @@ lemma exists_precomp_horn_ι_eq [Quasicategory K] [Quasicategory L]
   have hmono := stdSimplex.monotone_apply (yonedaEquiv q)
   by_cases hlast : yonedaEquiv q (Fin.last _) = 0
   · exact exists_precomp_horn_ι_eq_of_forall_eq_zero h₀ hₙ
-      (yonedaEquiv.injective (stdSimplex.ext _ _ fun v ↦
-        le_antisymm (hlast ▸ hmono (Fin.le_last v)) (Fin.zero_le _))) l r
+      (stdSimplex.eq_const_of_forall_yonedaEquiv_apply fun v ↦
+        le_antisymm (hlast ▸ hmono (Fin.le_last v)) (Fin.zero_le _)) l r
   by_cases h0 : yonedaEquiv q 0 = 1
   · exact exists_precomp_horn_ι_eq_of_forall_eq_one h₀ hₙ
-      (yonedaEquiv.injective (stdSimplex.ext _ _ fun v ↦
-        le_antisymm (Fin.le_last _) (h0 ▸ hmono (Fin.zero_le v)))) l r
+      (stdSimplex.eq_const_of_forall_yonedaEquiv_apply fun v ↦
+        le_antisymm (Fin.le_last _) (h0 ▸ hmono (Fin.zero_le v))) l r
   have h01 : ∀ a : Fin 2, a ≠ 1 → a = 0 := by decide
   exact exists_precomp_horn_ι_eq_of_eq_zero_of_eq_one h₀ hₙ (h01 _ h0)
     (Fin.eq_one_of_ne_zero _ hlast) l r

@@ -485,10 +485,10 @@ lemma stdSimplexIso_zero_zero_hom :
     (stdSimplexIso.{u} 0 0).hom = π (Δ[0] : SSet.{u}) Δ[0] := by
   refine hom_ext_stdSimplex ?_ ?_
   · rw [inl_π]
-    refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
+    refine stdSimplex.eq_const_of_forall_yonedaEquiv_apply fun j ↦ ?_
     exact (yonedaEquiv_inl_comp_stdSimplexIso_hom j).trans (by fin_cases j; rfl)
   · rw [inr_π]
-    refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
+    refine stdSimplex.eq_const_of_forall_yonedaEquiv_apply fun j ↦ ?_
     exact (yonedaEquiv_inr_comp_stdSimplexIso_hom j).trans (by fin_cases j; rfl)
 
 /-- Under `Δ[0] ⋆ Δ[0] ≅ Δ[1]`, the cone point is the source of the edge. -/
