@@ -121,6 +121,7 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.instIsModularLattice`
 * `Subrepresentation.toRepresentation_apply`
 * `Subrepresentation.coe_toRepresentation_apply`
+* `Subrepresentation.toRepresentation_eq_subrepresentation`
 * `Subrepresentation.toRepresentation_pow_eq_one`
 * `Subrepresentation.instIsTrivialToRepresentation`
 * `Representation.IntertwiningMap.eq_zero_iff_range_eq_bot`
@@ -270,6 +271,14 @@ theorem toRepresentation_apply (S : Subrepresentation ρ) (g : G) :
 theorem coe_toRepresentation_apply (S : Subrepresentation ρ) (g : G) (v : S.toSubmodule) :
     (S.toRepresentation g v : W) = ρ g v :=
   rfl
+
+/-- The representation carried by a subrepresentation `S` of `ρ` is the subrepresentation
+of `ρ` on the underlying submodule of `S`: the two constructions are separately defined
+(Mathlib's `Subrepresentation.toRepresentation` and `Representation.subrepresentation`),
+and they agree definitionally, which is what this identification records. -/
+theorem toRepresentation_eq_subrepresentation (S : Subrepresentation ρ) :
+    S.toRepresentation = ρ.subrepresentation S.toSubmodule
+      (fun x _ hv ↦ S.apply_mem_toSubmodule x hv) := rfl
 
 /-- A power relation of an operator of `ρ` restricts to the action on a subrepresentation. -/
 theorem toRepresentation_pow_eq_one (S : Subrepresentation ρ) {g : G} {n : ℕ}
