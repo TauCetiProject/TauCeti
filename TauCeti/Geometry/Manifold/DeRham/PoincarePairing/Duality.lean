@@ -110,39 +110,6 @@ theorem bijective_poincarePairing_iff_of_diffeomorph
     exact poincarePairing_map_map o o' Φ hΦ _ _
   rw [key, EquivLike.comp_bijective, EquivLike.bijective_comp]
 
-omit [FiniteDimensional ℝ E] [BoundarylessManifold I M] [T2Space M] [SigmaCompactSpace M] in
-/-- The extended chart at `x` restricts to a diffeomorphism from the
-open subset `(chartAt H x).source ∩ (extChartAt I x)⁻¹' C` of `M` onto an open subset `C` of the
-model space contained in the target of the chart. -/
-private def extChartAtRestrictDiffeomorph (x : M)
-    {U : Opens M} {C : Opens E} (hC : (C : Set E) ⊆ (extChartAt I x).target)
-    (hU : (U : Set M) = (chartAt H x).source ∩ extChartAt I x ⁻¹' C) :
-    U ≃ₘ⟮I, 𝓘(ℝ, E)⟯ C where
-  toFun p := ⟨extChartAt I x p, by
-    have h : (p : M) ∈ (U : Set M) := p.property
-    rw [hU] at h
-    exact h.2⟩
-  invFun z := ⟨(extChartAt I x).symm z, by
-    have h := (extChartAt I x).map_target (hC z.property)
-    rw [extChartAt_source] at h
-    rw [← SetLike.mem_coe, hU]
-    refine ⟨h, ?_⟩
-    rw [mem_preimage, (extChartAt I x).right_inv (hC z.property)]
-    exact z.property⟩
-  left_inv p := Subtype.ext <| (extChartAt I x).left_inv (by
-    have h : (p : M) ∈ (U : Set M) := p.property
-    rw [hU] at h
-    rw [extChartAt_source]
-    exact h.1)
-  right_inv z := Subtype.ext <| (extChartAt I x).right_inv (hC z.property)
-  contMDiff_toFun := (ContMDiff.subtypeVal_comp_iff C _).mp
-    ((contMDiffOn_extChartAt (x := x)).comp_contMDiff contMDiff_subtypeVal fun p ↦ by
-      have h : (p : M) ∈ (U : Set M) := p.property
-      rw [hU] at h
-      exact h.1)
-  contMDiff_invFun := (ContMDiff.subtypeVal_comp_iff U _).mp
-    ((contMDiffOn_extChartAt_symm x).comp_contMDiff contMDiff_subtypeVal fun z ↦ hC z.property)
-
 omit [SigmaCompactSpace M] in
 /-- **Poincaré duality on a convex chart domain.** On an oriented boundaryless manifold, the
 Poincaré pairing is bijective on a nonempty open subset
@@ -168,7 +135,7 @@ private theorem bijective_poincarePairing_of_convex_chart
   obtain ⟨y, hy⟩ := hne
   rw [hU'] at hy
   -- Transport the duality of the convex set `C'` along the chart.
-  let Ψ := extChartAtRestrictDiffeomorph x hC' hU'
+  let Ψ := extChartAtRestrictDiffeomorph ∞ x hC' hU'
   have hdf : ∀ z, (mfderiv 𝓘(ℝ, E) I Ψ.symm z).IsInvertible :=
     Ψ.symm.isLocalDiffeomorph.isInvertible_mfderiv (by simp)
   let oC := (o.restrict U).pullback (Ψ.symm.contMDiff.of_le (by simp)) hdf (o.restrict U).card_eq
