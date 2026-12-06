@@ -111,6 +111,7 @@ theorem eLpNorm_apply_le_rpow_mul_two_mul_rpow_mul_eLpNorm
   rw [hS, hf', ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
     ← ENNReal.ofReal_mul (by positivity)]
   refine ENNReal.ofReal_le_ofReal (hnorm.trans_eq ?_)
-  rw [NNReal.coe_mul, NNReal.coe_rpow, NNReal.coe_rpow, NNReal.coe_mul, NNReal.coe_ofNat]
+  push_cast
+  ring
 
 end TauCeti

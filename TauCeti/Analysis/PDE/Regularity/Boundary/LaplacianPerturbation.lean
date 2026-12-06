@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Sobolev.D1p0.W1p
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.DirichletProblem.HomogeneousSobolev
+import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.RealEuclidean
@@ -94,49 +96,7 @@ namespace PDE
 variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
   {Omega : Opens (EuclideanSpace ℝ ι)}
 
-/-! ### The projection onto gradients -/
-
-section Projection
-
-/-- Pairing with the gradient of an embedded test function is pairing with its classical
-gradient. -/
-private theorem setIntegral_inner_gradient_ofTestFunctionₗ
-    (g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (φ : 𝓓(Omega, ℝ)) :
-    ∫ x in Omega, ⟪g x, W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 φ) x⟫_ℝ ∂mu =
-      ∫ x in Omega, ⟪g x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
-  refine integral_congr_ae ?_
-  filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) 2 φ] with x hx
-  rw [W1p.gradient_ofTestFunctionₗ, hx]
-
-end Projection
-
 variable [DecidableEq ι]
-
-/-- The energy form without lower-order terms as the integral of `⟪a ∇v, ∇w⟫`. -/
-private theorem energyFormH1_zero_zero_eq_setIntegral_inner (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
-    (v w : W1p mu Omega 2) :
-    energyFormH1 a 0 0 v w = ∫ x in Omega,
-      ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (a x) (W1p.gradient v x), W1p.gradient w x⟫_ℝ ∂mu := by
-  rw [energyFormH1_zero_zero_eq_setIntegral]
-  refine integral_congr_ae (.of_forall fun x => ?_)
-  dsimp only
-  rw [real_inner_comm, Matrix.inner_toEuclideanCLM, matrixBilinearForm_apply]
-
-/-- **The projection onto gradients solves the Laplace equation.** If `v ∈ H¹₀(Ω)` solves
-`-Δv = -div f` against test functions, with `f ∈ L²(Ω; ℝⁿ)`, then the orthogonal projection of `f`
-onto `D^{1,2}_0(Ω)` is `∇v`. -/
-theorem starProjection_d1p0Submodule_eq_of_forall_energyFormH1_eq
-    {f : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega)} {v : W1p mu Omega 2}
-    (hv : v ∈ w1p0Submodule mu Omega 2)
-    (hvf : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 (fun _ => (1 : Matrix ι ι ℝ)) 0 0 v
-        (W1p.ofTestFunctionₗ mu Omega 2 φ) =
-      ∫ x in Omega, ⟪f x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) :
-    (d1p0Submodule mu Omega 2).toSubmodule.starProjection f = W1p.gradient v :=
-  starProjection_d1p0Submodule_eq hv fun φ => by
-    rw [L2.inner_def, L2.inner_def, setIntegral_inner_gradient_ofTestFunctionₗ,
-      setIntegral_inner_gradient_ofTestFunctionₗ, ← hvf,
-      energyFormH1_zero_zero_eq_setIntegral_inner, ← setIntegral_inner_gradient_ofTestFunctionₗ]
-    simp
 
 /-! ### `W^{1,q}`-regularity of the Laplacian -/
 
@@ -207,58 +167,11 @@ private theorem memLp_starProjection_and_eLpNorm_le_of_laplacian (hfin : mu Omeg
         ∫ x in Omega, ⟪f x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
     rw [hv ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩, ← integral_neg]
     simp only [Pi.neg_apply, inner_neg_left, neg_neg]
-    exact setIntegral_inner_gradient_ofTestFunctionₗ _ φ
+    exact W1p.setIntegral_inner_gradient_ofTestFunctionₗ _ φ
   rw [starProjection_d1p0Submodule_eq_of_forall_energyFormH1_eq v.property htest]
   have hle := hlap.eLpNorm_gradient_le v.property htest hf
   exact ⟨memLp_iff.2 (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)),
     hle⟩
-
-/-- If the Laplacian is `W^{1,q}`-regular on `Ω` with constant `K`, the projection onto gradients
-restricts to an operator on `L^q` of norm at most `K`. -/
-private theorem exists_opNorm_le_and_ae_eq_starProjection_of_laplacian
-    [IsFiniteMeasure (mu.restrict Omega)] (hq : 2 ≤ q) [Fact (1 ≤ q)]
-    (hlap : LaplacianW1qRegular mu Omega q K) :
-    ∃ S₁ : Lp (EuclideanSpace ℝ ι) q (mu.restrict Omega) →L[ℝ]
-        Lp (EuclideanSpace ℝ ι) q (mu.restrict Omega), ‖S₁‖ ≤ K ∧
-      ∀ g, ⇑(S₁ g) =ᵐ[mu.restrict Omega] ⇑((d1p0Submodule mu Omega 2).toSubmodule.starProjection
-        (Lp.ofExponentLEL ℝ (EuclideanSpace ℝ ι) hq g)) := by
-  have hfin : mu Omega ≠ ∞ := by
-    simpa only [Measure.restrict_apply_univ] using measure_ne_top (mu.restrict Omega) univ
-  set P := (d1p0Submodule mu Omega 2).toSubmodule.starProjection
-  have hPq (g : Lp (EuclideanSpace ℝ ι) q (mu.restrict Omega)) :=
-    memLp_starProjection_and_eLpNorm_le_of_laplacian hfin hlap
-      (Lp.ofExponentLEL ℝ (EuclideanSpace ℝ ι) hq g)
-      (by rw [Lp.coeFn_ofExponentLEL]; exact Lp.memLp g)
-  have hPq_ae (g : Lp (EuclideanSpace ℝ ι) q (mu.restrict Omega)) :
-      ⇑((hPq g).1.toLp _) =ᵐ[mu.restrict Omega]
-        ⇑(P (Lp.ofExponentLEL ℝ (EuclideanSpace ℝ ι) hq g)) :=
-    (hPq g).1.coeFn_toLp
-  let S₁ : Lp (EuclideanSpace ℝ ι) q (mu.restrict Omega) →L[ℝ]
-      Lp (EuclideanSpace ℝ ι) q (mu.restrict Omega) :=
-    LinearMap.mkContinuous
-      { toFun g := (hPq g).1.toLp _
-        map_add' g g' := by
-          refine Lp.ext ?_
-          filter_upwards [hPq_ae (g + g'), hPq_ae g, hPq_ae g',
-            Lp.coeFn_add ((hPq g).1.toLp _) ((hPq g').1.toLp _),
-            Lp.coeFn_add (P (Lp.ofExponentLEL ℝ (EuclideanSpace ℝ ι) hq g))
-              (P (Lp.ofExponentLEL ℝ (EuclideanSpace ℝ ι) hq g'))] with x h₁ h₂ h₃ h₄ h₅
-          rw [h₁, h₄, Pi.add_apply, h₂, h₃, map_add, map_add, h₅, Pi.add_apply]
-        map_smul' c g := by
-          refine Lp.ext ?_
-          filter_upwards [hPq_ae (c • g), hPq_ae g, Lp.coeFn_smul c ((hPq g).1.toLp _),
-            Lp.coeFn_smul c (P (Lp.ofExponentLEL ℝ (EuclideanSpace ℝ ι) hq g))]
-            with x h₁ h₂ h₃ h₄
-          rw [h₁, RingHom.id_apply, h₃, Pi.smul_apply, h₂, map_smul, map_smul, h₄,
-            Pi.smul_apply] }
-      K fun g => by
-        have hle := (hPq g).2
-        rw [Lp.coeFn_ofExponentLEL] at hle
-        simp only [LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_def]
-        rw [eLpNorm_congr_ae (hPq_ae g), ← ENNReal.coe_toReal K, ← ENNReal.toReal_mul]
-        exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (Lp.eLpNorm_ne_top g))
-          hle
-  exact ⟨S₁, LinearMap.mkContinuous_norm_le _ K.coe_nonneg _, hPq_ae⟩
 
 /-- **Interpolation.** If the Laplacian is `W^{1,q}`-regular on `Ω` with constant `K`, then for
 `1 / p = (1 - θ) / 2 + θ / q`, `0 < θ < 1`, the projection onto gradients is bounded by
@@ -273,7 +186,9 @@ private theorem eLpNorm_starProjection_le_of_laplacian (hfin : mu Omega ≠ ∞)
   have : Fact (1 ≤ q) := ⟨one_le_two.trans hq⟩
   have : IsFiniteMeasure (mu.restrict Omega) := isFiniteMeasure_restrict.2 hfin
   set P := (d1p0Submodule mu Omega 2).toSubmodule.starProjection
-  obtain ⟨S₁, hS₁, hS₁P⟩ := exists_opNorm_le_and_ae_eq_starProjection_of_laplacian hq hlap
+  -- The projection restricts to an operator on `L^q` of norm at most `K`.
+  obtain ⟨S₁, hS₁, hS₁P⟩ := Lp.exists_opNorm_le_and_ae_eq_of_eLpNorm_le hq P.toLinearMap
+    fun f hf => (memLp_starProjection_and_eLpNorm_le_of_laplacian hfin hlap f hf).2
   -- The projection on `L²` and its restriction to `L^q` agree on common elements.
   have hcompat (f₀ : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega))
       (f₁ : Lp (EuclideanSpace ℝ ι) q (mu.restrict Omega)) (h : ⇑f₀ =ᵐ[mu.restrict Omega] ⇑f₁) :
@@ -324,14 +239,11 @@ private theorem memLp_toEuclideanCLM_apply
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) {r : ℝ≥0∞}
     {g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hg : MemLp g r (mu.restrict Omega)) :
     MemLp (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x) (g x)) r (mu.restrict Omega) := by
-  refine hg.of_le_mul (c := Lam)
-    ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
-      ((Matrix.continuous_toEuclideanCLM.comp_aestronglyMeasurable ha).prodMk
-        hg.aestronglyMeasurable)) ?_
-  filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-  refine ((Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)).le_opNorm (g x)).trans ?_
-  rw [← norm_matrixBilinearForm_eq_norm_toEuclideanCLM]
-  exact mul_le_mul_of_nonneg_right (h.opNorm_matrixBilinearForm_le hx) (norm_nonneg _)
+  refine (h.memLp_top_toEuclideanCLM Omega.isOpen.measurableSet ha).of_bilin (r := r)
+    (fun A (v : EuclideanSpace ℝ ι) => A v) 1 hg (continuous_fst.clm_apply continuous_snd)
+    (.of_forall fun x => ?_)
+  rw [one_mul]
+  exact ContinuousLinearMap.le_opNNNorm _ _
 
 omit [mu.IsAddHaarMeasure] in
 /-- The datum `f - (λ / Λ²) a f + (λ / Λ²) G` of the fixed-point equation is an `L²` field. -/
@@ -425,7 +337,7 @@ private theorem starProjection_perturbedDatum_gradient
   have hflux : ∫ x in Omega, ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (a x) (W1p.gradient v x), ψ x⟫_ℝ ∂mu =
       ∫ x in Omega, ⟪G x, ψ x⟫_ℝ ∂mu := by
     rw [← energyFormH1_zero_zero_eq_setIntegral_inner, hvG,
-      setIntegral_inner_gradient_ofTestFunctionₗ]
+      W1p.setIntegral_inner_gradient_ofTestFunctionₗ]
   have hrhs : ∫ x in Omega, ⟪perturbedDatum h ha hG (W1p.gradient v) x, ψ x⟫_ℝ ∂mu =
       ∫ x in Omega, ⟪W1p.gradient v x - (lam / Lam ^ 2) •
         Matrix.toEuclideanCLM (𝕜 := ℝ) (a x) (W1p.gradient v x) + (lam / Lam ^ 2) • G x,
@@ -464,6 +376,8 @@ private theorem eLpNorm_starProjection_perturbedDatum_le (hfin : mu Omega ≠ �
         (mu.restrict Omega) ≤
       ENNReal.ofReal ((2 * K : ℝ) ^ θ * (lam / Lam ^ 2) /
         (1 - (2 * K : ℝ) ^ θ * √(1 - (lam / Lam) ^ 2))) * eLpNorm G p (mu.restrict Omega) := by
+  have hκ' : ((((2 : ℝ≥0) * K) ^ θ : ℝ≥0) : ℝ≥0∞) = ENNReal.ofReal ((2 * K : ℝ) ^ θ) := by
+    simp [← ENNReal.ofReal_coe_nnreal]
   set κ : ℝ := (2 * K : ℝ) ^ θ
   set ρ := √(1 - (lam / Lam) ^ 2)
   set c := lam / Lam ^ 2
@@ -476,8 +390,6 @@ private theorem eLpNorm_starProjection_perturbedDatum_le (hfin : mu Omega ≠ �
       ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hf.trans_lt (ENNReal.mul_lt_top
         ENNReal.ofReal_lt_top hGp.eLpNorm_lt_top)),
        ENNReal.mul_lt_top ENNReal.ofReal_lt_top hGp.eLpNorm_lt_top⟩))
-  have hκ' : ((((2 : ℝ≥0) * K) ^ θ : ℝ≥0) : ℝ≥0∞) = ENNReal.ofReal κ := by
-    rw [← ENNReal.ofReal_coe_nnreal, NNReal.coe_rpow, NNReal.coe_mul, NNReal.coe_ofNat]
   refine (eLpNorm_starProjection_le_of_laplacian hfin hq hlap hθ hp _ hmem).trans ?_
   rw [hκ']
   calc ENNReal.ofReal κ * eLpNorm (perturbedDatum h ha hG f) p (mu.restrict Omega)

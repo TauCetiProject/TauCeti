@@ -37,6 +37,8 @@ and lowers the exponent of uniform `Lᵖ` bounds on families of functions.
   identity at `p = q` and transitivity.
 * `ContinuousLinearMap.compLpL_ofExponentLEL`: the inclusion commutes with postcomposition by a
   continuous linear map.
+* `MeasureTheory.Lp.exists_opNorm_le_and_ae_eq_of_eLpNorm_le`: a linear map of `Lᵖ` bounded in
+  the `L^q` norm on `Lᵖ ∩ L^q`, `p ≤ q`, restricts to a bounded operator on `L^q`.
 * `MeasureTheory.exists_eLpNorm_le_mul_enorm_of_eLpNorm_le`: a bound `‖v u‖_p ≤ K ‖u‖` for every
   `u` gives, for each `q ≤ p`, a constant `C` with `‖v u‖_q ≤ C ‖u‖` for every `u`.
 
@@ -147,6 +149,43 @@ theorem _root_.ContinuousLinearMap.compLpL_ofExponentLEL {𝕜' E : Type*}
   ext1
   filter_upwards [L.coeFn_compLpL (ofExponentLEL 𝕜 E hpq f), L.coeFn_compLpL f] with x hp hq
   rw [hp, coeFn_ofExponentLEL, coeFn_ofExponentLEL, hq]
+
+open scoped NNReal in
+/-- **Restricting an operator to a smaller `Lᵖ` space.** On a finite measure space, let `p ≤ q`
+and let `T` be a linear map of `Lᵖ(ν)` with `‖T f‖_q ≤ K ‖f‖_q` for every `f ∈ Lᵖ ∩ L^q`. Then `T`
+restricts to an operator on `L^q(ν)` of norm at most `K`, which agrees almost everywhere with `T`
+on `L^q`. -/
+theorem exists_opNorm_le_and_ae_eq_of_eLpNorm_le {G : Type*} [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] (hpq : p ≤ q)
+    (T : Lp F p ν →ₗ[𝕜] Lp G p ν) {K : ℝ≥0}
+    (hT : ∀ f : Lp F p ν, MemLp f q ν → eLpNorm (T f) q ν ≤ K * eLpNorm f q ν) :
+    ∃ S : Lp F q ν →L[𝕜] Lp G q ν, ‖S‖ ≤ K ∧
+      ∀ f, ⇑(S f) =ᵐ[ν] ⇑(T (ofExponentLEL 𝕜 F hpq f)) := by
+  have hle (f : Lp F q ν) : eLpNorm (T (ofExponentLEL 𝕜 F hpq f)) q ν ≤ K * eLpNorm f q ν := by
+    have h := hT (ofExponentLEL 𝕜 F hpq f) (by rw [coeFn_ofExponentLEL]; exact Lp.memLp f)
+    rwa [coeFn_ofExponentLEL] at h
+  have hmem (f : Lp F q ν) : MemLp (T (ofExponentLEL 𝕜 F hpq f)) q ν :=
+    memLp_iff.2 ((hle f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (Lp.eLpNorm_lt_top f)))
+  let S : Lp F q ν →ₗ[𝕜] Lp G q ν :=
+    { toFun f := (hmem f).toLp _
+      map_add' f g := by
+        refine Lp.ext ?_
+        filter_upwards [(hmem (f + g)).coeFn_toLp, (hmem f).coeFn_toLp, (hmem g).coeFn_toLp,
+          Lp.coeFn_add ((hmem f).toLp _) ((hmem g).toLp _),
+          Lp.coeFn_add (T (ofExponentLEL 𝕜 F hpq f)) (T (ofExponentLEL 𝕜 F hpq g))]
+          with x h₁ h₂ h₃ h₄ h₅
+        rw [h₁, h₄, Pi.add_apply, h₂, h₃, map_add, map_add, h₅, Pi.add_apply]
+      map_smul' c f := by
+        refine Lp.ext ?_
+        filter_upwards [(hmem (c • f)).coeFn_toLp, (hmem f).coeFn_toLp,
+          Lp.coeFn_smul c ((hmem f).toLp _), Lp.coeFn_smul c (T (ofExponentLEL 𝕜 F hpq f))]
+          with x h₁ h₂ h₃ h₄
+        rw [h₁, RingHom.id_apply, h₃, Pi.smul_apply, h₂, map_smul, map_smul, h₄, Pi.smul_apply] }
+  refine ⟨S.mkContinuous K fun f => ?_, LinearMap.mkContinuous_norm_le _ K.coe_nonneg _,
+    fun f => (hmem f).coeFn_toLp⟩
+  rw [Lp.norm_def, Lp.norm_def, ← ENNReal.coe_toReal K, ← ENNReal.toReal_mul]
+  refine ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (Lp.eLpNorm_ne_top f)) ?_
+  exact (eLpNorm_congr_ae (hmem f).coeFn_toLp).trans_le (hle f)
 
 end MeasureTheory.Lp
 

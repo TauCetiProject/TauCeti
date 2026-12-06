@@ -271,13 +271,13 @@ noncomputable def ofRealCLM : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℂ
 
 /-- The coordinates of `EuclideanSpace.reCLM z` are the real parts of those of `z`. -/
 @[simp]
-theorem ofLp_reCLM (z : EuclideanSpace ℂ ι) (i : ι) : (reCLM z).ofLp i = (z.ofLp i).re :=
-  (rfl)
+theorem ofLp_reCLM (z : EuclideanSpace ℂ ι) (i : ι) : (reCLM z).ofLp i = (z.ofLp i).re := by
+  simp [reCLM]
 
 /-- The coordinates of `EuclideanSpace.imCLM z` are the imaginary parts of those of `z`. -/
 @[simp]
-theorem ofLp_imCLM (z : EuclideanSpace ℂ ι) (i : ι) : (imCLM z).ofLp i = (z.ofLp i).im :=
-  (rfl)
+theorem ofLp_imCLM (z : EuclideanSpace ℂ ι) (i : ι) : (imCLM z).ofLp i = (z.ofLp i).im := by
+  simp [imCLM]
 
 /-- The coordinates of `EuclideanSpace.ofRealCLM x` are those of `x`, read as complex numbers. -/
 @[simp]
@@ -305,9 +305,7 @@ theorem norm_ofRealCLM_add_I_smul_sq (x y : EuclideanSpace ℝ ι) :
 /-- The embedding `ℝⁿ → ℂⁿ` preserves the Euclidean norm. -/
 @[simp]
 theorem norm_ofRealCLM (x : EuclideanSpace ℝ ι) : ‖ofRealCLM x‖ = ‖x‖ := by
-  have h := norm_ofRealCLM_add_I_smul_sq x 0
-  rw [map_zero, smul_zero, add_zero, norm_zero, zero_pow two_ne_zero, add_zero] at h
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
+  simpa using norm_ofRealCLM_add_I_smul_sq x 0
 
 /-- The real part of a complex vector has at most its norm. -/
 theorem norm_reCLM_le (z : EuclideanSpace ℂ ι) : ‖reCLM z‖ ≤ ‖z‖ := by
