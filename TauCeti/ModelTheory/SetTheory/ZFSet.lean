@@ -122,7 +122,7 @@ theorem relMap_mem_coe {M : ZFSet.{u}} (x : Fin 2 → M) :
   Iff.rfl
 
 /-- A set `M`, with the inherited membership, embeds into the universe of sets as a structure. -/
-@[expose] def subtypeEmbedding (M : ZFSet.{u}) : M ↪[Language.set] ZFSet.{u} where
+def subtypeEmbedding (M : ZFSet.{u}) : M ↪[Language.set] ZFSet.{u} where
   toFun := Subtype.val
   inj' := Subtype.val_injective
   map_rel' := by
@@ -131,7 +131,7 @@ theorem relMap_mem_coe {M : ZFSet.{u}} (x : Fin 2 → M) :
 
 @[simp]
 theorem coe_subtypeEmbedding (M : ZFSet.{u}) : ⇑M.subtypeEmbedding = Subtype.val :=
-  rfl
+  (rfl)
 
 /-- Every set satisfies Foundation, since membership is well-founded. -/
 @[simp high]
