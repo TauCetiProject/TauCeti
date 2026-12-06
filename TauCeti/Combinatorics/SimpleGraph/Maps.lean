@@ -364,8 +364,7 @@ theorem nonempty_iso_of_iso_induce_compl_singleton {G H : SimpleGraph V} {v : V}
     rw [hσv, hσ ⟨a, ha⟩, G.adj_comm, H.adj_comm]
     exact (h ⟨a, ha⟩).symm
   · rw [hσ ⟨a, ha⟩, hσ ⟨b, hb⟩]
-    simpa only [comap_adj, Function.Embedding.subtype_apply] using
-      ψ.map_adj_iff (v := ⟨a, ha⟩) (w := ⟨b, hb⟩)
+    simpa only [induce_adj] using ψ.map_adj_iff (v := ⟨a, ha⟩) (w := ⟨b, hb⟩)
 
 end Iso
 
