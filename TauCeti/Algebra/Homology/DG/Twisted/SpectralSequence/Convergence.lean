@@ -381,6 +381,20 @@ theorem indexAbutmentGradedπ_app (q n : ℤ) (i : ι) :
       cokernel.π ((S.indexAbutmentFiltrationMap hM h𝒜 q n).app i) :=
   (rfl)
 
+instance (q n : ℤ) (i : ι) : Epi ((S.indexAbutmentGradedπ hM h𝒜 q n).app i) :=
+  -- Instance search does not see through the value of `indexAbutmentGradedFunctor` to the
+  -- cokernel, so the instance on `cokernel.π` is supplied at the unfolded type.
+  inferInstanceAs (Epi (cokernel.π ((S.indexAbutmentFiltrationMap hM h𝒜 q n).app i)))
+
+instance (q n : ℤ) : Epi (S.indexAbutmentGradedπ hM h𝒜 q n) :=
+  NatTrans.epi_of_epi_app _
+
+/-- The projections onto the graded pieces kill the inclusions `F_q H^n ⟶ F_{q+1} H^n`. -/
+@[reassoc (attr := simp)]
+theorem indexAbutmentFiltrationMap_comp_indexAbutmentGradedπ (q n : ℤ) :
+    S.indexAbutmentFiltrationMap hM h𝒜 q n ≫ S.indexAbutmentGradedπ hM h𝒜 q n = 0 :=
+  NatTrans.ext (funext fun _ ↦ cokernel.condition _)
+
 variable (hℳ : ∀ k, 0 < k → ℳ k = ⊥) {a : ℤ} (ha : ∀ i x, a < S.ind i x)
 
 section DirectLimitFiltration
@@ -422,10 +436,6 @@ noncomputable def cokernelColimMapAbutmentGradedCocone (q n : ℤ) :
           rw [cokernel.condition, comp_zero] at this
           exact this.symm)
       naturality i j g := by
-        -- The projection onto the graded piece at `i` is an epimorphism, which instance search
-        -- does not see through the value of `indexAbutmentGradedFunctor`.
-        have : Epi ((S.indexAbutmentGradedπ hM h𝒜 q n).app i) :=
-          inferInstanceAs (Epi (cokernel.π ((S.indexAbutmentFiltrationMap hM h𝒜 q n).app i)))
         refine (cancel_epi ((S.indexAbutmentGradedπ hM h𝒜 q n).app i)).1 ?_
         -- The steps are chained by `trans`, since the sources of these maps are values of
         -- functors which `rw` does not identify with the graded pieces.
@@ -458,7 +468,8 @@ pieces `F_{q+1} H^n / F_q H^n`, through the cocone `cokernelColimMapAbutmentGrad
 noncomputable def isColimitCokernelColimMapAbutmentGradedCocone (q n : ℤ) :
     IsColimit (S.cokernelColimMapAbutmentGradedCocone hM h𝒜 q n) :=
   isColimitOfIsColimitCokernelCofork (α := S.indexAbutmentFiltrationMap hM h𝒜 q n)
-    (π := S.indexAbutmentGradedπ hM h𝒜 q n) (w := fun _ ↦ cokernel.condition _)
+    (π := S.indexAbutmentGradedπ hM h𝒜 q n)
+    (w := NatTrans.congr_app (S.indexAbutmentFiltrationMap_comp_indexAbutmentGradedπ hM h𝒜 q n))
     (wp := cokernel.condition _)
     (fun i ↦ cokernelIsCokernel ((S.indexAbutmentFiltrationMap hM h𝒜 q n).app i))
     (colimit.isColimit _) (colimit.isColimit _)
@@ -661,7 +672,7 @@ noncomputable def isColimitColimitPageXAbutmentGradedCocone (r : ℤ) (hr : 3 �
 the direct limit of the pieces `F_q H^n` embeds into the direct limit of the cohomology of the
 system: the direct limits of the pieces form a filtration of the direct limit by subobjects. -/
 instance (q n : ℤ) : Mono (colimMap (S.indexAbutmentFiltrationι hM h𝒜 q n)) :=
-  inferInstanceAs (Mono (colim.map (S.indexAbutmentFiltrationι hM h𝒜 q n)))
+  by rw [← colim_map]; infer_instance
 
 /-- **Convergence of the colimit spectral sequence to the direct limit** (BDHO, Theorem 3.49(ii),
 under chain-level bounds stronger than its condition (A)). Suppose that the coefficients are
