@@ -175,9 +175,12 @@ private theorem coe_signedCoordChange (x₁ : ℝ × ℝ) : ⇑(signedCoordChang
 private theorem mem_signedCoordChange_source {x₁ x : ℝ × ℝ} :
     x ∈ (signedCoordChange x₁).source ↔ |(x.1 - x₁.1) / 2| < arcsin 5⁻¹ := by
   have hπ : arcsin 5⁻¹ ≤ π / 2 := arcsin_le_pi_div_two _
-  change (2⁻¹ * (x.1 - x₁.1) ∈ Ioo (-(π / 2)) (π / 2) ∩ Ioo (-arcsin 5⁻¹) (arcsin 5⁻¹)) ∧
-    x.2 - x₁.2 ∈ univ ↔ _
-  simp only [mem_inter_iff, mem_Ioo, mem_univ, and_true, abs_lt]
+  simp only [signedCoordChange, Homeomorph.transOpenPartialHomeomorph_source,
+    OpenPartialHomeomorph.transHomeomorph_source, OpenPartialHomeomorph.prod_source,
+    OpenPartialHomeomorph.restrOpen_source, OpenPartialHomeomorph.refl_source, sinPartialHomeomorph,
+    mem_preimage, Homeomorph.trans_apply, Homeomorph.subRight_apply, Homeomorph.coe_prodCongr,
+    Homeomorph.coe_mulLeft₀, Homeomorph.refl_apply, mem_prod, Prod.map_fst, Prod.fst_sub,
+    mem_inter_iff, mem_Ioo, Prod.map_snd, Prod.snd_sub, id_eq, mem_univ, and_true, abs_lt]
   exact ⟨fun h ↦ ⟨by linarith [h.2.1], by linarith [h.2.2]⟩,
     fun h ↦ ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩⟩
 
