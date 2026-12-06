@@ -14,6 +14,7 @@ import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.DevelopingMa
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.LinearAlgebra.Matrix.TransposeLattice
@@ -51,6 +52,11 @@ and global action–angle coordinates moreover force
 
 * **injective actions**: the developing map `a` is injective
   (`IsLagrangianTorusFibration.injective_of_actionAngle`).
+
+The differential of the actions of any local diffeomorphism `Φ : M → T*Tⁿ` with actions pulled
+back from `B` is invertible, so over a compact base there are no such `Φ` at all: an action would
+have a critical point where it attains its minimum
+(`IsLagrangianTorusFibration.not_exists_actionAngle_of_compactSpace`).
 
 Together these are **Duistermaat's criterion**: for a local diffeomorphism `a`, there are
 action–angle coordinates on `B × Tⁿ` with actions `a` exactly when the period lattice is spanned by
@@ -111,6 +117,8 @@ All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFib
 * `apply_fiberAction_of_actionAngle`: in global action–angle coordinates the covector
   `∑ j, c_j da_j(b)` translates the angles by `c`.
 * `bijective_mfderiv_of_actionAngle`: the differential of the actions is invertible.
+* `not_exists_actionAngle_of_compactSpace`: over a compact base there are no action–angle
+  coordinates.
 * `periodLattice_eq_closure_of_actionAngle`: the period lattice is spanned by the `p • da_j`.
 * `exists_diffeomorph_prod_of_actionAngle`: a chart injective on fibres gives a diffeomorphism
   `M ≃ B × Tⁿ` over `B`.
@@ -293,6 +301,36 @@ theorem bijective_mfderiv_of_actionAngle (b : B) :
   rw [Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq, ← h.two_mul_finrank] at hE
   have hF : Module.finrank ℝ F = Module.finrank ℝ (ι → ℝ) := by omega
   exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank hF).2 hsurj, hsurj⟩
+
+omit [T2Space M] [BoundarylessManifold I M] [IsManifold J ∞ B] [T2Space B] in
+include h in
+/-- **No action–angle coordinates over a compact base.** If the base of a regular Lagrangian torus
+fibration is compact and nonempty, modelled without boundary, and `ι` is nonempty, then no local
+diffeomorphism `Φ : M → T*(ι → ℝ/pℤ)` has actions `a ∘ π` pulled back from the base: each action
+`a_i` would have a critical point, where it attains its minimum, while the differential of `a` is
+invertible (`bijective_mfderiv_of_actionAngle`). In particular there are neither global
+action–angle coordinates nor action–angle coordinates on `B × Tⁿ`. -/
+theorem not_exists_actionAngle_of_compactSpace [J.Boundaryless] [CompactSpace B]
+    [Nonempty B] [Nonempty ι] :
+    ¬ ∃ (a : B → ι → ℝ)
+      (Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))
+      (_ : IsLocalDiffeomorph I
+        ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ),
+      ∀ y, torusActions p (Φ y) = a (π y) := by
+  rintro ⟨a, Φ, hΦ, hΦa⟩
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  obtain ⟨b, hb⟩ := criticalPoints_nonempty (I := J) (f := fun y ↦ a y i)
+  obtain ⟨v, hv⟩ := (h.bijective_mfderiv_of_actionAngle p hΦ hΦa b).2 (Pi.single i 1)
+  have ha := ((h.contMDiff_of_actionAngle p hΦ hΦa) b).mdifferentiableAt (by simp)
+  -- The `i`-th action has differential `v ↦ (da_b v)_i`, which takes the value `1` at `v`.
+  have hv' : mvfderiv J (fun y ↦ a y i) b v = 1 := by
+    rw [show (fun y ↦ a y i) = (ContinuousLinearMap.proj i : (ι → ℝ) →L[ℝ] ℝ) ∘ a from rfl,
+      mvfderiv_comp_apply_of_differentiableAt
+        (ContinuousLinearMap.proj i : (ι → ℝ) →L[ℝ] ℝ).differentiableAt ha v,
+      ContinuousLinearMap.fderiv, mvfderiv_apply_eq_mfderiv_apply, hv]
+    simp
+  rw [mem_criticalPoints.1 hb] at hv'
+  simp at hv'
 
 /-! ### Exact periods -/
 

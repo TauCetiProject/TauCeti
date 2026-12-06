@@ -67,9 +67,10 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 * `IsLagrangianTorusFibration.lagrangianClass_eq_zero_iff`: the class vanishes exactly when the
   torsor cocycle on a given cover is a coboundary.
 * `IsLagrangianTorusFibration.exists_isLagrangianMap_iff_lagrangianClass_eq_zero`,
+  `IsLagrangianTorusFibration.exists_lagrangian_section_iff_lagrangianClass_eq_zero`,
   `IsLagrangianTorusFibration.exists_periodTorusBundle_iff_lagrangianClass_eq_zero`: the class
-  vanishes exactly when `π` has a smooth Lagrangian section, and exactly when `π` is
-  symplectomorphic over `B` to `T*B/Λ`.
+  vanishes exactly when `π` has a smooth Lagrangian section, equivalently a smooth section `s`
+  with `s^* σ = 0`, and exactly when `π` is symplectomorphic over `B` to `T*B/Λ`.
 * `IsLagrangianTorusFibration.lagrangianClass_eq_primitiveCechClass`: for a fibration with a
   smooth section `s₀`, the class is `[s₀^* σ]_Λ`.
 * `IsLagrangianTorusFibration.lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech`:
@@ -217,6 +218,18 @@ theorem exists_isLagrangianMap_iff_lagrangianClass_eq_zero :
     h.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero hσc
   rw [h.lagrangianClass_eq_zero_iff hσc hsm hs hL hU]
   exact h.exists_isLagrangianMap_iff_toHomology_torsorCocycle_eq_zero hσc hsm hs hL hU.exists_mem
+
+/-- **The Lagrangian class is the obstruction to a section pulling `σ` back to zero.** A regular
+Lagrangian torus fibration `π` has a smooth section `s` with `s^* σ = 0` exactly when its
+Lagrangian class in `H¹(B; Z¹/Λ)` vanishes. -/
+theorem exists_lagrangian_section_iff_lagrangianClass_eq_zero :
+    (∃ (s : B → M) (hsm : ContMDiff J I ∞ s), (∀ b, π (s b) = b) ∧
+        SmoothForm.mpullback s hsm σ = 0) ↔
+      h.lagrangianClass hσc = 0 := by
+  rw [← h.exists_isLagrangianMap_iff_lagrangianClass_eq_zero hσc]
+  exact ⟨fun ⟨s, hsm, hs, hsσ⟩ ↦
+      ⟨s, hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).2 hsσ⟩,
+    fun ⟨s, hsm, hs, hL⟩ ↦ ⟨s, hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).1 hL⟩⟩
 
 /-- **The Lagrangian class vanishes exactly when the fibration is its model `T*B/Λ`.** The
 Lagrangian class of `π` in `H¹(B; Z¹/Λ)` vanishes if and only if there is a diffeomorphism
