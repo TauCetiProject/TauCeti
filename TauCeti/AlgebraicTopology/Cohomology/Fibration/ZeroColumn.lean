@@ -188,33 +188,18 @@ private lemma cellBoundary_hom_ext (q : ℕ) (j : cell C 1) {Z : ModuleCat.{u} k
     (hpos : f ≫ _root_.TopCat.singularCohomologyMap (cellBoundaryFiberι p j 1 (by norm_num)) q =
       f' ≫ _root_.TopCat.singularCohomologyMap (cellBoundaryFiberι p j 1 (by norm_num)) q) :
     f = f' := by
-  let s : ULift.{u} Bool → TopologicalSpace.Opens (cellDiskPullbackPair p C 1 j).snd :=
-    fun i ↦ cellBoundaryOpens p j (cellEnd i)
-  -- The two ends cover the boundary, so the inclusion of their union is a homeomorphism.
-  let val : _root_.TopCat.of ↥(⨆ i, s i) ⟶ (cellDiskPullbackPair p C 1 j).snd :=
-    _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
-  have : IsIso val := (_root_.TopCat.isIso_iff_isHomeomorph _).2
-    (isHomeomorph_iff_isEmbedding_surjective.2
-      ⟨IsEmbedding.subtypeVal, fun x ↦ ⟨⟨x, mem_iSup_cellBoundaryOpens j x⟩, rfl⟩⟩)
-  -- Read through the fibre over each end point, the inclusion of an open end into `∂Pⱼ` is the
-  -- fibre inclusion.
-  have hleg (i : ULift.{u} Bool) :
-      (_root_.TopCat.isoOfHomeo (cellBoundaryOpensHomeomorph p j (cellEnd i)
-          (abs_cellEnd i))).hom ≫ _root_.TopCat.ofHom ⟨TopologicalSpace.Opens.inclusion
-            (le_iSup s i), continuous_inclusion _⟩ ≫ val =
-        cellBoundaryFiberι p j (cellEnd i) (abs_cellEnd i) := by
-    ext e
-    exact coe_cellBoundaryOpensHomeomorph_apply j _ _ e
+  -- The two ends cover the boundary, so the inclusion of their union is an isomorphism.
   rw [← cancel_mono (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
-    val q)]
-  refine (isLimitFanSingularCohomologyOpens (ModuleCat.{u} R) (ModuleCat.of R R) k M s
-    (pairwise_disjoint_cellBoundaryOpens j) q).hom_ext fun ⟨i⟩ ↦ ?_
+    (iSupCellBoundaryOpensι p j) q)]
+  refine (isLimitFanSingularCohomologyOpens (ModuleCat.{u} R) (ModuleCat.of R R) k M
+    (fun i ↦ cellBoundaryOpens p j (cellEnd i)) (pairwise_disjoint_cellBoundaryOpens j) q).hom_ext
+      fun ⟨i⟩ ↦ ?_
   rw [← cancel_mono (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
     (_root_.TopCat.isoOfHomeo (cellBoundaryOpensHomeomorph p j (cellEnd i) (abs_cellEnd i))).hom
       q)]
   simp only [Fan.mk_π_app, Category.assoc]
   rw [← _root_.TopCat.singularCohomologyMap_comp, ← _root_.TopCat.singularCohomologyMap_comp,
-    Category.assoc, hleg]
+    Category.assoc, cellBoundaryOpensHomeomorph_comp_iSupCellBoundaryOpensι]
   -- The ends at `true` and `false` are `-1` and `1`.
   have key (c : ℝ) (hc : |c| = 1) (h : c = -1 ∨ c = 1) :
       f ≫ _root_.TopCat.singularCohomologyMap (cellBoundaryFiberι p j c hc) q =
@@ -433,14 +418,6 @@ private lemma comp_singularCohomologyδ_eq_zero_iff {s t w : Set E} (h₁ : s �
         (kernel_ι_oneCellCohomologyTransportDifference_comp_skeletonδ R k M hp q)).trans
           comp_zero))
 
-/-- The pair of the first two stages of the filtration of the cohomological Serre spectral
-sequence is the pair `(p⁻¹(X⁰), p⁻¹(X⁻¹))`. -/
-private lemma ofInclusion_preimageSkeleton_eq :
-    TopPair.ofInclusion (monotone_preimageSkeleton (C := C) p (by lia : (0 : ℤ) - 1 ≤ 0)) =
-      preimageSkeletonPair p C 0 :=
-  TopPair.ofInclusion_congr _ _ (preimageSkeleton_eq_preimage_skeletonLT p 0 (0 - 1) (by lia))
-    (preimageSkeleton_eq_preimage_skeletonLT p (0 + 1) 0 (by lia))
-
 /-- Read in `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)`, a morphism into `E₁^{0,q}` is killed by the first
 differential exactly when it is killed by the transport differences. -/
 private lemma comp_d_eq_zero_iff (q : ℕ) {Z : ModuleCat.{u} k}
@@ -450,7 +427,7 @@ private lemma comp_d_eq_zero_iff (q : ℕ) {Z : ModuleCat.{u} k}
       x ≫ (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
           (monotone_preimageSkeleton p) 0 q (0 - 1) 0 rfl rfl q (by simp)).hom ≫
         eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M q)
-          (ofInclusion_preimageSkeleton_eq (C := C))) ≫
+          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) 0 (0 - 1) (by lia))) ≫
         oneCellCohomologyTransportDifference C R k M hp q = 0 := by
   -- The first differential is the connecting map of the triple, between isomorphisms.
   rw [filteredSpaceCohomologySpectralSequence_first_page_d_eq (ModuleCat.of R R) k M
@@ -484,13 +461,13 @@ private def cyclesIsoKernel (q : ℕ) :
       (0, (q : ℤ)) ≫ (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
         (monotone_preimageSkeleton p) 0 q (0 - 1) 0 rfl rfl q (by simp)).hom ≫
       eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M q)
-        (ofInclusion_preimageSkeleton_eq (C := C)))) (by
+        (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) 0 (0 - 1) (by lia)))) (by
     simpa only [Category.assoc] using (comp_d_eq_zero_iff R k M hp q _).1
       (((serreCohomologySpectralSequence C p R k M).page 1 le_rfl).iCycles_d _ _))
   inv := ((serreCohomologySpectralSequence C p R k M).page 1 le_rfl).liftCycles
     (kernel.ι _ ≫ eqToHom (congrArg
         (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M q)
-        (ofInclusion_preimageSkeleton_eq (C := C))).symm ≫
+        (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) 0 (0 - 1) (by lia))).symm ≫
       (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
         (monotone_preimageSkeleton p) 0 q (0 - 1) 0 rfl rfl q (by simp)).inv)
     (0 + 1, (q : ℤ)) (ComplexShape.next_eq' _ (Prod.ext (by simp) (by simp)))
@@ -544,9 +521,7 @@ lemma homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoKernel_ho
         (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
           (monotone_preimageSkeleton p) 0 q (0 - 1) 0 rfl rfl q (by simp)).hom ≫
         eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M q)
-          (TopPair.ofInclusion_congr _ _
-            (preimageSkeleton_eq_preimage_skeletonLT p 0 (0 - 1) (by lia))
-            (preimageSkeleton_eq_preimage_skeletonLT p (0 + 1) 0 (by lia)))) := by
+          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) 0 (0 - 1) (by lia))) := by
   simp only [serreCohomologySpectralSequenceSecondPageXZeroIsoKernel, homologyIsoKernel,
     cyclesIsoKernel, Iso.trans_hom, Iso.symm_hom, eqToIso_refl, Iso.refl_hom, Category.id_comp,
     Category.assoc, Iso.hom_inv_id_assoc, HomologicalComplex.isoHomologyπ_hom_inv_id_assoc,
