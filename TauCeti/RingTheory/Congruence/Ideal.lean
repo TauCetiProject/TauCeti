@@ -84,9 +84,19 @@ theorem RingCon.zeroIdeal_mono : Monotone (RingCon.zeroIdeal (R := R)) :=
     (⨆ i, I i).toRingCon = ⨆ i, (I i).toRingCon :=
   Ideal.gc_toRingCon.l_iSup
 
+/-- The zero ideal generates the trivial congruence. -/
+@[simp] theorem Ideal.toRingCon_bot : (⊥ : Ideal R).toRingCon = ⊥ :=
+  Ideal.gc_toRingCon.l_bot
+
 /-- Every member of `I` is related to zero in `I.toRingCon`. -/
 theorem Ideal.toRingCon_of_mem (I : Ideal R) {a : R} (ha : a ∈ I) : I.toRingCon a 0 :=
   I.toRingCon.mem_zeroIdeal.mp ((Ideal.gc_toRingCon.le_u_l I) ha)
+
+/-- The unit ideal generates the congruence relating all elements. -/
+@[simp] theorem Ideal.toRingCon_top : (⊤ : Ideal R).toRingCon = ⊤ :=
+  eq_top_iff.mpr fun _ _ _ ↦ (⊤ : Ideal R).toRingCon.trans
+    ((⊤ : Ideal R).toRingCon_of_mem Submodule.mem_top)
+    ((⊤ : Ideal R).toRingCon.symm ((⊤ : Ideal R).toRingCon_of_mem Submodule.mem_top))
 
 /-- Mapping the generated congruence with `RingCon.mapGen` agrees with generating the
 congruence of the image ideal, even when the homomorphism is not surjective. -/
