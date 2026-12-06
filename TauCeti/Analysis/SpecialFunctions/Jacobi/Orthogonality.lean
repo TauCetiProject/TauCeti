@@ -164,12 +164,15 @@ private theorem integral_eval_mul_jacobi_jacobiMeasure_eq {α β : ℝ} (hα : -
     rw [jacobi_rodrigues α β n hx.1 hx.2, rpow_neg (by linarith [hx.2]),
       rpow_neg (by linarith [hx.1]), smul_eq_mul]
     field_simp
-  have hsign : (-1 : ℝ) ^ n * (-1) ^ n = 1 := by rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
   rw [integral_jacobiMeasure, setIntegral_congr_fun measurableSet_Ioo h, integral_const_mul,
     ← intervalIntegral_neg_one_one_eq_setIntegral_Ioo,
-    integral_eval_mul_iteratedDeriv_jacobiWeight_eq hα hβ le_rfl q, Nat.sub_self,
-    iteratedDeriv_zero, intervalIntegral_neg_one_one_eq_setIntegral_Ioo, ← mul_assoc,
-    div_mul_eq_mul_div, hsign, one_div]
+    integral_eval_mul_iteratedDeriv_jacobiWeight_eq hα hβ le_rfl q,
+    intervalIntegral_neg_one_one_eq_setIntegral_Ioo]
+  simp only [Nat.sub_self, iteratedDeriv_zero]
+  -- What remains is the scalar identity; the signs `(-1) ^ n` from the Rodrigues formula and
+  -- from the `n` integrations by parts cancel.
+  field_simp
+  simp [pow_right_comm _ n 2]
 
 /-- For `-1 < α` and `-1 < β`, the Jacobi polynomial `Pₙ^{(α,β)}` is orthogonal, with respect to
 the Jacobi measure, to every polynomial of degree (`Polynomial.degree`) less than `n`. -/
