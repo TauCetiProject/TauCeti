@@ -361,12 +361,8 @@ def strictClassSubfunctor : Subfunctor (strictClassFunctor Λ ρbar) :=
 stability under strict conjugation every representative then does. -/
 @[simp]
 theorem mk_mem_strictClassSubfunctor_obj_iff {ρ : Lift ρbar A} :
-    StrictClass.mk ρ ∈ D.strictClassSubfunctor.obj A ↔ ρ ∈ D.obj A := by
-  refine ⟨?_, fun hρ ↦ ⟨ρ, hρ, toStrictClass_app_apply Λ ρbar A ρ⟩⟩
-  rintro ⟨ρ', hρ', h⟩
-  obtain ⟨a, rfl⟩ :=
-    StrictClass.mk_eq_mk_iff.mp ((toStrictClass_app_apply Λ ρbar A ρ').symm.trans h)
-  exact (D.smul_mem_iff a).mpr hρ'
+    StrictClass.mk ρ ∈ D.strictClassSubfunctor.obj A ↔ ρ ∈ D.obj A :=
+  StrictClass.mk_mem_image_toStrictClass_obj_iff fun a _ ↦ (D.smul_mem_iff a).mpr
 
 /-- The unrestricted deformation problem cuts out the whole deformation functor. -/
 @[simp]
@@ -398,24 +394,18 @@ def fixedDet (χ : G →* Λˣ)
     DeformationProblem Λ ρbar where
   toSubfunctor := fixedDetLiftFunctor Λ ρbar χ
   residue_mem' _ := mem_fixedDetLiftFunctor_obj_iff.mpr (mem_fixedDetLifts_residue_iff.mpr hχ)
-  mem_of_map_mem' f hf ρ hρ :=
-      (mem_fixedDetLiftFunctor_obj_iff.trans mem_fixedDetLifts_iff).mpr fun g ↦ by
-    have h := (mem_fixedDetLiftFunctor_obj_iff.trans mem_fixedDetLifts_iff).mp hρ g
-    rw [Lift.map_apply, GeneralLinearGroup.map_det] at h
-    refine Units.map_injective ?_ (h.trans ?_)
-    · exact hf
-    · ext
-      simp
-  mem_pullback' f g hg ρ h₁ h₂ :=
-      (mem_fixedDetLiftFunctor_obj_iff.trans mem_fixedDetLifts_iff).mpr fun σ ↦ by
-    have e₁ := congrArg Units.val
-      ((mem_fixedDetLiftFunctor_obj_iff.trans mem_fixedDetLifts_iff).mp h₁ σ)
-    have e₂ := congrArg Units.val
-      ((mem_fixedDetLiftFunctor_obj_iff.trans mem_fixedDetLifts_iff).mp h₂ σ)
-    rw [Lift.map_apply, GeneralLinearGroup.map_det] at e₁ e₂
-    refine Units.ext (pullback_ext f g hg ?_ ?_)
-    · simpa only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe, AlgHom.commutes] using e₁
-    · simpa only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe, AlgHom.commutes] using e₂
+  mem_of_map_mem' f hf ρ hρ := by
+    simp only [mem_fixedDetLiftFunctor_obj_iff, mem_fixedDetLifts_iff, Lift.map_apply,
+      GeneralLinearGroup.map_det] at hρ ⊢
+    refine fun g ↦ Units.map_injective hf ((hρ g).trans ?_)
+    ext
+    simp
+  mem_pullback' f g hg ρ h₁ h₂ := by
+    simp only [mem_fixedDetLiftFunctor_obj_iff, mem_fixedDetLifts_iff, Lift.map_apply,
+      GeneralLinearGroup.map_det, Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass,
+      RingHom.coe_coe] at h₁ h₂ ⊢
+    exact fun σ ↦ pullback_ext f g hg ((h₁ σ).trans (AlgHom.commutes _ _).symm)
+      ((h₂ σ).trans (AlgHom.commutes _ _).symm)
   smul_mem' a _ hρ := mem_fixedDetLiftFunctor_obj_iff.mpr
     ((fixedDetLifts ρbar χ _).smul_mem a (mem_fixedDetLiftFunctor_obj_iff.mp hρ))
 

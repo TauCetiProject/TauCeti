@@ -49,6 +49,9 @@ there is at most one lift with determinant `χ`, namely `χ_A`.
 * `TauCeti.Deformation.mem_fixedDetLifts_iff_comp_eq`: `ρ` has determinant `χ` exactly when
   `det ∘ ρ = χ_A`.
 * `TauCeti.Deformation.Lift.map_mem_fixedDetLifts`: pushforward preserves the determinant.
+* `TauCeti.Deformation.StrictClass.mk_mem_image_toStrictClass_obj_iff`: for a subfunctor of the
+  framed lifting functor stable under strict conjugation, a strict class lies in its image exactly
+  when a representative lies in it.
 * `TauCeti.Deformation.StrictClass.mk_mem_fixedDetStrictClassFunctor_obj_iff`: a strict class
   has determinant `χ` exactly when one (equivalently every) representative does.
 * `TauCeti.Deformation.det_residual_eq_of_mem_fixedDetLifts`: if a lift with determinant `χ`
@@ -164,6 +167,19 @@ theorem fixedDetLiftFunctor_eq_bot
   rw [Subfunctor.bot_obj]
   exact Set.eq_empty_of_forall_notMem fun ρ hρ ↦ hg (det_residual_eq_of_mem_fixedDetLifts hρ g)
 
+/-- For a subfunctor `F` of the framed lifting functor whose values are stable under conjugation
+by the strict kernel, a strict class lies in the image of `F` exactly when a representative lies in
+`F`; every representative then does. -/
+theorem StrictClass.mk_mem_image_toStrictClass_obj_iff {F : Subfunctor (liftFunctor Λ ρbar)}
+    (hF : ∀ (a : A.strictKernel n) (ρ : Lift ρbar A), ρ ∈ F.obj A → a • ρ ∈ F.obj A)
+    {ρ : Lift ρbar A} :
+    StrictClass.mk ρ ∈ (F.image (toStrictClass Λ ρbar)).obj A ↔ ρ ∈ F.obj A := by
+  refine ⟨?_, fun hρ ↦ ⟨ρ, hρ, toStrictClass_app_apply Λ ρbar A ρ⟩⟩
+  rintro ⟨ρ', hρ', h⟩
+  obtain ⟨a, rfl⟩ :=
+    StrictClass.mk_eq_mk_iff.mp ((toStrictClass_app_apply Λ ρbar A ρ').symm.trans h)
+  exact hF a ρ' hρ'
+
 variable (ρbar χ)
 
 variable (Λ) in
@@ -179,12 +195,8 @@ conjugation preserves determinants, every representative then does. -/
 @[simp]
 theorem StrictClass.mk_mem_fixedDetStrictClassFunctor_obj_iff {ρ : Lift ρbar A} :
     StrictClass.mk ρ ∈ (fixedDetStrictClassFunctor Λ ρbar χ).obj A ↔
-      ρ ∈ fixedDetLifts ρbar χ A := by
-  refine ⟨?_, fun hρ ↦ ⟨ρ, hρ, toStrictClass_app_apply Λ ρbar A ρ⟩⟩
-  rintro ⟨ρ', hρ', h⟩
-  obtain ⟨a, rfl⟩ :=
-    StrictClass.mk_eq_mk_iff.mp ((toStrictClass_app_apply Λ ρbar A ρ').symm.trans h)
-  exact (SubMulAction.smul_mem_iff' _ a).mpr hρ'
+      ρ ∈ fixedDetLifts ρbar χ A :=
+  StrictClass.mk_mem_image_toStrictClass_obj_iff fun a _ ↦ (fixedDetLifts ρbar χ A).smul_mem a
 
 /-- If `χ` does not reduce to the determinant of `ρbar`, the functor of strict classes with
 determinant `χ` is empty. -/
