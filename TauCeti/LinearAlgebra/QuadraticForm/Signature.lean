@@ -662,16 +662,10 @@ subspaces have dimension at most `r`, and one of dimension `r` exists. -/
 @[simp]
 theorem sigNeg_weightedSumSquares_ite_lt (r q : ℕ) :
     sigNeg (weightedSumSquares K fun i : Fin (r + q) ↦ if i.val < r then (-1 : K) else 1) = r := by
-  have hset : {i : Fin (r + q) | (if i.val < r then (-1 : K) else 1) < 0} =
-      Set.range (Fin.castAdd q) := by
-    ext i
-    refine Fin.addCases (fun i ↦ by simp) (fun j ↦ ?_) i
-    refine iff_of_false (by simp) fun ⟨k, hk⟩ ↦ ?_
-    have := congrArg Fin.val hk
-    simp only [Fin.val_castAdd, Fin.val_natAdd] at this
-    omega
-  rw [sigNeg_weightedSumSquares, hset, Set.ncard_range_of_injective (Fin.castAdd_injective r q),
-    Nat.card_eq_fintype_card, Fintype.card_fin]
+  have hneg (i : Fin (r + q)) : (if i.val < r then (-1 : K) else 1) < 0 ↔ i.val < r := by
+    split_ifs <;> simp [*]
+  simp only [sigNeg_weightedSumSquares, hneg, Set.ncard_ofPred, Nat.card_eq_fintype_card,
+    Fintype.card_subtype, Fin.card_filter_val_lt, min_eq_right (Nat.le_add_right r q)]
 
 end QuadraticForm
 

@@ -72,6 +72,7 @@ def negativePlanes : Set (finiteGrassmannian ℝ r (r + q)) :=
 
 /-- An `r`-plane is negative definite for `-Σ_{i<r} v_i² + Σ_{j<q} v_{r+j}²` exactly when every
 nonzero vector of it has its last block shorter than its first block. -/
+@[simp]
 theorem mem_negativePlanes {V : finiteGrassmannian ℝ r (r + q)} :
     V ∈ negativePlanes r q ↔
       ∀ v ∈ V.val, v ≠ 0 → ∑ j, v (Fin.natAdd r j) ^ 2 < ∑ i, v (Fin.castAdd q i) ^ 2 := by
