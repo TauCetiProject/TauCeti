@@ -135,6 +135,11 @@ noncomputable def gramMatrix : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R :=
 theorem gramMatrix_def : gramMatrix R N μ = (tensorEmbedding R N μ)ᵀ * tensorEmbedding R N μ :=
   (rfl)
 
+/-- The Gram matrix is symmetric. -/
+theorem isSymm_gramMatrix : (gramMatrix R N μ).IsSymm := by
+  rw [gramMatrix_def]
+  exact Matrix.isSymm_transpose_mul_self _
+
 /-- **Base change.** The Gram matrix commutes with every homomorphism of commutative rings
 `φ : R → S`, applied entrywise. In particular its entries are integers: it is the image of the
 Gram matrix over `ℤ`. -/
