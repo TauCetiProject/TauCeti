@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import TauCeti.Topology.Algebra.ConstMulAction.ComponentStabilizer
+import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # Connected components of the total space of a principal bundle
@@ -32,12 +33,23 @@ components of the total space: they are the translates of the component of `x₀
 stabilizer. Functions on the total space which are constant on components and equivariant for the
 right action are thus determined by their value at `x₀`, which is what the description of the
 ineffective kernel of the gauge action in
-`TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.IneffectiveKernel` uses.
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.IneffectiveKernel` uses. Conversely, a
+function `F` on `G` which is invariant under right multiplication by the component stabilizer
+defines a locally constant function `y ↦ F(b)` on the total space, for any `b` carrying `y` into
+the component of `x₀`
+(`TauCeti.PrincipalBundle.exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent`).
+The charted total space of a fibre bundle of manifolds is locally connected
+(`TauCeti.ManifoldTotalSpace.locallyConnectedSpace`), so these results apply to it.
 
 ## Main results
 
+* `TauCeti.ManifoldTotalSpace.locallyConnectedSpace`: the charted total space of a fibre bundle of
+  manifolds is locally connected.
 * `TauCeti.PrincipalBundle.exists_op_smul_mem_connectedComponent`: over a preconnected base, every
   point of the total space has a right translate in the component of `x₀`.
+* `TauCeti.PrincipalBundle.exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent`:
+  a function on `G` invariant under the component stabilizer of `x₀` defines a locally constant
+  function on the total space.
 
 ## References
 
@@ -51,7 +63,22 @@ public section
 open Bundle MulOpposite
 open scoped Manifold Topology
 
-namespace TauCeti.PrincipalBundle
+namespace TauCeti
+
+/-- **The charted total space of a fibre bundle of manifolds is locally connected**, like every
+space charted on a model with corners
+(`ModelWithCorners.locallyPathConnectedSpace_of_chartedSpace`). -/
+theorem ManifoldTotalSpace.locallyConnectedSpace {B : Type*} (F : Type*) (E : B → Type*)
+    {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] {HB : Type*} [TopologicalSpace HB]
+    (IB : ModelWithCorners ℝ EB HB) [TopologicalSpace B] [ChartedSpace HB B]
+    {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF] {HF : Type*} [TopologicalSpace HF]
+    (IF : ModelWithCorners ℝ EF HF) [TopologicalSpace F] [ChartedSpace HF F]
+    [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] :
+    LocallyConnectedSpace (ManifoldTotalSpace F E) :=
+  have := (IB.prod IF).locallyPathConnectedSpace_of_chartedSpace (ManifoldTotalSpace F E)
+  inferInstance
+
+namespace PrincipalBundle
 
 variable {B G : Type*} [Group G] {P : B → Type*} [TopologicalSpace (TotalSpace G P)]
   [∀ b, MulAction Gᵐᵒᵖ (P b)] [TopologicalSpace B] [TopologicalSpace G]
@@ -85,4 +112,28 @@ theorem exists_op_smul_mem_connectedComponent [PreconnectedSpace B]
   have hx₀ : f x₀ := ⟨1, by simpa using mem_connectedComponent⟩
   exact (ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq hlc hfib y x₀).mpr hx₀
 
-end TauCeti.PrincipalBundle
+/-- **A function on `G` invariant under the component stabilizer of `x₀` defines a locally constant
+function on the total space**, over a preconnected base and for a locally connected total space.
+If `F(b) = F(b')` whenever `b⁻¹ b'` lies in the component stabilizer of `x₀`, there is a locally
+constant `f` with `f(y) = F(b)` whenever `y · b` lies in the component of `x₀`. Every point `y` has
+such a right translate (`TauCeti.PrincipalBundle.exists_op_smul_mem_connectedComponent`), two
+choices of `b` differ by an element of the component stabilizer, and `f` is constant on the open
+set of points carried into the component of `x₀` by the same `b`. -/
+theorem exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent [PreconnectedSpace B]
+    [LocallyConnectedSpace (ManifoldTotalSpace G P)] {α : Type*} {x₀ : ManifoldTotalSpace G P}
+    {F : G → α} (hF : ∀ b b', b⁻¹ * b' ∈ componentStabilizer G x₀ → F b = F b') :
+    ∃ f : ManifoldTotalSpace G P → α, IsLocallyConstant f ∧
+      ∀ y b, op b • y ∈ connectedComponent x₀ → f y = F b := by
+  choose a ha using fun y ↦ exists_op_smul_mem_connectedComponent x₀ y
+  -- The value `F(b)` does not depend on the element `b` carrying `y` into the component of `x₀`.
+  have key {y : ManifoldTotalSpace G P} {b : G} (hb : op b • y ∈ connectedComponent x₀) :
+      F (a y) = F b :=
+    hF _ _ (mem_componentStabilizer_of_mem_connectedComponent (ha y)
+      (by simpa [smul_smul, ← op_mul] using hb))
+  refine ⟨fun y ↦ F (a y), (IsLocallyConstant.iff_eventually_eq _).2 fun y ↦ ?_, fun _ _ ↦ key⟩
+  exact Filter.eventually_of_mem ((isOpen_connectedComponent.preimage
+    (continuous_const_smul (op (a y)))).mem_nhds (ha y)) fun _ hz ↦ key hz
+
+end PrincipalBundle
+
+end TauCeti

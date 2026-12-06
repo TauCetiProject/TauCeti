@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.IneffectiveKernel
-import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 import TauCeti.Geometry.Lie.Exponential.LocallyConstant
 import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # The Lie algebra of the ineffective kernel of the gauge action
@@ -25,14 +23,16 @@ in the ineffective kernel `I_P` of the gauge action on connections
 (`TauCeti.PrincipalBundle.gaugeIneffectiveKernel`): the Lie algebra of `I_P` is the space
 `H⁰(𝔷_P)` of parallel sections of the flat bundle `𝔷_P = P ×_Ad 𝔷`.
 
-* **Locally constant sections are central.** Along the curve `u ↦ x · exp(u ζ)`, which stays in
-  the connected component of `x`, a tensorial zero-form is `Ad(exp(-u ζ)) ξ(x)`. If `ξ` is locally
-  constant this is constant, so its velocity `-[ζ, ξ(x)]` at `u = 0` vanishes for every `ζ`, and
-  `ξ(x) ∈ 𝔷` (`TauCeti.PrincipalBundle.IsAdTensorialForm.mem_center_of_isLocallyConstant`).
+* **Locally constant sections are central.** The derivative of a tensorial zero-form along the
+  fundamental vector field of `ζ` is `dξ(ζ♯) = -[ζ, ξ]`
+  (`TauCeti.PrincipalBundle.IsAdTensorialForm.mextDeriv_apply_rightFundamentalVectorField`). If `ξ`
+  is locally constant this vanishes for every `ζ`, and `ξ(x) ∈ 𝔷`
+  (`TauCeti.PrincipalBundle.IsAdTensorialForm.mem_center_of_isLocallyConstant`).
 * **They are the parallel sections of `𝔷_P`.** For a `𝔷`-valued `ξ` and any `𝔤`-valued
-  one-form `A`, the covariant derivative is `d_A ξ = dξ + [A, ξ] = dξ`. So a tensorial zero-form is
-  locally constant exactly when it takes values in `𝔷` and is parallel for a connection `A`,
-  `d_A ξ = 0`, and then it is parallel for every connection
+  one-form `A`, the covariant derivative is `d_A ξ = dξ + [A, ξ] = dξ`
+  (`TauCeti.PrincipalBundle.gaugeCovariantDeriv_val_eq_mextDeriv_of_mem_center`). So a tensorial
+  zero-form is locally constant exactly when it takes values in `𝔷` and is parallel for a
+  connection `A`, `d_A ξ = 0`, and then it is parallel for every connection
   (`isLocallyConstant_iff_forall_mem_center_and_gaugeCovariantDeriv_eq_zero`, in the namespace
   `TauCeti.PrincipalBundle.IsAdTensorialForm`).
 * **The Lie algebra of the ineffective kernel.** Over a Hausdorff σ-compact finite-dimensional
@@ -69,6 +69,8 @@ trivial bundle over a connected base `S = G⁰` and it is all of `𝔷`.
 
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.mem_center_of_isLocallyConstant`: locally constant
   sections of the adjoint bundle take values in the centre of the Lie algebra.
+* `TauCeti.PrincipalBundle.gaugeCovariantDeriv_val_eq_mextDeriv_of_mem_center`: the covariant
+  derivative of a central section is its exterior derivative.
 * `isLocallyConstant_iff_forall_mem_center_and_gaugeCovariantDeriv_eq_zero`, in the namespace
   `TauCeti.PrincipalBundle.IsAdTensorialForm`: they are the central sections parallel for a
   connection.
@@ -112,41 +114,31 @@ variable {B G : Type*}
   [FiniteDimensional ℝ EG] [IG.Boundaryless]
   {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
 
-namespace IsAdTensorialForm
-
-/-- **Locally constant sections of the adjoint bundle are central.** A locally constant tensorial
-zero-form `ξ`, an equivariant map `ξ : P → 𝔤`, takes its values in the centre `𝔷` of the Lie
-algebra: along the curve `u ↦ x · exp(-u ζ)`, which stays in the component of `x`, it is
-`Ad(exp(u ζ)) ξ(x)`, so this is constant in `u` and its velocity `[ζ, ξ(x)]` at `0` vanishes. -/
-theorem mem_center_of_isLocallyConstant (hξ : IsAdTensorialForm ξ)
-    (hc : IsLocallyConstant fun x ↦ ξ.val x 0) (x : ManifoldTotalSpace G P) :
-    ξ.val x 0 ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
-  refine (LieModule.mem_maxTrivSubmodule ℝ (GroupLieAlgebra IG G) (GroupLieAlgebra IG G)
-    _).2 fun ζ ↦ ?_
-  set X : GroupLieAlgebra IG G := ξ.val x 0
-  -- `Ad(exp(u ζ)) X = ξ(x · exp(-u ζ))` is the value of `ξ` on the component of `x`.
-  have hconst (u : ℝ) :
-      Lie.tangentAd (I := IG) (mulInvariantExp (I := IG) (G := G) (u • ζ)) X = X := by
-    have hγ := (isMIntegralCurve_op_mulInvariantExp_smul (IB := IB) (P := P) (-ζ) x).continuous
-    have h : ξ.val (op (mulInvariantExp (I := IG) (u • -ζ)) • x) 0 =
-        ξ.val (op (mulInvariantExp (I := IG) ((0 : ℝ) • -ζ)) • x) 0 :=
-      hc.apply_eq_of_isPreconnected (isPreconnected_univ.image _ hγ.continuousOn)
-        ⟨u, Set.mem_univ _, rfl⟩ ⟨0, Set.mem_univ _, rfl⟩
-    rw [zero_smul, mulInvariantExp_zero, op_one, one_smul, hξ.apply_op_smul_zero, smul_neg,
-      mulInvariantExp_neg, inv_inv] at h
-    exact (Lie.tangentAd_apply _ _).trans h
-  have hd := Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := IG) (G := G) ζ X
-  simp only [hconst] at hd
-  exact (LieAlgebra.ad_apply ℝ (GroupLieAlgebra IG G) ζ X).symm.trans
-    (hd.unique (hasDerivAt_const (0 : ℝ) (show EG from X)))
-
 variable {β : EG →L[ℝ] EG →L[ℝ] EG}
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IG.Boundaryless] in
+/-- **The covariant derivative of a central section is its exterior derivative**: for a zero-form
+`ξ` with values in the centre `𝔷` of the Lie algebra and any `𝔤`-valued one-form `A`, the bracket
+term of `d_A ξ = dξ + [A, ξ]` vanishes. -/
+theorem gaugeCovariantDeriv_val_eq_mextDeriv_of_mem_center
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hz : ∀ x, ξ.val x 0 ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G))
+    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :
+    (gaugeCovariantDeriv β A ξ).val = mextDeriv ξ.val := by
+  refine funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
+  have h : β (A.val x v) (ξ.val x 0) = 0 := (hβ _ _).trans ((LieModule.mem_maxTrivSubmodule ℝ
+    (GroupLieAlgebra IG G) (GroupLieAlgebra IG G) _).1 (hz x) _)
+  rw [gaugeCovariantDeriv_val, h, add_zero]
+
+namespace IsAdTensorialForm
 
 /-- **Locally constant sections of the adjoint bundle are the parallel sections of `𝔷_P`.** For
 any `𝔤`-valued one-form `A`, for instance a connection form, a tensorial zero-form `ξ` is locally
 constant exactly when it takes values in the centre `𝔷` of the Lie algebra and is parallel,
-`d_A ξ = dξ + [A, ξ] = 0`: on `𝔷`-valued forms the bracket term vanishes. -/
+`d_A ξ = dξ + [A, ξ] = 0`: on `𝔷`-valued forms the bracket term vanishes. A locally constant `ξ` is
+central because its derivative `dξ(ζ♯) = -[ζ, ξ]` along the fundamental vector field of `ζ`
+(`TauCeti.PrincipalBundle.IsAdTensorialForm.mextDeriv_apply_rightFundamentalVectorField`)
+vanishes. -/
 theorem isLocallyConstant_iff_forall_mem_center_and_gaugeCovariantDeriv_eq_zero
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hξ : IsAdTensorialForm ξ)
     (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :
@@ -158,21 +150,32 @@ theorem isLocallyConstant_iff_forall_mem_center_and_gaugeCovariantDeriv_eq_zero
     conv_rhs => rw [SmoothForm.eq_ofFunction ξ, SmoothForm.coe_ofFunction]
     exact (mextDeriv_ofFunction_eq_zero_iff
       (ξ.contMDiff_apply_zero.mdifferentiable (by simp))).symm
-  -- On `𝔷`-valued forms the bracket `[A, ξ]` vanishes.
-  have hβz (hz : ∀ x, ξ.val x 0 ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G))
-      (x : ManifoldTotalSpace G P) (a : EG) :
-      β a (ξ.val x 0) = 0 :=
-    (hβ _ _).trans ((LieModule.mem_maxTrivSubmodule ℝ (GroupLieAlgebra IG G)
-      (GroupLieAlgebra IG G) _).1 (hz x) _)
-  refine ⟨fun hc ↦ ⟨mem_center_of_isLocallyConstant hξ hc, ?_⟩, fun ⟨hz, hA⟩ ↦ hd.2 ?_⟩
-  · refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
-    rw [gaugeCovariantDeriv_val, hd.1 hc, hβz (mem_center_of_isLocallyConstant hξ hc), add_zero,
-      ZeroMemClass.coe_zero, Pi.zero_apply, FunLike.coe_zero, Pi.zero_apply]
-  · refine funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
-    have h := congrArg (fun φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1 ↦
-      φ.val x v) hA
-    rwa [gaugeCovariantDeriv_val, hβz hz, add_zero, ZeroMemClass.coe_zero, Pi.zero_apply,
-      FunLike.coe_zero, Pi.zero_apply] at h
+  refine ⟨fun hc ↦ ?_, fun ⟨hz, hA⟩ ↦ hd.2 ?_⟩
+  · -- `-[ζ, ξ(x)] = dξ(ζ♯) = 0`.
+    have hz (x : ManifoldTotalSpace G P) : ξ.val x 0 ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G) :=
+      (LieModule.mem_maxTrivSubmodule ℝ (GroupLieAlgebra IG G) (GroupLieAlgebra IG G) _).2
+        fun ζ ↦ by
+          have h := hξ.mextDeriv_apply_rightFundamentalVectorField hβ x ζ
+          rw [hd.1 hc] at h
+          exact (hβ ζ _).symm.trans (neg_eq_zero.1 h.symm)
+    refine ⟨hz, Subtype.ext ?_⟩
+    rw [gaugeCovariantDeriv_val_eq_mextDeriv_of_mem_center hβ hz, hd.1 hc, ZeroMemClass.coe_zero]
+  · rw [← gaugeCovariantDeriv_val_eq_mextDeriv_of_mem_center hβ hz A, hA, ZeroMemClass.coe_zero]
+
+/-- **Locally constant sections of the adjoint bundle are central.** A locally constant tensorial
+zero-form `ξ`, an equivariant map `ξ : P → 𝔤`, takes its values in the centre `𝔷` of the Lie
+algebra: its derivative `dξ(ζ♯) = -[ζ, ξ]` along the fundamental vector field of `ζ` vanishes. -/
+theorem mem_center_of_isLocallyConstant (hξ : IsAdTensorialForm ξ)
+    (hc : IsLocallyConstant fun x ↦ ξ.val x 0) (x : ManifoldTotalSpace G P) :
+    ξ.val x 0 ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G) := by
+  -- The bracket of the Lie algebra as a continuous bilinear map.
+  let β : EG →L[ℝ] EG →L[ℝ] EG := LinearMap.toContinuousLinearMap
+    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ
+      (LieAlgebra.ad ℝ (GroupLieAlgebra IG G) :
+        GroupLieAlgebra IG G →ₗ[ℝ] Module.End ℝ (GroupLieAlgebra IG G)))
+  have hβ (a b : GroupLieAlgebra IG G) : β a b = ⁅a, b⁆ := LieAlgebra.ad_apply ℝ _ a b
+  exact ((isLocallyConstant_iff_forall_mem_center_and_gaugeCovariantDeriv_eq_zero hβ hξ 0).1
+    hc).1 x
 
 /-- **Locally constant sections of the adjoint bundle are parallel for every connection**:
 `d_A ξ = 0` for every `𝔤`-valued one-form `A`. -/
@@ -219,9 +222,7 @@ theorem eq_of_isLocallyConstant_of_apply_eq [PreconnectedSpace B]
     (hηc : IsLocallyConstant fun x ↦ η.val x 0) {x₀ : ManifoldTotalSpace G P}
     (h : ξ.val x₀ 0 = η.val x₀ 0) : ξ = η := by
   have := continuousMul_of_contMDiffMul IG ∞ (G := G)
-  have : LocallyConnectedSpace (ManifoldTotalSpace G P) :=
-    have := (IB.prod IG).locallyPathConnectedSpace_of_chartedSpace (ManifoldTotalSpace G P)
-    inferInstance
+  have := ManifoldTotalSpace.locallyConnectedSpace G P IB IG
   rw [SmoothForm.eq_ofFunction ξ, SmoothForm.eq_ofFunction η]
   congr 1
   ext y
@@ -245,38 +246,25 @@ theorem exists_isAdTensorialForm_isLocallyConstant_apply_eq_iff [ContinuousMul G
       ∀ s ∈ componentStabilizer G x₀, Lie.adjointContinuousLinearMap (I := IG) s X = X := by
   refine ⟨fun ⟨ξ, hξ, hc, hX⟩ s hs ↦ hX ▸
     hξ.adjointContinuousLinearMap_apply_eq_self_of_isLocallyConstant hc hs, fun hX ↦ ?_⟩
-  have : LocallyConnectedSpace (ManifoldTotalSpace G P) :=
-    have := (IB.prod IG).locallyPathConnectedSpace_of_chartedSpace (ManifoldTotalSpace G P)
-    inferInstance
-  choose a ha using fun y ↦ exists_op_smul_mem_connectedComponent x₀ y
-  -- The value `Ad(b) X` does not depend on the element `b` carrying `y` into the component of `x₀`.
-  have key {y : ManifoldTotalSpace G P} {b : G} (hb : op b • y ∈ connectedComponent x₀) :
-      Lie.adjointContinuousLinearMap (I := IG) (a y) X =
-        Lie.adjointContinuousLinearMap (I := IG) b X := by
-    have hk : (a y)⁻¹ * b ∈ componentStabilizer G x₀ :=
-      mem_componentStabilizer_of_mem_connectedComponent (ha y)
-        (by simpa [smul_smul, ← op_mul] using hb)
-    conv_lhs => rw [← hX _ hk]
-    rw [← ContinuousLinearMap.comp_apply, ← Lie.adjointContinuousLinearMap_mul, mul_inv_cancel_left]
-  set f : ManifoldTotalSpace G P → EG := fun y ↦ Lie.adjointContinuousLinearMap (I := IG) (a y) X
-  have hlc : IsLocallyConstant f :=
-    (IsLocallyConstant.iff_eventually_eq _).2 fun y ↦
-      Filter.eventually_of_mem ((isOpen_connectedComponent.preimage
-        (continuous_const_smul (op (a y)))).mem_nhds (ha y)) fun _ hy ↦ key hy
+  have := ManifoldTotalSpace.locallyConnectedSpace G P IB IG
+  -- `Ad(b) X` only depends on `b` up to right multiplication by the component stabilizer.
+  obtain ⟨f, hlc, hf⟩ := exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent
+    (α := EG) (F := fun b ↦ Lie.adjointContinuousLinearMap (I := IG) b X) fun b b' hk ↦ by
+      conv_lhs => rw [← hX _ hk]
+      rw [← ContinuousLinearMap.comp_apply, ← Lie.adjointContinuousLinearMap_mul,
+        mul_inv_cancel_left]
   set ξ := SmoothForm.ofFunction (show C^∞⟮IB.prod IG, ManifoldTotalSpace G P; 𝓘(ℝ, EG), EG⟯ from
     ⟨f, hlc.contMDiff⟩)
   have hξ (y : ManifoldTotalSpace G P) (v : Fin 0 → TangentSpace (IB.prod IG) y) :
       ξ.val y v = f y := by
     rw [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, ContMDiffMap.coeFn_mk]
   refine ⟨ξ, ⟨fun _ _ i ↦ i.elim0, fun g y v ↦ ?_⟩, ?_, ?_⟩
-  · rw [hξ, hξ]
-    refine (key (y := op g • y) (b := g⁻¹ * a y)
-      (by simpa [smul_smul, ← op_mul] using ha y)).trans ?_
-    rw [Lie.adjointContinuousLinearMap_mul, ContinuousLinearMap.comp_apply]
+  · obtain ⟨a, ha⟩ := exists_op_smul_mem_connectedComponent x₀ y
+    rw [hξ, hξ, hf _ (g⁻¹ * a) (by simpa [smul_smul, ← op_mul] using ha), hf y a ha,
+      Lie.adjointContinuousLinearMap_mul, ContinuousLinearMap.comp_apply]
   · simpa only [hξ] using hlc
-  · rw [hξ]
-    exact (key (y := x₀) (b := 1) (by simpa using mem_connectedComponent)).trans
-      (by rw [Lie.adjointContinuousLinearMap_one, ContinuousLinearMap.id_apply])
+  · rw [hξ, hf x₀ 1 (by simpa using mem_connectedComponent), Lie.adjointContinuousLinearMap_one,
+      ContinuousLinearMap.id_apply]
 
 /-! ### The Lie algebra of the ineffective kernel -/
 
@@ -293,9 +281,7 @@ theorem forall_mulInvariantExp_smul_mem_gaugeIneffectiveKernel_iff_isLocallyCons
     (∀ t : ℝ, (⟨fun x ↦ mulInvariantExp (I := IG) (G := G) (t • ξ.val x 0 : GroupLieAlgebra IG G),
         mulInvariantExp_mem_gaugeGroup (hξ.smul t)⟩ : gaugeGroup G P IB IG) ∈
           gaugeIneffectiveKernel G P IB IG) ↔ IsLocallyConstant fun x ↦ ξ.val x 0 := by
-  have : LocallyConnectedSpace (ManifoldTotalSpace G P) :=
-    have := (IB.prod IG).locallyPathConnectedSpace_of_chartedSpace (ManifoldTotalSpace G P)
-    inferInstance
+  have := ManifoldTotalSpace.locallyConnectedSpace G P IB IG
   simp only [mem_gaugeIneffectiveKernel_iff_isLocallyConstant]
   exact forall_isLocallyConstant_mulInvariantExp_smul_iff
 
