@@ -341,6 +341,22 @@ theorem genericRingMap_algebraMap {d : PadicTest p R} (f : c.ProdRing →ₐ[R] 
     IsLocalization.map_eq, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 omit [Fact ¬IsUnit (p : R)] in
+/-- If a map of `p`-adic tests is surjective on `ProdRing`, then `genericRingMap` is surjective. -/
+theorem genericRingMap_surjective_of_surjective {d : PadicTest p R}
+    {f : c.ProdRing →ₐ[R] d.ProdRing} (hf : Function.Surjective f) :
+    Function.Surjective (genericRingMap (c := c) f) := by
+  have := isLocalizationAway_map c f
+  exact IsLocalization.Away.mapₐ_surjective_of_surjective _ hf
+
+omit [Fact ¬IsUnit (p : R)] in
+/-- If a map of `p`-adic tests is injective on `ProdRing`, then `genericRingMap` is injective. -/
+theorem genericRingMap_injective_of_injective {d : PadicTest p R}
+    {f : c.ProdRing →ₐ[R] d.ProdRing} (hf : Function.Injective f) :
+    Function.Injective (genericRingMap (c := c) f) := by
+  have := isLocalizationAway_map c f
+  exact IsLocalization.Away.mapₐ_injective_of_injective _ hf
+
+omit [Fact ¬IsUnit (p : R)] in
 /-- The map of generic rings induced by the identity map of a test is the identity. -/
 @[simp]
 theorem genericRingMap_id :
