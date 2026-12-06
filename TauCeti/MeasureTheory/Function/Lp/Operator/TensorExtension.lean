@@ -72,13 +72,14 @@ everywhere nonnegative real classes to such classes, in the order of `RCLike`
 The extension is built on the algebraic tensor product `Lᵖ(μ) ⊗ X`, which maps onto the span of
 the elementary tensors in `Lᵖ(μ; X)`. For an operator `T` with a positive majorant `D` the
 pointwise domination is first proved on finite sums of elementary tensors. A finite sum
-`g = ∑ (T φᵢ) ⊗ xᵢ` is almost everywhere separably valued, so countably many real functionals of
-norm at most one recover its norm (`TopologicalSpace.IsSeparable.exists_countable_dual_norming`).
-Each such functional `ψ`, extended to a `𝕜`-linear functional `l` with real part `ψ`, satisfies
-`l ∘ g = T (l ∘ f)` for `f = ∑ φᵢ ⊗ xᵢ`, and `|T (l ∘ f)| ≤ D |l ∘ f| ≤ D ‖f‖`. This gives the
-norm bound needed to extend by continuity (`LinearMap.extendOfBound`), and the domination passes
-to all of `Lᵖ(μ; X)` because real `L^q` is order closed. The same countable norming argument on
-the scalar field shows that a positive operator is majorized by its real part.
+`g = ∑ (T φᵢ) ⊗ xᵢ` is almost everywhere separably valued, so it is enough to bound the real
+parts of its scalar tests of norm at most one: countably many real functionals recover its norm
+(`TopologicalSpace.IsSeparable.exists_countable_dual_norming`), and each is the real part of a
+`𝕜`-linear functional of the same norm. Each scalar test `l` satisfies `l ∘ g = T (l ∘ f)` for
+`f = ∑ φᵢ ⊗ xᵢ`, and `|T (l ∘ f)| ≤ D |l ∘ f| ≤ D ‖f‖`. This gives the norm bound needed to
+extend by continuity (`LinearMap.extendOfBound`), and the domination passes
+to all of `Lᵖ(μ; X)` because real `L^q` is order closed. The same reduction to real parts of scalar
+tests on the scalar field shows that a positive operator is majorized by its real part.
 
 ## References
 
@@ -383,32 +384,41 @@ theorem IsPositiveOnLp.ae_abs_re_le_of_ae_norm_le (hT : T.IsPositiveOnLp) {h F :
   rw [hre]
   exact abs_le.2 ⟨by linarith [h₂.1], h₁.1⟩
 
+/-- If the real part of every scalar test `l ∘ g` with `‖l‖ ≤ 1` is bounded by `b` almost
+everywhere, then so is `‖g‖`. Since `g` is almost everywhere separably valued, countably many
+tests suffice to recover its norm. -/
+private theorem ae_norm_le_of_forall_ae_abs_re_le {g : R → X} {b : R → ℝ}
+    (hg : AEStronglyMeasurable g ν)
+    (h : ∀ l : StrongDual 𝕜 X, ‖l‖ ≤ 1 → ∀ᵐ t ∂ν, |re (l (g t))| ≤ b t) :
+    ∀ᵐ t ∂ν, ‖g t‖ ≤ b t := by
+  obtain ⟨K, hK, hgK⟩ := hg.isSeparable_ae_range
+  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
+  have := IsScalarTower.restrictScalars ℝ 𝕜 X
+  -- A real functional `ψ` is the real part of its `𝕜`-linear extension, of the same norm.
+  obtain ⟨C, hCc, hC₁, hCn⟩ := hK.exists_countable_dual_norming (𝕜 := ℝ)
+  have hC : ∀ ψ ∈ C, ∀ᵐ t ∂ν, ‖ψ (g t)‖ ≤ b t := fun ψ hψ ↦ by
+    filter_upwards [h ψ.extendRCLike ((StrongDual.norm_extendRCLike ψ).trans_le (hC₁ ψ hψ))]
+      with t ht
+    rwa [StrongDual.re_extendRCLike_apply, ← Real.norm_eq_abs] at ht
+  filter_upwards [hgK, (ae_ball_iff hCc).2 hC] with t ht ht'
+  exact (hCn _ ht).2 fun _ ⟨ψ, hψ, hψt⟩ ↦ hψt ▸ ht' ψ hψ
+
 /-- **Positive operators dominate their action on moduli.** If `T` is positive and `|h| ≤ F`,
 then `|T h| ≤ re (T F)` almost everywhere. -/
 theorem IsPositiveOnLp.ae_norm_le_re_of_ae_norm_le (hT : T.IsPositiveOnLp) {h F : Lp 𝕜 p μ}
     (hF : ∀ᵐ s ∂μ, (‖h s‖ : 𝕜) ≤ F s) : ∀ᵐ t ∂ν, ‖T h t‖ ≤ re (T F t) := by
-  -- Countably many real functionals recover the norm on `𝕜`; each is `z ↦ re (c * z)` for a
-  -- scalar `c` of norm at most one, and `T` commutes with multiplication by `c`.
-  obtain ⟨C, hCc, hC₁, hCn⟩ := (TopologicalSpace.IsSeparable.of_separableSpace
-    (Set.univ : Set 𝕜)).exists_countable_dual_norming (𝕜 := ℝ)
-  have hC : ∀ ψ ∈ C, ∀ᵐ t ∂ν, ‖ψ (T h t)‖ ≤ re (T F t) := by
-    intro ψ hψ
-    set l : StrongDual 𝕜 𝕜 := ψ.extendRCLike
-    have hc : ‖l 1‖ ≤ 1 := by
-      simpa using l.le_of_opNorm_le
-        ((StrongDual.norm_extendRCLike (𝕜 := 𝕜) ψ).trans_le (hC₁ ψ hψ)) 1
-    have hψ (z : 𝕜) : ψ z = re (l 1 * z) := by
-      have hl : l z = l 1 * z := by rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
-      rw [← hl]
-      exact (StrongDual.re_extendRCLike_apply ψ z).symm
-    have hre := hT.ae_abs_re_le_of_ae_norm_le (h := l 1 • h) (F := F) (by
-      filter_upwards [Lp.coeFn_smul (l 1) h, hF] with s hs hs'
-      rw [hs, Pi.smul_apply, smul_eq_mul, norm_mul]
-      exact (ofReal_le_ofReal.2 (mul_le_of_le_one_left (norm_nonneg _) hc)).trans hs')
-    filter_upwards [hre, Lp.coeFn_smul (l 1) (T h)] with t ht ht'
-    rwa [map_smul, ht', Pi.smul_apply, smul_eq_mul, ← hψ, ← Real.norm_eq_abs] at ht
-  filter_upwards [(ae_ball_iff hCc).2 hC] with t ht
-  exact (hCn _ (Set.mem_univ _)).2 fun _ ⟨ψ, hψ, hψt⟩ ↦ hψt ▸ ht ψ hψ
+  -- A functional `l` on `𝕜` of norm at most one is multiplication by `c = l 1`, with `‖c‖ ≤ 1`,
+  -- and `T` commutes with multiplication by `c`.
+  refine ae_norm_le_of_forall_ae_abs_re_le (𝕜 := 𝕜) (Lp.aestronglyMeasurable _) fun l hl ↦ ?_
+  have hc : ‖l 1‖ ≤ 1 := by simpa using l.le_of_opNorm_le hl 1
+  have hlz (z : 𝕜) : l z = l 1 * z := by simpa [mul_comm] using map_smul l z 1
+  have hre := hT.ae_abs_re_le_of_ae_norm_le (h := l 1 • h) (F := F) (by
+    filter_upwards [Lp.coeFn_smul (l 1) h, hF] with s hs hs'
+    rw [hs, Pi.smul_apply, smul_eq_mul, norm_mul]
+    exact (ofReal_le_ofReal.2 (mul_le_of_le_one_left (norm_nonneg _) hc)).trans hs')
+  filter_upwards [hre, Lp.coeFn_smul (l 1) (T h)] with t ht ht'
+  calc |re (l (T h t))| = |re (T (l 1 • h) t)| := by simp [hlz (T h t), ht']
+    _ ≤ re (T F t) := ht
 
 section Majorant
 
@@ -432,29 +442,17 @@ private theorem ae_norm_tensorToLp_rTensor_le (hD : D.IsPositiveOnLp)
           Lp.tensorToLp 𝕜 X p μ :=
       TensorProduct.ext' fun ψ x ↦ by simp
     exact LinearMap.congr_fun this t
-  -- Countably many real functionals recover the norm on an a.e. range of `g`.
-  obtain ⟨K, hK, hgK⟩ := (Lp.aestronglyMeasurable g).isSeparable_ae_range
-  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
-  have := IsScalarTower.restrictScalars ℝ 𝕜 X
-  obtain ⟨C, hCc, hC₁, hCn⟩ := hK.exists_countable_dual_norming (𝕜 := ℝ)
-  have hC : ∀ ψ ∈ C, ∀ᵐ r ∂ν, ‖ψ (g r)‖ ≤ D (Lp.normLp f) r := by
-    intro ψ hψ
-    set l : StrongDual 𝕜 X := ψ.extendRCLike
-    have hl : ‖l‖ ≤ 1 := (StrongDual.norm_extendRCLike ψ).trans_le (hC₁ ψ hψ)
-    -- `‖l ∘ f‖ ≤ ‖f‖` pointwise, and the positive operator `D` is monotone.
-    have hmono := hD.ae_le_of_ae_le (φ := Lp.normLp (l.compLp f)) (ψ := Lp.normLp f) (by
-      filter_upwards [Lp.coeFn_normLp (l.compLp f), Lp.coeFn_normLp f, l.coeFn_compLp f]
-        with s h₁ h₂ h₃
-      rw [h₁, h₂, h₃]
-      exact (l.le_of_opNorm_le hl (f s)).trans_eq (one_mul _))
-    filter_upwards [hTD (l.compLp f), hmono, l.coeFn_compLp g] with r hr hm hg
-    rw [← key, hg] at hr
-    calc ‖ψ (g r)‖ = |re (l (g r))| := by
-          rw [StrongDual.re_extendRCLike_apply, Real.norm_eq_abs]
-      _ ≤ ‖l (g r)‖ := abs_re_le_norm _
-      _ ≤ D (Lp.normLp f) r := hr.trans hm
-  filter_upwards [hgK, (ae_ball_iff hCc).2 hC] with r hr hr'
-  exact (hCn _ hr).2 fun _ ⟨ψ, hψ, hψr⟩ ↦ hψr ▸ hr' ψ hψ
+  -- Functionals of norm at most one recover the norm of `g`.
+  refine ae_norm_le_of_forall_ae_abs_re_le (𝕜 := 𝕜) (Lp.aestronglyMeasurable g) fun l hl ↦ ?_
+  -- `‖l ∘ f‖ ≤ ‖f‖` pointwise, and the positive operator `D` is monotone.
+  have hmono := hD.ae_le_of_ae_le (φ := Lp.normLp (l.compLp f)) (ψ := Lp.normLp f) (by
+    filter_upwards [Lp.coeFn_normLp (l.compLp f), Lp.coeFn_normLp f, l.coeFn_compLp f]
+      with s h₁ h₂ h₃
+    rw [h₁, h₂, h₃]
+    exact (l.le_of_opNorm_le hl (f s)).trans_eq (one_mul _))
+  filter_upwards [hTD (l.compLp f), hmono, l.coeFn_compLp g] with r hr hm hg
+  rw [← key, hg] at hr
+  exact (abs_re_le_norm _).trans (hr.trans hm)
 
 omit [NormedSpace 𝕜 X] in
 /-- A pointwise bound by `D ‖f‖` gives the norm bound `‖D‖ ‖f‖`. -/
@@ -463,7 +461,7 @@ private theorem norm_le_of_ae_norm_le {u : Lp X q ν} {f : Lp X p μ}
   calc ‖u‖ ≤ ‖D (Lp.normLp f)‖ :=
         Lp.norm_le_norm_of_ae_le (by
           filter_upwards [hu] with r hr
-          exact hr.trans (le_abs_self _))
+          exact hr.trans (Real.le_norm_self _))
     _ ≤ ‖D‖ * ‖Lp.normLp f‖ := le_opNorm _ _
     _ = ‖D‖ * ‖f‖ := by rw [Lp.norm_normLp]
 
@@ -544,7 +542,7 @@ theorem tensorExtension_mem_linftySigma_of_ae_norm_le (hp : p ≠ ∞)
   refine mem_linftySigma_iff.2 <| AEFinStronglyMeasurable.mono
     (mem_linftySigma_iff.1 (hDσ (Lp.normLp f))) (Lp.aestronglyMeasurable _) ?_
   filter_upwards [ae_norm_tensorExtension_le_normLp hp hD hTD f] with t ht
-  exact ht.trans (le_abs_self _)
+  exact ht.trans (Real.le_norm_self _)
 
 end Majorant
 
