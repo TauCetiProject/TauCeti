@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.Topology.LocallyConstant.Algebra
-public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
+public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.RingHom
 import Mathlib.RingTheory.LocalProperties.Basic
 
 /-!
@@ -62,44 +62,34 @@ theorem algebraMap_atPrime_sum_algebraMap_mul_fiberIdempotent
   rw [algebraMap_atPrime_sum_mul_fiberIdempotent hf (algebraMap R S) q hs,
     ← IsScalarTower.algebraMap_apply R S L]
 
-private lemma algebraMap_atPrime_sum_range_toFinset {R S : Type*} [CommSemiring R] [CommRing S]
-    [Algebra R S] (q : PrimeSpectrum S) (x : LocallyConstant (PrimeSpectrum S) R) {L : Type*}
-    [CommRing L] [Algebra S L] [Algebra R L] [IsScalarTower R S L]
-    [IsLocalization.AtPrime L q.asIdeal] :
-    algebraMap S L
-        (∑ a ∈ x.range_finite.toFinset, algebraMap R S a * fiberIdempotent x.isLocallyConstant a) =
-      algebraMap R L (x q) :=
-  algebraMap_atPrime_sum_algebraMap_mul_fiberIdempotent x.isLocallyConstant q
-    (x.range_finite.mem_toFinset.mpr ⟨q, rfl⟩)
-
 variable (R S : Type*) [CommSemiring R] [CommRing S] [Algebra R S]
 
 /-- The canonical `R`-algebra homomorphism `LocallyConstant (PrimeSpectrum S) R →ₐ[R] S` whose
 image in every localization `S_q` at a prime `q` equals `algebraMap R S_q (x q)`. -/
-noncomputable def locallyConstantAlgHom : LocallyConstant (PrimeSpectrum S) R →ₐ[R] S where
-  toFun x :=
-    ∑ a ∈ x.range_finite.toFinset, algebraMap R S a * fiberIdempotent x.isLocallyConstant a
-  map_one' := sub_eq_zero.mp <| eq_zero_of_localization _ fun J hJ ↦ by
-    rw [map_sub, map_one, algebraMap_atPrime_sum_range_toFinset ⟨J, hJ.isPrime⟩]; simp
-  map_mul' x y := sub_eq_zero.mp <| eq_zero_of_localization _ fun J hJ ↦ by
-    simp only [map_sub, map_mul, algebraMap_atPrime_sum_range_toFinset ⟨J, hJ.isPrime⟩]; simp
-  map_zero' := eq_zero_of_localization _ fun J hJ ↦ by
-    rw [algebraMap_atPrime_sum_range_toFinset ⟨J, hJ.isPrime⟩]; simp
-  map_add' x y := sub_eq_zero.mp <| eq_zero_of_localization _ fun J hJ ↦ by
-    simp only [map_sub, map_add, algebraMap_atPrime_sum_range_toFinset ⟨J, hJ.isPrime⟩]; simp
-  commutes' r := sub_eq_zero.mp <| eq_zero_of_localization _ fun J hJ ↦ by
-    rw [map_sub, algebraMap_atPrime_sum_range_toFinset ⟨J, hJ.isPrime⟩,
-      ← IsScalarTower.algebraMap_apply R S]; simp
+noncomputable def locallyConstantAlgHom : LocallyConstant (PrimeSpectrum S) R →ₐ[R] S :=
+  { ofLocallyConstant (algebraMap R S) with
+    commutes' := ofLocallyConstant_const (algebraMap R S) }
 
 variable {R S}
+
+/-- `locallyConstantAlgHom R S x` equals the fibre-idempotent sum over any finite set `s`
+containing `Set.range x`. -/
+theorem locallyConstantAlgHom_eq_sum (x : LocallyConstant (PrimeSpectrum S) R) {s : Finset R}
+    (hs : Set.range x ⊆ s) :
+    locallyConstantAlgHom R S x =
+      ∑ a ∈ s, algebraMap R S a * fiberIdempotent x.isLocallyConstant a :=
+  ofLocallyConstant_apply (algebraMap R S) x hs
 
 /-- In any localization `L` of `S` at a prime `q`, `locallyConstantAlgHom R S x` maps to
 `algebraMap R L (x q)`. -/
 theorem algebraMap_atPrime_locallyConstantAlgHom (x : LocallyConstant (PrimeSpectrum S) R)
     (q : PrimeSpectrum S) {L : Type*} [CommRing L] [Algebra S L] [Algebra R L]
     [IsScalarTower R S L] [IsLocalization.AtPrime L q.asIdeal] :
-    algebraMap S L (locallyConstantAlgHom R S x) = algebraMap R L (x q) :=
-  algebraMap_atPrime_sum_range_toFinset q x
+    algebraMap S L (locallyConstantAlgHom R S x) = algebraMap R L (x q) := by
+  classical
+  rw [locallyConstantAlgHom_eq_sum x (s := x.range_finite.toFinset) (by simp)]
+  exact algebraMap_atPrime_sum_algebraMap_mul_fiberIdempotent x.isLocallyConstant q
+    (x.range_finite.mem_toFinset.mpr ⟨q, rfl⟩)
 
 /-- Characterization of `locallyConstantAlgHom R S x` by its images in all prime localizations. -/
 theorem eq_locallyConstantAlgHom_of_algebraMap_atPrime (x : LocallyConstant (PrimeSpectrum S) R)
@@ -111,21 +101,11 @@ theorem eq_locallyConstantAlgHom_of_algebraMap_atPrime (x : LocallyConstant (Pri
     rw [map_sub, hs ⟨J, hJ.isPrime⟩, algebraMap_atPrime_locallyConstantAlgHom x ⟨J, hJ.isPrime⟩,
       sub_self]
 
-/-- `locallyConstantAlgHom R S x` equals the fibre-idempotent sum over any finite set `s`
-containing `Set.range x`. -/
-theorem locallyConstantAlgHom_eq_sum (x : LocallyConstant (PrimeSpectrum S) R) {s : Finset R}
-    (hs : Set.range x ⊆ s) :
-    locallyConstantAlgHom R S x =
-      ∑ a ∈ s, algebraMap R S a * fiberIdempotent x.isLocallyConstant a :=
-  (eq_locallyConstantAlgHom_of_algebraMap_atPrime x fun q ↦
-    algebraMap_atPrime_sum_algebraMap_mul_fiberIdempotent x.isLocallyConstant q
-      (hs ⟨q, rfl⟩)).symm
-
 /-- On a constant function, `locallyConstantAlgHom R S` agrees with `algebraMap R S`. -/
 @[simp]
 theorem locallyConstantAlgHom_const (r : R) :
     locallyConstantAlgHom R S (LocallyConstant.const (PrimeSpectrum S) r) = algebraMap R S r :=
-  (locallyConstantAlgHom R S).commutes r
+  ofLocallyConstant_const (algebraMap R S) r
 
 /-- Naturality of `locallyConstantAlgHom` under compatible ring homomorphisms `ψ` and `φ`. -/
 theorem map_locallyConstantAlgHom {R' S' : Type*} [CommSemiring R'] [CommRing S'] [Algebra R' S']
@@ -133,28 +113,9 @@ theorem map_locallyConstantAlgHom {R' S' : Type*} [CommSemiring R'] [CommRing S'
     (x : LocallyConstant (PrimeSpectrum S) R) :
     φ (locallyConstantAlgHom R S x) =
       locallyConstantAlgHom R' S'
-        ((x.comap ⟨PrimeSpectrum.comap φ, PrimeSpectrum.continuous_comap φ⟩).map ψ) := by
-  refine eq_locallyConstantAlgHom_of_algebraMap_atPrime _ fun q ↦ ?_
-  let p := PrimeSpectrum.comap φ q
-  have hloc (y : S) :
-      algebraMap S' (Localization.AtPrime q.asIdeal) (φ y) =
-      Localization.localRingHom p.asIdeal q.asIdeal φ (comap_asIdeal φ q)
-        (algebraMap S (Localization.AtPrime p.asIdeal) y) :=
-    (Localization.localRingHom_to_map p.asIdeal q.asIdeal φ (comap_asIdeal φ q) y).symm
-  have h_app : φ (algebraMap R S (x p)) = algebraMap R' S' (ψ (x p)) := RingHom.congr_fun h (x p)
-  calc
-    algebraMap S' (Localization.AtPrime q.asIdeal) (φ (locallyConstantAlgHom R S x))
-        = Localization.localRingHom p.asIdeal q.asIdeal φ (comap_asIdeal φ q)
-            (algebraMap S (Localization.AtPrime p.asIdeal) (locallyConstantAlgHom R S x)) :=
-          hloc _
-    _ = Localization.localRingHom p.asIdeal q.asIdeal φ (comap_asIdeal φ q)
-            (algebraMap S (Localization.AtPrime p.asIdeal) (algebraMap R S (x p))) := by
-          rw [algebraMap_atPrime_locallyConstantAlgHom x p, IsScalarTower.algebraMap_apply R S]
-    _ = algebraMap S' (Localization.AtPrime q.asIdeal) (φ (algebraMap R S (x p))) :=
-          (hloc _).symm
-    _ = algebraMap R' (Localization.AtPrime q.asIdeal)
-          (((x.comap ⟨PrimeSpectrum.comap φ, PrimeSpectrum.continuous_comap φ⟩).map ψ) q) := by
-          simp [h_app, ← IsScalarTower.algebraMap_apply R' S', p]
+        ((x.comap ⟨PrimeSpectrum.comap φ, PrimeSpectrum.continuous_comap φ⟩).map ψ) :=
+  (map_ofLocallyConstant (algebraMap R S) φ x).trans <| by
+    rw [h, ofLocallyConstant_comp]; rfl
 
 /-- Naturality of `locallyConstantAlgHom` along an `R`-algebra homomorphism `φ : S →ₐ[R] S'`. -/
 theorem algHom_locallyConstantAlgHom {S' : Type*} [CommRing S'] [Algebra R S'] (φ : S →ₐ[R] S')

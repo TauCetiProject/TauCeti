@@ -36,7 +36,8 @@ division ring (`PrimeSpectrum.ofLocallyConstant_injective`), and is fixed by Fro
   `PrimeSpectrum.ofLocallyConstant_const`, `PrimeSpectrum.ofLocallyConstant_comp_constRingHom`,
   `PrimeSpectrum.ofLocallyConstant_charFn`: explicit sum, constant, and characteristic-function
   formulas.
-* `PrimeSpectrum.map_ofLocallyConstant`: naturality under ring homomorphisms `R →+* S`.
+* `PrimeSpectrum.map_ofLocallyConstant`, `PrimeSpectrum.ofLocallyConstant_comp`: naturality under
+  ring homomorphisms in both the base ring and the coefficient semiring.
 * `PrimeSpectrum.algebraMap_residueField_ofLocallyConstant`: evaluation in the residue field at
   `q : PrimeSpectrum R` recovers `ι (f q)`.
 * `PrimeSpectrum.ofLocallyConstant_injective`: injectivity when `k` is a division ring.
@@ -111,6 +112,31 @@ theorem map_ofLocallyConstant (ι : k →+* R) (φ : R →+* S)
   rw [ofLocallyConstant_apply ι f hf, ofLocallyConstant_apply (φ.comp ι) _ hfc, map_sum]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [map_mul, RingHom.comp_apply, map_fiberIdempotent_comap]
+
+/-- Naturality of `PrimeSpectrum.ofLocallyConstant` under coefficient ring homomorphisms
+`ψ : k →+* k'`. -/
+theorem ofLocallyConstant_comp {k' : Type*} [Semiring k'] (ι : k' →+* R) (ψ : k →+* k')
+    (f : LocallyConstant (PrimeSpectrum R) k) :
+    ofLocallyConstant (ι.comp ψ) f = ofLocallyConstant ι (f.map ψ) := by
+  let mapHom : LocallyConstant (PrimeSpectrum R) k →+* LocallyConstant (PrimeSpectrum R) k' :=
+    { toFun := fun g ↦ g.map ψ
+      map_one' := by ext q; simp
+      map_mul' := fun _ _ ↦ by ext q; simp
+      map_zero' := by ext q; simp
+      map_add' := fun _ _ ↦ by ext q; simp }
+  exact RingHom.congr_fun
+    (LocallyConstant.ringHom_ext_const_charFn
+      (φ := ofLocallyConstant (ι.comp ψ)) (ψ := (ofLocallyConstant ι).comp mapHom)
+      (fun a ↦ by
+        have hconst : mapHom (LocallyConstant.const _ a) = LocallyConstant.const _ (ψ a) := by
+          ext q; rfl
+        simp [RingHom.comp_apply, hconst])
+      (fun U ↦ by
+        have hchar : mapHom (LocallyConstant.charFn k U.isClopen) =
+            LocallyConstant.charFn k' U.isClopen := by
+          ext q; by_cases hq : q ∈ (U : Set (PrimeSpectrum R)) <;>
+            simp [mapHom, LocallyConstant.charFn, hq]
+        simp [RingHom.comp_apply, hchar])) f
 
 /-- Evaluating `PrimeSpectrum.ofLocallyConstant ι f` in the residue field at `q` recovers
 `ι (f q)`. -/
