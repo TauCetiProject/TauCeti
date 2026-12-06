@@ -109,7 +109,7 @@ private theorem scaledWeightedNormSq_one_pos (hW : ∀ i, W i ≠ 0) {v : ι →
     0 < scaledWeightedNormSq W v 1 := by
   rw [← scaledWeightedNormSq_zero v]
   exact strictMonoOn_scaledWeightedNormSq_of_ne_zero hW hv (mem_Ici.2 le_rfl)
-    (show (0 : ℝ) ≤ 1 by norm_num) one_pos
+    (mem_Ici.2 zero_le_one) one_pos
 
 /-- **Each nonzero vector has exactly one positive real scaling on a weighted sphere.** For a
 finite family of positive weights `W`, a nonzero vector `v : ι → ℂ` and `b > 0`, there is exactly
