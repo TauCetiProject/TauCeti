@@ -227,14 +227,11 @@ theorem transferSeries_adicCompletion (S T : Finset ι) :
   | H T ih =>
     by_cases hST : S = T
     · subst hST
-      rw [(H.adicCompletion I).transferSeries_self (fun U ↦ (c U).adicCompletion I),
-        transferSeries_self, map_zero]
+      simp [(H.adicCompletion I).transferSeries_self (fun U ↦ (c U).adicCompletion I)]
     · rw [(H.adicCompletion I).transferSeries_eq_sub_sum (fun U ↦ (c U).adicCompletion I) hST,
         transferSeries_eq_sub_sum _ _ hST, map_sub, map_sum]
       refine congrArg₂ (· - ·) rfl (sum_congr rfl fun U hU ↦ ?_)
-      rw [ih U (mem_Ioo.1 hU).2, arrow_adicCompletion I H U T,
-        LinearSpecialContraction.adicCompletion_homotopy, AdicCompletion.map_comp,
-        AdicCompletion.map_comp]
+      simp [ih U (mem_Ioo.1 hU).2, AdicCompletion.map_comp]
 
 /-- **Completion commutes with the transfer.** Transferring the completion of `H` along the
 completions of the vertex contractions gives the completion of the hypercube transferred along the
@@ -246,12 +243,9 @@ theorem transfer_adicCompletion :
   refine ChainHypercube.ext (funext₂ fun S T ↦ ?_)
   by_cases h : S = T
   · subst h
-    rw [(H.adicCompletion I).arrow_transfer_self (fun U ↦ (c U).adicCompletion I),
-      arrow_adicCompletion I (H.transfer c), arrow_transfer_self]
-  · rw [(H.adicCompletion I).arrow_transfer_of_ne (fun U ↦ (c U).adicCompletion I) h,
-      arrow_adicCompletion I (H.transfer c), arrow_transfer_of_ne _ _ h,
-      transferSeries_adicCompletion, LinearSpecialContraction.adicCompletion_proj,
-      LinearSpecialContraction.adicCompletion_incl, AdicCompletion.map_comp,
+    simp [(H.adicCompletion I).arrow_transfer_self (fun U ↦ (c U).adicCompletion I)]
+  · simp [arrow_transfer_of_ne _ _ h,
+      (H.adicCompletion I).arrow_transfer_of_ne (fun U ↦ (c U).adicCompletion I) h,
       AdicCompletion.map_comp]
 
 /-- The components of the inclusion of the transfer of the completed hypercube are the
@@ -262,13 +256,9 @@ theorem arrow_transferIncl_adicCompletion (S T : Finset ι) :
       AdicCompletion.map I ((H.transferIncl c).arrow S T) := by
   by_cases h : S = T
   · subst h
-    rw [(H.adicCompletion I).arrow_transferIncl_self (fun U ↦ (c U).adicCompletion I),
-      arrow_transferIncl_self,
-      LinearSpecialContraction.adicCompletion_incl]
-  · rw [(H.adicCompletion I).arrow_transferIncl_of_ne (fun U ↦ (c U).adicCompletion I) h,
-      arrow_transferIncl_of_ne _ _ h,
-      transferSeries_adicCompletion, LinearSpecialContraction.adicCompletion_homotopy,
-      LinearSpecialContraction.adicCompletion_incl, map_neg, AdicCompletion.map_comp,
+    simp [(H.adicCompletion I).arrow_transferIncl_self (fun U ↦ (c U).adicCompletion I)]
+  · simp [arrow_transferIncl_of_ne _ _ h,
+      (H.adicCompletion I).arrow_transferIncl_of_ne (fun U ↦ (c U).adicCompletion I) h,
       AdicCompletion.map_comp]
 
 /-- The components of the projection onto the transfer of the completed hypercube are the
@@ -279,13 +269,9 @@ theorem arrow_transferProj_adicCompletion (S T : Finset ι) :
       AdicCompletion.map I ((H.transferProj c).arrow S T) := by
   by_cases h : S = T
   · subst h
-    rw [(H.adicCompletion I).arrow_transferProj_self (fun U ↦ (c U).adicCompletion I),
-      arrow_transferProj_self,
-      LinearSpecialContraction.adicCompletion_proj]
-  · rw [(H.adicCompletion I).arrow_transferProj_of_ne (fun U ↦ (c U).adicCompletion I) h,
-      arrow_transferProj_of_ne _ _ h,
-      transferSeries_adicCompletion, LinearSpecialContraction.adicCompletion_proj,
-      LinearSpecialContraction.adicCompletion_homotopy, map_neg, AdicCompletion.map_comp,
+    simp [(H.adicCompletion I).arrow_transferProj_self (fun U ↦ (c U).adicCompletion I)]
+  · simp [arrow_transferProj_of_ne _ _ h,
+      (H.adicCompletion I).arrow_transferProj_of_ne (fun U ↦ (c U).adicCompletion I) h,
       AdicCompletion.map_comp]
 
 /-- The components of the homotopy relating the completed hypercube to its transfer are the
@@ -296,13 +282,9 @@ theorem arrow_transferHomotopy_adicCompletion (S T : Finset ι) :
       AdicCompletion.map I ((H.transferHomotopy c).arrow S T) := by
   by_cases h : S = T
   · subst h
-    rw [(H.adicCompletion I).arrow_transferHomotopy_self (fun U ↦ (c U).adicCompletion I),
-      arrow_transferHomotopy_self,
-      LinearSpecialContraction.adicCompletion_homotopy]
-  · rw [(H.adicCompletion I).arrow_transferHomotopy_of_ne (fun U ↦ (c U).adicCompletion I) h,
-      arrow_transferHomotopy_of_ne _ _ h,
-      transferSeries_adicCompletion, LinearSpecialContraction.adicCompletion_homotopy,
-      LinearSpecialContraction.adicCompletion_homotopy, map_neg, AdicCompletion.map_comp,
+    simp [(H.adicCompletion I).arrow_transferHomotopy_self (fun U ↦ (c U).adicCompletion I)]
+  · simp [arrow_transferHomotopy_of_ne _ _ h,
+      (H.adicCompletion I).arrow_transferHomotopy_of_ne (fun U ↦ (c U).adicCompletion I) h,
       AdicCompletion.map_comp]
 
 end Transfer
