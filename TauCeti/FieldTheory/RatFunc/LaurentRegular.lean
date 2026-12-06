@@ -111,18 +111,15 @@ theorem branchPointAut_swap_zero_two_mem_regularSubring_zero_iff {f : RatFunc K}
   -- The substitution carries the place at `0` to the place at `∞`, and it is its own inverse.
   have hmap := Place.map_branchPointAut_markedPlace (k := K) (swap 0 2) 0
   rw [swap_apply_left, Place.markedPlace_two] at hmap
-  have hsymm : (branchPointAut K (swap 0 2)).symm = branchPointAut K (swap 0 2) := by
-    rw [← AlgEquiv.aut_inv, ← map_inv, swap_inv]
-  rw [← hmap, Place.mem_integers_map_iff, hsymm, Place.markedPlace_zero, Place.mem_integers_iff,
-    Place.valuation_adicOfIrreducible, Place.valuation_ofIrreducible_le_one_iff, X_dvd_iff,
-    coeff_zero_eq_eval_zero, mem_regularSubring_iff]
+  rw [← hmap, Place.mem_integers_map_iff, branchPointAut_swap_zero_two_symm,
+    Place.markedPlace_zero, mem_regularSubring_zero_iff_mem_integers]
 
 /-- The substitution `T ↦ T⁻¹` exchanges `A_∞` and `A₀`: after the substitution, a function is
 regular at `∞` exactly when it was regular at `0`. -/
 theorem branchPointAut_swap_zero_two_mem_integers_infty_iff {f : RatFunc K} :
     branchPointAut K (swap 0 2) f ∈ (Place.infty K).integers ↔ f ∈ regularSubring 0 := by
-  rw [← branchPointAut_swap_zero_two_mem_regularSubring_zero_iff, ← AlgEquiv.mul_apply, ← map_mul,
-    swap_mul_self, map_one, AlgEquiv.one_apply]
+  rw [← branchPointAut_swap_zero_two_mem_regularSubring_zero_iff,
+    branchPointAut_swap_zero_two_apply_apply]
 
 end RatFunc
 

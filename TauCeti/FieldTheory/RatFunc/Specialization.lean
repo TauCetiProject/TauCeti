@@ -106,6 +106,12 @@ theorem mem_regularSubring_iff_mem_integers {t : K} {f : RatFunc K} :
     f ∈ regularSubring t ↔ f ∈ (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers :=
   Iff.rfl
 
+/-- `R₀` is the valuation ring of the finite place of `K(T)` at the irreducible polynomial `T`. -/
+theorem mem_regularSubring_zero_iff_mem_integers {f : RatFunc K} :
+    f ∈ regularSubring 0 ↔ f ∈ (Place.adicOfIrreducible (irreducible_X (R := K))).integers := by
+  rw [mem_regularSubring_iff_mem_integers,
+    (Place.adicOfIrreducible_eq_adicOfIrreducible_iff _ irreducible_X).mpr (by simp)]
+
 /-- **Membership by reduced denominator.** A rational function is regular at `t` exactly when its
 reduced denominator does not vanish at `t`. The test uses Mathlib's reduced denominator, so common
 factors cancel first: `(T² - 1) / (T - 1) = T + 1` is regular at `1`. -/
@@ -221,54 +227,33 @@ theorem algebraMap_regularEval (t : K) (f : regularSubring t) :
   rw [regularEval_apply, RatFunc.eval_id_eq_div, map_div₀, ← hres,
     mul_div_cancel_right₀ _ ((_root_.map_ne_zero _).mpr (mem_regularSubring_iff.mp f.property))]
 
-/-- **Units of `Rₜ`.** A function regular at `t` is a unit of `Rₜ` exactly when its value at
-`t` is nonzero. -/
-theorem isUnit_iff_regularEval_ne_zero {t : K} {f : regularSubring t} :
-    IsUnit f ↔ regularEval t f ≠ 0 := by
-  refine ⟨fun hf ↦ (hf.map (regularEval t)).ne_zero, fun hf ↦ ?_⟩
-  rw [regularEval_apply, RatFunc.eval_id_eq_div, div_ne_zero_iff] at hf
-  have hnum : (f : RatFunc K).num ≠ 0 := fun h ↦ hf.1 (by rw [h, eval_zero])
-  -- The inverse `denom(f) / num(f)` is regular at `t`, since `num(f)` does not vanish there.
-  have hinv : (f : RatFunc K)⁻¹ ∈ regularSubring t := by
-    rw [← RatFunc.num_div_denom (f : RatFunc K), inv_div, div_eq_mul_inv]
-    exact mul_mem (algebraMap_mem_regularSubring t _)
-      ((inv_algebraMap_mem_regularSubring_iff hnum).mpr hf.1)
-  have hf0 : (f : RatFunc K) ≠ 0 := fun h ↦ hf.1 <| by
-    rw [h, RatFunc.num_zero, eval_zero]
-  exact IsUnit.of_mul_eq_one ⟨_, hinv⟩ (Subtype.ext (mul_inv_cancel₀ hf0))
-
 /-- `Rₜ` is a local ring, being the valuation ring of the place `T = t`. -/
 instance (t : K) : IsLocalRing (regularSubring t) :=
   inferInstanceAs (IsLocalRing (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers)
-
-/-- **The kernel of evaluation.** The functions regular at `t` that vanish at `t` are the
-multiples of `T - t` in `Rₜ`. -/
-theorem ker_regularEval (t : K) :
-    RingHom.ker (regularEval t) =
-      Ideal.span {⟨algebraMap K[X] (RatFunc K) (X - C t), algebraMap_mem_regularSubring t _⟩} := by
-  refine le_antisymm (fun f hf ↦ ?_) ?_
-  · have hden := mem_regularSubring_iff.mp f.property
-    rw [RingHom.mem_ker, regularEval_apply, RatFunc.eval_id_eq_div, div_eq_zero_iff,
-      or_iff_left hden] at hf
-    -- `num(f) = (T - t) h`, so `f = (T - t) · (h / denom(f))` with `h / denom(f)` regular at `t`.
-    obtain ⟨h, hh⟩ := dvd_iff_isRoot.mpr hf
-    have hmem : algebraMap K[X] (RatFunc K) h *
-        (algebraMap K[X] (RatFunc K) (f : RatFunc K).denom)⁻¹ ∈ regularSubring t :=
-      mul_mem (algebraMap_mem_regularSubring t h)
-        ((inv_algebraMap_mem_regularSubring_iff (RatFunc.denom_ne_zero _)).mpr hden)
-    refine Ideal.mem_span_singleton'.mpr ⟨⟨_, hmem⟩, Subtype.ext ?_⟩
-    rw [Subring.coe_mul]
-    conv_rhs => rw [← RatFunc.num_div_denom (f : RatFunc K), hh, map_mul]
-    ring
-  · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker,
-      regularEval_algebraMap]
-    simp
 
 /-- The maximal ideal of the local ring `Rₜ` is the kernel of evaluation at `t`. -/
 theorem maximalIdeal_regularSubring (t : K) :
     IsLocalRing.maximalIdeal (regularSubring t) = RingHom.ker (regularEval t) :=
   (IsLocalRing.eq_maximalIdeal
     (RingHom.ker_isMaximal_of_surjective _ (regularEval_surjective t))).symm
+
+/-- **The kernel of evaluation.** The functions regular at `t` that vanish at `t` are the
+multiples of `T - t` in `Rₜ`: the maximal ideal of the discrete valuation ring `Rₜ` is generated
+by its uniformizer `T - t`. -/
+theorem ker_regularEval (t : K) :
+    RingHom.ker (regularEval t) =
+      Ideal.span {⟨algebraMap K[X] (RatFunc K) (X - C t), algebraMap_mem_regularSubring t _⟩} :=
+  (maximalIdeal_regularSubring t).symm.trans <|
+    (IsDiscreteValuationRing.irreducible_iff_uniformizer
+      (R := (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers) _).mp <|
+      Place.irreducible_of_isUniformizer _
+        (Place.isUniformizer_adicOfIrreducible (irreducible_X_sub_C t))
+
+/-- **Units of `Rₜ`.** A function regular at `t` is a unit of `Rₜ` exactly when its value at
+`t` is nonzero. -/
+theorem isUnit_iff_regularEval_ne_zero {t : K} {f : regularSubring t} :
+    IsUnit f ↔ regularEval t f ≠ 0 := by
+  rw [← IsLocalRing.notMem_maximalIdeal, maximalIdeal_regularSubring, RingHom.mem_ker]
 
 /-! ### Specialization of polynomials -/
 
