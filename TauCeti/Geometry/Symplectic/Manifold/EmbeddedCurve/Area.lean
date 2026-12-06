@@ -159,10 +159,8 @@ theorem exists_forall_isCurveClass_zsmul :
     ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧ ∀ C : EmbeddedPseudoholomorphicCurve J,
       J.IsCurveClass 𝓘(ℝ, ℂ)
         (ε • (uliftIntHomologyIso (TopCat.of X) 2).hom.hom C.homologyClass) := by
-  obtain ⟨ε, hε, -, hper⟩ :=
-    exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm
+  obtain ⟨ε, hε, hcurve⟩ := exists_forall_isCurveClass_zsmul_mapFundamentalClass (I := I) (X := X)
   refine ⟨ε, hε, fun C ↦ ?_⟩
-  have h : 2 * finrank ℂ ℂ = 2 := by simp
   -- An injective map out of a Riemann surface, which has two points, is not constant.
   have hnc : ∃ c c', C.toFun c ≠ C.toFun c' := by
     have := ChartedSpace.perfectSpace (H := ℂ) (X := C.carrier)
@@ -171,13 +169,8 @@ theorem exists_forall_isCurveClass_zsmul :
     exact ⟨c, c', C.injective.ne hcc'⟩
   have hu : C.toContinuousMap = ⟨C.toFun, C.contMDiff.continuous⟩ :=
     ContinuousMap.ext fun _ ↦ by rw [coe_toContinuousMap, ContinuousMap.coe_mk]
-  rw [uliftIntHomologyIso_homologyClass, hu, complexHomologicalOrientation_def]
-  -- The frames `(e, i e)` are positive for the complex orientation of the parametrizing surface.
-  exact isCurveClass_zsmul_singularHomologyMap C.contMDiff
-    (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold h)
-    (fun c ↦ isPseudoholomorphic_iff.1 C.isPseudoholomorphic c) hnc
-    (HomologicalOrientation.isFundamentalClass_intFundamentalClass _ _) hε
-    (hper Complex.finrank_real_complex _ C.contMDiff)
+  rw [homologyClass_def, hu]
+  exact hcurve C.contMDiff C.isPseudoholomorphic hnc
 
 /-- **Embedded curves have positive area, up to one sign.** If the closed two-form `σ` tames `J`,
 there is a sign `ε = ±1` such that `ε ⟨[σ], u_*[Σ]⟩ > 0` for every embedded pseudoholomorphic
