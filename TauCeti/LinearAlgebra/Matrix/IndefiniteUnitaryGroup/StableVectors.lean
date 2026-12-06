@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Span.Defs
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # Short and stable vectors for a set of close pairs
@@ -15,7 +16,10 @@ Let `⟨v, w⟩ = star v ⬝ᵥ J *ᵥ w` be the sesquilinear form of a matrix `
 `e₀, e₁, …` be a family of vectors (in the application, the basis vectors of an isotropic flag),
 and let `C` be a set of pairs of vectors (the *close pairs*). The notions below compare two points
 `g, g'` of `GL ι A`; the depth of `e_a` at `x` and `x y` is `1 / vol 𝔡_a(x, y)` for a Haar
-measure at a place.
+measure at a place. For `l : ℕ`, a vector is *orthogonal below `l`* if it is orthogonal to the
+`e_b`, `b < l`, and `Y^(l)` is the quotient of the vectors orthogonal below `l` by the span of
+these `e_b` (as in `TauCeti.GramSize.InducedLengthLe`). Stability in `Y^(l)` asks `ω` itself to be
+orthogonal below `l` and lets only the second vector `ω'` vary within the class of `ω`.
 
 ## Main definitions
 
@@ -29,7 +33,7 @@ measure at a place.
 
 ## Main results
 
-* `TauCeti.IsShortFrom.isStable`: a short vector orthogonal below `l` is stable in `Y^(l)`.
+* `TauCeti.IsShortFrom.isStableBelow`: a short vector orthogonal below `l` is stable in `Y^(l)`.
 * `TauCeti.IsStableBelow.mono`, `TauCeti.stableProducts_mono`: monotonicity in the close pairs;
   `TauCeti.zero_mem_stableProducts`: `0 ∈ 𝔡_a(x, y)` when `(0, 0)` is a close pair.
 * `TauCeti.IsStableBelow.inv_mulVec`, `TauCeti.stableProducts_mul_left`: an isometry `h` of the
@@ -92,7 +96,7 @@ theorem mem_stableProducts_iff {a : ℕ} {x y : GL ι A} {c : A} :
   Iff.rfl
 
 /-- A short vector that is orthogonal below `l` is stable in `Y^(l)`. -/
-theorem IsShortFrom.isStable {l : ℕ} {g g' : GL ι A} {ω : ι → A} (h : IsShortFrom C g g' ω)
+theorem IsShortFrom.isStableBelow {l : ℕ} {g g' : GL ι A} {ω : ι → A} (h : IsShortFrom C g g' ω)
     (hω : ∀ b < l, star (e b) ⬝ᵥ J *ᵥ ω = 0) : IsStableBelow J e C l g g' ω :=
   ⟨hω, ω, by simp, h⟩
 
@@ -112,15 +116,12 @@ theorem zero_mem_stableProducts (hC : ((0 : ι → A), (0 : ι → A)) ∈ C) (a
     (0 : A) ∈ stableProducts J e C a x y :=
   ⟨0, ⟨fun _ _ ↦ by simp, 0, by simp, by simpa using hC⟩, by simp⟩
 
-/-- An isometry `h` that fixes `e_b` fixes `⟨e_b, ·⟩` along `h⁻¹`. -/
-private theorem dotProduct_inv_mulVec {h : GL ι A} (hh : h ∈ unitaryGroupOf J) {v : ι → A}
-    (hv : (h : Matrix ι ι A) *ᵥ v = v) (ω : ι → A) :
-    star v ⬝ᵥ J *ᵥ (((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ω) = star v ⬝ᵥ J *ᵥ ω := by
-  have hv' : ((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ v = v := by
-    conv_lhs => rw [← hv]
-    rw [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
-  have key := mem_unitaryGroupOf_iff_forall_dotProduct.1 (inv_mem hh) v ω
-  rwa [hv'] at key
+omit [StarRing A] in
+/-- If `h` fixes `v`, so does `h⁻¹`. -/
+private theorem inv_mulVec_eq_of_mulVec_eq {h : GL ι A} {v : ι → A}
+    (hv : (h : Matrix ι ι A) *ᵥ v = v) : ((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ v = v := by
+  conv_lhs => rw [← hv]
+  exact Matrix.GeneralLinearGroup.inv_mulVec_mulVec h v
 
 /-- An isometry `h` of the form that fixes the `e_b`, `b < l`, moves the vectors stable in
 `Y^(l)` at `h g` and `h g'` to vectors stable at `g` and `g'`. -/
@@ -133,14 +134,12 @@ theorem IsStableBelow.inv_mulVec {l : ℕ} {h g g' : GL ι A} (hh : h ∈ unitar
       (Submodule.span A (e '' Set.Iio l)).comap ((h⁻¹ : GL ι A) : Matrix ι ι A).mulVecLin := by
     rw [Submodule.span_le]
     rintro _ ⟨b, hb, rfl⟩
-    have hb' : ((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ e b = e b := by
-      conv_lhs => rw [← hfix b hb]
-      rw [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
-    rw [SetLike.mem_coe, Submodule.mem_comap, mulVecLin_apply, hb']
+    rw [SetLike.mem_coe, Submodule.mem_comap, mulVecLin_apply,
+      inv_mulVec_eq_of_mulVec_eq (hfix b hb)]
     exact Submodule.subset_span ⟨b, hb, rfl⟩
   obtain ⟨hort, ω', hω', hC⟩ := hs
   refine ⟨fun b hb ↦ ?_, ((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ω', ?_, ?_⟩
-  · rw [dotProduct_inv_mulVec hh (hfix b hb), hort b hb]
+  · rw [dotProduct_mulVec_inv_mulVec_of_mulVec_eq hh (hfix b hb), hort b hb]
   · simpa only [Submodule.mem_comap, mulVecLin_apply, mulVec_sub] using hspan hω'
   · simpa only [_root_.mul_inv_rev, Units.val_mul, mulVec_mulVec] using hC
 
@@ -149,19 +148,18 @@ theorem IsStableBelow.inv_mulVec {l : ℕ} {h g g' : GL ι A} (hh : h ∈ unitar
 theorem stableProducts_mul_left {a : ℕ} {h : GL ι A} (hh : h ∈ unitaryGroupOf J)
     (hfix : ∀ b ≤ a, (h : Matrix ι ι A) *ᵥ e b = e b) (x y : GL ι A) :
     stableProducts J e C a (h * x) y = stableProducts J e C a x y := by
-  have hfix' : ∀ b ≤ a, ((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ e b = e b := fun b hb ↦ by
-    conv_lhs => rw [← hfix b hb]
-    rw [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
+  have hfix' : ∀ b ≤ a, ((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ e b = e b := fun b hb ↦
+    inv_mulVec_eq_of_mulVec_eq (hfix b hb)
   ext c
   refine ⟨fun ⟨ω, hs, hc⟩ ↦ ⟨((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ω, ?_, ?_⟩,
     fun ⟨ω, hs, hc⟩ ↦ ⟨(h : Matrix ι ι A) *ᵥ ω, ?_, ?_⟩⟩
   · rw [mul_assoc] at hs
     exact hs.inv_mulVec hh fun b hb ↦ hfix b hb.le
-  · rw [dotProduct_inv_mulVec hh (hfix a le_rfl), hc]
+  · rw [dotProduct_mulVec_inv_mulVec_of_mulVec_eq hh (hfix a le_rfl), hc]
   · have hs' : IsStableBelow J e C a (h⁻¹ * (h * x)) (h⁻¹ * (h * x * y)) ω := by
       rwa [inv_mul_cancel_left, mul_assoc, inv_mul_cancel_left]
     simpa only [inv_inv] using hs'.inv_mulVec (inv_mem hh) fun b hb ↦ hfix' b hb.le
   · simpa only [inv_inv] using
-      (dotProduct_inv_mulVec (inv_mem hh) (hfix' a le_rfl) ω).trans hc
+      (dotProduct_mulVec_inv_mulVec_of_mulVec_eq (inv_mem hh) (hfix' a le_rfl) ω).trans hc
 
 end TauCeti
