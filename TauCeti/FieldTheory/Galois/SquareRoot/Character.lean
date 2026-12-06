@@ -35,6 +35,13 @@ attached to `K(a)`, the character that describes a quadratic twist of an ellipti
   action of `g` on `a * b₁ * b₂` and characterization of `s₁ * s₂ = 1`.
 * `TauCeti.forall_mem_eq_one_iff_le_fixingSubgroup_adjoin`: the sign character is trivial on a
   subgroup exactly when the subgroup fixes `K⟮a⟯`.
+
+## Provenance
+
+* `TauCeti.apply_mul_eq_zsmul_of_apply_eq_zsmul` and `TauCeti.mul_eq_one_iff_apply_mul_eq_self`
+  are adapted from `symmetrise_sqrtChar_apply_eq_zero_iff` in
+  `src/Lib/GaloisRep/Main/QuadraticStep.lean` of `grh-lean`
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section

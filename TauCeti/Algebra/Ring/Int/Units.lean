@@ -48,6 +48,13 @@ arbitrary universe must lie in that universe.
   `MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne`: if `σ, φ σ ∈ H` with `φ (φ σ) = σ` and
   `s σ ≠ s (φ σ)`, then `(s, s ∘ φ)` maps `H` onto `ℤˣ × ℤˣ`, so every `g ∈ G` has `h ∈ H` such
   that `g * h` is killed by both `s` and `s ∘ φ`.
+
+## Provenance
+
+* `MonoidHom.map_prod_comp_eq_top_of_apply_ne` and
+  `MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne` are adapted from
+  `exists_mul_mem_ker_symmetrise_inf_ker` in `src/Lib/GaloisRep/Main/QuadraticStep.lean` of
+  `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
