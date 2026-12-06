@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
-import TauCeti.Analysis.InnerProductSpace.Spectral.KyFanKernel
+import TauCeti.Analysis.InnerProductSpace.Spectral.KyFan.Kernel
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -20,9 +20,10 @@ Let `G` be a finite simple graph on `n` vertices with Laplacian `L` and Laplacia
 smallest eigenvalues after `νₙ` (at the indices `n - 2, …, n - 1 - k`). This holds for every
 graph, connected or not, since `𝟙` always spans part of the kernel of `L`.
 
-The proof is Ky Fan's minimum principle orthogonal to a kernel vector
-(`LinearMap.IsPositive.isLeast_sum_re_inner_apply_self_of_apply_eq_zero`), for the positive
-operator of `L` on Euclidean space and the kernel vector `𝟙`.
+The proof is Ky Fan's minimum principle orthogonal to a bottom eigenvector
+(`LinearMap.IsSymmetric.isLeast_sum_re_inner_apply_self_of_apply_eq`), for the positive
+operator of `L` on Euclidean space and the kernel vector `𝟙`, an eigenvector for the eigenvalue
+`0 ≤ νₙ`.
 
 ## Main results
 
@@ -61,7 +62,8 @@ theorem isLeast_sum_quadForm_lapMatrix {k : ℕ} (hk : k + 1 ≤ Fintype.card V)
     simpa [e] using congrFun (congrArg WithLp.ofLp h) hne.some
   have hTe : toEuclideanLin (G.lapMatrix ℝ) e = 0 := by
     simp [e, ← Pi.one_def, G.lapMatrix_mulVec_one_eq_zero (R := ℝ)]
-  have h := hT.isLeast_sum_re_inner_apply_self_of_apply_eq_zero finrank_euclideanSpace he hTe hk
+  have h := hT.isSymmetric.isLeast_sum_re_inner_apply_self_of_apply_eq finrank_euclideanSpace he
+    (hT.nonneg_eigenvalues _) (by rw [hTe, RCLike.ofReal_zero, zero_smul]) hk
   rw [lapEigenvalues_def, IsHermitian.eigenvalues₀_eq_eigenvalues]
   convert h using 2
   ext t
