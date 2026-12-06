@@ -28,6 +28,10 @@ satisfying `star B * (1 + m • B) = -B`.
 
 ## Main results
 
+* `AdjoinRoot.mk_mul_one_add_of_mul_root_eq_one`, `AdjoinRoot.liftMap_one_add_of_mul_root`,
+  `AdjoinRoot.liftMap_starRingEnd_neg_mul_comp_self`: Bézout inverse of `1 + of f m * root f`,
+  its image under the skew-Cayley lift `AdjoinRoot.liftMap hf`, and the involution identity
+  `(liftMap hf).comp (liftMap hf) = RingHom.id`.
 * `TauCeti.TameHilbert90.exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq`: constructs
   `z, z' : O[X]` whose congruence factors are inverse in `AdjoinRoot Q` and whose twisted norm
   splits `1 + of Q m * root Q` along `AdjoinRoot.liftMap hQ_dvd`.
@@ -49,6 +53,41 @@ public section
 
 open Finset Polynomial
 
+namespace AdjoinRoot
+
+/-- From a Bézout relation `a * f + w * (1 + m • X) = 1`, `mk f w` inverts
+`1 + of f m * root f` in `AdjoinRoot f`. -/
+theorem mk_mul_one_add_of_mul_root_eq_one {R : Type*} [CommRing R] {m : R} {f a w : R[X]}
+    (hw : a * f + w * (1 + m • X) = 1) :
+    mk f w * (1 + of f m * root f) = 1 := by
+  simpa [smul_eq_C_mul] using mk_mul_mk_eq_one_of_add_mul_eq_one hw
+
+/-- Under the skew-Cayley lift `AdjoinRoot.liftMap hf` for `star m = m` and
+`a * f + w * (1 + m • X) = 1`, `1 + of f m * root f` maps to `mk f w`. -/
+theorem liftMap_one_add_of_mul_root {R : Type*} [CommRing R] [StarRing R] {m : R}
+    (hm_star : star m = m) {f a w : R[X]} (hw : a * f + w * (1 + m • X) = 1)
+    (hf : f ∣ (f.map (starRingEnd R)).comp (-(X * w))) :
+    liftMap hf (1 + of f m * root f) = mk f w := by
+  simp only [map_add, map_one, map_mul, map_neg, liftMap_of, liftMap_root, starRingEnd_apply,
+    hm_star, mk_X]
+  linear_combination -(mk_mul_one_add_of_mul_root_eq_one hw)
+
+/-- The skew-Cayley lift `AdjoinRoot.liftMap hf` sending `of f x ↦ of f (star x)` and
+`root f ↦ -(root f * mk f w)` is an involution whenever `a * f + w * (1 + m • X) = 1` and
+`star m = m`. -/
+theorem liftMap_starRingEnd_neg_mul_comp_self {R : Type*} [CommRing R] [StarRing R] {m : R}
+    (hm_star : star m = m) {f a w : R[X]} (hw : a * f + w * (1 + m • X) = 1)
+    (hf : f ∣ (f.map (starRingEnd R)).comp (-(X * w))) :
+    (liftMap hf).comp (liftMap hf) = RingHom.id (AdjoinRoot f) := by
+  have hρw : liftMap hf (mk f w) * mk f w = 1 := by
+    have h1 := congrArg (liftMap hf) (mk_mul_one_add_of_mul_root_eq_one hw)
+    rwa [map_mul, map_one, liftMap_one_add_of_mul_root hm_star hw hf] at h1
+  refine ringHom_ext (RingHom.ext fun x ↦ by simp [starRingEnd_apply]) ?_
+  simp only [RingHom.comp_apply, RingHom.id_apply, liftMap_root, map_neg, map_mul, mk_X]
+  linear_combination root f * hρw
+
+end AdjoinRoot
+
 namespace TauCeti.TameHilbert90
 
 /-- **Twisted norm splitting inside `AdjoinRoot Q`.** Constructs `z, z' : O[X]` such that
@@ -69,8 +108,7 @@ theorem exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq {O : Type*} [CommRing
   have hθ_of : θ.comp (AdjoinRoot.of Q) = (AdjoinRoot.of Q).comp τ :=
     RingHom.ext fun _ ↦ by simp [θ]
   have hθ_pow : θ ^ p = 1 := AdjoinRoot.map_pow_eq_one_of_pow_eq_one h_tame.pow_eq_one hQτ
-  have hw_mk : AdjoinRoot.mk Q w * (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q) = 1 := by
-    simpa [smul_eq_C_mul] using AdjoinRoot.mk_mul_mk_eq_one_of_add_mul_eq_one hw
+  have hw_mk := AdjoinRoot.mk_mul_one_add_of_mul_root_eq_one hw
   have hθw : θ (AdjoinRoot.mk Q w) = AdjoinRoot.mk Q w := left_inv_eq_right_inv
     (by simpa [θ, h_tame.map_level] using congrArg θ hw_mk) ((mul_comm _ _).trans hw_mk)
   let ξ : (AdjoinRoot Q)ˣ := Units.mkOfMulEqOne (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q)
@@ -85,10 +123,9 @@ theorem exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq {O : Type*} [CommRing
     (m := AdjoinRoot.of Q m) (by simp [θ, h_tame.map_level])
     (by simp [starRingEnd_apply, hm_star])
     (ξ := ξ) (by simp [ξ, θ, h_tame.map_level]) ⟨AdjoinRoot.root Q, by simp [ξ]⟩
-    (by simp only [ξ, Units.val_mkOfMulEqOne, map_add, map_one, map_mul, map_neg,
-          AdjoinRoot.liftMap_of, AdjoinRoot.liftMap_root, AdjoinRoot.mk_X, starRingEnd_apply,
-          hm_star]
-        linear_combination -(AdjoinRoot.of Q m * AdjoinRoot.root Q) * hw_mk)
+    (by simp only [ξ, Units.val_mkOfMulEqOne,
+          AdjoinRoot.liftMap_one_add_of_mul_root hm_star hw hQ_dvd]
+        rw [mul_comm, hw_mk])
   obtain ⟨u, ⟨y, hy⟩, ⟨y', hy'⟩, hu_prod⟩ :=
     (h_tame.of_semiconj (AdjoinRoot.of Q) hθ_of hθ_pow).exists_prod_range_pow_eq_of_isProfiniteRing
       hθg hg_one
