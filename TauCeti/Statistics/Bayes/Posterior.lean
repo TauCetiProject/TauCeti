@@ -133,17 +133,17 @@ theorem isProbabilityMeasure_bayesPosterior_iff {μ₀ : Measure X} (hμ₀ : μ
     simpa using h.measure_univ
   · rw [bayesPosterior_univ, ENNReal.inv_mul_cancel (evidence_pos hμ₀ hm).ne' hZ]
 
-/-- **The posterior is a probability measure.** If the prior has a Gaussian tail
-`∫ exp(α ‖u‖²) dμ₀ < ∞` for some `α > 0`, and `Φ(·; y)` is measurable with
+/-- **The posterior is a probability measure.** If the prior is nonzero and has a Gaussian
+tail `∫ exp(α ‖u‖²) dμ₀ < ∞` for some `α > 0`, and `Φ(·; y)` is measurable with
 `Φ(u; y) ≥ M(ε) - ε ‖u‖²` for every `ε > 0`, then `0 < Z(y) < ∞` and `μʸ` is a probability
 measure. -/
 theorem bayesPosterior_isProbabilityMeasure [NormedAddCommGroup X] (μ₀ : Measure X)
-    [IsProbabilityMeasure μ₀]
+    [NeZero μ₀]
     (hμ₀ : ∃ α > 0, ∫⁻ u, ENNReal.ofReal (Real.exp (α * ‖u‖ ^ 2)) ∂μ₀ ≠ ∞)
     (Φ : X → Y → ℝ) (y : Y) (hm : Measurable fun u ↦ Φ u y)
     (hlow : ∀ ε > 0, ∃ M, ∀ u, M - ε * ‖u‖ ^ 2 ≤ Φ u y) :
     0 < evidence μ₀ Φ y ∧ evidence μ₀ Φ y ≠ ∞ ∧ IsProbabilityMeasure (bayesPosterior μ₀ Φ y) := by
-  have hpos := evidence_pos (IsProbabilityMeasure.ne_zero μ₀) hm
+  have hpos := evidence_pos (NeZero.ne μ₀) hm
   obtain ⟨α, hα, hint⟩ := hμ₀
   obtain ⟨M, hM⟩ := hlow α hα
   -- `Z(y) ≤ e^{-M} ∫ exp(α ‖u‖²) dμ₀`
@@ -156,6 +156,6 @@ theorem bayesPosterior_isProbabilityMeasure [NormedAddCommGroup X] (μ₀ : Meas
   have hfin : evidence μ₀ Φ y ≠ ∞ :=
     ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hint) hle
   exact ⟨hpos, hfin,
-    (isProbabilityMeasure_bayesPosterior_iff (IsProbabilityMeasure.ne_zero μ₀) hm).2 hfin⟩
+    (isProbabilityMeasure_bayesPosterior_iff (NeZero.ne μ₀) hm).2 hfin⟩
 
 end TauCeti
