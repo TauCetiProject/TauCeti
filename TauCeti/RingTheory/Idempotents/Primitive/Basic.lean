@@ -54,7 +54,7 @@ indecomposability of the left ideal it generates.
 * `TauCeti.isPrimitiveIdempotent_one_iff` and `TauCeti.isPrimitiveIdempotent_one`: `1` is primitive
   exactly when the ring has no idempotents besides `0` and `1`, which holds in a local ring.
 * `IsIdempotentElem.prodMk`: a pair of idempotents is an idempotent of the product.
-* `TauCeti.IsPrimitiveIdempotent.prod_mk_zero` and `TauCeti.IsPrimitiveIdempotent.prod_zero_mk`:
+* `TauCeti.IsPrimitiveIdempotent.prodMk_zero` and `TauCeti.IsPrimitiveIdempotent.zero_prodMk`:
   `(e, 0)` and `(0, e)` are primitive in `R × S` when `e` is primitive in the corresponding factor.
 
 ## Implementation notes
@@ -417,7 +417,7 @@ variable {R : Type u} {S : Type w} [Semiring R] [Semiring S]
 /-- `(e, 0)` is a primitive idempotent of `R × S` when `e` is primitive in `R`: in a decomposition
 of `(e, 0)` into orthogonal idempotents, the first components decompose `e`, and the second
 components vanish. -/
-theorem prod_mk_zero {e : R} (h : IsPrimitiveIdempotent e) :
+theorem prodMk_zero {e : R} (h : IsPrimitiveIdempotent e) :
     IsPrimitiveIdempotent ((e, 0) : R × S) where
   isIdempotentElem := h.isIdempotentElem.prodMk .zero
   ne_zero h0 := h.ne_zero congr(Prod.fst $h0)
@@ -442,9 +442,9 @@ theorem prod_mk_zero {e : R} (h : IsPrimitiveIdempotent e) :
 
 /-- `(0, e)` is a primitive idempotent of `R × S` when `e` is primitive in `S`, by swapping the
 factors. -/
-theorem prod_zero_mk {e : S} (h : IsPrimitiveIdempotent e) :
+theorem zero_prodMk {e : S} (h : IsPrimitiveIdempotent e) :
     IsPrimitiveIdempotent ((0, e) : R × S) := by
-  simpa using (h.prod_mk_zero (S := R)).map (RingEquiv.prodComm (R := S) (S := R))
+  simpa using (h.prodMk_zero (S := R)).map (RingEquiv.prodComm (R := S) (S := R))
 
 end IsPrimitiveIdempotent
 
