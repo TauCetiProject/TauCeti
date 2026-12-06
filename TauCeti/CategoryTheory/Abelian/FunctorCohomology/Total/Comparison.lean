@@ -126,6 +126,18 @@ lemma totalExtComparison_whiskerRight_comp {φ ψ : C' ⥤ C} (η : φ ⟶ ψ) (
     TotalExt.comp_assoc]
   simp only [whiskeringLeft_obj_obj]
 
+/-- If `η : φ ⟶ ψ` intertwines `β : φ ⋙ F ⟶ F'` and `β' : ψ ⋙ F ⟶ G'` via `s : F' ⟶ G'`,
+then pulling back along `α ≫ whiskerRight η N` agrees with pushing `totalExtComparison φ β α x`
+forward along `s`. -/
+lemma totalExtComparison_comp_whiskerRight {φ ψ : C' ⥤ C} (η : φ ⟶ ψ) (β : φ ⋙ F ⟶ F')
+    (β' : ψ ⋙ F ⟶ G') (s : F' ⟶ G') (hβ : whiskerRight η F ≫ β' = β ≫ s) (α : N' ⟶ φ ⋙ N)
+    (x : TotalExt.{t} N F) :
+    totalExtComparison ψ β' (α ≫ whiskerRight η N) x =
+      TotalExt.comp (totalExtComparison φ β α x) (TotalExt.mk₀ s) := by
+  rw [← totalExtComparison_whiskerRight_comp, hβ]
+  simpa only [TotalExt.comp_mk₀_id] using
+    totalExtComparison_comp_mk₀ φ (β := β) (β' := β ≫ s) (γ := 𝟙 F) (γ' := s) (by simp) α x
+
 /-- Compatibility of a comparison image with an endofunctor twist `ψ : C' ⥤ C'` intertwined
 via `σ : φ ⟶ ψ ⋙ φ`. -/
 theorem totalExtComparison_twist (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ ⋙ N)
@@ -142,11 +154,8 @@ theorem totalExtComparison_twist (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N'
           simp only [totalExtComparison_apply, TotalExt.comp_mk₀_id, whiskeringLeft_obj_obj]
     _ = totalExtComparison (ψ ⋙ φ) (ψ.whiskerLeft β) (α ≫ whiskerRight σ N) x := by
           rw [totalExtComparison_totalExtComparison, Category.comp_id, hα]
-    _ = totalExtComparison φ (β ≫ s) α x := by
-          rw [← totalExtComparison_whiskerRight_comp, hβ]
-    _ = TotalExt.comp (totalExtComparison φ β α x) (TotalExt.mk₀ s) := by
-          simpa only [TotalExt.comp_mk₀_id] using
-            totalExtComparison_comp_mk₀ φ (β := β) (β' := β ≫ s) (γ := 𝟙 F) (γ' := s) (by simp) α x
+    _ = TotalExt.comp (totalExtComparison φ β α x) (TotalExt.mk₀ s) :=
+          totalExtComparison_comp_whiskerRight σ β (ψ.whiskerLeft β) s hβ α x
 
 /-- Pulling back along `(φ, β)` and `η : Θ' ⟶ φ ⋙ Θ` commutes in `TotalExt` with precomposition
 by a class `ξ : TotalExt N₂ N₁` on `A`, restricted along `Θ` before and `Θ'` after. -/
