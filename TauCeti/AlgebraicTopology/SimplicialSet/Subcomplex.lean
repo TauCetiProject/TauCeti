@@ -43,6 +43,7 @@ coslices over a diagram restricted to `⊥` are the whole simplicial set.
   holds for the inclusion of the range of `i ≫ f` into the range of `f`.
 * `SSet.Subcomplex.preimage_eq_subfunctor_preimage`: the preimage of a subcomplex is its preimage
   as a subfunctor.
+
 * `SSet.Subcomplex.not_nonempty_bot`: the empty subcomplex `⊥` is not nonempty.
 -/
 

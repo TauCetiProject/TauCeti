@@ -33,7 +33,8 @@ matter (`SSet.isTerminalVertex_iff_of_isStrictSegal`). In particular, a vertex o
 a category is terminal exactly when it is a terminal object of the category
 (`CategoryTheory.nerve.isTerminalVertex_iff`), and the last vertex of `Δ[n]` is terminal
 (`SSet.stdSimplex.isTerminalVertex_last`). Every vertex of a terminal simplicial set, such as
-`Δ[0]`, is terminal (`SSet.isTerminalVertex_of_isTerminal`).
+`Δ[0]`, is terminal (`SSet.isTerminalVertex_of_isTerminal`). Trivial fibrations preserve and
+reflect terminal vertices (`SSet.isTerminalVertex_iff_of_rlp_monomorphisms`).
 
 ## References
 
@@ -249,6 +250,28 @@ theorem isTerminalVertex_iff_rlp_monomorphisms_π (x : X _⦋0⦌) :
   exact ⟨fun hx _ _ _ ⟨n⟩ ↦ hasLiftingProperty_π_of_isTerminalVertex hx n,
     fun h ↦ isTerminalVertex_of_hasLiftingProperty_π fun n ↦
       h _ (modelCategoryQuillen.boundary_ι_mem_I n)⟩
+
+/-- **Trivial fibrations preserve and reflect terminal vertices.** -/
+theorem isTerminalVertex_iff_of_rlp_monomorphisms {p : X ⟶ Y}
+    (hp : (MorphismProperty.monomorphisms SSet.{u}).rlp p) (x : X _⦋0⦌) :
+    Y.IsTerminalVertex (p.app _ x) ↔ X.IsTerminalVertex x := by
+  refine ⟨fun h n σ₀ hσ₀ ↦ ?_, fun h n σ₀ hσ₀ ↦ ?_⟩
+  · -- Extend the image in `Y`, and lift the extension.
+    obtain ⟨τ, hτ⟩ := h (σ₀ ≫ p) (by
+      rw [← Category.assoc, yonedaEquiv_comp, ← NatTrans.naturality_apply, hσ₀])
+    have := hp _ (MorphismProperty.monomorphisms.infer_property ∂Δ[n + 1].ι)
+    have sq : CommSq σ₀ ∂Δ[n + 1].ι p τ := ⟨hτ⟩
+    exact ⟨sq.lift, sq.fac_left.symm⟩
+  · -- Lift the map on the boundary, with last vertex `x`, and extend the lift.
+    let i : Δ[0] ⟶ (∂Δ[n + 1] : SSet) :=
+      stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ (Fin.last n)) ≫ boundary.ι 0
+    have : Mono i := (stdSimplex.isTerminalObj₀.isSplitMono_from i).mono
+    have := hp _ (MorphismProperty.monomorphisms.infer_property i)
+    have sq : CommSq (yonedaEquiv.symm x) i p σ₀ := ⟨yonedaEquiv.injective (by
+      rw [yonedaEquiv_comp, Equiv.apply_symm_apply, ← hσ₀, Category.assoc, yonedaEquiv_naturality])⟩
+    obtain ⟨τ, hτ⟩ := h sq.lift (by
+      rw [yonedaEquiv_naturality, ← Category.assoc, sq.fac_left, Equiv.apply_symm_apply])
+    exact ⟨τ ≫ p, by rw [← Category.assoc, ← hτ, sq.fac_right]⟩
 
 /-- Every vertex of a terminal simplicial set, such as `Δ[0]`, is terminal. -/
 lemma isTerminalVertex_of_isTerminal (hX : IsTerminal X) (x : X _⦋0⦌) : X.IsTerminalVertex x :=

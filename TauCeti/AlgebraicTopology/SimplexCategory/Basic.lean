@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
+import Mathlib.Data.Set.Monotone
 
 /-!
 # Basic properties of the simplex category
@@ -102,5 +103,21 @@ theorem gluing_hom_ext {X : SimplexCategory} {Y : SimplexCategory} {Z : SimplexC
     have h := congrArg (fun k ↦ k.toOrderHom ⟨i.val - X.len, by omega⟩) hr
     have he : X.len + (i.val - X.len) = i.val := by omega
     simpa [he] using h
+
+/-- A surjective map has a section through every element. -/
+lemma exists_section_apply_eq {a k : ℕ} (u : ⦋a⦌ ⟶ ⦋k⦌) (hu : Function.Surjective u)
+    (x : Fin (a + 1)) :
+    ∃ s : ⦋k⦌ ⟶ ⦋a⦌, s ≫ u = 𝟙 _ ∧ s (u x) = x := by
+  classical
+  let f : Fin (k + 1) → Fin (a + 1) := Function.update (Function.surjInv hu) (u x) x
+  have hf (y) : u (f y) = y := by
+    by_cases h : y = u x
+    · subst h; simp [f]
+    · simp [f, h, Function.surjInv_eq hu]
+  have hm : Monotone f := Function.monotone_of_rightInverse u.toOrderHom.monotone hf
+  refine ⟨mkHom ⟨f, hm⟩, ?_, ?_⟩
+  · ext y : 3
+    exact hf y
+  · exact Function.update_self _ _ _
 
 end SimplexCategory

@@ -1,0 +1,142 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
+public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
+public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
+
+import TauCeti.CategoryTheory.Subfunctor.Basic
+
+/-!
+# Strong deformation retracts are left or right anodyne
+
+Let `j : U ⟶ V` be a monomorphism of simplicial sets with a retraction `r : V ⟶ U`. If there is a
+homotopy relative to `U` from `r ≫ j` to the identity of `V`, then `j` is left anodyne, and if
+there is one from the identity to `r ≫ j`, then `j` is right anodyne. The direction of the homotopy
+matters, since homotopies between maps of simplicial sets are not reversible.
+
+Two examples are used for limits and Kan extensions in quasicategories. The inclusion of the last
+vertex of `Δ[n]` is right anodyne. If `t : V ⟶ W` is a trivial fibration and the idempotent `r ≫ j`
+lies over `W`, then `j` is left anodyne; in particular every section of a trivial fibration is left
+anodyne.
+
+## Main results
+
+* `SSet.leftAnodyneExtensions_of_homotopy`, `SSet.rightAnodyneExtensions_of_homotopy`: strong
+  deformation retracts are left or right anodyne.
+* `SSet.rightAnodyneExtensions_const_last`: the inclusion of the last vertex of `Δ[n]` is right
+  anodyne.
+* `SSet.leftAnodyneExtensions_of_retraction_over`: a retract of the source of a trivial fibration,
+  over its target, is left anodyne.
+
+## References
+
+* J. Lurie, *Higher Topos Theory*, Proposition 2.1.2.11.
+* A. Joyal, *Quasi-categories and Kan complexes*, J. Pure Appl. Algebra 175 (2002).
+-/
+
+public section
+
+universe u
+
+open CategoryTheory MorphismProperty MonoidalCategory CartesianMonoidalCategory Simplicial
+
+namespace SSet
+
+variable {U V W : SSet.{u}} {j : U ⟶ V} {r : V ⟶ U}
+
+/-- A strong deformation retract `j : U ⟶ V`, with a homotopy relative to `U` from `r ≫ j` to the
+identity, is left anodyne. -/
+theorem leftAnodyneExtensions_of_homotopy (hr : j ≫ r = 𝟙 U) (H : Homotopy (r ≫ j) (𝟙 V))
+    (hH : j ▷ Δ[1] ≫ H.h = fst _ _ ≫ j) : leftAnodyneExtensions j := by
+  have : Mono j := mono_of_mono_fac hr
+  rw [leftAnodyneExtensions_eq_llp]
+  intro X Y p hp
+  have : LeftFibration p := ⟨hp⟩
+  refine ⟨fun {a b} sq ↦ ?_⟩
+  obtain ⟨L, -, hL, hLp⟩ := exists_lift_cylinder_ι₀_of_mono j p (H.h ≫ b) (r ≫ a) (fst _ _ ≫ a)
+    (by simp [sq.w]) (by simp [sq.w, reassoc_of% hH]) (by simp [reassoc_of% hr])
+  exact ⟨⟨{ l := ι₁ ≫ L
+            fac_left := by rw [← ι₁_comp_assoc, hL]; simp
+            fac_right := by simp [hLp] }⟩⟩
+
+/-- A strong deformation retract `j : U ⟶ V`, with a homotopy relative to `U` from the identity to
+`r ≫ j`, is right anodyne. -/
+theorem rightAnodyneExtensions_of_homotopy (hr : j ≫ r = 𝟙 U) (H : Homotopy (𝟙 V) (r ≫ j))
+    (hH : j ▷ Δ[1] ≫ H.h = fst _ _ ≫ j) : rightAnodyneExtensions j := by
+  have : Mono j := mono_of_mono_fac hr
+  rw [rightAnodyneExtensions_eq_llp]
+  intro X Y p hp
+  have : RightFibration p := ⟨hp⟩
+  refine ⟨fun {a b} sq ↦ ?_⟩
+  obtain ⟨L, -, hL, hLp⟩ := exists_lift_cylinder_ι₁_of_mono j p (H.h ≫ b) (r ≫ a) (fst _ _ ≫ a)
+    (by simp [sq.w]) (by simp [sq.w, reassoc_of% hH]) (by simp [reassoc_of% hr])
+  exact ⟨⟨{ l := ι₀ ≫ L
+            fac_left := by rw [← ι₀_comp_assoc, hL]; simp
+            fac_right := by simp [hLp] }⟩⟩
+
+/-- The inclusion of the last vertex of `Δ[n]` is right anodyne. -/
+theorem rightAnodyneExtensions_const_last (n : ℕ) :
+    rightAnodyneExtensions
+      (const (stdSimplex.obj₀Equiv.symm (Fin.last n)) : Δ[0] ⟶ (Δ[n] : SSet.{u})) := by
+  refine rightAnodyneExtensions_of_homotopy (r := stdSimplex.isTerminalObj₀.from _)
+    (stdSimplex.isTerminalObj₀.hom_ext _ _)
+    (.mk' (stdSimplex.contractionLast n).h (by simp) (by simp)) ?_
+  have h : (const (stdSimplex.obj₀Equiv.symm (Fin.last n)) : Δ[0] ⟶ (Δ[n] : SSet.{u})) ▷ Δ[1] =
+      lift (const (stdSimplex.obj₀Equiv.symm (Fin.last n))) (snd _ _) := by
+    ext : 1 <;> simp
+  rw [Homotopy.mk'_h, h, stdSimplex.lift_const_last_contractionLast_h, comp_const]
+
+/-- Let `t : V ⟶ W` be a trivial fibration and `j : U ⟶ V` a map with a retraction `r`. If the
+idempotent `r ≫ j` of `V` lies over `W`, then `j` is left anodyne. In particular (`r = t`), every
+section of a trivial fibration is left anodyne. -/
+theorem leftAnodyneExtensions_of_retraction_over {t : V ⟶ W} (ht : (monomorphisms SSet.{u}).rlp t)
+    (hr : j ≫ r = 𝟙 U) (hrt : r ≫ j ≫ t = t) : leftAnodyneExtensions j := by
+  have : Mono j := mono_of_mono_fac hr
+  -- Glue `r ≫ j` and the identity on the ends of the cylinder with the constant homotopy on `U`.
+  let Z : Option Bool → SSet.{u} := fun o ↦ o.elim (U ⊗ Δ[1]) fun _ ↦ V
+  let f : ∀ o, Z o ⟶ V ⊗ Δ[1]
+    | none => j ▷ Δ[1]
+    | some false => ι₀
+    | some true => ι₁
+  let g : ∀ o, Z o ⟶ V
+    | none => fst _ _ ≫ j
+    | some false => r ≫ j
+    | some true => 𝟙 V
+  have hrj {n} (u : U.obj n) : r.app n (j.app n u) = u := congr($(hr).app n u)
+  have hends {n} (v w : V.obj n) : ι₀.app n v ≠ ι₁.app n w := fun h ↦ by
+    have : ι₀.app n v ∈ (⊥ : (V ⊗ Δ[1]).Subcomplex).obj n := by
+      rw [← range_ι₀_inf_range_ι₁]
+      exact ⟨⟨v, rfl⟩, ⟨w, h.symm⟩⟩
+    exact this
+  obtain ⟨φ, hφ⟩ := Subfunctor.exists_desc_iSup_range f g fun o o' n z w hzw ↦ by
+    -- Away from the start of the cylinder, `g` is the projection to `V`.
+    have h₁ := congr((fst V Δ[1]).app n $hzw)
+    match o, o' with
+    | none, none | none, some true | some true, none | some true, some true => exact h₁
+    | some false, some false => exact congr(j.app n (r.app n $h₁))
+    | some false, none => exact congr(j.app n (r.app n $h₁)).trans congr(j.app n $(hrj _))
+    | none, some false => exact congr(j.app n $(hrj _)).symm.trans congr(j.app n (r.app n $h₁))
+    | some false, some true => exact (hends _ _ hzw).elim
+    | some true, some false => exact (hends _ _ hzw.symm).elim
+  let S := ⨆ o, Subcomplex.range (f o)
+  have hφt : φ ≫ t = S.ι ≫ fst _ _ ≫ t := Subfunctor.hom_ext_iSup_range fun o ↦ by
+    rw [← Category.assoc, hφ, Subfunctor.lift_ι_assoc]
+    rcases o with _ | _ | _
+    · exact (by simp : (fst U Δ[1] ≫ j) ≫ t = j ▷ Δ[1] ≫ fst V Δ[1] ≫ t)
+    · exact (by simpa using hrt : (r ≫ j) ≫ t = ι₀ ≫ fst V Δ[1] ≫ t)
+    · exact (by simp : 𝟙 V ≫ t = ι₁ ≫ fst V Δ[1] ≫ t)
+  have sq : CommSq φ S.ι t (fst _ _ ≫ t) := ⟨hφt⟩
+  have := ht _ (monomorphisms.infer_property S.ι)
+  have hf (o : Option Bool) : f o ≫ sq.lift = g o := by
+    have h := congr(Subfunctor.lift (f o) (le_iSup (fun o ↦ Subcomplex.range (f o)) o) ≫
+      $sq.fac_left)
+    rwa [hφ o, Subfunctor.lift_ι_assoc] at h
+  exact leftAnodyneExtensions_of_homotopy hr (.mk' sq.lift (hf (some false)) (hf (some true)))
+    (hf none)
+
+end SSet
