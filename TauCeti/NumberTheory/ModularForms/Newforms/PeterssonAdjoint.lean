@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Newform
 public import TauCeti.NumberTheory.ModularForms.Petersson.Normal
 public import TauCeti.NumberTheory.ModularForms.Petersson.Unitary
 import Mathlib.NumberTheory.DirichletCharacter.Bounds
+import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
 
 /-!
 # The Petersson adjoint on good Hecke eigenforms
@@ -28,6 +29,9 @@ the nebentypus decomposition is orthogonal.
 
 * `HeckeRing.GL2.EigenformAwayFromLevel.eigenvalue_eq_mul_conj`: at a good prime `p`, the
   eigenvalue of a good Hecke eigenform satisfies `λ_p = χ(p) · conj λ_p`.
+* `HeckeRing.GL2.Newform.qExpansion_coeff_eq_χ_mul_conj` and
+  `HeckeRing.GL2.Newform.qExpansion_coeff_eq_dirichletLift_mul_conj` give the corresponding
+  identity for the Fourier coefficients of a newform, using the nebentypus and its zero extension.
 * `HeckeRing.GL2.EigenformAwayFromLevel.χ_unitOfCoprime_eq_of_eigenvalue_eq`: good Hecke
   eigenforms with the same nonzero eigenvalue at a good prime `p` have the same nebentypus value
   at `p`.
@@ -144,5 +148,29 @@ theorem peterssonInnerCosets_eq_zero_of_eigenvalue_ne {f g : EigenformAwayFromLe
     (sub_ne_zero.mpr hne), map_zero]
 
 end EigenformAwayFromLevel
+
+namespace Newform
+
+/-- At a good prime, the nebentypus evaluated on the residue class of the prime relates
+the coefficient to its complex conjugate. -/
+theorem qExpansion_coeff_eq_χ_mul_conj (f : Newform N k) {p : ℕ} (hp : p.Prime)
+    (hpN : p.Coprime N) :
+    (qExpansion 1 f.toCuspForm).coeff p =
+      (f.χ (ZMod.unitOfCoprime p hpN) : ℂ) * conj ((qExpansion 1 f.toCuspForm).coeff p) := by
+  have hcoeff := f.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN
+  simp only [PNat.mk_coe] at hcoeff
+  rw [hcoeff]
+  exact f.toEigenformAwayFromLevel.eigenvalue_eq_mul_conj hp hpN
+
+/-- **The coefficients of a newform are real up to the nebentypus**: at a prime `p ∤ N`,
+`a_p = χ(p) · conj a_p`. In particular `a_p` is real when `χ(p) = 1`. -/
+theorem qExpansion_coeff_eq_dirichletLift_mul_conj (f : Newform N k) {p : ℕ} (hp : p.Prime)
+    (hpN : p.Coprime N) :
+    (qExpansion 1 f.toCuspForm).coeff p =
+      f.dirichletLift p * conj ((qExpansion 1 f.toCuspForm).coeff p) := by
+  rw [f.dirichletLift_apply_of_coprime hpN]
+  exact f.qExpansion_coeff_eq_χ_mul_conj hp hpN
+
+end Newform
 
 end HeckeRing.GL2

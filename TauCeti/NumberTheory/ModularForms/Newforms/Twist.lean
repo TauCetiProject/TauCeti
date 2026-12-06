@@ -430,12 +430,9 @@ private theorem level_eq_and_coe_eq_primitiveTwist_dirichletLift_inv (f : Newfor
     ext u
     simp [sq]
   · -- `a_p = χ(p) conj a_p` at a good prime, so `conj a_p = χ(p)⁻¹ a_p`
-    have ha := f.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN
-    rw [PNat.mk_coe] at ha
-    rw [qExpansion_coeff_conj, ha, MulChar.inv_apply_eq_inv',
-      f.dirichletLift_apply_of_coprime hpN]
+    rw [qExpansion_coeff_conj, MulChar.inv_apply_eq_inv', f.dirichletLift_apply_of_coprime hpN]
     exact (eq_inv_mul_iff_mul_eq₀ (Units.ne_zero _)).mpr
-      (f.toEigenformAwayFromLevel.eigenvalue_eq_mul_conj hp hpN).symm
+      (f.qExpansion_coeff_eq_χ_mul_conj hp hpN).symm
 
 /-- **Twisting by the inverse nebentypus** does not change the level of a newform: the primitive
 twist of `f` by `χ⁻¹` is the conjugate newform `f_ρ` (`coe_primitiveTwist_dirichletLift_inv`). -/
