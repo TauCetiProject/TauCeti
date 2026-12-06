@@ -5,14 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.ProjectiveCover.Basic
 public import TauCeti.CategoryTheory.Abelian.Projective.Cover
 public import TauCeti.CategoryTheory.Preadditive.LeftPerfect
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Semiperfect
 
+import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+import Mathlib.Algebra.Module.ULift
+import TauCeti.Algebra.Module.ProjectiveCover.ModuleCat
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Coproduct
 import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Projective
 import TauCeti.CategoryTheory.Preadditive.ModCat.LeftPerfect.TNilpotent
+import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
@@ -34,6 +39,10 @@ quotient of `∐ P i` by `J(C) · ∐ P i`, which is again superfluous by Nakaya
   a coproduct of projective covers of modules killed by the radical is a projective cover.
 * `TauCeti.IsLeftPerfectCategory.hasProjectiveCover`: over an essentially small left perfect
   category, every module has a projective cover.
+* `TauCeti.IsLeftPerfectRing.exists_isProjectiveCover`: every left module, in any universe, over
+  a left perfect ring has a projective cover. This is the case of the one-object category
+  `SingleObj Aᵐᵒᵖ`, whose modules are the left `A`-modules; to reach a module in a universe other
+  than that of `A`, the ring and the module are both lifted to a common universe.
 
 ## References
 
@@ -41,7 +50,12 @@ quotient of `∐ P i` by `J(C) · ∐ P i`, which is again superfluous by Nakaya
   Fund. Math. 96 (1977), 91–116, Theorem 5.4, proof of (7) ⇒ (8), p. 109, for covariant functors,
   applied here to `Cᵒᵖ`.
 * H. Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
-  Trans. Amer. Math. Soc. 95 (1960), 466–488, Lemma 2.6, p. 473.
+  Trans. Amer. Math. Soc. 95 (1960), 466–488, Lemma 2.6 and the paragraph after it, p. 473, where
+  a ring with semisimple radical quotient and left T-nilpotent radical is shown to cover every
+  left module.
+* F. W. Anderson, K. R. Fuller, *Rings and Categories of Modules*, 2nd ed., Graduate Texts in
+  Mathematics 13, Springer, 1992, Theorem 28.4, (b) ⇒ (a), pp. 315–316, for left modules over a
+  ring.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Graduate Texts in Mathematics 131,
   Springer, 2001, Proposition (24.12), pp. 362–363, for right modules over a ring.
 -/
@@ -148,5 +162,29 @@ theorem IsLeftPerfectCategory.hasProjectiveCover [EssentiallySmall.{v} C]
   exact (hasProjectiveCover_iff _).2 ⟨∐ P, Limits.Sigma.map q ≫ e.inv,
     Projective.of_isColimit_cofan (coproductIsCoproduct P),
     (isEssentialEpi_sigmaMap_of_isTNilpotent hJ q hq hSJ).comp (isEssentialEpi_of_isIso _)⟩
+
+/-- **Projective covers over left perfect rings.** Every left module over a left perfect ring has
+a projective cover, carried by a submodule of the free module on its underlying set. This is the
+one-object case of `TauCeti.IsLeftPerfectCategory.hasProjectiveCover`: left `A`-modules are the
+modules over `SingleObj Aᵐᵒᵖ`. The module may live in any universe. -/
+theorem IsLeftPerfectRing.exists_isProjectiveCover {A : Type u} [Ring A] [IsLeftPerfectRing A]
+    (M : Type v) [AddCommGroup M] [Module A M] :
+    ∃ P : Submodule A (M →₀ A),
+      IsProjectiveCover (Finsupp.linearCombination A id ∘ₗ P.subtype) := by
+  -- Lift the ring and the module to the common universe `max u v`: over `ULift A`, left modules
+  -- in that universe are the modules over a one-object category with morphisms in that universe.
+  let e : ULift.{v} A ≃+* A := ULift.ringEquiv
+  have := e.symm.isLeftPerfectRing
+  let E := (ModuleCat.restrictScalarsEquivalenceOfRingEquiv e).trans
+    (moduleCatEquivModCat.{max u v} (ULift.{v} A))
+  obtain ⟨P, hP⟩ := (hasProjectiveCover_iff_exists_isProjectiveCover
+    (ModuleCat.of A (ULift.{u} M))).1 ((E.functor.hasProjectiveCover_obj_iff _).1
+      (IsLeftPerfectCategory.hasProjectiveCover _))
+  -- Return to `M` along `ULift M ≃ₗ[A] M`, and move the cover into the free module on `M`.
+  let u : ULift.{u} M ≃ₗ[A] M := ULift.moduleEquiv
+  have hM := IsProjectiveCover.comp (P := P) hP (g := u.toLinearMap) u.surjective
+    (by simp)
+  exact IsProjectiveCover.exists_isProjectiveCover_comp_subtype (P := P) hM
+    fun x ↦ ⟨Finsupp.single x 1, by simp⟩
 
 end TauCeti
