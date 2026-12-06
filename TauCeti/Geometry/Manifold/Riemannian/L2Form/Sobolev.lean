@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential
 
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Geometry.Manifold.Sobolev.L2
-import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
+import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
 /-!
 # `L²` forms in the Sobolev spaces of a square chart partition
@@ -95,26 +95,21 @@ private theorem exists_norm_testLocalization_le (i : ι)
         D * ‖WithFiberMetric.toWithFiberMetric (formMetric 𝓘(ℝ, CoordinateSpace n) M k) x
           (β x)‖ := by
   set e := (A.chartData i).trivialization
-  -- The same trivialization, of the bundle of forms carrying the Gram metric.
-  let e' : Trivialization (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (π (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-        (WithFiberMetric (formMetric 𝓘(ℝ, CoordinateSpace n) M k))) := e
+  set g := formMetric 𝓘(ℝ, CoordinateSpace n) M k
   have := (A.chartData i).memTrivializationAtlas
-  have : e'.IsLinear ℝ := ⟨fun x hx ↦ e.linear ℝ hx⟩
-  obtain ⟨D, hD⟩ := e'.exists_norm_mul_norm_continuousLinearMapAt_le
-    (A.cutoff i).contMDiff.continuous (A.isCompact_tsupport_cutoff i)
-    ((A.tsupport_cutoff_subset i).trans (A.chartData i).source_subset)
+  have hρe : tsupport (A.cutoff i) ⊆ (e.withFiberMetric g).baseSet := by
+    rw [Trivialization.baseSet_withFiberMetric]
+    exact (A.tsupport_cutoff_subset i).trans (A.chartData i).source_subset
+  obtain ⟨D, hD⟩ := (e.withFiberMetric g).exists_norm_mul_norm_continuousLinearMapAt_le
+    (A.cutoff i).contMDiff.continuous (A.isCompact_tsupport_cutoff i) hρe
     ((Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)).coord j).toContinuousLinearMap
   refine ⟨D, fun β x hx ↦ ?_⟩
-  have h := hD x (WithFiberMetric.toWithFiberMetric (formMetric 𝓘(ℝ, CoordinateSpace n) M k) x
-    (β x))
-  rw [Trivialization.continuousLinearMapAt_apply_of_mem ℝ e'
-    ((A.chartData i).source_subset hx)] at h
-  have hv : (e' ⟨x, WithFiberMetric.toWithFiberMetric (formMetric 𝓘(ℝ, CoordinateSpace n) M k) x
-      (β x)⟩).2 = (e ⟨x, β x⟩).2 := by
-    rw [WithFiberMetric.toWithFiberMetric_apply]
-    rfl
-  rw [hv] at h
+  have h := hD x (WithFiberMetric.toWithFiberMetric g x (β x))
+  have hxe : x ∈ (e.withFiberMetric g).baseSet := by
+    rw [Trivialization.baseSet_withFiberMetric]
+    exact (A.chartData i).source_subset hx
+  rw [Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hxe,
+    Trivialization.withFiberMetric_apply] at h
   rw [A.testLocalization_apply_of_mem i j β ((A.chartData i).chart.map_source hx),
     (A.chartData i).chart.left_inv hx, Complex.norm_real, norm_mul]
   simpa [Module.Basis.coord_apply] using h
