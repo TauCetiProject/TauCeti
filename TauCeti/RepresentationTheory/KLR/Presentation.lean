@@ -181,6 +181,13 @@ variable (P n) in
 theorem isIdempotentElem_e (i : Fin n → I) : IsIdempotentElem (e (P := P) i) := by
   simp [IsIdempotentElem]
 
+/-- Sequence idempotents commute with each other. -/
+theorem commute_e (i j : Fin n → I) : Commute (e (P := P) i) (e j) := by
+  rw [commute_iff_eq, e_mul_e, e_mul_e]
+  by_cases h : i = j
+  · rw [h]
+  · simp [h, Ne.symm h]
+
 /-- The sequence idempotents sum to the unit. -/
 theorem sum_e : ∑ i : Fin n → I, e (P := P) i = 1 := by
   simpa using mkAlgHom_rel (Rel.sum_idempotents (P := P))
