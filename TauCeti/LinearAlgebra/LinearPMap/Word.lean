@@ -71,7 +71,6 @@ theorem applyWord_cons_eq_some_iff {S : I → E →ₗ.[R] E} {i : I} {w : List 
       by_cases hz : z ∈ (S i).domain <;> simp [applyWord_cons, hw, hz]
 
 /-- Failed evaluation means that the suffix fails or its value is outside the head domain. -/
-@[simp]
 theorem applyWord_cons_eq_none_iff {S : I → E →ₗ.[R] E} {i : I} {w : List I} {x : E} :
     applyWord S (i :: w) x = none ↔ applyWord S w x = none ∨
       ∃ z, applyWord S w x = some z ∧ z ∉ (S i).domain := by
