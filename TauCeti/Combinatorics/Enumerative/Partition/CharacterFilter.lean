@@ -43,7 +43,9 @@ theorem sum_residueCount_mul_pow_eq_sum_zpow {S : Type*} [Semiring S] {n t : ℕ
   rw [zpow_eq_zpow_emod' (stat p) hζ, ← ZMod.val_intCast, zpow_natCast,
     Units.val_pow_eq_pow_val, (mem_filter.1 hp).2]
 
-private theorem coeff_map_eval₂_eq_sum_residueCount {S : Type*} [CommSemiring S]
+/-- If a Laurent coefficient sums the monomials of a partition statistic, evaluating at a unit of
+period `t` groups those monomials by the statistic's residues modulo `t`. -/
+theorem coeff_map_eval₂_eq_sum_residueCount {S : Type*} [CommSemiring S]
     {n t : ℕ} [NeZero t] (ζ : Sˣ) (hζ : ζ ^ t = 1) (stat : n.Partition → ℤ)
     (F : PowerSeries S[T;T⁻¹]) (hF : coeff n F = ∑ p : n.Partition, T (stat p)) :
     coeff n (map (LaurentPolynomial.eval₂ (RingHom.id S) ζ) F) =
@@ -97,7 +99,9 @@ theorem residueCount_characterFilter {R S : Type*} [CommSemiring R] [IsCancelMul
       rw [← zpow_natCast η j, ← zpow_mul, ← Units.val_mul, ← zpow_add]
       exact congrArg (fun k : ℤ ↦ (↑(η ^ k) : S)) (by ring)
 
-private theorem residueGenFun_characterFilter_aux {R S : Type*} [CommSemiring R]
+/-- The multiplied formal character filter for a Laurent series whose coefficients sum the
+monomials of a partition statistic, evaluated at powers of a primitive root after scalar change. -/
+theorem residueGenFun_characterFilter {R S : Type*} [CommSemiring R]
     [IsCancelMulZero R] [CommSemiring S] (f : R →+* S) {t : ℕ} (ζ : Rˣ)
     (hζ : IsPrimitiveRoot (ζ : R) t) (stat : ∀ n : ℕ, n.Partition → ℤ) (r : ZMod t)
     (F : PowerSeries S[T;T⁻¹]) (hF : ∀ n, coeff n F = ∑ p : n.Partition, T (stat n p)) :
@@ -118,7 +122,7 @@ theorem rankGenFun_characterFilter {R S : Type*} [CommSemiring R] [IsCancelMulZe
       ∑ j ∈ range t, PowerSeries.C (↑((Units.map f.toMonoidHom ζ) ^ (-(r.val : ℤ) * j)) : S) *
         map (LaurentPolynomial.eval₂ (RingHom.id S) ((Units.map f.toMonoidHom ζ) ^ j))
           (rankGenFun S) :=
-  residueGenFun_characterFilter_aux f ζ hζ (fun _ ↦ rank) r _ coeff_rankGenFun
+  residueGenFun_characterFilter f ζ hζ (fun _ ↦ rank) r _ coeff_rankGenFun
 
 /-- The multiplied formal character filter for the crank generating series, with scalar change. -/
 theorem crankGenFun_characterFilter {R S : Type*} [CommSemiring R] [IsCancelMulZero R]
@@ -128,6 +132,6 @@ theorem crankGenFun_characterFilter {R S : Type*} [CommSemiring R] [IsCancelMulZ
       ∑ j ∈ range t, PowerSeries.C (↑((Units.map f.toMonoidHom ζ) ^ (-(r.val : ℤ) * j)) : S) *
         map (LaurentPolynomial.eval₂ (RingHom.id S) ((Units.map f.toMonoidHom ζ) ^ j))
           (crankGenFun S) :=
-  residueGenFun_characterFilter_aux f ζ hζ (fun _ ↦ crank) r _ coeff_crankGenFun
+  residueGenFun_characterFilter f ζ hζ (fun _ ↦ crank) r _ coeff_crankGenFun
 
 end Nat.Partition
