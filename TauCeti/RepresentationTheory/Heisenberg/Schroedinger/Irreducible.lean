@@ -102,13 +102,6 @@ private theorem separatesPoints_modulationAlgebra (hsep : ∀ u, (∀ y, ψ (B u
 
 variable [Invertible (2 : R)] [ContinuousAdd X]
 
-/-- The Heisenberg element `(0, (x, 0))` acts on `S(X)` by translation. -/
-private theorem schroedingerCompactlySupported_translate_apply (x : X)
-    (φ : LocallyConstant.compactlySupported k X k) (u : X) :
-    (B.schroedingerCompactlySupported ψ k hψ hB ⟨ofAdd 0, ofAdd (x, 0)⟩ φ :
-      LocallyConstant X k) u = (φ : LocallyConstant X k) (u + x) := by
-  simp
-
 /-- The Heisenberg element `(0, (0, y))` acts on `S(X)` by the modulation `u ↦ ψ (B u y)`. -/
 private theorem schroedingerCompactlySupported_modulate_apply (y : Y)
     (φ : LocallyConstant.compactlySupported k X k) (u : X) :
@@ -158,23 +151,20 @@ private theorem exists_indicator_mem
   have hsupp := LocallyConstant.hasCompactSupport_iff_isCompact_support.1
     (LocallyConstant.mem_compactlySupported.1 φ.property)
   have hVsupp : V ⊆ support (φ : LocallyConstant X k) := fun u hu ↦ by
-    rw [mem_support, hu]
-    exact hu₀
+    simp only [V, mem_ofPred_eq] at hu
+    simpa [hu] using hu₀
   have hV : IsClopen V := (φ : LocallyConstant X k).isLocallyConstant.isClopen_fiber c
   obtain ⟨f, hfA, hf⟩ := LocallyConstant.exists_mem_subalgebra_eqOn_indicator_of_separatesPoints
     (separatesPoints_modulationAlgebra hψ hB hsep) hsupp hV
   obtain ⟨φ', hφ'M, hφ'⟩ := exists_mem_coe_eq_mul hψ hB M hfA hφM
   refine ⟨V, hsupp.of_isClosed_subset hV.isClosed hVsupp, hV, ⟨u₀, rfl⟩, c⁻¹ • φ',
     M.toSubmodule.smul_mem _ hφ'M, funext fun u ↦ ?_⟩
-  simp only [Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply, hφ', Pi.mul_apply,
-    smul_eq_mul]
   by_cases hu : u ∈ support (φ : LocallyConstant X k)
-  · rw [hf hu]
-    by_cases huV : u ∈ V
-    · rw [indicator_of_mem huV, Pi.one_apply, one_mul,
-        (huV : (φ : LocallyConstant X k) u = c), inv_mul_cancel₀ hu₀]
-    · rw [indicator_of_notMem huV, zero_mul, mul_zero]
-  · rw [notMem_support.1 hu, indicator_of_notMem fun huV ↦ hu (hVsupp huV), mul_zero, mul_zero]
+  · by_cases huV : (φ : LocallyConstant X k) u = c
+    · simp [hφ', hf hu, V, huV, hu₀]
+    · simp [hφ', hf hu, V, huV]
+  · have huV : u ∉ V := fun huV ↦ hu (hVsupp huV)
+    simp [hφ', notMem_support.1 hu, huV]
 
 /-- If a subrepresentation of `S(X)` contains `1_V`, it contains `1_K` for every clopen set `K`
 inside a translate `V - x`. -/
@@ -190,10 +180,10 @@ private theorem exists_indicator_mem_of_subset
   obtain ⟨φ', hφ'M, hφ'⟩ := exists_mem_coe_eq_mul hψ hB M hfA
     (M.apply_mem_toSubmodule ⟨ofAdd 0, ofAdd (x, 0)⟩ hφM)
   refine ⟨φ', hφ'M, funext fun u ↦ ?_⟩
-  rw [hφ', Pi.mul_apply, schroedingerCompactlySupported_translate_apply, hφ]
   by_cases hu : u + x ∈ V
-  · rw [hf hu, indicator_of_mem hu, Pi.one_apply, mul_one]
-  · rw [indicator_of_notMem hu, indicator_of_notMem fun huK ↦ hu (hKV huK), mul_zero]
+  · simp [hφ', hφ, hf hu, hu]
+  · have huK : u ∉ K := fun huK ↦ hu (hKV huK)
+    simp [hφ', hφ, hu, huK]
 
 /-- If a subrepresentation of `S(X)` contains `1_V` for a compact open `V`, it contains `1_K` for
 every clopen set `K` covered by finitely many translates of `V`. -/
@@ -210,7 +200,8 @@ private theorem exists_indicator_mem_of_subset_biUnion
     refine ⟨0, M.toSubmodule.zero_mem, ?_⟩
     have hK' : K = ∅ := subset_empty_iff.1 (by simpa using hK)
     subst hK'
-    rw [Submodule.coe_zero, LocallyConstant.coe_zero, indicator_empty']
+    ext u
+    simp
   | insert a s _ ih =>
     intro K hK hKs
     have hVa : IsClopen ((· + a) ⁻¹' V) := hV.preimage (continuous_id.add continuous_const)
