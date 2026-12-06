@@ -68,6 +68,13 @@ theorem tiltTheta_def : P.tiltTheta p = (uniformTilt.theta p P.isRingOfIntegralE
     (WittVector.map (RingEquiv.subringCongr P.tilt_plus).toRingHom) :=
   (rfl)
 
+omit [Fact p.Prime] [IsUniformAddGroup B] [CompleteSpace B] [IsTateRing (uniformTilt p B)] in
+/-- `p` is not a unit of the plus ring of a Huber pair on a nonzero Hausdorff uniform ring in which
+`p` is topologically nilpotent; this is the instance argument of Mathlib's `PreTilt` in
+`tiltPlusEquivPreTilt` and `tiltTheta_eq_fontaineTheta_comp`. -/
+instance fact_not_isUnit_natCast : Fact ¬IsUnit (p : P.plus) :=
+  ⟨P.isRingOfIntegralElements.not_isUnit_natCast_of_isTopologicallyNilpotent p Fact.out⟩
+
 variable (p) in
 /-- The identification of the plus ring `B♭⁺` of the tilted pair with Mathlib's `PreTilt B⁺ p`:
 `uniformTilt.plusEquivPreTilt`, which reduces every coordinate modulo `p`, for the plus ring
