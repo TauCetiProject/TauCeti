@@ -40,7 +40,8 @@ matrix with the same columns as `A` away from `j`
 (`Matrix.UnitaryGroup.toSpecialUnitaryAt_mulVec_single`).
 
 `Matrix.star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup` says that a unitary matrix preserves
-the Hermitian dot product `star x ⬝ᵥ y`. A matrix `Q` with `Qᴴ (c • 1) Q = c • 1` for a nonzero
+the Hermitian dot product `star x ⬝ᵥ y`. A product of matrices `M` with `Mᴴ * M = 1` is unitary
+(`Matrix.list_prod_mem_unitaryGroup`). A matrix `Q` with `Qᴴ (c • 1) Q = c • 1` for a nonzero
 scalar `c` is unitary (`Matrix.mem_unitaryGroup_of_conjTranspose_mul_smul_one_mul`).
 
 For a diagonal with distinct entries, two unitary frames give the same conjugate exactly
@@ -134,6 +135,12 @@ theorem star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup {n α : Type*} [Fintyp
     (x y : n → α) : star (A *ᵥ x) ⬝ᵥ (A *ᵥ y) = star x ⬝ᵥ y := by
   rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, ← star_eq_conjTranspose,
     (mem_unitaryGroup_iff' (A := A)).mp hA, vecMul_one]
+
+/-- A product of matrices `M` with `Mᴴ * M = 1` is unitary. -/
+theorem list_prod_mem_unitaryGroup {n α : Type*} [Fintype n] [DecidableEq n] [CommRing α]
+    [StarRing α] {l : List (Matrix n n α)} (hl : ∀ M ∈ l, Mᴴ * M = 1) :
+    l.prod ∈ unitaryGroup n α :=
+  Submonoid.list_prod_mem _ fun M hM ↦ mem_unitaryGroup_iff'.2 (hl M hM)
 
 /-- A matrix preserving the form `c • 1` for a nonzero scalar `c`, that is with
 `Qᴴ (c • 1) Q = c • 1`, is unitary. -/
