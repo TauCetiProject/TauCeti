@@ -546,13 +546,6 @@ theorem add (hD : H.IsDomainBetween x y D) (hE : H.IsDomainBetween y w E) :
 theorem neg (hD : H.IsDomainBetween x y D) : H.IsDomainBetween y x (-D) := by
   refine ⟨?_, ?_⟩ <;> simp only [map_neg, hD.1, hD.2, neg_sub]
 
-/-- Removing copies of the whole surface from a domain from `x` to `y` gives a domain from `x` to
-`y`, since the whole surface has no boundary. -/
-theorem sub_smul_one (hD : H.IsDomainBetween x y D) (m : ℤ) :
-    H.IsDomainBetween x y (D - m • 1) := by
-  refine ⟨?_, ?_⟩ <;> simp only [map_sub, map_zsmul, alphaBoundary_one, betaBoundary_one,
-    smul_zero, sub_zero, hD.1, hD.2]
-
 /-- On an `α`-curve where `x` and `y` differ, the point of `x` is a corner of every domain from
 `x` to `y`, at which the boundary of its `α`-part has coefficient `-1`. -/
 theorem alphaArcBoundary_alphaBoundary_point_left
@@ -680,6 +673,16 @@ theorem mem_periodicDomains_unpointed_iff (x : H.Generator) {E : Region → ℤ}
 /-- The whole surface is a periodic domain of the diagram with its basepoints forgotten. -/
 theorem one_mem_periodicDomains_unpointed : (1 : Region → ℤ) ∈ H.unpointed.periodicDomains :=
   ⟨isEmptyElim, by simp, by simp⟩
+
+/-- Removing from a domain from `x` to `y` a combination of periodic domains of the diagram with
+its basepoints forgotten gives a domain from `x` to `y`. -/
+theorem IsDomainBetween.sub_sum_smul_of_mem_periodicDomains_unpointed {x y : H.Generator}
+    {D : Region → ℤ} {ι : Type*} {s : Finset ι} {A : ι → Region → ℤ}
+    (hD : H.IsDomainBetween x y D) (hA : ∀ i ∈ s, A i ∈ H.unpointed.periodicDomains)
+    (c : ι → ℤ) : H.IsDomainBetween x y (D - ∑ i ∈ s, c i • A i) := by
+  rw [sub_eq_add_neg]
+  exact hD.add ((H.mem_periodicDomains_unpointed_iff y).mp
+    (sum_mem fun i hi => zsmul_mem (hA i hi) _)).neg
 
 variable (H) in
 /-- The supplied region incidence system is weakly admissible when every nonzero periodic domain
