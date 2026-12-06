@@ -88,14 +88,14 @@ theorem eLpNorm_apply_le_rpow_mul_two_mul_rpow_mul_eLpNorm
   -- `f`, read as a complex function in `Lᵖ`.
   have hfp : MemLp (fun x => ofRealCLM (ι := ι) (f x)) p μ := (ofRealCLM (ι := ι)).comp_memLp' hf
   set F : Lp (EuclideanSpace ℂ ι) p μ := hfp.toLp _
-  have hF : ⇑F =ᵐ[μ] ⇑(ofRealCLM.compLpL 2 μ f) :=
-    hfp.coeFn_toLp.trans (ofRealCLM.coeFn_compLpL f).symm
+  have hF : ⇑F =ᵐ[μ] ⇑(ofRealCLM.compLp f) :=
+    hfp.coeFn_toLp.trans (ofRealCLM.coeFn_compLp' f).symm
   -- The interpolated operator maps `F` to `S₀ f`, read as a complex function.
   set T := CompatibleCouple.lebesgueMap S₀.complexifyLp S₁.complexifyLp hT hθ hp hp_top hq hq_top
   have hTF : ⇑(T F) =ᵐ[ν] fun x => ofRealCLM (S₀ f x) := by
     filter_upwards [CompatibleCouple.coeFn_lebesgueMap_of_ae_eq_fst _ _ hT hθ hp hp_top hq hq_top
-      hF, ofRealCLM.coeFn_compLpL (S₀ f)] with x h₁ h₂
-    rw [h₁, complexifyLp_ofRealCLM_compLpL, h₂]
+      hF, ofRealCLM.coeFn_compLp (S₀ f)] with x h₁ h₂
+    rw [h₁, complexifyLp_ofRealCLM_compLp, h₂]
   have hnorm : ‖T F‖ ≤ M₀ ^ (1 - θ) * (2 * M₁) ^ θ * ‖F‖ :=
     CompatibleCouple.norm_lebesgueMap_le _ _ hT hθ hp hp_top hq hq_top M₀.coe_nonneg
       (by positivity)

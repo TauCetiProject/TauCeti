@@ -347,6 +347,18 @@ theorem imCLM_ofRealCLM (x : EuclideanSpace ℝ ι) : imCLM (ofRealCLM x) = 0 :=
   ext
   simp
 
+/-- Taking the real part after reading a real vector as a complex one is the identity. -/
+@[simp]
+theorem reCLM_comp_ofRealCLM :
+    reCLM.comp ofRealCLM = ContinuousLinearMap.id ℝ (EuclideanSpace ℝ ι) :=
+  ContinuousLinearMap.ext reCLM_ofRealCLM
+
+/-- Taking the imaginary part after reading a real vector as a complex one is zero. -/
+@[simp]
+theorem imCLM_comp_ofRealCLM :
+    imCLM.comp ofRealCLM = (0 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) :=
+  ContinuousLinearMap.ext imCLM_ofRealCLM
+
 /-- The real part of a complex multiple: `Re (c z) = Re c Re z - Im c Im z`. -/
 theorem reCLM_smul (c : ℂ) (z : EuclideanSpace ℂ ι) :
     reCLM (c • z) = c.re • reCLM z - c.im • imCLM z := by

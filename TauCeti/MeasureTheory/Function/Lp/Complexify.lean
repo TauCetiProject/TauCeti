@@ -20,10 +20,13 @@ A bounded real-linear operator `S : Lᵃ(μ; ℝⁿ) → Lᵇ(ν; ℝᵐ)` exten
 as the Riesz–Thorin theorem, be applied to real ones.
 
 * On real functions the extension is `S` itself
-  (`ContinuousLinearMap.complexifyLp_ofRealCLM_compLpL`), its real and imaginary parts are `S`
-  applied to those of its argument (`ContinuousLinearMap.reCLM_compLpL_complexifyLp`,
-  `ContinuousLinearMap.imCLM_compLpL_complexifyLp`), and extensions of operators that agree on
-  common elements agree on common elements (`ContinuousLinearMap.complexifyLp_ae_eq`).
+  (`ContinuousLinearMap.complexifyLp_ofRealCLM_compLp`), its real and imaginary parts are `S`
+  applied to those of its argument (`ContinuousLinearMap.reCLM_compLp_complexifyLp`,
+  `ContinuousLinearMap.imCLM_compLp_complexifyLp`), and extensions of operators that agree on
+  common elements agree on common elements (`ContinuousLinearMap.complexifyLp_ae_eq`). These are
+  stated in simp normal form, with `compLp` rather than `compLpL`; together with
+  `EuclideanSpace.reCLM_comp_ofRealCLM` and `EuclideanSpace.imCLM_comp_ofRealCLM`, `simp` reads off
+  the real and imaginary parts of a real function read as a complex one.
 * The extension has norm at most `2 ‖S‖` (`ContinuousLinearMap.norm_complexifyLp_apply_le`). On
   `L²` it has norm at most `‖S‖` (`ContinuousLinearMap.norm_complexifyLp_apply_le_of_two`), since
   `‖f + i g‖₂² = ‖f‖₂² + ‖g‖₂²` for real `f, g`.
@@ -137,47 +140,31 @@ theorem norm_complexifyLp_apply_le
   rw [norm_smul, Complex.norm_I, one_mul, two_mul, add_mul]
   exact add_le_add (hS _ opNorm_reCLM_le) (hS _ opNorm_imCLM_le)
 
-/-- A real function, read as a complex one, has real part itself. -/
-theorem reCLM_compLpL_ofRealCLM_compLpL (f : Lp (EuclideanSpace ℝ ι) a μ) :
-    reCLM.compLpL a μ (ofRealCLM.compLpL a μ f) = f := by
-  refine Lp.ext ?_
-  filter_upwards [reCLM.coeFn_compLpL (ofRealCLM.compLpL a μ f), ofRealCLM.coeFn_compLpL f]
-    with x h₁ h₂
-  rw [h₁, h₂, reCLM_ofRealCLM]
-
-/-- A real function, read as a complex one, has imaginary part zero. -/
-theorem imCLM_compLpL_ofRealCLM_compLpL (f : Lp (EuclideanSpace ℝ ι) a μ) :
-    imCLM.compLpL a μ (ofRealCLM.compLpL a μ f) = 0 := by
-  refine Lp.ext ?_
-  filter_upwards [imCLM.coeFn_compLpL (ofRealCLM.compLpL a μ f), ofRealCLM.coeFn_compLpL f,
-    Lp.coeFn_zero (EuclideanSpace ℝ ι) a μ] with x h₁ h₂ h₃
-  rw [h₁, h₂, imCLM_ofRealCLM, h₃, Pi.zero_apply]
-
 /-- On real functions the complexification is the operator itself. -/
-theorem complexifyLp_ofRealCLM_compLpL
+@[simp]
+theorem complexifyLp_ofRealCLM_compLp
     (S : Lp (EuclideanSpace ℝ ι) a μ →L[ℝ] Lp (EuclideanSpace ℝ κ) b ν)
     (f : Lp (EuclideanSpace ℝ ι) a μ) :
-    S.complexifyLp (ofRealCLM.compLpL a μ f) = ofRealCLM.compLpL b ν (S f) := by
-  rw [complexifyLp_apply, reCLM_compLpL_ofRealCLM_compLpL, imCLM_compLpL_ofRealCLM_compLpL,
-    map_zero, map_zero, smul_zero, add_zero]
+    S.complexifyLp (ofRealCLM.compLp f) = ofRealCLM.compLp (S f) := by
+  simp [complexifyLp_apply]
 
 /-- The real part of the complexification is the operator applied to the real part. -/
-theorem reCLM_compLpL_complexifyLp
+@[simp]
+theorem reCLM_compLp_complexifyLp
     (S : Lp (EuclideanSpace ℝ ι) a μ →L[ℝ] Lp (EuclideanSpace ℝ κ) b ν)
     (F : Lp (EuclideanSpace ℂ ι) a μ) :
-    reCLM.compLpL b ν (S.complexifyLp F) = S (reCLM.compLpL a μ F) := by
-  rw [complexifyLp_apply, map_add, reCLM_compLpL_smul, reCLM_compLpL_ofRealCLM_compLpL,
-    reCLM_compLpL_ofRealCLM_compLpL, imCLM_compLpL_ofRealCLM_compLpL, Complex.I_re, Complex.I_im,
-    zero_smul, one_smul, sub_zero, add_zero]
+    reCLM.compLp (S.complexifyLp F) = S (reCLM.compLp F) := by
+  rw [← compLpL_apply (p := b) (μ := ν), complexifyLp_apply, map_add, reCLM_compLpL_smul]
+  simp
 
 /-- The imaginary part of the complexification is the operator applied to the imaginary part. -/
-theorem imCLM_compLpL_complexifyLp
+@[simp]
+theorem imCLM_compLp_complexifyLp
     (S : Lp (EuclideanSpace ℝ ι) a μ →L[ℝ] Lp (EuclideanSpace ℝ κ) b ν)
     (F : Lp (EuclideanSpace ℂ ι) a μ) :
-    imCLM.compLpL b ν (S.complexifyLp F) = S (imCLM.compLpL a μ F) := by
-  rw [complexifyLp_apply, map_add, imCLM_compLpL_smul, reCLM_compLpL_ofRealCLM_compLpL,
-    imCLM_compLpL_ofRealCLM_compLpL, imCLM_compLpL_ofRealCLM_compLpL, Complex.I_re, Complex.I_im,
-    zero_smul, one_smul, add_zero, zero_add]
+    imCLM.compLp (S.complexifyLp F) = S (imCLM.compLp F) := by
+  rw [← compLpL_apply (p := b) (μ := ν), complexifyLp_apply, map_add, imCLM_compLpL_smul]
+  simp
 
 /-- Two real operators that agree on common elements have complexifications that agree on common
 elements. -/
