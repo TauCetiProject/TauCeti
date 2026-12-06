@@ -208,6 +208,18 @@ private theorem eventually_fderiv_apply_deriv_eq_zero (hf : ContDiffAt ℝ 2 (un
   have hev : uncurry f ∘ c =ᶠ[𝓝 s] fun _ ↦ 0 := hs.mono fun _ h ↦ by simpa [uncurry_def] using h
   exact hev.deriv_eq.trans (deriv_const _ _)
 
+/-- The velocity `(τ', ξ')` of a curve `c = (τ, ξ)` along which `ℓ ξ` increases at unit rate
+satisfies `ℓ ξ' = 1`, and `τ'` is the first component of the velocity of `c`. -/
+private theorem apply_deriv_snd_eq_one_and_deriv_fst_eq {c : ℝ → ℝ × E} {σ : ℝ}
+    (hcσ : HasDerivAt c (deriv c σ) σ) {ℓ : StrongDual ℝ E} {x : E}
+    (hσc : ∀ᶠ s in 𝓝 σ, ℓ (c s).2 = ℓ x + s) :
+    ℓ (deriv c σ).2 = 1 ∧ deriv (fun σ ↦ (c σ).1) σ = (deriv c σ).1 := by
+  have h₁ : HasDerivAt (fun s ↦ ℓ (c s).2) (ℓ (deriv c σ).2) σ :=
+    (ℓ.comp (ContinuousLinearMap.snd ℝ ℝ E)).hasFDerivAt.comp_hasDerivAt σ hcσ
+  have h₂ : HasDerivAt (fun s ↦ ℓ (c s).2) 1 σ :=
+    ((hasDerivAt_id σ).const_add (ℓ x)).congr_of_eventuallyEq hσc
+  exact ⟨h₁.unique h₂, ((ContinuousLinearMap.fst ℝ ℝ E).hasFDerivAt.comp_hasDerivAt σ hcσ).deriv⟩
+
 /-! ### The fold of the parameter along a curve of zeros -/
 
 /-- **The parameter folds along the curve of zeros.** Let `c = (τ, ξ)` be a `C²` curve of zeros
@@ -569,18 +581,11 @@ private theorem exists_eventually_sign_det_fderiv_eq (hf : ContDiffAt ℝ 2 (unc
   obtain ⟨hσf, hcσ, hw⟩ := hσ
   -- The velocity of the curve lies in the kernel of the derivative, and `ℓ ξ' = 1` since `ℓ ξ`
   -- increases at unit rate.
-  have hℓw : ℓ (deriv c σ).2 = 1 := by
-    have h₁ : HasDerivAt (fun s ↦ ℓ (c s).2) (ℓ (deriv c σ).2) σ :=
-      (ℓ.comp (ContinuousLinearMap.snd ℝ ℝ E)).hasFDerivAt.comp_hasDerivAt σ hcσ
-    have h₂ : HasDerivAt (fun s ↦ ℓ (c s).2) 1 σ :=
-      ((hasDerivAt_id σ).const_add (ℓ x)).congr_of_eventuallyEq (hσc.mono fun _ h ↦ h.2)
-    exact h₁.unique h₂
+  obtain ⟨hℓw, hτ⟩ := apply_deriv_snd_eq_one_and_deriv_fst_eq hcσ (hσc.mono fun _ h ↦ h.2)
   have hslice : (fderiv ℝ (f (c σ).1) (c σ).2 : E →ₗ[ℝ] E) =
       (fderiv ℝ (uncurry f) (c σ) : ℝ × E →ₗ[ℝ] E) ∘ₗ LinearMap.inr ℝ ℝ E := by
     exact congrArg (fun L : E →L[ℝ] E ↦ (L : E →ₗ[ℝ] E))
       (fderiv_slice_right (f := uncurry f) (hσf.differentiableAt two_ne_zero))
-  have hτ : deriv (fun σ ↦ (c σ).1) σ = (deriv c σ).1 :=
-    ((ContinuousLinearMap.fst ℝ ℝ E).hasFDerivAt.comp_hasDerivAt σ hcσ).deriv
   rw [hslice, LinearMap.det_comp_inr_eq_det_prod_mul _ ℓ.toLinearMap hw hℓw, ← hΨdet, hτ,
     sign_mul, hσsgn]
 
@@ -785,14 +790,7 @@ private theorem exists_eventually_sign_detLineEquivOfBijective_eq_mul_sign_deriv
     eventually_fderiv_apply_deriv_eq_zero hf hc0 hcd (hcurve.mono fun _ h ↦ h.1)]
     with σ ⟨hσs, hσC, hσβ, ζ, hζ, hℓζ⟩ hσc ⟨hσf, hcσ, hw⟩ s y hsy
   -- The velocity `(τ', ξ')` of the curve satisfies `T ξ' = -(τ' • ∂ₜ f)` and `ℓ ξ' = 1`.
-  have hℓw : ℓ (deriv c σ).2 = 1 := by
-    have h₁ : HasDerivAt (fun s ↦ ℓ (c s).2) (ℓ (deriv c σ).2) σ :=
-      (ℓ.comp (ContinuousLinearMap.snd ℝ ℝ E)).hasFDerivAt.comp_hasDerivAt σ hcσ
-    have h₂ : HasDerivAt (fun s ↦ ℓ (c s).2) 1 σ :=
-      ((hasDerivAt_id σ).const_add (ℓ x)).congr_of_eventuallyEq (hσc.mono fun _ h ↦ h.2)
-    exact h₁.unique h₂
-  have hτ : deriv (fun σ ↦ (c σ).1) σ = (deriv c σ).1 :=
-    ((ContinuousLinearMap.fst ℝ ℝ E).hasFDerivAt.comp_hasDerivAt σ hcσ).deriv
+  obtain ⟨hℓw, hτ⟩ := apply_deriv_snd_eq_one_and_deriv_fst_eq hcσ (hσc.mono fun _ h ↦ h.2)
   have hσd := hσf.differentiableAt two_ne_zero
   have hTw : fderiv ℝ (f (c σ).1) (c σ).2 (deriv c σ).2 =
       -((deriv c σ).1 • fderiv ℝ (uncurry f) (c σ) (1, 0)) := by

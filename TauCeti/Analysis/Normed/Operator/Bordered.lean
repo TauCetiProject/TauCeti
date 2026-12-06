@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Operator.Splitting.Family
 import TauCeti.LinearAlgebra.LinearMap.Bordered
 
 /-!
@@ -58,8 +59,10 @@ theorem ContinuousAt.eventually_isInvertible_coprod_smulRight_prod [CompleteSpac
     (hrange : range (T x₀ : E →ₗ[𝕜] F) = ker (φ : F →ₗ[𝕜] 𝕜)) {ℓ : StrongDual 𝕜 E}
     (hℓ : ℓ v = 1) {c : F} (hc : φ c = 1) :
     ∀ᶠ x in nhds x₀, (((T x).coprod ((ContinuousLinearMap.id 𝕜 𝕜).smulRight c)).prod
-      (ℓ ∘L ContinuousLinearMap.fst 𝕜 E 𝕜)).IsInvertible :=
-  (hT.coprod_smulRight_prod c ℓ).eventually
+      (ℓ ∘L ContinuousLinearMap.fst 𝕜 E 𝕜)).IsInvertible := by
+  obtain ⟨U, hU, hx₀, h⟩ := ContinuousLinearMap.exists_isOpen_isInvertible_prod
+    (A := fun x ↦ (T x).coprod ((ContinuousLinearMap.id 𝕜 𝕜).smulRight c))
+    (q := ℓ ∘L ContinuousLinearMap.fst 𝕜 E 𝕜) (hT.continuousLinearMapCoprod continuousAt_const)
     (ContinuousLinearMap.isInvertible_iff_bijective.2
-      (LinearMap.bijective_coprod_smulRight_prod (φ := (φ : F →ₗ[𝕜] 𝕜)) hker hrange hℓ
-        hc)).eventually_nhds
+      (LinearMap.bijective_coprod_smulRight_prod (φ := (φ : F →ₗ[𝕜] 𝕜)) hker hrange hℓ hc))
+  exact Filter.eventually_of_mem (hU.mem_nhds hx₀) h
