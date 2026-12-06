@@ -34,7 +34,7 @@ densities of dominated vector measures, which is the Radon–Nikodým property o
 * `ContinuousLinearMap.toVectorMeasure`: the vector measure `s ↦ T 𝟙_s` of a bounded operator
   `T : L¹(μ) → X`, for a finite measure `μ`.
 * `ContinuousLinearMap.variation_toVectorMeasure_le`: `|m_T| ≤ ‖T‖ μ`.
-* `ContinuousLinearMap.toVectorMeasure_restrict`: for `L¹` of a restricted measure `μ|_s`, the
+* `ContinuousLinearMap.restrict_toVectorMeasure`: for `L¹` of a restricted measure `μ|_s`, the
   vector measure is carried by `s`.
 * `ContinuousLinearMap.toVectorMeasure_injective`: an operator is determined by its vector measure;
   `T ↦ m_T` is additive and `𝕜`-homogeneous (`ContinuousLinearMap.toVectorMeasure_add`, …) and
@@ -234,7 +234,7 @@ variable [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 X] {s : Set S} [IsFini
 /-- The vector measure of an operator on scalar `L¹` of a restricted measure `μ|_s` is carried
 by `s`. -/
 @[simp]
-theorem toVectorMeasure_restrict (hs : MeasurableSet s) (T : Lp 𝕜 1 (μ.restrict s) →L[𝕜] X) :
+theorem restrict_toVectorMeasure (hs : MeasurableSet s) (T : Lp 𝕜 1 (μ.restrict s) →L[𝕜] X) :
     T.toVectorMeasure.restrict s = T.toVectorMeasure := by
   ext t ht
   rw [VectorMeasure.restrict_apply _ hs ht, toVectorMeasure_apply _ (ht.inter hs),

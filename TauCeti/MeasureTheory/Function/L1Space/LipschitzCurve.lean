@@ -37,6 +37,8 @@ any nontrivially normed field which is a normed `ℝ`-algebra acting compatibly 
 * `LipschitzOnWith.incrementCLM`: the operator on `L¹(a, b)` given by the increments of a curve
   that is Lipschitz on `[a, b]`.
 * `LipschitzOnWith.incrementCLM_indicatorConstLp_Ioc`: it sends `𝟙_(s, t]` to `f t - f s`.
+* `LipschitzOnWith.toVectorMeasure_incrementCLM`: its vector measure is the finite-horizon
+  Stieltjes vector measure of `f`.
 * `LipschitzOnWith.eq_incrementCLM_iff`: a bounded operator is the increment operator of `f`
   if and only if it has the increments of `f`.
 * `LipschitzOnWith.isLeast_nnnorm_incrementCLM`: the norm of the increment operator is the least
@@ -86,7 +88,7 @@ theorem apply_indicatorConstLp_Ioc_eq_sub {s t : ℝ} (hst : s ≤ t) :
       simp only [mem_inter_iff, mem_Ioc]
       grind
     rw [Ioc_eq_empty (not_lt.2 hsa), VectorMeasure.empty, sub_zero,
-      ← T.toVectorMeasure_restrict measurableSet_Ioc,
+      ← T.restrict_toVectorMeasure measurableSet_Ioc,
       VectorMeasure.restrict_apply _ measurableSet_Ioc measurableSet_Ioc,
       VectorMeasure.restrict_apply _ measurableSet_Ioc measurableSet_Ioc, h]
 
@@ -118,6 +120,12 @@ end ContinuousLinearMap
 
 namespace LipschitzOnWith
 
+/-- A curve that is Lipschitz on `[a, b]` is continuous within `[x, b]` at each `x ∈ [a, b]`. -/
+private theorem continuousWithinAt_Icc_right {X : Type*} [PseudoEMetricSpace X] {f : ℝ → X}
+    {K : ℝ≥0} {a b : ℝ} (hf : LipschitzOnWith K f (Icc a b)) {x : ℝ} (hx : x ∈ Icc a b) :
+    ContinuousWithinAt f (Icc x b) x :=
+  (hf.continuousOn x hx).mono (Icc_subset_Icc_left hx.1)
+
 variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup X]
   [NormedSpace ℝ X] [NormedSpace 𝕜 X] [IsScalarTower ℝ 𝕜 X] [CompleteSpace X]
   {f : ℝ → X} {K : ℝ≥0} {a b : ℝ}
@@ -141,11 +149,17 @@ theorem incrementCLM_indicatorConstLp_Ioc (hf : LipschitzOnWith K f (Icc a b)) (
     {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc s b) :
     hf.incrementCLM 𝕜 hab (indicatorConstLp 1 measurableSet_Ioc
       (measure_ne_top (volume.restrict (Ioc a b)) (Ioc s t)) 1) = f t - f s := by
-  have hfr (x : ℝ) (hx : x ∈ Icc a b) : ContinuousWithinAt f (Icc x b) x :=
-    (hf.continuousOn x hx).mono (Icc_subset_Icc_left hx.1)
   have ht' : t ∈ Icc a b := ⟨hs.1.trans ht.1, ht.2⟩
   rw [incrementCLM, VectorMeasure.integralL1CLM_indicatorConstLp, one_smul,
-    BoundedVariationOn.vectorMeasureIcc_Ioc _ hab (hfr s hs) (hfr t ht') hs ht' ht.1]
+    BoundedVariationOn.vectorMeasureIcc_Ioc _ hab (hf.continuousWithinAt_Icc_right hs)
+      (hf.continuousWithinAt_Icc_right ht') hs ht' ht.1]
+
+/-- The vector measure of the increment operator of `f` is the finite-horizon Stieltjes vector
+measure of `f`. -/
+theorem toVectorMeasure_incrementCLM (hf : LipschitzOnWith K f (Icc a b))
+    (hBV : BoundedVariationOn f (Icc a b)) (hab : a ≤ b) :
+    (hf.incrementCLM 𝕜 hab).toVectorMeasure = hBV.vectorMeasureIcc hab :=
+  VectorMeasure.toVectorMeasure_integralL1CLM _
 
 /-- A bounded operator on `L¹(a, b)` is the increment operator of `f` if and only if it sends
 the indicator of `(s, t]` to `f t - f s` whenever `a ≤ s ≤ t ≤ b`. -/
@@ -155,13 +169,12 @@ theorem eq_incrementCLM_iff (hf : LipschitzOnWith K f (Icc a b)) (hab : a ≤ b)
       T (indicatorConstLp 1 measurableSet_Ioc
         (measure_ne_top (volume.restrict (Ioc a b)) (Ioc s t)) 1) = f t - f s := by
   refine ⟨fun h s hs t ht ↦ h ▸ hf.incrementCLM_indicatorConstLp_Ioc hab hs ht, fun h ↦ ?_⟩
-  have hfr (x : ℝ) (hx : x ∈ Icc a b) : ContinuousWithinAt f (Icc x b) x :=
-    (hf.continuousOn x hx).mono (Icc_subset_Icc_left hx.1)
   -- Both operators have the finite-horizon Stieltjes measure of `f` as their vector measure.
   refine ContinuousLinearMap.toVectorMeasure_injective ?_
   rw [incrementCLM, VectorMeasure.toVectorMeasure_integralL1CLM]
-  refine (BoundedVariationOn.eq_vectorMeasureIcc_iff _ hab hfr _).2
-    ⟨T.toVectorMeasure_restrict measurableSet_Ioc, fun x hx ↦ ?_⟩
+  refine (BoundedVariationOn.eq_vectorMeasureIcc_iff _ hab
+    (fun _ hx ↦ hf.continuousWithinAt_Icc_right hx) _).2
+    ⟨T.restrict_toVectorMeasure measurableSet_Ioc, fun x hx ↦ ?_⟩
   rw [T.toVectorMeasure_apply measurableSet_Ioc]
   exact h a (left_mem_Icc.2 hab) x hx
 
