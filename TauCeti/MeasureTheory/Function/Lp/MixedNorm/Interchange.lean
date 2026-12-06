@@ -478,6 +478,7 @@ theorem minkowskiContraction_comp_minkowskiContraction (hp : p ≠ ∞) :
 
 /-- Minkowski's contraction interchanges the factors of a scalar elementary tensor: it sends the
 class of `s ↦ φ(s) x` in `Lᵖ(μ; L^q(ν))` to the class of `t ↦ x(t) φ` in `L^q(ν; Lᵖ(μ))`. -/
+@[simp]
 theorem minkowskiContraction_toSpanSingleton_compLp [CompleteSpace 𝕜] (hpq : p ≤ q)
     (hq : q ≠ ∞) (φ : Lp 𝕜 p μ) (x : Lp 𝕜 q ν) :
     minkowskiContraction 𝕜 𝕜 μ ν p q ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ) =

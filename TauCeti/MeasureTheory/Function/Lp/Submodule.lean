@@ -29,6 +29,18 @@ For a closed subspace `S`, a class lies in `S.lp p μ` exactly when it vanishes 
 from `Lᵖ(μ; E ⧸ S)` (`Submodule.exists_sub_mem_lp_norm_le`): a simple class `f` differs by an
 element of `S.lp p μ` from a class whose norm is at most `1 + ε` times the norm of the image of
 `f` in `Lᵖ(μ; E ⧸ S)`.
+
+## Implementation notes
+
+The construction uses `LinearIsometry.compLpₗᵢ` for the subtype inclusion and Mathlib's
+`LinearIsometry.equivRange`. The quotient lift is built value by value on the finitely many
+values of a simple function.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Springer, 2016, Section 1.2 (Bochner spaces with values in a subspace) and Section 2.1
+  (almost isometric lifts of simple functions to a quotient).
 -/
 
 public section
@@ -137,13 +149,13 @@ theorem exists_sub_mem_lp_norm_le (f : Lp.simpleFunc E p μ) {ε : ℝ} (hε : 0
     ∃ g : Lp E p μ, (f : Lp E p μ) - g ∈ S.lp p μ ∧
       ‖g‖ ≤ (1 + ε) * ‖S.mkQL.compLp (f : Lp E p μ)‖ := by
   -- Lift each value of the quotient almost isometrically.
-  have hlift (v : E ⧸ S) : ∃ w : E, S.mkQ w = v ∧ ‖w‖ ≤ (1 + ε) * ‖v‖ := by
+  have hlift (v : E ⧸ S) : ∃ w : E, Quotient.mk w = v ∧ ‖w‖ ≤ (1 + ε) * ‖v‖ := by
     rcases eq_or_ne v 0 with rfl | hv
     · exact ⟨0, by simp, by simp⟩
     obtain ⟨w, hw, hwv⟩ := Quotient.norm_mk_lt v (mul_pos hε (norm_pos_iff.2 hv))
     exact ⟨w, hw, by linarith⟩
   choose ℓ hℓS hℓ using hlift
-  set g₀ := (Lp.simpleFunc.toSimpleFunc f).map fun y ↦ ℓ (S.mkQ y)
+  set g₀ := (Lp.simpleFunc.toSimpleFunc f).map fun y ↦ ℓ (Quotient.mk y)
   have hg₀ : MemLp g₀ p μ := (Lp.simpleFunc.memLp f).of_le_mul (c := 1 + ε)
     g₀.aestronglyMeasurable (.of_forall fun x ↦ by
       simp only [g₀, SimpleFunc.map_apply]
@@ -153,10 +165,10 @@ theorem exists_sub_mem_lp_norm_le (f : Lp.simpleFunc E p μ) {ε : ℝ} (hε : 0
   · filter_upwards [hf, hg₀.coeFn_toLp, Lp.coeFn_sub (f : Lp E p μ) (hg₀.toLp g₀)]
       with x hfx hgx hsub
     rw [hsub, Pi.sub_apply, ← hfx, hgx, ← Quotient.mk_eq_zero, Quotient.mk_sub]
-    simp only [g₀, SimpleFunc.map_apply]
-    rw [← mkQ_apply, ← mkQ_apply, hℓS, sub_self]
+    simp only [g₀, SimpleFunc.map_apply, hℓS, sub_self]
   · filter_upwards [hf, hg₀.coeFn_toLp, S.mkQL.coeFn_compLp (f : Lp E p μ)] with x hfx hgx hSx
     rw [hgx, hSx, ← hfx]
+    simp only [g₀, SimpleFunc.map_apply, mkQL_apply, mkQ_apply]
     exact hℓ _
 
 end Quotient

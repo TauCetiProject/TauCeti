@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension
+public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 
@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 
 Let `1 ≤ p ≤ r ≤ q < ∞` and let `T : Lᵖ(μ) → L^q(ρ)` be a bounded operator between scalar
 Lebesgue spaces. Then `T` has a tensor extension to the Banach space `Lʳ(ν)`, for every measure
-`ν`, and the extension has the same norm as `T`:
+`ν`, and the extension has norm at most `‖T‖`, with equality when `Lʳ(ν)` is nonzero:
 
 * `ContinuousLinearMap.hasTensorExtension_Lp`: `T` extends to `Lᵖ(μ; Lʳ(ν)) → L^q(ρ; Lʳ(ν))`;
 * `ContinuousLinearMap.norm_tensorExtension_Lp_le`, `ContinuousLinearMap.norm_tensorExtension_Lp`:
@@ -28,9 +28,9 @@ Extensions pass to quotients by closed subspaces
 operator into the fibre (`ContinuousLinearMap.HasTensorExtension.of_antilipschitz`). Hence `T`
 extends to every Banach space `X` isomorphic to a closed subspace of a quotient of some `Lʳ(ν)`:
 
-* `ContinuousLinearMap.hasTensorExtension_of_antilipschitz_quotient`: the extension exists when
+* `ContinuousLinearMap.hasTensorExtension_of_antilipschitz_quotient_Lp`: the extension exists when
   some `J : X → Lʳ(ν) ⧸ N` is `L`-antilipschitz;
-* `ContinuousLinearMap.norm_tensorExtension_le_of_antilipschitz_quotient`: it has norm at most
+* `ContinuousLinearMap.norm_tensorExtension_le_of_antilipschitz_quotient_Lp`: it has norm at most
   `L ‖J‖ ‖T‖`, which is `‖J‖ ‖J⁻¹‖ ‖T‖` for an isomorphism `J` onto a closed subspace.
 
 ## Implementation notes
@@ -129,7 +129,7 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] (N : Submodule 
 operator `T : Lᵖ(μ) → L^q(ρ)` has a tensor extension to every Banach space `X` admitting an
 antilipschitz bounded operator `J` into the quotient of some `Lʳ(ν)` by a closed subspace `N`, that
 is, to every Banach space isomorphic to a closed subspace of such a quotient. -/
-theorem hasTensorExtension_of_antilipschitz_quotient [CompleteSpace X]
+theorem hasTensorExtension_of_antilipschitz_quotient_Lp [CompleteSpace X]
     (hpr : p ≤ r) (hrq : r ≤ q) (hq : q ≠ ∞) (hJ : AntilipschitzWith L J)
     (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ρ) : T.HasTensorExtension X :=
   have hp : p ≠ ∞ := ne_top_of_le_ne_top hq (hpr.trans hrq)
@@ -137,9 +137,10 @@ theorem hasTensorExtension_of_antilipschitz_quotient [CompleteSpace X]
 
 /-- For `1 ≤ p ≤ r ≤ q < ∞`, if `J : X → Lʳ(ν) ⧸ N` is `L`-antilipschitz, the extension of a
 bounded operator `T : Lᵖ(μ) → L^q(ρ)` to `X` has norm at most `L ‖J‖ ‖T‖`. For an isomorphism `J`
-onto a closed subspace this is the bound `‖J‖ ‖J⁻¹‖ ‖T‖`, and for a nonzero `X` the extension has
-norm at least `‖T‖` (`ContinuousLinearMap.HasTensorExtension.norm_le_norm_tensorExtension`). -/
-theorem norm_tensorExtension_le_of_antilipschitz_quotient (hpr : p ≤ r)
+onto a closed subspace this is the bound `‖J‖ ‖J⁻¹‖ ‖T‖`, and for a nonzero Banach space `X` the
+extension has norm at least `‖T‖`
+(`ContinuousLinearMap.HasTensorExtension.norm_le_norm_tensorExtension`). -/
+theorem norm_tensorExtension_le_of_antilipschitz_quotient_Lp (hpr : p ≤ r)
     (hrq : r ≤ q) (hq : q ≠ ∞) (hJ : AntilipschitzWith L J) (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ρ) :
     ‖T.tensorExtension X‖ ≤ L * ‖J‖ * ‖T‖ := by
   have hp : p ≠ ∞ := ne_top_of_le_ne_top hq (hpr.trans hrq)
