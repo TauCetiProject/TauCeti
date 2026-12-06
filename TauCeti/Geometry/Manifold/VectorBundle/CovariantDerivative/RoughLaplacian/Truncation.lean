@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.ExternalTensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Spectrum
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.ExternalTensor
@@ -152,18 +151,9 @@ theorem mul_norm_apply_sub_apply_projection_le (hcov : cov.IsMetricCompatible)
     (w : cov.SobolevH1) :
     R * ‖T (toLp cov w) - T (b.projection {i | μ i + 1 ≤ R ^ 2} (toLp cov w))‖ ≤
       ‖T‖ * ‖w‖ := by
-  have hμ₀ (i : ι) : 0 ≤ μ i :=
-    nonneg_of_forall_energyForm_eq (hμ i) (by rw [hu]; exact b.orthonormal.ne_zero i)
-  have hsub : T (toLp cov w) - T (b.projection {i | μ i + 1 ≤ R ^ 2} (toLp cov w)) =
-      T (b.projection {i | μ i + 1 ≤ R ^ 2}ᶜ (toLp cov w)) := by
-    simp [b.projection_compl]
-  -- The coordinates of `w - Π_R w` live where `R² < μᵢ + 1`, and `‖w‖²_{H¹} = ∑ (μᵢ + 1) cᵢ²`.
-  have hq : HasSum (fun i ↦ (μ i + 1) * ‖⟪b i, toLp cov w⟫_ℝ‖ ^ 2) (‖w‖ ^ 2) := by
-    simpa only [Real.norm_eq_abs, sq_abs] using hasSum_norm_sq hcov hu hμ w
-  have h := b.mul_norm_apply_projection_sq_le {i | μ i + 1 ≤ R ^ 2}ᶜ T (sq_nonneg R)
-    (fun i hi ↦ le_of_lt (not_le.1 hi)) (fun i _ ↦ by linarith [hμ₀ i]) hq
-  rw [hsub, ← pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero, mul_pow, mul_pow]
-  exact h
+  refine b.mul_norm_apply_sub_apply_projection_le (fun i ↦ ?_) (fun v ↦ ?_) T hR w
+  · linarith [nonneg_of_forall_energyForm_eq (hμ i) (by rw [hu]; exact b.orthonormal.ne_zero i)]
+  · simpa only [Real.norm_eq_abs, sq_abs] using hasSum_norm_sq hcov hu hμ v
 
 /-- **The spectral truncation estimate in the operator norm of `H¹(V) → X`.** For a metric
 connection, let a Hilbert basis `b` of `L²(V)` consist of the values of weak eigensections `uᵢ`
@@ -176,10 +166,9 @@ theorem norm_comp_toLp_sub_comp_projection_comp_toLp_le (hcov : cov.IsMetricComp
     {X : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
     (T : LpSection ℝ F V 2 (riemannianVolume I M) →L[ℝ] X) {R : ℝ} (hR : 0 < R) :
     ‖T ∘L toLp cov - T ∘L b.projection {i | μ i + 1 ≤ R ^ 2} ∘L toLp cov‖ ≤ ‖T‖ / R := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
-  rw [div_mul_eq_mul_div, le_div_iff₀ hR, mul_comm _ R]
-  simp only [sub_apply, ContinuousLinearMap.comp_apply]
-  exact mul_norm_apply_sub_apply_projection_le hcov hu hμ T hR.le w
+  refine b.norm_comp_sub_comp_projection_comp_le (fun i ↦ ?_) (fun v ↦ ?_) T hR
+  · linarith [nonneg_of_forall_energyForm_eq (hμ i) (by rw [hu]; exact b.orthonormal.ne_zero i)]
+  · simpa only [Real.norm_eq_abs, sq_abs] using hasSum_norm_sq hcov hu hμ v
 
 /-- **Norm convergence of the spectral truncations.** For a metric connection, let a Hilbert basis
 `b` of `L²(V)` consist of the values of weak eigensections `uᵢ` of `∇*∇` with eigenvalues `μᵢ`. For
@@ -192,11 +181,10 @@ theorem tendsto_norm_comp_toLp_sub_comp_projection_comp_toLp (hcov : cov.IsMetri
     {X : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
     (T : LpSection ℝ F V 2 (riemannianVolume I M) →L[ℝ] X) :
     Tendsto (fun R : ℝ ↦
-        ‖T ∘L toLp cov - T ∘L b.projection {i | μ i + 1 ≤ R ^ 2} ∘L toLp cov‖) atTop (𝓝 0) :=
-  squeeze_zero' (Eventually.of_forall fun _ ↦ ContinuousLinearMap.opNorm_nonneg _)
-    ((eventually_gt_atTop 0).mono fun _ hR ↦
-      norm_comp_toLp_sub_comp_projection_comp_toLp_le hcov hu hμ T hR)
-    (tendsto_const_nhds.div_atTop tendsto_id)
+        ‖T ∘L toLp cov - T ∘L b.projection {i | μ i + 1 ≤ R ^ 2} ∘L toLp cov‖) atTop (𝓝 0) := by
+  refine b.tendsto_norm_comp_sub_comp_projection_comp (fun i ↦ ?_) (fun v ↦ ?_) T
+  · linarith [nonneg_of_forall_energyForm_eq (hμ i) (by rw [hu]; exact b.orthonormal.ne_zero i)]
+  · simpa only [Real.norm_eq_abs, sq_abs] using hasSum_norm_sq hcov hu hμ v
 
 end Single
 
@@ -235,25 +223,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceTruncationRight :
     IsContinuousRiemannianBundle EN (fun y : N ↦ TangentSpace J y) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := ∞)
     (F := EN) (V := fun y : N ↦ TangentSpace J y)
-
-/-- **Products of smooth eigensections are smooth eigensections**: if `∇*∇ s = λ s` and
-`∇*∇ t = μ t` for smooth sections `s` of `V` and `t` of `W`, then `∇*∇ (s ⊗ t) = (λ + μ) (s ⊗ t)`
-for the external tensor product connection on `V ⊠ W` and the Levi-Civita connection of the
-product metric. -/
-theorem smoothRoughLaplacian_externalTensor_of_eq_smul {s : Cₛ^∞⟮I; F, V⟯}
-    {t : Cₛ^∞⟮J; G, W⟯} {lam mu : ℝ}
-    (hs : cov₁.smoothRoughLaplacian (leviCivitaConnection I M) s = lam • s)
-    (ht : cov₂.smoothRoughLaplacian (leviCivitaConnection J N) t = mu • t) :
-    (cov₁.externalTensor cov₂).smoothRoughLaplacian (leviCivitaConnection (I.prod J) (M × N))
-        (s.externalTensor t) = (lam + mu) • s.externalTensor t :=
-  ContMDiffSection.ext fun p ↦ by
-    have hs' := congr($hs p.1)
-    have ht' := congr($ht p.2)
-    simp only [smoothRoughLaplacian_apply, ContMDiffSection.coe_smul, Pi.smul_apply] at hs' ht'
-    have hst : ⇑(s.externalTensor t) = fun q ↦ (s q.1 ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q) :=
-      funext (ContMDiffSection.externalTensor_apply s t)
-    simpa [hst] using roughLaplacian_externalTensor_tmul_of_eq_smul cov₁ cov₂ s.contMDiff
-      t.contMDiff hs' ht'
 
 namespace SobolevH1
 
@@ -350,8 +319,8 @@ theorem norm_comp_toLp_sub_comp_projection_tensorProduct_comp_toLp_le
   exact (norm_comp_toLp_sub_comp_projection_comp_toLp_le (hcov₁.externalTensor hcov₂)
     (μ := fun p ↦ μ p.1 + ν p.2) hB
     (fun p ↦ energyForm_ofSmooth_eq_mul_inner_of_smoothRoughLaplacian_eq_smul
-      (hcov₁.externalTensor hcov₂) (smoothRoughLaplacian_externalTensor_of_eq_smul (hμ p.1)
-        (hν p.2))) T hR :)
+      (hcov₁.externalTensor hcov₂)
+        (smoothRoughLaplacian_externalTensor_of_eq_smul cov₁ cov₂ (hμ p.1) (hν p.2))) T hR :)
 
 end SobolevH1
 
