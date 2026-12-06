@@ -33,7 +33,8 @@ This file draws the linear-algebraic consequences of the `sl₂` representation 
   vanishes for `k > n`.
 * **One step of the Lefschetz decomposition.** Since `Λ` is the adjoint of `L`, the primitive
   subspace is the orthogonal complement of the image of `L`, so `⋀ᵏ⁺² V = L(⋀ᵏ V) ⊕ Pᵏ⁺²`,
-  orthogonally. Iterating it gives the full Lefschetz decomposition `⋀ᵏ V = ⊕ᵢ Lⁱ Pᵏ⁻²ⁱ`.
+  orthogonally. The full Lefschetz decomposition `⋀ᵏ V = ⊕ᵢ Lⁱ Pᵏ⁻²ⁱ` is not proved here: besides
+  iterating this step, it also needs the injectivity of powers of `L` on primitive vectors.
 
 At a point of a Hermitian manifold, `V` is the tangent space with its metric and complex
 structure. The pointwise hard Lefschetz isomorphism on forms is what, on a compact Kähler manifold,
@@ -133,7 +134,7 @@ private theorem dualLefAlg_apply_of_lt_two {k : ℕ} (hk : k < 2) {x : ExteriorA
   simp [dualLefAlg, LinearMap.sum_apply,
     ExteriorAlgebra.contractLeft_contractLeft_eq_zero_of_lt_two _ _ hk hx]
 
-/-- The dual Lefschetz operator lowers the degree by two, and kills degrees below two. -/
+/-- The dual Lefschetz operator lowers the degree by two. -/
 private theorem dualLefAlg_apply_mem {k : ℕ} {x : ExteriorAlgebra ℝ V} (hx : x ∈ ⋀[ℝ]^(k + 2) V) :
     J.dualLefAlg x ∈ ⋀[ℝ]^k V := by
   have h := (J.dualLefschetz k ⟨x, hx⟩).property
@@ -334,8 +335,7 @@ theorem primitive_add_two_eq_orthogonal_range_lefschetz (k : ℕ) :
 /-- **One step of the Lefschetz decomposition**, `⋀ᵏ⁺² V = L(⋀ᵏ V) ⊕ Pᵏ⁺²`: every `(k + 2)`-vector
 is uniquely the sum of a vector `ω ∧ y` in the image of `L` and a primitive `(k + 2)`-vector, and
 the two summands are orthogonal
-(`TauCeti.AlmostComplexStructure.primitive_add_two_eq_orthogonal_range_lefschetz`). Iterating it
-gives the full Lefschetz decomposition `⋀ᵏ V = ⊕ᵢ Lⁱ Pᵏ⁻²ⁱ`. -/
+(`TauCeti.AlmostComplexStructure.primitive_add_two_eq_orthogonal_range_lefschetz`). -/
 theorem isCompl_range_lefschetz_primitive (k : ℕ) :
     IsCompl (LinearMap.range (J.lefschetz k)) (J.primitive (k + 2)) := by
   rw [primitive_add_two_eq_orthogonal_range_lefschetz hJ]
