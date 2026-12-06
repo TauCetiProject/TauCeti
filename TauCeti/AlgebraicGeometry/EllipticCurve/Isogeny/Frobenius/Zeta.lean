@@ -12,6 +12,8 @@ public import TauCeti.FieldTheory.RatFunc.Mobius
 public import TauCeti.RingTheory.PowerSeries.Log.Basic
 -- Proof-only: the Hasse bound `a_q² ≤ 4q`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.HasseBound
+-- Proof-only: the absolute value of a root of `X² - t X + q` when `t² ≤ 4q`.
+import TauCeti.NumberTheory.WeilNumber.Basic
 
 /-!
 # The zeta function of an elliptic curve over a finite field
@@ -247,24 +249,17 @@ theorem norm_eq_inv_sqrt_card_of_one_sub_frobeniusTrace_mul_add_card_mul_sq_eq_z
     ‖z‖ = (√(Nat.card F : ℝ))⁻¹ := by
   have hHasse : (W.frobeniusTrace : ℝ) ^ 2 ≤ 4 * (Nat.card F : ℝ) := by
     exact_mod_cast W.frobeniusTrace_sq_le_four_mul_card
-  have hq : 0 < (Nat.card F : ℝ) := by exact_mod_cast Nat.card_pos
-  set a : ℝ := (W.frobeniusTrace : ℝ)
-  set q : ℝ := (Nat.card F : ℝ)
-  -- the real and imaginary parts of the equation `1 - a z + q z² = 0`
-  have hre := congrArg Complex.re hz
-  have him := congrArg Complex.im hz
-  simp only [Complex.sub_re, Complex.add_re, Complex.mul_re, Complex.one_re, Complex.intCast_re,
-    Complex.intCast_im, Complex.natCast_re, Complex.natCast_im, sq, Complex.zero_re, Complex.sub_im,
-    Complex.add_im, Complex.mul_im, Complex.one_im, Complex.zero_im] at hre him
-  -- either `z` is real, and then a double root as `a² ≤ 4q`, or `2 q re z = a`
-  have hnorm : q * Complex.normSq z = 1 := by
-    rw [Complex.normSq_apply]
-    have him' : z.im * (2 * q * z.re - a) = 0 := by linear_combination him
-    rcases mul_eq_zero.mp him' with hy | hx
-    · rw [hy] at hre ⊢
-      nlinarith [sq_nonneg (2 * q * z.re - a)]
-    · linear_combination -hre + z.re * hx
-  rw [Complex.norm_def, ← Real.sqrt_inv, eq_inv_of_mul_eq_one_right hnorm]
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    simp at hz
+  -- `z⁻¹` is a root of the reciprocal polynomial `X² - a_q X + q`
+  have hw : z⁻¹ ^ 2 - ((W.frobeniusTrace : ℝ) : ℂ) * z⁻¹ + ((Nat.card F : ℝ) : ℂ) = 0 := by
+    push_cast
+    field_simp
+    linear_combination hz
+  have hnorm := norm_eq_sqrt_of_sq_sub_mul_add_eq_zero hHasse hw
+  rw [norm_inv] at hnorm
+  rw [← hnorm, inv_inv]
 
 end WeierstrassCurve
 
