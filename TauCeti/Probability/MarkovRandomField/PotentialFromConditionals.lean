@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovRandomField.CanonicalPotential
 public import TauCeti.Probability.MarkovRandomField.FullConditional
+import TauCeti.Data.Finset.Update
 
 /-!
 # Canonical potentials through full conditionals
@@ -50,7 +51,7 @@ theorem canonicalPotential_eq_sum_log_fullConditional_div_fullConditional (ρ : 
     rw [← B.piecewise_insert x a i]
     exact (hπ B hBA).2
   have hz : π (Function.update (B.piecewise x a) i (a i)) ≠ 0 := by
-    rw [B.update_piecewise_of_notMem x a hiB, Function.update_eq_self]
+    rw [B.update_piecewise_self_of_notMem x a hiB]
     exact (hπ B hBA).1
   rw [log_fullConditional_div_fullConditional (hZ B hBA).1 (hZ B hBA).2 hy hz]
 

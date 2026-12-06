@@ -20,6 +20,9 @@ with no positivity assumption.
 
 * `TauCeti.siteNormalizer_count_eq_margin`: the counting normalizer at `i` is the margin on all
   sites other than `i`.
+* `TauCeti.fullConditional_count_eq_iff`, `TauCeti.isMarkovRandomField_count_iff`: at nonzero
+  margins, equality of counting full conditionals is the cross-multiplied margin identity, and
+  the Markov property in these terms.
 * `TauCeti.IsMarkovRandomField.mul_margin_eq`: the cross-multiplied full-conditional identity
   of a Markov random field, valid also at zero margins.
 * `TauCeti.IsMarkovRandomField.isLocalMarkov`, `SimpleGraph.IsLocalMarkov.isMarkovRandomField`:
@@ -55,6 +58,36 @@ theorem siteNormalizer_count_eq_margin (π : (∀ i, E i) → ℝ≥0) (i : S) (
 
 variable {π : (∀ i, E i) → ℝ≥0} {G : SimpleGraph S}
 
+/-- Where the margins on the sites other than `i` at `x` and `x'` are nonzero, the counting full
+conditionals at `x` and `x'` agree exactly when the cross-multiplied margin identity holds. -/
+theorem fullConditional_count_eq_iff {i : S} {x x' : ∀ i, E i}
+    (h0 : GraphicalModel.margin π (univ.erase i) x ≠ 0)
+    (h0' : GraphicalModel.margin π (univ.erase i) x' ≠ 0) :
+    fullConditional (fun _ ↦ Measure.count) π i x =
+        fullConditional (fun _ ↦ Measure.count) π i x' ↔
+      ∀ y, π (Function.update x i y) * GraphicalModel.margin π (univ.erase i) x' =
+        π (Function.update x' i y) * GraphicalModel.margin π (univ.erase i) x := by
+  simp only [funext_iff, fullConditional_def, siteNormalizer_count_eq_margin]
+  refine forall_congr' fun y ↦ ?_
+  rw [ENNReal.div_eq_div_iff (ENNReal.coe_ne_zero.2 h0') ENNReal.coe_ne_top
+    (ENNReal.coe_ne_zero.2 h0) ENNReal.coe_ne_top, mul_comm, eq_comm, mul_comm]
+  norm_cast
+  exact eq_comm
+
+/-- With counting reference measures, the Markov property is the cross-multiplied margin
+identity at every pair of configurations agreeing on the neighbours of `i` and having nonzero
+margins on the sites other than `i`. -/
+theorem isMarkovRandomField_count_iff :
+    IsMarkovRandomField (fun _ ↦ Measure.count) G π ↔ ∀ i x x', (∀ j, G.Adj i j → x j = x' j) →
+      GraphicalModel.margin π (univ.erase i) x ≠ 0 →
+      GraphicalModel.margin π (univ.erase i) x' ≠ 0 →
+      ∀ y, π (Function.update x i y) * GraphicalModel.margin π (univ.erase i) x' =
+        π (Function.update x' i y) * GraphicalModel.margin π (univ.erase i) x := by
+  simp only [isMarkovRandomField_iff, siteNormalizer_count_eq_margin, ne_eq,
+    ENNReal.coe_eq_zero, ENNReal.coe_ne_top, not_false_eq_true, forall_const]
+  exact forall₄_congr fun i x x' _ ↦ forall₂_congr fun h0 h0' ↦
+    fullConditional_count_eq_iff h0 h0'
+
 /-- In a finite counting model, neighbouring agreement implies the cross-multiplied
 full-conditional identity, including where a conditioning margin is zero. -/
 theorem IsMarkovRandomField.mul_margin_eq
@@ -71,15 +104,8 @@ theorem IsMarkovRandomField.mul_margin_eq
   rcases eq_or_ne (GraphicalModel.margin π (univ.erase i) x') 0 with h0' | h0'
   · have hp : π (Function.update x' i (x i)) = 0 := nonpos_iff_eq_zero.1 (hle.trans_eq h0')
     simp [hp, h0']
-  have heq := congrFun ((isMarkovRandomField_iff.1 h) i x x' hx
-    (by simpa [siteNormalizer_count_eq_margin] using h0)
-    (by simp [siteNormalizer_count_eq_margin])
-    (by simpa [siteNormalizer_count_eq_margin] using h0')
-    (by simp [siteNormalizer_count_eq_margin])) (x i)
-  simp only [fullConditional_def, Function.update_eq_self, siteNormalizer_count_eq_margin] at heq
-  have hr := congrArg ENNReal.toReal heq
-  simp only [ENNReal.toReal_div, ENNReal.coe_toReal] at hr
-  exact_mod_cast (div_eq_div_iff (NNReal.coe_ne_zero.2 h0) (NNReal.coe_ne_zero.2 h0')).1 hr
+  simpa only [Function.update_eq_self] using
+    isMarkovRandomField_count_iff.1 h i x x' hx h0 h0' (x i)
 
 open GraphicalModel
 
@@ -130,18 +156,12 @@ for counting reference measures, with no positivity assumption. -/
 theorem IsLocalMarkov.isMarkovRandomField (h : G.IsLocalMarkov π) :
     IsMarkovRandomField (fun _ ↦ Measure.count) G π := by
   rw [isLocalMarkov_iff_margin] at h
-  rw [isMarkovRandomField_iff]
-  intro i x x' hx h0 _ h0' _
+  rw [isMarkovRandomField_count_iff]
+  intro i x x' hx h0 h0' y
   have hN : margin π (G.neighborFinset i) x = margin π (G.neighborFinset i) x' :=
     dependsOn_margin fun j hj ↦ hx j ((G.mem_neighborFinset i j).1 hj)
-  have hN0 : margin π (G.neighborFinset i) x ≠ 0 := by
-    intro hz
-    apply h0
-    have hsub : G.neighborFinset i ⊆ univ.erase i :=
-      subset_erase.2 ⟨subset_univ _, G.notMem_neighborFinset_self i⟩
-    simp only [siteNormalizer_count_eq_margin, margin_eq_zero_of_subset hsub hz,
-      ENNReal.coe_zero]
-  funext y
+  have hN0 : margin π (G.neighborFinset i) x ≠ 0 := fun hz ↦ h0 <| margin_eq_zero_of_subset
+    (subset_erase.2 ⟨subset_univ _, G.notMem_neighborFinset_self i⟩) hz
   have hE : margin π (insert i (G.neighborFinset i)) (Function.update x i y) =
       margin π (insert i (G.neighborFinset i)) (Function.update x' i y) := by
     apply dependsOn_margin
@@ -153,24 +173,17 @@ theorem IsLocalMarkov.isMarkovRandomField (h : G.IsLocalMarkov π) :
   have hm (u : ∀ i, E i) := h i (Function.update u i y)
   simp only [margin_update_of_notMem (G.notMem_neighborFinset_self i),
     margin_update_of_notMem (notMem_erase i univ)] at hm
-  have heq : π (Function.update x i y) * margin π (univ.erase i) x' =
-      π (Function.update x' i y) * margin π (univ.erase i) x := by
-    apply mul_left_cancel₀ hN0
-    calc margin π (G.neighborFinset i) x *
-          (π (Function.update x i y) * margin π (univ.erase i) x')
-        = margin π (insert i (G.neighborFinset i)) (Function.update x i y) *
-          margin π (univ.erase i) x * margin π (univ.erase i) x' := by rw [← mul_assoc, hm x]
-      _ = margin π (G.neighborFinset i) x *
-          (π (Function.update x' i y) * margin π (univ.erase i) x) := by
-        rw [hE, hN]
-        calc _ = (margin π (insert i (G.neighborFinset i)) (Function.update x' i y) *
-            margin π (univ.erase i) x') * margin π (univ.erase i) x := by ring
-             _ = _ := by rw [← hm x', mul_assoc]
-  simp only [fullConditional_def, siteNormalizer_count_eq_margin]
-  apply (ENNReal.div_eq_div_iff
-    (by simpa [siteNormalizer_count_eq_margin] using h0') ENNReal.coe_ne_top
-    (by simpa [siteNormalizer_count_eq_margin] using h0) ENNReal.coe_ne_top).2
-  exact_mod_cast (by simpa only [mul_comm] using heq)
+  apply mul_left_cancel₀ hN0
+  calc margin π (G.neighborFinset i) x *
+        (π (Function.update x i y) * margin π (univ.erase i) x')
+      = margin π (insert i (G.neighborFinset i)) (Function.update x i y) *
+        margin π (univ.erase i) x * margin π (univ.erase i) x' := by rw [← mul_assoc, hm x]
+    _ = margin π (G.neighborFinset i) x *
+        (π (Function.update x' i y) * margin π (univ.erase i) x) := by
+      rw [hE, hN]
+      calc _ = (margin π (insert i (G.neighborFinset i)) (Function.update x' i y) *
+          margin π (univ.erase i) x') * margin π (univ.erase i) x := by ring
+           _ = _ := by rw [← hm x', mul_assoc]
 
 end SimpleGraph
 

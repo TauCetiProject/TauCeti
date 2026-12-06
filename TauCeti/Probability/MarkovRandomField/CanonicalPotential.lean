@@ -12,6 +12,7 @@ public import Mathlib.Logic.Function.DependsOn
 import Mathlib.Data.Finset.Piecewise
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Finset.Update
 
 /-!
 # The canonical potential of a density
@@ -85,7 +86,7 @@ theorem canonicalPotential_eq_sum_log_sub_log (π : (∀ i, E i) → ℝ≥0) (a
   refine (sum_powerset_insert_neg_one_pow_mul (notMem_erase i A)
     (fun B ↦ Real.log (π (B.piecewise x a)))).trans (sum_congr rfl fun B hB ↦ ?_)
   have hiB : i ∉ B := fun h ↦ notMem_erase i A (mem_powerset.1 hB h)
-  rw [← B.piecewise_insert x a i, B.update_piecewise_of_notMem x a hiB, Function.update_eq_self]
+  rw [← B.piecewise_insert x a i, B.update_piecewise_self_of_notMem x a hiB]
 
 /-- The canonical potential of the empty set is `log π(a)`. -/
 @[simp]

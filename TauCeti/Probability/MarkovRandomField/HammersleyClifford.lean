@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import TauCeti.Probability.MarkovRandomField.Basic
 public import TauCeti.Probability.MarkovRandomField.CanonicalPotential
 import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Data.Finset.Update
 
 /-!
 # Markov random fields and the Hammersley–Clifford theorem
@@ -109,7 +110,7 @@ theorem IsMarkovRandomField.canonicalPotential_eq_zero (hG : IsMarkovRandomField
       π (Function.update (B.piecewise x a) i (x i)) ≠ 0 ∧
       π (Function.update (B.piecewise x a) i (a i)) ≠ 0 := by
     rw [← B.piecewise_insert x a i,
-      B.update_piecewise_of_notMem x a (fun h ↦ notMem_erase i A (hB h)), Function.update_eq_self]
+      B.update_piecewise_self_of_notMem x a fun h ↦ notMem_erase i A (hB h)]
     exact ⟨hπ _ (insert_subset hi (hB.trans (erase_subset _ _))),
       hπ _ (hB.trans (erase_subset _ _))⟩
   have hn : ∀ k, G.Adj i k → (insert j T).piecewise x a k = T.piecewise x a k :=
