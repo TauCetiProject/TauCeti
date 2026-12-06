@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.FiberBundle.Associated.Basic
 public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.Homotopy.Basic
+public import TauCeti.Topology.Category.TopCat.Trivialization
 
 /-!
 # The fibre inclusions of an associated bundle
@@ -21,6 +22,9 @@ associated bundle `P ×_G F` over `p.proj` by `v ↦ [p, v]`
   `P ×_G F` at `b`, the point with coordinates `(x, v)` is `[p, v]` for the frame `p` with
   coordinates `(x, 1)` in the preferred trivialization of `P` at `b`
   (`TauCeti.AssociatedBundle.trivializationAt_symm_eq_fiberInclusion`).
+  In `TopCat`, with the projection `TauCeti.AssociatedBundle.projHom`, this says that the fibre
+  inclusion of the preferred chart at `b` over `x` is the fibre inclusion of that frame
+  (`TauCeti.AssociatedBundle.trivialization_fiberInclusion_trivializationAt`).
 * **Joined frames give homotopic inclusions.** A path of frames `p_s` from `p` to `q` gives the
   homotopy `(s, v) ↦ [p_s, v]` from the inclusion of `p` to that of `q`
   (`TauCeti.AssociatedBundle.homotopic_fiberInclusion_of_joined`). So when the total space of `P` is
@@ -40,6 +44,8 @@ public section
 noncomputable section
 
 open Bundle Topology
+
+universe w
 
 namespace TauCeti.AssociatedBundle
 
@@ -96,5 +102,34 @@ theorem homotopic_fiberInclusion_of_joined {p q : TotalSpace G P} (h : Joined p 
     exact hγ.totalSpaceMk_associatedBundleMk continuous_snd
   · simp [γ]
   · simp [γ]
+
+end TauCeti.AssociatedBundle
+
+/-! ### The charts in `TopCat` -/
+
+namespace TauCeti.AssociatedBundle
+
+variable {G : Type*} {B : Type w} [TopologicalSpace B] [Group G] [TopologicalSpace G]
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  {F : Type w} [TopologicalSpace F] [MulAction G F] [ContinuousSMul G F]
+
+variable (G P F) in
+/-- The projection of the associated bundle `P ×_G F → B`, as a morphism of `TopCat`. -/
+abbrev projHom : TopCat.of (TotalSpace F (AssociatedBundle G P F)) ⟶ TopCat.of B :=
+  TopCat.ofHom ⟨TotalSpace.proj, FiberBundle.continuous_proj F (AssociatedBundle G P F)⟩
+
+/-- The fibre inclusion of the preferred chart of `P ×_G F` at `b` over a point `x` of its base set
+is the fibre inclusion of the frame over `x` with coordinate `1` in the preferred chart of `P`. -/
+theorem trivialization_fiberInclusion_trivializationAt {b x : B}
+    (hx : x ∈ (trivializationAt F (AssociatedBundle G P F) b).baseSet) :
+    Bundle.Trivialization.fiberInclusion (p := projHom G P F)
+        (trivializationAt F (AssociatedBundle G P F) b) hx =
+      TopCat.ofHom (fiberInclusion G F
+        ((trivializationAt G P b).toOpenPartialHomeomorph.symm (x, 1))) := by
+  rw [baseSet_trivializationAt] at hx
+  refine TopCat.ext fun v ↦ ?_
+  rw [Bundle.Trivialization.fiberInclusion_apply, TopCat.ofHom_apply]
+  exact trivializationAt_symm_eq_fiberInclusion hx v
 
 end TauCeti.AssociatedBundle

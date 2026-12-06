@@ -30,10 +30,10 @@ on lifts of a basis of `H^*(M; k)`, whenever such lifts exist. The base `(CPⁿ)
 total space `(S²ⁿ⁺¹)^ι` of the torus model is path connected, so this is the Leray–Hirsch theorem
 for associated bundles, `TauCeti.AssociatedBundle.lerayHirsch_bijective_of_fiberInclusion`.
 
-The classes needed at one stage come from any later stage. The stage inclusion
-`ETₙ ×_T M → ETₙ₊₁ ×_T M` commutes with the fibre inclusions, so classes on `ETₙ₊₁ ×_T M`
-satisfying the hypothesis restrict to classes on `ETₙ ×_T M` satisfying it, and the Leray–Hirsch
-map of `ETₙ ×_T M` with these restricted classes is bijective in the same range
+Classes for one stage can be taken from the next stage. The stage inclusion
+`ETₙ ×_T M → ETₙ₊₁ ×_T M` commutes with the fibre inclusions, so if classes on `ETₙ₊₁ ×_T M`
+satisfy the hypothesis, then the Leray–Hirsch map of `ETₙ ×_T M` with their restrictions is
+bijective in the same range
 (`TauCeti.ComplexProjectiveSpace.lerayHirsch_torusBorel_bijective_of_succ`).
 
 ## Main results
@@ -94,7 +94,7 @@ theorem lerayHirsch_torusBorel_bijective (N : ℕ)
   simp only [torusBorelFiberInclusion_eq_fiberInclusion] at he
   exact lerayHirsch_bijective_of_fiberInclusion N hM e _ he
 
-/-- **Leray–Hirsch classes restrict to the earlier stages.** Let `e d : ι' d → Hᵈ(ETₙ₊₁ ×_T M; k)`
+/-- **Leray–Hirsch classes restrict to the previous stage.** Let `e d : ι' d → Hᵈ(ETₙ₊₁ ×_T M; k)`
 be classes restricting, along the fibre inclusion `v ↦ [x₀, v]` of `ETₙ₊₁ ×_T M` at the image of
 a point `x₀` of `ETₙ` and for every `d ≤ N`, to a basis of `Hᵈ(M; k)`. Then the Leray–Hirsch map of
 `ETₙ ×_T M → (CPⁿ)^ι` with the restrictions of `e` along the stage inclusion

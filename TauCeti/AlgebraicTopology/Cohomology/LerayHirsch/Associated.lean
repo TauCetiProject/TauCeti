@@ -81,24 +81,6 @@ theorem singularCohomologyMap_fiberInclusion_eq_of_joined {p q : TotalSpace G P}
       TopCat.singularCohomologyMap (TopCat.ofHom (fiberInclusion G F q)) n :=
   TopCat.Homotopy.congr_singularCohomologyMap (homotopic_fiberInclusion_of_joined h).some R k M n
 
-variable (G P F) in
-/-- The projection of the associated bundle `P ×_G F → B`, as a morphism of `TopCat`. -/
-abbrev projHom : TopCat.of (TotalSpace F (AssociatedBundle G P F)) ⟶ TopCat.of B :=
-  TopCat.ofHom ⟨TotalSpace.proj, FiberBundle.continuous_proj F (AssociatedBundle G P F)⟩
-
-/-- The fibre inclusion of the preferred chart of `P ×_G F` at `b` over a point `x` of its base set
-is the fibre inclusion of the frame over `x` with coordinate `1` in the preferred chart of `P`. -/
-theorem fiberInclusion_trivializationAt {b x : B}
-    (hx : x ∈ (trivializationAt F (AssociatedBundle G P F) b).baseSet) :
-    Bundle.Trivialization.fiberInclusion (p := projHom G P F)
-        (trivializationAt F (AssociatedBundle G P F) b) hx =
-      TopCat.ofHom (fiberInclusion G F
-        ((trivializationAt G P b).toOpenPartialHomeomorph.symm (x, 1))) := by
-  rw [baseSet_trivializationAt] at hx
-  refine TopCat.ext fun v ↦ ?_
-  rw [Bundle.Trivialization.fiberInclusion_apply, TopCat.ofHom_apply]
-  exact trivializationAt_symm_eq_fiberInclusion hx v
-
 variable {k : Type w} [CommRing k] {ι : ℕ → Type u} [∀ d, DecidableEq (ι d)]
   [∀ d, Projective (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) d).obj
     (𝟙_ (ModuleCat.{w} k))).obj (TopCat.of F))]
@@ -128,7 +110,7 @@ theorem lerayHirsch_bijective_of_forall_fiberInclusion [CompactSpace B] (n : ℕ
   refine TopCat.lerayHirsch_bijective_of_trivializations (p := projHom G P F) e s
     (fun b ↦ trivializationAt F (AssociatedBundle G P F) b) ?_ n hF fun b _ x hx d hd ↦ ?_
   · simpa only [baseSet_trivializationAt, Set.univ_subset_iff] using hs
-  · rw [fiberInclusion_trivializationAt hx]
+  · rw [trivialization_fiberInclusion_trivializationAt hx]
     exact he _ d hd
 
 /-- **The Leray–Hirsch theorem for an associated bundle with a path-connected principal total

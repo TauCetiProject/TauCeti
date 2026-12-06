@@ -179,24 +179,17 @@ theorem subsingleton_homotopyGroup_torusModel_of_lt {N : Type*} (hN : Nat.card N
   -- product, computed factorwise by `HomotopyGroup.piEquiv`.
   exact (HomotopyGroup.piEquiv (N := N) ((LeftToRightAction.equiv _ _).symm x)).subsingleton
 
-/-- **The total space of the finite torus model is path connected**: so is each sphere `S²ⁿ⁺¹`,
-of real dimension `2n + 1 ≥ 1`, and hence their product `(S²ⁿ⁺¹)^ι`. -/
-instance instPathConnectedSpaceTorusModel : PathConnectedSpace (ET ι n) := by
-  have hrank : 1 < Module.rank ℝ (EuclideanSpace ℂ (Fin (n + 1))) := by
-    rw [← Module.finrank_eq_rank, finrank_real_of_complex, finrank_euclideanSpace_fin]
-    norm_cast
-    omega
-  have := isPathConnected_iff_pathConnectedSpace.1
-    (isPathConnected_sphere hrank (0 : EuclideanSpace ℂ (Fin (n + 1))) zero_le_one)
-  exact (LeftToRightAction.homeomorph _ _).surjective.pathConnectedSpace
-    (LeftToRightAction.homeomorph _ _).continuous
+/-- **The total space of the finite torus model is path connected**: so is each sphere `S²ⁿ⁺¹`
+(`TauCeti.ComplexProjectiveSpace.instPathConnectedSpaceSphere`), and hence their product
+`(S²ⁿ⁺¹)^ι`. -/
+instance instPathConnectedSpaceTorusModel : PathConnectedSpace (ET ι n) :=
+  (LeftToRightAction.homeomorph _ _).pathConnectedSpace
 
 /-- The total space of the fibres of the finite torus model, homeomorphic to `(S²ⁿ⁺¹)^ι`, is path
 connected. -/
 instance instPathConnectedSpaceTotalSpaceTorusModel :
     PathConnectedSpace (Bundle.TotalSpace (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n))) :=
-  (MapFiber.totalSpaceHomeomorph _ (torusModelProj ι n)).symm.surjective.pathConnectedSpace
-    (MapFiber.totalSpaceHomeomorph _ (torusModelProj ι n)).symm.continuous
+  (MapFiber.totalSpaceHomeomorph _ (torusModelProj ι n)).symm.pathConnectedSpace
 
 variable (ι n) in
 /-- The projection of the finite torus model is an open quotient map: `(CPⁿ)^ι` carries the
