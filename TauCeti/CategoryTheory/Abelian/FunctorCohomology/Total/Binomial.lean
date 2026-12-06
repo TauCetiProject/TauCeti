@@ -25,9 +25,6 @@ for every homogeneous class `x ∈ Extᵃ(M, Λ)` (with `M` flat-valued) and tot
 
 ## Main results
 
-* `CategoryTheory.Abelian.TotalExt.comp_mk₀_comp_pow_comp_mk₀_of_anticomm`: if `mk₀ σ`
-  anticommutes with `κ : TotalExt Λ Λ` and `σ ≫ ε = ε`, then `mk₀ σ` acts on `comp (κ ^ h) (mk₀ ε)`
-  by `(-1 : ℤ) ^ h`.
 * `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_comp_pow_comp_mk₀`: the graded
   Leibniz binomial rule for Yoneda powers of a degree-`1` class `κ : Ext Λ Λ 1` on
   `TotalExt.externalProduct`.
@@ -49,24 +46,6 @@ open CategoryTheory Limits Abelian
 universe t w v u
 
 namespace CategoryTheory.Abelian.TotalExt
-
-/-- If `mk₀ σ` anticommutes with `κ : TotalExt Λ Λ` and `σ ≫ ε = ε`, then precomposing
-`comp (κ ^ h) (mk₀ ε)` with `mk₀ σ` multiplies it by `(-1 : ℤ) ^ h`. -/
-theorem comp_mk₀_comp_pow_comp_mk₀_of_anticomm {𝒜 : Type u} [Category.{v} 𝒜] [Abelian 𝒜]
-    [HasExt.{w} 𝒜] {Λ S : 𝒜} {κ : TotalExt.{w} Λ Λ} {σ : Λ ⟶ Λ} {ε : Λ ⟶ S}
-    (hσκ : comp (mk₀ σ) κ = -comp κ (mk₀ σ)) (hσε : σ ≫ ε = ε) (h : ℕ) :
-    comp (mk₀ σ) (comp (κ ^ h) (mk₀ ε)) = (-1 : ℤ) ^ h • comp (κ ^ h) (mk₀ ε) := by
-  have h1 : comp (mk₀ σ) κ = comp (comp κ (mk₀ σ)) (-1 : TotalExt.{w} Λ Λ) := by
-    rw [hσκ, map_neg, one_eq_mk₀_id, comp_mk₀_id]
-  have h2 : comp (-1 : TotalExt.{w} Λ Λ) (mk₀ ε) = comp (mk₀ ε) (-1 : TotalExt.{w} S S) := by
-    rw [map_neg, AddMonoidHom.neg_apply, map_neg, one_eq_mk₀_id, one_eq_mk₀_id, mk₀_id_comp,
-      comp_mk₀_id]
-  have h3 := comp_pow_comp_eq_pow_comp_comp_pow h1 (Commute.neg_right (Commute.one_right κ))
-    (by rw [mk₀_comp_mk₀, hσε]) h2 h
-  rw [h3]
-  have hpow : (-1 : TotalExt.{w} S S) ^ h = (-1 : ℤ) ^ h • (1 : TotalExt.{w} S S) := by
-    rw [zsmul_eq_mul, mul_one, Int.cast_pow, Int.cast_neg, Int.cast_one]
-  rw [hpow, map_zsmul, one_eq_mk₀_id, comp_mk₀_id]
 
 section Binomial
 
@@ -109,7 +88,7 @@ theorem externalProduct_comp_mk₀_comp_pow_comp_mk₀
     rw [comp_assoc, mk₀_comp_mk₀, hμ, ← Category.assoc, ← mk₀_comp_mk₀, ← comp_assoc,
       ← externalProduct_comp_mk₀_left_right]
   | succ l ih =>
-    let κ₁ : TotalExt.{t} Λ Λ := DirectSum.of _ 1 κ
+    set κ₁ : TotalExt.{t} Λ Λ := DirectSum.of _ 1 κ
     have hpow : ∀ n : ℕ, κ₁ ^ (n + 1) = comp κ₁ (κ₁ ^ n) := fun n ↦ by
       rw [pow_succ', mul_eq_comp]
     have hstep : comp (comp (externalProduct (DirectSum.of _ a x) y) (mk₀ μ))
@@ -121,7 +100,6 @@ theorem externalProduct_comp_mk₀_comp_pow_comp_mk₀
           (comp (κ₁ ^ l) (mk₀ ε)) := by
       rw [hpow l, ← comp_assoc, ← comp_assoc (comp (externalProduct _ y) (mk₀ μ)) κ₁, hleibniz x y]
       simp only [map_add, AddMonoidHom.add_apply, map_zsmul, AddMonoidHom.smul_apply, comp_assoc]
-      rfl
     rw [hstep, Finset.sum_choose_succ_nsmul fun h j ↦ (-1 : ℤ) ^ ((a + h) * j) •
       comp (externalProduct
         (comp (DirectSum.of _ a x) (comp (κ₁ ^ h) (mk₀ ε)))
@@ -137,11 +115,9 @@ theorem externalProduct_comp_mk₀_comp_pow_comp_mk₀
           (-1 : ℤ) ^ a * (-1 : ℤ) ^ h * (-1 : ℤ) ^ ((a + h) * (l - h)) := by ring
       have hsub : l + 1 - h = l - h + 1 := by omega
       rw [← hxσ, comp_assoc, comp_mk₀_comp_pow_comp_mk₀_of_anticomm hσκ hσε h,
-        map_zsmul, map_zsmul, AddMonoidHom.smul_apply, map_zsmul, AddMonoidHom.smul_apply,
-        comp_assoc y κ₁, ← comp_assoc κ₁, ← hpow (l - h), hsub,
-        hsign, mul_smul, mul_smul, smul_comm (l.choose h) ((-1 : ℤ) ^ a),
-        smul_comm ((-1 : ℤ) ^ ((a + h) * (l - h))) ((-1 : ℤ) ^ h),
-        smul_comm (l.choose h) ((-1 : ℤ) ^ h)]
+        comp_assoc y κ₁, ← comp_assoc κ₁, ← hpow (l - h), hsub, hsign]
+      simp only [map_zsmul, AddMonoidHom.smul_apply]
+      module
     · have hxκ : comp (DirectSum.of _ a x) κ₁ = DirectSum.of _ (a + 1) (x.comp κ rfl) :=
         comp_of_of x κ rfl
       rw [hxκ, ih (x.comp κ rfl) y]
