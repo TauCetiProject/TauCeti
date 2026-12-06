@@ -382,6 +382,12 @@ end IsHermitianAction
 
 section CommRing
 
+/-- The operators `F r` and `F s` commute when `F` is a ring homomorphism out of a commutative
+semiring. -/
+theorem map_apply_map_comm {S : Type*} [CommSemiring S] (F : S →+* (V →L[ℂ] V)) (r s : S)
+    (x : V) : F r (F s x) = F s (F r x) := by
+  simpa only [mul_apply_eq_comp] using DFunLike.congr_fun ((Commute.all r s).map F).eq x
+
 namespace IsHermitianAction
 
 variable {S : Type*} [CommRing S] [StarRing S] {F : S →+* (V →L[ℂ] V)} {B : V →L[ℝ] V →L[ℂ] ℂ}
@@ -399,10 +405,7 @@ theorem pullbackForm (h : IsHermitianAction L F B β) {c : S} (hc : Function.Inj
   exists_riemannForm_eq_intCast hl hm := by
     simpa using h.exists_riemannForm_eq_intCast (h.map_mem c hl) (h.map_mem c hm)
   apply_map a u v := by
-    -- the multiplications `F a` and `F c` commute, as `S` is commutative
-    simp only [ContinuousLinearMap.pullbackForm_apply, ← mul_apply_eq_comp,
-      ((Commute.all c _).map F).eq]
-    simp only [mul_apply_eq_comp, h.apply_map]
+    simp only [ContinuousLinearMap.pullbackForm_apply, map_apply_map_comm F c, h.apply_map]
   star_eq := h.star_eq
 
 /-- Translating `f ∘ F c ∘ e⁻¹` by `F (star c) w` (where `e` represents `F (star c)`) gives the
@@ -412,10 +415,8 @@ theorem normalizedTranslate_comp_equiv (h : IsHermitianAction L F B β) {c : S} 
     h.appellHumbertData.normalizedTranslate (F β) (F (star c) w) (f ∘ F c ∘ e.symm) =
       h.appellHumbertData.normalizedTranslate (F β) (F c w) f ∘ F c ∘ e.symm := by
   have he_symm (x : V) : e.symm (F (star c) x) = x := by rw [← he, e.symm_apply_apply]
-  have hcomm (r s : S) (x : V) : F r (F s x) = F s (F r x) := by
-    simpa only [mul_apply_eq_comp] using DFunLike.congr_fun ((Commute.all r s).map F).eq x
   have hB (u v : V) : B (F (star c) u) (F (star c) v) = B (F c u) (F c v) := by
-    rw [h.apply_map, h.apply_map, star_star, hcomm c (star c)]
+    rw [h.apply_map, h.apply_map, star_star, map_apply_map_comm F c (star c)]
   have hE (u v : V) : h.appellHumbertData.riemannForm (F (star c) u) (F (star c) v) =
       h.appellHumbertData.riemannForm (F c u) (F c v) := by
     simp [riemannForm_appellHumbertData_apply, hB]
@@ -426,7 +427,7 @@ theorem normalizedTranslate_comp_equiv (h : IsHermitianAction L F B β) {c : S} 
     conv_lhs => rw [← e.apply_symm_apply z, he]; exact hB w (e.symm z)
   have hEβ : h.appellHumbertData.riemannForm (F (star c) w) (F β (F (star c) w)) =
       h.appellHumbertData.riemannForm (F c w) (F β (F c w)) := by
-    rw [hcomm β (star c), hcomm β c, hE]
+    rw [map_apply_map_comm F β (star c), map_apply_map_comm F β c, hE]
   simp only [AppellHumbertData.normalizedTranslate_apply, Pi.smul_apply, smul_eq_mul,
     AppellHumbertData.twistedTranslate_apply, form_appellHumbertData, Function.comp_apply,
     hadd, hBz, hB w w, hEβ]

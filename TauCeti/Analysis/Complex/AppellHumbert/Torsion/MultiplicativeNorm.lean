@@ -143,8 +143,7 @@ private theorem normalizedTranslate_map_comp_symm (hc : Injective (F c)) {e : V 
   simp only [normalizedTranslate_apply, riemannForm_appellHumbertData_apply, Pi.smul_apply,
     twistedTranslate_apply, form_appellHumbertData, ContinuousLinearMap.pullbackForm_apply,
     comp_apply, hz, hz']
-  -- the multiplications `F β` and `F c` commute, as `R` is commutative
-  rw [← mul_apply_eq_comp (F β) (F c), ((Commute.all β c).map F).eq, mul_apply_eq_comp]
+  rw [map_apply_map_comm F β c]
 
 /-- **The eigensums are theta functions.** Let `g` be entire and fixed by the normalised
 translations `N_{F c l}` of `B`, `l ∈ L`, and let `ξ` be a character of `c⁻¹ L ⧸ L`. Then the
