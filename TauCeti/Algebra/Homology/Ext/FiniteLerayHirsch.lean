@@ -12,6 +12,7 @@ import Mathlib.Algebra.Exact.Basic
 import Mathlib.Algebra.FiveLemma
 import Mathlib.Basic.Finite.Prod
 import TauCeti.Algebra.DirectSum.Exact
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Finite Leray–Hirsch property for total `Ext` groups
@@ -29,8 +30,6 @@ retract step for roadmap §4.1(c)).
 
 ## Main results
 
-* `CategoryTheory.Abelian.TotalExt.map_of_extClass`: `TotalExt.map Φ` sends the degree-`1`
-  extension class of a short exact sequence `hS` to that of `hS.map_of_exact Φ`.
 * `CategoryTheory.Abelian.TotalExt.lerayHirsch`, `lerayHirsch_of`, `lerayHirsch_comp`,
   `lerayHirsch_comp_mk₀`, `lerayHirsch_comp_extClass`: the Leray–Hirsch map and its naturality
   under `TotalExt.comp`, degree-`0` morphisms, and connecting extension classes.
@@ -68,16 +67,6 @@ namespace CategoryTheory.Abelian.TotalExt
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
   {D : Type u'} [Category.{v'} D] [Abelian D] [HasExt.{w'} D]
   (Φ : C ⥤ D) [Φ.Additive] [PreservesFiniteLimits Φ] [PreservesFiniteColimits Φ]
-
-/-- `TotalExt.map Φ` carries the degree-`1` extension class of a short exact sequence `hS` to the
-extension class of `hS.map_of_exact Φ`. -/
-theorem map_of_extClass {S : ShortComplex C} (hS : S.ShortExact) :
-    TotalExt.map.{w, w'} Φ (DirectSum.of _ 1 hS.extClass) =
-      DirectSum.of _ 1 (hS.map_of_exact Φ).extClass := by
-  -- `ShortComplex.map_X₃` and `ShortComplex.map_X₁` are definitionally `Φ.obj S.X₃` and
-  -- `Φ.obj S.X₁`.
-  rw [TotalExt.map_of, Ext.mapExactFunctor_extClass]
-  rfl
 
 section LerayHirsch
 
@@ -293,13 +282,11 @@ theorem isFiniteLerayHirsch_of_retract {N N' : C}
     (hs : ∀ w, s' (lerayHirsch Φ θ N w) = lerayHirsch Φ θ N' (DirectSum.map (fun _ ↦ s) w))
     (hN' : IsFiniteLerayHirsch Φ θ N') : IsFiniteLerayHirsch Φ θ N := by
   obtain ⟨hN'bij, hN'fin⟩ := (isFiniteLerayHirsch_iff Φ θ N').mp hN'
-  refine (isFiniteLerayHirsch_iff Φ θ N).mpr ⟨⟨fun w₁ w₂ hw ↦ ?_, fun y ↦ ?_⟩,
-    Finite.of_injective s (Function.LeftInverse.injective hrs)⟩
-  · have hsinj : Function.Injective (DirectSum.map fun _ : I ↦ s) :=
-      (DirectSum.map_injective _).mpr fun _ ↦ Function.LeftInverse.injective hrs
-    exact hsinj (hN'bij.injective (by rw [← hs, ← hs, hw]))
-  · obtain ⟨w, hw⟩ := hN'bij.surjective (s' y)
-    exact ⟨DirectSum.map (fun _ ↦ r) w, by rw [← hr, hw, hrs']⟩
+  refine (isFiniteLerayHirsch_iff Φ θ N).mpr
+    ⟨Function.bijective_of_retract (a := DirectSum.map fun _ ↦ s) (c := DirectSum.map fun _ ↦ r)
+      (b := s') (d := r') hN'bij (fun w ↦ (hs w).symm) (fun w ↦ (hr w).symm)
+      (fun w ↦ by ext i; simp [DirectSum.map_apply, hrs]) hrs',
+      Finite.of_injective s (Function.LeftInverse.injective hrs)⟩
 
 end LerayHirsch
 

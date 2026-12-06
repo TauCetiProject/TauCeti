@@ -299,6 +299,15 @@ lemma map_of {a : ℕ} (x : Ext.{w} X Y a) : map G (of _ a x) = of _ a (x.mapExa
 lemma map_mk₀ (f : X ⟶ Y) : map G (mk₀ f) = mk₀ (G.map f) := by
   simp [Ext.mapExactFunctor_mk₀]
 
+/-- `TotalExt.map G` carries the degree-`1` extension class of a short exact sequence `hS` to the
+extension class of `hS.map_of_exact G`. -/
+lemma map_of_extClass {S : ShortComplex C} (hS : S.ShortExact) :
+    map.{w, w'} G (of _ 1 hS.extClass) = of _ 1 (hS.map_of_exact G).extClass := by
+  -- `ShortComplex.map_X₃` and `ShortComplex.map_X₁` are definitionally `G.obj S.X₃` and
+  -- `G.obj S.X₁`.
+  rw [map_of, Ext.mapExactFunctor_extClass]
+  rfl
+
 /-- An exact functor respects Yoneda products. -/
 lemma map_comp (x : TotalExt X Y) (y : TotalExt Y Z) :
     map G (comp x y) = comp (map G x) (map G y) := by
