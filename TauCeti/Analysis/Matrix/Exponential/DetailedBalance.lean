@@ -11,7 +11,7 @@ import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.LinearAlgebra.Matrix.RowCol
 
 /-!
-# Matrix exponential intertwiners, stationarity, and detailed balance
+# Stationarity and detailed balance for matrix exponentials
 
 For continuous-time Markov chains, stationarity and detailed balance for a generator are
 equivalent to the corresponding transition laws. Exponential intertwining proves preservation,
@@ -46,14 +46,26 @@ theorem vecMul_eq_zero_iff_eventuallyEq_vecMul_exp_smul
     {Q : Matrix n n R} {π : n → R} {s : Set 𝕜}
     (hr : 0 < (expSeries 𝕜 (Matrix n n R)).radius) (hs : UniqueDiffWithinAt 𝕜 s 0) :
     π ᵥ* Q = 0 ↔ (fun t : 𝕜 ↦ π ᵥ* exp (t • Q)) =ᶠ[𝓝[s] 0] fun _ ↦ π := by
+  -- Replicate over the same index to use `hr` for both matrices.
+  -- Row replication is injective when the index is nonempty.
   obtain _ | _ := isEmpty_or_nonempty n
   · exact ⟨fun _ ↦ Eventually.of_forall fun _ ↦ Subsingleton.elim _ _,
       fun _ ↦ Subsingleton.elim _ _⟩
   have he := mul_eq_mul_iff_eventuallyEq_exp_smul_mul
     (A := (0 : Matrix n n R)) (B := Q) (X := replicateRow n π) hr hr hs
-  simpa only [Matrix.zero_mul, ← replicateRow_vecMul, eq_comm (a := (0 : Matrix n n R)),
-    replicateRow_eq_zero, smul_zero, exp_zero, Matrix.one_mul, replicateRow_inj, EventuallyEq,
-    eq_comm (a := π)] using he
+  rw [Matrix.zero_mul, ← replicateRow_vecMul] at he
+  constructor
+  · intro h
+    have hzero : (0 : Matrix n n R) = replicateRow n (π ᵥ* Q) := by
+      rw [h, replicateRow_zero]
+    filter_upwards [he.mp hzero] with t ht
+    rw [smul_zero, exp_zero, Matrix.one_mul, ← replicateRow_vecMul, replicateRow_inj] at ht
+    exact ht.symm
+  · intro h
+    have hzero := he.mpr (by
+      filter_upwards [h] with t ht
+      rw [smul_zero, exp_zero, Matrix.one_mul, ← replicateRow_vecMul, ht])
+    exact (replicateRow_eq_zero _).mp hzero.symm
 
 end
 
@@ -82,18 +94,20 @@ theorem HasDetailedBalance.exp [CommRing R] [TopologicalSpace R] [IsTopologicalR
     {Q : Matrix n n R} {π : n → R} (h : Q.HasDetailedBalance π) :
     (exp Q).HasDetailedBalance π := by
   rw [hasDetailedBalance_iff_diagonal_mul_eq_transpose_mul]
+  have hQ : SemiconjBy (diagonal π) Q Qᵀ :=
+    hasDetailedBalance_iff_diagonal_mul_eq_transpose_mul.mp h
   -- When there is no rational algebra structure, the exponential is the identity.
   obtain _ | ⟨⟨ratAlgebra⟩⟩ := isEmpty_or_nonempty (Algebra ℚ (Matrix n n R))
   · simp
   let +nondep : Algebra ℚ (Matrix n n R) := ratAlgebra
   rw [exp_eq_tsum_rat, transpose_tsum]
   by_cases hs : Summable (fun k : ℕ ↦ (k.factorial⁻¹ : ℚ) • Q ^ k)
-  · rw [← hs.tsum_mul_left, ← hs.matrix_transpose.tsum_mul_right]
-    refine tsum_congr fun k ↦ ?_
-    have ht : (((k.factorial⁻¹ : ℚ) • Q ^ k)ᵀ) = (k.factorial⁻¹ : ℚ) • (Q ^ k)ᵀ :=
-      map_rat_smul (transposeAddEquiv n n R) _ _
-    rw [ht, mul_smul_comm, smul_mul_assoc,
-      hasDetailedBalance_iff_diagonal_mul_eq_transpose_mul.mp (h.pow k)]
+  · refine SemiconjBy.tsum_right _ hs hs.matrix_transpose fun k ↦ ?_
+    have ht : (((k.factorial⁻¹ : ℚ) • Q ^ k)ᵀ) = (k.factorial⁻¹ : ℚ) • (Qᵀ ^ k) := by
+      rw [← transpose_pow]
+      exact map_rat_smul (transposeAddEquiv n n R) _ _
+    rw [ht]
+    exact (hQ.pow_right k).smul_right _
   · have ht := summable_matrix_transpose.not.mpr hs
     simp only [tsum_eq_zero_of_not_summable hs, tsum_eq_zero_of_not_summable ht,
       Matrix.mul_zero, Matrix.zero_mul]
@@ -116,7 +130,7 @@ theorem hasDetailedBalance_iff_eventually_hasDetailedBalance_exp_smul
     (hr : 0 < (expSeries 𝕜 (Matrix n n R)).radius) (hs : UniqueDiffWithinAt 𝕜 s 0) :
     Q.HasDetailedBalance π ↔
       ∀ᶠ t : 𝕜 in 𝓝[s] 0, (NormedSpace.exp (t • Q)).HasDetailedBalance π := by
-  let +nondep : Algebra ℚ R := RestrictScalars.algebra ℚ 𝕜 R
+  let : Algebra ℚ R := Algebra.compHom R (algebraMap ℚ 𝕜)
   refine ⟨fun h ↦ Eventually.of_forall h.exp_smul, fun h ↦ ?_⟩
   rw [hasDetailedBalance_iff_diagonal_mul_eq_transpose_mul]
   symm

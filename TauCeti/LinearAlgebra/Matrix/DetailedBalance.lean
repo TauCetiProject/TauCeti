@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
-import TauCeti.LinearAlgebra.Matrix.Intertwining
 
 /-!
 # Detailed balance of matrices
@@ -74,8 +73,7 @@ theorem HasDetailedBalance.pow [Fintype n] [DecidableEq n] [CommSemiring R]
     {Q : Matrix n n R} {π : n → R} (h : Q.HasDetailedBalance π) (k : ℕ) :
     (Q ^ k).HasDetailedBalance π := by
   rw [hasDetailedBalance_iff_diagonal_mul_eq_transpose_mul, transpose_pow]
-  exact (pow_mul_eq_mul_pow_of_mul_eq_mul
-    (hasDetailedBalance_iff_diagonal_mul_eq_transpose_mul.mp h).symm k).symm
+  exact SemiconjBy.pow_right (hasDetailedBalance_iff_diagonal_mul_eq_transpose_mul.mp h) k
 
 /-- When the row sums vanish, detailed-balance weights form a stationary row vector. -/
 theorem HasDetailedBalance.vecMul_eq_zero_of_mulVec_one_eq_zero [Fintype n] [NonAssocSemiring R]
