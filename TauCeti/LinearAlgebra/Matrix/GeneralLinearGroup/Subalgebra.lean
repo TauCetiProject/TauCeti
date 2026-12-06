@@ -31,6 +31,7 @@ endomorphisms of algebras over finite fields, including the zero ring.
   membership of the entries of the matrix and its inverse.
 * `Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`: a matrix coming from the subalgebra carries a
   vector to a vector with entries in the subalgebra exactly when the vector has entries in it.
+* `Matrix.GeneralLinearGroup.forall_map_subtype_mulVec_mem_iff`: the same for a subring.
 * `Matrix.GeneralLinearGroup.mem_map_map_val_iff`: entrywise membership in the image of a subgroup
   of the general linear group over the subalgebra.
 * `Matrix.GeneralLinearGroup.map_eq_self_iff_mem_equalizer`: a matrix is fixed by an entrywise
@@ -112,6 +113,22 @@ theorem mem_map_map_val_iff {S : Subalgebra R A} {H : Subgroup (Matrix.GeneralLi
     exact ⟨g, (hH g).mpr h, rfl⟩
 
 end Subalgebra
+
+section Subring
+
+variable {A : Type*} [CommRing A]
+
+/-- **Matrices over a subring preserve the vectors over it.** For `V ∈ GL_n(S)`, read in `A`, the
+vector `V v` has its entries in `S` exactly when `v` does. -/
+theorem forall_map_subtype_mulVec_mem_iff {S : Subring A} (V : Matrix.GeneralLinearGroup ι S)
+    {v : ι → A} :
+    (∀ i, ((Matrix.GeneralLinearGroup.map S.subtype V : Matrix ι ι A) *ᵥ v) i ∈ S) ↔
+      ∀ i, v i ∈ S :=
+  -- `subalgebraOfSubring S` is `S` with its `ℤ`-algebra structure: it has the same carrier, and
+  -- its inclusion into `A` is `S.subtype`
+  forall_mulVec_mem_iff (S := subalgebraOfSubring S) ⟨V, rfl⟩
+
+end Subring
 
 section Equalizer
 

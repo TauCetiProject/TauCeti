@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.Topology.Instances.Matrix
 import Mathlib.LinearAlgebra.Matrix.Transvection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
 import Mathlib.MeasureTheory.Integral.Marginal
@@ -22,7 +23,8 @@ Let `A` be a locally compact second countable topological ring. The group `GL ι
 acts on the column vectors `ι → A` by `Matrix.mulVec`, so it has a distributive Haar character
 `distribHaarChar (ι → A) : GL ι A →* ℝ≥0`, the factor by which `g` scales additive Haar measure
 on `ι → A`. This file computes it on diagonal matrices, on transvections over a commutative
-ring, and on all invertible matrices over a field `K`:
+ring, on the matrices over a compact open subring, and on all invertible matrices over a field
+`K`:
 
 `distribHaarChar (ι → K) g = distribHaarChar K (det g)`,
 
@@ -45,6 +47,8 @@ is a product of these
 * `MeasureTheory.measurePreserving_transvection_mulVec`: a transvection preserves the product
   `Measure.pi fun _ ↦ μ` of copies of an additively invariant σ-finite measure `μ`.
 * `MeasureTheory.distribHaarChar_transvection`: a transvection has Haar character one.
+* `MeasureTheory.distribHaarChar_map_subtype`: a matrix in `GL_ι(R)`, for a compact open subring
+  `R`, has Haar character one.
 * `MeasureTheory.distribHaarChar_diagGL`: the diagonal matrix with unit entries `d i` scales Haar
   measure by `∏ i, distribHaarChar A (d i)`.
 * `MeasureTheory.distribHaarChar_eq_distribHaarChar_det`: over a locally compact second countable
@@ -137,6 +141,32 @@ theorem distribHaarChar_transvection {i j : ι} (hij : i ≠ j) (c : A) :
   exact he.measure_preimage_equiv _
 
 end TransvectionCharacter
+
+/-! ### Matrices over a compact open subring -/
+
+section Subring
+
+variable [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A]
+
+/-- **Matrices over a compact open subring have Haar character one.** If `R` is a compact open
+subring of `A`, every `V ∈ GL_ι(R)` preserves additive Haar measure on `ι → A`: it maps the
+lattice `R^ι`, of positive finite measure, onto itself. -/
+@[simp]
+theorem distribHaarChar_map_subtype {R : Subring A} (hR : IsCompact (R : Set A))
+    (hRo : IsOpen (R : Set A)) (V : GL ι R) :
+    distribHaarChar (ι → A) (GeneralLinearGroup.map R.subtype V) = 1 := by
+  borelize (ι → A)
+  let K : Set (ι → A) := univ.pi fun _ ↦ (R : Set A)
+  have hK : GeneralLinearGroup.map R.subtype V • K = K := by
+    ext v
+    rw [mem_smul_set_iff_inv_smul_mem, ← map_inv, Units.smul_def, smul_eq_mulVec]
+    simpa [K] using GeneralLinearGroup.forall_map_subtype_mulVec_mem_iff V⁻¹ (v := v)
+  refine distribHaarChar_eq_of_measure_smul_eq_mul (μ := Measure.addHaar) (s := K)
+    ((isOpen_set_pi finite_univ fun _ _ ↦ hRo).measure_ne_zero _ ⟨0, by simp⟩)
+    (isCompact_univ_pi fun _ ↦ hR).measure_lt_top.ne ?_
+  rw [hK, ENNReal.coe_one, one_mul]
+
+end Subring
 
 section Diagonal
 
