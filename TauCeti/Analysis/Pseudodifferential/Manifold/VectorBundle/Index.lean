@@ -82,7 +82,11 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
   in `y` in operator norm. So two operators whose principal symbols are joined by such a family
   over a preconnected space, for instance over `[0, 1]`, have the same index
   (`TauCeti.index_sectionChartSobolevExtension_eq_of_homotopy`), which is (6.2) of Atiyah and
-  Singer.
+  Singer. A family whose readings are jointly smooth in the parameter, the position and the
+  nonzero frequency is such a family
+  (`OpenPartialHomeomorph.continuous_chartHomogeneousSymbol_of_contDiffOn`), so the index is
+  invariant along jointly smooth homotopies of elliptic symbols
+  (`TauCeti.index_sectionChartSobolevExtension_eq_of_contDiffOn_homotopy`).
 * **The index is additive under direct sums.** The index of an elliptic operator is its index
   `dim ker P - dim (Γ(F) ⧸ P Γ(E))` on smooth sections
   (`TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_eq_index`), and on smooth
@@ -126,6 +130,8 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
   `TauCeti`, `TauCeti.index_sectionChartSobolevExtension_eq_of_homotopy`: the index is locally
   constant along continuous families of elliptic principal symbols, so it is invariant under their
   homotopies.
+* `TauCeti.index_sectionChartSobolevExtension_eq_of_contDiffOn_homotopy`: the index is invariant
+  under jointly smooth homotopies of elliptic principal symbols.
 * `index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁` in
   `TauCeti.IsSectionClassicalElliptic`: the index of a direct sum is the sum of the indices.
 * `index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁_of_bijective` in
@@ -671,6 +677,52 @@ theorem index_sectionChartSobolevExtension_eq_of_homotopy [PreconnectedSpace X]
     (fun y ↦ (hAe y).isFredholm_sectionChartSobolevExtension (hA y) hψ hρψ hφ hχφ s) y₀ y₁]
   exact ((hAe y₁).index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq
     (hA y₁) hR (fun x ξ ↦ by rw [hAa, hRa]) hψ hρψ hφ hχφ s).symm
+
+omit [CompactSpace M] in
+/-- **Homotopy invariance of the index along jointly smooth families of symbols.** On a compact
+manifold, let `p ↦ c p` be a family of smooth positively homogeneous `Hom(E, F)`-valued symbols of
+degree `m` on the cotangent bundle, indexed by a real normed space, whose readings
+`χ(x) ψ(x) ℓ(t'ₓ (c_p(x, ξ) (t⁻¹ₓ v)))` in all trivializations, read in every chart `e₀` of the
+maximal atlas, are jointly smooth in the parameter `p`, the position and the nonzero frequency.
+If the `c p` are bijective at every nonzero covector for `p` in a preconnected set `S`, for instance
+a segment, and classical pseudodifferential operators `P, R : Γ(E) → Γ(F)` of order `m` have
+principal symbols `c p₀` and `c p₁` for `p₀, p₁ ∈ S`, then their extensions to
+`H^s(M; E) → H^{s - m}(M; F)` have the same index. -/
+theorem index_sectionChartSobolevExtension_eq_of_contDiffOn_homotopy {Y : Type*}
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    {c : Y → sectionHomogeneousCotangentSymbols n V E W F m}
+    (hc : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+      (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+      (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
+      (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport χ₀ ⊆ t₀'.baseSet)
+      (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
+      (_ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M),
+      ContDiffOn ℝ ∞ (fun q : Y × CoordinateSpace n × CoordinateSpace n ↦
+        chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) * ℓ (t₀'.continuousLinearMapAt ℂ x
+          ((c q.1 : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
+            x ξ (t₀.symm x v)))) e₀ q.2)
+        (Set.univ ×ˢ (e₀.target ×ˢ {η | η ≠ 0})))
+    {S : Set Y} (hS : IsPreconnected S)
+    (hce : ∀ p ∈ S, ∀ x ξ, ξ ≠ 0 → Function.Bijective
+      ((c p : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) x ξ))
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m) {p₀ p₁ : Y} (hp₀ : p₀ ∈ S)
+    (hp₁ : p₁ ∈ S) (hPc : sectionClassicalPrincipalSymbol m P = c p₀)
+    (hRc : sectionClassicalPrincipalSymbol m R = c p₁)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ) :
+    (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).index =
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' R s (s - m)).index := by
+  -- Restricted to `S`, the family is continuous in every localized chart reading.
+  have := isPreconnected_iff_preconnectedSpace.1 hS
+  refine index_sectionChartSobolevExtension_eq_of_homotopy (a := fun p : S ↦ c p)
+    (fun t₀ _ ψ₀ hψ₀ v t₀' _ χ₀ hχ₀ ℓ e₀ he₀ θ₀ ↦ ?_) (fun p ↦ hce p p.property) hP hR
+    (y₀ := ⟨p₀, hp₀⟩) (y₁ := ⟨p₁, hp₁⟩) hPc hRc hψ hρψ hφ hχφ s
+  exact (e₀.continuous_chartHomogeneousSymbol_of_contDiffOn he₀ (fun p ↦
+    mem_sectionHomogeneousCotangentSymbols_iff.1 (c p).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ)
+    (hc t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀) θ₀).comp continuous_subtypeVal
 
 end Homotopy
 
