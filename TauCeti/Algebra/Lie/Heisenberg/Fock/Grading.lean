@@ -261,4 +261,65 @@ theorem weightPiece_singleton_one_eq_span :
       (by simpa only [Module.Basis.singleton_apply] using
         ι_single_basis_mem_weightPiece (Module.Basis.singleton PUnit.{1} R) 0 PUnit.unit) hp
 
+/-- A creation generator associated to any state of H has its creation weight. -/
+theorem ι_single_mem_weightPiece (b : Module.Basis ι R H) (j : ℕ) (h : H) :
+    SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j h) ∈ weightPiece b (j + 1) := by
+  have hr : LinearMap.range (SymmetricAlgebra.ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle j) ≤
+      weightPiece b (j + 1) := by
+    rw [LinearMap.range_eq_map, ← b.span_eq, Submodule.map_span]
+    apply Submodule.span_le.mpr
+    rintro _ ⟨x, ⟨i, rfl⟩, rfl⟩
+    simpa only [LinearMap.comp_apply, Finsupp.lsingle_apply] using
+      ι_single_basis_mem_weightPiece b j i
+  exact hr ⟨h, rfl⟩
+
+private theorem weight_one_exponent {d : (Σ _ : ℕ, ι) →₀ ℕ}
+    (hd : Finsupp.weight (fun i : Σ _ : ℕ, ι ↦ i.1 + 1) d = 1) :
+    ∃ i : ι, d = Finsupp.single ⟨0, i⟩ 1 := by
+  classical
+  let w : (Σ _ : ℕ, ι) → ℕ := fun i ↦ i.1 + 1
+  letI : Finsupp.NonTorsionWeight ℕ w := Finsupp.nonTorsionWeight_of ℕ w (by simp [w])
+  have hne : d ≠ 0 := by intro h; simpa [h] using hd
+  obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hne
+  have hw : w i ≤ 1 := hd ▸ Finsupp.le_weight_of_ne_zero' w hi
+  have h0 : i.1 = 0 := by dsimp [w] at hw; omega
+  have hs := Finsupp.weight_sub_single_add (w := w) hi
+  have hz : Finsupp.weight w (d - Finsupp.single i 1) = 0 := by
+    change Finsupp.weight w d = 1 at hd
+    simp only [hd, w, h0] at hs
+    omega
+  have hsub := (Finsupp.weight_eq_zero_iff_eq_zero w).mp hz
+  refine ⟨i.2, ?_⟩
+  have he := Finsupp.sub_add_single_one_cancel hi
+  rw [hsub, zero_add] at he
+  have hi0 : i = ⟨0, i.2⟩ := by cases i; simp_all
+  simpa only [hi0] using he.symm
+
+/-- The full weight-one space consists exactly of the states h(-1)|0⟩, for arbitrary h. -/
+theorem weightPiece_one_eq_range (b : Module.Basis ι R H) :
+    weightPiece b 1 = LinearMap.range (SymmetricAlgebra.ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle 0) := by
+  classical
+  let E := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)
+  let f : H →ₗ[R] HeisenbergFockSpace R H :=
+    SymmetricAlgebra.ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle 0
+  apply le_antisymm
+  · intro p hp
+    have hp' := (mem_weightPiece b).mp hp
+    have hdecomp : p = ∑ d ∈ (E p).support, E.symm (MvPolynomial.monomial d ((E p).coeff d)) := by
+      calc
+        p = E.symm (E p) := (E.symm_apply_apply p).symm
+        _ = _ := by conv_lhs => rw [(E p).as_sum]; rw [map_sum]
+    rw [hdecomp]
+    apply Submodule.sum_mem
+    intro d hd
+    obtain ⟨i, hi⟩ := weight_one_exponent (hp' (MvPolynomial.mem_support_iff.mp hd))
+    rw [hi, ← MvPolynomial.C_mul_X_pow_eq_monomial, pow_one, map_mul]
+    have hX := SymmetricAlgebra.equivMvPolynomial_symm_X (Finsupp.basis fun _ : ℕ ↦ b) ⟨0, i⟩
+    simp only [Finsupp.coe_basis] at hX
+    rw [hX]
+    refine ⟨(E p).coeff d • b i, ?_⟩
+    simp [E, f, hi, Algebra.algebraMap_eq_smul_one, Algebra.smul_def]
+  · rintro _ ⟨h, rfl⟩
+    exact ι_single_mem_weightPiece b 0 h
+
 end TauCeti.HeisenbergFockSpace
