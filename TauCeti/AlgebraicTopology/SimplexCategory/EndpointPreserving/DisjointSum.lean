@@ -145,13 +145,6 @@ lemma botTopOrdinalSum_map_δ_id {n k : ℕ} (i : Fin (n + 1)) :
       (BotPreserving.δ i, 𝟙 (TopPreserving.mk k)) =
       EndpointPreserving.δ (n := n + k) ⟨i.val, by omega⟩ ≫
         eqToHom (congrArg EndpointPreserving.mk (by simp; omega)) := by
-  have hrhs : (EndpointPreserving.δ (n := n + k) ⟨i.val, by omega⟩ ≫
-      eqToHom (congrArg EndpointPreserving.mk (by simp; omega))).hom =
-      _root_.SimplexCategory.δ (n := n + k + 1) ⟨i.val + 1, by omega⟩ ≫
-        eqToHom (congrArg SimplexCategory.mk (by simp; omega) :
-          ⦋n + k + 2⦌ = tensorObjOf ⦋n + 1⦌ ⦋k⦌) := by
-    rw [WideSubcategory.comp_def, EndpointPreserving.δ_hom]
-    exact congrArg (_ ≫ ·) (eqToHom_map (wideSubcategoryInclusion preservesEndpoints) _)
   apply Eq.symm
   apply (eq_botTopOrdinalSum_map_iff
     (X := (BotPreserving.mk n, TopPreserving.mk k))
@@ -160,21 +153,15 @@ lemma botTopOrdinalSum_map_δ_id {n k : ℕ} (i : Fin (n + 1)) :
   -- characterization above supplies the block inclusions directly.
   constructor
   · dsimp only [botTopOrdinalSum, BotPreserving.mk, TopPreserving.mk]
-    rw [hrhs]
+    rw [EndpointPreserving.δ_comp_eqToHom_hom]
     apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
-    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
-      BotPreserving.δ_hom, toOrderHom_δ_apply, inl'_eval,
-      _root_.SimplexCategory.eqToHom_toOrderHom, OrderEmbedding.toOrderHom_coe,
-      OrderIso.coe_toOrderEmbedding, Fin.castOrderIso_apply, Fin.val_cast, Fin.val_castAdd,
-      Fin.val_succAbove, Fin.val_succ]
+    simp [toOrderHom_δ_apply, inl'_eval, Fin.val_succAbove,
+      _root_.SimplexCategory.eqToHom_toOrderHom]
   · dsimp only [botTopOrdinalSum, BotPreserving.mk, TopPreserving.mk]
-    rw [hrhs]
+    rw [EndpointPreserving.δ_comp_eqToHom_hom]
     apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
-    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
-      WideSubcategory.id_def, id_toOrderHom, OrderHom.id_coe, id_eq, inr'_eval,
-      toOrderHom_δ_apply, _root_.SimplexCategory.eqToHom_toOrderHom,
-      OrderEmbedding.toOrderHom_coe, OrderIso.coe_toOrderEmbedding,
-      Fin.castOrderIso_apply, Fin.val_cast, Fin.val_natAdd, Fin.val_succAbove]
+    simp [toOrderHom_δ_apply, inr'_eval, Fin.val_succAbove,
+      _root_.SimplexCategory.eqToHom_toOrderHom]
     split_ifs <;> omega
 
 /-- On the first factor of a disjoint ordinal sum, a bottom-preserving codegeneracy map
@@ -199,9 +186,6 @@ lemma botTopOrdinalSum_map_σ_id {n k : ℕ} (i : Fin (n + 1)) :
         rw [BotPreserving.δ_hom, BotPreserving.σ_hom]
         exact Fin.galoisConnection_succ_succAbove_predAbove i)
       GaloisConnection.id
-  have hgc_eq : ∀ {X Y : SimplexCategory} (e : X = Y),
-      GaloisConnection (eqToHom e).toOrderHom (eqToHom e.symm).toOrderHom := by
-    rintro X _ rfl; exact GaloisConnection.id
   have hgc₂ : GaloisConnection
       (EndpointPreserving.δ (n := n + k) ⟨i.val, by omega⟩ ≫
         eqToHom (congrArg EndpointPreserving.mk (by omega) :
@@ -209,21 +193,17 @@ lemma botTopOrdinalSum_map_σ_id {n k : ℕ} (i : Fin (n + 1)) :
       (eqToHom (congrArg EndpointPreserving.mk (by omega) :
           EndpointPreserving.mk (n + 1 + k + 1) = EndpointPreserving.mk (n + k + 2)) ≫
         EndpointPreserving.σ (n := n + k + 1) ⟨i.val, by omega⟩).hom.toOrderHom := by
-    have hl : (EndpointPreserving.δ (n := n + k) ⟨i.val, by omega⟩ ≫
-        eqToHom (congrArg EndpointPreserving.mk (by omega) :
-          EndpointPreserving.mk (n + k + 2) = EndpointPreserving.mk (n + 1 + k + 1))).hom =
-        _root_.SimplexCategory.δ (⟨i.val, by omega⟩ : Fin (n + k + 2)).succ ≫ eqToHom he := by
-      rw [WideSubcategory.comp_def, EndpointPreserving.δ_hom]
-      exact congrArg (_ ≫ ·) (eqToHom_map (wideSubcategoryInclusion preservesEndpoints) _)
-    have hr : (eqToHom (congrArg EndpointPreserving.mk (by omega) :
-          EndpointPreserving.mk (n + 1 + k + 1) = EndpointPreserving.mk (n + k + 2)) ≫
-        EndpointPreserving.σ (n := n + k + 1) ⟨i.val, by omega⟩).hom =
-        eqToHom he.symm ≫ _root_.SimplexCategory.σ (n := n + k + 1) ⟨i.val, by omega⟩ := by
-      rw [WideSubcategory.comp_def, EndpointPreserving.σ_hom]
-      exact congrArg (· ≫ _) (eqToHom_map (wideSubcategoryInclusion preservesEndpoints) _)
-    rw [hl, hr]
+    rw [EndpointPreserving.δ_comp_eqToHom_hom, WideSubcategory.comp_def,
+      EndpointPreserving.σ_hom]
+    have hr : (eqToHom (congrArg EndpointPreserving.mk
+        (by omega : n + 1 + k + 1 = n + k + 2))).hom = eqToHom he.symm :=
+      eqToHom_map (wideSubcategoryInclusion preservesEndpoints) _
+    rw [hr]
     exact (Fin.galoisConnection_succ_succAbove_predAbove (n := n + k + 1)
-      ⟨i.val, by omega⟩).compose (hgc_eq he)
+      ⟨i.val, by omega⟩).compose (by
+        simpa using (Fin.castOrderIso
+          (congrArg (fun t : SimplexCategory ↦ t.len + 1) he)).to_galoisConnection)
+  -- The equality transports have definitionally equal underlying maps after the coface rewrite.
   exact EndpointPreserving.hom_ext' <| OrderHom.ext _ _ <| funext fun x ↦
     hgc₁.u_unique hgc₂ fun a ↦ by rw [botTopOrdinalSum_map_δ_id]; rfl
 
@@ -290,6 +270,7 @@ lemma botTopOrdinalSum_map_id_σ {n k : ℕ} (i : Fin (k + 1)) :
       ext; simp; omega
     rw [EndpointPreserving.σ_hom, EndpointPreserving.δ_hom, hidx]
     exact Fin.galoisConnection_predAbove_castSucc_succAbove ⟨n + 1 + i.val, by omega⟩
+  -- The restricted cofaces have definitionally equal underlying maps after rewriting.
   exact EndpointPreserving.hom_ext' <| OrderHom.ext _ _ <| funext fun x ↦
     hgc₁.l_unique hgc₂ fun a ↦ by rw [botTopOrdinalSum_map_id_δ]; rfl
 

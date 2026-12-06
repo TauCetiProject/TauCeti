@@ -40,31 +40,6 @@ namespace TauCeti.SimplexCategory
 open _root_.SimplexCategory _root_.AugmentedSimplexCategory
 open TauCeti.AugmentedSimplexCategory
 
-private theorem endpointGluing_map_val_of_le
-    {X X' : TopPreserving} {Y Y' : BotPreserving} (f : X ⟶ X') (g : Y ⟶ Y')
-    (i : Fin (X.obj.len + Y.obj.len + 1)) (hi : i.val ≤ X.obj.len) :
-    ((EndpointGluing.map f g).toOrderHom i).val =
-      (f.hom.toOrderHom ⟨i.val, by omega⟩).val := by
-  have h := congrArg (fun k ↦ (k.toOrderHom ⟨i.val, by omega⟩).val)
-    (EndpointGluing.gluingInl_map f g)
-  simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
-    gluingInl_apply] at h
-  have hi' : (⟨i.val, by omega⟩ : Fin (X.obj.len + Y.obj.len + 1)) = i := Fin.ext rfl
-  simpa only [Fin.val_mk, hi'] using h
-
-private theorem endpointGluing_map_val_of_gt
-    {X X' : TopPreserving} {Y Y' : BotPreserving} (f : X ⟶ X') (g : Y ⟶ Y')
-    (i : Fin (X.obj.len + Y.obj.len + 1)) (hi : X.obj.len < i.val) :
-    ((EndpointGluing.map f g).toOrderHom i).val =
-      X'.obj.len + (g.hom.toOrderHom ⟨i.val - X.obj.len, by omega⟩).val := by
-  have h := congrArg (fun k ↦ (k.toOrderHom ⟨i.val - X.obj.len, by omega⟩).val)
-    (EndpointGluing.gluingInr_map f g)
-  simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
-    gluingInr_apply] at h
-  have hi' : (⟨X.obj.len + (i.val - X.obj.len), by omega⟩ :
-      Fin (X.obj.len + Y.obj.len + 1)) = i := Fin.ext (by dsimp; omega)
-  simpa only [Fin.val_mk, hi'] using h
-
 private theorem cut_map_inclusion_endpointGluing_castAdd
     {X X' : TopPreserving} {Y Y' : BotPreserving} (f : X ⟶ X') (g : Y ⟶ Y')
     (j₁ : Fin (X'.obj.len + 1)) :
@@ -76,13 +51,13 @@ private theorem cut_map_inclusion_endpointGluing_castAdd
   rw [Fin.lt_def, Fin.lt_def]
   simp only [Fin.val_castSucc, Fin.val_cast, Fin.val_castAdd]
   by_cases hi : i.val ≤ X.obj.len
-  · rw [endpointGluing_map_val_of_le f g i hi]
+  · rw [EndpointGluing.map_val_of_le f g i hi]
     rw [← not_le, ← not_le]
     refine not_congr ?_
     simpa only [Fin.le_def, Fin.val_mk] using
       (f.hom.toOrderHom.leftAdjoint_le_iff (TopPreserving.hom_toOrderHom_last f)
         (y := j₁) (x := ⟨i.val, by omega⟩))
-  · rw [endpointGluing_map_val_of_gt f g i (by omega)]
+  · rw [EndpointGluing.map_val_of_gt f g i (by omega)]
     have h₁ : (f.hom.toOrderHom.leftAdjoint (TopPreserving.hom_toOrderHom_last f) j₁).val <
         X.obj.len + 1 := Fin.isLt _
     have h₂ : j₁.val < X'.obj.len + 1 := Fin.isLt _
@@ -99,11 +74,11 @@ private theorem cut_map_inclusion_endpointGluing_natAdd
   rw [Fin.lt_def, Fin.lt_def]
   simp only [Fin.val_castSucc, Fin.val_cast, Fin.val_natAdd]
   by_cases hi : i.val ≤ X.obj.len
-  · rw [endpointGluing_map_val_of_le f g i hi]
+  · rw [EndpointGluing.map_val_of_le f g i hi]
     have h₁ : (f.hom.toOrderHom ⟨i.val, by omega⟩).val < X'.obj.len + 1 := Fin.isLt _
     omega
   · have hiLt : i.val < X.obj.len + Y.obj.len + 1 := i.isLt
-    rw [endpointGluing_map_val_of_gt f g i (by omega)]
+    rw [EndpointGluing.map_val_of_gt f g i (by omega)]
     have hle : (⟨i.val - X.obj.len, by omega⟩ : Fin (Y.obj.len + 1)) ≤
         g.hom.toOrderHom.rightAdjoint (BotPreserving.hom_toOrderHom_zero g) j₂ ↔
         g.hom.toOrderHom ⟨i.val - X.obj.len, by omega⟩ ≤ j₂ :=

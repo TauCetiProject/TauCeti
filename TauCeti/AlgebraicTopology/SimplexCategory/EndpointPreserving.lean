@@ -290,6 +290,15 @@ def δ {n : ℕ} (i : Fin (n + 1)) : mk (n + 1) ⟶ mk (n + 2) :=
 @[simp]
 lemma δ_hom {n : ℕ} (i : Fin (n + 1)) : (δ i).hom = SimplexCategory.δ i.succ.castSucc := (rfl)
 
+/-- Forgetting endpoint preservation in a coface followed by equality transport
+recovers the ordinary inner coface followed by the underlying transport. -/
+lemma δ_comp_eqToHom_hom {n : ℕ} (i : Fin (n + 1)) {Y : EndpointPreserving}
+    (h : mk (n + 2) = Y) :
+    (δ i ≫ eqToHom h).hom =
+      SimplexCategory.δ i.succ.castSucc ≫ eqToHom (congrArg WideSubcategory.obj h) := by
+  rw [WideSubcategory.comp_def, δ_hom]
+  exact congrArg (_ ≫ ·) (eqToHom_map (wideSubcategoryInclusion preservesEndpoints) h)
+
 /-- The degeneracy `σ i : ⦋n + 1⦌ ⟶ ⦋n⦌` as a morphism of `Δ_∂`. -/
 def σ {n : ℕ} (i : Fin (n + 1)) : mk (n + 1) ⟶ mk n :=
   ⟨SimplexCategory.σ i, preservesEndpoints_σ i⟩

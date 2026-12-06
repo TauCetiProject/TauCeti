@@ -139,6 +139,34 @@ theorem gluingInr_map {X X' : TopPreserving} {Y Y' : BotPreserving}
   intro i
   exact mapOrderHom_inr f g i
 
+/-- At a vertex in the first block, gluing evaluates the top-preserving factor. -/
+theorem map_val_of_le
+    {X X' : TopPreserving} {Y Y' : BotPreserving} (f : X ⟶ X') (g : Y ⟶ Y')
+    (i : Fin (X.obj.len + Y.obj.len + 1)) (hi : i.val ≤ X.obj.len) :
+    ((EndpointGluing.map f g).toOrderHom i).val =
+      (f.hom.toOrderHom ⟨i.val, by omega⟩).val := by
+  have h := congrArg (fun k ↦ (k.toOrderHom ⟨i.val, by omega⟩).val)
+    (EndpointGluing.gluingInl_map f g)
+  simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
+    gluingInl_apply] at h
+  have hi' : (⟨i.val, by omega⟩ : Fin (X.obj.len + Y.obj.len + 1)) = i := Fin.ext rfl
+  simpa only [Fin.val_mk, hi'] using h
+
+/-- Beyond the common endpoint, gluing evaluates the bottom-preserving factor
+and shifts its value by the dimension of the first output block. -/
+theorem map_val_of_gt
+    {X X' : TopPreserving} {Y Y' : BotPreserving} (f : X ⟶ X') (g : Y ⟶ Y')
+    (i : Fin (X.obj.len + Y.obj.len + 1)) (hi : X.obj.len < i.val) :
+    ((EndpointGluing.map f g).toOrderHom i).val =
+      X'.obj.len + (g.hom.toOrderHom ⟨i.val - X.obj.len, by omega⟩).val := by
+  have h := congrArg (fun k ↦ (k.toOrderHom ⟨i.val - X.obj.len, by omega⟩).val)
+    (EndpointGluing.gluingInr_map f g)
+  simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
+    gluingInr_apply] at h
+  have hi' : (⟨X.obj.len + (i.val - X.obj.len), by omega⟩ :
+      Fin (X.obj.len + Y.obj.len + 1)) = i := Fin.ext (by dsimp; omega)
+  simpa only [Fin.val_mk, hi'] using h
+
 @[simp]
 theorem map_id (X : TopPreserving) (Y : BotPreserving) : map (𝟙 X) (𝟙 Y) = 𝟙 _ := by
   apply gluing_hom_ext <;> simp
