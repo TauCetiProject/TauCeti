@@ -100,7 +100,8 @@ theorem nonempty_algEquiv_narrowHilbertClassField_sqrt_three :
       SeparableClosure (candidateGenusFieldBase hd) := IsSepClosed.lift
   rw [← fieldRange_candidateGenusField_three_eq_narrowHilbertClassField hd ι,
     ← candidateGenusField_three_eq hd]
-  exact ⟨ι.equivFieldRange.toRingEquiv.symm.toRatAlgEquiv⟩
+  -- The ring-level range equivalence avoids searching for the quadratic base action on the range.
+  exact ⟨ι.toRingHom.rangeRestrictFieldEquiv.symm.toRatAlgEquiv⟩
 
 /-- The ordinary and narrow Hilbert class fields of `ℚ(√3)` differ: the former has degree one
 and the latter degree two. -/
