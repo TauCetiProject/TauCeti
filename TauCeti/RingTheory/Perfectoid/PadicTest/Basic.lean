@@ -468,6 +468,15 @@ omit [Fact ¬IsUnit (p : R)] in
 theorem algToGeneric_app (c : PadicTest p R) (x : c.ProdRing) :
     (algToGeneric (p := p) (R := R)).app c x = algebraMap c.ProdRing c.GenericRing x := by rfl
 
+omit [Fact ¬IsUnit (p : R)] in
+/-- On each `p`-adic test `c`, `algToGeneric.app c` is the `CommAlgCat` morphism of the scalar
+tower map `c.ProdRing →ₐ[R] c.GenericRing`. Not `@[simp]`: it would rewrite the left-hand side of
+`algToGeneric_app`. -/
+theorem algToGeneric_app_eq_ofHom (c : PadicTest p R) :
+    (algToGeneric (p := p) (R := R)).app c =
+      CommAlgCat.ofHom (IsScalarTower.toAlgHom R c.ProdRing c.GenericRing) :=
+  (rfl)
+
 end PadicTest
 
 end TauCeti
