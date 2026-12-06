@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Modules.SectionEvaluation
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.Dual
+import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Coherence
 import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Pullback
 import TauCeti.CategoryTheory.Monoidal.InvertibleObject
@@ -22,9 +23,11 @@ import TauCeti.Topology.Sets.Closeds
 # Base ideals of sections of a line bundle
 
 A section of a line bundle has a zero scheme whose ideal sheaf is the image of evaluation at
-the section on the dual bundle. The base ideal of a family of sections is the sum of these
-ideals; it is the scheme-theoretic base locus used as the centre of a blowup resolving a
-linear system.
+the section on the dual bundle. The zero scheme is unchanged by transport along a line-bundle
+isomorphism (`InvertibleSheaf.zeroIdealSheaf_hom_app`) and by multiplication by a global unit
+(`InvertibleSheaf.zeroIdealSheaf_units_smul`). The base ideal of a family of sections is the sum
+of these ideals; it is the scheme-theoretic base locus used as the centre of a blowup resolving
+a linear system.
 
 More generally, a morphism `ev : F ⟶ L` from a quasicoherent module pairs with the dual line
 bundle to a functional `F ⊗ L∨ ⟶ 𝒪_X` (`InvertibleSheaf.dualEvaluation`). The morphism `ev`
@@ -65,6 +68,32 @@ theorem zeroIdealSheaf_ideal (s : Γ(L.obj, ⊤)) (U : X.affineOpens) :
     (L.zeroIdealSheaf s).ideal U =
       ((dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s)).imageIdeal U :=
   Hom.imageIdealSheaf_ideal _ _
+
+/-- Transporting a section along an isomorphism of line bundles does not change its zero
+scheme. -/
+@[simp]
+theorem zeroIdealSheaf_hom_app {K : InvertibleSheaf X} (e : L.obj ≅ K.obj) (s : Γ(L.obj, ⊤)) :
+    K.zeroIdealSheaf (e.hom.app ⊤ s) = L.zeroIdealSheaf s := by
+  -- Precomposition with `e` identifies the duals of `K` and `L`.
+  let d : (ihom K.obj).obj (𝟙_ X.Modules) ≅ (ihom L.obj).obj (𝟙_ X.Modules) :=
+    (MonoidalClosed.internalHom.mapIso e.op).app (𝟙_ X.Modules)
+  have he :
+      K.obj.unitHomEquivTop.symm (e.hom.app ⊤ s) = L.obj.unitHomEquivTop.symm s ≫ e.hom := by
+    rw [Equiv.symm_apply_eq, unitHomEquivTop_comp, Equiv.apply_symm_apply]
+  let φ := (dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s)
+  have h : (dualHomUnitEquiv K.obj).symm (K.obj.unitHomEquivTop.symm (e.hom.app ⊤ s)) =
+      d.hom ≫ φ :=
+    (congrArg (dualHomUnitEquiv K.obj).symm he).trans
+      (dualHomUnitEquiv_symm_comp (L.obj.unitHomEquivTop.symm s) e.hom)
+  simp only [zeroIdealSheaf, h]
+  exact Hom.imageIdealSheaf_comp_iso φ d
+
+/-- Multiplying a section by a global unit does not change its zero scheme. -/
+@[simp]
+theorem zeroIdealSheaf_units_smul (u : Γ(X, ⊤)ˣ) (s : Γ(L.obj, ⊤)) :
+    L.zeroIdealSheaf ((u : Γ(X, ⊤)) • s) = L.zeroIdealSheaf s := by
+  simpa only [unitsGlobalSectionsMulEquivAut_apply_hom, globalSectionsSmul_app_top_apply] using
+    L.zeroIdealSheaf_hom_app (unitsGlobalSectionsMulEquivAut L.obj u).asIso s
 
 /-- The base ideal of a family of sections is the sum of their zero ideal sheaves. -/
 def baseIdeal {ι : Type v} (s : ι → Γ(L.obj, ⊤)) : X.IdealSheafData :=

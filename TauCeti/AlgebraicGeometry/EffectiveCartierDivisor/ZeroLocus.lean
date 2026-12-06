@@ -35,9 +35,7 @@ of `L` on an integral scheme have the same zero scheme exactly when they differ 
 (`InvertibleSheaf.zeroIdealSheaf_eq_zeroIdealSheaf_iff`). Together with
 `InvertibleSheaf.exists_ne_zero_zeroIdealSheaf_eq_iff`, this identifies the effective Cartier
 divisors in the class of `L` with the nonzero sections of `L` up to global units: the complete
-linear system of `L`, as in Hartshorne, Proposition II.7.7. The zero scheme of a section is
-unchanged by multiplication by a global unit (`InvertibleSheaf.zeroIdealSheaf_units_smul`) and by
-transport along an isomorphism of line bundles (`InvertibleSheaf.zeroIdealSheaf_hom_app`).
+linear system of `L`, as in Hartshorne, Proposition II.7.7.
 
 More generally, if a map `φ : L₁ ⟶ L₂` of line bundles, twisted by the dual of `L₂` into the
 structure sheaf, has an effective Cartier image ideal `I`, then `L₁ ⊗ L₂^∨ ≅ I` and
@@ -174,34 +172,6 @@ private lemma evaluationEquiv_smul (a : Γ(X, ⊤)) (s : Γ(L.obj, ⊤)) :
   exact ((Scheme.Modules.dualHomUnitEquiv_comp_globalSectionsSmul L.obj _ a).trans
     (congrArg (· ≫ L.obj.globalSectionsSmul a)
       ((Scheme.Modules.dualHomUnitEquiv L.obj).apply_symm_apply t))).symm
-
-/-- Multiplying a section by a global unit does not change its zero scheme. -/
-@[simp]
-theorem zeroIdealSheaf_units_smul (u : Γ(X, ⊤)ˣ) (s : Γ(L.obj, ⊤)) :
-    L.zeroIdealSheaf ((u : Γ(X, ⊤)) • s) = L.zeroIdealSheaf s := by
-  let D := (ihom L.obj).obj (𝟙_ X.Modules)
-  rw [← imageIdealSheaf_evaluationEquiv, ← imageIdealSheaf_evaluationEquiv, evaluationEquiv_smul,
-    ← Scheme.Modules.globalSectionsSmul_naturality,
-    ← Scheme.Modules.unitsGlobalSectionsMulEquivAut_apply_hom D u]
-  exact Scheme.Modules.Hom.imageIdealSheaf_comp_iso _
-    (Scheme.Modules.unitsGlobalSectionsMulEquivAut D u).asIso
-
-/-- Transporting a section along an isomorphism of line bundles does not change its zero
-scheme. -/
-@[simp]
-theorem zeroIdealSheaf_hom_app {K : InvertibleSheaf X} (e : L.obj ≅ K.obj) (s : Γ(L.obj, ⊤)) :
-    K.zeroIdealSheaf (e.hom.app ⊤ s) = L.zeroIdealSheaf s := by
-  -- Precomposition with `e` identifies the duals of `K` and `L`.
-  let d : (ihom K.obj).obj (𝟙_ X.Modules) ≅ (ihom L.obj).obj (𝟙_ X.Modules) :=
-    (MonoidalClosed.internalHom.mapIso e.op).app (𝟙_ X.Modules)
-  have he :
-      K.obj.unitHomEquivTop.symm (e.hom.app ⊤ s) = L.obj.unitHomEquivTop.symm s ≫ e.hom := by
-    rw [Equiv.symm_apply_eq, Scheme.Modules.unitHomEquivTop_comp, Equiv.apply_symm_apply]
-  have h : K.evaluationEquiv (e.hom.app ⊤ s) = d.hom ≫ L.evaluationEquiv s :=
-    (congrArg (Scheme.Modules.dualHomUnitEquiv K.obj).symm he).trans
-      (Scheme.Modules.dualHomUnitEquiv_symm_comp (L.obj.unitHomEquivTop.symm s) e.hom)
-  rw [← imageIdealSheaf_evaluationEquiv, ← imageIdealSheaf_evaluationEquiv, h]
-  exact Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ d
 
 /-- Every effective Cartier ideal `I` whose ideal sheaf, the line bundle `𝒪_X(-D)` of the divisor
 `D` it cuts out, has class `L⁻¹` is the zero ideal sheaf of a section of `L`. No integrality is

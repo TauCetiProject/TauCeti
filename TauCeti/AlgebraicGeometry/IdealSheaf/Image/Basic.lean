@@ -301,6 +301,8 @@ theorem imageIdealSheaf_eq_top_iff
 
 /-- Two monomorphisms into the structure sheaf have the same image ideal exactly when they differ
 by an isomorphism of their sources. -/
+-- The `show` ascriptions select morphisms in `X.Modules`, so the maps compose with `e.hom`
+-- in that category without importing a monoidal structure for the unit notation.
 theorem imageIdealSheaf_eq_iff_exists_iso_comp_eq {N : X.Modules} [N.IsQuasicoherent]
     (φ : M ⟶ (show X.Modules from SheafOfModules.unit X.ringCatSheaf))
     (ψ : N ⟶ (show X.Modules from SheafOfModules.unit X.ringCatSheaf)) [Mono φ] [Mono ψ] :
