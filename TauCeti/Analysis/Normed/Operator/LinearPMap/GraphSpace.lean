@@ -47,6 +47,8 @@ of bounded Fredholm operators applies. The bounded operator has the same range a
   of `x` is at most `√(1 + C²) ‖x‖`; `ContinuousLinearMap.norm_toGraphSpace_toPMap_le` is the case
   of the restriction of a continuous linear map to a submodule.
 * `LinearPMap.tendsto_toGraphSpace_iff`: convergence in the graph norm.
+* `LinearPMap.IsClosed.hasCore_of_denseRange_toGraphSpace`: a submodule of a closed
+  operator's domain with dense graph-space image is a core.
 * `LinearPMap.graphFst` and `LinearPMap.graphSnd`: the inclusion of the graph space into `E` and
   the operator `f` itself, as continuous linear maps of norm at most one.
 * `LinearPMap.isClosed_graphSpace_iff`: the graph space is closed exactly when `f` is.
