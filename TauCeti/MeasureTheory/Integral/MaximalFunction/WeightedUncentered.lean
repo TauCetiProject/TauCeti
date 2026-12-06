@@ -16,6 +16,9 @@ import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Quantitative
 -- `TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral` is imported privately: it supplies
 -- `MeasureTheory.MemLp.ae_enorm_lt_top`, used only in a proof.
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+-- `TauCeti.MeasureTheory.Function.Lp.LIntegralRpow` is imported privately: it supplies
+-- `TauCeti.eLpNorm_le_eLpNorm_of_lintegral_rpow_le`, used only in a proof.
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # Weighted estimates for the uncentred maximal function
@@ -347,8 +350,8 @@ theorem eLpNorm_uncenteredMaximalFunction_withDensity_le (f : E → F) (w : E �
   set μ' := μ.withDensity (uncenteredMaximalFunction μ w)
   have hq : 1 < p.toReal := by
     simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans hp).ne'
-  have hr : 0 < p.toReal / (p.toReal - 1) := div_pos (by linarith) (sub_pos.2 hq)
+  have hp₀ : 0 < p.toReal := zero_lt_one.trans hq
+  have hr : 0 < p.toReal / (p.toReal - 1) := div_pos hp₀ (sub_pos.2 hq)
   -- If `f ∉ Lᵖ(M_u w)`, the right-hand side is infinite.
   by_cases hfin : eLpNorm f p μ' = ∞
   · rw [hfin, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
@@ -356,23 +359,14 @@ theorem eLpNorm_uncenteredMaximalFunction_withDensity_le (f : E → F) (w : E �
   have hf : MemLp f (ENNReal.ofReal p.toReal) μ' := by
     rw [ENNReal.ofReal_toReal hp_top]
     exact lt_top_iff_ne_top.2 hfin
-  have hroot : ((p.toReal / (p.toReal - 1)) ^ p.toReal) ^ (1 / p.toReal) =
-      p.toReal / (p.toReal - 1) := by
-    rw [one_div, Real.rpow_rpow_inv hr.le (by positivity)]
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top
-      (measurable_uncenteredMaximalFunction μ f).aestronglyMeasurable,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top hf.aestronglyMeasurable]
-  simp only [eNorm_eq_self]
-  calc (∫⁻ x, uncenteredMaximalFunction μ f x ^ p.toReal ∂μ.withDensity w) ^ (1 / p.toReal)
-      ≤ (ENNReal.ofReal (3 ^ finrank ℝ E * (p.toReal / (p.toReal - 1)) ^ p.toReal) *
-          ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ') ^ (1 / p.toReal) :=
-        ENNReal.rpow_le_rpow (lintegral_rpow_uncenteredMaximalFunction_withDensity_le f w hq hac hf)
-          (by positivity)
-    _ = _ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
-          ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
-          Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_natCast,
-          ← Real.rpow_mul zero_le_three, hroot, mul_one_div]
+  have hc : (3 ^ ((finrank ℝ E : ℝ) / p.toReal) * (p.toReal / (p.toReal - 1))) ^ p.toReal =
+      3 ^ finrank ℝ E * (p.toReal / (p.toReal - 1)) ^ p.toReal := by
+    rw [Real.mul_rpow (by positivity) hr.le, ← Real.rpow_mul zero_le_three,
+      div_mul_cancel₀ _ hp₀.ne', Real.rpow_natCast]
+  refine eLpNorm_le_eLpNorm_of_lintegral_rpow_le (by positivity) hp_top
+    (measurable_uncenteredMaximalFunction μ f).aestronglyMeasurable ?_
+  simpa only [eNorm_eq_self, hc] using
+    lintegral_rpow_uncenteredMaximalFunction_withDensity_le f w hq hac hf
 
 variable (μ) in
 /-- **The strong-type `(p, p)` inequality for the uncentred maximal function**, with constant
