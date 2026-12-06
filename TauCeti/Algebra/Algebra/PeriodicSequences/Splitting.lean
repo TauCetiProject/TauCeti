@@ -20,9 +20,10 @@ For a commutative semiring `R` and an `R`-algebra `S`, evaluating a periodic seq
 range of `const ⊗ M` (`TauCeti.periodicSequences.rTensor_shift_eq_self_iff`, with no ring or
 torsion assumption on `S` and no flatness assumption on `M`). The proof uses the residue-class
 embeddings `TauCeti.periodicSequences.periodicIndicator` and the period-`N` projection
-`TauCeti.periodicSequences.periodProj`, which resolves any `N`-periodic sequence into its first
-`N` coordinates. When `S` has torsion underlying additive monoid (`IsAddTorsion S`) — in
-particular whenever `(p : S) = 0` for a positive integer `p` — the partial-sum operator
+`TauCeti.periodicSequences.periodProj`, which for `N > 0` resolves any `N`-periodic sequence into
+its first `N` coordinates (and is the zero map when `N = 0`). When `S` has torsion underlying
+additive monoid (`IsAddTorsion S`) — in particular whenever `(p : S) = 0` for a positive integer
+`p` — the partial-sum operator
 `f ↦ (k ↦ ∑ i ∈ Finset.range k, f i)` preserves periodicity and defines an `R`-linear endomorphism
 `TauCeti.periodicSequences.partialSums` of `periodicSequences R S`.
 
@@ -38,8 +39,9 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
   at `k : ℕ` and at `0` on `periodicSequences R S`.
 * `TauCeti.periodicSequences.periodicIndicator`: for `j : Fin N`, the `R`-linear
   embedding `s ↦ (k ↦ if k % N = j then s else 0)` of `S` into `periodicSequences R S`.
-* `TauCeti.periodicSequences.periodProj`: the `R`-linear projection onto
-  `N`-periodic sequences `f ↦ ∑ j : Fin N, periodicIndicator R S N j (f.val j)`.
+* `TauCeti.periodicSequences.periodProj`: for `N > 0`, the `R`-linear projection onto
+  `N`-periodic sequences `f ↦ ∑ j : Fin N, periodicIndicator R S N j (f.val j)` (and the zero map
+  when `N = 0`).
 * `TauCeti.periodicSequences.partialSums`: for `IsAddTorsion S`, the `R`-linear partial-sum
   operator `f ↦ (k ↦ ∑ i ∈ Finset.range k, f i)` on `periodicSequences R S`.
 
@@ -55,8 +57,9 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
   `TauCeti.periodicSequences.periodProj_eq_self_iff`,
   `TauCeti.periodicSequences.periodProj_periodProj`,
   `TauCeti.periodicSequences.periodProj_comp_periodProj`: evaluation of `periodicIndicator`,
-  `∑ j : Fin N, periodicIndicator R S N j = const R S`, evaluation of `periodProj`,
-  `N`-periodicity, fixed-point characterization, and idempotence of `periodProj`.
+  `∑ j : Fin N, periodicIndicator R S N j = const R S` (for `N > 0`), evaluation of `periodProj`
+  (for `N > 0`), `N`-periodicity (for `N > 0`), fixed-point characterization (for `N > 0`), and
+  idempotence of `periodProj`.
 * `TauCeti.periodicSequences.rTensor_const_injective`,
   `TauCeti.periodicSequences.rTensor_shift_eq_self_iff`:
   over any commutative semiring `R` and `R`-algebra `S`, `const ⊗ M` is injective and the fixed
@@ -142,8 +145,8 @@ theorem sum_periodicIndicator (N : ℕ) (hN : 0 < N) :
         congrArg (ofFin R S N hN) (Finset.univ_sum_single (Function.const (Fin N) s))
     _ = const R S s := ofFin_const N hN s
 
-/-- The `R`-linear projection onto `N`-periodic sequences resolving `f` into its first `N`
-coordinates via `periodicIndicator`. -/
+/-- For `N > 0`, the `R`-linear projection onto `N`-periodic sequences resolving `f` into its
+first `N` coordinates via `periodicIndicator`; for `N = 0`, this is the zero map. -/
 def periodProj (N : ℕ) : periodicSequences R S →ₗ[R] periodicSequences R S :=
   ∑ j : Fin N, (periodicIndicator R S N j).comp (evalAt R S j.val)
 
@@ -158,7 +161,7 @@ theorem periodProj_apply_val (N : ℕ) (hN : 0 < N) (f : periodicSequences R S) 
           rw [Finset.univ_sum_single (fun j : Fin N ↦ f.val j.val)]
   rw [h, ofFin_apply_val]
 
-/-- The period-`N` projection fixes every `N`-periodic sequence. -/
+/-- For `N > 0`, the period-`N` projection fixes every `N`-periodic sequence. -/
 theorem periodProj_eq_self {N : ℕ} (hN : 0 < N) {f : periodicSequences R S}
     (hf : Function.Periodic f.val N) : periodProj R S N f = f := by
   ext k
