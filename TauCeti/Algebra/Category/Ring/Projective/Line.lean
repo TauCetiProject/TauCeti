@@ -106,6 +106,19 @@ lemma projLine_map_mk {B B' : CommRingCat.{u}} (f : B ⟶ B') (x : B × B) :
       Quotient.mk (projLineSetoid B') (f.hom x.fst, f.hom x.snd) :=
   rfl
 
+/-- The product functor `(ℙ¹)^ι : CommRingCat.{u} ⥤ Type (max u v)` sending a commutative ring
+`B` to `ι → projLine.obj B`. -/
+@[expose]
+def projLinePow (ι : Type v) : CommRingCat.{u} ⥤ Type (max u v) where
+  obj B := ι → projLine.obj B
+  map f := TypeCat.ofHom fun q i ↦ projLine.map f (q i)
+
+@[simp]
+theorem projLinePow_map_apply (ι : Type v) {B B' : CommRingCat.{u}} (f : B ⟶ B')
+    (q : ι → projLine.obj B) (i : ι) :
+    (projLinePow ι).map f q i = projLine.map f (q i) :=
+  (rfl)
+
 namespace projLine
 
 variable {B B' B'' : CommRingCat.{u}}
