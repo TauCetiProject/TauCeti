@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.MaurerCartan.Circle
-public import TauCeti.Geometry.Lie.MaurerCartan.Hom
+public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.MaurerCartan
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection
 
@@ -35,18 +34,22 @@ that `u` transports `A` to, `Φ_{u⁻¹}^* A = A + π^* (central lift of -2 λ_u
 determinant line `L` the connection `A_L - 2 u⁻¹ du`: the weight-two action of the central circle
 on `L` doubles the logarithmic derivative.
 
-**Covariance.** The central circle acts on half-spinors with weight one and on `L` with weight two,
-so the gauge transformation acts on sections of the spinor bundle `W^ε` by `ψ ↦ u ψ` and on
-sections of `L` by `λ ↦ u² λ` (`CliffordAlgebra.spinCGroup.gaugeAction_centralGauge`). By the gauge
-covariance of induced covariant derivatives
+**Covariance.** On a representation on which the central circle acts with weight `k`, the gauge
+transformation acts on sections of the associated bundle by `σ ↦ u^k σ`
+(`CliffordAlgebra.spinCGroup.gaugeAction_centralGauge`). By the gauge covariance of induced
+covariant derivatives
 (`TauCeti.AssociatedBundle.covariantDerivative_mpullback_gaugeMap_inv_gaugeAction`),
+`∇_(A - 2 u⁻¹ du) (u^k σ) = u^k ∇_A σ`
+(`spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_zpow_smul`).
+The central circle acts on half-spinors with weight one and on `L` with weight two, so
 
 `∇_(A - 2 u⁻¹ du) (u ψ) = u ∇_A ψ`
 
-on spinors (`Orientation.covariantDerivative_add_realDetLiftForm_circleLogDeriv_smul`) and
+on spinors
+(`Orientation.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_smul`) and
 `∇_(A - 2 u⁻¹ du) (u² λ) = u² ∇_A λ` on the determinant line
-(`CliffordAlgebra.spinCGroup.covariantDerivative_add_realDetLiftForm_circleLogDeriv_smul`), where
-the `Spinᶜ` connections are indexed by the connections they induce on `L`.
+(`spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_smul`),
+where the `Spinᶜ` connections are indexed by the connections they induce on `L`.
 
 ## Main definitions
 
@@ -55,15 +58,15 @@ the `Spinᶜ` connections are indexed by the connections they induce on `L`.
 
 ## Main results
 
-* `CliffordAlgebra.spinCGroup.leftMaurerCartanForm_apply_mfderiv_ofCircle`: the Maurer–Cartan form
-  of `Spinᶜ(n)` along `[1, w]` is the central lift of the logarithmic derivative of `w`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_centralGauge`:
   `Φ_u^* A = A + π^* (central lift of 2 λ_u)`.
 * `CliffordAlgebra.spinCGroup.gaugeAction_centralGauge`: on a representation on which the central
   circle acts with weight `k`, the gauge transformation acts by `u^k`.
-* `Orientation.covariantDerivative_add_realDetLiftForm_circleLogDeriv_smul`:
+* `spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_zpow_smul`:
+  `∇_(A - 2 u⁻¹ du) (u^k σ) = u^k ∇_A σ` on a representation of central weight `k`.
+* `Orientation.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_smul`:
   `∇_(A - 2 u⁻¹ du) (u ψ) = u ∇_A ψ` on spinors.
-* `CliffordAlgebra.spinCGroup.covariantDerivative_add_realDetLiftForm_circleLogDeriv_smul`:
+* `spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_smul`:
   `∇_(A - 2 u⁻¹ du) (u² λ) = u² ∇_A λ` on the determinant line.
 
 ## References
@@ -88,39 +91,7 @@ local notation "I" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 
 
 attribute [local instance] finrank_real_complex_fact'
 
-/-! ### The Maurer–Cartan form along the central circle -/
-
 namespace CliffordAlgebra.spinCGroup
-
-section MaurerCartan
-
-variable (n : ℕ) (hQ : realCliffordForm n 0 ≠ 0)
-  {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
-  {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM 2 M]
-
-local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1)
-
-/-- **The Maurer–Cartan form along the central circle.** For a smooth map `w : M → U(1)`, the left
-Maurer–Cartan form of `Spinᶜ(n)` on the velocity of `y ↦ [1, w y]` is the central lift
-`ζ_(λ_w (v))` of the real logarithmic derivative of `w`, where `w⁻¹ dw = i λ_w`. -/
-theorem leftMaurerCartanForm_apply_mfderiv_ofCircle (w : C^∞⟮IM, M; 𝓡 1, Circle⟯) (y : M)
-    (v : TangentSpace IM y) :
-    (leftMaurerCartanForm IC (spinCGroup (realCliffordForm n 0) hQ)).val (ofCircle _ hQ (w y))
-        ![mfderiv IM IC (fun y ↦ ofCircle _ hQ (w y)) y v] =
-      realCentralLift n hQ (w.circleLogDeriv.val y ![v]) := by
-  have hof : MDifferentiable (𝓡 1) IC (ofCircle (realCliffordForm n 0) hQ) :=
-    (contMDiff_realOfCircle n hQ).mdifferentiable (by simp)
-  have hw : MDifferentiableAt IM (𝓡 1) w y := (w.contMDiff y).mdifferentiableAt (by simp)
-  -- `θ (d[1, w] v) = d[1, ·]_1 (θ (dw v))` by naturality, and `θ (dw v) = d(exp)_0 (λ_w v)`.
-  have h := (ofCircle (realCliffordForm n 0) hQ).leftMaurerCartanForm_apply_mfderiv (hof 1) (w y)
-    (mfderiv IM (𝓡 1) w y v)
-  rw [w.leftMaurerCartanForm_apply_mfderiv_circle y v] at h
-  exact (congrArg (fun ξ ↦ (leftMaurerCartanForm IC (spinCGroup (realCliffordForm n 0) hQ)).val
-    (ofCircle _ hQ (w y)) ![ξ]) (mfderiv_comp_apply y (hof _) hw v)).trans
-    (h.trans ((MonoidHom.groupLieAlgebraMap_apply _ _ _).trans (realCentralLift_apply n hQ _).symm))
-
-end MaurerCartan
 
 /-! ### The gauge transformations of the central circle -/
 
@@ -223,9 +194,7 @@ theorem mpullback_gaugeMap_centralGauge
       A.val x ![v] + spinCGroup.realCentralLift n hQ (u.circleLogDeriv.val
         (ManifoldTotalSpace.proj _ P x) ![mfderiv (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
           IB (ManifoldTotalSpace.proj _ P) x v]) := by
-    rw [Submodule.coe_add, Pi.add_apply, _root_.add_apply, SmoothForm.mpullback_apply_one,
-      spinCGroup.realDetLiftForm_apply, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
-      smul_eq_mul, inv_mul_cancel_left₀ two_ne_zero]
+    simp [spinCGroup.realDetLiftForm_apply, Matrix.cons_fin_one]
   exact (sub_eq_iff_eq_add.mp (h.trans hAd)).trans
     ((congrArg (A.val x ![v] + ·) ((SmoothForm.mpullback_apply_one _ hu _ x v).trans hθ)).trans
       hR.symm)
@@ -266,12 +235,46 @@ theorem gaugeAction_centralGauge {V : Type*} [NormedAddCommGroup V] [NormedSpace
   rw [AssociatedBundle.gaugeAction_mk, centralGauge_apply, ManifoldTotalSpace.proj_homeomorph, hk,
     AssociatedBundle.mk_smul_scalar]
 
+/-- **Gauge covariance of the induced connections, with central weight `k`.** Let the central
+circle act on a complex representation `V` of `Spinᶜ(n)` with weight `k`, `[1, z] • w = z ^ k • w`.
+For a smooth map `u : B → U(1)`, with `u⁻¹ du = i λ_u`, translating a `Spinᶜ` connection form `A`
+by the central lift of `-2 λ_u`, which changes the connection it induces on the determinant line by
+`-2 u⁻¹ du`, intertwines multiplication by `u ^ k` on sections of `P ×_{Spinᶜ(n)} V`:
+`∇^(A + π^* ã)_v (u ^ k σ) = u(x) ^ k ∇^A_v σ` for a section `σ` differentiable at `x`. -/
+theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_zpow_smul
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℝ V]
+    [DistribMulAction (spinCGroup (realCliffordForm n 0) hQ) V]
+    [SMulCommClass (spinCGroup (realCliffordForm n 0) hQ) ℝ V]
+    [SMulCommClass (spinCGroup (realCliffordForm n 0) hQ) ℂ V]
+    [ContinuousSMul (spinCGroup (realCliffordForm n 0) hQ) V]
+    [ContMDiffSMul (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) 𝓘(ℝ, V) 1
+      (spinCGroup (realCliffordForm n 0) hQ) V] (k : ℤ)
+    (hk : ∀ (z : Circle) (w : V), ofCircle _ hQ z • w = ((z : ℂ) ^ k) • w)
+    {A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
+      (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
+      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1}
+    (hA : IsConnectionForm A) (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
+    {σ : ∀ y, AssociatedBundle (spinCGroup (realCliffordForm n 0) hQ) P V y} {x : B}
+    (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, V)) (fun y ↦ TotalSpace.mk' V y (σ y)) x)
+    (v : TangentSpace IB x) :
+    AssociatedBundle.covariantDerivative (A + SmoothForm.mpullback
+        (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
+        (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _)
+        (realDetLiftForm n hQ ((-2 : ℝ) • u.circleLogDeriv)))
+        (fun y ↦ ((u y : ℂ) ^ k) • σ y) x v =
+      ((u x : ℂ) ^ k) • AssociatedBundle.covariantDerivative A σ x v := by
+  have key := AssociatedBundle.covariantDerivative_mpullback_gaugeMap_inv_gaugeAction hA
+    (centralGauge n hQ P u) hσ v
+  rw [← map_inv, hA.mpullback_gaugeMap_centralGauge, ContMDiffMap.circleLogDeriv_inv, smul_neg,
+    ← neg_smul] at key
+  simpa only [gaugeAction_centralGauge k hk] using key
+
 /-- **Gauge covariance of the connection on the determinant line.** For a smooth map
 `u : B → U(1)`, with `u⁻¹ du = i λ_u`, translating a `Spinᶜ` connection form `A` by the central lift
 of `-2 λ_u`, which changes the connection it induces on the determinant line `L` by `-2 u⁻¹ du`,
 intertwines multiplication by `u²` on sections of `L`:
 `∇^(A + π^* ã)_v (u² λ) = u(x)² ∇^A_v λ` for a section `λ` differentiable at `x`. -/
-theorem covariantDerivative_add_realDetLiftForm_circleLogDeriv_smul
+theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_smul
     {A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
       (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
       (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1}
@@ -286,12 +289,9 @@ theorem covariantDerivative_add_realDetLiftForm_circleLogDeriv_smul
         (realDetLiftForm n hQ ((-2 : ℝ) • u.circleLogDeriv)))
         (fun y ↦ ((u y : ℂ) ^ 2) • σ y) x v =
       ((u x : ℂ) ^ 2) • AssociatedBundle.covariantDerivative A σ x v := by
-  have key := AssociatedBundle.covariantDerivative_mpullback_gaugeMap_inv_gaugeAction hA
-    (centralGauge n hQ P u) hσ v
-  rw [← map_inv, hA.mpullback_gaugeMap_centralGauge, ContMDiffMap.circleLogDeriv_inv, smul_neg,
-    ← neg_smul] at key
-  simpa only [gaugeAction_centralGauge (V := DetFiber n hQ) 2
-    (fun z w ↦ by rw [DetFiber.ofCircle_smul, zpow_ofNat]), zpow_ofNat] using key
+  simpa only [zpow_ofNat] using
+    covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_zpow_smul 2
+      (fun z w ↦ by rw [DetFiber.ofCircle_smul, zpow_ofNat]) hA u hσ v
 
 end CliffordAlgebra.spinCGroup
 
@@ -317,7 +317,7 @@ intertwines multiplication by `u` on sections of the spinor bundle `W^ε`:
 `∇^(A + π^* ã)_v (u ψ) = u(x) ∇^A_v ψ` for a section `ψ` differentiable at `x`. In the notation in
 which `Spinᶜ` connections are indexed by the connections they induce on the determinant line, this
 is `∇_(A - 2 u⁻¹ du) (u ψ) = u ∇_A ψ`. -/
-theorem covariantDerivative_add_realDetLiftForm_circleLogDeriv_smul
+theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_smul
     {A : SmoothForm (IB.prod I) (ManifoldTotalSpace SpinC P)
       (realSpinLieModel 4 × EuclideanSpace ℝ (Fin 1)) 1}
     (hA : IsConnectionForm A) (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
@@ -330,11 +330,8 @@ theorem covariantDerivative_add_realDetLiftForm_circleLogDeriv_smul
         (spinCGroup.realDetLiftForm 4 hpos ((-2 : ℝ) • u.circleLogDeriv)))
         (fun y ↦ (u y : ℂ) • ψ y) x v =
       (u x : ℂ) • AssociatedBundle.covariantDerivative A ψ x v := by
-  have key := AssociatedBundle.covariantDerivative_mpullback_gaugeMap_inv_gaugeAction hA
-    (spinCGroup.centralGauge 4 hpos P u) hψ v
-  rw [← map_inv, hA.mpullback_gaugeMap_centralGauge, ContMDiffMap.circleLogDeriv_inv, smul_neg,
-    ← neg_smul] at key
-  simpa only [spinCGroup.gaugeAction_centralGauge (V := SpinCHalfSpinor o hQ b ρ ε) 1
-    (fun z ψ ↦ by rw [SpinCHalfSpinor.ofCircle_smul, zpow_one]), zpow_one] using key
+  simpa only [zpow_one] using
+    spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_zpow_smul 1
+      (fun z ψ ↦ by rw [SpinCHalfSpinor.ofCircle_smul, zpow_one]) hA u hψ v
 
 end Orientation
