@@ -29,7 +29,7 @@ with *transformed branch divisor* and *transformed line bundle*
 
 The main result is the identity `2 A' = B'` in the Picard group of the blowup for an arbitrary
 base scheme `X`
-(`Scheme.IdealSheafData.IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform`).
+(`IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform_eq_lineTransform_sq`).
 The local substitution `w = e^k w'` is Mathlib's `QuadraticAlgebra.changeGenerator`, which is
 injective when `e` is a nonzerodivisor and an isomorphism where `e` is a unit, that is, off `E`.
 
@@ -50,9 +50,9 @@ divisor `D` is the class of `𝒪(-D)`.
   `B` is the transformed branch divisor plus the even multiple `2 ⌊m/2⌋ E`.
 * `Scheme.IdealSheafData.IsEffectiveCartier.mk_toInvertibleSheaf_branchTransform`: the Picard
   class of `𝒪(-B')` is `𝒪(-S) ⊗ 𝒪(-E)^{⊗ (m mod 2)}`.
-* `Scheme.IdealSheafData.IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform`: the identity
+* `IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform_eq_lineTransform_sq`: the identity
   `𝒪(B') ≅ 𝒪(A')^{⊗ 2}` in the Picard group of the blowup.
-* `Scheme.IdealSheafData.IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform_of_isClosed`:
+* `IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform_eq_lineTransform_sq_of_isClosed`:
   the same identity for the blowup of a regular closed point, with `m` the multiplicity of `B` and
   `S` its strict transform.
 
@@ -141,8 +141,8 @@ variable {B : X.IdealSheafData} {S : I.blowup.IdealSheafData} {m : ℕ}
 
 /-- If `S` is an effective Cartier divisor on the blowup, so is the transformed branch divisor
 `S + (m mod 2) E`. -/
-theorem IsEffectiveCartier.isEffectiveCartier_branchTransform (hS : S.IsEffectiveCartier)
-    (m : ℕ) : (I.branchTransform S m).IsEffectiveCartier :=
+theorem IsEffectiveCartier.branchTransform (hS : S.IsEffectiveCartier) (m : ℕ) :
+    (I.branchTransform S m).IsEffectiveCartier :=
   TauCeti.isEffectiveCartier_mul hS
     (TauCeti.isEffectiveCartier_pow I.isEffectiveCartier_comap_blowupToBase _)
 
@@ -150,7 +150,7 @@ theorem IsEffectiveCartier.isEffectiveCartier_branchTransform (hS : S.IsEffectiv
 `B' = S + (m mod 2) E` is `𝒪(-S) ⊗ 𝒪(-E)^{⊗ (m mod 2)}`. -/
 theorem IsEffectiveCartier.mk_toInvertibleSheaf_branchTransform (hS : S.IsEffectiveCartier)
     (m : ℕ) :
-    LineBundleClass.mk (hS.isEffectiveCartier_branchTransform m).toInvertibleSheaf =
+    LineBundleClass.mk (hS.branchTransform m).toInvertibleSheaf =
       LineBundleClass.mk hS.toInvertibleSheaf *
         LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf ^ (m % 2) := by
   have hE := I.isEffectiveCartier_comap_blowupToBase
@@ -164,10 +164,11 @@ divisor on `X` and `a = [𝒪(A)]` a Picard class with `𝒪(B) ≅ 𝒪(A)^{⊗
 total transform of `B` under the blowup `σ : Bl_I X ⟶ X` is `m E + S`. Then the transformed branch
 divisor `B' = S + (m mod 2) E` and the transformed line bundle `A' = σ^* A - ⌊m/2⌋ E` satisfy
 `𝒪(B') ≅ 𝒪(A')^{⊗ 2}`, that is `2 A' = B'` in the Picard group of the blowup. -/
-theorem IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform (hB : B.IsEffectiveCartier)
+theorem IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform_eq_lineTransform_sq
+    (hB : B.IsEffectiveCartier)
     (h : B.comap I.blowupToBase = I.comap I.blowupToBase ^ m * S) (a : LineBundleClass X)
     (ha : (LineBundleClass.mk hB.toInvertibleSheaf)⁻¹ = a ^ 2) :
-    (LineBundleClass.mk ((hB.of_comap_blowupToBase_eq_pow_mul h).isEffectiveCartier_branchTransform
+    (LineBundleClass.mk ((hB.of_comap_blowupToBase_eq_pow_mul h).branchTransform
         m).toInvertibleSheaf)⁻¹ = I.lineTransform a m ^ 2 := by
   have hE := I.isEffectiveCartier_comap_blowupToBase
   have hS := hB.of_comap_blowupToBase_eq_pow_mul h
@@ -191,17 +192,17 @@ local ring, and let `a = [𝒪(A)]` be a Picard class with `𝒪(B) ≅ 𝒪(A)^
 `σ : Bl_p X ⟶ X` with exceptional divisor `E`, the transformed branch divisor
 `B' = S + (m mod 2) E`, for `S` the strict transform of `B`, and the transformed line bundle
 `A' = σ^* A - ⌊m/2⌋ E` satisfy `𝒪(B') ≅ 𝒪(A')^{⊗ 2}`. -/
-theorem IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform_of_isClosed
+theorem IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform_eq_lineTransform_sq_of_isClosed
     [IsLocallyNoetherian X] (hB : B.IsEffectiveCartier) {p : X} (hp : IsClosed ({p} : Set X))
     [IsRegularLocalRing (X.presheaf.stalk p)] (a : LineBundleClass X)
     (ha : (LineBundleClass.mk hB.toInvertibleSheaf)⁻¹ = a ^ 2) :
     let I := vanishingIdeal (Closeds.mk (closure {p}) isClosed_closure)
-    (LineBundleClass.mk (IsEffectiveCartier.isEffectiveCartier_branchTransform
+    (LineBundleClass.mk (IsEffectiveCartier.branchTransform
         (hB.of_comap_blowupToBase_eq_pow_mul
           (hB.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isClosed hp))
         (B.stalkOrder p).toNat).toInvertibleSheaf)⁻¹ =
       I.lineTransform a (B.stalkOrder p).toNat ^ 2 :=
-  hB.inv_mk_toInvertibleSheaf_branchTransform
+  hB.inv_mk_toInvertibleSheaf_branchTransform_eq_lineTransform_sq
     (hB.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isClosed hp) a ha
 
 end AlgebraicGeometry.Scheme.IdealSheafData
