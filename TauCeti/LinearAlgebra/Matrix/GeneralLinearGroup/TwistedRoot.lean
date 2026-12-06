@@ -43,8 +43,6 @@ evaluation at `γ`, which is defined since `γ ^ N = 1`.
 
 * `TauCeti.exists_isTwistedRoot_glMapMulAut`: a twisted root function exists for `σ`, and it can
   be chosen with `ρ γ ∈ Algebra.adjoin L {γ}` for every `γ`.
-* `TauCeti.fixedSubgroupGlMapMulAutEquiv`: when `σ : G` has fixed field `k₀`, the entrywise map
-  identifies `GL n k₀` with the fixed subgroup of `glMapMulAut n L G σ`.
 
 ## References
 
@@ -172,35 +170,5 @@ theorem exists_isTwistedRoot_glMapMulAut [Finite L] (σ : G)
     ext : 1
     simp [ψ, hc, evalAt_root]
   · simpa using evalAt_mem_adjoin _ _
-
-/-- When `σ : G` acts on `L` with fixed field `k₀`, the map `GL n k₀ → GL n L` identifies
-`GL n k₀` with the fixed subgroup of `glMapMulAut n L G σ`. -/
-noncomputable def fixedSubgroupGlMapMulAutEquiv {k₀ : Type*} [Field k₀] [Algebra k₀ L]
-    {σ : G} (hσ : Set.range (algebraMap k₀ L) = Function.fixedPoints (σ • ·)) :
-    GL n k₀ ≃* fixedSubgroup (glMapMulAut n L G σ : GL n L →* GL n L) :=
-  have hbij : Function.Bijective
-      ((GeneralLinearGroup.map (n := n) (algebraMap k₀ L)).codRestrict
-        (fixedSubgroup (glMapMulAut n L G σ : GL n L →* GL n L)) fun g ↦ by
-        rw [mem_fixedSubgroup]
-        ext i j
-        simpa [Function.IsFixedPt] using hσ.le ⟨g.val i j, rfl⟩) :=
-    ⟨fun _ _ h ↦ GeneralLinearGroup.map_injective (algebraMap k₀ L).injective
-        (congrArg Subtype.val h),
-      fun ⟨u, hu⟩ ↦ by
-        have hfix : ∀ i j, u.val i j ∈ Set.range (algebraMap k₀ L) := fun i j ↦
-          hσ.ge (by
-            have h := congrFun (congrFun (congrArg (fun x : GL n L ↦ (x : Matrix n n L))
-              (mem_fixedSubgroup.mp hu)) i) j
-            simpa [Function.IsFixedPt] using h)
-        obtain ⟨g, hg⟩ := GeneralLinearGroup.mem_range_map_iff.mpr hfix
-        exact ⟨g, Subtype.ext hg⟩⟩
-  MulEquiv.ofBijective _ hbij
-
-/-- Evaluation of `fixedSubgroupGlMapMulAutEquiv` on `g : GL n k₀`. -/
-@[simp]
-theorem coe_fixedSubgroupGlMapMulAutEquiv_apply {k₀ : Type*} [Field k₀] [Algebra k₀ L]
-    {σ : G} (hσ : Set.range (algebraMap k₀ L) = Function.fixedPoints (σ • ·)) (g : GL n k₀) :
-    ((fixedSubgroupGlMapMulAutEquiv (n := n) hσ g : GL n L)) = g.map (algebraMap k₀ L) :=
-  congrArg Subtype.val (MulEquiv.ofBijective_apply _ _ g)
 
 end TauCeti

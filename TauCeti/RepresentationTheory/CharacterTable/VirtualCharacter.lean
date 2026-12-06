@@ -58,11 +58,13 @@ complex character that is an integer combination of characters of representation
   its forward direction.
 * `TauCeti.mul_mem_virtualCharacters` and `TauCeti.one_mem_virtualCharacters`: the lattice is
   closed under the pointwise product and contains the constant `1`.
-* `TauCeti.one_mem_span_character`, `TauCeti.comp_mem_span_character`,
-  `TauCeti.mul_mem_span_character`, `TauCeti.prod_mem_span_character`, and
-  `TauCeti.apply_conj_of_mem_span_character`: closure of the `Z`-span of characters under `1`,
-  pullback, pointwise products, finite products, and conjugation invariance for any coefficient
-  semiring `Z` with `[Algebra Z k]`, from which the `ℤ`-lattice results specialize.
+* `TauCeti.virtualCharacters_eq_span_int`, `TauCeti.one_mem_span_character`,
+  `TauCeti.comp_mem_span_character`, `TauCeti.mul_mem_span_character`,
+  `TauCeti.prod_mem_span_character`, and `TauCeti.apply_conj_of_mem_span_character`:
+  identification of `virtualCharacters k G` with the `ℤ`-span of characters, and closure of the
+  `Z`-span of characters under `1`, pullback, pointwise products, finite products, and conjugation
+  invariance for any coefficient semiring `Z` with `[Algebra Z k]`, from which the `ℤ`-lattice
+  results specialize.
 * `TauCeti.neg_one_pow_smul_mem_virtualCharacters`: the lattice is closed under multiplication by
   the signs `(-1) ^ n`.
 * `TauCeti.comp_mem_virtualCharacters`: pulling back along a monoid homomorphism preserves virtual

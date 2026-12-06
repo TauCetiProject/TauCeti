@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `Matrix.GeneralLinearGroup.upperRightHom` occurs in the statement of `map_upperRightHom`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import TauCeti.GroupTheory.FixedSubgroup
 -- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map_quotientMk`.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
@@ -55,6 +56,9 @@ all of which a construction transporting a group of matrices along a change of s
   membership in the positive-determinant subgroups.
 * `TauCeti.glMapMulAut`: a group acting on a semiring `R` by ring automorphisms acts on `GL n R`
   entrywise, by group automorphisms.
+* `TauCeti.fixedSubgroupGlMapMulAutEquiv` and `TauCeti.coe_fixedSubgroupGlMapMulAutEquiv_apply`:
+  when `σ : G` acts on `R` with fixed points the image of a field `k₀`, the entrywise map
+  identifies `GL n k₀` with the fixed subgroup of `glMapMulAut n R G σ`.
 * `Matrix.SpecialLinearGroup.map_mapGL_int`: over `ℤ`, applying any ring hom `S →+* T` after
   `mapGL S` is `mapGL T`; for instance reducing `SL(n, ℤ)` modulo `m` and then modulo `n ∣ m` is
   reducing modulo `n`.
@@ -325,6 +329,37 @@ theorem toMonoidHom_glMapMulAut (g : G) :
     (glMapMulAut n R G g : GL n R →* GL n R) =
       GeneralLinearGroup.map (MulSemiringAction.toRingHom G R g) :=
   (rfl)
+
+/-- When `σ : G` acts on `R` with fixed points equal to the image of a field `k₀`, the entrywise
+map `GL n k₀ → GL n R` identifies `GL n k₀` with the fixed subgroup of `glMapMulAut n R G σ`. -/
+noncomputable def fixedSubgroupGlMapMulAutEquiv {k₀ : Type*} [Field k₀] [Nontrivial R]
+    [Algebra k₀ R] {σ : G} (hσ : Set.range (algebraMap k₀ R) = Function.fixedPoints (σ • ·)) :
+    GL n k₀ ≃* fixedSubgroup (glMapMulAut n R G σ : GL n R →* GL n R) :=
+  have hbij : Function.Bijective
+      ((GeneralLinearGroup.map (n := n) (algebraMap k₀ R)).codRestrict
+        (fixedSubgroup (glMapMulAut n R G σ : GL n R →* GL n R)) fun g ↦ by
+        rw [mem_fixedSubgroup]
+        ext i j
+        simpa [Function.IsFixedPt] using hσ.le ⟨g.val i j, rfl⟩) :=
+    ⟨fun _ _ h ↦ GeneralLinearGroup.map_injective (algebraMap k₀ R).injective
+        (congrArg Subtype.val h),
+      fun ⟨u, hu⟩ ↦ by
+        have hfix : ∀ i j, u.val i j ∈ Set.range (algebraMap k₀ R) := fun i j ↦
+          hσ.ge (by
+            have h := congrFun (congrFun (congrArg (fun x : GL n R ↦ (x : Matrix n n R))
+              (mem_fixedSubgroup.mp hu)) i) j
+            simpa [Function.IsFixedPt] using h)
+        obtain ⟨g, hg⟩ := GeneralLinearGroup.mem_range_map_iff.mpr hfix
+        exact ⟨g, Subtype.ext hg⟩⟩
+  MulEquiv.ofBijective _ hbij
+
+/-- Evaluation of `fixedSubgroupGlMapMulAutEquiv` on `g : GL n k₀`. -/
+@[simp]
+theorem coe_fixedSubgroupGlMapMulAutEquiv_apply {k₀ : Type*} [Field k₀] [Nontrivial R]
+    [Algebra k₀ R] {σ : G} (hσ : Set.range (algebraMap k₀ R) = Function.fixedPoints (σ • ·))
+    (g : GL n k₀) :
+    ((fixedSubgroupGlMapMulAutEquiv (n := n) hσ g : GL n R)) = g.map (algebraMap k₀ R) :=
+  congrArg Subtype.val (MulEquiv.ofBijective_apply _ _ g)
 
 end MulSemiringAction
 

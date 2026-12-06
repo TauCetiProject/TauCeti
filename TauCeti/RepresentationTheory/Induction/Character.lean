@@ -33,6 +33,8 @@ subgroup order.
   subgroup of finite index.
 * `Subgroup.indClassFun_ofFDRep_character` and `Subgroup.indClassFunction_ofFDRep` identify that
   coset sum with `Subgroup.indClassFun`, the induced class function.
+* `Subgroup.indClassFun_mem_span_character`: inducing a function in the `Z`-span of characters of
+  a finite-index subgroup stays in the `Z`-span of characters of `G`.
 * `TauCeti.character_ind` rewrites the coset sum as an average over the whole group when the
   subgroup order is invertible in the coefficient field; it is the specialization of
   `Subgroup.indClassFun_eq_natCard_inv_mul_sum` to a character.
