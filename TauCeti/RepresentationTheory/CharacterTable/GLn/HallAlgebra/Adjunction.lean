@@ -15,6 +15,8 @@ import Mathlib.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
 /-!
 # The adjoint of the induction product, and cuspidal elements
@@ -41,13 +43,28 @@ adjoint of multiplication by `f` when `f` lives in size `d`, and for cuspidal `f
   `V = U ⊕ Z`, parametrised by its three blocks.
 * `TauCeti.HallAlgebra.rankInner_mul_eq_rankInner_mulAdjoint` (adjunction): if `f` vanishes off
   the classes of size `d`, then `⟨f ∗ A′, A⟩_{d+n} = ⟨A′, ∂_{d,f} A⟩_n`.
+* `TauCeti.HallAlgebra.rankInner_eq_of_support_one`,
+  `TauCeti.HallAlgebra.mulAdjoint_ofEnd_eq_of_support_one`, and
+  `TauCeti.HallAlgebra.mul_ofEnd_one_mul_natCard_GL`: inner-product and adjoint evaluation against
+  functions supported on identity classes, yielding parabolic index scaling of `(f ∗ F)(1_{d+m})`.
 * `TauCeti.HallAlgebra.mulAdjoint_of_isCuspidal`: for cuspidal `c` and `d ≠ 0`,
   `∂_{d,f} c = ⟨f, c⟩_d · 1`.
+* `TauCeti.HallAlgebra.rankInner_mul_of_isCuspidal`: for cuspidal `c` and `d ≠ 0`,
+  `⟨c, F ∗ H⟩_d = ⟨c, F⟩_d · H(o) + F(o) · ⟨c, H⟩_d`, for the class `o` of size `0`.
 * `TauCeti.HallAlgebra.mulAdjoint_mul`: for cuspidal `c` and `d ≠ 0`, `∂_{d,c}` is a derivation,
   by Mackey's formula `TauCeti.HallAlgebra.blockAverage_mul`.
 * `TauCeti.HallAlgebra.mulAdjoint_one`, `TauCeti.HallAlgebra.mulAdjoint_one_of_ne_zero`,
   `TauCeti.HallAlgebra.mulAdjoint_constOne`, and
   `TauCeti.HallAlgebra.mulAdjoint_constOne_eq_zero_iff`: action of `∂_{d,f}` on `1` and `𝟙`.
+* `TauCeti.HallAlgebra.rankInner_prod_mul_of_mulAdjoint_eq_zero`:
+  `⟨∏_{i ∈ s} f_i, A * B⟩_r = B o * ⟨∏_{i ∈ s} f_i, A⟩_r` when each `f_i` is cuspidal, supported
+  in rank `d_i`, and satisfies `∂_{d_i, f_i} B = 0`.
+* `TauCeti.HallAlgebra.rankInner_prod_mul_constOne` and
+  `TauCeti.HallAlgebra.rankInner_prod_mul_moebius`: invariance of `⟨∏_{i ∈ s} f_i, ·⟩_r` under
+  right multiplication by `𝟙` and `μ` when each `f_i` is cuspidal, supported in rank `d_i`, and
+  orthogonal to `𝟙`.
+* `TauCeti.HallAlgebra.rankInner_mul_constOne_eq_zero`: `⟨f * F, 𝟙⟩_r = 0` whenever `f` is
+  supported in rank `d` with `⟨f, 𝟙⟩_d = 0`.
 
 ## References
 
@@ -62,6 +79,12 @@ adjoint of multiplication by `f` when `f` lives in size `d`, and for cuspidal `f
   `New.Hall.mul_apply_of_dim_zero`, `New.Hall.rankInner_mul_of_isCuspidal`,
   `New.Hall.skew_of_isCuspidal` and `New.Hall.skew_mul`; the finite means `New.finMean` of
   `src/Lib/General/Groups/CharacterTheory.lean` are `Mathlib`'s `Finset.expect` here.
+* `rankInner_prod_mul_of_mulAdjoint_eq_zero`, `rankInner_prod_mul_constOne`,
+  `rankInner_prod_mul_moebius`, and `rankInner_mul_constOne_eq_zero` are adapted from
+  `src/Lib/LocalGL/Green/LabelCharacters.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean at commit 647eeedb4f0aad9f7b0068b7d46818b5e505f4fe,
+  Apache 2.0, Copyright 2026 Anthropic PBC): `New.rankInner_labelChar_mul_constOne`, generalized
+  to arbitrary multisets of cuspidal functions and a general right factor `B`.
 -/
 
 public section
@@ -314,6 +337,12 @@ theorem rankInner_smul_right (n : ℕ) (F H : HallAlgebra k) (a : ℂ) :
     rankInner n F (a • H) = a * rankInner n F H := by
   simp [rankInner, Finset.mul_expect, mul_left_comm]
 
+/-- The inner product is conjugate-linear in its first argument. -/
+@[simp]
+theorem rankInner_smul_left (n : ℕ) (F H : HallAlgebra k) (a : ℂ) :
+    rankInner n (a • F) H = conj a * rankInner n F H := by
+  rw [← conj_rankInner, rankInner_smul_right, map_mul, conj_rankInner]
+
 /-- The inner product is additive in its second argument. -/
 @[simp]
 theorem rankInner_add_right (n : ℕ) (F H H' : HallAlgebra k) :
@@ -364,7 +393,7 @@ theorem mulAdjoint_rankPart_left (d m : ℕ) (f F : HallAlgebra k) :
 /-- In rank `0` the inner product is the product of the values at the class of size `0`. -/
 theorem rankInner_zero (F H : HallAlgebra k) {o : SimilarityClass k} (ho : o.dim = 0) :
     rankInner 0 F H = conj (F o) * H o := by
-  have h_class (g : GL (Fin 0) k) : ofEnd (Matrix.toLin' (g : Matrix (Fin 0) (Fin 0) k)) = o :=
+  have h_class (g : GL (Fin 0) k) : ofEnd (g : Matrix (Fin 0) (Fin 0) k).mulVecLin = o :=
     eq_of_dim_eq_zero (by simp) ho
   simp [rankInner, h_class]
 
@@ -383,6 +412,70 @@ theorem rankInner_mul_eq_rankInner_mulAdjoint {d : ℕ} (n : ℕ) {f : HallAlgeb
   exact rankInner_eq_zero_of_right _ fun a _ ↦
     rankInner_eq_zero_of_left (fun c hc ↦ hf c (hc ▸ hq)) _
 
+/-- If `H` vanishes on all non-identity classes of size `n`, then `⟨F, H⟩_n` is
+`|GL_n(k)|⁻¹ · conj (F(1_n)) · H(1_n)`. -/
+theorem rankInner_eq_of_support_one {n : ℕ} (F : HallAlgebra k) {H : HallAlgebra k}
+    (hH : ∀ g : GL (Fin n) k, g ≠ 1 →
+      H (ofEnd (Matrix.toLin' (g : Matrix (Fin n) (Fin n) k))) = 0) :
+    rankInner n F H =
+      (Nat.card (GL (Fin n) k) : ℂ)⁻¹ *
+        (conj (F (ofEnd (1 : Module.End k (Fin n → k)))) *
+          H (ofEnd (1 : Module.End k (Fin n → k)))) := by
+  rw [rankInner_def, Finset.expect_eq_single_of_mem (1 : GL (Fin n) k) (Finset.mem_univ _)
+    (fun g _ hg ↦ by rw [hH g hg, mul_zero])]
+  simp [NNRat.smul_def, Nat.card_eq_fintype_card]
+
+/-- If `H` vanishes on all non-identity classes, then `∂_{d, f} H` at an invertible `m × m` matrix
+`a` vanishes for `a ≠ 1`, and at `a = 1` equals
+`|GL_d(k)|⁻¹ · conj (f(1_d)) · (|k| ^ (d * m))⁻¹ · H(1_{m + d})`. -/
+theorem mulAdjoint_ofEnd_eq_of_support_one {d m : ℕ} (f : HallAlgebra k) {H : HallAlgebra k}
+    (hH : ∀ c : SimilarityClass k, c.rep ≠ 1 → H c = 0)
+    (a : GL (Fin m) k) :
+    mulAdjoint d f H (ofEnd (Matrix.toLin' (a : Matrix (Fin m) (Fin m) k))) =
+      if a = 1 then
+        (Nat.card (GL (Fin d) k) : ℂ)⁻¹ *
+          (conj (f (ofEnd (1 : Module.End k (Fin d → k)))) *
+            (((Nat.card k : ℂ) ^ (d * m))⁻¹ *
+              H (ofEnd (1 : Module.End k (Fin (m + d) → k)))))
+      else 0 := by
+  classical
+  have : Finite ((Fin d → k) →ₗ[k] Fin m → k) := Module.finite_of_finite k
+  have : Fintype ((Fin d → k) →ₗ[k] Fin m → k) := Fintype.ofFinite _
+  have hbt (b : GL (Fin d) k) (x : (Fin d → k) →ₗ[k] Fin m → k) :
+      blockTriangular (Matrix.toLin' (a : Matrix (Fin m) (Fin m) k))
+        (Matrix.toLin' (b : Matrix (Fin d) (Fin d) k)) x = 1 ↔ a = 1 ∧ b = 1 ∧ x = 0 := by
+    rw [Module.End.blockTriangular_eq_one_iff, Matrix.toLin'_coe_eq_one_iff,
+      Matrix.toLin'_coe_eq_one_iff]
+  have h_blk (b : GL (Fin d) k) :
+      blockAverage H (ofEnd (Matrix.toLin' (a : Matrix (Fin m) (Fin m) k)))
+        (ofEnd (Matrix.toLin' (b : Matrix (Fin d) (Fin d) k))) =
+        if a = 1 ∧ b = 1 then
+          ((Nat.card k : ℂ) ^ (d * m))⁻¹ * H (ofEnd (1 : Module.End k (Fin (m + d) → k)))
+        else 0 := by
+    rw [blockAverage_ofEnd,
+      Finset.expect_eq_single_of_mem (0 : (Fin d → k) →ₗ[k] Fin m → k) (Finset.mem_univ _)
+        (fun x _ hx ↦ hH _ (by rw [ne_eq, rep_ofEnd_eq_one_iff, hbt]; simp [hx]))]
+    by_cases hab : a = 1 ∧ b = 1
+    · rcases hab with ⟨rfl, rfl⟩
+      have hcard : Fintype.card ((Fin d → k) →ₗ[k] Fin m → k) = Nat.card k ^ (d * m) := by
+        rw [← Nat.card_eq_fintype_card, Module.natCard_eq_pow_finrank (K := k)]
+        simp [finrank_linearMap]
+      rw [(hbt 1 0).mpr ⟨rfl, rfl, rfl⟩, ofEnd_one_eq_ofEnd_one (V' := Fin (m + d) → k) (by simp)]
+      simp [NNRat.smul_def, hcard]
+    · rw [ite_eq_right (fun h ↦ (hab h).elim),
+        hH _ (by rw [ne_eq, rep_ofEnd_eq_one_iff, hbt]; simp [hab]), smul_zero]
+  by_cases ha : a = 1
+  · subst ha
+    rw [ite_eq_left rfl, mulAdjoint_apply,
+      rankInner_eq_of_support_one f (fun b hb ↦ by rw [h_blk, ite_eq_right fun h ↦ hb h.right])]
+    have h1 := h_blk 1
+    simp only [Units.val_one, Matrix.toLin'_apply', Matrix.mulVecLin_one, ofEnd_id,
+      and_self, ↓reduceIte] at h1
+    simp only [Units.val_one, Matrix.toLin'_apply', Matrix.mulVecLin_one, ofEnd_id, h1]
+  · rw [ite_eq_right ha, mulAdjoint_apply, rankInner_def]
+    exact Finset.expect_eq_zero fun b _ ↦ by
+      rw [h_blk, ite_eq_right fun h ↦ ha h.left, mul_zero]
+
 variable {c : HallAlgebra k}
 
 /-- For cuspidal `c` and `d ≠ 0`, `∂_{d,f} c` is `⟨f, c⟩_d` times the unit. -/
@@ -399,7 +492,7 @@ theorem mulAdjoint_of_isCuspidal (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0) (f
 
 /-- For cuspidal `c` and `d ≠ 0`, the pairing with `c` in rank `d` satisfies the Leibniz rule, the
 other factor being evaluated at the class `o` of size `0`. -/
-private theorem rankInner_mul_of_isCuspidal (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0)
+theorem rankInner_mul_of_isCuspidal (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0)
     (F H : HallAlgebra k) {o : SimilarityClass k} (ho : o.dim = 0) :
     rankInner d c (F * H) = rankInner d c F * H o + F o * rankInner d c H := by
   -- In the expansion of `⟨F ∗ H, c⟩_d` only the sizes `(d, 0)` and `(0, d)` contribute.
@@ -507,7 +600,136 @@ theorem mulAdjointDerivation_apply {c : HallAlgebra k} {d : ℕ}
   rw [mulAdjointDerivation]
   simp only [Derivation.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
 
+/-- If every factor `f i` (`i ∈ s`) is cuspidal, supported in rank `d i`, and satisfies
+`∂_{d i, f i} B = 0`, then right multiplication by `B` scales the rank-`r` inner product with
+`∏_{i ∈ s} f i` by the rank-`0` value `B o`. -/
+theorem rankInner_prod_mul_of_mulAdjoint_eq_zero {ι : Type*} {s : Multiset ι} {d : ι → ℕ}
+    {f : ι → HallAlgebra k} {B : HallAlgebra k}
+    (hf_cusp : ∀ i ∈ s, (f i).IsCuspidal)
+    (hf_dim : ∀ i ∈ s, ∀ c : SimilarityClass k, c.dim ≠ d i → f i c = 0)
+    (hB : ∀ i ∈ s, mulAdjoint (d i) (f i) B = 0) (r : ℕ) (A : HallAlgebra k)
+    {o : SimilarityClass k} (ho : o.dim = 0) :
+    rankInner r (s.map f).prod (A * B) = B o * rankInner r (s.map f).prod A := by
+  induction s using Multiset.induction_on generalizing r A with
+  | empty =>
+    by_cases hr : r = 0
+    · subst hr
+      have h_adj := rankInner_mul_eq_sum_mulAdjoint 0 A B 1
+      rw [Finset.Nat.antidiagonal_zero, Finset.sum_singleton, rankInner_zero _ _ ho,
+        rankInner_zero _ _ ho, mulAdjoint_one, smul_apply, rankInner_zero _ _ ho] at h_adj
+      simp only [one_apply, ho, ↓reduceIte, mul_one] at h_adj
+      have h_mul : (A * B) o = A o * B o := by simpa using congrArg conj h_adj
+      simp [rankInner_zero _ _ ho, ho, h_mul, mul_comm (A o)]
+    · have h1 : ∀ c : SimilarityClass k, c.dim = r → (1 : HallAlgebra k) c = 0 :=
+        fun c hc ↦ by simp [one_apply, hc, hr]
+      simp [rankInner_eq_zero_of_left h1]
+  | cons i s ih =>
+    have hi : i ∈ i ::ₘ s := Multiset.mem_cons_self i s
+    have h_sub : ∀ j ∈ s, j ∈ i ::ₘ s := fun _ hj ↦ Multiset.mem_cons_of_mem hj
+    simp only [Multiset.map_cons, Multiset.prod_cons]
+    by_cases hdi : d i = 0
+    · have h0 := congrFun (hB i hi)
+      simp only [hdi, mulAdjoint_apply, rankInner_zero _ _ ho,
+        blockAverage_of_dim_eq_zero_right _ ho, zero_apply, mul_eq_zero, map_eq_zero] at h0
+      by_cases hfi : f i o = 0
+      · have hfi_zero : f i = 0 := ext fun c ↦ by
+          by_cases hc : c.dim = 0
+          · rwa [eq_of_dim_eq_zero hc ho]
+          · exact hf_dim i hi c (hdi ▸ hc)
+        simp [hfi_zero, rankInner_eq_zero_of_left (fun _ _ ↦ zero_apply _)]
+      · have hB_zero : B = 0 := ext fun c ↦ (h0 c).resolve_left hfi
+        simp [hB_zero, rankInner_eq_zero_of_right _ (fun _ _ ↦ zero_apply _)]
+    · rcases lt_or_ge r (d i) with hlt | hle
+      · have h_zero : ∀ c : SimilarityClass k, c.dim = r → (f i * (s.map f).prod) c = 0 :=
+          fun c hc ↦ mul_apply_eq_zero_of_dim_lt (m := d i) (n := 0)
+            (fun x hx ↦ hf_dim i hi x hx.ne) (fun _ hx ↦ (Nat.not_lt_zero _ hx).elim) c (by omega)
+        simp [rankInner_eq_zero_of_left h_zero]
+      · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hle
+        rw [rankInner_mul_eq_rankInner_mulAdjoint m (hf_dim i hi),
+          rankInner_mul_eq_rankInner_mulAdjoint m (hf_dim i hi),
+          mulAdjoint_mul (hf_cusp i hi) hdi, hB i hi, mul_zero, add_zero]
+        exact ih (fun j hj ↦ hf_cusp j (h_sub j hj)) (fun j hj ↦ hf_dim j (h_sub j hj))
+          (fun j hj ↦ hB j (h_sub j hj)) m (mulAdjoint (d i) (f i) A)
+
+/-- If every factor `f i` (`i ∈ s`) is cuspidal, supported in rank `d i`, and orthogonal to `𝟙`,
+then pairing with `∏_{i ∈ s} f i` is invariant under right multiplication by `𝟙`. -/
+theorem rankInner_prod_mul_constOne {ι : Type*} {s : Multiset ι} {d : ι → ℕ}
+    {f : ι → HallAlgebra k} (hf_cusp : ∀ i ∈ s, (f i).IsCuspidal)
+    (hf_dim : ∀ i ∈ s, ∀ c : SimilarityClass k, c.dim ≠ d i → f i c = 0)
+    (h_orth : ∀ i ∈ s, rankInner (d i) (f i) constOne = 0) (r : ℕ) (A : HallAlgebra k) :
+    rankInner r (s.map f).prod (A * constOne) = rankInner r (s.map f).prod A := by
+  let o : SimilarityClass k := ofEnd (0 : Module.End k (Fin 0 → k))
+  simpa [constOne_apply] using rankInner_prod_mul_of_mulAdjoint_eq_zero hf_cusp hf_dim
+    (fun i hi ↦ (mulAdjoint_constOne_eq_zero_iff (d i) (f i)).mpr (h_orth i hi)) r A
+    (by simp [o] : o.dim = 0)
+
+/-- If every factor `f i` (`i ∈ s`) is cuspidal, supported in rank `d i`, and orthogonal to `𝟙`,
+then pairing with `∏_{i ∈ s} f i` is invariant under right multiplication by `μ = moebius`. -/
+theorem rankInner_prod_mul_moebius {ι : Type*} {s : Multiset ι} {d : ι → ℕ}
+    {f : ι → HallAlgebra k} (hf_cusp : ∀ i ∈ s, (f i).IsCuspidal)
+    (hf_dim : ∀ i ∈ s, ∀ c : SimilarityClass k, c.dim ≠ d i → f i c = 0)
+    (h_orth : ∀ i ∈ s, rankInner (d i) (f i) constOne = 0) (r : ℕ) (A : HallAlgebra k) :
+    rankInner r (s.map f).prod (A * moebius) = rankInner r (s.map f).prod A := by
+  rw [← rankInner_prod_mul_constOne hf_cusp hf_dim h_orth r (A * moebius), mul_assoc,
+    moebius_mul_constOne, mul_one]
+
+/-- Any Hall-algebra product `f * F` whose first factor is supported in rank `d` and orthogonal to
+`𝟙` is orthogonal to `𝟙` in every rank `r`. -/
+theorem rankInner_mul_constOne_eq_zero {d : ℕ} {f : HallAlgebra k}
+    (hf_dim : ∀ c : SimilarityClass k, c.dim ≠ d → f c = 0)
+    (h_orth : rankInner d f constOne = 0) (F : HallAlgebra k) (r : ℕ) :
+    rankInner r (f * F) constOne = 0 := by
+  rcases lt_or_ge r d with hlt | hle
+  · exact rankInner_eq_zero_of_left (fun c hc ↦ mul_apply_eq_zero_of_dim_lt (m := d) (n := 0)
+      (fun x hx ↦ hf_dim x hx.ne) (fun _ hx ↦ (Nat.not_lt_zero _ hx).elim) c (by omega)) _
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hle
+    rw [rankInner_mul_eq_rankInner_mulAdjoint m hf_dim,
+      (mulAdjoint_constOne_eq_zero_iff d f).mpr h_orth]
+    exact rankInner_eq_zero_of_right _ fun _ _ ↦ zero_apply _
+
 end Adjunction
+
+section IdentityEval
+
+variable {k : Type*} [Field k] [Finite k]
+
+/-- If `f : HallAlgebra k` vanishes off dimension `d`, then for any `F : HallAlgebra k`,
+`(f * F)(1_{d+m}) · |GL_d(k)| · |GL_m(k)| · |k| ^ (d * m) = f(1_d) · F(1_m) · |GL_{d+m}(k)|`.
+Adapted from grh-lean (`src/Lib/LocalGL/Green/TauFunctions.lean`, Apache 2.0, Copyright 2026
+Anthropic PBC). -/
+theorem mul_ofEnd_one_mul_natCard_GL {d : ℕ} {f : HallAlgebra k}
+    (hf : ∀ c : SimilarityClass k, c.dim ≠ d → f c = 0) (m : ℕ) (F : HallAlgebra k) :
+    (f * F) (ofEnd (1 : Module.End k (Fin (d + m) → k))) *
+        (Nat.card (GL (Fin d) k) * Nat.card (GL (Fin m) k) * (Nat.card k : ℂ) ^ (d * m)) =
+      f (ofEnd (1 : Module.End k (Fin d → k))) * F (ofEnd (1 : Module.End k (Fin m → k))) *
+        Nat.card (GL (Fin (d + m)) k) := by
+  classical
+  have : Fintype k := Fintype.ofFinite k
+  let δ : HallAlgebra k := fun c ↦ if c.rep = 1 then 1 else 0
+  have hδ : ∀ c : SimilarityClass k, c.rep ≠ 1 → δ c = 0 := fun c hc ↦ ite_eq_right hc
+  have hδ_one (n : ℕ) : δ (ofEnd (1 : Module.End k (Fin n → k))) = 1 := by
+    simp [δ, rep_ofEnd_eq_one_iff]
+  have hδ_ne (g : GL (Fin (d + m)) k) (hg : g ≠ 1) :
+      δ (ofEnd (Matrix.toLin' (g : Matrix (Fin (d + m)) (Fin (d + m)) k))) = 0 :=
+    hδ _ (rep_ofEnd_eq_one_iff.not.2 (Matrix.toLin'_coe_eq_one_iff.not.2 hg))
+  have h_adj := rankInner_mul_eq_rankInner_mulAdjoint m hf F δ
+  rw [rankInner_eq_of_support_one (f * F) hδ_ne,
+    rankInner_eq_of_support_one F fun a ha ↦ by
+      rw [mulAdjoint_ofEnd_eq_of_support_one f hδ a, ite_eq_right ha]] at h_adj
+  have h_ma := mulAdjoint_ofEnd_eq_of_support_one (d := d) f hδ (1 : GL (Fin m) k)
+  simp only [Units.val_one, Matrix.toLin'_apply', Matrix.mulVecLin_one, ofEnd_id,
+    ↓reduceIte, hδ_one, mul_one] at h_ma
+  rw [hδ_one, mul_one, h_ma] at h_adj
+  have h_eq := congrArg conj h_adj
+  simp only [map_mul, map_inv₀, map_pow, Complex.conj_natCast, RingHomCompTriple.comp_apply,
+    RingHom.id_apply] at h_eq
+  field_simp [Nat.cast_ne_zero.mpr (Nat.card_pos (α := GL (Fin (d + m)) k)).ne',
+    Nat.cast_ne_zero.mpr (Nat.card_pos (α := GL (Fin d) k)).ne',
+    Nat.cast_ne_zero.mpr (Nat.card_pos (α := GL (Fin m) k)).ne',
+    Nat.cast_ne_zero.mpr (Nat.card_pos (α := k)).ne'] at h_eq
+  linear_combination h_eq
+
+end IdentityEval
 
 end TauCeti.HallAlgebra
 

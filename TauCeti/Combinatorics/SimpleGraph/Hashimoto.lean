@@ -109,6 +109,20 @@ theorem hashimotoMatrix_apply_symm [Zero R] [One R] (a : G.Dart) :
     G.hashimotoMatrix R a a.symm = 0 := by
   simp
 
+/-- The entries of the Hashimoto matrix are nonnegative. -/
+theorem hashimotoMatrix_apply_nonneg [Zero R] [One R] [Preorder R] [ZeroLEOneClass R]
+    (a b : G.Dart) : 0 ≤ G.hashimotoMatrix R a b := by
+  rw [hashimotoMatrix_apply]
+  split_ifs <;> simp
+
+/-- An entry of the Hashimoto matrix is positive exactly when the second dart follows the first
+without backtracking. -/
+theorem hashimotoMatrix_apply_pos_iff [Zero R] [One R] [PartialOrder R] [ZeroLEOneClass R]
+    [NeZero (1 : R)] (a b : G.Dart) :
+    0 < G.hashimotoMatrix R a b ↔ G.NonBacktrackingDartAdj a b := by
+  rw [hashimotoMatrix_apply]
+  split_ifs with h <;> simpa using h
+
 /-- Reversing two darts and swapping them does not change their entry. -/
 theorem hashimotoMatrix_apply_symm_symm [Zero R] [One R] (a b : G.Dart) :
     G.hashimotoMatrix R b.symm a.symm = G.hashimotoMatrix R a b := by

@@ -459,7 +459,7 @@ theorem map_rootEvaluation (e : H ≃ₗ[K] H') (h : H') :
 theorem corootSpan_map (e : H ≃ₗ[K] H') :
     (R.map e).corootSpan = R.corootSpan.map e.toLinearMap := by
   have hc : (R.map e).coroot = e ∘ R.coroot := funext (R.map_coroot e)
-  simp only [corootSpan, hc, Submodule.map_span, ← Set.range_comp, LinearEquiv.coe_coe]
+  simp only [corootSpan, hc, Submodule.map_span, ← Set.range_comp, LinearEquiv.coe_toLinearMap]
 
 /-- Transport carries the full Cartan center to its image. -/
 theorem cartanCenter_map (e : H ≃ₗ[K] H') :
@@ -501,9 +501,9 @@ theorem existsUnique_linearEquiv_of_corootSpan_eq_top (S : CartanRealization A H
   · have hf : (S.root i).comp e.toLinearMap = R.root i := by
       apply b.ext
       intro j
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hb, he, root_coroot]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hb, he, root_coroot]
     ext h
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
       map_root_apply] using (LinearMap.congr_fun hf (e.symm h)).symm
   · intro f hf
     apply LinearEquiv.toLinearMap_injective
@@ -511,7 +511,7 @@ theorem existsUnique_linearEquiv_of_corootSpan_eq_top (S : CartanRealization A H
     intro i
     have hfc : f (R.coroot i) = S.coroot i :=
       congrArg (fun T : CartanRealization A H' => T.coroot i) hf
-    simpa only [LinearEquiv.coe_coe, hb] using hfc.trans (he i).symm
+    simpa only [LinearEquiv.coe_toLinearMap, hb] using hfc.trans (he i).symm
 
 end
 

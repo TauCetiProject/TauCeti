@@ -131,7 +131,8 @@ theorem exists_smul_eq_of_mul_eq_one [Finite (MaximalSpectrum R)] {A A' : Matrix
     rw [← mulVecLin_apply, ← GeneralLinearGroup.coe_toLin, MulEquiv.apply_symm_apply]
     simp
   refine ⟨g, toLin'.injective (LinearMap.ext fun x ↦ ?_)⟩
-  rw [GeneralLinearGroup.smul_def, toLin'_apply, toLin'_apply, ← mulVec_mulVec, hg]
+  rw [GeneralLinearGroup.smul_def, Matrix.toLin'_apply', Matrix.toLin'_apply', mulVecLin_apply,
+    mulVecLin_apply, ← mulVec_mulVec, hg]
   simp [L, e, e', frameComplEquiv_symm_mulVec, frameComplEquiv_apply]
 
 /-- Over a commutative semilocal ring, the orbit under `GL n R` of a unimodular `k`-frame of `Rⁿ`

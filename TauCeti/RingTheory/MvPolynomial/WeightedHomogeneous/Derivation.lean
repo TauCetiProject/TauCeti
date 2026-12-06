@@ -15,7 +15,9 @@ import TauCeti.Data.Finsupp.Multiset
 A derivation of `MvPolynomial σ R` is determined by its values on the variables. If it sends each
 variable `X i` to a weighted homogeneous polynomial of weight `w i + k` for one fixed shift `k`,
 then it sends every weighted homogeneous polynomial of weight `m` to one of weight `m + k`
-(`MvPolynomial.IsWeightedHomogeneous.derivation`).
+(`MvPolynomial.IsWeightedHomogeneous.derivation`). Such a derivation therefore carries the weight
+`m` component of a polynomial to the weight `m + k` component of its image
+(`MvPolynomial.weightedHomogeneousComponent_derivation`).
 
 The degree derivation, sending each variable `X i` to `w i • X i`, acts on a weighted homogeneous
 polynomial of weight `m` as multiplication by `m`
@@ -57,6 +59,24 @@ theorem IsWeightedHomogeneous.derivation {φ : MvPolynomial σ R} {m : M} (k : M
           simp [Finsupp.weight_single, add_assoc]
       · convert (isWeightedHomogeneous_X R w i).mul ih using 1 <;>
           simp [Finsupp.weight_single, add_assoc, add_left_comm]
+
+/-- A derivation sending each variable `X i` to a weighted homogeneous polynomial of weight
+`w i + k` maps the weight `m` component of a polynomial to the weight `m + k` component of its
+image. -/
+theorem weightedHomogeneousComponent_derivation [IsRightCancelAdd M] (k : M)
+    (D : Derivation R (MvPolynomial σ R) (MvPolynomial σ R))
+    (hD : ∀ i, (D (X i)).IsWeightedHomogeneous w (w i + k)) (φ : MvPolynomial σ R) (m : M) :
+    weightedHomogeneousComponent w (m + k) (D φ) = D (weightedHomogeneousComponent w m φ) := by
+  induction φ using MvPolynomial.induction_on' with
+  | add p q hp hq => simp [hp, hq]
+  | monomial d r =>
+    have hd := isWeightedHomogeneous_monomial w d r rfl
+    have hDd := hd.derivation k D hD
+    by_cases h : Finsupp.weight w d = m
+    · subst h
+      rw [hd.weightedHomogeneousComponent_same, hDd.weightedHomogeneousComponent_same]
+    · rw [hd.weightedHomogeneousComponent_ne m (Ne.symm h), map_zero,
+        hDd.weightedHomogeneousComponent_ne _ fun h' ↦ h (add_right_cancel h').symm]
 
 /-- **Euler's identity for weighted homogeneous polynomials.** A derivation sending each variable
 `X i` to `w i • X i` multiplies a weighted homogeneous polynomial of weight `m` by `m`. -/

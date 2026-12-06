@@ -23,8 +23,9 @@ The length of `R/I` for a nonzero ideal of a discrete valuation ring is the expo
 maximal ideal in `I`, and `I` is the maximal ideal raised to that length. This is the local length
 calculation used for different ideals and for relative ideal norms.
 
-An ideal containing `x` has colength at most `v(x)`
-(`IsDiscreteValuationRing.length_quotient_le_addVal`).
+The quotient by `(x)` has length `v(x)`
+(`IsDiscreteValuationRing.length_quotient_span_singleton_eq_addVal`), and an ideal containing `x`
+has colength at most `v(x)` (`IsDiscreteValuationRing.length_quotient_le_addVal`).
 
 An element is squarefree exactly when the length of the quotient by its principal
 ideal (`Ring.ord`) is at most one. This detects reducedness of principal divisors at
@@ -32,7 +33,9 @@ codimension-one points.
 
 A module of finite length over a discrete valuation ring is torsion, a module is torsion exactly
 when each of its elements is killed by a power of a uniformizer
-(`IsDiscreteValuationRing.isTorsion_iff_isTorsion'_powers`), and a submodule of finite colength in
+(`IsDiscreteValuationRing.isTorsion_iff_isTorsion'_powers`), and if a torsion module is not
+annihilated by `a`, its `a`-torsion submodule has length at least `v(a)`
+(`IsDiscreteValuationRing.addVal_le_length_torsionBy`). A submodule of finite colength in
 `O^ι` is spanned by the rows of a square matrix. The rows of a square matrix `M` span
 a submodule of colength `v(det M)`, infinite when `det M = 0`
 (`Matrix.length_quotient_span_range_eq_addVal_det`). For an arbitrary rectangular matrix with a
@@ -45,7 +48,11 @@ such a minor (`Matrix.isLeast_length_quotient_span_range_row`).
 * S. Lang, *Algebra*, Chapter III, §7 (Modules over principal ideal domains).
 * The rectangular row-span colength theorem is adapted from `grh-lean`,
   `src/Lib/General/Algebra/SharpMinors.lean`
-  (Copyright 2026 Anthropic, PBC, Apache 2.0).
+  (Copyright 2026 Anthropic, PBC, Apache 2.0), and
+  `IsDiscreteValuationRing.addVal_le_length_torsionBy` is adapted from
+  `New.Selmer.addVal_le_length_torsionBy` in `src/Lib/General/Algebra/BlockFittingBound.lean` of
+  https://github.com/lsernau/grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -67,6 +74,17 @@ theorem length_quotient_eq_multiplicity (I : Ideal R) (hI : I ≠ ⊥) :
   rw [← span_singleton_generator I, ← Ring.ord]
   exact (Ring.ord_eq_addVal _).trans
     (TauCeti.IsDiscreteValuationRing.addVal_eq_multiplicity_span_singleton hgen)
+
+/-- The quotient of a discrete valuation ring by a nonzero ideal has finite length. -/
+theorem length_quotient_ne_top (I : Ideal R) (hI : I ≠ ⊥) : Module.length R (R ⧸ I) ≠ ⊤ := by
+  rw [length_quotient_eq_multiplicity I hI]
+  exact ENat.natCast_ne_top _
+
+/-- The finite colength of a nonzero ideal in a discrete valuation ring is at least the colength
+of any larger ideal. -/
+theorem toNat_length_quotient_le_of_le {I J : Ideal R} (hI : I ≠ ⊥) (h : I ≤ J) :
+    (Module.length R (R ⧸ J)).toNat ≤ (Module.length R (R ⧸ I)).toNat :=
+  ENat.toNat_le_toNat (TauCeti.length_quotient_anti h) (I.length_quotient_ne_top hI)
 
 /-- A nonzero ideal `I` of a discrete valuation ring is the power of the maximal ideal whose
 exponent is the length of `R ⧸ I`. -/
@@ -141,6 +159,52 @@ theorem isTorsion_iff_isTorsion'_powers {M : Type*} [AddCommMonoid M] [Module O 
   · obtain ⟨m, hm⟩ := h x
     exact ⟨⟨ϖ ^ m, mem_nonZeroDivisors_of_ne_zero (pow_ne_zero m hϖ.ne_zero)⟩, hm⟩
 
+/-- If `M` is a torsion module over a discrete valuation ring `O` and `a` does not annihilate all
+of `M`, then the `a`-torsion submodule of `M` contains a copy of `O ⧸ Ideal.span {a}`, so its
+length is at least `addVal O a`. -/
+theorem addVal_le_length_torsionBy {M : Type*} [AddCommGroup M] [Module O M]
+    (hM : Module.IsTorsion O M) {a : O} (h_ne : Submodule.torsionBy O M a ≠ ⊤) :
+    addVal O a ≤ Module.length O (Submodule.torsionBy O M a) := by
+  obtain ⟨z, hz⟩ : ∃ z : M, a • z ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact h_ne (eq_top_iff.2 fun z _ ↦ h z)
+  obtain ⟨b, hb⟩ : ∃ b : O, ∀ t : O, t • z = 0 ↔ b ∣ t :=
+    (IsPrincipalIdealRing.principal (LinearMap.ker (LinearMap.toSpanSingleton O M z))).principal.imp
+      fun b h_ann t ↦ by
+        rw [← LinearMap.toSpanSingleton_apply O M z t, ← LinearMap.mem_ker, h_ann,
+          Ideal.mem_span_singleton]
+  obtain ⟨c, rfl⟩ : a ∣ b := (ValuationRing.dvd_total a b).resolve_right fun h ↦ hz ((hb a).2 h)
+  have hc : c ≠ 0 := by
+    rintro rfl
+    obtain ⟨r, hr⟩ := @hM z
+    exact nonZeroDivisors.ne_zero r.property (zero_dvd_iff.1 (by simpa using (hb r).1 hr))
+  let w : Submodule.torsionBy O M a := ⟨c • z, by simp [smul_smul, hb]⟩
+  let mulW : O →ₗ[O] Submodule.torsionBy O M a := LinearMap.toSpanSingleton O _ w
+  have h_ker : Ideal.span {a} = LinearMap.ker mulW := by
+    ext t
+    have h_smul : t • w = 0 ↔ a * c ∣ t * c := by simp [w, Subtype.ext_iff, smul_smul, hb]
+    simp [mulW, h_smul, Ideal.mem_span_singleton, mul_dvd_mul_iff_right hc]
+  rw [← Ring.ord_eq_addVal, Ring.ord]
+  exact Module.length_le_of_injective ((Ideal.span {a}).liftQ mulW h_ker.le)
+    (LinearMap.ker_eq_bot.1 ((Ideal.span {a}).ker_liftQ_eq_bot' mulW h_ker))
+
+/-- If `M` is a torsion module over a discrete valuation ring `O` whose `a`-torsion has length
+strictly less than `addVal O a`, then `a` annihilates all of `M`. -/
+theorem torsionBy_eq_top_of_length_lt_addVal {M : Type*} [AddCommGroup M] [Module O M]
+    (hM : Module.IsTorsion O M) {a : O}
+    (hlt : Module.length O (Submodule.torsionBy O M a) < addVal O a) :
+    Submodule.torsionBy O M a = ⊤ :=
+  by_contra fun h_ne ↦ hlt.not_ge (addVal_le_length_torsionBy hM h_ne)
+
+/-- If `M` is a torsion module over a discrete valuation ring `O` whose `a`-torsion has length
+strictly less than `addVal O a`, then `M` has the same length as its `a`-torsion. -/
+theorem length_eq_length_torsionBy_of_lt_addVal {M : Type*} [AddCommGroup M] [Module O M]
+    (hM : Module.IsTorsion O M) {a : O}
+    (hlt : Module.length O (Submodule.torsionBy O M a) < addVal O a) :
+    Module.length O M = Module.length O (Submodule.torsionBy O M a) := by
+  rw [torsionBy_eq_top_of_length_lt_addVal hM hlt, Module.length_top]
+
 /-- A submodule of finite colength in `O^ι` is spanned by the rows of a square matrix: it is free
 (`O` is a principal ideal domain) and contains `c • O^ι` for some `c ≠ 0`, so it has rank
 `card ι`. -/
@@ -171,6 +235,19 @@ theorem exists_matrix_span_range_row_eq {ι : Type*} [Finite ι] (R : Submodule 
   -- The rows are the basis vectors `b i`, which span `R`.
   rw [hrow, Set.range_comp, Submodule.span_image, b.span_eq]
   simp
+
+/-- The quotient by the principal ideal `(x)` has length the valuation of `x`, infinite for
+`x = 0`. This is `Ring.ord_eq_addVal` with `Ring.ord` unfolded. -/
+theorem length_quotient_span_singleton_eq_addVal (x : O) :
+    Module.length O (O ⧸ Ideal.span {x}) = addVal O x :=
+  Ring.ord_eq_addVal x
+
+/-- The quotient by `(x ^ n)` has `n` times the length of the quotient by `(x)`; over a discrete
+valuation ring no hypothesis on `x` is needed. -/
+theorem length_quotient_span_pow_eq (x : O) (n : ℕ) :
+    Module.length O (O ⧸ Ideal.span {x ^ n}) = n * Module.length O (O ⧸ Ideal.span {x}) := by
+  rw [length_quotient_span_singleton_eq_addVal, length_quotient_span_singleton_eq_addVal,
+    AddValuation.map_pow, nsmul_eq_mul]
 
 /-- An ideal containing `x` has colength at most the valuation of `x`. -/
 theorem length_quotient_le_addVal {J : Ideal O} {x : O} (hx : x ∈ J) :

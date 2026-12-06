@@ -95,7 +95,7 @@ theorem scalarOn_apply (F : End K V) (s : K → K) {μ : K} {v : V}
       DirectSum.lof K K (fun μ ↦ F.maxGenEigenspace μ) μ ⟨v, hv⟩ := by
     rw [LinearEquiv.symm_apply_eq]
     exact (DirectSum.coeLinearMap_lof _ μ ⟨v, hv⟩).symm
-  simp only [scalarOn, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply]
+  simp only [scalarOn, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply]
   rw [h, DirectSum.toModule_lof, LinearMap.smul_apply, Submodule.subtype_apply]
 
 /-- Acting by `1` on every generalized eigenspace gives the identity. -/

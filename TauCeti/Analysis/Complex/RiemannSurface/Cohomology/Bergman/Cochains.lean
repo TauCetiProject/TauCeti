@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Basic
 public import TauCeti.Topology.VectorBundle.Trivialization
 public import TauCeti.Topology.OpenPartialHomeomorph.ChartOpens
-public import TauCeti.Topology.Sheaves.Cech.Cocycle
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Coordinate
 

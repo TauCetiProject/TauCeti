@@ -649,7 +649,7 @@ theorem mpullback_diffeomorphSphere_sphereVolumeForm :
     (eval₂_fubiniStudyForm x 1 Complex.I)
   simp only [map_one, one_mul, Complex.I_im, mul_one] at h2
   have hF : F ![(1 : ℂ), Complex.I] = 0 := by
-    rw [ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply, h1, h2,
+    rw [_root_.sub_apply, _root_.smul_apply, h1, h2,
       volumeForm_mvfderiv_coe_toSphere, smul_eq_mul, sub_self]
   refine ContinuousAlternatingMap.toAlternatingMap_injective
     ((AlternatingMap.map_basis_eq_zero_iff

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPowerSeries.Primitive.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
 
+import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finsupp
 import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.Order.Filter.Cofinite.Basic
 
@@ -75,7 +76,7 @@ private theorem norm_coeff_add_single_primitive_mul_prod_le (hc' : ∀ j, 0 ≤ 
       ≤ ‖((n i : K) + 1)⁻¹‖ * ‖coeff n f‖ * (n.prod (c · ^ ·) * (c' i / c i) ^ n i * c' i) := by
         gcongr
         · exact hc' i
-        · exact prod_pow_le_prod_pow_mul hc' hle hi n
+        · exact prod_pow_le_prod_pow_mul hc' hle i n
     _ = c i * (‖((n i + 1 : ℕ) : K)⁻¹‖ * (c' i / c i) ^ (n i + 1)) *
           (‖coeff n f‖ * n.prod (c · ^ ·)) := by
         rw [Nat.cast_succ, pow_succ]

@@ -313,7 +313,7 @@ loop of a double Moore loop in `B` from `e`. -/
 def doubleMooreLoopSpaceHomeomorph :
     MooreLoopSpace (MooreLoopSpace E e) 1 ≃ₜ MooreLoopSpace (MooreLoopSpace B (p e)) 1 where
   toFun := MooreLoopSpace.map
-    (MooreLoopSpace.map p (rfl : p e = p e) : C(MooreLoopSpace E e, MooreLoopSpace B (p e)))
+    (MooreLoopSpace.map p (rfl : p e = p e)).toContinuousMap
     (map_one (MooreLoopSpace.map p (rfl : p e = p e)))
   invFun := doubleLift hp e
   left_inv Δ := MooreLoopSpace.ext <| MoorePath.ext (by simp [length_doubleLift])
@@ -330,7 +330,7 @@ def doubleMooreLoopSpaceHomeomorph :
 theorem doubleMooreLoopSpaceHomeomorph_apply (Δ : MooreLoopSpace (MooreLoopSpace E e) 1) :
     hp.doubleMooreLoopSpaceHomeomorph e Δ =
       MooreLoopSpace.map
-        (MooreLoopSpace.map p (rfl : p e = p e) : C(MooreLoopSpace E e, MooreLoopSpace B (p e)))
+        (MooreLoopSpace.map p (rfl : p e = p e)).toContinuousMap
         (map_one (MooreLoopSpace.map p (rfl : p e = p e))) Δ :=
   (rfl)
 

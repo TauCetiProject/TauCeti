@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.Radical.Quotient
+public import TauCeti.CategoryTheory.Preadditive.Radical.Quotient.Basic
 public import TauCeti.CategoryTheory.Skeletal
 public import TauCeti.CategoryTheory.Preadditive.Indecomposable
 public import Mathlib.LinearAlgebra.FreeModule.Basic

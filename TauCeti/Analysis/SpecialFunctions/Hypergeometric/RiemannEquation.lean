@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# Riemann's equation from the hypergeometric equation (DLMF 15.11.7)
+# Riemann's equation and the hypergeometric equation (DLMF 15.11.7)
 
 Riemann's differential equation (DLMF 15.11.1) with distinct finite singular points `α, β, γ` and
 exponent pairs `{a₁, a₂}`, `{b₁, b₂}`, `{c₁, c₂}` subject to Fuchs's relation
@@ -24,7 +24,10 @@ exponent pairs `{a₁, a₂}`, `{b₁, b₂}`, `{c₁, c₂}` subject to Fuchs's
 the sums running cyclically over the three singular points. If `u` solves the hypergeometric
 equation (DLMF 15.10.1) with `a = a₁ + b₁ + c₁`, `b = a₁ + b₁ + c₂`, `c = 1 + a₁ − a₂`, then
 `w(z) = ((z − α)/(z − γ))^{a₁} ((z − β)/(z − γ))^{b₁} u(ζ)`, with the Möbius variable
-`ζ = (z − α)(β − γ)/((z − γ)(β − α))`, solves Riemann's equation (DLMF 15.11.7).
+`ζ = (z − α)(β − γ)/((z − γ)(β − α))`, solves Riemann's equation (DLMF 15.11.7). Conversely,
+for distinct `α, β, γ`, every solution of Riemann's equation on an open set `U` on which
+`(z − α)/(z − γ)` and `(z − β)/(z − γ)` lie in the slit plane, so that the principal powers are
+analytic, arises in this way on `U` (`TauCeti.riemannEquation_iff_hypergeometricEquation`).
 
 The Möbius variable is the cross-ratio `crossRatio z β α γ`.
 
@@ -38,6 +41,9 @@ The Möbius variable is the cross-ratio `crossRatio z β α γ`.
   analytic solution of the hypergeometric equation to an analytic solution of Riemann's equation.
 * `TauCeti.riemannEquation_of_hypergeometricEquation`: DLMF 15.11.7 for `u` differentiable on an
   open set, with the Möbius variable written out.
+* `TauCeti.riemannEquation_iff_hypergeometricEquation`: DLMF 15.11.7 as an equivalence: `w` solves
+  Riemann's equation on `U` if and only if `w` divided by the prefactor is a solution `u` of the
+  hypergeometric equation, analytic on the image of `U`, composed with the Möbius variable.
 
 ## Implementation notes
 
@@ -49,7 +55,9 @@ product and chain rule `AnalyticAt.hasDerivAt_deriv_mul_comp` expresses `w′′
 `TauCeti.hasDerivAt_deriv_of_eventually_hasDerivAt_mul`), and `T` is the cross-ratio in its
 first point (`TauCeti.hasDerivAt_crossRatio_first`, `TauCeti.hasDerivAt_deriv_crossRatio_first`).
 After these substitutions Riemann's operator at `z` is a multiple of the hypergeometric operator
-at `T z`, which clearing denominators verifies.
+at `T z`, which clearing denominators verifies. For the converse, `u` is `w` divided by the
+prefactor, composed with the inverse of the Möbius variable; the multiplier in the operator
+identity does not vanish when `α, β, γ` are distinct.
 
 ## References
 
@@ -242,5 +250,145 @@ theorem riemannEquation_of_hypergeometricEquation {α β γ a₁ a₂ b₁ b₂ 
     (fun z hz => crossRatio_def z β α γ ▸ hUV z hz) (hu.analyticOnNhd hV) hu'
   simp only [crossRatio_def] at h
   exact ⟨h.1.differentiableOn, h.2⟩
+
+/-- The prefactor of DLMF 15.11.7 does not vanish where both quotients lie in the slit plane. -/
+private theorem riemannPrefactor_ne_zero {α β γ a₁ b₁ z : ℂ}
+    (hA : (z - α) / (z - γ) ∈ slitPlane) (hB : (z - β) / (z - γ) ∈ slitPlane) :
+    ((z - α) / (z - γ)) ^ a₁ * ((z - β) / (z - γ)) ^ b₁ ≠ 0 :=
+  mul_ne_zero (fun h => slitPlane_ne_zero hA ((cpow_eq_zero_iff _ _).mp h).1)
+    (fun h => slitPlane_ne_zero hB ((cpow_eq_zero_iff _ _).mp h).1)
+
+/-- The prefactor of DLMF 15.11.7 and the reciprocal factor with exponents `−a₁`, `−b₁` cancel
+where both quotients lie in the slit plane. -/
+private theorem riemannPrefactor_mul_cpow_neg {α β γ a₁ b₁ z : ℂ}
+    (hA : (z - α) / (z - γ) ∈ slitPlane) (hB : (z - β) / (z - γ) ∈ slitPlane) (y : ℂ) :
+    ((z - α) / (z - γ)) ^ a₁ * ((z - β) / (z - γ)) ^ b₁ *
+      (((z - α) / (z - γ)) ^ (-a₁) * ((z - β) / (z - γ)) ^ (-b₁) * y) = y := by
+  rw [cpow_neg, cpow_neg, ← mul_assoc, ← mul_inv, mul_inv_cancel₀ (riemannPrefactor_ne_zero hA hB),
+    one_mul]
+
+/-- If `Q w = u ∘ ζ` on the open set `U`, for the reciprocal `Q` of the prefactor `P` of
+DLMF 15.11.7 and the Möbius variable `ζ`, then near each `z ∈ U` the function `P · (u ∘ ζ)` is
+`w`, and in particular its value at `z` is `w z`. -/
+private theorem riemannPrefactor_mul_comp_eventuallyEq {α β γ a₁ b₁ : ℂ} {U : Set ℂ}
+    (hU : IsOpen U)
+    (hUs : ∀ z ∈ U, (z - α) / (z - γ) ∈ slitPlane ∧ (z - β) / (z - γ) ∈ slitPlane)
+    {u w : ℂ → ℂ} (hwu : ∀ x ∈ U, ((x - α) / (x - γ)) ^ (-a₁) * ((x - β) / (x - γ)) ^ (-b₁) * w x =
+      u ((x - α) * (β - γ) / ((x - γ) * (β - α)))) {z : ℂ} (hz : z ∈ U) :
+    (fun x => ((x - α) / (x - γ)) ^ a₁ * ((x - β) / (x - γ)) ^ b₁ *
+        u ((x - α) * (β - γ) / ((x - γ) * (β - α)))) =ᶠ[𝓝 z] w ∧
+      ((z - α) / (z - γ)) ^ a₁ * ((z - β) / (z - γ)) ^ b₁ *
+        u ((z - α) * (β - γ) / ((z - γ) * (β - α))) = w z := by
+  have hev : (fun x => ((x - α) / (x - γ)) ^ a₁ * ((x - β) / (x - γ)) ^ b₁ *
+      u ((x - α) * (β - γ) / ((x - γ) * (β - α)))) =ᶠ[𝓝 z] w :=
+    Filter.eventually_of_mem (hU.mem_nhds hz) fun x hx => by
+      simp only [← hwu x hx, riemannPrefactor_mul_cpow_neg (hUs x hx).1 (hUs x hx).2]
+  exact ⟨hev, hev.eq_of_nhds⟩
+
+/-- **DLMF 15.11.7**, from a solution `w` of Riemann's equation to a solution `u` of the
+hypergeometric equation: `u` is `w` divided by the prefactor, composed with the inverse of the
+Möbius variable. -/
+private theorem exists_hypergeometricEquation_of_riemannEquation {α β γ a₁ a₂ b₁ b₂ c₁ c₂ : ℂ}
+    (hαβ : α ≠ β) (hβγ : β ≠ γ) (hαγ : α ≠ γ) (hsum : a₁ + a₂ + b₁ + b₂ + c₁ + c₂ = 1)
+    {U : Set ℂ} (hU : IsOpen U)
+    (hUs : ∀ z ∈ U, (z - α) / (z - γ) ∈ slitPlane ∧ (z - β) / (z - γ) ∈ slitPlane)
+    {w : ℂ → ℂ} :
+    (DifferentiableOn ℂ w U ∧ ∀ z ∈ U, deriv (deriv w) z +
+      ((1 - a₁ - a₂) / (z - α) + (1 - b₁ - b₂) / (z - β) + (1 - c₁ - c₂) / (z - γ)) * deriv w z +
+        ((α - β) * (α - γ) * a₁ * a₂ / (z - α) + (β - α) * (β - γ) * b₁ * b₂ / (z - β) +
+          (γ - α) * (γ - β) * c₁ * c₂ / (z - γ)) / ((z - α) * (z - β) * (z - γ)) * w z = 0) →
+      ∃ u : ℂ → ℂ,
+        AnalyticOnNhd ℂ u ((fun z => (z - α) * (β - γ) / ((z - γ) * (β - α))) '' U) ∧
+        (∀ ζ ∈ (fun z => (z - α) * (β - γ) / ((z - γ) * (β - α))) '' U,
+          ζ * (1 - ζ) * deriv (deriv u) ζ +
+            (1 + a₁ - a₂ - ((a₁ + b₁ + c₁) + (a₁ + b₁ + c₂) + 1) * ζ) * deriv u ζ -
+              (a₁ + b₁ + c₁) * (a₁ + b₁ + c₂) * u ζ = 0) ∧
+        ∀ z ∈ U, ((z - α) / (z - γ)) ^ (-a₁) * ((z - β) / (z - γ)) ^ (-b₁) * w z =
+          u ((z - α) * (β - γ) / ((z - γ) * (β - α))) := by
+  rintro ⟨hw, hw'⟩
+  have hwa := hw.analyticOnNhd hU
+  have hne (z : ℂ) (hz : z ∈ U) : z - α ≠ 0 ∧ z - β ≠ 0 ∧ z - γ ≠ 0 :=
+    ⟨(div_ne_zero_iff.mp (slitPlane_ne_zero (hUs z hz).1)).1,
+      (div_ne_zero_iff.mp (slitPlane_ne_zero (hUs z hz).2)).1,
+      (div_ne_zero_iff.mp (slitPlane_ne_zero (hUs z hz).1)).2⟩
+  -- The inverse `Z` of the Möbius variable, and `u = (Q · w) ∘ Z` with the reciprocal factor `Q`.
+  obtain ⟨Z, hZdef⟩ : ∃ Z : ℂ → ℂ,
+      Z = fun s => (α * (β - γ) - s * γ * (β - α)) / ((β - γ) - s * (β - α)) := ⟨_, rfl⟩
+  have hZ (z : ℂ) (hz : z ∈ U) : Z ((z - α) * (β - γ) / ((z - γ) * (β - α))) = z := by
+    have h := crossRatio_first_inverse (sub_ne_zero.mp (hne z hz).2.2) hαβ.symm hβγ hαγ
+    rw [crossRatio_def] at h
+    rw [hZdef]
+    exact h
+  obtain ⟨u, hudef⟩ : ∃ u : ℂ → ℂ, u = fun s =>
+      ((Z s - α) / (Z s - γ)) ^ (-a₁) * ((Z s - β) / (Z s - γ)) ^ (-b₁) * w (Z s) := ⟨_, rfl⟩
+  have hu (z : ℂ) (hz : z ∈ U) : u ((z - α) * (β - γ) / ((z - γ) * (β - α))) =
+      ((z - α) / (z - γ)) ^ (-a₁) * ((z - β) / (z - γ)) ^ (-b₁) * w z := by
+    rw [hudef]
+    simp only [hZ z hz]
+  have hua (z : ℂ) (hz : z ∈ U) : AnalyticAt ℂ u ((z - α) * (β - γ) / ((z - γ) * (β - α))) := by
+    have hd := sub_sub_crossRatio_mul_sub (sub_ne_zero.mp (hne z hz).2.2) hαβ.symm
+    rw [crossRatio_def] at hd
+    have hZa : AnalyticAt ℂ Z ((z - α) * (β - γ) / ((z - γ) * (β - α))) := by
+      rw [hZdef]
+      exact (analyticAt_const.sub ((analyticAt_id.mul analyticAt_const).mul
+        analyticAt_const)).div (analyticAt_const.sub (analyticAt_id.mul analyticAt_const))
+        (hd ▸ div_ne_zero (mul_ne_zero (sub_ne_zero.mpr hβγ) (sub_ne_zero.mpr hαγ)) (hne z hz).2.2)
+    rw [hudef]
+    exact ((analyticAt_riemannPrefactor (hUs z hz).1 (hUs z hz).2).comp_of_eq hZa
+      (hZ z hz)).mul ((hwa z hz).comp_of_eq hZa (hZ z hz))
+  refine ⟨u, fun _ ⟨z, hz, h⟩ => h ▸ hua z hz, ?_, fun z hz => (hu z hz).symm⟩
+  rintro _ ⟨z, hz, rfl⟩
+  beta_reduce
+  -- Riemann's operator for `P · (u ∘ ζ)`, which is `w` near `z`, is a nonzero multiple of the
+  -- hypergeometric operator for `u` at `ζ(z)`.
+  have h := riemannEquation_residual_eq_mul_hypergeometricEquation_residual hαβ hsum
+    (hUs z hz).1 (hUs z hz).2 (crossRatio_def z β α γ ▸ hua z hz)
+  simp only [crossRatio_def] at h
+  obtain ⟨hev, hval⟩ :=
+    riemannPrefactor_mul_comp_eventuallyEq hU hUs (fun x hx => (hu x hx).symm) hz
+  rw [hev.deriv.deriv_eq, hev.deriv_eq, hval, hw' z hz] at h
+  obtain ⟨h1, h2, h3⟩ := hne z hz
+  exact (mul_eq_zero.mp h.symm).resolve_left (div_ne_zero (mul_ne_zero (mul_ne_zero
+    (neg_ne_zero.mpr (riemannPrefactor_ne_zero (hUs z hz).1 (hUs z hz).2))
+    (sub_ne_zero.mpr hβγ)) (sub_ne_zero.mpr hαγ))
+    (mul_ne_zero (mul_ne_zero h1 h2) (pow_ne_zero 2 h3)))
+
+/-- **DLMF 15.11.7**, both directions: on an open set `U` where `(z − α)/(z − γ)` and
+`(z − β)/(z − γ)` lie in the slit plane, and for distinct `α, β, γ` and exponents under Fuchs's
+relation (DLMF 15.11.2), `w` solves Riemann's equation (DLMF 15.11.1) with singular points
+`α, β, γ` and exponents `{a₁, a₂}`, `{b₁, b₂}`, `{c₁, c₂}` on `U` if and only if
+`((z − α)/(z − γ))^{−a₁} ((z − β)/(z − γ))^{−b₁} w(z) = u(ζ)` on `U`, with the Möbius variable
+`ζ = (z − α)(β − γ)/((z − γ)(β − α))`, for some `u` analytic on the image of `U` under `ζ` that
+solves the hypergeometric equation (DLMF 15.10.1) with `a = a₁ + b₁ + c₁`, `b = a₁ + b₁ + c₂`,
+`c = 1 + a₁ − a₂` there. The direction from `u` to `w` is
+`TauCeti.riemannEquation_of_hypergeometricEquation`. -/
+theorem riemannEquation_iff_hypergeometricEquation {α β γ a₁ a₂ b₁ b₂ c₁ c₂ : ℂ}
+    (hαβ : α ≠ β) (hβγ : β ≠ γ) (hαγ : α ≠ γ) (hsum : a₁ + a₂ + b₁ + b₂ + c₁ + c₂ = 1)
+    {U : Set ℂ} (hU : IsOpen U)
+    (hUs : ∀ z ∈ U, (z - α) / (z - γ) ∈ slitPlane ∧ (z - β) / (z - γ) ∈ slitPlane)
+    {w : ℂ → ℂ} :
+    (DifferentiableOn ℂ w U ∧ ∀ z ∈ U, deriv (deriv w) z +
+      ((1 - a₁ - a₂) / (z - α) + (1 - b₁ - b₂) / (z - β) + (1 - c₁ - c₂) / (z - γ)) * deriv w z +
+        ((α - β) * (α - γ) * a₁ * a₂ / (z - α) + (β - α) * (β - γ) * b₁ * b₂ / (z - β) +
+          (γ - α) * (γ - β) * c₁ * c₂ / (z - γ)) / ((z - α) * (z - β) * (z - γ)) * w z = 0) ↔
+      ∃ u : ℂ → ℂ,
+        AnalyticOnNhd ℂ u ((fun z => (z - α) * (β - γ) / ((z - γ) * (β - α))) '' U) ∧
+        (∀ ζ ∈ (fun z => (z - α) * (β - γ) / ((z - γ) * (β - α))) '' U,
+          ζ * (1 - ζ) * deriv (deriv u) ζ +
+            (1 + a₁ - a₂ - ((a₁ + b₁ + c₁) + (a₁ + b₁ + c₂) + 1) * ζ) * deriv u ζ -
+              (a₁ + b₁ + c₁) * (a₁ + b₁ + c₂) * u ζ = 0) ∧
+        ∀ z ∈ U, ((z - α) / (z - γ)) ^ (-a₁) * ((z - β) / (z - γ)) ^ (-b₁) * w z =
+          u ((z - α) * (β - γ) / ((z - γ) * (β - α))) := by
+  refine ⟨exists_hypergeometricEquation_of_riemannEquation hαβ hβγ hαγ hsum hU hUs, ?_⟩
+  rintro ⟨u, hu, hu', hwu⟩
+  have h := analyticOnNhd_and_riemannEquation_of_hypergeometricEquation hαβ hsum hUs
+    (fun z hz => crossRatio_def z β α γ ▸ Set.mem_image_of_mem _ hz) hu hu'
+  simp only [crossRatio_def] at h
+  refine ⟨h.1.differentiableOn.congr fun z hz =>
+    (riemannPrefactor_mul_comp_eventuallyEq hU hUs hwu hz).2.symm, fun z hz => ?_⟩
+  obtain ⟨hev, hval⟩ := riemannPrefactor_mul_comp_eventuallyEq hU hUs hwu hz
+  have h2 := h.2 z hz
+  rw [hev.deriv.deriv_eq, hev.deriv_eq, hval] at h2
+  exact h2
 
 end TauCeti

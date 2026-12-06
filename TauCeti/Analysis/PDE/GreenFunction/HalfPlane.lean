@@ -92,7 +92,7 @@ theorem planarGreenKernelHalfPlane_comm (v : U) (a z : ℂ) :
     planarNewtonianKernel_sub_comm z a]
   congr 1
   exact planarNewtonianKernel_eq_of_norm_eq (by
-    rw [norm_sub_reflection_orthogonal_singleton, norm_sub_rev])
+    rw [Submodule.norm_sub_reflection, norm_sub_rev])
 
 /-- The half-plane Green kernel is odd under reflection of its variable in the boundary line. -/
 @[simp] theorem planarGreenKernelHalfPlane_reflection_right (v : U) (a z : ℂ) :
@@ -101,7 +101,7 @@ theorem planarGreenKernelHalfPlane_comm (v : U) (a z : ℂ) :
   rw [planarGreenKernelHalfPlane_def, planarGreenKernelHalfPlane_def, neg_sub]
   congr 1
   · exact planarNewtonianKernel_eq_of_norm_eq
-      (norm_sub_reflection_orthogonal_singleton (v : ℂ) a z).symm
+      ((ℝ ∙ (v : ℂ))ᗮ.norm_sub_reflection a z).symm
   · exact planarNewtonianKernel_eq_of_norm_eq (by rw [← map_sub, LinearIsometryEquiv.norm_map])
 
 /-- The half-plane Green kernel is odd under reflection of its pole in the boundary line. -/
@@ -121,7 +121,7 @@ theorem planarGreenKernelHalfPlane_comm (v : U) (a z : ℂ) :
 /-- The half-plane Green kernel vanishes when its pole lies on the boundary line. -/
 @[simp] theorem planarGreenKernelHalfPlane_eq_zero_of_inner_eq_zero_left {v : U} {a : ℂ}
     (ha : ⟪(v : ℂ), a⟫_ℝ = 0) (z : ℂ) : planarGreenKernelHalfPlane v a z = 0 := by
-  rw [planarGreenKernelHalfPlane_def, reflection_orthogonal_singleton_eq_self_of_inner_eq_zero ha,
+  rw [planarGreenKernelHalfPlane_def, reflection_orthogonal_singleton_eq_self_iff.2 ha,
     sub_self]
 
 /-- The half-plane Green kernel is `(2π)⁻¹ (log ‖z - a*‖ - log ‖z - a‖)`. -/
@@ -233,7 +233,7 @@ theorem fderiv_planarGreenKernelHalfPlane_normal_eq_neg_div {v : U} {a z : ℂ}
       -(⟪(v : ℂ), a⟫_ℝ / (Real.pi * ‖z - a‖ ^ 2)) := by
   have hza' : z ≠ (ℝ ∙ (v : ℂ))ᗮ.reflection a := by
     by_cases ha : ⟪(v : ℂ), a⟫_ℝ = 0
-    · rwa [reflection_orthogonal_singleton_eq_self_of_inner_eq_zero ha]
+    · rwa [reflection_orthogonal_singleton_eq_self_iff.2 ha]
     · exact ne_reflection_orthogonal_singleton_of_inner_ne_neg fun h ↦ ha (by linarith)
   have hnorm := norm_sub_reflection_orthogonal_singleton_eq_of_inner_eq_zero a hz
   rw [(hasFDerivAt_planarGreenKernelHalfPlane hza hza').fderiv]

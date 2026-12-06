@@ -57,6 +57,7 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.finRotate_neg_finRotate`: negation modulo `n` reverses the rotation, `-(i + 1) + 1 = -i`.
 * `Fin.coe_finRotate_pow`: a power of the rotation `finRotate n` adds its exponent modulo `n`;
   `Fin.coe_finRotate_of_add_one_lt` is the step away from the last index, where no wrapping occurs.
+* `Fin.finRotate_pow_apply_zero`: the `k`-th power of `finRotate (n + 1)` sends `0` to `k`.
 * `Fin.coe_finRotate_eq_ite`: the value of `finRotate n` on any `Fin n`, with wrap-around
   determined by whether the index plus one equals `n`.
 * `Fin.finCongr_finRotate`: transport along an equality of lengths commutes with rotation.
@@ -155,6 +156,8 @@ range, so the value is a `dite` rather than a plain application.
   is constant.
 * `TauCeti.eq_add_one_or_eq_add_two_fin_three`: a distinct index of `Fin 3` is one of the two
   shifts of the other.
+* `TauCeti.funext_fin_three`: two functions on `Fin 3` agreeing at an index and at its two shifts
+  are equal.
 * `TauCeti.add_one_add_one_fin_three`, `TauCeti.add_one_add_two_fin_three`,
   `TauCeti.add_two_add_one_fin_three` and `TauCeti.add_two_add_two_fin_three`: the shifts by `1`
   and `2` compose cyclically in `Fin 3`.
@@ -493,6 +496,13 @@ theorem coe_finRotate_pow {n : ℕ} (k : ℕ) (c : Fin n) :
     have : NeZero n := ⟨Nat.pos_iff_ne_zero.mp c.pos⟩
     rw [pow_succ', Equiv.Perm.mul_apply, finRotate_apply, val_add, ih, val_one',
       ← Nat.add_mod, ← add_assoc]
+
+/-- The `k`-th power of the cyclic permutation `finRotate (n + 1)` sends `0` to `k`. -/
+@[simp]
+theorem finRotate_pow_apply_zero {n : ℕ} (k : Fin (n + 1)) :
+    (finRotate (n + 1) ^ (k : ℕ)) 0 = k := by
+  ext
+  rw [coe_finRotate_pow, val_zero, zero_add, Nat.mod_eq_of_lt k.isLt]
 
 /-- Away from the last index, the cyclic permutation `finRotate n` adds one without wrapping
 around. -/
@@ -1335,6 +1345,15 @@ theorem finSigmaFinEquiv_lt_finSigmaFinEquiv_iff {k : ℕ} {d : Fin k → ℕ}
 /-- **A distinct index of `Fin 3` is one of the two shifts of the other.** -/
 theorem eq_add_one_or_eq_add_two_fin_three {i j : Fin 3} (h : i ≠ j) : i = j + 1 ∨ i = j + 2 := by
   revert h; revert i j; decide
+
+/-- **Two functions on `Fin 3` agreeing at an index and at its two shifts are equal.** -/
+theorem funext_fin_three {α : Sort*} {f g : Fin 3 → α} (i : Fin 3) (h₀ : f i = g i)
+    (h₁ : f (i + 1) = g (i + 1)) (h₂ : f (i + 2) = g (i + 2)) : f = g := by
+  funext j
+  obtain rfl | hj := eq_or_ne j i
+  · exact h₀
+  obtain rfl | rfl := eq_add_one_or_eq_add_two_fin_three hj
+  exacts [h₁, h₂]
 
 /-- **Shifting an index of `Fin 3` by one twice is shifting it by two.** -/
 theorem add_one_add_one_fin_three (j : Fin 3) : j + 1 + 1 = j + 2 := by revert j; decide

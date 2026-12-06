@@ -56,7 +56,7 @@ namespace TauCeti
 /-- The range of the forward shift `S = T_{e_1}` is the orthogonal complement of the constant
 function `e₀`: the Hardy functions with vanishing zeroth Fourier coefficient. -/
 theorem range_toeplitz_fourierLp_one :
-    LinearMap.range (toeplitz (fourierLp (T := 1) ∞ 1) : HardySpace →ₗ[ℂ] HardySpace) =
+    LinearMap.range (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) : HardySpace →ₗ[ℂ] HardySpace) =
       (ℂ ∙ hardyBasis 0)ᗮ := by
   ext g
   rw [LinearMap.mem_range, Submodule.mem_orthogonal_singleton_iff_inner_right,
@@ -68,7 +68,8 @@ theorem range_toeplitz_fourierLp_one :
     exact HardySpace.fourierCoeff_eq_zero f (by norm_num)
   · intro hg
     -- The preimage is `e_{-1} g`, which lies in Hardy space because `ĝ(0) = 0`.
-    have hmem : (fourierLp (T := 1) ∞ (-1) • (g : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) :
+    have hmem : (AddCircle.fourierLp (T := 1) ∞ (-1) • (g : Lp ℂ 2 (AddCircle.haarAddCircle (T :=
+        1))) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) ∈ hardySubmodule := by
       rw [mem_hardySubmodule_iff]
       intro n hn
@@ -83,13 +84,13 @@ theorem range_toeplitz_fourierLp_one :
 /-- The forward shift `S = T_{e_1}` is the isometry `hardyBasis n ↦ hardyBasis (n + 1)` along the
 Hilbert basis of Hardy space. -/
 private theorem toeplitz_fourierLp_one_eq_linearIsometryOfOrthonormal :
-    toeplitz (fourierLp (T := 1) ∞ 1) = (hardyBasis.linearIsometryOfOrthonormal
+    toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) = (hardyBasis.linearIsometryOfOrthonormal
       (hardyBasis.orthonormal.comp Nat.succ Nat.succ_injective)).toContinuousLinearMap :=
   hardyBasis.eq_linearIsometryOfOrthonormal _ toeplitz_fourierLp_one_hardyBasis
 
 /-- The forward shift `S = T_{e_1}` on Hardy space is a Fredholm operator. -/
 private theorem isFredholm_toeplitz_fourierLp_one :
-    (toeplitz (fourierLp (T := 1) ∞ 1)).IsFredholm := by
+    (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).IsFredholm := by
   rw [toeplitz_fourierLp_one_eq_linearIsometryOfOrthonormal]
   exact hardyBasis.isFredholm_linearIsometryOfOrthonormal_comp hardyBasis Nat.succ_injective
     (Nat.compl_range_succ ▸ Set.finite_singleton 0)
@@ -97,7 +98,7 @@ private theorem isFredholm_toeplitz_fourierLp_one :
 /-- The forward shift `S = T_{e_1}` on Hardy space has Fredholm index `-1`: it is injective, and
 its range has codimension one. -/
 private theorem index_toeplitz_fourierLp_one :
-    (toeplitz (fourierLp (T := 1) ∞ 1)).index = -1 := by
+    (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).index = -1 := by
   rw [toeplitz_fourierLp_one_eq_linearIsometryOfOrthonormal,
     hardyBasis.index_linearIsometryOfOrthonormal_comp hardyBasis Nat.succ_injective
       (Nat.compl_range_succ ▸ Set.finite_singleton 0), Nat.compl_range_succ, Set.ncard_singleton,
@@ -105,7 +106,7 @@ private theorem index_toeplitz_fourierLp_one :
 
 /-- The Toeplitz operator of every Fourier monomial `e_k`, `k : ℤ`, is a Fredholm operator. -/
 theorem isFredholm_toeplitz_fourierLp (k : ℤ) :
-    (toeplitz (fourierLp (T := 1) ∞ k)).IsFredholm := by
+    (toeplitz (AddCircle.fourierLp (T := 1) ∞ k)).IsFredholm := by
   obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg k
   · rw [toeplitz_fourierLp_natCast]
     exact isFredholm_toeplitz_fourierLp_one.pow m
@@ -117,7 +118,7 @@ theorem isFredholm_toeplitz_fourierLp (k : ℤ) :
 shift, and for `k < 0` it is the adjoint of the `(-k)`th power. -/
 @[simp]
 theorem index_toeplitz_fourierLp (k : ℤ) :
-    (toeplitz (fourierLp (T := 1) ∞ k)).index = -k := by
+    (toeplitz (AddCircle.fourierLp (T := 1) ∞ k)).index = -k := by
   obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg k
   · rw [toeplitz_fourierLp_natCast, ContinuousLinearMap.index_pow _
       isFredholm_toeplitz_fourierLp_one, index_toeplitz_fourierLp_one, mul_neg_one]

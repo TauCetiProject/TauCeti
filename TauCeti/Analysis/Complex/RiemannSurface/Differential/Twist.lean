@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Sheaf
 import Mathlib.Analysis.Meromorphic.NormalForm
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Normalize
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Ratio
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
@@ -168,25 +169,15 @@ section Sections
 
 variable {D E : WeilDivisor X} {ω : OneForm X} {U : Opens X}
 
-open Classical in
-/-- A section of `Ω_D` over `U`, extended by zero to a `1`-form on `X`. -/
-private def extendSection (s : (x : U) → TangentSpace 𝓘(ℂ) (x : X) →L[ℂ] ℂ) : OneForm X :=
-  fun y ↦ if h : y ∈ U then s ⟨y, h⟩ else 0
-
 omit [IsManifold 𝓘(ℂ) 1 X] in
-private theorem extendSection_apply (s : (x : U) → TangentSpace 𝓘(ℂ) (x : X) →L[ℂ] ℂ) (y : U) :
-    extendSection s y = s y := by
-  simp [extendSection, y.property]
-
-omit [IsManifold 𝓘(ℂ) 1 X] in
-private theorem isDifferentialSectionAt_extendSection
+private theorem isDifferentialSectionAt_extendSectionByZero
     {s : (x : U) → TangentSpace 𝓘(ℂ) (x : X) →L[ℂ] ℂ} (hs : s ∈ differentialSections D U)
-    (x : U) : IsDifferentialSectionAt D (extendSection s) x := by
+    (x : U) : IsDifferentialSectionAt D (extendSectionByZero s) x := by
   obtain ⟨η, hη, e⟩ := mem_differentialSections_iff.1 hs x
   refine hη.congr ?_
   rw [← U.isOpenEmbedding'.map_nhds_eq x, eventually_map]
   filter_upwards [e] with y hy
-  rw [extendSection_apply, hy]
+  rw [extendSectionByZero_apply_coe, hy]
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 private theorem divisorSections_ext_nhdsNE {f g : divisorSections E U}
@@ -206,12 +197,13 @@ private theorem eventually_apply_ne_zero (ho : ∀ x, ω.order x ≠ ⊤) (x : U
 
 /-- Division of a section of `Ω_D` by `ω`, as a function. -/
 private def divideSection (s : differentialSections D U) : divisorSections E U :=
-  ⟨toDivisorSection E (OneForm.ratio (extendSection s.val) ω) ∘ Subtype.val,
+  ⟨toDivisorSection E (OneForm.ratio (extendSectionByZero s.val) ω) ∘ Subtype.val,
     comp_val_mem_divisorSections fun x hx ↦ isDivisorSectionAt_toDivisorSection_ratio
-      (isDifferentialSectionAt_extendSection s.property ⟨x, hx⟩) (hω x) (ho x)⟩
+      (isDifferentialSectionAt_extendSectionByZero s.property ⟨x, hx⟩) (hω x) (ho x)⟩
 
 private theorem divideSection_apply (s : differentialSections D U) (y : U) :
-    (divideSection hω ho s).val y = toDivisorSection E (OneForm.ratio (extendSection s.val) ω) y :=
+    (divideSection hω ho s).val y =
+      toDivisorSection E (OneForm.ratio (extendSectionByZero s.val) ω) y :=
   rfl
 
 private theorem divideSection_smul_eventuallyEq (s : differentialSections D U) (x : U) :
@@ -219,9 +211,9 @@ private theorem divideSection_smul_eventuallyEq (s : differentialSections D U) (
   have ht := continuous_subtypeVal.continuousAt.tendsto_nhdsNE (x := x) Subtype.val_injective
   filter_upwards [ht.eventually
       (toDivisorSection_eventuallyEq E (OneForm.meromorphicAt_ratio
-        (isDifferentialSectionAt_extendSection s.property x).meromorphicAt (hω x))),
+        (isDifferentialSectionAt_extendSectionByZero s.property x).meromorphicAt (hω x))),
     eventually_apply_ne_zero hω (fun x ↦ by rw [ho x]; exact WithTop.coe_ne_top) x] with y hy hne
-  rw [divideSection_apply, hy, OneForm.ratio_smul hne, extendSection_apply]
+  rw [divideSection_apply, hy, OneForm.ratio_smul hne, extendSectionByZero_apply_coe]
 
 /-- Multiplication of a section of `𝒪_E` by `ω`, as a function. -/
 private def multiplySection (f : divisorSections E U) : differentialSections D U :=

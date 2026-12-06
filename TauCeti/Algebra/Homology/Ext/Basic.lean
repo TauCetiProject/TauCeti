@@ -28,9 +28,10 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   first class has degree zero, complementing Mathlib's `comp_assoc_of_second_deg_zero` and
   `comp_assoc_of_third_deg_zero`, and `CategoryTheory.Abelian.Ext.precomp_mk₀_comp`: precomposition
   with the class of a composite is the composite of the precompositions;
-* in degree zero, composition with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under
-  `CategoryTheory.Abelian.Ext.addEquiv₀` to composition with `f`
-  (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`);
+* in degree zero, `CategoryTheory.Abelian.Ext.addEquiv₀` is left inverse to
+  `CategoryTheory.Abelian.Ext.mk₀` (`CategoryTheory.Abelian.Ext.addEquiv₀_mk₀`), and composition
+  with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under `CategoryTheory.Abelian.Ext.addEquiv₀`
+  to composition with `f` (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`);
 * the vanishing of `Extⁿ(X, Y)` when either of the two objects is a zero object, and its transport
   along an isomorphism of the first argument (`TauCeti.ext_eq_zero_of_iso`);
 * precomposition with a morphism that factors through a projective object kills `Extⁿ⁺¹`
@@ -393,6 +394,11 @@ namespace CategoryTheory.Abelian.Ext
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
 
+/-- `Ext.addEquiv₀` is left inverse to `Ext.mk₀`. -/
+@[simp]
+theorem addEquiv₀_mk₀ {X Y : C} (f : X ⟶ Y) : addEquiv₀ (mk₀ f) = f := by
+  rw [← addEquiv₀_symm_apply, AddEquiv.apply_symm_apply]
+
 /-- `Ext.mk₀` takes differences of morphisms to differences. -/
 @[simp]
 theorem mk₀_sub {X Y : C} (f g : X ⟶ Y) : mk₀ (f - g) = mk₀ f - mk₀ g := by
@@ -415,6 +421,25 @@ theorem zsmul_comp {X Y Z : C} {n m p : ℕ} (k : ℤ) (α : Ext.{w} X Y n) (β 
 theorem comp_zsmul {X Y Z : C} {n m p : ℕ} (α : Ext.{w} X Y n) (k : ℤ) (β : Ext.{w} Y Z m)
     (h : n + m = p) : α.comp (k • β) h = k • α.comp β h := by
   rw [← bilinearComp_apply_apply, map_zsmul, bilinearComp_apply_apply]
+
+/-- Precomposing with `Ext.mk₀ (r • 𝟙 N)` is scalar multiplication by `r`. -/
+@[simp]
+theorem mk₀_smul_id_comp {R : Type*} [Ring R] [Linear R C] {N M : C} {n : ℕ} (r : R)
+    (y : Ext.{w} N M n) : (Ext.mk₀ (r • 𝟙 N)).comp y (zero_add n) = r • y := by
+  rw [Ext.mk₀_smul, Ext.smul_comp, Ext.mk₀_id_comp]
+
+/-- If `r • 𝟙 M = 0`, then `r` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
+theorem smul_eq_zero_of_smul_id_eq_zero {R : Type*} [Ring R] [Linear R C] {N M : C} {r : R}
+    {n : ℕ} (hM : r • 𝟙 M = 0) (y : Ext.{w} N M n) : r • y = 0 := by
+  rw [Ext.smul_eq_comp_mk₀, hM, Ext.mk₀_zero, Ext.comp_zero]
+
+/-- If `ℓ • 𝟙 M = 0`, then `ℓ` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
+theorem nsmul_eq_zero_of_nsmul_id_eq_zero {N M : C} {ℓ n : ℕ} (hM : ℓ • 𝟙 M = 0)
+    (y : Ext.{w} N M n) : ℓ • y = 0 := by
+  rw [← natCast_zsmul (𝟙 M) ℓ] at hM
+  -- Pin `Ext.instModule` (from `Linear ℤ C`) so `Nat.cast_smul_eq_nsmul` matches `smul_eq_zero_*`.
+  rw [← @Nat.cast_smul_eq_nsmul ℤ _ _ _ Ext.instModule ℓ y]
+  exact smul_eq_zero_of_smul_id_eq_zero hM y
 
 /-- Composition of `Ext` classes is associative when the first class has degree zero. -/
 theorem comp_assoc_of_first_deg_zero {X Y Z T : C} {a₂ a₃ a₂₃ : ℕ} (α : Ext.{w} X Y 0)

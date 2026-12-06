@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.MonoidAlgebra.Module
+public import Mathlib.RepresentationTheory.Basic
 
 /-!
-# Pulling coefficients of a monoid algebra back along an injective map
+# Pulling coefficients of a monoid algebra back along a map
 
 For an injective map `f : M → N`, Mathlib's `MonoidAlgebra.comapDomain f hf : R[N] → R[M]` keeps
 the coefficients of an element of `R[N]` at the points of the range of `f` and drops the others.
@@ -25,6 +26,11 @@ for the left cosets. These identities are what show that `R[G]` is free over `R[
 representatives with explicit coordinates, and they are the levelwise input for the same
 statement about completed group algebras.
 
+When `M` is finite, coefficients can be pulled back along an arbitrary map `f : M → N`, injective
+or not: `comapDomainOfFinite R f : R[N] → R[M]` sends `x` to `m ↦ x(f m)`. It sends `single n r`
+to `∑_{f m = n} single m r`, and for an equivariant `f` it intertwines the permutation
+representations `Representation.ofMulAction`.
+
 ## Main results
 
 * `MonoidAlgebra.comapDomain_smul`: `comapDomain` commutes with scalar multiplication.
@@ -33,6 +39,9 @@ statement about completed group algebras.
   `MonoidAlgebra.comapDomainLinearMap_comp` and `MonoidAlgebra.comapDomainLinearMap_one`, and
   its commutation with a change of coefficients, `MonoidAlgebra.comapDomainLinearMap_mapRingHom`.
 * `MonoidAlgebra.comapDomain_mapDomain`: `comapDomain f` is a retraction of `mapDomain f`.
+* `MonoidAlgebra.comapDomainOfFinite`: for finite `M`, pulling coefficients back along any map
+  `f : M → N`, as an `R`-linear map, with its coefficients and its equivariance
+  `MonoidAlgebra.comapDomainOfFinite_ofMulAction`.
 * `MonoidAlgebra.mapDomain_comapDomain_eq_comapDomain_mapDomain`: `comapDomain` commutes with
   `mapDomain` along a commutative square in which every point mapped into the range of one
   injection already lies in the range of the other.
@@ -98,6 +107,37 @@ theorem mapDomain_comapDomain_eq_comapDomain_mapDomain {M₂ N₂ : Type*} {f₁
         comapDomain_single_of_notMem_range (mt (hrange n) hn)]
 
 end Map
+
+section Finite
+
+variable {M N : Type*} [Finite M]
+
+variable (R) in
+/-- **Pulling coefficients back along a map out of a finite type.** For a map `f : M → N` with `M`
+finite, the `R`-linear map `R[N] → R[M]` sending `x` to `m ↦ x(f m)`
+(`MonoidAlgebra.coeff_comapDomainOfFinite`). Unlike `MonoidAlgebra.comapDomain`, `f` need not be
+injective: the monomial `single n r` goes to `∑_{f m = n} single m r`. -/
+noncomputable def comapDomainOfFinite (f : M → N) : MonoidAlgebra R N →ₗ[R] MonoidAlgebra R M :=
+  (coeffLinearEquiv R).symm.toLinearMap ∘ₗ
+    (Finsupp.linearEquivFunOnFinite R R M).symm.toLinearMap ∘ₗ
+      LinearMap.funLeft R R f ∘ₗ Finsupp.lcoeFun ∘ₗ (coeffLinearEquiv R).toLinearMap
+
+/-- The coefficient of `comapDomainOfFinite R f x` at `m` is the coefficient of `x` at `f m`. -/
+@[simp]
+theorem coeff_comapDomainOfFinite (f : M → N) (x : MonoidAlgebra R N) (m : M) :
+    (comapDomainOfFinite R f x).coeff m = x.coeff (f m) := by
+  simp [comapDomainOfFinite, LinearMap.funLeft_apply]
+
+/-- Pulling coefficients back along a map `f` that commutes with the actions of a group `G`
+intertwines the permutation representations of `G` on `R[N]` and `R[M]`. -/
+theorem comapDomainOfFinite_ofMulAction {G : Type*} [Group G] [MulAction G M] [MulAction G N]
+    (f : M → N) (hf : ∀ (g : G) (m : M), f (g • m) = g • f m) (g : G) (x : MonoidAlgebra R N) :
+    comapDomainOfFinite R f (Representation.ofMulAction R G N g x) =
+      Representation.ofMulAction R G M g (comapDomainOfFinite R f x) := by
+  ext m
+  simp only [coeff_comapDomainOfFinite, Representation.coeff_ofMulAction, hf]
+
+end Finite
 
 section LinearMap
 

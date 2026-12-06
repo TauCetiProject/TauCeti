@@ -88,7 +88,7 @@ private lemma adCoordinateMatrix_apply (p : ι)
     adCoordinateMatrix R ι p c =
       (of fun i j => if h : (i, j) = (p, p) then 0 else c ⟨(i, j), h⟩) := by
   ext i j
-  simp only [adCoordinateMatrix, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [adCoordinateMatrix, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     coe_ofLinearEquiv, of_apply, LinearMap.pi_apply]
   split_ifs <;> rfl
 

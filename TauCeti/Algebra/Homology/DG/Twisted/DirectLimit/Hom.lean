@@ -173,6 +173,15 @@ theorem hom_ext {φ ψ : S ⟶ S'} (hσ : ∀ i, φ.σ i = ψ.σ i) : φ = ψ :=
 theorem id_σ (i : ι) : Hom.σ (𝟙 S) i = ContinuationCocycle.refl h.map_one_eq_zero (S.m i) :=
   Hom.id_σ i
 
+/-- **The squares of the identity morphism commute on the nose**: they are joined by a
+parametrized cocycle with vanishing entries. -/
+theorem exists_parametrizedCocycle_id_comm {i j : ι} (hij : i ≤ j) :
+    ∃ η : ParametrizedCocycle ((S.ν hij).comp h ((𝟙 S : S ⟶ S).σ j))
+      (((𝟙 S : S ⟶ S).σ i).comp h (S.ν hij)), η.h = 0 :=
+  ⟨ParametrizedCocycle.ofEq (by
+    rw [id_σ, id_σ, ContinuationCocycle.comp_refl, ContinuationCocycle.refl_comp]),
+    ParametrizedCocycle.ofEq_h _⟩
+
 @[simp]
 theorem comp_σ (φ : S ⟶ S') (ψ : S' ⟶ S'') (i : ι) :
     Hom.σ (φ ≫ ψ) i = (φ.σ i).comp h (ψ.σ i) :=
@@ -314,6 +323,17 @@ instance isIso_colimitPreComap [f.monotone.functor.Final] (hM : IsDGRightModule 
   Functor.Final.colimit_pre_isIso f.monotone.functor
 
 end Comap
+
+/-- **Restriction along a monotone map keeps the actions non-increasing**: the actions
+`act (f i)` on the restriction of `S` along `f` are not raised. -/
+theorem IsActionNonincreasing.comap {Γ : Type*} [LinearOrder Γ]
+    {S : ContinuationSystem.{w', uR, uA, uP} 𝒜 d h ι'} {act : ∀ i, S.P i → Γ}
+    (hS : S.IsActionNonincreasing act) (f : ι →o ι') :
+    (S.comap f).IsActionNonincreasing fun i ↦ act (f i) where
+  m_eq_zero i := hS.m_eq_zero (f i)
+  ν_eq_zero _ _ hij := hS.ν_eq_zero (f.monotone hij)
+  exists_refl i := hS.exists_refl (f i)
+  exists_comp _ _ _ hij hjk := hS.exists_comp (f.monotone hij) (f.monotone hjk)
 
 section ToComap
 

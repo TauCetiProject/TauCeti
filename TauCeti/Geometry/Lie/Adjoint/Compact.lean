@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.InvariantForm.Positive
 public import TauCeti.Algebra.Lie.InvariantForm.RankOne
+public import TauCeti.Algebra.Lie.InvariantForm.RootPlane.Center
 public import TauCeti.Algebra.Lie.InvariantForm.RootPlane.Decomposition
 public import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 
@@ -18,8 +19,9 @@ of its centre and derived ideal. The derived algebra is centreless and semisimpl
 its Killing form is negative definite. On the whole Lie algebra the Killing form is
 nonpositive, with diagonal zero exactly on the centre. Unless it is abelian, the Lie algebra
 contains a copy of `so(3) ≅ 𝔰𝔲(2)`. The Lie algebra also has a root-plane decomposition, for a
-separating invariant form, over an abelian subspace containing a regular element. Connectedness is
-not required.
+separating invariant form, over an abelian subspace containing a regular element, and the subspace
+of any root-plane decomposition with nonzero roots is the direct sum of the centre and its part in
+the derived algebra. Connectedness is not required.
 
 ## Main results
 
@@ -42,6 +44,9 @@ not required.
 * `TauCeti.exists_isRootPlaneDecomposition_groupLieAlgebra`: the Lie algebra carries a
   separating invariant form and a root-plane decomposition, with two-dimensional planes, over an
   abelian subspace containing a regular element.
+* `TauCeti.IsRootPlaneDecomposition.isCompl_comap_center_comap_derivedSeries_of_compactSpace`:
+  the subspace `t` of a root-plane decomposition with nonzero roots is the direct sum of the
+  centre and of `t ∩ [𝔤, 𝔤]`.
 
 ## References
 
@@ -173,16 +178,41 @@ theorem _root_.TauCeti.exists_isRootPlaneDecomposition_groupLieAlgebra :
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   have : T2Space G := I.t2Space_of_lieGroup ∞
   -- An `Ad`-invariant inner product, and a maximal abelian subspace for it.
-  obtain ⟨b, hsymm, hpos, hinv⟩ :=
-    exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant (I := I) (G := G)
-  have hB : b.toBilinForm.lieInvariant (GroupLieAlgebra I G) :=
-    lieInvariant_of_adjoint_invariant hinv
-  have hsep : b.toBilinForm.SeparatingLeft := fun x hx ↦ by
-    by_contra h
-    exact (hpos x h).ne' (hx x)
-  obtain ⟨t, r, α, F, J, hD, hF, hX⟩ :=
-    TauCeti.exists_isRootPlaneDecomposition (B := b.toBilinForm)
-      (LinearMap.BilinForm.isSymm_def.2 hsymm) hpos hB
-  exact ⟨b.toBilinForm, t, r, α, F, J, hD, hF, hB, hsep, hX⟩
+  obtain ⟨B, hBinv, hBs, hpos, hsep⟩ :=
+    exists_bilinForm_isInvariantForm_adjointRepresentation (I := I) (G := G)
+  have hB : B.lieInvariant (GroupLieAlgebra I G) :=
+    lieInvariant_of_isInvariantForm_adjointRepresentation hBinv
+  obtain ⟨t, r, α, F, J, hD, hF, hX⟩ := TauCeti.exists_isRootPlaneDecomposition hBs hpos hB
+  exact ⟨B, t, r, α, F, J, hD, hF, hB, hsep, hX⟩
 
 end TauCeti.Lie
+
+namespace TauCeti.IsRootPlaneDecomposition
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  [CompactSpace G]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+/-- **The torus splits into the centre and a semisimple part.** In a root-plane decomposition with
+nonzero roots over a subspace `t` of the Lie algebra `𝔤` of a compact Lie group, `t` is the direct
+sum of the centre of `𝔤`, which lies in `t`, and its part `t ∩ [𝔤, 𝔤]` in the derived algebra. No
+condition on the invariant form `B` of the decomposition is needed. -/
+theorem isCompl_comap_center_comap_derivedSeries_of_compactSpace
+    {ι : Type*} [Finite ι] {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
+    {t : Submodule ℝ (GroupLieAlgebra I G)} {α : ι → Module.Dual ℝ t}
+    {F : ι → Submodule ℝ (GroupLieAlgebra I G)} {J : (i : ι) → Module.End ℝ (F i)}
+    (hD : IsRootPlaneDecomposition B t α F J) (hα : ∀ i, α i ≠ 0) :
+    IsCompl ((center ℝ (GroupLieAlgebra I G)).toSubmodule.comap t.subtype)
+      ((derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule.comap t.subtype) :=
+  Submodule.isCompl_comap_subtype_of_isCompl_of_le
+    (LieSubmodule.isCompl_toSubmodule.mpr
+      ((LieEquiv.isCompl_center_derivedSeries_iff
+        (leftInvariantDerivationLieEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint)).mp
+        Lie.isCompl_center_derivedSeries_one_of_compactSpace))
+    (hD.center_le hα)
+
+end TauCeti.IsRootPlaneDecomposition

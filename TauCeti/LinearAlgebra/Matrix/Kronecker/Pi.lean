@@ -13,8 +13,9 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 
 This file defines `Matrix.kroneckerPi`, the Kronecker product of a finite family of matrices
 `A : ∀ s : S, Matrix (a s) (b s) R`, with entries `(β, α) ↦ ∏ s, A s (β s) (α s)`, and records
-its compatibility with matrix multiplication, the identity matrix, entrywise homomorphisms,
-transpose, conjugate transpose, and the binary Kronecker product `⊗ₖ`.
+its compatibility with matrix multiplication, action and pairings on pure coordinate tensors,
+the identity matrix, entrywise homomorphisms, transpose, conjugate transpose, and the binary
+Kronecker product `⊗ₖ`.
 
 ## Main definitions
 
@@ -24,7 +25,11 @@ transpose, conjugate transpose, and the binary Kronecker product `⊗ₖ`.
 
 * `Matrix.kroneckerPi_apply`: entry formula for `Matrix.kroneckerPi`.
 * `Matrix.kroneckerPi_mul`: `kroneckerPi` preserves matrix multiplication.
+* `Matrix.kroneckerPi_mulVec_prod`: `kroneckerPi` acts factorwise on pure coordinate tensors.
+* `Matrix.prod_dotProduct_kroneckerPi_mulVec_prod`: the corresponding pairing factors.
 * `Matrix.kroneckerPi_one`: `kroneckerPi` of identity matrices is the identity matrix.
+* `Matrix.kroneckerPi_smul`: scalar multiples pull out of `kroneckerPi` as the product of the
+  scalars.
 * `Matrix.map_kroneckerPi`: entrywise monoid homomorphisms push inside `kroneckerPi`.
 * `Matrix.transpose_kroneckerPi`: transpose pushes inside `kroneckerPi`.
 * `Matrix.conjTranspose_kroneckerPi`: conjugate transpose pushes inside `kroneckerPi`.
@@ -77,6 +82,25 @@ theorem kroneckerPi_mul {R : Type*} [CommSemiring R] [DecidableEq S]
   ext β α
   simp only [kroneckerPi_apply, Matrix.mul_apply, Fintype.prod_sum, Finset.prod_mul_distrib]
 
+/-- A Kronecker product acts on a pure tensor by acting in each coordinate factor. -/
+theorem kroneckerPi_mulVec_prod {R : Type*} [CommSemiring R] [DecidableEq S] [∀ s, Fintype (b s)]
+    (A : ∀ s, Matrix (a s) (b s) R) (v : ∀ s, b s → R) :
+    kroneckerPi A *ᵥ (fun j ↦ ∏ s, v s (j s)) = fun j ↦ ∏ s, (A s *ᵥ v s) (j s) := by
+  classical
+  funext j
+  simp only [mulVec, dotProduct, kroneckerPi_apply, Fintype.prod_sum, Finset.prod_mul_distrib]
+
+/-- The pairing of two pure tensors for a Kronecker product of matrices is the product of
+    the factor pairings. -/
+theorem prod_dotProduct_kroneckerPi_mulVec_prod {R : Type*} [CommSemiring R] [DecidableEq S]
+    [∀ s, Fintype (a s)] [∀ s, Fintype (b s)] (A : ∀ s, Matrix (a s) (b s) R)
+    (u : ∀ s, a s → R) (v : ∀ s, b s → R) :
+    (fun j ↦ ∏ s, u s (j s)) ⬝ᵥ (kroneckerPi A *ᵥ (fun j ↦ ∏ s, v s (j s))) =
+      ∏ s, u s ⬝ᵥ (A s *ᵥ v s) := by
+  classical
+  rw [kroneckerPi_mulVec_prod]
+  simp only [dotProduct, Fintype.prod_sum, Finset.prod_mul_distrib]
+
 /-- The Kronecker product of identity matrices is the identity matrix. -/
 @[simp]
 theorem kroneckerPi_one {R : Type*} [CommMonoidWithZero R] [∀ s : S, DecidableEq (a s)] :
@@ -84,6 +108,14 @@ theorem kroneckerPi_one {R : Type*} [CommMonoidWithZero R] [∀ s : S, Decidable
   ext β α
   simp only [kroneckerPi_apply, Matrix.one_apply, Finset.prod_boole, Finset.mem_univ,
     forall_const, ← funext_iff]
+
+/-- Scalar multiples pull out of `kroneckerPi` as the product of the scalars. -/
+@[simp]
+theorem kroneckerPi_smul {R : Type*} [CommMonoid R] (c : S → R)
+    (A : ∀ s : S, Matrix (a s) (b s) R) :
+    kroneckerPi (fun s : S ↦ c s • A s) = (∏ s : S, c s) • kroneckerPi A := by
+  ext β α
+  simp only [kroneckerPi_apply, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib]
 
 /-- Entrywise monoid homomorphisms push inside `kroneckerPi`. -/
 @[simp]

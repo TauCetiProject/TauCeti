@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Orthogonality
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Recursion
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.SpecialValues
 
@@ -27,6 +28,8 @@ showing that each ingredient of the definitions is needed. Recall that
 * The special values of Edmonds (3.5.12)–(3.5.13) and of the stretched coefficients.
 * The lowering recursion of Edmonds (3.5.9) at `½ ⊗ ½ → 1`, and the failure of its variant with
   the wrong matrix entry; the raising recursion (3.5.10) at the singlet.
+* The orthogonality relations of Edmonds (3.5.3)–(3.5.4) at `½ ⊗ ½`, and the failure of the sum
+  over the coupled spins without the spin `0`.
 -/
 
 public section
@@ -153,3 +156,58 @@ factor `j - m = 0`: the raising operator annihilates the singlet, so
 `(½ -½ ½ ½ | 0 0) + (½ ½ ½ -½ | 0 0) = -1/√2 + 1/√2 = 0`. -/
 example : clebschGordan 1 1 0 0 1 0 + clebschGordan 1 1 0 1 0 0 = 0 := by
   simpa using (clebschGordan_raising 1 1 0 0 0 0).symm
+
+/-! ### Orthogonality -/
+
+/-- Orthogonality in the coupled indices at the singlet `j₁ = j₂ = ½`, `j = m = 0`: the sum over
+`(m₁, m₂)` is `(-1/√2)² + (1/√2)² = 1`, as `sum_clebschGordan_mul_clebschGordan` predicts. -/
+example : ∑ i₁ ∈ range 2, ∑ i₂ ∈ range 2,
+      clebschGordan 1 1 0 i₁ i₂ 0 * clebschGordan 1 1 0 i₁ i₂ 0 = 1 ∧
+    ∑ i₁ ∈ range 2, ∑ i₂ ∈ range 2,
+      clebschGordan 1 1 0 i₁ i₂ 0 * clebschGordan 1 1 0 i₁ i₂ 0 =
+    (-1 / Real.sqrt 2) * (-1 / Real.sqrt 2) + 1 / Real.sqrt 2 * (1 / Real.sqrt 2) := by
+  refine ⟨?_, ?_⟩
+  · simpa using sum_clebschGordan_mul_clebschGordan (d₁ := 1) (d₂ := 1) (d := 0) (d' := 0)
+      (i := 0) (i' := 0) (by decide) le_rfl
+  simp only [sum_range_succ, sum_range_zero, zero_add,
+    clebschGordan_eq_zero_of_ne (d₁ := 1) (d₂ := 1) (d := 0) (i₁ := 0) (i₂ := 0) (i := 0)
+      (by norm_num),
+    clebschGordan_eq_zero_of_ne (d₁ := 1) (d₂ := 1) (d := 0) (i₁ := 1) (i₂ := 1) (i := 0)
+      (by norm_num), mul_zero,
+    clebschGordan_spin_zero (d := 1) (i := 0) zero_le_one,
+    clebschGordan_spin_zero (d := 1) (i := 1) le_rfl]
+  norm_num
+
+/-- Orthogonality in the product indices at `j₁ = j₂ = ½`: the rows `(m₁, m₂) = (½, -½)` and
+`(-½, ½)` of the coefficient matrix are orthogonal, `(1/√2)(-1/√2) + (1/√2)(1/√2) = 0` over the
+spins `j = 0, 1`, as `sum_clebschGordan_mul_clebschGordan_right` predicts. -/
+example : ∑ d ∈ range 3, ∑ i ∈ range (d + 1),
+      clebschGordan 1 1 d 1 0 i * clebschGordan 1 1 d 0 1 i = 0 ∧
+    ∑ d ∈ range 3, ∑ i ∈ range (d + 1),
+      clebschGordan 1 1 d 1 0 i * clebschGordan 1 1 d 0 1 i =
+    1 / Real.sqrt 2 * (-1 / Real.sqrt 2) + 1 / Real.sqrt 2 * (1 / Real.sqrt 2) := by
+  refine ⟨?_, ?_⟩
+  · simpa using sum_clebschGordan_mul_clebschGordan_right (d₁ := 1) (d₂ := 1) (i₁ := 1)
+      (i₂ := 0) (i₁' := 0) (i₂' := 1) le_rfl zero_le_one
+  simp only [sum_range_succ, sum_range_zero, zero_add,
+    clebschGordan_eq_zero_of_not_isTriad (show ¬IsTriad 1 1 1 by decide),
+    clebschGordan_eq_zero_of_ne (d₁ := 1) (d₂ := 1) (d := 2) (i₁ := 1) (i₂ := 0) (i := 0)
+      (by norm_num),
+    clebschGordan_eq_zero_of_ne (d₁ := 1) (d₂ := 1) (d := 2) (i₁ := 1) (i₂ := 0) (i := 2)
+      (by norm_num), zero_mul, add_zero,
+    clebschGordan_spin_zero (d := 1) (i := 0) zero_le_one,
+    clebschGordan_spin_zero (d := 1) (i := 1) le_rfl,
+    clebschGordan_stretched (d₁ := 1) (d₂ := 1) (i₁ := 1) (i₂ := 0) le_rfl zero_le_one,
+    clebschGordan_stretched (d₁ := 1) (d₂ := 1) (i₁ := 0) (i₂ := 1) zero_le_one le_rfl]
+  norm_num [Nat.factorial]
+
+/-- Negative control: the sum in the product indices needs every admissible spin. At
+`j₁ = j₂ = ½`, `(m₁, m₂) = (½, -½)`, the spin `j = 1` alone contributes `(1/√2)² = 1/2`, not `1`. -/
+example : ∑ i ∈ range 3, clebschGordan 1 1 2 1 0 i * clebschGordan 1 1 2 1 0 i = 1 / 2 := by
+  simp only [sum_range_succ, sum_range_zero, zero_add,
+    clebschGordan_eq_zero_of_ne (d₁ := 1) (d₂ := 1) (d := 2) (i₁ := 1) (i₂ := 0) (i := 0)
+      (by norm_num),
+    clebschGordan_eq_zero_of_ne (d₁ := 1) (d₂ := 1) (d := 2) (i₁ := 1) (i₂ := 0) (i := 2)
+      (by norm_num), zero_mul, add_zero,
+    clebschGordan_stretched (d₁ := 1) (d₂ := 1) (i₁ := 1) (i₂ := 0) le_rfl zero_le_one]
+  norm_num [Nat.factorial, ← mul_inv]

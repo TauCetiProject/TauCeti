@@ -45,6 +45,8 @@ a combination of the gradients of the equations.
 * `Matrix.linearIndependent_row_fromCols_one`: the rows of `[B | I]` are linearly
   independent.
 * `Matrix.fromCols_add` and `Matrix.fromRows_add`: sums of partitioned matrices are blockwise.
+* `Matrix.range_mulVecLin_fromCols`: the column span of `fromCols x y` is the supremum of the
+  column spans of `x` and `y`.
 * `Matrix.fromRows_zero_one_submatrix_equiv`: reindexed along `e : ι ≃ n₁ ⊕ n₂`, the matrix
   `(0; 1)` is the frame of the standard basis columns `e⁻¹ (inr j)`.
 * `Matrix.eq_mulVec_mulVec_of_mulVec_eq_zero`: if `P` has a right inverse and `F` a left inverse
@@ -80,6 +82,23 @@ theorem fromRows_add (A₁ B₁ : Matrix m₁ n R) (A₂ B₂ : Matrix m₂ n R)
   ext (i | i) j <;> rfl
 
 end Add
+
+/-- The column span of `fromCols x y` is the supremum of the column spans of `x` and `y`. -/
+@[simp]
+theorem range_mulVecLin_fromCols {R P σ τ : Type*} [CommSemiring R] [Fintype σ] [Fintype τ]
+    (x : Matrix P σ R) (y : Matrix P τ R) :
+    LinearMap.range (fromCols x y).mulVecLin =
+      LinearMap.range x.mulVecLin ⊔ LinearMap.range y.mulVecLin := by
+  refine le_antisymm ?_ (sup_le ?_ ?_)
+  · rintro _ ⟨c, rfl⟩
+    rw [mulVecLin_apply, fromCols_mulVec]
+    exact Submodule.add_mem_sup ⟨c ∘ Sum.inl, rfl⟩ ⟨c ∘ Sum.inr, rfl⟩
+  · rintro _ ⟨r, rfl⟩
+    refine ⟨Sum.elim r 0, ?_⟩
+    rw [mulVecLin_apply, fromCols_mulVec_sumElim, mulVec_zero, add_zero, mulVecLin_apply]
+  · rintro _ ⟨t, rfl⟩
+    refine ⟨Sum.elim 0 t, ?_⟩
+    rw [mulVecLin_apply, fromCols_mulVec_sumElim, mulVec_zero, zero_add, mulVecLin_apply]
 
 variable {R m n₁ n₂ : Type*} [Semiring R]
 

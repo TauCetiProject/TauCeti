@@ -508,6 +508,39 @@ theorem exists_eq_comp_comp_of_not_isPath {s t : V} {p : ArrowWalk Q s t} (hp : 
     · obtain ⟨v, p₁, c, p₂, hc, rfl⟩ := ih hpath
       exact ⟨v, p₁, c, cons (Q := Q) p₂ e, hc, by simp [comp]⟩
 
+/-- Induction on closed walks by splitting off positive-length closed subwalks.
+It suffices to handle the empty walk, a path with its closing arrow, and insertion of a
+closed subwalk into another nonempty closed walk. -/
+@[elab_as_elim]
+theorem closed_induction {motive : ∀ a : V, ArrowWalk Q a a → Prop}
+    (nil : ∀ a, motive a (.nil a))
+    (cycle : ∀ {a b} (p : ArrowWalk Q a b) (e : Q b a), p.IsPath → motive a (p.cons e))
+    (split : ∀ {a b c} (q : ArrowWalk Q a c) (r : ArrowWalk Q c c)
+      (s : ArrowWalk Q c b) (e : Q b a), 0 < r.length → motive c r →
+        motive a ((q.comp s).cons e) → motive a ((q.comp (r.comp s)).cons e))
+    {a : V} (p : ArrowWalk Q a a) : motive a p := by
+  suffices ∀ n, ∀ (a : V) (p : ArrowWalk Q a a), p.length = n → motive a p from
+    this p.length a p rfl
+  intro n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    intro a p hn
+    classical
+    cases p with
+    | nil => exact nil a
+    | @cons b _ p e =>
+      by_cases hp : IsPath (Q := Q) p
+      · exact cycle p e hp
+      obtain ⟨c, q, r, s, hr, rfl⟩ := exists_eq_comp_comp_of_not_isPath (Q := Q) hp
+      simp only [length, Quiver.Path.length_cons, Quiver.Path.length_comp] at hn hr
+      apply split q r s e hr
+      · apply ih _ ?_ c r rfl
+        simp only [length]
+        omega
+      · apply ih _ ?_ a ((q.comp s).cons e) rfl
+        simp only [length, Quiver.Path.length_cons, Quiver.Path.length_comp]
+        omega
+
 /-- A walk traversing only arrows of another walk from the same vertex visits only vertices of that
 walk. -/
 theorem vertices_subset_of_arrows_subset {s t t' : V} {p : ArrowWalk Q s t}

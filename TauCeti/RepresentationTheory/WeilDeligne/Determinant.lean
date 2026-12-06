@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.WeilDeligne.Special
 public import TauCeti.LinearAlgebra.Determinant.TensorProduct
+public import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.LinearAlgebra.Determinant.Lmul
-import TauCeti.RepresentationTheory.Charpoly
 
 /-!
 # Determinants of raw Weil–Deligne parameters
@@ -97,6 +97,12 @@ def detChar (D : WeilDeligneParameter E W V deg q) : W →* Eˣ :=
 theorem coe_detChar_apply (D : WeilDeligneParameter E W V deg q) (w : W) :
     (D.detChar w : E) = LinearMap.det (D.r w) :=
   D.r.coe_detChar_apply w
+
+/-- The determinant character of a parameter is the determinant character of its underlying
+representation. -/
+@[simp]
+theorem detChar_r (D : WeilDeligneParameter E W V deg q) : D.r.detChar = D.detChar :=
+  (rfl)
 
 /-- An element acting trivially has determinant one. -/
 theorem ker_le_ker_detChar (D : WeilDeligneParameter E W V deg q) : D.r.ker ≤ D.detChar.ker :=

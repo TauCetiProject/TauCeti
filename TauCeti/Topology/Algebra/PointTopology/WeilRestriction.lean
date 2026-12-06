@@ -418,8 +418,7 @@ theorem pointsContinuousMulEquivOfBaseChange_mapDomain_compBialgEquiv
     (x : WithConv (WeilRestriction A C H →ₐ[A] T)) :
     pointsContinuousMulEquivOfBaseChange B C H e₂₃ he₂₃
         (pointsContinuousMulEquivOfBaseChange A B (WeilRestriction B C H) e₁₂ he₁₂
-          (BialgHom.mapDomain (compBialgEquiv A B C H :
-            WeilRestriction A B (WeilRestriction B C H) →ₐc[A] WeilRestriction A C H) x)) =
+          (BialgHom.mapDomain (compBialgEquiv A B C H).toBialgHom x)) =
       pointsContinuousMulEquivOfBaseChange A C H e₁₃ he₁₃ x :=
   pointsMulEquivOfBaseChange_mapDomain_compBialgEquiv
     e₁₂.toAlgEquiv he₁₂ e₂₃.toAlgEquiv he₂₃ e₁₃.toAlgEquiv he₁₃ htower x

@@ -162,8 +162,8 @@ private theorem isNormal_reducedIdentityComponent [IsReduced G] (hP : P.IsNormal
       ((toReducedQuotient G P).hom (HopfAlgebra.pointConjugationAlgHom g y)) := by
     have hc : HopfAlgebra.pointConjugationBialgEquiv g y = HopfAlgebra.pointConjugationAlgHom g y :=
       DFunLike.congr_fun (HopfAlgebra.pointConjugationBialgEquiv_toAlgHom g) y
-    simp only [ψ, CommHopfAlgCat.comp_apply, CommHopfAlgCat.hom_ofHom, BialgEquiv.toBialgHom_eq_coe,
-      BialgHom.coe_coe, hc]
+    simp only [ψ, CommHopfAlgCat.comp_apply, CommHopfAlgCat.hom_ofHom,
+      BialgEquiv.coe_toBialgHom, hc]
   -- Since `P` is normal, `ψ` kills `P`; since `D` is reduced, it then factors through `P_red`.
   have hψP : P.toIdeal ≤ RingHom.ker ψ.hom.toAlgHom.toRingHom := by
     intro y hy

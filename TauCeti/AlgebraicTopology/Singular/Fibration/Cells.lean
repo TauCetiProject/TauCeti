@@ -414,7 +414,7 @@ private lemma isIso_singularHomologyMap_cellPullbackOpenShellPairMap (n k : ℕ)
       exact mem_iUnion.2 ⟨j, z, mem_closedBall_zero_iff.2 hz.le, h⟩
     · -- A point of `Xⁿ` outside `Xⁿ⁻¹` lies in an open `n`-cell.
       refine Or.inr fun (x : p ⁻¹' (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B)) hx ↦ ?_
-      obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_or_exists_map x.property
+      obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_succ_iff.1 x.property
       · exact (hx hx').elim
       · exact ⟨⟨⟨⟨⟨j, y, mem_closedBall_zero_iff.2 hy.le⟩, x.val⟩,
           (sigmaCellMap_apply C n _).trans hxy⟩, hy⟩, rfl⟩

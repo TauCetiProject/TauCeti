@@ -26,7 +26,8 @@ generator of tame inertia and `φ` a Frobenius element at an auxiliary place, wh
 reduction of `u τ` with `n` pairwise distinct powers `μ ^ q ^ i` in the residue field, the image of
 `u` spans `M_n(R)` itself, by Nakayama's lemma. Consequently, for `n` nonempty, the reduction of `u`
 along any ring homomorphism to a field is absolutely irreducible
-(`MonoidHom.isIrreducible_map_of_span_range_eq_top`).
+(`MonoidHom.isIrreducible_map_of_span_range_eq_top`). Also, a power of inverse Frobenius is
+scalar over `R` exactly when the corresponding iterated `q`-power fixes the inertia matrix.
 
 The hypothesis on `μ` holds when the characteristic polynomial of `ρ τ` is the product of `X - x`
 over the roots `x` of a polynomial over `𝔽_q` that is irreducible of degree `dim V`: these roots
@@ -42,6 +43,8 @@ form one orbit of `x ↦ x ^ q` of length `dim V`.
   distinct powers `μ ^ q ^ i`, the `B ^ a * A ^ b`, `a, b < n`, span `M_n(R)`.
 * `MonoidHom.span_range_eq_top_of_map_conj_eq_pow`: over a local ring, the image of
   `u : G →* M_n(R)` spans `M_n(R)`.
+* `MonoidHom.map_inv_pow_mem_range_scalar_iff`: over the coefficient ring, an inverse Frobenius
+  power is scalar exactly when the iterated power fixes the inertia matrix.
 
 ## Provenance
 
@@ -53,6 +56,7 @@ extension `O` of `ℤ_ℓ`; here the coefficients are an arbitrary local ring. g
 spanning statement "a case of Burnside's theorem, lifted to `O` by Nakayama's lemma". There the
 lift from the residue field is a determinant computation in a basis of matrix units; here it is
 `IsLocalRing.span_range_eq_top_of_span_range_map_residue_eq_top`.
+The scalar conclusion at the rank is also in that theorem of grh-lean at revision `72fead1`.
 
 ## References
 
@@ -150,5 +154,24 @@ theorem span_range_eq_top_of_map_conj_eq_pow [IsLocalRing R]
     (semiconjBy_map_inv_of_map_conj_eq_pow h).eq.symm ((Group.isUnit φ⁻¹).map u) hμ hdist)
   rintro _ ⟨p, rfl⟩
   exact ⟨φ⁻¹ ^ (p.1 : ℕ) * τ ^ (p.2 : ℕ), by rw [map_mul, map_pow, map_pow]⟩
+
+/-- If `φ` conjugates `τ` to its `q`-th power under `u`, and the reduction of `u τ` has an
+eigenvalue with `#n` distinct iterated `q`-powers, then `u ((φ⁻¹)^k)` is scalar exactly when
+`(u τ)^(q^k) = u τ`. This detects a scalar Frobenius power over the coefficient ring itself, not
+just over its residue field. -/
+theorem map_inv_pow_mem_range_scalar_iff {R G n : Type*} [CommRing R] [IsLocalRing R]
+    [Group G] [Fintype n] [DecidableEq n] (u : G →* Matrix n n R) {τ φ : G} {q : ℕ}
+    (h : u (φ * τ * φ⁻¹) = u τ ^ q) {μ : ResidueField R}
+    (hμ : ((u τ).map (residue R)).charpoly.IsRoot μ)
+    (hdist : Injective fun i : Fin (Fintype.card n) ↦ μ ^ q ^ (i : ℕ)) (k : ℕ) :
+    u (φ⁻¹ ^ k) ∈ Set.range (Matrix.scalar n) ↔ u τ ^ q ^ k = u τ := by
+  rw [map_pow]
+  have hAB := (semiconjBy_map_inv_of_map_conj_eq_pow h).eq.symm
+  have hF := (Group.isUnit φ⁻¹).map u
+  refine (u φ⁻¹).pow_mem_range_scalar_iff_of_mul_eq_mul_pow hAB hF ?_ k
+  refine eq_top_mono (span_mono ?_)
+    (IsLocalRing.span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow hAB hF hμ hdist)
+  rintro _ ⟨⟨a, b⟩, rfl⟩
+  exact ⟨(a, b), rfl⟩
 
 end MonoidHom

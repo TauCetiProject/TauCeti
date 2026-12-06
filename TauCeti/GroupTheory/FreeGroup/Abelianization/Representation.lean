@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import TauCeti.GroupTheory.Automorphism.Outer
+public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 public import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic

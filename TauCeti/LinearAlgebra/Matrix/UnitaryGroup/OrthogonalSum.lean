@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Unitary groups of an orthogonal sum of forms
@@ -26,10 +27,42 @@ For `A = 1` and `D = 1` this underlies the block-diagonal sum of unitary matrice
 (`TauCeti.Matrix.indefiniteUnitaryGroup.fromBlocksHom`). Over a CM field it gives the
 block-diagonal elements of the adelic unitary group of an orthogonal sum of hermitian spaces.
 
+The block-diagonal embedding `Matrix.unitaryGroupOf.fromBlocksHom` sends `(g, h)` to `diag(g, h)`,
+with left and right factor embeddings `fromBlocksInl` (`g ↦ diag(g, 1)`) and
+`fromBlocksInr` (`h ↦ diag(1, h)`). The image of `fromBlocksHom` consists of the elements
+whose off-diagonal blocks vanish. When `D` (respectively `A`) is left-regular, an element of
+`U(diag(A, D))` lies in the image of `fromBlocksInl` (respectively `fromBlocksInr`)
+exactly when its second (respectively first) block of columns is that of the identity matrix: the
+remaining off-diagonal block is killed by `D` (respectively `A`) in the form-preservation equation.
+
+## Main definitions
+
+* `Matrix.unitaryGroupOf.fromBlocksHom A D`: the block-diagonal embedding
+  `U(A) × U(D) →* U(diag(A, D))`.
+* `Matrix.unitaryGroupOf.fromBlocksInl A D`: the left factor embedding `g ↦ diag(g, 1)`.
+* `Matrix.unitaryGroupOf.fromBlocksInr A D`: the right factor embedding `h ↦ diag(1, h)`.
+
 ## Main results
 
 * `Matrix.fromBlocksGL_mem_unitaryGroupOf_iff`: `diag(g, h)` preserves `diag(A, D)` exactly when
   `g` preserves `A` and `h` preserves `D`.
+* `Matrix.mem_unitaryGroupOf_fromBlocks_iff`: an element of `GL (m ⊕ n) R` preserves `diag(A, D)`
+  exactly when the four blocks of the form-preservation equation hold.
+* `Matrix.unitaryGroupOf.mem_range_fromBlocksHom_iff`: the image of `fromBlocksHom` consists of
+  the elements whose off-diagonal blocks vanish.
+* `Matrix.unitaryGroupOf.mem_range_fromBlocksInl_iff`: for left-regular `D`, the image of
+  `fromBlocksInl` consists of the elements whose second block of columns is that of `1`.
+* `Matrix.unitaryGroupOf.mem_range_fromBlocksInr_iff`: for left-regular `A`, the image of
+  `fromBlocksInr` consists of the elements whose first block of columns is that of `1`.
+
+## Attribution
+
+The column characterizations `mem_range_fromBlocksInl_iff` and `mem_range_fromBlocksInr_iff` are
+adapted from `New.U.mem_range_sum_left` and `New.U.mem_range_sum_right` in
+`src/Lib/Adelic/Unitary/RationalPoints.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), generalized here from invertible forms over
+commutative star rings to left-regular forms over arbitrary star rings.
 -/
 
 public section
@@ -50,5 +83,164 @@ theorem fromBlocksGL_mem_unitaryGroupOf_iff {g : GL m R} {h : GL n R} :
       g ∈ unitaryGroupOf A ∧ h ∈ unitaryGroupOf D := by
   simp only [mem_unitaryGroupOf_iff, coe_fromBlocksGL, star_eq_conjTranspose,
     conjTranspose_fromBlocks_mul_fromBlocks_mul_fromBlocks, fromBlocks_inj, true_and]
+
+/-- **Blockwise form preservation for an orthogonal sum**: `g ∈ U(diag(A, D))` exactly when the four
+blocks of `gᴴ * diag(A, D) * g`, computed from the blocks of `g`, are those of `diag(A, D)`. -/
+theorem mem_unitaryGroupOf_fromBlocks_iff {g : GL (m ⊕ n) R} :
+    g ∈ unitaryGroupOf (fromBlocks A 0 0 D) ↔
+      (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁ᴴ * A * (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁ +
+          (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ᴴ * D *
+            (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ = A ∧
+        (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁ᴴ * A * (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ +
+          (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ᴴ * D *
+            (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂ = 0 ∧
+        (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ᴴ * A * (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁ +
+          (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂ᴴ * D *
+            (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ = 0 ∧
+        (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ᴴ * A * (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ +
+          (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂ᴴ * D *
+            (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂ = D := by
+  rw [mem_unitaryGroupOf_iff]
+  conv_lhs => rw [star_eq_conjTranspose, ← fromBlocks_toBlocks (g : Matrix (m ⊕ n) (m ⊕ n) R),
+    fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_multiply, fromBlocks_inj]
+  simp only [Matrix.mul_zero, add_zero, zero_add]
+
+namespace unitaryGroupOf
+
+variable (A D)
+
+/-- The **block-diagonal embedding** `(g, h) ↦ diag(g, h)` of `U(A) × U(D)` into the unitary group
+of the orthogonal sum `fromBlocks A 0 0 D`. -/
+def fromBlocksHom :
+    unitaryGroupOf A × unitaryGroupOf D →* unitaryGroupOf (fromBlocks A 0 0 D) :=
+  MonoidHom.codRestrict
+    (fromBlocksGL.comp ((unitaryGroupOf A).subtype.prodMap (unitaryGroupOf D).subtype)) _
+    fun g ↦ fromBlocksGL_mem_unitaryGroupOf_iff.2 ⟨g.1.property, g.2.property⟩
+
+/-- The **left factor embedding** `g ↦ diag(g, 1)` of `U(A)` into `U(fromBlocks A 0 0 D)`. -/
+def fromBlocksInl : unitaryGroupOf A →* unitaryGroupOf (fromBlocks A 0 0 D) :=
+  (fromBlocksHom A D).comp (MonoidHom.inl _ _)
+
+/-- The **right factor embedding** `h ↦ diag(1, h)` of `U(D)` into `U(fromBlocks A 0 0 D)`. -/
+def fromBlocksInr : unitaryGroupOf D →* unitaryGroupOf (fromBlocks A 0 0 D) :=
+  (fromBlocksHom A D).comp (MonoidHom.inr _ _)
+
+variable {A D}
+
+@[simp]
+theorem fromBlocksInl_apply (g : unitaryGroupOf A) :
+    fromBlocksInl A D g = fromBlocksHom A D (g, 1) :=
+  (rfl)
+
+@[simp]
+theorem fromBlocksInr_apply (h : unitaryGroupOf D) :
+    fromBlocksInr A D h = fromBlocksHom A D (1, h) :=
+  (rfl)
+
+@[simp]
+theorem coe_fromBlocksHom (g : unitaryGroupOf A × unitaryGroupOf D) :
+    (fromBlocksHom A D g : GL (m ⊕ n) R) = fromBlocksGL (g.1, g.2) :=
+  (rfl)
+
+theorem coe_fromBlocksInl (g : unitaryGroupOf A) :
+    (fromBlocksInl A D g : GL (m ⊕ n) R) = fromBlocksGL (g, 1) :=
+  (rfl)
+
+theorem coe_fromBlocksInr (h : unitaryGroupOf D) :
+    (fromBlocksInr A D h : GL (m ⊕ n) R) = fromBlocksGL (1, h) :=
+  (rfl)
+
+theorem toBlocks₁₁_fromBlocksHom (a : unitaryGroupOf A) (d : unitaryGroupOf D) :
+    ((fromBlocksHom A D (a, d) : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁ =
+      ((a : GL m R) : Matrix m m R) := by
+  simp
+
+theorem toBlocks₂₂_fromBlocksHom (a : unitaryGroupOf A) (d : unitaryGroupOf D) :
+    ((fromBlocksHom A D (a, d) : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂ =
+      ((d : GL n R) : Matrix n n R) := by
+  simp
+
+/-- The block-diagonal embedding `U(A) × U(D) →* U(diag(A, D))` is injective. -/
+theorem fromBlocksHom_injective : Function.Injective (fromBlocksHom A D) := by
+  intro x y hxy
+  have h := fromBlocksGL_injective (congrArg Subtype.val hxy)
+  exact Prod.ext (Subtype.ext (congrArg Prod.fst h)) (Subtype.ext (congrArg Prod.snd h))
+
+/-- The left factor embedding `U(A) →* U(diag(A, D))` is injective. -/
+theorem fromBlocksInl_injective : Function.Injective (fromBlocksInl A D) :=
+  fromBlocksHom_injective.comp fun _ _ h ↦ congrArg Prod.fst h
+
+/-- The right factor embedding `U(D) →* U(diag(A, D))` is injective. -/
+theorem fromBlocksInr_injective : Function.Injective (fromBlocksInr A D) :=
+  fromBlocksHom_injective.comp fun _ _ h ↦ congrArg Prod.snd h
+
+/-- An element of `U(fromBlocks A 0 0 D)` lies in the image of `fromBlocksHom A D` if and only if
+both of its off-diagonal blocks vanish. -/
+theorem mem_range_fromBlocksHom_iff {g : unitaryGroupOf (fromBlocks A 0 0 D)} :
+    g ∈ (fromBlocksHom A D).range ↔
+      ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ = 0 ∧
+        ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ = 0 := by
+  refine ⟨by rintro ⟨⟨a, d⟩, rfl⟩; simp, fun h ↦ ?_⟩
+  obtain ⟨⟨u, v⟩, huv⟩ := mem_range_fromBlocksGL_iff.2 h
+  have hmem := fromBlocksGL_mem_unitaryGroupOf_iff.1 (huv.symm ▸ g.property)
+  exact ⟨(⟨u, hmem.1⟩, ⟨v, hmem.2⟩), Subtype.ext huv⟩
+
+/-- If `g ∈ U(fromBlocks A 0 0 D)` has second column block equal to that of `1`, then `D` kills
+its lower-left block `toBlocks₂₁`. -/
+private theorem mul_toBlocks₂₁_eq_zero_of_toCols₂_eq {g : unitaryGroupOf (fromBlocks A 0 0 D)}
+    (hcols : ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₂ = fromRows 0 1) :
+    D * ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁ = 0 := by
+  obtain ⟨h₁₂, h₂₂⟩ := toCols₂_eq_fromRows_iff.1 hcols
+  have h := (mem_unitaryGroupOf_fromBlocks_iff.1 g.property).2.2.1
+  simpa [h₁₂, h₂₂] using h
+
+/-- If `g ∈ U(fromBlocks A 0 0 D)` has first column block equal to that of `1`, then `A` kills
+its upper-right block `toBlocks₁₂`. -/
+private theorem mul_toBlocks₁₂_eq_zero_of_toCols₁_eq {g : unitaryGroupOf (fromBlocks A 0 0 D)}
+    (hcols : ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ = fromRows 1 0) :
+    A * ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ = 0 := by
+  obtain ⟨h₁₁, h₂₁⟩ := toCols₁_eq_fromRows_iff.1 hcols
+  have h := (mem_unitaryGroupOf_fromBlocks_iff.1 g.property).2.1
+  simpa [h₁₁, h₂₁] using h
+
+/-- If `D` is left-regular, an element of `U(fromBlocks A 0 0 D)` lies in the image of
+`fromBlocksInl A D` (`g ↦ diag(g, 1)`) if and only if its second block of columns is that of
+the identity matrix. -/
+theorem mem_range_fromBlocksInl_iff (hD : IsLeftRegular D)
+    {g : unitaryGroupOf (fromBlocks A 0 0 D)} :
+    g ∈ (fromBlocksInl A D).range ↔
+      ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₂ = fromRows 0 1 := by
+  refine ⟨?_, fun hcols ↦ ?_⟩
+  · rintro ⟨a, rfl⟩
+    simp [← fromCols_fromRows_eq_fromBlocks]
+  have hblocks := toCols₂_eq_fromRows_iff.1 hcols
+  have h₂₁ := Matrix.mul_left_cancel_of_mulVec_injective
+    (Matrix.isLeftRegular_iff_mulVec_injective.mp hD)
+    ((mul_toBlocks₂₁_eq_zero_of_toCols₂_eq hcols).trans (Matrix.mul_zero D).symm)
+  obtain ⟨⟨a, d⟩, had⟩ := mem_range_fromBlocksHom_iff.2 ⟨hblocks.1, h₂₁⟩
+  have hd : d = 1 := unitaryGroupOf.ext (by
+    rw [← toBlocks₂₂_fromBlocksHom a d, had]; exact hblocks.2)
+  exact ⟨a, by rw [fromBlocksInl_apply, ← hd]; exact had⟩
+
+/-- If `A` is left-regular, an element of `U(fromBlocks A 0 0 D)` lies in the image of
+`fromBlocksInr A D` (`h ↦ diag(1, h)`) if and only if its first block of columns is that of
+the identity matrix. -/
+theorem mem_range_fromBlocksInr_iff (hA : IsLeftRegular A)
+    {g : unitaryGroupOf (fromBlocks A 0 0 D)} :
+    g ∈ (fromBlocksInr A D).range ↔
+      ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ = fromRows 1 0 := by
+  refine ⟨?_, fun hcols ↦ ?_⟩
+  · rintro ⟨d, rfl⟩
+    simp [← fromCols_fromRows_eq_fromBlocks]
+  have hblocks := toCols₁_eq_fromRows_iff.1 hcols
+  have h₁₂ := Matrix.mul_left_cancel_of_mulVec_injective
+    (Matrix.isLeftRegular_iff_mulVec_injective.mp hA)
+    ((mul_toBlocks₁₂_eq_zero_of_toCols₁_eq hcols).trans (Matrix.mul_zero A).symm)
+  obtain ⟨⟨a, d⟩, had⟩ := mem_range_fromBlocksHom_iff.2 ⟨h₁₂, hblocks.2⟩
+  have ha : a = 1 := unitaryGroupOf.ext (by
+    rw [← toBlocks₁₁_fromBlocksHom a d, had]; exact hblocks.1)
+  exact ⟨d, by rw [fromBlocksInr_apply, ← ha]; exact had⟩
+
+end unitaryGroupOf
 
 end Matrix

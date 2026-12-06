@@ -64,7 +64,7 @@ theorem toBilin'_formMutation (row : K ↪ I) (B : Matrix I K ℤ)
       Λ.toBilin' (matrixMutationLeft row B k 1 *ᵥ x)
         (matrixMutationLeft row B k 1 *ᵥ y) := by
   rw [formMutation_def, ← Matrix.toBilin'_comp]
-  simp only [LinearMap.BilinForm.comp_apply, Matrix.toLin'_apply]
+  simp only [LinearMap.BilinForm.comp_apply, Matrix.mulVecLin_apply]
 
 /-- Integral form mutation preserves exactly the set of values of the bilinear form.
 The coordinate change is its own inverse for every exchange matrix. -/

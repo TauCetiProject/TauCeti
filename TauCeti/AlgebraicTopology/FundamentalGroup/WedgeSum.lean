@@ -14,7 +14,7 @@ public import TauCeti.Topology.Circle.Punctured
 import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 import TauCeti.GroupTheory.FreeGroup.Basic
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # The fundamental group of a wedge sum

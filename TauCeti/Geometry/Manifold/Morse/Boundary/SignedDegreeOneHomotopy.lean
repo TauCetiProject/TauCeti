@@ -248,6 +248,28 @@ theorem signedDegreeOneMap_eq_zero_of_slice_eq_empty
   signedDegreeOneMap_eq_zero_of_finsum_eq_zero hf₁ fun p q hind ↦ by
     rw [hS p q hind, finsum_mem_empty]
 
+/-- **Changing the signs at critical points conjugates the signed degree-one map.** If the signs
+`σ'` are the signs `σ` multiplied by `-1` at the sources in `S₀` and by `-1` at the targets in
+`S₁`, as when the orientations are reversed at these critical points, the signed degree-one map of
+`σ'` is that of `σ` composed on both sides with the involutions `Finsupp.signReversal` negating the
+coefficients on `S₀` and on `S₁`. -/
+theorem signedDegreeOneMap_eq_signReversal_comp (S₀ : Set (criticalPoints 𝓘(ℝ, E) f₀))
+    [DecidablePred (· ∈ S₀)] (S₁ : Set (criticalPoints 𝓘(ℝ, E) f₁)) [DecidablePred (· ∈ S₁)]
+    {σ' : criticalPoints 𝓘(ℝ, E) f₀ → criticalPoints 𝓘(ℝ, E) f₁ → α → ℤ}
+    (h : ∀ p q y, σ' p q y = (if p ∈ S₀ then -1 else 1) * (if q ∈ S₁ then -1 else 1) * σ p q y) :
+    signedDegreeOneMap S σ' hf₁ R =
+      (Finsupp.signReversal R S₁).toLinearMap ∘ₗ signedDegreeOneMap S σ hf₁ R ∘ₗ
+        (Finsupp.signReversal R S₀).toLinearMap :=
+  haveI := hf₁.finite_criticalPoints.to_subtype
+  Finsupp.intMatrixMap_eq_signReversal_comp _ S₀ S₁ fun p q ↦ by
+    by_cases hind : manifoldMorseIndex 𝓘(ℝ, E) f₁ q = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1
+    · rw [signedDegreeOneCoeff_of_morseIndex_eq_add_one hind,
+        signedDegreeOneCoeff_of_morseIndex_eq_add_one hind]
+      simp_rw [h]
+      by_cases hp : p ∈ S₀ <;> by_cases hq : q ∈ S₁ <;> simp [hp, hq, finsum_neg_distrib]
+    · rw [signedDegreeOneCoeff_eq_zero_of_morseIndex_ne_add_one hind,
+        signedDegreeOneCoeff_eq_zero_of_morseIndex_ne_add_one hind, mul_zero]
+
 end Definitions
 
 variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]

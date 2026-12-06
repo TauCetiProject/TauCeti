@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Two.Orbits
-public import TauCeti.GroupTheory.GroupAction.Primitive
+public import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 
 /-!
 # Primitivity of the second Janko group's canonical action

@@ -64,7 +64,13 @@ variable (P : Place k F) {t : F} (hP : P.degree = 1) (ht : P.ord t = 1)
 /-- The Laurent expansion of a function at a rational place in a chosen uniformizer: the image
 of the function under completion and `TauCeti.Place.completionEquivLaurentSeries`. -/
 noncomputable def laurentSeriesExpansion : F →ₐ[k] LaurentSeries k :=
-  (P.completionEquivLaurentSeries hP ht).toAlgHom.comp P.completionEmbedding
+  -- `completionEquivLaurentSeries` is linear for the coefficientwise `k`-action on `k⸨X⸩`, so it
+  -- is not an `AlgHom` for the `k`-algebra structure inherited from `k⟦X⟧` without a proof.
+  { (P.completionEquivLaurentSeries hP ht : P.Completion →+* LaurentSeries k).comp
+      (P.completionEmbedding : F →+* P.Completion) with
+    commutes' r := by
+      change P.completionEquivLaurentSeries hP ht (P.completionEmbedding (algebraMap k F r)) = _
+      rw [AlgHom.commutes, completionEquivLaurentSeries_algebraMap] }
 
 /-- The Laurent expansion of a function is the Laurent expansion of its image in the
 completion. -/

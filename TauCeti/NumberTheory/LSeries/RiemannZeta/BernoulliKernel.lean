@@ -9,6 +9,7 @@ public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.NumberTheory.Bernoulli
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
+public import TauCeti.Analysis.MellinTransform.NormalizedContinuation
 import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 import Mathlib.NumberTheory.LSeries.MellinEqDirichlet
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
@@ -46,6 +47,8 @@ Mellin transform by `Γ(s)` gives `s ζ(s + 1)`, whose removable singularity at 
 * `TauCeti.iteratedDeriv_bernoulliKernel_zero`: `β⁽ⁿ⁾(0) = B_n`.
 * `TauCeti.isBigO_iteratedDeriv_bernoulliKernel`: `β⁽ⁿ⁾(t) = O(exp (-c t))` as `t → ∞`, for every
   `c < 1`.
+* `TauCeti.isSmoothExpDecay_bernoulliKernel`: the kernel satisfies the hypotheses of the
+  normalized Mellin continuation.
 * `TauCeti.mellin_bernoulliKernel`: `M(β, s) = Γ(s + 1) ζ(s + 1)` for `Re s > 0`.
 * `TauCeti.bernoulliKernel_normalizedMellin`: `M(β, s) / Γ(s)` extends to an entire function
   equal to `s ζ(s + 1)` for `s ≠ 0` and to `1` at `s = 0`.
@@ -231,6 +234,12 @@ theorem isBigO_iteratedDeriv_bernoulliKernel (n : ℕ) {c : ℝ} (hc : c < 1) :
   obtain ⟨A, B, h⟩ := exists_iteratedDeriv_bernoulliKernel_eq n
   refine (isBigO_mul_eval_inv_exp_sub_one A B hc).congr' ?_ EventuallyEq.rfl
   filter_upwards [eventually_gt_atTop 0] with t ht using (h t ht).symm
+
+/-- The Bernoulli kernel, as a complex function, is smooth with exponentially decaying derivatives
+on `[0, ∞)`, so it has a normalized Mellin continuation. -/
+theorem isSmoothExpDecay_bernoulliKernel : IsSmoothExpDecay fun t ↦ (bernoulliKernel t : ℂ) :=
+  isSmoothExpDecay_ofReal_of_contDiff contDiff_bernoulliKernel fun n ↦ ⟨1 / 2, by norm_num,
+    by simpa only [neg_mul] using isBigO_iteratedDeriv_bernoulliKernel n (c := 1 / 2) (by norm_num)⟩
 
 /-! ### The Mellin transform -/
 

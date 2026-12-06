@@ -345,8 +345,8 @@ theorem unitsMap_mem_filtration (σ : L ≃ₐ[K] L) (hσ : ∀ a ∈ A, σ • 
     (hx : x ∈ hA.filtration j) : Units.map (σ : L →* L) x ∈ hA.filtration j := by
   obtain ⟨a, ha, hx⟩ := hx
   refine ⟨σ • a, hσ a ha, ?_⟩
-  rw [Units.coe_map, MonoidHom.coe_ofClass, hx, ← AlgEquiv.coe_smul_integerRing, smul_add,
-    smul_one, smul_comm]
+  rw [Units.coe_map, MonoidHom.coe_ofClass, hx, ← AlgEquiv.coe_smul_integerRing]
+  simp
 
 end IsUnitFiltrationLattice
 

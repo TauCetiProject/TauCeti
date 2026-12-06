@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import TauCeti.Topology.ContinuousOn.ClosedGraph
-public import TauCeti.Topology.UnitInterval.Basic
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
+import TauCeti.Algebra.Order.Field.Basic
 
 /-!
 # Closures of bands and band interpolation maps
@@ -161,7 +161,7 @@ theorem closure_regionBetween [TopologicalSpace α] {f g : α → ℝ} {s : Set 
     · simp only [H]
       nlinarith
   rintro ⟨x, t⟩ ⟨hx, hft, htg⟩
-  have hc := sub_div_sub_mem_unitInterval hft htg
+  have hc := sub_div_sub_mem_Icc ⟨hft, htg⟩
   refine closure_mono himage (hH.image_closure ⟨(x, (t - f x) / (g x - f x)), ?_, ?_⟩)
   · rw [hcl]
     exact ⟨hx, hc⟩
@@ -184,7 +184,8 @@ theorem closure_regionBetween_of_closure_graphOn_eq [TopologicalSpace α] {f g F
       (x, f x) ∈ (closure s).graphOn F)).2).symm
   have hcont {f F : α → ℝ} (h : closure (s.graphOn f) = (closure s).graphOn F)
       (hb : Bornology.IsBounded (F '' closure s)) : ContinuousOn F (closure s) :=
-    continuousOn_of_isClosed_graphOn (h ▸ isClosed_closure) hb.isCompact_closure
+    continuousOn_of_closure_graphOn_inter_subset
+      (inter_subset_left.trans (h ▸ isClosed_closure).closure_subset) hb.isCompact_closure
       ((mapsTo_image F _).mono_right subset_closure)
   rw [regionBetween_congr (heq hF) (heq hG)]
   exact closure_regionBetween (hcont hF hFb) (hcont hG hGb) fun x hx ↦
@@ -277,7 +278,7 @@ theorem mapsTo_regionBetweenMap_closedRegionBetween (hg : MapsTo g s t)
     MapsTo (regionBetweenMap g φ φ' ψ ψ') (closedRegionBetween φ φ' s)
       (closedRegionBetween ψ ψ' t) := by
   rintro ⟨x, r⟩ ⟨hx, hφr, hrφ⟩
-  obtain ⟨hc₀, hc₁⟩ := sub_div_sub_mem_unitInterval hφr hrφ
+  obtain ⟨hc₀, hc₁⟩ := sub_div_sub_mem_Icc ⟨hφr, hrφ⟩
   have hd : 0 ≤ ψ' (g x) - ψ (g x) := sub_nonneg.mpr (hψ _ (hg hx))
   refine ⟨hg hx, ?_, ?_⟩
   · simpa [regionBetweenMap_apply] using mul_nonneg hc₀ hd
@@ -403,7 +404,7 @@ theorem continuousOn_regionBetweenMap (hg : ContinuousOn g s) (hφ : ContinuousO
         (norm ∘ fun p : X × ℝ ↦ (p.2 - φ p.1) / (φ' p.1 - φ p.1)) := by
       refine isBoundedUnder_of_eventually_le (a := 1) (eventually_nhdsWithin_of_forall ?_)
       rintro ⟨y, u⟩ ⟨-, hu⟩
-      obtain ⟨hc₀, hc₁⟩ := sub_div_sub_mem_unitInterval hu.1 hu.2
+      obtain ⟨hc₀, hc₁⟩ := sub_div_sub_mem_Icc hu
       rwa [Function.comp_apply, Real.norm_eq_abs, abs_of_nonneg hc₀]
     have := (hψ₁ _ hp).tendsto.add (isBoundedUnder_le_mul_tendsto_zero hbdd hwidth)
     simpa [ContinuousWithinAt, hx] using this

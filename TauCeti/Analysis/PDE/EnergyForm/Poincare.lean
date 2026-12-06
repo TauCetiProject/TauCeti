@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.Sobolev.Poincare.WholeSpace
+import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -20,7 +22,9 @@ lower bounds on `H¹₀(Ω)`.
 
 Some such geometric restriction is needed: on the whole space `ℝⁿ` no Poincaré inequality holds,
 and the energy form of a bounded principal coefficient without drift and mass is not coercive on
-`H¹₀(ℝⁿ)` (`TauCeti.PDE.not_isCoercive_energyFormH1L0_top`).
+`H¹₀(ℝⁿ)` (`TauCeti.PDE.not_isCoercive_energyFormH1L0_top`). Without any geometric restriction it
+is still definite on `H¹₀(Ω)`: `λ ‖∇w‖² ≤ a(w, w)`, and an element of `H¹₀(Ω)` with zero gradient
+vanishes.
 
 ## Main results
 
@@ -28,6 +32,10 @@ and the energy form of a bounded principal coefficient without drift and mass is
   `TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_subset_ball`: lower bounds on
   `H¹₀(Ω)` for a domain trapped in a slab, or in a ball.
 * `TauCeti.PDE.not_isCoercive_energyFormH1L0_top`: no coercivity on the whole space.
+* `TauCeti.PDE.UniformlyEllipticOn.eq_zero_of_energyFormH1_self_eq_zero`: on every open `Ω`, the
+  energy form without drift and with a bounded nonnegative mass is nevertheless definite on
+  `H¹₀(Ω)`; `TauCeti.PDE.UniformlyEllipticOn.memLp_energyIntegrand_of_drift_eq_zero_on` gives the
+  essential boundedness of its energy density when the drift only vanishes on `Ω`.
 
 ## References
 
@@ -169,6 +177,58 @@ theorem not_isCoercive_energyFormH1L0_top
   exact hvg
 
 end WholeSpace
+
+section Definiteness
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
+  {Omega : Opens (EuclideanSpace ℝ ι)}
+  {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+  {c : EuclideanSpace ℝ ι → ℝ} {lam Lam gamma : ℝ}
+
+namespace UniformlyEllipticOn
+
+/-- **Essential boundedness of the energy density with a drift vanishing on `Ω`.** Let `a` be
+measurable and uniformly elliptic on `Ω`, let the drift vanish on `Ω` and let the mass coefficient
+`c` be measurable and bounded on `Ω`. Then the field of pointwise energy forms is essentially
+bounded on `Ω`: it agrees almost everywhere on `Ω` with the drift-free field of
+`TauCeti.PDE.UniformlyEllipticOn.memLp_energyIntegrand_zero_drift`. -/
+theorem memLp_energyIntegrand_of_drift_eq_zero_on
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_zero : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), b x = 0)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) :
+    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
+  (h.memLp_energyIntegrand_zero_drift ha hc hc_bound).ae_eq <| by
+    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+    rw [hb_zero x hx, Pi.zero_apply]
+
+variable [mu.IsAddHaarMeasure]
+
+/-- **The drift-free energy form is definite on `H¹₀(Ω)`.** Let `a` be measurable and uniformly
+elliptic on `Ω`, let the drift vanish on `Ω` and let the mass coefficient `c` be measurable,
+bounded and nonnegative on `Ω`. If `w ∈ H¹₀(Ω)` has `a(w, w) = 0`, then `w = 0`: from
+`λ ‖∇w‖² ≤ a(w, w) = 0` the gradient of `w` vanishes, and so does `w`. The open set `Ω` is
+arbitrary, and the dimension is at least one. -/
+theorem eq_zero_of_energyFormH1_self_eq_zero [Nonempty ι]
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_zero : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), b x = 0)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) {w : W1p0 mu Omega 2}
+    (hw : energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) : w = 0 := by
+  refine W1p0.eq_zero_of_gradient_eq_zero (by simp) ?_
+  -- `λ ‖∇w‖² ≤ a(w, w) = 0` and `λ > 0`.
+  have hle := h.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift ha hc hb_zero hc_bound
+    hc_nonneg (w : W1p mu Omega 2)
+  rw [hw] at hle
+  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
+    (le_antisymm (nonpos_of_mul_nonpos_right hle h.pos) (sq_nonneg _)))
+
+end UniformlyEllipticOn
+
+end Definiteness
 
 end PDE
 

@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 import Mathlib.NumberTheory.NumberField.House
 import Mathlib.RingTheory.FractionalIdeal.Operations
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
-import TauCeti.RingTheory.Ideal.Span
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Few integral vectors have bounded conjugates

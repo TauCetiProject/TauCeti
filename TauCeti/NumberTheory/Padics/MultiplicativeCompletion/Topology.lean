@@ -59,7 +59,7 @@ theorem continuous_padicCompletionUnitsAut (K : Type*) [Field K] [Algebra K L]
   apply Continuous.subtype_mk
   apply continuous_pi
   intro m
-  have hσ : Continuous (padicCompletionPowerClassMap p L K σ m) :=
+  have hσ : Continuous (padicCompletionPowerClassAut p L K σ m) :=
     continuous_of_discreteTopology
   have hm : Continuous (fun x : ↑(padicCompletionUnits p L) ↦ x.val m) :=
     (continuous_apply m).comp continuous_subtypeVal

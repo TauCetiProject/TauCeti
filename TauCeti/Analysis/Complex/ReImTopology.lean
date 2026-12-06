@@ -37,6 +37,8 @@ axis (`TauCeti.inter_setOf_im_nonneg_induction`). A function continuous on `Ω �
 zero on `Ω ∩ ℝ` is uniformly small near the axis on compact sets
 (`TauCeti.exists_forall_norm_lt_of_im_lt`).
 
+The non-real complex numbers are dense (`Complex.dense_setOf_im_ne_zero`).
+
 Vertical approaches `t ↦ x ± t * I` along `𝓝[>] 0` map into the open upper and lower half-plane
 neighbourhood filters at `x : ℝ` (`Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos`,
 `Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg`), and complex conjugation maps the open upper
@@ -188,6 +190,10 @@ theorem tendsto_ofReal_add_mul_I_nhdsWithin_im_pos (x : ℝ) :
 end Real
 
 namespace Complex
+
+/-- The non-real complex numbers are dense in `ℂ`. -/
+theorem dense_setOf_im_ne_zero : Dense {z : ℂ | z.im ≠ 0} :=
+  (dense_compl_singleton (0 : ℝ)).preimage isOpenMap_im
 
 open scoped ComplexConjugate in
 /-- Complex conjugation maps the open upper half-plane neighbourhood filter at `z` into the open

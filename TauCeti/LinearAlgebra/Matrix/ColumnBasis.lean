@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Logic.Function.Extend
 import TauCeti.LinearAlgebra.Matrix.MaximalMinor
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Column bases of integer matrices
@@ -94,14 +94,6 @@ theorem isUnit_det_map (e : A.ColumnBasis) :
   rw [submatrix_map]
   exact isUnit_det_map_intCast e.det_submatrix_ne_zero
 
-/-- If the square submatrix `A_e` of a column basis has determinant `±1`, then the integer vector
-`(A_e)⁻¹ *ᵥ b`, cast to any commutative ring, is mapped by `A_e` to `b`. -/
-theorem submatrix_mulVec_intCast_nonsing_inv_mulVec {K : Type*} [CommRing K] (e : A.ColumnBasis)
-    (he : IsUnit (A.submatrix id e).det) (b : κ → ℤ) :
-    (A.map (Int.cast : ℤ → K)).submatrix id e *ᵥ (fun k => (((A.submatrix id e)⁻¹ *ᵥ b) k : K)) =
-      fun i => (b i : K) := by
-  rw [submatrix_map, map_intCast_mulVec, mulVec_mulVec, mul_nonsing_inv _ he, one_mulVec]
-
 /-- The coordinates of a real vector `b` in the basis of `κ → ℝ` formed by the columns of a column
 basis `e`: the unique `t` with `∑ k, t k • A.col (e k) = b`, given by Cramer's rule as
 `(A_e)⁻¹ *ᵥ b` for the square submatrix `A_e` of `A` on the columns of `e`. -/
@@ -144,7 +136,9 @@ matrix. -/
 theorem basisCoordinates_intCast_of_isUnit (e : A.ColumnBasis)
     (he : IsUnit (A.submatrix id e).det) (b : κ → ℤ) :
     e.basisCoordinates (fun i => (b i : ℝ)) = fun k => (((A.submatrix id e)⁻¹ *ᵥ b) k : ℝ) :=
-  e.basisCoordinates_eq_iff.2 (e.submatrix_mulVec_intCast_nonsing_inv_mulVec he b)
+  e.basisCoordinates_eq_iff.2 <| by
+    rw [submatrix_map]
+    exact (map_intCast_mulVec_eq_intCast_iff he).2 rfl
 
 /-- The *basic solution* of a column basis `e` for the right-hand side `b`: the vector with the
 basis coordinates of `b` on the columns of `e` and `0` on all other columns. -/

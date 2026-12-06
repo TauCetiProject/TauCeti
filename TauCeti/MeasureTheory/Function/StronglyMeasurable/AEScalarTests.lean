@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.ScalarTests
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Normed.Module.Span
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Analysis.Normed.Operator.Norming
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Completion
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
@@ -22,6 +24,11 @@ Scalar a.e. measurability and an essentially separable range characterize a.e. s
 measurability. On a complete separable supporting subspace, any separating family of
 continuous linear functionals suffices. Each scalar test may have its own exceptional null
 set. The full-dual criterion requires no completeness of the target or supporting subspace.
+
+Scalar tests also detect a.e. equality: two functions agree a.e. if a separating family of
+functionals does not distinguish them a.e. (`TauCeti.ae_eq_of_separating_tests`). In a separable
+inner product space, the inner products with constant vectors are such a family
+(`TauCeti.ae_eq_of_forall_inner`).
 
 The proofs apply the pointwise Pettis criteria to the null-measurable σ-algebra and then
 use Mathlib's `aestronglyMeasurable_iff_nullMeasurable_separable` to return to the original
@@ -89,6 +96,17 @@ theorem exists_set_sigmaFinite_of_separating_tests {E : Submodule 𝕜 X} [Separ
   exact hsep₀ _ hs fun x' hx' ↦ h0 ⟨x', hx'⟩
 
 end CountableTests
+
+/-- Two functions with values in a separable inner product space agree a.e. if their inner
+products with every constant vector agree a.e. This is the form of Mathlib's
+`MeasureTheory.ae_eq_zero_of_forall_inner` for two functions. -/
+theorem ae_eq_of_forall_inner {𝕜 H S : Type*} [RCLike 𝕜] [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] [SecondCountableTopology H] [MeasurableSpace S] {μ : Measure S}
+    {f g : S → H} (h : ∀ v : H, (fun s ↦ inner 𝕜 v (f s)) =ᵐ[μ] fun s ↦ inner 𝕜 v (g s)) :
+    f =ᵐ[μ] g := by
+  refine (sub_ae_eq_zero _ _).1 (ae_eq_zero_of_forall_inner (𝕜 := 𝕜) fun v ↦ ?_)
+  filter_upwards [h v] with x hx
+  simp [inner_sub_right, hx]
 
 section Separating
 

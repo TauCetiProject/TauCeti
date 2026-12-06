@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.NumberTheory.LSeries.Convergence
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
-public import TauCeti.NumberTheory.ArithmeticDirichletSeries.NormCoeff
+public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Weight
 public import TauCeti.NumberTheory.LSeries.Conjugate
 
 /-!
@@ -219,6 +219,18 @@ theorem LSeriesSummable_normCoeff_star_iff (f : IdealArithmeticFunction K) (s : 
       LSeriesSummable (normCoeff K f) s := by
   rw [LSeriesSummable_congr ((starRingEnd ℂ) s) (fun _ ↦ normCoeff_star_apply K f _)]
   exact LSeries.LSeriesSummable_star_iff _ _
+
+open scoped ComplexConjugate in
+/-- Conjugating a unitary ideal weight reflects its norm-regrouped Dirichlet series across the
+real axis. -/
+theorem UnitaryIdealWeight.LSeries_normCoeff_conj {K : Type*} [Field K] [NumberField K]
+    (w : UnitaryIdealWeight K) :
+    LSeries (normCoeff K w.conj.toIdealArithmeticFunction) =
+      conj ∘ LSeries (normCoeff K w.toIdealArithmeticFunction) ∘ conj := by
+  funext s
+  simp only [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val, UnitaryIdealWeight.val_conj,
+    MultiplicativeIdealWeight.toIdealArithmeticFunction_conj]
+  simpa [Complex.star_def] using LSeries_normCoeff_star K w.val.toIdealArithmeticFunction (conj s)
 
 /-! ### The ideal-indexed abscissa of absolute convergence -/
 

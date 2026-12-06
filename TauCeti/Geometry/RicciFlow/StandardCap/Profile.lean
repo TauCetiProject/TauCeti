@@ -210,6 +210,11 @@ theorem apply_le_sqrt_two {r : ℝ} (hr : 0 ≤ r) : f r ≤ √2 := by
         hf.monotoneOn (mem_Ici.2 hr) (mem_Ici.2 (hr.trans (le_max_left r R))) (le_max_left r R)
     _ = √2 := hR _ (le_max_right r R)
 
+/-- A cutoff beyond which a standard cap profile is constantly `√2` is nonnegative. -/
+theorem nonneg_of_forall_gt_eq_sqrt_two {R : ℝ} (hfR : ∀ r > R, f r = Real.sqrt 2) : 0 ≤ R := by
+  by_contra! h
+  exact (Real.sqrt_pos.2 two_pos).ne' ((hfR 0 h).symm.trans hf.apply_zero)
+
 /-- Away from the tip, the difference quotient `dslope f 0 r` of a standard cap profile is
 `f(r) / r`. -/
 theorem dslope_zero_of_ne_zero {r : ℝ} (hr : r ≠ 0) : dslope f 0 r = f r / r := by

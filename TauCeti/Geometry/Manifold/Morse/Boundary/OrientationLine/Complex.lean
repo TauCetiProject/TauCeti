@@ -222,7 +222,7 @@ private theorem map_orientationLineEquiv_orientationLineChainsAt (n : ℕ) :
   rw [Submodule.mem_comap, mem_orientationLineChainsAt, Finsupp.mem_supported']
   refine forall_congr' fun p ↦ imp_congr Iff.rfl ?_
   -- An element of an orientation line vanishes exactly when its value at an orientation does.
-  rw [← orientationLineEquiv_symm_apply (hf := hf) c p, LinearEquiv.coe_coe]
+  rw [← orientationLineEquiv_symm_apply (hf := hf) c p, LinearEquiv.coe_toLinearMap]
   exact ⟨fun h ↦ by rw [h, ZeroMemClass.coe_zero, Pi.zero_apply], fun h ↦ orientationLine_ext
     (𝔬.chart p).card_fin_manifoldMorseIndex_eq_finrank (𝔬.orientation p)
       (by rw [h, ZeroMemClass.coe_zero, Pi.zero_apply])⟩
@@ -352,7 +352,7 @@ private theorem map_orientationLineChartEquiv_orientationLineChainsAt (n : ℕ) 
   rw [Submodule.mem_comap, mem_orientationLineChainsAt, mem_orientationLineChainsAt]
   refine forall_congr' fun p ↦ imp_congr Iff.rfl ?_
   conv_rhs => rw [← (orientationLineChartEquiv φ φ' R).apply_symm_apply c]
-  rw [orientationLineChartEquiv_apply, LinearEquiv.map_eq_zero_iff, LinearEquiv.coe_coe]
+  rw [orientationLineChartEquiv_apply, LinearEquiv.map_eq_zero_iff, LinearEquiv.coe_toLinearMap]
 
 /-- **The transport of the chains of degree `n` on orientation lines** from the Morse charts `φ`
 to the Morse charts `φ'`, along the changes of negative coordinates. -/

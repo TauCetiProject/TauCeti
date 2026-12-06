@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.LinearAlgebra.Quotient.Basic
+
+/-!
+# The exact sequence of two submodules, their intersection and their sum
+
+Two submodules `U` and `W` of a module `V` sit in the exact sequence
+
+`0 → U ⊓ W → U × W → V → V ⧸ (U ⊔ W) → 0`,
+
+whose maps are the diagonal `x ↦ (x, x)` (`Submodule.infToProd`), the difference
+`(u, w) ↦ u - w` (`Submodule.prodSub`) and the quotient map. When `U ⊔ W = V` the sequence is short
+exact. The difference map follows the convention `(ξ, η) ↦ α ξ - β η` of the transverse fibre
+products of `Orientation.fiberProduct`.
+
+## Main definitions
+
+* `Submodule.infToProd`, `Submodule.prodSub`: the first two maps of the sequence.
+
+## Main results
+
+* `Submodule.infToProd_injective`: the diagonal is injective.
+* `Submodule.exact_infToProd_prodSub`, `Submodule.exact_prodSub_mkQ`: exactness of the sequence.
+* `Submodule.range_prodSub`: the range of the difference map is `U ⊔ W`.
+* `Submodule.prodSub_surjective_of_sup_eq_top`: the difference map is onto when `U ⊔ W = V`.
+-/
+
+public section
+
+namespace Submodule
+
+variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V] (U W : Submodule R V)
+
+/-- The diagonal embedding `x ↦ (x, x)` of the intersection `U ⊓ W` into `U × W`. -/
+def infToProd : ↥(U ⊓ W) →ₗ[R] ↥U × ↥W :=
+  (inclusion inf_le_left).prod (inclusion inf_le_right)
+
+@[simp]
+theorem infToProd_apply (x : ↥(U ⊓ W)) :
+    infToProd U W x = (inclusion inf_le_left x, inclusion inf_le_right x) :=
+  (rfl)
+
+/-- The difference map `(u, w) ↦ u - w` from `U × W` to the ambient space. -/
+def prodSub : ↥U × ↥W →ₗ[R] V :=
+  U.subtype.coprod (-W.subtype)
+
+@[simp]
+theorem prodSub_apply (x : ↥U × ↥W) : prodSub U W x = (x.1 : V) - x.2 := by
+  simp [prodSub, sub_eq_add_neg]
+
+theorem infToProd_injective : Function.Injective (infToProd U W) := fun _ _ h ↦
+  Subtype.ext (congrArg (fun z : ↥U × ↥W ↦ (z.1 : V)) h)
+
+/-- The kernel of the difference map is the diagonal copy of `U ⊓ W`. -/
+theorem exact_infToProd_prodSub : Function.Exact (infToProd U W) (prodSub U W) := by
+  rintro ⟨u, w⟩
+  simp only [prodSub_apply, sub_eq_zero, Set.mem_range, infToProd_apply]
+  constructor
+  · intro h
+    exact ⟨⟨u, u.property, h ▸ w.property⟩,
+      Prod.ext (Subtype.ext (coe_inclusion _ _)) (Subtype.ext ((coe_inclusion _ _).trans h))⟩
+  · rintro ⟨x, hx⟩
+    simp only [Prod.ext_iff, Subtype.ext_iff, coe_inclusion] at hx
+    rw [← hx.1, ← hx.2]
+
+/-- The range of the difference map is `U ⊔ W`. -/
+theorem range_prodSub : LinearMap.range (prodSub U W) = U ⊔ W := by
+  rw [prodSub, LinearMap.range_coprod, range_subtype, LinearMap.range_neg, range_subtype]
+
+/-- The cokernel of the difference map is the quotient by `U ⊔ W`. -/
+theorem exact_prodSub_mkQ : Function.Exact (prodSub U W) (U ⊔ W).mkQ :=
+  LinearMap.exact_iff.2 (by rw [ker_mkQ, range_prodSub])
+
+/-- The difference map is onto when `U` and `W` span the whole space. -/
+theorem prodSub_surjective_of_sup_eq_top (h : U ⊔ W = ⊤) : Function.Surjective (prodSub U W) :=
+  LinearMap.range_eq_top.1 ((range_prodSub U W).trans h)
+
+end Submodule

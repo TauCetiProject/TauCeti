@@ -173,7 +173,7 @@ for `G ≃ₜ* H`. -/
 theorem cupFp_bijective_congr {H : Type u} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
     (e : G ≃ₜ* H) : Function.Bijective (cupFp p G) ↔ Function.Bijective (cupFp p H) :=
   have h (n : ℕ) :
-      Function.Bijective (cohomFpMap p (ContinuousMonoidHom.toContinuousMonoidHom e.symm) n) :=
+      Function.Bijective (cohomFpMap p (ContinuousMonoidHom.ofClass e.symm) n) :=
     funext (cohomFpLinearEquiv_apply p e n) ▸ (cohomFpLinearEquiv p e n).bijective
   cupFp_bijective_iff_of_bijective p G _ (h 1) (h 2)
 

@@ -23,7 +23,8 @@ Coverage follows from Mathlib's `iUnion_Ico_zsmul`.
 The named grid-cell results provide a partition API for constructions that
 operate on this family. Finite grids are available too: a bounded interval `[a, b]` can be
 subdivided into `N` equal pieces of width below any positive bound
-(`Real.exists_nat_step_lt_of_lt`). Borel measurability is developed in
+(`Real.exists_nat_step_lt_of_lt`), giving a strictly increasing subdivision of mesh below that bound
+(`Real.exists_strictMono_subdivision_mesh_lt`). Borel measurability is developed in
 `TauCeti.MeasureTheory.Constructions.BorelSpace.Real`.
 
 Adapted from the Kitware DKPS formalization,
@@ -126,5 +127,20 @@ theorem exists_nat_step_lt_of_lt {a b delta : ℝ} (hab : a < b) (hdelta : 0 < d
   rw [div_lt_iff₀ hNposR]
   rw [div_lt_iff₀ hdelta] at hN
   linarith
+
+/-- An interval `[a, b]` with `a < b` admits a strictly increasing subdivision
+`a = τ 0 < τ 1 < ⋯ < τ (k + 1) = b` all of whose steps are shorter than a given `delta > 0`. -/
+theorem exists_strictMono_subdivision_mesh_lt {a b delta : ℝ} (hab : a < b)
+    (hdelta : 0 < delta) :
+    ∃ (k : ℕ) (τ : Fin (k + 2) → ℝ), StrictMono τ ∧ τ 0 = a ∧ τ (Fin.last (k + 1)) = b ∧
+      ∀ i : Fin (k + 1), τ i.succ - τ i.castSucc < delta := by
+  obtain ⟨N, w, hN, hw, hwδ, hb⟩ := exists_nat_step_lt_of_lt hab hdelta
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN.ne'
+  -- The uniform subdivision `τ j = a + j * w` with `k + 1` pieces of width `w`.
+  refine ⟨k, fun j ↦ a + j * w, fun i j hij ↦ ?_, by simp, by simpa using hb.symm, fun i ↦ ?_⟩
+  · have : (i : ℝ) < j := by exact_mod_cast hij
+    dsimp only
+    gcongr
+  · simpa [add_mul] using hwδ
 
 end Real

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Card
+public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Basic
 public import TauCeti.Topology.Algebra.Group.CompactOpens
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.Algebra.Group.Pointwise.Set.Card
@@ -34,8 +35,13 @@ multiplied by its volume of `U₀`.
 
 * `TauCeti.HaarMeasureWithValues A G`: finitely additive, left-invariant `A`-valued functions on
   the compact open subsets of `G`.
+* `TauCeti.HaarMeasureWithValues.toCompactOpensAddContent`: the underlying finitely additive
+  function on compact open sets (`TauCeti.CompactOpensAddContent A G`). A Haar measure is applied to
+  compact open sets through it, so finite additivity and integration come from that API.
 * `TauCeti.HaarMeasureWithValues.map`: pushing the values forward along an additive map.
 * `TauCeti.HaarMeasureWithValues.instSMul`: the rescaled Haar measure `c • μ : K ↦ c • μ(K)`.
+* `TauCeti.HaarMeasureWithValues.instModule`: the `A`-module structure of the Haar measures,
+  adding and rescaling volume by volume.
 * `TauCeti.HaarMeasureWithValues.normalized`: the Haar measure normalised by `μ U₀ = 1` on a
   compact open subgroup `U₀` of invertible pro-order.
 
@@ -56,7 +62,9 @@ multiplied by its volume of `U₀`.
 * `TauCeti.HaarMeasureWithValues.normalized_apply_toCompactOpens`: the normalised volume of a
   compact open subgroup `U` is `[U : U ∩ U₀] * [U₀ : U ∩ U₀]⁻¹`, and
   `TauCeti.HaarMeasureWithValues.isUnit_normalized_apply_toCompactOpens_iff` says that it is a unit
-  exactly when `U` has invertible pro-order.
+  exactly when `U` has invertible pro-order. Hence if some Haar measure gives `U₀` a unit volume,
+  it gives every compact open subgroup of invertible pro-order a unit volume
+  (`TauCeti.HaarMeasureWithValues.isUnit_apply_toCompactOpens_of_hasUnitProOrder`).
 * `TauCeti.HaarMeasureWithValues.map_normalized`: the normalised measure is compatible with change
   of coefficients along a ring homomorphism.
 
@@ -90,11 +98,8 @@ variable (A : Type*) (G : Type*) [Group G] [TopologicalSpace G]
 compact open subsets of `G` to `A` with `μ ∅ = 0`, `μ (K ∪ L) = μ K + μ L` for disjoint `K` and `L`,
 and `μ (g • K) = μ K` for every `g : G`. No normalisation is imposed; for instance the zero function
 is a Haar measure. -/
-structure HaarMeasureWithValues [AddCommMonoid A] [ContinuousConstSMul G G] where
-  /-- The volume of a compact open set. Use the coercion to a function instead. -/
-  toFun : CompactOpens G → A
-  map_bot' : toFun ⊥ = 0
-  map_sup' (K L : CompactOpens G) : Disjoint (K : Set G) L → toFun (K ⊔ L) = toFun K + toFun L
+structure HaarMeasureWithValues [AddCommMonoid A] [ContinuousConstSMul G G] extends
+    CompactOpensAddContent A G where
   map_smul' (g : G) (K : CompactOpens G) : toFun (g • K) = toFun K
 
 namespace HaarMeasureWithValues
@@ -105,62 +110,40 @@ section AddCommMonoid
 
 variable [ContinuousConstSMul G G] [AddCommMonoid A]
 
-instance : FunLike (HaarMeasureWithValues A G) (CompactOpens G) A where
-  coe := toFun
-  coe_injective μ ν h := by cases μ; cases ν; congr
+/-- A Haar measure is applied to a compact open set through its underlying finitely additive
+function, so the `TauCeti.CompactOpensAddContent` API applies to it. -/
+instance : CoeFun (HaarMeasureWithValues A G) fun _ ↦ CompactOpens G → A :=
+  ⟨fun μ ↦ μ.toCompactOpensAddContent⟩
 
 variable (μ : HaarMeasureWithValues A G)
-
-@[simp]
-theorem toFun_eq_coe : μ.toFun = μ :=
-  (rfl)
-
-@[simp]
-theorem coe_mk (f : CompactOpens G → A) (h₁ h₂ h₃) :
-    ⇑(⟨f, h₁, h₂, h₃⟩ : HaarMeasureWithValues A G) = f :=
-  (rfl)
 
 /-- Haar measures with values in `A` are equal when they give every compact open set the same
 volume. -/
 @[ext]
-theorem ext {μ ν : HaarMeasureWithValues A G} (h : ∀ K, μ K = ν K) : μ = ν :=
-  DFunLike.ext _ _ h
-
-@[simp]
-theorem apply_bot : μ ⊥ = 0 :=
-  μ.map_bot'
-
-theorem apply_sup {K L : CompactOpens G} (h : Disjoint (K : Set G) L) :
-    μ (K ⊔ L) = μ K + μ L :=
-  μ.map_sup' K L h
+theorem ext {μ ν : HaarMeasureWithValues A G} (h : ∀ K, μ K = ν K) : μ = ν := by
+  cases μ
+  cases ν
+  congr
+  exact CompactOpensAddContent.ext h
 
 @[simp]
 theorem apply_smul (g : G) (K : CompactOpens G) : μ (g • K) = μ K :=
   μ.map_smul' g K
 
-/-- Finite additivity: the volume of a finite union of pairwise disjoint compact open sets is the
-sum of their volumes. -/
-theorem apply_finsetSup {ι : Type*} {s : Finset ι} {f : ι → CompactOpens G}
-    (hf : (s : Set ι).PairwiseDisjoint fun i ↦ (f i : Set G)) :
-    μ (s.sup f) = ∑ i ∈ s, μ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sup_insert, μ.apply_sup, ih (hf.subset (by simp)), Finset.sum_insert ha]
-    rw [CompactOpens.coe_finsetSup]
-    refine Set.disjoint_iUnion₂_right.2 fun i hi ↦ ?_
-    exact hf (by simp) (by simp [hi]) (ne_of_mem_of_not_mem hi ha).symm
-
 instance : Zero (HaarMeasureWithValues A G) :=
-  ⟨{ toFun := 0
-     map_bot' := rfl
-     map_sup' := fun _ _ _ ↦ by simp
+  ⟨{ toCompactOpensAddContent := 0
      map_smul' := fun _ _ ↦ rfl }⟩
 
 @[simp]
-theorem zero_apply (K : CompactOpens G) : (0 : HaarMeasureWithValues A G) K = 0 :=
+theorem toCompactOpensAddContent_zero :
+    (0 : HaarMeasureWithValues A G).toCompactOpensAddContent = 0 :=
   (rfl)
+
+/-- A Haar measure is determined by its underlying finitely additive function. -/
+theorem toCompactOpensAddContent_injective :
+    Function.Injective
+      (toCompactOpensAddContent : HaarMeasureWithValues A G → CompactOpensAddContent A G) :=
+  fun _ _ h ↦ ext fun K ↦ DFunLike.congr_fun h K
 
 instance : Inhabited (HaarMeasureWithValues A G) :=
   ⟨0⟩
@@ -168,14 +151,12 @@ instance : Inhabited (HaarMeasureWithValues A G) :=
 /-- The Haar measure `f ∘ μ` obtained by pushing the volumes of `μ` forward along an additive map
 `f : A →+ B`, for instance a change of coefficients. -/
 def map {B : Type*} [AddCommMonoid B] (f : A →+ B) : HaarMeasureWithValues B G where
-  toFun K := f (μ K)
-  map_bot' := by simp
-  map_sup' K L h := by simp [μ.apply_sup h]
+  toCompactOpensAddContent := μ.toCompactOpensAddContent.map f
   map_smul' g K := by simp
 
 @[simp]
-theorem map_apply {B : Type*} [AddCommMonoid B] (f : A →+ B) (K : CompactOpens G) :
-    μ.map f K = f (μ K) :=
+theorem toCompactOpensAddContent_map {B : Type*} [AddCommMonoid B] (f : A →+ B) :
+    (μ.map f).toCompactOpensAddContent = μ.toCompactOpensAddContent.map f :=
   (rfl)
 
 section SMul
@@ -186,9 +167,10 @@ variable {R : Type*}
 instance instSMul [DistribSMul R A] : SMul R (HaarMeasureWithValues A G) :=
   ⟨fun c μ ↦ μ.map (DistribSMul.toAddMonoidHom A c)⟩
 
-/-- The rescaled Haar measure gives `K` the volume `c • μ(K)`. -/
+/-- The rescaled Haar measure has the rescaled underlying finitely additive function. -/
 @[simp]
-theorem smul_apply [DistribSMul R A] (c : R) (K : CompactOpens G) : (c • μ) K = c • μ K :=
+theorem toCompactOpensAddContent_smul [DistribSMul R A] (c : R) :
+    (c • μ).toCompactOpensAddContent = c • μ.toCompactOpensAddContent :=
   (rfl)
 
 instance [DistribSMul R A] : SMulZeroClass R (HaarMeasureWithValues A G) where
@@ -207,9 +189,68 @@ end SMul
 /-- Pushing `μ` forward along the identity gives `μ` back. -/
 @[simp]
 theorem map_id : μ.map (AddMonoidHom.id A) = μ :=
-  ext fun _ ↦ rfl
+  ext fun _ ↦ by simp
+
+/-! ### The module structure -/
+
+/-- The sum of two Haar measures, `(μ + ν)(K) = μ(K) + ν(K)`. -/
+instance : Add (HaarMeasureWithValues A G) :=
+  ⟨fun μ ν ↦
+    { toCompactOpensAddContent := μ.toCompactOpensAddContent + ν.toCompactOpensAddContent
+      map_smul' := fun g K ↦ by simp }⟩
+
+@[simp]
+theorem toCompactOpensAddContent_add (μ ν : HaarMeasureWithValues A G) :
+    (μ + ν).toCompactOpensAddContent = μ.toCompactOpensAddContent + ν.toCompactOpensAddContent :=
+  (rfl)
+
+instance : AddCommMonoid (HaarMeasureWithValues A G) :=
+  toCompactOpensAddContent_injective.addCommMonoid _ toCompactOpensAddContent_zero
+    toCompactOpensAddContent_add fun μ _ ↦ toCompactOpensAddContent_smul μ _
+
+/-- The **module of `A`-valued Haar measures**: Haar measures are added and rescaled volume by
+volume. -/
+instance instModule {R : Type*} [Semiring R] [Module R A] :
+    Module R (HaarMeasureWithValues A G) :=
+  toCompactOpensAddContent_injective.module R
+    (⟨⟨toCompactOpensAddContent, toCompactOpensAddContent_zero⟩, toCompactOpensAddContent_add⟩ :
+      HaarMeasureWithValues A G →+ CompactOpensAddContent A G)
+    fun c μ ↦ toCompactOpensAddContent_smul μ c
 
 end AddCommMonoid
+
+section AddCommGroup
+
+variable [ContinuousConstSMul G G] [AddCommGroup A]
+
+/-- The negative of a Haar measure, `(-μ)(K) = -μ(K)`. -/
+instance : Neg (HaarMeasureWithValues A G) :=
+  ⟨fun μ ↦
+    { toCompactOpensAddContent := -μ.toCompactOpensAddContent
+      map_smul' := fun g K ↦ by simp }⟩
+
+@[simp]
+theorem toCompactOpensAddContent_neg (μ : HaarMeasureWithValues A G) :
+    (-μ).toCompactOpensAddContent = -μ.toCompactOpensAddContent :=
+  (rfl)
+
+/-- The difference of two Haar measures, `(μ - ν)(K) = μ(K) - ν(K)`. -/
+instance : Sub (HaarMeasureWithValues A G) :=
+  ⟨fun μ ν ↦
+    { toCompactOpensAddContent := μ.toCompactOpensAddContent - ν.toCompactOpensAddContent
+      map_smul' := fun g K ↦ by simp }⟩
+
+@[simp]
+theorem toCompactOpensAddContent_sub (μ ν : HaarMeasureWithValues A G) :
+    (μ - ν).toCompactOpensAddContent = μ.toCompactOpensAddContent - ν.toCompactOpensAddContent :=
+  (rfl)
+
+instance : AddCommGroup (HaarMeasureWithValues A G) :=
+  toCompactOpensAddContent_injective.addCommGroup _ toCompactOpensAddContent_zero
+    toCompactOpensAddContent_add toCompactOpensAddContent_neg toCompactOpensAddContent_sub
+    (fun μ _ ↦ toCompactOpensAddContent_smul μ _) fun μ _ ↦ toCompactOpensAddContent_smul μ _
+
+end AddCommGroup
 
 /-! ### Compact open sets as unions of cosets -/
 
@@ -450,6 +491,15 @@ theorem isUnit_normalized_apply_toCompactOpens_iff (U : OpenSubgroup G)
   have hunit₀ : IsUnit ((U : Subgroup G).relIndex U₀ : A) := h.isUnit_relIndex_openSubgroup hU₀ U
   rw [normalized_apply_toCompactOpens]
   exact (hUA.isUnit_relIndex_openSubgroup hU U₀).mul hunit₀.ringInverse
+
+/-- If an `A`-valued Haar measure gives the compact open subgroup `U₀` a unit volume, then every
+compact open subgroup of invertible pro-order in `A` has unit volume. -/
+theorem isUnit_apply_toCompactOpens_of_hasUnitProOrder (μ : HaarMeasureWithValues A G)
+    (h₀ : IsUnit (μ (U₀.toCompactOpens hU₀))) {U : OpenSubgroup G} (hU : IsCompact (U : Set G))
+    (hUA : HasUnitProOrder A U) : IsUnit (μ (U.toCompactOpens hU)) := by
+  have hU₀A := μ.hasUnitProOrder_of_isUnit U₀ hU₀ h₀
+  rw [μ.apply_eq_normalized_mul hU₀ hU₀A]
+  exact ((isUnit_normalized_apply_toCompactOpens_iff hU₀ hU₀A U hU).2 hUA).mul h₀
 
 /-- **Change of coefficients.** The image of the normalised `A`-valued Haar measure under a ring
 homomorphism `f : A →+* B` is the normalised `B`-valued Haar measure. -/

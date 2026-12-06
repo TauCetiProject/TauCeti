@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.Free.ProP
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicUnits
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Connected.TotallyDisconnected
 
@@ -55,8 +55,8 @@ universe of `X`. -/
 noncomputable def freeProP.characterOfUnits (u : X → unitsPrincipal p 1) :
     freeProP p X →ₜ* ℤ_[p]ˣ :=
   ((ContinuousMonoidHom.subgroupSubtype (unitsPrincipal p 1)).comp
-    ((ContinuousMulEquiv.ulift : ULift.{u} (unitsPrincipal p 1) ≃ₜ* unitsPrincipal p 1) :
-      ULift.{u} (unitsPrincipal p 1) →ₜ* unitsPrincipal p 1)).comp
+    (ContinuousMulEquiv.ulift : ULift.{u} (unitsPrincipal p 1) ≃ₜ* unitsPrincipal p
+      1).toContinuousMonoidHom).comp
     (lift ((isProP_unitsPrincipal p one_pos).of_equiv ContinuousMulEquiv.ulift.symm)
       fun x ↦ ULift.up (u x))
 

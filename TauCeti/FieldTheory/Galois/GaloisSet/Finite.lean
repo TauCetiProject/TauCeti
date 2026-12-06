@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.GaloisSet.Sum
+import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # Finiteness of labelled Galois sets of a given size
@@ -95,8 +96,6 @@ theorem finite_galoisSet_iff :
     have (L : S) : FiniteDimensional K L.val := Module.finite_of_finrank_pos L.property.1
     -- The fixing subgroup `H` of their compositum has finite index.
     let H := (⨆ L : S, L.val).fixingSubgroup
-    have : H.FiniteIndex :=
-      ⟨by rw [← IntermediateField.finrank_eq_fixingSubgroup_index]; exact Module.finrank_pos.ne'⟩
     -- Every element of `H` fixes every label of every Galois set of size `n`, since every point
     -- stabilizer is the fixing subgroup of a member of `S`.
     have hH (ρ : GaloisSet K n) (σ : Gal(SeparableClosure K/K)) (hσ : σ ∈ H) : ρ.val σ = 1 := by

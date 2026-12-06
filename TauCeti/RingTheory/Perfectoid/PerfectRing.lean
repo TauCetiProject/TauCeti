@@ -63,7 +63,7 @@ theorem IsPerfectoidTateRing.perfectRing [IsPerfectoidTateRing p R] : PerfectRin
   refine PerfectRing.ofSurjective R p fun x ↦ ?_
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := R)
   obtain ⟨n, hn⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
-    (isOpen_powerBoundedSubring R) x
+    ((isOpen_powerBoundedSubring R).mem_nhds (zero_mem _)) x
   -- `x * ϖ ^ (p * n)` is a power-bounded `p`-th power, so `x` is a `p`-th power
   have hmem : x * ϖ ^ (p * n) ∈ powerBoundedSubring R := by
     obtain ⟨q, hq⟩ := Nat.exists_eq_add_of_le (Nat.le_mul_of_pos_left n (Fact.out : p.Prime).pos)

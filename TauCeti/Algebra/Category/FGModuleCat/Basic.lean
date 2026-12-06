@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
+import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
@@ -27,6 +28,8 @@ feeds the Grothendieck-group computation for finite-dimensional vector spaces.
   analogue of Mathlib's `ModuleCat.hom_ofHom`.
 * `FGModuleCat.forget₂_obj`, `FGModuleCat.forget₂_map`: the forgetful functor to `ModuleCat R`
   takes underlying modules and morphisms.
+* `FGModuleCat.forget₂_additive`: the forgetful functor to `ModuleCat R` is additive, over any
+  ring.
 * `FGModuleCat.finite_comp_forget₂_obj`: the values of a functor to `FGModuleCat R`, composed
   with the forgetful functor, are finitely generated modules.
 * `FGModuleCat.hom_hom_add`, `FGModuleCat.hom_hom_smul`: morphisms of finitely generated modules
@@ -81,6 +84,14 @@ morphism of modules. -/
 theorem _root_.FGModuleCat.forget₂_map {R : Type u} [Ring R] {X Y : FGModuleCat.{v} R}
     (f : X ⟶ Y) : (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).map f = f.hom :=
   rfl
+
+/-- The inclusion of finitely generated modules into all modules is additive, over any ring.
+Mathlib provides this only over a commutative ring. -/
+instance _root_.FGModuleCat.forget₂_additive (R : Type u) [Ring R] :
+    (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).Additive :=
+  -- The full-subcategory `HasForget₂` instance defines `forget₂` as the inclusion `P.ι`, so the
+  -- instance of `(ModuleCat.isFG R).ι` transfers by `inferInstanceAs`.
+  inferInstanceAs ((ModuleCat.isFG.{v} R).ι.Additive)
 
 /-- The values of a functor to finitely generated modules, regarded as modules, are finitely
 generated. This lets results stated for functors `F : D ⥤ ModuleCat R` with finitely generated
@@ -236,8 +247,7 @@ instance : (ModuleCat.isFG.{v} R).IsClosedUnderFiniteProducts :=
 instance : (ModuleCat.isFG.{v} R).IsStableUnderRetracts where
   of_retract {M N} h hN := by
     have : Module.Finite R N := (ModuleCat.isFG_iff N).mp hN
-    refine (ModuleCat.isFG_iff M).mpr (Module.Finite.of_surjective h.r.hom fun x ↦ ⟨h.i.hom x, ?_⟩)
-    simp [← ModuleCat.comp_apply]
+    exact (ModuleCat.isFG_iff M).mpr h.moduleFinite
 
 variable {R} in
 /-- **Testing on a cyclic submodule**: a morphism out of `X` composes to zero with the inclusion of

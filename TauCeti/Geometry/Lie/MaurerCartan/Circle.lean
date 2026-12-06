@@ -1,0 +1,93 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
+public import TauCeti.Geometry.Lie.MaurerCartan
+public import TauCeti.Geometry.Manifold.DifferentialForm.LogDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+
+/-!
+# The Maurer–Cartan form of the circle
+
+For a smooth map `w : M → U(1)` into Mathlib's unit circle `Circle ⊆ ℂ`, the pullback `w^* θ` of
+the left Maurer–Cartan form of the circle (`TauCeti.leftMaurerCartanForm`) is the logarithmic
+derivative `w⁻¹ dw` read in the Lie algebra of the circle. The Lie algebra is the line spanned by
+the generator of the rotations `t ↦ exp (t i)`, whose image in `ℂ` is `i`, and the logarithmic
+derivative `w⁻¹ dw = i λ_w` of a circle-valued map is `i` times the real one-form
+`λ_w = ContMDiffMap.circleLogDeriv w`. So
+
+`θ (dw (v)) = d(exp)_0 (λ_w (v))`
+
+(`ContMDiffMap.leftMaurerCartanForm_apply_mfderiv_circle`), where `d(exp)_0 : ℝ → T₁ U(1)` is the
+derivative at `0` of `Circle.exp`. This is how the Lie-algebra-valued gauge transformation law
+`Φ_u^* A = Ad(u⁻¹) A + u^* θ` of connection forms is read as the familiar `A + u⁻¹ du` for
+gauge transformations with values in the circle, or in a central circle of a larger group.
+
+## Main results
+
+* `ContMDiffMap.leftMaurerCartanForm_apply_mfderiv_circle`: `θ (dw (v)) = d(exp)_0 (λ_w (v))`.
+
+## References
+
+* S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
+  Chapter I, §4 (the canonical one-form of a Lie group).
+-/
+
+public section
+
+noncomputable section
+
+open Manifold TauCeti
+open scoped ContDiff Manifold
+
+attribute [local instance] finrank_real_complex_fact'
+
+namespace ContMDiffMap
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
+  {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM 2 M]
+
+/-- **The Maurer–Cartan form of the circle along a circle-valued map.** For a smooth map
+`w : M → U(1)`, the left Maurer–Cartan form of the circle on the velocity `dw (v)` is the derivative
+at `0` of `Circle.exp` applied to the real logarithmic derivative `λ_w (v)`, where
+`w⁻¹ dw = i λ_w`. -/
+theorem leftMaurerCartanForm_apply_mfderiv_circle (w : C^∞⟮IM, M; 𝓡 1, Circle⟯) (y : M)
+    (v : TangentSpace IM y) :
+    (leftMaurerCartanForm (𝓡 1) Circle).val (w y) ![mfderiv IM (𝓡 1) w y v] =
+      mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (w.circleLogDeriv.val y ![v]) := by
+  have hcoe (z : Circle) : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ)) z :=
+    (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
+  have hw : MDifferentiableAt IM (𝓡 1) w y := (w.contMDiff y).mdifferentiableAt (by simp)
+  have hL : MDifferentiableAt (𝓡 1) (𝓡 1) ((w y)⁻¹ * ·) (w y) :=
+    ((contMDiff_mul_left (I := 𝓡 1) (n := 1)) _).mdifferentiableAt one_ne_zero
+  rw [leftMaurerCartanForm_apply]
+  -- Both sides are tangent vectors at the identity; compare their images in `ℂ`, where the
+  -- left side is `w⁻¹ dw (v) = i λ_w (v)` and the right side is `i λ_w (v)`.
+  refine injective_mvfderiv_subtypeVal_sphere (E := ℂ) (n := 1) (1 : Circle) ?_
+  -- Left translation by `(w y)⁻¹` is multiplication by the complex number `(w y)⁻¹` in `ℂ`.
+  let L : ℂ →L[ℝ] ℂ := ContinuousLinearMap.mul ℝ ℂ ((w y : ℂ))⁻¹
+  have hcomp : (fun z : Circle ↦ (z : ℂ)) ∘ ((w y)⁻¹ * ·) = L ∘ fun z : Circle ↦ (z : ℂ) := by
+    funext z
+    simp [L, Circle.coe_inv]
+  have h₁ := mvfderiv_comp_apply_of_eq (w y) (hcoe _) hL (inv_mul_cancel (w y))
+    (mfderiv IM (𝓡 1) w y v)
+  have h₂ := mvfderiv_comp_apply_of_differentiableAt L.differentiableAt (hcoe (w y))
+    (mfderiv IM (𝓡 1) w y v)
+  rw [L.fderiv] at h₂
+  have h₃ := mvfderiv_comp_apply y (hcoe (w y)) hw v
+  have h₄ := w.mlogDeriv_coe_apply_eq_circleLogDeriv_mul_I y ![v]
+  rw [mlogDeriv_apply] at h₄
+  -- The tangent spaces at `w y` and at `1` are type synonyms, so the chain rules are joined by
+  -- transitivity rather than rewriting.
+  refine h₁.symm.trans ?_
+  rw [hcomp]
+  refine h₂.trans ?_
+  refine ((congrArg L h₃.symm).trans h₄).trans ?_
+  exact (mvfderiv_coe_mfderiv_circleExp_apply _).symm
+
+end ContMDiffMap

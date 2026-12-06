@@ -127,7 +127,7 @@ theorem gradedFiniteProjectiveModulesForgetK0Equiv_toLinearMap :
 `q = 1`. -/
 theorem gradedFiniteProjectiveModulesForgetK0_bijective :
     Function.Bijective (gradedFiniteProjectiveModulesForgetK0 (integerGrade k Q)) := by
-  rw [← gradedFiniteProjectiveModulesForgetK0Equiv_toLinearMap, LinearEquiv.coe_coe]
+  rw [← gradedFiniteProjectiveModulesForgetK0Equiv_toLinearMap, LinearEquiv.coe_toLinearMap]
   exact (gradedFiniteProjectiveModulesForgetK0Equiv k Q).bijective
 
 /-- On a specialized graded projective class the equivalence returns its underlying ungraded
@@ -138,7 +138,7 @@ theorem gradedFiniteProjectiveModulesForgetK0Equiv_mk_of
     gradedFiniteProjectiveModulesForgetK0Equiv k Q
         (LaurentSpecialization.mk 1 (LaurentK0.of.{max u v} _ P)) =
       ExactK0.of.{max u v} ((gradedFiniteProjectiveModulesForget (integerGrade k Q)).obj P) := by
-  rw [← LinearEquiv.coe_coe, gradedFiniteProjectiveModulesForgetK0Equiv_toLinearMap]
+  rw [← LinearEquiv.coe_toLinearMap, gradedFiniteProjectiveModulesForgetK0Equiv_toLinearMap]
   exact gradedFiniteProjectiveModulesForgetK0_mk_of _ P
 
 /-- The inverse comparison sends the class of the underlying module of a finite graded

@@ -31,7 +31,7 @@ theorem isAzumaya [Nonempty n] : IsAzumaya R (CStarMatrix n n R) :=
   have := IsAzumaya.matrix R n
   -- `CStarMatrix.instAlgebra` is the `Matrix` algebra structure, so `ofMatrix` commutes with
   -- `algebraMap` by definition.
-  .of_AlgEquiv R _ _ (AlgEquiv.ofRingEquiv (f := ofMatrixRingEquiv) fun _ ↦ rfl)
+  .of_AlgEquiv R _ _ (AlgEquiv.ofCommutes (e := ofMatrixRingEquiv) fun _ ↦ rfl)
 
 /-- `x ⊗ yᵒᵖ ↦ (z ↦ x z y)` is a bijection `M_n(R) ⊗ M_n(R)ᵐᵒᵖ → End_R(M_n(R))`. -/
 theorem mulLeftRight_bijective :

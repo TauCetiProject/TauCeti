@@ -52,7 +52,10 @@ choice of bundles: an operator from the sections of `W` to the distributional se
 `E` over `M` (`TauCeti.BundleDistribution`) is a map into the functionals on the tests of the bundle
 `Hom(E, |Λ|)` of `E`-dual densities, and its kernel is a functional on the tests of
 `Hom(E, |Λ|) ⊠ W`. Through `|Λ_{M×N}| ≅ |Λ_M| ⊠ |Λ_N|` this corresponds to the kernel with
-coefficients in `E ⊠ (W* ⊗ |Λ_N|)` of Hörmander, §6.3. That correspondence is not formalized here.
+coefficients in `E ⊠ (W* ⊗ |Λ_N|)` of Hörmander, §6.3, a distributional section of
+`E ⊠ Hom(W, |Λ_N|)` (`ContinuousLinearMap.existsUnique_schwartzKernel_dualDensityProd`, through the
+bundle isomorphism `TauCeti.DensityBundle.dualExternalTensorEquiv`, in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.BundleDistribution`).
 For operators from densities on `N` to distributions on `M`, the smooth isomorphism
 `|Λ_M| ⊠ |Λ_N| ≅ |Λ_{M×N}|` carries the kernel to a distribution on `M × N`
 (`LinearMap.existsUnique_schwartzKernel_densityProd_of_continuous` in
@@ -96,6 +99,9 @@ how both the uniqueness and the existence arguments reduce to the scalar Euclide
 * `ContinuousLinearMap.existsUnique_schwartzKernel_tensor`: its operator form.
 * `TauCeti.BundleTest.ext_externalTensor`: continuous linear maps on the bundle tests of `V ⊠ W`
   that agree on external tensor products are equal.
+* `TauCeti.BundleTest.apply_eq_apply_externalTensorRTensorCLE`: a kernel on the tests of `V₁ ⊠ W`
+  is a kernel on the tests of `V ⊠ W` read through `φ ⊗ id`, once they agree on external tensor
+  products.
 * `LinearMap.existsUnique_schwartzKernel_externalTensor_of_continuous`,
   `ContinuousLinearMap.existsUnique_schwartzKernel_externalTensor`: **the Schwartz kernel theorem
   with coefficients in vector bundles**.
@@ -788,6 +794,40 @@ private theorem exists_bundleKernel {G : Type*} [NormedAddCommGroup G] [NormedSp
   obtain ⟨A, A', hA, hA'⟩ := exists_chartCutoffs_baseSet (I := I) (J := J) (F := F) (V := V)
     (F' := F') (W := W)
   exact ⟨bundleKernel A hA A' hA' B h₁ h₂, bundleKernel_externalTensor A hA A' hA' B h₁ h₂⟩
+
+variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
+  {V₁ : M → Type*} [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)]
+  [∀ x, TopologicalSpace (V₁ x)] [∀ x, IsTopologicalAddGroup (V₁ x)]
+  [∀ x, ContinuousSMul ℝ (V₁ x)] [TopologicalSpace (TotalSpace F₁ V₁)] [FiberBundle F₁ V₁]
+  [VectorBundle ℝ F₁ V₁] [ContMDiffVectorBundle ∞ F₁ V₁ I]
+
+/-- **Kernels transported along the first factor.** Let `φ x : V₁ x ≃ V x` be fibrewise linear
+equivalences which read as smooth families of continuous linear maps in the preferred frames, in
+both directions. A continuous linear map `K` on the bundle tests of `V₁ ⊠ W` is `K'` read through
+`φ ⊗ id` (`TauCeti.BundleTest.externalTensorRTensorCLE`) as soon as `K (s ⊠ t) = K' (φ s ⊠ t)` for
+all tests `s` of `V₁` and `t` of `W`: external tensor products determine kernels
+(`TauCeti.BundleTest.ext_externalTensor`). -/
+theorem apply_eq_apply_externalTensorRTensorCLE (φ : ∀ x, V₁ x ≃ₗ[ℝ] V x)
+    (hφ : ∀ a, ∃ Ψ : M → F₁ →L[ℝ] F, ContMDiffOn I 𝓘(ℝ, F₁ →L[ℝ] F) ∞ Ψ
+        ((trivializationAt F₁ V₁ a).baseSet ∩ (trivializationAt F V a).baseSet) ∧
+      ∀ x ∈ (trivializationAt F₁ V₁ a).baseSet ∩ (trivializationAt F V a).baseSet, ∀ v,
+        (trivializationAt F V a ⟨x, φ x v⟩).2 = Ψ x (trivializationAt F₁ V₁ a ⟨x, v⟩).2)
+    (hφ' : ∀ a, ∃ Ψ : M → F →L[ℝ] F₁, ContMDiffOn I 𝓘(ℝ, F →L[ℝ] F₁) ∞ Ψ
+        ((trivializationAt F V a).baseSet ∩ (trivializationAt F₁ V₁ a).baseSet) ∧
+      ∀ x ∈ (trivializationAt F V a).baseSet ∩ (trivializationAt F₁ V₁ a).baseSet, ∀ v,
+        (trivializationAt F₁ V₁ a ⟨x, (φ x).symm v⟩).2 = Ψ x (trivializationAt F V a ⟨x, v⟩).2)
+    {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] [T2Space G]
+    {K : BundleTest (I.prod J) (ProjectiveTensor ℝ F₁ F') (ExternalTensor ℝ V₁ W) →L[ℝ] G}
+    {K' : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] G}
+    (h : ∀ s t, K (s.externalTensor t) = K' ((mapCLM (fun x ↦ (φ x).toLinearMap)
+      (contMDiff_bundleMap_of_contMDiffOn_coordinates (fun x ↦ φ x) hφ) s).externalTensor t))
+    (Φ : BundleTest (I.prod J) (ProjectiveTensor ℝ F₁ F') (ExternalTensor ℝ V₁ W)) :
+    K Φ = K' (externalTensorRTensorCLE W φ hφ hφ' Φ) := by
+  have hK : K = K' ∘L (externalTensorRTensorCLE W φ hφ hφ').toContinuousLinearMap :=
+    ext_externalTensor fun s t ↦ by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+        externalTensorRTensorCLE_externalTensor, h]
+  rw [hK, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
 
 end BundleKernel
 
