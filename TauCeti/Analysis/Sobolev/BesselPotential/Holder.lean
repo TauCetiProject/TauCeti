@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Holder.LowOrder
 public import TauCeti.Analysis.Holder.Zygmund.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 public import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Basic
+public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
@@ -73,6 +74,8 @@ the inclusion `C^{0,α'}(K) → C^{0,α}(K)` for `α < α'` on a compact set
   `k` and `α`.
 * `TemperedDistribution.MemSobolev.exists_toLpTop_eq`: a tempered distribution in `H^{s,p}` is
   given by a bounded `C^{k,α}` function.
+* `SchwartzMap.exists_eLpNorm_top_le_enorm_toBesselPotentialSpaceCLM`: the sup-norm bound
+  `‖u‖_∞ ≤ C ‖u‖_{H^{s,p}}` for Schwartz functions `u` when `s p > n`.
 * `BesselPotentialSpace.restrictHolderSpace`,
   `BesselPotentialSpace.isCompactOperator_restrictHolderSpace`: the restriction of the
   representative to a compact set, compact into `C^{0,α}` at a strict margin.
@@ -169,6 +172,55 @@ theorem TemperedDistribution.MemSobolev.exists_toLpTop_eq {u : 𝓢'(E, F)} (hu 
     ∃ f : TauCeti.CkHolderSpace k α E F,
       (toLpTop volume ℂ f.toBoundedContinuousFunction : 𝓢'(E, F)) = u :=
   ⟨BesselPotentialSpace.toCkHolderSpace F k hα0 hα1 h hu.toBesselPotentialSpace, by simp⟩
+
+namespace SchwartzMap
+
+open TauCeti
+
+/-- **The sup norm of a Schwartz function is bounded by its `H^{s,p}` norm** when `s p > n`, where
+`n` is the dimension of `E`: there is a constant `C` with `‖u‖_∞ ≤ C ‖u‖_{H^{s,p}}`. -/
+theorem exists_eLpNorm_top_le_enorm_toBesselPotentialSpaceCLM {p : ℝ≥0}
+    [Fact (1 ≤ (p : ℝ≥0∞))] (hsp : (finrank ℝ E : ℝ) < s * p) :
+    ∃ C : ℝ≥0, ∀ u : 𝓢(E, F),
+      eLpNorm u ∞ volume ≤ C * ‖toBesselPotentialSpaceCLM s p u‖ₑ := by
+  have hp₀ : (0 : ℝ) < p :=
+    pos_of_mul_pos_right ((Nat.cast_nonneg _).trans_lt hsp) (pos_of_finrank_lt_mul hsp).le
+  have hgap : 0 < s - finrank ℝ E / (p : ℝ≥0∞).toReal := by
+    rw [ENNReal.coe_toReal, sub_pos, div_lt_iff₀ hp₀]
+    exact hsp
+  -- A Hölder exponent `0 < α < 1` with `α ≤ s - n / p`.
+  set α : ℝ≥0 := Real.toNNReal (min (s - finrank ℝ E / (p : ℝ≥0∞).toReal) (1 / 2))
+  have hα : (α : ℝ) = min (s - finrank ℝ E / (p : ℝ≥0∞).toReal) (1 / 2) :=
+    Real.coe_toNNReal _ (le_min hgap.le (by norm_num))
+  have hα0 : 0 < α := by
+    rw [← NNReal.coe_pos, hα]
+    exact lt_min hgap (by norm_num)
+  have hα1 : α < 1 := by
+    rw [← NNReal.coe_lt_coe, hα, NNReal.coe_one]
+    exact (min_le_right _ _).trans_lt (by norm_num)
+  have h : ((0 : ℕ) : ℝ) + α ≤ s - finrank ℝ E / (p : ℝ≥0∞).toReal := by
+    rw [Nat.cast_zero, zero_add, hα]
+    exact min_le_left _ _
+  set T := BesselPotentialSpace.toCkHolderSpace F 0 hα0 hα1 h
+  refine ⟨‖T‖₊, fun u ↦ ?_⟩
+  -- The bounded continuous representative of `u` given by `T` is `u` itself, in `L^∞`.
+  have hT : u.toLp ∞ volume = BoundedContinuousFunction.toLpTop volume ℂ
+      (T (toBesselPotentialSpaceCLM s p u)).toBoundedContinuousFunction :=
+    Lp.toTemperedDistribution_injective (by
+      -- The injectivity statement is about `fun f ↦ (f : 𝓢'(E, F))`; reduce its applications.
+      beta_reduce
+      rw [Lp.toTemperedDistribution_toLp_eq, BesselPotentialSpace.toLpTop_toCkHolderSpace,
+        toDistr_toBesselPotentialSpaceCLM])
+  calc eLpNorm u ∞ volume = ‖u.toLp ∞ volume‖ₑ := by
+        rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_toLp u ∞ volume)]
+    _ = ‖(T (toBesselPotentialSpaceCLM s p u)).toBoundedContinuousFunction‖ₑ := by
+        rw [hT, ← ofReal_norm, BoundedContinuousFunction.norm_toLpTop, ofReal_norm]
+    _ ≤ ‖T (toBesselPotentialSpaceCLM s p u)‖ₑ := by
+        rw [← ofReal_norm, ← ofReal_norm]
+        exact ENNReal.ofReal_le_ofReal (CkHolderSpace.norm_toBoundedContinuousFunction_le _)
+    _ ≤ ‖T‖₊ * ‖toBesselPotentialSpaceCLM s p u‖ₑ := T.le_opENorm _
+
+end SchwartzMap
 
 namespace BesselPotentialSpace
 

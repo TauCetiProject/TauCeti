@@ -232,7 +232,9 @@ theorem isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_mul {p : ℝ≥0}
 /-- **Products of locally `H^s` sections above half the dimension.** Let `Q : W × W' → W₂` be a
 smooth fibrewise bilinear map and `n < 2 s`, where `n` is the dimension of `M`, for a real order
 `s`. If the distributional sections of the locally integrable sections `u` of `W` and `v` of `W'`
-are `H^s` near `x`, then so is the distributional section of `y ↦ Q y (u y) (v y)`. -/
+are `H^s` near `x`, then so is the distributional section of `y ↦ Q y (u y) (v y)`. This is the
+case `p = 2` of
+`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_mul`. -/
 theorem isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_two_mul {s : ℝ}
     (hs : finrank ℝ E < 2 * s)
     (Q : Cₛ^∞⟮I; G →L[ℝ] G' →L[ℝ] G₂, fun x ↦ W x →L[ℝ] W' x →L[ℝ] W₂ x⟯)
@@ -240,11 +242,9 @@ theorem isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_two_mul {s : ℝ}
     (hv : LocallyIntegrableSection I G' v) {x : M}
     (hux : IsLocallyMemSobolevAt s 2 (ofSection I G u) x)
     (hvx : IsLocallyMemSobolevAt s 2 (ofSection I G' v) x) :
-    IsLocallyMemSobolevAt s 2 (ofSection I G₂ fun y ↦ Q y (u y) (v y)) x :=
-  isLocallyMemSobolevAt_ofSection_bilin_of ENNReal.one_lt_two ENNReal.ofNat_ne_top
-    ENNReal.one_lt_two ENNReal.ofNat_ne_top ENNReal.one_lt_two ENNReal.ofNat_ne_top
-    (fun _ _ _ _ _ ha hb hg ha' hb' ↦
-      Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_two_mul hs ha hb hg ha' hb')
-    Q hu hv hux hvx
+    IsLocallyMemSobolevAt s 2 (ofSection I G₂ fun y ↦ Q y (u y) (v y)) x := by
+  have : Fact (1 ≤ ((2 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
+  exact isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_mul (p := 2) one_lt_two
+    (by rwa [mul_comm, NNReal.coe_ofNat]) Q hu hv hux hvx
 
 end TauCeti.BundleDistribution

@@ -33,7 +33,7 @@ tame product estimate `TemperedDistribution.exists_norm_toBesselPotentialSpace_s
 the Besov norms do not see `H^{s,p}`, and the estimate goes through the Littlewood–Paley square
 function instead. Together with the Sobolev embedding `‖u‖_∞ ≤ C ‖J^s u‖_p` for `s p > n`, it
 shows that `H^{s,p}` is closed under products for every order `s > n / p`, including the orders
-`0 < s < 1` (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin_of_finrank_lt_mul`).
+`0 < s < 1` (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin_of_realOrder`).
 
 ## The argument
 

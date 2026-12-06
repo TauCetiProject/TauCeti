@@ -23,9 +23,9 @@ under pointwise products of vector-valued functions: if `F` is a finite-dimensio
 space, `G` a complex Banach space, `K` a complex Hilbert space, `B : F →L[ℂ] G →L[ℂ] K` is complex
 bilinear, and `u ∈ H^{s,p}(E, F)` and `v ∈ H^{s,p}(E, G)` are `Lᵖ` functions, then
 `x ↦ B (u x) (v x)` is again an `Lᵖ` function in `H^{s,p}(E, K)`
-(`TemperedDistribution.MemSobolev.exists_memSobolev_bilin_of_finrank_lt_mul`). The product is a
+(`TemperedDistribution.MemSobolev.exists_memSobolev_bilin_of_realOrder`). The product is a
 bounded bilinear map `H^{s,p}(E, F) × H^{s,p}(E, G) → H^{s,p}(E, K)`
-(`BesselPotentialSpace.bilinOfFinrankLtMulL`), so that
+(`BesselPotentialSpace.bilinOfRealOrderL`), so that
 
 `‖B (u, v)‖_{H^{s,p}} ≤ C ‖u‖_{H^{s,p}} ‖v‖_{H^{s,p}}`.
 
@@ -75,53 +75,9 @@ open scoped ENNReal NNReal SchwartzMap BesselPotentialSpace Topology
 
 namespace SchwartzMap
 
-variable {E F K : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
-  [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
-  {s : ℝ} {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
-
-/-- **The sup norm of a Schwartz function is bounded by its `H^{s,p}` norm** when `s p > n`, where
-`n` is the dimension of `E`: there is a constant `C` with `‖u‖_∞ ≤ C ‖u‖_{H^{s,p}}`. -/
-theorem exists_eLpNorm_top_le_enorm_toBesselPotentialSpaceCLM
-    (hsp : (finrank ℝ E : ℝ) < s * p) :
-    ∃ C : ℝ≥0, ∀ u : 𝓢(E, F),
-      eLpNorm u ∞ volume ≤ C * ‖toBesselPotentialSpaceCLM s p u‖ₑ := by
-  have hp₀ : (0 : ℝ) < p :=
-    pos_of_mul_pos_right ((Nat.cast_nonneg _).trans_lt hsp) (pos_of_finrank_lt_mul hsp).le
-  have hgap : 0 < s - finrank ℝ E / (p : ℝ≥0∞).toReal := by
-    rw [ENNReal.coe_toReal, sub_pos, div_lt_iff₀ hp₀]
-    exact hsp
-  -- A Hölder exponent `0 < α < 1` with `α ≤ s - n / p`.
-  set α : ℝ≥0 := Real.toNNReal (min (s - finrank ℝ E / (p : ℝ≥0∞).toReal) (1 / 2))
-  have hα : (α : ℝ) = min (s - finrank ℝ E / (p : ℝ≥0∞).toReal) (1 / 2) :=
-    Real.coe_toNNReal _ (le_min hgap.le (by norm_num))
-  have hα0 : 0 < α := by
-    rw [← NNReal.coe_pos, hα]
-    exact lt_min hgap (by norm_num)
-  have hα1 : α < 1 := by
-    rw [← NNReal.coe_lt_coe, hα, NNReal.coe_one]
-    exact (min_le_right _ _).trans_lt (by norm_num)
-  have h : ((0 : ℕ) : ℝ) + α ≤ s - finrank ℝ E / (p : ℝ≥0∞).toReal := by
-    rw [Nat.cast_zero, zero_add, hα]
-    exact min_le_left _ _
-  set T := BesselPotentialSpace.toCkHolderSpace F 0 hα0 hα1 h
-  refine ⟨‖T‖₊, fun u ↦ ?_⟩
-  -- The bounded continuous representative of `u` given by `T` is `u` itself, in `L^∞`.
-  have hT : u.toLp ∞ volume = BoundedContinuousFunction.toLpTop volume ℂ
-      (T (toBesselPotentialSpaceCLM s p u)).toBoundedContinuousFunction :=
-    Lp.toTemperedDistribution_injective (by
-      -- The injectivity statement is about `fun f ↦ (f : 𝓢'(E, F))`; reduce its applications.
-      beta_reduce
-      rw [Lp.toTemperedDistribution_toLp_eq, BesselPotentialSpace.toLpTop_toCkHolderSpace,
-        toDistr_toBesselPotentialSpaceCLM])
-  calc eLpNorm u ∞ volume = ‖u.toLp ∞ volume‖ₑ := by
-        rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_toLp u ∞ volume)]
-    _ = ‖(T (toBesselPotentialSpaceCLM s p u)).toBoundedContinuousFunction‖ₑ := by
-        rw [hT, ← ofReal_norm, BoundedContinuousFunction.norm_toLpTop, ofReal_norm]
-    _ ≤ ‖T (toBesselPotentialSpaceCLM s p u)‖ₑ := by
-        rw [← ofReal_norm, ← ofReal_norm]
-        exact ENNReal.ofReal_le_ofReal (CkHolderSpace.norm_toBoundedContinuousFunction_le _)
-    _ ≤ ‖T‖₊ * ‖toBesselPotentialSpaceCLM s p u‖ₑ := T.le_opENorm _
+variable {E K : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup K] [InnerProductSpace ℂ K]
+  [CompleteSpace K] {s : ℝ} {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
 
 /-- **Products of Schwartz functions in `H^{s,p}`.** Let `1 < p < ∞` and `s p > n`, where `n` is
 the dimension of `E`. There is a constant `C` such that for all Schwartz functions `f : E → ℂ` and
@@ -249,7 +205,7 @@ variable {E F G K : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
 omit [FiniteDimensional ℂ F] in
 /-- Scalar products of `Lᵖ` functions in `H^{s,p}`, for `1 < p` and `s p > n`, lie in
 `H^{s,p}`. -/
-private theorem MemSobolev.exists_memSobolev_smul_of_finrank_lt_mul (hp : 1 < p)
+private theorem MemSobolev.exists_memSobolev_smul_of_realOrder (hp : 1 < p)
     (hsp : (finrank ℝ E : ℝ) < s * p) {u : Lp ℂ p (volume : Measure E)}
     {v : Lp K p (volume : Measure E)} (hu : MemSobolev s p (u : 𝓢'(E, ℂ)))
     (hv : MemSobolev s p (v : 𝓢'(E, K))) :
@@ -267,7 +223,7 @@ where `n` is the dimension of `E`. Let `B` be a complex bilinear map from a fini
 complex normed space `F` and a complex Banach space `G` to a complex Hilbert space `K`. For `Lᵖ`
 functions `u ∈ H^{s,p}(E, F)` and `v ∈ H^{s,p}(E, G)`, the function `x ↦ B (u x) (v x)` is an
 `Lᵖ` function in `H^{s,p}(E, K)`. -/
-theorem MemSobolev.exists_memSobolev_bilin_of_finrank_lt_mul (hp : 1 < p)
+theorem MemSobolev.exists_memSobolev_bilin_of_realOrder (hp : 1 < p)
     (hsp : (finrank ℝ E : ℝ) < s * p) (B : F →L[ℂ] G →L[ℂ] K) {u : Lp F p (volume : Measure E)}
     {v : Lp G p (volume : Measure E)} (hu : MemSobolev s p (u : 𝓢'(E, F)))
     (hv : MemSobolev s p (v : 𝓢'(E, G))) :
@@ -275,7 +231,7 @@ theorem MemSobolev.exists_memSobolev_bilin_of_finrank_lt_mul (hp : 1 < p)
       MemSobolev s p (w : 𝓢'(E, K)) := by
   set b := Module.finBasis ℂ F
   -- `B (u x) (v x) = ∑ᵢ (b.coord i (u x)) • B (b i) (v x)`, a sum of scalar products.
-  choose w hw hwS using fun i ↦ exists_memSobolev_smul_of_finrank_lt_mul hp hsp
+  choose w hw hwS using fun i ↦ exists_memSobolev_smul_of_realOrder hp hsp
     (hu.compLp (b.coord i).toContinuousLinearMap) (hv.compLp (B (b i)))
   refine ⟨∑ i, w i, ?_, ?_⟩
   · filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ w, ae_all_iff.2 hw,
@@ -309,7 +265,7 @@ private theorem exists_inclusionLp_ae_eq_bilin (hp : 1 < p) (hsp : (finrank ℝ 
       fun x ↦ B (inclusionLp (pos_of_finrank_lt_mul hsp).le u x)
         (inclusionLp (pos_of_finrank_lt_mul hsp).le v x) := by
   have hs := (pos_of_finrank_lt_mul hsp).le
-  obtain ⟨w, hw, hwS⟩ := (memSobolev_inclusionLp hs u).exists_memSobolev_bilin_of_finrank_lt_mul
+  obtain ⟨w, hw, hwS⟩ := (memSobolev_inclusionLp hs u).exists_memSobolev_bilin_of_realOrder
     hp hsp B (memSobolev_inclusionLp hs v)
   refine ⟨hwS.toBesselPotentialSpace, ?_⟩
   rw [(inclusionLp_eq_iff hs).2 hwS.toBesselPotentialSpace_toDistr.symm]
@@ -320,30 +276,30 @@ variable (s) in
 `s p > n`, where `n` is the dimension of `E`. A complex bilinear map `B : F × G → K`, with `F`
 finite-dimensional, acts on `H^{s,p}(E, F) × H^{s,p}(E, G)` by pointwise application,
 `(u, v) ↦ (x ↦ B (u x) (v x))`, as a bounded complex bilinear map into `H^{s,p}(E, K)`. It is
-characterized by `BesselPotentialSpace.coeFn_inclusionLp_bilinOfFinrankLtMulL` and
-`BesselPotentialSpace.eq_bilinOfFinrankLtMulL_iff`. -/
-def bilinOfFinrankLtMulL (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p)
+characterized by `BesselPotentialSpace.coeFn_inclusionLp_bilinOfRealOrderL` and
+`BesselPotentialSpace.eq_bilinOfRealOrderL_iff`. -/
+def bilinOfRealOrderL (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p)
     (B : F →L[ℂ] G →L[ℂ] K) : H^{s, p}(E, F) →L[ℂ] H^{s, p}(E, G) →L[ℂ] H^{s, p}(E, K) :=
   ContinuousLinearMap.bilinOfAeEq B (inclusionLp (pos_of_finrank_lt_mul hsp).le)
     (inclusionLp (pos_of_finrank_lt_mul hsp).le)
     (inclusionLp_injective (pos_of_finrank_lt_mul hsp).le)
     (exists_inclusionLp_ae_eq_bilin hp hsp B)
 
-/-- The `Lᵖ` function of the product `bilinOfFinrankLtMulL s hp hsp B u v` is the pointwise
+/-- The `Lᵖ` function of the product `bilinOfRealOrderL s hp hsp B u v` is the pointwise
 application of `B` to the `Lᵖ` functions of `u` and `v`. -/
-theorem coeFn_inclusionLp_bilinOfFinrankLtMulL (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p)
+theorem coeFn_inclusionLp_bilinOfRealOrderL (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p)
     (B : F →L[ℂ] G →L[ℂ] K) (u : H^{s, p}(E, F)) (v : H^{s, p}(E, G)) :
-    inclusionLp (pos_of_finrank_lt_mul hsp).le (bilinOfFinrankLtMulL s hp hsp B u v) =ᵐ[volume]
+    inclusionLp (pos_of_finrank_lt_mul hsp).le (bilinOfRealOrderL s hp hsp B u v) =ᵐ[volume]
       fun x ↦ B (inclusionLp (pos_of_finrank_lt_mul hsp).le u x)
         (inclusionLp (pos_of_finrank_lt_mul hsp).le v x) :=
   ContinuousLinearMap.coeFn_bilinOfAeEq (hiZ := inclusionLp_injective _)
     (h := exists_inclusionLp_ae_eq_bilin hp hsp B) u v
 
-/-- The product `bilinOfFinrankLtMulL s hp hsp B u v` is the unique element of `H^{s,p}(E, K)`
+/-- The product `bilinOfRealOrderL s hp hsp B u v` is the unique element of `H^{s,p}(E, K)`
 whose `Lᵖ` function is the pointwise application of `B` to those of `u` and `v`. -/
-theorem eq_bilinOfFinrankLtMulL_iff (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p)
+theorem eq_bilinOfRealOrderL_iff (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p)
     (B : F →L[ℂ] G →L[ℂ] K) {u : H^{s, p}(E, F)} {v : H^{s, p}(E, G)} {w : H^{s, p}(E, K)} :
-    w = bilinOfFinrankLtMulL s hp hsp B u v ↔
+    w = bilinOfRealOrderL s hp hsp B u v ↔
       inclusionLp (pos_of_finrank_lt_mul hsp).le w =ᵐ[volume]
         fun x ↦ B (inclusionLp (pos_of_finrank_lt_mul hsp).le u x)
           (inclusionLp (pos_of_finrank_lt_mul hsp).le v x) :=
@@ -352,38 +308,38 @@ theorem eq_bilinOfFinrankLtMulL_iff (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < 
 
 /-- Exchanging the factors, when both are finite-dimensional: the product of `v` and `u` for the
 flipped map `B.flip` is the product of `u` and `v` for `B`. -/
-theorem bilinOfFinrankLtMulL_flip [FiniteDimensional ℂ G] (hp : 1 < p)
+theorem bilinOfRealOrderL_flip [FiniteDimensional ℂ G] (hp : 1 < p)
     (hsp : (finrank ℝ E : ℝ) < s * p) (B : F →L[ℂ] G →L[ℂ] K) (u : H^{s, p}(E, F))
     (v : H^{s, p}(E, G)) :
-    bilinOfFinrankLtMulL s hp hsp B.flip v u = bilinOfFinrankLtMulL s hp hsp B u v :=
-  (eq_bilinOfFinrankLtMulL_iff hp hsp B).2 <| by
-    simpa using coeFn_inclusionLp_bilinOfFinrankLtMulL hp hsp B.flip v u
+    bilinOfRealOrderL s hp hsp B.flip v u = bilinOfRealOrderL s hp hsp B u v :=
+  (eq_bilinOfRealOrderL_iff hp hsp B).2 <| by
+    simpa using coeFn_inclusionLp_bilinOfRealOrderL hp hsp B.flip v u
 
-/-- At an integer order `k`, the product `bilinOfFinrankLtMulL k hp hkp B` is the product
+/-- At an integer order `k`, the product `bilinOfRealOrderL k hp hkp B` is the product
 `bilinOfFinrankLtL k hp hkp` of the underlying real bilinear map. -/
-theorem bilinOfFinrankLtMulL_natCast [FiniteDimensional ℂ G] {k : ℕ} (hp : 1 < p)
+theorem bilinOfRealOrderL_natCast [FiniteDimensional ℂ G] {k : ℕ} (hp : 1 < p)
     (hkp : (finrank ℝ E : ℝ) < k * p) (B : F →L[ℂ] G →L[ℂ] K) (u : H^{k, p}(E, F))
     (v : H^{k, p}(E, G)) :
-    bilinOfFinrankLtMulL k hp hkp B u v =
+    bilinOfRealOrderL k hp hkp B u v =
       bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u v :=
-  ((eq_bilinOfFinrankLtMulL_iff hp hkp B).2 <| by
+  ((eq_bilinOfRealOrderL_iff hp hkp B).2 <| by
     simpa using coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ) u v).symm
 
 /-- The products of two orders and exponents agree: if `u₀ ∈ H^{s₀,p₀}` and `u₁ ∈ H^{s₁,p₁}` are
 the same tempered distribution, and so are `v₀` and `v₁`, then so are the products
-`bilinOfFinrankLtMulL s₀ hp₀ hsp₀ B u₀ v₀` and `bilinOfFinrankLtMulL s₁ hp₁ hsp₁ B u₁ v₁`. -/
-theorem toDistr_bilinOfFinrankLtMulL_eq_toDistr_bilinOfFinrankLtMulL {s₀ s₁ : ℝ}
+`bilinOfRealOrderL s₀ hp₀ hsp₀ B u₀ v₀` and `bilinOfRealOrderL s₁ hp₁ hsp₁ B u₁ v₁`. -/
+theorem toDistr_bilinOfRealOrderL_eq_toDistr_bilinOfRealOrderL {s₀ s₁ : ℝ}
     {p₀ p₁ : ℝ≥0} [Fact (1 ≤ (p₀ : ℝ≥0∞))] [Fact (1 ≤ (p₁ : ℝ≥0∞))] (hp₀ : 1 < p₀)
     (hsp₀ : (finrank ℝ E : ℝ) < s₀ * p₀) (hp₁ : 1 < p₁) (hsp₁ : (finrank ℝ E : ℝ) < s₁ * p₁)
     (B : F →L[ℂ] G →L[ℂ] K) {u₀ : H^{s₀, p₀}(E, F)} {u₁ : H^{s₁, p₁}(E, F)}
     {v₀ : H^{s₀, p₀}(E, G)} {v₁ : H^{s₁, p₁}(E, G)} (hu : u₀.toDistr = u₁.toDistr)
     (hv : v₀.toDistr = v₁.toDistr) :
-    (bilinOfFinrankLtMulL s₀ hp₀ hsp₀ B u₀ v₀).toDistr =
-      (bilinOfFinrankLtMulL s₁ hp₁ hsp₁ B u₁ v₁).toDistr := by
+    (bilinOfRealOrderL s₀ hp₀ hsp₀ B u₀ v₀).toDistr =
+      (bilinOfRealOrderL s₁ hp₁ hsp₁ B u₁ v₁).toDistr := by
   rw [toDistr_eq_toDistr_iff_inclusionLp_ae_eq (pos_of_finrank_lt_mul hsp₀).le
     (pos_of_finrank_lt_mul hsp₁).le] at hu hv ⊢
-  filter_upwards [coeFn_inclusionLp_bilinOfFinrankLtMulL hp₀ hsp₀ B u₀ v₀,
-    coeFn_inclusionLp_bilinOfFinrankLtMulL hp₁ hsp₁ B u₁ v₁, hu, hv] with x h₁ h₂ h₃ h₄
+  filter_upwards [coeFn_inclusionLp_bilinOfRealOrderL hp₀ hsp₀ B u₀ v₀,
+    coeFn_inclusionLp_bilinOfRealOrderL hp₁ hsp₁ B u₁ v₁, hu, hv] with x h₁ h₂ h₃ h₄
   rw [h₁, h₂, h₃, h₄]
 
 end BesselPotentialSpace
