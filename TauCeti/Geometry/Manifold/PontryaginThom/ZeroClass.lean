@@ -55,7 +55,8 @@ normal coordinate of any given tube. It suffices that it be close to it: for a n
 Only the values of `g` near the core matter, so `g` need only be defined on an open neighbourhood
 `W` of the core, and the statement is then about the restriction of `c^* u` to
 `(W, W ∖ f(S))`
-(`TauCeti.IsFramedTube.singularCohomologyMap_excisionMap_pontryaginThomCollapsePairMap`).
+(`TauCeti.IsFramedTube.`
+`singularCohomologyMap_excisionMap_pontryaginThomCollapsePairMap_of_norm_sub_lt`).
 On the open neighbourhood `U ⊆ W` of the core, the part of `τ(t)` in `W` for a neighbourhood `t`
 of the zero section on which the estimate holds, the straight-line homotopy from `g` to the normal
 coordinate `τ(x, v) ↦ v` avoids `0` off the core, and it ends at the collapse; by excision, maps of
@@ -99,7 +100,8 @@ The resulting formula for the Euler class is
   `g^* (ι^* u) = c^* u` for the normal coordinate `g` of a framed tube.
 * `TauCeti.IsFramedTube.singularCohomologyMap_ofSubsetMap_onePointThomPairIncl_of_norm_sub_lt`:
   the same for `g` close to the normal coordinate, `‖g (τ (x, v)) - v‖ < ‖v‖`.
-* `TauCeti.IsFramedTube.singularCohomologyMap_excisionMap_pontryaginThomCollapsePairMap`: the same
+* `TauCeti.IsFramedTube.`
+  `singularCohomologyMap_excisionMap_pontryaginThomCollapsePairMap_of_norm_sub_lt`: the same
   for `g` defined only on an open neighbourhood `W` of the core, restricting `c^* u` to `W`.
 * `TauCeti.IsFramedTube.singularCap_singularCohomologyπ_singularCohomologyMap_ofSubsetMap`:
   `z ⌢ g^* γ = ⟨γ, o⟩ • f_* x`.
@@ -158,13 +160,6 @@ theorem exists_isOpen_forall_pontryaginThomCollapse_eq (h : IsFramedTube f τ) {
   · rintro _ ⟨⟨x, v⟩, hq, rfl⟩
     rw [hgt _ hq, pontryaginThomCollapse_apply h.isOpenEmbedding.injective]
 
-/-- **Near the zero section, a framed tube lands in any open neighbourhood of its core.** -/
-theorem eventually_mem (h : IsFramedTube f τ) {W : Set M} (hW : IsOpen W) (hfW : range f ⊆ W) :
-    ∀ᶠ q in 𝓝ˢ {q : S × V | q.2 = 0}, τ q ∈ W :=
-  (hW.preimage h.isOpenEmbedding.continuous).mem_nhdsSet.2 fun q (hq : q.2 = 0) ↦ by
-    rw [← Prod.mk.eta (p := q), hq]
-    simpa only [mem_preimage, h.apply_zero] using hfW (mem_range_self q.1)
-
 variable [CompactSpace S] [T2Space M]
   {C : Type*} [Category C] [HasCoproducts.{w} C] [Abelian C] {R : C} {k : Type*} [Ring k]
   [Linear k C] {N : C}
@@ -209,8 +204,8 @@ collapse does.** Let `τ` be a framed tube around `f`, with compact `S` and Haus
 class `u` of `(V⁺, V⁺ ∖ 0)`, the pull-back along `g : (W, W ∖ f(S)) → (V, V ∖ 0)` of the restriction
 of `u` to `(V, V ∖ 0)` is the restriction to `(W, W ∖ f(S))` of the pull-back of `u` along the
 Pontryagin–Thom collapse `(M, M ∖ f(S)) → (V⁺, V⁺ ∖ 0)`. -/
-theorem singularCohomologyMap_excisionMap_pontryaginThomCollapsePairMap (h : IsFramedTube f τ)
-    {W : Set M} (hW : IsOpen W) (hfW : range f ⊆ W) (g : C(W, V))
+theorem singularCohomologyMap_excisionMap_pontryaginThomCollapsePairMap_of_norm_sub_lt
+    (h : IsFramedTube f τ) {W : Set M} (hW : IsOpen W) (hfW : range f ⊆ W) (g : C(W, V))
     (hg₀ : MapsTo g (Subtype.val ⁻¹' range f)ᶜ {(0 : V)}ᶜ)
     (hg : ∀ᶠ q in 𝓝ˢ {q : S × V | q.2 = 0},
       ∀ hq : τ q ∈ W, q.2 ≠ 0 → ‖g ⟨τ q, hq⟩ - q.2‖ < ‖q.2‖) (n : ℕ)
@@ -247,22 +242,20 @@ theorem singularCohomologyMap_excisionMap_pontryaginThomCollapsePairMap (h : IsF
     ⟨Subtype.val, continuous_subtypeVal⟩) ν)).cast rfl hc
   have hg₁ : MapsTo (coe.comp g) Kᶜ {((0 : V) : OnePoint V)}ᶜ :=
     fun x hx hc ↦ hg₀ hx (OnePoint.coe_injective hc)
-  have hc₀ : MapsTo ((pontryaginThomCollapseMap hτ).comp val) Kᶜ {((0 : V) : OnePoint V)}ᶜ :=
-    fun x hx hc ↦ hx (h.pontryaginThomCollapse_eq_zero_iff.1 (by simpa [val] using hc))
+  have hc' : MapsTo (pontryaginThomCollapseMap hτ) (range f)ᶜ {((0 : V) : OnePoint V)}ᶜ :=
+    fun x hx hc ↦ hx (h.pontryaginThomCollapse_eq_zero_iff.1 (by simpa using hc))
   have e₁ : TopPair.ofSubsetMap (TopCat.ofHom g) hg₀ ≫ onePointThomPairIncl V =
       TopPair.ofSubsetMap (TopCat.ofHom (coe.comp g)) hg₁ :=
     TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ rfl
-  have e₂ : TopPair.excisionMap (X := TopCat.of M) W (range f)ᶜ ≫
-      h.pontryaginThomCollapsePairMap =
-      TopPair.ofSubsetMap (TopCat.ofHom ((pontryaginThomCollapseMap hτ).comp val)) hc₀ := by
-    refine TopPair.hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
-    rw [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply, TopPair.ofSubsetMap_fst_apply]
-    exact (ConcreteCategory.congr_hom h.pontryaginThomCollapsePairMap_fst _).trans rfl
+  -- The collapse as a map of pairs is the map of pairs of the collapse.
+  have e₂ := TopPair.hom_ext_of_fst h.pontryaginThomCollapsePairMap
+    (h.pontryaginThomCollapsePairMap_fst.trans
+      (TopPair.ofSubsetMap_fst (TopCat.ofHom (pontryaginThomCollapseMap hτ)) hc').symm)
   rw [← TopPair.singularCohomologyMap_comp_apply, ← TopPair.singularCohomologyMap_comp_apply, e₁,
-    e₂]
+    e₂, TopPair.excisionMap_comp_ofSubsetMap]
   refine (ConcreteCategory.congr_hom (TopPair.singularCohomologyMap_ofSubsetMap_eq_of_homotopy
-    (X := TopCat.of W) (Y := TopCat.of (OnePoint V)) hU hK hKU hg₁ hc₀ F (fun s x hx ↦ ?_) n)
-    u).symm
+    (X := TopCat.of W) (Y := TopCat.of (OnePoint V)) hU hK hKU hg₁ (fun _ hx ↦ hc' hx) F
+    (fun s x hx ↦ ?_) n) u).symm
   -- Off the core the normal coordinate is nonzero, and `g` is closer to it than it is to `0`.
   have hν : ν x ≠ 0 := fun h0 ↦ hx ⟨(e.symm (ι x) : S × V).1, by
     rw [← h.apply_zero, ← hq x]
@@ -295,11 +288,8 @@ theorem singularCohomologyMap_ofSubsetMap_onePointThomPairIncl_of_norm_sub_lt
   have e : TopPair.excisionMap (X := TopCat.of M) univ (range f)ᶜ ≫
       TopPair.ofSubsetMap (TopCat.ofHom g) hg₀ =
       TopPair.ofSubsetMap (TopCat.ofHom (g.comp ⟨Subtype.val, continuous_subtypeVal⟩)) hg₁ :=
-    TopPair.hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun x ↦ by
-      rw [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply, TopPair.ofSubsetMap_fst_apply,
-        TopPair.ofSubsetMap_fst_apply]
-      rfl)
-  rw [h.singularCohomologyMap_excisionMap_pontryaginThomCollapsePairMap isOpen_univ
+    TopPair.excisionMap_comp_ofSubsetMap _ _
+  rw [h.singularCohomologyMap_excisionMap_pontryaginThomCollapsePairMap_of_norm_sub_lt isOpen_univ
     (subset_univ _) _ hg₁ (hg.mono fun q hq _ ↦ hq) n u, ← TopPair.singularCohomologyMap_comp_apply,
     e]
 
@@ -428,7 +418,7 @@ theorem zeroClass_eq_singularCohomologyMap_excisionMap_pontryaginThomCollapsePai
       TopPair.singularCohomologyMap (TopPair.excisionMap (X := TopCat.of M) W (range f)ᶜ) 2
         (TopPair.singularCohomologyMap h.pontryaginThomCollapsePairMap 2 θ) := by
   rw [ContinuousMap.zeroClass_def, ← hθ]
-  exact (h.singularCohomologyMap_excisionMap_pontryaginThomCollapsePairMap hW hfW g
+  exact (h.singularCohomologyMap_excisionMap_pontryaginThomCollapsePairMap_of_norm_sub_lt hW hfW g
     (g.mapsTo_compl_compl_zero hg₀) hg 2 θ).symm
 
 /-- **The zero class of a transverse defining function of the core, defined near the core.** Let

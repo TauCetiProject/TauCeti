@@ -54,8 +54,12 @@ splitting of relative classes supported on disjoint closed sets
 So the Euler class of `E` is the weighted sum of the classes `c i` extending the zero classes of
 the defining functions `g i` of the components. This is one step towards the identity
 `c₁(E) = PD(Σ mₐ Cₐ)` for a complex line bundle with a section vanishing to order `mₐ` along
-components `Cₐ`. When each component is the core of a framed tube, the class `c i` can be taken
-to be the class pulled back by the Pontryagin–Thom collapse of the tube, its Thom class
+components `Cₐ`. When each component is the core of a framed tube and the defining function `g i`
+is close to the normal coordinate of the tube, `‖g i (τ i (x, v)) - v‖ < ‖v‖` for `v ≠ 0` near
+the zero section (for instance when the derivative of `g i` along the fibres of the tube exists
+near the core, is continuous at the core and is the identity there,
+`TauCeti.IsFramedTube.eventually_norm_sub_lt_of_hasFDerivAt`), the class `c i` can be taken to
+be the class pulled back by the Pontryagin–Thom collapse of the tube, its Thom class
 (`TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul_pontryaginThomCollapse`). The
 identification `E ≃ O(Σ mₐ Cₐ)` of line bundles is not done here.
 
