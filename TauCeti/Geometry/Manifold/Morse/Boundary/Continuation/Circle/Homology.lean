@@ -136,11 +136,8 @@ private theorem signedContinuationMapAt_one_single_circleCosTwoMaxCrit (hδ : 0 
         ⟨circleCosTwoMaxCrit δ r₀ j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r₀ j⟩ a) =
       Finsupp.single
         ⟨circleCosTwoMaxCrit δ r₁ (j + k), manifoldMorseIndex_circleCosTwoMaxCrit hδ r₁ (j + k)⟩
-        a := by
-  refine Finsupp.mapDomain_injective Subtype.val_injective ?_
-  rw [mapDomain_signedContinuationMapAt, Finsupp.mapDomain_single, Finsupp.mapDomain_single,
-    ← Finsupp.smul_single_one (circleCosTwoMaxCrit δ r₀ j), map_smul, hmax,
-    Finsupp.smul_single_one]
+        a :=
+  signedContinuationMapAt_single_of_signedContinuationMap_single (hmax j) a
 
 /-- A continuation map shifting the labels of the minima by `k`, on the chains of index `0`. -/
 private theorem signedContinuationMapAt_zero_single_circleCosTwoMinCrit (hδ : 0 < δ) {k : Fin 2}
@@ -151,61 +148,8 @@ private theorem signedContinuationMapAt_zero_single_circleCosTwoMinCrit (hδ : 0
         ⟨circleCosTwoMinCrit δ r₀ i, manifoldMorseIndex_circleCosTwoMinCrit hδ r₀ i⟩ a) =
       Finsupp.single
         ⟨circleCosTwoMinCrit δ r₁ (i + k), manifoldMorseIndex_circleCosTwoMinCrit hδ r₁ (i + k)⟩
-        a := by
-  refine Finsupp.mapDomain_injective Subtype.val_injective ?_
-  rw [mapDomain_signedContinuationMapAt, Finsupp.mapDomain_single, Finsupp.mapDomain_single,
-    ← Finsupp.smul_single_one (circleCosTwoMinCrit δ r₀ i), map_smul, hmin,
-    Finsupp.smul_single_one]
-
-/-- Two morphisms between the integral Morse complexes of `f_{r₀}` and `f_{r₁}` agree when they
-agree on the minima in degree `0` and on the maxima in degree `1`: there are no other critical
-points. -/
-private theorem circleCosTwo_hom_ext (hδ : 0 < δ)
-    {hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R = 0}
-    {hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ R = 0}
-    {F G : hX₀.signedMorseComplex 𝔬₀ hf₀ R hsq₀ ⟶ hX₁.signedMorseComplex 𝔬₁ hf₁ R hsq₁}
-    (h₀ : ∀ i, (F.f 0).hom (Finsupp.single
-        ⟨circleCosTwoMinCrit δ r₀ i, manifoldMorseIndex_circleCosTwoMinCrit hδ r₀ i⟩ 1) =
-      (G.f 0).hom (Finsupp.single
-        ⟨circleCosTwoMinCrit δ r₀ i, manifoldMorseIndex_circleCosTwoMinCrit hδ r₀ i⟩ 1))
-    (h₁ : ∀ j, (F.f 1).hom (Finsupp.single
-        ⟨circleCosTwoMaxCrit δ r₀ j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r₀ j⟩ 1) =
-      (G.f 1).hom (Finsupp.single
-        ⟨circleCosTwoMaxCrit δ r₀ j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r₀ j⟩ 1)) :
-    F = G := by
-  ext n : 1
-  match n with
-  | 0 =>
-    refine ModuleCat.hom_ext (Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_)
-    obtain ⟨i, hi⟩ :=
-      exists_eq_circleCosTwoMin_of_manifoldMorseIndex_eq_zero hδ r₀ p.val.property p.property
-    obtain rfl : p = ⟨circleCosTwoMinCrit δ r₀ i, manifoldMorseIndex_circleCosTwoMinCrit hδ r₀ i⟩ :=
-      Subtype.ext (Subtype.ext (by rw [coe_circleCosTwoMinCrit, hi]))
-    exact h₀ i
-  | 1 =>
-    refine ModuleCat.hom_ext (Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_)
-    obtain ⟨j, hj⟩ :=
-      exists_eq_circleCosTwoMax_of_manifoldMorseIndex_eq_one hδ r₀ p.val.property p.property
-    obtain rfl : p = ⟨circleCosTwoMaxCrit δ r₀ j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r₀ j⟩ :=
-      Subtype.ext (Subtype.ext (by rw [coe_circleCosTwoMaxCrit, hj]))
-    exact h₁ j
-  | n + 2 =>
-    -- There are no chains of index `n + 2`.
-    exact (isZero_signedMorseComplex_X_of_finrank_lt hsq₀ (by simp)).eq_of_src _ _
-
-/-- A composite of a continuation morphism with any morphism, in degree `n`, applied to a chain. -/
-private theorem signedContinuationHom_comp_f_hom_apply
-    {hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R = 0}
-    {hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ R = 0}
-    (hcomm : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R =
-      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R)
-    {C : ChainComplex (ModuleCat R) ℕ} (G : hX₁.signedMorseComplex 𝔬₁ hf₁ R hsq₁ ⟶ C) (n : ℕ)
-    (c : {p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r₀) //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r₀) p = n} →₀ R) :
-    ((signedContinuationHom hsq₀ hsq₁ hcomm ≫ G).f n).hom c =
-      (G.f n).hom (hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R n c) := by
-  rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.coe_comp]
-  exact congrArg (G.f n).hom (signedContinuationHom_f_apply hsq₀ hsq₁ hcomm n c)
+        a :=
+  signedContinuationMapAt_single_of_signedContinuationMap_single (hmin i) a
 
 variable (hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R = 0)
   (hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ R = 0)
@@ -247,7 +191,7 @@ theorem signedContinuationHom_circleCosTwo_eq_comp (hδ : 0 < δ) (hm : m = k + 
     signedContinuationHom hsq₀ hsq₂ hcommΘ =
       signedContinuationHom hsq₀ hsq₁ hcommΦ ≫ signedContinuationHom hsq₁ hsq₂ hcommΨ := by
   subst hm
-  refine circleCosTwo_hom_ext hδ (fun i ↦ ?_) (fun j ↦ ?_)
+  refine signedMorseComplex_circleCosTwo_hom_ext hδ (fun i ↦ ?_) (fun j ↦ ?_)
   · simp only [signedContinuationHom_comp_f_hom_apply, signedContinuationHom_f_apply,
       signedContinuationMapAt_zero_single_circleCosTwoMinCrit hδ hΦmin,
       signedContinuationMapAt_zero_single_circleCosTwoMinCrit hδ hΨmin,
@@ -273,7 +217,7 @@ theorem signedContinuationHom_circleCosTwo_eq_comp_comp_circleCosTwoExchange (h�
       signedContinuationHom hsq₀ hsq₁ hcommΦ ≫ signedContinuationHom hsq₁ hsq₂ hcommΨ ≫
         circleCosTwoExchange hδ hsq₂ hD₂ := by
   subst hm
-  refine circleCosTwo_hom_ext hδ (fun i ↦ ?_) (fun j ↦ ?_)
+  refine signedMorseComplex_circleCosTwo_hom_ext hδ (fun i ↦ ?_) (fun j ↦ ?_)
   · simp only [signedContinuationHom_comp_f_hom_apply, signedContinuationHom_f_apply,
       signedContinuationMapAt_zero_single_circleCosTwoMinCrit hδ hΦmin,
       signedContinuationMapAt_zero_single_circleCosTwoMinCrit hδ hΨmin,

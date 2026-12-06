@@ -124,6 +124,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `mem_range_signedMorseBoundaryAt_zero_circleCosTwo_iff`: the boundaries of degree zero.
 * `nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo`,
   `nonempty_linearEquiv_homology_one_signedMorseComplex_circleCosTwo`: `H₀ = H₁ = R`.
+* `signedMorseComplex_circleCosTwo_hom_ext`: a morphism out of the integral Morse complex is
+  determined by its values on the critical points.
 * `circleCosTwoExchange`, `circleCosTwoExchange_f_zero_single`,
   `circleCosTwoExchange_f_one_single`: the exchange `S` as a chain map, when `D = I - S`.
 * `circleCosTwoExchangeHomotopy`, `circleCosTwoExchangeHomotopy_hom_zero_one_single`: the chain
@@ -1107,6 +1109,42 @@ theorem nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo (hδ 
   rw [← hd, ← ChainComplex.prev ℕ 0] at hexact
   exact ⟨((K.isoHomologyι 0 0 ChainComplex.next_nat_zero (K.shape 0 0 (by simp))) ≪≫
     (K.sc 0).moduleCatOpcyclesIso).toLinearEquiv.trans (hexact.linearEquivOfSurjective hψ)⟩
+
+/-- **Morphisms out of the integral Morse complex of the circle are determined on the critical
+points.** For `δ > 0`, two morphisms from the integral Morse complex of `θ ↦ δ cos (2 (θ - r))` to a
+chain complex of `R`-modules agree when they agree on the minima `q_i` in degree `0` and on the
+maxima `p_j` in degree `1`: there are no other critical points, and no chains of higher index. -/
+theorem signedMorseComplex_circleCosTwo_hom_ext (hδ : 0 < δ)
+    {hsq : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0}
+    {C : ChainComplex (ModuleCat R) ℕ} {F G : hX.signedMorseComplex 𝔬 hf R hsq ⟶ C}
+    (h₀ : ∀ i, (F.f 0).hom (Finsupp.single
+        ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ 1) =
+      (G.f 0).hom (Finsupp.single
+        ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ 1))
+    (h₁ : ∀ j, (F.f 1).hom (Finsupp.single
+        ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩ 1) =
+      (G.f 1).hom (Finsupp.single
+        ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩ 1)) :
+    F = G := by
+  ext n : 1
+  match n with
+  | 0 =>
+    refine ModuleCat.hom_ext (Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_)
+    obtain ⟨i, hi⟩ :=
+      exists_eq_circleCosTwoMin_of_manifoldMorseIndex_eq_zero hδ r p.val.property p.property
+    obtain rfl : p = ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ :=
+      Subtype.ext (Subtype.ext (by rw [coe_circleCosTwoMinCrit, hi]))
+    exact h₀ i
+  | 1 =>
+    refine ModuleCat.hom_ext (Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_)
+    obtain ⟨j, hj⟩ :=
+      exists_eq_circleCosTwoMax_of_manifoldMorseIndex_eq_one hδ r p.val.property p.property
+    obtain rfl : p = ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩ :=
+      Subtype.ext (Subtype.ext (by rw [coe_circleCosTwoMaxCrit, hj]))
+    exact h₁ j
+  | n + 2 =>
+    -- There are no chains of index `n + 2`.
+    exact (isZero_signedMorseComplex_X_of_finrank_lt hsq (by simp)).eq_of_src _ _
 
 /-! ### The exchange of the critical points and the chain homotopy `K = -I` -/
 
