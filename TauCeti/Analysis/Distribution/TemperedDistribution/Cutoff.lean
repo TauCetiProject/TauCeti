@@ -423,11 +423,11 @@ theorem sum_smulLeftCLM_iteratedLineDerivOp_cutoffTempered {ι : Type*} {t : Fin
     (T : 𝓓'(Ω, ℂ))
     {χ ψ : 𝓓(Ω, ℂ)} (h : ∀ x ∈ tsupport ψ, χ x = 1) :
     ∑ i ∈ t, TemperedDistribution.smulLeftCLM ℂ
-        (fun x ↦ c i * TestFunction.smulLeftCLM (hg i) ψ x) (∂^{m i} (T.cutoffTempered χ)) =
+        (fun x ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ x) (∂^{m i} (T.cutoffTempered χ)) =
       (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).cutoffTempered ψ := by
   rw [cutoffTempered_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  set ψi := TestFunction.smulLeftCLM (hg i) ψ
+  set ψi := TestFunction.smulLeftCLM' (hg i) ψ
   have hψi : tsupport ψi ⊆ tsupport ψ :=
     (TestFunction.tsupport_smulLeftCLM_subset (hg i) ψ).trans inter_subset_right
   rw [show (fun x ↦ c i * ψi x) = c i • (ψi : E → ℂ) from
