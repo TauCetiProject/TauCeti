@@ -178,8 +178,7 @@ private theorem valuation_lt_one_iff_of_canonicalSpecialization_asIdeal_eq_bot
     x.val.valuation f < 1 ↔ unitGaussValuation n K f < 1 := by
   have hf' : f ∈ powerBoundedSubring (weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K))
       isWeightFamily_one_weight) :=
-    weightedSubring_powerBoundedSubring_eq (K := K) n ▸
-      (unitGaussValuation_le_one_iff_mem_weightedSubring n K).mp hf
+    unitGaussValuation_le_one_iff_mem_powerBoundedSubring.mp hf
   have h := mk_mem_canonicalSpecialization_asIdeal_iff
     (Homeomorph.setCongr (closedPolydisc_def n K) x) ⟨f, hf'⟩
   rw [hx, Ideal.mem_bot, Ideal.Quotient.eq_zero_iff_mem, mem_topologicallyNilpotentIdeal,
@@ -197,8 +196,7 @@ private theorem valuation_le_one_iff_of_canonicalSpecialization_asIdeal_eq_bot
       (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight)) :=
     closedPolydisc_def n K ▸ x.property
   refine ⟨fun hle ↦ ?_, fun hle ↦ valuation_le_one_of_mem_spa hspa <|
-    weightedSubring_powerBoundedSubring_eq (K := K) n ▸
-      (unitGaussValuation_le_one_iff_mem_weightedSubring n K).mp hle⟩
+    unitGaussValuation_le_one_iff_mem_powerBoundedSubring.mp hle⟩
   by_contra! hlt
   -- Rescale `f` by a constant `c` to unit Gauss valuation `1`. The constant `c` then has unit
   -- Gauss valuation `1 / ‖f‖ < 1`, so it is topologically nilpotent and `x(c) < 1`, while
