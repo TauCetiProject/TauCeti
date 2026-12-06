@@ -22,6 +22,9 @@ therefore at most twice any later term.
 Mazur's construction of basic subsequences uses this comparison with weights decreasing from a
 prescribed basis constant `B > 1` to `1`: the loss `b n / b (n + 1) > 1` allowed at each step of
 the selection multiplies to at most `b 0 / b n ≤ B`.
+
+The ratio `x / (c * x - d)^2` is antitone where `|d| < c * x`. This controls a factor in the
+bound for a single nonstationary cutoff Fourier mode.
 -/
 
 public section
