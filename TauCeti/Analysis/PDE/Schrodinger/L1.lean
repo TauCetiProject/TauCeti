@@ -81,15 +81,6 @@ theorem integrable_schrodingerKernel_smul (t : ℝ) {f : E → F} (hf : Integrab
       |>.aestronglyMeasurable.smul hf.aestronglyMeasurable)
     (Filter.Eventually.of_forall fun y ↦ by rw [norm_smul, norm_schrodingerKernel])
 
-/-- **The dispersive bound for the kernel convolution**: for every integrable `f`,
-`|∫ K_t(x - y) f(y) dy| ≤ (4π|t|)^(-n/2) ‖f‖₁` at every point `x`. -/
-theorem norm_integral_schrodingerKernel_smul_le (t : ℝ) {f : E → F} (hf : Integrable f) (x : E) :
-    ‖∫ y, schrodingerKernel t (x - y) • f y‖ ≤
-      (4 * π * |t|) ^ (-(Module.finrank ℝ E : ℝ) / 2) * ∫ y, ‖f y‖ := by
-  rw [← integral_const_mul]
-  exact norm_integral_le_of_norm_le (hf.norm.const_mul _) (Filter.Eventually.of_forall fun y ↦ by
-    rw [norm_smul, norm_schrodingerKernel])
-
 /-- For integrable `f`, the convolution `x ↦ ∫ K_t(x - y) f(y) dy` is continuous. -/
 theorem continuous_integral_schrodingerKernel_smul (t : ℝ) {f : E → F} (hf : Integrable f) :
     Continuous fun x ↦ ∫ y, schrodingerKernel t (x - y) • f y := by

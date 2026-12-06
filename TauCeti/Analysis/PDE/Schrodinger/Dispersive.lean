@@ -56,6 +56,8 @@ dominated convergence.
 * `TauCeti.norm_schrodingerKernel`: `|K_t(x)| = (4π|t|)^(-n/2)`.
 * `TauCeti.continuous_schrodingerKernel`: `K_t` is continuous.
 * `TauCeti.schrodingerPropagator_ae_eq_integral`: `S(t) f = K_t ⋆ f` for integrable `f ∈ L²`.
+* `TauCeti.norm_integral_schrodingerKernel_smul_le`: `|K_t ⋆ f| ≤ (4π|t|)^(-n/2) ‖f‖₁` at every
+  point, for every integrable `f`.
 * `TauCeti.norm_schrodingerPropagator_apply_le`, `TauCeti.eLpNorm_schrodingerPropagator_le`: the
   dispersive estimate.
 * `TauCeti.eLpNorm_schrodingerPropagator_le_of_two_le`: the dispersive estimate from `Lᵖ` to `L^q`,
@@ -189,6 +191,16 @@ variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-! ### The kernel representation and the dispersive estimate -/
 
+/-- **The dispersive bound for the kernel convolution**: for every integrable `f`,
+`|∫ K_t(x - y) f(y) dy| ≤ (4π|t|)^(-n/2) ‖f‖₁` at every point `x`. -/
+theorem norm_integral_schrodingerKernel_smul_le {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] (t : ℝ) {f : E → F} (hf : Integrable f) (x : E) :
+    ‖∫ y, schrodingerKernel t (x - y) • f y‖ ≤
+      (4 * π * |t|) ^ (-(Module.finrank ℝ E : ℝ) / 2) * ∫ y, ‖f y‖ := by
+  rw [← integral_const_mul]
+  exact norm_integral_le_of_norm_le (hf.norm.const_mul _) (Eventually.of_forall fun y ↦ by
+    rw [norm_smul, norm_schrodingerKernel])
+
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
 /-- The regularized Gaussian Fourier multipliers `exp(-b_k ‖ξ‖²)` converge strongly to the
@@ -282,9 +294,8 @@ theorem norm_schrodingerPropagator_apply_le {t : ℝ} (ht : t ≠ 0)
     ∀ᵐ x ∂volume, ‖schrodingerPropagator F t f x‖ ≤
       (4 * π * |t|) ^ (-(Module.finrank ℝ E : ℝ) / 2) * ∫ y, ‖f y‖ := by
   filter_upwards [schrodingerPropagator_ae_eq_integral ht f hf] with x hx
-  rw [hx, ← integral_const_mul]
-  exact norm_integral_le_of_norm_le (hf.norm.const_mul _) (Eventually.of_forall fun y ↦ by
-    rw [norm_smul, norm_schrodingerKernel])
+  rw [hx]
+  exact norm_integral_schrodingerKernel_smul_le t hf x
 
 /-- **The dispersive estimate** `‖S(t) f‖_∞ ≤ (4π|t|)^(-n/2) ‖f‖₁` for `t ≠ 0` and integrable
 `f ∈ L²`. -/
