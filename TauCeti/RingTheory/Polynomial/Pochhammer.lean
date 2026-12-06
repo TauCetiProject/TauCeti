@@ -79,7 +79,11 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`, and
   `TauCeti.ascPochhammer_eval_neg_natCast_ne_zero`: in characteristic zero, it does not vanish
   for `k ≤ n`.
-* `TauCeti.ascPochhammer_eval_neg_sub_add_one`: `(−b − k + 1)ₖ = (−1)ᵏ (b)ₖ`.
+* `TauCeti.ascPochhammer_eval_neg_sub_add_one`: `(−b − k + 1)ₖ = (−1)ᵏ (b)ₖ`, and
+  `TauCeti.ascPochhammer_eval_one_sub_sub_add`: its shifted form
+  `(1 − x − n + j)ₙ₋ⱼ = (−1)ⁿ⁻ʲ (x)ₙ₋ⱼ`.
+* `TauCeti.ascPochhammer_eval_two_mul`: the duplication formula
+  `(2x)₂ₖ = 4ᵏ (x)ₖ (x + 1/2)ₖ`.
 * `TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub`: the reflection
   `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ` for `j ≤ m`.
 * `List.prod_map_ascPochhammer_eval_mul_prod_map_ascPochhammer_eval_one_sub_sub`: the same
@@ -472,6 +476,23 @@ theorem prod_ascPochhammer_eval_div {K : Type*} [Semifield K] (x : K) (m n : ℕ
   simp_rw [← Fin.prod_univ_eq_prod_range]
   simpa only [Fintype.prod_prod_type, finProdFinEquiv_apply_val] using h
 
+/-- The **duplication formula** for rising factorials: `(2x)₂ₖ = 4ᵏ (x)ₖ (x + 1/2)ₖ`. -/
+theorem ascPochhammer_eval_two_mul {K : Type*} [Semifield K] (x : K) (k : ℕ) :
+    (ascPochhammer K (2 * k)).eval (2 * x) =
+      4 ^ k * (ascPochhammer K k).eval x * (ascPochhammer K k).eval (x + 1 / 2) := by
+  by_cases h2 : (2 : K) = 0
+  · -- in characteristic two both sides vanish for `k ≠ 0`
+    have h4 : (4 : K) = 0 := by rw [show (4 : K) = 2 * 2 by norm_num, h2, mul_zero]
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    simp [h2, h4, hk]
+  have h := prod_ascPochhammer_eval_div (2 * x) 2 k
+  rw [Finset.prod_range_succ, Finset.prod_range_one, Nat.cast_zero, Nat.cast_one, add_zero,
+    Nat.cast_ofNat, mul_div_cancel_left₀ x h2, add_div, mul_div_cancel_left₀ x h2,
+    mul_comm k 2, eq_div_iff (pow_ne_zero _ h2)] at h
+  rw [← h, pow_mul, show (2 : K) ^ 2 = 4 by norm_num]
+  ring
+
 /-- `(−n)ₖ = (−1)ᵏ k! C(n, k)`. -/
 theorem ascPochhammer_eval_neg_natCast [Ring R] (n k : ℕ) :
     (ascPochhammer R k).eval (-(n : R)) = (-1) ^ k * k.factorial * n.choose k := by
@@ -496,6 +517,16 @@ theorem ascPochhammer_eval_neg_sub_add_one [Ring R] (b : R) (k : ℕ) :
   have hshift : b + k - 1 - k + 1 = b := by abel
   rw [hneg, ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_ascPochhammer,
     hshift]
+
+/-- The shifted reflection `(1 − x − n + j)ₙ₋ⱼ = (−1)ⁿ⁻ʲ (x)ₙ₋ⱼ`. -/
+theorem ascPochhammer_eval_one_sub_sub_add [Ring R] (x : R) (n j : ℕ) :
+    (ascPochhammer R (n - j)).eval (1 - x - n + j) =
+      (-1) ^ (n - j) * (ascPochhammer R (n - j)).eval x := by
+  rcases le_or_gt j n with hj | hj
+  · rw [← ascPochhammer_eval_neg_sub_add_one, Nat.cast_sub hj]
+    congr 1
+    abel
+  · simp [Nat.sub_eq_zero_of_le hj.le]
 
 /-- The reflection of a rising factorial: `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ` for `j ≤ m`. Its
 second factor is `(x + j)ₘ₋ⱼ = (x + j) ⋯ (x + m − 1)` read backwards with the signs changed.

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Termin
 import Mathlib.RingTheory.Binomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Data.Nat.Choose.Central
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -110,6 +111,21 @@ end Ring
 
 variable {R : Type*} [CommRing R]
 
+/-- The binomial relations used by the telescoping steps at `n = m + 1 + r`. -/
+private lemma choose_wz_relations (m r : ℕ) :
+    (((m + 1 + r + 1 + 1).choose (m + 1) : ℕ) : R) =
+        (((m + 1 + r + 1).choose m + (m + 1 + r + 1).choose (m + 1) : ℕ) : R) ∧
+      (((m + 1 + r).choose (m + 1) * (m + 1 + r + 1) : ℕ) : R) =
+        (((m + 1 + r + 1).choose (m + 1) * (r + 1) : ℕ) : R) ∧
+      (((m + 1 + r + 1).choose (m + 1) * (m + 1) : ℕ) : R) =
+        (((m + 1 + r + 1).choose m * (r + 2) : ℕ) : R) := by
+  have hW := Nat.choose_mul_succ_eq (m + 1 + r) (m + 1)
+  have hV := Nat.choose_succ_right_eq (m + 1 + r + 1) m
+  rw [show m + 1 + r + 1 - (m + 1) = r + 1 by omega] at hW
+  rw [show m + 1 + r + 1 - m = r + 2 by omega] at hV
+  exact ⟨congrArg Nat.cast (Nat.choose_succ_succ' (m + 1 + r + 1) m), congrArg Nat.cast hW,
+    congrArg Nat.cast hV⟩
+
 /-- The summand of the polynomial Dixon sum. -/
 private def dixonTerm (n : ℕ) (b c : R) (j : ℕ) : R :=
   (-1) ^ j * n.choose j * (ascPochhammer R j).eval b * (ascPochhammer R (n - j)).eval b *
@@ -141,11 +157,7 @@ private lemma dixon_step (n : ℕ) (b c : R) {j : ℕ} (hj : j ≤ n) :
   have e1 : m + 1 + r + 2 - (m + 1) = r + 1 + 1 := by omega
   have e2 : m + 1 + r - (m + 1) = r := by omega
   have e3 : m + 1 + r - m = r + 1 := by omega
-  have hP := congrArg (Nat.cast : ℕ → R) (Nat.choose_succ_succ' (m + 1 + r + 1) m)
-  have hW := congrArg (Nat.cast : ℕ → R) (Nat.choose_mul_succ_eq (m + 1 + r) (m + 1))
-  have hV := congrArg (Nat.cast : ℕ → R) (Nat.choose_succ_right_eq (m + 1 + r + 1) m)
-  rw [show m + 1 + r + 1 - (m + 1) = r + 1 by omega] at hW
-  rw [show m + 1 + r + 1 - m = r + 2 by omega] at hV
+  obtain ⟨hP, hW, hV⟩ := choose_wz_relations (R := R) m r
   push_cast at hP hW hV
   simp only [dixonTerm, dixonCert, e1, e2, e3]
   rw [ascPochhammer_succ_eval (m + 1) b, ascPochhammer_succ_eval (m + 1) c,
@@ -252,11 +264,7 @@ private lemma watson_step (n : ℕ) (l c : R) {j : ℕ} (hj : j ≤ n) :
   have e1 : m + 1 + r + 2 - (m + 1) = r + 1 + 1 := by omega
   have e2 : m + 1 + r - (m + 1) = r := by omega
   have e3 : m + 1 + r - m = r + 1 := by omega
-  have hP := congrArg (Nat.cast : ℕ → R) (Nat.choose_succ_succ' (m + 1 + r + 1) m)
-  have hW := congrArg (Nat.cast : ℕ → R) (Nat.choose_mul_succ_eq (m + 1 + r) (m + 1))
-  have hV := congrArg (Nat.cast : ℕ → R) (Nat.choose_succ_right_eq (m + 1 + r + 1) m)
-  rw [show m + 1 + r + 1 - (m + 1) = r + 1 by omega] at hW
-  rw [show m + 1 + r + 1 - m = r + 2 by omega] at hV
+  obtain ⟨hP, hW, hV⟩ := choose_wz_relations (R := R) m r
   push_cast at hP hW hV
   simp only [watsonTerm, watsonCert, e1, e2, e3]
   push_cast
@@ -460,22 +468,17 @@ private lemma terminatingSum_dixon_mul (n : ℕ) (b c : K) (hb : (ascPochhammer 
       ∑ j ∈ Finset.range (n + 1), (-1) ^ j * (n.choose j : K) *
         (ascPochhammer K j).eval b * (ascPochhammer K (n - j)).eval b *
         ((ascPochhammer K j).eval c * (ascPochhammer K (n - j)).eval c) := by
-  -- the reflection `(1 − x − n + j)ₙ₋ⱼ = (−1)ⁿ⁻ʲ (x)ₙ₋ⱼ`, for `j ≤ n`
-  have hr (x : K) {j : ℕ} (hj : j ≤ n) : (ascPochhammer K (n - j)).eval (1 - x - n + j) =
-      (-1) ^ (n - j) * (ascPochhammer K (n - j)).eval x := by
-    rw [← TauCeti.ascPochhammer_eval_neg_sub_add_one, Nat.cast_sub hj]
-    ring_nf
+  have hr := TauCeti.ascPochhammer_eval_one_sub_sub_add (R := K)
   have hl : ([1 - b - n, 1 - c - n].map fun x => (ascPochhammer K n).eval x).prod =
       (ascPochhammer K n).eval b * (ascPochhammer K n).eval c := by
     simpa [TauCeti.neg_one_pow_mul_neg_one_pow, mul_mul_mul_comm] using
-      congrArg₂ (· * ·) (hr b (Nat.zero_le n)) (hr c (Nat.zero_le n))
+      congrArg₂ (· * ·) (hr b n 0) (hr c n 0)
   have h := terminatingSum_neg_natCast_cons_mul_prod n [b, c] [1 - b - n, 1 - c - n]
     (hl ▸ mul_ne_zero hb hc)
   rw [hl] at h
   rw [h]
-  refine sum_congr rfl fun j hj => ?_
-  have hjn : j ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hj)
-  simp only [map_cons, map_nil, prod_cons, prod_nil, mul_one, hr b hjn, hr c hjn]
+  refine sum_congr rfl fun j _ => ?_
+  simp only [map_cons, map_nil, prod_cons, prod_nil, mul_one, hr b n j, hr c n j]
   linear_combination ((-1) ^ j * (n.choose j : K) * (ascPochhammer K j).eval b *
     (ascPochhammer K j).eval c * (ascPochhammer K (n - j)).eval b *
     (ascPochhammer K (n - j)).eval c) * TauCeti.neg_one_pow_mul_neg_one_pow (α := K) (n - j)
@@ -502,10 +505,7 @@ theorem terminatingSum_dixon_even (k : ℕ) (b c : K)
       (ascPochhammer K k).eval x * (ascPochhammer K k).eval (x + k) := by
     rw [two_mul, TauCeti.ascPochhammer_add_eval]
   simp only [hs] at hb hc hD
-  have hfac : (((2 * k).choose k * k ! * k ! : ℕ) : K) = ((2 * k)! : K) := by
-    rw [← Nat.choose_mul_factorial_mul_factorial (show k ≤ 2 * k by omega),
-      show 2 * k - k = k by omega]
-  rw [Nat.centralBinom_eq_two_mul_choose] at hD
+  have hfac := congrArg (Nat.cast : ℕ → K) (Nat.centralBinom_mul_factorial_mul_factorial k)
   push_cast at hfac
   have hk : (k ! : K) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
   rw [eq_div_iff (mul_ne_zero (mul_ne_zero hk (right_ne_zero_of_mul hb))
@@ -515,20 +515,17 @@ theorem terminatingSum_dixon_even (k : ℕ) (b c : K)
   linear_combination (k ! : K) * hD
 
 /-- **The terminating Dixon sum, odd length** (DLMF 16.4.5): over a field of characteristic
-zero, if `(b)₂ₖ₊₁ (c)₂ₖ₊₁ (1 − b − (2k + 1))₂ₖ₊₁ (1 − c − (2k + 1))₂ₖ₊₁ ≠ 0`, then
+zero, if `(b)₂ₖ₊₁ (c)₂ₖ₊₁ ≠ 0`, then
 `∑_{j ≤ 2k+1} (−(2k + 1))ⱼ (b)ⱼ (c)ⱼ/((1 − b − (2k + 1))ⱼ (1 − c − (2k + 1))ⱼ j!) = 0`. -/
 theorem terminatingSum_dixon_odd (k : ℕ) (b c : K)
-    (h : (ascPochhammer K (2 * k + 1)).eval b * (ascPochhammer K (2 * k + 1)).eval c *
-      (ascPochhammer K (2 * k + 1)).eval (1 - b - (2 * k + 1)) *
-      (ascPochhammer K (2 * k + 1)).eval (1 - c - (2 * k + 1)) ≠ 0) :
+    (h : (ascPochhammer K (2 * k + 1)).eval b * (ascPochhammer K (2 * k + 1)).eval c ≠ 0) :
     terminatingSum [-(2 * k + 1 : K), b, c] [1 - b - (2 * k + 1), 1 - c - (2 * k + 1)]
       (2 * k + 1) = 0 := by
-  have hb := left_ne_zero_of_mul (left_ne_zero_of_mul (left_ne_zero_of_mul h))
-  have hc := right_ne_zero_of_mul (left_ne_zero_of_mul (left_ne_zero_of_mul h))
-  have hD := terminatingSum_dixon_mul (2 * k + 1) b c hb hc
+  have hD := terminatingSum_dixon_mul (2 * k + 1) b c (left_ne_zero_of_mul h)
+    (right_ne_zero_of_mul h)
   rw [TauCeti.sum_dixon_odd] at hD
   push_cast at hD
-  exact (mul_eq_zero.1 hD).resolve_right (mul_ne_zero hb hc)
+  exact (mul_eq_zero.1 hD).resolve_right h
 
 /-- The terminating Watson sum with lower parameters `l, 2c`, multiplied by `(l)ₙ (2c)ₙ`, is the
 polynomial Watson sum, for `n = 2k` or `n = 2k + 1` and the upper parameter `b = 2l + n − 1`. -/
@@ -569,23 +566,12 @@ theorem terminatingSum_watson_even (k : ℕ) (b c : K)
       neg_one_sq, one_pow, one_mul] at hr
     rw [hr, show 2 * k = k + k by ring, TauCeti.ascPochhammer_add_eval,
       show 1 - l - 2 * k + (k : K) = 1 - l - k by ring]
-  -- the duplication formula `(2x)₂ₖ = 4ᵏ (x)ₖ (x + 1/2)ₖ`
-  have hD (x : K) : (ascPochhammer K (2 * k)).eval (2 * x) =
-      4 ^ k * (ascPochhammer K k).eval x * (ascPochhammer K k).eval (x + 1 / 2) := by
-    have h := TauCeti.prod_ascPochhammer_eval_div (2 * x) 2 k
-    simp only [Finset.prod_range_succ, Finset.prod_range_zero, one_mul, Nat.cast_zero, add_zero,
-      Nat.cast_one, Nat.cast_ofNat] at h
-    rw [show 2 * x / 2 = x by ring, show (2 * x + 1) / 2 = x + 1 / 2 by ring, mul_comm k 2,
-      eq_div_iff (pow_ne_zero _ two_ne_zero), pow_mul] at h
-    linear_combination -h
+  have hD := TauCeti.ascPochhammer_eval_two_mul (K := K) (k := k)
   -- `(1/2)ₖ 4ᵏ k! = (2k)!`
   have hH := hD (1 / 2)
   rw [show (2 : K) * (1 / 2) = 1 by norm_num, show (1 / 2 : K) + 1 / 2 = 1 by norm_num,
     ascPochhammer_eval_one, ascPochhammer_eval_one] at hH
-  have hfac : (((2 * k).choose k * k ! * k ! : ℕ) : K) = ((2 * k)! : K) := by
-    rw [← Nat.choose_mul_factorial_mul_factorial (show k ≤ 2 * k by omega),
-      show 2 * k - k = k by omega]
-  rw [Nat.centralBinom_eq_two_mul_choose] at hW
+  have hfac := congrArg (Nat.cast : ℕ → K) (Nat.centralBinom_mul_factorial_mul_factorial k)
   push_cast at hfac hW
   rw [hL, hD] at h hW
   rw [show (1 - b) / 2 = 1 - l - k by rw [hl]; ring, show c + (1 - l - k) = c + 1 - l - k by ring]
@@ -627,11 +613,11 @@ theorem terminatingSum_dzrbasjan (n : ℕ) (a d : K)
     terminatingSum [-(n : K), a, 1 - a] [d, 1 - d - 2 * n] n =
       (ascPochhammer K n).eval ((a + d) / 2) * (ascPochhammer K n).eval ((d - a + 1) / 2) /
         ((ascPochhammer K n).eval (d / 2) * (ascPochhammer K n).eval ((d + 1) / 2)) := by
-  -- the reflection `(1 − d − 2n + j)ₙ₋ⱼ = (−1)ⁿ⁻ʲ (d + n)ₙ₋ⱼ`, for `j ≤ n`
-  have hr {j : ℕ} (hj : j ≤ n) : (ascPochhammer K (n - j)).eval (1 - d - 2 * n + j) =
+  -- the reflection `(1 − d − 2n + j)ₙ₋ⱼ = (−1)ⁿ⁻ʲ (d + n)ₙ₋ⱼ`
+  have hr (j : ℕ) : (ascPochhammer K (n - j)).eval (1 - d - 2 * n + j) =
       (-1) ^ (n - j) * (ascPochhammer K (n - j)).eval (d + n) := by
-    rw [← TauCeti.ascPochhammer_eval_neg_sub_add_one, Nat.cast_sub hj]
-    ring_nf
+    rw [show 1 - d - 2 * n + (j : K) = 1 - (d + n) - n + j by ring]
+    exact TauCeti.ascPochhammer_eval_one_sub_sub_add (d + n) n j
   -- `(d + j)ₙ₋ⱼ (d + n)ₙ₋ⱼ = (d + j)₂₍ₙ₋ⱼ₎`, for `j ≤ n`
   have hs {j : ℕ} (hj : j ≤ n) : (ascPochhammer K (n - j)).eval (d + j) *
       (ascPochhammer K (n - j)).eval (d + n) = (ascPochhammer K (2 * (n - j))).eval (d + j) := by
@@ -640,7 +626,7 @@ theorem terminatingSum_dzrbasjan (n : ℕ) (a d : K)
   have hlow : ([d, 1 - d - 2 * n].map fun x => (ascPochhammer K n).eval x).prod =
       (-1) ^ n * (ascPochhammer K (2 * n)).eval d := by
     have h0 := hs (Nat.zero_le n)
-    have h1 := hr (Nat.zero_le n)
+    have h1 := hr 0
     simp only [Nat.sub_zero, Nat.cast_zero, add_zero] at h0 h1
     simp only [map_cons, map_nil, prod_cons, prod_nil, mul_one, h1, ← h0]
     ring
@@ -654,28 +640,28 @@ theorem terminatingSum_dzrbasjan (n : ℕ) (a d : K)
     rw [← TauCeti.sum_dzrbasjan, Finset.mul_sum]
     refine sum_congr rfl fun j hj => ?_
     have hjn : j ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hj)
-    simp only [map_cons, map_nil, prod_cons, prod_nil, mul_one, hr hjn, ← hs hjn]
+    simp only [map_cons, map_nil, prod_cons, prod_nil, mul_one, hr j, ← hs hjn]
     rw [← Nat.add_sub_cancel' hjn, pow_add, Nat.add_sub_cancel_left]
     ring
   rw [hsum] at hS
   -- `2ⁿ ((a + d)/2)ₙ` and `2ⁿ ((d − a + 1)/2)ₙ` are the two products, and
-  -- `(d/2)ₙ ((d + 1)/2)ₙ = (d)₂ₙ/4ⁿ`
-  have h1 := TauCeti.two_pow_mul_ascPochhammer_eval_div_two (a + d) n
-  have h2 := TauCeti.two_pow_mul_ascPochhammer_eval_div_two (d - a + 1) n
-  have h3 := TauCeti.prod_ascPochhammer_eval_div d 2 n
-  simp only [Finset.prod_range_succ, Finset.prod_range_zero, one_mul, Nat.cast_zero, add_zero,
-    Nat.cast_one, Nat.cast_ofNat, mul_comm n 2] at h3
+  -- `(d)₂ₙ = 4ⁿ (d/2)ₙ ((d + 1)/2)ₙ`
   have hP : ∏ i ∈ Finset.range n, ((a + d + 2 * i) * (d + 1 - a + 2 * i)) =
       2 ^ n * (ascPochhammer K n).eval ((a + d) / 2) *
         (2 ^ n * (ascPochhammer K n).eval ((d - a + 1) / 2)) := by
-    rw [h1, h2, ← Finset.prod_mul_distrib]
+    rw [TauCeti.two_pow_mul_ascPochhammer_eval_div_two,
+      TauCeti.two_pow_mul_ascPochhammer_eval_div_two, ← Finset.prod_mul_distrib]
     exact Finset.prod_congr rfl fun i _ => by ring
-  have h4 : (2 : K) ^ (2 * n) ≠ 0 := pow_ne_zero _ two_ne_zero
-  have hS' : terminatingSum [-(n : K), a, 1 - a] [d, 1 - d - 2 * n] n *
-      (ascPochhammer K (2 * n)).eval d =
-      ∏ i ∈ Finset.range n, ((a + d + 2 * i) * (d + 1 - a + 2 * i)) :=
-    mul_left_cancel₀ (pow_ne_zero n (neg_ne_zero.2 one_ne_zero)) (by linear_combination hS)
-  rw [h3, eq_div_iff (div_ne_zero hd h4), mul_div_assoc', div_eq_iff h4]
-  linear_combination hS' + hP
+  have hdup := TauCeti.ascPochhammer_eval_two_mul (d / 2) n
+  rw [show 2 * (d / 2) = d by ring, show d / 2 + 1 / 2 = (d + 1) / 2 by ring] at hdup
+  have h4 : (4 : K) ^ n = 2 ^ n * 2 ^ n := by rw [← mul_pow]; norm_num
+  have hne : (ascPochhammer K n).eval (d / 2) * (ascPochhammer K n).eval ((d + 1) / 2) ≠ 0 :=
+    fun h0 => hd (by rw [hdup, mul_assoc, h0, mul_zero])
+  rw [eq_div_iff hne]
+  refine mul_left_cancel₀ (mul_ne_zero (pow_ne_zero n (neg_ne_zero.2 one_ne_zero))
+    (pow_ne_zero n (by norm_num : (4 : K) ≠ 0))) ?_
+  linear_combination hS + (-1) ^ n * (hP - terminatingSum [-(n : K), a, 1 - a]
+    [d, 1 - d - 2 * n] n * hdup - (ascPochhammer K n).eval ((a + d) / 2) *
+      (ascPochhammer K n).eval ((d - a + 1) / 2) * h4)
 
 end List
