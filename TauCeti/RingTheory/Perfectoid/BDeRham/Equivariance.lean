@@ -68,8 +68,8 @@ theorem bDeRhamPlusEquiv_bDeRhamPlusMap (σR : R →+* R) (σB : B →+* B)
     (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n z)
   simp only [evalₐ_bDeRhamPlusEquiv, evalₐ_bDeRhamPlusMap,
     AdicCompletion.evalₐ_mapₐ σB.toIntAlgHom hσB, ← hx, fontaineThickeningMap_mk,
-    Ideal.quotientMap_mk, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← hcomm]
-  rfl
+    Ideal.quotientMap_mk, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, RingHom.toIntAlgHom_apply,
+    ← hcomm]
 
 end BDeRhamEquivariance
 
