@@ -78,6 +78,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
   directions of the level form are the orbit directions of `G_c`.
 * `mpullback_coe_apply_eq_zero_of_mem_orbitTangent`: the level form vanishes on the orbit
   directions of `G_c`, with no nondegeneracy assumption.
+* `mpullback_smul_mpullback_coe_levelSubMulAction`: the level form is invariant under `G_c`.
 * `mpullback_mpullback_apply_eq_of_smul_eq`: a transition `φ` between maps into the level, with
   `γ v • s₁ v = s₂ (φ v)` for a map `γ` to `G_c`, pulls the level form along `s₂` back to the level
   form along `s₁`.
@@ -590,6 +591,38 @@ theorem mpullback_coe_apply_eq_zero_of_mem_orbitTangent (z : h.levelSubMulAction
 
 omit [ProperSMul G M] [FiniteDimensional ℝ F]
   [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
+include d in
+/-- **The level form is invariant under the stabilizer.** If `G` preserves the two-form `σ`, then
+each element `k` of the coadjoint stabilizer `G_c` preserves the level form `i^* σ`, for the
+inclusion `i` of the regular level `μ⁻¹(c)`: `(k • ·)^* (i^* σ) = i^* σ`. -/
+theorem mpullback_smul_mpullback_coe_levelSubMulAction
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (k : (Lie.coadjointRepresentation ℝ I G).stabilizer c) :
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    mpullback 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n → ℝ) (k • ·)
+        (mpullback 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) σ.val) =
+      mpullback 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) σ.val := by
+  let := d.chartedSpace
+  have := d.finiteDimensional
+  have := d.lieGroup
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
+  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
+  have := ContMDiffSMul.contMDiffConstSMul (n := ∞) 𝓘(ℝ, F) (I' := 𝓘(ℝ, Fin n → ℝ))
+    (M := h.levelSubMulAction c) (G := (Lie.coadjointRepresentation ℝ I G).stabilizer c)
+  -- `G_c` acts on `M` through its inclusion into `G`.
+  have : ContMDiffConstSMul I' ∞ ((Lie.coadjointRepresentation ℝ I G).stabilizer c) M :=
+    ⟨fun k ↦ ContMDiffSMul.contMDiff_const_smul (I := I) (k : G)⟩
+  -- The inclusion `i` is equivariant, so it pulls the `G`-invariant `σ` back to an invariant form.
+  simpa only [SmoothForm.coe_mpullback] using
+    SmoothForm.mpullback_smul_mpullback_of_map_smul hemb.contMDiff (g := k) (fun _ ↦ rfl)
+      (by rw [← SmoothForm.coe_mpullback _ (ContMDiffConstSMul.contMDiff_const_smul k)]
+          exact congrArg Subtype.val (hG k))
+
+omit [ProperSMul G M] [FiniteDimensional ℝ F]
+  [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
 /-- **Slice transitions preserve the level form.** Let `G` act smoothly on `M` preserving the
 two-form `σ`, with equivariant moment map `μ` and regular value `c`, and let `s₁ : P₁ → μ⁻¹(c)` and
 `s₂ : P₂ → μ⁻¹(c)` be maps into the level, such as two slices through points of one `G_c`-orbit.
@@ -624,21 +657,6 @@ theorem mpullback_mpullback_apply_eq_of_smul_eq
   intro hs₁ hs₂ hφ hγ htrans
   have hi : MDifferentiable 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) :=
     hemb.contMDiff.mdifferentiable (by simp)
-  -- The level form `i^* σ` is invariant under `G_c`, since `i` is equivariant and `G` preserves
-  -- `σ`.
-  have hinv (k : (Lie.coadjointRepresentation ℝ I G).stabilizer c) :
-      mpullback 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n → ℝ) (k • ·)
-          (mpullback 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) σ.val) =
-        mpullback 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) σ.val := by
-    have := ContMDiffSMul.contMDiffConstSMul (n := ∞) 𝓘(ℝ, F) (I' := 𝓘(ℝ, Fin n → ℝ))
-      (M := h.levelSubMulAction c) (G := (Lie.coadjointRepresentation ℝ I G).stabilizer c)
-    -- `G_c` acts on `M` through its inclusion into `G`.
-    have : ContMDiffConstSMul I' ∞ ((Lie.coadjointRepresentation ℝ I G).stabilizer c) M :=
-      ⟨fun k ↦ ContMDiffSMul.contMDiff_const_smul (I := I) (k : G)⟩
-    simpa only [SmoothForm.coe_mpullback] using
-      SmoothForm.mpullback_smul_mpullback_of_map_smul hemb.contMDiff (g := k) (fun _ ↦ rfl)
-        (by rw [← SmoothForm.coe_mpullback _ (ContMDiffConstSMul.contMDiff_const_smul k)]
-            exact congrArg Subtype.val (hG k))
   -- Pass to the level, where `s₂ ∘ φ` and `q ↦ γ q • s₁ q` agree near `p`.
   rw [← mpullback_comp_at (g := fun y ↦ (s₂ y : M)) hφ ((hi _).comp _ hs₂),
     -- Reassociate the composition, which holds by unfolding it.
@@ -646,7 +664,8 @@ theorem mpullback_mpullback_apply_eq_of_smul_eq
     mpullback_comp_at (hs₂.comp p hφ) (hi _),
     Filter.EventuallyEq.mpullback_eq (f := s₂ ∘ φ) (g := fun q ↦ γ q • s₁ q)
       (htrans.mono fun _ hq ↦ hq.symm),
-    mpullback_smul_apply_eq_mpullback_apply hγ hs₁ (by rw [hinv])
+    mpullback_smul_apply_eq_mpullback_apply hγ hs₁
+      (by rw [h.mpullback_smul_mpullback_coe_levelSubMulAction hreg hn d hG])
       (h.mpullback_coe_apply_eq_zero_of_mem_orbitTangent hreg hn d _),
     ← mpullback_comp_at hs₁ (hi _)]
   -- `Subtype.val ∘ s₁` is `fun y ↦ (s₁ y : M)` by unfolding the composition.
