@@ -88,6 +88,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   `Localization.awayMap` is compatible with the maps from `A`.
 * `IsLocalization.Away.eventually_zpow_mul_isInteger`: for a unit `τ` of an away localization `D`
   of `B` with `algebraMap B D t = τ`, every element `x : D` lies in the image of `B`
+* `IsLocalization.Away.isSMulRegular_algebraMap_subalgebra`: `algebraMap R T r` is regular on any
+  `R`-subalgebra `T` of a localization away from `r`.
   (`IsLocalization.IsInteger B`) after multiplying by sufficiently large integer powers `τ ^ j`.
 
 ## Provenance
@@ -726,5 +728,14 @@ theorem eventually_zpow_mul_isInteger {B D : Type*} [CommRing B] [CommRing D] [A
   simp only [map_mul, map_pow, hτ, zpow_add, zpow_natCast, Units.val_mul, Units.val_pow_eq_pow_val]
   rw [← ha, hτ]
   ring
+
+/-- In any `R`-subalgebra `T` of a localization `S` of `R` away from `r`, `algebraMap R T r` is
+regular (multiplication by `r` is injective), because `r` becomes a unit in `S`. -/
+theorem isSMulRegular_algebraMap_subalgebra {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (r : R) [IsLocalization.Away r S] (T : Subalgebra R S) :
+    IsSMulRegular T (algebraMap R T r) := fun _ _ hxy ↦
+  Subtype.ext <| (IsLocalization.Away.algebraMap_isUnit (S := S) r).mul_left_cancel <| by
+    simpa only [smul_eq_mul, Subalgebra.coe_mul, Subalgebra.coe_algebraMap] using
+      congrArg Subtype.val hxy
 
 end IsLocalization.Away
