@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.Finiteness.Nakayama.Tangent
+import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # Isolated points of ideals with vanishing Zariski tangent spaces
@@ -27,14 +28,12 @@ Combining the affine Nullstellensatz (`TauCeti.exists_algHom_apply_ne_zero_of_no
 with tangent-space Nakayama (`TauCeti.exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType`),
 this file shows that `V(I)` consists of finitely many isolated reduced `k`-rational points:
 
-* `TauCeti.eq_ofId_comp_of_ker_le`: any `k`-algebra map `φ : A →ₐ[k] B` whose kernel contains
-  `RingHom.ker o` for a `k`-point `o : A →ₐ[k] k` factors as `(Algebra.ofId k B).comp o`.
-* `TauCeti.exists_algHom_ker_eq_of_mem_minimalPrimes` and
-  `TauCeti.exists_algHom_ker_eq_of_isPrime`: every prime ideal containing `I` is the kernel of a
-  `k`-point `o : A →ₐ[k] k` (hence maximal and minimal over `I`).
+* `TauCeti.exists_algHom_ker_eq_of_mem_minimalPrimes`, `TauCeti.exists_algHom_ker_eq_of_isPrime`,
+  and `TauCeti.mem_minimalPrimes_of_isPrime_of_tangent_eq_zero`: every prime ideal containing `I`
+  is the kernel of a `k`-point `o : A →ₐ[k] k` and is a minimal prime of `I`.
 * `TauCeti.finite_algHom_of_tangent_eq_zero`: `I` is annihilated by only finitely many `k`-points.
-* `TauCeti.exists_algHom_eq_ofId_comp_of_tangent_eq_zero`: every `k`-algebra map from `A` into an
-  integral domain killing `I` factors uniquely through one of these `k`-points.
+* `TauCeti.existsUnique_algHom_eq_ofId_comp_of_tangent_eq_zero`: every `k`-algebra map from `A`
+  into an integral domain killing `I` factors uniquely through one of these `k`-points.
 * `TauCeti.isRadical_of_tangent_eq_zero` and `TauCeti.eq_iInf_ker_algHom_of_tangent_eq_zero`: `I`
   is radical and equals the finite intersection of the kernels of its `k`-points.
 
@@ -53,28 +52,6 @@ namespace TauCeti
 
 universe u v w
 
-section Augmentation
-
-variable {k : Type u} {A : Type v} {B : Type w}
-  [CommRing k] [CommRing A] [Algebra k A] [Ring B] [Algebra k B]
-
-/-- If `o : A →ₐ[k] k` is a `k`-point of `A` and `φ : A →ₐ[k] B` is a `k`-algebra map with
-`RingHom.ker o ≤ RingHom.ker φ`, then `φ` factors through `o` followed by `Algebra.ofId k B`. -/
-theorem eq_ofId_comp_of_ker_le {o : A →ₐ[k] k} {φ : A →ₐ[k] B}
-    (h_ker : RingHom.ker o ≤ RingHom.ker φ) :
-    φ = (Algebra.ofId k B).comp o := by
-  ext a
-  have h_zero : φ (a - algebraMap k A (o a)) = 0 :=
-    RingHom.mem_ker.mp (h_ker (by simp [RingHom.mem_ker]))
-  simpa [sub_eq_zero] using h_zero
-
-/-- Two `k`-points `o₁, o₂ : A →ₐ[k] k` with `RingHom.ker o₁ ≤ RingHom.ker o₂` are equal. -/
-theorem eq_of_ker_le_ker {o₁ o₂ : A →ₐ[k] k} (h_ker : RingHom.ker o₁ ≤ RingHom.ker o₂) :
-    o₁ = o₂ :=
-  (eq_ofId_comp_of_ker_le h_ker).symm
-
-end Augmentation
-
 section IsolatedIdeal
 
 variable {k : Type u} {A : Type v}
@@ -90,23 +67,32 @@ theorem exists_algHom_ker_eq_of_mem_minimalPrimes {I : Ideal A}
     hp.isPrime.radical.symm ▸ hp.isPrime.ne_top ∘ (Ideal.eq_top_iff_one p).mpr
   obtain ⟨o, hpo, -⟩ := exists_algHom_apply_ne_zero_of_notMem_radical (k := k) (K := k) p h1
   obtain ⟨b, hb_colon, hb_ne⟩ := exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType
-    (x := o) (o := o) (by ext; rfl) (RingHom.ker_isPrime o) (hp.le.trans hpo)
+    (x := o) (o := o) (by simp [Algebra.ofId_self]) (RingHom.ker_isPrime o) (hp.le.trans hpo)
     fun w _ hw a ↦ h_tan w hw a
   refine ⟨o, le_antisymm (fun r hr ↦ ?_) hpo⟩
   have hbr : b * r ∈ p := hp.le (Submodule.mem_colon.mp hb_colon r hr)
   exact (hp.isPrime.mem_or_mem hbr).resolve_left fun hb_p ↦ hb_ne (RingHom.mem_ker.mp (hpo hb_p))
 
 /-- If every dual-number point `A →ₐ[k] DualNumber k` killing `I` has zero infinitesimal part, then
+every prime ideal `q ≥ I` is a minimal prime of `I`. -/
+theorem mem_minimalPrimes_of_isPrime_of_tangent_eq_zero {I : Ideal A}
+    (h_tan : ∀ w : A →ₐ[k] DualNumber k, I ≤ RingHom.ker w → ∀ a : A, (w a).snd = 0)
+    {q : Ideal A} [hq : q.IsPrime] (hIq : I ≤ q) :
+    q ∈ I.minimalPrimes := by
+  obtain ⟨p, hp, hpq⟩ := Ideal.exists_minimalPrimes_le hIq
+  obtain ⟨o, ho⟩ := exists_algHom_ker_eq_of_mem_minimalPrimes h_tan hp
+  have h_max : (RingHom.ker o).IsMaximal :=
+    RingHom.ker_isMaximal_of_surjective o fun c ↦ ⟨algebraMap k A c, o.commutes c⟩
+  rwa [← h_max.eq_of_le hq.ne_top (ho.symm ▸ hpq), ho]
+
+/-- If every dual-number point `A →ₐ[k] DualNumber k` killing `I` has zero infinitesimal part, then
 every prime ideal `q ≥ I` is the kernel of a `k`-point `o : A →ₐ[k] k`. -/
 theorem exists_algHom_ker_eq_of_isPrime {I : Ideal A}
     (h_tan : ∀ w : A →ₐ[k] DualNumber k, I ≤ RingHom.ker w → ∀ a : A, (w a).snd = 0)
-    {q : Ideal A} [hq : q.IsPrime] (hIq : I ≤ q) :
-    ∃ o : A →ₐ[k] k, RingHom.ker o = q := by
-  obtain ⟨p, hp, hpq⟩ := Ideal.exists_minimalPrimes_le hIq
-  obtain ⟨o, ho⟩ := exists_algHom_ker_eq_of_mem_minimalPrimes h_tan hp
-  have h_max : (RingHom.ker o.toRingHom).IsMaximal :=
-    RingHom.ker_isMaximal_of_surjective o.toRingHom fun c ↦ ⟨algebraMap k A c, o.commutes c⟩
-  exact ⟨o, h_max.eq_of_le hq.ne_top (ho.symm ▸ hpq)⟩
+    {q : Ideal A} [q.IsPrime] (hIq : I ≤ q) :
+    ∃ o : A →ₐ[k] k, RingHom.ker o = q :=
+  exists_algHom_ker_eq_of_mem_minimalPrimes h_tan
+    (mem_minimalPrimes_of_isPrime_of_tangent_eq_zero h_tan hIq)
 
 /-- If every dual-number point `A →ₐ[k] DualNumber k` killing `I` has zero infinitesimal part, then
 only finitely many `k`-points of `A` annihilate `I`. -/
@@ -115,30 +101,26 @@ theorem finite_algHom_of_tangent_eq_zero {I : Ideal A}
     {o : A →ₐ[k] k | I ≤ RingHom.ker o}.Finite := by
   have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
   refine ((Ideal.finite_minimalPrimes_of_isNoetherianRing A I).subset ?_).of_finite_image
-    (fun o₁ _ o₂ _ h ↦ eq_of_ker_le_ker h.le)
+    (fun o₁ _ o₂ _ h ↦ o₁.eq_of_ker_le_ker h.le)
   rintro _ ⟨o, ho, rfl⟩
   have : (RingHom.ker o).IsPrime := RingHom.ker_isPrime o
-  obtain ⟨p, hp, hp_le⟩ := Ideal.exists_minimalPrimes_le ho
-  obtain ⟨o', ho'⟩ := exists_algHom_ker_eq_of_mem_minimalPrimes h_tan hp
-  have h_max : (RingHom.ker o').IsMaximal :=
-    RingHom.ker_isMaximal_of_surjective o' fun c ↦ ⟨algebraMap k A c, o'.commutes c⟩
-  rwa [← h_max.eq_of_le (RingHom.ker_isPrime o).ne_top (ho'.symm ▸ hp_le), ho']
+  exact mem_minimalPrimes_of_isPrime_of_tangent_eq_zero h_tan ho
 
 /-- If every dual-number point `A →ₐ[k] DualNumber k` killing `I` has zero infinitesimal part, then
 every `k`-algebra map `φ : A →ₐ[k] D` into an integral domain `D` killing `I` factors uniquely
 through a `k`-point `o : A →ₐ[k] k` killing `I`. -/
-theorem exists_algHom_eq_ofId_comp_of_tangent_eq_zero {I : Ideal A}
+theorem existsUnique_algHom_eq_ofId_comp_of_tangent_eq_zero {I : Ideal A}
     (h_tan : ∀ w : A →ₐ[k] DualNumber k, I ≤ RingHom.ker w → ∀ a : A, (w a).snd = 0)
     {D : Type w} [CommRing D] [IsDomain D] [Algebra k D]
     (φ : A →ₐ[k] D) (hIφ : I ≤ RingHom.ker φ) :
     ∃! o : A →ₐ[k] k, I ≤ RingHom.ker o ∧ φ = (Algebra.ofId k D).comp o := by
   have : (RingHom.ker φ).IsPrime := RingHom.ker_isPrime φ
   obtain ⟨o, ho⟩ := exists_algHom_ker_eq_of_isPrime h_tan hIφ
-  refine ⟨o, ⟨ho.symm ▸ hIφ, eq_ofId_comp_of_ker_le ho.le⟩, fun o' ⟨_, ho'⟩ ↦ ?_⟩
-  refine eq_of_ker_le_ker fun r hr ↦ ?_
+  refine ⟨o, ⟨ho.symm ▸ hIφ, o.eq_ofId_comp_of_ker_le ho.le⟩, fun o' ⟨_, ho'⟩ ↦ ?_⟩
+  refine o'.eq_of_ker_le_ker fun r hr ↦ ?_
   have h_map : algebraMap k D (o' r) = algebraMap k D (o r) := by
     calc algebraMap k D (o' r) = φ r := (AlgHom.congr_fun ho' r).symm
-      _ = algebraMap k D (o r) := AlgHom.congr_fun (eq_ofId_comp_of_ker_le ho.le) r
+      _ = algebraMap k D (o r) := AlgHom.congr_fun (o.eq_ofId_comp_of_ker_le ho.le) r
   exact RingHom.mem_ker.mpr ((algebraMap k D).injective
     (h_map.symm.trans (by rw [RingHom.mem_ker.mp hr, map_zero])))
 
@@ -159,7 +141,7 @@ theorem isRadical_of_tangent_eq_zero {I : Ideal A}
   obtain ⟨o, ho⟩ := exists_algHom_ker_eq_of_isPrime h_tan hIm
   have hr_ker : r ∈ RingHom.ker o := ho ▸ hm_max.isPrime.radical_le_iff.mpr hIm hr
   obtain ⟨b, hb_colon, hb_ne⟩ := exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType
-    (x := o) (o := o) (by ext; rfl) (RingHom.ker_isPrime o) (ho.symm ▸ hIm)
+    (x := o) (o := o) (by simp [Algebra.ofId_self]) (RingHom.ker_isPrime o) (ho.symm ▸ hIm)
     fun w _ hw a ↦ h_tan w hw a
   have hb_m : b ∈ m := hm_le (Submodule.mem_colon_singleton.mpr
     (by simpa [smul_eq_mul] using Submodule.mem_colon.mp hb_colon r hr_ker))

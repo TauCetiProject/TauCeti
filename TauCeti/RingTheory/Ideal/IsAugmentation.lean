@@ -45,10 +45,11 @@ envelopes.
   (`AlgHom.augmentationProjection_surjective`), with kernel
   `LinearMap.range (Algebra.linearMap R A)` (`AlgHom.ker_augmentationProjection`).
 * `AlgHom.augmentationProjection_mul`: product formula for `ε.augmentationProjection (a * b)`.
-* `AlgHom.apply_algebraMap_eq_of_comp_augmentation` and
-  `AlgHom.apply_eq_zero_of_mem_ker_of_comp_augmentation`: an algebra map `o : S →ₐ[V] k`
-  factoring through an augmentation `x : S →ₐ[V] V` satisfies `o (algebraMap V S (x s)) = o s`
-  and vanishes on `RingHom.ker x`.
+* `AlgHom.apply_algebraMap_eq_of_comp_augmentation`,
+  `AlgHom.apply_eq_zero_of_mem_ker_of_comp_augmentation`, `AlgHom.eq_ofId_comp_of_ker_le`, and
+  `AlgHom.eq_of_ker_le_ker`: an algebra map `φ : A →ₐ[R] B` factors through an augmentation
+  `ε : A →ₐ[R] R` as `(Algebra.ofId R B).comp ε` if and only if `RingHom.ker ε ≤ RingHom.ker φ`;
+  in particular two augmentations with comparable kernels are equal.
 * `AlgHom.isAugmentation_ker`: `ker ε` is an augmentation ideal.
 * `AlgHom.equivProdKer`: the `R`-linear splitting `A ≃ₗ[R] R × ker ε`,
   `x ↦ (ε x, ε.augmentationProjection x)`.
@@ -184,6 +185,23 @@ theorem apply_eq_zero_of_mem_ker_of_comp_augmentation {V S k : Type*} [CommSemir
     (ho : (Algebra.ofId V k).comp x = o) {s : S} (hs : s ∈ RingHom.ker x) :
     o s = 0 := by
   rw [← o.apply_algebraMap_eq_of_comp_augmentation ho s, RingHom.mem_ker.mp hs, map_zero, map_zero]
+
+/-- If `ε : A →ₐ[R] R` is an augmentation and `φ : A →ₐ[R] B` is an `R`-algebra map with
+`RingHom.ker ε ≤ RingHom.ker φ`, then `φ` factors as `(Algebra.ofId R B).comp ε`. -/
+theorem eq_ofId_comp_of_ker_le {R A B : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    [Ring B] [Algebra R B] (ε : A →ₐ[R] R) {φ : A →ₐ[R] B}
+    (h_ker : RingHom.ker ε ≤ RingHom.ker φ) :
+    φ = (Algebra.ofId R B).comp ε := by
+  ext a
+  have h_zero : φ (a - algebraMap R A (ε a)) = 0 :=
+    RingHom.mem_ker.mp (h_ker (ε.sub_algebraMap_apply_mem_ker a))
+  simpa [sub_eq_zero] using h_zero
+
+/-- Two augmentations `ε₁, ε₂ : A →ₐ[R] R` with `RingHom.ker ε₁ ≤ RingHom.ker ε₂` are equal. -/
+theorem eq_of_ker_le_ker {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (ε₁ : A →ₐ[R] R) {ε₂ : A →ₐ[R] R} (h_ker : RingHom.ker ε₁ ≤ RingHom.ker ε₂) :
+    ε₁ = ε₂ := by
+  simpa [Algebra.ofId_self] using (ε₁.eq_ofId_comp_of_ker_le h_ker).symm
 
 section Retraction
 
