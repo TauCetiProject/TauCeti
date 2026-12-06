@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.UniformOn
+public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.MarkovChain.Coupling.Coalescing
 public import TauCeti.Probability.MarkovChain.Coupling.Mixing
 public import TauCeti.Probability.MarkovChain.Mixing
@@ -18,7 +19,9 @@ import TauCeti.Probability.Kernel.Invariance
 
 For `n ≥ 1` and `p` in the unit interval, `cycleWalk n p` is the lazy walk on `ZMod n`: from `x`
 it stays put with probability `1/2`, steps to `x + 1` with probability `p/2` and to `x - 1` with
-probability `(1 - p)/2`. Every row is a probability measure and the uniform law is stationary,
+probability `(1 - p)/2`. It is the lazy version `ProbabilityTheory.Kernel.lazyKernel` of the
+nearest-neighbour walk `cycleStep n p`, which steps to `x + 1` with probability `p` and to `x - 1`
+with probability `1 - p`. Every row is a probability measure and the uniform law is stationary,
 whatever `p` is. Once `n ≥ 3`, the walk is reversible for the uniform law only when `p = 1/2`.
 
 The main result is the coupling bound `4 t d(t) ≤ n²` on the distance `d(t)` to the uniform law,
@@ -32,7 +35,10 @@ the initial potential, which is at most `n² / 4`.
 
 ## Main declarations
 
-* `TauCeti.Probability.cycleWalk`: the lazy walk on `ZMod n` with drift parameter `p`.
+* `TauCeti.Probability.cycleStep`: the nearest-neighbour walk on `ZMod n` with drift parameter `p`.
+* `TauCeti.Probability.cycleWalk`: its lazy version, the lazy walk on `ZMod n`.
+* `TauCeti.Probability.cycleWalk_eq_lazyKernel`: `cycleWalk n p` is the lazy version of
+  `cycleStep n p`.
 * `TauCeti.Probability.cycleWalk_apply_singleton`: the transition probabilities.
 * `TauCeti.Probability.cycleWalk_invariant_uniformOn`: the uniform law is stationary.
 * `TauCeti.Probability.cycleWalk_isReversible_uniformOn_iff`: for `n ≥ 3`, the walk is reversible
@@ -65,24 +71,44 @@ namespace TauCeti.Probability
 
 variable (n : ℕ) [NeZero n] [MeasurableSpace (ZMod n)] [MeasurableSingletonClass (ZMod n)]
 
+/-- The nearest-neighbour walk on the `n`-cycle `ZMod n`: from `x` it steps to `x + 1` with
+probability `p` and to `x - 1` with probability `1 - p`. -/
+def cycleStep (p : I) : Kernel (ZMod n) (ZMod n) :=
+  Kernel.ofFunOfCountable fun x ↦ bernoulliMeasure (x + 1) (x - 1) p
+
 /-- The lazy walk on the `n`-cycle `ZMod n`: from `x` it stays put with probability `1/2`, steps
-to `x + 1` with probability `p/2` and to `x - 1` with probability `(1 - p)/2`. -/
+to `x + 1` with probability `p/2` and to `x - 1` with probability `(1 - p)/2`. It is the lazy
+version of the nearest-neighbour walk `cycleStep n p`. -/
 def cycleWalk (p : I) : Kernel (ZMod n) (ZMod n) :=
-  Kernel.ofFunOfCountable fun x ↦
-    (2⁻¹ : ℝ≥0∞) • Measure.dirac x + (2⁻¹ : ℝ≥0∞) • bernoulliMeasure (x + 1) (x - 1) p
+  (cycleStep n p).lazyKernel
 
 variable {n}
+
+/-- A row of the nearest-neighbour walk on the cycle is the two-point law of its two
+neighbours. -/
+@[simp]
+theorem cycleStep_apply (p : I) (x : ZMod n) :
+    cycleStep n p x = bernoulliMeasure (x + 1) (x - 1) p := by
+  rw [cycleStep, Kernel.ofFunOfCountable, Kernel.coe_mk]
+
+/-- Every row of the nearest-neighbour walk on the cycle is a probability measure. -/
+instance (p : I) : IsMarkovKernel (cycleStep n p) :=
+  ⟨fun x ↦ by rw [cycleStep_apply]; infer_instance⟩
+
+/-- The lazy walk on the cycle is the lazy version of the nearest-neighbour walk. -/
+theorem cycleWalk_eq_lazyKernel (p : I) : cycleWalk n p = (cycleStep n p).lazyKernel := by
+  rw [cycleWalk]
 
 /-- The rows of the lazy walk on the cycle. -/
 @[simp]
 theorem cycleWalk_apply (p : I) (x : ZMod n) :
     cycleWalk n p x =
       (2⁻¹ : ℝ≥0∞) • Measure.dirac x + (2⁻¹ : ℝ≥0∞) • bernoulliMeasure (x + 1) (x - 1) p := by
-  rw [cycleWalk, Kernel.ofFunOfCountable, Kernel.coe_mk]
+  rw [cycleWalk_eq_lazyKernel, Kernel.lazyKernel_apply, cycleStep_apply, smul_add]
 
 /-- Every row of the lazy walk on the cycle is a probability measure. -/
 instance (p : I) : IsMarkovKernel (cycleWalk n p) :=
-  ⟨fun x ↦ ⟨by simp [cycleWalk_apply, ENNReal.inv_two_add_inv_two]⟩⟩
+  inferInstanceAs (IsMarkovKernel (cycleStep n p).lazyKernel)
 
 /-- The transition probabilities of the lazy walk on the cycle. The three terms are added, so the
 formula also covers `n ≤ 2`, where some of the states `x - 1`, `x` and `x + 1` coincide. -/
@@ -103,16 +129,14 @@ private theorem sum_dirac_add_apply_singleton (c y : ZMod n) :
 /-- The uniform law on the cycle is stationary for the lazy walk, for every drift `p`. -/
 theorem cycleWalk_invariant_uniformOn (p : I) :
     (cycleWalk n p).Invariant (uniformOn (Set.univ : Set (ZMod n))) := by
+  rw [cycleWalk_eq_lazyKernel, Kernel.invariant_lazyKernel_iff]
   refine Kernel.invariant_iff_singleton.2 fun y ↦ ?_
-  have hsum : ∑ x : ZMod n, cycleWalk n p x {y} = 1 := by
-    have h0 : ∑ x : ZMod n, Measure.dirac x {y} = 1 := by
-      simp
-    simp only [cycleWalk_apply, bernoulliMeasure_def, FunLike.coe_add, FunLike.coe_smul,
+  have hsum : ∑ x : ZMod n, cycleStep n p x {y} = 1 := by
+    simp only [cycleStep_apply, bernoulliMeasure_def, FunLike.coe_add, FunLike.coe_smul,
       Pi.add_apply, Pi.smul_apply, Finset.sum_add_distrib, ← Finset.smul_sum, sub_eq_add_neg,
-      h0, sum_dirac_add_apply_singleton]
-    rw [← add_smul, toNNReal_add_toNNReal_symm, one_smul, smul_eq_mul, mul_one,
-      ENNReal.inv_two_add_inv_two]
-  simp [uniformOn_univ, tsum_fintype, ← Finset.mul_sum, hsum, -cycleWalk_apply]
+      sum_dirac_add_apply_singleton]
+    rw [← add_smul, toNNReal_add_toNNReal_symm, one_smul]
+  simp [uniformOn_univ, tsum_fintype, ← Finset.mul_sum, hsum, -cycleStep_apply]
 
 /-- **Reversibility of the lazy walk on the cycle.** Once `n ≥ 3`, the lazy walk on the cycle is
 reversible for the uniform law exactly when it has no drift, that is when `p = 1/2`. For other
@@ -127,30 +151,30 @@ theorem cycleWalk_isReversible_uniformOn_iff (hn : 3 ≤ n) (p : I) :
     have h' := (ZMod.natCast_eq_zero_iff 2 n).1 (by exact_mod_cast h)
     have := Nat.le_of_dvd two_pos h'
     omega
-  have h1 : (0 : ZMod n) ≠ 1 := by
-    intro h
-    apply h2
-    linear_combination -2 * h
   have hpq : (p : ℝ) = 2⁻¹ ↔ toNNReal p = toNNReal (σ p) := by
     rw [← NNReal.coe_inj, coe_toNNReal, coe_toNNReal, coe_symm_eq]
     constructor <;> intro h <;> linarith
-  have hinv : (2⁻¹ : ℝ≥0∞) ≠ 0 := ENNReal.inv_ne_zero.2 ENNReal.ofNat_ne_top
-  rw [Kernel.isReversible_iff_singleton, hpq]
+  have hstep (x y : ZMod n) : cycleStep n p x {y} =
+      (if x + 1 = y then (toNNReal p : ℝ≥0∞) else 0) +
+        (if x - 1 = y then (toNNReal (σ p) : ℝ≥0∞) else 0) := by
+    simp [bernoulliMeasure_def, Pi.single_apply, eq_comm]
+  rw [cycleWalk_eq_lazyKernel, Kernel.isReversible_lazyKernel_iff,
+    Kernel.isReversible_iff_singleton, hpq]
   simp only [hc, ENNReal.mul_right_inj (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top _))
-    (ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 Fintype.card_ne_zero)), cycleWalk_apply_singleton]
+    (ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 Fintype.card_ne_zero)), hstep]
   constructor
   · intro h
     have h01 := h 0 1
     have e₁ : (0 : ZMod n) - 1 ≠ 1 := fun h ↦ h2 (by linear_combination -h)
     have e₂ : (1 : ZMod n) + 1 ≠ 0 := fun h ↦ h2 (by linear_combination h)
-    simp only [h1, h1.symm, e₁, e₂, zero_add, sub_self, ↓reduceIte] at h01
-    simpa [ENNReal.mul_right_inj hinv (ENNReal.inv_ne_top.2 two_ne_zero)] using h01
+    simp only [e₁, e₂, zero_add, sub_self, ↓reduceIte, add_zero] at h01
+    exact_mod_cast h01
   · intro h x y
     have e₁ : x + 1 = y ↔ y - 1 = x := by
       constructor <;> intro h' <;> linear_combination -h'
     have e₂ : x - 1 = y ↔ y + 1 = x := by
       constructor <;> intro h' <;> linear_combination -h'
-    simp only [h, e₁, e₂, eq_comm (a := x)]
+    simp only [h, e₁, e₂]
     ring
 
 variable (n) in
@@ -207,22 +231,20 @@ private theorem gapPotential_add_one_add_gapPotential_sub_one {x y : ZMod n} (hx
   simp only [gapPotential, h₁, h₂]
   have ha : y - x ≠ 0 := sub_ne_zero.2 hxy.symm
   generalize y - x = a at ha ⊢
-  obtain ⟨k, hk, rfl⟩ : ∃ k < n, (k : ZMod n) = a := ⟨a.val, a.val_lt, a.natCast_zmod_val⟩
-  have hk0 : k ≠ 0 := by
-    rintro rfl
-    exact ha Nat.cast_zero
+  obtain ⟨k, hk0, hk, rfl⟩ : ∃ k, 0 < k ∧ k < n ∧ (k : ZMod n) = a :=
+    ⟨a.val, ZMod.val_pos.2 ha, a.val_lt, a.natCast_zmod_val⟩
   have hsub : (k : ZMod n) - 1 = ((k - 1 : ℕ) : ZMod n) := by
-    rw [Nat.cast_sub (Nat.one_le_iff_ne_zero.2 hk0), Nat.cast_one]
-  have hadd : (k : ZMod n) + 1 = ((k + 1 : ℕ) : ZMod n) := by push_cast; rfl
+    rw [Nat.cast_sub hk0, Nat.cast_one]
+  have hadd : (k : ZMod n) + 1 = ((k + 1 : ℕ) : ZMod n) := (Nat.cast_succ k).symm
   rw [hsub, hadd, ZMod.val_natCast, ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt hk,
     Nat.mod_eq_of_lt (by omega : k - 1 < n)]
   rcases Nat.lt_or_ge (k + 1) n with h | h
   · rw [Nat.mod_eq_of_lt h]
-    zify [h.le, (by omega : k - 1 ≤ n), hk.le, Nat.one_le_iff_ne_zero.2 hk0]
+    zify [h.le, (by omega : k - 1 ≤ n), hk.le, hk0]
     ring
   · obtain rfl : n = k + 1 := by omega
     rw [Nat.mod_self]
-    zify [(by omega : k - 1 ≤ k + 1), (by omega : k ≤ k + 1), Nat.one_le_iff_ne_zero.2 hk0]
+    zify [(by omega : k - 1 ≤ k + 1), (by omega : k ≤ k + 1), hk0]
     ring
 
 omit [NeZero n] [MeasurableSpace (ZMod n)] [MeasurableSingletonClass (ZMod n)] in
@@ -263,6 +285,15 @@ private theorem lintegral_gapPotential_cycleWalkCoupling_add (p : I) (z : ZMod n
     _ = gapPotential (x, y) := by
       rw [← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
 
+omit [NeZero n] in
+/-- The event that the two walkers differ is measurable. -/
+private theorem measurableSet_fst_ne_snd : MeasurableSet {w : ZMod n × ZMod n | w.1 ≠ w.2} := by
+  have : Countable (ZMod n) := by
+    cases n
+    · exact inferInstanceAs (Countable ℤ)
+    · infer_instance
+  exact (Set.to_countable _).measurableSet
+
 /-- Summed over the first `t` steps, the probabilities that the walkers have not yet met, plus the
 expected potential at time `t`, equal the initial potential. -/
 private theorem lintegral_gapPotential_pow_add_sum (p : I) (t : ℕ) (z : ZMod n × ZMod n) :
@@ -271,9 +302,9 @@ private theorem lintegral_gapPotential_pow_add_sum (p : I) (t : ℕ) (z : ZMod n
   induction t with
   | zero => simp [Kernel.one_def, Kernel.id_apply, lintegral_dirac]
   | succ t ih =>
-    have hD : MeasurableSet {w : ZMod n × ZMod n | w.1 ≠ w.2} := (Set.to_countable _).measurableSet
     rw [pow_succ', Kernel.mul_def, Kernel.lintegral_comp _ _ _ (measurable_of_countable _),
-      Finset.sum_range_succ, ← add_assoc, add_right_comm, ← ih, ← lintegral_indicator_one hD,
+      Finset.sum_range_succ, ← add_assoc, add_right_comm, ← ih,
+      ← lintegral_indicator_one measurableSet_fst_ne_snd,
       ← lintegral_add_right _ (measurable_of_countable _)]
     simp only [lintegral_gapPotential_cycleWalkCoupling_add]
 
@@ -282,7 +313,7 @@ private theorem lintegral_gapPotential_pow_add_sum (p : I) (t : ℕ) (z : ZMod n
 private theorem pow_succ_apply_ne_le (p : I) (t : ℕ) (z : ZMod n × ZMod n) :
     (cycleWalkCoupling n p ^ (t + 1)) z {w | w.1 ≠ w.2} ≤
       (cycleWalkCoupling n p ^ t) z {w | w.1 ≠ w.2} := by
-  have hD : MeasurableSet {w : ZMod n × ZMod n | w.1 ≠ w.2} := (Set.to_countable _).measurableSet
+  have hD := measurableSet_fst_ne_snd (n := n)
   rw [pow_succ', Kernel.mul_def, Kernel.comp_apply' _ _ _ hD, ← lintegral_indicator_one hD]
   refine lintegral_mono fun w ↦ ?_
   obtain ⟨x, y⟩ := w
@@ -344,13 +375,11 @@ together in one step, so the lazy walk is at its uniform stationary law after ev
 number of steps, for every drift `p`. -/
 theorem tvToStationary_cycleWalk_eq_zero_of_le_two (hn : n ≤ 2) (p : I) {t : ℕ} (ht : 1 ≤ t) :
     (cycleWalk n p).tvToStationary (uniformOn (Set.univ : Set (ZMod n))) t = 0 := by
-  have hD : MeasurableSet {w : ZMod n × ZMod n | w.1 ≠ w.2} := (Set.to_countable _).measurableSet
+  have hD := measurableSet_fst_ne_snd (n := n)
   -- On at most two states, every nonzero element is both `1` and `-1`.
   have hone {a : ZMod n} (ha : a ≠ 0) : a = 1 ∧ a = -1 := by
-    obtain ⟨k, hk, rfl⟩ : ∃ k < n, (k : ZMod n) = a := ⟨a.val, a.val_lt, a.natCast_zmod_val⟩
-    have hk0 : k ≠ 0 := by
-      rintro rfl
-      exact ha Nat.cast_zero
+    obtain ⟨k, hk0, hk, rfl⟩ : ∃ k, 0 < k ∧ k < n ∧ (k : ZMod n) = a :=
+      ⟨a.val, ZMod.val_pos.2 ha, a.val_lt, a.natCast_zmod_val⟩
     obtain rfl : k = 1 := by omega
     obtain rfl : n = 2 := by omega
     decide
