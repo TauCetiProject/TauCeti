@@ -20,19 +20,17 @@ Let `O` be a profinite commutative `StarRing` (`TauCeti.IsProfiniteRing O`) and 
 ring endomorphism commuting with `star`, tame at a `star`-fixed level `m` with exponent `p`,
 having an element `e` of trace `∑ i < p, (τ ^ i) e = 1`, and fixing an element `c` with `c - star c`
 a unit. For a monic `τ`-fixed polynomial `Q : O[X]` with `a * Q + w * (1 + m • X) = 1` and
-`Q ∣ (Q.map (starRingEnd O)).comp (-(X * w))`, this file proves that the skew-Cayley lift
-`AdjoinRoot.liftMap hQ_dvd` on `AdjoinRoot Q` sending `root Q ↦ -(root Q * mk Q w)` is an
-involution, and constructs polynomials `z, z' : O[X]` whose congruence factors `1 + m • z` and
-`1 + m • z'` are inverse modulo `Q` and whose twisted norm splits `1 + m • B` along `star` at every
-root `B` of `Q` satisfying `star B * (1 + m • B) = -B`.
+`Q ∣ (Q.map (starRingEnd O)).comp (-(X * w))`, this file uses the involutive skew-Cayley lift
+`AdjoinRoot.liftMap hQ_dvd` on `AdjoinRoot Q` sending `root Q ↦ -(root Q * mk Q w)` to construct
+polynomials `z, z' : O[X]` whose congruence factors `1 + m • z` and `1 + m • z'` are inverse
+modulo `Q` and whose twisted norm splits `1 + m • B` along `star` at every root `B` of `Q`
+satisfying `star B * (1 + m • B) = -B`.
 
 ## Main results
 
-* `TauCeti.TameHilbert90.liftMap_starRingEnd_neg_mul_comp_self`: involutivity of the skew-Cayley
-  lift `AdjoinRoot.liftMap hQ_dvd` on `AdjoinRoot Q`.
 * `TauCeti.TameHilbert90.exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq`: constructs
   `z, z' : O[X]` whose congruence factors are inverse in `AdjoinRoot Q` and whose twisted norm
-  splits `1 + of Q m * root Q` along `adjoinRootLiftStarNegMul hQ_dvd`.
+  splits `1 + of Q m * root Q` along `AdjoinRoot.liftMap hQ_dvd`.
 * `TauCeti.TameHilbert90.exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm`: evaluates the
   resulting polynomials at any root `B` of `Q` in an `O`-algebra `A` with compatible `star`,
   yielding `IsRootQuotient`.
@@ -52,29 +50,6 @@ public section
 open Finset Polynomial
 
 namespace TauCeti.TameHilbert90
-
-/-- The skew-Cayley lift `AdjoinRoot.liftMap hQ_dvd` sending `of Q x ↦ of Q (star x)` and
-`root Q ↦ -(root Q * mk Q w)` is an involution whenever `a * Q + w * (1 + m • X) = 1` and
-`star m = m`. -/
-theorem liftMap_starRingEnd_neg_mul_comp_self {O : Type*} [CommRing O] [StarRing O] {m : O}
-    (hm_star : star m = m) {Q a w : O[X]} (hw : a * Q + w * (1 + m • X) = 1)
-    (hQ_dvd : Q ∣ (Q.map (starRingEnd O)).comp (-(X * w))) :
-    (AdjoinRoot.liftMap hQ_dvd).comp (AdjoinRoot.liftMap hQ_dvd) =
-      RingHom.id (AdjoinRoot Q) := by
-  set ρ := AdjoinRoot.liftMap hQ_dvd
-  have hw_mk : AdjoinRoot.mk Q w * (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q) = 1 := by
-    simpa [smul_eq_C_mul] using AdjoinRoot.mk_mul_mk_eq_one_of_add_mul_eq_one hw
-  have hρw : ρ (AdjoinRoot.mk Q w) * AdjoinRoot.mk Q w = 1 := by
-    have h1 := congrArg ρ hw_mk
-    simp only [map_mul, map_add, map_one, ρ, AdjoinRoot.liftMap_of, AdjoinRoot.liftMap_root,
-      starRingEnd_apply, hm_star, map_neg, AdjoinRoot.mk_X] at h1
-    have h2 : 1 + AdjoinRoot.of Q m * -(AdjoinRoot.root Q * AdjoinRoot.mk Q w) =
-        AdjoinRoot.mk Q w := by linear_combination -hw_mk
-    rwa [h2] at h1
-  refine AdjoinRoot.ringHom_ext (RingHom.ext fun x ↦ by simp [ρ, starRingEnd_apply]) ?_
-  simp only [RingHom.comp_apply, RingHom.id_apply, ρ, AdjoinRoot.liftMap_root, map_neg, map_mul,
-    AdjoinRoot.mk_X]
-  linear_combination AdjoinRoot.root Q * hρw
 
 /-- **Twisted norm splitting inside `AdjoinRoot Q`.** Constructs `z, z' : O[X]` such that
 `1 + m • z'` inverts `1 + m • z` modulo `Q`, and the twisted norm of `1 + m • z` splits
@@ -102,7 +77,7 @@ theorem exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq {O : Type*} [CommRing
     (AdjoinRoot.mk Q w) (by rw [mul_comm, hw_mk])
   obtain ⟨g, hθg, hg_one, hg_rel⟩ := exists_fixed_unit_mul_map_eq_self hθ_pow
     (e := AdjoinRoot.of Q e) (by rw [AdjoinRoot.sum_map_pow_of hQτ, he, map_one])
-    (liftMap_starRingEnd_neg_mul_comp_self hm_star hw hQ_dvd)
+    (AdjoinRoot.liftMap_starRingEnd_neg_mul_comp_self hm_star hw hQ_dvd)
     (AdjoinRoot.ringHom_ext (RingHom.ext fun x ↦ by simp [θ, starRingEnd_apply, hτ_star])
       (by simp [θ, hθw]))
     (γ := AdjoinRoot.of Q c) (by simp [θ, hc])
