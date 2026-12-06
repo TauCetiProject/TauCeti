@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Dynamics.Flow.LevelCrossing
 public import TauCeti.Dynamics.Flow.Stable
 import TauCeti.Geometry.Manifold.Flow.Complete
+import TauCeti.Geometry.Manifold.Morse.Trajectory
 
 /-!
 # The space of trajectories of `cos θ` on the Klein bottle is the connected double cover
@@ -74,6 +75,13 @@ trajectory correspondence `C_*(C₁; o(ν⁻)) → C_*(C₀)` vanish, are discus
 * `TauCeti.KleinBottle.tendsto_heightFlow_atBot_of_trajectoryHomeomorph_eq`,
   `TauCeti.KleinBottle.tendsto_heightFlow_atTop_of_trajectoryHomeomorph_eq`: both endpoint maps
   are the double cover `ℝ / 2ℤ → ℝ / ℤ`.
+
+## Implementation notes
+
+The construction of the trajectory space (connecting set, level slice, orbit quotient) follows
+`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle.Trajectory.Space`, whose
+`TauCeti.sphereCircleTrajectoryHomeomorph` is built from `Flow.orbitQuotientHomeomorphLevelSlice`
+in the same way, there with the Klein bottle as the trajectory space.
 
 ## References
 
@@ -160,15 +168,6 @@ theorem isInvariant_connectingSet :
     IsInvariant (heightFlow hh hpos heven hhp hn) (connectingSet hh hpos heven hhp hn) :=
   Flow.isInvariant_biUnion_unstableSet_inter_biUnion_stableSet _ _ _
 
-/-- An angle in `[0, π]` whose cosine lies strictly between `-1` and `1` lies in `(0, π)`. -/
-private theorem mem_Ioo_of_cos_mem_Ioo {θ : ℝ} (hθ : θ ∈ Icc 0 π) (hcos : cos θ ∈ Ioo (-1) 1) :
-    θ ∈ Ioo 0 π := by
-  refine ⟨hθ.1.lt_of_ne ?_, hθ.2.lt_of_ne ?_⟩
-  · rintro rfl
-    simp at hcos
-  · rintro rfl
-    simp at hcos
-
 /-- **The connecting set is the complement of the critical circles.** A point of the Klein bottle
 lies on a trajectory from `C₁` to `C₀` exactly when its height lies strictly between `-1` and
 `1`. -/
@@ -203,43 +202,34 @@ theorem connectingSet_eq : connectingSet hh hpos heven hhp hn = height ⁻¹' Io
     exact ⟨mem_iUnion₂.2 ⟨_, mem_range_self _, Flow.mem_unstableSet.2 hbot⟩,
       mem_iUnion₂.2 ⟨_, mem_range_self _, Flow.mem_stableSet.2 htop⟩⟩
 
-/-- Off the critical circles, the flow line through a point is the image of an integral curve of
-`(sin θ / h θ) ∂_θ` on the plane whose angle stays in `(0, π)` and increases strictly; along it the
-height is the cosine of the angle. -/
-private theorem exists_strictMono_fst_of_height_mem_Ioo {x : KleinBottle}
-    (hx : height x ∈ Ioo (-1) 1) :
-    ∃ γ : ℝ → ℝ × ℝ, (∀ t, HasDerivAt γ (shearedTorusField h 0 (γ t)) t) ∧
-      (∀ σ, (γ σ).1 ∈ Ioo 0 π) ∧ StrictMono (fun σ ↦ (γ σ).1) ∧
-      ∀ σ, height (heightFlow hh hpos heven hhp hn σ x) = cos (γ σ).1 := by
-  have hh1 : ContDiff ℝ 1 h := hh.of_le (by exact_mod_cast hn)
-  obtain ⟨t, θ, hθ, rfl⟩ := exists_mkAngle_eq x
-  rw [height_mkAngle] at hx
-  obtain ⟨γ, hγ0, hγ⟩ := exists_hasDerivAt_shearedTorusField hh1 hhp hpos continuous_const (θ, t)
-  have hfst := fst_mem_Ioo_of_hasDerivAt_shearedTorusField hh1 hhp hpos hγ sin_zero sin_pi
-    (by rw [hγ0]; exact mem_Ioo_of_cos_mem_Ioo hθ hx)
-  refine ⟨γ, hγ, hfst, strictMono_of_hasDerivAt_pos
-    (hasDerivAt_fst_of_hasDerivAt_shearedTorusField hγ)
-    fun s ↦ div_pos (sin_pos_of_pos_of_lt_pi (hfst s).1 (hfst s).2) (hpos _), fun σ ↦ ?_⟩
-  have hflow := heightFlow_angleCover hh hpos heven hhp hn hγ σ
-  rw [hγ0, angleCover_apply] at hflow
-  rw [hflow, angleCover_apply, height_mkAngle]
-
 /-- **The height decreases strictly along the trajectories from `C₁` to `C₀`.** -/
 theorem strictAnti_height_heightFlow {x : KleinBottle} (hx : height x ∈ Ioo (-1) 1) :
     StrictAnti fun σ ↦ height (heightFlow hh hpos heven hhp hn σ x) := by
-  obtain ⟨γ, -, hfst, hmono, heq⟩ := exists_strictMono_fst_of_height_mem_Ioo hh hpos heven hhp hn hx
-  intro a b hab
-  simp only [heq]
-  exact strictAntiOn_cos ⟨(hfst a).1.le, (hfst a).2.le⟩ ⟨(hfst b).1.le, (hfst b).2.le⟩ (hmono hab)
+  let := productRiemannianBundle hh hpos heven hhp
+  have : IsContMDiffRiemannianBundle (𝓘(ℝ).prod (𝓡 1)) 1 (ℝ × EuclideanSpace ℝ (Fin 1))
+      (fun y : KleinBottle ↦ TangentSpace (𝓘(ℝ).prod (𝓡 1)) y) :=
+    IsContMDiffRiemannianBundle.of_le (n := n) (by exact_mod_cast hn)
+  refine IsMIntegralCurve.strictAnti_comp_neg_mgradient
+    (isMIntegralCurve_heightFlow hh hpos heven hhp hn x) (contMDiff_height.of_le (by simp)) ?_
+  rw [Flow.map_zero_apply, criticalPoints_height]
+  rintro (⟨s, rfl⟩ | ⟨s, rfl⟩) <;> norm_num [height_criticalCircle] at hx
 
 /-- **Every trajectory from `C₁` to `C₀` crosses the level `{height = 0}`.** -/
 theorem exists_height_heightFlow_eq_zero {x : KleinBottle} (hx : height x ∈ Ioo (-1) 1) :
     ∃ σ, height (heightFlow hh hpos heven hhp hn σ x) = 0 := by
-  obtain ⟨γ, hγ, hfst, -, heq⟩ := exists_strictMono_fst_of_height_mem_Ioo hh hpos heven hhp hn hx
-  obtain ⟨τ, hτ⟩ := exists_fst_eq_of_hasDerivAt_shearedTorusField_of_mem_Ioo_zero_pi
-    (hh.of_le (by exact_mod_cast hn)) hhp hpos hγ (hfst 0)
-    (θ := π / 2) ⟨by positivity, by linarith [pi_pos]⟩
-  exact ⟨τ, by rw [heq, hτ, cos_pi_div_two]⟩
+  let := productRiemannianBundle hh hpos heven hhp
+  obtain ⟨t, hbot, htop, -⟩ := exists_tendsto_of_isMIntegralCurve_of_height_mem_Ioo hh hpos
+    heven hhp hn (isMIntegralCurve_heightFlow hh hpos heven hhp hn x)
+    (by rwa [Flow.map_zero_apply])
+  have hcont := contMDiff_height.continuous
+  have h0 : (0 : ℝ) ∈ Ioo (height (criticalCircle (-1) (.inr rfl) t))
+      (height (criticalCircle 1 (.inl rfl) t)) := by
+    norm_num [height_criticalCircle]
+  obtain ⟨σ, -, hσ⟩ := isPreconnected_univ.intermediate_value_Ioo (l₁ := atTop) (l₂ := atBot)
+    (by simp) (by simp) (hcont.comp
+      ((heightFlow hh hpos heven hhp hn).continuous continuous_id continuous_const)).continuousOn
+    ((hcont.tendsto _).comp htop) ((hcont.tendsto _).comp hbot) h0
+  exact ⟨σ, hσ⟩
 
 /-! ### The trajectory space -/
 
