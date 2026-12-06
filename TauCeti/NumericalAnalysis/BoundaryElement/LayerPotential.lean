@@ -105,10 +105,10 @@ theorem doubleLayerKernel_eq_fderiv (hF : finrank ℝ F = 2 ∨ finrank ℝ F = 
   rw [h.fderiv, doubleLayerKernel]
   simp [real_inner_comm (ν y)]
 
-/-- The double-layer kernel `(x, y) ↦ ∂Φ(x - y)/∂ν(y)` for a constant direction `n`, as a
-function of `x - y`. -/
-private theorem doubleLayerKernel_const_eq (n x y : F) :
-    doubleLayerKernel (fun _ ↦ n) x y = doubleLayerKernel (fun _ ↦ n) (x - y) 0 := by
+/-- The double-layer kernel `∂Φ(x - y)/∂ν(y)` is the dipole in the fixed direction `ν y`,
+evaluated at `x - y`. -/
+private theorem doubleLayerKernel_eq_const_sub (ν : F → F) (x y : F) :
+    doubleLayerKernel ν x y = doubleLayerKernel (fun _ ↦ ν y) (x - y) 0 := by
   simp only [doubleLayerKernel, sub_zero]
 
 /-- For a fixed direction `n`, the dipole `z ↦ ⟪n, z⟫ / (ω ‖z‖^m)` is harmonic off the origin. -/
@@ -131,7 +131,7 @@ theorem harmonicOnNhd_doubleLayerKernel (ν : F → F) (y : F) :
     (harmonicAt_doubleLayerKernel_const (ν y) (sub_ne_zero.2 hx))
   convert h using 1
   ext w
-  simp only [doubleLayerKernel, sub_zero]
+  exact doubleLayerKernel_eq_const_sub ν w y
 
 /-- **The double-layer potential** `D φ x = ∫ ∂Φ(x - y)/∂ν(y) φ y dσ(y)` of a density `φ`
 against a measure `σ`, for a vector field `ν`, typically the outer normal of a boundary carrying
@@ -163,40 +163,33 @@ section Harmonic
 
 variable [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {σ : Measure F} {K : Set F}
 
+/-- A point off `K` differs from every point of `K`. -/
+private theorem ne_of_mem_compl_of_mem {α : Type*} {K : Set α} {x y : α} (hx : x ∈ Kᶜ)
+    (hy : y ∈ K) : x ≠ y :=
+  (ne_of_mem_of_not_mem hy (notMem_of_mem_compl hx)).symm
+
 /-- **The single-layer potential is harmonic off the boundary** in the plane and in space: for a
 measure `σ` carried by a compact set `K` and an integrable density `φ`, the potential `S φ` is
 harmonic on the complement of `K` (Kress, the remark after Definition 6.14). -/
 theorem harmonicOnNhd_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank ℝ F = 3)
     (hK : IsCompact K) (hσ : σ Kᶜ = 0) {φ : F → ℝ} (hφ : Integrable φ σ) :
     HarmonicOnNhd (singleLayerPotential σ φ) Kᶜ := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  -- A point off `K` differs from every point of `K`.
-  have hne : ∀ x ∈ Kᶜ, ∀ y : K, x ≠ y := fun x hx y ↦
-    (ne_of_mem_of_not_mem y.property (notMem_of_mem_compl hx)).symm
-  have hS : singleLayerPotential σ φ =
-      fun x ↦ ∫ y : K, φ y • laplaceFundamentalSolution F (x - y) ∂σ.comap Subtype.val := by
-    ext x
-    rw [singleLayerPotential, integral_eq_subtype_comap_of_ae_eq_zero hK.measurableSet
-      (by rw [Measure.restrict_eq_zero.2 hσ, ae_zero]; exact Filter.eventually_bot)]
-    simp_rw [smul_eq_mul, mul_comm (φ _)]
-  rw [hS]
-  refine harmonicOnNhd_integral_smul_of_contDiffOn
-    (F := fun p : F × F ↦ laplaceFundamentalSolution F (p.1 - p.2))
-    ((integrableOn_iff_comap_subtypeVal hK.measurableSet).1 hφ.integrableOn)
-    continuous_subtypeVal (isOpen_ne_fun continuous_fst continuous_snd) (fun p hp ↦ ?_)
-    hK.isClosed.isOpen_compl (fun x hx y ↦ mem_ofPred.2 (hne x hx y))
-    (fun y ↦ (harmonicOnNhd_laplaceFundamentalSolution_sub hF y).mono fun x hx ↦
-      mem_compl_singleton_iff.2 (hne x hx y))
+  refine harmonicOnNhd_integral_mul_of_measure_compl_eq_zero
+    (F := fun p : F × F ↦ laplaceFundamentalSolution F (p.1 - p.2)) hK hσ hφ
+    (isOpen_ne_fun continuous_fst continuous_snd) (fun p hp ↦ ?_) hK.isClosed.isOpen_compl
+    (fun x hx y hy ↦ mem_ofPred.2 (ne_of_mem_compl_of_mem hx hy))
+    (fun y hy ↦ (harmonicOnNhd_laplaceFundamentalSolution_sub hF y).mono fun x hx ↦
+      mem_compl_singleton_iff.2 (ne_of_mem_compl_of_mem hx hy))
   exact ((harmonicAt_laplaceFundamentalSolution hF (sub_ne_zero.2 hp)).1.comp p
     (contDiff_fst.sub contDiff_snd).contDiffAt).contDiffWithinAt
 
 /-- The double-layer kernel against a density, expanded in an orthonormal basis `b`:
-`∂Φ(x - y)/∂ν(y) φ y = ∑ᵢ ⟪b i, φ y • ν y⟫ ∂Φ(x - y)/∂bᵢ`. -/
+`∂Φ(x - y)/∂ν(y) φ y = ∑ᵢ ∂Φ(x - y)/∂bᵢ ⟪b i, φ y • ν y⟫`. -/
 private theorem doubleLayerKernel_mul_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ F)
     (ν : F → F) (φ : F → ℝ) (x y : F) :
     doubleLayerKernel ν x y * φ y =
-      ∑ i, ⟪b i, φ y • ν y⟫ • doubleLayerKernel (fun _ ↦ b i) x y := by
-  simp only [doubleLayerKernel, smul_eq_mul, inner_smul_right]
+      ∑ i, doubleLayerKernel (fun _ ↦ b i) x y * ⟪b i, φ y • ν y⟫ := by
+  simp only [doubleLayerKernel, inner_smul_right]
   rw [← b.sum_inner_mul_inner (ν y) (divergenceKernel volume (x - y)), Finset.sum_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [real_inner_comm (ν y) (b i)]
@@ -210,9 +203,6 @@ theorem harmonicOnNhd_doubleLayerPotential (hK : IsCompact K) (hσ : σ Kᶜ = 0
     {ν : F → F} (hφν : Integrable (fun y ↦ φ y • ν y) σ) :
     HarmonicOnNhd (doubleLayerPotential σ ν φ) Kᶜ := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  -- A point off `K` differs from every point of `K`.
-  have hne : ∀ x ∈ Kᶜ, ∀ y : K, x ≠ y := fun x hx y ↦
-    (ne_of_mem_of_not_mem y.property (notMem_of_mem_compl hx)).symm
   let b := stdOrthonormalBasis ℝ F
   -- The kernel for a constant direction `b i`, as a function on `F × F`; it is `C²` off the
   -- diagonal.
@@ -220,27 +210,32 @@ theorem harmonicOnNhd_doubleLayerPotential (hK : IsCompact K) (hσ : σ Kᶜ = 0
   have hG : ∀ i, ContDiffOn ℝ 2 (G i) {p : F × F | p.1 ≠ p.2} := fun i p hp ↦ by
     have h := ((harmonicAt_doubleLayerKernel_const (b i) (sub_ne_zero.2 hp)).1.comp p
       (contDiff_fst.sub contDiff_snd).contDiffAt).contDiffWithinAt (s := {p : F × F | p.1 ≠ p.2})
-    simpa only [G, Function.comp_def, ← doubleLayerKernel_const_eq] using h
+    convert h using 1
+    ext q
+    exact doubleLayerKernel_eq_const_sub (fun _ ↦ b i) q.1 q.2
   -- The weights `⟪b i, φ y • ν y⟫` are integrable.
-  have hg : ∀ i, Integrable (fun y : K ↦ ⟪b i, φ y • ν y⟫) (σ.comap Subtype.val) := fun i ↦
-    (integrableOn_iff_comap_subtypeVal hK.measurableSet).1
-      ((innerSL ℝ (b i)).integrable_comp hφν).integrableOn
-  -- Off `K` the potential is a finite sum of integrals of harmonic kernels.
+  have hg : ∀ i, Integrable (fun y ↦ ⟪b i, φ y • ν y⟫) σ := fun i ↦
+    (innerSL ℝ (b i)).integrable_comp hφν
+  -- Off `K` the potential is a finite sum of potentials with harmonic kernels.
   have hD : EqOn (doubleLayerPotential σ ν φ)
-      (fun x ↦ ∑ i, ∫ y : K, ⟪b i, φ y • ν y⟫ • G i (x, y) ∂σ.comap Subtype.val) Kᶜ := by
+      (fun x ↦ ∑ i, ∫ y, G i (x, y) * ⟪b i, φ y • ν y⟫ ∂σ) Kᶜ := by
     intro x hx
-    rw [doubleLayerPotential, integral_eq_subtype_comap_of_ae_eq_zero hK.measurableSet
-      (by rw [Measure.restrict_eq_zero.2 hσ, ae_zero]; exact Filter.eventually_bot)]
+    rw [doubleLayerPotential]
     simp only [doubleLayerKernel_mul_eq_sum b]
-    exact integral_finsetSum _ fun i _ ↦ integrable_smul_of_continuousOn (hg i)
-      continuous_subtypeVal (hG i).continuousOn fun y ↦ mem_ofPred.2 (hne x hx y)
-  have hsum : HarmonicOnNhd
-      (fun x ↦ ∑ i, ∫ y : K, ⟪b i, φ y • ν y⟫ • G i (x, y) ∂σ.comap Subtype.val) Kᶜ := by
-    refine HarmonicOnNhd.sum fun i _ ↦ harmonicOnNhd_integral_smul_of_contDiffOn (hg i)
-      continuous_subtypeVal (isOpen_ne_fun continuous_fst continuous_snd) (hG i)
-      hK.isClosed.isOpen_compl (fun x hx y ↦ mem_ofPred.2 (hne x hx y)) fun y ↦ ?_
-    exact (harmonicOnNhd_doubleLayerKernel (fun _ ↦ b i) y).mono fun x hx ↦
-      mem_compl_singleton_iff.2 (hne x hx y)
+    refine integral_finsetSum _ fun i _ ↦ ?_
+    -- Each summand is integrable: `σ` lives on `K`, where the kernel is continuous.
+    refine (integrable_iff_comap_subtypeVal_of_ae_eq_zero hK.measurableSet
+      (by rw [Measure.restrict_eq_zero.2 hσ, ae_zero]; exact Filter.eventually_bot)).2 ?_
+    simpa only [G, Function.comp_def, smul_eq_mul, mul_comm] using integrable_smul_of_continuousOn
+      ((integrableOn_iff_comap_subtypeVal hK.measurableSet).1 (hg i).integrableOn)
+      continuous_subtypeVal (hG i).continuousOn
+      fun y ↦ mem_ofPred.2 (ne_of_mem_compl_of_mem hx y.property)
+  have hsum : HarmonicOnNhd (fun x ↦ ∑ i, ∫ y, G i (x, y) * ⟪b i, φ y • ν y⟫ ∂σ) Kᶜ :=
+    HarmonicOnNhd.sum fun i _ ↦ harmonicOnNhd_integral_mul_of_measure_compl_eq_zero hK hσ (hg i)
+      (isOpen_ne_fun continuous_fst continuous_snd) (hG i) hK.isClosed.isOpen_compl
+      (fun x hx y hy ↦ mem_ofPred.2 (ne_of_mem_compl_of_mem hx hy)) fun y hy ↦
+      (harmonicOnNhd_doubleLayerKernel (fun _ ↦ b i) y).mono fun x hx ↦
+        mem_compl_singleton_iff.2 (ne_of_mem_compl_of_mem hx hy)
   intro x hx
   exact (harmonicAt_congr_nhds (hD.eventuallyEq_of_mem
     (hK.isClosed.isOpen_compl.mem_nhds hx))).2 (hsum x hx)
