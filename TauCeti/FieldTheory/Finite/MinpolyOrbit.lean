@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.Extension
 public import Mathlib.FieldTheory.Minpoly.Field
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import Mathlib.Data.Nat.ModEq
+import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The Frobenius orbit of an element algebraic over a finite field
@@ -427,6 +428,30 @@ theorem isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq
       (hirr.pow_card_pow_natDegree_sub_one_eq_one (minpoly.aeval K x)
         (minpoly.coeff_zero_ne_zero hint hx0))
   exact ⟨hint, Nat.dvd_antisymm hdeg ((Nat.pow_sub_one_dvd_pow_sub_one_iff hq).1 horder)⟩
+
+/-- Over a finite field `K` with `q` elements, if `x` has order `q ^ r - 1` with `r > 1` in a
+domain, then every translate `x + c` by an element of `K` is a power `x ^ i` with
+`i < q ^ r - 1`. -/
+theorem exists_pow_eq_add_algebraMap_of_orderOf_eq
+    {K L : Type*} [Field K] [Finite K] [CommRing L] [IsDomain L] [Algebra K L] {x : L} {r : ℕ}
+    (hr : 1 < r) (hx : orderOf x = Nat.card K ^ r - 1) (c : K) :
+    ∃ i < Nat.card K ^ r - 1, x ^ i = x + algebraMap K L c := by
+  obtain ⟨hint, hdeg⟩ := isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by omega) hx
+  have hint_add : IsIntegral K (x + algebraMap K L c) := hint.add isIntegral_algebraMap
+  have hdeg_add : (minpoly K (x + algebraMap K L c)).natDegree = r := by
+    simp [minpoly.add_algebraMap, natDegree_comp, hdeg]
+  -- `x + c ≠ 0`, since its minimal polynomial has degree `r > 1`
+  have hy0 : x + algebraMap K L c ≠ 0 := by
+    intro hz
+    simp only [hz, minpoly.zero, natDegree_X] at hdeg_add
+    omega
+  have hp : (x + algebraMap K L c) ^ (Nat.card K ^ r - 1) = 1 := by
+    simpa only [hdeg_add] using
+      (minpoly.irreducible hint_add).pow_card_pow_natDegree_sub_one_eq_one
+        (minpoly.aeval K _) (minpoly.coeff_zero_ne_zero hint_add hy0)
+  have : NeZero (Nat.card K ^ r - 1) :=
+    ⟨(Nat.sub_pos_of_lt (Nat.one_lt_pow (by omega) Finite.one_lt_card)).ne'⟩
+  exact (IsPrimitiveRoot.iff_orderOf.2 hx).eq_pow_of_pow_eq_one hp
 
 end FiniteField
 
