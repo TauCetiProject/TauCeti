@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.IsoLocus
 
 /-!
@@ -62,11 +63,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X Y : Scheme.{u}}
-
-/-- The image of the closed subscheme cut out by `I` under `f` is the image of its support. -/
-private theorem range_subschemeι_comp (I : X.IdealSheafData) (f : X ⟶ Y) :
-    Set.range (I.subschemeι ≫ f) = f '' I.support := by
-  rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, I.range_subschemeι]
 
 /-- The closed subscheme cut out by `I` maps onto its image in `Y` by the closed immersion
 `I.subschemeι ≫ f` when its image under `f` is closed and lies in the iso locus of `f`. -/
