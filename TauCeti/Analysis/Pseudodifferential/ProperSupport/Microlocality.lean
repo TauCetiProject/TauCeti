@@ -86,6 +86,8 @@ on the Sobolev scale, for the `H^s` wave front sets of vector-valued distributio
 
 (`TauCeti.Symbol.vectorSobolevWaveFrontSet_quantizeDistribution_subset`,
 `TauCeti.Symbol.vectorSobolevWaveFrontSet_subset_quantizeDistribution_union_characteristicSet`).
+Projecting the first inclusion, `Op(a) T` is `H^{s - m}` near every point near which `T` is `H^s`
+(`TauCeti.Symbol.vectorSobolevSingularSupport_quantizeDistribution_subset`).
 In a local frame this is how a properly supported operator between vector bundles acts on
 distributional sections in a chart. Elliptic test operators detect the wave front set of systems
 too: `WF(T) = ⋂ Char(c)` over the properly supported `c` of order `0` with values in `V →L[ℂ] V`
@@ -185,6 +187,7 @@ and every `H^s` wave front set are preserved up to the shift by `m`.
   `(x, ξ)` and neither `(x, ξ)` nor `(x, -ξ)` lies in `Char(a)`, then so is every `Re ⟪v, T⟫`. This
   is how a system acts on the components of a real functional on vector-valued test functions.
 * `TauCeti.Symbol.vectorSobolevWaveFrontSet_quantizeDistribution_subset`,
+  `TauCeti.Symbol.vectorSobolevSingularSupport_quantizeDistribution_subset`,
   `TauCeti.Symbol.vectorSobolevWaveFrontSet_inter_subset_quantizeDistribution_of_isEllipticOn`,
   `TauCeti.Symbol.vectorSobolevWaveFrontSet_subset_quantizeDistribution_union_characteristicSet`,
   `TauCeti.Symbol.isMicrolocallySobolevAt_re_inner_of_quantizeDistribution`: the same for the
@@ -1162,6 +1165,17 @@ theorem vectorSobolevWaveFrontSet_quantizeDistribution_subset (ha : a.HasNearDia
   obtain ⟨j, -, hj⟩ := mem_iUnion₂.1 (sobolevWaveFrontSet_sum_subset _ _ _ hp)
   exact sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet _ _ _
     (sobolevWaveFrontSet_quantizeDistribution_subset _ s _ hj)
+
+/-- **Properly supported systems lose their order locally.** For a symbol `a` of order `m` with
+values in `V →L[ℂ] W` whose quantization has kernel supported within distance `R` of the diagonal,
+and every `V`-valued distribution `T` on `ℝⁿ`, `Op(a) T` is `H^{s - m}` near every point near which
+`T` is `H^s`: `singsupp_{s - m}(Op(a) T) ⊆ singsupp_s(T)`. -/
+theorem vectorSobolevSingularSupport_quantizeDistribution_subset (ha : a.HasNearDiagonalKernel R)
+    (s : ℝ) (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) :
+    (quantizeDistribution ha T).vectorSobolevSingularSupport (s - m) ⊆
+      T.vectorSobolevSingularSupport s := by
+  rw [← fst_image_vectorSobolevWaveFrontSet, ← fst_image_vectorSobolevWaveFrontSet]
+  exact image_mono (vectorSobolevWaveFrontSet_quantizeDistribution_subset ha s T)
 
 /-- **Microlocal Sobolev elliptic regularity of properly supported systems.** For a symbol `a` of
 order `m` with values in `V →L[ℂ] W` whose quantization has kernel supported within distance `R` of
