@@ -65,9 +65,9 @@ private theorem continuous_scaledWeightedNormSq_right (v : ι → ℂ) :
   simp only [funext (scaledWeightedNormSq_def W v)]
   fun_prop
 
-theorem scaledWeightedNormSq_zero (hW : ∀ i, W i ≠ 0) (v : ι → ℂ) :
-    scaledWeightedNormSq W v 0 = 0 := by
-  simp [scaledWeightedNormSq_def, zero_pow (hW _)]
+theorem scaledWeightedNormSq_zero (v : ι → ℂ) : scaledWeightedNormSq W v 0 = 0 := by
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rcases eq_or_ne (W i) 0 with h | h <;> simp [h]
 
 /-- If `v` has a nonzero coordinate of positive weight, the weighted norm of its real scaling by
 `t` is strictly increasing in `t ≥ 0`. -/
@@ -93,11 +93,13 @@ theorem strictMonoOn_scaledWeightedNormSq_of_ne_zero (hW : ∀ i, W i ≠ 0) {v 
 
 /-- For `t ≥ 1` the weighted norm of the real scaling of `v` by `t` is at least `t²` times the
 weighted norm of `v`. -/
-private theorem mul_scaledWeightedNormSq_one_le (hW : ∀ i, W i ≠ 0) (v : ι → ℂ) {t : ℝ}
-    (ht : 1 ≤ t) : t ^ 2 * scaledWeightedNormSq W v 1 ≤ scaledWeightedNormSq W v t := by
+private theorem mul_scaledWeightedNormSq_one_le (v : ι → ℂ) {t : ℝ} (ht : 1 ≤ t) :
+    t ^ 2 * scaledWeightedNormSq W v 1 ≤ scaledWeightedNormSq W v t := by
   rw [scaledWeightedNormSq_def, scaledWeightedNormSq_def, Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ ↦ ?_
-  have h : t ≤ t ^ W i := le_self_pow₀ ht (hW i)
+  rcases eq_or_ne (W i) 0 with hW | hW
+  · simp [hW]
+  have h : t ≤ t ^ W i := le_self_pow₀ ht hW
   simp only [one_pow, mul_one]
   have : t ^ 2 ≤ (t ^ W i) ^ 2 := by gcongr
   nlinarith [sq_nonneg ‖v i‖, (Nat.cast_nonneg (W i) : (0 : ℝ) ≤ _),
@@ -105,7 +107,7 @@ private theorem mul_scaledWeightedNormSq_one_le (hW : ∀ i, W i ≠ 0) (v : ι 
 
 private theorem scaledWeightedNormSq_one_pos (hW : ∀ i, W i ≠ 0) {v : ι → ℂ} (hv : v ≠ 0) :
     0 < scaledWeightedNormSq W v 1 := by
-  rw [← scaledWeightedNormSq_zero hW v]
+  rw [← scaledWeightedNormSq_zero v]
   exact strictMonoOn_scaledWeightedNormSq_of_ne_zero hW hv (mem_Ici.2 le_rfl)
     (show (0 : ℝ) ≤ 1 by norm_num) one_pos
 
@@ -120,7 +122,7 @@ theorem existsUnique_pos_scaledWeightedNormSq_eq (hW : ∀ i, W i ≠ 0) (hb : 0
   set R := max 1 (b / scaledWeightedNormSq W v 1)
   have hR : 1 ≤ R := le_max_left _ _
   have hRS : b ≤ scaledWeightedNormSq W v R := by
-    refine le_trans ?_ (mul_scaledWeightedNormSq_one_le hW v hR)
+    refine le_trans ?_ (mul_scaledWeightedNormSq_one_le v hR)
     have h1 : b / scaledWeightedNormSq W v 1 * scaledWeightedNormSq W v 1 ≤
         R * scaledWeightedNormSq W v 1 :=
       mul_le_mul_of_nonneg_right (le_max_right _ _) hS.le
@@ -128,10 +130,10 @@ theorem existsUnique_pos_scaledWeightedNormSq_eq (hW : ∀ i, W i ≠ 0) (hb : 0
     nlinarith
   obtain ⟨t, ⟨ht₀, -⟩, ht⟩ := intermediate_value_Icc (zero_le_one.trans hR)
     (continuous_scaledWeightedNormSq_right v).continuousOn
-    ⟨by rw [scaledWeightedNormSq_zero hW]; exact hb.le, hRS⟩
+    ⟨by rw [scaledWeightedNormSq_zero]; exact hb.le, hRS⟩
   have htpos : 0 < t := by
     refine ht₀.lt_of_ne fun h ↦ ?_
-    rw [← h, scaledWeightedNormSq_zero hW] at ht
+    rw [← h, scaledWeightedNormSq_zero] at ht
     linarith
   refine ⟨t, ⟨htpos, ht⟩, fun t' ⟨ht', ht'eq⟩ ↦ ?_⟩
   exact (strictMonoOn_scaledWeightedNormSq_of_ne_zero hW hv).injOn ht'.le htpos.le
