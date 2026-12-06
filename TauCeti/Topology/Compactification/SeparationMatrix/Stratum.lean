@@ -173,7 +173,7 @@ theorem blockSeparationMatrix_apply_of_gt {i j : S} (h : b i < b j) :
 
 /-- Assembling extended separation matrices on the fibres of `b` gives an extended separation
 matrix. -/
-theorem IsSeparationMatrix.blockSeparationMatrix (hE : ∀ m, IsSeparationMatrix (E m)) :
+theorem isSeparationMatrix_blockSeparationMatrix (hE : ∀ m, IsSeparationMatrix (E m)) :
     IsSeparationMatrix (blockSeparationMatrix b E) := by
   refine ⟨fun i j ↦ ?_, fun i j k h₁ h₂ ↦ ?_⟩
   · rcases lt_trichotomy (b i) (b j) with h | h | h
@@ -212,7 +212,7 @@ theorem IsSeparationMatrix.blockSeparationMatrix (hE : ∀ m, IsSeparationMatrix
 matrix in the stratum of `b`. -/
 theorem blockSeparationMatrix_mem_separationStratum (hE : ∀ m, IsSeparationMatrix (E m))
     (hfin : ∀ m i j, E m i j ≠ ⊤) : blockSeparationMatrix b E ∈ separationStratum b := by
-  refine ⟨IsSeparationMatrix.blockSeparationMatrix hE, fun i j ↦ ?_⟩
+  refine ⟨isSeparationMatrix_blockSeparationMatrix hE, fun i j ↦ ?_⟩
   rcases lt_trichotomy (b j) (b i) with h | h | h
   · simp [blockSeparationMatrix_apply_of_lt h, h]
   · simp [blockSeparationMatrix_apply_of_eq rfl h, hfin, h]
