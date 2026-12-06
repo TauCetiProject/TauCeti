@@ -17,8 +17,8 @@ import TauCeti.RingTheory.RootsOfUnity.Basic
 /-!
 # Sums of two squares in the maximal real subfield of a CM field
 
-Let `K` be a CM field containing a primitive fourth and a primitive seventh root of unity, for
-instance a primitive `5040`-th root of unity, and `K⁺` its maximal real subfield. Then `K = K⁺(i)`
+Let `K` be a CM field containing a primitive fourth and a primitive seventh root of unity, such
+as a primitive `5040`-th root of unity, and `K⁺` its maximal real subfield. Then `K = K⁺(i)`
 with `i² = -1`, and `K / K⁺` is unramified at every finite place
 (`NumberField.IsCMField.isUnramifiedAt_of_isPrimitiveRoot`). So every unit of a completion `K⁺_v`
 at a finite place is a norm from `K`, that is a sum of two squares in `K⁺_v`
@@ -38,6 +38,11 @@ Landherr's theorem for hermitian forms over `K`
   `K⁺` are sums of two squares.
 * `NumberField.IsCMField.exists_sq_add_sq_add_mul_eq_of_isPrimitiveRoot`: the input to Landherr's
   theorem.
+* `NumberField.IsCMField.complexConj_eq_neg_of_isPrimitiveRoot`: complex conjugation negates a
+  primitive fourth root of unity.
+* `NumberField.IsCMField.exists_hermitian_eq_one_of_isPrimitiveRoot`: a binary hermitian form
+  `⟨p, β; conj β, q⟩` with `p` totally positive and, at each finite place, `p` or `q` a unit,
+  represents `1`; this is the global step of the Hasse principle for representing `1`.
 
 ## References
 
@@ -55,6 +60,10 @@ is a norm from a quadratic algebra over `F[X] / (X² - (q p - B²))`; here the u
 the places of `K⁺` and the conclusion is stated in coordinates over `K⁺`. Its local input
 (`New.mem_closure_range_norm_of_apply_eq`, through the norms `conj y * y` of units of the integral
 finite adeles of `K`) is replaced here by the unramifiedness of `K / K⁺`.
+
+`NumberField.IsCMField.exists_hermitian_eq_one_of_isPrimitiveRoot` follows the algebraic part of
+`New.Core.exists_form_eq_one` in the same file, stated for a binary hermitian form in coordinates
+over `K`, with `NumberField.IsCMField.complexConj K` in place of a star structure.
 -/
 
 public section
@@ -106,5 +115,60 @@ theorem exists_sq_add_sq_add_mul_eq_of_isPrimitiveRoot {ζ₄ ζ₇ : K} (h₄ :
   · refine .inr ⟨fun hq ↦ ?_, exists_sq_add_sq_of_isPrimitiveRoot h₄ h₇ v (hval q h)⟩
     rw [hq, map_zero] at h
     exact zero_ne_one h
+
+/-- Complex conjugation of a CM field sends a primitive fourth root of unity `ζ` to `-ζ`: its
+image is a square root of `-1`, and it is not `ζ` since `ζ` does not lie in `K⁺`. -/
+theorem complexConj_eq_neg_of_isPrimitiveRoot {ζ : K} (h : IsPrimitiveRoot ζ 4) :
+    complexConj K ζ = -ζ := by
+  have hsq : ζ * ζ = -1 := by rw [← sq, h.sq_eq_neg_one]
+  rcases mul_self_eq_mul_self_iff.1 (show complexConj K ζ * complexConj K ζ = ζ * ζ by
+    rw [← map_mul, hsq, map_neg, map_one]) with h' | h'
+  · exact absurd ((complexConj_eq_self_iff K _).1 h') (h.notMem_maximalRealSubfield (by decide))
+  · exact h'
+
+/-- **Binary hermitian forms over `K` represent `1`.** Let `K` be a CM field containing a
+primitive fourth and a primitive seventh root of unity, `p, q ∈ K⁺` with `p` totally positive such
+that at every finite place of `K⁺` the element `p` or the element `q` has valuation `1`, and
+`β ∈ K`. Then the hermitian form `⟨p, β; conj β, q⟩` represents `1`: there are `x, y ∈ K` with
+`conj x * x * p + conj x * y * β + conj y * x * conj β + conj y * y * q = 1`. -/
+theorem exists_hermitian_eq_one_of_isPrimitiveRoot {ζ₄ ζ₇ : K} (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) {p q : K⁺} (β : K) (hp : IsTotallyPositive p)
+    (hpq : ∀ v : HeightOneSpectrum (𝓞 K⁺), v.valuation K⁺ p = 1 ∨ v.valuation K⁺ q = 1) :
+    ∃ x y : K, complexConj K x * x * p + complexConj K x * y * β +
+      complexConj K y * x * complexConj K β + complexConj K y * y * q = 1 := by
+  set c := complexConj K
+  have hreal (r : K⁺) : c r = r := complexConj_apply_eq_self K r
+  -- The real part `B = (β + conj β) / 2` of `β` lies in `K⁺`.
+  let B : K⁺ := ⟨(β + c β) / 2, (complexConj_eq_self_iff K _).1 (by
+    rw [map_div₀, map_add, complexConj_apply_apply, map_ofNat, add_comm])⟩
+  have hB : β + c β = 2 * (B : K) := (mul_div_cancel₀ _ two_ne_zero).symm
+  obtain ⟨a, b, d, e, h_sum, h_orth⟩ :=
+    exists_sq_add_sq_add_mul_eq_of_isPrimitiveRoot h₄ h₇ B hp hpq
+  have h_sum' : (a : K) ^ 2 + d ^ 2 + (q * p - B ^ 2) * (b ^ 2 + e ^ 2) = p := by
+    exact_mod_cast congrArg Subtype.val h_sum
+  have h_orth' : (a : K) * b + d * e = 0 := by exact_mod_cast congrArg Subtype.val h_orth
+  -- With `i = ζ₄`, put `α = a + d i` and `γ = i (b + e i)`; then `conj γ * α` is real.
+  have hi : ζ₄ * ζ₄ = -1 := by rw [← sq, h₄.sq_eq_neg_one]
+  have hci : c ζ₄ = -ζ₄ := complexConj_eq_neg_of_isPrimitiveRoot h₄
+  set α : K := a + d * ζ₄
+  set γ : K := b * ζ₄ - e
+  have hα : c α * α = a ^ 2 + d ^ 2 := by
+    simp only [α, map_add, map_mul, hreal, hci]
+    linear_combination -(d : K) ^ 2 * hi
+  have hγ : c γ * γ = b ^ 2 + e ^ 2 := by
+    simp only [γ, map_sub, map_mul, hreal, hci]
+    linear_combination -(b : K) ^ 2 * hi
+  have h_cross : c γ * α = c α * γ := by
+    simp only [α, γ, map_add, map_sub, map_mul, hreal, hci]
+    linear_combination -2 * ζ₄ * h_orth'
+  -- `p` is positive at a real place of `K⁺`, so it is nonzero.
+  have hp0 : (p : K) ≠ 0 := fun h ↦ by
+    have hw := isTotallyPositive_iff.1 hp _ (IsTotallyReal.isReal (Classical.arbitrary _))
+    simp [show p = 0 from Subtype.ext h] at hw
+  refine ⟨(α - γ * B) / p, γ, ?_⟩
+  simp only [map_div₀, map_sub, map_mul, hreal]
+  field_simp
+  linear_combination h_sum' + hα + (q * p - B ^ 2 : K) * hγ + (c α * γ - c γ * γ * B) * hB
+    + (c β - B) * h_cross
 
 end NumberField.IsCMField
