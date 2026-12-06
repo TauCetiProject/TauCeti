@@ -181,6 +181,7 @@ def transAmbientHomeomorph_toDehnFilling
       Y :=
   (S.transAmbientHomeomorph e).toDehnFilling (h.comp e.isOpenEmbedding)
 
+omit [T2Space X] in
 /-- The Dehn filling in a new ambient presentation sends every exterior point through the
 inverse ambient map to the original framed-sphere exterior. -/
 @[simp]
@@ -208,10 +209,8 @@ theorem transAmbientHomeomorph_toDehnFilling_exteriorEmbedding
     exact hx⟩
   change (S.transAmbientHomeomorph e).exteriorEmbedding x' = _
   rw [transAmbientHomeomorph_exteriorEmbedding]
-  apply congrArg S.exteriorEmbedding
-  apply Subtype.ext
-  rfl
 
+omit [T2Space X] in
 /-- Changing the ambient presentation of a framed knot retains every point of the filling
 solid torus in the surgery result. -/
 @[simp]
