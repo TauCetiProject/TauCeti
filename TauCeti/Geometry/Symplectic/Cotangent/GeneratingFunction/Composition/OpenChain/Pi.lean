@@ -28,8 +28,8 @@ product `Fin (n + 1) → M`, a manifold for `ModelWithCorners.pi`.
 Composing the `n + 2` relations means matching the cotangent points at every internal vertex,
 `-d_2 S_i(q_i, a_i) = d_1 S_(i+1)(a_i, q_(i+2))`, that is, `a` is a critical point of
 `a' ↦ F(q, Q, a')` on `Fin (n + 1) → M`. A derivative on a finite product vanishes exactly when its
-slices in every factor do (`TauCeti.mfderiv_eq_zero_iff_forall_mfderiv_update_eq_zero`), and moving
-the vertex `a_i` only moves the two edges at it.
+slices in every factor do (`TauCeti.mfderiv_eq_zero_iff_forall_mfderiv_comp_update_eq_zero`), and
+moving the vertex `a_i` only moves the two edges at it.
 
 When this critical point is nondegenerate at `((q₀, Q₀), a₀)`, the internal vertices can be
 eliminated near `(q₀, Q₀)` (`TauCeti.CotangentBundle.exists_generatingComposition_openChain`): there
@@ -197,7 +197,7 @@ private theorem generatingTarget_openChainHead_eq_generatingSource_openChainTail
     simpa only [openChainTail, openChainVertexEdge_succ_apply_eq _ Q q Q] using h
   rw [generatingTarget_eq_generatingSource_iff hH hT]
   simp only [openChainHead_add_openChainTail]
-  rw [mvfderiv_eq_zero_iff, mfderiv_eq_zero_iff_forall_mfderiv_update_eq_zero hF]
+  rw [mvfderiv_eq_zero_iff, mfderiv_eq_zero_iff_forall_mfderiv_comp_update_eq_zero hF]
   refine forall_congr' fun i ↦ ?_
   -- In the direction of `a_i`, the open-chain sum differs by a constant from the sum of its two
   -- edges at `a_i`.

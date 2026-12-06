@@ -36,7 +36,7 @@ manifold derivative of a map into a normed space is its Fréchet derivative
 (`TauCeti.hasMFDerivAt_pi_modelWithCornersSelf_iff`). Appending a differentiable component to a
 differentiable family of maps into normed spaces with `Fin.snoc` gives a differentiable family
 (`MDifferentiableAt.finSnoc`). A map on the product has vanishing derivative exactly when each of
-its coordinate slices does (`TauCeti.mfderiv_eq_zero_iff_forall_mfderiv_update_eq_zero`).
+its coordinate slices does (`TauCeti.mfderiv_eq_zero_iff_forall_mfderiv_comp_update_eq_zero`).
 
 ## Main declarations
 
@@ -52,7 +52,7 @@ its coordinate slices does (`TauCeti.mfderiv_eq_zero_iff_forall_mfderiv_update_e
 * `TauCeti.hasMFDerivAt_pi_modelWithCornersSelf_iff`: on a finite product of normed spaces,
   manifold derivatives into a normed space are Fréchet derivatives.
 * `MDifferentiableAt.finSnoc`: appending a differentiable component with `Fin.snoc`.
-* `TauCeti.mfderiv_eq_zero_iff_forall_mfderiv_update_eq_zero`: a derivative on a finite product
+* `TauCeti.mfderiv_eq_zero_iff_forall_mfderiv_comp_update_eq_zero`: a derivative on a finite product
   vanishes exactly when the derivatives of its coordinate slices do.
 
 ## References
@@ -266,7 +266,7 @@ theorem mfderiv_comp_update {E' : Type*} [NormedAddCommGroup E'] [NormedSpace �
 exactly when each of its coordinate slices `y ↦ f (update x i y)` has vanishing derivative at
 `x i`. This is the finite-product analogue of the vanishing of a derivative on `M × M'` through
 its two slices. -/
-theorem mfderiv_eq_zero_iff_forall_mfderiv_update_eq_zero {E' : Type*} [NormedAddCommGroup E']
+theorem mfderiv_eq_zero_iff_forall_mfderiv_comp_update_eq_zero {E' : Type*} [NormedAddCommGroup E']
     [NormedSpace 𝕜 E'] {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {f : (∀ i, M i) → N} {x : ∀ i, M i}
     (hf : MDifferentiableAt (ModelWithCorners.pi I) J f x) :
