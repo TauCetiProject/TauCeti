@@ -41,9 +41,8 @@ identity.
 * `Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive`: over a field in which `2` is
   invertible, a nonzero functional `φ` with `φ ∘ g = -φ` takes the value `1` on the
   `-1`-eigenspace of `g`.
-* `Module.End.range_halfOneAdd_of_involutive`, `Module.End.ker_halfOneAdd`,
-  `Module.End.centralizer_halfOneAdd`: `½ (1 + g)` has range the `1`-eigenspace and kernel the
-  `-1`-eigenspace of `g`, and commutes with the same endomorphisms as `g`.
+* `Module.End.range_halfOneAdd_of_involutive`, `Module.End.ker_halfOneAdd`: `½ (1 + g)` has range
+  the `1`-eigenspace and kernel the `-1`-eigenspace of `g`.
 * `Module.End.finrank_centralizer_of_involutive`,
   `Module.End.finrank_centralizer_inf_ker_trace_of_involutive`: **the centralizer of an
   involution.** If the `±1`-eigenspaces of an involution `g` of a finite-dimensional vector space
@@ -205,16 +204,6 @@ theorem ker_halfOneAdd : LinearMap.ker (halfOneAdd k g) = g.eigenspace (-1) := b
   rw [LinearMap.mem_ker, mem_eigenspace_iff, neg_one_smul, ← Module.End.smul_def,
     halfOneAdd_smul_eq_zero_iff, Module.End.smul_def]
 
-/-- An endomorphism commutes with `½ (1 + g)` exactly when it commutes with `g`. -/
-theorem centralizer_halfOneAdd :
-    Subalgebra.centralizer k {halfOneAdd k g} = Subalgebra.centralizer k {g} := by
-  ext T
-  simp only [Subalgebra.mem_centralizer_iff, Set.mem_singleton_iff, forall_eq]
-  refine ⟨fun h ↦ ?_, fun h ↦ commute_halfOneAdd k h⟩
-  have h' : Commute (halfOneAdd k g - halfOneAdd k (-g)) T :=
-    Commute.sub_left h (by rw [halfOneAdd_neg_eq_one_sub]; exact (Commute.one_left T).sub_left h)
-  rwa [halfOneAdd_sub_halfOneAdd_neg] at h'
-
 variable {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V] [Module K V]
   [FiniteDimensional K V] {g : Module.End K V}
 
@@ -224,7 +213,7 @@ and `b`, the endomorphisms commuting with `g` form a space of dimension `a ^ 2 +
 theorem finrank_centralizer_of_involutive (hg : Function.Involutive g) :
     finrank K (Subalgebra.centralizer K {g}) =
       finrank K (g.eigenspace 1) ^ 2 + finrank K (g.eigenspace (-1)) ^ 2 := by
-  rw [← centralizer_halfOneAdd (k := K), ← range_halfOneAdd_of_involutive hg, ← ker_halfOneAdd]
+  rw [← centralizer_halfOneAdd K, ← range_halfOneAdd_of_involutive hg, ← ker_halfOneAdd]
   exact LinearMap.IsIdempotentElem.finrank_centralizer
     (isIdempotentElem_halfOneAdd_of_involutive hg)
 
@@ -237,7 +226,7 @@ theorem finrank_centralizer_inf_ker_trace_of_involutive (hg : Function.Involutiv
     finrank K ↥(Subalgebra.toSubmodule (Subalgebra.centralizer K {g}) ⊓
         LinearMap.ker (LinearMap.trace K V)) =
       finrank K (g.eigenspace 1) ^ 2 + finrank K (g.eigenspace (-1)) ^ 2 - 1 := by
-  rw [← centralizer_halfOneAdd (k := K), ← range_halfOneAdd_of_involutive hg, ← ker_halfOneAdd]
+  rw [← centralizer_halfOneAdd K, ← range_halfOneAdd_of_involutive hg, ← ker_halfOneAdd]
   exact LinearMap.IsIdempotentElem.finrank_centralizer_inf_ker_trace
     (isIdempotentElem_halfOneAdd_of_involutive hg)
 
