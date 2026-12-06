@@ -37,9 +37,10 @@ diagram (`TauCeti.CategoryTheory.cechTotalSpectralObjectDiagram`), although no c
 raw refinement functions is given, and so do their spectral sequences when `ι' = EInt`
 (`TauCeti.CategoryTheory.cechTotalSpectralSequenceDiagram`). When colimits of the shape of the
 preorder exist and are exact, as filtered colimits of modules are, the colimit of this diagram is
-computed page by page (`TauCeti.CategoryTheory.cechTotalSpectralSequence`,
-`TauCeti.CategoryTheory.isColimitCechTotalSpectralSequencePage`): this is the pagewise filtered
-colimit of the fixed-family spectral sequences.
+computed page by page (`TauCeti.CategoryTheory.cechTotalSpectralSequence`): every page functor
+preserves these colimits (`CategoryTheory.SpectralSequence.preservesColimitsOfShape_pageFunctor`),
+so `isColimitOfPreserves` identifies each page of the colimit with the colimit of the pages. This
+is the pagewise filtered colimit of the fixed-family spectral sequences.
 
 ## Main definitions
 
@@ -60,8 +61,6 @@ colimit of the fixed-family spectral sequences.
   by a raw refinement does not depend on it.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectMap_hom_app_abutmentIso_hom`: the
   identification of the abutments intertwines refinement maps.
-* `TauCeti.CategoryTheory.isColimitCechTotalSpectralSequencePage`: each page of the colimit
-  spectral sequence is the colimit of the pages.
 
 ## References
 
@@ -199,27 +198,14 @@ section Abutment
 
 variable {Φ} (hΦ : IsZero (Φ.obj ⊥))
 
-include hΦ in
-/-- When the value of `Φ` at `⊥` is zero, so is the map of total Čech complexes from `⊥` to `⊤`. -/
-private lemma cechTotalComplex_map_bot_top_eq_zero {ν : Type w} (W : ν → C) :
-    (Φ ⋙ cechTotalComplexFunctor W).map (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤)) = 0 :=
-  ((cechTotalComplexFunctor W).map_isZero hΦ).eq_of_src _ _
-
-include hΦ in
-private lemma mono_cechTotalComplex_map_bot_top {ν : Type w} (W : ν → C) :
-    Mono ((Φ ⋙ cechTotalComplexFunctor W).map (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) :=
-  mono_of_source_iso_zero _ ((cechTotalComplexFunctor W).map_isZero hΦ).isoZero
-
 /-- When the value of `Φ` at `⊥` is zero, for instance for the filtration by internal degree
 (`isZero_presheafStupidFiltration_obj_bot`), the abutment `H^n(⊥ ≤ ⊤)` of the spectral object of
-the total Čech complexes of `Φ` on a family `W` is the total Čech cohomology of `Φ.obj ⊤`. -/
+the total Čech complexes of `Φ` on a family `W` is the total Čech cohomology of `Φ.obj ⊤`. It is
+`CochainComplex.spectralObjectHBotIso` for `Φ ⋙ cechTotalComplexFunctor W`. -/
 def cechTotalSpectralObjectAbutmentIso {ν : Type w} (W : ν → C) (n : ℤ) :
     (cechTotalSpectralObject Φ W).abutment n ≅
       ((cechTotalComplexFunctor W).obj (Φ.obj ⊤)).homology n :=
-  have := mono_cechTotalComplex_map_bot_top hΦ W
-  CochainComplex.spectralObjectHIsoCokernel _ _ n ≪≫
-    (HomologicalComplex.homologyFunctor A _ n).mapIso
-      (cokernelIsoOfEq (cechTotalComplex_map_bot_top_eq_zero hΦ W) ≪≫ cokernelZeroIsoTarget)
+  CochainComplex.spectralObjectHBotIso _ ((cechTotalComplexFunctor W).map_isZero hΦ) ⊤ n
 
 /-- The identification of the abutments with total Čech cohomology intertwines the morphism of
 spectral objects induced by a morphism of families with the refinement map on total Čech
@@ -231,17 +217,8 @@ lemma cechTotalSpectralObjectMap_hom_app_abutmentIso_hom
         (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
         (cechTotalSpectralObjectAbutmentIso hΦ U n).hom =
       (cechTotalSpectralObjectAbutmentIso hΦ V n).hom ≫
-        HomologicalComplex.homologyMap (cechTotalComplexMap (Φ.obj ⊤) φ) n := by
-  have := mono_cechTotalComplex_map_bot_top hΦ U
-  have := mono_cechTotalComplex_map_bot_top hΦ V
-  dsimp only [cechTotalSpectralObjectAbutmentIso, Iso.trans_hom, Functor.mapIso_hom,
-    HomologicalComplex.homologyFunctor_map]
-  rw [cechTotalSpectralObjectMap, ← Category.assoc,
-    CochainComplex.spectralObjectMap_hom_app_spectralObjectHIsoCokernel_hom, Category.assoc,
-    Category.assoc, ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
-  congr 2
-  rw [← cancel_epi (cokernel.π _)]
-  simp
+        HomologicalComplex.homologyMap (cechTotalComplexMap (Φ.obj ⊤) φ) n :=
+  CochainComplex.spectralObjectMap_hom_app_spectralObjectHBotIso_hom _ _ _ ⊤ n
 
 end Abutment
 
@@ -272,16 +249,11 @@ lemma cechTotalSpectralSequenceDiagram_map {i j : J} (f : i ⟶ j) (φ : E j ⟶
 variable [HasColimitsOfShape J A] [HasExactColimitsOfShape J A]
 
 /-- The colimit over a preorder of families of the spectral sequences of total Čech complexes of
-`Φ`, computed page by page (`isColimitCechTotalSpectralSequencePage`). -/
+`Φ`, computed page by page: every page functor preserves colimits of this shape
+(`CategoryTheory.SpectralSequence.preservesColimitsOfShape_pageFunctor`), so each page of the
+colimit is the colimit of the pages (`isColimitOfPreserves`). -/
 abbrev cechTotalSpectralSequence : E₂CohomologicalSpectralSequence A :=
   colimit (cechTotalSpectralSequenceDiagram Φ E hE)
-
-/-- **Pagewise colimits.** Each page of the colimit spectral sequence is the colimit of the pages
-of the spectral sequences of the families. -/
-def isColimitCechTotalSpectralSequencePage (r : ℤ) (hr : 2 ≤ r) :
-    IsColimit ((SpectralSequence.pageFunctor A _ 2 r hr).mapCocone
-      (colimit.cocone (cechTotalSpectralSequenceDiagram Φ E hE))) :=
-  isColimitOfPreserves (SpectralSequence.pageFunctor A _ 2 r hr) (colimit.isColimit _)
 
 end SpectralSequence
 

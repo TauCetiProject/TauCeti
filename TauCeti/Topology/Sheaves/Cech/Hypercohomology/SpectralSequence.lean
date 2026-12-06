@@ -24,11 +24,11 @@ page, induced by refinements do not depend on the raw refinement functions
 
 The internal-degree spectral sequence of Čech hypercohomology
 (`TauCeti.Topology.cechHypercohomologySpectralSequence`) is the colimit over point-neighborhood
-covers of these fixed-cover spectral sequences, taken page by page
-(`TauCeti.Topology.isColimitCechHypercohomologySpectralSequencePage`). This needs exact colimits
-of the shape of the directed preorder of covers, as in categories of modules, where filtered
-colimits are exact. On a fixed cover, the first page (numbered `2` in Mathlib's indexing) is the
-cohomology of the graded pieces of the filtration
+covers of these fixed-cover spectral sequences, taken page by page: every page functor preserves
+these colimits (`CategoryTheory.SpectralSequence.preservesColimitsOfShape_pageFunctor`). This
+needs exact colimits of the shape of the directed preorder of covers, as in categories of modules,
+where filtered colimits are exact. On a fixed cover, the first page (numbered `2` in Mathlib's
+indexing) is the cohomology of the graded pieces of the filtration
 (`CochainComplex.spectralSequenceFirstPageXIso`), and the abutment is the total Čech cohomology
 of the piece at `⊤` of the filtration, which is `P`
 (`TauCeti.CategoryTheory.cechTotalSpectralObjectAbutmentIso`, with
@@ -38,11 +38,6 @@ of the piece at `⊤` of the filtration, which is `P`
 
 * `TauCeti.Topology.cechHypercohomologySpectralSequence X A P`: the colimit over point-neighborhood
   covers of the spectral sequences of the internal-degree filtrations of total Čech complexes.
-
-## Main results
-
-* `TauCeti.Topology.isColimitCechHypercohomologySpectralSequencePage`: each page is the colimit over
-  covers of the pages of the fixed-cover spectral sequences.
 
 ## References
 
@@ -75,15 +70,6 @@ abbrev cechHypercohomologySpectralSequence (P : (Opens X)ᵒᵖ ⥤ CochainCompl
     E₂CohomologicalSpectralSequence A :=
   cechTotalSpectralSequence (presheafStupidFiltration P) PointOpenCover.toFormalCoproduct
     (fun _ _ h ↦ h)
-
-/-- Each page of the internal-degree spectral sequence of Čech hypercohomology is the colimit over
-point-neighborhood covers of the pages of the fixed-cover spectral sequences. -/
-def isColimitCechHypercohomologySpectralSequencePage (P : (Opens X)ᵒᵖ ⥤ CochainComplex A ℤ)
-    (r : ℤ) (hr : 2 ≤ r) :
-    IsColimit ((SpectralSequence.pageFunctor A _ 2 r hr).mapCocone
-      (colimit.cocone (cechTotalSpectralSequenceDiagram (presheafStupidFiltration P)
-        PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h)))) :=
-  isColimitCechTotalSpectralSequencePage _ _ _ r hr
 
 /-- Over a ring, the internal-degree spectral sequence of Čech hypercohomology is defined for every
 presheaf of complexes of modules: filtered colimits of modules are exact. -/
