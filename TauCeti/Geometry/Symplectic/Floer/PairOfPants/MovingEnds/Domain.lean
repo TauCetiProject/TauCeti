@@ -261,6 +261,12 @@ theorem exists_movingEndChart_eq {e : Option ι} {z : ℝ × ℝ}
     obtain ⟨hai, hzi⟩ := ne_zero_and_ne_of_pos_movingEndCoord_some h
     exact ⟨_, by simp [movingEndCoord_some], realChart_add_mul_cylindricalEndLift_endCoord hai hzi⟩
 
+/-- A set contained in the punctured plane omits every input center in real coordinates. -/
+theorem inputCenter_notMem_of_subset {s : Set (ℝ × ℝ)}
+    (hs : s ⊆ {z | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}) (i : ι) :
+    Complex.equivRealProdCLM (c i) ∉ s :=
+  fun hi ↦ mem_ofPred.mp (hs hi) i (Complex.equivRealProdCLM.symm_apply_apply _)
+
 /-! ### Integrability of energy densities on the ends -/
 
 section Integrability
@@ -289,9 +295,8 @@ private theorem exists_forall_comp_inputChart_eventuallyEq_zero {W : Type*} [Zer
     rw [Metric.mem_ball, dist_eq_norm,
       norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub]
     exact hN _ hw.le
-  have hf : f (Complex.equivRealProdCLM (Complex.equivRealProdCLM.symm z)) = 0 := hball hz
-  change f z = 0
-  rwa [ContinuousLinearEquiv.apply_symm_apply] at hf
+  simpa only [mem_preimage, mem_ofPred_eq, ContinuousLinearEquiv.apply_symm_apply,
+    Function.comp_apply, Pi.zero_apply, z] using hball hz
 
 /-- A `C¹` section whose support avoids the center `c i` has integrable `W^{1,2}` energy
 density in the chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of the input end `i` over every

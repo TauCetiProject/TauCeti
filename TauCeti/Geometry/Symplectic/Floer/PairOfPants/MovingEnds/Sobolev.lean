@@ -399,7 +399,7 @@ private theorem lintegral_ends_le_of_movingEnds (ha : ∀ i, a i ≠ 0)
     rw [ENNReal.ofReal_mul (hM0 i)]
     gcongr
     exact setLIntegral_Ioi_prod_Ico_le (integrableOn_sobolevDensity_comp_realChart_of_movingEnds hξ
-      i (fun h ↦ hξU h i (Complex.equivRealProdCLM.symm_apply_apply _)) T)
+      i (inputCenter_notMem_of_subset hξU i) T)
       fun ζ ↦ sobolevDensity_nonneg _ ζ
   · refine (lintegral_image_positiveEndChart_inf_le hc measurableSet_Ioi
       (fun s hs ↦ by linarith [mem_Ioi.1 hs]) fun ζ _ ↦ hd _).trans ?_
