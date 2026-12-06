@@ -192,6 +192,17 @@ theorem mdifferentiableAt (h : σ.IsMomentMap a μ) (Z : 𝔤) (x : M) :
     MDifferentiableAt I 𝓘(ℝ) (fun y ↦ μ y Z) x :=
   (h.contMDiff Z).mdifferentiableAt (by simp)
 
+/-- **A moment map is continuous** into the dual `𝔤*` of a finite-dimensional Lie algebra, with its
+module topology: in a basis `b` of `𝔤`, `μ x = ∑ᵢ μ x (b i) • b^*_i` has smooth coefficients. -/
+protected theorem continuous [FiniteDimensional ℝ 𝔤] [TopologicalSpace (Module.Dual ℝ 𝔤)]
+    [IsModuleTopology ℝ (Module.Dual ℝ 𝔤)] (h : σ.IsMomentMap a μ) : Continuous μ := by
+  have := IsModuleTopology.toContinuousAdd ℝ (Module.Dual ℝ 𝔤)
+  let b := Module.finBasis ℝ 𝔤
+  have hμ : μ = fun x ↦ ∑ i, μ x (b i) • b.coord i :=
+    funext fun x ↦ (b.sum_dual_apply_smul_coord (μ x)).symm
+  rw [hμ]
+  exact continuous_finsetSum _ fun i _ ↦ (h.contMDiff (b i)).continuous.smul continuous_const
+
 /-- **The levels of a moment map are closed.** The level `μ⁻¹(c)` is the intersection of the levels
 `μ_Z⁻¹(c Z)` of the continuous components. -/
 theorem isClosed_preimage_singleton (h : σ.IsMomentMap a μ) (c : Module.Dual ℝ 𝔤) :

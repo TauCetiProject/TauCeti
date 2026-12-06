@@ -27,12 +27,14 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
 * `Convex.apply_smul_add_smul_eq_bot_of_convex_epigraph` — a value `⊥` propagates along
   segments towards points of the effective domain;
 * `TauCeti.convex_setOf_ne_top` — the effective domain is convex;
-* `TauCeti.convexOn_toReal` — the real representative is convex on the effective domain;
+* `TauCeti.convexOn_toReal` and `TauCeti.convexOn_univ_toReal` — the real representative is
+  convex on the effective domain, hence on all of `E` when `f` is finite;
 * `TauCeti.convex_epigraph_coe_mul_iff` — scaling by a positive real preserves convexity of the
   epigraph;
 * `TauCeti.setOf_ite_ne_top`, `TauCeti.ite_ne_bot` and `TauCeti.convexOn_iff_convex_epigraph_ite`
   — a real function extended by `⊤` off `Ω` has effective domain `Ω`, never takes the value `⊥`,
-  and has convex real epigraph exactly when it is convex on `Ω`.
+  and has convex real epigraph exactly when it is convex on `Ω`;
+* `ConvexOn.convex_epigraph_coe` — a real function convex on all of `E` has convex real epigraph.
 
 ## References
 
@@ -112,6 +114,13 @@ theorem convexOn_toReal (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot :
     EReal.toReal_le_toReal (le_coe_of_convex_epigraph hf hx hy ha hb hab) (hbot _)
       (EReal.coe_ne_top _)
 
+/-- The real representative of a convex function `f : E → EReal` that takes neither the value `⊥`
+nor the value `⊤` is convex on all of `E`. -/
+theorem convexOn_univ_toReal (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥)
+    (htop : ∀ x, f x ≠ ⊤) : ConvexOn ℝ univ fun x => (f x).toReal := by
+  rw [← eq_univ_of_forall (s := {x | f x ≠ ⊤}) htop]
+  exact convexOn_toReal hf hbot
+
 section Ite
 
 variable {Ω : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ}
@@ -138,6 +147,12 @@ theorem convexOn_iff_convex_epigraph_ite :
   by_cases hp : p.1 ∈ Ω <;> simp [hp]
 
 end Ite
+
+/-- A real function convex on all of `E` has convex real epigraph when viewed as an extended-real
+function. This is the converse of `TauCeti.convexOn_univ_toReal`. -/
+theorem _root_.ConvexOn.convex_epigraph_coe {u : E → ℝ} (hu : ConvexOn ℝ univ u) :
+    Convex ℝ {p : E × ℝ | (u p.1 : EReal) ≤ p.2} := by
+  simpa only [mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hu
 
 /-- Scaling an extended-real potential by a positive real number `c` does not change convexity of
 its real epigraph: the two epigraphs differ by scaling the height coordinate. -/

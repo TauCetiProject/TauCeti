@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import TauCeti.Geometry.Symplectic.Flux.Hamiltonian
 
@@ -62,6 +63,9 @@ ordinary homotopy invariance vanishes wherever `G` is stationary
 the same compactly supported flux (`TauCeti.Diffeotopy.compactFlux_eq_of_homotopy`,
 `TauCeti.Diffeotopy.IsHomotopy.compactFlux_eq`), and a loop contractible through such a homotopy
 has zero compactly supported flux (`TauCeti.Diffeotopy.compactFlux_eq_zero_of_homotopy_refl`).
+In particular reparametrizing time by a map fixing both ends, whose straight-line homotopy only
+passes through time slices of the diffeotopy, keeps the compactly supported flux
+(`TauCeti.Diffeotopy.compactFlux_reparam`).
 
 Similarly, a diffeotopy with a Hamiltonian `F`, read along the motion, has flux form `d g` for
 a smooth function `g` vanishing wherever `F (x, ·) = 0`. If `F` vanishes outside a compact set
@@ -110,6 +114,8 @@ time-one flow has compactly supported flux `[α]`.
 * `TauCeti.Diffeotopy.compactFlux_eq_of_homotopy`, `TauCeti.Diffeotopy.IsHomotopy.compactFlux_eq`,
   `TauCeti.Diffeotopy.compactFlux_eq_zero_of_homotopy_refl`: diffeotopies homotopic with a common
   compact support have the same compactly supported flux.
+* `TauCeti.Diffeotopy.compactFlux_reparam`: reparametrizations fixing both ends of time have the
+  same compactly supported flux.
 * `TauCeti.Diffeotopy.HasHamiltonian.fluxForm_mem_exactCompactlySupportedForms`,
   `TauCeti.Diffeotopy.HasHamiltonian.compactFlux_eq_zero`: a diffeotopy with a compactly
   supported Hamiltonian has compactly supported exact flux form and zero compactly supported flux.
@@ -492,6 +498,20 @@ theorem compactFlux_eq_zero_of_homotopy_refl [R1Space M] (σ : closedForms J M 2
     (fun p ↦ by rw [hG₁, cylinderMap_apply, refl_apply]) h₀
     (fun x s ↦ by rw [h₁, hfinal, final_refl, Diffeomorph.coe_refl, id_eq]) hL hGL,
     compactFlux_refl]
+
+/-- **Reparametrization invariance of the compactly supported flux.** Reparametrizing a
+diffeotopy which is the identity outside a compact set by a smooth map of the unit interval fixing
+both of its ends does not change its compactly supported flux, for every closed two-form. -/
+theorem compactFlux_reparam [R1Space M] (σ : closedForms J M 2)
+    {ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯} (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1)
+    (hΦ : Φ.final ∈ SmoothForm.diffeomorphStabilizer σ.val)
+    (h : (Φ.reparam ρ).final ∈ SmoothForm.diffeomorphStabilizer σ.val)
+    (hcΦ : Φ.fluxForm σ.val ∈ compactlySupportedForms J M 1)
+    (hc : (Φ.reparam ρ).fluxForm σ.val ∈ compactlySupportedForms J M 1) {K : Set M}
+    (hK : IsCompact K) (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ) :
+    (Φ.reparam ρ).compactFlux σ h hc = Φ.compactFlux σ hΦ hcΦ :=
+  -- Every stage of the straight-line homotopy is a time slice of `Φ`, so it fixes `Kᶜ`.
+  (Φ.isHomotopy_reparam h₀ h₁).compactFlux_eq σ hK (fun _ hx _ _ ↦ hΦK _ hx) h hΦ hc hcΦ
 
 end Homotopy
 

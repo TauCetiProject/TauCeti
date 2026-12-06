@@ -69,6 +69,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.pi_div_two_sub_arg_le_div`: for `0 ≤ z.re` and `0 < z.im`,
   `π / 2 - arg z ≤ re z / im z`.
 * `Complex.abs_arg_div_comm`: swapping numerator and denominator preserves `|arg (x / y)|`.
+* `Complex.abs_arg_ofReal_div`: `|arg (t / w)| = |arg w|` for `t > 0`.
 * `Complex.exists_norm_eq_one_mul_sq_eq_neg_norm`: every `c` has a unit `ω` with `c ω² = -‖c‖`.
 * `Complex.exp_arg_mul_I`: `exp (i arg z) = z / |z|` for `z ≠ 0`.
 * `Complex.conj_div_eq_exp_of_eq_norm_mul_exp`: `conj w / w = exp (-2 i θ)` for
@@ -208,6 +209,12 @@ theorem arg_div_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) :
 quotient. -/
 theorem abs_arg_div_comm (a b : ℂ) : |(a / b).arg| = |(b / a).arg| := by
   rw [← inv_div, abs_arg_inv]
+
+/-- Dividing a positive real number by a complex number preserves the absolute value of the
+argument: `|arg (t / w)| = |arg w|` for `t > 0`. -/
+theorem abs_arg_ofReal_div (w : ℂ) {t : ℝ} (ht : 0 < t) :
+    |((t : ℂ) / w).arg| = |w.arg| := by
+  rw [div_eq_mul_inv, arg_ofReal_mul ht, abs_arg_inv]
 
 /-- A complex number has argument within `π / 2` of `π / 2`, that is, in `(0, π)`, exactly when
 it lies in the open upper half-plane. -/
