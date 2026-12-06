@@ -23,8 +23,10 @@ finite-dimensional vector space with its eigenvalues
 the composite in matrix language: a scalar lies in the spectrum of a matrix over a field exactly
 when the matrix has a nonzero eigenvector for it. Over a domain, the roots of the characteristic
 polynomial are exactly the scalars with a nonzero eigenvector, and exactly those with a nonzero
-left eigenvector, so the spectrum of a matrix over a field `K` is the trace on `K` of the spectrum
-of its image over any field extension. The eigenspace at `μ` is trivial when
+left eigenvector. Since the characteristic polynomial commutes with `algebraMap`, a scalar `r`
+lies in the spectrum of a matrix `A` over a field `K` exactly when `algebraMap K L r` lies in the
+spectrum of `A.map (algebraMap K L)` over any field extension `L`.
+The eigenspace at `μ` is trivial when
 `A - μ • 1` is invertible. It also records that conjugate matrices have generalized eigenspaces of
 the same dimension, and that an endomorphism and its matrix in a basis have eigenspaces of the same
 dimension; the coordinates of the basis identify the eigenspace of the endomorphism at `μ` with
