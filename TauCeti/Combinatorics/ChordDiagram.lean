@@ -387,12 +387,8 @@ theorem IsNoncrossingMatching.exists_forall_apply_eq_self {σ : Perm (Fin n)}
   classical
   -- The left ends of the chords, and among them one whose chord is shortest.
   have hne : (Finset.univ.filter fun a => a < σ a).Nonempty := by
-    obtain ⟨x, hx⟩ : ∃ x, σ x ≠ x := by
-      by_contra! hcon
-      exact h1 (Equiv.ext hcon)
-    rcases lt_or_gt_of_ne hx with hlt | hlt
-    · exact ⟨σ x, by simpa [hinv x] using hlt⟩
-    · exact ⟨x, by simpa using hlt⟩
+    obtain ⟨a₀, ha₀⟩ := Equiv.Perm.exists_lt_apply_of_ne_one h1
+    exact ⟨a₀, by simpa using ha₀⟩
   obtain ⟨a, ha, hmin⟩ := Finset.exists_min_image _ (fun a => (σ a : ℕ) - a) hne
   rw [Finset.mem_filter] at ha
   refine ⟨a, ha.2, fun x hax hxa => ?_⟩

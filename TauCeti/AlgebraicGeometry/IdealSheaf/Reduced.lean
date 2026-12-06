@@ -3,11 +3,15 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Copyright (c) 2026 The QPainleve contributors. All rights reserved. -/
 module
 
+public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.RingTheory.Localization.Ideal
+import Mathlib.RingTheory.Noetherian.Nilpotent
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Reduced closed subschemes and radical ideal sheaves
@@ -16,11 +20,18 @@ A closed subscheme is reduced exactly when its defining ideal sheaf is radical. 
 its ideal on every affine open is radical. This permits reducedness of a divisor to be checked
 on its local equations, rather than on the local rings of the closed subscheme. In particular a
 scheme is reduced exactly when its nilradical vanishes
-(`AlgebraicGeometry.Scheme.nilradical_eq_bot_iff`).
+(`AlgebraicGeometry.Scheme.nilradical_eq_bot_iff`). On a Noetherian scheme the nilradical is
+nilpotent (`AlgebraicGeometry.Scheme.isNilpotent_nilradical`), so every ideal sheaf whose
+vanishing locus is the whole scheme is nilpotent.
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, §3, reduced induced subscheme structures.
+* M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Proposition 7.15:
+  the nilradical of a Noetherian ring is nilpotent.
+* The nilpotence results are adapted from
+  [QPainleve's nilpotence of ideal sheaves](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/Nilpotence.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -41,6 +52,11 @@ theorem isReduced_subscheme_iff_radical_eq : IsReduced I.subscheme ↔ I.radical
     have heq : I = vanishingIdeal I.support := by rw [vanishingIdeal_support, h]
     rw [heq]
     infer_instance
+
+/-- A reduced closed subscheme is defined by the vanishing ideal of its support. -/
+theorem vanishingIdeal_support_of_isReduced [IsReduced I.subscheme] :
+    vanishingIdeal I.support = I :=
+  vanishingIdeal_support.trans (I.isReduced_subscheme_iff_radical_eq.mp inferInstance)
 
 /-- A closed subscheme is reduced exactly when its ideal on each affine open is radical. -/
 theorem isReduced_subscheme_iff_isRadical_ideal :
@@ -104,3 +120,43 @@ theorem _root_.AlgebraicGeometry.Scheme.nilradical_eq_bot_iff {X : Scheme} :
   exact isReduced_of_isOpenImmersion (CategoryTheory.inv (⊥ : X.IdealSheafData).subschemeι)
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme
+
+open TopologicalSpace
+
+variable {X : Scheme} [IsNoetherian X]
+
+/-- **The nilradical of a Noetherian scheme is nilpotent.** -/
+theorem isNilpotent_nilradical : IsNilpotent X.nilradical := by
+  classical
+  -- A finite affine cover of the quasi-compact `X`.
+  obtain ⟨s, _, _, hs⟩ := X.exists_finite_affineOpens_cover (U := ⊤)
+    (by simpa using isCompact_univ)
+  let := Fintype.ofFinite s
+  -- On each affine open of the cover the nilradical of the Noetherian ring of sections is
+  -- nilpotent.
+  have hnil (U : s) : ∃ n : ℕ, (X.nilradical.ideal U.val) ^ n = ⊥ := by
+    have := IsLocallyNoetherian.component_noetherian (X := X) U.val
+    obtain ⟨n, hn⟩ := IsNoetherianRing.isNilpotent_nilradical Γ(X, U.val)
+    -- The ideal of the nilradical over `U` is the radical of the zero ideal of `Γ(X, U)`.
+    exact ⟨n, (congrArg (· ^ n) (IdealSheafData.radical_ideal ⊥ U.val)).trans hn⟩
+  choose n hn using hnil
+  refine ⟨Finset.univ.sup n,
+    IdealSheafData.ext_of_iSup_eq_top (fun U : s ↦ U.val) (top_unique hs) fun U ↦ ?_⟩
+  rw [← bot_eq_zero, IdealSheafData.ideal_bot, IdealSheafData.ideal_pow, Pi.pow_apply]
+  have hone : X.nilradical.ideal U.val ≤ 1 := by rw [Ideal.one_eq_top]; exact le_top
+  exact le_bot_iff.mp ((pow_le_pow_right_of_le_one' hone
+    (Finset.le_sup (f := n) (Finset.mem_univ U))).trans_eq (hn U))
+
+/-- **Ideal sheaves vanishing everywhere are nilpotent.** On a Noetherian scheme, an ideal sheaf
+whose vanishing locus is the whole scheme is nilpotent. -/
+theorem IdealSheafData.isNilpotent_of_support_eq_top (I : X.IdealSheafData) (hI : I.support = ⊤) :
+    IsNilpotent I := by
+  have hle : I ≤ X.nilradical := by
+    rw [← vanishingIdeal_top, ← hI]
+    exact I.le_radical.trans_eq vanishingIdeal_support.symm
+  obtain ⟨n, hn⟩ := isNilpotent_nilradical (X := X)
+  exact ⟨n, le_bot_iff.mp ((pow_le_pow_left' hle n).trans_eq hn)⟩
+
+end AlgebraicGeometry.Scheme

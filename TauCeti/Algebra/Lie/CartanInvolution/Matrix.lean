@@ -43,8 +43,9 @@ The applications to `𝔰𝔬(p, q)`, `𝔰𝔲(p, q)` and `𝔰𝔭(2n, ℝ)` a
 
 * `TauCeti.reTraceForm_lie_apply`: `⟪[X, Y], Z⟫ = ⟪Y, [Xᴴ, Z]⟫`.
 * `LieSubalgebra.reTraceForm`: the restriction of `⟪X, Y⟫` to a real Lie subalgebra, a
-  positive-definite symmetric form (`LieSubalgebra.posDef_reTraceForm`) for which `ad X` has
-  adjoint `ad Xᴴ` (`LieSubalgebra.isAdjointPair_reTraceForm_ad`).
+  positive-definite, hence nondegenerate, symmetric form (`LieSubalgebra.posDef_reTraceForm`,
+  `LieSubalgebra.nondegenerate_reTraceForm`) for which `ad X` has adjoint `ad Xᴴ`
+  (`LieSubalgebra.isAdjointPair_reTraceForm_ad`).
 * `LieSubalgebra.mem_fixedSubalgebra_restrictNegConjTranspose_iff`,
   `LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff`: for `θ X = -Xᴴ`, `𝔨` is the
   skew-Hermitian and `𝔭` the Hermitian elements of `𝔤₀`.
@@ -113,6 +114,10 @@ theorem isSymm_reTraceForm : L.reTraceForm.IsSymm :=
 theorem posDef_reTraceForm : L.reTraceForm.toQuadraticMap.PosDef :=
   LinearMap.BilinForm.posDef_toQuadraticMap_compl₁₂ _ (TauCeti.posDef_reTraceForm 𝕜 n n)
     L.incl.toLinearMap Subtype.val_injective
+
+/-- `Re tr(X Yᴴ)` is nondegenerate on a real Lie subalgebra of `𝔤𝔩_n(𝕜)`. -/
+theorem nondegenerate_reTraceForm : L.reTraceForm.Nondegenerate :=
+  L.reTraceForm.nondegenerate_of_anisotropic L.posDef_reTraceForm.anisotropic
 
 /-- For `x` in `L` with `xᴴ` in `L`, the adjoint of `ad x` for `Re tr(X Yᴴ)` on `L` is `ad xᴴ`. -/
 theorem isAdjointPair_reTraceForm_ad (x : L) (hx : (x : Matrix n n 𝕜)ᴴ ∈ L) :

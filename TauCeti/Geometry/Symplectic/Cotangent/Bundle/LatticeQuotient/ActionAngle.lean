@@ -123,20 +123,14 @@ integer vectors. When `a` is smooth and `α i = p • d a_i`, it is a symplectic
 diffeomorphism, and it is injective exactly when `a` is. -/
 def actionAngleChart (z : LatticeQuotient α hα) :
     CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p) :=
-  Quotient.liftOn z (fun w ↦ chartCover hα p a ((ofCotangent hα).symm w)) fun z w h ↦ by
-    have hzw : mk hα ((ofCotangent hα).symm z) = mk hα ((ofCotangent hα).symm w) := by
-      simpa only [mk_def, Equiv.apply_symm_apply] using Quotient.sound h
-    obtain ⟨k, hk⟩ := (mk_eq_mk_iff hα).1 hzw
-    rw [hk]
-    exact chartCover_add_sum hα p a _ _ k
+  lift hα (chartCover hα p a) (fun w k ↦ chartCover_add_sum hα p a w.proj w.snd k) z
 
 /-- The action–angle chart of the class of a covector `ξ` is `κ(-p c(ξ), a(π ξ))`, where `c(ξ)` are
 the coordinates of `ξ` in the frame. -/
 @[simp]
 theorem actionAngleChart_mk (z : CotangentBundle I B) :
-    actionAngleChart hα p a (mk hα z) = actionAngleCover p (-(p • coord hα z), a z.proj) := by
-  rw [mk_def]
-  exact congrArg (chartCover hα p a) ((ofCotangent hα).symm_apply_apply z)
+    actionAngleChart hα p a (mk hα z) = actionAngleCover p (-(p • coord hα z), a z.proj) :=
+  lift_mk hα _ _ z
 
 /-- The action–angle chart of the class of `∑ j, c_j α_j x` is `κ(-p c, a(x))`. -/
 theorem actionAngleChart_mk_sum_smul (x : B) (c : ι → ℝ) :

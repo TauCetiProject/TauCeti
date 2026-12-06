@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Homology.Periodic.ModuleCat
 public import TauCeti.Algebra.Homology.Periodic.Shift
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # The torsion of a based two-periodic complex over a field
@@ -292,10 +293,7 @@ theorem parityTorsion_reindex (σ : ∀ i, Equiv.Perm (Fin (n i))) :
     C.parityTorsion (fun i ↦ (c i).reindex (σ i)) =
       C.parityTorsion c *
         (((Equiv.Perm.sign (σ 0) : ℤ) : F) * ((Equiv.Perm.sign (σ 1) : ℤ) : F)) := by
-  have hdet (i : ZMod 2) : (c i).det ((c i).reindex (σ i)) = ((Equiv.Perm.sign (σ i) : ℤ) : F) := by
-    rw [Basis.coe_reindex, AlternatingMap.map_perm, Basis.det_self, Equiv.Perm.sign_symm]
-    rcases Int.units_eq_one_or (Equiv.Perm.sign (σ i)) with hσ | hσ <;> simp [hσ]
-  rw [parityTorsion_eq_mul_det c, hdet, hdet]
+  rw [parityTorsion_eq_mul_det c, Basis.det_reindex_self, Basis.det_reindex_self]
   rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 1)) with hσ | hσ <;> simp [hσ]
 
 /-- Rescaling the vectors of the bases `c i` of `C` by units `w i l` multiplies the torsion by
