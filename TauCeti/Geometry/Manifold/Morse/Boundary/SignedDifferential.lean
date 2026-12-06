@@ -305,8 +305,7 @@ private theorem exists_coordinate_of_mem_morseBrokenTrajectorySet {G : M → M �
   obtain ⟨κ, hlim, hev⟩ := exists_tendsto_atBot_and_eventually_mul_lt_iff h hf 𝔬 hind h₂₁ hG hc
     hxc
   obtain ⟨N, hN, δ, hδ, e, he⟩ :=
-    h.exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap x.property
-      hxB
+    h.exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs hf x hxB
   obtain ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, hmin, hmax⟩ := exists_orientingCoordinate_of_tendsto_atBot
     (isOpen_setOf_fst_mem h hf hind hr₂ h₂₁ h₁p hgap) hxS hUref hN hδ e he
     (κ := fun w ↦ κ (w : M × M).1) (ε := (hX.brokenTrajectorySign 𝔬 p r c : ℝ)) (s := 1)
@@ -427,7 +426,7 @@ private theorem
       (x : M × M) ∉ hX.morseTrajectoryPairs p r c₁ c₂},
       ∃ N ∈ 𝓝 x, ∃ (ε : ℝ) (hε : 0 < ε) (e : Ico (0 : ℝ) ε ≃ₜ N),
         (e ⟨0, left_mem_Ico.2 hε⟩ : closure (hX.morseTrajectoryPairs p r c₁ c₂)) = x := fun x hx ↦
-    h.exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap x.property
+    h.exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs hf x
       (hdiff ▸ ⟨x.property, hx⟩)
   have hXm : ∀ x ∉ {x : closure (hX.morseTrajectoryPairs p r c₁ c₂) |
       (x : M × M) ∉ hX.morseTrajectoryPairs p r c₁ c₂},
