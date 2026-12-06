@@ -47,8 +47,10 @@ stay below `e t`, so only the first moment contributes, and the constant becomes
 `p`-th root is `p' A₀ ^ (1 / p) B ^ (1 / p')`.
 
 Compared with the hard truncation `f 1_{‖f‖ > c t}` used in
-`TauCeti.MeasureTheory.Integral.Marcinkiewicz.General`, the radial retraction gives the smaller
-first coefficient `a(s, p)` in place of `p / (p - s)`.
+`TauCeti.MeasureTheory.Integral.Marcinkiewicz.General`, the radial retraction trades one
+coefficient for the other: the first coefficient improves to `a(s, p)` from `p / (p - s)`, while
+the second becomes `r / (r - p)` instead of `p / (r - p)`. In return `T` only needs to be defined
+on `Lˢ + Lʳ` (or `Lˢ + L^∞`), since both parts of the splitting lie in the endpoint spaces.
 
 ## Main statements
 
@@ -452,10 +454,8 @@ theorem lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp
     have hle := ge_of_tendsto hlim ((eventually_gt_atTop 0).mono fun c hc =>
       (lintegral_rpow_le_of_le_eLpNormEssSup_of_memLp hadd hweak₀ hinfty hf hs hsp hc hd he.le hde
         (by rw [zero_mul]; exact he.le)).trans_eq (mul_assoc _ _ _))
-    rw [mul_zero, ENNReal.ofReal_zero, zero_mul] at hle
-    rw [zero_div, Real.zero_rpow (sub_pos.2 hsp).ne', mul_zero, ENNReal.ofReal_zero, zero_mul,
-      zero_mul]
-    exact hle
+    simpa only [zero_div, mul_zero, zero_mul, ENNReal.ofReal_zero,
+      Real.zero_rpow (sub_pos.2 hsp).ne'] using hle
   · have hc : 0 < e / B := div_pos he hB
     have hpow : (e / B) ^ (s - p) = (B / e) ^ (p - s) := by
       rw [show p - s = -(s - p) by ring, Real.rpow_neg (div_pos hB he).le,

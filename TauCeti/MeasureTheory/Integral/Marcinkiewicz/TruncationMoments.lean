@@ -58,7 +58,8 @@ input alike.
   input.
 * `TauCeti.ofReal_mul_setLIntegral_lintegral_tsub_rpow_comp_mul`,
   `TauCeti.ofReal_mul_setLIntegral_lintegral_min_rpow_comp_mul`: the same identities with the
-  height rescaled to `c t`, and `TauCeti.measurable_lintegral_tsub_rpow_comp_mul`,
+  height rescaled to `c t` by `TauCeti.ofReal_mul_setLIntegral_comp_mul_rpow`, and
+  `TauCeti.measurable_lintegral_tsub_rpow_comp_mul`,
   `TauCeti.measurable_lintegral_min_rpow_comp_mul`: the measurability of the moments in `t`.
 * `TauCeti.lintegral_enorm_sub_radialRetraction_rpow_le`,
   `TauCeti.lintegral_enorm_radialRetraction_rpow_le`,
@@ -347,6 +348,28 @@ theorem measurable_lintegral_min_rpow_comp_mul (g : α → ℝ≥0∞) (hr : 0 �
       ENNReal.rpow_le_rpow (min_le_min_left _ (ENNReal.ofReal_le_ofReal h)) hr)
     (monotone_id.const_mul hc)).measurable
 
+/-- **Rescaling the height in a layer cake identity.** If `∫₀^∞ p t ^ q F(t) dt = C · I`, then
+`p ∫₀^∞ F(c t) t ^ q dt = C c ^ (-(q + 1)) · I` for every scale `c > 0`. -/
+theorem ofReal_mul_setLIntegral_comp_mul_rpow {F : ℝ → ℝ≥0∞} {q C : ℝ} {I : ℝ≥0∞} (hp : 0 ≤ p)
+    (hC : 0 ≤ C) {c : ℝ} (hc : 0 < c)
+    (hF : ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (p * t ^ q) * F t = ENNReal.ofReal C * I) :
+    ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), F (c * t) * ENNReal.ofReal (t ^ q) =
+      ENNReal.ofReal (C * c ^ (-(q + 1))) * I := by
+  have h : ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), F t * ENNReal.ofReal (t ^ q) =
+      ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (p * t ^ q) * F t := by
+    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine setLIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
+    rw [ENNReal.ofReal_mul hp]
+    ring
+  calc _ = ENNReal.ofReal (c ^ (-(q + 1))) *
+        (ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), F t * ENNReal.ofReal (t ^ q)) := by
+        rw [setLIntegral_comp_mul_left_mul_rpow (S := Ioi 0) F hc measurableSet_Ioi
+          (fun t => by simp only [mem_Ioi, mul_pos_iff_of_pos_left hc]) Ioi_subset_Ici_self q]
+        ring
+    _ = _ := by
+        rw [h, hF, ENNReal.ofReal_mul hC]
+        ring
+
 /-- The layer cake identity for the part above the height `c t`, after rescaling the height:
 `p ∫₀^∞ t ^ (p - s - 1) ∫ (g - c t)₊ ^ s dμ dt = a(s, p) c ^ (s - p) ∫ g ^ p dμ` with
 `a(s, p) = Γ(s + 1) Γ(p - s) / Γ(p)`. -/
@@ -356,19 +379,10 @@ theorem ofReal_mul_setLIntegral_lintegral_tsub_rpow_comp_mul {g : α → ℝ≥0
         (∫⁻ x, (g x - ENNReal.ofReal (c * t)) ^ s ∂μ) * ENNReal.ofReal (t ^ (p - s - 1)) =
       ENNReal.ofReal (Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p * c ^ (s - p)) *
         ∫⁻ x, g x ^ p ∂μ := by
-  have hp : 0 < p := hs.trans hsp
-  have h := setLIntegral_comp_mul_left_mul_rpow (S := Ioi 0)
-    (fun l => ∫⁻ x, (g x - ENNReal.ofReal l) ^ s ∂μ) hc measurableSet_Ioi
-    (fun t => by simp only [mem_Ioi, mul_pos_iff_of_pos_left hc]) Ioi_subset_Ici_self (p - s - 1)
-  beta_reduce at h
-  rw [h, show -(p - s - 1 + 1) = s - p by ring, mul_left_comm,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    ENNReal.ofReal_mul (gamma_add_one_mul_gamma_sub_div_gamma_pos hs hsp).le, mul_right_comm,
-    ← lintegral_ofReal_mul_lintegral_tsub_rpow hs hsp hg, mul_comm]
-  congr 1
-  refine setLIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
-  rw [ENNReal.ofReal_mul hp.le]
-  ring
+  rw [show c ^ (s - p) = c ^ (-(p - s - 1 + 1)) by congr 1; ring]
+  exact ofReal_mul_setLIntegral_comp_mul_rpow (F := fun l => ∫⁻ x, (g x - ENNReal.ofReal l) ^ s ∂μ)
+    (hs.trans hsp).le (gamma_add_one_mul_gamma_sub_div_gamma_pos hs hsp).le hc
+    (lintegral_ofReal_mul_lintegral_tsub_rpow hs hsp hg)
 
 /-- The layer cake identity for the part below the height `c t`, after rescaling the height:
 `p ∫₀^∞ t ^ (p - r - 1) ∫ min(g, c t) ^ r dμ dt = r / (r - p) c ^ (r - p) ∫ g ^ p dμ`. -/
@@ -377,18 +391,11 @@ theorem ofReal_mul_setLIntegral_lintegral_min_rpow_comp_mul {g : α → ℝ≥0�
     ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ),
         (∫⁻ x, min (g x) (ENNReal.ofReal (c * t)) ^ r ∂μ) * ENNReal.ofReal (t ^ (p - r - 1)) =
       ENNReal.ofReal (r / (r - p) * c ^ (r - p)) * ∫⁻ x, g x ^ p ∂μ := by
-  have h := setLIntegral_comp_mul_left_mul_rpow (S := Ioi 0)
-    (fun l => ∫⁻ x, min (g x) (ENNReal.ofReal l) ^ r ∂μ) hc measurableSet_Ioi
-    (fun t => by simp only [mem_Ioi, mul_pos_iff_of_pos_left hc]) Ioi_subset_Ici_self (p - r - 1)
-  beta_reduce at h
-  rw [h, show -(p - r - 1 + 1) = r - p by ring, mul_left_comm,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    ENNReal.ofReal_mul (div_pos (hp.trans hpr) (sub_pos.2 hpr)).le, mul_right_comm,
-    ← lintegral_ofReal_mul_lintegral_min_rpow hp hpr hg, mul_comm]
-  congr 1
-  refine setLIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
-  rw [ENNReal.ofReal_mul hp.le]
-  ring
+  rw [show c ^ (r - p) = c ^ (-(p - r - 1 + 1)) by congr 1; ring]
+  exact ofReal_mul_setLIntegral_comp_mul_rpow
+    (F := fun l => ∫⁻ x, min (g x) (ENNReal.ofReal l) ^ r ∂μ) hp.le
+    (div_pos (hp.trans hpr) (sub_pos.2 hpr)).le hc
+    (lintegral_ofReal_mul_lintegral_min_rpow hp hpr hg)
 
 /-! ### Truncation of Banach-valued functions by the radial retraction -/
 
