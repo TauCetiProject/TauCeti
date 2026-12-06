@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Dual
 public import TauCeti.Topology.LocallyConstant.CompactSupport.Comap
-import Mathlib.Algebra.BigOperators.Pi
 
 /-!
 # Pushforward of distributions along proper maps
