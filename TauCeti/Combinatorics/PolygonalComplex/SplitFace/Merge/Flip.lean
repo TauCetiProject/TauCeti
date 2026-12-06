@@ -164,6 +164,25 @@ theorem flipFacesCornerOrigin_inr_false_of_eq_zero
   rw [flipFacesCornerOrigin, splitFaceCornerOrigin_inr_false_of_eq_zero hk]
   rfl
 
+/-- Before the last position of the merged face, at the position `C.sides g₁ - 1 + k - 1` of the
+side `k ≠ 0` of the face `.inr false`, the rotation adds one. -/
+private theorem coe_finRotate_mergeFacesSides_of_lt {k : ℕ} (hk₀ : k ≠ 0)
+    (hk : k + 1 < C.sides g₂) (i : Fin (C.mergeFacesSides g₁ g₂ none))
+    (hi : (i : ℕ) = C.sides g₁ - 1 + k - 1) : (finRotate _ i : ℕ) = C.sides g₁ - 1 + k := by
+  have := C.sides_pos g₁
+  have := C.mergeFacesSides_none g₁ g₂
+  rw [Fin.coe_finRotate_of_add_one_lt (by omega), hi]
+  omega
+
+/-- At the last position of the merged face, reached at the last side `k` of the face
+`.inr false`, the rotation wraps around to `0`. -/
+private theorem coe_finRotate_mergeFacesSides_of_eq {k : ℕ} (hk : k + 1 = C.sides g₂)
+    (i : Fin (C.mergeFacesSides g₁ g₂ none)) (hi : (i : ℕ) = C.sides g₁ - 1 + k - 1) :
+    (finRotate _ i : ℕ) = 0 := by
+  have := C.sides_pos g₁
+  have := C.mergeFacesSides_none g₁ g₂
+  rw [Fin.coe_finRotate_eq_ite, ite_eq_left (by omega)]
+
 /-- The sides `y₁ ⋯ y_b₋₁` of the face `.inr false` of the flipped complex are those of `g₂` one
 position further. -/
 theorem flipFacesCornerOrigin_inr_false_of_lt
@@ -171,10 +190,7 @@ theorem flipFacesCornerOrigin_inr_false_of_lt
     (hk : (k : ℕ) + 1 < C.sides g₂) :
     flipFacesCornerOrigin h h₂ ⟨.inr false, k⟩ = .inl ⟨g₂, ⟨k + 1, hk⟩⟩ := by
   have := C.sides_pos g₁
-  have hr : ∀ i : Fin (C.mergeFacesSides g₁ g₂ none), (i : ℕ) = C.sides g₁ - 1 + k - 1 →
-      (finRotate _ i : ℕ) = C.sides g₁ - 1 + k := fun i hi => by
-    rw [Fin.coe_finRotate_of_add_one_lt (by rw [hi]; dsimp only [mergeFacesSides]; omega), hi]
-    omega
+  have hr := fun i hi => coe_finRotate_mergeFacesSides_of_lt (g₁ := g₁) hk₀ hk i hi
   rw [flipFacesCornerOrigin_of_eq_inl h h₂ (splitFaceCornerOrigin_inr_false_of_ne_zero hk₀),
     mergeFacesCornerOrigin_none_of_not_lt (by rw [hr _ rfl]; omega)]
   refine congrArg Sum.inl (Sigma.ext rfl (heq_of_eq (Fin.ext ?_)))
@@ -188,9 +204,7 @@ theorem flipFacesCornerOrigin_inr_false_of_eq
     {k : Fin (C.sides g₁ + C.sides g₂ - 2 - (C.sides g₁ - 1) + 1)}
     (hk : (k : ℕ) + 1 = C.sides g₂) (h₁ : 1 < C.sides g₁) :
     flipFacesCornerOrigin h h₂ ⟨.inr false, k⟩ = .inl ⟨g₁, ⟨0, C.sides_pos g₁⟩⟩ := by
-  have hr : ∀ i : Fin (C.mergeFacesSides g₁ g₂ none), (i : ℕ) = C.sides g₁ - 1 + k - 1 →
-      (finRotate _ i : ℕ) = 0 := fun i hi => by
-    rw [Fin.coe_finRotate_eq_ite, ite_eq_left (by rw [hi]; dsimp only [mergeFacesSides]; omega)]
+  have hr := fun i hi => coe_finRotate_mergeFacesSides_of_eq (g₁ := g₁) hk i hi
   rw [flipFacesCornerOrigin_of_eq_inl h h₂
     (splitFaceCornerOrigin_inr_false_of_ne_zero (by omega)),
     mergeFacesCornerOrigin_none_of_lt (by rw [hr _ rfl]; omega)]
@@ -202,9 +216,7 @@ theorem flipFacesCornerOrigin_inr_false_of_eq_of_sides_eq_one
     {k : Fin (C.sides g₁ + C.sides g₂ - 2 - (C.sides g₁ - 1) + 1)}
     (hk : (k : ℕ) + 1 = C.sides g₂) (h₁ : C.sides g₁ = 1) :
     flipFacesCornerOrigin h h₂ ⟨.inr false, k⟩ = .inl ⟨g₂, ⟨1, h₂⟩⟩ := by
-  have hr : ∀ i : Fin (C.mergeFacesSides g₁ g₂ none), (i : ℕ) = C.sides g₁ - 1 + k - 1 →
-      (finRotate _ i : ℕ) = 0 := fun i hi => by
-    rw [Fin.coe_finRotate_eq_ite, ite_eq_left (by rw [hi]; dsimp only [mergeFacesSides]; omega)]
+  have hr := fun i hi => coe_finRotate_mergeFacesSides_of_eq (g₁ := g₁) hk i hi
   rw [flipFacesCornerOrigin_of_eq_inl h h₂
     (splitFaceCornerOrigin_inr_false_of_ne_zero (by omega)),
     mergeFacesCornerOrigin_none_of_not_lt (by rw [hr _ rfl]; omega)]
@@ -226,14 +238,10 @@ theorem flipFacesCornerOrigin_inl (g : {g : C.Face // g ≠ g₁ ∧ g ≠ g₂}
 theorem src_flipFaces_inr_true :
     (C.flipFaces h h₂).graph.src (.inr true) = C.graph.tgt (C.side g₂ ⟨1, h₂⟩) := by
   have := C.sides_pos g₁
-  change (C.mergeFaces h).graph.src ((C.mergeFaces h).side none
-    (finRotate _ ⟨C.sides g₁ - 1, sides_sub_one_lt_mergeFacesSides h₂⟩)) = _
-  rw [← (C.mergeFaces h).tgt_side]
-  change C.graph.tgt ((C.mergeFaces h).side none
-    ⟨C.sides g₁ - 1, sides_sub_one_lt_mergeFacesSides h₂⟩).val = _
-  rw [← outgoing_def _ ⟨_, _⟩,
-    coe_outgoing_mergeFaces, mergeFacesCornerOrigin_none_of_not_lt (by dsimp only; omega),
-    outgoing_def]
+  rw [SerreGraph.addEdge_src_inr_true, rotateFaces_side, Option.elim_none, pow_one,
+    ← (C.mergeFaces h).tgt_side, ← outgoing_def _ ⟨_, _⟩]
+  simp only [SerreGraph.restrict_tgt, coe_outgoing_mergeFaces]
+  rw [mergeFacesCornerOrigin_none_of_not_lt (by dsimp only; omega), outgoing_def]
   refine congrArg (fun i => C.graph.tgt (C.side g₂ i)) (Fin.ext ?_)
   dsimp only
   omega
@@ -242,13 +250,10 @@ theorem src_flipFaces_inr_true :
 side `x₀` of `g₁` ends. -/
 theorem tgt_flipFaces_inr_true (h₁ : 1 < C.sides g₁) :
     (C.flipFaces h h₂).graph.tgt (.inr true) = C.graph.tgt (C.side g₁ ⟨0, C.sides_pos g₁⟩) := by
-  change (C.mergeFaces h).graph.src ((C.mergeFaces h).side none
-    (finRotate _ ⟨0, (C.mergeFaces h).sides_pos none⟩)) = _
-  rw [← (C.mergeFaces h).tgt_side]
-  change C.graph.tgt ((C.mergeFaces h).side none ⟨0, (C.mergeFaces h).sides_pos none⟩).val = _
-  rw [← outgoing_def _ ⟨_, _⟩,
-    coe_outgoing_mergeFaces, mergeFacesCornerOrigin_none_of_lt (by dsimp only; omega),
-    outgoing_def]
+  rw [SerreGraph.addEdge_tgt_inr_true, rotateFaces_side, Option.elim_none, pow_one,
+    ← (C.mergeFaces h).tgt_side, ← outgoing_def _ ⟨_, _⟩]
+  simp only [SerreGraph.restrict_tgt, coe_outgoing_mergeFaces]
+  rw [mergeFacesCornerOrigin_none_of_lt (by dsimp only; omega), outgoing_def]
 
 /-- A face of the flipped complex has as many sides as the face of `C` it corresponds to under
 `splitFaceMergeFacesFaceEquiv`, which sends `.inr true` to `g₁`, `.inr false` to `g₂` and every
@@ -295,10 +300,11 @@ abbrev flipFaces : SurfaceModel.{u, v, w} :=
   ((S.mergeFaces h).rotateFaces fun g => g.elim 1 fun _ => 0).splitFace none
     ⟨S.sides g₁ - 1, PolygonalComplex.sides_sub_one_lt_mergeFacesSides h₂⟩
 
-/-- Flipping the common side of two faces of a surface model does not change its Euler
-characteristic. -/
-theorem eulerChar_flipFaces : (S.flipFaces h h₂).eulerChar = S.eulerChar :=
-  S.toPolygonalComplex.eulerChar_flipFaces h h₂
+/-- The underlying complex of a flipped surface model is the flipped complex, so the lemmas on
+`PolygonalComplex.flipFaces` apply to it by rewriting. This is not a `simp` lemma: both sides are
+reducible composites of the same three moves, so `simp` closes the goal by reflexivity. -/
+theorem toPolygonalComplex_flipFaces :
+    (S.flipFaces h h₂).toPolygonalComplex = S.toPolygonalComplex.flipFaces h h₂ := (rfl)
 
 end SurfaceModel
 
