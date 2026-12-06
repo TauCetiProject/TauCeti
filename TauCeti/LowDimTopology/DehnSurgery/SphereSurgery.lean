@@ -221,23 +221,28 @@ private theorem conjDiscTube_apply (p : sphere (0 : ℂ) 1 × closedBall (0 : �
     simp only [IsometryEquiv.coe_toHomeomorph,
       LinearIsometryEquiv.coe_unitClosedBallIsometryEquiv_apply, Complex.conjLIE_apply]))
 
-private theorem conjDiscReplacement_apply (p : closedBall (0 : ℂ) 1 × sphere (0 : ℂ) 1) :
-    conjDiscReplacement p = (p.1, ⟨conj (p.2 : ℂ), by
-      simpa only [mem_sphere_zero_iff_norm, Complex.norm_conj] using p.2.property⟩) := by
+-- The complete sphere-conjugation product formula is shared by replacement and seam.
+private theorem conjSphere_prodCongr_apply {A : Type*} [TopologicalSpace A]
+    (p : A × sphere (0 : ℂ) 1) :
+    (Homeomorph.refl A).prodCongr
+        Complex.conjLIE.unitSphereIsometryEquiv.toHomeomorph p =
+      (p.1, ⟨conj (p.2 : ℂ), by
+        simpa only [mem_sphere_zero_iff_norm, Complex.norm_conj] using p.2.property⟩) := by
   refine (refl_prodCongr_apply
     Complex.conjLIE.unitSphereIsometryEquiv.toHomeomorph p).trans ?_
   exact congrArg (Prod.mk p.1) (Subtype.ext (by
     simp only [IsometryEquiv.coe_toHomeomorph,
       LinearIsometryEquiv.coe_unitSphereIsometryEquiv_apply, Complex.conjLIE_apply]))
 
+private theorem conjDiscReplacement_apply (p : closedBall (0 : ℂ) 1 × sphere (0 : ℂ) 1) :
+    conjDiscReplacement p = (p.1, ⟨conj (p.2 : ℂ), by
+      simpa only [mem_sphere_zero_iff_norm, Complex.norm_conj] using p.2.property⟩) := by
+  exact conjSphere_prodCongr_apply p
+
 private theorem conjDiscSeam_apply (q : sphere (0 : ℂ) 1 × sphere (0 : ℂ) 1) :
     conjDiscSeam q = (q.1, ⟨conj (q.2 : ℂ), by
       simpa only [mem_sphere_zero_iff_norm, Complex.norm_conj] using q.2.property⟩) := by
-  refine (refl_prodCongr_apply
-    Complex.conjLIE.unitSphereIsometryEquiv.toHomeomorph q).trans ?_
-  exact congrArg (Prod.mk q.1) (Subtype.ext (by
-    simp only [IsometryEquiv.coe_toHomeomorph,
-      LinearIsometryEquiv.coe_unitSphereIsometryEquiv_apply, Complex.conjLIE_apply]))
+  exact conjSphere_prodCongr_apply q
 
 private theorem conjDiscTube_boundary (q : sphere (0 : ℂ) 1 × sphere (0 : ℂ) 1) :
     conjDiscTube (sphereBallBoundaryInclusion q) =
@@ -274,17 +279,16 @@ theorem solidTorusFramedSphere_comp_conjDisc_apply {X : Type*} (Φ : SolidTorus 
 
 private theorem conjDiscFraming_eq {X : Type*} (Φ : SolidTorus → X) :
     solidTorusFramedSphere (Φ ∘ SolidTorus.conjDisc) =
-      solidTorusFramedSphere Φ ∘ conjDiscTube := by
+      solidTorusFramedSphere Φ ∘ conjDiscTube.toEquiv := by
+  rw [Homeomorph.coe_toEquiv]
   funext p
   rw [solidTorusFramedSphere_comp_conjDisc_apply, Function.comp_apply,
     conjDiscTube_apply, solidTorusFramedSphere_apply]
 
--- The homeomorphism and its underlying equivalence are the same tube function; this
--- normalizes only that coercion before applying the existing pointwise framing equality.
+-- The framing equality already uses the same tube equivalence as every transport consumer.
 private theorem mem_conjDiscFraming_exterior_iff {X : Type*} (Φ : SolidTorus → X) (x : X) :
     x ∈ sphereExterior (solidTorusFramedSphere (Φ ∘ SolidTorus.conjDisc)) ↔
       x ∈ sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube.toEquiv) := by
-  rw [Homeomorph.coe_toEquiv]
   exact Set.ext_iff.mp (congrArg sphereExterior (conjDiscFraming_eq Φ)) x
 
 private theorem mem_originalFraming_exterior_of_conjDisc {X : Type*} (Φ : SolidTorus → X)

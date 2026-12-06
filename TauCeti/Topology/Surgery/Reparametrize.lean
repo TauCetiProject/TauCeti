@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Homeomorph.SetCongr
 public import TauCeti.Topology.Surgery.Basic
 
 /-!
@@ -123,14 +124,6 @@ variable [TopologicalSpace M]
   {φ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M}
   {hφ : Function.Injective φ} {Y : Type*} [TopologicalSpace Y]
 
--- Equal exterior sets reindex subtype proofs without moving the ambient point.
-private theorem setCongr_apply {s t : Set M} (h : s = t) (x : s) :
-    Homeomorph.setCongr h x = ⟨x, h ▸ x.property⟩ := by
-  -- The Homeomorph uses Set.equivOfEq as its underlying equivalence; expose that
-  -- function to apply the named subtype-evaluation formula.
-  change Set.equivOfEq h x = _
-  exact Set.equivOfEq_apply h x
-
 /-- Compatible tube and replacement reparameterizations give a surgery on the same carrier.
 This uses equality of exterior sets, not equality of the framing maps: in general `φ ∘ T`
 is not `φ`, so `congrFraming` cannot replace the reparameterization construction. -/
@@ -159,7 +152,7 @@ def reparametrize (S : SphereSurgery hφ Y)
         (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion T Q hQsurj hT φ)
         (sphereExteriorBoundaryInclusion (hφ.comp T.injective) q) =
           sphereExteriorBoundaryInclusion hφ (Q q) := by
-      rw [setCongr_apply]
+      rw [Homeomorph.setCongr_apply]
       apply Subtype.ext
       rw [coe_sphereExteriorBoundaryInclusion_apply,
         coe_sphereExteriorBoundaryInclusion_apply, Function.comp_apply]
@@ -199,11 +192,7 @@ theorem reparametrize_exteriorEmbedding (x : sphereExterior (φ ∘ T)) :
       S.exteriorEmbedding ⟨x, (Set.ext_iff.mp
         (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion
           T Q hQsurj hT φ) (x : M)).mp x.property⟩ := by
-  -- This record projection is the original embedding composed with the exterior
-  -- set-congruence homeomorphism; expose it to use setCongr_apply.
-  change S.exteriorEmbedding (Homeomorph.setCongr
-    (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion T Q hQsurj hT φ) x) = _
-  rw [setCongr_apply]
+  simp only [reparametrize, Function.comp_apply, Homeomorph.setCongr_apply]
 
 /-- Every replacement point follows the prescribed whole-piece reparameterization. -/
 @[simp]
