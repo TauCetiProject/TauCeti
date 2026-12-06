@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Quasiregular.Euclidean
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.Analysis.InnerProductSpace.Radial.Stretch
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
 

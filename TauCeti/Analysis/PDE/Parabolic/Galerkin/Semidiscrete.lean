@@ -13,7 +13,7 @@ import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Analysis.InnerProductSpace.Completion
 import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Submodule
-import TauCeti.Analysis.InnerProductSpace.NormGrowth
+import TauCeti.Analysis.InnerProductSpace.Norm.Growth
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
