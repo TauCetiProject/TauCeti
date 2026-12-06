@@ -146,10 +146,8 @@ theorem adeleSchwartzBruhat_eq_span_finprod_isLocallyConstant :
       split_ifs <;> ring
     rw [heq]
     exact sum_mem fun y _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span
-      ⟨φ, fun v ↦ (localCoset t y v).indicator 1,
-        fun v ↦ ((LocallyConstant.const _ (1 : ℂ)).indicator
-          ⟨isClosed_localCoset t y v, isOpen_localCoset t y v⟩).isLocallyConstant,
-        fun v ↦ .intro (isCompact_localCoset t y v) fun _ hx ↦ indicator_of_notMem hx _,
+      ⟨φ, fun v ↦ (localCoset t y v).indicator 1, isLocallyConstant_indicator_localCoset t y,
+        fun v ↦ hasCompactSupport_indicator_localCoset t y v,
         (eventually_localCoset_eq t y).mono fun v hv ↦ by simp only [hv], rfl⟩)
   · rintro _ ⟨φ, f, hf, hfc, hfO, rfl⟩
     exact adeleTensor_finprod_mem_adeleSchwartzBruhat φ hf hfc hfO
