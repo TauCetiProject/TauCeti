@@ -47,6 +47,10 @@ instance RingCon.isTwoSided_zeroIdeal (c : RingCon R) : c.zeroIdeal.IsTwoSided :
 @[simp] theorem RingCon.mem_zeroIdeal (c : RingCon R) {a : R} : a ∈ c.zeroIdeal ↔ c a 0 :=
   Set.ext_iff.mp c.coe_zeroIdeal a
 
+/-- The quotient map of `c` sends `a` to `0` exactly when `a` is related to `0` by `c`. -/
+theorem RingCon.mk'_eq_zero_iff (c : RingCon R) {a : R} : c.mk' a = 0 ↔ c a 0 := by
+  rw [← map_zero c.mk', RingCon.coe_mk', RingCon.eq]
+
 /-- Taking the zero class of a pullback is the same as pulling back the zero class. -/
 @[simp] theorem RingCon.zeroIdeal_comap {S : Type*} [Semiring S] (c : RingCon S)
     (f : R →+* S) : (c.comap f).zeroIdeal = c.zeroIdeal.comap f := by

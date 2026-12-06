@@ -45,8 +45,8 @@ theorem RingCon.toRingCon_zeroIdeal_of_isAddUnit (c : RingCon R)
   obtain ⟨u, hu⟩ := (h (a : c.Quotient)).exists_neg
   obtain ⟨e, rfl⟩ := c.mk'_surjective u
   have hae : a + e ∈ c.zeroIdeal := by
-    rw [RingCon.mem_zeroIdeal, ← c.eq]
-    exact hu
+    rw [RingCon.mem_zeroIdeal, ← c.mk'_eq_zero_iff, map_add, RingCon.coe_mk']
+    rwa [RingCon.coe_mk'] at hu
   have hbe : b + e ∈ c.zeroIdeal := by
     rw [RingCon.mem_zeroIdeal]
     exact c.trans (c.add (c.symm hab) (c.refl e)) (c.mem_zeroIdeal.mp hae)
@@ -62,7 +62,7 @@ theorem RingCon.ker_eq_toRingCon_ker {S : Type*} [Ring S] (f : R →+* S)
   obtain ⟨a, rfl⟩ := (RingCon.ker f).mk'_surjective x
   obtain ⟨b, hb⟩ := hf (-f a)
   refine IsAddUnit.of_add_eq_zero ((RingCon.ker f).mk' b) ?_
-  rw [← map_add, ← map_zero (RingCon.ker f).mk', RingCon.coe_mk', RingCon.eq]
+  rw [← map_add, RingCon.mk'_eq_zero_iff]
   simp [hb]
 
 end Semiring
@@ -103,9 +103,8 @@ quotient ring `R ⧸ I`, compatibly with the quotient maps. -/
 def Ideal.toRingConQuotientEquiv (I : Ideal R) [I.IsTwoSided] :
     I.toRingCon.Quotient ≃+* R ⧸ I :=
   RingEquiv.ofRingHom (I.toRingCon.lift (Ideal.Quotient.mk I) I.toRingCon_le_ker_mk)
-    (Ideal.Quotient.lift I I.toRingCon.mk' fun a ha ↦ by
-      rw [← map_zero I.toRingCon.mk', RingCon.coe_mk', RingCon.eq]
-      exact I.toRingCon_of_mem ha)
+    (Ideal.Quotient.lift I I.toRingCon.mk' fun _ ha ↦
+      I.toRingCon.mk'_eq_zero_iff.mpr (I.toRingCon_of_mem ha))
     (Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl))
     (RingCon.Quotient.hom_ext (RingHom.ext fun _ ↦ rfl))
 
@@ -135,9 +134,10 @@ def RingCon.orderIsoIdeal : RingCon R ≃o Ideal R :=
 /-- `RingCon.orderIsoIdeal` sends a congruence to its zero class. -/
 @[simp] theorem RingCon.orderIsoIdeal_apply (c : RingCon R) :
     RingCon.orderIsoIdeal c = c.zeroIdeal := by
+  -- Mathlib states no apply lemma for `TwoSidedIdeal.orderIsoIdeal`; it applies `asIdeal`.
+  change (TwoSidedIdeal.ofRingCon c).asIdeal = c.zeroIdeal
   ext a
-  simp [RingCon.orderIsoIdeal, TwoSidedIdeal.orderIsoIdeal, TwoSidedIdeal.mem_iff,
-    ← TwoSidedIdeal.orderIsoRingCon_apply]
+  rw [TwoSidedIdeal.mem_asIdeal, TwoSidedIdeal.mem_ofRingCon, RingCon.mem_zeroIdeal]
 
 /-- The inverse of `RingCon.orderIsoIdeal` sends an ideal to the congruence it generates. -/
 @[simp] theorem RingCon.orderIsoIdeal_symm_apply (I : Ideal R) :
