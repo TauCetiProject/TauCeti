@@ -215,7 +215,7 @@ theorem mfderiv_diagonalWithLp_apply (x : M) (v : TangentSpace I x) :
     mfderiv I (I.prodWithLp I) (diagonalWithLp I M) x v = toLp 2 (v, v) := by
   -- The diagonal for the model `I.prod I`, followed by the change of model to `I.prodWithLp I`.
   have h := (hasMFDerivAt_diag (I := I) x).mfderiv
-  rw [show (diagonalWithLp I M : M → M × M) = fun y ↦ (y, y) from rfl,
+  rw [show (diagonalWithLp I M : M → M × M) = fun y ↦ (y, y) from funext diagonalWithLp_apply,
     (I.prod I).mfderiv_transContinuousLinearEquiv_right I]
   exact congrArg (prodContinuousLinearEquiv 2 𝕜 E E).symm (DFunLike.congr_fun h v)
 

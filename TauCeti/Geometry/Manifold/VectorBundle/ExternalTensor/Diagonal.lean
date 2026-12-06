@@ -129,9 +129,14 @@ private theorem snd_trivializationAt_tensorProduct_eq (a : M) {x : M}
         ProjectiveTensor.mk ((trivializationAt F V a ⟨x, v⟩).2 ⊗ₜ[𝕜]
           (trivializationAt G W a ⟨x, w⟩).2) :=
     trivializationAt_apply_mk_tmul hxx v w
-  -- `diagonalEquiv` keeps every vector, and the pulled-back trivialization reads `z` over `x` as
-  -- the trivialization of `V ⊠ W` reads it over `(x, x)`; both hold by definition.
-  rw [tensorProduct_trivializationAt]
+  -- The pulled-back trivialization reads `z` over `x` as the trivialization of `V ⊠ W` reads it
+  -- over `Δ x`.
+  rw [tensorProduct_trivializationAt, Trivialization.pullback_apply]
+  -- `diagonalEquiv` keeps every vector, `Pullback.lift` keeps it too, and `Δ x = (x, x)`. The
+  -- fibres `Δ*(V ⊠ W) x`, `V x ⊗ W x` and `(V ⊠ W) (Δ x)` agree only by definition, so
+  -- `diagonalEquiv_apply`, `Pullback.lift_mk` and `diagonalWithLp_apply` cannot be rewritten here
+  -- (the rewritten vector `z` is ill-typed in its new fibre, or the pattern is not found up to
+  -- reducible unfolding). Restate the goal instead.
   change ((trivializationAt F V a).tensorProduct 𝕜 (trivializationAt G W a) ⟨x, z⟩).2 =
     (trivializationAt (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) (a, a) ⟨(x, x), z⟩).2
   rw [← congrFun hT z, ← congrFun hS z]

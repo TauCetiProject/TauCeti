@@ -45,6 +45,13 @@ If `Γ₁` and `Γ₂` are closed in the complements of the zero sections, so is
 `TauCeti.isOpen_diff_tensorCone`. So the space `𝓓'_{Γ₁ ⊠ Γ₂}(M × N)` is of the same kind as
 `𝓓'_{Γ₁}(M)` and `𝓓'_{Γ₂}(N)`.
 
+When `N = M` and no covector of `Γ₁` has its opposite in `Γ₂` at the same point, `Γ₁ ⊠ Γ₂` misses
+the normal set of the diagonal `Δ : M → M × M`: no covector `ζ` of it at a point `(x, x)` satisfies
+`ζ ∘ D Δ(x) = 0`
+(`TauCeti.BundleDistribution.comp_mfderiv_diagonalWithLp_ne_zero_of_mem_tensorCone`). This is
+Hörmander's condition for pulling a distribution with wave front set in `Γ₁ ⊠ Γ₂` back along `Δ`,
+which defines products of distributions.
+
 ## Main declarations
 
 * `TauCeti.BundleDistribution.tensorCone`: the cone `Γ₁ ⊠ Γ₂`, with `mem_tensorCone`,
@@ -57,6 +64,8 @@ If `Γ₁` and `Γ₂` are closed in the complements of the zero sections, so is
 * `TauCeti.BundleDistribution.isOpen_diff_tensorCone`: closedness of `Γ₁ ⊠ Γ₂`.
 * `TauCeti.BundleDistribution.waveFrontSet_tensorProduct_subset_tensorCone`: Hörmander's bound for
   the wave front set of the tensor product, with the fixed cone `Γ₁ ⊠ Γ₂`.
+* `TauCeti.BundleDistribution.comp_mfderiv_diagonalWithLp_ne_zero_of_mem_tensorCone`: the tensor
+  cone misses the normal set of the diagonal when `Γ₁` and `Γ₂` have no opposite covectors.
 
 ## References
 

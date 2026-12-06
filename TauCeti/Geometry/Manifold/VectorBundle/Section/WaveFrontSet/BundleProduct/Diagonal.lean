@@ -25,7 +25,7 @@ along the diagonal `Δ : x ↦ (x, x)` (`TauCeti.diagonalWithLp`) of their exter
 
 `S T = Δ^* (S ⊠ T)`
 
-(`TauCeti.BundleDistribution.mapCLM_bundlePullback_diagonalWithLp_externalTensorProduct`).
+(`mapCLM_bundlePullback_diagonalWithLp_externalTensorProduct_eq_bundleProduct`).
 The pullback `Δ^* (S ⊠ T)` (`TauCeti.BundleDistribution.bundlePullback`) is a distributional section
 of `Δ*(V ⊠ W)`, whose fibre over `x` is `V x ⊗ W x`, and it is read as a distributional section of
 `V ⊗ W` through the identification of the fibres (`TauCeti.ExternalTensor.diagonalEquiv`). This is
@@ -52,7 +52,7 @@ case this is the product `⟨S, α⟩ ⟨T, β⟩`, which is the contraction of 
 * `NoOppositeCovectors.comp_mfderiv_diagonalWithLp_ne_zero_externalTensorProduct`:
   the external tensor product of distributional sections with no opposite covectors can be pulled
   back along the diagonal.
-* `TauCeti.BundleDistribution.mapCLM_bundlePullback_diagonalWithLp_externalTensorProduct`:
+* `mapCLM_bundlePullback_diagonalWithLp_externalTensorProduct_eq_bundleProduct`:
   the product is the pullback of the external tensor product along the diagonal.
 
 ## References
@@ -112,7 +112,7 @@ and, read in `V ⊗ W` through the identification `Δ*(V ⊠ W) ≅ V ⊗ W`
 (`TauCeti.ExternalTensor.diagonalEquiv`),
 
 `Δ^* (S ⊠ T) = S T`. -/
-theorem mapCLM_bundlePullback_diagonalWithLp_externalTensorProduct
+theorem mapCLM_bundlePullback_diagonalWithLp_externalTensorProduct_eq_bundleProduct
     (h : NoOppositeCovectors S T) :
     mapCLM ExternalTensor.contMDiff_diagonalEquiv
         ((S.externalTensorProduct T).bundlePullback (diagonalWithLp I M)
