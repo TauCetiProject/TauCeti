@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.VonMisesFisher.Normalizer
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Moments
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.Normed.MulAction
 

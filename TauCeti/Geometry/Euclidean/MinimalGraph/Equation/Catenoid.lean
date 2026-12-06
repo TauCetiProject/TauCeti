@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Arcosh
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.Analysis.Normed.Module.Ball
 public import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Scaling
 

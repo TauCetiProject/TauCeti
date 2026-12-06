@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Holder.CompLinear
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Analysis.Calculus.BumpFunction.Basic
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.Analysis.Holder.Localization
 import TauCeti.Analysis.SpecialFunctions.Pow.Regularity
 

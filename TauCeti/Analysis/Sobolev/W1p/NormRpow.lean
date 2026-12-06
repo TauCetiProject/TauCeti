@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.Analysis.Sobolev.Embedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
 import TauCeti.MeasureTheory.Integral.NormRpow

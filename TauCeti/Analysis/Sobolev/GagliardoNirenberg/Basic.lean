@@ -24,7 +24,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Convex.Sequence.LogConvex
 import TauCeti.Data.ENNReal.Holder
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Sobolev.Dilation
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.MaximalFunction

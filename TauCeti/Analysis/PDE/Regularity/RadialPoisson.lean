@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import Mathlib.Topology.MetricSpace.Holder
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics

@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.InnerProductSpace.NormPow
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.PowSign

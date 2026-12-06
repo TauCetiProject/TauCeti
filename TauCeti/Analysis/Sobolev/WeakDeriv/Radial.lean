@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Euclidean.Volume.Polar
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval

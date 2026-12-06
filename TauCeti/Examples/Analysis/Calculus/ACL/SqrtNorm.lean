@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.ACL.Basic
 
 import TauCeti.Analysis.Calculus.ACL.Measurable
 import TauCeti.Analysis.Calculus.ACL.Puncture
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!

@@ -11,7 +11,7 @@ import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.Analysis.PDE.Perron.ExteriorCone
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
