@@ -40,6 +40,9 @@ the codomain of the first when it is surjective).
 * `MonoidHom.ker_inf_ker_le_ker_mul`: the kernel of `f * g` contains the kernels' intersection.
 * `MonoidHom.ker_pi`: the kernel of `MonoidHom.pi f` is the intersection of the kernels of the
   `f i`.
+* `MonoidHom.kerOn`, `MonoidHom.mem_kerOn`, `MonoidHom.kerOn_anti`, `MonoidHom.kerOn_empty`,
+  `MonoidHom.kerOn_union`, `MonoidHom.kerOn_iUnion`: componentwise kernel subgroup
+  `⨅ i ∈ S, (p i).ker` and its lattice laws.
 * `MonoidHom.rangeHom`: for `f : C →* N` and `g : C →* N'` with `f.ker ≤ g.ker`, the
   homomorphism `f.range →* g.range` sending `f c` to `g c`.
 * `MonoidHom.rangeEquivRange`: for `f.ker = g.ker`, the isomorphism `f.range ≃* g.range` sending
@@ -157,6 +160,43 @@ theorem ker_pi {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)] (f : �
     (MonoidHom.pi f).ker = ⨅ i, (f i).ker := by
   ext x
   simp [mem_ker, Subgroup.mem_iInf, funext_iff]
+
+/-- The subgroup of elements annihilated by every component homomorphism `p i` for `i ∈ S`. -/
+def kerOn {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) (S : Set ι) : Subgroup G :=
+  ⨅ i ∈ S, (p i).ker
+
+/-- An element lies in `kerOn p S` iff its `i`-th component is `1` for all `i ∈ S`. -/
+@[simp]
+theorem mem_kerOn {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    {p : ∀ i : ι, G →* H i} {S : Set ι} {g : G} : g ∈ kerOn p S ↔ ∀ i ∈ S, p i g = 1 := by
+  simp [kerOn, Subgroup.mem_iInf, mem_ker]
+
+/-- `kerOn` is antitone in the set of components. -/
+theorem kerOn_anti {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) : Antitone (kerOn p) :=
+  fun _ _ hST ↦ iInf_le_iInf_of_subset hST
+
+/-- `kerOn` on the empty set is the whole group. -/
+@[simp]
+theorem kerOn_empty {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) : kerOn p ∅ = ⊤ := by
+  simp [kerOn]
+
+/-- `kerOn` turns binary unions into subgroup intersections. -/
+theorem kerOn_union {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) (S T : Set ι) : kerOn p (S ∪ T) = kerOn p S ⊓ kerOn p T := by
+  ext g
+  simp only [mem_kerOn, Set.mem_union, Subgroup.mem_inf]
+  exact ⟨fun h ↦ ⟨fun i hi ↦ h i (.inl hi), fun i hi ↦ h i (.inr hi)⟩,
+    fun ⟨hS, hT⟩ i hi ↦ hi.elim (hS i) (hT i)⟩
+
+/-- `kerOn` turns indexed unions into subgroup infima. -/
+theorem kerOn_iUnion {ι α : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) (U : α → Set ι) : kerOn p (⋃ a, U a) = ⨅ a, kerOn p (U a) := by
+  ext g
+  simp only [mem_kerOn, Set.mem_iUnion, forall_exists_index, Subgroup.mem_iInf]
+  exact ⟨fun h a i hi ↦ h i a hi, fun h i a hi ↦ h a i hi⟩
 
 section rangeEquivRange
 
