@@ -12,9 +12,9 @@ public import Mathlib.Analysis.SpecificLimits.Normed
 # Summability of `rⁿ / √n!`
 
 For every real `r` the series `∑ rⁿ / √n!` converges absolutely. This is the coefficient
-sequence of an `ℓ²`-normalized exponential family `∑ (tⁿ / √n!) eₙ` over an orthonormal
-system `(eₙ)`, such as the generating function of the Hermite functions, and its summability
-bounds the integrals of such families termwise.
+sequence of an exponential family `∑ (tⁿ / √n!) eₙ` with square-summable coefficients over an
+orthonormal system `(eₙ)`, such as the generating function of the Hermite functions, and its
+summability bounds the integrals of such families termwise.
 
 The proof compares with two convergent series: by `2ab ≤ a² + b²` with `a = 2ⁿ |r|ⁿ / √n!` and
 `b = 1`, each term is at most `((2r²)ⁿ / n! + 2⁻ⁿ) / 2`.
