@@ -557,6 +557,7 @@ noncomputable def matrix (f : UngradedAInfinityBimoduleHom Mm Mm') :
   stasheff i j b G χ := funext fun z => (relationLHS_ungradedMatrixAct X f.map i j b G χ z).trans
     (sum_eq_zero fun x _ => by split_ifs; exacts [f.stasheff i j b _ _, rfl])
 
+@[simp]
 theorem matrix_map (f : UngradedAInfinityBimoduleHom Mm Mm') (i j : ℕ) :
     (f.matrix X).map i j = (ungradedMatrixAct X j).compMultilinearMap (f.map i j) :=
   (rfl)
@@ -605,6 +606,7 @@ noncomputable def Homotopy.matrix {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H
     · exact H.stasheff i j b _ _
     · rw [add_zero]
 
+@[simp]
 theorem Homotopy.matrix_map {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : Homotopy f g)
     (i j : ℕ) : (H.matrix X).map i j = (ungradedMatrixAct X j).compMultilinearMap (H.map i j) :=
   (rfl)
