@@ -413,8 +413,7 @@ theorem smoothAverage_apply_of_mem_normalizer {G A V : Type*} [Group G] [Topolog
     Representation.smoothAverage (σ := ρ.comp C.subtype) hC (ρ g v) =
       ρ g (Representation.smoothAverage (σ := ρ.comp C.subtype) hC v) := by
   have h1 : ∀ c ∈ C, g * c * g⁻¹ ∈ C := fun c hc ↦ (Subgroup.mem_normalizer_iff.mp hg c).mp hc
-  have h2 : ∀ c ∈ C, g⁻¹ * c * g ∈ C := fun c hc ↦ by
-    simpa only [inv_inv] using (Subgroup.mem_normalizer_iff.mp (inv_mem hg) c).mp hc
+  have h2 : ∀ c ∈ C, g⁻¹ * c * g ∈ C := fun c hc ↦ (Subgroup.mem_normalizer_iff''.mp hg c).mp hc
   calc Representation.smoothAverage (σ := ρ.comp C.subtype) hC (ρ g v)
       = ρ.uOperator C hC g v := (ρ.uOperator_apply C hC g v).symm
     _ = ρ.uOperator C hC g (Representation.smoothAverage (σ := ρ.comp C.subtype) hC v) :=

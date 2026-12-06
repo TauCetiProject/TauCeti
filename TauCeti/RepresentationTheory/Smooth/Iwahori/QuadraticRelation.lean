@@ -41,8 +41,6 @@ and `x = ρ s v` (`v ∈ V^{I₁}`) gives the quadratic relation on `V^{I₁}`:
 
 ## Main results
 
-* `Representation.apply_diagGL_mulSingle_neg_inv_mul_mulSingle_eq_of_sub_lt_one`:
-  `ρ (diag(-u⁻¹, u)) v` on `V^{I₁}` depends only on the residue class of `u ∈ 𝒪ˣ`.
 * `Representation.card_residueField_nsmul_apply_permutationGL_swap_smoothAverage_sum`: the general
   residue-indexed quadratic relation
   `q • φ (ρ s (smoothAverage_{I₁} x)) = φ (ρ s x) + ∑ r : kˣ, c r`.
@@ -70,58 +68,6 @@ namespace Representation
 
 variable {K Γ₀ m : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
   [Fintype m] [LinearOrder m]
-
-/-- The operator `ρ (diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u))` on `V^{I₁}` depends only
-on the residue class of `u ∈ 𝒪ˣ`. -/
-theorem apply_diagGL_mulSingle_neg_inv_mul_mulSingle_eq_of_sub_lt_one {R V : Type*}
-    [CommRing R] [AddCommGroup V] [Module R V] (ρ : Representation R (GL m K) V)
-    {a b : m} {v : V}
-    (hv : v ∈ invariants (ρ.comp
-      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-        (GeneralLinearGroup.map (algebraMap _ K))).subtype))
-    {u u' : Kˣ} (hu : Valued.v (u : K) = 1) (hu' : Valued.v (u' : K) = 1)
-    (hsub : Valued.v ((u : K) - (u' : K)) < 1) :
-    ρ (TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) v =
-      ρ (TauCeti.diagGL (Pi.mulSingle a (-u'⁻¹) * Pi.mulSingle b u')) v := by
-  by_cases hab : a = b
-  · subst hab
-    have hmul (x : Kˣ) : Pi.mulSingle (M := fun _ : m ↦ Kˣ) a (-x⁻¹) * Pi.mulSingle a x =
-        Pi.mulSingle a (-1) := by
-      ext i; by_cases hi : i = a <;> simp [hi]
-    rw [hmul u, hmul u']
-  let 𝒪 := (Valued.v (R := K)).valuationSubring
-  let I₁ := (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
-  have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-  let d (x : Kˣ) : GL m K := TauCeti.diagGL (Pi.mulSingle a (-x⁻¹) * Pi.mulSingle b x)
-  have hmem : (d u')⁻¹ * d u ∈ I₁ := by
-    have hd_eq : (d u')⁻¹ * d u = TauCeti.diagGL
-        ((Pi.mulSingle a (-u'⁻¹) * Pi.mulSingle b u')⁻¹ *
-          (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) := by simp [d]
-    rw [hd_eq, TauCeti.diagGL_mem_map_iwahoriOne_iff]
-    intro i; rw [← heq.lt_one_iff_lt_one]
-    by_cases hia : i = a
-    · subst hia
-      simp only [Pi.mul_apply, Pi.inv_apply, Pi.mulSingle_eq_same,
-        Pi.mulSingle_eq_of_ne hab, mul_one, inv_neg, inv_inv, neg_mul_neg,
-        Units.val_mul, Units.val_inv_eq_inv_val]
-      have hne : (u : K) ≠ 0 := u.ne_zero
-      have hsub_eq : (u' : K) * (u : K)⁻¹ - 1 = -((u : K) - (u' : K)) * (u : K)⁻¹ := by
-        field_simp; ring
-      rw [hsub_eq, map_mul, Valuation.map_neg, map_inv₀, hu, inv_one, mul_one]; exact hsub
-    · by_cases hib : i = b
-      · subst hib
-        simp only [Pi.mul_apply, Pi.inv_apply, Pi.mulSingle_eq_same,
-          Pi.mulSingle_eq_of_ne (Ne.symm hab), one_mul, Units.val_mul, Units.val_inv_eq_inv_val]
-        have hne : (u' : K) ≠ 0 := u'.ne_zero
-        have hsub_eq : (u' : K)⁻¹ * (u : K) - 1 = (u' : K)⁻¹ * ((u : K) - (u' : K)) := by field_simp
-        rw [hsub_eq, map_mul, map_inv₀, hu', inv_one, one_mul]; exact hsub
-      · simp only [Pi.mul_apply, Pi.inv_apply, Pi.mulSingle_eq_of_ne hia,
-          Pi.mulSingle_eq_of_ne hib, mul_one, inv_one, Units.val_one, sub_self, map_zero,
-          zero_lt_one]
-  have hfix : ρ ((d u')⁻¹ * d u) v = v := hv ⟨_, hmem⟩
-  calc ρ (d u) v = ρ (d u' * ((d u')⁻¹ * d u)) v := by simp
-    _ = ρ (d u') (ρ ((d u')⁻¹ * d u) v) := by simp [map_mul]
-    _ = ρ (d u') v := by rw [hfix]
 
 private theorem apply_permutationGL_swap_mul_transvectionUnit {R V W : Type*} [Semiring R]
     [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
@@ -345,11 +291,12 @@ theorem card_residueField_nsmul_smoothAverage_permutationGL_swap_sq {R V : Type*
       (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).eq_one_iff_eq_one.mp hu
     rw [smoothAverage_apply_of_mem_normalizer ρ hI
       (TauCeti.diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne hu')]
-    have hsub : Valued.v ((u : K) - (uLift r : K)) < 1 :=
-      (Valuation.residue_eq_residue_iff_sub_lt_one (Valued.v (R := K))).mp
-        (hr.trans (huLift_res r).symm)
+    have hsub : 𝒪.valuation ((u : K) - (uLift r : K)) < 1 :=
+      (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).lt_one_iff_lt_one.mp <|
+        (Valuation.residue_eq_residue_iff_sub_lt_one (Valued.v (R := K))).mp
+          (hr.trans (huLift_res r).symm)
     exact apply_diagGL_mulSingle_neg_inv_mul_mulSingle_eq_of_sub_lt_one ρ
-      (σ.smoothAverage_apply_mem_invariants hI _) hu (huLift_val r) hsub
+      (σ.smoothAverage_apply_mem_invariants hI _) hu' hsub
   have h := card_residueField_nsmul_apply_permutationGL_swap_smoothAverage_sum ρ hI hab
     (σ.smoothAverage hI)
     (fun r ↦ ρ (TauCeti.diagGL (Pi.mulSingle a (-(uLift r)⁻¹) * Pi.mulSingle b (uLift r)))
