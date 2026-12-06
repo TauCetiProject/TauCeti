@@ -42,6 +42,8 @@ from `R`, so the Krull intersection theorem applies to its powers.
 
 * `Ideal.smul_top_eq_restrictScalars_map`: **the extended ideal is `I • ⊤`**, the identity
   `I • (⊤ : Submodule R A) = Submodule.restrictScalars R (I.map (algebraMap R A))`.
+* `LinearMap.apply_mem_of_mem_map`: any `R`-linear functional `f : A →ₗ[R] R` carries the extended
+  ideal `I.map (algebraMap R A)` into `I`.
 * `Ideal.card_quotient_map_algebraMap` and `Ideal.finite_quotient_map_algebraMap`: the quotients
   of `A` by the `R`-submodule `I • ⊤` and by the extended ideal have the same cardinality and are
   finite together, through `Submodule.quotEquivOfEqRestrictScalars`.
@@ -127,6 +129,12 @@ theorem smul_top_eq_restrictScalars_map :
 theorem mem_map_algebraMap_iff {x : A} :
     x ∈ I.map (algebraMap R A) ↔ x ∈ I • (⊤ : Submodule R A) := by
   rw [smul_top_eq_restrictScalars_map, Submodule.restrictScalars_mem]
+
+/-- Any `R`-linear map `f : A →ₗ[R] R` carries the extended ideal `I.map (algebraMap R A)` into
+`I`. -/
+theorem _root_.LinearMap.apply_mem_of_mem_map {I : Ideal R} (f : A →ₗ[R] R) {a : A}
+    (ha : a ∈ I.map (algebraMap R A)) : f a ∈ I :=
+  f.apply_mem_of_mem_smul_top ((mem_map_algebraMap_iff I).mp ha)
 
 /-- **An extended ideal is the unit ideal only if the ideal is.** If `A` is a nontrivial
 free `R`-algebra, then `IA = A` exactly when `I = R`. The algebra need not be commutative. -/
