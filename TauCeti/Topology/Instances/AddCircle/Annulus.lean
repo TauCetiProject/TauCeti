@@ -38,6 +38,8 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
   along a single horizontal line, and `TauCeti.apply_add_intCast_of_apply_add_on_band` and
   `TauCeti.symm_apply_add_intCast_of_apply_add_on_band` the versions on a band `ℝ × J` of the
   plane, for a map and for the inverse of a homeomorphism.
+* `TauCeti.exists_fst_mem_Ico_apply_eq_self_of_apply_add_on_band`: a fixed point of such a map on
+  a band translates by an integer into `[0, 1) × J`, keeping its image in the annulus.
 * `TauCeti.trans_apply_add_of_apply_add`, `Homeomorph.annulusHomeomorphOfLift_trans`,
   `Homeomorph.annulusHomeomorphOfLift_symm`, `Homeomorph.annulusHomeomorphOfLift_refl`: the
   induced homeomorphism respects composition, inverses and the identity.
@@ -92,6 +94,21 @@ theorem apply_add_intCast_of_apply_add_on_band {J : Set ℝ} {f : ℝ × ℝ →
   rw [mul_one] at h
   rw [show q + ((k : ℝ), 0) = (q.1 + k, q.2) by ext <;> simp, h]
   ext <;> simp
+
+/-- A fixed point `p` in a band `ℝ × J` of a map of the plane commuting with the deck translation
+`(x, y) ↦ (x + 1, y)` there translates by an integer to a fixed point `p'` with `p'.1 ∈ [0, 1)` and
+the same second coordinate, which has the same image as `p` in the annulus `(ℝ / ℤ) × ℝ`. -/
+theorem exists_fst_mem_Ico_apply_eq_self_of_apply_add_on_band {J : Set ℝ} {f : ℝ × ℝ → ℝ × ℝ}
+    (hf : ∀ q ∈ Prod.snd ⁻¹' J, f (q + (1, 0)) = f q + (1, 0)) {p : ℝ × ℝ}
+    (hp : p ∈ Prod.snd ⁻¹' J) (hfix : f p = p) :
+    ∃ p' : ℝ × ℝ, p'.1 ∈ Ico (0 : ℝ) 1 ∧ p'.2 = p.2 ∧ f p' = p' ∧
+      Prod.map ((↑) : ℝ → AddCircle (1 : ℝ)) id p' = Prod.map (↑) id p := by
+  refine ⟨p + (((-⌊p.1⌋ : ℤ) : ℝ), 0), ?_, by simp, ?_, ?_⟩
+  · simp only [Prod.fst_add, Int.cast_neg, ← sub_eq_add_neg, Int.self_sub_floor]
+    exact ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
+  · rw [apply_add_intCast_of_apply_add_on_band hf _ hp, hfix]
+  · refine Prod.ext ?_ (by simp)
+    exact QuotientAddGroup.mk_add_of_mem _ (AddSubgroup.mem_zmultiples_iff.2 ⟨-⌊p.1⌋, by simp⟩)
 
 /-- For a nonzero period, the first coordinate of a map of the strip commuting with the deck
 translation and continuous along a horizontal line takes every real value along that line. -/

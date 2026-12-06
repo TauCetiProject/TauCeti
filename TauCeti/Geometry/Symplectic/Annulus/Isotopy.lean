@@ -152,7 +152,7 @@ private theorem exists_band_stripTwistChain
         eventually_of_mem (hA.mem_nhds hq.1) fun r hr ↦ (hAq r hr k).2.2
       rw [fderiv_add_eq_of_eventually_apply_add_eq_add hev]
       exact hq.2
-    · exact h01 (symm_mem_strip hS (stripTwistChain_div_mem_Icc hj).1 hq).2
+    · exact h01 (symm_apply_mem_strip_of_image_eq (hS _ (stripTwistChain_div_mem_Icc hj).1) hq).2
   have hW : IsOpen W := isOpen_biInter_finset fun j hj ↦ (hB j (Finset.mem_range.1 hj)).1
   have hWper (x y : ℝ) (k : ℤ) (h : (x, y) ∈ W) : (x + k, y) ∈ W := by
     simp only [W, mem_iInter₂] at h ⊢
@@ -222,20 +222,6 @@ private theorem apply_one_eq_of_periodic {c : ℝ} (hK : 0 < K) {z : ZMod (2 * K
   exact h.symm
 
 end Chain
-
-/-- A fixed point of `φ_1` in the open strip translates by an integer to a fixed point in
-`[0, 1) × (0, 1)` with the same image in the annulus. -/
-private theorem exists_mem_Ico_prod_Ioo_apply_eq (h01 : Icc (0 : ℝ) 1 ⊆ J)
-    (hdeck : ∀ q ∈ Prod.snd ⁻¹' J, φ 1 (q + (1, 0)) = φ 1 q + (1, 0)) {p : ℝ × ℝ}
-    (hp : p.2 ∈ Ioo (0 : ℝ) 1) (hfix : φ 1 p = p) :
-    ∃ p' ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1, φ 1 p' = p' ∧
-      Prod.map ((↑) : ℝ → AddCircle (1 : ℝ)) id p' = Prod.map (↑) id p := by
-  refine ⟨p + (((-⌊p.1⌋ : ℤ) : ℝ), 0), ⟨?_, by simpa using hp⟩, ?_, ?_⟩
-  · simp only [Prod.fst_add, Int.cast_neg, ← sub_eq_add_neg, Int.self_sub_floor]
-    exact ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
-  · rw [apply_add_intCast_of_apply_add_on_band hdeck _ (h01 (Ioo_subset_Icc_self hp)), hfix]
-  · refine Prod.ext ?_ (by simp)
-    exact QuotientAddGroup.mk_add_of_mem _ (AddSubgroup.mem_zmultiples_iff.2 ⟨-⌊p.1⌋, by simp⟩)
 
 /-- **Two periodic chains of the twist chain.** Suppose the factors `N_j` of the twist chain of an
 area-preserving isotopy from the identity are `C³`, commute with the deck translation and twist
@@ -336,11 +322,12 @@ theorem exists_ne_fixedPoints_of_isotopy (hJ : IsOpen J) (h01 : Icc (0 : ℝ) 1 
     ⟨mem_univ _, (hz 0).1⟩
   have hfix' := apply_one_eq_of_periodic h0 hK (fun k ↦ (hz' k).2)
     ⟨mem_univ _, (hz' 0).1⟩
-  obtain ⟨p, hp, hpfix, hpc⟩ := exists_mem_Ico_prod_Ioo_apply_eq h01 (hdeck 1 ⟨zero_le_one, le_rfl⟩)
-    hz0 hfix
-  obtain ⟨q, hq, hqfix, hqc⟩ :=
-    exists_mem_Ico_prod_Ioo_apply_eq h01 (hdeck 1 ⟨zero_le_one, le_rfl⟩) hz0' hfix'
-  refine ⟨p, hp, q, hq, fun hpq ↦ hne ?_, hpfix, hqfix⟩
+  have hdeck₁ := hdeck 1 ⟨zero_le_one, le_rfl⟩
+  obtain ⟨p, hp, hp₂, hpfix, hpc⟩ := exists_fst_mem_Ico_apply_eq_self_of_apply_add_on_band hdeck₁
+    (h01 (Ioo_subset_Icc_self hz0)) hfix
+  obtain ⟨q, hq, hq₂, hqfix, hqc⟩ := exists_fst_mem_Ico_apply_eq_self_of_apply_add_on_band hdeck₁
+    (h01 (Ioo_subset_Icc_self hz0')) hfix'
+  refine ⟨p, ⟨hp, hp₂ ▸ hz0⟩, q, ⟨hq, hq₂ ▸ hz0'⟩, fun hpq ↦ hne ?_, hpfix, hqfix⟩
   rw [← hpc, ← hqc, hpq]
 
 end TauCeti

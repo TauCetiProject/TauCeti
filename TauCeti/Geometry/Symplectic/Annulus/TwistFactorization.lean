@@ -424,15 +424,17 @@ theorem stripTwistChain_apply_snd
     simpa [stripShear_symm_apply] using hq
   · simp [stripTwistChain_two_mul_add_one, stripShear_apply]
 
+/-- The inverse of a homeomorphism of the plane mapping the strip `ℝ × [0, 1]` onto itself maps the
+strip into itself. -/
+theorem symm_apply_mem_strip_of_image_eq {e : ℝ × ℝ ≃ₜ ℝ × ℝ}
+    (he : e '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1) {p : ℝ × ℝ}
+    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) : e.symm p ∈ univ ×ˢ Icc (0 : ℝ) 1 := by
+  rwa [← mem_preimage, Homeomorph.preimage_symm, he]
+
 section Boundary
 
 variable (hS : ∀ t ∈ Icc (0 : ℝ) 1, φ t '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1)
 include hS
-
-/-- The inverse of a map `φ_t`, `t ∈ [0, 1]`, of the path maps the strip into itself. -/
-theorem symm_mem_strip {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) {p : ℝ × ℝ}
-    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) : (φ t).symm p ∈ univ ×ˢ Icc (0 : ℝ) 1 := by
-  rwa [← mem_preimage, Homeomorph.preimage_symm, hS t ht]
 
 /-- **The factors of the twist chain preserve the strip** `ℝ × [0, 1]`, when every `φ_t`,
 `t ∈ [0, 1]`, maps the strip onto itself. -/
@@ -441,7 +443,8 @@ theorem stripTwistChain_mem_strip {k : ℕ} (hk : k < 2 * K) {p : ℝ × ℝ}
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
   · obtain ⟨hs, ht⟩ := stripTwistChain_div_mem_Icc (show j < K by omega)
     rw [stripTwistChain_two_mul]
-    have hq := (hS _ ht).subset (mem_image_of_mem _ (symm_mem_strip hS hs hp))
+    have hq := (hS _ ht).subset
+      (mem_image_of_mem _ (symm_apply_mem_strip_of_image_eq (hS _ hs) hp))
     exact ⟨mem_univ _, by simpa [stripShear_symm_apply] using hq.2⟩
   · rw [stripTwistChain_two_mul_add_one]
     exact ⟨mem_univ _, by simpa [stripShear_apply] using hp.2⟩
@@ -454,7 +457,7 @@ theorem stripTwistChain_add_fst
     stripTwistChain φ c K k (p + (1, 0)) = stripTwistChain φ c K k p + (1, 0) := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
   · obtain ⟨hs, ht⟩ := stripTwistChain_div_mem_Icc (show j < K by omega)
-    have hq := symm_mem_strip hS hs hp
+    have hq := symm_apply_mem_strip_of_image_eq (hS _ hs) hp
     have hsymm : (φ (j / K)).symm (p + (1, 0)) = (φ (j / K)).symm p + (1, 0) := by
       rw [Homeomorph.symm_apply_eq, hadd _ hs _ hq, Homeomorph.apply_symm_apply]
     simp only [stripTwistChain_two_mul, Function.comp_apply, hsymm, hadd _ ht _ hq,
@@ -497,10 +500,12 @@ private theorem hasFDerivAt_comp_symm {s t : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (
     HasFDerivAt (φ t ∘ (φ s).symm)
       ((fderiv ℝ (φ t) ((φ s).symm q)).comp
         (((fderiv ℝ (φ s) ((φ s).symm q)).toContinuousLinearEquivOfDetNeZero
-          (hdet s hs _ (symm_mem_strip hS hs hq))).symm : ℝ × ℝ →L[ℝ] ℝ × ℝ)) q :=
+          (hdet s hs _ (symm_apply_mem_strip_of_image_eq (hS _ hs) hq))).symm :
+            ℝ × ℝ →L[ℝ] ℝ × ℝ)) q :=
   (differentiableAt_of_det_fderiv_ne_zero
-    (hdet t ht _ (symm_mem_strip hS hs hq))).hasFDerivAt.comp q
-    ((φ s).hasFDerivAt_symm_of_det_fderiv_ne_zero (hdet s hs _ (symm_mem_strip hS hs hq)))
+    (hdet t ht _ (symm_apply_mem_strip_of_image_eq (hS _ hs) hq))).hasFDerivAt.comp q
+    ((φ s).hasFDerivAt_symm_of_det_fderiv_ne_zero
+      (hdet s hs _ (symm_apply_mem_strip_of_image_eq (hS _ hs) hq)))
 
 omit hdet in
 /-- The factor `N_j = R_c⁻¹ ∘ φ_(t_(j+1)) ∘ φ_(t_j)⁻¹` of the twist chain has Jacobian
@@ -510,7 +515,7 @@ private theorem det_fderiv_stripTwistChain_two_mul
     {j : ℕ} (hj : 2 * j < 2 * K) {q : ℝ × ℝ} (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) :
     (fderiv ℝ (stripTwistChain φ c K (2 * j)) q).det = 1 := by
   obtain ⟨hs, ht⟩ := stripTwistChain_div_mem_Icc (show j < K by omega)
-  have hp := symm_mem_strip hS hs hq
+  have hp := symm_apply_mem_strip_of_image_eq (hS _ hs) hq
   rw [stripTwistChain_two_mul, det_fderiv_stripShear_symm_comp,
     (hasFDerivAt_comp_symm hS (fun t ht p hp ↦ by simp [hdet t ht p hp]) hs ht hq).fderiv]
   simp [ContinuousLinearMap.det_comp, hdet _ ht _ hp, hdet _ hs _ hp]
@@ -554,7 +559,7 @@ theorem exists_pos_forall_fderiv_stripTwistChain_two_mul_apply_fst_pos_and_neg
   -- Apply the twist bounds to the increment `φ_(t_(j+1)) ∘ φ_(t_j)⁻¹` at `φ_(t_j)⁻¹ q`.
   obtain ⟨hs, ht⟩ := stripTwistChain_div_mem_Icc hj
   have hH := (hasFDerivAt_comp_symm hS hdet hs ht hq).differentiableAt
-  have hp := symm_mem_strip hS hs hq
+  have hp := symm_apply_mem_strip_of_image_eq (hS _ hs) hq
   have := htwist j hj _ hp.2 _ (by rwa [Homeomorph.apply_symm_apply])
     (Eventually.of_forall fun y ↦ by simp)
   rw [Homeomorph.apply_symm_apply] at this
