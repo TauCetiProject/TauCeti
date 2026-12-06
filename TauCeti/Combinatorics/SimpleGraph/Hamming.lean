@@ -182,14 +182,8 @@ theorem card_hammingGraph_adj_hammingDist_eq_add_one [Fintype Q] (x y : Fin d �
     (p := fun p : Σ j : Fin d, {c : Q // c ≠ y j} ↦ x p.1 = y p.1)
     (q := fun z : (hammingGraph d Q).neighborSet y ↦ hammingDist x z = hammingDist x y + 1)
     (fun p ↦ by
-      have h := TauCeti.hammingDist_update_right_add x y p.1 p.2
-      have hc := p.2.property
-      rw [hammingGraphNeighborEquiv_apply]
-      by_cases hj : x p.1 = y p.1
-      · simp only [hj, Ne.symm hc, ↓reduceIte, add_zero] at h
-        exact iff_of_true hj h
-      · simp only [hj, ↓reduceIte] at h
-        exact iff_of_false hj (by split_ifs at h <;> omega))
+      rw [hammingGraphNeighborEquiv_apply, TauCeti.hammingDist_update_right_eq_add_one_iff]
+      exact ⟨fun h ↦ ⟨h, fun he ↦ p.2.property (he.symm.trans h)⟩, And.left⟩)
   have hcard := Fintype.card_congr
     (((Equiv.subtypeSigmaEquiv (fun j ↦ {c : Q // c ≠ y j}) (fun j ↦ x j = y j)).symm.trans
       e).trans (Equiv.subtypeSubtypeEquivSubtypeInter
@@ -219,20 +213,8 @@ theorem ncard_hammingGraph_adj_hammingDist_eq_sub_one (x y : Fin d → Q) :
     (p := fun p : Σ j : Fin d, {c : Q // c ≠ y j} ↦ x p.1 = p.2)
     (q := fun z : (hammingGraph d Q).neighborSet y ↦ hammingDist x z = hammingDist x y - 1)
     (fun p ↦ by
-      have h := TauCeti.hammingDist_update_right_add x y p.1 p.2
-      have hc := p.2.property
       rw [hammingGraphNeighborEquiv_apply]
-      by_cases hj : x p.1 = y p.1
-      · have hx : x p.1 ≠ p.2 := by simpa [hj] using hc.symm
-        simp only [hj, Ne.symm hc, ↓reduceIte, add_zero] at h
-        exact iff_of_false hx (by omega)
-      · have hp : 0 < hammingDist x y :=
-          hammingDist_pos.2 fun he ↦ hj (congrFun he p.1)
-        by_cases hx : x p.1 = p.2
-        · simp only [hx, hc, ↓reduceIte, add_zero] at h
-          exact iff_of_true hx (by omega)
-        · simp only [hj, hx, ↓reduceIte] at h
-          exact iff_of_false hx (by omega))
+      exact (TauCeti.hammingDist_update_right_eq_sub_one_iff x y p.1 p.2 p.2.property).symm)
   let f : {j : Fin d // x j ≠ y j} ≃
       {p : Σ j : Fin d, {c : Q // c ≠ y j} // x p.1 = p.2} :=
     { toFun := fun j ↦ ⟨⟨j, x j, j.property⟩, rfl⟩

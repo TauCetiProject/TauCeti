@@ -461,6 +461,33 @@ theorem hammingDist_update_right_add (x y : ∀ i, β i) (i : ι) (b : β i) :
   simp only [ite_not]
   omega
 
+/-- Updating one coordinate increases the Hamming distance exactly when an agreeing coordinate
+is changed to a different letter. -/
+theorem hammingDist_update_right_eq_add_one_iff (x y : ∀ i, β i) (i : ι) (b : β i) :
+    hammingDist x (Function.update y i b) = hammingDist x y + 1 ↔
+      x i = y i ∧ x i ≠ b := by
+  have h := hammingDist_update_right_add x y i b
+  by_cases hy : x i = y i <;> by_cases hb : x i = b <;> simp_all
+  omega
+
+/-- A genuine coordinate change decreases the Hamming distance exactly when it copies the
+corresponding letter of the reference word. -/
+theorem hammingDist_update_right_eq_sub_one_iff (x y : ∀ i, β i) (i : ι) (b : β i)
+    (hb : b ≠ y i) :
+    hammingDist x (Function.update y i b) = hammingDist x y - 1 ↔ x i = b := by
+  have h := hammingDist_update_right_add x y i b
+  by_cases hy : x i = y i
+  · have hx : x i ≠ b := by simpa [hy] using hb.symm
+    simp only [ite_eq_left hy, ite_eq_right hx, add_zero] at h
+    exact iff_of_false (by omega) hx
+  · have hp : 0 < hammingDist x y := hammingDist_pos.2 fun he ↦ hy (congrFun he i)
+    simp only [ite_eq_right hy] at h
+    by_cases hx : x i = b
+    · simp only [ite_eq_left hx, add_zero] at h
+      exact iff_of_true (by omega) hx
+    · simp only [ite_eq_right hx] at h
+      exact iff_of_false (by omega) hx
+
 /-- Changing one coordinate of a word moves it by Hamming distance at most `1`. -/
 theorem hammingDist_update_le_one (x : ∀ i, β i) (i : ι) (b : β i) :
     hammingDist x (Function.update x i b) ≤ 1 := by
@@ -538,13 +565,8 @@ theorem hammingDist_piCongr {W : κ → Type*} {Z : ι → Type*} [∀ k, Decida
 /-- Relabelling coordinates along an equivalence preserves the Hamming distance. -/
 theorem hammingDist_comp (e : κ ≃ ι) (x y : ι → α) :
     hammingDist (x ∘ e) (y ∘ e) = hammingDist x y := by
-  have hcomp (u : ι → α) :
-      e.symm.piCongr (fun _ ↦ Equiv.refl α) u = u ∘ e := by
-    funext j
-    simpa only [Equiv.symm_apply_apply, Equiv.refl_apply, Function.comp_apply] using
-      Equiv.piCongr_apply_apply (Z := fun _ ↦ α) e.symm (fun _ ↦ Equiv.refl α) u (e j)
-  simpa only [hcomp] using
-    hammingDist_piCongr (Z := fun _ ↦ α) e.symm (fun _ ↦ Equiv.refl α) x y
+  simp only [hammingDist, Function.comp_apply]
+  exact Finset.card_equiv e (by simp)
 
 /-- Relabelling coordinates along an equivalence preserves the Hamming weight. -/
 theorem hammingNorm_comp [Zero α] (e : κ ≃ ι) (x : ι → α) :
