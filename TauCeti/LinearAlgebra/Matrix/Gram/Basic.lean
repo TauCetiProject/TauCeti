@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Span.Defs
+import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Tactic.Ring
@@ -35,6 +37,9 @@ determinant `det (A * Aᵀ)` of the rows of a matrix `A`.
   determinant `det (A * Aᵀ)` is nonzero exactly when the rows of `A` are linearly independent.
 * `Matrix.transpose_mul_self_eq_card_smul_one_of_isEmpty`: with no rows or no columns,
   `Aᵀ * A = (card m) • 1`.
+* `Matrix.eq_of_dotProduct_mulVec_eq_of_span_range_comp`: two matrices over a commutative ring are
+  equal if their bilinear pairings agree on a family of vectors whose images under an injective
+  ring homomorphism span.
 -/
 
 public section
@@ -109,5 +114,26 @@ theorem transpose_mul_self_eq_card_smul_one_of_isEmpty [Semiring R] [DecidableEq
   · ext i j
     simp [Matrix.mul_apply]
   · exact Subsingleton.elim _ _
+
+omit [DecidableEq m] [Fintype n] in
+/-- Two square matrices over a commutative ring `R` are equal if their bilinear pairings
+`v x ⬝ᵥ (A *ᵥ v y)` agree on a family `v : X → (m → R)` whose images under an injective ring
+homomorphism `φ : R →+* K` span `m → K`. -/
+theorem eq_of_dotProduct_mulVec_eq_of_span_range_comp {K X : Type*} [CommRing R] [CommRing K]
+    {φ : R →+* K} (hφ : Function.Injective φ) {v : X → m → R}
+    (hspan : Submodule.span K (Set.range fun x ↦ φ ∘ v x) = ⊤) {A B : Matrix m m R}
+    (h : ∀ x y, v x ⬝ᵥ (A *ᵥ v y) = v x ⬝ᵥ (B *ᵥ v y)) : A = B := by
+  classical
+  suffices hAB : (A - B).map φ = 0 by
+    rw [← sub_eq_zero]
+    exact Matrix.map_injective hφ (hAB.trans (Matrix.map_zero φ (map_zero φ)).symm)
+  refine (Matrix.toLinearMap₂' K).injective (LinearMap.ext_on_range hspan
+    fun x ↦ LinearMap.ext_on_range hspan fun y ↦ ?_)
+  have hD : v x ⬝ᵥ ((A - B) *ᵥ v y) = 0 := by
+    rw [sub_mulVec, dotProduct_sub, h x y, sub_self]
+  have hmap : (A - B).map φ *ᵥ (φ ∘ v y) = φ ∘ ((A - B) *ᵥ v y) :=
+    funext fun i ↦ (RingHom.map_mulVec φ _ _ i).symm
+  simp only [toLinearMap₂'_apply', map_zero, LinearMap.zero_apply]
+  rw [hmap, ← RingHom.map_dotProduct, hD, map_zero]
 
 end Matrix

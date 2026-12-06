@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Product
+import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Span.PiProd
 
@@ -172,36 +173,21 @@ theorem prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec [DecidableEq Φ] {n :
   exact Finset.prod_congr rfl fun τ _ ↦
     weylKernel_eq_dotProduct_gramMatrix_mulVec (hμ τ) (x τ) (y τ)
 
-/-- Over the fraction field of an infinite integral domain `R`, the product evaluation vectors
-`fun T ↦ ∏ τ, algebraMap R (FractionRing R) (evalVector (μ τ) (hμ τ) (x τ) (T τ))` span
+/-- Over the fraction field of an infinite integral domain `R`, the images of the product evaluation
+vectors `fun T ↦ ∏ τ, evalVector (μ τ) (hμ τ) (x τ) (T τ)` span
 `(∀ τ, BoundedSSYT (N τ) (μ τ)) → FractionRing R`, whenever each `μ τ` has at most `n τ` rows. -/
 theorem span_prod_evalVector_eq_top [IsDomain R] [Infinite R] {n : Φ → ℕ}
     (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) :
     Submodule.span (FractionRing R) (Set.range fun
         x : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R ↦
-        fun T : ∀ τ : Φ, BoundedSSYT (N τ) (μ τ) ↦
-          ∏ τ : Φ, algebraMap R (FractionRing R) (evalVector (μ τ) (hμ τ) (x τ) (T τ))) = ⊤ := by
-  let K := FractionRing R
-  let φ : R →+* K := algebraMap R K
-  have hφ : Function.Injective φ := IsFractionRing.injective R K
-  let S (τ : Φ) : Set (BoundedSSYT (N τ) (μ τ) → K) :=
-    Set.range fun x : Matrix (Fin (N τ)) (Fin (n τ)) R ↦ φ ∘ evalVector (μ τ) (hμ τ) x
-  have hspan (τ : Φ) : Submodule.span K (S τ) = ⊤ := by
-    have hs := span_range_evalVector_eq_top (N := N τ) (μ τ) (hμ τ)
-      (s := fun _ ↦ Set.range φ) (fun _ ↦ Set.infinite_range_of_injective hφ) (g := 1) one_ne_zero
-    rw [eq_top_iff, ← hs, Submodule.span_le]
-    rintro _ ⟨x, rfl⟩
-    obtain ⟨x', hx'⟩ : x.val ∈ Set.range (Pi.map fun _ : Fin (N τ) × Fin (n τ) ↦ φ) := by
-      rw [Set.range_piMap]; exact x.prop.1
-    refine Submodule.subset_span ⟨Matrix.of fun a b ↦ x' (a, b), ?_⟩
-    have hx : (Matrix.of fun a b ↦ x.val (a, b)) = (Matrix.of fun a b ↦ x' (a, b)).map φ := by
-      ext a b; simp [← hx']
-    dsimp only
-    rw [hx, evalVector_map]
-  rw [eq_top_iff, ← Submodule.span_setOf_pi_prod_eq_top hspan, Submodule.span_le]
+        algebraMap R (FractionRing R) ∘ fun T : ∀ τ : Φ, BoundedSSYT (N τ) (μ τ) ↦
+          ∏ τ : Φ, evalVector (μ τ) (hμ τ) (x τ) (T τ)) = ⊤ := by
+  rw [eq_top_iff, ← Submodule.span_setOf_pi_prod_eq_top fun τ ↦
+    span_range_algebraMap_evalVector_eq_top (R := R) (N := N τ) (μ := μ τ) (hμ τ),
+    Submodule.span_le]
   rintro _ ⟨v, hv, rfl⟩
   choose x hx using hv
-  exact Submodule.subset_span ⟨x, by ext T; simp only [← hx]; rfl⟩
+  exact Submodule.subset_span ⟨x, by ext T; simp only [Function.comp_apply, map_prod, ← hx]⟩
 
 /-- **Uniqueness of the multi-place Gram matrix.** Over an infinite integral domain, for instance
 `ℤ`, `prodGramMatrix R N μ` is the unique matrix `A` satisfying
@@ -215,32 +201,10 @@ theorem prodGramMatrix_eq_iff [DecidableEq Φ] [IsDomain R] [Infinite R] {n : Φ
         prodWeylKernel μ hμ x y =
           (fun T ↦ ∏ τ : Φ, evalVector (μ τ) (hμ τ) (x τ) (T τ)) ⬝ᵥ
             (A *ᵥ fun T ↦ ∏ τ : Φ, evalVector (μ τ) (hμ τ) (y τ) (T τ)) := by
-  classical
   refine ⟨fun h x y ↦ h ▸ prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec μ hμ x y, fun h ↦ ?_⟩
-  let K := FractionRing R
-  let φ : R →+* K := algebraMap R K
-  have hφ : Function.Injective φ := IsFractionRing.injective R K
-  have hspan := span_prod_evalVector_eq_top (R := R) (N := N) μ hμ
-  suffices hA : (A - prodGramMatrix R N μ).map φ = 0 by
-    rw [eq_comm, ← sub_eq_zero]
-    exact (Matrix.map_injective hφ) (hA.trans (Matrix.map_zero φ (map_zero φ)).symm)
-  refine (Matrix.toLinearMap₂' K).injective (LinearMap.ext_on_range hspan
-    fun x ↦ LinearMap.ext_on_range hspan fun y ↦ ?_)
-  have hD : (fun T ↦ ∏ τ, evalVector (μ τ) (hμ τ) (x τ) (T τ)) ⬝ᵥ
-      ((A - prodGramMatrix R N μ) *ᵥ fun T ↦ ∏ τ, evalVector (μ τ) (hμ τ) (y τ) (T τ)) = 0 := by
-    rw [sub_mulVec, dotProduct_sub, ← h, ← prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec,
-      sub_self]
-  have hmap : (A - prodGramMatrix R N μ).map φ *ᵥ
-      (φ ∘ fun T ↦ ∏ τ, evalVector (μ τ) (hμ τ) (y τ) (T τ)) =
-      φ ∘ ((A - prodGramMatrix R N μ) *ᵥ fun T ↦ ∏ τ, evalVector (μ τ) (hμ τ) (y τ) (T τ)) :=
-    funext fun T ↦ (RingHom.map_mulVec φ _ _ T).symm
-  have hprod (w : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R) :
-      (fun T : ∀ τ : Φ, BoundedSSYT (N τ) (μ τ) ↦
-          ∏ τ : Φ, algebraMap R (FractionRing R) (evalVector (μ τ) (hμ τ) (w τ) (T τ))) =
-        φ ∘ fun T ↦ ∏ τ, evalVector (μ τ) (hμ τ) (w τ) (T τ) := by
-    ext T; simp only [Function.comp_apply, map_prod]; rfl
-  simp only [hprod, toLinearMap₂'_apply', map_zero, LinearMap.zero_apply]
-  rw [hmap, ← RingHom.map_dotProduct, hD, map_zero]
+  exact Matrix.eq_of_dotProduct_mulVec_eq_of_span_range_comp (IsFractionRing.injective R _)
+    (span_prod_evalVector_eq_top μ hμ) fun x y ↦ by
+      rw [← prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec μ hμ x y, h x y]
 
 end DualWeylModule
 

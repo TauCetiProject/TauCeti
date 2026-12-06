@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Basic
 import Mathlib.Algebra.Order.Star.Rat
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
@@ -50,9 +51,11 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.weylKernel_eq_mul_of_rowLen_eq_add`: the Weyl kernel is multiplicative
   under row-wise addition of Young diagrams.
 * `TauCeti.DualWeylModule.weylKernel_map`: the Weyl kernel commutes with base change.
-* `TauCeti.DualWeylModule.weylKernel_eq_dotProduct_gramMatrix_mulVec` and
-  `TauCeti.DualWeylModule.gramMatrix_eq_iff`: the Gram matrix expands the Weyl kernel, and is the
-  only matrix that does over an infinite integral domain.
+* `TauCeti.DualWeylModule.weylKernel_eq_dotProduct_gramMatrix_mulVec`,
+  `TauCeti.DualWeylModule.span_range_algebraMap_evalVector_eq_top`, and
+  `TauCeti.DualWeylModule.gramMatrix_eq_iff`: the Gram matrix expands the Weyl kernel, evaluation
+  vectors span the dual Weyl module over the fraction field, and the Gram matrix is the only matrix
+  that expands the Weyl kernel over an infinite integral domain.
 * `TauCeti.DualWeylModule.gramMatrix_map`: the Gram matrix is integral.
 * `TauCeti.DualWeylModule.isSymm_gramMatrix` and `TauCeti.DualWeylModule.transpose_gramMatrix`:
   the Gram matrix is symmetric.
@@ -183,6 +186,28 @@ theorem weylKernel_eq_dotProduct_gramMatrix_mulVec (hμ : μ.colLen 0 ≤ n)
     vecMul_transpose]
   simp only [← tensorEmbedding_mulVec_evalVector_apply hμ, dotProduct]
 
+/-- Over the fraction field of an infinite integral domain `R`, the images of the evaluation
+vectors `evalVector μ hμ x` at `R`-valued matrices span `BoundedSSYT N μ → FractionRing R`,
+whenever `μ` has at most `n` rows. -/
+theorem span_range_algebraMap_evalVector_eq_top [IsDomain R] [Infinite R] (hμ : μ.colLen 0 ≤ n) :
+    Submodule.span (FractionRing R) (Set.range fun x : Matrix (Fin N) (Fin n) R ↦
+        algebraMap R (FractionRing R) ∘ evalVector μ hμ x) = ⊤ := by
+  let φ := algebraMap R (FractionRing R)
+  have hφ : Function.Injective φ := IsFractionRing.injective R (FractionRing R)
+  have hs := span_range_evalVector_eq_top (N := N) μ hμ
+    (s := fun _ ↦ Set.range φ) (fun _ ↦ Set.infinite_range_of_injective hφ) (g := 1) one_ne_zero
+  rw [eq_top_iff, ← hs, Submodule.span_le]
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨x', hx'⟩ : x.val ∈ Set.range (Pi.map fun _ : Fin N × Fin n ↦ φ) := by
+    rw [Set.range_piMap]
+    exact x.prop.1
+  refine Submodule.subset_span ⟨Matrix.of fun a b ↦ x' (a, b), ?_⟩
+  have hx : (Matrix.of fun a b ↦ x.val (a, b)) = (Matrix.of fun a b ↦ x' (a, b)).map φ := by
+    ext a b
+    simp [← hx']
+  dsimp only
+  rw [hx, evalVector_map]
+
 /-- **Uniqueness of the Gram matrix.** Over an infinite integral domain, for instance `ℤ`, the
 Gram matrix is the only matrix `A` with `K(x, y) = ev_x ⬝ᵥ (A *ᵥ ev_y)` for all `N × n` matrices
 `x` and `y`: the evaluation vectors span the Weyl module over the field of fractions. -/
@@ -190,39 +215,10 @@ theorem gramMatrix_eq_iff [IsDomain R] [Infinite R] (hμ : μ.colLen 0 ≤ n)
     {A : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R} :
     gramMatrix R N μ = A ↔ ∀ x y : Matrix (Fin N) (Fin n) R,
       weylKernel μ hμ x y = evalVector μ hμ x ⬝ᵥ (A *ᵥ evalVector μ hμ y) := by
-  classical
   refine ⟨fun h x y ↦ h ▸ weylKernel_eq_dotProduct_gramMatrix_mulVec hμ x y, fun h ↦ ?_⟩
-  let φ := algebraMap R (FractionRing R)
-  have hφ : Function.Injective φ := IsFractionRing.injective R (FractionRing R)
-  -- The evaluations at the points with coordinates in `R` span the Weyl module over the field
-  -- of fractions, and each of them is the image of an evaluation vector over `R`.
-  have hspan := span_range_evalVector_eq_top (N := N) μ hμ
-    (s := fun _ ↦ Set.range φ) (fun _ ↦ Set.infinite_range_of_injective hφ) (g := 1) one_ne_zero
-  have hv (x : {x ∈ Set.pi Set.univ fun _ : Fin N × Fin n ↦ Set.range φ |
-      eval x (1 : MvPolynomial (Fin N × Fin n) (FractionRing R)) ≠ 0}) :
-      ∃ x' : Matrix (Fin N) (Fin n) R,
-        evalVector μ hμ (Matrix.of fun a b ↦ x.val (a, b)) = φ ∘ evalVector μ hμ x' := by
-    obtain ⟨x', hx'⟩ : x.val ∈ Set.range (Pi.map fun _ : Fin N × Fin n ↦ φ) := by
-      rw [Set.range_piMap]
-      exact x.prop.1
-    have hx : (Matrix.of fun a b ↦ x.val (a, b)) = (Matrix.of fun a b ↦ x' (a, b)).map φ := by
-      ext a b
-      rw [Matrix.map_apply, Matrix.of_apply, Matrix.of_apply, ← hx', Pi.map_apply]
-    exact ⟨Matrix.of fun a b ↦ x' (a, b), by rw [hx, evalVector_map]⟩
-  suffices hA : (A - gramMatrix R N μ).map φ = 0 by
-    rw [eq_comm, ← sub_eq_zero]
-    exact (Matrix.map_injective hφ) (hA.trans (Matrix.map_zero φ (map_zero φ)).symm)
-  refine (Matrix.toLinearMap₂' (FractionRing R)).injective (LinearMap.ext_on_range hspan
-    fun x ↦ LinearMap.ext_on_range hspan fun y ↦ ?_)
-  obtain ⟨x', hx'⟩ := hv x
-  obtain ⟨y', hy'⟩ := hv y
-  have hD : evalVector μ hμ x' ⬝ᵥ ((A - gramMatrix R N μ) *ᵥ evalVector μ hμ y') = 0 := by
-    rw [sub_mulVec, dotProduct_sub, ← h, ← weylKernel_eq_dotProduct_gramMatrix_mulVec, sub_self]
-  have hmap : (A - gramMatrix R N μ).map φ *ᵥ (φ ∘ evalVector μ hμ y') =
-      φ ∘ ((A - gramMatrix R N μ) *ᵥ evalVector μ hμ y') :=
-    funext fun T ↦ (RingHom.map_mulVec φ _ _ T).symm
-  simp only [hx', hy', toLinearMap₂'_apply', map_zero, LinearMap.zero_apply]
-  rw [hmap, ← RingHom.map_dotProduct, hD, map_zero]
+  exact Matrix.eq_of_dotProduct_mulVec_eq_of_span_range_comp (IsFractionRing.injective R _)
+    (span_range_algebraMap_evalVector_eq_top hμ) fun x y ↦ by
+      rw [← weylKernel_eq_dotProduct_gramMatrix_mulVec hμ x y, h x y]
 
 /-- **The Gram matrix is positive definite** over every commutative star ring with a
 translation-invariant partial order in which `star x * x` is positive for every nonzero `x`: over
