@@ -80,13 +80,12 @@ variable [LindelofSpace M] [IsManifold I 1 M] [MeasurableSpace M] [BorelSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
-/-- A real function on `M` vanishing outside `chartSet p Ω` integrates over `M` to the
-density-weighted Euclidean integral over `Ω`. -/
-theorem integral_riemannianVolume_eq_setIntegral_chartWeighted (p : M)
+/-- Integrating a function over a chart set is integration of its density-weighted coordinate
+reading over the Euclidean domain. -/
+theorem setIntegral_chartSet_riemannianVolume_eq_setIntegral_chartWeighted (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
-    {h : M → ℝ} (hsupp : ∀ x, x ∉ chartSet (I := I) p Ω → h x = 0) :
-    ∫ x, h x ∂riemannianVolume I M =
+    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target) (h : M → ℝ) :
+    ∫ x in chartSet (I := I) p Ω, h x ∂riemannianVolume I M =
       ∫ y in (Ω : Set _), chartWeighted (I := I) p h y := by
   let ΩE : Set E := (finBasis ℝ E).euclideanEquivL.symm '' (Ω : Set _)
   have hUsub : chartSet (I := I) p Ω ⊆ (chartAt H p).source :=
@@ -100,8 +99,7 @@ theorem integral_riemannianVolume_eq_setIntegral_chartWeighted (p : M)
     · rintro ⟨y, hy, rfl⟩
       exact ⟨_, chartInvMap_mem_chartSet hΩt hy, by rw [chartInvMap_apply,
         (extChartAt I p).right_inv (hΩt hy)]⟩
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hsupp,
-    setIntegral_riemannianVolume_of_subset hUsub hUmeas, himg]
+  rw [setIntegral_riemannianVolume_of_subset hUsub hUmeas, himg]
   simp only [smul_eq_mul]
   have hpre : (finBasis ℝ E).euclideanEquivL.symm ⁻¹' ΩE = (Ω : Set _) :=
     (finBasis ℝ E).euclideanEquivL.symm.injective.preimage_image _
@@ -112,6 +110,17 @@ theorem integral_riemannianVolume_eq_setIntegral_chartWeighted (p : M)
   exact (hmp.integral_comp hemb fun z ↦
     chartVolumeDensity (I := I) p ((extChartAt I p).symm z) *
       h ((extChartAt I p).symm z)).symm
+
+/-- A real function on `M` vanishing outside `chartSet p Ω` integrates over `M` to the
+density-weighted Euclidean integral over `Ω`. -/
+theorem integral_riemannianVolume_eq_setIntegral_chartWeighted (p : M)
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
+    {h : M → ℝ} (hsupp : ∀ x, x ∉ chartSet (I := I) p Ω → h x = 0) :
+    ∫ x, h x ∂riemannianVolume I M =
+      ∫ y in (Ω : Set _), chartWeighted (I := I) p h y := by
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hsupp,
+    setIntegral_chartSet_riemannianVolume_eq_setIntegral_chartWeighted p hΩt]
 
 /-- A `riemannianVolume`-null subset of `chartSet p Ω` corresponds to a Lebesgue null subset of
 `Ω`. -/

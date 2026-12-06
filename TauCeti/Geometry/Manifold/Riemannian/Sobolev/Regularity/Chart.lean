@@ -63,7 +63,8 @@ smoothness of the chart density and weighted readings through
 ## Main results
 
 * `TauCeti.Manifold.SobolevH1.exists_isChartPDEData`: every point `p ∈ M` admits a pair `(Ω, T)`
-  satisfying `IsChartPDEData`.
+  satisfying `IsChartPDEData`. For a fixed `p` and `Ω`,
+  `TauCeti.Manifold.SobolevH1.IsChartPDEData.eq` gives uniqueness of `T`.
 * `TauCeti.Manifold.SobolevH1.dirichletForm_eq_energyFormH1_of_eq`: equality between the manifold
   Dirichlet form and the Euclidean divergence-form energy form on matching test functions.
 * `TauCeti.Manifold.SobolevH1.IsChartPDEData.energyFormH1_eq_setIntegral_of_dirichletForm_add_eq`:
@@ -310,6 +311,14 @@ structure IsChartPDEData (p : M) (Ω : Opens (EuclideanSpace ℝ (Fin (finrank �
     ∀ f : M → ℝ, ∫ x, f x * Φ x ∂riemannianVolume I M =
       ∫ y in (Ω : Set _), chartWeighted (I := I) p f y * φ y
 
+/-- At a fixed point and on a fixed coordinate domain, the value law determines the Sobolev
+chart map uniquely. -/
+theorem IsChartPDEData.eq {p : M} {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    {T S : SobolevH1 I M →L[ℝ] W1p volume Ω 2}
+    (hT : IsChartPDEData (I := I) p Ω T) (hS : IsChartPDEData (I := I) p Ω S) : T = S :=
+  ContinuousLinearMap.ext fun w ↦ W1p.ext_value (Lp.ext ((hT.value_ae_eq w).trans
+    (hS.value_ae_eq w).symm))
+
 /-- Existence of a local divergence-form PDE chart `(Ω, T)` around any point `p ∈ M`. -/
 theorem exists_isChartPDEData [I.Boundaryless] [T2Space M] (p : M) :
     ∃ (Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))))
@@ -387,28 +396,6 @@ theorem IsChartPDEData.value_restrictL_ae {p : M}
       fun y ↦ toLp w (chartInvMap (I := I) p y) :=
   (W1p.value_restrictL_ae hUΩ (T w)).trans
     (ae_restrict_of_ae_restrict_of_subset hUΩ (d.value_ae_eq w))
-
-/-- An open set `U` containing the chart point whose closure is compact and contained in the
-coordinate domain `Ω` of the chart data `d`; in particular `U ≤ Ω` and
-`(finBasis ℝ E).euclideanEquivL.symm` maps `U` into the chart target. -/
-theorem IsChartPDEData.exists_isCompact_closure_subset {p : M}
-    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    {T : SobolevH1 I M →L[ℝ] W1p volume Ω 2} (d : IsChartPDEData (I := I) p Ω T) :
-    ∃ U : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))),
-      (finBasis ℝ E).euclideanEquivL (extChartAt I p p) ∈ U ∧
-      IsCompact (closure (U : Set (EuclideanSpace ℝ (Fin (finrank ℝ E))))) ∧
-      closure (U : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))) ⊆ Ω ∧ U ≤ Ω ∧
-      MapsTo (finBasis ℝ E).euclideanEquivL.symm U (extChartAt I p).target := by
-  obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds d.mem_domain)
-  have hUK : closure (ball ((finBasis ℝ E).euclideanEquivL (extChartAt I p p)) r) ⊆
-      closedBall ((finBasis ℝ E).euclideanEquivL (extChartAt I p p)) r :=
-    closure_ball_subset_closedBall
-  have hUΩ : closure (ball ((finBasis ℝ E).euclideanEquivL (extChartAt I p p)) r) ⊆ Ω :=
-    hUK.trans hrΩ
-  exact ⟨⟨ball _ r, isOpen_ball⟩, mem_ball_self hr,
-    (isCompact_closedBall _ r).of_isClosed_subset isClosed_closure hUK, hUΩ,
-    SetLike.coe_subset_coe.mp (subset_closure.trans hUΩ),
-    d.mapsTo_target.mono_left (subset_closure.trans hUΩ)⟩
 
 /-- The coordinate reading `ρ (V ∘ ψ)` of a continuous function `V` is bounded on the coordinate
 domain of the chart data `d`, since the chart density is bounded there and `V` is bounded on the
