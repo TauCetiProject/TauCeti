@@ -112,8 +112,8 @@ Measurability in arbitrary dimensions uses `measurable_fderiv_apply_const` from
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018), Chapter 2.
 -/
 
-open Bundle FiberBundle MeasureTheory Set Riemannian.Tensor
-open scoped ENNReal InnerProductSpace Manifold ContDiff
+open Bundle FiberBundle Filter MeasureTheory Set Riemannian.Tensor
+open scoped ENNReal InnerProductSpace Manifold ContDiff Topology
 
 public noncomputable section
 
@@ -139,6 +139,23 @@ theorem riemannianJacobian_eq_sqrt_det_gram (b : Module.Basis ι ℝ F) (f : F �
     riemannianJacobian (I := I) b f x =
       Real.sqrt (Matrix.gram ℝ (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i))).det :=
   (rfl)
+
+/-- The Riemannian Jacobian only depends on the map on a neighborhood of the point. -/
+theorem riemannianJacobian_congr_of_eventuallyEq (b : Module.Basis ι ℝ F)
+    {f g : F → M} {x : F} (hf : f =ᶠ[𝓝 x] g) :
+    riemannianJacobian (I := I) b f x = riemannianJacobian (I := I) b g x := by
+  have h := hf.mfderiv_eq (I := 𝓘(ℝ, F)) (I' := I)
+  rw [riemannianJacobian_eq_sqrt_det_gram, riemannianJacobian_eq_sqrt_det_gram]
+  have heq := hf.eq_of_nhds
+  -- Substitute the common value before rewriting the derivatives in its tangent space.
+  revert h
+  generalize f x = p at heq ⊢
+  subst p
+  intro h
+  rw [h]
+  -- At the common endpoint the tangent-space cast coerces to the identity linear map.
+  -- Evaluating its composition therefore gives the same Gram vectors by reduction.
+  rfl
 
 /-- The Riemannian Jacobian is nonnegative. -/
 theorem riemannianJacobian_nonneg (b : Module.Basis ι ℝ F) (f : F → M) (x : F) :

@@ -51,6 +51,13 @@ end Metric
 
 namespace TauCeti
 
+/-- A centered closed ball restricted by a lower norm bound is a closed annulus. -/
+theorem closedBall_zero_inter_setOf_le_norm {E : Type*} [SeminormedAddCommGroup E]
+    (a b : ℝ) :
+    closedBall (0 : E) b ∩ {z | a ≤ ‖z‖} = {z | a ≤ ‖z‖ ∧ ‖z‖ ≤ b} := by
+  ext z
+  simp only [mem_inter_iff, mem_closedBall, dist_eq_norm, sub_zero, mem_ofPred_eq, and_comm]
+
 /-- A closed annulus written with the norm is compact in a proper seminormed group. -/
 theorem isCompact_setOf_le_norm_sub_le {E : Type*} [SeminormedAddCommGroup E] [ProperSpace E]
     (c : E) (a b : ℝ) : IsCompact {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} := by

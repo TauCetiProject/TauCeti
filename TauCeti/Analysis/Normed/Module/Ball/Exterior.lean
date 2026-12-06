@@ -36,6 +36,8 @@ coincide. This uniqueness result and the corresponding filled-hull alternative a
 * `TauCeti.isPathConnected_compl_closedBall` — the exterior of a closed ball is path-connected in
   a real normed space of dimension at least two, and so preconnected
   (`TauCeti.isPreconnected_compl_closedBall`).
+* `TauCeti.isPreconnected_setOf_le_norm_sub_le` — a closed annulus is preconnected in a real
+  normed space of dimension at least two.
 * `TauCeti.simplyConnectedSpace_compl_closedBall` — the exterior of a closed ball is simply
   connected in a real normed space of dimension at least three.
 * `TauCeti.isPathConnected_compl_union_of_convex_of_isClosed_of_isBounded` — the exterior of a
@@ -81,6 +83,40 @@ two. -/
 theorem isPreconnected_compl_closedBall (h : 1 < Module.rank ℝ E) (x : E) (r : ℝ) :
     IsPreconnected (closedBall x r)ᶜ :=
   (isPathConnected_compl_closedBall h x r).isConnected.isPreconnected
+
+/-- A closed annulus is preconnected in a real normed space of dimension at least two. -/
+theorem isPreconnected_setOf_le_norm_sub_le (hdim : 1 < Module.rank ℝ E)
+    (c : E) (a b : ℝ) : IsPreconnected {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} := by
+  rcases le_or_gt 0 a with ha | ha
+  swap
+  · have hball : {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} = closedBall c b := by
+      ext x
+      simp only [mem_ofPred_eq, mem_closedBall, dist_eq_norm,
+        true_and, ha.le.trans (norm_nonneg (x - c))]
+    rw [hball]
+    exact (convex_closedBall c b).isPreconnected
+  have : Nontrivial E := rank_pos_iff_nontrivial.mp (zero_lt_one.trans hdim)
+  let f : E × ℝ → E := fun p ↦ c + p.2 • p.1
+  have himage : f '' (sphere (0 : E) 1 ×ˢ Icc a b) =
+      {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} := by
+    ext x
+    constructor
+    · rintro ⟨⟨p, t⟩, hpt, rfl⟩
+      have ht : t ∈ Icc a b := hpt.2
+      simpa only [f, mem_ofPred_eq, mem_Icc, add_sub_cancel_left, norm_smul,
+        mem_sphere_zero_iff_norm.mp hpt.1, mul_one, Real.norm_of_nonneg (ha.trans ht.1)] using ht
+    · intro hx
+      rcases eq_or_ne x c with rfl | hx₀
+      · obtain ⟨p, hp⟩ := NormedSpace.sphere_nonempty (x := (0 : E)).mpr zero_le_one
+        exact ⟨(p, 0), ⟨hp, by simpa only [mem_ofPred_eq, mem_Icc, sub_self, norm_zero] using hx⟩,
+          by simp [f]⟩
+      · have hxc := sub_ne_zero.mpr hx₀
+        refine ⟨(‖x - c‖⁻¹ • (x - c), ‖x - c‖), ⟨?_, hx⟩, ?_⟩
+        · simp [norm_smul, hxc]
+        · simp [f, smul_smul, hxc]
+  rw [← himage]
+  exact ((isPreconnected_sphere hdim (0 : E) 1).prod isPreconnected_Icc).image _
+    (by fun_prop : Continuous f).continuousOn
 
 /-- **The exterior of a closed ball is simply connected** in a real normed space of dimension at
 least three: it deformation retracts radially onto a sphere. -/
