@@ -87,7 +87,8 @@ theorem, turns `∫ φ' t • ∫ s in α..t, u' s` into `-∫ φ s • u' s`. T
   representative.
 * `TauCeti.HasWeakLineDerivOn.absolutelyContinuousOnInterval` and
   `TauCeti.HasWeakLineDerivOn.ae_hasDerivAt`: absolute continuity and identification of the
-  classical derivative of a continuous representative.
+  classical derivative of a continuous representative;
+  `TauCeti.HasWeakLineDerivOn.ae_hasDerivAt_top` is the identification on the whole line.
 * `TauCeti.HasWeakLineDerivOn.integral_eq_zero_iff_exists_absolutelyContinuousOnInterval`:
   zero integral of the weak derivative characterizes matching endpoint traces.
 * `TauCeti.HasWeakLineDerivOn.integral_deriv_smul_eq_sub`: integration by parts against a `C¹`
@@ -462,6 +463,19 @@ theorem HasWeakLineDerivOn.ae_hasDerivAt
   obtain ⟨n, hn1, hn2⟩ := ((hca.eventually_lt_const htIoc.1).and
     (hdb.eventually_const_lt htlt)).exists
   exact ht n (by rw [uIoc_of_le (hcd n n).le]; exact ⟨hn1, hn2.le⟩)
+
+/-- The classical derivative of a continuous representative of a function with a weak derivative
+on the whole line agrees almost everywhere with the weak derivative. -/
+theorem HasWeakLineDerivOn.ae_hasDerivAt_top (h : HasWeakLineDerivOn volume ⊤ u u' 1)
+    (hv : Continuous v) (hae : u =ᵐ[volume] v) : ∀ᵐ t, HasDerivAt v (u' t) t := by
+  have hn (n : ℕ) : ∀ᵐ t, t ∈ uIoc (-(n : ℝ)) n → HasDerivAt v (u' t) t :=
+    (h.mono (Ω' := ⟨Ioo (-(n : ℝ)) n, isOpen_Ioo⟩) le_top).ae_hasDerivAt hv.continuousOn
+      (ae_restrict_of_ae hae) (neg_le_self n.cast_nonneg)
+  filter_upwards [ae_all_iff.2 hn] with t ht
+  obtain ⟨n, hn⟩ := exists_nat_gt |t|
+  refine ht n ?_
+  rw [uIoc_of_le (neg_le_self n.cast_nonneg)]
+  exact ⟨neg_lt_of_abs_lt hn, (le_abs_self t).trans hn.le⟩
 
 /-- **A monotone weakly differentiable function is continuous.** A real function that is monotone
 on an open interval and has a weak derivative there is continuous on that interval. -/

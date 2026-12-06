@@ -23,6 +23,7 @@ public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
 import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
@@ -735,10 +736,8 @@ theorem reducedSingularHomologySphereIso_hom_eq_sign_det_smul {n : ℕ}
   -- The linear isometry `f` carrying `b` to `c` has determinant `det_b c`.
   let f := b.equiv c (Equiv.refl _)
   have hf : ∀ i, f (b i) = c i := by simp [f]
-  have hfb : f.toLinearIsometry.toLinearMap ∘ b.toBasis = c := funext fun i ↦ by simp [hf]
-  have hdet : LinearMap.det f.toLinearIsometry.toLinearMap = b.toBasis.det c := by
-    have := b.toBasis.det_comp f.toLinearIsometry.toLinearMap b.toBasis
-    rwa [Basis.det_self, mul_one, hfb, eq_comm] at this
+  have hdet : LinearMap.det f.toLinearIsometry.toLinearMap = b.toBasis.det c :=
+    b.det_equiv_refl c
   have hsq : (SignType.sign (b.toBasis.det c) : ℤ) * SignType.sign (b.toBasis.det c) = 1 := by
     rcases b.det_to_matrix_orthonormalBasis_real c with h | h <;> simp [h]
   have := reducedSingularHomologySphereIso_hom_naturality R b c f.toLinearIsometry hf

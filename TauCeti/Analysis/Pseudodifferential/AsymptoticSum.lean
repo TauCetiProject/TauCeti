@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -739,6 +740,28 @@ theorem isAsymptoticSum_iff {m : ℕ → ℝ} {b : Symbol n V W (m 0)} {a : ∀ 
     b.IsAsymptoticSum a ↔ ∀ N, ∃ r : Symbol n V W (m N),
       b.coefficient - ∑ j ∈ Finset.range N, (a j).coefficient = r.coefficient :=
   Iff.rfl
+
+/-- A finite sum of asymptotic sums is an asymptotic sum: if `bᵢ ∼ ∑ⱼ aᵢⱼ` for every `i ∈ s`, then
+`∑ᵢ bᵢ ∼ ∑ⱼ ∑ᵢ aᵢⱼ`. -/
+theorem IsAsymptoticSum.sum {m : ℕ → ℝ} {ι : Type*} {s : Finset ι} {b : ι → Symbol n V W (m 0)}
+    {a : ι → ∀ j, Symbol n V W (m j)} (h : ∀ i ∈ s, (b i).IsAsymptoticSum (a i)) :
+    (∑ i ∈ s, b i).IsAsymptoticSum fun j ↦ ∑ i ∈ s, a i j := fun N ↦ by
+  classical
+  choose! r hr using fun i hi ↦ h i hi N
+  refine ⟨∑ i ∈ s, r i, ?_⟩
+  simp only [coefficient_sum]
+  rw [Finset.sum_comm, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl hr
+
+/-- Multiplying an asymptotic sum by a smooth function `ψ` of the position gives an asymptotic sum:
+if `b ∼ ∑ⱼ aⱼ`, then `ψ b ∼ ∑ⱼ ψ aⱼ`. -/
+theorem IsAsymptoticSum.smulLeft {m : ℕ → ℝ} {b : Symbol n V W (m 0)}
+    {a : ∀ j, Symbol n V W (m j)} (h : b.IsAsymptoticSum a) {ψ : CoordinateSpace n → ℂ}
+    (hψ : ContDiff ℝ ∞ ψ) :
+    (Symbol.smulLeft hψ b).IsAsymptoticSum fun j ↦ Symbol.smulLeft hψ (a j) := fun N ↦ by
+  obtain ⟨r, hr⟩ := h N
+  refine ⟨Symbol.smulLeft hψ r, funext fun p ↦ ?_⟩
+  simp [← congrFun hr p, smul_sub, Finset.smul_sum]
 
 /-! ### Continuous families of asymptotic sums -/
 

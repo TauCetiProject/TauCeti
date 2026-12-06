@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TopDual
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.MulSection
 import all TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
+import all TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.LaurentCech
 
 /-!
 # Duality for the top cohomology of the twisting sheaves on projective space
@@ -65,7 +66,7 @@ open CategoryTheory TauCeti.AlgebraicGeometry.Scheme.Modules
 
 namespace TauCeti.SymmetricAlgebra
 
-open _root_.AlgebraicGeometry Limits Opposite OrderDual TauCeti.CategoryTheory
+open _root_.AlgebraicGeometry Limits Opposite OrderDual TauCeti.CategoryTheory LaurentCech
 
 /-! ### Multiplication by a monomial on Laurent polynomials -/
 
@@ -143,7 +144,7 @@ private def laurentShiftHom (S : Finset κ) :
 
 /-- Multiplication by the monomial `xᵈ`, as a morphism of presheaves of Laurent polynomials. -/
 private def laurentShift :
-    laurentPresheaf (R := R) (κ := κ) m ⟶ laurentPresheaf (R := R) (m + j) where
+    LaurentCech.presheaf (R := R) (κ := κ) m ⟶ LaurentCech.presheaf (R := R) (m + j) where
   app S := AddCommGrpCat.ofHom (laurentShiftHom m d hd (ofDual S.unop)).toAddMonoidHom
   naturality _ _ _ := rfl
 
@@ -264,7 +265,7 @@ private lemma negPart_mapDomain_addExponent (hd : d.degree = j) (w : (κ → ℤ
 variable [DecidableEq κ] (hd : d.degree = j) {n : ℕ} (e : κ ≃ Fin (n + 2))
 
 private lemma topHomologyIso_hom_laurentShift
-    (y : (laurentCech (R := R) (κ := κ) m).homology (n + 1)) :
+    (y : (LaurentCech.complex (R := R) (κ := κ) m).homology (n + 1)) :
     (topHomologyIso (m + j) e).hom (HomologicalComplex.homologyMap
       ((cechComplexFunctor (coordCover κ)).map (laurentShift m d hd)) (n + 1) y) =
       negShift m j d ((topHomologyIso m e).hom y) := by
@@ -275,7 +276,7 @@ private lemma topHomologyIso_hom_laurentShift
       topCoefficient (m + j) e = topCoefficient m e ≫ ρ := by
     refine AddCommGrpCat.ext fun x ↦ ?_
     refine (congrArg (fun w ↦ negPart (m + j) (Subtype.val w)) (ConcreteCategory.congr_hom
-      (cechComplexFunctor_map_f_π (coordCover κ) (laurentPresheaf (R := R) (κ := κ) m)
+      (cechComplexFunctor_map_f_π (coordCover κ) (LaurentCech.presheaf (R := R) (κ := κ) m)
         (laurentShift m d hd) (n + 1) e.symm) x)).trans ?_
     exact negPart_mapDomain_addExponent m hd _
   exact ConcreteCategory.congr_hom (topHomologyIso_hom_naturality m e _ ρ hco) y

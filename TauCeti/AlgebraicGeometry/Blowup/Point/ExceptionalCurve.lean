@@ -9,10 +9,16 @@ public import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
 import TauCeti.AlgebraicGeometry.Blowup.Pullback
 import TauCeti.AlgebraicGeometry.Blowup.TwistingSheaf
+import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
+import TauCeti.AlgebraicGeometry.Cohomology.FieldTower
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.Pullback
+import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
+import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
@@ -47,7 +53,7 @@ along the local spectrum identifies this fibre and conormal bundle with the glob
 public section
 
 open CategoryTheory CategoryTheory.Limits IsLocalRing
-open TauCeti TauCeti.AlgebraicGeometry RingTheory.Sequence
+open TauCeti TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules RingTheory.Sequence
 
 universe u
 
@@ -175,6 +181,75 @@ theorem isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint (x : X)
   let I := (X.fromSpecResidueField x).ker
   obtain ⟨e, -, he⟩ := exists_blowupExceptionalIsoProjectiveLine_of_closedPoint x hx hdim
   exact ⟨I.isEffectiveCartier_comap_blowupToBase, X.residueField x, inferInstance, e, he⟩
+
+/-- Over a field `k`, the global functions on the exceptional fibre of the blowup of a closed
+point with regular local ring of dimension two form a `k`-vector space whose dimension is the
+residue degree of the point. -/
+theorem finrank_cohomology_zero_trivial_comap_blowupToBase_eq_residueDegree
+    (k : Type u) [Field k] [X.Over (Spec (.of k))] (x : X) (hx : IsClosed ({x} : Set X))
+    [IsRegularLocalRing (X.presheaf.stalk x)] (hdim : ringKrullDim (X.presheaf.stalk x) = 2)
+    [(X.fromSpecResidueField x).ker.blowup.Over (Spec (.of k))]
+    [(X.fromSpecResidueField x).ker.blowupToBase.IsOver (Spec (.of k))] :
+    Module.finrank k (Cohomology (InvertibleSheaf.trivial
+        ((X.fromSpecResidueField x).ker.comap (X.fromSpecResidueField x).ker.blowupToBase).subscheme
+        ).obj 0) =
+      (X ↘ Spec (.of k)).residueDegree x := by
+  obtain ⟨e, he, -⟩ := exists_blowupExceptionalIsoProjectiveLine_of_closedPoint x hx hdim
+  let κ := X.residueField x
+  let q := projectiveLine κ ↘ Spec (.of κ)
+  -- The projective line over `κ(x)` lies over `k` through the residue field extension.
+  let : (projectiveLine κ).Over (Spec (.of k)) :=
+    ⟨q ≫ Spec.map (CommRingCat.ofHom (algebraMap k κ))⟩
+  have htower : q ≫ Spec.map (CommRingCat.ofHom (algebraMap k κ)) =
+      (projectiveLine κ ↘ Spec (.of k)) := (rfl)
+  have hπ : (X.fromSpecResidueField x).ker.blowupToBase ≫ (X ↘ Spec (.of k)) =
+      (X.fromSpecResidueField x).ker.blowup ↘ Spec (.of k) :=
+    HomIsOver.comp_over
+  have heOver : e.hom.IsOver (Spec (.of k)) := by
+    constructor
+    rw [over_eq_subschemeι_comp, ← Category.assoc, ← hπ,
+      ← Category.assoc, he.w, Category.assoc, Scheme.fromSpecResidueField_comp_over, htower]
+  have hdeg : (X ↘ Spec (.of k)).residueDegree x = Module.finrank k κ := by
+    have hr := (X ↘ Spec (.of k)).residueDegree_eq_finrank x
+    rw [← Scheme.residueFieldBaseAlgebra_eq_compHom k X x] at hr
+    exact hr
+  rw [← Scheme.Hom.finrank_cohomology_trivial_of_isIso e.hom k 0,
+    Scheme.Modules.finrank_cohomology_eq_finrank_mul htower,
+    projectiveLine.finrank_cohomology_zero_trivial, mul_one, hdeg]
+
+/-- Every closed point above a regular surface point in its point blowup again has local
+dimension two. No dimension bound away from the centre is required. -/
+theorem ringKrullDim_stalk_blowup_eq_two_of_isClosed [IsLocallyNoetherian X] {x : X}
+    [IsRegularLocalRing (X.presheaf.stalk x)]
+    (hdim : ringKrullDim (X.presheaf.stalk x) = 2)
+    {z : (X.fromSpecResidueField x).ker.blowup}
+    (hz : IsClosed ({z} : Set (X.fromSpecResidueField x).ker.blowup))
+    (hzx : (X.fromSpecResidueField x).ker.blowupToBase z = x) :
+    ringKrullDim ((X.fromSpecResidueField x).ker.blowup.presheaf.stalk z) = 2 := by
+  let P := (X.fromSpecResidueField x).ker
+  let E := P.comap P.blowupToBase
+  have : IsLocallyNoetherian P.blowup := LocallyOfFiniteType.isLocallyNoetherian P.blowupToBase
+  have hx : IsClosed ({x} : Set X) := by
+    simpa only [P, Set.image_singleton, hzx] using P.blowupToBase.isClosedMap _ hz
+  obtain ⟨e, -, -⟩ := exists_blowupExceptionalIsoProjectiveLine_of_closedPoint x hx hdim
+  have hzE : z ∈ E.support := by
+    rw [← SetLike.mem_coe, support_comap, TopologicalSpace.Closeds.coe_preimage]
+    simpa only [P, Set.mem_preimage, hzx,
+      Scheme.support_ker_fromSpecResidueField_of_isClosed hx] using Set.mem_singleton x
+  obtain ⟨w, rfl⟩ : z ∈ Set.range E.subschemeι := by rwa [E.range_subschemeι]
+  have hw : IsClosed ({w} : Set E.subscheme) := by
+    simpa only [← Set.image_singleton,
+      E.subschemeι.isClosedEmbedding.injective.preimage_image]
+      using hz.preimage E.subschemeι.continuous
+  have : IsIntegral E.subscheme := .of_isIso e.hom
+  have hE := ringKrullDim_stalk_eq_topologicalKrullDim_of_isClosed
+    (e.inv ≫ (projectiveLine (X.residueField x) ↘ Spec (.of (X.residueField x)))) hw
+  rw [← IsHomeomorph.topologicalKrullDim_eq _ e.hom.homeomorph.isHomeomorph,
+    (projectiveLine.isCurveOver (X.residueField x)).topologicalKrullDim_eq_one] at hE
+  have hd : ringKrullDim (E.subscheme.presheaf.stalk w) + 1 =
+      ringKrullDim (P.blowup.presheaf.stalk (E.subschemeι w)) :=
+    P.isEffectiveCartier_comap_blowupToBase.ringKrullDim_stalk_subscheme_add_one w
+  rw [← hd, hE, one_add_one_eq_two]
 
 /-- Let `j : ℙ¹_κ ⟶ X'` be a morphism to the blowup `π : X' ⟶ X` of `I` lying over the
 residue-field point at `x`, along which the ideal of the exceptional divisor `E` pulls back to

@@ -8,7 +8,7 @@ module
 public import TauCeti.InformationTheory.CondExpPartitionEntropy.MaximalInequality
 public import TauCeti.InformationTheory.ConditionalLabelEntropy
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.SpecialFunctions.Exp.ENNRealGeometric
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Geometric
 import TauCeti.InformationTheory.CondExpPartitionEntropy.CountableLabel
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.MeasureTheory.Measure.Real

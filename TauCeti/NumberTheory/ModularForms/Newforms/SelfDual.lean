@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.Newforms.Fricke
 public import TauCeti.NumberTheory.ModularForms.Newforms.Twist
 public import TauCeti.NumberTheory.ModularForms.SelfDual
+import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
+import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Basic
 
 /-!
 # Self-dual newforms
@@ -28,7 +30,8 @@ weight and for every real nebentypus.
 Every newform equals its dual up to a primitive twist: `f_ρ` is the primitive twist of `f` by
 `χ⁻¹` (`HeckeRing.GL2.Newform.coe_primitiveTwist_dirichletLift_inv`). So a self-dual newform is
 its own twist by its real nebentypus `χ`, and its coefficient `a_p` vanishes at every prime
-`p ∤ N` with `χ(p) ≠ 1`.
+`p ∤ N` with `χ(p) ≠ 1`. Conversely, if `χ⁻¹ = χ`, it suffices to check this vanishing outside
+any chosen finite set of primes to conclude that the newform is self-dual.
 
 ## Main definitions
 
@@ -172,6 +175,30 @@ theorem qExpansion_coeff_eq_zero_of_dirichletLift_ne_one (hf : f.IsSelfDual) {p 
     hf.coe_primitiveTwist_dirichletLift hp hpN hpN hχ
 
 end IsSelfDual
+
+/-- A newform is self-dual if and only if its nebentypus equals its inverse and its Fourier
+coefficient vanishes at each good prime outside `S` where the nebentypus differs from one. -/
+theorem isSelfDual_iff_inv_χ_eq_and_forall_notMem_prime_coeff_eq_zero_of_χ_apply_ne_one
+    (f : Newform N k) (S : Finset ℕ) :
+    f.IsSelfDual ↔ f.χ⁻¹ = f.χ ∧
+      ∀ (p : ℕ) (_ : p.Prime) (hpN : p.Coprime N), p ∉ S →
+        (f.χ (ZMod.unitOfCoprime p hpN) : ℂ) ≠ 1 →
+          (qExpansion 1 f.toCuspForm).coeff p = 0 := by
+  constructor
+  · intro hf
+    refine ⟨hf.inv_χ, fun p hp hpN _ hχ ↦ ?_⟩
+    apply hf.qExpansion_coeff_eq_zero_of_dirichletLift_ne_one hp hpN
+    rwa [dirichletLift_def, ← ZMod.coe_unitOfCoprime p hpN, MulChar.ofUnitHom_coe]
+  · rintro ⟨hχ, hvan⟩
+    rw [isSelfDual_iff_conj_eq]
+    apply eq_of_forall_notMem_prime_eigenvalue_eq (S := S) (by rwa [χ_conj])
+    intro p hp hpN hpS
+    refine (f.eigenvalue_conj ⟨p, hp.pos⟩ hpN).trans ?_
+    by_cases hpχ : (f.χ (ZMod.unitOfCoprime p hpN) : ℂ) = 1
+    · have h := f.toEigenformAwayFromLevel.eigenvalue_eq_mul_conj hp hpN
+      simpa only [hpχ, one_mul] using h.symm
+    · rw [← f.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN, PNat.mk_coe,
+        hvan p hp hpN hpS hpχ, map_zero]
 
 /-- **A newform is an eigenvector of the Fricke involution exactly when it is self-dual.** Since
 `𝒲_N f = λ_N(f) • f_ρ`, an equation `𝒲_N f = c • f` makes `f_ρ` a multiple of `f`; comparing

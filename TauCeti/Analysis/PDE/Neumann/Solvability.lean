@@ -48,11 +48,11 @@ Poincaré–Wirtinger inequality in the form the Lax–Milgram theorem needs. Th
 Neumann problem and has mean zero.
 
 On a bounded Lipschitz domain the compactness hypothesis is Rellich–Kondrachov
-(`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith`). Lipschitz domains are set in
+(`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith`). Lipschitz domains are set in
 the product `ℝ × E` of their boundary charts while the energy form lives on `EuclideanSpace ℝ ι`;
 as in `TauCeti/Analysis/PDE/DirichletProblem/Trace.lean` the two are matched by an affine
 isometry, along which compactness transfers
-(`TauCeti.W1p.isCompactOperator_valueL_of_affineIsometryEquiv`).
+(`TauCeti.W1p.isCompactOperator_value_of_affineIsometryEquiv`).
 
 Connectedness cannot be dropped: on `Ω = (0, 1) ∪ (2, 3)` the function equal to `0` on the first
 interval and `1` on the second solves the homogeneous problem, so solutions are not unique up to
@@ -102,8 +102,8 @@ section FiniteMeasure
 variable [IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι)))]
 
 private theorem pairingL_valueL_const_one (f : Lp ℝ 2 (mu.restrict Omega)) :
-    Lp.pairingL f W1p.valueL (W1p.const 1) = ∫ x in Omega, f x ∂mu := by
-  rw [Lp.pairingL_apply, W1p.valueL_apply]
+    Lp.pairingL f W1p.value (W1p.const 1) = ∫ x in Omega, f x ∂mu := by
+  rw [Lp.pairingL_apply]
   refine integral_congr_ae ?_
   filter_upwards [W1p.value_const_ae (mu := mu) (Omega := Omega) (p := 2) 1] with x hx
   rw [hx, mul_one]
@@ -115,7 +115,7 @@ attribute [local instance] instSeminormedAddCommGroupW1p instNormedSpaceW1p
 /-- **Coercivity of the mean-corrected energy form.** If the value map `H¹(Ω) → L²(Ω)` is compact
 and `Ω` is preconnected, the form `∫_Ω ⟨a ∇u, ∇v⟩ + (∫_Ω u)(∫_Ω v)` is coercive on `H¹(Ω)`. -/
 private theorem isCoercive_energyFormH1L_add_integralL
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
     (hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega)) (hlam : 0 < lam)
     (ha : ∀ᵐ x ∂mu.restrict Omega, ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ)) :
@@ -124,20 +124,20 @@ private theorem isCoercive_energyFormH1L_add_integralL
         (W1p.integralL (mu := mu) (Omega := Omega) (p := 2))
         (W1p.integralL (mu := mu) (Omega := Omega) (p := 2))) := by
   -- The gradient together with the mean is injective on a preconnected domain.
-  let T := (W1p.gradientL (mu := mu) (Omega := Omega) (p := 2)).prod
+  let T := (W1p.gradient (mu := mu) (Omega := Omega) (p := 2)).prod
     (W1p.integralL (mu := mu) (Omega := Omega) (p := 2))
   have hdisj : Disjoint T.ker (⊤ : Submodule ℝ (W1p mu Omega 2)) := by
     rw [Submodule.disjoint_def]
     intro u hu _
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.prod_apply,
-      Prod.mk_eq_zero, W1p.gradientL_apply] at hu
+      Prod.mk_eq_zero] at hu
     exact W1p.eq_zero_of_gradient_eq_zero_of_integralL_eq_zero hconn hu.1 hu.2
   -- With the compact value map it bounds the `H¹` norm below (Peetre).
   obtain ⟨c, hc, hcT⟩ := T.exists_pos_mul_norm_le_of_compact_estimate (C := 1) hK
     (fun u => by
       have h1 := W1p.norm_le_norm_value_add_norm_gradient u
       have h2 : ‖W1p.gradient u‖ ≤ ‖T u‖ := by simp [T, Prod.norm_def]
-      rw [one_mul, W1p.valueL_apply]
+      rw [one_mul]
       linarith)
     (by simp) hdisj
   refine ⟨min lam 1 * c ^ 2, by positivity, fun u => ?_⟩
@@ -192,7 +192,7 @@ essentially bounded energy density and satisfy `λ‖ξ‖² ≤ ξ ⬝ a(x) ξ`
 the weak Neumann problem with datum `ℓ`. The boundary part of `ℓ`, if any, prescribes the
 conormal derivative: for `ℓ = ∫_Ω f ·` it is the homogeneous condition `aⁱʲ ∂ⱼu νᵢ = 0` on `∂Ω`. -/
 theorem existsUnique_setIntegral_eq_zero_forall_energyFormH1_eq
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
     (hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega)) (hlam : 0 < lam)
     (ha : ∀ᵐ x ∂mu.restrict Omega, ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
@@ -230,7 +230,7 @@ theorem existsUnique_setIntegral_eq_zero_forall_energyFormH1_eq
 `∫_Ω ⟨a ∇u, ∇v⟩ = ℓ v` for every `v ∈ H¹(Ω)` has a solution `u ∈ H¹(Ω)` exactly when `ℓ`
 vanishes on the constant `1`. Necessity holds because constants have zero gradient. -/
 theorem exists_forall_energyFormH1_eq_iff
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
     (hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega)) (hlam : 0 < lam)
     (ha : ∀ᵐ x ∂mu.restrict Omega, ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
@@ -249,7 +249,7 @@ Neumann problem `-∂ᵢ(aⁱʲ ∂ⱼu) = f` in `Ω`, `aⁱʲ ∂ⱼu νᵢ = 0
 
 has a solution `u ∈ H¹(Ω)` exactly when `∫_Ω f = 0`. -/
 theorem exists_forall_energyFormH1_eq_setIntegral_iff
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
     (hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega)) (hlam : 0 < lam)
     (ha : ∀ᵐ x ∂mu.restrict Omega, ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
@@ -257,9 +257,9 @@ theorem exists_forall_energyFormH1_eq_setIntegral_iff
     (∃ u : W1p mu Omega 2, ∀ v : W1p mu Omega 2,
         energyFormH1 a 0 0 u v = ∫ x in Omega, f x * W1p.value v x ∂mu) ↔
       ∫ x in Omega, f x ∂mu = 0 := by
-  have key := exists_forall_energyFormH1_eq_iff hK hconn hcoeff hlam ha (Lp.pairingL f W1p.valueL)
+  have key := exists_forall_energyFormH1_eq_iff hK hconn hcoeff hlam ha (Lp.pairingL f W1p.value)
   rw [pairingL_valueL_const_one] at key
-  simpa only [Lp.pairingL_apply, W1p.valueL_apply] using key
+  simpa only [Lp.pairingL_apply] using key
 
 end FiniteMeasure
 
@@ -303,7 +303,7 @@ theorem exists_forall_energyFormH1_eq_setIntegral_iff_of_isLipschitzDomainWith
         energyFormH1 a 0 0 u v = ∫ x in Ω, f x * W1p.value v x) ↔
       ∫ x in Ω, f x = 0 := by
   have := isFiniteMeasure_volume_restrict_of_eq_symm_preimage hVb e hVΩ
-  have hK := W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv
+  have hK := W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv
     (p := 2) hV hVb e hVΩ
   exact exists_forall_energyFormH1_eq_setIntegral_iff hK hconn hcoeff hlam ha f
 
@@ -337,16 +337,16 @@ theorem exists_forall_energyFormH1_eq_setIntegral_add_frontierTrace_iff
       (∫ x in Ω, f x) +
         ∫ y in frontier (V : Set (WithLp 2 (ℝ × E))), h y ∂μHE[finrank ℝ E] = 0 := by
   have := isFiniteMeasure_volume_restrict_of_eq_symm_preimage hVb e hVΩ
-  have hK := W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv
+  have hK := W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv
     (p := 2) hV hVb e hVΩ
-  let ℓ : StrongDual ℝ (W1p volume Ω 2) := Lp.pairingL f W1p.valueL +
+  let ℓ : StrongDual ℝ (W1p volume Ω 2) := Lp.pairingL f W1p.value +
     Lp.pairingL h ((W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hV hVb).comp
       (W1p.compAffineIsometryEquivL e.symm hVΩ))
   have hℓ (v : W1p volume Ω 2) : ℓ v = (∫ x in Ω, f x * W1p.value v x) +
       ∫ y in frontier (V : Set (WithLp 2 (ℝ × E))), h y *
         W1p.frontierTrace ENNReal.ofNat_ne_top hV hVb
           (W1p.compAffineIsometryEquivL e.symm hVΩ v) y ∂μHE[finrank ℝ E] := by
-    simp only [ℓ, add_apply, Lp.pairingL_apply, W1p.valueL_apply, ContinuousLinearMap.comp_apply]
+    simp only [ℓ, add_apply, Lp.pairingL_apply, ContinuousLinearMap.comp_apply]
   -- The constant `1` has value `1` on `V` after the change of coordinates, hence trace `1`.
   have hv1 : W1p.value (W1p.compAffineIsometryEquivL e.symm hVΩ (W1p.const 1 : W1p volume Ω 2))
       =ᵐ[volume.restrict (V : Set (WithLp 2 (ℝ × E)))] fun _ => (1 : ℝ) := by

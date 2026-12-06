@@ -82,6 +82,8 @@ evaluation at `t` both commute with the exponential (`TauCeti.NovikovSeries.mapR
   is the exponential of that sum.
 * `TauCeti.SmoothMappingTorus.mapRingHom_intTimePeriodHom_orbitZeta`: its specialization along the
   time period is `exp (∑_{n ≥ 1} (∑_{φ^[n] y = y} sgn det (1 - d(φ^[n])_y)) tⁿ / n)`.
+* `TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_singularHomologyMap_of_forall_proj_eq`: a map
+  of mapping tori over the circle transports orbit zeta functions.
 
 ## References
 
@@ -233,5 +235,33 @@ theorem mapRingHom_intTimePeriodHom_orbitZeta :
   · lift h to ℕ using hnn with n
     rw [finsum_coeff_single_natCast hfin, show (n : ℤ) = n • (1 : ℤ) by simp,
       coeff_ofPowerSeries_nsmul, PowerSeries.coeff_mk]
+
+section Map
+
+variable {E' H' N : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  [IsManifold J ∞ N] [T2Space N] [LocallyCompactSpace N] {ψ : N ≃ₘ⟮J, J⟯ N}
+
+include hfin hd hrep in
+/-- **Maps over the circle transport orbit zeta functions.** Let `F : Y_φ → Y_ψ` be a continuous
+map of mapping tori lying over the circle, and let the points `x i`, one on each periodic orbit
+of `φ`, have positive periods `d i`, the positive iterates of `φ` having finitely many fixed
+points. The pushforward along `F` of the orbit zeta function of the closed orbits of `φ`, with
+any signs `ε`, is the orbit zeta function of the transported classes `F_* [γ_(x i)] ∈ H₁(Y_ψ; ℤ)`
+in the Novikov completion along the time period of `ψ`. -/
+theorem mapRingHom_orbitZeta_singularHomologyMap_of_forall_proj_eq
+    (F : C(SmoothMappingTorus φ, SmoothMappingTorus ψ)) (hF : ∀ z, proj ψ (F z) = proj φ z)
+    (ε : ι → ℕ → ℤ) :
+    mapRingHom (RingHom.id K) (ContinuousMap.singularHomologyMap ℤ 1 F).toAddMonoidHom
+        (exists_period_rescale_singularHomologyMap_of_forall_proj_eq F hF)
+        (orbitZeta K (timePeriodHom φ) (fun i ↦ closedOrbitHomologyClass (hxd i)) ε) =
+      orbitZeta K (timePeriodHom ψ) (fun i ↦ ContinuousMap.singularHomologyMap ℤ 1 F
+        (closedOrbitHomologyClass (hxd i))) ε :=
+  mapRingHom_orbitZeta _ _ _ (fun i ↦ timePeriodHom_closedOrbitHomologyClass_pos (hxd i) (hd i))
+    (tendsto_timePeriodHom_closedOrbitHomologyClass hfin
+      (injective_of_existsUnique_iterate (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep) hxd hd)
+    ε
+
+end Map
 
 end TauCeti.SmoothMappingTorus

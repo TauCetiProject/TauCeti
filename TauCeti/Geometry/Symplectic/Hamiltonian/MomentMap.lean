@@ -192,6 +192,17 @@ theorem mdifferentiableAt (h : σ.IsMomentMap a μ) (Z : 𝔤) (x : M) :
     MDifferentiableAt I 𝓘(ℝ) (fun y ↦ μ y Z) x :=
   (h.contMDiff Z).mdifferentiableAt (by simp)
 
+/-- **A moment map is continuous** into the dual `𝔤*` of a finite-dimensional Lie algebra, with its
+module topology: in a basis `b` of `𝔤`, `μ x = ∑ᵢ μ x (b i) • b^*_i` has smooth coefficients. -/
+protected theorem continuous [FiniteDimensional ℝ 𝔤] [TopologicalSpace (Module.Dual ℝ 𝔤)]
+    [IsModuleTopology ℝ (Module.Dual ℝ 𝔤)] (h : σ.IsMomentMap a μ) : Continuous μ := by
+  have := IsModuleTopology.toContinuousAdd ℝ (Module.Dual ℝ 𝔤)
+  let b := Module.finBasis ℝ 𝔤
+  have hμ : μ = fun x ↦ ∑ i, μ x (b i) • b.coord i :=
+    funext fun x ↦ (b.sum_dual_apply_smul_coord (μ x)).symm
+  rw [hμ]
+  exact continuous_finsetSum _ fun i _ ↦ (h.contMDiff (b i)).continuous.smul continuous_const
+
 /-- **The levels of a moment map are closed.** The level `μ⁻¹(c)` is the intersection of the levels
 `μ_Z⁻¹(c Z)` of the continuous components. -/
 theorem isClosed_preimage_singleton (h : σ.IsMomentMap a μ) (c : Module.Dual ℝ 𝔤) :
@@ -231,6 +242,17 @@ theorem neg (h : σ.IsMomentMap a μ) : (-σ).IsMomentMap a fun x ↦ -μ x wher
   isHamiltonianVectorField Z := isHamiltonianVectorField_iff.2 fun x v ↦ by
     simp only [LinearMap.neg_apply]
     rw [mvfderiv_fun_neg, SmoothBundleForm.eval₂_neg, h.eval₂_apply, _root_.neg_apply]
+
+/-- A real multiple `c • μ` of a moment map for `σ` is a moment map of the same action for the
+form `c • σ`. -/
+theorem smul (h : σ.IsMomentMap a μ) (c : ℝ) : (c • σ).IsMomentMap a fun x ↦ c • μ x where
+  contMDiff Z := by
+    simp only [LinearMap.smul_apply, smul_eq_mul]
+    exact contMDiff_const.mul (h.contMDiff Z)
+  isHamiltonianVectorField Z := isHamiltonianVectorField_iff.2 fun x v ↦ by
+    simp only [LinearMap.smul_apply]
+    rw [mvfderiv_const_smul (h.mdifferentiableAt Z x) c, SmoothForm.eval₂_smul, h.eval₂_apply,
+      _root_.smul_apply]
 
 /-- **Restriction of moment maps.** Along a Lie algebra homomorphism `f : 𝔥 → 𝔤`, for instance the
 inclusion of a Lie subalgebra, a moment map `μ` of `a` gives the moment map `x ↦ μ x ∘ f` of the

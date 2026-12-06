@@ -62,7 +62,7 @@ of the real coordinates `TauCeti.complexEuclideanRealCoords`.
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Chapter 0, Example 0.6.
 * The construction adapts Tau Ceti's CW structure on real projective space in
-  `TauCeti/Topology/CWComplex/Classical/RealProjective.lean`.
+  `TauCeti/Topology/CWComplex/Classical/RealProjective/Basic.lean`.
 -/
 
 public section

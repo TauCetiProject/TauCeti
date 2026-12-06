@@ -18,7 +18,9 @@ a minimal parabolic coset representative. Repeated block sizes and the empty com
 are allowed.
 
 This supplies the group-theoretic transport from reordered row blocks to partition labels
-in integral Hecke symmetrizer calculations.
+in integral Hecke symmetrizer calculations. Two adjacent strands share a block of a composition
+exactly when the second one is not a partial sum of the block sizes
+(`Composition.mem_levelParabolicSet_index_iff`).
 
 ## References
 
@@ -33,6 +35,13 @@ namespace Composition
 open TauCeti
 
 variable {n : ℕ}
+
+/-- Two adjacent positions lie in the same block of a composition exactly when the second one
+does not start a block. -/
+theorem mem_levelParabolicSet_index_iff (c : Composition n) (i : Fin (n - 1)) :
+    i ∈ levelParabolicSet c.index ↔ ∀ k, c.sizeUpTo k ≠ i + 1 := by
+  rw [← levelParabolicSet_comp Fin.val_injective]
+  exact mem_levelParabolicSet_iff_forall_ne (fun x k ↦ c.index_lt_iff x k) i
 
 /-- Sorting the blocks of a composition gives a Young subgroup conjugate by a permutation
 which is minimal for the source parabolic. The target partition is specified by its parts,

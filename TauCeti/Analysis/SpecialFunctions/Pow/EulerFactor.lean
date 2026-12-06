@@ -21,6 +21,8 @@ this applies the normed-field bound `norm_inv_one_sub_sub_one_le`.
 These estimates control finite Euler corrections uniformly in the character. The unweighted
 factor also has the exact logarithmic derivative `log q / (q ^ s - 1)`; at a real argument
 and a nonnegative real base, its real part is `Real.log q / (q ^ σ - 1)`.
+Finite products over nonzero natural bases of linear factors `1 - c p * p ^ e(z)` and of
+quadratic factors `1 - a p * p ^ e₁(z) + c p * p ^ e₂(z)` are differentiable when the exponents are.
 -/
 
 public section
@@ -125,5 +127,26 @@ theorem norm_inv_one_sub_natCast_cpow_neg_sub_one_le {N : ℕ} (hN : N ≠ 1) {s
   · rw [Nat.cast_zero, Real.zero_rpow (by linarith)]
     norm_num
   exact Real.rpow_neg_le_half (by norm_cast; omega) hs
+
+/-- A finite product, over nonzero natural bases in `S`, of linear Euler factors
+`1 - c p * p ^ e(z)` is differentiable at `s` when the exponent `e` is differentiable there. -/
+theorem differentiableAt_prod_one_sub_mul_cpow (S : Finset ℕ) (hS : ∀ p ∈ S, p ≠ 0)
+    (c : ℕ → ℂ) {e : ℂ → ℂ} {s : ℂ} (he : DifferentiableAt ℂ e s) :
+    DifferentiableAt ℂ (fun z ↦ ∏ p ∈ S, (1 - c p * (p : ℂ) ^ e z)) s :=
+  DifferentiableAt.fun_finsetProd fun p hp ↦ by
+    have : NeZero (p : ℂ) := ⟨Nat.cast_ne_zero.mpr (hS p hp)⟩
+    fun_prop
+
+/-- A finite product, over nonzero natural bases in `S`, of quadratic Euler factors
+`1 - a p * p ^ e₁(z) + c p * p ^ e₂(z)` is differentiable at `s`
+when the exponents `e₁`, `e₂` are differentiable there. -/
+theorem differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow (S : Finset ℕ)
+    (hS : ∀ p ∈ S, p ≠ 0) (a c : ℕ → ℂ) {e₁ e₂ : ℂ → ℂ} {s : ℂ}
+    (he₁ : DifferentiableAt ℂ e₁ s) (he₂ : DifferentiableAt ℂ e₂ s) :
+    DifferentiableAt ℂ (fun z ↦ ∏ p ∈ S,
+      (1 - a p * (p : ℂ) ^ e₁ z + c p * (p : ℂ) ^ e₂ z)) s :=
+  DifferentiableAt.fun_finsetProd fun p hp ↦ by
+    have : NeZero (p : ℂ) := ⟨Nat.cast_ne_zero.mpr (hS p hp)⟩
+    fun_prop
 
 end Complex

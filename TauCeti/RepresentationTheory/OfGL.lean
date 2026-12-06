@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
@@ -28,6 +29,9 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 * `TauCeti.adRepresentation ρ`: the adjoint representation `g ↦ (X ↦ ρ(g) X ρ(g)⁻¹)` of a
   homomorphism `ρ : Γ →* GL_n(A)` on `n × n` matrices, which preserves traces
   (`TauCeti.trace_adRepresentation`).
+* `TauCeti.adZeroSubrepresentation ρ` and `TauCeti.adZeroRepresentation ρ`: the trace-zero
+  matrices, the subspace underlying `LieAlgebra.SpecialLinear.sl n A`, as a subrepresentation of
+  the adjoint representation, and the representation `ad⁰ ρ` of `G` on them.
 -/
 
 public section
@@ -96,6 +100,35 @@ theorem adRepresentation_comp (ρ : G →* GL n A) (f : G' →* G) :
 theorem trace_adRepresentation (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
     trace (adRepresentation ρ g X) = trace X := by
   rw [adRepresentation_apply, trace_mul_cycle, Units.inv_mul, one_mul]
+
+/-- The trace-zero matrices form a subrepresentation of the adjoint representation, since
+conjugation preserves traces. -/
+def adZeroSubrepresentation (ρ : G →* GL n A) : Subrepresentation (adRepresentation ρ) where
+  toSubmodule := LinearMap.ker (traceLinearMap n A A)
+  apply_mem_toSubmodule g X hX := by
+    rw [LinearMap.mem_ker, traceLinearMap_apply] at hX ⊢
+    rwa [trace_adRepresentation]
+
+@[simp]
+theorem mem_adZeroSubrepresentation_iff (ρ : G →* GL n A) {X : Matrix n n A} :
+    X ∈ adZeroSubrepresentation ρ ↔ trace X = 0 :=
+  LinearMap.mem_ker
+
+/-- The trace-zero adjoint representation `ad⁰ ρ` of `G` attached to `ρ : G →* GL n A`: the
+element `g` acts on trace-zero `n × n` matrices by `X ↦ ρ(g) X ρ(g)⁻¹`. -/
+def adZeroRepresentation (ρ : G →* GL n A) :
+    Representation A G (LinearMap.ker (traceLinearMap n A A)) :=
+  (adZeroSubrepresentation ρ).toRepresentation
+
+@[simp]
+theorem coe_adZeroRepresentation_apply (ρ : G →* GL n A) (g : G)
+    (X : LinearMap.ker (traceLinearMap n A A)) :
+    (adZeroRepresentation ρ g X : Matrix n n A) = adRepresentation ρ g X :=
+  (rfl)
+
+theorem adZeroRepresentation_comp (ρ : G →* GL n A) (f : G' →* G) :
+    adZeroRepresentation (ρ.comp f) = (adZeroRepresentation ρ).comp f :=
+  (rfl)
 
 end adRepresentation
 

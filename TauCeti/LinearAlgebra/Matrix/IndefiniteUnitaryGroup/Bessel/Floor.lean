@@ -31,7 +31,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
 * the Bessel subgroup `S = Q_{ϱ+1}` (`TauCeti.besselS`) normalises `U` and `U⁰`;
 * the sum `σ` of the entries just above the diagonal of the frame block
   (`TauCeti.besselSimpleRootSum`) is additive on `S` and vanishes on `H = H_{ϱ+1}`
-  (`TauCeti.besselH`);
+  (`TauCeti.besselH`), and `σ(u) + star σ(u⁻¹)` is the trace of `C u` for a fixed matrix `C`
+  (`TauCeti.besselTraceMatrix`);
 * for a subring `𝒪` and a unit `g`, the `h ∈ H` with `h y ∈ U K_𝒪(g)` form a single right coset
   of `H ∩ K_𝒪(g)` when there is one, where `K_𝒪(g)` (`TauCeti.besselCongruenceSubgroup`) is the
   principal congruence subgroup of `G_T` of level `g` over `𝒪`.
@@ -48,7 +49,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   `H = H_{ϱ+1}` of isometries fixing every `e_a`, `e*_a` and `z`.
 * `TauCeti.splitWeylElement l p T`: the Weyl element `w_p` with `e_a ↦ p_a e*_a` and
   `e*_a ↦ (star p_a)⁻¹ e_a` for `a < l`, fixing the other basis vectors.
+* `TauCeti.splitWeylRatio l p q`: the diagonal of `w_q⁻¹ w_p`.
 * `TauCeti.besselSimpleRootSum γ`: the sum `σ(γ)` of the entries `γ_{f_a, f_{a+1}}`.
+* `TauCeti.besselTraceMatrix ϱ T`: the matrix `C` with `tr(C u) = σ(u) + star σ(u⁻¹)`.
 * `Matrix.frameMinor T γ j`: the leading principal minor `δ_j(γ)` of the frame Gram matrix.
 * `TauCeti.besselCongruenceSubgroup ϱ T 𝒪 g`: the subgroup `K_𝒪(g)` of `G_T`.
 
@@ -78,6 +81,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   `TauCeti.inv_splitWeylElement_mul_splitWeylElement_succ_mulVec_single_inl`: the quotient of the
   Weyl elements of the first `a` and `a + 1` pairs fixes the floors below `a` and sends `e_a` to
   `p_a e*_a`.
+* `TauCeti.coe_inv_splitWeylElement_mul_splitWeylElement`: the quotient `w_q⁻¹ w_p` of two Weyl
+  elements of the first `l` pairs is diagonal, with entries `p_a / q_a` at `e_a` and
+  `star (q_a / p_a)` at `e*_a` for `a < l`, and `1` elsewhere.
 * `TauCeti.frameMinor_inv_mul_splitWeylElement_mul_mul`: for `u, u' ∈ U`, `σ ∈ H_l` and
   `j ≤ min(l + 1, ϱ)`, `δ_j(u⁻¹ w_p σ u')` is the product of the `p_a`, `a < min(j, l)`, times the
   pivot `σ_{e*_l, e_l}` when `j = l + 1`; `TauCeti.splitWeylElement_mul_apply_inl`: `w_p σ` sends
@@ -97,6 +103,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   send `e*_a` to the same vector, then `ν⁻¹ s ∈ H_{a+1}`.
 * `TauCeti.besselSimpleRootSum_mul`, `TauCeti.besselSimpleRootSum_inv`,
   `TauCeti.besselSimpleRootSum_eq_zero_of_mem_besselH`: `σ` is additive on `S` and vanishes on `H`.
+* `TauCeti.trace_besselTraceMatrix_mul`: `tr(C u) = σ(u) + star σ(u⁻¹)` for every `u ∈ G_T`, and
+  `TauCeti.trace_besselTraceMatrix_mul_of_mem_besselS`: `tr(C s) = σ(s) - star σ(s)` on `S`.
 * `TauCeti.mem_besselCongruenceSubgroup_one`: `K_𝒪(1)` is the group of isometries that, with
   their inverses, have entries in `𝒪`; `TauCeti.splitWeylElement_mem_besselCongruenceSubgroup_one`:
   `w_p ∈ K_𝒪(1)` when the `p_a` are units of a subring `𝒪` stable under the involution.
@@ -128,6 +136,10 @@ dependence of `w_p` on its parameters and the integrality of `w_p` follow the fi
 `New.Filling.frameGram_weylElem_mul`, `New.Filling.leadingMinor_weylElem_mul`,
 `New.Filling.weylElem_congr`, `New.Filling.weylOn_mem_intGL`), as does the triviality of an
 element of `U` fixing every `e*_b`, which is used there.
+The quotient of two Weyl elements follows the file `src/New/Spanning/Frames/Lengths.lean`
+(declarations `New.Floors.weylRatio`, `New.Floors.coe_weylRatio`). The matrix `C` and its trace
+formula follow the file `src/Lib/DiscreteSeries/Bessel/SchurBound.lean` (declarations
+`New.Filling.besselCharMatrix` and `New.Filling.trace_besselCharMatrix_mul`).
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -661,6 +673,26 @@ theorem splitWeylMatrix_congr {q : Fin ϱ → Rˣ} (h : ∀ a : Fin ϱ, (a : ℕ
     splitWeylMatrix_middle_eStar, splitWeylMatrix_eStar_inl, splitWeylMatrix_eStar_middle,
     splitWeylMatrix_eStar_eStar, diagonal_apply] <;> split_ifs <;> simp_all
 
+omit [DecidableEq μ] in
+/-- The diagonal of the quotient `w_q⁻¹ w_p` of two Weyl matrices of the first `l` pairs: the
+entry at `e_a` is `p_a / q_a` and the entry at `e*_a` is `star (q_a / p_a)` for `a < l`, and every
+other entry is `1`. -/
+def splitWeylRatio (p q : Fin ϱ → Rˣ) : SplitIndex ϱ μ → R :=
+  Sum.elim (fun a ↦ if (a : ℕ) < l then ((p a / q a : Rˣ) : R) else 1)
+    (Sum.elim (fun _ ↦ 1) fun a ↦ if (a : ℕ) < l then star ((q a / p a : Rˣ) : R) else 1)
+
+omit [DecidableEq μ] in
+@[simp] lemma splitWeylRatio_inl (q : Fin ϱ → Rˣ) (a : Fin ϱ) :
+    splitWeylRatio (μ := μ) l p q (.inl a) = if (a : ℕ) < l then ((p a / q a : Rˣ) : R) else 1 :=
+  (rfl)
+omit [DecidableEq μ] in
+@[simp] lemma splitWeylRatio_middle (q : Fin ϱ → Rˣ) (i : μ) :
+    splitWeylRatio l p q (.inr (.inl i)) = 1 := (rfl)
+omit [DecidableEq μ] in
+@[simp] lemma splitWeylRatio_eStar (q : Fin ϱ → Rˣ) (a : Fin ϱ) :
+    splitWeylRatio (μ := μ) l p q (.inr (.inr a)) =
+      if (a : ℕ) < l then star ((q a / p a : Rˣ) : R) else 1 := (rfl)
+
 variable [Fintype μ]
 
 /-- For a subring `𝒪` stable under `star`, the Weyl matrix of the first `l` pairs has entries in
@@ -751,6 +783,21 @@ theorem star_splitWeylMatrix_mul_splitGram_mul_splitWeylMatrix (T : Matrix μ μ
     by_cases ha : (a : ℕ) < l <;> rcases k with b | j | b <;>
       simp [ha, diagonal_apply, Matrix.one_apply]
 
+/-- The quotient `w_q⁻¹ w_p` of two Weyl matrices of the first `l` pairs is diagonal: `w_p` sends
+`e_a` to `p_a e*_a` and `w_q⁻¹` sends `e*_a` back to `q_a⁻¹ e_a`, and similarly for `e*_a`. -/
+theorem splitWeylMatrix_star_mul_splitWeylMatrix (q : Fin ϱ → Rˣ) :
+    splitWeylMatrix (μ := μ) ϱ l (star q) * splitWeylMatrix ϱ l p =
+      diagonal (splitWeylRatio l p q) := by
+  ext (a | i | a) k
+  · rw [splitWeylMatrix_mul_apply_inl]
+    by_cases ha : (a : ℕ) < l <;> rcases k with b | j | b <;>
+      simp [ha, diagonal_apply, div_eq_inv_mul]
+  · rw [splitWeylMatrix_mul_apply_middle]
+    rcases k with b | j | b <;> simp [diagonal_apply, Matrix.one_apply]
+  · rw [splitWeylMatrix_mul_apply_eStar]
+    by_cases ha : (a : ℕ) < l <;> rcases k with b | j | b <;>
+      simp [ha, diagonal_apply, div_eq_mul_inv]
+
 variable (T : Matrix μ μ R)
 
 /-- The **Weyl element** `w_p` of the first `l` hyperbolic pairs: the isometry with
@@ -765,8 +812,7 @@ def splitWeylElement : unitaryGroupOf (splitGram ϱ T) :=
 theorem coe_splitWeylElement :
     ((splitWeylElement l p T : GL (SplitIndex ϱ μ) R) :
         Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) =
-      splitWeylMatrix ϱ l p :=
-  (rfl)
+      splitWeylMatrix ϱ l p := (rfl)
 
 /-- The inverse of the Weyl element `w_p` is the Weyl element `w_{star p}`. -/
 @[simp]
@@ -774,6 +820,16 @@ theorem splitWeylElement_inv : (splitWeylElement l p T)⁻¹ = splitWeylElement 
   inv_eq_of_mul_eq_one_right <| Subtype.ext <| Units.ext <| by
     simpa only [Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement, Subgroup.coe_one,
       Units.val_one] using splitWeylMatrix_mul_splitWeylMatrix_star l p
+
+/-- The quotient `w_q⁻¹ w_p` of two Weyl elements of the first `l` hyperbolic pairs is the
+diagonal isometry with entries `p_a / q_a` at `e_a` and `star (q_a / p_a)` at `e*_a` for `a < l`,
+and `1` elsewhere. -/
+theorem coe_inv_splitWeylElement_mul_splitWeylElement (q : Fin ϱ → Rˣ) :
+    ((((splitWeylElement l q T)⁻¹ * splitWeylElement l p T : unitaryGroupOf (splitGram ϱ T)) :
+        GL (SplitIndex ϱ μ) R) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) =
+      diagonal (splitWeylRatio l p q) := by
+  rw [splitWeylElement_inv, Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement,
+    coe_splitWeylElement, splitWeylMatrix_star_mul_splitWeylMatrix]
 
 end Weyl
 
@@ -1202,8 +1258,7 @@ def besselSimpleRootSum (γ : unitaryGroupOf (splitGram ϱ T)) : R :=
 theorem besselSimpleRootSum_def (γ : unitaryGroupOf (splitGram ϱ T)) :
     besselSimpleRootSum γ =
       ∑ a : Fin ϱ, ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
-        (besselFrame a.castSucc) (besselFrame a.succ) :=
-  (rfl)
+        (besselFrame a.castSucc) (besselFrame a.succ) := (rfl)
 
 @[simp]
 theorem besselSimpleRootSum_one : besselSimpleRootSum (1 : unitaryGroupOf (splitGram ϱ T)) = 0 := by
@@ -1247,6 +1302,48 @@ theorem besselSimpleRootSum_eq_zero_of_mem_besselH {h : unitaryGroupOf (splitGra
   exact Finset.sum_eq_zero fun a _ ↦ ((mem_floorFixingSubgroup ϱ T).1 hh _ _ (by simp)).trans
     (Matrix.one_apply_ne (besselFrame_injective.ne (Fin.castSucc_lt_succ (i := a)).ne))
 
+omit [StarRing R] in
+variable (ϱ T) in
+/-- The matrix `C = Σ_{a < ϱ} (E_{f_{a+1}, f_a} + E_{e*_a, f_{a+1}} J)`, where `J` is the Gram
+matrix of the split form, `E_{i, j}` the matrix unit and `f` the frame `(e₀, …, e_{ϱ-1}, z)`. Its
+trace against an isometry `u` of the split form is `σ(u) + star σ(u⁻¹)`
+(`TauCeti.trace_besselTraceMatrix_mul`). -/
+def besselTraceMatrix : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R :=
+  ∑ a : Fin ϱ, (single (besselFrame a.succ) (besselFrame a.castSucc) 1 +
+    single (.inr (.inr a)) (besselFrame a.succ) 1 * splitGram ϱ T)
+
+omit [StarRing R] in
+theorem besselTraceMatrix_def :
+    besselTraceMatrix ϱ T = ∑ a : Fin ϱ, (single (besselFrame a.succ) (besselFrame a.castSucc) 1 +
+      single (.inr (.inr a)) (besselFrame a.succ) 1 * splitGram ϱ T) := (rfl)
+
+/-- **`σ(u) + star σ(u⁻¹)` is a trace.** For every isometry `u` of the split form,
+`tr(C u) = σ(u) + star σ(u⁻¹)` for the fixed matrix `C = TauCeti.besselTraceMatrix ϱ T`. -/
+theorem trace_besselTraceMatrix_mul (u : unitaryGroupOf (splitGram ϱ T)) :
+    trace (besselTraceMatrix ϱ T *
+      ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)) =
+      besselSimpleRootSum u + star (besselSimpleRootSum u⁻¹) := by
+  -- `J u = star (u⁻¹) J`, and the column `e*_a` of `X J` is the column `e_a` of `X`.
+  have hJ : splitGram ϱ T *
+      ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
+      star (((u⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * splitGram ϱ T := by
+    simpa using mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (u⁻¹).property
+  simp only [besselTraceMatrix_def, Finset.sum_mul, add_mul, Matrix.mul_assoc, trace_sum,
+    trace_add, trace_single_mul, one_smul, hJ, Finset.sum_add_distrib, besselSimpleRootSum_def,
+    star_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- On the Bessel subgroup, `tr(C s) = σ(s) - star σ(s)` for `C = TauCeti.besselTraceMatrix ϱ T`. -/
+theorem trace_besselTraceMatrix_mul_of_mem_besselS {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ besselS ϱ T) :
+    trace (besselTraceMatrix ϱ T *
+      ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)) =
+      besselSimpleRootSum s - star (besselSimpleRootSum s) := by
+  rw [trace_besselTraceMatrix_mul, besselSimpleRootSum_inv hs, star_neg, sub_eq_add_neg]
+
 end SimpleRootSum
 
 /-! ### Principal congruence subgroups and the group `H` -/
@@ -1260,7 +1357,7 @@ variable {R : Type*} [CommRing R] [StarRing R] (ϱ : ℕ) {κ : Type*} [Fintype 
 isometries `γ` with entries in `𝒪`, whose inverse has entries in `𝒪`, and such that `g⁻¹ (γ - 1)`
 has every entry in `𝒪`. -/
 def besselCongruenceSubgroup (𝒪 : Subring R) (g : Rˣ) : Subgroup (unitaryGroupOf (splitGram ϱ T)) :=
-  (subringCongruenceSubgroup (BesselIndex ϱ κ) 𝒪 g).subgroupOf _
+  (subringCongruenceSubgroup (BesselIndex ϱ κ) 𝒪 ((g⁻¹ : Rˣ) : R)).subgroupOf _
 
 variable {ϱ T}
 
@@ -1270,8 +1367,8 @@ level `g` over `𝒪`. -/
 theorem mem_besselCongruenceSubgroup {𝒪 : Subring R} {g : Rˣ}
     {γ : unitaryGroupOf (splitGram ϱ T)} :
     γ ∈ besselCongruenceSubgroup ϱ T 𝒪 g ↔
-      (γ : GL (BesselIndex ϱ κ) R) ∈ subringCongruenceSubgroup (BesselIndex ϱ κ) 𝒪 g :=
-  Subgroup.mem_subgroupOf
+      (γ : GL (BesselIndex ϱ κ) R) ∈
+        subringCongruenceSubgroup (BesselIndex ϱ κ) 𝒪 ((g⁻¹ : Rˣ) : R) := Subgroup.mem_subgroupOf
 
 /-- `K_𝒪(1) = G_T ∩ GL(𝒪)`: an isometry lies in `K_𝒪(1)` exactly when it and its inverse have
 entries in `𝒪`. -/

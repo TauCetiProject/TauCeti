@@ -58,7 +58,9 @@ splits the left side:
 This is the identity of characteristic classes behind the adjunction formula for an embedded
 pseudoholomorphic curve `C` of genus `g` in a symplectic four-manifold with canonical class `κ`:
 evaluated on the fundamental class of `C`, its left side is `(2 - 2g) + C · C` and its right side
-is `-κ · C`. These evaluations are not made here.
+is `-κ · C`. The evaluation of the tangent term is
+`TauCeti.SmoothEmbedding.evalFundamentalClass_firstChernClass_eq_eulerChar_add_normal`; the
+identification of the normal term with `C · C` is not made there.
 
 ## Main definitions
 

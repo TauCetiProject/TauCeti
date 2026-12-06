@@ -109,6 +109,12 @@ theorem risk_le_one [IsZeroOrProbabilityMeasure P] (h : ∀ᵐ z ∂P, ℓ θ z 
   · exact (integral_mono_ae hint (integrable_const (1 : ℝ)) h).trans (by simp)
   · simp [integral_undef hint]
 
+/-- Under a probability law (or the zero measure), a loss with values almost surely in `[0, 1]` at
+`θ` has risk in `[0, 1]` at `θ`. -/
+theorem risk_mem_Icc [IsZeroOrProbabilityMeasure P] (h : ∀ᵐ z ∂P, ℓ θ z ∈ Set.Icc 0 1) :
+    risk P ℓ θ ∈ Set.Icc 0 1 :=
+  ⟨risk_nonneg (h.mono fun _ hz ↦ hz.1), risk_le_one (h.mono fun _ hz ↦ hz.2)⟩
+
 /-- The empirical risk is the risk under the empirical measure of the sample, for a measurable
 loss. -/
 theorem risk_empiricalFiniteMeasure {n : ℕ} (hℓ : Measurable (ℓ θ)) (S : Fin n → Z) :

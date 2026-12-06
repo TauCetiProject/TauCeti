@@ -41,13 +41,17 @@ transposition with `MulOpposite.op` and with `MulOpposite.unop` are mutually inv
 Sandwiching a matrix over an `R`-algebra between two matrices with entries in `R` gives entries that
 are `R`-linear combinations of the entries of the middle factor; in particular this describes a
 scalar change of basis `Pᵀ * u * Qᵀ` in coordinates. If `U * V = 1` over a commutative semiring,
-then the images of the transposes along a ring homomorphism multiply to `1` in the reverse order.
+then the images of the transposes along a ring homomorphism multiply to `1` in the reverse order,
+and if `B * A = 1`, then the images of `B` and `A` along a ring homomorphism cancel on vectors.
 Over a commutative semiring, the sum `∑ p, E p * M * E p` over a finite family of square matrices
 depends on the family only through its entry covariance `∑ p, E p a b * E p c d`. If a
 rectangular matrix `U` intertwines `f a` and `g a` for every entry `a` of a list `L`, then `U`
 intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`. A square matrix
 fixes a vector `w` when its columns at the indices where `w` is nonzero are those of the identity
-matrix.
+matrix. Over a commutative semiring, a cleared right inverse `G' * F = c • 1` transports across a
+congruence `Jᵀ * G * J = G'` with right inverse `J * K = 1` to `G * (J * F * Jᵀ) = c • 1`, and a
+symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
+`K * Fᵀ * (G * J) = c • 1`.
 
 ## Main results
 
@@ -86,6 +90,8 @@ matrix.
   change of basis `Pᵀ * u * Qᵀ`, as the matrix `of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d`.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
+* `Matrix.map_mulVec_map_mulVec_of_mul_eq_one`: if `B * A = 1`, then
+  `B.map f *ᵥ (A.map f *ᵥ z) = z` for a ring homomorphism `f`.
 * `Matrix.map_smul_mul_map_smul`: matrices of multiples of `a` and of `b` multiply to the matrix
   of multiples of `a * b`.
 * `Matrix.sum_mul_mul_apply`: the entries of `∑ p, E p * M * E p` through the entry covariance
@@ -94,6 +100,12 @@ matrix.
 * `Matrix.mulVec_eq_self_of_forall`: `A *ᵥ w = w` when the columns of `A` at the indices where `w`
   is nonzero are those of `1`; `Matrix.mulVec_single_one_eq_single_one_iff`: `A` fixes the basis
   vector `e_j` exactly when its column `j` is that of `1`.
+* `Matrix.mulVec_mulVec_eq_smul_of_mul_eq_smul`: if `A * F = c • 1` for rectangular matrices `A`
+  and `F` over a semiring, then `A *ᵥ (F *ᵥ w) = c • w`.
+* `Matrix.mul_mul_mul_transpose_eq_smul_one`: transports a cleared right inverse `G' * F = c • 1`
+  across `Jᵀ * G * J = G'` with `J * K = 1` to `G * (J * F * Jᵀ) = c • 1`.
+* `Matrix.mul_transpose_mul_mul_eq_smul_one`: gives the cleared left inverse
+  `K * Fᵀ * (G * J) = c • 1` from `Gᵀ = G`, `K * J = 1`, and `G * F = c • 1`.
 -/
 
 public section
@@ -361,6 +373,13 @@ theorem transpose_map_mul_transpose_map_eq_one_of_mul_eq_one {R S : Type*} [Comm
   rw [← Matrix.map_mul, ← transpose_mul, h, transpose_one,
     Matrix.map_one _ (map_zero f) (map_one f)]
 
+/-- If `B * A = 1`, then the entrywise images of `B` and `A` under a ring homomorphism `f` still
+cancel on vectors: `B.map f *ᵥ (A.map f *ᵥ z) = z`. -/
+theorem map_mulVec_map_mulVec_of_mul_eq_one {R S F m : Type*} [NonAssocSemiring R]
+    [Semiring S] [FunLike F R S] [RingHomClass F R S] [Fintype m] (f : F) {A : Matrix m n R}
+    {B : Matrix n m R} (hBA : B * A = 1) (z : n → S) : B.map f *ᵥ (A.map f *ᵥ z) = z := by
+  rw [mulVec_mulVec, ← Matrix.map_mul, hBA, Matrix.map_one _ (map_zero f) (map_one f), one_mulVec]
+
 /-- The entries of `∑ p, E p * M * E p` through the entry covariance `∑ p, E p a b * E p c d` of
 the family `E`. -/
 theorem sum_mul_mul_apply {ι m R : Type*} [Fintype ι] [Fintype m] [CommSemiring R]
@@ -416,5 +435,43 @@ theorem mulVec_single_one_eq_single_one_iff {j : n} :
   rw [col_apply, Matrix.one_apply, Pi.single_apply]
 
 end NonAssocSemiring
+
+/-- Generic cleared-inverse pullback for rectangular matrices over a semiring: if `A * F = c • 1`,
+then `A *ᵥ (F *ᵥ w) = c • w`. -/
+theorem mulVec_mulVec_eq_smul_of_mul_eq_smul {m n' R : Type*} [Fintype m] [Fintype n']
+    [DecidableEq m] [Semiring R] {c : R} {A : Matrix m n' R} {F : Matrix n' m R}
+    (hAF : A * F = c • 1) (w : m → R) :
+    A *ᵥ (F *ᵥ w) = c • w := by
+  rw [mulVec_mulVec, hAF, smul_mulVec, one_mulVec]
+
+section CommSemiring
+
+variable {m n R : Type*} [Fintype m] [CommSemiring R]
+
+/-- Transport of a cleared right inverse across a congruence `Jᵀ * G * J = G'`: if `J * K = 1`,
+`Jᵀ * G * J = G'`, and `G' * F = c • 1`, then `G * (J * F * Jᵀ) = c • 1`. -/
+theorem mul_mul_mul_transpose_eq_smul_one [Fintype n] [DecidableEq m] [DecidableEq n]
+    {G : Matrix m m R} {G' : Matrix n n R} {J : Matrix m n R} {K : Matrix n m R}
+    {F : Matrix n n R} {c : R}
+    (hJK : J * K = 1) (hG : Jᵀ * G * J = G') (hF : G' * F = c • 1) :
+    G * (J * F * Jᵀ) = c • 1 := by
+  have hKJ : Kᵀ * Jᵀ = 1 := by rw [← transpose_mul, hJK, transpose_one]
+  calc G * (J * F * Jᵀ)
+    _ = Kᵀ * Jᵀ * G * (J * F * Jᵀ) := by rw [hKJ, Matrix.one_mul]
+    _ = Kᵀ * (Jᵀ * G * J * F) * Jᵀ := by simp only [Matrix.mul_assoc]
+    _ = c • 1 := by rw [hG, hF, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hKJ]
+
+/-- Cleared left inverse of a product `G * J` with a symmetric matrix `G`: if `Gᵀ = G`,
+`K * J = 1`, and `G * F = c • 1`, then `K * Fᵀ * (G * J) = c • 1`. -/
+theorem mul_transpose_mul_mul_eq_smul_one [DecidableEq m] [DecidableEq n]
+    {G : Matrix m m R} {J : Matrix m n R} {K : Matrix n m R} {F : Matrix m m R} {c : R}
+    (hG : Gᵀ = G) (hKJ : K * J = 1) (hF : G * F = c • 1) :
+    K * Fᵀ * (G * J) = c • 1 := by
+  have hFt : Fᵀ * G = c • 1 := by
+    rw [← hG, ← transpose_mul, hF, transpose_smul, transpose_one]
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc Fᵀ, hFt, Matrix.smul_mul, Matrix.one_mul,
+    Matrix.mul_smul, hKJ]
+
+end CommSemiring
 
 end Matrix

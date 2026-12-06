@@ -18,8 +18,8 @@ the result applies to measures with scalars in `ℝ≥0∞`.
 
 Over a linearly ordered field, an extreme subset `B` of `A` absorbs every convex combination with
 strictly positive weights that it meets, as long as the convex hull of the points combined lies in
-`A`: all those points then lie in `B` (`IsExtreme.mem_of_centerMass_mem`). Its uniform-weight
-finite-set form is `IsExtreme.subset_of_centerMass_mem`. Consequently a point of
+`A`: all those points then lie in `B` (`IsExtreme.mem_of_centerMass_mem`). Its finite-set form
+with strictly positive weights is `IsExtreme.subset_of_centerMass_mem`. Consequently a point of
 `B` in the convex hull of `s` is already in the convex hull of `s ∩ B`
 (`IsExtreme.convexHull_inter_subset`). This is how a triangulation of a convex set restricts to
 each of its faces.
@@ -153,15 +153,15 @@ theorem IsExtreme.mem_of_centerMass_mem (hAB : IsExtreme 𝕜 A B) {t : Finset �
       fun j hj => hz j (mem_of_mem_erase hj)
   · rw [← add_div, div_self (add_pos hwi hpos).ne']
 
-/-- An extreme subset containing the uniform centre of mass of a finite set contains
-all its points, provided their convex hull lies in the ambient set. No nonemptiness
-hypothesis is needed: the conclusion for the empty set is vacuous. -/
+/-- An extreme subset containing the centre of mass of a finite set with strictly positive
+weights contains all its points, provided their convex hull lies in the ambient set.
+No nonemptiness hypothesis is needed: the conclusion for the empty set is vacuous. -/
 theorem IsExtreme.subset_of_centerMass_mem (hAB : IsExtreme 𝕜 A B) {s : Finset E}
-    (hsA : convexHull 𝕜 (s : Set E) ⊆ A)
-    (hB : s.centerMass (fun _ ↦ (1 : 𝕜)) id ∈ B) : (s : Set E) ⊆ B := by
+    {w : E → 𝕜} (hw : ∀ x ∈ s, 0 < w x) (hsA : convexHull 𝕜 (s : Set E) ⊆ A)
+    (hB : s.centerMass w id ∈ B) : (s : Set E) ⊆ B := by
   intro i hi
-  exact hAB.mem_of_centerMass_mem (t := s) (z := id) (w := fun _ ↦ (1 : 𝕜))
-    (fun _ _ ↦ one_pos) (by simpa only [Set.image_id] using hsA) hB (mem_coe.1 hi)
+  exact hAB.mem_of_centerMass_mem (t := s) (z := id) hw
+    (by simpa only [Set.image_id] using hsA) hB (mem_coe.1 hi)
 
 /-- A point of an extreme subset `B` of `A` which is a convex combination of points of `s` is a
 convex combination of the points of `s` lying in `B`, provided the convex hull of `s` lies in

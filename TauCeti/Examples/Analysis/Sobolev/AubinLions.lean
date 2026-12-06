@@ -259,7 +259,7 @@ theorem not_exists_tendsto_eLpNorm_value_translate_sub (hp : p ≠ ∞) {u : W1p
       hp (hh.comp hφ.tendsto_atTop) (hg.congr fun n ↦ eLpNorm_congr_ae
         (((W1p.value_translate_ae _ u).filter_mono (ae_mono hμ)).sub Filter.EventuallyEq.rfl))
   exact hu (W1p.ext_value (by
-    rw [(Lp.eq_zero_iff_ae_eq_zero).2 (ae_restrict_of_ae hval), W1p.value_zero]))
+    rw [(Lp.eq_zero_iff_ae_eq_zero).2 (ae_restrict_of_ae hval), map_zero]))
 
 /-- The translates of `u ∈ W^{1,p}(E)` all have the norm of `u`, so they are bounded in
 `W^{1,p}(E)`. -/
