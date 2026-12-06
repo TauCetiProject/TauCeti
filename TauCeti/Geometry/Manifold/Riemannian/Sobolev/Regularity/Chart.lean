@@ -15,8 +15,8 @@ import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.Ellipticity.PosDef
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.ChartCutoff
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Coordinates
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Chart
-import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 /-!
 # Local coordinate divergence-form representation of the Dirichlet form on `H¹(M)`
@@ -84,7 +84,7 @@ Adapted from the chart bridge of
 public section
 
 open Bundle Filter MeasureTheory Metric Module Riemannian.Tensor Set TopologicalSpace
-open TauCeti.EuclideanSpace (coordEquiv coordEquiv_symm_single)
+open TauCeti.EuclideanSpace (coordEquiv)
 open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace Manifold Matrix NNReal
   Topology
 
@@ -99,56 +99,6 @@ section CoordinatePDE
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- In the basis-adapted coordinates `coordEquiv E ∘ extChartAt I p`, the Euclidean gradient of
-`u ∘ chartInvMap p` has components equal to the derivatives of `u` along `chartLocalFrame`. -/
-private theorem gradient_comp_coordEquiv_apply [I.Boundaryless] [IsManifold I ∞ M] (p : M)
-    {u : M → ℝ} {y : EuclideanSpace ℝ (Fin (finrank ℝ E))}
-    (hy : (coordEquiv E).symm y ∈ (extChartAt I p).target)
-    (k : Fin (finrank ℝ E)) :
-    ∇ (fun z ↦ u (chartInvMap (I := I) p z)) y k =
-      mvfderiv I u (chartInvMap (I := I) p y)
-        (chartLocalFrame (I := I) p k (chartInvMap (I := I) p y)) := by
-  have hx_src : chartInvMap (I := I) p y ∈ (chartAt H p).source := by
-    rw [← extChartAt_source (I := I), chartInvMap_apply]
-    exact (extChartAt I p).map_target hy
-  have hz_eq : extChartAt I p (chartInvMap (I := I) p y) = (coordEquiv E).symm y := by
-    rw [chartInvMap_apply, (extChartAt I p).right_inv hy]
-  have hcoord : ∇ (fun w ↦ u (chartInvMap (I := I) p w)) y k =
-      ⟪∇ ((u ∘ (extChartAt I p).symm) ∘ (coordEquiv E).symm) y,
-        EuclideanSpace.single k (1 : ℝ)⟫_ℝ := by
-    rw [EuclideanSpace.inner_single_right, one_mul, conj_trivial]
-    simp only [chartInvMap_apply, Function.comp_def]
-  rw [hcoord, gradient, InnerProductSpace.toDual_symm_apply,
-    ContinuousLinearEquiv.comp_right_fderiv, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, coordEquiv_symm_single, ← hz_eq, chartLocalFrame_def,
-    (Module.finBasis ℝ E).mvfderiv_localFrame_trivializationAt_eq_fderivWithin p
-      hx_src u k, I.range_eq_univ, fderivWithin_univ]
-
-/-- Pointwise identity between the Riemannian gradient inner product and the inverse chart Gram
-bilinear form in coordinates. -/
-private theorem inner_mgradient_eq_matrixBilinearForm [I.Boundaryless] [IsManifold I ∞ M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (p : M) {u v : M → ℝ}
-    {y : EuclideanSpace ℝ (Fin (finrank ℝ E))}
-    (hy : (coordEquiv E).symm y ∈ (extChartAt I p).target) :
-    ⟪mgradient I u (chartInvMap (I := I) p y),
-        mgradient I v (chartInvMap (I := I) p y)⟫_ℝ =
-      PDE.matrixBilinearForm
-        (chartInvGramMatrix (I := I) p (chartInvMap (I := I) p y))
-        (∇ (fun z ↦ v (chartInvMap (I := I) p z)) y)
-        (∇ (fun z ↦ u (chartInvMap (I := I) p z)) y) := by
-  have hx_src : chartInvMap (I := I) p y ∈ (chartAt H p).source := by
-    rw [← extChartAt_source (I := I), chartInvMap_apply]
-    exact (extChartAt I p).map_target hy
-  rw [real_inner_comm, inner_mgradient, mgradient_def,
-    rieszDual_eq_sum_chartLocalFrame (I := I) p hx_src, map_sum]
-  simp only [ContinuousLinearMap.map_smul, smul_eq_mul, PDE.matrixBilinearForm_apply,
-    dotProduct, Matrix.mulVec]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [mul_comm, gradient_comp_coordEquiv_apply p hy i]
-  congr 1
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [gradient_comp_coordEquiv_apply p hy j]
 
 section ChartFields
 
@@ -421,14 +371,7 @@ theorem IsChartPDEData.memLp_chartWeighted {p : M}
     MemLp (chartWeighted (I := I) p f) r (volume.restrict (Ω : Set _)) := by
   obtain ⟨m, hm, hρ_min⟩ := d.exists_pos_le_density
   obtain ⟨Mρ, hρ_max⟩ := d.exists_norm_density_le
-  have hf_coord := memLp_comp_chartInvMap p d.mapsTo_target hm hρ_min hf
-  rw [chartWeighted_eq]
-  exact hf_coord.of_le_mul
-    ((d.continuousOn_density.aestronglyMeasurable Ω.isOpen.measurableSet).mul
-      hf_coord.aestronglyMeasurable)
-    ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun y hy ↦ by
-      rw [norm_mul]
-      exact mul_le_mul_of_nonneg_right (hρ_max y hy) (norm_nonneg _))
+  exact TauCeti.memLp_chartWeighted p d.mapsTo_target hm hρ_min hρ_max hf
 
 /-- On an open set `U` inside the coordinate domain of the chart data `d`, the value of the
 restricted chart reading `T w` is the reading `w ∘ ψ` of `w` in coordinates. -/
@@ -472,21 +415,7 @@ private theorem IsChartPDEData.exists_norm_chartWeighted_le {p : M}
   obtain ⟨Mρ, hρ_max⟩ := d.exists_norm_density_le
   obtain ⟨CV, hCV⟩ := (isCompact_range hV).isBounded.exists_norm_le
   refine ⟨Mρ * CV, fun y hy ↦ ?_⟩
-  rw [chartWeighted_apply, norm_mul]
-  exact mul_le_mul (hρ_max y hy) (hCV _ (mem_range_self _)) (norm_nonneg _)
-    ((norm_nonneg _).trans (hρ_max y hy))
-
-/-- The coordinate reading `ρ (V ∘ ψ)` of a continuous function `V` is essentially bounded on the
-coordinate domain of the chart data `d`. -/
-private theorem IsChartPDEData.memLp_top_chartWeighted {p : M}
-    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    {T : SobolevH1 I M →L[ℝ] W1p volume Ω 2} (d : IsChartPDEData (I := I) p Ω T)
-    {V : M → ℝ} (hV : Continuous V) :
-    MemLp (chartWeighted (I := I) p V) ⊤ (volume.restrict (Ω : Set _)) := by
-  obtain ⟨C, hC⟩ := d.exists_norm_chartWeighted_le hV
-  have hc_cont := continuousOn_chartWeighted p d.mapsTo_target hV.continuousOn
-  exact memLp_top_of_bound (hc_cont.aestronglyMeasurable Ω.isOpen.measurableSet) C
-    ((ae_restrict_mem Ω.isOpen.measurableSet).mono hC)
+  exact norm_chartWeighted_le_mul p (hρ_max y hy) (hCV _ (mem_range_self _))
 
 /-- **The weak equation `Δ⁺w + V w = f` in a chart, against test functions.** Read in the
 coordinates of the chart data `d`, a weak solution `w ∈ H¹(M)` of `Δ⁺w + V w = f` with
@@ -504,7 +433,8 @@ private theorem IsChartPDEData.energyFormH1_ofTestFunctionₗ_eq_of_dirichletFor
       ∫ y in (Ω : Set _), chartWeighted (I := I) p f y * φ y := by
   obtain ⟨Φ, hD, hI⟩ := d.exists_contMDiff_testFunction φ
   have hmass := PDE.energyFormH1_mass_add (b := 0) (c := 0) d.memLp_energyIntegrand
-    (d.memLp_top_chartWeighted hV) (T w) (W1p.ofTestFunctionₗ volume Ω 2 φ)
+    (d.memLp_chartWeighted (hV.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace V)))
+    (T w) (W1p.ofTestFunctionₗ volume Ω 2 φ)
   simp only [Pi.zero_apply, zero_add] at hmass
   -- In coordinates the potential term `∫ V w Φ dV` is the mass term `∫ ρ (V ∘ ψ) (w ∘ ψ) φ`.
   have hVw := hI fun x ↦ V x * toLp w x
@@ -536,7 +466,8 @@ theorem IsChartPDEData.energyFormH1_eq_setIntegral_of_dirichletForm_add_eq {p : 
       (chartWeighted (I := I) p V y)) ⊤ (volume.restrict (Ω : Set _)) :=
     PDE.memLp_energyIntegrand_of_bounds (b := 0) (beta := 0) hell.upper_nonneg
       d.aestronglyMeasurable_chartMatrix aestronglyMeasurable_const
-      (d.memLp_top_chartWeighted hV).aestronglyMeasurable
+      ((continuousOn_chartWeighted p d.mapsTo_target hV.continuousOn).aestronglyMeasurable
+        Ω.isOpen.measurableSet)
       (fun _ hy η ξ ↦ hell.upper_bound hy η ξ) (fun _ _ ↦ by simp) hC
   have hF : MemLp (chartWeighted (I := I) p f) 2 (volume.restrict (Ω : Set _)) :=
     d.memLp_chartWeighted hf

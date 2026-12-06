@@ -62,6 +62,15 @@ theorem chartWeighted_eq (p : M) (g : M → ℝ) :
         g (chartInvMap (I := I) p y) :=
   (rfl)
 
+/-- Bounds on the chart density and on a function at the inverse chart point multiply to bound
+its density-weighted coordinate value. -/
+theorem norm_chartWeighted_le_mul (p : M) {g : M → ℝ}
+    {y : EuclideanSpace ℝ (Fin (finrank ℝ E))} {D C : ℝ}
+    (hρ : ‖chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)‖ ≤ D)
+    (hg : ‖g (chartInvMap (I := I) p y)‖ ≤ C) : ‖chartWeighted (I := I) p g y‖ ≤ D * C := by
+  rw [chartWeighted_apply, norm_mul]
+  exact mul_le_mul hρ hg (norm_nonneg _) ((norm_nonneg _).trans hρ)
+
 end ChartFields
 
 section CoordIntegral
@@ -142,7 +151,7 @@ theorem ae_eq_restrict_chartSet_iff (p : M)
 
 /-- If the chart density is at least `m > 0` on `Ω`, precomposition with `chartInvMap p` multiplies
 `Lʳ` norms by at most `m^(-1/r)`: `‖f ∘ chartInvMap p‖_{Lʳ(Ω)} ≤ m^(-1/r) ‖f‖_{Lʳ(M)}`. -/
-private theorem eLpNorm_comp_chartInvMap_le (p : M)
+theorem eLpNorm_comp_chartInvMap_le (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hΩt : MapsTo (coordEquiv E).symm Ω (extChartAt I p).target)
     {m : ℝ} (hm : 0 < m)
@@ -249,6 +258,23 @@ theorem continuousOn_chartWeighted (p : M)
   rw [chartWeighted_eq]
   exact (continuousOn_chartVolumeDensity_chartInvMap p hs).mul
     (hg.comp (continuousOn_chartInvMap p hs) (mapsTo_image _ _))
+
+/-- On a chart domain with a positive lower density bound and a finite upper density bound,
+the density-weighted coordinate reading of an `Lʳ` function lies in `Lʳ` for every exponent. -/
+theorem memLp_chartWeighted [LindelofSpace M] [MeasurableSpace M] [BorelSpace M] (p : M)
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hΩt : MapsTo (coordEquiv E).symm Ω (extChartAt I p).target)
+    {m D : ℝ} (hm : 0 < m)
+    (hmin : ∀ y ∈ Ω, m ≤ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y))
+    (hmax : ∀ y ∈ Ω, ‖chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)‖ ≤ D)
+    {r : ℝ≥0∞} {f : M → ℝ} (hf : MemLp f r (riemannianVolume I M)) :
+    MemLp (chartWeighted (I := I) p f) r (volume.restrict (Ω : Set _)) := by
+  have hcoord := memLp_comp_chartInvMap p hΩt hm hmin hf
+  refine hcoord.of_le_mul ?_ ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun y hy ↦
+    norm_chartWeighted_le_mul p (hmax y hy) le_rfl)
+  rw [chartWeighted_eq]
+  exact ((continuousOn_chartVolumeDensity_chartInvMap p hΩt).aestronglyMeasurable
+    Ω.isOpen.measurableSet).mul hcoord.aestronglyMeasurable
 
 end Coefficients
 
