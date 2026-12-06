@@ -30,12 +30,13 @@ close to `0` (`TauCeti.exists_isMorseSmale_perturb`). The family does not depend
 parameter is asked to be, so `f_s - f` tends to `0` with `s` in every vector space topology on a
 space of functions containing the `hᵢ`.
 
-Without the finiteness of the critical points the same holds below every level: for each `c` there
-are such a family, supported in `{f < c}`, and `ε > 0` such that for almost every `s` with
-`‖s‖ < ε` the unstable set of `p` and the stable set of `q` for `f_s` are transverse for all
-critical points `p` and `q` with `f p < c` (`TauCeti.exists_ae_transverse_perturb_below`). Only
-the finitely many critical points in the compact sublevel set `{f ≤ c}` enter the proof, and the
-Morse–Smale statement above is the case of a level above all critical values.
+Without the finiteness of the critical points the same holds below every level `c` whose sublevel
+set `{f ≤ c}` is compact: there are such a family, supported in `{f < c}`, and `ε > 0` such that
+for almost every `s` with `‖s‖ < ε` the unstable set of `p` and the stable set of `q` for `f_s`
+are transverse for all critical points `p` and `q` with `f p < c`
+(`TauCeti.exists_ae_transverse_perturb_below`). Only the finitely many critical points in the
+compact sublevel set `{f ≤ c}` enter the proof, and the Morse–Smale statement above is the case of
+a level above all critical values.
 
 ## The proof
 
@@ -526,7 +527,7 @@ slab family `k` below `v`. -/
 private theorem exists_pos_ae_forall_transverseAtLevel {r : ℕ∞}
     (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r) (hfs : ContDiff ℝ r f) (hf : LipschitzWith K (∇ f))
     (hM : HasNondegenerateCriticalPointsOn f univ)
-    (hcompact : ∀ c : ℝ, IsCompact {z | f z ≤ c}) {v : ℝ}
+    {v : ℝ} (hcompact : IsCompact {z | f z ≤ v})
     (hfin : {x ∈ {z | f z ≤ v} | fderiv ℝ f x = 0}.Finite)
     (hha : ∀ i, IsAdmissiblePerturbation f (h i)) (hhr : ∀ i, ContDiff ℝ r (h i))
     (hka : ∀ j, IsAdmissiblePerturbation f (k j)) (hkr : ∀ j, ContDiff ℝ r (k j))
@@ -572,7 +573,7 @@ private theorem exists_pos_ae_forall_transverseAtLevel {r : ℕ∞}
         (hasNondegenerateCriticalPointsOn_iff.1 hM (mem_univ _) hp)
         (hasNondegenerateCriticalPointsOn_iff.1 hM (mem_univ _) hq) hrpq hρ
         (fun i ↦ hband i a.2 hq)
-        (isCompact_unstableSet_inter_level_of_isCompact_sublevel hfs2 hf hM (hcompact _)
+        (isCompact_unstableSet_inter_level_of_isCompact_sublevel hfs2 hf hM (by rwa [hpv])
           fun b hb hlt ↦ (hv b hb.fderiv_eq_zero (hpv ▸ hlt)).trans (hc1.trans (h12.trans h23)))
         fun x hx ↦ ⟨(hslab a.1 x hp hpv hx.1 hx.2).1.2, (hslab a.1 x hp hpv hx.1 hx.2).2⟩
       exact ⟨δ, hδ, h1.mono fun s hs hsδ _ ↦ hs hsδ⟩
@@ -640,8 +641,7 @@ level `c'`: add to the family the slab family below `v`, and take the joint para
 private theorem AeBelow.step {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r)
     (hfs : ContDiff ℝ r f) (hf : LipschitzWith K (∇ f))
     (hM : HasNondegenerateCriticalPointsOn f univ)
-    (hcompact : ∀ c : ℝ, IsCompact {z | f z ≤ c})
-    {c v c' : ℝ} (hcv : c < v) (hvc' : v ≤ c')
+    {c v c' : ℝ} (hcompact : IsCompact {z | f z ≤ v}) (hcv : c < v) (hvc' : v ≤ c')
     (hv : ∀ a, fderiv ℝ f a = 0 → f a < v → f a < c)
     (hc' : ∀ a, fderiv ℝ f a = 0 → f a < c' → f a < c ∨ f a = v) (H : AeBelow f r c) :
     AeBelow f r c' := by
@@ -650,10 +650,10 @@ private theorem AeBelow.step {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ
   have hfs2 : ContDiff ℝ 2 f := hfs.of_le (WithTop.coe_le_coe.2 hr2)
   -- The sublevel set at `v` contains only finitely many critical points.
   have hfin : {x ∈ {z | f z ≤ v} | fderiv ℝ f x = 0}.Finite :=
-    (hM.mono (subset_univ _)).finite_setOfPred_fderiv_eq_zero (hcompact v)
+    (hM.mono (subset_univ _)).finite_setOfPred_fderiv_eq_zero hcompact
       (hfs2.continuous_fderiv two_ne_zero).continuousOn
   obtain ⟨c₁, c₂, c₃, T, n, k, hka, hc1, h12, h23, h3v, -, hkr, hk, hslab⟩ :=
-    exists_slab_admissible_family hr2 hfs hf hM (hcompact v) hcv hv
+    exists_slab_admissible_family hr2 hfs hf hM hcompact hcv hv
   have hadm : ∀ i : ι ⊕ Fin n, IsAdmissiblePerturbation f (Sum.elim h k i) := Sum.rec hha hka
   -- A band around every critical value avoided by all supports.
   set ρ := min ρ₀ (min (c₁ - c) (v - c₂))
@@ -711,12 +711,17 @@ it, which are finitely many since the sublevel sets are compact. -/
 private theorem aeBelow {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r)
     (hfs : ContDiff ℝ r f) (hf : LipschitzWith K (∇ f))
     (hM : HasNondegenerateCriticalPointsOn f univ)
-    (hcompact : ∀ c : ℝ, IsCompact {z | f z ≤ c}) (c : ℝ) : AeBelow f r c := by
+    (c : ℝ) (hcompact : IsCompact {z | f z ≤ c}) : AeBelow f r c := by
   classical
+  have hfs2 : ContDiff ℝ 2 f :=
+    hfs.of_le (WithTop.coe_le_coe.2 (two_le_of_finrank_add_two_le hr))
   have hfin : {x ∈ {z | f z ≤ c} | fderiv ℝ f x = 0}.Finite :=
-    (hM.mono (subset_univ _)).finite_setOfPred_fderiv_eq_zero (hcompact c)
-      ((hfs.of_le (WithTop.coe_le_coe.2 (two_le_of_finrank_add_two_le hr))).continuous_fderiv
-        two_ne_zero).continuousOn
+    (hM.mono (subset_univ _)).finite_setOfPred_fderiv_eq_zero hcompact
+      (hfs2.continuous_fderiv two_ne_zero).continuousOn
+  -- The sublevel sets at lower levels are closed in `{f ≤ c}`, so compact as well.
+  have hcompact' : ∀ c' ≤ c, IsCompact {z | f z ≤ c'} := fun c' hc' ↦
+    hcompact.of_isClosed_subset (isClosed_le hfs2.continuous continuous_const)
+      fun _ hz ↦ le_trans hz hc'
   set V : Finset ℝ := hfin.toFinset.image f
   have hmem : ∀ a, fderiv ℝ f a = 0 → f a ≤ c → f a ∈ V := fun a ha hac ↦
     Finset.mem_image_of_mem f (hfin.mem_toFinset.2 ⟨hac, ha⟩)
@@ -746,7 +751,7 @@ private theorem aeBelow {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) 
           (Finset.mem_subtype.2 (Finset.mem_filter.2 ⟨hw, hwv⟩)))).trans_lt hMc⟩
       have hmem' : ∀ a, fderiv ℝ f a = 0 → f a < c' → f a ∈ V.filter (· < c') := fun a ha hlt ↦
         Finset.mem_filter.2 ⟨hmem a ha (hlt.le.trans hc'c), hlt⟩
-      refine AeBelow.step hr hfs hf hM hcompact hc₀ hvc.le
+      refine AeBelow.step hr hfs hf hM (hcompact' _ (hvc.le.trans hc'c)) hc₀ hvc.le
         (fun a ha hlt ↦ hlow _ (Finset.mem_filter.1 (hmem' a ha (hlt.trans hvc))).1 hlt)
         (fun a ha hlt ↦ ?_) (ih c₀ ((hc₀.trans hvc).le.trans hc'c) ?_)
       · rcases (Finset.le_max' (V.filter (· < c')) _ (hmem' a ha hlt)).lt_or_eq with h | h
@@ -766,16 +771,16 @@ private theorem aeBelow {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) 
 
 /-- **Almost every small perturbation is Morse–Smale below a level.** Let `f` be a `C^r` function
 on a finite-dimensional real inner product space `E`, with `r ≥ dim E + 2`, whose gradient is
-globally Lipschitz, whose critical points are nondegenerate, and whose sublevel sets are compact;
-it may have infinitely many critical points. Then for every level `c` there are a finite family
-`h` of admissible `C^r` perturbations of `f`, supported below the level `c`, and `ε > 0` such
-that, for almost every parameter `s` with `‖s‖ < ε`, the function `f + ∑ sᵢ hᵢ` has the same
-critical points as `f`, all of them nondegenerate, and its unstable set of `p` and stable set of
-`q` are transverse for all critical points `p` and `q` with `f p < c`. -/
+globally Lipschitz and whose critical points are nondegenerate, and let `c` be a level whose
+sublevel set `{f ≤ c}` is compact; `f` may have infinitely many critical points. Then there are a
+finite family `h` of admissible `C^r` perturbations of `f`, supported below the level `c`, and
+`ε > 0` such that, for almost every parameter `s` with `‖s‖ < ε`, the function `f + ∑ sᵢ hᵢ` has
+the same critical points as `f`, all of them nondegenerate, and its unstable set of `p` and stable
+set of `q` are transverse for all critical points `p` and `q` with `f p < c`. -/
 theorem exists_ae_transverse_perturb_below {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r)
     (hfs : ContDiff ℝ r f) (hf : LipschitzWith K (∇ f))
     (hM : HasNondegenerateCriticalPointsOn f univ)
-    (hcompact : ∀ c : ℝ, IsCompact {z | f z ≤ c}) (c : ℝ) :
+    (c : ℝ) (hcompact : IsCompact {z | f z ≤ c}) :
     ∃ (ι : Type) (_ : Fintype ι) (h : ι → E → ℝ), (∀ i, IsAdmissiblePerturbation f (h i)) ∧
       (∀ i, ContDiff ℝ r (h i)) ∧ (∀ i, tsupport (h i) ⊆ f ⁻¹' Iio c) ∧
       ∃ ε > 0, ∀ᵐ s ∂(volume : Measure (EuclideanSpace ℝ ι)), ‖s‖ < ε →
@@ -792,7 +797,7 @@ theorem exists_ae_transverse_perturb_below {r : ℕ∞} (hr : ((finrank ℝ E + 
             Submodule.span ℝ
               (tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow (perturb f h s) hf') q) y) =
             ⊤ := by
-  obtain ⟨ι, _, h, hha, hhr, hh, -, ε, hε, hae⟩ := aeBelow hr hfs hf hM hcompact c
+  obtain ⟨ι, _, h, hha, hhr, hh, -, ε, hε, hae⟩ := aeBelow hr hfs hf hM c hcompact
   have hfs1 : ContDiff ℝ 1 f :=
     (hfs.of_le (WithTop.coe_le_coe.2 (two_le_of_finrank_add_two_le hr))).of_le one_le_two
   obtain ⟨δ, hδ, hiff⟩ := exists_pos_forall_isNondegenerateCriticalPoint_perturb_iff hfs1
@@ -829,7 +834,7 @@ theorem exists_ae_isMorseSmale_perturb {r : ℕ∞} (hr : ((finrank ℝ E + 2 : 
   -- All critical values lie below some level `M + 1`.
   obtain ⟨M, hMub⟩ := (hfin.image f).bddAbove
   obtain ⟨ι, _, h, hha, hhr, -, ε, hε, hae⟩ :=
-    exists_ae_transverse_perturb_below hr hfs hf hM hcompact (M + 1)
+    exists_ae_transverse_perturb_below hr hfs hf hM (M + 1) (hcompact (M + 1))
   refine ⟨ι, inferInstance, h, hha, hhr, ε, hε, ?_⟩
   filter_upwards [hae] with s hs hsε
   obtain ⟨hcrit, hiff, htr⟩ := hs hsε
