@@ -49,8 +49,8 @@ The dot product of a vector with the characteristic vector of a finset is its su
   is the cardinality of the intersection of their finsets.
 * `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
   product of the dot products on `m` and `n`.
-* `dotProduct_pos`: the dot product of a strictly positive vector with a nonzero nonnegative
-  vector is strictly positive.
+* `TauCeti.dotProduct_pos`: the dot product of a strictly positive vector with a nonzero
+  nonnegative vector is strictly positive.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
   with strictly positive weights vanishes.
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
@@ -159,6 +159,8 @@ theorem mul_dotProduct_mul {R : Type*} [CommSemiring R] (a c : m → R) (b d : n
 
 end Matrix
 
+namespace TauCeti
+
 /-- The dot product of a vector with strictly positive entries and a nonzero nonnegative vector
 is strictly positive. -/
 theorem dotProduct_pos {n R : Type*} [Fintype n] [Semiring R] [PartialOrder R]
@@ -167,8 +169,6 @@ theorem dotProduct_pos {n R : Type*} [Fintype n] [Semiring R] [PartialOrder R]
   obtain ⟨j, hj⟩ := Function.ne_iff.1 hy0
   exact Finset.sum_pos' (fun k _ => mul_nonneg (hv k).le (hy k))
     ⟨j, Finset.mem_univ j, mul_pos (hv j) ((hy j).lt_of_ne' hj)⟩
-
-namespace TauCeti
 
 /-- For a vector `c` of strictly positive weights and a nonnegative vector `x`, the pairing
 `c ⬝ᵥ x` vanishes only when `x` does. -/

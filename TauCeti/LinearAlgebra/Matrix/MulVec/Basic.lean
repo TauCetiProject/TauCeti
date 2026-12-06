@@ -361,7 +361,7 @@ variable {R : Type*} [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] {A : 
 coordinate `i` of `A *ᵥ y` is strictly positive. -/
 theorem mulVec_pos {i : m} (hA : ∀ j, 0 < A i j) (hy : 0 ≤ y) (hy0 : y ≠ 0) :
     0 < (A *ᵥ y) i :=
-  dotProduct_pos hA hy hy0
+  TauCeti.dotProduct_pos hA hy hy0
 
 end StrictOrderedSemiring
 
