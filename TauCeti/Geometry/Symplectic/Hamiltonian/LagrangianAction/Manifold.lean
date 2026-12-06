@@ -14,7 +14,8 @@ import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Topology.MetricSpace.Lebesgue
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Manifold.ExtChartAt.Lebesgue
 
 /-!
 # The action of a Lagrangian on a manifold and Hamilton's principle
@@ -280,20 +281,6 @@ private theorem contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiab
   rwa [Function.comp_apply, ← extChartAt_tangent_curveVelocityLift hc w₀ hsrc,
     (extChartAt I.tangent w₀).left_inv hsrc']
 
-omit [I.Boundaryless] in
-/-- Near `(0, t)`, the curves of a `C²` family through the source of an extended chart at `(0, t)`
-are differentiable and pass through that source. -/
-private theorem eventually_mdifferentiableAt_mem_extChartAt_source {X : ℝ → ℝ → M} {t : ℝ}
-    {x₀ : M} (hX : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ X z.1 z.2) (0, t))
-    (hsrc : X 0 t ∈ (extChartAt I x₀).source) :
-    ∀ᶠ z in 𝓝 ((0 : ℝ), t),
-      MDifferentiableAt 𝓘(ℝ, ℝ) I (X z.1) z.2 ∧ X z.1 z.2 ∈ (extChartAt I x₀).source := by
-  filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 (hX.of_le one_le_two),
-    hX.continuousAt.preimage_mem_nhds ((isOpen_extChartAt_source (I := I) x₀).mem_nhds hsrc)]
-    with z hz hz'
-  exact ⟨(hz.mdifferentiableAt one_ne_zero).comp (f := fun r : ℝ ↦ (z.1, r)) z.2
-    ((differentiableAt_const z.1).prodMk differentiableAt_id).mdifferentiableAt, hz'⟩
-
 /-- **Hamilton's principle in a chart: sufficiency.** For `2 ≤ n ≤ ∞`, let `γ` be `C^n` at every
 point of `[a, b]`, staying in the source of the extended chart `ψ` at `w₀.proj`, and let `L` be
 jointly `C²` at `(t, γ'(t))` for every `t ∈ [a, b]`. If the chart curve `q = ψ ∘ γ` solves the
@@ -334,8 +321,8 @@ theorem isActionStationary_of_eulerLagrange_extChartAt {n : WithTop ℕ∞} (hn 
   have hP : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ uIcc a b,
       F s t ∈ (extChartAt I w₀.proj).source ∧ MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t :=
     isCompact_uIcc.eventually_forall_of_forall_eventually fun t ht ↦
-      (eventually_mdifferentiableAt_mem_extChartAt_source ((hF.contMDiffAt t ht).of_le hn)
-        (by simpa [hF0] using hsrc t ht)).mono fun z hz ↦ ⟨hz.2, hz.1⟩
+      (eventually_mdifferentiableAt_mem_extChartAt_source (hF.contMDiffAt t ht)
+        (by positivity) (by simpa [hF0] using hsrc t ht)).mono fun z hz ↦ ⟨hz.2, hz.1⟩
   have hev : (fun s ↦ lagrangianAction I L (F s) a b) =ᶠ[𝓝 0]
       fun s ↦ _root_.TauCeti.lagrangianAction
         (fun t (y : E × E) ↦ L t ((extChartAt I.tangent w₀).symm y)) (Q s) a b :=
@@ -760,9 +747,10 @@ private theorem deriv_lagrangian_add_eq {X₁ X₂ X₃ : ℝ → ℝ → M} {γ
   rw [hD₁, hD₂, hD₃, h0₁, h0₂, h0₃, ← map_add]
   congr 1
   -- Near `s = 0`, the chart coordinates `P s = (ψ (X s t), (ψ ∘ X s)'(t))` of the velocities add.
-  have hK := (eventually_mdifferentiableAt_mem_extChartAt_source h₁ (by rwa [h0₁])).and
-    ((eventually_mdifferentiableAt_mem_extChartAt_source h₂ (by rwa [h0₂])).and
-      ((eventually_mdifferentiableAt_mem_extChartAt_source h₃ (by rwa [h0₃])).and hsum))
+  have hK := (eventually_mdifferentiableAt_mem_extChartAt_source h₁ two_ne_zero
+    (by rwa [h0₁])).and ((eventually_mdifferentiableAt_mem_extChartAt_source h₂ two_ne_zero
+      (by rwa [h0₂])).and ((eventually_mdifferentiableAt_mem_extChartAt_source h₃ two_ne_zero
+        (by rwa [h0₃])).and hsum))
   rw [nhds_prod_eq] at hK
   have hchart : ∀ {c : ℝ → M}, MDifferentiableAt 𝓘(ℝ, ℝ) I c t → c t ∈ ψ.source →
       DifferentiableAt ℝ (ψ ∘ c) t := fun {c} hc hct ↦
@@ -813,19 +801,6 @@ private theorem glueVariation_eventuallyEq_chartBlend {x₀ : M} {c d : ℝ} {μ
   rw [glueVariation]
   split_ifs with h₁ h₂
   exacts [hz.1 h₁, hz.2 h₂, rfl]
-
-omit [I.Boundaryless] [IsManifold I ∞ M] in
-/-- Near `(0, t)`, a family continuous at `(0, t)` and its central curve, continuous at `t`, stay in
-a chart source containing `γ t`. -/
-private theorem eventually_mem_extChartAt_source {x₀ : M} {γ : ℝ → M} {F : ℝ → ℝ → M} {t : ℝ}
-    (hF0 : F 0 t = γ t) (hsrc : γ t ∈ (extChartAt I x₀).source)
-    (hF : ContinuousAt (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t)) (hγ : ContinuousAt γ t) :
-    ∀ᶠ z in 𝓝 ((0 : ℝ), t),
-      F z.1 z.2 ∈ (extChartAt I x₀).source ∧ γ z.2 ∈ (extChartAt I x₀).source := by
-  have hs := (isOpen_extChartAt_source (I := I) x₀).mem_nhds hsrc
-  filter_upwards [hF.preimage_mem_nhds (by rwa [hF0]),
-    (ContinuousAt.comp (g := γ) hγ continuousAt_snd).preimage_mem_nhds hs] with z h₁ h₂
-  exact ⟨h₁, h₂⟩
 
 /-- The glued family is `C^n` at `(0, t)` when `F₁` is before `c`, `F₂` is after `d`, and along
 `[c, d]` it agrees near `(0, t)` with the chart blend of a `C^n` family `F` with its central
@@ -909,8 +884,10 @@ private theorem glueVariation_cutoff {m : ℕ∞} {γ : ℝ → M} {a c d b : �
   have hcd' : ∀ {t}, t ∈ Icc c d → t ∈ Icc a b := fun ht ↦ ⟨hac.trans ht.1, ht.2.trans hdb⟩
   have hnear : ∀ t ∈ Icc c d, ∀ᶠ z in 𝓝 ((0 : ℝ), t),
       F z.1 z.2 ∈ (extChartAt I x₀).source ∧ γ z.2 ∈ (extChartAt I x₀).source := fun t ht ↦
-    eventually_mem_extChartAt_source (congrFun hF0 t) (hsrc t ht) (hF t (hcd' ht)).continuousAt
-      (hγ t (hcd' ht)).continuousAt
+    ((hF t (hcd' ht)).continuousAt.eventually
+      (extChartAt_source_mem_nhds' (by simpa [hF0] using hsrc t ht))).and
+      (((hγ t (hcd' ht)).continuousAt.comp continuousAt_snd).eventually
+        (extChartAt_source_mem_nhds' (hsrc t ht)))
   have hGb : ∀ t ∈ Icc c d, (fun z : ℝ × ℝ ↦ glueVariation I x₀ c d χ γ F (fun _ ↦ γ) F z.1 z.2)
       =ᶠ[𝓝 (0, t)] fun z ↦ chartBlend I x₀ χ γ F z.1 z.2 := fun t ht ↦
     glueVariation_eventuallyEq_chartBlend <| (hnear t ht).mono fun z hz ↦
@@ -1057,24 +1034,9 @@ private theorem IsActionStationary.glue {n : WithTop ℕ∞} (hn : 2 ≤ n) (hn'
   rw [intervalIntegral.integral_congr fun t ht ↦ hsum t (uIcc_of_le hab ▸ ht),
     intervalIntegral.integral_add hGi hHi, hIG, hIH, add_zero]
 
-omit [I.Boundaryless] [IsManifold I ∞ M] in
-/-- **A Lebesgue number for the charts along a curve.** A curve continuous on `[a, b]` has a
-`δ > 0` such that, around every time of `[a, b]`, it stays in one extended chart source at all
-times of `[a, b]` at distance less than `δ`. -/
-private theorem exists_forall_dist_lt_mem_extChartAt_source {γ : ℝ → M} {a b : ℝ}
-    (hγ : ∀ t ∈ Icc a b, ContinuousAt γ t) :
-    ∃ δ > 0, ∀ t ∈ Icc a b, ∃ x₀ : M,
-      ∀ t' ∈ Icc a b, dist t' t < δ → γ t' ∈ (extChartAt I x₀).source := by
-  obtain ⟨δ, hδ, h⟩ := lebesgue_number_lemma_of_metric_of_mem_nhds isCompact_Icc
-    (c := fun t ↦ γ ⁻¹' (extChartAt I (γ t)).source) fun t ht ↦ ⟨t, (hγ t ht).preimage_mem_nhds
-      ((isOpen_extChartAt_source (γ t)).mem_nhds (mem_extChartAt_source (γ t)))⟩
-  refine ⟨δ, hδ, fun t ht ↦ ?_⟩
-  obtain ⟨i, hi⟩ := h t ht
-  exact ⟨γ i, fun t' _ ht' ↦ hi (Metric.mem_ball.2 ht')⟩
-
 /-- **Stationarity from short intervals.** Let `a ≤ b` and `δ > 0`, and let `L` be `C²` at the
 velocity of `γ` along `[a, b]`. Suppose that around every time of `[a, b]` the curve stays in one
-extended chart source at all times of `[a, b]` at distance less than `δ`, and that `γ` is
+extended chart source at all times at distance less than `δ`, and that `γ` is
 stationary between `α` and `β` whenever `a ≤ α ≤ β ≤ b` and `β - α < δ`. Then `γ` is stationary
 between `a` and `b`: by induction, between `a` and `min b (a + (k + 1) δ / 2)` for every `k`, gluing
 along the chart around `a + (k + 1) δ / 2`. -/
@@ -1082,8 +1044,7 @@ private theorem IsActionStationary.of_forall_sub_lt {n : WithTop ℕ∞} (hn : 2
     {γ : ℝ → M} {a b δ : ℝ} (hab : a ≤ b) (hδ : 0 < δ)
     (hL : ∀ t ∈ Icc a b,
       ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L) (t, curveVelocityLift I γ t))
-    (hcover : ∀ t ∈ Icc a b, ∃ x₀ : M,
-      ∀ t' ∈ Icc a b, dist t' t < δ → γ t' ∈ (extChartAt I x₀).source)
+    (hcover : ∀ t ∈ Icc a b, ∃ x₀ : M, ∀ t', dist t' t < δ → γ t' ∈ (extChartAt I x₀).source)
     (hloc : ∀ α β, a ≤ α → α ≤ β → β ≤ b → β - α < δ → IsActionStationary I n L γ α β) :
     IsActionStationary I n L γ a b := by
   have hstep : ∀ k : ℕ, IsActionStationary I n L γ a (min b (a + (k + 1) * (δ / 2))) := by
@@ -1113,7 +1074,7 @@ private theorem IsActionStationary.of_forall_sub_lt {n : WithTop ℕ∞} (hn : 2
       refine IsActionStationary.glue hn hn' (c := e - δ / 4) (by rw [he']; nlinarith)
         (by linarith) hee'.le (fun t ht ↦ hL t ⟨ht.1, ht.2.trans he'b⟩) ih
         (hloc _ _ (by rw [he']; nlinarith) (by linarith) he'b (by linarith)) x₀ fun t ht ↦
-          hx₀ t ⟨by rw [he'] at ht; nlinarith [ht.1], by linarith [ht.2]⟩ ?_
+          hx₀ t ?_
       rw [Real.dist_eq, abs_lt]
       constructor <;> linarith [ht.1, ht.2]
   obtain ⟨k, hk⟩ := exists_nat_gt ((b - a) / (δ / 2))
@@ -1143,8 +1104,8 @@ theorem isActionStationary_of_forall_eulerLagrange_extChartAt {n : WithTop ℕ�
   · exact (H (fun t ht ↦ hL t (uIcc_comm a b ▸ ht)) (fun t ht ↦ hγ t (uIcc_comm a b ▸ ht))
       (fun t ht ↦ hEL t (uIoo_comm a b ▸ ht)) (le_of_not_ge hab)).symm
   rw [uIcc_of_le hab] at hL hγ
-  obtain ⟨δ, hδ, hcover⟩ :=
-    exists_forall_dist_lt_mem_extChartAt_source (I := I) fun t ht ↦ (hγ t ht).continuousAt
+  obtain ⟨δ, hδ, hcover⟩ := isCompact_Icc.exists_forall_dist_lt_mem_extChartAt_source (I := I)
+    fun t ht ↦ (hγ t ht).continuousAt
   -- Along every interval of length less than `δ`, Hamilton's principle in one chart applies.
   refine IsActionStationary.of_forall_sub_lt hn hn' hab hδ hL hcover
     fun α β haα hαβ hβb hlen ↦ ?_
@@ -1153,7 +1114,7 @@ theorem isActionStationary_of_forall_eulerLagrange_extChartAt {n : WithTop ℕ�
     rw [uIcc_of_le hαβ] at ht
     exact ⟨haα.trans ht.1, ht.2.trans hβb⟩
   have hmem : ∀ t ∈ uIcc α β, γ t ∈ (extChartAt I x₀).source := fun t ht ↦ by
-    refine hx₀ t (hsub t ht) ?_
+    refine hx₀ t ?_
     rw [uIcc_of_le hαβ] at ht
     rw [Real.dist_eq, abs_of_nonneg (by linarith [ht.1])]
     linarith [ht.2]
