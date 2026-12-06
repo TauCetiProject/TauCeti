@@ -61,8 +61,9 @@ All in the namespace `CovariantDerivative.SobolevH1`:
 * `toSectionChartSobolevSpaceEquiv_ofSmooth`,
   `toSectionChartSobolevSpaceEquiv_symm_toSectionChartSobolevSpace`: the isomorphism and its
   inverse are the identity on smooth sections.
-* `complexToReal_sectionChartSobolevToLpSection_toSectionChartSobolevSpaceEquiv`: the isomorphism
-  commutes with the values in `L²(E)`.
+* `complexToReal_sectionChartSobolevToLpSection_toSectionChartSobolevSpaceEquiv`,
+  `toLp_toSectionChartSobolevSpaceEquiv_symm`: the isomorphism and its inverse commute with the
+  values in `L²(E)`.
 * `exists_toLp_eq_complexToReal_iff_exists_sectionChartSobolevToLpSection_eq`: the values of
   `H¹(E)` in `L²(E)` are the elements of `H¹(M; E)`.
 
@@ -296,6 +297,28 @@ theorem complexToReal_sectionChartSobolevToLpSection_toSectionChartSobolevSpaceE
   rw [toSectionChartSobolevSpaceEquiv_ofSmooth,
     sectionChartSobolevToLpSection_toSectionChartSobolevSpace, toLp_ofSmooth_eq_complexToReal hE]
 
+/-- **The inverse of the isomorphism `H¹(E) ≃ H¹(M; E)` commutes with the values in `L²(E)`**:
+the value in the real space `L²(E)` of the element of `H¹(E)` corresponding to `x ∈ H¹(M; E)` is
+the image of `x` in the complex space `L²(E)`. -/
+@[simp]
+theorem toLp_toSectionChartSobolevSpaceEquiv_symm :
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+    haveI := hE
+    haveI := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+      (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
+    ∀ x : sectionChartSobolevSpace he ψ t ρ hρ b 1,
+      toLp cov ((toSectionChartSobolevSpaceEquiv hJ hE hcov he ψ t ρ hρ b hψ hρψ).symm x) =
+        LpSection.complexToReal (sectionChartSobolevToLpSection
+          (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) he ψ t ρ hρ b
+          hasSmoothPositiveDensity_riemannianVolume hψ hρψ zero_le_one x) := by
+  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+  have := hE
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
+  intro x
+  rw [← complexToReal_sectionChartSobolevToLpSection_toSectionChartSobolevSpaceEquiv hJ hE hcov he ψ
+    t ρ hρ b hψ hρψ, ContinuousLinearEquiv.apply_symm_apply]
+
 include hJ hE hcov in
 /-- **The values of `H¹(E)` in `L²(E)` are the elements of `H¹(M; E)`.** On a closed manifold
 modelled on `ℝⁿ` with a smooth Riemannian metric, for a complex-linear connection `∇` on a
@@ -321,6 +344,6 @@ theorem exists_toLp_eq_complexToReal_iff_exists_sectionChartSobolevToLpSection_e
     he ψ t ρ hρ b hψ hρψ
   refine ⟨fun ⟨w, hw⟩ ↦ ⟨L w, LpSection.complexToReal.injective ((hL w).trans hw)⟩,
     fun ⟨x, hx⟩ ↦ ⟨L.symm x, ?_⟩⟩
-  rw [← hL, ContinuousLinearEquiv.apply_symm_apply, hx]
+  rw [toLp_toSectionChartSobolevSpaceEquiv_symm hJ hE hcov he ψ t ρ hρ b hψ hρψ x, hx]
 
 end CovariantDerivative.SobolevH1
