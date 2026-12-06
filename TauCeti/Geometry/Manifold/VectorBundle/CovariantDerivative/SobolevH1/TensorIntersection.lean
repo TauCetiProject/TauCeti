@@ -214,13 +214,9 @@ theorem exists_toLp_eq_and_norm_sq_add_norm_toLp_sq_eq (hcov₁ : cov₁.IsMetri
   have hJu' (i : s) : toLp cov₁ (u i) = b i := by rw [hJu, hb]
   have hJv' (j : t) : toLp cov₂ (v j) = b' j := by rw [hJv, hb']
   have hu (i : s) (z : cov₁.SobolevH1) : ⟪u i, z⟫_ℝ = (μ i + 1) * ⟪b i, toLp cov₁ z⟫_ℝ := by
-    have h := hQ i z
-    rw [energyForm_apply, hJu'] at h
-    linear_combination h
+    rw [inner_eq_add_one_mul_inner_toLp (hQ i) z, hJu']
   have hv (j : t) (z : cov₂.SobolevH1) : ⟪v j, z⟫_ℝ = (ν j + 1) * ⟪b' j, toLp cov₂ z⟫_ℝ := by
-    have h := hQ' j z
-    rw [energyForm_apply, hJv'] at h
-    linear_combination h
+    rw [inner_eq_add_one_mul_inner_toLp (hQ' j) z, hJv']
   set f := (toLp cov₁).rTensorCompletion _ x
   set B := b.tensorProduct b'
   set U := (LpSection.completedTensorProdEquiv (𝕜 := ℝ) (F := F) (V := V) (G := G) (W := W)
@@ -246,8 +242,8 @@ theorem exists_toLp_eq_and_norm_sq_add_norm_toLp_sq_eq (hcov₁ : cov₁.IsMetri
     refine (hw.mapL (toLp _)).unique ?_
     convert U.toContinuousLinearEquiv.toContinuousLinearMap.hasSum (B.hasSum_repr f) using 1
     · funext p
-      simp [U, B, toLp_externalTensor, hJu', hJv', HilbertBasis.tensorProduct_apply',
-        LpSection.completedTensorProdEquiv_coe_tmul, HilbertBasis.repr_apply_apply]
+      simp [U, B, toLp_externalTensor_eq_mapₗᵢ_tensorProduct hJu' hJv',
+        HilbertBasis.repr_apply_apply]
     · simp
   refine ⟨w, hwf, ?_⟩
   rw [hnorm.unique hkf, hwf, U.norm_map]
