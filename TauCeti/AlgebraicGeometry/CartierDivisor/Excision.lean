@@ -153,6 +153,17 @@ theorem weilToLineBundleClassHom_eq_sum (D : SchemeWeilDivisor X) :
     ← Finset.prod_coe_sort D.support]
   simp only [toMul_zsmul, toMul_ofMul]
 
+/-- The line-bundle class of a Weil divisor is the sum of the classes of any finite set of prime
+divisors containing its support, weighted by the divisor's coefficients. -/
+theorem weilToLineBundleClassHom_eq_sum_of_support_subset {D : SchemeWeilDivisor X}
+    {s : Finset (CodimensionOnePoint X)} (hs : D.support ⊆ s) :
+    Scheme.CartierDivisor.weilToLineBundleClassHom X D =
+      ∑ η : s, D η • Additive.ofMul (primeDivisorClass η.val) := by
+  let f := fun η ↦ D η • Additive.ofMul (primeDivisorClass η)
+  rw [weilToLineBundleClassHom_eq_sum, Finset.sum_coe_sort D.support f, Finset.sum_coe_sort s f]
+  exact Finsupp.sum_of_support_subset D hs (fun η n ↦ n • Additive.ofMul (primeDivisorClass η))
+    (fun _ _ ↦ zero_smul _ _)
+
 /-- `LineBundleClass.pullback j` intertwines `weilToLineBundleClassHom` with `WeilDivisor.pullback`
 along a nonempty open immersion `j : U ⟶ X`: the restriction to `U` of the class of a Weil divisor
 `D` is the class of the restriction of `D`, whose components are those of `D` meeting `U`. -/

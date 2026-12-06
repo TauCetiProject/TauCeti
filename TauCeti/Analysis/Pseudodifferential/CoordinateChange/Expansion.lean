@@ -52,6 +52,10 @@ expansion are those of the Kuranishi amplitude, whatever the choices.
   the transported operator is `Op(b)` with `b ∼ ∑ₖ Tₖ(a)`, the `Tₖ(a)` being symbols of order
   `m - k`.
 * `TauCeti.kuranishiTerm_zero`: the leading term is `ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ)`.
+* `Filter.EventuallyEq.kuranishiTerm_eq`, `TauCeti.kuranishiTerm_eq_zero_of_notMem_tsupport`: the
+  term at `x` only depends on the Kuranishi amplitude near `(x, x, ξ)`, and vanishes off the
+  support of `ψ`.
+* `TauCeti.kuranishiTerm_sum`: the terms are additive in the cutoff `ψ`.
 
 ## References
 
@@ -95,6 +99,17 @@ theorem kuranishiTerm_apply (κ : CoordinateSpace n → CoordinateSpace n) (ψ :
         (kuranishiCoefficient κ ψ f) (x, x, ξ) :=
   (rfl)
 
+/-- The terms of a change of coordinates at `x` only depend on the Kuranishi amplitude near
+`(x, x, ξ)`. -/
+theorem _root_.Filter.EventuallyEq.kuranishiTerm_eq {κ₁ κ₂ : CoordinateSpace n → CoordinateSpace n}
+    {ψ₁ ψ₂ : CoordinateSpace n → ℝ} {f₁ f₂ : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    {x ξ : CoordinateSpace n}
+    (h : kuranishiCoefficient κ₁ ψ₁ f₁ =ᶠ[𝓝 (x, x, ξ)] kuranishiCoefficient κ₂ ψ₂ f₂) (k : ℕ) :
+    kuranishiTerm κ₁ ψ₁ f₁ k (x, ξ) = kuranishiTerm κ₂ ψ₂ f₂ k (x, ξ) := by
+  rw [kuranishiTerm_apply, kuranishiTerm_apply]
+  congr 1
+  exact Finset.sum_congr rfl fun w _ ↦ (h.iteratedFDerivAlong _).eq_of_nhds
+
 /-- **The leading term of a change of coordinates is the pullback by the cotangent map.** Where
 `Dκ(x)` is invertible, `T₀(f)(x, ξ) = ψ(x) f(κ x, (Dκ(x)*)⁻¹ ξ)`. -/
 theorem kuranishiTerm_zero (κ : CoordinateSpace n → CoordinateSpace n) (ψ : CoordinateSpace n → ℝ)
@@ -107,6 +122,34 @@ theorem kuranishiTerm_zero (κ : CoordinateSpace n → CoordinateSpace n) (ψ : 
     amplitudeDirections_def, List.map_nil, List.nil_append, iteratedFDerivAlong_nil,
     kuranishiCoefficient_apply, hadamardFactor_self, ← abs_mul,
     ContinuousLinearMap.det_mul_det_adjoint_ringInverse hx, abs_one, mul_one]
+
+/-- **The terms of a change of coordinates are supported in the support of the cutoff.** Outside
+the support of `ψ`, every term `Tₖ(f)` vanishes. -/
+theorem kuranishiTerm_eq_zero_of_notMem_tsupport (κ : CoordinateSpace n → CoordinateSpace n)
+    {ψ : CoordinateSpace n → ℝ} (f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W)
+    (k : ℕ) {x : CoordinateSpace n} (hx : x ∉ tsupport ψ) (ξ : CoordinateSpace n) :
+    kuranishiTerm κ ψ f k (x, ξ) = 0 := by
+  -- Near `(x, x, ξ)` the cutoff `ψ(y)` vanishes, hence so does the Kuranishi amplitude.
+  have h : kuranishiCoefficient κ ψ f =ᶠ[𝓝 (x, x, ξ)] 0 := by
+    filter_upwards [((continuous_fst.comp continuous_snd).tendsto (x, x, ξ)).eventually
+      (notMem_tsupport_iff_eventuallyEq.1 hx)] with ⟨x', y, η⟩ hp
+    simp [show ψ y = 0 from hp]
+  simp [kuranishiTerm_apply, iteratedFDerivAlong_eq_zero_of_eventuallyEq_zero h]
+
+/-- **The terms of a change of coordinates are additive in the cutoff**, when the Kuranishi
+amplitudes of the pieces are smooth (as they are for a smooth `κ` all of whose Hadamard factors are
+invertible, `TauCeti.contDiff_kuranishiCoefficient`). -/
+theorem kuranishiTerm_sum (κ : CoordinateSpace n → CoordinateSpace n) {ι : Type*} (s : Finset ι)
+    {ψ : ι → CoordinateSpace n → ℝ} {f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (hψf : ∀ i ∈ s, ContDiff ℝ ∞ (kuranishiCoefficient κ (ψ i) f)) (k : ℕ) :
+    kuranishiTerm κ (∑ i ∈ s, ψ i) f k = ∑ i ∈ s, kuranishiTerm κ (ψ i) f k := by
+  have hsum : kuranishiCoefficient κ (∑ i ∈ s, ψ i) f = ∑ i ∈ s, kuranishiCoefficient κ (ψ i) f :=
+    funext fun ⟨x', y, η⟩ ↦ by
+      simp [kuranishiCoefficient_apply, Finset.sum_apply, Finset.sum_mul, Finset.sum_smul]
+  funext ⟨x, ξ⟩
+  simp only [kuranishiTerm_apply, hsum, iteratedFDerivAlong_sum s hψf _ (by simp),
+    Finset.sum_apply]
+  rw [Finset.sum_comm, Finset.smul_sum]
 
 variable [CompleteSpace W]
 

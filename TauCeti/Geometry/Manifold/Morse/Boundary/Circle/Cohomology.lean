@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Circle
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 
 /-!
-# Forms of top degree on the Morse chains of the circle
+# Forms of degree zero and one on the Morse chains of the circle
 
 On the circle `S¹ = ℝ ⧸ 2πℤ`, let `f = δ cos (2 (θ - r))` with `δ > 0` (`TauCeti.circleCosTwo`),
 with an arbitrary adapted pseudo-gradient and orientation data, and let `[S¹]` be the fundamental
@@ -25,6 +25,14 @@ so `η` can be taken to be a multiple of the dual form of `q₀`.
 It also provides a linear form of degree one, and an integral Morse cochain of degree one, taking
 the value `1` on `[S¹]`: the dual form of the maximum `p₀` weighted by its fundamental sign.
 
+In degree zero, a linear form `η` of degree zero with `η ∘ ∂ = 0` is a multiple of the
+augmentation, `(ε(q₀) η(q₀)) • ε`
+(`TauCeti.IsAdaptedPseudoGradient.eq_smul_signedMorseAugmentation_circleCosTwo`): the boundary of
+the maximum `p₀` is a combination of both minima
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_single_circleCosTwoMaxCrit` in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Circle`), with signs making the augmentation vanish on
+it.
+
 ## Main results
 
 * `TauCeti.lapply_circleCosTwoMaxCrit_single_eq_zero`: the dual form of a maximum has degree one.
@@ -33,6 +41,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `exists_eq_comp_signedMorseBoundary_circleCosTwo`: a form of degree one vanishing on `[S¹]` is a
   coboundary.
+* `eq_smul_signedMorseAugmentation_circleCosTwo`: a form of degree zero killing boundaries is a
+  multiple of the augmentation.
 * `exists_apply_signedMorseFundamentalChain_eq_one_circleCosTwo`,
   `exists_signedMorseCochainExtension_apply_eq_one_circleCosTwo`: a form, and an integral cochain,
   of degree one taking the value `1` on `[S¹]`.
@@ -129,6 +139,59 @@ theorem exists_eq_comp_signedMorseBoundary_circleCosTwo (hδ : 0 < δ)
     rw [hlin, hα _ (by rw [hx]; exact zero_ne_one)]
     simp [hcoeff]
 
+
+/-- **Forms of degree zero killing boundaries are multiples of the augmentation on the circle.**
+For `δ > 0`, every adapted pseudo-gradient of `θ ↦ δ cos (2 (θ - r))` and all orientation data, a
+linear form `η` of degree zero on the Morse chains with coefficients in a commutative ring `R` and
+with `η ∘ ∂ = 0` is the multiple `(ε(q₀) η(q₀)) • ε` of the augmentation `ε`, where `ε(q₀) = ±1` is
+the augmentation sign of the minimum `q₀`: the two minima are joined to the maximum `p₀`. -/
+theorem eq_smul_signedMorseAugmentation_circleCosTwo (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X) (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
+    {R : Type*} [CommRing R] {η : (criticalPoints 𝓘(ℝ) (circleCosTwo δ r) →₀ R) →ₗ[R] R}
+    (hη : ∀ p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r),
+      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p ≠ 0 → η (Finsupp.single p 1) = 0)
+    (hη₀ : η ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0) :
+    η = ((𝔬.augmentationSign (circleCosTwoMinCrit δ r 0) : R) *
+      η (Finsupp.single (circleCosTwoMinCrit δ r 0) 1)) • 𝔬.signedMorseAugmentation R := by
+  set oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
+  set a : Fin 2 → R := fun i ↦ (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R)
+  set e : Fin 2 → R := fun i ↦ η (Finsupp.single (circleCosTwoMinCrit δ r i) 1)
+  set ε := (hX.fundamentalSign 𝔬 oM (circleCosTwoMaxCrit δ r 0) : R)
+  have ha (i : Fin 2) : a i * a i = 1 :=
+    𝔬.augmentationSign_mul_self (manifoldMorseIndex_circleCosTwoMinCrit hδ r i)
+  have hε : ε * ε = 1 :=
+    fundamentalSign_mul_self (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r 0)
+  have hlin (p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r)) (s : R) :
+      η (Finsupp.single p s) = s * η (Finsupp.single p 1) := by
+    have h := map_smul η s (Finsupp.single p 1)
+    rwa [Finsupp.smul_single_one, smul_eq_mul] at h
+  -- `η ∘ ∂` vanishes at the maximum `p₀`, joined to both minima.
+  have h : -(ε * a 0 * e 0) + ε * a 1 * e 1 = 0 := by
+    have h := LinearMap.congr_fun hη₀ (Finsupp.single (circleCosTwoMaxCrit δ r 0) 1)
+    rw [LinearMap.comp_apply, signedMorseBoundary_single_circleCosTwoMaxCrit hδ hX 𝔬 hf R 0,
+      map_add, hlin, hlin (circleCosTwoMinCrit δ r 1),
+      signedMorseBoundaryCoeff_circleCosTwo hδ hX 𝔬,
+      signedMorseBoundaryCoeff_circleCosTwo hδ hX 𝔬] at h
+    simpa [a, e, ε, oM] using h
+  refine Finsupp.lhom_ext fun x b ↦ ?_
+  obtain ⟨j, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r x
+  · have hj : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) (circleCosTwoMaxCrit δ r j) ≠ 0 := by
+      rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ]; exact one_ne_zero
+    rw [hlin (circleCosTwoMaxCrit δ r j) b, hη _ hj, LinearMap.smul_apply,
+      MorseOrientation.signedMorseAugmentation_single, 𝔬.augmentationSign_of_morseIndex_ne_zero hj]
+    simp
+  · rw [hlin (circleCosTwoMinCrit δ r j) b, LinearMap.smul_apply,
+      MorseOrientation.signedMorseAugmentation_single, smul_eq_mul]
+    -- `change` folds the values into the local abbreviations `a` and `e`.
+    match j with
+    | 0 =>
+      change b * e 0 = a 0 * e 0 * (b * a 0)
+      linear_combination (-(b * e 0)) * ha 0
+    | 1 =>
+      change b * e 1 = a 0 * e 0 * (b * a 1)
+      linear_combination b * a 1 * ε * h + (a 0 * a 1 * b * e 0 - b * e 1) * hε -
+        b * e 1 * ε * ε * ha 1
 
 /-- The circle carries a linear form of degree one taking the value `1` on the fundamental chain:
 the dual of the maximum `p₀` weighted by its fundamental sign. -/

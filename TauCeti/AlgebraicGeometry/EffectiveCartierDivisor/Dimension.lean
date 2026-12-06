@@ -7,11 +7,13 @@ module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 import Mathlib.RingTheory.KrullDimension.Regular
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.Sober
 
 /-!
 # The dimension of an effective Cartier divisor
@@ -23,7 +25,10 @@ the Krull dimension by at least one (Mathlib's `ringKrullDim_quotient_succ_le_of
 which needs no Noetherian hypothesis), and the dimension of a scheme is the supremum of the
 dimensions of its local rings. On a locally Noetherian scheme the drop in local dimension
 is exactly one. For instance, an effective Cartier divisor
-on a surface is a curve or empty, and one on a curve is zero-dimensional.
+on a surface is a curve or empty, and one on a curve is zero-dimensional. The generic points of
+the irreducible components of an effective Cartier divisor on a locally Noetherian scheme are points
+of codimension one, so every point of the divisor specializes from a codimension-one point lying on
+it (`IsEffectiveCartier.mem_support_iff_exists_codimensionOnePoint`).
 
 ## References
 
@@ -34,7 +39,7 @@ on a surface is a curve or empty, and one on a curve is zero-dimensional.
   the dimension of a local ring of a scheme is the codimension of its point.
 * Adapted from QPainleve (Apache-2.0),
   [`EffectiveCartierDivisor/Dimension.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/EffectiveCartierDivisor/Dimension.lean),
-  the dimension comparison for effective Cartier divisors.
+  the dimension comparison for effective Cartier divisors and its codimension-one points.
 -/
 
 public section
@@ -84,5 +89,34 @@ theorem IsEffectiveCartier.topologicalKrullDim_subscheme_le (hI : I.IsEffectiveC
   refine (ENat.WithBot.add_le_add_natCast_right_iff (c := 1)).mp ?_
   rw [Nat.cast_one]
   exact h.trans ((TauCeti.coheight_le_topologicalKrullDim _).trans (by simpa using hX))
+
+/-- **The components of an effective Cartier divisor have codimension one.** On a locally
+Noetherian scheme, a point of an effective Cartier divisor with no proper generization in the
+divisor, that is the generic point of one of its irreducible components, is a point of
+codimension one of the ambient scheme. -/
+theorem IsEffectiveCartier.coheight_subschemeι_of_isMax [IsLocallyNoetherian X]
+    (hI : I.IsEffectiveCartier) {z : I.subscheme} (hz : IsMax z) :
+    coheight (I.subschemeι z) = 1 := by
+  have h := hI.ringKrullDim_stalk_subscheme_add_one z
+  rw [ringKrullDim_stalk_eq_coheight, ringKrullDim_stalk_eq_coheight,
+    coheight_eq_zero.mpr hz, WithBot.coe_zero, zero_add, ← WithBot.coe_one, WithBot.coe_inj] at h
+  exact h.symm
+
+/-- **Points of an effective Cartier divisor lie on its prime components.** On a locally
+Noetherian scheme, a point lies on an effective Cartier divisor exactly when it is a
+specialization of a codimension-one point lying on the divisor. -/
+theorem IsEffectiveCartier.mem_support_iff_exists_codimensionOnePoint [IsLocallyNoetherian X]
+    (hI : I.IsEffectiveCartier) {x : X} :
+    x ∈ I.support ↔
+      ∃ p : TauCeti.AlgebraicGeometry.CodimensionOnePoint X, (p : X) ∈ I.support ∧ (p : X) ⤳ x := by
+  refine ⟨fun hx ↦ ?_, fun ⟨p, hp, hpx⟩ ↦ hpx.mem_closed I.support.isClosed hp⟩
+  -- Take a generization of `x` that is maximal in the divisor, the generic point of a component.
+  obtain ⟨z, hz, hzx, hmax⟩ := I.support.isClosed.exists_maximal_specializes hx
+  obtain ⟨w, rfl⟩ : z ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
+  refine ⟨⟨I.subschemeι w, hI.coheight_subschemeι_of_isMax fun y hy ↦ ?_⟩, hz, hzx⟩
+  have hyw : I.subschemeι y = I.subschemeι w := hmax _
+    (I.range_subschemeι ▸ Set.mem_range_self y)
+    ((Scheme.le_iff_specializes.mp hy).map I.subschemeι.continuous)
+  exact (I.subschemeι.isClosedEmbedding.injective hyw).le
 
 end AlgebraicGeometry.Scheme.IdealSheafData

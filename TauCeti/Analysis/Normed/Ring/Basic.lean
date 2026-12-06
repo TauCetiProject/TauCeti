@@ -36,7 +36,8 @@ The affine estimate `TauCeti.sub_mul_mem_closedBall_of_norm_le` bounds the dista
 Among the former are the estimates `‖e * a - c‖ ≤ ‖e‖ ‖a - b‖ + ‖e * b - c‖`
 (`TauCeti.norm_mul_sub_le_left`) and `‖a * e - c‖ ≤ ‖a - b‖ ‖e‖ + ‖b * e - c‖`
 (`TauCeti.norm_mul_sub_le_right`), which compare a product with `c` through the product with `b`,
-the nonvanishing `1 - x ≠ 0` for `‖x‖ < 1` (`TauCeti.one_sub_ne_zero_of_norm_lt_one`),
+the nonvanishing `1 - x ≠ 0` and `x - 1 ≠ 0` for `‖x‖ < 1`
+(`TauCeti.one_sub_ne_zero_of_norm_lt_one`, `TauCeti.sub_one_ne_zero_of_norm_lt_one`),
 the equivalence of `w₁ = w₁ * w₂` with `w₁ = 0` when `‖w₂‖ < 1`
 (`TauCeti.left_eq_mul_iff_of_norm_lt_one`, and `TauCeti.mul_eq_left_iff_of_norm_lt_one` for the
 form `w₁ * w₂ = w₁`),
@@ -402,6 +403,11 @@ theorem ne_zero_of_norm_sub_one_lt {R : Type*} [SeminormedRing R] [NormOneClass 
 theorem one_sub_ne_zero_of_norm_lt_one {R : Type*} [SeminormedRing R] [NormOneClass R] {x : R}
     (hx : ‖x‖ < 1) : 1 - x ≠ 0 :=
   sub_ne_zero.2 fun h ↦ by simp [← h] at hx
+
+/-- An element of norm less than `1` is not `1`, in the form `x - 1 ≠ 0`. -/
+theorem sub_one_ne_zero_of_norm_lt_one {R : Type*} [SeminormedRing R] [NormOneClass R] {x : R}
+    (hx : ‖x‖ < 1) : x - 1 ≠ 0 :=
+  sub_ne_zero.2 fun h ↦ by simp [h] at hx
 
 /-- For `‖q‖ ≤ 1` and `n ≠ 0`, `1 - qⁿ` has norm at least `1 - ‖q‖`. -/
 theorem one_sub_norm_le_norm_one_sub_pow {R : Type*} [SeminormedRing R] [NormOneClass R] {q : R}

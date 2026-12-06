@@ -39,6 +39,8 @@ of `ζ ∘ ι₂` in `d` (`OpenPartialHomeomorph.toDual_symm_comp_mfderiv_prodWi
   smooth for the Euclidean product model.
 * `OpenPartialHomeomorph.toDual_symm_comp_mfderiv_prodWithLp_symm`: covectors read in a product
   chart.
+* `TauCeti.fstWithLp`, `TauCeti.sndWithLp`: the projections of `M × N`, as smooth maps for the
+  Euclidean product model.
 * `TauCeti.diagonalWithLp`: the diagonal `x ↦ (x, x)`, as a smooth map into `M × M` with the
   Euclidean product model.
 -/
@@ -202,5 +204,37 @@ variable {I M}
 @[simp]
 theorem diagonalWithLp_apply (x : M) : diagonalWithLp I M x = (x, x) :=
   (rfl)
+
+section Projections
+
+variable {𝕜 E H E' H' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) (M : Type*)
+  [TopologicalSpace M] [ChartedSpace H M] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [TopologicalSpace H'] (J : ModelWithCorners 𝕜 E' H') (N : Type*) [TopologicalSpace N]
+  [ChartedSpace H' N]
+
+/-- The first projection `M × N → M`, as a smooth map for the Euclidean product model
+`I.prodWithLp J` of `M × N`. -/
+@[expose] def fstWithLp : C^∞⟮I.prodWithLp J, M × N; I, M⟯ :=
+  ⟨Prod.fst, (prodContinuousLinearEquiv 2 𝕜 E E').symm.contMDiff_transContinuousLinearEquiv_left.2
+    contMDiff_fst⟩
+
+/-- The second projection `M × N → N`, as a smooth map for the Euclidean product model
+`I.prodWithLp J` of `M × N`. -/
+@[expose] def sndWithLp : C^∞⟮I.prodWithLp J, M × N; J, N⟯ :=
+  ⟨Prod.snd, (prodContinuousLinearEquiv 2 𝕜 E E').symm.contMDiff_transContinuousLinearEquiv_left.2
+    contMDiff_snd⟩
+
+variable {I M J N}
+
+@[simp]
+theorem fstWithLp_apply (p : M × N) : fstWithLp I M J N p = p.1 :=
+  (rfl)
+
+@[simp]
+theorem sndWithLp_apply (p : M × N) : sndWithLp I M J N p = p.2 :=
+  (rfl)
+
+end Projections
 
 end TauCeti

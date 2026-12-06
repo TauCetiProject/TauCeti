@@ -152,9 +152,7 @@ theorem isClosed_contractibleCyclicDistanceCut (hδ : ∀ i, δ i < r) :
   have : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
   -- The open set of tuples with consecutive distances less than `r`, on which `geoⁿ` is defined.
   let U : Set (Fin (n + 1) → M) := {p | ∀ i, dist (p i) (p (i - 1)) < r}
-  have hU : IsOpen U := by
-    simp only [U, ofPred_forall]
-    exact isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const
+  have hU : IsOpen U := isOpen_setOf_forall_dist_sub_one_lt r
   -- Tuples of the cut joined within `U` have joined broken geodesics.
   have hjoined {p q : Fin (n + 1) → M} (hp : p ∈ cyclicDistanceCut δ)
       (hq : q ∈ cyclicDistanceCut δ) (h : JoinedIn U q p) :

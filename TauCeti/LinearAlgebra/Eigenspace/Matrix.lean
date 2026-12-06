@@ -23,7 +23,10 @@ finite-dimensional vector space with its eigenvalues
 the composite in matrix language: a scalar lies in the spectrum of a matrix over a field exactly
 when the matrix has a nonzero eigenvector for it. Over a domain, the roots of the characteristic
 polynomial are exactly the scalars with a nonzero eigenvector, and exactly those with a nonzero
-left eigenvector. The eigenspace at `μ` is trivial when
+left eigenvector. Since the characteristic polynomial commutes with `algebraMap`, a scalar `r`
+lies in the spectrum of a matrix `A` over a field `K` exactly when `algebraMap K L r` lies in the
+spectrum of `A.map (algebraMap K L)` over any field extension `L`.
+The eigenspace at `μ` is trivial when
 `A - μ • 1` is invertible. It also records that conjugate matrices have generalized eigenspaces of
 the same dimension, and that an endomorphism and its matrix in a basis have eigenspaces of the same
 dimension; the coordinates of the basis identify the eigenspace of the endomorphism at `μ` with
@@ -39,6 +42,8 @@ integral over `A`.
   `Matrix.isRoot_charpoly_iff_exists_vecMul_eq_smul`: over a domain, `μ` is a root of the
   characteristic polynomial of `A` if and only if `A *ᵥ v = μ • v`, respectively
   `v ᵥ* A = μ • v`, for some nonzero vector `v`.
+* `Matrix.algebraMap_mem_spectrum_map_iff`: `r` lies in the spectrum of `A` over `K` exactly when
+  its image lies in the spectrum of `A.map (algebraMap K L)` over a field extension `L`.
 * `Matrix.finrank_eigenspace_toLin'_eq_zero`: if `A - μ • 1` is invertible, the eigenspace of `A`
   at `μ` is zero-dimensional.
 * `Matrix.finrank_genEigenspace_toLin'_conj`: the generalized eigenspaces of `P X P⁻¹` and of `X`
@@ -99,6 +104,16 @@ theorem isRoot_charpoly_iff_exists_vecMul_eq_smul {A : Matrix n n R} {μ : R} :
   simp only [mulVec_transpose]
 
 end IsDomain
+
+/-- A scalar `r` lies in the spectrum of a square matrix `A` over a field `K` exactly when its
+image lies in the spectrum of `A.map (algebraMap K L)` over a field extension `L`: both say that `r`
+is a root of the characteristic polynomial of `A`. -/
+theorem algebraMap_mem_spectrum_map_iff {L : Type*} [Field L] [Algebra K L] {A : Matrix n n K}
+    {r : K} : algebraMap K L r ∈ spectrum L (A.map (algebraMap K L)) ↔ r ∈ spectrum K A := by
+  rw [mem_spectrum_iff_exists_mulVec_eq_smul, mem_spectrum_iff_exists_mulVec_eq_smul,
+    ← isRoot_charpoly_iff_exists_mulVec_eq_smul, ← isRoot_charpoly_iff_exists_mulVec_eq_smul,
+    charpoly_map, Polynomial.IsRoot.def, Polynomial.IsRoot.def, Polynomial.eval_map_apply,
+    map_eq_zero]
 
 section Conj
 

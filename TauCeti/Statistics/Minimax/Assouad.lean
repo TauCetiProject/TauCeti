@@ -13,7 +13,6 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 import TauCeti.InformationTheory.Hamming
 import TauCeti.InformationTheory.KullbackLeibler.BretagnolleHuber
-import TauCeti.InformationTheory.KullbackLeibler.Pinsker
 import TauCeti.Logic.Function.Update
 import TauCeti.MeasureTheory.MeasurableSpace.Metric
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -159,23 +158,9 @@ theorem assouad_klDiv (P : (ι → Bool) → Measure X) [∀ ω, IsProbabilityMe
     (hα0 : 0 ≤ α) (hα : ∀ ω ω', hammingDist ω ω' = 1 → klDiv (P ω) (P ω') ≤ ENNReal.ofReal α)
     (κ : Kernel X (ι → Bool)) [IsMarkovKernel κ] :
     (Fintype.card ι : ℝ) / 2 * max (Real.exp (-α) / 2) (1 - √(α / 2)) ≤
-      ⨆ ω, ∫ ω', (hammingDist ω' ω : ℝ) ∂(κ ∘ₘ P ω) := by
-  refine card_div_two_mul_le_iSup_integral_hammingDist P κ fun ω ω' h ↦ max_le ?_ ?_
-  · -- the Bretagnolle–Huber inequality
-    have hne : klDiv (P ω) (P ω') ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hα ω ω' h)
-    have hle : (klDiv (P ω) (P ω')).toReal ≤ α := ENNReal.toReal_le_of_le_ofReal hα0 (hα ω ω' h)
-    refine le_trans ?_ (half_exp_neg_klDiv_le hne)
-    gcongr
-  · -- Pinsker's inequality
-    have hP : etvDist (P ω) (P ω') ^ 2 ≤ 2 * ENNReal.ofReal α :=
-      (etvDist_sq_le_two_mul_klDiv (μ := P ω) (ν := P ω')).trans (by gcongr; exact hα ω ω' h)
-    have hsq : tvDist (P ω) (P ω') ^ 2 ≤ 2 * α := by
-      rw [tvDist, ← ENNReal.toReal_pow, ← ENNReal.toReal_ofReal (by positivity : 0 ≤ 2 * α),
-        ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
-      exact ENNReal.toReal_mono (by finiteness) hP
-    have : tvDist (P ω) (P ω') / 2 ≤ √(α / 2) :=
-      (le_abs_self _).trans (Real.abs_le_sqrt (by nlinarith))
-    linarith
+      ⨆ ω, ∫ ω', (hammingDist ω' ω : ℝ) ∂(κ ∘ₘ P ω) :=
+  card_div_two_mul_le_iSup_integral_hammingDist P κ fun ω ω' h ↦
+    max_exp_neg_div_two_one_sub_sqrt_le_one_sub_tvDist_div_two hα0 (hα ω ω' h)
 
 /-- **Assouad's lemma for parameters in a pseudometric space.** If the parameters
 `θ : (ι → Bool) → Y` satisfy `c * hammingDist ω ω' ≤ dist (θ ω) (θ ω') ^ 2`, then every estimator

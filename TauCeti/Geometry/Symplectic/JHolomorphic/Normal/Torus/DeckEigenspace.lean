@@ -328,8 +328,8 @@ theorem detLineSign_torusCanonicalDetLineOrientation_eq_mul (ha : a + a = 0)
       hν' hμ' hp_top)
     (compDiffeomorphL_constVAdd_comp_torusFrameSobolevEquiv A p he he₀ hea)
     (torusZeroOneTranslateL_comp_torusFrameZeroOneEquiv A p he he₀ hea)
-    (torusFrameSobolevEquiv_almostComplexStructure he he₀ hp_top)
-    (torusFrameZeroOneEquiv_almostComplexStructure he he₀ hp_top)
+    (torusFrameSobolevEquiv_almostComplexStructure he he₀)
+    (torusFrameZeroOneEquiv_almostComplexStructure he he₀)
     (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν contMDiff_const hν's
       contMDiff_const he he₀ hν' (fun x ↦ by rw [zero_mul, zero_div]) hp_top)
     (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν hμ hν's hμ's he he₀ hν' hμ'

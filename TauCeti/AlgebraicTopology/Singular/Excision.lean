@@ -385,6 +385,14 @@ lemma excisionMap_comp_ofSubsetMap_id {C' : Set X} (hC : Set.MapsTo (𝟙 X) B C
       interPairMapOfSubset (Set.inter_subset_right.trans fun _ hx ↦ hC hx) := by
   rw [← interPairMapOfSubset_eq_excisionMap, interPairMapOfSubset_comp_ofSubsetMap_id]
 
+/-- Following the excision map `(A, A ∩ B) ⟶ (X, B)` by the map of pairs `(X, B) ⟶ (Y, B')` of
+`g` is the map of pairs of the restriction of `g` to `A`. -/
+lemma excisionMap_comp_ofSubsetMap :
+    excisionMap A B ≫ ofSubsetMap g hB = ofSubsetMap (X := TopCat.of A)
+      (TopCat.ofHom (g.hom.comp ⟨Subtype.val, continuous_subtypeVal⟩)) fun _ hx ↦ hB hx := by
+  rw [← interPairMapOfSubset_eq_excisionMap, interPairMapOfSubset_eq_ofSubsetMap]
+  exact ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ rfl
+
 omit hA hB in
 /-- **Excision is compatible with shrinking the excised set.** Let `U` be open and let
 `L₂ ⊆ L₁` with `closure L₁ ⊆ U`. The inclusion `(U, U ∖ L₁) ⟶ (U, U ∖ L₂)` induces isomorphisms on

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.RingTheory.Hilbert90.Profinite
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.RingTheory.AdjoinRoot.Automorphism
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Charpoly
 import TauCeti.Algebra.Polynomial.Star

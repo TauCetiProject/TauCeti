@@ -40,6 +40,8 @@ tests are the sections of an external tensor product.
 
 * `TauCeti.ExternalTensor 𝕜 V W`: the external tensor product of `V` and `W`.
 * `ContMDiffSection.externalTensor s t`: the section `(x, y) ↦ s x ⊗ t y`.
+* `TauCeti.ExternalTensor.rTensor φ`: the fibrewise isomorphism `φ ⊗ id : V ⊠ W ≅ V' ⊠ W` induced
+  by fibrewise linear equivalences `φ x : V x ≃ V' x`.
 
 ## References
 
@@ -189,6 +191,41 @@ theorem ExternalTensor.liftMul_tmul {x : M} {y : N} (ℓ : V x →L[𝕜] A) (�
 
 end Defs
 
+section RTensor
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {M N : Type*} [TopologicalSpace M]
+  [TopologicalSpace N]
+  {V V' : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
+  [∀ x, AddCommGroup (V' x)] [∀ x, Module 𝕜 (V' x)]
+  {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module 𝕜 (W y)] (φ : ∀ x, V x ≃ₗ[𝕜] V' x)
+
+variable (W) in
+/-- The fibre over `p` of the isomorphism `φ ⊗ id : V ⊠ W ≅ V' ⊠ W` of external tensor products
+induced by fibrewise linear equivalences `φ x : V x ≃ V' x` (`LinearEquiv.rTensor`). -/
+def ExternalTensor.rTensor (p : M × N) : ExternalTensor 𝕜 V W p ≃ₗ[𝕜] ExternalTensor 𝕜 V' W p :=
+  LinearEquiv.rTensor _ (φ p.1)
+
+/-- `φ ⊗ id` sends a pure tensor `v ⊗ w` to `φ v ⊗ w`. -/
+@[simp]
+theorem ExternalTensor.rTensor_tmul {p : M × N} (v : V p.1) (w : W p.2) :
+    ExternalTensor.rTensor W φ p (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      (φ p.1 v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V' W p) :=
+  LinearEquiv.rTensor_tmul ..
+
+/-- The inverse of `φ ⊗ id` is `φ⁻¹ ⊗ id`. -/
+theorem ExternalTensor.rTensor_symm (p : M × N) :
+    (ExternalTensor.rTensor W φ p).symm = ExternalTensor.rTensor W (fun x ↦ (φ x).symm) p :=
+  (rfl)
+
+/-- The inverse of `φ ⊗ id` sends a pure tensor `v' ⊗ w` to `φ⁻¹ v' ⊗ w`. -/
+@[simp]
+theorem ExternalTensor.rTensor_symm_tmul {p : M × N} (v' : V' p.1) (w : W p.2) :
+    (ExternalTensor.rTensor W φ p).symm (v' ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V' W p) =
+      ((φ p.1).symm v' ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  rTensor_tmul (fun x ↦ (φ x).symm) v' w
+
+end RTensor
+
 end TauCeti
 
 namespace Bundle.Trivialization
@@ -330,6 +367,18 @@ theorem snd_eq_sum_smul_tmul {ι κ : Type*} [Fintype ι] [Fintype κ]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [map_smul, e.symmL_apply (R := 𝕜) he, ProjectiveTensor.basis_apply,
     Trivialization.externalTensor_symm_apply_tmul hz]
+
+/-- The preferred frames at `p₀` of `V ⊠ W` read a pure tensor `v ⊗ w` as the pure tensor of the
+readings of `v` and `w` in the preferred frames of `V` at `p₀.1` and of `W` at `p₀.2`. -/
+theorem trivializationAt_apply_mk_tmul {p₀ p : M × N}
+    (hp : p ∈ (trivializationAt (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) p₀).baseSet)
+    (v : V p.1) (w : W p.2) :
+    (trivializationAt (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) p₀
+        ⟨p, (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p)⟩).2 =
+      ProjectiveTensor.mk ((trivializationAt F V p₀.1 ⟨p.1, v⟩).2 ⊗ₜ[𝕜]
+        (trivializationAt G W p₀.2 ⟨p.2, w⟩).2) := by
+  rw [trivializationAt_eq, Trivialization.baseSet_externalTensor] at hp
+  rw [trivializationAt_eq, Trivialization.externalTensor_apply_mk_tmul hp]
 
 end TauCeti.ExternalTensor
 

@@ -20,7 +20,9 @@ witness norms. The graph norm is bounded by the value norm plus that sum multipl
 estimate needed for uniform bounds on Sobolev products and quotients. The highest derivative alone
 is bounded by the highest derivatives of the directional derivatives, with no factor depending on
 the dimension
-(`TauCeti.Wkp.norm_iteratedGradient_succ_le_sum_norm_iteratedGradient_lineDerivL`).
+(`TauCeti.Wkp.norm_iteratedGradient_succ_le_sum_norm_iteratedGradient_lineDerivL`); in terms of the
+Sobolev seminorms, `|u|_{k+1,p} ≤ ∑ᵢ |∂_{bᵢ} u|_{k,p}`
+(`TauCeti.Wkp.seminorm_succ_self_le_sum_seminorm_lineDerivL`).
 
 At the exponent `2` the norms combine in square mean, with no factor depending on the dimension
 in front of the derivatives: along an orthonormal basis `(bᵢ)` the highest weak derivative
@@ -147,6 +149,20 @@ theorem norm_iteratedGradient_succ_le_sum_norm_iteratedGradient_lineDerivL
   refine (ENNReal.toReal_mono (ENNReal.sum_ne_top.2 fun i _ => Lp.eLpNorm_ne_top _)
     ((eLpNorm_mono_ae (Lp.aestronglyMeasurable _) hpt).trans hsum)).trans_eq ?_
   simp only [ENNReal.toReal_sum fun _ _ => Lp.eLpNorm_ne_top _, Lp.norm_def, D]
+
+/-- The top Sobolev seminorm of `u ∈ W^{k+1,p}(Ω)` is at most the sum of the top seminorms of its
+first directional derivatives along an orthonormal basis: `|u|_{k+1,p} ≤ ∑ᵢ |∂_{bᵢ} u|_{k,p}`. Only
+seminorms of the highest order appear, so the estimate is invariant under dilations. -/
+theorem seminorm_succ_self_le_sum_seminorm_lineDerivL (b : OrthonormalBasis ι ℝ E) (k : ℕ)
+    (u : Wkp μ Ω p (k + 1)) :
+    seminorm (k + 1) (k + 1) le_rfl u ≤ ∑ i, seminorm k k le_rfl (lineDerivL (b i) k u) := by
+  rw [seminorm_succ_self_apply]
+  cases k with
+  | zero => simpa using norm_iteratedGradient_le_sum_norm_lineDerivL b 0 u
+  | succ k =>
+      refine (norm_iteratedGradient_succ_le_sum_norm_iteratedGradient_lineDerivL b k u).trans_eq
+        (Finset.sum_congr rfl fun i _ => ?_)
+      rw [seminorm_succ_self_apply]
 
 /-! ### At exponent two -/
 

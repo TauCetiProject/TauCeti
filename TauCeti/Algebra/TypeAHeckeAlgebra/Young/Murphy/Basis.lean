@@ -78,6 +78,17 @@ theorem murphyFamily_apply (n : ℕ) (p : n.Partition)
         (murphyElement q s.toRowStandard t.toRowStandard) :=
   (rfl)
 
+/-- The standard Murphy element of the row-reading tableau with itself is the Young
+`q`-symmetrizer `x_p`. -/
+@[simp]
+theorem murphyFamily_rowSuperstandard (n : ℕ) (p : n.Partition) :
+    murphyFamily (R := R) q n ⟨p, StandardYoungTableau.rowSuperstandard (ofPartition p),
+        StandardYoungTableau.rowSuperstandard (ofPartition p)⟩ =
+      youngRowSymmetrizer q p := by
+  rw [murphyFamily_apply, StandardYoungTableau.toRowStandard_rowSuperstandard,
+    murphyElement_rowSuperstandard_rowSuperstandard]
+  exact cast_youngRowSymmetrizer q _ (shapePartition_ofPartition_parts p)
+
 /-- The reversal anti-involution transposes the standard Murphy elements: `m_st* = m_ts`. -/
 @[simp]
 theorem reverse_murphyFamily (n : ℕ) (p : n.Partition)
