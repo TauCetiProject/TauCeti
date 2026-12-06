@@ -48,7 +48,8 @@ the Fourier transform of the solution at time `t`.
 The derivative in a direction is again an inverse Fourier integral of a parameter-dependent
 symbol, so the two statements can be applied again to it: higher joint regularity of
 `(t, x) ↦ 𝓕⁻ (Φ t) x` reduces to bounds on the symbols `a • Φ' + 2πi ⟪·, v⟫ • Φ` and their time
-derivatives. For rapidly decreasing families these bounds hold automatically.
+derivatives. If `Φ` and its time derivatives up to the required order are rapidly decreasing
+families, these bounds hold (`TauCeti.IsRapidlyDecreasingFamily.directional`).
 
 Both statements are dominated convergence (`MeasureTheory.continuousAt_of_dominated`) and
 differentiation under the integral sign (`hasFDerivAt_integral_of_dominated_of_fderiv_le`) for the
