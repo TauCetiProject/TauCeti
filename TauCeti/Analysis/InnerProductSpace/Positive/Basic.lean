@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.LinearAlgebra.Center
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Elementary inequalities for positive operators
@@ -48,10 +47,6 @@ monotone convergence theorem.
 
 A vector on which the quadratic form of a positive endomorphism vanishes lies in its kernel
 (`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`).
-
-The orthogonal projection onto the closure of the range of an operator `a` lies under a star
-projection `r` exactly when `r * a = a`
-(`ContinuousLinearMap.starProjection_topologicalClosure_range_le_iff`).
 -/
 
 public section
@@ -329,17 +324,6 @@ theorem IsPositive.isUnit_smul_one_add {T : E →L[𝕜] E} (hT : T.IsPositive) 
 `1 + X†X` is invertible, by `ContinuousLinearMap.isPositive_adjoint_comp_self`. -/
 theorem IsPositive.isUnit_one_add {T : E →L[𝕜] E} (hT : T.IsPositive) : IsUnit (1 + T) := by
   simpa using hT.isUnit_smul_one_add zero_lt_one
-
-/-- The orthogonal projection onto the closure of the range of `a` lies under a star projection
-`r` exactly when `r` fixes `a`: `r * a = a`. -/
-theorem starProjection_topologicalClosure_range_le_iff {r : E →L[𝕜] E} (hr : IsStarProjection r)
-    (a : E →L[𝕜] E) : a.range.topologicalClosure.starProjection ≤ r ↔ r * a = a := by
-  have hclosed := IsIdempotentElem.isClosed_range hr.isIdempotentElem
-  obtain ⟨_, hr'⟩ := isStarProjection_iff_eq_starProjection_range.1 hr
-  rw [hr', Submodule.starProjection_le_starProjection_iff, mul_def,
-    Submodule.starProjection_comp_eq_self_iff]
-  exact ⟨(Submodule.le_topologicalClosure _).trans,
-    fun h => Submodule.topologicalClosure_minimal _ h hclosed⟩
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 

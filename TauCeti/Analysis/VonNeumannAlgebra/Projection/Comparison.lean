@@ -8,9 +8,10 @@ module
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Equivalence
 import Mathlib.Analysis.Normed.Operator.Completeness
 import TauCeti.Analysis.InnerProductSpace.Gram.Factor
-import TauCeti.Analysis.InnerProductSpace.Positive.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 import TauCeti.Analysis.VonNeumannAlgebra.Projection.StrongConvergence
+import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 /-!
 # The comparison theorem for projections
@@ -72,8 +73,8 @@ theorem exists_projectionEquivalent_of_centralSupport_mul_ne_zero {p q : H →L[
     (h : M.centralSupport p * M.centralSupport q ≠ 0) :
     ∃ e f, e ≠ 0 ∧ e ≤ p ∧ f ≤ q ∧ ProjectionEquivalent M e f := by
   obtain ⟨x, hx, hxpq⟩ : ∃ x ∈ M, q * x * p ≠ 0 := by
-    by_contra! H
-    exact h ((centralSupport_mul_centralSupport_eq_zero_iff hpM hqM).2 H)
+    by_contra! hzero
+    exact h ((centralSupport_mul_centralSupport_eq_zero_iff hpM hqM).2 hzero)
   set a := q * x * p
   have haM : a ∈ M := mul_mem (mul_mem hqM hx) hpM
   have hequiv := projectionEquivalent_orthogonal_ker_topologicalClosure_range haM
@@ -180,15 +181,6 @@ private theorem exists_extends_of_directed {ι : Type*} [Preorder ι] [IsDirecte
     rw [this, Pinf.star_coe, Pinf.mul_self]
   exact ⟨w, hwM, hstar ▸ Pinf.isStarProjection, hwP, hw⟩
 
-omit [CompleteSpace H] in
-/-- An identity `a * v i = v i * b` along a net passes to its strong limit `w`. -/
-private theorem mul_eq_mul_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
-    {v : ι → H →L[ℂ] H} {w a b : H →L[ℂ] H} (hw : ∀ ξ, Tendsto (fun i => v i ξ) l (𝓝 (w ξ)))
-    (h : ∀ i, a * v i = v i * b) : a * w = w * b := by
-  ext ξ
-  refine tendsto_nhds_unique ((a.continuous.tendsto _).comp (hw ξ)) ?_
-  simpa only [Function.comp_def, ← mul_apply_eq_comp, h] using hw (b ξ)
-
 /-- Partial isometries `v ∈ M` with initial projection under `p` and final projection under `q`,
 in multiplicative form: the carrier of the exhaustion in the comparison theorem. -/
 private structure PartialIsometryBetween (M : VonNeumannAlgebra H) (p q : H →L[ℂ] H) where
@@ -217,6 +209,11 @@ private instance {p q : H →L[ℂ] H} : Preorder (PartialIsometryBetween M p q)
     have h := a.isPartialIsometry.star_mul_self_mul_star_mul_self_of_mul_eq b.isPartialIsometry hab
     exact (congrArg (c.val * ·) h.symm).trans (by rw [← mul_assoc, hbc, hab])
 
+/-- The extension preorder unfolded: `a ≤ b` when `b` extends `a`. -/
+private theorem PartialIsometryBetween.le_iff {p q : H →L[ℂ] H}
+    {a b : PartialIsometryBetween M p q} : a ≤ b ↔ b.val * (star a.val * a.val) = a.val :=
+  Iff.rfl
+
 /-- Every chain of partial isometries between `p` and `q`, preordered by extension, is bounded
 above: by `0` if it is empty, and otherwise by its strong limit. -/
 private theorem PartialIsometryBetween.bddAbove_of_isChain {p q : H →L[ℂ] H}
@@ -227,15 +224,16 @@ private theorem PartialIsometryBetween.bddAbove_of_isChain {p q : H →L[ℂ] H}
   have : IsDirectedOrder c := hc.directedOn.isDirectedOrder
   have : Nonempty c := hne.to_subtype
   obtain ⟨w, hwM, hw, hwP, hlim⟩ := exists_extends_of_directed (ι := c)
-    (fun i => i.val.mem) (fun i => i.val.isStarProjection) (fun _ _ hij => hij)
+    (fun i => i.val.mem) (fun i => i.val.isStarProjection)
+    (fun i j hij => le_iff.1 (Subtype.coe_le_coe.2 hij))
   -- The limit inherits `w * p = w` and `q * w = w` from the chain.
-  have hwp : 1 * w = w * p := mul_eq_mul_of_tendsto hlim fun i : c => by
-    rw [one_mul, i.val.mul_right]
-  have hqw : q * w = w * 1 := mul_eq_mul_of_tendsto hlim fun i : c => by
-    rw [mul_one, i.val.mul_left]
+  have hwp : 1 * w = w * p := ContinuousLinearMap.comp_eq_comp_of_tendsto hlim fun i : c =>
+    (one_mul _).trans i.val.mul_right.symm
+  have hqw : q * w = w * 1 := ContinuousLinearMap.comp_eq_comp_of_tendsto hlim fun i : c =>
+    i.val.mul_left.trans (mul_one _).symm
   rw [one_mul] at hwp
   rw [mul_one] at hqw
-  exact ⟨⟨w, hwM, hw, hwp.symm, hqw⟩, fun a ha => hwP ⟨a, ha⟩⟩
+  exact ⟨⟨w, hwM, hw, hwp.symm, hqw⟩, fun a ha => le_iff.2 (hwP ⟨a, ha⟩)⟩
 
 /-- There is a partial isometry `v ∈ M` with initial projection under `p` and final projection
 under `q` that no other such partial isometry properly extends. -/
@@ -246,7 +244,8 @@ private theorem exists_maximal_partialIsometry (p q : H →L[ℂ] H) :
   obtain ⟨m, hm⟩ := zorn_le (α := PartialIsometryBetween M p q) fun c hc =>
     PartialIsometryBetween.bddAbove_of_isChain hc
   exact ⟨m.val, m.mem, m.isStarProjection, m.mul_right, m.mul_left, fun u huM hu hup hqu hmu =>
-    hm (b := ⟨u, huM, hu, hup, hqu⟩) hmu⟩
+    PartialIsometryBetween.le_iff.1 <| hm (b := ⟨u, huM, hu, hup, hqu⟩) <|
+      PartialIsometryBetween.le_iff.2 hmu⟩
 
 /-- A maximal partial isometry `v ∈ M` with `v * p = v` and `q * v = v` leaves no room for a
 nonzero partial isometry `u ∈ M` from the remainder `p - star v * v` into the remainder
