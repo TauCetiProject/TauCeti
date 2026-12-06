@@ -77,9 +77,10 @@ charts, requires `p > 2`.
 
 ## Implementation notes
 
-The radial calculus is shared with `TauCeti.logLogTraceExample`, the same profile placed at a
-boundary point of the unit disc: `Real.hasDerivAt_log_log_const_div`,
-`Real.tendsto_log_log_const_div_nhdsNE_zero`, `TauCeti.integrableOn_log_log_const_div_pow` and
+The derivative and limit of `log log (4 / r)`, `Real.hasDerivAt_log_log_const_div` and
+`Real.tendsto_log_log_const_div_nhdsNE_zero`, are shared with `TauCeti.logLogTraceExample`, the
+same profile placed at a boundary point of the unit disc. The radial integrability in dimension
+`d` uses the general `TauCeti.integrableOn_log_log_const_div_pow` and
 `TauCeti.integrableOn_inv_mul_log_const_div_rpow`, all with `c = 4`.
 
 ## References
