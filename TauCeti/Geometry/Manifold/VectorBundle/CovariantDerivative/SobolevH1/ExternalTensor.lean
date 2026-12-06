@@ -328,11 +328,13 @@ theorem inner_toLp_externalTensor (u u' : cov₁.SobolevH1) (v v' : cov₂.Sobol
     (E' := LpSection ℝ (ProjectiveTensor ℝ F G)
     (ExternalTensor ℝ V W) 2 (riemannianVolume (I.prod J) (M × N))) _ _ _
 
-/-- `energyForm_externalTensor`, with the inner products written through `innerSL`. -/
-private theorem energyForm_externalTensor_innerSL (u u' : cov₁.SobolevH1) (v v' : cov₂.SobolevH1) :
+/-- **The energy of external tensor products of `H¹` sections**:
+`Q(u ⊗ v, u' ⊗ v') = Q(u, u') ⟪[v], [v']⟫ + ⟪[u], [u']⟫ Q(v, v')`, where `Q` are the energy forms
+and `[·]` the values in `L²`. -/
+theorem energyForm_externalTensor (u u' : cov₁.SobolevH1) (v v' : cov₂.SobolevH1) :
     energyForm (externalTensor cov₁ cov₂ u v) (externalTensor cov₁ cov₂ u' v') =
-      energyForm u u' * innerSL ℝ (toLp cov₂ v) (toLp cov₂ v') +
-        innerSL ℝ (toLp cov₁ u) (toLp cov₁ u') * energyForm v v' := by
+      energyForm u u' * ⟪toLp cov₂ v, toLp cov₂ v'⟫_ℝ +
+        ⟪toLp cov₁ u, toLp cov₁ u'⟫_ℝ * energyForm v v' := by
   induction u using induction_on with
   | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
   | h s =>
@@ -347,15 +349,6 @@ private theorem energyForm_externalTensor_innerSL (u u' : cov₁.SobolevH1) (v v
   | h t' =>
     simp only [externalTensor_ofSmooth_ofSmooth]
     exact energyForm_ofSmooth_externalTensor cov₁ cov₂ s s' t t'
-
-/-- **The energy of external tensor products of `H¹` sections**:
-`Q(u ⊗ v, u' ⊗ v') = Q(u, u') ⟪[v], [v']⟫ + ⟪[u], [u']⟫ Q(v, v')`, where `Q` are the energy forms
-and `[·]` the values in `L²`. -/
-theorem energyForm_externalTensor (u u' : cov₁.SobolevH1) (v v' : cov₂.SobolevH1) :
-    energyForm (externalTensor cov₁ cov₂ u v) (externalTensor cov₁ cov₂ u' v') =
-      energyForm u u' * ⟪toLp cov₂ v, toLp cov₂ v'⟫_ℝ +
-        ⟪toLp cov₁ u, toLp cov₁ u'⟫_ℝ * energyForm v v' :=
-  energyForm_externalTensor_innerSL cov₁ cov₂ u u' v v'
 
 /-- **The `H¹` inner product of external tensor products of `H¹` sections**:
 `⟪u ⊗ v, u' ⊗ v'⟫_{H¹} + ⟪[u ⊗ v], [u' ⊗ v']⟫`
