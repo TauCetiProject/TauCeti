@@ -126,26 +126,27 @@ theorem characterFirstChernClass_hopf_id :
 
 /-- The `i`-th coordinate of a point of the fibre of the finite torus model over `b`, a point of
 the fibre of the Hopf bundle over `b i`. -/
-def torusModelCoord (i : ι) (b : ι → ComplexProjectiveSpace n)
+def torusModelHopfFiber (i : ι) (b : ι → ComplexProjectiveSpace n)
     (x : MapFiber (torusModelProj ι n) b) : MapFiber (mk n) (b i) :=
   ⟨(LeftToRightAction.equiv _ _).symm x.val i, (torusModelProj_apply x.val i).symm.trans
     (congrFun x.property i)⟩
 
 @[simp]
-theorem coe_torusModelCoord (i : ι) (b : ι → ComplexProjectiveSpace n)
+theorem coe_torusModelHopfFiber (i : ι) (b : ι → ComplexProjectiveSpace n)
     (x : MapFiber (torusModelProj ι n) b) :
-    (torusModelCoord i b x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) =
+    (torusModelHopfFiber i b x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) =
       (LeftToRightAction.equiv _ _).symm x.val i :=
   (rfl)
 
 /-- The coordinate map turns the right action of the torus into the right action of `U(1)` on the
 Hopf sphere through the inverse coordinate character: `(x · t)ᵢ = tᵢ⁻¹ • xᵢ = xᵢ · χᵢ(t)⁻¹`. -/
-theorem torusModelCoord_op_smul (i : ι) (b : ι → ComplexProjectiveSpace n)
+theorem torusModelHopfFiber_op_smul (i : ι) (b : ι → ComplexProjectiveSpace n)
     (x : MapFiber (torusModelProj ι n) b) (t : ι → sphere (0 : ℂ) 1) :
-    torusModelCoord i b (op t • x) = op ((torusCoordinate i)⁻¹ t) • torusModelCoord i b x := by
+    torusModelHopfFiber i b (op t • x) =
+      op ((torusCoordinate i)⁻¹ t) • torusModelHopfFiber i b x := by
   apply Subtype.ext
-  rw [MapFiber.coe_smul, hopfRightAction_op_smul, coe_torusModelCoord, coe_torusModelCoord,
-    coe_torusModelFiberAction_smul, LeftToRightAction.equiv_symm_op_smul]
+  rw [MapFiber.coe_smul, hopfRightAction_op_smul, coe_torusModelHopfFiber,
+    coe_torusModelHopfFiber, coe_torusModelFiberAction_smul, LeftToRightAction.equiv_symm_op_smul]
   -- Both sides are `(t i)⁻¹ • xᵢ`: on the left through the action of `sphere (0 : ℂ) 1`, on the
   -- right through the action of `Circle`, which is that action read through the definitional
   -- equality of `Circle` with `sphere (0 : ℂ) 1` (as in `hopfRightAction`).
@@ -155,10 +156,10 @@ variable [Finite ι]
 
 /-- The coordinate map is continuous on total spaces, as a map to the pullback of the Hopf bundle
 along the `i`-th projection. -/
-theorem continuous_torusModelCoord (i : ι) :
+theorem continuous_torusModelHopfFiber (i : ι) :
     Continuous fun x : TotalSpace (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) ↦
       TotalSpace.mk' Circle (E := ⇑(ContinuousMap.eval (X := fun _ : ι ↦ ComplexProjectiveSpace n)
-        i) *ᵖ (MapFiber (mk n))) x.proj (torusModelCoord i x.proj x.snd) :=
+        i) *ᵖ (MapFiber (mk n))) x.proj (torusModelHopfFiber i x.proj x.snd) :=
   (inducing_pullbackTotalSpaceEmbedding _ _ _).continuous_iff.2
     (continuous_prodMk.2 ⟨FiberBundle.continuous_proj _ _, continuous_induced_rng.2 <|
       (continuous_apply i).comp (LeftToRightAction.continuous_equiv_symm.comp
@@ -177,14 +178,15 @@ theorem characterFirstChernClass_torusModel_inv_torusCoordinate (i : ι) :
   have := nonempty_fiber_of_nonempty Circle (MapFiber (mk n))
   rw [PrincipalBundle.characterFirstChernClass_eq_of_equivariant _
       (⇑(ContinuousMap.eval (X := fun _ : ι ↦ ComplexProjectiveSpace n) i) *ᵖ (MapFiber (mk n)))
-      (torusCoordinate i)⁻¹ (torusModelCoord i) (torusModelCoord_op_smul i)
-      (continuous_torusModelCoord i),
+      (torusCoordinate i)⁻¹ (torusModelHopfFiber i) (torusModelHopfFiber_op_smul i)
+      (continuous_torusModelHopfFiber i),
     ← PrincipalBundle.characterFirstChernClass_id,
     PrincipalBundle.characterFirstChernClass_pullback, characterFirstChernClass_hopf_id]
 
 /-- **The line of a coordinate character.** On the finite torus model `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι`, the
 line of the coordinate character `t ↦ tᵢ` has first Chern class `-pᵢ^* c`, minus the pullback of the
 first Chern class of the Hopf line along the `i`-th projection. -/
+@[simp]
 theorem characterFirstChernClass_torusModel_torusCoordinate (i : ι) :
     PrincipalBundle.characterFirstChernClass (MapFiber (torusModelProj ι n)) (torusCoordinate i) =
       -TopCat.singularCohomologyMap
@@ -201,8 +203,7 @@ theorem characterFirstChernClass_torusModel_prod_zpow [Fintype ι] (a : ι → �
       -∑ i, a i • TopCat.singularCohomologyMap
         (TopCat.ofHom (ContinuousMap.eval (X := fun _ : ι ↦ ComplexProjectiveSpace n) i)) 2
         (hopfLineFirstChernClass n) := by
-  simp [PrincipalBundle.characterFirstChernClass_prod,
-    characterFirstChernClass_torusModel_torusCoordinate]
+  simp
 
 /-- **The finite models are compatible.** For every character `χ` of the torus, the class of the
 line of `χ` on the model `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι` is the pullback, along the coordinatewise inclusion
