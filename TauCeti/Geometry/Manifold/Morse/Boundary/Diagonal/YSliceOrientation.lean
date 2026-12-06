@@ -139,15 +139,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [T2Space M]
   {f₀ f₁ f₂ : M → ℝ} {X₀ X₁ X₂ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The ordered sum of the spaces of coordinates of negative weight of two Morse charts, at `q`
-for `f₁` and at `r` for `f₂`, has dimension `ind q + ind r`. -/
-theorem MorseChart.finrank_negativeWeight_fun_prod {q r : M} (φq : MorseChart E f₁ q)
-    (φr : MorseChart E f₂ r) :
-    Module.finrank ℝ (({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ)) =
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r := by
-  rw [Module.finrank_prod, φq.finrank_negativeWeight_fun, φr.finrank_negativeWeight_fun]
-
 namespace IsAdaptedPseudoGradient
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
@@ -171,10 +162,8 @@ include hφp hφq hφr
 
 /-- **The comparison maps vary continuously on the Y-slice.** The comparison map at `y` is
 continuous at every point of `W^u_{X₀}(p) ∩ W^s_{X₁}(q) ∩ W^s_{X₂}(r)` within it, as a function of
-`y` with values in the fixed space of linear maps from `Vp` to `Vq × Vr`: its two components are the
-comparison maps of the pairs `(X₀, X₁)` and `(X₀, X₂)`
-(`TauCeti.IsAdaptedPseudoGradient.continuousWithinAt_pairComparison`). No index or transversality
-condition is needed. -/
+`y` with values in the fixed space of linear maps from `Vp` to `Vq × Vr`. No index or
+transversality condition is needed. -/
 theorem continuousWithinAt_morseYComparison (hf₀ : IsMorse 𝓘(ℝ, E) f₀) {y₀ : M}
     (hy₀ : y₀ ∈ hX₀.morseYSlice hX₁ hX₂ p q r) :
     ContinuousWithinAt (hX₀.morseYComparison hX₁ hX₂ φp φq φr)
@@ -184,6 +173,7 @@ theorem continuousWithinAt_morseYComparison (hf₀ : IsMorse 𝓘(ℝ, E) f₀) 
     fun y hy ↦ ⟨((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).1, ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).2.1⟩
   have hsr : hX₀.morseYSlice hX₁ hX₂ p q r ⊆ hX₀.flow.unstableSet p ∩ hX₂.flow.stableSet r :=
     fun y hy ↦ ⟨((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).1, ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).2.2⟩
+  -- The two components are the comparison maps of the pairs `(X₀, X₁)` and `(X₀, X₂)`.
   refine continuousWithinAt_clm_apply.2 fun v ↦ ?_
   convert (continuousWithinAt_clm_apply.1
       ((continuousWithinAt_pairComparison hφp hφq hf₀ ⟨hp, hq⟩).mono hsq) v).prodMk
@@ -200,15 +190,15 @@ theorem continuousOn_morseYComparison (hf₀ : IsMorse 𝓘(ℝ, E) f₀) :
 namespace IsMorseSmaleTriple
 
 /-- **The comparison map of a Morse–Smale triple is onto.** At every point `y` of
-`W^u_{X₀}(p) ∩ W^s_{X₁}(q) ∩ W^s_{X₂}(r)`, the comparison map `Vp → Vq × Vr` is surjective. Write
-`U`, `S₁` and `S₂` for the tangent spaces of the three manifolds at `y`. By `U + S₁ = T_y M` a
-vector `a₁` of `U` has the prescribed normal coordinates `w₁` for `W^s_{X₁}(q)`; by
-`(U ∩ S₁) + S₂ = T_y M` a vector `c` of `U ∩ S₁` corrects `a₁` to a vector `a₁ + c` of `U` with the
-prescribed normal coordinates `w₂` for `W^s_{X₂}(r)`, and adding `c` does not change the normal
-coordinates for `W^s_{X₁}(q)`, which vanish on `S₁`. -/
+`W^u_{X₀}(p) ∩ W^s_{X₁}(q) ∩ W^s_{X₂}(r)`, the comparison map `Vp → Vq × Vr` is surjective. -/
 theorem surjective_morseYComparison (h : IsMorseSmaleTriple hX₀ hX₁ hX₂)
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀) {y : M} (hy : y ∈ hX₀.morseYSlice hX₁ hX₂ p q r) :
     Surjective (hX₀.morseYComparison hX₁ hX₂ φp φq φr y) := by
+  -- Write `U`, `S₁` and `S₂` for the tangent spaces of the three manifolds at `y`. By
+  -- `U + S₁ = T_y M` a vector `a₁` of `U` has the prescribed normal coordinates `w₁` for
+  -- `W^s_{X₁}(q)`; by `(U ∩ S₁) + S₂ = T_y M` a vector `c` of `U ∩ S₁` corrects `a₁` to a vector
+  -- `a₁ + c` of `U` with the prescribed normal coordinates `w₂` for `W^s_{X₂}(r)`, and adding `c`
+  -- does not change the normal coordinates for `W^s_{X₁}(q)`, which vanish on `S₁`.
   obtain ⟨hp, hq, hr⟩ := (hX₀.mem_morseYSlice hX₁ hX₂).1 hy
   obtain ⟨h₁, h₂⟩ := h.span_mtangentConeAt_sup_eq_top_and_inf_sup_eq_top hy
   rintro ⟨w₁, w₂⟩
@@ -306,15 +296,14 @@ include hφp hφq hφr
 
 /-- **The comparison map is an isomorphism on a rigid Y-slice.** For a Morse–Smale triple with
 `ind p = ind q + ind r`, at every point of `W^u_{X₀}(p) ∩ W^s_{X₁}(q) ∩ W^s_{X₂}(r)` the comparison
-map `Vp → Vq × Vr` is bijective: it is onto
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.surjective_morseYComparison`) between spaces
-of the same dimension. -/
+map `Vp → Vq × Vr` is bijective. -/
 theorem bijective_morseYComparison (h : IsMorseSmaleTriple hX₀ hX₁ hX₂)
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
     (hpqr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
       manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) {y : M}
     (hy : y ∈ hX₀.morseYSlice hX₁ hX₂ p q r) :
     Bijective (hX₀.morseYComparison hX₁ hX₂ φp φq φr y) := by
+  -- It is onto between spaces of the same dimension.
   have hs := h.surjective_morseYComparison hφp hφq hφr hf₀ hy
   refine ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).2 hs, hs⟩
   rw [φp.finrank_negativeWeight_fun, φq.finrank_negativeWeight_fun_prod φr, hpqr]
@@ -366,11 +355,11 @@ include h h₀ h₁ h₂ hf₀
 /-- **The integral Morse diagonal of a Morse–Smale triple modulo two is the mod-two Morse
 diagonal.** For a Morse–Smale triple of Morse–Smale pseudo-gradients adapted to Morse functions,
 the integral Morse diagonal with coefficients in `ZMod 2` is the mod-two Morse diagonal
-`TauCeti.morseDiagonalMap` of the Y-slices, whatever the orientations: the rigid Y-slices are
-finite and the comparison map is an isomorphism at each of their points. -/
+`TauCeti.morseDiagonalMap` of the Y-slices, whatever the orientations. -/
 theorem signedMorseDiagonalMap_zmod_two :
     hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ (ZMod 2) =
       morseDiagonalMap f₀ hf₁ hf₂ (hX₀.morseYSlice hX₁ hX₂) :=
+  -- The rigid Y-slices are finite and the comparison map is an isomorphism at each of their points.
   IsAdaptedPseudoGradient.signedMorseDiagonalMap_zmod_two hf₁ hf₂
     (fun _ _ _ hpqr ↦ h.finite_morseYSlice h₀ h₁ h₂ hf₀ hf₁ hf₂ hpqr.le)
     fun p q r hpqr _ hy ↦ h.bijective_morseYComparison (𝔬₀.coord_mfderiv_chart p)
@@ -544,9 +533,7 @@ include hφp hφq hφr
 kernel, and `v y` families of vectors of `Vp` tending to `b₀` as `y` tends to `y₀` in the Y-slice.
 Then at the points `y` of the Y-slice near `y₀`, a basis of the kernel of the comparison map at `y`
 made of the vectors `v y` is positive for the orientation of the Y-slice at `y` exactly when `b₀` is
-positive for the orientation at `y₀`. The comparison maps are continuous
-(`TauCeti.IsAdaptedPseudoGradient.continuousWithinAt_morseYComparison`), so this is the local
-constancy of the orientations of the kernels of a continuous family of surjections. -/
+positive for the orientation at `y₀`. -/
 theorem eventually_morseYSliceOrientation_eq_iff
     (o₀ : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)))
     (o₁ : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₁ q)))
@@ -567,6 +554,7 @@ theorem eventually_morseYSliceOrientation_eq_iff
         (∀ i, (b i : {i // φp.weight i < 0} → ℝ) = v y i) →
         (hX₀.morseYSliceOrientation hX₁ hX₂ φp φq φr o₀ o₁ o₂ hk y hC = b.orientation ↔
           hX₀.morseYSliceOrientation hX₁ hX₂ φp φq φr o₀ o₁ o₂ hk y₀ hC₀ = b₀.orientation) := by
+  -- The local constancy of the orientations of the kernels of a continuous family of surjections.
   filter_upwards [Orientation.eventually_orientation_eq_shortExactLeft_iff_of_tendsto
     (continuousWithinAt_morseYComparison hφp hφq hφr hf₀ hy₀) hC₀ b₀ hv
     (φq.finrank_negativeWeight_fun_prod φr) (Orientation.reindex ℝ _ (finCongr hk) o₀)
