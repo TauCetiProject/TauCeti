@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.Algebra.Homology.Ext.Total
 import Mathlib.Algebra.Homology.ShortComplex.Abelian
+import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
 # Torsion annihilation and surjectivity of pullbacks on Ext and TotalExt
@@ -19,12 +20,20 @@ and `TotalExt (-, M)`, and that any morphism `f : N ⟶ L` factoring after postc
 `q ≫ cokernel.π (ℓ • 𝟙 R) ≫ j` with `IsExtEquivFor M q`, `Mono (ℓ • 𝟙 R)`, and `IsExtEquivFor M j`
 induces surjective pullbacks on `Extⁿ(-, M)` and `TotalExt (-, M)`:
 
+* `CategoryTheory.Abelian.Ext.comp_mk₀_nsmul_id` and `CategoryTheory.Abelian.Ext.mk₀_nsmul_id_comp`:
+  composing on the right or left with `Ext.mk₀ (ℓ • 𝟙 _)` is multiplication by `ℓ`.
+* `CategoryTheory.Abelian.shortExact_nsmul_cokernel`: short exactness of
+  `0 ⟶ N --(ℓ • 𝟙 N)--> N ⟶ cokernel (ℓ • 𝟙 N) ⟶ 0` when `Mono (ℓ • 𝟙 N)`.
+* `CategoryTheory.Abelian.TotalExt.mk₀_comp_surjective_iff` and
+  `CategoryTheory.Abelian.IsExtEquivFor.bijective_totalExt_mk₀_comp_iff`: degreewise
+  characterizations of surjectivity and bijectivity for `TotalExt.comp (TotalExt.mk₀ α)`.
 * `CategoryTheory.Abelian.Ext.nsmul_eq_zero_of_nsmul_id_eq_zero` and
-  `CategoryTheory.Abelian.TotalExt.nsmul_eq_zero_of_nsmul_id_eq_zero`
-* `CategoryTheory.Abelian.Ext.precomp_cokernel_π_nsmul_surjective` and
-  `CategoryTheory.Abelian.TotalExt.precomp_cokernel_π_nsmul_surjective`
-* `CategoryTheory.Abelian.Ext.precomp_surjective_of_comp_eq_cokernel_π` and
-  `CategoryTheory.Abelian.TotalExt.precomp_surjective_of_comp_eq_cokernel_π`
+  `CategoryTheory.Abelian.TotalExt.nsmul_eq_zero_of_nsmul_id_eq_zero`: torsion annihilation.
+* `CategoryTheory.Abelian.Ext.precomp_mk₀_cokernel_π_surjective`,
+  `CategoryTheory.Abelian.TotalExt.mk₀_comp_cokernel_π_surjective`,
+  `CategoryTheory.Abelian.Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π`, and
+  `CategoryTheory.Abelian.TotalExt.mk₀_comp_surjective_of_comp_eq_cokernel_π`: surjectivity of
+  pullbacks on `Ext` and `TotalExt`.
 
 ## References
 
@@ -44,15 +53,59 @@ universe w v u
 
 namespace CategoryTheory.Abelian
 
-variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
+variable {C : Type u} [Category.{v} C] [Abelian C]
+
+/-- When `ℓ • 𝟙 N` is a monomorphism, `0 ⟶ N --(ℓ • 𝟙 N)--> N ⟶ cokernel (ℓ • 𝟙 N) ⟶ 0` is short
+exact. -/
+theorem shortExact_nsmul_cokernel {N : C} {ℓ : ℕ} [Mono (ℓ • 𝟙 N)] :
+    (ShortComplex.mk (ℓ • 𝟙 N) (cokernel.π (ℓ • 𝟙 N)) (cokernel.condition _)).ShortExact :=
+  ShortComplex.ShortExact.mk' (ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel _))
+    inferInstance inferInstance
+
+variable [HasExt.{w} C]
+
+/-- Postcomposing with `Ext.mk₀ (ℓ • 𝟙 M)` is multiplication by `ℓ`. -/
+@[simp]
+theorem Ext.comp_mk₀_nsmul_id {N M : C} {n : ℕ} (ℓ : ℕ) (y : Ext.{w} N M n) :
+    y.comp (Ext.mk₀ (ℓ • 𝟙 M)) (add_zero n) = ℓ • y := by
+  induction ℓ with
+  | zero => simp
+  | succ k ih => simp [add_nsmul, Ext.mk₀_add, Ext.comp_add, ih, Ext.comp_mk₀_id]
+
+/-- Precomposing with `Ext.mk₀ (ℓ • 𝟙 N)` is multiplication by `ℓ`. -/
+@[simp]
+theorem Ext.mk₀_nsmul_id_comp {N M : C} {n : ℕ} (ℓ : ℕ) (y : Ext.{w} N M n) :
+    (Ext.mk₀ (ℓ • 𝟙 N)).comp y (zero_add n) = ℓ • y := by
+  induction ℓ with
+  | zero => simp
+  | succ k ih => simp [add_nsmul, Ext.mk₀_add, Ext.add_comp, ih, Ext.mk₀_id_comp]
+
+/-- Left multiplication by `TotalExt.mk₀ f` is surjective on `TotalExt (-, M)` if and only if
+precomposition with `Ext.mk₀ f` is surjective on `Extⁿ(-, M)` in every degree `n`. -/
+theorem TotalExt.mk₀_comp_surjective_iff {N L M : C} (f : N ⟶ L) :
+    Function.Surjective (TotalExt.comp (Z := M) (TotalExt.mk₀.{w} f)) ↔
+      ∀ n : ℕ, Function.Surjective ((Ext.mk₀.{w} f).precomp M (zero_add n)) := by
+  have hfun : ⇑(TotalExt.comp (Z := M) (TotalExt.mk₀.{w} f)) =
+      ⇑(DirectSum.map fun n ↦ (Ext.mk₀.{w} f).precomp M (zero_add n)) :=
+    funext (TotalExt.mk₀_comp f)
+  rw [hfun, DirectSum.map_surjective]
+
+/-- A morphism `α` is an `Ext`-equivalence for `M` if and only if left multiplication by
+`TotalExt.mk₀ α` is bijective on `TotalExt (-, M)`. -/
+theorem IsExtEquivFor.bijective_totalExt_mk₀_comp_iff {A B M : C} (α : A ⟶ B) :
+    IsExtEquivFor.{w} M α ↔
+      Function.Bijective (TotalExt.comp (Z := M) (TotalExt.mk₀.{w} α)) := by
+  have hfun : ⇑(TotalExt.comp (Z := M) (TotalExt.mk₀.{w} α)) =
+      ⇑(DirectSum.map fun n ↦ (Ext.mk₀.{w} α).precomp M (zero_add n)) :=
+    funext (TotalExt.mk₀_comp α)
+  rw [hfun, Function.Bijective, DirectSum.map_injective, DirectSum.map_surjective, ← forall_and,
+    isExtEquivFor_iff]
+  rfl
 
 /-- If `ℓ • 𝟙 M = 0`, then `ℓ` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
 theorem Ext.nsmul_eq_zero_of_nsmul_id_eq_zero {N M : C} {ℓ n : ℕ} (hM : ℓ • 𝟙 M = 0)
     (y : Ext.{w} N M n) : ℓ • y = 0 := by
-  have h1 : ℓ • y = y.comp (Ext.mk₀ (ℓ • 𝟙 M)) (add_zero n) := by
-    rw [← Ext.addEquiv₀_symm_apply, map_nsmul, Ext.addEquiv₀_symm_apply,
-      ← Ext.bilinearComp_apply_apply, map_nsmul, Ext.bilinearComp_apply_apply, Ext.comp_mk₀_id]
-  rw [h1, hM, ← Ext.addEquiv₀_symm_apply, map_zero, Ext.comp_zero]
+  rw [← Ext.comp_mk₀_nsmul_id ℓ y, hM, Ext.mk₀_zero, Ext.comp_zero]
 
 /-- If `ℓ • 𝟙 M = 0`, then `ℓ` annihilates `TotalExt N M` for every `N`. -/
 theorem TotalExt.nsmul_eq_zero_of_nsmul_id_eq_zero {N M : C} {ℓ : ℕ} (hM : ℓ • 𝟙 M = 0)
@@ -63,83 +116,41 @@ theorem TotalExt.nsmul_eq_zero_of_nsmul_id_eq_zero {N M : C} {ℓ : ℕ} (hM : �
 
 /-- If `ℓ • 𝟙 N` is a monomorphism and `ℓ • 𝟙 M = 0`, then pullback along
 `cokernel.π (ℓ • 𝟙 N) : N ⟶ cokernel (ℓ • 𝟙 N)` is surjective on `Extⁿ(-, M)`. -/
-theorem Ext.precomp_cokernel_π_nsmul_surjective {N M : C} {ℓ : ℕ} [Mono (ℓ • 𝟙 N)]
+theorem Ext.precomp_mk₀_cokernel_π_surjective {N M : C} {ℓ : ℕ} [Mono (ℓ • 𝟙 N)]
     (hM : ℓ • 𝟙 M = 0) (n : ℕ) :
-    Function.Surjective ((Ext.mk₀ (cokernel.π (ℓ • 𝟙 N))).precomp M (zero_add n)) := by
-  have hS : (ShortComplex.mk (ℓ • 𝟙 N) (cokernel.π (ℓ • 𝟙 N)) (cokernel.condition _)).ShortExact :=
-    ShortComplex.ShortExact.mk' (ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel _))
-      inferInstance inferInstance
-  intro y
-  have hy : (Ext.mk₀ (ℓ • 𝟙 N)).comp y (zero_add n) = 0 := by
-    rw [← Ext.addEquiv₀_symm_apply, map_nsmul, Ext.addEquiv₀_symm_apply,
-      ← Ext.bilinearComp_apply_apply, map_nsmul, AddMonoidHom.nsmul_apply,
-      Ext.bilinearComp_apply_apply, Ext.mk₀_id_comp]
-    exact Ext.nsmul_eq_zero_of_nsmul_id_eq_zero hM y
-  exact Ext.contravariant_sequence_exact₂ hS M y hy
+    Function.Surjective ((Ext.mk₀ (cokernel.π (ℓ • 𝟙 N))).precomp M (zero_add n)) := fun y ↦
+  Ext.contravariant_sequence_exact₂ shortExact_nsmul_cokernel M y <| by
+    rw [Ext.mk₀_nsmul_id_comp, Ext.nsmul_eq_zero_of_nsmul_id_eq_zero hM y]
 
 /-- If `ℓ • 𝟙 N` is a monomorphism and `ℓ • 𝟙 M = 0`, then pullback along
 `cokernel.π (ℓ • 𝟙 N) : N ⟶ cokernel (ℓ • 𝟙 N)` is surjective on `TotalExt (-, M)`. -/
-theorem TotalExt.precomp_cokernel_π_nsmul_surjective {N M : C} {ℓ : ℕ} [Mono (ℓ • 𝟙 N)]
+theorem TotalExt.mk₀_comp_cokernel_π_surjective {N M : C} {ℓ : ℕ} [Mono (ℓ • 𝟙 N)]
     (hM : ℓ • 𝟙 M = 0) :
-    Function.Surjective (TotalExt.comp (Z := M) (TotalExt.mk₀ (cokernel.π (ℓ • 𝟙 N)))) := by
-  have hS : (ShortComplex.mk (ℓ • 𝟙 N) (cokernel.π (ℓ • 𝟙 N)) (cokernel.condition _)).ShortExact :=
-    ShortComplex.ShortExact.mk' (ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel _))
-      inferInstance inferInstance
-  obtain ⟨hmid, -, -⟩ := TotalExt.exact_triangle hS M
-  intro y
-  refine (hmid y).mp ?_
-  have h1 : TotalExt.comp (TotalExt.mk₀ (ℓ • 𝟙 N)) y = ℓ • y := by
-    rw [TotalExt.mk₀, ← Ext.addEquiv₀_symm_apply, map_nsmul, map_nsmul,
-      Ext.addEquiv₀_symm_apply, map_nsmul, AddMonoidHom.nsmul_apply, TotalExt.mk₀_id_comp]
-  rw [h1]
-  exact TotalExt.nsmul_eq_zero_of_nsmul_id_eq_zero hM y
+    Function.Surjective (TotalExt.comp (Z := M) (TotalExt.mk₀ (cokernel.π (ℓ • 𝟙 N)))) :=
+  (TotalExt.mk₀_comp_surjective_iff _).mpr (Ext.precomp_mk₀_cokernel_π_surjective hM)
 
 /-- If `f ≫ r = q ≫ cokernel.π (ℓ • 𝟙 R) ≫ j` where `q` and `j` are `Ext`-equivalences for `M`,
 `ℓ • 𝟙 R` is a monomorphism, and `ℓ • 𝟙 M = 0`, then pullback along `f` is surjective on
 `Extⁿ(-, M)` in every degree `n`. -/
-theorem Ext.precomp_surjective_of_comp_eq_cokernel_π {N L R Q M : C} {ℓ : ℕ}
+theorem Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π {N L R Q M : C} {ℓ : ℕ}
     {f : N ⟶ L} {r : L ⟶ Q} {q : N ⟶ R} {j : cokernel (ℓ • 𝟙 R) ⟶ Q}
     (hfac : f ≫ r = q ≫ cokernel.π (ℓ • 𝟙 R) ≫ j) [Mono (ℓ • 𝟙 R)]
     (hq : IsExtEquivFor.{w} M q) (hj : IsExtEquivFor.{w} M j) (hM : ℓ • 𝟙 M = 0) (n : ℕ) :
     Function.Surjective ((Ext.mk₀ f).precomp M (zero_add n)) := by
-  have hcomp : Function.Surjective
-      (((Ext.mk₀ q).precomp M (zero_add n)) ∘
-        ((Ext.mk₀ (cokernel.π (ℓ • 𝟙 R))).precomp M (zero_add n)) ∘
-        ((Ext.mk₀ j).precomp M (zero_add n))) :=
-    (hq.bijective n).surjective.comp
-      ((Ext.precomp_cokernel_π_nsmul_surjective hM n).comp (hj.bijective n).surjective)
-  intro y
-  obtain ⟨z, hz⟩ := hcomp y
-  refine ⟨(Ext.mk₀ r).precomp M (zero_add n) z, ?_⟩
-  simpa only [Function.comp_apply, Ext.precomp, Ext.bilinearComp_apply_apply,
-    Ext.mk₀_comp_mk₀_assoc, hfac, Category.assoc] using hz
+  have h := (hq.bijective n).surjective.comp
+    ((Ext.precomp_mk₀_cokernel_π_surjective hM n).comp (hj.bijective n).surjective)
+  rw [← Ext.precomp_mk₀_comp, ← Ext.precomp_mk₀_comp, ← hfac, Ext.precomp_mk₀_comp] at h
+  exact h.of_comp
 
 /-- If `f ≫ r = q ≫ cokernel.π (ℓ • 𝟙 R) ≫ j` where `q` and `j` are `Ext`-equivalences for `M`,
 `ℓ • 𝟙 R` is a monomorphism, and `ℓ • 𝟙 M = 0`, then pullback along `f` is surjective on
 `TotalExt (-, M)`. -/
-theorem TotalExt.precomp_surjective_of_comp_eq_cokernel_π {N L R Q M : C} {ℓ : ℕ}
+theorem TotalExt.mk₀_comp_surjective_of_comp_eq_cokernel_π {N L R Q M : C} {ℓ : ℕ}
     {f : N ⟶ L} {r : L ⟶ Q} {q : N ⟶ R} {j : cokernel (ℓ • 𝟙 R) ⟶ Q}
     (hfac : f ≫ r = q ≫ cokernel.π (ℓ • 𝟙 R) ≫ j) [Mono (ℓ • 𝟙 R)]
     (hq : IsExtEquivFor.{w} M q) (hj : IsExtEquivFor.{w} M j) (hM : ℓ • 𝟙 M = 0) :
-    Function.Surjective (TotalExt.comp (Z := M) (TotalExt.mk₀ f)) := by
-  have hbij {A B : C} (α : A ⟶ B) (hα : IsExtEquivFor.{w} M α) :
-      Function.Bijective (TotalExt.comp (Z := M) (TotalExt.mk₀ α)) := by
-    have hfun : ⇑(TotalExt.comp (Z := M) (TotalExt.mk₀ α)) =
-        ⇑(DirectSum.map fun n ↦ (Ext.mk₀ α).precomp M (zero_add n)) :=
-      funext (TotalExt.mk₀_comp α)
-    rw [hfun]
-    exact ⟨(DirectSum.map_injective _).mpr fun n ↦ (hα.bijective n).injective,
-      (DirectSum.map_surjective _).mpr fun n ↦ (hα.bijective n).surjective⟩
-  have hcomp : Function.Surjective
-      (TotalExt.comp (Z := M) (TotalExt.mk₀ q) ∘
-        TotalExt.comp (Z := M) (TotalExt.mk₀ (cokernel.π (ℓ • 𝟙 R))) ∘
-        TotalExt.comp (Z := M) (TotalExt.mk₀ j)) :=
-    (hbij q hq).surjective.comp
-      ((TotalExt.precomp_cokernel_π_nsmul_surjective hM).comp (hbij j hj).surjective)
-  intro y
-  obtain ⟨z, hz⟩ := hcomp y
-  refine ⟨TotalExt.comp (TotalExt.mk₀ r) z, ?_⟩
-  simpa only [Function.comp_apply, ← TotalExt.comp_assoc, TotalExt.mk₀_comp_mk₀, hfac,
-    Category.assoc] using hz
+    Function.Surjective (TotalExt.comp (Z := M) (TotalExt.mk₀ f)) :=
+  (TotalExt.mk₀_comp_surjective_iff f).mpr
+    (Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π hfac hq hj hM)
 
 end CategoryTheory.Abelian

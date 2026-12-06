@@ -61,6 +61,12 @@ lemma IsExtEquivFor.bijective {α : X' ⟶ X} (h : IsExtEquivFor F α) (n : ℕ)
     Function.Bijective ((Ext.mk₀ α).precomp F (zero_add n)) :=
   h n
 
+/-- A morphism `α` is an `Ext`-equivalence for `F` if and only if precomposition with `Ext.mk₀ α`
+is bijective in every degree. -/
+lemma isExtEquivFor_iff (α : X' ⟶ X) :
+    IsExtEquivFor.{t} F α ↔ ∀ n : ℕ, Function.Bijective ((Ext.mk₀ α).precomp F (zero_add n)) :=
+  Iff.rfl
+
 /-- An isomorphism is an equivalence for every coefficient object. -/
 lemma isExtEquivFor_of_isIso (α : X' ⟶ X) [IsIso α] : IsExtEquivFor F α := fun n ↦ by
   refine Function.bijective_iff_has_inverse.mpr
