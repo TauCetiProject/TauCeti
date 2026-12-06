@@ -308,7 +308,6 @@ theorem configurationCountSeries_range_orbitTorus_eq_eulerProduct (hE : Module.f
   have hP (i : ι) : (1 - P i).det ≠ 0 := by
     rw [hPsub i]
     exact (hφ (d i)).det_id_sub_fixedPointDerivative_iterate_ne_zero (hd i) le_rfl (hxd i)
-      ((φ.contMDiff.iterate (d i)).mdifferentiableAt (by simp))
   have hN := tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus hxd hd horb hfin
   have key := TauCeti.hasProd_ofPowerSeries_torusWeightSeries (fun i ↦ hpos _ ⟨i, rfl⟩) hN hdet hP
   simp only [hPadd, hPsub] at key
@@ -346,7 +345,6 @@ theorem orbitZeta_eq_mapRingHom_configurationCountSeries_range_orbitTorus
     rw [hPpow]
     exact (hφ (d i * k)).det_id_sub_fixedPointDerivative_iterate_ne_zero
       (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hk)) le_rfl ((hxd i).mul_const k)
-      ((φ.contMDiff.iterate _).mdifferentiableAt (by simp))
   have hN := tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus hxd hd horb hfin
   have key := TauCeti.orbitZeta_eq_mapRingHom_tprod_ofPowerSeries_torusWeightSeries
     (fun i ↦ hpos _ ⟨i, rfl⟩) hN hdet hP K

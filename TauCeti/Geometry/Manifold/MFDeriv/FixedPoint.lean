@@ -163,7 +163,7 @@ with algebraic multiplicity. At a nondegenerate fixed point it is `(-1) ^ i₊`
   which `f` is differentiable is nondegenerate exactly when `det (1 - df_x) ≠ 0`.
 * `TauCeti.IsNondegenerateUpToPeriod.det_id_sub_fixedPointDerivative_iterate_ne_zero`: so a map
   nondegenerate up to period `N` has `det (1 - d(f^[k])_x) ≠ 0` at every periodic point `x` of
-  positive period `k ≤ N` at which `f^[k]` is differentiable.
+  positive period `k ≤ N`.
 * `TauCeti.isNondegenerateFixedPt_iterate_apply_iterate_iff`: in finite dimensions, the points of
   a periodic orbit of period `n` are all nondegenerate fixed points of `f^[n]` or none is.
 * `TauCeti.det_id_sub_fderivWithin_extChartAt_comp_extChartAt_symm`: `det (1 - df_x)` at a fixed
@@ -732,13 +732,13 @@ theorem isNondegenerateFixedPt_iff_det_id_sub_ne_zero [FiniteDimensional 𝕜 E]
 
 /-- **Nondegeneracy up to a period as a determinant condition.** On a manifold modelled on a
 finite-dimensional space, if `f` is nondegenerate up to period `N` and `x` is a periodic point of
-positive period `k ≤ N` at which `f^[k]` is differentiable, then `det (1 - d(f^[k])_x) ≠ 0`. -/
+positive period `k ≤ N`, then `det (1 - d(f^[k])_x) ≠ 0`. -/
 theorem IsNondegenerateUpToPeriod.det_id_sub_fixedPointDerivative_iterate_ne_zero
     [FiniteDimensional 𝕜 E] {N : ℕ} (h : IsNondegenerateUpToPeriod I f N) {k : ℕ} (hk : 0 < k)
-    (hkN : k ≤ N) (hx : IsPeriodicPt f k x) (hf : MDifferentiableAt I I f^[k] x) :
+    (hkN : k ≤ N) (hx : IsPeriodicPt f k x) :
     LinearMap.det (LinearMap.id - fixedPointDerivative I f^[k] ⟨x, hx.eq⟩) ≠ 0 :=
-  (isNondegenerateFixedPt_iff_det_id_sub_ne_zero ⟨x, hx.eq⟩ hf).1
-    (h.isNondegenerateFixedPt hk hkN hx)
+  have hnd := h.isNondegenerateFixedPt hk hkN hx
+  (isNondegenerateFixedPt_iff_det_id_sub_ne_zero ⟨x, hx.eq⟩ hnd.mdifferentiableAt).1 hnd
 
 /-- **Nondegeneracy is constant along a periodic orbit.** If `x` is a periodic point of period `n`
 of a map `f` differentiable at every point of the orbit of `x`, then every point `f^[j] x` of the
