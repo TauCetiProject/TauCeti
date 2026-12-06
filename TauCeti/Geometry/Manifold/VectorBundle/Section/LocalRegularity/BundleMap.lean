@@ -39,7 +39,7 @@ components `Sₖ` of `T` along the `bₖ`
 (`TauCeti.BundleTest.exists_chart_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap`),
 and invariant notions of local regularity are preserved by smooth multiples and finite sums. The
 same chart computation shows that `T ∘ ϕ` preserves microlocal regularity, in
-`TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundleMap`.
+`TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Bundle.Map`.
 
 ## References
 

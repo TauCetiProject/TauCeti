@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Density
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundleMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Bundle.Map
 
 /-!
 # Wave front sets of scalar distributions and of distribution densities

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundleMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Bundle.Map
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Product.Cone
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct

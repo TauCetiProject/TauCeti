@@ -41,6 +41,9 @@ of `ζ ∘ ι₂` in `d` (`OpenPartialHomeomorph.toDual_symm_comp_mfderiv_prodWi
   chart.
 * `TauCeti.diagonalWithLp`: the diagonal `x ↦ (x, x)`, as a smooth map into `M × M` with the
   Euclidean product model.
+* `TauCeti.fstWithLp`, `TauCeti.sndWithLp`: the projections of `M × N` with the Euclidean product
+  model, whose derivatives are the projections of `WithLp 2 (E × E')`
+  (`TauCeti.mfderiv_fstWithLp`, `TauCeti.mfderiv_sndWithLp`).
 -/
 
 public section
@@ -202,5 +205,59 @@ variable {I M}
 @[simp]
 theorem diagonalWithLp_apply (x : M) : diagonalWithLp I M x = (x, x) :=
   (rfl)
+
+variable (I M) {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+  (J : ModelWithCorners 𝕜 E' H') (N : Type*) [TopologicalSpace N] [ChartedSpace H' N]
+
+/-- The **first projection** `(x, y) ↦ x` of `M × N`, as a smooth map from `M × N` with the
+Euclidean product model `I.prodWithLp J`. Pulling distributions on `M` back along it gives the
+distributions `S ⊗ 1` on `M × N`.
+
+Its body is exposed so that, as a continuous map, it unfolds to `ContinuousMap.fst`: the pullback
+of a bundle along it is then by definition the pullback along `ContinuousMap.fst` from which the
+external tensor product `TauCeti.ExternalTensor` is built. -/
+@[expose] def fstWithLp : C^∞⟮I.prodWithLp J, M × N; I, M⟯ :=
+  ⟨Prod.fst, ((prodContinuousLinearEquiv 2 𝕜 E E').symm.contMDiff_transContinuousLinearEquiv_left
+    (I := I.prod J)).2 contMDiff_fst⟩
+
+/-- The **second projection** `(x, y) ↦ y` of `M × N`, as a smooth map from `M × N` with the
+Euclidean product model `I.prodWithLp J`. Pulling distributions on `N` back along it gives the
+distributions `1 ⊗ T` on `M × N`. Its body is exposed for the same reason as that of
+`TauCeti.fstWithLp`. -/
+@[expose] def sndWithLp : C^∞⟮I.prodWithLp J, M × N; J, N⟯ :=
+  ⟨Prod.snd, ((prodContinuousLinearEquiv 2 𝕜 E E').symm.contMDiff_transContinuousLinearEquiv_left
+    (I := I.prod J)).2 contMDiff_snd⟩
+
+variable {I M J N}
+
+@[simp]
+theorem fstWithLp_apply (p : M × N) : fstWithLp I M J N p = p.1 :=
+  (rfl)
+
+@[simp]
+theorem sndWithLp_apply (p : M × N) : sndWithLp I M J N p = p.2 :=
+  (rfl)
+
+/-- The derivative of the first projection of `M × N`, for the Euclidean product model, is the
+first projection `WithLp 2 (E × E') → E`. -/
+theorem mfderiv_fstWithLp (p : M × N) :
+    mfderiv (I.prodWithLp J) I (fstWithLp I M J N) p = WithLp.fstL 2 𝕜 E E' := by
+  have h := (I.prod J).mfderiv_transContinuousLinearEquiv I
+    (prodContinuousLinearEquiv 2 𝕜 E E').symm (ContinuousLinearEquiv.refl 𝕜 E) Prod.fst p
+  rw [mfderiv_fst] at h
+  -- The target model `I.transContinuousLinearEquiv (ContinuousLinearEquiv.refl 𝕜 E)` of `h` is `I`
+  -- up to unfolding the identity, and the casts `tangentSpaceCastModel` are identities by
+  -- definition, with no rewriting lemmas in Mathlib; so `h` is the claim up to unfolding.
+  exact h
+
+/-- The derivative of the second projection of `M × N`, for the Euclidean product model, is the
+second projection `WithLp 2 (E × E') → E'`. -/
+theorem mfderiv_sndWithLp (p : M × N) :
+    mfderiv (I.prodWithLp J) J (sndWithLp I M J N) p = WithLp.sndL 2 𝕜 E E' := by
+  have h := (I.prod J).mfderiv_transContinuousLinearEquiv J
+    (prodContinuousLinearEquiv 2 𝕜 E E').symm (ContinuousLinearEquiv.refl 𝕜 E') Prod.snd p
+  rw [mfderiv_snd] at h
+  -- As in `TauCeti.mfderiv_fstWithLp`, `h` is the claim up to unfolding.
+  exact h
 
 end TauCeti

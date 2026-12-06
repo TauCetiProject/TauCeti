@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundleProduct
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Bundle.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Bundle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Product
 import TauCeti.Geometry.Manifold.BumpFunction

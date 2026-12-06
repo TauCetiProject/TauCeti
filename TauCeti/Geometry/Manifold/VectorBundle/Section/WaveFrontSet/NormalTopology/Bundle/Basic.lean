@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundleMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Bundle.Map
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.SmulLeft
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.Ext
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -240,6 +240,12 @@ theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → BundleWaveFron
 instance : IsTopologicalAddGroup (BundleWaveFrontSpace F V Γ) :=
   isTopologicalAddGroup_iInf fun _ ↦ isTopologicalAddGroup_iInf fun hε ↦
     isTopologicalAddGroup_induced (contractₗ (Γ := Γ) hε)
+
+/-- `𝓓'_Γ(M; V)` is a real topological vector space, since its topology is induced by the linear
+contractions into the topological vector space `𝓓'_Γ(M)`. -/
+instance : ContinuousSMul ℝ (BundleWaveFrontSpace F V Γ) :=
+  continuousSMul_iInf fun _ ↦ continuousSMul_iInf fun hε ↦
+    continuousSMul_induced (contractₗ (Γ := Γ) hε)
 
 variable (F V Γ) in
 /-- The normal topology of `𝓓'_Γ(M; V)` is induced by the contractions with all the smooth sections
