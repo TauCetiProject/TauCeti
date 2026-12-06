@@ -249,6 +249,40 @@ attribute [simp] exteriorEmbedding_sphereExteriorBoundaryInclusion
 
 variable {hφ : Function.Injective φ} {Y : Type*} [TopologicalSpace Y]
 
+/-- Transport a surgery along equality of its entire framed-sphere map. The result space
+and both piece maps are retained; the exterior domain is reindexed by the same equality. -/
+@[expose]
+def congrFraming {ψ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M}
+    {hψ : Function.Injective ψ} (S : SphereSurgery hφ Y) (e : φ = ψ) :
+    SphereSurgery hψ Y := by
+  cases e
+  exact S
+
+/-- Framing transport preserves the value at every exterior point. -/
+@[simp]
+theorem congrFraming_exteriorEmbedding
+    {ψ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M} {hψ : Function.Injective ψ}
+    (S : SphereSurgery hφ Y) (e : φ = ψ) (x : sphereExterior ψ) :
+    (S.congrFraming (hψ := hψ) e).exteriorEmbedding x =
+      S.exteriorEmbedding ⟨x, by cases e; exact x.property⟩ := by
+  cases e
+  rfl
+
+/-- Framing transport preserves the value at every replacement point. -/
+@[simp]
+theorem congrFraming_ballSphereEmbedding
+    {ψ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M} {hψ : Function.Injective ψ}
+    (S : SphereSurgery hφ Y) (e : φ = ψ)
+    (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
+    (S.congrFraming (hψ := hψ) e).ballSphereEmbedding p = S.ballSphereEmbedding p := by
+  cases e
+  rfl
+
+/-- Transport along reflexive framing equality leaves the whole surgery record unchanged. -/
+@[simp]
+theorem congrFraming_refl (S : SphereSurgery hφ Y) :
+    S.congrFraming (hψ := hφ) rfl = S := (rfl)
+
 /-- **The two pieces of a surgery meet in the boundary** of `D^(k+1) × S^(q-1)`, which is the
 image of the boundary of the exterior. -/
 theorem range_inter_range (S : SphereSurgery hφ Y) :

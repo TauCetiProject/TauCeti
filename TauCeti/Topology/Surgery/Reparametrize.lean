@@ -123,7 +123,9 @@ variable [TopologicalSpace M]
   {φ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M}
   {hφ : Function.Injective φ} {Y : Type*} [TopologicalSpace Y]
 
-/-- Compatible tube and replacement reparameterizations give a surgery on the same carrier. -/
+/-- Compatible tube and replacement reparameterizations give a surgery on the same carrier.
+This uses equality of exterior sets, not equality of the framing maps: in general `φ ∘ T`
+is not `φ`, so `congrFraming` cannot replace the reparameterization construction. -/
 def reparametrize (S : SphereSurgery hφ Y)
     (T : (sphere (0 : E) 1 × closedBall (0 : F) 1) ≃
       (sphere (0 : E) 1 × closedBall (0 : F) 1))
@@ -189,9 +191,9 @@ variable (S : SphereSurgery hφ Y)
 @[simp]
 theorem reparametrize_exteriorEmbedding (x : sphereExterior (φ ∘ T)) :
     (S.reparametrize T R Q hQsurj hT hR).exteriorEmbedding x =
-      S.exteriorEmbedding ⟨x,
-        Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion
-          T Q hQsurj hT φ ▸ x.property⟩ := (rfl)
+      S.exteriorEmbedding ⟨x, (Set.ext_iff.mp
+        (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion
+          T Q hQsurj hT φ) (x : M)).mp x.property⟩ := (rfl)
 
 /-- Every replacement point follows the prescribed whole-piece reparameterization. -/
 @[simp]
