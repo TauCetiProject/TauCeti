@@ -68,6 +68,7 @@ theorem dualNumberMap_eq_trivSqZeroExtMapAlgHom {A' B' : Type*} [CommSemiring A'
     f.dualNumberMap = f.trivSqZeroExtMapAlgHom f.toRingHom.toSemilinearMap :=
   AlgHom.ext fun _ ↦ by
     ext <;> (rw [AlgHom.trivSqZeroExtMapAlgHom_apply]; simp)
+    -- `RingHom.toSemilinearMap` agrees definitionally with `f` on elements.
     rfl
 
 end AlgHom
