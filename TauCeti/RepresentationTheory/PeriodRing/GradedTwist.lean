@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.RepresentationTheory.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.RepresentationTheory.PeriodRing.Admissible
 
 /-!
@@ -19,9 +20,11 @@ import TauCeti.RepresentationTheory.PeriodRing.Admissible
 This file develops the abstract weight-extraction step for Hodge–Tate decompositions: given a
 semilinear `G`-action on a graded tensor product `⨁ a : ℤ, K ⊗[F] V a` where `g : G` acts on the
 `a`-th summand by `c ⊗ₜ v ↦ ((χ g ^ (-a) : Fˣ) • g • c) ⊗ₜ v`, the Tate–Sen invariants property
-recovers each graded piece `V h` directly from the `G`-module structure. In the motivating
-p-adic Hodge theory instance (`K = ℂ_p`, `F = ℚ_p`, `G = Gal(ℚ̄_p/ℚ_p)`, `χ` the cyclotomic
-character), this extracts the `h`-th Hodge–Tate summand from `ℂ_p ⊗_{ℚ_p} H^n_ét`.
+implies that the weight-`h` vectors are precisely the elements `DirectSum.of _ h (1 ⊗ₜ[F] v)` for
+`v : V h`, and that their `K`-span is the `h`-th summand. In the motivating p-adic Hodge theory
+instance (`K = ℂ_p`, `F = ℚ_p`, `G = Gal(ℚ̄_p/ℚ_p)`, `χ` the cyclotomic character), once a
+Hodge–Tate decomposition `ℂ_p ⊗_{ℚ_p} H^n_ét ≅ ⨁ a, ℂ_p(-a) ⊗_{ℚ_p} V a` is given, this identifies
+the `h`-th summand from the `G`-module structure.
 
 Here `K(r)` denotes `K` equipped with the `r`-twisted `G`-action `c ↦ (χ g ^ r : Fˣ) • g • c`.
 A vector `w : ⨁ a : ℤ, K ⊗[F] V a` is called a **weight-`h` vector** (following the negative
@@ -58,17 +61,14 @@ variable {G F K : Type*} [Monoid G] [CommSemiring F] [CommSemiring K] [Algebra F
 `c ⊗ₜ v ↦ ((χ g ^ (-a) : Fˣ) • g • c) ⊗ₜ v`. -/
 noncomputable def twistedTensorRep (χ : G →* Fˣ) (a : ℤ) {W : Type*} [AddCommMonoid W]
     [Module F W] : Representation F G (K ⊗[F] W) :=
-  Representation.periodRepresentation K (V := W)
-    { toFun := fun g ↦ (χ g ^ (-a) : Fˣ) • LinearMap.id
-      map_one' := by ext v; simp
-      map_mul' := fun g₁ g₂ ↦ by
-        ext v; simp [map_mul, mul_zpow, ← mul_smul, mul_comm] }
+  Representation.periodRepresentation K
+    (Representation.charTwist (χ ^ (-a)) (Representation.trivial F G W))
 
 @[simp]
 theorem twistedTensorRep_tmul (χ : G →* Fˣ) (a : ℤ) {W : Type*} [AddCommMonoid W] [Module F W]
     (g : G) (c : K) (v : W) :
     twistedTensorRep χ a g (c ⊗ₜ[F] v) = ((χ g ^ (-a) : Fˣ) • g • c) ⊗ₜ[F] v := by
-  simp [twistedTensorRep, TensorProduct.tmul_smul, TensorProduct.smul_tmul']
+  simp [twistedTensorRep, TensorProduct.tmul_smul, TensorProduct.smul_tmul', Units.smul_def]
 
 /-- Coordinates of `twistedTensorRep χ a g t` in a base-changed `F`-basis of `W`. -/
 theorem baseChange_repr_twistedTensorRep (χ : G →* Fˣ) (a : ℤ) {W ι : Type*} [AddCommMonoid W]
