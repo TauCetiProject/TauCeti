@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Boundary.LowerRange
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.GlobalEstimate
-import TauCeti.Analysis.PDE.EnergyForm.Restriction
-import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Data.ENNReal.Holder
 
 /-!
