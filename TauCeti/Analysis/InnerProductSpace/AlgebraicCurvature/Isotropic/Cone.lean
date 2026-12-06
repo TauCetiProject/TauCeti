@@ -277,16 +277,23 @@ theorem isotropicExpression_kulkarniNomizu_innerₗ_of_finrank_eq_four
     LinearMap.BilinMap.metricTrace_eq_sum h (OrthonormalBasis.mk hf hspan)]
   simp
 
-/-- In dimension four, the Ricci-type tensor `h ⊙ g` of a traceless symmetric bilinear form `h`
-has nonnegative isotropic curvature; indeed its isotropic expression vanishes on every orthonormal
-four-frame. -/
-theorem kulkarniNomizu_innerₗ_mem_picCone_of_metricTrace_eq_zero (hV : Module.finrank ℝ V = 4)
-    {h : BilinForm ℝ V} (hh : h.IsSymm) (htr : LinearMap.BilinMap.metricTrace h = 0) :
+/-- In dimension four, the Ricci-type tensor `h ⊙ g` of a symmetric bilinear form `h` has
+nonnegative isotropic curvature exactly when `h` has nonnegative trace: its isotropic expression
+is `2 tr h` on every orthonormal four-frame. In particular `h ⊙ g` and `-(h ⊙ g)` both have
+nonnegative isotropic curvature when `h` is traceless. -/
+theorem kulkarniNomizu_innerₗ_mem_picCone_iff (hV : Module.finrank ℝ V = 4)
+    {h : BilinForm ℝ V} (hh : h.IsSymm) :
     (⟨kulkarniNomizu h (innerₗ V), mem_algebraicCurvatureSubmodule.mpr
       (isAlgebraicCurvature_kulkarniNomizu hh isSymm_innerₗ)⟩ : algebraicCurvatureSubmodule V) ∈
-      picCone V :=
-  mem_picCone.mpr <| (isPICFourFrame_def _).2 fun f hf ↦ by
-    rw [isotropicExpression_kulkarniNomizu_innerₗ_of_finrank_eq_four hV h hf, htr, mul_zero]
+      picCone V ↔ 0 ≤ LinearMap.BilinMap.metricTrace h := by
+  rw [mem_picCone, isPICFourFrame_def]
+  refine ⟨fun H ↦ ?_, fun htr f hf ↦ ?_⟩
+  · have := H _ ((stdOrthonormalBasis ℝ V).reindex (finCongr hV)).orthonormal
+    rw [isotropicExpression_kulkarniNomizu_innerₗ_of_finrank_eq_four hV h
+      ((stdOrthonormalBasis ℝ V).reindex (finCongr hV)).orthonormal] at this
+    linarith
+  · rw [isotropicExpression_kulkarniNomizu_innerₗ_of_finrank_eq_four hV h hf]
+    linarith
 
 end FiniteDimensional
 
@@ -311,7 +318,7 @@ theorem not_salient_picCone (hV : Module.finrank ℝ V = 4) :
     rw [LinearMap.BilinMap.metricTrace_eq_sum h b]
     simp [happly, b.inner_eq_ite]
   intro hsal
-  refine hsal _ (kulkarniNomizu_innerₗ_mem_picCone_of_metricTrace_eq_zero hV hh htr) ?_ ?_
+  refine hsal _ ((kulkarniNomizu_innerₗ_mem_picCone_iff hV hh).mpr htr.ge) ?_ ?_
   · intro h0
     have := congr(($h0).val ![b 0, b 2, b 0, b 2])
     simp [happly, b.inner_eq_ite] at this

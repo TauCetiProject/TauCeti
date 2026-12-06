@@ -29,7 +29,9 @@ to their `p ^ m`-th powers acts on it as the iterated Frobenius
 For `n ≠ 0` the zeroth coordinate is a ring homomorphism `W_n(A) →+* A`. When `A` has
 characteristic `p`, the ring `W_n(A)` has characteristic `p ^ n`, and when moreover `A` is perfect,
 the kernel of the zeroth coordinate is the ideal `(p)`, so that `W_n(A) ⧸ (p) ≃+* A`. These are the
-truncated analogues of `WittVector.ker_constantCoeff` and `WittVector.quotientPEquiv`.
+truncated analogues of `WittVector.ker_constantCoeff` and `WittVector.quotientPEquiv`. For such `A`
+the kernel of the truncation `W(A) →+* W_n(A)` is `(p ^ n)` (`WittVector.ker_truncate`), so
+`W(A) ⧸ (p ^ n) ≃+* W_n(A)` (`WittVector.quotientPPowEquiv`).
 
 The length-two Witt ring has ghost components `x₀` and `x₀ ^ p + p * x₁`. The second coordinate
 of a sum is the sum of the two second coordinates plus the integral δ-ring correction polynomial
@@ -389,3 +391,29 @@ theorem isUnit_iff_isUnit_ghostComponents (x : TruncatedWittVector p 2 A) :
       _ = 0 := by rw [← ghostComponent_one, ← hv]; simp
 
 end TruncatedWittVector
+
+namespace WittVector
+
+variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [CharP A p] [PerfectRing A p]
+
+/-- For a perfect ring `A` of characteristic `p`, the kernel of the truncation `W(A) →+* W_n(A)`
+is the ideal `(p ^ n)`. -/
+theorem ker_truncate (n : ℕ) :
+    RingHom.ker (truncate (p := p) (R := A) n) = Ideal.span {(p : WittVector p A) ^ n} := by
+  ext x
+  rw [mem_ker_truncate, mem_span_p_pow_iff_le_coeff_eq_zero]
+
+/-- For a perfect ring `A` of characteristic `p`, the truncation induces an isomorphism
+`W(A) ⧸ (p ^ n) ≃+* W_n(A)`. -/
+def quotientPPowEquiv (n : ℕ) :
+    WittVector p A ⧸ Ideal.span {(p : WittVector p A) ^ n} ≃+* TruncatedWittVector p n A :=
+  (Ideal.quotEquivOfEq (ker_truncate n).symm).trans
+    (RingHom.quotientKerEquivOfSurjective (truncate_surjective p n A))
+
+/-- The isomorphism `W(A) ⧸ (p ^ n) ≃+* W_n(A)` sends the class of `x` to its truncation. -/
+@[simp]
+theorem quotientPPowEquiv_mk (n : ℕ) (x : WittVector p A) :
+    quotientPPowEquiv n (Ideal.Quotient.mk _ x) = truncate n x := by
+  simp [quotientPPowEquiv, Ideal.quotEquivOfEq_mk, RingHom.quotientKerEquivOfSurjective_apply_mk]
+
+end WittVector

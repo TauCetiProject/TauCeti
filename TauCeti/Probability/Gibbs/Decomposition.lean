@@ -260,14 +260,9 @@ private theorem IsGibbs.ae_limitMeasure_apply_eq_indicator [IsFiniteMeasure μ] 
     {Λ : ℕ → Finset I} (hmono : Monotone Λ) (hΛ : Tendsto Λ atTop atTop) {T : Set X}
     (hT : MeasurableSet[⨅ D : Finset I, X.exterior D] T) :
     ∀ᵐ ω ∂μ, limitMeasure γ Λ ω T = T.indicator 1 ω := by
-  have hle := X.iInf_exterior_le
-  have hf : Measurable[⨅ D : Finset I, X.exterior D] (T.indicator (1 : X → ℝ≥0∞)) :=
-    Measurable.indicator (m := ⨅ D : Finset I, X.exterior D) measurable_const hT
   filter_upwards [hμ.ae_limitMeasure_eq hmono hΛ,
-    Probability.ae_ae_eq_condExpKernel_of_measurable (m := ⨅ D : Finset I, X.exterior D)
-      (μ := μ) hle hf] with ω h₁ h₂
-  rw [h₁, ← lintegral_indicator_one (hle T hT), lintegral_congr_ae h₂, lintegral_const,
-    measure_univ, mul_one]
+    Probability.ae_condExpKernel_apply_eq_indicator (μ := μ) X.iInf_exterior_le hT] with ω h₁ h₂
+  rw [h₁, h₂]
 
 /-- For a finite Gibbs measure `μ`, the weak limit of the finite-volume Gibbs measures is an
 extreme Gibbs probability measure at `μ`-almost every boundary condition. -/
@@ -318,11 +313,7 @@ theorem exists_extremalDecomposition (γ : Specification X) :
   refine ⟨@Kernel.mk X X (⨅ D : Finset I, X.exterior D) _ (limitMeasure γ Λ)
     (measurable_limitMeasure hmono hΛ), fun μ _ hγμ => ?_⟩
   refine ⟨hγμ.ae_limitMeasure_mem_extremePoints hmono hΛ, fun B hB => ?_⟩
-  have hle := X.iInf_exterior_le
-  have h := congrArg (fun ν : Measure X => ν B) (condExpKernel_comp_trim (μ := μ) hle)
-  rw [Measure.bind_apply hB (Kernel.aemeasurable _),
-    lintegral_trim hle (Kernel.measurable_coe _ hB)] at h
-  rw [← h]
+  rw [Probability.measure_eq_lintegral_condExpKernel X.iInf_exterior_le hB]
   exact lintegral_congr_ae ((hγμ.ae_limitMeasure_eq hmono hΛ).mono fun ω hω => by
     simp only [Kernel.coe_mk, hω])
 

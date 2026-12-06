@@ -32,6 +32,8 @@ of `AlgebraicGeometry.Proj.isClosedImmersion_map_of_grade_subset_range`.
 ## Main results
 
 * `CategoryTheory.CommMon.relativeProjMap_relativeProjToBase`: the morphism lies over `X`.
+* `CategoryTheory.CommMon.relativeProjMap_preimage_relativeProjToBase_preimage`: the preimage of
+  the part of `Proj_X(B)` over an open `U` of `X` is the part of `Proj_X(A)` over `U`.
 * `CategoryTheory.CommMon.ι_relativeProjMap`: on the chart over `U`, the morphism of relative
   `Proj`s is the morphism of projective spectra, with the charts written as the coprojections of
   the gluing diagrams, as glued modules on the relative `Proj` use them.
@@ -161,6 +163,12 @@ theorem relativeProjMap_relativeProjToBase :
     rw [← CommMon.relativeProjFunctorMap_app_toSpecCoeff_assoc φ hφ U] at h
     exact (CommMon.relativeProjCover_f_relativeProjMap_assoc φ hφ U _).trans
       ((congrArg (_ ≫ ·) (B.relativeProjCover_f_relativeProjToBase U)).trans h.symm)
+
+/-- A point of `Proj_X(A)` lies over an open `U` of `X` exactly when its image in `Proj_X(B)` under
+the morphism induced by `φ` does. -/
+theorem relativeProjMap_preimage_relativeProjToBase_preimage (U : X.Opens) :
+    CommMon.relativeProjMap φ hφ ⁻¹ᵁ (B.relativeProjToBase ⁻¹ᵁ U) = A.relativeProjToBase ⁻¹ᵁ U := by
+  rw [← CommMon.relativeProjMap_relativeProjToBase φ hφ, Scheme.Hom.comp_preimage]
 
 /-- **Over an affine open `U` of `X`, the morphism of relative `Proj`s induced by `φ` is
 `Proj (⨁ n, Γ(Aₙ, U)) ⟶ Proj (⨁ n, Γ(Bₙ, U))`**: the chart of `Proj_X(A)` over `U` is the
