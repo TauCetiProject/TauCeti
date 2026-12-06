@@ -156,7 +156,7 @@ theorem continuous_plumbedInsertedMap (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r
   -- the clamp lands within the radius `1/2` of the middle circle about `c_q`, away from `c_r`
   rw [Set.mem_ofPred_eq, ContinuousLinearEquiv.symm_apply_apply]
   intro he
-  have h₁ := norm_radialClamp_sub_le (c := q.endCenter) (q.endRadius_pos (L / 2 + 1)).le hab
+  have h₁ := norm_radialClamp_sub_le (c := q.endCenter) (q.endRadius_pos (L / 2)) hab.le
     (q.plumbingMap L (Complex.equivRealProdCLM.symm z))
   have h₂ := endRadius_lt_half hq (x := L / 2) (by linarith)
   have h₃ := norm_endCenter_sub_endCenter hr hq hrq.symm

@@ -20,7 +20,9 @@ problem. As an `sSup` of reals it takes the value `0` on an empty budget set
 For `u` upper semicontinuous on the orthant and prices with positive coordinates, `u` is
 bounded above on each budget set (`bddAbove_image_budgetSet`), so `v(p, m)` bounds the utility
 of every affordable bundle (`le_indirectUtility_of_upperSemicontinuousOn`), and an affordable
-bundle reaching `v(p, m)` is demanded (`mem_marshallianDemand_of_indirectUtility_le`).
+bundle reaching `v(p, m)` is demanded (`mem_marshallianDemand_of_indirectUtility_le`). If `u` is
+moreover locally nonsatiated, every nonnegative bundle reaching `v(p, m)` costs at least `m`
+(`LocallyNonsatiated.le_dotProduct_of_indirectUtility_le`).
 
 For such `u`, the indirect utility is unchanged by a common positive scaling of prices and
 income (`indirectUtility_smul`, for every `u`), weakly decreasing in prices
@@ -73,6 +75,15 @@ theorem mem_marshallianDemand_of_indirectUtility_le (hb : BddAbove (u '' budgetS
     x ∈ marshallianDemand u p m :=
   mem_marshallianDemand_iff.mpr
     ⟨hx, isMaxOn_iff.mpr fun _ hy => (le_indirectUtility hb hy).trans h⟩
+
+/-- For a locally nonsatiated `u` bounded above on `budgetSet p m`, a nonnegative bundle whose
+utility reaches `v(p, m)` costs at least `m`. -/
+theorem LocallyNonsatiated.le_dotProduct_of_indirectUtility_le (hlns : LocallyNonsatiated u)
+    (hb : BddAbove (u '' budgetSet p m)) (hx : 0 ≤ x) (h : indirectUtility u p m ≤ u x) :
+    m ≤ p ⬝ᵥ x := by
+  refine le_of_not_gt fun hxm => ?_
+  obtain ⟨z, hz, hxz⟩ := hlns.exists_mem_budgetSet_lt hx hxm
+  exact (h.trans_lt hxz).not_ge (le_indirectUtility hb hz)
 
 /-- Scaling prices and income by the same positive factor leaves the indirect utility
 unchanged. -/

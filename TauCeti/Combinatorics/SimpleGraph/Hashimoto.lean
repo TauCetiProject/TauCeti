@@ -35,11 +35,17 @@ the determinant formula `ζ(u) = det(1 - u B)⁻¹`.
 
 * `SimpleGraph.hashimotoMatrix_map`: the Hashimoto matrix is preserved by maps of the entries that
   send `0` to `0` and `1` to `1`.
+* `SimpleGraph.hashimotoMatrix_pow_map`: ring homomorphisms preserve Hashimoto matrix powers.
 * `SimpleGraph.sum_row_hashimotoMatrix`, `SimpleGraph.sum_col_hashimotoMatrix`: the row of a dart
   `a` sums to `deg a.snd - 1` and the column of a dart `b` sums to `deg b.fst - 1`.
 * `SimpleGraph.hashimotoMatrix_add_dartSymmMatrix`: `B + J = Tᵀ S` for the dart start, end and
   reversal matrices `S`, `T`, `J`, the form in which Bass's three-term determinant formula
   (`SimpleGraph.bass_determinant_formula_of_add_dartSymmMatrix_eq`) applies to `B`.
+* `SimpleGraph.closedNonBacktrackingCount_pos_iff`: positivity detects a walk at positive lengths
+  when the dart type is finite.
+* `SimpleGraph.IsAcyclic.closedNonBacktrackingCount_eq_zero`: positive counts vanish in a forest.
+* `SimpleGraph.isAcyclic_iff_closedNonBacktrackingCount_eq_zero`: the converse for finitely many
+  darts.
 * `SimpleGraph.hashimotoMatrix_pow_apply`: the entry `(Bᵏ) a b` is the number of sequences of darts
   `a = d₀, d₁, …, d_k = b` in which each dart ends where the next starts and is not followed by its
   reverse.
@@ -89,6 +95,51 @@ theorem closedNonBacktrackingCount_zero (G : SimpleGraph V) :
         · simp at hp
       right_inv _ := rfl }
 
+/-- At positive lengths the walk count is nonzero exactly when a closed
+non-backtracking walk of that length exists. Finiteness of darts suffices. -/
+theorem closedNonBacktrackingCount_pos_iff (G : SimpleGraph V) [Finite G.Dart]
+    {m : ℕ} (hm : 0 < m) :
+    0 < G.closedNonBacktrackingCount m ↔
+      ∃ (u : V) (p : G.Walk u u), p.length = m ∧ p.IsNonBacktrackingCycle := by
+  have : Finite {l : List G.Dart // l.length = m} := (List.finite_length_eq G.Dart m).to_subtype
+  have hfinite : Finite {c : Σ u : V, G.Walk u u //
+      c.2.length = m ∧ c.2.IsNonBacktrackingCycle} := by
+    refine Finite.of_injective
+      (fun p => (⟨p.val.2.darts, p.val.2.length_darts.trans p.property.1⟩ :
+        {l : List G.Dart // l.length = m})) ?_
+    rintro ⟨⟨u, p⟩, hp⟩ ⟨⟨v, q⟩, _⟩ he
+    have hd : p.darts = q.darts := congrArg Subtype.val he
+    have hp' : ¬p.Nil := p.not_nil_iff_lt_length.mpr (hp.1.symm ▸ hm)
+    have huv := Walk.start_eq_of_darts_eq hp' hd
+    subst v
+    exact Subtype.ext (congrArg (Sigma.mk u) (Walk.darts_injective hd))
+  rw [closedNonBacktrackingCount, Nat.card_pos_iff]
+  simp only [nonempty_subtype, Sigma.exists, hfinite, and_true]
+
+/-- Every positive-length count of a forest is zero. -/
+theorem IsAcyclic.closedNonBacktrackingCount_eq_zero {G : SimpleGraph V} (hG : G.IsAcyclic)
+    {m : ℕ} (hm : 0 < m) : G.closedNonBacktrackingCount m = 0 := by
+  have : IsEmpty {c : Σ u : V, G.Walk u u // c.2.length = m ∧ c.2.IsNonBacktrackingCycle} :=
+    ⟨by
+      rintro ⟨⟨u, p⟩, hlen, hp⟩
+      have hpath := (hG.isPath_iff_isChain_darts p).mpr (p.isNonBacktrackingCycle_iff.mp hp).1
+      have hnil := Walk.isPath_iff_nil.mp hpath
+      exact (Nat.ne_of_gt hm) (hlen.symm.trans (Walk.length_eq_zero_iff.mpr hnil))⟩
+  rw [closedNonBacktrackingCount]
+  exact Nat.card_of_isEmpty
+
+/-- A graph with finitely many darts is a forest exactly when all positive-length counts vanish. -/
+theorem isAcyclic_iff_closedNonBacktrackingCount_eq_zero (G : SimpleGraph V) [Finite G.Dart] :
+    G.IsAcyclic ↔ ∀ m : ℕ, 0 < m → G.closedNonBacktrackingCount m = 0 := by
+  constructor
+  · exact fun h _ hm => h.closedNonBacktrackingCount_eq_zero hm
+  · rw [isAcyclic_iff_forall_not_isCycle]
+    intro h u p hp
+    have hlen : 0 < p.length := Walk.not_nil_iff_lt_length.mp hp.not_nil
+    have hpos := (G.closedNonBacktrackingCount_pos_iff hlen).mpr
+      ⟨u, p, rfl, hp.isNonBacktrackingCycle⟩
+    exact hpos.ne' (h p.length hlen)
+
 variable [DecidableEq V] (R : Type*) (G)
 
 /-- The *Hashimoto matrix* (non-backtracking edge matrix) of a simple graph, indexed by its darts:
@@ -137,6 +188,14 @@ theorem hashimotoMatrix_map [Zero R] [One R] {S : Type*} [Zero S] [One S] (f : R
   ext a b
   simp only [map_apply, hashimotoMatrix_apply]
   split_ifs <;> assumption
+
+/-- Applying a ring homomorphism entrywise to a Hashimoto matrix power changes its coefficients
+to the target semiring. -/
+@[simp]
+theorem hashimotoMatrix_pow_map (G : SimpleGraph V) [Fintype G.Dart]
+    {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S) (m : ℕ) :
+    (G.hashimotoMatrix R ^ m).map f = G.hashimotoMatrix S ^ m := by
+  rw [Matrix.map_pow, hashimotoMatrix_map f (map_zero f) (map_one f)]
 
 /-- Adding the backtracking steps back to the Hashimoto matrix gives all steps between adjacent
 darts: `B + J = Tᵀ S`, for `S`, `T` the dart start and end matrices and `J` the reversal matrix. -/
