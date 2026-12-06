@@ -18,17 +18,16 @@ operators on the `B₁`-period invariants `D_{B₁}(ρ) = ρ.periodInvariants B�
 
 ## Main results
 
-* `Representation.tensorMap_comp_toAlgHom_eq_of_mem_periodInvariants`: on any `G`-invariant
-  element `x ∈ D_B(ρ)`, `(φ ∘ g) ⊗ ρ g` agrees with `φ ⊗ id`.
 * `Representation.rTensor_periodLinearExt`: a `G`-equivariant `ι : B₁ →ₐ[F] B₂` intertwines
   `ρ.periodLinearExt B₁ E₁` and `ρ.periodLinearExt B₂ E₂` whenever `ι ⊗ id` intertwines the
   underlying endomorphisms of `D_{B₁}(ρ)` and `D_{B₂}(ρ)`.
 * `Representation.sum_baseChange_comp_eq_zero_iff_periodInvariants`: when `ι : B₁ →ₐ[F] B₂` is
-  injective, `ι ⊗ id` maps `D_{B₁}(ρ)` onto `D_{B₂}(ρ)`, and `D_{B₂}(ρ)` spans `B₂ ⊗[F] V`, a
-  finite sum `∑ i ∈ s, (u i).baseChange B₂ ∘ₗ β i` vanishes on `B₂ ⊗[F] V` if and only if
+  injective, `ι ⊗ id` maps `D_{B₁}(ρ)` onto `D_{B₂}(ρ)`, `D_{B₂}(ρ)` spans `B₂ ⊗[F] V`, and each
+  `β i` agrees with `(ι ⊗ id) ∘ (φ i ⊗ id)` on the image of `D_{B₁}(ρ)` under `ι ⊗ id`, a finite
+  sum `∑ i ∈ s, (u i).baseChange B₂ ∘ₗ β i` vanishes on `B₂ ⊗[F] V` if and only if
   `∑ i ∈ s, (φ i ⊗ u i)` vanishes on `D_{B₁}(ρ)`.
 * `Representation.sum_baseChange_comp_periodLinearExt_eq_zero_iff`: specialization to
-  `β i = ρ.periodLinearExt B₂ E hbij (ρ.periodInvariantsEnd B₂ E ((φ₂ i).comp (γ i)) (ρ (γ i)) …)`
+  `β i = ρ.periodLinearExt B₂ E₂ hbij (ρ.periodInvariantsEnd B₂ E₂ ((φ₂ i).comp (γ i)) (ρ (γ i)) …)`
   with `ι ∘ φ₁ i = φ₂ i ∘ ι`.
 
 ## References
@@ -43,28 +42,6 @@ open Module TensorProduct
 open scoped TensorProduct
 
 namespace Representation
-
-section FixedAction
-
-variable {F G B E V : Type*} [Field F] [CommRing B] [Algebra F B]
-  [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
-  [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
-
-/-- On any `G`-invariant period `x ∈ D_B(ρ)`, composing `φ ⊗ id` with the diagonal `G`-action
-`g ⊗ ρ g` leaves the value unchanged: `(φ ∘ g) ⊗ ρ g` agrees with `φ ⊗ id` on `D_B(ρ)`. -/
-theorem tensorMap_comp_toAlgHom_eq_of_mem_periodInvariants (ρ : Representation F G V)
-    (φ : B →ₐ[F] B) (g : G) {x : B ⊗[F] V} (hx : x ∈ ρ.periodInvariants B E) :
-    TensorProduct.map (φ.comp (MulSemiringAction.toAlgHom F B g)).toLinearMap (ρ g) x =
-      TensorProduct.map φ.toLinearMap LinearMap.id x := by
-  have hcomp :
-      TensorProduct.map (φ.comp (MulSemiringAction.toAlgHom F B g)).toLinearMap (ρ g) x =
-        TensorProduct.map φ.toLinearMap LinearMap.id (ρ.periodAction B g x) :=
-    TensorProduct.inductionOn x (fun b v ↦ by simp) fun _ _ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]
-  rw [hcomp, ρ.mem_periodInvariants_iff.mp hx g]
-
-end FixedAction
-
-section ChangeOfRing
 
 variable {F G B₁ B₂ E₁ E₂ V : Type*} [Field F] [CommRing B₁] [Algebra F B₁]
   [CommRing B₂] [Algebra F B₂] [AddCommGroup V] [Module F V] [Monoid G]
@@ -98,7 +75,8 @@ theorem rTensor_periodLinearExt (ρ : Representation F G V)
   | add _ _ hz₁ hz₂ => simp [hz₁, hz₂]
 
 /-- Under an injective period-ring map `ι : B₁ →ₐ[F] B₂` sending `D_{B₁}(ρ)` onto `D_{B₂}(ρ)`
-with `D_{B₂}(ρ)` spanning `B₂ ⊗[F] V`, a finite sum `∑ i ∈ s, (u i).baseChange B₂ ∘ₗ β i`
+with `D_{B₂}(ρ)` spanning `B₂ ⊗[F] V`, provided each `β i` agrees with `(ι ⊗ id) ∘ (φ i ⊗ id)` on
+the image of `D_{B₁}(ρ)` under `ι ⊗ id`, a finite sum `∑ i ∈ s, (u i).baseChange B₂ ∘ₗ β i`
 vanishes on `B₂ ⊗[F] V` if and only if `∑ i ∈ s, (φ i ⊗ u i)` vanishes on `D_{B₁}(ρ)`. -/
 theorem sum_baseChange_comp_eq_zero_iff_periodInvariants {W α : Type*}
     [AddCommGroup W] [Module F W]
@@ -170,7 +148,5 @@ theorem sum_baseChange_comp_periodLinearExt_eq_zero_iff {W α : Type*}
     tensorMap_comp_toAlgHom_eq_of_mem_periodInvariants ρ (φ₂ i) (γ i) hx₂]
   exact TensorProduct.inductionOn x (fun b v ↦ by simp [hφ_comm i hi b])
     fun _ _ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]
-
-end ChangeOfRing
 
 end Representation
