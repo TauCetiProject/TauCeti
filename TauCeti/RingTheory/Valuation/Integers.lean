@@ -58,6 +58,8 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
 * `Valuation.eventually_pow_mul_mem_integer`, `Valuation.exists_pow_mul_mem_integer`: for a
   `MulArchimedean` value group, sufficiently high powers of a contracting element clear the
   denominators of an element or finite family.
+* `Valuation.eventually_inv_mul_pow_lt`: for a `MulArchimedean` value group, powers of a strictly
+  contracting ratio eventually fall below any positive threshold.
 * `Valuation.exists_mul_pow_mul_mem_integer_and_not_forall_pow_mul_mem_integer`: a nonintegral
   finite family has a last nonintegral multiple by powers of a contracting element.
 * `Valuation.eventually_map_mul_pow_le_one`: for a strictly valuation-increasing tuple `s : m → Rˣ`
@@ -272,5 +274,25 @@ theorem integer.max_valuation_eq_one_iff_prodMap_residue_ne_zero {K Γ₀ : Type
       Prod.map (IsLocalRing.residue v.integer) (IsLocalRing.residue v.integer) u ≠ 0 := by
   rw [Ne, integer.prodMap_residue_eq_zero_iff, (max_le u.1.property u.2.property).lt_iff_ne,
     not_not]
+
+/-- For `t : m → Rˣ` with `i ↦ v (t i)` strictly increasing over a ring `R` with
+`[MulArchimedean Γ₀ˣ]` and any `γ : Γ₀ˣ`, `v ((t i)⁻¹ * t j) ^ k < γ` for all `j < i` and
+sufficiently large `k`. -/
+theorem eventually_inv_mul_pow_lt {m R Γ₀ : Type*} [Finite m] [Preorder m] [Ring R]
+    [LinearOrderedCommGroupWithZero Γ₀] [MulArchimedean Γ₀ˣ] (v : Valuation R Γ₀)
+    {t : m → Rˣ} (ht : StrictMono fun i ↦ v (t i : R)) (γ : Γ₀ˣ) :
+    ∀ᶠ k : ℕ in Filter.atTop, ∀ ⦃i j : m⦄, j < i → v (((t i)⁻¹ * t j : Rˣ) : R) ^ k < γ := by
+  have : MulArchimedean Γ₀ := Units.mulArchimedean_iff.mp inferInstance
+  simp only [Filter.eventually_all]
+  intro i j hji
+  have hlt_v : v (((t i)⁻¹ * t j : Rˣ) : R) < 1 := by
+    have hpos : (0 : Γ₀) < v (t i : R) :=
+      pos_iff_ne_zero.mpr (((t i).isUnit.map v.toMonoidWithZeroHom).ne_zero)
+    rw [Units.val_mul, map_mul, ← mul_lt_mul_iff_right₀ hpos, mul_one, ← mul_assoc, ← map_mul,
+      Units.mul_inv, map_one, one_mul]
+    exact ht hji
+  obtain ⟨k₀, hk₀⟩ := exists_pow_lt₀ hlt_v γ
+  exact Filter.eventually_atTop.mpr ⟨k₀, fun k hk ↦
+    lt_of_le_of_lt (pow_le_pow_right_of_le_one' hlt_v.le hk) hk₀⟩
 
 end Valuation
