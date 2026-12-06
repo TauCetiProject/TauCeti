@@ -10,7 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.Calculus.SecondDerivative
 
@@ -171,21 +170,16 @@ theorem IsAcousticalFunction.transport_kappa {c : ℝ × E → ℝ} {v : ℝ × 
   have hg : grad p ≠ 0 := by
     rw [hgp, ← fderivWithin_of_mem_nhds hW]
     exact hu.toDual_symm_ne_zero (mem_of_mem_nhds hW)
-  -- The derivatives of `|∇u|` and of `κ = |∇u|⁻¹` at `p`.
-  have hN := (hasFDerivAt_gradient_slice_right hdiff hD).norm_sq.sqrt (by simpa using hg)
-  simp only [Real.sqrt_sq_eq_abs, abs_norm] at hN
-  have hK : HasFDerivAt kappa _ p := (hasDerivAt_inv (norm_ne_zero_iff.2 hg)).comp_hasFDerivAt p hN
+  -- The derivatives `X ↦ |∇u|⁻¹ d²u(X)(0, ∇u)` of `|∇u|` and `X ↦ −|∇u|⁻² N(X)` of `κ` at `p`.
+  have hN := hasFDerivAt_norm_gradient_slice_right hdiff hD hg
+  have hK : HasFDerivAt kappa (-(‖grad p‖ ^ 2)⁻¹ • ‖grad p‖⁻¹ •
+      (fderiv ℝ (fderiv ℝ u) p).flip (0, grad p)) p :=
+    (hasDerivAt_inv (norm_ne_zero_iff.2 hg)).comp_hasFDerivAt p hN
   have key := fderiv_eikonal hu hW hc hv hu₂ hN (0, grad p)
   rw [hK.fderiv]
   simp only [That, T, kappa, grad] at hg hinner key ⊢
   generalize gradient (fun x ↦ u (p.1, x)) p.2 = g at hg hinner key ⊢
-  have hdual (φ : E →L[ℝ] ℝ) : ⟪g, (toDual ℝ E).symm φ⟫ = φ g := by
-    rw [real_inner_comm, toDual_symm_apply]
-  simp only [one_div, mul_inv_rev, LinearIsometryEquiv.toContinuousLinearEquiv_symm, neg_smul,
-    neg_apply, smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.compL_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, coe_innerSL_apply, nsmul_eq_mul,
-    ContinuousLinearMap.inr_apply, Nat.cast_ofNat, smul_eq_mul, hdual] at key ⊢
+  simp only [smul_apply, ContinuousLinearMap.flip_apply, smul_eq_mul] at key ⊢
   have hL : ((1 : ℝ), v p - c p • ‖g‖⁻¹ • g) = (1, v p) - (c p * ‖g‖⁻¹) • ((0 : ℝ), g) := by
     rw [smul_smul, prod_one_sub_smul]
   have hT : ((0 : ℝ), ‖g‖⁻¹ • ‖g‖⁻¹ • g) = (‖g‖⁻¹ ^ 2) • ((0 : ℝ), g) := by
