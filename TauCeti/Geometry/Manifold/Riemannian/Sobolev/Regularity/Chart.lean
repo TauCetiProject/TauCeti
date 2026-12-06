@@ -176,7 +176,7 @@ variable [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
 /-- The coefficient field `chartMatrix p` is continuous on any set mapped into the chart target. -/
-private theorem continuousOn_chartMatrix (p : M)
+theorem continuousOn_chartMatrix (p : M)
     {K : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hKt : MapsTo (coordEquiv E).symm K (extChartAt I p).target) :
     ContinuousOn (chartMatrix (I := I) p) K := by
@@ -192,7 +192,7 @@ private theorem continuousOn_chartMatrix (p : M)
 omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
 /-- The coefficient field `chartMatrix p` is positive definite at every point of the chart
 target. -/
-private theorem posDef_chartMatrix (p : M) {y : EuclideanSpace ℝ (Fin (finrank ℝ E))}
+theorem posDef_chartMatrix (p : M) {y : EuclideanSpace ℝ (Fin (finrank ℝ E))}
     (hy : (coordEquiv E).symm y ∈ (extChartAt I p).target) :
     (chartMatrix (I := I) p y).PosDef := by
   have hyb := mapsTo_chartInvMap_baseSet (I := I) p (s := {y}) (by simpa using hy) rfl
