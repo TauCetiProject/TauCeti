@@ -458,10 +458,10 @@ theorem mapExactFunctor_kummerClass_whiskeringLeft {C' : Type*} [Category* C']
   have h₃ : (Ext.mk₀ (W.map (eqToHom (tateShortComplex_X₃ G).symm))).comp
       (Ext.mk₀ (eqToHom hS).τ₃) (zero_add 0) =
       Ext.mk₀ (eqToHom (tateShortComplex_X₃ G').symm) := by
-    rw [Ext.mk₀_comp_mk₀, ShortComplex.eqToHom_τ₃, eqToHom_map, eqToHom_trans]
-  rw [kummerClass_def, kummerClass_def, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_comp,
-    Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_extClass, ← h₁,
-    ← Ext.comp_assoc _ _ _ (add_zero 1) (zero_add 0) (add_zero 1), hnat,
+    simp [eqToHom_map]
+  simp only [kummerClass_def, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
+    Ext.mapExactFunctor_extClass]
+  rw [← h₁, ← Ext.comp_assoc _ _ _ (add_zero 1) (zero_add 0) (add_zero 1), hnat,
     Ext.comp_assoc_of_first_deg_zero, ← Ext.comp_assoc_of_first_deg_zero, h₃]
   -- `G'.tateFunctor` is definitionally `W.obj G.tateFunctor` (`tateFunctor_whiskerLeft`).
   rfl
