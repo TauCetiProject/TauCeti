@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
 public import TauCeti.RingTheory.WittVector.KisinMap
-public import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
 # Factoring the Kisin map through the Frobenius-fixed constant ring `Λ = W(𝔽_{p^f})`
@@ -26,7 +25,7 @@ followed by the inclusion `Λ → W(R)`, factors through `Λ⟦X⟧ →+* W(R)` 
 * `TauCeti.WittVector.kisinMap_eq_comp_frobeniusFixedSubring`: for a finite field `k` of
   cardinality `p ^ f` and a domain `R`, `kisinMap p σ ϖ` factors through
   `kisinMap p (frobeniusFixedSubring R p f).subtype ϖ` via
-  `PowerSeries.map (WittVector.mapEquiv (ringEquivFrobeniusFixedSubring R p σ hcard))`.
+  `PowerSeries.map (WittVector.map (ringEquivFrobeniusFixedSubring R p σ hcard : k →+* _))`.
 * `TauCeti.WittVector.kisinMap_comp_symm_frobeniusFixedSubring`: transporting `kisinMap p σ ϖ`
   along the inverse isomorphism recovers `kisinMap p (frobeniusFixedSubring R p f).subtype ϖ`.
 * `TauCeti.WittVector.range_kisinMap_eq_frobeniusFixedSubring`: `kisinMap p σ ϖ` and
@@ -51,17 +50,15 @@ variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [IsDomain R] [CharP R
 
 /-- For a finite field `k` of cardinality `p ^ f` and a domain `R`, the Kisin map
 `kisinMap p σ ϖ : W(k)⟦X⟧ →+* W(R)` factors through `Λ⟦X⟧ →+* W(R)` (with `Λ = W(𝔽_{p^f})`) via
-the isomorphism `WittVector.mapEquiv (ringEquivFrobeniusFixedSubring R p σ hcard)`. -/
+the isomorphism `ringEquivFrobeniusFixedSubring R p σ hcard`. -/
 theorem kisinMap_eq_comp_frobeniusFixedSubring {k : Type*} [Field k] [Finite k] {f : ℕ}
     (σ : k →+* R) (hcard : Nat.card k = p ^ f) (ϖ : R) [IsAdicComplete (span {ϖ}) R] :
     kisinMap p σ ϖ =
       (kisinMap p (frobeniusFixedSubring R p f).subtype ϖ).comp
         (PowerSeries.map
-          (_root_.WittVector.mapEquiv
-            (ringEquivFrobeniusFixedSubring R p σ hcard)).toRingHom) := by
-  rw [RingEquiv.toRingHom_eq_coe, _root_.WittVector.toRingHom_mapEquiv,
-    ← RingEquiv.toRingHom_eq_coe, ← kisinMap_comp,
-    subtype_comp_ringEquivFrobeniusFixedSubring]
+          (_root_.WittVector.map
+            (ringEquivFrobeniusFixedSubring R p σ hcard : k →+* frobeniusFixedSubring R p f))) := by
+  rw [← kisinMap_comp, subtype_comp_ringEquivFrobeniusFixedSubring]
 
 /-- Transporting `kisinMap p σ ϖ : W(k)⟦X⟧ →+* W(R)` along the inverse isomorphism
 `Λ⟦X⟧ ≃+* W(k)⟦X⟧` recovers `kisinMap p (frobeniusFixedSubring R p f).subtype ϖ`. -/
@@ -69,14 +66,14 @@ theorem kisinMap_comp_symm_frobeniusFixedSubring {k : Type*} [Field k] [Finite k
     (σ : k →+* R) (hcard : Nat.card k = p ^ f) (ϖ : R) [IsAdicComplete (span {ϖ}) R] :
     (kisinMap p σ ϖ).comp
         (PowerSeries.map
-          (_root_.WittVector.mapEquiv
-            (ringEquivFrobeniusFixedSubring R p σ hcard)).symm.toRingHom) =
+          (_root_.WittVector.map
+            ((ringEquivFrobeniusFixedSubring R p σ hcard).symm :
+              frobeniusFixedSubring R p f →+* k))) =
       kisinMap p (frobeniusFixedSubring R p f).subtype ϖ := by
-  have hσ : σ.comp (ringEquivFrobeniusFixedSubring R p σ hcard).symm.toRingHom =
-      (frobeniusFixedSubring R p f).subtype :=
+  have hσ : σ.comp ((ringEquivFrobeniusFixedSubring R p σ hcard).symm :
+      frobeniusFixedSubring R p f →+* k) = (frobeniusFixedSubring R p f).subtype :=
     RingHom.ext fun y ↦ ringEquivFrobeniusFixedSubring_symm_apply R p σ hcard y
-  rw [_root_.WittVector.mapEquiv_symm, RingEquiv.toRingHom_eq_coe,
-    _root_.WittVector.toRingHom_mapEquiv, ← RingEquiv.toRingHom_eq_coe, ← kisinMap_comp, hσ]
+  rw [← kisinMap_comp, hσ]
 
 /-- For a finite field `k` of cardinality `p ^ f` and a domain `R`, the Kisin map `W(k)⟦X⟧ →+* W(R)`
 and the `Λ`-algebra Kisin map `Λ⟦X⟧ →+* W(R)` have the same image in `W(R)`. -/
