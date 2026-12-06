@@ -28,8 +28,9 @@ nondegeneracy of the normal operator on the finite covers of `C` excludes it.
   its base point (`TauCeti.FlatLine.fiberCoord`) is as regular as `u`
   (`TauCeti.FlatLine.contDiff_fiberCoord_self`), and `u z = [(z, v z)]`. Since the orbit projection
   `ℂ × ℂ → N` is a pseudoholomorphic local diffeomorphism, the graph `[(z, v z)]` is
-  `J_N`-holomorphic at `z` exactly when the graph `(z, v z)` is `J_N`-holomorphic in `ℂ × ℂ`, that
-  is when `∂bar v + ν v + μ conj v = 0` at `z`
+  `J_N`-holomorphic at `z` exactly when the graph `(z, v z)` is `J_N`-holomorphic in `ℂ × ℂ`
+  (`TauCeti.FlatLine.isPseudoholomorphicAt_mk_comp_iff`), that is when
+  `∂bar v + ν v + μ conj v = 0` at `z`
   (`TauCeti.FlatLine.isPseudoholomorphicAt_mk_graph_iff`). So `u` is `J_N`-holomorphic exactly
   when `v` lies in the space `TauCeti.contDiffCauchyRiemannKernel ν μ` of `C¹` solutions
   (`TauCeti.FlatLine.forall_isPseudoholomorphicAt_iff_fiberCoord_mem`).
@@ -41,10 +42,9 @@ nondegeneracy of the normal operator on the finite covers of `C` excludes it.
 * **The torus branch.** If the normal operator of the cover `ℂ / Λ'` is nondegenerate, that is if
   every `C¹` solution `v` with `v (z + γ) = ψ γ v z` for `γ ∈ Λ'` vanishes, then every such curve
   lies on the zero section: `u z = [(z, 0)]`
-  (`TauCeti.FlatLine.apply_eq_mk_zero_of_isPseudoholomorphicAt`). Conversely, every nonzero
-  twisted solution gives such a curve off the zero section
-  (`TauCeti.FlatLine.isPseudoholomorphicAt_mk_graph_of_mem`), so the hypothesis is exactly the
-  absence of these curves.
+  (`TauCeti.FlatLine.apply_eq_mk_zero_of_isPseudoholomorphicAt`). Conversely, the graph of a
+  nonzero twisted solution is a `J_N`-holomorphic map over the projection, periodic along `Λ'`,
+  off the zero section (`TauCeti.FlatLine.isPseudoholomorphicAt_mk_graph_of_mem`).
 
 The nondegeneracy of the normal operators of the relevant finite covers is the cover condition of
 count-admissibility; for the untwisted realizations `W^{1,p} → Lᵖ` on a torus, the kernel is the
@@ -128,9 +128,6 @@ theorem isPseudoholomorphicAt_mk_graph_iff {v : ℂ → ℂ} {z : ℂ} (hv : Dif
         (smoothNormalModelStructure hν hμ hνL hμL)
         (fun w ↦ (Quotient.mk _ (w, v w) : FlatLine ψ)) z ↔
       conjWirtingerDeriv v z 1 + ν z * v z + μ z * conj (v z) = 0 := by
-  have hmk : IsPseudoholomorphicAt (TauCeti.smoothNormalModelStructure hν hμ)
-      (smoothNormalModelStructure hν hμ hνL hμL) (Quotient.mk _) ((fun w ↦ (w, v w)) z) :=
-    (isPseudoholomorphic_mk_smoothNormalModelStructure hν hμ hνL hμL).isPseudoholomorphicAt _
   -- The graph in `ℂ × ℂ` is `J_N`-holomorphic exactly at the solutions.
   have hgraph : IsPseudoholomorphicAt (AlmostComplexStructure.ofComplexModule ℂ).constSmooth
       (TauCeti.smoothNormalModelStructure hν hμ) (fun w ↦ (w, v w)) z ↔
@@ -140,11 +137,8 @@ theorem isPseudoholomorphicAt_mk_graph_iff {v : ℂ → ℂ} {z : ℂ} (hv : Dif
       funext (almostComplexStructureAt_smoothNormalModelStructure hν hμ),
       isJHolomorphicAt_graph_normalModelStructure_iff, and_iff_right hv]
   rw [← hgraph]
-  refine ⟨fun h ↦ ?_, fun h ↦ hmk.comp (u := fun w ↦ (w, v w)) (x := z) h⟩
   -- The orbit projection is a pseudoholomorphic local diffeomorphism.
-  exact IsPseudoholomorphicAt.of_comp (v := Quotient.mk _) h hmk
-    ((isLocalDiffeomorph_addQuotientMk (G := FlatLineLattice ψ) (I := 𝓘(ℝ, ℂ × ℂ))
-      (n := ∞)).isInvertible_mfderiv (by simp) _).injective
+  exact isPseudoholomorphicAt_mk_comp_iff hν hμ hνL hμL
     (differentiableAt_id.prodMk hv).mdifferentiableAt
 
 /-- **The graph of a solution is a `J_N`-curve.** For a `C¹` solution `v` of
