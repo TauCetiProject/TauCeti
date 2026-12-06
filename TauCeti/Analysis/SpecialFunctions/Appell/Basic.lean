@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Data.Nat.Choose.Bounds
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -189,11 +190,9 @@ theorem appellF4Coeff_zero_zero (a b c c' : ℂ) :
 `(m+n choose m)`. -/
 @[simp]
 theorem appellF2Coeff_one (m n : ℕ) : appellF2Coeff 1 1 1 1 1 m n = (m + n).choose m := by
-  have hch : ((m + n).choose m : ℂ) * (m ! * n !) = (m + n)! := by
-    rw [Nat.choose_symm_add, ← mul_assoc]
-    exact_mod_cast Nat.add_choose_mul_factorial_mul_factorial m n
   rw [appellF2Coeff_def, ascPochhammer_eval_one, ascPochhammer_eval_one, ascPochhammer_eval_one,
-    add_comm (1 : ℂ), add_comm (1 : ℂ), Gamma_nat_eq_factorial, Gamma_nat_eq_factorial, ← hch]
+    add_comm (1 : ℂ), add_comm (1 : ℂ), Gamma_nat_eq_factorial, Gamma_nat_eq_factorial,
+    ← Nat.cast_add_choose_mul_factorial_mul_factorial]
   have hm : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero m)
   have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero n)
   field_simp

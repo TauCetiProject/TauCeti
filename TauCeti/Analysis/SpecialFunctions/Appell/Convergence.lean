@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Appell.Domains
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Data.Nat.Choose.Bounds
+import TauCeti.Topology.Instances.Real.PowNearOne
 
 /-!
 # Absolute convergence of the four Appell series
@@ -22,8 +23,8 @@ vanishes when its shifted argument is a nonpositive integer, so no hypothesis on
 is needed.
 
 The proof bounds the coefficients. For every `σ > 1`, `‖(a)ₖ‖ ≤ C σᵏ k!`
-(`Complex.exists_norm_ascPochhammer_eval_le`) and `‖1 / Γ(c + k)‖ k! ≤ C σᵏ`
-(`Complex.exists_norm_inv_Gamma_add_natCast_mul_factorial_le`), so that the coefficient of `𝐅₁`
+(`Complex.exists_norm_ascPochhammer_eval_le`) and `‖1 / Γ(c + k)‖ ≤ C σᵏ / k!`
+(`Complex.exists_norm_inv_Gamma_add_natCast_le`), so that the coefficient of `𝐅₁`
 is at most `C σ^(3(m+n))`, that of `𝐅₃` too, that of `𝐅₂` at most
 `C σ^(3(m+n)) (m+n choose m)` and that of `𝐅₄` at most `C σ^(3(m+n)) (m+n choose m)²`. The binomial
 factors are absorbed by `(m+n choose m) uᵐ vⁿ ≤ (u + v)^(m+n)`, with `u = ‖x‖`, `v = ‖y‖` for
@@ -35,6 +36,8 @@ dominates what remains.
 * `Complex.exists_norm_appellF1Coeff_le`, `Complex.exists_norm_appellF2Coeff_le`,
   `Complex.exists_norm_appellF3Coeff_le`, `Complex.exists_norm_appellF4Coeff_le`: the coefficient
   bounds.
+* `Complex.summable_norm_mul_pow_mul_pow_of_forall_norm_le`: a double series with coefficients
+  `‖c_{m,n}‖ ≤ C σ^(k(m+n))` for every `σ > 1` converges absolutely on the bidisc.
 * `Complex.summable_norm_appellF1Coeff`, `Complex.summable_norm_appellF2Coeff`,
   `Complex.summable_norm_appellF3Coeff`, `Complex.summable_norm_appellF4Coeff`: absolute
   convergence on the domains.
@@ -55,7 +58,6 @@ coefficients at all parameters.
 
 public section
 
-open Filter Topology
 open scoped Nat
 
 namespace Complex
@@ -68,12 +70,9 @@ theorem exists_norm_appellF1Coeff_le (a b b' c : ℂ) {σ : ℝ} (hσ : 1 < σ) 
   obtain ⟨A, hA, hA'⟩ := exists_norm_ascPochhammer_eval_le a hσ
   obtain ⟨B, hB, hB'⟩ := exists_norm_ascPochhammer_eval_le b hσ
   obtain ⟨B', hB'0, hB''⟩ := exists_norm_ascPochhammer_eval_le b' hσ
-  obtain ⟨G, hG, hG'⟩ := exists_norm_inv_Gamma_add_natCast_mul_factorial_le c hσ
+  obtain ⟨G, hG, hG'⟩ := exists_norm_inv_Gamma_add_natCast_le c hσ
   refine ⟨A * B * B' * G, by positivity, fun m n => ?_⟩
-  have hk : (0 : ℝ) < (m + n)! := by positivity
-  have hΓ : ‖(Gamma (c + (m + n : ℕ)))⁻¹‖ ≤ G * σ ^ (m + n) / (m + n)! := by
-    rw [le_div_iff₀ hk]
-    exact hG' _
+  have hΓ := hG' (m + n)
   rw [appellF1Coeff_def, norm_div]
   simp only [norm_mul, norm_natCast]
   rw [div_le_iff₀ (by positivity)]
@@ -89,25 +88,18 @@ theorem exists_norm_appellF2Coeff_le (a b b' c c' : ℂ) {σ : ℝ} (hσ : 1 < �
   obtain ⟨A, hA, hA'⟩ := exists_norm_ascPochhammer_eval_le a hσ
   obtain ⟨B, hB, hB'⟩ := exists_norm_ascPochhammer_eval_le b hσ
   obtain ⟨B', hB'0, hB''⟩ := exists_norm_ascPochhammer_eval_le b' hσ
-  obtain ⟨G, hG, hG'⟩ := exists_norm_inv_Gamma_add_natCast_mul_factorial_le c hσ
-  obtain ⟨G', hG'0, hG''⟩ := exists_norm_inv_Gamma_add_natCast_mul_factorial_le c' hσ
+  obtain ⟨G, hG, hG'⟩ := exists_norm_inv_Gamma_add_natCast_le c hσ
+  obtain ⟨G', hG'0, hG''⟩ := exists_norm_inv_Gamma_add_natCast_le c' hσ
   refine ⟨A * B * B' * G * G', by positivity, fun m n => ?_⟩
-  have hΓ : ‖(Gamma (c + m))⁻¹‖ ≤ G * σ ^ m / m ! := by
-    rw [le_div_iff₀ (by positivity)]
-    exact hG' _
-  have hΓ' : ‖(Gamma (c' + n))⁻¹‖ ≤ G' * σ ^ n / n ! := by
-    rw [le_div_iff₀ (by positivity)]
-    exact hG'' _
-  have hch : ((m + n).choose m : ℝ) * (m ! * n !) = (m + n)! := by
-    rw [Nat.choose_symm_add, ← mul_assoc]
-    exact_mod_cast Nat.add_choose_mul_factorial_mul_factorial m n
+  have hΓ := hG' m
+  have hΓ' := hG'' n
   rw [appellF2Coeff_def, norm_div]
   simp only [norm_mul, norm_natCast]
   rw [div_le_iff₀ (by positivity)]
   calc _ ≤ A * σ ^ (m + n) * (m + n)! * (B * σ ^ m * m !) * (B' * σ ^ n * n !) *
         (G * σ ^ m / m !) * (G' * σ ^ n / n !) := by gcongr <;> simp only [hA', hB', hB'']
     _ = A * B * B' * G * G' * σ ^ (3 * (m + n)) * (m + n)! := by field_simp; ring
-    _ = _ := by rw [← hch]; ring
+    _ = _ := by rw [← Nat.cast_add_choose_mul_factorial_mul_factorial]; ring
 
 /-- For every `σ > 1`, the coefficients of `𝐅₃` satisfy `‖c_{m,n}‖ ≤ C σ^(3(m+n))`. -/
 theorem exists_norm_appellF3Coeff_le (a a' b b' c : ℂ) {σ : ℝ} (hσ : 1 < σ) :
@@ -116,12 +108,10 @@ theorem exists_norm_appellF3Coeff_le (a a' b b' c : ℂ) {σ : ℝ} (hσ : 1 < �
   obtain ⟨A', hA'0, hA''⟩ := exists_norm_ascPochhammer_eval_le a' hσ
   obtain ⟨B, hB, hB'⟩ := exists_norm_ascPochhammer_eval_le b hσ
   obtain ⟨B', hB'0, hB''⟩ := exists_norm_ascPochhammer_eval_le b' hσ
-  obtain ⟨G, hG, hG'⟩ := exists_norm_inv_Gamma_add_natCast_mul_factorial_le c hσ
+  obtain ⟨G, hG, hG'⟩ := exists_norm_inv_Gamma_add_natCast_le c hσ
   refine ⟨A * A' * B * B' * G, by positivity, fun m n => ?_⟩
   have hk : (0 : ℝ) < (m + n)! := by positivity
-  have hΓ : ‖(Gamma (c + (m + n : ℕ)))⁻¹‖ ≤ G * σ ^ (m + n) / (m + n)! := by
-    rw [le_div_iff₀ hk]
-    exact hG' _
+  have hΓ := hG' (m + n)
   have hf : (m ! * n ! : ℝ) ≤ (m + n)! := by
     exact_mod_cast Nat.le_of_dvd (Nat.factorial_pos _)
       (Nat.factorial_mul_factorial_dvd_factorial_add m n)
@@ -144,18 +134,11 @@ theorem exists_norm_appellF4Coeff_le (a b c c' : ℂ) {σ : ℝ} (hσ : 1 < σ) 
       ‖appellF4Coeff a b c c' m n‖ ≤ C * σ ^ (3 * (m + n)) * ((m + n).choose m) ^ 2 := by
   obtain ⟨A, hA, hA'⟩ := exists_norm_ascPochhammer_eval_le a hσ
   obtain ⟨B, hB, hB'⟩ := exists_norm_ascPochhammer_eval_le b hσ
-  obtain ⟨G, hG, hG'⟩ := exists_norm_inv_Gamma_add_natCast_mul_factorial_le c hσ
-  obtain ⟨G', hG'0, hG''⟩ := exists_norm_inv_Gamma_add_natCast_mul_factorial_le c' hσ
+  obtain ⟨G, hG, hG'⟩ := exists_norm_inv_Gamma_add_natCast_le c hσ
+  obtain ⟨G', hG'0, hG''⟩ := exists_norm_inv_Gamma_add_natCast_le c' hσ
   refine ⟨A * B * G * G', by positivity, fun m n => ?_⟩
-  have hΓ : ‖(Gamma (c + m))⁻¹‖ ≤ G * σ ^ m / m ! := by
-    rw [le_div_iff₀ (by positivity)]
-    exact hG' _
-  have hΓ' : ‖(Gamma (c' + n))⁻¹‖ ≤ G' * σ ^ n / n ! := by
-    rw [le_div_iff₀ (by positivity)]
-    exact hG'' _
-  have hch : ((m + n).choose m : ℝ) * (m ! * n !) = (m + n)! := by
-    rw [Nat.choose_symm_add, ← mul_assoc]
-    exact_mod_cast Nat.add_choose_mul_factorial_mul_factorial m n
+  have hΓ := hG' m
+  have hΓ' := hG'' n
   rw [appellF4Coeff_def, norm_div]
   simp only [norm_mul, norm_natCast]
   rw [div_le_iff₀ (by positivity)]
@@ -163,40 +146,43 @@ theorem exists_norm_appellF4Coeff_le (a b c c' : ℂ) {σ : ℝ} (hσ : 1 < σ) 
         (G * σ ^ m / m !) * (G' * σ ^ n / n !) := by gcongr <;> simp only [hA', hB']
     _ = A * B * G * G' * σ ^ (3 * (m + n)) * ((m + n)! * (m + n)!) / (m ! * n !) := by
         field_simp; ring
-    _ = _ := by rw [← hch]; field_simp
+    _ = _ := by rw [← Nat.cast_add_choose_mul_factorial_mul_factorial]; field_simp
 
 /-! ### Absolute convergence -/
 
-/-- DLMF 16.13.1: for all parameters, the series of `𝐅₁` converges absolutely on the bidisc
-`max(‖x‖, ‖y‖) < 1`. -/
-theorem summable_norm_appellF1Coeff (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellBidisc) :
-    Summable fun p : ℕ × ℕ => ‖appellF1Coeff a b b' c p.1 p.2 * x ^ p.1 * y ^ p.2‖ := by
+/-- A double series whose coefficients satisfy `‖c_{m,n}‖ ≤ C σ^(k(m+n))` for every `σ > 1` (with
+`C` depending on `σ`) converges absolutely on the bidisc `max(‖x‖, ‖y‖) < 1`. -/
+theorem summable_norm_mul_pow_mul_pow_of_forall_norm_le (c : ℕ → ℕ → ℂ) (k : ℕ)
+    (hc : ∀ σ : ℝ, 1 < σ → ∃ C, ∀ m n : ℕ, ‖c m n‖ ≤ C * σ ^ (k * (m + n))) {x y : ℂ}
+    (h : (x, y) ∈ appellBidisc) :
+    Summable fun p : ℕ × ℕ => ‖c p.1 p.2 * x ^ p.1 * y ^ p.2‖ := by
   rw [mem_appellBidisc] at h
-  have ht : max ‖x‖ ‖y‖ < 1 := max_lt h.1 h.2
-  have hev : ∀ᶠ σ in 𝓝[>] (1 : ℝ), σ ^ 3 * max ‖x‖ ‖y‖ < 1 :=
-    nhdsWithin_le_nhds ((((continuous_pow 3).mul continuous_const).tendsto' 1 (max ‖x‖ ‖y‖)
-      (by simp)).eventually (gt_mem_nhds ht))
-  obtain ⟨σ, hσt, hσ⟩ := (hev.and self_mem_nhdsWithin).exists
-  obtain ⟨C, hC, hC'⟩ := exists_norm_appellF1Coeff_le a b b' c hσ
-  have h0 : 0 ≤ σ ^ 3 * max ‖x‖ ‖y‖ := by positivity
+  obtain ⟨σ, hσ, hσt⟩ := Real.exists_one_lt_pow_mul_lt (max_lt h.1 h.2) k
+  obtain ⟨C, hC⟩ := hc σ hσ
+  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0 0)
+  have h0 : 0 ≤ σ ^ k * max ‖x‖ ‖y‖ := by positivity
   refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun ⟨m, n⟩ => ?_)
     (((summable_geometric_of_lt_one h0 hσt).mul_of_nonneg (summable_geometric_of_lt_one h0 hσt)
       (fun _ => by positivity) fun _ => by positivity).mul_left C)
   simp only [norm_mul, norm_pow]
-  calc _ ≤ C * σ ^ (3 * (m + n)) * max ‖x‖ ‖y‖ ^ m * max ‖x‖ ‖y‖ ^ n := by
+  calc _ ≤ C * σ ^ (k * (m + n)) * max ‖x‖ ‖y‖ ^ m * max ‖x‖ ‖y‖ ^ n := by
         gcongr
-        exacts [hC' m n, le_max_left _ _, le_max_right _ _]
+        exacts [hC m n, le_max_left _ _, le_max_right _ _]
     _ = _ := by ring
+
+/-- DLMF 16.13.1: for all parameters, the series of `𝐅₁` converges absolutely on the bidisc
+`max(‖x‖, ‖y‖) < 1`. -/
+theorem summable_norm_appellF1Coeff (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellBidisc) :
+    Summable fun p : ℕ × ℕ => ‖appellF1Coeff a b b' c p.1 p.2 * x ^ p.1 * y ^ p.2‖ :=
+  summable_norm_mul_pow_mul_pow_of_forall_norm_le _ 3
+    (fun _ hσ => (exists_norm_appellF1Coeff_le a b b' c hσ).imp fun _ hC => hC.2) h
 
 /-- DLMF 16.13.2: for all parameters, the series of `𝐅₂` converges absolutely on the simplex
 `‖x‖ + ‖y‖ < 1`. -/
 theorem summable_norm_appellF2Coeff (a b b' c c' : ℂ) {x y : ℂ} (h : (x, y) ∈ appellSimplex) :
     Summable fun p : ℕ × ℕ => ‖appellF2Coeff a b b' c c' p.1 p.2 * x ^ p.1 * y ^ p.2‖ := by
   rw [mem_appellSimplex] at h
-  have hev : ∀ᶠ σ in 𝓝[>] (1 : ℝ), σ ^ 3 * (‖x‖ + ‖y‖) < 1 :=
-    nhdsWithin_le_nhds ((((continuous_pow 3).mul continuous_const).tendsto' 1 ((‖x‖ + ‖y‖))
-      (by simp)).eventually (gt_mem_nhds h))
-  obtain ⟨σ, hσt, hσ⟩ := (hev.and self_mem_nhdsWithin).exists
+  obtain ⟨σ, hσ, hσt⟩ := Real.exists_one_lt_pow_mul_lt h 3
   obtain ⟨C, hC, hC'⟩ := exists_norm_appellF2Coeff_le a b b' c c' hσ
   have h0 : 0 ≤ σ ^ 3 * (‖x‖ + ‖y‖) := by positivity
   refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun ⟨m, n⟩ => ?_)
@@ -215,23 +201,9 @@ theorem summable_norm_appellF2Coeff (a b b' c c' : ℂ) {x y : ℂ} (h : (x, y) 
 /-- DLMF 16.13.3: for all parameters, the series of `𝐅₃` converges absolutely on the bidisc
 `max(‖x‖, ‖y‖) < 1`. -/
 theorem summable_norm_appellF3Coeff (a a' b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellBidisc) :
-    Summable fun p : ℕ × ℕ => ‖appellF3Coeff a a' b b' c p.1 p.2 * x ^ p.1 * y ^ p.2‖ := by
-  rw [mem_appellBidisc] at h
-  have ht : max ‖x‖ ‖y‖ < 1 := max_lt h.1 h.2
-  have hev : ∀ᶠ σ in 𝓝[>] (1 : ℝ), σ ^ 3 * max ‖x‖ ‖y‖ < 1 :=
-    nhdsWithin_le_nhds ((((continuous_pow 3).mul continuous_const).tendsto' 1 (max ‖x‖ ‖y‖)
-      (by simp)).eventually (gt_mem_nhds ht))
-  obtain ⟨σ, hσt, hσ⟩ := (hev.and self_mem_nhdsWithin).exists
-  obtain ⟨C, hC, hC'⟩ := exists_norm_appellF3Coeff_le a a' b b' c hσ
-  have h0 : 0 ≤ σ ^ 3 * max ‖x‖ ‖y‖ := by positivity
-  refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun ⟨m, n⟩ => ?_)
-    (((summable_geometric_of_lt_one h0 hσt).mul_of_nonneg (summable_geometric_of_lt_one h0 hσt)
-      (fun _ => by positivity) fun _ => by positivity).mul_left C)
-  simp only [norm_mul, norm_pow]
-  calc _ ≤ C * σ ^ (3 * (m + n)) * max ‖x‖ ‖y‖ ^ m * max ‖x‖ ‖y‖ ^ n := by
-        gcongr
-        exacts [hC' m n, le_max_left _ _, le_max_right _ _]
-    _ = _ := by ring
+    Summable fun p : ℕ × ℕ => ‖appellF3Coeff a a' b b' c p.1 p.2 * x ^ p.1 * y ^ p.2‖ :=
+  summable_norm_mul_pow_mul_pow_of_forall_norm_le _ 3
+    (fun _ hσ => (exists_norm_appellF3Coeff_le a a' b b' c hσ).imp fun _ hC => hC.2) h
 
 /-- DLMF 16.13.4: for all parameters, the series of `𝐅₄` converges absolutely on
 `√‖x‖ + √‖y‖ < 1`. -/
@@ -243,10 +215,7 @@ theorem summable_norm_appellF4Coeff (a b c c' : ℂ) {x y : ℂ} (h : (x, y) ∈
   have hu : 0 ≤ u := Real.sqrt_nonneg _
   have hv : 0 ≤ v := Real.sqrt_nonneg _
   have ht : (u + v) ^ 2 < 1 := by nlinarith
-  have hev : ∀ᶠ σ in 𝓝[>] (1 : ℝ), σ ^ 4 * (u + v) ^ 2 < 1 :=
-    nhdsWithin_le_nhds ((((continuous_pow 4).mul continuous_const).tendsto' 1 ((u + v) ^ 2)
-      (by simp)).eventually (gt_mem_nhds ht))
-  obtain ⟨σ, hσt, hσ⟩ := (hev.and self_mem_nhdsWithin).exists
+  obtain ⟨σ, hσ, hσt⟩ := Real.exists_one_lt_pow_mul_lt ht 4
   obtain ⟨C, hC, hC'⟩ := exists_norm_appellF4Coeff_le a b c c' hσ
   have h0 : 0 ≤ σ ^ 4 * (u + v) ^ 2 := by positivity
   refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun ⟨m, n⟩ => ?_)
