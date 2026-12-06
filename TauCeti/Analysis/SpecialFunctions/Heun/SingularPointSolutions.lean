@@ -95,7 +95,7 @@ theorem heunLocal_second_at_one (hδ : ∀ n : ℕ, δ ≠ n + 2) :
       ((fun z ↦ 1 - z) ⁻¹' (ball 0 (min 1 ‖1 - a‖) ∩ slitPlane)) := by
   have h := heunLocal_second_at_zero (a := 1 - a) (q := α * β - q) (α := α) (β := β) hδ
     (δ := γ)
-  rw [show heunEps α β δ γ = heunEps α β γ δ by simp only [heunEps]; ring] at h
+  rw [heunEps_swap] at h
   exact heun_moebius_one_sub (h.mono (Set.image_preimage_subset _ _))
 
 /-! ### The singular point `a` -/
@@ -125,7 +125,7 @@ theorem heunLocal_second_at_a (ha : a ≠ 1) (hε : ∀ n : ℕ, heunEps α β �
       ((fun z ↦ (a - z) / (a - 1)) ⁻¹' (ball 0 (min 1 ‖a / (a - 1)‖) ∩ slitPlane)) := by
   have h := heunLocal_second_at_zero (a := a / (a - 1)) (q := (a * α * β - q) / (a - 1))
     (α := α) (β := β) (δ := δ) hε
-  rw [show heunEps α β (heunEps α β γ δ) δ = γ by simp only [heunEps]; ring] at h
+  rw [heunEps_heunEps_left] at h
   exact heun_moebius_sub_div_sub_one ha (h.mono (Set.image_preimage_subset _ _))
 
 /-! ### The singular point `∞` -/
@@ -160,7 +160,7 @@ theorem heunLocal_second_at_infty (ha : a ≠ 0) (hαβ : ∀ n : ℕ, α - β �
         (β - γ + 1) (β - α + 1) δ z⁻¹)
       ({z | max 1 ‖a‖ < ‖z‖} ∩ slitPlane) := by
   have h := heunLocal_at_infty (q := q) (α := β) (β := α) (γ := γ) (δ := δ) ha hαβ
-  rw [show heunEps β α γ δ = heunEps α β γ δ by simp only [heunEps]; ring] at h
+  rw [heunEps_comm] at h
   exact isHeunSolutionOn_comm.1 h
 
 end TauCeti

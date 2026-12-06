@@ -267,10 +267,7 @@ theorem heun_moebius_sub_div_sub_one {a q α β γ δ : ℂ} (ha : a ≠ 1) {U :
     have e₂ : α * β - (α * β - q) / (1 - a) = (a * α * β - q) / (a - 1) := by
       field_simp
       ring
-    have e₃ : heunEps α β δ γ = heunEps α β γ δ := by
-      simp only [heunEps]
-      ring
-    rw [e₁, e₂, e₃, Set.image_image, Set.image_image]
+    rw [e₁, e₂, heunEps_swap, Set.image_image, Set.image_image]
     simpa only [hφ] using hw
   simpa only [hφ] using heun_moebius_one_sub (heun_moebius_div ha' (heun_moebius_one_sub hp))
 

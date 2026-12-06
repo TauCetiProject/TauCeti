@@ -71,6 +71,19 @@ theorem add_add_heunEps (α β γ δ : ℂ) : γ + δ + heunEps α β γ δ = α
   linear_combination add_add_heunEps α β γ (heunEps α β γ δ) -
     add_add_heunEps α β γ δ
 
+/-- Applying the Fuchs relation twice recovers the third exponent parameter. -/
+@[simp] theorem heunEps_heunEps_left (α β γ δ : ℂ) : heunEps α β (heunEps α β γ δ) δ = γ := by
+  rw [heunEps, heunEps]
+  ring
+
+/-- `ε` is symmetric in `α` and `β`. -/
+theorem heunEps_comm (α β γ δ : ℂ) : heunEps β α γ δ = heunEps α β γ δ := by
+  rw [heunEps, heunEps, add_comm β α]
+
+/-- `ε` is symmetric in `γ` and `δ`. -/
+theorem heunEps_swap (α β γ δ : ℂ) : heunEps α β δ γ = heunEps α β γ δ := by
+  rw [heunEps, heunEps, sub_right_comm]
+
 /-- Heun's equation (DLMF 31.2.1) holds for `w` on the set `U`: `w` is complex differentiable on
 `U` and `w'' + (γ/z + δ/(z - 1) + ε/(z - a)) w' + (αβz - q)/(z(z - 1)(z - a)) w = 0` at each
 point of `U`. It is meant for open sets `U` avoiding `0`, `1` and `a`. -/
@@ -116,7 +129,7 @@ theorem IsHeunSolutionOn.congr {w' : ℂ → ℂ} (h : IsHeunSolutionOn a q α �
 exchanged. -/
 theorem isHeunSolutionOn_comm :
     IsHeunSolutionOn a q β α γ δ w U ↔ IsHeunSolutionOn a q α β γ δ w U := by
-  simp only [isHeunSolutionOn_iff, heunEps, add_comm β α, mul_comm β α]
+  rw [isHeunSolutionOn_iff, isHeunSolutionOn_iff, heunEps_comm, mul_comm β α]
 
 /-- **The accessory parameter.** If `C₀ + C₁ + C_a = 0` and `C₁ + a C_a = αβ`, then
 `C₀/z + C₁/(z - 1) + C_a/(z - a) = (αβz - q)/(z(z - 1)(z - a))` with `q = -a C₀` at every
