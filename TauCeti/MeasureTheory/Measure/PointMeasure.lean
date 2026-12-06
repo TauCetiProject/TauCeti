@@ -371,6 +371,16 @@ theorem factorialCountMoment_def (ξ : PointMeasure S) (B : κ → Set S) (c : �
       ∏ j, ((ξ.count (B j)).toNat.descFactorial #{i | c i = j} : ℝ≥0∞) :=
   (rfl)
 
+/-- The factorial count moment on measurable windows is a measurable function of the point
+measure. -/
+@[fun_prop]
+theorem measurable_factorialCountMoment {B : κ → Set S} (hB : ∀ j, MeasurableSet (B j))
+    (c : ι → κ) : Measurable fun ξ : PointMeasure S ↦ ξ.factorialCountMoment B c := by
+  simp only [factorialCountMoment_def]
+  exact Finset.measurable_prod _ fun j _ ↦
+    (Measurable.of_discrete (f := fun a : ℕ∞ ↦ (a.toNat.descFactorial #{i | c i = j} : ℝ≥0∞))).comp
+      (measurable_count (hB j))
+
 /-- With no indices the factorial count moment is the empty product. -/
 @[simp]
 theorem factorialCountMoment_of_isEmpty [IsEmpty ι] (ξ : PointMeasure S) (B : κ → Set S)
@@ -403,8 +413,7 @@ theorem factorialCountMoment_eq_zero_of_count_iUnion_lt (ξ : PointMeasure S) {B
   refine h.not_ge ?_
   calc (Fintype.card ι : ℕ∞) = ∑ j, (#{i | c i = j} : ℕ∞) := by
         rw [← Finset.card_univ, Finset.card_eq_sum_card_fiberwise fun i _ ↦ Finset.mem_univ (c i)]
-        push_cast
-        rfl
+        simp only [Nat.cast_sum]
     _ ≤ ∑ j, ξ.count (B j) := Finset.sum_le_sum fun j _ ↦
         (Nat.cast_le.2 (hle j)).trans (ENat.natCast_toNat_le_self _)
 

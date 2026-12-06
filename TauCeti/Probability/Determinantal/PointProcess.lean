@@ -10,6 +10,7 @@ public import TauCeti.Probability.Determinantal.Kernel
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.Probability.Determinantal.KernelMatrix
 
 /-!
 # Determinantal point processes
@@ -41,6 +42,8 @@ kernel `φ(x) conj (φ(y))`: the projection process of rank one.
 
 ## Main results
 
+* `TauCeti.setLIntegral_ofReal_re_det_fin_one`: with one index, the integral of the kernel
+  determinant over a window is `∫_B K x x dμ`.
 * `TauCeti.IsDeterminantal.isProbabilityMeasure`: the case of no indices.
 * `TauCeti.IsDeterminantal.lintegral_count`: the expected count of a bounded window is
   `∫_B K x x dμ`.
@@ -98,7 +101,7 @@ structure IsDeterminantal (P : Measure Ω) (N : Ω → PointMeasure S) (K : S �
 omit [TopologicalSpace S] in
 /-- With one index the integral of the kernel determinant over a window is the integral of the
 diagonal `K x x` over it. -/
-private theorem setLIntegral_ofReal_re_det_fin_one (K : S → S → 𝕜) (μ : Measure S)
+theorem setLIntegral_ofReal_re_det_fin_one (K : S → S → 𝕜) (μ : Measure S)
     [SigmaFinite μ] (s : Fin 1 → Set S) :
     ∫⁻ x in univ.pi s,
       ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) ∂(Measure.pi fun _ ↦ μ) =
@@ -160,17 +163,6 @@ theorem lintegral_factorialCountMoment_le_prod [SigmaFinite μ] (h : IsDetermina
 
 end IsDeterminantal
 
-omit [TopologicalSpace S] [MeasurableSpace S] in
-/-- The kernel matrices of a rank-one kernel `φ(x) conj (φ(y))` are positive semidefinite. -/
-private theorem posSemidef_submatrix_mul_conj (φ : S → 𝕜) {n : ℕ} (x : Fin n → S) :
-    ((Matrix.of fun y z ↦ φ y * conj (φ z)).submatrix x x).PosSemidef := by
-  have hx : (Matrix.of fun y z ↦ φ y * conj (φ z)).submatrix x x =
-      vecMulVec (fun i ↦ φ (x i)) (star fun i ↦ φ (x i)) := by
-    ext i j
-    simp [vecMulVec_apply]
-  rw [hx]
-  exact posSemidef_vecMulVec_self_star _
-
 /-- **The one-point process is determinantal**: a single point `U` with law `‖φ‖² μ` is a
 determinantal point process with the rank-one kernel `φ(x) conj (φ(y))`. This is the projection
 process of rank one: its factorial count moments with two or more indices vanish, as do the
@@ -212,13 +204,6 @@ theorem isDeterminantal_dirac_mul_conj {P : Measure Ω} [IsProbabilityMeasure P]
             rw [PointMeasure.count_dirac _ MeasurableSet.univ]
             simp only [mem_univ, ite_true, Fintype.card_fin]
             exact_mod_cast (by omega : 1 < n + 2)
-      have hdet (x : Fin (n + 2) → S) :
-          ((Matrix.of fun y z ↦ φ y * conj (φ z)).submatrix x x).det = 0 := by
-        have hx : (Matrix.of fun y z ↦ φ y * conj (φ z)).submatrix x x =
-            vecMulVec (fun i ↦ φ (x i)) (fun i ↦ conj (φ (x i))) := by
-          ext i j
-          simp [vecMulVec_apply]
-        rw [hx, det_vecMulVec]
-      simp [hcount, hdet]
+      simp [hcount, det_submatrix_mul_conj_eq_zero φ]
 
 end TauCeti
