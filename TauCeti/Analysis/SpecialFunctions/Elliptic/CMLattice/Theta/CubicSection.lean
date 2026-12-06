@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Duplication
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 
@@ -28,7 +30,13 @@ proves:
 * the homogeneous curve equation `G² + a₁ σ² θ G = σ⁶ + σ² θ⁴` on all of `ℂ`
   (`PeriodPair.IsNormalizedPointed.cubicSection_sq_add`);
 * `G` lies in the degree-three theta space of `θ`
-  (`PeriodPair.IsNormalizedPointed.cubicSection_mem_thetaSpace`).
+  (`PeriodPair.IsNormalizedPointed.cubicSection_mem_thetaSpace`);
+* the monomial sections `θ^a (σ²)^b G^c` (`PeriodPair.monomialSection`) are entire, nonvanishing
+  at `-t` when `a = 0` (`PeriodPair.monomialSection_zero_neg_self_ne_zero`), lie in degree
+  `a + 2 b + 3 c` (`PeriodPair.IsNormalizedPointed.monomialSection_mem_thetaSpace`), satisfy
+  `θ^a (σ²)^b G^c = θ^(a + 2 b + 3 c) x^b y^c` off `-t + Λ`
+  (`PeriodPair.IsNormalizedPointed.monomialSection_eq_mul_translatedTheta_pow`), and expand
+  `θ^m y^e P(x)` (`PeriodPair.IsNormalizedPointed.theta_pow_mul_eval_eq_sum`).
 
 ## References
 
@@ -161,6 +169,102 @@ theorem cubicSection_mem_thetaSpace (h : L.IsNormalizedPointed t a₁) :
     L.weierstrassP_add_coe, L.derivWeierstrassP_add_coe]
   simp only [Pi.pow_apply] at hθ3
   rw [hθ3]
+  ring
+
+end IsNormalizedPointed
+
+/-! ### Monomial sections `θ^a (σ²)^b G^c` -/
+
+/-- The monomial section `θ^a (σ²)^b G^c` of degree `a + 2 b + 3 c`, where
+`θ = L.translatedTheta t`, `σ = L.reducedSigma`, and `G = L.cubicSection t a₁`. -/
+noncomputable def monomialSection (L : PeriodPair) (t a₁ : ℂ) (a b c : ℕ) (z : ℂ) : ℂ :=
+  L.translatedTheta t z ^ a * (L.reducedSigma z ^ 2) ^ b * L.cubicSection t a₁ z ^ c
+
+/-- Entry formula for `PeriodPair.monomialSection`. -/
+@[simp]
+theorem monomialSection_apply (L : PeriodPair) (t a₁ : ℂ) (a b c : ℕ) (z : ℂ) :
+    L.monomialSection t a₁ a b c z =
+      L.translatedTheta t z ^ a * (L.reducedSigma z ^ 2) ^ b * L.cubicSection t a₁ z ^ c := by
+  -- definitional unfolding of `monomialSection`
+  rfl
+
+/-- Every `PeriodPair.monomialSection` is entire on `ℂ`. -/
+@[fun_prop]
+theorem differentiable_monomialSection (L : PeriodPair) (t a₁ : ℂ) (a b c : ℕ) :
+    Differentiable ℂ (L.monomialSection t a₁ a b c) := by
+  unfold monomialSection
+  fun_prop
+
+/-- For `t ∉ Λ`, every monomial section with `a = 0` (`(σ²)^b G^c`) is nonzero at `-t`. -/
+theorem monomialSection_zero_neg_self_ne_zero (L : PeriodPair) {t : ℂ} (ht : t ∉ L.lattice)
+    (a₁ : ℂ) (b c : ℕ) : L.monomialSection t a₁ 0 b c (-t) ≠ 0 := by
+  have hσ : L.reducedSigma (-t) ≠ 0 :=
+    mt L.reducedSigma_eq_zero_iff.mp (fun h ↦ ht (by simpa using neg_mem h))
+  rw [monomialSection_apply, pow_zero, one_mul]
+  exact mul_ne_zero (pow_ne_zero b (pow_ne_zero 2 hσ))
+    (pow_ne_zero c (L.cubicSection_neg_self_ne_zero ht a₁))
+
+namespace IsNormalizedPointed
+
+variable {L : PeriodPair} {t a₁ : ℂ}
+
+/-- For `z + t ∉ Λ`, `θ^a (σ²)^b G^c = θ^(a + 2 b + 3 c) x^b y^c`. -/
+theorem monomialSection_eq_mul_translatedTheta_pow (h : L.IsNormalizedPointed t a₁)
+    (a b c : ℕ) {z : ℂ} (hzt : z + t ∉ L.lattice) :
+    L.monomialSection t a₁ a b c z =
+      L.translatedTheta t z ^ (a + 2 * b + 3 * c) *
+        (L.translatedX t z ^ b * L.translatedY t a₁ z ^ c) := by
+  rw [monomialSection_apply, h.reducedSigma_sq_eq_mul_translatedTheta_sq hzt,
+    h.cubicSection_eq_mul_translatedTheta_cube hzt, ← translatedX_apply, ← translatedY_apply,
+    mul_pow, mul_pow, pow_add, pow_add, pow_mul, pow_mul]
+  ring
+
+/-- Every monomial section `θ^a (σ²)^b G^c` lies in the theta space of degree `a + 2 b + 3 c`
+for `θ = L.translatedTheta t`. -/
+theorem monomialSection_mem_thetaSpace (h : L.IsNormalizedPointed t a₁) (a b c : ℕ) :
+    L.monomialSection t a₁ a b c ∈
+      ((a + 2 * b + 3 * c) • (ZLattice.sigmaSignData L.lattice +
+        TauCeti.AppellHumbertData.ofAddChar
+          ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
+  set D := ZLattice.sigmaSignData L.lattice
+  set Dθ := D + TauCeti.AppellHumbertData.ofAddChar (D.riemannChar t)
+  have h2D : 2 • Dθ = 2 • D := by
+    apply TauCeti.AppellHumbertData.ext
+    · ext u; simp [Dθ]
+    · ext l
+      simp only [TauCeti.AppellHumbertData.semichar_nsmul, TauCeti.AppellHumbertData.semichar_add,
+        TauCeti.AppellHumbertData.semichar_ofAddChar, Pi.pow_apply, Pi.mul_apply, mul_pow, Dθ]
+      have hsq : D.riemannChar t l ^ 2 = 1 := by
+        rw [sq, ← mul_apply, ← D.riemannChar_add, ← two_mul, D.riemannChar_apply]
+        exact D.circleExp_two_pi_mul_riemannForm_eq_one ⟨2 * t, h.two_mul_mem⟩ l
+      rw [hsq, mul_one]
+  have hσ2 : (fun z ↦ L.reducedSigma z ^ 2) ∈ (2 • Dθ).thetaSpace := by
+    rw [h2D]
+    exact TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul
+      L.reducedSigma_mem_thetaSpace_sigmaSignData 2
+  have ha := TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul
+    (L.translatedTheta_mem_thetaSpace t) a
+  have hb := TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul hσ2 b
+  have hc := TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul h.cubicSection_mem_thetaSpace c
+  have hmul := TauCeti.AppellHumbertData.mul_mem_thetaSpace_add
+    (TauCeti.AppellHumbertData.mul_mem_thetaSpace_add ha hb) hc
+  have hdeg : a • Dθ + b • (2 • Dθ) + c • (3 • Dθ) = (a + 2 * b + 3 * c) • Dθ := by
+    rw [← mul_nsmul', ← mul_nsmul', ← add_nsmul, ← add_nsmul, mul_comm b 2, mul_comm c 3]
+  rw [hdeg] at hmul
+  exact hmul
+
+/-- For a polynomial `P` whose supported exponents `i` satisfy `2 i + 3 e ≤ m`,
+`θ(z)^m y(z)^e P(x(z))` expands as
+`∑ i ∈ P.support, P.coeff i * monomialSection (m - 2i - 3e) i e z` off `-t + Λ`. -/
+theorem theta_pow_mul_eval_eq_sum (h : L.IsNormalizedPointed t a₁) {P : Polynomial ℂ} {m e : ℕ}
+    (hP : ∀ i : ℕ, P.coeff i ≠ 0 → 2 * i + 3 * e ≤ m) {z : ℂ} (hzt : z + t ∉ L.lattice) :
+    L.translatedTheta t z ^ m * (L.translatedY t a₁ z ^ e * P.eval (L.translatedX t z)) =
+      ∑ i ∈ P.support, P.coeff i * L.monomialSection t a₁ (m - 2 * i - 3 * e) i e z := by
+  rw [Polynomial.eval_eq_sum, Polynomial.sum_def, Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hdeg : m - 2 * i - 3 * e + 2 * i + 3 * e = m := by
+    have := hP i (Polynomial.mem_support_iff.mp hi); omega
+  rw [h.monomialSection_eq_mul_translatedTheta_pow _ i e hzt, hdeg]
   ring
 
 end IsNormalizedPointed
