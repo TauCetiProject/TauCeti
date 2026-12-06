@@ -264,6 +264,7 @@ theorem _root_.Module.Basis.heisenberg_weightPiece_one_eq_range (b : Module.Basi
   · intro p hp
     have hp' := (mem_weightPiece b).mp hp
     have hm : E.symm (E p) ∈ LinearMap.range f := by
+      generalize hEp : E p = x at hp' ⊢
       induction hp' using MvPolynomial.IsWeightedHomogeneous.induction_on with
       | zero => simp
       | add x y _ _ hx hy =>
@@ -296,11 +297,13 @@ theorem _root_.Module.Basis.heisenberg_map_mem_weightPiece {H' κ : Type*}
   let Φ := (SymmetricAlgebra.map R (Finsupp.mapRange.linearMap f)).comp E.symm.toAlgHom
   have hvars (i : Σ _ : ℕ, ι) : Φ (MvPolynomial.X i) ∈ weightPiece b' (i.1 + 1) := by
     simpa only [Φ, E, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-      Module.Basis.heisenberg_coordinates_symm_X, SymmetricAlgebra.map_ι,
+      Module.Basis.heisenberg_coordinates_symm_X, SymmetricAlgebra.map_apply_ι,
       Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single] using
       Module.Basis.heisenberg_ι_single_mem_weightPiece b' i.1 (f (b i.2))
   have h := ((mem_weightPiece b).mp hp).aeval_mem (𝒜 := weightPiece b') hvars
-  rw [MvPolynomial.aeval_unique Φ] at h
+  have he : Φ (E p) = MvPolynomial.aeval (fun i ↦ Φ (MvPolynomial.X i)) (E p) :=
+    DFunLike.congr_fun (MvPolynomial.aeval_unique Φ) (E p)
+  rw [← he] at h
   simpa only [Φ, E, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
     AlgEquiv.symm_apply_apply] using h
 

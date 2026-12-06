@@ -125,6 +125,7 @@ private theorem hasWeight_field_of_mem (b : Module.Basis ι R H)
     simpa [Function.comp_def] using hp'.comp_weight (Nat.castAddMonoidHom ℤ)
   have hm : HasWeight (b.heisenbergSignedWeightPiece) w
       ((formalVertexAxioms B hB).field ((coordinates b).symm (coordinates b p))) := by
+    generalize hEp : coordinates b p = x at hpZ ⊢
     induction hpZ using MvPolynomial.IsWeightedHomogeneous.induction_on with
     | zero => simpa only [map_zero] using hasWeight_zero (b.heisenbergSignedWeightPiece) w
     | add x y _ _ hx hy => simpa only [map_add] using hx.add hy
