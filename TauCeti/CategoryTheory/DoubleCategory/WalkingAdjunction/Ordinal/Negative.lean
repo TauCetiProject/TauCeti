@@ -72,7 +72,7 @@ theorem card_minusOrdinal_obj (p : minus ⟶ minus) :
     (unop (minusOrdinal.obj p)).card = p.length / 2 := by
   have hp : p = (g ≫ f).loopPow (p.length / 2) :=
     WalkingAdjunctionQuiver.length_injective _ _ (by
-      have := length_mod_two_self p
+      have hp_mod : p.length % 2 = 0 := p.walkingAdjunction_length_mod_two
       erw [length_gf_loopPow]
       omega)
   conv_lhs => rw [hp]

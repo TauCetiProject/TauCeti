@@ -195,8 +195,8 @@ private lemma whiskerLeft_f_unit_LHS_heq (l : minus ⟶ plus) (r : plus ⟶ minu
     HEq (forgetBot.map (botOrdinal.map (f ◁ ((l ◁ unit) ▷ r))))
       (inclusion.map (SimplexCategory.δ (n := r.length / 2 + l.length / 2 + 1)
         ⟨r.length / 2 + 1, by omega⟩)) := by
-  have hl_mod := length_mod_two_of_ne (by rintro ⟨⟩) l
-  have hr_mod := length_mod_two_of_ne (by rintro ⟨⟩) r
+  have hl_mod : l.length % 2 = 1 := l.walkingAdjunction_length_mod_two
+  have hr_mod : r.length % 2 = 1 := r.walkingAdjunction_length_mod_two
   have hfl : f ≫ l = (f ≫ g).loopPow (l.length / 2 + 1) :=
     WalkingAdjunctionQuiver.length_injective _ _ (by
       dsimp only [CategoryStruct.comp]
@@ -248,8 +248,8 @@ private lemma whiskerLeft_f_unit_dual_heq (l : minus ⟶ plus) (r : plus ⟶ min
     HEq (plusOrdinal.map (dualCell ((l ◁ unit) ▷ r)))
       (inclusion.map (SimplexCategory.σ (n := r.length / 2 + l.length / 2)
         ⟨r.length / 2, by omega⟩)) := by
-  have hl_mod := length_mod_two_of_ne (by rintro ⟨⟩) l
-  have hr_mod := length_mod_two_of_ne (by rintro ⟨⟩) r
+  have hl_mod : l.length % 2 = 1 := l.walkingAdjunction_length_mod_two
+  have hr_mod : r.length % 2 = 1 := r.walkingAdjunction_length_mod_two
   have hswl : swapPath l = (f ≫ g).loopPow (l.length / 2) ≫ f := by
     have hlen : (swapPath l).length = ((f ≫ g).loopPow (l.length / 2) ≫ f).length := by
       simp only [length_swapPath, length_comp, length_fg_loopPow, length_f]
@@ -298,8 +298,8 @@ private lemma whiskerLeft_f_unit_RHS_heq (l : minus ⟶ plus) (r : plus ⟶ minu
     HEq (cut.map (minusOrdinal.map ((l ◁ unit) ▷ r))).hom
       (SimplexCategory.δ (n := r.length / 2 + l.length / 2 + 1)
         ⟨r.length / 2 + 1, by omega⟩) := by
-  have hl_mod := length_mod_two_of_ne (by rintro ⟨⟩) l
-  have hr_mod := length_mod_two_of_ne (by rintro ⟨⟩) r
+  have hl_mod : l.length % 2 = 1 := l.walkingAdjunction_length_mod_two
+  have hr_mod : r.length % 2 = 1 := r.walkingAdjunction_length_mod_two
   have hp1 : swapPath ((l ≫ (f ≫ g)) ≫ r) = (f ≫ g).loopPow (r.length / 2 + l.length / 2 + 2) := by
     have hlen : (swapPath ((l ≫ (f ≫ g)) ≫ r)).length =
         ((f ≫ g).loopPow (r.length / 2 + l.length / 2 + 2)).length := by
@@ -339,8 +339,8 @@ private lemma botOrdinal_map_whiskerLeft_f_unit (l : minus ⟶ plus) (r : plus �
       eqToHom (hobj_f ((l ≫ 𝟙 plus) ≫ r)) ≫
         (cut.map (minusOrdinal.map ((l ◁ unit) ▷ r))).hom ≫
           eqToHom (hobj_f ((l ≫ (f ≫ g)) ≫ r)).symm := by
-  have hl_mod := length_mod_two_of_ne (by rintro ⟨⟩) l
-  have hr_mod := length_mod_two_of_ne (by rintro ⟨⟩) r
+  have hl_mod : l.length % 2 = 1 := l.walkingAdjunction_length_mod_two
+  have hr_mod : r.length % 2 = 1 := r.walkingAdjunction_length_mod_two
   apply inclusion.map_injective
   apply eq_of_heq
   rw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map,
@@ -352,8 +352,8 @@ private lemma botOrdinal_map_whiskerLeft_f_unit (l : minus ⟶ plus) (r : plus �
 private lemma whiskerLeft_f_counit_reassoc_heq (l r : minus ⟶ minus) :
     HEq ((f ◁ ((l ◁ counit) ▷ r)) ▷ g)
       (((f ≫ g).loopPow (l.length / 2) ◁ ((f ◁ counit) ▷ g)) ▷ (f ≫ g).loopPow (r.length / 2)) := by
-  have hl_mod := length_mod_two_self l
-  have hr_mod := length_mod_two_self r
+  have hl_mod : l.length % 2 = 0 := l.walkingAdjunction_length_mod_two
+  have hr_mod : r.length % 2 = 0 := r.walkingAdjunction_length_mod_two
   have hfl : f ≫ l = (f ≫ g).loopPow (l.length / 2) ≫ f :=
     WalkingAdjunctionQuiver.length_injective _ _ (by
       dsimp only [CategoryStruct.comp]
@@ -404,8 +404,8 @@ private lemma whiskerLeft_f_counit_LHS_heq (l r : minus ⟶ minus) :
         ⟨r.length / 2, by omega⟩)) := by
   have h1 := heq_of_eq (plusOrdinal_map_whiskerRight_g (f ◁ ((l ◁ counit) ▷ r)))
   rw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] at h1
-  have hl_mod := length_mod_two_self l
-  have hr_mod := length_mod_two_self r
+  have hl_mod : l.length % 2 = 0 := l.walkingAdjunction_length_mod_two
+  have hr_mod : r.length % 2 = 0 := r.walkingAdjunction_length_mod_two
   have hs : (f ≫ (l ≫ (g ≫ f)) ≫ r) ≫ g =
       ((f ≫ g).loopPow (l.length / 2) ≫ (f ≫ g ≫ f) ≫ g) ≫ (f ≫ g).loopPow (r.length / 2) :=
     WalkingAdjunctionQuiver.length_injective _ _ (by
@@ -426,8 +426,8 @@ private lemma whiskerLeft_f_counit_dual_heq (l r : minus ⟶ minus)
     HEq (plusOrdinal.map (dualCell ((l ◁ counit) ▷ r)))
       (inclusion.map (SimplexCategory.δ (n := r.length / 2 + l.length / 2 - 1)
         ⟨r.length / 2, by omega⟩)) := by
-  have hl_mod := length_mod_two_self l
-  have hr_mod := length_mod_two_self r
+  have hl_mod : l.length % 2 = 0 := l.walkingAdjunction_length_mod_two
+  have hr_mod : r.length % 2 = 0 := r.walkingAdjunction_length_mod_two
   have hswl : swapPath l = (f ≫ g).loopPow (l.length / 2) := by
     have hlen : (swapPath l).length = ((f ≫ g).loopPow (l.length / 2)).length := by
       simp only [length_swapPath, length_fg_loopPow]
@@ -461,8 +461,8 @@ private lemma whiskerLeft_f_counit_RHS_heq (l r : minus ⟶ minus)
     (hpos : 0 < l.length / 2 + r.length / 2) :
     HEq (cut.map (minusOrdinal.map ((l ◁ counit) ▷ r))).hom
       (SimplexCategory.σ (n := r.length / 2 + l.length / 2) ⟨r.length / 2, by omega⟩) := by
-  have hl_mod := length_mod_two_self l
-  have hr_mod := length_mod_two_self r
+  have hl_mod : l.length % 2 = 0 := l.walkingAdjunction_length_mod_two
+  have hr_mod : r.length % 2 = 0 := r.walkingAdjunction_length_mod_two
   have hp1 : swapPath ((l ≫ 𝟙 minus) ≫ r) = (f ≫ g).loopPow (r.length / 2 + l.length / 2) := by
     have hlen : (swapPath ((l ≫ 𝟙 minus) ≫ r)).length =
         ((f ≫ g).loopPow (r.length / 2 + l.length / 2)).length := by
@@ -505,8 +505,8 @@ private lemma botOrdinal_map_whiskerLeft_f_counit (l : minus ⟶ minus) (r : min
       eqToHom (hobj_f ((l ≫ (g ≫ f)) ≫ r)) ≫
         (cut.map (minusOrdinal.map ((l ◁ counit) ▷ r))).hom ≫
           eqToHom (hobj_f ((l ≫ 𝟙 minus) ≫ r)).symm := by
-  have hl_mod := length_mod_two_self l
-  have hr_mod := length_mod_two_self r
+  have hl_mod : l.length % 2 = 0 := l.walkingAdjunction_length_mod_two
+  have hr_mod : r.length % 2 = 0 := r.walkingAdjunction_length_mod_two
   by_cases h0 : l.length / 2 + r.length / 2 = 0
   · have hl0 : l = 𝟙 minus := WalkingAdjunctionQuiver.length_injective _ _ (by
       erw [length_id]
