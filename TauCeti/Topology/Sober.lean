@@ -169,8 +169,10 @@ theorem GeneralizingMap.mapsTo_closure_image_irreducibleComponents [QuasiSober X
   intro C hC
   have hξ := hC.1.isGenericPoint_genericPoint (isClosed_of_mem_irreducibleComponents C hC)
   have hgen : hC.1.genericPoint ∈ genericPoints X := by
-    simpa [genericPoints, hξ.def] using hC
-  simpa [genericPoints, (hξ.image hc).def] using hf.mapsTo_genericPoints hc hgen
+    rw [genericPoints, mem_ofPred_eq, hξ.def]
+    exact hC
+  have himage := hf.mapsTo_genericPoints hc hgen
+  rwa [genericPoints, mem_ofPred_eq, (hξ.image hc).def] at himage
 
 /-- A point is component-generic if and only if its image under an open embedding is
 component-generic in the ambient space. -/
