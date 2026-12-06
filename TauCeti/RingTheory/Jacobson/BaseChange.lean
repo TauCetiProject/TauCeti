@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.Algebra.TensorProduct.Ideal
 import TauCeti.RingTheory.Ideal.TensorProduct
+import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Semisimple.BaseChange
 
@@ -160,26 +161,16 @@ theorem jacobson_tensorProduct_eq_rightTensorIdeal :
     Ring.jacobson (L ⊗[k] A) = Ideal.rightTensorIdeal k L (Ring.jacobson A) := by
   rw [jacobson_tensorProduct_eq_ker_map_quotient, Ideal.ker_tensorProduct_map_id_quotient]
 
-omit [PerfectField k] [FiniteDimensional k A] in
-/-- The `L`-linear tensor map `L ⊗[k] A → L ⊗[k] (A ⧸ rad A)` and the `k`-linear tensor
-map agree as functions: both send a pure tensor `l ⊗ₜ x` to `l ⊗ₜ (x mod rad A)`. -/
-private theorem tensorProduct_map_id_mk_apply_eq (x : L ⊗[k] A) :
-    Algebra.TensorProduct.map (AlgHom.id L L) (Ideal.Quotient.mkₐ k (Ring.jacobson A)) x =
-      Algebra.TensorProduct.map (AlgHom.id k L) (Ideal.Quotient.mkₐ k (Ring.jacobson A)) x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul l a => simp
-  | add x y hx hy => simp [hx, hy]
-
 /-- The kernel of the `L`-linear tensor map `L ⊗[k] A → L ⊗[k] (A ⧸ rad A)` is the
 Jacobson radical of `L ⊗[k] A`: the `L`-linear form of
 `TauCeti.jacobson_tensorProduct_eq_ker_map_quotient`, bridged by
-`TauCeti.tensorProduct_map_id_mk_apply_eq`. -/
+`Algebra.TensorProduct.map_id_id_apply_eq_map_id_apply`. -/
 private theorem ker_tensorProduct_map_id_quotient_eq_jacobson :
     RingHom.ker (Algebra.TensorProduct.map (AlgHom.id L L)
       (Ideal.Quotient.mkₐ k (Ring.jacobson A))) = Ring.jacobson (L ⊗[k] A) := by
   rw [jacobson_tensorProduct_eq_ker_map_quotient]
   ext x
-  simp [tensorProduct_map_id_mk_apply_eq]
+  simp [Algebra.TensorProduct.map_id_id_apply_eq_map_id_apply]
 
 /-- **The radical quotient of a scalar extension, in tensor form.** For a
 finite-dimensional algebra `A` over a perfect field `k` and a field extension `L` of `k`,
