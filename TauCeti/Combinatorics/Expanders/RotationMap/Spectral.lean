@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Combinatorics.Expanders.RotationMap.Basic
 
-import Mathlib.Topology.Instances.Matrix
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.InnerProductSpace.Rayleigh
+import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.Analysis.Convex.DoublyStochasticMatrix
 
 /-!
@@ -29,10 +31,10 @@ operator bound `‖M x‖ ≤ λ ‖x‖` on them (`TauCeti.normAdj_mulVec_dotPr
 and `TauCeti.norm_toLp_normAdj_mulVec_le` in Euclidean norm). Since `M` is then doubly
 stochastic, `λ ≤ 1` (`TauCeti.secondEigenvalue_le_one`). With at least two vertices, `λ` is the
 largest absolute value of an eigenvalue of `M` with an eigenvector of coordinate sum zero
-(`TauCeti.isGreatest_secondEigenvalue`): the supremum is attained on the compact set of
-admissible vectors, and a maximizer is an eigenvector. Finally `λ` depends only on the adjacency
-counts (`TauCeti.secondEigenvalue_eq_of_adjCount_eq`). These bounds are the input to the
-estimates for powers and zig-zag products of rotation maps.
+(`TauCeti.isGreatest_secondEigenvalue`): restricted to the zero-sum subspace, `M` is a symmetric
+operator, and the supremum and infimum of its Rayleigh quotient there are eigenvalues. Finally
+`λ` depends only on the adjacency counts (`TauCeti.secondEigenvalue_eq_of_adjCount_eq`). These
+bounds are the input to the estimates for powers and zig-zag products of rotation maps.
 
 For an involutive rotation map with at least two vertices and at least one port, this is
 the spectral expansion parameter λ(G) of Reingold, Vadhan, and Wigderson (Definition 2.2):
@@ -122,7 +124,7 @@ coordinate sum zero, `|x ⬝ᵥ (normAdj R *ᵥ x)| ≤ secondEigenvalue R * (x 
 theorem abs_dotProduct_normAdj_mulVec_le_secondEigenvalue_mul (R : V × P → V × P)
     {x : V → ℝ} (hx : ∑ v, x v = 0) :
     |x ⬝ᵥ (normAdj R *ᵥ x)| ≤ secondEigenvalue R * (x ⬝ᵥ x) := by
-  have hs : 0 ≤ x ⬝ᵥ x := Finset.sum_nonneg fun v _ ↦ mul_self_nonneg (x v)
+  have hs : 0 ≤ x ⬝ᵥ x := by simpa using dotProduct_self_star_nonneg x
   rcases hs.eq_or_lt with hs0 | hs0
   · simp [dotProduct_self_eq_zero.1 hs0.symm]
   -- Normalize `x` by `c = √(x ⬝ᵥ x)` and apply the defining bound.
@@ -156,7 +158,7 @@ theorem abs_le_secondEigenvalue_of_mulVec_eq_smul (R : V × P → V × P) {x : V
     (hx0 : x ≠ 0) (hx : ∑ v, x v = 0) (hμ : normAdj R *ᵥ x = μ • x) :
     |μ| ≤ secondEigenvalue R := by
   have hpos : 0 < x ⬝ᵥ x :=
-    (Finset.sum_nonneg fun v _ ↦ mul_self_nonneg (x v)).lt_of_ne
+    (by simpa using dotProduct_self_star_nonneg x : 0 ≤ x ⬝ᵥ x).lt_of_ne
       (Ne.symm (mt dotProduct_self_eq_zero.1 hx0))
   have key := abs_dotProduct_normAdj_mulVec_le_secondEigenvalue_mul R hx
   rw [hμ, dotProduct_smul, smul_eq_mul, abs_mul, abs_of_pos hpos] at key
@@ -211,101 +213,65 @@ theorem norm_toLp_normAdj_mulVec_le {R : V × P → V × P} (hR : Function.Invol
     (mul_nonneg (secondEigenvalue_nonneg R) (norm_nonneg _)) two_ne_zero, mul_pow, hnorm, hnorm]
   exact normAdj_mulVec_dotProduct_normAdj_mulVec_le hR hx
 
-/-- If the quadratic form of `ε • normAdj R`, `|ε| = 1`, reaches `secondEigenvalue R * (x ⬝ᵥ x)`
-at a vector `x` of coordinate sum zero, then `x` is an eigenvector of `normAdj R` for
-`ε * secondEigenvalue R`. -/
-private theorem normAdj_mulVec_eq_smul_of_dotProduct_eq {R : V × P → V × P}
-    (hR : Function.Involutive R) {ε : ℝ} (hε : |ε| = 1) {x : V → ℝ} (hx : ∑ v, x v = 0)
-    (heq : ε * (x ⬝ᵥ (normAdj R *ᵥ x)) = secondEigenvalue R * (x ⬝ᵥ x)) :
-    normAdj R *ᵥ x = (ε * secondEigenvalue R) • x := by
-  -- The form `y ↦ λ (y ⬝ᵥ y) - ε (y ⬝ᵥ M y)` is nonnegative on zero-sum vectors and vanishes
-  -- at `x`, so `z = λ x - ε M x` is orthogonal to itself.
-  have hpsd {y : V → ℝ} (hy : ∑ v, y v = 0) :
-      0 ≤ secondEigenvalue R * (y ⬝ᵥ y) - ε * (y ⬝ᵥ (normAdj R *ᵥ y)) := by
-    have h := abs_dotProduct_normAdj_mulVec_le_secondEigenvalue_mul R hy
-    have := le_abs_self (ε * (y ⬝ᵥ (normAdj R *ᵥ y)))
-    rw [abs_mul, hε, one_mul] at this
-    linarith
-  set z := secondEigenvalue R • x - ε • (normAdj R *ᵥ x) with hz_def
-  have hz : ∑ v, z v = 0 := by
-    simp [z, Finset.sum_sub_distrib, ← Finset.mul_sum, hx, sum_normAdj_mulVec_eq_zero hR hx]
-  have hzz : z ⬝ᵥ z = secondEigenvalue R * (x ⬝ᵥ z) - ε * (z ⬝ᵥ (normAdj R *ᵥ x)) := by
-    rw [show z ⬝ᵥ z = z ⬝ᵥ (secondEigenvalue R • x - ε • (normAdj R *ᵥ x)) from
-      congrArg (z ⬝ᵥ ·) hz_def]
-    simp only [dotProduct_sub, dotProduct_smul, smul_eq_mul, dotProduct_comm z x]
-  -- Along `x - t • z` the form is `t ^ 2 * k - 2 * t * (z ⬝ᵥ z)` with `k ≥ 0`.
-  have hline (t : ℝ) : 0 ≤ t ^ 2 * (secondEigenvalue R * (z ⬝ᵥ z) -
-      ε * (z ⬝ᵥ (normAdj R *ᵥ z))) - 2 * t * (z ⬝ᵥ z) := by
-    have h := hpsd (y := x - t • z) (by simp [Finset.sum_sub_distrib, ← Finset.mul_sum, hx, hz])
-    simp only [Matrix.mulVec_sub, Matrix.mulVec_smul, dotProduct_sub, sub_dotProduct,
-      dotProduct_smul, smul_dotProduct, smul_eq_mul, dotProduct_comm z x,
-      (isSymm_normAdj hR).dotProduct_mulVec_comm (x := x) (y := z)] at h
-    have e : 2 * t * (z ⬝ᵥ z) =
-        2 * t * (secondEigenvalue R * (x ⬝ᵥ z) - ε * (z ⬝ᵥ (normAdj R *ᵥ x))) := by
-      rw [hzz]
-    linarith
-  have hk := hpsd hz
-  have hs : 0 ≤ z ⬝ᵥ z := Finset.sum_nonneg fun v _ ↦ mul_self_nonneg (z v)
-  set k := secondEigenvalue R * (z ⬝ᵥ z) - ε * (z ⬝ᵥ (normAdj R *ᵥ z))
-  have h := hline ((z ⬝ᵥ z) / (k + 1))
-  have hs0 : z ⬝ᵥ z = 0 := by
-    have hk1 : 0 < k + 1 := by linarith
-    have : (z ⬝ᵥ z) ^ 2 * (k + 2) ≤ 0 := by
-      field_simp at h
-      nlinarith
-    nlinarith
-  have hz0 : secondEigenvalue R • x = ε • (normAdj R *ᵥ x) :=
-    sub_eq_zero.1 (dotProduct_self_eq_zero.1 hs0)
-  have hεε : ε * ε = 1 := by rw [← abs_mul_abs_self, hε, one_mul]
-  rw [mul_smul, hz0, smul_smul, hεε, one_smul]
-
-/-- A vector of coordinate sum zero at which the quadratic form of `normAdj R` reaches
-`± secondEigenvalue R * (x ⬝ᵥ x)`, nonzero when there are at least two vertices. For positive
-`secondEigenvalue R` it maximizes the absolute quadratic form on a compact set. -/
-private theorem exists_dotProduct_normAdj_mulVec_eq [Nontrivial V] (R : V × P → V × P) :
-    ∃ x : V → ℝ, x ≠ 0 ∧ ∑ v, x v = 0 ∧ ∃ ε : ℝ, |ε| = 1 ∧
-      ε * (x ⬝ᵥ (normAdj R *ᵥ x)) = secondEigenvalue R * (x ⬝ᵥ x) := by
-  rcases (secondEigenvalue_nonneg R).eq_or_lt with hl | hl
-  · -- Any nonzero zero-sum vector works when the parameter vanishes.
-    obtain ⟨a, b, hab⟩ := exists_pair_ne V
-    set x : V → ℝ := Pi.single a 1 - Pi.single b 1
-    have hx : ∑ v, x v = 0 := by simp [x, Finset.sum_sub_distrib]
-    have hx0 : x ≠ 0 := fun h ↦ by simpa [x, hab] using congrFun h a
-    have h := abs_dotProduct_normAdj_mulVec_le_secondEigenvalue_mul R hx
-    rw [← hl, zero_mul, abs_nonpos_iff] at h
-    exact ⟨x, hx0, hx, 1, abs_one, by rw [h, ← hl]; ring⟩
-  -- Otherwise maximize the absolute quadratic form on the admissible compact set.
-  have hK : IsCompact {x : V → ℝ | ∑ v, x v = 0 ∧ ∑ v, x v ^ 2 ≤ 1} := by
-    refine Metric.isCompact_of_isClosed_isBounded ?_ ?_
-    · exact (isClosed_eq (continuous_finsetSum _ fun v _ ↦ continuous_apply v)
-        continuous_const).inter (isClosed_le
-          (continuous_finsetSum _ fun v _ ↦ (continuous_apply v).pow 2) continuous_const)
-    · refine (Metric.isBounded_closedBall (x := (0 : V → ℝ)) (r := 1)).subset ?_
-      rintro x ⟨-, hx1⟩
-      rw [Metric.mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg zero_le_one]
-      intro v
-      have hv : x v ^ 2 ≤ ∑ j, x j ^ 2 :=
-        Finset.single_le_sum (fun j _ ↦ sq_nonneg (x j)) (Finset.mem_univ v)
-      exact (Real.norm_eq_abs _).trans_le
-        (abs_le_of_sq_le_sq (by simpa only [one_pow] using hv.trans hx1) zero_le_one)
-  obtain ⟨x, ⟨hx, hx1⟩, hmax⟩ := hK.exists_isMaxOn ⟨0, by simp, by simp⟩
-    (by fun_prop : Continuous fun x : V → ℝ ↦ |x ⬝ᵥ (normAdj R *ᵥ x)|).continuousOn
-  have hval : |x ⬝ᵥ (normAdj R *ᵥ x)| = secondEigenvalue R := by
-    refine le_antisymm (abs_dotProduct_normAdj_mulVec_le_secondEigenvalue R hx hx1) ?_
-    rw [secondEigenvalue_le_iff]
-    exact fun y hy hy1 ↦ hmax ⟨hy, hy1⟩
-  -- The maximizer is a unit vector: otherwise scaling it up would increase the form.
-  have hxx : x ⬝ᵥ x = 1 := by
-    have h := abs_dotProduct_normAdj_mulVec_le_secondEigenvalue_mul R hx
-    rw [hval] at h
-    have : x ⬝ᵥ x ≤ 1 := by simpa only [dotProduct, sq] using hx1
-    nlinarith
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    simp at hxx
-  rcases abs_cases (x ⬝ᵥ (normAdj R *ᵥ x)) with ⟨h, -⟩ | ⟨h, -⟩
-  · exact ⟨x, hx0, hx, 1, abs_one, by rw [hxx, ← hval, h]; ring⟩
-  · exact ⟨x, hx0, hx, -1, by simp, by rw [hxx, ← hval, h]; ring⟩
+/-- With at least two vertices, the quadratic form of the normalized adjacency matrix of an
+involution lies, on vectors of coordinate sum zero, between two eigenvalues with eigenvectors of
+coordinate sum zero: the infimum and supremum of its Rayleigh quotient on the zero-sum subspace,
+by Mathlib's Rayleigh-quotient theory for symmetric operators. -/
+private theorem exists_eigenvalues_le_dotProduct_normAdj_mulVec_le [Nontrivial V]
+    {R : V × P → V × P} (hR : Function.Involutive R) :
+    ∃ μ₁ μ₂ : ℝ, (∃ x : V → ℝ, x ≠ 0 ∧ ∑ v, x v = 0 ∧ normAdj R *ᵥ x = μ₁ • x) ∧
+      (∃ x : V → ℝ, x ≠ 0 ∧ ∑ v, x v = 0 ∧ normAdj R *ᵥ x = μ₂ • x) ∧
+      ∀ x : V → ℝ, ∑ v, x v = 0 →
+        μ₁ * (x ⬝ᵥ x) ≤ x ⬝ᵥ (normAdj R *ᵥ x) ∧ x ⬝ᵥ (normAdj R *ᵥ x) ≤ μ₂ * (x ⬝ᵥ x) := by
+  -- Restrict `normAdj R` to the zero-sum subspace `K` of Euclidean space, where it is symmetric.
+  set K : Submodule ℝ (EuclideanSpace ℝ V) := (ℝ ∙ WithLp.toLp 2 (1 : V → ℝ))ᗮ
+  have hK (x : EuclideanSpace ℝ V) : x ∈ K ↔ ∑ v, x.ofLp v = 0 := by
+    simp [K, Submodule.mem_orthogonal_singleton_iff_inner_right,
+      EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
+  have hinv (x : EuclideanSpace ℝ V) (hx : x ∈ K) : Matrix.toEuclideanLin (normAdj R) x ∈ K := by
+    rw [hK] at hx ⊢
+    simpa using sum_normAdj_mulVec_eq_zero hR hx
+  set T := (Matrix.toEuclideanLin (normAdj R)).restrict hinv
+  have hT : T.IsSymmetric := (Matrix.isSymmetric_toEuclideanLin_iff.mpr
+    (Matrix.isHermitian_iff_isSymm.mpr (isSymm_normAdj hR))).restrict_invariant hinv
+  obtain ⟨a, b, hab⟩ := exists_pair_ne V
+  have : Nontrivial K := by
+    refine nontrivial_of_ne ⟨WithLp.toLp 2 (Pi.single a 1 - Pi.single b 1),
+      (hK _).2 (by simp [Finset.sum_sub_distrib])⟩ 0 fun h ↦ ?_
+    simpa [hab] using congrArg (fun y : K ↦ (y : EuclideanSpace ℝ V).ofLp a) h
+  have heig {μ : ℝ} (h : Module.End.HasEigenvalue T μ) :
+      ∃ x : V → ℝ, x ≠ 0 ∧ ∑ v, x v = 0 ∧ normAdj R *ᵥ x = μ • x := by
+    obtain ⟨y, hy, hy0⟩ := h.exists_hasEigenvector
+    rw [Module.End.mem_eigenspace_iff] at hy
+    refine ⟨(y : EuclideanSpace ℝ V).ofLp, by simpa using hy0, (hK _).1 y.prop, ?_⟩
+    simpa [T] using congrArg (fun z : K ↦ (z : EuclideanSpace ℝ V).ofLp) hy
+  -- The Rayleigh quotient of `T` at `y` is that of `normAdj R` at the underlying vector.
+  have hq (y : K) : RCLike.re (inner ℝ (T y) y) / ‖y‖ ^ 2 =
+      (y : EuclideanSpace ℝ V).ofLp ⬝ᵥ (normAdj R *ᵥ (y : EuclideanSpace ℝ V).ofLp) /
+        ((y : EuclideanSpace ℝ V).ofLp ⬝ᵥ (y : EuclideanSpace ℝ V).ofLp) := by
+    rw [← Submodule.norm_coe, EuclideanSpace.real_norm_sq_eq]
+    simp [T, Submodule.coe_inner, EuclideanSpace.inner_eq_star_dotProduct, dotProduct, sq]
+  have hbd (y : K) : |RCLike.re (inner ℝ (T y) y) / ‖y‖ ^ 2| ≤ secondEigenvalue R := by
+    have hs : 0 ≤ (y : EuclideanSpace ℝ V).ofLp ⬝ᵥ (y : EuclideanSpace ℝ V).ofLp := by
+      simpa using dotProduct_self_star_nonneg (y : EuclideanSpace ℝ V).ofLp
+    rw [hq, abs_div, abs_of_nonneg hs]
+    exact div_le_of_le_mul₀ hs (secondEigenvalue_nonneg R)
+      (abs_dotProduct_normAdj_mulVec_le_secondEigenvalue_mul R ((hK _).1 y.prop))
+  refine ⟨_, _, heig hT.hasEigenvalue_iInf_of_finiteDimensional,
+    heig hT.hasEigenvalue_iSup_of_finiteDimensional, fun x hx ↦ ?_⟩
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp
+  have hy0 : (⟨WithLp.toLp 2 x, (hK _).2 hx⟩ : K) ≠ 0 := fun h ↦ hx0 <| by
+    simpa using congrArg (fun z : K ↦ (z : EuclideanSpace ℝ V).ofLp) h
+  have hpos : 0 < x ⬝ᵥ x := (by simpa using dotProduct_self_star_nonneg x : 0 ≤ x ⬝ᵥ x).lt_of_ne
+    (Ne.symm (mt dotProduct_self_eq_zero.1 hx0))
+  have h₁ := ciInf_le ⟨-secondEigenvalue R, by rintro _ ⟨z, rfl⟩; exact neg_le_of_abs_le (hbd z)⟩
+    (⟨_, hy0⟩ : {y : K // y ≠ 0})
+  have h₂ := le_ciSup
+    ⟨secondEigenvalue R, by rintro _ ⟨z, rfl⟩; exact (le_abs_self _).trans (hbd z)⟩
+    (⟨_, hy0⟩ : {y : K // y ≠ 0})
+  rw [hq] at h₁ h₂
+  exact ⟨(le_div_iff₀ hpos).1 h₁, (div_le_iff₀ hpos).1 h₂⟩
 
 /-- With at least two vertices, the spectral parameter of an involution is the largest absolute
 value of an eigenvalue of `normAdj R` with an eigenvector of coordinate sum zero. -/
@@ -314,12 +280,26 @@ theorem isGreatest_secondEigenvalue [Nontrivial V] {R : V × P → V × P}
     IsGreatest {a : ℝ | ∃ (μ : ℝ) (x : V → ℝ), x ≠ 0 ∧ ∑ v, x v = 0 ∧
       normAdj R *ᵥ x = μ • x ∧ a = |μ|} (secondEigenvalue R) := by
   refine ⟨?_, ?_⟩
-  · obtain ⟨x, hx0, hx, ε, hε, heq⟩ := exists_dotProduct_normAdj_mulVec_eq R
-    refine ⟨ε * secondEigenvalue R, x, hx0, hx,
-      normAdj_mulVec_eq_smul_of_dotProduct_eq hR hε hx heq, ?_⟩
-    rw [abs_mul, hε, one_mul, abs_of_nonneg (secondEigenvalue_nonneg R)]
+  swap
   · rintro a ⟨μ, x, hx0, hx, hμ, rfl⟩
     exact abs_le_secondEigenvalue_of_mulVec_eq_smul R hx0 hx hμ
+  obtain ⟨μ₁, μ₂, ⟨x₁, hx₁0, hx₁, hμ₁⟩, ⟨x₂, hx₂0, hx₂, hμ₂⟩, hb⟩ :=
+    exists_eigenvalues_le_dotProduct_normAdj_mulVec_le hR
+  -- Every admissible quadratic-form value is at most `max |μ₁| |μ₂|`.
+  have hle : secondEigenvalue R ≤ max |μ₁| |μ₂| := by
+    rw [secondEigenvalue_le_iff]
+    intro x hx hx1
+    obtain ⟨h₁, h₂⟩ := hb x hx
+    have hxx : x ⬝ᵥ x ≤ 1 := by simpa only [dotProduct, sq] using hx1
+    have hs : 0 ≤ x ⬝ᵥ x := by simpa using dotProduct_self_star_nonneg x
+    rw [abs_le]
+    constructor <;> nlinarith [le_max_left |μ₁| |μ₂|, le_max_right |μ₁| |μ₂|, neg_abs_le μ₁,
+      le_abs_self μ₂, abs_nonneg μ₁]
+  rcases le_max_iff.mp hle with h | h
+  · exact ⟨μ₁, x₁, hx₁0, hx₁, hμ₁,
+      le_antisymm h (abs_le_secondEigenvalue_of_mulVec_eq_smul R hx₁0 hx₁ hμ₁)⟩
+  · exact ⟨μ₂, x₂, hx₂0, hx₂, hμ₂,
+      le_antisymm h (abs_le_secondEigenvalue_of_mulVec_eq_smul R hx₂0 hx₂ hμ₂)⟩
 
 /-- The spectral parameter depends only on the adjacency counts, even for rotation maps with
 different port types. -/
