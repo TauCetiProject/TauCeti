@@ -550,4 +550,75 @@ theorem not_anisotropic_prod_iff_exists_mem_unitValueSet_neg_mem
     exact not_anisotropic_prod_of_represents_neg (mem_unitValueSet.mp hx₁)
       (by simpa using mem_unitValueSet.mp hx₂) x.ne_zero
 
+/-- Any zero quadratic map on a finite-dimensional space is isometric to the zero map on any
+finite-dimensional space of the same dimension. -/
+theorem zero_equivalent_zero_of_finrank_eq
+    {F M₁ M₂ N : Type*} [Field F] [AddCommGroup M₁] [Module F M₁] [FiniteDimensional F M₁]
+    [AddCommGroup M₂] [Module F M₂] [FiniteDimensional F M₂] [AddCommMonoid N] [Module F N]
+    (h : Module.finrank F M₁ = Module.finrank F M₂) :
+    (0 : QuadraticMap F M₁ N).Equivalent (0 : QuadraticMap F M₂ N) :=
+  ⟨{ toLinearEquiv := LinearEquiv.ofFinrankEq M₁ M₂ h
+     map_app' := fun _ ↦ rfl }⟩
+
+/-- Any zero quadratic map on a finite-dimensional space is isometric to the orthogonal sum of
+two zero maps whose dimensions sum to its dimension. -/
+theorem zero_equivalent_zero_prod_zero_of_finrank_eq
+    {F M₁ M₂ M₃ N : Type*} [Field F] [AddCommGroup M₁] [Module F M₁] [FiniteDimensional F M₁]
+    [AddCommGroup M₂] [Module F M₂] [FiniteDimensional F M₂]
+    [AddCommGroup M₃] [Module F M₃] [FiniteDimensional F M₃]
+    [AddCommMonoid N] [Module F N]
+    (h : Module.finrank F M₁ = Module.finrank F M₂ + Module.finrank F M₃) :
+    (0 : QuadraticMap F M₁ N).Equivalent
+      ((0 : QuadraticMap F M₂ N).prod (0 : QuadraticMap F M₃ N)) := by
+  rw [zero_prod_zero]
+  exact zero_equivalent_zero_of_finrank_eq (by simpa [Module.finrank_prod] using h)
+
+/-- A zero quadratic map on a finite-dimensional space is represented by the zero map on any
+finite-dimensional space of at least as large dimension. -/
+theorem zero_isRepresentedBy_zero_of_finrank_le
+    {F M₁ M₂ N : Type*} [Field F] [AddCommGroup M₁] [Module F M₁] [FiniteDimensional F M₁]
+    [AddCommGroup M₂] [Module F M₂] [FiniteDimensional F M₂] [AddCommMonoid N] [Module F N]
+    (h : Module.finrank F M₁ ≤ Module.finrank F M₂) :
+    (0 : QuadraticMap F M₁ N).IsRepresentedBy (0 : QuadraticMap F M₂ N) :=
+  let ⟨f, hf⟩ := _root_.finrank_le_iff_exists_linearMap.mp h
+  (isRepresentedBy_iff _ _).mpr ⟨f, hf, fun _ ↦ rfl⟩
+
+/-- Projecting an embedding of a zero map into `0_Z ⊥ T` onto `T` produces an embedding into `T`
+of any zero map on a finite-dimensional space of dimension at most `dim U - dim Z`. -/
+theorem zero_isRepresentedBy_of_zero_isRepresentedBy_zero_prod
+    {F U' U Z M N : Type*} [Field F]
+    [AddCommGroup U'] [Module F U'] [FiniteDimensional F U']
+    [AddCommGroup U] [Module F U] [FiniteDimensional F U]
+    [AddCommGroup Z] [Module F Z] [FiniteDimensional F Z]
+    [AddCommGroup M] [Module F M] [AddCommMonoid N] [Module F N]
+    {T : QuadraticMap F M N}
+    (h : (0 : QuadraticMap F U N).IsRepresentedBy ((0 : QuadraticMap F Z N).prod T))
+    (hk : Module.finrank F U' + Module.finrank F Z ≤ Module.finrank F U) :
+    (0 : QuadraticMap F U' N).IsRepresentedBy T := by
+  obtain ⟨f, hf, hfQ⟩ := (isRepresentedBy_iff _ _).mp h
+  let g : U →ₗ[F] M := (LinearMap.snd F Z M).comp f
+  have hker_le : Module.finrank F (LinearMap.ker g) ≤ Module.finrank F Z := by
+    let p : LinearMap.ker g →ₗ[F] Z := (LinearMap.fst F Z M).comp (f.comp (LinearMap.ker g).subtype)
+    have hp : Function.Injective p := by
+      rw [injective_iff_map_eq_zero]
+      intro x hx
+      have hfst : (f x).1 = 0 := by
+        simpa only [p, LinearMap.comp_apply, LinearMap.fst_apply, Submodule.coe_subtype] using hx
+      have hsnd : (f x).2 = 0 := by
+        simpa only [g, LinearMap.comp_apply, LinearMap.snd_apply] using
+          LinearMap.mem_ker.mp x.property
+      exact Subtype.ext (hf ((Prod.ext hfst hsnd).trans (map_zero f).symm))
+    exact LinearMap.finrank_le_finrank_of_injective hp
+  have hrange_ge : Module.finrank F U' ≤ Module.finrank F (LinearMap.range g) := by
+    have hsum := LinearMap.finrank_range_add_finrank_ker g
+    omega
+  have hzero_range : (0 : QuadraticMap F U' N).IsRepresentedBy
+      (0 : QuadraticMap F (LinearMap.range g) N) :=
+    zero_isRepresentedBy_zero_of_finrank_le hrange_ge
+  have hrange_T : (0 : QuadraticMap F (LinearMap.range g) N).IsRepresentedBy T :=
+    (isRepresentedBy_iff _ _).mpr ⟨(LinearMap.range g).subtype, Subtype.coe_injective, by
+      rintro ⟨_, u, rfl⟩
+      simpa [g, QuadraticMap.prod_apply] using hfQ u⟩
+  exact hzero_range.trans hrange_T
+
 end QuadraticMap
