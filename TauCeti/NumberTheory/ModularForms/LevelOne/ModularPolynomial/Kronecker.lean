@@ -63,12 +63,6 @@ private theorem qExpansion_zero_of_modular_relation (n : ℕ+) (P : ℂ[X][Y])
   simpa only [← laurentQExpansion_pnat_mul periodic_j_comp_ofComplex
     meromorphicAt_cuspFunction_j, mul_one] using h3
 
-private theorem scaleGL_S_scaleGL (n : ℕ) [NeZero n] (τ : ℍ) :
-    scaleGL (n : ℕ) • (ModularGroup.S • (scaleGL (n : ℕ) • τ)) = ModularGroup.S • τ := by
-  ext1
-  simp only [coe_scaleGL_smul, UpperHalfPlane.modular_S_smul]
-  field_simp [show (n : ℂ) ≠ 0 from Nat.cast_ne_zero.mpr (NeZero.ne n)]
-
 /-- Reducing the integral Laurent identity at a prime turns rescaling of the parameter
 into Frobenius. Its simple pole makes the reduced series transcendental. -/
 private theorem polynomial_graph_eq_zero {p : ℕ} [hp : Fact p.Prime] (P : ℤ[X][Y])
@@ -77,30 +71,27 @@ private theorem polynomial_graph_eq_zero {p : ℕ} [hp : Fact p.Prime] (P : ℤ[
       (P.map (mapRingHom (Int.castRingHom (ZMod p)))) = 0 := by
   let n : ℕ+ := ⟨p, hp.out.pos⟩
   obtain ⟨J, hJ⟩ := laurentQExpansion_j_mem_map_rangeS (Int.castRingHom ℂ)
-  let c : LaurentSeries ℤ →+* LaurentSeries ℂ := HahnSeries.mapRingHom (Int.castRingHom ℂ)
-  let r : LaurentSeries ℤ →+* LaurentSeries (ZMod p) := HahnSeries.mapRingHom (Int.castRingHom _)
-  have hc : c J = laurentQExpansion 1 j := hJ
+  have map_eval (R : Type) [CommRing R] : let φ := HahnSeries.mapRingHom (Int.castRingHom R)
+      φ (aevalAeval J (LaurentSeries.expand ℤ n J) P) =
+        aevalAeval (φ J) (LaurentSeries.expand R n (φ J)) P := by
+    simpa only [mapRingHom_id, map_id, LaurentSeries.mapRingHom_expand] using
+      Polynomial.map_aevalAeval_eq_aevalAeval_map (φ := RingHom.id ℤ)
+        (HahnSeries.mapRingHom (Int.castRingHom R)) (Subsingleton.elim _ _) J
+        (LaurentSeries.expand ℤ n J) P
+  let r := HahnSeries.mapRingHom (Γ := ℤ) (Int.castRingHom (ZMod p))
   have hr : aevalAeval J (LaurentSeries.expand ℤ n J) P = 0 := by
     apply HahnSeries.mapRingHom_injective (Γ := ℤ) (f := Int.castRingHom ℂ) Int.cast_injective
-    -- The injective coefficient map just applied is the integral-to-complex map `c`.
-    change c _ = c 0
-    have hcP := Polynomial.map_aevalAeval_eq_aevalAeval_map (φ := RingHom.id ℤ) c
-      (Subsingleton.elim _ _) J (LaurentSeries.expand ℤ n J) P
-    simp only [mapRingHom_id, map_id] at hcP
-    rw [map_zero, hcP, hc]
-    -- Unfold `c` on the expanded series so coefficient change commutes with exponent rescaling.
-    change aevalAeval _ (HahnSeries.mapRingHom _ _) P = 0
+    rw [map_zero, map_eval ℂ, hJ]
     have hC (τ : ℍ) : aevalAeval (j τ) (j (scaleGL (n : ℕ) • τ))
         (P.map (mapRingHom (algebraMap ℤ ℂ))) = 0 := by
       rw [Polynomial.aevalAeval_map_of_comp_eq (Subsingleton.elim _ _)]
       exact h τ
-    simpa only [← hJ, LaurentSeries.expand_apply, HahnSeries.mapRingHom_apply,
-      HahnSeries.map_embDomain, Polynomial.aevalAeval_map_of_comp_eq (Subsingleton.elim _ _)] using
+    simpa only [Polynomial.aevalAeval_map_of_comp_eq (Subsingleton.elim _ _)] using
       qExpansion_zero_of_modular_relation n _ hC
   have hcoeff : J.coeff (-1) = 1 := by
     apply Int.cast_injective (α := ℂ)
-    simpa [c, ← laurentQExpansion_j_coeff_neg_one] using
-      congrArg (fun L : LaurentSeries ℂ ↦ L.coeff (-1)) hc
+    simpa [← laurentQExpansion_j_coeff_neg_one] using
+      congrArg (fun L : LaurentSeries ℂ ↦ L.coeff (-1)) hJ
   have horder : (r J).orderTop < 0 :=
     lt_of_le_of_lt (HahnSeries.orderTop_le_of_coeff_ne_zero (g := (-1 : ℤ)) (by
       simp [r, HahnSeries.coeff_mapRingHom, hcoeff]))
@@ -108,19 +99,9 @@ private theorem polynomial_graph_eq_zero {p : ℕ} [hp : Fact p.Prime] (P : ℤ[
   apply (transcendental_iff.mp (LaurentSeries.transcendental_of_orderTop_lt_zero horder))
   rw [Polynomial.map_aevalAeval, aeval_X, map_pow, aeval_X,
     Polynomial.aevalAeval_map_of_comp_eq (Subsingleton.elim _ _)]
-  have hF := congrArg r hr
-  rw [map_zero] at hF
-  have hrP := Polynomial.map_aevalAeval_eq_aevalAeval_map (φ := RingHom.id ℤ) r
-    (Subsingleton.elim _ _) J (LaurentSeries.expand ℤ n J) P
-  simp only [mapRingHom_id, map_id] at hrP
-  rw [hrP] at hF
-  have hpow : r (LaurentSeries.expand ℤ n J) = (r J) ^ p := by
-    calc
-      _ = LaurentSeries.expand (ZMod p) n (r J) := by
-        simp only [r, LaurentSeries.expand_apply, HahnSeries.mapRingHom_apply,
-          HahnSeries.map_embDomain]
-      _ = _ := by rw [FiniteField.LaurentSeries.expand_card n (by simp [n]), ZMod.card]
-  rwa [hpow] at hF
+  have hn : (n : ℕ) = Fintype.card (ZMod p) := by simp [n]
+  simpa only [hr, map_zero, FiniteField.LaurentSeries.expand_card n hn, ZMod.card] using
+    (map_eval (ZMod p)).symm
 
 /-- **Kronecker's congruence** for the prime-level cyclic modular polynomial:
 its reduction is the product of the Frobenius graph and its transpose. -/
@@ -138,7 +119,7 @@ theorem modularPolynomial_map_zmod (p : ℕ) [hp : Fact p.Prime] :
   · have hg := polynomial_graph_eq_zero (p := p) (Bivariate.swap (modularPolynomial p)) (fun τ ↦ by
       rw [Bivariate.aevalAeval_swap]
       have he := h (ModularGroup.S • (scaleGL p • τ))
-      rw [scaleGL_S_scaleGL, j_smul_SL2Z, j_smul_SL2Z] at he
+      rw [scaleGL_smul_S_smul_scaleGL_smul, j_smul_SL2Z, j_smul_SL2Z] at he
       exact he)
     rw [Polynomial.aevalAeval_map_of_comp_eq (Subsingleton.elim _ _),
       Bivariate.aevalAeval_swap] at hg

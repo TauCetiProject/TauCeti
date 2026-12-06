@@ -29,14 +29,18 @@ open scoped Polynomial.Bivariate
 namespace TauCeti.UpperHalfPlane
 
 /-- Functions on the upper half-plane whose cusp function is meromorphic at zero. -/
-@[expose] def cuspMeromorphicSubalgebra (h : ℝ) : Subalgebra ℂ (ℍ → ℂ) where
+def cuspMeromorphicSubalgebra (h : ℝ) : Subalgebra ℂ (ℍ → ℂ) where
   carrier := {f | MeromorphicAt (cuspFunction h f) 0}
   algebraMap_mem' := meromorphicAt_cuspFunction_const
   add_mem' := meromorphicAt_cuspFunction_add
   mul_mem' := meromorphicAt_cuspFunction_mul
 
+/-- Membership in the cusp-meromorphic subalgebra is meromorphicity of the cusp function at zero. -/
+@[simp] theorem mem_cuspMeromorphicSubalgebra {h : ℝ} {f : ℍ → ℂ} :
+    f ∈ cuspMeromorphicSubalgebra h ↔ MeromorphicAt (cuspFunction h f) 0 := Iff.rfl
+
 /-- Laurent expansion at the cusp as a complex algebra homomorphism. -/
-@[expose] def laurentQExpansionAlgHom (h : ℝ) :
+def laurentQExpansionAlgHom (h : ℝ) :
     cuspMeromorphicSubalgebra h →ₐ[ℂ] LaurentSeries ℂ where
   toFun f := laurentQExpansion h f.val
   map_zero' := laurentQExpansion_zero h
@@ -46,11 +50,11 @@ namespace TauCeti.UpperHalfPlane
   commutes' c := by
     -- The algebra map into the function algebra is the constant function.
     change laurentQExpansion h (fun _ ↦ c) = algebraMap ℂ (LaurentSeries ℂ) c
-    rw [laurentQExpansion_const, HahnSeries.algebraMap_apply', PowerSeries.algebraMap_eq,
-      HahnSeries.ofPowerSeries_C]
+    rw [laurentQExpansion_const, LaurentSeries.algebraMap_eq_C_comp, RingHom.comp_apply,
+      Algebra.algebraMap_self_apply]
 
 @[simp] theorem laurentQExpansionAlgHom_apply (h : ℝ) (f : cuspMeromorphicSubalgebra h) :
-    laurentQExpansionAlgHom h f = laurentQExpansion h f.val := rfl
+    laurentQExpansionAlgHom h f = laurentQExpansion h f.val := (rfl)
 
 /-- A pointwise bivariate polynomial relation between cusp-meromorphic functions persists
 after Laurent expansion. -/

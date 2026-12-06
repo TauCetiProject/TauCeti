@@ -54,9 +54,7 @@ theorem eq_mul_of_aevalAeval_X_pow_eq_zero {R : Type*} [CommRing R] {P : R[X][Y]
   have hs : (Y - C (X ^ p)) ∣ Bivariate.swap Q := dvd_iff_isRoot.mpr (by
     rw [← Bivariate.aevalAeval_swap X (X ^ p) Q, aevalAeval_eq_eval₂, aeval_X_left] at h₂
     exact h₂)
-  have hdvd := _root_.map_dvd (Bivariate.swap (R := R)).toRingHom hs
-  -- Expose the algebra equivalence underlying the ring homomorphism used by `map_dvd`.
-  change Bivariate.swap (Y - C (X ^ p)) ∣ Bivariate.swap (Bivariate.swap Q) at hdvd
+  have hdvd := _root_.map_dvd (Bivariate.swap (R := R)) hs
   simp only [map_sub, Bivariate.swap_Y,
     map_pow, Bivariate.swap_X, Bivariate.swap_swap_apply] at hdvd
   have hdvd' : (Y ^ p - C X) ∣ Q := by

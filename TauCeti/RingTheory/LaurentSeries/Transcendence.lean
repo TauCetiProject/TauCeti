@@ -39,11 +39,7 @@ theorem transcendental_of_orderTop_lt_zero {k : Type*} [CommRing k] [NoZeroDivis
   refine transcendental_iff.mpr fun F hF ↦ ?_
   by_contra hne
   have hc := LaurentSeries.leadingCoeff_eval₂_C h F
-  rw [aeval_def] at hF
-  have hcmap : algebraMap k (LaurentSeries k) = HahnSeries.C := by
-    ext z
-    simp [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_eq, HahnSeries.ofPowerSeries_C]
-  rw [hcmap] at hF
+  rw [aeval_def, algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id] at hF
   rw [hF, HahnSeries.leadingCoeff_zero] at hc
   exact (mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hne)
     (pow_ne_zero _ (HahnSeries.leadingCoeff_ne_zero.mpr hJ))) hc.symm
