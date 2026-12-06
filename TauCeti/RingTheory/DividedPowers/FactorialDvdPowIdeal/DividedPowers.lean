@@ -15,10 +15,12 @@ import TauCeti.RingTheory.DividedPowers.RegularFactorial
 
 Let `A` be a commutative semiring in which every factorial `n !` is a regular element (for
 instance, a ring in which a natural number `p` is regular and every natural number coprime to `p`
-is a unit, such as a `p`-torsion-free ring with `p` in its Jacobson radical; see
-`IsSMulRegular.natCast_of_coprime_isUnit` and `IsSMulRegular.natCast_of_mem_jacobson`). For every
-`x ∈ TauCeti.factorialDvdPowIdeal A` and `n ≠ 0`, the unique `y : A` with `n ! * y = x ^ n` again
-lies in `factorialDvdPowIdeal A` (`TauCeti.mem_factorialDvdPowIdeal_of_factorial_mul_eq_pow`).
+is a unit, via `IsSMulRegular.natCast_of_coprime_isUnit`, or a `p`-torsion-free ring with `p` in its
+Jacobson radical, via `fun n ↦ hp.factorial_of_mem_factorialDvdPowIdeal
+(TauCeti.natCast_mem_factorialDvdPowIdeal hjac) n`).
+For every `x ∈ TauCeti.factorialDvdPowIdeal A` and `n ≠ 0`, the unique `y : A` with
+`n ! * y = x ^ n` again lies in `factorialDvdPowIdeal A`
+(`TauCeti.mem_factorialDvdPowIdeal_of_factorial_mul_eq_pow`).
 
 Hence `factorialDvdPowIdeal A` carries a unique divided power structure
 `TauCeti.dividedPowersFactorialDvdPowIdeal`, which is maximal among all divided power ideals of `A`

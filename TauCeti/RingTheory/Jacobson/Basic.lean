@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.Algebra.Ring.Units
 import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.NoncommRing
-import TauCeti.Algebra.Regular.NatCast
 
 /-!
 # The Jacobson radical of a ring, elementwise
@@ -37,8 +35,6 @@ mechanism behind the left-right symmetry of the radical, proved in
 * `TauCeti.Ring.isUnit_one_sub_of_mem_jacobson`: `1 - x` is a unit for `x` in the radical.
 * `TauCeti.Ring.isUnit_natCast_of_coprime_of_mem_jacobson`: if a natural number `n` lies in the
   Jacobson radical, every natural number coprime to `n` is a unit.
-* `IsSMulRegular.natCast_of_mem_jacobson`: if a natural number `p` is regular and lies in the
-  Jacobson radical, every nonzero natural number is regular.
 * `TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul`: an element all of whose left multiples
   are nilpotent lies in the radical.
 * `TauCeti.Ring.isLocalHom_of_ker_le_jacobson`: a surjective ring homomorphism whose kernel lies
@@ -155,16 +151,6 @@ theorem isUnit_natCast_of_coprime_of_mem_jacobson {n m : ℕ}
     rw [hmul]
     exact mem_jacobson_iff_isUnit_one_add_mul_right.mp hn _
   exact ((Nat.cast_commute m _).isUnit_mul_iff.mp hunit).left
-
-/-- If `p : ℕ` is regular in a ring `S` and lies in `Ring.jacobson S` (for instance, if `S` is
-`p`-torsion-free and `p`-adically complete), then every nonzero natural number `k` is regular in
-`S`. -/
-theorem _root_.IsSMulRegular.natCast_of_mem_jacobson
-    {S : Type*} [Ring S] {p : ℕ} (hp : IsSMulRegular S (p : S))
-    (hjac : (p : S) ∈ Ring.jacobson S) {k : ℕ} (hk : k ≠ 0) :
-    IsSMulRegular S (k : S) :=
-  hp.natCast_of_coprime_isUnit
-    (fun _ hm ↦ isUnit_natCast_of_coprime_of_mem_jacobson hjac hm) hk
 
 variable (R) in
 /-- The quotient of a nontrivial ring by its Jacobson radical is nontrivial, the radical being
