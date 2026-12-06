@@ -87,6 +87,8 @@ generators have to be chosen compatibly, which is what an orientation of the bun
   coefficients in a ring in which `2 = 0`, such as a field of characteristic two.
 * `TauCeti.existsUnique_isThomClass_of_subsingleton_units`: every real vector bundle has a unique
   Thom class with coefficients in a ring whose only unit is `1`, such as `ZMod 2`.
+* `TauCeti.IsThomClass.ne_zero`: over a nonempty base, a Thom class with coefficients in a
+  nontrivial ring is nonzero.
 
 ## References
 
@@ -724,6 +726,33 @@ theorem exists_isThomClass_of_two_eq_zero {F : Type*} [NormedAddCommGroup F] [No
   exact (exists_isThomClass_iff_of_isInducing h_ind (by simp)).2
     (exists_isThomClass_of_two_eq_zero_sameUniverse K h2)
 
+/-- The top-degree cohomology `Hʳ(E_b, E_b ∖ {0}; K, K)`, `r = dim F`, of a fibre pair is a copy of
+the coefficient ring `K`. -/
+private def fiberCohomologyEquivSelf (K : Type w) [CommRing K] (b : B) :
+    (TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).singularCohomology
+      (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F) ≃ₗ[K] K :=
+  ((TopPair.singularCohomologyFunctor (ModuleCat.of K K) K (ModuleCat.of K K)
+    (finrank ℝ F)).mapIso ((trivializationAt F E b).continuousLinearEquivAt ℝ b
+      (mem_baseSet_trivializationAt F E b)).complZeroPairIso.op).toLinearEquiv.symm.trans
+    (singularCohomologyComplSingletonFinrankEquivSelf (ModuleCat.of K K)
+      (OpenPartialHomeomorph.refl F) (mem_univ (0 : F)))
+
+omit [FiniteDimensional ℝ F] in
+/-- **A Thom class is nonzero** over a nonempty base, with coefficients in a nontrivial commutative
+ring `K`: it restricts on every fibre to a generator of `Hʳ(E_b, E_b ∖ {0}; K, K) ≅ K`, `r = dim F`,
+which is not zero. -/
+theorem IsThomClass.ne_zero [Nonempty B] {K : Type w} [CommRing K] [Nontrivial K]
+    {u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F)}
+    (hu : IsThomClass F E u) : u ≠ 0 := by
+  have := (isThomClass_iff.1 hu).1
+  rintro rfl
+  let b : B := Classical.arbitrary B
+  have h := (isThomClass_iff.1 hu).2 b
+  rw [map_zero, Submodule.span_singleton_eq_bot.2 rfl] at h
+  -- The fibre pair cohomology is a copy of `K`, and `⊥ = ⊤` would make it trivial.
+  have := (Submodule.subsingleton_iff K).1 (subsingleton_iff_bot_eq_top.1 h)
+  exact not_subsingleton K (fiberCohomologyEquivSelf (F := F) (E := E) K b).surjective.subsingleton
+
 section SubsingletonUnits
 
 variable (K : Type w) [CommRing K] [Subsingleton Kˣ]
@@ -734,12 +763,7 @@ private theorem eq_of_span_fiber_eq_top {b : B}
     {x y : (TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).singularCohomology
       (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F)}
     (hx : Submodule.span K {x} = ⊤) (hy : Submodule.span K {y} = ⊤) : x = y :=
-  LinearEquiv.eq_of_span_singleton_eq_top
-    (((TopPair.singularCohomologyFunctor (ModuleCat.of K K) K (ModuleCat.of K K)
-      (finrank ℝ F)).mapIso ((trivializationAt F E b).continuousLinearEquivAt ℝ b
-        (mem_baseSet_trivializationAt F E b)).complZeroPairIso.op).toLinearEquiv.symm.trans
-      (singularCohomologyComplSingletonFinrankEquivSelf (ModuleCat.of K K)
-        (OpenPartialHomeomorph.refl F) (mem_univ (0 : F)))) hx hy
+  LinearEquiv.eq_of_span_singleton_eq_top (fiberCohomologyEquivSelf (F := F) K b) hx hy
 
 /-- **Every real vector bundle has a unique Thom class** with coefficients in a commutative ring
 `K` whose only unit is `1`, such as `ZMod 2`: there is exactly one class of `Hʳ(E, E₀; K, K)`,
