@@ -7,12 +7,14 @@ module
 
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.HahnSeries.Map
+import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
 # Coefficient Frobenius on Laurent series
 
 The arithmetic `p^f`-Frobenius on `k((X))` acts on coefficients and fixes `X`. It is the
-scalar twist for equal-characteristic isocrystals and their difference equations.
+scalar twist for equal-characteristic isocrystals and their difference equations. Over a field
+`k` it preserves the `X`-adic valuation (`TauCeti.LaurentSeries.valuation_coefficientFrobenius`).
 -/
 
 public section
@@ -162,5 +164,18 @@ theorem coefficientFrobeniusAlgEquiv_symm_apply (x : k⸨X⸩) :
   (rfl)
 
 end Algebra
+
+end TauCeti.LaurentSeries
+
+namespace TauCeti.LaurentSeries
+
+variable (p : ℕ) {k : Type*} [Field k] [ExpChar k p] [PerfectRing k p]
+
+/-- Coefficient Frobenius preserves the `X`-adic valuation. -/
+@[simp]
+theorem valuation_coefficientFrobenius (f : ℕ) (x : k⸨X⸩) :
+    Valued.v (coefficientFrobenius p f x) = Valued.v x := by
+  rw [coe_coefficientFrobenius]
+  exact valuation_mapRingHom _ x
 
 end TauCeti.LaurentSeries
