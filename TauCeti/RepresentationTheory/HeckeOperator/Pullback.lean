@@ -30,9 +30,9 @@ assumption on cosets.
 
 * `Representation.heckeOperator_comp_apply`: `heckeOperator (ρ.comp φ) (K.comap φ) (f ∘ φ) v =
   ρ.heckeOperator K f v` on `K`-invariant vectors `v`, unconditionally.
-* `Representation.heckeOperator_comp_apply_of_apply_inv_mul`: identifies pulled-back and local
-  Hecke operators for `v` fixed by `a'(K')` and `f` right `K'`-invariant when
-  `(a' (φ h))⁻¹ * bc (a h)` fixes `v` and `φ` meets every left coset of `K'`.
+* `Representation.heckeOperator_comp_apply_of_apply_eq`: identifies `heckeOperator ρ (K'.comap φ)
+  (f ∘ φ) v` with `heckeOperator ρ' K' f v` for `v` fixed by `K'` and `f` right `K'`-invariant when
+  `ρ h v = ρ' (φ h) v` for all `h` and `φ` meets every left coset of `K'`.
 * `Representation.heckeOperator_comp_apply_inv_mul`:
   `heckeOperator (ρ.comp φ) (K.comap φ) (fun g ↦ f (c⁻¹ * φ g)) v = ρ c (ρ.heckeOperator K f v)`,
   unconditionally.
@@ -77,24 +77,20 @@ theorem heckeOperator_comp_apply {f : G → A} {v : W} (φ : G' →* G)
   conv_rhs => rw [LinearMap.id_apply, ← hvK, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
   rfl
 
-/-- For `v` fixed by `a'(K')` and `f` right `K'`-invariant, if `(a' (φ h))⁻¹ * bc (a h)` fixes `v`
-for every `h : H` and `φ : H →* H'` meets every left coset of `K'`, then the Hecke operator of
-`f ∘ φ` at `K'.comap φ` agrees on `v` with the Hecke operator of `f` at `K'`. -/
-theorem heckeOperator_comp_apply_of_apply_inv_mul {H H' : Type*} [Group H] [Group H']
-    (π : Representation A G' W) (bc : G →* G') (a : H →* G) (a' : H' →* G') (φ : H →* H')
+/-- For `v` fixed by `K'` under `ρ'` and `f` right `K'`-invariant, if `ρ h v = ρ' (φ h) v` for
+every `h : H` and `φ : H →* H'` meets every left coset of `K'`, then the Hecke operator of
+`f ∘ φ` at `K'.comap φ` under `ρ` agrees on `v` with the Hecke operator of `f` at `K'` under
+`ρ'`. -/
+theorem heckeOperator_comp_apply_of_apply_eq {H H' : Type*} [Group H] [Group H']
+    (ρ : Representation A H W) (ρ' : Representation A H' W) (φ : H →* H')
     {K' : Subgroup H'} {f : H' → A} {v : W}
     (hφ : Surjective fun h : H ↦ (φ h : H' ⧸ K'))
     (hf : ∀ g, ∀ k ∈ K', f (g * k) = f g)
-    (hvK : v ∈ weightSpace ((π.comp a').comp K'.subtype) 1)
-    (hfix : ∀ h : H, π ((a' (φ h))⁻¹ * bc (a h)) v = v) :
-    heckeOperator ((π.comp bc).comp a) (K'.comap φ) (f ∘ φ) v =
-      heckeOperator (π.comp a') K' f v := by
-  have hact (h : H) : ((π.comp bc).comp a) h v = ((π.comp a').comp φ) h v := by
-    have hmul : a' (φ h) * ((a' (φ h))⁻¹ * bc (a h)) = bc (a h) := mul_inv_cancel_left _ _
-    simp only [MonoidHom.comp_apply]
-    rw [← hmul, map_mul, mul_apply_eq_comp, hfix h]
-  have heq : heckeOperator ((π.comp bc).comp a) (K'.comap φ) (f ∘ φ) v =
-      heckeOperator ((π.comp a').comp φ) (K'.comap φ) (f ∘ φ) v := by
+    (hvK : v ∈ weightSpace (ρ'.comp K'.subtype) 1)
+    (hact : ∀ h : H, ρ h v = ρ' (φ h) v) :
+    heckeOperator ρ (K'.comap φ) (f ∘ φ) v = heckeOperator ρ' K' f v := by
+  have heq : heckeOperator ρ (K'.comap φ) (f ∘ φ) v =
+      heckeOperator (ρ'.comp φ) (K'.comap φ) (f ∘ φ) v := by
     apply heckeOperator_apply_eq_map_of_equiv (_root_.Equiv.refl (H ⧸ K'.comap φ)) LinearMap.id
     · intro _; rfl
     · intro q; exact hact q.out
