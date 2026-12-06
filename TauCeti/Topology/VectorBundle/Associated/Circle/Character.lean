@@ -20,9 +20,10 @@ model `TauCeti.CharacterLine χ`, and the associated bundle
 
 is a complex line bundle over `B`. Its first Chern class is
 `TauCeti.PrincipalBundle.characterFirstChernClass P χ ∈ H²(B; ℤ)`. For instance, when `G` is a torus
-acting on a space `M` and `P` is a finite stage `ETₙ → BTₙ` of the universal torus bundle, the line
-`P ×_χ ℂ` is the Borel construction of the weight line `ℂ_χ`, and its Euler class is the
-equivariant Euler class of `ℂ_χ`.
+and `P` is a finite stage `ETₙ → BTₙ` of the universal torus bundle, `P ×_χ ℂ` is the line over
+`BTₙ` given by `χ`, the Borel construction of the weight line `ℂ_χ` over a point. Whether its
+Euler class is `+` or `-` the corresponding sum of coordinate classes depends on the convention
+for the action of the torus on `ETₙ`; nothing in this file depends on that convention.
 
 This file shows that the first Chern class of the line of a character is additive in the
 character:
@@ -175,6 +176,7 @@ theorem characterFirstChernClass_eq_extend (χ : G →ₜ* Circle) :
 
 /-- **The first Chern class of the line of a character is additive in the character**:
 `c₁(P ×_{χ ψ} ℂ) = c₁(P ×_χ ℂ) + c₁(P ×_ψ ℂ)`. -/
+@[simp]
 theorem characterFirstChernClass_mul (χ ψ : G →ₜ* Circle) :
     characterFirstChernClass P (χ * ψ) =
       characterFirstChernClass P χ + characterFirstChernClass P ψ := by
@@ -230,7 +232,8 @@ theorem characterFirstChernClass_id :
   rw [characterFirstChernClass_eq_extend]
   exact (Extend.principalEquivOfEquivariant (P := Q)
     ((ContinuousMonoidHom.id Circle : Circle →ₜ* Circle) : Circle →* Circle)
-    (map_continuous (ContinuousMonoidHom.id Circle)) (fun _ q ↦ q) (fun _ _ _ ↦ rfl)
+    (map_continuous (ContinuousMonoidHom.id Circle)) (fun _ q ↦ q)
+    (fun _ _ _ ↦ by rw [MonoidHom.coe_ofClass, ContinuousMonoidHom.coe_id, id_eq])
     (continuous_id.congr fun _ ↦ rfl)).lineFirstChernClass_eq
 
 /-- **The line of weight `k` of a principal `U(1)`-bundle**, associated by the character
