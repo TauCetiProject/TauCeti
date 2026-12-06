@@ -39,50 +39,91 @@ universe u
 variable {X Y Z : Scheme.{u}} (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
   (g : Y ⟶ Z) [IsIntegralHom g]
 
+/-- The forward comparison of relative normalizations for an integral change of ambient scheme. -/
+noncomputable def normalizationCompIntegralHom : f.normalization ⟶ (f ≫ g).normalization :=
+  f.normalizationDesc (f ≫ g).toNormalization ((f ≫ g).normalizationDesc f g rfl) (by simp)
+
+/-- The inverse comparison is the descent to the original relative normalization. -/
+noncomputable def normalizationCompIntegralInv : (f ≫ g).normalization ⟶ f.normalization :=
+  (f ≫ g).normalizationDesc f.toNormalization (f.fromNormalization ≫ g) (by simp)
+
+/-- The forward comparison carries the canonical map from the source to the new normalization. -/
+@[reassoc (attr := simp)]
+theorem toNormalization_normalizationCompIntegralHom :
+    f.toNormalization ≫ f.normalizationCompIntegralHom g = (f ≫ g).toNormalization := by
+  simp [normalizationCompIntegralHom]
+
+/-- The inverse comparison carries the canonical map from the source to the original
+normalization. -/
+@[reassoc (attr := simp)]
+theorem toNormalization_normalizationCompIntegralInv :
+    (f ≫ g).toNormalization ≫ f.normalizationCompIntegralInv g = f.toNormalization := by
+  simp [normalizationCompIntegralInv]
+
+/-- The inverse comparison lies over the original ambient scheme, using its canonical
+integral projection from the normalization of the composite. -/
+@[reassoc (attr := simp)]
+theorem normalizationCompIntegralInv_fromNormalization :
+    f.normalizationCompIntegralInv g ≫ f.fromNormalization =
+      (f ≫ g).normalizationDesc f g rfl := by
+  apply normalization.hom_ext (f ≫ g) _ _ g
+  · simp
+  · simp [normalizationCompIntegralInv]
+  · simp
+
+/-- The forward comparison lies over the original ambient scheme through the canonical descent. -/
+@[reassoc (attr := simp)]
+theorem normalizationCompIntegralHom_normalizationDesc :
+    f.normalizationCompIntegralHom g ≫ (f ≫ g).normalizationDesc f g rfl =
+      f.fromNormalization := by
+  simp [normalizationCompIntegralHom]
+
+/-- The forward comparison lies over the new ambient scheme. -/
+@[reassoc (attr := simp)]
+theorem normalizationCompIntegralHom_fromNormalization :
+    f.normalizationCompIntegralHom g ≫ (f ≫ g).fromNormalization =
+      f.fromNormalization ≫ g := by
+  rw [← (f ≫ g).normalizationDesc_comp f g rfl, ← Category.assoc]
+  simp
+
 /-- Composing with an integral morphism of ambient schemes preserves relative normalization.
-The inverse is the descent of `f.toNormalization` along the normalization of `f ≫ g`. -/
-noncomputable def normalizationCompIntegralIso : f.normalization ≅ (f ≫ g).normalization := by
-  let p := (f ≫ g).normalizationDesc f g rfl
-  let a := f.normalizationDesc (f ≫ g).toNormalization p (by simp [p])
-  let b := (f ≫ g).normalizationDesc f.toNormalization (f.fromNormalization ≫ g) (by simp)
-  have hb : b ≫ f.fromNormalization = p := by
-    apply normalization.hom_ext (f ≫ g) _ _ g
-    · simp [b, p]
-    · simp [b]
-    · simp [p]
-  refine ⟨a, b, ?_, ?_⟩
-  · apply normalization.hom_ext f _ _ f.fromNormalization
-    · simp [a, b]
-    · simp [Category.assoc, hb, a]
+The maps are the canonical descents in each direction. -/
+noncomputable def normalizationCompIntegralIso : f.normalization ≅ (f ≫ g).normalization where
+  hom := f.normalizationCompIntegralHom g
+  inv := f.normalizationCompIntegralInv g
+  hom_inv_id := by
+    apply normalization.hom_ext f _ _ f.fromNormalization
     · simp
-  · apply normalization.hom_ext (f ≫ g) _ _ (f ≫ g).fromNormalization
-    · simp [a, b]
-    · have ha : a ≫ (f ≫ g).fromNormalization = f.fromNormalization ≫ g := by
-        rw [← (f ≫ g).normalizationDesc_comp f g rfl, ← Category.assoc]
-        simp [a, p]
-      rw [Category.assoc, ha]
-      simp [b]
+    · simp
+    · simp
+  inv_hom_id := by
+    apply normalization.hom_ext (f ≫ g) _ _ (f ≫ g).fromNormalization
+    · simp
+    · simp
     · simp
 
-/-- The inverse comparison is the canonical descent to the original relative normalization. -/
+/-- The forward map of the comparison is the canonical forward descent. -/
+theorem normalizationCompIntegralIso_hom :
+    (f.normalizationCompIntegralIso g).hom = f.normalizationCompIntegralHom g :=
+  (rfl)
+
+/-- The inverse map of the comparison is the canonical inverse descent. -/
 theorem normalizationCompIntegralIso_inv :
-    (f.normalizationCompIntegralIso g).inv =
-      (f ≫ g).normalizationDesc f.toNormalization (f.fromNormalization ≫ g) (by simp) :=
+    (f.normalizationCompIntegralIso g).inv = f.normalizationCompIntegralInv g :=
   (rfl)
 
 /-- The comparison carries the canonical map from the source to the new normalization. -/
 @[reassoc (attr := simp)]
 theorem toNormalization_normalizationCompIntegralIso_hom :
     f.toNormalization ≫ (f.normalizationCompIntegralIso g).hom = (f ≫ g).toNormalization := by
-  simp [normalizationCompIntegralIso]
+  simp only [normalizationCompIntegralIso_hom, toNormalization_normalizationCompIntegralHom]
 
 /-- The inverse comparison carries the canonical map from the source to the original
 normalization. -/
 @[reassoc (attr := simp)]
 theorem toNormalization_normalizationCompIntegralIso_inv :
     (f ≫ g).toNormalization ≫ (f.normalizationCompIntegralIso g).inv = f.toNormalization := by
-  rw [normalizationCompIntegralIso_inv]
-  simp
+  simp only [normalizationCompIntegralIso_inv, toNormalization_normalizationCompIntegralInv]
 
 /-- The inverse comparison lies over the original ambient scheme, using its canonical
 integral projection from the normalization of the composite. -/
@@ -90,17 +131,13 @@ integral projection from the normalization of the composite. -/
 theorem normalizationCompIntegralIso_inv_fromNormalization :
     (f.normalizationCompIntegralIso g).inv ≫ f.fromNormalization =
       (f ≫ g).normalizationDesc f g rfl := by
-  apply normalization.hom_ext (f ≫ g) _ _ g
-  · simp
-  · simp [normalizationCompIntegralIso_inv]
-  · simp
+  simp only [normalizationCompIntegralIso_inv, normalizationCompIntegralInv_fromNormalization]
 
 /-- The comparison lies over the new ambient scheme. -/
 @[reassoc (attr := simp)]
 theorem normalizationCompIntegralIso_hom_fromNormalization :
     (f.normalizationCompIntegralIso g).hom ≫ (f ≫ g).fromNormalization =
       f.fromNormalization ≫ g := by
-  rw [← Iso.eq_inv_comp]
-  simp
+  simp only [normalizationCompIntegralIso_hom, normalizationCompIntegralHom_fromNormalization]
 
 end AlgebraicGeometry.Scheme.Hom
