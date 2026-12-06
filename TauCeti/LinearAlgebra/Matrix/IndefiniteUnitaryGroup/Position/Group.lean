@@ -62,7 +62,8 @@ matrices `g - 1` and `inducedHom g - 1` have equal trace, and in a stationary po
   (Apache 2.0, Copyright 2026 Anthropic, PBC): the `LowersFlag` closure lemmas, the
   Neumann-series inverse proof `TauCeti.LowersFlag.inv_sub_one`, `TauCeti.positionGroup`,
   `TauCeti.positionSum`, `TauCeti.positionSum_mul`,
-  `TauCeti.conjTranspose_mul_mul_sub_one_mul_eq_zero`, `TauCeti.IsUnitaryPosition.inducesModFlag`,
+  `TauCeti.IsUnitaryPosition.conjTranspose_mul_mul_sub_one_mul_eq_zero`,
+  `TauCeti.IsUnitaryPosition.inducesModFlag`,
   `TauCeti.IsUnitaryPosition.formAdjoint_conj_mul`,
   `TauCeti.IsUnitaryPosition.inducedHom_eq_of_inducesModFlag`,
   `TauCeti.IsUnitaryPosition.inducedHom`, and
@@ -105,6 +106,13 @@ theorem LowersFlag.add {Y₁ Y₂ : Matrix n n K} {σ₁ σ₂ : K} (h₁ : Lowe
   exact lowersFlag_iff.mpr ⟨N₁ + N₂, fun a b hab ↦ by simp [hN₁ a b hab, hN₂ a b hab],
     by rw [Matrix.add_mul, hY₁, hY₂, Matrix.mul_add], by simp [Finset.sum_add_distrib]⟩
 
+/-- If `Y * v = v₁…v_d * N`, then `Y` maps `v₁, …, v_d` by the first `d` columns of `N`. -/
+private theorem mul_submatrix_castSucc_of_mul_eq {Y : Matrix n n K}
+    {N : Matrix (Fin d) (Fin (d + 1)) K} (h : Y * v = v.submatrix id Fin.castSucc * N) :
+    Y * v.submatrix id Fin.castSucc =
+      v.submatrix id Fin.castSucc * N.submatrix id Fin.castSucc := by
+  ext i j; simpa [Matrix.mul_apply] using congrFun (congrFun h i) j.castSucc
+
 /-- The product of two flag-lowering matrices lowers the flag with sum `0`. -/
 theorem LowersFlag.mul {Y₁ Y₂ : Matrix n n K} {σ₁ σ₂ : K} (h₁ : LowersFlag v Y₁ σ₁)
     (h₂ : LowersFlag v Y₂ σ₂) : LowersFlag v (Y₁ * Y₂) 0 := by
@@ -114,12 +122,10 @@ theorem LowersFlag.mul {Y₁ Y₂ : Matrix n n K} {σ₁ σ₂ : K} (h₁ : Lowe
       (N₁.submatrix id Fin.castSucc * N₂) a b = 0 := by
     rw [Matrix.mul_apply]; exact Finset.sum_eq_zero fun k _ ↦
       if h : k.val ≤ a.val then by simp [hN₁ a k.castSucc h] else by simp [hN₂ k b (by omega)]
-  have hY₁' : Y₁ * v.submatrix id Fin.castSucc =
-      v.submatrix id Fin.castSucc * N₁.submatrix id Fin.castSucc := by
-    ext i j; simpa [Matrix.mul_apply] using congrFun (congrFun hY₁ i) j.castSucc
   exact lowersFlag_iff.mpr ⟨N₁.submatrix id Fin.castSucc * N₂,
     fun a b hab ↦ hM a b (by omega),
-    by rw [Matrix.mul_assoc, hY₂, ← Matrix.mul_assoc, hY₁', Matrix.mul_assoc],
+    by rw [Matrix.mul_assoc, hY₂, ← Matrix.mul_assoc, mul_submatrix_castSucc_of_mul_eq hY₁,
+      Matrix.mul_assoc],
     Finset.sum_eq_zero fun a _ ↦ hM a a.succ le_rfl⟩
 
 variable [DecidableEq n]
@@ -328,12 +334,8 @@ private theorem formAdjoint_conj_mul (hP : IsUnitaryPosition J J' d v i₀) (hJ 
     simpa [Matrix.sub_mul, Matrix.mul_sub, sub_add_eq_add_sub] using hC
   have hg₁v : ((g₁.val : GL n K) : Matrix n n K) * v.submatrix id Fin.castSucc =
       v.submatrix id Fin.castSucc * (1 + N.submatrix id Fin.castSucc) := by
-    have hsub : (((g₁.val : GL n K) : Matrix n n K) - 1) * v.submatrix id Fin.castSucc =
-        v.submatrix id Fin.castSucc * N.submatrix id Fin.castSucc := by
-      rw [← submatrix_id_id (((g₁.val : GL n K) : Matrix n n K) - 1),
-        ← submatrix_mul _ _ _ _ _ Function.bijective_id, hN,
-        submatrix_mul _ _ _ _ _ Function.bijective_id, submatrix_id_id]
-    rw [Matrix.mul_add, ← hsub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one, add_sub_cancel]
+    rw [Matrix.mul_add, ← mul_submatrix_castSucc_of_mul_eq hN, Matrix.sub_mul, Matrix.one_mul,
+      Matrix.mul_one, add_sub_cancel]
   have hzero : formAdjoint J' J i₀ * ((g₁.val : GL n K) : Matrix n n K) *
       v.submatrix id Fin.castSucc = 0 := by
     rw [Matrix.mul_assoc, hg₁v, ← Matrix.mul_assoc, hP.formAdjoint_mul_submatrix_eq_zero,
