@@ -336,6 +336,9 @@ private def isLimitFactorCone (n : ℕ) : IsLimit (P.factorCone K n) :=
           (Pi.lift_comp_π _ a.as)
       uniq s m hm := by
         refine (cancel_mono (cechXIso U.opens P n).hom).1 (Pi.hom_ext _ _ fun a ↦ ?_)
+        -- `hm ⟨a⟩` is stated with the legs of the evaluated factor cone, which are
+        -- `(cechXIso U.opens P n).hom ≫ Pi.π _ a` only after unfolding `factorCone` and
+        -- `Cone.mapCone`, so `rw` does not apply and the composites are reassociated as terms
         refine ((Category.assoc _ _ _).trans (hm ⟨a⟩)).trans ?_
         exact (Pi.lift_comp_π
           (f := fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U.opens (a j))))
@@ -494,6 +497,25 @@ private abbrev germι (K : FiniteCompactCover X) (U : OpenNhdsFamily K.compacts)
   HomologicalComplex.homologyMap (P.cechKGerm K.compacts U.opens U.subset_opens) n ≫ P.ιc n K
 
 omit [AB5OfSize.{u, u} A] in
+/-- `germι` is compatible with a refinement `φ` of finite compact covers and a refinement `ψ` of
+their open neighbourhoods whose germ maps commute with them. -/
+private lemma homologyMap_cechComplexMap_comp_germι {K K' : FiniteCompactCover X}
+    (φ : K'.toFormalCoproduct ⟶ K.toFormalCoproduct) (U : OpenNhdsFamily K.compacts)
+    (U' : OpenNhdsFamily K'.compacts)
+    (ψ : FormalCoproduct.mk _ U'.opens ⟶ FormalCoproduct.mk _ U.opens)
+    (e : P.cechKGerm K.compacts U.opens U.subset_opens ≫ cechComplexMap P.toKPresheaf φ =
+      cechComplexMap P ψ ≫ P.cechKGerm K'.compacts U'.opens U'.subset_opens) :
+    HomologicalComplex.homologyMap (cechComplexMap P ψ) n ≫ P.germι n K' U' = P.germι n K U :=
+  -- the structure maps `ιc` have as source the homology of the Čech complex only after unfolding
+  -- the diagram, so `rw` does not apply and the composites are reassociated as terms
+  (Category.assoc _ _ _).symm.trans <|
+    ((HomologicalComplex.homologyMap_comp _ _ n).symm =≫ _).trans <|
+      (congrArg (fun g ↦ HomologicalComplex.homologyMap g n ≫ P.ιc n K') e.symm).trans <|
+        (HomologicalComplex.homologyMap_comp _ _ n =≫ _).trans <| (Category.assoc _ _ _).trans <|
+          _ ≫= homologyMap_cechComplexMap_comp_cechCohomologyι_app
+            FiniteCompactCover.toFormalCoproduct (fun _ _ h ↦ h) n ⟨φ⟩ φ P.toKPresheaf
+
+omit [AB5OfSize.{u, u} A] in
 /-- `germι` does not change when the compact cover is enlarged inside the open neighbourhood. -/
 private lemma germι_eq_of_le (K : FiniteCompactCover X) (L : ULift.{u} (Fin K.n) → Compacts X)
     (hKL : ∀ i, K.compacts i ≤ L i) (hL : ⋃ i, (L i : Set X) = Set.univ)
@@ -501,13 +523,10 @@ private lemma germι_eq_of_le (K : FiniteCompactCover X) (L : ULift.{u} (Fin K.n
     P.germι n K U = P.germι n ⟨K.n, L, hL⟩ ⟨U.opens, hLU⟩ := by
   let φ : K.toFormalCoproduct ⟶ FiniteCompactCover.toFormalCoproduct ⟨K.n, L, hL⟩ :=
     ⟨id, fun i ↦ homOfLE (hKL i)⟩
-  have e := P.cechKGerm_comp_cechComplexMap L hLU U.subset_opens φ (𝟙 _) rfl
-  rw [cechComplexMap_id, Category.id_comp] at e
-  refine Eq.trans ?_ (_ ≫= homologyMap_cechComplexMap_comp_cechCohomologyι_app
-    FiniteCompactCover.toFormalCoproduct (fun _ _ h ↦ h) n ⟨φ⟩ φ P.toKPresheaf)
-  refine Eq.trans ?_ (Category.assoc _ _ _)
-  refine Eq.trans ?_ (HomologicalComplex.homologyMap_comp _ _ n =≫ _)
-  exact congrArg (fun g ↦ HomologicalComplex.homologyMap g n ≫ _) e.symm
+  have h := P.homologyMap_cechComplexMap_comp_germι n φ ⟨U.opens, hLU⟩ U (𝟙 _)
+    (P.cechKGerm_comp_cechComplexMap L hLU U.subset_opens φ (𝟙 _) rfl)
+  rw [cechComplexMap_id, HomologicalComplex.homologyMap_id, Category.id_comp] at h
+  exact h
 
 /-- A shrinking of a finite open cover to a finite compact cover with the same indices. -/
 private noncomputable abbrev shrink (W : FiniteOpenCover X) : FiniteCompactCover X :=
@@ -556,13 +575,8 @@ private lemma homologyMap_cechComplexMap_comp_germι_shrink ⦃W W' : FiniteOpen
       FiniteCompactCover.toFormalCoproduct ⟨(shrink W).n, L, hL⟩ :=
     ⟨φ.f, fun j ↦ homOfLE (le_sup_of_le_right (Finset.le_sup (f := (shrink W').compacts)
       (Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩)))⟩
-  have e := P.cechKGerm_comp_cechComplexMap L hLW (shrinkNhds W').subset_opens ψ φ rfl
-  refine Eq.trans ?_ (_ ≫= homologyMap_cechComplexMap_comp_cechCohomologyι_app
-    FiniteCompactCover.toFormalCoproduct (fun _ _ h ↦ h) n ⟨ψ⟩ ψ P.toKPresheaf)
-  refine Eq.trans ?_ (Category.assoc _ _ _)
-  refine Eq.trans ?_ (HomologicalComplex.homologyMap_comp _ _ n =≫ _)
-  refine Eq.trans ?_ (congrArg (fun g ↦ HomologicalComplex.homologyMap g n ≫ _) e.symm)
-  exact (Category.assoc _ _ _).symm.trans (HomologicalComplex.homologyMap_comp _ _ n =≫ _).symm
+  exact P.homologyMap_cechComplexMap_comp_germι n ψ ⟨W.opens, hLW⟩ (shrinkNhds W') φ
+    (P.cechKGerm_comp_cechComplexMap L hLW (shrinkNhds W').subset_opens ψ φ rfl)
 
 /-- The comparison map from the open-cover Čech cohomology, computed by finite open covers, to the
 compact-cover Čech cohomology: on a finite open cover it takes germs along a shrinking. -/
