@@ -44,6 +44,8 @@ laws behind the strict monoidal structure of the Temperley–Lieb diagram catego
   `TauCeti.TLDiagram.tensor_id_zero`: associativity and unitality of the tensor product.
 * `TauCeti.TLDiagram.matching_zero_tensor`, `TauCeti.TLDiagram.matching_tensor_zero`: a diagram
   `0 → 0`, which only carries circles, does not change the matching of the other factor.
+* `TauCeti.TLDiagram.verticalReflect_tensor`: turning a tensor product upside down turns each
+  factor upside down.
 * `TauCeti.TLDiagram.matching_tensor_eq_iff`, `TauCeti.TLDiagram.tensor_left_inj`,
   `TauCeti.TLDiagram.tensor_right_inj`: the tensor product is injective in each factor.
 * `TauCeti.PlanarMatching.insertBlock_zero`, `TauCeti.PlanarMatching.zero_insertBlock`,
@@ -992,6 +994,42 @@ theorem tensor_right_inj (f : TLDiagram n m) {g₁ g₂ : TLDiagram n' m'} :
   have hc := congrArg circles h
   rw [circles_tensor, circles_tensor] at hc
   exact TLDiagram.ext (matching_tensor_eq_iff.mp (congrArg matching h)).2 (by omega)
+
+/-- **Vertical reflection is monoidal**: turning a tensor product upside down is the tensor product
+of the two factors turned upside down, in the same order. -/
+@[simp]
+theorem verticalReflect_tensor (f : TLDiagram n m) (g : TLDiagram n' m') :
+    verticalReflect (n + n') (m + m') (f.tensor g) =
+      (verticalReflect n m f).tensor (verticalReflect n' m' g) := by
+  ext : 1
+  · refine ext_pv fun q hq => ?_
+    rw [matching_verticalReflect, pv_cast, pv_reflect _ (by omega), pv_matching_tensor,
+      pv_matching_tensor, matching_verticalReflect, matching_verticalReflect, pv_cast_eq,
+      pv_cast_eq]
+    rcases (show q < m ∨ (m ≤ q ∧ q < m + (m' + n')) ∨ m + (m' + n') ≤ q by omega) with
+      hq₁ | ⟨hq₁, hq₂⟩ | hq₁
+    · have hw := pv_lt f.matching (q := n + m - 1 - q) (by omega)
+      conv_rhs => rw [← ins_of_lt (l := m' + n') hq₁, insFn_ins, pv_reflect _ (by omega)]
+      rw [show n + n' + (m + m') - 1 - q = ins n (n' + m') (n + m - 1 - q) by
+          rw [ins_of_le (by omega)]; omega, insFn_ins]
+      generalize pv f.matching (n + m - 1 - q) = w at hw
+      simp only [ins]
+      split_ifs <;> omega
+    · obtain ⟨v, rfl⟩ : ∃ v, q = m + v := ⟨q - m, by omega⟩
+      have hw := pv_lt g.matching (q := n' + m' - 1 - v) (by omega)
+      rw [show n + n' + (m + m') - 1 - (m + v) = n + (n' + m' - 1 - v) by omega,
+        insFn_add _ _ (by omega), insFn_add _ _ (by omega), pv_reflect _ (by omega)]
+      omega
+    · have hw := pv_lt f.matching (q := n + n' + (m + m') - 1 - q) (by omega)
+      conv_rhs => rw [show q = ins m (m' + n') (q - (m' + n')) by rw [ins_of_le (by omega)]; omega,
+        insFn_ins, pv_reflect _ (by omega),
+        show n + m - 1 - (q - (m' + n')) = n + n' + (m + m') - 1 - q by omega]
+      conv_lhs => rw [show n + n' + (m + m') - 1 - q = ins n (n' + m') (n + n' + (m + m') - 1 - q)
+        from (ins_of_lt (by omega)).symm, insFn_ins]
+      generalize pv f.matching (n + n' + (m + m') - 1 - q) = w at hw
+      simp only [ins]
+      split_ifs <;> omega
+  · simp
 
 end TLDiagram
 

@@ -285,6 +285,14 @@ theorem verticalReflect_verticalReflect (x : TLDiagram n m) :
 theorem verticalReflect_symm (n m : ℕ) : (verticalReflect n m).symm = verticalReflect m n :=
   Equiv.ext fun x => (Equiv.symm_apply_eq _).mpr (verticalReflect_verticalReflect x).symm
 
+/-- Vertical reflection commutes with transporting a diagram along equalities of boundary sizes,
+exchanging the two equalities. -/
+@[simp]
+theorem verticalReflect_cast (hn : n = n') (hm : m = m') (x : TLDiagram n m) :
+    verticalReflect n' m' (cast hn hm x) = cast hm hn (verticalReflect n m x) := by
+  subst hn hm
+  simp
+
 /-- **Horizontal reflection** of a diagram `n → m`: the diagram mirrored left to right. It
 reverses the counterclockwise numbering by `a ↦ n - 1 - a` modulo `n + m`, which maps the bottom
 points `0, …, n - 1` and the top points `n, …, n + m - 1` to themselves; so its matching is the
