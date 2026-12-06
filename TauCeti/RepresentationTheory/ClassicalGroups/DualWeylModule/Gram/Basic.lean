@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor
+import Mathlib.Algebra.Order.Star.Rat
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
@@ -55,6 +56,10 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
   commutative star ring with a translation-invariant partial order in which `0 < star x * x` for
   every nonzero `x`, for instance `ℤ`, `ℚ`, `ℝ` and `ℂ`.
 * `TauCeti.DualWeylModule.gramMatrix_mul_schurMatrix`: `G * S(g) = S(gᵀ)ᵀ * G`.
+* `TauCeti.DualWeylModule.weylKernel_eq_det_pow_mul` and
+  `TauCeti.DualWeylModule.gramMatrix_eq_submatrix`: full columns of height `N` split off from
+  the Weyl kernel as `det (yᵀ * x) ^ d` and reindex the Gram matrix via `fullColumnsEquiv`.
+* `TauCeti.DualWeylModule.det_gramMatrix_ne_zero`: in characteristic zero, `det G ≠ 0`.
 
 ## References
 
@@ -224,10 +229,100 @@ theorem gramMatrix_mul_schurMatrix (g : Matrix (Fin N') (Fin N) R) :
         rw [gramMatrix_def, Matrix.mul_assoc]
     _ = (tensorEmbedding R N' μ)ᵀ * (tensorCompound μ g * tensorEmbedding R N μ) := by
         rw [tensorEmbedding_mul_schurMatrix]
+    _ = (tensorEmbedding R N' μ)ᵀ * tensorCompound μ g * tensorEmbedding R N μ := by
+        rw [Matrix.mul_assoc]
     _ = (schurMatrix μ gᵀ)ᵀ * (tensorEmbedding R N μ)ᵀ * tensorEmbedding R N μ := by
-        rw [hgT, Matrix.mul_assoc]
+        rw [hgT]
     _ = (schurMatrix μ gᵀ)ᵀ * gramMatrix R N μ := by
         rw [gramMatrix_def, Matrix.mul_assoc]
+
+/-- **Full columns of the Weyl kernel.** If `ν` is `μ` with `d` columns of full height `N`
+prepended, then `weylKernel ν hν x y = (yᵀ * x).det ^ d * weylKernel μ hμ x y` for square
+`N × N` matrices `x` and `y`. -/
+theorem weylKernel_eq_det_pow_mul {ν : YoungDiagram} {d : ℕ}
+    (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0 ≤ N)
+    (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) (x y : Matrix (Fin N) (Fin N) R) :
+    weylKernel ν hν x y = (yᵀ * x).det ^ d * weylKernel μ hμ x y := by
+  rw [weylKernel_def, weylKernel_def]
+  rcases Nat.eq_zero_or_pos N with rfl | hN0
+  · simp [YoungDiagram.rowLen_eq_zero_iff.mpr hν, YoungDiagram.rowLen_eq_zero_iff.mpr hμ]
+  · have hrow : ν.rowLen 0 = d + μ.rowLen 0 := by rw [h 0 hN0, add_comm]
+    let f (τ : YoungDiagram) (hτ : τ.colLen 0 ≤ N) (j : ℕ) : R :=
+      ((yᵀ * x).submatrix
+        (Fin.castLE ((τ.colLen_anti 0 j (Nat.zero_le _)).trans hτ))
+        (Fin.castLE ((τ.colLen_anti 0 j (Nat.zero_le _)).trans hτ))).det
+    rw [Fin.prod_univ_eq_prod_range (f ν hν) (ν.rowLen 0),
+      Fin.prod_univ_eq_prod_range (f μ hμ) (μ.rowLen 0), hrow, Finset.prod_range_add]
+    congr 1
+    · calc ∏ j ∈ Finset.range d, f ν hν j
+          = ∏ _j ∈ Finset.range d, (yᵀ * x).det := by
+            refine Finset.prod_congr rfl fun j hj ↦ ?_
+            have hc : ν.colLen j = N :=
+              YoungDiagram.colLen_eq_of_rowLen_eq_add hν h (Finset.mem_range.mp hj)
+            dsimp only [f]
+            rw [← det_reindex_self (finCongr hc)]
+            refine congrArg Matrix.det ?_
+            ext a b
+            simp [Fin.castLE, finCongr]
+        _ = (yᵀ * x).det ^ d := by rw [Finset.prod_const, Finset.card_range]
+    · refine Finset.prod_congr rfl fun j _ ↦ ?_
+      have hc : ν.colLen (d + j) = μ.colLen j := by
+        rw [add_comm]
+        exact YoungDiagram.colLen_add_of_rowLen_eq_add hμ hν h j
+      dsimp only [f]
+      rw [← det_reindex_self (finCongr hc)]
+      refine congrArg Matrix.det ?_
+      ext a b
+      simp [Fin.castLE, finCongr]
+
+/-- **Full columns of the Gram matrix.** If `ν` is `μ` with `d` columns of full height `N`
+prepended, then `gramMatrix R N ν` is `gramMatrix R N μ` reindexed by deleting the full columns
+(`TauCeti.BoundedSSYT.fullColumnsEquiv`). -/
+theorem gramMatrix_eq_submatrix {ν : YoungDiagram} {d : ℕ}
+    (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0 ≤ N)
+    (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) :
+    gramMatrix R N ν = (gramMatrix R N μ).submatrix
+      (BoundedSSYT.fullColumnsEquiv hμ hν h) (BoundedSSYT.fullColumnsEquiv hμ hν h) := by
+  let e := BoundedSSYT.fullColumnsEquiv hμ hν h
+  suffices hZ : gramMatrix ℤ N ν = (gramMatrix ℤ N μ).submatrix e e by
+    rw [← gramMatrix_map (Int.castRingHom R), hZ, ← submatrix_map, gramMatrix_map]
+  refine (gramMatrix_eq_iff (R := ℤ) (N := N) (n := N) hν).mpr fun x y ↦ ?_
+  have hev (z : Matrix (Fin N) (Fin N) ℤ) (T : BoundedSSYT N ν) :
+      evalVector ν hν z T = z.det ^ d * evalVector μ hμ z (e T) := by
+    rw [evalVector_apply, evalVector_apply, bideterminant_ssytFilling_eq_pow_mul hμ hν h le_rfl,
+      map_mul, map_pow]
+    have hΔ : MvPolynomial.eval (fun p ↦ z p.fst p.snd)
+        (mvPolynomialMinor ℤ id (Fin.castLE le_rfl)) = z.det := by
+      rw [← MvPolynomial.aeval_eq_eval, aeval_mvPolynomialMinor]
+      refine congrArg Matrix.det ?_
+      ext a b
+      simp
+    rw [hΔ]
+  calc weylKernel ν hν x y
+      = (yᵀ * x).det ^ d * (evalVector μ hμ x ⬝ᵥ (gramMatrix ℤ N μ *ᵥ evalVector μ hμ y)) := by
+        rw [weylKernel_eq_det_pow_mul hμ hν h, weylKernel_eq_dotProduct_gramMatrix_mulVec]
+    _ = evalVector ν hν x ⬝ᵥ ((gramMatrix ℤ N μ).submatrix e e *ᵥ evalVector ν hν y) := by
+        simp only [dotProduct, mulVec, submatrix_apply, hev, det_mul, det_transpose, mul_pow,
+          Finset.mul_sum]
+        rw [← e.sum_comp]
+        refine Finset.sum_congr rfl fun T _ ↦ ?_
+        rw [← e.sum_comp]
+        refine Finset.sum_congr rfl fun U _ ↦ ?_
+        ring
+
+/-- In characteristic zero, the Gram matrix has nonzero determinant. -/
+theorem det_gramMatrix_ne_zero [CharZero R] (N : ℕ) (μ : YoungDiagram)
+    [DecidableEq (BoundedSSYT N μ)] : (gramMatrix R N μ).det ≠ 0 := by
+  have hQ : (gramMatrix ℚ N μ).det ≠ 0 :=
+    (posDef_gramMatrix (R := ℚ) (N := N) (μ := μ) fun x hx ↦ mul_self_pos.mpr hx).det_pos.ne'
+  have hZ : (gramMatrix ℤ N μ).det ≠ 0 := by
+    intro hdet
+    apply hQ
+    rw [← gramMatrix_map (Int.castRingHom ℚ), ← RingHom.mapMatrix_apply, ← RingHom.map_det, hdet,
+      map_zero]
+  rw [← gramMatrix_map (Int.castRingHom R), ← RingHom.mapMatrix_apply, ← RingHom.map_det,
+    Int.coe_castRingHom]
+  exact Int.cast_ne_zero.mpr hZ
 
 end DualWeylModule
 
