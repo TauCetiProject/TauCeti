@@ -30,7 +30,11 @@ defined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`.
 ## Main declarations
 
 * `TauCeti.blockTriangularGroup`: the subgroup of block upper triangular elements of `GL m R`
-  for a ranking `b : m → α`.
+  for a ranking `b : m → α`, with `TauCeti.mem_blockTriangularGroup_of_blockDiagonal`.
+* `TauCeti.IsInCornerBlock`: matrices supported on a single off-diagonal block `(s, t)` of a
+  labelling `ε`, with `IsInCornerBlock.mul_mul`, `IsInCornerBlock.apply_self_eq_one_of_sub_one`,
+  `IsInCornerBlock.blockTriangular_of_sub_one`, `IsInCornerBlock.det_eq_one_of_sub_one`, and
+  `IsInCornerBlock.mem_blockTriangularGroup_of_sub_one`.
 * `TauCeti.upperTriangularGroup`: the subgroup of upper-triangular elements of `GL m R`, the
   block triangular group of the identity ranking.
 * `TauCeti.upperTriangularGroup_le_blockTriangularGroup`: for a monotone ranking, upper-triangular
@@ -51,6 +55,15 @@ defined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`.
 
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
 * T. A. Springer, *Linear Algebraic Groups*, §2.4.
+* The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
+  <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
+  (Apache 2.0, Copyright 2026 Anthropic, PBC): `TauCeti.IsInCornerBlock`,
+  `IsInCornerBlock.mul_mul`, `IsInCornerBlock.blockTriangular_of_sub_one`,
+  `IsInCornerBlock.det_eq_one_of_sub_one`, and `TauCeti.mem_blockTriangularGroup_of_blockDiagonal`
+  are adapted from `New.IsInCornerBlock`, `IsInCornerBlock.mul_mul`,
+  `IsInCornerBlock.isBorelMatrix_and_diagChar_eq_one`, and `IsBorelMatrix.of_mem_blockDiagAlg` in
+  `src/Lib/DiscreteSeries/Holomorphic/ModelFunction.lean`, generalized from `ℂ` and `ℤˣ` to
+  arbitrary rings, index labellings, and linear orders.
 -/
 
 public section
@@ -97,7 +110,91 @@ theorem apply_self_ne_zero_of_mem_blockTriangularGroup [Nontrivial R] {b : m →
   rw [Matrix.coe_detMonoidHom, hdet]
   exact Finset.prod_eq_zero (Finset.mem_univ a) ha
 
+/-- A block-diagonal element of `blockTriangularGroup R b` belongs to `blockTriangularGroup R b'`
+for any ranking `b'` whose strict inequalities within each block of `ε` are respected by `b`. -/
+theorem mem_blockTriangularGroup_of_blockDiagonal {β α' : Type*} [LinearOrder α']
+    {ε : m → β} {b : m → α} {b' : m → α'} {g : GL m R}
+    (hg : g ∈ blockTriangularGroup R b)
+    (hdiag : ∀ i j, ε i ≠ ε j → (g : Matrix m m R) i j = 0)
+    (horder : ∀ i j, ε i = ε j → b' j < b' i → b j < b i) :
+    g ∈ blockTriangularGroup R b' := by
+  refine mem_blockTriangularGroup_iff.mpr fun i j hij ↦ ?_
+  by_cases hε : ε i = ε j
+  · exact (mem_blockTriangularGroup_iff.mp hg) (horder i j hε hij)
+  · exact hdiag i j hε
+
 end BlockTriangular
+
+section CornerBlock
+
+/-- A matrix `y` lies in the `(s, t)` **corner block** for a labelling `ε : m → β` if all entries
+outside rows with label `s` and columns with label `t` vanish. -/
+def IsInCornerBlock {m β R : Type*} [Zero R] (ε : m → β) (s t : β) (y : Matrix m m R) : Prop :=
+  ∀ i j : m, ¬(ε i = s ∧ ε j = t) → y i j = 0
+
+/-- Characterization of `TauCeti.IsInCornerBlock`. -/
+theorem isInCornerBlock_iff {m β R : Type*} [Zero R] {ε : m → β} {s t : β} {y : Matrix m m R} :
+    IsInCornerBlock ε s t y ↔ ∀ i j : m, ¬(ε i = s ∧ ε j = t) → y i j = 0 :=
+  Iff.rfl
+
+/-- A corner block is stable under left and right multiplication by matrices that are
+block-diagonal for `ε`. -/
+theorem IsInCornerBlock.mul_mul {m β R : Type*} [Fintype m] [Semiring R] {ε : m → β} {s t : β}
+    {y p q : Matrix m m R} (hy : IsInCornerBlock ε s t y)
+    (hp : ∀ i j, ε i ≠ ε j → p i j = 0) (hq : ∀ i j, ε i ≠ ε j → q i j = 0) :
+    IsInCornerBlock ε s t (p * y * q) := by
+  intro i j hij
+  have hterm (a b : m) : p i a * y a b * q b j = 0 := by
+    by_cases hrow : ε i = ε a
+    · by_cases hcol : ε b = ε j
+      · simp [hy a b (by rwa [← hrow, hcol])]
+      · simp [hq b j hcol]
+    · simp [hp i a hrow]
+  simp only [Matrix.mul_apply, Finset.sum_mul, hterm, Finset.sum_const_zero]
+
+/-- If `x - 1` lies in an off-diagonal corner block (`s ≠ t`), then every diagonal entry of `x`
+is `1`. -/
+theorem IsInCornerBlock.apply_self_eq_one_of_sub_one {m β R : Type*} [DecidableEq m] [Ring R]
+    {ε : m → β} {s t : β} {x : Matrix m m R} (hx : IsInCornerBlock ε s t (x - 1)) (hst : s ≠ t)
+    (i : m) : x i i = 1 := by
+  have h := hx i i fun ⟨hs, ht⟩ ↦ hst (hs.symm.trans ht)
+  simpa [sub_eq_zero] using h
+
+/-- If `x - 1` lies in the `(s, t)` corner block and the ranking `b` puts every `s`-labelled index
+strictly before every `t`-labelled index, then `x` is block upper triangular for `b`. -/
+theorem IsInCornerBlock.blockTriangular_of_sub_one {m β α R : Type*} [DecidableEq m]
+    [LinearOrder α] [Ring R] {ε : m → β} {s t : β} {b : m → α} {x : Matrix m m R}
+    (hx : IsInCornerBlock ε s t (x - 1)) (hfirst : ∀ i j : m, ε i = s → ε j = t → b i < b j) :
+    x.BlockTriangular b := by
+  intro i j hij
+  have hne : i ≠ j := fun h ↦ hij.ne (congrArg b h.symm)
+  have h := hx i j fun ⟨hs, ht⟩ ↦ (hfirst i j hs ht).not_gt hij
+  simpa [hne] using h
+
+/-- If `x - 1` lies in an off-diagonal corner block (`s ≠ t`), then `x.det = 1`. -/
+theorem IsInCornerBlock.det_eq_one_of_sub_one {m β R : Type*} [Fintype m] [DecidableEq m]
+    [CommRing R] {ε : m → β} {s t : β} {x : Matrix m m R} (hx : IsInCornerBlock ε s t (x - 1))
+    (hst : s ≠ t) : x.det = 1 := by
+  classical
+  let b : m → ℕ ×ₗ Fin (Fintype.card m) :=
+    fun i ↦ toLex (if ε i = s then 0 else 1, Fintype.equivFin m i)
+  have hb : Function.Injective b := fun i j h ↦
+    (Fintype.equivFin m).injective (congrArg (fun p ↦ (ofLex p).2) h)
+  have hfirst (i j : m) (hi : ε i = s) (hj : ε j = t) : b i < b j :=
+    Prod.Lex.lt_iff.mpr (Or.inl (by simp [b, hi, hj, hst.symm]))
+  have htri : x.BlockTriangular b := hx.blockTriangular_of_sub_one hfirst
+  simp [htri.det_eq_prod_diag hb, hx.apply_self_eq_one_of_sub_one hst]
+
+/-- If `(g : Matrix m m R) - 1` lies in the `(s, t)` corner block and the ranking `b` puts every
+`s`-labelled index strictly before every `t`-labelled index, then `g ∈ blockTriangularGroup R b`. -/
+theorem IsInCornerBlock.mem_blockTriangularGroup_of_sub_one {m β α R : Type*} [Fintype m]
+    [DecidableEq m] [LinearOrder α] [CommRing R] {ε : m → β} {s t : β} {b : m → α} {g : GL m R}
+    (hg : IsInCornerBlock ε s t ((g : Matrix m m R) - 1))
+    (hfirst : ∀ i j : m, ε i = s → ε j = t → b i < b j) :
+    g ∈ blockTriangularGroup R b :=
+  mem_blockTriangularGroup_iff.mpr (hg.blockTriangular_of_sub_one hfirst)
+
+end CornerBlock
 
 variable (m : Type*) [Fintype m] [LinearOrder m] (R : Type u) [CommRing R]
 
