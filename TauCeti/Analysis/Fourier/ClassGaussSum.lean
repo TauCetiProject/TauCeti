@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Fourier.HermitianPhase
 public import TauCeti.Analysis.Fourier.ResidueClass
 public import TauCeti.MeasureTheory.Integral.Lebesgue.SubmoduleZeta
 public import TauCeti.RingTheory.Valuation.Pair
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import Mathlib.Tactic.NoncommRing
 
@@ -56,9 +57,9 @@ Let `R` be moreover a valuation pair in `A` (`Subring.IsValuationPair`), let `μ
 `ν ⊗ ν` to `μ`. The frequencies `b` are sorted by the conductor `{c ∈ R | g (star g) b c ∈ R}`,
 which is a principal ideal `w R` because `R` is a valuation pair in `A`
 (`Subring.IsValuationPair.exists_unit_mul_mem_iff`), of index `Δ(w)⁻¹`
-(`Subring.cardQuot_span_singleton`). At such a frequency the Gauss sum has squared absolute value
-at most `Δ(g)^#ι (Δ(g) Δ(w))^#ι`, and the frequencies whose conductor contains `w R` have squared
-`ν`-measure at most `Δ(g)⁻² Δ(w)⁻¹`. When `2 m + 1 ≤ #ι` this gives
+(`Subring.cardQuot_span_singleton_eq_inv_distribHaarChar`). At such a frequency the Gauss sum
+has squared absolute value at most `Δ(g)^#ι (Δ(g) Δ(w))^#ι`, and the frequencies whose conductor
+contains `w R` have squared `ν`-measure at most `Δ(g)⁻² Δ(w)⁻¹`. When `2 m + 1 ≤ #ι` this gives
 `∫ |G_J(g, x₀; α, b)| dν(b) ≤ ζ_R(m) Δ(g)⁻¹ Δ(g)^#ι`
 (`Subring.lintegral_enorm_classGaussSum_le_submoduleZeta`). This is the input for bounds on the
 masses of classes on the quadrics of a hermitian form of rank at least `2 m + 1`.
@@ -427,6 +428,29 @@ private theorem measure_setOf_mul_mem_sq_le (hμ : μ R = 1) {ν : Measure (skew
     _ = (distribHaarChar A u : ℝ≥0∞)⁻¹ := by
       rw [← distribHaarChar_mul, hμ, mul_one, map_inv, ENNReal.coe_inv distribHaarChar_pos.ne']
 
+/-- Under the hypotheses of `measure_setOf_mul_mem_sq_le`, the skew `b` whose conductor
+`{c ∈ R | g (star g) b c ∈ R}` contains `w R`, for a unit `w ∈ R`, have squared measure at most
+`Δ(g)⁻² Δ(w)⁻¹`: they satisfy `(g (star g) w) b ∈ R`, and `Δ(star g) = Δ(g)`. -/
+private theorem measure_setOf_conductor_sq_le (hμ : μ R = 1) {ν : Measure (skewAdjoint A)}
+    [SFinite ν] {c : A} (hc : c ∈ R)
+    (hν : MeasurePreserving (fun p : skewAdjoint A × skewAdjoint A ↦ c * p.1 + p.2) (ν.prod ν) μ)
+    {w : Aˣ} (hw : (w : A) ∈ R) :
+    ν {b : skewAdjoint A | ∀ c ∈ (Ideal.span {⟨w, hw⟩} : Ideal R),
+        (g : A) * star (g : A) * b * c ∈ R} ^ 2 ≤
+      (distribHaarChar A g : ℝ≥0∞)⁻¹ ^ 2 * (distribHaarChar A w : ℝ≥0∞)⁻¹ := by
+  have h_sub : {b : skewAdjoint A | ∀ c ∈ (Ideal.span {⟨w, hw⟩} : Ideal R),
+      (g : A) * star (g : A) * b * c ∈ R} ⊆
+      {b : skewAdjoint A | ((g * star g * w : Aˣ) : A) * b ∈ R} := fun b hb ↦ by
+    simpa [mul_right_comm] using hb _ (Ideal.mem_span_singleton_self _)
+  have h_char : (distribHaarChar A (g * star g * w) : ℝ≥0∞) =
+      distribHaarChar A g * distribHaarChar A g * distribHaarChar A w := by
+    simp
+  have hΔ (u : Aˣ) : (distribHaarChar A u : ℝ≥0∞) ≠ 0 :=
+    ENNReal.coe_ne_zero.2 distribHaarChar_pos.ne'
+  grw [measure_mono h_sub, measure_setOf_mul_mem_sq_le R μ hμ hc hν]
+  rw [h_char, ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inr (hΔ w)),
+    ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inr (hΔ g)), sq]
+
 /-- The arithmetic of the ideal zeta bound: a Gauss sum `G` with `G² ≤ Δg^n (Δg Δw)^n` over a
 set of frequencies of squared measure `V² ≤ Δg⁻² Δw⁻¹`, with `Δw ≤ 1`, gives
 `Δw⁻ᵐ G V ≤ Δg⁻¹ Δg^n` as soon as `2 m + 1 ≤ n`. -/
@@ -474,12 +498,8 @@ theorem lintegral_enorm_classGaussSum_le_submoduleZeta (hRv : R.IsValuationPair)
     exact le_top
   have := Module.countable_of_submoduleZeta_ne_top hζ
   -- `R` is open, as a compact subgroup of positive Haar measure (Steinhaus)
-  have hRo : IsOpen (R : Set A) := by
-    refine R.toAddSubgroup.isOpen_of_mem_nhds (g := 0) (Filter.mem_of_superset
-      (Measure.sub_mem_nhds_zero_of_addHaar_pos_ne_top μ R hR.isClosed.measurableSet
-        (by simp [hμ]) (by simp [hμ])) ?_)
-    rintro _ ⟨x, hx, y, hy, rfl⟩
-    exact R.sub_mem hx hy
+  have hRo : IsOpen (R : Set A) := R.toAddSubgroup.isOpen_of_addHaar_pos_ne_top μ
+    hR.isClosed.measurableSet (by simp [hμ]) (by simp [hμ])
   -- Sort the frequencies `b` by the conductor ideal `w R` of `g (star g) b`: the Gauss sum saves
   -- `[R : w R]^#ι` in squares, and the frequencies of that conductor cost `[R : w R] Δ(g)⁻²`.
   rw [← setLIntegral_univ]
@@ -491,7 +511,7 @@ theorem lintegral_enorm_classGaussSum_le_submoduleZeta (hRv : R.IsValuationPair)
   have hw : (w : A) ∈ R := ((hη _).1 (by simp)).1
   set Δw : ℝ≥0∞ := (distribHaarChar A w : ℝ≥0∞)
   have hΔw : Δw ≠ 0 := ENNReal.coe_ne_zero.2 distribHaarChar_pos.ne'
-  have h_card := R.cardQuot_span_singleton hR hRo hw
+  have h_card := R.cardQuot_span_singleton_eq_inv_distribHaarChar hR hRo hw
   have hΔw_le : Δw ≤ 1 := by
     have h := (distribHaarChar_mul μ w (R : Set A)).trans_le
       (measure_mono (by rintro _ ⟨r, hr, rfl⟩; exact R.mul_mem hw hr))
@@ -510,15 +530,7 @@ theorem lintegral_enorm_classGaussSum_le_submoduleZeta (hRv : R.IsValuationPair)
     simp (disch := positivity) [Δg, Δw, ENNReal.ofReal_mul, ENNReal.ofReal_pow]
   -- the frequencies whose conductor contains `I` have squared measure at most `Δ(g)⁻² Δ(w)⁻¹`
   have h_meas : ν {b' : skewAdjoint A | ∀ c ∈ I, (g : A) * star (g : A) * b' * c ∈ R} ^ 2 ≤
-      Δg⁻¹ ^ 2 * Δw⁻¹ := by
-    have h_sub : {b' : skewAdjoint A | ∀ c ∈ I, (g : A) * star (g : A) * b' * c ∈ R} ⊆
-        {b' : skewAdjoint A | ((g * star g * w : Aˣ) : A) * b' ∈ R} := fun b' hb' ↦ by
-      simpa [mul_right_comm] using hb' _ (Ideal.mem_span_singleton_self _)
-    have h_char : (distribHaarChar A (g * star g * w) : ℝ≥0∞) = Δg * Δg * Δw := by
-      simp [Δg, Δw]
-    grw [measure_mono h_sub, measure_setOf_mul_mem_sq_le R μ hμ hc hν]
-    rw [h_char, ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inr hΔw),
-      ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inr hΔg), sq]
+      Δg⁻¹ ^ 2 * Δw⁻¹ := measure_setOf_conductor_sq_le R g μ hμ hc hν hw
   refine ⟨I, hI, fun c hc ↦ ?_, ?_⟩
   · obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hc
     refine ((hη _).1 ?_).2
