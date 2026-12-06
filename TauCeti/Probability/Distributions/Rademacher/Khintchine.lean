@@ -65,12 +65,12 @@ variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ε : ι → Ω 
 
 /-- Every power of a finite real combination of Rademacher signs is integrable: the real case of
 `Finset.integrable_norm_sum_smul_rademacher_pow`. -/
-private theorem integrable_sum_mul_pow [IsFiniteMeasure μ]
-    (hlaw : ∀ i, HasLaw (ε i) rademacherMeasure μ) (s : Finset ι) (a : ι → ℝ) (n : ℕ) :
+private theorem integrable_sum_mul_pow [IsFiniteMeasure μ] (s : Finset ι)
+    (hlaw : ∀ i ∈ s, HasLaw (ε i) rademacherMeasure μ) (a : ι → ℝ) (n : ℕ) :
     Integrable (fun ω ↦ (∑ i ∈ s, ε i ω * a i) ^ n) μ :=
-  (s.integrable_norm_sum_smul_rademacher_pow a (fun i _ ↦ hlaw i) n).mono'
-    ((Finset.aemeasurable_fun_sum s fun i _ ↦
-      (hlaw i).aemeasurable.mul_const (a i)).pow_const n).aestronglyMeasurable
+  (s.integrable_norm_sum_smul_rademacher_pow a hlaw n).mono'
+    ((Finset.aemeasurable_fun_sum s fun i hi ↦
+      (hlaw i hi).aemeasurable.mul_const (a i)).pow_const n).aestronglyMeasurable
     (ae_of_all _ fun ω ↦ by simp [norm_pow])
 
 /-- The inductive step of Khintchine's inequality for real scalars: if the even moments of `Y`
@@ -119,25 +119,35 @@ private theorem integral_mul_add_pow_le {η Y : Ω → ℝ} {a : ℝ}
 
 /-- Khintchine's inequality for real scalars, with the Gaussian constant `(2m - 1)‼`. -/
 private theorem integral_sum_mul_pow_le [IsProbabilityMeasure μ] (hindep : iIndepFun ε μ)
-    (hlaw : ∀ i, HasLaw (ε i) rademacherMeasure μ) (a : ι → ℝ) (s : Finset ι) (m : ℕ) :
+    (a : ι → ℝ) (s : Finset ι) (hlaw : ∀ i ∈ s, HasLaw (ε i) rademacherMeasure μ) (m : ℕ) :
     ∫ ω, (∑ i ∈ s, ε i ω * a i) ^ (2 * m) ∂μ ≤ (2 * m - 1)‼ * (∑ i ∈ s, a i ^ 2) ^ m := by
   classical
   induction s using Finset.induction_on generalizing m with
   | empty => rcases m with _ | m <;> simp
   | insert j s hj ih =>
     simp_rw [sum_insert hj]
-    have hind := ((hindep.comp (fun i x ↦ x * a i) fun i ↦ measurable_id.mul_const _)
-      |>.indepFun_finsetSum_of_notMem₀ (fun i ↦ (hlaw i).aemeasurable.mul_const _) hj).symm
-    simp only [Finset.sum_fn] at hind
-    exact integral_mul_add_pow_le (hlaw j) hind (integrable_sum_mul_pow hlaw s a)
-      (sum_nonneg fun _ _ ↦ sq_nonneg _) fun l _ ↦ ih l
+    -- Signs outside `insert j s` are replaced by `0`, so that every summand is measurable.
+    have hind := ((hindep.comp (fun i x ↦ if i ∈ insert j s then x * a i else 0) fun i ↦ by
+        by_cases hi : i ∈ insert j s <;> simp only [hi, ↓reduceIte] <;> fun_prop)
+      |>.indepFun_finsetSum_of_notMem₀ (fun i ↦ by
+        by_cases hi : i ∈ insert j s
+        · simpa [hi, Function.comp_def] using (hlaw i hi).aemeasurable.mul_const (a i)
+        · simp [hi, Function.comp_def, aemeasurable_const]) hj).symm
+    have hs : ∀ i ∈ s, i ∈ insert j s := fun i ↦ mem_insert_of_mem
+    simp only [Finset.sum_fn, Function.comp_def, mem_insert_self, ↓reduceIte] at hind
+    rw [show (fun ω ↦ ∑ i ∈ s, if i ∈ insert j s then ε i ω * a i else 0) =
+        fun ω ↦ ∑ i ∈ s, ε i ω * a i from
+      funext fun ω ↦ sum_congr rfl fun i hi ↦ ite_eq_left (hs i hi)] at hind
+    exact integral_mul_add_pow_le (hlaw j (mem_insert_self j s)) hind
+      (integrable_sum_mul_pow s (fun i hi ↦ hlaw i (hs i hi)) a)
+      (sum_nonneg fun _ _ ↦ sq_nonneg _) fun l _ ↦ ih (fun i hi ↦ hlaw i (hs i hi)) l
 
 /-- **Khintchine's inequality** for even moments, with the Gaussian constant `(2m - 1)‼`: for
 independent signs `ε i` with law `rademacherMeasure` and vectors `z i` of a real inner product
 space, `𝔼 ‖∑ i ∈ s, ε i • z i‖ ^ (2m) ≤ (2m - 1)‼ (∑ i ∈ s, ‖z i‖ ^ 2) ^ m`. -/
 theorem integral_norm_sum_smul_pow_le_doubleFactorial_mul [IsProbabilityMeasure μ]
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (hindep : iIndepFun ε μ)
-    (hlaw : ∀ i, HasLaw (ε i) rademacherMeasure μ) (s : Finset ι) (z : ι → E) (m : ℕ) :
+    (s : Finset ι) (hlaw : ∀ i ∈ s, HasLaw (ε i) rademacherMeasure μ) (z : ι → E) (m : ℕ) :
     ∫ ω, ‖∑ i ∈ s, ε i ω • z i‖ ^ (2 * m) ∂μ ≤ (2 * m - 1)‼ * (∑ i ∈ s, ‖z i‖ ^ 2) ^ m := by
   classical
   rcases eq_or_ne m 0 with rfl | hm
@@ -159,8 +169,8 @@ theorem integral_norm_sum_smul_pow_le_doubleFactorial_mul [IsProbabilityMeasure 
   simp_rw [hpt]
   rw [hA]
   refine integral_sum_sq_pow_le hm (fun k ↦ sum_nonneg fun i _ ↦ sq_nonneg _) (fun k hk ω ↦ ?_)
-    (fun k ↦ integrable_sum_mul_pow hlaw s _ _)
-    (fun k ↦ integral_sum_mul_pow_le hindep hlaw _ s m)
+    (fun k ↦ integrable_sum_mul_pow s hlaw _ _)
+    (fun k ↦ integral_sum_mul_pow_le hindep _ s hlaw m)
   have h0 := (sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg _).1 hk
   exact sum_eq_zero fun i hi ↦ by rw [pow_eq_zero_iff two_ne_zero |>.1 (h0 i hi), mul_zero]
 
@@ -169,9 +179,9 @@ theorem integral_norm_sum_smul_pow_le_doubleFactorial_mul [IsProbabilityMeasure 
 `𝔼 ‖∑ i ∈ s, ε i • z i‖ ^ (2m) ≤ m ^ m (∑ i ∈ s, ‖z i‖ ^ 2) ^ m`. -/
 theorem integral_norm_sum_smul_pow_le_pow_mul [IsProbabilityMeasure μ]
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (hindep : iIndepFun ε μ)
-    (hlaw : ∀ i, HasLaw (ε i) rademacherMeasure μ) (s : Finset ι) (z : ι → E) (m : ℕ) :
+    (s : Finset ι) (hlaw : ∀ i ∈ s, HasLaw (ε i) rademacherMeasure μ) (z : ι → E) (m : ℕ) :
     ∫ ω, ‖∑ i ∈ s, ε i ω • z i‖ ^ (2 * m) ∂μ ≤ m ^ m * (∑ i ∈ s, ‖z i‖ ^ 2) ^ m := by
-  refine (integral_norm_sum_smul_pow_le_doubleFactorial_mul hindep hlaw s z m).trans ?_
+  refine (integral_norm_sum_smul_pow_le_doubleFactorial_mul hindep s hlaw z m).trans ?_
   gcongr
   exact_mod_cast Nat.doubleFactorial_two_mul_sub_one_le_pow m
 
