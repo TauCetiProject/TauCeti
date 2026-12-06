@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Tail
 import TauCeti.Analysis.Normed.Lp.DiscreteConvolution
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Series
@@ -71,8 +72,6 @@ mixed norm of `T(·) (f - x_s)` by `C' τ(s)`, so `U = T(·) f` almost everywher
 * `ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_apply_block_of_le_tsum_sq_rpow`: the
   dyadic series of the evolution of a datum in `\dot H^σ` converges in mixed norm, with the
   Strichartz estimate, and agrees with the evolution of `L²` on `L²` data.
-* `ContDiffBump.fourierMultiplierCLM_sub_sum_eq_sum_sdiff`: the blocks of `f - ∑_{j ∈ s} Pⱼ f`
-  are those of the `Pⱼ f` with `j ∉ s`.
 
 ## References
 
@@ -109,32 +108,19 @@ private theorem ofReal_mul_enorm_sum_le_addRingConvolution {σ : ℝ}
       (((Finset.Ioo (-(L : ℤ)) L : Finset ℤ) : Set ℤ).indicator
           (fun d ↦ ENNReal.ofReal (((2 : ℝ) ^ d) ^ σ)) ⋆ᵣ₊
         A.indicator (fun j ↦ ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) * ‖y j‖ₑ)) k := by
-  rw [DiscreteConvolution.addRingConvolution_eq_tsum_sub]
-  calc ENNReal.ofReal (((2 : ℝ) ^ k) ^ σ) * ‖∑ j ∈ t, Lp.fourierMultiplierCLM F m (y j)‖ₑ
-      ≤ ∑ j ∈ t, ENNReal.ofReal (((2 : ℝ) ^ k) ^ σ) * ‖Lp.fourierMultiplierCLM F m (y j)‖ₑ := by
-        rw [← Finset.mul_sum]
-        exact mul_le_mul_right (eNorm_sum_le _ _) _
-    _ = ∑' j, (t : Set ℤ).indicator
-          (fun j ↦ ENNReal.ofReal (((2 : ℝ) ^ k) ^ σ) * ‖Lp.fourierMultiplierCLM F m (y j)‖ₑ) j :=
-        sum_eq_tsum_indicator _ _
-    _ ≤ _ := tsum_le_tsum fun j ↦ ?_
-  by_cases hj : j ∈ t
-  · rw [Set.indicator_of_mem (Finset.mem_coe.2 hj), Set.indicator_of_mem (htA hj)]
-    by_cases hd : k - j ∈ Finset.Ioo (-(L : ℤ)) L
-    · rw [Set.indicator_of_mem (Finset.mem_coe.2 hd), ← mul_assoc,
-        ← TauCeti.ofReal_zpow_add_rpow two_pos, sub_add_cancel]
-      gcongr
-      calc ‖Lp.fourierMultiplierCLM F m (y j)‖ₑ
-          ≤ ‖Lp.fourierMultiplierCLM (E := V) F m‖ₑ * ‖y j‖ₑ :=
-            ContinuousLinearMap.le_opENorm _ _
-        _ ≤ 1 * ‖y j‖ₑ := by
-            gcongr
-            rw [← ofReal_norm, ← ENNReal.ofReal_one]
-            exact ENNReal.ofReal_le_ofReal (φ.norm_fourierMultiplierCLM_littlewoodPaley_le hm)
-        _ = _ := one_mul _
-    · simp [hvan j hj hd]
-  · rw [Set.indicator_of_notMem (by exact_mod_cast hj)]
-    exact zero_le
+  -- `Pₖ` has norm at most `1` on `L²`.
+  have hP (j : ℤ) : ‖Lp.fourierMultiplierCLM F m (y j)‖ₑ ≤ 1 * ‖y j‖ₑ :=
+    calc ‖Lp.fourierMultiplierCLM F m (y j)‖ₑ
+        ≤ ‖Lp.fourierMultiplierCLM (E := V) F m‖ₑ * ‖y j‖ₑ := ContinuousLinearMap.le_opENorm _ _
+      _ ≤ 1 * ‖y j‖ₑ := by
+          gcongr
+          rw [← ofReal_norm, ← ENNReal.ofReal_one]
+          exact ENNReal.ofReal_le_ofReal (φ.norm_fourierMultiplierCLM_littlewoodPaley_le hm)
+  refine (mul_le_mul_right (eNorm_sum_le _ _) _).trans ?_
+  simpa only [one_mul] using DiscreteConvolution.mul_sum_le_addRingConvolution (K := 1)
+    (w := fun j ↦ ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ)) htA
+    (fun j _ _ ↦ le_of_eq (by rw [← TauCeti.ofReal_zpow_add_rpow two_pos, sub_add_cancel]))
+    (fun j _ _ ↦ hP j) fun j hj hd ↦ by simp [hvan j hj hd]
 
 /-- Under the square-sum bound `‖T(·) f‖_{L^q_b L^r_x} ≤ C (∑ₖ 2^{2kσ} ‖Pₖ f‖₂²)^{1/2}`, an `L²`
 function `x` whose weighted blocks are dominated by a discrete convolution,
@@ -160,36 +146,6 @@ private theorem eLpNorm_eLpNorm_apply_le_of_le_addRingConvolution {σ : ℝ} {q 
         exact hx k
     _ ≤ C * ((∑' d, c d) * (∑' j, a j ^ 2) ^ (2⁻¹ : ℝ)) := by gcongr
     _ = _ := (mul_assoc ..).symm
-
-/-- **Tails of the blocks of an `L²` function.** Let `y j = Pⱼ f` be the `L²` blocks of `f`, and let
-the cutoffs whose indices differ by at least `L` have disjoint supports. Then
-`Pₖ (f - ∑_{j ∈ s} y j)` is the sum of `Pₖ (y j)` over the scales `j ∉ s` with `|k - j| < L`. -/
-theorem fourierMultiplierCLM_sub_sum_eq_sum_sdiff {m : ℤ → Lp ℂ ∞ (volume : Measure V)}
-    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) {L : ℕ}
-    (hL : ∀ j k : ℤ, j + L ≤ k → ∀ ξ : V, φ.littlewoodPaley j ξ * φ.littlewoodPaley k ξ = 0)
-    {f : Lp F 2 (volume : Measure V)} {y : ℤ → Lp F 2 (volume : Measure V)}
-    (hy : ∀ j, y j = Lp.fourierMultiplierCLM F (m j) f) (k : ℤ) (s : Finset ℤ) :
-    Lp.fourierMultiplierCLM F (m k) (f - ∑ j ∈ s, y j) =
-      ∑ j ∈ Finset.Ioo (k - L) (k + L) \ s, Lp.fourierMultiplierCLM F (m k) (y j) := by
-  set W := Finset.Ioo (k - L) (k + L)
-  -- `Pₖ f` is the sum of `Pⱼ Pₖ f = Pₖ (y j)` over the scales `j ∈ W`, and the other blocks
-  -- `Pₖ (y j)` vanish.
-  have hrep : Lp.fourierMultiplierCLM F (m k) f =
-      ∑ j ∈ W, Lp.fourierMultiplierCLM F (m k) (y j) := by
-    rw [← φ.sum_fourierMultiplierCLM_fourierMultiplierCLM_littlewoodPaley hL hm k f]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [hy j, Lp.fourierMultiplierCLM_fourierMultiplierCLM_comm]
-  have hs : ∑ j ∈ s, Lp.fourierMultiplierCLM F (m k) (y j) =
-      ∑ j ∈ W ∩ s, Lp.fourierMultiplierCLM F (m k) (y j) := by
-    refine (Finset.sum_subset Finset.inter_subset_right fun j hjs hj ↦ ?_).symm
-    rw [hy j]
-    refine φ.fourierMultiplierCLM_fourierMultiplierCLM_littlewoodPaley_eq_zero hL hm ?_ f
-    simp only [W, Finset.mem_inter, Finset.mem_Ioo] at hj
-    rw [le_abs']
-    by_contra h
-    exact hj ⟨⟨by omega, by omega⟩, hjs⟩
-  rw [map_sub, map_sum, hrep, hs, ← Finset.sum_sdiff_eq_sub Finset.inter_subset_left,
-    Finset.sdiff_inter_self_left]
 
 /-- **The partial sums of the blocks.** Under the square-sum bound
 `‖T(·) f‖_{L^q_b L^r_x} ≤ C (∑ₖ 2^{2kσ} ‖Pₖ f‖₂²)^{1/2}`, there is `K < ∞` such that for every

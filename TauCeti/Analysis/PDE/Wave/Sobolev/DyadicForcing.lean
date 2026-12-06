@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Wave.DyadicForcing
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Tail
 import TauCeti.Analysis.Normed.Lp.DiscreteConvolution
-import TauCeti.Analysis.PDE.Strichartz.HomogeneousSobolev
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Series
@@ -81,7 +81,7 @@ and the limit is the retarded integral of `f`.
   the dyadic series of the retarded integrals of square-summable blocks converges, with the
   retarded Strichartz estimate in square-sum form, at the pairs with `2 ≤ q < ∞` and `r < ∞`.
 * `exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_setIntegral_Iio_waveSinPropagator_sub_sq` in the
-  namespace `ContDiffBump`: the same at the pairs `(∞, r)` with `r < ∞`.
+  namespace `ContDiffBump`: the same at the pairs `(∞, r)` with `2 ≤ r < ∞`.
 
 ## References
 
@@ -143,35 +143,13 @@ private theorem ofReal_mul_eLpNorm_eLpNorm_sum_le_addRingConvolution {p₁ r₁'
           rw [eLpNorm_congr_ae (Lp.coeFn_finsetSum _ _)]
           exact eLpNorm_sum_le hr₁'
       _ ≤ ∑ j ∈ t, N j := eLpNorm_sum_le hp₁
-  rw [DiscreteConvolution.addRingConvolution_eq_tsum_sub]
-  calc ENNReal.ofReal (((2 : ℝ) ^ k) ^ σ) * eLpNorm (fun s ↦
-        eLpNorm (⇑(∑ j ∈ t, Lp.fourierMultiplierCLM ℂ m (x j s))) r₁' volume) p₁ volume
-      ≤ ∑ j ∈ t, ENNReal.ofReal (((2 : ℝ) ^ k) ^ σ) * N j := by
-        rw [← Finset.mul_sum]
-        exact mul_le_mul_right hmink _
-    _ = ∑' j, (t : Set ℤ).indicator (fun j ↦ ENNReal.ofReal (((2 : ℝ) ^ k) ^ σ) * N j) j :=
-        sum_eq_tsum_indicator _ _
-    _ ≤ _ := tsum_le_tsum fun j ↦ ?_
-  by_cases hj : j ∈ t
-  · rw [Set.indicator_of_mem (Finset.mem_coe.2 hj), Set.indicator_of_mem (htA hj)]
-    by_cases hd : k - j ∈ Finset.Ioo (-(L : ℤ)) L
-    · rw [Set.indicator_of_mem (Finset.mem_coe.2 hd)]
-      calc ENNReal.ofReal (((2 : ℝ) ^ k) ^ σ) * N j
-          = ENNReal.ofReal (((2 : ℝ) ^ (k - j)) ^ σ) * ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) *
-              N j := by
-            rw [← TauCeti.ofReal_zpow_add_rpow two_pos, sub_add_cancel]
-        _ ≤ ENNReal.ofReal (((2 : ℝ) ^ (k - j)) ^ σ) * ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) *
-              (K * eLpNorm (fun s ↦ eLpNorm (x j s) r₁' volume) p₁ volume) := by
-            gcongr
-            exact hnear j
-        _ = _ := by ring
-    · rw [Set.indicator_of_notMem (by exact_mod_cast hd), zero_mul]
-      have hk : k ∉ Finset.Ioo (j - L) (j + L) := fun hk ↦ hd (by
-        simp only [Finset.mem_Ioo] at hk ⊢
-        omega)
-      exact le_of_eq (by simp only [N, hfar j hk, mul_zero])
-  · rw [Set.indicator_of_notMem (by exact_mod_cast hj)]
-    exact zero_le
+  refine (mul_le_mul_right hmink _).trans ?_
+  refine DiscreteConvolution.mul_sum_le_addRingConvolution
+    (w := fun j ↦ ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ)) htA
+    (fun j _ _ ↦ le_of_eq (by rw [← TauCeti.ofReal_zpow_add_rpow two_pos, sub_add_cancel]))
+    (fun j _ _ ↦ hnear j) fun j _ hd ↦ hfar j fun hk ↦ hd ?_
+  simp only [Finset.coe_Ioo, Set.mem_Ioo, Finset.mem_Ioo] at hk ⊢
+  omega
 
 /-- **Forcing terms made of blocks.** Under the square-sum retarded estimate
 `‖u‖_{L^q_t L^r_x} ≤ C (∑ₖ 2^{2kσ} ‖Pₖ F‖²_{L^{p₁}_t L^{r₁'}_x})^{1/2}` for integrable `L²` forcing
@@ -222,8 +200,7 @@ private theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_
       ≤ C * (∑' k, (c ⋆ᵣ₊ A.indicator fun j ↦ ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) *
           eLpNorm (fun s ↦ eLpNorm (G j s) r₁' volume) p₁ volume) k ^ 2) ^ (2⁻¹ : ℝ) := by
         gcongr with k
-        simp only [hHt k, ← map_sum]
-        simp only [map_sum]
+        simp only [hHt k]
         exact ofReal_mul_eLpNorm_eLpNorm_sum_le_addRingConvolution hp₁ hr₁' σ
           (fun j ↦ (hint j).aestronglyMeasurable) (fun j ↦ (hblock j k).1)
           (fun j ↦ (hblock j k).2) (t k) (htA k)

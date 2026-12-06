@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.LpSeminorm.SquareSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
@@ -159,25 +160,6 @@ theorem exists_tendsto_eLpNorm_eLpNorm_sub_sum_of_tsum_ne_top [CompleteSpace F] 
       Subtype.val_injective fun i ↦ eLpNorm (fun b ↦ eLpNorm (g i b) r μ) q ρ))
     simp only [hzero]
 
-/-- If `τ` tends to `0` along the finite sets of a countable type, there is an increasing sequence
-of finite sets `S k`, tending to the whole type, such that each `S k` contains a set `s` with
-`τ s ≤ 2^{-k}`. -/
-private theorem exists_monotone_tendsto_exists_subset_le [Countable ι] {τ : Finset ι → ℝ≥0∞}
-    (hτ : Tendsto τ atTop (𝓝 0)) :
-    ∃ S : ℕ → Finset ι, Monotone S ∧ Tendsto S atTop atTop ∧
-      ∀ k, ∃ s ⊆ S k, τ s ≤ (2⁻¹ : ℝ≥0∞) ^ k := by
-  classical
-  obtain ⟨u, hu⟩ := (atTop : Filter (Finset ι)).exists_seq_tendsto
-  have hev (k : ℕ) : ∀ᶠ n : ℕ in atTop, τ (u n) ≤ (2⁻¹ : ℝ≥0∞) ^ k :=
-    (hτ.comp hu).eventually
-      (ge_mem_nhds (ENNReal.pow_pos (ENNReal.inv_pos.2 ENNReal.ofNat_ne_top) k))
-  obtain ⟨N, hN, hNτ⟩ := Filter.extraction_forall_of_eventually hev
-  have haS (k : ℕ) : u (N k) ⊆ (Finset.range (k + 1)).sup fun l ↦ u (N l) :=
-    Finset.le_sup (f := fun l ↦ u (N l)) (Finset.self_mem_range_succ k)
-  exact ⟨fun k ↦ (Finset.range (k + 1)).sup fun l ↦ u (N l),
-    fun k l hkl ↦ Finset.sup_mono (Finset.range_subset_range.2 (by omega)),
-    tendsto_atTop_mono haS (hu.comp hN.tendsto_atTop), fun k ↦ ⟨_, haS k, hNτ k⟩⟩
-
 /-- Under the hypotheses of `MeasureTheory.exists_eLpNorm_eLpNorm_sub_sum_le_of_disjoint`, along
 some increasing sequence of finite sets `S k` tending to the whole type, the partial sums
 `∑_{i ∈ S k} gᵢ(b)` converge in `L^r(μ)` at almost every `b`. -/
@@ -189,7 +171,15 @@ private theorem exists_ae_tendsto_eLpNorm_sub_sum_of_disjoint [CompleteSpace F] 
     ∃ (S : ℕ → Finset ι) (U : β → Lp F r μ), Tendsto S atTop atTop ∧
       ∀ᵐ b ∂ρ, Tendsto (fun k ↦ eLpNorm (⇑(U b) - ⇑(∑ i ∈ S k, g i b)) r μ) atTop (𝓝 0) := by
   classical
-  obtain ⟨S, hS_mono, hS, ha⟩ := exists_monotone_tendsto_exists_subset_le hτ
+  -- An increasing sequence of finite sets `S k`, tending to the whole type, with
+  -- `τ (S k) ≤ 2^{-k}`.
+  obtain ⟨u, hu_mono, hu⟩ := exists_seq_monotone_tendsto_atTop_atTop (Finset ι)
+  have hev (k : ℕ) : ∀ᶠ n : ℕ in atTop, τ (u n) ≤ (2⁻¹ : ℝ≥0∞) ^ k :=
+    (hτ.comp hu).eventually
+      (ge_mem_nhds (ENNReal.pow_pos (ENNReal.inv_pos.2 ENNReal.ofNat_ne_top) k))
+  obtain ⟨N, hN, hSτ⟩ := Filter.extraction_forall_of_eventually hev
+  set S : ℕ → Finset ι := fun k ↦ u (N k)
+  have hS_mono : Monotone S := hu_mono.comp hN.monotone
   -- The increments `G k = ∑_{i ∈ S k \ S (k - 1)} gᵢ` have summable mixed norms.
   set prev : ℕ → Finset ι := fun k ↦ if k = 0 then ∅ else S (k - 1)
   set G : ℕ → β → Lp F p μ := fun k b ↦ ∑ i ∈ S k \ prev k, g i b
@@ -199,9 +189,8 @@ private theorem exists_ae_tendsto_eLpNorm_sub_sum_of_disjoint [CompleteSpace F] 
     · simp only [G, prev, ↓reduceIte, pow_zero, mul_one]
       exact (hdisj _ ∅ (Finset.disjoint_empty_right _)).trans le_self_add
     · simp only [G, prev, Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
-      obtain ⟨s, hsS, hsτ⟩ := ha k
-      calc _ ≤ τ s := hdisj _ _ (Finset.disjoint_of_subset_right hsS Finset.sdiff_disjoint)
-        _ ≤ (2⁻¹ : ℝ≥0∞) ^ k := hsτ
+      calc _ ≤ τ (S k) := hdisj _ _ Finset.sdiff_disjoint
+        _ ≤ (2⁻¹ : ℝ≥0∞) ^ k := hSτ k
         _ = 2 * (2⁻¹ : ℝ≥0∞) ^ (k + 1) := by
           rw [pow_succ, mul_comm, mul_assoc, ENNReal.inv_mul_cancel two_ne_zero
             ENNReal.ofNat_ne_top, mul_one]
@@ -220,7 +209,7 @@ private theorem exists_ae_tendsto_eLpNorm_sub_sum_of_disjoint [CompleteSpace F] 
       rw [add_comm, Finset.sum_sdiff (hS_mono k.le_succ)]
   obtain ⟨U, hae, -, -⟩ := exists_tendsto_eLpNorm_eLpNorm_sub_sum_of_tsum_ne_top (r := r) hq
     (fun k ↦ Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ hg i) hsum
-  refine ⟨S, U, hS, ?_⟩
+  refine ⟨S, U, hu.comp hN.tendsto_atTop, ?_⟩
   filter_upwards [hae] with b hb
   exact ((hb.comp tendsto_finset_range).comp (tendsto_add_atTop_nat 1)).congr fun k ↦
     congrArg (fun z : Lp F p μ ↦ eLpNorm (⇑(U b) - ⇑z) r μ) (hpartial k b)
@@ -325,20 +314,6 @@ theorem exists_eLpNorm_eLpNorm_sub_sum_le_of_disjoint [CompleteSpace F] [Countab
   have hfin := eLpNorm_eLpNorm_sub_sum_le_of_disjoint hg hdisj hS hU
   exact ⟨U, hfin, fun w hw hwτ ↦ ae_ae_eq_of_eLpNorm_eLpNorm_sub_sum_le hq hg hτ hU hfin hw hwτ⟩
 
-/-- The tail `(∑_{i ∉ s} aᵢ²)^{1/2}` of a square-summable family in `[0, ∞]` tends to `0` as the
-finite set `s` grows. -/
-private theorem tendsto_tsum_indicator_compl_sq_rpow {a : ι → ℝ≥0∞} (ha : ∑' i, a i ^ 2 ≠ ∞) :
-    Tendsto (fun s : Finset ι ↦ (∑' i, ((s : Set ι)ᶜ).indicator a i ^ 2) ^ (2⁻¹ : ℝ)) atTop
-      (𝓝 0) := by
-  have hind (A : Set ι) (i : ι) : A.indicator a i ^ 2 = A.indicator (fun i ↦ a i ^ 2) i := by
-    by_cases h : i ∈ A <;> simp [h]
-  have h0 : Tendsto (fun s : Finset ι ↦ ∑' i, ((s : Set ι)ᶜ).indicator a i ^ 2) atTop (𝓝 0) :=
-    (ENNReal.tendsto_tsum_compl_atTop_zero ha).congr fun s ↦ by
-      simp_rw [hind]
-      exact tsum_subtype ((s : Set ι)ᶜ) fun i ↦ a i ^ 2
-  have h := ((ENNReal.continuous_rpow_const (y := (2⁻¹ : ℝ))).tendsto 0).comp h0
-  rwa [ENNReal.zero_rpow_of_pos (by norm_num)] at h
-
 /-- **Series controlled by a square sum.** Let `1 ≤ q`, let `1 ≤ r`, let `gᵢ : β → Lᵖ(μ)`,
 `i ∈ ι`, be countably many almost everywhere strongly measurable families, and let `aᵢ ∈ [0, ∞]`
 be square-summable. Suppose that the partial sums over finite sets `t` of indices satisfy
@@ -369,7 +344,8 @@ theorem exists_tendsto_eLpNorm_eLpNorm_sub_sum_of_le_tsum_sq_rpow [CompleteSpace
   have hτ_empty : τ ∅ = K * (∑' i, a i ^ 2) ^ (2⁻¹ : ℝ) := by
     simp only [τ, Finset.coe_empty, Set.compl_empty, Set.indicator_univ]
   have hτ : Tendsto τ atTop (𝓝 0) := by
-    simpa using ENNReal.Tendsto.const_mul (tendsto_tsum_indicator_compl_sq_rpow ha) (Or.inr hK)
+    simpa using
+      ENNReal.Tendsto.const_mul (ENNReal.tendsto_tsum_indicator_compl_sq_rpow ha) (Or.inr hK)
   have hdisj (t s : Finset ι) (h : Disjoint t s) :
       eLpNorm (fun b ↦ eLpNorm (⇑(∑ i ∈ t, g i b)) r μ) q ρ ≤ τ s := by
     refine (hpart t).trans (mul_le_mul_right ?_ K)
