@@ -297,14 +297,8 @@ theorem sum_ι_apply_eq_zero_of_ι_apply_add_ι_apply_eq (he : e.toBasis.orienta
   have hω := AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂ hkl he
   let u₀' : positiveHalfSpinors o ρ := ⟨u₀, hu₀⟩
   -- `u₀` lies on the canonical line: `c₂(ω) u₀ = -2i u₀`.
-  have hP : cliffordProjection o ρ J.kahlerForm u₀' = u₀' := by
-    have h := AlmostComplexStructure.bivectorExterior_apply_eq_smul_of_ι_one_apply_of_ι_three_apply
-      hQ h₀ h₂ (by rw [← h₀]; exact hJu₀ _) (by rw [← h₂]; exact hJu₀ _)
-    rw [cliffordProjection_apply_eq_self_iff]
-    ext
-    rw [coe_cliffordRestriction_apply, Submodule.coe_smul, Submodule.coe_mk, h, smul_smul]
-    congr 1
-    linear_combination (-2 : ℂ) * Complex.I_sq
+  have hP : cliffordProjection o ρ J.kahlerForm u₀' = u₀' :=
+    (cliffordProjection_kahlerForm_apply_eq_self_iff hQ hJ).2 hJu₀
   -- Each `ψ v` satisfies the differentiated eigenvalue equation, so it is a positive spinor.
   have hL (v : V) :=
     AlmostComplexStructure.bivectorExterior_apply_add_bivectorExterior_kahlerForm_apply_eq hQ hJ

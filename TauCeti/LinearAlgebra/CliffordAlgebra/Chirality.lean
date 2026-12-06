@@ -661,11 +661,15 @@ theorem mem_positiveHalfSpinors_of_bivectorExterior_apply_add_eq
     (h : ρ (bivectorExterior Q x) u₀ + ρ (bivectorExterior Q ω) ψ = μ • ψ) :
     ψ ∈ positiveHalfSpinors o ρ := by
   rw [mem_positiveHalfSpinors] at hu₀ ⊢
+  -- `Γ` commutes with every `c₂(y)`, and `c₂(ω) Γ = c₂(ω)` because `ω` is self-dual.
+  have hc (y : ⋀[ℝ]^2 V) (w : W) : ρ (chirality Q o) (ρ (bivectorExterior Q y) w) =
+      ρ (bivectorExterior Q y) (ρ (chirality Q o) w) :=
+    LinearMap.congr_fun ((commute_chirality_bivectorExterior o y).map ρ).eq w
+  have hωΓ : ρ (bivectorExterior Q ω) (ρ (chirality Q o) ψ) = ρ (bivectorExterior Q ω) ψ := by
+    rw [← mul_apply_eq_comp, ← map_mul,
+      bivectorExterior_mul_chirality_of_hodgeStar_eq_self o hQ hkl hω]
   have hΓ := congrArg (ρ (chirality Q o)) h
-  rw [map_add, map_smul, ← mul_apply_eq_comp, ← map_mul,
-    (commute_chirality_bivectorExterior o x).eq, map_mul, mul_apply_eq_comp, hu₀,
-    ← mul_apply_eq_comp, ← map_mul, (commute_chirality_bivectorExterior o ω).eq,
-    bivectorExterior_mul_chirality_of_hodgeStar_eq_self o hQ hkl hω, h] at hΓ
+  rw [map_add, map_smul, hc, hc, hu₀, hωΓ, h] at hΓ
   exact (hμ hΓ).symm
 
 end HalfSpinors
