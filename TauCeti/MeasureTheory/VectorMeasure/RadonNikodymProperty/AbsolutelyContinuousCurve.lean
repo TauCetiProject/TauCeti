@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
-public import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+public import TauCeti.MeasureTheory.Function.MetricDerivative.StieltjesMeasure
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Absolutely continuous curves in spaces with the Radon–Nikodým property
@@ -51,7 +51,7 @@ and the Lebesgue differentiation theorem gives `f' = g` almost everywhere.
 
 public section
 
-open MeasureTheory Set Filter Topology
+open MeasureTheory Set Filter
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {f : ℝ → X} {a b : ℝ}
 
@@ -86,14 +86,8 @@ private theorem exists_ae_hasDerivAt_of_hasRNP (hf : AbsolutelyContinuousOnInter
       inter_eq_left.2 (Ioc_subset_Icc_self.trans (Icc_subset_Icc_right ht.2)),
       ← intervalIntegral.integral_of_le ht.1] at h
     rw [← h, add_sub_cancel]
-  refine ⟨g, hgi, ?_⟩
-  filter_upwards [hgi.ae_hasDerivAt_integral, volume.ae_ne a, volume.ae_ne b]
-    with t ht hta htb hmem
-  rw [uIcc_of_le hab] at ht
-  have hIoo : Ioo a b ∈ 𝓝 t :=
-    Ioo_mem_nhds (lt_of_le_of_ne hmem.1 hta.symm) (lt_of_le_of_ne hmem.2 htb)
-  exact ((ht hmem a (left_mem_Icc.2 hab)).const_add (f a)).congr_of_eventuallyEq
-    (eventually_of_mem hIoo fun u hu ↦ hincr u (Ioo_subset_Icc_self hu))
+  exact ⟨g, hgi, (ae_restrict_iff' measurableSet_Icc).1
+    (TauCeti.intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral hab f hgi hincr)⟩
 
 /-- In a real normed space with the Radon–Nikodým property, an absolutely continuous curve is
 differentiable at almost every point of its interval. -/
