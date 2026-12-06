@@ -12,18 +12,13 @@ import Mathlib.Analysis.LocallyConvex.Basic
 /-!
 # The Banach–Alaoglu theorem for topological vector spaces
 
-Mathlib proves the Banach–Alaoglu theorem (`WeakDual.isCompact_polar`) and continuity of
-`StrongDual.toWeakDual` (`NormedSpace.Dual.toWeakDual_continuous`) when the primal space is a
+Mathlib proves the Banach–Alaoglu theorem (`WeakDual.isCompact_polar`) when the primal space is a
 seminormed space. For general topological vector spaces — such as Fréchet spaces, projective
-limits, and strong duals — the same proofs work verbatim because any neighbourhood of the origin
-is absorbing and any additive linear map bounded on a neighbourhood of zero is continuous.
+limits, and strong duals — the same compactness argument works because neighbourhoods of the
+origin are absorbing and linear maps bounded on a neighbourhood of zero are continuous.
 
 This file provides:
 
-* `WeakDual.continuous_toWeakDual`: `StrongDual.toWeakDual : StrongDual 𝕜 E → WeakDual 𝕜 E` is
-  continuous for any topological module `E`.
-* `WeakDual.continuous_precomp`: precomposition with a continuous linear map `T : E →L[𝕜] F` is
-  weak-star continuous on `WeakDual 𝕜 F`.
 * `WeakDual.isClosed_image_coe_polar_of_mem_nhds`: the image in `E → 𝕜` of the weak-star polar
   `WeakDual.polar 𝕜 s` of a neighbourhood `s` of `0` is closed.
 * `WeakDual.isCompact_polar_of_mem_nhds`: the **Banach–Alaoglu theorem** for topological vector
@@ -42,27 +37,6 @@ open Filter Set Topology
 open scoped Pointwise
 
 namespace WeakDual
-
-section Continuity
-
-variable {𝕜 E F : Type*} [NormedField 𝕜]
-  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
-  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
-
-/-- The canonical identity map `StrongDual 𝕜 E → WeakDual 𝕜 E` is continuous for any topological
-module `E`. -/
-@[fun_prop]
-theorem continuous_toWeakDual [ContinuousSMul 𝕜 E] :
-    Continuous (StrongDual.toWeakDual : StrongDual 𝕜 E → WeakDual 𝕜 E) :=
-  continuous_of_continuous_eval fun z ↦ continuous_eval_const z
-
-/-- Precomposition with a continuous linear map `T : E →L[𝕜] F` is weak-star continuous. -/
-@[fun_prop]
-theorem continuous_precomp (T : E →L[𝕜] F) :
-    Continuous (fun φ : WeakDual 𝕜 F ↦ StrongDual.toWeakDual ((WeakDual.toStrongDual φ).comp T)) :=
-  continuous_of_continuous_eval fun x ↦ continuous_eval continuous_id (T x)
-
-end Continuity
 
 section BanachAlaoglu
 

@@ -10,8 +10,7 @@ public import TauCeti.Topology.Algebra.OpenMapping.Sequence
 public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 public import Mathlib.Topology.UniformSpace.Cauchy
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Topology.Baire.CompleteMetrizable
-import Mathlib.Topology.Metrizable.CompletelyMetrizable
+import TauCeti.Topology.Algebra.Group.FirstCountable
 
 /-!
 # Open mapping theorem for complete uniform additive groups
@@ -62,63 +61,6 @@ open scoped Pointwise Uniformity
 
 namespace TauCeti
 
-section Basis
-
-variable {M : Type*} [AddGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-
-/-- Every neighbourhood of zero in a first-countable topological additive group contains `V 0` for
-an antitone basis `V` of closed symmetric neighbourhoods of zero satisfying
-`V (n + 1) + V (n + 1) ⊆ V n`. -/
-theorem exists_antitone_basis_closed_symmetric_add_subset
-    [(𝓝 (0 : M)).IsCountablyGenerated] {U : Set M} (hU : U ∈ 𝓝 (0 : M)) :
-    ∃ V : ℕ → Set M, (𝓝 (0 : M)).HasAntitoneBasis V ∧ V 0 ⊆ U ∧
-      (∀ n, IsClosed (V n)) ∧ (∀ n, -V n = V n) ∧ (∀ n, V (n + 1) + V (n + 1) ⊆ V n) := by
-  classical
-  obtain ⟨B, hB⟩ := (𝓝 (0 : M)).exists_antitone_basis
-  -- Package the properties maintained at each step of the recursive choice.
-  let P : ℕ → Set M → Prop := fun n S ↦ S ∈ 𝓝 (0 : M) ∧ S ⊆ B n ∧ IsClosed S ∧ -S = S
-  have h0 : ∃ S : Set M, P 0 S ∧ S ⊆ U := by
-    obtain ⟨S, hSm, hSc, hSn, hSU⟩ :=
-      exists_closed_nhds_zero_neg_eq_add_subset (Filter.inter_mem hU (hB.mem 0))
-    have hSsub : S ⊆ U ∩ B 0 := fun x hx ↦ hSU ⟨0, mem_of_mem_nhds hSm, x, hx, zero_add x⟩
-    exact ⟨S, ⟨hSm, hSsub.trans Set.inter_subset_right, hSc, hSn⟩,
-      hSsub.trans Set.inter_subset_left⟩
-  have hstep : ∀ (n : ℕ) (T : {S : Set M // P n S}),
-      ∃ S' : {S : Set M // P (n + 1) S}, S'.val + S'.val ⊆ T.val := by
-    rintro n ⟨T, hTm, -, -, -⟩
-    obtain ⟨S', hS'm, hS'c, hS'n, hS'sub⟩ :=
-      exists_closed_nhds_zero_neg_eq_add_subset (Filter.inter_mem hTm (hB.mem (n + 1)))
-    have hS'B : S' ⊆ B (n + 1) := fun x hx ↦
-      (hS'sub ⟨0, mem_of_mem_nhds hS'm, x, hx, zero_add x⟩).2
-    exact ⟨⟨S', hS'm, hS'B, hS'c, hS'n⟩, hS'sub.trans Set.inter_subset_left⟩
-  choose f hf using hstep
-  let seq : ∀ n, {S : Set M // P n S} := fun n ↦
-    Nat.rec (motive := fun n ↦ {S : Set M // P n S}) ⟨h0.choose, h0.choose_spec.1⟩ f n
-  let V : ℕ → Set M := fun n ↦ (seq n).val
-  have hadd : ∀ n, V (n + 1) + V (n + 1) ⊆ V n := fun n ↦ hf n (seq n)
-  have hanti : Antitone V := antitone_nat_of_succ_le fun n x hx ↦
-    hadd n ⟨0, mem_of_mem_nhds (seq (n + 1)).property.1, x, hx, zero_add x⟩
-  refine ⟨V, ⟨⟨fun S ↦ ?_⟩, hanti⟩, h0.choose_spec.2,
-    fun n ↦ (seq n).property.2.2.1, fun n ↦ (seq n).property.2.2.2, hadd⟩
-  refine ⟨fun hS ↦ ?_, fun ⟨n, _, hn⟩ ↦ Filter.mem_of_superset (seq n).property.1 hn⟩
-  obtain ⟨n, hn⟩ := hB.mem_iff.1 hS
-  exact ⟨n, trivial, (seq n).property.2.1.trans hn⟩
-
-end Basis
-
-/-- Any contiguous sum `∑ i ∈ Finset.Ico m k, x i` with `x i ∈ V (i + 1)` lies in `V m` when
-`0 ∈ V n` and `V (n + 1) + V (n + 1) ⊆ V n` for all `n`. -/
-private lemma sum_Ico_mem_of_add_subset {M : Type*} [AddCommMonoid M] {V : ℕ → Set M}
-    (h0 : ∀ n, (0 : M) ∈ V n) (hadd : ∀ n, V (n + 1) + V (n + 1) ⊆ V n) {x : ℕ → M}
-    (hx : ∀ i, x i ∈ V (i + 1)) {m k : ℕ} (hmk : m ≤ k) :
-    (∑ i ∈ Finset.Ico m k, x i) ∈ V m := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hmk
-  induction d generalizing m with
-  | zero => simpa using h0 m
-  | succ d ih =>
-    rw [show m + (d + 1) = (m + 1) + d by omega, Finset.sum_eq_sum_Ico_succ_bot (by omega)]
-    exact hadd m ⟨x m, hx m, _, ih (m := m + 1) (Nat.le_add_right _ _), rfl⟩
-
 section ClosureRemoval
 
 variable {M N : Type*} [AddCommGroup M] [UniformSpace M] [IsUniformAddGroup M] [CompleteSpace M]
@@ -141,13 +83,14 @@ theorem mem_image_of_mem_closure_image_of_add_subset {F : Type*} [FunLike F M N]
   obtain ⟨x, hxV, hxres⟩ :=
     exists_seq_mem_and_sub_sum_mem f (fun n ↦ V (n + 1)) (fun n ↦ hVN (n + 1)) hy
   let s : ℕ → M := fun n ↦ ∑ i ∈ Finset.range n, x i
-  have h0 : ∀ n, (0 : M) ∈ V n := fun n ↦ mem_of_mem_nhds (hV.mem n)
-  have hIco : ∀ {m k}, m ≤ k → s k - s m ∈ V m := fun {m k} hmk ↦ by
-    have hsplit : s k - s m = ∑ i ∈ Finset.Ico m k, x i := by
-      dsimp [s]
-      rw [← Finset.sum_range_add_sum_Ico _ hmk, add_sub_cancel_left]
-    rw [hsplit]
-    exact sum_Ico_mem_of_add_subset h0 hadd hxV hmk
+  have hIco {m k : ℕ} (hmk : m ≤ k) : s k - s m ∈ V m := by
+    refine Nat.decreasingInduction' (fun j _ _ hj ↦ ?_) hmk ?_
+    · have hsplit : s k - s j = x j + (s k - s (j + 1)) := by
+        simp [s, Finset.sum_range_succ, sub_add_eq_sub_sub]
+      rw [hsplit]
+      exact hadd j (Set.add_mem_add (hxV j) hj)
+    · rw [sub_self]
+      exact mem_of_mem_nhds (hV.mem k)
   -- The partial sums form a Cauchy sequence because `s k - s m ∈ V m` for `m ≤ k`.
   have hcauchy : CauchySeq s := by
     rw [cauchySeq_iff_tendsto, uniformity_eq_comap_nhds_zero M, tendsto_comap_iff]
@@ -221,13 +164,5 @@ theorem HasZeroSequenceOfUnits.isQuotientMap_of_complete [BaireSpace N] {F : Typ
     (continuous_of_continuousAt_zero f hfc) hf
 
 end OpenMapping
-
-/-- Every complete first-countable uniform additive group is a Baire space. -/
-theorem baireSpace_of_complete_isUniformAddGroup {M : Type*} [AddGroup M] [UniformSpace M]
-    [IsUniformAddGroup M] [CompleteSpace M] [(𝓝 (0 : M)).IsCountablyGenerated] :
-    BaireSpace M := by
-  have : (𝓤 M).IsCountablyGenerated := IsUniformAddGroup.uniformity_countably_generated
-  have : TopologicalSpace.IsCompletelyPseudoMetrizableSpace M := inferInstance
-  exact BaireSpace.of_completelyPseudoMetrizable
 
 end TauCeti

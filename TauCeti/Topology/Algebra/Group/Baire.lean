@@ -7,6 +7,10 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.Baire.BaireMeasurable
+public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
+public import Mathlib.Topology.UniformSpace.Cauchy
+import Mathlib.Topology.Baire.CompleteMetrizable
+import Mathlib.Topology.Metrizable.CompletelyMetrizable
 import TauCeti.Topology.Algebra.Group.Pointwise
 import TauCeti.Topology.Baire.Lemmas
 
@@ -127,6 +131,17 @@ theorem inv_mul_mem_nhds_one (hs : BaireMeasurableSet s) (hnm : ¬ IsMeagre s) :
 end BaireMeasurableSet
 
 namespace TauCeti
+
+open scoped Uniformity
+
+/-- Every complete first-countable uniform additive group is a Baire space. -/
+theorem baireSpace_of_complete_isUniformAddGroup {M : Type*} [AddGroup M] [UniformSpace M]
+    [IsUniformAddGroup M] [CompleteSpace M] [(𝓝 (0 : M)).IsCountablyGenerated] :
+    BaireSpace M := by
+  have : (𝓤 M).IsCountablyGenerated := IsUniformAddGroup.uniformity_countably_generated
+  have : TopologicalSpace.IsCompletelyPseudoMetrizableSpace M := inferInstance
+  exact BaireSpace.of_completelyPseudoMetrizable
+
 
 section AutomaticContinuity
 

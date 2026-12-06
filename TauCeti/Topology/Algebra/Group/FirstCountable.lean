@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Bases
+public import Mathlib.Topology.Algebra.Group.Pointwise
 
 /-!
 # A group with countably generated neighbourhoods of the identity is first countable
@@ -50,6 +51,8 @@ the class. That route is a theorem rather than an instance and needs a `UniformS
 
 namespace TauCeti
 
+open scoped Pointwise
+
 open Filter Topology
 
 public section
@@ -70,6 +73,45 @@ instance (priority := 100) ContinuousConstSMul.toFirstCountableTopology {G : Typ
   ⟨fun a ↦ by
     rw [← mul_one a, ← smul_eq_mul, nhds_smul, ← Filter.map_smul]
     infer_instance⟩
+
+/-- Every neighbourhood of zero in a first-countable topological additive group contains `V 0` for
+an antitone basis `V` of closed symmetric neighbourhoods of zero satisfying
+`V (n + 1) + V (n + 1) ⊆ V n`. -/
+theorem exists_antitone_basis_closed_symmetric_add_subset {M : Type*}
+    [AddGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+    [(𝓝 (0 : M)).IsCountablyGenerated] {U : Set M} (hU : U ∈ 𝓝 (0 : M)) :
+    ∃ V : ℕ → Set M, (𝓝 (0 : M)).HasAntitoneBasis V ∧ V 0 ⊆ U ∧
+      (∀ n, IsClosed (V n)) ∧ (∀ n, -V n = V n) ∧ (∀ n, V (n + 1) + V (n + 1) ⊆ V n) := by
+  classical
+  obtain ⟨B, hB⟩ := (𝓝 (0 : M)).exists_antitone_basis
+  -- Package the properties maintained at each step of the recursive choice.
+  let P : ℕ → Set M → Prop := fun n S ↦ S ∈ 𝓝 (0 : M) ∧ S ⊆ B n ∧ IsClosed S ∧ -S = S
+  have h0 : ∃ S : Set M, P 0 S ∧ S ⊆ U := by
+    obtain ⟨S, hSm, hSc, hSn, hSU⟩ :=
+      exists_closed_nhds_zero_neg_eq_add_subset (Filter.inter_mem hU (hB.mem 0))
+    have hSsub : S ⊆ U ∩ B 0 := fun x hx ↦ hSU ⟨0, mem_of_mem_nhds hSm, x, hx, zero_add x⟩
+    exact ⟨S, ⟨hSm, hSsub.trans Set.inter_subset_right, hSc, hSn⟩,
+      hSsub.trans Set.inter_subset_left⟩
+  have hstep : ∀ (n : ℕ) (T : {S : Set M // P n S}),
+      ∃ S' : {S : Set M // P (n + 1) S}, S'.val + S'.val ⊆ T.val := by
+    rintro n ⟨T, hTm, -, -, -⟩
+    obtain ⟨S', hS'm, hS'c, hS'n, hS'sub⟩ :=
+      exists_closed_nhds_zero_neg_eq_add_subset (Filter.inter_mem hTm (hB.mem (n + 1)))
+    have hS'B : S' ⊆ B (n + 1) := fun x hx ↦
+      (hS'sub ⟨0, mem_of_mem_nhds hS'm, x, hx, zero_add x⟩).2
+    exact ⟨⟨S', hS'm, hS'B, hS'c, hS'n⟩, hS'sub.trans Set.inter_subset_left⟩
+  choose f hf using hstep
+  let seq : ∀ n, {S : Set M // P n S} := fun n ↦
+    Nat.rec (motive := fun n ↦ {S : Set M // P n S}) ⟨h0.choose, h0.choose_spec.1⟩ f n
+  let V : ℕ → Set M := fun n ↦ (seq n).val
+  have hadd : ∀ n, V (n + 1) + V (n + 1) ⊆ V n := fun n ↦ hf n (seq n)
+  have hanti : Antitone V := antitone_nat_of_succ_le fun n x hx ↦
+    hadd n ⟨0, mem_of_mem_nhds (seq (n + 1)).property.1, x, hx, zero_add x⟩
+  refine ⟨V, ⟨⟨fun S ↦ ?_⟩, hanti⟩, h0.choose_spec.2,
+    fun n ↦ (seq n).property.2.2.1, fun n ↦ (seq n).property.2.2.2, hadd⟩
+  refine ⟨fun hS ↦ ?_, fun ⟨n, _, hn⟩ ↦ Filter.mem_of_superset (seq n).property.1 hn⟩
+  obtain ⟨n, hn⟩ := hB.mem_iff.1 hS
+  exact ⟨n, trivial, (seq n).property.2.1.trans hn⟩
 
 end
 

@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
+public import Mathlib.Analysis.LocallyConvex.AbsConvex
+public import Mathlib.Analysis.RCLike.Basic
+import Mathlib.Analysis.RCLike.Lemmas
 
 /-!
 # Basic lemmas for seminorms
@@ -54,5 +57,12 @@ theorem mul_norm_add_le_smul_add_apply {G : Type*} [SeminormedAddCommGroup G]
   calc w * ‖g + c‖ ≤ w * ‖g‖ + w * ‖c‖ := by rw [← mul_add]; gcongr; exact norm_add_le _ _
     _ ≤ K * p₁ u + p₂ u := add_le_add hg hc
     _ = (K.toNNReal • p₁ + p₂) u := by simp [NNReal.smul_def, Real.coe_toNNReal _ hK]
+
+open scoped ComplexOrder in
+/-- A seminorm ball centred at zero is absolutely convex over the real or complex scalars. -/
+theorem absConvex_ball_zero {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E] (p : Seminorm 𝕜 E) (r : ℝ) :
+    AbsConvex 𝕜 (p.ball 0 r) :=
+  ⟨p.balanced_ball_zero r, convex_RCLike_iff_convex_real.2 (p.convex_ball 0 r)⟩
 
 end Seminorm

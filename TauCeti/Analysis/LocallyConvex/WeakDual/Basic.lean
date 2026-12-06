@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.WeakDual
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
-# Weak-star continuous functionals and real structure on a weak dual
+# Weak-star continuity and the real structure on a weak dual
 
-Every weak-star continuous linear functional on `WeakDual 𝕜 F` is evaluation at a point of `F`.
+The canonical map from the strong dual to the weak dual and precomposition on weak duals
+are continuous. Every weak-star continuous linear functional on `WeakDual 𝕜 F` is evaluation
+at a point of `F`.
 This is Mathlib's weak representation theorem `LinearMap.dualEmbedding_surjective` for the
 canonical pairing `topDualPairing 𝕜 F`, stated directly for the `WeakDual` type synonym, so that
 it applies to `WeakDual 𝕜 F` whatever instance path elaborated it. Hahn–Banach separation in a
@@ -41,6 +44,27 @@ theorem exists_forall_apply_eq_apply {𝕜 F : Type*} [NontriviallyNormedField �
   refine ⟨x, fun φ ↦ ?_⟩
   simp only [LinearMap.IsWeak.eval, LinearMap.coe_mk, AddHom.coe_mk]
   exact topDualPairing_apply φ x
+
+section Continuity
+
+variable {𝕜 E F : Type*} [NormedField 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+
+/-- The canonical identity map `StrongDual 𝕜 E → WeakDual 𝕜 E` is continuous for any topological
+module `E`. -/
+@[fun_prop]
+theorem continuous_toWeakDual [ContinuousSMul 𝕜 E] :
+    Continuous (StrongDual.toWeakDual : StrongDual 𝕜 E → WeakDual 𝕜 E) :=
+  continuous_of_continuous_eval fun z ↦ continuous_eval_const z
+
+/-- Precomposition with a continuous linear map `T : E →L[𝕜] F` is weak-star continuous. -/
+@[fun_prop]
+theorem continuous_precomp (T : E →L[𝕜] F) :
+    Continuous (fun φ : WeakDual 𝕜 F ↦ StrongDual.toWeakDual ((WeakDual.toStrongDual φ).comp T)) :=
+  continuous_of_continuous_eval fun x ↦ continuous_eval continuous_id (T x)
+
+end Continuity
 
 section RCLike
 

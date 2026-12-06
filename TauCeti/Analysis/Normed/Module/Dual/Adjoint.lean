@@ -11,10 +11,15 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Normed.Operator.Banach
 public import TauCeti.LinearAlgebra.Dual.Annihilator
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.Analysis.Normed.Module.DoubleDual
+import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Basic
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.Group.Baire
+import TauCeti.Topology.Algebra.OpenMapping.Uniform
 
 /-!
 # Kernels and ranges of adjoints, and the closed-range theorem
@@ -133,35 +138,58 @@ theorem topologicalClosure_range_eq_orthogonalBilin_ker_precomp
   symm
   exact T.range.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
 
+section Uniform
+
+variable [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E]
+  [(𝓝 (0 : E)).IsCountablyGenerated] [ContinuousSMul 𝕜 E]
+  [AddCommGroup F] [Module 𝕜 F] [UniformSpace F] [IsUniformAddGroup F] [CompleteSpace F]
+  [(𝓝 (0 : F)).IsCountablyGenerated] [PolynormableSpace 𝕜 F] [T2Space F]
+
+/-- If a continuous linear map `T : E →L[𝕜] F` from a complete first-countable uniform
+topological vector space into a complete, first-countable Hausdorff polynormable space has
+closed range, then the range of its transpose `T.precomp 𝕜` is the annihilator of `ker T`. -/
+theorem range_precomp_eq_orthogonalBilin_ker (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range T.toLinearMap : Set F)) :
+    (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).range =
+      T.ker.orthogonalBilin (topDualPairing 𝕜 E).flip := by
+  refine le_antisymm T.range_precomp_le_orthogonalBilin_ker fun φ hφ ↦ ?_
+  let M := LinearMap.range T.toLinearMap
+  have : CompleteSpace M := hT.completeSpace_coe
+  have : IsUniformAddGroup M :=
+    isUniformEmbedding_subtypeVal.isUniformInducing.isUniformAddGroup M.subtype
+  have : (𝓝 (0 : M)).IsCountablyGenerated := by
+    rw [nhds_induced]
+    exact Filter.comap.isCountablyGenerated _ _
+  have : BaireSpace M := TauCeti.baireSpace_of_complete_isUniformAddGroup
+  have := TauCeti.NormedRing.IsTate.of_nontriviallyNormedField 𝕜
+  let T₀ : E →L[𝕜] M := T.rangeRestrict
+  have hT₀_surj : Function.Surjective T₀ := T.toLinearMap.surjective_rangeRestrict
+  have hT₀_quot : IsQuotientMap T₀ :=
+    TauCeti.HasZeroSequenceOfUnits.isQuotientMap_of_complete T₀ hT₀_surj
+      T₀.continuous.continuousAt fun x ↦
+        (continuous_smul.comp (continuous_id.prodMk continuous_const)).continuousAt
+  -- Factor `φ` through the surjective map `T₀` and extend from `M` to `F` by Hahn–Banach.
+  have hker : LinearMap.ker T₀.toLinearMap ≤ LinearMap.ker φ.toLinearMap := by
+    intro x hx
+    exact LinearMap.mem_ker.2 (hφ x (by simpa [T₀] using hx))
+  let ψ₀ₗ : M →ₗ[𝕜] 𝕜 := T₀.toLinearMap.liftOfSurjective hT₀_surj ⟨φ.toLinearMap, hker⟩
+  have hψ₀ (x : E) : ψ₀ₗ (T₀ x) = φ x := LinearMap.equivOfSurjective_apply _ hker
+  have hψ₀_comp : ψ₀ₗ ∘ T₀ = φ := funext hψ₀
+  have hψ₀_cont : Continuous ψ₀ₗ :=
+    hT₀_quot.continuous_iff.2 (by rw [hψ₀_comp]; exact φ.continuous)
+  obtain ⟨ψ, hψ⟩ := StrongDual.exists_extension M ⟨ψ₀ₗ, hψ₀_cont⟩
+  refine ⟨ψ, ContinuousLinearMap.ext fun x ↦ ?_⟩
+  have hx := hψ (T₀ x)
+  exact hx.trans (hψ₀ x)
+
+end Uniform
+
 section HahnBanach
 
 variable [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
-
-/-- **Closed-range theorem, range of the adjoint.** If a bounded operator between Banach
-spaces has closed range, then the range of its adjoint is exactly the annihilator of its
-kernel. -/
-theorem range_precomp_eq_orthogonalBilin_ker (T : E →L[𝕜] F)
-    (hT : IsClosed (T.range : Set F)) :
-    (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).range =
-      T.ker.orthogonalBilin (topDualPairing 𝕜 E).flip := by
-  refine le_antisymm T.range_precomp_le_orthogonalBilin_ker fun f hf ↦ ?_
-  -- The open mapping theorem makes the functional induced on the range continuous.
-  have : CompleteSpace T.range := hT.completeSpace_coe
-  have hsurj : Surjective T.rangeRestrict := T.toLinearMap.surjective_rangeRestrict
-  let g : T.range →ₗ[𝕜] 𝕜 := T.rangeRestrict.toLinearMap.liftOfSurjective hsurj
-    ⟨f.toLinearMap, fun x hx ↦ hf x (by simpa using hx)⟩
-  have hg (x : E) : g (T.rangeRestrict x) = f x :=
-    LinearMap.equivOfSurjective_apply _ _
-  let g' : StrongDual 𝕜 T.range :=
-    { g with
-      cont := (T.rangeRestrict.isQuotientMap hsurj).continuous_iff.mpr
-        (f.continuous.congr fun x ↦ (hg x).symm) }
-  -- Extend this functional from the range to the whole codomain by Hahn–Banach.
-  obtain ⟨G, hG, -⟩ := exists_extension_norm_eq T.range g'
-  refine ⟨G, ext fun x ↦ ?_⟩
-  exact (hG (T.rangeRestrict x)).trans (hg x)
 
 /-- If a bounded operator between Banach spaces has closed range, then so does its adjoint. -/
 theorem isClosed_range_precomp_of_isClosed_range (T : E →L[𝕜] F)
