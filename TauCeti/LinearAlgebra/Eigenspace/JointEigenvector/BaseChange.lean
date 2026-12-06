@@ -228,13 +228,16 @@ theorem exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetheri
   have : IsNoetherian O (A ⧸ I) := Module.isNoetherian_quotient_annihilator O A L
   have : Module.Finite (A ⧸ I) L := Module.Finite.of_restrictScalars_finite O _ L
   -- `φ` descends to the faithful quotient, where it occurs.
+  have hφ (a : A) : Ideal.Quotient.liftₐ I φ h (Ideal.Quotient.mk I a) = φ a :=
+    AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp I φ h) a
   obtain ⟨v, hv0, hv⟩ :=
     (Ideal.Quotient.liftₐ I φ h).exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le
       (L := L) fun b hb ↦ by
         obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
-        exact h (Module.mem_annihilator.2 fun x ↦ Module.mem_annihilator.1 hb x)
-  have hφ (a : A) : Ideal.Quotient.liftₐ I φ h (Ideal.Quotient.mk I a) = φ a :=
-    AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp I φ h) a
+        rw [RingHom.mem_ker, hφ]
+        refine h (Module.mem_annihilator.2 fun x ↦ ?_)
+        rw [← Module.IsTorsionBySet.mk_smul (Module.isTorsionBySet_annihilator A L)]
+        exact Module.mem_annihilator.1 hb x
   exact ⟨v, hv0, fun a ↦ by simpa [hmk, hφ] using hv (Ideal.Quotient.mk I a)⟩
 
 end AlgHom
