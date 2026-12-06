@@ -17,6 +17,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
+import TauCeti.Analysis.Normed.Ring.Units
 
 /-!
 # The exponential and local logarithm of the unitary Lie algebra of a Hermitian form
@@ -136,7 +137,7 @@ theorem log_mem_unitaryLieAlgebraOf (g : Matrix.unitaryGroupOf J)
   have h1 : ‖M - 1‖ < 1 := hg.trans (by norm_num)
   have hinv_lt : ‖(↑g.val⁻¹ : Matrix n n ℂ)ᴴ - 1‖ < 1 := by
     rw [← conjTranspose_one, ← conjTranspose_sub, ← star_eq_conjTranspose, norm_star]
-    exact TauCeti.norm_units_inv_sub_one_lt_one g.val hg
+    exact NormedRing.norm_units_inv_sub_one_lt_one g.val hg
   have hform : Mᴴ * J * M = J := by
     simpa only [Matrix.mem_unitaryGroupOf_iff, star_eq_conjTranspose] using g.property
   have hsemi : SemiconjBy J M (↑g.val⁻¹ : Matrix n n ℂ)ᴴ := by
@@ -176,6 +177,7 @@ theorem logU_one (h1 : ‖((1 : Matrix.unitaryGroupOf J).val.val : Matrix n n �
   simp [NormedSpace.log_one]
 
 /-- On the open Frobenius ball `‖g - 1‖ < 1 / 2`, `expU` inverts `logU`. -/
+@[simp]
 theorem expU_logU (g : Matrix.unitaryGroupOf J)
     (hg : ‖(g.val.val : Matrix n n ℂ) - 1‖ < 2⁻¹) :
     expU (logU g hg) = g := by

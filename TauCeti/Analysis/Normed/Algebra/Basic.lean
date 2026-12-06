@@ -21,8 +21,6 @@ This file collects basic constructions and lemmas for normed algebras:
 * `TauCeti.norm_algebraMap_le_of_norm_one_le_one`: in a seminormed `R`-algebra `A` with a
   contractive scalar action and `‖(1 : A)‖ ≤ 1`, the structure map satisfies
   `‖algebraMap R A a‖ ≤ ‖a‖`.
-* `TauCeti.norm_units_inv_sub_one_le` and `TauCeti.norm_units_inv_sub_one_lt_one`: for a unit `u`
-  in a normed ring with `‖(u : A) - 1‖ < 1` (resp. `< 2⁻¹`), bounds on `‖(↑u⁻¹ : A) - 1‖`.
 * `TauCeti.eq_zero_of_norm_sub_one_lt_one_of_mul_eq_neg_mul`: in a normed ring that is a real
   normed space, an element anticommuting with an element within distance `< 1` of `1` vanishes.
   `TauCeti.apply_eq_zero_of_mul_eq_neg_mul` is its form for operators on a complex normed space
@@ -55,36 +53,6 @@ a global instance would create a diamond. Enable it where needed with
 `attribute [local instance] TauCeti.normedAlgebraRatOfReal`. -/
 noncomputable abbrev normedAlgebraRatOfReal : NormedAlgebra ℚ R :=
   .restrictScalars ℚ ℝ R
-
-/-- If a unit `u` in a normed ring satisfies `‖(u : A) - 1‖ < 1`, then
-`‖(↑u⁻¹ : A) - 1‖ ≤ ‖(u : A) - 1‖ / (1 - ‖(u : A) - 1‖)`. -/
-theorem norm_units_inv_sub_one_le {A : Type*} [NormedRing A] (u : Aˣ)
-    (hu : ‖(u : A) - 1‖ < 1) :
-    ‖(↑u⁻¹ : A) - 1‖ ≤ ‖(u : A) - 1‖ / (1 - ‖(u : A) - 1‖) := by
-  have heq : (↑u⁻¹ : A) - 1 = -((u : A) - 1) - ((↑u⁻¹ : A) - 1) * ((u : A) - 1) := by
-    have h : ((↑u⁻¹ : A) - 1) * (1 + ((u : A) - 1)) = -((u : A) - 1) := by
-      rw [add_sub_cancel, sub_mul, one_mul, Units.inv_mul]
-      abel
-    rw [mul_add, mul_one] at h
-    exact eq_sub_of_add_eq h
-  have hbound : ‖(↑u⁻¹ : A) - 1‖ ≤ ‖(u : A) - 1‖ + ‖(↑u⁻¹ : A) - 1‖ * ‖(u : A) - 1‖ :=
-    calc ‖(↑u⁻¹ : A) - 1‖
-        = ‖-((u : A) - 1) - ((↑u⁻¹ : A) - 1) * ((u : A) - 1)‖ := congrArg norm heq
-      _ ≤ ‖-((u : A) - 1)‖ + ‖((↑u⁻¹ : A) - 1) * ((u : A) - 1)‖ := norm_sub_le _ _
-      _ ≤ ‖(u : A) - 1‖ + ‖(↑u⁻¹ : A) - 1‖ * ‖(u : A) - 1‖ :=
-          add_le_add (norm_neg _).le (norm_mul_le _ _)
-  rw [le_div_iff₀ (by linarith)]
-  nlinarith [norm_nonneg ((↑u⁻¹ : A) - 1)]
-
-/-- If a unit `u` in a normed ring satisfies `‖(u : A) - 1‖ < 2⁻¹`, then
-`‖(↑u⁻¹ : A) - 1‖ < 1`. -/
-theorem norm_units_inv_sub_one_lt_one {A : Type*} [NormedRing A] (u : Aˣ)
-    (hu : ‖(u : A) - 1‖ < 2⁻¹) :
-    ‖(↑u⁻¹ : A) - 1‖ < 1 := by
-  have h1 : ‖(u : A) - 1‖ < 1 := hu.trans (by norm_num)
-  refine (norm_units_inv_sub_one_le u h1).trans_lt ?_
-  rw [div_lt_one (by linarith)]
-  linarith
 
 /-- **An element anticommuting with an element close to `1` vanishes.** In a normed ring that is
 a real normed space, such as an algebra of operators on a real or complex normed space, if

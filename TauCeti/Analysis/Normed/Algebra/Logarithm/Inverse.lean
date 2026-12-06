@@ -221,12 +221,7 @@ theorem log_units_inv_of_norm_sub_one_lt_half (u : Bˣ) (hu : ‖(u : B) - 1‖ 
       _ < -Real.log (2⁻¹ : ℝ) := neg_lt_neg (Real.log_lt_log (by norm_num) (by linarith))
       _ = Real.log 2 := by rw [Real.log_inv, neg_neg]
   have hexp_neg : exp (-log (u : B)) = (↑u⁻¹ : B) := by
-    have hmul : (u : B) * exp (-log (u : B)) = 1 := by
-      calc (u : B) * exp (-log (u : B))
-          = exp (log (u : B)) * exp (-log (u : B)) := by rw [exp_log_of_norm_sub_one_lt_one h1]
-        _ = exp (log (u : B) + -log (u : B)) := (exp_add_of_commute (Commute.neg_right rfl)).symm
-        _ = 1 := by rw [add_neg_cancel, exp_zero]
-    exact Units.eq_inv_of_mul_eq_one_left hmul
+    rw [← Ring.inverse_exp, exp_log_of_norm_sub_one_lt_one h1, Ring.inverse_unit]
   rw [← hexp_neg, log_exp_of_norm_lt_log_two hlog_lt]
 
 end Real
