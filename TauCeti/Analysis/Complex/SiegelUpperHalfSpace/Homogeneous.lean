@@ -163,7 +163,7 @@ theorem siegelFactor_basePoint_mem_unitaryGroup
 theorem siegelFactor_realify_I_smul_one (u : Matrix (Fin g) (Fin g) ℂ) :
     siegelFactor u.realify (I • 1) = u := by
   ext i j
-  apply Complex.ext <;> simp [siegelFactor_I_smul_one, toBlocks₂₁, toBlocks₂₂]
+  apply Complex.ext <;> simp [siegelFactor_I_smul_one]
 
 /-- **The stabilizer of `i·1` in `Sp_{2g}(ℝ)` is the unitary group `U(g)`.** The isomorphism sends
 `k = [[A, B], [-B, A]]` to its automorphy factor `j(k, i·1) = A - i B`; its inverse is the
@@ -176,7 +176,7 @@ noncomputable def stabilizerBasePointEquiv :
   invFun u := ⟨⟨GeneralLinearGroup.realify (Fin g) ℂ (Unitary.toUnits u),
     (GeneralLinearGroup.range_realify_comp_toUnits.le ⟨u, rfl⟩).1⟩, by
     rw [mem_stabilizer_basePoint_iff]
-    refine ⟨?_, ?_⟩ <;> ext i j <;> simp [toBlocks₁₁, toBlocks₁₂, toBlocks₂₁, toBlocks₂₂]⟩
+    exact ⟨by simp, by simp⟩⟩
   left_inv k := by
     refine Subtype.ext <| Subtype.ext <| Units.ext ?_
     simp only [GeneralLinearGroup.coe_realify, Unitary.val_toUnits_apply]
