@@ -64,6 +64,8 @@ to construct the untilt `𝕎 R⁺ ⧸ (ξ)`.
   over a nonzero ring no element of `(p ^ 2)` and no Teichmüller representative is.
 * `WittVector.isDistinguished_sum_teichmuller_pow_of_pow_eq_one`: a Teichmüller geometric sum
   for a `p`-th root of one is distinguished.
+* `WittVector.isDistinguished_map_iff`: local ring homomorphisms, such as ring isomorphisms,
+  preserve and reflect distinguished elements.
 * `WittVector.IsPrimitive.map`, `WittVector.IsPrimitive.frobenius`: functoriality and Frobenius;
   `WittVector.isDistinguished_frobenius_iff`, `WittVector.isDistinguished_frobeniusEquiv_pow_iff`:
   Frobenius and its iterates preserve and reflect distinguishedness.
@@ -177,6 +179,13 @@ theorem IsDistinguished.map {S' : Type*} [CommRing S'] {ξ : 𝕎 S} (h : ξ.IsD
   rw [isDistinguished_iff, map_coeff]
   exact IsUnit.map f h
 
+/-- A local ring homomorphism `f`, such as a ring isomorphism, preserves and reflects
+distinguished Witt vectors: `W(f) ξ` is distinguished exactly when `ξ` is. -/
+@[simp]
+theorem isDistinguished_map_iff {S' : Type*} [CommRing S'] (f : S →+* S') [IsLocalHom f]
+    (ξ : 𝕎 S) : (map f ξ).IsDistinguished ↔ ξ.IsDistinguished := by
+  rw [isDistinguished_iff, isDistinguished_iff, map_coeff, isUnit_map_iff]
+
 /-- A continuous ring homomorphism carries primitive Witt vectors to primitive Witt vectors. -/
 theorem IsPrimitive.map [TopologicalSpace S] {S' : Type*} [CommRing S'] [TopologicalSpace S']
     {ξ : 𝕎 S} (h : ξ.IsPrimitive) {f : S →+* S'} (hf : Continuous f) : (map f ξ).IsPrimitive :=
@@ -193,6 +202,12 @@ theorem not_isDistinguished_teichmuller [Nontrivial S] (a : S) :
 section CharP
 
 variable [CharP S p]
+
+/-- In characteristic `p`, the shift `ξ.shift 1` of a distinguished Witt vector is a unit. -/
+theorem IsDistinguished.isUnit_shift_one {ξ : 𝕎 S} (h : ξ.IsDistinguished) :
+    IsUnit (ξ.shift 1) := by
+  rw [isUnit_iff_isUnit_coeff_zero, shift_coeff, add_zero]
+  exact isDistinguished_iff.mp h
 
 /-- In characteristic `p`, `[a] + p u` is distinguished exactly when `u₀` is a unit. -/
 @[simp]

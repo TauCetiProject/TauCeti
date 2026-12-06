@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-public import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix
+public import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Rank
 
 /-!

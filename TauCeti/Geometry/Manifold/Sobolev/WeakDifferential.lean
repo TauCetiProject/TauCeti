@@ -15,8 +15,9 @@ import TauCeti.Geometry.Manifold.Measure.Atlas
 Let `M` be a manifold modelled on a real normed space `E` and `F` a Banach space. A family
 `Du x : T_xM →L[ℝ] F` is a *weak differential* of `u : M → F`, `TauCeti.HasWeakMFDerivFun I u Du`,
 when in every preferred chart `φ = extChartAt I x` the chart expression
-`y ↦ Du (φ⁻¹ y) ∘ dφ⁻¹_y` is a weak derivative (`TauCeti.HasWeakFDerivOn`) of the chart
-representative `u ∘ φ⁻¹` on the interior of the chart target, for the measure `volume` on the model.
+`y ↦ Du (φ⁻¹ y) ∘ dφ⁻¹_y` (`TauCeti.chartWeakMFDeriv`) is a weak derivative
+(`TauCeti.HasWeakFDerivOn`) of the chart representative `u ∘ φ⁻¹` on the interior of the chart
+target, for the measure `volume` on the model.
 The factor `dφ⁻¹_y` is there so that the notion does not depend on how the charts are scaled:
 without it, the chart `x ↦ 2x` of `ℝ` would give the identity function the differential `1/2`.
 This file does not prove independence of the chart; the definition only tests the preferred charts.
@@ -55,54 +56,106 @@ variable {E H M F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measure
   {u v : M → F} {Du Dv : (x : M) → TangentSpace I x →L[ℝ] F}
 
 variable (I) in
+/-- The expression of a family `Du x : T_xM →L[ℝ] F` in a chart `e`: the map
+`y ↦ Du (e⁻¹ y) ∘ de⁻¹_y` on the model. -/
+noncomputable def chartWeakMFDeriv (e : OpenPartialHomeomorph M H)
+    (Du : (x : M) → TangentSpace I x →L[ℝ] F) (y : E) : E →L[ℝ] F :=
+  (Du ((e.extend I).symm y)).comp (mfderiv 𝓘(ℝ, E) I (e.extend I).symm y)
+
+omit [MeasureSpace E] in
+/-- Unfolding lemma for `chartWeakMFDeriv`. -/
+theorem chartWeakMFDeriv_apply (e : OpenPartialHomeomorph M H) (y : E) :
+    chartWeakMFDeriv I e Du y =
+      (Du ((e.extend I).symm y)).comp (mfderiv 𝓘(ℝ, E) I (e.extend I).symm y) :=
+  (rfl)
+
+section Algebra
+
+omit [MeasureSpace E]
+
+variable (e : OpenPartialHomeomorph M H) (y : E)
+
+/-- The chart expression of `0` is `0`. -/
+@[simp] theorem chartWeakMFDeriv_zero :
+    chartWeakMFDeriv I e (0 : (x : M) → TangentSpace I x →L[ℝ] F) y = 0 :=
+  ContinuousLinearMap.zero_comp _
+
+/-- The chart expression preserves addition. -/
+@[simp] theorem chartWeakMFDeriv_add :
+    chartWeakMFDeriv I e (Du + Dv) y = chartWeakMFDeriv I e Du y + chartWeakMFDeriv I e Dv y :=
+  ContinuousLinearMap.add_comp ..
+
+/-- The chart expression preserves negation. -/
+@[simp] theorem chartWeakMFDeriv_neg :
+    chartWeakMFDeriv I e (-Du) y = -chartWeakMFDeriv I e Du y :=
+  ContinuousLinearMap.neg_comp ..
+
+/-- The chart expression preserves subtraction. -/
+@[simp] theorem chartWeakMFDeriv_sub :
+    chartWeakMFDeriv I e (Du - Dv) y = chartWeakMFDeriv I e Du y - chartWeakMFDeriv I e Dv y :=
+  ContinuousLinearMap.sub_comp ..
+
+/-- The chart expression preserves scalar multiplication. -/
+@[simp] theorem chartWeakMFDeriv_smul (c : ℝ) :
+    chartWeakMFDeriv I e (c • Du) y = c • chartWeakMFDeriv I e Du y :=
+  ContinuousLinearMap.smul_comp ..
+
+/-- The chart expression commutes with postcomposition by a continuous linear map `L : F → G`. -/
+@[simp] theorem chartWeakMFDeriv_clm_comp (L : F →L[ℝ] G) :
+    chartWeakMFDeriv I e (fun x ↦ L.comp (Du x)) y = L.comp (chartWeakMFDeriv I e Du y) :=
+  ContinuousLinearMap.comp_assoc ..
+
+end Algebra
+
+variable (I) in
 /-- `Du` is a weak differential of `u : M → F`: in every preferred chart `φ = extChartAt I x`, the
-chart expression `y ↦ Du (φ⁻¹ y) ∘ dφ⁻¹_y` is a weak derivative of the chart representative
-`u ∘ φ⁻¹` on the interior of the chart target, for the measure `volume` on the model. -/
+chart expression `y ↦ Du (φ⁻¹ y) ∘ dφ⁻¹_y` (`TauCeti.chartWeakMFDeriv`) is a weak derivative of
+the chart representative `u ∘ φ⁻¹` on the interior of the chart target, for the measure `volume`
+on the model. -/
 def HasWeakMFDerivFun (u : M → F) (Du : (x : M) → TangentSpace I x →L[ℝ] F) : Prop :=
   ∀ x : M, HasWeakFDerivOn volume ⟨interior (extChartAt I x).target, isOpen_interior⟩
-    (u ∘ (extChartAt I x).symm) fun y ↦
-      (Du ((extChartAt I x).symm y)).comp (mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm y)
+    (u ∘ (extChartAt I x).symm) (chartWeakMFDeriv I (chartAt H x) Du)
 
 /-- Unfolding characterization of `HasWeakMFDerivFun`. -/
 theorem hasWeakMFDerivFun_iff :
     HasWeakMFDerivFun I u Du ↔ ∀ x : M, HasWeakFDerivOn volume
-      ⟨interior (extChartAt I x).target, isOpen_interior⟩ (u ∘ (extChartAt I x).symm) fun y ↦
-        (Du ((extChartAt I x).symm y)).comp (mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm y) :=
+      ⟨interior (extChartAt I x).target, isOpen_interior⟩ (u ∘ (extChartAt I x).symm)
+      (chartWeakMFDeriv I (chartAt H x) Du) :=
   Iff.rfl
 
 /-- Weak differentials add. -/
 theorem HasWeakMFDerivFun.add [OpensMeasurableSpace E] (hu : HasWeakMFDerivFun I u Du)
     (hv : HasWeakMFDerivFun I v Dv) : HasWeakMFDerivFun I (u + v) (Du + Dv) := fun x ↦
-  ((hu x).add (hv x)).congr_ae_deriv (.of_forall fun _ ↦ (ContinuousLinearMap.add_comp ..).symm)
+  ((hu x).add (hv x)).congr_ae_deriv (.of_forall fun _ ↦ (chartWeakMFDeriv_add ..).symm)
 
 /-- The weak differential of `-u` is `-Du`. -/
 theorem HasWeakMFDerivFun.neg (hu : HasWeakMFDerivFun I u Du) :
     HasWeakMFDerivFun I (-u) (-Du) := fun x ↦
-  (hu x).neg.congr_ae_deriv (.of_forall fun _ ↦ (ContinuousLinearMap.neg_comp ..).symm)
+  (hu x).neg.congr_ae_deriv (.of_forall fun _ ↦ (chartWeakMFDeriv_neg ..).symm)
 
 /-- Weak differentials subtract. -/
 theorem HasWeakMFDerivFun.sub [OpensMeasurableSpace E] (hu : HasWeakMFDerivFun I u Du)
     (hv : HasWeakMFDerivFun I v Dv) : HasWeakMFDerivFun I (u - v) (Du - Dv) := fun x ↦
-  ((hu x).sub (hv x)).congr_ae_deriv (.of_forall fun _ ↦ (ContinuousLinearMap.sub_comp ..).symm)
+  ((hu x).sub (hv x)).congr_ae_deriv (.of_forall fun _ ↦ (chartWeakMFDeriv_sub ..).symm)
 
 /-- The weak differential of `c • u` is `c • Du`. -/
 theorem HasWeakMFDerivFun.const_smul (hu : HasWeakMFDerivFun I u Du) (c : ℝ) :
     HasWeakMFDerivFun I (c • u) (c • Du) := fun x ↦
   ((hu x).const_smul c).congr_ae_deriv
-    (.of_forall fun _ ↦ (ContinuousLinearMap.smul_comp ..).symm)
+    (.of_forall fun _ ↦ (chartWeakMFDeriv_smul ..).symm)
 
 /-- A continuous linear map `L : F → G` carries a weak differential `Du` of `u` to the weak
 differential `L ∘ Du` of `L ∘ u`. -/
 theorem HasWeakMFDerivFun.clm_comp [OpensMeasurableSpace E] [CompleteSpace G]
     (hu : HasWeakMFDerivFun I u Du) (L : F →L[ℝ] G) :
     HasWeakMFDerivFun I (fun x ↦ L (u x)) (fun x ↦ L.comp (Du x)) := fun x ↦
-  ((hu x).clm_comp L).congr_ae_deriv (.of_forall fun _ ↦ (ContinuousLinearMap.comp_assoc ..).symm)
+  ((hu x).clm_comp L).congr_ae_deriv (.of_forall fun _ ↦ (chartWeakMFDeriv_clm_comp ..).symm)
 
 /-- `0` is a weak differential of the zero function. -/
 @[simp]
 theorem hasWeakMFDerivFun_zero [CompleteSpace F] : HasWeakMFDerivFun I (0 : M → F) 0 := fun _ ↦
   hasWeakFDerivOn_zero.congr_ae_deriv
-    (.of_forall fun _ ↦ (ContinuousLinearMap.zero_comp _).symm)
+    (.of_forall fun _ ↦ (chartWeakMFDeriv_zero ..).symm)
 
 /-- A weak differential has a complete codomain. -/
 theorem HasWeakMFDerivFun.completeSpace [Nonempty M] (hu : HasWeakMFDerivFun I u Du) :
@@ -138,7 +191,7 @@ omit [IsManifold I 1 M] in
 theorem hasWeakMFDerivFun_const [CompleteSpace F] (c : F) :
     HasWeakMFDerivFun I (fun _ : M ↦ c) 0 := fun _ ↦
   (hasWeakFDerivOn_const c).congr_ae_deriv
-    (.of_forall fun _ ↦ (ContinuousLinearMap.zero_comp _).symm)
+    (.of_forall fun _ ↦ (chartWeakMFDeriv_zero ..).symm)
 
 /-- Changing a function on a null set of `M` keeps its weak differentials. -/
 theorem HasWeakMFDerivFun.congr_ae (hu : HasWeakMFDerivFun I u Du) (h : u =ᶠ[Manifold.ae I M] v) :

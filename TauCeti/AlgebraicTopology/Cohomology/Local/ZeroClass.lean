@@ -9,7 +9,9 @@ public import TauCeti.AlgebraicTopology.Cohomology.Local.LocalIndex
 public import TauCeti.AlgebraicTopology.Cohomology.ProdThomPair.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import Mathlib.LinearAlgebra.Complex.Orientation
+import TauCeti.AlgebraicTopology.Cohomology.Excision
 import TauCeti.Analysis.Complex.Conformal.LocalIndex
+import TauCeti.Topology.Homotopy.Affine
 
 /-!
 # The zero class of a complex function and its multiplicity law
@@ -30,6 +32,12 @@ the zeros of `g` along a disc:
   class of the composite (`ContinuousMap.singularCohomologyMap_zeroClass`);
 * **vacuum**: it vanishes when `g` vanishes nowhere
   (`ContinuousMap.zeroClass_eq_zero_of_forall_ne_zero`);
+* **homotopy invariance**: a homotopy from `g₀` to `g₁` through functions nonzero off `Z` does not
+  change it (`ContinuousMap.zeroClass_eq_of_homotopy`). With excision, this gives Rouché's
+  principle for a closed `Z`: if `‖g₀ - g₁‖ < ‖g₁‖` on `U ∖ Z` for an open neighbourhood `U` of
+  `Z`, then `g₀` and `g₁` have the same zero class
+  (`ContinuousMap.zeroClass_eq_of_forall_mem_norm_sub_lt`), since the straight-line homotopy
+  between them on `U` does not vanish off `Z`;
 * **gauge invariance**: multiplying `g` by a function `u` vanishing nowhere does not change it
   (`ContinuousMap.zeroClass_mul_left`), with no hypothesis on `B`, although `u` need not have a
   logarithm;
@@ -70,6 +78,8 @@ the same class: classes of that pair in degree two are determined on the fibres
 * `ContinuousMap.zeroClass_id`: the zero class of the identity of `ℂ` is the generator.
 * `ContinuousMap.singularCohomologyMap_zeroClass`: naturality.
 * `ContinuousMap.zeroClass_eq_zero_of_forall_ne_zero`: the vacuum law.
+* `ContinuousMap.zeroClass_eq_of_homotopy`, `ContinuousMap.zeroClass_eq_of_forall_mem_norm_sub_lt`:
+  homotopy invariance and Rouché's principle.
 * `ContinuousMap.zeroClass_mul_left`: invariance under nowhere vanishing factors.
 * `ContinuousMap.zeroClass_pow`, `ContinuousMap.zeroClass_mul_pow`: the multiplicity law.
 * `ContinuousMap.kronecker_zeroClass_fundamentalClassOn`: the pairing with the fundamental class
@@ -158,6 +168,30 @@ theorem zeroClass_eq_zero_of_forall_ne_zero (g : C(B, ℂ)) {Z : Set B} (hZ : �
     (Y := TopCat.of {z : ℂ // z ≠ 0}) (g := TopCat.ofHom g') (g' := TopCat.ofHom i) hg' hi _
     (by ext; rfl), TopPair.singularCohomologyMap_comp_apply, Subsingleton.elim
     (TopPair.singularCohomologyMap _ 2 (Complex.orientation.localCohomologyClass _)) 0, map_zero]
+
+/-- **Homotopy invariance of the zero class.** A homotopy from `g₀` to `g₁` through functions
+that are nonzero off `Z` at every time does not change the zero class. -/
+theorem zeroClass_eq_of_homotopy {g₀ g₁ : C(B, ℂ)} {Z : Set B} (hZ₀ : ∀ b ∉ Z, g₀ b ≠ 0)
+    (hZ₁ : ∀ b ∉ Z, g₁ b ≠ 0) (F : g₀.Homotopy g₁) (hF : ∀ t, ∀ b ∉ Z, F (t, b) ≠ 0) :
+    g₀.zeroClass hZ₀ = g₁.zeroClass hZ₁ := by
+  rw [zeroClass_def, zeroClass_def]
+  exact ConcreteCategory.congr_hom ((TopPair.ofSubsetHomotopy (X := TopCat.of B)
+    (Y := TopCat.of ℂ) (g₀ := TopCat.ofHom g₀) (g₁ := TopCat.ofHom g₁) F
+    fun t b hb ↦ hF t b hb).congr_singularCohomologyMap _ _ _ 2) _
+
+/-- **Rouché's principle for the zero class.** Let `Z` be closed, with an open neighbourhood `U`.
+If `‖g₀ b - g₁ b‖ < ‖g₁ b‖` at every point `b` of `U ∖ Z`, then `g₀` and `g₁` have the same zero
+class. The estimate is only needed on `U`. -/
+theorem zeroClass_eq_of_forall_mem_norm_sub_lt {g₀ g₁ : C(B, ℂ)} {Z U : Set B}
+    (hZ₀ : ∀ b ∉ Z, g₀ b ≠ 0) (hZ₁ : ∀ b ∉ Z, g₁ b ≠ 0) (hU : IsOpen U) (hZ : IsClosed Z)
+    (hZU : Z ⊆ U) (h : ∀ b ∈ U, b ∉ Z → ‖g₀ b - g₁ b‖ < ‖g₁ b‖) :
+    g₀.zeroClass hZ₀ = g₁.zeroClass hZ₁ := by
+  rw [zeroClass_def, zeroClass_def]
+  exact ConcreteCategory.congr_hom (TopPair.singularCohomologyMap_ofSubsetMap_eq_of_homotopy
+    (X := TopCat.of B) (Y := TopCat.of ℂ) (g₀ := TopCat.ofHom g₀) (g₁ := TopCat.ofHom g₁) hU hZ hZU
+    _ _ (.affine (g₀.comp ⟨Subtype.val, continuous_subtypeVal⟩)
+      (g₁.comp ⟨Subtype.val, continuous_subtypeVal⟩))
+    (fun t b hb ↦ Homotopy.affine_apply_ne_zero_of_norm_sub_lt (h b b.property hb)) 2) _
 
 /-- **The zero class counts the zeros with their local degree.** Let `M` be a surface with
 homological orientation `o`, and let `g : M → ℂ` be continuous with compact zero set. The zero

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Maps
 public import Mathlib.RingTheory.GradedAlgebra.TensorProduct
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.Algebra.GradedFunLike
+public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Graded coefficient inclusion and images of the irrelevant ideal
@@ -34,7 +35,8 @@ This is the form needed for homogeneous localizations and projective coefficient
 More generally, a graded ring homomorphism `f : 𝒜 →+*ᵍ ℬ` over a coefficient extension `R → S`
 induces the graded comparison `TauCeti.GradedAlgebra.baseChangeLift f : S ⊗[R] A → B`. When `f`
 exhibits `B` as the base change of `A` (`IsBaseChange S f`), the comparison is bijective and its
-inverse `TauCeti.GradedAlgebra.baseChangeLiftInv` is graded as well.
+inverse `TauCeti.GradedAlgebra.baseChangeLiftInv` is graded as well, and `f` exhibits each graded
+piece `ℬᵢ` as the base change `S ⊗[R] 𝒜ᵢ`.
 
 ## Main results
 
@@ -49,6 +51,8 @@ inverse `TauCeti.GradedAlgebra.baseChangeLiftInv` is graded as well.
   homomorphism exhibiting its target as a base change.
 * `TauCeti.GradedAlgebra.bijective_baseChangeLift`: the graded comparison `S ⊗[R] A → B` of a
   graded ring homomorphism exhibiting `B` as the base change of `A` is bijective.
+* `TauCeti.GradedAlgebra.isBaseChange_component`: such a graded ring homomorphism exhibits each
+  graded piece `ℬᵢ` as the base change of `𝒜ᵢ`.
 -/
 
 public section
@@ -196,6 +200,32 @@ theorem baseChangeLift_baseChangeLiftInv :
 theorem baseChangeLiftInv_baseChangeLift :
     Function.LeftInverse (baseChangeLiftInv 𝒜 f hfR hf) (baseChangeLift 𝒜 f hfR) :=
   (RingEquiv.ofBijective _ (bijective_baseChangeLift hf)).symm_apply_apply
+
+include hf in
+variable {𝒜 f hfR} in
+/-- **A graded base change is a base change in every degree.** If a graded ring homomorphism `f`
+exhibits `B` as the base change `S ⊗[R] A`, then its restriction `φ : 𝒜ᵢ → ℬᵢ` to the degree-`i`
+pieces exhibits `ℬᵢ` as the base change `S ⊗[R] 𝒜ᵢ`. -/
+theorem isBaseChange_component {i : ι} (φ : 𝒜 i →ₗ[R] ℬ i) (hφ : ∀ x, (φ x : B) = f x) :
+    IsBaseChange S φ := by
+  rw [IsBaseChange.iff_liftBaseChange_bijective]
+  -- the base change of `φ` is the bijection `S ⊗[R] 𝒜ᵢ ≃ (𝒜ᵢ).baseChange S` followed by the
+  -- restriction of the bijective graded comparison `S ⊗[R] A → B` to the degree-`i` pieces
+  have h (t : S ⊗[R] 𝒜 i) :
+      ((φ.liftBaseChange S t : ℬ i) : B) = baseChangeLift 𝒜 f hfR ((𝒜 i).toBaseChange S t) := by
+    induction t using TensorProduct.inductionOn with
+    | tmul s x => simp [hφ]
+    | add x y hx hy => simp [hx, hy]
+  have hb := bijective_baseChangeLift hf
+  have hi := DirectSum.toBaseChange_bijective 𝒜 (S := S) i
+  refine ⟨fun x y hxy ↦ hi.1 (Subtype.ext (hb.1 ?_)), fun y ↦ ?_⟩
+  · rw [← h, ← h, hxy]
+  · obtain ⟨x, hx⟩ := hb.2 (y : B)
+    have hxi : x ∈ (𝒜 i).baseChange S :=
+      (Graded.map_mem_iff_of_injective (baseChangeLift 𝒜 f hfR) hb.1).1 (hx ▸ y.property)
+    obtain ⟨t, ht⟩ := hi.2 ⟨x, hxi⟩
+    exact ⟨t, Subtype.ext ((h t).trans
+      ((congrArg (baseChangeLift 𝒜 f hfR ∘ Subtype.val) ht).trans hx))⟩
 
 end IsBaseChange
 
