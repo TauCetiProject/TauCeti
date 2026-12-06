@@ -81,6 +81,8 @@ The integrated energy identities and their applications to closed and exact form
   `k`, the projections onto `Ω⁺` and `Ω⁻`, with kernels `Ω⁻` and `Ω⁺`.
 * `TauCeti.RoughForm.isCompl_selfDualForms_antiSelfDualForms`: for even `k`, `Ω⁺ ⊕ Ω⁻` is all of
   the middle-degree forms.
+* `TauCeti.RoughForm.inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms` and its
+  anti-self-dual counterpart express the pairing with a Hodge eigenform as a signed wedge.
 * `TauCeti.RoughForm.alternatingFormInner_eq_zero_of_mem_selfDualForms`: self-dual and
   anti-self-dual forms are pointwise orthogonal.
 * `TauCeti.RoughForm.alternatingFormInner_selfDualPart_of_mem_selfDualForms`,
@@ -781,6 +783,30 @@ theorem isCompl_selfDualForms_antiSelfDualForms (hk : Even k) :
   simpa using (isProj_selfDualPart o hk).isCompl
 
 /-! ### Pointwise orthogonality and the wedge square -/
+
+private theorem inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar
+    (φ γ : RoughForm I M ℝ k) :
+    (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ x) (γ x) • riemannianVolumeForm o x) =
+      φ.wedge (hodgeStar o rfl γ) := by
+  funext x
+  ext v
+  simpa only [Function.comp_def, Fin.cast_eq_self, finCongr_apply, _root_.smul_apply, smul_eq_mul,
+    wedge_def, wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def] using
+    (wedge_hodgeStar_apply o rfl φ γ x v).symm
+
+/-- For a self-dual middle-degree form `γ`, the top form `⟨φ, γ⟩ vol` equals `φ ∧ γ`. -/
+theorem inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms
+    (φ : RoughForm I M ℝ k) {γ : RoughForm I M ℝ k} (hγ : γ ∈ selfDualForms o) :
+    (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ x) (γ x) • riemannianVolumeForm o x) =
+      φ.wedge γ := by
+  rw [inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar, mem_selfDualForms.mp hγ]
+
+/-- For an anti-self-dual middle-degree form `γ`, the top form `⟨φ, γ⟩ vol` equals `φ ∧ (-γ)`. -/
+theorem inner_smul_riemannianVolumeForm_eq_wedge_of_mem_antiSelfDualForms
+    (φ : RoughForm I M ℝ k) {γ : RoughForm I M ℝ k} (hγ : γ ∈ antiSelfDualForms o) :
+    (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ x) (γ x) • riemannianVolumeForm o x) =
+      φ.wedge (-γ) := by
+  rw [inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar, mem_antiSelfDualForms.mp hγ]
 
 /-- Self-dual and anti-self-dual forms are pointwise orthogonal. -/
 theorem alternatingFormInner_eq_zero_of_mem_selfDualForms

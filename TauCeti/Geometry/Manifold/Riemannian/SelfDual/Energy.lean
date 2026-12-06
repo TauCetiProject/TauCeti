@@ -249,19 +249,11 @@ theorem integralTopForm_inner_selfDualPart_eq_zero {β : SmoothForm I M ℝ k}
     (hγ : γ ∈ compactlySupportedClosedForms I M k) (hγ' : γ ∈ selfDualForms o) :
     integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
       ((selfDualPart o β).val x) (γ.val x) • riemannianVolumeForm o x) = 0 := by
-  -- Pointwise `⟨β⁺, γ⟩ = ⟨β, γ⟩` and `⟨β, γ⟩ vol = β ∧ ⋆γ = β ∧ γ`.
-  have h : (fun x ↦ alternatingFormInner (TangentSpace I x) k
-      ((selfDualPart o β).val x) (γ.val x) • riemannianVolumeForm o x) =
-      RoughForm.wedge β.val γ.val := by
-    funext x
-    ext v
-    have hd := congrFun (inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar o rfl β γ) x
-    rw [mem_selfDualForms.1 hγ'] at hd
-    rw [coe_selfDualPart, RoughForm.alternatingFormInner_selfDualPart_of_mem_selfDualForms o _
-      (coe_mem_selfDualForms_iff.2 hγ'), hd, cast_apply, coe_wedge]
-    simp only [Function.comp_def, Fin.cast_eq_self]
-  rw [h, ← coe_wedge]
-  exact integralTopForm_wedge_eq_zero_of_mem_exactForms o hβ hγ
+  simp only [coe_selfDualPart, RoughForm.alternatingFormInner_selfDualPart_of_mem_selfDualForms o _
+    (coe_mem_selfDualForms_iff.2 hγ')]
+  rw [RoughForm.inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms o _
+    (coe_mem_selfDualForms_iff.2 hγ')]
+  simpa only [coe_wedge] using integralTopForm_wedge_eq_zero_of_mem_exactForms o hβ hγ
 
 /-- **The anti-self-dual part of an exact form is orthogonal to the closed anti-self-dual forms**:
 on an oriented boundaryless Riemannian manifold of dimension `k + k`, for an exact
@@ -272,20 +264,13 @@ theorem integralTopForm_inner_antiSelfDualPart_eq_zero {β : SmoothForm I M ℝ 
     (hγ : γ ∈ compactlySupportedClosedForms I M k) (hγ' : γ ∈ antiSelfDualForms o) :
     integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
       ((antiSelfDualPart o β).val x) (γ.val x) • riemannianVolumeForm o x) = 0 := by
-  -- Pointwise `⟨β⁻, γ⟩ = ⟨β, γ⟩` and `⟨β, γ⟩ vol = β ∧ ⋆γ = β ∧ -γ`.
-  have h : (fun x ↦ alternatingFormInner (TangentSpace I x) k
-      ((antiSelfDualPart o β).val x) (γ.val x) • riemannianVolumeForm o x) =
-      RoughForm.wedge β.val (-γ).val := by
-    funext x
-    ext v
-    have hd := congrFun (inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar o rfl β γ) x
-    rw [mem_antiSelfDualForms.1 hγ'] at hd
-    rw [coe_antiSelfDualPart,
-      RoughForm.alternatingFormInner_antiSelfDualPart_of_mem_antiSelfDualForms o _
-        (coe_mem_antiSelfDualForms_iff.2 hγ'), hd, cast_apply, coe_wedge]
-    simp only [Function.comp_def, Fin.cast_eq_self]
-  rw [h, ← coe_wedge]
-  exact integralTopForm_wedge_eq_zero_of_mem_exactForms o hβ (neg_mem hγ)
+  simp only [coe_antiSelfDualPart,
+    RoughForm.alternatingFormInner_antiSelfDualPart_of_mem_antiSelfDualForms o _
+      (coe_mem_antiSelfDualForms_iff.2 hγ')]
+  rw [RoughForm.inner_smul_riemannianVolumeForm_eq_wedge_of_mem_antiSelfDualForms o _
+    (coe_mem_antiSelfDualForms_iff.2 hγ')]
+  simpa only [coe_wedge, Submodule.coe_neg] using
+    integralTopForm_wedge_eq_zero_of_mem_exactForms o hβ (neg_mem hγ)
 
 /-- **Pairings with a closed self-dual form are cohomological**: on an oriented boundaryless
 Riemannian manifold of dimension `k + k`, for a closed `k`-form `φ` and a compactly supported
@@ -300,16 +285,8 @@ theorem integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing
       riemannianVolumeForm o x) =
       poincarePairing I M o (deRhamCohomology.mk I k ⟨φ, hφ⟩)
         (compactlySupportedDeRhamCohomology.mk I k ⟨γ, hγ⟩) := by
-  -- Pointwise `⟨φ, γ⟩ vol = φ ∧ ⋆γ = φ ∧ γ`.
-  have h : (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ.val x) (γ.val x) •
-      riemannianVolumeForm o x) = RoughForm.wedge φ.val γ.val := by
-    funext x
-    ext v
-    have hd := congrFun (inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar o rfl φ γ) x
-    rw [mem_selfDualForms.1 hγ'] at hd
-    rw [hd, cast_apply, coe_wedge]
-    simp only [Function.comp_def, Fin.cast_eq_self]
-  rw [h, poincarePairing_mk]
+  rw [RoughForm.inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms o _
+    (coe_mem_selfDualForms_iff.2 hγ'), poincarePairing_mk]
 
 end Exact
 
