@@ -26,6 +26,7 @@ is combined with a deformation of the surrounding annulus, as in cell reattachme
   recovered from its coordinates.
 * `TauCeti.TopCat.annulusPoint`: the point with given annulus coordinates, with the round trips
   `TauCeti.TopCat.annulusParam_annulusPoint` and `TauCeti.TopCat.annulusDir_annulusPoint`.
+* `TauCeti.TopCat.ballScale`: the scaling of the ball of radius `ρ` onto the disk.
 * `TauCeti.TopCat.discGlue`: the gluing of a map on the ball of radius `d` and a map on the
   annulus, with a parameter space `P`.
 -/
@@ -187,6 +188,19 @@ theorem smul_diskBoundary_mem_closedBall (hd : 0 ≤ d) (θ : TopCat.diskBoundar
     d • (θ.down : EuclideanSpace ℝ (Fin k)) ∈ closedBall (0 : EuclideanSpace ℝ (Fin k)) d := by
   rw [mem_closedBall_zero_iff, norm_smul, mem_sphere_zero_iff_norm.1 θ.down.property,
     Real.norm_of_nonneg hd, mul_one]
+
+/-- Scaling by `ρ⁻¹` sends the closed ball of radius `ρ` onto the disk. -/
+def ballScale (k : ℕ) {ρ : ℝ} (hρ : 0 < ρ) :
+    C(closedBall (0 : EuclideanSpace ℝ (Fin k)) ρ, TopCat.disk.{u} k) :=
+  ⟨fun v ↦ ULift.up ⟨ρ⁻¹ • v.val, by
+    have h := mem_closedBall_zero_iff.1 v.property
+    rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hρ.le]
+    calc ρ⁻¹ * ‖v.val‖ ≤ ρ⁻¹ * ρ := mul_le_mul_of_nonneg_left h (inv_nonneg.2 hρ.le)
+      _ = 1 := inv_mul_cancel₀ hρ.ne'⟩, by fun_prop⟩
+
+theorem coe_ballScale_down {ρ : ℝ} (hρ : 0 < ρ) (v : closedBall (0 : EuclideanSpace ℝ (Fin k)) ρ) :
+    ((ballScale k hρ v).down : EuclideanSpace ℝ (Fin k)) = ρ⁻¹ • v.val :=
+  (rfl)
 
 /-- The function underlying `TauCeti.TopCat.discGlue`. -/
 private def discGlueFun (hd : 0 < d) (A : C(P × closedBall (0 : EuclideanSpace ℝ (Fin k)) d, Y))

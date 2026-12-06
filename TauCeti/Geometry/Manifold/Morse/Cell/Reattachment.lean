@@ -56,13 +56,12 @@ width, at which the targets of the charts contain the closed negative-coordinate
   sublevel.
 
 When every `h i` is a linear isometry `e i` of the disc, as for the polar factors of the
-transitions of two Morse charts, no left inverse of `Φ₀` is needed: the reattachment map of the
-inverse isometries `(e i)⁻¹` and of the reversed homotopies `(t, x) ↦ K i (1 - t, (e i)⁻¹ x)` is
-a homotopy inverse of `E` relative to the lower sublevel. This is the inverse
-`TauCeti.fiberwiseCellReattachmentInv` of a fiberwise reattachment map over a point. Then `E` is a
-homotopy equivalence relative to `M_{c-ε}` for charts whose targets contain the closed
-negative-coordinate disc of radius `√ε`, rather than the closed ball of radius `√(2ε)`, with no
-smoothness of `f`, compactness of the band or charts around its critical points.
+transitions of two Morse charts, no (left) homotopy inverse of `Φ₀` is needed: the reattachment
+map of the inverse isometries `(e i)⁻¹` and of the reversed homotopies
+`(t, x) ↦ K i (1 - t, (e i)⁻¹ x)` is a homotopy inverse of `E` relative to the lower sublevel. This
+is the inverse `TauCeti.fiberwiseCellReattachmentInv` of a fiberwise reattachment map over a point.
+Then `E` is a homotopy equivalence relative to `M_{c-ε}` with no smoothness of `f`, compactness of
+the band or charts around its critical points.
 
 ## Main definitions
 
@@ -188,8 +187,7 @@ private def morseCellAttachmentOfFiberwise :
       rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, TopCat.ofHom_apply,
         TopCat.ofHom_apply, ContinuousMap.snd_apply,
         morseFiberwiseBaseInv_morseFiberwiseAttachingMap]
-      exact (ConcreteCategory.congr_hom
-        (morseAttachingMap_comp_morseCellAttachmentIncl φ k hk hdisc hf hε i) s).symm
+      exact (morseCellAttachmentIncl_morseAttachingMap φ k hk hdisc hf hε i s).symm
 
 private theorem morseCellAttachmentToFiberwise_morseCellAttachmentIncl (x : {x | f x ≤ c - ε}) :
     morseCellAttachmentToFiberwise φ k hk hε hdisc hf
@@ -539,9 +537,7 @@ private theorem apply_morseCellComparison_morseCellAttachmentIncl
     g₁ (morseCellComparison φ₀ k hk hε hdisc₀ hf₀
         (morseCellAttachmentIncl φ₀ k hk hε hdisc₀ hf₀ x)) =
       morseCellAttachmentIncl φ₁ k hk hε hdisc₁ hf₁ x := by
-  rw [← hg₁ x]
-  exact congrArg g₁ (Subtype.ext ((coe_morseCellComparison_morseCellAttachmentIncl _ _ _ _ _ _
-    x).trans (coe_sublevelInclusion_apply _ _ _).symm))
+  rw [morseCellComparison_morseCellAttachmentIncl, hg₁ x]
 
 /-- If `Φ₁ ∘ g₁` is homotopic to the identity relative to the lower sublevel, then for any `g₀` the
 map `g₀ ∘ Φ₁ ∘ g₁ ∘ Φ₂` is homotopic to `g₀ ∘ Φ₂` relative to the lower sublevel, for every third

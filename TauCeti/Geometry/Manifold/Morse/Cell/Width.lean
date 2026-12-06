@@ -212,64 +212,8 @@ private theorem sub_le_sub_mul_sq (hε : 0 ≤ ε) (d : I) : c - ε ≤ c - ε *
   sub_le_sub_left (mul_sq_le hε d) c
 
 omit [TopologicalSpace M] in
-/-- At time `t`, the self-map `w ↦ w / max (a + (1 - a) t) ‖w‖` of the disc. It scales the ball of
-radius `a + (1 - a) t` onto the disc and pushes the rest radially onto the boundary sphere; at time
-`1` it is the identity. -/
-private def clampMap (m : ℕ) {a : ℝ} (ha : 0 < a) (ha₁ : a ≤ 1) :
-    C(I × TopCat.disk.{u} m, TopCat.disk.{u} m) :=
-  ⟨fun q ↦ ULift.up ⟨(max (a + (1 - a) * q.1) ‖q.2.down.val‖)⁻¹ • q.2.down.val, by
-    have hpos : 0 < max (a + (1 - a) * (q.1 : ℝ)) ‖q.2.down.val‖ :=
-      lt_max_of_lt_left (by nlinarith [q.1.property.1])
-    rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hpos.le,
-      inv_mul_le_iff₀ hpos, mul_one]
-    exact le_max_right _ _⟩, by
-    refine continuous_uliftUp.comp (Continuous.subtype_mk ?_ _)
-    have hn : Continuous fun q : I × TopCat.disk.{u} m ↦ q.2.down.val := by fun_prop
-    exact (((continuous_const.add (continuous_const.mul
-      (continuous_subtypeVal.comp continuous_fst))).max (continuous_norm.comp hn)).inv₀
-        fun q ↦ (lt_max_of_lt_left (add_pos_of_pos_of_nonneg ha
-          (mul_nonneg (by linarith) q.1.property.1))).ne').smul hn⟩
-
-omit [TopologicalSpace M] in
-private theorem coe_clampMap_down (m : ℕ) {a : ℝ} (ha : 0 < a) (ha₁ : a ≤ 1)
-    (q : I × TopCat.disk.{u} m) :
-    ((clampMap m ha ha₁ q).down : EuclideanSpace ℝ (Fin m)) =
-      (max (a + (1 - a) * q.1) ‖q.2.down.val‖)⁻¹ • q.2.down.val :=
-  (rfl)
-
-omit [TopologicalSpace M] in
-/-- At time `1` the clamp map is the identity. -/
-private theorem clampMap_one (m : ℕ) {a : ℝ} (ha : 0 < a) (ha₁ : a ≤ 1)
-    (w : TopCat.disk.{u} m) : clampMap m ha ha₁ (1, w) = w := by
-  refine ULift.ext (Subtype.ext ?_)
-  rw [coe_clampMap_down, Icc.coe_one, mul_one, add_sub_cancel,
-    max_eq_left (mem_closedBall_zero_iff.1 w.down.property), inv_one, one_smul]
-
-omit [TopologicalSpace M] in
-/-- The clamp map fixes the boundary sphere. -/
-private theorem clampMap_diskBoundaryInclusion (m : ℕ) {a : ℝ} (ha : 0 < a) (ha₁ : a ≤ 1) (t : I)
-    (θ : TopCat.diskBoundary.{u} m) :
-    clampMap m ha ha₁ (t, TopCat.diskBoundaryInclusion m θ) = TopCat.diskBoundaryInclusion m θ := by
-  refine ULift.ext (Subtype.ext ?_)
-  rw [coe_clampMap_down, TopCat.norm_diskBoundaryInclusion,
-    max_eq_right (by nlinarith [t.property.1, t.property.2]), inv_one, one_smul]
-
-omit [TopologicalSpace M] in
-/-- Scaling by `ρ⁻¹` sends the closed ball of radius `ρ` onto the unit disc. -/
-private def ballScale (m : ℕ) {ρ : ℝ} (hρ : 0 < ρ) :
-    C(closedBall (0 : EuclideanSpace ℝ (Fin m)) ρ, TopCat.disk.{u} m) :=
-  ⟨fun v ↦ ULift.up ⟨ρ⁻¹ • v.val, by
-    have h := mem_closedBall_zero_iff.1 v.property
-    rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hρ.le]
-    calc ρ⁻¹ * ‖v.val‖ ≤ ρ⁻¹ * ρ := mul_le_mul_of_nonneg_left h (inv_nonneg.2 hρ.le)
-      _ = 1 := inv_mul_cancel₀ hρ.ne'⟩, by fun_prop⟩
-
-omit [TopologicalSpace M] in
-private theorem coe_ballScale_down (m : ℕ) {ρ : ℝ} (hρ : 0 < ρ)
-    (v : closedBall (0 : EuclideanSpace ℝ (Fin m)) ρ) :
-    ((ballScale m hρ v).down : EuclideanSpace ℝ (Fin m)) = ρ⁻¹ • v.val :=
-  (rfl)
-
+private theorem sub_le_add_mul_sq (hε : 0 ≤ ε) (d : I) : c - ε ≤ c + ε * (d : ℝ) ^ 2 := by
+  nlinarith [mul_sq_nonneg hε d]
 
 omit [TopologicalSpace M] in
 /-- On the seam `‖x‖ = 1/2`, the two pieces of `TauCeti.profileMap` agree. -/
@@ -278,11 +222,11 @@ private theorem profileOuter_zero {m : ℕ} {d : ℝ} (hd₀ : 0 ≤ d) (hd₁ :
     (⟨fun q : PUnit.{u + 1} × (I × TopCat.diskBoundary.{u} m) ↦
         TopCat.annulusPoint hd₀ hd₁ (σ q.2.1) q.2.2, by fun_prop⟩ :
       C(PUnit.{u + 1} × (I × TopCat.diskBoundary.{u} m), TopCat.disk.{u} m)) (p, 0, θ) =
-      ((ballScale m (by norm_num : (0 : ℝ) < 2⁻¹)).comp ContinuousMap.snd)
+      ((TopCat.ballScale m (by norm_num : (0 : ℝ) < 2⁻¹)).comp ContinuousMap.snd)
         (p, ⟨(2⁻¹ : ℝ) • θ.down.val, TopCat.smul_diskBoundary_mem_closedBall (by norm_num) θ⟩) := by
   refine ULift.ext (Subtype.ext ?_)
   simp only [ContinuousMap.coe_mk, ContinuousMap.comp_apply, symm_zero]
-  rw [TopCat.coe_annulusPoint, coe_ballScale_down, Icc.coe_one, mul_one, add_sub_cancel,
+  rw [TopCat.coe_annulusPoint, TopCat.coe_ballScale_down, Icc.coe_one, mul_one, add_sub_cancel,
     one_smul]
   exact (inv_smul_smul₀ (by norm_num : (2⁻¹ : ℝ) ≠ 0) _).symm
 
@@ -293,7 +237,7 @@ scaled by `2` onto the disc, and the point of the annulus `1/2 ≤ ‖x‖` with
 private def profileMap (m : ℕ) {d : ℝ} (hd₀ : 0 ≤ d) (hd₁ : d ≤ 1) :
     C(TopCat.disk.{u} m, TopCat.disk.{u} m) :=
   (TopCat.discGlue (by norm_num : (0 : ℝ) < 2⁻¹)
-    ((ballScale m (by norm_num : (0 : ℝ) < 2⁻¹)).comp ContinuousMap.snd)
+    ((TopCat.ballScale m (by norm_num : (0 : ℝ) < 2⁻¹)).comp ContinuousMap.snd)
     ⟨fun q : PUnit.{u + 1} × (I × TopCat.diskBoundary.{u} m) ↦
         TopCat.annulusPoint hd₀ hd₁ (σ q.2.1) q.2.2, by fun_prop⟩
     (profileOuter_zero hd₀ hd₁)).comp
@@ -303,7 +247,7 @@ omit [TopologicalSpace M] in
 private theorem profileMap_of_norm_le (m : ℕ) {d : ℝ} (hd₀ : 0 ≤ d) (hd₁ : d ≤ 1)
     {x : TopCat.disk.{u} m} (hx : ‖x.down.val‖ ≤ 2⁻¹) :
     profileMap m hd₀ hd₁ x =
-      ballScale m (by norm_num : (0 : ℝ) < 2⁻¹) ⟨x.down.val, mem_closedBall_zero_iff.2 hx⟩ :=
+      TopCat.ballScale m (by norm_num : (0 : ℝ) < 2⁻¹) ⟨x.down.val, mem_closedBall_zero_iff.2 hx⟩ :=
   TopCat.discGlue_apply_of_norm_le _ _ _ _ _ hx
 
 omit [TopologicalSpace M] in
@@ -358,7 +302,7 @@ private def widthChangeInner (i : ι) :
     C(PUnit.{u + 1} × closedBall (0 : EuclideanSpace ℝ (Fin (k i))) 2⁻¹,
       morseCellAttachment φ k hk hε hdisc hf) :=
   ((morseCellAttachmentCell φ k hk hε hdisc hf i).hom.comp
-    (ballScale (k i) (by norm_num : (0 : ℝ) < 2⁻¹))).comp ContinuousMap.snd
+    (TopCat.ballScale (k i) (by norm_num : (0 : ℝ) < 2⁻¹))).comp ContinuousMap.snd
 
 /-- The outer piece of the disc map of `widthChangeMap`: the point with annulus coordinates
 `(s, θ)` goes to the retraction `r` of the point of the negative-coordinate annulus of radius
@@ -382,16 +326,6 @@ private theorem retraction_morseAnnulusMap_one (i : ι) (θ : TopCat.diskBoundar
   exact Subtype.ext
     ((hr _ (h ▸ ((φ i).morseAttachingMap (hk i) hε (hdisc i) (hf i) θ).property)).trans h)
 
-omit d r in
-/-- The pointwise form of `TauCeti.morseAttachingMap_comp_morseCellAttachmentIncl`. -/
-private theorem morseCellAttachmentIncl_morseAttachingMap (i : ι)
-    (θ : TopCat.diskBoundary.{u} (k i)) :
-    morseCellAttachmentIncl φ k hk hε hdisc hf
-        ((φ i).morseAttachingMap (hk i) hε (hdisc i) (hf i) θ) =
-      morseCellAttachmentCell φ k hk hε hdisc hf i (TopCat.diskBoundaryInclusion (k i) θ) := by
-  rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-    morseAttachingMap_comp_morseCellAttachmentIncl]
-
 include hr in
 /-- On the seam `‖x‖ = 1/2` the two pieces of the disc map of `widthChangeMap` agree: both are the
 boundary point `θ` of the `i`-th cell, which `r` fixes. -/
@@ -404,9 +338,9 @@ private theorem widthChangeOuter_zero (i : ι) (p : PUnit.{u + 1})
   rw [widthChangeOuter, widthChangeInner]
   simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, symm_zero]
   rw [retraction_morseAnnulusMap_one φ k hk hε hdisc hf d r hr]
-  refine (morseCellAttachmentIncl_morseAttachingMap φ k hk hε hdisc hf i θ).trans
+  refine (morseCellAttachmentIncl_morseAttachingMap φ k hk hdisc hf hε i θ).trans
     (congrArg _ (ULift.ext (Subtype.ext ?_)))
-  rw [TopCat.coe_diskBoundaryInclusion_apply_down, coe_ballScale_down]
+  rw [TopCat.coe_diskBoundaryInclusion_apply_down, TopCat.coe_ballScale_down]
   exact (inv_smul_smul₀ (by norm_num : (2⁻¹ : ℝ) ≠ 0) _).symm
 
 /-- The disc map of `widthChangeMap` on the `i`-th cell: the point `x` goes to the point `2x` of
@@ -424,7 +358,7 @@ private theorem widthChangeCellMap_of_norm_le (i : ι) {x : TopCat.disk.{u} (k i
     (hx : ‖x.down.val‖ ≤ 2⁻¹) :
     widthChangeCellMap φ k hk hε hdisc hf d r hr i x =
       morseCellAttachmentCell φ k hk hε hdisc hf i
-        (ballScale (k i) (by norm_num : (0 : ℝ) < 2⁻¹)
+        (TopCat.ballScale (k i) (by norm_num : (0 : ℝ) < 2⁻¹)
           ⟨x.down.val, mem_closedBall_zero_iff.2 hx⟩) :=
   TopCat.discGlue_apply_of_norm_le _ _ _ _ _ hx
 
@@ -492,42 +426,6 @@ private theorem widthChangeMap_morseCellAttachmentCell (i : ι) (x : TopCat.disk
   ConcreteCategory.congr_hom (morseCellAttachmentCell_desc φ k hk
     (negativeDisc_mul_sq_subset φ k hε hdisc d) hf (mul_sq_nonneg hε d) _ _ _ i) x
 
-omit d r hr in
-/-- Continuous maps out of an attachment agree when they agree on the lower sublevel and on every
-cell. -/
-private theorem morseCellAttachment_continuousMap_ext {Y : Type*} [TopologicalSpace Y]
-    {F G : C(morseCellAttachment φ k hk hε hdisc hf, Y)}
-    (h₀ : ∀ x, F (morseCellAttachmentIncl φ k hk hε hdisc hf x) =
-      G (morseCellAttachmentIncl φ k hk hε hdisc hf x))
-    (h : ∀ i w, F (morseCellAttachmentCell φ k hk hε hdisc hf i w) =
-      G (morseCellAttachmentCell φ k hk hε hdisc hf i w)) :
-    F = G := by
-  ext y
-  have hy : y ∈ (univ : Set (morseCellAttachment φ k hk hε hdisc hf)) := mem_univ y
-  rw [← range_morseCellAttachmentIncl_union_iUnion_range_morseCellAttachmentCell φ k hk hdisc hf
-    hε] at hy
-  obtain ⟨x, rfl⟩ | hy := hy
-  · exact h₀ x
-  · obtain ⟨i, w, rfl⟩ := mem_iUnion.1 hy
-    exact h i w
-
-omit d r hr in
-/-- A homotopy out of an attachment, given as a continuous map on
-`I × (M_{c-ε} ∪_α ⨆ᵢ D^{k i})` which is constant in time at the points of a set `S` of the lower
-sublevel: a homotopy from its time `0` slice to its time `1` slice relative to `S`. -/
-private def morseCellAttachmentHomotopyRel {Y : Type*} [TopologicalSpace Y]
-    (H : C(I × morseCellAttachment φ k hk hε hdisc hf, Y)) (S : Set {x | f x ≤ c - ε})
-    (hS : ∀ t, ∀ x ∈ S, H (t, morseCellAttachmentIncl φ k hk hε hdisc hf x) =
-      H (0, morseCellAttachmentIncl φ k hk hε hdisc hf x)) :
-    (H.curry 0).HomotopyRel (H.curry 1) (morseCellAttachmentIncl φ k hk hε hdisc hf '' S) where
-  toFun := H
-  continuous_toFun := H.continuous
-  map_zero_left _ := rfl
-  map_one_left _ := rfl
-  prop' := by
-    rintro t _ ⟨x, hx, rfl⟩
-    exact hS t x hx
-
 omit r hr in
 /-- The point of the negative-coordinate annulus with radial parameter `s` is the point of the cell
 at width `ε` with coordinates `(d + (1 - d) s) θ`. -/
@@ -551,9 +449,9 @@ private theorem leftInverse_apply_of_le
     g ⟨x, hx'⟩ = morseCellAttachmentIncl φ k hk (mul_sq_nonneg hε d)
       (negativeDisc_mul_sq_subset φ k hε hdisc d) hf ⟨x, hx⟩ := by
   rw [← hg (morseCellAttachmentIncl φ k hk (mul_sq_nonneg hε d)
-    (negativeDisc_mul_sq_subset φ k hε hdisc d) hf ⟨x, hx⟩)]
-  congr 1
-  exact Subtype.ext (coe_morseCellComparison_morseCellAttachmentIncl _ _ _ _ _ _ ⟨x, hx⟩).symm
+    (negativeDisc_mul_sq_subset φ k hε hdisc d) hf ⟨x, hx⟩),
+    morseCellComparison_morseCellAttachmentIncl]
+  exact congrArg g (Subtype.ext (coe_sublevelInclusion_apply f _ ⟨x, hx⟩).symm)
 
 omit r hr in
 /-- A left inverse of the comparison map at width `εd²` sends the point of a cell to that point of
@@ -592,7 +490,7 @@ private theorem widthChangeInverse_sublevelInclusion
         (sublevelInclusion f (c - ε) (c + ε) (by linarith) x) =
       morseCellAttachmentIncl φ k hk hε hdisc hf x := by
   have hx₁ : f x ≤ c - ε * (d : ℝ) ^ 2 := x.property.trans (sub_le_sub_mul_sq hε d)
-  have hx₂ : f x ≤ c + ε * (d : ℝ) ^ 2 := hx₁.trans (by nlinarith [mul_sq_nonneg hε d])
+  have hx₂ : f x ≤ c + ε * (d : ℝ) ^ 2 := x.property.trans (sub_le_add_mul_sq hε d)
   have hRx : R (sublevelInclusion f (c - ε) (c + ε) (by linarith) x) = ⟨x, hx₂⟩ :=
     Subtype.ext ((hR _ (by rw [coe_sublevelInclusion_apply]; exact hx₂)).trans
       (coe_sublevelInclusion_apply _ _ _))
@@ -614,11 +512,11 @@ private theorem widthChangeInverse_morseCellAttachmentCell_of_norm_le (hd : 0 < 
     widthChangeInverse φ k hk hε hdisc hf d r hr R g
         (morseCellComparison φ k hk hε hdisc hf (morseCellAttachmentCell φ k hk hε hdisc hf i w)) =
       widthChangeCellMap φ k hk hε hdisc hf d r hr i
-        (ballScale (k i) hd ⟨w.down.val, mem_closedBall_zero_iff.2 hw⟩) := by
-  set y := ballScale (k i) hd ⟨w.down.val, mem_closedBall_zero_iff.2 hw⟩
+        (TopCat.ballScale (k i) hd ⟨w.down.val, mem_closedBall_zero_iff.2 hw⟩) := by
+  set y := TopCat.ballScale (k i) hd ⟨w.down.val, mem_closedBall_zero_iff.2 hw⟩
   have hcoe : (φ i).morseCellMap (hk i) ε w.down =
       (φ i).morseCellMap (hk i) (ε * (d : ℝ) ^ 2) y.down := by
-    rw [coe_ballScale_down, ← OpenPartialHomeomorph.morseCellMap_smul _ hd.le,
+    rw [TopCat.coe_ballScale_down, ← OpenPartialHomeomorph.morseCellMap_smul _ hd.le,
       smul_inv_smul₀ hd.ne']
   have hle : f ((φ i).morseCellMap (hk i) (ε * (d : ℝ) ^ 2) y.down) ≤ c + ε * (d : ℝ) ^ 2 := by
     rw [← hcoe]
@@ -729,14 +627,14 @@ private theorem stageOneOuter_zero (i : ι) (t : I) (θ : TopCat.diskBoundary.{u
         ⟨fun q : I × (I × TopCat.diskBoundary.{u} (k i)) ↦ (stageParam d (q.1, q.2.1), q.2.2),
           by fun_prop⟩))) (t, 0, θ) =
       (((morseCellAttachmentCell φ k hk hε hdisc hf i).hom.comp
-        (ballScale (k i) (half_pos hd₀))).comp ContinuousMap.snd)
+        (TopCat.ballScale (k i) (half_pos hd₀))).comp ContinuousMap.snd)
         (t, ⟨((d : ℝ) / 2) • θ.down.val,
           TopCat.smul_diskBoundary_mem_closedBall (half_pos hd₀).le θ⟩) := by
   simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk]
   rw [stageParam_zero_right hd₀ hd₁, retraction_morseAnnulusMap_one φ k hk hε hdisc hf d r hr]
-  refine (morseCellAttachmentIncl_morseAttachingMap φ k hk hε hdisc hf i θ).trans
+  refine (morseCellAttachmentIncl_morseAttachingMap φ k hk hdisc hf hε i θ).trans
     (congrArg _ (ULift.ext (Subtype.ext ?_)))
-  rw [TopCat.coe_diskBoundaryInclusion_apply_down, coe_ballScale_down]
+  rw [TopCat.coe_diskBoundaryInclusion_apply_down, TopCat.coe_ballScale_down]
   exact (inv_smul_smul₀ (half_pos hd₀).ne' _).symm
 
 /-- The first stage of the homotopy `g₀ ∘ Φ ≃ id` on the `i`-th cell. The ball `‖w‖ ≤ d/2` is
@@ -745,7 +643,7 @@ negative-coordinate annulus of the cell, at the radial parameter `TauCeti.stageP
 private def stageOneMap (i : ι) :
     C(I × TopCat.disk.{u} (k i), morseCellAttachment φ k hk hε hdisc hf) :=
   TopCat.discGlue (half_pos hd₀) (((morseCellAttachmentCell φ k hk hε hdisc hf i).hom.comp
-      (ballScale (k i) (half_pos hd₀))).comp ContinuousMap.snd)
+      (TopCat.ballScale (k i) (half_pos hd₀))).comp ContinuousMap.snd)
     ((morseCellAttachmentIncl φ k hk hε hdisc hf).hom.comp (r.comp
       (((φ i).morseAnnulusMap (hk i) hε (hdisc i) (hf i) d).comp
         ⟨fun q : I × (I × TopCat.diskBoundary.{u} (k i)) ↦ (stageParam d (q.1, q.2.1), q.2.2),
@@ -756,7 +654,7 @@ private theorem stageOneMap_of_norm_le (i : ι) (t : I) {w : TopCat.disk.{u} (k 
     (hw : ‖w.down.val‖ ≤ (d : ℝ) / 2) :
     stageOneMap φ k hk hε hdisc hf d r hr hd₀ hd₁ i (t, w) =
       morseCellAttachmentCell φ k hk hε hdisc hf i
-        (ballScale (k i) (half_pos hd₀) ⟨w.down.val, mem_closedBall_zero_iff.2 hw⟩) :=
+        (TopCat.ballScale (k i) (half_pos hd₀) ⟨w.down.val, mem_closedBall_zero_iff.2 hw⟩) :=
   TopCat.discGlue_apply_of_norm_le _ _ _ _ _ hw
 
 private theorem stageOneMap_of_le_norm (i : ι) (t : I) {w : TopCat.disk.{u} (k i)}
@@ -787,15 +685,15 @@ characteristic map of the cell. -/
 private def stageTwoMap (i : ι) :
     C(I × TopCat.disk.{u} (k i), morseCellAttachment φ k hk hε hdisc hf) :=
   (morseCellAttachmentCell φ k hk hε hdisc hf i).hom.comp
-    (clampMap (k i) (half_pos hd₀) (by linarith))
+    (TopCat.clampMap (k i) (half_pos hd₀) (by linarith))
 
 private theorem stageTwoMap_diskBoundaryInclusion (i : ι) (t : I)
     (θ : TopCat.diskBoundary.{u} (k i)) :
     stageTwoMap φ k hk hε hdisc hf d hd₀ hd₁ i (t, TopCat.diskBoundaryInclusion (k i) θ) =
       ((morseCellAttachmentIncl φ k hk hε hdisc hf).hom.comp ContinuousMap.snd)
         (t, (φ i).morseAttachingMap (hk i) hε (hdisc i) (hf i) θ) := by
-  rw [stageTwoMap, ContinuousMap.comp_apply, clampMap_diskBoundaryInclusion]
-  exact (morseCellAttachmentIncl_morseAttachingMap φ k hk hε hdisc hf i θ).symm
+  rw [stageTwoMap, ContinuousMap.comp_apply, TopCat.clampMap_diskBoundaryInclusion]
+  exact (morseCellAttachmentIncl_morseAttachingMap φ k hk hdisc hf hε i θ).symm
 
 include hd₀ hd₁ in
 /-- At time `0`, the radial parameter of the first stage at the point `w` of norm `ρ ≤ d` is
@@ -853,16 +751,16 @@ private theorem stageOneMap_zero
   rcases le_total ‖w.down.val‖ ((d : ℝ) / 2) with hw | hw
   · -- On the inner ball both maps scale `w` onto the cell, by `(d/2)⁻¹` and by `2 d⁻¹`.
     have hwd : ‖w.down.val‖ ≤ d := hw.trans (by linarith)
-    have hy : ‖(ballScale (k i) hd₀ ⟨w.down.val, mem_closedBall_zero_iff.2 hwd⟩).down.val‖ ≤
+    have hy : ‖(TopCat.ballScale (k i) hd₀ ⟨w.down.val, mem_closedBall_zero_iff.2 hwd⟩).down.val‖ ≤
         2⁻¹ := by
-      rw [coe_ballScale_down, norm_smul, norm_inv, Real.norm_of_nonneg hd₀.le,
+      rw [TopCat.coe_ballScale_down, norm_smul, norm_inv, Real.norm_of_nonneg hd₀.le,
         inv_mul_le_iff₀ hd₀]
       linarith
     rw [stageOneMap_of_norm_le (hw := hw),
       widthChangeInverse_morseCellAttachmentCell_of_norm_le (hR := hR) (hd := hd₀) (hg := hg)
         (hw := hwd), widthChangeCellMap_of_norm_le (hx := hy)]
     refine congrArg _ (ULift.ext (Subtype.ext ?_))
-    rw [coe_ballScale_down, coe_ballScale_down, coe_ballScale_down, smul_smul]
+    rw [TopCat.coe_ballScale_down, TopCat.coe_ballScale_down, TopCat.coe_ballScale_down, smul_smul]
     congr 1
     ring
   have hwpos : 0 < ‖w.down.val‖ := lt_of_lt_of_le (half_pos hd₀) hw
@@ -870,9 +768,10 @@ private theorem stageOneMap_zero
   rcases le_total ‖w.down.val‖ d with hwd | hwd
   · -- On the annulus `d/2 ≤ ‖w‖ ≤ d` both maps go to the retraction of the annulus point of radius
     -- `d + (1 - d)(2 - 2‖w‖/d)` in the direction of `w`.
-    set y := ballScale (k i) hd₀ ⟨w.down.val, mem_closedBall_zero_iff.2 hwd⟩
+    set y := TopCat.ballScale (k i) hd₀ ⟨w.down.val, mem_closedBall_zero_iff.2 hwd⟩
     have hyn : ‖y.down.val‖ = ‖w.down.val‖ / d := by
-      rw [coe_ballScale_down, norm_smul, norm_inv, Real.norm_of_nonneg hd₀.le, inv_mul_eq_div]
+      rw [TopCat.coe_ballScale_down, norm_smul, norm_inv, Real.norm_of_nonneg hd₀.le,
+        inv_mul_eq_div]
     have hy : 2⁻¹ ≤ ‖y.down.val‖ := by
       rw [hyn, le_div_iff₀ hd₀]
       linarith
@@ -883,7 +782,7 @@ private theorem stageOneMap_zero
     have hs := TopCat.add_one_sub_mul_annulusParam (show (2⁻¹ : ℝ) ≤ 1 by norm_num) hy
     rw [coe_morseAnnulusMap_eq, coe_morseAnnulusMap_eq, TopCat.coe_annulusDir,
       TopCat.coe_annulusDir, coe_stageParam_zero_of_le d hd₀ hd₁ hw hwd, coe_symm_eq, hyn,
-      coe_ballScale_down, smul_smul, smul_smul, smul_smul]
+      TopCat.coe_ballScale_down, smul_smul, smul_smul, smul_smul]
     congr 2
     rw [hyn] at hs
     field_simp
@@ -907,13 +806,14 @@ private theorem stageOneMap_one (i : ι) (w : TopCat.disk.{u} (k i)) :
   rcases le_total ‖w.down.val‖ ((d : ℝ) / 2) with hw | hw
   · rw [stageOneMap_of_norm_le (hw := hw), stageTwoMap, ContinuousMap.comp_apply]
     refine congrArg _ (ULift.ext (Subtype.ext ?_))
-    rw [coe_ballScale_down, coe_clampMap_down, Icc.coe_zero, mul_zero, add_zero, max_eq_left hw]
+    rw [TopCat.coe_ballScale_down, TopCat.coe_clampMap_down, Icc.coe_zero, mul_zero, add_zero,
+      max_eq_left hw]
   · rw [stageOneMap_of_le_norm (hw := hw), stageParam_one_left,
       retraction_morseAnnulusMap_one φ k hk hε hdisc hf d r hr,
       morseCellAttachmentIncl_morseAttachingMap, stageTwoMap, ContinuousMap.comp_apply]
     refine congrArg _ (ULift.ext (Subtype.ext ?_))
-    rw [TopCat.coe_diskBoundaryInclusion_apply_down, TopCat.coe_annulusDir, coe_clampMap_down,
-      Icc.coe_zero, mul_zero, add_zero, max_eq_right hw]
+    rw [TopCat.coe_diskBoundaryInclusion_apply_down, TopCat.coe_annulusDir,
+      TopCat.coe_clampMap_down, Icc.coe_zero, mul_zero, add_zero, max_eq_right hw]
 
 /-- The first stage of the homotopy `g₀ ∘ Φ ≃ id`, glued from `TauCeti.stageOneMap` on the cells
 and the identity on the lower sublevel. -/
@@ -958,15 +858,10 @@ private theorem stageOneHomotopy_zero
     (stageOneHomotopy φ k hk hε hdisc hf d r hr hd₀ hd₁).curry 0 =
       (widthChangeInverse φ k hk hε hdisc hf d r hr R g).comp
         (morseCellComparison φ k hk hε hdisc hf).hom := by
-  refine morseCellAttachment_continuousMap_ext φ k hk hε hdisc hf (fun x ↦ ?_) fun i w ↦ ?_
-  · have hΦ : morseCellComparison φ k hk hε hdisc hf
-        (morseCellAttachmentIncl φ k hk hε hdisc hf x) =
-        sublevelInclusion f (c - ε) (c + ε) (by linarith) x :=
-      Subtype.ext ((coe_morseCellComparison_morseCellAttachmentIncl _ _ _ _ _ _ x).trans
-        (coe_sublevelInclusion_apply _ _ _).symm)
-    refine Eq.trans ?_ (congrArg (widthChangeInverse φ k hk hε hdisc hf d r hr R g) hΦ).symm
-    rw [widthChangeInverse_sublevelInclusion (hR := hR) (hg := hg), ContinuousMap.curry_apply,
-      stageOneHomotopy_morseCellAttachmentIncl]
+  refine morseCellAttachment_continuousMap_ext φ k hk hdisc hf hε (fun x ↦ ?_) fun i w ↦ ?_
+  · rw [ContinuousMap.curry_apply, stageOneHomotopy_morseCellAttachmentIncl,
+      ContinuousMap.comp_apply, morseCellComparison_morseCellAttachmentIncl,
+      widthChangeInverse_sublevelInclusion (hR := hR) (hg := hg)]
   · rw [ContinuousMap.curry_apply, stageOneHomotopy,
       morseCellAttachmentProdDesc_morseCellAttachmentCell, ContinuousMap.comp_apply,
       stageOneMap_zero (hR := hR) (hg := hg)]
@@ -975,7 +870,7 @@ private theorem stageOneHomotopy_zero
 private theorem stageOneHomotopy_one :
     (stageOneHomotopy φ k hk hε hdisc hf d r hr hd₀ hd₁).curry 1 =
       (stageTwoHomotopy φ k hk hε hdisc hf d hd₀ hd₁).curry 0 := by
-  refine morseCellAttachment_continuousMap_ext φ k hk hε hdisc hf (fun x ↦ ?_) fun i w ↦ ?_
+  refine morseCellAttachment_continuousMap_ext φ k hk hdisc hf hε (fun x ↦ ?_) fun i w ↦ ?_
   · rw [ContinuousMap.curry_apply, ContinuousMap.curry_apply,
       stageOneHomotopy_morseCellAttachmentIncl, stageTwoHomotopy_morseCellAttachmentIncl]
   · rw [ContinuousMap.curry_apply, ContinuousMap.curry_apply, stageOneHomotopy, stageTwoHomotopy,
@@ -987,12 +882,12 @@ omit r hr in
 /-- The second stage ends at the identity. -/
 private theorem stageTwoHomotopy_one :
     (stageTwoHomotopy φ k hk hε hdisc hf d hd₀ hd₁).curry 1 = ContinuousMap.id _ := by
-  refine morseCellAttachment_continuousMap_ext φ k hk hε hdisc hf (fun x ↦ ?_) fun i w ↦ ?_
+  refine morseCellAttachment_continuousMap_ext φ k hk hdisc hf hε (fun x ↦ ?_) fun i w ↦ ?_
   · rw [ContinuousMap.curry_apply, stageTwoHomotopy_morseCellAttachmentIncl]
     rfl
   · rw [ContinuousMap.curry_apply, stageTwoHomotopy,
       morseCellAttachmentProdDesc_morseCellAttachmentCell, stageTwoMap, ContinuousMap.comp_apply,
-      clampMap_one]
+      TopCat.clampMap_one]
     rfl
 
 include hR hd₀ hd₁ in
@@ -1010,11 +905,11 @@ private theorem homotopicRel_widthChangeInverse_comp_morseCellComparison
         (morseCellComparison φ k hk hε hdisc hf).hom).HomotopicRel (ContinuousMap.id _)
       (range (morseCellAttachmentIncl φ k hk hε hdisc hf)) := by
   rw [← image_univ]
-  exact ⟨((morseCellAttachmentHomotopyRel φ k hk hε hdisc hf _ univ fun t x _ ↦ by
+  exact ⟨((morseCellAttachmentHomotopyRel φ k hk hdisc hf hε _ univ fun t x _ ↦ by
       rw [stageOneHomotopy_morseCellAttachmentIncl, stageOneHomotopy_morseCellAttachmentIncl]).cast
     (stageOneHomotopy_zero φ k hk hε hdisc hf d r hr R hR hd₀ hd₁ g hg)
     (stageOneHomotopy_one φ k hk hε hdisc hf d r hr hd₀ hd₁)).trans
-    ((morseCellAttachmentHomotopyRel φ k hk hε hdisc hf _ univ fun t x _ ↦ by
+    ((morseCellAttachmentHomotopyRel φ k hk hdisc hf hε _ univ fun t x _ ↦ by
       rw [stageTwoHomotopy_morseCellAttachmentIncl, stageTwoHomotopy_morseCellAttachmentIncl]).cast
     rfl (stageTwoHomotopy_one φ k hk hε hdisc hf d hd₀ hd₁))⟩
 
@@ -1030,7 +925,7 @@ private theorem stageAOuter_zero (i : ι) (t : I) (θ : TopCat.diskBoundary.{u} 
         (q.1, (φ i).morseAnnulusMap (hk i) hε (hdisc i) (hf i) d (σ q.2.1, q.2.2)),
         by fun_prop⟩)) (t, 0, θ) =
       ((((φ i).morseCharacteristicMap (hk i) hε (hdisc i) (hf i)).hom.comp
-        (ballScale (k i) (by norm_num : (0 : ℝ) < 2⁻¹))).comp ContinuousMap.snd)
+        (TopCat.ballScale (k i) (by norm_num : (0 : ℝ) < 2⁻¹))).comp ContinuousMap.snd)
         (t, ⟨(2⁻¹ : ℝ) • θ.down.val, TopCat.smul_diskBoundary_mem_closedBall (by norm_num) θ⟩) := by
   have h := (φ i).coe_morseAnnulusMap_one (hk i) hε (hdisc i) (hf i) d θ
   refine Subtype.ext ?_
@@ -1038,7 +933,7 @@ private theorem stageAOuter_zero (i : ι) (t : I) (θ : TopCat.diskBoundary.{u} 
     coe_sublevelInclusion_apply]
   rw [hFS _ _ (h ▸ ((φ i).morseAttachingMap (hk i) hε (hdisc i) (hf i) θ).property), h,
     OpenPartialHomeomorph.coe_morseAttachingMap_apply,
-    OpenPartialHomeomorph.coe_morseCharacteristicMap_apply, coe_ballScale_down]
+    OpenPartialHomeomorph.coe_morseCharacteristicMap_apply, TopCat.coe_ballScale_down]
   exact congrArg _ (inv_smul_smul₀ (by norm_num : (2⁻¹ : ℝ) ≠ 0) _).symm
 
 /-- The first stage of the homotopy `Φ ∘ W ≃ Φ'` on the `i`-th cell of the attachment at width
@@ -1047,7 +942,7 @@ from `r` to the identity applied to the negative-coordinate annulus on its compl
 private def stageAMap (i : ι) : C(I × TopCat.disk.{u} (k i), {x | f x ≤ c + ε}) :=
   TopCat.discGlue (by norm_num : (0 : ℝ) < 2⁻¹)
     ((((φ i).morseCharacteristicMap (hk i) hε (hdisc i) (hf i)).hom.comp
-      (ballScale (k i) (by norm_num : (0 : ℝ) < 2⁻¹))).comp ContinuousMap.snd)
+      (TopCat.ballScale (k i) (by norm_num : (0 : ℝ) < 2⁻¹))).comp ContinuousMap.snd)
     ((sublevelInclusion f (c - ε * (d : ℝ) ^ 2) (c + ε) (sub_mul_sq_le_add hε d)).comp (F.comp
       ⟨fun q : I × (I × TopCat.diskBoundary.{u} (k i)) ↦
         (q.1, (φ i).morseAnnulusMap (hk i) hε (hdisc i) (hf i) d (σ q.2.1, q.2.2)),
@@ -1058,7 +953,7 @@ private theorem stageAMap_of_norm_le (i : ι) (t : I) {x : TopCat.disk.{u} (k i)
     (hx : ‖x.down.val‖ ≤ 2⁻¹) :
     stageAMap φ k hk hε hdisc hf d F hFS i (t, x) =
       (φ i).morseCharacteristicMap (hk i) hε (hdisc i) (hf i)
-        (ballScale (k i) (by norm_num : (0 : ℝ) < 2⁻¹)
+        (TopCat.ballScale (k i) (by norm_num : (0 : ℝ) < 2⁻¹)
           ⟨x.down.val, mem_closedBall_zero_iff.2 hx⟩) :=
   TopCat.discGlue_apply_of_norm_le _ _ _ _ _ hx
 
@@ -1199,8 +1094,8 @@ private theorem stageAHomotopy_zero :
     (stageAHomotopy φ k hk hε hdisc hf d F hFS).curry 0 =
       (morseCellComparison φ k hk hε hdisc hf).hom.comp
         (widthChangeMap φ k hk hε hdisc hf d r hr).hom := by
-  refine morseCellAttachment_continuousMap_ext φ k hk (mul_sq_nonneg hε d)
-    (negativeDisc_mul_sq_subset φ k hε hdisc d) hf (fun x ↦ ?_) fun i x ↦ ?_
+  refine morseCellAttachment_continuousMap_ext φ k hk
+    (negativeDisc_mul_sq_subset φ k hε hdisc d) hf (mul_sq_nonneg hε d) (fun x ↦ ?_) fun i x ↦ ?_
   · rw [ContinuousMap.curry_apply, stageAHomotopy_morseCellAttachmentIncl,
       ContinuousMap.comp_apply, widthChangeMap_morseCellAttachmentIncl]
     refine Subtype.ext ?_
@@ -1214,8 +1109,8 @@ include hF₁ in
 private theorem stageAHomotopy_one :
     (stageAHomotopy φ k hk hε hdisc hf d F hFS).curry 1 =
       (stageBHomotopy φ k hk hε hdisc hf d).curry 0 := by
-  refine morseCellAttachment_continuousMap_ext φ k hk (mul_sq_nonneg hε d)
-    (negativeDisc_mul_sq_subset φ k hε hdisc d) hf (fun x ↦ ?_) fun i x ↦ ?_
+  refine morseCellAttachment_continuousMap_ext φ k hk
+    (negativeDisc_mul_sq_subset φ k hε hdisc d) hf (mul_sq_nonneg hε d) (fun x ↦ ?_) fun i x ↦ ?_
   · rw [ContinuousMap.curry_apply, ContinuousMap.curry_apply,
       stageAHomotopy_morseCellAttachmentIncl, stageBHomotopy_morseCellAttachmentIncl, hF₁]
   · rw [ContinuousMap.curry_apply, ContinuousMap.curry_apply, stageAHomotopy, stageBHomotopy,
@@ -1229,8 +1124,8 @@ private theorem stageBHomotopy_one :
       (sublevelInclusion f (c + ε * (d : ℝ) ^ 2) (c + ε) (add_mul_sq_le_add hε d)).comp
         (morseCellComparison φ k hk (mul_sq_nonneg hε d)
           (negativeDisc_mul_sq_subset φ k hε hdisc d) hf).hom := by
-  refine morseCellAttachment_continuousMap_ext φ k hk (mul_sq_nonneg hε d)
-    (negativeDisc_mul_sq_subset φ k hε hdisc d) hf (fun x ↦ ?_) fun i x ↦ ?_
+  refine morseCellAttachment_continuousMap_ext φ k hk
+    (negativeDisc_mul_sq_subset φ k hε hdisc d) hf (mul_sq_nonneg hε d) (fun x ↦ ?_) fun i x ↦ ?_
   · rw [ContinuousMap.curry_apply, stageBHomotopy_morseCellAttachmentIncl]
     refine Subtype.ext ?_
     rw [ContinuousMap.comp_apply, coe_sublevelInclusion_apply, coe_sublevelInclusion_apply,
@@ -1253,16 +1148,16 @@ private theorem homotopicRel_morseCellComparison_comp_widthChangeMap :
           hf).hom)
       (morseCellAttachmentIncl φ k hk (mul_sq_nonneg hε d)
         (negativeDisc_mul_sq_subset φ k hε hdisc d) hf '' {x | f x ≤ c - ε}) :=
-  ⟨((morseCellAttachmentHomotopyRel φ k hk (mul_sq_nonneg hε d)
-      (negativeDisc_mul_sq_subset φ k hε hdisc d) hf _ _ fun t x hx ↦ by
+  ⟨((morseCellAttachmentHomotopyRel φ k hk
+      (negativeDisc_mul_sq_subset φ k hε hdisc d) hf (mul_sq_nonneg hε d) _ _ fun t x hx ↦ by
         rw [stageAHomotopy_morseCellAttachmentIncl, stageAHomotopy_morseCellAttachmentIncl]
         refine Subtype.ext ?_
         rw [coe_sublevelInclusion_apply, coe_sublevelInclusion_apply, hFS t x hx,
           hFS 0 x hx]).cast
     (stageAHomotopy_zero φ k hk hε hdisc hf d r hr F hF₀ hFS)
     (stageAHomotopy_one φ k hk hε hdisc hf d F hF₁ hFS)).trans
-    ((morseCellAttachmentHomotopyRel φ k hk (mul_sq_nonneg hε d)
-      (negativeDisc_mul_sq_subset φ k hε hdisc d) hf _ _ fun t x _ ↦ by
+    ((morseCellAttachmentHomotopyRel φ k hk
+      (negativeDisc_mul_sq_subset φ k hε hdisc d) hf (mul_sq_nonneg hε d) _ _ fun t x _ ↦ by
         rw [stageBHomotopy_morseCellAttachmentIncl, stageBHomotopy_morseCellAttachmentIncl]).cast
     rfl (stageBHomotopy_one φ k hk hε hdisc hf d))⟩
 
@@ -1288,9 +1183,8 @@ private theorem homotopicRel_morseCellComparison_comp_widthChangeInverse
       {x | f x ≤ c - ε} := by
   -- Each point `x` of the lower sublevel is fixed by `R` and lies in `M_{c-εd²}`.
   have hRx (x : {x | f x ≤ c + ε}) (hx : f x ≤ c - ε) :
-      R x = ⟨x, (hx.trans (sub_le_sub_mul_sq hε d)).trans (by nlinarith [mul_sq_nonneg hε d])⟩ :=
-    Subtype.ext (hR x ((hx.trans (sub_le_sub_mul_sq hε d)).trans
-      (by nlinarith [mul_sq_nonneg hε d])))
+      R x = ⟨x, hx.trans (sub_le_add_mul_sq hε d)⟩ :=
+    Subtype.ext (hR x (hx.trans (sub_le_add_mul_sq hε d)))
   have h₁ := ContinuousMap.HomotopicRel.precomp
     (homotopicRel_morseCellComparison_comp_widthChangeMap φ k hk hε hdisc hf d r hr F hF₀ hF₁ hFS)
     (g.comp R)
@@ -1310,11 +1204,10 @@ private theorem homotopicRel_morseCellComparison_comp_widthChangeInverse
     refine ⟨morseCellAttachmentIncl φ k hk (mul_sq_nonneg hε d)
       (negativeDisc_mul_sq_subset φ k hε hdisc d) hf
         ⟨x, (show f x ≤ c - ε from hx).trans (sub_le_sub_mul_sq hε d)⟩, ?_⟩
-    rw [hRx x hx]
-    exact Subtype.ext (coe_morseCellComparison_morseCellAttachmentIncl _ _ _ _ _ _ _)
+    rw [hRx x hx, morseCellComparison_morseCellAttachmentIncl]
+    exact Subtype.ext (coe_sublevelInclusion_apply f _ _)
   have hsub₃ : {x : {x | f x ≤ c + ε} | f x ≤ c - ε} ⊆ {x | f x ≤ c + ε * (d : ℝ) ^ 2} :=
-    fun x hx ↦ ((show f x ≤ c - ε from hx).trans (sub_le_sub_mul_sq hε d)).trans
-      (by nlinarith [mul_sq_nonneg hε d])
+    fun x hx ↦ (show f x ≤ c - ε from hx).trans (sub_le_add_mul_sq hε d)
   exact (h₁.mono hsub₁).trans ((h₂.mono hsub₂).trans (hRh.mono hsub₃))
 
 end WidthChange
@@ -1324,19 +1217,6 @@ section Smooth
 variable {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {Iₘ : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [FiniteDimensional ℝ E]
   [Iₘ.Boundaryless] [IsManifold Iₘ ∞ M] [T2Space M] {n : ℕ} {ι : Type u} {f : M → ℝ} {c ε : ℝ}
-
-omit [FiniteDimensional ℝ E] [Iₘ.Boundaryless] [IsManifold Iₘ ∞ M] [T2Space M] in
-/-- In a compact band `f⁻¹[a, b]` whose critical points lie in normal-form charts at the level `c`,
-a narrower band avoiding the level `c` contains no critical point. -/
-private theorem mfderiv_ne_zero_of_apply_ne
-    {ψ : ι → PartialDiffeomorph Iₘ 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) M (EuclideanSpace ℝ (Fin n)) ∞}
-    {k : ι → ℕ}
-    (hf : ∀ i, ∀ y ∈ (ψ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ i y j ^ 2)
-    {a b : ℝ} (hcrit : criticalPoints Iₘ f ∩ f ⁻¹' Icc a b ⊆ ⋃ i, (ψ i).source) {x : M}
-    (ha : a ≤ f x) (hb : f x ≤ b) (hc : f x ≠ c) : mfderiv Iₘ 𝓘(ℝ) f x ≠ 0 := fun h0 ↦ by
-  have hx : x ∈ criticalPoints Iₘ f := mem_criticalPoints_iff_mfderiv_eq_zero.2 h0
-  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcrit ⟨hx, ha, hb⟩)
-  exact hc (eq_of_mem_criticalPoints_of_mem_source (hf i) hi hx)
 
 omit [FiniteDimensional ℝ E] [Iₘ.Boundaryless] [IsManifold Iₘ ∞ M] [T2Space M] in
 /-- For charts whose targets contain the closed negative-coordinate disc of radius `√ε`, some
@@ -1414,16 +1294,8 @@ theorem exists_morseCellAttachment_homotopyEquiv [Finite ι] (hfs : ContMDiff I�
     (hcompact.of_isClosed_subset (isClosed_Icc.preimage hfs.continuous)
       (preimage_mono (Icc_subset_Icc (by linarith) le_rfl)))
     fun x ha hb ↦ mfderiv_ne_zero_of_apply_ne hf hcrit (by linarith) hb (by intro h; linarith)
-  have hr' : ∀ x : {x | f x ≤ c - ε * (d : ℝ) ^ 2}, f x ≤ c - ε → (r x : M) = x := fun x hx ↦ by
-    have hx' : sublevelInclusion f (c - ε) (c - ε * (d : ℝ) ^ 2) (sub_le_sub_mul_sq hε.le d)
-        ⟨x, hx⟩ = x := Subtype.ext (coe_sublevelInclusion_apply _ _ _)
-    rw [← hx', hr]
-    exact (coe_sublevelInclusion_apply _ _ _).symm
-  have hR' : ∀ x : {x | f x ≤ c + ε}, f x ≤ c + ε * (d : ℝ) ^ 2 → (R x : M) = x := fun x hx ↦ by
-    have hx' : sublevelInclusion f (c + ε * (d : ℝ) ^ 2) (c + ε) (add_mul_sq_le_add hε.le d)
-        ⟨x, hx⟩ = x := Subtype.ext (coe_sublevelInclusion_apply _ _ _)
-    rw [← hx', hR]
-    exact (coe_sublevelInclusion_apply _ _ _).symm
+  have hr' := coe_apply_of_leftInverse_sublevelInclusion hr
+  have hR' := coe_apply_of_leftInverse_sublevelInclusion hR
   refine ⟨widthChangeInverse φ k hk hε.le hdisc hf d r hr' R g,
     widthChangeInverse_sublevelInclusion φ k hk hε.le hdisc hf d r hr' R hR' g hg,
     homotopicRel_widthChangeInverse_comp_morseCellComparison φ k hk hε.le hdisc hf d r hr' R hR'

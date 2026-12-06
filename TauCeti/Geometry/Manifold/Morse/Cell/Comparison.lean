@@ -57,6 +57,8 @@ level are handled simultaneously.
   compatible maps on the lower sublevel and on the discs.
 * `TauCeti.morseCellAttachmentProdDesc`: the map `I × (M_{c-ε} ∪_α ⨆ᵢ D^{k i}) → Y` induced by
   compatible maps on `I × M_{c-ε}` and on the cylinders `I × D^{k i}`.
+* `TauCeti.morseCellAttachmentHomotopyRel`: a map `I × (M_{c-ε} ∪_α ⨆ᵢ D^{k i}) → Y` constant
+  in time on a set of the lower sublevel, as a homotopy relative to that set.
 * `TauCeti.morseCellComparison`: the comparison map `M_{c-ε} ∪_α ⨆ᵢ D^{k i} → M_{c+ε}`.
 * `TauCeti.morseCellAttachmentIso`: when the attaching maps of two chart families agree strictly
   up to homeomorphisms `h i` of the discs, the homeomorphism between their cell attachments which
@@ -158,6 +160,16 @@ theorem morseAttachingMap_comp_morseCellAttachmentIncl (hε : 0 ≤ ε) (i : ι)
   simpa using Sigma.ι (fun i ↦ TopCat.diskBoundary.{u} (k i)) i ≫=
     (isPushout_morseCellAttachment φ k hk hdisc hf hε).w
 
+/-- The pointwise form of `TauCeti.morseAttachingMap_comp_morseCellAttachmentIncl`: the attaching
+point of `θ` is the boundary point `θ` of the cell. -/
+theorem morseCellAttachmentIncl_morseAttachingMap (hε : 0 ≤ ε) (i : ι)
+    (θ : TopCat.diskBoundary.{u} (k i)) :
+    morseCellAttachmentIncl φ k hk hε hdisc hf
+        ((φ i).morseAttachingMap (hk i) hε (hdisc i) (hf i) θ) =
+      morseCellAttachmentCell φ k hk hε hdisc hf i (TopCat.diskBoundaryInclusion (k i) θ) := by
+  rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
+    morseAttachingMap_comp_morseCellAttachmentIncl]
+
 /-- A map on the lower sublevel and maps on the discs which agree on the boundary spheres induce a
 map out of `TauCeti.morseCellAttachment`. -/
 def morseCellAttachmentDesc (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
@@ -206,6 +218,19 @@ theorem morseCellAttachment_hom_ext {Z : TopCat.{u}} (hε : 0 ≤ ε)
   (isPushout_morseCellAttachment φ k hk hdisc hf hε).hom_ext h₀ (Sigma.hom_ext _ _ fun i ↦ by
     simpa using h i)
 
+/-- Continuous maps out of `TauCeti.morseCellAttachment` agree when they agree on the lower sublevel
+and on every cell: the pointwise form of `TauCeti.morseCellAttachment_hom_ext`. -/
+theorem morseCellAttachment_continuousMap_ext (hε : 0 ≤ ε) {Y : Type u} [TopologicalSpace Y]
+    {F G : C(morseCellAttachment φ k hk hε hdisc hf, Y)}
+    (h₀ : ∀ x, F (morseCellAttachmentIncl φ k hk hε hdisc hf x) =
+      G (morseCellAttachmentIncl φ k hk hε hdisc hf x))
+    (h : ∀ i w, F (morseCellAttachmentCell φ k hk hε hdisc hf i w) =
+      G (morseCellAttachmentCell φ k hk hε hdisc hf i w)) :
+    F = G :=
+  congrArg TopCat.Hom.hom (morseCellAttachment_hom_ext φ k hk hdisc hf hε
+    (g := TopCat.ofHom F) (g' := TopCat.ofHom G) (by ext x; exact h₀ x) fun i ↦ by
+      ext w; exact h i w)
+
 /-- Every point of `TauCeti.morseCellAttachment` lies in the lower sublevel or in a cell. -/
 theorem range_morseCellAttachmentIncl_union_iUnion_range_morseCellAttachmentCell (hε : 0 ≤ ε) :
     range (morseCellAttachmentIncl φ k hk hε hdisc hf) ∪
@@ -251,6 +276,22 @@ theorem morseCellAttachmentProdDesc_morseCellAttachmentCell (t : I) (i : ι)
     ConcreteCategory.comp_apply]
   exact ((isPushout_morseCellAttachment φ k hk hdisc hf hε).cylinderDesc_inr L _ _ t _).trans
     (TopCat.sigmaCylinderDesc_ι C t i w)
+
+/-- A homotopy out of `TauCeti.morseCellAttachment`, given as a continuous map on
+`I × (M_{c-ε} ∪_α ⨆ᵢ D^{k i})` which is constant in time at the points of a set `S` of the lower
+sublevel: a homotopy from its time `0` slice to its time `1` slice relative to `S`. -/
+def morseCellAttachmentHomotopyRel (H : C(I × morseCellAttachment φ k hk hε hdisc hf, Y))
+    (S : Set {x | f x ≤ c - ε})
+    (hS : ∀ t, ∀ x ∈ S, H (t, morseCellAttachmentIncl φ k hk hε hdisc hf x) =
+      H (0, morseCellAttachmentIncl φ k hk hε hdisc hf x)) :
+    (H.curry 0).HomotopyRel (H.curry 1) (morseCellAttachmentIncl φ k hk hε hdisc hf '' S) where
+  toFun := H
+  continuous_toFun := H.continuous
+  map_zero_left _ := rfl
+  map_one_left _ := rfl
+  prop' := by
+    rintro t _ ⟨x, hx, rfl⟩
+    exact hS t x hx
 
 end ProdDesc
 
@@ -410,6 +451,13 @@ theorem coe_morseCellComparison_morseCellAttachmentIncl (hε : 0 ≤ ε) (x : {x
       x := by
   rw [← ConcreteCategory.comp_apply, morseCellAttachmentIncl_comp_morseCellComparison]
   exact coe_sublevelInclusion_apply f _ x
+
+/-- The comparison map sends a point of the lower sublevel to that point of `M_{c+ε}`. -/
+theorem morseCellComparison_morseCellAttachmentIncl (hε : 0 ≤ ε) (x : {x | f x ≤ c - ε}) :
+    morseCellComparison φ k hk hε hdisc hf (morseCellAttachmentIncl φ k hk hε hdisc hf x) =
+      sublevelInclusion f (c - ε) (c + ε) (by linarith) x :=
+  Subtype.ext ((coe_morseCellComparison_morseCellAttachmentIncl φ k hk hdisc hf hε x).trans
+    (coe_sublevelInclusion_apply f _ x).symm)
 
 /-- The comparison map sends the point `w` of the cell of the chart `φ i` to
 `φ i⁻¹(√ε • (w, 0))`. -/
