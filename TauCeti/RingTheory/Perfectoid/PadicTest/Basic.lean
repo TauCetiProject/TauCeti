@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
 public import TauCeti.RingTheory.TestRing
 
+import Mathlib.Algebra.Regular.Pi
 import TauCeti.RingTheory.AdicCompletion.Principal
 
 /-!
@@ -40,7 +41,13 @@ the tilt of the base (`TauCeti.PadicTest.tilt`). For a `PreTilt R p`-algebra `b`
 `TauCeti.PadicTest.homTilt b` is the functor `S ↦ Hom (b, S♭)`. The *generic ring*
 of a test is `T = S[1/p]` (`TauCeti.PadicTest.GenericRing`), a localization of a test ring,
 hence a test ring (by `TauCeti.IsTestRing.localization`), and localization at `p` is
-functorial in the test (`TauCeti.PadicTest.genericFunctor`).
+functorial in the test (`TauCeti.PadicTest.genericFunctor`), with canonical natural transformation
+`TauCeti.PadicTest.algToGeneric : algFunctor ⟶ genericFunctor`. Since `p` is a non-zero-divisor
+on `S` (`TauCeti.PadicTest.natCast_mem_nonZeroDivisors_prodRing`), the localization map `S → T` is
+injective (`TauCeti.PadicTest.algebraMap_genericRing_injective`), and `genericRingMap` preserves
+surjectivity and injectivity and extends kernels
+(`TauCeti.PadicTest.genericRingMap_surjective_of_surjective`,
+`TauCeti.PadicTest.genericRingMap_injective_of_injective`, `TauCeti.PadicTest.ker_genericRingMap`).
 
 ## References
 
@@ -310,6 +317,28 @@ theorem homTilt_map (b : Type w) [CommRing b] [Algebra (PreTilt R p) b] {d : Pad
 /-- The *generic ring* `T = S[1/p]` of a `p`-adic test, the localization of its ring away
 from `p`. -/
 abbrev GenericRing : Type u := Localization.Away (p : c.ProdRing)
+
+omit [Fact ¬IsUnit (p : R)] in
+omit [Fact ¬IsUnit (p : R)] in
+/-- `p` is a non-zero-divisor on the ring of a `p`-adic test: each cell is a domain in which
+`p ≠ 0`. -/
+theorem natCast_mem_nonZeroDivisors_prodRing :
+    (p : c.ProdRing) ∈ nonZeroDivisors c.ProdRing := by
+  rw [← isRegular_iff_mem_nonZeroDivisors, Pi.isRegular_iff]
+  intro i
+  have : IsDomain (c.Cell i) := IsCell.toIsDomain (p := p)
+  exact IsRegular.of_ne_zero (IsCell.p_ne_zero (p := p) (V := c.Cell i))
+
+omit [Fact ¬IsUnit (p : R)] in
+/-- The localization map `S → S[1/p]` of a `p`-adic test is injective, since `p` is a
+non-zero-divisor in `S`. Adapted from `grh-lean` (commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+`src/Lib/PadicComparison/HodgeTate/GenericFibre.lean`
+(`New.Variety.PadicTest.eq_zero_of_algebraMap_genericRing`). -/
+theorem algebraMap_genericRing_injective :
+    Function.Injective (algebraMap c.ProdRing c.GenericRing) :=
+  IsLocalization.injective c.GenericRing
+    (Submonoid.powers_le.mpr c.natCast_mem_nonZeroDivisors_prodRing)
 
 omit [Fact ¬IsUnit (p : R)] in
 /-- A map of tests sends `p` to `p`, so the generic ring of the target is also the
