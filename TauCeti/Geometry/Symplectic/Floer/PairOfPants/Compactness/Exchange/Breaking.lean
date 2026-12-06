@@ -432,7 +432,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_positi
     refine hn.trans_eq (setIntegral_congr_fun measurableSet_ball fun y hy ↦
       ω.floerEnergyDensity_congr_of_eventuallyEq _ _
         (comp_heightTruncation_add_eventuallyEq (u (φ n)) ?_))
-    have h1 : dist y.1 z.1 < ε := (le_max_left _ _).trans_lt (Metric.mem_ball.1 hy)
+    rw [Metric.mem_ball, Prod.dist_eq] at hy
+    have h1 : dist y.1 z.1 < ε := (le_max_left _ _).trans_lt hy
     rw [Real.dist_eq, abs_lt] at h1
     linarith [h1.1]
   · -- Once `R` is large, the truncated reading is the reading at `z`.
