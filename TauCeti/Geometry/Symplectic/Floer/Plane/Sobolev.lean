@@ -39,7 +39,9 @@ on the end, up to constants, with the `W^{1,2}` norm of the cylinder.
   Jacobian is at most `4π²`
   (`TauCeti.Floer.PSSPlane.cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le`).
   Pointwise, `ρ(w)^(-1/2) ≤ 1 + |w|`
-  (`TauCeti.Floer.PSSPlane.inv_sqrt_cylindricalWeight_le`).
+  (`TauCeti.Floer.PSSPlane.inv_sqrt_cylindricalWeight_le`), hence `ρ(w)^(-1/2) ≤ 2 |w|` on the part
+  `ε s ≥ 2` of the end
+  (`TauCeti.Floer.PSSPlane.inv_sqrt_cylindricalWeight_cylindricalEndLift_le_two_mul_norm`).
 * **The realization of `D_u`.** Let `u` solve the Floer equation on the end for the perturbation
   `TauCeti.Floer.PSSPlane.perturbation` of a period-one Hamiltonian `H`, with values in a symplectic
   vector space. Its linearized operator `D_u ξ = ∂s ξ + J(z, u z) ∂t ξ + C(z) ξ`
@@ -159,6 +161,17 @@ theorem cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le (p : PS
     (by positivity)]
   nlinarith [sq_nonneg π, sq_nonneg ‖Complex.equivRealProdCLM.symm
     (realChart p.cylindricalEndLift ζ)‖]
+
+/-- On the part `ε s ≥ 2` of the end, the inverse square root of the cylindrical weight at the
+point `w = φ(ζ)` is at most `2 |w|`, since `|w| ≥ 1` there. -/
+theorem inv_sqrt_cylindricalWeight_cylindricalEndLift_le_two_mul_norm (p : PSSPlane)
+    {ζ : ℝ × ℝ} (hζ : 2 ≤ p.endSign * ζ.1) :
+    (√(cylindricalWeight (realChart p.cylindricalEndLift ζ)))⁻¹ ≤
+      2 * ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := by
+  have hd1 : 1 ≤ ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := by
+    rw [norm_symm_realChart_cylindricalEndLift]
+    exact Real.one_le_exp (by nlinarith [Real.two_pi_pos])
+  linarith [inv_sqrt_cylindricalWeight_le (realChart p.cylindricalEndLift ζ)]
 
 /-! ### Comparing the weighted energy with the energies on a disc and on the end -/
 
@@ -434,18 +447,13 @@ theorem norm_floerConformalJetCoeff_cylindricalEndLift_le (ω : SymplecticForm V
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
       (realChart p.cylindricalEndLift ζ)‖ ≤ 1 + B + (1 + B) * B / π := by
   -- The zeroth-order part `C(w)` is at most `(1 + B) B / (2π d)` with `d = |w| ≥ 1`, and the
-  -- inverse square root of the weight is at most `1 + d ≤ 2 d`.
-  have hd1 : 1 ≤ ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := by
-    rw [norm_symm_realChart_cylindricalEndLift]
-    exact Real.one_le_exp (by nlinarith [Real.two_pi_pos])
-  have hρd := inv_sqrt_cylindricalWeight_le (realChart p.cylindricalEndLift ζ)
+  -- inverse square root of the weight is at most `2 d`.
   refine (ω.norm_floerConformalJetCoeff_le_of_norm_floerJetCoeff_comp_le
     (ρ := PSSPlane.cylindricalWeight) (by simp only [hJz]) hB
     (ω.mul_norm_floerLinearizationCoeff_cylindricalEndLift_le hH hHs hζ hu hfl) ?_
     (inv_nonneg.2 pi_pos.le)).trans_eq (by ring)
-  calc _ ≤ 1 + ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := hρd
-    _ ≤ 2 * ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := by linarith
-    _ = _ := by field_simp
+  exact (p.inv_sqrt_cylindricalWeight_cylindricalEndLift_le_two_mul_norm hζ).trans_eq
+    (by field_simp)
 
 /-- **Two PSS-plane perturbations on the end.** Let `(J, H)` and `(J', H')` be the data of the PSS
 plane `p` for two period-one Hamiltonians `H` and `H'`, with each `H(t)` and `H'(t)` of class `C²`,
@@ -509,11 +517,7 @@ theorem mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_cylindricalEn
       rfl rfl
   rw [← hCe H, ← hCe H', ← hJz]
   -- On conformal jets only the zeroth-order parts differ, scaled by `ρ^(-1/2) ≤ 1 + |w| ≤ 2 |w|`.
-  have hd1 : 1 ≤ ‖Complex.equivRealProdCLM.symm w‖ := by
-    rw [norm_symm_realChart_cylindricalEndLift]
-    exact Real.one_le_exp (by nlinarith [Real.two_pi_pos])
-  have hρ := (inv_sqrt_cylindricalWeight_le w).trans
-    (by linarith : 1 + ‖Complex.equivRealProdCLM.symm w‖ ≤ 2 * ‖Complex.equivRealProdCLM.symm w‖)
+  have hρ := p.inv_sqrt_cylindricalWeight_cylindricalEndLift_le_two_mul_norm hζ
   refine le_trans ?_
     (ω.mul_norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_cylindricalEndLift_le hH hH'
       hHs hHs' hζ hu hfl hfl')

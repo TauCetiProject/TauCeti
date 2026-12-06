@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
-import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Fredholm.ContinuousFamily
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
@@ -57,9 +55,11 @@ Those differ by at most `‖dJ‖ ‖X_{H_μ} - X_{H_ν}‖ + ‖J‖ ‖dX_{H_�
 (`TauCeti.SymplecticForm.norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_le`), and on the
 compact set of times `t ∈ [0, 1]` and points of a ball containing `u` on the end, the vector fields
 and their derivatives converge uniformly as `μ → ν`
-(`TauCeti.SymplecticForm.eventually_forall_norm_hamiltonianVectorField_sub_le`). The operators then
-converge in norm (`TauCeti.continuousOn_jetOperator`), and along a path of Fredholm operators the
-index is locally constant (`ContinuousOn.index_eq_of_isPreconnected`).
+(`TauCeti.SymplecticForm.eventually_forall_norm_hamiltonianVectorField_sub_le`), and with them
+the zeroth-order parts of the end data
+(`TauCeti.SymplecticForm.eventually_forall_mul_norm_floerLinearizationCoeff_sub_le`). The
+operators then converge in norm (`TauCeti.continuousOn_jetOperator`), and along a path of Fredholm
+operators the index is locally constant (`ContinuousOn.index_eq_of_isPreconnected`).
 
 ## References
 
@@ -119,50 +119,25 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_sub_le_of_end
           (fun z x ↦ positive.perturbation (H lam) (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ positive.perturbation (H lam) (Complex.equivRealProdCLM.symm z) x Complex.I)
           u (realChart positive.cylindricalEndLift ζ)‖ ≤ ε := by
-  -- The structures `J_q(t)` and their derivatives are bounded over the band.
-  have hKc : IsCompact (Icc (0 : ℝ) 1 ×ˢ closedBall (0 : V) B) :=
-    isCompact_Icc.prod (isCompact_closedBall 0 B)
-  obtain ⟨BJ, hBJ⟩ := hKc.exists_bound_of_continuousOn hJq.continuous.continuousOn
-  obtain ⟨BdJ, hBdJ⟩ := hKc.exists_bound_of_continuousOn
-    (continuous_fderiv_slice_right (f := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
-      hJq).continuousOn
-  set κ := (1 + |BJ|) * (|BdJ| + |BJ|) + 1
-  have hκ : 0 < κ := by positivity
-  set η := π * ε / κ
-  have hη : 0 < η := by positivity
+  have hHt (b : P) (t : ℝ) : ContDiff ℝ 2 (H b t) :=
+    hHs.comp (contDiff_const.prodMk (contDiff_const.prodMk contDiff_id))
+  -- The zeroth-order parts of the end data `H_a(t) dt` converge uniformly over the band.
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-    (ω.eventually_forall_norm_hamiltonianVectorField_sub_le hHs lam hKc hη)]
-    with a ha haη ζ hζ hζt
+    (ω.eventually_forall_mul_norm_floerLinearizationCoeff_sub_le
+      (Jq := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap) hJq hHs lam B
+      (mul_pos pi_pos hε))]
+    with a ha haε ζ hζ hζt
   have hζ2 : 2 ≤ positive.endSign * ζ.1 := by
     rw [endSign_positive, one_mul]
     exact hT.trans hζ
-  set y := u (realChart positive.cylindricalEndLift ζ)
-  have hk : (ζ.2, y) ∈ Icc (0 : ℝ) 1 ×ˢ closedBall (0 : V) B :=
-    ⟨hζt, mem_closedBall_zero_iff.2 (hB ζ hζ)⟩
-  have hHt (b : P) (t : ℝ) : ContDiff ℝ 2 (H b t) :=
-    hHs.comp (contDiff_const.prodMk (contDiff_const.prodMk contDiff_id))
   -- The coefficient fields differ by at most `(1 + ‖J‖) / π` times the end coefficients.
   have hend := ω.mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_cylindricalEndLift_le
     (hH a) (hH lam) (hHt a) (hHt lam) hζ2 (J := fun z ↦ J (a, z)) (J' := fun z ↦ J (lam, z))
     (hJeq a ha ζ hζ) (hJeq lam hlam ζ hζ) ((hu.differentiable one_ne_zero) _) (hF a ha ζ hζ)
     (hF lam hlam ζ hζ)
-  have hC := ω.norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_le
-    (fun ζ' y ↦ (Jq ζ'.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-    (fun ζ' ↦ H a ζ'.2) (fun ζ' ↦ H lam ζ'.2) (u ∘ realChart positive.cylindricalEndLift) ζ
-  obtain ⟨hdist₁, hdist₂⟩ := haη (ζ.2, y) hk
-  have hJb : ‖(Jq ζ.2 y).toLinearMap.toContinuousLinearMap‖ ≤ |BJ| :=
-    (hBJ _ hk).trans (le_abs_self _)
-  have hdJb : ‖fderiv ℝ (fun y ↦ (Jq ζ.2 y).toLinearMap.toContinuousLinearMap) y‖ ≤ |BdJ| :=
-    (hBdJ _ hk).trans (le_abs_self _)
-  refine le_of_mul_le_mul_left ?_ Real.pi_pos
-  calc π * ‖_‖ ≤ (1 + |BJ|) * (|BdJ| * η + |BJ| * η) :=
-        hend.trans (mul_le_mul (by gcongr) (hC.trans (by gcongr <;> assumption))
-          (norm_nonneg _) (by positivity))
-    _ = (1 + |BJ|) * (|BdJ| + |BJ|) * η := by ring
-    _ ≤ κ * η := mul_le_mul_of_nonneg_right (by simp only [κ]; linarith) hη.le
-    _ = π * ε := by
-        simp only [η]
-        field_simp
+  exact le_of_mul_le_mul_left
+    (hend.trans (haε (fun _ _ ↦ 0) (u ∘ realChart positive.cylindricalEndLift) ζ hζt (hB ζ hζ)))
+    pi_pos
 
 /-- **Continuity of the PSS plane operators along a family of Hamiltonians.** Let `(J_a, H_a)`, for
 `a` in a subset `s` of a normed space `P`, be a family of data of the positive PSS plane, with

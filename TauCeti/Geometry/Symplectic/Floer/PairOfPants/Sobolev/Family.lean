@@ -55,7 +55,9 @@ The end coefficients of two Hamiltonians differ by at most
 (`TauCeti.SymplecticForm.norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_le`). Over the
 band `t ∈ [0, 1]` the map `u` stays in a bounded set far out on the ends, and on the compact set of
 times and points so obtained the vector fields `X_{H'_μ}` and their derivatives converge uniformly
-as `μ → ν`. The operators then converge in norm (`TauCeti.continuousOn_jetOperator`), and along a
+as `μ → ν`, and with them the end coefficients
+(`TauCeti.SymplecticForm.eventually_forall_mul_norm_floerLinearizationCoeff_sub_le`). The
+operators then converge in norm (`TauCeti.continuousOn_jetOperator`), and along a
 path of operators with finite-dimensional kernel and closed range the Fredholm property and the
 index are locally constant (`ContinuousOn.isFredholm_of_isPreconnected`,
 `ContinuousOn.index_eq_of_isPreconnected`). Each member has finite-dimensional kernel and closed
@@ -119,35 +121,23 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_sub_le_of_positive
         ω.floerConformalJetCoeff cylindricalWeight
           (fun z y ↦ (J (lam, z) y).toLinearMap.toContinuousLinearMap) (fun z ↦ Ks (lam, z))
           (fun z ↦ Kt (lam, z)) u (positiveEndChart q ζ)‖ ≤ ε := by
-  -- The structures `J_q(t)` and their derivatives are bounded over the band.
-  have hKc : IsCompact (Icc (0 : ℝ) 1 ×ˢ closedBall (0 : V) B) :=
-    isCompact_Icc.prod (isCompact_closedBall 0 B)
-  obtain ⟨BJ, hBJ⟩ := hKc.exists_bound_of_continuousOn hJe.continuous.continuousOn
-  obtain ⟨BdJ, hBdJ⟩ := hKc.exists_bound_of_continuousOn
-    (continuous_fderiv_slice_right (f := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
-      hJe).continuousOn
-  set κ := (1 + |BJ|) * (|BdJ| + |BJ|) + 1
-  have hκ : 0 < κ := by positivity
-  set η := 2 * Real.pi * ε / κ
-  have hη : 0 < η := by positivity
-  -- The end Hamiltonians `H'_{p,q}(t)` are jointly `C²` in `p`, `t` and the point, so their
-  -- vector fields converge uniformly on the compact band.
+  -- The end Hamiltonians `H'_{p,q}(t)` are jointly `C²` in `p`, `t` and the point, so the
+  -- zeroth-order parts of the end data converge uniformly over the band.
   have hG : ContDiff ℝ 2 fun r : P × ℝ × V ↦ positiveEndHamiltonian (H r.1) q r.2.1 r.2.2 := by
     simp only [positiveEndHamiltonian_apply]
     exact contDiff_const.mul (hHs.comp (contDiff_fst.prodMk
       ((contDiff_const.mul contDiff_snd.fst).prodMk contDiff_snd.snd)))
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-    (ω.eventually_forall_norm_hamiltonianVectorField_sub_le
-      (H := fun p ↦ positiveEndHamiltonian (H p) q) hG lam hKc hη)]
-    with p hp hpη ζ hζ hζt
+    (ω.eventually_forall_mul_norm_floerLinearizationCoeff_sub_le
+      (Jq := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
+      (H := fun p ↦ positiveEndHamiltonian (H p) q) hJe hG lam B
+      (mul_pos (by positivity : 0 < 2 * Real.pi) hε))]
+    with p hp hpε ζ hζ hζt
   have hζ2 : 2 ≤ ζ.1 := hR.trans hζ
   have hz : positiveEndChart q ζ ∈ thricePuncturedSphereReal :=
     positiveEndChart_mem_thricePuncturedSphereReal (by linarith)
   have hRz : R ≤ (positiveEndCoord q (positiveEndChart q ζ)).1 := by
     rwa [fst_positiveEndCoord_positiveEndChart]
-  set y := u (positiveEndChart q ζ)
-  have hk : (ζ.2, y) ∈ Icc (0 : ℝ) 1 ×ˢ closedBall (0 : V) B :=
-    ⟨hζt, mem_closedBall_zero_iff.2 (hB ζ hζ hζt)⟩
   have hHt (p : P) (t : ℝ) : ContDiff ℝ 2 (H p q t) :=
     hHs.comp (contDiff_const.prodMk (contDiff_const.prodMk contDiff_id))
   -- The coefficient fields differ by at most `(1 + ‖J‖) / 2π` times the end coefficients.
@@ -156,24 +146,9 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_sub_le_of_positive
     (J := fun z ↦ J (p, z)) (J' := fun z ↦ J (lam, z)) (hJeq p hp ζ hζ) (hJeq lam hlam ζ hζ)
     (hK p hp _ hz hRz).1 (hK p hp _ hz hRz).2 (hK lam hlam _ hz hRz).1 (hK lam hlam _ hz hRz).2
     ((hu _ hz).differentiableAt one_ne_zero) (hF p hp _ hz hRz) (hF lam hlam _ hz hRz)
-  have hC := ω.norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_le
-    (fun ζ' y ↦ (Je ζ'.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-    (fun ζ' ↦ positiveEndHamiltonian (H p) q ζ'.2) (fun ζ' ↦ positiveEndHamiltonian (H lam) q ζ'.2)
-    (u ∘ positiveEndChart q) ζ
-  obtain ⟨hdist₁, hdist₂⟩ := hpη (ζ.2, y) hk
-  have hJb : ‖(Je ζ.2 y).toLinearMap.toContinuousLinearMap‖ ≤ |BJ| :=
-    (hBJ _ hk).trans (le_abs_self _)
-  have hdJb : ‖fderiv ℝ (fun y ↦ (Je ζ.2 y).toLinearMap.toContinuousLinearMap) y‖ ≤ |BdJ| :=
-    (hBdJ _ hk).trans (le_abs_self _)
-  refine le_of_mul_le_mul_left ?_ (by positivity : 0 < 2 * Real.pi)
-  calc 2 * Real.pi * ‖_‖ ≤ (1 + |BJ|) * (|BdJ| * η + |BJ| * η) :=
-        hend.trans (mul_le_mul (by gcongr) (hC.trans (by gcongr <;> assumption))
-          (norm_nonneg _) (by positivity))
-    _ = (1 + |BJ|) * (|BdJ| + |BJ|) * η := by ring
-    _ ≤ κ * η := mul_le_mul_of_nonneg_right (by simp only [κ]; linarith) hη.le
-    _ = 2 * Real.pi * ε := by
-        simp only [η]
-        field_simp
+  exact le_of_mul_le_mul_left
+    (hend.trans (hpε (fun _ _ ↦ 0) (u ∘ positiveEndChart q) ζ hζt (hB ζ hζ hζt)))
+    (by positivity : 0 < 2 * Real.pi)
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
 /-- If the loops of `u` in every positive end chart converge uniformly on `[0, 1]` to loops
