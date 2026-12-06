@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.BoundedVariation
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import TauCeti.Analysis.BoundedVariation
 public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
 import TauCeti.Algebra.BigOperators.ModEq
-import TauCeti.MeasureTheory.Function.BoundedVariation
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # The Denjoy–Koksma inequality
@@ -63,13 +63,14 @@ private theorem natCast_toNat_emod_mul_mod {p : ℤ} {q : ℕ} (hq : 0 < q) (j :
 /-- The core of the Denjoy–Koksma inequality: if `r` permutes `range q` and each `y j` lies in
 the arc `[x₀ + r j / q, x₀ + (r j + 1) / q]`, then `∑_{j < q} f (y j)` is within the variation of
 `f` over `[x₀, x₀ + 1]` of `q` times the integral of `f` over that interval. -/
-private theorem abs_sum_sub_integral_le_of_mem_arcs {q : ℕ} (hq : 0 < q) {f : ℝ → ℝ} {x₀ : ℝ}
+private theorem abs_sum_sub_integral_le_of_mem_arcs {q : ℕ} {f : ℝ → ℝ} {x₀ : ℝ}
     (hf : BoundedVariationOn f (Icc x₀ (x₀ + 1)))
     {r : ℕ → ℕ} (hr_lt : ∀ j, r j < q)
     (hreindex : ∀ g : ℕ → ℝ, ∑ j ∈ range q, g (r j) = ∑ k ∈ range q, g k) {y : ℕ → ℝ}
     (hy : ∀ j < q, y j ∈ Icc (x₀ + r j / q) (x₀ + (r j + 1 : ℕ) / q)) :
     |∑ j ∈ range q, f (y j) - q * ∫ t in x₀..x₀ + 1, f t| ≤
       (eVariationOn f (Icc x₀ (x₀ + 1))).toReal := by
+  have hq : 0 < q := (Nat.zero_le _).trans_lt (hr_lt 0)
   have hq' := (Nat.cast_pos (α := ℝ)).2 hq
   set a : ℕ → ℝ := fun k ↦ x₀ + k / q
   have ha : ∀ ⦃i j⦄, i ≤ j → a i ≤ a j := fun i j h ↦ by
@@ -108,15 +109,15 @@ private theorem abs_sum_sub_integral_le_of_mem_arcs {q : ℕ} (hq : 0 < q) {f : 
 
 /-- The periodic form of `abs_sum_sub_integral_le_of_mem_arcs`: for `f` of period `1`, both the
 integral and the variation of `f` over `[x₀, x₀ + 1]` are those over `[0, 1]`. -/
-private theorem abs_sum_sub_le_of_mem_arcs {q : ℕ} (hq : 0 < q) {f : ℝ → ℝ}
+private theorem abs_sum_sub_le_of_mem_arcs {q : ℕ} {f : ℝ → ℝ}
     (hper : Function.Periodic f 1) (hf : BoundedVariationOn f (Icc 0 1)) (x₀ : ℝ)
     {r : ℕ → ℕ} (hr_lt : ∀ j, r j < q)
     (hreindex : ∀ g : ℕ → ℝ, ∑ j ∈ range q, g (r j) = ∑ k ∈ range q, g k) {y : ℕ → ℝ}
     (hy : ∀ j < q, y j ∈ Icc (x₀ + r j / q) (x₀ + (r j + 1 : ℕ) / q)) :
     |∑ j ∈ range q, f (y j) - q * ∫ t in (0 : ℝ)..1, f t| ≤
       (eVariationOn f (Icc 0 1)).toReal := by
-  have hvar := hper.eVariationOn_Icc_add one_pos x₀
-  have key := abs_sum_sub_integral_le_of_mem_arcs hq (by rw [BoundedVariationOn, hvar]; exact hf)
+  have hvar := hper.eVariationOn_Icc_add x₀
+  have key := abs_sum_sub_integral_le_of_mem_arcs (by rw [BoundedVariationOn, hvar]; exact hf)
     hr_lt hreindex hy
   rwa [hvar, hper.intervalIntegral_add_eq x₀ 0, zero_add] at key
 
@@ -169,7 +170,7 @@ theorem denjoyKoksma {α : ℝ} {p : ℤ} {q : ℕ} (hpq : IsCoprime p q)
       split_ifs <;> field_simp <;> linear_combination -h'
     rw [this, hper.int_mul _ _]
   rw [sum_congr rfl fun j _ ↦ hfr j]
-  refine abs_sum_sub_le_of_mem_arcs hq hper hf x₀ (r := r) (fun j ↦ Nat.mod_lt _ hq)
+  refine abs_sum_sub_le_of_mem_arcs hper hf x₀ (r := r) (fun j ↦ Nat.mod_lt _ hq)
     hc.sum_range_mul_mod fun j hj ↦ ⟨by linarith [(he j hj).1], ?_⟩
   have := (he j hj).2
   have hsplit : ((r j : ℝ) + 1) / q = r j / q + 1 / q := by ring
