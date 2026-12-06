@@ -35,8 +35,8 @@ eigenvalue of the constants. Hence the spectral radius of `P - Π` is `λ⋆`.
 The distance to `π` is half the `L∞` operator norm (the largest absolute row sum) of
 `P ^ t - Π`, which for `t ≥ 1` is `(P - Π) ^ t` when `π` is invariant. Gelfand's formula then
 shows that `d(t) ^ (1 / t)` tends to the spectral radius of `P - Π`, that is to `λ⋆`. The lower
-half of this limit is also the elementary bound `λ⋆ ^ t ≤ 2 d(t)`
-(`ProbabilityTheory.Kernel.Invariant.norm_pow_le_two_mul_tvToStationary`).
+half of this limit is also the elementary bound `λ⋆ ^ t ≤ 2 d(t)` for `t ≠ 0`
+(`ProbabilityTheory.Kernel.Invariant.one_sub_absSpectralGap_pow_le_two_mul_tvToStationary`).
 
 Irreducibility cannot be dropped: for the identity kernel on two states and the uniform law `π`,
 `λ⋆ = 0` while `d(t) = 1 / 2` for every `t`
@@ -263,20 +263,14 @@ theorem Invariant.tendsto_tvToStationary_rpow [IsMarkovKernel κ] [IsIrreducible
         tendsto_natCast_atTop_atTop).const_mul (1 - κ.absSpectralGap)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlower hgelfand ?_ ?_
   · filter_upwards [eventually_ne_atTop 0] with t ht
-    by_cases h : ∃ z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ)), z ≠ 1
-    · obtain ⟨z, hz, hz1, hnorm⟩ := exists_norm_eq_one_sub_absSpectralGap h
-      have hle := hπ.norm_pow_le_two_mul_tvToStationary hz hz1 t
-      rw [hnorm] at hle
-      calc (1 - κ.absSpectralGap) * (1 / 2 : ℝ) ^ (1 / t : ℝ)
-          = ((1 - κ.absSpectralGap) ^ t * (1 / 2)) ^ (1 / t : ℝ) := by
-            rw [Real.mul_rpow (by positivity) (by norm_num), one_div (t : ℝ),
-              Real.pow_rpow_inv_natCast hlam0 ht]
-        _ ≤ κ.tvToStationary π t ^ (1 / t : ℝ) := by
-            gcongr
-            linarith
-    · push Not at h
-      rw [absSpectralGap_eq_one_of_subset h, sub_self, zero_mul]
-      exact Real.rpow_nonneg tvToStationary_nonneg _
+    have hle := hπ.one_sub_absSpectralGap_pow_le_two_mul_tvToStationary (.inl ht)
+    calc (1 - κ.absSpectralGap) * (1 / 2 : ℝ) ^ (1 / t : ℝ)
+        = ((1 - κ.absSpectralGap) ^ t * (1 / 2)) ^ (1 / t : ℝ) := by
+          rw [Real.mul_rpow (by positivity) (by norm_num), one_div (t : ℝ),
+            Real.pow_rpow_inv_natCast hlam0 ht]
+      _ ≤ κ.tvToStationary π t ^ (1 / t : ℝ) := by
+          gcongr
+          linarith
   · filter_upwards [eventually_ne_atTop 0] with t ht
     gcongr
     · exact tvToStationary_nonneg

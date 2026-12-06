@@ -37,8 +37,7 @@ theorem tvToStationary_id (t : ℕ) :
   have hrow (x : Fin 2) :
       tvDist (((Kernel.id : Kernel (Fin 2) (Fin 2)) ^ t) x) (uniformOn Set.univ) / 2 = 1 / 2 := by
     rw [← Kernel.one_def, one_pow, Kernel.one_def, Kernel.id_apply, tvDist_dirac_left]
-    simp [Measure.real, uniformOn_univ]
-    norm_num
+    norm_num [Measure.real, uniformOn_univ]
   refine le_antisymm (Kernel.tvToStationary_le_iff.2 fun x ↦ (hrow x).le) ?_
   rw [← hrow 0]
   exact Kernel.tvDist_pow_apply_div_two_le_tvToStationary _ 0
