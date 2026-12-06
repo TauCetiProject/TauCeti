@@ -465,11 +465,12 @@ theorem nonempty_singularHomology_codiscPair_linearEquiv_int {n : ℕ} (hE : fin
     ((Fintype.card_fin _).trans ContinuousLinearMap.dual_finrank_eq.symm) ℤ (n + 1)
   -- The degree `finrank ℝ E + (n + 1)` of the cotangent statement is `n + 1 + (n + 1)`, the
   -- orientation local system of `T*M` is that of `TM`, and the latter is the sign local system
-  -- of the orientation cover `projHom`, in which `[M]_or` lives.
+  -- of the orientation cover, in which `[M]_or` lives (on its projection read as the abbreviation
+  -- `projHom`).
   let f := eqToIso (by rw [hE]) ≪≫ e ≪≫ HomologicalComplex.homologyMapIso
     (LocalCoefficientSystem.twistedChainComplexCoefficientIso
       ((signLocalSystemIso 𝓘(ℝ, E) ℤ (Fintype.card_fin _)).symm ≪≫
-        eqToIso (Manifold.OrientationCover.signLocalSystem_eq_signLocalSystem_projHom E M ℤ)))
+        eqToIso (VectorBundleOrientationCover.signLocalSystem_def _)))
       (n + 1)
   exact ⟨f.toLinearEquiv.trans (Manifold.OrientationCover.twistedFundamentalClassEquiv M hE).symm⟩
 
