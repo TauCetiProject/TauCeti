@@ -30,9 +30,10 @@ metric on a Banach manifold.
 
 * `TauCeti.Manifold.christoffelSecondKindWithin`: the Christoffel symbols with the derivative of
   the metric taken within a set.
-* `TauCeti.Manifold.christoffelSecondKindWithin_comm` and
-  `TauCeti.Manifold.fderivWithin_apply_eq_christoffelSecondKindWithin_add`: their symmetry and
-  metric compatibility.
+* `TauCeti.Manifold.apply_christoffelSecondKindWithin`,
+  `TauCeti.Manifold.christoffelSecondKindWithin_comm` and
+  `TauCeti.Manifold.fderivWithin_apply_eq_christoffelSecondKindWithin_add`: lowering their index,
+  their symmetry and metric compatibility.
 
 ## References
 
@@ -71,6 +72,16 @@ theorem christoffelSecondKindWithin_def (g : E → E →L[ℝ] E →L[ℝ] ℝ) 
 theorem christoffelSecondKindWithin_univ (g : E → E →L[ℝ] E →L[ℝ] ℝ) (x : E) :
     christoffelSecondKindWithin g Set.univ x = christoffelSecondKind g x := by
   rw [christoffelSecondKindWithin_def, christoffelSecondKind_def, fderivWithin_univ]
+
+/-- Lowering the index of the Christoffel symbols within a set, at a point where the metric value
+is invertible: `g(Γ(u, v), w) = (Dg(u)(v, w) + Dg(v)(u, w) - Dg(w)(u, v)) / 2`, for the derivative
+`Dg` of `g` within the set. -/
+@[simp]
+theorem apply_christoffelSecondKindWithin {s : Set E} (hinv : (g x).IsInvertible) (u v w : E) :
+    g x (christoffelSecondKindWithin g s x u v) w =
+      (fderivWithin ℝ g s x u v w + fderivWithin ℝ g s x v u w -
+        fderivWithin ℝ g s x w u v) / 2 :=
+  apply_christoffelSecondKindOfJet (j := (g x, fderivWithin ℝ g s x)) hinv u v w
 
 /-- The Christoffel symbols within a set of a metric are symmetric, at a point of the set where it
 has unique derivatives. -/

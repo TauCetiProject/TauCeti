@@ -51,6 +51,7 @@ differentiable at the base point.
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `chartChristoffel`: the Christoffel map of `g` in the chart at a point, at that point.
+* `apply_chartChristoffel`: lowering its index where `g` is strong.
 * `chartChristoffel_comm`: it is symmetric.
 * `fderivWithin_chartMetric_apply_eq_chartChristoffel_add`: at a point where `g` is strong, the
   derivative of the chart metric is `D(u)(v, w) = g(Γ(u, v), w) + g(v, Γ(u, w))`.
@@ -103,6 +104,18 @@ theorem chartChristoffel_def (x : M) :
     g.chartChristoffel x = christoffelSecondKindWithin (E := E) (g.chartMetric x) (range I)
       (extChartAt I x x) :=
   (rfl)
+
+/-- Lowering the index of the Christoffel map in the chart at `x`, where `g x` is invertible:
+`g(Γ(u, v), w) = (D(u)(v, w) + D(v)(u, w) - D(w)(u, v)) / 2`, for the derivative `D` within
+`range I` of the chart metric at the chart image of `x`. -/
+theorem apply_chartChristoffel (hx : (g x).IsInvertible) (u v w : E) :
+    g x (g.chartChristoffel x u v) w =
+      (fderivWithin ℝ (g.chartMetric x) (range I) (extChartAt I x x) u v w +
+        fderivWithin ℝ (g.chartMetric x) (range I) (extChartAt I x x) v u w -
+        fderivWithin ℝ (g.chartMetric x) (range I) (extChartAt I x x) w u v) / 2 := by
+  have h := apply_christoffelSecondKindWithin (s := range I)
+    (g.chartMetric_extChartAt_self x ▸ hx) u v w
+  rwa [g.chartMetric_extChartAt_self x] at h
 
 /-- The Christoffel map of a metric in the chart at a point is symmetric. -/
 theorem chartChristoffel_comm (x : M) (u v : E) :
