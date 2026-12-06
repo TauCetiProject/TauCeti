@@ -111,8 +111,11 @@ lemma twistedZeroCellChain_eq_zero (y : skeletonObj C 1)
   exact comp_zero
 
 /-- The class of a coefficient at a point of the `0`-skeleton, read with coefficients restricted
-from the `1`-skeleton, is its class with coefficients restricted from the complex. -/
-private lemma ιTwistedHomology₀_skeletonPair_subspaceSystem_comp_twistedHomologyπ
+from the `1`-skeleton, is its class with coefficients restricted from the complex: the class in
+`H₀(X⁰; L)` of a coefficient, for the coefficients of the pair `(X¹, X⁰)`, followed by the
+projection to `H₀(X⁰, X⁻¹)` and the coefficient identification of the cellular chains, is
+`TauCeti.twistedZeroCellChain`. -/
+lemma ιTwistedHomology₀_skeletonPair_subspaceSystem_comp_twistedHomologyπ
     (y : skeletonObj C 1) :
     ιTwistedHomology₀ ((skeletonPair C 1).subspaceSystem (skeletonSystem C L (1 + 1))) y ≫
         (skeletonPair C 0).twistedHomologyπ _ 0 ≫
