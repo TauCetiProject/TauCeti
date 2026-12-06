@@ -219,7 +219,9 @@ consists of the classes of cycles of `CF^∞` of degree `q`, in which `U ^ k x` 
 noncomputable def signedInfinityHomologyGrading (h : H.IsMaslovGrading χ gr) :
     InternalGrading ℤ (H.signedInfinityHomology ε χ hm) ℚ :=
   (H.infinityGrading ℤ gr).homology
-    (isHomogeneous_restrictScalars_infinity h.isHomogeneous_signedInfinityDifferential)
+    (by
+      rw [infinityGrading_piece]
+      exact h.isHomogeneous_signedInfinityDifferential.restrictScalars _)
     (restrictScalars_signedInfinityDifferential_comp_self_eq_zero hm)
 
 variable (ε hm) in

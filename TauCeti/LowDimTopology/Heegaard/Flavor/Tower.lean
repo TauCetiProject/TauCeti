@@ -155,7 +155,7 @@ integer `k`. -/
 noncomputable def infinityHomologyGrading (h : H.IsMaslovGrading χ gr) :
     InternalGrading (ZMod 2) (H.infinityHomology χ hd) ℚ :=
   (H.infinityGrading (ZMod 2) gr).homology
-    (isHomogeneous_restrictScalars_infinity h.isHomogeneous_infinityDifferential)
+    (by rw [infinityGrading_piece]; exact h.isHomogeneous_infinityDifferential.restrictScalars _)
     (restrictScalars_infinityDifferential_comp_self_eq_zero hd)
 
 variable (hd) in

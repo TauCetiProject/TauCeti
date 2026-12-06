@@ -156,8 +156,6 @@ statements for Maslov gradings are the case `Λ = ⊥`, in which coarsening merg
   coefficients, for a map whose nonzero coefficients respect the grading, and passed along the
   inclusion of `CF⁻` into `CF^∞` and the quotient map onto `CF⁺` for maps intertwined with one of
   degree `-1`.
-* `TauCeti.HeegaardRegionSystem.isHomogeneous_restrictScalars_infinity`: a differential of `CF^∞`
-  of degree `-1` keeps its degree as an `R[X]`-linear map, as it is when it defines `HF^∞`.
 * `TauCeti.HeegaardRegionSystem.exists_eq_add_two_mul_of_notMem_minusLattice`: the degree of a
   homogeneous chain of `CF^∞` outside `CF⁻` is `gr(x) + 2 (k + 1)` for one of its generators `x`.
 * `TauCeti.HeegaardRegionSystem.X_smul_mem_minusGradedPiece`,
@@ -1031,18 +1029,6 @@ theorem isHomogeneous_plus_of_apply_mk
   obtain ⟨c, hc, rfl⟩ := mem_coarsenGrading_plusGrading_piece_iff.mp hy
   rw [hdp]
   exact mk_mem_coarsenGrading_plusGrading_piece (hdi.map_mem hc)
-
-/-- **A differential of `CF^∞` of degree `-1`, as an `R[X]`-linear map.** An `R[T;T⁻¹]`-linear map
-of `CF^∞` of degree `-1` keeps its degree for the grading
-`TauCeti.HeegaardRegionSystem.infinityGrading` after restricting its scalars to `R[X]`, as it is
-when it defines `HF^∞`. -/
-theorem isHomogeneous_restrictScalars_infinity
-    {di : (H.Generator →₀ R[T;T⁻¹]) →ₗ[R[T;T⁻¹]] H.Generator →₀ R[T;T⁻¹]}
-    (hdi : LinearMap.IsHomogeneous di (H.infinityGradedPiece R gr) (H.infinityGradedPiece R gr)
-      (-1)) :
-    LinearMap.IsHomogeneous (di.restrictScalars R[X]) (H.infinityGrading R gr).piece
-      (H.infinityGrading R gr).piece (-1) :=
-  hdi.restrictScalars R[X]
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint]
   {χ : Region → ℤ}
