@@ -44,9 +44,8 @@ theorem adicCompletion_algHom_ext (hI : I.FG) [IsHausdorff (I.map (algebraMap R 
     rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq, Ideal.map_le_iff_le_comap]
     intro r hr
     simpa only [Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes] using Ideal.mem_map_of_mem _ hr
-  have hS : ⨅ n, I.map (algebraMap R S) ^ n = ⊥ :=
-    eq_bot_iff.2 fun x hx ↦ (Submodule.mem_bot _).2 <| IsHausdorff.haus ‹_› x fun n ↦
-      SModEq.zero.2 <| by simpa using (Submodule.mem_iInf _).1 hx n
+  have hS : ⨅ n, I.map (algebraMap R S) ^ n = ⊥ := by
+    simpa using IsHausdorff.iInf_pow_smul ‹IsHausdorff (I.map (algebraMap R S)) S›
   have hA : h₁.comp (IsScalarTower.toAlgHom R A _) = h₂.comp (IsScalarTower.toAlgHom R A _) :=
     ext_of_iInf _ hS H
   exact AlgHom.toRingHom_injective

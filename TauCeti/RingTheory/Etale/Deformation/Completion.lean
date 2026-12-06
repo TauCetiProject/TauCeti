@@ -182,18 +182,24 @@ noncomputable def completionMap (hI : I.FG) (g : D →ₐ[B ⧸ I] D') :
   haveI := M.isAdicComplete_completion hI
   (L.completionHomEquiv hI M.completion).symm ((M.completionMarking hI).symm.toAlgHom.comp g)
 
+/-- With the marking of a completed lift as target marking, the reduced map is
+`completionHomEquiv` followed by that marking. -/
+private theorem reduceMap_completionMarking (hI : I.FG)
+    [IsAdicComplete (I.map (algebraMap B M.completion)) M.completion]
+    (f : L.completion →ₐ[B] M.completion) :
+    (L.completionMarking hI).reduceMap (M.completionMarking hI) f =
+      (M.completionMarking hI).toAlgHom.comp (L.completionHomEquiv hI M.completion f) := by
+  have hM : AlgEquiv.refl.trans (M.completionMarking hI) = M.completionMarking hI :=
+    AlgEquiv.ext fun _ ↦ rfl
+  rw [completionHomEquiv_apply, ← AlgEquiv.reduceMap_trans_right, hM]
+
 /-- The reduction of `completionMap g`, transported along the markings, is `g`. -/
 @[simp]
 theorem reduceMap_completionMap (hI : I.FG) (g : D →ₐ[B ⧸ I] D') :
     (L.completionMarking hI).reduceMap (M.completionMarking hI) (L.completionMap M hI g) = g := by
   have := M.isAdicComplete_completion hI
-  have h := (L.completionHomEquiv hI M.completion).apply_symm_apply
-    ((M.completionMarking hI).symm.toAlgHom.comp g)
-  ext d
-  have hd := congr($h d)
-  simp only [completionHomEquiv_apply, AlgEquiv.reduceMap_apply, AlgEquiv.coe_refl, id_eq,
-    AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at hd
-  rw [AlgEquiv.reduceMap_apply, completionMap, hd, AlgEquiv.apply_symm_apply]
+  rw [reduceMap_completionMarking, completionMap, Equiv.apply_symm_apply, ← AlgHom.comp_assoc,
+    AlgEquiv.comp_symm, AlgHom.id_comp]
 
 /-- A map of completions whose reduction, transported along the markings, is `g` is
 `completionMap g`. -/
@@ -202,10 +208,8 @@ theorem completionMap_unique (hI : I.FG) (g : D →ₐ[B ⧸ I] D')
     (hf : (L.completionMarking hI).reduceMap (M.completionMarking hI) f = g) :
     f = L.completionMap M hI g := by
   have := M.isAdicComplete_completion hI
-  apply (L.completionHomEquiv hI M.completion).injective
-  rw [completionMap, Equiv.apply_symm_apply, completionHomEquiv_apply, ← hf]
-  ext d
-  simp
+  rw [completionMap, Equiv.eq_symm_apply, ← hf, reduceMap_completionMarking, ← AlgHom.comp_assoc,
+    AlgEquiv.symm_comp, AlgHom.id_comp]
 
 /-- The identity of `D` lifts to the identity of the completion. -/
 @[simp]
