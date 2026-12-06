@@ -44,6 +44,9 @@ the plane vortex equations, and the parameter `r` with a dilation of the plane:
 * **Dirac.** Since `u₀` is constant, `∑ₖ c(eₖ) ∇_{eₖ}(α u₀) = ∑ₖ (∇_a α)(eₖ) c(eₖ) u₀`, and by the
   Clifford algebra of the canonical line this vanishes exactly when `∂bar_a α = 0`
   (`sum_covariantDeriv_smul_ι_apply_eq_zero_iff`).
+* **Frames.** A solution of the flat limiting equations whose spinor is written in a constant frame
+  `(u₀, v₀)`, with vanishing `v₀`-component, is a solution `(b, α u₀)` on the canonical line
+  (`sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero`).
 * **Base-independent fields.** Let `x` be a plane vortex field, with connection
   `i (b₁ ds + b₂ dt)` and section `α`, and pull it back to `V` along the normal coordinate
   `z = ⟪e₂, ·⟫ + i ⟪e₃, ·⟫` of a positively oriented unitary frame (`normalCoord`,
@@ -192,6 +195,29 @@ theorem sum_covariantDeriv_smul_ι_apply_eq_zero_iff {κ : Type*} [Fintype κ]
     hu₀ (covariantDeriv b α x : V →ₗ[ℝ] ℂ)).trans (or_iff_right hu₀')
 
 end Dirac
+
+/-! ### Solutions in a frame whose second component vanishes -/
+
+/-- A solution of the flat limiting equations in the frame `(u₀, v₀)` whose second component
+vanishes is a solution `(b, α u₀)` of the flat limiting equations on the canonical line. -/
+theorem sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero
+    {u₀ : positiveHalfSpinors o ρ} (hkl : 2 + 2 = finrank ℝ V) (v₀ : positiveHalfSpinors o ρ)
+    {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → Fin 2 → ℂ} (hα₁ : ∀ z, α z 1 = 0)
+    (hflat : ∀ y, ∑ i, ∑ j, covariantDeriv b (fun z ↦ α z j) y (e i) •
+        ρ (ι Q (e i)) ((![u₀, v₀] j : positiveHalfSpinors o ρ) : W) = 0 ∧
+      (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+        (8⁻¹ : ℝ) • J.kahlerForm -
+          (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (∑ j, α y j • ![u₀, v₀] j) : ⋀[ℝ]^2 V)) :
+    (∀ y, ∑ k, covariantDeriv b (fun z ↦ α z 0) y (e k) • ρ (ι Q (e k)) u₀ = 0) ∧
+      ∀ y, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+        (1 / 8 : ℝ) • J.kahlerForm -
+          (1 / 2 : ℝ) • (quadraticTwoForm o ρ hkl ((α y 0) • u₀) : ⋀[ℝ]^2 V) := by
+  have h0 : (fun z ↦ α z 1) = fun _ ↦ 0 := funext hα₁
+  refine ⟨fun y ↦ ?_, fun y ↦ ?_⟩
+  · simpa [Fin.sum_univ_two, h0, hα₁] using (hflat y).1
+  · simpa [Fin.sum_univ_two, hα₁, one_div] using (hflat y).2
 
 end FourDimensional
 

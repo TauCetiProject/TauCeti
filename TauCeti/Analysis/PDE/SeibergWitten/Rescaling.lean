@@ -57,8 +57,6 @@ uniform bounds on the blown-up fields, is in
 * `TauCeti.SeibergWitten.sum_sum_covariantDeriv_comp_add_smul_eq_zero_iff` and
   `TauCeti.SeibergWitten.add_hodgeStar_extDeriv_comp_add_smul_eq_iff`: the Dirac and curvature
   equations of the blown-up fields at `y` are those of the original fields at `x₀ + h • y`.
-* `TauCeti.SeibergWitten.norm_extDeriv_comp_add_smul`: blowing a connection form up by `h`
-  multiplies the norm of its curvature by `h²`.
 * `TauCeti.SeibergWitten.sum_sum_covariantDeriv_sub_phaseForm_mul_smul`: a unit gauge multiplies
   the Dirac expression by `u`.
 * `sum_sum_covariantDeriv_sub_phaseForm_mul_smul_eq_zero_and_add_hodgeStar_eq_iff`: gauge
@@ -139,15 +137,6 @@ theorem alternatingFormEquiv_symm_neg_extDeriv_comp_add_smul (h : ℝ)
       h ^ 2 • (alternatingFormEquiv V 2).symm (-extDeriv b (x₀ + h • y)) := by
   rw [← Pi.smul_def, extDeriv_fun_smul, extDeriv_comp_add_smul, smul_smul, ← sq,
     ← smul_neg, map_smul]
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- **The size of the blown-up curvature.** Pulling a connection form `b` back along
-`z ↦ x₀ + h • z`, which turns it into `z ↦ h • b (x₀ + h • z)`, multiplies the norm of its
-curvature by `h²`. -/
-theorem norm_extDeriv_comp_add_smul (h : ℝ) (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (x₀ y : V) :
-    ‖extDeriv (fun z ↦ h • b (x₀ + h • z)) y‖ = h ^ 2 * ‖extDeriv b (x₀ + h • y)‖ := by
-  rw [← Pi.smul_def, extDeriv_fun_smul, extDeriv_comp_add_smul, smul_smul, ← sq, norm_smul,
-    Real.norm_of_nonneg (sq_nonneg h)]
 
 /-- **The curvature equation of the blown-up connection.** If `h² r = 1 / 2`, the curvature
 `F = i F_a = -db` of a connection form `b` solves the large-parameter equation

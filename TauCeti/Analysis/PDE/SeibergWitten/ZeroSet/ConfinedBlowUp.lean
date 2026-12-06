@@ -11,7 +11,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.UniformLocalization
 import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.Equicontinuity
-import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.ZeroFreeBlowUp
 
 /-!
 # Confined blow-ups of large-parameter solutions are pulled-back plane vortices
@@ -169,21 +168,9 @@ private theorem forall_apply_one_eq_zero_and_tendsto_norm_apply_zero {h r : ℕ 
       ‖normalCoord e (w - x n)‖ ≤ K₀ * h n) :
     (∀ z, α' z 1 = 0) ∧
       Tendsto (fun y ↦ ‖α' y 0‖) (comap (fun y ↦ ‖normalCoord e y‖) atTop) (𝓝 1) := by
-  -- The gauges are unitary, so the moduli of the blown-up components converge.
-  have hnorm (j : Fin 2) (z : V) : Tendsto (fun n ↦
-      ‖![α (φ n), β (φ n)] j (x (φ n) + h (φ n) • z)‖) atTop (𝓝 ‖α' z j‖) := by
-    have := (((continuous_apply j).tendsto _).comp (hconv.tendsto_at z)).norm
-    simpa [norm_mul, hu] using this
-  -- The coarse bounds make the second component of the limit vanish and give `|α' 0| ≤ 1`.
-  have hKr : Tendsto (fun n ↦ K / r (φ n)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (hr.comp hφ)
-  have hα'1 (z : V) : α' z 1 = 0 := by
-    have := le_of_tendsto_of_tendsto ((hnorm 1 z).pow 2) hKr
-      ((hφ.eventually (hβ₁ z)).mono fun n hn ↦ by simpa using hn)
-    exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm this (sq_nonneg _)))
-  have hα'0 (z : V) : ‖α' z 0‖ ≤ 1 := (sq_le_one_iff₀ (norm_nonneg _)).1 <|
-    le_of_tendsto_of_tendsto ((hnorm 0 z).pow 2) (by simpa using tendsto_const_nhds.add hKr)
-      ((hφ.eventually (hα₁ z)).mono fun n hn ↦ by simpa using hn)
+  obtain ⟨hnorm, hα'1, hα'0⟩ :=
+    tendsto_norm_and_apply_one_eq_zero_and_norm_apply_zero_le_one_of_tendstoLocallyUniformly hr hφ
+      hu hconv hα₁ hβ₁
   -- Localization and confinement give the transverse vacuum condition of the limit.
   refine ⟨hα'1, tendsto_norm_comap_norm_normalCoord hα'0 fun σ hσ ↦ ?_⟩
   obtain ⟨L, hL⟩ := hloc σ hσ
@@ -221,7 +208,7 @@ private theorem abs_extDeriv_apply_le_of_tendstoLocallyUniformly_radialConnectio
   simp only [extDeriv_radialConnection 0 (hB _)] at hlim
   have hle : ‖extDeriv b' y‖ ≤ C / 2 := by
     refine le_of_tendsto hlim.norm ((hcurv y).mono fun n hn ↦ ?_)
-    rw [norm_extDeriv_comp_add_smul]
+    rw [norm_extDeriv_comp_add_smul, Real.norm_eq_abs, sq_abs]
     calc h n ^ 2 * ‖extDeriv (b n) (x n + h n • y)‖ ≤ h n ^ 2 * (C * r n) :=
           mul_le_mul_of_nonneg_left hn (sq_nonneg _)
       _ = C / 2 := by linear_combination C * hrh n
@@ -273,10 +260,11 @@ private theorem forall_tendsto_sq_smul_and_forall_eventually_norm_sq_le {I : Typ
         (max_le (by linarith [sq_nonneg ‖α (ι n) (x n + h (ι n) • y)‖]) zero_le_one)
     have h₂ : C / r (ι n) ^ 2 ≤ C / r (ι n) :=
       div_le_div_of_nonneg_left hC hr' (by nlinarith)
-    linarith [show 2 * C / r (ι n) = C / r (ι n) + C / r (ι n) by ring]
+    calc _ ≤ C / r (ι n) + C / r (ι n) := add_le_add h₁ h₂
+      _ = 2 * C / r (ι n) := by ring
   · -- The curvature blown up about `x n + h • y` is `h² F` at the origin.
     have hA' := hA (ι n) (x n + h (ι n) • y)
-    rw [norm_extDeriv_comp_add_smul, smul_zero, add_zero] at hA'
+    rw [norm_extDeriv_comp_add_smul, Real.norm_eq_abs, sq_abs, smul_zero, add_zero] at hA'
     set F := ‖extDeriv (b (ι n)) (x n + h (ι n) • y)‖
     calc F = 2 * r (ι n) * (h (ι n) ^ 2 * F) := by linear_combination (-2 * F) * hr (ι n)
       _ ≤ 2 * r (ι n) * A := mul_le_mul_of_nonneg_left hA' (by have := hr₀ (ι n); positivity)
