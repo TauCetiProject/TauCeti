@@ -367,7 +367,7 @@ theorem leadingWedgePi_apply (q : Φ → ℕ)
 
 /-- The Kronecker product of one-place `leadingWedgeMatrix` matrices is the indicator matrix of
 `leadingWedgePi q`. -/
-theorem kroneckerPi_leadingWedgeMatrix_apply [Fintype Φ] {R : Type*} [CommSemiring R]
+theorem kroneckerPi_leadingWedgeMatrix_apply [Fintype Φ] {R : Type*} [CommMonoidWithZero R]
     [DecidableEq (∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ))]
     [∀ τ, DecidableEq (ColumnStrictFilling (q τ + M τ) (μ τ))]
     (S : ∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ))
