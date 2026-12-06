@@ -266,7 +266,7 @@ theorem exists_isLocalHom_eq_projHom_comp {Z : CommRingCat.{u} ⥤ Type v} {α :
     have hcomp : CommRingCat.ofHom (l.hom.restrict O U h_le) ≫ ψ =
         CommRingCat.ofHom ((ψ.hom.comp (l.hom.restrict (U.comap l.hom) U (fun _ h ↦ h))).comp
           (O.inclusion (U.comap l.hom) h_le)) := by
-      rw [ValuationSubring.restrict_eq_comp_inclusion l.hom U O h_le]; ext a
+      rw [RingHom.restrict_eq_comp_inclusion l.hom U O h_le]; ext a
       simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply]
     simpa [hψ_comp, Category.assoc, hcomp] using hpush
 

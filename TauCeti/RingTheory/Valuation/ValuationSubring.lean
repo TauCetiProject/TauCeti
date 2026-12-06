@@ -528,6 +528,10 @@ theorem coe_inclusion {K : Type*} [Field K] {R S : ValuationSubring K} (h : R �
   rw [ValuationSubring.inclusion]
   exact Subring.coe_inclusion h a
 
+end ValuationSubring
+
+namespace RingHom
+
 /-- Restricting a field homomorphism `l : K →+* L` to a smaller valuation subring `O ≤ U.comap l`
 factors through `O.inclusion (U.comap l) h_le`. -/
 theorem restrict_eq_comp_inclusion {K L : Type*} [Field K] [Field L]
@@ -536,6 +540,6 @@ theorem restrict_eq_comp_inclusion {K L : Type*} [Field K] [Field L]
       (l.restrict (U.comap l) U (fun _ h ↦ h)).comp (O.inclusion (U.comap l) h_le) := by
   ext a
   rw [RingHom.comp_apply, RingHom.coe_restrict_apply l O U h_le,
-    RingHom.coe_restrict_apply l (U.comap l) U (fun _ h ↦ h), coe_inclusion]
+    RingHom.coe_restrict_apply l (U.comap l) U (fun _ h ↦ h), ValuationSubring.coe_inclusion]
 
-end ValuationSubring
+end RingHom
