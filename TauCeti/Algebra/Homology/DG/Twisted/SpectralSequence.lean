@@ -34,7 +34,7 @@ Dually, for coefficients concentrated in cohomological degrees `≥ k₀` and ge
 most `b`, the stage `F_p` of the index filtration vanishes in each degree `k` with `k + p < k₀`
 (`TauCeti.TwistingCocycle.isZero_twistedIndexSubobject_X`), and the filtration reaches the whole
 twisted complex at `b`. The same generic theorem then gives a strong convergence isomorphism
-`TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGradedOfBoundedAbove` whose page bound
+`TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIndBoundedAbove` whose page bound
 depends only on `k₀`, `b` and `(p, q)`, not on the smallest index of a generator.
 
 Both isomorphisms are instances of
@@ -179,13 +179,13 @@ theorem indexSpectralSequencePageXIsoGraded_eq (hℳ : ∀ k, 0 < k → ℳ k = 
   -- The isomorphism is defined as this generic isomorphism.
   (rfl)
 
-/-- **Strong convergence of the index spectral sequence for coefficients bounded above.** Suppose
-that the coefficients are concentrated in cohomological degrees `≥ k₀` and that every generator
-has index at most `b`. Then, on every page `r ≥ 2` with `b ≤ q + r - 1` and `p + 2q + 3 < k₀ + r`,
-the object at `(p, q)` is the graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtration of the
-cohomology of the twisted complex. The bound on `r` depends only on `k₀`, `b` and `(p, q)`, not on
-the smallest index of a generator. -/
-noncomputable def indexSpectralSequencePageXIsoGradedOfBoundedAbove {k₀ : ℤ}
+/-- **Strong convergence of the index spectral sequence for coefficients cohomologically bounded
+below and indices bounded above.** Suppose that the coefficients are concentrated in
+cohomological degrees `≥ k₀` and that every generator has index at most `b`. Then, on every page
+`r ≥ 2` with `b ≤ q + r - 1` and `p + 2q + 3 < k₀ + r`, the object at `(p, q)` is the graded piece
+`F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtration of the cohomology of the twisted complex. The
+bound on `r` depends only on `k₀`, `b` and `(p, q)`, not on the smallest index of a generator. -/
+noncomputable def indexSpectralSequencePageXIsoGradedOfIndBoundedAbove {k₀ : ℤ}
     (hℳ : ∀ k, k < k₀ → ℳ k = ⊥) {b : ℤ} (hb : ∀ x, ind x ≤ b) (r : ℤ) (hr : 2 ≤ r)
     (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
     ((m.indexSpectralSequence dM hM).page r).X pq ≅
@@ -199,12 +199,12 @@ noncomputable def indexSpectralSequencePageXIsoGradedOfBoundedAbove {k₀ : ℤ}
         (m.twistedIndexSubobject_eq_top hM fun x ↦ (hb x).trans (by omega)).symm) _
 
 /-- The strong convergence isomorphism
-`TwistingCocycle.indexSpectralSequencePageXIsoGradedOfBoundedAbove` is an instance of
+`TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIndBoundedAbove` is an instance of
 `TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIsZero`. -/
-theorem indexSpectralSequencePageXIsoGradedOfBoundedAbove_eq {k₀ : ℤ}
+theorem indexSpectralSequencePageXIsoGradedOfIndBoundedAbove_eq {k₀ : ℤ}
     (hℳ : ∀ k, k < k₀ → ℳ k = ⊥) {b : ℤ} (hb : ∀ x, ind x ≤ b) (r : ℤ) (hr : 2 ≤ r)
     (pq : ℤ × ℤ) (hrb : b ≤ pq.2 + r - 1) (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) :
-    m.indexSpectralSequencePageXIsoGradedOfBoundedAbove hM hℳ hb r hr pq hrb hrk =
+    m.indexSpectralSequencePageXIsoGradedOfIndBoundedAbove hM hℳ hb r hr pq hrb hrk =
       m.indexSpectralSequencePageXIsoGradedOfIsZero hM r hr pq
         (ShortComplex.isZero_homology_of_isZero_X₂ _
           (m.isZero_twistedIndexSubobject_X hM hℳ (by omega)))
