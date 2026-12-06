@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Ideal.KerRingEquiv
 public import TauCeti.RingTheory.Perfectoid.Pair
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Theta.Basic
 public import TauCeti.RingTheory.WittVector.MapEquiv
@@ -34,10 +35,14 @@ This file describes `J` and its behaviour under morphisms of Huber pairs.
 These results are transported from the integral statements for Mathlib's
 `WittVector.fontaineTheta` on `B⁺` (`TauCeti.RingTheory.Perfectoid.Pair` and
 `TauCeti.RingTheory.Perfectoid.Integral.Tilt`) along the identification of `B♭⁺` with
-`PreTilt B⁺ p`, and naturality comes from `TauCeti.Huber.Pair.Hom.tiltTheta_map`.
+`PreTilt B⁺ p` (`TauCeti.Huber.Pair.tiltPlusEquivPreTilt`), under which `θ_B` is
+`fontaineTheta` (`TauCeti.Huber.Pair.tiltTheta_eq_fontaineTheta_comp`), and naturality comes from
+`TauCeti.Huber.Pair.Hom.tiltTheta_map`.
 
 ## Main results
 
+* `TauCeti.Huber.Pair.tiltTheta_eq_fontaineTheta_comp`: `θ_B` is Mathlib's `fontaineTheta` after
+  the identification `TauCeti.Huber.Pair.tiltPlusEquivPreTilt` of `B♭⁺` with `PreTilt B⁺ p`.
 * `TauCeti.Huber.Pair.ker_tiltTheta_eq_span_iff_isDistinguished`,
   `TauCeti.Huber.Pair.ker_tiltTheta_eq_span_iff_isPrimitive`: the generators of `ker θ_B` are its
   distinguished elements, and also its primitive elements.
@@ -75,20 +80,40 @@ private theorem fact_not_isUnit_natCast (P : Pair B) : Fact ¬IsUnit (p : P.plus
   ⟨P.isRingOfIntegralElements.not_isUnit_natCast_of_isTopologicallyNilpotent p Fact.out⟩
 
 variable (p) in
-/-- The identification of the plus ring `B♭⁺` of the tilted pair with Mathlib's `PreTilt B⁺ p`. -/
-private noncomputable def tiltPlusEquivPreTilt (P : Pair B) [Fact ¬IsUnit (p : P.plus)] :
+/-- The identification of the plus ring `B♭⁺` of the tilted pair with Mathlib's `PreTilt B⁺ p`:
+`uniformTilt.plusEquivPreTilt`, which reduces every coordinate modulo `p`, for the plus ring
+`P.plus`. -/
+noncomputable def tiltPlusEquivPreTilt (P : Pair B) [Fact ¬IsUnit (p : P.plus)] :
     (P.tilt (p := p)).plus ≃+* PreTilt P.plus p :=
   (RingEquiv.subringCongr P.tilt_plus).trans
     (uniformTilt.plusEquivPreTilt p P.isRingOfIntegralElements)
 
-/-- Fontaine's map of the pair is Mathlib's `fontaineTheta` after `B♭⁺ ≃+* PreTilt B⁺ p`. -/
-private theorem tiltTheta_eq_fontaineTheta_comp (P : Pair B) [Fact ¬IsUnit (p : P.plus)]
+omit [Nontrivial B] in
+/-- `tiltPlusEquivPreTilt` is `uniformTilt.plusEquivPreTilt` for the plus ring `P.plus`. -/
+theorem tiltPlusEquivPreTilt_apply (P : Pair B) [Fact ¬IsUnit (p : P.plus)]
+    (x : (P.tilt (p := p)).plus) :
+    tiltPlusEquivPreTilt p P x = uniformTilt.plusEquivPreTilt p P.isRingOfIntegralElements
+      (RingEquiv.subringCongr P.tilt_plus x) :=
+  (rfl)
+
+omit [Nontrivial B] in
+/-- The zeroth coordinate of `tiltPlusEquivPreTilt x`, read in `B⁺` through `PreTilt.untilt`, is
+the sharp `x♯ = x⁽⁰⁾` of `x`. -/
+@[simp]
+theorem untilt_tiltPlusEquivPreTilt (P : Pair B) [Fact ¬IsUnit (p : P.plus)]
+    [IsAdicComplete (span {(p : P.plus)}) P.plus] (x : (P.tilt (p := p)).plus) :
+    ((PreTilt.untilt (tiltPlusEquivPreTilt p P x) : P.plus) : B) = uniformTilt.coeff p B 0 x := by
+  simp [tiltPlusEquivPreTilt_apply]
+
+/-- **Fontaine's map of the pair is Mathlib's `fontaineTheta`** after the identification
+`tiltPlusEquivPreTilt` of `B♭⁺` with `PreTilt B⁺ p`, applied coordinatewise to Witt vectors. -/
+theorem tiltTheta_eq_fontaineTheta_comp (P : Pair B) [Fact ¬IsUnit (p : P.plus)]
     [IsAdicComplete (span {(p : P.plus)}) P.plus] :
     P.tiltTheta p = (fontaineTheta P.plus p).comp
       (mapEquiv (p := p) (tiltPlusEquivPreTilt p P) : _ →+* _) := by
   rw [tiltTheta_def, uniformTilt.theta_eq_fontaineTheta, RingHom.comp_assoc]
   congr 1
-  exact RingHom.ext fun w ↦ WittVector.ext fun n ↦ by simp [tiltPlusEquivPreTilt, map_coeff]
+  exact RingHom.ext fun w ↦ WittVector.ext fun n ↦ by simp [tiltPlusEquivPreTilt_apply, map_coeff]
 
 /-- `ξ` generates `ker θ` of the pair exactly when its image generates Mathlib's `ker θ` on
 `W(PreTilt B⁺ p)`. -/
@@ -96,11 +121,7 @@ private theorem ker_tiltTheta_eq_span_iff (P : Pair B) [Fact ¬IsUnit (p : P.plu
     [IsAdicComplete (span {(p : P.plus)}) P.plus] (ξ : WittVector p (P.tilt (p := p)).plus) :
     RingHom.ker (P.tiltTheta p) = span {ξ} ↔
       RingHom.ker (fontaineTheta P.plus p) = span {mapEquiv (tiltPlusEquivPreTilt p P) ξ} := by
-  set e := mapEquiv (p := p) (tiltPlusEquivPreTilt p P)
-  rw [tiltTheta_eq_fontaineTheta_comp, ← RingHom.comap_ker, comap_coe, ← Set.image_singleton,
-    ← map_span e]
-  exact ⟨fun h ↦ by rw [← h, map_comap_of_surjective _ e.surjective],
-    fun h ↦ by rw [h, comap_map_of_bijective _ e.bijective]⟩
+  rw [tiltTheta_eq_fontaineTheta_comp, RingHom.ker_comp_ringEquiv_eq_span_singleton_iff]
 
 variable [IsPerfectoidTateRing p B]
 
@@ -112,7 +133,8 @@ theorem ker_tiltTheta_eq_span_iff_isDistinguished (P : Pair B)
     RingHom.ker (P.tiltTheta p) = span {ξ} ↔ ξ.IsDistinguished := by
   have := P.fact_not_isUnit_natCast (p := p)
   rw [tiltTheta_eq_fontaineTheta_comp, RingHom.mem_ker, RingHom.comp_apply] at hξ
-  rw [ker_tiltTheta_eq_span_iff, ← isDistinguished_mapEquiv_iff (tiltPlusEquivPreTilt p P)]
+  rw [ker_tiltTheta_eq_span_iff, ← isDistinguished_map_iff
+    (tiltPlusEquivPreTilt p P : (P.tilt (p := p)).plus →+* PreTilt P.plus p), ← mapEquiv_apply]
   exact ker_fontaineTheta_eq_span_iff_isDistinguished P hξ
 
 /-- **Every generator of `ker θ` is primitive**: if `ξ` generates `ker θ` of a Huber pair on a
@@ -130,8 +152,8 @@ theorem isPrimitive_of_ker_tiltTheta_eq_span (P : Pair B)
     ((P.ker_tiltTheta_eq_span_iff ξ).mp h)).symm
   have hsharp : ((p : P.plus) * u : B) =
       uniformTilt.coeff p B 0 ((ξ.coeff 0 : (P.tilt (p := p)).plus) : uniformTilt p B) := by
-    rw [← Subring.coe_mul, hu, mapEquiv_apply, map_coeff]
-    simp [tiltPlusEquivPreTilt]
+    rw [← Subring.coe_mul, hu, mapEquiv_apply, map_coeff, RingHom.coe_coe,
+      untilt_tiltPlusEquivPreTilt]
   have hnil : IsTopologicallyNilpotent
       (uniformTilt.coeff p B 0 ((ξ.coeff 0 : (P.tilt (p := p)).plus) : uniformTilt p B)) := by
     rw [← hsharp, mul_comm]
