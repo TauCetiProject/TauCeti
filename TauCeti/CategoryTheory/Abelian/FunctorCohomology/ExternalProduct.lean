@@ -30,7 +30,9 @@ in both arguments (`CategoryTheory.Abelian.Ext.mk₀_comp_externalProduct`) and 
 `CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_eq_of_balanced`), commutes with
 restriction along a functor, and comparison maps (`CategoryTheory.Functor.extComparison`) carry
 external products to external products when they carry the pairing to the pairing
-(`CategoryTheory.Functor.extComparison_externalProduct`).
+(`CategoryTheory.Functor.extComparison_externalProduct`), including the whiskered form along a
+natural transformation `η : Θ' ⟶ φ ⋙ Θ`
+(`CategoryTheory.Functor.extComparison_externalProduct_whiskerRight`).
 
 ## References
 
@@ -275,8 +277,9 @@ theorem Functor.extComparison_externalProduct {C' : Type u'} [Category.{v'} C']
 open Abelian.Ext in
 /-- **Comparison maps respect external products along right-whiskered natural transformations.**
 For `η : Θ' ⟶ φ ⋙ Θ` and `N, N' : A ⥤ AddCommGrpCat` with `N` of flat values, pulling back
-`Ext.externalProduct μ x y h` along `(φ, βK)` and `η ◫ (N ⊗ N')` equals the `μ'`-product of the
-pull-backs along `η ◫ N` and `η ◫ N'`. -/
+`Ext.externalProduct μ x y h` along `(φ, βK)` and
+`whiskerRight η (((objectwiseTensor A).obj N).obj N')` equals the `μ'`-product of the pull-backs
+along `whiskerRight η N` and `whiskerRight η N'`. -/
 theorem Functor.extComparison_externalProduct_whiskerRight {C' : Type u'} [Category.{v'} C']
     {A : Type*} [Category* A] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
@@ -293,6 +296,9 @@ theorem Functor.extComparison_externalProduct_whiskerRight {C' : Type u'} [Categ
         (externalProduct μ x y h) =
       externalProduct μ' (extComparison φ βF (whiskerRight η N) a x)
         (extComparison φ βG (whiskerRight η N') b y) h := by
+  -- The codomain retyping of `objectwiseTensor.whiskerRight_obj_obj` to
+  -- `φ ⋙ ((objectwiseTensor C).obj (Θ ⋙ N)).obj (Θ ⋙ N')` holds by
+  -- `objectwiseTensor.comp_obj_obj` (`rfl`).
   have hη : whiskerRight η (((objectwiseTensor A).obj N).obj N') =
       (((objectwiseTensor C').map (whiskerRight η N)).app (Θ' ⋙ N') ≫
         ((objectwiseTensor C').obj (φ ⋙ Θ ⋙ N)).map (whiskerRight η N') :
