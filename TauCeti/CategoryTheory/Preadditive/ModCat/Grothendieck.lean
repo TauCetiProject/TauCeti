@@ -29,9 +29,15 @@ Filtered colimits of additive functors are exact because they are computed point
 groups. Together with the separator this makes `ModCat.{w} C` Grothendieck abelian in the
 universe `w`, so Mathlib's Grothendieck category API supplies `Ext` groups that live in `w`.
 
+Since every module is a cokernel of a morphism between projectives, and every projective is a
+retract of a coproduct of representables, a natural transformation between colimit-preserving
+functors out of `ModCat.{v} C` is an isomorphism once it is one at the representable modules
+(`TauCeti.ModCat.isIso_of_isIso_app_yoneda`).
+
 ## References
 
-* B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), 1–161, §3.
+* B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), 1–161, §3, and §6, Theorem 6.1
+  (pp. 24–25) for the extension of colimit-preserving functors from the representables.
 -/
 
 public section
@@ -72,5 +78,47 @@ instance [EssentiallySmall.{w} C] : EnoughProjectives (ModCat.{w} C) where
     have (M : ModCat.{w} C) := hasCoproductsOfShape_of_small.{w} (ModCat.{w} C) (G ⟶ M)
     have := (isSeparator_iff_epi G).1 hsep F
     exact ⟨{ p := ∐ fun _ : G ⟶ F ↦ G, f := Sigma.desc fun f : G ⟶ F ↦ f }⟩
+
+open Functor in
+/-- A natural transformation between colimit-preserving functors out of `ModCat.{v} C` is an
+isomorphism as soon as its components at the representable modules are. -/
+theorem isIso_of_isIso_app_yoneda [EssentiallySmall.{v} C] {𝒜 : Type*} [Category* 𝒜]
+    {F G : ModCat.{v} C ⥤ 𝒜} [PreservesColimitsOfSize.{v, v} F]
+    [PreservesColimitsOfSize.{v, v} G] (α : F ⟶ G)
+    [hα : ∀ X : C, IsIso (α.app ((yoneda C).obj X))] : IsIso α := by
+  have : HasCoproducts.{v} (ModCat.{v} C) := ⟨fun _ ↦ inferInstance⟩
+  -- The component at a coproduct of representables is the induced map of coproducts.
+  have hsum (ι : Type v) (X : ι → C) : IsIso (α.app (∐ fun i ↦ (yoneda C).obj (X i))) := by
+    have (j : Discrete ι) :
+        IsIso ((whiskerLeft (Discrete.functor fun i ↦ (yoneda C).obj (X i)) α).app j) :=
+      hα (X j.as)
+    have : IsIso (whiskerLeft (Discrete.functor fun i ↦ (yoneda C).obj (X i)) α) :=
+      NatIso.isIso_of_isIso_app _
+    exact isIso_app_coconePt_of_preservesColimit _ α _ (coproductIsCoproduct _)
+  -- A projective module is a retract of such a coproduct.
+  have hproj (P : ModCat.{v} C) [Projective P] : IsIso (α.app P) := by
+    obtain ⟨ι, X, ⟨r⟩⟩ := exists_retract_coproduct_yoneda P
+    exact (MorphismProperty.isomorphisms 𝒜).of_retract (α.retractArrowApp r) (hsum ι X)
+  have := preservesSmallestColimits_of_preservesColimits F
+  have := preservesSmallestColimits_of_preservesColimits G
+  -- Every module is the cokernel of a morphism between projectives.
+  have (M : ModCat.{v} C) : IsIso (α.app M) := by
+    let f : Projective.over (kernel (Projective.π M)) ⟶ Projective.over M :=
+      Projective.π _ ≫ kernel.ι (Projective.π M)
+    let S := ShortComplex.mk f (Projective.π M) (by simp [f])
+    have hS : S.Exact := by
+      rw [ShortComplex.exact_iff_epi_kernel_lift]
+      have : kernel.lift S.g S.f S.zero = Projective.π _ :=
+        (cancel_mono (kernel.ι S.g)).1 (by simp [S, f])
+      rw [this]
+      infer_instance
+    have : Epi S.g := inferInstanceAs (Epi (Projective.π M))
+    have (j : WalkingParallelPair) : IsIso ((whiskerLeft (parallelPair f 0) α).app j) := by
+      cases j
+      · exact hproj (Projective.over (kernel (Projective.π M)))
+      · exact hproj (Projective.over M)
+    have : IsIso (whiskerLeft (parallelPair f 0) α) := NatIso.isIso_of_isIso_app _
+    exact isIso_app_coconePt_of_preservesColimit _ α _ hS.gIsCokernel
+  exact NatIso.isIso_of_isIso_app α
 
 end TauCeti.ModCat
