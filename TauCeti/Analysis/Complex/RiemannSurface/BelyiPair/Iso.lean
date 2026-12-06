@@ -250,9 +250,8 @@ theorem ramificationPartitions_eq (e : P.Iso Q) :
     have h : (Q.β.finite_fiber y).toFinset =
         (P.β.finite_fiber y).toFinset.map e.toHomeomorph.toEquiv.toEmbedding := by
       ext x
-      simp only [Finite.mem_toFinset, mem_preimage, mem_singleton_iff, Finset.mem_map_equiv]
-      change Q.β x = y ↔ P.β (e.symm x) = y
-      rw [e.symm.β_apply]
+      simp only [Finset.mem_map_equiv, Finite.mem_toFinset, mem_preimage, mem_singleton_iff,
+        Homeomorph.coe_symm_toEquiv, e.coe_toHomeomorph_symm, e.symm.β_apply]
     rw [h, Finset.map_val, Multiset.map_map]
     exact Multiset.map_congr rfl fun x _ ↦ hmult x
   simp only [ramificationPartitions_def, hfiber]
