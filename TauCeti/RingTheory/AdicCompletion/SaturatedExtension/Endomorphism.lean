@@ -22,16 +22,15 @@ Then every `f : Module.End S A` preserves `r ^ n`-divisibility along `i` and ext
 
 ## Main definitions and results
 
-* `TauCeti.exists_smul_eq_map_of_ideal_smul_iff`: `S`-linear endomorphisms preserve `s`-divisibility
-  along `i` whenever `s`-divisibility is detected by `J • ⊤`.
+* `TauCeti.exists_apply_eq_smul_of_ideal_smul_iff`: `S`-linear endomorphisms preserve
+  `s`-divisibility along `i` whenever `s`-divisibility is detected by `J • ⊤`.
 * `TauCeti.existsUnique_end_comp_eq_of_ideal_pow_iff`, `TauCeti.extendEnd`,
-  `TauCeti.extendEnd_comp_eq`, `TauCeti.extendEnd_apply`, `TauCeti.extendEnd_injective`: unique
-  endomorphism extension algebra on `M`.
-* `IsLocalizedModule.eq_zero_of_mapsTo_range_of_comp_eq_zero_of_natCast`: additive density
-  vanishing on `Mᵣ →+ Cᵣ` for a natural-number localization scalar `n : ℕ`.
+  `TauCeti.extendEnd_comp_eq`, `TauCeti.extendEnd_apply`, `TauCeti.eq_extendEnd_of_comp_eq`,
+  `TauCeti.extendEnd_injective`: unique endomorphism extension algebra on `M`.
 * `IsLocalizedModule.existsUnique_end_comp_eq_of_ideal_pow_iff`, `IsLocalizedModule.extendEnd`,
   `IsLocalizedModule.extendEnd_apply_localized`, `IsLocalizedModule.extendEnd_apply`,
-  `IsLocalizedModule.extendEnd_mapsTo_range`, `IsLocalizedModule.extendEnd_injective`: unique
+  `IsLocalizedModule.extendEnd_comp_eq`, `IsLocalizedModule.extendEnd_mapsTo_range`,
+  `IsLocalizedModule.eq_extendEnd_of_comp_eq`, `IsLocalizedModule.extendEnd_injective`: unique
   `Set.range l`-preserving extension algebra on `Mᵣ`.
 
 ## Provenance
@@ -50,7 +49,7 @@ namespace TauCeti
 
 /-- If `s`-divisibility along `i : A →ₗ[S] M` is characterized by membership in `J • ⊤` for an
 ideal `J : Ideal S`, then every `S`-linear endomorphism `f` of `A` preserves `s`-divisibility. -/
-theorem exists_smul_eq_map_of_ideal_smul_iff {S A M : Type*} [CommSemiring S] [AddCommMonoid A]
+theorem exists_apply_eq_smul_of_ideal_smul_iff {S A M : Type*} [CommSemiring S] [AddCommMonoid A]
     [Module S A] [AddCommMonoid M] [Module S M] {s : S} {J : Ideal S} {i : A →ₗ[S] M}
     (hJ : ∀ a : A, (∃ x : M, i a = s • x) ↔ a ∈ (J • ⊤ : Submodule S A))
     (f : Module.End S A) {a : A} {x : M} (ha : i a = s • x) :
@@ -72,7 +71,7 @@ include hr hdense hpow in
 theorem existsUnique_end_comp_eq_of_ideal_pow_iff (f : Module.End S A) :
     ∃! G : Module.End S M, G ∘ₗ i = i ∘ₗ f :=
   existsUnique_linearMap_comp_eq_of_saturated_dense hr hdense
-    fun n _ _ ha ↦ exists_smul_eq_map_of_ideal_smul_iff (hpow n) f ha
+    fun n _ _ ha ↦ exists_apply_eq_smul_of_ideal_smul_iff (hpow n) f ha
 
 /-- The unique `S`-algebra homomorphism `Module.End S A →ₐ[S] Module.End S M` extending each
 `S`-linear endomorphism of `A` along `i`. -/
@@ -99,6 +98,12 @@ theorem extendEnd_apply (f : Module.End S A) (a : A) :
     extendEnd hr hdense hpow f (i a) = i (f a) :=
   LinearMap.congr_fun (extendEnd_comp_eq hr hdense hpow f) a
 
+/-- Any `S`-linear endomorphism `G` of `M` satisfying `G ∘ₗ i = i ∘ₗ f` equals
+`TauCeti.extendEnd hr hdense hpow f`. -/
+theorem eq_extendEnd_of_comp_eq {f : Module.End S A} {G : Module.End S M}
+    (hG : G ∘ₗ i = i ∘ₗ f) : G = extendEnd hr hdense hpow f :=
+  ext_of_comp_eq_of_saturated_dense hr hdense (hG.trans (extendEnd_comp_eq hr hdense hpow f).symm)
+
 /-- If `i` is injective, then `TauCeti.extendEnd` is injective. -/
 theorem extendEnd_injective (hi : Function.Injective i) :
     Function.Injective (extendEnd hr hdense hpow) := fun f₁ f₂ h ↦ LinearMap.ext fun a ↦ hi <| by
@@ -111,18 +116,6 @@ namespace IsLocalizedModule
 
 variable {S A M Mᵣ : Type*} [CommRing S] [AddCommGroup A] [Module S A]
   [AddCommGroup M] [Module S M] [AddCommGroup Mᵣ] [Module S Mᵣ]
-
-/-- Additive density vanishing for a natural-number localization scalar `n : ℕ`: every additive map
-`H : Mᵣ →+ Cᵣ` preserving `Set.range lM → Set.range lC` and vanishing on `lM ∘ i` is zero. -/
-theorem eq_zero_of_mapsTo_range_of_comp_eq_zero_of_natCast {C Cᵣ : Type*} [AddCommGroup C]
-    [Module S C] [AddCommGroup Cᵣ] [Module S Cᵣ] {n : ℕ} (lM : M →ₗ[S] Mᵣ) (lC : C →ₗ[S] Cᵣ)
-    [IsLocalizedModule (.powers (n : S)) lM] [IsLocalizedModule (.powers (n : S)) lC]
-    [IsHausdorff (Ideal.span {(n : S)}) C] (hn : IsSMulRegular C (n : S)) {i : A →ₗ[S] M}
-    (hdense : ∀ y : M, ∃ (d : ℕ) (a : A) (w : M), i a = (n : S) ^ d • (y - (n : S) • w))
-    {H : Mᵣ →+ Cᵣ} (hmaps : Set.MapsTo H (Set.range lM) (Set.range lC))
-    (hHi : ∀ a : A, H (lM (i a)) = 0) : H = 0 :=
-  eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense lM lC hn hdense
-    (fun x ↦ by rw [Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, map_nsmul]) hmaps hHi
 
 section ExtendEnd
 
@@ -138,33 +131,13 @@ theorem existsUnique_end_comp_eq_of_ideal_pow_iff (f : Module.End S A) :
     ∃! G : Module.End S Mᵣ,
       G ∘ₗ l ∘ₗ i = l ∘ₗ i ∘ₗ f ∧ Set.MapsTo G (Set.range l) (Set.range l) :=
   existsUnique_linearMap_comp_eq_of_saturated_dense l l hr hdense
-    fun n _ _ ha ↦ TauCeti.exists_smul_eq_map_of_ideal_smul_iff (hpow n) f ha
+    fun n _ _ ha ↦ TauCeti.exists_apply_eq_smul_of_ideal_smul_iff (hpow n) f ha
 
 /-- The unique `S`-algebra homomorphism `Module.End S A →ₐ[S] Module.End S Mᵣ` extending each
 `S`-linear endomorphism of `A` to a `Set.range l`-preserving endomorphism of `Mᵣ`. -/
 noncomputable def extendEnd : Module.End S A →ₐ[S] Module.End S Mᵣ :=
-  let ext (f : Module.End S A) : Module.End S Mᵣ :=
-    map (.powers r) l l (TauCeti.extendEnd hr hdense hpow f)
-  have hmaps (f : Module.End S A) : Set.MapsTo (ext f) (Set.range l) (Set.range l) :=
-    fun _ ⟨x, hx⟩ ↦ ⟨TauCeti.extendEnd hr hdense hpow f x, by rw [← hx, map_apply]⟩
-  have hcomp (f : Module.End S A) (a : A) : ext f (l (i a)) = l (i (f a)) := by
-    simp [ext, map_apply]
-  { toFun := ext
-    map_one' := ext_of_comp_eq_of_saturated_dense l l hr hdense (hmaps 1) (Set.mapsTo_id _)
-      (by ext a; simp [hcomp])
-    map_mul' f g := ext_of_comp_eq_of_saturated_dense l l hr hdense (hmaps (f * g))
-      ((hmaps f).comp (hmaps g)) (by ext a; simp [mul_apply_eq_comp, hcomp])
-    map_zero' := ext_of_comp_eq_of_saturated_dense l l hr hdense (hmaps 0)
-      (fun _ _ ↦ ⟨0, map_zero l⟩) (by ext a; simp [hcomp])
-    map_add' f g := ext_of_comp_eq_of_saturated_dense l l hr hdense (hmaps (f + g))
-      (fun _ hx ↦ by
-        obtain ⟨x₁, hx₁⟩ := hmaps f hx; obtain ⟨x₂, hx₂⟩ := hmaps g hx
-        exact ⟨x₁ + x₂, by simp [map_add, hx₁, hx₂]⟩)
-      (by ext a; simp [hcomp])
-    commutes' s := ext_of_comp_eq_of_saturated_dense l l hr hdense
-      (hmaps (algebraMap S (Module.End S A) s))
-      (fun _ ⟨x, hx⟩ ↦ ⟨s • x, by rw [← hx, map_smul, Module.algebraMap_end_apply]⟩)
-      (by ext a; simp [hcomp, Module.algebraMap_end_apply]) }
+  (AlgHom.ofLinearMap (map (.powers r) l l) (map_id (.powers r) l)
+    (fun f g ↦ map_comp' (.powers r) l l l g f)).comp (TauCeti.extendEnd hr hdense hpow)
 
 /-- On `Set.range l`, `IsLocalizedModule.extendEnd` agrees with `TauCeti.extendEnd`. -/
 theorem extendEnd_apply_localized (f : Module.End S A) (x : M) :
@@ -177,20 +150,28 @@ theorem extendEnd_apply (f : Module.End S A) (a : A) :
     extendEnd l hr hdense hpow f (l (i a)) = l (i (f a)) := by
   rw [extendEnd_apply_localized, TauCeti.extendEnd_apply]
 
+/-- `IsLocalizedModule.extendEnd` satisfies `extendEnd ... f ∘ₗ l ∘ₗ i = l ∘ₗ i ∘ₗ f`. -/
+theorem extendEnd_comp_eq (f : Module.End S A) :
+    extendEnd l hr hdense hpow f ∘ₗ l ∘ₗ i = l ∘ₗ i ∘ₗ f :=
+  LinearMap.ext fun a ↦ extendEnd_apply l hr hdense hpow f a
+
 /-- `IsLocalizedModule.extendEnd` maps `Set.range l` into itself. -/
 theorem extendEnd_mapsTo_range (f : Module.End S A) :
     Set.MapsTo (extendEnd l hr hdense hpow f) (Set.range l) (Set.range l) :=
   fun _ ⟨x, hx⟩ ↦ ⟨TauCeti.extendEnd hr hdense hpow f x, by rw [← hx, extendEnd_apply_localized]⟩
 
+/-- Any `Set.range l`-preserving `S`-linear endomorphism `G` of `Mᵣ` satisfying
+`G ∘ₗ l ∘ₗ i = l ∘ₗ i ∘ₗ f` equals `IsLocalizedModule.extendEnd l hr hdense hpow f`. -/
+theorem eq_extendEnd_of_comp_eq {f : Module.End S A} {G : Module.End S Mᵣ}
+    (hG : G ∘ₗ l ∘ₗ i = l ∘ₗ i ∘ₗ f) (hGm : Set.MapsTo G (Set.range l) (Set.range l)) :
+    G = extendEnd l hr hdense hpow f :=
+  ext_of_comp_eq_of_saturated_dense l l hr hdense hGm (extendEnd_mapsTo_range l hr hdense hpow f)
+    (hG.trans (extendEnd_comp_eq l hr hdense hpow f).symm)
+
 /-- If `i` is injective, then `IsLocalizedModule.extendEnd` is injective. -/
 theorem extendEnd_injective (hi : Function.Injective i) :
-    Function.Injective (extendEnd l hr hdense hpow) := fun f₁ f₂ h ↦ by
-  have hl_inj : Function.Injective l :=
-    (injective_iff_isRegular (.powers r) l).mpr fun s x y hxy ↦ by
-      obtain ⟨d, hd⟩ := (Submonoid.mem_powers_iff (s : S) r).mp s.property
-      simp only [Submonoid.smul_def, ← hd] at hxy
-      exact hr.pow d hxy
-  exact LinearMap.ext fun a ↦ hi (hl_inj <| by
+    Function.Injective (extendEnd l hr hdense hpow) := fun f₁ f₂ h ↦
+  LinearMap.ext fun a ↦ hi (injective_of_isSMulRegular_powers l hr <| by
     rw [← extendEnd_apply l hr hdense hpow f₁ a, h, extendEnd_apply l hr hdense hpow f₂ a])
 
 end ExtendEnd

@@ -29,8 +29,12 @@ of the graph of `(i, g)`. Localizing `M` and `C` at `Submonoid.powers r` gives t
 * `TauCeti.eq_zero_of_comp_eq_zero_of_saturated_dense`: additive density vanishing on `M →+ C`.
 * `TauCeti.ext_of_comp_eq_of_saturated_dense`: uniqueness of `S`-linear extensions `M →ₗ[S] C`.
 * `TauCeti.existsUnique_linearMap_comp_eq_of_saturated_dense`: unique extension `M →ₗ[S] C`.
+* `IsLocalizedModule.injective_of_isSMulRegular_powers`: `l : M →ₗ[S] Mᵣ` is injective when `r`
+  is `M`-regular.
 * `IsLocalizedModule.eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense`: localized
   density vanishing.
+* `IsLocalizedModule.eq_zero_of_mapsTo_range_of_comp_eq_zero_of_natCast`: localized density
+  vanishing for a natural-number localization scalar `n : ℕ`.
 * `IsLocalizedModule.ext_of_comp_eq_of_saturated_dense`: uniqueness of localized `S`-linear
   extensions `Mᵣ →ₗ[S] Cᵣ`.
 * `IsLocalizedModule.existsUnique_linearMap_comp_eq_of_saturated_dense`: localized extension.
@@ -149,6 +153,15 @@ variable {S A M C Mᵣ Cᵣ : Type*} [CommRing S] [AddCommGroup A] [Module S A]
   [AddCommGroup M] [Module S M] [AddCommGroup C] [Module S C]
   [AddCommGroup Mᵣ] [Module S Mᵣ] [AddCommGroup Cᵣ] [Module S Cᵣ]
 
+/-- If `r : S` is `M`-regular, then the localization map `l : M →ₗ[S] Mᵣ` at `Submonoid.powers r`
+is injective. -/
+theorem injective_of_isSMulRegular_powers {r : S} (l : M →ₗ[S] Mᵣ)
+    [IsLocalizedModule (.powers r) l] (hr : IsSMulRegular M r) : Function.Injective l :=
+  (injective_iff_isRegular (.powers r) l).mpr fun s _ _ hxy ↦ by
+    obtain ⟨d, hd⟩ := (Submonoid.mem_powers_iff (s : S) r).mp s.property
+    simp only [Submonoid.smul_def, ← hd] at hxy
+    exact hr.pow d hxy
+
 /-- Localized density principle: for `r`-localizations `lM`, `lC` with `C` `(r)`-adically separated
 and `r`-torsion-free, any `H : Mᵣ →+ Cᵣ` commuting with `r • ·` that maps `Set.range lM` into
 `Set.range lC` and vanishes on `lM ∘ i` is zero. -/
@@ -159,11 +172,7 @@ theorem eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense {r : S} (lM :
     {H : Mᵣ →+ Cᵣ} (hH_smul : ∀ x : Mᵣ, H (r • x) = r • H x)
     (hmaps : Set.MapsTo H (Set.range lM) (Set.range lC)) (hHi : ∀ a : A, H (lM (i a)) = 0) :
     H = 0 := by
-  have hlC_inj : Function.Injective lC :=
-    (injective_iff_isRegular (.powers r) lC).mpr fun s x y hxy ↦ by
-      obtain ⟨d, hd⟩ := (Submonoid.mem_powers_iff (s : S) r).mp s.property
-      simp only [Submonoid.smul_def, ← hd] at hxy
-      exact hr.pow d hxy
+  have hlC_inj : Function.Injective lC := injective_of_isSMulRegular_powers lC hr
   choose f hf using fun y : M ↦ hmaps ⟨y, rfl⟩
   let H₀ : M →+ C := AddMonoidHom.mk' f fun x y ↦ hlC_inj (by simp [hf])
   have hH₀_map (y : M) : lC (H₀ y) = H (lM y) := hf y
@@ -179,6 +188,18 @@ theorem eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense {r : S} (lM :
       H x = 0 := by
     rw [Submonoid.smul_def, ← hH_pow, hx, ← hH₀_map, hH₀, AddMonoidHom.zero_apply, map_zero]
   exact smul_injective (S := .powers r) lC _ (h0.trans (smul_zero _).symm)
+
+/-- Additive density vanishing for a natural-number localization scalar `n : ℕ`: every additive map
+`H : Mᵣ →+ Cᵣ` preserving `Set.range lM → Set.range lC` and vanishing on `lM ∘ i` is zero. -/
+theorem eq_zero_of_mapsTo_range_of_comp_eq_zero_of_natCast {n : ℕ} (lM : M →ₗ[S] Mᵣ)
+    (lC : C →ₗ[S] Cᵣ) [IsLocalizedModule (.powers (n : S)) lM]
+    [IsLocalizedModule (.powers (n : S)) lC] [IsHausdorff (Ideal.span {(n : S)}) C]
+    (hn : IsSMulRegular C (n : S)) {i : A →ₗ[S] M}
+    (hdense : ∀ y : M, ∃ (d : ℕ) (a : A) (w : M), i a = (n : S) ^ d • (y - (n : S) • w))
+    {H : Mᵣ →+ Cᵣ} (hmaps : Set.MapsTo H (Set.range lM) (Set.range lC))
+    (hHi : ∀ a : A, H (lM (i a)) = 0) : H = 0 :=
+  eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense lM lC hn hdense
+    (fun _ ↦ by rw [Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, map_nsmul]) hmaps hHi
 
 /-- Two `S`-linear maps `Mᵣ →ₗ[S] Cᵣ` that map `Set.range lM` into `Set.range lC` and agree on
 `lM ∘ₗ i` are equal under the hypotheses of
