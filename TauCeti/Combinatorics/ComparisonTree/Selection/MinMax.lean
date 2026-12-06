@@ -403,8 +403,14 @@ private theorem terminalWeight (s : Play n) (a b : Fin n)
   have hi (i : Fin n) :
       3 ≤ (s.mark i).weight + (if i = a then 2 else 0) + (if i = b then 2 else 0) :=
     (s.mark i).weight_add_exceptions _ _ (hmin i) (hmax i)
+  have hexception (j : Fin n) : (∑ i : Fin n, if i = j then (2 : ℕ) else 0) = 2 := by
+    simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  have hconstant : (∑ _ : Fin n, (3 : ℕ)) = n * 3 := by
+    rw [Finset.sum_const_nat (fun _ _ => rfl), Finset.card_univ, Fintype.card_fin]
   have hsum := Finset.sum_le_sum (fun i (_ : i ∈ (Finset.univ : Finset (Fin n))) => hi i)
-  simpa [totalWeight, Finset.sum_add_distrib, Nat.mul_comm, Nat.add_assoc] using hsum
+  simp only [Finset.sum_add_distrib, hconstant, hexception] at hsum
+  unfold totalWeight
+  omega
 
 /-- Every comparison tree that finds both extremal indices has a ranking on which it makes at
 least `⌈3n/2⌉ - 2` comparisons. -/
