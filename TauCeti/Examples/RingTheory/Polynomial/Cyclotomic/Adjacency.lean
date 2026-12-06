@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Adjacency
 
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Noetherian
 
 /-!
 # Adjacent and connected cyclotomic orders
