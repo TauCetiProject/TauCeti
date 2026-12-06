@@ -53,7 +53,7 @@ private theorem lie_derivative_polynomialF (w : R) :
   refine LinearMap.ext fun p ↦ ?_
   simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, polynomialF_apply,
     polynomialH_apply, map_add, map_neg, derivative_mul, derivative_X, derivative_X_pow,
-    smul_eq_C_mul, derivative_C]
+    smul_eq_C_mul, derivative_C, map_natCast, map_ofNat]
   ring
 
 private theorem lie_polynomialH_derivative (w : R) :
