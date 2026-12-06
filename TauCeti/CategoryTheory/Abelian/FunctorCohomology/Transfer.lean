@@ -99,9 +99,18 @@ noncomputable def transferDiff :
   Functor.whiskerRight ((permutedPairs f p).ι ≫ fiberPairFst p) AddCommGrpCat.free -
     Functor.whiskerRight ((permutedPairs f p).ι ≫ fiberPairSnd p) AddCommGrpCat.free
 
+/-- On components, `transferDiff f p` is the difference of the free maps induced by the two
+projections from `permutedPairs f p` to `V'`. -/
+@[simp]
+theorem transferDiff_app (c : C) :
+    (transferDiff f p).app c =
+      AddCommGrpCat.free.map (((permutedPairs f p).ι ≫ fiberPairFst p).app c) -
+        AddCommGrpCat.free.map (((permutedPairs f p).ι ≫ fiberPairSnd p).app c) :=
+  (rfl)
+
 /-- On a generator `FreeAddCommGroup.of y`, `transferDiff f p` sends `[y]` to
 `[y.fst] - [y.snd]`. -/
-theorem transferDiff_app_of {c : C} (y : ((permutedPairs f p).toFunctor).obj c) :
+theorem transferDiff_app_of {c : C} (y : (permutedPairs f p).obj c) :
     (transferDiff f p).app c (FreeAddCommGroup.of y) =
       FreeAddCommGroup.of y.val.val.fst - FreeAddCommGroup.of y.val.val.snd :=
   (rfl)
@@ -120,6 +129,27 @@ instance : Epi (transferProj f p) := inferInstanceAs (Epi (cokernel.π (transfer
 theorem transferDiff_comp_transferProj : transferDiff f p ≫ transferProj f p = 0 :=
   cokernel.condition (transferDiff f p)
 
+/-- Universal property of `transferQuot f p`: any morphism `g : ℤ[V'] ⟶ G` annihilating
+`transferDiff f p` descends to `transferQuot f p ⟶ G`. -/
+noncomputable def transferQuot.desc {G : C ⥤ AddCommGrpCat.{w}}
+    (g : V' ⋙ AddCommGrpCat.free ⟶ G) (hg : transferDiff f p ≫ g = 0) :
+    transferQuot f p ⟶ G :=
+  cokernel.desc (transferDiff f p) g hg
+
+/-- Descending along `transferQuot.desc` recovers `g` after precomposing with `transferProj f p`. -/
+@[reassoc (attr := simp)]
+theorem transferProj_desc {G : C ⥤ AddCommGrpCat.{w}} (g : V' ⋙ AddCommGrpCat.free ⟶ G)
+    (hg : transferDiff f p ≫ g = 0) :
+    transferProj f p ≫ transferQuot.desc f p g hg = g :=
+  cokernel.π_desc _ _ _
+
+/-- Two morphisms out of `transferQuot f p` agree if they agree after precomposing with
+`transferProj f p`. -/
+@[ext]
+theorem transferQuot.hom_ext {G : C ⥤ AddCommGrpCat.{w}} {h₁ h₂ : transferQuot f p ⟶ G}
+    (h : transferProj f p ≫ h₁ = transferProj f p ≫ h₂) : h₁ = h₂ :=
+  (cancel_epi (transferProj f p)).mp h
+
 /-- `ℤ[p]` annihilates `transferDiff f p` because `p` agrees on both entries of a fibre pair. -/
 @[reassoc (attr := simp)]
 theorem transferDiff_comp_free :
@@ -137,6 +167,7 @@ noncomputable def transferDescent : transferQuot f p ⟶ V ⋙ AddCommGrpCat.fre
   cokernel.π_desc _ _ _
 
 /-- `∑ i, ℤ[f i]` annihilates `transferDiff f p` because permuted pairs reorder the summands. -/
+@[reassoc (attr := simp)]
 theorem transferDiff_comp_sum_free [Fintype ι] :
     transferDiff f p ≫ ∑ i : ι, Functor.whiskerRight (f i) AddCommGrpCat.free = 0 := by
   refine NatTrans.ext (funext fun c ↦ AddCommGrpCat.hom_ext <|
