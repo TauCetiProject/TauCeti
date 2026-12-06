@@ -219,9 +219,8 @@ theorem tendsto_cocompact_of_integrableOn_sq_norm_div_one_add_norm_sq {G : ℂ �
   have hq : w⁻¹ ∈ ball (0 : ℂ) T'⁻¹ := by
     rw [mem_ball, dist_zero_right, norm_inv]
     exact inv_strictAnti₀ (zero_lt_one.trans_le (le_max_right T 1)) hw
-  rw [hgq w⁻¹ hq (inv_ne_zero hw0), inv_inv, smul_smul, smul_smul]
-  field_simp
-  rw [one_smul]
+  rw [hgq w⁻¹ hq (inv_ne_zero hw0), inv_inv, smul_smul, smul_smul,
+    show w⁻¹ * (w⁻¹ ^ 2)⁻¹ * w⁻¹ = 1 by field_simp, one_smul, inv_inv]
 
 /-- **Liouville's theorem in weighted `L²` off a finite set.** If `f` is holomorphic off a finite
 set `S ⊆ ℂ` and `‖f w‖² / (1 + ‖w‖)²` is integrable there, then `f` vanishes off `S`. -/

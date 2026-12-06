@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Removable
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 
 /-!
 # The linearized operator of the quadratic model pair of pants is onto
@@ -45,8 +46,9 @@ operators at its ends.
 (`TauCeti.SymplecticForm.exists_contDiffOn_ae_eq_forall_floerLinearizationAdjoint_eq_zero`). The
 zeroth-order coefficient of `D` is `-(∂s g + ∂t g i)` for the exponent
 `g = ∑ q, ±c_q G(±s_q - 1)`, with `G` the primitive of the smooth transition vanishing on
-`(-∞, 0]`: the derivative of the longitudinal coordinate is the real part of that of the end
-coordinate (`TauCeti.ThricePuncturedSphere.Puncture.hasFDerivAt_re_endCoord`), whose imaginary
+`(-∞, 0]` (`TauCeti.smoothTransitionIntegral`): the derivative of the longitudinal coordinate
+is the real part of that of the end coordinate
+(`TauCeti.ThricePuncturedSphere.Puncture.hasFDerivAt_re_endCoord`), whose imaginary
 part is the angular form `dt_q` carrying the perturbation. So the weighted field `θ = e^g η`
 satisfies the Cauchy–Riemann equation `∂s θ + (∂t θ) ∘ i = 0` on `S`, and for every vector `v` the
 function `θ(w) v - i θ(w) (i v)` is holomorphic on `ℂ ∖ {0, 1}`. On the input ends `g ≤ 0`, since
@@ -100,8 +102,7 @@ private theorem pairOfPantsPerturbation_div_two_mul_norm_sq (c : Puncture → �
 to the Cauchy–Riemann operator, in the coordinate `w` of `S`, where `s_q` is the longitudinal
 coordinate of the end `q` and `G` the primitive of the smooth transition vanishing on `(-∞, 0]`. -/
 private def modelWeight (c : Puncture → ℝ) (w : ℂ) : ℝ :=
-  ∑ q, q.endSign * c q *
-    ∫ t in (0 : ℝ)..(q.endSign * (q.endCoord w).re - 1), smoothTransition t
+  ∑ q, q.endSign * c q * smoothTransitionIntegral (q.endSign * (q.endCoord w).re - 1)
 
 /-- The derivative `∑ q, c_q β(±s_q - 1) ds_q` of the exponent `g`, where `ds_q` is the real part
 of the differential of the end coordinate. -/
@@ -113,11 +114,10 @@ private def modelSlope (c : Puncture → ℝ) (w : ℂ) : ℂ →L[ℝ] ℝ :=
 private theorem hasFDerivAt_modelWeight (c : Puncture → ℝ) {w : ℂ} (hw : w ≠ 0 ∧ w ≠ 1) :
     HasFDerivAt (modelWeight c) (modelSlope c w) w := by
   have hq (q : Puncture) : HasFDerivAt (fun w ↦ q.endSign * c q *
-      ∫ t in (0 : ℝ)..(q.endSign * (q.endCoord w).re - 1), smoothTransition t)
+      smoothTransitionIntegral (q.endSign * (q.endCoord w).re - 1))
       ((c q * smoothTransition (q.endSign * (q.endCoord w).re - 1)) •
         (reCLM ∘L ContinuousLinearMap.mul ℝ ℂ (-(2 * π * (w - q.endCenter)))⁻¹)) w := by
-    have hG := (smoothTransition.continuous.integral_hasStrictDerivAt 0
-      (q.endSign * (q.endCoord w).re - 1)).hasDerivAt
+    have hG := hasDerivAt_smoothTransitionIntegral (q.endSign * (q.endCoord w).re - 1)
     have hs := ((q.hasFDerivAt_re_endCoord (ne_endCenter hw q)).const_mul q.endSign).sub_const 1
     refine ((hG.comp_hasFDerivAt w hs).const_mul (q.endSign * c q)).congr_fderiv ?_
     rw [smul_smul, smul_smul]
@@ -126,34 +126,11 @@ private theorem hasFDerivAt_modelWeight (c : Puncture → ℝ) {w : ℂ} (hw : w
       q.endSign_mul_self
   exact HasFDerivAt.fun_sum fun q _ ↦ hq q
 
-/-- The primitive `G(x) = ∫₀ˣ β` of the smooth transition is nonnegative: it vanishes on
-`(-∞, 0]`. -/
-private theorem integral_smoothTransition_nonneg (x : ℝ) :
-    0 ≤ ∫ t in (0 : ℝ)..x, smoothTransition t := by
-  rcases le_total 0 x with hx | hx
-  · exact intervalIntegral.integral_nonneg hx fun t _ ↦ smoothTransition.nonneg t
-  · rw [intervalIntegral.integral_symm, neg_nonneg]
-    refine (intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℝ)) fun t ht ↦ ?_).trans_le
-      (by simp)
-    rw [uIcc_of_le hx] at ht
-    exact smoothTransition.zero_of_nonpos ht.2
-
-/-- The primitive `G(x) = ∫₀ˣ β` of the smooth transition is at most `max x 0`, since `β ≤ 1`. -/
-private theorem integral_smoothTransition_le_max (x : ℝ) :
-    ∫ t in (0 : ℝ)..x, smoothTransition t ≤ max x 0 := by
-  rcases le_total 0 x with hx | hx
-  · refine (intervalIntegral.integral_mono_on hx
-      (smoothTransition.continuous.intervalIntegrable _ _) intervalIntegrable_const
-      fun t _ ↦ smoothTransition.le_one t).trans ?_
-    simp
-  · rw [intervalIntegral.integral_symm, max_eq_right hx]
-    exact neg_nonpos.2 (intervalIntegral.integral_nonneg hx fun t _ ↦ smoothTransition.nonneg t)
-
 /-- The term of the output end in the exponent `g` is at most `log (1 + |w|)` when
 `c_∞ ≥ -2π`: there `±s_∞ = log |w / 2| / 2π`. -/
-private theorem endSign_mul_mul_integral_inf_le {c : Puncture → ℝ} (hc : -(2 * π) ≤ c inf)
-    (w : ℂ) : inf.endSign * c inf *
-      ∫ t in (0 : ℝ)..(inf.endSign * (inf.endCoord w).re - 1), smoothTransition t ≤
+private theorem endSign_mul_mul_smoothTransitionIntegral_inf_le {c : Puncture → ℝ}
+    (hc : -(2 * π) ≤ c inf) (w : ℂ) : inf.endSign * c inf *
+      smoothTransitionIntegral (inf.endSign * (inf.endCoord w).re - 1) ≤
         Real.log (1 + ‖w‖) := by
   rw [endSign_inf, neg_one_mul, neg_one_mul, re_endCoord, endCenter_inf, endScale_inf, sub_zero,
     neg_div, neg_neg]
@@ -173,11 +150,11 @@ private theorem endSign_mul_mul_integral_inf_le {c : Puncture → ℝ} (hc : -(2
         have := Real.pi_pos
         calc 2 * π * x = Real.log ‖w / 2‖ - 2 * π := by simp only [x]; field_simp
           _ ≤ Real.log (1 + ‖w‖) := by linarith
-    calc -c inf * ∫ t in (0 : ℝ)..x, smoothTransition t ≤ 2 * π * max x 0 :=
-          mul_le_mul (by linarith) (integral_smoothTransition_le_max x)
-            (integral_smoothTransition_nonneg x) (by positivity)
+    calc -c inf * smoothTransitionIntegral x ≤ 2 * π * max x 0 :=
+          mul_le_mul (by linarith) (smoothTransitionIntegral_le_max x)
+            (smoothTransitionIntegral_nonneg x) (by positivity)
       _ ≤ Real.log (1 + ‖w‖) := hx
-  · exact (mul_nonpos_of_nonpos_of_nonneg hc' (integral_smoothTransition_nonneg x)).trans hlog
+  · exact (mul_nonpos_of_nonpos_of_nonneg hc' (smoothTransitionIntegral_nonneg x)).trans hlog
 
 /-- **The weight on the input ends and at the output end.** If `c_q ≤ 0` on the input ends and
 `c_q ≥ -2π` on the output end, then `e^{2g} ≤ (1 + |w|)²`. -/
@@ -189,9 +166,9 @@ private theorem exp_two_mul_modelWeight_le {c : Puncture → ℝ} (hc₀ : c zer
     rw [modelWeight, ← Fintype.sum_ite_eq' inf fun _ ↦ Real.log (1 + ‖w‖)]
     refine Finset.sum_le_sum fun q _ ↦ ?_
     rcases q with _ | _ | _
-    · simpa using mul_nonpos_of_nonpos_of_nonneg hc₀ (integral_smoothTransition_nonneg _)
-    · simpa using mul_nonpos_of_nonpos_of_nonneg hc₁ (integral_smoothTransition_nonneg _)
-    · simpa using endSign_mul_mul_integral_inf_le hc w
+    · simpa using mul_nonpos_of_nonpos_of_nonneg hc₀ (smoothTransitionIntegral_nonneg _)
+    · simpa using mul_nonpos_of_nonpos_of_nonneg hc₁ (smoothTransitionIntegral_nonneg _)
+    · simpa using endSign_mul_mul_smoothTransitionIntegral_inf_le hc w
   calc Real.exp (2 * modelWeight c w) ≤ Real.exp (2 * Real.log (1 + ‖w‖)) :=
         Real.exp_le_exp.2 (by linarith)
     _ = (1 + ‖w‖) ^ 2 := by
@@ -237,7 +214,12 @@ theorem floerLinearizationCoeff_pairOfPants_div_two_mul_norm_sq (c : Puncture �
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   simp only [endAngularForm_apply]
   generalize (-(2 * (π : ℂ) * (w - q.endCenter)))⁻¹ = κ
-  apply Complex.ext <;> simp <;> ring
+  apply Complex.ext <;>
+    simp only [mul_one, mul_im, I_im, I_re, mul_zero, add_zero, sub_re, sub_im, mul_re, re_ofNat,
+      ofReal_re, div_ofNat_re, ofReal_im, div_ofNat_im, zero_div, sub_zero, zero_mul, im_ofNat,
+      sub_self, zero_sub, neg_re, neg_im, conj_re, conj_im, mul_neg, neg_zero, neg_inj,
+      neg_neg] <;>
+    ring
 
 /-! ### The data of the model operator -/
 
@@ -326,7 +308,12 @@ private theorem differentiableOn_exp_smul_apply_sub_I_mul (c : Puncture → ℝ)
         (η (equivRealProdCLM w) u * Real.exp (modelWeight c w)) • modelSlope c w) w := by
     have h1 := ((ContinuousLinearMap.apply ℝ ℝ u).hasFDerivAt.comp w
       ((hη _ hz).hasFDerivAt.comp w equivRealProdCLM.hasFDerivAt))
-    exact ((hasFDerivAt_modelWeight c hw').exp.mul h1).congr_fderiv (by ext h; simp; ring)
+    exact ((hasFDerivAt_modelWeight c hw').exp.mul h1).congr_fderiv (by
+      ext h
+      simp only [equivRealProdCLM_apply, comp_apply, ContinuousLinearMap.apply_apply, add_apply,
+        smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, smul_eq_mul,
+        add_right_inj]
+      ring)
   have hcr := cauchyRiemann_of_floerLinearizationAdjoint_eq_zero c (hη _ hz) (hD _ hz)
   have hφ := (Complex.ofRealCLM.hasFDerivAt.comp w (hθ v)).sub
     ((Complex.ofRealCLM.hasFDerivAt.comp w (hθ (I • v))).const_mul I)
@@ -347,9 +334,13 @@ private theorem differentiableOn_exp_smul_apply_sub_I_mul (c : Puncture → ℝ)
   set z := equivRealProdCLM w
   set e := Real.exp (modelWeight c w)
   apply Complex.ext
-  · simp
+  · simp only [ofReal_add, ofReal_mul, add_re, sub_re, mul_re, ofReal_re, ofReal_im, mul_zero,
+      sub_zero, mul_im, zero_mul, add_zero, I_re, I_im, add_im, sub_self, sub_im, one_mul, zero_add,
+      zero_sub, neg_add_rev, neg_neg, zero_re]
     linear_combination e * h₁
-  · simp
+  · simp only [ofReal_add, ofReal_mul, add_im, sub_im, mul_im, ofReal_re, ofReal_im, mul_zero,
+      zero_mul, add_zero, mul_re, sub_zero, I_re, I_im, add_re, one_mul, zero_add, zero_sub,
+      neg_add_rev, sub_re, sub_self, zero_im]
     linear_combination -e * h₂
 
 omit [FiniteDimensional ℂ F] in
@@ -525,6 +516,7 @@ theorem denseRange_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq
       (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
+  -- The statement spells out the private abbreviation `modelOperator F c`.
   change DenseRange (modelOperator F c)
   set D := modelOperator F c
   -- The orthogonal complement is taken for the inner product of `L²` built from the real inner
