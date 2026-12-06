@@ -79,21 +79,13 @@ variable (c : I)
 /-- The idempotent of a constant colour sequence is central, since crossings fix the constant
 sequence. -/
 theorem isMulCentral_e_const : IsMulCentral (e (P := P) (fun _ : Fin n => c)) := by
-  rw [← Set.mem_center_iff, Semigroup.mem_center_iff]
-  intro a
-  have ha : a ∈ Algebra.adjoin k (Set.range (e (P := P) (n := n)) ∪ Set.range y ∪
-      Set.range psi) := by
-    rw [adjoin_range_e_union_range_y_union_range_psi]
-    exact Algebra.mem_top
-  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute ha ?_).symm.eq
-  rintro _ ((⟨j, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩)
-  · by_cases h : j = fun _ => c
-    · subst h
-      exact Commute.refl _
-    · have h' : (fun _ : Fin n => c) ≠ j := fun h' => h h'.symm
-      simp [commute_iff_eq, h, h']
-  · exact (commute_y_e r _).symm
-  · simpa [commute_iff_eq, Function.comp_def] using (psi_mul_e (P := P) r fun _ => c).symm
+  have h : e (P := P) (fun _ : Fin n => c) = diagonal (Pi.single (fun _ => c) 1) := by
+    simp [diagonal_def, Pi.single_apply]
+  rw [h]
+  refine isMulCentral_diagonal _ fun i σ => ?_
+  have h : (i ∘ σ = fun _ => c) ↔ i = fun _ => c :=
+    σ.surjective.injective_comp_right.eq_iff (b := fun _ => c)
+  simp only [Pi.single_apply, h]
 
 /-- The generator images of `toNilHecke` satisfy the quiver Hecke relations. -/
 private theorem toNilHeckeRelations :
