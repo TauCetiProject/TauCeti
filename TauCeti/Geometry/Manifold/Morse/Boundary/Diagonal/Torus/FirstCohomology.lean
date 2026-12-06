@@ -19,7 +19,9 @@ degree one taking the value `1` on the fundamental chains of the circles and `ε
 cocycles (`TauCeti.MorseOrientation.signedMorseCochainUnit`). For the Morse data of
 `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus` these two classes are also linearly
 independent (`TauCeti.IsAdaptedPseudoGradient.linearIndependent_homologyπ_circleCosTwo`), so they
-form a basis of `H¹(T; R) ≅ R²`.
+form a basis of the Morse cohomology `H¹(f ⊞ g; R) ≅ R²` of those data. Identifying this Morse
+cohomology with the singular cohomology of `T`, or with the Morse cohomology of other Morse data,
+is not done here.
 
 At the level of linear forms on Morse chains, `u` and `u'` denote forms of degree one on the Morse
 chains of the two circles taking the value `1` on the fundamental chains (the extensions of `α`
@@ -58,7 +60,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `H¹(f ⊞ g; R)`.
 * `signedMorseCohomologyOneBasisCircleCosTwo`: for the Morse data of
   `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus`, these two classes form a basis of
-  `H¹(T; R)`.
+  `H¹(f ⊞ g; R)`.
 
 ## References
 
@@ -535,13 +537,14 @@ theorem exists_sub_smul_sub_smul_mem_range_signedMorseCochainComplex_d_prod_circ
   exact hmem
 
 variable (hX hY 𝔬 𝔬' hf hg) in
-/-- **The classes `[α × ε']` and `[ε × β]` span `H¹` of the two-torus.** For the integral Morse
-cochain complex of the separated sum of `δ cos (2 (θ - r))` and `δ' cos (2 (θ' - r'))` on
+/-- **The classes `[α × ε']` and `[ε × β]` span the Morse `H¹` of the two-torus.** For the integral
+Morse cochain complex of the separated sum of `δ cos (2 (θ - r))` and `δ' cos (2 (θ' - r'))` on
 `T = S¹ × S¹`, with `δ, δ' > 0`, arbitrary adapted pseudo-gradients and orientation data and
 coefficients in a commutative ring `R`, let `α` and `β` be cochains of degree one of the two
 circles whose extensions take the value `1` on the fundamental chains, for an orientation `oS` of
 the circle. Then the classes of the cocycles `α × ε'` and `ε × β`, for the unit cocycles `ε` and
-`ε'`, span the Morse cohomology `H¹(T; R)`. -/
+`ε'`, span the Morse cohomology `H¹(f ⊞ g; R)` of the separated sum `f ⊞ g` of these two
+functions. -/
 theorem span_range_homologyπ_circleCosTwo_eq_top (hδ : 0 < δ) (hδ' : 0 < δ')
     (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
     (α : ({p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
@@ -625,8 +628,8 @@ variable {X' : (x : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) x}
       signedMorseCochainCrossProduct _ _ hX.mdifferentiable hX'.mdifferentiable R 0 1 1 rfl
         (𝔬.signedMorseCochainUnit R) β')
 
-/-- **A basis of `H¹` of the two-torus.** On `T = S¹ × S¹`, take the first leaf `f ⊞ f'` of the
-Morse data of
+/-- **A basis of the Morse `H¹` of the two-torus.** On `T = S¹ × S¹`, take the first leaf
+`f ⊞ f'` of the Morse data of
 `TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap_comp_signedMorseBoundary_torus`, with
 `f = cos 2θ` and `f' = cos (2θ - π / 2)`, arbitrary adapted pseudo-gradients and orientation data,
 and coefficients in a commutative ring `R`. Let `α` be a cochain of degree one of `f` and
@@ -644,8 +647,8 @@ noncomputable def signedMorseCohomologyOneBasisCircleCosTwo :
     (span_range_homologyπ_circleCosTwo_eq_top hX hX' 𝔬 𝔬' hf hf' hsq₁ one_pos one_pos oS α β' hα hβ'
       z₁ z₁' hz₁ hz₁').ge
 
-/-- The basis `signedMorseCohomologyOneBasisCircleCosTwo` of `H¹` of the two-torus consists of the
-classes of `a = α × ε'` and `b' = ε × β'`. -/
+/-- The basis `signedMorseCohomologyOneBasisCircleCosTwo` of the Morse `H¹(f ⊞ f'; R)` of the
+two-torus consists of the classes of `a = α × ε'` and `b' = ε × β'`. -/
 @[simp]
 theorem coe_signedMorseCohomologyOneBasisCircleCosTwo :
     ⇑(signedMorseCohomologyOneBasisCircleCosTwo hX hX' hf hf' hsq₁ α β' hα hβ' z₁ z₁' hz₁ hz₁') =
