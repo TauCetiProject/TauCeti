@@ -10,12 +10,16 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
-# Symmetric matrix quadratic forms on the standard simplex
+# Symmetric matrix quadratic forms
 
 This file records the expansion of a symmetric matrix quadratic form along a line and the
-first-order inequality at a minimizer on the standard simplex.
+first-order inequality at a minimizer on the standard simplex. It also expands the form when
+a single coordinate is updated, as used to complete squares in Gaussian conditional densities.
 
 ## Main results
+
+* `Matrix.IsSymm.update_sub_dotProduct_mulVec`: expands the quadratic form after replacing
+  a single coordinate of a centred vector.
 
 * `Matrix.IsSymm.dotProduct_mulVec_add_smul`: over a commutative semiring, expands the quadratic
   form of a symmetric matrix along a line.
@@ -75,5 +79,30 @@ lemma mulVec_apply_le_of_isMinOn [Field R] [LinearOrder R] [IsStrictOrderedRing 
   have ht : 0 < t := lt_min hi (div_pos ha (by positivity))
   have htc : t * (|c| + 1) ≤ -a := (le_div_iff₀ (by positivity)).mp (min_le_right _ _)
   nlinarith [hkey t ht (min_le_left _ _), le_abs_self c]
+
+/-- The quadratic form `(x − μ)ᵀQ(x − μ)` along the fibre at site `i`: with `a` the centred
+configuration with `a i = 0` and `t = y − μ_i`, it is `aᵀQa + 2 t ∑_{j ≠ i} Q_{ij}(x_j − μ_j)
++ Q_{ii} t²`. -/
+theorem update_sub_dotProduct_mulVec [CommRing R] [DecidableEq n]
+    {Q : Matrix n n R} (hQ : Q.IsSymm) (μ x : n → R) (i : n) (y : R) :
+    (Function.update x i y - μ) ⬝ᵥ Q *ᵥ (Function.update x i y - μ) =
+      Function.update (x - μ) i 0 ⬝ᵥ Q *ᵥ Function.update (x - μ) i 0 +
+        2 * (y - μ i) * ∑ j ∈ univ.erase i, Q i j * (x j - μ j) + Q i i * (y - μ i) ^ 2 := by
+  set a := Function.update (x - μ) i 0
+  have hupd : Function.update x i y - μ = a + (y - μ i) • Pi.single i 1 := by
+    funext j
+    by_cases hj : j = i
+    · subst hj
+      simp [a]
+    · simp [a, hj]
+  have hsa : (Q *ᵥ a) i = ∑ j ∈ univ.erase i, Q i j * (x j - μ j) := by
+    rw [mulVec, dotProduct, ← add_sum_erase _ _ (mem_univ i)]
+    simp only [a, Function.update_self, mul_zero, zero_add]
+    exact sum_congr rfl fun j hj ↦ by
+      rw [Function.update_of_ne (ne_of_mem_erase hj), Pi.sub_apply]
+  rw [hupd, hQ.dotProduct_mulVec_add_smul]
+  simp only [single_dotProduct, one_mul, hsa, mulVec_single, Pi.smul_apply, col_apply,
+    MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, mul_one]
+  ring
 
 end Matrix.IsSymm
