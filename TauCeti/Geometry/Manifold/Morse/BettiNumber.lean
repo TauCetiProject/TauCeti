@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.MorseInequalities
-public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
 public import TauCeti.Geometry.Manifold.Morse.CWModel
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
-import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EulerCharacteristic
-import TauCeti.AlgebraicTopology.Singular.Twisted.HomotopyInvariance.Basic
 import TauCeti.Geometry.Manifold.Morse.Cell.Band
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 import TauCeti.Geometry.Manifold.Morse.Inequalities
@@ -50,8 +47,6 @@ structure of `ℝPⁿ` gives the Morse polynomial of the moment function on `ℝ
 
 * `TauCeti.bettiNumber_eq_zero_of_finrank_lt`: the Betti numbers of a compact boundaryless
   manifold vanish above its dimension.
-* `TauCeti.isZero_twistedHomology_of_finrank_lt`: so does its homology with coefficients in any
-  local system.
 * `TauCeti.bettiNumber_eq_sum_connectedComponents_of_compactSpace`: the Betti numbers of a compact
   boundaryless manifold are the sums of those of its connected components.
 * `TauCeti.criticalCount_eq_bettiNumber_add_coeff_of_cwComplex`: the Morse polynomial identity,
@@ -79,7 +74,7 @@ open Module Set Topology Topology.RelCWComplex
 open Polynomial (monomial X)
 open scoped Manifold ContDiff ContinuousMap Polynomial
 
-universe u v w
+universe u
 
 namespace TauCeti
 
@@ -101,27 +96,6 @@ theorem bettiNumber_eq_zero_of_finrank_lt (k : Type u) [Ring k] [Nontrivial k] {
       (fun _ _ ↦ manifoldMorseIndex_le_finrank) (ModuleCat.of k k) hj)
   rw [bettiNumber_def]
   exact finrank_zero_of_subsingleton
-
-variable (I) in
-include I in
-/-- **The twisted homology of a compact manifold vanishes above its dimension.** For a compact
-boundaryless manifold `M` of dimension `m` and a local coefficient system `L` of modules over a ring
-`R` on `M`, `Hⱼ(M; L) = 0` for `j > m`. This is the twisted form of
-`TauCeti.bettiNumber_eq_zero_of_finrank_lt`: `M` is homotopy equivalent to a CW complex with one
-`j`-cell for each critical point of index `j` of a Morse function on `M`
-(`TauCeti.IsMorse.exists_finite_cwComplex_homotopyEquiv`), and there are none of index above `m`. -/
-theorem isZero_twistedHomology_of_finrank_lt {R : Type v} [Ring R]
-    (L : LocalCoefficientSystem.{v, u, max u w} R (TopCat.of M)) {j : ℕ}
-    (hj : finrank ℝ E < j) : CategoryTheory.Limits.IsZero (L.twistedHomology j) := by
-  obtain ⟨f, hf⟩ := exists_isMorse (I := I) (M := M)
-  obtain ⟨W, _, _, _, -, h, e, -⟩ := hf.exists_finite_cwComplex_homotopyEquiv
-  have : IsEmpty (cell (univ : Set W) j) := (e j).isEmpty_congr.2 ⟨fun x ↦ by
-    have := manifoldMorseIndex_le_finrank (I := I) (f := f) (x := x.val)
-    have := x.property.2
-    lia⟩
-  let h' : (univ : Set W) ≃ₕ M := (Homeomorph.Set.univ W).toHomotopyEquiv.trans h
-  exact (isZero_twistedHomology_of_isEmpty_cell (univ : Set W) _ j).of_iso
-    (h'.twistedHomologyIso L j).symm
 
 variable (I) in
 include I in

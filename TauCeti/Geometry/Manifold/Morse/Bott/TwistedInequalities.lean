@@ -12,9 +12,11 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.TwistedHomology
 import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EulerCharacteristic
+import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Compact
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
-import TauCeti.Geometry.Manifold.Morse.BettiNumber
+import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
 import TauCeti.Geometry.Manifold.Morse.Bott.NegativeOrientation
+import TauCeti.Geometry.Manifold.Morse.CWModel
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
@@ -66,10 +68,13 @@ equality in degrees at least `dim M`, the polynomial identity and the lacunary p
 the homology is the count
 (`finrank_singularHomology_sublevelPair_eq_finsum_twistedBettiNumber_of_isCriticalBand`), across a
 band without critical points both vanish, and along a triple of levels the alternating sums of
-homology are subadditive while the counts are additive. Above the dimension of `M` the counts
-vanish: a piece of index `r j` and dimension `d` has `r j + d ≤ dim M`, and its twisted homology
-vanishes above `d` (`twistedBettiNumber_eq_zero_of_finrank_lt`, from
-`TauCeti.isZero_twistedHomology_of_finrank_lt`).
+homology are subadditive while the counts are additive
+(`TauCeti.finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add`).
+This is Milnor's induction over the critical values of a band (Morse Theory, §5), in the form
+Bott uses for Morse–Bott functions. Above the dimension of `M` the counts vanish: a piece of index
+`r j` and dimension `d` has `r j + d ≤ dim M`, and its twisted homology vanishes above `d`
+(`twistedBettiNumber_eq_zero_of_finrank_lt`, from
+`TauCeti.LocalCoefficientSystem.isZero_twistedHomology_of_lt`).
 
 Over any commutative ring `K`, `ℤ` included, the weak inequalities hold modulo a Serre class `Q`
 of `K`-modules: if every twisted group `H_{n - r j}(S j; o(ν⁻ j) ⊗ K)` of a piece of index at most
@@ -121,8 +126,8 @@ In the namespace `TauCeti.IsMorseBottFamily`:
 
 * `twistedBettiNumber`: the twisted Betti numbers `dim Hₖ(S j; o(ν⁻ j) ⊗ K)` of the pieces.
 * `twistedBettiNumber_congr_metric`: the twisted Betti numbers do not depend on the fibre metrics.
-* `twistedBettiNumber_eq_zero_of_finrank_lt`: the twisted Betti numbers of a compact piece vanish
-  above its dimension.
+* `twistedBettiNumber_eq_zero_of_finrank_lt`: the twisted Betti numbers of a piece vanish above
+  its dimension.
 * `finrank_singularHomology_sublevelPair_eq_finsum_twistedBettiNumber_of_isCriticalBand`: on a
   manifold that need not be compact, the dimension of the homology of a critical band.
 * `finrank_singularHomology_sublevelPair_eq_sum_twistedBettiNumber`: the dimension of the
@@ -160,6 +165,8 @@ In the namespace `TauCeti.IsMorseBottFamily`:
 
 ## References
 
+* J. Milnor, *Morse Theory*, Annals of Mathematics Studies 51, Princeton University Press, 1963,
+  Section 5.
 * R. Bott, *Nondegenerate critical manifolds*, Annals of Mathematics 60 (1954), 248–261.
 * R. Bott, *Lectures on Morse theory, old and new*, Bulletin of the American Mathematical
   Society 7 (1982), 331–358, Section 1.
@@ -319,10 +326,9 @@ theorem twistedBettiNumber_eq_bettiNumber_of_two_eq_zero (h2 : (2 : K) = 0) (j :
   exact VectorBundleOrientationCover.finrank_twistedHomology_signLocalSystem_of_two_eq_zero _ h2 k
 
 omit [SecondCountableTopology M] [CompactSpace M] [Fintype ι] in
-/-- **The twisted Betti numbers of a compact piece vanish above its dimension.** If the piece
-`S j`, modelled on `E' j`, is compact, then `dim Hₖ(S j; o(ν⁻ j) ⊗ K) = 0` for every
-`k > dim S j`. -/
-theorem twistedBettiNumber_eq_zero_of_finrank_lt (j : ι) [CompactSpace (S j)] {k : ℕ}
+/-- **The twisted Betti numbers of a piece vanish above its dimension.** For a piece `S j` modelled
+on `E' j`, compact or not, `dim Hₖ(S j; o(ν⁻ j) ⊗ K) = 0` for every `k > dim S j`. -/
+theorem twistedBettiNumber_eq_zero_of_finrank_lt (j : ι) {k : ℕ}
     (hk : finrank ℝ (E' j) < k) : h.twistedBettiNumber hn hdim g hV K j k = 0 := by
   let _ : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
     fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
@@ -334,7 +340,9 @@ theorem twistedBettiNumber_eq_zero_of_finrank_lt (j : ι) [CompactSpace (S j)] {
   have := (hV j).vectorBundle
   have : T2Space (S j) := (i j).isEmbedding.t2Space
   rw [twistedBettiNumber_def]
-  exact ModuleCat.finrank_eq_zero_of_isZero (isZero_twistedHomology_of_finrank_lt (J j) _ hk)
+  -- The piece is modelled on `E' j` itself through its extended charts.
+  exact ModuleCat.finrank_eq_zero_of_isZero
+    (isZero_twistedHomology_of_lt (M := BoundarylessModel (J j) (S j)) _ rfl hk)
 
 omit [CompactSpace M] [Fintype ι] in
 /-- Across a critical band, on a manifold that need not be compact, the homology is
@@ -801,10 +809,9 @@ private theorem finsum_twistedBettiNumber_add {a m b : ℝ} (ham : a ≤ m) (hmb
     exact (h₁.1 x₀).2.not_gt (h₂.1 x₀).1
 
 omit [SecondCountableTopology M] in
-/-- Above the dimension of `M` the twisted count of a compact band vanishes: a piece of index
-`r j` and dimension `d` has `r j + d ≤ dim M`, and its twisted homology vanishes above `d`. -/
-private theorem finsum_twistedBettiNumber_eq_zero {a b : ℝ} (hcompact : IsCompact (f ⁻¹' Icc a b))
-    {n : ℕ} (hdimn : finrank ℝ E < n) :
+/-- Above the dimension of `M` the twisted count of a band vanishes: a piece of index `r j` and
+dimension `d` has `r j + d ≤ dim M`, and its twisted homology vanishes above `d`. -/
+private theorem finsum_twistedBettiNumber_eq_zero {a b : ℝ} {n : ℕ} (hdimn : finrank ℝ E < n) :
     ∑ᶠ j ∈ {j | (∀ x, f (i j x) ∈ Ioc a b) ∧ r j ≤ n},
       h.twistedBettiNumber hn hdim g hV K j (n - r j) = 0 := by
   let _ : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
@@ -812,8 +819,6 @@ private theorem finsum_twistedBettiNumber_eq_zero {a b : ℝ} (hcompact : IsComp
   let _ : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
     fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
   refine finsum_mem_of_eqOn_zero fun j hj ↦ ?_
-  have : CompactSpace (S j) := h.compactSpace_of_range_subset hcompact
-    (range_subset_iff.2 fun x ↦ Ioc_subset_Icc_self (hj.1 x))
   -- The index and the dimension of the piece add up to at most the dimension of `M`.
   obtain ⟨x₀⟩ := h.nonempty j
   have hj' := h.isNondegenerateCriticalSubmanifold j
@@ -869,19 +874,9 @@ private theorem finite_and_sum_range_le {a b : ℝ} (hab : a ≤ b)
       hst k).2]
   · -- Along a triple of levels the alternating sums are subadditive and the counts additive.
     intro s m t hsm hmt hst h₁ h₂ n
-    let T := TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f hsm) (sublevel_mono f hmt)
-    have : ∀ k, Module.Finite K
-        ((TopTriple.innerPair.obj T).singularHomology (ModuleCat.of K K) k : ModuleCat K) :=
-      fun k ↦ (h₁ k).1
-    have : ∀ k, Module.Finite K
-        ((TopTriple.outerPair.obj T).singularHomology (ModuleCat.of K K) k : ModuleCat K) :=
-      fun k ↦ (h₂ k).1
-    refine ⟨T.finite_singularHomology_totalPair (ModuleCat.of K K) n, ?_⟩
-    refine (T.sum_range_neg_one_pow_mul_finrank_singularHomology_totalPair_le (ModuleCat.of K K) n
-      (fun k _ ↦ (h₁ k).1) (fun k _ ↦ (h₂ k).1)).trans ?_
-    simp only [finsum_twistedBettiNumber_add hn h hdim g hV K hsm hmt hst, Nat.cast_add, mul_add,
-      Finset.sum_add_distrib]
-    exact add_le_add (h₁ n).2 (h₂ n).2
+    refine (finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add
+      (ModuleCat.of K K) hsm hmt h₁ h₂ n).imp_right (·.trans_eq ?_)
+    simp only [finsum_twistedBettiNumber_add hn h hdim g hV K hsm hmt hst, Nat.cast_add]
 
 variable {a b : ℝ} (hab : a ≤ b) (hcompact : IsCompact (f ⁻¹' Icc a b))
   (ha : IsRegularValue I 𝓘(ℝ) f a) (hb : IsRegularValue I 𝓘(ℝ) f b)
@@ -943,7 +938,7 @@ theorem sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_eq_finsu
   sum_range_neg_one_pow_mul_eq_of_le_succ (fun m _ ↦
     h.sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_twistedBettiNumber
       hn hdim g hV K hab hcompact ha hb m)
-    (by rw [h.finsum_twistedBettiNumber_eq_zero hn hdim g hV K hcompact (by omega)]; omega)
+    (by rw [h.finsum_twistedBettiNumber_eq_zero hn hdim g hV K (by omega)]; omega)
 
 /-- **The twisted Morse–Bott polynomial identity for a compact band.** Under the hypotheses of
 `sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_twistedBettiNumber`,

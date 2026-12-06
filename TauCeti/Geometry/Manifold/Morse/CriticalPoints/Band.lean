@@ -116,7 +116,7 @@ theorem IsMorse.neg_band (hf : IsMorse I f) {a b : ℝ}
   ⟨hf.neg, by rwa [preimage_neg_Icc_neg], isRegularValue_neg_iff.2 (by rwa [neg_neg]),
     isRegularValue_neg_iff.2 (by rwa [neg_neg])⟩
 
-/-! ### Regular collars and band induction -/
+/-! ### Regular collars and isolated critical values -/
 
 section IsManifold
 
@@ -174,78 +174,6 @@ theorem IsMorse.exists_criticalPoints_inter_preimage_Icc_subset (hf : IsMorse I 
   by_contra hyc
   exact hball hyball ⟨⟨y, ⟨hy, hyδ⟩, rfl⟩, hyc⟩
 
-/-- **Induction over the critical levels of a compact band.** Let `f` be a Morse function and
-`a ≤ b` regular values of `f` with compact band `f⁻¹[a, b]`. A property `P s t` of intervals holds
-for `[a, b]` if it holds across every compact band `f⁻¹[s, t]` without critical points, across
-some `[c - ε, c + ε]` inside any compact band `f⁻¹[c - δ, c + δ]` around a critical value
-`c ∈ (a, b)`, and passes from `[s, m]` and `[m, t]` to `[s, t]` when `f⁻¹[s, t]` is compact.
-
-The proof cuts the band just above its lowest critical value and inducts on the number of critical
-points in it. This is the induction along which Milnor's cell attachments across single critical
-levels assemble into statements about a whole band. -/
-theorem IsMorse.band_induction (hf : IsMorse I f) {P : ∀ s t : ℝ, s ≤ t → Prop} {a b : ℝ}
-    (hab : a ≤ b) (hcompact : IsCompact (f ⁻¹' Icc a b)) (ha : IsRegularValue I 𝓘(ℝ) f a)
-    (hb : IsRegularValue I 𝓘(ℝ) f b)
-    (hregular : ∀ s t (hst : s ≤ t), IsCompact (f ⁻¹' Icc s t) →
-      (∀ x ∈ criticalPoints I f, f x ∉ Icc s t) → P s t hst)
-    (hlevel : ∀ p ∈ criticalPoints I f, a < f p → f p < b → ∀ δ, 0 < δ →
-      IsCompact (f ⁻¹' Icc (f p - δ) (f p + δ)) →
-        ∃ ε, ∃ hε : 0 < ε, ε ≤ δ ∧ P (f p - ε) (f p + ε) (by linarith))
-    (htrans : ∀ s m t (hsm : s ≤ m) (hmt : m ≤ t), IsCompact (f ⁻¹' Icc s t) → P s m hsm →
-      P m t hmt → P s t (hsm.trans hmt)) : P a b hab := by
-  have hfc : Continuous f := hf.contMDiff.continuous
-  rw [isRegularValue_iff_notMem_image_criticalPoints] at ha hb
-  -- Induct on the lower end `a' ≥ a` of the band, which shrinks at each cut.
-  replace hlevel (p) (hp : p ∈ criticalPoints I f) {a' : ℝ} (haa' : a ≤ a') (hac : a' < f p) :=
-    hlevel p hp (haa'.trans_lt hac)
-  suffices ∀ N : ℕ, ∀ a', a ≤ a' → ∀ hab : a' ≤ b,
-      (criticalPoints I f ∩ f ⁻¹' Icc a' b).ncard = N → IsCompact (f ⁻¹' Icc a' b) →
-        a' ∉ f '' criticalPoints I f → P a' b hab
-    from this _ a le_rfl hab rfl hcompact ha
-  clear ha hcompact hab
-  intro N
-  induction N using Nat.strong_induction_on with
-  | _ N ih =>
-  intro a' haa' hab hN hcompact ha
-  have hS := hf.finite_criticalPoints_inter hcompact
-  rcases (criticalPoints I f ∩ f ⁻¹' Icc a' b).eq_empty_or_nonempty with hS₀ | hSne
-  · exact hregular a' b hab hcompact fun x hx hxab ↦ hS₀.subset ⟨hx, hxab⟩
-  -- Cut the band just above the lowest critical value `c` in it.
-  obtain ⟨p, ⟨hp, hpab⟩, hpmin⟩ := hS.isCompact.exists_isMinOn hSne hfc.continuousOn
-  have hac : a' < f p := hpab.1.lt_of_ne fun h ↦ ha ⟨p, hp, h.symm⟩
-  have hcb : f p < b := hpab.2.lt_of_ne fun h ↦ hb ⟨p, hp, h⟩
-  have hcompact' {s t : ℝ} (hs : a' ≤ s) (ht : t ≤ b) : IsCompact (f ⁻¹' Icc s t) :=
-    hcompact.of_isClosed_subset (isClosed_Icc.preimage hfc)
-      (preimage_mono (Icc_subset_Icc hs ht))
-  -- Some `[c - δ, c + δ]` lies in `(a', b)` and contains no critical value other than `c`.
-  obtain ⟨δ, hδ, hδa, hδb⟩ : ∃ δ, 0 < δ ∧ a' < f p - δ ∧ f p + δ < b :=
-    ⟨min (f p - a') (b - f p) / 2, half_pos (lt_min (sub_pos.2 hac) (sub_pos.2 hcb)),
-      by linarith [min_le_left (f p - a') (b - f p)],
-      by linarith [min_le_right (f p - a') (b - f p)]⟩
-  obtain ⟨δ', hδ', hδ'δ, hsub⟩ :=
-    hf.exists_criticalPoints_inter_preimage_Icc_subset hδ (hcompact' hδa.le hδb.le)
-  obtain ⟨ε, hε, hεδ', hmid⟩ :=
-    hlevel p hp haa' hac hcb δ' hδ' (hcompact' (by linarith) (by linarith))
-  -- Below `c - ε` the band holds no critical point, since `c` is the lowest critical value.
-  have hlow : P a' (f p - ε) (by linarith) :=
-    hregular _ _ _ (hcompact' le_rfl (by linarith)) fun x hx hxI ↦ by
-      have : f p ≤ f x := hpmin ⟨hx, hxI.1, by linarith [hxI.2]⟩
-      linarith [hxI.2]
-  -- Above `c + ε` the band holds fewer critical points, missing `p`.
-  have hlt : (criticalPoints I f ∩ f ⁻¹' Icc (f p + ε) b).ncard < N := by
-    rw [← hN]
-    refine ncard_lt_ncard ⟨fun x hx ↦ ⟨hx.1, by linarith [hx.2.1], hx.2.2⟩,
-      fun h ↦ ?_⟩ hS
-    have := (h ⟨hp, hpab⟩).2.1
-    linarith
-  have hup : P (f p + ε) b (by linarith) :=
-    ih _ hlt _ (by linarith) _ rfl (hcompact' (by linarith) le_rfl) fun ⟨x, hx, hxc⟩ ↦ by
-      have := hsub ⟨hx, by rw [hxc]; linarith, by rw [hxc]; linarith⟩
-      rw [mem_preimage, mem_singleton_iff, hxc] at this
-      linarith
-  exact htrans _ _ _ _ _ hcompact
-    (htrans _ _ _ _ _ (hcompact' le_rfl (by linarith)) hlow hmid) hup
-
 end IsManifold
 
 /-! ### Critical-band cuts -/
@@ -290,8 +218,8 @@ without critical points, across critical bands (`TauCeti.IsCriticalBand`), and a
 levels.
 
 The proof cuts the band halfway between its two lowest critical values and inducts on the number
-of critical values in it. Unlike `TauCeti.IsMorse.band_induction`, the critical set may be
-infinite, as for a Morse–Bott function. -/
+of critical values in it. The critical set may be infinite, as for a Morse–Bott function; for a
+Morse function this is `TauCeti.IsMorse.band_induction`. -/
 theorem band_induction_of_finite_image_criticalPoints (hf : Continuous f)
     {P : ∀ s t : ℝ, s ≤ t → Prop} {a b : ℝ} (hab : a ≤ b) (hcompact : IsCompact (f ⁻¹' Icc a b))
     (ha : IsRegularValue I 𝓘(ℝ) f a) (hb : IsRegularValue I 𝓘(ℝ) f b)
@@ -356,6 +284,58 @@ theorem band_induction_of_finite_image_criticalPoints (hf : Continuous f)
     linarith [hx.1]
   have hup : P m b (by linarith) := ih _ hlt m (by linarith) _ rfl hm
   exact htrans a' m b _ _ (hcompact' haa' le_rfl) hlow hup
+
+/-- **Induction over the critical levels of a compact band.** Let `f` be a Morse function and
+`a ≤ b` regular values of `f` with compact band `f⁻¹[a, b]`. A property `P s t` of intervals holds
+for `[a, b]` if it holds across every compact band `f⁻¹[s, t]` without critical points, across
+some `[c - ε, c + ε]` inside any compact band `f⁻¹[c - δ, c + δ]` around a critical value
+`c ∈ (a, b)`, and passes from `[s, m]` and `[m, t]` to `[s, t]` when `f⁻¹[s, t]` is compact.
+
+This is `TauCeti.band_induction_of_finite_image_criticalPoints` for the property of subbands of
+`[a, b]`: a critical band around `c` splits into `[c - ε, c + ε]` and two bands without critical
+points. This is the induction along which Milnor's cell attachments across single critical levels
+assemble into statements about a whole band. -/
+theorem IsMorse.band_induction [IsManifold I 1 M] (hf : IsMorse I f) {P : ∀ s t : ℝ, s ≤ t → Prop}
+    {a b : ℝ} (hab : a ≤ b) (hcompact : IsCompact (f ⁻¹' Icc a b))
+    (ha : IsRegularValue I 𝓘(ℝ) f a) (hb : IsRegularValue I 𝓘(ℝ) f b)
+    (hregular : ∀ s t (hst : s ≤ t), IsCompact (f ⁻¹' Icc s t) →
+      (∀ x ∈ criticalPoints I f, f x ∉ Icc s t) → P s t hst)
+    (hlevel : ∀ p ∈ criticalPoints I f, a < f p → f p < b → ∀ δ, 0 < δ →
+      IsCompact (f ⁻¹' Icc (f p - δ) (f p + δ)) →
+        ∃ ε, ∃ hε : 0 < ε, ε ≤ δ ∧ P (f p - ε) (f p + ε) (by linarith))
+    (htrans : ∀ s m t (hsm : s ≤ m) (hmt : m ≤ t), IsCompact (f ⁻¹' Icc s t) → P s m hsm →
+      P m t hmt → P s t (hsm.trans hmt)) : P a b hab := by
+  have hfc : Continuous f := hf.contMDiff.continuous
+  refine band_induction_of_finite_image_criticalPoints (I := I)
+    (P := fun s t hst ↦ a ≤ s → t ≤ b → P s t hst) hfc hab hcompact ha hb
+    ((hf.finite_criticalPoints_inter hcompact).image f)
+    (fun s t hst hcompact hcrit _ _ ↦ hregular s t hst hcompact hcrit) ?_
+    (fun s m t hsm hmt hcompact h₁ h₂ has htb ↦
+      htrans s m t hsm hmt hcompact (h₁ has (hmt.trans htb)) (h₂ (has.trans hsm) htb))
+    le_rfl le_rfl
+  rintro s t ⟨hcompact, c, ⟨hsc, hct⟩, hcrit⟩ has htb
+  by_cases hp : ∃ p ∈ criticalPoints I f, f p ∈ Icc s t
+  swap
+  · exact hregular s t _ hcompact fun x hx hxI ↦ hp ⟨x, hx, hxI⟩
+  obtain ⟨p, hp, hpI⟩ := hp
+  obtain rfl := hcrit p hp hpI
+  have hcompact' {u v : ℝ} (hu : s ≤ u) (hv : v ≤ t) : IsCompact (f ⁻¹' Icc u v) :=
+    hcompact.of_isClosed_subset (isClosed_Icc.preimage hfc) (preimage_mono (Icc_subset_Icc hu hv))
+  -- Some `[c - δ, c + δ]` lies in `[s, t]`, and `P` holds on some `[c - ε, c + ε]` inside it.
+  have hδ := half_pos (lt_min (sub_pos.2 hsc) (sub_pos.2 hct))
+  have h₁ := min_le_left (f p - s) (t - f p)
+  have h₂ := min_le_right (f p - s) (t - f p)
+  obtain ⟨ε, hε, hεδ, hmid⟩ := hlevel p hp (has.trans_lt hsc) (hct.trans_le htb) _ hδ
+    (hcompact' (by linarith) (by linarith))
+  -- Off the level `c` the band holds no critical value.
+  have hlow : P s (f p - ε) (by linarith) :=
+    hregular _ _ _ (hcompact' le_rfl (by linarith)) fun x hx hxI ↦ by
+      linarith [hcrit x hx ⟨hxI.1, by linarith [hxI.2]⟩, hxI.2]
+  have hup : P (f p + ε) t (by linarith) :=
+    hregular _ _ _ (hcompact' (by linarith) le_rfl) fun x hx hxI ↦ by
+      linarith [hcrit x hx ⟨by linarith [hxI.1], hxI.2⟩, hxI.1]
+  exact htrans _ _ _ _ _ hcompact
+    (htrans _ _ _ _ _ (hcompact' le_rfl (by linarith)) hlow hmid) hup
 
 section Diffeomorph
 

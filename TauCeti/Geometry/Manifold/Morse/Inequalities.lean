@@ -134,6 +134,10 @@ maps `Hₙ₊₁(M_{s (j + 2)}, M_{s (j + 1)}) ⟶ Hₙ(M_{s (j + 1)}, M_{s 0})`
   coefficients of `Q` as sums of ranks of connecting maps along a cut of the values of `f` into
   pieces with at most one critical value each, which exists by
   `TauCeti.exists_monotone_isCriticalBand_of_finite_image_criticalPoints`.
+* `TauCeti.finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add`:
+  finiteness and the strong inequalities against any counts pass from `({f ≤ m}, {f ≤ a})` and
+  `({f ≤ b}, {f ≤ m})` to `({f ≤ b}, {f ≤ a})`, with the counts added; this is the step along
+  triples of levels of the induction over critical values, for Morse and Morse–Bott functions alike.
 
 ## References
 
@@ -352,27 +356,59 @@ private theorem MorseInequalities.finrank_eq_of_eq_zero_or {a b : ℝ} {hab : a 
 end MorseInequalities
 
 variable {k : Type u} [DivisionRing k] (V : ModuleCat.{u} k) in
+/-- **The strong inequalities along a triple of sublevels.** If the relative homology of
+`({f ≤ m}, {f ≤ a})` and of `({f ≤ b}, {f ≤ m})` with coefficients `V` is finite-dimensional in
+every degree and satisfies the strong inequalities against counts `c₁` and `c₂`, then that of
+`({f ≤ b}, {f ≤ a})` is finite-dimensional and satisfies them against `c₁ + c₂`: by the long exact
+sequence of the triple, the alternating sums of homology are subadditive. -/
+theorem finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add
+    {a m b : ℝ} (ham : a ≤ m) (hmb : m ≤ b) {c₁ c₂ : ℕ → ℤ}
+    (h₁ : ∀ n, Module.Finite k ((sublevelPair f ham).singularHomology V n : ModuleCat k) ∧
+      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) *
+          finrank k ((sublevelPair f ham).singularHomology V i : ModuleCat k) ≤
+        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * c₁ i)
+    (h₂ : ∀ n, Module.Finite k ((sublevelPair f hmb).singularHomology V n : ModuleCat k) ∧
+      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) *
+          finrank k ((sublevelPair f hmb).singularHomology V i : ModuleCat k) ≤
+        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * c₂ i) (n : ℕ) :
+    Module.Finite k ((sublevelPair f (ham.trans hmb)).singularHomology V n : ModuleCat k) ∧
+      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) *
+          finrank k ((sublevelPair f (ham.trans hmb)).singularHomology V i : ModuleCat k) ≤
+        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * (c₁ i + c₂ i) := by
+  let T := TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f ham) (sublevel_mono f hmb)
+  have : ∀ n, Module.Finite k ((TopTriple.innerPair.obj T).singularHomology V n : ModuleCat k) :=
+    fun n ↦ (h₁ n).1
+  have : ∀ n, Module.Finite k ((TopTriple.outerPair.obj T).singularHomology V n : ModuleCat k) :=
+    fun n ↦ (h₂ n).1
+  refine ⟨T.finite_singularHomology_totalPair V n, ?_⟩
+  refine (T.sum_range_neg_one_pow_mul_finrank_singularHomology_totalPair_le V n
+    (fun i _ ↦ (h₁ i).1) (fun i _ ↦ (h₂ i).1)).trans ?_
+  simp only [mul_add, Finset.sum_add_distrib]
+  exact add_le_add (h₁ n).2 (h₂ n).2
+
+variable {k : Type u} [DivisionRing k] (V : ModuleCat.{u} k) in
 /-- **The Morse inequalities along a triple of sublevels.** If they hold for
 `({f ≤ m}, {f ≤ a})` and for `({f ≤ b}, {f ≤ m})`, and only finitely many critical points have
 values in `(a, b]`, they hold for `({f ≤ b}, {f ≤ a})`. -/
 private theorem MorseInequalities.trans {a m b : ℝ} {ham : a ≤ m} {hmb : m ≤ b}
     (hfin : (criticalPoints I f ∩ f ⁻¹' Ioc a b).Finite) (h₁ : MorseInequalities I f V a m ham)
     (h₂ : MorseInequalities I f V m b hmb) : MorseInequalities I f V a b (ham.trans hmb) := by
-  let T := TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f ham) (sublevel_mono f hmb)
-  have : ∀ n, Module.Finite k ((TopTriple.innerPair.obj T).singularHomology V n : ModuleCat k) :=
-    fun n ↦ (h₁ n).1
-  have : ∀ n, Module.Finite k ((TopTriple.outerPair.obj T).singularHomology V n : ModuleCat k) :=
-    fun n ↦ (h₂ n).1
+  -- Count each critical point `dim V` times, and add the counts of the two bands.
+  have hc {s t : ℝ} (n : ℕ) :
+      (finrank k V : ℤ) * ∑ i ∈ Finset.range (n + 1),
+          (-1 : ℤ) ^ (n - i) * (bandCount I f s t i : ℤ) =
+        ∑ i ∈ Finset.range (n + 1),
+          (-1 : ℤ) ^ (n - i) * (finrank k V * bandCount I f s t i : ℤ) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ ↦ by ring
   intro n
-  refine ⟨T.finite_singularHomology_totalPair V n, ?_⟩
-  refine (T.sum_range_neg_one_pow_mul_finrank_singularHomology_totalPair_le V n
-    (fun i _ ↦ (h₁ i).1) (fun i _ ↦ (h₂ i).1)).trans ?_
-  have hsum : ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * (bandCount I f a b i : ℤ) =
-      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * (bandCount I f a m i : ℤ) +
-        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * (bandCount I f m b i : ℤ) := by
-    simp only [bandCount_add (I := I) ham hmb hfin, Nat.cast_add, mul_add, Finset.sum_add_distrib]
-  rw [hsum, mul_add]
-  exact add_le_add (h₁ n).2 (h₂ n).2
+  refine (finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add V
+    ham hmb (c₁ := fun i ↦ finrank k V * bandCount I f a m i)
+    (c₂ := fun i ↦ finrank k V * bandCount I f m b i)
+    (fun n ↦ ⟨(h₁ n).1, (h₁ n).2.trans_eq (hc n)⟩)
+    (fun n ↦ ⟨(h₂ n).1, (h₂ n).2.trans_eq (hc n)⟩) n).imp_right (·.trans_eq ?_)
+  rw [hc]
+  simp only [bandCount_add (I := I) ham hmb hfin, Nat.cast_add, mul_add]
 
 section Manifold
 
