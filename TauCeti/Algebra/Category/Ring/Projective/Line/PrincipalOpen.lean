@@ -14,15 +14,15 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily
 # Principal opens of affine space inside products of the projective line
 
 This file constructs the functor-level geometry connecting principal opens
-`CommAlgCat.basicOpen g a` of affine space `Spec T` (for `e : MvPolynomial ι A ≃ₐ[A] T`) with
-products `(ℙ¹)^ι` of the projective line and their multihomogeneous ideal families:
+`TauCeti.CommAlgCat.basicOpen g a` of affine space `Spec T` (for `e : MvPolynomial ι A ≃ₐ[A] T`)
+with products `(ℙ¹)^ι` of the projective line and their multihomogeneous ideal families:
 
 * `TauCeti.projLine.affineToProjLinePow`, `TauCeti.projLine.mono_affineToProjLinePow`: the
   monomorphic embedding of affine `ι`-space into `(ℙ¹)^ι` via `projLine.affinePt`.
 * `TauCeti.projLine.multiHomogeneousIdealFamily`,
   `TauCeti.projLine.multiHomogeneousIdealFamily_bot_eq_top_iff`: the `IdealFamily` on `(ℙ¹)^ι`
   associated to `Φ : MvPolynomial ι A` and `J : Ideal A`, and the identification of its unit-ideal
-  locus (for `J = ⊥`, `Φ = e.symm a`) with the image of `CommAlgCat.basicOpen g a` under
+  locus (for `J = ⊥`, `Φ = e.symm a`) with the image of `TauCeti.CommAlgCat.basicOpen g a` under
   `affineToProjLinePow g e`.
 
 ## Provenance
@@ -111,14 +111,14 @@ theorem multiHomogeneousIdealFamily_ideal [Fintype ι] (Φ : MvPolynomial ι A) 
   (rfl)
 
 /-- For `J = ⊥` and `a : T`, the multihomogeneous ideal of `e.symm a` at an element `x` of `(ℙ¹)^ι`
-is the unit ideal if and only if `x.val` lies in the image of `CommAlgCat.basicOpen g a` under
-`affineToProjLinePow g e`. -/
+is the unit ideal if and only if `x.val` lies in the image of `TauCeti.CommAlgCat.basicOpen g a`
+under `affineToProjLinePow g e`. -/
 theorem multiHomogeneousIdealFamily_bot_eq_top_iff [Fintype ι] (e : MvPolynomial ι A ≃ₐ[A] T)
     (a : T)
     (x : (g ⋙ forget₂ (CommAlgCat.{u} A) CommRingCat.{u} ⋙ projLinePow.{u, v} ι).Elements) :
     (multiHomogeneousIdealFamily g (e.symm a) ⊥).ideal x = ⊤ ↔
       x.val ∈ (Subfunctor.range
-        ((CommAlgCat.basicOpen.{v} g a).ι ≫ affineToProjLinePow g e)).obj x.obj := by
+        ((TauCeti.CommAlgCat.basicOpen.{v} g a).ι ≫ affineToProjLinePow g e)).obj x.obj := by
   rw [multiHomogeneousIdealFamily_ideal]
   refine (multiHomogeneousIdeal_bot_unimodularRow_eq_top_iff
     (B := (g ⋙ forget₂ (CommAlgCat.{u} A) CommRingCat.{u}).obj x.obj)
@@ -127,7 +127,7 @@ theorem multiHomogeneousIdealFamily_bot_eq_top_iff [Fintype ι] (e : MvPolynomia
   · rintro ⟨p, hp, hunit⟩
     let ψ : (g ⋙ uliftCoyoneda.{v}.obj (Opposite.op (CommAlgCat.of A T))).obj x.obj :=
       ULift.up (CommAlgCat.ofHom ((MvPolynomial.aeval (R := A) (S₁ := g.obj x.obj) p).comp e.symm))
-    refine ⟨⟨ψ, (CommAlgCat.mem_basicOpen_iff g a ψ).mpr ?_⟩, funext fun i ↦ ?_⟩
+    refine ⟨⟨ψ, (TauCeti.CommAlgCat.mem_basicOpen_iff g a ψ).mpr ?_⟩, funext fun i ↦ ?_⟩
     · simpa [ψ, MvPolynomial.aeval_def] using hunit
     · exact (affineToProjLinePow_app_apply g e x.obj ψ i).trans (by simpa [ψ] using hp i)
   · rintro ⟨⟨⟨ψ⟩, hψ⟩, hq⟩
@@ -136,6 +136,6 @@ theorem multiHomogeneousIdealFamily_bot_eq_top_iff [Fintype ι] (e : MvPolynomia
         (e.symm a) = ψ.hom a := by
       simpa [MvPolynomial.aeval_def, Function.comp_def] using
         (congr($(MvPolynomial.aeval_unique (ψ.hom.comp e.toAlgHom)) (e.symm a))).symm
-    simpa [heval] using (CommAlgCat.mem_basicOpen_iff.{v} g a ⟨ψ⟩).mp hψ
+    simpa [heval] using (TauCeti.CommAlgCat.mem_basicOpen_iff.{v} g a ⟨ψ⟩).mp hψ
 
 end TauCeti.projLine

@@ -14,10 +14,11 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 # Basic open subfunctors of points of commutative algebras
 
 For a functor `g : C ⥤ CommAlgCat.{u} A`, an `A`-algebra `T`, and `a : T`, this file defines the
-basic open subfunctor `CommAlgCat.basicOpen g a` of `g ⋙ uliftCoyoneda.obj (op (CommAlgCat.of A T))`
-consisting of `A`-algebra homomorphisms `T →ₐ[A] g.obj c` sending `a` to a unit, proves
-multiplicativity (`CommAlgCat.basicOpen_mul`), and constructs the natural isomorphism
-`CommAlgCat.basicOpenIsoAway` with points of any localization `IsLocalization.Away a L`.
+basic open subfunctor `TauCeti.CommAlgCat.basicOpen g a` of
+`g ⋙ uliftCoyoneda.obj (op (CommAlgCat.of A T))` consisting of `A`-algebra homomorphisms
+`T →ₐ[A] g.obj c` sending `a` to a unit, proves multiplicativity
+(`TauCeti.CommAlgCat.basicOpen_mul`), and constructs the natural isomorphism
+`TauCeti.CommAlgCat.basicOpenIsoAway` with points of any localization `IsLocalization.Away a L`.
 
 ## Provenance
 
@@ -34,7 +35,7 @@ open CategoryTheory
 
 universe w u' v' u
 
-namespace CommAlgCat
+namespace TauCeti.CommAlgCat
 
 variable {C : Type u'} [Category.{v'} C] {A T : Type u} [CommRing A] [CommRing T] [Algebra A T]
   (g : C ⥤ CommAlgCat.{u} A)
@@ -104,4 +105,4 @@ theorem basicOpenIsoAway_inv_app_apply_down (a : T) (L : Type u) [CommRing L] [A
         (IsLocalization.Away.liftAlgHom a ((mem_basicOpen_iff g a ψ.val).mp ψ.property)) :=
   (rfl)
 
-end CommAlgCat
+end TauCeti.CommAlgCat
