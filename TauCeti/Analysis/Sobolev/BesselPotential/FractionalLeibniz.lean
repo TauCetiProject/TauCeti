@@ -11,6 +11,7 @@ import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Paraproduct
 import TauCeti.Analysis.Distribution.TemperedDistribution.ProductSpectrum
+import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Fourier.LittlewoodPaley.Synthesis
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquareSum
@@ -37,15 +38,17 @@ does not reach (see `TemperedDistribution.MemSobolev.exists_memSobolev_bilin_of_
 ## The argument
 
 Let `Δₖ` be the Littlewood–Paley blocks of a bump function and `Sₖ = ∑_{i < k} Δᵢ` the
-low-frequency truncations. Since `S_{k+1} = Sₖ + Δₖ`, the products telescope:
+low-frequency truncations, on Schwartz functions (`SchwartzMap.littlewoodPaleyBlock`,
+`SchwartzMap.littlewoodPaleyLowPass`). Since `S_{k+1} = Sₖ + Δₖ`, the products telescope:
 
 `S_K f · S_K g = ∑_{k < K} hₖ`, `hₖ = Sₖ f · Δₖ g + Δₖ f · S_{k+1} g`.
 
 * **Spectra.** Each term `hₖ` has spectrum in the ball of radius `2^k (2 φ.rOut)`, as a product of
   two functions with spectra in balls of radius `2^k φ.rOut`
-  (`MeasureTheory.Lp.isVanishingOn_fourier_smul_closedBall`).
+  (`SchwartzMap.isVanishingOn_fourier_littlewoodPaleyLowPass`,
+  `MeasureTheory.Lp.isVanishingOn_fourier_smul_closedBall`).
 * **Sizes.** The truncations are bounded on `L^∞` uniformly in `k`
-  (`TemperedDistribution.exists_littlewoodPaleyLowPass_succ_eq_and_norm_le`), so
+  (`SchwartzMap.eLpNorm_littlewoodPaleyLowPass_le`), so
   `‖hₖ‖ ≤ A (‖f‖_∞ ‖Δₖ g‖ + ‖g‖_∞ ‖Δₖ f‖)` pointwise.
 * **Synthesis.** Since `s > 0`, a finite sum of functions with spectra in dyadic balls is bounded in
   `H^{s,p}` by the `Lᵖ` norm of its weighted square function
@@ -83,74 +86,34 @@ variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F]
 
-/-- The Littlewood–Paley block `Δₖ` on Schwartz functions. -/
-private noncomputable abbrev blk (φ : ContDiffBump (0 : V)) (k : ℕ) : 𝓢(V, F) →L[ℂ] 𝓢(V, F) :=
-  SchwartzMap.fourierMultiplierCLM F fun ξ ↦ (φ.inhomogeneousLittlewoodPaley k ξ : ℂ)
-
-/-- The low-frequency truncation `Sₖ = ∑_{i < k} Δᵢ` on Schwartz functions. -/
-private noncomputable abbrev low (φ : ContDiffBump (0 : V)) (k : ℕ) : 𝓢(V, F) →L[ℂ] 𝓢(V, F) :=
-  ∑ i ∈ Finset.range k, blk φ i
-
-private theorem coe_low (φ : ContDiffBump (0 : V)) (k : ℕ) (u : 𝓢(V, F)) :
-    ((low φ k u : 𝓢(V, F)) : 𝓢'(V, F)) = littlewoodPaleyLowPass F φ k (u : 𝓢'(V, F)) := by
-  rw [littlewoodPaleyLowPass_def]
-  simp only [FunLike.coe_sum, Finset.sum_apply, map_sum,
-    littlewoodPaleyBlock_toTemperedDistributionCLM_eq]
-
-omit [CompleteSpace F] in
-private theorem low_succ (φ : ContDiffBump (0 : V)) (k : ℕ) (u : 𝓢(V, F)) :
-    low φ (k + 1) u = low φ k u + blk φ k u := by
-  simp [low, Finset.sum_range_succ]
-
-/-- The spectrum of a block lies in the closed ball of radius `2^k φ.rOut`. -/
-private theorem isVanishingOn_fourier_blk {p : ℝ≥0∞} [Fact (1 ≤ p)] (φ : ContDiffBump (0 : V))
-    (k : ℕ) (u : 𝓢(V, F)) :
-    IsVanishingOn (𝓕 ((blk φ k u).toLp p (volume : Measure V) : 𝓢'(V, F)) : 𝓢'(V, F))
-      (closedBall 0 (2 ^ k * φ.rOut))ᶜ := by
-  rw [Lp.toTemperedDistribution_toLp_eq, ← littlewoodPaleyBlock_toTemperedDistributionCLM_eq]
-  exact isVanishingOn_fourier_littlewoodPaleyBlock φ k _
-
-/-- The spectrum of `Sₖ u` lies in the closed ball of radius `2^n φ.rOut` when `k ≤ n + 1`. -/
-private theorem isVanishingOn_fourier_low {p : ℝ≥0∞} [Fact (1 ≤ p)] (φ : ContDiffBump (0 : V))
-    {k n : ℕ} (hkn : k ≤ n + 1) (u : 𝓢(V, F)) :
-    IsVanishingOn (𝓕 ((low φ k u).toLp p (volume : Measure V) : 𝓢'(V, F)) : 𝓢'(V, F))
-      (closedBall 0 (2 ^ n * φ.rOut))ᶜ := by
-  rw [Lp.toTemperedDistribution_toLp_eq, coe_low, littlewoodPaleyLowPass_def, _root_.sum_apply]
-  exact isVanishingOn_fourier_sum_littlewoodPaleyBlock φ
-    (fun i hi ↦ by have := Finset.mem_range.1 hi; omega) _
-
-/-- **The truncations are bounded in `L^∞`**, uniformly in `k`. -/
-private theorem eLpNorm_low_le (φ : ContDiffBump (0 : V)) (k : ℕ) (u : 𝓢(V, F)) :
-    eLpNorm (low φ k u) ∞ volume ≤
-      ENNReal.ofReal (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖) * eLpNorm u ∞ volume := by
-  rcases k with _ | N
-  · simp [low]
-  obtain ⟨g, hg, hgn⟩ := exists_littlewoodPaleyLowPass_succ_eq_and_norm_le φ N
-    (u.toLp ∞ (volume : Measure V))
-  rw [Lp.toTemperedDistribution_toLp_eq, ← coe_low,
-    ← Lp.toTemperedDistribution_toLp_eq (p := ∞) (μ := volume)] at hg
-  have hg' := Lp.toTemperedDistribution_injective hg
-  rw [← eLpNorm_congr_ae ((low φ (N + 1) u).coeFn_toLp ∞ volume),
-    ← eLpNorm_congr_ae (u.coeFn_toLp ∞ volume), ← Lp.eNorm_def, ← Lp.eNorm_def, hg',
-    ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (integral_nonneg fun _ ↦ norm_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal hgn
-
 /-- The `k`-th term `Sₖ f · Δₖ g + Δₖ f · S_{k+1} g` of the product `f g`, as an `L²` function. -/
 private noncomputable def piece (φ : ContDiffBump (0 : V)) (f : 𝓢(V, ℂ)) (g : 𝓢(V, F)) (k : ℕ) :
     Lp F 2 (volume : Measure V) :=
-  (low φ k f).toLp ∞ volume • (blk φ k g).toLp 2 volume +
-    (blk φ k f).toLp ∞ volume • (low φ (k + 1) g).toLp 2 volume
+  (SchwartzMap.littlewoodPaleyLowPass ℂ φ k f).toLp ∞ volume •
+      (SchwartzMap.littlewoodPaleyBlock F φ k g).toLp 2 volume +
+    (SchwartzMap.littlewoodPaleyBlock ℂ φ k f).toLp ∞ volume •
+      (SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g).toLp 2 volume
 
 omit [CompleteSpace F] in
 private theorem piece_ae_eq (φ : ContDiffBump (0 : V)) (f : 𝓢(V, ℂ)) (g : 𝓢(V, F)) (k : ℕ) :
     piece φ f g k =ᵐ[volume]
-      fun x ↦ low φ k f x • blk φ k g x + blk φ k f x • low φ (k + 1) g x := by
-  filter_upwards [Lp.coeFn_add ((low φ k f).toLp ∞ volume • (blk φ k g).toLp 2 volume)
-      ((blk φ k f).toLp ∞ volume • (low φ (k + 1) g).toLp 2 volume),
-    Lp.coeFn_lpSMul (r := 2) ((low φ k f).toLp ∞ volume) ((blk φ k g).toLp 2 volume),
-    Lp.coeFn_lpSMul (r := 2) ((blk φ k f).toLp ∞ volume) ((low φ (k + 1) g).toLp 2 volume),
-    (low φ k f).coeFn_toLp ∞ volume, (blk φ k g).coeFn_toLp 2 volume,
-    (blk φ k f).coeFn_toLp ∞ volume, (low φ (k + 1) g).coeFn_toLp 2 volume]
+      fun x ↦ SchwartzMap.littlewoodPaleyLowPass ℂ φ k f x •
+          SchwartzMap.littlewoodPaleyBlock F φ k g x +
+        SchwartzMap.littlewoodPaleyBlock ℂ φ k f x •
+          SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g x := by
+  filter_upwards [Lp.coeFn_add
+      ((SchwartzMap.littlewoodPaleyLowPass ℂ φ k f).toLp ∞ volume •
+        (SchwartzMap.littlewoodPaleyBlock F φ k g).toLp 2 volume)
+      ((SchwartzMap.littlewoodPaleyBlock ℂ φ k f).toLp ∞ volume •
+        (SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g).toLp 2 volume),
+    Lp.coeFn_lpSMul (r := 2) ((SchwartzMap.littlewoodPaleyLowPass ℂ φ k f).toLp ∞ volume)
+      ((SchwartzMap.littlewoodPaleyBlock F φ k g).toLp 2 volume),
+    Lp.coeFn_lpSMul (r := 2) ((SchwartzMap.littlewoodPaleyBlock ℂ φ k f).toLp ∞ volume)
+      ((SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g).toLp 2 volume),
+    (SchwartzMap.littlewoodPaleyLowPass ℂ φ k f).coeFn_toLp ∞ volume,
+    (SchwartzMap.littlewoodPaleyBlock F φ k g).coeFn_toLp 2 volume,
+    (SchwartzMap.littlewoodPaleyBlock ℂ φ k f).coeFn_toLp ∞ volume,
+    (SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g).coeFn_toLp 2 volume]
     with x h₀ h₁ h₂ h₃ h₄ h₅ h₆
   rw [piece, h₀, Pi.add_apply, h₁, h₂, Pi.smul_apply', Pi.smul_apply', h₃, h₄, h₅, h₆]
 
@@ -161,12 +124,20 @@ private theorem isVanishingOn_fourier_piece (φ : ContDiffBump (0 : V)) (f : �
     IsVanishingOn (𝓕 (piece φ f g k : 𝓢'(V, F)) : 𝓢'(V, F))
       (closedBall 0 (2 ^ k * (2 * φ.rOut)))ᶜ := by
   have hR : 0 ≤ (2 : ℝ) ^ k * φ.rOut := by positivity [φ.rOut_pos]
-  have h₁ := Lp.isVanishingOn_fourier_smul_closedBall (r := 2) hR hR
-    (isVanishingOn_fourier_low (p := ∞) (k := k) φ (n := k) (by omega) f)
-    (isVanishingOn_fourier_blk (p := 2) φ k g)
-  have h₂ := Lp.isVanishingOn_fourier_smul_closedBall (r := 2) hR hR
-    (isVanishingOn_fourier_blk (p := ∞) φ k f)
-    (isVanishingOn_fourier_low (p := 2) φ (n := k) le_rfl g)
+  have h₁ := Lp.isVanishingOn_fourier_smul_closedBall (r := 2)
+    (u := (SchwartzMap.littlewoodPaleyLowPass ℂ φ k f).toLp ∞ volume)
+    (v := (SchwartzMap.littlewoodPaleyBlock F φ k g).toLp 2 volume) hR hR
+    (by simpa only [Lp.toTemperedDistribution_toLp_eq] using
+      SchwartzMap.isVanishingOn_fourier_littlewoodPaleyLowPass φ (j := k) (n := k) (by omega) f)
+    (by simpa only [Lp.toTemperedDistribution_toLp_eq] using
+      SchwartzMap.isVanishingOn_fourier_littlewoodPaleyBlock φ k g)
+  have h₂ := Lp.isVanishingOn_fourier_smul_closedBall (r := 2)
+    (u := (SchwartzMap.littlewoodPaleyBlock ℂ φ k f).toLp ∞ volume)
+    (v := (SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g).toLp 2 volume) hR hR
+    (by simpa only [Lp.toTemperedDistribution_toLp_eq] using
+      SchwartzMap.isVanishingOn_fourier_littlewoodPaleyBlock φ k f)
+    (by simpa only [Lp.toTemperedDistribution_toLp_eq] using
+      SchwartzMap.isVanishingOn_fourier_littlewoodPaleyLowPass φ (n := k) le_rfl g)
   have hR' : (2 : ℝ) ^ k * φ.rOut + 2 ^ k * φ.rOut = 2 ^ k * (2 * φ.rOut) := by ring
   rw [add_zero, hR'] at h₁ h₂
   rw [piece, Lp.toTemperedDistribution_add, FourierAdd.fourier_add]
@@ -177,13 +148,22 @@ omit [CompleteSpace F] in
 private theorem ae_enorm_piece_le (φ : ContDiffBump (0 : V)) (f : 𝓢(V, ℂ)) (g : 𝓢(V, F))
     (k : ℕ) :
     ∀ᵐ x ∂(volume : Measure V), ‖piece φ f g k x‖ₑ ≤
-      eLpNorm (low φ k f) ∞ volume * ‖blk φ k g x‖ₑ +
-        eLpNorm (low φ (k + 1) g) ∞ volume * ‖blk φ k f x‖ₑ := by
-  filter_upwards [piece_ae_eq φ f g k, ae_le_eLpNormEssSup (μ := volume) (f := low φ k f),
-    ae_le_eLpNormEssSup (μ := volume) (f := low φ (k + 1) g)] with x hx h₁ h₂
+      eLpNorm (SchwartzMap.littlewoodPaleyLowPass ℂ φ k f) ∞ volume *
+          ‖SchwartzMap.littlewoodPaleyBlock F φ k g x‖ₑ +
+        eLpNorm (SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g) ∞ volume *
+          ‖SchwartzMap.littlewoodPaleyBlock ℂ φ k f x‖ₑ := by
+  filter_upwards [piece_ae_eq φ f g k,
+    ae_le_eLpNormEssSup (μ := volume) (f := SchwartzMap.littlewoodPaleyLowPass ℂ φ k f),
+    ae_le_eLpNormEssSup (μ := volume) (f := SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g)]
+    with x hx h₁ h₂
   rw [hx]
-  calc ‖low φ k f x • blk φ k g x + blk φ k f x • low φ (k + 1) g x‖ₑ
-      ≤ ‖low φ k f x‖ₑ * ‖blk φ k g x‖ₑ + ‖low φ (k + 1) g x‖ₑ * ‖blk φ k f x‖ₑ := by
+  calc ‖SchwartzMap.littlewoodPaleyLowPass ℂ φ k f x • SchwartzMap.littlewoodPaleyBlock F φ k g x +
+        SchwartzMap.littlewoodPaleyBlock ℂ φ k f x •
+          SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g x‖ₑ
+      ≤ ‖SchwartzMap.littlewoodPaleyLowPass ℂ φ k f x‖ₑ *
+            ‖SchwartzMap.littlewoodPaleyBlock F φ k g x‖ₑ +
+          ‖SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g x‖ₑ *
+            ‖SchwartzMap.littlewoodPaleyBlock ℂ φ k f x‖ₑ := by
         rw [← eNorm_smul, mul_comm, ← eNorm_smul]
         exact eNorm_add_le _ _
     _ ≤ _ := by
@@ -195,40 +175,47 @@ omit [CompleteSpace F] in
 private theorem sum_piece_ae_eq (φ : ContDiffBump (0 : V)) (f : 𝓢(V, ℂ)) (g : 𝓢(V, F))
     (K : ℕ) :
     (∑ k ∈ Finset.range K, piece φ f g k : Lp F 2 volume) =ᵐ[volume]
-      fun x ↦ low φ K f x • low φ K g x := by
+      fun x ↦ SchwartzMap.littlewoodPaleyLowPass ℂ φ K f x •
+        SchwartzMap.littlewoodPaleyLowPass F φ K g x := by
   induction K with
   | zero =>
     refine (Lp.coeFn_zero F 2 (volume : Measure V)).trans (Eventually.of_forall fun x ↦ ?_)
-    simp [low]
+    simp
   | succ K ih =>
     rw [Finset.sum_range_succ]
     filter_upwards [Lp.coeFn_add (∑ k ∈ Finset.range K, piece φ f g k) (piece φ f g K), ih,
       piece_ae_eq φ f g K] with x h₁ h₂ h₃
     rw [h₁, Pi.add_apply, h₂, h₃]
-    simp only [low_succ, add_apply, smul_add, add_smul]
+    simp only [SchwartzMap.littlewoodPaleyLowPass_succ, add_apply, smul_add, add_smul]
     abel
 
 /-- The first `K` terms add up to `S_K f · S_K g`, as tempered distributions. -/
 private theorem coe_sum_piece (φ : ContDiffBump (0 : V)) (f : 𝓢(V, ℂ)) (g : 𝓢(V, F)) (K : ℕ) :
     ((∑ k ∈ Finset.range K, piece φ f g k : Lp F 2 volume) : 𝓢'(V, F)) =
-      (((low φ K f).toLp ∞ volume • (low φ K g).toLp ∞ volume : Lp F ∞ volume) :
-        𝓢'(V, F)) := by
+      (((SchwartzMap.littlewoodPaleyLowPass ℂ φ K f).toLp ∞ volume •
+        (SchwartzMap.littlewoodPaleyLowPass F φ K g).toLp ∞ volume : Lp F ∞ volume) :
+          𝓢'(V, F)) := by
   refine Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 ?_
   filter_upwards [sum_piece_ae_eq φ f g K, Lp.coeFn_lpSMul (r := ∞)
-      ((low φ K f).toLp ∞ volume) ((low φ K g).toLp ∞ volume),
-    (low φ K f).coeFn_toLp ∞ volume, (low φ K g).coeFn_toLp ∞ volume] with x h₁ h₂ h₃ h₄
+      ((SchwartzMap.littlewoodPaleyLowPass ℂ φ K f).toLp ∞ volume)
+      ((SchwartzMap.littlewoodPaleyLowPass F φ K g).toLp ∞ volume),
+    (SchwartzMap.littlewoodPaleyLowPass ℂ φ K f).coeFn_toLp ∞ volume,
+    (SchwartzMap.littlewoodPaleyLowPass F φ K g).coeFn_toLp ∞ volume] with x h₁ h₂ h₃ h₄
   rw [h₁, h₂, Pi.smul_apply', h₃, h₄]
 
 /-- The weighted square function `(∑_{k ∈ t} (2^{kr} ‖Δₖ u(x)‖)²)^{1/2}` of a Schwartz function. -/
 private noncomputable def sqFun (φ : ContDiffBump (0 : V)) (r : ℝ) (t : Finset ℕ) (u : 𝓢(V, F))
     (x : V) : ℝ≥0∞ :=
-  (∑ k ∈ t, (ENNReal.ofReal (((2 : ℝ) ^ k) ^ r) * ‖blk φ k u x‖ₑ) ^ 2) ^ (2⁻¹ : ℝ)
+  (∑ k ∈ t, (ENNReal.ofReal (((2 : ℝ) ^ k) ^ r) *
+    ‖SchwartzMap.littlewoodPaleyBlock F φ k u x‖ₑ) ^ 2) ^ (2⁻¹ : ℝ)
 
 omit [CompleteSpace F] in
 private theorem measurable_sqFun (φ : ContDiffBump (0 : V)) (r : ℝ) (t : Finset ℕ)
     (u : 𝓢(V, F)) : Measurable (sqFun φ r t u) :=
   (Finset.measurable_sum _ fun k _ ↦
-    (measurable_const.mul (blk φ k u).continuous.eNorm.measurable).pow_const 2).pow_const _
+    (measurable_const.mul
+      (SchwartzMap.littlewoodPaleyBlock F φ k u).continuous.eNorm.measurable).pow_const
+        2).pow_const _
 
 /-- **The square function of the blocks is bounded by the Bessel-potential norm**, at every
 weight `r`. -/
@@ -245,14 +232,15 @@ private theorem exists_eLpNorm_sqFun_le (φ : ContDiffBump (0 : V)) (r : ℝ) {p
   -- The weighted block `2^{kr} Δₖ` is the multiplier with symbol `2^{kr} ψₖ`.
   have hblk (k : ℕ) : ‖SchwartzMap.fourierMultiplierCLM F
       (fun ξ ↦ ((((2 : ℝ) ^ k) ^ r * φ.inhomogeneousLittlewoodPaley k ξ : ℝ) : ℂ)) u x‖ₑ =
-        ENNReal.ofReal (((2 : ℝ) ^ k) ^ r) * ‖blk φ k u x‖ₑ := by
+        ENNReal.ofReal (((2 : ℝ) ^ k) ^ r) * ‖SchwartzMap.littlewoodPaleyBlock F φ k u x‖ₑ := by
     have hsym : (fun ξ ↦ ((((2 : ℝ) ^ k) ^ r * φ.inhomogeneousLittlewoodPaley k ξ : ℝ) : ℂ)) =
         ((((2 : ℝ) ^ k) ^ r : ℝ) : ℂ) • fun ξ ↦ (φ.inhomogeneousLittlewoodPaley k ξ : ℂ) := by
       funext ξ
       simp
     rw [hsym, SchwartzMap.fourierMultiplierCLM_smul
       (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley k), smul_apply,
-      smul_apply, eNorm_smul, Complex.eNorm_of_nonneg (by positivity)]
+      smul_apply, eNorm_smul, Complex.eNorm_of_nonneg (by positivity),
+      SchwartzMap.littlewoodPaleyBlock_eq_fourierMultiplierCLM]
   simp only [eNorm_eq_self, sqFun, hblk]
   gcongr
   exact sum_le_tsum _
@@ -290,20 +278,26 @@ private theorem ae_rpow_sum_piece_le (φ : ContDiffBump (0 : V)) (s : ℝ) (f : 
   set β := ENNReal.ofReal (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖) * eLpNorm g ∞ volume
   filter_upwards [ae_all_iff.2 fun k ↦ ae_enorm_piece_le φ f g k] with x hx
   calc (∑ k ∈ t, (ENNReal.ofReal (((2 : ℝ) ^ k) ^ s) * ‖piece φ f g k x‖ₑ) ^ 2) ^ (2⁻¹ : ℝ)
-      ≤ (∑ k ∈ t, (α * (ENNReal.ofReal (((2 : ℝ) ^ k) ^ s) * ‖blk φ k g x‖ₑ) +
-          β * (ENNReal.ofReal (((2 : ℝ) ^ k) ^ s) * ‖blk φ k f x‖ₑ)) ^ (2 : ℝ)) ^
-            (1 / (2 : ℝ)) := by
+      ≤ (∑ k ∈ t, (α * (ENNReal.ofReal (((2 : ℝ) ^ k) ^ s) *
+            ‖SchwartzMap.littlewoodPaleyBlock F φ k g x‖ₑ) +
+          β * (ENNReal.ofReal (((2 : ℝ) ^ k) ^ s) *
+            ‖SchwartzMap.littlewoodPaleyBlock ℂ φ k f x‖ₑ)) ^ (2 : ℝ)) ^ (1 / (2 : ℝ)) := by
         simp_rw [ENNReal.rpow_two, one_div]
         gcongr with k
         calc ENNReal.ofReal (((2 : ℝ) ^ k) ^ s) * ‖piece φ f g k x‖ₑ
-            ≤ ENNReal.ofReal (((2 : ℝ) ^ k) ^ s) * (eLpNorm (low φ k f) ∞ volume *
-                ‖blk φ k g x‖ₑ + eLpNorm (low φ (k + 1) g) ∞ volume * ‖blk φ k f x‖ₑ) := by
+            ≤ ENNReal.ofReal (((2 : ℝ) ^ k) ^ s) *
+                (eLpNorm (SchwartzMap.littlewoodPaleyLowPass ℂ φ k f) ∞ volume *
+                    ‖SchwartzMap.littlewoodPaleyBlock F φ k g x‖ₑ +
+                  eLpNorm (SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g) ∞ volume *
+                    ‖SchwartzMap.littlewoodPaleyBlock ℂ φ k f x‖ₑ) := by
               gcongr
               exact hx k
-          _ ≤ ENNReal.ofReal (((2 : ℝ) ^ k) ^ s) * (α * ‖blk φ k g x‖ₑ + β * ‖blk φ k f x‖ₑ) := by
+          _ ≤ ENNReal.ofReal (((2 : ℝ) ^ k) ^ s) *
+                (α * ‖SchwartzMap.littlewoodPaleyBlock F φ k g x‖ₑ +
+                  β * ‖SchwartzMap.littlewoodPaleyBlock ℂ φ k f x‖ₑ) := by
               gcongr
-              · exact eLpNorm_low_le φ k f
-              · exact eLpNorm_low_le φ (k + 1) g
+              · exact SchwartzMap.eLpNorm_littlewoodPaleyLowPass_le φ k f
+              · exact SchwartzMap.eLpNorm_littlewoodPaleyLowPass_le φ (k + 1) g
           _ = _ := by ring
     _ ≤ _ := ENNReal.Lp_add_le _ _ _ one_le_two
     _ = α * sqFun φ s t g x + β * sqFun φ s t f x := by
@@ -408,18 +402,6 @@ private theorem eLpNorm_sqFun_Ico_le (φ : ContDiffBump (0 : V)) (s : ℝ) (p : 
   simp only [eNorm_eq_self]
   exact sqFun_le_of_le φ s (fun k hk ↦ (Finset.mem_Ico.1 hk).1) u x
 
-/-- The product `f g` of Schwartz functions, as an `L^∞` product, is the Schwartz function
-`f • g` as a tempered distribution. -/
-private theorem coe_smul_toLp_top (f : 𝓢(V, ℂ)) (g : 𝓢(V, F)) :
-    ((f.toLp ∞ volume • g.toLp ∞ volume : Lp F ∞ (volume : Measure V)) : 𝓢'(V, F)) =
-      (SchwartzMap.smulLeftCLM F (f : V → ℂ) g : 𝓢'(V, F)) := by
-  rw [← Lp.toTemperedDistribution_toLp_eq (p := ∞) (μ := volume)]
-  refine Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 ?_
-  filter_upwards [Lp.coeFn_lpSMul (r := ∞) (f.toLp ∞ volume) (g.toLp ∞ volume),
-    f.coeFn_toLp ∞ volume, g.coeFn_toLp ∞ volume,
-    (SchwartzMap.smulLeftCLM F (f : V → ℂ) g).coeFn_toLp ∞ volume] with x h₁ h₂ h₃ h₄
-  rw [h₁, h₄, Pi.smul_apply', h₂, h₃, SchwartzMap.smulLeftCLM_apply_apply f.hasTemperateGrowth]
-
 /-- **Convergence of the partial sums.** By Bony's decomposition, the partial sums
 `S_K f · S_K g` of the terms converge to `f g` as tempered distributions, and so their Bessel
 potentials converge to `J^s (f g)`. -/
@@ -431,12 +413,18 @@ private theorem tendsto_besselPotential_sum_piece (φ : ContDiffBump (0 : V)) (s
         (SchwartzMap.smulLeftCLM F (f : V → ℂ) g) : 𝓢(V, F)) : 𝓢'(V, F))) := by
   have h := ((besselPotential V F s).continuous.tendsto _).comp
     (tendsto_toTemperedDistribution_smul_of_littlewoodPaleyLowPass_eq φ (f.toLp ∞ volume)
-      (g.toLp ∞ volume) (a := fun j ↦ (low φ j f).toLp ∞ volume)
-      (b := fun j ↦ (low φ j g).toLp ∞ volume) (fun j ↦ by
-        rw [Lp.toTemperedDistribution_toLp_eq, Lp.toTemperedDistribution_toLp_eq, coe_low])
+      (g.toLp ∞ volume) (a := fun j ↦ (SchwartzMap.littlewoodPaleyLowPass ℂ φ j f).toLp ∞ volume)
+      (b := fun j ↦ (SchwartzMap.littlewoodPaleyLowPass F φ j g).toLp ∞ volume) (fun j ↦ by
+        rw [Lp.toTemperedDistribution_toLp_eq, Lp.toTemperedDistribution_toLp_eq,
+          SchwartzMap.toTemperedDistributionCLM_littlewoodPaleyLowPass])
       (fun j ↦ by
-        rw [Lp.toTemperedDistribution_toLp_eq, Lp.toTemperedDistribution_toLp_eq, coe_low]))
-  rw [coe_smul_toLp_top, besselPotential_toTemperedDistributionCLM_eq] at h
+        rw [Lp.toTemperedDistribution_toLp_eq, Lp.toTemperedDistribution_toLp_eq,
+          SchwartzMap.toTemperedDistributionCLM_littlewoodPaleyLowPass]))
+  -- The `L^∞` product of `f` and `g` is the Schwartz function `f • g`.
+  rw [show f.toLp ∞ volume = (f.memLp ∞ volume).toLp f from rfl,
+    Lp.toTemperedDistribution_smul_eq (p := ∞) (q := ∞) (r := ∞) f.hasTemperateGrowth,
+    Lp.toTemperedDistribution_toLp_eq, smulLeftCLM_toTemperedDistributionCLM_eq,
+    besselPotential_toTemperedDistributionCLM_eq] at h
   refine h.congr fun K ↦ ?_
   rw [Function.comp_apply, ← coe_sum_piece, Lp.toTemperedDistribution_sum]
 
