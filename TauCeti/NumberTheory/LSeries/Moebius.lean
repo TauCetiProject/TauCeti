@@ -141,30 +141,32 @@ its sum by the finite Möbius divisor sum. -/
 theorem tsum_coprime_nat_rpow_eq {N : ℕ} (hN : N ≠ 0) {s : ℝ} (hs : 1 < s) :
     (∑' m : {m : ℕ // 0 < m ∧ m.Coprime N}, (m.val : ℝ) ^ (-s)) =
       (∑ r ∈ N.divisors, (μ r : ℝ) * (r : ℝ) ^ (-s)) * ∑' n : ℕ, (n : ℝ) ^ (-s) := by
-  have hsum : Summable fun m : ℕ ↦ (m : ℝ) ^ (-s) := Real.summable_nat_rpow.mpr (by linarith)
-  rw [show (∑' m : {m : ℕ // 0 < m ∧ m.Coprime N}, (m.val : ℝ) ^ (-s)) =
-      ∑' m : ℕ, (if IsCoprime (N : ℤ) (m : ℤ) then (1 : ℝ) else 0) * (m : ℝ) ^ (-s) by
-    rw [← tsum_subtype_eq_of_support_subset (s := {m : ℕ | 0 < m ∧ m.Coprime N})]
-    · exact tsum_congr fun m ↦ by simp [Nat.isCoprime_iff_coprime.mpr m.property.2.symm]
-    · intro m hm; simp only [Function.mem_support, ne_eq] at hm
-      exact ⟨Nat.pos_of_ne_zero fun h ↦ by
-          subst h; simp [Real.zero_rpow (by linarith : -s ≠ 0)] at hm,
-        (Nat.isCoprime_iff_coprime.mp (by by_contra hc; simp [hc] at hm)).symm⟩]
-  simp_rw [← ArithmeticFunction.sum_moebius_divisors_ite_dvd hN, Finset.sum_mul]
-  rw [Summable.tsum_finsetSum fun (r : ℕ) _ ↦
-    ((hsum.indicator {m | (r : ℤ) ∣ (m : ℤ)}).mul_left (μ r : ℝ)).congr fun n ↦ by
-      by_cases h : (r : ℤ) ∣ (n : ℤ) <;> simp [h]]
-  refine Finset.sum_congr rfl fun r hr ↦ ?_
-  let e : ℕ ≃ ({m : ℕ | (r : ℤ) ∣ (m : ℤ)} : Set ℕ) :=
-    ⟨fun k ↦ ⟨r * k, by exact_mod_cast dvd_mul_right r k⟩, fun m ↦ m.val / r,
-      fun k ↦ Nat.mul_div_cancel_left k (Nat.pos_of_mem_divisors hr),
-      fun m ↦ Subtype.ext (Nat.mul_div_cancel' (Int.natCast_dvd_natCast.mp m.property))⟩
-  rw [← tsum_subtype_eq_of_support_subset (s := {m : ℕ | (r : ℤ) ∣ (m : ℤ)})
-    (fun m hm ↦ by by_contra hnd; exact hm (by simp [show ¬ ((r : ℤ) ∣ (m : ℤ)) from hnd])),
-    ← e.tsum_eq, ← tsum_mul_left]
-  exact tsum_congr fun k ↦ by
-    simp only [e, Equiv.coe_fn_mk, dvd_mul_right, ↓reduceIte, Nat.cast_mul,
-      Real.mul_rpow (Nat.cast_nonneg r) (Nat.cast_nonneg k), mul_assoc]
+  classical
+  let f (m : ℕ) := (m : ℝ) ^ (-s)
+  have hsum : Summable f := Real.summable_nat_rpow.mpr (by linarith)
+  have hmem (r m : ℕ) : m ∈ Set.range (r * ·) ↔ (r : ℤ) ∣ (m : ℤ) := by
+    rw [Int.natCast_dvd_natCast]
+    exact exists_congr fun _ ↦ eq_comm
+  calc
+    _ = ∑' m : ℕ, ∑ r ∈ N.divisors, (μ r : ℝ) * (Set.range (r * ·)).indicator f m := by
+      refine (tsum_subtype {m : ℕ | 0 < m ∧ m.Coprime N} f).trans (tsum_congr fun m ↦ ?_)
+      -- Positivity excludes only the zero index, whose summand already vanishes.
+      rcases eq_or_ne m 0 with rfl | hm
+      · simp [f, Real.zero_rpow (by linarith : -s ≠ 0)]
+      · simpa only [Set.indicator_apply, hmem, Set.mem_ofPred_eq, Nat.pos_of_ne_zero hm, true_and,
+          Nat.isCoprime_iff_coprime, Nat.coprime_comm, Finset.sum_mul, mul_ite, ite_mul,
+          mul_zero, zero_mul, one_mul] using
+          congrArg (· * f m)
+            (ArithmeticFunction.sum_moebius_divisors_ite_dvd (K := ℝ) hN (m : ℤ)).symm
+    _ = _ := by
+      rw [Summable.tsum_finsetSum fun r _ ↦ (hsum.indicator (Set.range (r * ·))).mul_left _,
+        Finset.sum_mul]
+      refine Finset.sum_congr rfl fun r hr ↦ ?_
+      -- The multiples of each positive divisor are indexed by multiplication by that divisor.
+      rw [tsum_mul_left, ← tsum_subtype _ f, tsum_range f
+        (mul_right_injective₀ (Nat.pos_of_mem_divisors hr).ne')]
+      simp only [f, Nat.cast_mul, Real.mul_rpow (Nat.cast_nonneg _) (Nat.cast_nonneg _),
+        tsum_mul_left, mul_assoc]
 
 end TauCeti
 

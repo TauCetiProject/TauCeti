@@ -10,10 +10,9 @@ public import Mathlib.Analysis.PSeries
 public import TauCeti.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.Analysis.SumIntegralComparisons
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.ZetaValues
 
 /-!
@@ -41,8 +40,6 @@ dyadic annuli and compares their contributions with a geometric series.
 
 ## Main results
 
-* `TauCeti.tsum_nat_rpow_neg_mem_Icc` bounds the real $p$-series between $1/(r-1)$ and
-  $1+1/(r-1)$ for $r>1$.
 * `TauCeti.tsum_nat_rpow_neg_le_two` — `∑' m : ℕ, m ^ (-t) ≤ 2` for `2 ≤ t`.
 * `TauCeti.hasSum_int_inv_sq` — `∑_{n ∈ ℤ} n⁻² = π ^ 2 / 3`.
 * `TauCeti.sum_inv_sq_le_two_div_of_forall_lt` — `∑_{k ∈ s} k⁻² ≤ 2 / (m + 1)` for a finite set
@@ -73,32 +70,25 @@ theorem tsum_nat_add_one_rpow (r : ℝ) :
   · exact (hn (by simp [Real.zero_rpow hr])).elim
   · exact ⟨n, rfl⟩
 
-open MeasureTheory Real in
-/-- The integral test brackets the real $p$-series between $1/(r-1)$ and $1+1/(r-1)$. -/
-theorem tsum_nat_rpow_neg_mem_Icc {r : ℝ} (hr : 1 < r) :
-    (∑' n : ℕ, (n : ℝ) ^ (-r)) ∈ Set.Icc (r - 1)⁻¹ (1 + (r - 1)⁻¹) := by
-  have hanti : AntitoneOn (fun t : ℝ ↦ t ^ (-r)) (Set.Ici (1 : ℕ)) := fun x hx _ _ hxy ↦
-    rpow_le_rpow_of_nonpos (lt_of_lt_of_le zero_lt_one (by simpa using hx)) hxy (by linarith)
-  have hsum : Summable fun n : ℕ ↦ (n : ℝ) ^ (-r) := Real.summable_nat_rpow.mpr (by linarith)
-  have hnn : ∀ t ∈ Set.Ioi (1 : ℝ), 0 ≤ t ^ (-r) := fun t ht ↦
-    rpow_nonneg (lt_trans zero_lt_one ht).le _
-  have heval : ∫ t in Set.Ioi (1 : ℝ), t ^ (-r) = (r - 1)⁻¹ := by
-    rw [integral_Ioi_rpow_of_lt (by linarith) zero_lt_one, one_rpow, neg_div, ← div_neg, one_div]
-    congr 1; ring
-  refine ⟨by simpa [heval, ← tsum_nat_add_one_rpow (-r), Nat.cast_add, Nat.cast_one] using
-    hanti.integral_le_tsum_comp_add 1 hsum (by simpa using hnn), ?_⟩
-  have htail := hanti.tsum_comp_add_le_integral 1
-    (by simpa using integrableOn_Ioi_rpow_of_lt (by linarith : -r < -1) zero_lt_one)
-    (by simpa using hnn)
-  rw [Nat.cast_one, heval] at htail
-  rw [← tsum_nat_add_one_rpow (-r), ((summable_nat_add_iff 1).mpr hsum).tsum_eq_zero_add]
-  simp only [zero_add, Nat.cast_one, one_rpow]; linarith
-
 /-- **The `p`-series over `ℕ` is at most `2` beyond exponent two.** For `2 ≤ t`,
-`∑' m : ℕ, m ^ (-t) ≤ 2`, by comparison with the integral of `x ^ (-t)` from one to infinity. -/
+`∑' m : ℕ, m ^ (-t) ≤ 2`, the case `t = 2` being `ζ(2) = π ^ 2 / 6 < 2`.  The `m = 0` term is
+`0`, by the junk value of `0 ^ (-t)`. -/
 theorem tsum_nat_rpow_neg_le_two {t : ℝ} (ht : 2 ≤ t) : ∑' m : ℕ, (m : ℝ) ^ (-t) ≤ 2 := by
-  exact (tsum_nat_rpow_neg_mem_Icc (by linarith : 1 < t)).2.trans
-    (by linarith [inv_le_one_of_one_le₀ (by linarith : 1 ≤ t - 1)])
+  have hsum : ∀ u : ℝ, 1 < u → Summable fun m : ℕ ↦ (m : ℝ) ^ (-u) := fun u hu ↦
+    Real.summable_nat_rpow.mpr (by linarith)
+  have hfun : (fun m : ℕ ↦ (m : ℝ) ^ (-(2 : ℝ))) = fun m : ℕ ↦ (1 : ℝ) / (m : ℝ) ^ 2 := by
+    funext m
+    rw [Real.rpow_neg (Nat.cast_nonneg m), Real.rpow_two, one_div]
+  have hzeta : ∑' m : ℕ, (m : ℝ) ^ (-(2 : ℝ)) = Real.pi ^ 2 / 6 := by
+    rw [hfun]
+    exact hasSum_zeta_two.tsum_eq
+  refine le_trans (Summable.tsum_le_tsum (fun m ↦ ?_) (hsum t (by linarith))
+    (hsum 2 one_lt_two)) ?_
+  · rcases Nat.eq_zero_or_pos m with rfl | hm
+    · rw [Nat.cast_zero, Real.zero_rpow (by linarith), Real.zero_rpow (by norm_num)]
+    · exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hm) (by linarith)
+  · rw [hzeta]
+    nlinarith [Real.pi_lt_d2, Real.pi_pos]
 
 /-- **`2 ζ(2)` as a sum over `ℤ`**: `∑_{n ∈ ℤ} n⁻² = π ^ 2 / 3`, the `n = 0` term being `0`
 by the junk value of `0⁻¹`. -/

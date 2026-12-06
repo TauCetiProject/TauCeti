@@ -94,8 +94,7 @@ theorem realAnalyticEisensteinSummand_eq_out (N : ℕ) (z : ℍ) (s : ℝ)
     (q : Gamma0Projective N ⧸ (Subgroup.zpowers (T : PSL(2, ℤ))).subgroupOf (Gamma0Projective N)) :
     realAnalyticEisensteinSummand N z s q =
       ((((q.out : Gamma0Projective N) : PSL(2, ℤ))⁻¹ • z).im) ^ s := by
-  conv_lhs => rw [← Quotient.out_eq q]
-  rfl
+  rw [← realAnalyticEisensteinSummand_mk, QuotientGroup.out_eq']
 
 /-- Every summand of the real-analytic Eisenstein series is nonnegative. -/
 theorem realAnalyticEisensteinSummand_nonneg (N : ℕ) (z : ℍ) (s : ℝ)
@@ -333,13 +332,8 @@ private def coprimeMulEquivBottomRow (N : ℕ) :
       obtain ⟨a, b, hab⟩ := p.property.2.2
       exact (Nat.isCoprime_iff_coprime.mp ⟨a, b * k, by rw [hk] at hab; linarith⟩).symm
     have hc_mul : (g : ℤ) * (p.val.1 / g) = p.val.1 := Int.mul_ediv_cancel' (Int.gcd_dvd_left ..)
-    have hd_mul : (g : ℤ) * (p.val.2 / g) = p.val.2 := Int.mul_ediv_cancel' (Int.gcd_dvd_right ..)
-    have hcop_cd : IsCoprime (p.val.1 / g) (p.val.2 / g) := by
-      rw [Int.isCoprime_iff_gcd_eq_one]
-      have h : Int.gcd ((g : ℤ) * (p.val.1 / g)) ((g : ℤ) * (p.val.2 / g)) = g := by
-        rw [hc_mul, hd_mul]
-      rw [Int.gcd_mul_left, Int.natAbs_natCast] at h
-      exact Nat.eq_of_mul_eq_mul_left hg0 (by simpa using h)
+    have hcop_cd : IsCoprime (p.val.1 / g) (p.val.2 / g) :=
+      Int.isCoprime_iff_gcd_eq_one.mpr (Int.gcd_ediv_gcd_ediv_gcd hg0)
     have hN_dvd : (N : ℤ) ∣ p.val.1 / g :=
       (Int.isCoprime_iff_gcd_eq_one.mpr
         (by rw [Int.gcd, Int.natAbs_natCast, Int.natAbs_natCast]; exact hg_cop.symm)
@@ -358,7 +352,8 @@ private def coprimeMulEquivBottomRow (N : ℕ) :
 
 private theorem tsum_sublattice_eq_epsteinZeta {N r : ℕ} (hr : r ∈ N.divisors)
     (z : ℍ) {s : ℝ} (hs : 1 < s) :
-    (∑' p : ℤ × ℤ, if p = 0 then 0 else if (N : ℤ) ∣ p.1 ∧ (r : ℤ) ∣ p.2 then epTerm z s p else 0) =
+    (∑' p, {p : ℤ × ℤ | (N : ℤ) ∣ p.1 ∧ (r : ℤ) ∣ p.2}.indicator
+      (fun p ↦ if p = 0 then 0 else epTerm z s p) p) =
       ((N * r : ℕ) : ℝ) ^ (-s) * epsteinZeta (divisorRatio ⟨r, hr⟩ • z) s := by
   have hN := Nat.ne_zero_of_mem_divisors hr
   have hr0 : 0 < r := Nat.pos_of_mem_divisors hr
@@ -370,18 +365,15 @@ private theorem tsum_sublattice_eq_epsteinZeta {N r : ℕ} (hr : r ∈ N.divisor
         (Int.mul_ediv_cancel_left _ (Int.natCast_ne_zero.mpr hr0.ne')),
       fun p ↦ Subtype.ext (Prod.ext (Int.mul_ediv_cancel' p.property.1)
         (Int.mul_ediv_cancel' p.property.2))⟩
-  rw [← tsum_subtype_eq_of_support_subset (s := {p : ℤ × ℤ | (N : ℤ) ∣ p.1 ∧ (r : ℤ) ∣ p.2})
-    (fun p hp ↦ by
-      simp only [Function.mem_support, ne_eq] at hp
-      by_contra hnd; exact hp (by simp [show ¬ ((N : ℤ) ∣ p.1 ∧ (r : ℤ) ∣ p.2) from hnd])),
-    ← e.tsum_eq, ← ((divisorRatio ⟨r, hr⟩ • z).hasSum_epsteinZeta_div hs).tsum_eq, ← tsum_mul_left]
+  rw [← tsum_subtype, ← e.tsum_eq,
+    ← ((divisorRatio ⟨r, hr⟩ • z).hasSum_epsteinZeta_div hs).tsum_eq, ← tsum_mul_left]
   refine tsum_congr fun q ↦ ?_
   by_cases hq : q = 0
   · subst hq; simp [e]
   · have hne : ((N : ℤ) * q.1, (r : ℤ) * q.2) ≠ 0 := fun h ↦ hq (Prod.ext
       ((mul_eq_zero.mp (Prod.ext_iff.mp h).1).resolve_left (Int.natCast_ne_zero.mpr hN))
       ((mul_eq_zero.mp (Prod.ext_iff.mp h).2).resolve_left (Int.natCast_ne_zero.mpr hr0.ne')))
-    simp only [e, Equiv.coe_fn_mk, hne, hq, ↓reduceIte, dvd_mul_right, and_self, epTerm]
+    simp only [e, Equiv.coe_fn_mk, hne, hq, ↓reduceIte, epTerm]
     have hN_eq : (N : ℂ) = (r : ℂ) * ((N / r : ℕ) : ℂ) := by
       exact_mod_cast (Nat.mul_div_cancel' hrdvd).symm
     rw [show (((N : ℤ) * q.1 : ℤ) : ℂ) * z + ((r : ℤ) * q.2 : ℤ) =
@@ -436,34 +428,25 @@ private theorem two_mul_moebius_mul_realAnalyticEisenstein {N : ℕ} (hN : N ≠
   rw [tsum_congr (epTerm_coprimeMulEquivBottomRow (N := N) z s)]
   rw [(coprimeMulEquivBottomRow N).tsum_eq
     (fun p : {p : ℤ × ℤ // p ≠ 0 ∧ (N : ℤ) ∣ p.1 ∧ IsCoprime (N : ℤ) p.2} ↦ epTerm z s p.val)]
-  -- Extend the sublattice sum by zero on the full integer lattice.
-  rw [show (∑' p : {p : ℤ × ℤ // p ≠ 0 ∧ (N : ℤ) ∣ p.1 ∧ IsCoprime (N : ℤ) p.2}, epTerm z s p.val) =
-      ∑' p : ℤ × ℤ, if p = 0 then 0 else if (N : ℤ) ∣ p.1 then
-        (if IsCoprime (N : ℤ) p.2 then (1 : ℝ) else 0) * epTerm z s p else 0 by
-    rw [← tsum_subtype_eq_of_support_subset
-      (s := {p : ℤ × ℤ | p ≠ 0 ∧ (N : ℤ) ∣ p.1 ∧ IsCoprime (N : ℤ) p.2})]
-    · exact tsum_congr fun p ↦ by simp [p.property.1, p.property.2.1, p.property.2.2]
-    · intro p hp; simp only [Function.mem_support, ne_eq] at hp
-      exact ⟨fun h ↦ by simp [h] at hp, by by_contra h; simp [h] at hp,
-        by by_contra h; simp [h] at hp⟩]
-  -- Expand the coprimality indicator and sum each rectangular sublattice.
-  simp_rw [show ∀ p : ℤ × ℤ, (if p = 0 then 0 else if (N : ℤ) ∣ p.1 then
-        (if IsCoprime (N : ℤ) p.2 then (1 : ℝ) else 0) * epTerm z s p else 0) =
-      ∑ r ∈ N.divisors, (μ r : ℝ) * (if p = 0 then 0 else
-        if (N : ℤ) ∣ p.1 ∧ (r : ℤ) ∣ p.2 then epTerm z s p else 0) from fun p ↦ by
-    by_cases hp0 : p = 0
-    · simp [hp0]
-    · by_cases hNd : (N : ℤ) ∣ p.1
-      · simp only [hp0, hNd, true_and, ↓reduceIte, ← sum_moebius_divisors_ite_dvd hN p.2,
-          Finset.sum_mul]
-        exact Finset.sum_congr rfl fun r _ ↦ by split_ifs <;> ring
-      · simp [hp0, hNd]]
-  rw [Summable.tsum_finsetSum fun (r : ℕ) _ ↦
-    (((z.hasSum_epsteinZeta_div hs).summable.indicator
-      {p | (N : ℤ) ∣ p.1 ∧ (r : ℤ) ∣ p.2}).mul_left (μ r : ℝ)).congr fun p ↦ by
-        by_cases hp : p = 0 <;> simp [Set.indicator_apply, hp, epTerm]]
-  rw [← Finset.sum_attach N.divisors (fun r ↦ ∑' p : ℤ × ℤ, (μ r : ℝ) *
-    (if p = 0 then 0 else if (N : ℤ) ∣ p.1 ∧ (r : ℤ) ∣ p.2 then epTerm z s p else 0))]
+  -- Extend the sum by zero on the full lattice and expand the coprimality indicator.
+  let sublattice (r : ℕ) := {p : ℤ × ℤ | (N : ℤ) ∣ p.1 ∧ (r : ℤ) ∣ p.2}
+  let summand (p : ℤ × ℤ) := if p = 0 then 0 else epTerm z s p
+  let coprimeRows := {p : ℤ × ℤ | p ≠ 0 ∧ (N : ℤ) ∣ p.1 ∧ IsCoprime (N : ℤ) p.2}
+  refine (tsum_subtype coprimeRows (epTerm z s)).trans ?_
+  have hindicator (p : ℤ × ℤ) :
+      coprimeRows.indicator (epTerm z s) p =
+        ∑ r ∈ N.divisors, (μ r : ℝ) * (sublattice r).indicator summand p := by
+    by_cases hp : p = 0
+    · simp [Set.indicator_apply, coprimeRows, summand, hp]
+    by_cases hN' : (N : ℤ) ∣ p.1
+    · have h := congrArg (· * epTerm z s p) (sum_moebius_divisors_ite_dvd (K := ℝ) hN p.2).symm
+      simpa [coprimeRows, sublattice, summand, Set.indicator_apply, hp, hN', Finset.sum_mul,
+        ite_mul, mul_ite] using h
+    · simp [coprimeRows, sublattice, hp, hN']
+  have hsum : Summable summand := (z.hasSum_epsteinZeta_div hs).summable
+  simp_rw [hindicator]
+  rw [Summable.tsum_finsetSum fun (r : ℕ) _ ↦ (hsum.indicator (sublattice r)).mul_left (μ r : ℝ),
+    ← Finset.sum_attach N.divisors (fun r ↦ ∑' p, (μ r : ℝ) * (sublattice r).indicator summand p)]
   exact Finset.sum_congr rfl fun r _ ↦ by
     rw [tsum_mul_left, tsum_sublattice_eq_epsteinZeta r.property z hs, mul_assoc]
 

@@ -12,6 +12,8 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SumIntegralComparisons
 import TauCeti.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Bounds
 
 /-!
 # A cusp bound for the Epstein zeta function
@@ -154,9 +156,11 @@ theorem sub_one_mul_epsteinZeta_le (z : ℍ) (hz : 1 / 2 ≤ z.im) {s : ℝ}
     integral_mono (TauCeti.integrable_one_add_sq_rpow (one_half_lt_one.trans hs1))
       integrable_inv_one_add_sq (one_add_sq_rpow_neg_le hs1.le)
   have hzeta1 : (2 * s - 2) * Z' ≤ 3 := by
-    have hb := (TauCeti.tsum_nat_rpow_neg_mem_Icc (r := 2 * s - 1) (by linarith)).2
+    have hσ : 1 < 2 * s - 1 := by linarith
+    have hb := (TauCeti.riemannZeta_re_lt_one_add_one_div_sub_one (zero_lt_one.trans hσ) hσ.ne').le
+    rw [← (TauCeti.hasSum_nat_rpow_neg_riemannZeta_re hσ).tsum_eq, one_div,
+      show (2 * s - 1) - 1 = 2 * s - 2 by ring] at hb
     have hpos : 0 < 2 * s - 2 := by linarith
-    rw [show (2 * s - 1) - 1 = 2 * s - 2 by ring] at hb
     exact (mul_le_mul_of_nonneg_left hb hpos.le).trans
       (by rw [mul_add, mul_one, mul_inv_cancel₀ hpos.ne']; linarith)
   have hterm1 : (s - 1) * (2 * z.im ^ (1 - s) * (∫ u : ℝ, (1 + u ^ 2) ^ (-s)) *
