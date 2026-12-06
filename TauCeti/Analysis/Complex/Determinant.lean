@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.Orientation
 public import Mathlib.Topology.Algebra.Module.Alternating.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
 import Mathlib.LinearAlgebra.Complex.Determinant
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
@@ -27,7 +29,9 @@ this is the Jacobian determinant of a complex differentiable map of the plane.
 Complex conjugation reverses orientation: as a real-linear map it has determinant `-1`
 (`Complex.det_conjCLE`), so composing with it negates a real determinant
 (`ContinuousLinearMap.det_conjCLE_comp`). Together with the previous formula this gives the
-Jacobian `-‖c‖ ^ 2` of an antiholomorphic map `z ↦ conj (f z)` with `f' z = c`.
+Jacobian `-‖c‖ ^ 2` of an antiholomorphic map `z ↦ conj (f z)` with `f' z = c`. In terms of
+orientations, conjugation carries every orientation of the plane to its opposite
+(`Orientation.map_conjCLE_eq_neg`).
 
 A two-form on the plane is a multiple of the oriented area `Im (conj v * v')`, by a positive factor
 exactly when it is positive on the frame `(1, i)`, for instance when it tames multiplication by
@@ -88,3 +92,18 @@ theorem det_conjCLE : (conjCLE : ℂ →L[ℝ] ℂ).det = -1 := by
   simp [ContinuousLinearMap.det]
 
 end Complex
+
+namespace Orientation
+
+/-- **Complex conjugation reverses the orientations of the plane.** Transporting an orientation of
+`ℂ`, as a real vector space, along complex conjugation gives the opposite orientation. -/
+theorem map_conjCLE_eq_neg {ι : Type*} [Fintype ι] (ω : Orientation ℝ ℂ ι)
+    (h : Fintype.card ι = 2) :
+    ω.map ι (Complex.conjCLE : ℂ ≃L[ℝ] ℂ).toLinearEquiv = -ω := by
+  rw [map_eq_neg_iff_det_neg _ _ (by rw [h, Complex.finrank_real_complex])]
+  have h : LinearMap.det ((Complex.conjCLE : ℂ ≃L[ℝ] ℂ).toLinearEquiv : ℂ →ₗ[ℝ] ℂ) = -1 :=
+    Complex.det_conjCLE
+  rw [h]
+  norm_num
+
+end Orientation
