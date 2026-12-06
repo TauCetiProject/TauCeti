@@ -47,17 +47,17 @@ Uniqueness comes from the strict convexity of the reduced cost when `α > 0`. Ne
 
 When `H` and `U` are inner product spaces and there are no state constraints (`Y_ad = Y`):
 
-* `TauCeti.lqCost_lqState_eq_add`: around a feasible pair `(ȳ, ū)` with an adjoint state `p`,
-  `p (A v) = -⟪Q ȳ - q_d, Q v⟫`, the cost is
-  `J(ȳ, ū) + (α ⟪ū, u - ū⟫ + p (B (u - ū))) + ½ ‖Q (y - ȳ)‖² + (α / 2) ‖u - ū‖²`.
+* `TauCeti.lqCost_lqState_eq_add`: around a feasible pair `(y₀, u₀)` with an adjoint state `p`,
+  `p (A v) = -⟪Q y₀ - q_d, Q v⟫`, the cost is
+  `J(y₀, u₀) + (α ⟪u₀, u - u₀⟫ + p (B (u - u₀))) + ½ ‖Q (y - y₀)‖² + (α / 2) ‖u - u₀‖²`.
 * `TauCeti.exists_adjointState_of_isMinOn`: for convex `U_ad`, an optimal pair has the adjoint
-  state `p = -⟪Q ȳ - q_d, Q A⁻¹ ·⟫`, and the variational inequality
-  `0 ≤ α ⟪ū, u - ū⟫ + p (B (u - ū))` holds on `U_ad`.
+  state `p = -⟪Q y₀ - q_d, Q A⁻¹ ·⟫`, and the variational inequality
+  `0 ≤ α ⟪u₀, u - u₀⟫ + p (B (u - u₀))` holds on `U_ad`.
 * `TauCeti.isMinOn_of_adjointState`: for `α ≥ 0`, a feasible pair with an adjoint state satisfying
   the variational inequality is optimal.
 
-By the expansion, the cost along the segment from `ū` to `u ∈ U_ad` is
-`J(ȳ, ū) + t V + t² R` with `V` the variational expression, so `V ≥ 0` at a minimum; for
+By the expansion, the cost along the segment from `u₀` to `u ∈ U_ad` is
+`J(y₀, u₀) + t V + t² R` with `V` the variational expression, so `V ≥ 0` at a minimum; for
 `α ≥ 0` the quadratic remainder is nonnegative, which gives sufficiency.
 
 ## References
@@ -283,17 +283,17 @@ variable {H U Y Z : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
   {Q : Y →L[ℝ] H} {qd : H} {α : ℝ} {A : Y ≃L[ℝ] Z} {B : U →L[ℝ] Z} {g : Z}
   {Uad : Set U}
 
-/-- **Expansion of the cost around a feasible pair.** If `x = (ȳ, ū)` solves the state equation
-and `p` solves the adjoint equation `p (A v) = -⟪Q ȳ - q_d, Q v⟫`, then for every control `u`
+/-- **Expansion of the cost around a feasible pair.** If `x = (y₀, u₀)` solves the state equation
+and `p` solves the adjoint equation `p (A v) = -⟪Q y₀ - q_d, Q v⟫`, then for every control `u`
 with state `y = lqState A B g u`,
-`J(y, u) = J(ȳ, ū) + (α ⟪ū, u - ū⟫ + p (B (u - ū))) + ½ ‖Q (y - ȳ)‖² + (α / 2) ‖u - ū‖²`. -/
+`J(y, u) = J(y₀, u₀) + (α ⟪u₀, u - u₀⟫ + p (B (u - u₀))) + ½ ‖Q (y - y₀)‖² + (α / 2) ‖u - u₀‖²`. -/
 theorem lqCost_lqState_eq_add {x : Y × U} (hx : A x.1 + B x.2 = g) {p : StrongDual ℝ Z}
     (hadj : ∀ v : Y, p (A v) = -⟪Q x.1 - qd, Q v⟫) (u : U) :
     lqCost Q qd α (lqState A B g u, u) =
       lqCost Q qd α x + (α * ⟪x.2, u - x.2⟫ + p (B (u - x.2))) +
         (‖Q (lqState A B g u - x.1)‖ ^ 2 / 2 + α / 2 * ‖u - x.2‖ ^ 2) := by
   set y := lqState A B g u
-  -- The state difference solves `A (y - ȳ) = -B (u - ū)`.
+  -- The state difference solves `A (y - y₀) = -B (u - u₀)`.
   have hBA : B (u - x.2) = A (-(y - x.1)) := by
     have hy : A y + B u = g := lqState_eq_iff.1 rfl
     rw [map_sub, map_neg, map_sub]
@@ -309,8 +309,9 @@ theorem lqCost_lqState_eq_add {x : Y × U} (hx : A x.1 + B x.2 = g) {p : StrongD
   ring
 
 /-- **Sufficiency of the optimality system.** For `α ≥ 0` and no state constraints, a feasible
-pair `(ȳ, ū)` with an adjoint state `p` (`p (A v) = -⟪Q ȳ - q_d, Q v⟫` for all `v`) satisfying the
-variational inequality `0 ≤ α ⟪ū, u - ū⟫ + p (B (u - ū))` on `U_ad` is optimal. -/
+pair `(y₀, u₀)` with an adjoint state `p` (`p (A v) = -⟪Q y₀ - q_d, Q v⟫` for all `v`)
+satisfying the variational inequality `0 ≤ α ⟪u₀, u - u₀⟫ + p (B (u - u₀))` on `U_ad` is
+optimal. -/
 theorem isMinOn_of_adjointState (hα : 0 ≤ α) {x : Y × U}
     (hx : x ∈ lqFeasible A B g univ Uad) (p : StrongDual ℝ Z)
     (hadj : ∀ v : Y, p (A v) = -⟪Q x.1 - qd, Q v⟫)
@@ -324,9 +325,9 @@ theorem isMinOn_of_adjointState (hα : 0 ≤ α) {x : Y × U}
   linarith
 
 /-- **The optimality system.** Without state constraints and with `U_ad` convex, an optimal pair
-`(ȳ, ū)` has an adjoint state `p ∈ Z'`, solving `p (A v) = -⟪Q ȳ - q_d, Q v⟫` for all `v`, that
-satisfies the variational inequality `0 ≤ α ⟪ū, u - ū⟫ + p (B (u - ū))` for all `u ∈ U_ad`. The
-adjoint state is `p = -⟪Q ȳ - q_d, Q A⁻¹ ·⟫`. -/
+`(y₀, u₀)` has an adjoint state `p ∈ Z'`, solving `p (A v) = -⟪Q y₀ - q_d, Q v⟫` for all `v`, that
+satisfies the variational inequality `0 ≤ α ⟪u₀, u - u₀⟫ + p (B (u - u₀))` for all `u ∈ U_ad`. The
+adjoint state is `p = -⟪Q y₀ - q_d, Q A⁻¹ ·⟫`. -/
 theorem exists_adjointState_of_isMinOn (hUc : Convex ℝ Uad) {x : Y × U}
     (hx : x ∈ lqFeasible A B g univ Uad)
     (hmin : IsMinOn (lqCost Q qd α) (lqFeasible A B g univ Uad) x) :
@@ -340,7 +341,7 @@ theorem exists_adjointState_of_isMinOn (hUc : Convex ℝ Uad) {x : Y × U}
   have hxe := (mem_lqFeasible_iff_lqState.1 hx).2.2
   set V := α * ⟪x.2, u - x.2⟫ + p (B (u - x.2))
   set R := ‖Q (lqState A B g u - x.1)‖ ^ 2 / 2 + α / 2 * ‖u - x.2‖ ^ 2
-  -- Along the segment from `ū` to `u`, the cost increases by `t V + t² R ≥ 0`.
+  -- Along the segment from `u₀` to `u`, the cost increases by `t V + t² R ≥ 0`.
   have hseg (t : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1) : 0 ≤ V + t * R := by
     set ut := x.2 + t • (u - x.2)
     have hut : ut ∈ Uad := by
