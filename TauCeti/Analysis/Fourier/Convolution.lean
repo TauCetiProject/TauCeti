@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Fourier.Convolution
-
+import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.Integrable
 
 /-!
 # The inverse Fourier transform of a convolution
@@ -25,7 +27,8 @@ functions with integrable Fourier transforms as the inverse Fourier transform of
 function, which is how products are handled in Fourier-side Sobolev estimates.
 
 For a real kernel `k` and a function `f` with values in a complex Banach space, the plain
-convolution `k ⋆ f` has Fourier transform `𝓕 k • 𝓕 f`, with `k` viewed as complex valued
+convolution `k ⋆ f` is the convolution with `k` viewed as complex valued
+(`MeasureTheory.convolution_lsmul_ofReal`), so it has Fourier transform `𝓕 k • 𝓕 f`
 (`Real.fourier_convolution_eq`).
 
 Finally, the inverse Fourier image of `L¹` is stable under convolution with integrable functions:
@@ -36,12 +39,26 @@ for a bounded complex bilinear map `B` and integrable `u` and `v`,
 (`Real.convolution_fourierInv_eq`), and the datum on the right is again integrable. This is the
 form in which Fourier multipliers act on inverse Fourier transforms of integrable functions, for
 instance when a frequency cutoff is removed by subtracting a convolution.
+
+For a smooth compactly supported `χ`, both Fourier transforms of `χ` are integrable, so
+multiplication by `χ` on one side of the inverse Fourier transform is convolution with a Fourier
+transform of `χ` on the other: `𝓕⁻ (𝓕 χ ⋆ h) = χ • 𝓕⁻ h`
+(`Real.fourierInv_fourier_convolution_eq`) and `𝓕⁻ (χ • h) = 𝓕⁻ χ ⋆ 𝓕⁻ h`
+(`Real.fourierInv_smul_eq_convolution`) for integrable `h`.
 -/
 
 public section
 
 open MeasureTheory ContinuousLinearMap
-open scoped Convolution FourierTransform RealInnerProductSpace
+open scoped Convolution FourierTransform RealInnerProductSpace ContDiff
+
+/-- Convolution with a real kernel is convolution with the same kernel viewed as complex
+valued. -/
+theorem MeasureTheory.convolution_lsmul_ofReal {G F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [Sub G] [MeasurableSpace G] {μ : Measure G} (k : G → ℝ) (f : G → F) :
+    k ⋆[lsmul ℝ ℝ, μ] f = (fun x ↦ (k x : ℂ)) ⋆[lsmul ℂ ℂ, μ] f := by
+  ext x
+  simp only [convolution_lsmul, Complex.coe_smul]
 
 namespace Real
 
@@ -62,12 +79,8 @@ valued. -/
 theorem fourier_convolution_eq {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     [CompleteSpace F] {k : E → ℝ} {f : E → F} (hk : Integrable k) (hf : Integrable f) (ξ : E) :
     𝓕 (k ⋆ f) ξ = 𝓕 (fun x ↦ (k x : ℂ)) ξ • 𝓕 f ξ := by
-  -- The real convolution is the complex one with the kernel viewed as complex valued.
-  have hk' : k ⋆ f = (fun x ↦ (k x : ℂ)) ⋆[lsmul ℂ ℂ] f := by
-    ext x
-    simp only [convolution_lsmul, Complex.coe_smul]
-  have hki : Integrable (fun x ↦ (k x : ℂ)) := hk.ofReal
-  rw [hk', fourier_smul_convolution_eq hki hf]
+  rw [convolution_lsmul_ofReal]
+  exact fourier_smul_convolution_eq hk.ofReal hf ξ
 
 section Bilinear
 
@@ -98,5 +111,33 @@ theorem convolution_fourierInv_eq (B : E →L[ℂ] F →L[ℂ] G) (hu : Integrab
         simp only [fourierInv_eq, ← htr, Circle.smul_def, map_smul, smul_apply]
 
 end Bilinear
+
+section CompactSupport
+
+variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+  {χ : V → ℂ} {h : V → X}
+
+/-- For a smooth compactly supported `χ` and integrable `h`, convolution with `𝓕 χ` on the
+Fourier side is multiplication by `χ` after the inverse Fourier transform. -/
+theorem fourierInv_fourier_convolution_eq (hχd : ContDiff ℝ ∞ χ) (hχs : HasCompactSupport χ)
+    (hh : Integrable h) : 𝓕⁻ (𝓕 χ ⋆[lsmul ℂ ℂ] h) = χ • 𝓕⁻ h := by
+  have hK := hχd.integrable_fourier_of_hasCompactSupport hχs (μ := volume)
+  ext x
+  rw [Pi.smul_apply', fourierInv_eq_fourier_neg, fourier_smul_convolution_eq hK hh,
+    ← fourierInv_eq_fourier_neg, ← fourierInv_eq_fourier_neg,
+    hχd.continuous.fourierInv_fourier_eq (hχd.continuous.integrable_of_hasCompactSupport hχs) hK]
+
+/-- For a smooth compactly supported `χ` and integrable `h`, the inverse Fourier transform of
+`χ • h` is the convolution of `𝓕⁻ χ` with `𝓕⁻ h`. -/
+theorem fourierInv_smul_eq_convolution (hχd : ContDiff ℝ ∞ χ) (hχs : HasCompactSupport χ)
+    (hh : Integrable h) : 𝓕⁻ (χ • h) = 𝓕⁻ χ ⋆[lsmul ℂ ℂ] 𝓕⁻ h := by
+  ext x
+  rw [convolution_fourierInv_eq _ (hχd.integrable_fourierInv_of_hasCompactSupport hχs) hh x,
+    hχd.continuous.fourier_fourierInv_eq (hχd.continuous.integrable_of_hasCompactSupport hχs)
+      (hχd.integrable_fourier_of_hasCompactSupport hχs)]
+  simp only [lsmul_apply, Pi.smul_def']
+
+end CompactSupport
 
 end Real

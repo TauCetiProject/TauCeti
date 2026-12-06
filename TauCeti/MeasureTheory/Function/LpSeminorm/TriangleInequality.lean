@@ -47,6 +47,9 @@ measurability is assumed, so this applies to functions that lie in no common `L�
 
 Equal summands add up without loss: `‖n • f‖_{Lᵖ} ≤ n ‖f‖_{Lᵖ}` for every normed group of values
 (`TauCeti.eLpNorm_nsmul_le`).
+
+Finally, a function at finite `Lᵖ` distance from a function in `Lᵖ` is itself in `Lᵖ`
+(`MeasureTheory.MemLp.of_eLpNorm_sub_lt_top`), since the difference is in `Lᵖ`.
 -/
 
 public section
@@ -243,3 +246,10 @@ theorem eLpNorm_nsmul_le (n : ℕ) (f : α → E) : eLpNorm (n • f) p μ ≤ n
     exact le_top
 
 end TauCeti
+
+/-- A function at finite `Lᵖ` distance from a function in `Lᵖ` is in `Lᵖ`, for every exponent `p`
+and every measure. -/
+theorem MeasureTheory.MemLp.of_eLpNorm_sub_lt_top {α E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] {p : ℝ≥0∞} {f g : α → E} (hf : MemLp f p μ)
+    (h : eLpNorm (g - f) p μ < ∞) : MemLp g p μ := by
+  simpa using (memLp_iff.2 h).add hf

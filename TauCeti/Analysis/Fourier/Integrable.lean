@@ -19,6 +19,9 @@ in dominated-convergence arguments, such as the Wiener--Ikehara boundary identit
 
 * `ContDiff.integrable_fourier_of_hasCompactSupport`: the Fourier transform of a smooth
   compactly supported function on a finite-dimensional real inner product space is integrable.
+* `ContDiff.integrable_fourierInv_of_hasCompactSupport`,
+  `ContDiff.memLp_fourierInv_of_hasCompactSupport`: its inverse Fourier transform is integrable
+  and lies in every `Lᵖ`.
 -/
 
 public section
@@ -35,3 +38,19 @@ any measure of temperate growth, in particular Lebesgue measure. -/
 theorem ContDiff.integrable_fourier_of_hasCompactSupport (hf : ContDiff ℝ ∞ f)
     (hsupp : HasCompactSupport f) : Integrable (𝓕 f) μ := by
   simpa [SchwartzMap.fourier_coe] using (𝓕 (hsupp.toSchwartzMap hf)).integrable (μ := μ)
+
+/-- The inverse Fourier transform of a smooth compactly supported function lies in every `Lᵖ`
+with respect to any measure of temperate growth, in particular Lebesgue measure. -/
+theorem ContDiff.memLp_fourierInv_of_hasCompactSupport (hf : ContDiff ℝ ∞ f)
+    (hsupp : HasCompactSupport f) (p : ENNReal) : MemLp (𝓕⁻ f) p μ := by
+  have hcoe : (hsupp.toSchwartzMap hf : V → E) = f := by
+    ext x
+    simp
+  rw [← hcoe, ← SchwartzMap.fourierInv_coe]
+  exact (𝓕⁻ (hsupp.toSchwartzMap hf)).memLp p μ
+
+/-- The inverse Fourier transform of a smooth compactly supported function is integrable with
+respect to any measure of temperate growth, in particular Lebesgue measure. -/
+theorem ContDiff.integrable_fourierInv_of_hasCompactSupport (hf : ContDiff ℝ ∞ f)
+    (hsupp : HasCompactSupport f) : Integrable (𝓕⁻ f) μ :=
+  memLp_one_iff_integrable.1 (hf.memLp_fourierInv_of_hasCompactSupport hsupp 1)
