@@ -14,9 +14,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 /-!
 # Families of fields of bilinear forms on the tangent bundle
 
-This file collects regularity results for a one-parameter family `b_s` of fields of bilinear forms
-on `TM`, jointly `C^n` in `(s, x)` as a map into the bundle of bilinear forms on `TM`. No metric,
-symmetry or nondegeneracy is assumed.
+This file collects regularity results for families of fields of bilinear forms on `TM`, jointly
+`C^n` in the parameter and base point as maps into the bundle of bilinear forms. The pairing theorem
+allows a charted parameter space, and the derivative results use a real parameter. The bilinear
+forms may be arbitrary.
 
 ## Main results
 
@@ -51,16 +52,21 @@ variable [IsManifold I ∞ M]
 
 /-- Pairing two `C^n` vector fields with a jointly `C^n` family of fields of bilinear forms gives
 a jointly `C^n` family of functions. -/
-theorem contMDiffAt_uncurry_apply_apply {n : WithTop ℕ∞}
-    (hb : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
-      (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) q.2 (b q.1 q.2)) (t, x))
-    {V W : Π x : M, TangentSpace I x} (hV : CMDiffAt n (T% V) x) (hW : CMDiffAt n (T% W) x) :
-    ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) n (Function.uncurry fun s y ↦ b s y (V y) (W y)) (t, x) := by
-  have hV' : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E)) n
-      (fun q : ℝ × M ↦ TotalSpace.mk' E q.2 (V q.2)) (t, x) := hV.comp (t, x) contMDiffAt_snd
-  have hW' : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E)) n
-      (fun q : ℝ × M ↦ TotalSpace.mk' E q.2 (W q.2)) (t, x) := hW.comp (t, x) contMDiffAt_snd
+theorem contMDiffAt_uncurry_apply_apply
+    {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
+    {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace HP P] {q : P × M} {n : WithTop ℕ∞}
+    {b : P → (y : M) → TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ}
+    (hb : ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun r : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) r.2 (b r.1 r.2)) q)
+    {V W : Π y : M, TangentSpace I y} (hV : CMDiffAt n (T% V) q.2)
+    (hW : CMDiffAt n (T% W) q.2) :
+    ContMDiffAt (IP.prod I) 𝓘(ℝ) n (Function.uncurry fun p y ↦ b p y (V y) (W y)) q := by
+  have hV' : ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E)) n
+      (fun r : P × M ↦ TotalSpace.mk' E r.2 (V r.2)) q := hV.comp q contMDiffAt_snd
+  have hW' : ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E)) n
+      (fun r : P × M ↦ TotalSpace.mk' E r.2 (W r.2)) q := hW.comp q contMDiffAt_snd
   exact contMDiffWithinAt_univ.mp
     (hb.contMDiffWithinAt.clm_bundle_apply₂_trivial hV'.contMDiffWithinAt hW'.contMDiffWithinAt)
 
