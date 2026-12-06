@@ -319,7 +319,6 @@ from `p`. -/
 abbrev GenericRing : Type u := Localization.Away (p : c.ProdRing)
 
 omit [Fact ¬IsUnit (p : R)] in
-omit [Fact ¬IsUnit (p : R)] in
 /-- `p` is a non-zero-divisor on the ring of a `p`-adic test: each cell is a domain in which
 `p ≠ 0`. -/
 theorem natCast_mem_nonZeroDivisors_prodRing :
@@ -343,7 +342,7 @@ theorem algebraMap_genericRing_injective :
 omit [Fact ¬IsUnit (p : R)] in
 /-- A map of tests sends `p` to `p`, so the generic ring of the target is also the
 localization of its ring away from the image of `p`. -/
-private theorem isLocalizationAway_map {d : PadicTest p R}
+theorem isLocalizationAway_map {d : PadicTest p R}
     (f : c.ProdRing →ₐ[R] d.ProdRing) :
     IsLocalization.Away (f (p : c.ProdRing)) d.GenericRing := by
   rw [map_natCast]
@@ -368,6 +367,16 @@ theorem genericRingMap_algebraMap {d : PadicTest p R} (f : c.ProdRing →ₐ[R] 
   have := isLocalizationAway_map c f
   simp only [genericRingMap, IsLocalization.Away.mapₐ_apply, IsLocalization.Away.map,
     IsLocalization.map_eq, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+
+omit [Fact ¬IsUnit (p : R)] in
+/-- On elements of `c.GenericRing`, `genericRingMap f` agrees with `IsLocalization.Away.map`. -/
+theorem genericRingMap_apply {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing)
+    (x : c.GenericRing) :
+    haveI := isLocalizationAway_map c f
+    genericRingMap (c := c) f x =
+      IsLocalization.Away.map c.GenericRing d.GenericRing f.toRingHom (p : c.ProdRing) x := by
+  have := isLocalizationAway_map c f
+  exact IsLocalization.Away.mapₐ_apply c.GenericRing d.GenericRing f (p : c.ProdRing) x
 
 omit [Fact ¬IsUnit (p : R)] in
 /-- If a map of `p`-adic tests is surjective on `ProdRing`, then `genericRingMap` is surjective. -/
@@ -463,10 +472,20 @@ noncomputable def algToGeneric : algFunctor (p := p) (R := R) ⟶ genericFunctor
     (c.genericRingMap_algebraMap f x).symm
 
 omit [Fact ¬IsUnit (p : R)] in
-/-- On each `p`-adic test `c`, `algToGeneric.app c` is `algebraMap c.ProdRing c.GenericRing`. -/
+/-- The component of `algToGeneric` at a `p`-adic test `c` is the localization map
+`c.ProdRing →ₐ[R] c.GenericRing`. -/
 @[simp]
-theorem algToGeneric_app (c : PadicTest p R) (x : c.ProdRing) :
-    (algToGeneric (p := p) (R := R)).app c x = algebraMap c.ProdRing c.GenericRing x := by rfl
+theorem algToGeneric_app :
+    (algToGeneric (p := p) (R := R)).app c =
+      CommAlgCat.ofHom (IsScalarTower.toAlgHom R c.ProdRing c.GenericRing) :=
+  (rfl)
+
+omit [Fact ¬IsUnit (p : R)] in
+/-- On each `p`-adic test `c`, `algToGeneric.app c` is `algebraMap c.ProdRing c.GenericRing`. Not
+`@[simp]`: `algToGeneric_app` already rewrites its left-hand side. -/
+theorem algToGeneric_app_apply (x : c.ProdRing) :
+    (algToGeneric (p := p) (R := R)).app c x = algebraMap c.ProdRing c.GenericRing x :=
+  (rfl)
 
 end PadicTest
 

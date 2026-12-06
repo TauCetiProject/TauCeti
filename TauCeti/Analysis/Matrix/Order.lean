@@ -24,12 +24,14 @@ This is the compactness behind fixed-point arguments on sets of matrices such as
 `{S | α • 1 ≤ S ≤ β • 1}`, which are also convex.
 
 Reindexing rows and columns along one equivalence preserves and reflects the Loewner order.
+Congruence by a rectangular matrix preserves the Loewner order.
 
 ## Main statements
 
 * `Matrix.instCompactIccSpace`: the Loewner order on `Matrix n n 𝕜` has compact closed intervals.
 * `Matrix.submatrix_le_submatrix_iff`: `A.submatrix e e ≤ B.submatrix e e ↔ A ≤ B` for an
   equivalence `e`.
+* `Matrix.conjTranspose_mul_mul_le_conjTranspose_mul_mul`: rectangular congruence is monotone.
 -/
 
 public section
@@ -37,6 +39,13 @@ public section
 open scoped MatrixOrder ComplexOrder
 
 namespace Matrix
+
+/-- Congruence by a fixed rectangular matrix preserves the Loewner order. -/
+theorem conjTranspose_mul_mul_le_conjTranspose_mul_mul {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m]
+    (V : Matrix m n 𝕜) {A B : Matrix m m 𝕜} (h : A ≤ B) :
+    Vᴴ * A * V ≤ Vᴴ * B * V := by
+  simpa only [le_iff, Matrix.mul_sub, Matrix.sub_mul] using
+    (le_iff.mp h).conjTranspose_mul_mul_same V
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Finite n]
 

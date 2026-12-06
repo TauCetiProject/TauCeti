@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 public import TauCeti.Analysis.Matrix.SampleSecondMoment
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.Probability.Moments.Chebyshev
-public import TauCeti.Probability.Moments.SampleMean
+public import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Elementary concentration of random matrices from entrywise second moments

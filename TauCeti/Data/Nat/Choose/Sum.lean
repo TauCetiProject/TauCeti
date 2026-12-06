@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.NatAntidiagonal
+public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Choose.Vandermonde
@@ -52,6 +53,8 @@ coefficient one, so it splits off as `fₙ`.
   sums, distinguished by whether the `r`th element lies among the first `k + r` positions.
 * `Finset.sum_range_succ_choose_nsmul`: splitting the top term off a binomially weighted sum,
   `∑_{i ≤ n} (n choose i) fᵢ = ∑_{i < n} (n choose i) fᵢ + fₙ`.
+* `Finset.sum_range_choose_mul_choose_nsmul_pow`: the binomial expansion around `1`,
+  `∑_{i ≤ k} (k choose i) (i choose n) tⁱ⁻ⁿ = (k choose n) (1 + t)ᵏ⁻ⁿ` in any semiring.
 * `Nat.one_add_mul_sum_range_add_choose_le`: the hockey-stick majorant bound
   `1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`.
 * `Nat.sum_range_add_one_eq_choose_two`: Gauss's sum in binomial form,
@@ -84,6 +87,26 @@ theorem sum_antidiagonal_choose_succ_nsmul_nsmul {M : Type*} [AddCommMonoid M]
 theorem sum_range_succ_choose_nsmul {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → M) :
     ∑ i ∈ range (n + 1), n.choose i • f i = ∑ i ∈ range n, n.choose i • f i + f n := by
   rw [sum_range_succ, Nat.choose_self, one_smul]
+
+/-- **Binomial expansion around `1`:** `∑_{i ≤ k} (k choose i) (i choose n) tⁱ⁻ⁿ` is
+`(k choose n) (1 + t)ᵏ⁻ⁿ`, the `n`-th Taylor coefficient of `(1 + t)ᵏ` with respect to `t`. -/
+theorem sum_range_choose_mul_choose_nsmul_pow {R : Type*} [Semiring R] (t : R) (k n : ℕ) :
+    ∑ i ∈ range (k + 1), (k.choose i * i.choose n) • t ^ (i - n) =
+      k.choose n • (1 + t) ^ (k - n) := by
+  rcases lt_or_ge k n with hkn | hnk
+  · rw [Nat.choose_eq_zero_of_lt hkn, zero_smul]
+    exact sum_eq_zero fun i hi ↦ by
+      simp [Nat.choose_eq_zero_of_lt ((mem_range_succ_iff.mp hi).trans_lt hkn)]
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hnk
+  -- Only the indices `n + j` contribute, and `(n + d choose n + j) (n + j choose n)` is
+  -- `(n + d choose n) (d choose j)`, so the sum is `(n + d choose n)` times the binomial expansion
+  -- of `(1 + t) ^ d`.
+  rw [show n + d + 1 = n + (d + 1) by omega, sum_range_add, sum_eq_zero fun i hi ↦ by
+    simp [Nat.choose_eq_zero_of_lt (mem_range.mp hi)], zero_add, Nat.add_sub_cancel_left,
+    add_comm 1 t, (Commute.one_right t).add_pow, smul_sum]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [Nat.choose_mul (by omega)]
+  simp [mul_smul, nsmul_eq_mul, Nat.cast_comm]
 
 end Finset
 

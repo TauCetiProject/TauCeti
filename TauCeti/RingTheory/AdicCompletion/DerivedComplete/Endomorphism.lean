@@ -49,6 +49,8 @@ This file develops the basic properties of linear maps into `M`, endomorphisms o
   `I.map (algebraMap R A) ≤ Ring.jacobson A` for any derived `I`-complete `R`-algebra `A`.
 * `TauCeti.IsDerivedComplete.le_jacobson`, `TauCeti.IsDerivedComplete.map_le_jacobson_end`:
   specializations to `A = R` and `A = Module.End R M`.
+* `IsAdicComplete.map_le_of_isMaximal`: every maximal ideal of an `I`-adically complete `R`-algebra
+  contains `I.map (algebraMap R A)`.
 * `TauCeti.IsDerivedComplete.bijective_sub_smul`,
   `TauCeti.IsDerivedComplete.bijective_add_smul`,
   `TauCeti.IsDerivedComplete.bijective_iff_of_sub_eq_smul`: bijectivity of linear maps out of `M`
@@ -189,3 +191,17 @@ theorem bijective_iff_of_sub_eq_smul {N : Type*} [AddCommGroup N] [Module R N]
     exact hM.bijective_add_smul hf hv w
 
 end TauCeti.IsDerivedComplete
+
+namespace IsAdicComplete
+
+variable {R : Type*} [CommRing R] (I : Ideal R) {A : Type*} [Ring A] [Algebra R A]
+
+/-- **Maximal ideals of a complete algebra contain the ideal.** Every maximal left ideal of an
+`I`-adically complete `R`-algebra `A` contains the extension of `I`, since that extension lies in
+the Jacobson radical of `A`. -/
+theorem map_le_of_isMaximal [IsAdicComplete I A] (𝔫 : Ideal A) [𝔫.IsMaximal] :
+    I.map (algebraMap R A) ≤ 𝔫 :=
+  (TauCeti.IsDerivedComplete.of_isAdicComplete (I := I) (M := A)).map_le_jacobson.trans
+    (Ring.jacobson_le_of_isMaximal 𝔫)
+
+end IsAdicComplete
