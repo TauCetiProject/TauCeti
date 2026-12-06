@@ -340,6 +340,18 @@ theorem toParameters_α : D.toParameters.α = primitiveClasses D.A := (rfl)
 @[simp]
 theorem toParameters_β : D.toParameters.β = primitiveClasses D.B := (rfl)
 
+/-- The multiplicity of `0` in `α` is the multiplicity of `1` in `A`. -/
+theorem count_zero_toParameters_α : D.toParameters.α.count 0 = D.multOneA := by
+  classical
+  rw [toParameters_α, count_primitiveClasses]
+  simp [count_one_A]
+
+/-- The multiplicity of `0` in `β` is the multiplicity of `1` in `B`. -/
+theorem count_zero_toParameters_β : D.toParameters.β.count 0 = D.multOneB := by
+  classical
+  rw [toParameters_β, count_primitiveClasses]
+  simp [count_one_B]
+
 @[simp]
 theorem degree_toParameters : D.toParameters.degree = D.degree := by
   rw [← Parameters.card_α, toParameters_α, card_primitiveClasses, sum_map_totient_A]

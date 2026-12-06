@@ -236,6 +236,19 @@ theorem minHeight_add_weight : P.minHeight + P.weight = P.maxHeight := by
   rw [natCast_weight]
   ring
 
+/-- Given least and greatest elements `m` and `M` of `P.recordedHeights`, read off `P.minHeight`,
+`P.maxHeight`, and `P.weight`. -/
+theorem minHeight_maxHeight_weight_of_recordedHeights {m M : ℤ}
+    (hm : m ∈ P.recordedHeights) (hM : M ∈ P.recordedHeights)
+    (hlo : ∀ h ∈ P.recordedHeights, m ≤ h) (hhi : ∀ h ∈ P.recordedHeights, h ≤ M) :
+    P.minHeight = m ∧ P.maxHeight = M ∧ P.weight = (M - m).toNat := by
+  have hd : 0 < P.degree := by
+    rw [← P.card_recordedHeights, Multiset.card_pos_iff_exists_mem]
+    exact ⟨m, hm⟩
+  have hmin : P.minHeight = m := (P.isLeast_minHeight hd).unique ⟨hm, hlo⟩
+  have hmax : P.maxHeight = M := (P.isGreatest_maxHeight hd).unique ⟨hM, hhi⟩
+  exact ⟨hmin, hmax, by rw [weight_def, hmin, hmax]⟩
+
 theorem weight_of_degree_eq_zero (hd : P.degree = 0) : P.weight = 0 := by
   simp [weight_def, P.minHeight_of_degree_eq_zero hd, P.maxHeight_of_degree_eq_zero hd]
 

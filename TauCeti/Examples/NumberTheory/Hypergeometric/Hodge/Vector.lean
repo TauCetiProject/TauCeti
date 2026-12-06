@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.NumberTheory.Hypergeometric.Zigzag
-public import TauCeti.NumberTheory.Hypergeometric.HodgeVector
+public import TauCeti.NumberTheory.Hypergeometric.Hodge.Vector
 
 /-!
 # Examples of the weight and the Hodge vector
@@ -30,19 +30,12 @@ namespace TauCeti.Hypergeometric.Examples
 private theorem weight_hodgeVector_of_recordedHeights {P : Parameters} {m : ℤ}
     (hP : P.recordedHeights = {m, m + 1}) :
     P.minHeight = m ∧ P.weight = 1 ∧ P.hodgeVector = [1, 1] := by
-  have hd : 0 < P.degree := by
-    rw [← P.card_recordedHeights, hP]
-    simp
-  have hmin : P.minHeight = m :=
-    (P.isLeast_minHeight hd).unique ⟨by simp [hP], by simp [hP, lowerBounds]⟩
-  have hmax : P.maxHeight = m + 1 :=
-    (P.isGreatest_maxHeight hd).unique ⟨by simp [hP], by simp [hP, upperBounds]⟩
-  have hw : P.weight = 1 := by
-    have := P.natCast_weight
-    rw [hmin, hmax] at this
-    omega
-  refine ⟨hmin, hw, ?_⟩
-  simp [Parameters.hodgeVector_def, hw, List.range_succ, Parameters.hodgeNumber_def, hmin, hP]
+  obtain ⟨hmin, _, hw⟩ := P.minHeight_maxHeight_weight_of_recordedHeights
+    (m := m) (M := m + 1)
+    (by simp [hP]) (by simp [hP]) (by simp [hP]) (by simp [hP])
+  have hw1 : P.weight = 1 := by rw [hw]; omega
+  refine ⟨hmin, hw1, ?_⟩
+  simp [Parameters.hodgeVector_def, hw1, List.range_succ, Parameters.hodgeNumber_def, hmin, hP]
 
 theorem recordedHeights_zigzagLegendre : zigzagLegendre.recordedHeights = {0, 1} := by
   have hZ : zigzagLegendre.countingFunction (rep ((2⁻¹ : ℚ) : AddCircle (1 : ℚ))) = 2 := by
@@ -60,9 +53,20 @@ theorem recordedHeights_zigzagHalfQuarter : zigzagHalfQuarter.recordedHeights = 
   rw [Parameters.recordedHeights_def, zigzagHalfQuarter_α]
   simp [hZ]
 
-example : zigzagHalfQuarter.minHeight = -1 ∧ zigzagHalfQuarter.weight = 1 ∧
-    zigzagHalfQuarter.hodgeVector = [1, 1] :=
-  weight_hodgeVector_of_recordedHeights (by simpa using recordedHeights_zigzagHalfQuarter)
+/-- The minimum recorded height of `zigzagHalfQuarter` is `-1`. -/
+theorem minHeight_zigzagHalfQuarter : zigzagHalfQuarter.minHeight = -1 :=
+  (weight_hodgeVector_of_recordedHeights (m := -1)
+    (by simpa using recordedHeights_zigzagHalfQuarter)).1
+
+/-- The weight of `zigzagHalfQuarter` is `1`. -/
+theorem weight_zigzagHalfQuarter : zigzagHalfQuarter.weight = 1 :=
+  (weight_hodgeVector_of_recordedHeights (m := -1)
+    (by simpa using recordedHeights_zigzagHalfQuarter)).2.1
+
+/-- The Hodge vector of `zigzagHalfQuarter` is `[1, 1]`. -/
+theorem hodgeVector_zigzagHalfQuarter : zigzagHalfQuarter.hodgeVector = [1, 1] :=
+  (weight_hodgeVector_of_recordedHeights (m := -1)
+    (by simpa using recordedHeights_zigzagHalfQuarter)).2.2
 
 -- For a pair of degree `0` the weight is `0` and the Hodge vector is `(0)`.
 example (P : Parameters) (hP : P.degree = 0) : P.weight = 0 ∧ P.hodgeVector = [0] :=
