@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Wave.Duhamel
+public import TauCeti.Analysis.PDE.Wave.Duhamel.Basic
 import TauCeti.Analysis.Calculus.Taylor.OrderOne
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.MeasureTheory.Function.ContinuousApproximation
@@ -35,7 +35,7 @@ in terms of the propagators `cos (tD)` (`TauCeti.waveCosPropagator`) and `D⁻¹
 this file shows that the formula `TauCeti.waveDuhamelSolution f g G` solves the forced problem
 for all data `f, g ∈ L²` and every continuous forcing `G : ℝ → L²`, in the weak sense.
 
-The formula, its continuity and its norm estimates are in `TauCeti.Analysis.PDE.Wave.Duhamel`.
+The formula, its continuity and its norm estimates are in `TauCeti.Analysis.PDE.Wave.Duhamel.Basic`.
 For continuous forcing and every `φ ∈ L²` whose distributional Laplacian `ψ = Δφ` lies in `L²`, the
 scalar function `t ↦ ⟪φ, u(t)⟫` is twice differentiable, with
 

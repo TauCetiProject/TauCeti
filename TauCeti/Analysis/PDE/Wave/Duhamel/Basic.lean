@@ -17,7 +17,8 @@ For initial displacement `f`, velocity `g`, and forcing `G`, the wave propagator
 the solution at time `t` as
 
 `u(t) = cos(tD) f + D⁻¹ sin(tD) g + ∫₀ᵗ D⁻¹ sin((t - s)D) G(s) ds`,
-where `D = √(-Δ)`. Every strong solution agrees with this expression
+where `D = √(-Δ)`. A strong solution agrees with this expression at time `t` if its domain contains
+the interval between `0` and `t` and the forcing is integrable on that interval
 (`TauCeti.IsWaveSolutionOn.eq_waveDuhamelSolution`).
 
 The formula is additive for integrable Duhamel terms and unchanged by almost-everywhere

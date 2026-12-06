@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Schwartz
 public import TauCeti.Analysis.PDE.Wave.Classical.Basic
-public import TauCeti.Analysis.PDE.Wave.DuhamelStrichartz
+public import TauCeti.Analysis.PDE.Wave.Duhamel.Strichartz
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp

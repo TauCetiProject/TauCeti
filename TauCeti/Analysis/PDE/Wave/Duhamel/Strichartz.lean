@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Wave.Duhamel
+public import TauCeti.Analysis.PDE.Wave.Duhamel.Basic
 public import TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz
 public import TauCeti.Analysis.PDE.Wave.InhomogeneousStrichartz
 import TauCeti.Analysis.PDE.Wave.Sobolev.Strichartz
