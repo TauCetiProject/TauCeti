@@ -36,7 +36,9 @@ and `0 < p`;
 products of factorials in double hypergeometric series;
 `Nat.ascFactorial_two_mul_le_pow_add`, `n (n + 1) ⋯ (n + 2k - 1) ≤ (n + k) ^ (2k)`, the inequality
 of arithmetic and geometric means for a rising factorial of even length; and
-`Nat.factorial_div_mul_factorial_div_dvd`, `(i / d)! * (j / d)! ∣ ((i + j) / d)!`.
+`Nat.factorial_div_mul_factorial_div_dvd`, `(i / d)! * (j / d)! ∣ ((i + j) / d)!`; and
+`Nat.dvd_factorial_sub_one_add_one`, `n ∣ (n - 1 + 1)!` for `n ≠ 0`, which exhibits `n!` as a
+factorial of the form `(i + 1)!` divisible by `n`.
 -/
 
 public section
@@ -167,5 +169,10 @@ theorem factorial_div_mul_factorial_div_dvd (d i j : ℕ) :
     (i / d)! * (j / d)! ∣ ((i + j) / d)! :=
   Nat.dvd_trans (factorial_mul_factorial_dvd_factorial_add (i / d) (j / d))
     (factorial_dvd_factorial div_add_div_le_add_div)
+
+/-- A nonzero natural number divides the factorial `(n - 1 + 1)! = n !`, written with index
+`n - 1` for factorials of the form `(i + 1)!`. -/
+theorem dvd_factorial_sub_one_add_one (n : ℕ) [NeZero n] : n ∣ (n - 1 + 1)! :=
+  dvd_factorial (NeZero.pos n) (by omega)
 
 end Nat

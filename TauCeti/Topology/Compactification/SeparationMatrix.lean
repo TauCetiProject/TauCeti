@@ -194,7 +194,7 @@ theorem apply_eq_top_of_ne_bot_of_eq_top {i j k : S} (h₁ : D i j ≠ ⊥) (h�
   rw [hD.apply_add i j k (.inr (by simp [h₂])) (.inl h₁), h₂, EReal.add_top_of_ne_bot h₁]
 
 /-- Indices at a finite separation are infinitely far ahead of the same indices. -/
-private theorem setOf_apply_eq_top_eq {i j : S} {x : ℝ} (hx : D i j = x) :
+theorem setOf_apply_eq_top_eq {i j : S} {x : ℝ} (hx : D i j = x) :
     {k | D i k = ⊤} = {k | D j k = ⊤} := by
   ext k
   simp only [Set.mem_ofPred_eq, hD.apply_eq_coe_add hx k]

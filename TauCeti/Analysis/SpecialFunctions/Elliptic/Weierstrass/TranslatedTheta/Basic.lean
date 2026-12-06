@@ -17,7 +17,9 @@ Translate reduced sigma by a point `t` outside the lattice and normalize its val
 So the twisted translate of reduced sigma by `t` is the translated theta function times its
 value `c₀` at zero (`PeriodPair.twistedTranslate_reducedSigma_eq_smul_translatedTheta`).
 Its zeros are simple and lie on the coset `-t + Λ`. At a nonzero half-period this theta
-function is even. For a dilation preserving the lattice and the marked class, the quotient
+function is even, and twice its theta data is twice the sign data of
+reduced sigma (`PeriodPair.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar`).
+For a dilation preserving the lattice and the marked class, the quotient
 of the dilated theta function by its `q`-th power has a pole of order exactly `q - 1` on
 that coset when `q ≥ 2`. The loss of one pole order comes from a numerator zero, and is
 needed when bounding the degree of a polynomial in the shifted Weierstrass `℘` function.
@@ -237,6 +239,20 @@ theorem semichar_translatedTheta_sq_eq_one (h2t : 2 * t ∈ L.lattice) (l : L.la
   simp only [AppellHumbertData.semichar_add, AppellHumbertData.semichar_ofAddChar, Pi.mul_apply,
     mul_pow, ZLattice.semichar_sigmaSignData, ZLattice.sigmaSign_sq,
     AppellHumbertData.riemannChar_apply_pow_eq_one_of_nsmul_mem _ h2t', one_mul]
+
+/-- For `2 * t ∈ Λ`, twice the theta data `D + ofAddChar (D.riemannChar t)` of
+`L.translatedTheta t` equals twice the sign data `D` of `L.reducedSigma`, since the Riemann
+character of `t` squares to `1`. -/
+theorem two_nsmul_sigmaSignData_add_ofAddChar_riemannChar (h2t : 2 * t ∈ L.lattice) :
+    2 • (ZLattice.sigmaSignData L.lattice +
+        AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)) =
+      2 • ZLattice.sigmaSignData L.lattice := by
+  apply AppellHumbertData.ext
+  · ext u
+    simp
+  · ext l
+    simp only [AppellHumbertData.semichar_nsmul, Pi.pow_apply,
+      L.semichar_translatedTheta_sq_eq_one h2t l, ZLattice.semichar_sigmaSignData_sq]
 
 /-- Every dilation quotient of translated theta is meromorphic. -/
 theorem meromorphic_translatedTheta_comp_mul_div_pow (t a : ℂ) (q : ℕ) :
