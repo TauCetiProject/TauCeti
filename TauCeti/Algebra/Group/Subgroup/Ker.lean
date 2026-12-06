@@ -46,6 +46,8 @@ the codomain of the first when it is surjective).
   `f c` to `g c`.
 * `MonoidHom.equivRangeOfSurjective`: for surjective `f : C →* N` with `f.ker = g.ker`, the
   isomorphism `N ≃* g.range` sending `f c` to `g c`.
+* `MonoidHom.extend_subtype_comp_mul_of_mem_map_ker`: extending `f ∘ red` from a subgroup `H ≤ G`
+  by zero is right-invariant under `red.ker.map H.subtype`.
 * `Subgroup.sup_hom_ext`: homomorphisms out of a join are determined by their restrictions.
 -/
 
@@ -249,6 +251,21 @@ theorem equivRangeOfSurjective_symm_rangeRestrict (hf : Function.Surjective f)
   rw [MulEquiv.symm_apply_eq, equivRangeOfSurjective_apply]
 
 end rangeEquivRange
+
+/-- Extending `f ∘ red` from a subgroup `H ≤ G` by zero is right-invariant under
+`red.ker.map H.subtype`. -/
+theorem extend_subtype_comp_mul_of_mem_map_ker {Q A : Type*} [Group Q] [Zero A]
+    {H : Subgroup G} (red : H →* Q) (f : Q → A) (g k : G)
+    (hk : k ∈ red.ker.map H.subtype) :
+    Function.extend H.subtype (f ∘ red) 0 (g * k) =
+      Function.extend H.subtype (f ∘ red) 0 g := by
+  rcases hk with ⟨k, hk, rfl⟩
+  by_cases hg : g ∈ H
+  · lift g to H using hg
+    rw [H.subtype_apply, ← H.coe_mul]
+    simp only [Subgroup.coe_subtype, Subtype.val_injective.extend_apply, Function.comp_apply,
+      map_mul, MonoidHom.mem_ker.mp hk, mul_one]
+  · simp [H.mul_mem_cancel_right k.property, hg]
 
 end MonoidHom
 
