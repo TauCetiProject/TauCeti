@@ -6,6 +6,7 @@ Authors: Jin Guu
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.GraphProjection
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.GraphSpace
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 import Mathlib.Topology.Sequences
@@ -49,7 +50,7 @@ theorem denseRange_toGraphSpace_adjointComp (T : E →ₗ.[𝕜] F) (hT : T.IsCl
   intro g hg
   let u : T.domain := T.toGraphSpace.symm g
   have hgu : g = T.toGraphSpace u := (T.toGraphSpace.apply_symm_apply g).symm
-  obtain ⟨z, hz⟩ := hT.exists_inner_sub_eq_inner_map (u : E)
+  obtain ⟨z, hz⟩ := LinearPMap.IsClosed.exists_inner_sub_eq_inner_map hT (u : E)
   have hzT : T z ∈ T.adjoint.domain :=
     mem_adjoint_domain_of_exists _ ⟨(u : E) - (z : E), hz⟩
   let x : T.adjointComp.domain := ⟨z, mem_adjointComp_domain.mpr ⟨z.property, hzT⟩⟩
