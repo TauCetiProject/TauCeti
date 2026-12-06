@@ -326,6 +326,18 @@ theorem toMonoidHom_glMapMulAut (g : G) :
       GeneralLinearGroup.map (MulSemiringAction.toRingHom G R g) :=
   (rfl)
 
+/-- Coercion to `R` of the determinant of `glMapMulAut n R G g x` is `g • (x.det : R)`. -/
+theorem val_det_glMapMulAut (g : G) (x : GL n R) :
+    ((glMapMulAut n R G g x).det : R) = g • (x.det : R) := by
+  rw [glMapMulAut_apply]
+  simpa [Units.coe_map] using
+    congrArg Units.val (Matrix.GeneralLinearGroup.map_det (MulSemiringAction.toRingHom G R g) x)
+
+/-- Coercion to `S` of the determinant of `Matrix.GeneralLinearGroup.map f x` is `f (x.det : R)`. -/
+theorem _root_.Matrix.GeneralLinearGroup.val_det_map {S : Type*} [CommRing S] (f : R →+* S)
+    (x : GL n R) : ((Matrix.GeneralLinearGroup.map f x).det : S) = f (x.det : R) := by
+  simpa [Units.coe_map] using congrArg Units.val (Matrix.GeneralLinearGroup.map_det f x)
+
 end MulSemiringAction
 
 end TauCeti

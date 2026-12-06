@@ -24,8 +24,9 @@ For an extension `k ⊆ k'` of fields and characters `χ : MulChar k ℂ`, `χ' 
 related by `χ' = χ ∘ N_{k'/k}` (in particular, `χ = θ_a|_k` and `χ' = θ_a|_{k'}` for the same
 root name `a ∈ kˣ` via `MulChar.thetaCharHom` when `k, k'` are finite), `(g, σ) ↦ χ'(det g)`
 defines a one-dimensional character `TauCeti.HallAlgebra.detNormLift` of `GL_n(k') ⋊ Gal(k'/k)`.
-Its character restricts to `χ' ∘ det` on `GL_n(k')` and descends to `χ ∘ det` on every generator
-coset `σ` of `Gal(k'/k)` (`TauCeti.HallAlgebra.character_ofLinearCharacter_detNormLift_descends`,
+Its character restricts to `χ' ∘ det` on `GL_n(k')` and equals `χ ∘ det` on every generator coset
+`σ` of `Gal(k'/k)`
+(`TauCeti.HallAlgebra.character_ofLinearCharacter_detNormLift_eq_detChar_of_pow_eq_inl`,
 `MulChar.exists_linearCharacter_lift_detChar`).
 
 ## References
@@ -42,6 +43,19 @@ public section
 open Matrix SemidirectProduct TauCeti
 open scoped BigOperators
 
+namespace MulChar
+
+/-- A multiplicative character `χ' : MulChar k' ℂ` factoring through `Algebra.norm k` is invariant
+under every `k`-algebra automorphism `σ : k' ≃ₐ[k] k'`. -/
+theorem apply_algEquiv_of_eq_comp_norm {k k' : Type*} [Field k] [Field k'] [Algebra k k']
+    {χ : MulChar k ℂ} {χ' : MulChar k' ℂ}
+    (hnorm : ∀ y : k'ˣ, χ' y = χ (Algebra.norm k (y : k'))) (σ : k' ≃ₐ[k] k') (y : k'ˣ) :
+    χ' (σ y) = χ' y := by
+  rw [hnorm y, ← Algebra.norm_eq_of_algEquiv σ (y : k')]
+  simpa [Units.coe_map] using hnorm (Units.map σ.toMonoidHom y)
+
+end MulChar
+
 namespace TauCeti.HallAlgebra
 
 variable {k k' n : Type*} [Field k] [Field k'] [Algebra k k'] [Fintype n] [DecidableEq n]
@@ -52,20 +66,10 @@ noncomputable def detNormLift {χ : MulChar k ℂ} {χ' : MulChar k' ℂ}
     (hnorm : ∀ y : k'ˣ, χ' y = χ (Algebra.norm k (y : k'))) :
     GL n k' ⋊[glMapMulAut n k' (k' ≃ₐ[k] k')] (k' ≃ₐ[k] k') →* ℂˣ :=
   SemidirectProduct.lift (χ'.toUnitHom.comp Matrix.GeneralLinearGroup.det) 1 fun σ ↦
-    MonoidHom.ext fun g ↦ by
-      have hσ (y : k'ˣ) : χ' (σ y) = χ' y := by
-        have h1 := hnorm (Units.map σ.toMonoidHom y)
-        simp [Units.coe_map, Algebra.norm_eq_of_algEquiv] at h1
-        exact h1.trans (hnorm y).symm
-      ext
+    MonoidHom.ext fun g ↦ Units.ext <| by
       simp only [MonoidHom.one_apply, map_one, MulEquiv.coe_toMonoidHom, MulAut.one_apply,
-        MonoidHom.comp_apply, MulChar.coe_toUnitHom]
-      have hdet : ((glMapMulAut n k' (k' ≃ₐ[k] k') σ g).det : k') = σ (g.det : k') := by
-        rw [glMapMulAut_apply]
-        simpa [Units.coe_map] using congrArg Units.val
-          (Matrix.GeneralLinearGroup.map_det
-            (MulSemiringAction.toRingHom (k' ≃ₐ[k] k') k' σ) g)
-      rw [hdet, hσ]
+        MonoidHom.comp_apply, MulChar.coe_toUnitHom, val_det_glMapMulAut]
+      exact MulChar.apply_algEquiv_of_eq_comp_norm hnorm σ g.det
 
 /-- Evaluation of `detNormLift hnorm` on `(g, σ)`. -/
 @[simp]
@@ -80,11 +84,12 @@ theorem character_ofLinearCharacter_detNormLift_inl {χ : MulChar k ℂ} {χ' : 
     (hnorm : ∀ y : k'ˣ, χ' y = χ (Algebra.norm k (y : k'))) (g : GL n k') :
     (FDRep.ofLinearCharacter (detNormLift (n := n) hnorm)).character (inl g) =
       (χ'.detChar.toClassFunction n).val g := by
-  simp [detNormLift]
+  simp [detNormLift_apply]
 
-/-- On the coset of any generator `σ` of `Gal(k'/k)`, `detNormLift` descends to `χ ∘ det` on
-`GL_n(k)`. -/
-theorem character_ofLinearCharacter_detNormLift_descends [FiniteDimensional k k'] [IsGalois k k']
+/-- On the coset of any generator `σ` of `Gal(k'/k)`, `detNormLift` equals `χ ∘ det` at any `γ`
+whose scalar extension is `g ^ orderOf σ`. -/
+theorem character_ofLinearCharacter_detNormLift_eq_detChar_of_pow_eq_inl
+    [FiniteDimensional k k'] [IsGalois k k']
     {χ : MulChar k ℂ} {χ' : MulChar k' ℂ}
     (hnorm : ∀ y : k'ˣ, χ' y = χ (Algebra.norm k (y : k'))) {σ : k' ≃ₐ[k] k'}
     (hσ : Subgroup.zpowers σ = ⊤)
@@ -93,7 +98,6 @@ theorem character_ofLinearCharacter_detNormLift_descends [FiniteDimensional k k'
     (FDRep.ofLinearCharacter (detNormLift (n := n) hnorm)).character g =
       (χ.detChar.toClassFunction n).val γ := by
   classical
-  let _ := Fintype.ofFinite (k' ≃ₐ[k] k')
   have hdet_pow : algebraMap k k' (Algebra.norm k (g.left.det : k')) =
       algebraMap k k' (γ.det : k) := by
     have hnh := MonoidHom.normHom_eq_map_left_pow_orderOf
@@ -101,24 +105,18 @@ theorem character_ofLinearCharacter_detNormLift_descends [FiniteDimensional k k'
       hσ hg
     rw [MonoidHom.normHom_apply, hpow, left_inl] at hnh
     have hval := congrArg Units.val hnh
-    rw [Units.coe_prod] at hval
-    have hmap : ((GeneralLinearGroup.map (algebraMap k k') γ).det : k') =
-        algebraMap k k' (γ.det : k) := by
-      simpa [Units.coe_map] using
-        congrArg Units.val (Matrix.GeneralLinearGroup.map_det (algebraMap k k') γ)
-    rw [Algebra.norm_eq_prod_automorphisms, ← hmap, ← hval]
-    refine Finset.prod_congr (congrArg (@Finset.univ (k' ≃ₐ[k] k')) (Subsingleton.elim _ _))
-      fun τ _ ↦ ?_
-    rw [glMapMulAut_apply]
-    simpa [Units.coe_map] using congrArg Units.val
-      (Matrix.GeneralLinearGroup.map_det
-        (MulSemiringAction.toRingHom (k' ≃ₐ[k] k') k' τ) g.left).symm
+    rw [Units.coe_prod, Matrix.GeneralLinearGroup.val_det_map] at hval
+    rw [Algebra.norm_eq_prod_automorphisms, ← hval]
+    -- `Algebra.norm_eq_prod_automorphisms` uses `Fintype.ofFinite` while `normHom` uses the
+    -- classical `Fintype` instance; `convert` reconciles the two `Finset.univ` sets.
+    convert Finset.prod_congr rfl fun τ _ ↦ (val_det_glMapMulAut τ g.left).symm using 1
+    exact Finset.prod_congr rfl fun _ _ ↦ rfl
   have hnorm_eq : Algebra.norm k (g.left.det : k') = (γ.det : k) :=
     (algebraMap k k').injective hdet_pow
   have h1 := hnorm g.left.det
   rw [hnorm_eq] at h1
   rw [MulChar.toClassFunction_detChar, FDRep.char_ofLinearCharacter]
-  simpa [detNormLift] using h1
+  simpa [detNormLift_apply] using h1
 
 end TauCeti.HallAlgebra
 
@@ -145,6 +143,7 @@ theorem exists_linearCharacter_lift_detChar {k k' n K : Type*} [Field k] [Field 
   exact ⟨TauCeti.HallAlgebra.detNormLift hnorm,
     TauCeti.HallAlgebra.character_ofLinearCharacter_detNormLift_inl hnorm,
     fun _ hσ _ _ hg hpow ↦
-      TauCeti.HallAlgebra.character_ofLinearCharacter_detNormLift_descends hnorm hσ hg hpow⟩
+      TauCeti.HallAlgebra.character_ofLinearCharacter_detNormLift_eq_detChar_of_pow_eq_inl
+        hnorm hσ hg hpow⟩
 
 end MulChar

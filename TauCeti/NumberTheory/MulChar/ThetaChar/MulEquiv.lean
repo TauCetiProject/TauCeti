@@ -184,9 +184,10 @@ theorem thetaCharHom_algebraMap_eq_norm {k' : Type*} [Field k'] [Finite k']
           (Nat.card_units k') (Units.mk0 y hy)
     have hstep := T.thetaChar_eq_apply_norm_pow hq hr 1 ha hy_pow
     rw [pow_one, pow_one] at hstep
-    rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-      ← IsScalarTower.algebraMap_apply k k' K, hcard, hstep, ← map_pow,
-      ← FiniteField.algebraMap_norm_eq_pow_sum k k' y, ← IsScalarTower.algebraMap_apply k k' K]
+    simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      ← IsScalarTower.algebraMap_apply k k' K]
+    rw [hcard, hstep, ← map_pow, ← FiniteField.algebraMap_norm_eq_pow_sum k k' y,
+      ← IsScalarTower.algebraMap_apply k k' K]
 
 end Nontrivial
 
