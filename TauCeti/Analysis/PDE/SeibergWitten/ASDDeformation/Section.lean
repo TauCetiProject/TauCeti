@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Eigenbundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Prod
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -32,7 +33,9 @@ is what the Fredholm theory of that path on a closed manifold starts from.
 `TauCeti.selfDualVectorBundleTwo` and `TauCeti.selfDualContMDiffVectorBundleTwo` are used here as
 local instances. The target bundle is the direct sum
 `Λ⁰ T*M ×ᵇ Λ⁺`, whose smooth sections `TauCeti.SeibergWitten.DeformationTargetSection o` are
-identified with `Ω⁰(M) × Ω⁺(M)` by `TauCeti.SeibergWitten.deformationTargetSectionEquiv`.
+identified with `Ω⁰(M) × Ω⁺(M)` by `TauCeti.SeibergWitten.deformationTargetSectionEquiv`. Its fibre
+at `x` is read in `ℝ × ⋀² T_x M`, the target of `deformationSymbol`, by the injective map
+`TauCeti.SeibergWitten.deformationTargetFibreEval`.
 
 **The operators.** An operator `L : Ω¹(M) → Ω⁰(M) × Ω⁺(M)` on smooth forms is read on sections as
 `TauCeti.SeibergWitten.deformationOperatorSection o L`. Suppose that `L - δ₀` commutes with
@@ -62,6 +65,8 @@ Both `δ₀` itself and every `δ_t` qualify, the latter by
 * `TauCeti.SeibergWitten.DeformationTargetSection o`: the smooth sections of `Λ⁰ T*M ⊕ Λ⁺`.
 * `TauCeti.SeibergWitten.deformationTargetSectionEquiv`: their identification with
   `Ω⁰(M) × Ω⁺(M)`.
+* `TauCeti.SeibergWitten.deformationTargetFibreEval`: the fibre of `Λ⁰ ⊕ Λ⁺` at `x`, read in
+  `ℝ × ⋀² T_x M`.
 * `TauCeti.SeibergWitten.deformationOperatorSection o L`: an operator `Ω¹ → Ω⁰ × Ω⁺` on smooth
   forms, read on sections.
 * `TauCeti.SeibergWitten.asdDeformationSection`, `TauCeti.SeibergWitten.deformationHomotopySection`:
@@ -143,6 +148,20 @@ theorem deformationTargetSectionEquiv_apply
     SmoothBundleForm.toContMDiffSection_apply]
   exact Prod.ext rfl (Subtype.ext (selfDualContMDiffSectionEquivTwo_symm_apply_coe o p.2 x))
 
+/-- The `0`-form of a section of `Λ⁰ ⊕ Λ⁺` takes the values of its first component. -/
+@[simp]
+theorem deformationTargetSectionEquiv_symm_apply_fst (s : DeformationTargetSection o) (x : M) :
+    ((deformationTargetSectionEquiv o).symm s).1.val x = (s x).1 := by
+  obtain ⟨p, rfl⟩ := (deformationTargetSectionEquiv o).surjective s
+  simp
+
+/-- The self-dual two-form of a section of `Λ⁰ ⊕ Λ⁺` takes the values of its second component. -/
+@[simp]
+theorem deformationTargetSectionEquiv_symm_apply_snd (s : DeformationTargetSection o) (x : M) :
+    (((deformationTargetSectionEquiv o).symm s).2 : SmoothForm I M ℝ 2).val x = (s x).2 := by
+  obtain ⟨p, rfl⟩ := (deformationTargetSectionEquiv o).surjective s
+  simp
+
 /-- Right multiplication by the `0`-form of a smooth function `g` on `Ω⁰(M) × Ω⁺(M)`
 (`TauCeti.SeibergWitten.deformationTargetMulRight`) is multiplication by `g` on sections. -/
 theorem deformationTargetSectionEquiv_deformationTargetMulRight (g : C^∞⟮I, M; ℝ⟯)
@@ -158,8 +177,10 @@ theorem deformationTargetSectionEquiv_deformationTargetMulRight (g : C^∞⟮I, 
   · simpa [RoughForm.wedge_ofFunction] using
       congrFun (SmoothForm.coe_wedge (p.2 : SmoothForm I M ℝ 2) (SmoothForm.ofFunction g)) x
 
-/-- The fibre of `Λ⁰ ⊕ Λ⁺` at `x`, read in `ℝ × ⋀² T_x M`, the target of `deformationSymbol`. -/
-private def targetFibreEval (x : M) :
+/-- The fibre of `Λ⁰ ⊕ Λ⁺` at `x`, read in `ℝ × ⋀² T_x M`, the target of `deformationSymbol`: a
+pair `(f, ω)` goes to the value of the `0`-form `f` and the bivector of the self-dual two-form
+`ω`. -/
+def deformationTargetFibreEval (x : M) :
     ((fun x : M ↦ TangentSpace I x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x) ×ᵇ
       (fun x ↦ selfDualSubspace o x)) x →ₗ[ℝ] ℝ × ⋀[ℝ]^2 (TangentSpace I x) where
   toFun p := (p.1 0, (alternatingFormEquiv (TangentSpace I x) 2).symm p.2)
@@ -167,9 +188,22 @@ private def targetFibreEval (x : M) :
   map_smul' c p := by simp
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-private theorem targetFibreEval_injective (x : M) : Function.Injective (targetFibreEval o x) := by
+/-- The fibre evaluation takes the value of the `0`-form and the bivector of the two-form. -/
+@[simp]
+theorem deformationTargetFibreEval_apply (x : M)
+    (p : ((fun x : M ↦ TangentSpace I x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x) ×ᵇ
+      (fun x ↦ selfDualSubspace o x)) x) :
+    deformationTargetFibreEval o x p =
+      (p.1 0, (alternatingFormEquiv (TangentSpace I x) 2).symm p.2) := by
+  simp [deformationTargetFibreEval]
+
+omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The fibre evaluation is injective: a `0`-form is determined by its value, and a two-form by
+its bivector. -/
+theorem deformationTargetFibreEval_injective (x : M) :
+    Function.Injective (deformationTargetFibreEval o x) := by
   intro p q h
-  simp only [targetFibreEval, LinearMap.coe_mk, AddHom.coe_mk, Prod.mk.injEq] at h
+  simp only [deformationTargetFibreEval_apply, Prod.mk.injEq] at h
   refine Prod.ext (ContinuousAlternatingMap.ext fun v ↦ ?_)
     (Subtype.ext ((alternatingFormEquiv (TangentSpace I x) 2).symm.injective h.2))
   rw [Subsingleton.elim v 0]
@@ -197,16 +231,6 @@ theorem deformationOperatorSection_apply
       deformationTargetSectionEquiv o (L (SmoothBundleForm.ofContMDiffSection s)) := by
   simp [deformationOperatorSection]
 
-omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-private theorem ofContMDiffSection_smul_eq_wedge (g : C^∞⟮I, M; ℝ⟯)
-    (s : Cₛ^∞⟮I; E [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯) :
-    SmoothBundleForm.ofContMDiffSection (g • s) =
-      SmoothForm.wedge (SmoothBundleForm.ofContMDiffSection s) (SmoothForm.ofFunction g) := by
-  rw [SmoothBundleForm.ofContMDiffSection_smul_eq_funSMulₗ]
-  exact Subtype.ext (by rw [SmoothForm.coe_wedge, SmoothForm.coe_ofFunction,
-    RoughForm.wedge_ofFunction, SmoothForm.coe_funSMulₗ])
-
 variable {o}
 variable {L : SmoothForm I M ℝ 1 →ₗ[ℝ]
   SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o}
@@ -222,10 +246,8 @@ theorem deformationOperatorSection_commutator_eq_deformationSymbol
     (g : C^∞⟮I, M; ℝ⟯)
     (s : Cₛ^∞⟮I; E [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯)
     (x : M) :
-    (letI := o.fact_finrank_tangentSpace x
-     (((deformationOperatorSection o L (g • s) - g • deformationOperatorSection o L s) x).1 0,
-       (alternatingFormEquiv (TangentSpace I x) 2).symm
-         ((deformationOperatorSection o L (g • s) - g • deformationOperatorSection o L s) x).2)) =
+    deformationTargetFibreEval o x
+        ((deformationOperatorSection o L (g • s) - g • deformationOperatorSection o L s) x) =
       (letI := o.fact_finrank_tangentSpace x
        deformationSymbol (o.orientationAt x) (o.fact_finrank_tangentSpace x).out.symm
          (Riemannian.Tensor.rieszDual (I := I) x (mvfderiv I g x))
@@ -242,9 +264,10 @@ theorem deformationOperatorSection_commutator_eq_deformationSymbol
           deformationTargetMulRight o (SmoothForm.ofFunction g)
             (L (SmoothBundleForm.ofContMDiffSection s))) := by
     rw [deformationOperatorSection_apply, deformationOperatorSection_apply,
-      ofContMDiffSection_smul_eq_wedge, ← deformationTargetSectionEquiv_deformationTargetMulRight]
+      SmoothBundleForm.ofContMDiffSection_smul_eq_funSMulₗ, ← SmoothForm.wedge_ofFunction,
+      ← deformationTargetSectionEquiv_deformationTargetMulRight]
     exact (map_sub (deformationTargetSectionEquiv o) _ _).symm
-  rw [key, deformationTargetSectionEquiv_apply]
+  rw [key, deformationTargetFibreEval_apply, deformationTargetSectionEquiv_apply]
   convert h using 4
   ext v
   rw [SmoothForm.degreeOneEquiv_apply_apply, SmoothBundleForm.coe_ofContMDiffSection,
@@ -263,17 +286,12 @@ theorem deformationOperatorSection_mem_differentialOperators_one
       (DeformationTargetSection o) 1 := by
   refine mem_differentialOperators_succ_iff.2 fun g ↦
     mem_differentialOperators_zero_iff.2 fun h s ↦ ContMDiffSection.ext fun x ↦ ?_
-  apply targetFibreEval_injective o x
-  have h₁ : targetFibreEval o x
-      ((deformationOperatorSection o L (g • h • s) -
-        g • deformationOperatorSection o L (h • s)) x) = _ :=
-    deformationOperatorSection_commutator_eq_deformationSymbol hL g (h • s) x
-  have h₂ : targetFibreEval o x
-      ((deformationOperatorSection o L (g • s) - g • deformationOperatorSection o L s) x) = _ :=
-    deformationOperatorSection_commutator_eq_deformationSymbol hL g s x
+  apply deformationTargetFibreEval_injective o x
+  have h₁ := deformationOperatorSection_commutator_eq_deformationSymbol hL g (h • s) x
+  have h₂ := deformationOperatorSection_commutator_eq_deformationSymbol hL g s x
   rw [smulCommutator_apply_apply, smulCommutator_apply_apply, ContMDiffSection.smul_apply,
-    (targetFibreEval o x).map_smul, h₁, h₂, ContMDiffSection.smul_apply,
-    LinearIsometryEquiv.map_smul, LinearIsometryEquiv.map_smul, LinearMap.map_smul]
+    (deformationTargetFibreEval o x).map_smul, h₁, h₂]
+  simp
 
 variable [T2Space M]
 
@@ -286,14 +304,10 @@ theorem sectionPrincipalSymbol_deformationOperatorSection
         deformationTargetMulRight o f (asdDeformationOperator o a))
     {x : M} (hx : I.IsInteriorPoint x) (ξ : TangentSpace I x →L[ℝ] ℝ)
     (β : TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x) :
-    (letI := o.fact_finrank_tangentSpace x
-     ((sectionPrincipalSymbol I hx
+    deformationTargetFibreEval o x
+        (sectionPrincipalSymbol I hx
           ⟨deformationOperatorSection o L,
-            deformationOperatorSection_mem_differentialOperators_one hL⟩ ξ β).1 0,
-       (alternatingFormEquiv (TangentSpace I x) 2).symm
-         (sectionPrincipalSymbol I hx
-          ⟨deformationOperatorSection o L,
-            deformationOperatorSection_mem_differentialOperators_one hL⟩ ξ β).2)) =
+            deformationOperatorSection_mem_differentialOperators_one hL⟩ ξ β) =
       (letI := o.fact_finrank_tangentSpace x
        deformationSymbol (o.orientationAt x) (o.fact_finrank_tangentSpace x).out.symm
          (Riemannian.Tensor.rieszDual (I := I) x ξ)
@@ -332,16 +346,12 @@ theorem isSectionElliptic_deformationOperatorSection
       h4, Module.finrank_prod,
       ← (ContinuousAlternatingMap.constOfIsEmptyLIE ℝ E ℝ (Fin 0)).toLinearEquiv.finrank_eq,
       Module.finrank_self, Module.finrank_fin_fun]
-  · have h : targetFibreEval o x _ = _ :=
-      sectionPrincipalSymbol_deformationOperatorSection hL hx ξ β
-    rw [hβ, map_zero] at h
-    have h0 := h.symm.trans (map_zero (deformationSymbol (o.orientationAt x)
-      (o.fact_finrank_tangentSpace x).out.symm (Riemannian.Tensor.rieszDual (I := I) x ξ))).symm
-    have hξ' : Riemannian.Tensor.rieszDual (I := I) x ξ ≠ 0 := fun h ↦
-      hξ ((LinearIsometryEquiv.map_eq_zero_iff _).1 h)
-    have := deformationSymbol_injective _ _ hξ' h0
-    rw [LinearIsometryEquiv.map_eq_zero_iff] at this
-    exact (LinearIsometryEquiv.map_eq_zero_iff _).1 this
+  · have h := sectionPrincipalSymbol_deformationOperatorSection hL hx ξ β
+    rw [hβ, map_zero, eq_comm, ← map_zero (deformationSymbol (o.orientationAt x)
+      (o.fact_finrank_tangentSpace x).out.symm (Riemannian.Tensor.rieszDual (I := I) x ξ))] at h
+    exact (LinearIsometryEquiv.map_eq_zero_iff _).1 ((LinearIsometryEquiv.map_eq_zero_iff _).1
+      (deformationSymbol_injective _ _
+        (fun h ↦ hξ ((LinearIsometryEquiv.map_eq_zero_iff _).1 h)) h))
 
 /-! ### `δ₀` and the homotopy `δ_t` on sections -/
 
@@ -376,14 +386,9 @@ theorem asdDeformationSection_mem_differentialOperators_one :
 `β ↦ (⟨ξ, β⟩, √2 (ξ ∧ β)⁺)`, read in `ℝ × ⋀² T_x M`. -/
 theorem sectionPrincipalSymbol_asdDeformationSection {x : M} (hx : I.IsInteriorPoint x)
     (ξ : TangentSpace I x →L[ℝ] ℝ) (β : TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x) :
-    (letI := o.fact_finrank_tangentSpace x
-     ((sectionPrincipalSymbol I hx
-          ⟨asdDeformationSection o, asdDeformationSection_mem_differentialOperators_one o⟩
-          ξ β).1 0,
-       (alternatingFormEquiv (TangentSpace I x) 2).symm
-         (sectionPrincipalSymbol I hx
-          ⟨asdDeformationSection o, asdDeformationSection_mem_differentialOperators_one o⟩
-          ξ β).2)) =
+    deformationTargetFibreEval o x
+        (sectionPrincipalSymbol I hx
+          ⟨asdDeformationSection o, asdDeformationSection_mem_differentialOperators_one o⟩ ξ β) =
       (letI := o.fact_finrank_tangentSpace x
        deformationSymbol (o.orientationAt x) (o.fact_finrank_tangentSpace x).out.symm
          (Riemannian.Tensor.rieszDual (I := I) x ξ)
@@ -460,7 +465,8 @@ theorem deformationHomotopySection_sub_mem_differentialOperators_zero (t : ℝ) 
       deformationHomotopy_eq_add_smul_sub, LinearMap.add_apply, map_add]
     exact add_sub_cancel_left (deformationTargetSectionEquiv o
       (asdDeformationOperator o (SmoothBundleForm.ofContMDiffSection s))) _
-  rw [hsub, hsub, ofContMDiffSection_smul_eq_wedge, LinearMap.smul_apply, LinearMap.smul_apply,
+  rw [hsub, hsub, SmoothBundleForm.ofContMDiffSection_smul_eq_funSMulₗ,
+    ← SmoothForm.wedge_ofFunction, LinearMap.smul_apply, LinearMap.smul_apply,
     complexDeformationOperator_sub_asdDeformationOperator_wedge, ← map_smul,
     deformationTargetSectionEquiv_deformationTargetMulRight]
 
