@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.PrimitiveElement
+public import Mathlib.RingTheory.Norm.Transitivity
 public import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Codomain
 
 /-!
@@ -33,6 +34,8 @@ over each complex embedding of `F`. This is the fibre count behind sums over the
   `E` that is a number field, phrased with the finite set of all complex embeddings of `E`.
 * `NumberField.ComplexEmbedding.sum_comp_algebraMap`: summing a function of the restriction to `F`
   over the complex embeddings of `E` gives `[E : F]` times the sum over those of `F`.
+* `NumberField.ComplexEmbedding.prod_filter_comp_algebraMap_eq_norm`: the product of the values of
+  `x` at the complex embeddings of `E` over `σ` is `σ (N_{E/F} x)`.
 * `NumberField.ComplexEmbedding.sum_filter_comp_algebraMap_eq_conjugate`: complex conjugation
   reindexes a sum over the embeddings above `σ` as a sum over those above `conj σ`.
 * `NumberField.ComplexEmbedding.sum_filter_comp_algebraMap_eq_tower`: in a tower `L/E/F`, a sum
@@ -113,6 +116,21 @@ theorem sum_comp_algebraMap [Fintype (F →+* ℂ)] {M : Type*} [AddCommMonoid M
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [Finset.sum_congr rfl fun τ hτ ↦ by rw [(Finset.mem_filter.1 hτ).2], Finset.sum_const,
     card_filter_comp_algebraMap_eq]
+
+open scoped Classical in
+/-- **The relative norm as a product of embeddings.** For an extension `E/F` of a number field,
+the image of `N_{E/F} x` under a complex embedding `σ` of `F` is the product of the values of `x`
+at the complex embeddings of `E` over `σ`. -/
+theorem prod_filter_comp_algebraMap_eq_norm (x : E) :
+    ∏ τ : E →+* ℂ with τ.comp (algebraMap F E) = σ, τ x = σ (Algebra.norm F x) := by
+  have : CharZero F := σ.charZero
+  have : FiniteDimensional F E := Module.Finite.of_restrictScalars_finite ℚ F E
+  have : IsAlgClosed (Codomain σ) := Complex.isAlgClosed
+  rw [Finset.prod_subtype (p := fun τ : E →+* ℂ ↦ ComplexEmbedding.LiesOver τ σ) _
+    fun τ ↦ by simp [liesOver_iff], ← Codomain.equiv_algebraMap,
+    Algebra.norm_eq_prod_embeddings F (Codomain σ), map_prod]
+  exact Fintype.prod_equiv (Extension.equivAlgHom E σ) _ _ fun τ ↦
+    (Extension.equivAlgHom_apply τ x).symm
 
 open scoped Classical in
 /-- Complex conjugation maps the complex embeddings of `E` over `σ` bijectively onto those over

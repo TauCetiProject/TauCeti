@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Completion.Ramification
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+public import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Extension
 
 /-!
 # Multiplicities of infinite places in an extension
@@ -29,6 +30,8 @@ heights computed over `K` and over `L`.
   `∏_w g(w|_K) ^ m_w = ∏_v g(v) ^ (m_v [L : K])`.
 * `NumberField.InfinitePlace.prod_placesAbove_pow_mult`: the same grouping over the places
   `NumberField.InfinitePlace.placesAbove L S` of `L` above a finite set `S` of places of `K`.
+* `NumberField.InfinitePlace.prod_pow_mult_eq_apply_norm`: the relative norm at an infinite place,
+  `∏_{w ∣ v} |x|_w ^ m_w = |N_{L/K} x|_v ^ m_v`.
 
 ## References
 
@@ -81,6 +84,42 @@ theorem prod_comap_pow_mult {M : Type*} [CommMonoid M] (g : InfinitePlace K → 
     simp [liesOver_iff_comap_eq]
   · have : w.LiesOver v := by simpa using hw
     rw [LiesOver.comap_eq w v]
+
+open scoped Classical in
+/-- **The relative norm at an infinite place.** For `x ∈ L` and an infinite place `v` of `K`, the
+product of `|x|_w ^ m_w` over the infinite places `w ∣ v` of `L` is `|N_{L/K} x|_v ^ m_v`. Summed
+over `v` this is the archimedean half of the product formula for `N_{L/K}`. -/
+theorem prod_pow_mult_eq_apply_norm (v : InfinitePlace K) (x : L) :
+    ∏ w : InfinitePlace L with w.comap (algebraMap K L) = v, w x ^ w.mult =
+      v (Algebra.norm K x) ^ v.mult := by
+  -- Both sides are the product of `‖τ x‖` over the complex embeddings `τ` of `L` whose
+  -- restriction to `K` induces `v`: on the left grouped by the place `mk τ` (each place `w`
+  -- has `m_w` embeddings), on the right by the restriction `τ|_K` (`N_{L/K}` at `σ`).
+  have hplace : ∏ w : InfinitePlace L with w.comap (algebraMap K L) = v, w x ^ w.mult =
+      ∏ τ : L →+* ℂ with mk (τ.comp (algebraMap K L)) = v, ‖τ x‖ := by
+    rw [← Finset.prod_fiberwise_of_maps_to (g := mk)
+      (t := {w : InfinitePlace L | w.comap (algebraMap K L) = v}) fun τ hτ ↦ by
+        simpa [comap_mk] using hτ]
+    refine Finset.prod_congr rfl fun w hw ↦ ?_
+    rw [← card_filter_mk_eq, ← Finset.prod_const]
+    refine Finset.prod_congr ?_ fun τ hτ ↦ ?_
+    · ext τ
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw ⊢
+      exact ⟨fun h ↦ ⟨by rw [← comap_mk, h, hw], h⟩, fun h ↦ h.2⟩
+    · rw [← (Finset.mem_filter.mp hτ).2, apply]
+  have hemb : ∏ τ : L →+* ℂ with mk (τ.comp (algebraMap K L)) = v, ‖τ x‖ =
+      ∏ σ : K →+* ℂ with mk σ = v, ‖σ (Algebra.norm K x)‖ := by
+    rw [← Finset.prod_fiberwise_of_maps_to (g := fun τ : L →+* ℂ ↦ τ.comp (algebraMap K L))
+      (t := {σ : K →+* ℂ | mk σ = v}) fun τ hτ ↦ by simpa using hτ]
+    refine Finset.prod_congr rfl fun σ hσ ↦ ?_
+    rw [← ComplexEmbedding.prod_filter_comp_algebraMap_eq_norm, norm_prod]
+    refine Finset.prod_congr ?_ fun _ _ ↦ rfl
+    ext τ
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
+    exact ⟨fun h ↦ h.2, fun h ↦ ⟨h ▸ hσ, h⟩⟩
+  rw [hplace, hemb, ← card_filter_mk_eq, ← Finset.prod_const]
+  refine Finset.prod_congr rfl fun σ hσ ↦ ?_
+  rw [← (Finset.mem_filter.mp hσ).2, apply]
 
 variable (L) in
 /-- The infinite places of `L` lying over an infinite place in `S`. -/
