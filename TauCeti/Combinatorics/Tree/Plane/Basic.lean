@@ -14,6 +14,8 @@ public import Mathlib.Algebra.Order.Group.Nat
 `TauCeti.PlaneTree` is the type of finite rooted trees with labelled nodes and ordered children.
 Its `label` and `children` determine the tree. The recursor `TauCeti.PlaneTree.rec'` supports
 definitions and proofs from results on the children, and `TauCeti.PlaneTree.size` counts nodes.
+`TauCeti.PlaneTree.leaf` is the tree with one node, and a `TauCeti.PlaneForest` is an ordered
+list of plane trees, whose `TauCeti.PlaneForest.size` is the total number of nodes.
 
 These trees are the objects of the plane-tree form of Kruskal’s theorem, where a well-quasi-order
 on labels induces a well-quasi-order on trees under homeomorphic embedding. The recursor and
@@ -59,6 +61,17 @@ def children : PlaneTree α → List (PlaneTree α)
     (hc : s.children = t.children) : s = t := by
   rw [← node_label_children s, ← node_label_children t, hl, hc]
 
+/-- The plane tree with one node, labelled `a`. -/
+def leaf (a : α) : PlaneTree α := node a []
+
+theorem leaf_def (a : α) : leaf a = node a [] := (rfl)
+
+@[simp] theorem label_leaf (a : α) : (leaf a).label = a := by
+  simp [leaf]
+
+@[simp] theorem children_leaf (a : α) : (leaf a).children = [] := by
+  simp [leaf]
+
 /-- The number of nodes of a `PlaneTree`, counting its root. -/
 def size : PlaneTree α → ℕ
   | node _ ts => 1 + (ts.map fun t ↦ size t).sum
@@ -67,6 +80,9 @@ def size : PlaneTree α → ℕ
 @[simp] theorem size_node (a : α) (ts : List (PlaneTree α)) :
     (node a ts).size = 1 + (ts.map size).sum := by
   rw [size]
+
+@[simp] theorem size_leaf (a : α) : (leaf a).size = 1 := by
+  simp [leaf]
 
 /-- The size of a plane tree is positive since it counts at least the root. -/
 theorem size_pos (t : PlaneTree α) : 0 < t.size := by
@@ -98,4 +114,24 @@ decreasing_by exact size_lt_size_of_mem (by assumption)
   rw [PlaneTree.rec']
 
 end PlaneTree
+
+/-- A plane forest labelled by `α`: an ordered list of plane trees. -/
+abbrev PlaneForest (α : Type*) := List (PlaneTree α)
+
+namespace PlaneForest
+
+variable {α : Type*}
+
+/-- The number of nodes of a forest: the sum of the sizes of its trees. -/
+def size (f : PlaneForest α) : ℕ := (f.map PlaneTree.size).sum
+
+@[simp] theorem size_nil : size ([] : PlaneForest α) = 0 := by
+  simp [size]
+
+@[simp] theorem size_cons (t : PlaneTree α) (f : PlaneForest α) :
+    size (t :: f) = t.size + size f := by
+  simp [size]
+
+end PlaneForest
+
 end TauCeti
