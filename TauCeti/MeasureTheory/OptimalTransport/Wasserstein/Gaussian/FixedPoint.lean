@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.MultiMarginal.Barycenter
 public import TauCeti.MeasureTheory.OptimalTransport.MultiMarginal.Moments
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Barycenter.Uniqueness.Euclidean
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FrechetMean
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Analysis.Matrix.BuresFixedPoint
 import TauCeti.Analysis.Matrix.GeometricMean
 import TauCeti.MeasureTheory.Function.L2Space

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Variance
 import Mathlib.Analysis.Real.Sqrt
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # The projection theorem for standardized statistics
