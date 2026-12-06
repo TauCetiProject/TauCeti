@@ -124,11 +124,7 @@ theorem rootDiscr_hostField_le_b :
   have hd : (P.d : ℝ) ≤ log (D.b : ℝ) :=
     ((le_max_left _ _).trans ((le_max_right _ _).trans (P.max_le_constantBound vacuumBound))).trans
       (P.constantBound_le_log vacuumBound D.constant_le)
-  have hlogx : log (D.b : ℝ) ≤ x := by
-    calc
-      _ = log (D.b : ℝ) ^ 1 := (pow_one _).symm
-      _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith [D.sixty_four_le_log_b]) (by decide)
-      _ ≤ x := D.log_b_pow_le
+  have hlogx := D.log_b_le_x
   -- The second cutoff dominates the quadratic discriminant.
   have hd' : (P.d : ℝ) ≤ D.x₁ := hd.trans (hlogx.trans (Nat.cast_le.mpr D.x_le_x₁_and_x₁_le_b.1))
   have hq := (P.rootDiscr_mem_Icc (22 * D.e) (P.hostField (22 * D.e)) P.discr_baseField).2

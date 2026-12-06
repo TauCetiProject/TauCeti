@@ -179,6 +179,11 @@ theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D
   ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans
     (P.constantBound_le_log vacuumBound D.constant_le)
 
+/-- The logarithm of the large cutoff is at most the initial cutoff. -/
+theorem log_b_le_x (D : AdmissibleData P vacuumBound x) : log (D.b : ℝ) ≤ x := calc
+  _ ≤ log (D.b : ℝ) ^ 100 := le_self_pow₀ (by linarith only [D.sixty_four_le_log_b]) (by decide)
+  _ ≤ x := D.log_b_pow_le
+
 /-- At admissible scales the short cutoff is at least `3 ^ 8`. -/
 theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 ≤ x := by
   have hL := D.sixty_four_le_log_b

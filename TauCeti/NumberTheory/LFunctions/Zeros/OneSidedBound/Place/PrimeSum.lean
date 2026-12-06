@@ -154,7 +154,7 @@ theorem primeSum_le_log_bound (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) {y : ℝ} (τ : (ZMod (P.q₁ (22 * D.e)))ˣ)
     (hy : 0 ≤ y) (hyA : y ≤ (x : ℝ) * D.b) :
     P.primeSum D y τ ≤ 4 * y * Real.log D.x₁ := by
-  have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
+  have hxx₁ := D.x_le_x₁_and_x₁_le_b.1
   have hdiv : D.x₁ ∣ x * D.b :=
     ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).mul_left x
   have hyA' : y ≤ ((x * D.b : ℕ) : ℝ) := by simpa only [Nat.cast_mul] using hyA
