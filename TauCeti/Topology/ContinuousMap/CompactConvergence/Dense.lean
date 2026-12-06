@@ -205,6 +205,13 @@ theorem mem_closureOnCompacts {p : Submodule 𝕜 (X → Y)} {f : X → Y} :
 theorem le_closureOnCompacts (p : Submodule 𝕜 (X → Y)) : p ≤ p.closureOnCompacts :=
   TauCeti.subset_closureOnCompacts _
 
+/-- The closure on compact sets is monotone in the submodule. -/
+@[gcongr]
+theorem closureOnCompacts_mono {p q : Submodule 𝕜 (X → Y)} (h : p ≤ q) :
+    p.closureOnCompacts ≤ q.closureOnCompacts := by
+  simp only [← SetLike.coe_subset_coe, coe_closureOnCompacts]
+  exact TauCeti.closureOnCompacts_mono (SetLike.coe_subset_coe.mpr h)
+
 /-- The submodule closure on compact sets is idempotent. -/
 @[simp]
 theorem closureOnCompacts_closureOnCompacts (p : Submodule 𝕜 (X → Y)) :
