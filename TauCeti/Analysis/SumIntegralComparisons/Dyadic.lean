@@ -22,6 +22,7 @@ integral ones.
 
 ## Main declarations
 
+* `ENNReal.inv_two_rpow_pow_mul`: the dyadic weights `2 ^ (-m k ρ)` as powers of `2 ^ (-m)`.
 * `Monotone.sum_rpow_le_lintegral_Ioc`: the comparison of the dyadic sum with the integral.
 -/
 
@@ -32,8 +33,9 @@ open scoped ENNReal
 
 open MeasureTheory
 
-/-- The dyadic weights `2 ^ (-m k ρ)` as powers of `2 ^ (-m)`. -/
-private theorem inv_two_rpow_pow_mul (ρ : ℝ) (m k : ℕ) :
+/-- The dyadic weights `2 ^ (-m k ρ)` as powers of `2 ^ (-m)`:
+`(2 ^ (-ρ)) ^ (m k) = ((2 ^ m)⁻¹ ^ k) ^ ρ`. -/
+theorem ENNReal.inv_two_rpow_pow_mul (ρ : ℝ) (m k : ℕ) :
     ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (m * k) = ((2 ^ m)⁻¹ ^ k) ^ ρ := by
   rw [ENNReal.inv_pow (a := 2) (n := m), ← pow_mul, ← ENNReal.rpow_mul_natCast,
     ← ENNReal.rpow_natCast_mul, mul_comm]
@@ -106,7 +108,7 @@ theorem Monotone.sum_rpow_le_lintegral_Ioc {ω : ℝ → ℝ≥0∞} (hω : Mono
         (T ^ k) ^ ρ * ((ENNReal.ofReal (2 ^ m * t))⁻¹ ^ k) ^ ρ := by
       rw [← ENNReal.mul_rpow_of_nonneg _ _ hρ, ← mul_pow, hofReal,
         ENNReal.mul_inv (Or.inr ENNReal.ofReal_ne_top) (Or.inr hT0), mul_left_comm,
-        ENNReal.mul_inv_cancel hT0 ENNReal.ofReal_ne_top, mul_one, inv_two_rpow_pow_mul]
+        ENNReal.mul_inv_cancel hT0 ENNReal.ofReal_ne_top, mul_one, ENNReal.inv_two_rpow_pow_mul]
     have hI : I m = Set.Ioc (2 ^ m * t) (2 * (2 ^ m * t)) := by
       simp only [I, pow_succ]
       ring_nf

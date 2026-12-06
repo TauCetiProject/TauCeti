@@ -47,8 +47,8 @@ the form in which the `ρ`-triangle inequality of `Lᵖ` lets them be summed.
 
 ## Main declarations
 
-* `TauCeti.eLpNorm_fwdDiff_iter_rpow_min_le_two_nsmul` and
-  `MeasureTheory.Measure.modulusOfSmoothness_rpow_min_le_two_mul`: the doubling bound, for one
+* `TauCeti.eLpNorm_fwdDiff_iter_rpow_min_le_two_nsmul_add` and
+  `MeasureTheory.Measure.modulusOfSmoothness_rpow_min_le_two_mul_add`: the doubling bound, for one
   difference and for the modulus.
 * `MeasureTheory.Measure.modulusOfSmoothness_rpow_min_le_sum`: the discrete form with `N` steps,
   for `k < r`.
@@ -83,7 +83,7 @@ open MeasureTheory
 /-- **Doubling the step of a difference**: for a translation-invariant measure and
 `ρ = min 1 p`,
 `‖Δ_h^j g‖_p ^ ρ ≤ 2 ^ (-j ρ) ‖Δ_{2h}^j g‖_p ^ ρ + 2 ^ j ‖Δ_h^{j+1} g‖_p ^ ρ`. -/
-theorem eLpNorm_fwdDiff_iter_rpow_min_le_two_nsmul (g : G → F) (h : G) (j : ℕ) :
+theorem eLpNorm_fwdDiff_iter_rpow_min_le_two_nsmul_add (g : G → F) (h : G) (j : ℕ) :
     eLpNorm (Δ_[h]^[j] g) p μ ^ (min 1 p).toReal ≤
       ((2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal) ^ j *
           eLpNorm (Δ_[2 • h]^[j] g) p μ ^ (min 1 p).toReal +
@@ -148,10 +148,7 @@ private theorem exists_two_pow_mul_le_one_and_pow_le {t : ℝ} (ht : 0 < t) (ht1
   have hNt' : 1 < 2 ^ (N + 1) * t := by
     simpa [inv_mul_cancel₀ ht.ne'] using mul_lt_mul_of_pos_right hN' ht
   -- write the weight `2 ^ (-N k ρ)` as `((2 ^ N)⁻¹ ^ k) ^ ρ`
-  rw [show ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (N * k) = ((2 ^ N)⁻¹ ^ k) ^ ρ by
-      rw [ENNReal.inv_pow, ← pow_mul, ← ENNReal.rpow_mul_natCast, ← ENNReal.rpow_natCast_mul,
-        mul_comm],
-    ← ENNReal.mul_rpow_of_nonneg _ _ hρ, ← mul_pow]
+  rw [ENNReal.inv_two_rpow_pow_mul, ← ENNReal.mul_rpow_of_nonneg _ _ hρ, ← mul_pow]
   gcongr
   rw [ENNReal.inv_le_iff_le_mul (fun _ ↦ by positivity) (fun h ↦ by simp at h)]
   calc (1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 ^ (N + 1) * t) := ENNReal.one_le_ofReal.2 hNt'.le
@@ -171,7 +168,7 @@ variable (f : G → F)
 
 /-- **Doubling the radius of the modulus**: for a translation-invariant measure and
 `ρ = min 1 p`, `ω_k(f, t)_p ^ ρ ≤ 2 ^ (-k ρ) ω_k(f, 2 t)_p ^ ρ + 2 ^ k ω_{k+1}(f, t)_p ^ ρ`. -/
-theorem modulusOfSmoothness_rpow_min_le_two_mul (k : ℕ) (t : ℝ) :
+theorem modulusOfSmoothness_rpow_min_le_two_mul_add (k : ℕ) (t : ℝ) :
     μ.modulusOfSmoothness p k f t ^ (min 1 p).toReal ≤
       ((2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal) ^ k *
           μ.modulusOfSmoothness p k f (2 * t) ^ (min 1 p).toReal +
@@ -179,7 +176,7 @@ theorem modulusOfSmoothness_rpow_min_le_two_mul (k : ℕ) (t : ℝ) :
   rcases eq_or_ne p 0 with rfl | hp
   · simp
   refine (modulusOfSmoothness_rpow_le_iff (ENNReal.toReal_min_one_pos hp)).2 fun h hh ↦ ?_
-  refine (TauCeti.eLpNorm_fwdDiff_iter_rpow_min_le_two_nsmul f h k).trans ?_
+  refine (TauCeti.eLpNorm_fwdDiff_iter_rpow_min_le_two_nsmul_add f h k).trans ?_
   have h2 : ‖2 • h‖ ≤ 2 * t := by
     calc ‖2 • h‖ ≤ 2 * ‖h‖ := by simpa using norm_nsmul_le (n := 2) (a := h)
       _ ≤ 2 * t := by gcongr
@@ -206,7 +203,7 @@ private theorem modulusOfSmoothness_rpow_min_le_succ (k N : ℕ) (t : ℝ) :
     | zero => simp
     | succ N ih =>
       refine ih.trans ?_
-      have hstep := modulusOfSmoothness_rpow_min_le_two_mul f k (2 ^ N * t) (μ := μ) (p := p)
+      have hstep := modulusOfSmoothness_rpow_min_le_two_mul_add f k (2 ^ N * t) (μ := μ) (p := p)
       rw [← mul_assoc, ← pow_succ'] at hstep
       calc a ^ (N * k) * μ.modulusOfSmoothness p k f (2 ^ N * t) ^ ρ +
             2 ^ k * ∑ j ∈ range N, a ^ (j * k) * μ.modulusOfSmoothness p (k + 1) f (2 ^ j * t) ^ ρ
