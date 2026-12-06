@@ -266,18 +266,19 @@ theorem fiberCoord_add {z : ℂ} {x : FlatLine ψ}
   rw [fiberCoord_add_mk]
 
 omit [DiscreteTopology L] in
-/-- Moving the lift by a lattice vector `γ` along which `u` is periodic multiplies the fibre
+/-- If `u (z + γ) = u z` for a lattice vector `γ`, moving the lift by `γ` multiplies the fibre
 coordinate by the holonomy: `v (z + γ) = ψ γ v z` for `v z = fiberCoord z (u z)`. -/
-theorem fiberCoord_self_add_of_apply_add_eq {u : ℂ → FlatLine ψ}
-    (hb : ∀ z, proj (u z) = Quotient.mk (AddAction.orbitRel L ℂ) z) {γ : L}
-    (hγ : ∀ z, u (z + γ) = u z) (z : ℂ) :
+theorem fiberCoord_self_add_of_apply_add_eq {u : ℂ → FlatLine ψ} {z : ℂ}
+    (hb : proj (u z) = Quotient.mk (AddAction.orbitRel L ℂ) z) {γ : L}
+    (hγ : u (z + γ) = u z) :
     fiberCoord (z + γ) (u (z + γ)) = ψ γ * fiberCoord z (u z) := by
   rw [hγ]
-  exact fiberCoord_add (hb z) γ
+  exact fiberCoord_add hb γ
 
 omit [DiscreteTopology L] in
-/-- Conversely, the graph of a map `v` with `v (z + γ) = ψ γ v z` is periodic along `γ`. -/
-theorem mk_add_eq_mk_of_eq_mul {v : ℂ → ℂ} {γ : L} (hγ : ∀ z, v (z + γ) = ψ γ * v z) (z : ℂ) :
+/-- Conversely, if `v (z + γ) = ψ γ v z`, the graph of `v` takes the same value at `z + γ` and at
+`z`. -/
+theorem mk_add_eq_mk_of_eq_mul {v : ℂ → ℂ} {z : ℂ} {γ : L} (hγ : v (z + γ) = ψ γ * v z) :
     (Quotient.mk _ (z + γ, v (z + γ)) : FlatLine ψ) = Quotient.mk _ (z, v z) := by
   rw [hγ, mk_add_mul]
 

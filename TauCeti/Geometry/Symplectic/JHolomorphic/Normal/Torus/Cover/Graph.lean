@@ -162,7 +162,7 @@ theorem apply_eq_mk_zero_of_isPseudoholomorphicAt {Λ' : Submodule ℤ ℂ} (hΛ
       (∀ γ (hγ : γ ∈ Λ'), ∀ z, v (z + γ) = ψ ⟨γ, hΛ hγ⟩ * v z) → v = 0) (z : ℂ) :
     u z = Quotient.mk _ (z, 0) := by
   have h0 := hgap _ ((forall_isPseudoholomorphicAt_iff_fiberCoord_mem hν hμ hνL hμL hu hb).1 hhol)
-    fun γ hγ ↦ fiberCoord_self_add_of_apply_add_eq hb (γ := ⟨γ, hΛ hγ⟩) (hper γ hγ)
+    fun γ hγ z ↦ fiberCoord_self_add_of_apply_add_eq (hb z) (γ := ⟨γ, hΛ hγ⟩) (hper γ hγ z)
   rw [← mk_fiberCoord (hb z), congrFun h0 z, Pi.zero_apply]
 
 end FlatLine
