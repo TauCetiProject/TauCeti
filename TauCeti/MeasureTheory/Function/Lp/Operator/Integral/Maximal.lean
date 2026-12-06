@@ -116,8 +116,8 @@ def maximalKernelGraph (μ : Measure α) (ν : Measure β) (K : α × β → �
       filter_upwards [Lp.coeFn_smul c u.1] with y hy
       simp only [hy, Pi.smul_apply, smul_eq_mul]
       ring
-    · simpa only [kernelIntegral_smul, Function.comp_def, Pi.smul_apply] using
-        (Lp.coeFn_smul c u.2).trans (hu.2.fun_comp fun z ↦ c • z)
+    · rw [kernelIntegral_smul]
+      exact (Lp.coeFn_smul c u.2).trans (hu.2.fun_comp fun z ↦ c • z)
 
 /-- The maximal partial kernel operator, requiring integrable rows and an L² output. -/
 def maximalKernel (μ : Measure α) (ν : Measure β) (K : α × β → 𝕜) :
