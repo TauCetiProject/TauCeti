@@ -12,7 +12,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.WeaklyExa
 import TauCeti.Geometry.Manifold.MFDeriv.Curve.Convergence
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.FirstVariation
-import Mathlib.MeasureTheory.Group.MeasurableEquiv
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.NearbyLoops
 
@@ -66,12 +67,17 @@ having a cap, and let `a` be a regular action value lying between the actions of
 `u_k(s, ·)` is continuous in `s` by the first variation formula
 (`TauCeti.SmoothTwoForm.IsNondegenerate.continuous_contractibleLoopAction`). By the intermediate
 value theorem there is a shift `σ_k` at which the loop has action exactly `a`. The translates
-`(s, t) ↦ u_k(s + σ_k, t)` are Floer cylinders with the same energy, so a subsequence converges,
+`(s, t) ↦ u_k(s + σ_k, t)` are Floer cylinders
+(`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_add_right`) with the same energy
+(`TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_cylindrical_comp_add_right`), so a
+subsequence converges,
 and the limit, `C²` by elliptic regularity, is a nonstationary Floer cylinder whose loop at `s = 0`
 has action `a` (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `exists_tendstoLocallyUniformly_comp_subseq_translates_of_isWeaklyExact`).
-This is one level of the broken limit of the sequence; the levels meet at the neck orbits by
-`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`.
+This is one level of the broken limit of the sequence. Consecutive levels meet at the neck orbits
+when no energy is lost along the neck and the orbits are isolated
+(`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`); that energy count is not
+treated here.
 
 The vector-space version of the criterion, with the action of a symplectic vector space and
 Lipschitz bounds in place of the compactness theorem, is
@@ -187,39 +193,6 @@ section Shift
 
 variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- The translate `(s, t) ↦ u(s + σ, t)` of a smooth Floer cylinder of period one in `t`, with
-integrable energy density over the strip `ℝ × [0, 1)`, is again one, with the same energy. -/
-private theorem translate_floer {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u)
-    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) u z).toLinearMap)
-    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) u)
-      (univ ×ˢ Ico 0 1)) (σ : ℝ) :
-    ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (fun z ↦ u (z + (σ, 0))) ∧
-      (∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u (z + (σ, 0))))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (fun z ↦ u (z + (σ, 0))) z).toLinearMap) ∧
-      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) fun z ↦ u (z + (σ, 0)))
-        (univ ×ˢ Ico 0 1) ∧
-      ∫ z in univ ×ˢ Ico 0 1,
-          ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (fun z ↦ u (z + (σ, 0))) z =
-        ∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) u z := by
-  have hτ : MeasurePreserving (· + ((σ, 0) : ℝ × ℝ)) volume volume :=
-    (measurePreserving_add_right volume σ).prod (measurePreserving_add_right volume 0)
-  have hS : (· + ((σ, 0) : ℝ × ℝ)) ⁻¹' ((univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1) = univ ×ˢ Ico 0 1 := by
-    ext z; simp
-  have hdens : ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (fun z ↦ u (z + (σ, 0))) =
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) u ∘ (· + ((σ, 0) : ℝ × ℝ)) :=
-    funext (ω.floerEnergyDensity_cylindrical_comp_add_right H u σ)
-  refine ⟨hu.comp (contDiff_id.add contDiff_const).contMDiff, fun z ↦ ?_, ?_, ?_⟩
-  · have h := hfl (z + (σ, 0))
-    rw [← ω.perturbedMFDeriv_comp_add_right] at h
-    simpa only [Prod.snd_add, add_zero] using h
-  · rw [hdens, ← hS]
-    exact (hτ.integrableOn_comp_preimage (measurableEmbedding_addRight _)).2 hint
-  · rw [hdens]
-    conv_lhs => rw [← hS]
-    exact hτ.setIntegral_preimage_emb (measurableEmbedding_addRight _) _ _
-
 /-- **A level of a breaking sequence of Floer cylinders at a regular action value.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M` that is weakly exact, `H` a `C³` Hamiltonian of
 period one in time, and `J_t` almost complex structures as in the compactness theorem
@@ -281,12 +254,22 @@ theorem exists_tendstoLocallyUniformly_comp_subseq_translates_of_isWeaklyExact [
       (mem_uIcc.2 (.inl ⟨h₁, h₂⟩))
     exact ⟨σ, hσ⟩
   choose σ hσ using hσ
-  have htr (k : ℕ) := translate_floer (hu k) (hfl k) (hint k) (σ k)
   -- The translates are Floer cylinders of energy at most `E₀`, so a subsequence converges.
+  have hv (k : ℕ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) fun z ↦ u k (z + (σ k, 0)) :=
+    (hu k).comp (contDiff_id.add contDiff_const).contMDiff
+  have hper' (k : ℕ) (s t : ℝ) : u k ((s, t + 1) + (σ k, 0)) = u k ((s, t) + (σ k, 0)) := by
+    simpa using hper k (s + σ k) t
+  have hS (k : ℕ) : (· + ((σ k, 0) : ℝ × ℝ)) ⁻¹' (univ ×ˢ Ico 0 1) = univ ×ˢ Ico 0 1 := by
+    ext z; simp
   obtain ⟨φ, g, hφ, -, hg, hgper, hconv, hpt, hd, hgfl, hgint, hgE⟩ :=
     hω.exists_tendstoLocallyUniformly_comp_subseq_cylindrical_of_isWeaklyExact hωe hH hHper hJ
-      hJper hJt hJ₀ he he_inj (fun k ↦ (htr k).1) (fun k s t ↦ by simpa using hper k (s + σ k) t)
-      (fun k ↦ (htr k).2.1) (fun k ↦ (htr k).2.2.1) fun k ↦ (htr k).2.2.2 ▸ hE k
+      hJper hJt hJ₀ he he_inj hv hper'
+      (fun k z ↦ ω.isComplexLinearMap_perturbedMFDeriv_comp_add_right rfl (by simp)
+        ((show (z + (σ k, 0)).2 = z.2 by simp) ▸ hfl k (z + (σ k, 0))))
+      (fun k ↦ hS k ▸
+        (ω.integrableOn_floerEnergyDensity_cylindrical_comp_add_right_iff H _ _ _).2 (hint k))
+      fun k ↦ hS k ▸
+        (ω.setIntegral_floerEnergyDensity_cylindrical_comp_add_right H _ _ _).trans_le (hE k)
   -- By elliptic regularity the `C¹` limit is `C²`.
   have hreg (α : M) :=
     hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
@@ -299,25 +282,20 @@ theorem exists_tendstoLocallyUniformly_comp_subseq_translates_of_isWeaklyExact [
   -- The loops of the translates at `s = 0` are the loops of action `a`.
   have hloop (n : ℕ) : (fun t ↦ u (φ n) ((0, t) + (σ (φ n), 0))) = fun t ↦ u (φ n) (σ (φ n), t) :=
     funext fun t ↦ by simp
-  have hcapσ (n : ℕ) : ∃ w, IsCap I w fun t ↦ u (φ n) ((0, t) + (σ (φ n), 0)) := by
-    rw [hloop]
-    exact exists_isCap_of_exists_isCap (hu₂ (φ n)) (hper₂ (φ n)) (hcap (φ n)) _
+  have hcapσ (n : ℕ) : ∃ w, IsCap I w fun t ↦ u (φ n) ((0, t) + (σ (φ n), 0)) :=
+    hloop n ▸ exists_isCap_of_exists_isCap (hu₂ (φ n)) (hper₂ (φ n)) (hcap (φ n)) _
   have hua : Tendsto (fun n ↦ contractibleLoopAction ω.val H
       fun t ↦ u (φ n) ((0, t) + (σ (φ n), 0))) atTop (𝓝 a) := by
-    simp_rw [hloop, hσ]
-    exact tendsto_const_nhds
+    simpa only [hloop, hσ] using tendsto_const_nhds
   have hv₂ (n : ℕ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 fun z ↦ u (φ n) (z + (σ (φ n), 0)) :=
-    (htr (φ n)).1.of_le (by simp)
-  have hper' (n : ℕ) (s t : ℝ) :
-      u (φ n) ((s, t + 1) + (σ (φ n), 0)) = u (φ n) ((s, t) + (σ (φ n), 0)) := by
-    simpa using hper (φ n) (s + σ (φ n)) t
+    (hv (φ n)).of_le (by simp)
   have hH₀ : Continuous (uncurry H) := hH.continuous
   obtain ⟨-, hA⟩ := exists_isCap_and_tendsto_contractibleLoopAction_of_tendstoLocallyUniformly
-    hωe hH₀ he.continuous he_inj hv₂ hper' hcapσ hg₂ hgper hconv hd
+    hωe hH₀ he.continuous he_inj hv₂ (fun n ↦ hper' (φ n)) hcapσ hg₂ hgper hconv hd
   exact ⟨σ, hσ, φ, g, hφ, hg₂, hgper, hconv, hpt, hd, hgfl, hgint, hgE,
     tendsto_nhds_unique hA hua,
     exists_apply_ne_apply_zero_of_tendsto_contractibleLoopAction hωe hH₀ he.continuous he_inj hv₂
-      hper' hcapσ ha hua hg₂ hgper hgfl hconv hd⟩
+      (fun n ↦ hper' (φ n)) hcapσ ha hua hg₂ hgper hgfl hconv hd⟩
 
 end Shift
 

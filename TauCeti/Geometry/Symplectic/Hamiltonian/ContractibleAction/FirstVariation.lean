@@ -86,15 +86,6 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- If one loop of a `C²` variation `w` through loops has a cap, then every loop does: the
-variation sweeps out a cylinder from any of its loops to the capped one. -/
-theorem exists_isCap_of_exists_isCap {w : ℝ × ℝ → M} (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 w)
-    (hper : ∀ z : ℝ × ℝ, w (z.1, z.2 + 1) = w z) (hcap : ∃ s₀ u, IsCap I u fun t ↦ w (s₀, t))
-    (s : ℝ) : ∃ u, IsCap I u fun t ↦ w (s, t) := by
-  obtain ⟨s₀, u, hu⟩ := hcap
-  obtain ⟨x, hu⟩ := isCap_iff.1 hu
-  exact ⟨_, ((isLoopCylinder_comp_prodMap hwc hper s s₀).trans hu).isCap⟩
-
 /-! ### The variation of the cap area -/
 
 section CapArea
