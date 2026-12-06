@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvect
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Integers
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Valuation characterization and normaliser of pro-`p` Iwahori subgroups
@@ -431,22 +432,19 @@ theorem _root_.ValuationSubring.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahor
 /-- A unit diagonal matrix `diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)` with
 `A.valuation u = 1` normalises the pro-`p` Iwahori subgroup `I₁`. -/
 theorem diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne
-    {a b : m} {u : Kˣ} (hu : A.valuation (u : K) = 1) :
+    {A : ValuationSubring K} {a b : m} {u : Kˣ} (hu : A.valuation (u : K) = 1) :
     diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) ∈
       Subgroup.normalizer (((iwahoriOne m A).map
         (GeneralLinearGroup.map (algebraMap A K)) : Subgroup (GL m K)) : Set (GL m K)) := by
   rw [diagGL_mem_normalizer_map_iwahoriOne_iff]
-  have hval (p : m) :
-      A.valuation ((Pi.mulSingle (M := fun _ : m ↦ Kˣ) a (-u⁻¹) *
-        Pi.mulSingle (M := fun _ : m ↦ Kˣ) b u) p : K) = 1 := by
-    by_cases hpa : p = a <;> by_cases hpb : p = b <;> simp [Pi.mulSingle_apply, hpa, hpb] <;>
-      split_ifs <;> simp [hu]
-  intro p q; rw [hval p, hval q]
+  intro p q
+  rw [A.valuation_mulSingle_neg_inv_mul_mulSingle_eq_one a b hu p,
+    A.valuation_mulSingle_neg_inv_mul_mulSingle_eq_one a b hu q]
 
 /-- A unit diagonal matrix `diagGL (Pi.mulSingle a u * Pi.mulSingle b (-u⁻¹))` with
 `A.valuation u = 1` normalises the pro-`p` Iwahori subgroup `I₁`. -/
 theorem diagGL_mulSingle_mul_mulSingle_neg_inv_mem_normalizer_map_iwahoriOne
-    {a b : m} {u : Kˣ} (hu : A.valuation (u : K) = 1) :
+    {A : ValuationSubring K} {a b : m} {u : Kˣ} (hu : A.valuation (u : K) = 1) :
     diagGL (Pi.mulSingle a u * Pi.mulSingle b (-u⁻¹)) ∈
       Subgroup.normalizer (((iwahoriOne m A).map
         (GeneralLinearGroup.map (algebraMap A K)) : Subgroup (GL m K)) : Set (GL m K)) := by
@@ -454,11 +452,11 @@ theorem diagGL_mulSingle_mul_mulSingle_neg_inv_mem_normalizer_map_iwahoriOne
       Pi.mulSingle (M := fun _ : m ↦ Kˣ) b (-u⁻¹) * Pi.mulSingle (M := fun _ : m ↦ Kˣ) a u :=
     mul_comm _ _
   rw [h]
-  exact diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne A hu
+  exact diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne hu
 
 /-- Iwahori factorization of an element `c ∈ I₁` into upper-unitriangular, diagonal, and
 lower-unitriangular factors all lying in `I₁`. -/
-theorem exists_iwahoriOne_factor_upper_diag_lower {c : GL m K}
+theorem exists_iwahoriOne_factor_upper_diag_lower {A : ValuationSubring K} {c : GL m K}
     (hc : c ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) :
     ∃ (u : GL m K) (δ : m → Kˣ) (l₀ : GL m K),
       u ∈ upperUnitriangularGroup m K ∧

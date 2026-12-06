@@ -61,9 +61,8 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
   `Representation.apply_doubleCosetOperator_of_forall_exists_conj_mem`: for compact subgroups
   `C ≤ P` of invertible pro-order, `U_t` and `[C t C]` preserve `C`-fixed `P`-eigenvectors under a
   left-`C` clearing condition.
-* `Representation.apply_mem_invariants_of_mem_normalizer`,
-  `Representation.smoothAverage_apply_of_mem_normalizer`: elements of `Subgroup.normalizer C`
-  preserve `V^C` and commute with `e_C`.
+* `Representation.smoothAverage_apply_of_mem_normalizer`: elements of `Subgroup.normalizer C`
+  commute with `e_C`.
 
 ## References
 
@@ -405,17 +404,6 @@ theorem apply_doubleCosetOperator_of_forall_exists_conj_mem {P : Subgroup G} [Co
     apply_uOperator_of_forall_exists_conj_mem ρ C hC hCP hP hyC hyP hclear hk, smul_comm]
 
 end Eigenspace
-
-/-- If `g` normalises a subgroup `C`, then `ρ g` preserves `C`-invariants. -/
-theorem apply_mem_invariants_of_mem_normalizer {G A V : Type*} [Group G] [CommRing A]
-    [AddCommGroup V] [Module A V] (ρ : Representation A G V) {C : Subgroup G} {g : G}
-    (hg : g ∈ Subgroup.normalizer (C : Set G)) {v : V} (hv : v ∈ invariants (ρ.comp C.subtype)) :
-    ρ g v ∈ invariants (ρ.comp C.subtype) := fun c ↦ by
-  have hc' : g⁻¹ * c.val * g ∈ C := by
-    simpa only [inv_inv] using (Subgroup.mem_normalizer_iff.mp (inv_mem hg) c.val).mp c.prop
-  have hfix : ρ (g⁻¹ * c.val * g) v = v := hv ⟨_, hc'⟩
-  calc (ρ.comp C.subtype) c (ρ g v) = ρ (g * (g⁻¹ * c.val * g)) v := by simp [map_mul, mul_assoc]
-    _ = ρ g v := by rw [map_mul, mul_apply_eq_comp, hfix]
 
 /-- If `g` normalises a compact subgroup `C`, then `ρ g` commutes with `smoothAverage` over `C`. -/
 theorem smoothAverage_apply_of_mem_normalizer {G A V : Type*} [Group G] [TopologicalSpace G]

@@ -11,6 +11,7 @@ import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Data.Finset.Inversions
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Iwahori.Basic
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
 import TauCeti.RepresentationTheory.Smooth.Iwahori.SwapAverage
@@ -51,8 +52,9 @@ produces a strictly dominant `t : Fin N → Kˣ` whose `U_t` operator is bijecti
   `T_s (T_{(π · s)⁻¹} v) = T_{π⁻¹} v` for `a ⋖ b` with `π b < π a`.
 * `Representation.invariants_smoothAverage_permutationGL_inv_bijective`: `T_{π⁻¹}` is bijective on
   `V^{I₁}` for every `π : Equiv.Perm m`.
-* `Representation.apply_permutationGL_addRight_inv_mul_diagGL_inv_mem_invariants`:
-  `ρ (permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a)⁻¹` preserves `V^{I₁}`.
+* `Representation.apply_permutationGL_addRight_inv_mul_diagGL_mem_invariants` and
+  `Representation.apply_permutationGL_addRight_inv_mul_diagGL_inv_mem_invariants`:
+  `ρ (permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a)` and its inverse preserve `V^{I₁}`.
 * `Representation.iwahoriUOperatorHom_inv_uniformizer_bijective`: `U_{s_a}` is bijective on
   `V^{I₁}` for each `a : Fin N`.
 * `Representation.exists_strictMono_iwahoriUOperatorHom_bijective`: there exists a strictly
@@ -121,7 +123,7 @@ theorem smoothAverage_permutationGL_swap_apply_diagGL_mulSingle_neg_inv_mul_mulS
         (ρ (TauCeti.permutationGL (Equiv.swap a b)) v) := by
     rw [← mul_apply_eq_comp, ← map_mul, hconj, map_mul, mul_apply_eq_comp]
   rw [hact, smoothAverage_apply_of_mem_normalizer ρ hI
-    (TauCeti.diagGL_mulSingle_mul_mulSingle_neg_inv_mem_normalizer_map_iwahoriOne 𝒪 hu')]
+    (TauCeti.diagGL_mulSingle_mul_mulSingle_neg_inv_mem_normalizer_map_iwahoriOne hu')]
 
 /-- Intertwining of `T_s` with residue-unit lifts:
 `T_s (ρ (diag(-uLift(r)⁻¹, uLift(r))) v) = ρ (diag(-uLift(-r⁻¹)⁻¹, uLift(-r⁻¹))) (T_s v)`. -/
@@ -185,19 +187,10 @@ theorem invariants_smoothAverage_permutationGL_swap_bijective (ρ : Representati
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))))
     {a b : m} (hab : a ⋖ b) :
-    Function.Bijective (fun x : invariants (ρ.comp
+    Function.Bijective (ρ.invariantsUOperator
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-        (GeneralLinearGroup.map (algebraMap _ K))).subtype) ↦
-      (⟨Representation.smoothAverage (σ := ρ.comp
-          ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-            (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI
-          (ρ (TauCeti.permutationGL (Equiv.swap a b)) x.val),
-        Representation.smoothAverage_apply_mem_invariants (σ := ρ.comp
-          ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-            (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI _⟩ :
-        invariants (ρ.comp
-          ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-            (GeneralLinearGroup.map (algebraMap _ K))).subtype))) := by
+        (GeneralLinearGroup.map (algebraMap _ K))) hI
+      (TauCeti.permutationGL (Equiv.swap a b))) := by
   classical
   let 𝒪 := (Valued.v (R := K)).valuationSubring; let k := IsLocalRing.ResidueField 𝒪
   let : Fintype k :=
@@ -218,27 +211,30 @@ theorem invariants_smoothAverage_permutationGL_swap_bijective (ρ : Representati
     TauCeti.diagGL (Pi.mulSingle a (-(uLift r)⁻¹) * Pi.mulSingle b (uLift r))
   have hd_inv (r : kˣ) (x : invariants σ) : ρ (d r) x.val ∈ invariants σ :=
     apply_mem_invariants_of_mem_normalizer ρ
-      (TauCeti.diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne 𝒪
+      (TauCeti.diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne
         (𝒪.valuation_unit (lift𝒪 r))) x.prop
-  let T : invariants σ → invariants σ :=
-    fun x ↦ ⟨σ.smoothAverage hI (ρ τ x.val), σ.smoothAverage_apply_mem_invariants hI _⟩
+  let T : invariants σ →ₗ[R] invariants σ := ρ.invariantsUOperator I₁ hI τ
+  have hT_val (x : invariants σ) : (T x).val = σ.smoothAverage hI (ρ τ x.val) := by
+    simp only [T, coe_invariantsUOperator_apply, uOperator_apply, σ]
   let S : invariants σ → invariants σ := fun x ↦
     ⟨Nat.card k • (T x).val - ∑ r : kˣ, ρ (d r) x.val,
       Submodule.sub_mem _ (nsmul_mem (T x).prop (Nat.card k))
         (Submodule.sum_mem _ fun r _ ↦ hd_inv r x)⟩
-  have hST : Function.LeftInverse S T := fun x ↦ Subtype.ext <| sub_eq_iff_eq_add.mpr <|
-    card_residueField_nsmul_smoothAverage_permutationGL_swap_sq ρ hI hab uLift huLift_val
-      huLift_res x.prop
+  have hST : Function.LeftInverse S T := fun x ↦ Subtype.ext <| sub_eq_iff_eq_add.mpr <| by
+    simpa only [hT_val] using card_residueField_nsmul_smoothAverage_permutationGL_swap_sq ρ hI hab
+      uLift huLift_val huLift_res x.prop
   have hTS : Function.RightInverse S T := fun x ↦ Subtype.ext <| by
     have hsum : ∑ r : kˣ, σ.smoothAverage hI (ρ τ (ρ (d r) x.val)) =
         ∑ r : kˣ, ρ (d r) (T x).val :=
-      (Finset.sum_congr rfl fun r _ ↦ smoothAverage_permutationGL_swap_apply_diagGL_lift ρ hI
-        hab.ne uLift huLift_val huLift_res r x.val).trans <|
+      (Finset.sum_congr rfl fun r _ ↦ by
+        rw [hT_val]; exact smoothAverage_permutationGL_swap_apply_diagGL_lift ρ hI
+          hab.ne uLift huLift_val huLift_res r x.val).trans <|
         Fintype.sum_equiv (Equiv.inv kˣ |>.trans (Equiv.neg kˣ)) _ _ (fun _ ↦ rfl)
     calc (T (S x)).val
         = Nat.card k • (T (T x)).val - ∑ r : kˣ, ρ (d r) (T x).val := by
-          simp only [T, S, map_sub, map_nsmul, map_sum, hsum]
+          simp only [hT_val, S, map_sub, map_nsmul, map_sum, hsum]
       _ = x.val := by
+          simp only [hT_val]
           rw [card_residueField_nsmul_smoothAverage_permutationGL_swap_sq ρ hI hab uLift
             huLift_val huLift_res x.prop, add_sub_cancel_right]
   exact ⟨hST.injective, hTS.surjective⟩
@@ -300,25 +296,15 @@ theorem invariants_smoothAverage_permutationGL_inv_bijective (ρ : Representatio
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))))
     (π : Equiv.Perm m) :
-    Function.Bijective (fun x : invariants (ρ.comp
+    Function.Bijective (ρ.invariantsUOperator
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-        (GeneralLinearGroup.map (algebraMap _ K))).subtype) ↦
-      (⟨Representation.smoothAverage (σ := ρ.comp
-          ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-            (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI
-          (ρ (TauCeti.permutationGL π⁻¹) x.val),
-        Representation.smoothAverage_apply_mem_invariants (σ := ρ.comp
-          ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-            (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI _⟩ :
-        invariants (ρ.comp
-          ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-            (GeneralLinearGroup.map (algebraMap _ K))).subtype))) := by
+        (GeneralLinearGroup.map (algebraMap _ K))) hI
+      (TauCeti.permutationGL π⁻¹)) := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   let I₁ := (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
   let σ : Representation R I₁ V := ρ.comp I₁.subtype
   let T (τ : Equiv.Perm m) : invariants σ → invariants σ :=
-    fun x ↦ ⟨σ.smoothAverage hI (ρ (TauCeti.permutationGL τ⁻¹) x.val),
-      σ.smoothAverage_apply_mem_invariants hI _⟩
+    ρ.invariantsUOperator I₁ hI (TauCeti.permutationGL τ⁻¹)
   suffices h : ∀ k : ℕ, ∀ τ : Equiv.Perm m, (Finset.univ.inversions τ).card = k →
       Function.Bijective (T τ) from h _ π rfl
   intro k
@@ -327,7 +313,7 @@ theorem invariants_smoothAverage_permutationGL_inv_bijective (ρ : Representatio
     intro τ hcard
     by_cases hmono : Monotone τ
     · have hT1 : T τ = id := funext fun x ↦ Subtype.ext <| by
-        simp [T, τ.eq_one_of_monotone hmono, σ.smoothAverage_apply_of_mem_invariants hI x.prop]
+        simp [T, τ.eq_one_of_monotone hmono]
       rw [hT1]; exact Function.bijective_id
     · obtain ⟨a, b, hab, hlt⟩ := exists_covBy_inversion_of_not_monotone hmono
       have hcard_lt : (Finset.univ.inversions (τ * Equiv.swap a b)).card < k :=
@@ -335,7 +321,7 @@ theorem invariants_smoothAverage_permutationGL_inv_bijective (ρ : Representatio
           (Finset.mem_inversions.mpr ⟨Finset.mem_univ _, Finset.mem_univ _, hab.lt, hlt⟩)
       have hcomp : T τ = T (Equiv.swap a b) ∘ T (τ * Equiv.swap a b) := funext fun x ↦
         Subtype.ext <| by
-          simpa [T, Equiv.swap_inv] using
+          simpa [T, coe_invariantsUOperator_apply, uOperator_apply, Equiv.swap_inv] using
             (invariants_smoothAverage_permutationGL_swap_comp ρ hI hab hlt x.prop).symm
       rw [hcomp]
       have hTs : Function.Bijective (T (Equiv.swap a b)) := by
@@ -349,6 +335,35 @@ section UOperatorBijective
 
 variable {R K Γ₀ V : Type*} [CommRing R] [Field K] [LinearOrderedCommGroupWithZero Γ₀]
   [Valued K Γ₀] [AddCommGroup V] [Module R V]
+
+/-- The shift-diagonal normaliser `n_a = permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a`
+preserves `V^{I₁}`. -/
+theorem apply_permutationGL_addRight_inv_mul_diagGL_mem_invariants {N : ℕ} [NeZero N]
+    (ρ : Representation R (GL (Fin N) K) V) [IsSmooth ρ]
+    [CompactSpace ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K)))]
+    (hI : TauCeti.HasUnitProOrder R
+      ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))))
+    {ϖ : Kˣ} (hϖ : (Valued.v (R := K)).valuationSubring.valuation (ϖ : K) < 1)
+    (hϖ_max : ∀ x : K, (Valued.v (R := K)).valuationSubring.valuation x < 1 →
+      (Valued.v (R := K)).valuationSubring.valuation x ≤
+        (Valued.v (R := K)).valuationSubring.valuation (ϖ : K))
+    (a : Fin N) {x : V} (hx : x ∈ invariants (ρ.comp
+      ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
+    ρ (TauCeti.permutationGL (Equiv.addRight a)⁻¹ *
+        TauCeti.diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1)) x ∈
+      invariants (ρ.comp
+        ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
+          (GeneralLinearGroup.map (algebraMap _ K))).subtype) := by
+  let 𝒪 := (Valued.v (R := K)).valuationSubring
+  let I₁ := (TauCeti.iwahoriOne (Fin N) 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
+  let n : GL (Fin N) K := TauCeti.permutationGL (Equiv.addRight a)⁻¹ *
+    TauCeti.diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1)
+  have heq : ρ.uOperator I₁ hI n x = ρ n x := ρ.uOperator_apply_of_forall_mem I₁ hI
+    (fun c hc ↦ 𝒪.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne hϖ hϖ_max a hc) hx
+  exact heq ▸ ρ.uOperator_apply_mem_invariants I₁ hI n x
 
 /-- The inverse of the shift-diagonal normaliser
 `n_a = permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a` preserves `V^{I₁}`. -/
@@ -373,7 +388,6 @@ theorem apply_permutationGL_addRight_inv_mul_diagGL_inv_mem_invariants {N : ℕ}
           (GeneralLinearGroup.map (algebraMap _ K))).subtype) := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   let I₁ := (TauCeti.iwahoriOne (Fin N) 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
-  let σ : Representation R I₁ V := ρ.comp I₁.subtype
   have hscalar_norm : TauCeti.diagGL (fun _ : Fin N ↦ ϖ) ∈ Subgroup.normalizer (I₁ : Set _) := by
     rw [TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff]
     intro _ _; rfl
@@ -388,17 +402,16 @@ theorem apply_permutationGL_addRight_inv_mul_diagGL_inv_mem_invariants {N : ℕ}
     rw [hinv0]; exact apply_mem_invariants_of_mem_normalizer ρ hscalar_norm hx
   · let n' : GL (Fin N) K := TauCeti.permutationGL (Equiv.addRight (-a))⁻¹ *
       TauCeti.diagGL (fun i : Fin N ↦ if (-a : Fin N) ≤ i then ϖ⁻¹ else 1)
-    have hn'_inv : ρ n' x ∈ invariants σ := by
-      have heq : ρ.uOperator I₁ hI n' x = ρ n' x := ρ.uOperator_apply_of_forall_mem I₁ hI
-        (fun c hc ↦ 𝒪.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne hϖ hϖ_max (-a) hc) hx
-      exact heq ▸ ρ.uOperator_apply_mem_invariants I₁ hI n' x
+    have hn'_inv :=
+      apply_permutationGL_addRight_inv_mul_diagGL_mem_invariants ρ hI hϖ hϖ_max (-a) hx
     have hinv_eq : (TauCeti.permutationGL (Equiv.addRight a)⁻¹ *
         TauCeti.diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))⁻¹ =
         TauCeti.diagGL (fun _ : Fin N ↦ ϖ) * n' := by
       apply mul_right_cancel (b := TauCeti.permutationGL (Equiv.addRight a)⁻¹ *
         TauCeti.diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))
       rw [inv_mul_cancel, mul_assoc,
-        TauCeti.permutationGL_addRight_neg_mul_diagGL_mul_permutationGL_addRight_mul_diagGL ϖ ha0,
+        TauCeti.permutationGL_addRight_neg_inv_mul_diagGL_mul_permutationGL_addRight_inv_mul_diagGL
+          ϖ ha0,
         ← map_mul]
       have : (fun _ : Fin N ↦ ϖ) * (fun _ : Fin N ↦ ϖ⁻¹) = 1 := by ext i; simp
       rw [this, map_one]
@@ -431,11 +444,8 @@ theorem iwahoriUOperatorHom_inv_uniformizer_bijective {N : ℕ}
   let s : Fin N → Kˣ := fun i ↦ if a ≤ i then ϖ⁻¹ else 1
   let π : Equiv.Perm (Fin N) := Equiv.addRight a
   let n : GL (Fin N) K := TauCeti.permutationGL π⁻¹ * TauCeti.diagGL s
-  have hn_inv (x : invariants σ) : ρ n x.val ∈ invariants σ := by
-    have heq : ρ.uOperator I₁ hI n x.val = ρ n x.val := ρ.uOperator_apply_of_forall_mem I₁ hI
-      (fun c hc ↦ 𝒪.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne hϖ hϖ_max a hc) x.prop
-    exact heq ▸ ρ.uOperator_apply_mem_invariants I₁ hI n x.val
-  let L : invariants σ → invariants σ := fun x ↦ ⟨ρ n x.val, hn_inv x⟩
+  let L : invariants σ → invariants σ := fun x ↦
+    ⟨ρ n x.val, apply_permutationGL_addRight_inv_mul_diagGL_mem_invariants ρ hI hϖ hϖ_max a x.prop⟩
   let L' : invariants σ → invariants σ := fun x ↦
     ⟨ρ n⁻¹ x.val,
       apply_permutationGL_addRight_inv_mul_diagGL_inv_mem_invariants ρ hI hϖ hϖ_max a x.prop⟩
@@ -445,15 +455,13 @@ theorem iwahoriUOperatorHom_inv_uniformizer_bijective {N : ℕ}
   have hcomp : ⇑(ρ.iwahoriUOperatorHom hI
       ⟨TauCeti.diagGL s,
         𝒪.valuation.diagGL_ite_inv_mem_dominantDiagSubmonoid hϖ.le a⟩) =
-      (fun y : invariants σ ↦
-        (⟨σ.smoothAverage hI (ρ (TauCeti.permutationGL (π⁻¹)⁻¹) y.val),
-          σ.smoothAverage_apply_mem_invariants hI _⟩ : invariants σ)) ∘ L := by
+      ⇑(ρ.invariantsUOperator I₁ hI (TauCeti.permutationGL (π⁻¹)⁻¹)) ∘ L := by
     funext x; apply Subtype.ext
     have hmul : TauCeti.permutationGL (π⁻¹)⁻¹ * n = TauCeti.diagGL s := by simp [n, ← mul_assoc]
     have hact : ρ (TauCeti.permutationGL (π⁻¹)⁻¹) (ρ n x.val) = ρ (TauCeti.diagGL s) x.val := by
       rw [← mul_apply_eq_comp, ← map_mul, hmul]
-    simp only [Function.comp_apply, L, coe_iwahoriUOperatorHom_apply, uOperator_apply, hact,
-      σ, I₁, 𝒪]
+    simp only [Function.comp_apply, L, coe_iwahoriUOperatorHom_apply, coe_invariantsUOperator_apply,
+      uOperator_apply, hact, σ, I₁, 𝒪]
   rw [hcomp]
   exact (invariants_smoothAverage_permutationGL_inv_bijective ρ hI π⁻¹).comp hL_bij
 

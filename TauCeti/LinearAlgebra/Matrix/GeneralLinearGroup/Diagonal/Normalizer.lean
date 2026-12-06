@@ -42,9 +42,9 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
   permutation.
 * `TauCeti.diagGL_mul_permutationGL`, `TauCeti.permutationGL_mul_diagGL`,
   `TauCeti.permutationGL_mul_diagGL_mulSingle`, and
-  `TauCeti.permutationGL_addRight_neg_mul_diagGL_mul_permutationGL_addRight_mul_diagGL`: moving a
-  permutation matrix past a diagonal one, in either direction, relabels the diagonal entries, and
-  composing cyclic-shift monomial matrices multiplies their diagonal factors.
+  `TauCeti.permutationGL_addRight_neg_inv_mul_diagGL_mul_permutationGL_addRight_inv_mul_diagGL`:
+  moving a permutation matrix past a diagonal one, in either direction, relabels the diagonal
+  entries, and composing cyclic-shift monomial matrices multiplies their diagonal factors.
 * `TauCeti.diagGL_mul_permutationGL_injective` and `TauCeti.diagGL_mul_permutationGL_inj`: over a
   nontrivial semiring both factors of a monomial matrix `diagGL d * permutationGL σ` are
   determined by the product; `TauCeti.permutationGL_mul_diagGL_inj` is the same statement for
@@ -591,7 +591,7 @@ end
 shift-diagonal matrices
 `(permutationGL (Equiv.addRight (-a))⁻¹ * diagGL s_{-a})` and
 `(permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a)` equals `diagGL (fun _ ↦ ϖ⁻¹)`. -/
-theorem permutationGL_addRight_neg_mul_diagGL_mul_permutationGL_addRight_mul_diagGL
+theorem permutationGL_addRight_neg_inv_mul_diagGL_mul_permutationGL_addRight_inv_mul_diagGL
     {k : Type*} [CommRing k] {N : ℕ} [NeZero N] (ϖ : kˣ) {a : Fin N} (ha : a ≠ 0) :
     (permutationGL (Equiv.addRight (-a))⁻¹ *
         diagGL (fun i : Fin N ↦ if (-a : Fin N) ≤ i then ϖ⁻¹ else 1)) *

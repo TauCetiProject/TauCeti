@@ -338,7 +338,7 @@ theorem card_residueField_nsmul_smoothAverage_permutationGL_swap_sq {R V : Type*
     have hu' : 𝒪.valuation (u : K) = 1 :=
       (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).eq_one_iff_eq_one.mp hu
     rw [smoothAverage_apply_of_mem_normalizer ρ hI
-      (TauCeti.diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne 𝒪 hu')]
+      (TauCeti.diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne hu')]
     have hsub : Valued.v ((u : K) - (uLift r : K)) < 1 :=
       (Valuation.residue_eq_residue_iff_sub_lt_one (Valued.v (R := K))).mp
         (hr.trans (huLift_res r).symm)

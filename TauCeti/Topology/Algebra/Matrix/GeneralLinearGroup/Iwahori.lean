@@ -38,9 +38,9 @@ openness and compactness of both `I₁` and the full Iwahori subgroup `TauCeti.i
 * `TauCeti.isCompact_map_iwahori`: when `𝒪` is compact, `iwahori m 𝒪` is compact in `GL_m(K)`.
 * `TauCeti.exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one`: every neighbourhood of `1` in
   `GL_m(K)` contains an entrywise valuation ball around `1`.
-* `TauCeti.eventually_diagGL_inv_pow_mul_lowerUnitriangular_mem`: inverse conjugation by powers of a
-  strictly dominant diagonal matrix contracts lower unitriangular matrices into any neighbourhood
-  of `1` in `GL_m(K)`.
+* `TauCeti.eventually_diagGL_pow_inv_mul_mul_mem_of_mem_nhds_one`: inverse conjugation by powers
+  of a strictly dominant diagonal matrix contracts lower unitriangular matrices into any
+  neighbourhood of `1` in `GL_m(K)`.
 
 `TauCeti.isOpen_map_iwahori` and `TauCeti.isCompact_map_iwahori` are adapted from `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -192,7 +192,7 @@ theorem exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one
 
 /-- Conjugating lower-unitriangular matrices in `I₁` by `(diagGL (t ^ k))⁻¹` for a strictly dominant
 `t` contracts them uniformly into any neighborhood of `1` in `GL m K`. -/
-theorem eventually_diagGL_inv_pow_mul_lowerUnitriangular_mem [MulArchimedean Γ₀ˣ]
+theorem eventually_diagGL_pow_inv_mul_mul_mem_of_mem_nhds_one [MulArchimedean Γ₀ˣ]
     {t : m → Kˣ} (ht : StrictMono fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K))
     {U : Set (GL m K)} (hU : U ∈ nhds (1 : GL m K)) :
     ∀ᶠ k : ℕ in Filter.atTop, ∀ l : GL m K,
@@ -231,16 +231,27 @@ theorem eventually_diagGL_inv_pow_mul_lowerUnitriangular_mem [MulArchimedean Γ�
           ≤ Valued.v ((((t i)⁻¹ * t j : Kˣ) : K) ^ k) * 1 := mul_le_mul_of_nonneg_left hle zero_le
         _ = Valued.v (((t i)⁻¹ * t j : Kˣ) : K) ^ k := by rw [mul_one, map_pow]
         _ < γ := hk hji
-  let lT : GL m K := ⟨(l : Matrix m m K)ᵀ, (l⁻¹ : Matrix m m K)ᵀ,
-    by rw [← Matrix.transpose_mul]; simp, by rw [← Matrix.transpose_mul]; simp⟩
-  have hlT_inv_ut : ((lT⁻¹ : GL m K) : Matrix m m K).IsUpperUnitriangular := by
-    refine UpperUnitriangularGroup.mem_iff.mp (inv_mem (UpperUnitriangularGroup.mem_iff.mpr ?_))
-    exact (Matrix.isUpperUnitriangular_iff _).mpr ⟨fun i j hij ↦ hl_low hij, hl_diag⟩
+  have hlT_inv_ut : (((Matrix.GeneralLinearGroup.transposeMulEquiv m l⁻¹).unop : GL m K) :
+      Matrix m m K).IsUpperUnitriangular := by
+    have hlT_mem : (Matrix.GeneralLinearGroup.transposeMulEquiv m l).unop ∈
+        upperUnitriangularGroup m K := by
+      rw [UpperUnitriangularGroup.mem_iff, Matrix.isUpperUnitriangular_iff]
+      refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
+      · simpa [Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv] using hl_low hij
+      · simpa [Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv] using hl_diag i
+    have hinv_eq_t : ((Matrix.GeneralLinearGroup.transposeMulEquiv m l).unop)⁻¹ =
+        (Matrix.GeneralLinearGroup.transposeMulEquiv m l⁻¹).unop := by
+      rw [map_inv, MulOpposite.unop_inv]
+    exact UpperUnitriangularGroup.mem_iff.mp (hinv_eq_t ▸ inv_mem hlT_mem)
   have hinv_ut := (Matrix.isUpperUnitriangular_iff _).mp hlT_inv_ut
+  have htrans : (((Matrix.GeneralLinearGroup.transposeMulEquiv m l⁻¹).unop : GL m K) :
+      Matrix m m K) = ((l⁻¹ : GL m K) : Matrix m m K)ᵀ :=
+    Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv m l⁻¹
   have hinv_eq : (((diagGL (t ^ k))⁻¹ * l * diagGL (t ^ k))⁻¹ : GL m K) =
       (diagGL (t ^ k))⁻¹ * l⁻¹ * diagGL (t ^ k) := by group
   refine hγ _ (hbound l hl_mem hl_low hl_diag) (hinv_eq ▸ hbound l⁻¹ (inv_mem hl_mem)
-    (fun i j hij ↦ by simpa [lT] using hinv_ut.left (i := j) (j := i) hij)
-    (fun i ↦ by simpa [lT] using hinv_ut.right i))
+    (fun i j hij ↦ by
+      simpa only [htrans, Matrix.transpose_apply] using hinv_ut.left (i := j) (j := i) hij)
+    (fun i ↦ by simpa only [htrans, Matrix.transpose_apply] using hinv_ut.right i))
 
 end TauCeti
