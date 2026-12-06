@@ -13,7 +13,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Ho
 The inverse functors between the positive hom-category of the walking adjunction
 and the augmented simplex category intertwine horizontal composition with ordinal
 sum in reversed factor order. This file gives the realization direction on the
-full two-variable functor and on arbitrary pairs of ordinal maps. The formulas
+full two-variable functor, on arbitrary pairs of ordinal maps, and on left
+ordinal whiskering. The formulas
 include empty ordinals, so they also control composition with the empty path.
 
 ## References
@@ -69,5 +70,16 @@ theorem plusSimplex_map_tensorHom {X Y R S : AugmentedSimplexCategory}
           plusSimplex.obj S ◁ plusSimplex.map α) ≫
             eqToHom (plusSimplex_obj_tensor Y S).symm := by
   exact Functor.congr_hom tensor_comp_plusSimplex (α ×ₘ β)
+
+/-- Left whiskering an ordinal map realizes to right whiskering its cell.
+Both the fixed ordinal and the ordinal map may have empty boundaries. -/
+@[simp]
+theorem plusSimplex_map_whiskerLeft (X : AugmentedSimplexCategory)
+    {R S : AugmentedSimplexCategory} (β : R ⟶ S) :
+    plusSimplex.map (X ◁ β) = eqToHom (plusSimplex_obj_tensor X R) ≫
+      plusSimplex.map β ▷ plusSimplex.obj X ≫
+        eqToHom (plusSimplex_obj_tensor X S).symm := by
+  simpa only [id_tensorHom, plusSimplex.map_id, Bicategory.whiskerLeft_id,
+    Category.comp_id] using plusSimplex_map_tensorHom (𝟙 X) β
 
 end TauCeti.WalkingAdjunction

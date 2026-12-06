@@ -33,6 +33,7 @@ open CategoryTheory CategoryTheory.Bicategory MonoidalCategory Simplicial
 
 /-- Right whiskering an ordinal map realizes to left whiskering its cell.
 Both the ordinal map and the fixed ordinal may have empty boundaries. -/
+@[simp]
 theorem plusSimplex_map_whiskerRight {X Y : AugmentedSimplexCategory}
     (α : X ⟶ Y) (R : AugmentedSimplexCategory) :
     plusSimplex.map (α ▷ R) = eqToHom (plusSimplex_obj_tensor X R) ≫
