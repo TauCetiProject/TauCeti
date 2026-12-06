@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Product
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.Span.PiProd
 
 /-!
 # Multi-place Gram matrices and Weyl kernels for dual Weyl modules
@@ -45,11 +46,10 @@ symmetry, positive definiteness over ordered star rings, transpose adjointness
 * `TauCeti.DualWeylModule.prodWeylKernel_def`,
   `TauCeti.DualWeylModule.prodWeylKernel_map`,
   `TauCeti.DualWeylModule.prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec`,
-  `TauCeti.DualWeylModule.span_prod_eq_top_of_span_eq_top`,
   `TauCeti.DualWeylModule.span_prod_evalVector_eq_top`, and
   `TauCeti.DualWeylModule.prodGramMatrix_eq_iff`: defining formula, base change, kernel expansion
-  `K(x, y) = ev_x ⬝ᵥ (G *ᵥ ev_y)`, spanning by pure products and product evaluation vectors, and
-  uniqueness of `prodGramMatrix` over infinite integral domains.
+  `K(x, y) = ev_x ⬝ᵥ (G *ᵥ ev_y)`, spanning by product evaluation vectors, and uniqueness of
+  `prodGramMatrix` over infinite integral domains.
 
 ## References
 
@@ -172,52 +172,6 @@ theorem prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec [DecidableEq Φ] {n :
   exact Finset.prod_congr rfl fun τ _ ↦
     weylKernel_eq_dotProduct_gramMatrix_mulVec (hμ τ) (x τ) (y τ)
 
-/-- If for each `τ` a set `S τ` spans `α τ → K`, then the pure products `fun T ↦ ∏ τ, v τ (T τ)`
-with `v τ ∈ S τ` span `(∀ τ, α τ) → K`. -/
-theorem span_prod_eq_top_of_span_eq_top {K : Type*} [CommRing K] {α : Φ → Type*}
-    [∀ τ, Finite (α τ)] {S : ∀ τ : Φ, Set (α τ → K)} (hspan : ∀ τ, Submodule.span K (S τ) = ⊤) :
-    Submodule.span K {f : (∀ τ : Φ, α τ) → K |
-        ∃ v : ∀ τ : Φ, α τ → K, (∀ τ, v τ ∈ S τ) ∧ f = fun T ↦ ∏ τ : Φ, v τ (T τ)} = ⊤ := by
-  classical
-  have : ∀ τ, Fintype (α τ) := fun τ ↦ Fintype.ofFinite _
-  set P := Submodule.span K {f : (∀ τ : Φ, α τ) → K |
-    ∃ v : ∀ τ : Φ, α τ → K, (∀ τ, v τ ∈ S τ) ∧ f = fun T ↦ ∏ τ : Φ, v τ (T τ)}
-  have hstep (s : Finset Φ) : ∀ v : ∀ τ : Φ, α τ → K,
-      (∀ τ, τ ∉ s → v τ ∈ S τ) → (fun T ↦ ∏ τ : Φ, v τ (T τ)) ∈ P := by
-    induction s using Finset.induction with
-    | empty => exact fun v hv ↦ Submodule.subset_span ⟨v, fun τ ↦ hv τ (Finset.notMem_empty τ), rfl⟩
-    | @insert a s ha ih =>
-      intro v hv
-      have hrest (w) (T : ∀ τ : Φ, α τ) :
-          ∏ τ ∈ Finset.univ.erase a, Function.update v a w τ (T τ) =
-            ∏ τ ∈ Finset.univ.erase a, v τ (T τ) :=
-        Finset.prod_congr rfl fun τ hτ ↦ by rw [Function.update_of_ne (Finset.ne_of_mem_erase hτ)]
-      simpa only [Function.update_eq_self] using Submodule.span_induction (p := fun w _ ↦
-        (fun T ↦ ∏ τ, Function.update v a w τ (T τ)) ∈ P)
-        (fun w hw ↦ ih (Function.update v a w) fun τ hτ ↦ by
-          by_cases hτa : τ = a
-          · subst hτa; simpa using hw
-          · simpa [Function.update_of_ne hτa] using hv τ (by simp [hτa, hτ]))
-        (by
-          convert P.zero_mem using 1
-          ext T; exact Finset.prod_eq_zero (Finset.mem_univ a) (by simp))
-        (fun w₁ w₂ _ _ h₁ h₂ ↦ by
-          convert P.add_mem h₁ h₂ using 1
-          ext T; simp only [Pi.add_apply, ← Finset.mul_prod_erase _ _ (Finset.mem_univ a),
-            Function.update_self, hrest, add_mul])
-        (fun c w _ hw ↦ by
-          convert P.smul_mem c hw using 1
-          ext T; simp only [Pi.smul_apply, smul_eq_mul,
-            ← Finset.mul_prod_erase _ _ (Finset.mem_univ a), Function.update_self, hrest,
-            mul_assoc])
-        (hspan a ▸ Submodule.mem_top : v a ∈ Submodule.span K (S a))
-  rw [eq_top_iff]
-  intro u _
-  rw [← Finset.univ_sum_single u]
-  refine P.sum_mem fun T _ ↦ ?_
-  convert P.smul_mem (u T) (hstep Finset.univ (fun τ ↦ Pi.single (T τ) 1) (by simp)) using 1
-  ext U; simp [Pi.single_apply, Finset.prod_boole, ← funext_iff]
-
 /-- Over the fraction field of an infinite integral domain `R`, the product evaluation vectors
 `fun T ↦ ∏ τ, algebraMap R (FractionRing R) (evalVector (μ τ) (hμ τ) (x τ) (T τ))` span
 `(∀ τ, BoundedSSYT (N τ) (μ τ)) → FractionRing R`, whenever each `μ τ` has at most `n τ` rows. -/
@@ -244,7 +198,7 @@ theorem span_prod_evalVector_eq_top [IsDomain R] [Infinite R] {n : Φ → ℕ}
       ext a b; simp [← hx']
     dsimp only
     rw [hx, evalVector_map]
-  rw [eq_top_iff, ← span_prod_eq_top_of_span_eq_top hspan, Submodule.span_le]
+  rw [eq_top_iff, ← Submodule.span_setOf_pi_prod_eq_top hspan, Submodule.span_le]
   rintro _ ⟨v, hv, rfl⟩
   choose x hx using hv
   exact Submodule.subset_span ⟨x, by ext T; simp only [← hx]; rfl⟩
