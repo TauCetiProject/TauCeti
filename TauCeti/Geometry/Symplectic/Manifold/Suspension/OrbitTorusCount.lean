@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.ClosedOrbit
+public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Zeta
+public import TauCeti.Geometry.Symplectic.Manifold.FixedPoint
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Period
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.EmbeddedTorus
 import TauCeti.Dynamics.PeriodicPts.Finite
