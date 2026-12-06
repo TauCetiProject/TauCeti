@@ -56,16 +56,6 @@ namespace TauCeti
 
 variable {α : Type*} [DecidableEq α]
 
-/-- Two distinct `2`-subsets meet in at most one point. -/
-private theorem card_inter_le_one {s t : {s : Finset α | s.card = 2}} (h : s ≠ t) :
-    #((s : Finset α) ∩ t) ≤ 1 := by
-  by_contra! h2
-  have hs : #(s : Finset α) = 2 := s.property
-  have ht : #(t : Finset α) = 2 := t.property
-  have hss : (s : Finset α) ∩ t = s := eq_of_subset_of_card_le inter_subset_left (by omega)
-  have htt : (s : Finset α) ∩ t = t := eq_of_subset_of_card_le inter_subset_right (by omega)
-  exact h (Subtype.ext (hss.symm.trans htt))
-
 omit [DecidableEq α] in
 /-- For `|α| ≥ 3`, the `2`-subsets of `α` are the blocks of a `2`-`(|α|, 2, 1)` design: two
 distinct points lie together in exactly one `2`-subset. -/
@@ -105,7 +95,7 @@ private theorem adjMatrix_johnsonGraph_two_sq [Fintype α] (hm : 2 < Fintype.car
   -- Two distinct `2`-subsets meet in `0` or `1` points, and `T(m)` is the block graph for `1`.
   have hq (s t : {s : Finset α | s.card = 2}) (h : s ≠ t) :
       #{p | inc p s ∧ inc p t} = 1 ∨ #{p | inc p s ∧ inc p t} = 0 := by
-    have := card_inter_le_one h
+    have := card_inter_lt_of_ne h
     rw [hinter]
     omega
   have hA : (Design.blockGraph inc 1).adjMatrix ℤ = (johnsonGraph α 2).adjMatrix ℤ := by

@@ -53,18 +53,8 @@ theorem top_boxProd_top_isSRGWith :
     ((⊤ : SimpleGraph α) □ (⊤ : SimpleGraph α)).IsSRGWith (Fintype.card α ^ 2)
       (2 * (Fintype.card α - 1)) (Fintype.card α - 2) 2 where
   card := by rw [Fintype.card_prod, sq]
-  regular := by
-    rintro ⟨a, b⟩
-    rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
-    have hN : ({w | ((⊤ : SimpleGraph α) □ ⊤).Adj (a, b) w} : Finset (α × α)) =
-        {a}ᶜ ×ˢ {b} ∪ {a} ×ˢ {b}ᶜ := by
-      ext ⟨x, y⟩
-      simp only [mem_filter, mem_univ, true_and, boxProd_adj, top_adj, mem_union, mem_product,
-        mem_compl, mem_singleton]
-      grind
-    rw [hN, card_union_of_disjoint (disjoint_product.2 (.inl disjoint_compl_left))]
-    simp only [card_product, card_compl, card_singleton]
-    omega
+  regular x := by
+    rw [degree_boxProd, IsRegularOfDegree.top x.1, IsRegularOfDegree.top x.2, two_mul]
   of_adj := by
     rintro ⟨a, b⟩ ⟨c, d⟩ h
     rw [card_commonNeighbors_eq_card_filter]

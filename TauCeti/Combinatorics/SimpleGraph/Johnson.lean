@@ -24,6 +24,7 @@ graph `TauCeti.kneserGraph α k`. The triangular graph `T(m)` is `J(m, 2)`: two 
 ## Main results
 
 * `TauCeti.johnsonGraph_adj`: adjacency in the Johnson graph.
+* `TauCeti.card_inter_lt_of_ne`: two distinct `k`-subsets meet in fewer than `k` points.
 
 ## References
 
@@ -57,5 +58,16 @@ theorem johnsonGraph_adj {s t : {s : Finset α | s.card = k}} :
 /-- Adjacency in the Johnson graph is decidable when equality on `α` is. -/
 instance (k : ℕ) : DecidableRel (johnsonGraph α k).Adj :=
   fun _ _ ↦ decidable_of_iff' _ johnsonGraph_adj
+
+/-- Two distinct `k`-subsets of `α`, the vertices of `J(|α|, k)`, meet in fewer than `k`
+points. -/
+theorem card_inter_lt_of_ne {s t : {s : Finset α | s.card = k}} (h : s ≠ t) :
+    #((s : Finset α) ∩ t) < k := by
+  by_contra! hk
+  have hs : #(s : Finset α) = k := s.property
+  have ht : #(t : Finset α) = k := t.property
+  have hss : (s : Finset α) ∩ t = s := eq_of_subset_of_card_le inter_subset_left (by omega)
+  have htt : (s : Finset α) ∩ t = t := eq_of_subset_of_card_le inter_subset_right (by omega)
+  exact h (Subtype.ext (hss.symm.trans htt))
 
 end TauCeti
