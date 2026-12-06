@@ -360,24 +360,6 @@ private theorem neg_mem_slitPlane_of_re_le_abs_im {z : ℂ} (hz : z.re ≤ |z.im
     exact Complex.ext h him
   · exact Or.inr him
 
-/-- The two branches `arg z` and `arg (-z)` of the argument differ by `π` off the real axis, with
-the sign of `-im z`. Both identities below encode this without a case split. -/
-private theorem arg_sub_arg_neg_mul_im (z : ℂ) : (arg z - arg (-z)) * z.im = π * |z.im| := by
-  rcases lt_trichotomy z.im 0 with h | h | h
-  · rw [arg_neg_eq_arg_add_pi_of_im_neg h, abs_of_neg h]
-    ring
-  · simp [h]
-  · rw [arg_neg_eq_arg_sub_pi_of_im_pos h, abs_of_pos h]
-    ring
-
-private theorem arg_sub_arg_neg_mul_abs_im (z : ℂ) : (arg z - arg (-z)) * |z.im| = π * z.im := by
-  rcases lt_trichotomy z.im 0 with h | h | h
-  · rw [arg_neg_eq_arg_add_pi_of_im_neg h, abs_of_neg h]
-    ring
-  · simp [h]
-  · rw [arg_neg_eq_arg_sub_pi_of_im_pos h, abs_of_pos h]
-    ring
-
 /-- On the edges `|im z| = re z` of the sector the two pieces of the corrector agree. -/
 private theorem pieceIn_eq_pieceOut {z : ℂ} (hz : |z.im| = z.re) : pieceIn z = pieceOut z := by
   have hπ : π ≠ 0 := Real.pi_ne_zero
@@ -515,9 +497,8 @@ private theorem hasFDerivAt_corrector (z : ℂ) : HasFDerivAt corrector (dCorrec
     rw [dCorrector_of_abs_im_le_re h.le]
     have hin := (hasFDerivAt_pieceIn (mem_slitPlane_of_abs_im_le_re h.le h0)).hasFDerivWithinAt
       (s := {x : ℂ | |x.im| ≤ x.re})
-    have hout := (dPieceIn_eq_dPieceOut h ▸
-      hasFDerivAt_pieceOut (neg_mem_slitPlane_of_re_le_abs_im h.ge h0)).hasFDerivWithinAt
-      (s := {x : ℂ | |x.im| ≤ x.re}ᶜ)
+    have hout := ((hasFDerivAt_pieceOut (neg_mem_slitPlane_of_re_le_abs_im h.ge h0)).congr_fderiv
+      (dPieceIn_eq_dPieceOut h).symm).hasFDerivWithinAt (s := {x : ℂ | |x.im| ≤ x.re}ᶜ)
     have hz := corrector_of_abs_im_le_re h.le
     have h := (hin.congr (fun x hx ↦ corrector_of_abs_im_le_re hx) hz).union
       (hout.congr (fun x hx ↦ corrector_of_re_lt_abs_im (not_le.1 hx))
@@ -593,6 +574,13 @@ private theorem norm_dPieceOut_le (z : ℂ) : ‖dPieceOut z‖ ≤ 2 * ‖z‖ 
     rw [Real.norm_eq_abs]
     exact norm_dPieceOut_apply_le z h
 
+/-- A map vanishing at the origin and bounded by `C ‖z‖` is continuous at the origin. -/
+private theorem continuousAt_zero_of_norm_le {f : ℂ → ℂ →L[ℝ] ℝ} {C : ℝ} (h0 : f 0 = 0)
+    (h : ∀ z, ‖f z‖ ≤ C * ‖z‖) : ContinuousAt f 0 := by
+  rw [ContinuousAt, h0]
+  exact squeeze_zero_norm h
+    ((continuous_const.mul continuous_norm : Continuous fun z : ℂ ↦ C * ‖z‖).tendsto' 0 0 (by simp))
+
 private theorem continuous_dCorrector : Continuous dCorrector := by
   refine continuous_if (fun z hz ↦ ?_) (fun z hz ↦ ?_) fun z hz ↦ ?_
   · -- On the frontier of the closed sector the two derivatives agree.
@@ -600,15 +588,13 @@ private theorem continuous_dCorrector : Continuous dCorrector := by
     exact dPieceIn_eq_dPieceOut hz
   · rw [(isClosed_le (by fun_prop) (by fun_prop)).closure_eq] at hz
     rcases eq_or_ne z 0 with rfl | h0
-    · simpa [ContinuousWithinAt] using ((Asymptotics.isBigO_of_le' (g := id) (𝓝 0)
-        norm_dPieceIn_le).trans_tendsto tendsto_id).mono_left nhdsWithin_le_nhds
+    · exact (continuousAt_zero_of_norm_le dPieceIn_zero norm_dPieceIn_le).continuousWithinAt
     · exact (hasFDerivAt_dPieceIn (mem_slitPlane_of_abs_im_le_re hz h0)).continuousAt
         |>.continuousWithinAt
   · have hz : z.re ≤ |z.im| := closure_lt_subset_le (by fun_prop) (by fun_prop)
       (closure_mono (fun x hx ↦ not_le.1 hx) hz)
     rcases eq_or_ne z 0 with rfl | h0
-    · simpa [ContinuousWithinAt] using ((Asymptotics.isBigO_of_le' (g := id) (𝓝 0)
-        norm_dPieceOut_le).trans_tendsto tendsto_id).mono_left nhdsWithin_le_nhds
+    · exact (continuousAt_zero_of_norm_le dPieceOut_zero norm_dPieceOut_le).continuousWithinAt
     · exact (hasFDerivAt_dPieceOut (neg_mem_slitPlane_of_re_le_abs_im hz h0)).continuousAt
         |>.continuousWithinAt
 
@@ -650,6 +636,21 @@ private theorem convex_setOf_abs_im_lt_re : Convex ℝ {z : ℂ | |z.im| < z.re}
   exact (convex_halfSpace_lt (imCLM - reCLM).toLinearMap.isLinear 0).inter
     (convex_halfSpace_lt (-imCLM - reCLM).toLinearMap.isLinear 0)
 
+/-- `dCorrector` is `2`-Lipschitz on the closed half-plane `re z ≤ σ im z`, for `σ = ±1`. -/
+private theorem lipschitzOnWith_dCorrector_halfPlane {σ : ℝ} (hσ : |σ| = 1) :
+    LipschitzOnWith 2 dCorrector {z : ℂ | z.re ≤ σ * z.im} := by
+  refine lipschitzOnWith_dCorrector_of_add_smul_mem (s := {z | (reCLM - σ • imCLM) z < 0})
+    (convex_halfSpace_lt (reCLM - σ • imCLM).toLinearMap.isLinear 0) (fun z hz ↦ ?_) (c := -1)
+    fun z hz t ht ↦ ?_
+  · simp only [Set.mem_ofPred_eq, sub_apply, smul_apply, reCLM_apply, imCLM_apply,
+      smul_eq_mul] at hz
+    have hle : σ * z.im ≤ |z.im| := (le_abs_self _).trans_eq (by rw [abs_mul, hσ, one_mul])
+    exact (lt_of_lt_of_le (by linarith) hle).ne'
+  · simp only [Set.mem_ofPred_eq] at hz ⊢
+    simp only [sub_apply, smul_apply, reCLM_apply, imCLM_apply, smul_eq_mul, add_im, add_re,
+      real_smul, mul_neg, mul_one, neg_re, neg_im, ofReal_re, ofReal_im, neg_zero, add_zero]
+    linarith
+
 /-- **The derivative of the corrector is `2`-Lipschitz.** -/
 private theorem lipschitzWith_dCorrector : LipschitzWith 2 dCorrector := by
   -- Lipschitz bounds on the three closed pieces: the closed sector and two closed half-planes.
@@ -660,25 +661,9 @@ private theorem lipschitzWith_dCorrector : LipschitzWith 2 dCorrector := by
         simp only [add_im, add_re, real_smul, mul_one, ofReal_re, ofReal_im, add_zero]
         linarith
   have hP₁ : LipschitzOnWith 2 dCorrector {z | z.re ≤ z.im} := by
-    refine lipschitzOnWith_dCorrector_of_add_smul_mem (s := {z | (reCLM - imCLM) z < 0})
-      (convex_halfSpace_lt (reCLM - imCLM).toLinearMap.isLinear 0) (fun z hz ↦ ?_) (c := -1)
-      fun z hz t ht ↦ ?_
-    · simp only [Set.mem_ofPred_eq, sub_apply, reCLM_apply, imCLM_apply] at hz
-      exact (lt_of_lt_of_le (by linarith) (le_abs_self _)).ne'
-    · simp only [Set.mem_ofPred_eq] at hz ⊢
-      simp only [sub_apply, reCLM_apply, imCLM_apply, add_im, add_re, real_smul, mul_neg,
-        mul_one, neg_re, neg_im, ofReal_re, ofReal_im, neg_zero, add_zero]
-      linarith
+    simpa using lipschitzOnWith_dCorrector_halfPlane (σ := 1) (by simp)
   have hP₂ : LipschitzOnWith 2 dCorrector {z | z.re ≤ -z.im} := by
-    refine lipschitzOnWith_dCorrector_of_add_smul_mem (s := {z | (reCLM + imCLM) z < 0})
-      (convex_halfSpace_lt (reCLM + imCLM).toLinearMap.isLinear 0) (fun z hz ↦ ?_) (c := -1)
-      fun z hz t ht ↦ ?_
-    · simp only [Set.mem_ofPred_eq, add_apply, reCLM_apply, imCLM_apply] at hz
-      exact (lt_of_lt_of_le (by linarith) (neg_le_abs _)).ne'
-    · simp only [Set.mem_ofPred_eq] at hz ⊢
-      simp only [add_apply, reCLM_apply, imCLM_apply, add_im, add_re, real_smul, mul_neg,
-        mul_one, neg_re, neg_im, ofReal_re, ofReal_im, neg_zero, add_zero]
-      linarith
+    simpa using lipschitzOnWith_dCorrector_halfPlane (σ := -1) (by simp)
   -- The three closed pieces cover the plane.
   refine lipschitzOnWith_univ.1 (convex_univ.lipschitzOnWith_of_finite_closed_cover
     ![{z | |z.im| ≤ z.re}, {z | z.re ≤ z.im}, {z | z.re ≤ -z.im}]
@@ -777,11 +762,17 @@ section Distribution
 
 variable {μ : Measure ℂ} [μ.IsAddHaarMeasure] {Ω : Opens ℂ}
 
+/-- A test function times `1_S - resonantTerm` is integrable. -/
+private theorem integrable_smul_indicator_sub_resonantTerm (φ : 𝓓(Ω, ℝ)) :
+    Integrable (fun x ↦ (φ : ℂ → ℝ) x •
+      ({z : ℂ | |z.im| < z.re}.indicator 1 x - resonantTerm x)) μ :=
+  φ.integrable_smul_of_memLp (memLp_top_indicator.sub memLp_top_resonantTerm)
+
 /-- The edges of the sector form a null set. -/
 private theorem ae_abs_im_ne_re : ∀ᵐ z ∂μ, |z.im| ≠ z.re := by
   have hnull : ∀ ℓ : ℂ →L[ℝ] ℝ, ℓ 1 ≠ 0 → μ (LinearMap.ker ℓ.toLinearMap : Set ℂ) = 0 :=
     fun ℓ hℓ ↦ Measure.addHaar_submodule μ _ fun h ↦ hℓ <| by
-      simpa using (h ▸ Submodule.mem_top : (1 : ℂ) ∈ LinearMap.ker ℓ.toLinearMap)
+      simpa using (Submodule.eq_top_iff'.1 h 1 : (1 : ℂ) ∈ LinearMap.ker ℓ.toLinearMap)
   refine measure_mono_null (fun z hz ↦ ?_) (measure_union_null (hnull (imCLM - reCLM) (by simp))
     (hnull (imCLM + reCLM) (by simp)))
   have hz : |z.im| = z.re := by simpa using hz
@@ -919,9 +910,7 @@ theorem integral_laplacian_smul_sectorPotential (μ : Measure ℂ) [μ.IsAddHaar
     φ.integrable_laplacian_smul le_top
       ((continuous_productLogNorm diag).continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet)
   have hr := φ.integrable_smul_of_memLp (memLp_top_resonantTerm (μ := μ))
-  have hSr : Integrable (fun x ↦ (φ : ℂ → ℝ) x •
-      ({z : ℂ | |z.im| < z.re}.indicator 1 x - resonantTerm x)) μ :=
-    φ.integrable_smul_of_memLp (memLp_top_indicator.sub memLp_top_resonantTerm)
+  have hSr := integrable_smul_indicator_sub_resonantTerm (μ := μ) φ
   have hpLN := integral_laplacian_smul_productLogNorm μ orthonormal_diag φ
   simp_rw [laplacianProductLogNorm_diag_eq] at hpLN
   calc ∫ x, Δ (φ : ℂ → ℝ) x • sectorPotential x ∂μ
@@ -960,9 +949,7 @@ private theorem integral_laplacian_smul_mul_sub_corrector {μ : Measure ℂ} [μ
   have hiv : Integrable (fun x ↦ Δ (φ : ℂ → ℝ) x • v x) μ := φ.integrable_laplacian_smul le_top hvB
   have hiw := integrable_laplacian_smul_corrector (μ := μ) φ
   have hS := φ.integrable_smul_of_memLp (memLp_top_indicator (μ := μ))
-  have hSg : Integrable (fun x ↦ (φ : ℂ → ℝ) x •
-      ({z : ℂ | |z.im| < z.re}.indicator 1 x - resonantTerm x)) μ :=
-    φ.integrable_smul_of_memLp (memLp_top_indicator.sub memLp_top_resonantTerm)
+  have hSg := integrable_smul_indicator_sub_resonantTerm (μ := μ) φ
   calc ∫ x, Δ (φ : ℂ → ℝ) x • (2 * π * (v x - corrector x)) ∂μ
       = 2 * π * (∫ x, Δ (φ : ℂ → ℝ) x • v x ∂μ - ∫ x, Δ (φ : ℂ → ℝ) x • corrector x ∂μ) := by
         rw [← integral_sub hiv hiw, ← integral_const_mul]
