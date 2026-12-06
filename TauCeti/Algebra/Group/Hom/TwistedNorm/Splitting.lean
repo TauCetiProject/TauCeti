@@ -31,9 +31,6 @@ complementary `π`-invariant sets `S`, `Sᶜ` to yield a global coboundary `τ t
 
 ## Main definitions and results
 
-* `MonoidHom.map_mem_kerOn_compl`, `MonoidHom.mul_inv_mul_map_mem_kerOn_union`: `τ` preserves
-  `kerOn p Sᶜ` for `π`-backward-invariant `S`, and products of disjoint localized splittings split
-  on the union.
 * `MonoidHom.TwistedCocycleSplitsOn`, `MonoidHom.twistedCocycleSplitsOn_iff`,
   `MonoidHom.twistedCocycleSplitsOn_empty`, `MonoidHom.twistedCocycleSplitsOn_univ_iff`:
   localized splitting predicate and its empty/universal characterizations.
@@ -55,23 +52,15 @@ public section
 
 namespace MonoidHom
 
-/-- If `(p (π i)).ker ≤ (p i).ker.comap τ` and `S` is `π`-backward-invariant (`π ⁻¹' S ⊆ S`), then
-`τ` maps `kerOn p Sᶜ` into itself. -/
-theorem map_mem_kerOn_compl {G ι : Type*} [Group G] {H : ι → Type*} [∀ i, MulOneClass (H i)]
-    {p : ∀ i : ι, G →* H i} {τ : G →* G} {π : ι → ι}
-    (hp : ∀ i, (p (π i)).ker ≤ (p i).ker.comap τ) {S : Set ι} (hS : π ⁻¹' S ⊆ S) {t : G}
-    (ht : t ∈ kerOn p Sᶜ) : τ t ∈ kerOn p Sᶜ :=
-  mem_kerOn.mpr fun i hi ↦ hp i (mem_kerOn.mp ht (π i) (fun h ↦ hi (hS h)))
-
 /-- Localized splitting of twisted `1`-cocycles of length `q` for `τ` in `K` over `S`: every
 `s ∈ K` with `τ.twistedNorm q s = 1` admits `t ∈ K` in `kerOn p Sᶜ` with
 `t⁻¹ * s * τ t ∈ kerOn p S`. -/
-def TwistedCocycleSplitsOn {G ι : Type*} [Group G] {H : ι → Type*} [∀ i, Group (H i)]
+def TwistedCocycleSplitsOn {G ι : Type*} [Group G] {H : ι → Type*} [∀ i, MulOneClass (H i)]
     (p : ∀ i : ι, G →* H i) (τ : G →* G) (q : ℕ) (S : Set ι) (K : Subgroup G) : Prop :=
   ∀ s ∈ K, τ.twistedNorm q s = 1 → ∃ t ∈ K, t ∈ kerOn p Sᶜ ∧ t⁻¹ * s * τ t ∈ kerOn p S
 
 /-- Unfolding lemma for `TwistedCocycleSplitsOn`. -/
-theorem twistedCocycleSplitsOn_iff {G ι : Type*} [Group G] {H : ι → Type*} [∀ i, Group (H i)]
+theorem twistedCocycleSplitsOn_iff {G ι : Type*} [Group G] {H : ι → Type*} [∀ i, MulOneClass (H i)]
     {p : ∀ i : ι, G →* H i} {τ : G →* G} {q : ℕ} {S : Set ι} {K : Subgroup G} :
     TwistedCocycleSplitsOn p τ q S K ↔
       ∀ s ∈ K, τ.twistedNorm q s = 1 → ∃ t ∈ K, t ∈ kerOn p Sᶜ ∧ t⁻¹ * s * τ t ∈ kerOn p S :=
@@ -79,15 +68,15 @@ theorem twistedCocycleSplitsOn_iff {G ι : Type*} [Group G] {H : ι → Type*} [
 
 /-- Twisted `1`-cocycles always split on `∅`, via `t = 1`. -/
 @[simp]
-theorem twistedCocycleSplitsOn_empty {G ι : Type*} [Group G] {H : ι → Type*} [∀ i, Group (H i)]
-    (p : ∀ i : ι, G →* H i) (τ : G →* G) (q : ℕ) (K : Subgroup G) :
+theorem twistedCocycleSplitsOn_empty {G ι : Type*} [Group G] {H : ι → Type*}
+    [∀ i, MulOneClass (H i)] (p : ∀ i : ι, G →* H i) (τ : G →* G) (q : ℕ) (K : Subgroup G) :
     TwistedCocycleSplitsOn p τ q ∅ K :=
   fun _ _ _ ↦ ⟨1, K.one_mem, one_mem _, by simp⟩
 
 /-- When the component homomorphisms are jointly faithful, localized splitting on `Set.univ` is
 equivalent to global coboundary splitting `τ t = s⁻¹ * t` inside `K`. -/
-theorem twistedCocycleSplitsOn_univ_iff {G ι : Type*} [Group G] {H : ι → Type*} [∀ i, Group (H i)]
-    {p : ∀ i : ι, G →* H i} (h_inj : ∀ x : G, (∀ i, p i x = 1) → x = 1)
+theorem twistedCocycleSplitsOn_univ_iff {G ι : Type*} [Group G] {H : ι → Type*}
+    [∀ i, MulOneClass (H i)] {p : ∀ i : ι, G →* H i} (h_inj : ∀ x : G, (∀ i, p i x = 1) → x = 1)
     (τ : G →* G) (q : ℕ) (K : Subgroup G) :
     TwistedCocycleSplitsOn p τ q Set.univ K ↔
       ∀ s ∈ K, τ.twistedNorm q s = 1 → ∃ t ∈ K, τ t = s⁻¹ * t := by
@@ -98,27 +87,6 @@ theorem twistedCocycleSplitsOn_univ_iff {G ι : Type*} [Group G] {H : ι → Typ
     calc τ t = s⁻¹ * (t * (t⁻¹ * s * τ t)) := by simp [mul_assoc]
       _ = s⁻¹ * t := by rw [h', mul_one]
   · exact fun h i ↦ by rw [h, mul_assoc, mul_inv_cancel_left, inv_mul_cancel, map_one]
-
-/-- Product of two disjoint localized splittings: if `t₁ ∈ kerOn p S₁ᶜ` splits `s` on `S₁` and
-`t₂ ∈ kerOn p S₂ᶜ` splits `s` on `S₂` for disjoint `π`-backward-invariant sets `S₁`, `S₂`, then
-`t₁ * t₂` splits `s` on `S₁ ∪ S₂`. -/
-theorem mul_inv_mul_map_mem_kerOn_union {G ι : Type*} [Group G] {H : ι → Type*}
-    [∀ i, Group (H i)] {p : ∀ i : ι, G →* H i} {τ : G →* G} {π : ι → ι}
-    (hp : ∀ i, (p (π i)).ker ≤ (p i).ker.comap τ) {S₁ S₂ : Set ι} (hdisj : Disjoint S₁ S₂)
-    (hS₁ : π ⁻¹' S₁ ⊆ S₁) (hS₂ : π ⁻¹' S₂ ⊆ S₂) {s t₁ t₂ : G}
-    (ht₁_off : t₁ ∈ kerOn p S₁ᶜ) (ht₂_off : t₂ ∈ kerOn p S₂ᶜ)
-    (ht₁_on : t₁⁻¹ * s * τ t₁ ∈ kerOn p S₁) (ht₂_on : t₂⁻¹ * s * τ t₂ ∈ kerOn p S₂) :
-    (t₁ * t₂)⁻¹ * s * τ (t₁ * t₂) ∈ kerOn p (S₁ ∪ S₂) := by
-  have hτt₁ : τ t₁ ∈ kerOn p S₁ᶜ := map_mem_kerOn_compl hp hS₁ ht₁_off
-  have hτt₂ : τ t₂ ∈ kerOn p S₂ᶜ := map_mem_kerOn_compl hp hS₂ ht₂_off
-  refine mem_kerOn.mpr ?_
-  rintro i (hi | hi)
-  · have hi₂ : i ∉ S₂ := Set.disjoint_left.mp hdisj hi
-    simpa only [mul_inv_rev, map_mul, map_inv, mem_kerOn.mp ht₂_off i hi₂,
-      mem_kerOn.mp hτt₂ i hi₂, inv_one, one_mul, mul_one] using mem_kerOn.mp ht₁_on i hi
-  · have hi₁ : i ∉ S₁ := Set.disjoint_right.mp hdisj hi
-    simpa only [mul_inv_rev, map_mul, map_inv, mem_kerOn.mp ht₁_off i hi₁,
-      mem_kerOn.mp hτt₁ i hi₁, inv_one, one_mul, mul_one] using mem_kerOn.mp ht₂_on i hi
 
 /-- Gluing localized splittings across two disjoint `π`-backward-invariant component sets. -/
 theorem TwistedCocycleSplitsOn.union {G ι : Type*} [Group G] {H : ι → Type*} [∀ i, Group (H i)]

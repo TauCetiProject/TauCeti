@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
+import Mathlib.Data.Set.Lattice.Order
 
 /-!
 # Ranges and equality loci of group homomorphisms
@@ -185,18 +186,42 @@ theorem kerOn_empty {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
 
 /-- `kerOn` turns binary unions into subgroup intersections. -/
 theorem kerOn_union {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
-    (p : ∀ i : ι, G →* H i) (S T : Set ι) : kerOn p (S ∪ T) = kerOn p S ⊓ kerOn p T := by
-  ext g
-  simp only [mem_kerOn, Set.mem_union, Subgroup.mem_inf]
-  exact ⟨fun h ↦ ⟨fun i hi ↦ h i (.inl hi), fun i hi ↦ h i (.inr hi)⟩,
-    fun ⟨hS, hT⟩ i hi ↦ hi.elim (hS i) (hT i)⟩
+    (p : ∀ i : ι, G →* H i) (S T : Set ι) : kerOn p (S ∪ T) = kerOn p S ⊓ kerOn p T :=
+  iInf_union
 
 /-- `kerOn` turns indexed unions into subgroup infima. -/
 theorem kerOn_iUnion {ι α : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
-    (p : ∀ i : ι, G →* H i) (U : α → Set ι) : kerOn p (⋃ a, U a) = ⨅ a, kerOn p (U a) := by
-  ext g
-  simp only [mem_kerOn, Set.mem_iUnion, forall_exists_index, Subgroup.mem_iInf]
-  exact ⟨fun h a i hi ↦ h i a hi, fun h i a hi ↦ h a i hi⟩
+    (p : ∀ i : ι, G →* H i) (U : α → Set ι) : kerOn p (⋃ a, U a) = ⨅ a, kerOn p (U a) :=
+  iInf_iUnion U (fun i ↦ (p i).ker)
+
+/-- If `(p (π i)).ker ≤ (p i).ker.comap τ` and `S` is `π`-backward-invariant (`π ⁻¹' S ⊆ S`), then
+`τ` maps `kerOn p Sᶜ` into itself. -/
+theorem map_mem_kerOn_compl {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    {p : ∀ i : ι, G →* H i} {τ : G →* G} {π : ι → ι}
+    (hp : ∀ i, (p (π i)).ker ≤ (p i).ker.comap τ) {S : Set ι} (hS : π ⁻¹' S ⊆ S) {t : G}
+    (ht : t ∈ kerOn p Sᶜ) : τ t ∈ kerOn p Sᶜ :=
+  mem_kerOn.mpr fun i hi ↦ hp i (mem_kerOn.mp ht (π i) (fun h ↦ hi (hS h)))
+
+/-- Product of two disjoint localized splittings: if `t₁ ∈ kerOn p S₁ᶜ` splits `s` on `S₁` and
+`t₂ ∈ kerOn p S₂ᶜ` splits `s` on `S₂` for disjoint `π`-backward-invariant sets `S₁`, `S₂`, then
+`t₁ * t₂` splits `s` on `S₁ ∪ S₂`. -/
+theorem mul_inv_mul_map_mem_kerOn_union {ι : Type*} {H : ι → Type*} [∀ i, Group (H i)]
+    {p : ∀ i : ι, G →* H i} {τ : G →* G} {π : ι → ι}
+    (hp : ∀ i, (p (π i)).ker ≤ (p i).ker.comap τ) {S₁ S₂ : Set ι} (hdisj : Disjoint S₁ S₂)
+    (hS₁ : π ⁻¹' S₁ ⊆ S₁) (hS₂ : π ⁻¹' S₂ ⊆ S₂) {s t₁ t₂ : G}
+    (ht₁_off : t₁ ∈ kerOn p S₁ᶜ) (ht₂_off : t₂ ∈ kerOn p S₂ᶜ)
+    (ht₁_on : t₁⁻¹ * s * τ t₁ ∈ kerOn p S₁) (ht₂_on : t₂⁻¹ * s * τ t₂ ∈ kerOn p S₂) :
+    (t₁ * t₂)⁻¹ * s * τ (t₁ * t₂) ∈ kerOn p (S₁ ∪ S₂) := by
+  have hτt₁ : τ t₁ ∈ kerOn p S₁ᶜ := map_mem_kerOn_compl hp hS₁ ht₁_off
+  have hτt₂ : τ t₂ ∈ kerOn p S₂ᶜ := map_mem_kerOn_compl hp hS₂ ht₂_off
+  refine mem_kerOn.mpr ?_
+  rintro i (hi | hi)
+  · have hi₂ : i ∉ S₂ := Set.disjoint_left.mp hdisj hi
+    simpa only [mul_inv_rev, map_mul, map_inv, mem_kerOn.mp ht₂_off i hi₂,
+      mem_kerOn.mp hτt₂ i hi₂, inv_one, one_mul, mul_one] using mem_kerOn.mp ht₁_on i hi
+  · have hi₁ : i ∉ S₁ := Set.disjoint_right.mp hdisj hi
+    simpa only [mul_inv_rev, map_mul, map_inv, mem_kerOn.mp ht₁_off i hi₁,
+      mem_kerOn.mp hτt₁ i hi₁, inv_one, one_mul, mul_one] using mem_kerOn.mp ht₂_on i hi
 
 section rangeEquivRange
 
