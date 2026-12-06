@@ -33,7 +33,8 @@ the angle from `a` to `b`: `√(1 - ⟪a, b⟫²) = |ω(a, b)|`, so `⟪a, b⟫ 
 
 For a unit vector `e`, the pair `(e, J e)` is a positively oriented orthonormal frame. Every vector
 expands in it (`Orientation.eq_inner_smul_add_inner_smul`, the quarter-turn case of the expansion
-in any orthonormal pair of a plane, `Orthonormal.eq_inner_smul_add_inner_smul`), an operator is
+in any orthonormal pair of a plane, `Orthonormal.eq_inner_smul_add_inner_smul`, whose coordinates
+satisfy Parseval's identity `Orthonormal.inner_sq_add_inner_sq_eq_norm_sq`), an operator is
 determined by its matrix entries in it (`Orientation.ext_inner_frame`), and the trace is the sum
 of its diagonal entries (`Orientation.trace_eq_inner_add_inner`). Products of two values of the
 area form satisfy the Binet–Cauchy identity `ω(a, b) ω(u, v) = ⟪a, u⟫ ⟪b, v⟫ - ⟪a, v⟫ ⟪b, u⟫`
@@ -90,6 +91,18 @@ theorem eq_inner_smul_add_inner_smul {e e' : E} (h : Orthonormal ℝ ![e, e'])
   simp only [b, Module.Basis.coe_toOrthonormalBasis, coe_basisOfOrthonormalOfCardEqFinrank,
     Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at hv
   exact hv.symm
+
+/-- **Parseval's identity in a plane.** In a real inner product plane, the coordinates of `v` in an
+orthonormal pair `(e, e')` satisfy `⟪e, v⟫² + ⟪e', v⟫² = ‖v‖²`. -/
+theorem inner_sq_add_inner_sq_eq_norm_sq {e e' : E} (h : Orthonormal ℝ ![e, e'])
+    (hE : Module.finrank ℝ E = 2) (v : E) :
+    inner ℝ e v ^ 2 + inner ℝ e' v ^ 2 = ‖v‖ ^ 2 := by
+  have hv := h.eq_inner_smul_add_inner_smul hE v
+  rw [← real_inner_self_eq_norm_sq]
+  conv_rhs => arg 3; rw [hv]
+  simp only [inner_add_right, inner_smul_right]
+  rw [real_inner_comm e v, real_inner_comm e' v]
+  ring
 
 end Orthonormal
 
