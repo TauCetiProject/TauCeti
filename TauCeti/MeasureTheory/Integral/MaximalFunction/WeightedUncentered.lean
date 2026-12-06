@@ -102,13 +102,6 @@ private theorem withDensity_eq_zero_or_absolutelyContinuous [OpensMeasurableSpac
     rw [withDensity_apply_eq_zero' (measurable_uncenteredMaximalFunction μ w).aemeasurable] at hs
     simpa [hzero] using hs
 
-/-- The uncentred maximal function of the constant weight `1` is at most `1`. -/
-private theorem uncenteredMaximalFunction_one_le (x : X) :
-    uncenteredMaximalFunction μ (fun _ => (1 : ℝ≥0∞)) x ≤ 1 := by
-  refine (uncenteredMaximalFunction_le_eLpNormEssSup μ _ x).trans ?_
-  rw [eLpNormEssSup_eq_essSup_eNorm]
-  exact essSup_le_of_ae_le _ (.of_forall fun _ => by simp)
-
 /-- **The weighted `L^∞` bound for the uncentred maximal function**, with constant `1`: for every
 weight `w`, the essential supremum of `M_u f` with respect to `μ.withDensity w` is at most that of
 `f` with respect to `μ.withDensity (M_u w)`. No hypothesis is needed on `f` or on `w`. -/
@@ -257,7 +250,8 @@ theorem mul_measure_lt_uncenteredMaximalFunction_le (f : E → F) (t : ℝ≥0�
         mul_setLIntegral_lt_uncenteredMaximalFunction_le μ f (fun _ => 1) t
     _ ≤ 3 ^ finrank ℝ E * ∫⁻ x, ‖f x‖ₑ ∂μ := by
         gcongr
-        exact mul_le_of_le_one_right' (uncenteredMaximalFunction_one_le _)
+        exact mul_le_of_le_one_right' (by
+          simpa only [eNorm_eq_self] using uncenteredMaximalFunction_const_le μ (1 : ℝ≥0∞) _)
 
 end Haar
 
@@ -266,7 +260,8 @@ end Haar
 section StrongType
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [FiniteDimensional ℝ E] [NormedAddCommGroup F] {μ : Measure E} [μ.IsAddHaarMeasure]
+  [FiniteDimensional ℝ E] [TopologicalSpace F] [ContinuousENorm F] {μ : Measure E}
+  [μ.IsAddHaarMeasure]
 
 /-- The constant of the weighted strong-type bound before taking `q`-th roots:
 `Γ(2) Γ(q - 1) / Γ(q) (1 / (1 - 1 / q)) ^ (q - 1) (1 / q) ^ (-1) = (q / (q - 1)) ^ q`. -/
@@ -293,9 +288,23 @@ private theorem lintegral_rpow_uncenteredMaximalFunction_withDensity_le (f : E �
       ENNReal.ofReal (3 ^ finrank ℝ E * (q / (q - 1)) ^ q) *
         ∫⁻ x, ‖f x‖ₑ ^ q ∂μ.withDensity (uncenteredMaximalFunction μ w) := by
   set μ' := μ.withDensity (uncenteredMaximalFunction μ w)
-  have hT : uncenteredMaximalFunction μ (fun x => ‖f x‖) = uncenteredMaximalFunction μ f := by
-    funext x
-    simp only [uncenteredMaximalFunction_def, eNorm_norm]
+  have hq₀ : 0 < q := zero_lt_one.trans hq
+  -- The Marcinkiewicz theorem applies to the real-valued `v = ‖f‖ₑ.toReal`, which agrees with `f`
+  -- in norm `μ'`-almost everywhere, hence `μ`-almost everywhere.
+  set v : E → ℝ := fun x => (‖f x‖ₑ).toReal
+  have hfin : ∀ᵐ x ∂μ', ‖f x‖ₑ ^ q < ∞ := by
+    refine ae_lt_top' (hf.aestronglyMeasurable.eNorm.pow_const q) ?_
+    simpa only [ENNReal.toReal_ofReal hq₀.le] using
+      (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (ENNReal.ofReal_pos.2 hq₀).ne'
+        ENNReal.ofReal_ne_top hf.eLpNorm_lt_top).ne
+  have hfv : ∀ᵐ x ∂μ', ‖v x‖ₑ = ‖f x‖ₑ := hfin.mono fun x hx => by
+    rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal]
+    exact fun h => hx.ne (by rw [h, ENNReal.top_rpow_of_pos hq₀])
+  have hv : MemLp v (ENNReal.ofReal q) μ' :=
+    hf.congr_eNorm hf.aestronglyMeasurable.eNorm.ennreal_toReal.aestronglyMeasurable
+      (hfv.mono fun _ hx => hx.symm)
+  have hT : uncenteredMaximalFunction μ v = uncenteredMaximalFunction μ f :=
+    funext fun _ => uncenteredMaximalFunction_congr_ae (hac.ae_le hfv)
   have hq' : 0 < 1 - q⁻¹ := sub_pos.2 (inv_lt_one_of_one_lt₀ hq)
   have key := lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp
     (T := fun g : E → ℝ => uncenteredMaximalFunction μ g) (ν := μ.withDensity w)
@@ -314,9 +323,9 @@ private theorem lintegral_rpow_uncenteredMaximalFunction_withDensity_le (f : E �
       rw [ENNReal.ofReal_one, one_mul]
       exact (eNorm_eq_self (uncenteredMaximalFunction μ g y) ▸ hy).trans
         (eLpNormEssSup_uncenteredMaximalFunction_withDensity_le g w))
-    hf.norm one_pos hq zero_le_one (inv_pos.2 (zero_lt_one.trans hq)) hq' (by linarith)
+    hv one_pos hq zero_le_one (inv_pos.2 hq₀) hq' (by linarith)
     (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)
-  simp only [hT, eNorm_norm] at key
+  rw [hT, lintegral_congr_ae (hfv.mono fun x hx => by rw [hx])] at key
   refine key.trans_eq ?_
   congr 1
   rw [mul_left_comm, ← ENNReal.ofReal_mul' (by positivity), gamma_mul_rpow_mul_inv_rpow_neg_one hq,
@@ -385,8 +394,8 @@ theorem eLpNorm_uncenteredMaximalFunction_le (f : E → F) {p : ℝ≥0∞} (hp 
   rw [withDensity_one] at h
   refine h.trans ?_
   gcongr
-  exact (withDensity_mono (.of_forall (uncenteredMaximalFunction_one_le (μ := μ)))).trans_eq
-    withDensity_one
+  refine (withDensity_mono (.of_forall fun x => ?_)).trans_eq withDensity_one
+  exact (uncenteredMaximalFunction_const_le μ (1 : ℝ≥0∞) x).trans_eq (eNorm_eq_self 1)
 
 end StrongType
 

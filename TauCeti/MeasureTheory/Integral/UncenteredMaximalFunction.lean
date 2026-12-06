@@ -7,8 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 -- `TauCeti.MeasureTheory.Integral.Average` is imported privately: it supplies
--- `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset` and
--- `TauCeti.ofReal_setAverage_norm_rpow`, used only in proofs.
+-- `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset`, `TauCeti.ofReal_setAverage_norm_rpow`
+-- and `TauCeti.laverage_enorm_add_le`, used only in proofs.
 import TauCeti.MeasureTheory.Integral.Average
 
 /-!
@@ -41,6 +41,9 @@ the value `1 / x`.
   Borel measurable.
 * `TauCeti.maximalFunction_le_uncenteredMaximalFunction`: `M f ≤ M_u f`.
 * `TauCeti.uncenteredMaximalFunction_le_eLpNormEssSup`: the `L^∞` bound `M_u f ≤ ‖f‖_∞`.
+* `TauCeti.uncenteredMaximalFunction_const_le`: `M_u c ≤ ‖c‖ₑ` for a constant `c`.
+* `TauCeti.uncenteredMaximalFunction_congr_ae`, `TauCeti.uncenteredMaximalFunction_enorm`: `M_u f`
+  depends only on `‖f‖ₑ` up to null sets.
 * `TauCeti.uncenteredMaximalFunction_add_le`: subadditivity, `M_u (g + h) ≤ M_u g + M_u h`.
 * `TauCeti.lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero`: if `M_u f` vanishes at
   one point, then `‖f‖ₑ` has integral zero, for a measure on a proper space that is finite on
@@ -135,6 +138,27 @@ theorem uncenteredMaximalFunction_le_eLpNormEssSup (μ : Measure X) (f : X → F
   rw [eLpNormEssSup_eq_essSup_eNorm]
   exact uncenteredMaximalFunction_le fun _ _ _ => setLAverage_le_essSup _ _
 
+/-- The uncentred maximal function of a constant is at most its extended norm. No hypothesis on `μ`
+is needed. -/
+theorem uncenteredMaximalFunction_const_le (μ : Measure X) (c : F) (x : X) :
+    uncenteredMaximalFunction μ (fun _ => c) x ≤ ‖c‖ₑ :=
+  (uncenteredMaximalFunction_le_eLpNormEssSup μ _ x).trans
+    (eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun _ => le_rfl))
+
+/-- The uncentred maximal function depends only on the extended norm of `f` up to `μ`-null sets. -/
+theorem uncenteredMaximalFunction_congr_ae {G : Type*} [ENorm G] {g : X → G}
+    (h : ∀ᵐ y ∂μ, ‖f y‖ₑ = ‖g y‖ₑ) :
+    uncenteredMaximalFunction μ f x = uncenteredMaximalFunction μ g x := by
+  simp only [uncenteredMaximalFunction_def]
+  exact iSup_congr fun _ => iSup_congr fun _ => iSup_congr fun _ =>
+    laverage_congr (ae_restrict_of_ae h)
+
+/-- Replacing a function by its extended norm leaves its uncentred maximal function unchanged. -/
+@[simp]
+theorem uncenteredMaximalFunction_enorm (μ : Measure X) (f : X → F) :
+    uncenteredMaximalFunction μ (fun x => ‖f x‖ₑ) = uncenteredMaximalFunction μ f :=
+  funext fun _ => uncenteredMaximalFunction_congr_ae (.of_forall fun _ => by simp)
+
 /-- If the uncentred maximal function of `f` vanishes at a single point, then `‖f‖ₑ` has integral
 zero: the balls about that point exhaust the space, each has finite measure and the average of
 `‖f‖ₑ` over each of them vanishes. No measurability of `f` is needed. -/
@@ -156,17 +180,10 @@ measurable. -/
 theorem uncenteredMaximalFunction_add_le {G : Type*} [TopologicalSpace G] [ESeminormedAddMonoid G]
     {g h : X → G} (hg : AEMeasurable (fun z => ‖g z‖ₑ) μ) (x : X) :
     uncenteredMaximalFunction μ (g + h) x ≤
-      uncenteredMaximalFunction μ g x + uncenteredMaximalFunction μ h x := by
-  refine uncenteredMaximalFunction_le fun y r hx => ?_
-  calc ⨍⁻ z in ball y r, ‖(g + h) z‖ₑ ∂μ
-      ≤ ⨍⁻ z in ball y r, (‖g z‖ₑ + ‖h z‖ₑ) ∂μ :=
-        setLAverage_mono_ae _ (.of_forall fun z => eNorm_add_le (g z) (h z))
-    _ = ⨍⁻ z in ball y r, ‖g z‖ₑ ∂μ + ⨍⁻ z in ball y r, ‖h z‖ₑ ∂μ := by
-        rw [setLAverage_eq, setLAverage_eq, setLAverage_eq, lintegral_add_left' hg.restrict,
-          ENNReal.add_div]
-    _ ≤ uncenteredMaximalFunction μ g x + uncenteredMaximalFunction μ h x :=
-        add_le_add (setLAverage_le_uncenteredMaximalFunction μ g hx)
-          (setLAverage_le_uncenteredMaximalFunction μ h hx)
+      uncenteredMaximalFunction μ g x + uncenteredMaximalFunction μ h x :=
+  uncenteredMaximalFunction_le fun _ _ hx => (laverage_enorm_add_le hg.restrict).trans <|
+    add_le_add (setLAverage_le_uncenteredMaximalFunction μ g hx)
+      (setLAverage_le_uncenteredMaximalFunction μ h hx)
 
 end PseudoMetricSpace
 
