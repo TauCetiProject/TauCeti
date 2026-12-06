@@ -49,6 +49,9 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
 * `IntermediateField.isOpen_ker_comp_restrictNormalHom`: an additive homomorphism from
   `Gal(E/K)` for a finite normal intermediate field `E`, read on `Gal(L/K)` through restriction,
   has open kernel.
+* `IntermediateField.range_restrictScalarsHom_mem_nhds_one`: for a finite-dimensional intermediate
+  field `E` of `L/K`, the image of `AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)` is a
+  Krull neighbourhood of `1`.
 * `TauCeti.continuousSMul_forcedDiscrete`: for an algebraic extension `L/K`, `ForcedDiscrete L` is
   a discrete `Gal(L/K)`-module.
 -/
@@ -135,6 +138,17 @@ theorem IntermediateField.isOpen_ker_comp_restrictNormalHom {A : Type*} [AddZero
   rw [Additive.mem_toAddSubgroup, ← IntermediateField.restrictNormalHom_ker,
     MonoidHom.mem_ker] at hx
   simp [hx]
+
+open scoped Topology in
+/-- For a finite-dimensional intermediate field `E` of `L/K`, the image of
+`AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)` is a Krull neighbourhood of `1`. -/
+theorem IntermediateField.range_restrictScalarsHom_mem_nhds_one (E : IntermediateField K L)
+    [FiniteDimensional K E] :
+    Set.range (AlgEquiv.restrictScalarsHom K : (L ≃ₐ[E] L) →* (L ≃ₐ[K] L)) ∈
+      𝓝 (1 : L ≃ₐ[K] L) := by
+  refine Filter.mem_of_superset (E.fixingSubgroup_isOpen.mem_nhds (one_mem _)) fun σ hσ ↦
+    ⟨E.fixingSubgroupEquiv ⟨σ, hσ⟩, DFunLike.coe_injective <| by
+      simp [AlgEquiv.restrictScalarsHom_apply]⟩
 
 /-- **Conjugation transports fixing subgroups.** For an isomorphism `e : L ≃ₐ[K] L'` of field
 extensions of `K`, the conjugate `e ∘ σ ∘ e⁻¹` of `σ ∈ Gal(L/K)` fixes an intermediate field `E`
