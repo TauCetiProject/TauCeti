@@ -33,28 +33,36 @@ open scoped InnerProductSpace
 
 namespace TauCeti.SecondMoment
 
+private theorem one_le_of_card_le_pow_eleven {F : Type*} [Nonempty F] [Fintype F] {b : ℝ}
+    (h : (Fintype.card F : ℝ) ≤ b ^ 11) : 1 ≤ b := by
+  have hq : (1 : ℝ) ≤ Fintype.card F := by exact_mod_cast Fintype.card_pos
+  exact (Odd.pow_le_pow (by decide : Odd 11)).mp (by simpa only [one_pow] using hq.trans h)
+
 /-- At a field size between `b^10` and `b^11`, a leading principal minor accounts for
 at most `3 / b^10` of the mass when the two stabilizer masses are at most `1 / b^(6*k)` of
 it. The rank budget holds for `r = k + 2*n - 1` and `44*n ≤ k`. -/
-theorem sum_det_submatrix_castLE_eq_zero_le {G F H : Type*} [Group G] [Fintype G]
-    [Field F] [Fintype F] [DecidableEq F] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    {r n k l : ℕ} (π : G →* GL (Fin r) F) (A B : Matrix (Fin r) (Fin n) F)
-    (hl : l ≤ n) (hr : 11 * (2 * l + r) ≤ 12 * k) {b : ℝ} (hb : 1 ≤ b)
+theorem sum_det_submatrix_castLE_eq_zero_le {G F ι H : Type*} [Group G] [Fintype G]
+    [Field F] [Fintype F] [DecidableEq F] [Fintype ι] [DecidableEq ι]
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    {n k l : ℕ} (π : G →* GL ι F) (A B : Matrix ι (Fin n) F)
+    (hl : l ≤ n) (hr : 11 * (2 * l + Fintype.card ι) ≤ 12 * k) {b : ℝ}
     (hq₁ : b ^ 10 ≤ Fintype.card F) (hq₂ : (Fintype.card F : ℝ) ≤ b ^ 11)
     {Θ : G → ℝ} (hΘ : ∀ s, 0 ≤ Θ s) {u : G → H}
     (hu : ∀ a c, ⟪u a, u c⟫_ℂ = Θ (a⁻¹ * c))
-    (hcol : ∀ v, v ≠ 0 → ∑ s with (π s : Matrix (Fin r) (Fin r) F) *ᵥ (A *ᵥ v) = A *ᵥ v,
+    (hcol : ∀ v, v ≠ 0 → ∑ s with (π s : Matrix ι ι F) *ᵥ (A *ᵥ v) = A *ᵥ v,
       Θ s ≤ (∑ s, Θ s) / b ^ (6 * k))
-    (hrow : ∀ v, v ≠ 0 → ∑ s with (B *ᵥ v) ᵥ* (π s : Matrix (Fin r) (Fin r) F) = B *ᵥ v,
+    (hrow : ∀ v, v ≠ 0 → ∑ s with (B *ᵥ v) ᵥ* (π s : Matrix ι ι F) = B *ᵥ v,
       Θ s ≤ (∑ s, Θ s) / b ^ (6 * k)) :
-    ∑ s with ((Bᵀ * (π s : Matrix (Fin r) (Fin r) F) * A).submatrix
+    ∑ s with ((Bᵀ * (π s : Matrix ι ι F) * A).submatrix
         (Fin.castLE hl) (Fin.castLE hl)).det = 0, Θ s ≤ (3 / b ^ 10) * ∑ s, Θ s := by
   classical
   have hm : 0 ≤ ∑ s, Θ s := sum_nonneg fun s _ ↦ hΘ s
+  have hb : 1 ≤ b := one_le_of_card_le_pow_eleven hq₂
   have hbpos : 0 < b := zero_lt_one.trans_le hb
   have h := PositiveType.card_mul_sum_det_submatrix_eq_zero_le π A B
     ⟨Fin.castLE hl, Fin.castLE_injective hl⟩ hΘ hu (div_nonneg hm (by positivity)) hcol hrow
   simp only [Function.Embedding.coeFn_mk, Fintype.card_fin] at h
+  let r := Fintype.card ι
   -- Squaring reduces the field-size estimate to the natural-number rank budget.
   have herr : (Fintype.card F : ℝ) ^ l * √((Fintype.card F : ℝ) ^ r) ≤ b ^ (6 * k) := by
     refine (sq_le_sq₀ (by positivity) (by positivity)).mp ?_
@@ -72,33 +80,33 @@ theorem sum_det_submatrix_castLE_eq_zero_le {G F H : Type*} [Group G] [Fintype G
   exact (mul_le_mul_of_nonneg_right hq₁ (sum_nonneg fun s _ ↦ hΘ s)).trans (by linarith)
 
 /-- In the same field-size range, the mass of elements with at least one vanishing proper
-leading principal minor is at most `b⁻⁴` of the total. In a test over several places,
-elements failing at every place are a subset of those failing at this one. -/
-theorem sum_exists_det_submatrix_castLE_eq_zero_le {G F H : Type*} [Group G] [Fintype G]
-    [Field F] [Fintype F] [DecidableEq F] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    {r n k : ℕ} (π : G →* GL (Fin r) F) (A B : Matrix (Fin r) (Fin n) F)
-    (hr : 11 * (2 * n + r) ≤ 12 * k) {b : ℝ} (hb : 2 ≤ b) (hn : (n : ℝ) ≤ b)
+leading principal minor is at most `b⁻⁴` of the total, provided `3n ≤ b^6`.
+By nonnegativity the same bound holds on any subset of these elements, in particular the
+reductions failing the open test at every chosen place. -/
+theorem sum_exists_det_submatrix_castLE_eq_zero_le {G F ι H : Type*} [Group G] [Fintype G]
+    [Field F] [Fintype F] [DecidableEq F] [Fintype ι] [DecidableEq ι]
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    {n k : ℕ} (π : G →* GL ι F) (A B : Matrix ι (Fin n) F)
+    (hr : 11 * (2 * n + Fintype.card ι) ≤ 12 * k) {b : ℝ} (hn : 3 * (n : ℝ) ≤ b ^ 6)
     (hq₁ : b ^ 10 ≤ Fintype.card F) (hq₂ : (Fintype.card F : ℝ) ≤ b ^ 11)
     {Θ : G → ℝ} (hΘ : ∀ s, 0 ≤ Θ s) {u : G → H}
     (hu : ∀ a c, ⟪u a, u c⟫_ℂ = Θ (a⁻¹ * c))
-    (hcol : ∀ v, v ≠ 0 → ∑ s with (π s : Matrix (Fin r) (Fin r) F) *ᵥ (A *ᵥ v) = A *ᵥ v,
+    (hcol : ∀ v, v ≠ 0 → ∑ s with (π s : Matrix ι ι F) *ᵥ (A *ᵥ v) = A *ᵥ v,
       Θ s ≤ (∑ s, Θ s) / b ^ (6 * k))
-    (hrow : ∀ v, v ≠ 0 → ∑ s with (B *ᵥ v) ᵥ* (π s : Matrix (Fin r) (Fin r) F) = B *ᵥ v,
+    (hrow : ∀ v, v ≠ 0 → ∑ s with (B *ᵥ v) ᵥ* (π s : Matrix ι ι F) = B *ᵥ v,
       Θ s ≤ (∑ s, Θ s) / b ^ (6 * k)) :
-    ∑ s with (∃ l : Fin n, ((Bᵀ * (π s : Matrix (Fin r) (Fin r) F) * A).submatrix
+    ∑ s with (∃ l : Fin n, ((Bᵀ * (π s : Matrix ι ι F) * A).submatrix
       (Fin.castLE l.isLt.le) (Fin.castLE l.isLt.le)).det = 0), Θ s ≤ (∑ s, Θ s) / b ^ 4 := by
   classical
-  let Z (s : G) := Bᵀ * (π s : Matrix (Fin r) (Fin r) F) * A
+  let Z (s : G) := Bᵀ * (π s : Matrix ι ι F) * A
   let bad (l : Fin n) := univ.filter fun s : G ↦
     ((Z s).submatrix (Fin.castLE l.isLt.le) (Fin.castLE l.isLt.le)).det = 0
-  have h₁ : 1 ≤ b := by linarith
+  have hbpos : 0 < b := zero_lt_one.trans_le (one_le_of_card_le_pow_eleven hq₂)
   have hcoeff : (n : ℝ) * (3 / b ^ 10) ≤ 1 / b ^ 4 := by
-    rw [← mul_div_assoc, div_le_div_iff₀ (by positivity : 0 < b ^ 10) (by positivity)]
-    have hpow : (3 : ℝ) ≤ b ^ 5 := (by norm_num : (3 : ℝ) ≤ 2 ^ 5).trans
-      (pow_le_pow_left₀ (by norm_num) hb 5)
     calc
-      (n : ℝ) * 3 * b ^ 4 ≤ b * b ^ 5 * b ^ 4 := by gcongr
-      _ = 1 * b ^ 10 := by ring
+      _ = (3 * (n : ℝ)) / b ^ 10 := by ring
+      _ ≤ b ^ 6 / b ^ 10 := div_le_div_of_nonneg_right hn (pow_nonneg hbpos.le _)
+      _ = _ := by field_simp
   simpa only [bad, Z, Finset.mem_filter, Finset.mem_univ, true_and] using (calc
     ∑ s ∈ univ.filter (fun s : G ↦ ∃ l : Fin n, s ∈ bad l), Θ s
         ≤ ∑ l : Fin n, ∑ s ∈ bad l, Θ s := by
@@ -110,8 +118,8 @@ theorem sum_exists_det_submatrix_castLE_eq_zero_le {G F H : Type*} [Group G] [Fi
             (fun {_ _} ↦ Finset.sum_union_le fun s _ ↦ hΘ s) univ
     _ ≤ ∑ _l : Fin n, (3 / b ^ 10) * ∑ s, Θ s := by
           refine sum_le_sum fun l _ ↦ sum_det_submatrix_castLE_eq_zero_le π A B l.isLt.le ?_
-            h₁ hq₁ hq₂ hΘ hu hcol hrow
-          exact (by omega : 11 * (2 * (l : ℕ) + r) ≤ 11 * (2 * n + r)).trans hr
+            hq₁ hq₂ hΘ hu hcol hrow
+          omega
     _ = ((n : ℝ) * (3 / b ^ 10)) * ∑ s, Θ s := by simp [mul_assoc]
     _ ≤ (∑ s, Θ s) / b ^ 4 := by
           simpa only [one_div_mul_eq_div] using
