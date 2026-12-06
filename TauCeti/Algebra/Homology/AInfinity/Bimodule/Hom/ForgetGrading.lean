@@ -178,42 +178,24 @@ private theorem stasheff_ungradedMap [CharP R 2] (f : AInfinityBimoduleHom MM NN
         ungradedStasheffMul (ungradedBimoduleLeftFamily f.ungradedMap j b) i a x +
         ungradedStasheffDiff (fun n => f.ungradedMap i n a) dB j b x +
         ungradedStasheffMul (fun n => f.ungradedMap i n a) j b x = 0 := by
-  -- Extend the tuples to families indexed by the naturals, the form taken by the bar differential
-  -- of a DG algebra.
-  obtain ⟨a, rfl⟩ : ∃ a' : ℕ → A, (fun l : Fin i ↦ a' l) = a :=
-    Fin.val_injective.surjective_comp_right a
-  obtain ⟨b, rfl⟩ : ∃ b' : ℕ → B, (fun l : Fin j ↦ b' l) = b :=
-    Fin.val_injective.surjective_comp_right b
   have h := LinearMap.congr_fun f.taylor_comp_barMap
-    ((TensorWords.of R A i (PiTensorProduct.tprod R fun l : Fin i ↦ a l) ⊗ₜ x) ⊗ₜ
-      TensorWords.of R B j (PiTensorProduct.tprod R fun l : Fin j ↦ b l))
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, TensorWords.of_tprod_eq_subword,
-    TensorWords.of_tprod_eq_subword, barMap_tmul_subword, AInfinityBimodule.barDifferential_eq,
-    AInfinityBimodule.gradedCoderiv_tmul_subword] at h
-  simp only [InternalGrading.twistedTuple_eq_self_of_charTwo,
-    InternalGrading.koszulTwist_eq_id_of_charTwo, LinearMap.id_apply,
-    AInfinityBimodule.leftTaylor_tmul_subword, TensorProduct.add_tmul, TensorProduct.sum_tmul,
-    map_add, map_sum, Finset.sum_add_distrib, zero_add] at h
-  have hM := fun i j a b x ↦ MM.taylor_tmul_of_tprod_of_charTwo i j a x b
-  have hN := fun i j a b x ↦ NN.taylor_tmul_of_tprod_of_charTwo i j a x b
+    ((TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x) ⊗ₜ
+      TensorWords.of R B j (PiTensorProduct.tprod R b))
   have hf := fun i j a b x ↦ f.taylor_tmul_of_tprod_of_charTwo i j a x b
-  rw [← ungradedBimoduleComp_eq_sum_sum_subword hN hf,
-    ← ungradedBimoduleComp_eq_sum_sum_subword hf hM,
-    hA.sum_apply_counit_smul_tmul_subword_of_charTwo hf,
-    hB.apply_tmul_coaugmentedBarDifferential_subword_of_charTwo hf] at h
+  rw [LinearMap.comp_apply, LinearMap.comp_apply,
+    MM.apply_barDifferential_tmul_of_tprod_of_charTwo hf, TensorWords.of_tprod_eq_subword,
+    TensorWords.of_tprod_eq_subword, barMap_tmul_subword] at h
+  simp only [map_sum, zero_add] at h
+  rw [← ungradedBimoduleComp_eq_sum_sum_subword
+    (fun i j a b x ↦ NN.taylor_tmul_of_tprod_of_charTwo i j a x b) hf] at h
   rw [h]
   -- Each remaining term appears twice.
-  set C := ungradedBimoduleComp f.ungradedMap MM.ungradedAct i j (fun l : Fin i ↦ a l)
-    (fun l : Fin j ↦ b l) x
-  set DA := ungradedStasheffDiff (ungradedBimoduleLeftFamily f.ungradedMap j fun l : Fin j ↦ b l)
-    dA i (fun l : Fin i ↦ a l) x
-  set MA := ungradedStasheffMul (ungradedBimoduleLeftFamily f.ungradedMap j fun l : Fin j ↦ b l)
-    i (fun l : Fin i ↦ a l) x
-  set DB := ungradedStasheffDiff (fun n ↦ f.ungradedMap i n fun l : Fin i ↦ a l) dB j
-    (fun l : Fin j ↦ b l) x
-  set MB := ungradedStasheffMul (fun n ↦ f.ungradedMap i n fun l : Fin i ↦ a l) j
-    (fun l : Fin j ↦ b l) x
-  calc C + (C + (DA + MA) + (DB + MB)) + DA + MA + DB + MB =
+  set C := ungradedBimoduleComp f.ungradedMap MM.ungradedAct i j a b x
+  set DA := ungradedStasheffDiff (ungradedBimoduleLeftFamily f.ungradedMap j b) dA i a x
+  set MA := ungradedStasheffMul (ungradedBimoduleLeftFamily f.ungradedMap j b) i a x
+  set DB := ungradedStasheffDiff (fun n ↦ f.ungradedMap i n a) dB j b x
+  set MB := ungradedStasheffMul (fun n ↦ f.ungradedMap i n a) j b x
+  calc C + (C + DA + MA + DB + MB) + DA + MA + DB + MB =
       (C + C) + ((DA + DA) + (MA + MA) + ((DB + DB) + (MB + MB))) := by abel
     _ = 0 := by simp only [add_self_eq_zero_of_charTwo R]
 
@@ -283,31 +265,18 @@ private theorem stasheff_ungradedMap (H : Homotopy f g) (i j : ℕ) (a : Fin i �
         ungradedStasheffDiff (fun n => H.ungradedMap i n a) dB j b x +
         ungradedStasheffMul (fun n => H.ungradedMap i n a) j b x =
       f.ungradedMap i j a b x + g.ungradedMap i j a b x := by
-  -- Extend the tuples to families indexed by the naturals, the form taken by the bar differential
-  -- of a DG algebra.
-  obtain ⟨a, rfl⟩ : ∃ a' : ℕ → A, (fun l : Fin i ↦ a' l) = a :=
-    Fin.val_injective.surjective_comp_right a
-  obtain ⟨b, rfl⟩ : ∃ b' : ℕ → B, (fun l : Fin j ↦ b' l) = b :=
-    Fin.val_injective.surjective_comp_right b
   have h := LinearMap.congr_fun H.taylor_sub_taylor
-    ((TensorWords.of R A i (PiTensorProduct.tprod R fun l : Fin i ↦ a l) ⊗ₜ x) ⊗ₜ
-      TensorWords.of R B j (PiTensorProduct.tprod R fun l : Fin j ↦ b l))
+    ((TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x) ⊗ₜ
+      TensorWords.of R B j (PiTensorProduct.tprod R b))
+  have hH := fun i j a b x ↦ H.taylor_tmul_of_tprod_of_charTwo i j a x b
   rw [LinearMap.sub_apply, f.taylor_tmul_of_tprod_of_charTwo, g.taylor_tmul_of_tprod_of_charTwo,
     sub_eq_add_neg, neg_eq_self_of_charTwo R, LinearMap.add_apply, LinearMap.comp_apply,
-    LinearMap.comp_apply, TensorWords.of_tprod_eq_subword, TensorWords.of_tprod_eq_subword,
-    barMap_tmul_subword, AInfinityBimodule.barDifferential_eq,
-    AInfinityBimodule.gradedCoderiv_tmul_subword] at h
-  simp only [InternalGrading.twistedTuple_eq_self_of_charTwo,
-    InternalGrading.koszulTwist_eq_id_of_charTwo, LinearMap.id_apply,
-    AInfinityBimodule.leftTaylor_tmul_subword, TensorProduct.add_tmul, TensorProduct.sum_tmul,
-    map_add, map_sum, Finset.sum_add_distrib, zero_add] at h
-  have hM := fun i j a b x ↦ MM.taylor_tmul_of_tprod_of_charTwo i j a x b
-  have hN := fun i j a b x ↦ NN.taylor_tmul_of_tprod_of_charTwo i j a x b
-  have hH := fun i j a b x ↦ H.taylor_tmul_of_tprod_of_charTwo i j a x b
-  rw [← ungradedBimoduleComp_eq_sum_sum_subword hN hH,
-    ← ungradedBimoduleComp_eq_sum_sum_subword hH hM,
-    hA.sum_apply_counit_smul_tmul_subword_of_charTwo hH,
-    hB.apply_tmul_coaugmentedBarDifferential_subword_of_charTwo hH] at h
+    LinearMap.comp_apply, MM.apply_barDifferential_tmul_of_tprod_of_charTwo hH,
+    TensorWords.of_tprod_eq_subword, TensorWords.of_tprod_eq_subword, barMap_tmul_subword] at h
+  simp only [InternalGrading.koszulTwist_eq_id_of_charTwo, LinearMap.id_apply, map_sum,
+    zero_add] at h
+  rw [← ungradedBimoduleComp_eq_sum_sum_subword
+    (fun i j a b x ↦ NN.taylor_tmul_of_tprod_of_charTwo i j a x b) hH] at h
   rw [h]
   abel
 
