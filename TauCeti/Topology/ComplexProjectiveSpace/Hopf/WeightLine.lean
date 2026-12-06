@@ -43,7 +43,14 @@ For instance, the weight line of weight `2` of the circle (`ι` with one element
 `2u`, and for the rank-zero torus (`ι` empty) every weight line has Euler class zero.
 
 The classes `uᵢ` are defined here as first Chern classes of coordinate character lines; their
-comparison with the hyperplane classes of the factors `CPⁿ` is not treated here.
+comparison with the hyperplane classes `hᵢ` of the factors `CPⁿ` is not treated here. The proofs
+use only that the finite torus model is a principal `T`-bundle, not which right action it carries,
+but the sign of that comparison depends on the action. For the right action `x · t = t⁻¹ • x` of
+`TauCeti.ComplexProjectiveSpace.torusModelPrincipalBundle`, the class `[x, w]` corresponds to the
+functional `xᵢ ↦ w` on the tautological line of the `i`-th factor, so the line of `χᵢ` is the
+pullback of `O(1)` and `uᵢ = hᵢ`. The standard convention, under which this line is the
+tautological `O(−1)` and `uᵢ = −hᵢ`, is that of the right action `x · t = t • x`, the action of the
+Hopf bundle `TauCeti.ComplexProjectiveSpace.hopfPrincipalBundle`.
 
 ## Main definitions
 
