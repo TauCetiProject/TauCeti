@@ -28,6 +28,10 @@ through `h x`.
 An irreducible component has nonempty interior when there are only finitely many components, and
 more generally when it meets an open subset with finitely many components.
 
+A map sending components onto components by closure of image induces a map
+`TauCeti.irreducibleComponentsMap`. The identity induces the identity on components, and
+vertex maps compose when the outer map is continuous.
+
 Under a map with discrete fibres, a preirreducible set is a single point at most exactly when its
 image is (`IsPreirreducible.subsingleton_image_iff`).
 -/
@@ -150,6 +154,56 @@ theorem _root_.Homeomorph.irreducibleComponentsEquiv_irreducibleComponentOf (h :
   ((irreducibleComponentOf_eq_iff_of_existsUnique hx).2 (by
     rw [Homeomorph.coe_irreducibleComponentsEquiv_apply]
     exact Set.mem_image_of_mem h (mem_irreducibleComponentOf x))).symm
+
+section Maps
+
+variable {Z : Type*} [TopologicalSpace Z]
+
+/-- The map on irreducible components induced by a map `f` for which the closure of the image of
+every irreducible component is an irreducible component: it sends a component `C` to
+`closure (f '' C)`. -/
+def irreducibleComponentsMap (f : X → Y)
+    (hf : MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y)) :
+    irreducibleComponents X → irreducibleComponents Y :=
+  hf.restrict _ _ _
+
+/-- The carrier of the image component is the closure of the image of its carrier. -/
+@[simp]
+theorem coe_irreducibleComponentsMap (f : X → Y)
+    (hf : MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y))
+    (C : irreducibleComponents X) :
+    (irreducibleComponentsMap f hf C : Set Y) = closure (f '' C) :=
+  (rfl)
+
+/-- The identity induces the identity on irreducible components. -/
+theorem _root_.Set.MapsTo.irreducibleComponentsMap_id
+    (h : MapsTo (fun C ↦ closure (id '' C)) (irreducibleComponents X) (irreducibleComponents X)) :
+    irreducibleComponentsMap id h = id :=
+  funext fun C ↦ Subtype.ext <| by
+    simp [(isClosed_of_mem_irreducibleComponents _ C.property).closure_eq]
+
+/-- If `f` and a continuous `g` send components onto components by closure of image, then so
+does `g ∘ f`. -/
+theorem _root_.Continuous.mapsTo_closure_image_irreducibleComponents_comp {f : X → Y} {g : Y → Z}
+    (hg : Continuous g)
+    (hgc : MapsTo (fun C ↦ closure (g '' C)) (irreducibleComponents Y) (irreducibleComponents Z))
+    (hfc : MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y)) :
+    MapsTo (fun C ↦ closure ((g ∘ f) '' C)) (irreducibleComponents X)
+      (irreducibleComponents Z) := fun C hC ↦ by
+  dsimp only
+  rw [image_comp, ← closure_image_closure hg]
+  exact hgc (hfc hC)
+
+/-- The vertex maps of a composite of a map and a continuous map compose. -/
+theorem _root_.Continuous.irreducibleComponentsMap_comp {f : X → Y} {g : Y → Z} (hg : Continuous g)
+    (hgc : MapsTo (fun C ↦ closure (g '' C)) (irreducibleComponents Y) (irreducibleComponents Z))
+    (hfc : MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y)) :
+    irreducibleComponentsMap (g ∘ f) (hg.mapsTo_closure_image_irreducibleComponents_comp hgc hfc) =
+      irreducibleComponentsMap g hgc ∘ irreducibleComponentsMap f hfc :=
+  funext fun C ↦ Subtype.ext <| by
+    simp [closure_image_closure hg, ← image_comp]
+
+end Maps
 
 end TauCeti
 
