@@ -53,6 +53,9 @@ carries the restriction of a product form to the product of the restrictions.
   `Diffeomorph.subtypeProdOfIsSmoothEmbedding_apply_snd_coe`,
   `Diffeomorph.subtypeProdOfIsSmoothEmbedding_symm_apply_coe`: the diffeomorphism `u ≃ s × t`
   and its inverse act by `z ↦ (z.1, z.2)` and `(x, y) ↦ (x, y)`.
+* `Diffeomorph.subtype_val_comp_fst_comp_subtypeProdOfIsSmoothEmbedding`,
+  `Diffeomorph.subtype_val_comp_snd_comp_subtypeProdOfIsSmoothEmbedding`: read through the
+  inclusions, it is the pair of projections.
 * `Diffeomorph.mpullback_subtypeProdOfIsSmoothEmbedding_mpullback_fst_mpullback_subtype_val`,
   `Diffeomorph.mpullback_subtypeProdOfIsSmoothEmbedding_mpullback_snd_mpullback_subtype_val`: it
   transports restricted forms pulled back from a factor.
@@ -155,6 +158,18 @@ theorem subtypeProdOfIsSmoothEmbedding_symm_apply_coe (w : s × t) :
     ((subtypeProdOfIsSmoothEmbedding hu hs ht h).symm w : M × N) = ((w.1 : M), (w.2 : N)) :=
   (rfl)
 
+/-- The diffeomorphism of an embedded product followed by the first factor is the first projection
+read through the inclusions: `ι_s ∘ pr₁ ∘ e = pr₁ ∘ ι_u`. -/
+theorem subtype_val_comp_fst_comp_subtypeProdOfIsSmoothEmbedding :
+    Subtype.val ∘ Prod.fst ∘ subtypeProdOfIsSmoothEmbedding hu hs ht h = Prod.fst ∘ Subtype.val :=
+  (rfl)
+
+/-- The diffeomorphism of an embedded product followed by the second factor is the second
+projection read through the inclusions: `ι_t ∘ pr₂ ∘ e = pr₂ ∘ ι_u`. -/
+theorem subtype_val_comp_snd_comp_subtypeProdOfIsSmoothEmbedding :
+    Subtype.val ∘ Prod.snd ∘ subtypeProdOfIsSmoothEmbedding hu hs ht h = Prod.snd ∘ Subtype.val :=
+  (rfl)
+
 end Prod
 
 end Diffeomorph
@@ -216,8 +231,11 @@ theorem mpullback_subtypeProdOfIsSmoothEmbedding_mpullback_fst_mpullback_subtype
           (SmoothForm.mpullback Subtype.val hs.contMDiff σ)) =
       SmoothForm.mpullback Subtype.val hu.contMDiff
         (SmoothForm.mpullback Prod.fst contMDiff_fst σ) := by
-  simp only [SmoothForm.mpullback_mpullback]
-  exact SmoothForm.mpullback_congr _ _ rfl σ
+  rw [SmoothForm.mpullback_mpullback Prod.fst Subtype.val contMDiff_fst hs.contMDiff]
+  exact SmoothForm.mpullback_mpullback_of_comp_eq
+    (subtypeProdOfIsSmoothEmbedding hu hs ht h).contMDiff
+    (hs.contMDiff.comp contMDiff_fst) hu.contMDiff contMDiff_fst
+    (subtype_val_comp_fst_comp_subtypeProdOfIsSmoothEmbedding hu hs ht h) σ
 
 /-- **Embedded products transport forms on the second factor.** The diffeomorphism `u ≃ s × t` of
 an embedded product pulls the pullback along the second projection of the restriction to `t` of a
@@ -231,8 +249,11 @@ theorem mpullback_subtypeProdOfIsSmoothEmbedding_mpullback_snd_mpullback_subtype
           (SmoothForm.mpullback Subtype.val ht.contMDiff τ)) =
       SmoothForm.mpullback Subtype.val hu.contMDiff
         (SmoothForm.mpullback Prod.snd contMDiff_snd τ) := by
-  simp only [SmoothForm.mpullback_mpullback]
-  exact SmoothForm.mpullback_congr _ _ rfl τ
+  rw [SmoothForm.mpullback_mpullback Prod.snd Subtype.val contMDiff_snd ht.contMDiff]
+  exact SmoothForm.mpullback_mpullback_of_comp_eq
+    (subtypeProdOfIsSmoothEmbedding hu hs ht h).contMDiff
+    (ht.contMDiff.comp contMDiff_snd) hu.contMDiff contMDiff_snd
+    (subtype_val_comp_snd_comp_subtypeProdOfIsSmoothEmbedding hu hs ht h) τ
 
 end Prod
 

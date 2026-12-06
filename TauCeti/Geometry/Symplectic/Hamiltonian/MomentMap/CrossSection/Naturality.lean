@@ -157,21 +157,8 @@ theorem mem_crossSection_prodMap_iff (hW : ∀ z, z ∈ W ↔ z.1 ∈ U ∧ z.2 
           S'.map ((MonoidHom.inr G K).groupLieAlgebraMap IK (IG.prod IK)).toLinearMap
             ).dualAnnihilator ↔
       (z.1 ∈ U ∧ μ z.1 ∈ S.dualAnnihilator) ∧ (z.2 ∈ U' ∧ ν z.2 ∈ S'.dualAnnihilator) := by
-  -- The covector of `(μ z.1, ν z.2)` restricts to `μ z.1` on `𝔤` and to `ν z.2` on `𝔨`.
-  have h₁ (Z : GroupLieAlgebra IG G) :
-      Lie.groupLieAlgebraDualProdDualEquivDual ℝ IG G IK K (μ z.1, ν z.2)
-        ((MonoidHom.inl G K).groupLieAlgebraMap IG (IG.prod IK) Z) = μ z.1 Z :=
-    LinearMap.congr_fun
-      (Lie.groupLieAlgebraDualProdDualEquivDual_comp_groupLieAlgebraMap_inl (μ z.1, ν z.2)) Z
-  have h₂ (Z : GroupLieAlgebra IK K) :
-      Lie.groupLieAlgebraDualProdDualEquivDual ℝ IG G IK K (μ z.1, ν z.2)
-        ((MonoidHom.inr G K).groupLieAlgebraMap IK (IG.prod IK) Z) = ν z.2 Z :=
-    LinearMap.congr_fun
-      (Lie.groupLieAlgebraDualProdDualEquivDual_comp_groupLieAlgebraMap_inr (μ z.1, ν z.2)) Z
-  simp only [hW, Submodule.dualAnnihilator_sup_eq, Submodule.mem_inf,
-    Submodule.mem_dualAnnihilator, Submodule.mem_map, forall_exists_index, and_imp,
-    forall_apply_eq_imp_iff₂, ContinuousLinearMap.coe_coe, h₁, h₂]
-  tauto
+  rw [hW, Lie.groupLieAlgebraDualProdDualEquivDual_mem_dualAnnihilator_sup_map_iff]
+  exact and_and_and_comm
 
 /-- **Regular cross-sections of a product action.** Let `G × K` act on `M × M'` factorwise, with
 moment map `(x, y) ↦ (μ x, ν y)`, and let `W ⊆ U × U'`. If `v ↦ dμ_x(v)|_S` is surjective at every
@@ -206,9 +193,8 @@ theorem forall_surjective_dualRestrict_comp_differential_prodMap
   set S'' := S.map ι₁ ⊔ S'.map ι₂
   intro z hzW hz
   obtain ⟨hz₁, hz₂⟩ := hW z hzW
-  -- The membership criterion in the whole of `M × M'` splits the condition on `μ''(z)`.
-  obtain ⟨⟨-, hμz⟩, -, hνz⟩ := (mem_crossSection_prodMap_iff (U := ⊤) (U' := ⊤) (W := ⊤)
-    (by simp) z).1 ⟨trivial, hz⟩
+  obtain ⟨hμz, hνz⟩ := (Lie.groupLieAlgebraDualProdDualEquivDual_mem_dualAnnihilator_sup_map_iff
+    (μ z.1, ν z.2)).1 hz
   intro f
   -- Restrict `f` to `S` and `S'` through the inclusions into `S''`, and solve on each factor.
   let j₁ : S →ₗ[ℝ] S'' := (ι₁.domRestrict S).codRestrict S'' fun Z ↦
@@ -219,14 +205,14 @@ theorem forall_surjective_dualRestrict_comp_differential_prodMap
   obtain ⟨v₂, hv₂⟩ := hreg' z.2 hz₂ hνz (f ∘ₗ j₂)
   refine ⟨(Manifold.tangentSpaceProdEquiv z).symm (v₁, v₂), LinearMap.ext fun ξ ↦ ?_⟩
   obtain ⟨_, ⟨Z₁, hZ₁, rfl⟩, _, ⟨Z₂, hZ₂, rfl⟩, hξ⟩ := Submodule.mem_sup.1 ξ.property
-  have hξ' : ξ = j₁ ⟨Z₁, hZ₁⟩ + j₂ ⟨Z₂, hZ₂⟩ := Subtype.ext hξ.symm
   have h₁ := LinearMap.congr_fun hv₁ ⟨Z₁, hZ₁⟩
   have h₂ := LinearMap.congr_fun hv₂ ⟨Z₂, hZ₂⟩
   simp only [LinearMap.comp_apply, Submodule.dualRestrict_apply] at h₁ h₂
-  rw [hξ', map_add, map_add, ← h₁, ← h₂, LinearMap.comp_apply, Submodule.dualRestrict_apply,
-    Submodule.dualRestrict_apply, differential_prodMap hμ hν hsmul,
-    ContinuousLinearEquiv.apply_symm_apply]
-  simp [j₁, j₂, ι₁, ι₂]
-  abel
+  -- `ξ = ι₁ Z₁ + ι₂ Z₂`, on which the differential of the product is `dμ(v₁)(Z₁) + dν(v₂)(Z₂)`.
+  rw [LinearMap.comp_apply, Submodule.dualRestrict_apply, ← hξ, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.coe_coe,
+    differential_prodMap_tangentSpaceProdEquiv_symm_apply_inl_add_inr hμ hν hsmul, h₁, h₂,
+    ← map_add]
+  exact congr_arg f (Subtype.ext hξ)
 
 end TauCeti.SmoothTwoForm.IsMomentMap
