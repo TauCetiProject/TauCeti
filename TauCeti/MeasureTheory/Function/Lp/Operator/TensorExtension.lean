@@ -17,6 +17,7 @@ import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 
 /-!
@@ -73,13 +74,13 @@ The extension is built on the algebraic tensor product `Lᵖ(μ) ⊗ X`, which m
 the elementary tensors in `Lᵖ(μ; X)`. For an operator `T` with a positive majorant `D` the
 pointwise domination is first proved on finite sums of elementary tensors. A finite sum
 `g = ∑ (T φᵢ) ⊗ xᵢ` is almost everywhere separably valued, so it is enough to bound the real
-parts of its scalar tests of norm at most one: countably many real functionals recover its norm
-(`TopologicalSpace.IsSeparable.exists_countable_dual_norming`), and each is the real part of a
-`𝕜`-linear functional of the same norm. Each scalar test `l` satisfies `l ∘ g = T (l ∘ f)` for
-`f = ∑ φᵢ ⊗ xᵢ`, and `|T (l ∘ f)| ≤ D |l ∘ f| ≤ D ‖f‖`. This gives the norm bound needed to
-extend by continuity (`LinearMap.extendOfBound`), and the domination passes
-to all of `Lᵖ(μ; X)` because real `L^q` is order closed. The same reduction to real parts of scalar
-tests on the scalar field shows that a positive operator is majorized by its real part.
+parts of its scalar tests of norm at most one
+(`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_ae_abs_re_le`). Each scalar test `l`
+satisfies `l ∘ g = T (l ∘ f)` for `f = ∑ φᵢ ⊗ xᵢ`, and `|T (l ∘ f)| ≤ D |l ∘ f| ≤ D ‖f‖`. This
+gives the norm bound needed to extend by continuity (`LinearMap.extendOfBound`), and the
+domination passes to all of `Lᵖ(μ; X)` because real `L^q` is order closed. The same reduction to
+real parts of scalar tests on the scalar field shows that a positive operator is majorized by its
+real part.
 
 ## References
 
@@ -384,32 +385,13 @@ theorem IsPositiveOnLp.ae_abs_re_le_of_ae_norm_le (hT : T.IsPositiveOnLp) {h F :
   rw [hre]
   exact abs_le.2 ⟨by linarith [h₂.1], h₁.1⟩
 
-/-- If the real part of every scalar test `l ∘ g` with `‖l‖ ≤ 1` is bounded by `b` almost
-everywhere, then so is `‖g‖`. Since `g` is almost everywhere separably valued, countably many
-tests suffice to recover its norm. -/
-private theorem ae_norm_le_of_forall_ae_abs_re_le {g : R → X} {b : R → ℝ}
-    (hg : AEStronglyMeasurable g ν)
-    (h : ∀ l : StrongDual 𝕜 X, ‖l‖ ≤ 1 → ∀ᵐ t ∂ν, |re (l (g t))| ≤ b t) :
-    ∀ᵐ t ∂ν, ‖g t‖ ≤ b t := by
-  obtain ⟨K, hK, hgK⟩ := hg.isSeparable_ae_range
-  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
-  have := IsScalarTower.restrictScalars ℝ 𝕜 X
-  -- A real functional `ψ` is the real part of its `𝕜`-linear extension, of the same norm.
-  obtain ⟨C, hCc, hC₁, hCn⟩ := hK.exists_countable_dual_norming (𝕜 := ℝ)
-  have hC : ∀ ψ ∈ C, ∀ᵐ t ∂ν, ‖ψ (g t)‖ ≤ b t := fun ψ hψ ↦ by
-    filter_upwards [h ψ.extendRCLike ((StrongDual.norm_extendRCLike ψ).trans_le (hC₁ ψ hψ))]
-      with t ht
-    rwa [StrongDual.re_extendRCLike_apply, ← Real.norm_eq_abs] at ht
-  filter_upwards [hgK, (ae_ball_iff hCc).2 hC] with t ht ht'
-  exact (hCn _ ht).2 fun _ ⟨ψ, hψ, hψt⟩ ↦ hψt ▸ ht' ψ hψ
-
 /-- **Positive operators dominate their action on moduli.** If `T` is positive and `|h| ≤ F`,
 then `|T h| ≤ re (T F)` almost everywhere. -/
 theorem IsPositiveOnLp.ae_norm_le_re_of_ae_norm_le (hT : T.IsPositiveOnLp) {h F : Lp 𝕜 p μ}
     (hF : ∀ᵐ s ∂μ, (‖h s‖ : 𝕜) ≤ F s) : ∀ᵐ t ∂ν, ‖T h t‖ ≤ re (T F t) := by
   -- A functional `l` on `𝕜` of norm at most one is multiplication by `c = l 1`, with `‖c‖ ≤ 1`,
   -- and `T` commutes with multiplication by `c`.
-  refine ae_norm_le_of_forall_ae_abs_re_le (𝕜 := 𝕜) (Lp.aestronglyMeasurable _) fun l hl ↦ ?_
+  refine (Lp.aestronglyMeasurable _).ae_norm_le_of_forall_ae_abs_re_le (𝕜 := 𝕜) fun l hl ↦ ?_
   have hc : ‖l 1‖ ≤ 1 := by simpa using l.le_of_opNorm_le hl 1
   have hlz (z : 𝕜) : l z = l 1 * z := by simpa [mul_comm] using map_smul l z 1
   have hre := hT.ae_abs_re_le_of_ae_norm_le (h := l 1 • h) (F := F) (by
@@ -443,7 +425,7 @@ private theorem ae_norm_tensorToLp_rTensor_le (hD : D.IsPositiveOnLp)
       TensorProduct.ext' fun ψ x ↦ by simp
     exact LinearMap.congr_fun this t
   -- Functionals of norm at most one recover the norm of `g`.
-  refine ae_norm_le_of_forall_ae_abs_re_le (𝕜 := 𝕜) (Lp.aestronglyMeasurable g) fun l hl ↦ ?_
+  refine (Lp.aestronglyMeasurable g).ae_norm_le_of_forall_ae_abs_re_le (𝕜 := 𝕜) fun l hl ↦ ?_
   -- `‖l ∘ f‖ ≤ ‖f‖` pointwise, and the positive operator `D` is monotone.
   have hmono := hD.ae_le_of_ae_le (φ := Lp.normLp (l.compLp f)) (ψ := Lp.normLp f) (by
     filter_upwards [Lp.coeFn_normLp (l.compLp f), Lp.coeFn_normLp f, l.coeFn_compLp f]
