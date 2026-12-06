@@ -138,11 +138,11 @@ theorem powMinor_diagonal_X_mul_eq_zero_of_powMinor_diagonal_single_eq_zero [Add
   have h_inj : Set.InjOn (Finsupp.weight e) (y.powMinor m a).support :=
     he.mono ((homogeneousSubmodule_eq_finsupp_supported ι R (∑ i : Fin m, (i : ℕ))).le
       (isHomogeneous_powMinor_diagonal_X_mul c x m a))
-  -- `AddMonoidAlgebra.mapDomainAlgHom` acts on coefficients as `Finsupp.mapDomain`, and
-  -- `MvPolynomial.support` is definitionally `Finsupp.support`.
   have h_support : (ψ (y.powMinor m a)).coeff.support =
-      (y.powMinor m a).support.image (Finsupp.weight e) :=
-    Finsupp.mapDomain_support_of_injOn _ h_inj
+      (y.powMinor m a).support.image (Finsupp.weight e) := by
+    simp only [ψ, AddMonoidAlgebra.mapDomainAlgHom_apply, AddMonoidAlgebra.coeff_mapDomain,
+      MvPolynomial.support]
+    exact Finsupp.mapDomain_support_of_injOn _ h_inj
   rw [h_zero] at h_support
   simpa using h_support.symm
 
