@@ -16,10 +16,16 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 /-!
 # Subspace iteration
 
-`Module.End.exists_projectionGap_map_pow_le` bounds the projection gap by a constant independent
-of the iteration count times the product of restriction power norms.
-`Module.End.exists_norm_pow_le_of_hasEigenvalue` supplies the power bounds for
-`Module.End.exists_projectionGap_map_pow_dominantSubspace_le`.
+For an endomorphism of a finite-dimensional complex inner product space,
+`Module.End.exists_projectionGap_map_pow_dominantSubspace_le` bounds the projection gap
+between the $k$th iterate of a starting subspace and the dominant subspace by $C r^k$.
+The starting subspace must have the same dimension as the dominant subspace and be disjoint
+from the subdominant subspace, and every eigenvalue of modulus below the positive threshold
+$\alpha$ must have modulus strictly less than $r\alpha$. For $0 \le r < 1$, this gives
+convergence to the dominant subspace with an $O(r^k)$ gap bound.
+
+`Module.End.exists_projectionGap_map_pow_le` gives a general projection-gap bound in terms
+of the power norms of the restrictions to complementary invariant subspaces.
 
 ## References
 
