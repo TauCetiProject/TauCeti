@@ -38,6 +38,10 @@ regular its fibers are characterized by multiplication by `θ τ`.
 * `AlgHom.map_mul_eq_zero_of_ker_eq_span`, `AlgHom.mk_mul_eq_mk_mul_iff`,
   `AlgHom.kerSquareMul_eq_mk_mul_iff`: kernel-generator characterization of `AlgHom.kerSquareMul`
   when `ker θ = Ideal.span {ξ}` with `ξ` regular.
+* `RingHom.squareZeroMul`, `RingHom.squareZeroMul_apply`, `RingHom.map_squareZeroMul`,
+  `RingHom.mul_squareZeroMul`, `RingHom.squareZeroMul_eq_of_eq_mul`: for a surjective ring
+  homomorphism `π : B →+* T` with `(ker π)² = ⊥` and `μ ∈ ker π`, the additive map `T →+ B`
+  induced by multiplication by `μ`.
 
 ## References
 
@@ -223,3 +227,56 @@ theorem kerSquareMul_eq_mk_mul_iff {θ : R →ₐ[A] B} (hθ : Function.Surjecti
 end KerSquareMul
 
 end AlgHom
+
+namespace RingHom
+
+section SquareZeroMul
+
+variable {B T : Type*} [CommRing B] [CommRing T]
+
+section Mul
+
+variable (π : B →+* T) (hπ : Function.Surjective π) (hsq : RingHom.ker π ^ 2 = ⊥)
+  (μ : B) (hμ : π μ = 0)
+
+/-- For a surjective ring homomorphism `π : B →+* T` with `(ker π)² = ⊥` and `μ ∈ ker π`, the
+additive map `T →+ B` sending `π x ↦ μ * x`. -/
+noncomputable def squareZeroMul : T →+ B :=
+  π.toAddMonoidHom.liftOfSurjective hπ
+    ⟨AddMonoidHom.mulLeft μ, fun _ hx ↦ Ideal.mem_bot.mp <|
+      hsq ▸ pow_two (RingHom.ker π) ▸
+        Ideal.mul_mem_mul (RingHom.mem_ker.mpr hμ) (RingHom.mem_ker.mpr hx)⟩
+
+@[simp]
+theorem squareZeroMul_apply (x : B) :
+    π.squareZeroMul hπ hsq μ hμ (π x) = μ * x :=
+  AddMonoidHom.liftOfRightInverse_comp_apply ..
+
+/-- The image of `squareZeroMul` lies in the kernel of `π`. -/
+@[simp]
+theorem map_squareZeroMul (t : T) :
+    π (π.squareZeroMul hπ hsq μ hμ t) = 0 := by
+  obtain ⟨x, rfl⟩ := hπ t
+  rw [squareZeroMul_apply, map_mul, hμ, zero_mul]
+
+/-- Multiplication in `B` acts on `squareZeroMul` through `π`. -/
+@[simp]
+theorem mul_squareZeroMul (b : B) (t : T) :
+    b * π.squareZeroMul hπ hsq μ hμ t = π.squareZeroMul hπ hsq μ hμ (π b * t) := by
+  obtain ⟨y, rfl⟩ := hπ t
+  rw [← map_mul, squareZeroMul_apply, squareZeroMul_apply, mul_left_comm]
+
+end Mul
+
+/-- If `μ₁ = c * μ₂` in `B`, then `squareZeroMul` for `μ₁` at `t` equals `squareZeroMul` for `μ₂`
+at `π c * t`. -/
+theorem squareZeroMul_eq_of_eq_mul (π : B →+* T) (hπ : Function.Surjective π)
+    (hsq : RingHom.ker π ^ 2 = ⊥) {μ₁ μ₂ c : B} (hμ₁ : π μ₁ = 0) (hμ₂ : π μ₂ = 0)
+    (h : μ₁ = c * μ₂) (t : T) :
+    π.squareZeroMul hπ hsq μ₁ hμ₁ t = π.squareZeroMul hπ hsq μ₂ hμ₂ (π c * t) := by
+  obtain ⟨y, rfl⟩ := hπ t
+  rw [← mul_squareZeroMul, squareZeroMul_apply, squareZeroMul_apply, h, mul_assoc]
+
+end SquareZeroMul
+
+end RingHom
