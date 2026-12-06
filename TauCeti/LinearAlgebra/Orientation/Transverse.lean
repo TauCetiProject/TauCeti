@@ -186,6 +186,21 @@ theorem transverse_units_smul (u : Rˣ) :
   Module.Ray.units_smul_of_map_neg (F := (Orientation.transverse · hV hW hv))
     (transverse_neg · hV hW hv) u o
 
+/-- Two vectors `v, v' ∉ W` induce the same orientation of `W` exactly when, for a basis `b` of
+`W` and a basis `e` of `V`, the determinants `e.det (v', b 0, …)` and `e.det (v, b 0, …)` are
+positive together. -/
+private theorem transverse_eq_transverse_iff_det {v' : V} (hv' : v' ∉ W) (b : Basis (Fin k) R W)
+    (e : Basis (Fin (k + 1)) R V) :
+    o.transverse hV hW hv' = o.transverse hV hW hv ↔
+      (0 < e.det (Fin.cons v' (W.subtype ∘ b)) ↔ 0 < e.det (Fin.cons v (W.subtype ∘ b))) := by
+  have hne : b.orientation ≠ -b.orientation := Module.Ray.ne_neg_self _
+  have h := transverse_eq_orientation_iff_det o hV hW hv b e
+  have h' := transverse_eq_orientation_iff_det o hV hW hv' b e
+  rcases b.orientation_eq_or_eq_neg (o.transverse hV hW hv) with hb | hb <;>
+    rcases b.orientation_eq_or_eq_neg (o.transverse hV hW hv') with hb' | hb' <;>
+    simp only [hb, hb', true_iff, hne, hne.symm, false_iff] at h h' ⊢ <;>
+    tauto
+
 /-- The transverse orientation depends only on the class of the vector modulo `W`: two vectors
 `v, v' ∉ W` with `v' - v ∈ W` induce the same orientation of `W`. -/
 theorem transverse_congr {v' : V} (hv' : v' ∉ W) (hvv' : v' - v ∈ W) :
@@ -201,12 +216,7 @@ theorem transverse_congr {v' : V} (hv' : v' ∉ W) (hvv' : v' - v ∈ W) :
   have hdet : e.det (Fin.cons v' (W.subtype ∘ b)) = e.det (Fin.cons v (W.subtype ∘ b)) := by
     simpa only [AlternatingMap.coe_multilinearMap, add_sub_cancel, hzero, add_zero] using
       e.det.toMultilinearMap.cons_add (W.subtype ∘ b) v (v' - v)
-  have key : o.transverse hV hW hv' = b.orientation ↔ o.transverse hV hW hv = b.orientation := by
-    rw [transverse_eq_orientation_iff_det o hV hW hv' b e, hdet,
-      ← transverse_eq_orientation_iff_det o hV hW hv b e]
-  by_cases hb : o.transverse hV hW hv = b.orientation
-  · rw [hb, key.2 hb]
-  · rw [(b.orientation_ne_iff_eq_neg _).1 hb, (b.orientation_ne_iff_eq_neg _).1 (mt key.1 hb)]
+  rw [transverse_eq_transverse_iff_det o hV hW hv hv' b e, hdet]
 
 /-- Reversing the vector reverses the induced orientation: `-v` and `v` lie on opposite sides of
 `W`. -/
@@ -227,13 +237,9 @@ theorem transverse_neg_vector (hv' : -v ∉ W) :
   have hpos : 0 < -d ↔ ¬0 < d := by
     rw [neg_pos, not_lt]
     exact ⟨le_of_lt, fun h ↦ lt_of_le_of_ne h hd⟩
-  have key : o.transverse hV hW hv' = b.orientation ↔ ¬o.transverse hV hW hv = b.orientation := by
-    rw [transverse_eq_orientation_iff_det o hV hW hv' b e, hdet, hpos,
-      transverse_eq_orientation_iff_det o hV hW hv b e]
-    tauto
-  by_cases hb : o.transverse hV hW hv = b.orientation
-  · rw [hb, ← b.orientation_ne_iff_eq_neg, ne_eq, key, not_not, hb]
-  · rw [(b.orientation_ne_iff_eq_neg _).1 hb, key.2 hb, Module.Ray.neg_neg]
+  rw [← Orientation.ne_iff_eq_neg _ _ (by simp [hW]), ne_eq,
+    transverse_eq_transverse_iff_det o hV hW hv hv' b e, hdet, hpos]
+  exact not_iff_self
 
 end Orientation
 
