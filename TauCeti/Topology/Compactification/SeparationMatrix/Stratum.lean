@@ -151,7 +151,7 @@ theorem separationStratum_const (m : ι) :
 /-- The matrix assembled from matrices `E m` on the fibres `{i // b i = m}` of `b : S → ι`: the
 entries within a fibre are those of `E`, and an index of a later fibre is infinitely far ahead of an
 index of an earlier fibre. On separation matrices of the fibres, it is the inverse of the
-homeomorphism `TauCeti.separationStratumHomeomorph b`. -/
+homeomorphism `TauCeti.separationStratumRangeHomeomorph b`. -/
 def blockSeparationMatrix (b : S → ι) (E : ∀ m, {i // b i = m} → {i // b i = m} → EReal) :
     S → S → EReal := fun i j ↦
   if h : b j = b i then E (b i) ⟨i, rfl⟩ ⟨j, h⟩ else if b j < b i then ⊤ else ⊥
