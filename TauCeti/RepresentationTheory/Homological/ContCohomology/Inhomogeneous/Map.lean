@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.Comparison
 public import Mathlib.RepresentationTheory.Homological.ContCohomology.Functoriality
 
+import TauCeti.Data.Fin.Basic
+
 /-!
 # Functoriality of continuous inhomogeneous cochains
 
@@ -154,12 +156,12 @@ theorem homogeneousCochainsLinearEquiv_cochainsMap (φ : H →ₜ* G) (f : res �
         (homogeneousCochainsLinearEquiv X hX n F) := by
   ext g
   -- A group homomorphism carries the partial products of `g` to those of `φ ∘ g`.
-  have hφ : (fun i ↦ φ (Fin.partialProd g i)) = Fin.partialProd fun j ↦ φ (g j) := by
-    funext i
-    simp [Fin.partialProd, map_list_prod, List.map_take, List.map_ofFn, Function.comp_def]
   rw [homogeneousCochainsLinearEquiv_apply, continuousInhomogeneousCochainsMap_f_apply,
     homogeneousCochainsLinearEquiv_apply, cochainsMap_f_hom,
-    ContIntertwiningMap.mapInvariantsOfRes_apply, resolutionEval_resolutionMap, hφ]
+    ContIntertwiningMap.mapInvariantsOfRes_apply, resolutionEval_resolutionMap,
+    funext (Fin.map_partialProd φ g)]
+  -- The two sides differ only by unfolding `φ ∘ g` to `fun i ↦ φ (g i)`.
+  rfl
 
 /-- **Naturality of dehomogenization.** The inverse of
 `TopRep.continuousInhomogeneousCochainsIso`, dehomogenization, carries the cochain map
