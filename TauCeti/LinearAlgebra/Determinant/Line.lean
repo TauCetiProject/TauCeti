@@ -365,8 +365,7 @@ theorem detLineEquivOfFinrankEqZero_smul_ιMulti (h : finrank R V = 0) (x : detL
 element of the determinant line `det V`. -/
 theorem exists_detLine_coe_eq_ιMulti {n : ℕ} (hn : finrank R V = n) (a : Fin n → V) :
     ∃ γ : detLine R V, (γ : _root_.ExteriorAlgebra R V) = _root_.ExteriorAlgebra.ιMulti R n a :=
-  ⟨exteriorPower.ιMulti R _ (a ∘ Fin.cast hn), by
-    rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast]⟩
+  ⟨_, exteriorPower.coe_ιMulti_comp_cast hn a⟩
 
 section Field
 
@@ -381,7 +380,7 @@ theorem exists_detLine_coe_eq_ιMulti_and_apply_eq_one {n : ℕ} (hn : finrank K
   have hγ : exteriorPower.ιMulti K _ (a ∘ Fin.cast hn) ≠ 0 :=
     (exteriorPower.ιMulti_ne_zero_iff _).2 (ha.comp _ (Fin.cast_injective hn))
   obtain ⟨ξ, hξ⟩ := Projective.exists_dual_eq_one K hγ
-  exact ⟨_, ξ, by rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast], hξ⟩
+  exact ⟨_, ξ, exteriorPower.coe_ιMulti_comp_cast hn a, hξ⟩
 
 end Field
 

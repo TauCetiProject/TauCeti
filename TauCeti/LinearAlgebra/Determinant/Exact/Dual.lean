@@ -70,50 +70,6 @@ section Pairing
 
 variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 
-/-- The exterior product of the dual basis of `c` pairs with that of `c` to `1`. -/
-private theorem detLineDualEquiv_of_coe_eq_dualBasis {n : ℕ} (c : Basis (Fin n) K V)
-    {x : detLine K (Dual K V)} {y : detLine K V}
-    (hx : (x : ExteriorAlgebra K (Dual K V)) = ExteriorAlgebra.ιMulti K n c.dualBasis)
-    (hy : (y : ExteriorAlgebra K V) = ExteriorAlgebra.ιMulti K n c) :
-    detLineDualEquiv K V x y = 1 := by
-  rw [detLineDualEquiv_apply_of_coe_eq_ιMulti (finrank_eq_card_basis c |>.trans
-    (Fintype.card_fin n)) rfl hx hy]
-  convert Matrix.det_one (R := K) (n := Fin n)
-  ext i j
-  simp [Matrix.one_apply, Finsupp.single_apply]
-
-/-- The exterior product of the dual basis of `c : Fin (p + q) → V` with its two blocks exchanged,
-the last `q` functionals first, pairs with that of `c` to `(-1) ^ (p * q)`. The blocks may be
-renumbered along `Fin.cast`. -/
-private theorem detLineDualEquiv_of_coe_eq_dualBasis_append {p q n₁ n₂ : ℕ}
-    (c : Basis (Fin (p + q)) K V) (h₁ : n₁ = q) (h₂ : n₂ = p)
-    {x : detLine K (Dual K V)} {y : detLine K V}
-    (hx : (x : ExteriorAlgebra K (Dual K V)) = ExteriorAlgebra.ιMulti K (n₁ + n₂)
-      (Fin.append ((c.dualBasis ∘ Fin.natAdd p) ∘ Fin.cast h₁)
-        ((c.dualBasis ∘ Fin.castAdd q) ∘ Fin.cast h₂)))
-    (hy : (y : ExteriorAlgebra K V) = ExteriorAlgebra.ιMulti K (p + q) c) :
-    detLineDualEquiv K V x y = (-1) ^ (p * q) := by
-  obtain ⟨x₀, hx₀⟩ : ∃ x₀ : detLine K (Dual K V),
-      (x₀ : ExteriorAlgebra K (Dual K V)) = ExteriorAlgebra.ιMulti K (p + q) c.dualBasis :=
-    ⟨exteriorPower.ιMulti K _ (c.dualBasis ∘ Fin.cast (by
-      rw [Module.dual_finrank_eq, finrank_eq_card_basis c, Fintype.card_fin])),
-      by rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast]⟩
-  have hx' : x = (-1 : K) ^ (p * q) • x₀ := by
-    refine Subtype.ext ?_
-    rw [Submodule.coe_smul, hx, hx₀, ExteriorAlgebra.ιMulti_append_comp_cast,
-      ExteriorAlgebra.ιMulti_mul_ιMulti_eq_neg_one_pow_smul, ExteriorAlgebra.ιMulti_mul_ιMulti]
-    congr 2
-    exact (Fin.append_castAdd_natAdd (f := c.dualBasis))
-  rw [hx', map_smul, LinearMap.smul_apply, detLineDualEquiv_of_coe_eq_dualBasis c hx₀ hy,
-    smul_eq_mul, mul_one]
-
-omit [FiniteDimensional K V] in
-/-- An exterior product of `n = dim V` vectors as an element of the determinant line. -/
-private theorem exists_coe_eq_ιMulti {n : ℕ} (h : finrank K V = n) (v : Fin n → V) :
-    ∃ x : detLine K V, (x : ExteriorAlgebra K V) = ExteriorAlgebra.ιMulti K n v :=
-  ⟨exteriorPower.ιMulti K _ (v ∘ Fin.cast h),
-    by rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast]⟩
-
 omit [FiniteDimensional K V] in
 /-- The exterior product of a basis `c = (p, q)` of `V` as an element of the determinant line,
 also written with both blocks renumbered along `Fin.cast`. -/
@@ -122,7 +78,8 @@ private theorem exists_coe_eq_ιMulti_append {m n m' n' : ℕ} (c : Basis (Fin (
     ∃ x : detLine K V, (x : ExteriorAlgebra K V) = ExteriorAlgebra.ιMulti K (m + n) c ∧
       (x : ExteriorAlgebra K V) =
         ExteriorAlgebra.ιMulti K (m' + n') (Fin.append (p ∘ Fin.cast h₁) (q ∘ Fin.cast h₂)) := by
-  obtain ⟨x, hx⟩ := exists_coe_eq_ιMulti ((finrank_eq_card_basis c).trans (Fintype.card_fin _)) c
+  obtain ⟨x, hx⟩ :=
+    exists_detLine_coe_eq_ιMulti ((finrank_eq_card_basis c).trans (Fintype.card_fin _)) c
   exact ⟨x, hx, by rw [hx, hc, ExteriorAlgebra.ιMulti_append_comp_cast_eq]⟩
 
 /-- For a basis `c` of `V` of length `p + q`, the exterior product of the last `q` and then the
@@ -136,10 +93,10 @@ private theorem exists_coe_eq_ιMulti_append_dualBasis {p q n₁ n₂ : ℕ}
     ∃ x : detLine K (Dual K V),
       (x : ExteriorAlgebra K (Dual K V)) = ExteriorAlgebra.ιMulti K (n₁ + n₂) (Fin.append G H) ∧
         detLineDualEquiv K V x y = (-1) ^ (p * q) := by
-  obtain ⟨x, hx⟩ := exists_coe_eq_ιMulti (V := Dual K V) (by
+  obtain ⟨x, hx⟩ := exists_detLine_coe_eq_ιMulti (V := Dual K V) (by
     rw [Module.dual_finrank_eq, finrank_eq_card_basis c, Fintype.card_fin, h₁, h₂, add_comm])
     (Fin.append G H)
-  refine ⟨x, hx, detLineDualEquiv_of_coe_eq_dualBasis_append c h₁ h₂ ?_ hy⟩
+  refine ⟨x, hx, detLineDualEquiv_apply_of_coe_eq_dualBasis_append c h₁ h₂ ?_ hy⟩
   rw [hx]
   congr 2
   exacts [funext hG, funext hH]
@@ -245,14 +202,9 @@ private theorem detLineSixTermEquiv_detLineDualTMulDualEquiv_of_pairing
     rw [hs, hψ_def, TensorProduct.tmul_smul, ← TensorProduct.smul_tmul', smul_smul]
   -- It extends by linearity: `βD` and `φD` are nonzero, since they pair to signs, and the two
   -- factors are lines.
-  have hβD0 : βD ≠ 0 := by
-    rintro rfl
-    rw [map_zero, LinearMap.zero_apply] at pβ
-    exact pow_ne_zero (M₀ := K) _ (neg_ne_zero.2 one_ne_zero) pβ.symm
-  have hφD0 : φD ≠ 0 := by
-    intro h
-    rw [h, LinearMap.zero_apply] at hφD
-    exact pow_ne_zero (M₀ := K) _ (neg_ne_zero.2 one_ne_zero) hφD.symm
+  have hne (n : ℕ) : (-1 : K) ^ n ≠ 0 := pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)
+  have hβD0 : βD ≠ 0 := fun h ↦ hne k₅ (by rw [← pβ, h, map_zero, LinearMap.zero_apply])
+  have hφD0 : φD ≠ 0 := fun h ↦ hne k₂ (by rw [← hφD, h, LinearMap.zero_apply])
   have h₂ : finrank K (Dual K (detLine K (Dual K A₂))) = 1 := by
     rw [Module.dual_finrank_eq]
     exact finrank_detLine K (Dual K A₂)
@@ -305,9 +257,7 @@ private theorem detLineSixTermEquiv_detLineDualTMulDualEquiv_of_basis {a₁ r₂
   have hR₂ := f₂.finrank_range_dualMap_eq_finrank_range.trans hr₂
   have hR₃ := f₃.finrank_range_dualMap_eq_finrank_range.trans hr₃
   have hR₄ := f₄.finrank_range_dualMap_eq_finrank_range.trans hr₄
-  have hα : ((exteriorPower.ιMulti K _ (b₁ ∘ Fin.cast ha₁) : detLine K A₁) :
-      ExteriorAlgebra K A₁) = ExteriorAlgebra.ιMulti K a₁ b₁ := by
-    rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast]
+  have hα := exteriorPower.coe_ιMulti_comp_cast (R := K) ha₁ b₁
   obtain ⟨β, hβ, hβ'⟩ := exists_coe_eq_ιMulti_append c₂ hc₂ ha₁ hr₂
   obtain ⟨γ, hγ, hγ'⟩ := exists_coe_eq_ιMulti_append c₃ hc₃ hr₂ hr₃
   obtain ⟨δ, hδ, hδ'⟩ := exists_coe_eq_ιMulti_append c₄ hc₄ hr₃ hr₄
@@ -326,19 +276,17 @@ private theorem detLineSixTermEquiv_detLineDualTMulDualEquiv_of_basis {a₁ r₂
   obtain ⟨εD, hεD, pε⟩ := exists_coe_eq_ιMulti_append_dualBasis c₂ hR₂ hD₁
     (G := f₂.dualMap ∘ ((c₃.dualBasis ∘ Fin.castAdd r₃) ∘ Fin.cast hR₂)) (fun _ ↦ d₄ _)
     (fun _ ↦ rfl) hβ
-  have hαD : ((exteriorPower.ιMulti K _ (b₆.dualBasis ∘ Fin.cast hD₆) : detLine K (Dual K A₆)) :
-      ExteriorAlgebra K (Dual K A₆)) = ExteriorAlgebra.ιMulti K a₆ b₆.dualBasis := by
-    rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast]
+  have hαD := exteriorPower.coe_ιMulti_comp_cast (R := K) hD₆ b₆.dualBasis
   -- The first exterior products of each sequence pair to `1` with the last ones of the other.
   have hα₆ : detLineDualEquiv K A₆ (exteriorPower.ιMulti K _ (b₆.dualBasis ∘ Fin.cast hD₆))
       (exteriorPower.ιMulti K _ (f₅ ∘ (y ∘ Fin.cast ha₆))) = 1 :=
-    detLineDualEquiv_of_coe_eq_dualBasis b₆ hαD (by
+    detLineDualEquiv_apply_of_coe_eq_dualBasis b₆ hαD (by
       rw [exteriorPower.ιMulti_apply_coe, ← Function.comp_assoc, hy,
         ExteriorAlgebra.ιMulti_comp_cast])
   have hα₁ : detLineDualEquiv K A₁ (exteriorPower.ιMulti K _
       (f₁.dualMap ∘ ((c₂.dualBasis ∘ Fin.castAdd r₂) ∘ Fin.cast hD₁)))
       (exteriorPower.ιMulti K _ (b₁ ∘ Fin.cast ha₁)) = 1 := by
-    refine detLineDualEquiv_of_coe_eq_dualBasis b₁ ?_ hα
+    refine detLineDualEquiv_apply_of_coe_eq_dualBasis b₁ ?_ hα
     rw [exteriorPower.ιMulti_apply_coe, ← ExteriorAlgebra.ιMulti_comp_cast hD₁ b₁.dualBasis]
     congr 1
     funext j
@@ -385,19 +333,8 @@ theorem detLineSixTermEquiv_detLineDualTMulDualEquiv
   have ha₆ : finrank K A₆ = a₆ := (finrank_eq_card_basis b₆).trans (Fintype.card_fin _)
   -- Bases of `A₂`, …, `A₅` adapted to the sequence: `c₂ = (f₁ ∘ b₁, v)`, `c₃ = (f₂ ∘ v, w)`,
   -- `c₄ = (f₃ ∘ w, x)` and `c₅ = (f₄ ∘ x, y)`, with `f₅ ∘ y = b₆`.
-  obtain ⟨v, c₂, hv, hc₂⟩ := Basis.exists_coe_eq_append_lift hf₁ h₁₂.rangeRestrict
-    f₂.surjective_rangeRestrict b₁ B₂
-  obtain ⟨w, c₃, hw, hc₃⟩ := Basis.exists_coe_eq_append_lift
-    (LinearMap.range f₂).injective_subtype h₂₃.range_subtype.rangeRestrict
-    f₃.surjective_rangeRestrict B₂ B₃
-  obtain ⟨x, c₄, hx, hc₄⟩ := Basis.exists_coe_eq_append_lift
-    (LinearMap.range f₃).injective_subtype h₃₄.range_subtype.rangeRestrict
-    f₄.surjective_rangeRestrict B₃ B₄
-  obtain ⟨y, c₅, hy, hc₅⟩ := Basis.exists_coe_eq_append_lift
-    (LinearMap.range f₄).injective_subtype h₄₅.range_subtype hf₅ B₄ b₆
-  rw [← hv, LinearMap.subtype_comp_rangeRestrict_comp] at hc₃
-  rw [← hw, LinearMap.subtype_comp_rangeRestrict_comp] at hc₄
-  rw [← hx, LinearMap.subtype_comp_rangeRestrict_comp] at hc₅
+  obtain ⟨v, w, x, y, c₂, c₃, c₄, c₅, hc₂, hc₃, hc₄, hc₅, hy⟩ :=
+    Basis.exists_coe_eq_append_sixTerm hf₁ h₁₂ h₂₃ h₃₄ h₄₅ hf₅ b₁ B₂ B₃ B₄ b₆
   have e₂ : finrank K A₂ = a₁ + r₂ := (finrank_eq_card_basis c₂).trans (Fintype.card_fin _)
   have e₃ : finrank K A₃ = r₂ + r₃ := (finrank_eq_card_basis c₃).trans (Fintype.card_fin _)
   have e₄ : finrank K A₄ = r₃ + r₄ := (finrank_eq_card_basis c₄).trans (Fintype.card_fin _)

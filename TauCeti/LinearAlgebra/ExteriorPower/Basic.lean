@@ -81,7 +81,8 @@ by vectors of that submodule does not change the product.
 * `exteriorPower.map_smul_eq_pow_smul`: the map induced by `c • f` on the `n`th exterior power is
   `c ^ n` times the map induced by `f`.
 * `exteriorPower.ofEq_ιMulti`: the identification of exterior powers of equal degree renumbers the
-  factors of an exterior product.
+  factors of an exterior product, and `exteriorPower.coe_ιMulti_comp_cast` reads a renumbered
+  exterior product in the exterior algebra.
 * `Submodule.ιMulti_eq_zero_of_finrank_lt`: in a torsion-free exterior power over a domain, an
   exterior product vanishes when more of its factors than the rank of a finitely generated
   submodule lie in that submodule.
@@ -526,6 +527,14 @@ exterior product. -/
 theorem ofEq_ιMulti {n m : ℕ} (h : n = m) (v : Fin n → M) :
     LinearEquiv.ofEq _ _ (congrArg (⋀[R]^· M) h) (ιMulti R n v) =
       ιMulti R m (v ∘ Fin.cast h.symm) := by
+  subst h
+  rfl
+
+/-- In the exterior algebra, an exterior product renumbered along `Fin.cast` is the exterior
+product of the original family. This places an exterior product of `m` vectors in `⋀ⁿ M` for
+`n = m` not definitionally. -/
+theorem coe_ιMulti_comp_cast {n m : ℕ} (h : n = m) (v : Fin m → M) :
+    (ιMulti R n (v ∘ Fin.cast h) : ExteriorAlgebra R M) = ExteriorAlgebra.ιMulti R m v := by
   subst h
   rfl
 

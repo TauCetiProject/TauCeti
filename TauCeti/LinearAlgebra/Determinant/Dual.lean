@@ -68,7 +68,10 @@ point: its kernel is the orthogonal complement of the range, a copy of the coker
 * `Module.Basis.dualBasis_det_dualBasis_mul_det`: `det_{b^*} u^* · det_b u = 1`.
 * `TauCeti.detLineDualEquiv`: the isomorphism `det (V^*) ≃ (det V)^*`, with value
   `TauCeti.detLineDualEquiv_ιMulti_ιMulti`, also on families of any length
-  (`TauCeti.detLineDualEquiv_apply_of_coe_eq_ιMulti`).
+  (`TauCeti.detLineDualEquiv_apply_of_coe_eq_ιMulti`); the exterior product of a dual basis pairs
+  with that of the basis to `1` (`TauCeti.detLineDualEquiv_apply_of_coe_eq_dualBasis`), and to
+  `(-1) ^ (p * q)` with its two blocks exchanged
+  (`TauCeti.detLineDualEquiv_apply_of_coe_eq_dualBasis_append`).
 * `LinearMap.detLineDualMapEquiv`: the isomorphism `det f^* ≃ det f`, with value
   `LinearMap.smul_detLineDualMapEquiv_tmul`.
 * `TauCeti.detLineDualTMulDualEquiv`: the isomorphism
@@ -136,6 +139,42 @@ theorem detLineDualEquiv_apply_of_coe_eq_ιMulti {n m : ℕ} (hm : finrank R V =
     Subtype.ext (by rw [hy, exteriorPower.ιMulti_apply_coe])
   rw [hx', hy', detLineDualEquiv_ιMulti_ιMulti]
   simp
+
+/-- **The pairing of dual bases.** The exterior product of the dual basis of a basis `c` of `V`
+pairs with the exterior product of `c` to `1`. -/
+theorem detLineDualEquiv_apply_of_coe_eq_dualBasis [Nontrivial R] {n : ℕ}
+    (c : Basis (Fin n) R V) {x : detLine R (Dual R V)} {y : detLine R V}
+    (hx : (x : ExteriorAlgebra R (Dual R V)) = ExteriorAlgebra.ιMulti R n c.dualBasis)
+    (hy : (y : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R n c) :
+    detLineDualEquiv R V x y = 1 := by
+  rw [detLineDualEquiv_apply_of_coe_eq_ιMulti (finrank_eq_card_basis c |>.trans
+    (Fintype.card_fin n)) rfl hx hy]
+  convert Matrix.det_one (R := R) (n := Fin n)
+  ext i j
+  simp [Matrix.one_apply, Finsupp.single_apply]
+
+/-- **The pairing of dual bases, with the blocks exchanged.** For a basis `c` of `V` indexed by
+`Fin (p + q)`, the exterior product of its dual basis with the two blocks exchanged, the last `q`
+functionals first, pairs with the exterior product of `c` to `(-1) ^ (p * q)`. The blocks may be
+renumbered along `Fin.cast`. -/
+theorem detLineDualEquiv_apply_of_coe_eq_dualBasis_append [Nontrivial R] {p q n₁ n₂ : ℕ}
+    (c : Basis (Fin (p + q)) R V) (h₁ : n₁ = q) (h₂ : n₂ = p)
+    {x : detLine R (Dual R V)} {y : detLine R V}
+    (hx : (x : ExteriorAlgebra R (Dual R V)) = ExteriorAlgebra.ιMulti R (n₁ + n₂)
+      (Fin.append ((c.dualBasis ∘ Fin.natAdd p) ∘ Fin.cast h₁)
+        ((c.dualBasis ∘ Fin.castAdd q) ∘ Fin.cast h₂)))
+    (hy : (y : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R (p + q) c) :
+    detLineDualEquiv R V x y = (-1) ^ (p * q) := by
+  obtain ⟨x₀, hx₀⟩ := exists_detLine_coe_eq_ιMulti (V := Dual R V)
+    (by rw [Module.dual_finrank_eq, finrank_eq_card_basis c, Fintype.card_fin]) c.dualBasis
+  have hx' : x = (-1 : R) ^ (p * q) • x₀ := by
+    refine Subtype.ext ?_
+    rw [Submodule.coe_smul, hx, hx₀, ExteriorAlgebra.ιMulti_append_comp_cast,
+      ExteriorAlgebra.ιMulti_mul_ιMulti_eq_neg_one_pow_smul, ExteriorAlgebra.ιMulti_mul_ιMulti]
+    congr 2
+    exact (Fin.append_castAdd_natAdd (f := c.dualBasis))
+  rw [hx', map_smul, LinearMap.smul_apply, detLineDualEquiv_apply_of_coe_eq_dualBasis c hx₀ hy,
+    smul_eq_mul, mul_one]
 
 section DualTMul
 
