@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
+public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import Mathlib.Data.Rat.Defs
 public import TauCeti.Algebra.Category.Grp.FunctorTensor
 public import TauCeti.Algebra.Category.Ring.Units
+public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 import Mathlib.Algebra.Category.Grp.Kernels
@@ -61,7 +64,7 @@ public section
 
 open CategoryTheory
 
-universe w v u
+universe t t' w v u
 
 namespace CategoryTheory.Functor
 
@@ -381,5 +384,77 @@ theorem mapShortComplex_whiskeringLeft_tateShortComplex {C' : Type*} [Category* 
       (φ ⋙ G).tateShortComplex := by
   dsimp only [Functor.mapShortComplex_obj, tateShortComplex]
   congr 1
+
+section KummerClass
+
+open CategoryTheory.Abelian
+
+/-- The Kummer extension class `k ∈ Ext¹(g ⋙ G_m, 𝕋)` of the Kummer short exact sequence
+`0 → 𝕋 → Hom(ℚ, G_m) → G_m → 0` for a functor `g : C ⥤ CommRingCat` taking values in absolutely
+integrally closed rings. -/
+noncomputable def kummerClass (g : C ⥤ CommRingCat.{w})
+    [∀ c, TauCeti.IsAbsolutelyIntegrallyClosed (g.obj c)]
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
+    Ext.{t} (g ⋙ CommRingCat.additiveUnits)
+      (g ⋙ CommRingCat.additiveUnits).tateFunctor 1 :=
+  (Ext.mk₀ (eqToHom (tateShortComplex_X₃ (g ⋙ CommRingCat.additiveUnits)).symm)).comp
+    ((kummerShortComplex_shortExact g).extClass.comp
+      (Ext.mk₀ (eqToHom (tateShortComplex_X₁ (g ⋙ CommRingCat.additiveUnits))))
+      (add_zero 1))
+    (zero_add 1)
+
+/-- Defining equation of `CategoryTheory.Functor.kummerClass`. -/
+theorem kummerClass_def (g : C ⥤ CommRingCat.{w})
+    [∀ c, TauCeti.IsAbsolutelyIntegrallyClosed (g.obj c)]
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
+    kummerClass.{t} g =
+      (Ext.mk₀ (eqToHom (tateShortComplex_X₃ (g ⋙ CommRingCat.additiveUnits)).symm)).comp
+        ((kummerShortComplex_shortExact g).extClass.comp
+          (Ext.mk₀ (eqToHom (tateShortComplex_X₁ (g ⋙ CommRingCat.additiveUnits))))
+          (add_zero 1))
+        (zero_add 1) := by
+  unfold kummerClass; rfl
+
+/-- Restricting `Functor.kummerClass g` along `φ : C' ⥤ C` yields `Functor.kummerClass (φ ⋙ g)`. -/
+theorem mapExactFunctor_kummerClass_whiskeringLeft {C' : Type*} [Category* C']
+    (φ : C' ⥤ C) (g : C ⥤ CommRingCat.{w})
+    [hg : ∀ c, TauCeti.IsAbsolutelyIntegrallyClosed (g.obj c)]
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+    [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})] :
+    letI : ∀ c, TauCeti.IsAbsolutelyIntegrallyClosed ((φ ⋙ g).obj c) := fun c ↦ hg (φ.obj c)
+    (kummerClass.{t} g).mapExactFunctor
+        ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) =
+      kummerClass.{t'} (φ ⋙ g) := by
+  let _ : ∀ c, TauCeti.IsAbsolutelyIntegrallyClosed ((φ ⋙ g).obj c) := fun c ↦ hg (φ.obj c)
+  let W := (Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ
+  let G := g ⋙ CommRingCat.additiveUnits
+  let G' := (φ ⋙ g) ⋙ CommRingCat.additiveUnits
+  have hS : W.mapShortComplex.obj G.tateShortComplex = G'.tateShortComplex :=
+    mapShortComplex_whiskeringLeft_tateShortComplex φ G
+  have hnat := ((kummerShortComplex_shortExact g).map_of_exact W).extClass_naturality
+    (kummerShortComplex_shortExact (φ ⋙ g)) (eqToHom hS)
+  have hτ₁ : ∀ {S₁ S₂ : ShortComplex (C' ⥤ AddCommGrpCat.{w})} (h : S₁ = S₂),
+      (eqToHom h).τ₁ = eqToHom (congrArg ShortComplex.X₁ h) := by rintro S _ rfl; simp
+  have hτ₃ : ∀ {S₁ S₂ : ShortComplex (C' ⥤ AddCommGrpCat.{w})} (h : S₁ = S₂),
+      (eqToHom h).τ₃ = eqToHom (congrArg ShortComplex.X₃ h) := by rintro S _ rfl; simp
+  have h₁ : (Ext.mk₀ (eqToHom hS).τ₁).comp
+      (Ext.mk₀ (eqToHom ((tateShortComplex_X₁ G').trans
+        (tateFunctor_whiskerLeft φ G).symm))) (zero_add 0) =
+      Ext.mk₀ (W.map (eqToHom (tateShortComplex_X₁ G))) := by
+    rw [Ext.mk₀_comp_mk₀, hτ₁ hS, eqToHom_trans, eqToHom_map]
+  have h₃ : (Ext.mk₀ (W.map (eqToHom (tateShortComplex_X₃ G).symm))).comp
+      (Ext.mk₀ (eqToHom hS).τ₃) (zero_add 0) =
+      Ext.mk₀ (eqToHom (tateShortComplex_X₃ G').symm) := by
+    rw [Ext.mk₀_comp_mk₀, hτ₃ hS, eqToHom_map, eqToHom_trans]
+  rw [kummerClass_def, kummerClass_def, Ext.mapExactFunctor_comp,
+    Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
+    Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_extClass,
+    ← h₁, ← Ext.comp_assoc _ _ _ (add_zero 1) (zero_add 0) (add_zero 1), hnat,
+    Ext.comp_assoc _ _ _ (zero_add 1) (add_zero 1) (zero_add 1),
+    ← Ext.comp_assoc _ _ _ (zero_add 0) (zero_add 1) (zero_add 1), h₃]
+  -- `G'.tateFunctor` is definitionally `W.obj G.tateFunctor` (`tateFunctor_whiskerLeft`).
+  rfl
+
+end KummerClass
 
 end CategoryTheory.Functor
