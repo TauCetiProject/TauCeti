@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Derivative
+public import TauCeti.NumberTheory.Padics.Distribution.Topology
 public import TauCeti.NumberTheory.Padics.Measure.Weight
 
 /-!
@@ -53,6 +54,8 @@ The Mahler recurrence for multiplication by the coordinate and the Amice transfo
 * `TauCeti.AnalyticStage.transition_mulCoord`: multiplication by `x` commutes with re-expansion.
 * `TauCeti.LocallyAnalyticDistribution.stageSeminorm_mulCoord_le`: multiplication by `x` does not
   increase the stage seminorms.
+* `TauCeti.LocallyAnalyticDistribution.continuous_mulCoord`: multiplication by `x` is continuous
+  for the projective-limit topology.
 * `TauCeti.LocallyAnalyticDistribution.mulCoord_ofMeasure`: on measures, multiplication by `x`
   is the weighted measure.
 * `TauCeti.AnalyticStage.derivative_mulCoord`, `TauCeti.LocallyAnalytic.derivative_mulCoord`: the
@@ -324,6 +327,10 @@ theorem stageSeminorm_mulCoord_le (h : ℕ) (μ : LocallyAnalyticDistribution p 
     stageSeminorm h (mulCoord μ) ≤ stageSeminorm h μ :=
   (stageSeminorm_dualMap_le h μ).trans
     (mul_le_of_le_one_left (apply_nonneg _ _) opNorm_mulCoord_le_one)
+
+/-- Multiplication by the coordinate is continuous for the projective-limit topology. -/
+theorem continuous_mulCoord : Continuous (mulCoord (p := p) (K := K)) :=
+  continuous_dualMap
 
 /-- On the distribution of a measure, multiplication by the coordinate is the measure weighted by
 the coordinate function. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Distribution.Convolution
 public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Residue
 public import TauCeti.NumberTheory.Padics.Measure.Residue
+public import TauCeti.NumberTheory.Padics.Distribution.Topology
 
 /-!
 # Restricting locally analytic distributions to residue classes
@@ -35,6 +36,7 @@ keeps exactly the point masses in the class (`restrictResidue_dirac`).
   restriction is the coordinate projection.
 * `TauCeti.LocallyAnalyticDistribution.stageSeminorm_restrictResidue_le`: restriction bounds the
   stage seminorm of level `h` by that of level `max h n`.
+* `TauCeti.LocallyAnalyticDistribution.continuous_restrictResidue`: restriction is continuous.
 * `TauCeti.LocallyAnalyticDistribution.restrictResidue_comp`,
   `TauCeti.LocallyAnalyticDistribution.sum_restrictResidue`: the restrictions at depth `n` are
   orthogonal idempotents with sum the identity.
@@ -93,6 +95,10 @@ theorem stage_restrictResidue_of_le {h : ℕ} (hnh : n ≤ h) (μ : LocallyAnaly
         indicatorCLM K (Prod.fst ⁻¹' {b : ZMod (p ^ h) | (ZMod.cast b : ZMod (p ^ n)) = a}) := by
   ext c
   simp [AnalyticStage.restrictResidue_of_le K n a hnh]
+
+/-- Restriction to a residue class is continuous for the projective-limit topology. -/
+theorem continuous_restrictResidue : Continuous (restrictResidue (p := p) (K := K) n a) :=
+  continuous_dualMap
 
 /-- Restriction to a residue class modulo `pⁿ` bounds the stage seminorm of level `h` by the stage
 seminorm of level `max h n`. -/
