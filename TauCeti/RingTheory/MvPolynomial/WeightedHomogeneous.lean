@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Basic.ENNReal.Operations
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.Algebra.Polynomial.Laurent
@@ -169,17 +168,6 @@ variable {σ τ R : Type*}
 section CommSemiring
 
 variable [CommSemiring R]
-
-/-- Differentiation lowers weighted degree by the weight of the differentiated variable. -/
-theorem IsWeightedHomogeneous.pderiv {M : Type*} [AddCancelCommMonoid M] {w : σ → M}
-    {p : MvPolynomial σ R} {n n' : M} (hp : p.IsWeightedHomogeneous w n) {i : σ}
-    (hn : n' + w i = n) : (MvPolynomial.pderiv i p).IsWeightedHomogeneous w n' := by
-  intro d hd
-  rw [coeff_pderiv] at hd
-  have h := hp (left_ne_zero_of_mul hd)
-  rw [map_add, Finsupp.weight_single, one_nsmul] at h
-  exact add_right_cancel (h.trans hn.symm)
-
 
 attribute [local instance] weightedGradedAlgebra in
 /-- For the weighted grading, the component of the direct-sum decomposition, coerced back to

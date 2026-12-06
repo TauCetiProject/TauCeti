@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Heisenberg.VertexAlgebra
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Grading
 public import TauCeti.Algebra.Vertex.Graded
 public import TauCeti.Algebra.Vertex.WeightOne
+import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
 import TauCeti.Algebra.Vertex.FieldDegree
 import TauCeti.Data.Finsupp.Weight.NatSucc
