@@ -185,19 +185,13 @@ noncomputable def fixedSubgroupGlMapMulAutEquiv {k₀ : Type*} [Field k₀] [Alg
     ⟨fun _ _ h ↦ GeneralLinearGroup.map_injective (algebraMap k₀ L).injective
         (congrArg Subtype.val h),
       fun ⟨u, hu⟩ ↦ by
-        have hfix : ∀ i j, ∃ a : k₀, algebraMap k₀ L a = u.val i j := fun i j ↦
+        have hfix : ∀ i j, u.val i j ∈ Set.range (algebraMap k₀ L) := fun i j ↦
           hσ.ge (by
             have h := congrFun (congrFun (congrArg (fun x : GL n L ↦ (x : Matrix n n L))
               (mem_fixedSubgroup.mp hu)) i) j
             simpa [Function.IsFixedPt] using h)
-        choose M hM using hfix
-        let M' : Matrix n n k₀ := Matrix.of M
-        have hMmap : M'.map (algebraMap k₀ L) = u.val := Matrix.ext fun i j ↦ hM i j
-        have hdet : IsUnit (Matrix.det M') := isUnit_iff_ne_zero.mpr fun h0 ↦
-          u.det.ne_zero (by rw [GeneralLinearGroup.val_det_apply, ← hMmap,
-            ← RingHom.mapMatrix_apply, ← RingHom.map_det, h0, map_zero])
-        refine ⟨GeneralLinearGroup.mk' M' hdet.invertible,
-          Subtype.ext (Units.ext (Matrix.ext fun i j ↦ hM i j))⟩⟩
+        obtain ⟨g, hg⟩ := GeneralLinearGroup.mem_range_map_iff.mpr hfix
+        exact ⟨g, Subtype.ext hg⟩⟩
   MulEquiv.ofBijective _ hbij
 
 /-- Evaluation of `fixedSubgroupGlMapMulAutEquiv` on `g : GL n k₀`. -/
