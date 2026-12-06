@@ -41,7 +41,8 @@ Square matrices act jointly continuously on column vectors by `Matrix.mulVec`, t
 (`Units.continuousSMul`).
 
 Powers of the absolute Vandermonde determinant are continuous in the nodes
-(`TauCeti.continuous_abs_det_vandermonde_pow`).
+(`TauCeti.continuous_abs_det_vandermonde_pow`). A matrix-valued function is continuous on a set
+when each of its entries is (`TauCeti.continuousOn_matrix`).
 
 The same product topology gives entrywise control of a real matrix-valued map near a point of
 continuity, again without a matrix norm
@@ -151,6 +152,13 @@ instance {m n α : Type*} [TopologicalSpace α] [CompactSpace α] :
 instance {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [TopologicalSpace R]
     [ContinuousAdd R] [ContinuousMul R] : ContinuousSMul (Matrix n n R) (n → R) :=
   ⟨continuous_fst.matrix_mulVec continuous_snd⟩
+
+/-- A matrix-valued function is continuous on a set when each of its entries is, the
+`ContinuousOn` counterpart of Mathlib's `continuous_matrix`. -/
+theorem continuousOn_matrix {X m n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    {f : X → Matrix m n R} {s : Set X} (h : ∀ i j, ContinuousOn (fun x => f x i j) s) :
+    ContinuousOn f s :=
+  continuousOn_pi.2 fun i => continuousOn_pi.2 fun j => h i j
 
 end TauCeti
 

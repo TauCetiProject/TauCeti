@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.GaussianBinomial
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 public import TauCeti.RingTheory.PowerSeries.Jet
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
