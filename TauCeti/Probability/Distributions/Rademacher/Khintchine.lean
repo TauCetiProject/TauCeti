@@ -73,31 +73,18 @@ private theorem integrable_sum_mul_pow [IsFiniteMeasure μ]
       (hlaw i).aemeasurable.mul_const (a i)).pow_const n).aestronglyMeasurable
     (ae_of_all _ fun ω ↦ by simp [norm_pow])
 
-/-- A sign outside `s` is independent of a real combination of the signs in `s`. -/
-private theorem indepFun_sum_mul (hindep : iIndepFun ε μ)
-    (hlaw : ∀ i, HasLaw (ε i) rademacherMeasure μ) {s : Finset ι} {j : ι} (hj : j ∉ s)
-    (a : ι → ℝ) : IndepFun (ε j) (fun ω ↦ ∑ i ∈ s, ε i ω * a i) μ := by
-  have h := (hindep.indepFun_finset₀ {j} s (disjoint_singleton_left.2 hj)
-    fun i ↦ (hlaw i).aemeasurable).comp
-      (show Measurable fun x : ({j} : Finset ι) → ℝ ↦ x ⟨j, mem_singleton_self j⟩ by fun_prop)
-      (show Measurable fun x : s → ℝ ↦ ∑ i : s, x i * a i by fun_prop)
-  convert h using 1
-  · rfl
-  · funext ω
-    exact (sum_coe_sort s fun i ↦ ε i ω * a i).symm
-
 /-- The inductive step of Khintchine's inequality for real scalars: if the even moments of `Y`
 are bounded by those of a centred Gaussian of variance `σ`, then so are those of `η a + Y` with
-variance `a ^ 2 + σ`, for a Rademacher sign `η` independent of `Y`. -/
-private theorem integral_mul_add_pow_le {η Y : Ω → ℝ}
-    (hη : HasLaw η rademacherMeasure μ) (hind : IndepFun η Y μ)
+variance `a ^ 2 + σ`, for a Rademacher sign `η` with `η a` independent of `Y`. -/
+private theorem integral_mul_add_pow_le {η Y : Ω → ℝ} {a : ℝ}
+    (hη : HasLaw η rademacherMeasure μ) (hind : IndepFun (fun ω ↦ η ω * a) Y μ)
     (hYint : ∀ n, Integrable (fun ω ↦ Y ω ^ n) μ) {σ : ℝ} (hσ : 0 ≤ σ) {m : ℕ}
-    (hmom : ∀ l ≤ m, ∫ ω, Y ω ^ (2 * l) ∂μ ≤ (2 * l - 1)‼ * σ ^ l) (a : ℝ) :
+    (hmom : ∀ l ≤ m, ∫ ω, Y ω ^ (2 * l) ∂μ ≤ (2 * l - 1)‼ * σ ^ l) :
     ∫ ω, (η ω * a + Y ω) ^ (2 * m) ∂μ ≤ (2 * m - 1)‼ * (a ^ 2 + σ) ^ m := by
   have hηa (k : ℕ) : Integrable (fun ω ↦ (η ω * a) ^ k) μ :=
     hη.integrable_comp_rademacherMeasure fun x ↦ (x * a) ^ k
   have hindk (k : ℕ) : IndepFun (fun ω ↦ (η ω * a) ^ k) (fun ω ↦ Y ω ^ (2 * m - k)) μ :=
-    hind.comp (show Measurable fun x : ℝ ↦ (x * a) ^ k by fun_prop)
+    hind.comp (show Measurable fun x : ℝ ↦ x ^ k by fun_prop)
       (show Measurable fun y : ℝ ↦ y ^ (2 * m - k) by fun_prop)
   -- Each term of the binomial expansion factors, and the odd powers of `η` average to zero.
   have hterm (k : ℕ) : ∫ ω, (η ω * a) ^ k * Y ω ^ (2 * m - k) * ((2 * m).choose k : ℝ) ∂μ =
@@ -139,8 +126,11 @@ private theorem integral_sum_mul_pow_le [IsProbabilityMeasure μ] (hindep : iInd
   | empty => rcases m with _ | m <;> simp
   | insert j s hj ih =>
     simp_rw [sum_insert hj]
-    exact integral_mul_add_pow_le (hlaw j) (indepFun_sum_mul hindep hlaw hj a)
-      (integrable_sum_mul_pow hlaw s a) (sum_nonneg fun _ _ ↦ sq_nonneg _) (fun l _ ↦ ih l) (a j)
+    have hind := ((hindep.comp (fun i x ↦ x * a i) fun i ↦ measurable_id.mul_const _)
+      |>.indepFun_finsetSum_of_notMem₀ (fun i ↦ (hlaw i).aemeasurable.mul_const _) hj).symm
+    simp only [Finset.sum_fn] at hind
+    exact integral_mul_add_pow_le (hlaw j) hind (integrable_sum_mul_pow hlaw s a)
+      (sum_nonneg fun _ _ ↦ sq_nonneg _) fun l _ ↦ ih l
 
 /-- **Khintchine's inequality** for even moments, with the Gaussian constant `(2m - 1)‼`: for
 independent signs `ε i` with law `rademacherMeasure` and vectors `z i` of a real inner product
