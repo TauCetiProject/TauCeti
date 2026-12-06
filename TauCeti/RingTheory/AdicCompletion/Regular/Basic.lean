@@ -131,24 +131,13 @@ theorem AdicCompletion.isSMulRegular_natCast_span_natCast [Module.IsTorsionFree 
     exact (hMreg k hk).adicCompletion_zero
   · have hreg_n : IsSMulRegular (AdicCompletion (Ideal.span {(n : R)}) M) (n : R) :=
       (hMreg n hn).adicCompletion
-    have hreg_prime : ∀ p : ℕ, p.Prime →
-        IsSMulRegular (AdicCompletion (Ideal.span {(n : R)}) M) (p : R) := fun p hp ↦ by
-      by_cases hpn : p ∣ n
-      · obtain ⟨q, rfl⟩ := hpn
-        have hmul : IsSMulRegular (AdicCompletion (Ideal.span {((p * q : ℕ) : R)}) M)
-            ((q : R) * (p : R)) := by
-          rw [mul_comm (q : R) (p : R), ← Nat.cast_mul]
-          exact hreg_n
-        exact hmul.of_mul
-      · exact AdicCompletion.isSMulRegular_of_isCoprime
-          (by simpa using (hp.coprime_iff_not_dvd.mpr hpn).isCoprime.map (Int.castRingHom R))
-    induction k using Nat.recOnMul with
-    | zero => exact absurd rfl hk
-    | one => simp
-    | prime p hp => exact hreg_prime p hp
-    | mul a b ha hb =>
-      rw [Nat.cast_mul]
-      exact (ha (left_ne_zero_of_mul hk)).mul (hb (right_ne_zero_of_mul hk))
+    refine (TauCeti.isSMulRegular_natCast_iff_forall_mem_primeFactors hk).mpr fun p hp ↦ ?_
+    have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
+    by_cases hpn : p ∣ n
+    · exact (TauCeti.isSMulRegular_natCast_iff_forall_mem_primeFactors hn).mp hreg_n p
+        (Nat.mem_primeFactors.mpr ⟨hp_prime, hpn, hn⟩)
+    · exact AdicCompletion.isSMulRegular_of_isCoprime
+        (by simpa using (hp_prime.coprime_iff_not_dvd.mpr hpn).isCoprime.map (Int.castRingHom R))
 
 /-- If an `R`-module `M` is `ℤ`-torsion-free, then its `(n)`-adic completion
 `AdicCompletion (Ideal.span {n}) M` is `ℤ`-torsion-free for every `n : ℕ`. -/

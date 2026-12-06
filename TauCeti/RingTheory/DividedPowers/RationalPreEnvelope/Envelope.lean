@@ -12,7 +12,8 @@ public import TauCeti.RingTheory.AdicCompletion.Bijective
 public import TauCeti.Algebra.Regular.NatCast
 public import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 public import TauCeti.RingTheory.Ideal.Operations
-public import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
+public import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
 public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Basic
 
 /-!
@@ -189,6 +190,10 @@ noncomputable instance isAdicComplete :
     IsAdicComplete (Ideal.span {(p : completedPDEnvelope p J)}) (completedPDEnvelope p J) :=
   (IsAdicComplete.span_natCast_iff p).mp
     (AdicCompletion.isAdicComplete (Submodule.fg_span_singleton _))
+
+/-- The completed divided power envelope is `ℤ`-torsion-free. -/
+instance isTorsionFree_int : Module.IsTorsionFree ℤ (completedPDEnvelope p J) :=
+  AdicCompletion.isTorsionFree_int_span_natCast p
 
 /-- For `p ≠ 0`, multiplication by `p` on the completed divided power envelope is injective. -/
 theorem isSMulRegular_natCast [NeZero p] :
