@@ -54,9 +54,16 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
 * `Representation.periodInvariants B E ρ`: Fontaine's `D_B(V) = (B ⊗[F] V)^G`, as an `E`-module.
 * `Representation.periodInvariants.map B E f`: functoriality of `D_B` along an intertwining map.
 * `Representation.periodComparison B E ρ`: the comparison map `B ⊗[E] D_B(V) → B ⊗[F] V`.
+* `Representation.periodActionRestrictHom B D hG`: restricting `ρ.periodAction B` to a
+  `G`-invariant `E`-submodule `D ⊆ B ⊗[F] V` as a monoid homomorphism `G →* Module.End ℕ D`.
 
 ## Main results
 
+* `Representation.periodAction_tensorMap_eq_tensorMap_comp`,
+  `Representation.periodAction_tensorMap_eq_tensorMap_periodAction`: composition and intertwining
+  of `ρ.periodAction B` with `TensorProduct.map φ.toLinearMap f`.
+* `Representation.isBaseChange_periodInvariants`: bijectivity of `ρ.periodComparison B E` exhibits
+  `B ⊗[F] V` as the base change of `D_B(V)` along `E → B`.
 * `Representation.range_periodComparison`,
   `Representation.periodComparison_surjective_iff_span_eq_top`: the range of the comparison map
   is the `B`-span of `D_B(V)`.

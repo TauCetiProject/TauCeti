@@ -27,16 +27,24 @@ elements of `R` that become units in `A`, and with left inverses.
 
 Finally, for an `R`-algebra `A`, not necessarily commutative, and an `A`-module `M`, the action is
 an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
-`TensorProduct.lidOfCompatibleSMul` give this map only for commutative `A`.
+`TensorProduct.lidOfCompatibleSMul` give this map only for commutative `A`. We also provide
+submodule restriction of tensor-product maps `ψ ⊗ f` between `E`-submodules
+`D₁ ⊆ A ⊗[F] U` and `D₂ ⊆ B ⊗[F] V` along an algebra map `ψ : A →ₐ[F] B` commuting with the
+`E`-structure maps (`Submodule.restrictTensorMap`), together with the power formula
+`Submodule.pow_apply_coe_eq_tensorMap_pow` for an additive endomorphism restricting `φ ⊗ 1`.
 
 ## Main definitions
 
 * `TauCeti.tensorSMul`: the action map `A ⊗[R] M →ₗ[A] M`, `a ⊗ m ↦ a • m`.
 * `Submodule.restrictTensorMap` (`Submodule.restrictTensorMap_apply_coe`): restricting
-  `TensorProduct.map ψ.toLinearMap f` to an `E`-submodule `D ⊆ B ⊗[F] V` when `ψ : B →ₐ[F] B`
-  fixes `E` pointwise and `ψ ⊗ f` preserves `D`.
+  `TensorProduct.map ψ.toLinearMap f` to an `E`-linear map `D₁ →ₗ[E] D₂` between `E`-submodules
+  `D₁ ⊆ A ⊗[F] U` and `D₂ ⊆ B ⊗[F] V`, where `ψ : A →ₐ[F] B` satisfies
+  `ψ (algebraMap E A e) = algebraMap E B e` and `ψ ⊗ f` maps `D₁` into `D₂`.
 
 ## Main results
+
+* `Submodule.pow_apply_coe_eq_tensorMap_pow`: when `φ ⊗ 1` restricts to `T : Module.End ℕ D` on an
+  `E`-submodule `D ⊆ B ⊗[F] V`, every natural power `T ^ k` acts on `D` as `(φ ^ k) ⊗ 1`.
 
 * `AlgHom.rTensor_toLinearMap_apply_smul`: the scalar-extension comparison induced by an algebra
   map is semilinear over that map.
