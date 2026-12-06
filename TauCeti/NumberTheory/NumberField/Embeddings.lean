@@ -31,6 +31,8 @@ to completions.
   `(K →+* F) ≃ (K →ₐ[ℚ] AlgebraicClosure F)`.
 * `RingHom.finiteDimensional_adjoin_range`: the image of a number field generates a finite
   dimensional subalgebra over any field.
+* `RingHom.comp_left_bijective`: a ring homomorphism between algebraically closed fields of
+  characteristic zero induces a bijection on the embeddings of a number field.
 -/
 
 public section
@@ -64,6 +66,16 @@ end TauCeti.NumberField
 namespace RingHom
 
 variable {K : Type*} [Field K] [NumberField K]
+
+/-- A ring homomorphism `ι : A →+* B` between algebraically closed fields of characteristic zero
+induces a bijection `σ ↦ ι ∘ σ` from the embeddings of a number field `K` into `A` to those into
+`B`: both sets have `[K : ℚ]` elements, and composition with the injective `ι` is injective. -/
+theorem comp_left_bijective {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A] [Field B]
+    [CharZero B] [IsAlgClosed B] (ι : A →+* B) :
+    Function.Bijective fun σ : K →+* A ↦ ι.comp σ :=
+  (Fintype.bijective_iff_injective_and_card _).mpr
+    ⟨fun σ τ h ↦ RingHom.ext fun x ↦ ι.injective congr($h x),
+      by rw [NumberField.Embeddings.card, NumberField.Embeddings.card]⟩
 
 /-- The image of a number field `K` in an `L`-algebra `A` generates a finite dimensional
 `L`-subalgebra: it is spanned by the images of a `ℚ`-basis of `K`. -/
