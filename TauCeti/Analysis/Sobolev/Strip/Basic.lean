@@ -378,6 +378,13 @@ theorem coeFn_derivTL {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : jetClosure p (testS
     derivTL F₀ F₁ p x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.2 :=
   ContinuousLinearMap.coeFn_compLpL _ _
 
+/-- The `t`-derivative of an `Lᵖ` jet in the closure of the jets of test sections is the
+projection to the third component applied pointwise to it. -/
+theorem derivTL_eq_compLpL {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : jetClosure p (testSection F₀ F₁)) :
+    derivTL F₀ F₁ p x = ((ContinuousLinearMap.snd ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p stripMeasure x :=
+  (rfl)
+
 /-- The value of an element of `H1` does not depend on the boundary conditions it is considered
 with. -/
 @[simp]

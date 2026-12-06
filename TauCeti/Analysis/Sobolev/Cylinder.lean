@@ -351,6 +351,13 @@ theorem coeFn_derivTL (x : W1p V p) :
     derivTL p x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.2 :=
   ((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).coeFn_compLpL _
 
+/-- The `t`-derivative of an element of `W1p V p` is the projection to the third component
+applied pointwise to its jet. -/
+theorem derivTL_eq_compLpL (x : W1p V p) :
+    derivTL p x = ((ContinuousLinearMap.snd ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p stripMeasure x :=
+  (rfl)
+
 /-- The `W^{1,p}` norm of an element of `W1p V p` is at most the sum of the `Lᵖ` norms of the
 three components `ξ`, `ξ_s`, `ξ_t` of its jet. -/
 theorem norm_le_norm_valueL_add_norm_derivSL_add_norm_derivTL (x : W1p V p) :
