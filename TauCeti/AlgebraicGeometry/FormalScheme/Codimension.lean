@@ -128,9 +128,9 @@ theorem coe_localCodim_add_ringKrullDim_stalk
   rw [localCodim_def]
   exact_mod_cast tsub_add_cancel_of_le (WithBot.coe_le_coe.mp h)
 
-/-- The local codimension is finite when the target local ring is noetherian, for instance over a
-locally noetherian formal scheme. -/
-theorem localCodim_lt_top [IsNoetherianRing (X.presheaf.stalk (f.hom.base z))] :
+/-- The local codimension is finite when the target local ring has finite Krull dimension,
+for instance over a locally noetherian formal scheme. -/
+theorem localCodim_lt_top [(maximalIdeal (X.presheaf.stalk (f.hom.base z))).FiniteHeight] :
     localCodim f z < ⊤ :=
   (tsub_le_self.trans_lt (Ideal.height_lt_top_of_isPrime)).trans_eq' (localCodim_def f z)
 
