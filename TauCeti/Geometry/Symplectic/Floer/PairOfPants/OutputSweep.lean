@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.GluedDisc
 
 /-!
 # The output sweep of the pair of pants

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.OutputSweep
 public import TauCeti.Topology.Homotopy.AsymptoticCylinder
 public import TauCeti.Topology.PathSpace.CollaredTrans

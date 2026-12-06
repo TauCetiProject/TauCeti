@@ -300,13 +300,6 @@ variable {E H M V W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topolog
   [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
   {u : ℝ × ℝ → M}
 
-/-- A map `C^n` on the pair of pants composed with the core chart is `C^n`. -/
-private theorem contMDiff_comp_pairOfPantsCoreChart {n : ℕ∞}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) :
-    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (u ∘ pairOfPantsCoreChart) :=
-  hu.comp_contMDiff contDiff_pairOfPantsCoreChart.contMDiff
-    pairOfPantsCoreChart_mem_thricePuncturedSphereReal
-
 /-- The output end of `u`, read with the height `s ≥ 0` growing towards the puncture through the
 clamped end chart, is a `C^n` map of the whole plane. -/
 private theorem contMDiff_comp_endClampChart_comp_neg {n : ℕ∞}

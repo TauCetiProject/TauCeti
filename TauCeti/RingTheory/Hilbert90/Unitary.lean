@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.RingTheory.Hilbert90.Profinite
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.RingTheory.AdjoinRoot.Automorphism
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Charpoly
 import TauCeti.Algebra.Polynomial.Star
@@ -82,12 +83,11 @@ private theorem exists_polynomial_mul_mul_conjTranspose_eq_one [IsProfiniteRing 
   have : IsProfiniteRing (AdjoinRoot Q) := IsProfiniteRing.of_free_of_finite O
   let θ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map τ Q Q (by rw [hQτ])
   let ρ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map (starRingEnd O) Q Q (by rw [hQ_star])
-  have hθ_of (i : ℕ) (a : O) : (θ ^ i) (AdjoinRoot.of Q a) = AdjoinRoot.of Q ((τ ^ i) a) := by
-    have h_semiconj : Function.Semiconj (AdjoinRoot.of Q) τ θ := fun a ↦ by simp [θ]
-    rw [RingHom.coe_pow, RingHom.coe_pow, (h_semiconj.iterate_right i).eq]
-  have hθ_pow : θ ^ p = 1 := AdjoinRoot.ringHom_ext
-    (RingHom.ext fun a ↦ by simp only [RingHom.comp_apply, hθ_of, hτ, RingHom.coe_one, id_eq])
-    (by rw [RingHom.coe_pow, Function.iterate_fixed (by simp [θ]), RingHom.coe_one, id_eq])
+  have h_semiconj : Function.Semiconj (AdjoinRoot.of Q) τ θ := fun a ↦ by simp [θ]
+  have hθ_of (i : ℕ) (a : O) : (θ ^ i) (AdjoinRoot.of Q a) = AdjoinRoot.of Q ((τ ^ i) a) :=
+    AdjoinRoot.ringHom_pow_apply_of h_semiconj i a
+  have hθ_pow : θ ^ p = 1 :=
+    AdjoinRoot.ringHom_pow_eq_one_of_pow_eq_one h_semiconj (by simp [θ]) hτ
   obtain ⟨g, y₀, hθg, rfl, hg⟩ := exists_fixed_mul_mul_map_eq_one (ρ := ρ) hθ_pow
     (e := AdjoinRoot.of Q e) (by simp only [hθ_of, ← map_sum, he, map_one])
     (AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ by simp [ρ]) (by simp [ρ]))
