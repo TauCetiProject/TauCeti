@@ -161,8 +161,7 @@ theorem apply_apply_le_of_add_hodgeStar_eq {G : E [⋀^Fin 2]→L[ℝ] ℝ}
         ‖v‖ ^ 2 := by
   have h := hermitianForm_apply_self_le_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hφ hβ hr hβK hGeq hC
     hGm v
-  rwa [AlmostComplexStructure.hermitianForm_apply_self, inner_alternatingFormEquiv_symm_ιMulti]
-    at h
+  rwa [J.hermitianForm_alternatingFormEquiv_symm_apply_self] at h
 
 /-- **Taubes's monotonicity inequality for large-parameter solutions in a flat chart.** Let `F` be
 a closed `C¹` two-form field on the ball `ball c R`, and let `φ`, `β` be continuous fields of
