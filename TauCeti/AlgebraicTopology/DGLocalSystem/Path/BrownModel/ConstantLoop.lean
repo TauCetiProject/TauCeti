@@ -53,7 +53,7 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
   (`TauCeti.BrownModel.exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two`).
   The space `Q` is aspherical exactly when `i_{Q*}` is injective over `ℤ` in every degree
   (`isAspherical_iff_forall_injective_homologyMap_directMap_constContractibleLoop` in the namespace
-  `TauCeti.BrownModel`), and for aspherical `Q` it is injective over every ring.
+  `TauCeti.BrownModel`).
 * For an aspherical `Q`, such as a torus `ι → S¹` (`Circle.isAspherical_pi`), `i_Q` is a weak
   homotopy equivalence, so `i_{Q*}` is an isomorphism for every DG local system on `𝓛₀Q`, not only
   for `𝓕` (`TauCeti.BrownModel.quasiIso_directMap_constContractibleLoop`): no choice of DG
@@ -409,19 +409,6 @@ theorem kernelHomologyMapDirectMapConstContractibleLoopIso_inv_ι (n : ℕ) :
   -- The inverse of `kernel.mapIso` is `kernel.map` along the inverse isomorphisms.
   simp only [kernel.mapIso, kernel.lift_ι]
   rw [kernelBasedConstContractibleMoorePathsInclusionIso_inv_ι_assoc]
-
-/-- **For an aspherical space, `i_{Q*}` is injective** (Proposition 5.11 of
-Barraud–Damian–Humilière–Oancea, aspherical case). In the setting of
-`TauCeti.BrownModel.homologyMap_directMap_moorePathFromSingularHomologyIso_hom`, if `Q` is
-aspherical, the direct map `i_{Q*}` is injective in every degree, with any coefficient ring: its
-kernel is the reduced homology of the double loop space, which vanishes. -/
-theorem injective_homologyMap_directMap_constContractibleLoop_of_isAspherical
-    (hQ : IsAspherical Q x) (n : ℕ) :
-    Function.Injective (homologyMap (ν.directMap (fibrationLocalSystem R
-        (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x)))
-        (-n)).hom :=
-  (injective_homologyMap_directMap_constContractibleLoop_iff Q x M N ν hk_mem hk n).2
-    (hQ.injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion n)
 
 end DirectMap
 
