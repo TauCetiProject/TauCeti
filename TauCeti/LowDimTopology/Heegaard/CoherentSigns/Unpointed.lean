@@ -616,9 +616,7 @@ theorem quotientRangeCoboundaryUnpointedEquiv_mk (x : H.Generator)
       (character x (restrict s), surfaceSign s x) := by
   rw [quotientRangeCoboundaryUnpointedEquiv, MulEquiv.trans_apply,
     quotientRangeCoboundaryFamilySignEquiv_mk]
-  simp only [MulEquiv.prodCongr, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_mk, Equiv.prodCongr_apply,
-    EquivLike.coe_coe, MulEquiv.coe_refl, Prod.map_apply, id_eq, MulEquiv.piUnique_apply,
-    familySign_one_apply]
+  simp [MulEquiv.prodCongr]
 
 /-- The inverse of the classification sends a character `ψ` and a sign `ε` to the class of the
 extension through the basepoint of the coherent sign system `ofCharacter r ψ`, for any reference
