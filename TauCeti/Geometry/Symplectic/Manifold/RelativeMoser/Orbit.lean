@@ -15,6 +15,8 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.Geometry.Symplectic.Manifold.Opens
+import TauCeti.Geometry.Symplectic.Manifold.PrescribedDerivative.Equivariant
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.ProperAction.Basic
 
@@ -44,14 +46,15 @@ The proof has two steps.
   which gives a tube `Φ₂` around the orbit of `x₂`. At `y₀ = [1, 0]` the differential of
   `Φ₂` is `A` composed with that of `Φ₁`, so the two pulled back forms `Φ₁^* σ₁` and `Φ₂^* σ₂` on
   the balanced product agree at `y₀`.
-* **Moser's argument along the orbit.** Two closed invariant forms which agree at a point `y`,
-  one of them nondegenerate there, agree and are nondegenerate along the whole orbit `G • y`, the
-  image of the smooth embedding of `G ⧸ G_y`. The equivariant relative Moser theorem along a
-  compact embedded submanifold then gives an equivariant diffeomorphism `Θ`, fixing the orbit with
-  identity differential there, which pulls one form back to the other near the orbit
-  (`TauCeti.SmoothTwoForm.exists_equivariant_diffeomorph_fix_orbit_eventually_mpullback_eq`).
-  The required map is `Φ = Φ₂ ∘ Θ ∘ Φ₁⁻¹`, restricted to the image of an invariant open
-  neighbourhood of the orbit in the balanced product.
+* **Moser's argument along the orbit.** Both pulled back forms are invariant, so they agree, and
+  `Φ₁^* σ₁` is nondegenerate, along the whole orbit of `y₀`, the image of the smooth embedding of
+  the compact manifold `G ⧸ G_{y₀}`. The equivariant Moser correction of a partial diffeomorphism
+  along a compact embedded submanifold
+  (`TauCeti.SmoothTwoForm.exists_equivariant_diffeomorph_opens_mfderiv_eq_of_eval₂_eq`) turns `Φ₂`
+  into an equivariant diffeomorphism `φ` between invariant open neighbourhoods of the orbit in the
+  balanced product and of the orbit of `x₂`, with `φ^* σ₂ = Φ₁^* σ₁` and the same value and
+  differential as `Φ₂` along the orbit. The required map is `Φ = φ ∘ Φ₁⁻¹`, restricted to the
+  image of an invariant open neighbourhood of the orbit in the balanced product.
 
 The linear slice `L` is taken as data, as in the tube theorem: the smooth representation `Z` of
 `K` and the map `L` are those of a chosen model, such as the slice `𝔪* × V` of the local normal
@@ -60,8 +63,6 @@ argument.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.exists_equivariant_diffeomorph_fix_orbit_eventually_mpullback_eq`: the
-  equivariant relative Moser theorem along an orbit.
 * `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq`: orbits with the same
   stabilizer and linear symplectic data have equivariantly symplectomorphic neighbourhoods, by a
   map with the prescribed differential.
@@ -105,107 +106,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂] [T2Space M₂]
   [MulAction G M₂] [ContMDiffSMul I I₂ ∞ G M₂]
 
-/-! ### Moser's argument along an orbit -/
-
-variable (G I) in
-include I in
-/-- **The equivariant relative Moser theorem along an orbit.** Let a compact Lie group `G` act
-smoothly on a boundaryless second-countable Hausdorff manifold `Y`, preserving closed two-forms
-`σ₀` and `σ₁`, and let `y` be a point at which `σ₀` is nondegenerate and `σ₀` and `σ₁` agree as
-bilinear forms on `T_y Y`. Then there is a diffeomorphism `Θ` of `Y` which commutes with the
-action, fixes every point of the orbit `G • y`, moves only the points of a compact set and pulls
-`σ₁` back to `σ₀` on a neighbourhood of the orbit. Its differential at every point of the orbit is
-the identity. -/
-theorem exists_equivariant_diffeomorph_fix_orbit_eventually_mpullback_eq
-    [SecondCountableTopology Y] {σ₀ σ₁ : SmoothTwoForm J Y} (h₀ : σ₀.IsClosed)
-    (h₁ : σ₁.IsClosed) (hG₀ : ∀ a : G, mpullback J J (a • ·) σ₀.val = σ₀.val)
-    (hG₁ : ∀ a : G, mpullback J J (a • ·) σ₁.val = σ₁.val) {y : Y}
-    (hnd : (σ₀.bilinFormAt y).Nondegenerate) (heq : σ₁.val y = σ₀.val y) :
-    ∃ Θ : Y ≃ₘ⟮J, J⟯ Y, (∀ a : G, Θ (a • y) = a • y) ∧
-      (∃ C, IsCompact C ∧ ∀ x ∉ C, Θ x = x) ∧
-      (∀ᶠ x in 𝓝ˢ (orbit G y), (SmoothForm.mpullback Θ Θ.contMDiff σ₁).val x = σ₀.val x) ∧
-      (∀ a : G, mfderiv J J Θ (a • y) = ContinuousLinearMap.id ℝ (TangentSpace J (a • y))) ∧
-      ∀ (a : G) (x : Y), Θ (a • x) = a • Θ x := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : ContinuousSMul G Y := ContMDiffSMul.continuousSMul (I := I) (I' := J) ∞
-  have : ProperSMul G Y := properSMul_of_compactSpace G Y
-  -- The orbit is the image of the smooth embedding `[a] ↦ a • y` of `G ⧸ G_y`.
-  have hcl : IsClosed (stabilizer G y : Set G) := isClosed_stabilizer (continuous_id.smul
-    continuous_const)
-  let _ := Subgroup.quotientChartedSpaceOfIsClosed I hcl
-  have := Subgroup.isManifold_quotientOfIsClosed (I := I) hcl
-  set f := SmoothEmbedding.ofIsSmoothEmbedding _
-    (isSmoothEmbedding_ofQuotientStabilizer (I := I) (I' := J) hcl) with hf
-  have hfa (a : G) : f a = a • y := by simp [hf]
-  have hfq (q : G ⧸ stabilizer G y) : ∃ a : G, f q = a • y := by
-    induction q using QuotientGroup.induction_on with
-    | H a => exact ⟨a, hfa a⟩
-  have hrange : range f = orbit G y := by
-    ext x
-    exact ⟨fun ⟨q, hq⟩ ↦ hq ▸ (hfq q).elim fun a ha ↦ ha ▸ mem_orbit y a,
-      fun ⟨a, ha⟩ ↦ ⟨a, (hfa a).trans ha⟩⟩
-  -- By invariance, the forms agree and `σ₀` is nondegenerate along the whole orbit.
-  have heq' (a : G) : σ₁.val (a • y) = σ₀.val (a • y) :=
-    sub_eq_zero.1 (RoughForm.apply_smul_eq_zero_of_mpullback_inv_smul_eq
-      (γ := σ₁.val - σ₀.val) (g := a) (x := y) (by rw [map_sub, hG₀, hG₁]) (sub_eq_zero.2 heq))
-  have := ContMDiffSMul.contMDiffConstSMul I (I' := J) (G := G) (M := Y) (n := ∞)
-  have hnd' (a : G) : (σ₀.bilinFormAt (a • y)).Nondegenerate :=
-    (nondegenerate_bilinFormAt_smul_iff (g := a)
-      (Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans (hG₀ a))) y).2 hnd
-  obtain ⟨Θ, hΘf, hΘC, hΘ, hΘ1, hΘG⟩ :=
-    exists_equivariant_diffeomorph_fix_embedding_eventually_mpullback_eq G I f
-      (fun a q ↦ (hfq q).elim fun b hb ↦ ⟨((a * b : G) : G ⧸ stabilizer G y), by
-        rw [hfa, hb, mul_smul]⟩) h₀ h₁ hG₀ hG₁
-      (fun q ↦ (hfq q).elim fun a ha ↦ ha ▸ hnd' a) (fun q ↦ (hfq q).elim fun a ha ↦ ha ▸ heq' a)
-  refine ⟨Θ, fun a ↦ hfa a ▸ hΘf a, hΘC, hrange ▸ hΘ, fun a ↦ ?_, hΘG⟩
-  have h := hΘ1 a
-  rw [hfa] at h
-  exact h
-
 /-! ### Comparing two equivariant maps from a common model -/
-
-omit [FiniteDimensional ℝ E₁] [I₁.Boundaryless] [T2Space M₁] [FiniteDimensional ℝ E₂]
-  [I₂.Boundaryless] [T2Space M₂] in
-include I in
-/-- **The Moser step on a common model.** Let `f₁ : Y → M₁` and `f₂ : Y → M₂` be smooth
-equivariant maps into symplectic `G`-manifolds whose pullbacks of the invariant forms agree at `y`,
-with `f₁` a local diffeomorphism there. Then an equivariant diffeomorphism of `Y` fixing the orbit
-of `y`, with identity differential along it, pulls `f₂^* σ₂` back to `f₁^* σ₁` near the orbit. -/
-private theorem exists_diffeomorph_mpullback_mpullback_eq [SecondCountableTopology Y]
-    {σ₁ : SmoothTwoForm I₁ M₁} {σ₂ : SmoothTwoForm I₂ M₂} (hσ₁ : σ₁.IsClosed)
-    (hσ₂ : σ₂.IsClosed)
-    (hG₁ : ∀ g : G, SmoothForm.mpullback (fun x : M₁ ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ₁ = σ₁)
-    (hG₂ : ∀ g : G, SmoothForm.mpullback (fun x : M₂ ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ₂ = σ₂)
-    {f₁ : Y → M₁} {f₂ : Y → M₂} (hf₁ : ContMDiff J I₁ ∞ f₁) (hf₂ : ContMDiff J I₂ ∞ f₂)
-    (hf₁G : ∀ (g : G) (y : Y), f₁ (g • y) = g • f₁ y)
-    (hf₂G : ∀ (g : G) (y : Y), f₂ (g • y) = g • f₂ y) {y : Y}
-    (hy : Bijective (mfderiv J I₁ f₁ y)) (hnd : (σ₁.bilinFormAt (f₁ y)).Nondegenerate)
-    (heq : ∀ a b : TangentSpace J y,
-      σ₂.eval₂ (f₂ y) (mfderiv J I₂ f₂ y a) (mfderiv J I₂ f₂ y b) =
-        σ₁.eval₂ (f₁ y) (mfderiv J I₁ f₁ y a) (mfderiv J I₁ f₁ y b)) :
-    ∃ Θ : Y ≃ₘ⟮J, J⟯ Y, (∀ a : G, Θ (a • y) = a • y) ∧
-      (∀ᶠ x in 𝓝ˢ (orbit G y), (SmoothForm.mpullback Θ Θ.contMDiff
-        (SmoothForm.mpullback f₂ hf₂ σ₂)).val x = (SmoothForm.mpullback f₁ hf₁ σ₁).val x) ∧
-      (∀ a : G, mfderiv J J Θ (a • y) = ContinuousLinearMap.id ℝ (TangentSpace J (a • y))) ∧
-      ∀ (a : G) (x : Y), Θ (a • x) = a • Θ x := by
-  have := ContMDiffSMul.contMDiffConstSMul I (I' := J) (G := G) (M := Y) (n := ∞)
-  have := ContMDiffSMul.contMDiffConstSMul I (I' := I₁) (G := G) (M := M₁) (n := ∞)
-  have := ContMDiffSMul.contMDiffConstSMul I (I' := I₂) (G := G) (M := M₂) (n := ∞)
-  obtain ⟨Θ, hΘy, -, hΘ, hΘ1, hΘG⟩ :=
-    exists_equivariant_diffeomorph_fix_orbit_eventually_mpullback_eq G I (hσ₁.mpullback f₁ hf₁)
-    (hσ₂.mpullback f₂ hf₂)
-    (fun g ↦ SmoothForm.mpullback_smul_mpullback_of_map_smul hf₁ (hf₁G g)
-      ((SmoothForm.coe_mpullback _ _ _).symm.trans (congrArg Subtype.val (hG₁ g))))
-    (fun g ↦ SmoothForm.mpullback_smul_mpullback_of_map_smul hf₂ (hf₂G g)
-      ((SmoothForm.coe_mpullback _ _ _).symm.trans (congrArg Subtype.val (hG₂ g))))
-    ((nondegenerate_bilinFormAt_mpullback_iff hf₁ σ₁ hy).2 hnd)
-    (SmoothBundleForm.apply_eq_of_eval₂_eq fun a b ↦ by
-      rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback]
-      exact heq a b)
-  exact ⟨Θ, hΘy, hΘ, hΘ1, hΘG⟩
 
 omit [FiniteDimensional ℝ E] [TopologicalSpace G] [I.Boundaryless] [LieGroup I ∞ G]
   [CompactSpace G] [FiniteDimensional ℝ EY] [IsManifold J ∞ Y] [J.Boundaryless] [T2Space Y]
@@ -267,6 +168,70 @@ private theorem exists_partialDiffeomorph_symm_trans {σ₁ : SmoothTwoForm I₁
     rw [hd hy, hd hy, hval hy]
     exact hσ y hy a b
 
+omit [FiniteDimensional ℝ E₂] [I₂.Boundaryless] [T2Space M₂] in
+include I in
+/-- **Moser's argument along an orbit, relative to an equivariant map.** Let `θ` be a closed
+invariant two-form on `Y`, nondegenerate at `y₀`, and let `Φ₂` be a smooth equivariant map from
+`Y` into a symplectic `G`-manifold, a partial diffeomorphism near the orbit of `y₀`, with
+`Φ₂^* σ₂ = θ` at `y₀`. Then an equivariant diffeomorphism `φ` between invariant open
+neighbourhoods of the orbits of `y₀` and `Φ₂ y₀` pulls `σ₂` back to `θ` and agrees with `Φ₂` to
+first order at `y₀`. -/
+private theorem exists_equivariant_diffeomorph_opens_of_apply_eq [SecondCountableTopology Y]
+    {θ : SmoothTwoForm J Y} (hθ : θ.IsClosed)
+    (hθG : ∀ g : G, mpullback J J (g • ·) θ.val = θ.val) {σ₂ : SmoothTwoForm I₂ M₂}
+    (hσ₂ : σ₂.IsClosed) (hG₂ : ∀ g : G, SmoothForm.mpullback (fun x : M₂ ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ₂ = σ₂)
+    (Φ₂ : PartialDiffeomorph J I₂ Y M₂ ∞) (hΦ₂ : ContMDiff J I₂ ∞ Φ₂)
+    (hΦ₂G : ∀ (g : G) (y : Y), Φ₂ (g • y) = g • Φ₂ y) {y₀ : Y}
+    (h₂ : ∀ g : G, g • y₀ ∈ Φ₂.source) (hnd : (θ.bilinFormAt y₀).Nondegenerate)
+    (heq : (SmoothForm.mpullback Φ₂ hΦ₂ σ₂).val y₀ = θ.val y₀) :
+    ∃ (U₀ : Opens Y) (U₁ : Opens M₂) (φ : U₀ ≃ₘ⟮J, I₂⟯ U₁),
+      (∃ h : y₀ ∈ U₀, (φ ⟨y₀, h⟩ : M₂) = Φ₂ y₀ ∧
+        ∀ v, mfderiv J I₂ φ ⟨y₀, h⟩ v = mfderiv J I₂ Φ₂ y₀ v) ∧
+      (∀ (a : G) (x : U₀), ∃ h : a • (x : Y) ∈ U₀, (φ ⟨a • (x : Y), h⟩ : M₂) = a • (φ x : M₂)) ∧
+      SmoothForm.mpullback φ φ.contMDiff
+          (SmoothForm.mpullback (Subtype.val : U₁ → M₂) contMDiff_subtypeVal σ₂) =
+        SmoothForm.mpullback (Subtype.val : U₀ → Y) contMDiff_subtypeVal θ := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : ContinuousSMul G Y := ContMDiffSMul.continuousSMul (I := I) (I' := J) ∞
+  have : ProperSMul G Y := properSMul_of_compactSpace G Y
+  have := ContMDiffSMul.contMDiffConstSMul I (I' := J) (G := G) (M := Y) (n := ∞)
+  have := ContMDiffSMul.contMDiffConstSMul I (I' := I₂) (G := G) (M := M₂) (n := ∞)
+  -- The orbit of `y₀` is the image of the smooth embedding `[a] ↦ a • y₀` of `G ⧸ G_{y₀}`.
+  have hcl : IsClosed (stabilizer G y₀ : Set G) :=
+    isClosed_stabilizer (continuous_id.smul continuous_const)
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I hcl
+  have := Subgroup.isManifold_quotientOfIsClosed (I := I) hcl
+  set f := SmoothEmbedding.ofIsSmoothEmbedding _
+    (isSmoothEmbedding_ofQuotientStabilizer (I := I) (I' := J) hcl) with hf
+  have hfa (a : G) : f a = a • y₀ := by simp [hf]
+  have hfq (q : G ⧸ stabilizer G y₀) : ∃ a : G, f q = a • y₀ := by
+    induction q using QuotientGroup.induction_on with
+    | H a => exact ⟨a, hfa a⟩
+  -- By invariance, `Φ₂^* σ₂` and `θ` agree, and `θ` is nondegenerate, along the orbit.
+  have hσ₂G (g : G) : mpullback I₂ I₂ (g • ·) σ₂.val = σ₂.val :=
+    (SmoothForm.coe_mpullback _ _ _).symm.trans (congrArg Subtype.val (hG₂ g))
+  have hθ₂G (g : G) := SmoothForm.mpullback_smul_mpullback_of_map_smul hΦ₂ (hΦ₂G g) (hσ₂G g)
+  have heqf (q : G ⧸ stabilizer G y₀) :
+      (SmoothForm.mpullback Φ₂ hΦ₂ σ₂).val (f q) = θ.val (f q) := (hfq q).elim fun a ha ↦
+    ha ▸ sub_eq_zero.1 (RoughForm.apply_smul_eq_zero_of_mpullback_inv_smul_eq (g := a) (x := y₀)
+      (γ := (SmoothForm.mpullback Φ₂ hΦ₂ σ₂).val - θ.val) (by rw [map_sub, hθG, hθ₂G])
+      (sub_eq_zero.2 heq))
+  have hnd' (q : G ⧸ stabilizer G y₀) : (θ.bilinFormAt (f q)).Nondegenerate :=
+    (hfq q).elim fun a ha ↦ ha ▸ (nondegenerate_bilinFormAt_smul_iff (g := a)
+      (Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans (hθG a))) y₀).2 hnd
+  obtain ⟨U₀, U₁, φ, hφ, hφG, hφσ⟩ := exists_equivariant_diffeomorph_opens_mfderiv_eq_of_eval₂_eq G
+    I f (fun a q ↦ (hfq q).elim fun b hb ↦ ⟨((a * b : G) : G ⧸ stabilizer G y₀), by
+      rw [hfa, hb, mul_smul]⟩) hθ hθG hnd' hσ₂ hσ₂G Φ₂ (fun q ↦ (hfq q).elim fun a ha ↦ ha ▸ h₂ a)
+    (fun a x _ _ ↦ hΦ₂G a x) fun q v w ↦ by
+      rw [← SmoothForm.eval₂_mpullback (⇑Φ₂) hΦ₂, SmoothBundleForm.eval₂_apply,
+        SmoothBundleForm.eval₂_apply, heqf q]
+  refine ⟨U₀, U₁, φ, ?_, hφG, hφσ⟩
+  have h := hφ ((1 : G) : G ⧸ stabilizer G y₀)
+  rw [hfa, one_smul] at h
+  exact h
+
 omit [FiniteDimensional ℝ E₁] [I₁.Boundaryless] [T2Space M₁] [FiniteDimensional ℝ E₂]
   [I₂.Boundaryless] [T2Space M₂] in
 include I in
@@ -298,49 +263,49 @@ private theorem exists_partialDiffeomorph_of_eval₂_eq [SecondCountableTopology
       ∀ a : TangentSpace J y₀,
         mfderiv I₁ I₂ Φ (Φ₁ y₀) (mfderiv J I₁ Φ₁ y₀ a) = mfderiv J I₂ Φ₂ y₀ a := by
   have : ContinuousSMul G Y := ContMDiffSMul.continuousSMul (I := I) (I' := J) ∞
-  have hy₀ : y₀ ∈ Φ₁.source := by simpa using h₁ 1
-  have hinv := Φ₁.isInvertible_mfderiv (by simp) hy₀
-  -- Moser's argument on `Y` compares `Φ₁^* σ₁` and `Φ₂^* σ₂` near the orbit of `y₀`.
-  obtain ⟨Θ, hΘy, hΘ, hΘ1, hΘG⟩ := exists_diffeomorph_mpullback_mpullback_eq (I := I) hσ₁ hσ₂ hG₁
-    hG₂ hΦ₁ hΦ₂ hΦ₁G hΦ₂G ⟨hinv.injective, hinv.surjective⟩ hnd heq
-  obtain ⟨U, hU, hOU, hUeq⟩ := mem_nhdsSet_iff_exists.1 hΘ
-  set W := (⟨U ∩ Φ₁.source ∩ Θ ⁻¹' Φ₂.source, (hU.inter Φ₁.open_source).inter
-    (Φ₂.open_source.preimage Θ.continuous)⟩ : Opens Y).invariantCore G
-  have hW {y} (hy : y ∈ W) : y ∈ U ∧ y ∈ Φ₁.source ∧ Θ y ∈ Φ₂.source := by
-    have h := Opens.invariantCore_le G _ hy
-    exact ⟨h.1.1, h.1.2, h.2⟩
+  have := ContMDiffSMul.contMDiffConstSMul I (I' := J) (G := G) (M := Y) (n := ∞)
+  have := ContMDiffSMul.contMDiffConstSMul I (I' := I₁) (G := G) (M := M₁) (n := ∞)
+  have hinv := Φ₁.isInvertible_mfderiv (by simp) (by simpa using h₁ 1)
+  -- Moser's argument on `Y` corrects `Φ₂` to `φ : U₀ ≃ U₁` with `φ^* σ₂ = Φ₁^* σ₁`.
+  obtain ⟨U₀, U₁, φ, ⟨h0, hφ0, hdφ0⟩, hφG, hφσ⟩ := exists_equivariant_diffeomorph_opens_of_apply_eq
+    (I := I) (hσ₁.mpullback Φ₁ hΦ₁)
+    (fun g ↦ SmoothForm.mpullback_smul_mpullback_of_map_smul hΦ₁ (hΦ₁G g)
+      ((SmoothForm.coe_mpullback _ _ _).symm.trans (congrArg Subtype.val (hG₁ g))))
+    hσ₂ hG₂ Φ₂ hΦ₂ hΦ₂G h₂
+    ((nondegenerate_bilinFormAt_mpullback_iff hΦ₁ σ₁ ⟨hinv.injective, hinv.surjective⟩).2 hnd)
+    (SmoothBundleForm.apply_eq_of_eval₂_eq fun a b ↦ by
+      rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback]
+      exact heq a b)
+  -- Read `φ` as a partial diffeomorphism `Ψ` of `Y` into `M₂`, and glue `Ψ ∘ Φ₁⁻¹` on the
+  -- invariant core `W` of `U₀ ∩ Φ₁.source`.
+  obtain ⟨Ψ, hΨs, hΨ, hdΨ⟩ : ∃ Ψ : PartialDiffeomorph J I₂ Y M₂ ∞,
+      (∀ y ∈ U₀, y ∈ Ψ.source) ∧ (∀ y (hy : y ∈ U₀), Ψ y = φ ⟨y, hy⟩) ∧
+      ∀ y (hy : y ∈ U₀) (v : TangentSpace J y), mfderiv J I₂ Ψ y v = mfderiv J I₂ φ ⟨y, hy⟩ v :=
+    ⟨φ.toPartialDiffeomorph.liftOpens ⟨⟨_, h0⟩⟩ ⟨φ ⟨_, h0⟩⟩, fun y hy ↦ by
+      rw [PartialDiffeomorph.liftOpens_source]; exact ⟨⟨y, hy⟩, by simp, rfl⟩,
+      fun y hy ↦ (PartialDiffeomorph.liftOpens_apply_coe _ _ _ ⟨y, hy⟩).trans
+        (by rw [Diffeomorph.coe_toPartialDiffeomorph]),
+      fun y hy v ↦ (PartialDiffeomorph.mfderiv_liftOpens_apply_coe _ _ _ ⟨y, hy⟩ v).trans
+        (by rw [Diffeomorph.coe_toPartialDiffeomorph])⟩
+  set W := (⟨U₀ ∩ Φ₁.source, U₀.isOpen.inter Φ₁.open_source⟩ : Opens Y).invariantCore G
+  have hW {y} (hy : y ∈ W) : y ∈ U₀ ∧ y ∈ Φ₁.source := Opens.invariantCore_le G _ hy
   have hy₀W : y₀ ∈ W := Opens.mem_invariantCore.2 fun g ↦
-    ⟨⟨hOU (mem_orbit y₀ g), h₁ g⟩, by rw [mem_preimage, hΘy]; exact h₂ g⟩
-  -- On `W` the comparison map is `Ψ = Φ₂ ∘ Θ`.
-  set Ψ := Θ.toPartialDiffeomorph.trans Φ₂ with hΨ
-  have hΨc : ⇑Ψ = Φ₂ ∘ Θ := by
-    rw [hΨ, PartialDiffeomorph.coe_trans, Diffeomorph.coe_toPartialDiffeomorph]
-  have hΨd (y : Y) (u : TangentSpace J y) : mfderiv J I₂ Ψ y u =
-      mfderiv J I₂ Φ₂ (Θ y) (mfderiv J J Θ y u) := by
-    rw [hΨc]
-    exact mfderiv_comp_apply y (hΦ₂.mdifferentiableAt (by simp)) (Θ.mdifferentiable (by simp) y) u
-  have hWΨ : (W : Set Y) ⊆ Ψ.source := fun y hy ↦ by
-    rw [hΨ, PartialDiffeomorph.trans_source]
-    exact ⟨by simp, by rw [mem_preimage, Diffeomorph.coe_toPartialDiffeomorph]; exact (hW hy).2.2⟩
-  have hσ (y) (hy : y ∈ W) (a b : TangentSpace J y) :
-      σ₂.eval₂ (Ψ y) (mfderiv J I₂ Ψ y a) (mfderiv J I₂ Ψ y b) =
-        σ₁.eval₂ (Φ₁ y) (mfderiv J I₁ Φ₁ y a) (mfderiv J I₁ Φ₁ y b) := by
-    have h : (SmoothForm.mpullback Θ Θ.contMDiff (SmoothForm.mpullback Φ₂ hΦ₂ σ₂)).eval₂ y a b =
-        (SmoothForm.mpullback Φ₁ hΦ₁ σ₁).eval₂ y a b := by
-      rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, hUeq (hW hy).1]
-    rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback] at h
-    rw [hΨd y, hΨd y, hΨc]
-    exact h
-  obtain ⟨Φ, hx, hΦx, hΦG, hΦσ, hΦd⟩ := exists_partialDiffeomorph_symm_trans Φ₁ Ψ W.isOpen
-    (fun y hy ↦ (hW hy).2.1) hWΨ (fun g y hy ↦ ⟨Opens.smul_mem_invariantCore hy g, hΦ₁G g y,
-      by rw [hΨc, comp_apply, comp_apply, hΘG, hΦ₂G]⟩) hσ hy₀W
-  have hΘ₀ : Θ y₀ = y₀ := by simpa using hΘy 1
-  refine ⟨Φ, hx, by rw [hΦx, hΨc, comp_apply, hΘ₀], hΦG, hΦσ, fun a ↦ ?_⟩
-  have h1 := hΘ1 1
-  rw [one_smul] at h1
-  rw [hΦd, hΨd y₀, h1, hΘ₀]
-  exact congrArg _ (ContinuousLinearMap.id_apply a)
-
+    ⟨(hφG g ⟨y₀, h0⟩).elim fun h _ ↦ h, h₁ g⟩
+  obtain ⟨Φ, hx, hΦx, hΦG, hΦσ, hΦd⟩ := exists_partialDiffeomorph_symm_trans (σ₁ := σ₁)
+    (σ₂ := σ₂) Φ₁ Ψ W.isOpen (fun y hy ↦ (hW hy).2) (fun y hy ↦ hΨs y (hW hy).1)
+    (fun g y hy ↦ ⟨Opens.smul_mem_invariantCore hy g, hΦ₁G g y,
+      (hφG g ⟨y, (hW hy).1⟩).elim fun h hg ↦ by rw [hΨ _ h, hg, hΨ _ (hW hy).1]⟩)
+    (fun y hy a b ↦ by
+      have h := congrArg (fun τ : SmoothTwoForm J U₀ ↦ τ.eval₂ ⟨y, (hW hy).1⟩ a b) hφσ
+      rw [hdΨ y (hW hy).1, hdΨ y (hW hy).1, hΨ y (hW hy).1]
+      -- Evaluate `φ^* σ₂ = Φ₁^* σ₁` at `y`, removing the inclusions of `U₀` and `U₁`.
+      exact (eval₂_mpullback_subtype_val _ _ _).symm.trans
+        ((SmoothForm.eval₂_mpullback _ _ _ _ _ _).symm.trans (h.trans
+          ((eval₂_mpullback_subtype_val _ _ _).trans (SmoothForm.eval₂_mpullback _ _ _ _ _ _)))))
+    hy₀W
+  refine ⟨Φ, hx, hΦx.trans ?_, hΦG, hΦσ, fun a ↦ (hΦd a).trans ?_⟩
+  · rw [hΨ _ h0, hφ0]
+  · exact (hdΨ _ h0 a).trans (hdφ0 a)
 
 /-! ### Orbits with the same linear data -/
 

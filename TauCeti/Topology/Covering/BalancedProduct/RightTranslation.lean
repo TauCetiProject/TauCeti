@@ -165,6 +165,9 @@ instance : TopologicalSpace K.RightTranslation := inferInstanceAs (TopologicalSp
 
 instance [T2Space G] : T2Space K.RightTranslation := inferInstanceAs (T2Space G)
 
+instance [SecondCountableTopology G] : SecondCountableTopology K.RightTranslation :=
+  inferInstanceAs (SecondCountableTopology G)
+
 theorem continuous_toRightTranslation : Continuous K.toRightTranslation :=
   continuous_id
 
@@ -630,7 +633,6 @@ homeomorphisms: it is the image of `G × Z` under an open quotient map. -/
 instance instSecondCountableTopologyRightTranslation [SecondCountableTopology G]
     [SecondCountableTopology Z] [ContinuousConstSMul K Z] :
     SecondCountableTopology (BalancedProduct K K.RightTranslation Z) :=
-  haveI : SecondCountableTopology K.RightTranslation := ‹SecondCountableTopology G›
   ContinuousConstSMul.secondCountableTopology
 
 end Topology
