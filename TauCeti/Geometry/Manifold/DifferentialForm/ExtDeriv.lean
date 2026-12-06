@@ -398,6 +398,40 @@ theorem mextDeriv_ofFunction (f : M → F) (x : M) :
   rw [← mextDerivWithin_univ, mextDerivWithin_ofFunction f (uniqueMDiffWithinAt_univ I),
     mvfderivWithin_univ]
 
+/-- **The differential of a function in a chart.** In the extended chart `φ` at `x₀`, the
+coordinate expression of the differential `d f` of a function differentiable at `φ⁻¹ z` is, at
+`z`, the derivative of the coordinate expression `f ∘ φ⁻¹` within the chart target, read as a
+one-form. -/
+theorem RoughForm.inChartAt_mextDeriv_ofFunction [IsManifold I 1 M] {f : M → F} {x₀ : M} {z : E}
+    (hz : z ∈ (extChartAt I x₀).target)
+    (hf : MDifferentiableAt I 𝓘(ℝ, F) f ((extChartAt I x₀).symm z)) :
+    (mextDeriv (RoughForm.ofFunction I f)).inChartAt x₀ z =
+      ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1)
+        (fderivWithin ℝ (f ∘ (extChartAt I x₀).symm) (extChartAt I x₀).target z) := by
+  -- The chain rule computes the derivative of `f ∘ φ⁻¹` within `range I`, hence within the
+  -- smaller chart target, at which the derivative is unique.
+  have hderiv : HasFDerivWithinAt (f ∘ (extChartAt I x₀).symm)
+      ((mfderiv I 𝓘(ℝ, F) f ((extChartAt I x₀).symm z)).comp
+        (mfderivWithin 𝓘(ℝ, E) I (extChartAt I x₀).symm (range I) z)) (range I) z :=
+    hasMFDerivWithinAt_iff_hasFDerivWithinAt.mp
+      (hf.hasMFDerivAt.comp_hasMFDerivWithinAt z
+        (mdifferentiableWithinAt_extChartAt_symm hz).hasMFDerivWithinAt)
+  have hfd : fderivWithin ℝ (f ∘ (extChartAt I x₀).symm) (extChartAt I x₀).target z =
+      (mfderiv I 𝓘(ℝ, F) f ((extChartAt I x₀).symm z)).comp
+        (mfderivWithin 𝓘(ℝ, E) I (extChartAt I x₀).symm (range I) z) :=
+    -- The derivative is typed between tangent spaces, so the model spaces are given explicitly.
+    HasFDerivWithinAt.fderivWithin (𝕜 := ℝ) (E := E) (F := F)
+      (hderiv.mono (extChartAt_target_subset_range x₀)) (uniqueDiffOn_extChartAt_target x₀ z hz)
+  rw [hfd]
+  ext v
+  simp only [inChartAt_apply, mextDeriv_ofFunction,
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_apply_eq_mfderiv_apply]
+  -- `simp` cannot rewrite the right side: its derivative is typed between tangent spaces, whose
+  -- instances agree with those of `E →L[ℝ] F` only after unfolding `TangentSpace`. Up to that
+  -- unfolding, both sides are `mfderiv f (mfderivWithin φ⁻¹ (v 0))` by the definitions of
+  -- `ContinuousAlternatingMap.ofSubsingleton` and `ContinuousLinearMap.comp`.
+  rfl
+
 /-- The exterior derivative of the `0`-form of a function, evaluated on a tangent vector, is the
 manifold derivative of the function applied to that vector. -/
 theorem mextDeriv_ofFunction_apply (f : M → F) (x : M) (v : TangentSpace I x) :

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -79,6 +80,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   fixed neck length are `C²` in the charts of `M`.
 * `Compatible.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex`: so is the pair-of-pants
   structure, on the pair of pants.
+* `Compatible.exists_eq_pairOfPantsAlmostComplex`: the pair-of-pants structure extended to the
+  plane chart, `C²` and tamed on the pair of pants.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
@@ -377,6 +380,40 @@ theorem Compatible.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex
   rw [almostComplexInChartAt_apply, almostComplexInChartAt_apply, hJ' q.1 hq.1.1,
     h₀.pairOfPantsAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation J hJ
       (w := ⟨equivRealProdCLM.symm q.1, hq.1.1⟩) (interior_subset hq.2.1)]
+
+/-- **The pair-of-pants structure, extended to the plane chart.** Extending the pair-of-pants
+structure `TauCeti.SmoothTwoForm.Compatible.pairOfPantsAlmostComplex h₀ J hJ` off the pair of pants
+`S` by `J₀` gives a family of structures on the plane chart which agrees on `S` with the
+pair-of-pants structure, is `C²` on `S` in the charts of `M`
+(`TauCeti.SmoothTwoForm.Compatible.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex`), and
+is tamed by `ω` on `S`. -/
+theorem Compatible.exists_eq_pairOfPantsAlmostComplex {ω : SmoothTwoForm I M}
+    {J₀ : SmoothAlmostComplexStructure I M} (h₀ : ω.Compatible J₀)
+    {J : Puncture → ℝ → SmoothAlmostComplexStructure I M} (hJ : ∀ q t, ω.Tames (J q t))
+    (hJp : ∀ q, Periodic (J q) 1)
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J q p.1).toEndomorphism p.2))) :
+    ∃ J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x),
+      (∀ z (hz : z ∈ thricePuncturedSphereReal), J' z = (h₀.pairOfPantsAlmostComplex J hJ
+        ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt) ∧
+      (∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α J')
+        (thricePuncturedSphereReal ×ˢ (extChartAt I α).target)) ∧
+      ∀ z ∈ thricePuncturedSphereReal, ∀ x,
+        (h₀.isNondegenerate.symplecticFormAt x).Tames (J' z x) := by
+  classical
+  set J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x) := fun z ↦
+    if hz : z ∈ thricePuncturedSphereReal then
+      (h₀.pairOfPantsAlmostComplex J hJ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt
+    else J₀.almostComplexStructureAt
+  have hJ' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : J' z =
+      (h₀.pairOfPantsAlmostComplex J hJ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt :=
+    by simp only [J', hz, ↓reduceDIte]
+  refine ⟨J', hJ', h₀.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex hJ hJp hJs hJ',
+    fun z hz x ↦ ?_⟩
+  rw [hJ' z hz]
+  exact h₀.isNondegenerate.tames_iff.1 (h₀.tames_pairOfPantsAlmostComplex J hJ _) x
 
 end TauCeti.SmoothTwoForm
 

@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder
 public import TauCeti.Analysis.PDE.Regularity.Interior.Localization
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Analysis.PDE.Ellipticity.Extension
+import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.Localization
 
 /-!

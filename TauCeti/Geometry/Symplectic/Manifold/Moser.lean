@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SymplecticVectorField
 public import TauCeti.Geometry.Symplectic.Manifold.Family
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 
 /-!
 # Moser's stability theorem

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.Group.Pointwise.Interval
 
 /-!
-# Pointwise sums, iterated sumsets and affine reparametrizations of intervals
+# Pointwise sums, iterated sumsets, reciprocals and affine reparametrizations of intervals
 
 `Set.Icc_mul_Icc_of_semilatticeSup` and `Set.Icc_add_Icc_of_semilatticeSup` identify the
 pointwise product and sum of two nonempty closed intervals with the interval obtained by
@@ -20,11 +20,17 @@ using only a preorder and monotonicity of addition on both sides.
 In an ordered field, for `a < b` the affine reparametrization `s ↦ a + s (b - a)` maps `(0, 1)`
 bijectively onto `(a, b)` (`Set.bijOn_add_mul_sub_Ioo`); it reindexes sums over the times of a
 path on `[0, 1]` by the parameters of a segment.
+
+In a linearly ordered division ring, the reciprocals of a closed interval with positive endpoints
+form the closed interval between the reciprocals of its endpoints, in reverse order
+(`Set.image_inv_Icc_of_pos`), and the reciprocals of an unordered closed interval not containing
+`0` form the unordered closed interval between the reciprocals of its endpoints
+(`Set.image_inv_uIcc_of_notMem`). Mathlib's `Set.image_inv_Icc` is the ordered-group version.
 -/
 
 public section
 
-open scoped Pointwise
+open scoped Pointwise Interval
 
 namespace Set
 
@@ -37,6 +43,38 @@ theorem nsmul_Icc_subset {A : Type*} [AddMonoid A] [Preorder A] [AddLeftMono A]
   | succ k ih =>
     simp only [succ_nsmul]
     exact (add_subset_add ih Subset.rfl).trans (Icc_add_Icc_subset _ _ _ _)
+
+/-- In a linearly ordered division ring, the reciprocals of a closed interval with positive
+endpoints form the closed interval between the reciprocals of its endpoints, in reverse order. -/
+theorem image_inv_Icc_of_pos {K : Type*} [DivisionRing K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a b : K} (ha : 0 < a) (hb : 0 < b) :
+    Inv.inv '' Icc a b = Icc b⁻¹ a⁻¹ := by
+  -- Both `x⁻¹ ∈ [a, b]` and `x ∈ [b⁻¹, a⁻¹]` force `0 < x`, where inversion reverses the order.
+  rw [inv_involutive.image_eq_preimage_symm]
+  ext x
+  rcases lt_or_ge 0 x with hx | hx
+  · simp only [mem_preimage, mem_Icc, le_inv_comm₀ ha hx, inv_le_comm₀ hx hb, and_comm]
+  · exact iff_of_false (fun hx' ↦ ((inv_nonpos.2 hx).trans_lt ha).not_ge hx'.1)
+      fun hx' ↦ ((inv_pos.2 hb).trans_le hx'.1).not_ge hx
+
+/-- In a linearly ordered division ring, the reciprocals of an unordered closed interval not
+containing `0` form the unordered closed interval between the reciprocals of its endpoints. -/
+theorem image_inv_uIcc_of_notMem {K : Type*} [DivisionRing K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a b : K} (h : (0 : K) ∉ [[a, b]]) :
+    Inv.inv '' [[a, b]] = [[a⁻¹, b⁻¹]] := by
+  wlog hab : a ≤ b generalizing a b
+  · rw [uIcc_comm, this (uIcc_comm a b ▸ h) (le_of_not_ge hab), uIcc_comm]
+  rw [uIcc_of_le hab] at h ⊢
+  rcases lt_or_ge 0 a with ha | ha
+  · rw [image_inv_Icc_of_pos ha (ha.trans_le hab), uIcc_of_ge (inv_anti₀ ha hab)]
+  -- The negative case reflects through `0` to the positive one: inversion commutes with
+  -- negation, `(-x)⁻¹ = -x⁻¹`.
+  have hb : b < 0 := lt_of_not_ge fun hb ↦ h ⟨ha, hb⟩
+  have hS : Icc a b = Neg.neg '' Icc (-b) (-a) := by rw [image_neg_Icc, neg_neg, neg_neg]
+  rw [hS, image_comm fun x ↦ inv_neg (a := x),
+    image_inv_Icc_of_pos (neg_pos.2 hb) (neg_pos.2 (hab.trans_lt hb)),
+    ← uIcc_of_le (inv_anti₀ (neg_pos.2 hb) (neg_le_neg hab)), image_neg_uIcc]
+  simp only [inv_neg, neg_neg]
 
 /-- For `a < b`, the affine reparametrization `s ↦ a + s (b - a)` maps `(0, 1)` bijectively onto
 `(a, b)`. -/

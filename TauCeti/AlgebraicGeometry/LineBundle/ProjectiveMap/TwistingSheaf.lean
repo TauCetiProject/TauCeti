@@ -290,14 +290,14 @@ local notation "e" => L.projectiveMapPullbackTwistingSheafIso s c hcover
 its section and mapping coefficients along `c`. -/
 def evalProjectiveLinearForm : 𝒜 1 →ₛₗ[c] Γ(L.obj, ⊤) :=
   Finsupp.linearCombination Γ(X, ⊤) s ∘ₛₗ Finsupp.mapRange.linearMap c.toSemilinearMap ∘ₛₗ
-    (MvPolynomial.homogeneousSubmoduleOneBasis (R := R) (σ := I)).repr.toLinearMap
+    (homogeneousSubmoduleOneBasis (R := R) (σ := I)).repr.toLinearMap
 
 /-- Evaluating a variable gives the section assigned to its coordinate. -/
 @[simp]
 theorem evalProjectiveLinearForm_X (i : I) :
     L.evalProjectiveLinearForm s c
       ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩ = s i := by
-  rw [← MvPolynomial.homogeneousSubmoduleOneBasis_apply]
+  rw [← homogeneousSubmoduleOneBasis_apply]
   simp only [evalProjectiveLinearForm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Module.Basis.repr_self, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single,
     RingHom.coe_toSemilinearMap, map_one, Finsupp.linearCombination_single, one_smul]
@@ -326,8 +326,8 @@ theorem evalProjectiveLinearForm_apply (p : 𝒜 1) :
         simp only [pullbackForm, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe]
         rw [← Proj.toSpecCoeff_appTop_smul_toTwistingSheaf, map_smulₛₗ, Hom.app_smul, hc] }
   have heval : L.evalProjectiveLinearForm s c = pullbackLinearForm :=
-    (MvPolynomial.homogeneousSubmoduleOneBasis (R := R) (σ := I)).ext fun i ↦ by
-      rw [MvPolynomial.homogeneousSubmoduleOneBasis_apply, evalProjectiveLinearForm_X]
+    (homogeneousSubmoduleOneBasis (R := R) (σ := I)).ext fun i ↦ by
+      rw [homogeneousSubmoduleOneBasis_apply, evalProjectiveLinearForm_X]
       -- On a basis variable the comparison pulls back its coordinate section.
       change s i = (e).hom.app ⊤
         ((g).pullbackSectionsLE (Proj.twistingSheaf 𝒜 1) ⊤ ⊤ (g).preimage_top.ge

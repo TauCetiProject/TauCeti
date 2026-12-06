@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.Interior.Basic
+public import TauCeti.Analysis.PDE.Ellipticity.Basic
+public import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
 import TauCeti.Analysis.PDE.Regularity.Classical
 import TauCeti.Analysis.PDE.Regularity.InverseCoercive
 import TauCeti.MeasureTheory.Measure.OpenPos

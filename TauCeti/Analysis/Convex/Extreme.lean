@@ -18,7 +18,8 @@ the result applies to measures with scalars in `ℝ≥0∞`.
 
 Over a linearly ordered field, an extreme subset `B` of `A` absorbs every convex combination with
 strictly positive weights that it meets, as long as the convex hull of the points combined lies in
-`A`: all those points then lie in `B` (`IsExtreme.mem_of_centerMass_mem`). Consequently a point of
+`A`: all those points then lie in `B` (`IsExtreme.mem_of_centerMass_mem`). Its finite-set form
+with strictly positive weights is `IsExtreme.subset_of_centerMass_mem`. Consequently a point of
 `B` in the convex hull of `s` is already in the convex hull of `s ∩ B`
 (`IsExtreme.convexHull_inter_subset`). This is how a triangulation of a convex set restricts to
 each of its faces.
@@ -29,9 +30,12 @@ frontier, without convexity or finite dimension.
 
 Every subfamily of an affinely independent family spans an extreme subset of its convex hull
 (`AffineIndependent.isExtreme_convexHull`). Thus the faces of a simplex are extreme, without
-any topological or finite-dimensional assumption. A point of `A` that strictly maximizes a linear
+any topological or finite-dimensional assumption. The vertex-intersection form is
+`AffineIndependent.isExtreme_convexHull_inter`. A point of `A` that strictly maximizes a linear
 functional on `A` is an extreme point of `convexHull 𝕜 A`
-(`TauCeti.mem_extremePoints_convexHull_of_strict_max`).
+(`TauCeti.mem_extremePoints_convexHull_of_strict_max`). An extreme point of `A` on a segment
+between two points of `A` is one of its ends
+(`TauCeti.eq_or_eq_of_mem_extremePoints_of_mem_segment`).
 -/
 
 public section
@@ -68,6 +72,17 @@ theorem mem_extremePoints_iff_linearMap_mem_extremePoints
     apply hf
     apply h (f x₁) ((hmem x₁).2 hx₁) (f x₂) ((hmem x₂).2 hx₂)
     exact ⟨a, b, ha, hb, hab, by simpa only [map_add, map_smul] using congrArg f hmix⟩
+
+/-- An extreme point of `A` on the segment between two points of `A` is one of the two ends. -/
+theorem eq_or_eq_of_mem_extremePoints_of_mem_segment
+    {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [ZeroLEOneClass 𝕜]
+    [AddCommMonoid E] [Module 𝕜 E] {A : Set E} {a b x : E} (hx : x ∈ A.extremePoints 𝕜)
+    (ha : a ∈ A) (hb : b ∈ A) (h : x ∈ segment 𝕜 a b) : x = a ∨ x = b := by
+  rw [← insert_endpoints_openSegment] at h
+  rcases h with rfl | rfl | h
+  · exact Or.inl rfl
+  · exact Or.inr rfl
+  · exact Or.inl ((mem_extremePoints.1 hx).2 _ ha _ hb h).1.symm
 
 /-- A point of `A` at which a linear functional takes a strict maximum on `A` is an extreme point
 of `convexHull 𝕜 A`, without any topological or finite-dimensional assumption. -/
@@ -138,6 +153,16 @@ theorem IsExtreme.mem_of_centerMass_mem (hAB : IsExtreme 𝕜 A B) {t : Finset �
       fun j hj => hz j (mem_of_mem_erase hj)
   · rw [← add_div, div_self (add_pos hwi hpos).ne']
 
+/-- An extreme subset containing the centre of mass of a finite set with strictly positive
+weights contains all its points, provided their convex hull lies in the ambient set.
+No nonemptiness hypothesis is needed: the conclusion for the empty set is vacuous. -/
+theorem IsExtreme.subset_of_centerMass_mem (hAB : IsExtreme 𝕜 A B) {s : Finset E}
+    {w : E → 𝕜} (hw : ∀ x ∈ s, 0 < w x) (hsA : convexHull 𝕜 (s : Set E) ⊆ A)
+    (hB : s.centerMass w id ∈ B) : (s : Set E) ⊆ B := by
+  intro i hi
+  exact hAB.mem_of_centerMass_mem (t := s) (z := id) hw
+    (by simpa only [Set.image_id] using hsA) hB (mem_coe.1 hi)
+
 /-- A point of an extreme subset `B` of `A` which is a convex combination of points of `s` is a
 convex combination of the points of `s` lying in `B`, provided the convex hull of `s` lies in
 `A`. -/
@@ -207,6 +232,19 @@ theorem AffineIndependent.isExtreme_convexHull (hp : AffineIndependent 𝕜 p) (
   exact Finset.centerMass_mem_convexHull _ (fun i hi => hw i (Finset.mem_filter.mp hi).1)
     (by rw [hsum]; exact zero_lt_one)
     (fun i hi => Set.mem_image_of_mem p (Finset.mem_filter.mp hi).2)
+
+/-- Intersecting an affinely independent set with any set spans an extreme subset
+of its whole convex hull. -/
+theorem AffineIndependent.isExtreme_convexHull_inter {s : Set E}
+    (hs : AffineIndependent 𝕜 ((↑) : s → E)) (B : Set E) :
+    IsExtreme 𝕜 (convexHull 𝕜 s) (convexHull 𝕜 (s ∩ B)) := by
+  have him : ((↑) : s → E) '' (((↑) : s → E) ⁻¹' B) = s ∩ B := by
+    rw [Set.image_preimage_eq_inter_range, Subtype.range_coe, Set.inter_comm]
+  have hr : range ((↑) : s → E) = s := by
+    ext v
+    simp
+  simpa only [hr, him] using
+    hs.isExtreme_convexHull (((↑) : s → E) ⁻¹' B)
 
 end Simplex
 

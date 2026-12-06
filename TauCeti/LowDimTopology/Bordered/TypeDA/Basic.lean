@@ -451,17 +451,10 @@ def restrict (hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0) :
       refine Finset.sum_congr rfl fun k _ => ?_
       rw [← Matrix.submatrix_val_mul_of_forall _ _ _ fun i j hi hj => hp _ _ i j hi hj,
         Matrix.submatrix_apply]
-    have hmul : ungradedStasheffMul (fun k => (Matrix.submatrixLinearMap R
-        (Subtype.val : {y // p y} → Y) Subtype.val).compMultilinearMap (P.coeff k)) n a y y' =
-        ungradedStasheffMul P.coeff n a y y' := by
-      cases n with
-      | zero => simp
-      | succ n =>
-        simp only [ungradedStasheffMul_succ, Matrix.sum_apply, LinearMap.compMultilinearMap_apply,
-          Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply]
-    simpa only [Matrix.add_apply, Matrix.zero_apply, Matrix.map_apply, hcomp, hmul,
-      ungradedStasheffDiff_def, Matrix.sum_apply, LinearMap.compMultilinearMap_apply,
-      Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply] using h
+    simpa only [Matrix.add_apply, Matrix.zero_apply, Matrix.map_apply, hcomp,
+      ungradedStasheffMul_compMultilinearMap, ungradedStasheffDiff_def, Matrix.sum_apply,
+      LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
+      Matrix.submatrix_apply] using h
 
 variable {p} {hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0}
 
@@ -474,6 +467,12 @@ theorem restrict_coeff (n : ℕ) (a : Fin n → A) (y y' : {y // p y}) :
     (P.restrict p hp).coeff n a y y' = P.coeff n a y y' := by
   simp only [restrict, LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
     Matrix.submatrix_apply]
+
+/-- The coefficient matrices of a restriction are submatrices of those of the bimodule. -/
+theorem restrict_coeff_eq_submatrix (n : ℕ) (a : Fin n → A) :
+    (P.restrict p hp).coeff n a = (P.coeff n a).submatrix Subtype.val Subtype.val := by
+  ext y y'
+  rw [restrict_coeff, Matrix.submatrix_apply]
 
 end Restrict
 
