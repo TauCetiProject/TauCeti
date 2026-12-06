@@ -174,6 +174,7 @@ variable (R M) in
 /-- Singular cohomology does not depend on how the `k`-linear structure of `C` is presented: along
 an equality `L₁ = L₂` of `k`-linear structures, the identification `eqToHom` of the two cohomology
 modules commutes with the maps induced by continuous maps. -/
+@[elementwise]
 lemma singularCohomologyMap_comp_eqToHom (L₁ L₂ : Linear k C) (h : L₁ = L₂) {X Y : TopCat.{w}}
     (f : X ⟶ Y) (n : ℕ) :
     @TopCat.singularCohomologyMap _ _ _ _ R k _ L₁ M X Y f n ≫

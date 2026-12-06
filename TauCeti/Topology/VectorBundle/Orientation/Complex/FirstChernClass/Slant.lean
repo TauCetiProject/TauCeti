@@ -124,35 +124,18 @@ theorem singularSlant_firstChernClass_eq_of_fiberwise_pullback_fst_tensorProduct
             (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X ⊗ TopCat.of Y) 2)
           (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
           (firstChernClass F₂ U)) := by
-  -- Carry `c₁(D) = pr₁^* c₁(E) + c₁(U)` to the `ℤ`-linear structure of the slant product.
-  have nat := ConcreteCategory.congr_hom
-    (TopCat.singularCohomologyMap_comp_eqToHom _ _ Linear.preadditiveIntLinear
-      ModuleCat.instLinear (Subsingleton.elim _ _)
-      (CartesianMonoidalCategory.fst (TopCat.of X) (TopCat.of Y)) 2) (firstChernClass F₁ E)
-  simp only [ConcreteCategory.comp_apply] at nat
-  have key : eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
-          @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
-            (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X ⊗ TopCat.of Y) 2)
-          (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
-        (firstChernClass F D) =
-      TopCat.singularCohomologyMap (CartesianMonoidalCategory.fst (TopCat.of X) (TopCat.of Y)) 2
-          (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
-              @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
-                (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X) 2)
-              (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
-            (firstChernClass F₁ E)) +
-        eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
-            @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
-              (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X ⊗ TopCat.of Y) 2)
-            (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
-          (firstChernClass F₂ U) := by
-    rw [← nat]
-    -- `TopCat.of X ⊗ TopCat.of Y` is `TopCat.of (X × Y)`, and its first projection
-    -- `CartesianMonoidalCategory.fst` is `TopCat.ofHom ContinuousMap.fst`.
-    exact (congrArg _ (firstChernClass_eq_singularCohomologyMap_add hF₁ hF₂ hφ)).trans
-      (map_add _ _ _)
-  -- The class pulled back from `X` has no slant products in positive codegree.
-  rw [key, map_add, TopCat.singularSlant_singularCohomologyMap_fst_eq_zero (hq := hq), zero_add]
+  -- Split `c₁(D) = pr₁^* c₁(E) + c₁(U)` under the change of `ℤ`-linear structure. The sum lives
+  -- on `TopCat.of (X × Y)` and the `eqToHom` on `TopCat.of X ⊗ TopCat.of Y`, so `rw [map_add]`
+  -- does not see it.
+  rw [firstChernClass_eq_singularCohomologyMap_add hF₁ hF₂ hφ]
+  refine (congrArg _ (map_add _ _ _)).trans ?_
+  rw [map_add, add_eq_right]
+  -- The class pulled back from `X` has no slant products in positive codegree. Here
+  -- `CartesianMonoidalCategory.fst` is `TopCat.ofHom ContinuousMap.fst`.
+  exact (congrArg _ (TopCat.singularCohomologyMap_comp_eqToHom_apply _ _
+    Linear.preadditiveIntLinear ModuleCat.instLinear (Subsingleton.elim _ _)
+    (CartesianMonoidalCategory.fst (TopCat.of X) (TopCat.of Y)) 2 _)).trans
+    (TopCat.singularSlant_singularCohomologyMap_fst_eq_zero (hq := hq) ..)
 
 end Twist
 
@@ -179,11 +162,10 @@ theorem singularSlant_singularHomology₀Section_firstChernClass
   rw [TopCat.singularSlant_singularHomology₀Section (hu := hu), firstChernClass_pullback]
   -- The slice inclusion `y ↦ (x₀, y)` is `CartesianMonoidalCategory.lift` of the constant map
   -- and the identity.
-  exact (ConcreteCategory.congr_hom
-    (TopCat.singularCohomologyMap_comp_eqToHom _ _ Linear.preadditiveIntLinear ModuleCat.instLinear
-      (Subsingleton.elim _ _)
-      (CartesianMonoidalCategory.lift (TopCat.ofHom (ContinuousMap.const (TopCat.of Y) x₀))
-        (𝟙 (TopCat.of Y))) 2) (firstChernClass F D)).symm
+  exact (TopCat.singularCohomologyMap_comp_eqToHom_apply _ _ Linear.preadditiveIntLinear
+    ModuleCat.instLinear (Subsingleton.elim _ _)
+    (CartesianMonoidalCategory.lift (TopCat.ofHom (ContinuousMap.const (TopCat.of Y) x₀))
+      (𝟙 (TopCat.of Y))) 2 (firstChernClass F D)).symm
 
 /-- **Naturality of the slant products of `c₁`.** For a complex vector bundle `D` over `X × Y`,
 continuous maps `f : X' → X` and `g : Y' → Y`, and `x ∈ Hₚ(X'; R)`,
@@ -209,8 +191,8 @@ theorem singularSlant_firstChernClass_pullback_prodMap
             (firstChernClass F D))) := by
   rw [firstChernClass_pullback, ← TopCat.singularSlant_naturality]
   -- `f × g` is the tensor product `TopCat.ofHom f ⊗ₘ TopCat.ofHom g` of `TopCat`.
-  exact congrArg _ (ConcreteCategory.congr_hom
-    (TopCat.singularCohomologyMap_comp_eqToHom _ _ Linear.preadditiveIntLinear ModuleCat.instLinear
-      (Subsingleton.elim _ _) (TopCat.ofHom f ⊗ₘ TopCat.ofHom g) 2) (firstChernClass F D))
+  exact congrArg _ (TopCat.singularCohomologyMap_comp_eqToHom_apply _ _ Linear.preadditiveIntLinear
+    ModuleCat.instLinear (Subsingleton.elim _ _) (TopCat.ofHom f ⊗ₘ TopCat.ofHom g) 2
+    (firstChernClass F D))
 
 end TauCeti
