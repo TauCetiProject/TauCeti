@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
 public import TauCeti.CategoryTheory.FiberedCategory.CartesianFunctor
-public import TauCeti.CategoryTheory.FiberedCategory.Fibered
+public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Basic
 
 /-!
 # Opposite duality for fibered categories and opfibrations
@@ -33,8 +33,8 @@ category (`Functor.IsFibered p.op`). This file develops the opposite-category du
 ## References
 
 * [A. Grothendieck, M. Raynaud, *SGA 1*](https://arxiv.org/abs/math/0206203), Exposé VI
-* [A. Vistoli, *Notes on Grothendieck topologies, fibered categories and descent theory*][vistoli],
-  §3
+* [A. Vistoli, *Notes on Grothendieck topologies, fibered categories and descent
+  theory*][vistoli2004], §3
 * [Stacks Project, Tags 02XJ, 02XK](https://stacks.math.columbia.edu/tag/02XJ)
 -/
 
@@ -189,6 +189,8 @@ lemma isCartesian_unop_iff {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (
     p.IsCartesian f.unop φ.unop ↔ p.op.IsCocartesian f φ :=
   ⟨fun _ => IsCocartesian.op_of_isCartesian f.unop φ.unop, fun _ => inferInstance⟩
 
+/-- The cartesian universal map for `p.op` is the opposite of the cocartesian universal map
+for `p`. -/
 @[simp]
 lemma IsCartesian.map_op {R S : 𝒮} {a b b' : 𝒳} (f : R ⟶ S) (φ : a ⟶ b)
     [p.IsCocartesian f φ] (φ' : a ⟶ b') [p.IsHomLift f φ'] :
@@ -199,6 +201,8 @@ lemma IsCartesian.map_op {R S : 𝒮} {a b b' : 𝒳} (f : R ⟶ S) (φ : a ⟶ 
   apply IsCartesian.map_uniq
   exact Quiver.Hom.unop_inj (IsCocartesian.fac p f φ φ')
 
+/-- The cocartesian universal map for `p.op` is the opposite of the cartesian universal map
+for `p`. -/
 @[simp]
 lemma IsCocartesian.map_op {R S : 𝒮} {a a' b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b)
     [p.IsCartesian f φ] (φ' : a' ⟶ b) [p.IsHomLift f φ'] :
@@ -209,6 +213,8 @@ lemma IsCocartesian.map_op {R S : 𝒮} {a a' b : 𝒳} (f : R ⟶ S) (φ : a �
   apply IsCocartesian.map_uniq
   exact Quiver.Hom.unop_inj (IsCartesian.fac p f φ φ')
 
+/-- The cartesian domain uniqueness isomorphism for `p.op` is the opposite of the cocartesian
+codomain uniqueness isomorphism for `p`. -/
 @[simp]
 lemma IsCartesian.domainUniqueUpToIso_op {R S : 𝒮} {a b b' : 𝒳} (f : R ⟶ S) (φ : a ⟶ b)
     (φ' : a ⟶ b') [p.IsCocartesian f φ] [p.IsCocartesian f φ'] :
@@ -217,6 +223,8 @@ lemma IsCartesian.domainUniqueUpToIso_op {R S : 𝒮} {a b b' : 𝒳} (f : R ⟶
   ext
   simp [IsCocartesian.codomainUniqueUpToIso]
 
+/-- The cocartesian codomain uniqueness isomorphism for `p.op` is the opposite of the cartesian
+domain uniqueness isomorphism for `p`. -/
 @[simp]
 lemma IsCocartesian.codomainUniqueUpToIso_op {R S : 𝒮} {a a' b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b)
     (φ' : a' ⟶ b) [p.IsCartesian f φ] [p.IsCartesian f φ'] :
@@ -333,6 +341,8 @@ lemma isStronglyCartesian_unop_iff {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R 
     p.IsStronglyCartesian f.unop φ.unop ↔ p.op.IsStronglyCocartesian f φ :=
   ⟨fun _ => IsStronglyCocartesian.op_of_isStronglyCartesian f.unop φ.unop, fun _ => inferInstance⟩
 
+/-- The strongly cartesian universal map for `p.op` is the opposite of the strongly cocartesian
+universal map for `p`. -/
 lemma IsStronglyCartesian.map_op {R S S' : 𝒮} {a b b' : 𝒳} {f : R ⟶ S} {g : S ⟶ S'}
     {f' : R ⟶ S'} (hf' : f' = f ≫ g) (φ : a ⟶ b) [p.IsStronglyCocartesian f φ] (φ' : a ⟶ b')
     [p.IsHomLift f' φ'] :
@@ -344,6 +354,8 @@ lemma IsStronglyCartesian.map_op {R S S' : 𝒮} {a b b' : 𝒳} {f : R ⟶ S} {
   apply IsStronglyCartesian.map_uniq
   exact Quiver.Hom.unop_inj (IsStronglyCocartesian.fac p f φ hf' φ')
 
+/-- The strongly cocartesian universal map for `p.op` is the opposite of the strongly cartesian
+universal map for `p`. -/
 lemma IsStronglyCocartesian.map_op {R' R S : 𝒮} {a' a b : 𝒳} {f : R ⟶ S} {g : R' ⟶ R}
     {f' : R' ⟶ S} (hf' : f' = g ≫ f) (φ : a ⟶ b) [p.IsStronglyCartesian f φ] (φ' : a' ⟶ b)
     [p.IsHomLift f' φ'] :
@@ -356,6 +368,8 @@ lemma IsStronglyCocartesian.map_op {R' R S : 𝒮} {a' a b : 𝒳} {f : R ⟶ S}
   apply IsStronglyCocartesian.map_uniq
   exact Quiver.Hom.unop_inj (IsStronglyCartesian.fac p f φ hf' φ')
 
+/-- The strongly cartesian domain isomorphism over a base isomorphism for `p.op` is the opposite
+of the strongly cocartesian codomain isomorphism for `p`. -/
 lemma IsStronglyCartesian.domainIsoOfBaseIso_op {R S S' : 𝒮} {a b b' : 𝒳} {f : R ⟶ S}
     {f' : R ⟶ S'} {g : S ≅ S'} (h : f' = f ≫ g.hom) (φ : a ⟶ b) (φ' : a ⟶ b')
     [p.IsStronglyCocartesian f φ] [p.IsStronglyCocartesian f' φ'] :
@@ -365,6 +379,8 @@ lemma IsStronglyCartesian.domainIsoOfBaseIso_op {R S S' : 𝒮} {a b b' : 𝒳} 
   ext
   simp [IsStronglyCocartesian.codomainIsoOfBaseIso, IsStronglyCartesian.map_op h φ φ']
 
+/-- The strongly cocartesian codomain isomorphism over a base isomorphism for `p.op` is the opposite
+of the strongly cartesian domain isomorphism for `p`. -/
 lemma IsStronglyCocartesian.codomainIsoOfBaseIso_op {R R' S : 𝒮} {a a' b : 𝒳} {f : R ⟶ S}
     {f' : R' ⟶ S} {g : R' ≅ R} (h : f' = g.hom ≫ f) (φ : a ⟶ b) (φ' : a' ⟶ b)
     [p.IsStronglyCartesian f φ] [p.IsStronglyCartesian f' φ'] :
