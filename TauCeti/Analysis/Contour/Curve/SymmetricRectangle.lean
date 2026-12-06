@@ -83,8 +83,8 @@ theorem integral_rectBoundary_eq_two_mul_I_im_of_reflect {f : ℂ → ℂ} {a b 
   have htop : ContinuousOn (fun x : ℝ ↦ f (x + T * I)) [[a, b]] :=
     hf.comp (by fun_prop) htopEdge
   have hm : (a + b) / 2 ∈ [[a, b]] := by
-    simpa only [midpoint_eq_smul_add, invOf_eq_inv, smul_eq_mul, div_eq_inv_mul] using
-      (convex_uIcc (𝕜 := ℝ) a b).midpoint_mem left_mem_uIcc right_mem_uIcc
+    rw [← midpoint_add_self ℝ a b, add_self_div_two]
+    exact (convex_uIcc (𝕜 := ℝ) a b).midpoint_mem left_mem_uIcc right_mem_uIcc
   have hleft := (htop.mono (uIcc_subset_uIcc_left hm)).intervalIntegrable (μ := volume)
   have hright := (htop.mono (uIcc_subset_uIcc_right hm)).intervalIntegrable (μ := volume)
   have hsplit := intervalIntegral.integral_add_adjacent_intervals hleft hright
