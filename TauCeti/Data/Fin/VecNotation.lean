@@ -28,6 +28,11 @@ exchanges its first two entries with its last two (`Matrix.vec4_comp_swap_pairs`
 Mathlib's `Matrix.cons_cons_comp_swap_zero_one`. This is the form in which a slot symmetry of a
 multilinear map in four arguments is stated as `f (m ∘ σ) = c • f m`.
 
+Precomposing `Sum.elim v ![x]` with the triple `![Sum.inl 0, Sum.inl 1, Sum.inr 0]` gives the
+triple `![v 0, v 1, x]` (`Matrix.sumElim_comp_vecCons_inl_inl_inr`). This is the form in which a
+first-order formula in three free variables, relabelled to the first two parameters and a newly
+bound variable, is evaluated.
+
 ## Main results
 
 * `Matrix.comp_vec2`: `f ∘ ![a₀, a₁] = ![f a₀, f a₁]`.
@@ -38,6 +43,8 @@ multilinear map in four arguments is stated as `f (m ∘ σ) = c • f m`.
 * `Matrix.update_vec4_zero`, `Matrix.update_vec4_one`, `Matrix.update_vec4_two`,
   `Matrix.update_vec4_three`: `Function.update ![a₀, a₁, a₂, a₃] i p` for each slot `i`.
 * `Matrix.vec4_comp_swap_pairs`: a four-tuple precomposed with `Equiv.swap 0 2 * Equiv.swap 1 3`.
+* `Matrix.sumElim_comp_vecCons_inl_inl_inr`:
+  `Sum.elim v ![x] ∘ ![Sum.inl 0, Sum.inl 1, Sum.inr 0] = ![v 0, v 1, x]`.
 -/
 
 public section
@@ -86,6 +93,12 @@ theorem vec4_comp_swap_pairs :
   ext i; fin_cases i <;> rfl
 
 end Swap
+
+/-- Precomposing `Sum.elim v ![x]` with `![Sum.inl 0, Sum.inl 1, Sum.inr 0]` picks out the first
+two entries of `v` followed by `x`. -/
+theorem sumElim_comp_vecCons_inl_inl_inr {α : Type*} {n : ℕ} (v : Fin (n + 2) → α) (x : α) :
+    Sum.elim v ![x] ∘ ![Sum.inl 0, Sum.inl 1, Sum.inr 0] = ![v 0, v 1, x] := by
+  ext i; fin_cases i <;> rfl
 
 end Matrix
 

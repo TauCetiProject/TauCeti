@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.SetTheory.Pair
 public import TauCeti.Order.PFilter
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Preorders of forcing conditions coded in a set
@@ -445,15 +446,6 @@ theorem realize_complFormula (hM : M.IsTransitive) (X : M) (p : P.Cond) :
   simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
     Cond.forall_mem_carrier_iff, mem_decode, Cond.le_def]
 
-/-- The relabelling of `regularFormula` used by `memSUnionRegularFormula` and
-`memSInterRegularFormula`, and by the Separation that collects the regular cuts of the ground,
-evaluates it at the first two parameters and the bound variable. -/
-theorem elim_comp_regularFormulaRelabel {n : ℕ} (v : Fin (n + 2) → M) (X : M) :
-    Sum.elim v ![X] ∘ ![Sum.inl 0, Sum.inl 1, Sum.inr 0] = ![v 0, v 1, X] := by
-  funext i
-  match i with
-  | 0 | 1 | 2 => rfl
-
 /-- The formula saying that the condition `p` (variable `3`) belongs to some member of `F`
 (variable `2`) that is a regular cut: in a ground, `p` lies in the union of the regular cuts in
 `F`. -/
@@ -469,7 +461,7 @@ theorem realize_memSUnionRegularFormula (hM : M.IsTransitive) (F : M) (p : P.Con
       ∃ X : M, (X : ZFSet.{u}) ∈ (F : ZFSet.{u}) ∧
         regularFormula.Realize ![P.carrier, P.rel, X] ∧ p ∈ P.decode X := by
   rw [memSUnionRegularFormula, Formula.Realize]
-  simp_realize [elim_comp_regularFormulaRelabel, mem_decode]
+  simp_realize [Matrix.sumElim_comp_vecCons_inl_inl_inr, mem_decode]
 
 /-- The formula saying that the condition `p` (variable `3`) belongs to every member of `F`
 (variable `2`) that is a regular cut: in a ground, `p` lies in the intersection of the regular
@@ -486,7 +478,7 @@ theorem realize_memSInterRegularFormula (hM : M.IsTransitive) (F : M) (p : P.Con
       ∀ X : M, (X : ZFSet.{u}) ∈ (F : ZFSet.{u}) →
         regularFormula.Realize ![P.carrier, P.rel, X] → p ∈ P.decode X := by
   rw [memSInterRegularFormula, Formula.Realize]
-  simp_realize [elim_comp_regularFormulaRelabel, mem_decode]
+  simp_realize [Matrix.sumElim_comp_vecCons_inl_inl_inr, mem_decode]
 
 end Formulas
 

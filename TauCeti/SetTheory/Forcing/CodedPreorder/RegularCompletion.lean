@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.BooleanSubalgebra
 public import TauCeti.SetTheory.Forcing.CodedPreorder
 public import TauCeti.SetTheory.Forcing.RegularCompletion
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # The ground-internal regular completion of a coded preorder
@@ -369,7 +370,7 @@ theorem exists_forall_mem_iff_regularFormula : ∃ R : M, ∀ X : M,
       realize_rel₂, Term.realize_var, Sum.elim_inl, Sum.elim_inr, relMap_mem_coe]
     exact ⟨fun h Z hZ ↦ h ⟨Z, hM.mem_trans hZ X.prop⟩ hZ, fun h Z hZ ↦ h hZ⟩
   simp only [mem_sep, X.prop, exists_true_left, Subtype.coe_eta, Formula.realize_inf,
-    Formula.realize_relabel, elim_comp_regularFormulaRelabel,
+    Formula.realize_relabel, Matrix.sumElim_comp_vecCons_inl_inl_inr,
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, hsub]
   exact ⟨fun h ↦ h.2, fun h ↦ ⟨hY X fun _ hZ ↦ h.1 hZ, h⟩⟩
 
