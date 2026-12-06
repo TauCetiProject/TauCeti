@@ -42,8 +42,6 @@ variable.
   original polynomial, at the exponents of degree `d`.
 * `MvPolynomial.coe_homogenizeEquiv_symm_apply`: the inverse sets `X₀ = 1`.
 * `MvPolynomial.homogenizeEquiv_mul`: homogenization is multiplicative, adding the degrees.
-* `MvPolynomial.homogeneousSubmodule_eq_restrictSupport`: the forms of degree `d` are the
-  polynomials supported on the exponents of degree `d`.
 * `MvPolynomial.eval_homogenizeEquiv`, `MvPolynomial.eval_pderiv_some_homogenizeEquiv`,
   `MvPolynomial.eval_pderiv_none_homogenizeEquiv`: the value and the homogeneous partial
   derivatives of a homogenization at a point `(1, x)` of the affine chart.
@@ -246,14 +244,6 @@ theorem homogenizeEquiv_mul {d e : ℕ} (f : restrictTotalDegree σ R d)
   congr 2
   simp
 
-variable (σ R) in
-/-- The homogeneous polynomials of degree `d` are those supported on exponents of degree `d`. This
-is `MvPolynomial.homogeneousSubmodule_eq_finsupp_supported` stated with
-`MvPolynomial.restrictSupport`, so that the API of `restrictSupport` applies to forms. -/
-theorem homogeneousSubmodule_eq_restrictSupport (d : ℕ) :
-    homogeneousSubmodule σ R d = restrictSupport R {s : σ →₀ ℕ | s.degree = d} :=
-  homogeneousSubmodule_eq_finsupp_supported σ R d
-
 /-! ### Values and partial derivatives on the affine chart -/
 
 /-- Evaluating after setting `X₀ = 1` is evaluating at the point `(1, x)` of the affine chart. -/
@@ -311,6 +301,7 @@ variable {R : Type*} [CommRing R]
 
 /-- At a point `(1, x)` of the affine chart, the partial derivative of the homogenization of `f` in
 degree `d` in the homogenizing variable `X₀` is `d f(x) - ∑ⱼ xⱼ ∂ⱼ f(x)`, by Euler's identity. -/
+@[simp]
 theorem eval_pderiv_none_homogenizeEquiv [Fintype σ] {d : ℕ} (f : restrictTotalDegree σ R d)
     (x : σ → R) :
     eval (Option.elim' 1 x) (pderiv none (homogenizeEquiv σ R d f : MvPolynomial (Option σ) R)) =

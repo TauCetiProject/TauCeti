@@ -32,8 +32,8 @@ row `(d, -x₁, …, -xᵣ)` and remaining rows `(0, I)`. When `d` is a unit, fo
 of characteristic zero with `d ≥ 1`, this map is invertible (`TauCeti.eulerJetEquiv`), so the
 homogeneous and affine first-jet maps have the same rank, the same kernel up to homogenization, and
 are surjective, or injective, together. Rescaling a point by a unit `c` rescales its rows by
-`c ^ (d - 1)`, so over a field the same holds for every family of homogeneous points off the
-hyperplane `X₀ = 0`, compared with the family of their affine coordinates.
+`c ^ (d - 1)`, so over a field homogeneous points off the hyperplane `X₀ = 0` impose as many
+conditions on forms of degree `d` as the first-jet matrix of their affine coordinates has rank.
 
 The hypothesis on `d` cannot be dropped: in degree `0` all homogeneous partials of a constant
 vanish (`TauCeti.homogeneousJetMap_zero_right`), while its affine value does not.
@@ -51,8 +51,8 @@ vanish (`TauCeti.homogeneousJetMap_zero_right`), while its affine value does not
 
 * `TauCeti.homogeneousJetMap_homogenizeEquiv`: the homogeneous first jets of a homogenization are
   the Euler transformation of the affine first jets.
-* `TauCeti.ker_homogeneousJetMap_chart`, `TauCeti.injective_homogeneousJetMap_chart_iff`,
-  `TauCeti.surjective_homogeneousJetMap_chart_iff`,
+* `TauCeti.ker_homogeneousJetMap_chart`, `TauCeti.homogeneousJetMap_chart_injective_iff`,
+  `TauCeti.homogeneousJetMap_chart_surjective_iff`,
   `TauCeti.finrank_range_homogeneousJetMap_chart`: when `d` is a unit, the homogeneous first-jet
   map at the points `(1, P i)` has the kernel, injectivity, surjectivity and rank of the affine
   first-jet map at the points `P i`; it is surjective iff `P` is well poised in degree `d`.
@@ -116,8 +116,8 @@ theorem homogeneousJetMap_zero_right : homogeneousJetMap Q 0 = 0 := by
   ext F i v
   have hF : (F : MvPolynomial τ R).IsHomogeneous 0 := F.property
   rw [← totalDegree_zero_iff_isHomogeneous, totalDegree_eq_zero_iff_eq_C] at hF
-  rw [LinearMap.zero_apply, Pi.zero_apply, Pi.zero_apply, homogeneousJetMap_apply, hF, pderiv_C,
-    map_zero]
+  obtain ⟨c, hc⟩ : ∃ c, (F : MvPolynomial τ R) = C c := ⟨_, hF⟩
+  simp [hc]
 
 /-- Rescaling the point `Q i` by `c i` rescales its homogeneous first jets by `c i ^ (d - 1)`,
 the partial derivatives of a form of degree `d` being forms of degree `d - 1`. -/
@@ -171,12 +171,15 @@ noncomputable def eulerJetMap : (ι → Option σ → R) →ₗ[R] ι → Option
   toFun w i := Option.elim' (d * w i none - ∑ j, P i j * w i (some j)) fun j ↦ w i (some j)
   map_add' w w' := by
     funext i z
-    cases z <;> simp [Finset.sum_add_distrib, mul_add]
-    ring
+    cases z
+    · simp [Finset.sum_add_distrib, mul_add]
+      ring
+    · simp
   map_smul' c w := by
     funext i z
-    cases z <;> simp [Finset.mul_sum, mul_sub]
-    ring_nf
+    cases z
+    · simp [Finset.mul_sum, mul_sub, mul_left_comm]
+    · simp
 
 @[simp]
 theorem eulerJetMap_apply_none (w : ι → Option σ → R) (i : ι) :
@@ -211,6 +214,16 @@ theorem coe_eulerJetEquiv (hd : IsUnit (d : R)) : ⇑(eulerJetEquiv P d hd) = eu
   (rfl)
 
 @[simp]
+theorem eulerJetEquiv_symm_apply_none (hd : IsUnit (d : R)) (w : ι → Option σ → R) (i : ι) :
+    (eulerJetEquiv P d hd).symm w i none = hd.unit⁻¹ * (w i none + ∑ j, P i j * w i (some j)) :=
+  (rfl)
+
+@[simp]
+theorem eulerJetEquiv_symm_apply_some (hd : IsUnit (d : R)) (w : ι → Option σ → R) (i : ι)
+    (j : σ) : (eulerJetEquiv P d hd).symm w i (some j) = w i (some j) :=
+  (rfl)
+
+@[simp]
 theorem eulerJetEquiv_toLinearMap (hd : IsUnit (d : R)) :
     (eulerJetEquiv P d hd).toLinearMap = eulerJetMap P d :=
   (rfl)
@@ -221,7 +234,7 @@ theorem homogeneousJetMap_homogenizeEquiv (f : restrictTotalDegree σ R d) :
     homogeneousJetMap (fun i ↦ Option.elim' 1 (P i)) d (homogenizeEquiv σ R d f) =
       eulerJetMap P d (firstJetMap P d f) := by
   funext i z
-  cases z <;> simp [eval_pderiv_none_homogenizeEquiv]
+  cases z <;> simp
 
 variable {P d}
 
@@ -252,7 +265,7 @@ theorem ker_homogeneousJetMap_chart (hd : IsUnit (d : R)) :
 
 /-- When `d` is a unit, the homogeneous first-jet map at the points `(1, P i)` is injective iff
 the affine first-jet map at the points `P i` is. -/
-theorem injective_homogeneousJetMap_chart_iff (hd : IsUnit (d : R)) :
+theorem homogeneousJetMap_chart_injective_iff (hd : IsUnit (d : R)) :
     Function.Injective (homogeneousJetMap (fun i ↦ Option.elim' 1 (P i)) d) ↔
       Function.Injective (firstJetMap P d) := by
   have := Fintype.ofFinite σ
@@ -262,7 +275,7 @@ theorem injective_homogeneousJetMap_chart_iff (hd : IsUnit (d : R)) :
 
 /-- When `d` is a unit, the homogeneous first-jet map at the points `(1, P i)` is surjective iff
 the points `P i` are well poised in degree `d`. -/
-theorem surjective_homogeneousJetMap_chart_iff (hd : IsUnit (d : R)) :
+theorem homogeneousJetMap_chart_surjective_iff (hd : IsUnit (d : R)) :
     Function.Surjective (homogeneousJetMap (fun i ↦ Option.elim' 1 (P i)) d) ↔
       WellPoised P d := by
   have := Fintype.ofFinite σ
