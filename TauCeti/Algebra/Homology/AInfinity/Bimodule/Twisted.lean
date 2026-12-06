@@ -124,10 +124,10 @@ least `K` right inputs `β` vanish. -/
 private theorem sum_stasheffComp_const {i K : ℕ}
     (hc : ∀ p ≤ i, ∀ n, K ≤ n → ∀ b : Fin p → B, Mm.act p n b (fun _ => β) = 0)
     (b : Fin i → B) (m : M) :
-    ∑ N ∈ range (2 * K + 1), ungradedBimoduleStasheffComp Mm.act i N b (fun _ => β) m =
+    ∑ N ∈ range (2 * K + 1), ungradedBimoduleComp Mm.act Mm.act i N b (fun _ => β) m =
       ∑ p : Fin (i + 1), Mm.twistedLeftAct β p (fun l => b ⟨l, by omega⟩)
         (Mm.twistedLeftAct β (i - p) (fun l => b ⟨p + l, by omega⟩) m) := by
-  simp only [ungradedBimoduleStasheffComp_def]
+  simp only [ungradedBimoduleComp_def]
   rw [sum_comm]
   refine sum_congr rfl fun p _ => ?_
   have hp := p.isLt
