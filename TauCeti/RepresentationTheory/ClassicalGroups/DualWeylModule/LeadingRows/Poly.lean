@@ -34,7 +34,7 @@ and for a finite family of places `Φ`.
 * `TauCeti.DualWeylModule.exists_gramPoly_eq_smul_bideterminant_leadingWedge`: conditional on a
   cleared Gram inverse `gramMatrix R M (μ.dropRows q) * F = c • 1`, every `c • Π_{T₀⁺}` lies in the
   image of `gramPoly R (q + M) μ hμ`.
-* `exists_kroneckerPi_gramMatrix_mulVec_smul_prod_bideterminant_leadingWedge` (in
+* `exists_sum_kroneckerPi_gramMatrix_mulVec_smul_prod_bideterminant_eq_smul` (in
   `TauCeti.DualWeylModule`): multi-place version over any finite family of places `Φ`.
 
 ## Provenance
@@ -169,7 +169,7 @@ section MultiPlace
 `gramMatrix R (M τ) ((μ τ).dropRows (q τ)) * F τ = c τ • 1` for a finite family of places `Φ`, every
 lifted filling tuple `leadingWedgePi q T₀` has `η` whose multi-place Gram polynomial equals
 `(∏ τ, c τ)` times the product of the lifted bideterminants. -/
-theorem exists_kroneckerPi_gramMatrix_mulVec_smul_prod_bideterminant_leadingWedge
+theorem exists_sum_kroneckerPi_gramMatrix_mulVec_smul_prod_bideterminant_eq_smul
     {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
     {q M n : Φ → ℕ} {μ : Φ → YoungDiagram}
     [∀ τ, DecidableEq (BoundedSSYT (M τ) ((μ τ).dropRows (q τ)))]
