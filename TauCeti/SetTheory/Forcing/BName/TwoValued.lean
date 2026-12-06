@@ -52,7 +52,10 @@ and the descended Boolean values are already satisfaction in `ZFSet`.
   `TauCeti.Forcing.BName.truth_iff_realize_sentence` for formulas and sentences, and
   `TauCeti.Forcing.BName.truth_of_mem_zfc` for the axioms of ZFC.
 * `TauCeti.Forcing.SeparatedBName.equivZFSet`: the separated two-valued universe is the universe
-  of sets, with `TauCeti.Forcing.SeparatedBName.truth_iff_realize` and its forms for formulas and
+  of sets, carrying Boolean equality and membership to equality and membership
+  (`TauCeti.Forcing.SeparatedBName.eqVal_iff_equivZFSet_eq`,
+  `TauCeti.Forcing.SeparatedBName.memVal_iff_equivZFSet_mem`), with
+  `TauCeti.Forcing.SeparatedBName.truth_iff_realize` and its forms for formulas and
   sentences, and `TauCeti.Forcing.SeparatedBName.truth_iff_realize_closure` for an arbitrary
   nonempty domain of separated names.
 
@@ -224,6 +227,15 @@ theorem memVal_iff_equivZFSet_mem {a b : SeparatedBName.{0, w} Prop} :
   induction a using ind
   induction b using ind
   rw [memVal_mk_mk, equivZFSet_mk, equivZFSet_mk, BName.toZFSet_mem_toZFSet_iff]
+
+/-- Over the two-element algebra, Boolean equality of separated names is equality of the sets
+they correspond to. -/
+@[simp]
+theorem eqVal_iff_equivZFSet_eq {a b : SeparatedBName.{0, w} Prop} :
+    eqVal a b ↔ equivZFSet a = equivZFSet b := by
+  induction a using ind
+  induction b using ind
+  rw [eqVal_mk_mk, equivZFSet_mk, equivZFSet_mk, BName.toZFSet_eq_toZFSet_iff]
 
 /-- The set represented by a pre-set corresponds to the separated name of its canonical name. -/
 @[simp]
