@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Order.Interval.Finset.Nat
+public import Mathlib.Data.Int.Interval
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
@@ -17,11 +18,14 @@ The natural numbers `k ∈ Ico 1 n` cast to nonzero residues in `ZMod n`. For a 
 residues are exactly the units of `ZMod p`, so a sum over `k ∈ Ico 1 p` of a function of the
 residue `(k : ZMod p)` is the sum over `(ZMod p)ˣ`. This reindexing turns the
 classical sums `∑_{k=1}^{p-1} f(k)` modulo `p` into sums over the multiplicative group of `𝔽_p`.
+Likewise any `n` consecutive integers represent each residue modulo `n` exactly once.
 
 ## Main results
 
 * `ZMod.natCast_ne_zero_of_mem_Ico`: `(k : ZMod n) ≠ 0` for `k ∈ Ico 1 n`.
 * `ZMod.sum_Ico_one_natCast_eq_sum_units`: `∑ k ∈ Ico 1 p, f k = ∑ u : (ZMod p)ˣ, f u`.
+* `ZMod.sum_Ico_intCast_eq_sum`: the integers `a, …, a + n - 1` represent each residue modulo
+  `n` once, so `∑ k ∈ Ico a (a + n), f k = ∑ x : ZMod n, f x`.
 -/
 
 public section
@@ -44,5 +48,19 @@ theorem sum_Ico_one_natCast_eq_sum_units {p : ℕ} [Fact p.Prime] {M : Type*} [A
     (fun u _ ↦ mem_Ico.2 ⟨Nat.pos_of_ne_zero ((val_ne_zero _).2 u.ne_zero), val_lt _⟩)
     (fun k hk ↦ by simp [val_natCast, Nat.mod_eq_of_lt (mem_Ico.1 hk).2])
     (fun u _ ↦ Units.ext (natCast_zmod_val _)) fun _ _ ↦ rfl
+
+/-- **Summing over `n` consecutive integers.** For `n > 0` and any integer `a`, the integers
+`a, …, a + n - 1` represent each residue modulo `n` exactly once, so a function of the residue
+summed over them is its sum over `ZMod n`. -/
+theorem sum_Ico_intCast_eq_sum {n : ℕ} [NeZero n] {M : Type*} [AddCommMonoid M] (a : ℤ)
+    (f : ZMod n → M) : ∑ k ∈ Ico a (a + n), f k = ∑ x : ZMod n, f x := by
+  refine sum_nbij' (fun k ↦ (k : ZMod n)) (fun x ↦ a + ((x - a).val : ℤ)) (fun _ _ ↦ mem_univ _)
+    (fun x _ ↦ ?_) (fun k hk ↦ ?_) (fun x _ ↦ ?_) fun _ _ ↦ rfl
+  · have := val_lt (x - (a : ZMod n))
+    rw [mem_Ico]
+    omega
+  · rw [mem_Ico] at hk
+    rw [← Int.cast_sub, val_intCast, Int.emod_eq_of_lt (by omega) (by omega), add_sub_cancel]
+  · rw [Int.cast_add, Int.cast_natCast, natCast_zmod_val, add_sub_cancel]
 
 end ZMod
