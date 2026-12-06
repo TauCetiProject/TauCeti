@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.MorseSmale.Basic
 public import TauCeti.Analysis.Calculus.Morse.MorseSmale.Perturbation
-import Mathlib.MeasureTheory.Measure.Haar.Disintegration
 import TauCeti.Analysis.Calculus.Morse.MorseSmale.SinglePair
 import TauCeti.Analysis.Calculus.Morse.MorseSmale.Surjective
 import TauCeti.Analysis.Calculus.Morse.MorseSmale.Fredholm
 import TauCeti.Analysis.Calculus.Morse.CompactSublevel
+import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 import TauCeti.Dynamics.Flow.LevelCrossing
 import TauCeti.Dynamics.Flow.TangentCone
 
@@ -318,24 +318,10 @@ private theorem TransverseBelow.step (hfs : ContDiff ℝ 2 f) (hf : LipschitzWit
 
 /-! ### Directions of the slab family inside a concatenated family -/
 
-/-- The parameter directions of the second family in a concatenated family `Sum.elim h k`. -/
-private noncomputable def inrDirections (ι κ : Type*) [Fintype ι] [Fintype κ] :
-    EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ (ι ⊕ κ) :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun d ↦ WithLp.toLp 2 (Sum.elim 0 fun j ↦ d j)
-      map_add' := fun d d' ↦ by ext (i | j) <;> simp
-      map_smul' := fun a d ↦ by ext (i | j) <;> simp }
-
-private theorem inrDirections_apply_inl (d : EuclideanSpace ℝ κ) (i : ι) :
-    inrDirections ι κ d (Sum.inl i) = 0 := rfl
-
-private theorem inrDirections_apply_inr (d : EuclideanSpace ℝ κ) (j : κ) :
-    inrDirections ι κ d (Sum.inr j) = d j := rfl
-
 /-- **Spanning in the directions of the slab family, for small joint parameters.** If the family
 `k` spans at the parameter `0` at every point of a compact set `C`, then so does the concatenated
 family `Sum.elim h k` in the directions of `k`, and this persists for small joint parameters. -/
-private theorem exists_pos_forall_range_inrDirections_sup_span_eq_top (hfs : ContDiff ℝ 2 f)
+private theorem exists_pos_forall_range_comp_inr_sup_span_eq_top (hfs : ContDiff ℝ 2 f)
     (hf : LipschitzWith K (∇ f)) {H : ι ⊕ κ → E → ℝ} (hHa : ∀ i, IsAdmissiblePerturbation f (H i))
     (hka : ∀ j, IsAdmissiblePerturbation f (k j)) (hHk : ∀ j, k j = H (Sum.inr j))
     {C : Set E} (hC : IsCompact C) {T : ℝ}
@@ -351,31 +337,25 @@ private theorem exists_pos_forall_range_inrDirections_sup_span_eq_top (hfs : Con
           ((fderiv ℝ (perturbedFlow f H hf (fun i ↦ (hHa i).contDiff)
               (fun i ↦ (hHa i).hasCompactSupport) T)
             (x, s)).comp (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ (ι ⊕ κ))))).comp
-          (inrDirections ι κ)) : EuclideanSpace ℝ κ →ₗ[ℝ] E) ⊔
+          (((PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 fun _ : ι ⊕ κ ↦ ℝ).symm.toContinuousLinearEquiv
+              |>.toContinuousLinearMap.comp
+            (WithLp.prodContinuousLinearEquiv 2 ℝ (EuclideanSpace ℝ ι)
+              (EuclideanSpace ℝ κ)).symm.toContinuousLinearMap).comp
+            (ContinuousLinearMap.inr ℝ (EuclideanSpace ℝ ι) (EuclideanSpace ℝ κ)))) :
+            EuclideanSpace ℝ κ →ₗ[ℝ] E) ⊔
         (ℝ ∙ ∇ (perturb f H s) (perturbedFlow f H hf (fun i ↦ (hHa i).contDiff)
             (fun i ↦ (hHa i).hasCompactSupport) T (x, s)).1) = ⊤ := by
   classical
   refine exists_pos_forall_range_fderiv_perturbedFlow_comp_sup_span_eq_top hfs hf _ _ _ hC
     fun x hx ↦ ?_
   -- In the directions of `k`, the concatenated family moves the flow as `k` does.
-  have heq : (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ (ι ⊕ κ))).comp
-      ((fderiv ℝ (perturbedFlow f H hf (fun i ↦ (hHa i).contDiff)
-          (fun i ↦ (hHa i).hasCompactSupport) T) (x, 0)).comp
-        (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ (ι ⊕ κ))))).comp
-      (inrDirections ι κ)) =
-      (ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ κ)).comp
-        ((fderiv ℝ (perturbedFlow f k hf (fun j ↦ (hka j).contDiff)
-            (fun j ↦ (hka j).hasCompactSupport) T) (x, 0)).comp
-          (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ κ))) := by
-    refine ContinuousLinearMap.ext fun d ↦ ?_
-    simpa using fst_fderiv_perturbedFlow_inr_eq hfs hf _ _ (fun j ↦ (hka j).contDiff)
-      (fun j ↦ (hka j).hasCompactSupport) Sum.inr hHk x T (d := d)
-      (c := inrDirections ι κ d) fun i ↦ by
-        rcases i with i | j
-        · simp [inrDirections_apply_inl]
-        · simp [inrDirections_apply_inr, Finset.sum_filter]
-  rw [heq]
-  exact hspan x hx
+  convert hspan x hx using 4
+  ext1 d
+  simpa using fst_fderiv_perturbedFlow_inr_eq hfs hf _ _ (fun j ↦ (hka j).contDiff)
+    (fun j ↦ (hka j).hasCompactSupport) Sum.inr hHk x T (d := d) fun i ↦ by
+      rcases i with i | j
+      · simp
+      · simp [Finset.sum_filter]
 
 /-- **Spanning at every later time, for small joint parameters.** Let `k` be supported above the
 level `c₁` and span at the parameter `0` at every point of a compact set `C` that the flow of `f`
@@ -404,9 +384,9 @@ private theorem exists_pos_forall_range_fderiv_perturbedFlow_add_sup_span_eq_top
         (ℝ ∙ ∇ (perturb f H s) (perturbedFlow f H hf (fun i ↦ (hHa i).contDiff)
             (fun i ↦ (hHa i).hasCompactSupport) (T + t) (x, s)).1) = ⊤ := by
   have hd : Differentiable ℝ f := hfs.differentiable (by norm_num)
-  obtain ⟨δ₁, hδ₁, hspan⟩ := exists_pos_forall_range_inrDirections_sup_span_eq_top hfs hf hHa hka
+  obtain ⟨δ₁, hδ₁, hspan⟩ := exists_pos_forall_range_comp_inr_sup_span_eq_top hfs hf hHa hka
     hHk hC fun x hx ↦ (hslab x hx).2
-  obtain ⟨δ₂, hδ₂, hlow⟩ := exists_pos_forall_value_negativeGradientFlow_perturb_lt hfs hf
+  obtain ⟨δ₂, hδ₂, hlow⟩ := exists_pos_forall_value_negativeGradientFlow_perturb_lt hd hf
     (fun i ↦ (hHa i).contDiff) (fun i ↦ (hHa i).hasCompactSupport) hC fun x hx ↦ (hslab x hx).1
   refine ⟨min (min δ₁ δ₂) 1, lt_min (lt_min hδ₁ hδ₂) one_pos, min_le_right _ _,
     fun s hs x hx t ht ↦ ?_⟩
@@ -415,10 +395,10 @@ private theorem exists_pos_forall_range_fderiv_perturbedFlow_add_sup_span_eq_top
   obtain ⟨K', hf'⟩ := exists_lipschitzWith_gradient_perturb hd hf (fun i ↦ (hHa i).contDiff)
     (fun i ↦ (hHa i).hasCompactSupport) s
   -- In the directions of `k`, spanning is carried from the time `T` to the time `T + t`.
-  have htr := range_fderiv_perturbedFlow_add_comp_sup_span_eq_top hfs hf _ _ (inrDirections ι κ)
+  have htr := range_fderiv_perturbedFlow_add_comp_sup_span_eq_top hfs hf _ _ _
     (hs.trans_le (min_le_right _ _)) hf' x ht (fun σ hσ v i hi hmem ↦ by
       rcases i with i | j
-      · exact hi (inrDirections_apply_inl v i)
+      · exact hi (by simp)
       · rw [← hHk j] at hmem
         exact (hlow s hs₂ hf' x hx σ hσ.1).not_ge (hk j hmem).le)
     (hspan s hs₁ x hx)
@@ -488,10 +468,11 @@ private theorem exists_pos_ae_transverseAtLevel (ν : Measure (EuclideanSpace �
   have hfc : Continuous f := hfs2.continuous
   obtain ⟨δ₁, hδ₁, hδ₁1, hspan⟩ := exists_pos_forall_range_fderiv_perturbedFlow_add_sup_span_eq_top
     hfs2 hf hHa hka hHk hk hC hslab
-  obtain ⟨M, hM0, hM⟩ := exists_forall_abs_perturb_sub_le (f := f)
-    (fun i ↦ (hHa i).contDiff.continuous) fun i ↦ (hHa i).hasCompactSupport
-  set δ := min δ₁ (ρ / 4 / (M + 1))
-  have hδ : 0 < δ := lt_min hδ₁ (by positivity)
+  obtain ⟨δ₂, hδ₂, hM⟩ := exists_pos_forall_abs_perturb_sub_le (f := f)
+    (fun i ↦ (hHa i).contDiff.continuous) (fun i ↦ (hHa i).hasCompactSupport) (η := ρ / 4)
+    (by positivity)
+  set δ := min δ₁ δ₂
+  have hδ : 0 < δ := lt_min hδ₁ hδ₂
   -- The band around `f q` in which the stable set of `q` does not move.
   set O := f ⁻¹' Ioo (f q - ρ) (f q + ρ / 2)
   have hall : ∀ n : ℕ, ∀ᵐ s ∂ν, ‖s‖ < δ → ∀ ⦃K' : ℝ≥0⦄
@@ -512,15 +493,10 @@ private theorem exists_pos_ae_transverseAtLevel (ν : Measure (EuclideanSpace �
       (fun i ↦ (hband i).mono_right (preimage_mono (Ioo_subset_Ioo_right (by linarith))))
       ((min_le_left _ _).trans hδ₁1)
       (fun s hs K' hf' ↦ by
-        have hsM : M * ‖s‖ ≤ ρ / 4 := by
-          have h1 : ‖s‖ < ρ / 4 / (M + 1) := hs.trans_le (min_le_right _ _)
-          rw [lt_div_iff₀ (by positivity)] at h1
-          nlinarith [norm_nonneg s]
         refine inter_eq_inter_mono_right (stableSet_perturb_inter_preimage_Iio_of_abs_sub_le
           (hfs2.differentiable two_ne_zero) hf
           ((contDiff_perturb hfs2 (fun i ↦ (hHa i).contDiff) s).differentiable two_ne_zero) hf'
-          hband
-          (η := ρ / 4) (fun x ↦ (hM s x).trans hsM) (by linarith) (by linarith)) ?_
+          hband (hM s (hs.trans_le (min_le_right _ _))) (by linarith) (by linarith)) ?_
         exact fun z hz ↦ by simp only [mem_preimage, mem_Iio]; linarith [hz.2])
       (fun s _ K' hf' ↦ inter_eq_inter_mono_right
         (unstableSet_perturb_inter_preimage_Ici hf hf' hH₂ p) (preimage_mono Ioi_subset_Ici_self))
@@ -618,24 +594,6 @@ private theorem AeBelow.of_forall_le {r : ℕ∞} {c : ℝ}
   rw [Subsingleton.elim s 0, perturb_zero] at hp
   exact absurd hpc (not_lt.2 (hc p hp.fderiv_eq_zero))
 
-/-- A Haar-almost-everywhere statement about the first block of a concatenated parameter holds
-for almost every concatenated parameter. -/
-private theorem ae_fst_sumPiLpEquivProdLpPiLp {P : EuclideanSpace ℝ ι → Prop}
-    (hP : ∀ᵐ s ∂(volume : Measure (EuclideanSpace ℝ ι)), P s) :
-    ∀ᵐ s ∂(volume : Measure (EuclideanSpace ℝ (ι ⊕ κ))),
-      P (PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 (fun _ ↦ ℝ) s).fst := by
-  set L : EuclideanSpace ℝ (ι ⊕ κ) →ₗ[ℝ] EuclideanSpace ℝ ι :=
-    (LinearMap.fst ℝ _ _).comp ((WithLp.linearEquiv 2 ℝ _).toLinearMap.comp
-      (PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 fun _ ↦ ℝ).toLinearEquiv.toLinearMap)
-  have hL : Function.Surjective L := fun s₀ ↦
-    ⟨(PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 fun _ ↦ ℝ).symm (WithLp.toLp 2 (s₀, 0)), by simp [L]⟩
-  obtain ⟨c, -, hc⟩ := L.exists_map_addHaar_eq_smul_addHaar volume volume hL
-  have hqmp : QuasiMeasurePreserving L volume volume :=
-    ⟨L.continuous_of_finiteDimensional.aemeasurable, by
-      rw [hc]
-      exact Measure.smul_absolutelyContinuous⟩
-  exact QuasiMeasurePreserving.ae hqmp hP
-
 omit [FiniteDimensional ℝ E] [Fintype ι] [Fintype κ] in
 /-- **A band around every critical value avoided by the new family.** If the supports of `h`
 avoid the bands of half-width `ρ₀` around the critical values, and the slab family `k` below `v`
@@ -697,7 +655,14 @@ private theorem AeBelow.step {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ
   obtain ⟨δ₁, hδ₁, hae⟩ := exists_pos_ae_forall_transverseAtLevel hr hfs hf hM hcompact hfin hha
     hhr hka hkr hc1 h12 h23 hh hk hv hρ (disjoint_tsupport_sumElim_band hband₀ hk hv) hslab
   refine ⟨min (min ε₀ δ₀) (min δ₁ δ₂), lt_min (lt_min hε₀ hδ₀) (lt_min hδ₁ hδ₂), ?_⟩
-  filter_upwards [ae_fst_sumPiLpEquivProdLpPiLp (κ := Fin n) hae₀, hae] with s hs₀ hs₁ hsε K' hf'
+  -- The projection to the lower block carries Haar-null sets to Haar-null sets.
+  have hL : Function.Surjective ((LinearMap.fst ℝ _ _).comp
+      ((WithLp.linearEquiv 2 ℝ _).toLinearMap.comp
+        (PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 fun _ : ι ⊕ Fin n ↦ ℝ).toLinearEquiv.toLinearMap) :
+      EuclideanSpace ℝ (ι ⊕ Fin n) →ₗ[ℝ] EuclideanSpace ℝ ι) := fun s₀ ↦
+    ⟨(PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 fun _ ↦ ℝ).symm (WithLp.toLp 2 (s₀, 0)), by simp⟩
+  filter_upwards [(LinearMap.quasiMeasurePreserving_of_surjective _ hL volume volume).ae hae₀, hae]
+    with s hs₀ hs₁ hsε K' hf'
   set e := PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 fun _ : ι ⊕ Fin n ↦ ℝ
   have hs₀n : ‖(e s).fst‖ ≤ ‖s‖ := (WithLp.norm_fst_le (x := e s)).trans_eq (e.norm_map s)
   have heq : perturb (perturb f h (e s).fst) k (e s).snd = perturb f (Sum.elim h k) s := by

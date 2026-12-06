@@ -53,7 +53,8 @@ for parameters in the closed unit ball.
   admissible for `perturb f h s` for small `s`.
 * `TauCeti.exists_pos_forall_isNondegenerateCriticalPoint_perturb_iff`: small perturbations keep
   the nondegenerate critical points; `TauCeti.exists_forall_abs_perturb_sub_le` bounds
-  `perturb f h s - f` by a multiple of `‖s‖`, and `TauCeti.isCompact_sublevel_perturb`: for a
+  `perturb f h s - f` by a multiple of `‖s‖` (so it is uniformly small for small `s`,
+  `TauCeti.exists_pos_forall_abs_perturb_sub_le`), and `TauCeti.isCompact_sublevel_perturb`: for a
   lower semicontinuous `f`, a compact sublevel of `f` stays compact under perturbation.
 * `TauCeti.perturbedFlow f h hf hh hc`: the flow of the field
   `(x, s) ↦ (-∇ f x - ∑ᵢ a(s)ᵢ ∇ hᵢ x, 0)` on `E × EuclideanSpace ℝ ι`, where `a` is the cutoff of
@@ -103,8 +104,9 @@ for parameters in the closed unit ball.
   `TauCeti.tangentConeAt_unstableSet_perturb`).
 * `TauCeti.stableSet_perturb_inter_preimage_Iio_of_abs_sub_le`,
   `TauCeti.unstableSet_perturb_inter_preimage_Ioi_of_abs_sub_le`: for a family whose supports avoid
-  a band `a < f < b` and a perturbation within `η` of `f`, the stable set of a point of the band is
-  that of `f` where `f < b - 2 η`, and the unstable set where `a + 2 η < f`.
+  a band `a < f < b` and a perturbation within `η` of `f`, the stable set of a point `q` with
+  `a + η < f q < b` is that of `f` where `f < b - 2 η`, and the unstable set of a point `p` with
+  `a < f p < b - η` is that of `f` where `a + 2 η < f`.
 * `TauCeti.mem_unstableSet_inter_stableSet_of_perturb`,
   `TauCeti.span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_perturb`: for a family
   supported where `f > c₁` and a source `p` with `f p < c₁`, the connecting trajectories from `p`
@@ -209,6 +211,17 @@ theorem exists_forall_abs_perturb_sub_le (hcont : ∀ i, Continuous (h i))
   exact mul_le_mul (((Real.norm_eq_abs _).symm.trans_le (hB i x)).trans (le_max_left _ _))
     ((Real.norm_eq_abs _).symm.trans_le (PiLp.norm_apply_le s i)) (abs_nonneg _)
     (le_max_right _ _)
+
+/-- **Small parameters give uniformly small perturbations.** For a family of continuous compactly
+supported functions and `η > 0`, all sufficiently small parameters `s` give `|f_s - f| ≤ η`
+everywhere. -/
+theorem exists_pos_forall_abs_perturb_sub_le (hcont : ∀ i, Continuous (h i))
+    (hc : ∀ i, HasCompactSupport (h i)) {η : ℝ} (hη : 0 < η) :
+    ∃ δ > 0, ∀ s : EuclideanSpace ℝ ι, ‖s‖ < δ → ∀ x, |perturb f h s x - f x| ≤ η := by
+  obtain ⟨M, hM0, hM⟩ := exists_forall_abs_perturb_sub_le (f := f) hcont hc
+  refine ⟨η / (M + 1), by positivity, fun s hs x ↦ (hM s x).trans ?_⟩
+  rw [lt_div_iff₀ (by positivity)] at hs
+  nlinarith [norm_nonneg s]
 
 /-- **Compact sublevels persist under perturbation.** If `f` is lower semicontinuous and its
 sublevel at `c` is compact, then so is the sublevel at `c` of its perturbation by continuous
@@ -1232,8 +1245,7 @@ theorem fst_fderiv_perturbedFlow_add_apply (hfs : ContDiff ℝ 2 f) (hf : Lipsch
       by_cases hei : e i = 0
       · simp [hei]
       · simp [gradient, fderiv_of_notMem_tsupport ℝ (he σ hσ i hei)]
-    change fderiv ℝ (φ (-σ)) (φ σ x) (∑ i, e i • ∇ (h i) (φ σ x)) = 0
-    rw [hsum, map_zero]
+    simp only [g, hsum, map_zero]
   have hsplit : ∫ σ in (0 : ℝ)..T + t, g σ = ∫ σ in (0 : ℝ)..T, g σ := by
     rw [← intervalIntegral.integral_add_adjacent_intervals (hg.intervalIntegrable 0 T)
       (hg.intervalIntegrable T (T + t)), intervalIntegral.integral_congr hzero,
@@ -1287,18 +1299,12 @@ theorem range_fderiv_perturbedFlow_add_comp_sup_span_eq_top {V : Type*} [NormedA
       fun σ hσ i hi ↦ he σ hσ v i hi
   have hgrad : φ (T + t) x = φ t (φ T x) := by rw [add_comm, Flow.map_add]
   have hv : (ℝ ∙ ∇ (perturb f h s₀) (φ (T + t) x)) =
-      (ℝ ∙ ∇ (perturb f h s₀) (φ T x)).map (A : E →ₗ[ℝ] E) := by
-    have hAv : (A : E →ₗ[ℝ] E) (∇ (perturb f h s₀) (φ T x)) =
-        ∇ (perturb f h s₀) (φ (T + t) x) := by
-      change (A : E →L[ℝ] E) _ = _
-      rw [hA, hgrad, fderiv_negativeGradientFlow_apply_gradient _ hf' hgs]
-    rw [Submodule.map_span, Set.image_singleton, hAv]
-  have hAd : ((fderiv ℝ (φ t) (φ T x) : E →L[ℝ] E) : E →ₗ[ℝ] E) = (A : E →ₗ[ℝ] E) := by
-    rw [← hA]
-    rfl
-  rw [hX, ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp, hv, hAd,
-    ← Submodule.map_sup, hspan]
-  exact Submodule.map_eq_top_iff.2 rfl
+      (ℝ ∙ ∇ (perturb f h s₀) (φ T x)).map (fderiv ℝ (φ t) (φ T x) : E →ₗ[ℝ] E) := by
+    rw [Submodule.map_span, Set.image_singleton, ContinuousLinearMap.coe_coe, hgrad,
+      fderiv_negativeGradientFlow_apply_gradient _ hf' hgs]
+  rw [hX, ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp, hv, ← Submodule.map_sup,
+    hspan, Submodule.map_top, LinearMap.range_eq_top, ContinuousLinearMap.coe_coe, ← hA]
+  exact A.surjective
 
 /-- **Orbits stay in an open set under small perturbations, uniformly on compact sets.** If the
 negative-gradient flow of `f` carries every pair `(t, x)` of a compact set `S` of times and points
@@ -1348,14 +1354,13 @@ theorem exists_pos_forall_mapsTo_negativeGradientFlow_perturb (hd : Differentiab
 /-- **Orbits stay below a level after the time `T`, for small parameters.** If the flow of `f`
 carries a compact set `C` at the time `T` below the level `c₁`, then for small parameters the flow
 of the perturbation keeps the points of `C` below `c₁` (for `f`) at every time after `T`. -/
-theorem exists_pos_forall_value_negativeGradientFlow_perturb_lt (hfs : ContDiff ℝ 2 f)
+theorem exists_pos_forall_value_negativeGradientFlow_perturb_lt (hd : Differentiable ℝ f)
     (hf : LipschitzWith K (∇ f)) (hh : ∀ i, ContDiff ℝ 2 (h i))
     (hc : ∀ i, HasCompactSupport (h i)) {C : Set E} (hC : IsCompact C) {T c₁ : ℝ}
     (hT : ∀ x ∈ C, f (negativeGradientFlow f hf T x) < c₁) :
     ∃ δ > 0, ∀ s : EuclideanSpace ℝ ι, ‖s‖ < δ → ∀ ⦃K' : ℝ≥0⦄
       (hf' : LipschitzWith K' (∇ (perturb f h s))), ∀ x ∈ C, ∀ σ, T ≤ σ →
         f (negativeGradientFlow (perturb f h s) hf' σ x) < c₁ := by
-  have hd : Differentiable ℝ f := hfs.differentiable (by norm_num)
   obtain rfl | hne := C.eq_empty_or_nonempty
   · exact ⟨1, one_pos, fun s _ K' hf' x hx ↦ absurd hx (notMem_empty x)⟩
   -- The largest value `m < c₁` of `f` on the time-`T` image of `C`, and a margin `η`.
@@ -1367,25 +1372,22 @@ theorem exists_pos_forall_value_negativeGradientFlow_perturb_lt (hfs : ContDiff 
   have hmc : m < c₁ := hT y hyC
   have hηd : c₁ - m = 4 * η := by simp only [η]; ring
   have hη : 0 < η := by linarith
-  obtain ⟨M, hM0, hM⟩ := exists_forall_abs_perturb_sub_le (f := f)
-    (fun i ↦ (hh i).continuous) hc
+  obtain ⟨δ', hδ', hM⟩ := exists_pos_forall_abs_perturb_sub_le (f := f)
+    (fun i ↦ (hh i).continuous) hc hη
   obtain ⟨δ, hδ, hmaps⟩ := exists_pos_forall_mapsTo_negativeGradientFlow_perturb hd hf hh hc hC
     (hd.continuous.isOpen_preimage _ isOpen_Iio) (U := f ⁻¹' Iio (m + η)) (T := T)
     fun x hx ↦ by
       have h1 : f (negativeGradientFlow f hf T x) ≤ m := hmax (mem_image_of_mem _ hx)
       simp only [mem_preimage, mem_Iio]
       linarith
-  refine ⟨min δ (η / (M + 1)), lt_min hδ (by positivity), fun s hs K' hf' x hx σ hσ ↦ ?_⟩
-  have hsM : M * ‖s‖ ≤ η := by
-    have h1 : ‖s‖ < η / (M + 1) := hs.trans_le (min_le_right _ _)
-    rw [lt_div_iff₀ (by positivity)] at h1
-    nlinarith [norm_nonneg s]
+  refine ⟨min δ δ', lt_min hδ hδ', fun s hs K' hf' x hx σ hσ ↦ ?_⟩
   have h1 := hmaps s (hs.trans_le (min_le_left _ _)) hf' hx
   have h2 : perturb f h s (negativeGradientFlow (perturb f h s) hf' σ x) ≤
       perturb f h s (negativeGradientFlow (perturb f h s) hf' T x) :=
     negativeGradientFlow_orbit_antitone _ hf' x hσ
-  have h3 := hM s (negativeGradientFlow (perturb f h s) hf' σ x)
-  have h4 := hM s (negativeGradientFlow (perturb f h s) hf' T x)
+  have hs' : ‖s‖ < δ' := hs.trans_le (min_le_right _ _)
+  have h3 := hM s hs' (negativeGradientFlow (perturb f h s) hf' σ x)
+  have h4 := hM s hs' (negativeGradientFlow (perturb f h s) hf' T x)
   rw [abs_le] at h3 h4
   simp only [mem_preimage, mem_Iio] at h1
   linarith
