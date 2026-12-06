@@ -36,12 +36,13 @@ basis vectors.
   functor to `PadicTest p R`.
 * `TauCeti.PadicTest.HodgeTatePair.exteriorAlg` (`exteriorAlg_obj`, `exteriorAlg_map_apply`): the
   exterior algebra functor `HodgeTatePair p R ⥤ AddCommGrpCat`.
-* `TauCeti.PadicTest.HodgeTatePair.genericAddGrp` (`genericAddGrp_obj`,
-  `genericAddGrp_map_apply`): the generic-ring functor `(S, M) ↦ T = S[1/p]` into `AddCommGrpCat`,
-  built by composing `forgetTest` with `PadicTest.genericFunctor` and the forgetful functors.
+* `TauCeti.PadicTest.HodgeTatePair.genericAddCommGrp` (`genericAddCommGrp_obj`,
+  `genericAddCommGrp_map_apply`): the generic-ring functor `(S, M) ↦ T = S[1/p]` into
+  `AddCommGrpCat`, built by composing `forgetTest` with `PadicTest.genericFunctor` and the
+  forgetful functors.
 * `TauCeti.PadicTest.HodgeTatePair.exteriorProj` (`exteriorProj_app_apply`,
   `exteriorProj_app_algebraMap`, `exteriorProj_app_ι`): the degree-zero projection
-  `exteriorAlg p R ⟶ genericAddGrp p R` via `ExteriorAlgebra.algebraMapInv`.
+  `exteriorAlg p R ⟶ genericAddCommGrp p R` via `ExteriorAlgebra.algebraMapInv`.
 * `TauCeti.PadicTest.HodgeTatePair.genericScalarEnd` (`genericScalarEnd_app_apply`,
   `genericScalarEnd_pow`), `TauCeti.PadicTest.HodgeTatePair.exteriorScalarEnd`
   (`exteriorScalarEnd_app_apply`, `exteriorScalarEnd_comp_exteriorProj`),
@@ -217,34 +218,34 @@ theorem exteriorAlg_map_apply (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R]
 obtained by composing `forgetTest`, `PadicTest.genericFunctor`, and the forgetful functors to
 `AddCommGrpCat`. -/
 -- Marked `@[expose]` so Lean's module system exposes `obj` in the signatures of
--- `genericAddGrp_map_apply` and `exteriorProj_app_apply`.
+-- `genericAddCommGrp_map_apply` and `exteriorProj_app_apply`.
 @[expose]
-noncomputable def genericAddGrp (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R] :
+noncomputable def genericAddCommGrp (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R] :
     HodgeTatePair p R ⥤ AddCommGrpCat.{u} :=
   forgetTest p R ⋙ genericFunctor ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u} ⋙
     forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat.{u} AddCommGrpCat.{u}
 
 @[simp]
-theorem genericAddGrp_obj (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R]
+theorem genericAddCommGrp_obj (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R]
     (P : HodgeTatePair p R) :
-    (genericAddGrp p R).obj P = AddCommGrpCat.of P.GenericRing :=
+    (genericAddCommGrp p R).obj P = AddCommGrpCat.of P.GenericRing :=
   (rfl)
 
 @[simp]
-theorem genericAddGrp_map_apply (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R]
+theorem genericAddCommGrp_map_apply (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R]
     {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.GenericRing) :
-    (genericAddGrp p R).map f x = genericRingMap (c := P.test) f.testHom x :=
+    (genericAddCommGrp p R).map f x = genericRingMap (c := P.test) f.testHom x :=
   (rfl)
 
 /-- The degree-zero projection `⋀_T M ⟶ T` on Hodge–Tate pairs, given by
 `ExteriorAlgebra.algebraMapInv`. -/
 noncomputable def exteriorProj (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R] :
-    exteriorAlg p R ⟶ genericAddGrp p R where
+    exteriorAlg p R ⟶ genericAddCommGrp p R where
   app P := AddCommGrpCat.ofHom
     (RingHom.toAddMonoidHom
       (ExteriorAlgebra.algebraMapInv (R := P.GenericRing) (M := P.FreeModule)).toRingHom)
   naturality {P Q} f := AddCommGrpCat.ext fun x ↦ by
-    -- Unfold `exteriorAlg` / `genericAddGrp` / `AddCommGrpCat.ofHom` wrappers to the raw maps.
+    -- Unfold `exteriorAlg` / `genericAddCommGrp` / `AddCommGrpCat.ofHom` wrappers to the raw maps.
     change ExteriorAlgebra.algebraMapInv
         (semilinearMap (LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom) x) =
       genericRingMap (c := P.test) f.testHom (ExteriorAlgebra.algebraMapInv x)
@@ -270,15 +271,16 @@ theorem exteriorProj_app_ι (P : HodgeTatePair p R) (m : P.FreeModule) :
   rw [exteriorProj_app_apply]
   exact ExteriorAlgebra.algebraMapInv_ι (R := P.GenericRing) m
 
-/-- Multiplication by a natural family of scalars `a P : P.GenericRing` on `genericAddGrp p R`. -/
+/-- Multiplication by a natural family of scalars `a P : P.GenericRing` on
+`genericAddCommGrp p R`. -/
 noncomputable def genericScalarEnd
     (a : ∀ P : HodgeTatePair p R, P.GenericRing)
     (ha : ∀ {P Q : HodgeTatePair p R} (f : P ⟶ Q),
       genericRingMap (c := P.test) f.testHom (a P) = a Q) :
-    genericAddGrp p R ⟶ genericAddGrp p R where
+    genericAddCommGrp p R ⟶ genericAddCommGrp p R where
   app P := AddCommGrpCat.ofHom (AddMonoidHom.mulLeft (a P))
   naturality {P Q} f := AddCommGrpCat.ext fun (x : P.GenericRing) ↦ by
-    -- Unfold `genericAddGrp` / `AddCommGrpCat.ofHom` wrappers to the underlying ring map.
+    -- Unfold `genericAddCommGrp` / `AddCommGrpCat.ofHom` wrappers to the underlying ring map.
     change a Q * genericRingMap (c := P.test) f.testHom x =
       genericRingMap (c := P.test) f.testHom (a P * x)
     rw [map_mul, ha f]

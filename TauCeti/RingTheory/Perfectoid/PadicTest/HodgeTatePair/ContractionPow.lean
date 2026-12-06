@@ -16,9 +16,9 @@ import TauCeti.Algebra.Homology.Ext.YonedaPower
 For a prime `p` and a commutative ring `R`, the contraction 1-cocycle
 `HodgeTatePair.contractionCocycle p R` on `HodgeTatePair.exteriorAlg p R` defines a degree-`1`
 class `κ ∈ TotalExt (exteriorAlg p R) (exteriorAlg p R)`. Composing its `h`-th Yoneda power
-`κ ^ h` with the degree-zero projection `exteriorProj : exteriorAlg p R ⟶ genericAddGrp p R`
+`κ ^ h` with the degree-zero projection `exteriorProj : exteriorAlg p R ⟶ genericAddCommGrp p R`
 gives the contraction power class
-`contractionPow p R h ∈ TotalExt (exteriorAlg p R) (genericAddGrp p R)`.
+`contractionPow p R h ∈ TotalExt (exteriorAlg p R) (genericAddCommGrp p R)`.
 
 This file defines `contractionPow` and proves that `contractionPow p R h`:
 * is homogeneous of degree `h`;
@@ -29,7 +29,7 @@ This file defines `contractionPow` and proves that `contractionPow p R h`:
 ## Main definitions
 
 * `TauCeti.PadicTest.HodgeTatePair.contractionPow` (`contractionPow_def`): the `h`-th contraction
-  power class `κ_h = κ ^ h ≫ exteriorProj` in `TotalExt (exteriorAlg p R) (genericAddGrp p R)`.
+  power class `κ_h = κ ^ h ≫ exteriorProj` in `TotalExt (exteriorAlg p R) (genericAddCommGrp p R)`.
 
 ## Main results
 
@@ -64,12 +64,12 @@ namespace TauCeti.PadicTest.HodgeTatePair
 variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
   [HasExt.{w} (HodgeTatePair p R ⥤ AddCommGrpCat.{u})]
 
-/-- The `h`-th contraction power class `κ_h ∈ TotalExt (exteriorAlg p R) (genericAddGrp p R)`,
+/-- The `h`-th contraction power class `κ_h ∈ TotalExt (exteriorAlg p R) (genericAddCommGrp p R)`,
 defined as the `h`-th Yoneda power of the contraction cocycle class followed by the degree-zero
 projection `exteriorProj p R`. -/
 noncomputable def contractionPow (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R]
     [HasExt.{w} (HodgeTatePair p R ⥤ AddCommGrpCat.{u})] (h : ℕ) :
-    TotalExt.{w} (exteriorAlg p R) (genericAddGrp p R) :=
+    TotalExt.{w} (exteriorAlg p R) (genericAddCommGrp p R) :=
   TotalExt.comp (((contractionCocycle p R).totalExtClass : TotalExt.{w} _ _) ^ h)
     (TotalExt.mk₀ (exteriorProj p R))
 
@@ -82,7 +82,7 @@ theorem contractionPow_def (h : ℕ) :
 
 /-- `contractionPow p R h` is homogeneous of degree `h`. -/
 theorem exists_contractionPow_eq_directSumOf (h : ℕ) :
-    ∃ e : Ext.{w} (exteriorAlg p R) (genericAddGrp p R) h,
+    ∃ e : Ext.{w} (exteriorAlg p R) (genericAddCommGrp p R) h,
       contractionPow.{w} p R h = DirectSum.of _ h e := by
   refine ⟨(GradedMonoid.GMonoid.gnpow h (contractionCocycle p R).extClass).comp
     (Ext.mk₀ (exteriorProj p R)) (by simp), ?_⟩
