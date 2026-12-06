@@ -307,7 +307,7 @@ theorem eventually_morseYSliceOrientation_eq_iff_of_firstLeafBroken (h₁ : hX�
     (o₁.prod o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun)]
     with n hn hC e he
   rw [eq_comm, morseYSliceOrientation_def]
-  exact (hn hC (finrank_ker_morseYComparison hC (by omega)) e he).trans
+  exact (hn hC (finrank_ker_of_surjective_prod hC (by omega)) e he).trans
     (basis_orientation_eq_shortExactLeft_ker_iff_of_firstLeafBroken hφp hφb hφq hφr h₁ h hf₀ hf₁
       hpbr hbq hy₀ hz₀ o₀ ob o₁ o₂ e₀)
 
@@ -521,7 +521,7 @@ theorem eventually_morseYSliceOrientation_eq_iff_of_secondLeafBroken (h₂ : hX�
     (o₁.prod o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun)]
     with n hn hC e he
   rw [eq_comm, morseYSliceOrientation_def]
-  exact (hn hC (finrank_ker_morseYComparison hC (by omega)) e he).trans
+  exact (hn hC (finrank_ker_of_surjective_prod hC (by omega)) e he).trans
     (basis_orientation_eq_shortExactLeft_ker_iff_of_secondLeafBroken hφp hφq hφc hφr h₂ h hf₀ hf₂
       hpqc hcr hy₀ hz₀ o₀ o₁ oc o₂ e₀)
 

@@ -290,7 +290,7 @@ theorem eventually_morseYSliceOrientation_eq_iff_of_rootBroken (h₀ : hX₀.IsM
     (o₁.prod o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun)]
     with n hn hC b hb
   rw [eq_comm, morseYSliceOrientation_def]
-  exact (hn hC (finrank_ker_morseYComparison hC (by omega)) b hb).trans
+  exact (hn hC (finrank_ker_of_surjective_prod hC (by omega)) b hb).trans
     (basis_orientation_eq_shortExactLeft_ker_iff_of_rootBroken hφp hφa hφq hφr h₀ h hf₀ hpa hpqr
       hy₀ hz₀ o₀ oa o₁ o₂ b₀)
 
