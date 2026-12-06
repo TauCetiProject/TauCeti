@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.Topology.Algebra.Group.Basic
+public import TauCeti.MeasureTheory.Group.Convolution.Basic
 import TauCeti.MeasureTheory.Group.ModularCharacter
 
 /-!
@@ -14,7 +15,8 @@ import TauCeti.MeasureTheory.Group.ModularCharacter
 
 For a subgroup `K` of a group `G` with a measure `μ`, a function `f` on `G` is bi-`K`-invariant
 when `f (k₁ x k₂) = f x` for `k₁ k₂ ∈ K`, and the convolution of two functions is
-`(f * h)(x) = ∫ f(y) h(y⁻¹ x) dμ(y)`. The convolution of two bi-invariant functions is
+`(f * h)(x) = ∫ f(y) h(y⁻¹ x) dμ(y)` (`MeasureTheory.Measure.groupConvolution`, defined in
+`TauCeti.MeasureTheory.Group.Convolution.Basic`). The convolution of two bi-invariant functions is
 bi-invariant for a left-invariant measure. `(G, K)` is a *Gel'fand pair* for `μ` when convolution
 is commutative on continuous compactly supported bi-invariant functions.
 
@@ -30,7 +32,6 @@ for `x = k p`, `σ x = k⁻¹ x k⁻¹`.
 ## Main definitions
 
 * `Subgroup.IsBiInvariant K f`: `f (k₁ x k₂) = f x` for `k₁ k₂ ∈ K`.
-* `MeasureTheory.Measure.groupConvolution μ f h`: `x ↦ ∫ f(y) h(y⁻¹ x) dμ(y)`.
 * `MeasureTheory.Measure.IsGelfandPair μ K`: convolution of continuous compactly supported
   bi-`K`-invariant complex functions is commutative.
 
@@ -132,73 +133,10 @@ theorem IsBiInvariant.neg {V : Type*} [Neg V] {K : Subgroup G} {f : G → V}
 
 end Subgroup
 
-namespace MeasureTheory.Measure
-
-variable [MeasurableSpace G] {R : Type*} [NormedRing R] [NormedSpace ℝ R]
-
-/-- The **convolution** `(f * h)(x) = ∫ f(y) h(y⁻¹ x) dμ(y)` of two functions on a group. -/
-def groupConvolution (μ : Measure G) (f h : G → R) (x : G) : R :=
-  ∫ y, f y * h (y⁻¹ * x) ∂μ
-
-/-- The defining integral of the convolution. -/
-theorem groupConvolution_def (μ : Measure G) (f h : G → R) (x : G) :
-    μ.groupConvolution f h x = ∫ y, f y * h (y⁻¹ * x) ∂μ := (rfl)
-
-/-- The convolution with the zero function on the left is zero. -/
-@[simp]
-theorem groupConvolution_zero_left (μ : Measure G) (h : G → R) : μ.groupConvolution 0 h = 0 := by
-  funext x
-  simp [groupConvolution_def]
-
-/-- The convolution with the zero function on the right is zero. -/
-@[simp]
-theorem groupConvolution_zero_right (μ : Measure G) (f : G → R) :
-    μ.groupConvolution f 0 = 0 := by
-  funext x
-  simp [groupConvolution_def]
-
-/-- Convolution distributes over addition in its left argument when both integrands are
-integrable at the evaluation point. -/
-theorem groupConvolution_add_left (μ : Measure G) (f g h : G → R) (x : G)
-    (hf : Integrable (fun y => f y * h (y⁻¹ * x)) μ)
-    (hg : Integrable (fun y => g y * h (y⁻¹ * x)) μ) :
-    μ.groupConvolution (f + g) h x = μ.groupConvolution f h x + μ.groupConvolution g h x := by
-  simp only [groupConvolution_def, Pi.add_apply, add_mul]
-  exact integral_add hf hg
-
-/-- Convolution distributes over addition in its right argument when both integrands are
-integrable at the evaluation point. -/
-theorem groupConvolution_add_right (μ : Measure G) (f g h : G → R) (x : G)
-    (hg : Integrable (fun y => f y * g (y⁻¹ * x)) μ)
-    (hh : Integrable (fun y => f y * h (y⁻¹ * x)) μ) :
-    μ.groupConvolution f (g + h) x = μ.groupConvolution f g x + μ.groupConvolution f h x := by
-  simp only [groupConvolution_def, Pi.add_apply, mul_add]
-  exact integral_add hg hh
-
-/-- A constant scalar in the left argument factors out of convolution. -/
-@[simp]
-theorem groupConvolution_smul_left {𝕜 : Type*} [NormedField 𝕜]
-    [NormedSpace 𝕜 R] [SMulCommClass ℝ 𝕜 R] [IsScalarTower 𝕜 R R]
-    (μ : Measure G) (c : 𝕜) (f h : G → R) :
-    μ.groupConvolution (c • f) h = c • μ.groupConvolution f h := by
-  funext x
-  simp only [groupConvolution_def, Pi.smul_apply, smul_mul_assoc, integral_smul]
-
-/-- A constant scalar in the right argument factors out of convolution. -/
-@[simp]
-theorem groupConvolution_smul_right {𝕜 : Type*} [NormedField 𝕜]
-    [NormedSpace 𝕜 R] [SMulCommClass ℝ 𝕜 R] [SMulCommClass 𝕜 R R]
-    (μ : Measure G) (c : 𝕜) (f h : G → R) :
-    μ.groupConvolution f (c • h) = c • μ.groupConvolution f h := by
-  funext x
-  simp only [groupConvolution_def, Pi.smul_apply, mul_smul_comm, integral_smul]
-
-end MeasureTheory.Measure
-
 /-- The convolution of two bi-`K`-invariant functions with respect to a left-invariant measure is
 bi-`K`-invariant. -/
 theorem Subgroup.IsBiInvariant.groupConvolution [MeasurableSpace G] [MeasurableMul G]
-    {R : Type*} [NormedRing R] [NormedSpace ℝ R] {K : Subgroup G} {μ : Measure G}
+    {R : Type*} [NonUnitalNormedRing R] [NormedSpace ℝ R] {K : Subgroup G} {μ : Measure G}
     [μ.IsMulLeftInvariant] {f h : G → R} (hf : K.IsBiInvariant f) (hh : K.IsBiInvariant h) :
     K.IsBiInvariant (μ.groupConvolution f h) := by
   intro a ha b hb x
@@ -248,8 +186,10 @@ theorem isGelfandPair_of_antiAut (μ : Measure G) [IsFiniteMeasureOnCompacts μ]
   funext x
   calc μ.groupConvolution f h x = μ.groupConvolution f h (σ x) :=
         (hfix (hfK.groupConvolution hhK) x).symm
-    _ = ∫ y, f (σ y) * h ((σ y)⁻¹ * σ x) ∂μ :=
-        (TauCeti.integral_comp_eq_self_of_involutive_antiHom hσc hσmul hσσ
+    _ = ∫ y, f (σ y) * h ((σ y)⁻¹ * σ x) ∂μ := by
+        rw [groupConvolution_def]
+        exact (TauCeti.integral_comp_eq_self_of_involutive_antiHom hσc hσmul hσσ
+          (f := fun y => f y * h (y⁻¹ * σ x))
           (hf.mul (hh.comp (continuous_inv.mul continuous_const))) hfc.mul_right).symm
     _ = ∫ y, f y * h (x * y⁻¹) ∂μ := by
         refine integral_congr_ae <| Filter.Eventually.of_forall fun y => ?_
