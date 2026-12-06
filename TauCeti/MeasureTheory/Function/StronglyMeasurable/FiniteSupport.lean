@@ -29,6 +29,8 @@ extending it by zero (`MeasureTheory.FinStronglyMeasurable.indicator`).
 Both notions pass to smaller measures (`MeasureTheory.FinStronglyMeasurable.mono_measure`,
 `MeasureTheory.AEFinStronglyMeasurable.mono_measure`), in particular to restrictions: the same
 approximating simple functions work, and their supports keep finite measure.
+Finite strong measurability for a trimmed measure also passes to a finer sub-σ-algebra
+(`MeasureTheory.FinStronglyMeasurable.trim_mono`).
 
 Consequently an almost everywhere finitely strongly measurable function vanishes almost everywhere
 on a purely infinite measurable set, one all of whose measurable subsets have measure zero or
@@ -149,6 +151,20 @@ theorem AEFinStronglyMeasurable.exists_countable_ae_mem_biUnion_of_ne_zero {ι :
   exact mem_iUnion₂.2 ⟨i, mem_iUnion.2 ⟨n, hi⟩, hxi⟩
 
 end MeasureTheory
+
+/-- Finite strong measurability for a trimmed measure passes to a finer sub-σ-algebra: the
+approximating simple functions stay simple, and the measures of their supports do not change. -/
+theorem MeasureTheory.FinStronglyMeasurable.trim_mono {α β : Type*} [TopologicalSpace β] [Zero β]
+    {f : α → β} {m m' m0 : MeasurableSpace α} {μ : Measure[m0] α} {hm : m ≤ m0}
+    (hf : FinStronglyMeasurable f (μ.trim hm)) (hmm' : m ≤ m') (hm' : m' ≤ m0) :
+    FinStronglyMeasurable f (μ.trim hm') := by
+  refine ⟨fun n ↦ @SimpleFunc.mk α m' β (hf.approx n)
+    (fun x ↦ hmm' _ (@SimpleFunc.measurableSet_fiber α β m (hf.approx n) x))
+    (@SimpleFunc.finite_range α β m (hf.approx n)), fun n ↦ ?_, hf.tendsto_approx⟩
+  have hs := @SimpleFunc.measurableSet_support α β _ m (hf.approx n)
+  have hfin := hf.fin_support_approx n
+  rw [trim_measurableSet_eq hm hs] at hfin
+  exact (trim_measurableSet_eq hm' (hmm' _ hs)).trans_lt hfin
 
 namespace MeasureTheory.AEFinStronglyMeasurable
 

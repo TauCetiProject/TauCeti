@@ -94,6 +94,13 @@ open scoped ContDiff
 
 namespace ContDiffBump
 
+/-- The outer radius `2^{k+1} φ.rOut` of the `(k+1)`-st dyadic annulus is `B` times its inner
+radius `2^k φ.rIn`, for `B = 2 φ.rOut / φ.rIn`. -/
+theorem two_mul_rOut_div_rIn_mul {E : Type*} {c : E} (φ : ContDiffBump c) (k : ℕ) :
+    2 * φ.rOut / φ.rIn * (2 ^ k * φ.rIn) = 2 ^ (k + 1) * φ.rOut := by
+  field_simp [φ.rIn_pos.ne']
+  ring
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section HasContDiffBump
