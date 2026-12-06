@@ -184,29 +184,6 @@ end EqualValuation
 
 section DiscreteValuation
 
-/-- If `t : m → Kˣ` has monotone `ℤᵐ⁰`-valuation with positive log-gap across `a ⋖ b`, then
-dividing `t` by the step cocharacter `w i := if i < b then ϖ else 1` (`v ϖ = exp (-1)`) preserves
-monotonicity of valuations. -/
-private theorem monotone_div_step_of_log_div_toNat_eq_succ {K m : Type*} [Field K]
-    [LinearOrder m] (v : Valuation K (WithZero (Multiplicative ℤ))) {ϖ : Kˣ}
-    (hϖ : v (ϖ : K) = WithZero.exp (-1)) {a b : m} (hab : a ⋖ b) {t : m → Kˣ}
-    (ht : Monotone fun i ↦ v (t i : K)) {n : ℕ}
-    (hgap : (v ((t b / t a : Kˣ) : K)).log.toNat = n + 1) :
-    Monotone fun i ↦ v ((t / fun j ↦ if j < b then ϖ else 1) i : K) := by
-  intro i j hij
-  simp only [Pi.div_apply, Units.val_div_eq_div_val, map_div₀]
-  by_cases hi : i < b <;> by_cases hj : j < b <;>
-    simp only [hi, hj, ↓reduceIte, Units.val_one, map_one, div_one, hϖ, WithZero.exp_neg,
-      div_inv_eq_mul]
-  · exact mul_le_mul_of_nonneg_right (ht hij) zero_le
-  · have h1 := v.log_div_units (t a) (t b)
-    have hstep : v (t a : K) * WithZero.exp 1 ≤ v (t b : K) :=
-      (TauCeti.mul_exp_le_iff_log_add_le (by simp) (by simp) 1).mpr (by omega)
-    exact (mul_le_mul_of_nonneg_right (ht (hab.le_of_lt hi)) zero_le).trans
-      (hstep.trans (ht (le_of_not_gt hj)))
-  · exact absurd (hij.trans_lt hj) hi
-  · exact ht hij
-
 variable {R K V W m : Type*} [CommRing R] [Field K]
   [Valued K (WithZero (Multiplicative ℤ))] [AddCommGroup V] [Module R V]
   [AddCommGroup W] [Module R W] [Fintype m] [LinearOrder m]
@@ -348,7 +325,7 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_map_eq_zero
     simpa only [hswap t, hδ_one (t a / t b) (by simp [hval_eq]), mul_one] using
       hℓ.map_apply_permutationGL_swap_uOperator_of_valuation_eq hξ hab ht hval_eq hz_inv
   | succ n ih =>
-    have htw_dom := monotone_div_step_of_log_div_toNat_eq_succ (Valued.v (R := K)) hϖ hab ht hgap
+    have htw_dom := (Valued.v (R := K)).monotone_div_step_of_log_div_toNat_eq_succ hϖ hab ht hgap
     have hgap' : (Valued.v (((t / w) b / (t / w) a : Kˣ) : K)).log.toNat = n := by
       have hr : ((t / w) b / (t / w) a : Kˣ) = (t b / t a) * ϖ := by
         simp [w, hab.lt, div_eq_mul_inv, mul_left_comm, mul_comm]
