@@ -805,9 +805,7 @@ private theorem exists_eventually_sign_detLineEquivOfBijective_eq_mul_sign_deriv
     exact hβ0
   refine ⟨fun hτ0 ↦ hbij (mul_ne_zero (hτ ▸ hτ0) hβq), fun hb ↦ (hσs hb _ hK).trans ?_⟩
   -- `sign (det (-(τ' β))) = -(sign τ' · sign β)`; the rest is commutativity.
-  simp only [hτ, ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.coe_id,
-    LinearMap.det_smul, LinearMap.det_id, Module.finrank_self, pow_one, mul_one, Left.sign_neg,
-    sign_mul, hσβ, mul_neg, neg_mul]
+  simp [hτ, Left.sign_neg, sign_mul, hσβ]
   ac_rfl
 
 /-- **A pair of zeros of opposite orientations is born or dies at a fold point.** Let

@@ -119,10 +119,7 @@ theorem eq_neg_mul_of_injective_coprod_smulRight_prod {T : M →ₗ[R] N}
     {u : M} {a : R} (hu : T u = a • c) (hℓu : ℓ u = 1) {h : M} {r : R} (hhr : T h + r • c = 0) :
     r = -(ℓ h * a) := by
   -- The block map sends both `(h, r)` and `(ℓ h • u, -(ℓ h a))` to `(0, ℓ h)`.
-  have h₁ := hT (a₁ := (h, r)) (a₂ := (ℓ h • u, -(ℓ h * a))) (by
-    simp only [coe_prod, Function.prod_apply, coprod_apply, smulRight_apply, id_apply,
-      comp_apply, fst_apply, map_smul, hu, hhr, hℓu, smul_smul, neg_smul, add_neg_cancel,
-      smul_eq_mul, mul_one])
+  have h₁ := hT (a₁ := (h, r)) (a₂ := (ℓ h • u, -(ℓ h * a))) (by simp [hu, hhr, hℓu, smul_smul])
   exact congrArg Prod.snd h₁
 
 /-- **Bijectivity from the block bordering.** If `(h, r) ↦ (T h + r • c, ℓ h)` is bijective and

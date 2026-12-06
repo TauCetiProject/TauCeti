@@ -887,24 +887,13 @@ private theorem exists_eventually_sign_detLineEquivOfBijective_fderiv_eq
   set a := φ (fderiv ℝ (f p.1) (X p.1 p.2) u)
   refine ⟨fun ha ↦ LinearMap.bijective_of_bijective_coprod_smulRight_prod (ℓ := (ℓ : E →ₗ[ℝ] ℝ))
     hpc.bijective hD hℓu ha.isUnit, fun hb ↦ ?_⟩
-  -- `a ≠ 0`, since `D(f s) u = a • c` with `u ≠ 0` and `D(f s)` injective.
-  have ha : a ≠ 0 := by
-    rintro ha
-    have hu : u = 0 := hb.1 (by rw [hD, ha, zero_smul, map_zero])
-    rw [hu, map_zero] at hℓu
-    exact zero_ne_one hℓu
-  -- The reduction to multiplication by `a`: `T e + w • c = 0` forces `e = -(w / a) • u`.
+  -- The reduction to multiplication by `a`, read through the injective bordered chart.
   have hK : ∀ e w, fderiv ℝ (f p.1) (X p.1 p.2) e + D₂ w = 0 →
       (a • ContinuousLinearMap.id ℝ ℝ) (ℓ e) + w = 0 := by
     intro e w hew
-    have he : e = -(w / a) • u := hb.1 (by
-      rw [map_smul, hD, smul_smul, neg_mul, div_mul_cancel₀ w ha, neg_smul,
-        eq_neg_iff_add_eq_zero]
-      simpa [D₂] using hew)
-    rw [he, map_smul, hℓu]
-    simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
-    field_simp
-    ring
+    have hw := LinearMap.eq_neg_mul_of_injective_coprod_smulRight_prod (ℓ := (ℓ : E →ₗ[ℝ] ℝ))
+      hpc.injective hD hℓu (h := e) (r := w) (by simpa [D₂] using hew)
+    simp [hw, mul_comm]
   simp [hp hb _ hK]
 
 /-- **The orientations at a pitchfork for a positive cubic coefficient.** This is
