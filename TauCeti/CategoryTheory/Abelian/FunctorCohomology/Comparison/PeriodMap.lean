@@ -34,23 +34,24 @@ left tensor factor, this upgrades to a `K`-linear map
 
 ## Main results
 
+* `CategoryTheory.Functor.extPeriodMap_apply`: evaluates `extPeriodMap γ α n` on an arbitrary
+  tensor as `extComparison φ γ α n (ExtWithAction.toExt _ (extBaseChange M N Φ n z))`.
 * `CategoryTheory.Functor.extPeriodMap_tmul`: on a pure tensor `m ⊗ₜ[S] x`, `extPeriodMap γ α n`
   equals `extComparison φ (φ.whiskerLeft (tensorLeftMk m Φ) ≫ γ) α n (ExtWithAction.toExt _ x)`.
 * `CategoryTheory.Functor.extPeriodMap_natural`: naturality of `extPeriodMap` in `(N, N')` along a
   commuting square `f' ≫ α₁ = α₂ ≫ φ.whiskerLeft f`.
 * `CategoryTheory.Functor.extPeriodMap_equivariant`: equivariance of `extPeriodMap` with respect
   to an `S`-linear map `σ : M →ₗ[S] M`, a source endomorphism `ρ : N ⟶ N`, an endofunctor
-  `τ : C' ⥤ C'` with natural transformation `η : τ ⋙ φ ⟶ φ`, a coefficient map `β : τ ⋙ Ψ ⟶ Ψ`,
-  and a point identification `δ : N' ⟶ τ ⋙ N'`.
+  `τ : C' ⥤ C'` with a natural transformation `η : τ ⋙ φ ⟶ φ`, a coefficient map `β : τ ⋙ Ψ ⟶ Ψ`,
+  and a natural transformation `δ : N' ⟶ τ ⋙ N'` satisfying the coefficient compatibility
+  (`hcoeff`) and source compatibility (`hpt`) equations.
 * `CategoryTheory.Functor.extPeriodMap_bijective`: bijectivity of `extPeriodMap` from bijectivity
   of `extBaseChange` and `extComparison`.
-* `CategoryTheory.Functor.extComparison_tensorLeftMk_mul`: scalar compatibility of `extComparison`
-  when `γ` is `K`-linear in the first tensor factor.
 * `CategoryTheory.Functor.toExt_extPeriodMapLinearMap`,
+  `CategoryTheory.Functor.extPeriodMapLinearMap_tmul`,
   `CategoryTheory.Functor.extPeriodMapLinearMap_natural`,
-  `CategoryTheory.Functor.extPeriodMapLinearMap_equivariant`,
-  `CategoryTheory.Functor.extPeriodMapLinearMap_bijective`: compatibility, naturality,
-  equivariance, and bijectivity of the `K`-linear period map.
+  `CategoryTheory.Functor.extPeriodMapLinearMap_bijective`: compatibility, pure-tensor evaluation,
+  naturality, and bijectivity of the `K`-linear period map.
 
 ## Provenance
 
@@ -86,6 +87,18 @@ noncomputable def extPeriodMap
   (extComparison.{t, t'} φ γ α n).comp
     ((ExtWithAction.toExt _).toAddMonoidHom.comp (extBaseChange.{t} M N Φ n).toAddMonoidHom)
 
+/-- Evaluation of `extPeriodMap γ α n` on an arbitrary tensor as the composite of `extBaseChange`,
+`ExtWithAction.toExt`, and `extComparison`. -/
+theorem extPeriodMap_apply
+    (γ : φ ⋙ (Φ ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S M)) ⋙
+      forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w} ⟶ Ψ)
+    {N : C ⥤ AddCommGrpCat.{w}} {N' : C' ⥤ AddCommGrpCat.{w}}
+    (α : N' ⟶ φ ⋙ N) (n : ℕ)
+    (z : M ⊗[S] ExtWithAction (moduleScalarAction Φ) N n) :
+    extPeriodMap.{t, t'} γ α n z =
+      extComparison.{t, t'} φ γ α n (ExtWithAction.toExt _ (extBaseChange.{t} M N Φ n z)) := by
+  rfl
+
 /-- On a pure tensor `m ⊗ₜ[S] x`, `extPeriodMap γ α n` is the comparison map along
 `φ.whiskerLeft (tensorLeftMk m Φ) ≫ γ`. -/
 @[simp]
@@ -97,8 +110,7 @@ theorem extPeriodMap_tmul
     extPeriodMap.{t, t'} γ α n (m ⊗ₜ[S] x) =
       extComparison.{t, t'} φ (φ.whiskerLeft (tensorLeftMk m Φ) ≫ γ) α n
         (ExtWithAction.toExt _ x) := by
-  simp only [extPeriodMap, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
-    AddEquiv.coe_toAddMonoidHom, extBaseChange_tmul]
+  rw [extPeriodMap_apply, extBaseChange_tmul]
   exact (extComparison_comp_mk₀ φ (γ' := 𝟙 Ψ) (by simp) α (ExtWithAction.toExt _ x)).trans
     (Ext.comp_mk₀_id _)
 
@@ -114,16 +126,15 @@ theorem extPeriodMap_natural
     extPeriodMap.{t, t'} γ α₂ n
         (LinearMap.lTensor M (ExtWithAction.precompLinearMap _ (Ext.mk₀ f) (zero_add n)) z) =
       (Ext.mk₀ f').comp (extPeriodMap.{t, t'} γ α₁ n z) (zero_add n) := by
-  simp only [extPeriodMap, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
-    AddEquiv.coe_toAddMonoidHom, extBaseChange_lTensor_precompLinearMap_apply,
+  rw [extPeriodMap_apply, extPeriodMap_apply, extBaseChange_lTensor_precompLinearMap_apply,
     ExtWithAction.toExt_precompLinearMap]
   exact (mk₀_comp_extComparison φ γ h _).symm
 
 /-- Equivariance of `extPeriodMap`: given an `S`-linear endomorphism `σ : M →ₗ[S] M`, a source
-endomorphism `ρ : N ⟶ N`, an endofunctor `τ : C' ⥤ C'` with `η : τ ⋙ φ ⟶ φ`, a coefficient map
-`β : τ ⋙ Ψ ⟶ Ψ`, and `δ : N' ⟶ τ ⋙ N'` compatible on coefficients (on each `m : M`) and on
-points (`α ≫ φ.whiskerLeft ρ = δ ≫ τ.whiskerLeft α ≫ whiskerRight η N`), `extPeriodMap`
-intertwines `σ ⊗ ρ^*` with `extComparison τ β δ n`. -/
+endomorphism `ρ : N ⟶ N`, an endofunctor `τ : C' ⥤ C'` with a natural transformation
+`η : τ ⋙ φ ⟶ φ`, a coefficient map `β : τ ⋙ Ψ ⟶ Ψ`, and a natural transformation
+`δ : N' ⟶ τ ⋙ N'` satisfying the coefficient compatibility (`hcoeff`) and source compatibility
+(`hpt`) equations, `extPeriodMap` intertwines `σ ⊗ ρ^*` with `extComparison τ β δ n`. -/
 theorem extPeriodMap_equivariant
     (γ : φ ⋙ (Φ ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S M)) ⋙
       forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w} ⟶ Ψ)
@@ -157,8 +168,12 @@ theorem extPeriodMap_bijective
     (α : N' ⟶ φ ⋙ N) (n : ℕ)
     (hbase : Function.Bijective (extBaseChange.{t} M N Φ n))
     (hcmp : Function.Bijective (extComparison.{t, t'} φ γ α n)) :
-    Function.Bijective (extPeriodMap.{t, t'} γ α n) :=
-  hcmp.comp ((ExtWithAction.toExt _).bijective.comp hbase)
+    Function.Bijective (extPeriodMap.{t, t'} γ α n) := by
+  have h : (extPeriodMap.{t, t'} γ α n : _ → _) =
+      extComparison.{t, t'} φ γ α n ∘ ExtWithAction.toExt _ ∘ extBaseChange.{t} M N Φ n :=
+    funext (extPeriodMap_apply γ α n)
+  rw [h]
+  exact hcmp.comp ((ExtWithAction.toExt _).bijective.comp hbase)
 
 end Additive
 
@@ -168,30 +183,6 @@ variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
   [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
   {S K : Type w} [CommRing S] [CommRing K] [Algebra S K]
   {φ : C' ⥤ C} {Φ : C ⥤ ModuleCat.{w} S} {Ψ : C' ⥤ ModuleCat.{w} K}
-
-/-- When `γ` is `K`-linear in the first tensor factor, multiplying the scalar `a : K` by `k : K`
-in `φ.whiskerLeft (tensorLeftMk a Φ) ≫ γ` postcomposes the induced comparison map with the action
-of `k` on `Ψ`. -/
-theorem extComparison_tensorLeftMk_mul
-    (γ : φ ⋙ (Φ ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S K)) ⋙
-      forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w} ⟶
-      Ψ ⋙ forget₂ (ModuleCat.{w} K) AddCommGrpCat.{w})
-    (hγ : ∀ (k a : K),
-      φ.whiskerLeft (tensorLeftMk (k * a) Φ) ≫ γ =
-        φ.whiskerLeft (tensorLeftMk a Φ) ≫ γ ≫ (moduleScalarAction Ψ k).asHom)
-    {N : C ⥤ AddCommGrpCat.{w}} {N' : C' ⥤ AddCommGrpCat.{w}}
-    (α : N' ⟶ φ ⋙ N) (n : ℕ) (k a : K)
-    (y : Ext.{t} N (Φ ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}) n) :
-    extComparison.{t, t'} φ (φ.whiskerLeft (tensorLeftMk (k * a) Φ) ≫ γ) α n y =
-      (extComparison.{t, t'} φ (φ.whiskerLeft (tensorLeftMk a Φ) ≫ γ) α n y).comp
-        (Ext.mk₀ (moduleScalarAction Ψ k).asHom) (add_zero n) := by
-  have h := extComparison_comp_mk₀.{t, t'} φ
-    (β := φ.whiskerLeft (tensorLeftMk a Φ) ≫ γ)
-    (β' := φ.whiskerLeft (tensorLeftMk (k * a) Φ) ≫ γ)
-    (γ := 𝟙 (Φ ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}))
-    (γ' := (moduleScalarAction Ψ k).asHom)
-    (by simpa [Category.assoc] using hγ k a) α y
-  simpa [Ext.comp_mk₀_id] using h
 
 /-- The `K`-linear period map `K ⊗[S] Extⁿ(N, Φ) →ₗ[K] Extⁿ(N', Ψ)` when `K` is a commutative
 `S`-algebra, `Ψ` takes values in `K`-modules, and `γ` is `K`-linear in the first tensor factor. -/
@@ -213,8 +204,14 @@ noncomputable def extPeriodMapLinearMap
       simp [smul_add, hx, hy]
     apply (ExtWithAction.toExt _).injective
     simp only [RingHom.id_apply, AddEquiv.apply_symm_apply, smul_tmul', smul_eq_mul,
-      extPeriodMap_tmul, ExtWithAction.toExt_smul,
-      extComparison_tensorLeftMk_mul γ hγ α n k a]
+      extPeriodMap_tmul, ExtWithAction.toExt_smul]
+    have h := extComparison_comp_mk₀.{t, t'} φ
+      (β := φ.whiskerLeft (tensorLeftMk a Φ) ≫ γ)
+      (β' := φ.whiskerLeft (tensorLeftMk (k * a) Φ) ≫ γ)
+      (γ := 𝟙 (Φ ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}))
+      (γ' := (moduleScalarAction Ψ k).asHom)
+      (by simpa [Category.assoc] using hγ k a) α (ExtWithAction.toExt _ x)
+    simpa [Ext.comp_mk₀_id] using h
 
 /-- Under `ExtWithAction.toExt`, the `K`-linear period map `extPeriodMapLinearMap γ hγ α n` agrees
 with the additive period map `extPeriodMap γ α n`. -/
@@ -232,6 +229,25 @@ theorem toExt_extPeriodMapLinearMap
     ExtWithAction.toExt _ (extPeriodMapLinearMap.{t, t'} γ hγ α n z) =
       extPeriodMap.{t, t'} γ α n z := by
   simp [extPeriodMapLinearMap]
+
+/-- On a pure tensor `a ⊗ₜ[S] x`, `extPeriodMapLinearMap γ hγ α n` is the comparison value along
+`φ.whiskerLeft (tensorLeftMk a Φ) ≫ γ` transported back to `ExtWithAction`. -/
+@[simp]
+theorem extPeriodMapLinearMap_tmul
+    (γ : φ ⋙ (Φ ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S K)) ⋙
+      forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w} ⟶
+      Ψ ⋙ forget₂ (ModuleCat.{w} K) AddCommGrpCat.{w})
+    (hγ : ∀ (k a : K),
+      φ.whiskerLeft (tensorLeftMk (k * a) Φ) ≫ γ =
+        φ.whiskerLeft (tensorLeftMk a Φ) ≫ γ ≫ (moduleScalarAction Ψ k).asHom)
+    {N : C ⥤ AddCommGrpCat.{w}} {N' : C' ⥤ AddCommGrpCat.{w}}
+    (α : N' ⟶ φ ⋙ N) (n : ℕ) (a : K) (x : ExtWithAction (moduleScalarAction Φ) N n) :
+    extPeriodMapLinearMap.{t, t'} γ hγ α n (a ⊗ₜ[S] x) =
+      (ExtWithAction.toExt _).symm
+        (extComparison.{t, t'} φ (φ.whiskerLeft (tensorLeftMk a Φ) ≫ γ) α n
+          (ExtWithAction.toExt _ x)) := by
+  apply (ExtWithAction.toExt _).injective
+  simp [toExt_extPeriodMapLinearMap]
 
 /-- Naturality of the `K`-linear period map `extPeriodMapLinearMap` in the source functors: if
 `f' ≫ α₁ = α₂ ≫ φ.whiskerLeft f`, then `extPeriodMapLinearMap` commutes with `1 ⊗ f^*` and
@@ -255,35 +271,6 @@ theorem extPeriodMapLinearMap_natural
   simp only [toExt_extPeriodMapLinearMap, ExtWithAction.toExt_precompLinearMap]
   exact extPeriodMap_natural γ h n z
 
-/-- Equivariance of the `K`-linear period map `extPeriodMapLinearMap`, read through
-`ExtWithAction.toExt`: it intertwines `σ ⊗ ρ^*` with `extComparison τ β δ n`. -/
-theorem extPeriodMapLinearMap_equivariant
-    (γ : φ ⋙ (Φ ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S K)) ⋙
-      forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w} ⟶
-      Ψ ⋙ forget₂ (ModuleCat.{w} K) AddCommGrpCat.{w})
-    (hγ : ∀ (k a : K),
-      φ.whiskerLeft (tensorLeftMk (k * a) Φ) ≫ γ =
-        φ.whiskerLeft (tensorLeftMk a Φ) ≫ γ ≫ (moduleScalarAction Ψ k).asHom)
-    {N : C ⥤ AddCommGrpCat.{w}} {N' : C' ⥤ AddCommGrpCat.{w}}
-    (α : N' ⟶ φ ⋙ N) (n : ℕ)
-    (σ : K →ₗ[S] K) (ρ : N ⟶ N)
-    (τ : C' ⥤ C') (η : τ ⋙ φ ⟶ φ)
-    (β : τ ⋙ Ψ ⋙ forget₂ (ModuleCat.{w} K) AddCommGrpCat.{w} ⟶
-      Ψ ⋙ forget₂ (ModuleCat.{w} K) AddCommGrpCat.{w})
-    (δ : N' ⟶ τ ⋙ N')
-    (hcoeff : ∀ a : K,
-      whiskerRight η (Φ ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}) ≫
-        φ.whiskerLeft (tensorLeftMk (σ a) Φ) ≫ γ =
-      τ.whiskerLeft (φ.whiskerLeft (tensorLeftMk a Φ) ≫ γ) ≫ β)
-    (hpt : α ≫ φ.whiskerLeft ρ = δ ≫ τ.whiskerLeft α ≫ whiskerRight η N)
-    (z : K ⊗[S] ExtWithAction (moduleScalarAction Φ) N n) :
-    ExtWithAction.toExt _ (extPeriodMapLinearMap.{t, t'} γ hγ α n
-        (TensorProduct.map σ (ExtWithAction.precompLinearMap _ (Ext.mk₀ ρ) (zero_add n)) z)) =
-      extComparison.{t', t'} τ β δ n
-        (ExtWithAction.toExt _ (extPeriodMapLinearMap.{t, t'} γ hγ α n z)) := by
-  simp only [toExt_extPeriodMapLinearMap]
-  exact extPeriodMap_equivariant γ α n σ ρ τ η β δ hcoeff hpt z
-
 /-- `extPeriodMapLinearMap` is bijective whenever `extBaseChange` and `extComparison` are. -/
 theorem extPeriodMapLinearMap_bijective
     (γ : φ ⋙ (Φ ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S K)) ⋙
@@ -296,8 +283,12 @@ theorem extPeriodMapLinearMap_bijective
     (α : N' ⟶ φ ⋙ N) (n : ℕ)
     (hbase : Function.Bijective (extBaseChange.{t} K N Φ n))
     (hcmp : Function.Bijective (extComparison.{t, t'} φ γ α n)) :
-    Function.Bijective (extPeriodMapLinearMap.{t, t'} γ hγ α n) :=
-  (ExtWithAction.toExt _).symm.bijective.comp (extPeriodMap_bijective γ α n hbase hcmp)
+    Function.Bijective (extPeriodMapLinearMap.{t, t'} γ hγ α n) := by
+  have h : (ExtWithAction.toExt (moduleScalarAction Ψ) : _ → _) ∘
+      extPeriodMapLinearMap.{t, t'} γ hγ α n = extPeriodMap.{t, t'} γ α n :=
+    funext (toExt_extPeriodMapLinearMap γ hγ α n)
+  exact ((ExtWithAction.toExt _).bijective.of_comp_iff' _).mp
+    (h.symm ▸ extPeriodMap_bijective γ α n hbase hcmp)
 
 end Linear
 
