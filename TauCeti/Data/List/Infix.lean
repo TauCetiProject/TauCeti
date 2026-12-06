@@ -200,6 +200,39 @@ theorem eq_dropLast_of_forall_prefix {l l' : List α} (h : l' <+: l) (hne : l' �
   have h₂ := hmax _ (dropLast_prefix l) (dropLast_ne_self hl)
   exact h₁.eq_of_length (le_antisymm h₁.length_le h₂.length_le)
 
+/-- Two prefixes of the same length of powers of a word are equal. -/
+theorem take_flatten_replicate_eq {ℓ : List α} {a b m : ℕ} (ha : m ≤ a * ℓ.length)
+    (hb : m ≤ b * ℓ.length) :
+    (replicate a ℓ).flatten.take m = (replicate b ℓ).flatten.take m := by
+  wlog hab : a ≤ b generalizing a b
+  · exact (this hb ha (by omega)).symm
+  obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le hab
+  rw [replicate_add, flatten_append, take_append_of_le_length (by simpa using ha)]
+
+/-- The prefix of length `e |ℓ| + r` of a power of `ℓ` with more than `e` factors, `r ≤ |ℓ|`. -/
+theorem take_flatten_replicate {ℓ : List α} {q e r : ℕ} (he : e < q) (hr : r ≤ ℓ.length) :
+    (replicate q ℓ).flatten.take (e * ℓ.length + r) = (replicate e ℓ).flatten ++ ℓ.take r := by
+  obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_lt he
+  rw [show e + c + 1 = e + (c + 1) by omega, replicate_add, flatten_append, replicate_succ,
+    flatten_cons, take_append, take_of_length_le (by simp), take_append]
+  simp [hr]
+
+/-- The letter at position `e |ℓ| + r` of a power of `ℓ` with more than `e` factors. -/
+theorem getElem_flatten_replicate {ℓ : List α} {q e r : ℕ} (hr : r < ℓ.length)
+    (h : e * ℓ.length + r < (replicate q ℓ).flatten.length) :
+    (replicate q ℓ).flatten[e * ℓ.length + r] = ℓ[r] := by
+  have he : e < q := by
+    have hlen : (replicate q ℓ).flatten.length = q * ℓ.length := by simp
+    rw [hlen] at h
+    by_contra hqe
+    have := Nat.mul_le_mul_right ℓ.length (not_lt.mp hqe)
+    omega
+  obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_lt he
+  simp only [show e + c + 1 = e + (c + 1) by omega, replicate_add, flatten_append,
+    replicate_succ, flatten_cons]
+  rw [getElem_append_right (by simp), getElem_append_left (by simp [hr])]
+  simp
+
 end List
 
 /-- **A prefix-preserving bijection of lists preserves the parent.** If a bijection `Ψ` between

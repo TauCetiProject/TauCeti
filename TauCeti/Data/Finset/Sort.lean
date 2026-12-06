@@ -514,6 +514,44 @@ theorem removeNth_orderEmbOfFin_symm_eq {I : Type*} [LinearOrder I]
       orderEmbOfFin_mem s hsCard _⟩
   · exact e.strictMono.comp (Fin.strictMono_succAbove k)
 
+/-- Sorting a finset splits it at any element. -/
+theorem sort_eq_sort_filter_lt_append (T : Finset α) (a : α) :
+    T.sort = (T.filter (· < a)).sort ++ (T.filter (a ≤ ·)).sort := by
+  refine (Finset.sortedLT_sort T).eq_of_mem_iff ?_ fun x ↦ ?_
+  · refine List.sortedLT_append.mpr ⟨Finset.sortedLT_sort _, Finset.sortedLT_sort _,
+      fun x hx y hy ↦ ?_⟩
+    simp only [Finset.mem_sort, Finset.mem_filter] at hx hy
+    exact hx.2.trans_le hy.2
+  · simp only [Finset.mem_sort, List.mem_append, Finset.mem_filter]
+    constructor
+    · intro hx
+      rcases lt_or_ge x a with h | h
+      exacts [Or.inl ⟨hx, h⟩, Or.inr ⟨hx, h⟩]
+    · rintro (⟨hx, -⟩ | ⟨hx, -⟩) <;> exact hx
+
+/-- The sorted elements at least `a ∈ T` are `a` followed by those larger than `a`. -/
+theorem sort_filter_le_eq_cons (T : Finset α) {a : α} (ha : a ∈ T) :
+    (T.filter (a ≤ ·)).sort = a :: (T.filter (a < ·)).sort := by
+  have : T.filter (a ≤ ·) = insert a (T.filter (a < ·)) := by
+    ext c
+    simp only [Finset.mem_filter, Finset.mem_insert]
+    constructor
+    · rintro ⟨hc, hac⟩
+      rcases hac.lt_or_eq with h | rfl
+      exacts [Or.inr ⟨hc, h⟩, Or.inl rfl]
+    · rintro (rfl | ⟨hc, hac⟩)
+      exacts [⟨ha, le_rfl⟩, ⟨hc, hac.le⟩]
+  rw [this, Finset.sort_insert]
+  · exact fun c hc ↦ (Finset.mem_filter.mp hc).2.le
+  · exact fun h ↦ lt_irrefl a (Finset.mem_filter.mp h).2
+
+/-- The elements larger than `a` are those at least its successor `b`. -/
+theorem filter_lt_eq_filter_le (T : Finset α) {a b : α} (hab : a < b)
+    (hnext : ∀ c ∈ T, a < c → b ≤ c) : T.filter (a < ·) = T.filter (b ≤ ·) := by
+  ext c
+  simp only [Finset.mem_filter]
+  exact ⟨fun ⟨hc, h⟩ ↦ ⟨hc, hnext c hc h⟩, fun ⟨hc, h⟩ ↦ ⟨hc, hab.trans_le h⟩⟩
+
 end LinearOrder
 
 open Classical in

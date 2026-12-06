@@ -15,7 +15,10 @@ import TauCeti.Combinatorics.Words.Lyndon.Power
 import TauCeti.Combinatorics.Words.Necklace
 import TauCeti.Combinatorics.Words.Lyndon.Count
 import TauCeti.Data.List.PeriodicityLemma
+import TauCeti.Data.Finset.Sort
+import TauCeti.Data.List.Infix
 import TauCeti.Data.List.Lex
+import TauCeti.Data.List.TakeDrop
 
 /-!
 # The Fredricksen–Maiorana word
@@ -27,7 +30,7 @@ as a cyclic factor, so that over `Fin k` it is a de Bruijn sequence of order `n`
 
 ## Main definitions
 
-* `List.lyndonDivisors α n`: the Lyndon words on `α` whose length divides `n`.
+* `List.lyndonDivisors α n`: for `n ≠ 0`, the Lyndon words on `α` whose length divides `n`.
 * `List.fkmWord α n`: the Fredricksen–Maiorana word of order `n` on `α`.
 
 ## Main results
@@ -63,49 +66,26 @@ public section
 
 namespace List
 
-/-! ### Powers of words -/
+/-! ### Necklaces -/
 
 section Power
 
 variable {α : Type*}
 
-/-- Two prefixes of the same length of powers of a word are equal. -/
-theorem take_flatten_replicate_eq {ℓ : List α} {a b m : ℕ} (ha : m ≤ a * ℓ.length)
-    (hb : m ≤ b * ℓ.length) :
-    (replicate a ℓ).flatten.take m = (replicate b ℓ).flatten.take m := by
-  wlog hab : a ≤ b generalizing a b
-  · exact (this hb ha (by omega)).symm
-  obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le hab
-  rw [replicate_add, flatten_append, take_append_of_le_length (by simpa using ha)]
-
-/-- The prefix of length `e |ℓ| + r` of a power of `ℓ` with more than `e` factors, `r < |ℓ|`. -/
-theorem take_flatten_replicate {ℓ : List α} {q e r : ℕ} (he : e < q) (hr : r < ℓ.length) :
-    (replicate q ℓ).flatten.take (e * ℓ.length + r) = (replicate e ℓ).flatten ++ ℓ.take r := by
-  obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_lt he
-  rw [show e + c + 1 = e + (c + 1) by omega, replicate_add, flatten_append, replicate_succ,
-    flatten_cons, take_append, take_of_length_le (by simp), take_append]
-  simp [hr.le]
-
-/-- The letter at position `e |ℓ| + r` of a power of `ℓ` with more than `e` factors. -/
-theorem getElem_flatten_replicate {ℓ : List α} {q e r : ℕ} (hr : r < ℓ.length)
-    (h : e * ℓ.length + r < (replicate q ℓ).flatten.length) :
-    (replicate q ℓ).flatten[e * ℓ.length + r] = ℓ[r] := by
-  have he : e < q := by
-    have hlen : (replicate q ℓ).flatten.length = q * ℓ.length := by simp
-    rw [hlen] at h
-    by_contra hqe
-    have := Nat.mul_le_mul_right ℓ.length (not_lt.mp hqe)
-    omega
-  obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_lt he
-  simp only [show e + c + 1 = e + (c + 1) by omega, replicate_add, flatten_append,
-    replicate_succ, flatten_cons]
-  rw [getElem_append_right (by simp), getElem_append_left (by simp [hr])]
-  simp
-
 /-- The power `ℓ ^ (n / |ℓ|)` of `ℓ` of length `n`: for a Lyndon word `ℓ` with `|ℓ| ∣ n`, the
 necklace with primitive root `ℓ`. -/
 private def neck (n : ℕ) (ℓ : List α) : List α :=
   (replicate (n / ℓ.length) ℓ).flatten
+
+private theorem neck_eq {n : ℕ} {ℓ : List α} : neck n ℓ = (replicate (n / ℓ.length) ℓ).flatten :=
+  rfl
+
+/-- A root no longer than `n` fits into `n` at least once. -/
+private theorem exists_div_length_eq_succ {n : ℕ} {ℓ : List α} (hpn : ℓ.length ≤ n)
+    (hℓ : ℓ ≠ []) : ∃ e, n / ℓ.length = e + 1 :=
+  ⟨n / ℓ.length - 1, by
+    have := Nat.div_pos hpn (length_pos_iff.mpr hℓ)
+    omega⟩
 
 private theorem length_neck {n : ℕ} {ℓ : List α} (hℓ : ℓ.length ∣ n) : (neck n ℓ).length = n := by
   simp [neck, Nat.div_mul_cancel hℓ]
@@ -117,10 +97,7 @@ private theorem neck_of_length_eq {n : ℕ} {ℓ : List α} (hℓ : ℓ.length =
 
 private theorem suffix_neck {n : ℕ} {ℓ : List α} (hℓ : ℓ.length ∣ n) (hn : n ≠ 0) (hℓ₀ : ℓ ≠ []) :
     ℓ <:+ neck n ℓ := by
-  obtain ⟨q, hq⟩ : ∃ q, n / ℓ.length = q + 1 :=
-    ⟨n / ℓ.length - 1, by
-      have := Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hℓ) (length_pos_iff.mpr hℓ₀)
-      omega⟩
+  obtain ⟨q, hq⟩ := exists_div_length_eq_succ (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hℓ) hℓ₀
   rw [neck, hq, replicate_succ', flatten_append]
   simp
 
@@ -132,7 +109,7 @@ private theorem neck_append_take_eq {n k : ℕ} {ℓ : List α} (hdvd : ℓ.leng
   set q := n / ℓ.length
   have hqp : q * ℓ.length = n := Nat.div_mul_cancel hdvd
   have hpn : ℓ.length ≤ n := Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdvd
-  have hN : neck n ℓ = (replicate q ℓ).flatten := rfl
+  have hN : neck n ℓ = (replicate q ℓ).flatten := neck_eq
   have hNlen : (replicate q ℓ).flatten.length = n := by rw [← hN]; exact length_neck hdvd
   have e₁ : neck n ℓ ++ (neck n ℓ).take k = (replicate (q + q) ℓ).flatten.take (n + k) := by
     rw [hN, replicate_add, flatten_append, take_append, hNlen, Nat.add_sub_cancel_left,
@@ -157,119 +134,12 @@ section OrderTop
 
 variable {α : Type*} [LinearOrder α] [OrderTop α]
 
-/-- No word of length at most `m` exceeds the word `⊤ᵐ`. -/
-theorem not_replicate_top_lt {B : List α} {m : ℕ} (h : B.length ≤ m) :
-    ¬replicate m ⊤ < B := by
-  induction B generalizing m with
-  | nil => exact not_lt_nil _
-  | cons a B ih =>
-    obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by simp at h; omega⟩
-    rw [replicate_succ, cons_lt_cons_iff]
-    rintro (ha | ⟨rfl, hB⟩)
-    · exact not_lt_of_ge le_top ha
-    · exact ih (by simpa using h) hB
-
-/-- A word is at most the word `⊤ᵐ` of at least its length. -/
-theorem le_replicate_top {B : List α} {m : ℕ} (h : B.length ≤ m) : B ≤ replicate m ⊤ :=
-  not_lt.mp (not_replicate_top_lt h)
-
-/-- A word larger than `⊤ᵐ` is longer than `m` and begins with `⊤ᵐ`. -/
-theorem replicate_top_prefix_of_lt {B : List α} {m : ℕ} (h : replicate m ⊤ < B) :
-    m < B.length ∧ replicate m ⊤ <+: B := by
-  have hm : m < B.length := by
-    by_contra hB
-    exact not_replicate_top_lt (not_lt.mp hB) h
-  refine ⟨hm, ?_⟩
-  have hle : B.take m ≤ replicate m ⊤ := le_replicate_top (by simp)
-  rcases hle.lt_or_eq with hlt | heq
-  · exfalso
-    have := take_append_lt_of_lt_of_length_le (i := m) hlt (by simp) (by simp; omega)
-      (B.drop m)
-    rw [take_take, min_self, take_append_drop] at this
-    exact lt_asymm h this
-  · exact heq ▸ take_prefix m B
-
-/-- A Lyndon word other than `[⊤]` begins with a letter smaller than `⊤`. -/
-theorem IsLyndon.getElem_zero_lt_top {w : List α} (hw : w.IsLyndon) (hne : w ≠ [⊤]) :
-    w[0]'(length_pos_iff.mpr hw.ne_nil) < ⊤ := by
-  obtain _ | ⟨a, t⟩ := w
-  · exact absurd rfl hw.ne_nil
-  refine (le_top : a ≤ ⊤).lt_of_ne fun ha ↦ ?_
-  subst ha
-  obtain _ | ⟨b, t'⟩ := t
-  · exact hne rfl
-  have h := hw.lt_drop (i := (⊤ :: b :: t').length - 1) (by simp) (by simp)
-  obtain ⟨c, hc⟩ : ∃ c, (⊤ :: b :: t').drop ((⊤ :: b :: t').length - 1) = [c] :=
-    ⟨_, drop_length_sub_one (by simp)⟩
-  rw [hc, cons_lt_cons_iff] at h
-  rcases h with h | ⟨-, h⟩
-  · exact not_lt_of_ge le_top h
-  · exact not_lt_nil _ h
-
-/-- Appending `⊤` to a Lyndon word other than `[⊤]` gives a Lyndon word. -/
-theorem IsLyndon.append_top {v : List α} (hv : v.IsLyndon) (hne : v ≠ [⊤]) :
-    (v ++ [⊤]).IsLyndon := by
-  simpa using hv.flatten_replicate_append_take_append_singleton 1
-    (i := 0) (length_pos_iff.mpr hv.ne_nil) (hv.getElem_zero_lt_top hne)
-
-/-- Appending any number of `⊤`s to a Lyndon word other than `[⊤]` gives a Lyndon word. -/
-theorem IsLyndon.append_replicate_top {v : List α} (hv : v.IsLyndon) (hne : v ≠ [⊤]) (j : ℕ) :
-    (v ++ replicate j ⊤).IsLyndon := by
-  induction j with
-  | zero => simpa using hv
-  | succ j ih =>
-    rw [replicate_succ', ← append_assoc]
-    refine ih.append_top fun h ↦ ?_
-    rcases j with _ | j
-    · exact hne (by simpa using h)
-    · have hlen := congrArg length h
-      have hv₀ := length_pos_iff.mpr hv.ne_nil
-      simp at hlen
-      omega
-
-/-- A word containing a letter other than `⊤` is `P ++ x :: ⊤ʲ` with `x < ⊤`. -/
-theorem exists_eq_append_cons_replicate_top {l : List α} (h : ∃ a ∈ l, a ≠ ⊤) :
-    ∃ P x j, x < ⊤ ∧ l = P ++ x :: replicate j ⊤ := by
-  induction l using reverseRecOn with
-  | nil => simp at h
-  | append_singleton l b ih =>
-    by_cases hb : b = ⊤
-    · subst hb
-      obtain ⟨P, x, j, hx, rfl⟩ := ih (by simpa using h)
-      exact ⟨P, x, j + 1, hx, by simp [replicate_succ']⟩
-    · exact ⟨l, b, 0, lt_top_iff_ne_top.mpr hb, by simp⟩
-
-/-- **The sandwich lemma.** A word of the same length strictly between `P x ⊤ʲ` and `P ⊤ʲ⁺¹`
-begins with `P` followed by a letter larger than `x`. -/
-theorem exists_eq_append_cons_of_lt_of_le {P B : List α} {x : α} {j : ℕ}
-    (hB : B.length = P.length + (j + 1))
-    (hlt : P ++ x :: replicate j ⊤ < B) (hle : B ≤ P ++ replicate (j + 1) ⊤) :
-    ∃ y R, x < y ∧ B = P ++ y :: R := by
-  obtain ⟨B₁, B₂, rfl, hB₁⟩ : ∃ B₁ B₂, B = B₁ ++ B₂ ∧ B₁.length = P.length :=
-    ⟨B.take P.length, B.drop P.length, (take_append_drop _ _).symm, by simp [hB]⟩
-  obtain _ | ⟨y, R⟩ := B₂
-  · simp [hB₁] at hB
-  rw [← not_lt, append_lt_append_iff_of_length_eq hB₁.symm, replicate_succ,
-    cons_lt_cons_iff] at hle
-  rw [append_lt_append_iff_of_length_eq hB₁.symm] at hlt
-  rcases hlt with hlt | ⟨rfl, hlt⟩
-  · exact absurd (Or.inl hlt) hle
-  rw [cons_lt_cons_iff] at hlt
-  rcases hlt with hxy | ⟨rfl, hR⟩
-  · exact ⟨y, R, hxy, rfl⟩
-  · exfalso
-    simp only [length_append, length_cons] at hB
-    exact not_replicate_top_lt (by omega) hR
-
 /-- Rotating the necklace of `ℓ`, which ends with `⊤ʲ`, at a position `s` among the last `j`
 letters of `ℓ` gives `⊤^(|ℓ| - s)` followed by a prefix of the necklace. -/
 private theorem exists_rotate_neck_eq {n j s : ℕ} {ℓ : List α} (hpn : ℓ.length ≤ n)
     (hsuf : replicate j ⊤ <:+ ℓ) (hsj : ℓ.length - j ≤ s) (hs : s < ℓ.length) :
     ∃ Q, Q <+: neck n ℓ ∧ (neck n ℓ).rotate s = replicate (ℓ.length - s) ⊤ ++ Q := by
-  obtain ⟨e, he⟩ : ∃ e, n / ℓ.length = e + 1 :=
-    ⟨n / ℓ.length - 1, by
-      have := Nat.div_pos hpn (by omega : 0 < ℓ.length)
-      omega⟩
+  obtain ⟨e, he⟩ := exists_div_length_eq_succ hpn (ne_nil_of_length_pos (by omega))
   have hdrop : ℓ.drop s = replicate (ℓ.length - s) ⊤ := by
     have h₁ : ℓ.drop s <:+ replicate j ⊤ := suffix_of_suffix_length_le (drop_suffix s ℓ) hsuf
       (by simp only [length_drop, length_replicate]; omega)
@@ -285,53 +155,14 @@ private theorem exists_rotate_neck_eq {n j s : ℕ} {ℓ : List α} (hpn : ℓ.l
 private theorem neck_top {n : ℕ} : neck n [(⊤ : α)] = replicate n ⊤ := by
   simp [neck]
 
+/-- The length of a necklace written as `P x ⊤ʲ`. -/
+private theorem length_add_eq_of_neck_eq {n j : ℕ} {ℓ P : List α} {x : α}
+    (hdvd : ℓ.length ∣ n) (h : neck n ℓ = P ++ x :: replicate j ⊤) : P.length + (j + 1) = n := by
+  have := length_neck hdvd
+  rw [h] at this
+  simpa using this
+
 end OrderTop
-
-/-! ### Sorted finsets -/
-
-section SortedFinset
-
-variable {β : Type*} [LinearOrder β]
-
-/-- Sorting a finset splits it at any element. -/
-private theorem sort_eq_sort_filter_lt_append (T : Finset β) (a : β) :
-    T.sort = (T.filter (· < a)).sort ++ (T.filter (a ≤ ·)).sort := by
-  refine (Finset.sortedLT_sort T).eq_of_mem_iff ?_ fun x ↦ ?_
-  · refine sortedLT_append.mpr ⟨Finset.sortedLT_sort _, Finset.sortedLT_sort _,
-      fun x hx y hy ↦ ?_⟩
-    simp only [Finset.mem_sort, Finset.mem_filter] at hx hy
-    exact hx.2.trans_le hy.2
-  · simp only [Finset.mem_sort, mem_append, Finset.mem_filter]
-    constructor
-    · intro hx
-      rcases lt_or_ge x a with h | h
-      exacts [Or.inl ⟨hx, h⟩, Or.inr ⟨hx, h⟩]
-    · rintro (⟨hx, -⟩ | ⟨hx, -⟩) <;> exact hx
-
-/-- The sorted elements at least `a ∈ T` are `a` followed by those larger than `a`. -/
-private theorem sort_filter_le_eq_cons (T : Finset β) {a : β} (ha : a ∈ T) :
-    (T.filter (a ≤ ·)).sort = a :: (T.filter (a < ·)).sort := by
-  have : T.filter (a ≤ ·) = insert a (T.filter (a < ·)) := by
-    ext c
-    simp only [Finset.mem_filter, Finset.mem_insert]
-    constructor
-    · rintro ⟨hc, hac⟩
-      rcases hac.lt_or_eq with h | rfl
-      exacts [Or.inr ⟨hc, h⟩, Or.inl rfl]
-    · rintro (rfl | ⟨hc, hac⟩)
-      exacts [⟨ha, le_rfl⟩, ⟨hc, hac.le⟩]
-  rw [this, Finset.sort_insert]
-  · exact fun c hc ↦ (Finset.mem_filter.mp hc).2.le
-  · exact fun h ↦ lt_irrefl a (Finset.mem_filter.mp h).2
-
-/-- The elements larger than `a` are those at least its successor `b`. -/
-private theorem filter_lt_eq_filter_le (T : Finset β) {a b : β} (hab : a < b)
-    (hnext : ∀ c ∈ T, a < c → b ≤ c) : T.filter (a < ·) = T.filter (b ≤ ·) := by
-  ext c
-  simp only [Finset.mem_filter]
-  exact ⟨fun ⟨hc, h⟩ ↦ ⟨hc, hnext c hc h⟩, fun ⟨hc, h⟩ ↦ ⟨hc, hab.trans_le h⟩⟩
-
-end SortedFinset
 
 /-! ### The Fredricksen–Maiorana word -/
 
@@ -340,12 +171,18 @@ section FredricksenMaiorana
 variable {α : Type*} [LinearOrder α] [Fintype α]
 
 variable (α) in
-/-- The Lyndon words on `α` whose length divides `n`. -/
+/-- For `n ≠ 0`, the Lyndon words on `α` whose length divides `n`; it is empty for `n = 0`. -/
 def lyndonDivisors (n : ℕ) : Finset (List α) :=
   (n.divisors.biUnion fun d ↦ (Finset.univ : Finset (Fin d → α)).image ofFn).filter IsLyndon
 
+variable (α) in
+@[simp]
+theorem lyndonDivisors_zero : lyndonDivisors α 0 = ∅ := by
+  simp [lyndonDivisors]
+
 /-- For `n ≠ 0`, the elements of `lyndonDivisors α n` are the Lyndon words whose length
 divides `n`. -/
+@[simp]
 theorem mem_lyndonDivisors {n : ℕ} (hn : n ≠ 0) {ℓ : List α} :
     ℓ ∈ lyndonDivisors α n ↔ ℓ.IsLyndon ∧ ℓ.length ∣ n := by
   simp only [lyndonDivisors, Finset.mem_filter, Finset.mem_biUnion, Finset.mem_image,
@@ -357,10 +194,20 @@ theorem mem_lyndonDivisors {n : ℕ} (hn : n ≠ 0) {ℓ : List α} :
     exact ⟨⟨ℓ.length, ⟨hd, hn⟩, fun i ↦ ℓ[i], ofFn_getElem⟩, hl⟩
 
 variable (α) in
-/-- The Fredricksen–Maiorana word of order `n` on the alphabet `α`: the concatenation, in
-increasing lexicographic order, of the Lyndon words on `α` whose length divides `n`. -/
+/-- The Fredricksen–Maiorana word of order `n ≠ 0` on the alphabet `α`: the concatenation, in
+increasing lexicographic order, of the Lyndon words on `α` whose length divides `n`. It is empty
+for `n = 0`. -/
 def fkmWord (n : ℕ) : List α :=
   (lyndonDivisors α n).sort.flatten
+
+variable (α) in
+theorem fkmWord_eq (n : ℕ) : fkmWord α n = (lyndonDivisors α n).sort.flatten :=
+  (rfl)
+
+variable (α) in
+@[simp]
+theorem fkmWord_zero : fkmWord α 0 = [] := by
+  simp [fkmWord_eq]
 
 /-- The part of the Fredricksen–Maiorana word from the block of `ℓ` on. -/
 private def fkmTail (n : ℕ) (ℓ : List α) : List α :=
@@ -369,27 +216,27 @@ private def fkmTail (n : ℕ) (ℓ : List α) : List α :=
 variable {n : ℕ}
 
 private theorem fkmTail_suffix (ℓ : List α) : fkmTail n ℓ <:+ fkmWord α n := by
-  unfold fkmTail fkmWord
-  rw [sort_eq_sort_filter_lt_append (lyndonDivisors α n) ℓ, flatten_append]
+  unfold fkmTail
+  rw [fkmWord_eq, Finset.sort_eq_sort_filter_lt_append (lyndonDivisors α n) ℓ, flatten_append]
   exact suffix_append _ _
 
 private theorem fkmTail_eq_append {ℓ ℓ' : List α} (hℓ : ℓ ∈ lyndonDivisors α n) (hlt : ℓ < ℓ')
     (hnext : ∀ u ∈ lyndonDivisors α n, ℓ < u → ℓ' ≤ u) :
     fkmTail n ℓ = ℓ ++ fkmTail n ℓ' := by
   unfold fkmTail
-  rw [sort_filter_le_eq_cons _ hℓ, filter_lt_eq_filter_le _ hlt hnext, flatten_cons]
+  rw [Finset.sort_filter_le_eq_cons _ hℓ, Finset.filter_lt_eq_filter_le _ hlt hnext,
+    flatten_cons]
 
 private theorem prefix_fkmTail {ℓ : List α} (hℓ : ℓ ∈ lyndonDivisors α n) :
     ℓ <+: fkmTail n ℓ := by
   unfold fkmTail
-  rw [sort_filter_le_eq_cons _ hℓ, flatten_cons]
+  rw [Finset.sort_filter_le_eq_cons _ hℓ, flatten_cons]
   exact prefix_append _ _
 
-/-- `lyndonDivisors α 0` is empty. -/
 private theorem ne_zero_of_mem_lyndonDivisors {ℓ : List α} (hℓ : ℓ ∈ lyndonDivisors α n) :
     n ≠ 0 := by
   rintro rfl
-  simp [lyndonDivisors] at hℓ
+  simp at hℓ
 
 private theorem neck_lt_neck_iff {ℓ u : List α} (hℓ : ℓ ∈ lyndonDivisors α n)
     (hu : u ∈ lyndonDivisors α n) : neck n ℓ < neck n u ↔ ℓ < u := by
@@ -400,7 +247,7 @@ private theorem neck_lt_neck_iff {ℓ u : List α} (hℓ : ℓ ∈ lyndonDivisor
 /-- The Fredricksen–Maiorana word of order `n ≠ 0` has length `|α|ⁿ`. -/
 theorem length_fkmWord (hn : n ≠ 0) : (fkmWord α n).length = Fintype.card α ^ n := by
   have hsum : (fkmWord α n).length = ∑ ℓ ∈ lyndonDivisors α n, ℓ.length := by
-    rw [fkmWord, length_flatten, Finset.sum_eq_multiset_sum,
+    rw [fkmWord_eq, length_flatten, Finset.sum_eq_multiset_sum,
       ← Finset.sort_eq (lyndonDivisors α n) (· ≤ ·), Multiset.map_coe, Multiset.sum_coe]
   rw [hsum, ← Finset.sum_fiberwise_of_maps_to (g := length) (t := n.divisors)
       fun ℓ hℓ ↦ Nat.mem_divisors.mpr ⟨((mem_lyndonDivisors hn).mp hℓ).2, hn⟩,
@@ -474,24 +321,22 @@ private theorem isLyndon_append_singleton {ℓ P : List α} {x y : α} {j : ℕ}
   have hn := ne_zero_of_mem_lyndonDivisors hℓ
   rw [mem_lyndonDivisors hn] at hℓ
   have hp := length_pos_iff.mpr hℓ.1.ne_nil
-  have hlen := length_neck hℓ.2
-  rw [h] at hlen
-  simp only [length_append, length_cons, length_replicate] at hlen
+  have hlen := length_add_eq_of_neck_eq hℓ.2 h
   set m := P.length
   have hqp : n / ℓ.length * ℓ.length = n := Nat.div_mul_cancel hℓ.2
   have he : m / ℓ.length < n / ℓ.length :=
     (Nat.div_lt_iff_lt_mul hp).mpr (by rw [hqp]; omega)
   have hr : m % ℓ.length < ℓ.length := Nat.mod_lt _ hp
   have hm : m / ℓ.length * ℓ.length + m % ℓ.length = m := Nat.div_add_mod' m ℓ.length
-  have h' : (replicate (n / ℓ.length) ℓ).flatten = P ++ x :: replicate j ⊤ := h
+  have h' : (replicate (n / ℓ.length) ℓ).flatten = P ++ x :: replicate j ⊤ := by
+    rw [← neck_eq, h]
   have hP : P = (replicate (m / ℓ.length) ℓ).flatten ++ ℓ.take (m % ℓ.length) := by
-    rw [← take_flatten_replicate he hr, hm, h']
+    rw [← take_flatten_replicate he hr.le, hm, h']
     simp [m]
   have hx : ℓ[m % ℓ.length] = x := by
     have hlt : m / ℓ.length * ℓ.length + m % ℓ.length <
         (replicate (n / ℓ.length) ℓ).flatten.length := by
-      change _ < (neck n ℓ).length
-      rw [length_neck hℓ.2]
+      rw [← neck_eq, length_neck hℓ.2]
       omega
     have k₁ := getElem?_eq_getElem hlt
     rw [getElem_flatten_replicate hr hlt, hm, h'] at k₁
@@ -502,11 +347,11 @@ private theorem isLyndon_append_singleton {ℓ P : List α} {x y : α} {j : ℕ}
 /-- The tail from the block of the largest Lyndon word `[⊤]` is `[⊤]`. -/
 private theorem fkmTail_top (hn : n ≠ 0) : fkmTail n [(⊤ : α)] = [⊤] := by
   unfold fkmTail
-  rw [sort_filter_le_eq_cons _ (top_mem_lyndonDivisors hn)]
-  simpa using fun (u : List α) (hu : u ∈ lyndonDivisors α n) (h : [⊤] < u) ↦
-    (absurd h (not_lt.mpr (le_top_of_mem hu)) : u = [])
+  -- no Lyndon word in `lyndonDivisors α n` lies above `[⊤]`
+  rw [Finset.sort_filter_le_eq_cons _ (top_mem_lyndonDivisors hn)]
+  simp [Finset.filter_false_of_mem fun _ hu ↦ not_lt.mpr (le_top_of_mem hu)]
 
-/-- **(c1) The necklace after a given one.** If the necklace of `ℓ` is `P x ⊤ʲ` and `ℓ'` is
+/-- **The necklace after a given one.** If the necklace of `ℓ` is `P x ⊤ʲ` and `ℓ'` is
 the next Lyndon word after `ℓ`, then the necklace of `ℓ'` is `P y R` with `y > x`. -/
 private theorem exists_neck_succ_eq {ℓ ℓ' P : List α} {x : α} {j : ℕ}
     (hℓ : ℓ ∈ lyndonDivisors α n) (hℓ' : ℓ' ∈ lyndonDivisors α n) (hlt : ℓ < ℓ')
@@ -514,10 +359,7 @@ private theorem exists_neck_succ_eq {ℓ ℓ' P : List α} {x : α} {j : ℕ}
     (hx : x < ⊤) (h : neck n ℓ = P ++ x :: replicate j ⊤) :
     ∃ y R, x < y ∧ neck n ℓ' = P ++ y :: R := by
   have hn := ne_zero_of_mem_lyndonDivisors hℓ
-  have hlen : P.length + (j + 1) = n := by
-    have := length_neck ((mem_lyndonDivisors hn).mp hℓ).2
-    rw [h] at this
-    simpa using this
+  have hlen := length_add_eq_of_neck_eq ((mem_lyndonDivisors hn).mp hℓ).2 h
   -- the upper bound `P ⊤ʲ⁺¹` is the necklace of a Lyndon word whose length divides `n`
   obtain ⟨u, hu, hU⟩ : ∃ u ∈ lyndonDivisors α n, neck n u = P ++ replicate (j + 1) ⊤ := by
     rcases eq_or_ne P [] with rfl | hP
@@ -528,7 +370,8 @@ private theorem exists_neck_succ_eq {ℓ ℓ' P : List α} {x : α} {j : ℕ}
     · have hPtop : (P ++ [⊤]).IsLyndon := isLyndon_append_singleton hℓ h hx
       have hne : P ++ [⊤] ≠ [⊤] := fun h' ↦ hP (by simpa using congrArg length h')
       have hUL : (P ++ replicate (j + 1) ⊤).IsLyndon := by
-        simpa [replicate_succ] using hPtop.append_replicate_top hne j
+        simpa [replicate_succ] using
+          hPtop.append_replicate_of_lt (hPtop.getElem_zero_lt_top hne) j
       have hUlen : (P ++ replicate (j + 1) ⊤).length = n := by simp [hlen]
       exact ⟨_, (mem_lyndonDivisors hn).mpr ⟨hUL, hUlen ▸ dvd_rfl⟩, neck_of_length_eq hUlen hn⟩
   have hℓu : neck n ℓ < neck n u := by
@@ -543,7 +386,7 @@ private theorem exists_neck_succ_eq {ℓ ℓ' P : List α} {x : α} {j : ℕ}
   refine exists_eq_append_cons_of_lt_of_le ?_ hlt' hle
   rw [length_neck ((mem_lyndonDivisors hn).mp hℓ').2, hlen]
 
-/-- **(c2)** The Lyndon word after one of length smaller than `n` has length `n`. -/
+/-- The Lyndon word after one of length smaller than `n` has length `n`. -/
 private theorem length_succ_eq {ℓ ℓ' : List α}
     (hℓ : ℓ ∈ lyndonDivisors α n) (hℓ' : ℓ' ∈ lyndonDivisors α n) (hlt : ℓ < ℓ')
     (hnext : ∀ u ∈ lyndonDivisors α n, ℓ < u → ℓ' ≤ u) (hℓn : ℓ.length < n) :
@@ -558,10 +401,7 @@ private theorem length_succ_eq {ℓ ℓ' : List α}
   obtain ⟨hj, -⟩ := lt_length_and_suffix hℓ hx h
   obtain ⟨-, hdvd⟩ := (mem_lyndonDivisors hn).mp hℓ
   obtain ⟨hL', hdvd'⟩ := (mem_lyndonDivisors hn).mp hℓ'
-  have hlen : P.length + (j + 1) = n := by
-    have := length_neck hdvd
-    rw [h] at this
-    simpa using this
+  have hlen := length_add_eq_of_neck_eq hdvd h
   have h2p : 2 * ℓ.length ≤ n :=
     not_lt.mp fun h ↦ hℓn.ne' (Nat.eq_of_dvd_of_lt_two_mul hn hdvd h)
   by_contra hne'
@@ -570,8 +410,7 @@ private theorem length_succ_eq {ℓ ℓ' : List α}
   have hp' := length_pos_iff.mpr hL'.ne_nil
   -- `B = P y` is a Lyndon prefix of the necklace of `ℓ'` longer than `|ℓ'|`, so it is bordered
   have hBpre : P ++ [y] <+: (replicate (n / ℓ'.length) ℓ').flatten := by
-    change _ <+: neck n ℓ'
-    rw [h']
+    rw [← neck_eq, h']
     exact ⟨R, by simp⟩
   have hper := (hasPeriod_flatten_replicate ℓ' (n / ℓ'.length)).infix hBpre.isInfix
   have hnil := hB.eq_nil_of_prefix_of_suffix (hper.drop_prefix _) (drop_suffix _ _)
@@ -583,7 +422,7 @@ private theorem length_succ_eq {ℓ ℓ' : List α}
   simp at this
   omega
 
-/-- **(c3)** The tail from the block of `ℓ ≠ [⊤]` begins with the necklace of `ℓ`. -/
+/-- The tail from the block of `ℓ ≠ [⊤]` begins with the necklace of `ℓ`. -/
 private theorem neck_prefix_fkmTail {ℓ : List α} (hℓ : ℓ ∈ lyndonDivisors α n)
     (hne : ℓ ≠ [⊤]) : neck n ℓ <+: fkmTail n ℓ := by
   have hn := ne_zero_of_mem_lyndonDivisors hℓ
@@ -598,15 +437,8 @@ private theorem neck_prefix_fkmTail {ℓ : List α} (hℓ : ℓ ∈ lyndonDiviso
   obtain ⟨y, R, -, h'⟩ := exists_neck_succ_eq hℓ hℓ' hlt hnext hx h
   obtain ⟨hj, -⟩ := lt_length_and_suffix hℓ hx h
   rw [neck_of_length_eq hℓ'n hn] at h'
-  have hlen : P.length + (j + 1) = n := by
-    have := length_neck hdvd
-    rw [h] at this
-    simpa using this
-  obtain ⟨e, he⟩ : ∃ e, n / ℓ.length = e + 1 :=
-    ⟨n / ℓ.length - 1, by
-      have := Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdvd)
-        (length_pos_iff.mpr hL.ne_nil)
-      omega⟩
+  have hlen := length_add_eq_of_neck_eq hdvd h
+  obtain ⟨e, he⟩ := exists_div_length_eq_succ (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdvd) hL.ne_nil
   have hep : e * ℓ.length + ℓ.length = n := by
     have := Nat.div_mul_cancel hdvd
     rwa [he, add_one_mul] at this
@@ -624,8 +456,8 @@ private theorem neck_prefix_fkmTail {ℓ : List α} (hℓ : ℓ ∈ lyndonDiviso
   exact (prefix_append_right_inj ℓ).mpr
     (hpre.trans ((h' ▸ prefix_append P (y :: R)).trans (prefix_fkmTail hℓ')))
 
-/-- **(c4)** The tail from the block of `ℓ`, whose necklace is `α = P x ⊤ʲ`, begins with `α`
-followed by the first `|ℓ| - j - 1` letters of `α`. -/
+/-- The tail from the block of `ℓ`, whose necklace is `P x ⊤ʲ`, begins with that necklace
+followed by its first `|ℓ| - j - 1` letters. -/
 private theorem neck_append_take_prefix_fkmTail {ℓ P : List α} {x : α} {j : ℕ}
     (hℓ : ℓ ∈ lyndonDivisors α n) (hx : x < ⊤) (h : neck n ℓ = P ++ x :: replicate j ⊤) :
     neck n ℓ ++ (neck n ℓ).take (ℓ.length - j - 1) <+: fkmTail n ℓ := by
@@ -640,10 +472,7 @@ private theorem neck_append_take_prefix_fkmTail {ℓ P : List α} {x : α} {j : 
   obtain ⟨ℓ', hℓ', hlt, hnext⟩ := Finset.exists_next_right
     ⟨[⊤], top_mem_lyndonDivisors hn, lt_of_le_of_ne (le_top_of_mem hℓ) hne⟩
   obtain ⟨y, R, -, h'⟩ := exists_neck_succ_eq hℓ hℓ' hlt hnext hx h
-  have hlen : P.length + (j + 1) = n := by
-    have := length_neck hdvd
-    rw [h] at this
-    simpa using this
+  have hlen := length_add_eq_of_neck_eq hdvd h
   rw [fkmTail_eq_append hℓ hlt hnext]
   rcases (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdvd).eq_or_lt with hℓn | hℓn
   · -- `ℓ` is aperiodic: its necklace is `ℓ` itself
@@ -677,7 +506,7 @@ private theorem neck_append_take_prefix_fkmTail {ℓ P : List α} {x : α} {j : 
     rw [key]
     exact (prefix_append_right_inj ℓ).mpr (prefix_append _ _)
 
-/-- **(c5)** The Fredricksen–Maiorana word ends with `⊤ⁿ`. -/
+/-- The Fredricksen–Maiorana word ends with `⊤ⁿ`. -/
 private theorem replicate_top_suffix_fkmWord [Nontrivial α] :
     replicate n ⊤ <:+ fkmWord α n := by
   rcases eq_or_ne n 0 with rfl | hn
@@ -685,7 +514,7 @@ private theorem replicate_top_suffix_fkmWord [Nontrivial α] :
   obtain ⟨c, -, hc, hcmax⟩ := Finset.exists_next_left (s := Finset.univ) (x := (⊤ : α))
     (let ⟨a, ha⟩ := exists_ne (⊤ : α); ⟨a, Finset.mem_univ _, lt_top_iff_ne_top.mpr ha⟩)
   have hvL : (c :: replicate (n - 1) ⊤).IsLyndon := by
-    simpa using (isLyndon_singleton c).append_replicate_top (by simp [hc.ne]) (n - 1)
+    simpa using (isLyndon_singleton c).append_replicate_of_lt hc (n - 1)
   have hvlen : (c :: replicate (n - 1) (⊤ : α)).length = n := by
     simp only [length_cons, length_replicate]
     omega
@@ -751,10 +580,7 @@ private theorem replicate_top_suffix_of_prefix_neck {γ γ' Q : List α}
   obtain ⟨P', x', j', hx', h'⟩ := exists_neck_eq hγ' hγ'top
   obtain ⟨y, R, -, hγR⟩ := exists_neck_succ_eq hγ' hγ hlt hnext hx' h'
   obtain ⟨-, hsuf'⟩ := lt_length_and_suffix hγ' hx' h'
-  have hlen' : P'.length + (j' + 1) = n := by
-    have := length_neck ((mem_lyndonDivisors hn).mp hγ').2
-    rw [h'] at this
-    simpa using this
+  have hlen' := length_add_eq_of_neck_eq ((mem_lyndonDivisors hn).mp hγ').2 h'
   have hrj : n - Q.length ≤ j' := by
     by_contra hrj
     have hQP : Q <+: P' := prefix_of_prefix_length_le hQγ
@@ -808,13 +634,13 @@ private theorem replicate_append_infix {ℓ Q : List α} {r : ℕ}
     exact hinf.trans ((fkmTail_suffix γ').isInfix.trans (suffix_append _ _).isInfix)
   · -- `γ` is the least Lyndon word, so its tail is the whole word
     have hT : fkmTail n γ = fkmWord α n := by
-      unfold fkmTail fkmWord
-      rw [Finset.filter_true_of_mem fun u hu ↦ not_lt.mp fun h ↦ hlow ⟨u, hu, h⟩]
+      unfold fkmTail
+      rw [fkmWord_eq, Finset.filter_true_of_mem fun u hu ↦ not_lt.mp fun h ↦ hlow ⟨u, hu, h⟩]
     obtain ⟨B, hB⟩ := hQγ.trans (hT ▸ neck_prefix_fkmTail hγ hγtop)
     rw [hrep, ← hB]
     exact ⟨replicate (n - 1 - r) ⊤, B, by simp only [append_assoc]⟩
 
-/-- **(d)** Every word of length `n` occurs in `⊤ⁿ⁻¹` followed by the Fredricksen–Maiorana
+/-- Every word of length `n` occurs in `⊤ⁿ⁻¹` followed by the Fredricksen–Maiorana
 word of order `n`. -/
 theorem infix_replicate_top_append_fkmWord {w : List α} (hw : w.length = n) :
     w <:+: replicate (n - 1) ⊤ ++ fkmWord α n := by
@@ -829,7 +655,7 @@ theorem infix_replicate_top_append_fkmWord {w : List α} (hw : w.length = n) :
   obtain ⟨ℓ, s, hL, hdvd, hs, hwℓ⟩ := exists_isLyndon_rotate_flatten_replicate hw0
   rw [hw] at hdvd hwℓ
   have hℓ : ℓ ∈ lyndonDivisors α n := (mem_lyndonDivisors hn).mpr ⟨hL, hdvd⟩
-  change w = (neck n ℓ).rotate s at hwℓ
+  rw [← neck_eq] at hwℓ
   by_cases hℓtop : ℓ = [⊤]
   · subst hℓtop
     rw [neck_top, rotate_replicate] at hwℓ
@@ -858,17 +684,6 @@ theorem infix_replicate_top_append_fkmWord {w : List α} (hw : w.length = n) :
       omega
     rw [hwℓ, hrot]
     exact replicate_append_infix hℓ hQ hr
-
-/-- The cyclic word `W` read from position `|W| - m` on. -/
-private theorem getElem?_drop_append_self {β : Type*} {W : List β} {m t : ℕ}
-    (hm : m ≤ W.length) (ht : t < m + W.length) :
-    (W.drop (W.length - m) ++ W)[t]? = W[(W.length - m + t) % W.length]? := by
-  rcases Nat.lt_or_ge t m with h | h
-  · rw [getElem?_append_left (by simp only [length_drop]; omega), getElem?_drop,
-      Nat.mod_eq_of_lt (by omega)]
-  · rw [getElem?_append_right (by simp only [length_drop]; omega),
-      Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega), length_drop,
-      show t - (W.length - (W.length - m)) = W.length - m + t - W.length by omega]
 
 /-- Every word of length `n ≠ 0` is a cyclic factor of the Fredricksen–Maiorana word of
 order `n`. -/
@@ -941,7 +756,8 @@ example (k n : ℕ) :
     (open Classical in (((n.divisors.biUnion fun d ↦
       (Finset.univ : Finset (Fin d → Fin k)).image List.ofFn).filter IsLyndon).sort
         (· ≤ ·)).flatten) = fkmWord (Fin k) n := by
-  unfold fkmWord lyndonDivisors
+  rw [fkmWord_eq]
+  unfold lyndonDivisors
   congr
 
 end TauCeti
