@@ -84,6 +84,7 @@ theorem piEval_comp_piLift {Λ₀ : PreLambdaStructure S} (f : ∀ i, PreLambdaH
 
 variable {Λ} in
 /-- A morphism into the product structure is determined by its coordinates. -/
+@[ext 1100]
 theorem pi_hom_ext {Λ₀ : PreLambdaStructure S} {f g : PreLambdaHom Λ₀ (PreLambdaStructure.pi Λ)}
     (h : ∀ i, (piEval Λ i).comp f = (piEval Λ i).comp g) : f = g :=
   PreLambdaHom.ext fun x => funext fun i => by simpa using DFunLike.congr_fun (h i) x
