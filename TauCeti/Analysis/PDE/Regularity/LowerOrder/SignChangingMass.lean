@@ -39,9 +39,11 @@ namespace.
   for `f = 0` and `F = 0` this is
   `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le`.
 
-Under `c ≥ 0` the same estimates hold with constants that do not depend on `γ`
-(`TauCeti.PDE.exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence` and
-`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`). For
+Under `c ≥ 0` neither estimate needs the condition `γR² ≤ σλ`. Local boundedness then holds with
+a constant that does not depend on `γ`
+(`TauCeti.PDE.exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence`), and the Hölder
+constant gains the factor `1 + γR²/λ`
+(`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`). For
 solutions already known to be bounded, Hölder continuity needs no sign condition
 (`exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_ae_abs_le`);
 the results here supply the bound.
@@ -273,7 +275,8 @@ continuous on `K` with exponent `α` and constant
 `C R^(-α) (R^(-n/2) ‖u‖_{L²(Ω)} + (R^(2 - n/r) ‖f‖_{Lʳ(Ω)} + R^(1 - n/q) ‖F‖_{L^q(Ω)}) / λ)`.
 
 The precise representative agrees with `u` almost everywhere on `Ω`
-(`TauCeti.W1p.ae_eq_preciseRepresentative`). For `c ≥ 0` the condition on `γ` is not needed:
+(`TauCeti.W1p.ae_eq_preciseRepresentative`). For `c ≥ 0` the condition on `γ` is not needed, at
+the cost of the factor `1 + γR²/λ` in the constant:
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`. -/
 theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_mul_sq_le
     [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
