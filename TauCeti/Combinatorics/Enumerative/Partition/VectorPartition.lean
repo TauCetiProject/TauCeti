@@ -194,6 +194,7 @@ theorem coeff_genFun {R : Type*} [Ring R] (n : ℕ) :
   coeff_mk _ _
 
 /-- The unique empty triple contributes the constant polynomial one. -/
+@[simp high]
 theorem coeff_zero_genFun {R : Type*} [Ring R] : coeff 0 (genFun R) = 1 := by
   simp [T_zero]
 
@@ -223,6 +224,7 @@ theorem invert_coeff_genFun {R : Type*} [CommRing R] (n : ℕ) :
       LaurentPolynomial.C (p.weight : R) * T p.crank
 
 /-- The coefficient of `X` records the three ways to place a singleton. -/
+@[simp high]
 theorem coeff_one_genFun {R : Type*} [Ring R] :
     coeff 1 (genFun R) = T 1 + T (-1) - 1 := by
   rw [genFun_eq_mul, coeff_mul]
