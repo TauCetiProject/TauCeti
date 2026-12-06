@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
@@ -162,43 +163,50 @@ theorem isAbsSummable_iff :
 /-- The oscillation `δ(Φ_B) = sup_{ω, η} |Φ_B(ω) - Φ_B(η)|` of the energy of `B`. It is the junk
 value `0` when the energy is unbounded. -/
 noncomputable def osc (B : Finset I) : ℝ :=
-  ⨆ (ω : I → S) (η : I → S), |Φ B ω - Φ B η|
+  Metric.diam (range (Φ B))
 
-theorem osc_def (B : Finset I) : Φ.osc B = ⨆ (ω : I → S) (η : I → S), |Φ B ω - Φ B η| :=
+theorem osc_def (B : Finset I) : Φ.osc B = Metric.diam (range (Φ B)) :=
   (rfl)
 
 theorem osc_nonneg (B : Finset I) : 0 ≤ Φ.osc B :=
-  Real.iSup_nonneg fun _ ↦ Real.iSup_nonneg fun _ ↦ abs_nonneg _
+  Metric.diam_nonneg
+
+@[simp]
+theorem osc_empty : Φ.osc ∅ = 0 := by
+  apply Metric.diam_subsingleton
+  rintro _ ⟨ω, rfl⟩ _ ⟨η, rfl⟩
+  simp
+
+/-- An unbounded absolute energy has oscillation zero, the diameter's junk value. -/
+theorem osc_of_not_bddAbove {B : Finset I} (hB : ¬BddAbove (range fun ω ↦ |Φ B ω|)) :
+    Φ.osc B = 0 := by
+  apply Metric.diam_eq_zero_of_unbounded
+  intro h
+  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 h
+  exact hB ⟨M, by rintro _ ⟨ω, rfl⟩; simpa using hM _ (mem_range_self ω)⟩
 
 theorem abs_sub_le_osc {B : Finset I} (hB : BddAbove (range fun ω ↦ |Φ B ω|)) (ω η : I → S) :
     |Φ B ω - Φ B η| ≤ Φ.osc B := by
-  obtain ⟨M, hM⟩ := hB
-  have hle (ω η : I → S) : |Φ B ω - Φ B η| ≤ 2 * M :=
-    (abs_sub _ _).trans (by linarith [hM (mem_range_self ω), hM (mem_range_self η)])
-  refine le_ciSup_of_le ⟨2 * M, ?_⟩ ω
-    (le_ciSup (f := fun η ↦ |Φ B ω - Φ B η|) ⟨2 * M, ?_⟩ η)
-  · rintro _ ⟨ω, rfl⟩
-    exact Real.iSup_le (hle ω) ((abs_nonneg _).trans (hle ω ω))
-  · rintro _ ⟨η, rfl⟩
-    exact hle ω η
+  have hb : Bornology.IsBounded (range (Φ B)) := by
+    obtain ⟨M, hM⟩ := hB
+    exact isBounded_iff_forall_norm_le.2 ⟨M, by
+      rintro _ ⟨x, rfl⟩; simpa using hM (mem_range_self x)⟩
+  exact Metric.dist_le_diam_of_mem hb (mem_range_self ω) (mem_range_self η)
 
 theorem osc_le {B : Finset I} {c : ℝ} (hc : 0 ≤ c) (h : ∀ ω η, |Φ B ω - Φ B η| ≤ c) :
-    Φ.osc B ≤ c :=
-  Real.iSup_le (fun ω ↦ Real.iSup_le (h ω) hc) hc
+    Φ.osc B ≤ c := by
+  apply Metric.diam_le_of_forall_dist_le hc
+  rintro _ ⟨ω, rfl⟩ _ ⟨η, rfl⟩
+  exact h ω η
 
 /-- The oscillation of an energy is at most twice its sup norm. -/
 theorem osc_le_two_mul_supNorm (B : Finset I) : Φ.osc B ≤ 2 * Φ.supNorm B := by
   by_cases hB : BddAbove (range fun ω ↦ |Φ B ω|)
-  · refine Φ.osc_le (by linarith [Φ.supNorm_nonneg B]) fun ω η ↦ (abs_sub _ _).trans ?_
-    linarith [Φ.abs_apply_le_supNorm hB ω, Φ.abs_apply_le_supNorm hB η]
-  · -- An unbounded energy has unbounded differences, so its oscillation is the junk value `0`.
-    have h₀ (ω : I → S) : ⨆ η, |Φ B ω - Φ B η| = 0 := by
-      refine Real.iSup_of_not_bddAbove fun ⟨M, hM⟩ ↦ hB ⟨M + |Φ B ω|, ?_⟩
-      rintro _ ⟨η, rfl⟩
-      linarith [hM (mem_range_self η), abs_sub_abs_le_abs_sub (Φ B η) (Φ B ω),
-        abs_sub_comm (Φ B ω) (Φ B η)]
-    simp only [osc_def, h₀, Real.iSup_const_zero]
-    linarith [Φ.supNorm_nonneg B]
+  · apply Metric.diam_le_of_subset_closedBall (Φ.supNorm_nonneg B) (x := (0 : ℝ))
+    rintro _ ⟨ω, rfl⟩
+    simpa [Metric.mem_closedBall, Real.dist_eq] using Φ.abs_apply_le_supNorm hB ω
+  · rw [Φ.osc_of_not_bddAbove hB]
+    exact mul_nonneg (by norm_num) (Φ.supNorm_nonneg B)
 
 /-- The potential `β Φ`, with energies `β Φ_B`: the potential `Φ` at inverse temperature `β`. -/
 def smul (β : ℝ) : Potential I S where
@@ -214,7 +222,8 @@ theorem supNorm_smul (β : ℝ) (B : Finset I) : (Φ.smul β).supNorm B = |β| *
   simp only [supNorm_def, smul_apply, abs_mul, Real.mul_iSup_of_nonneg (abs_nonneg β)]
 
 theorem osc_smul (β : ℝ) (B : Finset I) : (Φ.smul β).osc B = |β| * Φ.osc B := by
-  simp only [osc_def, smul_apply, ← mul_sub, abs_mul, Real.mul_iSup_of_nonneg (abs_nonneg β)]
+  have hfun : (Φ.smul β) B = fun ω ↦ β • Φ B ω := funext fun ω ↦ Φ.smul_apply β B ω
+  rw [osc_def, osc_def, hfun, Set.range_smul, diam_smul₀, Real.norm_eq_abs]
 
 variable {Φ} in
 theorem IsAbsSummable.smul (hΦ : Φ.IsAbsSummable) (β : ℝ) : (Φ.smul β).IsAbsSummable :=
@@ -235,6 +244,11 @@ theorem hamiltonian_def (Λ : Finset I) (ω : I → S) :
 @[simp]
 theorem hamiltonian_empty (ω : I → S) : Φ.hamiltonian ∅ ω = 0 := by
   simp [hamiltonian_def]
+
+/-- Scaling a potential scales its Hamiltonian, including at the unconditional sum's junk value. -/
+theorem hamiltonian_smul (β : ℝ) (Λ : Finset I) (ω : I → S) :
+    (Φ.smul β).hamiltonian Λ ω = β * Φ.hamiltonian Λ ω := by
+  simp only [hamiltonian_def, smul_apply, tsum_mul_left]
 
 variable {Φ}
 
@@ -259,13 +273,21 @@ theorem IsAbsSummable.summable_supNorm (hΦ : Φ.IsAbsSummable) (Λ : Finset I) 
   Summable.of_nonneg_of_le (fun _ ↦ Φ.supNorm_nonneg _)
     (fun B ↦ supNorm_le_sum_indicator B.property) ((summable_sum_indicator_supNorm hΦ Λ).subtype _)
 
-/-- For an absolutely summable potential with bounded energies, the series defining the
-Hamiltonian converges (absolutely) to it. -/
-theorem IsAbsSummable.hasSum_hamiltonian (hΦ : Φ.IsAbsSummable)
-    (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) (ω : I → S) :
+/-- The Hamiltonian series converges when the sup norms are summable and the energies are
+bounded for the sets meeting the volume. -/
+theorem hasSum_hamiltonian (Λ : Finset I)
+    (hs : Summable fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ.supNorm B)
+    (hb : ∀ B, ¬Disjoint B Λ → BddAbove (range fun ω ↦ |Φ B ω|)) (ω : I → S) :
     HasSum (fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ B ω) (Φ.hamiltonian Λ ω) :=
-  (Summable.of_norm_bounded (hΦ.summable_supNorm Λ) fun B ↦
-    (Real.norm_eq_abs _).le.trans (Φ.abs_apply_le_supNorm (hb B) ω)).hasSum
+  (Summable.of_norm_bounded hs fun B ↦
+    (Real.norm_eq_abs _).le.trans (Φ.abs_apply_le_supNorm (hb B B.property) ω)).hasSum
+
+/-- For an absolutely summable potential with bounded energies in the volume, the series
+defining the Hamiltonian converges absolutely to it. -/
+theorem IsAbsSummable.hasSum_hamiltonian (hΦ : Φ.IsAbsSummable)
+    (Λ : Finset I) (hb : ∀ B, ¬Disjoint B Λ → BddAbove (range fun ω ↦ |Φ B ω|)) (ω : I → S) :
+    HasSum (fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ B ω) (Φ.hamiltonian Λ ω) :=
+  Potential.hasSum_hamiltonian Λ (hΦ.summable_supNorm Λ) hb ω
 
 /-- The Hamiltonian in `Λ` of an absolutely summable potential with bounded energies is bounded by
 `∑_{i ∈ Λ} ∑_{B ∋ i} ‖Φ_B‖∞`. -/
@@ -275,7 +297,8 @@ theorem IsAbsSummable.abs_hamiltonian_le (hΦ : Φ.IsAbsSummable)
   have hg := summable_sum_indicator_supNorm hΦ Λ
   calc |Φ.hamiltonian Λ ω|
       ≤ ∑' B : {B : Finset I | ¬Disjoint B Λ}, Φ.supNorm B :=
-        (hΦ.hasSum_hamiltonian hb Λ ω).norm_le_of_bounded (hΦ.summable_supNorm Λ).hasSum
+        (hΦ.hasSum_hamiltonian Λ (fun B _ ↦ hb B) ω).norm_le_of_bounded
+          (hΦ.summable_supNorm Λ).hasSum
           fun B ↦ Φ.abs_apply_le_supNorm (hb B) ω
     _ ≤ ∑' B : {B : Finset I | ¬Disjoint B Λ},
           ∑ i ∈ Λ, {B : Finset I | i ∈ B}.indicator Φ.supNorm B :=
@@ -288,26 +311,27 @@ theorem IsAbsSummable.abs_hamiltonian_le (hΦ : Φ.IsAbsSummable)
         rw [Summable.tsum_finsetSum fun i _ ↦ summable_subtype_iff_indicator.mp (hΦ i)]
         simp_rw [tsum_subtype]
 
-/-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` of an absolutely
-summable potential by at most the summed oscillations of the energies of the sets that meet `Λ`
-and contain `j`, assuming bounded energies only for sets meeting `Λ`. -/
-theorem IsAbsSummable.abs_hamiltonian_sub_le_tsum_osc (hΦ : Φ.IsAbsSummable)
-    (Λ : Finset I) (hb : ∀ B, ¬Disjoint B Λ → BddAbove (range fun ω ↦ |Φ B ω|))
+/-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` by at most the
+summed oscillations of the energies of the sets that meet `Λ` and contain `j`, assuming bounded
+energies and summable sup norms only for sets meeting `Λ`.
+Generalizes B. Braams's `abs_singleton_hamiltonian_sub_le` in `lean-MSSS`,
+`MSSS/Lattice/Gibbs/Dobrushin.lean` (<https://github.com/bjbraams/lean-MSSS>). -/
+theorem abs_hamiltonian_sub_le_tsum_osc
+    (Λ : Finset I) (hs : Summable fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ.supNorm B)
+    (hb : ∀ B, ¬Disjoint B Λ → BddAbove (range fun ω ↦ |Φ B ω|))
     {j : I} {ω η : I → S}
     (h : ∀ k, k ≠ j → ω k = η k) :
     |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
       ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.osc B := by
   set T := {B : Finset I | ¬Disjoint B Λ}
-  have hs (x : I → S) : HasSum (fun B : T ↦ Φ B x) (Φ.hamiltonian Λ x) :=
-    (Summable.of_norm_bounded (hΦ.summable_supNorm Λ) fun B ↦
-      (Real.norm_eq_abs _).le.trans (Φ.abs_apply_le_supNorm (hb B B.property) x)).hasSum
   have hg : Summable fun B : T ↦ {B : Finset I | j ∈ B}.indicator Φ.osc B :=
     Summable.of_nonneg_of_le (fun _ ↦ indicator_nonneg (fun _ _ ↦ Φ.osc_nonneg _) _)
       (fun B ↦ (indicator_le_self' (fun _ _ ↦ Φ.osc_nonneg _) (B : Finset I)).trans
-        (Φ.osc_le_two_mul_supNorm _)) ((hΦ.summable_supNorm Λ).mul_left 2)
+        (Φ.osc_le_two_mul_supNorm _)) (hs.mul_left 2)
   calc |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η|
       ≤ ∑' B : T, {B : Finset I | j ∈ B}.indicator Φ.osc B := by
-        refine ((hs ω).sub (hs η)).norm_le_of_bounded hg.hasSum fun B ↦ ?_
+        refine ((hasSum_hamiltonian Λ hs hb ω).sub
+          (hasSum_hamiltonian Λ hs hb η)).norm_le_of_bounded hg.hasSum fun B ↦ ?_
         by_cases hjB : j ∈ (B : Finset I)
         · rw [indicator_of_mem (s := {B : Finset I | j ∈ B}) hjB]
           exact Φ.abs_sub_le_osc (hb B B.property) ω η
@@ -391,7 +415,8 @@ theorem IsAbsSummable.exists_abs_hamiltonian_sub_le (hΦ : Φ.IsAbsSummable)
   have hsum : HasSum (fun B ↦ s.indicator (Φ · ω) B - s.indicator (Φ · η) B)
       (Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η) := by
     have := (hasSum_subtype_iff_indicator (s := s) (f := fun B ↦ Φ B ω - Φ B η)).mp
-      ((hΦ.hasSum_hamiltonian hb Λ ω).sub (hΦ.hasSum_hamiltonian hb Λ η))
+      ((hΦ.hasSum_hamiltonian Λ (fun B _ ↦ hb B) ω).sub
+        (hΦ.hasSum_hamiltonian Λ (fun B _ ↦ hb B) η))
     rwa [indicator_sub] at this
   have hc : HasSum ((F : Set (Finset I))ᶜ.indicator fun B ↦ 2 * g B)
       (2 * ∑' B : ↥((F : Set (Finset I))ᶜ), g B) :=

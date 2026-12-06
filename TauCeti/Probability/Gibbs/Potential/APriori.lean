@@ -384,7 +384,7 @@ theorem IsAbsSummable.isAdmissible [IsFiniteMeasure ρ] {Φ : Potential I E}
     (hΦ : Φ.IsAbsSummable) (hm : ∀ B, Measurable (Φ B))
     (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) : Φ.IsAdmissible ρ where
   measurable := hm
-  summable Λ ω := (hΦ.hasSum_hamiltonian hb Λ ω).summable
+  summable Λ ω := (hΦ.hasSum_hamiltonian Λ (fun B _ ↦ hb B) ω).summable
   partitionFunctionWith_ne_top Λ ω := by
     set C := ∑ i ∈ Λ, ∑' B : {B : Finset I | i ∈ B}, Φ.supNorm B
     refine ne_top_of_le_ne_top (b := ENNReal.ofReal (Real.exp C) * Measure.pi (fun _ : Λ ↦ ρ) univ)
