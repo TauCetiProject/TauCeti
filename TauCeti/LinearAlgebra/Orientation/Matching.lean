@@ -151,6 +151,7 @@ theorem mem_range_matchingMap_iff (a : U →ₗ[R] V) (b : S →ₗ[R] V) (y : V
       abel
 
 /-- The matching map of `a` and `b` is injective exactly when `a.coprod b : U × S → V` is. -/
+@[simp]
 theorem injective_matchingMap_iff (a : U →ₗ[R] V) (b : S →ₗ[R] V) :
     Injective (matchingMap a b) ↔ Injective (a.coprod b) := by
   rw [injective_iff_map_eq_zero, injective_iff_map_eq_zero, ← ker_eq_bot', ← ker_eq_bot',
@@ -158,6 +159,7 @@ theorem injective_matchingMap_iff (a : U →ₗ[R] V) (b : S →ₗ[R] V) :
     ← Submodule.subsingleton_iff_eq_bot, (kerMatchingMapEquiv a b).subsingleton_congr]
 
 /-- The matching map of `a` and `b` is surjective exactly when `a.coprod b : U × S → V` is. -/
+@[simp]
 theorem surjective_matchingMap_iff (a : U →ₗ[R] V) (b : S →ₗ[R] V) :
     Surjective (matchingMap a b) ↔ Surjective (a.coprod b) := by
   constructor
@@ -168,6 +170,7 @@ theorem surjective_matchingMap_iff (a : U →ₗ[R] V) (b : S →ₗ[R] V) :
 
 /-- The matching map of `a` and `b` is an isomorphism exactly when `a.coprod b : U × S → V` is:
 when `V` is the direct sum of the images of `a` and `b`, and both are injective. -/
+@[simp]
 theorem bijective_matchingMap_iff (a : U →ₗ[R] V) (b : S →ₗ[R] V) :
     Bijective (matchingMap a b) ↔ Bijective (a.coprod b) :=
   and_congr (injective_matchingMap_iff a b) (surjective_matchingMap_iff a b)
@@ -215,13 +218,18 @@ theorem mem_range_matchingMap_iff (y : V × V) :
     y ∈ LinearMap.range (LinearMap.matchingMap p.subtype q.subtype) ↔ y.1 + y.2 ∈ p ⊔ q := by
   rw [LinearMap.mem_range_matchingMap_iff, sup_eq_range]
 
+-- The three `simp` lemmas below take priority over the general `LinearMap` ones, which would
+-- stop at `p.subtype.coprod q.subtype`.
+
 /-- The matching map of two submodules is injective exactly when they meet only in zero. -/
+@[simp high]
 theorem injective_matchingMap_iff :
     Injective (LinearMap.matchingMap p.subtype q.subtype) ↔ Disjoint p q := by
   rw [← LinearMap.ker_eq_bot, disjoint_iff, ← subsingleton_iff_eq_bot (p := p ⊓ q),
     ← (p.kerMatchingMapEquiv q).subsingleton_congr, subsingleton_iff_eq_bot]
 
 /-- The matching map of two submodules is surjective exactly when they span `V`. -/
+@[simp high]
 theorem surjective_matchingMap_iff :
     Surjective (LinearMap.matchingMap p.subtype q.subtype) ↔ Codisjoint p q := by
   rw [LinearMap.surjective_matchingMap_iff, ← LinearMap.range_eq_top, ← sup_eq_range,
@@ -230,6 +238,7 @@ theorem surjective_matchingMap_iff :
 /-- **The matching map of two submodules is an isomorphism exactly when they are
 complementary.** For the unstable and stable tangent spaces of a critical point, this is the
 transversality of the unstable and stable manifolds. -/
+@[simp high]
 theorem bijective_matchingMap_iff :
     Bijective (LinearMap.matchingMap p.subtype q.subtype) ↔ IsCompl p q := by
   rw [Bijective, injective_matchingMap_iff, surjective_matchingMap_iff, isCompl_iff]
