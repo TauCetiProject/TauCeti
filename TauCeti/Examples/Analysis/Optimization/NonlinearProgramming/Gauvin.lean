@@ -65,7 +65,7 @@ example (g : Fin 2 → ℝ × ℝ → ℝ)
       (hs (hmem ![1, 0] (fun i ↦ by fin_cases i <;> simp) (by simp))
         (hmem ![0, 1 / 2] (fun i ↦ by fin_cases i <;> norm_num) (by norm_num)))
     norm_num at this
-  exact ⟨hm.isCompact_kktMultipliers, hns, fun hl ↦ hns hl.kktMultipliers_subsingleton⟩
+  exact ⟨hm.isCompact_kktMultipliers, hns, fun hl ↦ hns hl.subsingleton_kktMultipliers⟩
 
 /-! ### Redundant equality constraints -/
 

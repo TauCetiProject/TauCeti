@@ -50,7 +50,7 @@ assumed.
 * `IsLocalMinOn.kktMultipliers_nonempty_of_mfcq`: at a local minimizer the Mangasarian–Fromovitz
   condition gives a multiplier.
 * `IsLocalMinOn.mfcq_iff_kktMultipliers_nonempty_and_isCompact`: Gauvin's theorem.
-* `TauCeti.NonlinearProgramming.LICQ.kktMultipliers_subsingleton`: under LICQ there is at most one
+* `TauCeti.NonlinearProgramming.LICQ.subsingleton_kktMultipliers`: under LICQ there is at most one
   multiplier.
 * `IsLocalMinOn.existsUnique_isKKTMultiplier_of_licq`: at a local minimizer satisfying LICQ there
   is exactly one multiplier.
@@ -161,7 +161,7 @@ theorem mfcq_of_kktMultipliers_nonempty_of_isBounded (hne : (kktMultipliers f g 
 
 /-- **Uniqueness of the multiplier under LICQ.** Under the linear independence constraint
 qualification there is at most one Karush–Kuhn–Tucker multiplier. -/
-theorem LICQ.kktMultipliers_subsingleton (hl : LICQ g h x) :
+theorem LICQ.subsingleton_kktMultipliers (hl : LICQ g h x) :
     (kktMultipliers f g h x).Subsingleton := by
   classical
   rintro ⟨μ, ν⟩ hp ⟨μ', ν'⟩ hq
@@ -238,7 +238,7 @@ theorem _root_.IsLocalMinOn.existsUnique_isKKTMultiplier_of_licq
     ∃! p : (ι → ℝ) × (κ → ℝ), IsKKTMultiplier f g h x p.1 p.2 := by
   obtain ⟨p, hp⟩ := hmin.kktMultipliers_nonempty_of_mfcq hx hgc hh hl.mfcq
   exact ⟨p, mem_kktMultipliers.1 hp, fun q hq ↦
-    hl.kktMultipliers_subsingleton (mem_kktMultipliers.2 hq) hp⟩
+    hl.subsingleton_kktMultipliers (mem_kktMultipliers.2 hq) hp⟩
 
 end LocalMin
 
