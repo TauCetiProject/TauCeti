@@ -91,6 +91,28 @@ theorem jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer (s : Finset ℕ)
   jet_eq_jet_iff.mpr fun _ hn ↦
     coeff_formalQPochhammerResidueProduct_eq_prod_qPochhammer s d (hn.trans_le h)
 
+/-- Removing the first block of Euler factors shifts every start forward by the stride. -/
+theorem formalQPochhammerResidueProduct_eq_prod_mul (s : Finset ℕ) (d : ℕ+) :
+    formalQPochhammerResidueProduct R s d =
+      (∏ r ∈ s, (1 - X ^ r)) *
+        formalQPochhammerResidueProduct R (s.image fun r ↦ r + (d : ℕ)) d := by
+  apply eq_of_forall_jet_eq
+  intro D
+  have hD : D ≤ (d : ℕ) * D := Nat.le_mul_of_pos_left D d.pos
+  have hD' : D ≤ (d : ℕ) * (D + 1) :=
+    hD.trans (Nat.mul_le_mul_left _ (Nat.le_succ D))
+  rw [map_mul, jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer s d hD',
+    jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer _ d hD, ← map_mul]
+  have hadd : Function.Injective (fun r : ℕ ↦ r + (d : ℕ)) :=
+    fun _ _ h ↦ Nat.add_right_cancel h
+  simp only [prod_image hadd.injOn, qPochhammer_succ', ← pow_add, prod_mul_distrib]
+
+/-- A zero start makes the first block contain the factor `1 - X^0 = 0`. -/
+@[simp]
+theorem formalQPochhammerResidueProduct_eq_zero_of_zero_mem (s : Finset ℕ) (d : ℕ+)
+    (hs : 0 ∈ s) : formalQPochhammerResidueProduct R s d = 0 := by
+  rw [formalQPochhammerResidueProduct_eq_prod_mul, prod_eq_zero hs (by simp), zero_mul]
+
 /-- A residue product with positive starts has constant coefficient one. -/
 @[simp]
 theorem constantCoeff_formalQPochhammerResidueProduct (s : Finset ℕ) (d : ℕ+) (hs : 0 ∉ s) :

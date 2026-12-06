@@ -36,11 +36,12 @@ ring, with reciprocal products over residues `1, 4` and `2, 3` modulo five, resp
 * `TauCeti.rogersRamanujanSeries_eq_schurAlternatingSeries_mul_invOfUnit` and
   `TauCeti.rogersRamanujanSeriesTwo_eq_schurAlternatingSeriesTwo_mul_invOfUnit`:
   the two formal limits.
-* `TauCeti.schurAlternatingSeries_eq_modFiveProduct` and
-  `TauCeti.schurAlternatingSeriesTwo_eq_modFiveProduct`: the Schur theta series as products
-  over three residue classes modulo five.
-* `TauCeti.rogersRamanujanSeries_eq_invOfUnit_modFiveProduct` and
-  `TauCeti.rogersRamanujanSeriesTwo_eq_invOfUnit_modFiveProduct`: the two formal product identities.
+* `TauCeti.schurAlternatingSeries_eq_formalQPochhammerResidueProduct` and
+  `TauCeti.schurAlternatingSeriesTwo_eq_formalQPochhammerResidueProduct`:
+  the Schur theta series as products over three residue classes modulo five.
+* `TauCeti.rogersRamanujanSeries_eq_invOfUnit_formalQPochhammerResidueProduct` and
+  `TauCeti.rogersRamanujanSeriesTwo_eq_invOfUnit_formalQPochhammerResidueProduct`:
+  the two formal product identities.
 
 ## References
 
@@ -372,7 +373,7 @@ private theorem coeff_modFiveJacobi {e : ℕ} (he₁ : 1 ≤ e) (he₂ : e ≤ 4
 
 /-- The first Schur theta series is the product over exponents congruent to `0, 2, 3` modulo
 five. This is Jacobi's triple product with stride five and offset two. -/
-theorem schurAlternatingSeries_eq_modFiveProduct :
+theorem schurAlternatingSeries_eq_formalQPochhammerResidueProduct :
     schurAlternatingSeries R = formalQPochhammerResidueProduct R {5, 3, 2} 5 := by
   apply PowerSeries.ext
   intro n
@@ -382,7 +383,7 @@ theorem schurAlternatingSeries_eq_modFiveProduct :
 
 /-- The second Schur theta series is the product over exponents congruent to `0, 1, 4` modulo
 five. This is Jacobi's triple product with stride five and offset one. -/
-theorem schurAlternatingSeriesTwo_eq_modFiveProduct :
+theorem schurAlternatingSeriesTwo_eq_formalQPochhammerResidueProduct :
     schurAlternatingSeriesTwo R = formalQPochhammerResidueProduct R {5, 4, 1} 5 := by
   apply PowerSeries.ext
   intro n
@@ -392,18 +393,18 @@ theorem schurAlternatingSeriesTwo_eq_modFiveProduct :
 
 /-- The first formal Rogers–Ramanujan identity. Its denominator is the product of the
 Euler factors in residue classes `1` and `4` modulo five. -/
-theorem rogersRamanujanSeries_eq_invOfUnit_modFiveProduct :
+theorem rogersRamanujanSeries_eq_invOfUnit_formalQPochhammerResidueProduct :
     rogersRamanujanSeries R = (formalQPochhammerResidueProduct R {1, 4} 5).invOfUnit 1 :=
   eq_invOfUnit_of_mul_pentagonalSeries_eq 5 (t := {5, 3, 2}) (by decide) (by decide)
     ((rogersRamanujanSeries_mul_pentagonalSeries R).trans
-      (schurAlternatingSeries_eq_modFiveProduct R))
+      (schurAlternatingSeries_eq_formalQPochhammerResidueProduct R))
 
 /-- The second formal Rogers–Ramanujan identity. Its denominator is the product of the
 Euler factors in residue classes `2` and `3` modulo five. -/
-theorem rogersRamanujanSeriesTwo_eq_invOfUnit_modFiveProduct :
+theorem rogersRamanujanSeriesTwo_eq_invOfUnit_formalQPochhammerResidueProduct :
     rogersRamanujanSeriesTwo R = (formalQPochhammerResidueProduct R {2, 3} 5).invOfUnit 1 :=
   eq_invOfUnit_of_mul_pentagonalSeries_eq 5 (t := {5, 4, 1}) (by decide) (by decide)
     ((rogersRamanujanSeriesTwo_mul_pentagonalSeries R).trans
-      (schurAlternatingSeriesTwo_eq_modFiveProduct R))
+      (schurAlternatingSeriesTwo_eq_formalQPochhammerResidueProduct R))
 
 end TauCeti
