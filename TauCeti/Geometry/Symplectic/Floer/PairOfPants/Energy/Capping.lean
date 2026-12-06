@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.Perturbation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Asymptotic
 import TauCeti.Algebra.Ring.Periodic
@@ -19,8 +19,8 @@ proved with the *capping families*: the negative plane with Hamiltonian `H_q` is
 input end `q ≠ ∞` of the pair of pants `S = ℂ ∖ {0, 1}` with Hamiltonians `H`, along a neck of
 length `L`, giving the perturbation
 `K_L = TauCeti.Floer.plumbedPerturbation (Pi.single ∞ H_q) H q L` of
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping`. Its solutions are cylinders from the
-remaining input to the output, and the one-parameter family `L ↦ K_L` joins the product with the
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.Perturbation`. Its solutions are cylinders
+from the remaining input to the output. The family `L ↦ K_L` joins the product with the
 unit, at the long-neck end, to cylinders counted like a continuation map. The support of the counts
 of this family, and the compactness of its moduli spaces below an action level, rest on an action
 bound and an energy cutoff uniform in `L`. This file writes the energy identity of `K_L` through the
