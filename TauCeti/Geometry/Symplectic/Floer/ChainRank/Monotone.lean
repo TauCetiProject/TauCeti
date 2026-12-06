@@ -28,8 +28,8 @@ one-dimensional moduli spaces.
 On such a target the index condition of a count fixes the degree `2 c₁(q A)` of every class `A`
 it counts, so its image under the coefficient comparison `q^A ↦ e^(-q A)` has at most one
 exponent (`TauCeti.Floer.coefficientComparison_mem_gradeBy_two_smul` and
-`TauCeti.Floer.eq_single_of_mem_gradeBy_degree`): every entry of the Floer matrices is a
-monomial. Read on the capped generators, the counts therefore have finite rows, and they are
+`TauCeti.Floer.NovikovRing.eq_single_of_mem_gradeBy_degree`): every entry of the Floer matrices
+is a monomial. Read on the capped generators, the counts therefore have finite rows, and they are
 Laurent kernels raising the cochain degree `n - μ` by the degree of the map
 (`TauCeti.Floer.isLaurentKernel_mapKernelOfMatrix_coefficientComparison`): the finite Laurent
 matrices of the positively monotone coefficient model. Composites of the kernels of matrices are
