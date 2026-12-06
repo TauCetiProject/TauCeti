@@ -55,7 +55,7 @@ theorem one_sub_mul_sum_pow_dist_le_two {R : Type*} [CommRing R] [LinearOrder R]
       a * ∑ k ∈ Finset.range m, a ^ k := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Nat.dist_eq_sub_of_le (by omega), show r + 1 + i - r = i + 1 by omega, pow_succ']
+    rw [Nat.dist_eq_sub_of_le (by omega), add_assoc, Nat.add_sub_cancel_left, pow_add, pow_one]
   rw [Finset.sum_range_add, hC (r + 1) le_rfl, Nat.sub_self, pow_zero, one_mul, hB, mul_add,
     mul_neg_geom_sum, mul_left_comm, mul_neg_geom_sum]
   rcases le_or_gt 0 a with ha | ha
