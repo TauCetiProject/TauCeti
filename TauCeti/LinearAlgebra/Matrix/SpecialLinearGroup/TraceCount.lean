@@ -84,36 +84,36 @@ theorem ncard_setOf_SL_fin_two_trace_eq (t : F) :
         sub_eq_zero]
     rw [Nat.card_sigma]
     simp_rw [hfib]
-    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.sum_ite, Finset.sum_const_zero,
-      Finset.sum_const, Set.ncard_eq_toFinset_card']
-    simp [Nat.card_eq_fintype_card, mul_comm]
+    simp [Finset.sum_add_distrib, Finset.sum_ite, Set.ncard_eq_toFinset_card',
+      Nat.card_eq_fintype_card, mul_comm]
   -- Over an infinite field every upper-left entry `a` occurs, for instance with `b = 1`.
   have : Infinite (Σ a : F, {p : F × F // p.1 * p.2 = a * (t - a) - 1}) :=
     Infinite.of_injective (fun a ↦ ⟨a, (1, a * (t - a) - 1), one_mul _⟩)
       fun _ _ h ↦ congrArg Sigma.fst h
   simp [Nat.card_eq_zero_of_infinite]
 
+/-- If `u ^ 2 = 1`, then `SL₂(𝔽_q)` has `q²` elements of trace `2 u`: the polynomial
+`X² - 2 u X + 1 = (X - u)²` has the single root `u`. -/
+private theorem ncard_setOf_SL_fin_two_trace_eq_two_mul {u : F} (hu : u ^ 2 = 1) :
+    {A : SL(2, F) | (A : Matrix (Fin 2) (Fin 2) F).trace = 2 * u}.ncard = Nat.card F ^ 2 := by
+  have hroot : {a : F | a * (2 * u - a) = 1} = {u} := Set.ext fun a ↦ by
+    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
+    refine ⟨fun ha ↦ ?_, fun ha ↦ by rw [ha]; linear_combination hu⟩
+    have : (a - u) ^ 2 = 0 := by linear_combination -ha + hu
+    exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 this)
+  have hq (n : ℕ) : n * (n - 1) + n = n ^ 2 := by
+    rw [Nat.mul_sub_one, sq, Nat.sub_add_cancel (Nat.le_mul_self n)]
+  rw [ncard_setOf_SL_fin_two_trace_eq, hroot, Set.ncard_singleton, mul_one, hq]
+
 /-- **`SL₂(𝔽_q)` has `q²` elements of trace `2`.** For an infinite field both sides vanish. -/
 theorem ncard_setOf_SL_fin_two_trace_eq_two :
     {A : SL(2, F) | (A : Matrix (Fin 2) (Fin 2) F).trace = 2}.ncard = Nat.card F ^ 2 := by
-  have h : {a : F | a * (2 - a) = 1} = {1} := Set.ext fun a ↦ by
-    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
-    refine ⟨fun ha ↦ ?_, fun ha ↦ by rw [ha]; ring⟩
-    have : (a - 1) ^ 2 = 0 := by linear_combination -ha
-    exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 this)
-  rw [ncard_setOf_SL_fin_two_trace_eq, h, Set.ncard_singleton, mul_one]
-  cases Nat.card F <;> simp [sq, Nat.mul_succ]
+  simpa using ncard_setOf_SL_fin_two_trace_eq_two_mul (F := F) (u := 1) (one_pow 2)
 
 /-- **`SL₂(𝔽_q)` has `q²` elements of trace `-2`.** For an infinite field both sides vanish. -/
 theorem ncard_setOf_SL_fin_two_trace_eq_neg_two :
     {A : SL(2, F) | (A : Matrix (Fin 2) (Fin 2) F).trace = -2}.ncard = Nat.card F ^ 2 := by
-  have h : {a : F | a * (-2 - a) = 1} = {-1} := Set.ext fun a ↦ by
-    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
-    refine ⟨fun ha ↦ ?_, fun ha ↦ by rw [ha]; ring⟩
-    have : (a + 1) ^ 2 = 0 := by linear_combination -ha
-    exact eq_neg_of_add_eq_zero_left (pow_eq_zero_iff two_ne_zero |>.1 this)
-  rw [ncard_setOf_SL_fin_two_trace_eq, h, Set.ncard_singleton, mul_one]
-  cases Nat.card F <;> simp [sq, Nat.mul_succ]
+  simpa using ncard_setOf_SL_fin_two_trace_eq_two_mul (F := F) (u := -1) (neg_one_sq)
 
 /-- **A common element of trace different from `±2`.** Let `ρ i : Γ →* SL₂(𝔽_q)`, for `i` in a
 finite type with `d` elements, be surjective homomorphisms. If `2 d < q = Nat.card F` (so `F` is

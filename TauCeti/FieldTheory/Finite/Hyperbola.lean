@@ -51,8 +51,8 @@ theorem ncard_setOf_fst_mul_snd_eq [DecidableEq F] (r : F) :
     rw [← Nat.card_coe_set_eq, Set.coe_ofPred,
       Nat.card_congr (Equiv.subtypeProdEquivSigmaSubtype fun x y ↦ x * y = r), Nat.card_sigma]
     simp_rw [hfib]
-    rw [Fintype.sum_eq_add_sum_compl 0, Finset.sum_ite_of_false (by simp)]
-    simp [Finset.card_compl, Nat.card_eq_fintype_card, add_comm]
+    rw [Fintype.sum_eq_add_sum_compl 0]
+    simp [Finset.sum_ite_of_false, Finset.card_compl, Nat.card_eq_fintype_card, add_comm]
   -- Over an infinite field, `x ↦ (x, x⁻¹ r)` embeds the nonzero elements in the hyperbola.
   have : Infinite ({0}ᶜ : Set F) := (Set.finite_singleton (0 : F)).infinite_compl.to_subtype
   rw [Set.Infinite.ncard (Set.infinite_of_injective_forall_mem

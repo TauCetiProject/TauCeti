@@ -57,8 +57,7 @@ theorem exists_forall_apply_notMem_of_sum_ncard_div_lt_one {Γ ι : Type*} [Grou
     exact ⟨⟨MonoidHom.pi ρ γ, γ, rfl⟩, rfl⟩
   -- Each fibre of `π i` is a copy of its kernel, which is the proportion `1 / |H i|` of `K`.
   have hker (i : ι) : (Nat.card (π i).ker : ℚ) * Nat.card (H i) = Nat.card K := by
-    rw [← (π i).ker.card_mul_index, Subgroup.index_ker, MonoidHom.range_eq_top.2 (hπ i),
-      Subgroup.card_top, Nat.cast_mul]
+    exact_mod_cast Subgroup.card_ker_mul_card_of_surjective (hπ i)
   have hH (i : ι) : (Nat.card (H i) : ℚ) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
   by_contra! hcover
   -- The preimages of the `B i` cover `K`, so `|K| ≤ ∑ i, |B i| |ker π i| = |K| ∑ i, |B i| / |H i|`.
