@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.SaturatedLattice
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.SaturatedLattice.Basic
 
 /-!
 # Discriminants of saturated lattices
@@ -54,6 +54,6 @@ theorem one_le_latticeDiscriminant_saturatedLattice {ι : Type*} [Fintype ι] [D
         ∀ i j, ((m.map (finiteAdeleConj E))ᵀ * m) i j ∈ integralAdeles (𝓞 E) E) :
     1 ≤ latticeDiscriminant (Module.finrank E U) (saturatedLattice U H) :=
   (isLatticeOfRank_saturatedLattice hH).one_le_latticeDiscriminant fun B hB ↦
-    hm B fun i j ↦ (mem_saturatedLattice.1 (hB j)).2 i
+    hm B (mul_apply_mem_integralAdeles_of_col_mem_saturatedLattice hB)
 
 end NumberField.FiniteAdeleRing
