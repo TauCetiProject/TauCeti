@@ -39,6 +39,14 @@ means norm at most `L ^ i`. The exponents below are sizes in this sense.
   of `e_a` (orthogonal below `a`, with `⟨e_a, ζ⟩ = 1`) has length at most `L ^ c` at `g` and agrees
   modulo `ρ` up to size `c` with a lift of its class in `Y^(a)` read at `g'`
   (`TauCeti.GramSize.HasShortDual`).
+* The vector `e_a` is **balanced at `g` with bound `L ^ i`** if its class in `Y^(a)` has induced
+  length at most `L ^ i` at `g` and some dual of `e_a` has length at most `L ^ i` at `g`
+  (`TauCeti.GramSize.IsBalanced`); the hypotheses on `e_a` at `g` of the first comparison below
+  make it balanced (`TauCeti.GramSize.IsBalanced.of_hasShortDual`).
+* A sequence of units `p` is a **head of length `j`** if the inverses of the products
+  `p₀ ⋯ p_(l-1)`, `l ≤ j`, have size `1` (`TauCeti.GramSize.IsHead`); units whose inverses have
+  size `0` form a head of every length (`TauCeti.GramSize.IsHead.of_forall_inv_mem_ofSize_zero`),
+  and the conjugates of a head form a head (`TauCeti.GramSize.IsHead.star`).
 
 The first two results compare the lengths at two points `g` and `g'` of the unitary group of a
 Hermitian form, for a self-adjoint unit `ρ` of size `1`:
@@ -75,7 +83,8 @@ The definitions and the three comparison statements follow the Lean project grh-
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), files
 `src/New/Spanning/Frames/Lengths.lean` (`New.Floors.Size.LengthLeAt`,
 `New.Floors.Size.InducedLengthLe`, `New.Floors.Size.GaugesDifferLe`,
-`New.Floors.Size.HasShortDual`) and `src/New/Spanning/Frames/TwoGauges.lean`
+`New.Floors.Size.HasShortDual`, `New.Floors.Size.IsBalanced`, `New.Floors.Size.IsHead`,
+`New.Floors.Size.IsHead.star_head`) and `src/New/Spanning/Frames/TwoGauges.lean`
 (`New.Floors.Size.GaugesDifferLe.of_succ`,
 `New.Floors.Size.GaugesDifferLe.on_whole_space_of_hasShortDual`,
 `New.Floors.Size.GaugesDifferLe.hasMatrixSize_sub_one`). Here the flag is any family of vectors
@@ -129,6 +138,19 @@ def HasShortDual (e : ℕ → ι → A) (a : ℕ) (ρ : Aˣ) (g g' : GL ι A) (c
   ∃ ζ, (∀ b < a, star (e b) ⬝ᵥ J *ᵥ ζ = 0) ∧ star (e a) ⬝ᵥ J *ᵥ ζ = 1 ∧
     S.LengthLeAt g c ζ ∧ S.AgreesWithLift e a ρ g g' c ζ
 
+/-- The vector `e_a` is **balanced at `g` with bound `L ^ i`**: its class in `Y^(a)` has induced
+length at most `L ^ i` at `g`, and some dual `ζ` of `e_a`, a vector orthogonal to the `e_b`,
+`b < a`, with `⟨e_a, ζ⟩ = 1`, has length at most `L ^ i` at `g`. At a real place the short dual
+bounds the length of `e_a` from below; at the finite places it makes `e_a` primitive. -/
+def IsBalanced (e : ℕ → ι → A) (a : ℕ) (g : GL ι A) (i : ℕ) : Prop :=
+  S.InducedLengthLe e a g i (e a) ∧
+    ∃ ζ, (∀ b < a, star (e b) ⬝ᵥ J *ᵥ ζ = 0) ∧ star (e a) ⬝ᵥ J *ᵥ ζ = 1 ∧ S.LengthLeAt g i ζ
+
+/-- A sequence of units `p` is a **head of length `j`** for the size: the inverses of the products
+`p₀ ⋯ p_(l-1)`, `l ≤ j`, have size `1`. -/
+def IsHead (j : ℕ) (p : ℕ → Aˣ) : Prop :=
+  ∀ l ≤ j, (((∏ a ∈ Finset.range l, p a)⁻¹ : Aˣ) : A) ∈ S.ofSize 1
+
 variable {S}
 
 theorem lengthLeAt_iff {g : GL ι A} {i : ℕ} {y : ι → A} :
@@ -156,6 +178,16 @@ theorem lengthsDifferLe_iff {e : ℕ → ι → A} {l : ℕ} {ρ : Aˣ} {g g' : 
 theorem hasShortDual_iff {e : ℕ → ι → A} {a : ℕ} {ρ : Aˣ} {g g' : GL ι A} {c : ℕ} :
     S.HasShortDual e a ρ g g' c ↔ ∃ ζ, (∀ b < a, star (e b) ⬝ᵥ J *ᵥ ζ = 0) ∧
       star (e a) ⬝ᵥ J *ᵥ ζ = 1 ∧ S.LengthLeAt g c ζ ∧ S.AgreesWithLift e a ρ g g' c ζ :=
+  Iff.rfl
+
+theorem isBalanced_iff {e : ℕ → ι → A} {a : ℕ} {g : GL ι A} {i : ℕ} :
+    S.IsBalanced e a g i ↔ S.InducedLengthLe e a g i (e a) ∧
+      ∃ ζ, (∀ b < a, star (e b) ⬝ᵥ J *ᵥ ζ = 0) ∧ star (e a) ⬝ᵥ J *ᵥ ζ = 1 ∧
+        S.LengthLeAt g i ζ :=
+  Iff.rfl
+
+theorem isHead_iff {j : ℕ} {p : ℕ → Aˣ} :
+    S.IsHead j p ↔ ∀ l ≤ j, (((∏ a ∈ Finset.range l, p a)⁻¹ : Aˣ) : A) ∈ S.ofSize 1 :=
   Iff.rfl
 
 /-! ### Raising the exponents -/
@@ -193,6 +225,53 @@ theorem HasShortDual.mono {e : ℕ → ι → A} {a : ℕ} {ρ : Aˣ} {g g' : GL
     (h : S.HasShortDual e a ρ g g' c) (hcc' : c ≤ c') : S.HasShortDual e a ρ g g' c' :=
   let ⟨ζ, hζ, hζa, hζg, hD⟩ := h
   ⟨ζ, hζ, hζa, hζg.mono hcc', hD.mono hcc'⟩
+
+/-- A vector balanced with bound `L ^ i` is balanced with every bound `L ^ j`, `i ≤ j`. -/
+theorem IsBalanced.mono {e : ℕ → ι → A} {a : ℕ} {g : GL ι A} {i j : ℕ}
+    (h : S.IsBalanced e a g i) (hij : i ≤ j) : S.IsBalanced e a g j :=
+  let ⟨he, ζ, hζ, hζa, hζg⟩ := h
+  ⟨he.mono hij, ζ, hζ, hζa, hζg.mono hij⟩
+
+/-- If the class of `e_a` in `Y^(a)` has induced length at most `L ^ c` at `g` and `e_a` has a
+short dual of exponent `c` for `(g, g')` modulo `ρ`, then `e_a` is balanced at `g` with bound
+`L ^ c`: these are the hypotheses on `e_a` at `g` of
+`TauCeti.GramSize.LengthsDifferLe.of_succ`. -/
+theorem IsBalanced.of_hasShortDual {e : ℕ → ι → A} {a : ℕ} {ρ : Aˣ} {g g' : GL ι A} {c : ℕ}
+    (he : S.InducedLengthLe e a g c (e a)) (hζ : S.HasShortDual e a ρ g g' c) :
+    S.IsBalanced e a g c :=
+  let ⟨ζ, hζ, hζa, hζg, _⟩ := hζ
+  ⟨he, ζ, hζ, hζa, hζg⟩
+
+/-- Every sequence of units is a head of length `0`. -/
+theorem isHead_zero (p : ℕ → Aˣ) : S.IsHead 0 p := fun l hl => by
+  obtain rfl : l = 0 := Nat.le_zero.mp hl
+  simp
+
+/-- A head of length `j` is a head of every length `j' ≤ j`. -/
+theorem IsHead.mono {j j' : ℕ} {p : ℕ → Aˣ} (h : S.IsHead j p) (hj : j' ≤ j) : S.IsHead j' p :=
+  fun l hl => h l (hl.trans hj)
+
+/-- If the inverses of `p₀, …, p_(j-1)` have size `0`, then `p` is a head of length `j`: the
+inverse of each product `p₀ ⋯ p_(l-1)` is a product of numbers of size `0`, so it has size `0`. -/
+theorem IsHead.of_forall_inv_mem_ofSize_zero {j : ℕ} {p : ℕ → Aˣ}
+    (hp : ∀ a < j, (((p a)⁻¹ : Aˣ) : A) ∈ S.ofSize 0) : S.IsHead j p := by
+  intro l hl
+  have h0 : (((∏ a ∈ Finset.range l, p a)⁻¹ : Aˣ) : A) ∈ S.ofSize 0 := by
+    induction l with
+    | zero => simp
+    | succ n ih =>
+      rw [Finset.prod_range_succ, mul_inv, Units.val_mul]
+      exact S.mul_mem (ih (by omega)) (hp n (by omega))
+  exact S.mem_of_le h0 (Nat.zero_le 1)
+
+/-- The conjugates of a head of length `j` form a head of length `j`. -/
+theorem IsHead.star {j : ℕ} {p : ℕ → Aˣ} (h : S.IsHead j p) : S.IsHead j (Star.star p) := by
+  intro l hl
+  have hprod : ∏ a ∈ Finset.range l, (Star.star p) a =
+      Star.star (∏ a ∈ Finset.range l, p a) := by
+    simp [Pi.star_apply, star_prod]
+  rw [hprod, ← star_inv, Units.coe_star, S.star_mem_iff]
+  exact h l hl
 
 /-! ### Comparing the lengths at two points -/
 
