@@ -280,11 +280,9 @@ theorem eq_of_coeff_mem_Icc {P Q : ℤ[X]} {l u : ℕ → ℝ}
     (hQ : ∀ k ≤ max P.natDegree Q.natDegree, (Q.coeff k : ℝ) ∈ Set.Icc (l k) (u k))
     (hP : ∀ k ≤ max P.natDegree Q.natDegree, ∀ m : ℤ, (m : ℝ) ∈ Set.Icc (l k) (u k) →
       m = P.coeff k) :
-    P = Q := by
-  ext k
-  by_cases hk : k ≤ max P.natDegree Q.natDegree
-  · exact (hP k hk _ (hQ k hk)).symm
-  · rw [coeff_eq_zero_of_natDegree_lt (by omega), coeff_eq_zero_of_natDegree_lt (by omega)]
+    P = Q :=
+  (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk ↦
+    (hP k hk _ (hQ k hk)).symm
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
@@ -295,16 +293,14 @@ theorem eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one {P Q : ℤ[X]} (A : 𝕜[
     (h : ∀ k ≤ max P.natDegree Q.natDegree,
       ‖(P.coeff k : 𝕜) - A.coeff k‖ + ‖(Q.coeff k : 𝕜) - A.coeff k‖ < 1) :
     P = Q := by
-  ext k
-  by_cases hk : k ≤ max P.natDegree Q.natDegree
-  · have hlt : ‖((P.coeff k - Q.coeff k : ℤ) : 𝕜)‖ < 1 := by
-      rw [Int.cast_sub]
-      exact (norm_sub_le_norm_sub_add_norm_sub _ (A.coeff k) _).trans_lt
-        (by simpa [norm_sub_rev] using h k hk)
-    rw [← RCLike.ofReal_intCast, RCLike.norm_ofReal] at hlt
-    have := abs_lt.mp (show |P.coeff k - Q.coeff k| < 1 by exact_mod_cast hlt)
-    omega
-  · rw [coeff_eq_zero_of_natDegree_lt (by omega), coeff_eq_zero_of_natDegree_lt (by omega)]
+  refine (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk ↦ ?_
+  have hlt : ‖((P.coeff k - Q.coeff k : ℤ) : 𝕜)‖ < 1 := by
+    rw [Int.cast_sub]
+    exact (norm_sub_le_norm_sub_add_norm_sub _ (A.coeff k) _).trans_lt
+      (by simpa [norm_sub_rev] using h k hk)
+  rw [← RCLike.ofReal_intCast, RCLike.norm_ofReal] at hlt
+  have := abs_lt.mp (show |P.coeff k - Q.coeff k| < 1 by exact_mod_cast hlt)
+  omega
 
 /-- **Recovering an integer root product from approximate roots.** Let `Q` be an integer
 polynomial equal to `∏ i ∈ s, (X - C (z i))` over `ℝ` or `ℂ`, where `s` has `h` elements and
