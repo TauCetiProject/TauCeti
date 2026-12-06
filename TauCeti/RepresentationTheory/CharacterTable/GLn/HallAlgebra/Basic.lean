@@ -326,6 +326,12 @@ theorem toClassFunction_extendByZero {n : Type*} [Fintype n] [DecidableEq n]
   simp only [toClassFunction_apply, extendByZero, h, ↓reduceDIte]
   exact ClassFunction.eq_of_isConj Y (isConj_of_ofEnd_toLin'_eq h.choose_spec)
 
+/-- Evaluating `extendByZero n Y` on the similarity class of `g : GL n k` gives `Y g`. -/
+theorem extendByZero_ofEnd_toLin' {n : Type*} [Fintype n] [DecidableEq n]
+    (Y : ClassFunction ℂ (GL n k)) (g : GL n k) :
+    extendByZero n Y (ofEnd (Matrix.toLin' (g : Matrix n n k))) = Y.val g := by
+  rw [← toClassFunction_apply (extendByZero n Y) g, toClassFunction_extendByZero]
+
 /-- `extendByZero n Y` is supported in rank `Fintype.card n`. -/
 @[simp]
 theorem rankPart_extendByZero {n : Type*} [Fintype n] [DecidableEq n]
@@ -338,7 +344,7 @@ theorem rankPart_extendByZero {n : Type*} [Fintype n] [DecidableEq n]
   · rfl
   · rw [extendByZero, dite_eq_right_iff.mpr]
     rintro ⟨g, rfl⟩
-    exact absurd (by rw [dim_ofEnd, Module.finrank_fintype_fun_eq_card]) hdim
+    exact absurd (dim_ofEnd_toLin' (g : Matrix n n k)) hdim
 
 /-- `extendByZero n Y` vanishes on every similarity class whose dimension differs from `#n`. -/
 theorem extendByZero_eq_zero_of_dim_ne {n : Type*} [Fintype n] [DecidableEq n]
@@ -375,16 +381,20 @@ theorem toClassFunction_ofClassFunction (f : ∀ n : ℕ, ClassFunction ℂ (GL 
     (ofClassFunction f).toClassFunction (Fin n) = f n := by
   refine Subtype.ext (funext fun g ↦ ?_)
   have hdim : (ofEnd (Matrix.toLin' (g : Matrix (Fin n) (Fin n) k))).dim = n := by
-    rw [dim_ofEnd, Module.finrank_fin_fun]
+    rw [dim_ofEnd_toLin', Fintype.card_fin]
   rw [toClassFunction_apply, ofClassFunction]
   have h : ∀ (m : ℕ) (_ : m = n) (c : SimilarityClass k),
       c = ofEnd (Matrix.toLin' (g : Matrix (Fin n) (Fin n) k)) →
       extendByZero (Fin m) (f m) c = (f n).val g := by
     rintro m rfl _ rfl
-    have hval := congrFun (congrArg Subtype.val (toClassFunction_extendByZero (f m))) g
-    rw [toClassFunction_apply] at hval
-    exact hval
+    exact extendByZero_ofEnd_toLin' (f m) g
   exact h _ hdim _ rfl
+
+/-- Evaluating `ofClassFunction f` on the similarity class of `g : GL (Fin n) k` gives `f n g`. -/
+theorem ofClassFunction_ofEnd_toLin' (f : ∀ n : ℕ, ClassFunction ℂ (GL (Fin n) k)) {n : ℕ}
+    (g : GL (Fin n) k) :
+    ofClassFunction f (ofEnd (Matrix.toLin' (g : Matrix (Fin n) (Fin n) k))) = (f n).val g := by
+  rw [← toClassFunction_apply (ofClassFunction f) g, toClassFunction_ofClassFunction]
 
 /-- A function `F : HallAlgebra k` vanishes on `GL (Fin n) k` for every `n` if and only if it
 vanishes on every invertible similarity class. -/
