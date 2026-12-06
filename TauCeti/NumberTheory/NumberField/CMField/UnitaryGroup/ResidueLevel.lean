@@ -122,6 +122,25 @@ theorem residueProj_eq_one_iff {w : HeightOneSpectrum (𝓞 E)}
   · simp
   · simp [one_apply_ne hij]
 
+/-- An integral unitary matrix reduces to the identity at a place exactly when it reduces to the
+identity at the conjugate place. -/
+theorem residueProj_conjPlace_eq_one_iff (w : HeightOneSpectrum (𝓞 E))
+    (g : integralAdelicUnitaryGroup E ι) :
+    residueProj E ι w.conjPlace g = 1 ↔ residueProj E ι w g = 1 := by
+  have transfer (v : HeightOneSpectrum (𝓞 E)) (h : residueProj E ι v g = 1) :
+      residueProj E ι v.conjPlace g = 1 := by
+    have hInv : residueProj E ι v g⁻¹ = 1 := by rw [map_inv, h, inv_one]
+    refine residueProj_eq_one_iff.2 fun i j ↦ ?_
+    let σ := adicCompletionCongr v v.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace v)
+    have hEntry : (1 : Matrix ι ι (v.conjPlace.adicCompletion E)) i j =
+        σ ((1 : Matrix ι ι (v.adicCompletion E)) j i) := by
+      by_cases hij : i = j <;> simp [σ, Matrix.one_apply, hij, eq_comm]
+    rw [proj_conjPlace_apply, hEntry, ← map_sub, valued_adicCompletionCongr]
+    simpa only [map_inv, Subgroup.coe_inv] using residueProj_eq_one_iff.mp hInv j i
+  refine ⟨fun h ↦ ?_, transfer w⟩
+  have hv := transfer w.conjPlace h
+  rwa [conjPlace_conjPlace] at hv
+
 variable (E ι) in
 /-- The **reduction** `K₀ → ∏ᵢ GL_n(k_{wᵢ})` at a family `w` of finite places. -/
 def residuePi {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E)) :
