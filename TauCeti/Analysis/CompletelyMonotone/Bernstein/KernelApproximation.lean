@@ -216,7 +216,9 @@ lemma tendstoUniformlyOn_bernsteinKernel {x : ℝ} (hx : 0 ≤ x) :
     rw [dist_zero_right, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] at htail
     linarith [bernsteinKernel_nonneg n x p]
 
-/-- Bernstein-to-Laplace replacement against a uniformly finite sequence of measures. -/
+/-- For `x ≥ 0`, if the measures `σ n` on `ℝ≥0` eventually have total mass at most
+`ENNReal.ofReal C`, then the integral of `bernsteinKernel n x p - Real.exp (-(x * p))` against
+`σ n` tends to zero as `n → ∞`. -/
 lemma integral_bernsteinKernel_sub_laplaceKernel_tendsto_zero_of_mass_bound
     {C : ℝ} (σ : ℕ → Measure ℝ≥0)
     (hmass : ∀ᶠ n in atTop, (σ n) univ ≤ ENNReal.ofReal C) (x : ℝ) (hx : 0 ≤ x) :
