@@ -33,6 +33,10 @@ Without freeness, rank is still additive on products over any ring with the rank
 property, for instance any domain: the first projection `M × N → M` is onto with kernel `N`
 (`Module.rank_prod_of_hasRankNullity`). For modules of finite rank this gives the same formula
 for `finrank` (`Module.finrank_prod_of_hasRankNullity`).
+
+A surjection `φ : K → A × B` of vector spaces with kernel `S` identifies `K ⧸ S` with `A × B`, so
+`dim (K ⧸ S) = dim A + dim B` when `K ⧸ S` is finite dimensional
+(`LinearMap.finrank_quotient_eq_finrank_add_finrank_of_surjective`).
 -/
 
 public section
@@ -102,3 +106,20 @@ theorem finrank_prod_of_hasRankNullity (hM : Module.rank R M < Cardinal.aleph0)
 end RankNullity
 
 end Module
+
+namespace LinearMap
+
+/-- If `φ : K → A × B` is surjective with kernel `S`, and `K ⧸ S` is finite dimensional, then
+`dim (K ⧸ S) = dim A + dim B`. -/
+theorem finrank_quotient_eq_finrank_add_finrank_of_surjective {k K A B : Type*}
+    [DivisionRing k] [AddCommGroup K] [Module k K] [AddCommGroup A] [Module k A] [AddCommGroup B]
+    [Module k B] {S : Submodule k K} [Module.Finite k (K ⧸ S)] (φ : K →ₗ[k] A × B)
+    (hφ : Function.Surjective φ) (hker : ker φ = S) :
+    Module.finrank k (K ⧸ S) = Module.finrank k A + Module.finrank k B := by
+  have e := (Submodule.quotEquivOfEq _ _ hker.symm).trans (φ.quotKerEquivOfSurjective hφ)
+  have : Module.Finite k (A × B) := Module.Finite.equiv e
+  have : Module.Finite k A := Module.Finite.of_surjective (fst k A B) fst_surjective
+  have : Module.Finite k B := Module.Finite.of_surjective (snd k A B) snd_surjective
+  rw [e.finrank_eq, Module.finrank_prod]
+
+end LinearMap

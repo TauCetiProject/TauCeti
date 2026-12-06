@@ -76,8 +76,8 @@ of `φ^[n]` are the `d i` points of the orbits whose period divides `n`
 
 * S. Smale, *Differentiable dynamical systems*, Bull. Amer. Math. Soc. 73 (1967), 747–817 (the
   Lefschetz zeta function and its determinant formula).
-* E.-N. Ionel and T. H. Parker, *The Gromov invariants of Ruan–Tian and Taubes*, Math. Res. Lett.
-  4 (1997), 521–532, Lemma 3.1.
+* E.-N. Ionel and T. H. Parker, *Gromov invariants and symplectic maps*, Math. Ann. 314 (1999),
+  127–158, Lemma 3.1.
 * M. Hutchings and Y.-J. Lee, *Circle-valued Morse theory and Reidemeister torsion*,
   Geom. Topol. 3 (1999), Section 2.
 -/

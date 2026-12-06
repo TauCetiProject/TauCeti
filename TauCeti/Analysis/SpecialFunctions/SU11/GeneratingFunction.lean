@@ -30,8 +30,11 @@ the behaviour under a change of the degree `τ`.
 * `TauCeti.SU11.hasSum_boostMatrixElement_row` and
   `TauCeti.SU11.hasSum_boostMatrixElement_row_alternating`: the row sums
   `Σ_k 𝔓^τ_{n+k,n}(cosh t) = e^{τt}` and `Σ_k (-1)^k 𝔓^τ_{n+k,n}(cosh t) = e^{-τt}`.
+* `TauCeti.SU11.summable_boostMatrixElement_row`: each row `k ↦ 𝔓^τ_{n+k,n}(cosh t)` is summable.
+* `TauCeti.SU11.hasSum_boostMatrixElement_zero_mul_exp`: in the first column,
+  `Σ_k 𝔓^τ_{k0}(cosh t) e^{ikθ} = (cosh t + sinh t cos θ)^τ` for every real `θ`.
 * `TauCeti.SU11.hasSum_I_zpow_mul_boostMatrixElement` and
-  `TauCeti.SU11.hasSum_neg_I_zpow_mul_boostMatrixElement`: in the first column,
+  `TauCeti.SU11.hasSum_neg_I_zpow_mul_boostMatrixElement`: its cases `θ = ±π/2`,
   `Σ_k i^k 𝔓^τ_{k0}(cosh t) = Σ_k (-i)^k 𝔓^τ_{k0}(cosh t) = cosh^τ t`.
 * `TauCeti.SU11.hasSum_boostMatrixElement_degree`: the convolution in the degree,
   `𝔓^{τ₁+τ₂}_{n₁+n₂+j, n₁+n₂} = Σ_k 𝔓^{τ₁}_{n₁+k, n₁} 𝔓^{τ₂}_{n₂+j-k, n₂}`.
@@ -93,8 +96,7 @@ private theorem generator_circleMap (τ : ℂ) (n t θ : ℝ) :
 
 private theorem contDiff_generator_circleMap (τ : ℂ) (n t : ℝ) :
     ContDiff ℝ 2 fun θ => generator τ n t (circleMap 0 1 θ) := by
-  simp only [generator_circleMap]
-  exact ((contDiff_boostFactor_cpow t _).comp contDiff_neg).mul (contDiff_boostFactor_cpow t _)
+  simpa only [generator_circleMap] using contDiff_boostFactor_cpow_mul τ n t
 
 private theorem fourierCoeffOn_generator_circleMap (τ : ℂ) (n t : ℝ) (k : ℤ) :
     AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ => generator τ n t (circleMap 0 1 θ)) k =
@@ -132,6 +134,12 @@ theorem hasSum_boostMatrixElement_row (τ : ℂ) (n t : ℝ) :
   convert h using 2
   ring
 
+/-- **Summability of a row.** For fixed `τ`, `n`, `t`, the matrix elements
+`k ↦ 𝔓^τ_{n+k,n}(cosh t)` form a summable family. -/
+theorem summable_boostMatrixElement_row (τ : ℂ) (n t : ℝ) :
+    Summable fun k : ℤ => boostMatrixElement τ (n + k) n t :=
+  (hasSum_boostMatrixElement_row τ n t).summable
+
 /-- **Alternating row sum.** `Σ_k (-1)^k 𝔓^τ_{n+k,n}(cosh t) = e^{-τt}`, the case `θ = π` of the
 generating function. -/
 theorem hasSum_boostMatrixElement_row_alternating (τ : ℂ) (n t : ℝ) :
@@ -148,26 +156,37 @@ theorem hasSum_boostMatrixElement_row_alternating (τ : ℂ) (n t : ℝ) :
   · congr 1
     ring
 
-/-- **First column at `θ = -π/2`.** `Σ_k i^k 𝔓^τ_{k0}(cosh t) = cosh^τ t`. -/
+/-- **First column.** At second index zero the generating function is a principal power of
+`cosh t + sinh t cos θ`: `Σ_k 𝔓^τ_{k0}(cosh t) e^{ikθ} = (cosh t + sinh t cos θ)^τ` for every
+real `θ`. -/
+theorem hasSum_boostMatrixElement_zero_mul_exp (τ : ℂ) (t θ : ℝ) :
+    HasSum (fun k : ℤ => boostMatrixElement τ k 0 t * exp (k * θ * I))
+      (((Real.cosh t + Real.sinh t * Real.cos θ : ℝ) : ℂ) ^ τ) := by
+  have h := hasSum_boostMatrixElement_fourier τ 0 t (-θ)
+  simp only [zero_add, ofReal_zero, add_zero, sub_zero, neg_neg] at h
+  rw [mul_comm (boostFactor t (-θ) ^ τ), boostFactor_cpow_mul_boostFactor_neg_cpow] at h
+  refine h.congr_fun fun k => ?_
+  push_cast
+  ring_nf
+
+/-- **First column at `θ = π/2`.** `Σ_k i^k 𝔓^τ_{k0}(cosh t) = cosh^τ t`, the case `θ = π/2` of
+`hasSum_boostMatrixElement_zero_mul_exp`. -/
 theorem hasSum_I_zpow_mul_boostMatrixElement (τ : ℂ) (t : ℝ) :
     HasSum (fun k : ℤ => I ^ k * boostMatrixElement τ k 0 t) (((Real.cosh t : ℝ) : ℂ) ^ τ) := by
-  have h := hasSum_boostMatrixElement_fourier τ 0 t (-(π / 2))
-  simp only [zero_add, ofReal_zero, add_zero, sub_zero,
-    boostFactor_cpow_mul_boostFactor_neg_cpow, Real.cos_neg, Real.cos_pi_div_two, mul_zero] at h
-  convert h using 1
-  ext k
-  rw [mul_comm, show -(((k * -(π / 2) : ℝ) : ℂ) * I) = (k : ℂ) * (π / 2 * I) by push_cast; ring,
+  have h := hasSum_boostMatrixElement_zero_mul_exp τ t (π / 2)
+  simp only [Real.cos_pi_div_two, mul_zero, add_zero] at h
+  refine h.congr_fun fun k => ?_
+  rw [mul_comm, show (k : ℂ) * ((π / 2 : ℝ) : ℂ) * I = k * (π / 2 * I) by push_cast; ring,
     exp_intCast_mul, exp_pi_div_two_mul_I]
 
-/-- **First column at `θ = π/2`.** `Σ_k (-i)^k 𝔓^τ_{k0}(cosh t) = cosh^τ t`. -/
+/-- **First column at `θ = -π/2`.** `Σ_k (-i)^k 𝔓^τ_{k0}(cosh t) = cosh^τ t`, the case
+`θ = -π/2` of `hasSum_boostMatrixElement_zero_mul_exp`. -/
 theorem hasSum_neg_I_zpow_mul_boostMatrixElement (τ : ℂ) (t : ℝ) :
     HasSum (fun k : ℤ => (-I) ^ k * boostMatrixElement τ k 0 t) (((Real.cosh t : ℝ) : ℂ) ^ τ) := by
-  have h := hasSum_boostMatrixElement_fourier τ 0 t (π / 2)
-  simp only [zero_add, ofReal_zero, add_zero, sub_zero,
-    boostFactor_cpow_mul_boostFactor_neg_cpow, Real.cos_pi_div_two, mul_zero] at h
-  convert h using 1
-  ext k
-  rw [mul_comm, show -(((k * (π / 2) : ℝ) : ℂ) * I) = (k : ℂ) * (-π / 2 * I) by push_cast; ring,
+  have h := hasSum_boostMatrixElement_zero_mul_exp τ t (-(π / 2))
+  simp only [Real.cos_neg, Real.cos_pi_div_two, mul_zero, add_zero] at h
+  refine h.congr_fun fun k => ?_
+  rw [mul_comm, show (k : ℂ) * ((-(π / 2) : ℝ) : ℂ) * I = k * (-π / 2 * I) by push_cast; ring,
     exp_intCast_mul, exp_neg_pi_div_two_mul_I]
 
 /-! ### The degree -/
