@@ -41,7 +41,7 @@ linearized Floer operator along `w`
 (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection_zero`). If `D_w` is Fredholm and
 onto, of index `n`, the implicit function theorem (`TauCeti.levelSetChartModel`) gives a chart of a
 neighbourhood of `w` in the space of these solutions onto an open subset of `ℝⁿ`, sending `w` to `0`
-(`TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_ae_floer_of_hasBoundedGeometry`). If
+(`TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_ae_floerConformal`). If
 instead `D_w` is injective with closed range, in particular if it is onto of index zero with
 finite-dimensional kernel, `w` is isolated among these solutions
 (`TauCeti.SymplecticForm.not_accPt_setOf_floerConformalSection_eq_zero_of_injective`,
@@ -68,7 +68,7 @@ compactness has placed them in such a set.
 * `TauCeti.SymplecticForm.floerConformalSection_eq_zero_iff`: the zeros of the conformal Floer
   section around a solution are the weak solutions of the Floer equation.
 * `TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_floerConformalSection_eq_zero` and
-  `TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_ae_floer_of_hasBoundedGeometry`: near
+  `TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_ae_floerConformal`: near
   a regular solution they are parametrized by `ℝⁿ`, `n` the index.
 * `TauCeti.SymplecticForm.not_accPt_setOf_floerConformalSection_eq_zero_of_injective` and
   `TauCeti.SymplecticForm.not_accPt_setOf_floerConformalSection_eq_zero_of_index_eq_zero`: a
@@ -210,7 +210,7 @@ of `0` in the set of increments `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_0(U, V)` for w
 the Floer equation weakly, `∂s w + √ρ ξ_s - X_{K_s}(u) + J(u) (∂t w + √ρ ξ_t - X_{K_t}(u)) = 0`
 almost everywhere, is homeomorphic to an open subset of `ℝⁿ`, by a chart sending `0`, the solution
 `w` itself, to `0`. -/
-theorem exists_openPartialHomeomorph_setOf_ae_floer_of_hasBoundedGeometry
+theorem exists_openPartialHomeomorph_setOf_ae_floerConformal
     (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
     (hJc : ContinuousOn (uncurry J) (U ×ˢ Set.univ))
     (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ))
@@ -238,12 +238,11 @@ theorem exists_openPartialHomeomorph_setOf_ae_floer_of_hasBoundedGeometry
       ∃ h0, ⟨0, h0⟩ ∈ φ.source ∧ φ ⟨0, h0⟩ = 0 := by
   -- Bounded derivatives in `y` make `J` and `ρ^(-1/2) G` Lipschitz in `y`, as the pointwise
   -- formula of the conformal Floer section requires.
-  have hJL : ∀ z, LipschitzWith K (J z) := fun z ↦ lipschitzOnWith_univ.1 <|
-    convex_univ.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
-      (fun y _ ↦ (hJ z y).hasFDerivWithinAt) fun y _ ↦ by exact_mod_cast hJ'K z y
+  have hJL : ∀ z, LipschitzWith K (J z) := fun z ↦ lipschitzWith_of_nnNorm_fderiv_le
+    (fun y ↦ (hJ z y).differentiableAt) fun y ↦ by rw [(hJ z y).fderiv]; exact_mod_cast hJ'K z y
   have hGL : ∀ z, LipschitzWith L (ω.floerConformalZerothOrder ρ J Ks Kt z) := fun z ↦
-    lipschitzOnWith_univ.1 <| convex_univ.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
-      (fun y _ ↦ (hG z y).hasFDerivWithinAt) fun y _ ↦ by exact_mod_cast hG'K z y
+    lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hG z y).differentiableAt) fun y ↦ by
+      rw [(hG z y).fderiv]; exact_mod_cast hG'K z y
   -- The area measure is carried by `U`, on which the weight is positive.
   have hU := ae_areaMeasure_mem (ρ := ρ) hρ.isWeight.isOpen.measurableSet
   have hρpos : ∀ᵐ z ∂areaMeasure U ρ, 0 < ρ z := by
@@ -252,15 +251,11 @@ theorem exists_openPartialHomeomorph_setOf_ae_floer_of_hasBoundedGeometry
     hρ.isWeight.aemeasurable hρpos hw hwB hJC hJL hGL hFw
   obtain ⟨φ, hφs, hφ0⟩ := exists_openPartialHomeomorph_setOf_floerConformalSection_eq_zero hρ hp
     hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hKt hFred hsurj hn
-  refine ⟨(Homeomorph.setCongr (Set.ext hiff)).symm.toOpenPartialHomeomorph.trans φ,
-    (hiff 0).1 (floerConformalSection_zero ..), ?_, ?_⟩
-  · rw [OpenPartialHomeomorph.trans_source, Homeomorph.toOpenPartialHomeomorph_source,
-      Set.univ_inter, Set.mem_preimage, Homeomorph.toOpenPartialHomeomorph_apply]
-    convert hφs using 2
-    exact Subtype.ext rfl
-  · rw [OpenPartialHomeomorph.trans_apply, Homeomorph.toOpenPartialHomeomorph_apply]
-    convert hφ0 using 2
-    exact Subtype.ext rfl
+  -- Transport the chart along the equality of the zero set with the set of weak solutions.
+  refine Eq.subst (motive := fun S : Set (W1p V U ρ p) ↦
+    ∃ φ : OpenPartialHomeomorph S (Fin n → ℝ), ∃ h0, ⟨0, h0⟩ ∈ φ.source ∧ φ ⟨0, h0⟩ = 0)
+    ?_ ⟨φ, floerConformalSection_zero .., hφs, hφ0⟩
+  exact Set.ext hiff
 
 /-- **A solution whose linearization is injective with closed range is isolated.** Under the
 hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection_zero`, if the
