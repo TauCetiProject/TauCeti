@@ -188,19 +188,31 @@ private theorem energyForm_ofSmooth_externalTensor (s s' : Cₛ^∞⟮I; F, V⟯
     integral_mul_prod (cov₁.innerCovariantDerivative s s') fun y ↦ ⟪t y, t' y⟫_ℝ,
     integral_mul_prod (fun x ↦ ⟪s x, s' x⟫_ℝ) (cov₂.innerCovariantDerivative t t')]
 
+/-- A section `w` of `V ⊠ W` whose energy and squared `L²` norm are those of an external tensor
+product of `a` and `b`, namely `Q(w) = Q(a) ‖[b]‖² + ‖[a]‖² Q(b)` and `‖[w]‖² = ‖[a]‖² ‖[b]‖²`, has
+`H¹` norm at most `‖a‖_{H¹} ‖b‖_{H¹}`. This is the common step of the bounds on smooth and on
+`H¹` sections. -/
+private theorem norm_le_mul_of_energyForm_eq {w : (cov₁.externalTensor cov₂).SobolevH1}
+    {a : cov₁.SobolevH1} {b : cov₂.SobolevH1}
+    (hQ : energyForm w w = energyForm a a * ‖toLp cov₂ b‖ ^ 2 + ‖toLp cov₁ a‖ ^ 2 * energyForm b b)
+    (hL : ‖toLp _ w‖ ^ 2 = ‖toLp cov₁ a‖ ^ 2 * ‖toLp cov₂ b‖ ^ 2) :
+    ‖w‖ ≤ ‖a‖ * ‖b‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow, norm_sq_eq_energyForm_add a,
+    norm_sq_eq_energyForm_add b, norm_sq_eq_energyForm_add w, hQ, hL]
+  -- `Q(a) ‖[b]‖² + ‖[a]‖² Q(b) + ‖[a]‖² ‖[b]‖² ≤ (Q(a) + ‖[a]‖²) (Q(b) + ‖[b]‖²)` since
+  -- `Q(a) Q(b) ≥ 0`.
+  nlinarith [mul_nonneg (energyForm_self_nonneg a) (energyForm_self_nonneg b)]
+
 /-- The `H¹` norm of an external tensor product of smooth sections is at most the product of the
 `H¹` norms. -/
 private theorem norm_ofSmooth_externalTensor_le (s : Cₛ^∞⟮I; F, V⟯) (t : Cₛ^∞⟮J; G, W⟯) :
     ‖ofSmooth (cov₁.externalTensor cov₂) (s.externalTensor t)‖ ≤
       ‖ofSmooth cov₂ t‖ * ‖ofSmooth cov₁ s‖ := by
-  rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow,
-    norm_sq_eq_energyForm_add (ofSmooth cov₂ t), norm_sq_eq_energyForm_add (ofSmooth cov₁ s),
-    norm_sq_eq_energyForm_add, energyForm_ofSmooth_externalTensor, ← real_inner_self_eq_norm_sq,
-    inner_toLp_ofSmooth_externalTensor, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
-  have h₁ := energyForm_self_nonneg (ofSmooth cov₁ s)
-  have h₂ := energyForm_self_nonneg (ofSmooth cov₂ t)
-  -- `Q(s) ‖t‖² + ‖s‖² Q(t) + ‖s‖² ‖t‖² ≤ (Q(t) + ‖t‖²) (Q(s) + ‖s‖²)` since `Q(s) Q(t) ≥ 0`.
-  nlinarith [mul_nonneg h₁ h₂]
+  refine (norm_le_mul_of_energyForm_eq cov₁ cov₂ ?_ ?_).trans_eq (mul_comm _ _)
+  · rw [energyForm_ofSmooth_externalTensor, real_inner_self_eq_norm_sq,
+      real_inner_self_eq_norm_sq]
+  · rw [← real_inner_self_eq_norm_sq, inner_toLp_ofSmooth_externalTensor,
+      real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
 
 /-! ### The tensor product of `H¹` sections -/
 
@@ -369,11 +381,10 @@ theorem inner_externalTensor_add_inner_toLp (u u' : cov₁.SobolevH1) (v v' : co
 -/
 theorem norm_externalTensor_le (u : cov₁.SobolevH1) (v : cov₂.SobolevH1) :
     ‖externalTensor cov₁ cov₂ u v‖ ≤ ‖u‖ * ‖v‖ := by
-  rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow, norm_sq_eq_energyForm_add u,
-    norm_sq_eq_energyForm_add v, norm_sq_eq_energyForm_add, energyForm_externalTensor,
-    ← real_inner_self_eq_norm_sq, inner_toLp_externalTensor, real_inner_self_eq_norm_sq,
-    real_inner_self_eq_norm_sq]
-  nlinarith [mul_nonneg (energyForm_self_nonneg u) (energyForm_self_nonneg v)]
+  refine norm_le_mul_of_energyForm_eq cov₁ cov₂ ?_ ?_
+  · rw [energyForm_externalTensor, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
+  · rw [← real_inner_self_eq_norm_sq, inner_toLp_externalTensor, real_inner_self_eq_norm_sq,
+      real_inner_self_eq_norm_sq]
 
 end SobolevH1
 
