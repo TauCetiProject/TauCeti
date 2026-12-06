@@ -27,12 +27,11 @@ SmoothBanachRepresentations §0.3 and UnboundedOperators UO-E02–E03.
 public section
 noncomputable section
 
-open scoped Classical
-
 namespace LinearPMap
 
 variable {R E I : Type*} [Ring R] [AddCommGroup E] [Module R E]
 
+open Classical in
 /-- Evaluate a word of partial endomorphisms, with the rightmost letter acting
 first and `none` recording any failed domain admission. -/
 def applyWord (S : I → E →ₗ.[R] E) : List I → E → Option E
@@ -42,14 +41,15 @@ def applyWord (S : I → E →ₗ.[R] E) : List I → E → Option E
 
 /-- The empty word acts as the identity on every vector. -/
 @[simp]
-theorem applyWord_nil (S : I → E →ₗ.[R] E) (x : E) : applyWord S [] x = some x :=
-  rfl
+theorem applyWord_nil (S : I → E →ₗ.[R] E) (x : E) : applyWord S [] x = some x := by
+  simp only [applyWord]
 
 /-- A nonempty word admits a vector exactly when its suffix admits it and the
 suffix value belongs to the domain of the head operator. -/
 theorem applyWord_cons_eq_some {S : I → E →ₗ.[R] E} {i : I} {w : List I} {x y : E} :
     applyWord S (i :: w) x = some y ↔
       ∃ z, applyWord S w x = some z ∧ ∃ hz : z ∈ (S i).domain, S i ⟨z, hz⟩ = y := by
+  classical
   cases hw : applyWord S w x with
   | none => simp [applyWord, hw]
   | some z =>
@@ -109,6 +109,6 @@ theorem exists_applyWord_mem {S : I → E →ₗ.[R] E} {D : Submodule R E}
       obtain ⟨y, hy, hyD⟩ := ih
       have hyDom := hD i hyD
       exact ⟨S i ⟨y, hyDom⟩, applyWord_cons_eq_some.mpr ⟨y, hy, hyDom, rfl⟩,
-        hinv i ⟨y, hyDom⟩ hyD⟩
+        (hinv i).apply_mem ⟨y, hyDom⟩ hyD⟩
 
 end LinearPMap
