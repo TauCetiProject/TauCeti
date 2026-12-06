@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
+import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -28,6 +29,10 @@ At natural arguments `cₙ(x; a) = ∑_j C(n, j) C(x, j) j! (-a⁻¹)ʲ`, which 
 
 * `Polynomial.charlier`: the Charlier polynomial, with `charlier_def`, `charlier_zero_right`,
   `charlier_zero_left`, `charlier_one` and `eval_zero_charlier`.
+* `Polynomial.coeff_charlier_self`, `Polynomial.natDegree_charlier`,
+  `Polynomial.degree_charlier`, `Polynomial.leadingCoeff_charlier`: for `a ≠ 0`, `cₙ(x; a)` has
+  degree `n` and leading coefficient `(-a⁻¹)ⁿ`; `Polynomial.map_charlier`: compatibility with ring
+  homomorphisms.
 * `Polynomial.eval_charlier_natCast`: the value at a natural number `x`, and
   `Polynomial.commute_eval_charlier_natCast`: this value commutes with `a`.
 * `Polynomial.charlier_symm`: duality, `cₙ(x; a) = cₓ(n; a)` for natural `n` and `x`.
@@ -78,8 +83,65 @@ theorem charlier_zero_left (n : ℕ) : charlier (0 : K) n = 1 := by
   simp
 
 /-- The Charlier polynomial of degree `1` is `1 - a⁻¹ X`. -/
+@[simp]
 theorem charlier_one (a : K) : charlier a 1 = 1 - C a⁻¹ * X := by
   simp [charlier, sum_range_succ, sub_eq_add_neg]
+
+/-- The Charlier polynomial `cₙ(x; a)` has natural degree at most `n`. -/
+theorem natDegree_charlier_le (a : K) (n : ℕ) : (charlier a n).natDegree ≤ n := by
+  refine natDegree_sum_le_of_forall_le _ _ fun j hj => (natDegree_C_mul_le _ _).trans ?_
+  rw [TauCeti.descPochhammer_natDegree]
+  exact Nat.lt_succ_iff.1 (mem_range.1 hj)
+
+/-- The Charlier polynomial `cₙ(x; a)` has degree at most `n`. -/
+theorem degree_charlier_le (a : K) (n : ℕ) : (charlier a n).degree ≤ n :=
+  degree_le_of_natDegree_le (natDegree_charlier_le a n)
+
+/-- The coefficients of `cₙ(x; a)` vanish above degree `n`. -/
+@[simp]
+theorem coeff_charlier_of_lt (a : K) {n k : ℕ} (h : n < k) : (charlier a n).coeff k = 0 :=
+  coeff_eq_zero_of_natDegree_lt ((natDegree_charlier_le a n).trans_lt h)
+
+/-- The coefficient of `Xⁿ` in `cₙ(x; a)` is `(-a⁻¹)ⁿ`; at the junk parameter `a = 0` it is
+`0` for `n ≠ 0`. -/
+@[simp]
+theorem coeff_charlier_self (a : K) (n : ℕ) : (charlier a n).coeff n = (-a⁻¹) ^ n := by
+  rw [charlier, sum_range_succ, coeff_add, finsetSum_coeff, coeff_C_mul, Nat.choose_self,
+    Nat.cast_one, one_mul]
+  have h := (TauCeti.monic_descPochhammer (R := K) n).leadingCoeff
+  rw [leadingCoeff, TauCeti.descPochhammer_natDegree] at h
+  rw [h, mul_one, add_eq_right]
+  refine sum_eq_zero fun j hj => ?_
+  rw [coeff_C_mul, coeff_eq_zero_of_natDegree_lt (by
+    rw [TauCeti.descPochhammer_natDegree]; exact mem_range.1 hj), mul_zero]
+
+/-- For `a ≠ 0` the coefficient `(-a⁻¹)ⁿ` of `Xⁿ` in `cₙ(x; a)` is nonzero. -/
+theorem coeff_charlier_self_ne_zero {a : K} (ha : a ≠ 0) (n : ℕ) :
+    (charlier a n).coeff n ≠ 0 := by
+  rw [coeff_charlier_self]
+  exact pow_ne_zero _ (neg_ne_zero.2 (inv_ne_zero ha))
+
+/-- For `a ≠ 0` the Charlier polynomial `cₙ(x; a)` has natural degree `n`. -/
+@[simp]
+theorem natDegree_charlier {a : K} (ha : a ≠ 0) (n : ℕ) : (charlier a n).natDegree = n :=
+  natDegree_eq_of_le_of_coeff_ne_zero (natDegree_charlier_le a n) (coeff_charlier_self_ne_zero ha n)
+
+/-- For `a ≠ 0` the Charlier polynomial `cₙ(x; a)` has degree `n`. -/
+@[simp]
+theorem degree_charlier {a : K} (ha : a ≠ 0) (n : ℕ) : (charlier a n).degree = n :=
+  degree_eq_of_le_of_coeff_ne_zero (degree_charlier_le a n) (coeff_charlier_self_ne_zero ha n)
+
+/-- For `a ≠ 0` the leading coefficient of `cₙ(x; a)` is `(-a⁻¹)ⁿ`. -/
+@[simp]
+theorem leadingCoeff_charlier {a : K} (ha : a ≠ 0) (n : ℕ) :
+    (charlier a n).leadingCoeff = (-a⁻¹) ^ n := by
+  rw [leadingCoeff, natDegree_charlier ha, coeff_charlier_self]
+
+/-- A ring homomorphism `f` between division rings maps `cₙ(x; a)` to `cₙ(x; f a)`. -/
+@[simp]
+theorem map_charlier {L : Type*} [DivisionRing L] (f : K →+* L) (a : K) (n : ℕ) :
+    (charlier a n).map f = charlier (f a) n := by
+  simp [charlier, Polynomial.map_sum]
 
 /-- Every Charlier polynomial takes the value `1` at the origin. -/
 @[simp]
