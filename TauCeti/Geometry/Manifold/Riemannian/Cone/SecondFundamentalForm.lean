@@ -57,7 +57,8 @@ theorem immersionSecondFundamentalForm_parametrization_radial
   have h_snd : MDifferentiableAt (𝓘(ℝ).prod I) 𝓘(ℝ, F) (f ∘ Prod.snd) p :=
     hf.self_of_nhds.comp p mdifferentiableAt_snd
   have h_deriv := mvfderiv_comp_snd_apply f p (X p)
-  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at h_deriv
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply] at h_deriv
   have h_project :
       (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ, F) (f ∘ Prod.snd) p (X p)) =
         (NormedSpace.fromTangentSpace (𝕜 := ℝ) (parametrization f p)).symm

@@ -330,7 +330,7 @@ theorem contMDiff_vectorField (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮
       (trivializationAt E (TangentSpace I) x₀) (b := y) (by simpa using hy)
       (δ.vectorField y)
     rw [TangentBundle.continuousLinearMapAt_trivializationAt hy] at h
-    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     exact h.symm
   rw [htriv]
   conv_lhs => rw [← b.sum_repr (mvfderiv I (extChartAt I x₀) y (δ.vectorField y))]

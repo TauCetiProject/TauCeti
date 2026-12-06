@@ -296,8 +296,13 @@ theorem orthogonalNormalSpace_subtypeVal_sphere (x : sphere (0 : E) 1) :
   -- Transfer the tangent image of the sphere, computed for `mvfderiv`, to `mfderiv`: the two
   -- derivatives differ only by the identification of the tangent space of `E` with `E`.
   rw [orthogonalNormalSpace_def]
-  change (LinearMap.range (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x).toLinearMap)ᗮ = _
-  rw [range_mvfderiv_subtypeVal (n := n) x]
+  have h := range_mvfderiv_subtypeVal (n := n) x
+  rw [range_mvfderiv] at h
+  have h2 : (LinearMap.range (mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) x).toLinearMap).map
+      (NormedSpace.fromTangentSpace (x : E)).toLinearMap =
+        LinearMap.range (mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) x).toLinearMap :=
+    Submodule.map_id _
+  rw [← h2, h]
   exact (ℝ ∙ (x : E)).orthogonal_orthogonal
 
 /-- The Weingarten pairing of the sphere with the outward position field `ν y = y`: its shape

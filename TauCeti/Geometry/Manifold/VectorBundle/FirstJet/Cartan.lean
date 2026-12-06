@@ -504,7 +504,8 @@ theorem mfderiv_mem_cartanDistribution_iff {σ : Π x, FirstJetBundle I F V x} {
   have hval (u : TangentSpace I x) :
       (mfderiv I 𝓘(𝕜, F × (E →L[𝕜] F)) φ x u).1 = (jet I F s x).2 u :=
     calc (mfderiv I 𝓘(𝕜, F × (E →L[𝕜] F)) φ x u).1 = (mvfderiv I φ x u).1 :=
-          congrArg Prod.fst (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply φ x u).symm
+          congrArg Prod.fst ((NormedSpace.fromTangentSpace_apply _ _).symm.trans
+            (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply φ x u).symm)
       _ = mvfderiv I (fun y ↦ (φ y).1) x u := (hφ.mvfderiv_fst_apply u).symm
       _ = (jet I F s x).2 u := by
           rw [hev.mvfderiv_eq]
