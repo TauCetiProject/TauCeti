@@ -64,7 +64,8 @@ variable {A : Type*} [CommRing A] {Q : Type*} [CommRing Q] [IsArtinianRing Q] [I
 /-- The coordinate base change of the based parity fold of `C` along a homomorphism into a field
 has the torsion of the based parity fold of the coordinate base change of `C`: the two complexes
 have the same differential matrices. -/
-theorem parityTorsion_matrixBaseChange_parityFold {K : Type*} [Field K] (φ : A →+* K) :
+theorem homologicalComplex_parityTorsion_matrixBaseChange_parityFold {K : Type*} [Field K]
+    (φ : A →+* K) :
     ((C.parityFold S).matrixBaseChange (parityFoldBasis S c e) φ).parityTorsion
         ((C.parityFold S).matrixBaseChangeBasis (parityFoldBasis S c e) φ) =
       (parityFold (C.matrixBaseChange c φ) S).parityTorsion
@@ -91,7 +92,7 @@ theorem exists_componentwiseParityTorsion_parityFold_eq_mul (hS : ∀ j ∉ S, n
           ((C.parityFold S).componentwiseParityTorsion (parityFoldBasis S c e) f) =
         (-1) ^ k * Ideal.Quotient.mk p.asIdeal (C.componentwiseReidemeisterTorsion c f) := by
     rw [mk_componentwiseParityTorsion, mk_componentwiseReidemeisterTorsion,
-      parityTorsion_matrixBaseChange_parityFold]
+      homologicalComplex_parityTorsion_matrixBaseChange_parityFold]
     rcases homologicalComplex_parityTorsion_parityFold_eq_reidemeisterTorsion_or_eq_neg
         (C.matrixBaseChangeBasis c ((Ideal.Quotient.mk p.asIdeal).comp f)) e hS
         with h | h
