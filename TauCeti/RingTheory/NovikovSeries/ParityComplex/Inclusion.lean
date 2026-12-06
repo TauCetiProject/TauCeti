@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.NovikovSeries.Inclusion
-public import TauCeti.RingTheory.NovikovSeries.ParityComplex.CoefficientChange
+public import TauCeti.RingTheory.NovikovSeries.ParityComplex.Torsion
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.RingTheory.KrullDimension.Zero
 
