@@ -1,0 +1,278 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.DenoisingDiffusion.NoiseKernel
+public import TauCeti.Probability.Kernel.Invariance
+import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
+
+/-!
+# The Ornstein–Uhlenbeck kernels and semigroup
+
+The Ornstein–Uhlenbeck semigroup on `EuclideanSpace ℝ ι` moves a point towards the origin and
+blurs it with Gaussian noise, in such a way that the standard Gaussian law `γ` stays fixed. At
+time `t ≥ 0` its kernel `ouKernel t` sends `x` to the Gaussian law with mean `e^(-t) • x` and
+covariance `(1 - e^(-2t)) • 1`; it is the variance-preserving noising kernel with signal level
+`e^(-2t)`. The semigroup acts on a function `f` by averaging against these kernels,
+`ouSemigroup t f x = ∫ y, f y ∂(ouKernel t x)`; it is Mehler's averaging operator
+`f ↦ (x ↦ ∫ z, f (e^(-t) • x + √(1 - e^(-2t)) • z) ∂γ)`.
+
+For negative times the noise level `1 - e^(-2t)` is negative, its real square root is `0`, and
+`ouKernel t x` is the point mass at `e^(-t) • x`. The statements that fail for this extension
+assume `0 ≤ t`.
+
+## Main definitions
+
+* `TauCeti.Probability.ouKernel`: the Ornstein–Uhlenbeck transition kernel at time `t`.
+* `TauCeti.Probability.ouSemigroup`: the Ornstein–Uhlenbeck semigroup acting on real functions.
+
+## Main statements
+
+* `TauCeti.Probability.ouKernel_apply`: `ouKernel t x` is the Gaussian law with mean
+  `e^(-t) • x` and covariance `(1 - e^(-2t)) • 1`.
+* `TauCeti.Probability.ouKernel_comp`: the kernels form a semigroup,
+  `ouKernel s ∘ₖ ouKernel t = ouKernel (s + t)` for `s, t ≥ 0`, with `ouKernel 0 = Kernel.id`.
+* `TauCeti.Probability.invariant_ouKernel`: the standard Gaussian law is invariant.
+* `TauCeti.Probability.ouSemigroup_eq_integral_stdGaussian`: Mehler's form of the semigroup.
+* `TauCeti.Probability.ouSemigroup_ouSemigroup`: the semigroup law on functions.
+* `TauCeti.Probability.ouSemigroup_mono`, `TauCeti.Probability.ouSemigroup_const`: the semigroup
+  is positive and fixes constants.
+* `TauCeti.Probability.eLpNorm_ouSemigroup_le_eLpNorm`: for `t ≥ 0` the semigroup is a
+  contraction of `L^p(γ)` for every `1 ≤ p ≤ ∞`.
+* `TauCeti.Probability.ouSemigroup_inner`, `TauCeti.Probability.ouSemigroup_inner_sq`: linear
+  functions are eigenfunctions, `ouSemigroup t ⟪v, ·⟫ = e^(-t) ⟪v, ·⟫`, and for `t ≥ 0`
+  `ouSemigroup t ⟪v, ·⟫² = e^(-2t) ⟪v, ·⟫² + (1 - e^(-2t)) ‖v‖²`.
+
+## References
+
+* R. van Handel, *Probability in High Dimension*, APC 550 lecture notes, Princeton University
+  (2016), Lemma 2.22 and Example 8.13.
+* R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press (2014), Remark 11.14
+  and Proposition 11.15.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory
+open scoped ENNReal RealInnerProductSpace
+
+namespace TauCeti.Probability
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The Ornstein–Uhlenbeck transition kernel at time `t`: the noising kernel with signal level
+`e^(-2t)`, which for `t ≥ 0` sends `x` to the Gaussian law with mean `e^(-t) • x` and covariance
+`(1 - e^(-2t)) • 1`. -/
+noncomputable def ouKernel (t : ℝ) : Kernel (EuclideanSpace ℝ ι) (EuclideanSpace ℝ ι) :=
+  noiseKernel (Real.exp (-2 * t))
+
+/-- The Ornstein–Uhlenbeck semigroup at time `t`: the average of `f` against `ouKernel t x`. It is
+`0` where `f` is not integrable against that law. -/
+noncomputable def ouSemigroup (t : ℝ) (f : EuclideanSpace ℝ ι → ℝ) (x : EuclideanSpace ℝ ι) :
+    ℝ :=
+  ∫ y, f y ∂ouKernel t x
+
+/-- The Ornstein–Uhlenbeck kernel at time `t` is the noising kernel with signal level
+`e^(-2t)`. -/
+theorem ouKernel_eq_noiseKernel (t : ℝ) :
+    ouKernel (ι := ι) t = noiseKernel (Real.exp (-2 * t)) := (rfl)
+
+/-- The Ornstein–Uhlenbeck semigroup averages `f` against the kernel. -/
+theorem ouSemigroup_def (t : ℝ) (f : EuclideanSpace ℝ ι → ℝ) (x : EuclideanSpace ℝ ι) :
+    ouSemigroup t f x = ∫ y, f y ∂ouKernel t x := (rfl)
+
+/-- Every Ornstein–Uhlenbeck kernel is a Markov kernel. -/
+instance (t : ℝ) : IsMarkovKernel (ouKernel (ι := ι) t) := by
+  rw [ouKernel_eq_noiseKernel]
+  infer_instance
+
+/-- The Ornstein–Uhlenbeck kernel at `x` is the standard Gaussian law pushed forward by
+`z ↦ e^(-t) • x + √(1 - e^(-2t)) • z`. -/
+theorem ouKernel_apply_eq_map (t : ℝ) (x : EuclideanSpace ℝ ι) :
+    ouKernel t x = (stdGaussian (EuclideanSpace ℝ ι)).map
+      (fun z ↦ Real.exp (-t) • x + √(1 - Real.exp (-2 * t)) • z) := by
+  rw [ouKernel_eq_noiseKernel, noiseKernel_apply_eq_map, Real.sqrt_exp_neg_two_mul]
+
+/-- The Ornstein–Uhlenbeck kernel at `x` is the Gaussian law with mean `e^(-t) • x` and covariance
+`(1 - e^(-2t)) • 1`. For `t < 0` both sides are the point mass at `e^(-t) • x`. -/
+theorem ouKernel_apply [DecidableEq ι] (t : ℝ) (x : EuclideanSpace ℝ ι) :
+    ouKernel t x =
+      multivariateGaussian (Real.exp (-t) • x) ((1 - Real.exp (-2 * t)) • 1) := by
+  rw [ouKernel_eq_noiseKernel, noiseKernel_apply, Real.sqrt_exp_neg_two_mul]
+
+/-- For `t ≤ 0` there is no noise, and the Ornstein–Uhlenbeck kernel at `x` is the point mass at
+`e^(-t) • x`. -/
+theorem ouKernel_apply_of_nonpos {t : ℝ} (ht : t ≤ 0) (x : EuclideanSpace ℝ ι) :
+    ouKernel t x = Measure.dirac (Real.exp (-t) • x) := by
+  have hσ : √(1 - Real.exp (-2 * t)) = 0 :=
+    Real.sqrt_eq_zero'.2 (sub_nonpos.2 (Real.one_le_exp (by linarith)))
+  rw [ouKernel_apply_eq_map, hσ]
+  simp [Measure.map_const]
+
+/-- At time `0` the Ornstein–Uhlenbeck kernel is the identity kernel. -/
+@[simp]
+theorem ouKernel_zero : ouKernel (ι := ι) 0 = Kernel.id := by
+  ext1 x
+  simp [ouKernel_apply_of_nonpos le_rfl, Kernel.id_apply]
+
+/-- The Ornstein–Uhlenbeck kernels form a semigroup: running the process for time `t` and then
+for time `s` is running it for time `s + t`. -/
+theorem ouKernel_comp {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
+    ouKernel (ι := ι) s ∘ₖ ouKernel t = ouKernel (s + t) := by
+  rw [ouKernel_eq_noiseKernel, ouKernel_eq_noiseKernel, ouKernel_eq_noiseKernel,
+    noiseKernel_comp (Real.exp_le_one_iff.2 (by linarith)) (Real.exp_pos _).le
+      (Real.exp_le_one_iff.2 (by linarith)), ← Real.exp_add]
+  congr 2
+  ring
+
+/-- For `t ≥ 0` the standard Gaussian law is invariant under the Ornstein–Uhlenbeck kernel. -/
+theorem invariant_ouKernel {t : ℝ} (ht : 0 ≤ t) :
+    (ouKernel (ι := ι) t).Invariant (stdGaussian (EuclideanSpace ℝ ι)) :=
+  stdGaussian_bind_noiseKernel (Real.exp_pos _).le (Real.exp_le_one_iff.2 (by linarith))
+
+/-- Mehler's form of the Ornstein–Uhlenbeck semigroup: `P_t f x` is the mean of
+`f (e^(-t) • x + √(1 - e^(-2t)) • z)` for `z` standard Gaussian. -/
+theorem ouSemigroup_eq_integral_stdGaussian (t : ℝ) (f : EuclideanSpace ℝ ι → ℝ)
+    (x : EuclideanSpace ℝ ι) :
+    ouSemigroup t f x = ∫ z, f (Real.exp (-t) • x + √(1 - Real.exp (-2 * t)) • z)
+      ∂stdGaussian (EuclideanSpace ℝ ι) := by
+  rw [ouSemigroup_def, ouKernel_apply_eq_map]
+  by_cases hσ : √(1 - Real.exp (-2 * t)) = 0
+  · rw [hσ]
+    simp [Measure.map_const]
+  · -- With nonzero noise, the affine map `z ↦ e^(-t) • x + σ • z` is a homeomorphism.
+    exact ((Homeomorph.smulOfNeZero _ hσ).trans
+      (Homeomorph.addLeft (Real.exp (-t) • x))).measurableEmbedding.integral_map f
+
+/-- For `t ≤ 0` the Ornstein–Uhlenbeck semigroup is the rescaling `f ↦ f (e^(-t) • ·)`. -/
+theorem ouSemigroup_of_nonpos {t : ℝ} (ht : t ≤ 0) (f : EuclideanSpace ℝ ι → ℝ)
+    (x : EuclideanSpace ℝ ι) : ouSemigroup t f x = f (Real.exp (-t) • x) := by
+  rw [ouSemigroup_def, ouKernel_apply_of_nonpos ht, integral_dirac]
+
+/-- At time `0` the Ornstein–Uhlenbeck semigroup is the identity. -/
+@[simp]
+theorem ouSemigroup_zero (f : EuclideanSpace ℝ ι → ℝ) : ouSemigroup 0 f = f := by
+  ext x
+  simp [ouSemigroup_of_nonpos le_rfl]
+
+/-- The semigroup law on functions: `P_t (P_s f) = P_(s + t) f` at every point where `f` is
+integrable against `ouKernel (s + t) x`. -/
+theorem ouSemigroup_ouSemigroup {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t)
+    {f : EuclideanSpace ℝ ι → ℝ} {x : EuclideanSpace ℝ ι}
+    (hf : Integrable f (ouKernel (s + t) x)) :
+    ouSemigroup t (ouSemigroup s f) x = ouSemigroup (s + t) f x := by
+  rw [← ouKernel_comp hs ht] at hf
+  simp only [ouSemigroup_def, ← ouKernel_comp hs ht, Kernel.integral_comp hf]
+
+/-- The Ornstein–Uhlenbeck semigroup fixes constants. -/
+@[simp]
+theorem ouSemigroup_const (t c : ℝ) :
+    ouSemigroup t (fun _ : EuclideanSpace ℝ ι ↦ c) = fun _ ↦ c := by
+  ext x
+  simp [ouSemigroup_def]
+
+/-- The Ornstein–Uhlenbeck semigroup commutes with scalar multiplication. -/
+@[simp]
+theorem ouSemigroup_smul (t c : ℝ) (f : EuclideanSpace ℝ ι → ℝ) :
+    ouSemigroup t (c • f) = c • ouSemigroup t f := by
+  ext x
+  simp [ouSemigroup_def, integral_const_mul]
+
+/-- The Ornstein–Uhlenbeck semigroup commutes with negation. -/
+@[simp]
+theorem ouSemigroup_neg (t : ℝ) (f : EuclideanSpace ℝ ι → ℝ) :
+    ouSemigroup t (-f) = -ouSemigroup t f := by
+  ext x
+  simp [ouSemigroup_def, integral_neg]
+
+/-- The Ornstein–Uhlenbeck semigroup is additive on functions integrable against the kernel. -/
+theorem ouSemigroup_add {t : ℝ} {f g : EuclideanSpace ℝ ι → ℝ} {x : EuclideanSpace ℝ ι}
+    (hf : Integrable f (ouKernel t x)) (hg : Integrable g (ouKernel t x)) :
+    ouSemigroup t (f + g) x = ouSemigroup t f x + ouSemigroup t g x :=
+  integral_add hf hg
+
+/-- The Ornstein–Uhlenbeck semigroup commutes with subtraction of functions integrable against
+the kernel. -/
+theorem ouSemigroup_sub {t : ℝ} {f g : EuclideanSpace ℝ ι → ℝ} {x : EuclideanSpace ℝ ι}
+    (hf : Integrable f (ouKernel t x)) (hg : Integrable g (ouKernel t x)) :
+    ouSemigroup t (f - g) x = ouSemigroup t f x - ouSemigroup t g x :=
+  integral_sub hf hg
+
+/-- The Ornstein–Uhlenbeck semigroup maps nonnegative functions to nonnegative functions. -/
+theorem ouSemigroup_nonneg (t : ℝ) {f : EuclideanSpace ℝ ι → ℝ} (hf : 0 ≤ f) :
+    0 ≤ ouSemigroup t f :=
+  fun _ ↦ integral_nonneg hf
+
+/-- The Ornstein–Uhlenbeck semigroup preserves the order of functions integrable against the
+kernel. -/
+theorem ouSemigroup_mono {t : ℝ} {f g : EuclideanSpace ℝ ι → ℝ} {x : EuclideanSpace ℝ ι}
+    (hf : Integrable f (ouKernel t x)) (hg : Integrable g (ouKernel t x)) (hfg : f ≤ g) :
+    ouSemigroup t f x ≤ ouSemigroup t g x :=
+  integral_mono hf hg hfg
+
+/-- For `t ≥ 0` the Ornstein–Uhlenbeck semigroup preserves the mean under the standard Gaussian
+law. -/
+theorem integral_ouSemigroup {t : ℝ} (ht : 0 ≤ t) {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : Integrable f (stdGaussian (EuclideanSpace ℝ ι))) :
+    ∫ x, ouSemigroup t f x ∂stdGaussian (EuclideanSpace ℝ ι) =
+      ∫ x, f x ∂stdGaussian (EuclideanSpace ℝ ι) :=
+  (invariant_ouKernel ht).integral_integral hf
+
+/-- For `t ≥ 0` the Ornstein–Uhlenbeck semigroup is a contraction of `L^p` of the standard
+Gaussian law, for every `1 ≤ p ≤ ∞`. -/
+theorem eLpNorm_ouSemigroup_le_eLpNorm {t : ℝ} (ht : 0 ≤ t) (f : EuclideanSpace ℝ ι → ℝ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (ouSemigroup t f) p (stdGaussian (EuclideanSpace ℝ ι)) ≤
+      eLpNorm f p (stdGaussian (EuclideanSpace ℝ ι)) :=
+  (invariant_ouKernel ht).eLpNorm_integral_le_eLpNorm hp
+
+/-- For `t ≥ 0` the Ornstein–Uhlenbeck semigroup maps `L^p` of the standard Gaussian law to
+itself, for every `1 ≤ p ≤ ∞`. -/
+theorem memLp_ouSemigroup {t : ℝ} (ht : 0 ≤ t) {f : EuclideanSpace ℝ ι → ℝ} {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (hf : MemLp f p (stdGaussian (EuclideanSpace ℝ ι))) :
+    MemLp (ouSemigroup t f) p (stdGaussian (EuclideanSpace ℝ ι)) :=
+  (eLpNorm_ouSemigroup_le_eLpNorm ht f hp).trans_lt hf
+
+/-- Linear functions are eigenfunctions of the Ornstein–Uhlenbeck semigroup with eigenvalue
+`e^(-t)`, at every real time `t`. -/
+theorem ouSemigroup_inner (t : ℝ) (v x : EuclideanSpace ℝ ι) :
+    ouSemigroup t (fun y ↦ ⟪v, y⟫) x = Real.exp (-t) * ⟪v, x⟫ := by
+  have hint := (memLp_inner_stdGaussian v 1 ENNReal.one_ne_top).integrable le_rfl
+  simp_rw [ouSemigroup_eq_integral_stdGaussian, inner_add_right, inner_smul_right]
+  rw [integral_add (integrable_const _) (hint.const_mul _), integral_const_mul (r := √_),
+    integral_inner_stdGaussian]
+  simp
+
+/-- The square of a linear function under the Ornstein–Uhlenbeck semigroup: for `t ≥ 0`,
+`P_t ⟪v, ·⟫² = e^(-2t) ⟪v, ·⟫² + (1 - e^(-2t)) ‖v‖²`, so its mean under the standard Gaussian
+law stays `‖v‖²`. -/
+theorem ouSemigroup_inner_sq {t : ℝ} (ht : 0 ≤ t) (v x : EuclideanSpace ℝ ι) :
+    ouSemigroup t (fun y ↦ ⟪v, y⟫ ^ 2) x =
+      Real.exp (-2 * t) * ⟪v, x⟫ ^ 2 + (1 - Real.exp (-2 * t)) * ‖v‖ ^ 2 := by
+  have hint := (memLp_inner_stdGaussian v 1 ENNReal.one_ne_top).integrable le_rfl
+  have hint₂ := (memLp_inner_stdGaussian v 2 ENNReal.ofNat_ne_top).integrable_sq
+  have hσ : √(1 - Real.exp (-2 * t)) ^ 2 = 1 - Real.exp (-2 * t) :=
+    Real.sq_sqrt (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))
+  have hρ : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by
+    rw [← Real.sqrt_exp_neg_two_mul, Real.sq_sqrt (Real.exp_pos _).le]
+  set σ := √(1 - Real.exp (-2 * t))
+  have hexp : (fun z ↦ ⟪v, Real.exp (-t) • x + σ • z⟫ ^ 2) = fun z ↦
+      (Real.exp (-t) * ⟪v, x⟫) ^ 2 + 2 * Real.exp (-t) * ⟪v, x⟫ * σ * ⟪v, z⟫ +
+        σ ^ 2 * ⟪v, z⟫ ^ 2 := by
+    ext z
+    rw [inner_add_right, inner_smul_right, inner_smul_right]
+    ring
+  have hlin : Integrable (fun z ↦ (Real.exp (-t) * ⟪v, x⟫) ^ 2 +
+      2 * Real.exp (-t) * ⟪v, x⟫ * σ * ⟪v, z⟫) (stdGaussian (EuclideanSpace ℝ ι)) :=
+    (integrable_const _).add (hint.const_mul _)
+  rw [ouSemigroup_eq_integral_stdGaussian, hexp, integral_add hlin (hint₂.const_mul _),
+    integral_add (integrable_const _) (hint.const_mul _), integral_const_mul,
+    integral_const_mul, integral_inner_stdGaussian, integral_sq_inner_stdGaussian, hσ]
+  simp [mul_pow, hρ]
+
+end TauCeti.Probability

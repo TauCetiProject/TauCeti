@@ -98,20 +98,12 @@ private theorem Ioo_neg_min_one_subset_Icc (ε : ℝ) :
     Ioo (-min ε 1) (1 + min ε 1) ⊆ Icc (-1 : ℝ) 2 := fun _ hy ↦
   ⟨by linarith [hy.1, min_le_right ε 1], by linarith [hy.2, min_le_right ε 1]⟩
 
-/-- A point of `(-δ, 1 + δ)` lies in the `δ`-thickening of `[0, 1]`. -/
-private theorem mem_thickening_Icc_zero_one {δ y : ℝ} (hδ : 0 < δ) (hy : y ∈ Ioo (-δ) (1 + δ)) :
-    y ∈ Metric.thickening δ (Icc (0 : ℝ) 1) := by
-  refine Metric.mem_thickening_iff.2 ⟨max 0 (min y 1),
-    ⟨le_max_left _ _, max_le zero_le_one (min_le_right _ _)⟩, ?_⟩
-  rw [Real.dist_eq]
-  refine abs_sub_lt_iff.2 ⟨?_, ?_⟩ <;> simp only [max_def, min_def] <;> split_ifs <;>
-    linarith [hy.1, hy.2, hδ]
-
 /-- A point of `[a, b] × (-δ, 1 + δ)` lies in the `δ`-thickening of `[a, b] × [0, 1]`. -/
 private theorem mem_thickening_Icc_prod_Icc {a b δ : ℝ} (hδ : 0 < δ) {q : ℝ × ℝ}
     (hq₁ : q.1 ∈ Icc a b) (hq₂ : q.2 ∈ Ioo (-δ) (1 + δ)) :
     q ∈ Metric.thickening δ (Icc a b ×ˢ Icc (0 : ℝ) 1) := by
-  obtain ⟨z, hz, hqz⟩ := Metric.mem_thickening_iff.1 (mem_thickening_Icc_zero_one hδ hq₂)
+  obtain ⟨z, hz, hqz⟩ := Metric.mem_thickening_iff.1
+    (by rwa [Real.thickening_Icc hδ zero_le_one, zero_sub] : q.2 ∈ Metric.thickening δ (Icc 0 1))
   refine Metric.mem_thickening_iff.2 ⟨(q.1, z), ⟨hq₁, hz⟩, ?_⟩
   rw [Prod.dist_eq, dist_self]
   exact max_lt hδ hqz
@@ -165,7 +157,8 @@ private theorem exists_band_isInvertible_fderiv (hΦ : ContDiff ℝ 1 Φ)
       (hΦ.continuous_fderiv one_ne_zero)) (fun x y k h ↦ by
         rwa [mem_preimage, fderiv_add_fst_of_apply_add_eq_add (fun q ↦ hper q k)])
     hinv
-  exact ⟨δ, hδ, fun p hp ↦ hsub ⟨mem_univ _, mem_thickening_Icc_zero_one hδ hp⟩⟩
+  exact ⟨δ, hδ, fun p hp ↦
+    hsub ⟨mem_univ _, by rwa [Real.thickening_Icc hδ zero_le_one, zero_sub]⟩⟩
 
 /-- A continuous map commuting with the deck translation moves the points of the band
 `ℝ × [-1, 2]` a bounded distance. -/

@@ -258,10 +258,9 @@ theorem exists_forall_ray_le_eq_neg {sigma : Phi.cones} (hsigma : IsRegularCone 
   let g : ToricRay sigma.val → ℤ := fun rho ↦ -a (Ray.ofToricRay Phi sigma rho)
   refine ⟨(b.constr ℤ (Function.extend r g 0)).toAddMonoidHom, fun rho hrho ↦ ?_⟩
   -- The basis vector at the index of the ray is the primitive generator of the fan ray.
-  have hgen : b (r (rho.toToricRay Phi sigma hrho)) = rho.primitiveGenerator := by
-    rw [(hb.isPrimitiveGenerator_apply _).eq_primitiveGenerator Phi.lattice
-      hsigma.toIsToricCone, Ray.primitiveGenerator_toToricRay]
-  rw [← hgen, LinearMap.toAddMonoidHom_coe, Module.Basis.constr_basis,
+  have hgen := hb.primitiveGenerator_ofToricRay (rho.toToricRay Phi sigma hrho)
+  rw [Ray.ofToricRay_toToricRay] at hgen
+  rw [hgen, LinearMap.toAddMonoidHom_coe, Module.Basis.constr_basis,
     r.injective.extend_apply]
   simp only [g, Ray.ofToricRay_toToricRay]
 

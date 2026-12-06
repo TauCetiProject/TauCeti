@@ -76,6 +76,45 @@ theorem modelCellRay_mem_modelCell {q : ℕ} (i : Fin q) : modelCellRay i ∈ mo
   simp only [modelCellRay_apply, hji, ite_false, ite_true]
   linarith
 
+/-- The inner product with the cell ray `q e_i - (1, …, 1)` is `q` times the `i`-th coordinate on
+the tangent space of the simplex. -/
+theorem inner_modelCellRay {q : ℕ} (z : simplexTangent (Fin q)) (i : Fin q) :
+    ⟪z, modelCellRay i⟫ = q * z.val i := by
+  have hsum := mem_simplexTangent.1 z.property
+  rw [Submodule.coe_inner, PiLp.inner_apply]
+  simp only [modelCellRay_apply, RCLike.inner_apply, conj_trivial, sub_mul, ite_mul, zero_mul,
+    one_mul, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  linear_combination -hsum
+
+/-- The cell ray `q e_i - (1, …, 1)` has squared norm `q (q - 1)`. -/
+theorem norm_modelCellRay_sq {q : ℕ} (i : Fin q) :
+    ‖modelCellRay i‖ ^ 2 = q * (q - 1) := by
+  rw [← real_inner_self_eq_norm_sq, inner_modelCellRay, modelCellRay_apply]
+  simp
+
+/-- The cell ray `q e_i - (1, …, 1)` rescaled by `√(q/(q−1))/q`; for `2 ≤ q` it is a unit vector
+(`TauCeti.norm_modelCellUnitRay`). -/
+def modelCellUnitRay {q : ℕ} (i : Fin q) : simplexTangent (Fin q) :=
+  (Real.sqrt (q / (q - 1)) / q) • modelCellRay i
+
+/-- The inner product with the unit cell ray is `√(q/(q−1))` times the `i`-th coordinate on the
+tangent space of the simplex. -/
+theorem inner_modelCellUnitRay {q : ℕ} (z : simplexTangent (Fin q)) (i : Fin q) :
+    ⟪z, modelCellUnitRay i⟫ = Real.sqrt (q / (q - 1)) * z.val i := by
+  have hq : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Fin.pos i).ne'
+  refine (real_inner_smul_right z _ _).trans ?_
+  rw [inner_modelCellRay]
+  field_simp
+
+/-- For `2 ≤ q`, the unit cell ray has norm `1`. -/
+theorem norm_modelCellUnitRay {q : ℕ} (hq : 2 ≤ q) (i : Fin q) : ‖modelCellUnitRay i‖ = 1 := by
+  have hq1 : (1 : ℝ) < q := by exact_mod_cast hq
+  have hq0 : (q : ℝ) - 1 ≠ 0 := by linarith
+  refine (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 ?_
+  rw [modelCellUnitRay, norm_smul, mul_pow, norm_modelCellRay_sq]
+  simp [div_pow, Real.sq_sqrt (by linarith : (0 : ℝ) ≤ q - 1)]
+  field_simp
+
 /-- The model cell with apex `x`. -/
 def translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : Fin q) :
     Set (simplexTangent (Fin q)) :=
@@ -97,6 +136,19 @@ theorem translatedModelCell_zero {q : ℕ} (i : Fin q) :
     translatedModelCell 0 i = modelCell q i := by
   ext z
   simp only [mem_translatedModelCell, sub_zero]
+
+/-- **Monotonicity of the model cells in the apex.** If the `i`-th coordinate of `y - x` is
+maximal, then the model cell `y + Ω^m_i` lies in `x + Ω^m_i`. -/
+theorem translatedModelCell_subset_of_forall_le {q : ℕ} {x y : simplexTangent (Fin q)} {i : Fin q}
+    (hi : ∀ j, (y - x).val j ≤ (y - x).val i) :
+    translatedModelCell y i ⊆ translatedModelCell x i := by
+  intro z hz
+  rw [mem_translatedModelCell, mem_modelCell] at hz ⊢
+  intro j hj
+  have h := hz j hj
+  have hij := hi j
+  simp only [Submodule.coe_sub, PiLp.sub_apply] at h hij ⊢
+  linarith
 
 /-- The difference of coordinate unit vectors pointing from cell `i` to cell `j`. -/
 def modelCellNormal {q : ℕ} (i j : Fin q) : simplexTangent (Fin q) :=
@@ -124,6 +176,12 @@ theorem modelCellNormal_ne_zero {q : ℕ} {i j : Fin q} (hij : j ≠ i) :
 theorem inner_modelCellNormal {q : ℕ} (z : simplexTangent (Fin q)) (i j : Fin q) :
     ⟪z, modelCellNormal i j⟫ = z.val j - z.val i := by
   simp [modelCellNormal, Submodule.coe_inner, inner_sub_right]
+
+/-- The hyperplane orthogonal to the normal `e_j - e_i` is where coordinates `i` and `j` agree. -/
+theorem mem_orthogonal_modelCellNormal_iff {q : ℕ} {z : simplexTangent (Fin q)} {i j : Fin q} :
+    z ∈ (ℝ ∙ modelCellNormal i j)ᗮ ↔ z.val i = z.val j := by
+  rw [Submodule.mem_orthogonal_singleton_iff_inner_right, real_inner_comm, inner_modelCellNormal,
+    sub_eq_zero, eq_comm]
 
 /-- The normal between a label and itself vanishes. -/
 @[simp]
@@ -197,6 +255,27 @@ theorem translatedModelCell_eq_iInter {q : ℕ} (x : simplexTangent (Fin q)) (i 
   rw [translatedModelCell_eq_vadd, h0, vadd_set_iInter]
   simp_rw [vadd_setOf_inner_lt, zero_add]
 
+/-- For `2 ≤ q`, every point of the model cell `x + Ω^m_i` has `i`-th coordinate larger than
+that of the apex. -/
+theorem translatedModelCell_subset_setOf_val_lt {q : ℕ} (hq : 2 ≤ q) (x : simplexTangent (Fin q))
+    (i : Fin q) : translatedModelCell x i ⊆ {z | x.val i < z.val i} := by
+  intro z hz
+  have h := mem_modelCell.1 (mem_translatedModelCell.1 hz)
+  have : Nontrivial (Fin q) := Fin.nontrivial_iff_two_le.2 hq
+  obtain ⟨j, hj⟩ := exists_ne i
+  -- The coordinates of `z - x` sum to zero and the `i`-th is the strictly largest.
+  have hsum := mem_simplexTangent.1 (z - x).property
+  have hlt : ∑ k, (z - x).val k < ∑ _k : Fin q, (z - x).val i :=
+    Finset.sum_lt_sum (fun k _ => by
+      rcases eq_or_ne k i with rfl | hk
+      · exact le_rfl
+      · exact (h k hk).le) ⟨j, Finset.mem_univ j, h j hj⟩
+  rw [hsum, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hlt
+  have hpos : 0 < (z - x).val i := pos_of_mul_pos_right hlt (Nat.cast_nonneg q)
+  simp only [mem_ofPred_eq]
+  simp only [Submodule.coe_sub, PiLp.sub_apply] at hpos
+  linarith
+
 /-- Near a point where coordinates `i` and `j` are the only maximal coordinates, model cell `i`
 agrees with the open half-space on its side of the equality hyperplane of `i` and `j`. -/
 theorem modelCell_eventuallyEq_halfSpace_of_simpleTie {q : ℕ} {i j : Fin q}
@@ -248,6 +327,12 @@ theorem convex_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : F
   exact convex_halfSpace_lt (f := fun z ↦ ⟪z, modelCellNormal i j.val⟫)
     ⟨fun _ _ ↦ inner_add_left .., fun _ _ ↦ real_inner_smul_left ..⟩ _
 
+/-- The model cell with apex `x` contains `x` plus the cell ray: it is nonempty. -/
+theorem nonempty_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : Fin q) :
+    (translatedModelCell x i).Nonempty :=
+  ⟨x + modelCellRay i, by simpa only [mem_translatedModelCell, add_sub_cancel_left] using
+    modelCellRay_mem_modelCell i⟩
+
 private theorem pairwise_disjoint_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) :
     Pairwise fun i j : Fin q ↦ Disjoint (translatedModelCell x i) (translatedModelCell x j) := by
   intro i j hij
@@ -294,9 +379,8 @@ theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ} (hq : 2 ≤ q)
     rw [hs, gaussianPerimeter_setOf_inner_lt_of_ne_zero
       (modelCellNormal_ne_zero (i.succAbove_ne 0))]
     exact ENNReal.ofReal_lt_top
-  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) := by
-    rw [finrank_simplexTangent, Fintype.card_fin]
-    omega
+  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
+    two_le_finrank_simplexTangent (by rw [Fintype.card_fin]; omega)
   rw [gaussianPerimeter_def, translatedModelCell_eq_iInter]
   refine (weightedPerimeter_le_setLIntegral_frontier_inter
     contDiff_gaussianWeight hn ⊤ _).trans_lt ?_

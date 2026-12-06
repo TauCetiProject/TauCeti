@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
-import TauCeti.NumberTheory.Padics.PadicIntAdicCompletion
+import TauCeti.NumberTheory.Padics.PadicInt.AdicCompletion
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Units
 import TauCeti.RingTheory.DedekindDomain.SInteger.Unit

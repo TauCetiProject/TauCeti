@@ -241,7 +241,7 @@ theorem mpullback_generatingTarget_comp_symplecticForm (hS : ContMDiff (I.prod J
     hsrc.mono fun z' h ↦ by rw [Function.comp_apply, generatingCorrespondence_apply, h]; rfl
   rw [hgraph.mpullback_eq, SmoothTwoForm.twistedProd_def,
     SmoothForm.mpullback_graph_mpullback_fst_sub_mpullback_snd _ _ htgt, ZeroMemClass.coe_zero,
-    mpullback_zero, Pi.zero_apply, sub_eq_zero] at key
+    map_zero, Pi.zero_apply, sub_eq_zero] at key
   exact key.symm
 
 end Branch

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J
+public import TauCeti.Analysis.SpecialFunctions.Exp.Laurent
+import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Data.Int.SubNatNatFiber
 
 /-!
-# The generating function of the Bessel functions and the Jacobi–Anger expansions
+# The Bessel generating function, Jacobi–Anger expansions, and Neumann addition theorem
 
 For `t ≠ 0` and every complex `z`, the Bessel functions of integer order are the Laurent
 coefficients of `e^{z(t − t⁻¹)/2}`:
@@ -29,10 +31,18 @@ Jacobi–Anger expansions `e^{iz sin θ} = ∑ₘ e^{imθ} J_m(z)` and
 for all complex `z` and `θ`. At `θ = 0` the first gives `1 = J₀(z) + 2 ∑_{k ≥ 1} J_{2k}(z)`
 (DLMF 10.12.4).
 
+The generating function also yields Neumann’s addition theorem (DLMF 10.23.2):
+`J_n(x + y) = ∑_{k ∈ ℤ} J_{n-k}(x) J_k(y)` for complex `x` and `y` and integer `n`.
+
 ## Main results
 
-* `Complex.hasSum_besselJ_generating`: the generating function (DLMF 10.12.1).
+* `Complex.hasSum_besselJ_generating`: the generating function (DLMF 10.12.1), and
+  `Complex.hasSum_besselJ_generating_fiber`, its Laurent coefficients as sums over the pairs of
+  indices of the product of two exponential series.
 * `Complex.summable_norm_besselJ_int`: `∑_{m ∈ ℤ} ‖J_m(z)‖ < ∞`.
+* `Complex.besselJ_int_eq_expLaurentCoeff`: `J_n(z)` is
+  `TauCeti.expLaurentCoeff (z / 2) (-z / 2) n`.
+* `Complex.hasSum_besselJ_addition`: `J_n(x + y) = ∑_{k ∈ ℤ} J_{n-k}(x) J_k(y)` (DLMF 10.23.2).
 * `Complex.hasSum_exp_mul_I_mul_besselJ`, `Complex.hasSum_I_zpow_mul_exp_mul_I_mul_besselJ`: the
   exponential Jacobi–Anger expansions.
 * `Complex.hasSum_cos_mul_besselJ_even`, `Complex.hasSum_sin_mul_besselJ_odd`: DLMF 10.12.2.
@@ -47,6 +57,10 @@ times the power series of `J_n(z)` (`Complex.hasSum_besselJ_natCast`), and the n
 from the same diagonal sum at `(−z, t⁻¹)` with `J_{−n}(z) = J_n(−z)`
 (`Complex.besselJ_neg_comm`). The cosine and sine series fold a bilateral series with even or odd
 coefficients by one argument for both parities.
+
+Neumann’s addition theorem uses uniqueness of Laurent coefficients to identify `J_n(z)` with
+`TauCeti.expLaurentCoeff (z / 2) (-z / 2) n`, then applies
+`TauCeti.hasSum_expLaurentCoeff_mul_expLaurentCoeff`.
 
 The generating function and the cosine and sine series are adapted from
 `hasSum_besselJ_generating_function` in `DLMF/Bessel/Generating.lean`,
@@ -69,6 +83,8 @@ open scoped Nat Real
 
 namespace Complex
 
+open TauCeti
+
 /-- A diagonal of the product of the exponential series of `zt/2` and `−z/(2t)` is `tⁿ J_n(z)`. -/
 private theorem hasSum_diagonal (z : ℂ) {t : ℂ} (ht : t ≠ 0) (n : ℕ) :
     HasSum (fun k : ℕ => (z / 2 * t) ^ (k + n) / (k + n)! * ((-(z / 2) * t⁻¹) ^ k / k !))
@@ -81,6 +97,31 @@ private theorem hasSum_diagonal (z : ℂ) {t : ℂ} (ht : t ≠ 0) (n : ℕ) :
   rw [neg_pow]
   field_simp
   ring
+
+/-- The terms of the product of the exponential series of `zt/2` and `−z/(2t)` whose indices
+differ by `m ∈ ℤ` sum to `tᵐ J_m(z)`: this is the `m`-th Laurent coefficient of the generating
+function `e^{z(t − t⁻¹)/2}`. -/
+theorem hasSum_besselJ_generating_fiber (z : ℂ) {t : ℂ} (ht : t ≠ 0) (m : ℤ) :
+    HasSum (fun p : ((fun p : ℕ × ℕ => (p.1 : ℤ) - p.2) ⁻¹' {m}) =>
+      (z / 2 * t) ^ p.val.1 / p.val.1 ! * ((-(z / 2) * t⁻¹) ^ p.val.2 / p.val.2 !))
+      (t ^ m * besselJ m z) := by
+  rw [← (Int.subNatNatFiberEquiv m).hasSum_iff]
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg m
+  · simp only [Function.comp_def, Int.subNatNatFiberEquiv_apply, Int.toNat_natCast,
+      Int.toNat_neg_natCast, add_zero, Int.cast_natCast, zpow_natCast]
+    exact hasSum_diagonal z ht n
+  · -- The diagonal `p.2 − p.1 = n` is the diagonal `n` at `(−z, t⁻¹)`, which exchanges the two
+    -- exponential series; `J_n(−z) = J_{−n}(z)` (`Complex.besselJ_neg_comm`) moves the sign to the
+    -- order.
+    have h := hasSum_diagonal (-z) (inv_ne_zero ht) n
+    have hx' : -(-z / 2) * t⁻¹⁻¹ = z / 2 * t := by rw [inv_inv]; ring
+    have hy' : -z / 2 * t⁻¹ = -(z / 2) * t⁻¹ := by ring
+    rw [hx', hy'] at h
+    rw [Int.cast_neg, besselJ_neg_comm]
+    simp only [Function.comp_def, Int.subNatNatFiberEquiv_apply, Int.toNat_natCast,
+      Int.toNat_neg_natCast, neg_neg, add_zero, Int.cast_natCast, zpow_neg, zpow_natCast,
+      ← inv_pow]
+    simpa only [mul_comm ((z / 2 * t) ^ _ / _)] using h
 
 /-- The generating function of the Bessel functions of integer order (DLMF 10.12.1): for every
 complex `z` and `t ≠ 0`, `∑_{m ∈ ℤ} tᵐ J_m(z) = e^{z(t − t⁻¹)/2}`, with absolute convergence. -/
@@ -96,27 +137,31 @@ theorem hasSum_besselJ_generating (z : ℂ) {t : ℂ} (ht : t ≠ 0) :
     |>.tsum_fiberwise fun p : ℕ × ℕ => (p.1 : ℤ) - p.2
   have hxy : x + y = z / 2 * (t - t⁻¹) := by ring
   rw [← exp_add, hxy] at hf
-  refine hf.congr_fun fun m => ?_
-  rw [← (Int.subNatNatFiberEquiv m).tsum_eq]
-  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg m
-  · simp only [Int.subNatNatFiberEquiv_apply, Int.toNat_natCast, Int.toNat_neg_natCast, add_zero]
-    rw [(hasSum_diagonal z ht n).tsum_eq, Int.cast_natCast, zpow_natCast]
-  · -- The diagonal `p.2 − p.1 = n` is the diagonal `n` at `(−z, t⁻¹)`, which exchanges `x` and
-    -- `y`; `J_n(−z) = J_{−n}(z)` (`Complex.besselJ_neg_comm`) moves the sign to the order.
-    have h := hasSum_diagonal (-z) (inv_ne_zero ht) n
-    have hx' : -(-z / 2) * t⁻¹⁻¹ = x := by rw [inv_inv]; ring
-    have hy' : -z / 2 * t⁻¹ = y := by ring
-    rw [hx', hy'] at h
-    simp only [Int.subNatNatFiberEquiv_apply, Int.toNat_natCast, Int.toNat_neg_natCast, neg_neg,
-      add_zero]
-    simp_rw [mul_comm (x ^ _ / _)]
-    -- `J_{−n}(z) = J_n(−z)`, then normalize the powers and casts.
-    rw [h.tsum_eq, Int.cast_neg, besselJ_neg_comm]
-    simp only [inv_pow, zpow_neg, zpow_natCast, Int.cast_natCast]
+  exact hf.congr_fun fun m => (hasSum_besselJ_generating_fiber z ht m).tsum_eq.symm
 
 /-- The Bessel functions of integer order are absolutely summable: `∑_{m ∈ ℤ} ‖J_m(z)‖ < ∞`. -/
 theorem summable_norm_besselJ_int (z : ℂ) : Summable fun m : ℤ => ‖besselJ m z‖ :=
   summable_norm_iff.2 (by simpa using (hasSum_besselJ_generating z one_ne_zero).summable)
+
+/-- For integer order `n`, `J_n(z)` is the Laurent coefficient of degree `n` of
+`t ↦ exp ((z / 2) * t + (-z / 2) / t)` on the punctured plane (DLMF 10.12.1). -/
+theorem besselJ_int_eq_expLaurentCoeff (z : ℂ) (n : ℤ) :
+    besselJ n z = expLaurentCoeff (z / 2) (-z / 2) n := by
+  have h : HasLaurentSeriesOnAnnulus (fun t => exp (z / 2 * t + (-z / 2) / t))
+      (fun m : ℤ => besselJ m z) 0 0 ⊤ := by
+    refine hasLaurentSeriesOnAnnulus_of_hasSum fun t ht => ?_
+    have hexp : z / 2 * (t - t⁻¹) = z / 2 * t + (-z / 2) / t := by
+      simp only [div_eq_mul_inv]
+      ring
+    simpa only [sub_zero, smul_eq_mul, hexp] using hasSum_besselJ_generating z ht
+  exact congrFun (h.coeff_unique (hasLaurentSeriesOnAnnulus_expLaurentCoeff (z / 2) (-z / 2))) n
+
+/-- Neumann’s addition theorem (DLMF 10.23.2): `J_n(x + y)` is the sum of
+`J_{n-k}(x) J_k(y)` over all integer orders `k`. -/
+theorem hasSum_besselJ_addition (x y : ℂ) (n : ℤ) :
+    HasSum (fun k : ℤ => besselJ (↑(n - k) : ℂ) x * besselJ k y) (besselJ n (x + y)) := by
+  simpa only [besselJ_int_eq_expLaurentCoeff, add_div, neg_add] using
+    hasSum_expLaurentCoeff_mul_expLaurentCoeff (x / 2) (-x / 2) (y / 2) (-y / 2) n
 
 /-- The Jacobi–Anger expansion in `sin θ`: for all complex `z` and `θ`,
 `e^{iz sin θ} = ∑_{m ∈ ℤ} e^{imθ} J_m(z)`. -/

@@ -44,6 +44,8 @@ give residue-field generators even after restricting the source to an open subsc
   `Spec κ(s) ⟶ Spec k` from the residue field at the unique point is an isomorphism.
 * `AlgebraicGeometry.Spec.exists_algebra_residueField`: the residue field of `Spec k` is a finite
   `k`-algebra whose spectrum maps to `Spec k` by the canonical morphism.
+* `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_specMap_comp_of_surjective`: a geometric point lifts
+  along a surjective morphism after an extension of algebraically closed fields.
 * `AlgebraicGeometry.Scheme.eq_of_SpecMap_comp_fromSpecResidueField`: maps out of `κ(x)` are
   determined by their spectra composed with `Spec κ(x) ⟶ X`, since this morphism is a monomorphism.
 * `AlgebraicGeometry.Scheme.fromSpecResidueField_closedPoint_mem`: the closed point of
@@ -160,6 +162,18 @@ theorem Spec.exists_algebra_residueField {k : Type u} [Field k] (s : Spec (.of k
 section residueFieldCongr
 
 variable {X Y Z : Scheme.{u}}
+
+/-- Transporting a residue class along an equality of points sends it to the residue
+of the stalk element transported by `stalkCongr`. -/
+theorem Scheme.residue_cast (X : Scheme) {x y : X} (h : x = y)
+    (a : X.presheaf.stalk x) :
+    (h ▸ IsLocalRing.residue _ a : X.residueField y) =
+      X.residue y ((X.presheaf.stalkCongr (.of_eq h)).hom a) := by
+  subst y
+  simp only [Scheme.residue, TopCat.Presheaf.stalkCongr_hom,
+    TopCat.Presheaf.stalkSpecializes_refl, ConcreteCategory.id_apply]
+  rfl
+
 
 /-- The residue field map of a composite, with sources identified along `f x = y` and `g y = z`,
 is the composite of the residue field maps. -/
@@ -379,6 +393,22 @@ theorem Scheme.fromSpecAlgebraicClosure_apply (X : Scheme.{u}) (x : X)
 theorem Scheme.range_fromSpecAlgebraicClosure (X : Scheme.{u}) (x : X) :
     Set.range (X.fromSpecAlgebraicClosure x) = {x} :=
   Set.range_eq_singleton (X.fromSpecAlgebraicClosure_apply x)
+
+/-- **Geometric points lift along surjective morphisms** after an extension of fields: for a
+surjective `g : T ⟶ S` and a point `x : Spec Ω ⟶ S`, there are an algebraically closed extension
+`Ω'` of `Ω` and a geometric point `y : Spec Ω' ⟶ T` over `Spec Ω' ⟶ Spec Ω ⟶ S`. Here `Ω'` is an
+algebraic closure of the residue field of a point of `Spec Ω ×_S T`. -/
+theorem Scheme.Hom.exists_comp_eq_specMap_comp_of_surjective {S T : Scheme.{u}} (g : T ⟶ S)
+    [Surjective g] {Ω : Type u} [Field Ω] (x : Spec (.of Ω) ⟶ S) :
+    ∃ (Ω' : Type u) (_ : Field Ω') (_ : IsAlgClosed Ω') (_ : Algebra Ω Ω')
+      (y : Spec (.of Ω') ⟶ T), y ≫ g = Spec.map (CommRingCat.ofHom (algebraMap Ω Ω')) ≫ x := by
+  obtain ⟨z, -⟩ := (Limits.pullback.fst x g).surjective default
+  let e := (Limits.pullback x g).fromSpecAlgebraicClosure z
+  let : Algebra Ω (AlgebraicClosure ((Limits.pullback x g).residueField z)) :=
+    (Spec.preimage (e ≫ Limits.pullback.fst x g)).hom.toAlgebra
+  refine ⟨_, inferInstance, inferInstance, this, e ≫ Limits.pullback.snd x g, ?_⟩
+  rw [show Spec.map (CommRingCat.ofHom (algebraMap Ω _)) = e ≫ Limits.pullback.fst x g from
+    Spec.map_preimage _, Category.assoc, Category.assoc, Limits.pullback.condition]
 
 /-- Two ring maps out of the residue field `κ(x)` agree once their spectra agree after
 composition with the canonical morphism `Spec κ(x) ⟶ X`. -/

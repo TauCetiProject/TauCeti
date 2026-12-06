@@ -54,6 +54,8 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
 * `LinearMap.comp_tensorComponent`: contraction commutes with a functional on the left.
 * `LinearMap.tensorComponent_comp_tensorComponent`: successive contractions combine after
   reassociation.
+* `LinearMap.tensorComponent_comp_tensorComponent_assoc_symm_comm`: successive contractions
+  after reordering equal contraction by a pure dual.
 * `LinearMap.tensorComponent_mul`: contracting a product in an algebra tensor product against a
   functional which splits on products splits the contraction accordingly.
 * `LinearMap.lid_lTensor_apply` and `LinearMap.rid_rTensor_apply`: naturality of the left and
@@ -84,6 +86,8 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
   the first two factors.
 * `TensorProduct.CompatibleSMul.tensorProduct`: `K`-balanced and `R`-balanced tensors agreeing in
   `M ⊗[R] N` agree in `M ⊗[R] (N ⊗[K] P)`.
+* `TensorProduct.equivOfCompatibleSMul_tmul` and `TensorProduct.equivOfCompatibleSMul_symm_tmul`:
+  evaluating `TensorProduct.equivOfCompatibleSMul` and its inverse on pure tensors.
 * `TensorProduct.map_sum_left` and `TensorProduct.map_sum_right`: the tensor product of linear maps
   is additive in each factor over finite sums.
 * `TensorProduct.map_sub_left` and `TensorProduct.map_sub_right`, with their applied forms
@@ -316,6 +320,19 @@ theorem tensorComponent_comp_tensorComponent (phi : N →ₗ[R] R) (psi : P →�
         (TensorProduct.assoc R M N P).toLinearMap := by
   refine TensorProduct.ext_threefold fun m n p ↦ ?_
   simp [smul_smul]
+
+/-- Successive contractions after moving the last factor to the front equal contraction
+of the first two factors by their pure dual. The remaining factor is an arbitrary module. -/
+theorem tensorComponent_comp_tensorComponent_assoc_symm_comm
+    (α : Module.Dual R M) (β : Module.Dual R N) :
+    tensorComponent (M := P) α ∘ₗ tensorComponent β ∘ₗ
+        (TensorProduct.assoc R P M N).symm.toLinearMap ∘ₗ
+        (TensorProduct.comm R (M ⊗[R] N) P).toLinearMap =
+      (TensorProduct.lid R P).toLinearMap ∘ₗ
+        TensorProduct.map (TensorProduct.dualDistrib R M N (α ⊗ₜ[R] β)) id := by
+  rw [← LinearMap.comp_assoc, tensorComponent_comp_tensorComponent]
+  ext m n p
+  simp [mul_comm]
 
 /-- Applying functionals to both factors is independent of the order of contraction. -/
 theorem comp_tensorComponent (psi : M →ₗ[R] R) (phi : N →ₗ[R] R) :
@@ -690,6 +707,27 @@ instance CompatibleSMul.tensorProduct [CompatibleSMul R K M N] :
       rw [smul_tmul']
       exact congrArg (LinearMap.lTensor M (((TensorProduct.mk K N P).flip p).restrictScalars R))
         (TensorProduct.smul_tmul (R := R) k m n)
+
+section
+
+variable (R) (A S : Type*) (M N) [CommSemiring A] [Module A M] [Module A N]
+  [SMulCommClass R A M] [CommSemiring S] [Module S M] [SMulCommClass R S M]
+  [SMulCommClass A S M] [CompatibleSMul R A M N] [CompatibleSMul A R M N]
+
+/-- Evaluating `TensorProduct.equivOfCompatibleSMul` on a pure tensor preserves the factors. -/
+@[simp]
+theorem equivOfCompatibleSMul_tmul (m : M) (n : N) :
+    equivOfCompatibleSMul R A S M N (m ⊗ₜ[A] n) = m ⊗ₜ[R] n :=
+  rfl
+
+/-- Evaluating `(TensorProduct.equivOfCompatibleSMul _ _ _ _ _).symm` on a pure tensor preserves
+the factors. -/
+@[simp]
+theorem equivOfCompatibleSMul_symm_tmul (m : M) (n : N) :
+    (equivOfCompatibleSMul R A S M N).symm (m ⊗ₜ[R] n) = m ⊗ₜ[A] n :=
+  rfl
+
+end
 
 end CompatibleSMul
 

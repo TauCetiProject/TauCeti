@@ -92,6 +92,13 @@ theorem HypergraphRamseyProp.mono (h : HypergraphRamseyProp m f n) (hn : n ≤ N
   obtain ⟨k, S, -, hS, hc⟩ := h.exists_monochromatic_subset c (A := univ) (by simpa using hn)
   exact ⟨k, S, hS, hc⟩
 
+/-- When some colour exists, the hypergraph Ramsey property on `n` vertices forces some demand to
+be at most `n`: the monochromatic set of a constant colouring has at most `n` vertices. -/
+theorem HypergraphRamseyProp.exists_le [Nonempty K] (h : HypergraphRamseyProp m f n) :
+    ∃ k, f k ≤ n := by
+  obtain ⟨k, S, hS, -⟩ := h fun _ ↦ Classical.arbitrary K
+  exact ⟨k, hS ▸ by simpa using S.card_le_univ⟩
+
 /-- A demand smaller than the uniformity is met as soon as that many vertices are available. -/
 theorem hypergraphRamseyProp_of_lt_uniformity {k : K} (hk : f k < m) (hn : f k ≤ n) :
     HypergraphRamseyProp m f n := by

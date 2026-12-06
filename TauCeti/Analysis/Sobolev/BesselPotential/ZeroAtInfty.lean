@@ -30,6 +30,11 @@ bounded operators.
   `s > n / 2`, sending `u` to its continuous representative, and `BesselPotentialSpace.toBCF` is
   the same embedding into the bounded continuous functions. Its image is `C^k` for
   `s > k + n / 2`, with derivatives of order at most `k` bounded by a constant times `‖u‖_{H^s}`.
+  The value `u x` of the continuous representative is jointly continuous in `u` and `x`
+  (`BesselPotentialSpace.continuous_toZeroAtInfty_apply`). For `s > 1 + n / 2` the continuous
+  representative of `u` is moreover Lipschitz, with constant a multiple of `‖u‖_{H^s}`
+  (`BesselPotentialSpace.exists_lipschitzWith_toZeroAtInfty`), and its derivative at `x` is
+  jointly continuous in `u` and `x` (`BesselPotentialSpace.continuous_fderiv_toZeroAtInfty`).
   It turns multiplication by a Schwartz function `φ` into pointwise multiplication
   (`BesselPotentialSpace.toZeroAtInfty_smulLeftCLM_apply`). A continuous function representing
   `u` is bounded by the sup norm of this embedding
@@ -63,7 +68,7 @@ noncomputable section
 
 open MeasureTheory Module Set TemperedDistribution Filter TopologicalSpace
 open scoped SchwartzMap BesselPotentialSpace ZeroAtInfty Distributions BoundedContinuousFunction
-open scoped ContDiff
+open scoped ContDiff NNReal
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -165,6 +170,14 @@ by `toZeroAtInfty`. -/
 theorem coe_toBCF (u : H^{s}(E, F)) : ⇑(toBCF hs u) = ⇑(toZeroAtInfty hs u) := by
   ext x
   simp [toBCF]
+
+variable (hs) in
+/-- The continuous representative `u x` of `u ∈ H^s`, `s > dim E / 2`, is jointly continuous in
+`u` and `x`. -/
+theorem continuous_toZeroAtInfty_apply :
+    Continuous fun q : H^{s}(E, F) × E ↦ toZeroAtInfty hs q.1 q.2 :=
+  (continuous_eval.comp ((toBCF (F := F) hs).continuous.prodMap continuous_id)).congr
+    fun q ↦ by simp
 
 /-- The tempered distribution `u ∈ H^s`, `s > dim E / 2`, is integration against its Sobolev
 embedding. -/
@@ -285,6 +298,32 @@ theorem exists_norm_iteratedFDeriv_toZeroAtInfty_le {k : ℕ}
     (by linarith)
   exact ⟨C, hC, fun u ↦ hbound u (toZeroAtInfty _ u).continuous
     (coeFn_inclusionLp_ae_eq_toZeroAtInfty h0 u)⟩
+
+/-- **The Sobolev embedding into Lipschitz functions.** For `s > 1 + dim E / 2` there is a
+constant `C` such that the Sobolev embedding of every `u ∈ H^s` is `C ‖u‖_{H^s}`-Lipschitz. -/
+theorem exists_lipschitzWith_toZeroAtInfty (hs : finrank ℝ E + 2 < 2 * s) :
+    ∃ C : ℝ≥0, ∀ u : H^{s}(E, F), LipschitzWith (C * ‖u‖₊) (toZeroAtInfty (by linarith) u) := by
+  have hk : finrank ℝ E + 2 * ((1 : ℕ) : ℝ) < 2 * s := by push_cast; linarith
+  obtain ⟨C, hC, hbound⟩ := exists_norm_iteratedFDeriv_toZeroAtInfty_le (F := F) hk
+  refine ⟨C.toNNReal, fun u ↦ lipschitzWith_of_nnNorm_fderiv_le
+    ((contDiff_toZeroAtInfty hk u).differentiable one_ne_zero) fun x ↦ ?_⟩
+  rw [← NNReal.coe_le_coe]
+  simpa [hC] using hbound u 1 le_rfl x
+
+/-- **The derivative of the Sobolev embedding is jointly continuous.** For `s > 1 + dim E / 2`,
+the derivative at `x` of the Sobolev embedding of `u ∈ H^s` is jointly continuous in `u` and
+`x`. -/
+theorem continuous_fderiv_toZeroAtInfty (hs : finrank ℝ E + 2 < 2 * s) :
+    Continuous fun q : H^{s}(E, F) × E ↦ fderiv ℝ (toZeroAtInfty (by linarith) q.1) q.2 := by
+  have hk : finrank ℝ E + 2 * ((1 : ℕ) : ℝ) < 2 * s := by push_cast; linarith
+  obtain ⟨C, hC, hbound⟩ := exists_norm_iteratedFDeriv_toZeroAtInfty_le (F := F) hk
+  have hd (u : H^{s}(E, F)) : Differentiable ℝ (toZeroAtInfty (by linarith) u) :=
+    (contDiff_toZeroAtInfty hk u).differentiable one_ne_zero
+  refine continuous_prod_of_continuous_lipschitzWith _ C.toNNReal
+    (fun u ↦ (contDiff_toZeroAtInfty hk u).continuous_fderiv one_ne_zero) fun x ↦ ?_
+  refine LipschitzWith.of_dist_le_mul fun u v ↦ ?_
+  rw [dist_eq_norm, ← fderiv_sub (hd u x) (hd v x)]
+  simpa [dist_eq_norm, hC] using hbound (u - v) 1 le_rfl x
 
 /-! ### The embedding into `C^k` functions with a fixed compact support -/
 

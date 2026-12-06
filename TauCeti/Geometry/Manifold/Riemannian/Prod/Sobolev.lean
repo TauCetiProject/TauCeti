@@ -142,11 +142,10 @@ private theorem exists_eigenbasis_prod :
     fun p ↦ ofSmooth ((u p.1).comp ContMDiffMap.fst * (v p.2).comp ContMDiffMap.snd),
     fun i ↦ by rw [hu, hb], fun i ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq (hμ i),
     hμ₀, fun j ↦ by rw [hv, hb'],
-    fun j ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq (hν j), hν₀, fun p ↦ ?_,
+    fun j ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq (hν j), hν₀,
+    toLp_ofSmooth_prod_mul_eq_mapₗᵢ_tensorProduct (fun i ↦ by rw [hu, hb]) fun j ↦ by rw [hv, hb'],
     fun p ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq
       (Manifold.smoothLaplaceBeltrami_prod_mul_of_eq_neg_smul (hμ p.1) (hν p.2))⟩
-  rw [toLp_ofSmooth_prod_mul, hu, hv, HilbertBasis.mapₗᵢ_apply,
-    HilbertBasis.tensorProduct_apply', prodL2Equiv_coe_tmul, hb, hb']
 
 /-- **`H¹` of a product is the intersection of two tensor products.** Let `M` and `N` be closed
 manifolds with smooth Riemannian metrics, and identify `L²(M × N)` with the completed Hilbert

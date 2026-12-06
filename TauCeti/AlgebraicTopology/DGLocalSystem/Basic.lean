@@ -93,18 +93,24 @@ section LoopChainRestriction
 variable {B B' : Type*} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' : B'}
   {R : Type*} [CommRing R]
 
-/- Instance search does not find that the loop chains at `b` act on the loop chains at `b'`,
-restricted along a morphism of DG algebras, by maps of degree zero; the general instance
+/- Instance search does not find that the loop chains at `b` act by maps of degree zero on a graded
+module over the loop chains at `b'` restricted along a morphism of DG algebras: the generic instance
+needs the `Algebra` structure of the chain algebra of the loop space while unifying, one
+pending-synthesis level deeper than instance search reaches. The general instance
 `TauCeti.gradedSMul_restrictScalarsGrading` is supplied for them here. -/
-/-- The action of `C_*(Ω_b B; R)` on `C_*(Ω_{b'} B'; R)` restricted along a morphism of DG algebras,
+/-- The action of `C_*(Ω_b B; R)` on a graded module over `C_*(Ω_{b'} B'; R)`, such as
+`C_*(Ω_{b'} B'; R)` itself or a DG local system at `b'`, restricted along a morphism of DG algebras,
 such as `C_*(Ωf)` (`TauCeti.loopChainMap`), respects degrees. -/
-instance instGradedSMulRestrictScalarsGradingLoopChain
+instance instGradedSMulRestrictScalarsGradingLoopChain {M : Type*} [AddCommGroup M] [Module R M]
+    [Module (loopChainAlgebra B' b' R)ᵐᵒᵖ M] {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
+    [SetLike.GradedSMul
+      (InternalGrading.ofDecomposition
+        (cubicalChainGrading (MooreLoopSpace B' b') R)).opposite.piece ℳ]
     (f : DGAlgHom (loopChain_isDGAlgebra B b R) (loopChain_isDGAlgebra B' b' R)) :
     SetLike.GradedSMul
       (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece
-      (IsDGRightModule.restrictScalarsGrading
-        (ℳ := cubicalChainGrading (MooreLoopSpace B' b') R) f) :=
-  gradedSMul_restrictScalarsGrading (ℳ := cubicalChainGrading (MooreLoopSpace B' b') R) f
+      (IsDGRightModule.restrictScalarsGrading (ℳ := ℳ) f) :=
+  gradedSMul_restrictScalarsGrading f
 
 end LoopChainRestriction
 

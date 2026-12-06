@@ -12,8 +12,7 @@ public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.OpenSubset
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens.Wedge
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ByParts
 import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
@@ -46,6 +45,8 @@ representative formula pairs it with the class of the constant function `1` to g
   compactly supported smooth top forms.
 * `TauCeti.integralTopForm_wedge_sub_left`: wedging with a fixed compactly supported form and
   integrating is additive in the other form, `∫ (A - B) ∧ θ = ∫ A ∧ θ - ∫ B ∧ θ`.
+* `TauCeti.integralTopForm_wedge_eq_of_sub_mem_exactForms`: forms whose difference is exact have
+  the same pairing `∫ A ∧ φ = ∫ B ∧ φ` with a compactly supported closed form `φ`.
 * `TauCeti.integralTopForm_cast_mextDerivₗ_wedge`: integration by parts,
   `∫ dα ∧ a = -(-1)^k ∫ α ∧ da` for a compactly supported form `a`.
 * `TauCeti.integralTopForm_wedge_extendByZero`: for open subsets `U ≤ W`,
@@ -108,13 +109,22 @@ theorem integralTopForm_eq_zero_of_mem_exactCompactlySupportedForms
     exact integralTopForm_mextDeriv_eq_zero o (β.isSmoothForm.of_le (by simp))
       ((mem_compactlySupportedForms I).mp hβ)
 
+omit [SigmaCompactSpace M] in
 /-- **Stokes' theorem on a closed manifold**: on a compact oriented boundaryless manifold, every
 exact top form integrates to zero. -/
 theorem integralTopForm_eq_zero_of_mem_exactForms [CompactSpace M]
     (o : Manifold.Orientation I M (Fin n)) {φ : SmoothForm I M ℝ n}
-    (hφ : φ ∈ exactForms I M n) : integralTopForm o φ.val = 0 :=
-  integralTopForm_eq_zero_of_mem_exactCompactlySupportedForms o
-    ((exactCompactlySupportedForms_eq_exactForms I n).ge hφ)
+    (hφ : φ ∈ exactForms I M n) : integralTopForm o φ.val = 0 := by
+  cases n with
+  | zero =>
+    rw [exactForms_zero, Submodule.mem_bot] at hφ
+    rw [hφ]
+    exact integralTopForm_zero o
+  | succ n =>
+    rw [exactForms_succ] at hφ
+    obtain ⟨β, rfl⟩ := hφ
+    rw [← SmoothForm.integralTopFormₗ_apply]
+    exact SmoothForm.integralTopFormₗ_mextDerivₗ_eq_zero o β
 
 /-- On an oriented boundaryless manifold, the wedge `ψ ∧ φ` of an exact form `ψ` with a compactly
 supported closed form `φ` integrates to zero. The primitive of `ψ` need not be compactly
@@ -159,41 +169,46 @@ theorem integralTopForm_wedge_sub_left (o : Manifold.Orientation I M (Fin (k + l
     (SmoothForm.wedge_mem_compactlySupportedForms _ hθ)
     (SmoothForm.wedge_mem_compactlySupportedForms _ hθ)
 
+/-- On an oriented boundaryless manifold, forms `A` and `B` whose difference is exact have the same
+pairing `∫ A ∧ φ = ∫ B ∧ φ` with every compactly supported closed form `φ`. The primitive of
+`A - B` need not be compactly supported. -/
+theorem integralTopForm_wedge_eq_of_sub_mem_exactForms
+    (o : Manifold.Orientation I M (Fin (k + l))) {A B : SmoothForm I M ℝ k}
+    (hAB : A - B ∈ exactForms I M k) {φ : SmoothForm I M ℝ l}
+    (hφ : φ ∈ compactlySupportedClosedForms I M l) :
+    integralTopForm o (RoughForm.wedge A.val φ.val) =
+      integralTopForm o (RoughForm.wedge B.val φ.val) := by
+  have hz := integralTopForm_wedge_eq_zero_of_mem_exactForms o hAB hφ
+  rw [SmoothForm.coe_wedge,
+    integralTopForm_wedge_sub_left o A B ((mem_compactlySupportedClosedForms I).1 hφ).1] at hz
+  exact sub_eq_zero.1 hz
+
 /-- **Integration by parts against a compactly supported form.** On an oriented boundaryless
 manifold of dimension `k + l + 1`, a smooth `k`-form `α` and a compactly supported smooth `l`-form
 `a` satisfy `∫ dα ∧ a = -(-1)^k ∫ α ∧ da`, the first integrand being transported to degree
-`k + l + 1`. This is Stokes' theorem for the compactly supported form `α ∧ a`. -/
+`k + l + 1`. This is the smooth case of the `C¹` integration by parts
+`TauCeti.integralTopForm_wedge_mextDeriv`, itself Stokes' theorem for the compactly supported form
+`α ∧ a`. -/
 theorem integralTopForm_cast_mextDerivₗ_wedge (o : Manifold.Orientation I M (Fin (k + l + 1)))
     (α : SmoothForm I M ℝ k) {a : SmoothForm I M ℝ l} (ha : a ∈ compactlySupportedForms I M l) :
     integralTopForm o (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
         (add_right_comm k 1 l) (SmoothForm.wedge (mextDerivₗ I k α) a)).val =
       -((-1 : ℝ) ^ k * integralTopForm o (SmoothForm.wedge α (mextDerivₗ I l a)).val) := by
-  have hγ := SmoothForm.wedge_mem_compactlySupportedForms α ha
-  set A := LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
-    (add_right_comm k 1 l) (SmoothForm.wedge (mextDerivₗ I k α) a)
-  set B := SmoothForm.wedge α (mextDerivₗ I l a)
-  have hA : A ∈ compactlySupportedForms I M (k + l + 1) :=
-    (cast_mem_compactlySupportedForms_iff I (add_right_comm k 1 l)).mpr
-      (SmoothForm.wedge_mem_compactlySupportedForms (mextDerivₗ I k α) ha)
-  have hB : (-1 : ℝ) ^ k • B ∈ compactlySupportedForms I M (k + l + 1) :=
-    Submodule.smul_mem _ _ (SmoothForm.wedge_mem_compactlySupportedForms α
-      (mextDerivₗ_mem_compactlySupportedForms I ha))
-  -- The transport along `k + (l + 1) = k + l + 1` in the Leibniz rule is the identity.
-  have hcast : LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
-      (add_assoc k l 1).symm B = B := by
-    refine Subtype.ext (funext fun x ↦ ?_)
+  -- The smooth degree transport has the rough degree transport as its underlying form.
+  have hcast : (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
+      (add_right_comm k 1 l) (SmoothForm.wedge (mextDerivₗ I k α) a)).val =
+        LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ RoughForm I M ℝ q) (add_right_comm k 1 l)
+          ((mextDeriv α.val).wedge a.val) := by
+    funext x
     ext v
-    rw [SmoothForm.cast_apply]
-    simp only [Function.comp_def, Fin.cast_eq_self]
-  -- Stokes' theorem for `α ∧ a`, expanded by the Leibniz rule.
-  have hstokes := integralTopForm_eq_zero_of_mem_exactCompactlySupportedForms o
-    (φ := mextDerivₗ I (k + l) (SmoothForm.wedge α a)) (by
-      rw [exactCompactlySupportedForms_succ]
-      exact ⟨_, hγ, rfl⟩)
-  rw [SmoothForm.mextDerivₗ_wedge, hcast,
-    integralTopForm_add_of_mem_compactlySupportedForms o hA hB, Submodule.coe_smul,
-    integralTopForm_smul] at hstokes
-  linarith
+    rw [SmoothForm.cast_apply, RoughForm.cast_apply, SmoothForm.coe_wedge, mextDerivₗ_apply]
+  have hbp := integralTopForm_wedge_mextDeriv (j := k) (k := l) o (α.isSmoothForm.of_le (by simp))
+    (a.isSmoothForm.of_le (by simp)) ((mem_compactlySupportedForms ..).mp ha)
+  rw [hcast, ← integralTopForm_reindex_finCongr (add_right_comm k 1 l).symm, SmoothForm.coe_wedge,
+    mextDerivₗ_apply, hbp]
+  have hsq : ((-1 : ℝ) ^ k) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
+  linear_combination (-integralTopForm (o.reindex (finCongr (add_right_comm k 1 l).symm))
+    ((mextDeriv α.val).wedge a.val)) * hsq
 
 omit [BoundarylessManifold I M] [SigmaCompactSpace M] in
 /-- **Integration against an extension by zero.** For open subsets `U ≤ W`, a smooth form `φ` on

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Basic
 public import Mathlib.RingTheory.Binomial
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -223,7 +223,7 @@ theorem isElliptic_besselPotential (s : ℝ) :
   rw [principal_besselPotential, HomogeneousSymbol.coefficient_smul, Pi.smul_apply,
     coefficient_normRpow_of_ne_zero _ _ _ hξ, ← Complex.coe_smul (‖ξ‖ ^ s), smul_smul,
     ContinuousLinearMap.isInvertible_smul_iff (by exact_mod_cast hpos.ne')]
-  simpa using ContinuousLinearMap.isInvertible_equiv (f := ContinuousLinearEquiv.refl ℂ V)
+  simp
 
 end ClassicalSymbol
 

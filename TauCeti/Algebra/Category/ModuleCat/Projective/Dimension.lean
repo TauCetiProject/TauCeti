@@ -223,7 +223,7 @@ universe u v
 
 /-- Every module over a principal ideal ring without zero divisors has projective dimension at
 most one. -/
-instance hasProjectiveDimensionLE_one_of_isPrincipalIdealRing {R : Type u} [CommRing R]
+instance hasProjectiveDimensionLE_one_of_isPrincipalIdealRing {R : Type u} [Ring R]
     [NoZeroDivisors R] [IsPrincipalIdealRing R] [Small.{v} R] (M : ModuleCat.{v} R) :
     HasProjectiveDimensionLE M 1 := by
   apply (forall_hasProjectiveDimensionLE_one_iff_projective_of_mono (ModuleCat.{v} R)).mpr ?_ M

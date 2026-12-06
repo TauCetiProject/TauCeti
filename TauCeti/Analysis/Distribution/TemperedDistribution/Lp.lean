@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Function.Lp.One
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Fourier.Continuous
@@ -62,6 +63,8 @@ function by a function of temperate growth multiplies the function pointwise
   against `μ`.
 * `MeasureTheory.Lp.toTemperedDistribution_apply_eq_integral_inner`: for complex `u`, the pairing
   `∫ φ • u` is `∫ ⟪conj φ, u⟫` in the inner product of `ℂ`.
+* `MeasureTheory.Lp.toTemperedDistribution_apply_eq_inner`: for `u ∈ L²`, the pairing `∫ φ • u`
+  is the `L²` inner product `⟪conj φ, u⟫`.
 * `MeasureTheory.Lp.toTemperedDistribution_injective`: an `Lᵖ` function is determined by its
   tempered distribution.
 * `MeasureTheory.Lp.exists_seq_forall_eq_zero_of_forall_toTemperedDistribution_apply_eq_zero`:
@@ -170,6 +173,13 @@ theorem toTemperedDistribution_apply_eq_integral_inner (u : Lp ℂ p μ) (φ : �
   rw [Lp.toTemperedDistribution_apply]
   congr 1 with x
   rw [conjCLM_apply, RCLike.inner_apply', RCLike.conj_conj, smul_eq_mul]
+
+open scoped InnerProductSpace in
+/-- The tempered distribution of a complex `L²` function `u` applied to a Schwartz function `φ` is
+the `L²` inner product `⟪conj φ, u⟫` of `u` with the conjugate of `φ`. -/
+theorem toTemperedDistribution_apply_eq_inner (u : Lp ℂ 2 μ) (φ : 𝓢(E, ℂ)) :
+    (u : 𝓢'(E, ℂ)) φ = ⟪(conjCLM φ).toLp 2 μ, u⟫_ℂ := by
+  rw [toTemperedDistribution_apply_eq_integral_inner, SchwartzMap.integral_inner_eq_inner_toLp]
 
 /-- The `Lᵖ` class of a function `f` of temperate growth is, as a tempered distribution,
 integration against `f`. -/

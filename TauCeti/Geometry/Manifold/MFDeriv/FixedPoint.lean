@@ -17,6 +17,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Dynamics.FixedPoints.Topology
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.LinearAlgebra.Determinant.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Order.Interval.Finset.Nat
@@ -265,7 +266,7 @@ theorem _root_.Diffeomorph.isNondegenerateFixedPt_iff_of_semiconj {F H' N : Type
     rw [IsFixedPt, IsFixedPt, ← h x]
     exact Φ.injective.eq_iff
   have hdiff : MDifferentiableAt J J g (Φ x) ↔ MDifferentiableAt I I f x := by
-    rw [← Φ.mdifferentiableAt_comp_diffeomorph_iff hn, ← hcomp,
+    rw [← (Φ.isLocalDiffeomorph x).mdifferentiableAt_comp_iff hn, ← hcomp,
       Φ.mdifferentiableAt_diffeomorph_comp_iff hn]
   have hl (w : E) : (mfderiv J I Φ.symm (Φ x) (mfderiv I J Φ x w) : E) = w :=
     Φ.mfderiv_symm_apply_mfderiv_apply hn x w

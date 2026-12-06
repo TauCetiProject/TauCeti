@@ -35,6 +35,8 @@ the ambient group.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_iff`,
   `TauCeti.HopfIdeal.mem_lieSubalgebra_iff_of_toIdeal_eq_span`: membership means vanishing on the
   Hopf ideal, or just on a chosen set of ideal generators.
+* `TauCeti.HopfIdeal.lieSubalgebra_antitone`: a smaller closed subgroup has a smaller Lie
+  algebra.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_sup_iff`: a derivation lies in the tangent Lie algebra
   of an intersection of closed subgroups exactly when it lies in both tangent Lie algebras.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_equalizer_iff`: the Lie algebra of an equalizer is the
@@ -311,6 +313,14 @@ theorem lieSubalgebra_augmentation :
     rw [mem_toIdeal, mem_augmentation]
     simp)
   simpa only [map_sub, d.map_algebraMap, sub_zero, _root_.zero_apply] using hx
+
+/-- The tangent Lie algebra is antitone in the defining Hopf ideal: if `I ≤ J`, then the closed
+subgroup cut out by `J` is contained in the one cut out by `I`, and so is its Lie algebra. -/
+theorem lieSubalgebra_antitone :
+    Antitone fun I : HopfIdeal R H ↦ I.lieSubalgebra (B := B) := by
+  intro I J hIJ d hd
+  rw [mem_lieSubalgebra_iff] at hd ⊢
+  exact fun x hx ↦ hd x (hIJ hx)
 
 /-- The tangent Lie algebra cut out by a join of Hopf ideals consists of the derivations
 belonging to both tangent Lie algebras. -/

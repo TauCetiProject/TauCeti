@@ -28,6 +28,7 @@ the single block of the product of the `X t`.
   weighted by `A ⊗ₖ Bᵀ`.
 * `Matrix.dotProduct_one_kronecker_mulVec`: the pairing for `1 ⊗ₖ A` is the sum of the
   pairings for `A` on its blocks.
+* `Matrix.kronecker_mulVec_mul`: `A ⊗ₖ B` acts on a product vector componentwise.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
 -/
@@ -64,11 +65,21 @@ theorem mul_mul_apply_eq_sum_kronecker_transpose {R m₁ m₂ n₁ n₂ : Type*}
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ mul_right_comm _ _ _
 
 /-- Pairing two vectors against `1 ⊗ₖ A` sums the pairings against `A` on the blocks. -/
-theorem dotProduct_one_kronecker_mulVec {R m n : Type*} [NonAssocSemiring R]
-    [Fintype m] [DecidableEq m] [Fintype n] (A : Matrix n n R) (x y : m × n → R) :
+theorem dotProduct_one_kronecker_mulVec {R m n n' : Type*} [NonAssocSemiring R]
+    [Fintype m] [DecidableEq m] [Fintype n] [Fintype n'] (A : Matrix n n' R)
+    (x : m × n → R) (y : m × n' → R) :
     x ⬝ᵥ (((1 : Matrix m m R) ⊗ₖ A) *ᵥ y) =
       ∑ i, (fun j ↦ x (i, j)) ⬝ᵥ (A *ᵥ fun j ↦ y (i, j)) := by
   simp [dotProduct, mulVec, Fintype.sum_prod_type, Matrix.one_apply, ite_mul, Finset.sum_ite_eq]
+
+/-- A Kronecker product acts on a product vector componentwise:
+`((A ⊗ₖ B) *ᵥ (fun p ↦ x p.1 * y p.2)) (i, j) = (A *ᵥ x) i * (B *ᵥ y) j`. -/
+theorem kronecker_mulVec_mul {R m n m' n' : Type*} [CommSemiring R] [Fintype n] [Fintype n']
+    (A : Matrix m n R) (B : Matrix m' n' R) (x : n → R) (y : n' → R) :
+    (A ⊗ₖ B) *ᵥ (fun p ↦ x p.1 * y p.2) = fun p ↦ (A *ᵥ x) p.1 * (B *ᵥ y) p.2 := by
+  ext ⟨i, j⟩
+  simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
 
 variable {R l m : Type*} [Semiring R] [Fintype l] [DecidableEq l] [Fintype m] [DecidableEq m]
 

@@ -14,8 +14,9 @@ import Mathlib.Algebra.Homology.Additive
 Restricting an extension by zero recovers the original module sheaf; this is checked on the
 empty and full opens. On the distinguished open `D(2)` of `Spec ℤ`, the projection formula also
 gives the comparison for a structure sheaf placed in degree `-3`, after applying extension by zero
-degreewise. This tests the ordinary formula on single complexes; tensor totalization of
-arbitrary complexes requires an additional comparison.
+degreewise. This tests the ordinary formula on single complexes; the projection formula for total
+tensor products of complexes is checked in
+`TauCeti/Examples/AlgebraicGeometry/Modules/KFlatRestriction.lean`.
 -/
 
 noncomputable section

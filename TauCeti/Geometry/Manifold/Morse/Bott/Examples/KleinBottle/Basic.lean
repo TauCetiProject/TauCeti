@@ -47,7 +47,8 @@ index `0` (`TauCeti.KleinBottle.manifoldMorseIndex_height_mk_one`,
 `TauCeti.KleinBottle.manifoldMorseIndex_height_mk_neg_one`): these are the ranks of their
 negative normal bundles.
 In the angular coordinates `[t, θ] = [t, e^{iθ}]` (`TauCeti.KleinBottle.mkAngle`), the height
-is `cos θ` (`TauCeti.KleinBottle.height_mkAngle`), the angle `0` is `C₁`
+is `cos θ` (`TauCeti.KleinBottle.height_mkAngle`, and `TauCeti.KleinBottle.height_comp_angleCover`
+along the angular cover `(θ, t) ↦ [t, θ]`), the angle `0` is `C₁`
 (`TauCeti.KleinBottle.mkAngle_zero`) and the angles `±π` are `C₀`
 (`TauCeti.KleinBottle.mkAngle_pi`, `TauCeti.KleinBottle.mkAngle_neg_pi`).
 
@@ -146,6 +147,10 @@ theorem height_mk (t : ℝ) (z : sphere (0 : ℂ) 1) : height (mk t z) = (z : �
 @[simp]
 theorem height_mkAngle (t θ : ℝ) : height (mkAngle t θ) = Real.cos θ := by
   rw [mkAngle_def, height_mk, Circle.coe_homeomorphSphere_exp_re]
+
+/-- The height function read on the plane of angular coordinates is `cos θ`. -/
+theorem height_comp_angleCover : height ∘ angleCover = fun x : ℝ × ℝ ↦ Real.cos x.1 :=
+  funext fun x ↦ by rw [comp_apply, angleCover_apply, height_mkAngle]
 
 /-- On the cylinder, the height function is the height of the circle, a function of the second
 factor. -/
