@@ -83,9 +83,10 @@ theorem isMulCentral_e_const : IsMulCentral (e (P := P) (fun _ : Fin n => c)) :=
     simp [diagonal_def, Pi.single_apply]
   rw [h]
   refine isMulCentral_diagonal _ fun i σ => ?_
-  have h : (i ∘ σ = fun _ => c) ↔ i = fun _ => c :=
-    σ.surjective.injective_comp_right.eq_iff (b := fun _ => c)
-  simp only [Pi.single_apply, h]
+  have hc : (i ∘ σ = fun _ => c) ↔ i = fun _ => c := by
+    simpa only [Function.comp_def] using
+      σ.surjective.injective_comp_right.eq_iff (b := fun _ => c)
+  simp only [Pi.single_apply, hc]
 
 /-- The generator images of `toNilHecke` satisfy the quiver Hecke relations. -/
 private theorem toNilHeckeRelations :

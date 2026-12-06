@@ -59,10 +59,11 @@ variable {n : ℕ} {B : Type*} [Ring B] [Algebra k B]
 /-- Generator families satisfying the relations for `P'` give generator families for `P`
 by relabelling the sequence idempotents along `σ`. -/
 theorem Relations.relabel (σ : I ≃ J) (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j)
-    (h : Relations (P := P') E Y Ψ) : Relations (P := P) (fun i => E (σ ∘ i)) Y Ψ :=
-  h.restrict σ.toEmbedding hQ
-    ((Fintype.sum_equiv (Equiv.arrowCongr (Equiv.refl _) σ) _ E fun _ => rfl).trans
-      h.sum_idempotents)
+    (h : Relations (P := P') E Y Ψ) : Relations (P := P) (fun i => E (σ ∘ i)) Y Ψ := by
+  simpa only [Equiv.coe_toEmbedding] using
+    h.restrict σ.toEmbedding (by simpa only [Equiv.coe_toEmbedding] using hQ)
+      ((Fintype.sum_equiv (Equiv.arrowCongr (Equiv.refl _) σ) _ E fun _ => rfl).trans
+        h.sum_idempotents)
 
 end Relations
 

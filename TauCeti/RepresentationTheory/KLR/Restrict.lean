@@ -45,7 +45,7 @@ along the composite embedding.
 
 * `TauCeti.KLR.QuiverHeckeAlgebra.isMulCentral_rangeIdempotent`: `E` is central.
 * `TauCeti.KLR.QuiverHeckeAlgebra.restrictColorsLift_restrictColors` and
-  `TauCeti.KLR.QuiverHeckeAlgebra.eq_restrictColorsLift`: the universal property.
+  `TauCeti.KLR.QuiverHeckeAlgebra.restrictColorsLift_unique`: the universal property.
 * `TauCeti.KLR.QuiverHeckeAlgebra.restrictColors_surjective` and
   `TauCeti.KLR.QuiverHeckeAlgebra.ker_restrictColors`: `Rₙ(P')` is the quotient of `Rₙ(P)` by
   `1 - E`.
@@ -339,11 +339,12 @@ theorem restrictColorsLift_restrictColors (a : QuiverHeckeAlgebra P n) :
     DFunLike.congr_fun h a
   refine hom_ext (forall_of_comp_of_exists_notMem f (fun j => by simp) (fun i hi => ?_))
     (fun r => by simp) (fun r => by simp)
-  rw [AlgHom.comp_apply, restrictColors_e_eq_zero f hQ hi, map_zero, ← mul_one (g (e i)),
-    ← hg, ← map_mul, e_mul_rangeIdempotent_eq_zero P f hi, map_zero]
+  have hgi : g (e i) = 0 := by
+    rw [← mul_one (g (e i)), ← hg, ← map_mul, e_mul_rangeIdempotent_eq_zero P f hi, map_zero]
+  simp [restrictColors_e_eq_zero f hQ hi, hgi]
 
 /-- The factorization through `restrictColors` is unique. -/
-theorem eq_restrictColorsLift (h : QuiverHeckeAlgebra P' n →ₐ[k] C)
+theorem restrictColorsLift_unique (h : QuiverHeckeAlgebra P' n →ₐ[k] C)
     (hh : h.comp (restrictColors f hQ) = g) : h = restrictColorsLift f hQ g hg := by
   refine hom_ext (fun j => ?_) (fun r => ?_) (fun r => ?_)
   · rw [restrictColorsLift_e, ← hh, AlgHom.comp_apply, restrictColors_e_comp]
