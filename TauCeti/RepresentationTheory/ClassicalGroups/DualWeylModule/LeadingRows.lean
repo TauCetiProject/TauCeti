@@ -245,13 +245,13 @@ theorem eval_bideterminant_blockDiagOne_eq_zero (hμ : μ.colLen 0 ≤ q + n)
       have hle := hmono.monotone (a := ⟨a₀, ha₀⟩) (b := r) (Fin.mk_le_mk.mpr (Nat.le_of_not_lt hlt))
       exact ne_of_gt (lt_of_lt_of_le ha₀lt hle)
   by_cases hltq : (S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt)).val < q
-  · rw [(Fin.ext rfl : S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt) =
-        Fin.castAdd M ⟨_, hltq⟩), blockDiagOne_castAdd_castAdd,
-      Matrix.one_apply_ne (by simp [Fin.ext_iff, hrne])]
+  · rw [(Fin.ext (Fin.val_castAdd M ⟨_, hltq⟩).symm :
+        S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt) = Fin.castAdd M ⟨_, hltq⟩),
+      blockDiagOne_castAdd_castAdd, Matrix.one_apply_ne (by simp [Fin.ext_iff, hrne])]
   · have hrow : S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt) =
         Fin.natAdd q ⟨(S.filling r j _).val - q, by
           have := (S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt)).isLt; omega⟩ :=
-      Fin.ext (by simp; omega)
+      Fin.ext (by simp only [Fin.val_natAdd]; omega)
     rw [hrow, blockDiagOne_natAdd_castAdd]
 
 /-- **Evaluation compatibility of `leadingWedgeMatrix`:** for every commutative ring `R` and every
@@ -283,8 +283,11 @@ theorem exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix
       tensorEmbedding R (q + M) μ *ᵥ η =
         leadingWedgeMatrix R q M μ *ᵥ (tensorEmbedding R M (μ.dropRows q) *ᵥ ζ) := by
   classical
+  -- 1. Build the candidate integer matrix `Φ` from the SSYT rows of `leadingWedgeMatrix * ι`.
   let Φ : Matrix (BoundedSSYT (q + M) μ) (BoundedSSYT M (μ.dropRows q)) ℤ :=
     (leadingWedgeMatrix ℤ q M μ * tensorEmbedding ℤ M (μ.dropRows q)).submatrix ofBoundedSSYT id
+  -- 2. Verify `tensorEmbedding * Φ = leadingWedgeMatrix * tensorEmbedding` over `ℚ` by density
+  --    of evaluation vectors.
   have hQ : tensorEmbedding ℚ (q + M) μ * Φ.map (Int.castRingHom ℚ) =
       leadingWedgeMatrix ℚ q M μ * tensorEmbedding ℚ M (μ.dropRows q) := by
     have hspan := span_range_evalVector_eq_top (K := ℚ) (N := M) (n := μ.colLen 0) (μ.dropRows q)
@@ -310,6 +313,7 @@ theorem exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix
     simp only [Equiv.coe_refl, Equiv.refl_symm, Function.comp_id,
       submatrix_tensorEmbedding_ofBoundedSSYT, Matrix.one_mulVec] at hrec
     rw [← hrec]
+  -- 3. Descend from `ℚ` to `ℤ` via `Int.cast_injective`, then base-change to `R`.
   have hZ : tensorEmbedding ℤ (q + M) μ * Φ =
       leadingWedgeMatrix ℤ q M μ * tensorEmbedding ℤ M (μ.dropRows q) := by
     ext S U

@@ -234,7 +234,7 @@ theorem mem_range_leadingWedge_iff {q M : ℕ} {S : ColumnStrictFilling (q + M) 
       simp only [heq] at h1
       rw [h1, filling_ofFilling _ _]
       have := S.le_val_filling hij
-      exact Fin.ext (by simp [heq]; omega)
+      exact Fin.ext (by simp only [Fin.val_natAdd, heq]; omega)
 
 end ColumnStrictFilling
 
