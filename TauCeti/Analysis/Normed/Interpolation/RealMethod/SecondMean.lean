@@ -298,18 +298,6 @@ theorem meanENormSnd_indicator {s : Set ℝ} (hs : MeasurableSet s) (u : ℝ →
   congr 1 with t
   by_cases ht : t ∈ s <;> simp [ht]
 
-/-- For `t ∈ [a, b]` with `0 < a`, a nonnegative `y` is at most
-`max (a ^ c) (b ^ c) * (t ^ (-c) * y)` for every real exponent `c`. -/
-private theorem le_max_rpow_mul_rpow_neg_mul {a b t : ℝ} (ha : 0 < a) (ht : t ∈ Icc a b) (c : ℝ)
-    {y : ℝ} (hy : 0 ≤ y) : y ≤ max (a ^ c) (b ^ c) * (t ^ (-c) * y) := by
-  have htpos := ha.trans_le ht.1
-  calc y = t ^ c * (t ^ (-c) * y) := by
-        rw [← mul_assoc, ← Real.rpow_add htpos, add_neg_cancel, Real.rpow_zero, one_mul]
-    _ ≤ max (a ^ c) (b ^ c) * (t ^ (-c) * y) := by
-        gcongr
-        simpa using Real.rpow_le_max_mul_rpow ha zero_le_one (by simpa using ht.1)
-          (by simpa using ht.2) c
-
 /-- For `1 ≤ p₀`, a strongly measurable intersection-valued function with finite first weighted
 norm is Bochner integrable in `X₀` on every interval `[a, b]` with `0 < a`, since the weight
 `t ^ (-θ)` is bounded away from zero there. -/
@@ -323,7 +311,7 @@ theorem integrableOn_interFst_Icc (hp₀ : 1 ≤ p₀) (hu : AEStronglyMeasurabl
   refine (((hg.restrict _).integrable hp₀).const_mul (max (a ^ θ) (b ^ θ))).mono'
     (C.interFst.continuous.comp_aestronglyMeasurable hu).restrict ?_
   filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
-  exact le_max_rpow_mul_rpow_neg_mul ha ht θ (norm_nonneg _)
+  exact Real.le_max_rpow_mul_rpow_neg_mul ha ht θ (norm_nonneg _)
 
 /-- For `1 ≤ p₁`, a strongly measurable intersection-valued function with finite second weighted
 norm is Bochner integrable in `X₁` on every interval `[a, b]` with `0 < a`, since the weight
@@ -338,19 +326,7 @@ theorem integrableOn_interSnd_Icc (hp₁ : 1 ≤ p₁) (hu : AEStronglyMeasurabl
   refine (((hg.restrict _).integrable hp₁).const_mul (max (a ^ (θ - 1)) (b ^ (θ - 1)))).mono'
     (C.interSnd.continuous.comp_aestronglyMeasurable hu).restrict ?_
   filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
-  simpa only [neg_sub] using le_max_rpow_mul_rpow_neg_mul ha ht (θ - 1) (norm_nonneg _)
-
-/-- Almost every `t` for `dt / t` lies in `[1 / (n + 1), n + 1]` for all large `n`. -/
-private theorem ae_eventually_mem_Icc :
-    ∀ᵐ t ∂multHaar, ∀ᶠ n : ℕ in atTop, t ∈ Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1) := by
-  filter_upwards [ae_pos_multHaar] with t ht
-  have hinv : ∀ᶠ n : ℕ in atTop, ((n : ℝ) + 1)⁻¹ ≤ t := by
-    simpa only [one_div] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually
-      (eventually_le_nhds ht)
-  have hle : ∀ᶠ n : ℕ in atTop, t ≤ (n : ℝ) + 1 :=
-    (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).eventually_ge_atTop t
-  filter_upwards [hinv, hle] with n h₁ h₂
-  exact ⟨h₁, h₂⟩
+  simpa only [neg_sub] using Real.le_max_rpow_mul_rpow_neg_mul ha ht (θ - 1) (norm_nonneg _)
 
 /-- For a finite exponent `p₀`, the first weighted norm of the part of `u` outside
 `[1 / (n + 1), n + 1]` tends to zero as `n → ∞`. -/
@@ -362,7 +338,8 @@ theorem tendsto_meanENormFst_indicator_compl_Icc (hp₀ : p₀ ≠ ⊤)
   exact tendsto_eLpNorm_restrict_of_ae_eventually_notMem hp₀
     (memLp_iff.2 (by rwa [meanENormFst_def] at h₀))
     (.of_forall fun _ ↦ measurableSet_Icc.compl.nullMeasurableSet)
-    (ae_eventually_mem_Icc.mono fun _ ht ↦ ht.mono fun _ h ↦ notMem_compl_iff.2 h)
+    (ae_eventually_mem_Icc_inv_natCast_add_one_multHaar.mono fun _ ht ↦
+      ht.mono fun _ h ↦ notMem_compl_iff.2 h)
 
 /-- For a finite exponent `p₁`, the second weighted norm of the part of `u` outside
 `[1 / (n + 1), n + 1]` tends to zero as `n → ∞`. -/
@@ -374,7 +351,8 @@ theorem tendsto_meanENormSnd_indicator_compl_Icc (hp₁ : p₁ ≠ ⊤)
   exact tendsto_eLpNorm_restrict_of_ae_eventually_notMem hp₁
     (memLp_iff.2 (by rwa [meanENormSnd_def] at h₁))
     (.of_forall fun _ ↦ measurableSet_Icc.compl.nullMeasurableSet)
-    (ae_eventually_mem_Icc.mono fun _ ht ↦ ht.mono fun _ h ↦ notMem_compl_iff.2 h)
+    (ae_eventually_mem_Icc_inv_natCast_add_one_multHaar.mono fun _ ht ↦
+      ht.mono fun _ h ↦ notMem_compl_iff.2 h)
 
 end Truncation
 
