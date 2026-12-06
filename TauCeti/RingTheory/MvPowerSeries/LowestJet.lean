@@ -46,8 +46,8 @@ above.
 * `MvPowerSeries.coeff_homogeneousComponent_mem_range_of_subst`: if `F(χ(X_1), …)` is integral for
   a tangent coordinate `χ`, so is the degree-`p` component of `F` for every `p ≤ ord F`.
 * `MvPowerSeries.exists_coeff_mul_subst_eq_pow_mul_intCast` and
-  `MvPowerSeries.exists_pow_norm_le_norm_coeff_mul_subst`: the lowest coefficient after the
-  analytic substitution and the multiplier.
+  `MvPowerSeries.exists_pow_norm_le_norm_coeff_mul_subst`: the lowest coefficient after
+  substituting `φ(X_i)` and multiplying by `u` with `constantCoeff u = 1`.
 
 ## References
 
@@ -156,8 +156,8 @@ theorem coeff_homogeneousComponent_mem_range_of_subst {A : Type*} [CommRing A] [
   split_ifs
   exacts [hF d, zero_mem _]
 
-/-- **The lowest coefficient after an analytic substitution.** Let `F ≠ 0` be a power series
-such that `F(χ(X_1), χ(X_2), …)` has integer coefficients for a tangent coordinate
+/-- **The lowest coefficient after substitution and a normalized multiplier.** Let `F ≠ 0` be a
+power series such that `F(χ(X_1), χ(X_2), …)` has integer coefficients for a tangent coordinate
 `χ = X + O(X²)`. Substitute a series `φ` without constant term for every variable and multiply
 by a series `u` with constant coefficient `1`. Then some coefficient of total degree
 `β = ord F` is `φ'(0)^β` times a nonzero integer. -/
