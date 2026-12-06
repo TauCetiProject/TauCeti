@@ -206,11 +206,23 @@ def mapSubtypeHom (N : Subgroup G) :
       {p : Subgroup G × Subgroup G | p.1.IsCompositionStep p.2} :=
   ⟨fun H ↦ H.map N.subtype, fun {_ _} h ↦ h.map_subtype⟩
 
+/-- `mapSubtypeHom N` sends a subgroup of `N` to its image in `G`. -/
+@[simp]
+theorem mapSubtypeHom_apply (N : Subgroup G) (H : Subgroup N) :
+    mapSubtypeHom N H = H.map N.subtype :=
+  (rfl)
+
 /-- Pulling subgroups of `G ⧸ N` back to `G` preserves composition steps. -/
 def comapMkHom (N : Subgroup G) [N.Normal] :
     SetRel.Hom {p : Subgroup (G ⧸ N) × Subgroup (G ⧸ N) | p.1.IsCompositionStep p.2}
       {p : Subgroup G × Subgroup G | p.1.IsCompositionStep p.2} :=
   ⟨fun H ↦ H.comap (mk' N), fun {_ _} h ↦ h.comap _ (mk'_surjective N)⟩
+
+/-- `comapMkHom N` sends a subgroup of `G ⧸ N` to its preimage in `G`. -/
+@[simp]
+theorem comapMkHom_apply (N : Subgroup G) [N.Normal] (H : Subgroup (G ⧸ N)) :
+    comapMkHom N H = H.comap (mk' N) :=
+  (rfl)
 
 /-- The pushed composition series of `N` ends where the pulled-back composition series of `G ⧸ N`
 starts, at `N`. -/
