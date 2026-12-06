@@ -159,7 +159,8 @@ private theorem twiceTowerDeg_le :
     _ = (x : ℝ) ^ 11 * (2 * log (D.b : ℝ) ^ (1 / 5 : ℝ)) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hlog (by positivity)
 
-private theorem log_auxiliaryModulus_le :
+/-- The two auxiliary primes together cost at most `22 * log b` on the logarithmic scale. -/
+theorem log_auxiliaryModulus_le :
     log ((D.p₀ * D.p₁ : ℕ) : ℝ) ≤ 22 * log (D.b : ℝ) := by
   rw [Nat.cast_mul]
   have h₀ : (D.p₀ : ℝ) ≤ (D.b : ℝ) ^ 11 := by exact_mod_cast D.p₀_mem.2
