@@ -40,7 +40,8 @@ theorem Representation.Equiv.continuous_linearMap_apply (e : Representation.Equi
   have heq : (fun g : G ↦ l (ρ₂ g y)) = fun g : G ↦ (l.comp e.toLinearMap) (ρ₁ g (e.symm y)) := by
     funext g
     have hρ := Representation.IntertwiningMap.isIntertwining ρ₁ ρ₂ e.toIntertwiningMap g (e.symm y)
-    simpa using congrArg l hρ.symm
+    rw [Representation.Equiv.coe_toIntertwiningMap, Representation.Equiv.apply_symm_apply] at hρ
+    rw [LinearMap.comp_apply, Representation.Equiv.coe_toLinearMap, hρ]
   rwa [heq]
 
 /-- Weak continuity of a representation against `k`-linear maps into a topological `k`-module `E` is
