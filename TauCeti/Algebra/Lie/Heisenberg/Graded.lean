@@ -263,13 +263,17 @@ def gradedFormalVertexAxioms (k : R) :
 /-- The grading is the native total creation-weight grading. -/
 @[simp] theorem gradedFormalVertexAxioms_grading (k : R) :
     (gradedFormalVertexAxioms k).grading =
-      weightPiece (Module.Basis.singleton PUnit.{1} R) := rfl
+      weightPiece (Module.Basis.singleton PUnit.{1} R) := by
+  unfold gradedFormalVertexAxioms
+  rfl
 
 /-- The underlying state-field algebra is the native Heisenberg reconstruction at level k. -/
 @[simp] theorem gradedFormalVertexAxioms_toFormalVertexAxioms (k : R) :
     (gradedFormalVertexAxioms k).toFormalVertexAxioms =
       formalVertexAxioms (k • LinearMap.mul R R)
-        (by simpa only [levelForm] using levelForm_symm k) := rfl
+        (by simpa only [levelForm] using levelForm_symm k) := by
+  unfold gradedFormalVertexAxioms A levelForm
+  rfl
 
 omit [HasUniqueDiv (TauCeti.HeisenbergFockSpace R R)] in
 /-- Creation weight one consists exactly of scalar multiples of the first generator. -/
@@ -316,7 +320,7 @@ theorem weightOneZeroProduct_eq_zero (k : R)
   rw [TauCeti.GradedFormalVertexAxioms.coe_weightOneZeroProduct_apply_apply]
   rw [gradedFormalVertexAxioms_toFormalVertexAxioms]
   rw [← hc, ← hd]
-  simp [A, TauCeti.HeisenbergFockSpace.formalVertexAxioms_field_ι_single_zero,
+  simp [TauCeti.HeisenbergFockSpace.formalVertexAxioms_field_ι_single_zero,
     TauCeti.HeisenbergFockSpace.ncoeff_bosonField,
     TauCeti.HeisenbergFockSpace.modeOperator_zero]
 
