@@ -44,6 +44,9 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
 * `PadicComplexInt.mem_iff_norm_le_one`: `𝓞_ℂ_[p]` is the closed unit ball of the norm.
 * `PadicComplexInt.integers_normedFieldValuation`: `𝓞_ℂ_[p]` is the ring of integers of `ℂ_[p]`
   for the norm-induced valuation `NormedField.valuation`.
+* `PadicComplexInt.normedValuationIntegerEquiv` (with `coe_normedValuationIntegerEquiv`,
+  `coe_normedValuationIntegerEquiv_symm`): the canonical ring equivalence between
+  `(NormedField.valuation (K := ℂ_[p])).integer` and `𝓞_ℂ_[p]`.
 * `PadicComplexInt.isAdicComplete_span_p`, `PadicComplexInt.instIsIntegrallyClosed`,
   `PadicComplexInt.instIsAbsolutelyIntegrallyClosed`: `𝓞_ℂ_[p]` is `p`-adically complete,
   integrally closed, and absolutely integrally closed.
@@ -101,6 +104,26 @@ theorem _root_.PadicComplexInt.integers_normedFieldValuation :
   { hom_inj := Subtype.val_injective
     map_le_one x := (hmem x).1 x.property
     exists_of_le_one {x} hx := ⟨⟨x, (hmem x).2 hx⟩, rfl⟩ }
+
+/-- The canonical ring equivalence between `(NormedField.valuation (K := ℂ_[p])).integer` and
+`𝓞_ℂ_[p]`, obtained via `RingEquiv.subringCongr`. -/
+noncomputable def _root_.PadicComplexInt.normedValuationIntegerEquiv :
+    (NormedField.valuation (K := ℂ_[p])).integer ≃+* 𝓞_ℂ_[p] :=
+  RingEquiv.subringCongr <| Subring.ext fun _ ↦
+    (Valuation.mem_integer_iff _ _).trans <|
+      Valued.integer.mem_iff.trans PadicComplexInt.mem_iff_norm_le_one.symm
+
+@[simp]
+theorem _root_.PadicComplexInt.coe_normedValuationIntegerEquiv
+    (x : (NormedField.valuation (K := ℂ_[p])).integer) :
+    ((PadicComplexInt.normedValuationIntegerEquiv p x : 𝓞_ℂ_[p]) : ℂ_[p]) = x.val := by
+  rfl
+
+@[simp]
+theorem _root_.PadicComplexInt.coe_normedValuationIntegerEquiv_symm (x : 𝓞_ℂ_[p]) :
+    (((PadicComplexInt.normedValuationIntegerEquiv p).symm x :
+      (NormedField.valuation (K := ℂ_[p])).integer) : ℂ_[p]) = x.val := by
+  rfl
 
 /-- The norm of `p` in `ℂ_[p]` is `p⁻¹`. -/
 @[simp]

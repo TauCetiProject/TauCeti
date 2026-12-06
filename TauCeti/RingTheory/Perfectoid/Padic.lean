@@ -6,9 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.Complex
+public import TauCeti.NumberTheory.Padics.Complex.Basic
+public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
+public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.Field
+public import TauCeti.RingTheory.Perfectoid.FontaineTheta
 public import TauCeti.RingTheory.Perfectoid.IsAlgClosed
-import TauCeti.NumberTheory.Padics.Complex.Basic
+public import TauCeti.RingTheory.WittVector.PadicInt
+
+import TauCeti.RingTheory.Perfectoid.PreTilt.Map
+import TauCeti.RingTheory.Perfectoid.UniformTilt.IsAlgClosed
 
 /-!
 # `ℂ_p` is perfectoid and `ℚ_p` is not
@@ -33,6 +40,10 @@ roots.
   compatible `p`-power roots.
 * `TauCeti.Perfectoid.not_isPerfectoidTateRing_padicComplex_prod_padic`: nor is `ℂ_p × ℚ_p`, a
   factor of a perfectoid product being perfectoid.
+* `PadicComplexInt.instIsAbsolutelyIntegrallyClosedPreTilt`: `PreTilt 𝓞_ℂ_[p] p` is absolutely
+  integrally closed.
+* `PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap`: Fontaine's `θ` along
+  `TauCeti.WittVector.padicIntHom` agrees with `PadicComplex.integralCoefficientMap`.
 
 ## References
 
@@ -101,5 +112,40 @@ perfectoid product are perfectoid. -/
 theorem not_isPerfectoidTateRing_padicComplex_prod_padic :
     ¬ IsPerfectoidTateRing p (ℂ_[p] × ℚ_[p]) :=
   fun h ↦ not_isPerfectoidTateRing_padic p (isPerfectoidTateRing_prod_iff.mp h).2
+
+/-- The tilt `PreTilt 𝓞_ℂ_[p] p` of `𝓞_ℂ_[p]` is absolutely integrally closed. -/
+instance _root_.PadicComplexInt.instIsAbsolutelyIntegrallyClosedPreTilt :
+    TauCeti.IsAbsolutelyIntegrallyClosed (PreTilt 𝓞_ℂ_[p] p) := by
+  have : Fact ¬IsUnit (p : (NormedField.valuation (K := ℂ_[p])).integer) :=
+    ⟨fun h ↦ (Fact.out : ¬IsUnit (p : 𝓞_ℂ_[p]))
+      (by
+        simpa only [map_natCast] using
+          h.map (PadicComplexInt.normedValuationIntegerEquiv p).toRingHom)⟩
+  have : TauCeti.IsAbsolutelyIntegrallyClosed
+      (PreTilt (NormedField.valuation (K := ℂ_[p])).integer p) :=
+    PreTilt.instIsAbsolutelyIntegrallyClosed (C := ℂ_[p]) (p := p)
+  exact .of_surjective
+    (PreTilt.mapEquiv p (PadicComplexInt.normedValuationIntegerEquiv p)).toRingHom
+    (PreTilt.mapEquiv p (PadicComplexInt.normedValuationIntegerEquiv p)).surjective
+
+/-- Fontaine's `θ` restricted along `TauCeti.WittVector.padicIntHom` agrees with
+`PadicComplex.integralCoefficientMap : ℤ_[p] →+* 𝓞_ℂ_[p]`. -/
+theorem _root_.PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap (x : ℤ_[p]) :
+    WittVector.fontaineTheta 𝓞_ℂ_[p] p (TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p) x) =
+      PadicComplex.integralCoefficientMap p x := by
+  refine sub_eq_zero.mp <|
+    IsHausdorff.haus' (I := Ideal.span {(p : 𝓞_ℂ_[p])}) (M := 𝓞_ℂ_[p]) _ fun n ↦ ?_
+  rw [SModEq.zero, smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow,
+    Ideal.mem_span_singleton]
+  obtain ⟨y, hy⟩ : ((p : ℤ_[p]) ^ n) ∣ (x - (PadicInt.appr x n : ℤ_[p])) :=
+    Ideal.mem_span_singleton.mp (PadicInt.appr_spec n x)
+  refine ⟨WittVector.fontaineTheta 𝓞_ℂ_[p] p
+      (TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p) y) -
+      PadicComplex.integralCoefficientMap p y, ?_⟩
+  have hsub : x = (PadicInt.appr x n : ℤ_[p]) + (p : ℤ_[p]) ^ n * y := by
+    linear_combination hy
+  conv_lhs => rw [hsub]
+  simp only [map_add, map_natCast, map_mul, map_pow]
+  ring
 
 end TauCeti.Perfectoid
