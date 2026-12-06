@@ -93,18 +93,27 @@ private theorem annihilation_mem_G (b : Module.Basis ι R H) (B : LinearMap.Bili
         (fun i : Σ _ : ℕ, ι ↦ (i.1 : ℤ) + 1) ((i.1 : ℤ) + 1 + (-(j : ℤ) - 1)) := by
     have he : D (MvPolynomial.X i) =
         MvPolynomial.C (((j : R) + 1) * B h ((Finsupp.single i.1 (b i.2)) j)) := by
-      simp [D, E, coordinates, equivMvPolynomial_symm_X, Finsupp.coe_basis, annihilation_ι]
+      change E (annihilation B j h (E.symm (MvPolynomial.X i))) = _
+      rw [show E.symm (MvPolynomial.X i) =
+        _root_.SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) from
+          by simpa only [Finsupp.coe_basis] using
+            equivMvPolynomial_symm_X (Finsupp.basis fun _ : ℕ ↦ b) i]
+      rw [annihilation_ι, E.commutes, Algebra.algebraMap_eq_smul_one,
+        MvPolynomial.smul_eq_C_mul, mul_one]
     rw [he]
     by_cases hij : i.1 = j
     · subst j
-      simpa using MvPolynomial.isWeightedHomogeneous_C
-        (w := fun i : Σ _ : ℕ, ι ↦ (i.1 : ℤ) + 1) _
-    · simp only [Finsupp.single_apply, if_neg (Ne.symm hij), map_zero, mul_zero]
+      convert MvPolynomial.isWeightedHomogeneous_C
+        (w := fun i : Σ _ : ℕ, ι ↦ (i.1 : ℤ) + 1) _ using 1
+      ring
+    · simp only [Finsupp.single_apply, ite_eq_right hij, map_zero, mul_zero]
       exact MvPolynomial.isWeightedHomogeneous_zero _ _ _
   have hc := (mem_G b).mp hp
   have hd := hc.derivation (-(j : ℤ) - 1) D hD
   apply (mem_G b).mpr
-  simpa [D, E, LinearMap.comp_apply, sub_eq_add_neg, add_assoc] using hd
+  change (E (annihilation B j h p)).IsWeightedHomogeneous _ _
+  change (E (annihilation B j h (E.symm (E p)))).IsWeightedHomogeneous _ _ at hd
+  simpa only [E.symm_apply_apply, sub_eq_add_neg, add_assoc] using hd
 
 private theorem hasWeight_bosonField (b : Module.Basis ι R H) (B : LinearMap.BilinForm R H)
     (h : H) : HasWeight (G b) 1 (bosonField B h) := by
@@ -117,14 +126,18 @@ private theorem hasWeight_bosonField (b : Module.Basis ι R H) (B : LinearMap.Bi
     | zero => simp [modeOperator_zero]
     | succ j =>
       rw [Int.ofNat_eq_natCast, Nat.cast_succ, modeOperator_natCast_add_one_apply]
-      convert annihilation_mem_G b B j h hp using 1 <;> omega
+      have hw : q + 1 - ((j : ℤ) + 1) - 1 = q - j - 1 := by ring
+      rw [hw]
+      exact annihilation_mem_G b B j h hp
   | negSucc j =>
     rw [show Int.negSucc j = -(j : ℤ) - 1 by omega, modeOperator_neg_natCast_sub_one_apply]
     apply (mem_G b).mpr
     rw [map_mul]
     have hh := ι_single_mem_weightPiece b j h
     have hhZ := (mem_G b).mp ((G_natCast b (j + 1)).symm ▸ hh)
-    convert hhZ.mul ((mem_G b).mp hp) using 1 <;> push_cast <;> omega
+    convert hhZ.mul ((mem_G b).mp hp) using 1
+    push_cast
+    ring
 
 variable [HasUniqueDiv (HeisenbergFockSpace R H)]
 
@@ -133,16 +146,19 @@ private theorem hasWeight_field_creation_pow (b : Module.Basis ι R H)
     {p : HeisenbergFockSpace R H} {w : ℤ}
     (hp : HasWeight (G b) w ((formalVertexAxioms B hB).field p)) :
     HasWeight (G b) (e * ((i.1 : ℤ) + 1) + w)
-      ((formalVertexAxioms B hB).field (ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) ^ e * p)) := by
+      ((formalVertexAxioms B hB).field
+        (_root_.SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) ^ e * p)) := by
   induction e with
   | zero => simpa using hp
   | succ e ih =>
-    have he : ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) ^ (e + 1) * p =
-        ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) *
-          (ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) ^ e * p) := by rw [pow_succ]; ring
+    have he : _root_.SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) ^ (e + 1) * p =
+        _root_.SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) *
+          (_root_.SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) ^ e * p) := by
+      rw [pow_succ]
+      ring
     rw [he]
     have hfield := formalVertexAxioms_field_modeOperator_apply B hB (b i.2)
-      (-(i.1 : ℤ) - 1) (ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) ^ e * p)
+      (-(i.1 : ℤ) - 1) (_root_.SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) ^ e * p)
     simp only [modeOperator_neg_natCast_sub_one_apply] at hfield
     rw [hfield]
     convert (hasWeight_bosonField b B (b i.2)).nthProduct ih (-(i.1 : ℤ) - 1) using 1
@@ -217,12 +233,16 @@ def gradedFormalVertexAxioms (b : Module.Basis ι R H)
 /-- The graded reconstruction has the canonical creation-weight pieces. -/
 @[simp] theorem gradedFormalVertexAxioms_grading (b : Module.Basis ι R H)
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm) :
-    (gradedFormalVertexAxioms b B hB).grading = weightPiece b := rfl
+    (gradedFormalVertexAxioms b B hB).grading = weightPiece b := by
+  unfold gradedFormalVertexAxioms
+  rfl
 
 /-- The underlying vertex algebra is the existing reconstruction from the boson currents. -/
 @[simp] theorem gradedFormalVertexAxioms_toFormalVertexAxioms (b : Module.Basis ι R H)
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm) :
-    (gradedFormalVertexAxioms b B hB).toFormalVertexAxioms = formalVertexAxioms B hB := rfl
+    (gradedFormalVertexAxioms b B hB).toFormalVertexAxioms = formalVertexAxioms B hB := by
+  unfold gradedFormalVertexAxioms
+  rfl
 
 /-- Every pair in the entire weight-one space has zero zero-product, for every symmetric form. -/
 @[simp] theorem weightOneZeroProduct_eq_zero (b : Module.Basis ι R H)
@@ -230,8 +250,10 @@ def gradedFormalVertexAxioms (b : Module.Basis ι R H)
     (x y : (gradedFormalVertexAxioms b B hB).grading 1) :
     (gradedFormalVertexAxioms b B hB).weightOneZeroProduct x y = 0 := by
   have hx : (x : HeisenbergFockSpace R H) ∈
-      LinearMap.range (SymmetricAlgebra.ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle 0) :=
-    weightPiece_one_eq_range b ▸ x.property
+      LinearMap.range (_root_.SymmetricAlgebra.ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle 0) :=
+    by
+      rw [← weightPiece_one_eq_range b]
+      simpa only [gradedFormalVertexAxioms_grading] using x.property
   obtain ⟨h, hh⟩ := hx
   apply Subtype.ext
   rw [TauCeti.GradedFormalVertexAxioms.coe_weightOneZeroProduct_apply_apply,

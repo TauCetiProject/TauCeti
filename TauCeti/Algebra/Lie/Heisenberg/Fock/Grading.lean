@@ -269,8 +269,8 @@ theorem ι_single_mem_weightPiece (b : Module.Basis ι R H) (j : ℕ) (h : H) :
     rw [LinearMap.range_eq_map, ← b.span_eq, Submodule.map_span]
     apply Submodule.span_le.mpr
     rintro _ ⟨x, ⟨i, rfl⟩, rfl⟩
-    simpa only [LinearMap.comp_apply, Finsupp.lsingle_apply] using
-      ι_single_basis_mem_weightPiece b j i
+    change SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j (b i)) ∈ weightPiece b (j + 1)
+    exact ι_single_basis_mem_weightPiece b j i
   exact hr ⟨h, rfl⟩
 
 private theorem weight_one_exponent {d : (Σ _ : ℕ, ι) →₀ ℕ}
@@ -278,22 +278,24 @@ private theorem weight_one_exponent {d : (Σ _ : ℕ, ι) →₀ ℕ}
     ∃ i : ι, d = Finsupp.single ⟨0, i⟩ 1 := by
   classical
   let w : (Σ _ : ℕ, ι) → ℕ := fun i ↦ i.1 + 1
-  letI : Finsupp.NonTorsionWeight ℕ w := Finsupp.nonTorsionWeight_of ℕ w (by simp [w])
-  have hne : d ≠ 0 := by intro h; simpa [h] using hd
+  let : Finsupp.NonTorsionWeight ℕ w := Finsupp.nonTorsionWeight_of ℕ w (by simp [w])
+  have hne : d ≠ 0 := by intro h; simp [h] at hd
   obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hne
   have hw : w i ≤ 1 := hd ▸ Finsupp.le_weight_of_ne_zero' w hi
   have h0 : i.1 = 0 := by dsimp [w] at hw; omega
   have hs := Finsupp.weight_sub_single_add (w := w) hi
   have hz : Finsupp.weight w (d - Finsupp.single i 1) = 0 := by
     change Finsupp.weight w d = 1 at hd
-    simp only [hd, w, h0] at hs
+    rw [show Finsupp.weight w d = 1 from hd, show w i = 1 by simp [w, h0]] at hs
     omega
   have hsub := (Finsupp.weight_eq_zero_iff_eq_zero w).mp hz
-  refine ⟨i.2, ?_⟩
+  rcases i with ⟨n, i⟩
+  dsimp at h0
+  subst n
+  refine ⟨i, ?_⟩
   have he := Finsupp.sub_add_single_one_cancel hi
   rw [hsub, zero_add] at he
-  have hi0 : i = ⟨0, i.2⟩ := by cases i; simp_all
-  simpa only [hi0] using he.symm
+  exact he.symm
 
 /-- The full weight-one space consists exactly of the states h(-1)|0⟩, for arbitrary h. -/
 theorem weightPiece_one_eq_range (b : Module.Basis ι R H) :
@@ -318,7 +320,13 @@ theorem weightPiece_one_eq_range (b : Module.Basis ι R H) :
     simp only [Finsupp.coe_basis] at hX
     rw [hX]
     refine ⟨(E p).coeff d • b i, ?_⟩
-    simp [E, f, hi, Algebra.algebraMap_eq_smul_one, Algebra.smul_def]
+    simp only [← hi]
+    have hC : E.symm (MvPolynomial.C ((E p).coeff d)) =
+        ((E p).coeff d) • (1 : HeisenbergFockSpace R H) := by
+      rw [← mul_one (MvPolynomial.C ((E p).coeff d)),
+        ← MvPolynomial.smul_eq_C_mul, map_smul, map_one]
+    rw [hC, smul_mul_assoc, one_mul]
+    exact map_smul f ((E p).coeff d) (b i)
   · rintro _ ⟨h, rfl⟩
     exact ι_single_mem_weightPiece b 0 h
 
