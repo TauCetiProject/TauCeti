@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Algebra.RestrictScalars
 public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 import Mathlib.FieldTheory.Galois.Basic
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Topology.Algebra.Group.Basic
@@ -501,28 +500,27 @@ theorem hodgeTateMaps_comp_restrictScalarsHom [FiniteDimensional K L]
     AlgEquiv.restrictScalarsHom ℚ_[p]
   let rKL : (PadicAlgCl p ≃ₐ[L] PadicAlgCl p) →* (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :=
     AlgEquiv.restrictScalarsHom K
-  have hj : jK.comp rKL = jL := by ext g x; rfl
-  let b := Module.finBasis K L
-  let S : Set (PadicAlgCl p) := Set.range fun i ↦ algebraMap L (PadicAlgCl p) (b i)
-  have : Finite S := (Set.finite_range _).to_subtype
-  let F : IntermediateField ℚ_[p] (PadicAlgCl p) := IntermediateField.adjoin ℚ_[p] S
-  have : FiniteDimensional ℚ_[p] F :=
-    IntermediateField.finiteDimensional_adjoin fun x _ ↦ Algebra.IsIntegral.isIntegral x
+  have hj : jK.comp rKL = jL := by
+    ext g x
+    simp only [MonoidHom.comp_apply, jK, jL, rKL, AlgEquiv.restrictScalarsHom_apply,
+      AlgEquiv.coe_restrictScalars]
+  have hev := AlgEquiv.eventually_fix_algebraMap_of_finite (M := ℚ_[p]) (K := K) (F := L)
+    (E := PadicAlgCl p) fun _ ↦ Algebra.IsIntegral.isIntegral _
   ext f
   rw [mem_hodgeTateMaps, mem_hodgeTateMaps]
   refine forall_congr' fun x ↦ ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
   · rw [eventually_comap] at hf ⊢
-    filter_upwards [hf, F.fixingSubgroup_isOpen.mem_nhds (one_mem _)] with σ hσ hF g hg
+    filter_upwards [hf, hev] with σ hσ hfix g hg
     have hfixL : ∀ c : L, g (algebraMap L (PadicAlgCl p) c) = algebraMap L (PadicAlgCl p) c :=
-      AlgEquiv.eq_of_eq_on_basis b g fun i ↦ by
-        have hfix := hF ⟨algebraMap L (PadicAlgCl p) (b i),
-          IntermediateField.subset_adjoin ℚ_[p] S ⟨i, rfl⟩⟩
-        rw [← hg] at hfix
-        exact hfix
+      hfix g fun y ↦ by
+        rw [← hg, AlgEquiv.restrictScalarsHom_apply, AlgEquiv.coe_restrictScalars]
     let gL : PadicAlgCl p ≃ₐ[L] PadicAlgCl p :=
       { g.toRingEquiv with
         map_smul' := fun c y ↦ by simp [Algebra.smul_def, hfixL c] }
-    have hrg : rKL gL = g := by ext y; rfl
+    have hrg : rKL gL = g := by
+      ext y
+      simp only [rKL, AlgEquiv.restrictScalarsHom_apply, AlgEquiv.coe_restrictScalars, gL,
+        AlgEquiv.coe_mk, AlgEquiv.toEquiv_eq_coe, EquivLike.coe_coe]
     exact hrg ▸ hσ gL (by rw [← DFunLike.congr_fun hj gL, MonoidHom.comp_apply, hrg, hg])
   · rw [eventually_comap] at hf ⊢
     filter_upwards [hf] with σ hσ g hg
