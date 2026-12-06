@@ -892,7 +892,8 @@ theorem eq_zero_of_stationaryCylinderOperator_eq_zero (hJ : ∀ t, ω.Compatible
   -- Hence `∂s ξ` vanishes on every slice `[0, 1]`, and by periodicity everywhere.
   have hs0 (s t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : fderiv ℝ ξ (s, t) stdComplexLineReal = 0 := by
     have hz := eqOn_zero_of_setIntegral_rect_eq_zero (show s - 1 < s + 1 by linarith)
-      zero_lt_one hfc hf0 (by rw [hid (by linarith), hΦ, hΦ, sub_self])
+      zero_lt_one hfc.continuousOn (fun z _ ↦ hf0 z)
+      (by rw [hid (by linarith), hΦ, hΦ, sub_self])
       (show (s, t) ∈ Icc (s - 1) (s + 1) ×ˢ Icc 0 1 from ⟨⟨by linarith, by linarith⟩, ht⟩)
     by_contra hne
     have h₁ := (hJ t).associated_pos hne
