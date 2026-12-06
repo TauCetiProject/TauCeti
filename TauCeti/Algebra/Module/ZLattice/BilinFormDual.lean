@@ -43,7 +43,8 @@ The dual for `-B` is the dual for `B` (`LinearMap.BilinForm.dualSubmodule_neg`),
 alternating form, whose flip is `-B`, double duality reads `(L^⊥)^⊥ = L`.
 
 These are used for the Riemann form of an Appell–Humbert datum in
-`TauCeti.Analysis.Complex.AppellHumbert.Frobenius`.
+`TauCeti.Analysis.Complex.AppellHumbert.Frobenius` and for the alternating dual lattice of
+`TauCeti.NumberTheory.EisensteinKronecker.Dual`.
 -/
 
 public section

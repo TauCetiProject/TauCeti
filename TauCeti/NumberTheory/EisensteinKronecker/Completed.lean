@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.EisensteinKronecker.Series
 
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.NumberTheory.LSeries.MellinEqDirichlet
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # The completed Eisenstein–Kronecker series as a Mellin transform
@@ -109,6 +110,13 @@ variable {h : ι → ℝ} (Λ : Submodule ℤ (ι → ℂ)) (ν : ι → ℕ) (z
 theorem kroneckerThetaTerm_neg_self (t : ℝ) : kroneckerThetaTerm h ν z w t (-z) = 0 := by
   simp [kroneckerThetaTerm]
 
+/-- Away from the singular point `l = -z`, a theta summand is given by its defining formula. -/
+theorem kroneckerThetaTerm_of_ne (t : ℝ) {l : ι → ℂ} (hl : l ≠ -z) :
+    kroneckerThetaTerm h ν z w t l =
+      (∏ i, conj (z i + l i) ^ ν i) * exp (2 * Real.pi * I * (hermitianPairing h l w).im) *
+        Real.exp (-Real.pi * (hermitianPairing h (z + l) (z + l)).re * t) := by
+  simp [kroneckerThetaTerm, hl]
+
 /-- For a positive definite form, a summand of the series is
 `conj(z + l)^ν · exp(2πi Im H(l, w)) / (Re H(z + l, z + l))^s` for every `l`, including the
 singular point `l = -z`, where both sides vanish, provided `s ≠ 0`. -/
@@ -133,39 +141,27 @@ private theorem norm_kroneckerTerm_eq_div_rpow (hh : ∀ i, 0 < h i) {s : ℂ} (
   · subst hl
     simp [Real.zero_rpow hs]
   · have hpos := re_hermitianPairing_self_pos hh (add_eq_zero_iff_eq_neg'.not.2 hl)
-    simp only [norm_mul, norm_exp, norm_prod, norm_pow, Complex.norm_conj, mul_re, re_ofNat,
-      ofReal_re, im_ofNat, ofReal_im, mul_zero, sub_zero, I_re, zero_mul, mul_im, I_im, mul_one,
-      add_zero, Real.exp_zero]
-    rw [Real.rpow_def_of_pos hpos, mul_comm (Real.log _)]
+    rw [norm_prod_conj_pow_mul_exp_im, Real.rpow_def_of_pos hpos, mul_comm (Real.log _)]
 
 /-- A theta summand at `t > 0` is at most `k! (π t)⁻ᵏ` times the norm of the summand of the
-series at `s = k`, since `exp(-x) ≤ k! x⁻ᵏ` for `x > 0`. -/
+series at `s = k`. -/
 private theorem norm_kroneckerThetaTerm_le (hh : ∀ i, 0 < h i) {t : ℝ} (ht : 0 < t) (k : ℕ)
     (l : ι → ℂ) :
     ‖kroneckerThetaTerm h ν z w t l‖ ≤
       k.factorial * (Real.pi * t)⁻¹ ^ k * ‖kroneckerTerm h ν z w k l‖ := by
-  rw [norm_kroneckerTerm]
-  unfold kroneckerThetaTerm
-  split_ifs with hl
-  · simp
+  by_cases hl : l = -z
+  · simp [hl]
   have hzl : z + l ≠ 0 := add_eq_zero_iff_eq_neg'.not.2 hl
   set N := (hermitianPairing h (z + l) (z + l)).re
   have hN : 0 < N := re_hermitianPairing_self_pos hh hzl
-  have hx : 0 < Real.pi * N * t := by positivity
-  rw [norm_mul, norm_mul, norm_exp, norm_real, Real.norm_eq_abs, Real.abs_exp, norm_prod]
-  simp only [norm_pow, Complex.norm_conj, mul_re, re_ofNat, ofReal_re, im_ofNat, ofReal_im,
-    mul_zero, sub_zero, I_re, zero_mul, mul_im, I_im, mul_one, add_zero, natCast_re]
-  rw [Real.exp_zero, mul_one, Real.exp_natCast_mul, Real.exp_log hN]
-  have key : Real.exp (-Real.pi * N * t) ≤ k.factorial * (Real.pi * t)⁻¹ ^ k / N ^ k := by
-    have hexp := Real.pow_div_factorial_le_exp (Real.pi * N * t) hx.le k
-    calc Real.exp (-Real.pi * N * t) = (Real.exp (Real.pi * N * t))⁻¹ := by
-          rw [← Real.exp_neg, neg_mul, neg_mul]
-      _ ≤ ((Real.pi * N * t) ^ k / k.factorial)⁻¹ := inv_anti₀ (by positivity) hexp
-      _ = _ := by
-        rw [inv_pow, ← div_eq_mul_inv, inv_div, mul_right_comm _ N, mul_pow, div_div]
-  calc (∏ x, ‖z x + l x‖ ^ ν x) * Real.exp (-Real.pi * N * t)
-      ≤ (∏ x, ‖z x + l x‖ ^ ν x) * (k.factorial * (Real.pi * t)⁻¹ ^ k / N ^ k) :=
-        mul_le_mul_of_nonneg_left key (by positivity)
+  rw [kroneckerThetaTerm_of_ne ν z w t hl, norm_kroneckerTerm]
+  simp only [hl, ↓reduceIte]
+  rw [norm_mul, norm_prod_conj_pow_mul_exp_im, norm_real, Real.norm_eq_abs, Real.abs_exp,
+    natCast_re, Real.exp_natCast_mul, Real.exp_log hN, neg_mul, neg_mul]
+  calc (∏ x, ‖z x + l x‖ ^ ν x) * Real.exp (-(Real.pi * N * t))
+      ≤ (∏ x, ‖z x + l x‖ ^ ν x) * (k.factorial / (Real.pi * N * t) ^ k) :=
+        mul_le_mul_of_nonneg_left (TauCeti.exp_neg_le_factorial_div_pow (by positivity) k)
+          (by positivity)
     _ = _ := by ring
 
 /-- The Eisenstein–Kronecker theta function converges absolutely for `t > 0`. -/
@@ -208,7 +204,9 @@ theorem mellin_kroneckerTheta [DiscreteTopology Λ] [IsZLattice ℝ Λ] (hh : �
       (fun l ↦ if p l = 0 then 0 else a l * Real.exp (-Real.pi * p l * t))
       (kroneckerTheta h Λ ν z w t) := by
     convert hasSum_kroneckerTheta Λ ν z w hh ht using 2 with l
-    simp only [hp0, kroneckerThetaTerm, a, p]
+    by_cases hl : (l : ι → ℂ) = -z
+    · simp [hp0, hl]
+    · simp only [hp0, hl, ↓reduceIte, kroneckerThetaTerm_of_ne ν z w t hl, a, p]
   have hsum : Summable fun l ↦ ‖a l‖ / p l ^ s.re :=
     (summable_norm_kroneckerTerm Λ ν z w hh hs).congr fun l ↦
       norm_kroneckerTerm_eq_div_rpow ν z w hh hs0.ne' l

@@ -116,10 +116,10 @@ theorem flip_alternatingForm : (alternatingForm h).flip = -alternatingForm h := 
 
 variable {h}
 
-/-- For nonzero coefficients `Im H` is nondegenerate: pairing `z` with `i zⱼ / hⱼ` in the `j`-th
-coordinate gives `-‖zⱼ‖²`. -/
+/-- For nonzero coefficients `Im H` is nondegenerate. -/
 theorem nondegenerate_alternatingForm (hh : ∀ i, h i ≠ 0) :
     (alternatingForm h).Nondegenerate := by
+  -- Pairing `z` with `i zⱼ / hⱼ` in the `j`-th coordinate gives `-‖zⱼ‖²`.
   refine LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft fun z hz ↦ funext fun i ↦ ?_
   have hsingle : hermitianPairing h z (Pi.single i (I * z i / h i)) = -I * ‖z i‖ ^ 2 := by
     rw [hermitianPairing_apply, Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
@@ -189,11 +189,11 @@ theorem alternatingDual_alternatingDual (hh : ∀ i, h i ≠ 0) :
   rwa [flip_alternatingForm, LinearMap.BilinForm.dualSubmodule_neg] at this
 
 /-- **The metric covolume of the alternating dual** is the inverse of the metric covolume:
-`vol_H Λ* = (vol_H Λ)⁻¹`. For nonzero coefficients the Gram determinant of `Im H` in the real
-basis `(eᵢ, i eᵢ)` is `∏ᵢ hᵢ²`, so `covol(Λ*) covol(Λ) = (∏ᵢ hᵢ)⁻²`; if some `hᵢ` vanishes both
-sides are zero. -/
+`vol_H Λ* = (vol_H Λ)⁻¹`. When some `hᵢ` vanishes both sides are `0`. -/
 theorem metricCovolume_alternatingDual :
     metricCovolume h (alternatingDual h Λ) = (metricCovolume h Λ)⁻¹ := by
+  -- For nonzero coefficients the Gram determinant of `Im H` in the real basis `(eᵢ, i eᵢ)` is
+  -- `∏ᵢ hᵢ²`, so `covol(Λ*) covol(Λ) = (∏ᵢ hᵢ)⁻²`.
   by_cases hh : ∀ i, h i ≠ 0
   · have hmul := (alternatingForm h).covolume_dualSubmodule_mul_covolume
       (nondegenerate_alternatingForm hh) Λ volume (Pi.basis fun _ : ι ↦ basisOneI)
