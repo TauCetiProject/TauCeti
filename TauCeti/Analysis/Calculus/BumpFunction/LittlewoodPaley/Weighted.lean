@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Analysis.SpecialFunctions.Pow.BaseBounds
 
 /-!
 # Power-weighted sums of squares of Littlewood–Paley cutoffs
@@ -80,16 +81,8 @@ theorem exists_rpow_le_mul_rpow_and_rpow_le_mul_rpow_of_littlewoodPaley_ne_zero 
   have hy₂ : ‖ξ‖ / 2 ^ j ≤ φ.rOut := by
     rw [div_le_iff₀ h2j, mul_comm]
     exact hhi.le
-  -- A power of a number between two positive bounds is at most the sum of the powers of the
-  -- bounds, whatever the sign of `s`.
-  have key {a b x : ℝ} (ha : 0 < a) (hax : a ≤ x) (hxb : x ≤ b) : x ^ s ≤ a ^ s + b ^ s := by
-    rcases le_total 0 s with hs | hs
-    · exact (Real.rpow_le_rpow (ha.le.trans hax) hxb hs).trans
-        (le_add_of_nonneg_left (Real.rpow_nonneg ha.le s))
-    · exact (Real.rpow_le_rpow_of_nonpos ha hax hs).trans
-        (le_add_of_nonneg_right (Real.rpow_nonneg (ha.le.trans (hax.trans hxb)) s))
-  have hA := key (inv_pos.2 φ.rOut_pos) hx₁ hx₂
-  have hB := key (div_pos φ.rIn_pos two_pos) hy₁ hy₂
+  have hA := Real.rpow_le_rpow_add_rpow_of_le_of_le (s := s) (inv_pos.2 φ.rOut_pos) hx₁ hx₂
+  have hB := Real.rpow_le_rpow_add_rpow_of_le_of_le (s := s) (div_pos φ.rIn_pos two_pos) hy₁ hy₂
   have hξs := Real.rpow_nonneg hξ.le s
   have h2js := Real.rpow_nonneg h2j.le s
   constructor
