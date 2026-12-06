@@ -50,10 +50,12 @@ theorem not_isMaximalAt_two_adjoinRoot_X_pow_three :
     (Submonoid.powers (algebraMap ℤ (AdjoinRoot (X ^ 3 : ℤ[X])) 2))
     (Localization.Away (algebraMap ℤ (AdjoinRoot (X ^ 3 : ℤ[X])) 2))).1 ha
   obtain ⟨q, rfl⟩ := AdjoinRoot.mk_surjective a
+  -- write the power of `2` in `hn` as the image of `2 ^ n : ℤ`
+  simp only [← map_pow] at hn
   have hdvd : (X ^ 3 : ℤ[X]) ∣ C (2 ^ n) * (q * C 2) - C (2 ^ n) * X ^ 2 := by
     rw [← AdjoinRoot.mk_eq_zero, map_sub, sub_eq_zero, map_mul, map_mul, map_mul, AdjoinRoot.mk_C,
-      AdjoinRoot.mk_C, map_pow, map_pow, AdjoinRoot.mk_X, ← AdjoinRoot.algebraMap_eq]
-    -- `hn` is this equation, with the powers of `2` written as elements of the submonoid
+      AdjoinRoot.mk_C, map_pow (AdjoinRoot.mk _) X, AdjoinRoot.mk_X, ← AdjoinRoot.algebraMap_eq]
+    -- `hn` is this equation, with `AdjoinRoot.root` written as `r`
     exact hn
   have h2 := (X_pow_dvd_iff.1 hdvd) 2 (by norm_num)
   simp only [coeff_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow_self] at h2

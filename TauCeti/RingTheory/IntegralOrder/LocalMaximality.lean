@@ -55,6 +55,8 @@ element of `E`, so it is maximal at every prime. Conversely, if `Λ ⊆ Γ` are 
   in terms of elements of `E`.
 * `TauCeti.IntegralOrder.IsMaximalOrder.mem_of_isIntegral`: a maximal order in a commutative
   algebra contains every integral element.
+* `TauCeti.IntegralOrder.mem_of_isIntegral_of_smul_mem`: if `Λ` is maximal at every prime, an
+  element integral over `ℤ` with a nonzero integer multiple in `Λ` lies in `Λ`.
 * `TauCeti.IntegralOrder.isMaximalOrder_iff_forall_isMaximalAt`: a `ℤ`-order in a commutative
   `ℚ`-algebra is a maximal order iff it is maximal at every prime.
 
@@ -173,6 +175,28 @@ theorem isMaximalAt_iff_forall_isIntegral [Module.Finite ℤ Λ] {p : ℕ} (hp :
     refine Algebra.mem_bot.2 ⟨⟨_, hmem⟩, awayLift_injective hp ?_⟩
     rw [AlgHom.commutes, Subalgebra.algebraMap_apply]
 
+/-- **Clearing denominators prime by prime.** If `Λ` is a subring of a commutative `ℚ`-algebra
+`E`, finitely generated as an abelian group and maximal at every prime, then every element `y ∈ E`
+integral over `ℤ` with `n • y ∈ Λ` for some integer `n ≠ 0` lies in `Λ`. -/
+theorem mem_of_isIntegral_of_smul_mem [Module.Finite ℤ Λ]
+    (h : ∀ p : ℕ, p.Prime → IsMaximalAt (p : ℤ) Λ) {n : ℤ} (hn : n ≠ 0) {y : E}
+    (hy : IsIntegral ℤ y) (hny : n • y ∈ Λ) : y ∈ Λ := by
+  -- reduce to `n = |n|`, a natural number, and induct on its prime factorization
+  replace hny : (n.natAbs : ℤ) • y ∈ Λ := by
+    rcases Int.natAbs_eq n with hn' | hn'
+    · rwa [← hn']
+    · rwa [hn', neg_smul, neg_mem_iff] at hny
+  replace hn := Int.natAbs_ne_zero.2 hn
+  generalize n.natAbs = m at hn hny
+  induction m using Nat.recOnMul generalizing y with
+  | zero => exact absurd rfl hn
+  | one => simpa using hny
+  | prime p hp =>
+    exact (isMaximalAt_iff_forall_isIntegral hp.ne_zero).1 (h p hp) y hy 1 (by simpa using hny)
+  | mul a b iha ihb =>
+    refine iha hy (left_ne_zero_of_mul hn) (ihb (hy.zsmul _) (right_ne_zero_of_mul hn) ?_)
+    rwa [smul_smul, mul_comm, ← Nat.cast_mul]
+
 /-- **Local–global principle for maximal orders.** A `ℤ`-order in a commutative `ℚ`-algebra is a
 maximal order exactly when it is maximal at every prime. -/
 theorem isMaximalOrder_iff_forall_isMaximalAt (hΛ : IsOrder ℚ Λ) :
@@ -180,28 +204,12 @@ theorem isMaximalOrder_iff_forall_isMaximalAt (hΛ : IsOrder ℚ Λ) :
   have := hΛ.finite
   refine ⟨fun h p hp ↦ (isMaximalAt_iff_forall_isIntegral hp.ne_zero).2
     fun x hx _ _ ↦ h.mem_of_isIntegral hx, fun h ↦ ⟨hΛ, fun Γ hΓ _ x hx ↦ ?_⟩⟩
-  -- an integral element with a nonzero multiple in `Λ` lies in `Λ`, by induction on the multiple
-  have key (n : ℕ) : n ≠ 0 → ∀ y : E, IsIntegral ℤ y → (n : ℤ) • y ∈ Λ → y ∈ Λ := by
-    induction n using Nat.recOnMul with
-    | zero => exact fun h ↦ absurd rfl h
-    | one => exact fun _ y _ hy ↦ by simpa using hy
-    | prime p hp =>
-      exact fun _ y hy hpy ↦ (isMaximalAt_iff_forall_isIntegral hp.ne_zero).1 (h p hp) y hy 1
-        (by simpa using hpy)
-    | mul a b iha ihb =>
-      refine fun hab y hy hny ↦ iha (left_ne_zero_of_mul hab) y hy
-        (ihb (right_ne_zero_of_mul hab) _ (hy.zsmul _) ?_)
-      rwa [smul_smul, mul_comm, ← Nat.cast_mul]
   -- some nonzero multiple of `x` lies in `Λ`, since `Λ` spans `E` over `ℚ`
   obtain ⟨⟨t, ht⟩, htx⟩ := multiple_mem_span_of_mem_localization_span (nonZeroDivisors ℤ) ℚ
     (Λ : Set E) x (by rw [hΛ.span_eq_top]; trivial)
   replace htx : t • x ∈ Λ := by
     rwa [← Subalgebra.coe_toSubmodule, Submodule.span_eq, Subalgebra.mem_toSubmodule] at htx
-  refine key t.natAbs (Int.natAbs_ne_zero.2 (nonZeroDivisors.ne_zero ht)) x (hΓ.isIntegral hx) ?_
-  rcases Int.natAbs_eq t with h | h
-  · rwa [← h]
-  · rw [h, neg_smul] at htx
-    exact neg_mem_iff.1 htx
+  exact mem_of_isIntegral_of_smul_mem h (nonZeroDivisors.ne_zero ht) (hΓ.isIntegral hx) htx
 
 end Rational
 
