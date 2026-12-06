@@ -20,11 +20,13 @@ to it gives a local solution for each of the other seven pairs of a singular poi
 (DLMF 31.3.5–31.3.11): a product of a power of the local variable with a local Heun function in
 that variable, with transformed parameters.
 
-Each statement asks that the transformed `γ` not be a nonpositive integer, so that the local Heun
-function it uses is a solution. When the two exponents at a singular point differ by an integer,
-the excluded case is the one in which a second solution involves a logarithm. The powers are
-principal (`Complex.cpow`), and each statement names the set on which their bases lie in
-`Complex.slitPlane`.
+Each statement asks only that the transformed `γ` not be a nonpositive integer, so that the local
+Heun function it uses is defined and solves the equation. These hypotheses do not guarantee two
+independent solutions: when the two exponents at a singular point differ by an integer, either they
+coincide (for example `γ = 1` at `0`) and the two solutions are the same function, or the hypothesis
+of one of the two solutions fails. The logarithmic second solution of these cases is not provided
+here. The powers are principal (`Complex.cpow`), and each statement names the set on which their
+bases lie in `Complex.slitPlane`.
 
 ## Main results
 
