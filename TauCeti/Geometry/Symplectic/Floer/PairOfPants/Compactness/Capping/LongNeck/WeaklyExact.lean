@@ -183,18 +183,16 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_capping_longNeck_of_isWeakl
     hcomp hΩ hΩD hΩ' hΩ'D hL4 hLR hLρ hu hfl hJΩ hJΩ' hE
   -- A bubbling point `z` would carry a bubble of area at least a positive quantum and at most the
   -- mass lost at `z`, but a bubble of finite area has area zero in a weakly exact manifold.
-  have hZ : Z = ∅ := Finset.eq_empty_of_forall_notMem fun z hz ↦ by
-    obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub z hz
-    rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hωW (hJt z (hΩD (hZΩ hz)))
-      (hJ₀ z (hΩD (hZΩ hz))) (hw.of_le (by simp)) hwhol
-      (hwm.trans_lt ENNReal.ofReal_lt_top).ne, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hκw
-    exact (hκ z).not_ge hκw
-  have hZ' : Z' = ∅ := Finset.eq_empty_of_forall_notMem fun z hz ↦ by
-    obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub' z hz
-    rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hωW (hJ't z (hΩ'D (hZΩ' hz)))
-      (hJ'₀ z (hΩ'D (hZΩ' hz))) (hw.of_le (by simp)) hwhol
-      (hwm.trans_lt ENNReal.ofReal_lt_top).ne, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hκw
-    exact (hκ' z).not_ge hκw
+  have hZ : Z = ∅ := hω.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact hωW
+    (fun z _ ↦ hκ z) fun z hz ↦ by
+      obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub z hz
+      exact ⟨_, w, hJt z (hΩD (hZΩ hz)), hJ₀ z (hΩD (hZΩ hz)), hw.of_le (by simp), hwhol, hκw,
+        (hwm.trans_lt ENNReal.ofReal_lt_top).ne⟩
+  have hZ' : Z' = ∅ := hω.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact hωW
+    (fun z _ ↦ hκ' z) fun z hz ↦ by
+      obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub' z hz
+      exact ⟨_, w, hJ't z (hΩ'D (hZΩ' hz)), hJ'₀ z (hΩ'D (hZΩ' hz)), hw.of_le (by simp), hwhol,
+        hκw, (hwm.trans_lt ENNReal.ofReal_lt_top).ne⟩
   subst hZ hZ'
   simp only [Finset.coe_empty, sdiff_empty] at hv hconv hpt hdconv hvfl hint hv' hconv' hpt'
   simp only [Finset.coe_empty, sdiff_empty] at hdconv' hvfl' hint'

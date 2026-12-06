@@ -189,22 +189,19 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_cappedComparison_longNeck_o
   -- A bubbling point `z` would carry a bubble of area at least a positive quantum and at most the
   -- mass lost at `z`, holomorphic for a smooth structure tamed by `ω`, but a bubble of finite area
   -- has area zero in a weakly exact manifold.
-  have hZe : Z = ∅ := Finset.eq_empty_of_forall_notMem fun z hz ↦ by
-    obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub z hz
-    rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hωW
-      (hω.tames_iff.1 (h₀.tames_cappedAlmostComplex J hJ 1 T _))
-      ⟨_, (h₀.cappedAlmostComplex J hJ 1 T _).almostComplexStructureAt_apply⟩
-      (hw.of_le (by simp)) hwhol (hwm.trans_lt ENNReal.ofReal_lt_top).ne, nonpos_iff_eq_zero,
-      ENNReal.ofReal_eq_zero] at hκw
-    exact (hκ z).not_ge hκw
-  have hZ'e (q : Puncture) : Z' q = ∅ := Finset.eq_empty_of_forall_notMem fun z hz ↦ by
-    obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub' q z hz
-    rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hωW
-      (hω.tames_iff.1 (h₀.tames_cappedAlmostComplex J hJ 1 0 _))
-      ⟨_, (h₀.cappedAlmostComplex J hJ 1 0 _).almostComplexStructureAt_apply⟩
-      (hw.of_le (by simp)) hwhol (hwm.trans_lt ENNReal.ofReal_lt_top).ne, nonpos_iff_eq_zero,
-      ENNReal.ofReal_eq_zero] at hκw
-    exact (hκ' q z).not_ge hκw
+  have hZe : Z = ∅ := hω.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact hωW
+    (fun z _ ↦ hκ z) fun z hz ↦ by
+      obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub z hz
+      exact ⟨_, w, hω.tames_iff.1 (h₀.tames_cappedAlmostComplex J hJ 1 T _),
+        ⟨_, (h₀.cappedAlmostComplex J hJ 1 T _).almostComplexStructureAt_apply⟩,
+        hw.of_le (by simp), hwhol, hκw, (hwm.trans_lt ENNReal.ofReal_lt_top).ne⟩
+  have hZ'e (q : Puncture) : Z' q = ∅ :=
+    hω.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact hωW (fun z _ ↦ hκ' q z)
+      fun z hz ↦ by
+        obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub' q z hz
+        exact ⟨_, w, hω.tames_iff.1 (h₀.tames_cappedAlmostComplex J hJ 1 0 _),
+          ⟨_, (h₀.cappedAlmostComplex J hJ 1 0 _).almostComplexStructureAt_apply⟩,
+          hw.of_le (by simp), hwhol, hκw, (hwm.trans_lt ENNReal.ofReal_lt_top).ne⟩
   subst hZe
   simp only [Finset.coe_empty, sdiff_empty] at hvC hv hvp hvd hvfl hvint
   simp only [hZ'e, Finset.coe_empty, sdiff_empty, Finset.sum_empty, add_zero] at hsum

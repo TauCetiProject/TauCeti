@@ -219,28 +219,26 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_pantsContinuation_longNeck_
   -- A bubbling point `z` would carry a bubble of area at least a positive quantum and at most the
   -- mass lost at `z`, holomorphic for a smooth structure tamed by `σ`, but a bubble of finite area
   -- has area zero in a weakly exact manifold.
-  have hZe : Z = ∅ := Finset.eq_empty_of_forall_notMem fun z hz ↦ by
-    have hzS := preimage_truncation_subset_thricePuncturedSphereReal T (hD₀T (hΩD (hZ hz)))
-    obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hνw, hwm⟩ := hbub z hzS hz
-    rw [h₀.isNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact hσW
-      (h₀.isNondegenerate.tames_iff.1 (h₀.tames_pairOfPantsAlmostComplex J₁ hJ₁ _))
-      ⟨_, (h₀.pairOfPantsAlmostComplex J₁ hJ₁ _).almostComplexStructureAt_apply⟩
-      (hw.of_le (by simp)) hwhol (hwm.trans_lt ENNReal.ofReal_lt_top).ne, nonpos_iff_eq_zero,
-      ENNReal.ofReal_eq_zero] at hνw
-    exact (hν z).not_ge hνw
-  have hZ'e (q : Puncture) : Z' q = ∅ := Finset.eq_empty_of_forall_notMem fun z hz ↦ by
-    have hzS : z ∈ thricePuncturedSphereReal :=
-      q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos
-        (two_pos.trans_le (hDq q z (hΩ'D q ((hneck q).1 hz))))
-    obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hνw, hwm⟩ := hbub' q z hzS hz
-    rw [h₀.isNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact hσW
-      (h₀.isNondegenerate.tames_iff.1
-        (h₀.tames_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ _ _))
-      ⟨_, (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ _
-        _).almostComplexStructureAt_apply⟩
-      (hw.of_le (by simp)) hwhol (hwm.trans_lt ENNReal.ofReal_lt_top).ne, nonpos_iff_eq_zero,
-      ENNReal.ofReal_eq_zero] at hνw
-    exact (hν' q z).not_ge hνw
+  have hZe : Z = ∅ :=
+    h₀.isNondegenerate.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact hσW
+      (fun z _ ↦ hν z) fun z hz ↦ by
+        have hzS := preimage_truncation_subset_thricePuncturedSphereReal T (hD₀T (hΩD (hZ hz)))
+        obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hνw, hwm⟩ := hbub z hzS hz
+        exact ⟨_, w, h₀.isNondegenerate.tames_iff.1 (h₀.tames_pairOfPantsAlmostComplex J₁ hJ₁ _),
+          ⟨_, (h₀.pairOfPantsAlmostComplex J₁ hJ₁ _).almostComplexStructureAt_apply⟩,
+          hw.of_le (by simp), hwhol, hνw, (hwm.trans_lt ENNReal.ofReal_lt_top).ne⟩
+  have hZ'e (q : Puncture) : Z' q = ∅ :=
+    h₀.isNondegenerate.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact hσW
+      (fun z _ ↦ hν' q z) fun z hz ↦ by
+        have hzS : z ∈ thricePuncturedSphereReal :=
+          q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos
+            (two_pos.trans_le (hDq q z (hΩ'D q ((hneck q).1 hz))))
+        obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hνw, hwm⟩ := hbub' q z hzS hz
+        exact ⟨_, w, h₀.isNondegenerate.tames_iff.1
+            (h₀.tames_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ _ _),
+          ⟨_, (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ _
+            _).almostComplexStructureAt_apply⟩,
+          hw.of_le (by simp), hwhol, hνw, (hwm.trans_lt ENNReal.ofReal_lt_top).ne⟩
   subst hZe
   simp only [Finset.coe_empty, sdiff_empty] at hvC hv hvp hvd hvfl hvint
   simp only [hZ'e, Finset.coe_empty, sdiff_empty, Finset.sum_empty, add_zero] at hsum
