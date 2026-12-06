@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-public import TauCeti.Geometry.Euclidean.SimplexTangent
+public import TauCeti.Geometry.Euclidean.Simplex.Tangent
 
 /-!
 # The tangent space of the simplex and the interface operator

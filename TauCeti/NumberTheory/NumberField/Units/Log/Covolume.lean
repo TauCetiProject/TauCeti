@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Units.Log.Hyperplane
-public import TauCeti.Geometry.Euclidean.SimplexTangent
+public import TauCeti.Geometry.Euclidean.Simplex.Tangent
 public import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import Mathlib.NumberTheory.NumberField.Units.Regulator

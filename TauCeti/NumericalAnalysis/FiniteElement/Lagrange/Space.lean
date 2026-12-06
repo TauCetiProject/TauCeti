@@ -5,8 +5,13 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Measure.OpenPos
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
+import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
+import Mathlib.MeasureTheory.Integral.IntegrableOn
+import Mathlib.Topology.Separation.Hausdorff
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -15,7 +20,11 @@ import TauCeti.Analysis.Convex.Topology
 The Lagrange space on a conforming simplicial mesh consists of functions that vanish outside
 the mesh region and are polynomial of degree at most `k` on each closed cell. Continuity on
 the mesh region follows from continuity on the finitely many closed cells. Each cell polynomial
-is uniquely determined, even at degree zero, since the cells have nonempty topological interior.
+is uniquely determined, even at degree zero, since the cells have nonempty topological interior,
+every Lagrange function belongs to `L^p(mu)` for any measure finite on compact sets
+(`TauCeti.SimplicialMesh.memLp_of_mem_lagrangeSpace`), and almost-everywhere agreement on a set
+containing `M.domainOpens` under an open-positive measure determines a Lagrange function uniquely
+(`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`).
 
 For positive degree the global degrees of freedom are evaluations at the union of all local
 Lagrange nodes. The local interpolants of common nodal data agree on cell intersections by
@@ -36,7 +45,8 @@ public section
 
 noncomputable section
 
-open Set Module
+open Set Module MeasureTheory
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -83,6 +93,50 @@ theorem continuousOn_of_mem_lagrangeSpace {f : EuclideanSpace ℝ (Fin d) → �
   intro i
   obtain ⟨q, hq, heq⟩ := ((M.mem_lagrangeSpace_iff).mp hf).2 i
   exact (contDiff_of_mem_polynomialsDegLE (n := 0) hq).continuous.continuousOn.congr heq
+
+/-- Two global Lagrange functions agreeing almost everywhere on a set containing `M.domainOpens`
+with respect to an open-positive measure are equal everywhere. -/
+theorem eq_of_ae_eq_of_mem_lagrangeSpace {mu : Measure (EuclideanSpace ℝ (Fin d))}
+    [mu.IsOpenPosMeasure] {s : Set (EuclideanSpace ℝ (Fin d))}
+    (hs : (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) ⊆ s) {k₁ k₂ : ℕ}
+    {f g : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : f ∈ M.lagrangeSpace k₁) (hg : g ∈ M.lagrangeSpace k₂)
+    (hfg : f =ᵐ[mu.restrict s] g) : f = g := by
+  have hfc := M.continuousOn_of_mem_lagrangeSpace k₁ hf
+  have hgc := M.continuousOn_of_mem_lagrangeSpace k₂ hg
+  have h_open : EqOn f g M.domainOpens :=
+    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset hs hfg)
+      M.domainOpens.isOpen
+      (hfc.mono (M.coe_domainOpens ▸ interior_subset))
+      (hgc.mono (M.coe_domainOpens ▸ interior_subset))
+  have h_dom : EqOn f g M.domain :=
+    h_open.of_subset_closure hfc hgc (M.coe_domainOpens ▸ interior_subset)
+      M.closure_domainOpens.symm.subset
+  ext x
+  by_cases hx : x ∈ M.domain
+  · exact h_dom hx
+  · rw [((M.mem_lagrangeSpace_iff (k := k₁)).1 hf).1 hx,
+      ((M.mem_lagrangeSpace_iff (k := k₂)).1 hg).1 hx]
+
+variable {k} in
+/-- Every global Lagrange function belongs to `L^p(mu)` for any `p : ℝ≥0∞` and any measure `mu`
+finite on compact sets. -/
+theorem memLp_of_mem_lagrangeSpace {mu : Measure (EuclideanSpace ℝ (Fin d))}
+    [IsFiniteMeasureOnCompacts mu] {p : ℝ≥0∞} {f : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : f ∈ M.lagrangeSpace k) : MemLp f p mu := by
+  have h_ind : M.domain.indicator f = f := by
+    ext x
+    by_cases hx : x ∈ M.domain
+    · simp [hx]
+    · simp [hx, ((M.mem_lagrangeSpace_iff (k := k)).1 hf).1 hx]
+  rw [← h_ind, memLp_indicator_iff_restrict M.isClosed_domain.measurableSet.nullMeasurableSet]
+  have hcont := M.continuousOn_of_mem_lagrangeSpace k hf
+  obtain ⟨C, hC⟩ := M.isCompact_domain.exists_bound_of_continuousOn hcont
+  have : IsFiniteMeasure (mu.restrict M.domain) :=
+    isFiniteMeasure_restrict.2 M.isCompact_domain.measure_lt_top.ne
+  refine MemLp.of_bound (hcont.aestronglyMeasurable M.isClosed_domain.measurableSet) C ?_
+  filter_upwards [ae_restrict_mem M.isClosed_domain.measurableSet] with x hx
+  exact hC x hx
 
 /-- Every cell of a Lagrange function has a unique polynomial extension of degree at most
 `k` to the ambient space. -/

@@ -67,6 +67,9 @@ isometry of `Lᵖ` spaces, so the extension operator is an isometry of Sobolev s
   nonnegative.
 * `TauCeti.W1p0.value_extendByZeroL_top_ae`, `TauCeti.W1p0.gradient_extendByZeroL_top_ae`: the
   same identities for the whole-space extension, almost everywhere for `mu` itself.
+* `TauCeti.W1p0.value_extendByZeroL_top_ae_restrict_compl`,
+  `TauCeti.W1p0.value_extendByZeroL_top_ae_restrict`: restrictions of the whole-space extension
+  to `Ωᶜ` and `Ω`.
 * `TauCeti.W1p.memLp_indicator_gradient`: the zero extension `1_Ω ∇u` of the weak gradient of
   `u ∈ W^{1,p}(Ω)` lies in `Lᵖ`.
 * `TauCeti.W1p0.exists_restrictL_eq_and_value_eq_zero`: a function on `U ∩ H` with the boundary
@@ -448,6 +451,22 @@ theorem W1p0.value_extendByZeroL_top_ae (u : W1p0 mu Omega p) :
     (W1p.value (W1p0.extendByZeroL le_top u : W1p mu ⊤ p) : E → ℝ) =ᵐ[mu]
       (Omega : Set E).indicator (W1p.value (u : W1p mu Omega p) : E → ℝ) := by
   simpa only [Opens.coe_top, Measure.restrict_univ] using W1p0.value_extendByZeroL_ae le_top u
+
+/-- The whole-space zero extension of `u ∈ W^{1,p}_0(Ω)` vanishes almost everywhere on `Ωᶜ`. -/
+theorem W1p0.value_extendByZeroL_top_ae_restrict_compl (u : W1p0 mu Omega p) :
+    (W1p.value (W1p0.extendByZeroL le_top u : W1p mu ⊤ p) : E → ℝ) =ᵐ[mu.restrict (Omega : Set E)ᶜ]
+      0 :=
+  (ae_restrict_iff' Omega.isOpen.isClosed_compl.measurableSet).2
+    (W1p0.value_extendByZeroL_ae_eq_zero_compl u)
+
+/-- The whole-space zero extension of `u ∈ W^{1,p}_0(Ω)` agrees with `u` almost everywhere on
+`Ω`. -/
+theorem W1p0.value_extendByZeroL_top_ae_restrict (u : W1p0 mu Omega p) :
+    (W1p.value (W1p0.extendByZeroL le_top u : W1p mu ⊤ p) : E → ℝ) =ᵐ[mu.restrict Omega]
+      W1p.value (u : W1p mu Omega p) := by
+  filter_upwards [ae_restrict_of_ae (W1p0.value_extendByZeroL_top_ae u),
+    ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxO
+  rw [hx, indicator_of_mem hxO]
 
 /-- The gradient component of the whole-space extension is almost everywhere the indicator of `Ω`
 applied to the weak gradient of `u`. -/
