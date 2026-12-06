@@ -29,8 +29,9 @@ In degree zero, a linear form `η` of degree zero with `η ∘ ∂ = 0` is a mul
 augmentation, `(ε(q₀) η(q₀)) • ε`
 (`TauCeti.IsAdaptedPseudoGradient.eq_smul_signedMorseAugmentation_circleCosTwo`): the boundary of
 the maximum `p₀` is a combination of both minima
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_single_circleCosTwoMaxCrit`), with signs
-making the augmentation vanish on it.
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_single_circleCosTwoMaxCrit` in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Circle`), with signs making the augmentation vanish on
+it.
 
 ## Main results
 
@@ -40,7 +41,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `exists_eq_comp_signedMorseBoundary_circleCosTwo`: a form of degree one vanishing on `[S¹]` is a
   coboundary.
-* `signedMorseBoundary_single_circleCosTwoMaxCrit`: the boundary of a maximum.
 * `eq_smul_signedMorseAugmentation_circleCosTwo`: a form of degree zero killing boundaries is a
   multiple of the augmentation.
 * `exists_apply_signedMorseFundamentalChain_eq_one_circleCosTwo`,
@@ -139,28 +139,6 @@ theorem exists_eq_comp_signedMorseBoundary_circleCosTwo (hδ : 0 < δ)
     rw [hlin, hα _ (by rw [hx]; exact zero_ne_one)]
     simp [hcoeff]
 
-
-/-- **The boundary of a maximum of the circle.** For `δ > 0`, every adapted pseudo-gradient and
-all orientation data, the integral Morse boundary of the maximum `p_j` is the combination of the two
-minima `q_0` and `q_1` with the boundary coefficients from `p_j`. -/
-theorem signedMorseBoundary_single_circleCosTwoMaxCrit (hδ : 0 < δ)
-    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
-    (𝔬 : MorseOrientation (circleCosTwo δ r) X) (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
-    (R : Type*) [Ring R] (j : Fin 2) :
-    hX.signedMorseBoundary 𝔬 hf R (Finsupp.single (circleCosTwoMaxCrit δ r j) 1) =
-      Finsupp.single (circleCosTwoMinCrit δ r 0)
-          (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j)
-            (circleCosTwoMinCrit δ r 0) : R) +
-        Finsupp.single (circleCosTwoMinCrit δ r 1)
-          (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j)
-            (circleCosTwoMinCrit δ r 1) : R) := by
-  ext x
-  obtain ⟨i, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r x
-  · rw [signedMorseBoundary_single_apply, signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one
-      (by rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ, manifoldMorseIndex_circleCosTwoMaxCrit hδ];
-          omega)]
-    simp
-  · fin_cases i <;> simp
 
 /-- **Forms of degree zero killing boundaries are multiples of the augmentation on the circle.**
 For `δ > 0`, every adapted pseudo-gradient of `θ ↦ δ cos (2 (θ - r))` and all orientation data, a
