@@ -54,19 +54,32 @@ namespace MonoidAlgebra
 variable {k L G : Type*} [Field k] [PerfectField k] [Field L] [Algebra k L] [Monoid G]
   [Finite G]
 
+/-- The `L`-linear upgrade of `tensorCommAlgEquiv`: the same ring equivalence, promoted
+to an `L`-algebra equivalence. Its application agrees with `tensorCommAlgEquiv` by `rfl`,
+so `tensorCommAlgEquiv_one_tmul` transfers to it definitionally. -/
+private noncomputable def tensorCommAlgEquivL :
+    L ⊗[k] MonoidAlgebra k G ≃ₐ[L] MonoidAlgebra L G :=
+  AlgEquiv.ofCommutes (MonoidAlgebra.tensorCommAlgEquiv k L G).toRingEquiv (by
+    intro l
+    simp [Algebra.TensorProduct.algebraMap_def, MonoidAlgebra.tensorCommAlgEquiv_tmul,
+      MonoidAlgebra.one_def, MonoidAlgebra.smul_single])
+
 omit [PerfectField k] [Finite G] in
 /-- The Jacobson radical of `L[G]` is the image of the Jacobson radical of `L ⊗[k] k[G]`
-under `tensorCommAlgEquiv`, stated with the ring-homomorphism coercion used by
+under `tensorCommAlgEquivL`, stated with the ring-homomorphism coercion used by
 `Ideal.quotientEquivAlg`. -/
 private theorem jacobson_eq_map_tensorCommAlgEquiv :
     Ring.jacobson (MonoidAlgebra L G) =
-      Ideal.map (tensorCommAlgEquiv k L G : L ⊗[k] MonoidAlgebra k G →+* MonoidAlgebra L G)
+      Ideal.map (tensorCommAlgEquivL (k := k) (L := L) (G := G) :
+        L ⊗[k] MonoidAlgebra k G →+* MonoidAlgebra L G)
         (Ring.jacobson (L ⊗[k] MonoidAlgebra k G)) := by
   have : RingHomSurjective
-      (tensorCommAlgEquiv k L G : L ⊗[k] MonoidAlgebra k G →+* MonoidAlgebra L G) :=
-    ⟨(tensorCommAlgEquiv k L G).surjective⟩
+      (tensorCommAlgEquivL (k := k) (L := L) (G := G) :
+        L ⊗[k] MonoidAlgebra k G →+* MonoidAlgebra L G) :=
+    ⟨(tensorCommAlgEquivL (k := k) (L := L) (G := G)).surjective⟩
   rw [Ideal.map_eq_submodule_map,
-    Module.map_jacobson_of_bijective (tensorCommAlgEquiv k L G).bijective]
+    Module.map_jacobson_of_bijective
+      (tensorCommAlgEquivL (k := k) (L := L) (G := G)).bijective]
 
 /-- **The Jacobson radical of a group algebra commutes with scalar extension.** For a
 perfect field `k`, a field extension `L` of `k` and a finite monoid `G`, the Jacobson
@@ -76,7 +89,7 @@ theorem jacobson_eq_map_mapRingHom :
     Ring.jacobson (MonoidAlgebra L G) =
       Ideal.map (MonoidAlgebra.mapRingHom G (algebraMap k L))
         (Ring.jacobson (MonoidAlgebra k G)) := by
-  have hcomp : (tensorCommAlgEquiv k L G :
+  have hcomp : (tensorCommAlgEquivL (k := k) (L := L) (G := G) :
       L ⊗[k] MonoidAlgebra k G →+* MonoidAlgebra L G).comp
       (Algebra.TensorProduct.includeRight.toRingHom) =
       MonoidAlgebra.mapRingHom G (algebraMap k L) := by
@@ -91,13 +104,14 @@ theorem jacobson_eq_map_mapRingHom :
 
 /-- **The radical quotient of a group algebra under scalar extension.** For a perfect
 field `k`, a field extension `L` of `k` and a finite monoid `G`, the quotient of `L[G]`
-by its Jacobson radical is the scalar extension of the quotient of `k[G]` by its Jacobson
-radical. -/
+by its Jacobson radical is, as `L`-algebras, the scalar extension of the quotient of
+`k[G]` by its Jacobson radical. The construction transports the radical along the
+`L`-linear upgrade `tensorCommAlgEquivL` of `tensorCommAlgEquiv`. -/
 noncomputable def quotientJacobsonBaseChangeEquiv :
-    (MonoidAlgebra L G ⧸ Ring.jacobson (MonoidAlgebra L G)) ≃ₐ[k]
+    (MonoidAlgebra L G ⧸ Ring.jacobson (MonoidAlgebra L G)) ≃ₐ[L]
       L ⊗[k] (MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G)) :=
   ((Ideal.quotientEquivAlg (Ring.jacobson (L ⊗[k] MonoidAlgebra k G))
-    (Ring.jacobson (MonoidAlgebra L G)) (tensorCommAlgEquiv k L G)
+    (Ring.jacobson (MonoidAlgebra L G)) (tensorCommAlgEquivL (k := k) (L := L) (G := G))
     jacobson_eq_map_tensorCommAlgEquiv).symm).trans
     (TauCeti.quotientJacobsonTensorEquiv (A := MonoidAlgebra k G) L)
 
@@ -108,17 +122,18 @@ theorem quotientJacobsonBaseChangeEquiv_mk_map (x : MonoidAlgebra k G) :
     quotientJacobsonBaseChangeEquiv
         (Ideal.Quotient.mk _ (MonoidAlgebra.map (algebraMap k L) x)) =
       (1 : L) ⊗ₜ[k] (Ideal.Quotient.mk _ x) := by
-  have hx : (tensorCommAlgEquiv k L G).symm (MonoidAlgebra.map (algebraMap k L) x) =
+  have hx : (tensorCommAlgEquivL (k := k) (L := L) (G := G)).symm
+        (MonoidAlgebra.map (algebraMap k L) x) =
       (1 : L) ⊗ₜ[k] x :=
     (AlgEquiv.symm_apply_eq _).mpr (tensorCommAlgEquiv_one_tmul k L G x).symm
   have h2 : (Ideal.quotientEquivAlg (Ring.jacobson (L ⊗[k] MonoidAlgebra k G))
-      (Ring.jacobson (MonoidAlgebra L G)) (tensorCommAlgEquiv k L G)
+      (Ring.jacobson (MonoidAlgebra L G)) (tensorCommAlgEquivL (k := k) (L := L) (G := G))
       jacobson_eq_map_tensorCommAlgEquiv).symm
         (Ideal.Quotient.mk _ (MonoidAlgebra.map (algebraMap k L) x)) =
       Ideal.Quotient.mk _ ((1 : L) ⊗ₜ[k] x) := by
     rw [AlgEquiv.symm_apply_eq, Ideal.quotientEquivAlg_mk]
     congr 1
-    exact (AlgEquiv.symm_apply_eq (tensorCommAlgEquiv k L G)).mp hx
+    exact (AlgEquiv.symm_apply_eq (tensorCommAlgEquivL (k := k) (L := L) (G := G))).mp hx
   rw [quotientJacobsonBaseChangeEquiv, AlgEquiv.trans_apply, h2]
   exact TauCeti.quotientJacobsonTensorEquiv_mk_tmul (A := MonoidAlgebra k G) L 1 x
 
