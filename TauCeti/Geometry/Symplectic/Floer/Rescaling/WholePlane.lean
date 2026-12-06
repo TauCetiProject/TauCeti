@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Soft
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Threshold
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.ShrinkingAffineImage
@@ -271,30 +272,6 @@ private theorem integrableOn_and_setIntegral_floerEnergyDensity_iUnion_le
           ((ae_restrict_iff' (hGo j).measurableSet).2 (.of_forall (hf0 j)))).symm
     _ ≤ ENNReal.ofReal A := ENNReal.ofReal_le_ofReal (hA j)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] in
-/-- The convergence of the derivatives in a chart on the windows glues: if `v` agrees with `vⱼ` on
-the open set `Gⱼ` and is continuous there, and the derivatives of `fₙ` read in the chart at `α`
-converge to those of `vⱼ` on the part of `Gⱼ` that `vⱼ` maps into the chart source, then they
-converge to those of `v` on the part of `⋃ⱼ Gⱼ` that `v` maps into the chart source. -/
-private theorem tendstoLocallyUniformlyOn_fderiv_extChartAt_iUnion {l : Filter ℕ}
-    {G : ℕ → Set (ℝ × ℝ)} (hG : ∀ j, IsOpen (G j)) {v : ℝ × ℝ → M} {vw : ℕ → ℝ × ℝ → M}
-    (hv : ∀ j, EqOn v (vw j) (G j)) (hvC : ∀ j, ContinuousOn v (G j)) {f : ℕ → ℝ × ℝ → M} {α : M}
-    (hd : ∀ j, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ f n))
-      (fderiv ℝ (extChartAt I α ∘ vw j)) l (G j ∩ vw j ⁻¹' (extChartAt I α).source)) :
-    TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ f n))
-      (fderiv ℝ (extChartAt I α ∘ v)) l ((⋃ j, G j) ∩ v ⁻¹' (extChartAt I α).source) := by
-  rw [iUnion_inter]
-  refine tendstoLocallyUniformlyOn_iUnion
-    (fun j ↦ (hvC j).isOpen_inter_preimage (hG j) (isOpen_extChartAt_source α)) fun j ↦ ?_
-  -- On `Gⱼ`, the parts where `v` and `vⱼ` lie in the chart source agree.
-  have hS : G j ∩ v ⁻¹' (extChartAt I α).source = G j ∩ vw j ⁻¹' (extChartAt I α).source := by
-    ext y
-    exact and_congr_right fun hy ↦ by rw [mem_preimage, mem_preimage, hv j hy]
-  rw [hS]
-  exact (hd j).congr_right fun y hy ↦ ((eventuallyEq_of_mem ((hG j).mem_nhds hy.1)
-    (hv j)).symm.fun_comp (extChartAt I α)).fderiv_eq (𝕜 := ℝ)
-
 /-- **Floer solutions rescaled at a point converge on the whole plane off a discrete set.** Let `ω`
 be a nondegenerate two-form on a compact boundaryless manifold `M`, such as a closed symplectic
 manifold, and let the structures `J(z, x)` and the Hamiltonian vector fields of `K_s` and `K_t`,
@@ -361,14 +338,13 @@ theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_rescale_subseq_off
   choose Zw vw hconc hC hlim hpt hd hhol hintv hAv using hDP
   set G : ℕ → Set (ℝ × ℝ) := fun j ↦ ball 0 ((j : ℝ) + 1) \ ↑(Zw j)
   have hGo (j : ℕ) : IsOpen (G j) := isOpen_ball.sdiff (Zw j).finite_toSet.isClosed
-  -- The limits on the windows agree where both are defined, since `e` is injective.
-  obtain ⟨v, hv⟩ : ∃ v : ℝ × ℝ → M, ∀ j, EqOn v (vw j) (G j) := by
-    classical
-    refine ⟨fun y ↦ if h : ∃ j, y ∈ G j then vw h.choose y else vw 0 y, fun j y hy ↦ ?_⟩
-    have h : ∃ j, y ∈ G j := ⟨j, hy⟩
-    simp only [h, ↓reduceDIte]
-    exact he_inj (tendsto_nhds_unique ((hlim h.choose).tendsto_at h.choose_spec)
-      ((hlim j).tendsto_at hy))
+  -- `M` is Hausdorff, as `e` is a continuous injection, so the pointwise limit `v` is the limit of
+  -- every window on that window.
+  have : T2Space M := .of_injective_continuous he_inj
+    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
+  have : Nonempty M := ⟨u 0 0⟩
+  set v : ℝ × ℝ → M := fun y ↦ limUnder (map D atTop) fun n ↦ u n (s n + ε n • y)
+  have hv (j : ℕ) : EqOn v (vw j) (G j) := fun y hy ↦ (hpt j y hy).limUnder_eq
   have hvG (j : ℕ) {y : ℝ × ℝ} (hy : y ∈ G j) : v =ᶠ[𝓝 y] vw j :=
     eventuallyEq_of_mem ((hGo j).mem_nhds hy) (hv j)
   have hvC (j : ℕ) : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (G j) := (hC j).congr (hv j)
@@ -429,7 +405,7 @@ theorem IsNondegenerate.exists_pos_forall_exists_pos_eventually_setIntegral_floe
     (hBs : ∀ z ∈ closedBall z₀ ρ, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B)
     (hBt : ∀ z ∈ closedBall z₀ ρ, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B) :
     ∃ δ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃ε : ℕ → ℝ⦄ ⦃s : ℕ → ℝ × ℝ⦄,
-      (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) (ball z₀ ρ)) →
+      (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u n) (ball z₀ ρ)) →
       (∀ n, ∀ y ∈ ball z₀ ρ, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u n y))
         (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap) →
       (∀ n, IntegrableOn (ω.floerEnergyDensity Ks Kt (u n)) (ball z₀ ρ)) →
@@ -453,7 +429,7 @@ theorem IsNondegenerate.exists_pos_forall_exists_pos_eventually_setIntegral_floe
   refine ⟨δ, hδ, fun u ε s hu hfl hint hε hs hE w₀ hw₀ δ' hδ' ↦ ?_⟩
   -- Near `w₀` the rescaled energy densities are eventually at most `A`.
   obtain ⟨r, hr, A, hA⟩ := h (p := fun _ ↦ 0) (u := u) (z := s) (ε := ε) isOpen_ball
-    (mem_ball_self hρ) ball_subset_closedBall (fun n ↦ (hu n).of_le (by norm_cast)) hfl hint
+    (mem_ball_self hρ) ball_subset_closedBall hu hfl hint
     tendsto_const_nhds hs hε hE w₀ hw₀
   -- Choose a radius `t < r` for which `max A 0 • vol (closedBall w₀ t) < δ'`.
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
@@ -573,7 +549,7 @@ theorem IsNondegenerate.exists_pos_forall_exists_tendsto_cocompact_rescale_subse
   -- No energy concentrates outside the closed unit disc, so the bubbling points lie in it.
   have hZ1 : Z ⊆ closedBall 0 1 := fun z hz ↦ by_contra fun h ↦ by
     obtain ⟨δ', hδ', hconc⟩ := hZc z hz
-    obtain ⟨r, hr, hev⟩ := hnc hu hfl hint hε hs hE z
+    obtain ⟨r, hr, hev⟩ := hnc (fun n ↦ (hu n).of_le (by norm_cast)) hfl hint hε hs hE z
       (by simpa only [mem_closedBall_zero_iff, not_le] using h) δ' hδ'
     obtain ⟨n, h1, h2⟩ := ((hconc r hr).and (hφ.tendsto_atTop.eventually hev)).exists
     exact h2.not_ge h1
