@@ -333,12 +333,15 @@ theorem abs_im_inner_eq_norm_mul_iff {E : Type*} [NormedAddCommGroup E] [InnerPr
     by_cases hv : v = 0
     · exact Or.inl hv
     · refine Or.inr ?_
+      -- Step 1: Equality in Cauchy–Schwarz forces proportionality, and zero real part makes
+      -- the inner product purely imaginary.
       have hcs : ‖⟪v, u⟫_ℂ‖ = ‖v‖ * ‖u‖ := by
         rw [norm_inner_symm, mul_comm]
         exact le_antisymm (norm_inner_le_norm u v) (h ▸ Complex.abs_im_le_norm ⟪u, v⟫_ℂ)
       have hlin := ((norm_inner_eq_norm_tfae (𝕜 := ℂ) v u).out 1 2).mp hcs
       have hre : (⟪u, v⟫_ℂ).re = 0 :=
         Complex.abs_im_eq_norm.mp (by rw [h, norm_inner_symm, mul_comm, ← hcs])
+      -- Step 2: Compute the proportionality scalar `⟪v, u⟫ / ⟪v, v⟫` as `I * (-im ⟪u, v⟫ / ‖v‖^2)`.
       refine ⟨-(⟪u, v⟫_ℂ).im / ‖v‖ ^ 2, ?_⟩
       have huv : ⟪u, v⟫_ℂ = Complex.I * ((⟪u, v⟫_ℂ).im : ℂ) := by
         apply Complex.ext <;> simp [hre]
@@ -356,14 +359,12 @@ theorem abs_im_inner_eq_norm_mul_iff {E : Type*} [NormedAddCommGroup E] [InnerPr
     · simp
     · have him : (starRingEnd ℂ (Complex.I * (μ : ℂ)) * (‖v‖ : ℂ) ^ 2).im =
           -(μ * ‖v‖ ^ 2) := by
-        rw [← Complex.ofReal_pow, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
-        simp
+        simp [← Complex.ofReal_pow, Complex.mul_im]
       rw [inner_smul_left, inner_self_eq_norm_sq_to_K]
       calc |(starRingEnd ℂ (Complex.I * (μ : ℂ)) * (‖v‖ : ℂ) ^ 2).im|
           = |-(μ * ‖v‖ ^ 2)| := congrArg abs him
         _ = ‖(Complex.I * (μ : ℂ)) • v‖ * ‖v‖ := by
-            rw [norm_smul, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs,
-              abs_neg, abs_mul, abs_of_nonneg (sq_nonneg ‖v‖)]
+            simp [norm_smul, abs_mul]
             ring
 
 end ImInner

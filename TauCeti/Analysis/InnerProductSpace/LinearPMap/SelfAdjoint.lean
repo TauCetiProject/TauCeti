@@ -643,7 +643,8 @@ theorem IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul {A B : E →�
     {lam : 𝕜} (hlam : A ⟨ψ, hψA⟩ = lam • ψ) :
     inner 𝕜 ψ (A ⟨B ⟨ψ, hψB⟩, hAB⟩ - B ⟨A ⟨ψ, hψA⟩, hBA⟩) = 0 := by
   have hB_smul : B ⟨A ⟨ψ, hψA⟩, hBA⟩ = lam • B ⟨ψ, hψB⟩ := by
-    have hdom : (⟨A ⟨ψ, hψA⟩, hBA⟩ : B.domain) = lam • ⟨ψ, hψB⟩ := Subtype.ext hlam
+    have hdom : (⟨A ⟨ψ, hψA⟩, hBA⟩ : B.domain) = lam • ⟨ψ, hψB⟩ :=
+      Subtype.ext (by simpa using hlam)
     rw [hdom, map_smul]
   rw [inner_sub_right, hA.inner_apply_eq_mul_inner (v := ⟨ψ, hψA⟩) hlam ⟨B ⟨ψ, hψB⟩, hAB⟩,
     hB_smul, inner_smul_right, sub_self]
