@@ -138,6 +138,11 @@ theorem multHaar_Icc {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     simp [Real.log_le_iff_le_exp ha, Real.le_log_iff_exp_le (ha.trans_le hab)]
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Icc, hpre, Real.volume_Icc]
 
+/-- `dt / t` gives every interval `[a, b]` with `0 < a` finite mass. -/
+theorem multHaar_Icc_lt_top {a : ℝ} (ha : 0 < a) (b : ℝ) : multHaar (Icc a b) < ⊤ :=
+  (measure_mono (Icc_subset_Icc_right (le_max_left b a))).trans_lt
+    (by rw [multHaar_Icc ha (le_max_right b a)]; exact ENNReal.ofReal_lt_top)
+
 /-- `dt / t` gives an interval `[a, b)` with `0 < a ≤ b` mass `log b - log a`. -/
 theorem multHaar_Ico {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     multHaar (Ico a b) = ENNReal.ofReal (Real.log b - Real.log a) := by
@@ -162,6 +167,18 @@ theorem multHaar_Iic_zero : multHaar (Iic 0) = 0 := by
 /-- `dt / t`-almost every point is positive. -/
 theorem ae_pos_multHaar : ∀ᵐ t ∂multHaar, 0 < t :=
   ae_iff.2 (by simp only [not_lt]; exact multHaar_Iic_zero)
+
+/-- `dt / t`-almost every `t` lies in `[1 / (n + 1), n + 1]` for all large `n`. -/
+theorem ae_eventually_mem_Icc_inv_natCast_add_one_multHaar :
+    ∀ᵐ t ∂multHaar, ∀ᶠ n : ℕ in Filter.atTop, t ∈ Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1) := by
+  filter_upwards [ae_pos_multHaar] with t ht
+  have hinv : ∀ᶠ n : ℕ in Filter.atTop, ((n : ℝ) + 1)⁻¹ ≤ t := by
+    simpa only [one_div] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually
+      (eventually_le_nhds ht)
+  have hle : ∀ᶠ n : ℕ in Filter.atTop, t ≤ (n : ℝ) + 1 :=
+    (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).eventually_ge_atTop t
+  filter_upwards [hinv, hle] with n h₁ h₂
+  exact ⟨h₁, h₂⟩
 
 /-- Restricting `dt / t` to an upper ray with nonpositive cutoff leaves it unchanged. -/
 @[simp]
