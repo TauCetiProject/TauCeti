@@ -44,6 +44,8 @@ taking invariants under it.
   a linear map on `V →ₗ[K] W` that vanishes exactly on the maps intertwining the action of `g`.
 * `Representation.IntertwiningMap.res` and `Representation.Equiv.res`: restriction of an
   intertwining map or an equivalence along a monoid homomorphism `H →* G`.
+* `Representation.IntertwiningMap.resLinearEquivOfSurjective`: along a surjective homomorphism,
+  restriction is a linear equivalence of intertwining spaces.
 * `DistribMulActionHom.toIntertwiningMap`: an equivariant additive map of `G`-modules, as an
   intertwining map of the attached representations over `ℤ`.
 * `Representation.Equiv.tprod`: the tensor product of two equivalences of representations.
@@ -262,6 +264,42 @@ theorem res_comp (ψ : IntertwiningMap σ τ) (φ : IntertwiningMap ρ σ) (f : 
   (rfl)
 
 end Restriction
+
+section RestrictionSurjective
+
+variable {A G H V W : Type*} [CommSemiring A] [Monoid G] [Monoid H]
+  [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W]
+  {ρ : Representation A G V} {σ : Representation A G W}
+
+/-- **Restriction along a surjective homomorphism is a linear equivalence of intertwining
+spaces.** For surjective `f : H →* G`, a linear map intertwining `ρ ∘ f` and `σ ∘ f` intertwines
+`ρ` and `σ`, since every element of `G` is some `f h`; so `Representation.IntertwiningMap.res`
+identifies `Hom_G(ρ, σ)` with `Hom_H(ρ ∘ f, σ ∘ f)`. -/
+def resLinearEquivOfSurjective (f : H →* G) (hf : Function.Surjective f) :
+    IntertwiningMap ρ σ ≃ₗ[A] IntertwiningMap (ρ.comp f) (σ.comp f) where
+  toFun φ := φ.res f
+  invFun ψ :=
+    { toLinearMap := ψ.toLinearMap
+      isIntertwining' g := by
+        obtain ⟨h, rfl⟩ := hf g
+        exact ψ.isIntertwining' h }
+  map_add' _ _ := (rfl)
+  map_smul' _ _ := (rfl)
+  left_inv _ := (rfl)
+  right_inv _ := (rfl)
+
+@[simp]
+theorem resLinearEquivOfSurjective_apply (f : H →* G) (hf : Function.Surjective f)
+    (φ : IntertwiningMap ρ σ) : resLinearEquivOfSurjective f hf φ = φ.res f :=
+  (rfl)
+
+@[simp]
+theorem coe_resLinearEquivOfSurjective_symm_apply (f : H →* G) (hf : Function.Surjective f)
+    (ψ : IntertwiningMap (ρ.comp f) (σ.comp f)) :
+    ⇑((resLinearEquivOfSurjective f hf).symm ψ) = ψ :=
+  (rfl)
+
+end RestrictionSurjective
 
 section Stabilizer
 
