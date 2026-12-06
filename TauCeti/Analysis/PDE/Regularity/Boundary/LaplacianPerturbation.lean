@@ -233,19 +233,6 @@ private theorem aestronglyMeasurable_and_eLpNorm_sub_smul_toEuclideanCLM_le
   exact h.norm_sub_smul_toEuclideanCLM_apply_le hx (g x)
 
 omit [mu.IsAddHaarMeasure] in
-/-- The flux `a ∇v` of an `L²` field is an `L²` field. -/
-private theorem memLp_toEuclideanCLM_apply
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega)) {r : ℝ≥0∞}
-    {g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hg : MemLp g r (mu.restrict Omega)) :
-    MemLp (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x) (g x)) r (mu.restrict Omega) := by
-  refine (h.memLp_top_toEuclideanCLM Omega.isOpen.measurableSet ha).of_bilin (r := r)
-    (fun A (v : EuclideanSpace ℝ ι) => A v) 1 hg (continuous_fst.clm_apply continuous_snd)
-    (.of_forall fun x => ?_)
-  rw [one_mul]
-  exact ContinuousLinearMap.le_opNNNorm _ _
-
-omit [mu.IsAddHaarMeasure] in
 /-- The datum `f - (λ / Λ²) a f + (λ / Λ²) G` of the fixed-point equation is an `L²` field. -/
 private theorem memLp_sub_smul_add_smul
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
@@ -255,7 +242,8 @@ private theorem memLp_sub_smul_add_smul
       (lam / Lam ^ 2) • G x) 2 (mu.restrict Omega) := by
   have h₁ : MemLp (fun x => (lam / Lam ^ 2) • Matrix.toEuclideanCLM (𝕜 := ℝ) (a x) (f x)) 2
       (mu.restrict Omega) :=
-    (memLp_toEuclideanCLM_apply h ha (Lp.memLp f)).const_smul (lam / Lam ^ 2)
+    (h.memLp_toEuclideanCLM_apply Omega.isOpen.measurableSet ha (Lp.memLp f)).const_smul
+      (lam / Lam ^ 2)
   have h₂ : MemLp (fun x => (lam / Lam ^ 2) • G x) 2 (mu.restrict Omega) :=
     hG.const_smul (lam / Lam ^ 2)
   exact ((Lp.memLp f).sub h₁).add h₂
@@ -331,7 +319,7 @@ private theorem starProjection_perturbedDatum_gradient
   refine starProjection_d1p0Submodule_eq hv fun φ => ?_
   set ψ := W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 φ)
   have h₁ := Lp.memLp (W1p.gradient v)
-  have h₂ := memLp_toEuclideanCLM_apply h ha h₁
+  have h₂ := h.memLp_toEuclideanCLM_apply Omega.isOpen.measurableSet ha h₁
   have hψ := Lp.memLp ψ
   -- Testing the equation of `v` with `φ`: `∫ ⟪a ∇v, ∇φ⟫ = ∫ ⟪G, ∇φ⟫`.
   have hflux : ∫ x in Omega, ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (a x) (W1p.gradient v x), ψ x⟫_ℝ ∂mu =

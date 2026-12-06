@@ -377,10 +377,8 @@ theorem starProjection_d1p0Submodule_eq_of_forall_energyFormH1_eq
       ∫ x in Omega, ⟪f x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) :
     (d1p0Submodule mu Omega 2).toSubmodule.starProjection f = W1p.gradient v :=
   starProjection_d1p0Submodule_eq hv fun φ => by
-    rw [L2.inner_def, L2.inner_def, W1p.setIntegral_inner_gradient_ofTestFunctionₗ (p := 2),
-      W1p.setIntegral_inner_gradient_ofTestFunctionₗ (p := 2), ← hvf,
-      energyFormH1_zero_zero_eq_setIntegral_inner,
-      ← W1p.setIntegral_inner_gradient_ofTestFunctionₗ (p := 2)]
+    rw [L2.inner_def, L2.inner_def, W1p.setIntegral_inner_gradient_ofTestFunctionₗ (g := ⇑f),
+      ← hvf, energyFormH1_zero_zero_eq_setIntegral_inner]
     simp
 
 end Projection
