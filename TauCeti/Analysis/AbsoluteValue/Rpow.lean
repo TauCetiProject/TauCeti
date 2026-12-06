@@ -39,7 +39,7 @@ makes it restrict to the real or a `p`-adic absolute value on `ℚ`
 * `AbsoluteValue.rpow_add_le_of_forall_natCast`: the triangle inequality for `x ↦ v x ^ t` when
   `v n ^ t ≤ n` on `ℕ`.
 * `AbsoluteValue.rpow_add_le_of_le_one`: the triangle inequality for `x ↦ v x ^ t` when
-  `0 ≤ t ≤ 1`, from the concavity estimate `(a + b) ^ t ≤ a ^ t + b ^ t`.
+  `0 ≤ t ≤ 1`.
 
 The argument is the one of `normalization_triangle` in Jz Pan's lean-iwasawa
 (`acmepjz/lean-iwasawa` at `7666c16`, branch `autoformalize.v1`, file

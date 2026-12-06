@@ -114,6 +114,7 @@ theorem mk_rep (v : Place K) : mk v.rep v.isNontrivial_rep = v :=
   Quotient.out_eq v
 
 /-- Two nontrivial absolute values define the same place if and only if they are equivalent. -/
+@[simp]
 theorem mk_eq_mk {v w : AbsoluteValue K ℝ} {hv : v.IsNontrivial} {hw : w.IsNontrivial} :
     mk v hv = mk w hw ↔ v.IsEquiv w :=
   Quotient.eq
@@ -164,33 +165,33 @@ theorem isArchimedean_iff {v : Place K} : v.IsArchimedean ↔ ¬ IsNonarchimedea
   Iff.rfl
 
 /-- The place of `v` is archimedean if and only if `v` is archimedean. -/
+@[simp]
 theorem isArchimedean_mk_iff {v : AbsoluteValue K ℝ} {hv : v.IsNontrivial} :
     (mk v hv).IsArchimedean ↔ ¬ IsNonarchimedean v :=
   (isEquiv_rep_mk v hv).isNonarchimedean_iff.not
 
-/-- A place is archimedean if and only if its representatives are unbounded on the natural
-numbers. -/
+/-- A place is archimedean if and only if its chosen representative `v.rep` is unbounded on the
+natural numbers. -/
 theorem isArchimedean_iff_not_bddAbove {v : Place K} :
     v.IsArchimedean ↔ ¬ BddAbove (Set.range fun n : ℕ ↦ v.rep n) :=
-  AbsoluteValue.isNonarchimedean_iff_bddAbove_range_natCast.not
+  isArchimedean_iff.trans AbsoluteValue.isNonarchimedean_iff_bddAbove_range_natCast.not
 
 /-- A field with an archimedean place has characteristic zero. -/
 theorem charZero_of_isArchimedean {v : Place K} (hv : v.IsArchimedean) : CharZero K :=
-  AbsoluteValue.charZero_of_not_isNonarchimedean hv
+  AbsoluteValue.charZero_of_not_isNonarchimedean (isArchimedean_iff.1 hv)
 
 /-- In positive characteristic no place is archimedean. -/
 theorem not_isArchimedean_of_charP (p : ℕ) [CharP K p] [NeZero p] (v : Place K) :
     ¬ v.IsArchimedean :=
-  not_not.2 (AbsoluteValue.isNonarchimedean_of_charP p v.rep)
+  isArchimedean_iff.not.2 (not_not.2 (AbsoluteValue.isNonarchimedean_of_charP p v.rep))
 
 /-! ### The valuation subring of a nonarchimedean place -/
 
 /-- The **valuation subring** `{x | v x ≤ 1}` of a nonarchimedean place, for any representative
 `v` (`TauCeti.Field.Place.mem_valuationSubring_mk_iff`). Its nonunits form the maximal ideal
-`{x | v x < 1}` (`TauCeti.Field.Place.mem_nonunits_valuationSubring_iff`), and its residue field is
-the residue field of the place. -/
+`{x | v x < 1}` (`TauCeti.Field.Place.mem_nonunits_valuationSubring_iff`). -/
 noncomputable def valuationSubring (v : Place K) (hv : ¬ v.IsArchimedean) : ValuationSubring K :=
-  v.rep.valuationSubring (not_not.1 hv)
+  v.rep.valuationSubring (not_not.1 (isArchimedean_iff.not.1 hv))
 
 /-- An element lies in the valuation subring of a place if and only if the representative is at
 most `1` there. -/
@@ -278,7 +279,7 @@ theorem comap_mk {w : AbsoluteValue L ℝ} {hw : w.IsNontrivial} (σ : K →+* L
 @[simp]
 theorem comap_id (w : Place L) (h : (w.rep.comp (RingHom.id L).injective).IsNontrivial) :
     w.comap (RingHom.id L) h = w :=
-  mk_eq_iff.2 fun _ _ ↦ Iff.rfl
+  mk_eq_iff.2 fun _ _ ↦ by simp only [AbsoluteValue.comp_apply, RingHom.id_apply]
 
 /-- Restriction along a composite is the composite of the restrictions. -/
 theorem comap_comap {M : Type*} [Field M] (w : Place L) (σ : K →+* L) (τ : M →+* K)
@@ -286,7 +287,8 @@ theorem comap_comap {M : Type*} [Field M] (w : Place L) (σ : K →+* L) (τ : M
     (h' : ((w.comap σ h).rep.comp τ.injective).IsNontrivial)
     (h'' : (w.rep.comp (σ.comp τ).injective).IsNontrivial) :
     (w.comap σ h).comap τ h' = w.comap (σ.comp τ) h'' :=
-  (comap_mk τ h').trans (mk_eq_mk.2 fun _ _ ↦ Iff.rfl)
+  (comap_mk τ h').trans
+    (mk_eq_mk.2 fun _ _ ↦ by simp only [AbsoluteValue.comp_apply, RingHom.comp_apply])
 
 end Comap
 
@@ -306,6 +308,7 @@ theorem isEquiv_rep_under (w : Place L) : (w.under K).rep.IsEquiv (w.rep.under K
 
 /-- The restriction to `K` of the place of an absolute value `w` on `L` is the place of the
 restriction of `w`. -/
+@[simp]
 theorem under_mk (w : AbsoluteValue L ℝ) (hw : w.IsNontrivial) :
     (mk w hw).under K = mk (w.under K) ((AbsoluteValue.isNontrivial_iff_of_liesOver w _).1 hw) :=
   mk_eq_mk.2 fun x y ↦ isEquiv_rep_mk w hw (algebraMap K L x) (algebraMap K L y)
@@ -313,8 +316,9 @@ theorem under_mk (w : AbsoluteValue L ℝ) (hw : w.IsNontrivial) :
 /-- The restriction of a place is its restriction along the algebra map. -/
 theorem under_eq_comap (w : Place L) :
     w.under K = w.comap (algebraMap K L)
-      ((AbsoluteValue.isNontrivial_iff_of_liesOver w.rep (w.rep.under K)).1 w.isNontrivial_rep) :=
-  (rfl)
+      ((AbsoluteValue.isNontrivial_iff_of_liesOver w.rep (w.rep.under K)).1
+        w.isNontrivial_rep) := by
+  simp only [under, comap, AbsoluteValue.under_def]
 
 /-- The restriction of a place to the field itself is the place. -/
 @[simp]

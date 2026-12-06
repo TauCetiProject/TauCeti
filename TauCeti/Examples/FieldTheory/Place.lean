@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.NumberTheory.Ostrowski
 public import TauCeti.Analysis.AbsoluteValue.Equivalence
-public import TauCeti.NumberTheory.GlobalField.Place.Basic
+public import TauCeti.FieldTheory.Place.Basic
 
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 

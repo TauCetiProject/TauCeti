@@ -155,7 +155,7 @@ theorem isNonarchimedean_of_liesOver {K : Type*} [CommSemiring K] [Algebra K F] 
     exact hu.apply_natCast_le_one (by simp) (map_one _)
 
 /-- An absolute value on a field is nonarchimedean if and only if it is bounded on the natural
-numbers. A value `v n > 1` would make `v (n ^ k) = v n ^ k` unbounded. -/
+numbers. -/
 theorem isNonarchimedean_iff_bddAbove_range_natCast :
     IsNonarchimedean v ↔ BddAbove (Set.range fun n : ℕ ↦ v n) := by
   refine ⟨fun hv ↦ ⟨1, Set.forall_mem_range.2 fun n ↦ ?_⟩, fun ⟨B, hB⟩ ↦ ?_⟩
@@ -169,8 +169,7 @@ theorem IsEquiv.isNonarchimedean_iff {w : AbsoluteValue F ℝ} (h : v.IsEquiv w)
     IsNonarchimedean v ↔ IsNonarchimedean w := by
   simp only [isNonarchimedean_iff_forall_natCast_le_one, h.le_one_iff]
 
-/-- Every absolute value on a field of positive characteristic is nonarchimedean: its values on
-the natural numbers are among the finitely many values `v 0, …, v (p - 1)`. -/
+/-- Every absolute value on a field of positive characteristic is nonarchimedean. -/
 theorem isNonarchimedean_of_charP (p : ℕ) [CharP F p] [NeZero p] (v : AbsoluteValue F ℝ) :
     IsNonarchimedean v := by
   refine isNonarchimedean_iff_bddAbove_range_natCast.2 <|
