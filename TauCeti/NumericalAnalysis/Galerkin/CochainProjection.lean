@@ -40,7 +40,8 @@ projections are uniformly bounded, which is how the stability of mixed finite el
   for a diffusion problem.
 
 None of these statements needs `V_h⁰` or `V_h¹` to be closed or finite-dimensional, nor `π₁`
-to be linear or bounded: only its values on `V_h¹ ⊓ range d` enter.
+to be linear or bounded: it enters only through its fixing `V_h¹` and the commuting relation
+on the range of `d`.
 
 ## References
 
