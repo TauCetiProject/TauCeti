@@ -73,6 +73,11 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {U X : Scheme.{u}}
 
+/-- The support of the vanishing ideal of a closed subset is that closed subset. -/
+@[simp]
+theorem support_vanishingIdeal (Z : Closeds X) : (vanishingIdeal Z).support = Z :=
+  SetLike.coe_injective (coe_support_vanishingIdeal Z)
+
 /-- The reduced induced closed subscheme structure on a closed subset is reduced. -/
 instance isReduced_subscheme_vanishingIdeal (Z : Closeds X) :
     IsReduced (vanishingIdeal Z).subscheme := by

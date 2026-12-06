@@ -20,9 +20,11 @@ import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.Data.Int.ChineseRemainder
 import TauCeti.Data.ZMod.Divisibility
+import TauCeti.LinearAlgebra.Matrix.RationalVector
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
 # Congruence subgroups: the pair `Γ₁(N) ⊴ Γ₀(N)`, the index of `Γ₀(N)`, and the level
@@ -765,17 +767,14 @@ theorem dvd_two_sub_trace_of_conj_mem_Gamma1 {γ g : SL(2, ℤ)} (h : γ * g * �
     (N : ℤ) ∣ 2 - (g : Matrix (Fin 2) (Fin 2) ℤ).trace := by
   simpa only [Matrix.SpecialLinearGroup.trace_mul_mul_inv] using dvd_two_sub_trace_of_mem_Gamma1 h
 
-/-- **The trace of an element of `Γ(N)` is congruent to `2` modulo `N²`.** Writing
-`γ = 1 + N A` with `A` integral, `det γ = 1` says `N tr A + N² det A = 0`, so
-`tr γ = 2 + N tr A = 2 - N² det A`. -/
+/-- The trace of an element of `Γ(N)` is congruent to `2` modulo `N²`. -/
 theorem sq_dvd_two_sub_trace_of_mem_Gamma {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma N) :
     (N : ℤ) ^ 2 ∣ 2 - (γ : Matrix (Fin 2) (Fin 2) ℤ).trace := by
-  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩, ⟨c, hc⟩, ⟨d, hd⟩⟩ := mem_Gamma_iff_dvd.mp hγ
-  have hdet := γ.det_coe
-  rw [Matrix.det_fin_two] at hdet
-  refine ⟨a * d - b * c, ?_⟩
-  rw [Matrix.trace_fin_two]
-  linear_combination (γ 1 1 - 1) * ha - γ 1 0 * hb - (N : ℤ) * b * hc + (N : ℤ) * a * hd - hdet
+  obtain ⟨A, hA⟩ := Matrix.exists_eq_one_add_smul_of_map_eq_one _ (map_eq_one_of_mem_Gamma hγ)
+  refine ⟨A.det, ?_⟩
+  rw [← Matrix.det_one_sub_eq_two_sub_trace_of_det_eq_one γ.det_coe, hA, sub_add_cancel_left]
+  rw [Matrix.det_neg, Matrix.det_smul, Fintype.card_fin]
+  ring
 
 /-- **A trace other than `2` in `Γ(N)` is at least `N² - 2` in absolute value.** The trace is
 `2 - k N²` for an integer `k` (`sq_dvd_two_sub_trace_of_mem_Gamma`), and `k ≠ 0` unless the trace

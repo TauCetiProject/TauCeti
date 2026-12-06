@@ -78,6 +78,9 @@ and the inner product together.
   `norm_proj_mul_le` and `norm_entryMask_le` in
   `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit
   `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC.)
+* `Matrix.frobenius_norm_mul_le` and `Matrix.frobenius_norm_conjTranspose_mul_diagonal_mul_self_le`
+  — submultiplicativity of the Frobenius norm for rectangular matrices over any non-unital
+  seminormed ring, and the resulting sign-twisted Gram bound `‖Cᴴ * diagonal δ * C‖ ≤ ‖C‖ ^ 2`.
 * `Matrix.UnitaryGroup.frobenius_inner_conj` and `Matrix.UnitaryGroup.frobenius_real_inner_conj` —
   conjugation preserves the scalar and real inner products.
 * `Matrix.frobenius_inner_lie_left` — the adjoint of commutation by `X` is commutation by `Xᴴ`.
@@ -113,6 +116,8 @@ and the inner product together.
   `src/New/Appendix/DiscreteSeries/Localization.lean` of `lsernau/grh-lean`, commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC, generalized from `ℂ` and `z - 1` to any `[RCLike 𝕜]`,
   rectangular `A`, `B`, `X`, and `(Aᴴ * A - Bᴴ * B).PosSemidef`.)
+* `TauCeti.reTraceForm_skewAdjointPart_of_conjTranspose_eq_neg`: for skew-Hermitian `Y`, the
+  pairing of `Y` with the skew-Hermitian part of any matrix `N` is `-Re tr(Y N)`.
 
 ## The skew-Hermitian trace metric
 
@@ -596,6 +601,38 @@ theorem frobenius_norm_of_ite_le [SeminormedAddCommGroup E] (r : m → n → Pro
     (X : Matrix m n E) : ‖Matrix.of fun i j ↦ if r i j then X i j else 0‖ ≤ ‖X‖ :=
   frobenius_norm_le_of_norm_le fun i j ↦ by by_cases hij : r i j <;> simp [hij]
 
+/-- Submultiplicativity of the Frobenius norm for rectangular matrices over any non-unital
+seminormed ring. -/
+theorem frobenius_norm_mul_le {K k : Type*} [Fintype k] [NonUnitalSeminormedRing K]
+    (P : Matrix m k K) (Q : Matrix k n K) : ‖P * Q‖ ≤ ‖P‖ * ‖Q‖ := by
+  have h_entry (i : m) (j : n) :
+      ‖(P * Q) i j‖ ^ 2 ≤ (∑ r : k, ‖P i r‖ ^ 2) * ∑ r : k, ‖Q r j‖ ^ 2 := by
+    refine (pow_le_pow_left₀ (norm_nonneg _) ?_ 2).trans
+      (Finset.sum_mul_sq_le_sq_mul_sq Finset.univ _ _)
+    rw [Matrix.mul_apply]
+    exact (norm_sum_le _ _).trans <| Finset.sum_le_sum fun r _ ↦ norm_mul_le _ _
+  rw [← sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _)), mul_pow,
+    frobenius_norm_sq_eq_sum_norm_sq]
+  refine le_trans (Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ h_entry i j) ?_
+  simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
+  rw [Finset.sum_comm (f := fun j r ↦ ‖Q r j‖ ^ 2), ← frobenius_norm_sq_eq_sum_norm_sq,
+    ← frobenius_norm_sq_eq_sum_norm_sq]
+
+/-- For a rectangular matrix `C : Matrix m n K` over a seminormed ring with `[StarAddMonoid K]`
+and `[NormedStarGroup K]` and a sign vector `δ : m → ℤˣ`, the Frobenius norm of the sign-twisted
+Gram matrix `Cᴴ * diagonal (fun i ↦ (δ i : K)) * C` is at most `‖C‖ ^ 2`. -/
+theorem frobenius_norm_conjTranspose_mul_diagonal_mul_self_le {K : Type*} [DecidableEq m]
+    [SeminormedRing K] [StarAddMonoid K] [NormedStarGroup K]
+    (δ : m → ℤˣ) (C : Matrix m n K) :
+    ‖Cᴴ * Matrix.diagonal (fun i ↦ (δ i : K)) * C‖ ≤ ‖C‖ ^ 2 := by
+  have h_diag : ‖Matrix.diagonal (fun i ↦ (δ i : K)) * C‖ ≤ ‖C‖ :=
+    frobenius_norm_le_of_norm_le fun i j ↦ by
+      rcases Int.units_eq_one_or (δ i) with h | h <;> simp [h]
+  rw [Matrix.mul_assoc]
+  exact (frobenius_norm_mul_le _ _).trans <| by
+    rw [frobenius_norm_conjTranspose, sq]
+    gcongr
+
 /-- Left multiplication by a star projection does not increase the Frobenius norm. -/
 theorem _root_.IsStarProjection.frobenius_norm_mul_le_left {P : Matrix m m 𝕜}
     (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
@@ -680,6 +717,18 @@ theorem posDef_reTraceForm : (reTraceForm 𝕜 m n).toQuadraticMap.PosDef := by
   exact Finset.sum_pos' (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity)
     ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun _ _ ↦ by positivity)
       ⟨j, Finset.mem_univ _, pow_pos (norm_pos_iff.mpr hij) 2⟩⟩
+
+/-- For a skew-Hermitian matrix `Y` and any square matrix `N`, the pairing `Re tr(X Yᴴ)` of the
+skew-Hermitian part of `N` with `Y` is `-Re tr(Y N)`. -/
+theorem reTraceForm_skewAdjointPart_of_conjTranspose_eq_neg {Y : Matrix n n 𝕜} (hY : Yᴴ = -Y)
+    (N : Matrix n n 𝕜) :
+    reTraceForm 𝕜 n n (skewAdjointPart ℝ N : Matrix n n 𝕜) Y = -RCLike.re (Y * N).trace := by
+  -- `Re tr(Nᴴ Y) = Re tr((Nᴴ Y)ᴴ) = -Re tr(Y N)`.
+  have htr : RCLike.re (star N * Y).trace = -RCLike.re (Y * N).trace := by
+    rw [← RCLike.conj_re, starRingEnd_apply, ← trace_conjTranspose]
+    simp [hY, star_eq_conjTranspose]
+  simp [skewAdjointPart_apply_coe, hY, htr, trace_mul_comm N]
+  ring
 
 end TauCeti
 

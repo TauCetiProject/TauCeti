@@ -31,7 +31,8 @@ product in elementary symmetric polynomials.
 * `Multiset.esymm_cons_zero`: adjoining a zero gives `e_{n+1}(0, s) = e_{n+1}(s)`, and
   `Multiset.esymm_cons_zero_eq_snoc` lists `e₁, …, e_{n+1}` of `0 ::ₘ s` for `card s ≤ n`.
 * `Multiset.esymm_replicate_zero`: the positive-degree elementary symmetric functions of a
-  multiset of zeros vanish.
+  multiset of zeros vanish, and `Multiset.esymm_replicate_one`: those of `n` ones are the
+  binomial coefficients `(n choose j)`.
 * `Multiset.esymm_one`: `e₁(s)` is the sum of `s`, and `Multiset.esymm_one_map_mul_product`:
   `e₁(s t) = e₁(s) e₁(t)` for the product alphabet `s t`.
 * `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, and
@@ -115,6 +116,19 @@ theorem Multiset.esymm_replicate_zero {R : Type*} [CommSemiring R] (n j : ℕ) :
   induction n with
   | zero => exact Multiset.esymm_of_card_lt (by simp)
   | succ n ih => rw [Multiset.replicate_succ, Multiset.esymm_cons_zero, ih]
+
+/-- The elementary symmetric functions of `n` ones are the binomial coefficients:
+`eⱼ(1, …, 1) = (n choose j)`. -/
+@[simp]
+theorem Multiset.esymm_replicate_one {R : Type*} [CommSemiring R] (n j : ℕ) :
+    (Multiset.replicate n (1 : R)).esymm j = n.choose j := by
+  induction n generalizing j with
+  | zero => cases j <;> simp [Multiset.esymm, Multiset.powersetCard_zero_right]
+  | succ n ih =>
+    cases j with
+    | zero => simp
+    | succ j => rw [Multiset.replicate_succ, Multiset.esymm_cons, ih, ih, one_mul,
+        Nat.choose_succ_succ', Nat.cast_add, add_comm]
 
 /-- Adjoining a zero to a multiset `s` of at most `n` elements appends `0` to its elementary
 symmetric values: `e_{j+1}(0, s)` for `j < n + 1` is `e₁(s), …, eₙ(s), 0`. -/
