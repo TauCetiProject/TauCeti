@@ -20,7 +20,7 @@ finite-first-moment domain. Nonnegativity of a real spectral multiplier is prove
 on its actual domain by its diagonal scalar integral.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
