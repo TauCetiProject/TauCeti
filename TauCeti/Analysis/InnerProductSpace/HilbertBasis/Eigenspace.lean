@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
+import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
 
 /-!
 # Eigenspaces of an operator diagonal in a Hilbert basis
@@ -65,11 +66,9 @@ theorem mem_eigenspace_iff_forall_inner_eq_zero (hT : ∀ i, T (b i) = a i • b
   · intro hx
     rw [← sub_eq_zero]
     refine b.eq_zero_of_forall_inner_eq_zero fun i ↦ ?_
-    rw [← inner_conj_symm, inner_sub_right, inner_smul_right,
-      b.inner_apply_of_apply_eq_smul hT, ← sub_mul]
-    rcases eq_or_ne (a i) μ with h | h
-    · rw [h, sub_self, zero_mul, map_zero]
-    · rw [hx i h, mul_zero, map_zero]
+    rw [inner_eq_zero_symm]
+    rcases eq_or_ne (a i) μ with h | h <;>
+      simp [inner_sub_right, inner_smul_right, b.inner_apply_of_apply_eq_smul hT, h, hx i]
 
 /-- **The eigenspaces of an operator diagonal in a Hilbert basis**: if `T bᵢ = aᵢ • bᵢ` for every
 `i`, then the `μ`-eigenspace of `T` is the closed span of the basis vectors `bᵢ` with
@@ -79,11 +78,9 @@ theorem eigenspace_eq_topologicalClosure_span_image (hT : ∀ i, T (b i) = a i �
   have hc : {i | a i = μ} = {i | a i ≠ μ}ᶜ := by
     ext i
     simp
-  rw [hc, ← b.orthogonal_span_image]
+  rw [hc, ← b.orthogonal_span_image, Set.image_eq_range]
   ext x
-  rw [b.mem_eigenspace_iff_forall_inner_eq_zero hT]
-  exact ((Submodule.mem_orthogonalBilin_span (B := innerₛₗ 𝕜) (s := b '' {i | a i ≠ μ})
-    (y := x)).trans Set.forall_mem_image).symm
+  simp [b.mem_eigenspace_iff_forall_inner_eq_zero hT, Submodule.mem_orthogonal_span_range_iff]
 
 /-- **The eigenspaces of an operator diagonal in a Hilbert basis, finite case**: if
 `T bᵢ = aᵢ • bᵢ` for every `i` and only finitely many `aᵢ` equal `μ`, then the `μ`-eigenspace of
