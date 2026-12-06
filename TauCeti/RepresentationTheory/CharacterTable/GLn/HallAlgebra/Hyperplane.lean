@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Dual.Lemmas
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.FixingSubgroup
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwist.Basic
 
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.NumberTheory.MulChar.Lemmas
 
 /-!
@@ -65,16 +65,18 @@ theorem expect_ofEnd_mul_inv_det_fixingSubgroup
   have : Finite (k →ₗ[k] LinearMap.ker φ) := Module.finite_of_finite k
   let : Fintype (Module.End k k)ˣ := Fintype.ofFinite _
   let : Fintype (k →ₗ[k] LinearMap.ker φ) := Fintype.ofFinite _
-  let e := LinearEquiv.equivKerProdOfNeZero hφ
-  let param := e.fixingSubgroupEquivProd (LinearEquiv.equivKerProdOfNeZero_apply_ker hφ)
+  let e := φ.equivKerProd hφ
+  let param := e.fixingSubgroupEquivProd (φ.equivKerProd_apply_ker hφ)
   have hcls (g : (Module.End k k)ˣ) (x : k →ₗ[k] LinearMap.ker φ) :
       ofEnd ((param (g, x)).val : Module.End k V) =
         ofEnd (Module.End.blockTriangular (1 : Module.End k (LinearMap.ker φ))
           (g : Module.End k k) x) :=
     ofEnd_eq_of_apply_eq e fun v ↦ by
       simp [param, LinearEquiv.coe_fixingSubgroupEquivProd_apply, LinearEquiv.conj_apply]
+  have hI := rankInner_finrank_eq_expect (V := k) (k := k)
+  rw [Module.finrank_self] at hI
   rw [← Fintype.expect_equiv param _ _ (fun _ ↦ rfl), ← Finset.univ_product_univ,
-    Finset.expect_product, mulAdjoint_apply, ← Module.finrank_self k, rankInner_finrank_eq_expect]
+    Finset.expect_product, mulAdjoint_apply, hI]
   refine Finset.expect_congr rfl fun g _ ↦ ?_
   simp only [param, LinearEquiv.det_fixingSubgroupEquivProd, hcls, MulChar.detChar_ofEnd,
     ← Complex.star_def, MulChar.star_apply', blockAverage_ofEnd, Finset.mul_expect]

@@ -12,6 +12,7 @@ import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Projection
 import Mathlib.Order.Interval.Set.Infinite
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.LinearAlgebra.LinearMap.Comp
@@ -57,6 +58,8 @@ space contains such a family, which gives coordinates on the space.
   `Module.Dual.finrank_ker_add_one_of_ne_zero`.
 * `Module.Dual.finrank_quotient_ker_eq_one_of_ne_zero`: the kernel of a nonzero functional has
   codimension one.
+* `Module.Dual.equivKerProd`, `Module.Dual.equivKerProd_apply_ker`,
+  `Module.Dual.equivKerProd_apply_snd`: splits `V ≃ₗ[K] LinearMap.ker φ × K` for `φ ≠ 0`.
 * `Module.Dual.apply_smul_eq_apply_smul_of_finrank_eq_one`: any two functionals on a line are
   proportional, `c w • ψ = ψ w • c`.
 * `Module.Dual.smul_evalEquiv_symm_dualMap`: on a line `L`, the vector whose pairings are
@@ -285,6 +288,32 @@ end DivisionRing
 section Field
 
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- For a nonzero linear functional `φ : Module.Dual K V` on a `K`-vector space, constructs a
+splitting `V ≃ₗ[K] LinearMap.ker φ × K` identifying `LinearMap.ker φ` with the first factor and
+with second coordinate `φ`. -/
+noncomputable def equivKerProd (φ : Dual K V) (hφ : φ ≠ 0) : V ≃ₗ[K] LinearMap.ker φ × K :=
+  let H : Submodule K V := LinearMap.ker φ
+  let hL := H.exists_isCompl.choose_spec
+  LinearMap.equivProdOfSurjectiveOfIsCompl (H.projectionOnto _ hL) φ
+    (Submodule.range_projectionOnto hL)
+    (LinearMap.range_eq_top.mpr
+      (surjective_of_ne_zero_of_finrank_eq_one (Module.finrank_self K) hφ))
+    (by rw [Submodule.ker_projectionOnto]; exact hL.symm)
+
+/-- `φ.equivKerProd hφ` sends every `h ∈ LinearMap.ker φ` to `(h, 0)`. -/
+@[simp]
+theorem equivKerProd_apply_ker (φ : Dual K V) (hφ : φ ≠ 0) (h : LinearMap.ker φ) :
+    φ.equivKerProd hφ h = (h, 0) := by
+  ext
+  · simp [equivKerProd, Submodule.projectionOnto_apply_left]
+  · exact h.property
+
+/-- The second coordinate of `φ.equivKerProd hφ v` is `φ v`. -/
+@[simp]
+theorem equivKerProd_apply_snd (φ : Dual K V) (hφ : φ ≠ 0) (v : V) :
+    (φ.equivKerProd hφ v).2 = φ v := by
+  simp [equivKerProd]
 
 /-- The rank of a family of forms restricted to a finite-dimensional subspace is the
 codimension, in that subspace, of their common kernel. -/
