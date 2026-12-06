@@ -180,7 +180,9 @@ theorem smoothAverage_apply_eq_zero_of_lt_cyclicSubrepresentation {x : V}
     smoothAverage (ρ.comp C.subtype) hC v = 0 := by
   have hmem :
       smoothAverage (ρ.comp C.subtype) hC v ∈ M.toSubmodule ⊓ invariants (ρ.comp C.subtype) :=
-    ⟨smoothAverage_apply_mem (ρ.comp C.subtype) hC (M.res C.subtype) hv,
+    ⟨Subrepresentation.mem_res.mp
+        (smoothAverage_apply_mem (ρ.comp C.subtype) hC (M.res C.subtype)
+          (Subrepresentation.mem_res.mpr hv)),
       smoothAverage_apply_mem_invariants (ρ.comp C.subtype) hC v⟩
   rwa [inf_invariants_eq_bot_of_lt_cyclicSubrepresentation hx hM, Submodule.mem_bot] at hmem
 
