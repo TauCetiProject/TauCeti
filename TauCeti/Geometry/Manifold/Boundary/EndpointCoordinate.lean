@@ -23,10 +23,8 @@ oriented endpoints are counted
   the space alike, together with coordinates at the points outside `P'` ordering the space like
   `ref z` near every other point `z`, orient the space
   (`TauCeti.exists_isOrientingCoordinates_of_forall_notMem`).
-* **Pullback.** Orienting coordinates pull back along open embeddings
-  (`TauCeti.IsOrientingCoordinates.comp_isOpenEmbedding`), and orienting coordinates of a set `S`
-  along a continuous map which is injective on the open preimage of `S`
-  (`TauCeti.exists_pullback_orientingCoordinates`).
+* **Pullback.** Orienting coordinates of a set `S` pull back along a continuous map which is
+  injective on the open preimage of `S` (`TauCeti.exists_pullback_orientingCoordinates`).
 * **Coordinates at endpoints.** A half-open chart `[0, δ) ≃ₜ N` at a point `q` gives an injective
   path from `q` filling a neighbourhood of `q` (`TauCeti.exists_injOn_path_of_homeomorph_Ico`).
   Along it, a continuous function ordering the space like the coordinates near each point is
@@ -41,8 +39,7 @@ oriented endpoints are counted
 ## Main results
 
 * `TauCeti.exists_isOrientingCoordinates_of_forall_notMem`: assembling orienting coordinates.
-* `TauCeti.IsOrientingCoordinates.comp_isOpenEmbedding`,
-  `TauCeti.exists_pullback_orientingCoordinates`: pulling orienting coordinates back.
+* `TauCeti.exists_pullback_orientingCoordinates`: pulling orienting coordinates back.
 * `TauCeti.exists_orientingCoordinate_of_tendsto_atBot`: a coordinate at an endpoint from a
   function tending to `∓∞` there.
 -/
@@ -95,19 +92,6 @@ theorem exists_isOrientingCoordinates_of_forall_notMem {Y : Type*} [TopologicalS
   · obtain rfl := hψq x z hz.1 hzP
     obtain rfl := hψq y _ hz.2 hzP
     exact .of_forall fun _ ↦ Iff.rfl
-
-/-- **Orienting coordinates pull back along open embeddings.** If `(U, φ)` orient `X` and
-`ι : M → X` is an open embedding, the coordinates `φ (ι x) ∘ ι` on the open sets
-`ι ⁻¹' U (ι x)` orient `M`. -/
-theorem IsOrientingCoordinates.comp_isOpenEmbedding {X M : Type*} [TopologicalSpace X]
-    [TopologicalSpace M] {U : X → Set X} {φ : X → X → ℝ} (hφ : IsOrientingCoordinates U φ)
-    {ι : M → X} (hι : IsOpenEmbedding ι) :
-    IsOrientingCoordinates (fun x ↦ ι ⁻¹' U (ι x)) (fun x ↦ φ (ι x) ∘ ι) where
-  isOpen x := (hφ.isOpen (ι x)).preimage hι.continuous
-  mem x := hφ.mem (ι x)
-  continuousOn x := (hφ.continuousOn (ι x)).comp hι.continuous.continuousOn (mapsTo_preimage _ _)
-  injOn x _ ha _ hb h := hι.injective (hφ.injOn (ι x) ha hb h)
-  coherent x y z hz := hι.continuous.continuousAt.eventually (hφ.coherent (ι x) (ι y) (ι z) hz)
 
 /-- **Pulling orienting coordinates back along a map injective on an open set.** Let `S` be a set
 of a space `Z` oriented by coordinates `g x` (functions on `Z`, continuous at the points of their

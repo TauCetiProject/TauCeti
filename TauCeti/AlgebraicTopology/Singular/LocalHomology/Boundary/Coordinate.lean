@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Orientation
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Coordinate
-public import TauCeti.Geometry.Manifold.Boundary.EndpointCoordinate
 
 /-!
 # The boundary orientation of a compact one-manifold oriented by coordinates
@@ -34,7 +33,7 @@ at `0` and `-1` at `1`.
 
 For orienting coordinates `(U, φ)` of `X` (`TauCeti.IsOrientingCoordinates`), defined also at the
 points of `∂X`, the coordinates pull back to orienting coordinates of `M`
-(`TauCeti.IsOrientingCoordinates.comp_isOpenEmbedding`), and the boundary orientation of the
+(`TauCeti.IsOrientingCoordinates.comp`), and the boundary orientation of the
 orientation they define is `+1` at the points of `∂X` where the orientation points in and `-1` at
 those where it points out
 (`TauCeti.IsOrientingCoordinates.coe_boundary_homologicalOrientation_apply_of_isLocalMin`,
@@ -82,25 +81,6 @@ open CategoryTheory Set Topology Module Filter unitInterval
 
 namespace TauCeti
 
-/-- A collar of a subset `D` can be shrunk so that the collar above a given point `z` lies in a
-prescribed open neighbourhood `V` of `z`. -/
-private lemma exists_isCollar_forall_mem {X : Type*} [TopologicalSpace X] {D : Set X}
-    {c₀ : D × Ico (0 : ℝ) 1 → X} (hc₀ : IsCollar (Subtype.val : D → X) c₀) {V : Set X}
-    (hV : IsOpen V) {z : D} (hz : (z : X) ∈ V) :
-    ∃ c : D × Ico (0 : ℝ) 1 → X, IsCollar (Subtype.val : D → X) c ∧ ∀ t, c (z, t) ∈ V := by
-  obtain ⟨r, hr, hr₁, hrV⟩ : ∃ r : ℝ, 0 < r ∧ r ≤ 1 ∧
-      ∀ t : Ico (0 : ℝ) 1, (t : ℝ) < r → c₀ (z, t) ∈ V := by
-    have hcont : Continuous fun t : Ico (0 : ℝ) 1 ↦ c₀ (z, t) :=
-      hc₀.isOpenEmbedding.continuous.comp (by fun_prop)
-    have h0 : c₀ (z, ⟨0, by norm_num⟩) ∈ V := by rw [hc₀.apply_zero]; exact hz
-    obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1
-      (hcont.continuousAt.preimage_mem_nhds (hV.mem_nhds h0))
-    refine ⟨min ε 1, lt_min hε one_pos, min_le_right _ _, fun t ht ↦ hball ?_⟩
-    rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, sub_zero, abs_of_nonneg t.property.1]
-    exact ht.trans_le (min_le_left _ _)
-  -- Scaling the depth by `r` keeps the collar above `z` below depth `r`.
-  exact ⟨_, hc₀.scale r ⟨hr, hr₁⟩, fun t ↦ hrV _ ((mul_lt_iff_lt_one_right hr).2 t.property.2)⟩
-
 /-- **A coordinate increases along the collar above a local minimum.** Let `c` be a collar of `D`
 whose part above `z` lies in an open set `V` on which `ψ` is continuous and injective. If `z` is a
 local minimum of `ψ`, then `ψ` strictly increases with the depth along the collar above `z`, up to
@@ -129,8 +109,9 @@ private lemma lt_of_isLocalMin {X : Type*} [TopologicalSpace X] {D : Set X}
   have hmono : StrictMonoOn (ψ ∘ u) (Icc 0 (3 / 4)) := by
     refine ((hψ.comp_continuous hu huV).continuousOn.strictMonoOn_of_injOn_Icc' (by norm_num)
       hHi).resolve_right fun hanti ↦ ?_
+    have h34 : (0 : ℝ) < 3 / 4 := by norm_num
     obtain ⟨s, hsmin, hs⟩ := (((hu.tendsto 0).eventually (hu₀ ▸ hmin)).filter_mono
-      nhdsWithin_le_nhds |>.and (Ioo_mem_nhdsGT (show (0 : ℝ) < 3 / 4 by norm_num))).exists
+      nhdsWithin_le_nhds |>.and (Ioo_mem_nhdsGT h34)).exists
     have h := hanti ⟨le_rfl, by norm_num⟩ ⟨hs.1.le, hs.2.le⟩ hs.1
     simp only [Function.comp_apply, hu₀] at h hsmin
     linarith
@@ -219,7 +200,7 @@ theorem coe_boundary_apply_eq_localHomologyPointClass_of_isLocalMin
   -- A collar of the boundary whose part above `z` lies in `V`.
   obtain ⟨c₀, hc₀⟩ := isCollared_iff.1
     ((by rw [hιf, compl_compl] : range f = (range ι)ᶜ) ▸ hf.subtypeVal_range)
-  obtain ⟨c, hc, hcV⟩ := exists_isCollar_forall_mem hc₀ hV hz
+  obtain ⟨c, hc, hcV⟩ := hc₀.exists_isCollar_forall_mem hV hz
   -- The path `t ↦ c (z, (1 + 2 t) / 4)` up the collar, through `c (z, 1 / 2)`.
   set τ : C(I, Ico (0 : ℝ) 1) := ⟨fun t ↦ ⟨(1 + 2 * t) / 4, by linarith [t.property.1],
     by linarith [t.property.2]⟩, by fun_prop⟩
@@ -292,12 +273,13 @@ omit [T2Space X] [CompactSpace X] in
 orientations of the coordinate at that point. -/
 private lemma homologicalOrientation_comp_apply (hφ : IsOrientingCoordinates U φ)
     (z : X) (x : M) (hx : x ∈ ι ⁻¹' U z) :
-    (hφ.comp_isOpenEmbedding hι).homologicalOrientation hn x = localOrientationOfCoordinate hn
+    (hφ.comp hι.continuous hι.injective).homologicalOrientation hn x =
+      localOrientationOfCoordinate hn
       ((hφ.isOpen z).preimage hι.continuous)
       ((hφ.continuousOn z).comp hι.continuous.continuousOn (mapsTo_preimage _ _))
       (fun _ ha _ hb h ↦ hι.injective (hφ.injOn z ha hb h)) hx :=
-  (hφ.comp_isOpenEmbedding hι).homologicalOrientation_apply_eq_of_eventually_lt_iff hn _ _ _ hx
-    (hι.continuous.continuousAt.eventually (hφ.coherent (ι x) z (ι x) ⟨hφ.mem (ι x), hx⟩))
+  (hφ.comp hι.continuous hι.injective).homologicalOrientation_apply_eq_of_eventually_lt_iff hn
+    _ _ _ hx (hι.continuous.continuousAt.eventually (hφ.coherent (ι x) z (ι x) ⟨hφ.mem (ι x), hx⟩))
 
 /-- **The boundary orientation of a compact one-manifold oriented by coordinates, at an incoming
 end.** Let `(U, φ)` orient `X` by coordinates, and orient `M` by their pullback along `ι`. At a
@@ -305,8 +287,8 @@ point `z` of `∂X` where the orientation points into `X`, a local minimum of `�
 orientation is the class of the point `z`. -/
 theorem coe_boundary_homologicalOrientation_apply_of_isLocalMin
     (hφ : IsOrientingCoordinates U φ) (z : ↥((range ι)ᶜ : Set X)) (hmin : IsLocalMin (φ z) z) :
-    (((hφ.comp_isOpenEmbedding hι).homologicalOrientation hn).boundary (F := F) hn hι hιf hf rfl
-        z).val =
+    (((hφ.comp hι.continuous hι.injective).homologicalOrientation hn).boundary (F := F) hn hι hιf
+        hf rfl z).val =
       (localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ({z} : Set _) z).hom
         (ULift.up 1) :=
   HomologicalOrientation.coe_boundary_apply_eq_localHomologyPointClass_of_isLocalMin hn hι hιf hf
@@ -319,8 +301,8 @@ point `z` of `∂X` where the orientation points out of `X`, a local maximum of 
 orientation is minus the class of the point `z`. -/
 theorem coe_boundary_homologicalOrientation_apply_of_isLocalMax
     (hφ : IsOrientingCoordinates U φ) (z : ↥((range ι)ᶜ : Set X)) (hmax : IsLocalMax (φ z) z) :
-    (((hφ.comp_isOpenEmbedding hι).homologicalOrientation hn).boundary (F := F) hn hι hιf hf rfl
-        z).val =
+    (((hφ.comp hι.continuous hι.injective).homologicalOrientation hn).boundary (F := F) hn hι hιf
+        hf rfl z).val =
       -(localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ({z} : Set _) z).hom
         (ULift.up 1) :=
   HomologicalOrientation.coe_boundary_apply_eq_neg_localHomologyPointClass_of_isLocalMax hn hι hιf

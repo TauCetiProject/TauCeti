@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenE
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Real
 public import TauCeti.Geometry.Manifold.Boundary.OrientingCoordinates
 
+import TauCeti.Topology.Path.RealCoordinate
+
 /-!
 # Homological orientations of one-manifolds from orienting coordinates
 
@@ -87,18 +89,21 @@ private abbrev realLocalOrientation (t : ℝ) : LocalOrientation ℝ t 1 :=
   (OpenPartialHomeomorph.refl ℝ).localOrientationOfOrientedChart
     (OpenPartialHomeomorph.mem_refl_source t) (Basis.singleton (Fin 1) ℝ).orientation (by simp)
 
-variable {M E : Type} [TopologicalSpace M] [T2Space M] [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {M E : Type} [TopologicalSpace M] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [ChartedSpace E M] (hE : finrank ℝ E = 1) {W : Set M} {g : M → ℝ}
 
 include hE
 
-omit [T2Space M] in
 /-- On a manifold modelled on a one-dimensional space, a real function continuous and injective on
 an open set `W` restricts to an open embedding of `W` into `ℝ`, by invariance of domain. -/
 private theorem isOpenEmbedding_domRestrict_of_finrank_eq_one (hW : IsOpen W)
     (hg : ContinuousOn g W) (hinj : InjOn g W) : IsOpenEmbedding (W.domRestrict g) :=
   hW.isOpenEmbedding_domRestrict_of_continuousOn_of_injOn (E := E) (F := ℝ) hg hinj
     (by rw [hE, finrank_self])
+
+section LocalOrientation
+
+variable [T1Space M]
 
 /-- **The local orientation selected by a coordinate.** Let `M` be modelled on a one-dimensional
 space and `g` a real function continuous and injective on an open set `W`. At a point `x` of `W`,
@@ -197,22 +202,6 @@ theorem coe_localOrientationOfCoordinate_eq_pathPairHom (hW : IsOpen W)
     ⟨fun t ↦ g (γ t), hg.comp_continuous γ.continuous hγ⟩ h₀ h₁
   erw [hR]
 
-omit [T2Space M] in
-/-- A coordinate continuous and injective on an open set `W` whose image contains `[a, b]` is
-crossed along `[a, b]` by a path in `W`, read linearly in the coordinate. -/
-private lemma exists_path_apply_eq (hW : IsOpen W) (hg : ContinuousOn g W) (hinj : InjOn g W)
-    {a b : ℝ} (hab : a ≤ b) (hsub : Icc a b ⊆ g '' W) :
-    ∃ γ : C(I, M), (∀ t, γ t ∈ W) ∧ ∀ t : I, g (γ t) = a + t * (b - a) := by
-  have hj := isOpenEmbedding_domRestrict_of_finrank_eq_one hE hW hg hinj
-  have hmem (t : I) : a + t * (b - a) ∈ range (W.domRestrict g) := by
-    rw [range_domRestrict]
-    refine hsub ⟨?_, ?_⟩ <;> nlinarith [t.property.1, t.property.2]
-  let γW : C(I, W) := ⟨fun t ↦ hj.isEmbedding.toHomeomorph.symm ⟨_, hmem t⟩, by fun_prop⟩
-  refine ⟨⟨fun t ↦ (γW t : M), by fun_prop⟩, fun t ↦ (γW t).property, fun t ↦ ?_⟩
-  have h := congrArg Subtype.val
-    (hj.isEmbedding.toHomeomorph.apply_symm_apply ⟨_, hmem t⟩)
-  rwa [IsEmbedding.toHomeomorph_apply_coe, domRestrict_apply] at h
-
 /-- **The local orientation of a coordinate depends only on the order it induces near the
 point.** If `g` and `g'` are continuous and injective on open sets `W` and `W'` containing `x`,
 and near `x` a point lies above `x` for `g` exactly when it does for `g'`, then `g` and `g'`
@@ -228,17 +217,11 @@ theorem localOrientationOfCoordinate_eq_of_eventually_lt_iff (hW : IsOpen W)
   set W₀ := W ∩ W' ∩ N
   have hW₀ : IsOpen W₀ := (hW.inter hW').inter hNo
   have hxW₀ : x ∈ W₀ := ⟨⟨hx, hx'⟩, hxN⟩
-  have himg : IsOpen (g '' W₀) :=
-    hW₀.image_of_continuousOn_of_injOn (hg.mono fun _ h ↦ h.1.1) (hinj.mono fun _ h ↦ h.1.1)
-      (by rw [hE, finrank_self] : finrank ℝ E = finrank ℝ ℝ)
-  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 himg (g x) ⟨x, hxW₀, rfl⟩
-  have hsub : Icc (g x - δ / 2) (g x + δ / 2) ⊆ g '' W₀ := fun y hy ↦ hball (by
-    rw [mem_ball, Real.dist_eq, abs_lt]
-    constructor <;> linarith [hy.1, hy.2])
-  obtain ⟨γ, hγ, hγg⟩ := exists_path_apply_eq hE hW₀ (hg.mono fun _ h ↦ h.1.1)
-    (hinj.mono fun _ h ↦ h.1.1) (by linarith) hsub
-  have h₀ : g (γ 0) < g x := by rw [hγg]; simp; linarith
-  have h₁ : g x < g (γ 1) := by rw [hγg]; simp; linarith
+  obtain ⟨γ, hγ, hγx⟩ := (isOpenEmbedding_domRestrict_of_finrank_eq_one hE hW₀
+    (hg.mono fun _ h ↦ h.1.1) (hinj.mono fun _ h ↦ h.1.1)).exists_path_forall_lt_and_lt
+    isCompact_singleton isPreconnected_singleton (singleton_nonempty x)
+    (singleton_subset_iff.2 hxW₀)
+  obtain ⟨h₀, h₁⟩ := hγx x rfl
   have hne₀ : γ 0 ≠ x := fun h ↦ h₀.ne (congrArg g h)
   have h₀' : g' (γ 0) < g' x := by
     have hiff := hN (γ 0) (hγ 0).2
@@ -257,61 +240,21 @@ theorem localOrientationOfCoordinate_neg (hW : IsOpen W) (hg : ContinuousOn g W)
     localOrientationOfCoordinate hE hW hg.neg (fun _ ha _ hb h ↦ hinj ha hb (neg_injective h)) hx =
       -localOrientationOfCoordinate hE hW hg hinj hx := by
   -- A path crossing `x` upwards for `g` crosses it downwards for `-g`.
-  have himg : IsOpen (g '' W) := hW.image_of_continuousOn_of_injOn hg hinj
-    (by rw [hE, finrank_self] : finrank ℝ E = finrank ℝ ℝ)
-  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 himg (g x) ⟨x, hx, rfl⟩
-  have hsub : Icc (g x - δ / 2) (g x + δ / 2) ⊆ g '' W := fun y hy ↦ hball (by
-    rw [mem_ball, Real.dist_eq, abs_lt]
-    constructor <;> linarith [hy.1, hy.2])
-  obtain ⟨γ, hγ, hγg⟩ := exists_path_apply_eq hE hW hg hinj (by linarith) hsub
-  have h₀ : g (γ 0) < g x := by rw [hγg]; simp; linarith
-  have h₁ : g x < g (γ 1) := by rw [hγg]; simp; linarith
+  obtain ⟨γ, hγ, hγx⟩ := (isOpenEmbedding_domRestrict_of_finrank_eq_one hE hW hg
+    hinj).exists_path_forall_lt_and_lt isCompact_singleton isPreconnected_singleton
+    (singleton_nonempty x) (singleton_subset_iff.2 hx)
+  obtain ⟨h₀, h₁⟩ := hγx x rfl
   apply Subtype.ext
   rw [LocalOrientation.coe_neg, coe_localOrientationOfCoordinate_eq_neg_pathPairHom hE hW hg hinj hx
       γ hγ h₀ h₁, neg_neg]
   exact coe_localOrientationOfCoordinate_eq_pathPairHom hE hW _ _ hx γ hγ (neg_lt_neg h₀)
     (neg_lt_neg h₁)
 
-omit [T2Space M] in
-/-- A coordinate continuous and injective on an open set `W` containing a nonempty compact
-connected set `K` is crossed by a path in `W` running from below to above all of `K`. -/
-private lemma exists_path_forall_lt_and_lt (hW : IsOpen W) (hg : ContinuousOn g W)
-    (hinj : InjOn g W) {K : Set M} (hK : IsCompact K) (hKp : IsPreconnected K)
-    (hKne : K.Nonempty) (hKW : K ⊆ W) :
-    ∃ γ : C(I, M), (∀ t, γ t ∈ W) ∧ ∀ y ∈ K, g (γ 0) < g y ∧ g y < g (γ 1) := by
-  have hgK : IsCompact (g '' K) := hK.image_of_continuousOn (hg.mono hKW)
-  obtain ⟨a, ha, haL⟩ := hgK.exists_isLeast (hKne.image g)
-  obtain ⟨b, hb, hbG⟩ := hgK.exists_isGreatest (hKne.image g)
-  have hIcc : Icc a b ⊆ g '' W :=
-    ((hKp.image g (hg.mono hKW)).Icc_subset ha hb).trans (image_mono hKW)
-  have himg : IsOpen (g '' W) :=
-    hW.image_of_continuousOn_of_injOn hg hinj (by rw [hE, finrank_self] : finrank ℝ E = finrank ℝ ℝ)
-  obtain ⟨δ₁, hδ₁, hball₁⟩ := Metric.isOpen_iff.1 himg a (hIcc ⟨le_rfl, haL hb⟩)
-  obtain ⟨δ₂, hδ₂, hball₂⟩ := Metric.isOpen_iff.1 himg b (hIcc ⟨haL hb, le_rfl⟩)
-  obtain ⟨δ, hδ, hδ₁', hδ₂'⟩ : ∃ δ : ℝ, 0 < δ ∧ δ < δ₁ ∧ δ < δ₂ :=
-    ⟨min δ₁ δ₂ / 2, half_pos (lt_min hδ₁ hδ₂),
-      by linarith [min_le_left δ₁ δ₂, lt_min hδ₁ hδ₂],
-      by linarith [min_le_right δ₁ δ₂, lt_min hδ₁ hδ₂]⟩
-  -- The thickened interval `[a - δ, b + δ]` still lies in `g '' W`.
-  have hsub : Icc (a - δ) (b + δ) ⊆ g '' W := by
-    rintro y ⟨hy₁, hy₂⟩
-    rcases lt_or_ge y a with hya | hya
-    · exact hball₁ (by rw [mem_ball, Real.dist_eq, abs_lt]; constructor <;> linarith)
-    rcases le_or_gt y b with hyb | hyb
-    · exact hIcc ⟨hya, hyb⟩
-    · exact hball₂ (by rw [mem_ball, Real.dist_eq, abs_lt]; constructor <;> linarith)
-  obtain ⟨γ, hγ, hγg⟩ := exists_path_apply_eq hE hW hg hinj (by linarith [haL hb]) hsub
-  refine ⟨γ, hγ, fun y hy ↦ ⟨?_, ?_⟩⟩
-  · rw [hγg]
-    simp only [Icc.coe_zero, zero_mul, add_zero]
-    linarith [haL (mem_image_of_mem g hy)]
-  · rw [hγg]
-    simp only [Icc.coe_one, one_mul]
-    linarith [hbG (mem_image_of_mem g hy)]
+end LocalOrientation
 
 section OrientingCoordinates
 
-variable [FiniteDimensional ℝ E] {U : M → Set M} {φ : M → M → ℝ}
+variable [T2Space M] [FiniteDimensional ℝ E] {U : M → Set M} {φ : M → M → ℝ}
 
 /-- Every point `x` of a one-manifold with orienting coordinates has a neighbourhood along whose
 paths transport carries the local orientation of the coordinate at the start to that of the
@@ -342,8 +285,9 @@ private lemma exists_mem_nhds_localOrientationTransport (hφ : IsOrientingCoordi
     rintro _ ⟨y, hy, rfl⟩
     exact (hrsub hy).2
   -- A path crossing the whole arc `K'` upwards for `φ x`.
-  obtain ⟨γ, hγU, hγK⟩ := exists_path_forall_lt_and_lt hE (hφ.isOpen x) (hφ.continuousOn x)
-    (hφ.injOn x) ((isCompact_closedBall _ _).image_of_continuousOn (c.continuousOn_symm.mono hKt))
+  obtain ⟨γ, hγU, hγK⟩ := (isOpenEmbedding_domRestrict_of_finrank_eq_one hE (hφ.isOpen x)
+    (hφ.continuousOn x) (hφ.injOn x)).exists_path_forall_lt_and_lt
+    ((isCompact_closedBall _ _).image_of_continuousOn (c.continuousOn_symm.mono hKt))
     ((convex_closedBall _ _).isPreconnected.image _ (c.continuousOn_symm.mono hKt))
     ⟨x, c x, mem_closedBall_self hr.le, hcxx⟩ hK'U
   have hγ₀ : γ 0 ∈ K'ᶜ := fun h ↦ lt_irrefl _ (hγK _ h).1
