@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.AddChar
-public import TauCeti.NumberTheory.Padics.Distribution.MulAddChar
+public import TauCeti.NumberTheory.Padics.Distribution.Mul.AddChar
 
 /-!
 # The Amice transform of a character twist
@@ -75,17 +75,6 @@ theorem hasSum_coeff_amiceTransform_mulAddChar {t : K} (ht : ‖t‖ < 1)
   rw [LocallyAnalytic.eval_mulAddChar, eval_mahlerTerm, PadicInt.mahlerTerm_apply,
     mul_smul_comm, mul_one]
 
-omit [Algebra ℤ_[p] K] [IsBoundedSMul ℤ_[p] K] [Module ℚ_[p] K] [IsBoundedSMul ℚ_[p] K]
-  [CompleteSpace K] in
-/-- The product of two points `1 + t`, `1 + w` of the open unit disc around `1` lies in it. -/
-private theorem norm_one_add_mul_one_add_sub_one_lt {t w : K} (ht : ‖t‖ < 1) (hw : ‖w‖ < 1) :
-    ‖(1 + t) * (1 + w) - 1‖ < 1 := by
-  rw [show (1 + t) * (1 + w) - 1 = t + w + t * w by ring]
-  refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt
-    ((IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ht hw)) ?_)
-  rw [norm_mul]
-  exact (mul_le_of_le_one_right (norm_nonneg t) hw.le).trans_lt ht
-
 /-- **The Amice transform of a character twist, on the open unit disc.** For `‖t‖, ‖w‖ < 1`, the
 Amice transform of `χ_t μ` takes at `w` the value of the Amice transform of `μ` at
 `(1 + t)(1 + w) - 1`. -/
@@ -93,23 +82,18 @@ theorem evalAt_amiceTransform_mulAddChar {t : K} (ht : ‖t‖ < 1)
     (μ : LocallyAnalyticDistribution p K) {w : K} (hw : ‖w‖ < 1) :
     (amiceTransform (mulAddChar t ht μ)).evalAt w =
       (amiceTransform μ).evalAt ((1 + t) * (1 + w) - 1) := by
-  obtain ⟨k, hk⟩ := ((tendsto_amiceRadius (p := p)).eventually (lt_mem_nhds hw)).exists
-  have hu := norm_one_add_mul_one_add_sub_one_lt ht hw
+  obtain ⟨k, hk⟩ := exists_lt_amiceRadius (p := p) hw
+  have hu := norm_mul_sub_one_lt le_rfl (a := 1 + t) (b := 1 + w) (by simpa using ht)
+    (by simpa using hw)
   have hrt := tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht
   have hrw := tendsto_pow_atTop_nhds_zero_of_norm_lt_one hw
   have hru := tendsto_pow_atTop_nhds_zero_of_norm_lt_one hu
   rw [← stage_addCharExpansion _ hk, stage_apply, coe_mulAddChar_apply,
     apply_eq_evalAt_amiceTransform μ hru]
-  -- The product `χ_t χ_w` is the character with value `(1 + t)(1 + w)` at `1`.
-  have hχ := PadicInt.eq_addChar_of_value_at_one (p := p) hru
-    (κ := PadicInt.addChar_of_value_at_one t hrt * PadicInt.addChar_of_value_at_one w hrw)
-    ((PadicInt.continuous_addChar_of_value_at_one hrt).mul
-      (PadicInt.continuous_addChar_of_value_at_one hrw))
-    (by rw [mul_apply, PadicInt.addChar_of_value_at_one_def,
-      PadicInt.addChar_of_value_at_one_def]; ring)
+  -- The product `χ_t χ_w` is the character `χ_{(1 + t)(1 + w) - 1}`.
   ext x
-  rw [LocallyAnalytic.eval_mulAddChar, eval_ofStage, eval_addCharExpansion K hk hrw, ← hχ,
-    mul_apply]
+  rw [LocallyAnalytic.eval_mulAddChar, eval_ofStage, eval_addCharExpansion K hk hrw,
+    ← PadicInt.addChar_of_value_at_one_mul_addChar_of_value_at_one hrt hrw hru, mul_apply]
 
 end LocallyAnalyticDistribution
 

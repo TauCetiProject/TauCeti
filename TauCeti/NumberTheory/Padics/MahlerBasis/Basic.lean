@@ -46,6 +46,8 @@ additional scalars `S` acting on `E`; this scalar-linear refinement is
   character `χ_t(x) = (1 + t) ^ x` are the powers `tⁿ`.
 * `PadicInt.mahlerEquiv_eq_choose_smul_of_coe_eq_mahler_smul`: the Mahler coefficients of
   `x ↦ (x choose n) • (1 + t) ^ x` are `(m choose n) • (1 + t) ^ n t ^ (m - n)`.
+* `PadicInt.addChar_of_value_at_one_mul_addChar_of_value_at_one`: the product of the characters
+  `χ_t` and `χ_w` is `χ_{(1 + t)(1 + w) - 1}`.
 -/
 
 public section
@@ -204,6 +206,18 @@ theorem mahlerEquiv_eq_choose_smul_of_coe_eq_mahler_smul {t : R}
     rw [← nsmul_one, AddChar.map_nsmul_eq_pow, addChar_of_value_at_one_def]
   rw [mahlerEquiv_apply, hfa]
   exact fwdDiff_mahlerSeries ha m
+
+/-- **The product of two characters `χ_t χ_w` is the character `χ_{(1 + t)(1 + w) - 1}`**, the
+continuous character with value `(1 + t)(1 + w)` at `1`. -/
+theorem addChar_of_value_at_one_mul_addChar_of_value_at_one {A : Type*} [NormedCommRing A]
+    [Algebra ℤ_[p] A] [IsBoundedSMul ℤ_[p] A] [IsUltrametricDist A] [CompleteSpace A] {t w : A}
+    (ht : Tendsto (t ^ ·) atTop (𝓝 0)) (hw : Tendsto (w ^ ·) atTop (𝓝 0))
+    (htw : Tendsto (((1 + t) * (1 + w) - 1) ^ ·) atTop (𝓝 0)) :
+    (addChar_of_value_at_one t ht * addChar_of_value_at_one w hw : AddChar ℤ_[p] A) =
+      addChar_of_value_at_one ((1 + t) * (1 + w) - 1) htw :=
+  eq_addChar_of_value_at_one htw
+    ((continuous_addChar_of_value_at_one ht).mul (continuous_addChar_of_value_at_one hw))
+    (by rw [mul_apply, addChar_of_value_at_one_def, addChar_of_value_at_one_def]; ring)
 
 end AddChar
 
