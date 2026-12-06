@@ -126,9 +126,11 @@ def chainConditionFormula : Language.set.Formula (Fin 3) :=
     ∀' ∼(BoundedFormula.relabel (k := 0) ![Sum.inl 2, Sum.inr 0, Sum.inr 1]
       set.isInjFuncFormula))
 
-/-- **Absoluteness of the chain condition**: in a transitive set `M`, the formula saying that `P`
+/-- **Realization of the chain condition**: in a transitive set `M`, the formula saying that `P`
 has the `κ`-chain condition holds of the codes of `P` and of `κ` exactly when `P` has the
-`κ`-chain condition in `M`. -/
+`κ`-chain condition in `M`. This interprets the formula in the fixed ground `M`; it is not an
+absoluteness statement between transitive sets, since a larger ground may contain a new antichain
+or a new injection of `κ` into one. -/
 theorem realize_chainConditionFormula (hM : M.IsTransitive) (κ : M) :
     chainConditionFormula.Realize ![P.carrier, P.rel, κ] ↔ P.IsChainCondition κ := by
   rw [isChainCondition_iff, chainConditionFormula, Formula.Realize, BoundedFormula.realize_all,

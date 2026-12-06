@@ -108,6 +108,11 @@ theorem isSurjFunc_iff : IsSurjFunc x y f ↔ IsFunc x y f ∧ ∀ b ∈ y, ∃ 
 theorem IsInjFunc.isFunc (hf : IsInjFunc x y f) : IsFunc x y f :=
   hf.1
 
+/-- An injective function relates each element of its target to at most one element. -/
+theorem IsInjFunc.eq_of_pair_mem (hf : IsInjFunc x y f) {a a' b : ZFSet.{u}} (ha : pair a b ∈ f)
+    (ha' : pair a' b ∈ f) : a = a' :=
+  hf.2 a a' b ha ha'
+
 /-- A surjective function is a function. -/
 theorem IsSurjFunc.isFunc (hf : IsSurjFunc x y f) : IsFunc x y f :=
   hf.1
@@ -125,25 +130,34 @@ theorem isSurjFunc_iff_forall_mem :
   refine and_congr_right fun hf ↦ forall₂_congr fun b _ ↦
     ⟨fun ⟨a, ha⟩ ↦ ⟨a, (pair_mem_prod.1 (hf.1 ha)).1, ha⟩, fun ⟨a, _, ha⟩ ↦ ⟨a, ha⟩⟩
 
+/-- A surjective function relates each element of its target to some element of its source. -/
+theorem IsSurjFunc.exists_mem (hf : IsSurjFunc x y f) {b : ZFSet.{u}} (hb : b ∈ y) :
+    ∃ a ∈ x, pair a b ∈ f :=
+  (isSurjFunc_iff_forall_mem.1 hf).2 b hb
+
+/-- Cardinalities of sets compare as the cardinalities of their types of elements. -/
+theorem card_le_card_iff_mk_le : card x ≤ card y ↔ #x ≤ #y := by
+  simp [cardinalMk_coe_sort]
+
 /-- The source of an injective function has cardinality at most that of its target. -/
 theorem IsInjFunc.card_le (hf : IsInjFunc x y f) : card x ≤ card y := by
-  obtain ⟨g, hg⟩ := hf.1.exists_fun
-  rw [← lift_le.{u + 1}, ← cardinalMk_coe_sort, ← cardinalMk_coe_sort]
+  obtain ⟨g, hg⟩ := hf.isFunc.exists_fun
+  rw [card_le_card_iff_mk_le]
   exact mk_le_of_injective (f := g) fun a a' h ↦
-    Subtype.ext <| hf.2 _ _ _ (hg a) (by rw [h]; exact hg a')
+    Subtype.ext <| hf.eq_of_pair_mem (hg a) (by rw [h]; exact hg a')
 
 /-- The target of a surjective function has cardinality at most that of its source. -/
 theorem IsSurjFunc.card_le (hf : IsSurjFunc x y f) : card y ≤ card x := by
-  obtain ⟨g, hg⟩ := hf.1.exists_fun
-  rw [← lift_le.{u + 1}, ← cardinalMk_coe_sort, ← cardinalMk_coe_sort]
+  obtain ⟨g, hg⟩ := hf.isFunc.exists_fun
+  rw [card_le_card_iff_mk_le]
   refine mk_le_of_surjective (f := g) fun b ↦ ?_
-  obtain ⟨a, hax, hab⟩ := (isSurjFunc_iff_forall_mem.1 hf).2 b b.prop
-  exact ⟨⟨a, hax⟩, Subtype.ext <| hf.1.eq_of_pair_mem (hg ⟨a, hax⟩) hab⟩
+  obtain ⟨a, hax, hab⟩ := hf.exists_mem b.prop
+  exact ⟨⟨a, hax⟩, Subtype.ext <| hf.isFunc.eq_of_pair_mem (hg ⟨a, hax⟩) hab⟩
 
 /-- An injection from `x` to `y` exists exactly when `x` has cardinality at most that of `y`. -/
 theorem exists_isInjFunc_iff_card_le : (∃ f, IsInjFunc x y f) ↔ card x ≤ card y := by
   refine ⟨fun ⟨f, hf⟩ ↦ hf.card_le, fun h ↦ ?_⟩
-  rw [← lift_le.{u + 1}, ← cardinalMk_coe_sort, ← cardinalMk_coe_sort, le_def] at h
+  rw [card_le_card_iff_mk_le, le_def] at h
   obtain ⟨g⟩ := h
   have hmem {c : ZFSet.{u}} : c ∈ range (fun a : x ↦ pair a (g a)) ↔ ∃ a : x, pair a (g a) = c :=
     mem_range
