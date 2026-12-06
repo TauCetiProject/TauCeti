@@ -735,18 +735,21 @@ theorem inl_mul_inl_mul_inr_mul_inv_eq_of_eq {N Q : Type*} [Group N] [Group Q]
     (h : x * a * (φ q x)⁻¹ = g.left) : inl x * (inl a * inr q) * (inl x)⁻¹ = g := by
   rw [inl_mul_inl_mul_inr_mul_inv, h, ← hg, inl_left_mul_inr_right]
 
+end TauCeti
+
+namespace SemidirectProduct
+
 /-- Splitting the normalized Hermitian pairing on a finite semidirect product `N ⋊[φ] Q` over the
 cosets of `N` separates the identity coset from the non-identity cosets `σ ≠ 1`. -/
 theorem card_mul_inv_card_mul_sum_star_mul {N Q K : Type*} [Group N] [Group Q] [Fintype N]
     [Fintype Q] [DecidableEq Q] [DivisionSemiring K] [Star K] {φ : Q →* MulAut N}
-    (hQ : (Fintype.card Q : K) ≠ 0) (Ψ Ψ' : N ⋊[φ] Q → K) :
+    [Fintype (N ⋊[φ] Q)] (hQ : (Fintype.card Q : K) ≠ 0) (Ψ Ψ' : N ⋊[φ] Q → K) :
     (Fintype.card Q : K) * ((Fintype.card (N ⋊[φ] Q) : K)⁻¹ * ∑ g, star (Ψ g) * Ψ' g) =
       (Fintype.card N : K)⁻¹ * ∑ a : N, star (Ψ (inl a)) * Ψ' (inl a) +
         ∑ σ ∈ Finset.univ.erase (1 : Q),
           (Fintype.card N : K)⁻¹ * ∑ a : N, star (Ψ (inl a * inr σ)) * Ψ' (inl a * inr σ) := by
   have hcard : (Fintype.card (N ⋊[φ] Q) : K) = (Fintype.card N : K) * (Fintype.card Q : K) := by
-    rw [← Nat.card_eq_fintype_card, SemidirectProduct.card, Nat.card_eq_fintype_card,
-      Nat.card_eq_fintype_card, Nat.cast_mul]
+    simp [← Nat.card_eq_fintype_card, SemidirectProduct.card]
   have hsum : ∑ g : N ⋊[φ] Q, star (Ψ g) * Ψ' g =
       ∑ σ : Q, ∑ a : N, star (Ψ (inl a * inr σ)) * Ψ' (inl a * inr σ) := by
     rw [← Fintype.sum_equiv SemidirectProduct.equivProd.symm
@@ -756,6 +759,6 @@ theorem card_mul_inv_card_mul_sum_star_mul {N Q K : Type*} [Group N] [Group Q] [
       Fintype.sum_prod_type_right]
   rw [hcard, hsum, _root_.mul_inv_rev, ← mul_assoc, mul_inv_cancel_left₀ hQ, Finset.mul_sum,
     ← Finset.add_sum_erase _ _ (Finset.mem_univ (1 : Q))]
-  simp [map_one, mul_one]
+  simp
 
-end TauCeti
+end SemidirectProduct
