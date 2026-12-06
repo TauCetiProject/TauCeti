@@ -130,15 +130,14 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le
         (2 + 4 / Module.finrank ℝ E) volume ≤ C * ‖f‖ₑ := by
   have hp : ((2 + 4 / Module.finrank ℝ E : ℝ≥0∞)⁻¹).toReal =
       Module.finrank ℝ E / (Module.finrank ℝ E + 2) / 2 := by
-    rw [ENNReal.inv_two_add_four_div_natCast hE.ne', ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_inv, ENNReal.toReal_ofNat]
+    simp [ENNReal.inv_two_add_four_div_natCast hE.ne', ENNReal.toReal_ofReal (by positivity :
+      (0 : ℝ) ≤ Module.finrank ℝ E / (Module.finrank ℝ E + 2))]
     ring
-  refine exists_eLpNorm_eLpNorm_schrodingerPropagator_le hE le_self_add (fun h ↦ ?_) ?_
-  · exact absurd h (ENNReal.lt_add_right ENNReal.ofNat_ne_top
-      (ENNReal.div_pos four_ne_zero (ENNReal.natCast_ne_top _)).ne').ne'
-  · rw [hp]
-    field_simp
-    ring
+  refine exists_eLpNorm_eLpNorm_schrodingerPropagator_le hE le_self_add
+    (fun h ↦ absurd h (ENNReal.lt_add_right (by simp) (by simp)).ne') ?_
+  rw [hp]
+  field_simp
+  ring
 
 /-- **The retarded Strichartz estimate for the Schrödinger equation** for any two admissible pairs,
 in every dimension `n ≥ 1`: `2 ≤ q, q₁ ≤ ∞` with `2 / q + n / r = n / 2` and

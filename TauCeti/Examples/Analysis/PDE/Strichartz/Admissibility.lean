@@ -15,12 +15,17 @@ import TauCeti.Data.ENNReal.Inv
 On a real inner product space of dimension `d`, a pair of exponents `(q, r)` with `2 ≤ q, r ≤ ∞` is
 **Schrödinger-admissible** when `2 / q + d / r = d / 2`, the time exponent `q = 2` being allowed
 only for `d ≥ 3`, and **wave-admissible** when `2 / q + (d - 1) / r ≤ (d - 1) / 2`, the pair
-`(2, ∞)` being excluded in dimension `3`. These are the hypotheses of the Strichartz estimates
-`TauCeti.exists_eLpNorm_eLpNorm_schrodingerPropagator_le` and
-`ContDiffBump.exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_of_two_le`,
-written as there with `(q⁻¹).toReal` and `(r⁻¹).toReal` for `1 / q` and `1 / r`. This file computes
-the admissible pairs in the dimensions `d = 1, 2, 3, 4`, where the shape of the admissible range
-changes, and reads off the estimates they give.
+`(2, ∞)` being excluded in dimension `3`. Schrödinger admissibility is the hypothesis of the
+Strichartz estimate `TauCeti.exists_eLpNorm_eLpNorm_schrodingerPropagator_le`, written as there
+with `(q⁻¹).toReal` and `(r⁻¹).toReal` for `1 / q` and `1 / r`; the lemmas below use the same form
+for both equations. The wave Strichartz estimate
+`ContDiffBump.exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_of_two_le`
+instead takes a finite time exponent `q : ℝ≥0` with `2 / q`, and requires `d ≥ 4` when `q = 2`;
+its time-exponent-`2` case
+`ContDiffBump.exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_of_le_endpoint`
+takes `1 + (d - 1) (r⁻¹).toReal ≤ (d - 1) / 2` with `d ≥ 4`. This file computes the admissible
+pairs in the dimensions `d = 1, 2, 3, 4`, where the shape of the admissible range changes, and reads
+off the estimates they give.
 
 * **Schrödinger, `d = 1`.** The pair `(4, ∞)` is admissible (`schrodinger_four_top_of_dim_one`),
   and every admissible pair has `q ≥ 4` (`four_le_of_schrodinger_of_dim_one`), so no pair has the
@@ -33,17 +38,17 @@ changes, and reads off the estimates they give.
   respectively `r = 4` (`schrodinger_two_iff_of_dim_three`, `schrodinger_two_iff_of_dim_four`): the
   endpoint pairs `(2, 2d / (d - 2))` of Keel and Tao. The endpoint estimates read
   `‖S(t) f‖_{L²_t L⁶_x} ≤ C ‖f‖₂` in dimension `3`
-  (`exists_eLpNorm_eLpNorm_schrodingerPropagator_two_six_le`) and
+  (`exists_eLpNorm_eLpNorm_schrodingerPropagator_two_six_le_of_finrank_eq_three`) and
   `‖S(t) f‖_{L²_t L⁴_x} ≤ C ‖f‖₂` in dimension `4`
-  (`exists_eLpNorm_eLpNorm_schrodingerPropagator_two_four_le`).
+  (`exists_eLpNorm_eLpNorm_schrodingerPropagator_two_four_le_of_finrank_eq_four`).
 * **The diagonal pairs.** Strichartz's space-time estimate at the admissible pair
   `q = r = 2 + 4 / d` (`TauCeti.exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le`)
   has the exponent `6`, `4`, `10 / 3` and `3` in dimensions `1` to `4`. The integral exponents give
   `‖S(t) f‖_{L⁶(ℝ × E)} ≤ C ‖f‖₂` on the line, `‖S(t) f‖_{L⁴(ℝ × E)} ≤ C ‖f‖₂` in the plane and
   `‖S(t) f‖_{L³(ℝ × E)} ≤ C ‖f‖₂` in dimension `4`
-  (`exists_eLpNorm_eLpNorm_schrodingerPropagator_six_le`,
-  `exists_eLpNorm_eLpNorm_schrodingerPropagator_four_le`,
-  `exists_eLpNorm_eLpNorm_schrodingerPropagator_three_le`).
+  (`exists_eLpNorm_eLpNorm_schrodingerPropagator_six_le_of_finrank_eq_one`,
+  `exists_eLpNorm_eLpNorm_schrodingerPropagator_four_le_of_finrank_eq_two`,
+  `exists_eLpNorm_eLpNorm_schrodingerPropagator_three_le_of_finrank_eq_four`).
 * **Wave, `d = 1`.** The decay exponent `(d - 1) / 2` vanishes, and wave admissibility forces
   `q = ∞` (`eq_top_of_wave_of_dim_one`): there is no Strichartz gain in time.
 * **Wave, `d = 2`.** Every wave-admissible pair has `q ≥ 4` (`four_le_of_wave_of_dim_two`), so no
@@ -58,7 +63,7 @@ changes, and reads off the estimates they give.
   `s = d / 2 - d / r - 1 / q = 2 - 4 / 6 - 1 / 2 = 5 / 6` (`wave_regularity_two_six_of_dim_four`),
   and the free wave equation satisfies the endpoint estimate
   `‖cos(tD) f + D⁻¹ sin(tD) g‖_{L²_t L⁶_x} ≤ C (∑ⱼ 2^{5j/6} ‖Pⱼ f‖₂ + ∑ⱼ 2^{-j/6} ‖Pⱼ g‖₂)`
-  (`exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_two_six_le_tsum`).
+  (`exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_of_finrank_eq_four`).
 
 ## References
 
@@ -124,7 +129,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 `C` such that for every `f ∈ L²(E)`,
 
 `‖S(t) f‖_{L²_t L⁶_x} ≤ C ‖f‖₂`. -/
-theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_two_six_le
+theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_two_six_le_of_finrank_eq_three
     (hE : Module.finrank ℝ E = 3) :
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) 6 volume) 2 volume ≤ C * ‖f‖ₑ :=
@@ -135,7 +140,7 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_two_six_le
 `C` such that for every `f ∈ L²(E)`,
 
 `‖S(t) f‖_{L²_t L⁴_x} ≤ C ‖f‖₂`. -/
-theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_two_four_le
+theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_two_four_le_of_finrank_eq_four
     (hE : Module.finrank ℝ E = 4) :
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) 4 volume) 2 volume ≤ C * ‖f‖ₑ :=
@@ -146,11 +151,13 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_two_four_le
 `2 + 4 / 1` is `6`, and there is `C` such that for every `f ∈ L²(E)`,
 
 `‖S(t) f‖_{L⁶_t L⁶_x} ≤ C ‖f‖₂`. -/
-theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_six_le (hE : Module.finrank ℝ E = 1) :
+theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_six_le_of_finrank_eq_one
+    (hE : Module.finrank ℝ E = 1) :
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) 6 volume) 6 volume ≤ C * ‖f‖ₑ := by
   have hp : (2 + 4 / Module.finrank ℝ E : ℝ≥0∞) = 6 := by
-    rw [hE, Nat.cast_one, div_one]
+    rw [hE, ← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp),
+      ENNReal.toReal_add (by simp) (by simp)]
     norm_num
   simpa only [hp] using exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le
     (E := E) (by omega)
@@ -159,13 +166,13 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_six_le (hE : Module.finrank
 `2 + 4 / 2` is `4`, and there is `C` such that for every `f ∈ L²(E)`,
 
 `‖S(t) f‖_{L⁴_t L⁴_x} ≤ C ‖f‖₂`. -/
-theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_four_le (hE : Module.finrank ℝ E = 2) :
+theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_four_le_of_finrank_eq_two
+    (hE : Module.finrank ℝ E = 2) :
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) 4 volume) 4 volume ≤ C * ‖f‖ₑ := by
   have hp : (2 + 4 / Module.finrank ℝ E : ℝ≥0∞) = 4 := by
-    have h42 : (4 : ℝ≥0∞) / 2 = 2 :=
-      ((ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top).2 (by norm_num)).symm
-    rw [hE, Nat.cast_ofNat, h42]
+    rw [hE, ← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp),
+      ENNReal.toReal_add (by simp) (by simp)]
     norm_num
   simpa only [hp] using exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le
     (E := E) (by omega)
@@ -174,11 +181,13 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_four_le (hE : Module.finran
 `2 + 4 / 4` is `3`, and there is `C` such that for every `f ∈ L²(E)`,
 
 `‖S(t) f‖_{L³_t L³_x} ≤ C ‖f‖₂`. -/
-theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_three_le (hE : Module.finrank ℝ E = 4) :
+theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_three_le_of_finrank_eq_four
+    (hE : Module.finrank ℝ E = 4) :
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) 3 volume) 3 volume ≤ C * ‖f‖ₑ := by
   have hp : (2 + 4 / Module.finrank ℝ E : ℝ≥0∞) = 3 := by
-    rw [hE, Nat.cast_ofNat, ENNReal.div_self (by norm_num) (by norm_num)]
+    rw [hE, ← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp),
+      ENNReal.toReal_add (by simp) (by simp)]
     norm_num
   simpa only [hp] using exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le
     (E := E) (by omega)
@@ -243,7 +252,8 @@ Fourier multiplier with symbol `ψⱼ`. There is `C` such that for all `f, g ∈
 
 The data norms are those of the homogeneous Besov spaces `\dot B^{5/6}_{2,1}` and
 `\dot B^{-1/6}_{2,1}`. -/
-theorem exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_two_six_le_tsum
+theorem
+    exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_of_finrank_eq_four
     (φ : ContDiffBump (0 : E)) (hE : Module.finrank ℝ E = 4) :
     ∃ C : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure E),
       (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →

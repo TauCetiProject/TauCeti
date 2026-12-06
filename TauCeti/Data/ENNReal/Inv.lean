@@ -190,8 +190,8 @@ theorem toReal_inv_eq_inv_natCast_iff {r : ℝ≥0∞} {n : ℕ} (hn : n ≠ 0) 
 /-- For `n ≠ 0`, an exponent `r ≠ 0` has `1 / r ≤ 1 / n`, read in `ℝ`, exactly when `n ≤ r`. -/
 theorem toReal_inv_le_inv_natCast_iff {r : ℝ≥0∞} {n : ℕ} (hn : n ≠ 0) (hr : r ≠ 0) :
     (r⁻¹).toReal ≤ (n : ℝ)⁻¹ ↔ (n : ℝ≥0∞) ≤ r := by
-  rw [← ENNReal.inv_le_inv, ← toReal_le_toReal (inv_ne_top.2 hr)
-    (inv_ne_top.2 (Nat.cast_ne_zero.2 hn)), toReal_inv (n : ℝ≥0∞), toReal_natCast]
+  rw [← toReal_natCast, ← toReal_inv, toReal_le_toReal (by simpa) (by simpa)]
+  simp [ENNReal.inv_le_inv]
 
 /-- For `1 < p`, the reciprocal exponent `p.toReal⁻¹` is strictly less than `1` (with `p = ∞`
 giving `0`). -/
