@@ -53,6 +53,7 @@ subgroups is not proved here.
   classes of size less than `m`, so the geometric series in `1 - 𝟙` is finite on each class.
 * `Module.End.sum_moebius_ofEnd_invtRestrict`: `μ ∗ 𝟙 = 1` at the class of `g` on a
   `g`-invariant subspace `W`, as `∑_{U ≤ W} μ(g|_U) = [W = 0]` over the `g`-invariant `U`.
+* `TauCeti.HallAlgebra.rankPart_mul`: graded convolution formula for `rankPart n (F * H)`.
 * `TauCeti.HallAlgebra.greenCuspidal_ofEnd`: `C_η` at the class of `g` is the sum of `β_η · μ` at
   the classes of `g` on the `g`-invariant subspaces.
 * `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_eq_add`,
@@ -79,6 +80,10 @@ subgroups is not proved here.
   `Algebra ℂ` instances, `New.Hall.one_sub_constOne_pow_apply_eq_zero` and
   `New.Hall.isUnit_constOne`. The inverse of `𝟙` is built here from truncated geometric series
   rather than from a topology.
+* `sum_moebius_invtRestrict_eq_one_apply` and `moebius_eq_one_of_dim_eq_zero` are adapted from
+  `src/Lib/LocalGL/Green/CuspidalFunctions.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `New.Hall.sum_moebius_simClassOf_endOnSub` and `New.Hall.moebius_eq_one_of_dim_eq_zero`.
 -/
 
 public section
@@ -677,6 +682,71 @@ theorem _root_.Module.End.sum_moebius_ofEnd_invtRestrict (g : Module.End k V)
   refine Finset.sum_congr rfl fun U hU ↦ ?_
   rw [ofEnd_invtRestrict_comap _ (g.coe_invtRestrict_apply W.prop) W.val.injective_subtype
     U.prop (by simpa using (Finset.mem_filter.1 hU).2)]
+
+/-- At the class of `g`, the sum of `μ` at the classes of `g` on the `g`-invariant subspaces is the
+value of the unit `1`. -/
+theorem sum_moebius_invtRestrict_eq_one_apply {V : Type*} [AddCommGroup V] [Module k V]
+    [Module.Finite k V] (g : Module.End k V) [Fintype g.invtSubmodule] :
+    ∑ U : g.invtSubmodule, moebius (ofEnd (g.invtRestrict U.prop)) =
+      (1 : HallAlgebra k) (ofEnd g) := by
+  rw [← moebius_mul_constOne, mul_ofEnd_eq_sum]
+  simp
+
+/-- `μ` is `1` on the class of size `0`. -/
+theorem moebius_eq_one_of_dim_eq_zero {o : SimilarityClass k} (h : o.dim = 0) : moebius o = 1 := by
+  have := Fintype.ofFinite o.rep.invtSubmodule
+  have : Subsingleton (Fin o.dim → k) := by rw [h]; infer_instance
+  have key := sum_moebius_invtRestrict_eq_one_apply o.rep
+  simp only [ofEnd_rep, one_apply, h, ↓reduceIte] at key
+  -- The only invariant subspace of the zero space is `⊥`, and its class is `o`.
+  rwa [Fintype.sum_subsingleton _ ⊥,
+    eq_of_dim_eq_zero (c := ofEnd (o.rep.invtRestrict (⊥ : o.rep.invtSubmodule).prop)) (by simp)
+      h] at key
+
+/-- The rank-`0` component of `moebius` is `1`. -/
+@[simp]
+theorem rankPart_zero_moebius : rankPart 0 (moebius : HallAlgebra k) = 1 := by
+  ext c
+  simp only [rankPart_apply, one_apply]
+  split_ifs with hc
+  · exact moebius_eq_one_of_dim_eq_zero hc
+  · rfl
+
+/-- Graded convolution formula for `rankPart`: the rank-`n` component of `F * H` is the sum of
+`rankPart d F * rankPart (n - d) H` over `d ≤ n`. -/
+theorem rankPart_mul (n : ℕ) (F H : HallAlgebra k) :
+    rankPart n (F * H) = ∑ d ∈ Finset.range (n + 1), rankPart d F * rankPart (n - d) H := by
+  ext c; rw [rankPart_apply, finset_sum_apply]
+  by_cases hc : c.dim = n
+  · simp only [hc, ↓reduceIte]
+    have htrunc (G : HallAlgebra k) (c' : SimilarityClass k) (hc' : c'.dim ≤ n) :
+        G c' = (∑ a ∈ Finset.range (n + 1), rankPart a G) c' := by
+      rw [finset_sum_apply, Finset.sum_eq_single c'.dim]
+      · simp
+      · exact fun a _ ha ↦ by simp [ha.symm]
+      · exact fun h ↦ absurd (Finset.mem_range.mpr (by omega)) h
+    have hEq : (F * H) c = ((∑ a ∈ Finset.range (n + 1), rankPart a F) *
+        ∑ b ∈ Finset.range (n + 1), rankPart b H) c := by
+      calc (F * H) c
+          = (F * ∑ b ∈ Finset.range (n + 1), rankPart b H) c :=
+            mul_apply_congr_right F c fun c' hc' ↦ htrunc H c' (hc ▸ hc')
+        _ = ((∑ b ∈ Finset.range (n + 1), rankPart b H) * F) c := by rw [mul_comm]
+        _ = ((∑ b ∈ Finset.range (n + 1), rankPart b H) *
+              ∑ a ∈ Finset.range (n + 1), rankPart a F) c :=
+            mul_apply_congr_right _ c fun c' hc' ↦ htrunc F c' (hc ▸ hc')
+        _ = ((∑ a ∈ Finset.range (n + 1), rankPart a F) *
+              ∑ b ∈ Finset.range (n + 1), rankPart b H) c := by rw [mul_comm]
+    rw [hEq, Finset.sum_mul, finset_sum_apply]
+    refine Finset.sum_congr rfl fun a ha ↦ ?_
+    rw [Finset.mul_sum, finset_sum_apply, Finset.sum_eq_single (n - a)]
+    · exact fun b _ hba ↦ by rw [← rankPart_mul_rankPart a b F H, rankPart_apply,
+        ite_eq_right (by have := Finset.mem_range.mp ha; omega)]
+    · exact fun h ↦ absurd (Finset.mem_range.mpr (by have := Finset.mem_range.mp ha; omega)) h
+  · simp only [hc, ↓reduceIte]
+    refine (Finset.sum_eq_zero fun d hd ↦ ?_).symm
+    have hd' : d ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hd)
+    rw [← rankPart_mul_rankPart d (n - d) F H, Nat.add_sub_of_le hd', rankPart_apply,
+      ite_eq_right hc]
 
 end Ring
 
