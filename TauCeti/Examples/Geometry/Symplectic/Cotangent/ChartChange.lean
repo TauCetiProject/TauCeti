@@ -153,11 +153,12 @@ theorem extChartAt_extChartAt_symm_eq (z₀ z₁ : CotangentBundle 𝓘(ℝ) Two
 pairs with `v`, for every `v`, exactly when `p' = p / 2`. -/
 theorem forall_apply_two_mul_eq_iff (p p' : ℝ →L[ℝ] ℝ) :
     (∀ v, p' (2 * v) = p v) ↔ p' = (2 : ℝ)⁻¹ • p := by
+  -- Both directions reduce to: halving undoes doubling the argument.
+  have key (q : ℝ →L[ℝ] ℝ) (v : ℝ) : (2 : ℝ)⁻¹ • q (2 * v) = q v := by
+    rw [← smul_eq_mul, map_smul, inv_smul_smul₀ two_ne_zero]
   refine ⟨fun h ↦ ContinuousLinearMap.ext fun v ↦ ?_, fun h v ↦ ?_⟩
-  · rw [smul_apply, ← h, ← smul_eq_mul, map_smul, smul_smul, inv_mul_cancel₀ two_ne_zero,
-      one_smul]
-  · rw [h, smul_apply, ← smul_eq_mul, map_smul, smul_smul, inv_mul_cancel₀ two_ne_zero,
-      one_smul]
+  · rw [smul_apply, ← h, key]
+  · rw [h, smul_apply, key]
 
 /-- **Pushing covectors forward is wrong.** Pushing a nonzero covector `p` forward by `dφ = 2`,
 to `2 p`, does not preserve the pairing with the pushed-forward vectors `2 v`. -/

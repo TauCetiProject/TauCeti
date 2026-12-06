@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField.Translation
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.MomentMap
 
 import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
-import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ModelSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
 import TauCeti.Geometry.Symplectic.Cotangent.SignConvention
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
 
