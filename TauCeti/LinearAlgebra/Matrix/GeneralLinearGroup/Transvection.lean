@@ -87,6 +87,8 @@ the elementary matrices against the diagonal torus.
   determinant `1`, and distinct parameters give distinct transvections.
 * `TauCeti.transvectionUnit_pow`: the `m`-th power of `xᵢⱼ(c)` is `xᵢⱼ(mc)`.
 * `TauCeti.diagGL_mul_transvectionUnit_mul_inv`: conjugation by an invertible diagonal matrix.
+* `TauCeti.transvectionUnit_mul_diagGL`: moving a transvection past an invertible diagonal
+  matrix.
 * `TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL`: conjugation by a
   permutation matrix relabels the two indices.
 * `TauCeti.map_transvectionUnit` and `TauCeti.map_transvectionWeylElement`: transvections and their
@@ -462,17 +464,15 @@ theorem diagGL_mul_transvectionUnit_mul_inv (hij : i ≠ j) (t : n → Aˣ) (c :
   simp only [Units.val_mul, coe_transvectionUnit_eq_one_add_single, diagGL_coe, hval,
     Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, hd, diagonal_mul_single_mul_diagonal]
 
-/-- Moving the transvection `xᵢⱼ(c)` past the diagonal matrix `diagGL t` rescales its parameter
-to `tᵢ⁻¹ c tⱼ`, over any ring. -/
+/-- Moving a transvection past `diagGL t` rescales its entry by `(t i)⁻¹ * c * t j`. -/
 theorem transvectionUnit_mul_diagGL (hij : i ≠ j) (t : n → Aˣ) (c : A) :
     transvectionUnit hij c * diagGL t =
       diagGL t * transvectionUnit hij ((((t i)⁻¹ : Aˣ) : A) * c * (t j : A)) := by
   have h := diagGL_mul_transvectionUnit_mul_inv hij t ((((t i)⁻¹ : Aˣ) : A) * c * (t j : A))
-  have hparam :
-      (t i : A) * ((((t i)⁻¹ : Aˣ) : A) * c * (t j : A)) * (((t j)⁻¹ : Aˣ) : A) = c := by
-    rw [← mul_assoc, ← mul_assoc, Units.mul_inv, one_mul, mul_assoc, Units.mul_inv, mul_one]
-  rw [hparam, mul_inv_eq_iff_eq_mul] at h
-  exact h.symm
+  have harg : (t i : A) * ((((t i)⁻¹ : Aˣ) : A) * c * (t j : A)) * ((t j)⁻¹ : Aˣ) = c := by
+    simp [mul_assoc]
+  rw [harg] at h
+  exact eq_mul_inv_iff_mul_eq.mp h.symm
 
 end Ring
 

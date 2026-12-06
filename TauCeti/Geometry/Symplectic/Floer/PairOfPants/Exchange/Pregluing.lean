@@ -200,10 +200,8 @@ eventually_le_mul_integral_floerLinearizationAdjoint_exchangePerturbation_preglu
   -- translation by `-(c, 0)`.
   have hA (z : ℝ × ℝ) : realChart (fun w ↦ (c : ℂ) + 1 * w) z = z + (c, 0) :=
     realChart_ofReal_add_one_mul c z
-  have hA' (z : ℝ × ℝ) : realChart (fun w ↦ (w - c) / 1) z = z - (c, 0) := by
-    apply Complex.equivRealProdCLM.symm.injective
-    rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, div_one,
-      TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero]
+  have hA' (z : ℝ × ℝ) : realChart (fun w ↦ (w - c) / 1) z = z - (c, 0) :=
+    TauCeti.Complex.realChart_sub_ofReal_div_one c z
   -- Far out on the output end, the input-exchange datum recentred at `c` is `H_∞(t) dt`.
   have hKH (w : ℂ) (y : V) (hw : 2 ≤ inf.endSign * (inf.endCoord w).re) :
       (exchangePerturbation H c (c + 1 * w) y).comp (ContinuousLinearMap.mul ℝ ℂ 1) =

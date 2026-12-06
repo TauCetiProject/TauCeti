@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.SemidirectProduct
+public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 -- Non-public: the counting argument passes through the quotient by the kernel.
 import Mathlib.GroupTheory.Coset.Card
 import Mathlib.GroupTheory.QuotientGroup.Basic
@@ -31,6 +34,11 @@ The case of one block indexed by `N` followed by `j` blocks indexed by `T`
 `#GL N R · #GL T R ^ j · #R ^ e`, where `e = #N · j · #T + (j.choose 2) · #T²`.
 These are the block sizes of the level groups of a chain of theta lifts.
 
+When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preserves
+`blockTriangularGroup R b`, giving the semidirect parabolic subgroup
+`TauCeti.semidirectBlockTriangularGroup` inside `GL n R ⋊ G` and its diagonal-block projections
+`TauCeti.semidirectDiagBlock`, used for parabolic induction in Shintani descent.
+
 ## Main declarations
 
 * `TauCeti.BlockTriangularGroup.diagBlocks`: the homomorphism to the product of the general
@@ -41,11 +49,16 @@ These are the block sizes of the level groups of a chain of theta lifts.
   `TauCeti.BlockTriangularGroup.blockUnipotentGL`.
 * `TauCeti.sumIsRightLeviEquiv`: for the two blocks of `m ⊕ n` ranked by `Sum.isRight`, the Levi
   factor is `GL m R × GL n R`.
+* `TauCeti.blockUpperGL`: the invertible two-block upper-triangular matrix `fromBlocks a M 0 b` in
+  `GL (m ⊕ n) S`.
 * `TauCeti.natCard_blockTriangularGroup`: the order of the group.
 * `TauCeti.BlockTriangularGroup.ker_diagBlocks`: the kernel is the block upper unitriangular
   subgroup viewed inside the block triangular group.
 * `TauCeti.natCard_unitriangularSubgroup`: the order of the block upper unitriangular subgroup.
 * `TauCeti.natCard_blockTriangularGroup_sum`: the order for the blocks `N, T, …, T`.
+* `TauCeti.semidirectBlockTriangularGroup` and `TauCeti.semidirectDiagBlock`: the parabolic
+  subgroup `blockTriangularGroup R b ⋊ G` of `GL n R ⋊ G` and its Levi projection to each
+  diagonal block, used for induction in Shintani descent.
 
 ## References
 
@@ -247,6 +260,18 @@ def sumIsRightLeviEquiv :
   right_inv _ := Prod.ext (MulEquiv.apply_symm_apply _ _) (MulEquiv.apply_symm_apply _ _)
   map_mul' _ _ := Prod.ext (map_mul _ _ _) (map_mul _ _ _)
 
+/-- The first component of `sumIsRightLeviEquiv` reindexes the `false` block along `Sum.inl`. -/
+theorem sumIsRightLeviEquiv_apply_fst (h : (a : Bool) → GL {i : m ⊕ n // i.isRight = a} S) :
+    (sumIsRightLeviEquiv m n S h).1 =
+      GeneralLinearGroup.reindex S
+        ((Equiv.subtypeEquivRight fun _ ↦ Sum.isRight_eq_false).trans Equiv.sumIsLeft) (h false) :=
+  (rfl)
+
+/-- The second component of `sumIsRightLeviEquiv` reindexes the `true` block along `Sum.inr`. -/
+theorem sumIsRightLeviEquiv_apply_snd (h : (a : Bool) → GL {i : m ⊕ n // i.isRight = a} S) :
+    (sumIsRightLeviEquiv m n S h).2 = GeneralLinearGroup.reindex S Equiv.sumIsRight (h true) :=
+  (rfl)
+
 /-- The first component of `sumIsRightLeviEquiv` is the block of `false`, indexed by `m`. -/
 @[simp]
 theorem coe_sumIsRightLeviEquiv_apply_fst (h : (a : Bool) → GL {i : m ⊕ n // i.isRight = a} S)
@@ -284,6 +309,19 @@ theorem coe_sumIsRightLeviEquiv_symm_apply_true (p : GL m S × GL n S) (i j : n)
         ⟨Sum.inr i, rfl⟩ ⟨Sum.inr j, rfl⟩ =
       (p.2 : Matrix n n S) i j :=
   (rfl)
+
+/-- The invertible block upper-triangular matrix `fromBlocks a M 0 b` as an element of
+`GL (m ⊕ n) S`. -/
+noncomputable def blockUpperGL (a : GL m S) (M : Matrix m n S) (b : GL n S) : GL (m ⊕ n) S :=
+  (isUnit_fromBlocks_zero₂₁ (A := (a : Matrix m m S)) (B := M)
+    (D := (b : Matrix n n S)).mpr ⟨a.isUnit, b.isUnit⟩).unit
+
+/-- The underlying matrix of `blockUpperGL a M b` is `fromBlocks a M 0 b`. -/
+@[simp]
+theorem coe_blockUpperGL (a : GL m S) (M : Matrix m n S) (b : GL n S) :
+    (blockUpperGL a M b : Matrix (m ⊕ n) (m ⊕ n) S) =
+      fromBlocks (a : Matrix m m S) M 0 (b : Matrix n n S) :=
+  IsUnit.unit_spec _
 
 end SumIsRight
 
@@ -391,5 +429,91 @@ theorem natCard_blockTriangularGroup_sum (N T : Type*) [Fintype N] [DecidableEq 
     Finset.prod_const, Finset.card_univ, Fintype.card_fin, mul_assoc,
     Nat.card_congr (sumBlockUpperEquiv (N := N) (T := T) (j := j))]
   simp [pow_two, mul_assoc]
+
+section Semidirect
+
+open SemidirectProduct
+
+variable {n R G α : Type*} [Fintype n] [DecidableEq n] [CommRing R] [Group G]
+  [MulSemiringAction G R] [LinearOrder α]
+
+/-- The entrywise action `glMapMulAut n R G g` preserves `blockTriangularGroup R b`. -/
+theorem glMapMulAut_mem_blockTriangularGroup (b : n → α) (g : G) {x : GL n R}
+    (hx : x ∈ blockTriangularGroup R b) :
+    glMapMulAut n R G g x ∈ blockTriangularGroup R b :=
+  mem_blockTriangularGroup_iff.mpr fun _ _ hij ↦ by
+    rw [coe_glMapMulAut_apply, mem_blockTriangularGroup_iff.mp hx hij, smul_zero]
+
+/-- The parabolic subgroup `blockTriangularGroup R b ⋊ G` of `GL n R ⋊[glMapMulAut n R G] G`. -/
+def semidirectBlockTriangularGroup (b : n → α) :
+    Subgroup (GL n R ⋊[glMapMulAut n R G] G) where
+  carrier := {s | s.left ∈ blockTriangularGroup R b}
+  mul_mem' {x y} hx hy := by
+    rw [Set.mem_ofPred_eq, mul_left]
+    exact (blockTriangularGroup R b).mul_mem hx (glMapMulAut_mem_blockTriangularGroup b x.right hy)
+  one_mem' := (blockTriangularGroup R b).one_mem
+  inv_mem' {x} hx := by
+    rw [Set.mem_ofPred_eq, inv_left]
+    exact glMapMulAut_mem_blockTriangularGroup b x.right⁻¹ ((blockTriangularGroup R b).inv_mem hx)
+
+/-- Membership criterion for `semidirectBlockTriangularGroup`. -/
+@[simp]
+theorem mem_semidirectBlockTriangularGroup_iff (b : n → α)
+    (s : GL n R ⋊[glMapMulAut n R G] G) :
+    s ∈ semidirectBlockTriangularGroup b ↔ s.left ∈ blockTriangularGroup R b :=
+  Iff.rfl
+
+/-- Projection from `semidirectBlockTriangularGroup b` to the `a`-th diagonal block semidirect
+product `GL {i // b i = a} R ⋊ G`. -/
+def semidirectDiagBlock (b : n → α) (a : α) :
+    semidirectBlockTriangularGroup (R := R) (G := G) b →*
+      GL {i // b i = a} R ⋊[glMapMulAut {i // b i = a} R G] G :=
+  MonoidHom.mk'
+    (fun s ↦ ⟨BlockTriangularGroup.diagBlock b a ⟨s.val.left, s.property⟩, s.val.right⟩)
+    fun x y ↦ SemidirectProduct.ext (by
+      have hy' := glMapMulAut_mem_blockTriangularGroup b x.val.right y.property
+      have hblock :
+          (glMapMulAut n R G x.val.right y.val.left : Matrix n n R).toSquareBlock b a =
+          (glMapMulAut {i // b i = a} R G x.val.right
+            (BlockTriangularGroup.diagBlock b a ⟨y.val.left, y.property⟩) :
+            Matrix {i // b i = a} {i // b i = a} R) := by
+        ext i j; simp [BlockTriangularGroup.coe_diagBlock]
+      have hmul := Matrix.BlockTriangular.toSquareBlock_mul
+        (mem_blockTriangularGroup_iff.mp x.property) (mem_blockTriangularGroup_iff.mp hy') a
+      ext i j
+      simpa [BlockTriangularGroup.coe_diagBlock, hblock] using congrFun (congrFun hmul i) j) rfl
+
+/-- The matrix component of `semidirectDiagBlock b a s`. -/
+@[simp]
+theorem semidirectDiagBlock_apply_left (b : n → α) (a : α)
+    (s : semidirectBlockTriangularGroup (R := R) (G := G) b) :
+    (semidirectDiagBlock b a s).left =
+      BlockTriangularGroup.diagBlock b a
+        ⟨s.val.left, (mem_semidirectBlockTriangularGroup_iff b s.val).mp s.property⟩ := by
+  rfl
+
+/-- The group component of `semidirectDiagBlock b a s`. -/
+@[simp]
+theorem semidirectDiagBlock_apply_right (b : n → α) (a : α)
+    (s : semidirectBlockTriangularGroup (R := R) (G := G) b) :
+    (semidirectDiagBlock b a s).right = s.val.right := by
+  rfl
+
+/-- Powers in `semidirectBlockTriangularGroup b` that land in `inl (γ.map f)` project to the
+corresponding diagonal block of `γ` under `semidirectDiagBlock b a`. -/
+theorem semidirectDiagBlock_pow_eq_inl {R₀ : Type*} [CommRing R₀] (f : R₀ →+* R) (b : n → α)
+    (a : α) {g : semidirectBlockTriangularGroup (R := R) (G := G) b}
+    {γ : blockTriangularGroup R₀ b} {d : ℕ}
+    (hgpow : (g : GL n R ⋊[glMapMulAut n R G] G) ^ d = inl ((γ : GL n R₀).map f)) :
+    semidirectDiagBlock b a g ^ d = inl ((BlockTriangularGroup.diagBlock b a γ).map f) := by
+  rw [← map_pow]
+  refine SemidirectProduct.ext ?_ (by
+    simpa [-map_pow, Subgroup.coe_pow] using congrArg SemidirectProduct.right hgpow)
+  ext i j
+  have h1 := congrArg (fun x : GL n R ⋊[glMapMulAut n R G] G ↦ (x.left : Matrix n n R) i.val j.val)
+    hgpow
+  simpa [-map_pow, BlockTriangularGroup.coe_diagBlock, Subgroup.coe_pow] using h1
+
+end Semidirect
 
 end TauCeti

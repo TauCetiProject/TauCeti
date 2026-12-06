@@ -48,6 +48,10 @@ functions.
   `TauCeti.Probability.eLpNorm_id_gaussianReal_ne_zero` and
   `TauCeti.Probability.toReal_eLpNorm_id_gaussianReal_pos`: the real Gaussian constant is finite
   and, for nonzero variance, nonzero and positive.
+* `TauCeti.Probability.eLpNorm_id_properComplexGaussianScalar_ne_top`,
+  `TauCeti.Probability.eLpNorm_id_properComplexGaussianScalar_ne_zero` and
+  `TauCeti.Probability.toReal_eLpNorm_id_properComplexGaussianScalar_pos`: the same for the
+  standard proper complex Gaussian constant.
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_gaussianReal` and
   `ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_properComplexGaussianScalar`: the `Lᵖ` norm of a
   linear combination of random variables.
@@ -120,13 +124,29 @@ theorem eLpNorm_id_properComplexGaussianScalar {p : ℝ≥0∞} (hp₀ : p ≠ 0
     eLpNorm id p properComplexGaussianScalar =
       ENNReal.ofReal (Real.Gamma (1 + p.toReal / 2) ^ p.toReal⁻¹) := by
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
-  have hmem : MemLp id p properComplexGaussianScalar := by
-    rw [properComplexGaussianScalar_def, memLp_map_measure_iff aestronglyMeasurable_id
-      (by fun_prop : Measurable fun z : Unit → ℂ ↦ z ()).aemeasurable]
-    exact memLp_apply_properComplexGaussianMeasure _ _ () p hp
-  rw [hmem.eLpNorm_eq_integral_rpow_norm hp₀ hp]
+  rw [(memLp_id_properComplexGaussianScalar p hp).eLpNorm_eq_integral_rpow_norm hp₀ hp]
   simp only [id]
   rw [integral_norm_rpow_properComplexGaussianScalar (by linarith)]
+
+/-- For `0 < p < ∞`, a standard proper complex Gaussian has positive finite `Lᵖ` norm. -/
+theorem toReal_eLpNorm_id_properComplexGaussianScalar_pos {p : ℝ≥0∞} (hp₀ : p ≠ 0)
+    (hp : p ≠ ∞) : 0 < (eLpNorm id p properComplexGaussianScalar).toReal := by
+  rw [eLpNorm_id_properComplexGaussianScalar hp₀ hp, ENNReal.toReal_ofReal (by positivity)]
+  have : 0 < Real.Gamma (1 + p.toReal / 2) := Real.Gamma_pos_of_pos (by positivity)
+  positivity
+
+/-- For `0 < p < ∞`, a standard proper complex Gaussian has nonzero `Lᵖ` norm. -/
+theorem eLpNorm_id_properComplexGaussianScalar_ne_zero {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp : p ≠ ∞) :
+    eLpNorm id p properComplexGaussianScalar ≠ 0 :=
+  (ENNReal.toReal_pos_iff.1 (toReal_eLpNorm_id_properComplexGaussianScalar_pos hp₀ hp)).1.ne'
+
+/-- For `p < ∞`, a standard proper complex Gaussian has finite `Lᵖ` norm. -/
+theorem eLpNorm_id_properComplexGaussianScalar_ne_top {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    eLpNorm id p properComplexGaussianScalar ≠ ∞ := by
+  rcases eq_or_ne p 0 with rfl | hp₀
+  · exact (eLpNorm_exponent_zero aestronglyMeasurable_id).trans_ne ENNReal.zero_ne_top
+  · exact (ENNReal.toReal_pos_iff.1
+      (toReal_eLpNorm_id_properComplexGaussianScalar_pos hp₀ hp)).2.ne
 
 end TauCeti.Probability
 
@@ -231,11 +251,8 @@ theorem exists_linearIsometry_lpTwo_properComplexGaussianScalar [Fact (1 ≤ p)]
       (∀ i, J (lp.single 2 i 1) =
         ((eLpNorm id p properComplexGaussianScalar).toReal⁻¹ : ℂ) • g i) ∧
         Set.range J = closure (Submodule.span ℂ (Set.range g)) := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hc : 0 < (eLpNorm id p properComplexGaussianScalar).toReal := by
-    rw [eLpNorm_id_properComplexGaussianScalar hp₀ hp, ENNReal.toReal_ofReal (by positivity)]
-    have : 0 < Real.Gamma (1 + p.toReal / 2) := Real.Gamma_pos_of_pos (by positivity)
-    positivity
+  have hc := toReal_eLpNorm_id_properComplexGaussianScalar_pos
+    (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
   -- `RCLike.ofReal` on `ℂ` is the coercion `ℝ → ℂ`, so the general statement applies verbatim.
   exact exists_linearIsometry_lpTwo_of_norm_sum_smul (𝕜 := ℂ) g hc
     (norm_sum_smul_properComplexGaussianScalar g hInd hLaw)

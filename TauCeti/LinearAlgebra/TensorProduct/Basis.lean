@@ -40,7 +40,8 @@ consists of pure tensors.
   the maps `1 ⊗ f_j` is `M ⊗ ⋂ ker f_j`.
 * `Module.Basis.baseChange_reindex`: scalar extension of a basis commutes with reindexing it.
 * `Module.Basis.baseChange_repr_tmul_basis`, `Module.Basis.baseChange_repr_tmul_eq_smul_mapRange`,
-  `Module.Basis.baseChange_repr_one_tmul`, `Module.Basis.baseChange_equivFun_one_tmul`, and
+  `Module.Basis.baseChange_repr_one_tmul`, `Module.Basis.baseChange_equivFun_one_tmul`,
+  `Module.Basis.baseChange_equivFun_symm_algebraMap`, and
   `Module.Basis.baseChange_repr_symm_single`: coordinates of pure tensors and single-coordinate
   inverses in a base-changed basis.
 * `Module.Basis.baseChange_map_equivFun_baseChange`: coordinates in the base change of `b.map f`
@@ -295,6 +296,16 @@ theorem baseChange_repr_one_tmul (b : Basis ι R M) (m : M) :
 theorem baseChange_equivFun_one_tmul [Finite ι] (b : Basis ι R M) (m : M) (i : ι) :
     (b.baseChange S).equivFun ((1 : S) ⊗ₜ[R] m) i = algebraMap R S (b.equivFun m i) := by
   simp [baseChange_repr_one_tmul]
+
+/-- In a base-changed basis, the vector with coordinates `algebraMap R S (x i)` is `1 ⊗ₜ v`, where
+`v` has coordinates `x` in the original basis. -/
+@[simp]
+theorem baseChange_equivFun_symm_algebraMap [Finite ι] (b : Basis ι R M) (x : ι → R) :
+    (b.baseChange S).equivFun.symm (fun i => algebraMap R S (x i)) =
+      (1 : S) ⊗ₜ[R] b.equivFun.symm x := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext i
+  simp [baseChange_equivFun_one_tmul]
 
 /-- The coordinates of `f_S x` in the base change of the basis `b.map f` are those of `x` in the
 base change of `b`, for a linear isomorphism `f`. -/

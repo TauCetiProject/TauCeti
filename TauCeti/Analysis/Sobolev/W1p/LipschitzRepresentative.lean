@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Holder.LipschitzDomain
 public import TauCeti.Analysis.Holder.Normed
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Convex
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Holder.LipschitzDomain
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.InteriorMorrey
 import TauCeti.Analysis.Sobolev.W1p.Restriction
@@ -53,7 +53,11 @@ differentiable on `Ω` with derivative `g`, and Lipschitz there with constant `C
 for a constant `C` depending only on `Ω`
 (`TauCeti.W1p.exists_forall_hasFDerivAt_and_lipschitzOnWith_of_ae_eq`). In particular a Hölder
 representative whose gradient is Hölder on `Ω` is `C¹` and Lipschitz on `Ω`
-(`TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`).
+(`TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`). If `u` is
+represented by an element `φ` of `C^{k+1,α}(Ω)`, then `∇u` agrees almost everywhere with a field
+bounded by `‖φ‖` and `α`-Hölder on `closure Ω` with constant `C ‖φ‖`
+(`TauCeti.W1p.exists_forall_gradient_ae_eq_and_holderOnWith_closure_of_ae_eq_extend`); this is how
+boundary values in `C^{k+1,α}(Ω)` enter global gradient estimates with constants.
 
 ## Main declarations
 
@@ -79,6 +83,9 @@ representative whose gradient is Hölder on `Ω` is `C¹` and Lipschitz on `Ω`
 * `TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`: on a bounded
   Lipschitz domain, a Hölder representative of `u ∈ W^{1,p}(Ω)` whose gradient is Hölder on `Ω`
   is `C¹` and Lipschitz on `Ω`.
+* `TauCeti.W1p.exists_forall_gradient_ae_eq_and_holderOnWith_closure_of_ae_eq_extend`: on a
+  bounded Lipschitz domain, the gradient of `u ∈ W^{1,p}(Ω)` represented by `φ ∈ C^{k+1,α}(Ω)` is
+  bounded by `‖φ‖` and `α`-Hölder on `closure Ω` with constant `C ‖φ‖`.
 
 ## References
 
@@ -417,5 +424,38 @@ theorem W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq
     (fun x hx => (hM₁ _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _))
   exact ⟨by simpa using hW.contDiffOn_succ (hv.continuousOn hγ) (n := 0) (contDiffOn_zero.2 hgc),
     hder, _, hL⟩
+
+
+/-- **The gradient of a `C^{k+1,α}` representative, with constants.** On a bounded Lipschitz domain
+`Ω` in a finite-dimensional real inner product space and for `0 < α ≤ 1`, there is a constant `C`,
+depending only on `Ω` and `α`, with the following property. If `u ∈ W^{1,p}(Ω)` agrees almost
+everywhere on `Ω` with an element `φ` of `C^{k+1,α}(Ω)`, then `∇u` agrees almost everywhere on `Ω`
+with a field that is bounded by `‖φ‖` and `α`-Hölder with constant `C ‖φ‖` on `closure Ω`. The field
+is `∇φ` on `Ω` (`TauCeti.W1p.gradient_ae_eq_of_contDiffOn`), whose Hölder bound is
+`TauCeti.CkHolderSpaceOn.exists_holderOnWith_fderiv_of_isLipschitzDomain`, extended to
+`closure Ω` by continuity. -/
+theorem W1p.exists_forall_gradient_ae_eq_and_holderOnWith_closure_of_ae_eq_extend
+    (hΩ : Bornology.IsBounded (Ω : Set E)) (hLip : (Ω : Set E).IsLipschitzDomain E')
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+    ∃ C : ℝ≥0, ∀ {k : ℕ} (φ : CkHolderSpaceOn (k + 1) α Ω ℝ) {u : W1p μ Ω p},
+      W1p.value u =ᵐ[μ.restrict Ω] φ.extend →
+      ∃ g : E → E, ⇑(W1p.gradient u) =ᵐ[μ.restrict Ω] g ∧
+        HolderOnWith (C * ‖φ‖₊) α g (closure (Ω : Set E)) ∧
+        ∀ y ∈ closure (Ω : Set E), ‖g y‖ ≤ ‖φ‖ := by
+  obtain ⟨C, hC⟩ := CkHolderSpaceOn.exists_holderOnWith_fderiv_of_isLipschitzDomain hLip hΩ hα1
+  refine ⟨C, fun {k} φ u hu => ?_⟩
+  -- The gradient is the derivative read through the Riesz isometry, extended to `closure Ω`.
+  obtain ⟨g, hg, hgK⟩ := ((InnerProductSpace.toDual ℝ E).symm.lipschitzWith.comp_holderOnWith
+    (hC φ φ.extend_apply)).exists_eqOn_holderOnWith_closure hα
+  rw [one_mul] at hgK
+  have hgM : ∀ y ∈ (Ω : Set E), ‖g y‖ ≤ ‖φ‖ := fun y hy => by
+    have h1 := φ.norm_iteratedFDeriv_apply_le_norm_iteratedFDeriv φ.extend_apply 1 ⟨y, hy⟩
+    simp only [Fin.val_one] at h1
+    rw [hg hy, Function.comp_apply, LinearIsometryEquiv.norm_map, ← norm_iteratedFDeriv_one]
+    exact h1.trans (φ.norm_iteratedFDeriv_le 1)
+  exact ⟨g, (W1p.gradient_ae_eq_of_contDiffOn u
+      (φ.contDiffOn_extend.of_le (by exact_mod_cast Nat.le_add_left 1 k)) hu).trans
+      (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx => (hg hx).symm), hgK,
+    le_on_closure hgM (hgK.continuousOn hα).norm continuousOn_const⟩
 
 end TauCeti

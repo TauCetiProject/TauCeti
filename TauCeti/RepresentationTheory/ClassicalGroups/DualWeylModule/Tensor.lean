@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Compound
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # The tensor embedding of a Weyl module
@@ -139,6 +140,14 @@ theorem tensorEmbedding_map {S : Type*} [CommRing S] (φ : R →+* S) :
   have h := congrArg (MvPolynomial.map φ) (bideterminant_filling_eq_sum (R := R) le_rfl T)
   rw [map_bideterminant, map_sum] at h
   simpa only [smul_eq_C_mul, map_mul, map_C, map_bideterminant, Matrix.map_apply] using h
+
+/-- The tensor embedding has integer entries, so its conjugate transpose equals its transpose
+over every commutative star ring. -/
+@[simp]
+theorem conjTranspose_tensorEmbedding [StarRing R] :
+    (tensorEmbedding R N μ)ᴴ = (tensorEmbedding R N μ)ᵀ := by
+  rw [← tensorEmbedding_map (Int.castRingHom R)]
+  exact Matrix.conjTranspose_map_intCast _
 
 /-- **The rows of the semistandard tableaux form the identity matrix.** The bideterminant of the
 column-strict filling of a semistandard tableau `U` is the standard bideterminant `b_U`. -/

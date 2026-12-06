@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Sub
 public import TauCeti.Geometry.Manifold.GroupAction.Restrict
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
+import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 
 /-!
 # The torus action on the symplectic cross-section `{x ∈ U | μ x ∈ 𝔪°}`
@@ -43,6 +44,10 @@ then carries Hamiltonian torus data. This is the input for deducing Kirwan's con
   When `σ` is nondegenerate and `μ(y)` is the covector of a regular point of `t` at every point
   of `Y`, the form `σ|_Y` is symplectic
   (`isSymplecticSubmanifoldEmbedding_coe_crossSection_of_isRootPlaneDecomposition`).
+* **Regularity over regular covectors.** If `σ` is nondegenerate and `μ(y)` is the covector
+  `B p` of a regular point `p ∈ t` at every point `y` of `Y`, then `Y` is regular
+  (`forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero`, in the namespace
+  `TauCeti.IsRootPlaneDecomposition`), so carries the submanifold structure above.
 
 Over the open Weyl chamber of a maximal torus, the cross-section is regular and the stabilizers of
 the action of `T` are those of `G`; these results need the Weyl chamber and are in
@@ -52,11 +57,17 @@ the action of `T` are those of `G`; these results need the Weyl chamber and are 
 
 * `TauCeti.IsRootPlaneDecomposition.crossSectionMulAction`: the action of `T` on the
   cross-section `{x ∈ U | μ(x) ∈ 𝔪°}` of a `T`-invariant set `U`.
+* `TauCeti.IsRootPlaneDecomposition.crossSectionSubtype`: its inclusion into `M`, equivariant
+  along the inclusion `T → G`.
+* `TauCeti.IsRootPlaneDecomposition.crossSectionSubtypeVal`: the inclusion of the cross-section
+  into `M`, as a `T`-equivariant map.
 
 ## Main results
 
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
+* `forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero`: the cross-section is
+  regular when `μ` takes values `B p` at regular points `p ∈ t` on it.
 * `contMDiffSMul_crossSection`: `T` acts smoothly on the cross-section.
 * `hamiltonianTorusData_crossSection`: the cross-section carries Hamiltonian torus data.
 
@@ -127,7 +138,66 @@ theorem coe_smul_crossSection (g : T)
     ((g • y : {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}) : M) = (g : G) • (y : M) :=
   (rfl)
 
+/-- **The inclusion of a cross-section** `{x ∈ U | μ(x) ∈ 𝔪°}` into `M`, equivariant along the
+inclusion `T → G` for the action `TauCeti.IsRootPlaneDecomposition.crossSectionMulAction`. -/
+def crossSectionSubtype :
+    letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
+    {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} →ₑ[((↑) : T → G)] M :=
+  letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
+  { toFun := Subtype.val
+    map_smul' := fun _ _ ↦ rfl }
+
+@[simp]
+theorem coe_crossSectionSubtype :
+    ⇑(hD.crossSectionSubtype hB hsep ht hα hμ U hU) = Subtype.val :=
+  (rfl)
+
+/-- **The inclusion of a cross-section**, as a `T`-equivariant map from the cross-section
+`{x ∈ U | μ(x) ∈ 𝔪°}` of a `T`-invariant set `U`, with the action of
+`TauCeti.IsRootPlaneDecomposition.crossSectionMulAction`, into `M`. -/
+def crossSectionSubtypeVal :
+    letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
+    {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} →ₑ[((↑) : T → G)] M :=
+  letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
+  { toFun := Subtype.val
+    map_smul' := hD.coe_smul_crossSection hB hsep ht hα hμ U hU }
+
+/-- The inclusion of a cross-section is `Subtype.val`. -/
+@[simp]
+theorem coe_crossSectionSubtypeVal :
+    ⇑(hD.crossSectionSubtypeVal hB hsep ht hα hμ U hU) = Subtype.val :=
+  (rfl)
+
 end Action
+
+/-! ### Regularity of the cross-section over regular covectors -/
+
+section Regular
+
+variable [CompleteSpace E] {E' H' : Type*}
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} {M : Type*}
+  [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
+  [ContMDiffSMul I I' ∞ G M] {σ : SmoothTwoForm I' M} {μ : M → Dual ℝ (GroupLieAlgebra I G)}
+
+omit [I.Boundaryless] [T2Space G] in
+/-- **The cross-section over regular covectors is regular.** If `σ` is nondegenerate and every
+point `x` of the cross-section `{x ∈ U | μ x ∈ 𝔪°}` has `μ x = B p` for a regular point `p ∈ t`,
+`α_i(p) ≠ 0` for every `i`, then `v ↦ dμ_x(v)|_𝔪` is surjective at every point of the
+cross-section, so that it carries the submanifold structure
+`TauCeti.SmoothTwoForm.IsMomentMap.crossSectionChartedSpace`. -/
+theorem forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero
+    (h : σ.IsEquivariantMomentMap μ) (hD : IsRootPlaneDecomposition B t α F J)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hσn : σ.IsNondegenerate) (U : TopologicalSpace.Opens M)
+    (hp : ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator → ∃ p : t, μ x = B p ∧ ∀ i, α i p ≠ 0) :
+    ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator →
+      Function.Surjective ((⨆ i, F i).dualRestrict ∘ₗ h.differential x) :=
+  h.forall_surjective_dualRestrict_comp_differential hσn (fun x _ _ ↦ h.momentCocycle_eq_zero x)
+    (hD.forall_eq_zero_of_forall_apply_lie_eq_zero
+      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hp)
+
+end Regular
 
 /-! ### Hamiltonian torus data on the cross-section -/
 

@@ -94,7 +94,7 @@ private theorem isUnit_faceAffineChartRingMap_single_of_notMem {ρ : Φ.Ray}
       simpa [smul_smul, inv_mul_cancel₀ ht.ne'] using τ.smul_mem (inv_nonneg.mpr ht.le) hx
     · simp
   refine IsUnit.of_mul_eq_one (single ⟨-a.val, hneg⟩ 1) ?_
-  rw [faceAffineChartRingMap_single, single_mul_single, mul_one, one_def]
+  rw [faceAffineChartRingMap_single, single_mul_single, mul_one, AddMonoidAlgebra.one_def]
   congr 1
   exact Subtype.ext (by simp)
 
@@ -205,7 +205,7 @@ theorem exists_rayGenericPoint_eq_of_notMem_range_affineChartι_bot
   have hmy : single χ (1 : R) ∈ y.asIdeal := by
     by_contra hmy
     have hy' : y ∈ Set.range (faceAffineChartMap R Φ.lattice hτ) := by
-      rw [range_faceAffineChartMap R Φ.lattice hσ.fg χ]
+      rw [range_faceAffineChartMap R Φ.lattice hσ.fg hτ χ rfl]
       exact (PrimeSpectrum.mem_basicOpen _ _).mpr hmy
     obtain ⟨z, rfl⟩ := hy'
     apply hx

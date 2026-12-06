@@ -108,19 +108,15 @@ pushforward through `e` no larger than the bound `B` for `K` at `c + ε w`. -/
 private theorem norm_mvfderiv_hamiltonianVectorField_rescale_le {e : M → F} {K : ℝ × ℝ → M → ℝ}
     {c w : ℝ × ℝ} {ε B : ℝ} (hε : |ε| ≤ 1) (x : M)
     (hB : ‖mvfderiv I e x (ω.hamiltonianVectorField (K (c + ε • w)) x)‖ ≤ B) :
-    ‖mvfderiv I e x (ω.hamiltonianVectorField (fun x ↦ ε * K (c + ε • w) x) x)‖ ≤ B := by
-  have h : ω.hamiltonianVectorField (fun x ↦ ε * K (c + ε • w) x) x =
-      ε • ω.hamiltonianVectorField (K (c + ε • w)) x :=
-    ω.hamiltonianVectorField_const_smul (f := K (c + ε • w)) ε x
-  rw [h, map_smul, norm_smul, Real.norm_eq_abs]
-  exact (mul_le_of_le_one_left (norm_nonneg _) hε).trans hB
+    ‖mvfderiv I e x (ω.hamiltonianVectorField (fun x ↦ ε * K (c + ε • w) x) x)‖ ≤ B :=
+  ω.norm_mvfderiv_hamiltonianVectorField_const_mul_le hε hB
 
 section RescaledData
 
 omit [I.Boundaryless] in
 /-- The structures of the rescaled data `J(c + ε w, ·)`, as a family over `((c, ε), w)`, read in
 the chart at `α`, are `C²` wherever `c + ε w` lies in a set on which `J` read in the chart is. -/
-private theorem contDiffOn_almostComplexInChartAt_rescale {α : M}
+private theorem contDiffOn_almostComplexInChartAt_rescale_centre {α : M}
     (hJ : ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target)) :
     ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α
         (uncurry fun (p : (ℝ × ℝ) × ℝ) (w : ℝ × ℝ) ↦ J (p.1 + p.2 • w)))
@@ -135,7 +131,8 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- The Hamiltonian vector fields of the rescaled perturbation `ε K(c + ε w)`, as a family over
 `((c, ε), w)`, read in the chart at `α`, are `C²` wherever `c + ε w` lies in a set on which the
 vector field of `K` read in the chart is. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_rescale {α : M} {K : ℝ × ℝ → M → ℝ}
+private theorem contDiffOn_hamiltonianVectorFieldInChartAt_rescale_centre {α : M}
+    {K : ℝ × ℝ → M → ℝ}
     (hX : ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α K) (U ×ˢ (extChartAt I α).target)) :
     ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
         (uncurry fun (p : (ℝ × ℝ) × ℝ) (w : ℝ × ℝ) (x : M) ↦ p.2 * K (p.1 + p.2 • w) x))
@@ -312,9 +309,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_fins
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset (J := J')
     (Ks := Ks') (Kt := Kt') he he_inj hWo
     ((isCompact_closedBall _ _).prod isCompact_Icc) (isCompact_closedBall _ _) hCW
-    (fun α ↦ contDiffOn_almostComplexInChartAt_rescale (hJ α))
-    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_rescale (hXs α))
-    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_rescale (hXt α))
+    (fun α ↦ contDiffOn_almostComplexInChartAt_rescale_centre (hJ α))
+    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_rescale_centre (hXs α))
+    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_rescale_centre (hXt α))
     (fun p hp z hz x ↦ hJt _ (hmem p hp z hz) x) hc
     (fun p hp z hz x v ↦ hJc _ (hmem p hp z hz) x v)
     (fun p hp z hz x ↦ norm_mvfderiv_hamiltonianVectorField_rescale_le (hη1 p hp) x
@@ -352,9 +349,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_fins
     hω.contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric
       (J := J') (Ks := Ks') (Kt := Kt') hS isCompact_univ hWo
       (fun q hq ↦ hCW ⟨hq.1, ball_subset_closedBall hq.2.1⟩)
-      (fun α _ ↦ contDiffOn_almostComplexInChartAt_rescale (hJ α))
-      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_rescale (hXs α))
-      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_rescale (hXt α)) he' he_inj.injOn
+      (fun α _ ↦ contDiffOn_almostComplexInChartAt_rescale_centre (hJ α))
+      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_rescale_centre (hXs α))
+      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_rescale_centre (hXt α)) he' he_inj.injOn
       (fun q hq z hz x ↦ hJt _ (hmem q hq z (ball_subset_closedBall hz.1)) x)
       (fun n ↦ hpC (φ₁ n)) hp₀C hp₀ (fun n ↦ (hk (φ₁ n)).1.mono sdiff_subset)
       (fun _ ↦ mapsTo_univ _ _) (fun n z hz ↦ (hk (φ₁ n)).2.1 z hz.1)
@@ -369,8 +366,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_fins
   obtain ⟨ψ, m, hψ, hintv, -, hδm, hm, hmE⟩ :=
     hω.exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_and_setIntegral_add_sum_le
       (J := J') (Ks := Ks') (Kt := Kt') (W := W) isCompact_univ
-      (fun α _ ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_rescale (hXs α)).continuousOn)
-      (fun α _ ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_rescale (hXt α)).continuousOn)
+      (fun α _ ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_rescale_centre (hXs α)).continuousOn)
+      (fun α _ ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_rescale_centre (hXt α)).continuousOn)
       he' he_inj.injOn isOpen_ball hZ hp₀
       (fun z _ ↦ hWo.mem_nhds (by
         simpa [W] using hρU (mem_closedBall_self hρ.le)))
