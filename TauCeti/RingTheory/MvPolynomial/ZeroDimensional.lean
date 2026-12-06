@@ -8,8 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Eigenspace.Lmul
 public import TauCeti.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-import Mathlib.RingTheory.Algebraic.Integral
+import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
@@ -27,15 +26,17 @@ multiplication maps on the quotient.
 ## Finite dimension
 
 * `Ideal.finite_zeroLocus`: a zero-dimensional ideal has finitely many points over every
-  field `K`, since distinct `k`-algebra maps to `K` are linearly independent.
-* `Ideal.finite_quotient_iff_forall_exists_aeval_X_mem`: for finitely many variables the
-  quotient is finite-dimensional exactly when every variable satisfies a nonzero univariate
-  polynomial modulo `I`.
+  field extension `K/k`, since distinct `k`-algebra maps to `K` are linearly independent.
+* `Ideal.finite_quotient_iff_forall_exists_monic_aeval_X_mem`: over a commutative ring `R` and
+  for finitely many variables, the quotient is a finite `R`-module exactly when every variable
+  satisfies a monic univariate polynomial modulo `I`.
+* `Ideal.finite_quotient_iff_forall_exists_aeval_X_mem`: the same criterion over a field, with
+  nonzero polynomials in place of monic ones.
 * `Ideal.finite_quotient_iff_finite_zeroLocus`: for finitely many variables and an
-  algebraically closed `K`, the quotient is finite-dimensional exactly when `I` has finitely many
-  points over `K`. The converse of `finite_zeroLocus` extends `I` to `MvPolynomial σ K`, which has
-  the same points (`Ideal.zeroLocus_map_algebraMap`), uses the Nullstellensatz there and
-  descends finite dimension along the faithfully flat extension `K / k`.
+  algebraically closed field extension `K/k`, the quotient is finite-dimensional exactly when `I`
+  has finitely many points over `K`. The converse of `finite_zeroLocus` extends `I` to
+  `MvPolynomial σ K`, which has the same points (`Ideal.zeroLocus_map_algebraMap`), uses the
+  Nullstellensatz there and descends finite dimension along the faithfully flat extension `K / k`.
 
 These are the equivalences of conditions 1, 4 and 5 of the finiteness theorem for zero-dimensional
 ideals (Cox–Little–O'Shea, *Ideals, Varieties, and Algorithms*, Chapter 5, §3, Theorem 6, as cited
@@ -56,28 +57,69 @@ public section
 
 namespace Ideal
 
+/-- A univariate polynomial vanishes at the class of `x` modulo `I` exactly when its value at `x`
+lies in `I`. -/
+@[simp]
+theorem Quotient.aeval_mk_eq_zero_iff {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (I : Ideal A) [I.IsTwoSided] (x : A) (p : Polynomial R) :
+    Polynomial.aeval (Ideal.Quotient.mk I x) p = 0 ↔ Polynomial.aeval x p ∈ I := by
+  rw [← Ideal.Quotient.mkₐ_eq_mk R, Polynomial.aeval_algHom_apply, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.Quotient.eq_zero_iff_mem]
+
 section Finiteness
 
 open MvPolynomial
 open scoped TensorProduct
 
+section CommRing
+
+variable {σ R : Type*} [CommRing R]
+
+/-- If the quotient by `I` is a finite `R`-module, every variable satisfies a monic univariate
+polynomial modulo `I`, since its class is integral over `R`. -/
+theorem exists_monic_aeval_X_mem_of_finite (I : Ideal (MvPolynomial σ R))
+    [Module.Finite R (MvPolynomial σ R ⧸ I)] (i : σ) :
+    ∃ p : Polynomial R, p.Monic ∧ Polynomial.aeval (X i : MvPolynomial σ R) p ∈ I := by
+  obtain ⟨p, hp, hpI⟩ := Algebra.IsIntegral.isIntegral (R := R) (Ideal.Quotient.mk I (X i))
+  rw [← Polynomial.aeval_def, Quotient.aeval_mk_eq_zero_iff] at hpI
+  exact ⟨p, hp, hpI⟩
+
+/-- For finitely many variables, the quotient by `I` is a finite `R`-module exactly when every
+variable satisfies a monic univariate polynomial modulo `I`. -/
+theorem finite_quotient_iff_forall_exists_monic_aeval_X_mem [Finite σ]
+    (I : Ideal (MvPolynomial σ R)) :
+    Module.Finite R (MvPolynomial σ R ⧸ I) ↔
+      ∀ i, ∃ p : Polynomial R, p.Monic ∧ Polynomial.aeval (X i : MvPolynomial σ R) p ∈ I := by
+  refine ⟨fun _ ↦ exists_monic_aeval_X_mem_of_finite I, fun h ↦ ?_⟩
+  have hint (i : σ) : IsIntegral R (Ideal.Quotient.mk I (X i)) := by
+    obtain ⟨p, hp, hpI⟩ := h i
+    refine ⟨p, hp, ?_⟩
+    rw [← Polynomial.aeval_def, Quotient.aeval_mk_eq_zero_iff]
+    exact hpI
+  have := Algebra.finite_adjoin_of_finite_of_isIntegral (Set.finite_range _)
+    (Set.forall_mem_range.mpr hint)
+  rw [Ideal.adjoin_range_quotient_mk_X_eq_top] at this
+  exact Module.Finite.equiv Subalgebra.topEquiv.toLinearEquiv
+
+end CommRing
+
 variable {σ k K : Type*} [Field k] [Field K] [Algebra k K]
 
-/-- A zero-dimensional ideal has finitely many points over every field: its points are
-`k`-algebra maps from the finite-dimensional quotient to `K`, which are linearly independent. -/
+/-- A zero-dimensional ideal has finitely many points over every field extension `K/k`: its
+points are `k`-algebra maps from the finite-dimensional quotient to `K`, and Mathlib's
+`Finite.algHom` shows that there are finitely many of these, since distinct ones are linearly
+independent (Dedekind independence). -/
 theorem finite_zeroLocus (I : Ideal (MvPolynomial σ k)) [Module.Finite k (MvPolynomial σ k ⧸ I)] :
     (zeroLocus K I).Finite :=
   Set.finite_coe_iff.mp (Finite.of_equiv _ (zeroLocusEquivAlgHom I).symm)
 
 /-- If the quotient by `I` is finite-dimensional, every variable satisfies a nonzero univariate
-polynomial modulo `I`, namely the minimal polynomial of its class. -/
+polynomial modulo `I`. -/
 theorem exists_aeval_X_mem_of_finite (I : Ideal (MvPolynomial σ k))
     [Module.Finite k (MvPolynomial σ k ⧸ I)] (i : σ) :
-    ∃ p : Polynomial k, p ≠ 0 ∧ Polynomial.aeval (X i : MvPolynomial σ k) p ∈ I := by
-  refine ⟨minpoly k (Ideal.Quotient.mk I (X i)),
-    minpoly.ne_zero (Algebra.IsIntegral.isIntegral _), ?_⟩
-  rw [← Ideal.Quotient.eq_zero_iff_mem, ← Ideal.Quotient.mkₐ_eq_mk k,
-    ← Polynomial.aeval_algHom_apply, Ideal.Quotient.mkₐ_eq_mk, minpoly.aeval]
+    ∃ p : Polynomial k, p ≠ 0 ∧ Polynomial.aeval (X i : MvPolynomial σ k) p ∈ I :=
+  let ⟨p, hp, hpI⟩ := exists_monic_aeval_X_mem_of_finite I i
+  ⟨p, hp.ne_zero, hpI⟩
 
 /-- For finitely many variables, the quotient by `I` is finite-dimensional exactly when every
 variable satisfies a nonzero univariate polynomial modulo `I`. -/
@@ -85,39 +127,35 @@ theorem finite_quotient_iff_forall_exists_aeval_X_mem [Finite σ] (I : Ideal (Mv
     Module.Finite k (MvPolynomial σ k ⧸ I) ↔
       ∀ i, ∃ p : Polynomial k, p ≠ 0 ∧ Polynomial.aeval (X i : MvPolynomial σ k) p ∈ I := by
   refine ⟨fun _ ↦ exists_aeval_X_mem_of_finite I, fun h ↦ ?_⟩
-  have hint (i : σ) : IsIntegral k (Ideal.Quotient.mk I (X i)) := by
-    obtain ⟨p, hp, hpI⟩ := h i
-    refine IsAlgebraic.isIntegral ⟨p, hp, ?_⟩
-    rw [← Ideal.Quotient.mkₐ_eq_mk k, Polynomial.aeval_algHom_apply, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem.mpr hpI]
-  have := Algebra.finite_adjoin_of_finite_of_isIntegral (Set.finite_range _)
-    (Set.forall_mem_range.mpr hint)
-  rw [Ideal.adjoin_range_quotient_mk_X_eq_top] at this
-  exact Module.Finite.equiv Subalgebra.topEquiv.toLinearEquiv
+  refine (finite_quotient_iff_forall_exists_monic_aeval_X_mem I).mpr fun i ↦ ?_
+  -- Dividing by the leading coefficient makes the polynomial monic.
+  obtain ⟨p, hp, hpI⟩ := h i
+  refine ⟨p * Polynomial.C p.leadingCoeff⁻¹, Polynomial.monic_mul_leadingCoeff_inv hp, ?_⟩
+  rw [map_mul]
+  exact I.mul_mem_right _ hpI
 
-/-- For finitely many variables and an algebraically closed field `K`, the quotient by `I` is
-finite-dimensional exactly when `I` has finitely many points over `K`. -/
+/-- For finitely many variables and an algebraically closed field extension `K/k`, the quotient by
+`I` is finite-dimensional exactly when `I` has finitely many points over `K`. -/
 theorem finite_quotient_iff_finite_zeroLocus [Finite σ] [IsAlgClosed K]
     (I : Ideal (MvPolynomial σ k)) :
     Module.Finite k (MvPolynomial σ k ⧸ I) ↔ (zeroLocus K I).Finite := by
   refine ⟨fun _ ↦ finite_zeroLocus I, fun h ↦ ?_⟩
   obtain ⟨s, hs⟩ := h.exists_finset_coe
-  -- Over `K`, the polynomial `∏ₐ (X i - a i)` vanishes at every point, so by the
+  -- Over `K`, the nodal polynomial `∏ₐ (X i - a i)` vanishes at every point, so by the
   -- Nullstellensatz a power of it lies in the extended ideal.
   have : Module.Finite K (MvPolynomial σ K ⧸ I.map (MvPolynomial.map (algebraMap k K))) := by
-    refine (finite_quotient_iff_forall_exists_aeval_X_mem _).mpr fun i ↦ ?_
-    let q : Polynomial K := ∏ a ∈ s, (Polynomial.X - Polynomial.C (a i))
+    refine (finite_quotient_iff_forall_exists_monic_aeval_X_mem _).mpr fun i ↦ ?_
+    let q : Polynomial K := Lagrange.nodal s (fun a ↦ a i)
     have hq : Polynomial.aeval (X i : MvPolynomial σ K) q ∈
         vanishingIdeal K (zeroLocus K (I.map (MvPolynomial.map (algebraMap k K)))) := by
       rw [mem_vanishingIdeal_iff]
       intro x hx
       rw [zeroLocus_map_algebraMap, ← hs, Finset.mem_coe] at hx
-      rw [← Polynomial.aeval_algHom_apply, aeval_X, map_prod]
-      exact Finset.prod_eq_zero hx (by simp)
+      rw [← Polynomial.aeval_algHom_apply, aeval_X, Polynomial.coe_aeval_eq_eval]
+      exact Lagrange.eval_nodal_at_node (v := fun a ↦ a i) hx
     rw [vanishingIdeal_zeroLocus_eq_radical] at hq
     obtain ⟨n, hn⟩ := hq
-    refine ⟨q ^ n, pow_ne_zero n ?_, by rwa [map_pow]⟩
-    exact Finset.prod_ne_zero_iff.mpr fun a _ ↦ Polynomial.X_sub_C_ne_zero _
+    exact ⟨q ^ n, (Lagrange.nodal_monic : q.Monic).pow n, by rwa [map_pow]⟩
   have : Module.Finite K (K ⊗[k] (MvPolynomial σ k ⧸ I)) := .equiv <|
     AlgEquiv.toLinearEquiv (R := K) (A₂ := K ⊗[k] (MvPolynomial σ k ⧸ I))
       (Ideal.tensorQuotientMvPolynomialEquiv I).symm

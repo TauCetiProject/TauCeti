@@ -61,10 +61,8 @@ the leading monomial of a nonzero member of `I`. -/
 theorem exists_degree_eq_single_of_finite_standardMonomials {σ R : Type*} [CommSemiring R]
     {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ R)} (h : (m.standardMonomials I).Finite)
     (i : σ) : ∃ n : ℕ, ∃ p ∈ I, p ≠ 0 ∧ m.degree p = Finsupp.single i n := by
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, Finsupp.single i n ∉ m.standardMonomials I := by
-    by_contra! hall
-    exact Set.infinite_range_of_injective (Finsupp.single_injective i)
-      (h.subset (Set.range_subset_iff.mpr hall))
+  obtain ⟨_, ⟨n, rfl⟩, hn⟩ :=
+    (Set.infinite_range_of_injective (Finsupp.single_injective i)).exists_notMem_finite h
   simp only [mem_standardMonomials_iff, not_forall, not_not] at hn
   obtain ⟨p, hp, hp0, hle⟩ := hn
   refine ⟨m.degree p i, p, hp, hp0, Finsupp.support_subset_singleton.mp ?_⟩
@@ -80,9 +78,11 @@ theorem finite_standardMonomials_iff_forall_exists_degree_eq_single {σ R : Type
   refine ⟨exists_degree_eq_single_of_finite_standardMonomials, fun h ↦ ?_⟩
   choose n p hp hp0 hdeg using h
   -- A standard monomial `c` has `c i < n i` for every `i`, so it lies below the exponent `n`.
-  refine (Set.finite_Iic (Finsupp.equivFunOnFinite.symm n)).subset fun c hc i ↦ ?_
+  refine (Set.finite_Iic (Finsupp.equivFunOnFinite.symm n)).subset fun c hc ↦
+    Set.mem_Iic.mpr (Finsupp.le_def.mpr fun i ↦ ?_)
   have := mem_standardMonomials_iff.mp hc (p i) (hp i) (hp0 i)
   rw [hdeg, Finsupp.single_le_iff, not_le] at this
+  rw [Finsupp.coe_equivFunOnFinite_symm]
   exact this.le
 
 /-- **The finiteness theorem for zero-dimensional ideals.** For an ideal `I` of a polynomial ring

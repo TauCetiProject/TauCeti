@@ -89,24 +89,29 @@ from the quotient by `I` to `K`: a point `a` corresponds to evaluation at `a`, a
 the point whose coordinates are the images `φ xᵢ` of the classes of the variables. -/
 noncomputable def zeroLocusEquivAlgHom (I : Ideal (MvPolynomial σ k)) :
     zeroLocus K I ≃ (MvPolynomial σ k ⧸ I →ₐ[k] K) where
-  toFun a := Ideal.Quotient.liftₐ I (aeval a.val) a.property
-  invFun φ := ⟨fun i ↦ φ (Ideal.Quotient.mk I (X i)), fun p hp ↦ by
-    have : aeval (fun i ↦ φ (Ideal.Quotient.mk I (X i))) = φ.comp (Ideal.Quotient.mkₐ k I) := by
-      ext; simp
-    rw [this, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hp,
+  toFun a := Ideal.Quotient.liftₐ I (aeval a.val) (mem_zeroLocus_iff.mp a.property)
+  invFun φ := ⟨fun i ↦ φ (Ideal.Quotient.mk I (X i)), mem_zeroLocus_iff.mpr fun p hp ↦ by
+    have h := (aeval_unique (φ.comp (Ideal.Quotient.mkₐ k I))).symm
+    simp only [AlgHom.coe_comp, Function.comp_def, Ideal.Quotient.mkₐ_eq_mk] at h
+    rw [h, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hp,
       map_zero]⟩
   left_inv a := by
     ext i
-    exact congr($(Ideal.Quotient.liftₐ_comp I (aeval a.val) a.property) (X i)).trans (aeval_X _ _)
+    dsimp only
+    rw [← Ideal.Quotient.mkₐ_eq_mk k, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp, aeval_X]
   right_inv φ := by
-    refine Ideal.Quotient.algHom_ext k (MvPolynomial.algHom_ext fun i ↦ ?_)
-    exact congr($(Ideal.Quotient.liftₐ_comp I _ _) (X i)).trans (by simp)
+    refine Ideal.Quotient.algHom_ext k ?_
+    dsimp only
+    have h := (aeval_unique (φ.comp (Ideal.Quotient.mkₐ k I))).symm
+    simp only [AlgHom.coe_comp, Function.comp_def, Ideal.Quotient.mkₐ_eq_mk] at h
+    rw [Ideal.Quotient.liftₐ_comp, h]
 
 /-- The algebra map of a point `a` sends the class of `p` to the value of `p` at `a`. -/
 @[simp]
 theorem zeroLocusEquivAlgHom_apply_mk (I : Ideal (MvPolynomial σ k)) (a : zeroLocus K I)
-    (p : MvPolynomial σ k) : zeroLocusEquivAlgHom I a (Ideal.Quotient.mk I p) = aeval a.val p :=
-  congr($(Ideal.Quotient.liftₐ_comp I (aeval a.val) a.property) p)
+    (p : MvPolynomial σ k) : zeroLocusEquivAlgHom I a (Ideal.Quotient.mk I p) = aeval a.val p := by
+  simp only [zeroLocusEquivAlgHom, Equiv.coe_fn_mk]
+  rw [← Ideal.Quotient.mkₐ_eq_mk k, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
 
 /-- The coordinates of the point of an algebra map `φ` are the images under `φ` of the classes of
 the variables. -/
