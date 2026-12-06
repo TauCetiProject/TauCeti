@@ -210,14 +210,6 @@ section Module
 
 variable [IsAdicComplete I S] {M : Type*} [AddCommMonoid M] [Module S M]
 
-omit [∀ k, Finite (S ⧸ (I ^ k • ⊤ : Submodule R S))] in
-variable (I) in
-/-- Every maximal ideal of an `I`-adically complete `R`-algebra `S` contains the extension of `I`,
-since that extension lies in the Jacobson radical of `S`. -/
-theorem map_le_of_isMaximal (𝔫 : Ideal S) [𝔫.IsMaximal] : I.map (algebraMap R S) ≤ 𝔫 :=
-  (TauCeti.IsDerivedComplete.of_isAdicComplete (I := I) (M := S)).map_le_jacobson.trans
-    (Ring.jacobson_le_of_isMaximal 𝔫)
-
 /-- **The Taylor–Wiles projector is the identity at a selected prime.** On the localization `M_𝔭`
 at a prime `𝔭` over `I` at which no `V x` is a root of `q x`, the Taylor–Wiles projector acts as
 the identity. -/

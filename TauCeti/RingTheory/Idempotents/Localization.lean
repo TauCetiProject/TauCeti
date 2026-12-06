@@ -44,7 +44,9 @@ open scoped Pointwise
 
 namespace IsIdempotentElem
 
-variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M] {e : R}
+section CommSemiring
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {e : R}
 
 /-- **An idempotent inverted by a localization acts as the identity on it.** If the submonoid `S`
 contains the idempotent `e`, then `e` acts as the identity on the localization `S⁻¹M`. -/
@@ -57,6 +59,10 @@ theorem smul_localizedModule_eq_self (he : IsIdempotentElem e) {S : Submonoid R}
     refine ⟨⟨e, heS⟩, ?_⟩
     simp only [Submonoid.smul_def, smul_smul]
     rw [mul_left_comm, he.eq, mul_comm]
+
+end CommSemiring
+
+variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M] {e : R}
 
 /-- **An idempotent whose complement is inverted by a localization acts as zero on it.** If the
 submonoid `S` contains `1 - e` for an idempotent `e`, then `e` acts as zero on the localization
