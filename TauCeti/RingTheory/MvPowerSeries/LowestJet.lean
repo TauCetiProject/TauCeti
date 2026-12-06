@@ -19,9 +19,9 @@ multiplies the degree-`p` homogeneous component of `F` by `aᵖ`
 (`MvPowerSeries.homogeneousComponent_subst_toMvPowerSeries`): the higher terms of `φ` only
 contribute in degrees above `p`. So for a tangent coordinate `χ = X + O(X²)`, the lowest jet of
 `F(χ(X_1), …, χ(X_d))` is that of `F`, and substitution preserves the order as soon as `φ'(0)` is
-not a zero divisor (`MvPowerSeries.order_subst_toMvPowerSeries`). Multiplying by a series with
-constant coefficient `1` changes no coefficient in degrees up to the order
-(`MvPowerSeries.coeff_mul_eq_coeff_mul_constantCoeff_of_le_order`).
+not a zero divisor and `R → S` is injective (`MvPowerSeries.order_subst_toMvPowerSeries`).
+Multiplying by a series with constant coefficient `1` changes no coefficient in degrees up to the
+order (`MvPowerSeries.coeff_mul_eq_coeff_mul_constantCoeff_of_le_order`).
 
 This is the arithmetic input of the extrapolation step in the transcendence method of Calegari,
 Dimitrov and Tang. There `F` is an auxiliary function with rational coefficients such that
@@ -41,8 +41,8 @@ above.
   `φ'(0) X_i`.
 * `MvPowerSeries.homogeneousComponent_subst_toMvPowerSeries`: the degree-`p` component of
   `F(φ(X_1), …)` is `φ'(0)ᵖ` times that of `F`, when `p ≤ ord F`.
-* `MvPowerSeries.order_subst_toMvPowerSeries`: if `φ'(0)` is not a zero divisor, substitution
-  preserves the order.
+* `MvPowerSeries.order_subst_toMvPowerSeries`: if `φ'(0)` is not a zero divisor and `R → S` is
+  injective, substitution preserves the order.
 * `MvPowerSeries.coeff_homogeneousComponent_mem_range_of_subst`: if `F(χ(X_1), …)` is integral for
   a tangent coordinate `χ`, so is the degree-`p` component of `F` for every `p ≤ ord F`.
 * `MvPowerSeries.exists_coeff_mul_subst_eq_pow_mul_intCast` and
@@ -126,8 +126,8 @@ theorem homogeneousComponent_subst_toMvPowerSeries_of_coeff_one_eq_one
   rw [homogeneousComponent_subst_toMvPowerSeries hp hχ₀, hχ₁, one_pow, one_smul,
     Algebra.algebraMap_self, map_id, RingHom.id_apply]
 
-/-- If the linear coefficient of `φ` is not a zero divisor, substituting `φ(X_i)` for every
-variable `X_i` preserves the order. -/
+/-- If `algebraMap R S` is injective and the linear coefficient of `φ` is not a zero divisor,
+substituting `φ(X_i)` for every variable `X_i` preserves the order. -/
 theorem order_subst_toMvPowerSeries [FaithfulSMul R S] (F : MvPowerSeries σ R)
     {φ : PowerSeries S} (hφ₀ : PowerSeries.constantCoeff φ = 0)
     (hφ₁ : PowerSeries.coeff 1 φ ∈ nonZeroDivisors S) :
